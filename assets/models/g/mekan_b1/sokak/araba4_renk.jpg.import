@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/araba4_renk.jpg-8679ef205881b6b51a96bb45950d4
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=2

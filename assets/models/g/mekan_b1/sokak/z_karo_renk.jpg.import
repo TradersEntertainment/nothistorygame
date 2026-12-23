@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/z_karo_renk.jpg-81463c7a5771e60b004178ad93650
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=2

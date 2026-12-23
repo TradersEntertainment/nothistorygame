@@ -1,0 +1,10 @@
+# yn_yaz.py <garaj.png> <ucp.png> <ucn.png> <hedef klasör> : deneme sahnesinden çekilen üç görüntüyü yansıma dokusuna çevirir
+#   yn_garaj.webp: tamirhanenin önü (x ±2,6 m, y 0-3,3 m; kepenk, çerçeve, tabela, içerisi) · yn_uc.webp: sokağın iki ucu yan yana (sol +x, sağ -x), 36°, 16° yukarı
+#   sRGB → doğrusal, süzgeç açılımı (yaklaşık), isik_guc'e bölünür, (v/4)^(1/3)
+import sys, numpy as np; from PIL import Image, ImageFilter
+G, P, N, H = sys.argv[1:5]
+def ac(im): a = np.asarray(im.convert("RGB")).astype(np.float32)/255; a = np.where(a <= 0.04045,a/12.92,((a+0.055)/1.055)**2.4); return a*(0.80+1.1*a.max(-1,keepdims=True)**2)
+def yaz(a,ad): Image.fromarray((np.clip(a/4,0,1)**(1/3)*255+0.5).astype(np.uint8)).save(H.rstrip("/")+"/"+ad,quality=90,method=4); print(ad,a.shape,a.max((0,1)).round(2),a.mean((0,1)).round(3))
+g = ac(Image.open(G).crop((150,75,1450,900))); h, w = g.shape[:2]; X = (np.arange(w)+.5)/w*5.2-2.6; Y = 3.3*(1-(np.arange(h)+.5)/h); ic = ((np.abs(X)[None] < 2.13)&(Y[:,None] < 1.62)).astype(np.float32)[...,None]
+yaz(g*(0.95-0.15*ic),"yn_garaj.webp")
+yaz(np.concatenate([ac(Image.open(q).crop((350,0,1250,900)).resize((640,640),Image.LANCZOS)) for q in (P,N)],1)/2.6*1.15,"yn_uc.webp")

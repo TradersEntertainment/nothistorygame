@@ -43,17 +43,32 @@ func _ready() -> void:
 			for q in kok.get_children():
 				if q is MeshInstance3D and q.material_override is ShaderMaterial and (t.begins_with("yn_") or q == kok.get_node("S_zemin")):
 					q.material_override.set_shader_parameter(t, tx)
+		for ad: String in j.get("nesne", {}):      # {"bina1":{"is_b":"/yol.png"}} — yalnız adı geçen ağın malzemesi
+			for q in kok.get_children():
+				if q is MeshInstance3D and q.mesh.resource_path.get_file().get_slice(".", 0).trim_suffix("_u") == ad:
+					for t: String in j.nesne[ad]:
+						if j.nesne[ad][t] is String:
+							var im := Image.load_from_file(j.nesne[ad][t])
+							im.generate_mipmaps()
+							q.material_override.set_shader_parameter(t, ImageTexture.create_from_image(im))
+						else:
+							q.material_override.set_shader_parameter(t, j.nesne[ad][t])
 		for t: String in j.get("param", {}):
 			mz.set_shader_parameter(t, j.param[t])
 		for q in kok.get_children():
 			if q is MeshInstance3D:
-				q.visible = not (str(q.name).rstrip("0123456789") in j.get("gizle", []))
+				q.visible = not (q.mesh.resource_path.get_file().get_slice(".", 0).trim_suffix("_u") in j.get("gizle", []) or (j.get("gizle", []).has("cam") and str(q.name).begins_with("S_cam")))
+		var yg := g.find_child("Yagmur", true, false)
+		if yg:
+			yg.visible = not ("yagmur" in j.get("gizle", []))
 		DirAccess.make_dir_recursive_absolute(j.out)
 		RenderingServer.render_loop_enabled = true
 		var kam: Dictionary = j.get("kamera", {})
 		for k: String in j.kam:
 			var v: Array = A[k] if A.has(k) else [Vector3(kam[k][0], kam[k][1], kam[k][2]), Vector3(kam[k][3], kam[k][4], kam[k][5])]
 			c.fov = 72.0 if A.has(k) or kam[k].size() < 7 else kam[k][6]
+			c.projection = Camera3D.PROJECTION_ORTHOGONAL if j.get("orto", {}).has(k) else Camera3D.PROJECTION_PERSPECTIVE
+			c.size = j.get("orto", {}).get(k, 1.0)
 			c.global_position = v[0]
 			c.look_at(v[1])
 			for i in 2:

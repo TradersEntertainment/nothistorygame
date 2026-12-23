@@ -137,7 +137,7 @@ for g in gr:
         if os.path.exists(p):
             im = Image.open(p).convert("RGB")
             if tur == "orm" and im.size[0] > 1024: im = im.resize((im.size[0]//2,)*2,Image.BOX)
-            b_ += dok(im,f"{g}_{hd}."+("jpg" if tur == "normal" or g.startswith("araba") else "webp"),2,"false",nm,q)
+            b_ += dok(im,f"{g}_{hd}."+("jpg" if tur == "normal" or g.startswith("araba") else "webp"),2,"true" if tur == "renk" else "false",nm,q)      # renk yüksek nitelikli: S3TC düz boyada örgü deseni yapıyordu
     top += b_; print("PAKET",g,"%.2f MB"%(b_/1e6),flush=True)
 M_ = {}
 for y in YR.Y:
@@ -147,10 +147,10 @@ for y in YR.Y:
     if AD and ad not in AD and y["ad"] not in AD and "isik" not in AD: continue
     bos = A.sum(-1) < 1e-6; A = genislet(A,bos); B = genislet(B,bos); top += dok(Image.fromarray(kod(A,M)),f"is_{ad}_a.webp",2,"true",2,88)+dok(Image.fromarray((np.clip(B,0,1)*255+0.5).astype(np.uint8)).resize((A.shape[1]//(2 if A.shape[0] >= 1024 else 1),)*2,Image.BOX),f"is_{ad}_b.webp",2,"false",2,84)
 if not AD or "zemin_doku" in AD:
-    for a in ("asfalt","karo"): top += dok(Image.open(O+f"z_{a}_renk.png"),f"z_{a}_renk.jpg",2,"false",2,88)+dok(Image.open(O+f"z_{a}_nh.png"),f"z_{a}_nh.jpg",2,"true",2,88)
+    for a in ("asfalt","karo"): top += dok(Image.open(O+f"z_{a}_renk.png"),f"z_{a}_renk.jpg",2,"true",2,88)+dok(Image.open(O+f"z_{a}_nh.png"),f"z_{a}_nh.jpg",2,"true",2,88)
     top += dok(Image.open(O+"z_harita.png"),"z_harita.jpg",2,"true",2,96); top += dok(Image.open(O+"z_catlak.png"),"z_catlak.png",2,"true",2,0)
 if os.path.exists(O+"is_zemin.npz"):
-    A = np.load(O+"is_zemin.npz")["A"].astype(np.float32); M_["zemin"] = float(np.clip(np.percentile(A,99.9),1.,8.))
+    A = np.load(O+"is_zemin.npz")["A"].astype(np.float32); import tasma; A = tasma.ekle(A); M_["zemin"] = float(np.clip(np.percentile(A,99.9),1.,8.))
     if not AD or "isik" in AD or "zemin_isik" in AD: top += dok(Image.fromarray(kod(A,M_["zemin"])),"is_zemin.webp",2,"true",2,92)      # v = z artar
 YN = 10.
 if not AD or "yansi" in AD:
@@ -165,7 +165,9 @@ if not AD or "yansi" in AD:
                         if y["ad"].startswith("araba") and (y["p"][2] > 10) == krs: m = (np.abs(xs-y["p"][0]) < 1.95)[None]&(ys < 0.36)[:,None]; k_ = m[...,None]*(1-R_[...,3:4]); R_[...,:3] += k_*0.003; R_[...,3:4] += k_
                 PR.append(R_)
             I = np.concatenate(PR,0); al = np.clip(I[...,3:4],0,1); c = np.where(al > 1e-3,I[...,:3]/np.maximum(al,1e-3),0); top += dok(Image.fromarray(np.dstack([kod(c,YN),(al*255+0.5).astype(np.uint8)]),"RGBA"),f"yn_{t}.webp",2,"true",2,88)
-if (not AD or "yansi" in AD) and os.path.exists("/root/is/yn_garaj.png"):      # küçük projede çekilen tamirhane (garaj_yansi.gd): sRGB → doğrusal, /4, küp kök
-    a = np.asarray(Image.open("/root/is/yn_garaj.png").convert("RGB")).astype(np.float32)/255; a = np.where(a <= 0.04045,a/12.92,((a+0.055)/1.055)**2.4); a *= 0.55+0.9*a.max(-1,keepdims=True)**2; top += dok(Image.fromarray(kod(a,4.)),"yn_garaj.webp",2,"false",2,88)
+YK = [os.environ.get("YN","/root/is/w/yn3")+"/"+q+".png" for q in ("garaj","ucp","ucn")]
+if (not AD or "yansi" in AD) and all(map(os.path.exists,YK)):      # canlı sahneden çekilen tamirhane önü ve sokağın iki ucu (yn_yaz.py)
+    import subprocess; subprocess.run(["python3",os.path.dirname(os.path.abspath(__file__))+"/yn_yaz.py",*YK,HED],check=True)
+    for q in ("yn_garaj.webp","yn_uc.webp"): imp(HED+q,DOKU%(2,"true",2,"true")); top += os.path.getsize(HED+q)
 Y = [{**{k:v for k,v in y.items() if k != "yanik"},**({"u":1} if uzak(y) else {}),"m":round(M_.get(y["isik"],0.),4),"yan":[SIRA.get(y["ad"],{})[q] for q in y["yanik"] if q in SIRA.get(y["ad"],{})]} for y in YR.Y]
 json.dump({"yer":Y,"lamba":YR.LAMBA,"mz":round(M_.get("zemin",1.),4),"yn":YN},open(HED+"sokak2.json","w"),separators=(",",":")); print("PAKET_BITTI %.1f MB"%(top/1e6),"klasör %.1f MB"%(sum(os.path.getsize(f) for f in glob.glob(HED+"*"))/1e6),flush=True)

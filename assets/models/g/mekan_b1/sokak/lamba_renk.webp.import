@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/lamba_renk.webp-e51e37b22447930ec3cd1c4fabf87
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=2

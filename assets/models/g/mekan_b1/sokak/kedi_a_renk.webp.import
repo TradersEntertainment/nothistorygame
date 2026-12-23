@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/kedi_a_renk.webp-963d5cf6fc589986b31dfedc1f23
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=2

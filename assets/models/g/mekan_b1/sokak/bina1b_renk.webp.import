@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/bina1b_renk.webp-d9962904b09be7b02c07f7d2e8be
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=2

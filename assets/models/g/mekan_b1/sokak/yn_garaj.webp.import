@@ -17,7 +17,7 @@ dest_files=["res://.godot/imported/yn_garaj.webp-f87770e8adfea4f0b4095e86114be50
 [params]
 
 compress/mode=2
-compress/high_quality=false
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=2
