@@ -2,7 +2,7 @@
 import sys; sys.path[1:1] = ["/root/is/blender/yatak","/root/is/blender/sokak","/root/is/blender/garaj"]
 import oda as Y, sokak as S
 from sokak import *
-import kit as _kit, math as _m
+import kit as _kit, math as _m, numpy as np
 if not hasattr(_kit,"_eski"):      # üçgen tutumu: dilim sayısı yarıçaptan (kiriş hatası ≤ 0,2 mm), boru yolunda doğrusal noktalar atılır
     _kit._eski = (_kit.torna, _kit.simit, _kit.kure, _kit.boru); HATA = 0.0002
     def _dil(rr, n, az=8): return min(n, max(az, int(_m.ceil(_m.pi/_m.acos(max(-1.,1-HATA/max(rr,HATA)))))))
@@ -131,6 +131,9 @@ def yastik(sx,sy,sz,p,mat,r):
     for v in bm.verts:
         c = v.co; L = (abs(c.x)**3.4+abs(c.y)**3.4+abs(c.z)**3.4)**(1/3.4); q = c/L; k = (abs(q.x)*abs(q.z))**2; nn = noise.noise(Vector((q.x*3+p[0],q.y*2,q.z*3))); v.co = Vector((q.x*sx/2*(1-0.10*(1-abs(q.z)**2)*abs(q.x)),q.y*sy/2*(1-0.75*k)*(1-0.55*max(abs(q.x),abs(q.z))**4),q.z*sz/2*(1-0.10*(1-abs(q.x)**2)*abs(q.z))))+q*0.012*nn
     ekle(bm,mat,p,r,eksen=0,ad="yastik")
+def ayna(s,p,**k):
+    """kaplama aynalık: malzemeye parçanın ortasından ölçülen koordinat ve yarı boylar gider (kitap eşleme ve kakma için)"""
+    o = kutu(s,p,AYN,eksen=1,**k); me = o.data; n = len(me.vertices); v = np.empty(n*3,np.float32); me.vertices.foreach_get("co",v); v = v.reshape(-1,3); me.attributes["loc"].data.foreach_set("vector",v[:,[1,0,2]].ravel()); a = me.attributes.new("yari",'FLOAT_VECTOR','POINT'); a.data.foreach_set("vector",np.tile(np.array([s[1]/2,s[0]/2,1.],np.float32),(n,1)).ravel()); return o
 def cekmece_(w,h,p,mat,kulp=True,r=(0,0,0)):
     with ic(p,r):
         kutu((w,h,0.020),(0,0,0),mat,pah=0.004,seg=2)
@@ -146,11 +149,11 @@ def masa_():
         with ic((s*0.80,0,mz)):
             kutu((0.52,0.66,0.86),(0,0.430,0),CEV,pah=0.004); kutu((0.56,0.10,0.90),(0,0.050,0),CEVK,pah=0.010,seg=3); [cekmece_(0.45,hh,(0,yy,0.436),CEV) for yy,hh in ((0.655,0.17),(0.475,0.17),(0.245,0.27))]
             for ry,zz,w_ in ((180,-0.432,0.40),):
-                with ic((0,0.43,zz),(0,ry,0)): kutu((0.40,0.54,0.012),(0,0,0.004),CEV,pah=0.006); [kutu(a,(b[0],b[1],0.014),CEV,pah=0.006,seg=3) for a,b in (((0.42,0.020,0.016),(0,0.27)),((0.42,0.020,0.016),(0,-0.27)),((0.020,0.56,0.016),(-0.20,0)),((0.020,0.56,0.016),(0.20,0)))]; kutu((0.27,0.40,0.012),(0,0,0.012),AYN,pah=0.008)
+                with ic((0,0.43,zz),(0,ry,0)): kutu((0.40,0.54,0.012),(0,0,0.004),CEV,pah=0.006); [kutu(a,(b[0],b[1],0.014),CEV,pah=0.006,seg=3) for a,b in (((0.42,0.020,0.016),(0,0.27)),((0.42,0.020,0.016),(0,-0.27)),((0.020,0.56,0.016),(-0.20,0)),((0.020,0.56,0.016),(0.20,0)))]; ayna((0.27,0.40,0.012),(0,0,0.012),pah=0.008)
             with ic((s*0.262,0.43,0),(0,s*90,0)):
-                for q in (-0.205,0.205): kutu((0.34,0.52,0.010),(q,0,0.004),AYN,pah=0.006); [kutu(a,(q+b[0],b[1],0.012),CEV,pah=0.006,seg=3) for a,b in (((0.36,0.018,0.014),(0,0.26)),((0.36,0.018,0.014),(0,-0.26)),((0.018,0.54,0.014),(-0.17,0)),((0.018,0.54,0.014),(0.17,0)))]
+                for q in (-0.205,0.205): ayna((0.34,0.52,0.010),(q,0,0.004),pah=0.006); [kutu(a,(q+b[0],b[1],0.012),CEV,pah=0.006,seg=3) for a,b in (((0.36,0.018,0.014),(0,0.26)),((0.36,0.018,0.014),(0,-0.26)),((0.018,0.54,0.014),(-0.17,0)),((0.018,0.54,0.014),(0.17,0)))]
     # ön perde döşemeye kadar iner (altından aydınlık parke görünüyordu); kaidelerle aynı süpürgelik
-    kutu((1.10,0.665,0.022),(0,0.4225,mz-0.36),CEV,pah=0.004); kutu((1.10,0.10,0.050),(0,0.050,mz-0.360),CEVK,pah=0.010,seg=3); [kutu((0.30,0.53,0.010),(q,0.430,mz-0.373),AYN,pah=0.006) for q in (-0.36,0,0.36)]; [kutu(a,(q+b[0],0.430+b[1],mz-0.376),CEV,pah=0.005,seg=2) for q in (-0.36,0,0.36) for a,b in (((0.33,0.016,0.012),(0,0.270)),((0.33,0.016,0.012),(0,-0.270)),((0.016 if q >= 0 else 0.046,0.55,0.012),(-0.157 if q >= 0 else -0.171,0)),((0.016 if q <= 0 else 0.046,0.55,0.012),(0.157,0)))]
+    kutu((1.10,0.665,0.022),(0,0.4225,mz-0.36),CEV,pah=0.004); kutu((1.10,0.10,0.050),(0,0.050,mz-0.360),CEVK,pah=0.010,seg=3); [ayna((0.30,0.53,0.010),(q,0.430,mz-0.373),pah=0.006) for q in (-0.36,0,0.36)]; [kutu(a,(q+b[0],0.430+b[1],mz-0.376),CEV,pah=0.005,seg=2) for q in (-0.36,0,0.36) for a,b in (((0.33,0.016,0.012),(0,0.270)),((0.33,0.016,0.012),(0,-0.270)),((0.016 if q >= 0 else 0.046,0.55,0.012),(-0.157 if q >= 0 else -0.171,0)),((0.016 if q <= 0 else 0.046,0.55,0.012),(0.157,0)))]
     cekmece_(0.96,0.085,(0,0.718,mz+0.470),CEV)
     # döner ahşap koltuk
     with ic((1.00,0,5.35),(0,35,0)):      # kalkarken kenara itilmiş: lambanın arkası boş, `geri` kadrajında kesik parça yok (arac/yerles.py)
@@ -284,4 +287,4 @@ def hepsi():
 # ---- pisir3 ayarları: zemin adası, göz noktaları (yürünen yer; ayrıca alçak/yüksek bakış), UV yoğunluğu
 ZEMIN = (-3.07,-0.12,6.14)
 GOZ = [(x,y,zz) for y in (1.62,1.05,2.05) for x in (-2.6,-1.5,-0.4,0.7,1.8,2.4) for zz in (0.35,1.2,2.2,3.2)]+[(x,y,zz) for y in (1.62,1.15,2.0) for x,zz in ((-1.75,4.3),(-1.6,5.6),(-0.6,5.55),(0.1,5.3),(0.7,5.6),(1.6,5.5),(1.6,4.4),(-2.2,4.7))]+[(0,1.62,-0.8),(0,1.62,0.0),(-0.4,0.55,2.6),(0.6,0.55,2.2),(1.6,0.6,3.6),(-1.8,0.6,3.6),(0,0.7,5.5)]
-AGIRLIK = {"boya2":0.50,"dzd9cfb4":0.55,"dz30595b":0.72,"tabla":1.75,"sac":0.80,"gorsirt":1.3,"gormercek":2.4,"gornot":1.8,"gorp_bakim":1.5,"dzc3b795":0.8,"emayec3b795":0.75,"ahs6e4326":0.8,"ahs63391f":0.62,"ahs4a2a18":0.62,"gormantar":0.9,"gorp_":1.7,"gortus":2.0,"gorgosterge":2.0,"gortelefon":2.2,"gorkunye":1.6,"gorpano":1.7,"gorkagit":1.7,"gorform":1.6,"gorsaat":1.4,"gorsema":1.25,"gorfoto":1.2,"gorbelge":1.3,"gorgravur":1.0,"resimharita":1.0,"kum78202a":0.62,"kumcfc0a0":0.5,"isil":0.8,"zumrut":1.3,"emaye677a66":0.72,"ahs5c3520":1.12,"kumb07c26":0.85}
+AGIRLIK = {"boya2":0.50,"dzd9cfb4":0.55,"dz30595b":0.72,"tabla":1.75,"sac":0.80,"gorsirt":1.3,"gormercek":2.4,"gornot":1.8,"gorp_bakim":2.0,"gorp_basinc":2.0,"dzc3b795":0.8,"emayec3b795":0.75,"ahs6e4326":0.8,"ahs63391f":0.62,"ahs4a2a18":0.62,"gormantar":0.9,"gorp_":1.7,"gortus":2.0,"gorgosterge":2.0,"gortelefon":2.2,"gorkunye":1.6,"gorpano":1.7,"gorkagit":2.5,"gorform":1.6,"gorsaat":1.4,"gorsema":1.25,"gorfoto":1.2,"gorbelge":1.3,"gorgravur":1.0,"resimharita":1.0,"kum78202a":0.62,"kumcfc0a0":0.5,"isil":0.8,"zumrut":1.3,"emaye677a66":0.72,"ahs5c3520":1.12,"kumb07c26":0.85}

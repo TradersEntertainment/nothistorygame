@@ -188,7 +188,7 @@ def anahtarlik(p,ry):
 def duvarlar():
     from ek4 import bati_onu; bati_onu()
     grup("duvar"); xb = -W/2+0.001
-    mantar_pano((xb,1.680,3.815),90); raf((xb,1.176,3.815),90); cep_raf((xb,1.560,2.205),90); resimli(1.26,0.835,(xb,1.670,1.0),90,CEV,0.034,"sema")
+    mantar_pano((xb,1.680,3.815),90); raf((xb,1.176,3.815),90); cep_raf((xb,1.560,1.880),90); resimli(1.26,0.835,(xb,1.670,1.0),90,CEV,0.034,"sema")
     resimli(0.40,0.295,(xb,1.930,5.300),90,CEV,0.028,"belge",0.0); resimli(0.44,0.313,(1.47,2.060,0.001),0,CEV,0.030,"foto",0.012); anahtarlik((1.47,1.600,0.001),0)
     resimli(0.27,0.36,(W/2-0.001,1.930,5.420),-90,CEV,0.028,"pano",0.030,kutu_=bolge(740,0,284,400)); resimli(0.62,0.43,(1.55,1.950,D-0.001),180,CEV,0.034,"gravur",0.012)
 def saat_():

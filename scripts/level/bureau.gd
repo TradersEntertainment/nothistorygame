@@ -1022,7 +1022,7 @@ const OF_SAPKA := Vector2(-1.50, 0.0)      # havuz: masa ve halının ortası ta
 const OF_CAM_UST := 1.42
 const OF_HAVUZ := 2.3
 ## Yansıma payı: pirinç, emaye, cila ve cam mat yüzeylerden ayrılsın; duvar ve zeminde tül çekmesin
-const OF_YANSI := {"mob": 2.6, "esya": 2.6, "duvar": 2.0, "yer": 2.0, "kure": 2.2, "kapsul": 2.0, "kol": 2.2, "damga": 2.0, "zemin": 1.3, "oda": 1.1}
+const OF_YANSI := {"mob": 1.0, "esya": 1.7, "duvar": 1.2, "yer": 1.2, "kure": 1.5, "kapsul": 1.5, "kol": 1.6, "damga": 1.5, "zemin": 1.0, "oda": 0.6}
 
 
 func _ofis_ince_ayar(yeni: Array) -> void:

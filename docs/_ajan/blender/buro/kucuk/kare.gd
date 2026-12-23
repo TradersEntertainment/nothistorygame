@@ -101,7 +101,7 @@ void fragment() {
 	vec3 d = normalize(p - vec3(0.0, 1.5, -0.30));
 	vec2 uv = vec2(0.5 + atan(d.x, -d.z) / TAU, acos(d.y) / PI);
 	vec3 c = textureLod(pano, uv, 0.0).rgb;
-	ALBEDO = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.78) * 1.25 + vec3(0.016, 0.012, 0.010);
+	ALBEDO = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, 0.62) * 1.15 + vec3(0.026, 0.021, 0.022);
 }"
 	var m := ShaderMaterial.new()
 	m.shader = sh

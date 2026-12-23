@@ -58,6 +58,7 @@ def hali_sakin():
     # tur 4: masa, halı ve perde aynı kızıl ailedeydi. Lacivert petrole, kırmızı soluk şaraba döner; çiçekler kısılır (sıcak ışıkta masa halıdan ayrılsın)
     hm_ = np.asarray(Image.open(B_K+"hali_ham.png").convert("RGB").filter(ImageFilter.GaussianBlur(1.6))).astype(np.float32); mv = np.clip((hm_[...,2]-hm_[...,0])/46,0,1)[...,None]; kr = np.clip((hm_[...,0]-1.9*np.maximum(hm_[...,1],hm_[...,2]))/26,0,1)[...,None]
     s_ = b.mean(-1,keepdims=True); b = s_+(b-s_)*0.9; b = b*(1-0.22*np.clip((s_-84)/50,0,1)); L3 = b.mean(-1,keepdims=True); g_ = lambda k: L3/max(1e-3,float((L3*k).sum()/k.sum())); b = b*(1-mv)+np.array([30,54,64])*(0.35+0.65*g_(mv))*mv; b = b*(1-kr)+np.array([74,40,46])*(0.35+0.65*g_(kr))*kr
+    s_ = b.mean(-1,keepdims=True); b = b*(1-0.20*np.clip((s_-62)/45,0,1)); m = b.reshape(-1,3).mean(0); b = m+(b-m)*0.88      # tur 6: desen masanın önüne geçmesin
     Image.fromarray(np.clip(b,0,255).astype(np.uint8)).save(B_K+"hali.png")
 B_K = "/root/is/blender/buro/"
 def parke_iz():
