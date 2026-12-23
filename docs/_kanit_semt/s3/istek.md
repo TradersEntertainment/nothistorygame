@@ -23,7 +23,12 @@ Biçim: dosya:satır · istenen fark · neden. İşaret: `bekliyor` / `uyguland�
 15. `assets/ist3d/ortak/surum.json` · P17'nin 105 parçasının `ek` alanı boş geliyor (`alt`, `ust`, `ayak_izi`, `carpisma` P17'nin `cikti/parcalar.json`'ında var) · Ölçü olmadan kayıt yerleştirilemiyor; `carp:"ekle"` yazılan yapıda da bütün parça kutusu katı oluyor. Şimdilik kendi ölçü dosyamdan okuyorum (`arac/plan/olcu_p17.json`). · bekliyor
 16. `ayrinti_sokak` / `mahalle_doku` · yer otu, çiçek ve çalı öbekleri (düz yüzlü neon yeşil, turuncu, mor) semt bayrağı açıkken P9'un `ot_*`, `papatya_a`, `gelincik_a`, `cali_*` ağlarını versin · Göz hizasındaki on semt karesinin sekizinde ön planı bunlar bozuyor (madde 9'un ağacıyla birlikte tek ortak kusur). · bekliyor
 
-**S1'in 17:46 yanıtı:** 1 gerekmedi · 4, 5, 7, 8 yapıldı.
+17. `ayrinti_sokak.gd` `_kur_hesapla` / `_ev_esya` (S1) · eşya kümesi tek noktanın yüksekliğiyle (`IstGeo.h(p)`) düz konuyor; dik yamaçta masa, tabure ve direkler 1,5–3 m havada kalıyor (`SokakEsya_-25_5`, Xerolophos, v2 (−1184, 248): zemin 15,8, eşya 18,0; kare `kare/istek17_xerolophos.jpg`) · kümenin ayak izinde zemin farkı > 0,35 m ise küme atlansın ya da her öğe kendi zeminine insin. · bekliyor
+18. `tools/ist3d/ortak_al.py:27` P11 süzgeci (S1) · 33o Boğazkesen'in yeni görünüşü hazır (`ozel_bogazkesen.gd`) ama kitte şu P11 eşyası yok: Kagni (2), KalasIstifi, FiciIstifi, Tezgah, HalatKangali, HasirSepet, HendekTopragi, Ocak (2); isteğe bağlı koni, can, catma, buyuk çadır. Gelene dek eski görünüş kalır (`SEMT EKSIK`). · bekliyor
+19. Ana oturum (birleşme) · 33o için `wip/halic39`'daki dokuz dosya: `assets/models/g/halic/gok/{su.gdshader,su_dalga.png,su_leke.png}`, `assets/models/g/halic/zemin/{arazi3d.gd,zemin3d.gdshader,zemin3d_renk.webp,zemin3d_normal.jpg,zemin3d_makro_a.webp,zemin3d_makro_b.webp}`. Dal birleşince kendiliğinden gelir; S3 kopyalamaz. · bekliyor
+20. P17 (S1 eliyle) · `rumeli_bas_halil` tepesindeki dört taş yuvasında harç yatağı keskin kenarlı beyaz levha gibi (`kare/bogazkesen/sonra_5_kule_tepe.jpg`): kenar kırık ve ince olsun. · bekliyor
+
+**S1'in 17:46 yanıtı:** 1 gerekmedi · 4, 5, 7, 8 yapıldı. 18:21 (a3b05e101): 15 yapıldı, 9 ve 16'nın ağaç kısmı `semt_bitki.gd` ile yapıldı; 16'nın yer otu ve çiçeği (neon yeşil, mor, turuncu öbek) ile Mokios'un iki eski çamı duruyor.
 
 ## P6: (ana oturum iletir)
 (siluet çağrısı: ağ bitince satırı buraya yazılır)
