@@ -24,6 +24,8 @@ def isiklar(sc, kis=1.0):
     l('POINT',(-2.40,2.26,2.775),(0,0,0),30,"ffb566",shadow_soft_size=0.045)      # kapı lambası: kepengi yandan sıyırır, çıtaların derinliği okunur
     l('AREA',(-2.55,1.15,0.0),(-3.6,0.30,0.0),7,"e0c49a",shape='RECTANGLE',size=2.8,size_y=0.5)      # tezgâh altı
     l('AREA',(0,3.02,1.4),(0,0,1.401),34,"a8b8c4",shape='RECTANGLE',size=6.0,size_y=2.6)
+    l('POINT',(-3.13,0.70,-2.27),(0,0,0),1.4,"ff8a3c",shadow_soft_size=0.05)      # semaverin koru
+    l('AREA',(-2.55,1.95,-1.55),(-3.28,0.85,-2.45),7,"e6cfa8",shape='RECTANGLE',size=0.6,size_y=0.4)      # semaver köşesi: odadan dönen ılık ışık
 def kabuk(sc):
     m = bpy.data.materials.new("kabuk"); m.use_nodes = True; m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.06,0.055,0.05,1)
     def k(b,p):

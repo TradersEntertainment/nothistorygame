@@ -50,8 +50,8 @@ for g in sorted(glob.glob(K+"*.glb")):
     if AD and ad not in AD: continue
     if ad == "kepenk": pass        # geometri kanat.glb'de
     else: glb(g,H+ad+".glb"); kucult(H+ad+".glb"); imp(H+ad+".glb",SAHNE % "false")
-    KQ = int(os.environ.get("KABART","85"))
-    for tur,hed,q,nm in (("renk","renk",88,2),("renk_en","en_renk",88,2),("orm","orm",84,2),("normal","kabart",KQ,1)):
+    KQ = int(os.environ.get("KABART","80"))
+    for tur,hed,q,nm in (("renk","renk",84,2),("renk_en","en_renk",84,2),("orm","orm",84,2),("normal","kabart",KQ,1)):
         p = K+ad+"_"+tur+".png"
         if os.path.exists(p):
             im = Image.open(p).convert("RGB"); im = im.resize((im.size[0]//2,)*2,Image.BOX) if tur == "orm" and im.size[0] > 2048 else im

@@ -173,6 +173,28 @@ def cerceve():
     d.rectangle([120*u,82*u,w-120*u,h-124*u],outline=(150,116,70,120),width=int(3*u)); d.rectangle([110*u,72*u,w-110*u,h-114*u],outline=(150,116,70,70),width=int(2*u)); d.polygon([(560*u,b+30*u),(664*u,b+24*u),(668*u,b+70*u),(562*u,b+74*u)],fill=(196,160,92,70)); bitir(im,"cerceve")
 def pirinc():
     w,h = 420*S,110*S; im = Image.new("RGB",(w,h),(176,134,62)); d = ImageDraw.Draw(im); u = w/420; d.rounded_rectangle([6*u,6*u,w-6*u,h-6*u],12*u,outline=(96,66,24),width=int(3*u)); yazi(d,(w/2,h/2),"1977",yt(OSB,72*u),(70,44,16),"mm",10*u); bitir(im,"plaka")
+def kilim():
+    """eski Anadolu kilimi: bordürde kurt izi, göbekte basamaklı üç baklava; solgun, tezgâh önünde ayakla aşınmış, bir ucunda yağ lekesi"""
+    w,h = 1500,900; K,L_,M,H,Y = (142,44,34),(38,58,84),(48,40,38),(214,196,156),(186,132,52); im = Image.new("RGB",(w,h),K); d = ImageDraw.Draw(im); b = 15
+    def bas(cx,cy,n,renk,bx=b,by=b):      # basamaklı baklava
+        for i in range(-n,n+1): g = (n-abs(i))*bx+bx/2; d.rectangle([cx-g,cy+i*by-by/2,cx+g,cy+i*by+by/2-0.5],fill=renk)
+    d.rectangle([0,0,w,h],fill=M); d.rectangle([22,22,w-22,h-22],fill=H)
+    for x in range(36,w-36,60):
+        for y in (64,h-64): d.polygon([(x,y+22),(x+30,y-22),(x+60,y+22)],fill=L_ if (x//60)%2 else K)
+    for y in range(110,h-110,60):
+        for x in (64,w-64): d.polygon([(x-22,y),(x+22,y+30),(x-22,y+60)],fill=L_ if (y//60)%2 else K)
+    d.rectangle([104,104,w-104,h-104],fill=M); d.rectangle([114,114,w-114,h-114],fill=K)
+    for cx in (345,750,1155): bas(cx,h/2,20,H,9.6,15); bas(cx,h/2,18,L_,9.6,15); bas(cx,h/2,13,Y,9.6,15); bas(cx,h/2,10,K,9.6,15); bas(cx,h/2,6,H,9.6,15); bas(cx,h/2,3,M,9.6,15)
+    for cx in (142,547,953,1358):
+        for cy in (190,h-190): bas(cx,cy,5,H,7,10); bas(cx,cy,3,L_,7,10)
+    for x in range(190,w-150,90):
+        for y in (140,h-140): d.rectangle([x-13,y-5,x+13,y+5],fill=Y); d.rectangle([x-5,y-13,x+5,y+13],fill=Y)
+    # dokuma: atkı çizgileri, abraj (yatay renk dalgası), solma, aşınma, leke
+    at = Image.effect_noise((w,h//3),46).resize((w,h),Image.NEAREST).filter(ImageFilter.GaussianBlur(0.8)); im = Image.blend(im,ImageChops.overlay(im,Image.merge("RGB",(at,)*3)),0.42)
+    ab = Image.effect_noise((3,h//26),70).resize((w,h),Image.BICUBIC); im = Image.blend(im,ImageChops.overlay(im,Image.merge("RGB",(ab,)*3)),0.38); im = Image.blend(im,Image.new("RGB",(w,h),(122,100,78)),0.27)
+    a = Image.new("L",(w,h),0); ImageDraw.Draw(a).ellipse([430,150,1090,h-40],fill=150); a = a.filter(ImageFilter.GaussianBlur(110)); n = gur(w,h,9,80); a = ImageChops.multiply(a,n); im = Image.composite(Image.new("RGB",(w,h),(166,146,116)),im,a)
+    k = Image.new("L",(w,h),0); e = ImageDraw.Draw(k); [e.ellipse([x-r,y-r*0.8,x+r,y+r*0.8],fill=v) for x,y,r,v in ((1240,650,70,170),(1300,700,40,150),(1180,720,16,190),(260,210,34,90))]; im = Image.composite(Image.new("RGB",(w,h),(34,28,24)),im,k.filter(ImageFilter.GaussianBlur(9)))
+    im.save(O+"kilim.png"); print("kilim",flush=True)
 ET = {}
 def etiketler():
     """etiket.png: 2560×2560, küçük etiketlerin hepsi; yerleri etiket.json (u0,v0,u1,v1; v aşağıdan)"""
@@ -187,7 +209,7 @@ def etiketler():
         def f(p,d,u,t=t): d.rounded_rectangle([8*u,8*u,p.size[0]-8*u,p.size[1]-8*u],10*u,outline=(150,30,26),width=4*u); d.line([(8*u,38*u),(p.size[0]-8*u,38*u)],fill=(150,30,26),width=2*u); el(p,(18*u,72*u),t,yt(CVB,58*u if len(t) < 7 else 46*u),(30,36,70),0,0.02)
         koy("kav_"+t.split()[0],kart(200,112,(240,232,208),f))
     # koli yazıları (kalın keçeli kalem)
-    for ad,t,a in (("bobin","BOBİN",1),("evrak","EVRAK 1974",1),("lamba","LAMBA — KIRILIR",1),("kablo","KABLO",1),("saat","SAAT PARÇASI",1),("kis","KIŞ LASTİĞİ",1),("tente","TENTE",1),("atma","ATMA! (LAZIM)",1),("ucmaz","UÇMAZ",1),("soba","SOBA BORUSU",1),("yazlik","YAZLIK",1),("fis","FİŞLER",1),("hurda","HURDA",1),("boru","BORU",1)):
+    for ad,t,a in (("bobin","BOBİN",1),("evrak","EVRAK 1974",1),("lamba","LAMBA",1),("kablo","KABLO",1),("saat","SAAT PARÇASI",1),("kis","KIŞ LASTİĞİ",1),("tente","TENTE",1),("atma","ATMA! (LAZIM)",1),("ucmaz","UÇMAZ",1),("soba","SOBA BORUSU",1),("yazlik","YAZLIK",1),("fis","FİŞLER",1),("hurda","HURDA",1),("boru","BORU",1)):
         p = Image.new("RGB",(int(yt(PH,110*S).getlength(t)+60*S),150*S),(176,134,84)); el(p,(8*S,80*S),t,yt(PH,110*S),(28,24,24),0,0.05); koy("koli_"+ad,p)
     # dergi kapakları
     for i,(t,al,r1,r2) in enumerate((("RADYO","amatör · sayı 41",(188,58,40),(240,214,150)),("BİLİM","ve gelecek",(28,84,110),(236,226,196)),("ELEKTRİK","teknik mecmua",(216,160,44),(40,44,60)),("USTA","elişi · tamir",(66,104,70),(238,226,190)))):
@@ -211,6 +233,15 @@ def etiketler():
     # panel yazıları
     for ad,t,a in (("hedef","HEDEF YIL",460),("guc","GÜÇ",170),("faz","FAZ",170),("devir","DEVİR",200),("kapak","ZAMANATÖR 3000 · MOD. 7",640)):
         p = Image.new("RGB",(a*S,70*S),(28,30,32)); d = ImageDraw.Draw(p); yazi(d,(a*S/2,35*S),t,yt(OSB,44*S),(226,220,202),"mm",4*S); koy("pl_"+ad,p)
+    # sütun kadranı: rakamlar, kırmızı bölge, birim; panel ampermetresi (yazısız: birim simgesi)
+    p = Image.new("RGB",(520*S,520*S),(239,230,204)); d = ImageDraw.Draw(p); u = S*520/190.; c = 260*S; d.arc([c-101*u,c-101*u,c+101*u,c+101*u],-90+72,-90+120,fill=(178,34,26),width=int(7*u))
+    for i,t in enumerate(("0","10","20","30","40")): a = math.radians(-120+60*i); yazi(d,(c+math.sin(a)*78*u,c-math.cos(a)*78*u),t,yt(OSB,23*u),(168,28,24) if i == 4 else (30,30,32))
+    yazi(d,(c,c+44*u),"kV",yt(OSB,22*u),(30,30,32)); d.line([(c-15*u,c+60*u),(c+15*u,c+60*u)],fill=(30,30,32),width=int(1.6*u)); n = gur(*p.size,3,30); p = Image.blend(p,ImageChops.overlay(p,Image.merge("RGB",(n,)*3)),0.18); koy("kadran",p)
+    p = Image.new("RGB",(438*S,258*S),(239,230,204)); d = ImageDraw.Draw(p); u = 3*S; X,Y_ = 73*u,83*u
+    for i in range(26):
+        a = math.radians(-50+4*i); b = i%5 == 0; d.line([(X+math.sin(a)*(60 if b else 64)*u,Y_-math.cos(a)*(60 if b else 64)*u),(X+math.sin(a)*70*u,Y_-math.cos(a)*70*u)],fill=(168,28,24) if i > 19 else (30,30,32),width=int((1.6 if b else 0.9)*u))
+        if b: yazi(d,(X+math.sin(a)*51*u,Y_-math.cos(a)*51*u),str(i*2),yt(OSB,10*u),(168,28,24) if i > 19 else (30,30,32))
+    yazi(d,(X,Y_-25*u),"A",yt(OSB,15*u),(30,30,32)); koy("amper",p)
     # eskiz (tezgâhta açık duran), el feneri kutusu, kibrit, koli bandı göbeği
     def es(p,d,u): makine(d,270*u,200*u,92*u,(34,48,104),2.4*u,1.2*u); el(p,(330*u,52*u),"bobin: 340",yt(CVB,40*u),(178,28,30),2); el(p,(22*u,366*u),"kol çekilince:  + 40 yıl ?",yt(CVB,46*u),(34,48,104),1); el(p,(420*u,330*u),"40 yıl!",yt(CVB,70*u),(178,28,30),6)
     koy("eskiz",kart(600,410,(246,243,232),es)); 
@@ -242,4 +273,4 @@ def tebesir():
 if __name__ == "__main__":
     tebesir()
     for en in (False,True): afis(en); levha(en); takvim(en); notlar(en)
-    cerceve(); pirinc(); etiketler()
+    cerceve(); pirinc(); kilim(); etiketler()

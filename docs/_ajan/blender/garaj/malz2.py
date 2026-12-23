@@ -31,7 +31,7 @@ def duvar2(ust="b3a78c", alt="2f5358", h=1.22, sag=False):
         ak = m.gur(m.olc(w,(7.,7.,0.28)),1.1,4,0.55); u = m.kar(m.mat('MULTIPLY', m.mat('MULTIPLY', m.ara(ak,0.60,0.78), m.ara(y,1.5,3.1)), 0.42), u, hx("54462f"))
         l = m.kar(m.ara(g,0.3,0.7), koyu(ca,0.82), acik(ca,1.14)); l = m.kar(m.ara(fir,0.4,0.8,0.,0.22), l, acik(ca,1.5)); surt = m.mat('MULTIPLY', m.ara(m.gur(m.olc(w,(1.2,1.2,16.)),1.4,4,0.6),0.62,0.74), m.ara(y,0.55,1.0)); l = m.kar(m.mat('MULTIPLY',surt,0.35), l, acik(ca,2.2))
         a = m.kar(dal,u,l); a = m.kar(bant,a,hx("241d18"))
-        dok = m.gur(w,1.7,8,0.60); esik = m.karf(m.ara(y,0.0,0.55,1.,0.),0.712,0.625); fark = m.mat('SUBTRACT',dok,esik); boy = m.ara(fark,-0.010,-0.005); siv = m.ara(fark,0.030,0.037); hale = m.mat('SUBTRACT', m.ara(fark,-0.034,-0.010), boy)
+        dok = m.mat('ADD', m.mat('MULTIPLY',m.gur(m.olc(w,(1.,1.,0.62)),1.35,8,0.60),0.62), m.mat('MULTIPLY',m.gur(w,3.3,8,0.62),0.38)); dok = m.mat('ADD',m.mat('MULTIPLY',m.mat('SUBTRACT',dok,0.5),1.32),0.5); esik = m.karf(m.ara(y,0.0,0.55,1.,0.),0.712,0.625); fark = m.mat('SUBTRACT',dok,esik); boy = m.ara(fark,-0.010,-0.005); siv = m.ara(fark,0.030,0.037); hale = m.mat('SUBTRACT', m.ara(fark,-0.034,-0.010), boy)
         a = m.kar(m.mat('MULTIPLY',m.mat('MAXIMUM',hale,0.),0.4), a, hx("4a3f30")); a = m.kar(boy,a,m.kar(g2,hx("857b69"),hx("a89d88")))
         t = m.n("ShaderNodeTexBrick"); cv = m.n("ShaderNodeCombineXYZ"); m.bag(m.mat('ADD',d[0],d[1]),cv.inputs[0]); m.bag(y,cv.inputs[1]); m.bag(cv.outputs[0],t.inputs["Vector"]); t.inputs["Scale"].default_value = 1.
         t.inputs["Brick Width"].default_value = 0.21; t.inputs["Row Height"].default_value = 0.072; t.inputs["Mortar Size"].default_value = 0.007; m.bag(hx("74382a"),t.inputs["Color1"]); m.bag(hx("8c5038"),t.inputs["Color2"]); m.bag(hx("7c7466"),t.inputs["Mortar"]); a = m.kar(siv,a,m.kar(m.ara(g2,0.4,0.8,0.,0.5),t.outputs[0],hx("3a2018")))
@@ -87,14 +87,19 @@ def beton2(h="8f8a80"):
         a = m.kar(m.ara(g,0.3,0.7),koyu(c,0.68),acik(c,1.12)); a = m.kar(m.ara(g2,0.5,0.8,0.,0.4),a,koyu(c,0.5)); a = m.kar(m.mat('MULTIPLY',m.ara(ak,0.55,0.75),0.4),a,hx("3b3226")); a = m.kar(m.mat('MULTIPLY',bs,0.75),a,koyu(c,0.25)); a = m.kar(m.mat('MULTIPLY',ke,0.7),a,hx("b9b2a2")); a = m.kar(m.mat('MULTIPLY',m.kir(0.12),0.55),a,hx("1d1a16"))
         return m.son(a,0.88,0.,m.mat('SUBTRACT',m.mat('MULTIPLY',g2,0.7),m.mat('ADD',m.mat('MULTIPLY',bs,1.6),m.mat('MULTIPLY',ke,1.2))),0.003,bevel=0.008)
     return _bir("beton2"+h, f)
-def sac(h, puruz=0.44, alt_pas=1.0):
+def sac(h, puruz=0.44, alt_pas=1.0, cita=False):
     """boyalı kepenk sacı: aşağı doğru artan kir ve pas, el izleri, çizik"""
     def f(m):
         w = m.dunya; d = m.ayir(w); c = hx(h); g = m.gur(w,1.3,6,0.6); g1 = m.gur(w,24.,6,0.62); ince = m.gur(w,130.,3); y = d[2]; ak = m.gur(m.olc(w,(16.,16.,0.7)),1.,4,0.6); cz = m.ara(m.gur(m.olc(w,(2.2,2.2,60.)),2.,2,0.4,1.),0.70,0.73)
         a = m.kar(m.ara(g,0.3,0.7),koyu(c,0.84),acik(c,1.10)); a = m.kar(m.mat('MULTIPLY',m.ara(ak,0.50,0.75),0.38),a,hx("4a4438")); kr = m.mat('MULTIPLY',m.kir(0.030),0.8); a = m.kar(kr,a,koyu(c,0.16)); a = m.kar(m.mat('MULTIPLY',cz,0.45),a,acik(c,1.7))
         ob = m.ara(m.gur(m.olc(w,(1.,1.,0.55)),2.1,3,0.5),0.44,0.60,0.12,1.); ps = m.mat('MULTIPLY', m.mat('MULTIPLY',ob,m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',g,0.25)),0.64,0.74)), m.ara(y,0.02,0.55,alt_pas,0.05)); hl = m.mat('MULTIPLY', m.mat('MULTIPLY', m.mat('MULTIPLY',ob,m.ara(m.gur(m.olc(w,(14.,14.,1.1)),1.,4,0.6),0.38,0.62,0.45,1.)), m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',g,0.25)),0.58,0.74)), m.ara(y,0.03,0.70,alt_pas,0.05)); a = m.kar(m.mat('MULTIPLY',hl,0.6),a,hx("7d5230")); a = m.kar(ps,a,m.kar(g1,hx("40200f"),hx("76401f"))); a = m.kar(m.ara(y,0.05,0.55,0.42,0.),a,hx("2b261f"))
+        if cita:      # kepenk: her çıtanın tonu ayrı, pas çıta diplerinde toplanır ve alttaki çıtaya akar; ortada sonradan değişmiş astarlı bir çıta
+            ph = m.mat('FRACT', m.mat('DIVIDE', m.mat('SUBTRACT',y,0.0775), 0.08625)); dip = m.ara(ph,0.,0.26,1.,0.); ob2 = m.ara(m.gur(m.olc(w,(1.2,1.2,0.9)),1.5,4,0.55),0.47,0.60)
+            a = m.kar(m.mat('MULTIPLY',m.rnd,0.34), a, koyu(c,0.62)); yeni = m.mat('MULTIPLY', m.ara(y,1.3710,1.3712), m.ara(y,1.4565,1.4567,1.,0.)); a = m.kar(m.mat('MULTIPLY',yeni,0.72), a, m.kar(g1,hx("6d7478"),hx("868b8c")))
+            ak2 = m.ara(m.gur(m.olc(w,(24.,24.,0.35)),1.,3,0.55),0.54,0.68); akin = m.mat('MULTIPLY', m.mat('MULTIPLY',ak2,m.ara(ob2,0.,1.,0.22,1.)), m.ara(ph,0.22,1.,0.,0.62)); a = m.kar(akin, a, hx("6b4427"))
+            ps2 = m.mat('MULTIPLY', m.ara(m.mat('ADD',g1,m.mat('MULTIPLY',dip,0.20)),0.62,0.72), m.mat('MULTIPLY',m.ara(ob2,0.,1.,0.10,1.),m.ara(dip,0.,0.5))); a = m.kar(m.mat('MULTIPLY',ps2,0.92), a, m.kar(g1,hx("3a1c0e"),hx("8a4c26"))); ps = m.mat('MAXIMUM',ps,ps2)
         return m.son(a,m.karf(ps,m.karf(g1,puruz-0.08,puruz+0.14),0.86),0.,m.mat('ADD',m.mat('MULTIPLY',ince,0.10),m.mat('MULTIPLY',ps,0.6)),0.0006,bevel=0.0025)
-    return _bir("sac"+h, f)
+    return _bir("sac"+h+str(cita), f)
 def dok(ad, dosya, puruz=0.8, kab=0.0002, met=0., eski=0.0):
     """görüntü dokusu: resuv köşe öznitelikli; DIL'e göre İngilizcesi"""
     def f(m):

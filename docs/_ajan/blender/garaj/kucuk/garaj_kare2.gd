@@ -6,6 +6,7 @@ const K := {"y_koli2": [Vector3(3.85, 1.0, 2.75), Vector3(2.9, 0.35, 2.3)], "y_k
 	"y_ayna": [Vector3(2.5, 1.6, 1.5), Vector3(3.9, 1.3, 1.95)], "y_tezgah": [Vector3(-2.2, 1.6, 0.2), Vector3(-3.4, 1.0, -0.2)], "y_raf": [Vector3(2.4, 1.6, 0.1), Vector3(3.8, 1.3, 0.2)], "y_kol": [Vector3(0.3, 1.5, 1.5), Vector3(0.0, 0.3, 3.0)],
 	"y_kose": [Vector3(-2.2, 1.6, 1.4), Vector3(-3.4, 1.0, 3.0)], "arka": [Vector3(0.6, 1.62, -0.3), Vector3(-0.6, 1.3, 3.0)], "ac_b": [Vector3(0.0, 0.55, 3.6), Vector3(-0.55, 1.3, 0.35)], "cerceve": [Vector3(-1.9, 1.6, -1.2), Vector3(-2.6, 1.8, -3.0)], "yuz": [Vector3(-0.25, 1.56, 1.05), Vector3(-0.53, 1.5, 0.36)]}
 
+var POZ := [Basis(Vector3.UP, 0.55), Basis(Vector3.RIGHT, -0.95), Basis(Vector3.BACK, 0.6)]
 
 func _ready() -> void:
 	var out := "/root/is/k0/kare"
@@ -42,6 +43,20 @@ func _ready() -> void:
 			if (l is OmniLight3D or l is SpotLight3D) and not (l as Light3D).shadow_enabled and (l as Light3D).light_cull_mask & 1:
 				tg.lambalar.append(l)
 		print("TEMAS kisi=", tg._kisi.size(), " lamba=", tg.lambalar.size())
+	# Dış hat taraması (GARAJ2_ek2 madde 1): görünen ağların hiçbirinde ikinci geçiş kalmamalı
+	var hat: Array[String] = []
+	for n in g.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if not mi.is_visible_in_tree() or mi.mesh == null:
+			continue
+		var ml: Array = [mi.material_override, mi.material_overlay]
+		for i in mi.mesh.get_surface_count():
+			ml.append(mi.get_active_material(i))
+		for m in ml:
+			if m != null and (m as Material).next_pass != null and not String(g.get_path_to(mi)) in hat:
+				hat.append(String(g.get_path_to(mi)))
+				print("KARE HATLI ", g.to_local(mi.global_position), " ", mi.mesh, " ", mi.get_aabb().size, " ", m)
+	print("KARE DISHAT gorunur next_pass=", hat.size(), " ", hat)
 	var ek := "_sonuk" if sonuk else ("_acik" if g.outside else ("_bos" if OS.get_environment("KISISIZ") == "1" else ""))
 	for k in OS.get_environment("YALNIZ").split(","):
 		h.visible = k in ["hikmet", "oyuncu", "yuz", "ac_b", "y_ayak", "y_ayak2", "y_koli"] and OS.get_environment("KISISIZ") != "1"
@@ -49,6 +64,8 @@ func _ready() -> void:
 		c.look_at(K[k][1])
 		for i in 4:
 			await get_tree().process_frame
+			for q in 3:      # halkalar her karede aynı anda dursun (turlar karşılaştırılabilsin); açılar oyunda geçilen açılar
+				g.rings[q].transform.basis = POZ[q]
 			if tg:
 				for id in g.items:
 					for m in (g.items[id]["node"] as Node3D).find_children("*", "MeshInstance3D", true, false):

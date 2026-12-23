@@ -12,6 +12,7 @@ const CEKIRDEK := Vector3(0, 1.3, -1.6)
 const GOLGE_MENZIL := 15.0
 const GOLGE_PAY := 0.5                               # kişinin ve halkaların gölgesi floresanın yalnız bu payını keser (uzun tüpün gölgesi yumuşaktır)
 const KISI_MAKINE := 5.0                             # makinenin kişiye vurduğu turkuaz (omuz, saç, yanak)
+const YATIK := 0.70                                  # iç halkanın görünüşteki yatıklığı (radyan)
 static var _sh: Shader
 
 
@@ -53,7 +54,7 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	vec3 nd = normalize((INV_VIEW_MATRIX * vec4(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z, 0.0)).xyz);
 	vec3 gd = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	dg_l = fl_renk * (fl * kt.r * egim(nd, gd, normalize(lamba - dn)) * isik_guc);
-	L += dg_l * (1.0 - pay) + (fl_renk * (fl * kt.g) + mk_renk * (mk * kt.b * egim(nd, gd, normalize(mk_yer - dn)) * (hl_g > 0.0 ? halka_golge(dn) : 1.0))) * isik_guc;
+	L += dg_l * (1.0 - pay) + (fl_renk * (fl * kt.g * 1.7) + mk_renk * (mk * kt.b * egim(nd, gd, normalize(mk_yer - dn)) * (hl_g > 0.0 ? halka_golge(dn) : 1.0))) * isik_guc;
 	L = doy(L);
 	dg_l *= pay;""")
 	k = _yerine(k, "	vec3 g = LIGHT_COLOR", """	bool ana = dot(normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), normalize(lamba - dn)) > 0.9999;
@@ -66,8 +67,8 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	k = _yerine(k, "	vec3 nm = texture(kabart, UV).rgb;", """	float islak = 0.0;
 	if (disari > 0.0 && yer) {
 		islak = islaklik(dn - oda);
-		a0 *= mix(1.0, 0.62, islak);
-		a *= mix(1.0, 0.45, islak);
+		a0 *= mix(1.0, 0.70, islak);
+		a *= mix(1.0, 0.55, islak);
 	}
 	vec3 nm = texture(kabart, UV).rgb;""")
 	k = _yerine(k, "	dg_l *= pay;", """	dg_l *= pay;
@@ -105,11 +106,11 @@ float gd2(vec2 p) {
 float islaklik(vec3 p) {              // yağmurun savurduğu su: eşikte bütün, içeri doğru dil dil, sonra damla damla
 	float n = gd2(p.xz * vec2(1.3, 0.9) + 3.7) * 0.65 + gd2(p.xz * vec2(4.1, 3.3)) * 0.25 + gd2(p.xz * 13.0) * 0.10;
 	float ic = 2.96 - p.z;
-	float w = smoothstep(0.02, 0.16, n * 1.75 - 0.22 - ic * 0.95);
+	float w = smoothstep(0.0, 0.035, 0.20 + (n - 0.5) * 0.62 - ic);      // eşik boyunca dar, sınırı belli su
 	vec2 h = floor(p.xz * 9.0);
 	vec2 m = fract(p.xz * 9.0) - 0.5 - (vec2(hd(h + 1.7), hd(h + 5.1)) - 0.5) * 0.6;
 	float d = 1.0 - smoothstep(0.10, 0.16, length(m) / (0.5 + hd(h + 9.3)));
-	w = max(w, d * step(hd(h), 0.50 - ic * 0.50) * 0.6);
+	w = max(w, d * step(hd(h), 0.46 - ic * 0.62) * 0.8);
 	return w * (1.0 - smoothstep(2.12, 2.32, abs(p.x))) * step(p.y, 0.05);
 }
 float kose(vec3 a, vec3 b, vec3 n) { vec3 c = cross(a, b); return acos(clamp(dot(a, b), -1.0, 1.0)) * dot(c, n) / max(length(c), 1e-4); }
@@ -283,6 +284,7 @@ static func giydir(g: Garage) -> void:
 		koy.call(g, ad)
 	mal[0].set_shader_parameter("yer", true)
 	mal[1].set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.5, 0.18) * 0.50)      # makinenin arkasındaki duvar düz naneye boğulmasın: boyanın sıcağı seçilsin
+	mal[3].set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.5, 0.30) * 0.62)      # ön duvar ve kepenk kutusu yeşile boğuluyordu
 	for m: ShaderMaterial in [mal[2]]:                 # tavan: turkuaz sekmesi kısılır (oda tek renge boğulmasın)
 		m.set_shader_parameter("mk_renk", _dogru("62e8d2").lerp(Vector3.ONE * 0.45, 0.35) * 0.62)
 	for ad: String in ["duvar_sag", "ayna"]:      # aynanın arkası: yansımada görünmez
@@ -361,7 +363,9 @@ static func giydir(g: Garage) -> void:
 	for i in 3:
 		var h := _ekle(g.rings[i], "halka%d" % i, MM.malzeme(YOL, "halka%d" % i), HALKA)
 		if h:
-			(h.material_override as StandardMaterial3D).albedo_color = Color(0.84, 1.0, 0.93)      # yeşile çalan odada nötr gri eflatun okunuyordu
+			(h.material_override as StandardMaterial3D).albedo_color = Color(0.84, 1.0, 0.93) if i < 2 else Color(1.0, 0.94, 0.90)      # yeşile çalan odada nötr gri eflatun okunuyordu
+			if i == 2:
+				h.rotation.x = YATIK      # düğüm z çevresinde döner, ekseni hep yandan bakardı: önden yalnız kenarı (düz bir çubuk) görünüyordu
 			h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			_isit(h, "halka%d" % i)
 	var kl := _ekle(g.lever, "kol", MM.malzeme(YOL, "kol"), 1)
@@ -528,6 +532,7 @@ class Esle extends Node:
 	var _fl := -1.0
 	var _mk := -1.0
 	var _esya := false
+	var _tup := {}
 	var esya_sh: Shader
 	var yansi: Texture2D
 	var golgeli: Array[ShaderMaterial] = []      # halkaların gölgesini alanlar
@@ -535,11 +540,13 @@ class Esle extends Node:
 		var c := Color(h).srgb_to_linear()
 		return Vector3(c.r, c.g, c.b)
 
+	const KIS := {"lighter": 0.62, "selfie": 0.42, "thermos": 0.75}      # duran eşyanın dokusu odaya göre açık kalıyordu
+	const KABA := {"lighter": 0.34, "selfie": 0.42, "thermos": 0.30, "cube": 0.38, "tape": 0.62}      # modellerin kendi pürüzü hep 1: parıltı buradan
 	const ESYA := {"cube": 0.62, "tape": 0.66, "thermos": 0.80, "cologne": 0.85}      # yalnız görünüş: rafta gerçek boya yakın (etkileşim kutusu aynı)
 
 	## Rafta ve tezgâhta duran eşya: eski kontur geçişi kalkar (kesik siyah çizgi), ışığı odanınki olur (oyunun lambaları kutu gibi düz
 	## aydınlatıyordu). Yalnız garajdaki kopya; oyuncunun elindeki ayrı düğümdür. Saydam malzemenin yalnız konturu kalkar.
-	func _duran(k: Node3D, kis: float) -> void:
+	func _duran(k: Node3D, kis: float, kb: float) -> void:
 		var tez := k.global_position.x < g.global_position.x
 		for n in k.find_children("*", "MeshInstance3D", true, false):
 			var mi := n as MeshInstance3D
@@ -549,6 +556,7 @@ class Esle extends Node:
 				var m := mi.get_active_material(i) as BaseMaterial3D
 				if m == null:
 					continue
+				if OS.has_environment("GARAJ_DOK"): print("KARE ESYA ", k.name, " ", mi.name, " ", m.albedo_color, " doku=", m.albedo_texture, " isima=", m.emission_enabled, m.emission_energy_multiplier, " koseRenk=", m.vertex_color_use_as_albedo, " saydam=", m.transparency)
 				var y: Material
 				if m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or m.vertex_color_use_as_albedo:
 					var c := m.duplicate() as BaseMaterial3D
@@ -564,7 +572,7 @@ class Esle extends Node:
 					if m.emission_enabled and m.albedo_texture == null and m.emission_energy_multiplier > 0.5:      # dokulu modelin hafif öz ışıması (Isik.uygula) rengi soldurur: burada ışık odadan
 						var e := m.emission.srgb_to_linear()
 						s.set_shader_parameter("isil", Vector3(e.r, e.g, e.b) * minf(m.emission_energy_multiplier, 1.0) * 0.6)
-					s.set_shader_parameter("kaba", clampf(m.roughness, 0.25, 0.9))
+					s.set_shader_parameter("kaba", kb if kb > 0.0 else clampf(m.roughness, 0.25, 0.9))
 					s.set_shader_parameter("taban", k.global_position.y)
 					s.set_shader_parameter("lamba", g.global_position + (Vector3(-3.2, 1.97, -0.36) if tez else Vector3(3.55, 2.75, 0.45)))
 					s.set_shader_parameter("sicak", _dg("ffb060") * (1.45 if tez else 0.12))
@@ -586,7 +594,7 @@ class Esle extends Node:
 		if not _esya and not g.items.is_empty():
 			_esya = true
 			for id: String in g.items:
-				_duran(g.items[id]["node"], 0.62 if id == "lighter" else 1.0)
+				_duran(g.items[id]["node"], KIS.get(id, 1.0), KABA.get(id, -1.0))
 			for id: String in ESYA:
 				if g.items.has(id):
 					for c in (g.items[id]["node"] as Node3D).get_children():
@@ -597,7 +605,14 @@ class Esle extends Node:
 			for m in golgeli:
 				m.set_shader_parameter("hl0", g.rings[0].global_transform.basis.z.normalized())
 				m.set_shader_parameter("hl1", g.rings[1].global_transform.basis.z.normalized())
-				m.set_shader_parameter("hl2", g.rings[2].global_transform.basis.y.normalized())
+				m.set_shader_parameter("hl2", (g.rings[2].global_transform.basis * Vector3(0, cos(YATIK), sin(YATIK))).normalized())
+		var tm := g.fluoro_tube.material_override      # titreme kodu her seferinde konturlu ortak malzemeyi koyuyor: kontursuz eşi
+		if tm != null and tm.next_pass != null:
+			if not _tup.has(tm):
+				var td := tm.duplicate() as Material
+				td.next_pass = null
+				_tup[tm] = td
+			g.fluoro_tube.material_override = _tup[tm]
 		var fl := clampf(g.fluoro_light.light_energy / 1.3, 0.0, 2.0) if g.fluoro_light.is_visible_in_tree() else 0.0
 		fl = lerpf(0.16, 1.0, clampf((fl - 0.27) / 0.73, 0.0, 1.0)) if fl > 0.0 else 0.0
 		var var_mi := g.machine_light != null and (zm == null or zm.is_visible_in_tree())
@@ -640,8 +655,11 @@ void fragment() {
 	vec3 ld = lamba - dn;
 	float u = dot(ld, ld);
 	float s = max(dot(n, normalize(ld)) * 0.85 + 0.15, 0.0) / (0.35 + 0.55 * u);
-	float f = max(dot(n, normalize(tup - dn)) * 0.7 + 0.3, 0.0);
+	float f = max(dot(n, normalize(tup - dn)) * 0.86 + 0.14, 0.0);
+	f *= mix(1.35, 0.75, 1.0 - f);
 	float t = max(dot(n, normalize(mk_yer - dn)) * 0.75 + 0.25, 0.0);
+	float us = mix(140.0, 10.0, kaba);
+	vec3 p = (fl * serin * 5.0 * pow(max(dot(n, normalize(normalize(tup - dn) + v)), 0.0), us) + sicak * 2.2 / (0.35 + 0.55 * u) * pow(max(dot(n, normalize(normalize(ld) + v)), 0.0), us)) * (1.0 - kaba) * (1.0 - kaba);
 	float d = mix(0.35, 1.0, smoothstep(-0.005, 0.075, dn.y - taban)) * (0.72 + 0.28 * n.y);
 	vec3 L = (sicak * s + serin * (fl * f) + nane * (mk * t)) * d + vec3(0.030, 0.032, 0.034);
 	vec3 r = reflect(-v, n);
@@ -650,7 +668,7 @@ void fragment() {
 	ALBEDO = vec3(0.0);
 	SPECULAR = 0.0;
 	ROUGHNESS = 1.0;
-	EMISSION = cik(a * L + min(y, vec3(1.0)) * b * d * 0.6 + isil);
+	EMISSION = cik(a * L + min(y, vec3(1.0)) * b * d * 0.6 + p * d + isil);
 }
 void light() {}      // gerçek zamanlı lamba değmez: ışık yukarıda, odayla aynı yoldan (EMISSION) geçer"""
 
@@ -661,11 +679,12 @@ render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabl
 void vertex() {
 	float o = length(MODEL_MATRIX[0].xyz);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * o, INV_VIEW_MATRIX[1] * o, INV_VIEW_MATRIX[2] * o, MODEL_MATRIX[3]);
+	MODELVIEW_MATRIX[3].xyz += normalize(MODELVIEW_MATRIX[3].xyz) * 0.17;      // kürenin arkasında: ortasından geçince arkadaki yarıyı ayrı boyuyor, küre çift görünüyordu
 }
 void fragment() {
 	float r = length(UV * 2.0 - 1.0);
 	float a = max(1.0 - r, 0.0);
-	ALBEDO = vec3(0.16, 0.95, 0.78) * (a * a * a * 0.55 + a * a * 0.10) * (0.94 + 0.06 * sin(TIME * 2.3));
+	ALBEDO = vec3(0.16, 0.95, 0.78) * (a * a * a * 0.85 + a * a * 0.12) * (0.94 + 0.06 * sin(TIME * 2.3));
 }"""
 
 
@@ -685,9 +704,9 @@ void fragment() {
 		g *= 0.6;
 	}
 	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
-	float a = smoothstep(0.30, 1.05, f + 0.24 * n);
+	float a = smoothstep(0.15, 1.0, f + 0.16 * n);
 	float s = smoothstep(0.55, 0.95, abs(n)) * 0.5;
-	ALBEDO = mix(vec3(0.02, 0.50, 0.41), vec3(0.74, 1.0, 0.91), clamp(0.42 * a + 0.75 * s * f + 0.30 * f * f * f * f, 0.0, 1.0)) * (0.76 + 0.32 * a * f);
+	ALBEDO = mix(vec3(0.10, 0.80, 0.66), vec3(0.86, 1.0, 0.95), clamp(0.62 * a + 0.40 * s * f + 0.34 * f * f * f * f, 0.0, 1.0)) * (0.92 + 0.26 * a * f);
 }"""
 
 
