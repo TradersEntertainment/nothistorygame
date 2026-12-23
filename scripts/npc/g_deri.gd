@@ -2146,7 +2146,7 @@ func _etek_agirlik() -> void:
 		elif omuz_yum():
 			key += "|omuz1"
 		if DIRSEK_ARA:
-			key += ("|dirsek5" if DIS_YEN else "|dirsek2") + ("k12" if DIRSEK_KAT else "")
+			key += ("|dirsek5" if DIS_YEN else "|dirsek2") + ("k13" if DIRSEK_KAT else "")
 		# G35: ağız yaması (karışım şekilli ağ) kendi yolundan: baş ölçeği + LOD, şekiller korunur
 		var yama := Yuz.Yama.mi_mi(mi)
 		if yama:
@@ -12053,7 +12053,7 @@ const KAT_BOL := Vector2(0.24, 0.36)
 const KAT_OLUK := Vector4(0.1, 0.29, 0.055, 0.12)     # olukların yeri (yanda, içte), yarı genişliği (ön kol boyu), ara kemiğin payı
 const KAT_DIS := 0.85                           # ayrı dış yenin dirsek ucundaki yüzü ön kolu bu payla izler (geride sarkar)
 const KISA_AZ := 0.055                          # yen ağzı sayılan halka duvarın en az ortalama kalınlığı (ön kol boyu)
-const KISA_KAT := 0.5                           # ağzın içteki yeri kolun yarıçapının bu katından yakınsa kata girer
+const KISA_KAT := 0.28                          # ağzın içteki yeri kolun yarıçapının bu katından yakınsa kata girer
 const KAT_NORMAL := 0.012                       # oluğun dinlenme normallerindeki derinliği (ön kol boyu)
 var _dirsek: Array[Array] = []      # [ara, üst kol bükülmeleri 1-2, ön kol, ön kol bükülmesi 1, dinlenme tersi (üst), (ön)]
 static var _dirsek_skin := {}
@@ -15810,6 +15810,16 @@ static var _gobek := {}
 
 func hazir_mi() -> bool:
 	return skel != null and not _grest.is_empty()
+
+
+## Omuzdan bileğe kol boyu (m): bölüm, elle tutulacak şeye ne kadar yaklaşacağını modelden okur
+func kol_boyu() -> float:
+	if skel == null or _grest.is_empty():
+		return 0.52
+	var o: Array[Vector3] = []
+	for a in ["R_Upperarm", "R_Forearm", "R_Hand"]:
+		o.append((_grest[skel.find_bone(a)] as Transform3D).origin)
+	return (o[0].distance_to(o[1]) + o[1].distance_to(o[2])) * skel.global_transform.basis.get_scale().x
 
 
 func gobek_on(y: float) -> float:

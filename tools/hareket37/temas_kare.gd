@@ -86,7 +86,18 @@ func _cek() -> void:
 		return
 	var n := k as Node3D
 	var p := n.global_position + Vector3.UP * 1.0 + n.global_basis.z.normalized() * 0.25
-	_kam.global_position = p + n.global_basis.z.normalized().rotated(Vector3.UP, YON[_is[1]]) * 2.6 + Vector3.UP * 0.35
+	var uz := 2.6
+	if OS.has_environment("TEMASKARE_EL"):      # iki elin değdiği yerin yakını
+		var top := Vector3.ZERO
+		var say := 0
+		for t: Array in n.get("rig").temas:
+			if not t.is_empty():
+				top += ((t[0] as Node3D).global_transform * (t[1] as Vector3)) if t[0] != null else (t[1] as Vector3)
+				say += 1
+		if say > 0:
+			p = top / say
+			uz = float(OS.get_environment("TEMASKARE_EL"))
+	_kam.global_position = p + n.global_basis.z.normalized().rotated(Vector3.UP, YON[_is[1]]) * uz + Vector3.UP * 0.13 * uz
 	_kam.look_at(p)
 	var ana := get_viewport().get_camera_3d()
 	if ana:

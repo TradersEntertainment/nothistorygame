@@ -253,7 +253,8 @@ func _carry_ladder() -> void:
 		# G38: ilk ikisi dikmesine kol boyu uzaklıkta (elleri yarım metre açıkta kalıyordu)
 		var at := ladder.global_position + Vector3(2.1, 0, 1.3)
 		if k < 2:
-			at = _dikme(k, lup, 1.3) + Vector3(-0.26 if k == 0 else 0.26, 0, 0.44)
+			var gd := c.get_node_or_null("GDeri")
+			at = _dikme(k, lup, 1.3) + Vector3(-0.51 if k == 0 else 0.51, 0, 0.86) * (0.8 * float(gd.call("kol_boyu")) if gd else 0.44)
 		at.y = Blachernae.zemin_y(at.x, at.z)
 		var tw := c.create_tween()
 		tw.tween_property(c, "global_position", at, 0.6)
@@ -261,6 +262,9 @@ func _carry_ladder() -> void:
 		c.set_meta("no_turn", true)
 		c.look_at(Vector3(c.global_position.x, c.global_position.y, Blachernae.WALL_Z1), Vector3.UP)
 		c.rotate_object_local(Vector3.UP, PI)
+		if k < 2:      # tutacağı dikmeye döner (duvara dönükken dikme yanında kalıyor, uzak el yetişmeyip açık duruyordu)
+			var dk := _dikme(k, lup, 1.3) - at
+			tw.parallel().tween_property(c, "rotation:y", c.rotation.y + angle_difference(c.global_rotation.y, atan2(dk.x, dk.z)), 0.6)
 	var target := Transform3D(ladder.global_transform.basis * Basis.from_euler(Vector3(deg_to_rad(-ladder.tilt), 0, 0)), ladder.global_position)
 	var start := _carry_lad.global_transform
 	var rt := create_tween()
@@ -273,7 +277,7 @@ func _carry_ladder() -> void:
 	# G38: merdiven dikilince iki asker ayağının iki yanından dikmeleri tutar (elleri havada itiyordu)
 	for k in 2:
 		carriers[k].pose = "stand"
-		Stage.grip_hold(carriers[k], null, [_dikme(k, lup, 1.5), _dikme(k, lup, 1.12)], -1.0, 0.0, {"eksen": lup, "r": 0.05})
+		Stage.grip_hold(carriers[k], null, [_dikme(k, lup, 1.5), _dikme(k, lup, 1.2)], -1.0, 0.0, {"eksen": lup, "r": Ladder.DIKME_R})
 	Audio.sfx("land_thud", -2.0, 0.8)
 	await get_tree().create_timer(1.2, false).timeout
 	for c in carriers:
@@ -323,10 +327,7 @@ func _arrow_volley(at: Vector3) -> void:
 func _ladder_visual(h: float) -> Node3D:
 	var n := Node3D.new()
 	add_child(n)
-	for sx: float in [-Ladder.WIDTH * 0.5, Ladder.WIDTH * 0.5]:
-		Props.cyl(n, 0.05, h, Vector3(sx, h * 0.5, 0), Color("6a4a2c"), Vector3.ZERO, 5)
-	for k in int(h / Ladder.RUNG):
-		Props.box(n, Vector3(Ladder.WIDTH, 0.05, 0.05), Vector3(0, 0.3 + k * Ladder.RUNG, 0), Color("6a4a2c").darkened(0.1))
+	Ladder.agac(n, h, Color("6a4a2c"))
 	return n
 
 

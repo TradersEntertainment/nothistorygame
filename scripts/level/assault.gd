@@ -566,10 +566,7 @@ func _ladders() -> void:
 		var yv := (top - base).normalized()
 		l.transform = Transform3D(Basis(Vector3.RIGHT, yv, Vector3.RIGHT.cross(yv)), base)
 		var len := base.distance_to(top)
-		for sx: float in [-0.34, 0.34]:
-			Props.cyl(l, 0.075, len, Vector3(sx, len * 0.5, 0), Color("8a6440"), Vector3.ZERO, 6)
-		for k in int(len / 0.45):
-			Props.box(l, Vector3(0.7, 0.07, 0.07), Vector3(0, 0.3 + k * 0.45, 0), Color("8a6440"))
+		Ladder.agac(l, len, Color("8a6440"), 0.68, 0.45, 0.06)
 		# Tırmananlar: iki-üç kişi, farklı yüksekliklerde
 		var boy := base.distance_to(top)
 		for k in 3:
@@ -1266,10 +1263,7 @@ func _ladder_team(x: float) -> void:
 	_ova.add_child(root)
 	var lad := Node3D.new()
 	root.add_child(lad)
-	for sx: float in [-0.3, 0.3]:
-		Props.box(lad, Vector3(0.09, 0.09, 7.2), Vector3(sx, 0, 0), Color("8a6440"))
-	for k in 15:
-		Props.box(lad, Vector3(0.6, 0.06, 0.06), Vector3(0, 0, -3.4 + k * 0.48), Color("8a6440"))
+	Ladder.yatik(lad, 7.2, Color("8a6440"), 0.6, 0.48)
 	var men: Array = []
 	for k in 3:
 		var s := Soldier.new([Color("d8cfb8"), Color("6a5a48"), Color("8a3a2e")][k], "stand", ["bork", "turban", "bork"][k])

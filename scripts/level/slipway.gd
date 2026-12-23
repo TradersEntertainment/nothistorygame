@@ -3159,7 +3159,13 @@ static func _kutuk_acc(parent: Node3D) -> MeshInstance3D:
 	return acc
 
 
+## Çok parçalı bir şey kurulurken (Ladder.agac: ~30 kütük) ağ her parçada değil, sonda bir kez üretilir
+static var kutuk_ertele := false
+
+
 static func _kutuk_yenile(acc: MeshInstance3D) -> void:
+	if kutuk_ertele:
+		return
 	var ek: Array = acc.get_meta("ek")
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
