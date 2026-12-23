@@ -45,9 +45,8 @@ func _process(delta: float) -> void:
 		p.rotation.y = lerp_angle(p.rotation.y, _yaw, clampf(delta * 5.0, 0.0, 1.0))
 	_t += delta
 	var sp := p.find_child("Spear", true, false) as Node3D
-	if _hamle_adim(p, sp, delta):
-		pass
-	else:
+	var modelli := _hamle_adim(p, sp, delta)
+	if not modelli:
 		_eski_mizrak(p, sp, delta)
 	if _state == "throw":
 		if p.rig.activity == "throw_up":
@@ -57,7 +56,7 @@ func _process(delta: float) -> void:
 		if _t > 0.6 and p.rig.activity == "throw_up":
 			p.rig.activity = "throw_down"
 			_drop_stone(p)
-	if _t >= _dur and (_state != "thrust" or _mh == null or _mh.nobette()):
+	if _t >= _dur and (_state != "thrust" or not modelli or _mh.nobette()):
 		_next(p)
 	_fly(delta)
 
@@ -68,6 +67,10 @@ var _mh: MizrakHamle
 
 func _hamle_adim(p: Person, sp: Node3D, delta: float) -> bool:
 	if not MizrakHamle.olur(p, sp):
+		if _mh != null:      # model gitti: sönmekte olan "hamle" işi ve sapın işareti kalırdı (gövde yana dönük dikiliyordu)
+			if _mh.k > 0.0:
+				MizrakHamle.birak(p, sp)
+			_mh = null
 		return false
 	if _mh == null:
 		_mh = MizrakHamle.new(int(p.get_instance_id() % 100003) + 1)
@@ -110,9 +113,11 @@ func _next(p: Person) -> void:
 	_t = 0.0
 	var r := randf()
 	if _state == "thrust" or _state == "throw" or _state == "lean":
+		# G38: modelli dürtüşte işi MizrakHamle.yaz bırakır (ağırlık 0,35'e inince): burada silinince gövde bir kare dinlenmeye dönüyordu
+		if _state != "thrust" or p.rig.activity != "hamle":
+			p.rig.activity = ""
 		_state = "watch"
 		_dur = randf_range(1.0, 2.5)
-		p.rig.activity = ""
 		return
 	if r < 0.45:
 		_state = "thrust"

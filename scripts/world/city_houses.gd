@@ -180,8 +180,7 @@ static func _cache_path(v: int, k: int) -> String:
 	if _salt == "":
 		var parts := ""
 		for f in ["res://scripts/level/kit.gd", "res://scripts/world/city_houses.gd"]:
-			if FileAccess.file_exists(f):
-				parts += FileAccess.get_md5(f)
+			parts += FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
 		_salt = parts.md5_text()
 	return CACHE_DIR.path_join(("house%d_%d" % [v, k] + _salt).md5_text() + ".res")
 

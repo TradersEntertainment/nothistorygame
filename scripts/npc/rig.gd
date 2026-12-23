@@ -50,6 +50,8 @@ var beam_arm := false
 
 var _t := 0.0
 var _last_pos := Vector3.INF
+var _dt := 1.0 / 60.0      # son update'in süresi (sn)
+var _hiz_dt := 0.0         # son hız ölçümünden bu yana geçen süre
 var _walk_phase := 0.0
 var _blink_t := 2.0
 var _eyes_shut := 0.0
@@ -2180,8 +2182,8 @@ func extremities() -> void:
 			var target := 0.0
 			if not _holding[side] and not lying and arm:
 				target = clampf(-(arm.rotation.x + el.rotation.x) * 0.16, -0.3, 0.3) + 0.06
-			var wv := lerpf(_wr_v[side], target, 0.2)
-			if absf(wv - _wr_v[side]) > 0.003:
+			var wv := lerpf(_wr_v[side], target, 1.0 - pow(0.8, _dt * 60.0))
+			if absf(target - _wr_v[side]) > 0.015:      # adım değil kalan fark: yüksek tazelemede adım küçülür, bilek 3° eksik kalırdı
 				_wr_v[side] = wv
 				wr.rotation.x = wv
 	if arm_shield != null:
@@ -2217,22 +2219,27 @@ func _fit_arm_shield() -> void:
 		o = Vector3(0, 0, 1)
 	o = o.normalized()
 	if _shield_out != Vector3.ZERO and _shield_out.dot(o) > -0.3:
-		o = _shield_out.lerp(o, 0.35).normalized()
+		o = _shield_out.lerp(o, 1.0 - pow(0.65, _dt * 60.0)).normalized()
 	_shield_out = o
 	arm_shield.transform = Transform3D(Basis(Vector3.UP.cross(o), Vector3.UP, o), Vector3(0, -0.17, 0) + o * ARM_SHIELD_GAP)
 
 
 func _update_core(delta: float, talking: bool, busy: bool) -> void:
 	_t += delta
+	_dt = delta
 	var k := clampf(delta * 8.0, 0.0, 1.0)
 	# Taşıyıcısına göre (yerel) konum: gemide, kayıkta, arabada duranlar taşıyıcı ilerlerken yürümez
 	var gp := owner.position
-	_tut_v = speed      # W19Y (adım 14): önceki karenin hızı (eşyayla yürümeye girişte yavaşlama denetimi; konuşurken de güncel)
-	if _last_pos != Vector3.INF and delta > 0.0:
-		var dist := Vector2(gp.x - _last_pos.x, gp.z - _last_pos.z).length()
-		if dist < 2.0:   # daha büyük sıçrama ışınlanmadır, yürüme sayılmaz
-			speed = lerpf(speed, minf(dist / delta, 8.0), clampf(delta * 6.0, 0.0, 1.0))
-	_last_pos = gp
+	# Fizik adımında (60 Hz) yürütülen kişi yüksek tazelemede çoğu karede kımıldamaz; yer değişimi tek kareye bölününce 240 Hz'de
+	# 4 kat çıkıp 8'e kırpılıyordu (koşan yarı hızda ölçülüyordu). Adım, son ölçümden bu yana geçen süreye bölünür
+	_hiz_dt += delta
+	var dist := Vector2(gp.x - _last_pos.x, gp.z - _last_pos.z).length() if _last_pos != Vector3.INF else 0.0
+	if dist > 0.0001 or _hiz_dt > 0.9 * owner.get_physics_process_delta_time() or _last_pos == Vector3.INF:
+		_tut_v = speed      # W19Y (adım 14): önceki ölçümün hızı (eşyayla yürümeye girişte yavaşlama denetimi; konuşurken de güncel)
+		if _hiz_dt > 0.0 and dist < 2.0 and _last_pos != Vector3.INF:   # daha büyük sıçrama ışınlanmadır, yürüme sayılmaz
+			speed = lerpf(speed, minf(dist / _hiz_dt, 8.0), clampf(_hiz_dt * 6.0, 0.0, 1.0))
+		_last_pos = gp
+		_hiz_dt = 0.0
 	# Göz kırpma
 	if eyes and _eyes_shut > 0.0:
 		_eyes_shut -= delta
@@ -2609,13 +2616,27 @@ func _set_xz(n: Node3D, x: float, z: float) -> void:
 	var r := n.rotation
 	# W20 FX-F: gövdenin GDeri'nin yazdığı dönüş farkı (yaw_ofs) korunur (yoksa aşağıdaki dal onu karede %30 sıfıra çekiyordu)
 	var y0 := yaw_ofs if n == body and yaw_ofs != 0.0 and absf(r.y - yaw_ofs) < 0.01 else 0.0
-	if absf(r.y - y0) > 0.01:
+	var fy := absf(r.y - y0)
+	if fy > 5e-5 and fy < 0.8 and (n == body or n == arm_l or n == arm_r):
+		# Gövdede ve kolda kalan küçük dikey pay (mızrak dürtüşünde gövde, kalkanlı yürüyüşte ya da kavuşukken kol) zamanla söner:
+		# karede %30 silinince ilk karede 7-9° atlıyordu. x ve z de en çok 10 rad/sn: yürüyüş dalı onları doğrudan yazar, kavuşuk
+		# koldan yürümeye başlayanın kolu tek karede 26-48° sıçrardı
+		var en := 10.0 * _dt
+		n.rotation = Vector3(r.x + clampf(x - r.x, -en, en), _sonen_y(r.y, y0), r.z + clampf(z - r.z, -en, en))
+		return
+	if fy > 0.01:
 		# 0.99.139: bağdaştan kalkış (bacak Y'de büyük açıda): Euler bileşenleri tek tek sıfırlanırsa bacak garip
-		# ara pozlardan geçer; kuaterniyonla hedefe yumuşakça döner
-		n.quaternion = n.quaternion.slerp(Quaternion.from_euler(Vector3(x, 0.0, z)), 0.3)
+		# ara pozlardan geçer; kuaterniyonla hedefe yumuşakça döner (60 Hz'de karede 0,3)
+		n.quaternion = n.quaternion.slerp(Quaternion.from_euler(Vector3(x, 0.0, z)), 1.0 - pow(0.7, _dt * 60.0))
 		return
 	if absf(r.x - x) + absf(r.z - z) > 0.0004:
 		n.rotation = Vector3(x, r.y, z)
+
+
+## Artık dikey dönüşün bu kareki değeri: y0'a zamanla iner ve tam oturur (GDeri._donus_yumusat gövdeyi ancak sıfırdayken yumuşatır)
+func _sonen_y(y: float, y0: float) -> float:
+	y = y0 + (y - y0) * exp(-8.0 * _dt)
+	return y if absf(y - y0) > 0.002 else y0
 
 
 func _knee(n: Node3D, a: float, k := 1.0) -> void:
@@ -3074,6 +3095,8 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 		var sp: Array = STATIC_POSES[activity]
 		body.rotation.x = lerpf(body.rotation.x, sp[0], k)
 		body.rotation.z = lerpf(body.rotation.z, 0.0, k)
+		if absf(body.rotation.y - yaw_ofs) > 5e-5:      # "hamle"den kalan dönüş (yaw_ofs: GDeri'nin payı korunur)
+			body.rotation.y = _sonen_y(body.rotation.y, yaw_ofs)
 		if leg_l:
 			leg_l.rotation = leg_l.rotation.lerp(Vector3(sp[1], 0, -0.04), k)
 		if leg_r:
@@ -3589,8 +3612,9 @@ var emote_govde := 0          # süren gövde tepkisi sayısı (lock'un bu kadar
 ## W19: kilitli tepki ya da el ele vermeden önce katman 1'deki kişinin bebek kolları dinlenme pozuna (kıpırdanma biter)
 func kol_dinlen() -> void:
 	var sw := sin(_t * 1.8) * 0.05
-	_set_xz(arm_r, sw, arm_rest_z)
-	_set_xz(arm_l, -sw, -arm_rest_z)
+	# Tek çağrıdır, kilitte sürmez: _set_xz'nin zamanla sönen dikey payı kolda kalırdı
+	arm_r.rotation = Vector3(sw, 0, arm_rest_z)
+	arm_l.rotation = Vector3(-sw, 0, -arm_rest_z)
 	_elbow(elbow_r, -0.14 - sw)
 	_elbow(elbow_l, -0.14 + sw)
 	_fid_left = 0.0

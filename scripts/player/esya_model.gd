@@ -112,6 +112,9 @@ static func _koseler(ad: String) -> PackedVector3Array:
 	return out
 
 
+static var _donus_sakla := {}      # ad|eksen -> dönüş (köşeler değişmez; her okta aynı köşe taraması yinelenmesin)
+
+
 ## Eksen eşlemesinden model → eşya dönüşü (satırlar e[0..2]).
 static func _donus(e: Array, ad: String, opts_eksen := "") -> Basis:
 	if e.size() >= 2:
@@ -120,6 +123,9 @@ static func _donus(e: Array, ad: String, opts_eksen := "") -> Basis:
 		var z: Vector3 = x.cross(y).normalized()
 		y = z.cross(x).normalized()
 		return Basis(x, y, z).transposed()
+	var sk := ad + "|" + str(opts_eksen)
+	if _donus_sakla.has(sk):
+		return _donus_sakla[sk]
 	var R := _ana_eksen(_koseler(ad))
 	if str(opts_eksen) in ["y", "-y"]:
 		# Ana eksen eşyanın Y'si (dik sap: harbi), kalın uç +Y'de
@@ -163,7 +169,8 @@ static func _donus(e: Array, ad: String, opts_eksen := "") -> Basis:
 			side = Vector3.RIGHT
 		side = side.normalized()
 		var zz := side.cross(u).normalized()
-		return Basis(side, u, zz).transposed()
+		R = Basis(side, u, zz).transposed()
+	_donus_sakla[sk] = R
 	return R
 
 

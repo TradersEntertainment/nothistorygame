@@ -100,6 +100,9 @@ static func shotgun(parent: Node3D) -> Node3D:
 ## bütün askerler paylaşır. Sap +Y boyunca `alt` y'den başlar, `boy` uzunluğunda; alt yarıçap `r` (Kavrama "spear"
 ## tutuş yarıçapı aynı kalır: parmaklar sapa oturur), uca doğru %25 incelir. Uç sapın üstünde.
 static var _mz: Dictionary = {}
+const SAP_W := 48
+const SAP_H := 768
+const SAP_ORTA := Color(0.833, 0.787, 0.726)      # _sap_resmi piksellerinin ortalaması
 
 
 static func mizrak(parent: Node3D, alt: float, boy: float, r: float) -> void:
@@ -143,8 +146,32 @@ static func _mizrak_mat(metal: bool) -> StandardMaterial3D:
 ## G38 mızrak sapının dokusu (bir kez kurulur, bütün mızraklar paylaşır): u sapın çevresi, v boyu (alt uç v=1). Boyuna ince
 ## damar, birkaç budak, dipten 0,7-1,5 m arası elin kararttığı yer, dipte toprak kiri. Renk çarpanı (ortalaması 1'e yakın gri).
 static func _sap_dokusu() -> ImageTexture:
-	const W := 48
-	const H := 768
+	# Pikseller (50-120 ms) işçi iş parçacığında üretilir: ilk mızrak oyun ortasında doğunca kare takılıyordu.
+	# O birkaç karede sap dokunun ortalama renginde düz görünür
+	var bos := Image.create_empty(SAP_W, SAP_H, false, Image.FORMAT_RGB8)
+	bos.fill(SAP_ORTA)
+	bos.generate_mipmaps()
+	var doku := ImageTexture.create_from_image(bos)
+	var kutu: Array[Image] = []
+	var is_no := WorkerThreadPool.add_task(func() -> void: kutu.append(_sap_resmi()), false, "mizrak_sapi")
+	_sap_bekle(doku, kutu, is_no)
+	return doku
+
+
+static func _sap_bekle(doku: ImageTexture, kutu: Array[Image], is_no: int) -> void:
+	var agac := Engine.get_main_loop() as SceneTree
+	var bekle := func() -> void: WorkerThreadPool.wait_for_task_completion(is_no)
+	agac.root.tree_exiting.connect(bekle)      # iş sürerken oyundan çıkılınca süreç çöküyordu (signal 11)
+	while not WorkerThreadPool.is_task_completed(is_no):
+		await agac.process_frame
+	agac.root.tree_exiting.disconnect(bekle)
+	bekle.call()
+	doku.update(kutu[0])
+
+
+static func _sap_resmi() -> Image:
+	const W := SAP_W
+	const H := SAP_H
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4117
 	var damar := PackedFloat32Array()      # her damar çizgisinin koyuluğu ve kayması
@@ -164,10 +191,15 @@ static func _sap_dokusu() -> ImageTexture:
 		var el := smoothstep(0.24, 0.33, boy) * (1.0 - smoothstep(0.5, 0.6, boy))
 		var kir := 1.0 - smoothstep(0.0, 0.12, boy)
 		var kay := fn.get_noise_1d(y * 1.3) * 3.0
+		# Yalnız bu satıra değen budaklar ve satırın sabitleri: her pikselde baştan hesaplanınca ilk mızrak oyunu takıyordu
+		var yakin := budak.filter(func(q: Vector3) -> bool: return absf(y - q.y) * 0.28 < q.z * 3.0 + 0.01)
+		var kat := 1.0 - 0.26 * el - 0.34 * kir
+		var ky := 0.97 - 0.04 * el
+		var km := 0.9 - 0.06 * el
 		for x in W:
 			var egri := kay
 			var koyu := 0.0
-			for q: Vector3 in budak:
+			for q: Vector3 in yakin:
 				var dx := absf(x - q.x)
 				dx = minf(dx, W - dx)
 				var dy := (y - q.y) * 0.28
@@ -179,14 +211,14 @@ static func _sap_dokusu() -> ImageTexture:
 			var i0 := int(xs) % W      # fposmod yuvarlamada W'nin kendisini verebilir
 			var d := lerpf(damar[i0], damar[(i0 + 1) % W], xs - i0)
 			var g := 1.0 - 0.34 * pow(d, 2.2) + 0.1 * fn.get_noise_2d(x * 6.0, y * 0.35) - koyu
-			g *= 1.0 - 0.26 * el - 0.34 * kir
+			g *= kat
 			b[k] = int(clampf(g * 1.02, 0.0, 1.0) * 255.0)
-			b[k + 1] = int(clampf(g * (0.97 - 0.04 * el), 0.0, 1.0) * 255.0)
-			b[k + 2] = int(clampf(g * (0.9 - 0.06 * el), 0.0, 1.0) * 255.0)
+			b[k + 1] = int(clampf(g * ky, 0.0, 1.0) * 255.0)
+			b[k + 2] = int(clampf(g * km, 0.0, 1.0) * 255.0)
 			k += 3
 	var im := Image.create_from_data(W, H, false, Image.FORMAT_RGB8, b)
 	im.generate_mipmaps()
-	return ImageTexture.create_from_image(im)
+	return im
 
 
 ## G38: elle yontulmuş sap: hafif düzensiz kalınlık ve birkaç milimetre eğrilik (kusursuz silindir kaleme benziyordu)

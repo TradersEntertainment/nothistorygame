@@ -237,6 +237,9 @@ func _flags() -> void:
 						player.global_position = city.door_pos(idx) + Vector3(-signf(city.door_pos(idx).x) * 1.2, 0.05, 0)
 						_on_interact("door_%d" % idx)
 						break
+	# Süre sancak dikilirken dolduysa dikiş biter: yoksa _plant_mine silinmiş demete dokunuyor, sonra oyuncuyu çözüyordu
+	while _planting:
+		await get_tree().process_frame
 	hud.set_objective("")
 	player.frozen = true
 	if is_instance_valid(_flag_bundle):
@@ -374,6 +377,7 @@ func _on_interact(id: String) -> void:
 
 func _plant_mine(idx: int) -> void:
 	_planting = true
+	_flagged[idx] = "ours"      # dikilen kapı alınmıştır: 1 sn içinde varan yağmacı aynı kapıyı ikinci kez sayıyordu
 	player.frozen = true
 	# Sancak demetten çekilir, kapının halkasına uzatılır (demetten biri eksiliyor, kapıda beliriyordu)
 	var dp := city.door_pos(idx)
@@ -396,7 +400,6 @@ func _plant_mine(idx: int) -> void:
 	await get_tree().create_timer(0.5, false).timeout
 	Audio.sfx("pick_tap", -6.0, 1.0)
 	await get_tree().create_timer(0.5, false).timeout
-	_flagged[idx] = "ours"
 	flags_done += 1
 	_plant_flag(idx, Color("b3262d"))
 	_refresh_bundle()

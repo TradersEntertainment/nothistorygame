@@ -321,6 +321,11 @@ func _house_phase() -> void:
 		Fx.trauma(0.8)
 		Vfx.dust(self, Vector3((HX0 + HX1) * 0.5, ROOM_Y + 1.0, (HZ0 + HZ1) * 0.5), 3.0)
 		await hud.fade_to(1.0, 0.5)
+		# Süre ya da can, çocuk kucaktayken bittiyse: kucak boşalır, çocuk yerde görünür (bölüm sonuna dek kamerada kalıyordu)
+		_arms_child(false)
+		child.visible = true
+		if child.has_meta("no_audit"):
+			child.remove_meta("no_audit")
 		player.global_position = Vector3(2.0, 0.05, -76.0)
 		child.global_position = Vector3(2.6, 0.0, -78.4)
 		azap.global_position = Vector3(1.6, 0.0, -79.0)
@@ -721,6 +726,11 @@ func _house_loop() -> bool:
 				if GameState.autotest:
 					off = Vector3(1.4, 0, 0).rotated(Vector3.UP, randf() * TAU)
 				_ember_drop(player.global_position + off)
+	# Yarıda kalan işin izi kalmasın: pencerede asılı ip, kirişi iten azabın havada kilitli kolu
+	if is_instance_valid(rope_mi):
+		rope_mi.create_tween().tween_callback(rope_mi.queue_free).set_delay(0.5)      # kararınca: çocuk hâlâ ucunda asılı
+	if stage == "lift" and azap.rig:
+		azap.rig.lock = maxi(azap.rig.lock - 1, 0)
 	return false
 
 
@@ -1092,7 +1102,7 @@ func _scaffold_phase() -> void:
 				hud.set_objective(tr("UI_OBJ31O_SCAFF") % ceili(left), _coil.global_position + Vector3(0, 0.8, 0))
 				if _coil_taken or GameState.autotest:
 					have_coil = true
-					_coil.reparent(player.camera)
+					_coil.reparent(player.camera, false)      # dünyadaki yönü korunmaz: yere bakarken alınan kangal elde yan yatıyordu
 					_coil.position = Vector3(-0.3, -0.58, -0.62)     # sol elde (kameranın arkasında asılıydı)
 					player.free_hold = Vector3(-0.3, -0.46, -0.58)
 					stage = "climb"
@@ -1663,9 +1673,11 @@ func _kucak_cocuk() -> void:
 	k.set_meta("no_talk", true)
 	k.set_meta("no_audit", true)
 	k.set_meta("no_turn", true)
+	k.set_meta("no_chat", true)      # yakındaki azapla sohbete dönüp kucakta yan dönmesin
 	k.transform = KUCAK
 	_arms.add_child(k)
-	player.sol_tut(Vector3(-0.05, -0.42, -0.68), Vector3.FORWARD)      # el omzunda
+	# El omzunda; eksen verilmez: kolun doğrultusunda, _sol_q'nun 0,2 eşiği yük salındıkça geçilip el ~155° dönüyordu
+	player.sol_tut(Vector3(-0.05, -0.42, -0.68))
 
 
 const KUCAK := Transform3D(Basis(Vector3.UP, 0.5), Vector3(0.05, -0.9, -0.15))

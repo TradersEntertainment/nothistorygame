@@ -118,9 +118,10 @@ static func _tut(ts: PackedFloat32Array, vs: PackedByteArray, i: int, w: Vector2
 	return Vector2(w.x - a, w.y + minf(ek - a, ard))
 
 
-## Sessizliğe kapanma hızı: kısa duraklamada daha hızlı (i: sessizliğin sırası; çizelge dışında HIZ_SUS)
+## Sessizliğe kapanma hızı: kısa duraklamada daha hızlı (i: sessizliğin sırası). Çizelgenin son sessizliği söz sonudur, süresi
+## bilinmez (_son sabit 0,1 verir, kısa durak sanılıyordu): HIZ_SUS
 static func _sus_hiz(ts: PackedFloat32Array, i: int) -> float:
-	if i >= ts.size():
+	if i + 1 >= ts.size():
 		return HIZ_SUS
 	return HIZ_SUS * lerpf(SUS_KISA, 1.0, smoothstep(0.15, 0.35, _son(ts, i) - ts[i]))
 
@@ -313,12 +314,14 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			var q: float = y["q"][j]
 			var kt2 := 1.0 + UZAK * uz
 			var x := maxf(cv, float(y["yu"][j]) * (1.0 + UZAK_U * uz))
+			# aralanma rampalardan önce eklenir: yalnız p ile q arasında eklenince, ünlüden sonra p ünsüzün %40'ında olduğundan
+			# (orada sin² 0,9) tavan tek adımda yükseliyor, kapanan dudak geri sıçrıyordu
+			if v != L.KAPALI and v != L.DINLENME:
+				x += _uzun_orta(ts[j], _son(ts, j), t, v, float(y["se"][j]), uz)
 			if t < p:
 				x += (_sus_hiz(ts, j) if v == L.DINLENME and p > ts[j] else HIZ_KAP * float(y["kk"][j])) * kt2 * (p - t)
 			elif t > q:
 				x += HIZ_AC * float(y["ka"][j]) * kt2 * (t - q)
-			elif v != L.KAPALI and v != L.DINLENME:
-				x += _uzun_orta(ts[j], _son(ts, j), t, v, float(y["se"][j]), uz)
 			tav = minf(tav, x)
 			if v == L.KAPALI:
 				kap = minf(kap, x)
@@ -352,7 +355,26 @@ static func _bir(x: float) -> float:
 	return 0.5 * (1.0 + x + sin(PI * x) / PI)
 
 
-## t anındaki biçim payları (Veri.SIRA; toplam 1, ses yoksa T)
+## Hiçbir sesin penceresine girmeyen an (sessizlik, m/b/p) için: en yakın sesin penceresinin kıyısı; ses yoksa t'nin kendisi
+static func _yakin_an(c: Dictionary, t: float) -> float:
+	var ts: PackedFloat32Array = c["t"]
+	var vs: PackedByteArray = c["v"]
+	var i := L._bul(c, t)
+	var en := INF
+	var o := t
+	for j in range(maxi(i - 5, 0), mini(i + 6, ts.size())):
+		var v := int(vs[j])
+		if v == L.DINLENME or v == L.KAPALI:
+			continue
+		var h := 0.85 * (P_YUV if v == L.YUV_O or v == L.YUV_U else (P_F if v == L.F else P_GENEL))
+		var x := clampf(t, ts[j] - h, _son(ts, j) + h)
+		if absf(x - t) < en:
+			en = absf(x - t)
+			o = x
+	return o
+
+
+## t anındaki biçim payları (Veri.SIRA; toplam 1, çizelgede ses yoksa T)
 static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
 	var o := PackedFloat32Array()
 	o.resize(Veri.SIRA.size())
@@ -384,6 +406,11 @@ static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
 		o[k] += g
 		top += g
 	if top < 1e-4:
+		# en yakın sesin biçimi sürer: burada T'ye dönülünce söz sonunda kapanan a, penceresi bitince (dudak hâlâ aralıkken)
+		# tek adımda d/t/l biçimine atlıyordu
+		var t2 := _yakin_an(c, t)
+		if t2 != t:
+			return bicim(c, t2)
 		o[T_] = 1.0
 		return o
 	for k in o.size():

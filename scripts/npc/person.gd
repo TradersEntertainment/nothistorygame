@@ -47,6 +47,10 @@ var _brows: Node3D
 var _t := 0.0
 var _walk_face := false      # yürüyüş yönüne bakma histerezisi (0,35 başlar, 0,25 bırakır; Stage.gaze_dir / rig.gd ile aynı)
 var _last_pos := Vector3.INF      # ilk karede ayarlanır (doğduğu yer, sahne merkezinden yürümüş sayılmasın)
+var _mv_dt := 0.0                 # son hız ölçümünden bu yana geçen süre
+var _mv_hiz := Vector3.ZERO
+var _kim_t := -9.0                # son kımıldadığı an
+var _fiz_t := -9.0                # iki kımıldayışı arasında boş kare en son ne zaman görüldü (fizik adımında yürütülüyor)
 var _last_gpos := Vector3.INF
 var _last_lpos := Vector3.INF
 var _cw_dt := 0.0
@@ -666,6 +670,7 @@ const YOL_IVME := 12.0
 var _itis_hiz := 0.0
 var _itis_t := -9.0
 var _itis_yon := Vector3.ZERO
+var _itis_dt := 0.0      # son itişten bu yana geçen süre (en çok bir kare + bir fizik adımı)
 
 func _itis_kis(adim: Vector3, en: float) -> Vector3:
 	var k := Engine.get_process_frames()
@@ -674,13 +679,16 @@ func _itis_kis(adim: Vector3, en: float) -> Vector3:
 		_itis_top = Vector3.ZERO
 		if _yol43:
 			var dt := get_process_delta_time()
+			# İten fizik adımında (60 Hz) yürür: yüksek tazelemede araya itişsiz kareler girer, süre son itişten sayılır
+			_itis_dt = clampf(_t - _itis_t, dt, dt + get_physics_process_delta_time())
 			if _t - _itis_t > maxf(0.12, 3.0 * dt) or _itis_yon.dot(adim) < 0.0:
 				_itis_hiz = 0.0
+				_itis_dt = dt
 			_itis_t = _t
 			_itis_yon = adim
-			_itis_hiz = minf(_itis_hiz + YOL_IVME * dt, YOL_EN)
+			_itis_hiz = minf(_itis_hiz + YOL_IVME * _itis_dt, YOL_EN)
 	if _yol43:
-		en = minf(en, _itis_hiz * get_process_delta_time())
+		en = minf(en, _itis_hiz * _itis_dt)
 	var yeni := (_itis_top + adim).limit_length(maxf(en, _itis_top.length()))
 	var d := yeni - _itis_top
 	return d if d.length() > 0.0005 else Vector3.ZERO
@@ -1196,6 +1204,19 @@ func _process(delta: float) -> void:
 		_last_pos = position
 	var mv := position - _last_pos      # yerel: taşıyıcı (gemi) hareketi yürüme sayılmaz
 	_last_pos = position
+	if delta > 0.0:
+		# Fizik adımında (60 Hz) yürütülen, yüksek tazelemede çoğu karede kımıldamaz: hız son kımıldamadan bu yana ölçülür
+		# (240 Hz'de dört karede bir 4 kat hızlı, öbür üçünde duruyor sayılıyordu: yön ve bakış gidip geliyor)
+		_mv_dt += delta
+		var kim := Vector2(mv.x, mv.z).length() > 0.0001
+		if kim:
+			if _t - _kim_t > delta * 1.01 and _t - _kim_t < 2.1 * get_physics_process_delta_time():
+				_fiz_t = _t
+			_kim_t = _t
+		if kim or _mv_dt > 0.9 * get_physics_process_delta_time():
+			_mv_hiz = mv / _adim_sn(_mv_dt, delta) if mv.length() < 2.0 else Vector3.ZERO      # ışınlanma yürüme sayılmaz
+			_mv_dt = 0.0
+		mv = _mv_hiz * delta
 	_clear_way(delta)
 	# "geri_yuru": sahne bilerek geri geri yürütüyor (26: komutanın baş ucundaki taşıyıcı). Yoksa gövde her karede gidiş
 	# yönüne dönmeye çalışıyor, sahne geri çeviriyordu: taşıyıcı ileri geri adım atıyor, komutan elinden kayıyordu
@@ -1238,7 +1259,17 @@ func discount_move(step: Vector3) -> void:
 	var lstep: Vector3 = (par.global_transform.basis.inverse() * step) if par else step
 	if _last_pos != Vector3.INF:
 		_last_pos += lstep
+	if _last_lpos != Vector3.INF:      # yol da açmaz (_clear_way): itilen, yürüyor sayılıp iteni ve komşusunu itiyordu
+		_last_lpos += lstep
+		_last_gpos += step
 	GameState.look_audit_shift(self, lstep)
+
+
+## Hız ölçümünün süresi: 60 Hz'in üstünde, fizik adımında yürütülen kişide tam adım sayısı. Kareyle ölçülünce iki adımın arası
+## 75 Hz'de 1-2, 144 Hz'de 2-3 kare: hız %20-60 oynuyor, 0,45 m/sn ile yanaşan yürüyor sayılıp yanındakini itiyordu
+func _adim_sn(dt: float, delta: float) -> float:
+	var f := get_physics_process_delta_time()
+	return dt if delta >= f or _t - _fiz_t > 0.25 else maxf(floorf(dt / f + 0.01), 1.0) * f
 
 
 ## Yol açma: bu kişi (sahnede yürütülen Fatih, elçi, imparator; atlıysa atıyla) yürürken önündeki ayaktaki insanlar
@@ -1275,15 +1306,19 @@ func _clear_way(delta: float) -> void:
 		if par != null:
 			d = par.global_basis * d
 		mv = Vector3(d.x, 0, d.z)
-	if mv.length() < 0.0001 and _cw_dt < 0.1 and _yol_kalan.is_empty():
+	if mv.length() < 0.0001 and _cw_dt < 0.1:
+		# Kımıldamadığı kare: süre birikir (hız sonraki fizik adımında doğru bölünsün). İki fizik adımı arasındaki kare duruş
+		# sayılmaz; ondan uzun duran, yarım kalan çekilmeyi bitirir
+		if _cw_dt > 0.9 * get_physics_process_delta_time():
+			_yol_bitir(delta)
 		return
 	_last_gpos = gp
 	_last_lpos = lp
-	var dt := _cw_dt
+	var dt := _adim_sn(_cw_dt, delta)
 	_cw_dt = 0.0
 	var spd := mv.length() / dt
 	if spd < 0.5 or mv.length() > 1.5:
-		_yol_bitir(delta)
+		_yol_bitir(dt)
 		return
 	if get_parent() is Duelist:
 		return      # düellocu kimseyi itmez: kendisi çevresindekilerden ayrı durur (Unclip.push); eskiden küpeşte basamağındaki tayfayı güverteye itiyordu
@@ -1316,8 +1351,8 @@ func _clear_way(delta: float) -> void:
 ## o yoldan yana çekilebilir mi. Havadaki (sevinçle sıçrayan, "airborne") çekilemez: ayağı yerde değil
 func _cekilir(o: Person) -> bool:
 	return not (o == self or not o.is_visible_in_tree() or o.has_meta("no_yield") or o.has_meta("airborne") or o.activity.begins_with("sit") \
-			or o.activity in ["row", "lie", "sleep", "ride", "swim"] or absf(o.global_rotation.x) > 0.4 or is_ancestor_of(o) or o.is_ancestor_of(self) \
-			or (_itis37 and o._t - o._kalkti < KALKIS_BEKLE))
+			or o.activity in ["row", "lie", "sleep", "dead", "ride", "swim"] or absf(o.global_rotation.x) > 0.4 or is_ancestor_of(o) or o.is_ancestor_of(self) \
+			or o.has_meta("yigilma") or o.has_meta("corpse") or (_itis37 and o._t - o._kalkti < KALKIS_BEKLE))
 
 
 ## G43: sahnenin yürüttüğü ama yolu kapanan kişi (WallFight taşıyıcısı), dibinde (YOL_ARA) duranlardan yol ister. 26'da şeridin
@@ -1346,6 +1381,11 @@ func _yol_bitir(delta: float) -> void:
 		var o: Person = _yol_kalan[i] if is_instance_valid(_yol_kalan[i]) else null
 		if o == null or not o.is_visible_in_tree() or absf(o.global_position.y - global_position.y) > 1.2:
 			_yol_kalan.remove_at(i)
+			continue
+		if not _cekilir(o):
+			# Listeye girdikten sonra oturan, yatan, düşen bırakılır; sıçrayan ya da yeni kalkan yalnız beklenir
+			if not (o.has_meta("airborne") or (_itis37 and o._t - o._kalkti < KALKIS_BEKLE)):
+				_yol_kalan.remove_at(i)
 			continue
 		var rel := Vector3(o.global_position.x - global_position.x, 0, o.global_position.z - global_position.z)
 		if rel.length() >= YOL_ARA:
@@ -2028,7 +2068,7 @@ func _al_ucan(model: Node3D, read: bool, spin: bool, veren: Player = null) -> bo
 		var bek := 0.0
 		while is_inside_tree() and is_instance_valid(model) and float(gd_a.get("_w2")) < Rig.EMOTE_W2 and bek < Rig.EMOTE_W2_SN:
 			await get_tree().process_frame
-			bek += maxf(get_process_delta_time(), 0.01)
+			bek += maxf(get_process_delta_time(), 0.001)
 	if not is_inside_tree() or not is_instance_valid(model) or not model.is_inside_tree():
 		rig.lock = maxi(0, rig.lock - 1)
 		return is_instance_valid(model) == false
@@ -2274,7 +2314,7 @@ func receive_from(giver: Node3D, model: Node3D = null, read := false, spin := tr
 		var bek := 0.0
 		while is_inside_tree() and float(gd_a.get("_w2")) < Rig.EMOTE_W2 and bek < Rig.EMOTE_W2_SN:
 			await get_tree().process_frame
-			bek += maxf(get_process_delta_time(), 0.01)
+			bek += maxf(get_process_delta_time(), 0.001)
 		if not is_inside_tree():
 			rig.lock = maxi(0, rig.lock - 1)
 			_devir_vazgec(gp)

@@ -194,14 +194,31 @@ static func agirlik_basit(ag3: Vector3) -> PackedFloat32Array:
 	o[A_] = x * (1.0 - az) * (1.0 - y) * (1.0 - z)
 	o[E_] = x * (1.0 - az) * (1.0 - y) * z
 	o[O_] = minf(x / 0.6, 1.0) * y
+	# Çene kapalıyken büzme ve germe KAPALI dudakla (dinleyenin kıpırtısı, g_deri_yuz._kipirti): O ve E çeneyle çarpıldığından
+	# ikisi de görünmüyordu. Germe GUL + UZ: köşeler yana gider, yukarı-aşağı payları birbirini götürür (I şekli dişleri açıyor)
+	var kap := (1.0 - smoothstep(0.03, 0.10, x)) * minf((y + z) * 10.0, 1.0)
+	o[T_] *= 1.0 - kap
+	o[YK_] = (y - o[O_]) * kap
+	o[O_] *= 1.0 - kap
+	o[GUL_] = 1.5 * z * kap
+	o[UZ_] = 1.8 * z * kap
 	return o
 
 
-## Şekillerin toplam çene payı (0..1): × Veri.ACI = Jaw dönmesi
-static func cene_payi(o: PackedFloat32Array) -> float:
+## Modelin şekil başına çene payı: CENE, modele özel değerlerle (CENE_M; şekil ve ARALIK o değerle modellendi)
+static func cene_tablo(ad: String) -> Array:
+	var t: Array = Veri.CENE.duplicate()
+	var m: Dictionary = Veri.CENE_M.get(ad, {})
+	for s: String in m:
+		t[Veri.SIRA.find(s)] = float(m[s])
+	return t
+
+
+## Şekillerin toplam çene payı (0..1): × Veri.ACI = Jaw dönmesi. cene: modelin tablosu (cene_tablo)
+static func cene_payi(o: PackedFloat32Array, cene: Array = Veri.CENE) -> float:
 	var c := 0.0
 	for k in o.size():
-		c += o[k] * float(Veri.CENE[k])
+		c += o[k] * float(cene[k])
 	return clampf(c, 0.0, 1.25)
 
 
@@ -229,12 +246,13 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	var n := mini(mi.get_blend_shape_count(), o.size())
 	var ic := 1.0
 	var dis := 1.0
-	# uzaklık payı: dudak kırmızısı 1,2 m'de 1,0 → 2,5 m'de 1,35 katı (ses şekli değil)
-	o[DUD_] = uzak
+	# uzaklık payı: dudak kırmızısı 1,2 m'de 1,0 → 2,5 m'de 1,35 katı (ses şekli değil). Çağıranın dizisine yazılmaz: g_deri_yuz.
+	# _yama_adim onu her kare 0'a çekiyor, "değişmediyse yazma" kapısı susan kişide hiç tutmuyordu
 	for k in n:
-		mi.set_blend_shape_value(k, o[k])
-		ic += o[k] * (float(Veri.IC[k]) - 1.0)
-		dis += o[k] * (float(Veri.DIS[k]) - 1.0)
+		var a := uzak if k == DUD_ else o[k]
+		mi.set_blend_shape_value(k, a)
+		ic += a * (float(Veri.IC[k]) - 1.0)
+		dis += a * (float(Veri.DIS[k]) - 1.0)
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
 	# (s, ş, ç'de dişler birbirine değer ve görünür: orada kısılmaz, yoksa ağız kahverengi bir çizgi kalıyor)
 	dis *= 1.0 - 0.70 * uzak * (1.0 - smoothstep(0.10, 0.30, cene_payi(o) + 0.26 * (o[S_] + o[SH_])))

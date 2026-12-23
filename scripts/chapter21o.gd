@@ -613,6 +613,7 @@ func _on_interact(id: String) -> void:
 		Props.cyl(_beam, 0.08, 2.0, Vector3.ZERO, Color("6a4a2c"), Vector3(80, 25, 0), 6)
 		Props.strip_outlines(_beam)
 		player.free_hold = Vector3(-0.05, -0.36, -0.7)
+		player.free_eksen = Vector3.ZERO      # yumruk kazma sapının yönünde kalmasın (free_hold onu yalnız bırakılınca siler)
 		EsyaModel.k38_el(_beam, "direk", Transform3D(Basis.from_euler(Vector3(80, 25, 0) * PI / 180.0), Vector3.ZERO))      # G38: baltayla düzeltilmiş direk
 		player.speed_mult = 0.75
 		Carry.attach(player, _beam, {"weight": 0.8})

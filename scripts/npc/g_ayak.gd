@@ -942,6 +942,7 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 			# G43: koşuda itişin sonunda bacak uzanamıyorsa (topuk da kalktı) ayak yerden kopar: erime çekilip 2 kare gövdeyle
 			# birlikte yerde 7-10 cm sürükleniyordu. Fark salınımda söner
 			bas[s] = false
+			kopuk[s] = _inis43
 			zs[s] = (p_bas[s] as Vector3).y - tbs[s]
 			var kp := _kilit_yeri(s)
 			_birak(s, kp - Vector3((H[s] as Vector3).x, kp.y, (H[s] as Vector3).z))
@@ -1217,7 +1218,8 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 		# G43 DÖNÜŞ ADIMI: yavaş geri dönüşte basılı ayak evinden KOP'tan uzak kaldıysa havadaki ayak CABUK_T sn'de iner; geride
 		# kalan bir sonraki karede kalkıp yerine gider (dönen gövdenin 50 cm gerisinde sürükleniyordu: 37o, 20 cm)
 		var gec: bool = _inis43 and not bas[s] and bas[1 - s] and vel.length() < CABUK_V * _ks and _xz(p_bas[1 - s], ev_h[1 - s]) > KOP * _ks
-		cabuk[s] = move_toward(float(cabuk[s]), 1.0, dt / CABUK_T) if gec else 0.0
+		# Koşul bozulunca indirme payı da CABUK_T'de geri açılır (ayak tek karede salınım yüksekliğine sıçramasın); basan ayakta sıfır
+		cabuk[s] = 0.0 if bas[s] else move_toward(float(cabuk[s]), 1.0 if gec else 0.0, dt / CABUK_T)
 		if float(cabuk[s]) > 0.0:
 			lw *= 1.0 - float(cabuk[s])
 		if bas[1 - s]:
@@ -1226,6 +1228,11 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 			temas = true      # G34b: öbür ayak inene dek bu ayak yerde kalır (_iki_havada), topuğu da kalkmaz
 			lw = 0.0
 			alt = 0.0
+		if kopuk[s]:
+			# (basılıysa bayattır: arada durulmuş, yeniden koşuluyor)
+			kopuk[s] = not bas[s] and _kosuyor() and bool(basma[s]) and float(ek_u[s]) < 1.0
+			if kopuk[s]:
+				temas = false      # yerine uçmaya devam eder
 		var simdi := false
 		if temas and not bas[s] and float(ek_u[s]) < 1.0:
 			var alcak: bool = son[s] != Vector3.INF and not is_nan(zs[s]) and (son[s] as Vector3).y - float(zs[s]) - tbs[s] < 0.03 * _ks
@@ -1260,6 +1267,7 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 			# bırakılıyor, _iki_havada her karede salınımdaki dönüşüyle yeniden bastırıyordu: ayak yerde dönüp süpürüyordu)
 			if _xz(p_bas[s], h) > KOP * _ks and (bas[1 - s] or not dok or (_fxb and _xz(p_bas[s], h) > KOP_EN * _ks)):
 				bas[s] = false
+				kopuk[s] = _inis43
 				var kp := _kilit_yeri(s)
 				_birak(s, kp - Vector3(h.x, kp.y, h.z))
 				zs[s] = (p_bas[s] as Vector3).y - tbs[s]
@@ -1765,6 +1773,7 @@ static var _inis43 := not OS.has_environment("GDERI_YEREIN0")
 const CABUK_T := 0.1
 const CABUK_V := 1.3
 var cabuk := [0.0, 0.0]
+var kopuk := [false, false]      # koşuda erimi aşıp bırakıldı: bu basma diliminde olduğu yere yeniden basmaz (bas/bırak titriyordu)
 const INIS_Y := 0.015
 const INIS_EN := 0.25
 
@@ -1777,7 +1786,7 @@ func _indi(s: int, h: Vector3) -> bool:
 func _iki_havada(duz_y: float) -> void:
 	if bas[0] or bas[1] or son[0] == Vector3.INF or son[1] == Vector3.INF:
 		return
-	if _kosuyor() and not bool(basma[0]) and not bool(basma[1]):
+	if _kosuyor() and (not bool(basma[0]) or kopuk[0]) and (not bool(basma[1]) or kopuk[1]):
 		return
 	var s := 0
 	if not is_nan(zs[0]) and not is_nan(zs[1]):

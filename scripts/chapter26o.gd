@@ -906,7 +906,8 @@ func _pick_ladder() -> void:
 	Props.strip_outlines(_carry)
 	# G38: basamaklı merdiven (modelde yana yaslı durur: boyu (-0,37; 0,93; 0), eni Z)
 	if EsyaModel.k38(_carry, "seri/merdiven", {"e": [Vector3(0, 0, 1), Vector3(-0.93, -0.37, 0)], "k": Vector3(1, 0, 1), "y": "merkez"}) != null:
-		player.sol_tut(Vector3(-0.2, -0.55, -0.88), Vector3.FORWARD)
+		# Eksen verilmez: sırık kolun doğrultusunda, _sol_q'nun 0,2 eşiği yük salındıkça geçilip el ~110° dönüyordu
+		player.sol_tut(Vector3(-0.2, -0.55, -0.88))
 	Carry.attach(player, _carry, {"weight": 0.95})
 	player.speed_mult = 0.7
 	Audio.sfx("land_pot", -10.0, 0.7)
@@ -935,14 +936,13 @@ func _leave_bucket(at: Node3D) -> void:
 	if _carry and is_instance_valid(at):
 		var b := _carry
 		_carry = null
-		b.get_parent().remove_child(b)
-		add_child(b)
+		b.reparent(self)      # dünyadaki yeri korunur: yoksa kameradaki yeri bölüm köküne göre okunup başlangıç noktasından uçuyordu
 		var to := player.global_position.lerp(at.global_position, 0.7)
 		# Elden yere süzülerek iner (tek karede ileri ışınlanıyordu); gerçek kovanın dibi kökün 5 mm altında, ilkelin 16 cm
 		var dip := 0.005 if b.has_node("GModel") else 0.16
 		var tw := create_tween()
 		tw.tween_property(b, "global_position", Vector3(to.x, at.global_position.y + dip, to.z), 0.05 if Stage.fast() else 0.45).set_trans(Tween.TRANS_SINE)
-		tw.parallel().tween_property(b, "rotation", Vector3.ZERO, 0.05 if Stage.fast() else 0.45)
+		tw.parallel().tween_property(b, "rotation", Vector3(0, b.rotation.y, 0), 0.05 if Stage.fast() else 0.45)      # doğrulur, dönmez
 	_drop()
 
 

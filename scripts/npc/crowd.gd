@@ -26,7 +26,7 @@ const GDeriPisir := preload("res://scripts/npc/g_deri_pisir.gd")
 static func ottoman(coat: Color, hat := "bork", arm := "spear", pose := "", model := "") -> ArrayMesh:
 	var key := "O|%s|%s|%s|%s" % [coat.to_html(), hat, arm, pose] + ("|" + model if model != "" else "")
 	if arm.begins_with("tool:"):
-		key += "|" + FileAccess.get_md5("res://scripts/level/items.gd")      # alet modeli değişince yeniden pişer
+		key += "|" + _ozet("res://scripts/level/items.gd")      # alet modeli değişince yeniden pişer
 	if not _meshes.has(key) and not _from_disk(key):
 		var s := Soldier.new(coat, "stand", hat)
 		var zm := model if model != "" else _model_sec("O", hat, arm)
@@ -130,13 +130,21 @@ static func _model_sec(side: String, hat: String, arm: String, i := 0) -> String
 	return ""
 
 
+## Betiğin özeti. Dağıtılan sürümde betik ikilidir (.gdc): .gd özeti boş kalıyor, BAKE_VERSION artırılmadan değişen poz oyuncuda
+## eski pişmiş askeri bırakıyordu
+static func _ozet(f: String) -> String:
+	return FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")
+
+
 static func _cache_path(key: String) -> String:
 	if _salt == "":
 		var parts: String = str(BAKE_VERSION) + str(Engine.get_version_info()["string"])
 		for f in ["res://scripts/npc/soldier.gd", "res://scripts/npc/person.gd", "res://scripts/npc/char_kit.gd", "res://scripts/npc/rig.gd"]:
-			if FileAccess.file_exists(f):
-				parts += FileAccess.get_md5(f)
+			parts += _ozet(f)
 		parts += GDeriPisir.tuz()
+		if not FileAccess.file_exists("res://scripts/npc/g_deri.gd"):      # GDeriPisir.tuz yalnız .gd'ye bakar: dağıtılan sürümde ikilileri
+			for f in ["g_deri", "g_deri_esleme", "g_deri_pisir", "kavrama", "g_ayak"]:
+				parts += _ozet("res://scripts/npc/%s.gd" % f)
 		_salt = parts.md5_text()
 	return CACHE_DIR.path_join((key + _salt).md5_text() + ".res")
 

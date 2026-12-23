@@ -38,8 +38,9 @@ var _cover := false:
 	set(v):
 		if _cover and not v:
 			# Siper bitti: kalkan yeniden ön kola iner (cover_briefly koşanları işine döndürür)
+			# Gizliler (düelloya ayaklanmış) de: atlanan, dönünce kalkanı başının üstünde koşuyordu
 			for r: Dictionary in _runners:
-				if is_instance_valid(r["p"]) and (r["p"] as Person).visible:
+				if is_instance_valid(r["p"]):
 					kalkan_indir(r["p"])
 		_cover = v
 
@@ -47,8 +48,12 @@ var _cover := false:
 func take_cover() -> void:
 	_cover = true
 	for r: Dictionary in _runners:
+		var sinmis := float(r.get("siper", 0.0)) > 0.0
 		r["siper"] = 0.0
 		if is_instance_valid(r["p"]) and (r["p"] as Person).is_inside_tree():
+			# Yaylımda zaten sinmişti (duck_all çömelmişi atlar): siper bitince o da kalkar, çömelik koşup kalmaz
+			if sinmis and (r["p"] as Person).activity == "crouch":
+				(r["p"] as Person).set_meta("pre_cover", "")
 			kalkan_kaldir(r["p"])
 	# Koşarken yan yana gelenler olduğu yerde çömelir: iç içe durmasınlar (ayrılır, şeritteki yerleri de kayar)
 	for r: Dictionary in _runners:
@@ -405,8 +410,12 @@ const SERIT_IVME := 7.0
 const SERIT_AZ := 0.5
 const YAN_IVME := 14.0
 const YAN_HIZ := 2.6
+const HIZ_AZ := 0.6                # karşılaşmada kesilen hızın tabanı (kurulduğu hızın oranı)
+const HIZ_GERI := 0.5              # kesilen hızın geri gelişi (m/sn²)
 
 func _serit_hizi(r: Dictionary, boy: float, delta: float) -> float:
+	if r.has("hiz0"):
+		r["speed"] = move_toward(float(r["speed"]), float(r["hiz0"]), HIZ_GERI * delta)
 	var yon := float(r["dir"])
 	var v: float = r.get("v", float(r["speed"]))
 	if float(r.get("vyon", yon)) != yon:
@@ -603,12 +612,21 @@ func _part_runners() -> void:
 			var d := Vector2(pa.global_position.x - pb.global_position.x, pa.global_position.z - pb.global_position.z)
 			if d.length() >= 0.55 or absf(pa.global_position.y - pb.global_position.y) > 0.9:
 				continue
+			# G43'te yan adım karelere yayılır: çift ayrılırken hız ve yön her karede değil bir kez değişir; kurulduğu hız da
+			# saklanır. Yoksa ikisi sırayla birbirinin 0,85'ine iniyor, bir daha hızlanmıyor, koşanlar sürünüp şeridi tıkıyordu
+			var ayriliyor := float(ra.get("yan", 0.0)) != 0.0 or float(rb.get("yan", 0.0)) != 0.0
 			if float(ra["dir"]) == float(rb["dir"]):
 				var slow: Dictionary = ra if float(ra["speed"]) < float(rb["speed"]) else rb
 				var fast: Dictionary = rb if slow == ra else ra
-				fast["speed"] = float(slow["speed"]) * 0.85
+				if not ayriliyor:
+					var yeni := float(slow["speed"]) * 0.85
+					if _serit43:
+						if not fast.has("hiz0"):
+							fast["hiz0"] = fast["speed"]
+						yeni = maxf(yeni, float(fast["hiz0"]) * HIZ_AZ)
+					fast["speed"] = yeni
 				_side_step(fast, 0.4 if float(slow.get("off", 0.0)) <= float(fast.get("off", 0.0)) else -0.4)
-			else:
+			elif not ayriliyor:
 				rb["dir"] = -float(rb["dir"])
 				_side_step(rb, 0.4)
 
@@ -646,6 +664,8 @@ func _hit(r: Dictionary) -> void:
 			return
 	_runners.erase(r)
 	_fallen += 1
+	if p.has_meta("pre_cover"):
+		p.remove_meta("pre_cover")      # siper sürerken vurulan: siper bitince yatanı ayakta pozuna çeviriyordu
 	var sh := p.find_child("OverShield", true, false) as Node3D
 	if sh:
 		sh.reparent(self)

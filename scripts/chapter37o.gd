@@ -431,6 +431,7 @@ func _zil_tut(kalkan: bool) -> void:
 func _march() -> void:
 	phase = "march"
 	await hud.fade_to(1.0, 0.5)
+	_ok_kalip_kur()
 	player.global_position = MARCH_FROM + Vector3(0, 0.05, 0)
 	player.face(Vector3(0, 4.0, 15.0))
 	_place_squad(MARCH_FROM)
@@ -557,6 +558,23 @@ func _strike(good: bool) -> void:
 		player.shake(0.2)
 
 
+## Kalkana saplanan okun kalıbı, kararmada bir kez: EsyaModel.alet ekseni her çağrıda bütün köşelerden çözüyor; yaylımda üç ok
+## aynı karede kurulunca ritim oyunu takılıyordu (ok başına 15-40 ms). Saplanan oklar bunun kopyası
+var _ok_kalip: Node3D
+
+
+func _ok_kalip_kur() -> void:
+	if not EsyaModel.acik():
+		return
+	_ok_kalip = Node3D.new()
+	_ok_kalip.visible = false
+	add_child(_ok_kalip)
+	Props.cyl(_ok_kalip, 0.008, 0.68, Vector3.ZERO, Color("6a4a2c"))
+	EsyaModel.alet(_ok_kalip, "esya_ok", 0.0)
+	for g in _ok_kalip.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
 func _stick_arrows() -> void:
 	if _shield == null:
 		return
@@ -565,14 +583,11 @@ func _stick_arrows() -> void:
 		var don := Vector3(randf_range(60, 100), randf_range(-20, 20), 0)
 		if _shield.has_node("GModel"):
 			# G38: gerçek ok; temreni tahtayı 14 cm delip alttan görünür, gövdesi üstte
-			var ok := Node3D.new()
+			var ok := _ok_kalip.duplicate() as Node3D
 			_shield.add_child(ok)
+			ok.visible = true
 			ok.position = at * Vector3(1, 1, 0) + Vector3(0, 0, 0.2)
 			ok.rotation_degrees = don
-			Props.cyl(ok, 0.008, 0.68, Vector3.ZERO, Color("6a4a2c"))
-			EsyaModel.alet(ok, "esya_ok", 0.0)
-			for g in ok.find_children("*", "GeometryInstance3D", true, false):
-				(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			continue
 		var a := Props.cyl(_shield, 0.008, 0.5, at, Color("6a4a2c"), don, 4)
 		a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -1795,10 +1810,12 @@ func _kare(ad: String) -> void:
 	if dir == "":
 		return
 	DirAccess.make_dir_recursive_absolute(dir)
-	preload("res://tests/_ist/tasima7_pik.gd").uygula(self)
+	if ResourceLoader.exists("res://tests/_ist/tasima7_pik.gd"):      # tests/ pakete girmez: preload bölümü indirilen oyunda derletmiyordu
+		load("res://tests/_ist/tasima7_pik.gd").uygula(self)
 	for k in 20:
 		await get_tree().process_frame
-	preload("res://tests/_ist/tasima7_pik.gd").yaz(self, ad)      # --pik7=x,y;… (TAŞIMA-7 sondası; argümansız hiçbir şey yapmaz)
+	if ResourceLoader.exists("res://tests/_ist/tasima7_pik.gd"):
+		load("res://tests/_ist/tasima7_pik.gd").yaz(self, ad)      # --pik7=x,y;… (TAŞIMA-7 sondası; argümansız hiçbir şey yapmaz)
 	# bütçe: bu bakışta 4 karenin ortalama çizim çağrısı ve ilkel sayısı (eski ↔ yeni aynı kameradan)
 	var dc := 0.0
 	var pr := 0.0

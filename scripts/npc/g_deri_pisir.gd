@@ -33,7 +33,7 @@ static func tuz() -> String:
 		# G27: kavrama (parmak pozu, kalibrasyon, eşya modelleri) ve eşya kataloğu da (DÜZELTME 25)
 		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_pisir.gd",
 				"res://scripts/npc/kavrama.gd", "res://scripts/npc/g_ayak.gd"]:
-			s += FileAccess.get_md5(f)
+			s += FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
 		s += GDeri.g37_anahtar()
 		var ek: Dictionary = {}
 		if FileAccess.file_exists("res://assets/models/g/esya/esya_katalog.json"):
