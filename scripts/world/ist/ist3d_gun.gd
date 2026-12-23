@@ -9,7 +9,7 @@ extends RefCounted
 const GOK := "res://assets/models/g/halic/gok/"      # Haliç ekibinin göğü: bütün oyunun göğü bu olacak (GOZ_ARA11 madde 4)
 ## Caddenin gök payı. Akşam: gök güneşe doğru ayarlı; güneşin tersine bakan caddede tepe öğle mavisiydi, alacanın külrengi morca mavisine çekildi.
 const GOK_PAY := {"gunduz_duman": {"yumusak": 0.3, "kume": 1.0, "sirus": 0.6},
-	"aksam": {"tepe": Vector3(0.105, 0.130, 0.255), "orta": Vector3(0.190, 0.172, 0.262), "yumusak": 0.3}, "gece": {"yumusak": 0.3}}
+	"aksam": {"tepe": Vector3(0.105, 0.130, 0.255), "orta": Vector3(0.190, 0.172, 0.262), "yumusak": 0.3, "obek": 0.14, "sirus": 1.15}, "gece": {"yumusak": 0.3}}
 
 # GUN BASI (tools/ist3d/gun_yaz.py)
 const GUN := {

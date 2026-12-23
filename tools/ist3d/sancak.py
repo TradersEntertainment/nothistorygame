@@ -105,6 +105,13 @@ def sark(a, no, yon):
     return {**a, "C": np.rint(C).astype(np.uint8), "P": yeni.astype("<f4"), "N": (N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)).astype("<f4")}
 
 
+def ayna(a):
+    """bez direğin öbür yanına savrulur (yerel x, direk düzleminde ayna; sarım çevrilir). P4'ün yeni bezi her evde yerel +x'e savruluyor: karşılıklı evlerde rüzgâr ters yönde
+    esiyordu ve yeşil sancak sokaktan kenarından, "buruşuk şerit" görünüyordu (ara 12); sol sıradaki bezler çevrilince rüzgâr tek yön olur."""
+    P, N = a["P"].copy(), a["N"].copy(); P[:, 0] = 2 * O[0] - P[:, 0]; N[:, 0] = -N[:, 0]
+    return {**a, "P": P, "N": N, "I": np.asarray(a["I"]).reshape(-1, 3)[:, ::-1].copy()}
+
+
 def govde(a):
     """yalnız bez (gölge gövdesi)"""
     b = _parca(a)

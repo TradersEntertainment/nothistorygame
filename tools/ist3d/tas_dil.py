@@ -1,6 +1,6 @@
 # tas_dil.py — KARAR 6: şehrin taşı Haliç suruyla aynı dilde (P6'nın yerleştirme payı). Ağ biçimi ekiplerindir; burada yalnız taş başına renk, harcın derinliği, kir ve nem yazılır.
 #  tas: %12 koyu, %8 mavi-gri, %6 pas, %22 sıcak, %18 orta; komşu taşın tonu belirgin ayrılır. Renk palet ekinden (48–61, `palet_ek`), katman dokusuna dokunulmaz.
-#  harc: yüzü taşın en çok 1,2 cm gerisinde, taştan koyu. tugla: beş koyu ton.
+#  harc: yüzü taşın en çok 1,8 cm gerisinde (ara 12: 1,2 cm yontulmuş kıyıyla aynı düzleme düşüyordu), taştan koyu. tugla: beş koyu ton.
 #  sira: sıralar ±1 cm eğrilir (yerin yavaş fonksiyonu; komşu ağlarda aynı).
 #  iz: konsol, diş dibi ve kuşak altından inen akıntı kiri; dipte 60 cm nem. Akıntının ince teli gölgelendiricide.
 # Ekip kendi parçasında aynısını yapınca (P1 harç/tuğla rengi, P2–P4 ton) ilgili satır kalkar.
@@ -80,6 +80,10 @@ def uygula(a, ad, grup, arazi=None):
     if grup == "ev" and yeni(a):                                                       # P4'ün yeni evi: taşının rengi, yontusu ve çatlağı kendinden (KARAR 6); burada yalnız derz gerçek harç olur
         O = a["O"].astype(int); k = O & 31; pal = (O >> 5) & 127
         O = np.where((k == 12) & (pal == 8), (O & ~0xFFF) | 7 | (53 << 5), O); C = a["C"].copy()
+        c = tasci(a, np.isin(k, (0, 1, 2, 3)) & (pal == 0)); m = c >= 0                    # dökülen sıvanın altındaki taş sıvayla aynı renkteydi, "ince çizgiyle çerçevelenmiş çıkartma" okunuyordu (ara 12)
+        if m.any():
+            P = a["P"].astype(float); say = np.maximum(np.bincount(c[m]), 1); M = np.stack([np.bincount(c[m], P[m, j]) / say for j in range(3)], 1); r = rast(M, 81)
+            p = np.select([r < .20, r < .30], [48, 49], 52); O[m] |= p[c[m]] << 5; C[m, 3] = np.clip(C[m, 3].astype(float) - 6 + 30 * (rast(M, 82) - .5)[c[m]], 40, 255)
         return {**a, "O": O.astype(a["O"].dtype), "C": C}
     P = a["P"].astype(float); k = kat(a); O = a["O"].astype(int); C = a["C"].copy(); Py = a["P"].copy(); ev = grup == "ev"
     pal = (O >> 5) & 127
@@ -150,7 +154,7 @@ def uygula(a, ad, grup, arazi=None):
         if not ad.endswith("_k2"):
             on = np.where(ham > -.004, ham, np.nan); var = (np.isfinite(on).sum(1) >= 5) & ~kal
             oy = np.zeros(len(i)); oy[var] = np.nanpercentile(on[var], 35, axis=1)
-            it = np.clip(oy - .012, 0, .030)
+            it = np.clip(oy - .018, 0, .030)
             w = bag(a["P"])[i]; sw = np.bincount(w, it); sw /= np.maximum(np.bincount(w), 1)      # kaynaklı köşeler birlikte gider
             it = geri(P, N, a["I"], i, sw[w], bag(a["P"])[i], np.where(T & (~np.isin(k, (5, 6))))[0])
             # dış köşede harcın iki yüzü birden öne gelir (N·d = it, kaynaklı köşe başına en küçük kareler): tek tek itilince köşe yerinde kalıyor, duvar ucu basamak basamak görünüyordu

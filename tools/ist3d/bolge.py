@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import oku, yaz, tasi, birlestir
 from sade import sade, seyrelt
-import cuval, ev_ince, mesale, moloz, odun, serpinti, tas_dil, sancak
+import cuval, derz, ev_ince, ev_son, mesale, moloz, odun, serpinti, tas_dil, sancak, uv_onar
 
 KOK, ARA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 YT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--yertutucu=")), None)
@@ -97,6 +97,9 @@ def dugum(ad, L, malzeme="kit", bas=0.0, bas_pay=0.0, ebeveyn=None, golge=False,
             m_ = (k_ == 4) & (P_[:, 1] < .13); P_[m_, 1] -= .006
         if grup == "kapi":
             mesale.is_(a)                                                            # meşalenin üstünde duvar isi
+        if grup == "ev":
+            a = ev_son.uygula(a, ad)
+        a = uv_onar.onar(derz.yon(derz.kes(a, ad) if ad.endswith("_k0") else a, ad), ad)
     if malzeme == "kumas":
         a = tas_dil.bez(a, ad)
     if malzeme == "kit" and grup == "yol":                                             # nemli toprak yer lekesinin altında zifte dönüyordu (ara 11, kamera 6 ve 2): toprakta nem ≤ 10
@@ -374,6 +377,9 @@ if "p3" not in EKSIK:
 # ---------------------------------------------------------------- 3. zemin ve eşya (P5): 10 m'lik dilimler
 if "p5" not in EKSIK:
     Y, E = dizim("p5", "dizim_yol31.json"), dizim("p5", "dizim_esya31.json")
+    for o in E:                                                                          # sepet, yatık tekerin göbeğiyle aynı bakış çizgisindeydi: iki turda "göbekte duran küre" okundu (kamera 1)
+        if o["ad"] in ("esya_sepet_b", "esya_tozu_sepet_b"):
+            o["yer"] = [-1.32, o["yer"][1], -22.05]
     E = [o for o in E if not o["ad"].startswith("esya_tozu_cuval")]                     # eski çuvalın üstüne biçilmiş toz kabuğu: yeni çuvalda (cuval.py) havada tül gibi kalıyordu
     for c in [ornek(o, "k0") for o in E if o["ad"] in cuval.YUVA]:                          # zemine serili tozdaki eski temas halkası yeni çevreye göre
         for o in Y:
@@ -531,6 +537,8 @@ def sancak_ag(o, no):
     a, q = ag(o["ad"], "k0"), PARCA[o["ad"]]
     if sancak.tanir(q["dizin"] + "/" + q["kademe"]["k0"]["dosya"]):
         a = sancak.sark(a, no, -np.sign(np.sin(np.radians(o.get("donus_y", 0)))))        # rüzgâr −x: dumanla bir
+    elif q.get("malzeme") == "kumas" and np.sin(np.radians(o.get("donus_y", 0))) > .5:
+        a = sancak.ayna(a)
     return tasi(a, o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1)), o.get("ton", .5))
 
 

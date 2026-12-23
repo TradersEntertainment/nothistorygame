@@ -68,22 +68,32 @@ for ad, kip in (("renk", "RGB"), ("nrk", "RGBA")):
         assert im.size == (N, N), (k, im.size)
         s.paste(im.convert(kip), (k % 4 * N, k // 4 * N))
     s.save(f"{D}/ist_{ad}.png", compress_level=6)
-    open(f"{D}/ist_{ad}.png.import", "w").write(DIZI % f"ist_{ad}.png")
-for f, mod, mip in (("ist_ince.png", 2, "true"), ("ist_makro.png", 2, "true"), ("ist_palet.png", 0, "false")):
+    open(f"{D}/ist_{ad}.png.import", "w").write((DIZI % f"ist_{ad}.png").replace("high_quality=false", "high_quality=true" if ad == "nrk" else "high_quality=false"))      # eğim BC7: BC3'le aynı bellek, basamaksız
+for f, mod, mip in (("ist_ince.png", 0, "true"), ("ist_makro.png", 2, "true"), ("ist_palet.png", 0, "false")):
     shutil.copy(f"{T}/p1/devir/ist3d/p1/cikti/{f}", f"{D}/{f}")
-    open(f"{D}/{f}.import", "w").write(IKI % ("doku/" + f, mod, mip))
+    open(f"{D}/{f}.import", "w").write(IKI % ("doku/" + f, mod, mip))                       # ist_ince sıkıştırmasız: 0,5 m'den bakınca BC3'ün 4 × 4 karesi taşta "pikselli" okunuyordu (+4 MB)
 import tas_dil
 tas_dil.palet_ek(f"{D}/ist_palet.png")                                                  # KARAR 6: taş, harç, tuğla tonları (48–59)
 # yakın işçilik (P6): 2 × 2 katman, BC7 (BC3'ün eğim basamağı yakında görünürdü)
 import isci
 isci.uret(f"{D}/ist_isci.png")
 open(f"{D}/ist_isci.png.import", "w").write((DIZI % "ist_isci.png").replace("slices/horizontal=4", "slices/horizontal=2").replace("slices/vertical=6", "slices/vertical=2").replace("high_quality=false", "high_quality=true"))
+def is_isit(im):
+    """P4'ün is gözleri nötr siyahtı, gök ışığında "mavi-siyah mürekkep" okunuyordu (ara 12): koyuluk kızıl-kahveye döner, en koyu yer %9'da durur, orta ton sararmış duman izi olur"""
+    import numpy as np
+    A = np.asarray(im).astype(np.float32) / 255
+    for x0, y0, x1, y1 in ((3072, 512, 4096, 1024), (0, 768, 2560, 1024)):
+        B = A[y0:y1, x0:x1]; L = B @ np.array([.30, .59, .11], np.float32); t = np.clip((L - .10) / .62, 0, 1); t = t * t * (3 - 2 * t); L2 = np.maximum(.085 + .915 * L, L)
+        ton = np.stack([1.12 - .12 * t, 1.0 + 0 * t, .84 + .16 * t], -1); A[y0:y1, x0:x1] = np.clip(B / np.maximum(L, .02)[..., None] * t[..., None] + (1 - t[..., None]), 0, 1.4) * ton * L2[..., None]
+    return Image.fromarray(np.rint(np.clip(A, 0, 1) * 255).astype(np.uint8))
+
+
 # uzak sayfa: satır 0–3 sur ailesi (P2), 4–7 ev örgüleri (P4); 4096 × 2048
 for ad, kip, bos in (("renk", "RGB", (150, 138, 116)), ("nrk", "RGBA", (128, 128, 217, 255))):
     s = Image.new(kip, (4096, 2048), bos)
     for y, yol in ((0, f"{T}/p2/devir/ist3d/p2/cikti/uzak_sur_{ad}.png"), (1024, f"{T}/p4/devir/ist3d/p4/cikti/uzak_ev_{ad}.png")):
         if os.path.exists(yol):
-            im = Image.open(yol); assert im.size == (4096, 1024), (yol, im.size); s.paste(im.convert(kip), (0, y))
+            im = Image.open(yol); assert im.size == (4096, 1024), (yol, im.size); im = im.convert(kip); s.paste(is_isit(im) if y and ad == "renk" else im, (0, y))
         else:
             print("EKSIK", yol)
     s.save(f"{D}/uzak_{ad}.png", compress_level=6)

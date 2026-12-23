@@ -170,7 +170,7 @@ static func _isik(kok: Node3D, yer: Vector3, no: int, pay := 1.0) -> void:
 		l.position.z -= 0.45
 		l.light_color = Color("ffa04c")
 		l.omni_range = 7.2
-		l.omni_attenuation = 1.55
+		l.omni_attenuation = 2.0          # 1,55: soldaki evin cephesi baştan başa eşit turuncuydu (ara 12, kamera 2 gece)
 		l.set_meta("pay", pay)
 		l.light_energy *= pay
 		l.visible = float(_tablo["gun"][_kip]["isik_enerji"]) > 1.0

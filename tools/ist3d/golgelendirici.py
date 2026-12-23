@@ -40,16 +40,16 @@ SEKME = [("+ yer_sekme * skm + yangin * 0.55", "+ yer_sekme * skm + %s * (gok_uf
 # Gölgede kabartı (ara 11 kör turu: "taş düz levha"): ortam ışığı yalnız yukarı-aşağı değişiyordu, dik duvarda yana bakan yontu hiç okunmuyordu. Işık sokakta açık yandan gelir:
 # pikselin eğimi o yöne dönükse açılır, ters yandaysa koyulur. Ağın kendi normaline göre fark olduğundan duvarın ortalaması değişmez.
 SEKME.append(("\tfloat sulu = yer * smoothstep(0.60", "\tisi *= clamp(1.0 + yon_guc * dot(Np - Ng, vec3(0.64, 0.30, 0.64)), 0.45, 1.65);\n\tfloat sulu = yer * smoothstep(0.60"))
-SEKME.append(("uniform float poz = 1.0;", "uniform float yon_guc = 1.15;\nuniform float poz = 1.0;"))
+SEKME.append(("uniform float poz = 1.0;", "uniform float yon_guc = 1.9;\nuniform float poz = 1.0;"))
 # Yakın işçilik (isci.py, ara 8 kör turu): taşta yontma izi (≤ 8 m), derzde kum-çakıl-tuğla kırığı, sıvada mala-saman-kılcal çatlak; sıvada 25 m'ye dek dünya konumundan okunan
 # 4 m'lik orta ölçek: badananın kalktığı yer (altındaki kaba kireç), solma, akıntı, büyük çatlak. Dünya konumlu okumanın eğimi parçanın UV yönüne çevrilir (yu). Gözenek kümesi
 # dünya konumuyla seyrekleşir: 2 m'de bir aynı nokta dizisi seçiliyordu. isci_guc = 0 eski hâli verir.
 ISCI = [
-    ("uniform sampler2D ist_ince :", "uniform sampler2DArray ist_isci : filter_linear_mipmap_anisotropic, repeat_enable;    // P6 isci.py: 0 taş · 1 harç · 2 sıva · 3 sıva orta ölçek; RG eğim ±0,6 · B parlaklık · A pay\nuniform float isci_guc = 1.0; uniform float ince_kis = 0.55;\nuniform sampler2D ist_ince :"),
+    ("uniform sampler2D ist_ince :", "uniform sampler2DArray ist_isci : filter_linear_mipmap_anisotropic, repeat_enable;    // P6 isci.py: 0 taş · 1 harç · 2 sıva · 3 sıva orta ölçek; RG eğim ±0,6 · B parlaklık · A pay\nuniform float isci_guc = 1.0; uniform float ince_kis = 0.10;\nuniform sampler2D ist_ince :"),
     ("\tvec3 a = a4.rgb * boya *", """\t// --- yakın işçilik
 	vec4 w = vec4(0.5, 0.5, 0.5, 0.0), wo = w; float wg = 0.0, wt = 0.0; vec2 yu = vec2(1.0); vec3 by = boya; bool tsi = kat < 4.5 || (kat > 7.5 && kat < 9.5), hrc = kat > 6.5 && kat < 7.5, svl = kat > 9.5 && kat < 12.5, tpr = kat > 17.5 && kat < 18.5;
 	if (!uz && uzk < 8.0 && (tsi || hrc || svl || tpr)) { float ws = hrc ? 4.0 : tpr ? 1.7 : tsi ? 3.4 : 2.0; wg = isci_guc * (1.0 - smoothstep(hrc || tpr ? 2.0 : 3.0, 8.0, uzk)); wt = wg * (kat > 7.5 && kat < 9.5 ? 0.70 : kat > 3.5 && kat < 4.5 ? 0.35 : kat > 2.5 && kat < 3.5 ? 0.70 : 1.0); w = textureGrad(ist_isci, vec3(UV * ws, hrc || tpr ? 1.0 : svl ? 2.0 : 0.0), u1 * ws, u2 * ws); }
-	if (tsi || svl) { nc = mix(nc, vec4(0.5, 0.5, 0.5, 1.0), ince_kis * isci_guc); cu *= 1.0 - ince_kis * isci_guc; }    // ince tane yakında taşı kumlu gösteriyordu (ara 9); yakın yüzü isci dokusu taşır, P1'in tanesi üstüne ince biner
+	if (tsi || svl) { nc = mix(nc, vec4(0.5, 0.5, 0.5, 1.0), ince_kis * isci_guc); cu *= 1.0 - ince_kis * isci_guc; }    // yakın yüzün yontusunu isci dokusu, pürüzünü P1'in tanesi taşır (ara 12: kısılmış tane taşı kil gibi gösteriyordu)
 	if (kat > 9.5 && kat < 11.5 && !ut && dik > 0.5) {
 		wo = mix(vec4(0.5, 0.5, 0.5, 0.0), textureGrad(ist_isci, vec3(mkv * 4.0, 3.0), mkx * 4.0, mky * 4.0), isci_guc * (1.0 - up)); yu = vec2(mkx.x * u1.x + mky.x * u2.x < 0.0 ? -1.0 : 1.0, mkx.y * u1.y + mky.y * u2.y < 0.0 ? -1.0 : 1.0);
 		by = mix(boya, boya * 0.55 + vec3(0.33, 0.30, 0.25), clamp((wo.b - 0.52) * 3.2, 0.0, 0.42)); by = mix(by, vec3(0.64, 0.565, 0.455), 0.88 * wo.a);    // güneşin soldurduğu yer; badananın altındaki kaba kireç
@@ -60,7 +60,7 @@ ISCI = [
     ("float sk = smoothstep(0.61, 0.75,", "float ls = dot(a4.rgb, vec3(0.30, 0.59, 0.11)) / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.02); a4.rgb *= mix(1.0, max(ls, 0.5 * ls + 0.5 * 0.90) / max(ls, 0.05), step(ls, 0.90)); float sk = smoothstep(0.61, 0.75,"),
     ("ak = (kat > 9.5 && kat < 12.5 ? 0.24 : 0.72) * akm *", "ak = (kat > 9.5 && kat < 15.5 ? 0.20 : 0.72) * akm *"),
     ("+ 0.32 * (mz.b - 0.5) + 1.3", "+ (kat > 9.5 && kat < 12.5 ? 1.15 : 0.32) * (mz.b - 0.5) + 1.3"),
-    ("+ (nc.rg * 2.0 - 1.0) * 0.88 * ig * pf)", "+ (nc.rg * 2.0 - 1.0) * 0.88 * ig * pf + (w.rg * 2.0 - 1.0) * 0.72 * wt + (wo.rg * 2.0 - 1.0) * 0.60 * yu)"),
+    ("+ (nc.rg * 2.0 - 1.0) * 0.88 * ig * pf)", "+ (nc.rg * 2.0 - 1.0) * 0.88 * ig * pf + (w.rg * 2.0 - 1.0) * 1.18 * wt + (wo.rg * 2.0 - 1.0) * 0.60 * yu)"),
 ]
 for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     s = open(f"{K}/{ad}.gdshader").read()
