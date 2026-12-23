@@ -9,7 +9,7 @@ uniform vec3 kaydir = vec3(0.0);
 uniform vec3 kutu_a = vec3(-1.6, 0.02, 1.7);
 uniform vec3 kutu_b = vec3(3.0, 2.5, 5.98);
 uniform vec3 renk : source_color = vec3(1.0, 0.56, 0.42);
-uniform float guc = 0.10;
+uniform float guc = 0.075;
 varying vec3 yer;
 varying vec3 goz;
 
