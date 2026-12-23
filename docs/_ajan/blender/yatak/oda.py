@@ -332,20 +332,30 @@ def sandalye_():
         K((.41, .024, .335), (0, .447, .0375), SND, pah=.009); yumru((.395, .058, .325), (7, 2.6, 7), MN, (0, .478, .037), n=12, f=lambda c: (c.x, c.y*(1-.10*math.exp(-(c.x*c.x+c.z*c.z)/.012)) if c.y > 0 else c.y*.6, c.z), eksen=0)
         for q in (.62, .75, .88): zz = -.215-(q-.6)*.13; tekrar(K((.345, .058, .017), (0, q, zz), SND, pah=.006, eksen=0), lambda c: (c.x, c.y, c.z-.010*(1-(c.x/.172)**2)))
         levha([(-.170, .872), (.170, .872)]+[(.170-.340*i/24, .928+.074*max(0., math.cos(math.pi*(.170-.340*i/24)/.186/2))**1.3) for i in range(25)], .021, (0, 0, -.2575), SND, pah=.007, eksen=0); [boru([(s*.184, .18, -.205), (s*.183, .18, .176)], .0095, SND, 12, False) for s in (-1, 1)]; boru([(-.183, .24, .176), (.183, .24, .176)], .0095, SND, 12, False); ceket_()
+def yuzeyde(P, F, A, q, dis=0.):
+    """kalıptaki (u, v) noktasının benzetimden çıkan yüzeydeki yeri (+ dışa `dis`)"""
+    P3 = P[F]; N = nrm(A, [tuple(f) for f in F]); a, b, c = P3[:, 0], P3[:, 1], P3[:, 2]; D = (b[:, 0]-a[:, 0])*(c[:, 1]-a[:, 1])-(c[:, 0]-a[:, 0])*(b[:, 1]-a[:, 1]); r = []
+    for u, v in q:
+        w1 = ((u-a[:, 0])*(c[:, 1]-a[:, 1])-(c[:, 0]-a[:, 0])*(v-a[:, 1]))/D; w2 = ((b[:, 0]-a[:, 0])*(v-a[:, 1])-(u-a[:, 0])*(b[:, 1]-a[:, 1]))/D; k = int(np.argmax(np.minimum(np.minimum(w1, w2), 1-w1-w2))); w = np.array((1-w1[k]-w2[k], w1[k], w2[k])); n = w@N[F[k]]; r.append((w@A[F[k]]+n/np.linalg.norm(n)*dis, n/np.linalg.norm(n)))
+    return r
 def ceket_():
-    """arkalığa giydirilmiş takım ceketi (benzetim), astarı, devrik yakası ve altından geçen kravat"""
-    if not var("ceket"): return
-    grup("ortu"); CK = kms("6d665e", "a0978a", 1, .034, .070, tuy=.10); CKD = kms("6d665e", tuy=.10); AST = dz("7a2f3b", .60, gur=.10); V, F, L, d = oku("ceket"); kumas_ekle(V, F, L, CK, kal=.0045, ic=AST, ad="ceket", eks=(0, 1))
-    for ad, s in (("kol_sag", 1), ("kol_sol", -1)):
-        if not var(ad): continue
-        V, F, L, d = oku(ad); n, m = int(d["n"]), int(d["m"]); G = np.asarray(V).reshape(m+1, n+1, 3); N_ = nrm(V, F).reshape(m+1, n+1, 3); kumas_ekle(V, F, L, CK, kal=.0040, ic=AST, serit=5, ad="kol", eks=(0, 1), ters=bool((N_*(G-G.mean(1)[:, None])).sum() < 0))
-        i = int(n*.60); c = G.mean(1)
-        for k in range(4): j = m-3-k*2; p = G[j, i]; y = p-c[j]; y /= np.linalg.norm(y); q = Vector(y).to_track_quat('Y', 'X').to_euler('YXZ'); torna([(0, 0), (.0070, 0), (.0078, .0012), (.0072, .0026), (.0050, .0022), (0, .0020)], tuple(p+y*.0025), dz("15161a", .35), tuple(math.degrees(a) for a in (q.x, q.y, q.z)), 16)
-    if var("yaka"): V, F, L, d = oku("yaka"); kumas_ekle(V, F, L, CKD, kal=.0045, ad="yaka", eks=(0, 1))
-    K((.052, .020, .0010), (0, .944, -.2405), dz("d9cfae", .8), (-8, 0, 0), pah=.0003, seg=1)
-    KR = kms("8a2029", "d0a850", 3, .046, .15, tuy=.05, puruz=.66)
-    for ad in ("kravat",):
-        if var(ad): V, F, L, d = oku(ad); kumas_ekle(V, F, L, KR, kal=.0032, serit=2, ad=ad, eks=(0, 1), ters=True)
+    """ikiye katlanıp arkalığın üstünden atılmış takım ceketi (ceket2.py): ön kenar düğmeli, cep kapağı, düğmeli kol ağzı, klapa oturak yanında; üstünde kravat"""
+    if not var("ck_govde"): return
+    grup("ortu"); CK = kms("6d665e", "a0978a", 1, .034, .070, tuy=.10); CKD = kms("645d55", tuy=.10); AST = dz("7a2f3b", .60, gur=.10); V, F, L, d = oku("ck_govde"); P = d["P"].astype(float); A = np.asarray(V, float); T_ = np.array(F, int)
+    kumas_ekle(V, F, L, CK, kal=.0055, ic=AST, ad="ceket", eks=(0, 1), ters=CK_TERS); S_ = -1. if CK_TERS else 1.
+    def dugme(p, y, r=.0098):
+        q = Vector(y).to_track_quat('Y', 'X').to_euler('YXZ'); torna([(0, 0), (.90*r, 0), (r, .0014), (.92*r, .0032), (.62*r, .0027), (0, .0025)], tuple(np.asarray(p)+np.asarray(y)*.0002), dz("15161a", .35), tuple(math.degrees(a) for a in (q.x, q.y, q.z)), 18)
+    for v in (.055, .165): (p, y), = yuzeyde(P, T_, A, [(-.128, v)], .0029*S_); dugme(p, y*S_)
+    def yama(ad, sinir, nu, nv, mat, dis=.0062, kal=.0040):      # kalıbın üstüne oturan ikinci kat: sinir(s, t) -> (u, v)
+        q = [sinir(i/nu, j/nv) for j in range(nv+1) for i in range(nu+1)]; W = np.array([p for p, _ in yuzeyde(P, T_, A, q, dis*S_)]); W = __import__('benz').yumusat(W, izg(nu, nv), 2, .4); kumas_ekle(W, izg(nu, nv), [(u, -v, 0.) for u, v in q], mat, kal=kal, serit=0, ad=ad, eks=(0, 1), ters=not CK_TERS)
+    izg = lambda nx, nz: [(j*(nx+1)+i, (j+1)*(nx+1)+i, (j+1)*(nx+1)+i+1, j*(nx+1)+i+1) for j in range(nz) for i in range(nx)]
+    yama("kapak", lambda s, t: (-.092+.140*s, .176+.016*s+t*(.050-.007*abs(2*s-1)**6)), 18, 6, CK)      # cep kapağı
+    yama("klapa", lambda s, t: (-.150+s*(.012+.070*min(1., (1-t)*1.0+.0)), -.322+t*.285), 7, 26, CKD); yama("yaka", lambda s, t: (-.150+.150*s, -.330+.045*t), 14, 5, CKD, .0100)
+    V, F, L, d = oku("ck_kol"); n, m = int(d["n"]), int(d["m"]); G = np.asarray(V).reshape(m+1, n+1, 3); N_ = nrm(V, F).reshape(m+1, n+1, 3); kumas_ekle(V, F, L, CK, kal=.0045, ic=AST, serit=6, ad="kol", eks=(0, 1), ters=bool((N_*(G-G.mean(1)[:, None])).sum() < 0))
+    i = min((i for i in range(n)), key=lambda i: G[m-5, i, 2]+.35*abs(G[m-5, i, 0]-G[m-5, :, 0].min()-.022)); c = G.mean(1)
+    for k in range(4): j = m-3-k*2; p = G[j, i]; y = N_[j, i]*np.sign(N_[j, i].dot(p-c[j])); dugme(p+y*.0022, y, .0072)
+    KR = kms("8a2029", "d0a850", 3, .046, .15, tuy=.05, puruz=.66); V, F, L, d = oku("kravat"); kumas_ekle(V, F, L, KR, kal=.0036, serit=2, ad="kravat", eks=(0, 1), ters=True)
+CK_TERS = False
 def zeka_kupu(p):
     R6 = {(0, 1): "c9a21c", (0, -1): "d8d8d4", (1, 1): "b02a1c", (1, -1): "c8641c", (2, 1): "1e4f9a", (2, -1): "1f7a3a"}; rn = random.Random(4); a = .019; hh = list(R6.values())
     with ic(p):
