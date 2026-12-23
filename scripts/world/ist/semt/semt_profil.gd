@@ -13,7 +13,10 @@ extends RefCounted
 
 const Bayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
 const DOSYALAR := [
-	preload("res://scripts/world/ist/semt/profil_s1.gd"), preload("res://scripts/world/ist/semt/profil_s2a.gd"),
+	preload("res://scripts/world/ist/semt/profil_s1.gd"),
+	preload("res://scripts/world/ist/semt/profil_s1a.gd"), preload("res://scripts/world/ist/semt/profil_s1b.gd"),
+	preload("res://scripts/world/ist/semt/profil_s1c.gd"), preload("res://scripts/world/ist/semt/profil_s1d.gd"),
+	preload("res://scripts/world/ist/semt/profil_s2a.gd"),
 	preload("res://scripts/world/ist/semt/profil_s2b.gd"), preload("res://scripts/world/ist/semt/profil_s3.gd")]
 ## Kendi satırı yazılana dek komşusunun satırını alan adlar
 const ES_AD := {"Milion ve Khalke": "Augustaion", "Hodegon ve Ahırkapı": "Arkadianai", "Sophianai": "Hormisdas", "Myrelaion": "Vlanga",
