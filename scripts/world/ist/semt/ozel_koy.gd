@@ -9,6 +9,7 @@ const ESLE := preload("res://scripts/world/ist/semt/ozel_s3_esle.gd")
 const EV_EK := preload("res://scripts/world/ist/semt/ozel_koy_ev.gd")
 const ZEMIN := preload("res://scripts/world/ist/semt/ozel_koy_zemin.gdshader")
 static var _zm: ShaderMaterial
+static var _zg: ShaderMaterial
 static var olcum := {}          # ad → {ev, atlanan, havada, gomuk, ucgen, ms}
 
 
@@ -412,11 +413,22 @@ static func _agaclar(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGe
 ##   ["kaya", u0, u1, v0, v1, yükseklik]      kaya burnu: pürüzlü yükselti
 ##   ["dolgu", u0, u1, v0, v1, y, renk]       kıyının önüne sığ dolgu (kum dili, ıslak çayır): su üstünde y m
 ##   ["set", u0, u1, v0, v1]                  taraça: üst kenarının yüksekliğine doldurulur, önü taş duvar
+## Göz hizasından görülen iç semt yaması ev gölgesini almalı: aynı gölgelendirici, gölge açık
+static func _golgeli() -> ShaderMaterial:
+	if _zg == null:
+		_zg = _zm.duplicate()
+		_zg.shader = Shader.new()
+		_zg.shader.code = ZEMIN.code.replace(", shadows_disabled", "")
+	return _zg
+
+
 static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 	if not d.has("yer"):
 		return
 	var al: Array = d["alan"]
-	var ad := 3.0
+	var ad := float(d.get("ad", 3.0))
+	var kalk := float(d.get("kalk", 0.10))
+	var sokak: Array = d.get("yol_bos", [])                # [[PackedVector2Array, genişlik]]: iç semtte yama sokağa taşmaz (ozel_ic.gd)
 	var nu := int((al[1] - al[0]) / ad) + 1
 	var v0 := float(d.get("v0", -3.0))
 	var nv := int((al[2] - v0) / ad) + 1
@@ -486,11 +498,16 @@ static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 						sira = Vector2.ZERO
 					renk = Color(lerpf(renk.r, rk.r, g) if renk.a > 0.0 else rk.r, lerpf(renk.g, rk.g, g) if renk.a > 0.0 else rk.g,
 						lerpf(renk.b, rk.b, g) if renk.a > 0.0 else rk.b, maxf(renk.a, g))
-			if i == 0 or j == nv - 1 or i == nu - 1:
+			if i == 0 or j == nv - 1 or i == nu - 1 or (j == 0 and d.has("ad")):
 				renk.a = 0.0
-			V.append(Vector3(p.x, y + 0.10, p.y))
+			if renk.a > 0.0:
+				for so: Array in sokak:
+					for n in (so[0] as PackedVector2Array).size() - 1:
+						var e := p.distance_to(Geometry2D.get_closest_point_to_segment(p, so[0][n], so[0][n + 1])) - float(so[1]) * 0.5
+						renk.a *= clampf(e / 1.2 + 0.25, 0.0, 1.0)
+			V.append(Vector3(p.x, y + kalk, p.y))
 			for h: float in IstDunya.LOD_CELL:
-				Y.append(maxf(y, c.ag_y(p.x, p.y, h)) + 0.10)
+				Y.append(maxf(y, c.ag_y(p.x, p.y, h)) + kalk)
 			C.append(renk)
 			U.append(sira)
 	var I := PackedInt32Array()
@@ -537,7 +554,7 @@ static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 	_zm.set_shader_parameter("parca", IstDunya.CH)
 	_zm.set_shader_parameter("sinir", Vector3(IstDunya.LOD_DIST[0], IstDunya.LOD_DIST[1], IstDunya.LOD_DIST[2]))
 	_zm.set_shader_parameter("pay", IstDunya.LOD_HYST)
-	m.surface_set_material(0, _zm)
+	m.surface_set_material(0, _zm if sokak.is_empty() else _golgeli())
 	var mi := MeshInstance3D.new()
 	mi.name = "Zemin"
 	mi.mesh = m

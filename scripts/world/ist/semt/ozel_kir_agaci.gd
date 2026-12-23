@@ -94,7 +94,7 @@ static func _degistir(kok: Node3D, eski: MultiMeshInstance3D, tur: String, ol: D
 	eski.layers = 0
 
 
-## P9 k2 ağından: taç kartının dört köşesi (CUSTOM0 titreme biti 63, köşe kayması UV2) ve gövdenin en alttaki üçgenleri
+## P9 k2 ağından: taç kartının dört köşesi (CUSTOM0 titreme biti 63, UV2 kartın yarı eni ve boyu) ve gövdenin en alttaki üçgenleri
 static func uzak_ag(tur: String, govde := true) -> ArrayMesh:
 	var an := tur + ("|g" if govde else "")
 	if _uzak.has(an):
@@ -103,28 +103,34 @@ static func uzak_ag(tur: String, govde := true) -> ArrayMesh:
 	var a := m.surface_get_arrays(0)
 	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
 	var c0: PackedFloat32Array = a[Mesh.ARRAY_CUSTOM0]
-	var uv2: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2]
 	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 	var ad := c0.size() / v.size()
+	# taç kartının göz içi yeri CUSTOM0.x bitlerinde: evre (6 bit) = x, salınım (7 bit) = y (ist_bitki.gdshader, uzak kademe)
+	var yer := func(i: int) -> Vector2:
+		var b := int(c0[i * ad] + 0.5)
+		return Vector2(((b >> 18) & 63) - 29.5, ((b >> 5) & 127) - 64.0)
 	var kose := [-1, -1, -1, -1]                      # (−,−) (+,−) (+,+) (−,+)
 	var yon := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
 	var isaret := 0.0
 	var gv: Array = []                                # [alt y, üçgen başı]
 	for t in range(0, ix.size(), 3):
 		if ((int(c0[ix[t] * ad] + 0.5) >> 12) & 63) == 63:
-			var p := uv2[ix[t]]
-			isaret += (uv2[ix[t + 1]] - p).cross(uv2[ix[t + 2]] - p)
+			var p: Vector2 = yer.call(ix[t])
+			isaret += (yer.call(ix[t + 1]) - p).cross(yer.call(ix[t + 2]) - p)
 			for j in 3:
 				var i := ix[t + j]
 				for q in 4:
-					if kose[q] < 0 or uv2[i].dot(yon[q]) > uv2[kose[q]].dot(yon[q]):
+					if kose[q] < 0 or yer.call(i).dot(yon[q]) > yer.call(kose[q]).dot(yon[q]):
 						kose[q] = i
 		else:
 			gv.append([maxf(v[ix[t]].y, maxf(v[ix[t + 1]].y, v[ix[t + 2]].y)), t])
 	var s := PackedInt32Array()
 	if kose[0] >= 0:
 		s = PackedInt32Array([kose[0], kose[1], kose[2], kose[0], kose[2], kose[3]])
-		if signf((uv2[kose[1]] - uv2[kose[0]]).cross(uv2[kose[2]] - uv2[kose[0]])) != signf(isaret):
+		var al: float = (yer.call(kose[1]) - yer.call(kose[0])).cross(yer.call(kose[2]) - yer.call(kose[0]))
+		if absf(al) < 100.0:
+			push_error("S3KIR taç kartı boş: " + tur)      # köşeler üst üste: taç çizilmez, yalnız gövde görünür
+		if signf(al) != signf(isaret):
 			s = PackedInt32Array([kose[0], kose[2], kose[1], kose[0], kose[3], kose[2]])
 	if govde:
 		gv.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])

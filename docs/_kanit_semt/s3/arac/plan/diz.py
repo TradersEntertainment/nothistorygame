@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Semt dizicisi (S3): ic.json'daki rol listesini kitte O AN bulunan parçalarla yer_s3.gd'ye döker.
+   diz.py veri.json yol.json kamera.json ic.py [resim klasörü]
+Kurallar: katıya 0,25 m'den yakın parça konmaz; sokağın orta şeridi (en az 1,8 m), kapı eşiği (1,1 m) ve kameranın 3,5 m önü boş kalır;
+ayak izinde zemin farkı 0,6 m'yi aşan yere oturmaz. Parçası olmayan rol atlanır ve BEKLEYEN satırında yazılır (yer tutucu yok)."""
+import json, math, random, re, runpy, sys
+from shapely.geometry import LineString, Point, Polygon, box
+from shapely.affinity import rotate, translate
+from shapely.strtree import STRtree
+from shapely.ops import unary_union
+KOK = __file__.rsplit("/docs/", 1)[0]
+V, YOL, KAM = (json.load(open(p)) for p in sys.argv[1:4]); IC = runpy.run_path(sys.argv[4])
+KIT = {}
+for pk, v in json.load(open(KOK + "/assets/ist3d/ortak/surum.json"))["paket"].items():
+    for ad, r in v["parca"].items(): KIT[ad] = (pk, r)
+def bul(rol):
+    """rol → [parça]: düz ad ya da ROL sözlüğündeki düzenli ifade listesi (ilk eşleşen satır kazanır)"""
+    if rol in KIT: return [rol]
+    for d in IC["ROL"].get(rol, [rol]):
+        a = [k for k in sorted(KIT) if re.fullmatch(d, k)]
+        if a: return a
+    return []
+def kutu(ad):
+    e = KIT[ad][1].get("ek", {}); a, u = e.get("alt", [-1, 0, -1]), e.get("ust", [1, 1, 1]); return a[0], a[2], u[0], u[2], u[1]
+def katilar(v):
+    o = []
+    for x, y, z, tur, sek, bx, bz in v["kutu"]:
+        if tur == "alan" or ":" not in sek: continue
+        try: s = [float(q) / 1000 for q in sek.split(":")[1].split(",")]
+        except ValueError: continue
+        w, h, d = s if len(s) == 3 else (2 * s[0], s[1], 2 * s[0]) if len(s) == 2 else (0, 0, 0)
+        ax = [float(q) / 1000 for q in bx.split(",")]; az = [float(q) / 1000 for q in bz.split(",")]
+        p = Polygon([(x + ax[0] * a * w / 2 + az[0] * b * d / 2, z + ax[2] * a * w / 2 + az[2] * b * d / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+        if p.area > 1e-4: o.append((p, y + h / 2, y - h / 2))
+    return o
+class Semt:
+    def __init__(s, ad, t):
+        s.ad, s.t, v = ad, t, V[t.get("plan", ad)]; s.v = v; s.R = v["yari"]; s.cx, s.cz = v["ort"]; s.n = int(s.R // 5) * 2 + 1; s.rng = random.Random(ad); s.son = []; s.bekle = {}; s.dus = []
+        k = [q for q in katilar(v) if q[2] - s.h(*q[0].centroid.coords[0]) < 2.4 and q[1] - s.h(*q[0].centroid.coords[0]) > 0.12]
+        s.kati = [q[0] for q in k]; s.duvar = [q[0] for q in k if q[1] - s.h(*q[0].centroid.coords[0]) > 1.7 and q[0].area > 1.2]
+        s.esik = [q[0] for q in k if q[1] - s.h(*q[0].centroid.coords[0]) <= 2.6 and .5 < q[0].area < 9 and any(q[0].distance(w) < .15 for w in s.duvar if w is not q[0])]
+        s.agac = STRtree(s.kati); s.yasak = unary_union([e.buffer(1.1) for e in s.esik]) if s.esik else Point(1e6, 0)
+        A = box(s.cx - s.R, s.cz - s.R, s.cx + s.R, s.cz + s.R)
+        y = [LineString(p).buffer(max(min(w * .28, 1.8), .9), cap_style=2) for p, w, _, _ in YOL["yol"] if len(p) > 1 and LineString(p).intersects(A)]
+        s.yol = unary_union(y) if y else Point(1e6, 0)
+        for g in ("g1", "g2"):
+            q = KAM[t.get("plan", ad)].get(g)
+            if q:
+                e = (q["goz"][0] * .35, -q["goz"][1] * .35); b = (q["bak"][0] * .35, -q["bak"][1] * .35); L = math.dist(e, b)
+                s.yasak = s.yasak.union(LineString([e, (e[0] + (b[0] - e[0]) / L * 7, e[1] + (b[1] - e[1]) / L * 7)]).buffer(1.6)).union(Point(e).buffer(3.5))
+    def h(s, x, z):
+        fx = min(max((x - s.cx) / 5 + s.n // 2, 0), s.n - 1.001); fz = min(max((z - s.cz) / 5 + s.n // 2, 0), s.n - 1.001); i, j = int(fx), int(fz); fx -= i; fz -= j; q = lambda a, b: s.v["h"][b * s.n + a]
+        return (q(i, j) * (1 - fx) + q(i + 1, j) * fx) * (1 - fz) + (q(i, j + 1) * (1 - fx) + q(i + 1, j + 1) * fx) * fz
+    def iz(s, ad, x, z, yon, ol):
+        a = kutu(ad)
+        if KIT[ad][0] == "p9": r = max(.3, min(a[2] - a[0], a[3] - a[1]) * .5 * (.42 if a[4] > 2.5 else .8)) * ol; return Point(x, z).buffer(r)
+        return translate(rotate(box(a[0] * ol, a[1] * ol, a[2] * ol, a[3] * ol), -yon, origin=(0, 0)), x, z)     # Basis(UP, yon): x sağa, z aşağı düzlemde ters yön
+    def uygun(s, p, pay=.25, yola=False, egim=.6, ot=False):
+        c = [s.h(*q) for q in p.exterior.coords]
+        if max(c) - min(c) > egim or min(c) < .25: return False
+        if not ot and (p.intersects(s.yasak) or (not yola and p.intersects(s.yol))): return False
+        if any(p.distance(q[1]) < (.12 if ot else .2) and not (ot and q[2]) for q in s.son): return False
+        return all(s.kati[i].distance(p) >= pay for i in s.agac.query(p.buffer(pay)))
+    def koy(s, ad, x, z, yon, ol, p, ek, ot=False):
+        s.son.append((ad, p, ot)); s.k.append(dict(parca=ad, x=round(x, 2), z=round(z, 2), donus_y=round(yon, 1), olcek=round(ol, 3), **ek))
+    def sec(s, rol):
+        a = bul(rol)
+        if not a: s.bekle[rol] = s.bekle.get(rol, 0) + 1; return None
+        s.sayac = getattr(s, "sayac", {}); i = s.sayac.get(rol, s.rng.randrange(len(a))); s.sayac[rol] = i + 1; return a[i % len(a)]
+    def kur(s):
+        s.k = []
+        for q in s.t["diz"]:
+            tur, rol, *g = q; ek = dict(g.pop()) if g and isinstance(g[-1], dict) else {}; ol = ek.pop("olcek", 1.0); r = ek.pop("ara", 7.0); yola = ek.pop("yola", False); egim = ek.pop("egim", .6); on = ek.pop("on", 0.0)
+            if tur == "yasla":                        # sırtı en yakın duvara: yerel −z duvarda, +z dışarı bakar
+                ad = s.sec(rol)
+                if not ad: continue
+                x, z = g; a = kutu(ad); en = None
+                for w in s.duvar:
+                    if w.distance(Point(x, z)) > r: continue
+                    c = list(w.exterior.coords)
+                    if not w.exterior.is_ccw: c = c[::-1]
+                    for (x0, z0), (x1, z1) in zip(c, c[1:]):
+                        L = math.hypot(x1 - x0, z1 - z0)
+                        if L < 1.0: continue
+                        nx, nz = (z1 - z0) / L, -(x1 - x0) / L; yon = math.degrees(math.atan2(nx, nz))
+                        for t in [(i + .5) * .5 / L for i in range(int(L / .5))]:
+                            X = x0 + (x1 - x0) * t + nx * (.28 + on - a[1] * ol); Z = z0 + (z1 - z0) * t + nz * (.28 + on - a[1] * ol); d = math.hypot(X - x, Z - z)
+                            if d < r and (en is None or d < en[0]):
+                                p = s.iz(ad, X, Z, yon, ol)
+                                if s.uygun(p, .2, yola, egim): en = (d, X, Z, yon, p)
+                if en: s.koy(ad, *en[1:4], ol, en[4], ek)
+                else: s.dus.append((rol, g))
+            elif tur == "acik":                       # en yakın boş yer; yon derece ya da [x, z] (oraya bakar)
+                ad = s.sec(rol)
+                if not ad: continue
+                x, z, yon = g; bul_ = False
+                for i in range(1, 260):
+                    d = .35 * math.sqrt(i); f = i * 2.39996; X, Z = x + d * math.cos(f), z + d * math.sin(f)
+                    if d > r: break
+                    a = math.degrees(math.atan2(yon[0] - X, yon[1] - Z)) if isinstance(yon, (list, tuple)) else yon; p = s.iz(ad, X, Z, a, ol)
+                    if s.uygun(p, .3, yola, egim): s.koy(ad, X, Z, a, ol, p, ek); bul_ = True; break
+                if not bul_: s.dus.append((rol, g))
+            elif tur == "sira":                       # parça boyunca çizgi: duvar, çit, omca (yerel x çizgi boyunca)
+                L = LineString(g[0]); u = 0.0
+                while u < L.length - .5:
+                    ad = s.sec(rol)
+                    if not ad: break
+                    a = kutu(ad); b = (a[2] - a[0]) * ol * ek.get("_sik", .94); c0, c1 = L.interpolate(u), L.interpolate(min(u + b, L.length)); X, Z = (c0.x + c1.x) / 2, (c0.y + c1.y) / 2
+                    yon = -math.degrees(math.atan2(c1.y - c0.y, c1.x - c0.x)); p = s.iz(ad, X, Z, yon, ol).buffer(-.12)
+                    if u + b * .6 < L.length and s.uygun(p, .05, yola, egim): s.koy(ad, X, Z, yon, ol, p, {k: v for k, v in ek.items() if k[0] != "_"})
+                    u += b
+            elif tur == "sac":                        # alana serpme: {"n", "ot"}; alan [x, z, yarıçap] listesi
+                n = ek.pop("n"); ot = ek.pop("ot", False); ek.pop("_", 0); d = 0; ks = 0; AR = ek.pop("en_yakin", 0.0); yer = []
+                if not bul(rol): s.bekle[rol] = s.bekle.get(rol, 0) + n; continue
+                while d < n and ks < n * 40:
+                    ks += 1; c = s.rng.choices(g, [q[2] ** 2 for q in g])[0]; f = s.rng.random() * math.tau; e = c[2] * math.sqrt(s.rng.random()); X, Z = c[0] + e * math.cos(f), c[1] + e * math.sin(f)
+                    if AR and any(math.dist((X, Z), q) < AR for q in yer): continue
+                    ad = s.sec(rol); o = ol * s.rng.uniform(.82, 1.18); a = s.rng.random() * 360; p = s.iz(ad, X, Z, a, o)
+                    if s.uygun(p, .1 if ot else .35, ot, 1.2 if ot else egim, ot): s.koy(ad, X, Z, a, o, p, dict(ek, ton=round(s.rng.uniform(.3, .7), 2)), ot); d += 1; yer.append((X, Z))
+        return s.k
+ALCAK = re.compile(r"ot_|papatya|gelincik|balliba|sur_dibi_|yol_|kapari|galata_doseme")
+sat, top, bek, sira = [], {}, {}, 0
+for ad, t in IC["SEMT"].items():
+    s = Semt(ad, t); k = s.kur(); top[ad] = len(k); sat.append("\t# %s" % t.get("not", ad))
+    for q in k:
+        pk = KIT[q["parca"]][0]; ot = bool(ALCAK.match(q["parca"])); kt = KIT[q["parca"]][1].get("ek", {}).get("carp"); carp = q.pop("carp", "yok" if ot or pk == "p9" else "ekle"); sira += 1
+        r = {"id": "s3_%s_%d" % (ad, sira), "semt": t["ad"], "e": round(q["x"] / .35, 2), "n": round(-q["z"] / .35, 2), "donus_y": q["donus_y"], "parca": q["parca"], "k": 0, "bolum": [], "eski": False, "carp": carp, "tarih": ""}
+        if q["olcek"] != 1.0: r["olcek"] = q["olcek"]
+        if "ton" in q: r["ton"] = q["ton"]
+        if carp == "yok" and not ot and "gizle" not in q: r["arsa"] = True      # gövdesi var, çarpışması yok: yine yalnız --semt-arsa
+        for a in ("gizle", "dy", "otur", "ic_ice"):
+            if a in q: r[a] = q[a]
+        sat.append("\t" + json.dumps(r, ensure_ascii=False) + ",")
+    for a, n in s.bekle.items(): bek.setdefault(a, {})[ad] = n
+    print("%-13s parça=%3d yersiz=%s" % (ad, len(k), [(a, g) for a, g in s.dus]))
+    if len(sys.argv) > 5:
+        from PIL import Image, ImageDraw
+        im = Image.open("%s/%s.png" % (sys.argv[5], t.get("plan", ad))).convert("RGB"); d = ImageDraw.Draw(im, "RGBA"); P = 7.0; f = lambda c: [((x - s.cx + s.R) * P, (z - s.cz + s.R) * P) for x, z in c]
+        for q, p, ot in s.son: d.polygon(f(p.exterior.coords), fill=(40, 170, 60, 110) if KIT[q][0] == "p9" else (200, 40, 160, 170), outline=(0, 0, 0)); (c := p.centroid, None if ot else d.text(f([(c.x, c.y)])[0], q[:14], fill=(0, 0, 0)))
+        im.save("%s/diz_%s.png" % (sys.argv[5], ad))
+bas = open(KOK + "/scripts/world/ist/semt/yer_s3.gd").read(); i, j = bas.index("\t# <diz.py"), bas.index("\t# diz.py>")
+open(KOK + "/scripts/world/ist/semt/yer_s3.gd", "w").write(bas[:i] + "\t# <diz.py: elle değiştirme; kaynak docs/_kanit_semt/s3/arac/plan/ic.py\n" + "\n".join(sat) + "\n" + bas[j:])
+print("TOPLAM", sum(top.values())); print("BEKLEYEN", json.dumps(bek, ensure_ascii=False))

@@ -1,5 +1,5 @@
 extends RefCounted
-## Studios bazilikası (S3): uzaktan P12'nin modeli, 55 m'den yakında oyunun içine girilen yapısı (guneybati.gd _b_studios).
+## Studios bazilikası (S3): dışarıdan P12'nin modeli; kapı ağzında ve içeride oyunun içine girilen yapısı (guneybati.gd _b_studios).
 ## P12'nin modeli kapalı kütledir ve eski dünyanın ölçüsündedir: burada v2'nin apsis duvarı ile avlu duvarına oturtulur.
 const SEMT := "Studios"
 const PARCA := ["studios"]
@@ -27,8 +27,11 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 		var g := DEGIS.new()
 		g.eser = it
 		g.yeni = n
-		g.merkez = it["pos"]
-		g.yaricap = (dogu - bati) * 0.5
+		g.yerel = dis
+		var en := 11.0 * k
+		g.ic = [
+			AABB(Vector3(bati - 3.5, -4.0, -en - 0.3), Vector3(dogu - bati + 3.8, 40.0, en * 2.0 + 0.6)),           # içi, avlusu ve batı kapısının önü
+			AABB(Vector3(-3.0 * k + 26.0 * k * 0.78 - 2.5, -4.0, en), Vector3(5.0, 12.0, 3.0))]                    # yan kapının önü
 		ebeveyn.add_child(g)
 		print("S3STUDIOS k=%.3f olcek=%.3f yer=%s" % [k, s, n.global_position])
 		return
