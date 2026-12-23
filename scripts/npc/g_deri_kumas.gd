@@ -16,7 +16,7 @@ extends RefCounted
 const DIZIN := "res://assets/models/g/kadro/kumas/"
 const SURUM := 3
 ## Derinlik payı işareti, köşe alfası (0-255) = ISARET + 0 bacak yüzü, 1 ayak, 2 dinlenmede hiç görünmeyen bacak, 3 giysinin iç yüzü (yalnız
-## kameraya sırtı dönükken), 4 küçük pay (dinlenme görüntüsü bozulmasın), 5 kapalı cüppenin ayağı. Paylar: isik.gd KOSE
+## kameraya sırtı dönükken), 4 küçük pay (dinlenme görüntüsü bozulmasın), 5 uzun cüppenin ayağı (kalktıkça geri), 6 aynısının dinlenmede örtülü yüzü. Paylar: isik.gd KOSE
 const ISARET := 240.0
 const KAT := 10000.0           # konum anahtarı: 0,1 mm
 const KAY := 100000.0          # köşe kayması: 0,01 mm

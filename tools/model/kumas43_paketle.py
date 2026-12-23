@@ -70,6 +70,44 @@ ANA_PAY = 0.10       # giysinin ana rengi: görünen kumaşın en az bu kadarı 
 CEVRE = 0.5          # yamanın düzgün süren sınırının en az bu kadarı hedef renkte olmalı
 
 
+YAMA_FARK = 13.0     # bacak yüzündeki yama ancak renginin tonu komşusundan bu kadar ayrıysa boyanır (Lab a, b)
+YAMA_YOL = 0.16      # en yakın dokulu komşuya yüzey boyunca en çok (m)
+# Yama bulunan 26 modele gözle bakıldı: bunlarda kusur, kapanıyor (değer: yüzey yolu, renk sayısı). Ötekiler ya önemsiz ya da komşusu beyaz çorap,
+# nakış, püskül olduğundan boya bozuyor (mozart, minotto, kanuni): dokunulmaz
+YAMA_MODEL = {"asker_yeniceri": (YAMA_YOL, 6), "zaganos": (YAMA_YOL, 6), "leonardo": (YAMA_YOL, 6), "firuz": (YAMA_YOL, 6), "tolga_kaftan": (YAMA_YOL, 6)}
+
+
+def bacak_yamasi(m, duz, atik, K, N0, V0, renk, yol=YAMA_YOL):
+    """Bacağın KENDİ yüzünde kalmış astar (şalvarın kıvrımı, çizmenin ağzı): g_deri.gd _etek_astar kara köşeyi astar rengine boyar, bacağın
+    gölgeli kıvrımı da kara olduğundan mavi şalvarın üstünde kırmızı dişler kalır (GOZ_K43_3 yeniçeri). Yüzü bacak ekseninden dışarı bakan tek
+    renk üçgen, yüzeyi süren en yakın dokulu üçgenlerin rengini alır. Döner: hedef renk (Lab, nan: dokunulmaz)"""
+    from scipy.sparse.csgraph import dijkstra
+    import scipy.sparse as sp
+    F = m.F; O = V0[F].mean(1)
+    dis = (N0 * olc._eksen_yon(m, O)).sum(1)
+    ada = duz & (dis > 0.2)
+    kay = m.bolge & ~duz & ~atik & ~m.gizli & (renk[:, 0] > 6)
+    h = np.full((len(F), 3), np.nan)
+    if not ada.any() or not kay.any():
+        return h
+    a, b = K.row, K.col
+    s = (N0[a] * N0[b]).sum(1) > 0.3
+    s &= (ada | kay)[a] & (ada | kay)[b]
+    G = sp.csr_matrix((np.linalg.norm(O[a[s]] - O[b[s]], axis=1) + 1e-5, (a[s], b[s])), (len(F), len(F)))
+    ix = np.nonzero(ada)[0]
+    D = dijkstra(G, directed=False, indices=ix, limit=yol)[:, kay]
+    kx = np.nonzero(kay)[0]
+    q = min(7, len(kx))
+    en = np.argpartition(D, q - 1, axis=1)[:, :q]; d = np.take_along_axis(D, en, 1)
+    for i, t in enumerate(ix):
+        u = np.isfinite(d[i])
+        if u.sum() >= 1:
+            r = np.median(renk[kx[en[i][u]]], axis=0)
+            if np.linalg.norm(r[1:] - renk[t, 1:]) > YAMA_FARK:
+                h[t] = r
+    return h
+
+
 def astar_renk(m, atik):
     """yeniden boyanan üçgenler: (üçgen sırası, palet sırası), palet [u, v, ton]"""
     from scipy.sparse.csgraph import connected_components
@@ -138,6 +176,13 @@ def astar_renk(m, atik):
             mer = np.array(mer); e = np.linalg.norm(r[:, None] - mer[None], axis=2).argmin(1)
             for z in range(len(mer)):
                 hedef[kx[e == z]] = len(pal); pal.append((np.median(r[e == z], axis=0), TON_KARA))
+    # 3) bacağın kendi yüzünde kalmış astar yaması
+    R = bacak_yamasi(m, duz & (hedef < 0), atik, K, N0, V0, renk, YAMA_MODEL[m.ad][0]) if m.ad in YAMA_MODEL else np.full((1, 3), np.nan)
+    ix = np.nonzero(np.isfinite(R[:, 0]))[0]
+    if len(ix):
+        mer, e = _obek(R[ix], alan[ix], 9.0, YAMA_MODEL[m.ad][1])
+        for i in range(len(mer)):
+            hedef[ix[e == i]] = len(pal); pal.append((mer[i], 1.0))
     # palet -> dokuda o renge en yakın nokta (üçgen ağırlık merkezleri)
     gor = np.nonzero(m.bolge & ~m.gizli & ~duz)[0]
     c = uv[gor].mean(1)

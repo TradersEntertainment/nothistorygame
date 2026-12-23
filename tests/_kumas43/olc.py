@@ -443,11 +443,15 @@ def hazirla(m):
         dolu_yuz[dx[(bu >= bk)[ec]]] = False
     snf = np.zeros(len(F), np.int64)
     snf[bolge & (gizli | uzuv)] |= 1
-    snf[kumas] |= 2
+    # kumaşın DIŞ yüzü: açık paltonun arka panelinin önden görünen iç yüzü (bacağa bakan) önünde duran bacak kusur değildir
+    orta_ek = np.stack([m.kem_yer[y + "Thigh"] * m.olcek for y in ("L_", "R_")]).mean(0)
+    dm = (orta - orta_ek) * [1.0, 0.0, 1.0]; dm /= np.maximum(np.linalg.norm(dm, axis=1, keepdims=True), 1e-6)
+    ice = np.minimum((n * ek0).sum(1), (n * dm).sum(1)) < -0.25
+    snf[kumas & ~ice] |= 2
     snf[uzuv] |= 4
     ayk = m.yogun()[:, [i for i, q in enumerate(m.kemik) if 'Foot' in q or 'Toe' in q]].sum(1)[F].max(1) > 0.5
     snf[bolge & gizli & ~uzuv & ~(ayk & (en < 0.12))] |= 32
-    snf[dolu_yuz] |= 16
+    snf[dolu_yuz & ~ice] |= 16
     # gizli bacak yüzü (önlük altındaki pantolon): normali bacak ekseninden dışa
     snf[bolge & gizli & ((n * ek0).sum(1) > 0.35) & (en < 0.26)] |= 64
     m.kalca = kalca; m.gizli = gizli; m.uzuv = uzuv; m.kumas = kumas; m.orta0 = orta; m.bolge = bolge; m.gor0 = gor
@@ -617,7 +621,7 @@ def olc(m, kareler=None, J=None, W=None, V=None, atik=None, yon=YON, cift=False,
             Nn = normal_kare(m, Jk, Wk, k, kd) if geri.ndim == 2 else None
             for i, b in enumerate(B):
                 XX[i, :, 2] += geri_kare(geri[kd], P[:, 1] - m.kok[k][1, 3], Nn, b)
-            Y -= geri_kare(geri[kd] if geri.ndim == 1 else geri[kd, 0], P[:, 1] - m.kok[k][1, 3]) * np.sin(np.radians(egim))
+            Y -= geri_kare(geri[kd] if geri.ndim == 1 else geri[kd, 0], P[:, 1] - m.kok[k][1, 3], None, B[0]) * np.sin(np.radians(egim))
         cer = np.empty((ny, 4))
         for i in range(ny):
             cer[i, 0] = XX[i, :, 0].min() - .01; cer[i, 1] = XX[i, :, 1].min() - .01
@@ -641,13 +645,21 @@ def zemin(hareket):
     return hareket not in ("bin", "tirman")
 
 
-def geri_kare(geri, y, N=None, bak=None):
-    """derinlik payı köşenin ağın köküne göre yüksekliğinin 0,8'ini aşmaz: yürüyenin çizmesi zeminin altına girmez (isik.gd KOSE ile aynı).
+GERI_KALKAN = 0.35      # uzun cüppenin ayağı ve bacağı: yerdeyken pay yok (durma görüntüsü değişmez), kalktıkça artar; kalkan topuk cüppenin arkasında kalır
+GERI_ORTULU = 0.34      # aynısının dinlenmede bütünüyle örtülü yüzü: yerdeyken de geride
+
+
+def geri_kare(geri, y, N, bak):
+    """derinlik payı bakış doğrultusunda zemine kalan yolun 0,8'ini aşmaz: yürüyenin çizmesi zeminin altına girmez (isik.gd KOSE ile aynı).
     geri iki sütunluysa ikincisi astarın payıdır: yalnız yüzü kameradan öteye bakarken (N: kare normali, bak: bakış matrisi)"""
+    a = geri if geri.ndim == 1 else geri[:, 0]
+    y = np.maximum(y, 0)
+    kal = np.where(a >= GERI_ORTULU, np.clip(2.5 * (y - 0.12), 0, GERI_KALKAN), 0.0)
+    a = np.where(a >= GERI_KALKAN, 0.025, a)
     if geri.ndim == 2:
         t = np.clip((N @ bak[2]) / 0.3, 0, 1)
-        geri = geri[:, 0] + geri[:, 1] * t * t * (3 - 2 * t)
-    return np.minimum(geri, np.maximum(y, 0) * 0.8)
+        a = a + geri[:, 1] * t * t * (3 - 2 * t)
+    return np.minimum(np.maximum(a, kal), y * 0.8 / max(-bak[2][1], 0.15))
 
 
 def normal_kare(m, J, W, k, kd=None):
