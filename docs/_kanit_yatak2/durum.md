@@ -1,5 +1,46 @@
 # YATAK 2 — durum (UTC)
 
+## DURDU: 23 Aralık 19:50 UTC (`DUR.md`). Dalda `DEVAM.md` görünmeden yeni iş yok; o zaman önce dalı çek.
+
+**Nerede kaldı.** k16 (dokular + tam boy ışık + 7 kare) bitti ve depoda: `assets/models/g/mekan_b1/yatak/` 121 MB (sınır 137), 295.253 üçgen (sınır 320 bin). NORMAL sapma: esya 3,6 · mob 1,3 · oda 0,7 · telefon 0,9 · terlik 2,9 · zemin 0,2 (sınır 5); ortu 6,4 (kumaş, muaf). Kareler `tur3/k16/`, bir önceki tur `tur3/k15/`. **k16 henüz kör puanlanmadı.** Hedef (yedi karede iki taze eleştirmenden ≥ 8) karşılanmadı: puanlanan son turda 8 alan kare yok. Varlıklar gerçek oyunda değil, yalnız küçük projede (aynı betik, aynı dosyalar) çekildi.
+
+**Kör puanlar (kare 1→7; aradaki k5–k13 turları aşağıdaki satırlarda).** k14 ve k15 (K, L) aynı iki gözle, çapalar geçerli (K 8,5/7,5/7 · L 8,5/8/7):
+
+| tur | eleştirmen | 1 | 2 | 3 | 4 | 5 | 6 | 7 | ort. |
+|---|---|---|---|---|---|---|---|---|---|
+| tur 2 | A | 6,5 | 5,5 | 6 | 6,5 | 7 | 6 | 7 | 6,4 |
+| tur 2 | B | 6,5 | 5,5 | 5,5 | 6 | 6,5 | 5,5 | 6,5 | 6,0 |
+| k4 | C | 7,5 | 7 | 6 | 7,5 | 7,5 | 7 | 7,5 | 7,1 |
+| k4 | D | 7,5 | 7 | 6 | 7 | 7,5 | 6,5 | 7 | 6,9 |
+| k14 | I | 7 | 7 | 6,5 | 6,5 | 7 | 7 | 7,5 | 6,9 |
+| k14 | J | 7,5 | 7 | 7 | 7 | 7,5 | 7 | 7,5 | 7,2 |
+| k14 | K | 6,5 | 6,5 | 6,5 | 6,5 | 6,5 | 6 | 7 | 6,5 |
+| k14 | L | 6 | 6,5 | 6,5 | 6 | 6,5 | 6 | 7 | 6,4 |
+| **k15** | K | 7 | 7,5 | 7 | 7,5 | 7,5 | 7 | 7,5 | **7,3** |
+| **k15** | L | 7 | 7 | 7 | 7,5 | 7 | 7 | 7,5 | **7,1** |
+| k16 | — | puanlanmadı | | | | | | | |
+
+**Sıradaki üç adım.**
+1. k16'yı kör puanlat: `python3 /root/is/kor.py h k15 k16` (kareler ve çapalar `/root/is/k15`, `/root/is/k16`, `/root/is/capa` altında olmalı; depodan kopyala: `tur3/k15`, `tur3/k16`, `capa/`). İki yeni eleştirmen, istem metni `docs/_ajan/blender/yatak/kucuk/kor_istem.txt` (klasör adını değiştir; biri 1→10, öbürü 10→1 sırayla açar). Sayma kuralı `KARAR_10.md`.
+2. İkisinin de ilk sırada yazdığı kusurdan başla; 8 alan kareyi dondur. Yalnız betik değiştiyse `/root/is/hk.sh /root/is/n8 1,2,3` (yarım dakika), yalnız ışık dengesi değiştiyse `isd.sh`, model değiştiyse `KAT=1.1,1.1,2.4 /root/is/tur.sh 17 zemin,oda,mob,ortu,esya` (yaklaşık 60 dakika).
+3. Yedi kare de geçince `/root/is/depoya.sh`, boyut/üçgen/sapma denetimi, son satır `YATAK2: BİTTİ`.
+
+**Kap silinmişse kurulum.** Kaynak: `docs/_ajan/blender/`.
+```
+mkdir -p /root/is/gd /root/is/on /root/is/kor /root/is/capa && cp -r docs/_ajan/blender /root/is/blender && cp docs/_ajan/blender/garaj/kit.py /root/is/blender/
+cp docs/_ajan/blender/yatak/kucuk/*.sh docs/_ajan/blender/yatak/kucuk/*.py /root/is/ && cp docs/_kanit_yatak2/capa/*.jpg /root/is/capa/ && cp -r docs/_kanit_yatak2/tur3/k15 docs/_kanit_yatak2/tur3/k16 /root/is/
+python3.13 -m venv /root/is/blender/v && /root/is/blender/v/bin/pip install bpy==5.3.1 numpy scipy pillow
+curl -L -o /root/is/gd/g.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip   # aç, dosyayı /root/is/gd/godot yap
+bash /root/is/kur.sh        # küçük proje; ardından hk.sh depodaki varlıklarla çalışır
+cd /root/is/blender/yatak && ../v/bin/python baski.py      # baskılar (belge, afiş, takvim); kumaşlar sim/*.npz içinde hazır
+```
+Bu kurulum sıfırdan denenmedi. Depoda OLMAYAN tek şey pişmiş ara katmanlar (`yatak/out/`, 4,1 GB: üç ışık kümesinin ayrı EXR'ları). Kap silinirse `isd.sh` ile denge denemek için önce ışık yeniden pişer (yaklaşık 30 dakika).
+
+**k16'da kapanan kusurlar (kareye bakarak, eleştirmen onayı yok):** takım artık askılıkta ve düz; kapı köşesindeki sıcak iz pencere biçiminde, çentiği yok; pencere kanadı 32° açık, göğün ve karşı evin katları okunuyor; yıldızlar nokta; masa lambası ekrandan ayrı; çarşafın yakınında bez ayağı var; komodinin yatağa bakan yüzü turuncu değil; yorgan daha soluk.
+**Bilinen kusurlar:** yorganda iki küçük siyah oval gölge duruyor (kare 4, yaklaşık 170–210, 370–510); çarşafın orta uzaklığı hâlâ hafif bulutlu (2); saksı pencerenin önünü kapatıyor (3); yatak topuzu koyu, taş gibi (3); kare 7 koyu (%95 = 0,101; k15'te 0,119), kapı tarafı ve dolap karanlıkta birleşiyor (6, 7); kablo halkası yuvarlağa yakın (2, 4); sandalye sırtı plastik (6); kilim gölgede hâlâ canlı (7); sepetteki turuncu bez göze batıyor (7).
+
+---
+
 - 18:37 · Kaynaklar `/root/is/blender/`, Godot 4.4.1 ve küçük proje (`docs/_ajan/blender/yatak/kucuk/`) kuruldu. Bugünkü yedi kare yeniden üretildi (`bugun_7/`; `1_yatis` girdideki `bugun_a` ile piksel farkı ortalama 0,6/255: aynı kare). Kare 3'te yazılmamış kusur: pencere yanağının yüzleri ters (duvar kalınlığı görünmüyor, dışarısı aralıktan sızıyor).
 - 19:17 UTC: Oda modeli baştan yazıldı (oda.py, parca.py) ve kumaşlar benzetimle üretildi: battaniye, çarşaf katı, yastık, perdeler, ceket + kollar + devrik yaka + kravat, bez çanta, havlu, tişört. Ortak zincir (dokular → üç yönlü ışık → 2048×1024 panorama → paket) 512 denemede hatasız yürüyor; henüz oyuna girmedi, puan yok. Hâlâ kötü: üçgen toplamı 448 bin (sınır 320 bin), seyreltiliyor; sepetteki gömlek benzetimi tişörtün içine geçtiği için çıkarıldı.
 - 20:15 UTC: Gürültünün kökleri bulundu ve kapatıldı. (a) Duvardaki "kar": dışarıdaki göğü pencereden örneklemek; yerine pencere boşluğuna oturan eşdeğer alan ışığı. (b) Atlas dikişindeki koyu/parlak nokta: boşluklar komşu dokuyla dolduruluyor, kaplama ışıktan değil konum pişirmesinden okunuyor. (c) Duvardaki dokuma izi: S3TC doku sıkıştırması; `oda_renk/oda_kabart` BPTC (`high_quality=true`). (d) Oda köşesindeki beyaz çizgi: iki duvar levhası arasındaki aralık; duvarlar 3 cm iç içe. (e) Kumaştaki yüz yüz kırılma: 50° normal bölünmesi + otomatik LOD + kaba ağ; kumaşta normal bölünmüyor, `generate_lods=false`, göze yakın kumaş Catmull-Clark ile bir kat sık. (f) Perde sıfırdan (`perde.py`): pürüzsüz pile, yatağa ve denizliğe girmiyor.

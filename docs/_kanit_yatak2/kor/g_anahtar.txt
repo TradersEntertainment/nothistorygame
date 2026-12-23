@@ -1,0 +1,10 @@
+1: A=k15b B=k14b
+2: A=k15b B=k14b
+3: A=k15b B=k14b
+4: A=k14b B=k15b
+5: A=k15b B=k14b
+6: A=k15b B=k14b
+7: A=k14b B=k15b
+8=c2
+9=c1
+10=c4
