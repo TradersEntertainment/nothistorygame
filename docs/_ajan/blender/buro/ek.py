@@ -54,7 +54,7 @@ def kirisler():
     [konsol((-W/2,yb,q),90) for q in (1.5,4.5)]; [konsol((W/2,yb,q),-90,0.070,0.150) for q in (1.5,4.5)]; [konsol((q,yb,0),0) for q in (-1.5,1.5)]; [konsol((q,yb,D),180) for q in (-1.5,1.5)]
 def gobek():
     """tavan göbeği: kademeli alçı, on altı yaprak ve inci dizisi"""
-    AL_ = dz("d9cfb4",0.72,0.05,0.5); torna([(0,H),(0.330,H),(0.334,H-0.010),(0.322,H-0.022),(0.306,H-0.026),(0.300,H-0.018),(0.286,H-0.018),(0.276,H-0.032),(0.262,H-0.036),(0.250,H-0.026),(0.150,H-0.022),(0.138,H-0.034),(0.122,H-0.046),(0.104,H-0.048),(0.096,H-0.060),(0.070,H-0.074),(0.038,H-0.080),(0,H-0.080)],(0,0,3.0),AL_,n=72)
+    AL_ = dz("d9cfb4",0.72,0.05,0.5); torna([(0,H),(0.330,H),(0.334,H-0.010),(0.322,H-0.022),(0.306,H-0.026),(0.300,H-0.018),(0.286,H-0.018),(0.276,H-0.032),(0.262,H-0.036),(0.250,H-0.026),(0.150,H-0.022),(0.138,H-0.034),(0.122,H-0.046),(0.112,H-0.047),(0,H-0.047)],(0,0,3.0),AL_,n=72); torna([(0.112,H-0.044),(0.113,H-0.052),(0.106,H-0.058),(0.092,H-0.064),(0.070,H-0.084),(0.040,H-0.100),(0.018,H-0.106),(0,H-0.106)],(0,0,3.0),met('8f6e34',0.40),n=56)
     for i in range(16): a = TAU*i/16; kure(0.050,(math.cos(a)*0.200,H-0.024,3.0+math.sin(a)*0.200),AL_,(0,-math.degrees(a),0),s=(0.94,0.34,0.36),n=16)
     for i in range(44): a = TAU*i/44; kure(0.0105,(math.cos(a)*0.293,H-0.021,3.0+math.sin(a)*0.293),AL_,n=10)
 def sarkit():
@@ -63,7 +63,7 @@ def sarkit():
     dis = [(0.036,2.801),(0.060,2.795),(0.105,2.783),(0.150,2.766),(0.205,2.737),(0.250,2.702),(0.282,2.668),(0.301,2.638),(0.3075,2.622)]; ic_ = [(0.3055,2.620),(0.2985,2.632),(0.278,2.663),(0.246,2.697),(0.202,2.731),(0.147,2.760),(0.103,2.777),(0.060,2.788),(0.034,2.792)]
     n = 88
     def yuz(pr,mat,ic__): izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in pr],mat,"abajur",kap=True,ters=ic__,eksen=1)
-    with ic((0,0,3.0)): yuz(dis,emaye("1f4f3e",0.34,0.2),False); izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in ic_],q2._bir("abajuric",lambda m: m.son((0.0032,0.0026,0.0018),0.92,0.,isik=m.kar(m.ara(m.ayir(m.attr("resuv").outputs["Vector"])[1],0.02,0.92),(0.050,0.027,0.011),(0.142,0.088,0.040)))),"abajur",uv=True,kap=True,ters=False,eksen=1); simit(0.3068,0.0048,(0,2.6205,0),dz("0c0b09",0.85,0.02),n=88,m=10); kure(0.044,(0,2.662,0),isil("ffd9a0",1.0,"fff0d0"),s=(1,1.22,1),n=30); torna([(0,2.790),(0.024,2.790),(0.024,2.745),(0.019,2.738),(0.019,2.708),(0,2.708)],(0,0,0),pir,n=26)
+    with ic((0,0,3.0)): yuz(dis,emaye("1f4f3e",0.34,0.2),False); izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in ic_],q2._bir("abajuric",lambda m: m.son((0.0032,0.0026,0.0018),0.92,0.,isik=m.kar(m.ara(m.ayir(m.attr("resuv").outputs["Vector"])[1],0.02,0.92),(0.040,0.021,0.008),(0.105,0.062,0.026)))),"abajur",uv=True,kap=True,ters=False,eksen=1); simit(0.3068,0.0048,(0,2.6205,0),dz("0c0b09",0.85,0.02),n=88,m=10); kure(0.044,(0,2.662,0),isil("ffc67c",0.85,"fff0d0"),s=(1,1.22,1),n=30); torna([(0,2.790),(0.024,2.790),(0.024,2.745),(0.019,2.738),(0.019,2.708),(0,2.708)],(0,0,0),pir,n=26)
 def zemin():
     """tek kuşbakışı ada: balıksırtı parke (düz) + halı; halının altı boş (UV örtüşmesin)"""
     grup("zemin"); (x0, z0, B) = ZEMIN; hx0, hx1, hz0, hz1 = -1.70, 1.70, 1.60, 4.00; f = lambda c: ((c[0]-x0)/B, 1-(c[2]-z0)/B); xs = [-3.02,-2.4,hx0,-0.7,0.,0.7,hx1,2.4,3.02]; zs = [0.,0.8,hz0,2.4,3.2,hz1,5.,6.02]; bm = bmesh.new(); V = {}
@@ -75,23 +75,28 @@ def zemin():
     for a,b in ((-0.7,0.),(0.,0.7)): bm.faces.new((v(a,0.),v(b,0.),v(b,-0.10),v(a,-0.10)))
     o = ekle(bm,q2.zemin_(),duz=True,eksen=0,ad="parke"); resuv(o,f)
     def hm(m):
-        i = m.n("ShaderNodeTexImage"); i.image = bpy.data.images.load(B_+"hali.png",check_existing=True); i.extension = 'EXTEND'; m.bag(m.attr("resuv").outputs["Vector"],i.inputs[0]); t = m.gur(m.dunya,95.,2,0.5); g = m.gur(m.dunya,2.4,3); a = m.kar(0.26,i.outputs[0],(0.090,0.050,0.034)); a = m.kar(m.ara(t,0.35,0.70,0.,0.22),a,(0.012,0.008,0.006)); a = m.kar(m.ara(g,0.48,0.8,0.,0.12),a,q2.hx("8a7a62")); return m.son(a,0.95,0.,t,0.0012,bevel=0.)
+        i = m.n("ShaderNodeTexImage"); i.image = bpy.data.images.load(B_+"hali.png",check_existing=True); i.extension = 'EXTEND'; m.bag(m.attr("resuv").outputs["Vector"],i.inputs[0]); t = m.gur(m.dunya,95.,2,0.5); g = m.gur(m.dunya,2.4,3); a = m.kar(0.40,i.outputs[0],(0.075,0.036,0.026)); a = m.kar(m.ara(t,0.35,0.70,0.,0.22),a,(0.012,0.008,0.006)); a = m.kar(m.ara(g,0.48,0.8,0.,0.12),a,q2.hx("8a7a62")); return m.son(a,0.95,0.,t,0.0012,bevel=0.)
     bm = bmesh.new(); nx, nz = 68, 48; hy = []
     def Y(x,zz): e = min(x-hx0,hx1-x,zz-hz0,hz1-zz); return 0.0005+0.0125*math.sqrt(max(0.,1-(1-min(1,e/0.016))**2))+0.0012*noise.noise(Vector((x*2.3,zz*2.3,4.)))*min(1,e/0.1)
     dl = lambda a,b,n: [a,a+0.005,a+0.016]+[a+0.016+(b-a-0.032)*i/n for i in range(1,n)]+[b-0.016,b-0.005,b]; X = dl(hx0,hx1,nx); Z = dl(hz0,hz1,nz); G = [[bm.verts.new((x,Y(x,zz),zz)) for x in X] for zz in Z]
     for a,b in zip(G,G[1:]):
         for i in range(len(X)-1): bm.faces.new((b[i],b[i+1],a[i+1],a[i]))
     o = ekle(bm,q2._bir("hali2",hm),eksen=0,ad="hali"); resuv(o,lambda c: ((c[0]-hx0)/(hx1-hx0),1-(c[2]-hz0)/(hz1-hz0)))
-    # saçaklar: düğümlü ip demetleri (mob: kendi UV'si)
-    grup("mob"); rs = random.Random(3); PS = kum("cfc0a0")
+    # saçak: sık, kalın, bükümlü yün demetleri; kökte düğüm, ucu açılır (ince beyaz çizgi değil)
+    grup("mob"); rs = random.Random(3); PS = kum("8f7a54"); PS2 = kum("7d6846"); nd = 118
     for s in (-1,1):
-        bm = bmesh.new()
-        for i in range(84):
-            zz = hz0+0.02+(hz1-hz0-0.04)*i/83; xa = s*1.697
-            if rs.random() < 0.05: continue      # kopmuş demet
-            eg_ = rs.gauss(0,0.010); by_ = rs.uniform(0.66,1.16)
-            for k in range(3): dx = s*rs.uniform(0.046,0.066)*by_; dzz = eg_+(k-1)*0.0075+rs.uniform(-.005,.005); w_ = 0.0034; q = [(xa,0.0075,zz-w_),(xa,0.0075,zz+w_),(xa+dx*0.35,0.0062,zz+dzz*0.4+w_),(xa+dx*0.35,0.0062,zz+dzz*0.4-w_)]; r = [q[3],q[2],(xa+dx,0.0016,zz+dzz+w_*0.7),(xa+dx,0.0016,zz+dzz-w_*0.7)]; [bm.faces.new([bm.verts.new(p) for p in (t if s > 0 else t[::-1])]) for t in (q,r)]
-        ekle(bm,PS,duz=True,eksen=0,ad="sacak")
+        for P_,par in ((PS,0),(PS2,1)):
+            bm = bmesh.new()
+            for i in range(par,nd,2):
+                zz = hz0+0.012+(hz1-hz0-0.024)*i/(nd-1); xa = s*1.699
+                if rs.random() < 0.03: continue
+                L_ = rs.uniform(0.050,0.066); kay = rs.gauss(0,0.006); w0,w1,w2 = 0.0072,0.0088,0.0112*rs.uniform(0.8,1.15); ys = [0.0098,0.0092,0.0070,0.0046]; xs_ = [0.,0.30,0.68,1.0]; ws = [w0,w1,w1*1.05,w2]; sat = []
+                for x_,y_,w_ in zip(xs_,ys,ws): zc = zz+kay*x_*x_+0.0020*math.sin(i*1.7+x_*4.); X_ = xa+s*L_*x_; sat.append([bm.verts.new(p) for p in ((X_,0.0006,zc-w_),(X_,y_,zc-w_*0.45),(X_,y_,zc+w_*0.45),(X_,0.0006,zc+w_))])
+                for a,b in zip(sat,sat[1:]):
+                    for k in range(3): q = (a[k],a[k+1],b[k+1],b[k]); bm.faces.new(q if s > 0 else q[::-1])
+                q = sat[-1]; bm.faces.new(q[::-1] if s < 0 else q)
+            bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); ekle(bm,P_,eksen=0,ad="sacak")
+        boru([(s*1.698,0.0085,hz0+0.012),(s*1.698,0.0085,hz1-0.012)],0.0062,kum("6e2a26"),8,False)
 def minder2(sx, sz, T, p, mat, bmat, dug=(3,2), tohum=1, cok=0.0):
     """düğmeli kutu minder: çöküntüden köşeye giden kıvrımlar, biyeli iki kenar, hafif karınlı yan"""
     nx, nz = (46, 32) if sx > 0.6 else (36, 34); hx_, hz_ = sx/2, sz/2; dg = [((i-(dug[0]-1)/2)*sx/dug[0], (j-(dug[1]-1)/2)*sz/dug[1]) for i in range(dug[0]) for j in range(dug[1])]; gx, gz = sx/dug[0], sz/dug[1]
@@ -146,7 +151,7 @@ def sedir():
             xx = -0.81+i*0.54
             for a,b in (((0.46,0.018,0.014),(0,0.125)),((0.46,0.018,0.014),(0,-0.125)),((0.018,0.25,0.014),(-0.225,0)),((0.018,0.25,0.014),(0.225,0))): kutu(a,(xx+b[0],0.225+b[1],0.226),MZ,pah=0.006,seg=3)
             kutu((0.37,0.18,0.016),(xx,0.225,0.222),MZ,pah=0.008); torna([(0,0),(0.013,0),(0.014,0.004),(0.008,0.010),(0.011,0.018),(0.007,0.024),(0,0.025)],(xx,0.290,0.229),met("b48a3c"),(90,0,0),n=22)
-        HR = kum("b07c26",None,puruz=0.94); BY = kum("7c5218")
+        HR = kum("a87224","8a581c",0.036,1,puruz=0.95); BY = kum("5e3a14")
         for i,(t,c) in enumerate(((2,0.004),(5,0.014),(9,0.007))): minder2(0.712,0.470,0.092,((i-1)*0.722,0.478,0.004),HR,BY,(3,2),t,c)
         yastik2(0.43,0.170,(-0.80,0.748,-0.150),(-19,10,5),kum("7a2430"),IP,1,cukur=0.020); yastik2(0.41,0.160,(0.80,0.742,-0.150),(-21,-13,-4),gor("kilim","kilim",0.93),kum("16302a"),4,True,0.016)
     # sedirin arkası: pencere altı ahşap sırtlık (çıplak sıva kalmasın)

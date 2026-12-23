@@ -6,6 +6,7 @@ from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 HED = os.environ.get("HED", "/home/user/nothistorygame/assets/models/g/mekan_b1/")
 OLUK = {"oda": 0.80, "mob": 0.55}
+NORMAL_BOY = {"oda": 2048, "mob": 2048, "zemin": 2048, "duvar": 2048, "yer": 1024, "esya": 3072}
 GOLGE = float(os.environ.get("GOLGE", "0.10"))
 KAY = os.environ.get("KAY", "/root/is/blender/")
 
@@ -198,6 +199,8 @@ def main():
                     q_ = np.asarray(r_).astype(np.float32)
                     q_ = np.maximum(q_ + OLUK[ad] * (grey_closing(q_, (3, 3)) - q_), 60)
                     im = Image.merge("RGB", (Image.fromarray(q_.astype(np.uint8)), g_, b_))
+                if tur == "normal" and yer == "buro" and im.size[0] > NORMAL_BOY.get(ad, 4096):      # ek 6: klasör sınırı 95 MB
+                    im = im.resize((NORMAL_BOY[ad],) * 2, Image.BOX)
                 gl = k + ad + "_golge.png"
                 if tur == "orm" and os.path.exists(gl):      # duran eşyanın yumuşak lamba gölgesi (golge_pis.py): orm.r lambayı en çok %70 keser
                     r_, g_, b_ = im.split()
@@ -209,7 +212,7 @@ def main():
             for kt, ht in (("gi", "isik"), ("is0", "is0"), ("is1", "is1"), ("is2", "is2"), ("yayin", "yayin")):
                 e = k + ad + "_" + kt + ".exr"
                 if os.path.exists(e) and not (kt == "gi" and os.path.exists(k + ad + "_is0.exr")):
-                    exr(e, h + ad + "_" + ht + ".exr", 7 if kt.startswith("is") else 10)
+                    exr(e, h + ad + "_" + ht + ".exr", (6 if yer == "buro" else 7) if kt.startswith("is") else 10)
                     imp(h + ad + "_" + ht + ".exr", DOKU % (2, "false", 2))
             print("PAKET", yer, ad, round(sum(os.path.getsize(f) for f in glob.glob(h + ad + "[._]*")) / 1e6, 1), "MB", flush=True)
         for e in glob.glob(k + "yans*.exr"):

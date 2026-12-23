@@ -24,38 +24,41 @@ void fragment() {
 }"
 const LAMBA := Vector2(0.0, 3.0)      # sarkıtın yerdeki izi (x, z)
 const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortası
+const ORTAM := 0.40      # oda içinde büro ortam ışığının kalan payı
 const UZUN := 1.6      # yumuşak gölgenin boyu
 
 var _iz := {}      # Person -> [gövde, sol ayak, sağ ayak, uzun gölge]
 var _isk := {}      # Person -> Skeleton3D
 var _sh: Shader
+var _ortam := -1.0      # büronun kendi ortam ışığı (oda içinde kısılır)
+var _yazdim := -1.0
 
 
 func kur(yeni: Array) -> void:
 	for n: Node in yeni:
 		if n is OmniLight3D and (n as OmniLight3D).shadow_enabled and (n as OmniLight3D).light_cull_mask == KATMAN:
 			(n as OmniLight3D).shadow_blur = 4.0      # sarkıt: gerçek zamanlı gölgeyi yalnız kişi düşürür, kenarı eşyanın pişmiş gölgesi kadar yumuşak
-			(n as OmniLight3D).shadow_opacity = 0.40
+			(n as OmniLight3D).shadow_opacity = 0.22
 		if n is OmniLight3D and (n as OmniLight3D).light_cull_mask == KISI:
 			var o := n as OmniLight3D
 			if o.position.x > 2.0:
 				o.visible = false      # iki geniş pencere lambası gövdeyi ayağa kadar mora boyuyordu
 			else:      # sarkıtın kişi payı: kumaş nötr griye kaçıyordu, oda kadar ılık ve biraz güçlü
 				o.light_color = Color("ff9440")
-				o.light_energy *= 1.18
-	for e: Array in [[Vector3(3.15, 2.05, 2.35), Color("a070ff"), 0.95], [Vector3(3.15, 1.75, 3.75), Color("ff7a90"), 0.70]]:
+				o.light_energy *= 1.45
+	# pencerenin moru ve turuncusu: yalnız pencereye dönük yüz (bel üstü), sarkıta yakın güçte bir kenar
+	for e: Array in [[Vector3(3.05, 2.25, 1.85), Color("a860ff"), 6.5], [Vector3(3.05, 1.75, 4.35), Color("ff6a5c"), 9.0]]:
 		var s := SpotLight3D.new()
-		s.position = e[0]
 		s.light_color = e[1]
 		s.light_energy = e[2]
 		s.spot_range = 4.6
 		s.spot_attenuation = 1.0
-		s.spot_angle = 24.0
+		s.spot_angle = 27.0
 		s.spot_angle_attenuation = 1.6
-		s.light_specular = 0.5
+		s.light_specular = 0.6
 		s.light_cull_mask = KISI
 		add_child(s)
-		s.look_at_from_position(e[0], Vector3(0.9, 1.62, 3.2))
+		s.look_at_from_position(e[0], Vector3(0.9, 1.55, 3.0))
 	var d := OmniLight3D.new()
 	d.position = Vector3(0.6, 0.15, 2.6)
 	d.light_color = Color("e0684a")
@@ -85,6 +88,7 @@ func _leke(boy: Vector2, guc: float, uzun: bool) -> MeshInstance3D:
 
 
 func _process(_d: float) -> void:
+	_ortam_kis()
 	for p in _iz.keys():      # türsüz: silinmiş kişi türlü değişkene atanamaz
 		if not is_instance_valid(p) or not p.is_inside_tree():
 			for m: Node in _iz[p]:
@@ -124,6 +128,21 @@ func _process(_d: float) -> void:
 		# dörtgenin v ekseni (yerel -y) lambadan uzağa bakar
 		_koy(u, Vector3(y.x + yon.x * (UZUN * 0.5 - 0.10), 0.0185, y.z + yon.y * (UZUN * 0.5 - 0.10)), atan2(yon.x, yon.y))
 		(u.material_override as ShaderMaterial).set_shader_parameter("guc", 0.80 * smoothstep(0.1, 1.1, uz))
+
+
+## Büronun ortam ışığı koridorun beyaz lambalarına göre ayarlı; odada kişiyi düz ve nötr gri gösteriyordu. Bakan göz kapıdan
+## içeri girdikçe kısılır (konuma bağlı, anlık sıçrama yok). Odanın kendisi ortam ışığı almaz (ışığı pişmiş).
+func _ortam_kis() -> void:
+	var c := get_viewport().get_camera_3d()
+	var e := get_world_3d().environment
+	if c == null or e == null:
+		return
+	if not is_equal_approx(e.ambient_light_energy, _yazdim):      # başkası değiştirdi: yeni taban
+		_ortam = e.ambient_light_energy
+	var y := to_local(c.global_position)
+	var k := smoothstep(-1.0, 0.3, y.z) if absf(y.x) < 3.2 and y.z < 6.2 and absf(y.y - 1.5) < 2.0 else 0.0
+	_yazdim = _ortam * lerpf(1.0, ORTAM, k)
+	e.ambient_light_energy = _yazdim
 
 
 ## i: 0 sol, 1 sağ. Görünen model iskeletliyse (scripts/npc/g_deri.gd) ayağın kemiğinden, değilse bebeğin bileğinden

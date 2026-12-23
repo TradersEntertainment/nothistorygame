@@ -23,6 +23,11 @@ def girinti(s,a,b):      # bekleme girintisi: lambri, küpeşte, çerçeve, iki 
         l = bpy.data.lights.new("a","POINT"); l.energy = 16; l.color = q2.hx("ffcf98")[:3]; l.shadow_soft_size = 0.10; o = bpy.data.objects.new("a",l); bpy.context.scene.collection.objects.link(o); o.location = (C4@Vector((X-s*0.30,2.08,zz,1))).xyz
     kutu((0.46,0.055,min(u-1.2,1.9)),(X-s*0.27,0.45,zc),CEV,pah=0.012,seg=3); [kutu((0.42,0.42,0.06),(X-s*0.27,0.21,zc+q*(min(u-1.2,1.9)/2-0.14)),CEVK,pah=0.01) for q in (-1,1)]; kutu((0.05,0.34,min(u-1.2,1.9)),(X-s*0.06,0.72,zc),CEV,pah=0.012,seg=3)
     zz = b+0.42; torna([(0,0),(0.13,0),(0.19,0.30),(0.21,0.31),(0.21,0.36),(0.17,0.36),(0.16,0.32),(0,0.32)],(X-s*0.32,0,zz),q2.dz("b5633f",0.7),n=28); [levha([(-0.030,0),(0.030,0),(0.042,0.35),(0.0,0.78-0.05*(k%3)),(-0.042,0.35)],0.005,(X-s*0.32+0.05*math.cos(k*2.4),0.32,zz+0.05*math.sin(k*2.4)),q2.dz("4f7a4a",0.5),(8*math.sin(k*1.7),k*51,10*math.cos(k*2.1)),pah=0) for k in range(9)]
+def aplik_(s,zz):      # tek sıcak aplik ve oda levhası (kapıdan bakınca sağ duvar)
+    X = s*2.0; torna([(0,0),(0.055,0),(0.050,0.012),(0.020,0.018),(0,0.020)],(X,1.78,zz),PIR,(0,0,s*90),n=28); boru([(X-s*0.010,1.78,zz),(X-s*0.09,1.76,zz),(X-s*0.13,1.84,zz)],0.011,PIR,12); torna([(0,0),(0.040,0.0),(0.034,0.018),(0,0.022)],(X-s*0.13,1.85,zz),PIR,n=24)
+    torna([(0.036,0.0),(0.060,0.030),(0.078,0.080),(0.084,0.130),(0.080,0.130),(0.074,0.080),(0.056,0.032),(0.032,0.004)],(X-s*0.13,1.865,zz),q2._bir("aplikc",lambda m: m.son(q2.hx("f0d9a8"),0.5,0.,isik=q2.hx("ffc070"),isikg=2.2)),n=30)
+    l = bpy.data.lights.new("ap","POINT"); l.energy = 26; l.color = q2.hx("ffb866")[:3]; l.shadow_soft_size = 0.06; o = bpy.data.objects.new("ap",l); bpy.context.scene.collection.objects.link(o); o.location = (C4@Vector((X-s*0.17,2.06,zz,1))).xyz
+    kutu((0.014,0.250,0.520),(X-s*0.006,1.68,zz-0.78),CEVK,pah=0.004,seg=2); duz_gor(0.480,0.210,(X-s*0.0142,1.68,zz-0.78),gor("p_oda","p_oda",0.5),(0,-s*90,0))
 def dolu(s,a,b):
     u = a-b; zc = (a+b)/2; x = s*2.0; kutu((0.1,3.4,u),(x+s*0.05,1.7,zc),KRE,pah=0,seg=1); kutu((0.030,1.02,u),(x-s*0.012,0.51,zc),ALT,pah=0.002)
     n = max(1,round(u/0.92)); g = u/n
@@ -35,7 +40,7 @@ for s in (-1,1):
         kapi = abs((a-b)-1.04) < 0.01; h = 2.34 if kapi else 2.85
         kutu((0.1,3.4-h,a-b),(s*2.05,h+(3.4-h)/2,(a+b)/2),KRE,pah=0,seg=1); [kutu((0.16,h+0.05,0.12),(s*2.0,(h+0.05)/2,q),CEVK,pah=0.012,seg=3) for q in (a,b)]; kutu((0.18,0.14,a-b+0.24),(s*2.0,h+0.05,(a+b)/2),CEVK,pah=0.016,seg=3)
         if kapi:
-            col = [k[2] for k in KP if k[0] == s and abs(k[1]-(a+b)/2) < 0.1][0]; kutu((0.02,2.3,1.0),(s*2.75,1.15,(a+b)/2),q2._bir("ka"+col,lambda m,c_=col: m.son((0,0,0),0.9,0.,isik=q2.hx(c_),isikg=0.35)),pah=0,seg=1)
+            col = [k[2] for k in KP if k[0] == s and abs(k[1]-(a+b)/2) < 0.1][0]; kutu((0.02,2.3,1.0),(s*2.75,1.15,(a+b)/2),q2._bir("ka"+col,lambda m,c_=col: m.son((0,0,0),0.9,0.,isik=q2.hx(c_),isikg=1.1)),pah=0,seg=1)
             with ic((s*2.06,0,b+0.05),(0,s*52,0)): kutu((0.045,2.28,0.94),(0,1.14,0.47),CEV,pah=0.006); [kutu((0.060,0.80,0.66),(0,yy,0.47),CEV,pah=0.014,seg=3) for yy in (0.60,1.62)]; torna([(0,0),(0.026,0.004),(0.030,0.02),(0.012,0.03),(0.012,0.05),(0,0.05)],(-s*0.03,1.06,0.86),PIR,(0,0,s*90),n=24)
             kutu((0.012,0.13,0.36),(s*1.955,2.52,(a+b)/2),PIRE,pah=0.003)
         else:
@@ -49,11 +54,12 @@ for s in (-1,1):
     dolu(s,c,-L_)
 kutu((4.4,0.02,0.02),(0,3.3,-0.11),TAV); BZ = q2.dz("e8e6dc",0.4)
 for k in range(12):
-    zz = -3.0-5*k; kutu((0.22,0.05,1.30),(0,3.365,zz),BZ,pah=0.015,seg=3); [silindir(0.017,1.18,(s*0.055,3.315,zz),q2._bir(f"tup{k == 2}",lambda m: m.son((0,0,0),0.9,0.,isik=q2.hx("f4f0dc"),isikg=5.0) if k == 2 else m.son(q2.hx("cfcab8"),0.4,0.)),(90,0,0),16) for s in (-1,1)]
+    zz = -3.0-5*k; kutu((0.22,0.05,1.30),(0,3.365,zz),BZ,pah=0.015,seg=3); [silindir(0.017,1.18,(s*0.055,3.315,zz),q2._bir(f"tup{k == 3}",lambda m: m.son((0,0,0),0.9,0.,isik=q2.hx("fff0d0"),isikg=2.0) if k == 3 else m.son(q2.hx("cfcab8"),0.4,0.)),(90,0,0),16) for s in (-1,1)]
 sc = bpy.context.scene; w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; w.node_tree.nodes["Background"].inputs[0].default_value = (0.03,0.028,0.035,1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.35
 def isik_(p,hedef,guc,renk,a,b):
     l = bpy.data.lights.new("a","AREA"); l.energy = guc; l.color = q2.hx(renk)[:3]; l.shape = 'RECTANGLE'; l.size = a; l.size_y = b; o = bpy.data.objects.new("a",l); sc.collection.objects.link(o); P = C4@Vector((*p,1)); H = C4@Vector((*hedef,1)); o.location = P.xyz; o.rotation_euler = (H.xyz-P.xyz).to_track_quat('-Z','Y').to_euler()
-isik_((0,3.28,-13.0),(0,0,-13.0),150,"ffe2ae",1.2,0.2); isik_((0,0.3,-13.0),(0,3.4,-13.0),16,"ffcf98",3.0,3.0)      # tek uzak lamba
+isik_((0,3.28,-18.0),(0,0,-18.0),130,"ffdca4",1.2,0.2)
+aplik_(1,-3.75); isik_((0,0.3,-13.0),(0,3.4,-13.0),16,"ffcf98",3.0,3.0)      # tek uzak lamba
 isik_((0,1.9,0.6),(0,0.2,-3.2),26,"ffbe78",1.3,1.6)      # eşikten odanın ışığı sızar
 c = bpy.data.cameras.new("k"); o = bpy.data.objects.new("k",c); sc.collection.objects.link(o); sc.camera = o; c.type = 'PANO'
 try: c.panorama_type = 'EQUIRECTANGULAR'

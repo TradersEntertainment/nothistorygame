@@ -213,9 +213,9 @@ vec3 sky_layer(vec2 Ls, float t, vec3 sky_h) {
 	c += vec3(0.9, 0.92, 1.0) * star * sm;
 
 	// devasa saat yüzü (zamanın ay'ı)
-	vec2 ck = Ls - vec2(0.55, 0.38);
+	vec2 ck = Ls - vec2(0.30, 0.36);
 	float r = length(ck);
-	float R = 0.26;
+	float R = 0.135;
 	float pk = max(fwidth(Ls.x) + fwidth(Ls.y), 0.0001) * 0.7;
 	float disc = ic(r - R, pk);
 	float ring = max(ic(abs(r - R) - 0.0030, pk), 0.6 * ic(abs(r - R * 0.80) - 0.0014, pk));
@@ -227,7 +227,9 @@ vec3 sky_layer(vec2 Ls, float t, vec3 sky_h) {
 	float hand_m = ic(-0.0022 + sd_seg(ck, vec2(0.0), vec2(sin(am), cos(am)) * R * 0.82), pk);
 	float hand_h = ic(-0.0034 + sd_seg(ck, vec2(0.0), vec2(sin(ah), cos(ah)) * R * 0.55), pk);
 	vec3 clk = mix(sky_h, vec3(1.0, 0.85, 0.6), 0.5);
-	c += clk * (disc * 0.10 + ring * 0.42 + tick * 0.45 + (hand_m + hand_h) * 0.45);
+	c = mix(c, clk * 0.95, disc * 0.62);
+	c = mix(c, sky_mid.rgb * 0.9, max(max(ring, tick), max(hand_m, hand_h)) * 0.62);
+	c += clk * exp(-max(r - R, 0.0) * 16.0) * (1.0 - disc) * 0.16;      // ay halesi
 	return c;
 }
 
@@ -286,7 +288,7 @@ vec3 bureau_layer(vec3 col, vec2 L, vec3 haze_col, float t) {
 	vec2 gy = dFdy(L) / W;
 	float cid = floor(pp.x + 0.5);
 	float h = hash11(cid * 5.7 + 1.3);
-	if (h < 0.5) {
+	if (h < 0.62) {
 		return col;
 	}
 	float k = 0.62;      // hücre içinde küçük durur
@@ -299,20 +301,24 @@ vec3 bureau_layer(vec3 col, vec2 L, vec3 haze_col, float t) {
 	}
 	float yan;
 	vec4 a = ada(8, p, gx / k, gy / k, yan);
-	vec3 s = mix(a.rgb, haze_col, 0.80) + window_light.rgb * yan * 0.50;
+	vec3 s = mix(a.rgb, haze_col, 0.88) + window_light.rgb * yan * 0.28;
 	return mix(col, s, a.a);
 }
 
 // =============================================================================
 // Katman: çağ şeridi (tarih nehri; hücre başına bir çağ, sırayla, soldan sağa tekrar)
 // =============================================================================
-vec3 era_strip(vec3 col, vec2 L, float W, float base, float scroll, float id_off, float haze_amt, vec3 haze_col, float t, bool allow_focus) {
-	vec2 pp = vec2(L.x / W + scroll, (L.y - base) / W);
+// seyrek: ada başına kaç hücre boyu (1 = bitişik; aralıkta gök görünür, tek siluet okunur)
+vec3 era_strip(vec3 col, vec2 L, float W, float seyrek, float base, float scroll, float id_off, float haze_amt, vec3 haze_col, float t, bool allow_focus) {
+	vec2 pp = vec2(L.x / (W * seyrek) + scroll, (L.y - base) / W);
 	vec2 gx = dFdx(L) / W;
 	vec2 gy = dFdy(L) / W;
 	float cid = floor(pp.x + 0.5);
-	vec2 p = vec2(pp.x - cid, pp.y);
+	vec2 p = vec2((pp.x - cid) * seyrek, pp.y);
 	float hh = hash11(cid + id_off * 3.1);
+	if (abs(p.x) > 0.5) {
+		return col;
+	}
 	p.y -= 0.05 * sin(t * 0.35 + cid * 1.9 + hh * 6.0);   // yüzen adalar hafifçe süzülür
 	int id = int(mod(cid + id_off, 8.0));
 	vec3 ec = era_color(id);
@@ -328,7 +334,7 @@ vec3 era_strip(vec3 col, vec2 L, float W, float base, float scroll, float id_off
 	}
 	float yan;
 	vec4 a = ada(id, p, gx, gy, yan);
-	vec3 s = a.rgb * mix(vec3(0.66, 0.58, 0.74), vec3(1.0), smoothstep(0.05, 0.35, haze_amt));       // ön kademe koyu ve keskin
+	vec3 s = a.rgb * mix(vec3(0.60, 0.50, 0.66), vec3(1.0), smoothstep(0.05, 0.35, haze_amt));       // ön kademe koyu ve keskin
 	s = mix(s, haze_col, haze_amt * (1.0 + 0.35 * smoothstep(0.02, -0.28, p.y)));       // kaya aşağı doğru sise karışır
 	s = mix(s, s * 0.6 + ec * 0.55, foc * 0.45);
 	vec3 wc = window_light.rgb;
@@ -337,7 +343,7 @@ vec3 era_strip(vec3 col, vec2 L, float W, float base, float scroll, float id_off
 	} else if (id == 6) {
 		wc = vec3(1.0, 0.86, 0.62);
 	}
-	s += wc * yan * (1.05 - haze_amt * 0.55);
+	s += wc * yan * (1.0 - haze_amt * 0.80);
 	return mix(col, s, a.a);
 }
 
@@ -387,7 +393,8 @@ vec3 shade_gear(vec3 col, vec2 p, float R, float n, float rot, float aa) {
 	float mor = max(dot(N, normalize(vec3(-0.70, 0.55, 0.30))), 0.0);
 	vec3 pr = brass_color.rgb;
 	vec3 c = pr * leke * (0.05 + 0.62 * gun * vec3(1.0, 0.72, 0.52)) + pr * mor * sky_mid.rgb * 1.1;
-	c += vec3(1.0, 0.66, 0.42) * par * 0.55 + sky_horizon.rgb * 0.10 * max(-N.y, 0.0);
+	c *= 0.62;
+	c += vec3(1.0, 0.60, 0.38) * par * 0.34 + sky_horizon.rgb * 0.10 * max(-N.y, 0.0);
 	c *= mix(0.62, 1.0, smoothstep(0.0, 0.035, abs(d + 0.030)));      // pahın dibinde kir
 	return mix(col, c, mask);
 }
@@ -497,10 +504,10 @@ void fragment() {
 	col = bureau_layer(col, layer_uv(qs, ro, 45.0 * pd), haze, t);
 	// 4) uzak çağ şeridi, önünde sis bandı (bulanıklık değil, renk)
 	vec2 L4 = layer_uv(qs, ro, 18.0 * pd);
-	col = era_strip(col, L4, 0.40, 0.05, t * 0.014, 3.0, 0.66, haze, t, false);
+	col = era_strip(col, L4, 0.36, 1.55, 0.07, t * 0.009, 3.0, 0.80, haze, t, false);
 	col = mix(col, haze, 0.42 * exp(-pow((L4.y + 0.02) * 5.0, 2.0)));
 	// 5) ana çağ şeridi
-	col = era_strip(col, layer_uv(qs, ro, 6.0 * pd), 0.62, -0.13, t * 0.022, 0.0, 0.07, haze, t, true);
+	col = era_strip(col, layer_uv(qs, ro, 6.0 * pd), 0.70, 1.30, -0.16, t * 0.017, 0.0, 0.07, haze, t, true);
 	// 6) dişliler, 7) takvim yaprakları, 8) meteorlar
 	col = gear_layer(col, layer_uv(qs, ro, 2.2 * pd), t);
 	col = page_layer(col, layer_uv(qs, ro, 1.0 * pd), t);

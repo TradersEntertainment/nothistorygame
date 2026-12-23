@@ -1,19 +1,28 @@
 # malz2.py — büroya özel malzemeler: en ince desen 4 doku pikselinden (≈5 mm) iri, pürüz geniş lekeler hâlinde (yansıma kumlanmasın)
 import sys; sys.path[1:1] = ["/root/is/blender/garaj"]
+import bpy
 from kit import *
 import malz as z
 hx = z.hx; _bir = z._bir
 def ton(c, k): return tuple(min(1., x*k) for x in c)
 def _n1(m, v, o, d=2, p=0.5): return m.gur(v, o, d, p)
-def ahs(h, cila=0.44, dam=1.0, bev=0.003, ol=1.0):
+def ahs(h, cila=0.44, dam=1.0, bev=0.003, ol=1.0, ken=0.30):
     """mobilya ahşabı: uzun damar, yumuşak halka; kenar açılıp beyazlamaz, el değen yer koyu ve hafif parlak"""
     def f(m):
         c = hx(h); L = m.loc if ol == 1.0 else m.olc(m.loc, (ol,)*3); bk = m.gur(m.olc(L,(0.5,2.0,2.0)),1.6,2); d = m.ayir(L)
         hal = m.mat('SINE', m.mat('MULTIPLY', m.mat('ADD', m.mat('ADD', d[1], m.mat('MULTIPLY', d[2], 0.55)), m.mat('MULTIPLY', bk, 0.16)), 120.)); hal = m.ara(hal, -0.4, 1.0); lif = m.gur(m.olc(L,(2.2,46.,46.)),1.0,2,0.5); leke = m.gur(L,2.6,3,0.5)
         a = m.kar(m.mat('MULTIPLY', hal, 0.62*dam), ton(c,1.18), ton(c,0.58)); a = m.kar(m.ara(lif,0.32,0.70,0.34*dam,0.), a, ton(c,0.50)); inc = m.ara(m.gur(m.olc(L,(1.3,92.,92.)),1.0,2,0.5),0.42,0.62); a = m.kar(m.mat('MULTIPLY',inc,0.30*dam),a,ton(c,0.52)); a = m.kar(m.mat('MULTIPLY', m.rnd, 0.22), a, ton(c,0.66)); a = m.kar(m.ara(leke,0.50,0.75,0.,0.22), a, ton(c,0.50))
-        a = m.kar(m.mat('MULTIPLY', m.kenar(0.007,0.03,0.30), 0.30), a, ton(c,1.55)); a = m.kar(m.mat('MULTIPLY', m.kir(0.07), 0.42), a, ton(c,0.30))
+        a = m.kar(m.mat('MULTIPLY', m.kenar(0.007,0.03,0.30), ken), a, ton(c,1.55)); a = m.kar(m.mat('MULTIPLY', m.kir(0.07), 0.42), a, ton(c,0.30))
         return m.son(a, m.karf(m.ara(leke,0.3,0.7), cila, min(1,cila+0.12)), 0., m.mat('MULTIPLY', lif, 1.), 0.0004, bevel=bev)
-    return _bir(f"ahs{h}{cila}{dam}{bev}{ol}", f)
+    return _bir(f"ahs{h}{cila}{dam}{bev}{ol}{ken}", f)
+def aynalik(h="673c22", cila=0.40):
+    """masa aynalığı: kaplama ceviz, uzun kemerli yıllık halkalar (katedral damar), az gözenek; yakından düz şerit okunmaz"""
+    def f(m):
+        c = hx(h); d = m.ayir(m.loc); w = m.gur(m.olc(m.loc,(1.1,3.0,3.0)),1.,3,0.5); y = m.mat('ADD',m.mat('ADD',d[1],m.mat('MULTIPLY',d[2],0.55)),m.mat('MULTIPLY',m.mat('SUBTRACT',m.rnd,0.5),0.16)); x = m.mat('MULTIPLY',m.mat('ADD',d[0],0.16),0.20)
+        r = m.mat('ADD',m.mat('SQRT',m.mat('ADD',m.mat('MULTIPLY',y,y),m.mat('MULTIPLY',x,x))),m.mat('MULTIPLY',w,0.11)); hal = m.ara(m.mat('SINE',m.mat('MULTIPLY',r,170.)),-0.25,0.95); gz = m.ara(m.gur(m.olc(m.loc,(3.0,70.,70.)),1.,2,0.5),0.42,0.66); g = m.gur(m.loc,3.2,3,0.5)
+        a = m.kar(m.mat('MULTIPLY',hal,0.42),ton(c,1.22),ton(c,0.52)); a = m.kar(m.mat('MULTIPLY',gz,0.20),a,ton(c,0.40)); a = m.kar(m.ara(g,0.40,0.72,0.,0.34),a,ton(c,1.75)); a = m.kar(m.mat('MULTIPLY',m.kenar(0.006,0.03,0.30),0.36),a,ton(c,1.9)); a = m.kar(m.mat('MULTIPLY',m.kir(0.06),0.50),a,ton(c,0.26))
+        return m.son(a,m.karf(m.ara(g,0.3,0.7),cila,cila+0.12),0.,m.mat('SUBTRACT',1.,m.mat('MULTIPLY',hal,0.3)),0.0002,bevel=0.003)
+    return _bir(f"ayna{h}{cila}", f)
 def tabla(h="5f3821", X0=-0.27, Z0=4.49):
     """masa tablası: dört enli tahta, keskin ince damar, kenarda el aşınması, fincan izleri, cila farkı; bankacı lambasının havuzu"""
     def f(m):
@@ -105,4 +114,13 @@ def boya2(h):
     def f(m):
         w = m.dunya; g = m.gur(w,0.9,4,0.55); g2 = m.gur(w,5.,3,0.5); p = m.gur(m.olc(w,(1.,1.,1.)),26.,2,0.5); c = hx(h); a = m.kar(m.ara(g,0.32,0.70),ton(c,0.90),ton(c,1.05)); a = m.kar(m.ara(g2,0.58,0.80,0.,0.10),a,ton(c,0.62)); a = m.kar(m.mat('MULTIPLY',m.kir(0.20),0.35),a,ton(c,0.42)); return m.son(a, m.karf(g2,0.80,0.90), 0., p, 0.0010, bevel=0.002)
     return _bir("boya2"+h, f)
+def duvark(h="d8c69c"):
+    """duvar kâğıdı: krem üstüne ton sür ton kafes ve palmet (desen4.py), resim çıtasının üstü düz; güneş görmüş, dibi ve köşesi koyulmuş"""
+    def f(m):
+        c = hx(h); q = m.ayir(m.dunya); u = m.mat('SUBTRACT',q[0],q[1]); v = m.n("ShaderNodeCombineXYZ"); m.bag(m.mat('DIVIDE',u,0.42),v.inputs[0]); m.bag(m.mat('DIVIDE',m.mat('SUBTRACT',q[2],1.03),0.70),v.inputs[1])
+        i = m.n("ShaderNodeTexImage"); i.image = bpy.data.images.load("/root/is/blender/buro/duvark.png",check_existing=True); i.image.colorspace_settings.name = 'Non-Color'; m.bag(v.outputs[0],i.inputs[0]); dd = m.ayir(i.outputs[0])[0]
+        g = m.gur(m.dunya,0.9,4,0.55); g2 = m.gur(m.dunya,3.4,3,0.55); ust = m.ara(q[2],2.425,2.430,1.,0.); k = m.mat('MULTIPLY',m.mat('MULTIPLY',dd,ust),m.ara(g2,0.28,0.66,1.0,0.55))
+        a = m.kar(m.ara(g,0.32,0.70),ton(c,0.88),ton(c,1.06)); a = m.kar(m.mat('MULTIPLY',k,0.50),a,tuple(x*y for x,y in zip(ton(c,1.0),(0.52,0.42,0.30)))); a = m.kar(m.ara(g2,0.58,0.80,0.,0.12),a,ton(c,0.60)); a = m.kar(m.ara(q[2],1.02,1.55,0.20,0.),a,tuple(x*y for x,y in zip(c,(0.50,0.42,0.32)))); a = m.kar(m.ara(q[2],2.55,2.95,0.,0.22),a,ton(c,0.55)); a = m.kar(m.mat('MULTIPLY',m.kir(0.20),0.40),a,ton(c,0.40))
+        return m.son(a,m.karf(k,0.86,0.66),0.,k,0.0006,bevel=0.002)
+    return _bir("duvark"+h, f)
 def isil(h, g, taban=None, puruz=0.3): return _bir(f"isil{h}{g}{taban}", lambda m: m.son(hx(taban or h), puruz, 0., isik=ton(hx(h),g) if g <= 1 else hx(h), isikg=1.0))

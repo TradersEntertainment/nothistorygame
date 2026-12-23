@@ -57,7 +57,7 @@ def kitaplik(p, ry):
         with ic((0.200,h+0.0915,0.112),(0,-24,0)): torna([(0,0),(0.036,0),(0.039,0.005),(0.039,0.050),(0.036,0.056),(0.033,0.052),(0.033,0.012),(0,0.012)],(0,0,0),q2.emaye("7a2a26",0.30,0.5),n=34); [boru([(0.012*math.cos(a),0.014,0.012*math.sin(a)),(0.026*math.cos(a),0.120+0.012*(i%3),0.026*math.sin(a))],0.0036,(q2.dz("c79a2e",0.45),q2.dz("8c1c20",0.4),q2.dz("2a3a56",0.4))[i%3],8,False) for i,a in enumerate((0.4,1.6,2.9,4.1,5.3))]
 def radyator(p, ry, n=13):
     """döküm kalorifer: n dilim, iki sütunlu; vana ve borular döşemeye iner"""
-    DK = q2.emaye("c3b795",0.44,0.25)
+    DK = q2.emaye("8f8a72",0.46,0.35)
     with ic(p,(0,ry,0)):
         g = 0.056; x0 = -(n-1)*g/2
         for i in range(n):
@@ -82,7 +82,7 @@ def tablo_lambasi(p, ry, w=0.36):
         torna([(0,0),(0.034,0),(0.036,0.005),(0.026,0.010),(0.014,0.016),(0,0.016)],(0,0,0),PIR,(90,0,0),n=30); [boru([(s*0.004,0,0.010),(s*0.030,0.040,0.050),(s*0.075,0.058,0.110),(s*0.090,0.040,0.158)],0.0052,PIR,10) for s in (-1,1)]
         n = 12; ri = 0.031; f = lambda r,x: [(x,0.020+math.sin(q)*r,0.165+math.cos(q)*r) for q in [math.radians(-8+216*i/n) for i in range(n+1)]]; izgara([f(ri,-w/2),f(ri,w/2)],PIR,"tl",ters=True,eksen=0); izgara([f(ri-0.003,-w/2),f(ri-0.003,w/2)],q2._bir("tlic",lambda m: m.son((0.02,0.015,0.008),0.8,0.,isik=(0.150,0.100,0.045))),"tlic",ters=False,eksen=0); izgara([[(-w/2,b,c) for _,b,c in f(ri,0)],[(-w/2,b,c) for _,b,c in f(ri-0.003,0)]],PIR,"tlk",eksen=0)
         for s in (-1,1): levha([(-math.cos(q)*ri,math.sin(q)*ri) for q in [math.radians(-8+216*i/n) for i in range(n+1)]],0.004,(s*w/2,0.020,0.165),PIR,(0,90,0),pah=0.001,eksen=1); kure(0.006,(s*(w/2+0.004),0.020,0.165),PIR,n=12)
-        silindir(0.0095,w-0.050,(0,0.018,0.163),isil("ffd9a0",1.0,"fff0d0"),(0,0,90),14)
+        silindir(0.0095,w-0.050,(0,0.018,0.163),isil("ffc480",0.80,"fff0d0"),(0,0,90),14)
 def istasyon_arka():
     """kapsül makinesinin arkası: perçinli bakım kapağı, levhalar, bakır hava borusu; göstergenin arka kapağı"""
     grup("esya"); BK_ = q2.met("a8623a",0.34); EM2 = emaye("24493a",0.32,0.7); y0 = 0.034
@@ -94,12 +94,10 @@ def istasyon_arka():
         with ic((0.0,y0+0.236,-0.0862),(0,180,0)): kutu((0.112,0.028,0.003),(0,0,0.001),PIRE,pah=0.001); duz_gor(0.105,0.0246,(0,0,0.0028),gor("p_basinc","p_basinc",0.5)); [vida((s*0.0515,0,0.0024),PIR,0.0024,(90,0,0)) for s in (-1,1)]
         # bakır hava borusu: tabandan boyna
         boru([(0.092,y0-0.004,-0.092),(0.092,y0+0.120,-0.096),(0.092,y0+0.240,-0.096),(0.084,y0+0.300,-0.090),(0.066,y0+0.340,-0.066),(0.050,y0+0.356,-0.046)],0.0066,BK_,12); [(kutu((0.030,0.009,0.004),(0.092,y0+q,-0.0885),PIRE,pah=0.001), simit(0.0072,0.0024,(0.092,y0+q,-0.0958),PIRE,n=18,m=6)) for q in (0.060,0.190)]; silindir(0.0115,0.016,(0.092,y0+0.004,-0.092),PIR,(0,0,0),6,pah=0.002)
-        with ic((0.160,y0+0.394,0.022),(-8,-10,0)):
-            torna([(0,-0.0275),(0.013,-0.0275),(0.015,-0.0255),(0.015,-0.0225)],(0,0,0),PIRE,(90,0,0),n=22); torna([(0.036,-0.0226),(0.039,-0.0246),(0.042,-0.0226)],(0,0,0),PIRE,(90,0,0),n=36,kapali=False); [vida((math.cos(a)*0.0285,math.sin(a)*0.0285,-0.0222),PIRE,0.0046,(-90,0,0)) for a in (0.5,2.6,4.7)]
 def bati_onu():
     grup("duvar"); xb = -W/2+0.030
     kitaplik((xb,0,1.080),90); radyator((xb,0,2.520),90); cop_sepeti((-2.832,0,3.560)); [burusuk((a,0.034,b),0.038,t) for a,b,t in ((-2.745,3.330,7),)]
-    grup("esya"); tablo_lambasi((-W/2+0.004,2.215,1.0),90,0.42); tablo_lambasi((-1.87,2.330,0.004),0,0.46)
+    grup("esya"); tablo_lambasi((-W/2+0.004,2.215,1.0),90,0.42); tablo_lambasi((-1.87,2.330,0.004),0,0.46); tablo_lambasi((0,2.515,D-0.004),180,0.44); tablo_lambasi((-1.50,2.515,D-0.004),180,0.40); tablo_lambasi((-W/2+0.004,2.115,3.815),90,0.42)
 
 def ayakkabi(p, ry, mat, boy=0.285, s=1, taban="1c1512", cizme=0.0):
     """gerçek kalıp: topuk, bel, tarak, burun; saya ağzı koyu, köseleli taban, topuk bloğu, bağcık"""
