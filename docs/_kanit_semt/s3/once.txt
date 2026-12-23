@@ -35,4 +35,7 @@ HAVADA pencere=0 esya=0 cati=0
 
 # Ölçülemeyen
 # IST3DCARP, IST3DYUZ, IST3DKAPSAM: bu dalda koşulamıyor, 'kit kurulmadı' (assets/ist3d/doku yok; S1 tabanında da aynı, s1/istek.md P6 maddesi).
-# birlik_denetim, VISAUDIT: henüz koşulmadı.
+# VISAUDIT: henüz koşulmadı.
+
+# birlik_denetim (kapalı taban)
+BIRLIK malzeme=626 kategorisiz=0 doygunluk_asan=0 duz_buyuk_yuzey=0 saf_beyaz=0

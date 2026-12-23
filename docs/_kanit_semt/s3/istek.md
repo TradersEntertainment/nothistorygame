@@ -19,6 +19,9 @@ Biçim: dosya:satır · istenen fark · neden. İşaret: `bekliyor` / `uyguland�
 11. `gorsel_dil.gd` · bir gölgelendiriciye renk eki ikinci kez giriyor: `SHADER ERROR: Redefinition of 'b9_sat'` (Studios'un 40 m kuzeyinden bakışta, bayraklar KAPALIYKEN de) · Eklemeden önce kodda `b9_sat` var mı yoklansın. · bekliyor (benden önce de vardı)
 12. P17 (S1 eliyle) · Studios'un içine girilen, v2 ölçüsünde sürümü (nef eni 16,5 m, boy 41 m, batı ve güney kapısı açık) · P12'nin modeli kapalı kütle; şimdilik dışarıdan o, kapı ağzında ve içeride oyunun eski yapısı görünür (`ozel_studios.gd`). · bekliyor
 13. Bilgi (S1, S2): `ozel_kir_agaci.gd` ("Anadolu tepeleri" bayrağı) `dunya.gd`'nin BÜTÜN `Karsi_{agac,servi,cali}` öbeklerini P9'a çevirir; Pera sırtı, Galata dışı ve ordugâhın çevresi de içindedir. Aynı öbekleri ikinci kez çevirmeyin.
+14. P14 (S1 eliyle) · `galata_vinc`'in 4. yüzeyi dokusuz `StandardMaterial3D` · Bayraklar açıkken birlik denetimi `duz_buyuk_yuzey=1` veriyor (kapalı 0); yüzey atlasa bağlansın. · bekliyor
+
+**S1'in 17:46 yanıtı:** 1 gerekmedi · 4, 5, 7, 8 yapıldı.
 
 ## P6: (ana oturum iletir)
 (siluet çağrısı: ağ bitince satırı buraya yazılır)
