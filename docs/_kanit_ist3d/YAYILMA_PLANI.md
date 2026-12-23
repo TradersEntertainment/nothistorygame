@@ -8,6 +8,7 @@ Sayıları yeniden üretmek için:
 ```
 python3 tools/ist3d/yayilma_olc.py <sehir_dok.json> <ev_plan_292.json> <p4 cikti>
 python3 tools/ist3d/yayilma_sur.py <p2 cikti> <p3 cikti> <p5 cikti> <sehir_dok.json>
+python3 tools/ist3d/yayilma_dalga.py <p2 cikti>          # dalga 4–5 ve doku boyu
 ```
 
 ## 0. Sonuç
@@ -15,7 +16,8 @@ python3 tools/ist3d/yayilma_sur.py <p2 cikti> <p3 cikti> <p5 cikti> <sehir_dok.j
 1. **Çizim çağrısı engel değil, kazanç.** Kit tek malzemeyle çizildiği için sokakta 2.060 → 64 (ortanca), 3.448 → 117 (%95) ev çizimi; surda 148–188 → 9–22.
 2. **Üçgen artıyor ama sınırın içinde.** Sokakta ev payı %95 duruşta +535 bin, en çok +737 bin; sur yolunda sur payı en çok 373 bin. Sorun, bugün zaten 5 M üçgeni aşan kalabalık bölümlerdir (0, 20, 25, 26): oralarda önce kalabalık hafifler.
 3. **Dosya boyu tek gerçek darboğaz.** 292 ev türünün hepsi yakın hâliyle 67,5 MB eder, bütçesi 44 MB. Karar: yakın hâl (k0) yalnız en sık **150 türe** (evlerin %95'i, 33,1 MB); kalan 142 tür orta hâliyle ve komşu türün yakın hâliyle kurulur.
-4. **1b + 2 + 3 tek sürümde açılır** (surdan şehir, sokaktan sur görünür). Dal bitince değil, üç bayrak birden yeşil olunca.
+4. **Bugünkü hâliyle paket tavanı aşar:** toplam ~173 MB, sert tavan 160. İki kesinti yeter (§6): 31o'nun yere özel biçilmiş zemini modüle döner (−10,5 MB), taş dışı katmanlar 512²'ye iner (−16,5 MB). Sonuç **~146 MB**.
+5. **1b + 2 + 3 tek sürümde açılır** (surdan şehir, sokaktan sur görünür). Dal bitince değil, üç bayrak birden yeşil olunca.
 
 ## 1. Ölçülmüş birimler [Ö]
 
@@ -29,7 +31,7 @@ python3 tools/ist3d/yayilma_sur.py <p2 cikti> <p3 cikti> <p5 cikti> <sehir_dok.j
 | Sokak döşemesi, m² başına | 137 | 20 | uzak sayfa |
 | Dosya, bayt/üçgen (sıkıştırılmış `.res`) | 19,6 (evde 21,3) | 20,5 (evde 24,8) | 26,1 |
 
-31o'da bugün duran hâl: 54 düğüm, k0 754 bin · k1 144 bin · k2 2,5 bin üçgen, 17,2 MB; sekiz kamerada bütün kare üçgeni kitsize göre +274…+470 bin (sınır +600), çizim hepsinde ≤ kitsiz.
+31o'da bugün duran hâl: 54 düğüm, k0 801 bin · k1 147 bin · k2 2,5 bin üçgen, 19,9 MB (zemin 11,1 · evler 3,7 · kule 1,7 · kapı 1,2 · ot 1,0 · sur 1,0 · gölge 0,2); sekiz kamerada bütün kare üçgeni kitsize göre +274…+470 bin (sınır +600), çizim hepsinde ≤ kitsiz.
 
 ## 2. Evler (dalga 3): 8.529 ev, 292 tür, 1.097 sokak
 
@@ -90,3 +92,62 @@ Kural: k0 parçaları **çoklu ağ** (parça türü başına bir çizim), k1 yü
 | savunma | 50 | 2,7 | 4,0 | 13,7 | 6,8 |
 
 Döşeme çoklu ağla dizilir, modül köşeleri sokak eksenine bükülür (v2 sokakları ~7 m'lik kırık çizgi). 31o'nun yer tozu, çatlağı ve isi yere özel biçildi (yol k0'ının 467 bin üçgeni, 9 MB, 40 m için): **şehre böyle taşınmaz**, 66 km için ~15 GB ederdi. Şehirde toz ve kir köşe renginden ve dört ortak `temas` parçasından gelir.
+
+## 5. Sonraki dalgalar
+
+**Dalga 4 (deniz) ve 5 (Galata)**, `yayilma_dalga.py`, sur yolunda hat boyunca bakış, örtme sayılmadan **[H]**:
+
+| Hat | boy | 110 m'lik dilim, hepsi k1 / k2 | duruş: k0 + k1 + k2 (bin) | çizim |
+|---|---|---|---|---|
+| Marmara | 2.650 m | 84 / 0,7 bin | 224 + 59 + 8 = **291** | 26 |
+| Haliç | 1.862 m | 85 / 0,7 | 182 + 69 + 6 = **257** | 24 |
+| Blakherna | 291 m | 137 / 1,2 | 328 + 102 + 0 = **431** | 22 |
+| Galata | 770 m | 87 / 0,8 | 189 + 71 + 2 = **262** | 21 |
+
+Blakherna'nın kuleleri 20 m'de bir: yakın hâl eşiği orada 25 yerine 18 m olur (−110 bin). 7,8 km'nin tamamı uzaktan (k2) 24 bin üçgen: silüet için ayrı model gerekmez. Yeni parça: Marmara, Haliç, Blakherna ve Galata kule planı, dört diş ölçüsü, rıhtım yüzü ve basamağı, iki deniz kapısı. Haliç'in taş dili `wip/blender-atolye`'dekiyle birdir (KARAR 6); iki kütüphane yan yana girmez.
+
+**Dalga 6 (eski dünya)**: ev ve sokak dalga 3'ün parçaları, yalnız yerleşim okuyucusu değişir (`CityHouses`, `Petrion`, `Edirne`). Yeni dosya ~0. **Dalga 7 (ordugâh)**: kutu olan 9 tür (sayebân, zokak, bataryalar, siper, mancınık, kule, şahi, tezgâh, fener direği) yeniden çizilir; ≤60 bin üçgen/görüş, ≤12 çizim, 6 MB **[T]**. **Dalga 8 (anıt)**: 111 anıt modelinin yüzü kitin malzemesine geçer, ağ aynı kalır; mahalle kiliseleri duvar ve kemer parçalarından kurulur (4 plan, 3 MB **[T]**).
+
+## 6. Paket
+
+| Kalem | bugünkü kuralla | kesintiyle |
+|---|---|---|
+| Dokular (32 katman 50,3 · uzak sayfa 16,8 · yakın işçilik 5,6 · gök 5,7 · alev, duman, ince, makro 1,9) **[Ö]** | 80,4 | **63,9** |
+| 31o caddesinin kendi ağları **[Ö]** | 19,9 | **9,4** |
+| Evler: 150 tür k0 + 292 tür k1/k2 **[Ö/H]** | 36,6 | 36,6 |
+| Kara suru: yüz, 3 iç + 2 dış kule, 9 kapı **[Ö/T]** | 17,9 | 17,9 |
+| Deniz, Haliç, Blakherna, Galata kuleleri ve rıhtım **[T]** | 6 | 6 |
+| Sokak döşemesi, enkaz, çarşı eşyası **[T]** | 3 | 3 |
+| Ordugâh ve anıt yüzleri **[T]** | 9 | 9 |
+| **Toplam** | **~173 (tavan 160: AŞAR)** | **~146** |
+
+1. **Zemin modülü (−10,5 MB):** 31o'nun yer tozu ve çatlağı taşlara tek tek biçildiği için 11,1 MB; aynı taşlar çoklu ağ olarak 0,6 MB. Biçim farkını P5'in dört ortak `temas` parçası taşır. Bölge açılmadan önce yapılır, kare 6 yeniden puanlanır.
+2. **Taş dışı 14 katman 512² (−16,5 MB) [H]:** toprak, çamur, ot, demir, kumaş, hasır, yanık, kerpiç, kiriş ve benzerleri ikinci doku dizisine geçer. Bir örnekleyici daha ister (bugün 9; `gl_compatibility` sınırı 16). Yüzleri dar, yakın işçilik katmanı zaten üstlerinde.
+3. Yine de taşarsa: `ist_isci` bütün platformlarda BC7 yerine BC1+BC5 (−1,4), iç kule planı 3 yerine 2 (−2,1).
+
+Silinecekler aynı sürümde: ev2, ev3 ve g/sur (yerelde −228 MB **[ÖR]**; hiçbiri bugün ekranda değil). Kit, odalar (443 MB) ve eski evler birlikte sığmaz: silme bu sürümün şartıdır. macOS iki doku biçimi taşır, orada +64 MB.
+
+## 7. Sıra, bayrak, açılma şartı
+
+| Dalga | bayrak | üretilecek | açılma şartı (hepsi ölçülür) |
+|---|---|---|---|
+| 1 | `cadde` | 31o, bitti sayılırsa | iki kör eleştirmen, bütün kareler ≥8; IST3DYUZ kötü=0 (bugün 79: P2 kornişi, P4 saçağı, bir kapı köşesi) |
+| 1b | `cadde` | caddenin kalanı: 11 ev, kilise, saray, oynanan yanık ev | IST3DKAPSAM 10 m'de bir mor=0; 26 ve 31o otomatik koşu |
+| 2 | `kara` | §3'ün eksik parçaları | IST3DCARP fark=0, IST3DYUZ kötü=0; kuşak ≤400 bin üçgen, ≤30 çizim |
+| 3 | `sehir` | önce en sık 50 tür, sonra 100, sonra 142 | 2.500 duruşta ev payı %95 ≤+600 bin; çizim ≤ bugün; `cati_hareket` PASS |
+| 4 / 5 | `deniz` / `galata` | §5 | aynı iki sözleşme; havada duran diş 0 |
+| 6 / 7 / 8 | `eski` / `ordu` / `anit` | §5 | bölümlerin otomatik koşusu; paket ≤160 MB |
+
+- 1b, 2 ve 3 **aynı sürümde** açılır; 4 ve 5'in uzak silüeti o sürümde kitin rengine çekilir.
+- Her bölge için iş sırası 31o'dakiyle aynı: `bolge.py` planı → `cevir.gd` → `IST3DCARP` ve `IST3DYUZ` → sekiz sabit kamera, gündüz, akşam, gece → iki kör eleştirmen. Bir bölgenin kurulması bu makinede: birleştirme 1–2 dk, içe aktarma 1–2 dk, sekiz gerçek kare 5 dk.
+- Oyuna yük: 31o'da 54 düğüm 27–32 karede kuruluyor, en uzun iş 3,3 ms **[Ö]** (sınır 6).
+
+## 8. Riskler
+
+| Risk | İşareti | Ne yapılır |
+|---|---|---|
+| **Gerçek ekran kartı ölçülmedi** | – | Dalga 1 açılmadan sahibin makinesinde kamera 1 ve 5: kare süresi kitsize göre ≤+%10. Tutmazsa önce `isci_guc` = 0 (iki doku okuması düşer), sonra k0 eşiği 25 → 18 m |
+| Kalabalık bölümler (0, 20, 25, 26) zaten 5 M üçgeni aşıyor | `perf_run` | Kit bu bölümlerde k0 eşiğini 15 m'ye alır; kalabalık ayrı iş |
+| Yan yana aynı ev | sokakta aynı türün en kısa arası <40 m | komşuya öteki sıva rengi ve sıva kopuğu tohumu (köşe verisi, dosya artmaz) |
+| Yerleştirme adımında P6'nın geçici düzeltmeleri (`tas_dil`, `ev_ince`, `catlak`, `odun`, `mesale`) | ekip aynısını yapınca çift düzeltme | Hepsi tek dosya, ekip teslim edince kaldırılır; yayılmada parça üretecinin içine girer |
+| Taş dilinin iki kütüphanede ayrı düşmesi | Haliç ile kara surunun yan yana karesi | 18B karesi her dalganın kör turunda kıyas karesi olur |
