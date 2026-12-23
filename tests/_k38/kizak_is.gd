@@ -26,6 +26,9 @@ func _ready() -> void:
 	kam.current = true
 	kam.fov = 40.0
 	kam.far = 14.0
+	if yalniz == "halat":      # canlı halatçılar ve frenciler (Soldier "haul")
+		await _halat(s, kam, cik)
+		return
 	var yer: Array = []
 	for m in s.find_children("Is_*", "MultiMeshInstance3D", true, false):
 		var mm := (m as MultiMeshInstance3D).multimesh
@@ -70,5 +73,37 @@ func _ready() -> void:
 		im.resize(480, 480, Image.INTERPOLATE_LANCZOS)
 		at.blit_rect(im, Rect2i(0, 0, 480, 480), Vector2i(i % sut, i / sut) * 480)
 	at.save_jpg(cik, 0.88)
+	print("KIZAKIS ", cik)
+	get_tree().quit()
+
+
+func _halat(s: Slipway, kam: Camera3D, cik: String) -> void:
+	var er: Array = []
+	for x in s.find_children("*", "Node3D", true, false):
+		if x is Soldier and (x as Soldier).pose == "haul":
+			er.append(x)
+	print("KIZAKHALAT adet=%d takim=%d" % [er.size(), s._rope_teams.size()])
+	er = er.slice(0, 4) + er.slice(-2) if er.size() > 6 else er
+	var at := Image.create(480 * maxi(1, er.size()), 960, false, Image.FORMAT_RGB8)
+	for i in er.size():
+		var sol: Soldier = er[i]
+		var p := sol.global_position + Vector3(0, 1.05, 0)
+		var f := sol.global_basis.z.normalized()
+		for k in 2:
+			kam.global_position = p + f.rotated(Vector3.UP, [0.2, -1.2][k]) * 2.3 + Vector3(0, 0.5, 0)
+			kam.look_at(p)
+			for q in 8:
+				await get_tree().process_frame
+			await RenderingServer.frame_post_draw
+			var im := get_viewport().get_texture().get_image()
+			im.convert(Image.FORMAT_RGB8)
+			im.resize(480, 480)
+			at.blit_rect(im, Rect2i(0, 0, 480, 480), Vector2i(i, k) * 480)
+		var gd = sol.get_node_or_null("GDeri")
+		if gd:
+			for z: Dictionary in gd._zincir:
+				if z["tur"] == "kol":
+					print("KIZAKHALAT %d %s %s tut=%s" % [i, gd.ad, z["yan"], str(int(z.get("kv_t", -99)) > Engine.get_process_frames() - 5)])
+	at.save_jpg(cik, 0.9)
 	print("KIZAKIS ", cik)
 	get_tree().quit()

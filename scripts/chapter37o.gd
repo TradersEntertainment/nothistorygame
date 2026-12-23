@@ -889,12 +889,49 @@ func _haul_spots(i: int, from: Vector3) -> Array:
 	var ln := d.length()
 	d = d / ln if ln > 0.01 else Vector3.FORWARD
 	var out: Array = []
+	if Soldier.HALAT:
+		return _haul_yerler(from, tgt + Vector3(0, 0.9 if i >= 0 else 0.4, 0), d)
 	for zt: float in [BARREL_Z + 4.15, BARREL_Z + 2.2, BARREL_Z + 1.4]:      # eski 20,75 / 18,8 / 18,0
 		var k := out.size()
 		var p := from + d * ((from.z - zt) / maxf(0.2, -d.z))
 		p.x += float([0.62, -0.6, 0.5][k])
 		p.z = zt
 		out.append([Vector3(p.x, _floor_y(p.x, p.z), p.z), atan2(d.x, d.z)])
+	return out
+
+
+## G38: azaplar ipin iki yanında, ipin bel–göğüs hizasından geçtiği yerlerde (eller ipi tutsun: ip oyuncunun elinden fıçının
+## çemberine düz iner, moloz basamaklı; sabit yerlerde ip dizden göğse değişiyordu) ve ipe dönük
+func _haul_yerler(from: Vector3, at: Vector3, d: Vector3) -> Array:
+	var out: Array = []
+	var el := Vector3(from.x, from.y + 1.45, from.z)
+	var son := INF
+	for k in 3:
+		var yan: float = [1.0, -1.0, 1.0][k]
+		var zt: float = BARREL_Z + [4.9, 4.0, 3.2][k]
+		var en := INF
+		var sec := []
+		for j in range(-7, 8):
+			var z := zt + j * 0.1
+			if z > son - 0.75:
+				continue
+			var t := (from.z - z) / maxf(0.2, -d.z)
+			var c := from + d * t
+			var ip_y := lerpf(el.y, at.y, clampf(t / maxf(0.1, Vector2(at.x - from.x, at.z - from.z).length()), 0.0, 1.0))
+			# Alçaktan geçen ipe daha yakın durur (uzak kol yetişsin)
+			var acik := clampf(Soldier.HALAT_YAN + 0.04 - (1.2 - ip_y + _floor_y(c.x, z)) * 0.5, 0.16, Soldier.HALAT_YAN + 0.04)
+			var p := Vector3(c.x, 0, z) + Vector3(-d.z, 0, d.x) * yan * acik
+			p.y = _floor_y(p.x, p.z)
+			var ip := ip_y - p.y
+			var puan := absf(ip - 1.22) + absf(j) * 0.02
+			if puan < en:
+				en = puan
+				sec = [p, atan2(d.x, d.z) + yan * Soldier.HALAT_DON]
+		if sec.is_empty():
+			var c2 := from + d * ((from.z - zt) / maxf(0.2, -d.z))
+			sec = [Vector3(c2.x + yan * 0.5, _floor_y(c2.x + yan * 0.5, zt), zt), atan2(d.x, d.z)]
+		son = (sec[0] as Vector3).z
+		out.append(sec)
 	return out
 
 
@@ -914,7 +951,7 @@ func _haul_place(spots: Array, now: bool) -> void:
 	for k in _haulers.size():
 		var s := _haulers[k]
 		var tgt: Vector3 = spots[k][0]
-		if Vector2(s.global_position.x - tgt.x, s.global_position.z - tgt.z).length() < 0.5 and not now:
+		if Vector2(s.global_position.x - tgt.x, s.global_position.z - tgt.z).length() < (0.15 if Soldier.HALAT else 0.5) and not now:
 			continue
 		if now:
 			s.global_position = tgt
@@ -947,6 +984,7 @@ func _haul_on(at: Vector3) -> void:
 		_haul_from = player.global_position
 		_haul_place(_haul_spots(_hook_target, _haul_from), false)
 	_far_join = Vector3.INF
+	_ip_q = Vector3.INF
 	_haul_make()
 	_haul_held = true
 	player.hold_both(HAUL_L, HAUL_R)
@@ -1001,7 +1039,9 @@ func _haul_tick() -> void:
 	var dl: Vector3 = _haul_near.get_meta("dl", Vector3.FORWARD)
 	var hi := cam.to_global(HAUL_L + Vector3(0, 0.03, 0))
 	var join := cam.to_global(HAUL_L + Vector3(0, 0.03, 0) + dl * 0.9)
-	if _far_join.distance_to(join) > 0.1:
+	if Soldier.HALAT:
+		_ip_azap(at, join)
+	elif _far_join.distance_to(join) > 0.1:
 		_far_join = join
 		Bogaz.rope(_haul_far, at, join, 0.0)
 	if Vector2(player.global_position.x - _haul_from.x, player.global_position.z - _haul_from.z).length() > 0.6 and absf(player.global_position.x) < 3.0:
@@ -1016,7 +1056,29 @@ func _haul_tick() -> void:
 			s.rope = []
 		else:
 			s.pose = "haul"
-			s.rope = [at, hi]
+			s.rope = [at, at + (_ip_q - at) * 1.3] if Soldier.HALAT else [at, hi]
+
+
+## G38: ip fıçıdan azapların ellerinden düz geçer, en arkadaki azabın ardında oyuncunun eline kırılır (_ip_q). Eskiden
+## fıçıdan oyuncuya tek düz çizgiydi: oyuncu yana kayınca (0,6 m'ye dek azaplar yer değiştirmez) ip azapların gövdesinden
+## geçiyor ya da ellerinden uzaklaşıyordu. Azaplar yerinde değilken kırık nokta düz çizgiye yumuşakça döner
+var _ip_q := Vector3.INF
+
+func _ip_azap(at: Vector3, join: Vector3) -> void:
+	var arka: Soldier = null
+	for s in _haulers:
+		if not s.has_meta("stage_walk") and (arka == null or s.global_position.z > arka.global_position.z):
+			arka = s
+	var u := join
+	if arka != null and absf(_haul_from.x - player.global_position.x) <= 1.2:
+		u = Vector3(_haul_from.x, _haul_from.y + 1.45, _haul_from.z)
+	var z := (arka.global_position.z if arka != null else lerpf(at.z, join.z, 0.7)) + 0.4
+	var t := clampf((z - at.z) / maxf(0.1, u.z - at.z), 0.1, 0.95)
+	var hdf := at.lerp(u, t)
+	_ip_q = hdf if _ip_q == Vector3.INF else _ip_q.move_toward(hdf, get_process_delta_time() * 1.5)
+	if _far_join.distance_to(join + _ip_q) > 0.03:
+		_far_join = join + _ip_q
+		Stage.rope_to(_haul_far, [at, _ip_q, join] if _ip_q.z < join.z - 0.1 else [at, _ip_q])
 
 
 ## Bir "hey": arkadaki azaplar geriye yaslanır; iyi çekişte fıçı sallanır, üçüncüde devrilir. Kaçan çekişte savunan

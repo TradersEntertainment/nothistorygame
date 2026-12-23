@@ -714,7 +714,7 @@ func _kadri_arrives() -> void:
 	kadri.set_meta("no_talk", true)
 	add_child(kadri)
 	kadri.rotation.y = PI * 0.5
-	kadri.set_activity("carry")
+	_kovali(kadri)
 	_run_in(kadri, KADRI_AT)       # mutfaktan koşarak gelir (kıyıda tek karede beliriyordu)
 	for k in 2:
 		var y := Person.new({"coat": Color("e8e2d4"), "pants": Color("6a5a48"), "hat": "none", "apron": Color("d8d0c0"),
@@ -723,10 +723,20 @@ func _kadri_arrives() -> void:
 		y.set_meta("no_talk", true)
 		add_child(y)
 		y.rotation.y = PI * 0.5
-		y.set_activity("carry")
+		_kovali(y)
 		_run_in(y, KADRI_AT + Vector3(1.3 + k * 1.3, 0, -0.05 - k * 0.1))
 		_kadri_crew.append(y)
 	hud.bark("SPK_KADRI", "D17O_K_COME", 3.5)
+
+
+## G38: kovayla koşar (elleri boş, yük taşır gibi uzanmıştı; repliği "kovaları getirdik"). GDERI_KOVA170=1: eskisi
+static var KOVA := not OS.has_environment("GDERI_KOVA170")
+
+func _kovali(p: Person) -> void:
+	if KOVA:
+		p.give_tool("bucket")
+	else:
+		p.set_activity("carry")
 
 
 func _stop_brigade() -> void:
@@ -749,6 +759,8 @@ func _brigade_tick(delta: float) -> void:
 	add_child(b)
 	Props.cyl(b, 0.2, 0.34, Vector3.ZERO, Color("8a6440"), Vector3.ZERO, 8, 0.24)
 	Props.cyl(b, 0.2, 0.02, Vector3(0, 0.15, 0), Color("4a78a8"), Vector3.ZERO, 8)
+	if KOVA:
+		EsyaModel.degistir(b, "esya_kova", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "y": "merkez", "golge": false})      # elden ele geçen kova da model
 	b.position = (CHAIN_PTS[0] as Vector3) + Vector3(0, 0.3, 0.9)
 	Audio.sfx("splash", -20.0, 1.3)
 	var dip := (CHAIN_PTS[0] as Vector3) + Vector3(0, 0, 0.9)

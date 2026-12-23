@@ -182,6 +182,26 @@ func _grip_rope() -> void:
 		Rig.reach(arm, el, p, Vector3(0, -1, 0) + (out.normalized() * 0.7 if out.length() > 0.01 else Vector3.ZERO))
 
 
+## GDERI_HALAT0=1: halat tutuşunun ve yaslanışın eskisi (GDeri._halat_tut)
+static var HALAT := not OS.has_environment("GDERI_HALAT0")
+## Halatçının yeri (tests/_k38/halat.tscn taraması: üç modelde, çekişin her anında iki el de tutar): halat bu kadar yanında
+## ve yüksekte, gövde halata bu kadar dönük (rad)
+const HALAT_YAN := 0.26
+const HALAT_Y := 1.12
+const HALAT_DON := 0.9
+
+## Yükün yönü (halatın yük ucu) kişinin baktığı yöne göre, yatay açı (rad)
+func _yuk_acisi() -> float:
+	if not HALAT or rope.size() < 2 or not is_inside_tree():
+		return 0.0
+	var d: Vector3 = (rope[0] as Vector3) - (rope[1] as Vector3)
+	var par := get_parent_node_3d()
+	if par:
+		d = par.global_basis * d
+	d = global_basis.inverse() * d
+	return atan2(d.x, d.z) if Vector2(d.x, d.z).length() > 0.01 else 0.0
+
+
 ## Başlığı çıkar (Hüseyin fesi arkasına saklar): başta beyaz takke kalır
 func take_off_hat() -> void:
 	if _hat_node == null or not _hat_node.visible:
@@ -209,7 +229,12 @@ func _process(delta: float) -> void:
 			# Halatı iki eliyle tutar; çekişte (heave) geriye yaslanıp adım atar, sonra gevşer
 			heave = maxf(0.0, heave - delta * 1.4)
 			var sway := sin(_t * 2.0) * 0.025
-			_body.rotation.x = -0.2 - heave * 0.32 + sway
+			var yas := -0.2 - heave * 0.32 + sway
+			# G38: gövde halata yan dönükken de yükten uzağa, halat boyunca yaslanır (kendi arkasına yaslanınca halattan
+			# uzaklaşıyor, uzak el yetişmiyordu)
+			var yuk := _yuk_acisi()
+			_body.rotation.x = yas * cos(yuk)
+			_body.rotation.z = -yas * sin(yuk)
 			for i in _legs.size():
 				var step := sin(heave * PI * 2.0 + i * PI) * heave * 0.35
 				_legs[i].rotation.x = -0.32 - heave * 0.22 + step

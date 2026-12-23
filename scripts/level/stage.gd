@@ -504,7 +504,11 @@ static func rope_wrap(parent: Node3D, center: Vector3, radius: float, y0: float,
 	return mi
 
 
-## Burgulu ip ağı: noktalardan geçen 6 yüzlü boru; ~9 cm'de bir halka, yüzler bir açık bir koyu (sarmal şerit).
+## Burgulu ip ağı: noktalardan geçen 6 yüzlü boru; ~9 cm'de bir halka.
+## G38: üç bükümlü kordon: sırt köşeleri dışta ve açık, aradaki oluklar içeride ve koyu, halkalar ip boyunca döner (aynı üçgen
+## sayısı). Eskiden yüzler bir açık bir koyuydu: elde ve yakında dama tahtası boyalı boru gibiydi. GDERI_HALATDOKU0=1: eskisi
+static var ROPE_BUKUM := not OS.has_environment("GDERI_HALATDOKU0")
+
 static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
 	const SIDES := 6
 	var ring_pts: Array = []
@@ -524,8 +528,11 @@ static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
 	var cols := PackedColorArray()
 	var rings: Array = []
 	var prev_side := Vector3.ZERO
+	var yol := 0.0
 	for i in n:
 		var p: Vector3 = ring_pts[i]
+		if i > 0:
+			yol += p.distance_to(ring_pts[i - 1])
 		var tan: Vector3 = ((ring_pts[mini(i + 1, n - 1)] as Vector3) - (ring_pts[maxi(i - 1, 0)] as Vector3))
 		tan = tan.normalized() if tan.length() > 0.0001 else Vector3.UP
 		var side := prev_side - tan * prev_side.dot(tan) if prev_side != Vector3.ZERO else Vector3.ZERO
@@ -536,8 +543,8 @@ static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
 		var up := side.cross(tan).normalized()
 		var ring: Array = []
 		for k in SIDES:
-			var ang := TAU * k / SIDES
-			ring.append(side * cos(ang) + up * sin(ang))
+			var ang := TAU * k / SIDES + (yol * 11.6 if ROPE_BUKUM else 0.0)
+			ring.append((side * cos(ang) + up * sin(ang)) * (0.76 if ROPE_BUKUM and k % 2 == 1 else 1.0))
 		rings.append([p, ring])
 	for i in n - 1:
 		var p0: Vector3 = rings[i][0]
@@ -552,7 +559,7 @@ static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
 			for j: int in [0, 1, 2, 0, 2, 3]:      # Godot'da ön yüz saat yönünde
 				verts.append(q[j])
 				norms.append(qn[j])
-				cols.append(c)
+				cols.append(c if not ROPE_BUKUM else (light if (k if j == 0 or j == 3 else k2) % 2 == 0 else dark))
 	# Uçlar kapalı ve yuvarlatılmış (tur 3: açık uçlu ip yerde sert kenarlı boru gibi görünüyordu)
 	if n >= 2:
 		for e in 2:

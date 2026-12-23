@@ -6196,7 +6196,7 @@ func _olc_anim() -> Array:
 static func g37_anahtar() -> String:
 	var s := "g37"
 	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY",
-			"OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43"]:      # G38: son satır
+			"OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43", "HALAT"]:      # G38: son satır
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -7004,6 +7004,16 @@ func _son_ic() -> void:
 				g2 = th[1]
 				pole = th[2]
 				esya = true
+		elif z["tur"] == "kol" and _halat_var():
+			var hh := _halat_tut(z, skel_inv)
+			if not hh.is_empty():
+				hdf = hh[0]
+				pole = hh[1]
+				esya = true
+				if hh.size() > 2:
+					g2 = hh[2]
+				elif z.get("kv_poz", "") != "rahat":
+					_rahat(z)
 		elif z["tur"] == "kol" and z["yan"] == "r" and rig.activity == "aim" and _yay_solda():
 			# 0.99.140 OKÇU: sol el yayı ileri tutar, sağ el kirişi yanağa çeker (çene altı, yay elinin doğrultusunda).
 			# Bebeğin "aim" pozunda sağ kol öne uzanıyordu: modelde yay tek elle tutuluyor, germe okunmuyordu (17e 20_archery)
@@ -14633,6 +14643,79 @@ func _tufek_el(z: Dictionary, skel_inv: Transform3D) -> Array:
 	var pole := skel_inv.basis * ((kx * 0.55 if kabza else -kx * 0.15) - by)
 	return _kavra_son(z, b, skel_inv * P, (skel_inv.basis * bz).normalized(), (skel_inv.basis * fd).normalized(), r / olc, olc,
 		(skel_inv.basis * n_ist).normalized(), pole)
+
+
+## G38 HALAT (Soldier "haul": 28o kızağı çeken bölük, kadırga kızağının halatçıları ve frencileri, 37o kancacıları): bebeğin
+## eli halata gidiyordu (Soldier._grip_rope) ama modelin kolu yalnız bebeğin kol açılarını alıyordu: halat ellerin bir karış
+## yanından, altından geçiyordu. İki el halatın üstünde: halata uzak omuzun eli önde (yüke doğru), öbürü kalçanın yanında,
+## yumruklar arası en az HALAT_ARA; avuçlar içe, başparmaklar yüke doğru, dirsekler aşağıda. Kol yetmiyorsa el halata doğru
+## uzanır, kavramaz. GDERI_HALAT0=1: eskisi
+const HALAT_R := 0.03
+const HALAT_ON := 0.62      # öndeki elin omuz ortasından yüke doğru uzaklığı (kol boyu payı)
+static var HALAT_ARKA := 0.33
+const HALAT_ARA := 0.16     # iki yumruk arası en az (m)
+const HALAT_ERIM := 0.96
+## Dirsek kutbu [dışa, aşağı]: öndeki ve arkadaki kol. Arkadaki dirsek dışa-yukarı kalkar: halat kolla gövdenin arasından
+## geçer (aşağıdayken yenin içinden geçiyordu: 2–6 cm; şimdi 7–14 cm, tests/_k38/halat.tscn kutup=1)
+static var HALAT_KUTUP := [Vector2(0.45, 1.0), Vector2(1.0, -0.8)]
+
+func _halat_var() -> bool:
+	return Soldier.HALAT and kisi is Soldier and (kisi as Soldier).pose == "haul" and (kisi as Soldier).rope.size() >= 2
+
+
+## [hedef, dirsek kutbu] ya da [hedef, dirsek kutbu, el dönüşü] (iskelet uzayı)
+func _halat_tut(z: Dictionary, skel_inv: Transform3D) -> Array:
+	var b: Dictionary = z.get("kv_b", {})
+	var par := kisi.get_parent_node_3d()
+	var ip: Array = (kisi as Soldier).rope
+	var a: Vector3 = par.to_global(ip[0]) if par else ip[0]
+	var ab: Vector3 = (par.to_global(ip[1]) if par else ip[1]) - a
+	var ln := ab.length()
+	if b.is_empty() or ln < 0.05:
+		return []
+	var gx := skel.global_transform
+	var olc := gx.basis.get_scale().x
+	var u := ab / ln      # yükten serbest uca
+	var by := Vector3.UP
+	var bx := kisi.global_basis.x.normalized()
+	var om := {}
+	var orta := Vector3.ZERO
+	for q: Dictionary in _zincir:
+		if q["tur"] == "kol":
+			om[q["yan"]] = gx * (q["s"] as Vector3)
+			orta += (om[q["yan"]] as Vector3) * 0.5
+	if om.size() < 2:
+		return []
+	var uzak := func(p: Vector3) -> float: return (p - a - u * (p - a).dot(u)).length()
+	var obur := "l" if z["yan"] == "r" else "r"
+	var onde: bool = uzak.call(om[z["yan"]]) > uzak.call(om[obur])
+	var kol := (float(z["a"]) + float(z["b"])) * olc
+	var t0 := (orta - a).dot(u)
+	var t := t0 - kol * (HALAT_ON if onde else HALAT_ARKA)
+	# Kolun yetiştiği aralık (halatın omza en yakın noktasının iki yanı); öndeki el kısalırsa arkadaki de geriye çekilir
+	var ben: Vector3 = om[z["yan"]]
+	var dik: float = uzak.call(ben)
+	var erim := kol * HALAT_ERIM
+	var s0 := (ben - a).dot(u)
+	var yarim := sqrt(maxf(erim * erim - dik * dik, 0.0))
+	if onde:
+		t = maxf(t, s0 - yarim)
+	else:
+		var ob: Vector3 = om[obur]
+		var od: float = uzak.call(ob)
+		var ot := maxf(t0 - kol * HALAT_ON, (ob - a).dot(u) - sqrt(maxf(erim * erim - od * od, 0.0)))
+		t = clampf(maxf(t, ot + HALAT_ARA), s0 - yarim, s0 + yarim)
+	var P := a + u * clampf(t, 0.0, ln)
+	var yan := bx if (ben - orta).dot(bx) > 0.0 else -bx
+	var ku: Vector2 = HALAT_KUTUP[0 if onde else 1]
+	var pole := skel_inv.basis * (yan * ku.x - by * ku.y)
+	if P.distance_to(ben) > erim + 0.02:
+		return [skel_inv * (ben + (P - ben).normalized() * erim), pole]
+	z["kv_tur"] = "halat"
+	var fd := (P - (ben - by * 0.55 * kol)).normalized()
+	var h := _kavra_son(z, b, skel_inv * P, (skel_inv.basis * -u).normalized(), (skel_inv.basis * fd).normalized(), HALAT_R / olc, olc,
+		(skel_inv.basis * (-yan - by * 0.25)).normalized(), pole)
+	return [h[0], pole, h[1]]
 
 
 ## G27 Faz C KUCAK TUTUŞU (Hedef 2: çuval, sepet, sandık, fıçı, toprak sepeti): Person.carry yükü gövdenin önünde

@@ -221,9 +221,9 @@ func _build_sled() -> void:
 			var on := a.lerp(b, (x - a.x) / (b.x - a.x))
 			# Zeminin çocuğu: kızakla kaymaz, kendi adımıyla izler (halatın iç yanında, kızağa (−X) bakar)
 			add_child(s)
-			s.rotation.y = -PI * 0.5 + side * 0.25
+			s.rotation.y = -PI * 0.5 + side * (Soldier.HALAT_DON if Soldier.HALAT else 0.25)
 			s.set("_t", randf() * 20.0)                              # her biri kendi soluğunda (aynı fazda sallanıyorlardı)
-			_haulers.append({"s": s, "ox": x + 0.25 + randf_range(-0.15, 0.15), "oz": on.z - side * (0.32 + randf_range(-0.06, 0.08)),
+			_haulers.append({"s": s, "ox": x + 0.25 + randf_range(-0.15, 0.15), "oz": on.z - side * (Soldier.HALAT_YAN + randf_range(-0.02, 0.02) if Soldier.HALAT else 0.32 + randf_range(-0.06, 0.08)),
 				"fx": HAUL_FROM, "wait": -1.0, "side": side})
 			_teams.append(s)
 	Props.interactable(sled, "roller_front", Vector3(1.4, 1.2, 3.0), Vector3(5.3, 0.6, 0))
@@ -277,6 +277,12 @@ func _lay_ropes() -> void:
 		var side := -1.0 if i == 0 else 1.0
 		var a := sled.to_global(Vector3(4.45, 0.82, side * 1.05))
 		var b := sled.to_global(Vector3(17.8, 0.92, side * 1.75))
+		# G38: halat halkadan ilk halatçının eline yükselir, sıra boyunca bel üstünde gerilir (0,9 m'de iki el yetişmiyordu)
+		var p1 := a
+		if Soldier.HALAT:
+			p1 = a.lerp(b, (5.5 - 4.45) / (17.8 - 4.45))
+			p1.y = gy(p1.x, p1.z) + Soldier.HALAT_Y
+			b.y = gy(b.x, b.z) + Soldier.HALAT_Y
 		var coil := sled.to_global(Vector3(19.4, 0, side * 2.4))
 		coil.y = gy(coil.x, coil.z)
 		_coils[i].global_position = coil
@@ -286,21 +292,25 @@ func _lay_ropes() -> void:
 			var hr := Vector3(0.15, -0.2, -0.5)
 			player.hold_both(hl, hr)
 			var l := player.camera.to_global(hl)
-			pts = Stage.sag_points(a, l, 0.02, 10)
+			pts = ([a] if p1 != a else []) + Stage.sag_points(p1, l, 0.02, 10)
 			pts.append(player.camera.to_global(hr))
 			var d1 := player.global_position + (player.global_position - a).normalized() * 0.5
 			d1.y = gy(d1.x, d1.z) + 0.04
 			pts.append_array([player.camera.to_global(hr + Vector3(0.05, -0.35, 0.15)), d1, coil + Vector3(0, 0.1, 0)])
 			b = l
 		else:
-			pts = Stage.sag_points(a, b, 0.03, 10)
+			pts = ([a] if p1 != a else []) + Stage.sag_points(p1, b, 0.0 if Soldier.HALAT else 0.03, 10)
 			var g := sled.to_global(Vector3(18.6, 0, side * 2.0))
 			g.y = gy(g.x, g.z) + 0.04
+			if Soldier.HALAT:      # son elden yere sarkarak iner (cetvel gibi dik iniyordu)
+				var bk := b + (b - p1).normalized() * 0.45
+				for t: float in [0.2, 0.4, 0.6, 0.8]:
+					pts.append(b.lerp(bk, t).lerp(bk.lerp(g, t), t))
 			pts.append_array([g, coil + Vector3(0, 0.1, 0)])
 		Stage.rope_to(_ropes[i], pts)
 		for d: Dictionary in _haulers:
 			if float(d["side"]) == side:
-				(d["s"] as Soldier).rope = [a, b]
+				(d["s"] as Soldier).rope = [p1, b]
 
 
 # ================================================================ akış
