@@ -1,0 +1,1007 @@
+diff -ruN -x __pycache__ -x '*.uid' -x '*.import' birZ/scripts/npc/g_deri.gd dikK/scripts/npc/g_deri.gd
+--- birZ/scripts/npc/g_deri.gd	2026-12-23 09:56:26.009173616 +0000
++++ dikK/scripts/npc/g_deri.gd	2026-12-23 14:42:37.479044216 +0000
+@@ -25,6 +25,7 @@
+ const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
+ const AyakDenet := preload("res://scripts/npc/ayak_denet.gd")
+ const GAyak := preload("res://scripts/npc/g_ayak.gd")
++const Durus := preload("res://scripts/npc/g_deri_durus.gd")
+ ## Çimdikte parmak uçlarının kâğıt kenarından içeri girişi (m). 1,2 cm'de uçlar kenarı ancak yalıyor, kıvrık parmaklar
+ ## kâğıdın altında yumruk gibi kalıyordu (0.99.141 Fable: "kâğıt parmakta değil, elin üstünde havada").
+ const CIMDIK_ICERI := 0.03
+@@ -1844,9 +1845,13 @@
+ 	_kol_k = float(orn["kol_k"])
+ 	_el_k = float(orn["el_k"])
+ 	_bas_k = float(orn["bas_k"])
++	_sirt = Durus.al(skel, ad)      # dokunulmamış iskeletten
++	_yat_d = Durus.derin(skel, ad)
+ 	_yen_iskelet()
+ 	_etek_agirlik()
+ 	_kucuk_iskelet()
++	if _sirt:
++		_sirt.iskelet(skel)
+ 	_dik_govde()      # G37: geriye yaslanık dinlenme pozu ve klipler (_grest'ten ve klip ölçülerinden önce)
+ 	for i in skel.get_bone_count():
+ 		_b[skel.get_bone_name(i)] = i
+@@ -2120,7 +2125,7 @@
+ 	var el := not OS.has_environment("GDERI_EL0")
+ 	var bp := _basparmak_acik()
+ 	var yamali := Yuz.Yama.dugum(model) != null
+-	if not etek and en == 1.0 and not dissiz and not el and not bp and _el_k >= 0.999 and _bas_k >= 0.999:
++	if not etek and en == 1.0 and not dissiz and not el and not bp and _sirt == null and _el_k >= 0.999 and _bas_k >= 0.999:
+ 		return
+ 	for c in model.find_children("*", "MeshInstance3D", true, false):
+ 		var mi := c as MeshInstance3D
+@@ -2136,6 +2141,8 @@
+ 			key += "|ten"
+ 		if omuz_yum():
+ 			key += "|omuz1"
++		if _sirt:
++			key += Durus.anahtar(ad)
+ 		# G35: ağız yaması (karışım şekilli ağ) kendi yolundan: baş ölçeği + LOD, şekiller korunur
+ 		var yama := Yuz.Yama.mi_mi(mi)
+ 		if yama:
+@@ -2780,6 +2787,13 @@
+ 			_etek_yumusat(v, arr[Mesh.ARRAY_INDEX], bo, we, bpv, grup, pelvis_b)
+ 		arr[Mesh.ARRAY_BONES] = bo
+ 		arr[Mesh.ARRAY_WEIGHTS] = we
++		# G44: dik duruş alanı son köşe ve ağırlıklarla (astar kopyaları bu köşelerden çıkar)
++		if _sirt and bpv > 0:
++			var nd: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] is PackedVector3Array else PackedVector3Array()
++			_sirt.ag(skel, v, nd, bo, we, bone_of, m, arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array())
++			arr[Mesh.ARRAY_VERTEX] = v
++			if nd.size() == v.size():
++				arr[Mesh.ARRAY_NORMAL] = nd
+ 		if dissiz and arr[Mesh.ARRAY_COLOR] is PackedColorArray and arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array:
+ 			var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+ 			var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+@@ -6042,6 +6056,9 @@
+ var _dik_d := 0.0             # dinlenmeye uygulanan düzeltme (rad; profil önbelleğinin anahtarında)
+ var _dik_g := {}              # onarımdan ÖNCEKİ dinlenmede kemiğin ebeveyninin küresel dönüşü (klip izleri aynı eksende)
+ var _dik_on := Vector3.ZERO   # modelin önü (iskelet uzayı)
++var _sirt: RefCounted         # G44: modelin dik duruş alanı (Durus; yoksa null)
++var _yat_d := -Vector2.ONE    # G44: sırtın ve karnın kalçadan derinliği (Durus.derin), modelin inişi (dünya)
++var _yat_in := 0.0
+ 
+ func _dik_govde() -> void:
+ 	if _dik0:
+@@ -6235,7 +6252,7 @@
+ ## G37 anahtarları: kapatma değişkenleri pişmiş kalabalığın önbellek tuzuna girer (GDeriPisir.tuz)
+ static func g37_anahtar() -> String:
+ 	var s := "g37"
+-	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43"]:
++	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43", "DIKSIRT", "YATYER"]:
+ 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
+ 	return s
+ 
+@@ -6901,6 +6918,9 @@
+ 	_ilk_yazim = false
+ 	_tam_say += 1
+ 	_kay_esya_geri()
++	if _yat_in != 0.0:
++		_yat_in = 0.0
++		model.position.z = 0.0
+ 	if _dis_t > 0.0 and _k1:
+ 		# Dış yazar bu karede başladı: karışım buradan başlar (sıçrama yok)
+ 		w = maxf(w, 0.0)
+@@ -6983,6 +7003,7 @@
+ 	_govde_duzelt(1.0 - w)      # W19Y (G34 bölgesi, tek satır): katman 1 düzeltmesi geçişte söner, katman 2'de yok
+ 	# G25b: baş pivotu modelin inişini izler (oturan/çömelende portre, kamera ve bakış noktası modelin başında)
+ 	rig.head.position.y = _bas_y0 + y_ek * w
++	_yat_indir(w)
+ 	if _wa > 0.0 and not kol_ayri:      # W19 K1 birleşimi: kol ayrıyken leğen ve ayak katman 1 dalında hazırlandı (iki kez ilerletilmez)
+ 		# G34 ALT GÖVDE AYRIMI: ayakta/yürürken bacaklar animasyondan + ayak kilidi (üst gövde aşağıda bebekten). Leğenin
+ 		# inişi kollardan ÖNCE (kol IK'sı eşyaya dünyada uzanır; model sonradan kaysa el kabzadan ayrılırdı)
+@@ -7235,6 +7256,8 @@
+ 			# yerde) el de bebeğin avucuna gider; yalnız dönüş aktarımında modelin uzun kolu başın önünde çaprazlanıyordu
+ 			if el.has_meta("hand") and (esya or rig.activity in IS_KOL or kisi.get("_carried") != null or not rig._durus.is_empty()):
+ 				hdf = skel_inv * (el.global_transform * (el.get_meta("hand") as Vector3))
++				if _yat_in != 0.0 and not esya:
++					hdf = _yat_el(z, hdf, skel_inv)
+ 				if esya:
+ 					hdf += _devir_uzat(z, hdf, skel_inv)
+ 					# G27 KAVRAMA: tabloda olan eşyada el kabzaya (avuç ortası, bilek yönü, parmaklar); yoksa eski tutuş
+@@ -7558,6 +7581,46 @@
+ 		skel.set_bone_pose_rotation(bi, rest_l.slerp(par_q.inverse() * hedef_q, k * float(a[1])))
+ 
+ 
++## G44 YATAN YERE DEĞER: DurusKit'in sırtüstü pozunda kalça bebeğin kalınlığına (29 cm) göre duruyor; modelin sırtı ince
++## olduğundan 158 modelde yerden ortanca 10 cm havadaydı, kalın pelerinliler ise yere gömülüydü. Model, sırtının ölçülmüş derinliği
++## (_yat_d) kadar yere iner ya da kalkar; eller onunla gelir ve karnına değer. Bebek (ayak hedefi, POSEAUDIT) oynamaz. GDERI_YATYER0=1: eskisi
++static var _yatyer := not OS.has_environment("GDERI_YATYER0")
++const YAT_EN := 0.25
++const YAT_BOHCA := 0.6
++const YAT_EL := 0.03      # avuç ortasının karın yüzeyinden yüksekliği
++
++func _yat_indir(w: float) -> void:
++	if rig.activity != "sirt_uzan" or not _yatyer or _yat_d.x <= 0.0:
++		return
++	var up := kisi.global_basis.y.normalized()
++	var yatik := smoothstep(0.7, 0.98, rig.body.global_basis.z.normalized().dot(up)) * w
++	if yatik <= 0.0:
++		return
++	var gx := skel.global_transform
++	var h := (gx * skel.get_bone_global_pose(_hip_i).origin - kisi.global_position).dot(up)
++	_yat_in = clampf(h - _yat_d.x * gx.basis.get_scale().y, -YAT_EN, YAT_EN) * yatik
++	model.position.z = -_yat_in / maxf(rig.body.global_basis.get_scale().y, 0.01)
++	# başın altındaki bohça bebeğin yükseğe duran başına göre 17 cm; inen başın altında ezilir
++	var bohca: Node3D = (rig._durus.get("props", {}) as Dictionary).get("holder")
++	if bohca != null:
++		bohca.scale.y = lerpf(1.0, YAT_BOHCA, yatik)
++
++
++## Karnın üstündeki el: bebeğin karnı kalın, ince modelde el 10-18 cm havada duruyordu. Kol yetişmezse el aynı yükseklikte omuza
++## doğru kayar (erim dışındaki hedefte IK yapılmıyor, el bebeğin açısıyla havada kalıyordu)
++func _yat_el(z: Dictionary, hdf: Vector3, skel_inv: Transform3D) -> Vector3:
++	var up := kisi.global_basis.y.normalized()
++	var gx := skel.global_transform
++	var y := (gx * hdf - kisi.global_position).dot(up)
++	var karin := (_yat_d.x + _yat_d.y) * gx.basis.get_scale().y + YAT_EL
++	hdf -= skel_inv.basis * (up * maxf(_yat_in, y - karin))
++	var u := (skel_inv.basis * up).normalized()
++	var v: Vector3 = hdf - z["s"]
++	var dik := u * v.dot(u)
++	var er := (float(z["a"]) + float(z["b"])) * 0.97
++	return (z["s"] as Vector3) + dik + (v - dik).limit_length(sqrt(maxf(er * er - dik.length_squared(), 0.0)))
++
++
+ ## G27 (G25b denetimi 3, diz çökme ve oturmada toprağa gömülme): model kalçası bebeğinkinden yüksek, uyluğu uzun; kök
+ ## kalça farkı kadar inince diz ve kalça yere giriyordu. Yazımdan sonra dizlerin (yarıçap DIZ_R), ayak tabanlarının ve
+ ## kalçanın (KALCA_R) en alçağı kişinin zemininin altındaysa model o kadar kalkar (en çok inişin kendisi kadar).
+@@ -15770,7 +15833,7 @@
+ 	var gx := skel.global_transform
+ 	# Başın tepesi (dünya): baş kemiği + dinlenmedeki tepe yüksekliği (şapka dahil; küçültülen başta bas_k kadar), başın dönüşüyle
+ 	var hr := skel.get_bone_global_rest(_bas_i)
+-	var tepe_ust := (float(model_olcu(skel, ad)["tepe"]) - hr.origin.y) * float(oran(skel, ad)["bas_k"])
++	var tepe_ust: float = (float(model_olcu(skel, ad)["tepe"]) + (_sirt.U if _sirt else 0.0) - hr.origin.y) * float(oran(skel, ad)["bas_k"])
+ 	var hp := skel.get_bone_global_pose(_bas_i)
+ 	var don := hp.basis.orthonormalized() * hr.basis.orthonormalized().inverse()
+ 	var T := gx * (hp.origin + don * Vector3(0, tepe_ust, 0))
+diff -ruN -x __pycache__ -x '*.uid' -x '*.import' birZ/scripts/npc/g_deri_durus.gd dikK/scripts/npc/g_deri_durus.gd
+--- birZ/scripts/npc/g_deri_durus.gd	1970-01-01 00:00:00.000000000 +0000
++++ dikK/scripts/npc/g_deri_durus.gd	2026-12-23 14:39:56.342035997 +0000
+@@ -0,0 +1,308 @@
++extends RefCounted
++## G44 DİK DURUŞ (sahibi: "bir de kamburlar genel olarak"). Kusur modelin ağında: Tripo gövdesinde kafa sırtın önünde, sırtın üstü
++## yuvarlak; EN çarpanı (GDeri._en_uygula) derinliği öndeki omurga kemiğinin çevresinde açtığı için sırtı 3-7 cm daha geriye itiyor.
++## Oyundaki ağda kafa arkası ile sırt arası ortanca 15 cm (sağlıklı duruşta giysiyle 1-4). Kemik açıları düz olduğu için pozla çözülmez.
++## Çözüm: dinlenme pozunda yumuşak biçim alanı, sanki GLB düzeltilmiş gibi. Kafa S geri ve U yukarı KATI taşınır (yüz köşeleri birbirine
++## göre oynamaz), sırt "db" eğrisi kadar öne düzleşir, göğüs C açılır, boyun ve yaka arada akar. Kollar ve omuz eklemleri HİÇ oynamaz:
++## el, eşya tutuşu ve IK aynı kalır. Sayılar model başına ölçümden (g_deri_durus_veri.gd; araç tools/model/durus_olc.py).
++## Uygulama: kemikler ötelenir (iskelet), deri bağları AYNI kalır; köşe düzeltmesi = alan − Σ ağırlık × kemiğin ötelemesi (ag). Baş
++## alt ağacına bağlı köşede düzeltme sıfırdır: yüz ve ağız yaması ağına dokunulmaz. GDERI_DIKSIRT0=1: eskisi
++
++const Veri := preload("res://scripts/npc/g_deri_durus_veri.gd")
++const SURUM := 6
++const ASTAR := 0.9     # cm
++static var ACIK := not OS.has_environment("GDERI_DIKSIRT0")
++static var _hazir := {}
++
++const U0 := -0.5      # düğüm yükseklikleri: 0 kalça, 1 boyun kökü (Python eşi: tools/model/durus_alan.py)
++const U1 := 1.25
++const KEMIK := ["Spine02", "NeckTwist01", "NeckTwist02", "Head", "L_Clavicle", "R_Clavicle"]
++
++var ad := ""
++var on := Vector3.ZERO          # modelin önü, yanı (iskelet uzayı)
++var yan := Vector3.ZERO
++var o := Vector3.ZERO           # x, z başlangıcı: Spine02 (y mutlak)
++var S := 0.0
++var U := 0.0
++var _kalca := 0.0
++var _boy := 1.0                 # kalça - boyun kökü
++var _oz := 0.0
++var _ex := 0.0
++var _ey := 0.0
++var _cy := 0.0
++var _yx := -INF                 # sırttaki sert yük (çanta, kalkan, sadak) bundan geride
++var _dv := 0.0                   # enseden inen duvak (0-1)
++var _b := 1.0                   # 1 cm (model birimi)
++var _k: Array[PackedFloat32Array] = []      # arka, orta, ön x; ötelemeleri
++var _tk := {}                   # kemik → ötelemesi (iskelet uzayı)
++
++
++## Modelin alanı (ad başına bir kez, DOKUNULMAMIŞ iskeletten); verisi yoksa ya da model değişmişse null
++static func al(sk: Skeleton3D, a: String) -> RefCounted:
++	if not ACIK:
++		return null
++	if not _hazir.has(a):
++		var d := new()
++		_hazir[a] = d if d._kur(sk, a) else null
++	return _hazir[a]
++
++
++## Sırtın kalça kemiğinden geride, karnın önde kalan ortanca derinliği (model birimi; ölçü yoksa -1): sırtüstü yatan modeli yere oturtur
++## (GDeri._yat_indir). al gibi dokunulmamış iskeletten; GDERI_DIKSIRT0'da düzleşmemiş sırtın derinliği
++static func derin(sk: Skeleton3D, a: String) -> Vector2:
++	if not Veri.M.has(a):
++		return -Vector2.ONE
++	var v: Dictionary = Veri.M[a]
++	var p: Array[Vector3] = []
++	for n in ["Hip", "Spine02", "L_ToeBase", "L_Foot", "R_ToeBase", "R_Foot"]:
++		var i := sk.find_bone(n)
++		if i < 0:
++			return -Vector2.ONE
++		p.append(sk.get_bone_global_rest(i).origin)
++	var f := p[2] - p[3] + p[4] - p[5]
++	f.y = 0.0
++	var l: Array[float] = []
++	var kr: Array[float] = []
++	var son: int = (v["xb"] as Array).size() - 1
++	for i in son + 1:
++		var u := lerpf(U0, U1, float(i) / son)
++		if u >= 0.0 and u <= 1.0:
++			l.append(float(v["xb"][i]) + (float(v["db"][i]) if ACIK else 0.0))
++			if u <= 0.6:
++				kr.append(float(v["xf"][i]))
++	l.sort()
++	kr.sort()
++	var k := (p[0] - p[1]).dot(f.normalized())
++	return Vector2(k - l[l.size() / 2] * 1e-4, kr[kr.size() / 2] * 1e-4 - k)
++
++
++## Ağ önbelleği anahtarı
++static func anahtar(a: String) -> String:
++	return "|sirt%d_%x" % [SURUM, hash(Veri.M[a])] if ACIK and Veri.M.has(a) else ""
++
++
++func _kur(sk: Skeleton3D, a: String) -> bool:
++	if not Veri.M.has(a):
++		return false
++	var v: Dictionary = Veri.M[a]
++	var g := func(n: String) -> Vector3: return sk.get_bone_global_rest(sk.find_bone(n)).origin
++	for n: String in KEMIK + ["Hip", "L_Foot", "R_Foot", "L_ToeBase", "R_ToeBase"]:
++		if sk.find_bone(n) < 0:
++			return false
++	var im: Array = v["im"]
++	if absf((g.call("Head") as Vector3).y * 1e4 - float(im[0])) > 30.0 or absf((g.call("Spine02") as Vector3).y * 1e4 - float(im[1])) > 30.0:
++		push_warning("GDERI dik sırt verisi bayat (model yeniden üretilmiş): %s; tools/model/durus_olc.py" % a)
++		return false
++	ad = a
++	var f: Vector3 = g.call("L_ToeBase") - g.call("L_Foot") + g.call("R_ToeBase") - g.call("R_Foot")
++	f.y = 0.0
++	on = f.normalized()
++	yan = Vector3.UP.cross(on)
++	o = g.call("Spine02")
++	o.y = 0.0
++	S = float(v["s"]) * 1e-4
++	U = float(v["u"]) * 1e-4
++	_b = float(v["cm"]) * 1e-6
++	_oz = float(v["oz"]) * 1e-4
++	_ex = float(v["ex"]) * 1e-4
++	_ey = float(v["ey"]) * 1e-4
++	_cy = float(v["cy"]) * 1e-4
++	_dv = float(v["dv"]) * 0.01
++	if v.has("yx"):
++		_yx = float(v["yx"]) * 1e-4
++	_kalca = (g.call("Hip") as Vector3).y
++	_boy = maxf((g.call("NeckTwist01") as Vector3).y - _kalca, 0.01)
++	var bx: float = ((g.call("NeckTwist01") as Vector3) - o).dot(on)
++	var by: float = (g.call("Head") as Vector3).y
++	var c := float(v["c"]) * 1e-4
++	var n: int = (v["xb"] as Array).size()
++	for i in 6:
++		_k.append(PackedFloat32Array())
++		_k[i].resize(n)
++	var yp := _kalca + 0.35 * _boy
++	for i in n:
++		var u := lerpf(U0, U1, float(i) / (n - 1))
++		var xb := float(v["xb"][i]) * 1e-4
++		var xf := float(v["xf"][i]) * 1e-4
++		var dc := -S * pow(clampf((_kalca + u * _boy - yp) / (by - yp), 0.0, 1.0), 1.35)
++		_k[0][i] = xb
++		_k[1][i] = clampf(lerpf((xb + xf) * 0.5, bx, smoothstep(0.6, 1.0, u)), xb + 0.3 * (xf - xb), xb + 0.75 * (xf - xb))
++		_k[2][i] = xf
++		_k[3][i] = float(v["db"][i]) * 1e-4
++		_k[4][i] = dc
++		_k[5][i] = lerpf(c * smoothstep(0.35, 0.72, u), dc, smoothstep(0.72, 1.05, u))
++	for nm: String in KEMIK:
++		var p: Vector3 = g.call(nm)
++		_tk[sk.find_bone(nm)] = on * -S + Vector3.UP * U if nm == "Head" else _vek(govde((p - o).dot(on), p.y, (p - o).dot(yan)))
++	return true
++
++
++func _vek(d: Vector2) -> Vector3:
++	return on * d.x + Vector3.UP * d.y
++
++
++## Gövdenin ötelemesi (öne, yukarı). x öne, y yukarı, z yana (model birimi)
++func govde(x: float, y: float, z: float) -> Vector2:
++	var u := (y - _kalca) / _boy
++	var n := _k[0].size() - 1
++	var kf := clampf((u - U0) / (U1 - U0), 0.0, 1.0) * n
++	var i := mini(int(kf), n - 1)
++	var f := kf - i
++	var xc := lerpf(_k[1][i], _k[1][i + 1], f)
++	var dc := lerpf(_k[4][i], _k[4][i + 1], f)
++	var d := 0.0
++	var t := 0.0
++	if x < xc:
++		t = clampf((xc - x) / (xc - lerpf(_k[0][i], _k[0][i + 1], f)), 0.0, 1.0)
++		d = lerpf(dc, lerpf(_k[3][i], _k[3][i + 1], f), 0.5 * (t + t * t * (3.0 - 2.0 * t)))
++	else:
++		var q := clampf((x - xc) / (lerpf(_k[2][i], _k[2][i + 1], f) - xc), 0.0, 1.0)
++		d = lerpf(dc, lerpf(_k[5][i], _k[5][i + 1], f), 0.5 * (q + q * q * (3.0 - 2.0 * q)))
++	# omuz başı koldan ayrılmaz: yana doğru eklemin sıfır ötelemesine iner (sırt yüzü hariç: kürek kemiği düzleşir)
++	var L := smoothstep(0.5 * _oz, _oz, absf(z)) * smoothstep(_ey - 14.0 * _b, _ey - 4.0 * _b, y) * (1.0 - smoothstep(0.35, 0.9, t))
++	return Vector2(d, U * smoothstep(0.25, 1.05, u)) * (1.0 - L)
++
++
++## Gövdenin arkasında mı (0 orta düzlem … 1 sırt yüzü)
++func _arka(x: float, y: float) -> float:
++	var n := _k[0].size() - 1
++	var kf := clampf(((y - _kalca) / _boy - U0) / (U1 - U0), 0.0, 1.0) * n
++	var i := mini(int(kf), n - 1)
++	var xc := lerpf(_k[1][i], _k[1][i + 1], kf - i)
++	return clampf((xc - x) / (xc - lerpf(_k[0][i], _k[0][i + 1], kf - i)), 0.0, 1.0)
++
++
++func _yuk_mu(x: float, wb: float) -> float:
++	return smoothstep(-1.5 * _b, 2.5 * _b, _yx - x) * (1.0 - smoothstep(0.2, 0.5, wb)) if _yx > -INF else 0.0
++
++
++## Köşenin ötelemesi: gövde alanı; kolda (wk) sıfır, koldan uzak pelerin/yen gövdeyle; başta (wb) katı, çenenin altındaki sakal ve
++## duvak ucu göğse/sırta uyar
++func _kose(x: float, y: float, z: float, wb: float, wk: float) -> Vector2:
++	var d := govde(x, y, z)
++	if wk > 0.0:
++		var r := Vector2(maxf(_ey - y, 0.0), maxf(_ex - 6.0 * _b - x, 0.0)).length()
++		d *= 1.0 - wk * (1.0 - (smoothstep(14.0 * _b, 24.0 * _b, r) if absf(z) < _oz + 22.0 * _b else 0.0))
++	# YÜK: sert eşya alanla ezilmez, olduğu yerde kalır (hamalın dürülü yatağı mercek, sipahinin kalkanı yassı oluyordu)
++	d *= 1.0 - _yuk_mu(x, wb)
++	if wb > 0.0:
++		# çenenin üstünde yarı ağırlıklı saç bütünüyle kafayla. Enseden inen duvağın dış katı kafaya zayıf bağlı: iç katıyla birlikte
++		# gitmezse astar dışarı çıkar (bizans_pecheli, börk yatırması)
++		var a := maxf(wb * smoothstep(_cy - 9.0 * _b, _cy, y), smoothstep(0.3, 0.6, wb) * smoothstep(_cy - 3.0 * _b, _cy + 6.0 * _b, y))
++		if _dv > 0.0:
++			a = maxf(a, _dv * smoothstep(0.0, 0.2, wb) * smoothstep(_cy - 14.0 * _b, _cy - 4.0 * _b, y) * smoothstep(0.45, 0.8, _arka(x, y)))
++		d = d.lerp(Vector2(-S, U), a)
++	return d
++
++
++## Dinlenme pozu: kemikler ötelenir, yönleri değişmez (klipler ve jestler yalnız dönüş yazar; Hip oynamaz)
++func iskelet(sk: Skeleton3D) -> void:
++	var yeni := {}
++	for i in sk.get_bone_count():
++		var p := sk.get_bone_parent(i)
++		if p < 0:
++			continue
++		var t: Vector3 = _tk.get(i, Vector3.ZERO)
++		if not _tk.has(i) and not _kol_koku(sk, i):
++			continue      # atasıyla birlikte gider (yüz, parmak...)
++		var dt := t - _ata(sk, p)
++		if dt.length() < 1e-6:
++			continue
++		var r := sk.get_bone_rest(i)
++		r.origin += sk.get_bone_global_rest(p).basis.orthonormalized().inverse() * dt
++		yeni[i] = r
++	for i: int in yeni:
++		sk.set_bone_rest(i, yeni[i])
++		sk.set_bone_pose_position(i, (yeni[i] as Transform3D).origin)
++
++
++static func _kol_koku(sk: Skeleton3D, i: int) -> bool:
++	return sk.get_bone_name(i).ends_with("Upperarm")
++
++
++## Kemiğin toplam ötelemesi: kendisinin ya da en yakın taşınan atasının (kol alt ağacı sıfır)
++func _ata(sk: Skeleton3D, i: int) -> Vector3:
++	while i >= 0:
++		if _tk.has(i):
++			return _tk[i]
++		if _kol_koku(sk, i):
++			return Vector3.ZERO
++		i = sk.get_bone_parent(i)
++	return Vector3.ZERO
++
++
++## Ağ köşeleri ve normalleri yerinde düzeltilir (GDeri._etek_kur; ağ uzayı, m: ağ → iskelet uzayı; sk ötelenmemiş olabilir, yalnız
++## kemik ağacına bakılır)
++func ag(sk: Skeleton3D, v: PackedVector3Array, nrm: PackedVector3Array, bo: PackedInt32Array, we: PackedFloat32Array, bone_of: Array, m: Transform3D,
++		ix: PackedInt32Array) -> void:
++	var bpv := bo.size() / maxi(v.size(), 1)
++	if bpv == 0:
++		return
++	var bas_i := sk.find_bone("Head")
++	var tur := PackedByteArray()      # bağ → 0 gövde, 1 baş alt ağacı, 2 kol
++	var tb: Array[Vector2] = []
++	for bi: int in bone_of:
++		var t := 0
++		var p := bi
++		while p >= 0 and t == 0:
++			t = 1 if p == bas_i else (2 if _kol_koku(sk, p) else 0)
++			p = sk.get_bone_parent(p)
++		tur.append(t)
++		var d := _ata(sk, bi) if bi >= 0 else Vector3.ZERO
++		tb.append(Vector2(d.dot(on), d.y))
++	var mi := m.affine_inverse().basis
++	var mn := m.basis.inverse().transposed()      # normal: ağ → iskelet uzayı
++	var mt := m.basis.transposed()
++	var alt := _kalca + U0 * _boy
++	var nv := nrm.size() == v.size()
++	var h := 0.5 * _b
++	# ASTAR: paltonun, pelerinin içe bakan yüzü sırtta biraz daha öne. Astarla dış yüzün üçgenleri ayrı bölünmüş; alan eğilince astar
++	# yer yer dış yüzü delip kara leke oluyordu (tolga2 paltosu; dizde eskiden de vardı). Köşe, bütün üçgenleri içe bakıyorsa astardır:
++	# etek ucunda ve kıvrımda dış yüzle ortak köşe yerinde kalır, dikiş açılmaz
++	var dis := {}
++	for t in range(0, ix.size() if nv else 0, 3):
++		var n := (v[ix[t + 1]] - v[ix[t]]).cross(v[ix[t + 2]] - v[ix[t]])
++		if n.dot(nrm[ix[t]] + nrm[ix[t + 1]] + nrm[ix[t + 2]]) < 0.0:
++			n = -n
++		if (mn * n).normalized().dot(on) < 0.15:
++			for j in 3:
++				dis[v[ix[t + j]]] = true
++	nv = nv and not ix.is_empty()
++	for k in v.size():
++		var wb := 0.0
++		var wk := 0.0
++		var top := Vector2.ZERO
++		for j in bpv:
++			var w := we[k * bpv + j]
++			if w <= 0.0:
++				continue
++			var b := bo[k * bpv + j]
++			if tur[b] == 1:
++				wb += w
++			elif tur[b] == 2:
++				wk += w
++			top += tb[b] * w
++		var p := m * v[k]
++		if p.y <= alt - 0.5 * _boy and top == Vector2.ZERO:
++			continue
++		var q := p - o
++		var x := q.dot(on)
++		var z := q.dot(yan)
++		var d := _kose(x, p.y, z, wb, wk)
++		var e := d - top
++		if nv and wk < 1.0 and not dis.has(v[k]):
++			var u := (p.y - _kalca) / _boy
++			var a := smoothstep(-1.0, -0.7, u) * lerpf(1.0, smoothstep(0.0, 2.0 * _b, absf(d.x)), smoothstep(0.8, 1.0, u))
++			a *= (1.0 - wk) * (1.0 - wb * smoothstep(_cy - 9.0 * _b, _cy, p.y)) * smoothstep(0.45, 0.8, _arka(x, p.y)) * (1.0 - _yuk_mu(x, wb))
++			e.x += ASTAR * _b * a * smoothstep(0.2, 0.6, (mn * nrm[k]).normalized().dot(on))
++		if absf(e.x) + absf(e.y) > 1e-6:
++			v[k] = v[k] + mi * _vek(e)
++		if nv and d != Vector2.ZERO and wb * smoothstep(_cy - 9.0 * _b, _cy, p.y) < 0.999:
++			# normal alanın eğimiyle döner: n' = J^-T n
++			var gx := (_kose(x + h, p.y, z, wb, wk) - d) / h
++			var gy := (_kose(x, p.y + h, z, wb, wk) - d) / h
++			var gz := (_kose(x, p.y, z + h, wb, wk) - d) / h
++			var n := mn * nrm[k]
++			var J := Basis(Vector3(1.0 + gx.x, gx.y, 0.0), Vector3(gy.x, 1.0 + gy.y, 0.0), Vector3(gz.x, gz.y, 1.0))      # sütunlar: ∂/∂x, ∂/∂y, ∂/∂z
++			var nn := J.inverse().transposed() * Vector3(n.dot(on), n.y, n.dot(yan))
++			nrm[k] = (mt * (on * nn.x + Vector3.UP * nn.y + yan * nn.z)).normalized()
+diff -ruN -x __pycache__ -x '*.uid' -x '*.import' birZ/scripts/npc/g_deri_durus_veri.gd dikK/scripts/npc/g_deri_durus_veri.gd
+--- birZ/scripts/npc/g_deri_durus_veri.gd	1970-01-01 00:00:00.000000000 +0000
++++ dikK/scripts/npc/g_deri_durus_veri.gd	2026-12-23 12:32:20.660494819 +0000
+@@ -0,0 +1,164 @@
++extends RefCounted
++## ÜRETİLDİ: tools/model/durus_olc.py (158 kadro modelinin oyundaki ağından ölçü). Elle düzenleme; aracı koşun. Birim 1e-4 model birimi.
++## s: kafanın geri, u: yukarı taşınması; c: göğsün açılması; xb/xf: gövdenin arka/ön yüzü (Spine02'den öne), db: sırtın öne itişi (15 düğüm,
++## kalça -0,5 … boyun kökü 1,25); oz ex ey: omuz eklemi (yana, öne, yukarı); cy: çene altı; dv: enseden inen duvak (%); yx: sırttaki sert yükün başladığı yer (varsa); cm: 1 cm (1e-6); im: Head ve Spine02 yüksekliği (bayat veri denetimi)
++const M := {
++	"ajan": {"s": 346, "u": 53, "c": 44, "oz": 1398, "ex": -128, "ey": 7378, "cy": 8158, "dv": 0, "cm": 5292, "im": [7805, 6401], "xb": [-828, -828, -828, -828, -828, -837, -884, -957, -1018, -1060, -1121, -1188, -1162, -930, -795], "xf": [503, 503, 503, 503, 503, 526, 602, 665, 722, 751, 757, 684, 564, 368, 293], "db": [0, 1, 4, 6, 8, 10, 12, 14, 12, -6, -18, -5, -59, -215, -341]},
++	"aksemseddin": {"s": 198, "u": 49, "c": 10, "oz": 1406, "ex": -156, "ey": 6970, "cy": 7497, "dv": 0, "cm": 4944, "im": [7292, 5921], "xb": [-1332, -1332, -1332, -1332, -1332, -1338, -1374, -1425, -1451, -1456, -1459, -1444, -1373, -1102, -1005], "xf": [900, 900, 900, 900, 900, 855, 863, 929, 903, 838, 755, 737, 929, 892, 858], "db": [0, 20, 48, 77, 101, 127, 157, 188, 216, 235, 237, 212, 105, -72, -188]},
++	"arkeolog_3024": {"s": 422, "u": 56, "c": 11, "oz": 1274, "ex": -108, "ey": 7842, "cy": 9065, "dv": 0, "cm": 5569, "im": [8214, 6756], "yx": -1443, "xb": [-876, -876, -876, -876, -876, -884, -928, -1172, -1443, -1443, -1443, -1443, -1443, -1389, -1327], "xf": [494, 494, 494, 494, 494, 771, 807, 827, 906, 799, 740, 639, 499, 412, 403], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -17]},
++	"asir": {"s": 329, "u": 56, "c": 40, "oz": 1291, "ex": -237, "ey": 8011, "cy": 8761, "dv": 0, "cm": 5569, "im": [8363, 6967], "xb": [-1092, -1092, -1092, -1092, -1092, -1162, -1149, -1217, -1255, -1253, -1232, -1231, -1175, -944, -838], "xf": [720, 720, 720, 720, 720, 729, 746, 820, 890, 838, 697, 560, 417, 253, 242], "db": [0, 34, 83, 132, 169, 205, 245, 286, 324, 343, 339, 319, 233, 77, -34]},
++	"asker_yeniceri": {"s": 271, "u": 45, "c": 9, "oz": 1443, "ex": -210, "ey": 6767, "cy": 7089, "dv": 0, "cm": 4518, "im": [7175, 5718], "xb": [-1217, -1217, -1217, -1217, -1217, -1144, -1212, -1294, -1355, -1385, -1432, -1509, -1509, -1388, -1324], "xf": [848, 848, 848, 848, 848, 877, 1005, 1010, 1025, 907, 837, 757, 551, 392, 348], "db": [0, 27, 66, 106, 138, 174, 215, 253, 265, 252, 268, 312, 301, 224, 162]},
++	"asker_yeniceri_mavi": {"s": 395, "u": 49, "c": 10, "oz": 1408, "ex": -32, "ey": 7378, "cy": 8054, "dv": 100, "cm": 4942, "im": [7790, 6478], "xb": [-952, -952, -952, -952, -952, -904, -939, -1508, -1508, -1508, -1508, -1508, -1508, -1285, -893], "xf": [688, 688, 688, 688, 688, 699, 763, 776, 803, 779, 783, 682, 576, 371, 314], "db": [0, 34, 84, 134, 175, 221, 273, 327, 378, 411, 420, 420, 364, 155, -97]},
++	"asker_yeniceri_yesil": {"s": 245, "u": 50, "c": 20, "oz": 1425, "ex": -168, "ey": 7378, "cy": 8087, "dv": 0, "cm": 4964, "im": [7760, 6442], "xb": [-1216, -1216, -1216, -1216, -1216, -1175, -1109, -1190, -1167, -1284, -1328, -1349, -1320, -1106, -973], "xf": [635, 635, 635, 635, 635, 648, 690, 723, 713, 719, 684, 604, 465, 231, 153], "db": [0, 3, 6, 10, 13, 17, 21, 24, 21, 13, 15, 20, -43, -191, -245]},
++	"astronot": {"s": 319, "u": 56, "c": 11, "oz": 1408, "ex": -172, "ey": 8045, "cy": 8597, "dv": 0, "cm": 5569, "im": [8394, 6883], "yx": -1337, "xb": [-958, -958, -958, -958, -958, -1337, -1337, -1337, -1337, -1337, -1337, -1337, -1337, -1337, -1337], "xf": [641, 641, 641, 641, 641, 690, 781, 755, 799, 823, 824, 790, 687, 621, 496], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
++	"azap": {"s": 295, "u": 51, "c": 25, "oz": 1498, "ex": -153, "ey": 7740, "cy": 8258, "dv": 0, "cm": 5093, "im": [8088, 6700], "xb": [-951, -951, -951, -951, -951, -895, -850, -945, -1071, -1080, -1149, -1207, -1190, -923, -767], "xf": [794, 794, 794, 794, 794, 778, 867, 890, 890, 869, 830, 757, 602, 328, 216], "db": [0, 26, 63, 101, 130, 161, 195, 227, 232, 218, 238, 273, 212, 36, -109]},
++	"azap2": {"s": 364, "u": 51, "c": 25, "oz": 1498, "ex": -153, "ey": 7740, "cy": 8258, "dv": 0, "cm": 5093, "im": [8088, 6700], "xb": [-951, -951, -951, -951, -951, -895, -850, -945, -1071, -1080, -1149, -1207, -1190, -923, -767], "xf": [794, 794, 794, 794, 794, 778, 867, 890, 890, 869, 830, 757, 602, 328, 216], "db": [0, 25, 62, 98, 128, 162, 200, 236, 245, 233, 254, 289, 228, 52, -93]},
++	"balikci": {"s": 219, "u": 52, "c": 11, "oz": 1495, "ex": -113, "ey": 7345, "cy": 7969, "dv": 0, "cm": 5180, "im": [7719, 6360], "xb": [-1037, -1037, -1037, -1037, -1037, -997, -987, -1173, -1255, -1284, -1321, -1431, -1403, -1084, -980], "xf": [676, 676, 676, 676, 676, 688, 808, 878, 903, 876, 820, 777, 713, 335, 155], "db": [0, 15, 36, 57, 75, 94, 117, 135, 124, 87, 96, 146, 79, -113, -219]},
++	"baltaoglu": {"s": 326, "u": 53, "c": 12, "oz": 1387, "ex": -150, "ey": 7378, "cy": 8307, "dv": 0, "cm": 5281, "im": [7788, 6320], "xb": [-1187, -1187, -1187, -1187, -1187, -1164, -1159, -1233, -1260, -1324, -1366, -1385, -1395, -1162, -1048], "xf": [826, 826, 826, 826, 826, 849, 920, 964, 935, 907, 885, 759, 549, 339, 273], "db": [0, 6, 15, 24, 31, 39, 48, 56, 51, 42, 53, 72, 23, -119, -234]},
++	"biz_cocuk": {"s": 373, "u": 54, "c": 64, "oz": 1288, "ex": -81, "ey": 7163, "cy": 7565, "dv": 0, "cm": 5412, "im": [7577, 6168], "xb": [-808, -808, -808, -808, -808, -696, -689, -788, -792, -848, -863, -886, -889, -778, -726], "xf": [799, 799, 799, 799, 799, 856, 911, 850, 830, 820, 786, 701, 609, 273, 145], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -6, -12, -5, -26, -93, -147]},
++	"biz_erkek": {"s": 327, "u": 53, "c": 11, "oz": 1395, "ex": -59, "ey": 7581, "cy": 8280, "dv": 0, "cm": 5298, "im": [8011, 6550], "xb": [-1553, -1553, -1553, -1553, -1553, -1553, -1553, -1553, -1553, -1553, -1553, -1553, -1553, -1366, -1290], "xf": [776, 776, 776, 776, 776, 741, 723, 806, 798, 782, 750, 718, 640, 475, 375], "db": [0, 55, 135, 216, 269, 306, 341, 377, 411, 434, 440, 440, 393, 281, 196]},
++	"biz_erkek2": {"s": 307, "u": 55, "c": 11, "oz": 1276, "ex": -140, "ey": 7735, "cy": 8506, "dv": 0, "cm": 5481, "im": [8127, 6677], "xb": [-1518, -1518, -1518, -1518, -1518, -1518, -1518, -1518, -1518, -1518, -1518, -1518, -1518, -1274, -1135], "xf": [937, 937, 937, 937, 937, 956, 906, 973, 976, 940, 891, 839, 730, 600, 568], "db": [0, 70, 172, 274, 336, 368, 393, 418, 442, 457, 462, 462, 401, 244, 113]},
++	"biz_erkek3": {"s": 188, "u": 55, "c": 18, "oz": 1369, "ex": -50, "ey": 7910, "cy": 8518, "dv": 0, "cm": 5548, "im": [8347, 6865], "xb": [-1280, -1280, -1280, -1280, -1280, -1334, -1445, -1485, -1383, -1483, -1438, -1477, -1517, -1235, -1139], "xf": [874, 874, 874, 874, 874, 861, 851, 846, 869, 845, 795, 721, 544, 669, 681], "db": [0, 35, 86, 136, 178, 225, 278, 330, 380, 405, 404, 423, 382, 227, 108]},
++	"biz_erkek4": {"s": 209, "u": 56, "c": 49, "oz": 1342, "ex": -133, "ey": 7898, "cy": 8603, "dv": 0, "cm": 5569, "im": [8265, 6795], "xb": [-943, -943, -943, -943, -943, -874, -815, -919, -1061, -1076, -1110, -1138, -1104, -890, -789], "xf": [849, 849, 849, 849, 849, 850, 877, 913, 889, 838, 760, 672, 547, 350, 257], "db": [0, 6, 15, 24, 32, 40, 50, 57, 52, 41, 50, 61, -3, -144, -209]},
++	"biz_kadin": {"s": 285, "u": 54, "c": 25, "oz": 1143, "ex": -71, "ey": 7729, "cy": 8326, "dv": 0, "cm": 5426, "im": [8143, 6774], "xb": [-1050, -1050, -1050, -1050, -1050, -1113, -1180, -1332, -1386, -1338, -1312, -1285, -1220, -1101, -1106], "xf": [753, 753, 753, 753, 753, 723, 704, 699, 717, 789, 798, 799, 773, 501, 407], "db": [0, 16, 38, 61, 80, 101, 125, 149, 163, 150, 120, 81, 12, -63, -90]},
++	"biz_kadin2": {"s": 138, "u": 56, "c": 28, "oz": 1331, "ex": -147, "ey": 7898, "cy": 8502, "dv": 0, "cm": 5560, "im": [8312, 6967], "xb": [-1044, -1044, -1044, -1044, -1044, -930, -774, -1334, -1370, -1258, -1246, -1381, -1359, -1122, -1057], "xf": [837, 837, 837, 837, 837, 792, 737, 777, 838, 874, 863, 688, 432, 373, 347], "db": [0, 14, 34, 54, 70, 89, 110, 131, 127, 83, 77, 130, 93, -48, -138]},
++	"biz_kadin3": {"s": 335, "u": 55, "c": 18, "oz": 1147, "ex": -242, "ey": 7898, "cy": 8643, "dv": 0, "cm": 5538, "im": [8220, 6926], "xb": [-1392, -1392, -1392, -1392, -1392, -1399, -1406, -1427, -1438, -1514, -1650, -1651, -1667, -1435, -1349], "xf": [856, 856, 856, 856, 856, 817, 744, 620, 645, 715, 715, 644, 520, 409, 389], "db": [0, 21, 51, 82, 104, 123, 143, 159, 147, 137, 173, 204, 155, 21, -80]},
++	"biz_kesis": {"s": 328, "u": 55, "c": 18, "oz": 1300, "ex": -132, "ey": 7638, "cy": 8568, "dv": 0, "cm": 5465, "im": [8080, 6562], "xb": [-1019, -1019, -1019, -1019, -1019, -977, -912, -1065, -1273, -1256, -1236, -1253, -1345, -1167, -1107], "xf": [861, 861, 861, 861, 861, 792, 802, 800, 808, 938, 1005, 1059, 1186, 1089, 1045], "db": [0, 12, 29, 46, 60, 76, 94, 113, 127, 126, 118, 144, 149, 69, -6]},
++	"biz_mizrakci": {"s": 338, "u": 52, "c": 10, "oz": 1447, "ex": -55, "ey": 7740, "cy": 8185, "dv": 0, "cm": 5163, "im": [8085, 6700], "xb": [-1113, -1113, -1113, -1113, -1113, -1090, -1050, -1182, -1282, -1371, -1427, -1457, -1530, -1227, -1070], "xf": [696, 696, 696, 696, 696, 681, 797, 864, 855, 820, 783, 733, 662, 459, 374], "db": [0, 34, 83, 132, 172, 217, 268, 316, 345, 358, 381, 424, 392, 220, 65]},
++	"biz_muhafiz": {"s": 321, "u": 51, "c": 10, "oz": 1440, "ex": -170, "ey": 7581, "cy": 8335, "dv": 0, "cm": 5091, "im": [7912, 6523], "xb": [-985, -985, -985, -985, -985, -968, -965, -1363, -1563, -1563, -1563, -1563, -1563, -1434, -1205], "xf": [795, 795, 795, 795, 795, 853, 933, 938, 950, 940, 956, 788, 702, 397, 321], "db": [0, 32, 78, 125, 163, 206, 255, 305, 352, 383, 392, 392, 360, 238, 91]},
++	"biz_okcu": {"s": 266, "u": 51, "c": 10, "oz": 1464, "ex": -137, "ey": 7694, "cy": 8210, "dv": 0, "cm": 5079, "im": [8066, 6664], "yx": -1243, "xb": [-1046, -1046, -1046, -1046, -1046, -1243, -1243, -1243, -1243, -1243, -1243, -1243, -1243, -1059, -861], "xf": [774, 774, 774, 774, 774, 809, 860, 857, 905, 897, 872, 782, 586, 372, 297], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -53, -266]},
++	"biz_papaz": {"s": 319, "u": 50, "c": 10, "oz": 1262, "ex": -108, "ey": 7146, "cy": 7610, "dv": 0, "cm": 5046, "im": [7551, 6034], "xb": [-1451, -1451, -1451, -1451, -1451, -1438, -1437, -1481, -1502, -1498, -1465, -1431, -1344, -1112, -1019], "xf": [875, 875, 875, 875, 875, 846, 868, 921, 970, 925, 835, 790, 918, 889, 858], "db": [0, 57, 140, 223, 275, 303, 326, 349, 370, 375, 353, 305, 195, 34, -70]},
++	"biz_saray_1": {"s": 340, "u": 53, "c": 20, "oz": 1382, "ex": -102, "ey": 7570, "cy": 8127, "dv": 0, "cm": 5265, "im": [7963, 6593], "xb": [-1079, -1079, -1079, -1079, -1079, -1016, -1002, -1247, -1305, -1307, -1299, -1298, -1271, -980, -851], "xf": [728, 728, 728, 728, 728, 749, 825, 886, 888, 835, 765, 688, 580, 371, 288], "db": [0, 26, 65, 103, 134, 169, 210, 251, 290, 313, 316, 307, 220, 36, -101]},
++	"biz_saray_2": {"s": 228, "u": 55, "c": 25, "oz": 1493, "ex": -146, "ey": 7785, "cy": 8524, "dv": 0, "cm": 5487, "im": [8117, 6854], "xb": [-1006, -1006, -1006, -1006, -1006, -936, -953, -1050, -1169, -1221, -1271, -1294, -1273, -1018, -917], "xf": [864, 864, 864, 864, 864, 886, 962, 915, 928, 945, 884, 827, 650, 398, 317], "db": [0, 38, 94, 150, 185, 206, 224, 239, 238, 233, 248, 262, 194, 36, -79]},
++	"bizans_pecheli": {"s": 399, "u": 56, "c": 29, "oz": 1042, "ex": -174, "ey": 7910, "cy": 8480, "dv": 100, "cm": 5569, "im": [8318, 7091], "xb": [-1455, -1455, -1455, -1455, -1455, -1434, -1404, -1365, -1350, -1361, -1365, -1332, -1215, -1142, -1129], "xf": [851, 851, 851, 851, 851, 793, 715, 751, 736, 778, 854, 741, 470, 231, 121], "db": [0, 73, 180, 287, 346, 360, 360, 359, 358, 358, 351, 306, 220, 152, 127]},
++	"buro_cemal": {"s": 446, "u": 56, "c": 34, "oz": 1595, "ex": -154, "ey": 7898, "cy": 8639, "dv": 0, "cm": 5569, "im": [8281, 6714], "xb": [-875, -875, -875, -875, -875, -878, -981, -1042, -1138, -1195, -1256, -1318, -1340, -990, -809], "xf": [589, 589, 589, 589, 589, 708, 784, 871, 886, 878, 833, 746, 615, 408, 318], "db": [0, 10, 24, 38, 49, 62, 77, 89, 77, 51, 64, 108, 48, -167, -345]},
++	"buro_hatice": {"s": 322, "u": 53, "c": 53, "oz": 1125, "ex": -29, "ey": 7378, "cy": 7999, "dv": 0, "cm": 5265, "im": [7814, 6528], "xb": [-937, -937, -937, -937, -937, -830, -732, -824, -831, -872, -899, -916, -911, -821, -772], "xf": [750, 750, 750, 750, 750, 717, 708, 864, 834, 875, 870, 715, 580, 487, 437], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -4, -8, -5, -26, -84, -131]},
++	"buro_memur": {"s": 431, "u": 55, "c": 61, "oz": 1289, "ex": -107, "ey": 7898, "cy": 8438, "dv": 0, "cm": 5465, "im": [8281, 6786], "xb": [-944, -944, -944, -944, -944, -918, -885, -883, -901, -972, -1055, -1107, -1127, -928, -786], "xf": [795, 795, 795, 795, 795, 789, 787, 792, 713, 712, 670, 668, 614, 349, 255], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -13, -26, -8, -35, -165, -286]},
++	"buro_memure": {"s": 186, "u": 54, "c": 62, "oz": 1068, "ex": -138, "ey": 7740, "cy": 8246, "dv": 0, "cm": 5352, "im": [8049, 6700], "xb": [-879, -879, -879, -879, -879, -824, -817, -801, -839, -870, -927, -974, -966, -747, -652], "xf": [636, 636, 636, 636, 636, 684, 686, 647, 701, 774, 755, 706, 622, 225, 131], "db": [0, 3, 8, 13, 16, 16, 16, 16, 12, -2, -7, 13, -24, -147, -186]},
++	"buro_nuran": {"s": 174, "u": 54, "c": 65, "oz": 1004, "ex": -88, "ey": 7785, "cy": 8439, "dv": 0, "cm": 5444, "im": [8204, 6935], "xb": [-837, -837, -837, -837, -837, -721, -600, -569, -646, -756, -872, -967, -1007, -922, -875], "xf": [691, 691, 691, 691, 691, 640, 565, 608, 671, 773, 875, 728, 514, 399, 332], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -24, -47, -14, 9, -36, -80]},
++	"buro_riza": {"s": 411, "u": 56, "c": 22, "oz": 1577, "ex": -238, "ey": 7898, "cy": 8708, "dv": 0, "cm": 5554, "im": [8220, 6786], "xb": [-1003, -1003, -1003, -1003, -1003, -1015, -1069, -1155, -1246, -1313, -1374, -1411, -1355, -1032, -894], "xf": [711, 711, 711, 711, 711, 755, 810, 865, 936, 938, 866, 734, 522, 274, 212], "db": [0, 16, 38, 61, 80, 101, 125, 145, 144, 135, 154, 168, 69, -141, -291]},
++	"buro_sabri": {"s": 274, "u": 53, "c": 11, "oz": 1448, "ex": -270, "ey": 7349, "cy": 8177, "dv": 0, "cm": 5284, "im": [7793, 6376], "xb": [-980, -980, -980, -980, -980, -986, -1056, -1152, -1242, -1292, -1345, -1382, -1374, -1131, -1012], "xf": [764, 764, 764, 764, 764, 798, 860, 925, 1001, 964, 887, 789, 664, 439, 361], "db": [0, 35, 86, 137, 172, 201, 230, 257, 264, 259, 276, 301, 245, 92, -28]},
++	"cavus": {"s": 278, "u": 45, "c": 9, "oz": 1271, "ex": -88, "ey": 6789, "cy": 7142, "dv": 0, "cm": 4495, "im": [7138, 5862], "xb": [-1011, -1011, -1011, -1011, -1011, -1015, -1051, -1033, -1089, -1169, -1213, -1228, -1190, -1016, -910], "xf": [622, 622, 622, 622, 622, 699, 800, 822, 848, 842, 791, 697, 564, 321, 241], "db": [0, 23, 57, 90, 117, 148, 184, 216, 235, 246, 264, 269, 211, 87, -9]},
++	"cayci": {"s": 361, "u": 53, "c": 35, "oz": 1348, "ex": -99, "ey": 7378, "cy": 8156, "dv": 0, "cm": 5335, "im": [7879, 6360], "xb": [-856, -856, -856, -856, -856, -834, -882, -869, -840, -1171, -1448, -1382, -1329, -1157, -1067], "xf": [560, 560, 560, 560, 560, 614, 747, 778, 786, 782, 711, 657, 550, 420, 372], "db": [0, 20, 49, 77, 101, 127, 158, 182, 158, 136, 179, 180, 94, -27, -116]},
++	"cemil": {"s": 405, "u": 51, "c": 10, "oz": 1510, "ex": -215, "ey": 7134, "cy": 7509, "dv": 0, "cm": 5064, "im": [7546, 5839], "xb": [-1575, -1575, -1575, -1575, -1575, -1577, -1611, -1663, -1705, -1683, -1663, -1647, -1567, -1277, -1133], "xf": [751, 751, 751, 751, 751, 870, 1011, 1043, 1041, 1049, 932, 757, 568, 474, 366], "db": [0, 69, 170, 270, 331, 358, 377, 397, 411, 408, 391, 357, 240, 39, -105]},
++	"ceneviz_asker": {"s": 378, "u": 51, "c": 10, "oz": 1680, "ex": -86, "ey": 7573, "cy": 8176, "dv": 0, "cm": 5083, "im": [7964, 6546], "xb": [-1066, -1066, -1066, -1066, -1066, -1041, -1052, -1164, -1324, -1440, -1525, -1573, -1572, -1278, -1132], "xf": [816, 816, 816, 816, 816, 839, 836, 957, 1028, 986, 904, 851, 770, 502, 493], "db": [0, 35, 86, 138, 180, 227, 281, 329, 349, 352, 382, 420, 358, 174, 28]},
++	"ceneviz_tuccar": {"s": 96, "u": 55, "c": 23, "oz": 1245, "ex": -155, "ey": 7898, "cy": 8418, "dv": 0, "cm": 5483, "im": [8269, 6795], "xb": [-967, -967, -967, -967, -967, -924, -854, -1193, -1602, -1596, -1543, -1505, -1443, -1037, -796], "xf": [586, 586, 586, 586, 586, 557, 592, 558, 568, 625, 639, 536, 389, 354, 323], "db": [0, 32, 79, 125, 163, 206, 255, 305, 352, 368, 346, 313, 193, -61, -96]},
++	"cengiz": {"s": 224, "u": 53, "c": 11, "oz": 1522, "ex": -31, "ey": 7547, "cy": 8039, "dv": 0, "cm": 5329, "im": [7917, 6422], "xb": [-1287, -1287, -1287, -1287, -1287, -1300, -1293, -1252, -1279, -1422, -1517, -1458, -1592, -1315, -1207], "xf": [1014, 1014, 1014, 1014, 1014, 1007, 1070, 1153, 1240, 1254, 1212, 1097, 930, 634, 535], "db": [0, 22, 55, 87, 114, 144, 178, 207, 215, 224, 240, 263, 246, 114, -10]},
++	"curie": {"s": 316, "u": 54, "c": 64, "oz": 1089, "ex": -133, "ey": 7898, "cy": 8327, "dv": 0, "cm": 5428, "im": [8170, 6922], "xb": [-1058, -1058, -1058, -1058, -1058, -931, -751, -750, -834, -902, -947, -984, -942, -737, -655], "xf": [871, 871, 871, 871, 871, 793, 654, 633, 727, 813, 805, 563, 345, 102, -4], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -9, -18, -20, -83, -216, -308]},
++	"deniz": {"s": 145, "u": 55, "c": 66, "oz": 1027, "ex": -78, "ey": 7785, "cy": 8478, "dv": 0, "cm": 5458, "im": [8138, 6808], "xb": [-964, -964, -964, -964, -964, -880, -793, -724, -696, -766, -1043, -1419, -1100, -818, -744], "xf": [511, 511, 511, 511, 511, 527, 649, 685, 706, 684, 618, 480, 312, 163, 76], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -84, -133, -24, -16, -93, -91]},
++	"dervis": {"s": 399, "u": 50, "c": 10, "oz": 1480, "ex": -166, "ey": 6982, "cy": 7781, "dv": 0, "cm": 4993, "im": [7393, 6010], "xb": [-1205, -1205, -1205, -1205, -1205, -1213, -1286, -1353, -1412, -1416, -1412, -1371, -1302, -1102, -992], "xf": [649, 649, 649, 649, 649, 685, 781, 781, 861, 751, 706, 605, 460, 248, 184], "db": [0, 32, 79, 126, 164, 207, 257, 307, 355, 385, 382, 343, 248, 103, -2]},
++	"deveci": {"s": 351, "u": 52, "c": 10, "oz": 1323, "ex": -167, "ey": 7191, "cy": 7829, "dv": 0, "cm": 5159, "im": [7631, 6109], "xb": [-1292, -1292, -1292, -1292, -1292, -1265, -1261, -1400, -1447, -1454, -1479, -1486, -1456, -1275, -1163], "xf": [677, 677, 677, 677, 677, 662, 872, 847, 758, 731, 724, 676, 591, 382, 279], "db": [0, 12, 28, 45, 59, 74, 92, 109, 119, 123, 132, 133, 74, -52, -153]},
++	"diyojen": {"s": 303, "u": 56, "c": 21, "oz": 1171, "ex": -62, "ey": 8000, "cy": 8730, "dv": 0, "cm": 5569, "im": [8401, 6856], "xb": [-1295, -1295, -1295, -1295, -1295, -1282, -1288, -1323, -1337, -1388, -1365, -1383, -1296, -1058, -927], "xf": [876, 876, 876, 876, 876, 805, 931, 970, 949, 890, 861, 708, 682, 695, 662], "db": [0, 26, 65, 104, 135, 171, 211, 252, 290, 311, 313, 294, 195, 22, -103]},
++	"dragan": {"s": 418, "u": 53, "c": 13, "oz": 1444, "ex": -131, "ey": 7664, "cy": 8182, "dv": 0, "cm": 5330, "im": [8042, 6561], "xb": [-1174, -1174, -1174, -1174, -1174, -1147, -1122, -1207, -1308, -1390, -1427, -1447, -1445, -1260, -1143], "xf": [908, 908, 908, 908, 908, 889, 884, 938, 933, 880, 825, 651, 670, 306, 67], "db": [0, 26, 64, 101, 132, 167, 206, 243, 267, 280, 297, 312, 270, 148, 43]},
++	"ece": {"s": 238, "u": 55, "c": 43, "oz": 1003, "ex": -104, "ey": 7842, "cy": 8362, "dv": 0, "cm": 5455, "im": [8199, 6865], "xb": [-921, -921, -921, -921, -921, -829, -719, -625, -605, -876, -1308, -1305, -1227, -1212, -1167], "xf": [654, 654, 654, 654, 654, 645, 642, 769, 962, 946, 871, 745, 613, 489, 305], "db": [0, 9, 23, 36, 47, 60, 74, 85, 74, 63, 91, 92, 48, 10, -16]},
++	"edirneli_kadin": {"s": 205, "u": 54, "c": 11, "oz": 1190, "ex": -34, "ey": 7842, "cy": 8242, "dv": 0, "cm": 5435, "im": [8256, 6838], "xb": [-1221, -1221, -1221, -1221, -1221, -1143, -1064, -1244, -1239, -1489, -1639, -1635, -1548, -723, 9], "xf": [725, 725, 725, 725, 725, 706, 696, 743, 764, 816, 793, 802, 738, 338, 662], "db": [0, 20, 50, 80, 104, 132, 163, 188, 183, 190, 275, 375, 267, -190, -205]},
++	"edison": {"s": 425, "u": 55, "c": 29, "oz": 1354, "ex": -197, "ey": 7921, "cy": 8403, "dv": 0, "cm": 5507, "im": [8263, 6854], "xb": [-1210, -1210, -1210, -1210, -1210, -1193, -1208, -1289, -1313, -1357, -1374, -1414, -1398, -1155, -1046], "xf": [658, 658, 658, 658, 658, 824, 872, 865, 827, 786, 725, 586, 382, 219, 184], "db": [0, 16, 39, 62, 81, 103, 127, 150, 159, 156, 164, 182, 122, -30, -146]},
++	"einstein": {"s": 256, "u": 54, "c": 31, "oz": 1498, "ex": -151, "ey": 7785, "cy": 8211, "dv": 0, "cm": 5424, "im": [8116, 6641], "xb": [-1040, -1040, -1040, -1040, -1040, -1123, -1102, -1182, -1199, -1203, -1206, -1214, -1160, -918, -822], "xf": [832, 832, 832, 832, 832, 886, 938, 1006, 984, 907, 793, 638, 517, 357, 326], "db": [0, 34, 83, 133, 168, 197, 228, 258, 286, 301, 307, 298, 213, 54, -55]},
++	"evliya": {"s": 294, "u": 54, "c": 21, "oz": 1323, "ex": -151, "ey": 7785, "cy": 8290, "dv": 0, "cm": 5424, "im": [8120, 6709], "xb": [-1193, -1193, -1193, -1193, -1193, -1201, -1247, -1331, -1380, -1400, -1414, -1439, -1408, -1105, -1011], "xf": [741, 741, 741, 741, 741, 734, 765, 876, 868, 824, 737, 577, 418, 170, 87], "db": [0, 22, 54, 85, 111, 141, 174, 207, 230, 239, 248, 254, 169, -14, -137]},
++	"fatih": {"s": 401, "u": 52, "c": 14, "oz": 1322, "ex": -76, "ey": 7569, "cy": 8081, "dv": 0, "cm": 5238, "im": [7922, 6601], "xb": [-1235, -1235, -1235, -1235, -1235, -1254, -1290, -1392, -1540, -1551, -1551, -1535, -1486, -1235, -1145], "xf": [745, 745, 745, 745, 745, 733, 788, 763, 707, 659, 590, 519, 407, 251, 208], "db": [0, 24, 58, 92, 120, 152, 188, 225, 260, 283, 286, 266, 174, 14, -94]},
++	"fesli_efendi": {"s": 261, "u": 54, "c": 61, "oz": 1141, "ex": -118, "ey": 7898, "cy": 8388, "dv": 0, "cm": 5434, "im": [8240, 6795], "xb": [-909, -909, -909, -909, -909, -871, -828, -799, -818, -891, -968, -1005, -964, -746, -632], "xf": [788, 788, 788, 788, 788, 786, 809, 819, 818, 798, 746, 674, 505, 311, 226], "db": [0, 13, 31, 50, 60, 63, 63, 61, 47, 27, 32, 43, -22, -170, -261]},
++	"firuz": {"s": 359, "u": 52, "c": 12, "oz": 1349, "ex": -182, "ey": 7434, "cy": 8026, "dv": 0, "cm": 5202, "im": [7743, 6435], "xb": [-1346, -1346, -1346, -1346, -1346, -1312, -1279, -1280, -1304, -1328, -1685, -1687, -1577, -1339, -1248], "xf": [720, 720, 720, 720, 720, 745, 794, 734, 688, 707, 647, 605, 492, 180, 110], "db": [0, 33, 82, 131, 171, 216, 267, 310, 279, 251, 340, 383, 269, 100, -5]},
++	"fotrlu_1920": {"s": 259, "u": 55, "c": 43, "oz": 1303, "ex": -231, "ey": 7898, "cy": 8469, "dv": 0, "cm": 5465, "im": [8199, 6818], "xb": [-1126, -1126, -1126, -1126, -1126, -1093, -1075, -1105, -1147, -1191, -1227, -1242, -1181, -917, -793], "xf": [621, 621, 621, 621, 621, 740, 779, 784, 784, 759, 689, 599, 481, 279, 223], "db": [0, 64, 157, 250, 302, 314, 314, 312, 299, 288, 297, 295, 202, 24, -103]},
++	"gagarin": {"s": 378, "u": 55, "c": 11, "oz": 1391, "ex": -100, "ey": 7867, "cy": 8483, "dv": 0, "cm": 5526, "im": [8249, 6764], "yx": -1378, "xb": [-1233, -1233, -1233, -1233, -1233, -1201, -1128, -1325, -1378, -1378, -1378, -1378, -1378, -1378, -1378], "xf": [658, 658, 658, 658, 658, 742, 774, 805, 807, 773, 726, 650, 550, 539, 539], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
++	"galata_balikci": {"s": 369, "u": 55, "c": 11, "oz": 1459, "ex": -133, "ey": 7774, "cy": 8341, "dv": 0, "cm": 5464, "im": [8212, 6666], "xb": [-1227, -1227, -1227, -1227, -1227, -1180, -1246, -1371, -1380, -1430, -1440, -1401, -1312, -1109, -1006], "xf": [1011, 1011, 1011, 1011, 1011, 1018, 1144, 1147, 1132, 1082, 982, 857, 719, 536, 461], "db": [0, 19, 47, 76, 99, 124, 154, 183, 208, 226, 225, 185, 80, -69, -171]},
++	"galata_ikiz": {"s": 198, "u": 54, "c": 18, "oz": 1417, "ex": -80, "ey": 7664, "cy": 8302, "dv": 0, "cm": 5372, "im": [8054, 6642], "xb": [-1022, -1022, -1022, -1022, -1022, -966, -970, -1118, -1305, -1334, -1360, -1339, -1283, -1101, -951], "xf": [672, 672, 672, 672, 672, 792, 901, 966, 925, 884, 816, 719, 538, 383, 348], "db": [0, 20, 49, 77, 101, 127, 158, 187, 210, 225, 232, 213, 134, -9, -129]},
++	"galata_noter": {"s": 397, "u": 55, "c": 23, "oz": 1326, "ex": -267, "ey": 7910, "cy": 8469, "dv": 0, "cm": 5530, "im": [8304, 6883], "xb": [-1208, -1208, -1208, -1208, -1208, -1204, -1277, -1368, -1466, -1486, -1486, -1475, -1446, -1170, -982], "xf": [716, 716, 716, 716, 716, 698, 765, 785, 776, 755, 689, 595, 469, 259, 195], "db": [0, 31, 76, 122, 159, 200, 248, 296, 342, 373, 379, 366, 280, 88, -75]},
++	"galata_sarapci": {"s": 322, "u": 54, "c": 11, "oz": 1336, "ex": -58, "ey": 7842, "cy": 8413, "dv": 0, "cm": 5407, "im": [8177, 6675], "xb": [-1551, -1551, -1551, -1551, -1551, -1439, -1329, -1486, -1501, -1480, -1456, -1408, -1275, -944, -795], "xf": [1099, 1099, 1099, 1099, 1099, 1233, 1397, 1442, 1383, 1272, 1146, 1016, 878, 543, 379], "db": [0, 55, 136, 217, 268, 298, 323, 349, 369, 370, 344, 279, 118, -118, -275]},
++	"galileo": {"s": 397, "u": 56, "c": 12, "oz": 1406, "ex": -120, "ey": 8011, "cy": 8401, "dv": 0, "cm": 5551, "im": [8258, 6863], "xb": [-1568, -1568, -1568, -1568, -1568, -1572, -1576, -1581, -1585, -1545, -1496, -1462, -1383, -1117, -980], "xf": [977, 977, 977, 977, 977, 949, 919, 894, 888, 851, 777, 661, 492, 486, 299], "db": [0, 78, 193, 308, 374, 398, 409, 420, 423, 400, 357, 306, 192, 5, -130]},
++	"giustiniani": {"s": 341, "u": 51, "c": 10, "oz": 1462, "ex": -65, "ey": 7663, "cy": 8403, "dv": 0, "cm": 5117, "im": [8100, 6721], "xb": [-1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1507], "xf": [589, 589, 589, 589, 589, 692, 719, 790, 860, 871, 854, 704, 642, 420, 347], "db": [0, 34, 83, 133, 173, 219, 271, 324, 375, 407, 417, 417, 417, 410, 396]},
++	"giustiniani2": {"s": 206, "u": 51, "c": 10, "oz": 1462, "ex": -65, "ey": 7663, "cy": 8403, "dv": 0, "cm": 5117, "im": [8100, 6721], "xb": [-1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1535, -1507], "xf": [589, 589, 589, 589, 589, 692, 719, 790, 860, 871, 854, 704, 642, 420, 347], "db": [0, 32, 80, 127, 166, 210, 260, 311, 359, 390, 399, 399, 399, 392, 378]},
++	"grant": {"s": 236, "u": 56, "c": 51, "oz": 1287, "ex": -47, "ey": 8102, "cy": 8642, "dv": 0, "cm": 5569, "im": [8463, 6999], "xb": [-949, -949, -949, -949, -949, -886, -840, -931, -978, -1046, -1094, -1142, -1124, -906, -810], "xf": [839, 839, 839, 839, 839, 851, 865, 895, 894, 855, 766, 675, 548, 485, 488], "db": [0, 11, 28, 44, 58, 73, 90, 104, 99, 83, 97, 123, 71, -66, -169]},
++	"gurani": {"s": 274, "u": 54, "c": 15, "oz": 1355, "ex": -95, "ey": 7694, "cy": 8362, "dv": 0, "cm": 5354, "im": [8074, 6673], "xb": [-1421, -1421, -1421, -1421, -1421, -1419, -1444, -1473, -1506, -1497, -1477, -1443, -1366, -1127, -1038], "xf": [803, 803, 803, 803, 803, 803, 822, 823, 820, 773, 703, 583, 401, 164, 78], "db": [0, 22, 55, 87, 114, 144, 178, 213, 244, 257, 241, 200, 93, -68, -172]},
++	"hacli_sovalye": {"s": 308, "u": 53, "c": 12, "oz": 1446, "ex": -14, "ey": 7955, "cy": 8664, "dv": 0, "cm": 5304, "im": [8383, 6892], "xb": [-1085, -1085, -1085, -1085, -1085, -1043, -1024, -1228, -1357, -1402, -1432, -1431, -1392, -1219, -1116], "xf": [742, 742, 742, 742, 742, 770, 784, 876, 882, 851, 803, 704, 581, 388, 331], "db": [0, 30, 74, 118, 154, 195, 241, 287, 324, 349, 365, 361, 298, 176, 81]},
++	"halil": {"s": 259, "u": 51, "c": 10, "oz": 1272, "ex": -174, "ey": 7378, "cy": 7815, "dv": 0, "cm": 5099, "im": [7709, 6397], "xb": [-1515, -1515, -1515, -1515, -1515, -1530, -1571, -1635, -1659, -1716, -1716, -1716, -1716, -1606, -1469], "xf": [798, 798, 798, 798, 798, 816, 831, 858, 867, 852, 792, 672, 510, 448, 448], "db": [0, 26, 63, 101, 132, 166, 206, 245, 282, 308, 317, 317, 289, 200, 103]},
++	"halil2": {"s": 259, "u": 51, "c": 10, "oz": 1272, "ex": -174, "ey": 7378, "cy": 7815, "dv": 0, "cm": 5099, "im": [7709, 6397], "xb": [-1515, -1515, -1515, -1515, -1515, -1530, -1571, -1635, -1659, -1716, -1716, -1716, -1716, -1606, -1469], "xf": [798, 798, 798, 798, 798, 816, 831, 858, 867, 852, 792, 672, 510, 448, 448], "db": [0, 26, 63, 101, 132, 166, 206, 245, 282, 309, 317, 317, 290, 200, 104]},
++	"hamal": {"s": 402, "u": 50, "c": 10, "oz": 1367, "ex": -74, "ey": 7179, "cy": 7817, "dv": 0, "cm": 5030, "im": [7612, 6130], "yx": -1314, "xb": [-1314, -1314, -1314, -1314, -1314, -1314, -1314, -1314, -1314, -1314, -1314, -1314, -1314, -1314, -1314], "xf": [782, 782, 782, 782, 782, 816, 804, 911, 850, 865, 822, 719, 535, 317, 227], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
++	"hasan": {"s": 362, "u": 52, "c": 10, "oz": 1512, "ex": -318, "ey": 7830, "cy": 8285, "dv": 0, "cm": 5166, "im": [8118, 6713], "xb": [-1549, -1549, -1549, -1549, -1549, -1565, -1661, -1781, -1842, -1842, -1842, -1842, -1722, -1351, -1170], "xf": [876, 876, 876, 876, 876, 915, 1044, 1069, 1027, 878, 774, 555, 356, 180, 106], "db": [0, 36, 88, 140, 182, 231, 285, 341, 395, 429, 439, 409, 256, -4, -187]},
++	"hikmet": {"s": 366, "u": 54, "c": 13, "oz": 1511, "ex": -71, "ey": 7898, "cy": 8290, "dv": 0, "cm": 5432, "im": [8206, 6641], "xb": [-1320, -1320, -1320, -1320, -1320, -1340, -1369, -1396, -1407, -1421, -1424, -1398, -1301, -1031, -945], "xf": [948, 948, 948, 948, 948, 954, 1023, 1047, 993, 896, 796, 701, 524, 255, 145], "db": [0, 59, 144, 230, 285, 318, 347, 377, 404, 422, 422, 385, 262, 82, -29]},
++	"hikmet_genc": {"s": 389, "u": 55, "c": 49, "oz": 1414, "ex": -137, "ey": 7898, "cy": 8381, "dv": 0, "cm": 5450, "im": [8234, 6795], "xb": [-1049, -1049, -1049, -1049, -1049, -1015, -1000, -1013, -1048, -1099, -1154, -1186, -1147, -922, -803], "xf": [489, 489, 489, 489, 489, 561, 638, 688, 726, 763, 729, 613, 449, 308, 257], "db": [0, 3, 7, 11, 14, 18, 22, 25, 22, 11, 11, 16, -52, -204, -319]},
++	"huseyin": {"s": 388, "u": 54, "c": 18, "oz": 1422, "ex": -183, "ey": 7887, "cy": 8335, "dv": 0, "cm": 5429, "im": [8185, 6788], "xb": [-1043, -1043, -1043, -1043, -1043, -996, -1085, -1195, -1360, -1440, -1491, -1497, -1406, -1060, -904], "xf": [681, 681, 681, 681, 681, 709, 838, 865, 876, 793, 734, 581, 339, 132, 81], "db": [0, 28, 68, 108, 141, 179, 221, 261, 287, 305, 326, 316, 186, -49, -214]},
++	"imparator": {"s": 194, "u": 54, "c": 14, "oz": 1218, "ex": -25, "ey": 7638, "cy": 8144, "dv": 0, "cm": 5364, "im": [8054, 6630], "xb": [-1477, -1477, -1477, -1477, -1477, -1477, -1477, -1477, -1477, -1477, -1477, -1455, -1477, -1248, -1122], "xf": [829, 829, 829, 829, 829, 805, 780, 796, 792, 763, 710, 689, 719, 437, 294], "db": [0, 76, 187, 297, 361, 383, 393, 402, 412, 418, 414, 409, 357, 217, 96]},
++	"isidoros": {"s": 417, "u": 54, "c": 11, "oz": 1258, "ex": -191, "ey": 7725, "cy": 8345, "dv": 0, "cm": 5447, "im": [8119, 6590], "xb": [-1219, -1219, -1219, -1219, -1219, -1110, -1587, -1622, -1600, -1554, -1518, -1503, -1461, -1211, -1074], "xf": [1131, 1131, 1131, 1131, 1131, 1117, 1103, 1067, 1073, 995, 936, 845, 923, 844, 813], "db": [0, 38, 93, 148, 192, 243, 301, 360, 407, 414, 389, 360, 272, 102, -28]},
++	"ismail_hamza": {"s": 352, "u": 55, "c": 51, "oz": 1285, "ex": -168, "ey": 7898, "cy": 8401, "dv": 0, "cm": 5457, "im": [8225, 6922], "xb": [-999, -999, -999, -999, -999, -934, -975, -1042, -1126, -1191, -1238, -1237, -1199, -977, -893], "xf": [765, 765, 765, 765, 765, 712, 739, 693, 656, 648, 605, 535, 428, 326, 292], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -10, -85, -226, -324]},
++	"kadri": {"s": 299, "u": 52, "c": 10, "oz": 1297, "ex": -193, "ey": 7446, "cy": 7907, "dv": 0, "cm": 5164, "im": [7810, 6433], "xb": [-1297, -1297, -1297, -1297, -1297, -1275, -1254, -1191, -1250, -1305, -1357, -1361, -1325, -1115, -1022], "xf": [1370, 1370, 1370, 1370, 1370, 1378, 1268, 1299, 1229, 1090, 911, 748, 517, 293, 207], "db": [0, 74, 183, 291, 351, 365, 365, 362, 349, 339, 352, 355, 286, 148, 49]},
++	"kanuni": {"s": 269, "u": 49, "c": 10, "oz": 1141, "ex": -139, "ey": 7174, "cy": 7534, "dv": 0, "cm": 4913, "im": [7430, 6175], "xb": [-1453, -1453, -1453, -1453, -1453, -1447, -1464, -1494, -1493, -1464, -1406, -1379, -1300, -1012, -883], "xf": [921, 921, 921, 921, 921, 911, 900, 889, 866, 773, 652, 492, 300, 47, -18], "db": [0, 39, 96, 153, 192, 221, 249, 278, 300, 290, 250, 201, 83, -113, -249]},
++	"karaca_bey": {"s": 330, "u": 52, "c": 10, "oz": 1552, "ex": -112, "ey": 7898, "cy": 8374, "dv": 0, "cm": 5175, "im": [8247, 6876], "xb": [-1211, -1211, -1211, -1211, -1211, -1162, -1171, -1283, -1418, -1475, -1486, -1455, -1373, -1076, -951], "xf": [727, 727, 727, 727, 727, 874, 932, 885, 893, 875, 850, 734, 530, 379, 367], "db": [0, 35, 86, 137, 178, 221, 269, 316, 359, 389, 394, 360, 238, 37, -100]},
++	"kasim": {"s": 288, "u": 52, "c": 10, "oz": 1408, "ex": -72, "ey": 7909, "cy": 8513, "dv": 0, "cm": 5222, "im": [8289, 6928], "xb": [-1071, -1071, -1071, -1071, -1071, -1004, -1003, -1142, -1317, -1337, -1377, -1406, -1362, -1100, -961], "xf": [735, 735, 735, 735, 735, 702, 776, 835, 883, 885, 867, 794, 614, 396, 335], "db": [0, 29, 70, 112, 146, 185, 229, 271, 298, 308, 324, 334, 254, 77, -58]},
++	"kleopatra": {"s": 221, "u": 56, "c": 57, "oz": 1037, "ex": -217, "ey": 7842, "cy": 8763, "dv": 0, "cm": 5569, "im": [8232, 6892], "xb": [-1051, -1051, -1051, -1051, -1051, -1039, -1040, -1039, -1037, -1037, -1032, -1021, -1006, -914, -844], "xf": [745, 745, 745, 745, 745, 759, 746, 799, 732, 811, 828, 644, 445, 193, 83], "db": [0, 11, 27, 43, 51, 53, 53, 53, 53, 52, 47, 36, 2, -65, -122]},
++	"kolomb": {"s": 263, "u": 55, "c": 11, "oz": 1409, "ex": -75, "ey": 7898, "cy": 8620, "dv": 0, "cm": 5528, "im": [8277, 6922], "xb": [-1675, -1675, -1675, -1675, -1675, -1675, -1675, -1675, -1675, -1675, -1675, -1670, -1551, -1300, -1193], "xf": [790, 790, 790, 790, 790, 810, 764, 799, 803, 788, 751, 682, 571, 449, 400], "db": [0, 57, 140, 223, 277, 310, 341, 372, 401, 421, 425, 392, 268, 86, -30]},
++	"kukuletali": {"s": 322, "u": 54, "c": 11, "oz": 1331, "ex": -88, "ey": 7785, "cy": 8369, "dv": 0, "cm": 5425, "im": [8128, 6727], "xb": [-1103, -1103, -1103, -1103, -1103, -1051, -976, -1089, -1466, -1433, -1402, -1358, -1304, -1102, -1020], "xf": [875, 875, 875, 875, 875, 868, 942, 887, 909, 899, 858, 773, 666, 535, 463], "db": [0, 24, 59, 95, 124, 156, 193, 231, 261, 262, 232, 187, 98, -37, -128]},
++	"kurye": {"s": 337, "u": 53, "c": 13, "oz": 1549, "ex": -145, "ey": 7570, "cy": 8107, "dv": 0, "cm": 5288, "im": [7997, 6340], "xb": [-1535, -1535, -1535, -1535, -1535, -1569, -1655, -1610, -1374, -1392, -1394, -1468, -1401, -1029, -847], "xf": [479, 479, 479, 479, 479, 611, 686, 740, 800, 818, 806, 722, 622, 517, 440], "db": [0, 46, 112, 179, 221, 244, 263, 281, 282, 263, 265, 282, 174, -74, -258]},
++	"latin_halk_1": {"s": 326, "u": 56, "c": 23, "oz": 1560, "ex": -210, "ey": 7909, "cy": 8610, "dv": 0, "cm": 5550, "im": [8265, 6879], "xb": [-1073, -1073, -1073, -1073, -1073, -1048, -1069, -1210, -1265, -1373, -1478, -1563, -1518, -1149, -964], "xf": [663, 663, 663, 663, 663, 706, 770, 851, 830, 812, 775, 678, 569, 345, 293], "db": [0, 32, 80, 127, 166, 209, 259, 302, 305, 286, 319, 366, 272, 30, -154]},
++	"latin_halk_2": {"s": 297, "u": 56, "c": 34, "oz": 1444, "ex": -163, "ey": 7989, "cy": 8517, "dv": 0, "cm": 5568, "im": [8359, 6953], "xb": [-893, -893, -893, -893, -893, -784, -838, -1279, -1274, -1230, -1204, -1211, -1316, -1119, -989], "xf": [768, 768, 768, 768, 768, 825, 803, 870, 885, 881, 835, 748, 651, 514, 453], "db": [0, 30, 73, 116, 151, 191, 236, 282, 318, 320, 304, 325, 330, 225, 111]},
++	"latin_kaptan_c": {"s": 281, "u": 54, "c": 24, "oz": 1535, "ex": -119, "ey": 7740, "cy": 8305, "dv": 0, "cm": 5397, "im": [8100, 6763], "xb": [-1067, -1067, -1067, -1067, -1067, -1013, -960, -1033, -1158, -1272, -1393, -1442, -1399, -1061, -949], "xf": [663, 663, 663, 663, 663, 698, 760, 773, 816, 831, 812, 721, 567, 507, 483], "db": [0, 28, 69, 109, 143, 180, 223, 259, 260, 249, 285, 320, 226, 18, -122]},
++	"latin_kaptan_v": {"s": 268, "u": 55, "c": 18, "oz": 1234, "ex": -96, "ey": 7909, "cy": 8515, "dv": 0, "cm": 5519, "im": [8279, 6974], "xb": [-1613, -1613, -1613, -1613, -1613, -1611, -1609, -1599, -1585, -1576, -1541, -1475, -1400, -1186, -1080], "xf": [608, 608, 608, 608, 608, 712, 669, 735, 756, 711, 660, 626, 550, 341, 286], "db": [0, 70, 172, 274, 334, 360, 377, 394, 409, 407, 373, 312, 204, 52, -55]},
++	"leon": {"s": 376, "u": 53, "c": 11, "oz": 1215, "ex": -74, "ey": 7694, "cy": 8226, "dv": 0, "cm": 5340, "im": [8076, 6731], "yx": -1311, "xb": [-1306, -1306, -1306, -1306, -1306, -1311, -1311, -1311, -1311, -1311, -1311, -1311, -1311, -1311, -1311], "xf": [692, 692, 692, 692, 692, 683, 601, 646, 631, 710, 703, 583, 414, 227, 190], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
++	"leonardo": {"s": 285, "u": 55, "c": 11, "oz": 1511, "ex": -38, "ey": 7898, "cy": 8383, "dv": 0, "cm": 5462, "im": [8289, 6772], "xb": [-1367, -1367, -1367, -1367, -1367, -1380, -1392, -1396, -1381, -1366, -1322, -1263, -1198, -1009, -928], "xf": [907, 907, 907, 907, 907, 897, 888, 869, 831, 831, 1104, 1150, 1099, 942, 869], "db": [0, 42, 104, 166, 205, 228, 247, 267, 283, 277, 239, 182, 87, -44, -132]},
++	"lutfi": {"s": 293, "u": 54, "c": 11, "oz": 1598, "ex": -56, "ey": 7491, "cy": 8198, "dv": 0, "cm": 5355, "im": [7961, 6510], "xb": [-947, -947, -947, -947, -947, -893, -957, -1059, -1174, -1193, -1260, -1305, -1285, -1046, -913], "xf": [864, 864, 864, 864, 864, 874, 985, 1039, 1083, 1072, 1004, 872, 705, 482, 397], "db": [0, 4, 10, 15, 20, 25, 32, 36, 32, 16, 17, 32, -26, -184, -293]},
++	"macar_elci": {"s": 367, "u": 50, "c": 10, "oz": 1101, "ex": -70, "ey": 7230, "cy": 7856, "dv": 0, "cm": 5046, "im": [7563, 6317], "xb": [-1560, -1560, -1560, -1560, -1560, -1560, -1560, -1560, -1560, -1560, -1560, -1560, -1560, -1438, -1316], "xf": [750, 750, 750, 750, 750, 925, 1011, 778, 818, 786, 772, 632, 464, 352, 266], "db": [0, 56, 138, 220, 274, 308, 340, 373, 403, 423, 429, 429, 399, 307, 216]},
++	"marcopolo": {"s": 337, "u": 56, "c": 32, "oz": 1121, "ex": -238, "ey": 7955, "cy": 8589, "dv": 0, "cm": 5561, "im": [8321, 6829], "xb": [-1278, -1278, -1278, -1278, -1278, -1303, -1328, -1347, -1352, -1329, -1309, -1501, -1514, -1339, -1186], "xf": [1027, 1027, 1027, 1027, 1027, 1046, 701, 783, 815, 754, 722, 583, 415, 335, 292], "db": [0, 75, 184, 294, 356, 375, 381, 383, 351, 277, 267, 352, 363, 240, 120]},
++	"mimarsinan": {"s": 279, "u": 52, "c": 15, "oz": 1290, "ex": -251, "ey": 7525, "cy": 8049, "dv": 0, "cm": 5244, "im": [7853, 6485], "xb": [-1274, -1274, -1274, -1274, -1274, -1258, -1293, -1346, -1399, -1445, -1469, -1454, -1376, -1110, -972], "xf": [800, 800, 800, 800, 800, 789, 804, 815, 797, 754, 686, 578, 406, 196, 123], "db": [0, 29, 72, 115, 144, 167, 191, 213, 229, 241, 248, 226, 117, -70, -206]},
++	"minotto": {"s": 181, "u": 55, "c": 20, "oz": 1179, "ex": -116, "ey": 7694, "cy": 8407, "dv": 0, "cm": 5455, "im": [8192, 6673], "xb": [-1408, -1408, -1408, -1408, -1408, -1420, -1452, -1490, -1521, -1499, -1361, -1287, -1271, -1033, -915], "xf": [720, 720, 720, 720, 720, 691, 733, 831, 859, 822, 750, 647, 495, 339, 299], "db": [0, 54, 134, 214, 264, 292, 316, 340, 359, 329, 239, 163, 77, -76, -181]},
++	"mozart": {"s": 338, "u": 55, "c": 20, "oz": 1163, "ex": -178, "ey": 7898, "cy": 8397, "dv": 0, "cm": 5477, "im": [8260, 6795], "xb": [-1099, -1099, -1099, -1099, -1099, -1093, -1103, -1146, -1194, -1265, -1319, -1322, -1250, -995, -867], "xf": [691, 691, 691, 691, 691, 720, 832, 905, 845, 816, 1030, 957, 762, 377, 259], "db": [0, 8, 20, 32, 42, 53, 66, 76, 74, 73, 89, 83, -16, -194, -321]},
++	"mudur": {"s": 394, "u": 54, "c": 20, "oz": 1459, "ex": -226, "ey": 7618, "cy": 8337, "dv": 0, "cm": 5404, "im": [8062, 6452], "xb": [-1065, -1065, -1065, -1065, -1065, -1047, -1070, -1101, -1163, -1252, -1333, -1393, -1392, -1073, -934], "xf": [762, 762, 762, 762, 762, 798, 832, 891, 903, 891, 893, 791, 639, 404, 318], "db": [0, 16, 38, 61, 80, 101, 125, 144, 135, 112, 134, 176, 111, -83, -232]},
++	"napolyon": {"s": 316, "u": 53, "c": 14, "oz": 1385, "ex": -250, "ey": 7694, "cy": 8071, "dv": 0, "cm": 5294, "im": [8007, 6673], "xb": [-1125, -1125, -1125, -1125, -1125, -1105, -1151, -1260, -1369, -1442, -1474, -1492, -1427, -1111, -963], "xf": [704, 704, 704, 704, 704, 826, 895, 895, 859, 784, 709, 590, 412, 184, 127], "db": [0, 56, 138, 220, 271, 299, 322, 342, 352, 355, 368, 366, 259, 48, -105]},
++	"nasreddin": {"s": 263, "u": 52, "c": 10, "oz": 1280, "ex": -167, "ey": 7559, "cy": 7949, "dv": 0, "cm": 5214, "im": [7886, 6550], "xb": [-1434, -1434, -1434, -1434, -1434, -1442, -1473, -1511, -1540, -1541, -1522, -1491, -1458, -1159, -1045], "xf": [916, 916, 916, 916, 916, 902, 904, 898, 876, 808, 727, 540, 379, 136, 97], "db": [0, 24, 58, 92, 119, 146, 175, 206, 235, 248, 236, 208, 109, -78, -209]},
++	"newton": {"s": 416, "u": 55, "c": 31, "oz": 1275, "ex": -96, "ey": 7943, "cy": 8126, "dv": 0, "cm": 5478, "im": [8300, 6745], "xb": [-1148, -1148, -1148, -1148, -1148, -1121, -1104, -1114, -1098, -1139, -1168, -1226, -1375, -1277, -1221], "xf": [911, 911, 911, 911, 911, 910, 935, 964, 920, 893, 766, 1013, 761, 560, 472], "db": [0, 5, 13, 20, 27, 34, 42, 48, 42, 21, 23, 87, 151, 126, 73]},
++	"nihat": {"s": 414, "u": 52, "c": 10, "oz": 1427, "ex": -193, "ey": 7414, "cy": 7926, "dv": 0, "cm": 5176, "im": [7789, 6239], "xb": [-1682, -1682, -1682, -1682, -1682, -1637, -1585, -1542, -1522, -1514, -1502, -1481, -1413, -1278, -1226], "xf": [732, 732, 732, 732, 732, 868, 978, 1005, 984, 911, 822, 675, 509, 284, 197], "db": [0, 89, 220, 351, 423, 440, 440, 440, 438, 432, 418, 387, 314, 216, 157]},
++	"nihat2": {"s": 414, "u": 52, "c": 10, "oz": 1427, "ex": -193, "ey": 7414, "cy": 7926, "dv": 0, "cm": 5176, "im": [7789, 6239], "xb": [-1682, -1682, -1682, -1682, -1682, -1637, -1585, -1542, -1522, -1514, -1502, -1481, -1413, -1278, -1226], "xf": [732, 732, 732, 732, 732, 868, 978, 1005, 984, 911, 822, 675, 509, 284, 197], "db": [0, 84, 208, 331, 399, 415, 415, 415, 413, 407, 393, 362, 289, 191, 132]},
++	"niko": {"s": 338, "u": 54, "c": 25, "oz": 1394, "ex": -117, "ey": 7694, "cy": 8286, "dv": 0, "cm": 5421, "im": [8082, 6655], "xb": [-850, -850, -850, -850, -850, -817, -762, -1121, -1116, -1168, -1216, -1210, -1175, -911, -707], "xf": [820, 820, 820, 820, 820, 806, 957, 965, 972, 934, 914, 875, 737, 434, 227], "db": [0, 1, 2, 4, 5, 6, 7, 9, 7, 6, 8, -2, -87, -278, -338]},
++	"niko2": {"s": 366, "u": 54, "c": 25, "oz": 1394, "ex": -117, "ey": 7694, "cy": 8286, "dv": 0, "cm": 5421, "im": [8082, 6655], "xb": [-850, -850, -850, -850, -850, -817, -762, -1121, -1116, -1168, -1216, -1210, -1175, -911, -707], "xf": [820, 820, 820, 820, 820, 806, 957, 965, 972, 934, 914, 875, 737, 434, 227], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -13, -98, -290, -366]},
++	"notaras": {"s": 376, "u": 52, "c": 10, "oz": 1381, "ex": -83, "ey": 7366, "cy": 7956, "dv": 0, "cm": 5163, "im": [7725, 6390], "xb": [-1081, -1081, -1081, -1081, -1081, -1002, -980, -1148, -1332, -1405, -1431, -1449, -1412, -1098, -948], "xf": [712, 712, 712, 712, 712, 696, 777, 851, 920, 873, 836, 737, 687, 525, 329], "db": [0, 31, 76, 122, 159, 200, 248, 294, 328, 348, 364, 368, 275, 72, -82]},
++	"novo_madenci": {"s": 223, "u": 55, "c": 11, "oz": 1355, "ex": -110, "ey": 8045, "cy": 8549, "dv": 0, "cm": 5538, "im": [8418, 6919], "xb": [-1531, -1531, -1531, -1531, -1531, -1565, -1605, -1613, -1613, -1613, -1498, -1475, -1581, -1306, -1192], "xf": [888, 888, 888, 888, 888, 854, 879, 894, 858, 811, 859, 606, 551, 341, 240], "db": [0, 63, 154, 246, 303, 336, 364, 393, 421, 409, 351, 337, 315, 176, 50]},
++	"ordu_pazarci": {"s": 342, "u": 54, "c": 11, "oz": 1290, "ex": -67, "ey": 7751, "cy": 8328, "dv": 0, "cm": 5423, "im": [8111, 6648], "xb": [-1458, -1458, -1458, -1458, -1458, -1384, -1312, -1367, -1445, -1465, -1469, -1430, -1358, -1130, -1030], "xf": [1163, 1163, 1163, 1163, 1163, 1202, 1267, 1369, 1370, 1276, 1118, 905, 659, 405, 317], "db": [0, 33, 80, 128, 162, 192, 224, 256, 285, 305, 302, 265, 163, 6, -101]},
++	"osm_cocuk": {"s": 314, "u": 56, "c": 62, "oz": 1311, "ex": -101, "ey": 7525, "cy": 7963, "dv": 0, "cm": 5569, "im": [7874, 6566], "xb": [-1055, -1055, -1055, -1055, -1055, -952, -790, -792, -875, -970, -1016, -1045, -1046, -922, -848], "xf": [935, 935, 935, 935, 935, 853, 898, 897, 860, 798, 705, 645, 511, 331, 306], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -7, -15, -7, -30, -110, -179]},
++	"osm_esir": {"s": 439, "u": 55, "c": 38, "oz": 1337, "ex": -84, "ey": 7898, "cy": 8452, "dv": 0, "cm": 5489, "im": [8321, 6795], "xb": [-995, -995, -995, -995, -995, -918, -956, -1009, -1105, -1142, -1149, -1187, -1178, -973, -850], "xf": [874, 874, 874, 874, 874, 865, 841, 866, 857, 840, 845, 790, 701, 252, 172], "db": [0, 13, 31, 50, 65, 82, 101, 119, 127, 123, 128, 144, 98, -38, -151]},
++	"osm_kalpak": {"s": 331, "u": 52, "c": 31, "oz": 1491, "ex": -134, "ey": 7785, "cy": 8381, "dv": 0, "cm": 5166, "im": [8129, 6727], "xb": [-884, -884, -884, -884, -884, -823, -926, -1016, -1106, -1143, -1195, -1244, -1219, -967, -819], "xf": [733, 733, 733, 733, 733, 716, 777, 790, 820, 773, 752, 666, 531, 224, 114], "db": [0, 26, 64, 103, 134, 169, 209, 247, 262, 259, 278, 304, 240, 71, -66]},
++	"osm_sarikli_er": {"s": 257, "u": 52, "c": 17, "oz": 1427, "ex": -132, "ey": 7717, "cy": 8435, "dv": 0, "cm": 5173, "im": [8091, 6750], "xb": [-1089, -1089, -1089, -1089, -1089, -1011, -1052, -1156, -1254, -1342, -1425, -1481, -1449, -1217, -1122], "xf": [675, 675, 675, 675, 675, 730, 731, 793, 795, 773, 705, 596, 426, 253, 185], "db": [0, 25, 63, 100, 130, 165, 204, 238, 243, 233, 259, 292, 232, 84, -21]},
++	"osm_sarikli_sivil": {"s": 293, "u": 54, "c": 23, "oz": 1551, "ex": -246, "ey": 7842, "cy": 8349, "dv": 0, "cm": 5425, "im": [8133, 6833], "xb": [-1156, -1156, -1156, -1156, -1156, -1161, -1230, -1345, -1413, -1427, -1436, -1401, -1299, -975, -798], "xf": [712, 712, 712, 712, 712, 717, 738, 754, 756, 747, 729, 622, 435, 188, 103], "db": [0, 31, 77, 122, 158, 196, 239, 282, 321, 347, 348, 306, 166, -66, -236]},
++	"osm_ulema": {"s": 325, "u": 53, "c": 26, "oz": 1289, "ex": -253, "ey": 7695, "cy": 8178, "dv": 0, "cm": 5307, "im": [7956, 6673], "xb": [-1311, -1311, -1311, -1311, -1311, -1303, -1344, -1400, -1418, -1401, -1376, -1357, -1282, -1020, -882], "xf": [784, 784, 784, 784, 784, 774, 776, 782, 759, 709, 631, 506, 320, 127, 22], "db": [0, 39, 95, 152, 191, 220, 249, 278, 303, 307, 290, 254, 147, -38, -172]},
++	"osmanli_isci": {"s": 261, "u": 53, "c": 26, "oz": 1407, "ex": -145, "ey": 7528, "cy": 8204, "dv": 0, "cm": 5341, "im": [8020, 6465], "xb": [-1015, -1015, -1015, -1015, -1015, -930, -899, -959, -1095, -1126, -1186, -1208, -1405, -1246, -1207], "xf": [858, 858, 858, 858, 858, 882, 948, 944, 991, 898, 886, 872, 777, 563, 455], "db": [0, 23, 56, 90, 109, 113, 113, 110, 91, 72, 86, 156, 221, 181, 122]},
++	"radu": {"s": 307, "u": 56, "c": 55, "oz": 1062, "ex": -147, "ey": 7898, "cy": 8445, "dv": 0, "cm": 5569, "im": [8228, 6899], "xb": [-1186, -1186, -1186, -1186, -1186, -1159, -1164, -1196, -1216, -1242, -1239, -1241, -1234, -1075, -1008], "xf": [684, 684, 684, 684, 684, 653, 637, 635, 628, 617, 585, 497, 348, 200, 187], "db": [0, 15, 36, 57, 75, 95, 117, 140, 161, 175, 179, 177, 135, 37, -36]},
++	"rehber_2187": {"s": 421, "u": 56, "c": 67, "oz": 990, "ex": -144, "ey": 7898, "cy": 9024, "dv": 0, "cm": 5569, "im": [8251, 6958], "xb": [-801, -801, -801, -801, -801, -714, -583, -546, -556, -656, -758, -846, -870, -781, -731], "xf": [489, 489, 489, 489, 489, 554, 603, 621, 621, 607, 626, 532, 359, 171, 126], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -22, -44, -16, -4, -55, -103]},
++	"rehber_2187b": {"s": 331, "u": 56, "c": 67, "oz": 990, "ex": -144, "ey": 7898, "cy": 9024, "dv": 0, "cm": 5569, "im": [8251, 6958], "xb": [-801, -801, -801, -801, -801, -714, -583, -546, -556, -656, -758, -846, -870, -781, -731], "xf": [489, 489, 489, 489, 489, 554, 603, 621, 621, 607, 626, 532, 359, 171, 126], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -22, -44, -16, -4, -55, -103]},
++	"rizzo": {"s": 351, "u": 56, "c": 42, "oz": 1276, "ex": -68, "ey": 7955, "cy": 8712, "dv": 0, "cm": 5569, "im": [8323, 6910], "xb": [-1001, -1001, -1001, -1001, -1001, -926, -826, -958, -1103, -1171, -1208, -1211, -1164, -944, -865], "xf": [764, 764, 764, 764, 764, 746, 755, 846, 845, 819, 784, 741, 556, 334, 273], "db": [0, 5, 12, 20, 26, 32, 40, 46, 44, 42, 52, 49, -29, -170, -264]},
++	"robot_stajyer": {"s": 426, "u": 53, "c": 20, "oz": 1424, "ex": -100, "ey": 7349, "cy": 8077, "dv": 0, "cm": 5327, "im": [7856, 6295], "xb": [-824, -824, -824, -824, -824, -903, -985, -845, -902, -1215, -1438, -1504, -1523, -1299, -1137], "xf": [500, 500, 500, 500, 500, 597, 754, 824, 875, 903, 879, 800, 649, 506, 496], "db": [0, 2, 6, 10, 13, 16, 20, 23, 20, 0, -9, 18, -12, -160, -296]},
++	"roma_lejyoner": {"s": 330, "u": 52, "c": 10, "oz": 1506, "ex": -83, "ey": 7805, "cy": 8556, "dv": 0, "cm": 5219, "im": [8184, 6759], "xb": [-964, -964, -964, -964, -964, -933, -987, -1050, -1281, -1398, -1421, -1429, -1385, -1090, -929], "xf": [793, 793, 793, 793, 793, 833, 861, 949, 981, 944, 853, 749, 620, 364, 306], "db": [0, 33, 82, 131, 170, 215, 266, 315, 355, 383, 400, 397, 303, 104, -50]},
++	"roma_senator": {"s": 398, "u": 56, "c": 11, "oz": 1338, "ex": -170, "ey": 7943, "cy": 8725, "dv": 0, "cm": 5569, "im": [8344, 6741], "xb": [-1309, -1309, -1309, -1309, -1309, -1321, -1341, -1367, -1426, -1440, -1365, -1372, -1329, -1144, -1041], "xf": [1094, 1094, 1094, 1094, 1094, 1156, 1212, 1218, 1194, 1128, 1013, 891, 670, 385, 283], "db": [0, 29, 72, 115, 148, 181, 219, 257, 293, 298, 269, 243, 178, 49, -50]},
++	"s1977_cocuk": {"s": 124, "u": 56, "c": 57, "oz": 1401, "ex": -65, "ey": 7559, "cy": 8115, "dv": 0, "cm": 5569, "im": [7923, 6437], "xb": [-941, -941, -941, -941, -941, -959, -919, -903, -907, -975, -1030, -1071, -1055, -921, -848], "xf": [645, 645, 645, 645, 645, 749, 854, 884, 868, 836, 780, 700, 517, 283, 156], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -10, -17, -3, -24, -101, -124]},
++	"s1977_erkek": {"s": 373, "u": 56, "c": 51, "oz": 1343, "ex": -168, "ey": 8102, "cy": 8702, "dv": 0, "cm": 5569, "im": [8436, 6940], "xb": [-1154, -1154, -1154, -1154, -1154, -1110, -1080, -1085, -1098, -1151, -1206, -1248, -1202, -963, -854], "xf": [525, 525, 525, 525, 525, 570, 759, 804, 820, 742, 637, 539, 412, 250, 172], "db": [0, 1, 2, 4, 5, 6, 8, 9, 8, -4, -11, -10, -82, -241, -355]},
++	"s1977_kadin": {"s": 279, "u": 54, "c": 65, "oz": 1083, "ex": -141, "ey": 7842, "cy": 8292, "dv": 0, "cm": 5449, "im": [8228, 6842], "xb": [-841, -841, -841, -841, -841, -778, -730, -743, -719, -778, -846, -908, -900, -739, -668], "xf": [663, 663, 663, 663, 663, 665, 656, 690, 701, 749, 806, 706, 567, 277, 167], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -16, -31, -18, -47, -147, -223]},
++	"s2026_erkek": {"s": 365, "u": 56, "c": 31, "oz": 1355, "ex": -90, "ey": 8102, "cy": 8719, "dv": 0, "cm": 5569, "im": [8459, 6836], "xb": [-1066, -1066, -1066, -1066, -1066, -1330, -1396, -1428, -1479, -1446, -1439, -1419, -1331, -1406, -1350], "xf": [527, 527, 527, 527, 527, 609, 668, 660, 596, 735, 673, 593, 542, 280, 158], "db": [0, 32, 80, 127, 165, 209, 259, 310, 351, 366, 357, 321, 291, 293, 283]},
++	"s2026_kadin": {"s": 243, "u": 53, "c": 42, "oz": 1290, "ex": -202, "ey": 7581, "cy": 8134, "dv": 0, "cm": 5307, "im": [7936, 6587], "xb": [-998, -998, -998, -998, -998, -969, -1050, -1025, -1075, -1082, -1060, -1119, -1034, -882, -803], "xf": [532, 532, 532, 532, 532, 596, 734, 738, 880, 860, 760, 595, 412, 265, 194], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -14, -27, -30, -89, -200, -243]},
++	"saniye": {"s": 206, "u": 53, "c": 63, "oz": 1022, "ex": -10, "ey": 7197, "cy": 8031, "dv": 0, "cm": 5258, "im": [7756, 6356], "xb": [-915, -915, -915, -915, -915, -817, -712, -609, -570, -631, -709, -791, -829, -776, -745], "xf": [745, 745, 745, 745, 745, 701, 674, 650, 643, 727, 823, 744, 619, 452, 387], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -20, -41, -11, 15, -10, -39]},
++	"sehzade": {"s": 101, "u": 55, "c": 67, "oz": 1117, "ex": -135, "ey": 7378, "cy": 7976, "dv": 0, "cm": 5548, "im": [7767, 6528], "xb": [-878, -878, -878, -878, -878, -786, -729, -729, -776, -852, -905, -938, -941, -839, -787], "xf": [780, 780, 780, 780, 780, 746, 743, 744, 750, 685, 619, 593, 438, 272, 223], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -8, -15, -4, -15, -74, -101]},
++	"sehzade2": {"s": 194, "u": 55, "c": 67, "oz": 1117, "ex": -135, "ey": 7378, "cy": 7976, "dv": 0, "cm": 5548, "im": [7767, 6528], "xb": [-878, -878, -878, -878, -878, -786, -729, -729, -776, -852, -905, -938, -941, -839, -787], "xf": [780, 780, 780, 780, 780, 746, 743, 744, 750, 685, 619, 593, 438, 272, 223], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -8, -17, -8, -24, -87, -138]},
++	"servis_soforu": {"s": 374, "u": 53, "c": 22, "oz": 1459, "ex": -126, "ey": 7712, "cy": 8163, "dv": 0, "cm": 5329, "im": [8079, 6556], "xb": [-1185, -1185, -1185, -1185, -1185, -1168, -1177, -1213, -1244, -1262, -1302, -1304, -1294, -1072, -944], "xf": [672, 672, 672, 672, 672, 838, 990, 1044, 993, 866, 762, 655, 565, 403, 319], "db": [0, 63, 155, 246, 299, 315, 322, 326, 323, 319, 330, 336, 276, 130, 11]},
++	"sezar": {"s": 346, "u": 55, "c": 18, "oz": 1456, "ex": -72, "ey": 7909, "cy": 8365, "dv": 0, "cm": 5547, "im": [8286, 6797], "xb": [-1158, -1158, -1158, -1158, -1158, -1091, -1096, -1123, -1149, -1145, -1143, -1133, -1100, -900, -832], "xf": [1000, 1000, 1000, 1000, 1000, 1028, 1100, 1146, 1158, 1152, 1121, 1000, 796, 505, 392], "db": [0, 14, 34, 54, 70, 89, 110, 131, 151, 162, 161, 147, 78, -47, -131]},
++	"sfrancis": {"s": 369, "u": 53, "c": 22, "oz": 1476, "ex": -231, "ey": 7740, "cy": 8218, "dv": 0, "cm": 5337, "im": [8071, 6700], "xb": [-1050, -1050, -1050, -1050, -1050, -998, -991, -1132, -1284, -1319, -1364, -1388, -1334, -979, -848], "xf": [740, 740, 740, 740, 740, 725, 801, 913, 862, 801, 746, 668, 506, 294, 228], "db": [0, 26, 63, 101, 132, 166, 206, 244, 266, 274, 291, 297, 188, -36, -190]},
++	"shakespeare": {"s": 281, "u": 56, "c": 33, "oz": 1387, "ex": -170, "ey": 8045, "cy": 8593, "dv": 0, "cm": 5569, "im": [8402, 6965], "xb": [-1226, -1226, -1226, -1226, -1226, -1194, -1137, -1145, -1260, -1346, -1410, -1436, -1371, -1113, -962], "xf": [627, 627, 627, 627, 627, 719, 738, 790, 781, 762, 697, 622, 491, 313, 259], "db": [0, 32, 78, 125, 153, 167, 177, 183, 171, 158, 176, 184, 94, -89, -229]},
++	"sipahi": {"s": 367, "u": 50, "c": 10, "oz": 1566, "ex": -43, "ey": 7378, "cy": 8111, "dv": 0, "cm": 4956, "im": [7778, 6478], "yx": -1118, "xb": [-1118, -1118, -1118, -1118, -1118, -1118, -1118, -1118, -1118, -1118, -1118, -1118, -1118, -1118, -1118], "xf": [783, 783, 783, 783, 783, 800, 789, 862, 918, 910, 851, 800, 714, 463, 368], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
++	"sokrates": {"s": 331, "u": 54, "c": 11, "oz": 1394, "ex": -124, "ey": 7771, "cy": 8361, "dv": 0, "cm": 5417, "im": [8136, 6684], "xb": [-1442, -1442, -1442, -1442, -1442, -1435, -1471, -1501, -1518, -1509, -1493, -1427, -1317, -1018, -861], "xf": [1266, 1266, 1266, 1266, 1266, 1276, 1285, 1289, 1251, 1162, 1055, 909, 670, 294, 133], "db": [0, 67, 165, 262, 321, 349, 369, 390, 408, 413, 389, 324, 178, -39, -192]},
++	"sorucu_aga": {"s": 238, "u": 52, "c": 10, "oz": 1299, "ex": -207, "ey": 7355, "cy": 7958, "dv": 0, "cm": 5169, "im": [7696, 6306], "xb": [-1230, -1230, -1230, -1230, -1230, -1208, -1214, -1239, -1269, -1282, -1271, -1277, -1211, -938, -825], "xf": [851, 851, 851, 851, 851, 905, 997, 988, 1075, 921, 871, 740, 498, 346, 329], "db": [0, 41, 101, 161, 196, 212, 222, 232, 242, 246, 245, 228, 129, -53, -177]},
++	"tellal": {"s": 371, "u": 53, "c": 11, "oz": 1435, "ex": -55, "ey": 7581, "cy": 8062, "dv": 0, "cm": 5277, "im": [7980, 6564], "xb": [-1083, -1083, -1083, -1083, -1083, -1004, -1045, -1124, -1257, -1332, -1339, -1335, -1308, -1038, -892], "xf": [977, 977, 977, 977, 977, 863, 902, 961, 993, 976, 899, 749, 571, 314, 203], "db": [0, 23, 56, 90, 117, 148, 183, 217, 248, 271, 280, 272, 190, 12, -128]},
++	"tesla": {"s": 317, "u": 55, "c": 20, "oz": 1400, "ex": -295, "ey": 7943, "cy": 8556, "dv": 0, "cm": 5521, "im": [8236, 6822], "xb": [-1090, -1090, -1090, -1090, -1090, -1093, -1138, -1205, -1272, -1337, -1386, -1417, -1387, -1100, -934], "xf": [633, 633, 633, 633, 633, 728, 858, 914, 925, 899, 901, 711, 497, 265, 180], "db": [0, 60, 147, 235, 288, 314, 334, 350, 349, 341, 356, 372, 293, 101, -54]},
++	"theodoros": {"s": 336, "u": 49, "c": 10, "oz": 1270, "ex": -91, "ey": 7332, "cy": 7941, "dv": 0, "cm": 4916, "im": [7777, 6374], "xb": [-1017, -1017, -1017, -1017, -1017, -986, -880, -1133, -1297, -1311, -1334, -1326, -1290, -1025, -871], "xf": [921, 921, 921, 921, 921, 759, 902, 880, 919, 871, 779, 674, 509, 327, 265], "db": [0, 31, 76, 121, 158, 199, 246, 294, 334, 361, 373, 364, 278, 98, -45]},
++	"tolga": {"s": 358, "u": 53, "c": 11, "oz": 1328, "ex": -156, "ey": 7664, "cy": 7932, "dv": 0, "cm": 5265, "im": [7963, 6381], "xb": [-1613, -1613, -1613, -1613, -1613, -1611, -1651, -1674, -1671, -1711, -1731, -1725, -1626, -1293, -1160], "xf": [951, 951, 951, 951, 951, 1018, 1010, 1123, 1011, 904, 788, 687, 465, 96, -59], "db": [0, 56, 139, 221, 275, 311, 344, 376, 403, 422, 432, 408, 274, 49, -101]},
++	"tolga2": {"s": 344, "u": 53, "c": 11, "oz": 1328, "ex": -156, "ey": 7664, "cy": 7932, "dv": 0, "cm": 5265, "im": [7963, 6381], "xb": [-1613, -1613, -1613, -1613, -1613, -1611, -1651, -1674, -1671, -1711, -1731, -1725, -1626, -1293, -1160], "xf": [951, 951, 951, 951, 951, 1018, 1010, 1123, 1011, 904, 788, 687, 465, 96, -59], "db": [0, 70, 171, 273, 334, 359, 375, 390, 401, 409, 416, 392, 258, 33, -117]},
++	"tolga_fessiz": {"s": 308, "u": 52, "c": 10, "oz": 1287, "ex": -123, "ey": 7494, "cy": 7883, "dv": 0, "cm": 5159, "im": [7851, 6240], "xb": [-1377, -1377, -1377, -1377, -1377, -1389, -1426, -1467, -1459, -1513, -1520, -1528, -1476, -1147, -1029], "xf": [861, 861, 861, 861, 861, 917, 990, 1037, 966, 831, 726, 593, 345, 238, 198], "db": [0, 32, 80, 127, 165, 205, 250, 294, 333, 358, 369, 361, 255, 48, -93]},
++	"tolga_kaftan": {"s": 243, "u": 53, "c": 11, "oz": 1412, "ex": -154, "ey": 7638, "cy": 8251, "dv": 0, "cm": 5317, "im": [8015, 6476], "xb": [-1393, -1393, -1393, -1393, -1393, -1402, -1436, -1488, -1510, -1509, -1495, -1474, -1403, -1122, -991], "xf": [917, 917, 917, 917, 917, 918, 939, 925, 918, 898, 846, 741, 611, 475, 463], "db": [0, 71, 174, 277, 339, 368, 389, 410, 429, 438, 429, 397, 286, 95, -41]},
++	"tolga_pijama": {"s": 396, "u": 54, "c": 11, "oz": 1518, "ex": -108, "ey": 7683, "cy": 8184, "dv": 0, "cm": 5423, "im": [8106, 6345], "xb": [-1268, -1268, -1268, -1268, -1268, -1486, -1534, -1565, -1561, -1513, -1490, -1476, -1414, -1097, -946], "xf": [922, 922, 922, 922, 922, 942, 1000, 1056, 1053, 973, 892, 802, 718, 407, 278], "db": [0, 37, 92, 147, 192, 242, 300, 358, 405, 414, 395, 364, 250, 38, -117]},
++	"topcubasi": {"s": 343, "u": 48, "c": 10, "oz": 1722, "ex": -229, "ey": 7316, "cy": 7761, "dv": 0, "cm": 4829, "im": [7668, 6159], "xb": [-1454, -1454, -1454, -1454, -1454, -1462, -1499, -1519, -1613, -1613, -1613, -1613, -1613, -1363, -1168], "xf": [1146, 1146, 1146, 1146, 1146, 1281, 1356, 1485, 1521, 1426, 1254, 1055, 650, 258, 136], "db": [0, 33, 82, 131, 171, 215, 267, 319, 369, 401, 410, 410, 348, 174, 14]},
++	"tuccar": {"s": 164, "u": 55, "c": 11, "oz": 1261, "ex": -165, "ey": 7909, "cy": 8437, "dv": 0, "cm": 5474, "im": [8242, 6802], "xb": [-1401, -1401, -1401, -1401, -1401, -1358, -1376, -1449, -1492, -1499, -1502, -1478, -1360, -1293, -1249], "xf": [1095, 1095, 1095, 1095, 1095, 1100, 1103, 1126, 1146, 1122, 1013, 860, 706, 397, 273], "db": [0, 68, 166, 265, 323, 349, 365, 381, 397, 406, 404, 363, 282, 208, 169]},
++	"ulak": {"s": 344, "u": 54, "c": 53, "oz": 1317, "ex": -144, "ey": 7785, "cy": 8368, "dv": 0, "cm": 5423, "im": [8111, 6750], "xb": [-970, -970, -970, -970, -970, -918, -963, -984, -1055, -1073, -1084, -1115, -1118, -905, -817], "xf": [644, 644, 644, 644, 644, 719, 772, 733, 716, 724, 720, 605, 422, 327, 325], "db": [0, 3, 8, 13, 17, 21, 26, 30, 26, 14, 16, 33, -11, -139, -237]},
++	"urban": {"s": 320, "u": 48, "c": 10, "oz": 1536, "ex": -94, "ey": 6816, "cy": 7333, "dv": 0, "cm": 4808, "im": [7192, 5680], "xb": [-1258, -1258, -1258, -1258, -1258, -1256, -1249, -1366, -1447, -1493, -1534, -1534, -1533, -1262, -1134], "xf": [1249, 1249, 1249, 1249, 1249, 1258, 1347, 1386, 1349, 1254, 1187, 893, 723, 793, 786], "db": [0, 32, 78, 125, 162, 205, 254, 302, 339, 364, 383, 390, 322, 154, 22]},
++	"usta_mahmud": {"s": 372, "u": 54, "c": 19, "oz": 1283, "ex": -135, "ey": 7724, "cy": 8323, "dv": 0, "cm": 5386, "im": [8107, 6594], "xb": [-1168, -1168, -1168, -1168, -1168, -1078, -1102, -1136, -1223, -1231, -1271, -1284, -1225, -1039, -936], "xf": [970, 970, 970, 970, 970, 977, 1079, 1071, 1038, 975, 885, 755, 530, 354, 270], "db": [0, 41, 101, 162, 198, 215, 227, 237, 237, 232, 243, 242, 169, 35, -63]},
++	"venedik_denizci": {"s": 355, "u": 53, "c": 11, "oz": 1570, "ex": -228, "ey": 7552, "cy": 8251, "dv": 0, "cm": 5310, "im": [7941, 6498], "xb": [-1025, -1025, -1025, -1025, -1025, -946, -1086, -1339, -1476, -1525, -1600, -1612, -1561, -1260, -1107], "xf": [573, 573, 573, 573, 573, 607, 725, 772, 742, 715, 723, 675, 595, 363, 261], "db": [0, 35, 86, 137, 179, 226, 280, 331, 363, 380, 407, 415, 317, 116, -36]},
++	"venedik_terzi": {"s": 123, "u": 53, "c": 64, "oz": 1093, "ex": -86, "ey": 7552, "cy": 8120, "dv": 0, "cm": 5299, "im": [7948, 6570], "xb": [-1041, -1041, -1041, -1041, -1041, -958, -828, -814, -876, -937, -997, -1032, -1017, -853, -767], "xf": [599, 599, 599, 599, 599, 568, 587, 612, 611, 599, 567, 497, 397, 291, 261], "db": [0, 0, 0, 0, 0, 0, 0, 0, 0, -7, -9, 9, -9, -93, -123]},
++	"vezir": {"s": 246, "u": 51, "c": 10, "oz": 1291, "ex": -185, "ey": 7197, "cy": 7820, "dv": 0, "cm": 5103, "im": [7599, 6211], "xb": [-1415, -1415, -1415, -1415, -1415, -1431, -1448, -1465, -1484, -1497, -1488, -1468, -1431, -1211, -1110], "xf": [775, 775, 775, 775, 775, 781, 787, 788, 788, 739, 675, 600, 470, 241, 165], "db": [0, 50, 122, 195, 238, 256, 268, 280, 291, 296, 289, 267, 189, 45, -61]},
++	"vezir2": {"s": 395, "u": 51, "c": 10, "oz": 1268, "ex": -162, "ey": 7366, "cy": 7805, "dv": 0, "cm": 5051, "im": [7629, 6390], "xb": [-1217, -1217, -1217, -1217, -1217, -1196, -1211, -1258, -1298, -1319, -1463, -1536, -1433, -1197, -1088], "xf": [760, 760, 760, 760, 760, 819, 901, 832, 807, 867, 828, 741, 563, 323, 234], "db": [0, 34, 84, 134, 175, 221, 274, 321, 323, 302, 342, 377, 284, 114, 0]},
++	"vlad": {"s": 276, "u": 55, "c": 22, "oz": 1422, "ex": -142, "ey": 7909, "cy": 8525, "dv": 0, "cm": 5503, "im": [8240, 6879], "xb": [-980, -980, -980, -980, -980, -895, -917, -1084, -1228, -1279, -1275, -1336, -1350, -1152, -1078], "xf": [805, 805, 805, 805, 805, 768, 827, 897, 974, 940, 887, 803, 660, 413, 316], "db": [0, 28, 68, 108, 141, 177, 219, 259, 286, 289, 295, 325, 298, 184, 97]},
++	"vlad_cocuk": {"s": 263, "u": 56, "c": 38, "oz": 1318, "ex": -133, "ey": 7898, "cy": 8383, "dv": 0, "cm": 5569, "im": [8237, 6876], "xb": [-889, -889, -889, -889, -889, -801, -741, -799, -908, -1131, -1391, -1364, -1326, -600, 38], "xf": [669, 669, 669, 669, 669, 658, 714, 702, 840, 870, 826, 714, 535, 328, 706], "db": [0, 15, 38, 61, 79, 100, 124, 143, 124, 114, 186, 270, 168, -246, -263]},
++	"yakovos": {"s": 336, "u": 54, "c": 14, "oz": 1224, "ex": -17, "ey": 7774, "cy": 8270, "dv": 0, "cm": 5428, "im": [8164, 6688], "xb": [-1508, -1508, -1508, -1508, -1508, -1508, -1508, -1508, -1508, -1508, -1508, -1508, -1508, -1274, -1165], "xf": [684, 684, 684, 684, 684, 686, 789, 814, 777, 745, 736, 679, 578, 358, 249], "db": [0, 35, 85, 136, 177, 224, 277, 331, 383, 417, 426, 426, 368, 223, 110]},
++	"zaganos": {"s": 363, "u": 50, "c": 10, "oz": 1455, "ex": -308, "ey": 7694, "cy": 8119, "dv": 0, "cm": 4988, "im": [7920, 6591], "xb": [-1435, -1435, -1435, -1435, -1435, -1452, -1470, -1605, -1690, -1708, -1710, -1702, -1767, -1501, -1347], "xf": [702, 702, 702, 702, 702, 794, 879, 827, 869, 824, 721, 514, 314, 40, -83], "db": [0, 68, 167, 267, 326, 353, 372, 390, 407, 419, 421, 434, 398, 243, 99]},
++}
+diff -ruN -x __pycache__ -x '*.uid' -x '*.import' birZ/scripts/npc/g_deri_pisir.gd dikK/scripts/npc/g_deri_pisir.gd
+--- birZ/scripts/npc/g_deri_pisir.gd	2026-12-23 00:35:21.019456779 +0000
++++ dikK/scripts/npc/g_deri_pisir.gd	2026-12-23 11:06:05.142726255 +0000
+@@ -32,7 +32,8 @@
+ 		var s := "G%d" % GDeri.SURUM
+ 		# G27: kavrama (parmak pozu, kalibrasyon, eşya modelleri) ve eşya kataloğu da (DÜZELTME 25)
+ 		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_pisir.gd",
+-				"res://scripts/npc/kavrama.gd", "res://scripts/npc/g_ayak.gd"]:
++				"res://scripts/npc/kavrama.gd", "res://scripts/npc/g_ayak.gd", "res://scripts/npc/g_deri_durus.gd",
++				"res://scripts/npc/g_deri_durus_veri.gd"]:
+ 			s += FileAccess.get_md5(f)
+ 		s += GDeri.g37_anahtar()
+ 		var ek: Dictionary = {}
+diff -ruN -x __pycache__ -x '*.uid' -x '*.import' birZ/tools/model/durus_alan.py dikK/tools/model/durus_alan.py
+--- birZ/tools/model/durus_alan.py	1970-01-01 00:00:00.000000000 +0000
++++ dikK/tools/model/durus_alan.py	2026-12-23 12:28:13.582562244 +0000
+@@ -0,0 +1,27 @@
++# Dik duruş biçim alanı (Python eşi; oyundaki: scripts/npc/g_deri_durus.gd). Koordinat: x öne (Spine02'den), y yukarı, z yana (cm)
++import numpy as np
++def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
++def lerp(a,b,t): return a+(b-a)*t
++NK=15; U0,U1=-.5,1.25      # düğüm yükseklikleri (0 kalça, 1 boyun kökü)
++KH=np.linspace(U0,U1,NK)
++def gv(p,y): yp=p['kalca_y']+.35*(p['boyun_y']-p['kalca_y']); return np.clip((y-yp)/(p['bas_y']-yp),0,1)**1.35      # kafanın geri payı
++def dugumler(p):
++    """arka, orta, ön x ve bunların öne ötelemesi"""
++    xb,xf,db=(np.array(p[k],float) for k in('xb','xf','db')); Y=p['kalca_y']+KH*(p['boyun_y']-p['kalca_y'])
++    dc=-p['S']*gv(p,Y); df=lerp(p['C']*ss(.35,.72,KH),dc,ss(.72,1.05,KH))
++    xc=lerp((xb+xf)/2,p['boyun_x'],ss(.6,1.,KH)); w=xf-xb; xc=np.clip(xc,xb+.3*w,xb+.75*w); return np.stack([xb,xc,xf,db,dc,df])
++class Alan:
++    def __init__(s,p): s.p=p; s.K=dugumler(p)
++    def govde(s,x,y,z):
++        p=s.p; un=(y-p['kalca_y'])/(p['boyun_y']-p['kalca_y']); xb,xc,xf,db,dc,df=[np.interp(un,KH,k) for k in s.K]
++        t=np.clip((xc-x)/(xc-xb),0,1); tt=lerp(t,ss(0,1,t),.5); q=np.clip((x-xc)/(xf-xc),0,1); q=lerp(q,ss(0,1,q),.5)
++        d=np.where(x<xc,lerp(dc,db,tt),lerp(dc,df,q)); dy=p['U']*ss(.25,1.05,un)
++        zs=p['omuz_z']; L=ss(.5*zs,1.*zs,np.abs(z))*ss(p['eklem_y']-14,p['eklem_y']-4,y)*(1-ss(.35,.9,t))
++        return d*(1-L),dy*(1-L)
++    def __call__(s,P,wb,wk):
++        x,y,z=P.T; p=s.p; d,dy=s.govde(x,y,z)
++        r=np.hypot(np.maximum(p['eklem_y']-y,0),np.maximum(p['eklem_x']-6-x,0)); k=wk*(1-ss(14,24,r)*(np.abs(z)<p['omuz_z']+22))
++        if p['yuk']: k=1-(1-k)*(1-ss(-1.5,2.5,p['yx']-x)*(1-ss(.2,.5,wb)))
++        d=d*(1-k); dy=dy*(1-k); c=p['cene_y']; a=np.maximum(wb*ss(c-9,c,y),ss(.3,.6,wb)*ss(c-3,c+6,y))
++        un=(y-p['kalca_y'])/(p['boyun_y']-p['kalca_y']); xb,xc=[np.interp(un,KH,k) for k in s.K[:2]]; a=np.maximum(a,p['dv']*ss(0,.2,wb)*ss(c-14,c-4,y)*ss(.45,.8,np.clip((xc-x)/(xc-xb),0,1)))
++        return np.stack([lerp(d,-p['S'],a),lerp(dy,p['U'],a),0*d],1)
+diff -ruN -x __pycache__ -x '*.uid' -x '*.import' birZ/tools/model/durus_dok.gd dikK/tools/model/durus_dok.gd
+--- birZ/tools/model/durus_dok.gd	1970-01-01 00:00:00.000000000 +0000
++++ dikK/tools/model/durus_dok.gd	2026-12-23 11:06:58.765558958 +0000
+@@ -0,0 +1,168 @@
++extends Node3D
++## K (dik duruş) dökümü: her kadro modeli oyundaki hazırlığından geçirilip derilenmiş köşeleri yazılır (ölçü: tools/model/durus_olc.py).
++## godot --headless --fixed-fps 60 --path . res://tools/model/durus_dok.tscn -- cikti=<dizin> [modeller=a,b] [kip=dur|konus|yuru|kos] [bekle=70] [obek=8]
++## <ad>.bin: JSON başlık satırı + dinlenme köşeleri (int16 ×3) + poz köşeleri (int16 ×3) + grup (uint8: 0 gövde 1 baş 2 kol, baskın) + baş payı + kol payı (uint8) + dizin (uint32)
++const Pisir := preload("res://scripts/npc/g_deri_pisir.gd")
++var _arg := {"cikti": "", "modeller": "", "kip": "dur", "bekle": "70", "obek": "8", "hiz": "1.3"}
++var _kisi: Array = []
++
++
++func _ready() -> void:
++	GameState.autotest = true
++	seed(7)
++	for a in OS.get_cmdline_user_args():
++		var p := a.split("=", true, 1)
++		if p.size() == 2:
++			_arg[p[0]] = p[1]
++	DirAccess.make_dir_recursive_absolute(_arg["cikti"])
++	var zemin := StaticBody3D.new()
++	var kb := CollisionShape3D.new()
++	var bx := BoxShape3D.new()
++	bx.size = Vector3(400, 1, 400)
++	kb.shape = bx
++	zemin.add_child(kb)
++	zemin.position.y = -0.5
++	add_child(zemin)
++	var c := Camera3D.new()
++	add_child(c)
++	c.current = true
++	c.position = Vector3(0, 1.6, 6)
++	var ms: Array = []
++	if str(_arg["modeller"]) != "":
++		ms = Array(str(_arg["modeller"]).split(","))
++	else:
++		var k: Dictionary = load("res://scripts/npc/g_deri_esleme.gd").katalog()
++		ms = k.keys()
++		ms.sort()
++	_calis.call_deferred(ms)
++
++
++func _calis(ms: Array) -> void:
++	var ob := int(_arg["obek"])
++	var kip := str(_arg["kip"])
++	for b in range(0, ms.size(), ob):
++		var kk: Array = []
++		for i in range(b, mini(b + ob, ms.size())):
++			var s := Person.new({"coat": Color("6a5a4a")})
++			s.set_meta("gderi_model", ms[i])
++			s.set_meta("no_chat", true)
++			add_child(s)
++			s.position = Vector3((i - b - ob * 0.5) * 2.0, 0, 0)
++			kk.append([ms[i], s])
++		for f in int(_arg["bekle"]):
++			if kip in ["yuru", "kos"]:
++				for e in kk:
++					(e[1] as Node3D).position.z += float(_arg["hiz"]) / 60.0
++			if kip == "konus" and f == 20:
++				for e in kk:
++					e[1].set("talking", true)
++			await get_tree().process_frame
++		for e in kk:
++			_yaz(e[0], e[1])
++			(e[1] as Node).queue_free()
++		await get_tree().process_frame
++	print("DOK BITTI")
++	get_tree().quit()
++
++
++func _paketle(v: PackedVector3Array) -> PackedByteArray:
++	var o := PackedByteArray()
++	o.resize(v.size() * 6)
++	for k in v.size():
++		for j in 3:
++			o.encode_s16(k * 6 + j * 2, clampi(roundi(v[k][j] * 10000.0), -32767, 32767))
++	return o
++
++
++func _yaz(ad: String, s: Node3D) -> void:
++	var g = s.get_node_or_null("GDeri")
++	if g == null or not g.giyili():
++		print("DOK YOK ", ad)
++		return
++	var sk: Skeleton3D = g.skel
++	sk.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
++	var dik: Array[Transform3D] = []      # dinlenme: rest + kalıcı konum değişiklikleri (omuz genişliği, kol boyu), dönüşler dinlenme
++	for i in sk.get_bone_count():
++		var r := sk.get_bone_rest(i)
++		var nm := sk.get_bone_name(i)
++		if nm.contains("Upperarm") or nm.contains("Forearm") or nm.ends_with("Hand"):
++			r.origin = sk.get_bone_pose_position(i)
++		var p := sk.get_bone_parent(i)
++		dik.append((dik[p] * r) if p >= 0 else r)
++	var gr := PackedByteArray()
++	var kd := {}
++	for i in sk.get_bone_count():
++		var p := i
++		var t := 0
++		while p >= 0:
++			var n := sk.get_bone_name(p)
++			if n == "Head":
++				t = 1
++			elif n.ends_with("Upperarm"):
++				t = 2
++			if t > 0:
++				break
++			p = sk.get_bone_parent(p)
++		gr.append(t)
++		kd[sk.get_bone_name(i)] = [[dik[i].origin.x, dik[i].origin.y, dik[i].origin.z], [sk.get_bone_global_pose(i).origin.x, sk.get_bone_global_pose(i).origin.y, sk.get_bone_global_pose(i).origin.z]]
++	var vr := PackedVector3Array()
++	var vp := PackedVector3Array()
++	var gg := PackedByteArray()
++	var pb := PackedByteArray()
++	var pk := PackedByteArray()
++	var ix := PackedInt32Array()
++	for c in g.model.find_children("*", "MeshInstance3D", true, false):
++		var mi := c as MeshInstance3D
++		if mi.mesh == null or mi.skin == null:
++			continue
++		var br: Array[Transform3D] = []
++		var bp: Array[Transform3D] = []
++		var bi_l := PackedInt32Array()
++		for b in mi.skin.get_bind_count():
++			var bi := mi.skin.get_bind_bone(b)
++			if bi < 0:
++				bi = sk.find_bone(mi.skin.get_bind_name(b))
++			bi = maxi(bi, 0)
++			bi_l.append(bi)
++			br.append(dik[bi] * mi.skin.get_bind_pose(b))
++			bp.append(sk.get_bone_global_pose(bi) * mi.skin.get_bind_pose(b))
++		for si in mi.mesh.get_surface_count():
++			var arr := mi.mesh.surface_get_arrays(si)
++			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
++			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
++			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
++			var n := bo.size() / maxi(v.size(), 1)
++			var tab := vr.size()
++			for k in v.size():
++				var a := Vector3.ZERO
++				var b := Vector3.ZERO
++				var w3 := [0.0, 0.0, 0.0]
++				for j in n:
++					var w := we[k * n + j]
++					if w <= 0.0:
++						continue
++					var q := bo[k * n + j]
++					a += (br[q] * v[k]) * w
++					b += (bp[q] * v[k]) * w
++					w3[gr[bi_l[q]]] += w
++				vr.append(a)
++				vp.append(b)
++				pb.append(roundi(w3[1] * 255.0))
++				pk.append(roundi(w3[2] * 255.0))
++				gg.append(1 if w3[1] >= 0.5 else (2 if w3[2] >= 0.5 else 0))
++			for q in (arr[Mesh.ARRAY_INDEX] as PackedInt32Array):
++				ix.append(tab + q)
++	var on: Vector3 = Vector3.ZERO
++	for y in ["L_", "R_"]:
++		on += dik[sk.find_bone(y + "ToeBase")].origin - dik[sk.find_bone(y + "Foot")].origin
++	on.y = 0.0
++	on = on.normalized()
++	var f := FileAccess.open("%s/%s.bin" % [_arg["cikti"], ad], FileAccess.WRITE)
++	f.store_line(JSON.stringify({"ad": ad, "n": vr.size(), "t": ix.size(), "olcek": g.olcek, "on": [on.x, on.y, on.z], "klip": str(g._anim), "w2": g._w2, "en": g.en_carpan(), "dik": g._dik_d, "kemik": kd}))
++	f.store_buffer(_paketle(vr))
++	f.store_buffer(_paketle(vp))
++	f.store_buffer(gg)
++	f.store_buffer(pb)
++	f.store_buffer(pk)
++	f.store_buffer(ix.to_byte_array())
++	f.close()
+diff -ruN -x __pycache__ -x '*.uid' -x '*.import' birZ/tools/model/durus_dok.tscn dikK/tools/model/durus_dok.tscn
+--- birZ/tools/model/durus_dok.tscn	1970-01-01 00:00:00.000000000 +0000
++++ dikK/tools/model/durus_dok.tscn	2026-12-23 11:06:50.925525943 +0000
+@@ -0,0 +1,6 @@
++[gd_scene load_steps=2 format=3]
++
++[ext_resource type="Script" path="res://tools/model/durus_dok.gd" id="1"]
++
++[node name="Dok" type="Node3D"]
++script = ExtResource("1")
+diff -ruN -x __pycache__ -x '*.uid' -x '*.import' birZ/tools/model/durus_olc.py dikK/tools/model/durus_olc.py
+--- birZ/tools/model/durus_olc.py	1970-01-01 00:00:00.000000000 +0000
++++ dikK/tools/model/durus_olc.py	2026-12-23 12:30:26.231970239 +0000
+@@ -0,0 +1,138 @@
++# G44 dik duruş: ölçü ve model başına sayılar (scripts/npc/g_deri_durus_veri.gd). Kaynak: tools/model/durus_dok.tscn'in dökümleri
++# (oyunun hazırladığı son ağ, iskelet uzayı). Üç döküm (GDERI_DIKSIRT0=1: düzeltmesiz):
++#   GDERI_DIKSIRT0=1 GDERI_DIK0=1 godot --headless --fixed-fps 60 --path . res://tools/model/durus_dok.tscn -- cikti=<D>/ham bekle=3     (alanın uygulandığı dinlenme pozu)
++#   GDERI_DIKSIRT0=1              godot ... -- cikti=<D>/dur                                                                            (oyundaki boşta duruş: hedefler buradan)
++#   python3 durus_olc.py yaz <D>                  → g_deri_durus_veri.gd
++#                                 godot ... -- cikti=<D>/son ; python3 durus_olc.py bak <D>/dur <D>/son      → önce/sonra özet
++# Ölçüler (cm, oyun ölçeği; kesitler ÜÇGENLERDEN): kulak = kulak hizası − omuz kütlesinin (üst kolun ilk 10 cm'si) ortası; duvar = kafa
++# arkası − sırtın en çıkık yeri. Kafa derinliği başlık/saç yüzünden KAFA aralığına, sırt yük/pelerin/kapüşon yüzünden omuz kütlesinin en çok
++# GOVDE cm arkasına kısılır; asa ve elde eşya kol kümesindedir, ölçüye girmez.
++import sys, os, json, re
++sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
++import numpy as np, multiprocessing as mp
++from durus_alan import ss, lerp, KH, gv, Alan
++YASLI = {"hikmet", "aksemseddin", "buro_riza", "gurani", "galileo", "leonardo", "sokrates", "diyojen", "mimarsinan", "einstein"}
++KAFA = (17., 27.); GOVDE = 24.; ETEK = 2.; YUK = 17.      # YUK: sert yükün başladığı yer (omuz kütlesinin gerisi)
++HEDEF = {False: (2.8, .6), True: (3.4, 1.2)}      # yaşlı mı → (duvar, kulak)
++
++def oku(p):
++    b = open(p, "rb").read(); i = b.index(b"\n"); h = json.loads(b[:i]); o = i + 1; n = h["n"]
++    al = lambda t, k: np.frombuffer(b, t, k, o)
++    r = al(np.int16, n*3).reshape(n, 3)/1e4; o += n*6; q = al(np.int16, n*3).reshape(n, 3)/1e4; o += n*6
++    g = al(np.uint8, n); o += n; wb = al(np.uint8, n)/255.; o += n; wk = al(np.uint8, n)/255.; o += n
++    return h, r, q, g, wb, wk, al(np.int32, h["t"]).reshape(-1, 3)
++
++def hazir(yol, poz=0):
++    """köşeler (x öne, Spine02'den; y yukarı; z yana; cm), kemikler, grup, ağırlıklar, üçgenler"""
++    h, r, q, g, wb, wk, ix = oku(yol); V = q if poz else r; K = {n: np.array(v[1 if poz else 0]) for n, v in h["kemik"].items()}
++    cm = h["olcek"]*100; f = np.array(h["on"]); up = np.array([0, 1., 0]); s = np.cross(up, f); o = K["Spine02"]*np.array([1, 0, 1])
++    C = lambda v: np.stack([(v-o)@f, v[..., 1], (v-o)@s], -1)*cm
++    return h, C(V), {n: C(p) for n, p in K.items()}, g, wb, wk, ix
++
++def kes(P, ix, y, sec=None):
++    T = P[ix]; a = T[:, :, 1]-y; m = (a.min(1) < 0) & (a.max(1) >= 0)
++    if sec is not None: m &= sec
++    T = T[m]; a = a[m]; out = []
++    for i, j in ((0, 1), (1, 2), (2, 0)):
++        c = (a[:, i] < 0) != (a[:, j] < 0); t = np.where(c, a[:, i]/np.where(c, a[:, i]-a[:, j], 1), 0)[:, None]
++        p = T[:, i]+(T[:, j]-T[:, i])*t; p[~c] = np.nan; out.append(p)
++    O = np.stack(out, 1).reshape(-1, 3); return O[~np.isnan(O[:, 0])].reshape(-1, 2, 3)
++
++def ornek(S, n=7):
++    t = np.linspace(0, 1, n)[None, :, None]; return (S[:, None, 0]+(S[:, None, 1]-S[:, None, 0])*t).reshape(-1, 3)
++
++def serit(S, zm):
++    if len(S) == 0: return np.zeros(0)
++    Q = ornek(S); return Q[np.abs(Q[:, 2]) < zm][:, 0]
++
++def olc(yol, poz=0):
++    h, P, K, g, wb, wk, ix = hazir(yol, poz); tg = g[ix]; bas = (tg == 1).all(1); gov = (tg == 0).all(1)
++    gz = (K["Kapak_R"]+K["Kapak_L"])/2 if "Kapak_R" in K else K["Head"]+np.array([9, 15, 0.])
++    dud = K["DudakAlt"] if "DudakAlt" in K else gz-np.array([0, 7, 0]); e = []
++    for dy in (-1.5, 0, 1.5, 3):
++        x = serit(kes(P, ix, gz[1]+dy, bas), 4)
++        if len(x): e.append(gz[0]-x.min())
++    R = dict(cm=h["olcek"]*100, yuz_d=float(gz[1]-dud[1]), ense_ham=float(np.median(e)) if e else 21.)
++    for ad, k, i in (("goz_x", gz, 0), ("goz_y", gz, 1), ("bas_x", K["Head"], 0), ("bas_y", K["Head"], 1), ("boyun_x", K["NeckTwist01"], 0),
++            ("boyun_y", K["NeckTwist01"], 1), ("s2_y", K["Spine02"], 1), ("kalca_y", K["Hip"], 1)): R[ad] = float(k[i])
++    Q = P[:, [0, 2, 1]]; om = []; L, S = K["L_Upperarm"], K["R_Upperarm"]
++    if not poz:
++        for a in (L, S):
++            for d in (3, 5, 7, 9):
++                X = kes(Q, ix, a[2]+np.sign(a[2])*d)
++                if len(X) == 0: continue
++                X = ornek(X, 5); X = X[(X[:, 2] > a[1]-10) & (X[:, 2] < a[1]+12) & (np.abs(X[:, 0]-a[0]) < 16)][:, 0]
++                if len(X) > 6: om.append((np.percentile(X, 3)+np.percentile(X, 97))/2)
++    R["omuz_x"] = float(np.median(om)) if om else float("nan")
++    R.update(eklem_x=float((L[0]+S[0])/2), eklem_y=float((L[1]+S[1])/2), omuz_z=float(abs(L[2]-S[2])/2)); pr = []
++    for k in range(15):
++        y = K["Hip"][1]+(K["NeckTwist01"][1]-K["Hip"][1])*k/12.; x = serit(kes(P, ix, y, gov), 9)
++        pr.append((float(y), float(x.min()) if len(x) else float("nan"), float(x.max()) if len(x) else float("nan")))
++    # DUVAK: ensede kafadan gövdeye TEK üçgende inen kumaşın alanı (cm2); dış katı kafaya zayıf bağlı, iç katı kafayla gider
++    T = P[ix]; m = T.mean(1); c = max(R["goz_y"]-1.55*R["yuz_d"], R["boyun_y"]); w = wb[ix]
++    s = (np.abs(m[:, 2]) < 8) & (np.abs(m[:, 1]-c+3) < 7) & (m[:, 0] < R["boyun_x"]-5) & (w.max(1) > .7) & (w.min(1) < .35)
++    R["duvak"] = float(np.linalg.norm(np.cross(T[s, 1]-T[s, 0], T[s, 2]-T[s, 0]), axis=1).sum()/2)
++    # YÜK: sırtta SERT eşya (çanta, kalkan, sadak): orta sırt kalça altından çok daha geride, kumaşı başa (börk yatırması) ya da kollara
++    # (pelerin yaka) bağlı değil. Alan onu ezmez: olduğu yerde kalır
++    M = R["omuz_x"]; H = R["kalca_y"]; N = R["boyun_y"]-H; dr = lambda y, s: (lambda x: M-x.min() if len(x) else np.nan)(serit(kes(P, ix, y, s), 12))
++    gv0 = gov & (w.max(1) < .3); ust = [dr(H+N*u, gv0) for u in (.5, .6, .7, .8, .9)]; al = [dr(H+N*u, gv0) for u in (-.35, -.25, -.15)]; bs = [dr(c+d, w.max(1) >= .3) for d in (-8, -4, 0, 4)]
++    R["yuk"] = False
++    if not poz and not np.isnan(ust).all() and not np.isnan(al).all():
++        s = (m[:, 0] < M-YUK-1) & (m[:, 1] > H+.35*N) & (m[:, 1] < R["boyun_y"]); a = np.linalg.norm(np.cross(T[s, 1]-T[s, 0], T[s, 2]-T[s, 0]), axis=1)
++        kol = (a*wk[ix].mean(1)[s]).sum()/max(a.sum(), 1e-6); R["yuk"] = bool(np.nanmedian(ust) > 20.8 and np.nanmedian(ust)-np.nanmin(al) > 11 and np.nan_to_num(bs).max() < 20 and kol < .15)
++    R["prof"] = pr; return R
++
++def _is(a): return a[1], olc("%s/%s.bin" % a[:2], a[2])
++def hepsi(kok, poz):
++    ads = sorted(x[:-4] for x in os.listdir(kok) if x.endswith(".bin"))
++    with mp.Pool(2) as p: return dict(p.imap(_is, [(kok, a, poz) for a in ads], chunksize=8))
++
++def dolu(v): i = np.arange(len(v)); m = ~np.isnan(v); return np.interp(i, i[m], v[m])
++def ense(r): return min(max(r["ense_ham"], KAFA[0]), KAFA[1])
++def sonuc(R, I):
++    """boşta duruşta (I) kulak ve duvar; R: aynı ağın dinlenmesi (omuz kütlesi eklemle taşınır)"""
++    m0 = I["eklem_x"]+R["omuz_x"]-R["eklem_x"]; P = np.array(I["prof"]); u = np.arange(15)/12; b = np.maximum(dolu(P[:, 1]), m0-GOVDE)
++    return I["goz_x"]-.5*(.53*ense(R)+R["goz_x"]-R["bas_x"])-m0, I["goz_x"]-ense(R)-b[(u > .4) & (u < .92)].min()
++
++def par(ad, R, D, I):
++    """R: alanın uygulandığı dinlenme (DIK0), D/I: oyundaki dinlenme/boşta"""
++    r = dict(R); kul, duv = sonuc(D, I); hd, hk = HEDEF[ad in YASLI]; M = r["omuz_x"]; P = np.array(r["prof"]); yh, yn = r["kalca_y"], r["boyun_y"]
++    Y = yh+KH*(yn-yh); xb = np.maximum(np.interp(Y, P[:, 0], dolu(P[:, 1])), M-GOVDE); xf = np.maximum(np.interp(Y, P[:, 0], dolu(P[:, 2])), xb+12)
++    S = float(np.clip(max(kul-hk, min(.45*(duv-hd), kul+1.5)), 0, 8.)); derin = (xf-xb)[(KH > .4) & (KH < .9)].mean()
++    B = float(np.clip(duv-S-hd, 0, min(8.5, .19*derin))); r.update(S=S, B=B, C=float(np.interp(derin, [30., 42.], [1.2, .2])), U=1.); g = gv(r, Y); m = (KH > .4) & (KH < .92); bT = xb[m].min()+B
++    # KALÇA payı: oyundaki boşta duruşta ceketin/kaftanın arkası sırttan en çok ETEK cm geride kalsın (sırt öne gelince etek arkada fırlıyordu)
++    Q = np.array(I["prof"]); u = np.arange(15)/12; qb = dolu(Q[:, 1]); kal = float(np.clip(qb[(u > .4) & (u < .92)].min()+B-ETEK-qb[0], .4*B, B))
++    # SIRT: kürek hizasından (bT) ense yakasına yumuşak yay; altında kalçaya sönen öne itiş
++    un = 1.12; xn = max(np.interp(un, KH, xb)-S*np.interp(un, KH, g), bT); yay = bT+(xn-bT)*np.clip((KH-.62)/(un-.62), 0, 1.15)**1.8
++    ust = yay-xb; ust = np.where(KH < .75, np.maximum(ust, 0), ust)      # çukur bel geriye itilmez
++    alt = np.where(KH < 0, kal*ss(-.5, 0, KH), lerp(kal, B, np.clip(KH/.6, 0, 1)))
++    db = lerp(alt, ust, ss(.45, .7, KH))
++    db = np.convolve(np.r_[db[0], db, db[-1]], [.25, .5, .25], "valid"); db = np.maximum(db, -S); db[0] = 0
++    if R["yuk"]: xb = np.maximum(xb, M-YUK); db = np.minimum(db, 0); r["yx"] = M-YUK      # yükün altındaki sırt da yükle birlikte yerinde
++    r.update(xb=xb.tolist(), xf=xf.tolist(), db=db.tolist(), kul=kul, duv=duv, kal=kal, dv=float(ss(90, 200, R["duvak"])), cene_y=float(max(r["goz_y"]-1.55*r["yuz_d"], yn))); return r
++
++BAS = '''extends RefCounted
++## ÜRETİLDİ: tools/model/durus_olc.py (158 kadro modelinin oyundaki ağından ölçü). Elle düzenleme; aracı koşun. Birim 1e-4 model birimi.
++## s: kafanın geri, u: yukarı taşınması; c: göğsün açılması; xb/xf: gövdenin arka/ön yüzü (Spine02'den öne), db: sırtın öne itişi (15 düğüm,
++## kalça -0,5 … boyun kökü 1,25); oz ex ey: omuz eklemi (yana, öne, yukarı); cy: çene altı; dv: enseden inen duvak (%); yx: sırttaki sert yükün başladığı yer (varsa); cm: 1 cm (1e-6); im: Head ve Spine02 yüksekliği (bayat veri denetimi)
++const M := {
++'''
++def yaz(kok, cikti):
++    if not os.path.exists(kok+"/olcu.json"):      # yeni döküm alınınca silinir
++        json.dump([hepsi(kok+"/ham", 0), hepsi(kok+"/dur", 0), hepsi(kok+"/dur", 1)], open(kok+"/olcu.json", "w"))
++    R, D, I = json.load(open(kok+"/olcu.json")); o = [BAS]
++    for ad in sorted(R):
++        p = par(ad, R[ad], D[ad], I[ad]); n = lambda x: int(round(x/p["cm"]*1e4)); l = lambda v: "[%s]" % ", ".join(str(n(x)) for x in v)
++        o.append('\t"%s": {"s": %d, "u": %d, "c": %d, "oz": %d, "ex": %d, "ey": %d, "cy": %d, "dv": %d, "cm": %d, "im": [%d, %d], %s"xb": %s, "xf": %s, "db": %s},\n' % (ad,
++            n(p["S"]), n(p["U"]), n(p["C"]), n(p["omuz_z"]), n(p["eklem_x"]), n(p["eklem_y"]), n(p["cene_y"]), round(100*p["dv"]), round(1e6/p["cm"]), n(p["bas_y"]), n(p["s2_y"]), '"yx": %d, ' % n(p["yx"]) if p["yuk"] else "", l(p["xb"]), l(p["xf"]), l(p["db"])))
++    o.append("}\n"); open(cikti, "w").write("".join(o))
++
++if __name__ == "__main__":
++    if sys.argv[1] == "yaz":
++        yaz(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../scripts/npc/g_deri_durus_veri.gd"))
++    else:      # bak <önce> <sonra>
++        V = [(hepsi(k, 0), hepsi(k, 1)) for k in sys.argv[2:]]; ads = sorted(set.intersection(*[set(v[0]) for v in V])); T = np.array([[sonuc(v[0][a], v[1][a]) for a in ads] for v in V])
++        for i, k in enumerate(sys.argv[2:]):
++            for j, n in enumerate(("kulak", "duvar")): print(k, n, np.round(np.percentile(T[i, :, j], [0, 5, 25, 50, 75, 95, 100]), 1))
++        s = T[-1]; print("sınır dışı:", [(a, round(float(s[i, 0]), 1), round(float(s[i, 1]), 1)) for i, a in enumerate(ads) if s[i, 0] > 2 or s[i, 1] > (5 if a in YASLI else 4)])
++        json.dump({a: T[:, i].round(2).tolist() for i, a in enumerate(ads)}, open(sys.argv[-1]+"/bak.json", "w"))      # model → [[kulak, duvar] önce, sonra]
