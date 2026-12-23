@@ -11,6 +11,7 @@ extends Node3D
 ##   mektubunu Sultan'a götürdüyse (letter_delivered) İsmail teklifin o mektubun cevabı olduğunu söyler.
 ##   --autotest[=creative|pass|singed|letter]   (varsayılan: 23.1)
 
+const BizansIc := preload("res://scripts/world/ist/bizans_ic_kit.gd")
 const HALL := ByzCity.EMPEROR_POS
 const SPEAKERS := {"SPK_EMPEROR": "emperor", "SPK_ISMAIL": "ismail", "SPK_THEODOROS": "theodoros"}
 
@@ -98,18 +99,19 @@ func _build() -> void:
 	city.emperor.set_meta("afar", true)      # tahttan resmî hitap: tercüman heyetle tahtın arasında, 8 m (bilerek)
 	# Heyetin yürüdüğü yol: altın bordürlü kırmızı halı (İmparator'un önüne kadar), iki yanında uzun şamdanlar
 	var ep := city.emperor.global_position
-	var run := Props.box(self, Vector3(9.0, 0.02, 1.6), Vector3((ep.x + c.x + 8.0) * 0.5 + 0.4, 0.012, ep.z), Color("8a1c22"))
-	run.material_override = Props.mat(Color("8a1c22"), 0.0, false, "", false)
-	for sz: float in [-0.74, 0.74]:
-		Props.box(self, Vector3(9.0, 0.022, 0.1), Vector3(run.position.x, 0.014, ep.z + sz), Color("c49a45"))
-	for sz: float in [-1.3, 1.3]:
-		var cp := ep + Vector3(0.9, 0, sz)
-		Props.cyl(self, 0.18, 0.1, Vector3(cp.x, 0.05, cp.z), Color("b08a38"), Vector3.ZERO, 10)
-		Props.cyl(self, 0.04, 1.6, Vector3(cp.x, 0.85, cp.z), Color("c49a45"), Vector3.ZERO, 8)
-		Props.cyl(self, 0.12, 0.05, Vector3(cp.x, 1.66, cp.z), Color("c49a45"), Vector3.ZERO, 10)
-		Props.cyl(self, 0.035, 0.22, Vector3(cp.x, 1.8, cp.z), Color("f4eed8"), Vector3.ZERO, 8)
-		var fl := Props.ball(self, 0.04, Vector3(cp.x, 1.95, cp.z), Color("ffc050"), Vector3(1, 1.8, 1), 6, 3.0)
-		fl.material_override = Props.mat(Color("ffc050"), 3.0, false, "", false)
+	if not BizansIc.hali(self, Vector3((ep.x + c.x + 8.0) * 0.5 + 0.4, 0.012, ep.z)):      # F2: dokuma halı; şamdanlar tahtın iki yanında (huzur_sus)
+		var run := Props.box(self, Vector3(9.0, 0.02, 1.6), Vector3((ep.x + c.x + 8.0) * 0.5 + 0.4, 0.012, ep.z), Color("8a1c22"))
+		run.material_override = Props.mat(Color("8a1c22"), 0.0, false, "", false)
+		for sz: float in [-0.74, 0.74]:
+			Props.box(self, Vector3(9.0, 0.022, 0.1), Vector3(run.position.x, 0.014, ep.z + sz), Color("c49a45"))
+		for sz: float in [-1.3, 1.3]:
+			var cp := ep + Vector3(0.9, 0, sz)
+			Props.cyl(self, 0.18, 0.1, Vector3(cp.x, 0.05, cp.z), Color("b08a38"), Vector3.ZERO, 10)
+			Props.cyl(self, 0.04, 1.6, Vector3(cp.x, 0.85, cp.z), Color("c49a45"), Vector3.ZERO, 8)
+			Props.cyl(self, 0.12, 0.05, Vector3(cp.x, 1.66, cp.z), Color("c49a45"), Vector3.ZERO, 10)
+			Props.cyl(self, 0.035, 0.22, Vector3(cp.x, 1.8, cp.z), Color("f4eed8"), Vector3.ZERO, 8)
+			var fl := Props.ball(self, 0.04, Vector3(cp.x, 1.95, cp.z), Color("ffc050"), Vector3(1, 1.8, 1), 6, 3.0)
+			fl.material_override = Props.mat(Color("ffc050"), 3.0, false, "", false)
 	# Kabul töreni: heyetin geçtiği yolun iki yanında mızrak-kalkanlı muhafız sırası (içe bakar), arkalarında
 	# saray erkânı; mangala masasının önü boş
 	var k := 0

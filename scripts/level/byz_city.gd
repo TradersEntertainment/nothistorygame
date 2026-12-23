@@ -32,6 +32,8 @@ var _t := 0.0
 var _sky_mat: ProceduralSkyMaterial
 var _env: Environment
 var _sun: DirectionalLight3D
+var _we: WorldEnvironment        # F2: ışık kiti saat değişince bunu yeniden yazar
+var _disk: Node
 var _cypress_spots: Array[Vector4] = []
 ## Tek harita: hub iki bölgeye bölünür. "walls": sokak, kançılarya, saray, iç sur ve Romanos Kapısı (kara surlarının
 ## gerçek yerinde); "aya": Ayasofya, meydanı ve yolu (Ayasofya'nın gerçek yerinde); "all": eski bileşik sahne ve kendi
@@ -41,6 +43,7 @@ var world: SiegeField
 ## TAŞIMA-10: yeni hub suru (SurHub: yeni surun Romanos kesimi; bölüm 6b, 7b, 10h, 12b). Karar _ready'de sahnedeki bölümden
 ## (SurHub.sahnede: listede ve `--eskisur` istenmemiş); öbür bölümler ve far_hub eski kutu suru kurar.
 const SurHub := preload("res://scripts/world/ist/sur_set_hub.gd")
+const BizansIc := preload("res://scripts/world/ist/bizans_ic_kit.gd")      # F2: Blender'da modellenmiş saray (yoksa eski görünüş)
 var sur_yeni := false
 ## G23: uzak hub eski dünyada yeni kalemli surun içinde (SiegeField.yeni_kalem): kutu iç sur, kuleler, mazgallar ve süslü
 ## kapı kurulmaz (iç suru SiegeField kesintisiz kurar); döşeme iç surun şehir yüzünde biter. İskele ve nöbet yeri kalır.
@@ -496,6 +499,7 @@ func _build_hub_people() -> void:
 ## Niko'nun önüne bakar. İçinde saman ve bir kova.
 func _build_cell() -> void:
 	var c := CELL_START
+	var ilk := _k.get_child_count()
 	var wall := Color("c9b99a")
 	var iron := Color("3a3630")
 	Props.solid(_k, Vector3(0.4, 3.2, 6.4), c + Vector3(-2.2, 1.6, 0), wall)       # arka duvar (batı)
@@ -515,11 +519,13 @@ func _build_cell() -> void:
 	lamp.light_energy = 0.8
 	lamp.omni_range = 5.0
 	_k.add_child(lamp)
+	BizansIc.zindan(_k, ilk, c)      # F2: taş hücre, dövme demir, saman (yalnız görünüş)
 
 
 ## Konsey (yan sahne): saray avlusunun köşesinde masa başında Notaras, Kardinal Isidoros ve Venedik baylosu.
 func _build_council() -> void:
 	var c := EMPEROR_POS + Vector3(3.0, 0, -6.5)
+	var ilk := _k.get_child_count()
 	var d := Dressing.new(1453)
 	d.at(c, 0.0)
 	d.box(Vector3(2.4, 0.08, 1.1), Vector3(0, 0.78, 0), Color("6b4428"))
@@ -531,6 +537,7 @@ func _build_council() -> void:
 	d.glow(Vector3(0.04, 0.06, 0.04), Vector3(0.6, 1.16, -0.1), Color("ffd890"))
 	d.solid(Vector3(2.4, 0.9, 1.1), Vector3(0, 0.45, 0))
 	d.build(_k)
+	BizansIc.konsey(_k, ilk, c)      # F2: konsey masası (yalnız görünüş)
 	var people := [
 		["SPK_NOTARAS", Vector3(0, 0, -1.05), 0.0, {"coat": Color("5a2a6a"), "robe": Color("6a3a7a"), "hat": "kamelaukion", "beard": true, "hair": Color("5a4a3a"), "skin": Color("e0b08a")}],
 		["SPK_ISIDORE", Vector3(-1.6, 0, 0.1), PI / 2.0, {"coat": Color("b3262d"), "robe": Color("b3262d"), "hat": "galero", "face": "cardinal", "beard": true, "hair": Color("e8e8e8"), "skin": Color("e8c0a0")}],
@@ -601,7 +608,9 @@ func _build_sky() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0
 	_k.add_child(sun)
-	SkyBody.attach(self, sun)
+	_disk = SkyBody.attach(self, sun)
+	BizansIc.isik("gunduz", env, sun, _disk)      # F2: IST3D ışığı ve göğü (kit yoksa dokunmaz)
+	_we = env
 
 
 ## Gün batımı (Bölüm 12B · Son Akşam): alçak, turuncu güneş; mor-turuncu gökyüzü.
@@ -615,6 +624,7 @@ func make_sunset() -> void:
 	_sun.rotation_degrees = Vector3(-9, -95, 0)
 	_sun.light_color = Color("ff9a5a")
 	_sun.light_energy = 1.3
+	BizansIc.isik("aksam", _we, _sun, _disk)
 
 
 ## Gece (Bölüm 10H "O gece"): güneş ve gökteki disk söner, gök koyulaşır. Kalabalık ve sokak yerinde kalır.
@@ -629,6 +639,7 @@ func make_night() -> void:
 	_env.fog_light_color = Color("1c2440")
 	_env.fog_density = 0.008
 	_env.ambient_light_energy = 0.15
+	BizansIc.isik("gece", _we, _sun, _disk)
 
 
 var _ground_mat: StandardMaterial3D
@@ -662,6 +673,7 @@ func _build_ground() -> void:
 		gz1 = SUR_RECT.end.y
 	var body := Props.solid(_k, Vector3(gx1 - gx0, 0.2, gz1 - gz0), Vector3((gx1 + gx0) * 0.5, -0.1, (gz0 + gz1) * 0.5), Color.WHITE)
 	Props.set_pattern(body, Color("fff8ec"), "cobble")
+	BizansIc.zemin_kes(body, BizansIc.AVLU)      # F2: huzur avlusunun kendi döşemesi
 	var gmi := body.get_child(0) as MeshInstance3D
 	var gm: StandardMaterial3D = load("res://scripts/level/zemin.gd").doseme_kir((gmi.material_override as StandardMaterial3D).duplicate())      # ZEMİN: kir/aşınma
 	gmi.material_override = gm
@@ -1910,6 +1922,7 @@ func _build_life() -> void:
 # ---------------------------------------------------------------- kançılarya (labirent)
 
 func _build_chancery() -> void:
+	var ilk := _k.get_child_count()
 	var x0 := -3.5 * ROOM_W
 	var x1 := 3.5 * ROOM_W
 	var wall_c := Color("d8c8a8")
@@ -2003,6 +2016,7 @@ func _build_chancery() -> void:
 	hl.light_energy = 1.2
 	hl.omni_range = 16.0
 	_k.add_child(hl)
+	BizansIc.kancilarya(_k, ilk)      # F2: cephe, revak, koridor, yedi oda (yalnız görünüş)
 
 
 ## İç bölme duvarı: sıvalı, hafif sarımsı.
@@ -2205,6 +2219,7 @@ func _build_gate() -> void:
 
 func _build_palace() -> void:
 	var c := EMPEROR_POS
+	var ilk := _k.get_child_count()
 	var body := Props.solid(_k, Vector3(1.0, 8.0, 16.0), c + Vector3(-5.0, 4.0, 0), Color.WHITE)
 	# Blakherna/Tekfur Sarayı cephesi: tuğla ve mermerden dama-elmas desen, kemerli üst pencereler, mermer saçak
 	Props.set_pattern(body, Color("fff8f0"), "tekfur")
@@ -2251,6 +2266,7 @@ func _build_palace() -> void:
 	l.light_energy = 1.2
 	l.omni_range = 10.0
 	_k.add_child(l)
+	BizansIc.huzur(_k, ilk, c)      # F2: cephe, revak, döşeme (yalnız görünüş; çarpışma ve kişiler yukarıdaki)
 
 
 func clerk_x(i: int) -> float:
