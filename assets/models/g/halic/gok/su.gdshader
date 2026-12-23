@@ -324,7 +324,7 @@ float topuk_uz(vec2 p) {
 // Noktanın ekrandaki yeri (xy) ve ekranda olup olmadığı (z). Ekran dokusu yalnız fragment()'ta okunabilir: örnekler dizide taşınır
 vec3 ekran_yeri(vec3 h, mat4 gorus, mat4 izd) {
 	vec4 c = izd * (gorus * vec4(h, 1.0)); vec2 u = c.xy / max(c.w, 1e-3) * 0.5 + 0.5;
-	float ic = step(1e-3, c.w) * smoothstep(0.0, 0.03, 1.0 - u.y) * smoothstep(-0.002, 0.002, u.x) * smoothstep(-0.002, 0.002, 1.0 - u.x) * step(0.0, u.y);
+	float ic = step(1e-3, c.w) * smoothstep(0.0, 0.03, 1.0 - u.y) * smoothstep(-0.30, -0.02, u.x) * smoothstep(-0.30, -0.02, 1.0 - u.x) * step(0.0, u.y);      // ekranın yanından taşan ışın kenardaki taşı okur: suyun kenarında açık mavi benek kalıyordu
 	return vec3(clamp(u, vec2(0.001), vec2(0.999)), ic);
 }
 
@@ -588,11 +588,12 @@ void fragment() {
 				float eg = dot(genis * 0.30 + e1 * A1 * 0.26 + e2 * A2 * 0.26, Vh) + kir_a * 0.030 * mix(0.6, 1.0, ruzgar), yn_ = dot(e1 * A1 * 0.6 + e2 * A2 * 0.4, vec2(Vh.y, -Vh.x)) * 2.0 * V.y;
 				vec2 nd_ = normalize(kiyi_duvar.zw - kiyi_duvar.xy); float kd2 = ayna_ekran * smoothstep(3.0, 21.0, abs((kiyi_duvar.x - yer.x) * nd_.y - (kiyi_duvar.y - yer.z) * nd_.x)); ayn_u = kd2;      // sur dibinde açık seçik, bize doğru dalga dalga kopuk
 				if (kd2 > 0.0) { vec2 qk = q + eb * 1.6; eg *= 1.0 + 0.9 * kd2; eg += kd2 * (0.050 * kirisik(qk + vec2(t * 0.24, -t * 0.16), Vh, 0.95, 3.4) + 0.030 * kirisik(qk - vec2(t * 0.18, t * 0.30), Vh, 0.40, 1.5) * (1.0 - smoothstep(0.10, 0.30, ayak))); yn_ += kd2 * (0.34 * kirisik(qk + 23.0 + vec2(t * 0.20, t * 0.12), Vh, 0.62, 4.2) + 0.22 * kirisik(qk + 41.0 - vec2(t * 0.26, t * 0.15), Vh, 0.26, 2.0) * (1.0 - smoothstep(0.08, 0.24, ayak))); }      // kulenin dik kenarı cetvelle çekilmiş levha gibi inmez: yatay dalga dilimleri onu yana kırar
-				vec3 au_[9]; vec2 aw_[9]; vec4 dy4 = duvar_yansi(yan, yer.xz, -Vh, mu, eg * mix(0.44, 0.74, min(streaks, 1.0)), yn_ * mix(0.36, 0.80, min(streaks, 1.0)), (0.002 + mix(0.021, 0.040, min(streaks, 1.0)) * S) * (1.0 + 0.8 * kd2), yer.y, VIEW_MATRIX, PROJECTION_MATRIX, au_, aw_, dv_ay, dv_i);
+				vec3 au_[9]; vec2 aw_[9]; vec4 dy4 = duvar_yansi(yan, yer.xz, -Vh, mu, eg * mix(0.44, 0.74, min(streaks, 1.0)), yn_ * mix(0.36, 0.80, min(streaks, 1.0)), (0.002 + mix(0.021, 0.040, min(streaks, 1.0)) * S) * (1.0 + 1.9 * kd2), yer.y, VIEW_MATRIX, PROJECTION_MATRIX, au_, aw_, dv_ay, dv_i);
 				if (ayna_ekran > 0.0 && dv_i > 0.0) {
 					vec4 to_ = vec4(0.0); float tw_ = 0.0;
 					for (int i = 0; i < 9; i++) {
 						vec3 e_ = dog(min(textureLod(ekran_doku, au_[i].xy, mix(0.4, 2.6, kd2)).rgb * kat, vec3(1.0))) / poz * mix(ayna_ton, ayna_ton * vec3(0.56, 0.84, 0.94), kd2);      // bize yaklaştıkça bulanık ve suyun yeşiline çalar
+						e_ *= mix(mix(1.0, 0.66, kd2), 1.0, aw_[i].y); e_ = max(e_, vec3(0.052, 0.041, 0.027) * kd2 / poz);      // diplerin arasındaki gök keskin camgöbeği yama, kapının koyusu lacivert delik okunuyordu
 						to_ += vec4(mix(yan, e_, au_[i].z), aw_[i].y * au_[i].z) * aw_[i].x; tw_ += aw_[i].x;
 					}
 					dy4 = to_ / max(tw_, 1e-5) * vec4(1.0, 1.0, 1.0, dv_i);

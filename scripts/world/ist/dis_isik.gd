@@ -222,7 +222,8 @@ static func duvar(renk: Texture2D, orm: Texture2D, kabart: Texture2D, s := {}) -
 		k = k.replace("	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n}", "	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n	UV = vec2(dot(d_p, normalize(mat3(MODEL_MATRIX) * (duz > 0.5 ? TANGENT : vec3(-1.0, 0.0, 0.0)))) / dis.x + dis.w, 1.0 - (d_p.y - dis.z) / dis.y);\n}")
 		k = k.replace("	vec3 nm = texture(kabart, UV).rgb;\n", "	vec3 nm = texture(kabart, UV).rgb;\n" \
 			+ "	if (eski.z > 0.0) {\n		vec3 e_a = texture(renk_e, p_uv).rgb * ton, e_o = texture(orm_e, p_uv).rgb, e_n = texture(kabart_e, p_uv).rgb;\n" \
-			+ "		if (p_uv.x > eski.x && p_uv.x < eski.z && p_uv.y > eski.y && p_uv.y < eski.w) { a0 = e_a; o = e_o; nm = e_n; } else { a0 *= 1.0 - 0.7 * derin; }\n	}\n")
+			+ "		if (p_uv.x > eski.x && p_uv.x < eski.z && p_uv.y > eski.y && p_uv.y < eski.w) { a0 = e_a; o = e_o; nm = e_n; } else { a0 *= 1.0 - 0.7 * derin; }\n	}\n" \
+			+ "	a0 *= mix(vec3(0.90, 0.90, 0.92), vec3(1.06, 1.04, 1.0), smoothstep(0.12, 0.62, 1.0 - d_p.y / 9.5)) * mix(vec3(0.88, 0.90, 0.88), vec3(1.0), smoothstep(0.4, 2.6, d_p.y));\n")      # yağmur yıkaması: üst üçte bir isli, orta yıkanmış, dip nemli
 		k = k.replace("		a0 *= mix(1.0, dl, leke_duz * (1.0 - smoothstep(0.10, 0.20, lo.r - lo.g)));\n", "")      # bu resme leke pişmedi
 		g.code = k
 		_kod["duvar"] = g

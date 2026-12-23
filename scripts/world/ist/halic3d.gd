@@ -1107,6 +1107,7 @@ static func mevzi(b: Node3D, crew: Node) -> void:
 		_su_isigi(kok)
 	_sap(b)
 	_ic_kenar(kok)
+	_merdiven_basi(kok)
 	_temas(b, kok)
 	_nobetci(b)
 	b.get_tree().create_timer(0.4).timeout.connect(func() -> void:      # silah modeli bir iki kare sonra takılır
@@ -1258,7 +1259,7 @@ static func _kemer(b: Node3D) -> void:
 ## Duvardaki iki gülle yarası boyalı lekeydi, düğme gibi okunuyordu: ağız gölgelendiricide açılır, ardına gerçek çanak konur
 ## (aynı resim, kendi kabartısı; güneş ağzın kenarından içeri düşer). Yerler sur_yara.py ile aynı.
 static func _yara(b: Node3D) -> void:
-	var Y := [Vector4(3.64, 1.36, 0.33, 0.7), Vector4(1.13, 1.25, 0.22, 2.9)]      # x, y, yarıçap, biçim tohumu
+	var Y := [Vector4(3.64, 1.36, 0.42, 0.7), Vector4(1.13, 1.25, 0.20, 2.9)]      # x, y, yarıçap, biçim tohumu
 	var boy := func(a: float, y: Vector4) -> float:
 		return y.z * (0.92 + 0.13 * sin(3.0 * a + y.w) + 0.10 * sin(5.0 * a + y.w * 2.3) + 0.06 * sin(9.0 * a + y.w * 4.1) + 0.04 * sin(17.0 * a + y.w))
 	for n: MultiMeshInstance3D in b.find_children("SurYuzCIki*", "MultiMeshInstance3D", true, false):
@@ -1829,8 +1830,8 @@ static func _nobetci(b: Node3D) -> void:
 		if n.has_meta("garrison") and absf(p.position.y - YOL_Y) < 0.3 and absf(p.position.x) < 13.0:
 			# altı adam aynı yöne, aynı dik duruşla diziliydi, yandan bakınca da iç içe okunuyordu: mazgal aralıklarına dağılır, ikisi birbirine döner, biri
 			# şehre bakar. [kurulduğu x, yeni x, z, yön, iş: "at" bir eli taşta gözler (elin yeri, gövdenin dönüşü) ve ok atar, "konus" anlatır, "dinle" kollar kavuşuk dinler, "" bekler]
-			for q: Array in [[-11.5, -11.55, 63.50, 2.75, "konus"], [-8.6, -11.30, 62.25, 0.30, ""], [-5.8, -5.55, 60.44, PI + 0.12, "at", Vector3(-5.74, 0, 59.97), 0.30],
-					[5.6, 4.45, 60.44, PI - 0.12, "at", Vector3(4.26, 0, 59.97), 0.42], [8.4, 9.30, 63.55, 0.15, ""], [11.3, 9.50, 64.70, PI + 0.20, "dinle"]]:
+			for q: Array in [[-11.5, -11.55, 63.50, 2.75, "konus"], [-8.6, -11.30, 62.25, 0.30, ""], [-5.8, -5.47, 60.47, PI + 0.12, "at", Vector3(-5.70, 0, 59.98), 0.30],
+					[5.6, 4.45, 60.44, PI - 0.12, "at", Vector3(4.26, 0, 59.97), 0.42], [8.4, 9.00, 64.25, -1.20, ""], [11.3, 7.65, 64.50, 1.75, "dinle"]]:
 				if absf(p.position.x - float(q[0])) < 0.05:
 					p.position = Vector3(q[1], p.position.y - 0.018, q[2])      # tabanlar döşemenin pürüzü üstünde bir iki santim havada kalıyordu
 					p.rotation.y = q[3]
@@ -1932,6 +1933,25 @@ static func _kesme_tas(b: Vector3, no: int) -> ArrayMesh:
 	st.generate_normals()
 	st.generate_tangents()
 	return st.commit()
+
+
+## Şehre inen merdivenin başı: sahanlığın kaplaması eksikti (15 cm'lik derin yarık, sündürülmüş resim), korkuluksuz ağız boşlukta duran taş kütlesi
+## okunuyordu. Üstüne yol kotunda altı kesme taş, dış kenara ahşap küpeşte. Yalnız görünüş; çarpışma eskisi.
+static func _merdiven_basi(kok: Node3D) -> void:
+	var m := AILE.malzeme("mazgal_b")
+	for i in 2:
+		for j in 3:
+			var t := _parca(kok, _kesme_tas(Vector3(0.482, 0.10, 0.588), i * 3 + j), Transform3D(Basis(Vector3.UP, 0.012 * ((i * 3 + j) % 3 - 1)), Vector3(1.225 + 0.490 * i, YOL_Y - 0.064 + 0.004 * ((i + j) % 2), 65.325 + 0.596 * j)), m)
+			t.name = "SahanlikTasi"
+	var z := 66.70
+	var ust := func(x: float) -> float: return YOL_Y + 0.96 if x > 1.0 else YOL_Y + 0.96 - (1.0 - x) * 0.667
+	for x: float in [1.90, 1.02, -0.62, -2.26, -3.90]:
+		var dip := YOL_Y + 0.01 if x > 1.0 else 9.30 - (0.75 - x) * 0.667 - 0.10
+		_kol(kok, Vector3(x, dip, z), Vector3(x + 0.012, float(ust.call(x)) + 0.05, z - 0.01))
+	_kol(kok, Vector3(2.02, ust.call(1.9), z - 0.035), Vector3(0.94, ust.call(1.02) + 0.01, z - 0.035))
+	# manivelanın demir ucu yukarıdaki direğin başına gelir; kirişin ortasında siyah parça okunuyordu
+	_kol(kok, Vector3(-1.50, float(ust.call(-1.50)) + 0.01, z + 0.035), Vector3(1.10, float(ust.call(1.0)) + 0.055, z + 0.035))
+	_kol(kok, Vector3(-4.05, float(ust.call(-4.05)) + 0.01, z - 0.035), Vector3(-1.34, float(ust.call(-1.34)) + 0.01, z - 0.035))
 
 
 ## Döşemenin şehir yanı bomboştu: nöbetçilerin su fıçısı ve iki torba erzakı iç kenarda, yürüyenin yolundan uzakta (mevzinin kendi eşya takımı).

@@ -46,12 +46,12 @@ func _process(delta: float) -> void:
 		return
 	# Person bu karede duruşu yazdı; çocuk ondan sonra çalışır
 	rg.body.rotation.x = lerpf(rg.body.rotation.x, 0.05, k)
-	rg.arm_l.rotation = rg.arm_l.rotation.lerp(Vector3(-0.22, 0.0, -rg.arm_rest_z - 0.05), k)
+	rg.arm_l.rotation = rg.arm_l.rotation.lerp(Vector3(-0.04, 0.0, -rg.arm_rest_z - 0.05), k)
 	if rg.elbow_l:
-		rg.elbow_l.rotation.x = lerpf(rg.elbow_l.rotation.x, -1.10, k)
+		rg.elbow_l.rotation.x = lerpf(rg.elbow_l.rotation.x, -0.78, k)
 	var yay := p.find_child("Bow", true, false) as Node3D
 	if yay:
-		yay.rotation.x = lerpf(yay.rotation.x, 1.02, k)
+		yay.rotation.x = lerpf(yay.rotation.x, 0.70, k)
 
 
 ## Çizilen kol: GDeri bu karenin pozunu yazdıktan sonra omuz–dirsek–bilek taşa göre çözülür
