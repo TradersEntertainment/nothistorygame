@@ -15,7 +15,7 @@ BU = os.path.dirname(os.path.abspath(__file__))
 OYUN = os.path.normpath(BU + "/../..")
 ORTAK = OYUN + "/assets/ist3d/ortak"
 KAYNAK = "https://github.com/tradersentertainment/mstrbought"
-UZAKLIK = {"p12": [60, 250, 0], "ist3d": [25, 110, 430], "bitki": [25, 90, 430]}   # kademe sınırları (m; en yakın yüzden)
+UZAKLIK = {"p11": [45, 230, 700], "p12": [60, 250, 0], "ist3d": [25, 110, 430], "bitki": [25, 90, 430]}   # kademe sınırları (m; en yakın yüzden)
 
 # Alınacak parçalar. "*": teslimdeki hepsi. P12'nin dört anıtı (havariyun, tekfur, polyeuktos, pantokrator) yeni şehrin ayak izine
 # uymuyor (HABER_SEMT): ikinci sürümleri P17-D'den gelir. altin_kapi kara surunundur (P6). galata_bag P10'un toprağını ister.
@@ -24,6 +24,8 @@ PAKET = {
     "p14": {"aile": "p12", "haric": ["galata_bag"]},
     "p17": {"aile": "p12", "haric": []},
     "p9": {"aile": "bitki", "haric": []},
+    "p11": {"aile": "p11", "haric": [], "yalniz": r"(gemi|kopru|cadir_kil)$"},     # kadırga, fusta, kayık, sal · fıçı köprüsü · keçe çadır
+    "p10": {"aile": "zemin", "haric": []},       # ağsız: arazi gölgelendiricisi ve katman dizileri (semt/semt_zemin.gd bağlar)
     "p4": {"aile": "ist3d", "haric": [], "haric_on": ["ev31_"]},
     "p5": {"aile": "ist3d", "haric": [], "yalniz": r"esya_(araba|bez|cali|cuval|kup|sepet|ot|tas|tahta|teker|kiris|cakil)_"},
     "p15": {"aile": "ist3d", "haric": []},
@@ -59,6 +61,58 @@ process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=0
 """
+
+DIZI = """[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+
+[deps]
+
+source_file="res://assets/ist3d/ortak/%s"
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=3
+slices/vertical=3
+"""
+DIZI_BOY = 512            # P10 katmanı 1024² gelir (18,9 MB); 512² ile 4,5 MB, 2–4 m'lik döşemde 4–8 mm/piksel
+
+
+def zemin_al(ck, p, dokular):
+    """P10 toprağı: gölgelendirici (motorun güneşi kitin güneşine) ve dokular. 3 × 3 atlas yarıya iner (2 × 2 kutu: katman sınırı karışmaz)"""
+    from PIL import Image
+    import io
+    hedef = "%s/%s" % (ORTAK, p)
+    s = open(ck + "/zemin3d.gdshader", encoding="utf-8").read()
+    for a, b, n in (("vec3 g = LIGHT_COLOR * (ATTENUATION", "vec3 g = LIGHT_COLOR * gunes_carpan * (ATTENUATION", 1),
+                    ("uniform float son = 1.0;", "uniform vec3 gunes_carpan = vec3(1.0);\nuniform float son = 1.0;", 1)):
+        if s.count(a) != n:
+            sys.exit("zemin3d.gdshader: beklenen satır değişmiş: %r × %d" % (a, s.count(a)))
+        s = s.replace(a, b)
+    s = s.replace("shader_type spatial;", "shader_type spatial;\n// Kaynak: mstrbought wip/ist3d-p10 + tools/ist3d/ortak_al.py (elle değiştirilmez)", 1)
+    open(hedef + "/zemin3d.gdshader", "w", encoding="utf-8").write(s)
+    for f in ("zemin3d_renk.webp", "zemin3d_normal.jpg"):
+        r = Image.open(ck + "/" + f)
+        r = r.resize((DIZI_BOY * 3, DIZI_BOY * 3), Image.BOX)
+        b = io.BytesIO()
+        r.save(b, "WEBP", quality=92, method=6, exact=True) if f.endswith("webp") else r.save(b, "JPEG", quality=94, subsampling=0)
+        h = "%s/%s" % (hedef, f)
+        if not os.path.exists(h) or open(h, "rb").read() != b.getvalue():
+            open(h, "wb").write(b.getvalue())
+        if not os.path.exists(h + ".import"):
+            open(h + ".import", "w").write(DIZI % ("%s/%s" % (p, f)))
+        dokular[p + "/" + f] = os.path.getsize(h)
+    for f in ("zemin3d_makro_a.webp", "zemin3d_makro_b.webp"):
+        doku(ck + "/" + f, p, dokular)
+
 
 # P12 ailesinin malzemeleri: ad → (gölgelendirici, atlas paketi, atlas)
 def p12_malzeme(paket):
@@ -168,6 +222,14 @@ def main():
             pj = json.load(open(ck + "/parcalar.json", encoding="utf-8"))
             if isinstance(pj, list):
                 pj = {x["ad"]: x for x in pj if "ad" in x}
+        if aile == "zemin":
+            print("%s %s %s: arazi gölgelendiricisi" % (p, kayit, sinif(t)))
+            if not a.yalniz_liste:
+                os.makedirs("%s/%s" % (ORTAK, p), exist_ok=True)
+                zemin_al(ck, p, S["doku"])
+                S["paket"].setdefault(p, {"parca": {}}).update({"dal": "wip/ist3d-" + p, "kayit": kayit, "sinif": sinif(t)})
+                json.dump(S, open(sj, "w", encoding="utf-8"), ensure_ascii=False, indent=1, sort_keys=True)
+            continue
         alev = json.load(open(ck + "/alev.json", encoding="utf-8")) if os.path.exists(ck + "/alev.json") else {}
         if aile == "ist3d":
             adlar = sorted({re.sub(r"_(k\d|g)\.i3d$", "", f) for f in os.listdir(ck) if f.endswith(".i3d")})
@@ -207,6 +269,15 @@ def main():
                 S["malzeme"][ad] = m
             if p == "p14":      # temas gölgesi: dokusuz çarpma katmanı (COLOR.r koyuluk); kat 4 = parıltı açıkken
                 S["malzeme"]["p14_s"] = {"golgelendirici": "p14/p14_golge.gdshader", "doku": {}}
+        elif p == "p11":
+            from PIL import Image
+            for m_, on in (("esya", "esya"), ("kumas", "kumas")):
+                golge(ck + "/ist_%s.gdshader" % m_, hedef + "/ist_%s.gdshader" % m_, p)
+                for f in (on + "_renk.jpg", on + "_nrk.png"):       # 2048² → 1024² (dört doku 16 MB yerine 4,2 MB)
+                    y = "%s/%s" % (ara, f)
+                    Image.open(ck + "/" + f).resize((1024, 1024), Image.BOX).save(y, **({"quality": 94, "subsampling": 0} if f.endswith("jpg") else {}))
+                    doku(y, p, S["doku"])
+                S["malzeme"]["p11_" + m_] = {"golgelendirici": "p11/ist_%s.gdshader" % m_, "doku": {"renk": "p11/%s_renk.jpg" % on, "nrk": "p11/%s_nrk.png" % on}}
         elif p == "p9":
             golge(ck + "/ist_bitki.gdshader", hedef + "/ist_bitki.gdshader", p)
             for f in ("bitki_renk.jpg", "bitki_nrm.png"):
@@ -227,7 +298,7 @@ def main():
         C = json.load(open(py + ".cikti"))
         os.remove(py + ".cikti")
         for ad, c in sorted(C.items()):
-            anahtar = next((x for (pp, x) in bilgi if pp == p and (x == ad or (PAKET[p]["aile"] == "bitki" and ad.startswith(x + "_")))), None)
+            anahtar = c.get("glb") or next((x for (pp, x) in bilgi if pp == p and (x == ad or (PAKET[p]["aile"] == "bitki" and ad.startswith(x + "_")))), None)
             aile, k, al, kayit = bilgi[(p, anahtar)]
             ek = {n: c[n] for n in ("alt", "ust", "carp") if n in c}
             for n in ("ayak_izi", "tepe", "su_y", "ates", "konma", "bayrak", "cephe_z", "ust_y"):
@@ -239,7 +310,7 @@ def main():
                 ek["ek_dugum"] = c["ek_dugum"]
             S["paket"][p]["parca"][ad] = {"ad": ad, "aile": aile, "kayit": kayit, "dosya": c["dosya"], "ucgen": {n: int(v) for n, v in c["ucgen"].items()},
                                           "kademe_m": UZAKLIK[aile], "ek": ek, "bayt": sum(os.path.getsize("%s/%s/%s" % (ORTAK, p, f)) for f in c["dosya"].values()),
-                                          **({"malzeme": k.get("malzeme", "kit")} if aile == "ist3d" else {"malzeme": "bitki"} if aile == "bitki" else {})}
+                                          **({"malzeme": k.get("malzeme", "kit")} if aile == "ist3d" else {"malzeme": "bitki"} if aile == "bitki" else {"malzeme": c["malzeme"]} if aile == "p11" else {})}
         print("%s: %d parça, %.1f MB" % (p, len(C), sum(x["bayt"] for x in S["paket"][p]["parca"].values()) / 1048576))
     json.dump(S, open(sj, "w", encoding="utf-8"), ensure_ascii=False, indent=1, sort_keys=True)
     ag = sum(x["bayt"] for p in S["paket"].values() for x in p["parca"].values())
