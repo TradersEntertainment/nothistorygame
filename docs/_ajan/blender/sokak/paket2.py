@@ -188,6 +188,10 @@ if not AD or "yansi" in AD:
                         if y["ad"].startswith("araba") and (y["p"][2] > 10) == krs: m = (np.abs(xs-y["p"][0]) < 1.95)[None]&(ys < 0.36)[:,None]; k_ = m[...,None]*(1-R_[...,3:4]); R_[...,:3] += k_*0.003; R_[...,3:4] += k_
                 PR.append(R_)
             I = np.concatenate(PR,0); al = np.clip(I[...,3:4],0,1); c = np.where(al > 1e-3,I[...,:3]/np.maximum(al,1e-3),0); top += dok(Image.fromarray(np.dstack([kod(c,YN),(al*255+0.5).astype(np.uint8)]),"RGBA"),f"yn_{t}.webp",2,"true",2,88)
+if not AD or "yansi" in AD or "dukkan" in AD:      # dükkân kuşağının yakın görüntüsü (yansi3.py)
+    p = [O+f"yn_{k}_dukkan.npz" for k in ("karsi","yakin")]
+    if all(map(os.path.exists,p)):
+        I = np.concatenate([np.load(q)["A"].astype(np.float32) for q in p],0); al = np.clip(I[...,3:4],0,1); c = np.where(al > 1e-3,I[...,:3]/np.maximum(al,1e-3),0); top += dok(Image.fromarray(np.dstack([kod(c,YN),(al*255+0.5).astype(np.uint8)]),"RGBA"),"yn_dukkan.webp",2,"true",2,86)
 YK = [os.environ.get("YN","/root/is/w/yn3")+"/"+q+".png" for q in ("garaj","ucp","ucn")]
 if (not AD or "yansi" in AD) and all(map(os.path.exists,YK)):      # canlı sahneden çekilen tamirhane önü ve sokağın iki ucu (yn_yaz.py)
     import subprocess; subprocess.run(["python3",os.path.dirname(os.path.abspath(__file__))+"/yn_yaz.py",*YK,HED],check=True)
@@ -204,4 +208,5 @@ for y in YR.Y:
     if not (y["ad"].startswith("bina") or y["ad"] == "cephe") or abs(y["p"][0]) > 30: continue
     for kim,p,_,g_,_ in json.load(open("/root/is/blender/sokak/out/"+y["ad"]+".json")):
         if int(kim) in (957,960,961,962,966) and int(kim) in y["yanik"]: a = math.radians(y["yaw"]); HL.append([round(y["p"][0]+p[0]*math.cos(a)+p[2]*math.sin(a),2),round(y["p"][1]+p[1],2),round(y["p"][2]-p[0]*math.sin(a)+p[2]*math.cos(a),2),0.95 if int(kim) in (957,966) else 0.62])
+HL.append([11.95,3.35,17.06,1.7,1])      # eczane haçı: yeşil
 json.dump({"yer":Y,"lamba":YR.LAMBA,"hale":HL,"mz":round(M_.get("zemin",1.),4),"yn":YN},open(HED+"sokak2.json","w"),separators=(",",":")); print("PAKET_BITTI %.1f MB"%(top/1e6),"klasör %.1f MB"%(sum(os.path.getsize(f) for f in glob.glob(HED+"*"))/1e6),flush=True)
