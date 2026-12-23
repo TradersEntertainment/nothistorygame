@@ -33,9 +33,9 @@ void fragment() {
 	vec4 t = sec.x < 0.5 ? texture(puf_a, UV) : texture(puf_b, UV);
 	float ya = sec.x < 0.5 ? textureLod(puf_a, UV, 5.0).a : textureLod(puf_b, UV, 5.0).a;      // 32 piksellik ortalama: kıyı tüylenir, iç doku kalır
 	float alt = mix(1.0, smoothstep(0.45, 0.95, asagi), sec.y);
-	float ti = mix(sec.x < 0.5 ? textureLod(puf_a, UV, 4.0).r : textureLod(puf_b, UV, 4.0).r, t.r, 0.6);      // iç karşıtlık kısılır: karnabahar gibi okunuyordu
+	float ti = mix(sec.x < 0.5 ? textureLod(puf_a, UV, 4.0).r : textureLod(puf_b, UV, 4.0).r, t.r, 0.38);      // iç karşıtlık kısılır: karnabahar gibi okunuyordu
 	float yz = 0.5 + dot(vec3(ek * 1.5, 0.5), gy);                                                    // güneşe bakan yan aydınlık, öbür yan gölge
-	vec3 r = mix(golge, isik, clamp((ti - 0.34) / 0.66 * mix(0.55, 1.35, clamp(yz, 0.0, 1.0)), 0.0, 1.0)) * COLOR.r * 2.2 + COLOR.g * vec3(1.6, 0.52, 0.12) * alev_kat * 0.35 * alt;
+	vec3 r = mix(golge, isik, clamp((ti - 0.28) / 0.60 * mix(0.55, 1.35, clamp(yz, 0.0, 1.0)), 0.0, 1.0)) * COLOR.r * 2.2 + COLOR.g * vec3(1.6, 0.52, 0.12) * alev_kat * 0.35 * alt;
 	r += sec.y * ates_guc * exp(-yk.x / 1.1) * vec3(1.15, 0.50, 0.17) * (0.25 + 0.75 * smoothstep(0.2, 0.9, asagi)) * t.r;
 	// yüze değen puf kesilmez, söner: opak derinlikle arasındaki aralık pufun boyuna göre
 	vec4 o = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(derinlik, SCREEN_UV).r * 2.0 - 1.0, 1.0);

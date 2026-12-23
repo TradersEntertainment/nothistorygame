@@ -92,7 +92,7 @@ y = f"{T}/p5/devir/ist3d/p5/cikti/duman.json"
 if os.path.exists(y):
     # P6 ton payı: akşam dumanı kiremit, gece dumanı lacivert okunuyordu (iki kör eleştirmen, 22:25). Yalnız P5'in o satırları DEĞİŞMEDİYSE uygulanır.
     d = json.load(open(y))
-    for kip, eski, isik, golge in (("aksam", [1.0, 0.52, 0.33], [1.15, 0.72, 0.46], [0.130, 0.112, 0.128]), ("gece", [0.1489, 0.1947, 0.4173], [0.30, 0.33, 0.45], [0.040, 0.044, 0.066])):
+    for kip, eski, isik, golge in ((("gunduz_duman", [1.0695, 0.9049, 0.7306], [0.97, 0.89, 0.79], [0.176, 0.170, 0.164]), "aksam", [1.0, 0.52, 0.33], [1.15, 0.72, 0.46], [0.130, 0.112, 0.128]), ("gece", [0.1489, 0.1947, 0.4173], [0.30, 0.33, 0.45], [0.040, 0.044, 0.066])):
         if d["gun"][kip]["isik"] == eski:
             d["gun"][kip].update(isik=isik, golge=golge)
             print("duman", kip, "satırı P6'nın")
@@ -102,8 +102,8 @@ if os.path.exists(y):
     if o["emission_sphere_radius"] == 0.07 and o["scale_curve"][0] == [0, 0.16]:
         o.update(emission_sphere_radius=0.12, yukseklik=0.44, amount=56, direction=[-0.10, 1, 0.05], gravity=[-0.05, 0, 0.02],
                  scale_curve=[[0, 0.26], [0.05, 0.34], [0.12, 0.52], [0.22, 0.86], [0.36, 1.3], [0.6, 1.9], [1, 2.7]],
-                 alfa=[[0, 0], [0.025, 0.16], [0.07, 0.3], [0.14, 0.44], [0.22, 0.52], [0.34, 0.38], [0.5, 0.23], [0.75, 0.1], [1, 0]],
-                 koyuluk=[[0, 0.16], [0.1, 0.17], [0.35, 0.28], [1, 0.5]], yangin_payi=[[0, 0.5], [0.05, 0.3], [0.1, 0.1], [0.16, 0], [1, 0]])
+                 alfa=[[0, 0], [0.03, 0.10], [0.08, 0.17], [0.15, 0.25], [0.24, 0.34], [0.36, 0.31], [0.52, 0.21], [0.75, 0.1], [1, 0]],
+                 koyuluk=[[0, 0.27], [0.1, 0.23], [0.35, 0.29], [1, 0.50]], yangin_payi=[[0, 0.5], [0.05, 0.3], [0.1, 0.1], [0.16, 0], [1, 0]])
         t = d["tur"]["sutun"]; t.update(direction=[-0.16, 1, 0.05], gravity=[-0.045, 0, 0.014])      # rüzgâr sancaklarla bir: −x
         k = d["tur"]["kivilcim"]; k.update(amount=22, direction=[-0.10, 1, 0.05], gravity=[-0.2, 0.3, 0.06], spread=26, scale=[0.004, 0.021], initial_velocity=[0.5, 2.3])
         d["tur"]["ates"]["isik"].update(renk="ff8c3e", sonum=1.7)      # gece ay ışığıyla toplanınca pembe okunuyordu

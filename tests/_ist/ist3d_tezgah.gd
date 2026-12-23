@@ -153,6 +153,8 @@ func _is() -> void:
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), (" mor=%d" % Kapsam.say(im)) if arg.has("mor") else ""])
 			if arg.has("shots"):
 				im.save_jpg(String(arg["shots"]).path_join(ad + ".jpg"), 0.92)
+			if arg.has("cizimpay"):                                                # her düğüm kapatılır, düşen çizim ve üçgen yazılır (düşük çözünürlükte koş: çizim sayısı değişmez)
+				await _cizim_pay(ad)
 			for d in String(arg.get("isikdene", "")).split(";", false):          # ışık denemesi: ad,ufuk r,g,b,tepe çarpanı,yer r,g,b,güneş çarpanı;…
 				var v := d.split(",")
 				var f := Array(v).map(func(x): return float(x))
@@ -206,3 +208,23 @@ func _pay(kam: String) -> void:
 		L.sort()
 		print("T10PAY %s %s ortanca_ms=%.0f" % [kam, ad, L[2]])
 		(hal[ad][1] as Callable).call()
+
+
+func _cizim_pay(ad: String) -> void:
+	var say := func() -> Vector2i:
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		return Vector2i(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	var tam: Vector2i = await say.call()
+	var L: Array = []
+	for n: Node3D in kit.find_children("*", "VisualInstance3D", true, false):
+		if n.visible:
+			n.visible = false
+			var v: Vector2i = await say.call()
+			n.visible = true
+			if v != tam:
+				L.append([tam.x - v.x, tam.y - v.y, String(n.name)])
+	L.sort_custom(func(p, q): return p[0] > q[0])
+	print("CIZIMPAY ", ad, " tam=", tam)
+	for q in L:
+		print("CIZIMPAY   ", q[0], " ", q[1], " ", q[2])
