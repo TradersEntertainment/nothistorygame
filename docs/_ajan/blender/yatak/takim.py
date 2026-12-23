@@ -93,7 +93,7 @@ def yastik():
 def bak(ek=""):
     par = lambda ad, r: (np.load(SIM+ad+".npz")["V"], [tuple(int(i) for i in f if i >= 0) for f in np.load(SIM+ad+".npz")["F"]], None, r, 0)
     d = np.load(SIM+"battaniye.npz"); mavi = lambda: None; P = [(*par("battaniye", (.05, .11, .28))[:2], np.load(SIM+"battaniye.npz")["L"], (.05, .11, .28), .150), par("carsaf", (.72, .70, .66)), par("yastik", (.62, .66, .74)), par("yastik_ic", (.8, .78, .72))]
-    S = "/tmp/claude-0/s/798419598014/scratchpad/"; k = lambda x, y, z: (x+1.32, y, z+.72)
+    S = "/root/is/on/"; k = lambda x, y, z: (x+1.32, y, z+.72)
     for ad, p, h, fv in (("t1", k(-1.2, .8, -1.15), k(1.1, 1.15, .9), 62), ("t4", k(-.35, 1.62, -.3), k(-.55, .03, -.75), 75), ("t7", k(.6, 1.62, 1.35), k(-1.2, .6, -.9), 50), ("t2", k(-1.2, .8, -1.15), k(-.45, .55, -1.0), 62)): onizle(P, S+ad+".png", p, h, fv, 900, 16, isik=k(.3, 1.6, -1.7))
 if __name__ == "__main__":
     for ad in sys.argv[1].split(","): globals()[ad]()

@@ -48,5 +48,5 @@ for _ in range(10): np.maximum.at(K, E[:, 0], T[E[:, 1]]*.90); np.maximum.at(K, 
 V[:, 2] -= T; d = dict(Y); d["V"] = V.astype(np.float32); np.savez(SIM+"yaka.npz", **d); print("yaka itme enb mm", round(T.max()*1000, 1), "kose", int((T > 1e-4).sum()))
 ok = lambda a: (np.load(SIM+a+".npz")["V"], yuz(np.load(SIM+a+".npz")["F"]))
 par = [(*ok("ceket"), None, (.05, .06, .10), 0)]+[(*ok(a), None, r, 0) for a, r in (("kravat", (.5, .04, .06)), ("yaka", (.06, .10, .2)), ("kol_sag", (.05, .06, .10)), ("kol_sol", (.05, .06, .10)))]
-onizle(par, "/tmp/claude-0/s/798419598014/scratchpad/kr.png", (-.35, 1.25, -1.25), (-.03, .72, -.25), 42, 1000, 24, isik=(.4, 1.6, -1.2))
-onizle(par, "/tmp/claude-0/s/798419598014/scratchpad/krb.png", (-.5, 1.62, -.75), (-.03, .85, -.25), 34, 1000, 24, isik=(.4, 1.6, -1.2))
+onizle(par, "/root/is/on/kr.png", (-.35, 1.25, -1.25), (-.03, .72, -.25), 42, 1000, 24, isik=(.4, 1.6, -1.2))
+onizle(par, "/root/is/on/krb.png", (-.5, 1.62, -.75), (-.03, .85, -.25), 34, 1000, 24, isik=(.4, 1.6, -1.2))

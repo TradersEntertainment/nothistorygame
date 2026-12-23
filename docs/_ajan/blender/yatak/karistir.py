@@ -21,8 +21,8 @@ def ton(c, orta, soguk):
 R = []
 for k in sys.argv[2].split(","):
     L = 0.
-    for ad in ("ay", "gok", "sod", "saat"):
-        if ad in A and K(f"{ad}_{k}.exr"): g, r = A[ad].split(","); L = L+exr(f"/root/is/kat/{ad}_{k}.exr")*float(g)*H(r)
+    for ad in A:
+        if K(f"{ad}_{k}.exr"): g, r = A[ad].split(","); L = L+exr(f"/root/is/kat/{ad}_{k}.exr")*float(g)*H(r)
     d = float(A.get("dolgu", .6)); c = 8.5*L; c = c+.35*np.array([.052, .070, .122])*d; diz = 3.; u = c.max(2); c = c*(np.where(u < diz, u, diz+diz*(1-np.exp(-(u-diz)/diz)))/np.maximum(u, 1e-6))[..., None]
     s = ton(agx(c), float(A.get("orta", 1.)), float(A.get("soguk", .28))); l = np.where(s <= .04045, s/12.92, ((s+.055)/1.055)**2.4)@np.array([.2126, .7152, .0722]); print(k, "%%5 %.4f  %%50 %.3f  %%95 %.3f  %%99 %.3f" % tuple(np.percentile(l, (5, 50, 95, 99)))); R.append((s*255+.5).astype(np.uint8))
 n = 2 if len(R) > 1 else 1; h, w = R[0].shape[:2]; o = Image.new("RGB", (w*n, h*((len(R)+n-1)//n))); [o.paste(Image.fromarray(r), ((i % n)*w, (i//n)*h)) for i, r in enumerate(R)]; o.save(sys.argv[1], quality=92)

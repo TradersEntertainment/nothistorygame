@@ -6,7 +6,7 @@ st.file_format="OPEN_EXR"; st.color_depth="16"; st.color_mode="RGB"; st.exr_code
 import shutil, os
 for ad in sys.argv[4].split(","):
     for i in ([0,1,2] if ad!="yansima" else [None]):
-        f=H+ad+("_is%d"%i if i is not None else "")+".exr"; y="/tmp/claude-0/s/798419598014/scratchpad/asil_"+os.path.basename(f)
+        f=H+ad+("_is%d"%i if i is not None else "")+".exr"; y="/root/is/on/asil_"+os.path.basename(f)
         if not os.path.exists(y): shutil.copy(f,y)
         im=bpy.data.images.load(y); w,e=im.size; a=np.empty(w*e*4,np.float32); im.pixels.foreach_get(a); a=a.reshape(-1,4)
         rs=np.clip((a[:,0]-.24*a[:,2])/(1-.0043),0,None); mv=np.clip(a[:,:3]-rs[:,None]*np.array([1,.27,.018]),0,None)

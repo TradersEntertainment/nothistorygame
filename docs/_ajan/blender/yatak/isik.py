@@ -10,15 +10,13 @@ def isiklar(sc):
         for a, b_ in k.items(): setattr(i, a, b_)
         o = bpy.data.objects.new("i", i); sc.collection.objects.link(o); a = C4@Vector(p); q = C4@Vector(h); o.location = a; o.rotation_euler = (q-a).to_track_quat('-Z', 'Y').to_euler(); return o
     # ay: keskin, soğuk bir ışın. Pencere kayıtlarının gölgesiyle kilime ve yorganın kenarına düşer (yön oyundaki göğün ayıyla aynı)
-    l('SUN', (0.54, 3.0, -1.42), (0.0, 2.0, 0.0), G_("GAY", 5.0), "86a8f0", angle=0.013)
+    l('SUN', (0.42, 3.0, -1.45), (0.0, 2.0, 0.0), G_("GAY", 7.0), "7a9cf0", angle=0.013)
     # gök: pencereden uzakta geniş yüzey; koyu, doygun gece mavisi
     # panoramada görünen gök; pişirmede onun pencereden giren payı: boşluğa oturan eşdeğer yüzey (her örnek içeri düşer, duvarda gürültü kalmaz)
     if PANO: l('AREA', (0.3, 3.4, -6.5), (0.3, 1.2, 0.2), G_("GGOK", 900), "5f7fd6", shape='RECTANGLE', size=5.0, size_y=4.0)
-    else: l('AREA', (0.3, 1.5, -1.985), (0.3, 1.5, 0.0), G_("GPEN", 9.0), "6f8cd8", shape='RECTANGLE', size=1.02, size_y=1.02, spread=math.radians(140))
-    # sodyum (dar tayf: turuncu-sarı, mavisi yok); küçük kaynak: pencere kaydı ve perde gölgesi net düşer
-    l('POINT', (-1.45, 0.30, -4.25), (0, 1, 0), G_("GSOD", 1300), (1.0, 0.38, 0.050), shadow_soft_size=0.085)
-    # lambanın önündeki tabela kenarı: ışık pencerenin üst üçte birine çıkmaz; tavandaki leke küçülür, uzaktaki kenarı yumuşar (ay ve gök bunun üstünden geçer)
-    me = bpy.data.meshes.new("tabela"); me.from_pydata([C4@Vector(v) for v in ((-1.10, 0.945, -3.2), (-0.30, 0.930, -3.2), (-0.30, 1.35, -3.2), (-1.10, 1.35, -3.2))], [], [(0, 1, 2, 3)]); sc.collection.objects.link(bpy.data.objects.new("tabela", me))
+    else: l('AREA', (0.3, 1.5, -1.985), (0.3, 1.5, 0.0), G_("GPEN", 8.4), "5f7fd8", shape='RECTANGLE', size=1.02, size_y=1.02, spread=math.radians(140))
+    # sodyum (dar tayf: turuncu, mavisi yok); küçük kaynak, pencere hizasının az altında: kayıtlı pencere izi kapı köşesine, takvime ve belgeye düşer (kat2.py'de seçildi)
+    l('POINT', (-1.10, 1.05, -4.60), (0, 1, 0), G_("GSOD", 600), (1.0, 0.32, 0.020), shadow_soft_size=0.05)
     if not PANO: l('POINT', (-0.60, 0.555, -1.545), (0, 0, 0), 0.018, "ff2418", shadow_soft_size=0.03)
     # yatağın beyaz çarşafından komodinin yan yüzüne sekme: aradaki 12 cm'lik boşlukta ışık yolu örnek bulamıyor, yüz zifiri kalıyordu
     if not PANO: l('AREA', (-0.762, 0.445, -1.40), (-0.66, 0.36, -1.47), G_("GSEK", .006), "8ea2cc", shape='RECTANGLE', size=0.40, size_y=0.08, spread=math.radians(170))
