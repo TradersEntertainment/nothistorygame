@@ -217,10 +217,40 @@ varying float derin;
 """
 
 
+## Korkuluğu taşıyan konsollar 2,46 m öne çıkar; gerçek güneş yüzü o kadar sıyırır ki gölgeleri 6 m iner, birbirine karışır ve duvarı baştan başa örterdi: yüzey eş aydınlık,
+## konsollar gölgesiz okunuyordu. Perde duvarında gölge harita yerine burada hesaplanır: aynı yandan, biraz daha karşıdan gelen güneş (1 m çıkıntı → YAN m yana, IN m aşağı).
+## Konsolların yeri ve eni halic3d.gd `KEMER_EN`/`KEMER_BOY` ile aynı (x, yarı en, boy). Kulenin gölgesi de buradan.
+const KOD_KONSOL := """varying float kon_g;
+const float K_YAN = 1.25;
+const float K_IN = 1.30;
+const vec3 KON[12] = vec3[12](vec3(-13.900, 0.443, 1.00), vec3(-11.520, 0.338, 0.93), vec3(-9.070, 0.466, 1.03), vec3(-6.315, 0.438, 0.89), vec3(-3.935, 0.343, 1.02), vec3(-1.705, 0.389, 0.95), vec3(0.975, 0.490, 0.88), vec3(3.640, 0.384, 1.04), vec3(5.905, 0.359, 0.92), vec3(8.465, 0.481, 1.00), vec3(11.025, 0.359, 0.87), vec3(13.435, 0.431, 0.97));
+float konsol_golge(vec3 p) {
+	float x = p.x - floor((p.x + 17.0) / 34.0) * 34.0, y = p.y, a = 1.0, xf = x + K_YAN * 2.46, yf = y + K_IN * 2.46;
+	float alt = 8.86;      // korkuluğun alt kenarı: iki konsol arasında basık kemer
+	for (int i = 0; i < 11; i++) {
+		float m = 0.5 * (KON[i].x + KON[i + 1].x), h = 0.5 * (KON[i + 1].x - KON[i].x);
+		if (abs(xf - m) <= h) { float q = clamp(abs(xf - m) / max(h - KON[i].y * 0.75, 0.1), 0.0, 1.0); alt = 8.78 + 0.52 * sqrt(1.0 - q * q); }
+	}
+	a *= 1.0 - smoothstep(-0.07, 0.07, yf - alt);
+	for (int i = 0; i < 12; i++) {
+		if (KON[i].x < x - 0.6 || KON[i].x > xf + 0.6) { continue; }
+		float s0 = (KON[i].x - KON[i].y - x) / K_YAN, s1 = (KON[i].x + KON[i].y - x) / K_YAN;
+		for (int j = 0; j < 4; j++) {      // dört basamak: alttaki 62 cm, üstteki 2,46 m çıkar
+			float y0 = 9.62 - (1.71 - 0.32 * float(j)) * KON[i].z, y1 = y0 + 0.33 * KON[i].z;
+			float b0 = max(max(s0, (y0 - y) / K_IN), 0.0), b1 = min(min(s1, (y1 - y) / K_IN), 0.62 * float(j + 1));
+			a *= 1.0 - smoothstep(0.0, 0.09, b1 - b0);
+		}
+	}
+	a *= 1.0 - smoothstep(0.0, 0.16, 3.1 - max((13.9 - x) / K_YAN, 0.0));      // +x yanındaki kule
+	return a;
+}
+"""
+
+
 static func duvar(renk: Texture2D, orm: Texture2D, kabart: Texture2D, s := {}) -> ShaderMaterial:
 	if not _kod.has("duvar"):
 		var g := Shader.new()
-		var k := KOD.replace("void vertex() {\n", KOD_DUVAR_EK + "void vertex() {\n	p_uv = UV;\n	derin = smoothstep(0.05, 0.16, VERTEX.z);\n" \
+		var k := KOD.replace("void vertex() {\n", KOD_DUVAR_EK + KOD_KONSOL + "void vertex() {\n	p_uv = UV;\n	derin = smoothstep(0.05, 0.16, VERTEX.z);\n" \
 			+ "	if (duz > 0.5 && (egik > 0.5 ? VERTEX.z < 0.06 : abs(VERTEX.z) < 0.05)) { NORMAL = normalize(vec3(0.0, egik * max(0.099 - 0.011 * VERTEX.y, 0.0), -1.0)); }\n" \
 			+ "	TANGENT = normalize(cross(vec3(0.0, 1.0, 0.0), abs(NORMAL.y) > 0.95 ? vec3(0.0, 0.0, -1.0) : NORMAL)); BINORMAL = normalize(cross(NORMAL, TANGENT));\n")
 		k = k.replace("	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n}", "	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n	UV = vec2(dot(d_p, normalize(mat3(MODEL_MATRIX) * (duz > 0.5 ? TANGENT : vec3(-1.0, 0.0, 0.0)))) / dis.x + dis.w, 1.0 - (d_p.y - dis.z) / dis.y);\n}")
@@ -229,8 +259,8 @@ static func duvar(renk: Texture2D, orm: Texture2D, kabart: Texture2D, s := {}) -
 		k = k.replace("varying float derin;\n", "varying float derin;\nvarying float deniz;\n")
 		k = k.replace("	TANGENT = normalize(cross(vec3(0.0, 1.0, 0.0), abs(NORMAL.y)", "	deniz = smoothstep(0.5, 0.9, -normalize(mat3(MODEL_MATRIX) * NORMAL).z);\n	TANGENT = normalize(cross(vec3(0.0, 1.0, 0.0), abs(NORMAL.y)")
 		k = k.replace("(1.0 - 0.45 * kaba)) * gb;", "(1.0 - 0.45 * kaba)) * gb * mix(vec3(1.0), vec3(0.68, 0.72, 0.79), deniz);")
-		k = k.replace("(ATTENUATION * ao_l * nl)", "(ATTENUATION * ao_l * nl * mix(1.0, 1.70, deniz))")
-		k = k.replace("	vec3 nm = texture(kabart, UV).rgb;\n", "	vec3 nm = texture(kabart, UV).rgb;\n" \
+		k = k.replace("(ATTENUATION * ao_l * nl)", "((kon_g >= 0.0 && LIGHT_IS_DIRECTIONAL ? kon_g : ATTENUATION) * ao_l * nl * mix(1.0, 1.70, deniz))")
+		k = k.replace("	vec3 nm = texture(kabart, UV).rgb;\n", "	vec3 nm = texture(kabart, UV).rgb;\n	kon_g = deniz > 0.5 && kir_yer.y > 0.0 && abs(d_p.z - kir_yer.x) < 0.45 && d_p.y < 9.7 ? konsol_golge(d_p) : -1.0;\n" \
 			+ "	if (eski.z > 0.0) {\n		vec3 e_a = texture(renk_e, p_uv).rgb * ton, e_o = texture(orm_e, p_uv).rgb, e_n = texture(kabart_e, p_uv).rgb;\n" \
 			+ "		if (p_uv.x > eski.x && p_uv.x < eski.z && p_uv.y > eski.y && p_uv.y < eski.w) { a0 = e_a; o = e_o; nm = e_n; } else { a0 *= 1.0 - 0.7 * derin; }\n	}\n" \
 			+ "	a0 *= mix(vec3(0.90, 0.90, 0.92), vec3(1.06, 1.04, 1.0), smoothstep(0.12, 0.62, 1.0 - d_p.y / 9.5)) * mix(vec3(0.88, 0.90, 0.88), vec3(1.0), smoothstep(0.4, 2.6, d_p.y));\n")      # yağmur yıkaması: üst üçte bir isli, orta yıkanmış, dip nemli

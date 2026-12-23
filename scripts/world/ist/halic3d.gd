@@ -1354,7 +1354,7 @@ static func _kemer(b: Node3D) -> void:
 ## Duvardaki iki gülle yarası boyalı lekeydi, düğme gibi okunuyordu: ağız gölgelendiricide açılır, ardına gerçek çanak konur
 ## (aynı resim, kendi kabartısı; güneş ağzın kenarından içeri düşer). Yerler sur_yara.py ile aynı.
 static func _yara(b: Node3D) -> void:
-	var Y := [Vector4(3.64, 1.36, 0.42, 0.7), Vector4(1.13, 1.25, 0.20, 2.9)]      # x, y, yarıçap, biçim tohumu
+	var Y := [Vector4(3.56, 1.42, 0.58, 0.7), Vector4(1.13, 1.25, 0.20, 2.9)]      # x, y, yarıçap, biçim tohumu
 	var boy := func(a: float, y: Vector4) -> float:
 		return y.z * (0.92 + 0.13 * sin(3.0 * a + y.w) + 0.10 * sin(5.0 * a + y.w * 2.3) + 0.06 * sin(9.0 * a + y.w * 4.1) + 0.04 * sin(17.0 * a + y.w))
 	for n: MultiMeshInstance3D in b.find_children("SurYuzCIki*", "MultiMeshInstance3D", true, false):
@@ -1371,11 +1371,16 @@ bool oyuk(vec2 p, vec4 y) { vec2 q = p - y.xy; float r = length(q); return r < y
 vec3 kirik(vec3 c, vec2 p, vec4 y) {
 	vec2 q = p - y.xy; float r = length(q); if (r > y.z * 3.2) return c;
 	float a = atan(q.y, q.x), e = yara_en(a, y), s = floor(a * 2.9 + y.w) , k = fract(sin(s * 12.99 + y.w * 7.1) * 43758.5);
-	float dis_ = e * (1.10 + 0.42 * k) + 0.02 * sin(a * 23.0 + y.w), at = 1.0 - smoothstep(dis_ - 0.020, dis_ + 0.012, r);      // kabuk: yüzü atmış, taze kırık
+	float dis_ = y.z > 0.4 ? e * (1.05 + 0.13 * k) + 0.030 * sin(a * 19.0 + y.w) + 0.022 * sin(a * 43.0) : e * (1.10 + 0.42 * k) + 0.02 * sin(a * 23.0 + y.w), at = 1.0 - smoothstep(dis_ - 0.020, dis_ + 0.012, r);      // kabuk: yüzü atmış, taze kırık
 	c = mix(c, vec3(0.74, 0.67, 0.54) * (0.80 + 0.30 * fract(k * 9.7)), 0.62 * at);
 	c *= 1.0 - 0.34 * at * smoothstep(dis_ - 0.035, dis_, r) * step(0.0, q.y);      // üst dudağın gölgesi
 	float toz = (1.0 - smoothstep(0.5, 1.0, abs(q.x) / (y.z * (0.75 - 0.35 * q.y / y.z)))) * smoothstep(-3.0, -0.7, q.y / y.z) * step(q.y, 0.0) * step(e, r);      // altına dökülmüş taş tozu
 	c = mix(c, vec3(0.70, 0.64, 0.53), 0.26 * toz * (1.0 - at));
+	if (y.z > 0.4) {      // büyük isabet: çarpmanın ve yangının isi, yukarı doğru yalanmış
+		vec2 iq = vec2(q.x * 1.15, q.y > 0.0 ? q.y * 0.62 : q.y * 1.25); float in_ = sin(q.x * 7.3 + y.w) * 0.10 + sin(q.x * 15.1 - q.y * 6.0) * 0.06 + sin(q.y * 11.0 + q.x * 4.0) * 0.07;
+		float is_ = 1.0 - smoothstep(0.75, 1.95, length(iq) / y.z + in_);
+		c = mix(c, c * vec3(0.40, 0.37, 0.35), 0.80 * is_);
+	}
 	return c;
 }
 void fragment() {
@@ -1996,7 +2001,7 @@ static func _nobetci(b: Node3D) -> void:
 			# altı adam aynı yöne, aynı dik duruşla diziliydi, yandan bakınca da iç içe okunuyordu: mazgal aralıklarına dağılır, ikisi birbirine döner, biri
 			# şehre bakar. Çiftler dişlerin ardında: aralıktan yalnız mızrak ucu ve tepe görünüyordu. [kurulduğu x, yeni x, z, yön, iş: "at" bir eli taşta gözler (elin yeri, gövdenin dönüşü) ve ok atar, "dik" yayını önünde dikine tutup gözler (dönüş) ve ok atar, "konus" anlatır, "dinle" kollar kavuşuk dinler, "" bekler]
 			for q: Array in [[-11.5, -10.70, 64.35, -2.02, "konus"], [-8.6, -12.55, 63.45, 2.60, ""], [-5.8, -5.50, 60.50, PI, "siper", -0.38],
-					[5.6, 4.45, 60.44, PI - 0.12, "at", Vector3(4.26, 0, 59.97), 0.42], [8.4, 9.20, 64.80, -2.36, ""], [11.3, 8.35, 63.95, 0.78, "dinle"]]:
+					[5.6, 4.45, 60.44, PI - 0.12, "at", Vector3(4.26, 0, 59.97), 0.42], [8.4, 9.62, 64.85, -2.36, ""], [11.3, 8.80, 64.02, 0.78, "dinle"]]:
 				if absf(p.position.x - float(q[0])) < 0.05:
 					p.position = Vector3(q[1], p.position.y - 0.018, q[2])      # tabanlar döşemenin pürüzü üstünde bir iki santim havada kalıyordu
 					p.rotation.y = q[3]
@@ -2714,7 +2719,7 @@ static func _ters_kayik() -> ArrayMesh:
 		var n := a.cross(c).normalized()
 		return n if n.dot(Vector3(0.6, 0.5, 0)) > 0.0 else -n
 	var ZIFT := Color(0.130, 0.113, 0.096)
-	var AHSAP := Color(0.205, 0.168, 0.130)
+	var AHSAP := Color(0.190, 0.168, 0.142)
 	var ASI := Color(0.130, 0.124, 0.082)      # suya değen sıra: yosun tutmuş (aşı kırmızısı alçaktan pembe okunuyordu)
 	for sx: float in [1.0, -1.0]:
 		var ay := func(p: Vector3) -> Vector3: return Vector3(p.x * sx, p.y, p.z)
@@ -2728,6 +2733,10 @@ static func _ters_kayik() -> ArrayMesh:
 			var ic: float = 0.030 if sx < 0.0 else 0.004      # bindirmenin eti hangi kenarda: alçaktan bakılan yanda aşağıya bakar, koyu çizgi verir
 			var dis := 0.019 if sx > 0.0 else 0.004
 			var et := 0.031 if sx < 0.0 else 0.020      # bindirme etinin genişliği
+			var ek1 := r.randi_range(3, 7)      # her sıra üç boy tahtadan: ekleri şaşırtmalı, tonları ayrı (karın tek parça kabuk okunuyordu)
+			var ek2 := r.randi_range(10, 15)
+			var par := [r.randf_range(0.70, 1.0), r.randf_range(0.95, 1.30), r.randf_range(0.70, 1.15)]
+			par = [par[1], par[0], par[2]] if k % 2 else par
 			var ilk := INF      # yaranın bu tahtadaki iki kenarı
 			var son := -INF
 			for i in DILIM:
@@ -2740,14 +2749,32 @@ static func _ters_kayik() -> ArrayMesh:
 						ilk = minf(ilk, t0)
 						son = maxf(son, t1)
 						continue
+				if [k, i] in ([[3, 4], [3, 5], [3, 6]] if sx > 0.0 else [[3, 3], [3, 4], [3, 5]]):      # kopup gitmiş bir boy tahta: ardında karanlık iç
+					var ka := Color(0.030, 0.026, 0.023)
+					dort.call(ay.call(yer.call(t0, h0, -0.03)), ay.call(yer.call(t1, h0, -0.03)), ay.call(yer.call(t1, h1, -0.03)), ay.call(yer.call(t0, h1, -0.03)), Rect2(0.10, 0.07, 0.02, 0.02), ka, 0.2)
+					if i == 4 or (i == 5 and sx > 0.0):      # açıkta kalan eğri
+						dort.call(ay.call(yer.call(t0 + 0.02, h0, -0.012)), ay.call(yer.call(t0 + 0.05, h0, -0.012)), ay.call(yer.call(t0 + 0.05, h1, -0.012)), ay.call(yer.call(t0 + 0.02, h1, -0.012)), Rect2(0.2, v0, 0.02, 0.02), Color(0.30, 0.235, 0.165), 0.7)
+					continue
+				var pr: float = par[0 if i < ek1 else (1 if i < ek2 else 2)]
+				if i == ek1 or i == ek2:      # iki tahtanın başa baş eki: dar kara çizgi, iki yanında çivi başları
+					var kc := Color(0.035, 0.029, 0.025)
+					dort.call(ay.call(yer.call(t0 - 0.0055, h0 + 0.004, 0.0215)), ay.call(yer.call(t0 + 0.0055, h0 + 0.004, 0.0215)), ay.call(yer.call(t0 + 0.0055, h1, 0.0215)), ay.call(yer.call(t0 - 0.0055, h1, 0.0215)), Rect2(0.10, 0.07, 0.02, 0.02), kc, 0.4)
+					for u: float in [-0.030, 0.022]:
+						for w: float in [0.25, 0.68]:
+							var hc := lerpf(h0, h1, w)
+							dort.call(ay.call(yer.call(t0 + u, hc, 0.0215)), ay.call(yer.call(t0 + u + 0.008, hc, 0.0215)), ay.call(yer.call(t0 + u + 0.008, hc + 0.020, 0.0215)), ay.call(yer.call(t0 + u, hc + 0.020, 0.0215)), Rect2(0.10, 0.07, 0.02, 0.02), kc, 0.4)
 				var uv := Rect2(0.095 + 0.47 * i / DILIM, v0, 0.47 / DILIM, 0.024)
 				var tt := []      # uçlara doğru koyu; üstteki tahtanın altına giren kenar gölgede
 				var nn := []
 				for q: Array in [[t0, h0, 1.0 if sx < 0.0 else 0.66], [t1, h0, 1.0 if sx < 0.0 else 0.66], [t1, h1, 0.40 if sx < 0.0 else 1.0], [t0, h1, 0.40 if sx < 0.0 else 1.0]]:
-					var kir: float = (1.0 - 0.34 * smoothstep(0.45, 1.0, absf(q[0]))) * q[2]
+					var kir: float = (1.0 - 0.34 * smoothstep(0.45, 1.0, absf(q[0]))) * q[2] * pr
 					tt.append(Color(ton.r * kir, ton.g * kir, ton.b * kir, 1.0))
 					nn.append((dik.call(q[0], q[1]) as Vector3) * Vector3(sx, 1, 1))
 				dort.call(ay.call(yer.call(t0, h0, ic)), ay.call(yer.call(t1, h0, ic)), ay.call(yer.call(t1, h1, dis)), ay.call(yer.call(t0, h1, dis)), uv, tt, 0.85, nn)
+				if k > 0:      # sıraların arası: yukarıdan (köprüden, surdan) bakınca da okunan koyu derz
+					var gn := 0.040 if sx < 0.0 else 0.022
+					var hu := h0 - gn if sx < 0.0 else h0      # bindirmenin altta kalan kenarı: −x yanında üst tahtanın dibi, +x yanında alttakinin başı
+					dort.call(ay.call(yer.call(t0, hu, 0.0125 if sx < 0.0 else 0.0095)), ay.call(yer.call(t1, hu, 0.0125 if sx < 0.0 else 0.0095)), ay.call(yer.call(t1, hu + gn, 0.0095)), ay.call(yer.call(t0, hu + gn, 0.0095)), Rect2(0.10, 0.07, 0.02, 0.02), Color(0.030, 0.026, 0.023), 0.4)
 				if k > 0:      # bindirmenin eti: koyu kenar çizgisi. Aşağı bakan kenarın yönü de aşağı
 					var a0: Vector3 = ay.call(yer.call(t0, h0, 0.002))
 					var b0: Vector3 = ay.call(yer.call(t1, h0, 0.002))
@@ -3122,6 +3149,12 @@ const EV_IKI := ["ev_44_sira", "ev_32_dukkan", "ev_56_sira", "ev_55_sira", "ev_3
 const SIVA := [Color(1.0, 0.97, 0.90), Color(1.0, 0.90, 0.74), Color(0.98, 0.84, 0.70), Color(0.93, 0.93, 0.90), Color(1.0, 0.94, 0.80), Color(0.90, 0.82, 0.70), Color(0.97, 0.80, 0.66), Color(0.86, 0.88, 0.84)]
 
 
+## Damın eğimi evden eve değişir (ev.gdshader aynı hesabı yapar): saçaktan yukarısı basık, olduğu gibi ya da dik
+static func _dam_y(y: float, ox: float) -> float:
+	var sac := 5.35 if ox >= 2.0 else 2.75
+	return sac + (y - sac) * [0.72, 1.0, 1.34][int(fposmod(fposmod(ox, 2.0) * 5.17, 1.0) * 3.0)] if y > sac else y
+
+
 static func _sehir(s: Is, kok: Node3D) -> void:
 	_sD = s.D.affine_inverse()
 	var zm := _zemin_mal("sehir_zemin", 0.0)
@@ -3191,6 +3224,16 @@ static func _sehir(s: Is, kok: Node3D) -> void:
 		if uz < 330.0:
 			_coklu(kok, ag[ad + "_k1"], E[kk][0], [], E[kk][1], uz < 200.0, _ev_mal(), 0.0, 190.0)
 		_coklu(kok, ag[ad + "_k2"], E[kk][0], [], E[kk][1], false, _ev_mal(), 190.0 if uz < 330.0 else 0.0, 0.0)
+	for kk: String in E:      # üç ocak tütüyor (bacanın yeri: ağın en yüksek köşesi)
+		var t := Vector3(0, -INF, 0)
+		for v: Vector3 in (ag[kk.get_slice("|", 0) + "_k1"] as Mesh).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			t = v if v.y > t.y else t
+		for i in E[kk][0].size():
+			var p: Vector3 = (E[kk][0][i] as Transform3D) * Vector3(t.x, _dam_y(t.y, E[kk][1][i].r), t.z)
+			for q: Vector2 in [Vector2(60.05, 91.61), Vector2(42.13, 116.70), Vector2(41.60, 149.32)]:
+				if Vector2(p.x, p.z).distance_to(q) < 0.4:
+					for k in 3:      # ordugâhın ocak dumanı, üst üste: tek kat bu uzaklıkta göğün önünde kayboluyordu
+						OBA.duman_koy(kok, p - Vector3(0.27 + 0.11 * k, 0.75, 0.10 - 0.13 * k), true)
 	s.sure("sehir ev=%d" % kutu.size())
 	_sokak(s, kok, kutu)
 	_sehir_agac(s, kok, hf, kutu)

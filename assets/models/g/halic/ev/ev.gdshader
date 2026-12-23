@@ -43,6 +43,8 @@ void vertex() {
 	boya = texelFetch(palet, ivec2((k0 >> 5) & 127, 0), 0).rgb;
 	nem = float((k0 >> 12) & 63) / 63.0;
 	oz = INSTANCE_CUSTOM;
+	float sac_ = oz.x >= 2.0 ? 5.35 : 2.75, eg_ = floor(fract(mod(oz.x, 2.0) * 5.17) * 3.0);      // damın eğimi evden eve: basık, olduğu gibi, dik (halic3d.gd _dam_y ile aynı)
+	if (VERTEX.y > sac_) { VERTEX.y = sac_ + (VERTEX.y - sac_) * (eg_ < 0.5 ? 0.72 : (eg_ < 1.5 ? 1.0 : 1.34)); }
 	lp = VERTEX;
 	ly = NORMAL;
 	dp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -59,7 +61,8 @@ void fragment() {
 	// sıva boyası: yalnız açık, az doygun yüz (kiremit, tuğla, ahşap değil)
 	float en = max(a.r, max(a.g, a.b)), az = min(a.r, min(a.g, a.b));
 	float siva = smoothstep(0.42, 0.60, en) * (1.0 - smoothstep(0.26, 0.42, (en - az) / max(en, 1e-3))) * step(0.1, oz.y) * (1.0 - smoothstep(0.55, 0.8, ny.y));
-	a = mix(a, a * oz.yzw * 1.12, siva);
+	float bad = step(0.62, fract(ox * 29.3 + 0.17));      // her üç evden biri yeni badanalı: kireç beyazı
+	a = mix(a, mix(a * oz.yzw * 1.12, vec3(0.93, 0.90, 0.83), 0.75 * bad), siva);
 	// sıranın ucundaki yan duvar: yarım metrelik moloz taşı ve onun üstünde cetvelle başlayan düz üçgen maket gibi okunuyordu. Taş küçülür, üstünde evden eve
 	// değişen, yer yer dökülmüş sıva; ahşap çerçeveli küçük pencereler, tavan arası deliği.
 	bool duv = uz ? (uv.x < 0.376 && uv.y > 0.25 && uv.y < 0.752) || (uv.x > 0.374 && uv.x < 0.751 && uv.y < 0.5) : kat < 0.5 || (kat > 2.5 && kat < 4.5) || (kat > 5.5 && kat < 6.5) || (kat > 7.5 && kat < 9.5);
@@ -69,9 +72,10 @@ void fragment() {
 		vec2 tu = vec2(0.0045, 0.507) + abs(fract(c) * 2.0 - 1.0) * bo, t1 = dFdx(r) / vec2(9.0, 1.5) * bo * 0.6, t2 = dFdy(r) / vec2(9.0, 1.5) * bo * 0.6;
 		vec3 tas = textureGrad(uzak_renk, tu, t1, t2).rgb * (0.94 + 0.16 * gr(r * 0.7 + 3.0));
 		float hv = fract(ox * 13.7 + 0.31 * step(0.0, yz ? lp.x : 1.0)), n1 = gr(r * 0.75 + hv * 40.0) * 0.62 + gr(r * 2.6 + hv * 17.0) * 0.38;
-		float ort = hv < 0.40 ? 0.86 : (hv < 0.78 ? 0.56 : 0.26);      // sıvanın kapladığı pay
+		float ort = bad > 0.5 ? 0.95 : hv < 0.40 ? 0.86 : (hv < 0.78 ? 0.56 : 0.26);      // sıvanın kapladığı pay
 		float p = smoothstep(-0.035, 0.035, n1 + (ort - 0.5) * 0.75 - 0.5 + 0.10 * smoothstep(0.9, 0.0, r.y) * -1.0);
 		vec3 sv = vec3(0.70, 0.655, 0.575) * mix(vec3(1.0), oz.yzw, step(0.1, oz.y)) * (0.90 + 0.20 * gr(r * vec2(1.3, 0.6) + 9.0));
+		sv = mix(sv, vec3(0.95, 0.92, 0.85) * (0.92 + 0.12 * gr(r * vec2(1.3, 0.6) + 9.0)), 0.85 * bad);
 		sv *= mix(vec3(1.0), vec3(0.74, 0.70, 0.62), smoothstep(0.75, 0.05, r.y + 0.35 * (n1 - 0.5)));      // yerden sıçrayan çamur
 		a = mix(tas, sv, p) * (1.0 - 0.22 * 4.0 * p * (1.0 - p));
 		q = mix(vec4(0.5, 0.5, q.b, 0.92), textureGrad(uzak_nrk, tu, t1, t2), 0.55 * (1.0 - p));
