@@ -24,7 +24,7 @@ PAKET = {
     "p14": {"aile": "p12", "haric": ["galata_bag"]},
     "p17": {"aile": "p12", "haric": []},
     "p9": {"aile": "bitki", "haric": []},
-    "p11": {"aile": "p11", "haric": [], "yalniz": r"(gemi|kopru|cadir_kil)$"},     # kadırga, fusta, kayık, sal · fıçı köprüsü · keçe çadır
+    "p11": {"aile": "p11", "haric": [], "yalniz": r"(gemi|kopru|esya|cadir_(kil|koni|can|catma|buyuk))$"},     # tekneler · fıçı köprüsü · ordugâh eşyası · çadırlar
     "p10": {"aile": "zemin", "haric": []},       # ağsız: arazi gölgelendiricisi ve katman dizileri (semt/semt_zemin.gd bağlar)
     "p4": {"aile": "ist3d", "haric": [], "haric_on": ["ev31_0", "ev31_1"]},      # 31o caddesinin yanık evleri orada kalır; sancaklar ortak
     "p5": {"aile": "ist3d", "haric": [], "haric_on": ["enkaz_temas_", "esya_temas_", "esya_tozu_"],     # 31'e özel parçalar ve ayrı temas gölgeleri kalır
