@@ -97,6 +97,8 @@ uniform float derin_ust = 0.78;
 uniform vec3 serin_d = vec3(0.0);            // koyu köşeye tavandan seken serin dolgu (pişmiş dolaylı ışığın dağılımıyla)
 uniform float mk_diz = 0.0;                  // çekirdeğin dibindeki duvar patlamasın: turkuazın tepesi yumuşak doyar
 uniform float kenar = 0.0;                   // eşyanın makineye dönük kenarında ince turkuaz çizgi: koyu yığın duvardan ayrılsın
+uniform vec2 yn_tavan = vec2(1e3, 1e3);      // yansımanın tavanı (x: içeri, y: kepenge doğru): tabela sacda gökkuşağı lekesi, çekirdek yağlı yerde kopuk turkuaz leke bırakıyordu
+uniform float ince_tavan = 1e3;              // pikselden ince pahın en çok parlaklığı: koyu parçanın lambaya bakan kenarı kesik ak dikiş bırakıyordu
 uniform float yay = 0.0;                     // tavan: halkaların parlak iç yüzünden yansıyan ışık yayları
 float halka_yay(vec3 p) {
 	vec3 d = normalize(p - mk_yer);
@@ -173,8 +175,8 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	vec3 sx = dFdx(sn);
 	vec3 sy = dFdy(sn);
 	ince = smoothstep(0.08, 0.7, dot(sx, sx) + dot(sy, sy));
-	vec3 o = texture(orm, UV, ince * 2.0).rgb;
-	vec3 a0 = texture(renk, UV, ince * 1.5).rgb;""")
+	vec3 o = texture(orm, UV, ince * 3.0).rgb;
+	vec3 a0 = texture(renk, UV, ince * 3.0).rgb;""")
 	k = _yerine(k, "	vec3 a = dog(a0);", """	vec4 bk = vec4(0.0, 1.0, 0.0, 0.0);
 	float bw = 0.0;
 	vec3 mp = dn - mk_yer;
@@ -190,8 +192,8 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 		t = normalize(mix(t, vec3(dot(bn, TANGENT), dot(bn, BINORMAL), dot(bn, NORMAL)), bw));
 	}
 	vec3 w = max(vec3(dot(t, vec3(0.8""")
-	k = _yerine(k, "texture(is0, UV).rgb", "texture(is0, UV, ince * 1.5).rgb")
-	k = _yerine(k, "texture(is3, UV).rgb", "texture(is3, UV, ince * 1.5).rgb")
+	k = _yerine(k, "texture(is0, UV).rgb", "texture(is0, UV, ince * 3.0).rgb")
+	k = _yerine(k, "texture(is3, UV).rgb", "texture(is3, UV, ince * 3.0).rgb")
 	k = _yerine(k, "(max(vec3(1.0 - kaba), F0) - F0)", "(max(vec3(1.0 - kaba), F0) - F0) * (1.0 - 0.85 * ince)")
 	k = _yerine(k, "	float nv = max(dot(NORMAL, VIEW), 1e-3);\n	vec3 h = normalize(VIEW + LIGHT);", "	float nv = max(dot(NORMAL, VIEW), 0.06);\n	vec3 h = normalize(VIEW + LIGHT);")
 	k = _yerine(k, "	float al = max(ROUGHNESS * ROUGHNESS, 0.003);", "	float al = max(ROUGHNESS * ROUGHNESS, 0.032);")
@@ -231,6 +233,7 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 		oluk = mix(vec3(1.05, 1.30, 1.22), vec3(0.05, 0.50, 0.40), smoothstep(0.10, 1.0, ke));
 	}
 	ALBEDO = a0;""")
+	k = _yerine(k, "is_l = a * (1.0 - o.b)", "s *= 1.0 / max(1.0, max(max(s.r, s.g), s.b) / mix(yn_tavan.x, yn_tavan.y, smoothstep(-0.2, 0.25, r.z)));\n	is_l = a * (1.0 - o.b)")
 	k = _yerine(k, "yansi_guc * (1.0 - 0.5 * kaba) + ", "yansi_guc * (1.0 - 0.5 * kaba) + pr + ")
 	k = _yerine(k, "texture(yayin, UV).rgb * yayin_guc;", "texture(yayin, UV).rgb * oluk * (yayin_guc * (1.0 - ayri * COLOR.r) * (delik > 0.0 ? delik * (0.45 + 0.55 * (1.0 - smoothstep(0.2, 3.0, abs(dn.x - kp.x + 1.1)))) * delik_pay((dn.x - kp.x) / 0.2 + (mod(floor((dn.y - kp.y) / 0.08625), 2.0) < 0.5 ? 0.0 : 0.5), floor((dn.y - kp.y) / 0.08625)) : 1.0));")
 	k = _yerine(k, "(L + dolgu * o.r)", "(L + dolgu * mix(0.5, 1.0, o.r))")      # dar aralıkta (koli–ayna, raf altı) dolgu bütünüyle sönmesin
@@ -238,6 +241,8 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 	k = _yerine(k, "	EMISSION = cik(is_l);", """	float ek = max(max(is_l.r, is_l.g), is_l.b) * poz;
 	if (ek > 1.1) is_l *= (1.1 + 1.6 * (1.0 - exp(-(ek - 1.1) / 1.6))) / ek;
 	float lu = dot(is_l, vec3(0.2126, 0.7152, 0.0722));
+	is_l *= mix(1.0, min(1.0, ince_tavan / max(lu, 1e-4)), ince);
+	lu = min(lu, dot(is_l, vec3(0.2126, 0.7152, 0.0722)));
 	is_l = mix(vec3(lu), is_l, mix(0.66, 1.0, smoothstep(0.003, 0.055, lu)));      // karanlıkta göz rengi az seçer: raf altları kızıl kesiliyordu
 	EMISSION = cik(is_l);""")
 	_sh = Shader.new()
@@ -447,6 +452,10 @@ static func giydir(g: Garage) -> void:
 	for ad: String in ["zemin", "duvar", "tavan", "duvar_on", "esya_sol", "esya_sag", "afis"]:
 		koy.call(g, ad)
 	mal[0].set_shader_parameter("yer", true)
+	if not g.outside:
+		mal[0].set_shader_parameter("yn_tavan", Vector2(1e3, 0.10))
+	mal[3].set_shader_parameter("yn_tavan", Vector2(0.16, 0.16))
+	mal[3].set_shader_parameter("ince_tavan", 0.07)
 	if not g.outside:
 		mal[0].set_shader_parameter("yarik", YARIK)
 		mal[0].set_shader_parameter("sk", o + SOKAK_L)
@@ -767,7 +776,9 @@ class Esle extends Node:
 	const KABA := {"lighter": 0.40, "selfie": 0.60, "thermos": 0.30, "cube": 0.38, "tape": 0.62}      # modellerin kendi pürüzü hep 1: parıltı buradan
 	const ESYA := {"lighter": 0.62, "cube": 0.62, "tape": 0.66, "thermos": 0.80, "cologne": 0.85, "selfie": 0.55}      # yalnız görünüş: rafta gerçek boya yakın (etkileşim kutusu aynı)
 
-	const DON := {"tape": 1.5708, "selfie": -1.15}      # koli bandının kopan ucu yandan plaka gibi görünüyordu: duvara döner; selfie çubuğu odaya doğrulmuş namlu gibi okunuyordu: rafın boyunca yatar
+	const DON := {"tape": 1.5708}      # koli bandının kopan ucu yandan plaka gibi görünüyordu: duvara döner
+	## Selfie çubuğu rafta ayakta, duvara yaslı durur: yatarken namlu gibi okunuyordu (yalnız görünüş; etkileşim kutusu aynı)
+	const SELFIE_YER := Vector3(0.25, 0.268, 0.02)
 
 	## Rafta ve tezgâhta duran eşya: eski kontur geçişi kalkar (kesik siyah çizgi), ışığı odanınki olur (oyunun lambaları kutu gibi düz
 	## aydınlatıyordu). Yalnız garajdaki kopya; oyuncunun elindeki ayrı düğümdür. Saydam malzemenin yalnız konturu kalkar.
@@ -946,6 +957,14 @@ void fragment() {
 					for c in (g.items[id]["node"] as Node3D).get_children():
 						if c is Node3D and not c is CollisionObject3D:
 							(c as Node3D).transform = Transform3D(Basis(Vector3.UP, DON[id]), Vector3.ZERO) * (c as Node3D).transform
+			if g.items.has("selfie"):
+				for c in (g.items["selfie"]["node"] as Node3D).get_children():
+					if c is Node3D and not c is CollisionObject3D:
+						(c as Node3D).transform = Transform3D(Basis(Vector3.BACK, -0.10) * Basis(Vector3.UP, PI / 2.0) * Basis(Vector3.BACK, PI / 2.0), SELFIE_YER) * (c as Node3D).transform
+			if g.items.has("lighter"):      # ayakta duran çakmak kırmızı bir parmak gibiydi: yana yatık, madeni başı görünür
+				for c in (g.items["lighter"]["node"] as Node3D).get_children():
+					if c is Node3D and not c is CollisionObject3D:
+						(c as Node3D).transform = Transform3D(Basis(Vector3.UP, 0.45) * Basis(Vector3.BACK, -PI / 2.0), Vector3(-0.055, 0.017, 0.024)) * (c as Node3D).transform
 			for id: String in g.items:
 				_golge(g.items[id]["node"])
 		if zm != null and zm.is_visible_in_tree() and g.rings.size() == 3:
