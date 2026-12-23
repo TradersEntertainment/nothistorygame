@@ -657,11 +657,30 @@ var _kalkti := -9.0
 var _itis_kare := -1
 var _itis_top := Vector3.ZERO
 
+## G43: yana çekilme bir insan adımıdır. 4 m/sn'lik koşan, duran mızrakçıyı 6,4 m/sn ile (karede 10 cm) ve her karede başka
+## yöne itiyordu: gövde sıçrıyor, ayak kayıyor, klip titriyordu (26, yedek bölük). Hız YOL_IVME ile YOL_EN'e çıkar; yön
+## tersine dönünce ya da ara verince yeniden durağandan başlar. GDERI_YOL0=1: eskisi
+static var _yol43 := not OS.has_environment("GDERI_YOL0")
+const YOL_EN := 2.4
+const YOL_IVME := 12.0
+var _itis_hiz := 0.0
+var _itis_t := -9.0
+var _itis_yon := Vector3.ZERO
+
 func _itis_kis(adim: Vector3, en: float) -> Vector3:
 	var k := Engine.get_process_frames()
 	if k != _itis_kare:
 		_itis_kare = k
 		_itis_top = Vector3.ZERO
+		if _yol43:
+			var dt := get_process_delta_time()
+			if _t - _itis_t > maxf(0.12, 3.0 * dt) or _itis_yon.dot(adim) < 0.0:
+				_itis_hiz = 0.0
+			_itis_t = _t
+			_itis_yon = adim
+			_itis_hiz = minf(_itis_hiz + YOL_IVME * dt, YOL_EN)
+	if _yol43:
+		en = minf(en, _itis_hiz * get_process_delta_time())
 	var yeni := (_itis_top + adim).limit_length(maxf(en, _itis_top.length()))
 	var d := yeni - _itis_top
 	return d if d.length() > 0.0005 else Vector3.ZERO
@@ -1256,7 +1275,7 @@ func _clear_way(delta: float) -> void:
 		if par != null:
 			d = par.global_basis * d
 		mv = Vector3(d.x, 0, d.z)
-	if mv.length() < 0.0001 and _cw_dt < 0.1:
+	if mv.length() < 0.0001 and _cw_dt < 0.1 and _yol_kalan.is_empty():
 		return
 	_last_gpos = gp
 	_last_lpos = lp
@@ -1264,6 +1283,7 @@ func _clear_way(delta: float) -> void:
 	_cw_dt = 0.0
 	var spd := mv.length() / dt
 	if spd < 0.5 or mv.length() > 1.5:
+		_yol_bitir(delta)
 		return
 	if get_parent() is Duelist:
 		return      # düellocu kimseyi itmez: kendisi çevresindekilerden ayrı durur (Unclip.push); eskiden küpeşte basamağındaki tayfayı güverteye itiyordu
@@ -1271,10 +1291,7 @@ func _clear_way(delta: float) -> void:
 	var reach := 1.3 if mounted else 0.7
 	for n in get_tree().get_nodes_in_group("persons"):
 		var o := n as Person
-		# Havadaki (sevinçle sıçrayan, "airborne") yana çekilemez: ayağı yerde değil
-		if o == null or o == self or not o.is_visible_in_tree() or o.has_meta("no_yield") or o.has_meta("airborne") or o.activity.begins_with("sit") \
-				or o.activity in ["row", "lie", "sleep", "ride", "swim"] or absf(o.global_rotation.x) > 0.4 or is_ancestor_of(o) or o.is_ancestor_of(self) \
-				or (_itis37 and o._t - o._kalkti < KALKIS_BEKLE):
+		if o == null or not _cekilir(o):
 			continue
 		var rel := Vector3(o.global_position.x - gp.x, 0, o.global_position.z - gp.z)
 		if absf(o.global_position.y - gp.y) > 1.2 or rel.length() > reach + 1.2:
@@ -1292,34 +1309,97 @@ func _clear_way(delta: float) -> void:
 			step = o._itis_kis(step, maxf(spd, 1.2) * 1.6 * dt)
 			if step == Vector3.ZERO:
 				continue
-		# Düellocunun gövdesi (Person) düellocuya bağlıdır: itilen gövde değil düellocunun kendisi olmalı (eskiden
-		# gövde kayıp düellocu yerinde kalıyordu; taşıyıcılar dövüşten sonra nefeslenen dostun içinden geçiyordu).
-		# Dövüşen düellocu itilmez.
-		var mover: Node3D = o
-		if o.get_parent() is Duelist:
-			if (o.get_parent() as Duelist).target != null:
-				continue
-			mover = o.get_parent() as Node3D
-		var space := get_world_3d().direct_space_state
-		var from := mover.global_position + Vector3(0, 1.0, 0)
-		var knee := mover.global_position + Vector3(0, 0.4, 0)
-		if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + side * 0.45, 1)).is_empty() \
-				or not space.intersect_ray(PhysicsRayQueryParameters3D.create(knee, knee + side * 0.45, 1)).is_empty():
-			continue          # o yanda duvar ya da alçak küpeşte/korkuluk var: itilmez (yürüyen yine de yavaşça geçer)
-		if Unclip.blocks_step(o, mover.global_position, mover.global_position + step, 0.5, [self]):
-			continue          # o yanda başkası duruyor: onun içine itilmez
-		if Unclip.in_solid(o, mover.global_position + step, 0.17) and not Unclip.in_solid(o, mover.global_position, 0.17):
-			continue          # adım ışının ötesinde bir katının (sur, siper) içine girerdi
-		mover.global_position += step
-		o._itis_top += step
-		# İtilmek yürümek değildir: kayma, itilenin kendi yer değişiminden (gövde yönü, bakış, yürüme eşiği) sayılmasın
-		if mover == o:
-			o.discount_move(step)
-		# Yana çekildiği yerin GÖRÜNEN zemini (moloz, basamak): gömülmesin, havada kalmasın (görünmez çarpışma kutusunun
-		# üstüne ya da altına değil)
-		var fy := Unclip.floor_y(o, mover.global_position, 1.0, 1.0)
-		if not is_nan(fy) and absf(fy - mover.global_position.y) < 0.9:
-			mover.global_position.y = fy
+		if _yana_it(o, step, side) and _yol43 and not _yol_kalan.has(o):
+			_yol_kalan.append(o)
+
+
+## o yoldan yana çekilebilir mi. Havadaki (sevinçle sıçrayan, "airborne") çekilemez: ayağı yerde değil
+func _cekilir(o: Person) -> bool:
+	return not (o == self or not o.is_visible_in_tree() or o.has_meta("no_yield") or o.has_meta("airborne") or o.activity.begins_with("sit") \
+			or o.activity in ["row", "lie", "sleep", "ride", "swim"] or absf(o.global_rotation.x) > 0.4 or is_ancestor_of(o) or o.is_ancestor_of(self) \
+			or (_itis37 and o._t - o._kalkti < KALKIS_BEKLE))
+
+
+## G43: sahnenin yürüttüğü ama yolu kapanan kişi (WallFight taşıyıcısı), dibinde (YOL_ARA) duranlardan yol ister. 26'da şeridin
+## başı yedek bölük askerinin yerinin 18 cm yanındaydı: ikisi iç içe bekliyordu. disi: istenmeyecekler
+func yol_iste(disi: Array = []) -> void:
+	if not _yol43:
+		return
+	for n in get_tree().get_nodes_in_group("persons"):
+		var o := n as Person
+		if o == null or o in disi or _yol_kalan.has(o) or not _cekilir(o):
+			continue
+		var d := o.global_position - global_position
+		if absf(d.y) < 0.9 and Vector2(d.x, d.z).length() < YOL_ARA:
+			_yol_kalan.append(o)
+
+
+## G43: çekilme insan hızında olunca (_itis_kis) iten kişi durduğunda yarım kalıyor, ikisi iç içe duruyordu (26: 18 cm).
+## İten durduktan sonra da çekilen, aralarında YOL_ARA kalana dek uzaklaşır
+const YOL_ARA := 0.55
+var _yol_kalan: Array[Person] = []
+var _yol_aci := 0.0       # çekilirken son boş bulunan yanın açısı
+var _yol_dene := -9.0
+
+func _yol_bitir(delta: float) -> void:
+	for i in range(_yol_kalan.size() - 1, -1, -1):
+		var o: Person = _yol_kalan[i] if is_instance_valid(_yol_kalan[i]) else null
+		if o == null or not o.is_visible_in_tree() or absf(o.global_position.y - global_position.y) > 1.2:
+			_yol_kalan.remove_at(i)
+			continue
+		var rel := Vector3(o.global_position.x - global_position.x, 0, o.global_position.z - global_position.z)
+		if rel.length() >= YOL_ARA:
+			_yol_kalan.remove_at(i)
+			continue
+		var side := rel.normalized() if rel.length() > 0.02 else global_basis.x.normalized()
+		if o._t < o._yol_dene:
+			continue
+		var step := o._itis_kis(side * minf(YOL_ARA + 0.02 - rel.length(), YOL_EN * delta), YOL_EN * delta)
+		if step == Vector3.ZERO:
+			continue
+		# O yan doluysa çaprazlar denenir; hiçbiri boş değilse az sonra yeniden (vazgeçince ikisi iç içe kalıyordu)
+		var oldu := false
+		for a: float in [o._yol_aci, 0.0, 0.9, -0.9, 1.8, -1.8]:
+			if _yana_it(o, step.rotated(Vector3.UP, a), side.rotated(Vector3.UP, a)):
+				o._yol_aci = a
+				oldu = true
+				break
+		if not oldu:
+			o._yol_aci = 0.0
+			o._yol_dene = o._t + 0.25
+
+
+## o kişisini side yönünde step kadar yana çeker; o yan doluysa (duvar, korkuluk, başkası) çekmez
+func _yana_it(o: Person, step: Vector3, side: Vector3) -> bool:
+	# Düellocunun gövdesi (Person) düellocuya bağlıdır: itilen gövde değil düellocunun kendisi olmalı (eskiden
+	# gövde kayıp düellocu yerinde kalıyordu; taşıyıcılar dövüşten sonra nefeslenen dostun içinden geçiyordu).
+	# Dövüşen düellocu itilmez.
+	var mover: Node3D = o
+	if o.get_parent() is Duelist:
+		if (o.get_parent() as Duelist).target != null:
+			return false
+		mover = o.get_parent() as Node3D
+	var space := get_world_3d().direct_space_state
+	var from := mover.global_position + Vector3(0, 1.0, 0)
+	var knee := mover.global_position + Vector3(0, 0.4, 0)
+	if not space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + side * 0.45, 1)).is_empty() \
+			or not space.intersect_ray(PhysicsRayQueryParameters3D.create(knee, knee + side * 0.45, 1)).is_empty():
+		return false          # o yanda duvar ya da alçak küpeşte/korkuluk var: itilmez (yürüyen yine de yavaşça geçer)
+	if Unclip.blocks_step(o, mover.global_position, mover.global_position + step, 0.5, [self]):
+		return false          # o yanda başkası duruyor: onun içine itilmez
+	if Unclip.in_solid(o, mover.global_position + step, 0.17) and not Unclip.in_solid(o, mover.global_position, 0.17):
+		return false          # adım ışının ötesinde bir katının (sur, siper) içine girerdi
+	mover.global_position += step
+	o._itis_top += step
+	# İtilmek yürümek değildir: kayma, itilenin kendi yer değişiminden (gövde yönü, bakış, yürüme eşiği) sayılmasın
+	if mover == o:
+		o.discount_move(step)
+	# Yana çekildiği yerin GÖRÜNEN zemini (moloz, basamak): gömülmesin, havada kalmasın (görünmez çarpışma kutusunun
+	# üstüne ya da altına değil)
+	var fy := Unclip.floor_y(o, mover.global_position, 1.0, 1.0)
+	if not is_nan(fy) and absf(fy - mover.global_position.y) < 0.9:
+		mover.global_position.y = fy
+	return true
 
 
 ## Ortam sohbeti: yan yana boşta duran iki kişi ara ara birbirine dönüp el kol hareketiyle konuşur, dinleyen başını
