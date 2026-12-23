@@ -35,6 +35,12 @@ UTC saat · ne bitti · sayı · ne kaldı
 - Birleşmenin kendi tuzağı: `_etek_skin` anahtarı yalnız model ve ağ adıydı, dirsek ve yen kemikleri bağ sayısını değiştiriyor · bağ sayısı anahtara eklendi
 - **Model verisi (`assets/models/g/kadro/kumas/`) o dalda henüz yok**: veri gelene kadar kod etkisiz (kapı kendiliğinden kapalı) · PARSECHECK PASS 414, ortak 6
 
+### agiz43, ikinci alış (83d3760f, 15:26)
+- `g_deri_yuz_yama.gd yaz` · onarım çağıranın dizisine yazmıyor (susan kişide "değişmediyse yazma" kapısı), ekip u/ü'nün içini ve uzak dudak çizgisini ayarladı · ikisi de: yeni ayarlar, dudak dolgunluğu ayrı değişkende
+- `fatih.glb` · yine gövde kol ekibinden, yüz ağızdan (`yuz_tasi.py`)
+- **Gölge önbelleğinin anahtarı tek** (`B44_not_ao.md`) · ekibin elle üretilen `IZ` listesi, `iz.py` ve `yama.py`'deki yazımı kaldırıldı · `kisi_ao` anahtarına ağın kendi imzası giriyor (`_etek_agirlik`'in anahtarı: `_glb_imza` + etek, yen, omuz, kumaş, yama geçişleri), yani yalnız model dosyası değil ağı değiştiren her geçiş de eski gölgeyi geçersiz kılar · ekibin kesim halkası düzeltmesi (`ao_esle`: yama halkası gövdenin örtmesini alır) duruyor
+- `kadro_katalog.json` · 18 modelin `bayt`'ı yeniden yazıldı
+
 ## İş 5: bilinen açıklar
 
 ### 5.3 duraklatma (kapandı)

@@ -2197,6 +2197,7 @@ func _etek_agirlik() -> void:
 			key += "|yama%d" % Yuz.Yama.SURUM
 		elif yamali:
 			key += "|yamali"
+		mi.set_meta("ag_imza", key)      # kendi gölgesinin anahtarı da bundan (_malzeme)
 		var yeni: Mesh = _etek_ag.get(key)
 		if yeni == null:
 			yeni = _ag_diskten(key, mi)
@@ -6019,7 +6020,10 @@ func _malzeme() -> void:
 					m = Yuz.uzak_malz(mm)
 				if FX3E_TEN and TEN.has(ad):
 					m = _ten_malz(m, TEN[ad])
-				KisiAo.iste(m, ad + Yuz.Yama.ao_ek(mi), model, mi, i)        # G36: kendi gölgesi (köşe başına, iş parçacığında pişer)
+				# G36: kendi gölgesi (köşe başına, iş parçacığında pişer). Köşe NUMARASIYLA okunur, anahtarında yalnız köşe sayısı vardı:
+				# model ya da ağı değiştiren geçiş yenilenince eski gölge yeni ağa karışıyordu (Şehzade'nin yanağında köşeli leke,
+				# Hikmet ve Nihat'ın yeni duruşunda lekeli gövde). Ağın kendi imzası girer: GLB özeti + bütün geçişler
+				KisiAo.iste(m, "%s%s_%s" % [ad, Yuz.Yama.ao_ek(mi), str(mi.get_meta("ag_imza", _glb_imza(ad))).md5_text().left(12)], model, mi, i)
 				_malz[k] = m
 			mi.set_surface_override_material(i, Yuz.uzak_kisi(m))
 

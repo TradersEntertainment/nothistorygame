@@ -219,7 +219,7 @@ func _replik_cek() -> void:
 	b.close()
 	if y != null and y._yama != null:
 		var um := y._yama.get_surface_override_material(0) as ShaderMaterial
-		print("SUNUCU deger uzak=%s gunduz=%s uzaklik=%.2f" % [um.get_shader_parameter("uzak"), YamaS.gunduz(y._yama), y._kam_uzak])
+		print("SUNUCU deger uzak=%s gunduz=%s uzaklik=%.2f" % [um.get_shader_parameter("uzak"), YamaS.gunduz(YamaS.ortam(y._yama)), y._kam_uzak])
 	print("SUNUCU cekim %s kare=%d sn=%.1f" % [cikti.get_file(), _say, (Time.get_ticks_msec() - _t_bas) / 1000.0])
 
 

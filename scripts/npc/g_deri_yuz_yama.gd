@@ -36,8 +36,9 @@ float yama_ten(vec3 c, bool k) { return is_tenmi(c, k); }
 // Ağız içi zaten dudağın gölgesindedir: güneşin payı azalır, eksileni ortam ışığı verir (YAMA_IC_KAT)
 varying float yama_ic;
 vec4 yama_gun(float k) { return vec4(is_gun.rgb * k, is_gun.w); }
-#define is_gun yama_gun(1.0 - 0.68 * yama_ic)
-#define YAMA_IC_KAT 1.30
+#define is_gun yama_gun(1.0 - (0.68 + 0.24 * clamp(gunduz - 1.0, 0.0, 1.0)) * yama_ic)
+uniform float ic_kat = 1.0;
+#define YAMA_IC_KAT ic_kat
 #else
 #define YAMA_IC_KAT 1.0
 #endif
@@ -50,20 +51,23 @@ void fragment() {
 	float ic = 1.0 - clamp(UV2.x, 0.0, 1.0);
 	float dis = clamp(UV2.y, 0.0, 1.0);
 	// diş gölgede sıcak koyulur (gri-zeytin değil)
-	vec3 dg = pow(vec3(clamp(agiz_dis, 0.05, 1.0)), mix(vec3(0.62, 0.68, 0.76), vec3(0.80, 1.08, 1.16), uzak));      // uzakta dudak arası gölgesi hafif kızıl
+	vec3 dg = pow(vec3(clamp(agiz_dis, 0.05, 1.0)), mix(vec3(0.62, 0.68, 0.76), vec3(1.05, 1.20, 1.25), uzak));      // uzakta dudak arası, dudaktan belirgin koyu bir çizgi (dudakla aynı kızıllıkta silikti)
 	c *= mix(vec3(1.0), mix(vec3(agiz_ic), dg, dis), ic);
 	// uzakta dudak 2–3 piksel: açıklığı tenin 0,80–0,85'ine çıkar, doygunluğu artmaz; koyu dudak ağız oyuğuyla birleşip leke
 	// okunuyordu (G35 ek 2). Tenden rengiyle ayrılır (parlak ışıkta da). Yakında hafifçe koyulur.
-	c *= mix(vec3(1.0), mix(vec3(0.965, 0.93, 0.927), uzak_dudak * mix(vec3(1.0), vec3(0.90, 0.85, 0.86), gun), uzak), clamp(UV2.x - 1.0, 0.0, 1.0));
+	c *= mix(vec3(1.0), mix(vec3(0.965, 0.93, 0.927), uzak_dudak * mix(vec3(1.0), vec3(0.88, 0.80, 0.81), gun), uzak), clamp(UV2.x - 1.0, 0.0, 1.0));
 	// uzakta ağız içi, loş sahnede tek koyu oyuk okunmasın: dil ve iç yüz aydınlanır (en koyu yer sRGB 45'in altına inmez).
 	// Parlak sahnede (gunduz) ton eğrisi içi zaten açar, aydınlatılınca soluk pembe kalıyordu: orada tersine hafif koyulur
 	float dil = step(0.64, UV.x) * (1.0 - dis);
-	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(mix(0.36, 0.62, dil), mix(-0.10, 0.16, dil), gun);
+	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(mix(0.36, 0.62, dil), mix(-0.36, -0.04, dil), gun);
 	c *= 1.0 - gunes * (0.26 * ic * (1.0 - dis) + 0.10 * clamp(UV2.x - 1.0, 0.0, 1.0));
 	// uzakta dil ve iç yüz doygun kırmızı leke okunmasın
-	c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))) * vec3(1.16, 0.95, 0.88), 0.30 * ic * (1.0 - dis) * mix(0.4, 1.0, uzak));
+	c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))) * vec3(1.16, 0.95, 0.88), 0.30 * ic * (1.0 - dis) * mix(0.8, 1.0, uzak));
 	// uzakta diş bandı, alt dudaktan belirgin açık ve sarısız okunur (en çok yanağın aydınlığı: tests/_agiz35/parlak.py)
-	c *= vec3(1.0) + uzak * ic * dis * mix(vec3(0.34, 0.38, 0.43), vec3(0.06, 0.09, 0.13), gun);      // parlak sahnede ten zaten açık: bant düz beyaz şerit okunuyordu
+	c *= vec3(1.0) + uzak * ic * dis * mix(vec3(0.24, 0.27, 0.31), vec3(0.06, 0.09, 0.13), gun);      // parlak sahnede ten zaten açık: bant düz beyaz şerit okunuyordu
+	// güneş altında ağız içi yalnız mavi gökle aydınlanınca diş, sarı tenin yanında eflatun-gri bir çizgi kalıyordu
+	c *= mix(vec3(1.0), vec3(1.36, 1.14, 0.96), max(gunduz - 1.0, 0.0) * ic * (1.0 - uzak * (1.0 - dis)));
+	c *= vec3(1.0) + max(gunduz - 1.0, 0.0) * ic * dis * mix(vec3(0.22, 0.14, 0.0), vec3(0.72, 0.86, 0.66), uzak);
 	// uzakta dudağın tenle sınırı okunsun: alt dudağın altında yumuşak gölge, üst dudağın üstünde ince ışık (yalnız ağız
 	// bölgesinin deri satırları; atlas düzeni tools/agiz35/boya.py B_AGIZ, satir_v)
 	if (UV.x < 0.64) {
@@ -123,7 +127,7 @@ static func malzeme(bm: BaseMaterial3D) -> ShaderMaterial:
 ## ---------------------------------------------------------------------------------------------------------------------
 ## Ağ: GDeri._etek_kur'un eşi (baş ölçeği + LOD), karışım şekilleriyle. Yama yalnız baş alt ağacına (ve boyuna) bağlıdır:
 ## etek, en, el, astar adımları ilgilendirmez. SURUM: disk önbelleğinin anahtarına girer (ag kuralı değişince artır).
-const SURUM := 3
+const SURUM := 4
 ## LOD eşiği kapalı ağızla ölçülür, oysa ağız açılınca aynı üçgenler gerilir: basamaklar bu kat uzaktan başlar. 1 iken 2–3,5 m'de
 ## 5.100 üçgen 850'ye iniyordu (halkada koyu benek, köşeli diş ve dudak; tests/_agiz35/lod.gd)
 const LOD_KAT := 9.0
@@ -157,9 +161,163 @@ static func _kemik_sadelestir(bo: PackedInt32Array, bone_of: Array, skel: Skelet
 	return bo
 
 
-## Kendi gölgesinin (kisi_ao.gd) disk anahtarına eklenir: ağ kuralı değişince eski pişmiş veri kullanılmasın
+## Kendi gölgesinin (kisi_ao.gd) disk anahtarına eklenir: ağ kuralı (SURUM) değişince eski pişmiş veri kullanılmasın. Modelin izi
+## anahtara GDeri._malzeme'de girer (dosyanın kendi özeti: her modelde, her yeni üretimde kendiliğinden değişir)
 static func ao_ek(mi: Node) -> String:
 	return "_y%d" % SURUM if mi_mi(mi) else ""
+
+
+const KisiAo := preload("res://scripts/npc/kisi_ao.gd")
+const AO_YAY := 0.0085                      # halkadaki farkın yamanın içine dağıldığı uzaklık (model birimi, ≈ 15 mm)
+static var _ao_es := {}                     # eşlenmiş örtme anahtarları
+
+## Kendi gölgesi yamada ve gövdede ayrı ayrı pişer: kesim halkasında aynı yerdeki iki köşe farklı örtme alıyor, yanakta yamanın
+## köşeli kenarı seçiliyordu (Şehzade). İkisi de hazır olunca yamanın halka köşeleri gövdenin değerini alır, fark içeriye yumuşakça söner.
+## Kişi ışığı eski dudak kemiklerini ten saymaz: kesimin hemen dışındaki gövde köşelerinde ten izni 0, bitişiğinde 255 idi (yanakta
+## köşeli basamak). Bu kemikler yüzdedir: gövdenin ten izni burada düzeltilir.
+static func ao_esle(mi: MeshInstance3D) -> void:
+	var m := mi.get_surface_override_material(0)
+	if m == null:
+		return
+	var k: String = m.get_meta("kisi_ao", "")
+	if k == "" or _ao_es.has(k):
+		return
+	var d := KisiAo.doku(m) as ImageTexture
+	if d == null or mi.get_parent() == null:
+		return
+	var dz := mi.mesh.surface_get_arrays(0)
+	var yv: PackedVector3Array = dz[Mesh.ARRAY_VERTEX]
+	var kutu := AABB(yv[0], Vector3.ZERO)
+	for p in yv:
+		kutu = kutu.expand(p)
+	kutu = kutu.grow(0.002)
+	var gov := {}                           # yuvarlanmış yer → [örtme toplamı, ten izni toplamı, sayı]
+	for q in mi.get_parent().get_children():
+		var g := q as MeshInstance3D
+		if g == null or g == mi or not (g.mesh is ArrayMesh) or g.skin == null:
+			continue
+		for i in g.mesh.get_surface_count():
+			var bm := g.get_active_material(i)
+			if bm == null or not bm.has_meta("kisi_ao"):
+				continue
+			if KisiAo.doku(bm) == null:
+				return                      # gövde daha pişmedi: sonraki karede
+			var gv: PackedVector3Array = g.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			var gb := FileAccess.get_file_as_bytes(KisiAo.DIZIN.path_join(str(bm.get_meta("kisi_ao")) + ".bin"))
+			if gb.size() != gv.size() * 2:
+				continue
+			_ten_duzelt(g, i, gb, KisiAo.doku(bm) as ImageTexture)
+			for j in gv.size():
+				if kutu.has_point(gv[j]):
+					var y := Vector3i((gv[j] * 5000.0).round())
+					var o: Vector3 = gov.get(y, Vector3.ZERO)
+					gov[y] = o + Vector3(gb[j * 2], gb[j * 2 + 1], 1.0)
+	_ao_es[k] = true
+	var b := FileAccess.get_file_as_bytes(KisiAo.DIZIN.path_join(k + ".bin"))
+	if b.size() != yv.size() * 2 or gov.is_empty():
+		return
+	var hp := PackedVector3Array()
+	var hf := PackedVector2Array()
+	for j in yv.size():
+		var y := Vector3i((yv[j] * 5000.0).round())
+		if gov.has(y):
+			var o: Vector3 = gov[y]
+			hp.append(yv[j])
+			hf.append(Vector2(o.x / o.z - b[j * 2], o.y / o.z - b[j * 2 + 1]))
+	var en_f := 0.0
+	for x in hf:
+		en_f = maxf(en_f, maxf(absf(x.x), absf(x.y)))
+	if en_f < 4.0:
+		return
+	var v := {"b": b, "yv": yv, "uv2": dz[Mesh.ARRAY_TEX_UV2], "hp": hp, "hf": hf, "d": d, "k": k}
+	v["is"] = WorkerThreadPool.add_task(_ao_yay.bind(v), false, "agiz_ao")
+
+
+## (iş parçacığında) halkadaki farkı yamanın içine yay
+static func _ao_yay(v: Dictionary) -> void:
+	var b: PackedByteArray = v["b"]
+	var yv: PackedVector3Array = v["yv"]
+	var uv2: PackedVector2Array = v["uv2"]
+	var hp: PackedVector3Array = v["hp"]
+	var hf: PackedVector2Array = v["hf"]
+	for j in yv.size():
+		if uv2[j].x < 0.5:                  # ağız içi: halkadan uzakta, kendi değeri
+			continue
+		var en := INF
+		var t := Vector2.ZERO
+		var w := 0.0
+		for h in hp.size():
+			var u := yv[j].distance_squared_to(hp[h])
+			en = minf(en, u)
+			var a := 1.0 / (u * u + 1e-13)
+			t += hf[h] * a
+			w += a
+		var f := 1.0 - smoothstep(0.0, AO_YAY, sqrt(en))
+		if f > 0.0:
+			t *= f / w
+			b[j * 2] = clampi(roundi(b[j * 2] + t.x), 0, 255)
+			b[j * 2 + 1] = clampi(roundi(b[j * 2 + 1] + t.y), 0, 255)
+	v["b"] = b
+	_ao_koy.bind(v).call_deferred()
+
+
+static func _ao_koy(v: Dictionary) -> void:
+	WorkerThreadPool.wait_for_task_completion(v["is"])
+	var d: ImageTexture = v["d"]
+	var b: PackedByteArray = v["b"]
+	b.resize(KisiAo.EN * d.get_height() * 2)
+	d.update(Image.create_from_data(KisiAo.EN, d.get_height(), false, Image.FORMAT_RG8, b))
+	if OS.has_environment("AGIZ_AO_YAZ"):
+		print("AO43 ", v["k"], " halka=", (v["hp"] as PackedVector3Array).size())
+
+
+## Gövdenin ağız çevresinde dudak kemiği payı baş sayılır; gb yerinde düzeltilir, doku yenilenir
+static func _ten_duzelt(g: MeshInstance3D, si: int, gb: PackedByteArray, d: ImageTexture) -> void:
+	var dz := g.mesh.surface_get_arrays(si)
+	if not (dz[Mesh.ARRAY_BONES] is PackedInt32Array):
+		return
+	var sk := g.get_node_or_null(g.skeleton) as Skeleton3D
+	var dudak := {}
+	var ten := {}
+	for b in g.skin.get_bind_count():
+		var ba := str(g.skin.get_bind_name(b))
+		if ba == "" and sk != null and g.skin.get_bind_bone(b) >= 0:
+			ba = sk.get_bone_name(g.skin.get_bind_bone(b))
+		ba = ba.to_lower()
+		if ba.begins_with("dudak") or ba.begins_with("agiz"):
+			dudak[b] = true
+			ten[b] = true
+		for p in KisiAo.TEN_KEMIK:
+			if ba.contains(p):
+				ten[b] = true
+	if dudak.is_empty():
+		return
+	var bo: PackedInt32Array = dz[Mesh.ARRAY_BONES]
+	var we: PackedFloat32Array = dz[Mesh.ARRAY_WEIGHTS]
+	var n := gb.size() / 2
+	var adim := bo.size() / n
+	var say := 0
+	for i in n:
+		if gb[i * 2 + 1] == 255:
+			continue
+		var var_mi := false
+		var top := 0.0
+		for j in adim:
+			var w := we[i * adim + j]
+			if w > 0.0 and ten.has(bo[i * adim + j]):
+				top += w
+				var_mi = var_mi or dudak.has(bo[i * adim + j])
+		if var_mi:
+			var y := roundi(255.0 * smoothstep(0.25, 0.6, top))
+			if y > gb[i * 2 + 1]:
+				gb[i * 2 + 1] = y
+				say += 1
+	if say > 0 and d != null:
+		var t := gb.duplicate()
+		t.resize(KisiAo.EN * d.get_height() * 2)
+		d.update(Image.create_from_data(KisiAo.EN, d.get_height(), false, Image.FORMAT_RG8, t))
+	if OS.has_environment("AGIZ_AO_YAZ"):
+		print("AO43T ", g.name, " duzelen=", say)
 
 
 ## kucult: Callable(v, bo, we, bone_of, m) → v'yi yerinde küçültür (GDeri._kucuk_ag; katsayılar 1 ise çağrılmaz: null)
@@ -265,19 +423,23 @@ const GUNES_BAS := 0.50
 const GUNES_SON := 0.62
 
 
-static func gunduz(mi: MeshInstance3D) -> float:
+static func ortam(mi: MeshInstance3D) -> float:
 	var w := mi.get_world_3d() if mi.is_inside_tree() else null
 	var e: Environment = null
 	if w:
 		e = w.environment if w.environment else w.fallback_environment
 	if e == null:
 		return 0.0
-	var x := e.ambient_light_color.get_luminance() * e.ambient_light_energy
+	return e.ambient_light_color.get_luminance() * e.ambient_light_energy
+
+
+static func gunduz(x: float) -> float:
 	return smoothstep(GUNDUZ_BAS, GUNDUZ_SON, x) + smoothstep(GUNES_BAS, GUNES_SON, x)
 
 
 ## Karışım şekli ağırlıklarını ve ağız içi aydınlığını yazar
 static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
+	ao_esle(mi)
 	var n := mini(mi.get_blend_shape_count(), o.size())
 	var ic := 1.0
 	var dis := 1.0
@@ -291,20 +453,23 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 		mi.set_blend_shape_value(k, a)
 		# aydınlatılmış ağız içi uzaktaki küçük halka içindir; yakında dil, dudak renginde bir tıkaç gibi duruyordu
 		var pay := float(ic_m.get(k, Veri.IC[k])) - 1.0
-		ic += a * (pay * lerpf(0.30, 1.0, uzak) if pay > 0.0 else pay)
+		ic += a * (pay * lerpf(0.0 if k == U_ else 0.30, 1.0, uzak) if pay > 0.0 else pay)
 		dis += a * (float(Veri.DIS[k]) - 1.0)
+	ic -= 0.24 * (1.0 - uzak) * o[U_]      # yakında u/ü'nün dar halkası gölgede: taban dudak renginde bir tıkaç okunmasın
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
 	# (s, ş, ç'de dişler birbirine değer ve görünür: orada kısılmaz, yoksa ağız kahverengi bir çizgi kalıyor)
-	dis *= 1.0 - lerpf(0.45, 0.70, uzak) * (1.0 - smoothstep(0.10, 0.30, cene_payi(o) + 0.26 * (o[S_] + o[SH_])))
+	dis *= 1.0 - lerpf(0.60, 0.70, uzak) * (1.0 - smoothstep(0.10, 0.30, cene_payi(o) + 0.26 * (o[S_] + o[SH_]) + 0.24 * uzak * o[I_]))
 	# uzakta k/r/t/n'nin aralığında diş bandı parlamaz: a, k, s, ı hep aynı dişli gülümseme okunuyordu
 	var top := 0.0
 	for k in range(F_, T_ + 1):
 		top += o[k]
-	dis *= 1.0 - 0.45 * uzak * o[T_] / maxf(top, 0.05)
+	dis *= 1.0 - 0.64 * uzak * o[T_] / maxf(top, 0.05)
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)
-		if uzak > 0.0:
-			(m as ShaderMaterial).set_shader_parameter("gunduz", gunduz(mi))
+		var x := ortam(mi)
+		(m as ShaderMaterial).set_shader_parameter("gunduz", gunduz(x))
+		# loş sahnede (otağ, gece) eksilen güneş payı yoktur: ağız içi ve diş yüzden parlak kalmasın
+		(m as ShaderMaterial).set_shader_parameter("ic_kat", lerpf(1.0, 1.30, smoothstep(0.20, 0.34, x)))
 		(m as ShaderMaterial).set_shader_parameter("agiz_ic", clampf(ic, 0.4, 2.0))
 		(m as ShaderMaterial).set_shader_parameter("agiz_dis", clampf(dis, 0.3, 1.0))

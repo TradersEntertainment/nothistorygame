@@ -41,12 +41,13 @@ const GIR_KISA := Vector2(0.042, 0.58)
 const CIK := Vector2(0.034, 0.52)
 const CIK_KISA := Vector2(0.048, 0.68)
 ## m/b/p'den sonra dudak patlayarak açılır: açılma hızı katı
-const PATLA := 1.2
+const PATLA := 1.3
 ## m/b/p'den hemen sonraki kısa ünlü önünden pay alamaz: ardındaki ünsüzün dar anı bu paya dek gecikir
 const GIR_PATLA := Vector2(0.050, 0.76)
 const HIZ_DUZEY := 0.35
 ## Yakında a'nın genliği: tam a'da dudak arası 35 mm, konuşurken 20–30 mm olur ("a abartılı, bağırıyor gibi"); uzakta aynı kalır
 const A_YAKIN := 0.86
+const O_YAKIN := 0.92      # uzun ö/o "bağırır gibi" açılıyordu
 ## Uzun ünlüyle biten sözde (140 … 260 ms) dudak bu kat yavaş kapanır: "...aa." iki karede çat diye kapanmasın
 const SUS_AGIR := 0.60
 ## Yuvarlak ünlünün yanındaki s/z ("sus", "su"): dudak öne gelir ama dişler görünür (ş biçimi), u'ya dönmez; ş'ye geçen pay
@@ -60,7 +61,8 @@ const SUS_GEC := 0.35
 const UZUN_TEPE := 0.30
 const KISA_HEDEF := 0.78
 ## Dudak sesten biraz önce biçimlenir (sn)
-const ONDE := 0.004
+const ONDE := 0.010
+const ONDE_BICIM := 0.004
 ## Ünsüz tavanları: d t n l r k g h / s z / ş ç c j / y / f v
 const T_ORTA := 0.17
 const T_DIS := 0.17
@@ -70,7 +72,9 @@ const T_F := 0.16
 ## m/b/p kapanışının en kısası ve bunun için kısalan komşuda kalan süre (sn)
 const KAPALI_EN_AZ := 0.052
 ## 20 ms'lik b/m/p ("cebi", "vardı") bu kadar kapalı kalır (30 kare/sn'de yine en az bir tam kare): iki yanındaki kısa ünlü yutulmasın
-const KAPALI_KISA := 0.040
+const KAPALI_KISA := 0.043
+# uzun m/b/p'nin sonu: dudak ünlü duyulmadan ayrılmaya başlar (ünlünün ilk karesi kapalı kalıyordu)
+const UZUN_ERKEN := 0.009
 const KALAN_UNLU := 0.030
 const KALAN_UNSUZ := 0.006
 ## Dar ünlünün (ı, i, u) yanında ünsüz ondan da dar olsun
@@ -93,7 +97,7 @@ const DURAK_TAVAN := 0.06
 const KUYRUK := 0.060
 const KUYRUK_ZARF := 0.12
 ## Sessizlikten sonra ilk ses: dudak bu kadar önce açılmaya başlar
-const ILK_ON := 0.036
+const ILK_ON := 0.024
 ## İlk ses ünsüzse daha geç: sessizlikte diş görünmesin
 const ILK_ON_UNSUZ := 0.012
 ## Köşe yumuşatma (sn): üç örnek
@@ -105,14 +109,18 @@ const UZAK_HIZ := 0.45
 ## Uzakta ünsüz bu kadar daha dar: a-k-a, a-s-ı tek uzun gülümseme okunmasın
 const UZAK_DAR := 0.35
 const UZAK_U := 0.75
-const UZAK_O := 0.58
-const UZAK_A := 0.62
+const UZAK_O := 0.68
+const UZAK_A := 0.22
+## Uzaktan kısa a da a okunsun (e/ı ile aynı aralıkta kalıyordu)
+const UZAK_A_KISA := 0.52
 ## Uzaktan 70 ms'den kısa o/ö iki yanda bu kadar uzar (sn)
-const KISA_O := 0.012
+const KISA_O := 0.022
 ## o/ö'nün yanındaki ünsüzde dudak yuvarlak ve aralık durur ("ko", "oy"): tavan en az, o'nun düzeyinin bu payı
 const T_YUV := 0.50
 ## u/ü'nün yanında da (yalnız ünsüzün tavanı bundan darsa): "cü", "ku" dudağın küçük halkasıyla söylenir
 const T_YUV_U := 0.78
+# "uzun su": uzun z/n/s u kadar açık kalmaz, dudak yuvarlak durur ama daralır
+const T_YUV_UZUN := 0.46
 ## Biçim pencereleri (yarı en, sn) ve baskınlık
 const P_GENEL := 0.046
 const P_YUV := 0.085
@@ -132,7 +140,10 @@ const BUZ_KOMSU := 0.95
 const BUZ_KOMSU_SH := 0.30
 ## Yayvan ünlüden (ı, i, e) sonra gelen yuvarlak ünlüde büzülme öncekinin içine taşmaz: öne alma ve pencere (yarı en, sn)
 const BUZ_ON_YAY := 0.018
-const BUZ_P_YAY := 0.070
+# kısa o/u: büzülme ünsüzde tepe yapıp ünlüde gevşiyordu
+const BUZ_ON_KISA := 0.034
+const BUZ_ON_UZUN := 0.5
+const BUZ_P_YAY := 0.11
 ## İki yuvarlak ünlü arasında (ü-ç-ü, o-k-u) dudak yayılıp yeniden büzülmez: aradaki süre bundan kısaysa büzülme kesintisiz (sn)
 const BUZ_ARA := 0.21
 ## Yuvarlak ünlünün biçim payı: 30–50 ms'lik o, yanındaki a'nın içinde kaybolmasın
@@ -268,7 +279,7 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 		q[i] = s
 		if vs[i] in L.UNLU:
 			var z := L.zarf(c, 0.5 * (b + s))
-			d[i] = float(ar[_SEKIL[int(vs[i])]]) * (1.0 if z < 0.0 else 0.80 + 0.20 * clampf(z / 0.65, 0.0, 1.0)) * (A_YAKIN if vs[i] == L.ACIK else 1.0)
+			d[i] = float(ar[_SEKIL[int(vs[i])]]) * (1.0 if z < 0.0 else 0.80 + 0.20 * clampf(z / 0.65, 0.0, 1.0)) * (A_YAKIN if vs[i] == L.ACIK else (O_YAKIN if vs[i] == L.YUV_O else 1.0))
 		elif vs[i] == L.ORTA:
 			se[i] = _sessiz(c, b, s)
 			d[i] = lerpf(T_ORTA, T_SESSIZ, se[i])
@@ -292,18 +303,14 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			# pencere gereğinden uzunsa (lip_sync 90 ms tutar) önden kısalır: önceki ses yutulmasın ("çüm", "sm")
 			w.x = maxf(w.x, minf(b, w.y - _en_az(ts, i)))
 			w = _tut(ts, vs, i, w)
-			# ardındaki ünlü sesiyle birlikte açılsın: tutuşun ünlüye taşan payı öne kayar (önündeki ünlünün yarısı açık kalır)
-			if i > 0 and i + 1 < n and vs[i + 1] in L.UNLU and w.y > s:
-				var u0 := i - 1
-				if u0 > 0 and not (vs[u0] in L.UNLU) and vs[u0] != L.DINLENME and vs[u0 - 1] in L.UNLU:
-					u0 -= 1
-				var yer := w.x - ts[u0] - (maxf(KALAN_UNLU, 0.75 * (_son(ts, u0) - ts[u0])) if vs[u0] in L.UNLU else KALAN_UNSUZ)
-				# önündeki ünsüz dudağı zaten yuvarlıyorsa ("cüm", "kum") kısa o/u'dan daha çok pay alınır: arkadaki ünlü tek karede patlamasın
-				if (vs[u0] == L.YUV_O or vs[u0] == L.YUV_U) and u0 > 0 and (vs[u0 - 1] == L.ORTA or vs[u0 - 1] == L.DIS):
-					yer = w.x - ts[u0] - minf(0.012, 0.4 * (_son(ts, u0) - ts[u0]))
-				if vs[u0] != L.DINLENME and vs[u0] != L.KAPALI:
-					w -= Vector2.ONE * clampf(minf(yer, w.y - s), 0.0, 0.040)
-				w.x = maxf(w.x, minf(b, w.y - _en_az(ts, i)))
+			# ardındaki ünlü sesiyle birlikte açılsın: tutuş ünlüye taşmaz, en kısa tutuş (KAPALI_*) önden dolar. Pencere bütünüyle
+			# öne kayınca öndeki ses iki kare erken kesiliyordu ("ımar"da ı, "cüm"de ü, "sus mu"da s)
+			if i + 1 < n and vs[i + 1] in L.UNLU:
+				w.y = minf(w.y, s + 0.006 - UZUN_ERKEN * smoothstep(0.050, 0.075, s - b))
+				w.x = minf(maxf(w.x, w.y - _en_az(ts, i)), b)
+			elif i + 1 < n and vs[i + 1] == L.DINLENME:      # ardı sessizlik: tutuş oraya uzar, öndeki ünlü bütün sürer
+				w.x = maxf(w.x, b)
+				w.y = maxf(w.y, w.x + _en_az(ts, i))
 			p[i] = w.x + ONDE          # yol ONDE ileriden okunur: kapanış sesin kendi aralığında kalsın
 			q[i] = w.y + ONDE
 			cv[i] = 0.0
@@ -358,7 +365,7 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 					if j >= 0 and j < n and vs[j] == L.YUV_O:
 						cv[i] = maxf(cv[i], T_YUV * d[j] * (1.0 - 0.6 * se[i]))
 					elif j >= 0 and j < n and vs[j] == L.YUV_U:
-						yu[i] = T_YUV_U * d[j]
+						yu[i] = lerpf(T_YUV_U, T_YUV_UZUN, smoothstep(0.035, 0.080, s - b)) * d[j]
 			if v != L.F:
 				for j: int in [i - 1, i + 1]:
 					if j >= 0 and j < n and vs[j] in L.UNLU:
@@ -368,7 +375,9 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			# iki ünlü arasındaki 20-40 ms'lik ünsüz ("ara", "ağa") ünlüyü bölmez: ağız yarıya iner, kapanıp yeniden açılmaz
 			if v != L.F and i > 0 and i + 1 < n and vs[i - 1] in L.UNLU and vs[i + 1] in L.UNLU:
 				var yuv2: bool = (vs[i - 1] == L.YUV_O or vs[i - 1] == L.YUV_U) and (vs[i + 1] == L.YUV_O or vs[i + 1] == L.YUV_U)
-				cv[i] = maxf(cv[i], (KISA_YUV if yuv2 else KISA_ARA) * minf(d[i - 1], d[i + 1]) * (1.0 - smoothstep(0.022, 0.050, s - b)))
+				var ka2 := 1.0 - smoothstep(0.022, 0.050, s - b)
+				cv[i] = maxf(cv[i], (KISA_YUV if yuv2 else KISA_ARA) * minf(d[i - 1], d[i + 1]) * ka2)
+				ud[i] = lerpf(ud[i], -0.7, 1.0 - smoothstep(0.020, 0.036, s - b))      # uzakta yandaki ünlüler büyür: ünsüzün aralığı da onlarla büyür, arada titreme kalmaz
 			d[i] = cv[i]
 	# kısa ünlünün hız katı: iki yanındaki tavan pencerelerine uygulanır
 	for i in n:
@@ -434,11 +443,11 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 				if v == L.GEN_I or v == L.GEN_E:
 					dz *= 1.0 + UZUN_TEPE * smoothstep(0.11, 0.20, s - b) * (1.0 - smoothstep(0.0, 1.0, absf(u - 0.4) / 0.45))
 				kt = 1.0 + UZAK_HIZ * uz
-				dz *= 1.0 + UZAK_U * uz if v == L.YUV_U else (1.0 + (UZAK_O if v == L.YUV_O else (UZAK_A if v == L.ACIK else UZAK)) * uz)
+				dz *= 1.0 + UZAK_U * uz if v == L.YUV_U else (1.0 + (UZAK_O if v == L.YUV_O else (lerpf(UZAK_A_KISA, UZAK_A, smoothstep(0.055, 0.110, s - b)) if v == L.ACIK else UZAK)) * uz)
 				if v == L.YUV_O and uz > 0.0:
 					var ek := KISA_O * uz * (1.0 - smoothstep(0.050, 0.075, s - b))
-					b -= ek
-					s += ek
+					s += ek      # yalnız arkaya: tepe önceki k/t'ye değil o'nun kendisine düşsün
+					b += 0.65 * ek
 			var sus := j + 1 >= n or int(vs[j + 1]) == L.DINLENME      # söz bitince dudak yumuşak kapanır
 			if v in L.UNLU:
 				if sus:
@@ -594,7 +603,7 @@ static func _yayvan(ts: PackedFloat32Array, vs: PackedByteArray, j: int) -> bool
 	var k := j - 1
 	while k >= 0 and ts[j] - _son(ts, k) < 0.060:
 		if vs[k] in L.UNLU:
-			return vs[k] == L.GEN_I or vs[k] == L.GEN_E
+			return vs[k] == L.GEN_I or vs[k] == L.GEN_E or vs[k] == L.ACIK
 		if vs[k] == L.DINLENME:
 			return false
 		k -= 1
@@ -616,8 +625,11 @@ static func buzulme(c: Dictionary, t: float) -> float:
 		# araya yalnız kısa ünsüz giren yuvarlak ünlüler tek büzülme
 		var bas := ts[j]
 		var yay := _yayvan(ts, vs, j)
-		var on := BUZ_ON_YAY if yay else BUZ_ON
+		var on: float = BUZ_ON_YAY if yay else BUZ_ON
 		var p0 := BUZ_P_YAY if yay else BUZ_P
+		on = lerpf(minf(on, BUZ_ON_KISA), on, smoothstep(0.045, 0.080, _son(ts, j) - ts[j]))
+		if j > 0 and vs[j - 1] == L.ORTA:          # uzun k/t/d/l'de ("li kuş") dudak u'ya önceden hazırlanır
+			on = maxf(on, minf(BUZ_ON_UZUN * (ts[j] - ts[j - 1]), 0.16) * smoothstep(0.10, 0.18, ts[j] - ts[j - 1]))
 		var bit := _son(ts, j)
 		var m := j + 1
 		while m < ts.size() and ts[m] - bit < BUZ_ARA:
@@ -642,12 +654,12 @@ static func buzulme(c: Dictionary, t: float) -> float:
 static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloat32Array:
 	var y := hazirla(c, ar)
 	var g := aralik(c, y, t + ONDE, uz)
-	var o := bicim(c, t + ONDE)
+	var o := bicim(c, t + ONDE_BICIM)
 	var x := 0.0
 	for k in range(F_, T_ + 1):
 		x += o[k] * float(ar[k])
 	# uzun ünsüzün orta aralanması şeklin kendi aralığını biraz aşar
-	var a := minf(g / maxf(x, 0.02), 1.0 + UZAK * uz + 0.45 * (o[S_] + o[SH_] + o[T_]))
+	var a := minf(g / maxf(x, 0.02), 1.0 + UZAK * uz + lerpf(0.45, 0.30, uz) * (o[S_] + o[SH_] + o[T_]))
 	# yuvarlak dudak ünsüzde de öne gelir: o'nun küçülen payı daha dar olan u biçimine geçer
 	var yp := o[O_] * clampf(1.0 - a, 0.0, 1.0) * smoothstep(0.0, 0.10, g)
 	for k in range(F_, T_ + 1):
@@ -673,7 +685,7 @@ static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloa
 		x += o[k] * float(ar[k])
 	# ç/ş kendi dişli, büzük biçimini korur: yuvarlatma onu yeniden u/ü'ye çeviriyordu ("üç"te ç okunmuyordu)
 	var sp := smoothstep(0.08, 0.40, o[SH_] * float(ar[SH_]) / maxf(x, 0.001)) * SH_KORU
-	var bz := buzulme(c, t + ONDE) * (1.0 - sp)
+	var bz := buzulme(c, t + ONDE_BICIM) * (1.0 - sp)
 	_yuvarla(o, ar, lerpf(x, g, bz), bz)
 	o[M_] = basik(c, y, t) * (1.0 - clampf(g / 0.06, 0.0, 1.0))
 	# büzülmenin o/u şekillerinin taşımadığı kısmı: yuvarlak kapalı dudak
