@@ -60,7 +60,8 @@ const SUS_GEC := 0.35
 const UZUN_TEPE := 0.30
 const KISA_HEDEF := 0.78
 ## Dudak sesten biraz önce biçimlenir (sn)
-const ONDE := 0.004
+const ONDE := 0.010
+const ONDE_BICIM := 0.004
 ## Ünsüz tavanları: d t n l r k g h / s z / ş ç c j / y / f v
 const T_ORTA := 0.17
 const T_DIS := 0.17
@@ -132,6 +133,7 @@ const BUZ_KOMSU := 0.95
 const BUZ_KOMSU_SH := 0.30
 ## Yayvan ünlüden (ı, i, e) sonra gelen yuvarlak ünlüde büzülme öncekinin içine taşmaz: öne alma ve pencere (yarı en, sn)
 const BUZ_ON_YAY := 0.018
+const BUZ_ON_UZUN := 0.5
 const BUZ_P_YAY := 0.070
 ## İki yuvarlak ünlü arasında (ü-ç-ü, o-k-u) dudak yayılıp yeniden büzülmez: aradaki süre bundan kısaysa büzülme kesintisiz (sn)
 const BUZ_ARA := 0.21
@@ -589,8 +591,10 @@ static func buzulme(c: Dictionary, t: float) -> float:
 		# araya yalnız kısa ünsüz giren yuvarlak ünlüler tek büzülme
 		var bas := ts[j]
 		var yay := _yayvan(ts, vs, j)
-		var on := BUZ_ON_YAY if yay else BUZ_ON
+		var on: float = BUZ_ON_YAY if yay else BUZ_ON
 		var p0 := BUZ_P_YAY if yay else BUZ_P
+		if j > 0 and vs[j - 1] == L.ORTA:          # uzun k/t/d/l'de ("li kuş") dudak u'ya önceden hazırlanır
+			on = maxf(on, minf(BUZ_ON_UZUN * (ts[j] - ts[j - 1]), 0.12))
 		var bit := _son(ts, j)
 		var m := j + 1
 		while m < ts.size() and ts[m] - bit < BUZ_ARA:
@@ -615,7 +619,7 @@ static func buzulme(c: Dictionary, t: float) -> float:
 static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloat32Array:
 	var y := hazirla(c, ar)
 	var g := aralik(c, y, t + ONDE, uz)
-	var o := bicim(c, t + ONDE)
+	var o := bicim(c, t + ONDE_BICIM)
 	var x := 0.0
 	for k in range(F_, T_ + 1):
 		x += o[k] * float(ar[k])
@@ -646,7 +650,7 @@ static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloa
 		x += o[k] * float(ar[k])
 	# ç/ş kendi dişli, büzük biçimini korur: yuvarlatma onu yeniden u/ü'ye çeviriyordu ("üç"te ç okunmuyordu)
 	var sp := smoothstep(0.08, 0.40, o[SH_] * float(ar[SH_]) / maxf(x, 0.001)) * SH_KORU
-	var bz := buzulme(c, t + ONDE) * (1.0 - sp)
+	var bz := buzulme(c, t + ONDE_BICIM) * (1.0 - sp)
 	_yuvarla(o, ar, lerpf(x, g, bz), bz)
 	o[M_] = basik(c, y, t) * (1.0 - clampf(g / 0.06, 0.0, 1.0))
 	# büzülmenin o/u şekillerinin taşımadığı kısmı: yuvarlak kapalı dudak
