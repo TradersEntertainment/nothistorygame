@@ -6,6 +6,7 @@ extends RefCounted
 ## NESNESİ aynı kalır: ordugâhın ve surun aşınma boyası (Zemin.v2_asinma) çalışmaya devam eder. Çarpışma arazinin ağından, değişmez.
 const Bayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
 const Kit := preload("res://scripts/world/ist/semt/semt_kit.gd")
+const GD := preload("res://scripts/world/ist/gorsel_dil.gd")
 const KLS := "res://assets/ist3d/ortak/p10/"
 
 
@@ -16,9 +17,14 @@ static func acik() -> bool:
 ## Zemin malzemesine P10'u takar (kapalıysa dokunmadan döner). ad: ışık kaydının adı
 static func tak(m: ShaderMaterial, ad: String, ek := {}) -> ShaderMaterial:
 	if not acik():
+		if m.has_meta("semt_zemin"):             # aynı oturumda bayrak kapandıysa eski toprak geri gelir
+			m.shader = m.get_meta("semt_zemin")
+			m.remove_meta("semt_zemin")
+			GD._uyumlu.erase(m.get_instance_id())
 		return m
+	GD._uyumlu[m.get_instance_id()] = "zemin"    # GorselDil kuralı P10'a eklenmesin: kendi ışığı ve doygunluğu var, kopya ışık satırını kaçırır
 	if not m.has_meta("semt_zemin"):
-		m.set_meta("semt_zemin", true)
+		m.set_meta("semt_zemin", m.shader)
 		m.shader = load(KLS + "zemin3d.gdshader")
 		m.set_shader_parameter("d_renk", load(KLS + "zemin3d_renk.webp"))
 		m.set_shader_parameter("d_normal", load(KLS + "zemin3d_normal.jpg"))
