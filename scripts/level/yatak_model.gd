@@ -112,7 +112,13 @@ void fragment() {
 	vec2 iy = floor(yq);
 	vec2 yf = (fract(yq) - 0.5 - (vec2(h(iy + 3.1), h(iy + 7.7)) - 0.5) * 0.7) * 2.4;
 	float yb = h(iy + 1.9);
-	float yl = step(0.42, h(iy + 5.5)) * smoothstep(0.045 + 0.055 * yb * yb + px, 0.0, length(yf)) * (0.35 + 0.9 * yb * yb);
+	// ekranda yuvarlak nokta: açıyla ölçülen yıldız geniş merceğin kenarında kısa bir çizik oluyordu
+	vec2 ya = vec2(a.x * cos(q.y), a.y);
+	vec2 jx = dFdx(ya);
+	vec2 jy = dFdy(ya);
+	float yd = max(abs(jx.x * jy.y - jx.y * jy.x), 1e-9);
+	vec2 yp = vec2(yf.x * jy.y - yf.y * jy.x, yf.y * jx.x - yf.x * jx.y) / yd;
+	float yl = step(0.42, h(iy + 5.5)) * smoothstep(0.85 + 0.75 * yb * yb + 0.6, 0.35, length(yp)) * (0.30 + 0.85 * yb * yb);
 	// bulut: yatay uzanan ince katmanlar (kabaran duman değil): altı düz, üst kıyısı ay ışığında parlak
 	vec2 p = vec2(q.x * 3.1 + q.y * 1.3 + TIME * 0.003, q.y * 13.5) + vec2(YBX, YBY);
 	float b = bul(p) * 0.80 + bul(p * vec2(3.1, 2.3) + 7.0) * 0.20;
@@ -122,7 +128,7 @@ void fragment() {
 	float ince = ort * (1.0 - smoothstep(0.58, 0.70, b));
 	vec3 bl = mix(vec3(0.050, 0.072, 0.135), vec3(0.300, 0.375, 0.530), yamac * (0.62 + 0.38 * ay));
 	bl += vec3(0.090, 0.115, 0.165) * ince * (0.4 + 0.6 * ay) + vec3(0.075, 0.045, 0.030) * smoothstep(0.55, 0.10, q.y);
-	c += vec3(0.62, 0.72, 0.95) * yl * (1.0 - ort) * smoothstep(0.24, 0.40, q.y);
+	c += vec3(0.62, 0.72, 0.95) * yl * (1.0 - smoothstep(0.40, 0.50, b)) * smoothstep(0.24, 0.40, q.y);
 	c = mix(c, bl, ort * 0.94);
 	c += vec3(0.10, 0.12, 0.17) * pow(ay, 60.0) + vec3(0.9, 0.95, 1.05) * smoothstep(0.99985, 0.99990, ay) * (1.0 - 0.6 * ort);
 	// mahalle: uzakta minareler, önde damlar
