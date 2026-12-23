@@ -1816,10 +1816,8 @@ func _confiscate_fx() -> void:
 
 
 func _card_model() -> Node3D:
-	var c := Node3D.new()
+	var c := Handover.card_model("buro")
 	add_child(c)
-	Props.box(c, Vector3(0.09, 0.055, 0.003), Vector3.ZERO, Color("f7f3ea"), Vector3(90, 0, 0))
-	Props.box(c, Vector3(0.09, 0.008, 0.0035), Vector3(0, 0.0005, -0.021), Color("2a4a8a"), Vector3(90, 0, 0))
 	return c
 
 

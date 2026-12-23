@@ -3967,10 +3967,10 @@ func _fg_build() -> void:
 				var g: Vector3 = f[2] + Vector3(0.62, 1.1, -0.1 if id == "cae" else 0.1)
 				Props.cyl(self, 0.03, 0.09, g, Color("a8381c"), Vector3.ZERO, 8, 0.036)
 				Props.cyl(self, 0.045, 0.006, g - Vector3(0, 0.048, 0), Color("e8e4dc"), Vector3.ZERO, 10)
-			"gui":     # sopanın ucunda tur bayrağı (2187)
+			"gui" when not FigCostume.elde("gui"):     # sopanın ucunda tur bayrağı (2187)
 				Props.cyl(p, 0.012, 1.5, Vector3(0.3, 1.25, 0.12), C_METAL, Vector3.ZERO, 6)
 				Props.box(p, Vector3(0.02, 0.24, 0.36), Vector3(0.3, 1.88, 0.3), Color("ff6a2a"), Vector3.ZERO, 0.6)
-			"arc":     # elinde fırça
+			"arc" when not FigCostume.elde("arc"):     # elinde fırça
 				Props.cyl(p, 0.012, 0.22, Vector3(0.3, 0.86, 0.16), C_WOOD, Vector3(40, 0, 0), 6)
 				Props.box(p, Vector3(0.05, 0.06, 0.03), Vector3(0.3, 0.95, 0.25), Color("e8d8b0"), Vector3(40, 0, 0))
 		FigCostume.dress(id, p)      # kostümler (fig_costume.gd): Napolyon'un şapkası, Cengiz Han'ın zırhı, Kanuni'nin kavuğu...

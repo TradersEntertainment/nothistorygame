@@ -90,6 +90,19 @@ const TABLO := {
 	"arac": {"tur": "guc", "eksen": Vector3(0, 0, 1), "a": -0.01, "b": 0.01, "r": 0.017, "sec": "yakin", "boy": 0.4, "gercek": 0.4},
 	# 0.99.139: yontulan sopa (Person "whittle", sol el): sap yerel +Y, avuç dibinde (ucu öbür elin bıçağına doğru)
 	"sopa": {"tur": "guc", "eksen": Vector3.UP, "a": -0.04, "b": 0.08, "r": 0.016, "sec": "yakin", "boy": 0.62, "gercek": 0.62},
+	# G38: tarihî konukların eldeki eşyaları (FigCostume.EL_MODEL): sap/gövde yerel Y, kök tutuş noktasında; elma avucun üstünde
+	# kısa saplı el aleti (davul tokmağı, çekiç, takoz tokmağı, testinin boynu): sap yerel Y
+	"sap": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.0155, "sec": "yakin", "boy": 0.5, "gercek": 0.5},
+	"testi": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.026, "sec": "yakin", "boy": 0.28, "gercek": 0.28},
+	"kalem": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.005, "sec": "yakin", "boy": 0.3, "gercek": 0.3},
+	"rulo": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.041, "sec": "yakin", "boy": 0.45, "gercek": 0.45},
+	"sise": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.026, "sec": "yakin", "boy": 0.12, "gercek": 0.12},
+	"durbun": {"tur": "guc", "eksen": Vector3.UP, "a": -0.02, "b": 0.02, "r": 0.023, "sec": "yakin", "boy": 0.34, "gercek": 0.34},
+	"lamba": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.02, "sec": "yakin", "boy": 0.36, "gercek": 0.36},
+	"ampul": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.017, "sec": "yakin", "boy": 0.18, "gercek": 0.18},
+	"elma": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.034, "sec": "yakin", "boy": 0.09, "gercek": 0.09},
+	"lokma": {"tur": "guc", "eksen": Vector3.RIGHT, "a": 0.0, "b": 0.0, "r": 0.02, "sec": "yakin", "boy": 0.06, "gercek": 0.06},
+	"kitap": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.024, "sec": "yakin", "boy": 0.22, "gercek": 0.22},
 	"shield": {"tur": "kalkan", "eksen": Vector3.RIGHT, "nokta": Vector3(0, -0.1, -0.06), "r": 0.014, "boy": 0.48, "gercek": 0.6},
 }
 
@@ -1162,7 +1175,8 @@ static func esya_bul(el: Node3D, rig: Rig, gizli: Array) -> Array:
 		if TABLO.has(t):
 			return [t, kok]
 		# İş aletleri (Items.attach_tool; kök avucun ortası, +Z sap elden işe): tek elle güç tutuşu
-		if str(c.get_meta("tool_kind", "")) in ARAC and str(c.get_meta("tool_mode", "")) != "two":
+		var tk := str(c.get_meta("tool_kind", ""))
+		if (tk in ARAC or (K38 and tk in ARAC38)) and str(c.get_meta("tool_mode", "")) != "two":
 			return ["arac", c]
 		if str(c.get_meta("tool_kind", "")) == "bucket":
 			return ["bucket", c]
@@ -1184,6 +1198,21 @@ static func esya_bul(el: Node3D, rig: Rig, gizli: Array) -> Array:
 const ARAC := {"hammer": ["esya_cekic", 0.2], "mallet": ["esya_tokmak", 0.25], "axe": ["esya_balta", 0.15],
 	"cleaver": ["esya_satir", 0.18], "knife": ["esya_bicak", 0.2, Vector3(0, 0, 1)], "pickaxe": ["esya_kazma", 0.15], "brush": ["esya_firca", 0.15],
 	"chisel": ["", 0.0]}
+## G38 (KUTU YASAĞI): kalan aletlerin modelleri. Sapı elle tutulan aletlerde ip (tutuş noktası) ilkel aletin kökünün sap boyundaki
+## yeridir. "two" aletleri de (kürek, süpürge, tokmak: kişinin çocuğu, GDeri'nin tek el tutuşuna girmez) Items.tool_model'de takılır.
+## Sıra: [katalog adı, tutuş kesri, çevirme: "u" uç yönü ters (manivelanın demir ucu ince), "y" ağız ters (testere)].
+## Kataloğun küreğinin sap başında kopuk, havada parçalar var: kürek kodla yapıldı (tools/model/esya38.py). GDERI_ESYA380=1: ilkel
+const ARAC38 := {"shovel": ["el/esya_kurek", 0.05], "broom": ["esya_supurge", 0.04], "ladle": ["esya_kepce", 0.12],
+	"paddle": ["el/esya_karistirma_kuregi", 0.07], "saw": ["esya_testere", 0.15, "y"], "rammer": ["esya_harbi", 0.03],
+	"powder_ladle": ["esya_barut_kepcesi", 0.03], "handspike": ["esya_manivela", 0.17, "u"], "chisel": ["esya_cekic", 0.2]}
+static var K38 := not OS.has_environment("GDERI_ESYA380")
+
+static func arac_model(kind: String) -> Array:
+	if K38 and ARAC38.has(kind):
+		return ARAC38[kind]
+	return ARAC.get(kind, ["", 0.0])
+
+
 const MODEL := {
 	"sword": {"glb": "res://assets/models/g/silah/silah_kilic.glb", "uc": Vector3(0, 0, -1), "yan": Vector3(0, 1, 0), "dip": -0.125, "boy": 0.95},
 	"spathion": {"glb": "res://assets/models/g/silah/silah_spathion.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(1, 0, 0), "dip": -0.18, "boy": 1.0},
@@ -1194,6 +1223,8 @@ const MODEL := {
 	"axe": {"glb": "res://assets/models/g/esya/esya_balta.glb", "uc": Vector3(-0.5, 0.86, 0), "yan": Vector3(0, 0, 1), "dip": -0.16, "boy": 0.95},
 	"torch": {"glb": "res://assets/models/g/esya/esya_mesale.glb", "uc": Vector3(-0.5, 0.86, 0), "yan": Vector3(0, 0, 1), "dip": -0.15, "boy": 1.02},
 	# 0.99.137: Osmanlı kalkanı yeni model (kırmızı-altın ipek sarmallı hasır, çelik göbek; eski hasır modelde delikler vardı)
+	# G38: madenci kazması (Person.equip "pick": sap -0,27..0,51, baş üstte)
+	"pick": {"glb": "res://assets/models/g/esya/esya_kazma.glb", "dip": -0.27, "boy": 0.84, "k38": true},
 	"shield_osm": {"glb": "res://assets/models/g/silah/silah_kalkan_osm2.glb", "kalkan": true, "on": Vector3(1, 0, 0), "cap": 0.56},
 	"shield_biz": {"glb": "res://assets/models/g/silah/silah_bizans_kalkan.glb", "kalkan": true, "on": Vector3(1, 0, 0), "cap": 0.62},
 }
@@ -1210,7 +1241,11 @@ static func _kalibre(anahtar: String, n: Node3D, t: Dictionary) -> Dictionary:
 	var pts := PackedVector3Array()
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
-		var xf := n.global_transform.affine_inverse() * mi.global_transform
+		var xf := mi.transform          # ağaçta olmayan düğümde de (Items.tool_model) çalışır
+		var pp: Node = mi.get_parent()
+		while pp != n and pp is Node3D:
+			xf = (pp as Node3D).transform * xf
+			pp = pp.get_parent()
 		for si in mi.mesh.get_surface_count():
 			for v: Vector3 in mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]:
 				pts.append(xf * v)
@@ -1267,6 +1302,8 @@ static func _kalibre(anahtar: String, n: Node3D, t: Dictionary) -> Dictionary:
 					en_s = signf(d.dot(e))
 			if en_s < 0.0:
 				e = -e
+		if "u" in str(t.get("cevir", "")):
+			e = -e
 		if not t.has("yan"):
 			# Ağzın yanı: uç yarısının eksen dışı ortalaması (uç ipucu verilen iş aletinde de)
 			var yv := Vector3.ZERO
@@ -1282,6 +1319,8 @@ static func _kalibre(anahtar: String, n: Node3D, t: Dictionary) -> Dictionary:
 			lo = minf(lo, s)
 			hi = maxf(hi, s)
 		var yan: Vector3 = t["yan"]
+		if "y" in str(t.get("cevir", "")):
+			yan = -yan
 		yan = (yan - e * yan.dot(e)).normalized()
 		o = {"merkez": m, "eksen": e, "yan": yan, "boy": hi - lo, "dip": m + e * lo}
 	_kal[anahtar] = o
@@ -1316,8 +1355,19 @@ static func arac_tablo(node: Node3D, t: Dictionary) -> Dictionary:
 	return t if y.is_empty() else y
 
 
+## G38: takılı modelin yerel +Z'deki `zc` noktasında kesiti ([merkez, yarıçap] ya da []; iki elli aletin alt eli, tüfeğin kabzası
+## ve ön kundağı). 2 cm adımla ölçülür, anahtar + adım başına bir kez. En kalın KABZA_EN (değilse sap sayılmaz)
+static func kesit(w: Node3D, anahtar: String, zc: float) -> Array:
+	var ad := roundi(zc / 0.02)
+	var key := "%s|%d" % [anahtar, ad]
+	if not _kabza.has(key):
+		var k := _kabza_olc(w, ad * 0.02)
+		_kabza[key] = k if k.size() == 2 and float(k[1]) > 0.006 and float(k[1]) < KABZA_EN else []
+	return _kabza[key]
+
+
 ## [kesitin merkezi (aletin yereli), yarıçap]: sap yerel +Z, tutuş noktası z 0
-static func _kabza_olc(w: Node3D) -> Array:
+static func _kabza_olc(w: Node3D, zc := 0.0) -> Array:
 	var ps := PackedVector2Array()
 	for c in w.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
@@ -1334,7 +1384,7 @@ static func _kabza_olc(w: Node3D) -> Array:
 			f[i] = xf * f[i]
 		for i in range(0, f.size(), 3):
 			for d in 5:
-				var z0 := KABZA_YARI * (d - 2) * 0.5
+				var z0 := zc + KABZA_YARI * (d - 2) * 0.5
 				for j in 3:
 					var a := f[i + j]
 					var b := f[i + (j + 1) % 3]
@@ -1353,7 +1403,7 @@ static func _kabza_olc(w: Node3D) -> Array:
 	for q in ps:
 		r.append(q.distance_to(m))
 	r.sort()
-	return [Vector3(m.x, m.y, 0.0), r[int(r.size() * 0.75)]]
+	return [Vector3(m.x, m.y, zc), r[int(r.size() * 0.75)]]
 
 
 ## Tablodaki eşyaya modeli takar; yordamsal ağları gizler. Dönüş: takılan model ya da null.
@@ -1363,16 +1413,18 @@ static func model_tak(node: Node3D, anahtar: String) -> Node3D:
 	var t: Dictionary
 	if anahtar == "arac":
 		var tk := str(node.get_meta("tool_kind", ""))
-		var ar: Array = ARAC.get(tk, ["", 0.0])
+		var ar: Array = arac_model(tk)
 		if str(ar[0]) == "":
 			return null
 		anahtar = "arac_" + tk
 		t = {"glb": "res://assets/models/g/esya/%s.glb" % ar[0], "arac": true, "tutus": ar[1], "len": float(node.get_meta("len", 0.4))}
-		if ar.size() > 2:
+		if ar.size() > 2 and ar[2] is String:
+			t["cevir"] = ar[2]
+		elif ar.size() > 2:
 			t["uc"] = ar[2]          # 0.99.140: modelin uç (iş) yönü; verilmezse baş en geniş uçtan seçilir
 		MODEL_ARAC[anahtar] = t
-	elif MODEL.has(anahtar):
-		t = MODEL[anahtar]
+	elif MODEL.has(anahtar) and (K38 or not MODEL[anahtar].get("k38", false)):
+		t = (MODEL[anahtar] as Dictionary).duplicate()
 	else:
 		return null
 	var ps: PackedScene = _ps.get(t["glb"])

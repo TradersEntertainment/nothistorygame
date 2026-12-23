@@ -592,6 +592,7 @@ func _task(id: String) -> void:
 				var flag := Node3D.new()
 				Props.cyl(flag, 0.012, 0.9, Vector3(0, 0.3, 0), Color("6a5030"), Vector3.ZERO, 6)
 				Props.box(flag, Vector3(0.32, 0.22, 0.004), Vector3(0.17, 0.62, 0), Color("f4f1ea"))
+				EsyaModel.k38_el(flag, "beyaz_bayrak")
 				Props.strip_outlines(flag)
 				player.hold_model(flag)
 				flag.position = Vector3(0.2, -0.35, -0.55)

@@ -1201,7 +1201,9 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		# Eşyanın sol alt köşesinden tutar; eşya inince el de onunla iner. 0.99.140: köşe eşyanın kendi kutusundan (sabit
 		# -0,05 küçük kâğıda göreydi: 21 cm'lik kitapta ve defterde yumruk sayfanın ortasında, önünde kalıyordu)
 		var kb: AABB = _prop_item.get_meta("kutu", AABB())
-		if kb.size.x > 0.01:
+		if _prop_item.has_meta("tutus"):
+			pos = _prop_item.position + (_prop_item.get_meta("tutus") as Vector3)      # G38: sapından kavranan (denge sırığı)
+		elif kb.size.x > 0.01:
 			# El alt kenarın altında, parmak uçları kenarın önünde (alttan tutar): daha yukarıda parmaklar sayfayı örtüyordu
 			# Yumruk sol alt köşeyi içine alır: eşyanın orta düzlemi yumruğun ortasından geçer (kenar parmakların arasında);
 			# önde dursa sayfayı örter, altta dursa eşya parmak eklemlerinde dengede gibi okunuyordu
@@ -2261,6 +2263,7 @@ func show_badge(hold := 2.6) -> void:
 	for spec in [["ZAMAN BÜROSU", Vector3(0, 0.048, 0.0112), Color("f2ead8"), 0.12], ["N. ZAMANOĞLU", Vector3(0.025, 0.012, 0.0102), Color("2a2a30"), 0.11],
 			["DENETÇİ · SİCİL 1453", Vector3(0.025, -0.008, 0.0102), Color("5a5a64"), 0.1]]:
 		Props.label(card, spec[0], spec[1], 32, spec[2], Vector3.ZERO, spec[3])
+	EsyaModel.k38_el(card, "buro_kimligi")
 	Props.strip_outlines(card)
 	Audio.sfx("paper_tear", -18.0, 1.6)
 	var tw := create_tween()
@@ -2316,6 +2319,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 					["Denetçi · Zaman Bürosu", Vector3(0, -0.01, 0.002), Color("5a5a64"), 0.066],
 					["Tel: —", Vector3(0, -0.021, 0.002), Color("8a8a94"), 0.022]]:
 				Props.label(item, spec[0], spec[1], 32, spec[2], Vector3.ZERO, spec[3])
+			EsyaModel.k38_el(item, "kart_buro")
 			target = Vector3(0.0, -0.035, -0.22)
 		"tolga_card":
 			# Tolga'nın kendi kartviziti ("Tolga, sigorta"): Nihat'ın Büro kartı değil; elde, kol boyunda
@@ -2325,6 +2329,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 					["Sigorta · Hayat, Kasko, Konut", Vector3(0.003, -0.004, 0.002), Color("5a5a64"), 0.07],
 					["Tel: 0532 ···", Vector3(0.003, -0.018, 0.002), Color("8a8a94"), 0.03]]:
 				Props.label(item, spec[0], spec[1], 32, spec[2], Vector3.ZERO, spec[3])
+			EsyaModel.k38_el(item, "kart_sigorta")
 			target = Vector3(0.06, -0.09, -0.42)
 		"book":
 			if EsyaModel.acik() and EsyaModel.var_mi("esya_acik_tarih_kitabi"):
@@ -2358,9 +2363,30 @@ func show_prop(kind: String, hold := 2.4) -> void:
 			Props.box(item, Vector3(0.06, 0.06, 0.06), Vector3.ZERO, Color("1a1a1a"))
 			for i in 9:
 				Props.box(item, Vector3(0.017, 0.017, 0.002), Vector3(-0.02 + (i % 3) * 0.02, -0.02 + (i / 3) * 0.02, 0.031), cols[(i * 5) % 6])
+			var kp := EsyaModel.kup() if EsyaModel.K38 else null
+			if kp != null:
+				# G38: çantadaki küple aynı model (6 cm), hafif dönük: üç yüzü görünür
+				for c in item.get_children():
+					item.remove_child(c)
+					c.queue_free()
+				kp.scale = Vector3.ONE * 0.32
+				var kb := Node3D.new()
+				kb.rotation_degrees = Vector3(18, -28, 0)
+				kp.position = Vector3(0, -0.0397, 0)
+				kb.add_child(kp)
+				item.add_child(kb)
 			target = Vector3(0.0, -0.04, -0.25)
 		"pole":
 			Props.cyl(item, 0.008, 1.1, Vector3.ZERO, Color("8a8f99"), Vector3(0, 0, 90), 6)
+			if EsyaModel.K38 and EsyaModel.esya_var("selfie"):
+				# G38: denge sırığı Tolga'nın selfie çubuğu: çantadaki modelin kendisi, iki elde yatay
+				for c in item.get_children():
+					item.remove_child(c)
+					c.queue_free()
+				var sc := Items.build("selfie")
+				sc.position = Vector3(0.06, -0.02, 0)
+				item.add_child(sc)
+				item.set_meta("tutus", Vector3(-0.25, 0.05, 0.035))
 			target = Vector3(0.0, -0.18, -0.45)
 		"selfie_up":
 			# 0.99.139: selfie çekerken çubuk sağ alttan yukarı-öne uzanır, ucundaki bantlı kamera oyuncuya bakar (çanta
@@ -2380,6 +2406,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 			Props.box(item, Vector3(0.262, 0.178, 0.006), Vector3(0, 0, -0.005), Color("5a2e1c"))
 			Props.box(item, Vector3(0.25, 0.168, 0.002), Vector3(0, 0, -0.0015), Color("b08a3a"))
 			Props.box(item, Vector3(0.012, 0.17, 0.004), Vector3(0, 0, -0.001), Color("3e2014"))
+			EsyaModel.k38_el(item, "acik_defter", Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.0035)))
 			for sx in [-1, 1]:
 				var q := MeshInstance3D.new()
 				var qm := QuadMesh.new()
@@ -2403,6 +2430,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 			Props.box(item, Vector3(0.18, 0.03, 0.005), Vector3(0, 0.1, 0.0005), Color("2a2a30"))
 			for k in 7:
 				Props.box(item, Vector3(0.16, 0.004, 0.005), Vector3(0, 0.06 - k * 0.022, 0.0005), Color("8a8a90"))
+			EsyaModel.k38(item, "esya_gazete", EsyaModel.GAZETE)
 			target = Vector3(0.06, -0.08, -0.32)
 		"policy":
 			# Kale Kasko poliçesi: başlık, poliçe numarası, teminatlar, imza yeri ve meşhur madde 9
@@ -2414,6 +2442,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 					["Madde 9: kazık hasarı hariç", Vector3(0, -0.06, 0.002), Color("a8182a"), 0.12],
 					["Sigortalı: ................", Vector3(0, -0.08, 0.002), Color("5a5a64"), 0.12]]:
 				Props.label(item, spec[0], spec[1], 32, spec[2], Vector3.ZERO, spec[3])
+			EsyaModel.k38_el(item, "police", Transform3D(Basis.from_scale(Vector3.ONE * 0.75), Vector3(0, 0, -0.001)))
 			target = Vector3(0.02, -0.05, -0.3)
 		"towel":
 			# Peştemal: çizgili, katlanmış
@@ -2434,6 +2463,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 			Props.label(item, "FORM Z-1453", Vector3(0, 0.075, 0.003), 32, Color("f4f1ea"), Vector3.ZERO, 0.1)
 			for k in 6:
 				Props.box(item, Vector3(0.1, 0.003, 0.004), Vector3(-0.005, 0.04 - k * 0.018, 0.0005), Color("8a8f98"))
+			EsyaModel.k38_el(item, "form_z", Transform3D(Basis.from_scale(Vector3.ONE * 0.62), Vector3.ZERO))
 			target = Vector3(0.07, -0.09, -0.34)      # sağ altta: ortada karşıdakini (Nihat, Tolga) örtüyordu
 		"knife":
 			# Bıçak (kanca iplerini kesmek, 29): ahşap sap, çelik namlu; ucu ileri
@@ -2475,6 +2505,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 			Props.cyl(item, 0.011, 0.5, Vector3(0, -0.05, 0), Color("4a4a52"), Vector3(-70, 0, 0), 6)
 			Props.cyl(item, 0.05, 0.05, Vector3(0, 0.04, -0.24), Color("3a3a40"), Vector3.ZERO, 10, 0.035)
 			Props.cyl(item, 0.042, 0.008, Vector3(0, 0.066, -0.24), Color("ffb040"), Vector3.ZERO, 10)
+			EsyaModel.k38(item, "esya_dokum_kepcesi", {"e": [Vector3(-0.994, 0.093, 0.050), Vector3(0.106, 0.887, 0.450)], "k": Vector3(0, 0, 1), "y": "merkez"})      # çanak ileride, sap oyuncuya doğru
 			target = Vector3(0.1, -0.13, -0.3)
 		"screwdriver":
 			# Tornavida (5 söküm): sarı sap, çelik gövde, yassı uç; kendi ekseninde öne yatık tutulur
@@ -2502,12 +2533,15 @@ func show_prop(kind: String, hold := 2.4) -> void:
 			# Aşçı önlüğü (6a mutfak yolu): katlanmış beyaz bez, bağcığı sarkar
 			Props.box(item, Vector3(0.16, 0.035, 0.12), Vector3.ZERO, Color("f3efe4"), Vector3(70, 0, 0))
 			Props.box(item, Vector3(0.008, 0.1, 0.004), Vector3(0.06, -0.07, 0.02), Color("e0d8c8"))
+			# Üstü oyuncuya dönük (katlı yüz, bağcık ortada)
+			EsyaModel.k38_el(item, "onluk_katli", Transform3D(Basis(Vector3.RIGHT, deg_to_rad(62)).scaled(Vector3.ONE * 0.62), Vector3(0, 0, -0.02)))
 			target = Vector3(0.02, -0.11, -0.4)
 		"kaftan":
 			# Katlanmış kaftan: kırmızı kumaş, altın şeritler (tüccarın ya da Kadri'nin takası)
 			Props.box(item, Vector3(0.19, 0.045, 0.14), Vector3.ZERO, Color("8a2b22"), Vector3(70, 0, 0))
 			for k in [-1, 1]:
 				Props.box(item, Vector3(0.195, 0.047, 0.012), Vector3(0, k * 0.05, 0.013), Color("d8a840"), Vector3(70, 0, 0))
+			EsyaModel.k38(item, "esya_katli_kaftan", {"e": [Vector3(1, 0, 0), Vector3(0, 0.47, -0.88)], "k": Vector3(1, 0, 0), "y": "merkez"})
 			target = Vector3(0.02, -0.11, -0.42)
 		"fez":
 			# Yedek fes (Bölüm 2'de Haliç'te bulundu): kırmızı keçe, siyah püskül

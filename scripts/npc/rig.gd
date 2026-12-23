@@ -1848,6 +1848,9 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 	if JP_ACIK and model_kol:
 		_jest_satir(talking)
 	_update_core(delta, talking, busy)
+	if JESTESYA and is_instance_valid(_jest_esya) and body != null:
+		_jest_esya.basis = (_jest_esya.get_parent() as Node3D).global_basis.orthonormalized().inverse() \
+				* body.global_basis.orthonormalized() * _jest_dik
 	if _held != null and not _held_read and is_instance_valid(_held) and body != null:
 		# Gösterilen eşya gövdeye göre dik ve öne dönük (ön kolun açısını izlemez): kol -0,9'a inince kâğıt göğüs önünde
 		# tepsi gibi yatıyor, karşıdaki yalnız kenarını görüyordu; termos, bardak da yan yatıyordu (0.99.141 kareleri).
@@ -3655,7 +3658,7 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 				tw.tween_callback(_prop_kaldir.bind(prop2))
 		"read":
 			# Kâğıdı iki eliyle tutar, başını eğip okur; elinde zaten bir şey varsa (küp, mektup) ona bakar, kâğıt çıkmaz
-			var paper: Node3D = _hand_prop("paper") if _held == null else null
+			var paper: Node3D = _hand_prop("paper_oku" if JESTESYA else "paper") if _held == null else null
 			tw.set_parallel(true)
 			tw.tween_property(arm_r, "rotation", Vector3(-0.95, 0, -0.3), 0.3)
 			tw.tween_property(arm_l, "rotation", Vector3(-0.95, 0, 0.3), 0.3)
@@ -4761,6 +4764,17 @@ func _el_dolu(side: int) -> bool:
 	return false
 
 
+## G38: hareketin el eşyası (yudum bardağı, telefon, uzatılan ya da okunan kâğıt, kalem) ön kola sabit bağlıydı ve kavrama
+## tablosunda adı yoktu: ön kol kalkınca bardak yan yatıyor, telefon ve kâğıt açık avucun yanında duruyordu. Eşya artık gövdeye göre
+## duruşunda tutulur (bardak dik; telefonun ekranı ve okunan kâğıt yüze; uzatılan kâğıt karşıya; kalemin ucu aşağıya) ve el onu
+## kavrama tablosundan tutar. GDERI_JESTESYA0=1: eskisi
+static var JESTESYA := not OS.has_environment("GDERI_JESTESYA0") and not OS.has_environment("GDERI_ESYA380")
+const JEST_ESYA := {"cup": ["duz", 0.0], "bite": ["lokma", 0.0], "phone": ["duz", -32.0], "paper": ["duz", 0.0],
+	"paper_oku": ["duz", 40.0], "pen": ["kalem", 73.0]}
+var _jest_esya: Node3D
+var _jest_dik := Basis.IDENTITY
+
+
 ## Hareketin el eşyası (_hand_prop) hareket bitince kalkar; sayım hemen yenilenir (hold_yokla)
 func _prop_kaldir(n) -> void:
 	if is_instance_valid(n):
@@ -4777,6 +4791,11 @@ func _hand_prop(kind: String) -> Node3D:
 	elbow_r.add_child(n)
 	hold_yokla()
 	n.position = Vector3(0, -0.29, 0.04)
+	if JESTESYA and JEST_ESYA.has(kind):
+		var je: Array = JEST_ESYA[kind]
+		n.set_meta("esya_tur", je[0])
+		_jest_esya = n
+		_jest_dik = Basis(Vector3.RIGHT, deg_to_rad(float(je[1])))
 	match kind:
 		"cup":
 			# İnce belli çay bardağı: tabak, tavşan kanı çay, cam
@@ -4784,22 +4803,36 @@ func _hand_prop(kind: String) -> Node3D:
 			Props.cyl(n, 0.024, 0.075, Vector3(0, -0.01, 0), Color("a0301a"), Vector3.ZERO, 10, 0.02)
 			var glass := Props.cyl(n, 0.028, 0.09, Vector3(0, -0.005, 0), Color(1, 1, 1, 0.3), Vector3.ZERO, 12, 0.022)
 			glass.material_override = Props.mat(Color(0.92, 0.96, 1.0, 0.3), 0.0, true, "", false)
+			EsyaModel.k38(n, "esya_cay_bardagi", {"e": EsyaModel._DUZ_E, "k": Vector3(0, 1, 0)})
 		"bite":
 			Props.ball(n, 0.025, Vector3.ZERO, Color("d9b98a"), Vector3.ONE, 6)
+			EsyaModel.k38_el(n, "lokma")
 		"phone":
 			Props.box(n, Vector3(0.075, 0.012, 0.15), Vector3(0, -0.02, 0.05), Color("1d1f24"), Vector3(-25, 0, 0))
 			var scr := Props.box(n, Vector3(0.065, 0.004, 0.13), Vector3(0, -0.012, 0.05), Color("dff4ff"), Vector3(-25, 0, 0), 2.5)
 			scr.material_override = Props.mat(Color("dff4ff"), 2.5, false, "", false)
+			scr.name = "Ekran"
+			# Telefon: ekran üstte (ilkelin eğimi), üst ucu öne; parlayan ekran yüzü kalır
+			var eg := Basis(Vector3.RIGHT, deg_to_rad(-25))
+			EsyaModel.k38(n, "esya_telefon", {"e": [Vector3(0, 0, -1), Vector3(sin(deg_to_rad(25)), cos(deg_to_rad(25)), 0)], "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Ekran"]})
 			var gl := OmniLight3D.new()
 			gl.position = Vector3(0, 0.08, 0.1)
 			gl.light_color = Color("cfe8ff")
 			gl.light_energy = 1.8
 			gl.omni_range = 1.4
 			n.add_child(gl)
-		"paper":
+		"paper", "paper_oku":
+			if JESTESYA:
+				# Yaprak dik (yazısı +Z'de, karşıdakine); okunurken arkası dönük ve üstü öne yatık: yazısı okuyanın yüzüne
+				var dk := Basis(Vector3.UP, PI if kind == "paper_oku" else 0.0)
+				Props.box(n, Vector3(0.2, 0.26, 0.004), Vector3(0, 0.1, 0.02), Color("efe6cf"))
+				EsyaModel.k38_el(n, "not_yapragi", Transform3D(dk, Vector3(0, 0.1, 0.02)))
+				return n
 			Props.box(n, Vector3(0.2, 0.004, 0.26), Vector3(0, -0.02, 0.1), Color("efe6cf"))
+			EsyaModel.k38_el(n, "not_yapragi", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, -0.02, 0.1)))
 		"pen":
 			Props.cyl(n, 0.006, 0.14, Vector3(0, -0.02, 0.03), Color("2a2a30"), Vector3(70, 0, 0), 5)
+			EsyaModel.k38_el(n, "dolma_kalem", Transform3D(Basis(Vector3.RIGHT, deg_to_rad(70)), Vector3(0, -0.02, 0.03)))
 	return n
 
 

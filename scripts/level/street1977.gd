@@ -550,6 +550,7 @@ func _build_people() -> void:
 	Props.cyl(tray, 0.16, 0.02, Vector3.ZERO, Color("c0c0c4"), Vector3.ZERO, 12)
 	for k in 3:
 		Props.cyl(tray, 0.026, 0.08, Vector3(-0.07 + k * 0.07, 0.05, 0), Color("a0301a"), Vector3.ZERO, 8, 0.02)
+	EsyaModel.cay_servisi(tray, 0.16, 3)
 	kahveci.hold_item(tray)
 	# Oturanlar: tavlacılar kaldırımdaki masada karşılıklı, biri içeride gazete okur
 	var sitters := [
@@ -572,6 +573,7 @@ func _build_people() -> void:
 		if e[3] == "paper":
 			var pp := Node3D.new()
 			Props.box(pp, Vector3(0.42, 0.3, 0.01), Vector3.ZERO, Color("f0ead8"))
+			EsyaModel.k38(pp, "esya_gazete", EsyaModel.GAZETE_YAN)
 			p.hold_item(pp, true)
 	# Acente: Ferit Bey (oturur, yüzü kapıya) ve kâtip (daktilonun başında)
 	ferit = Person.new({"face": CharKit.random_face(hash(str(MANAGER_LOOK))), "coat": Color("4a4038"), "pants": Color("2a2a30"), "glasses": true,

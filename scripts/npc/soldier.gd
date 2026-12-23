@@ -143,6 +143,9 @@ func _ready() -> void:
 		Props.cyl(bucket, 0.13, 0.22, Vector3(0, -0.1, 0), Color("6b4a2e"), Vector3.ZERO, 10, 0.15)
 		Props.cyl(bucket, 0.135, 0.03, Vector3(0, -0.02, 0), Color("4a4d52"), Vector3.ZERO, 10)
 		Props.cyl(bucket, 0.125, 0.02, Vector3(0, 0.0, 0), Color("f0dc9a"), Vector3.ZERO, 10)
+		if EsyaModel.k38_el(bucket, "yag_kovasi") != null:
+			bucket.position = Vector3(0, -0.285, 0.02)      # kulp avuçta (ilkelde kova elin altında asılı, kulpsuzdu)
+			bucket.set_meta("esya_tur", "bucket")
 	CharKit.bake(self, [_body, legs[0], legs[1], knees[0], knees[1], _arm_l, _arm_r, elbow_l, elbow_r, _head, _eyes, brows], [_mouth, _hat_node], [_eyes, brows])
 	Props.interactable(self, "soldier", Vector3(0.7, 1.9, 0.7), Vector3(0, 0.95, 0)).collision_layer = 0
 	rig = Rig.new(self, {"body": _body, "head": _head, "arm_l": _arm_l, "arm_r": _arm_r, "leg_l": legs[0],
@@ -401,9 +404,7 @@ func equip(kind: String, shield_color := Color("8a2b22")) -> void:
 			g.name = "Handgun"
 			add_child(g)
 			g.position = Vector3(0.14, 1.36, 0.28)
-			Props.box(g, Vector3(0.07, 0.09, 0.55), Vector3(0, 0, -0.05), Color("5a3a22"))
-			Props.cyl(g, 0.028, 0.75, Vector3(0, 0.03, 0.45), Color("3a3a40"), Vector3(90, 0, 0), 6, 0.0)
-			Props.ball(g, 0.025, Vector3(0.05, 0.08, -0.12), Color("ffb040"))
+			Blades.tufek(g)
 			pose = "aim"
 		"torch":
 			# Meşale: sağ elde sap, ucunda zifte batırılmış bez sargı (alev ayrı çizilir: TorchTip noktasında)

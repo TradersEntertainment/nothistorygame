@@ -445,6 +445,7 @@ func _give_pick() -> void:
 	_pick = Node3D.new()
 	Props.cyl(_pick, 0.018, 0.55, Vector3(0, 0.0, 0), Color("6a4a2c"), Vector3.ZERO, 6)
 	Props.box(_pick, Vector3(0.32, 0.04, 0.05), Vector3(0, 0.27, 0), Color("5a5a60"), Vector3(0, 0, 8))
+	EsyaModel.k38(_pick, "esya_kazma", {"ana": "y", "k": Vector3(0, 1, 0), "y": "merkez"})
 	Props.strip_outlines(_pick)
 	player.hold_model(_pick)
 	_pick.position = Vector3(0.22, -0.32, -0.5)

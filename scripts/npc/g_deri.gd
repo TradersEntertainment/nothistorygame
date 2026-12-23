@@ -6081,6 +6081,13 @@ func _son_ic() -> void:
 			esya = true
 			if not z.get("kv_poz", "") in ["rahat", "sabit"]:
 				_rahat(z)
+		elif z["tur"] == "kol" and _tufek() != null:
+			var th := _tufek_el(z, skel_inv)
+			if not th.is_empty():
+				hdf = th[0]
+				g2 = th[1]
+				pole = th[2]
+				esya = true
 		elif z["tur"] == "kol" and z["yan"] == "r" and rig.activity == "aim" and _yay_solda():
 			# 0.99.140 OKÇU: sol el yayı ileri tutar, sağ el kirişi yanağa çeker (çene altı, yay elinin doğrultusunda).
 			# Bebeğin "aim" pozunda sağ kol öne uzanıyordu: modelde yay tek elle tutuluyor, germe okunmuyordu (17e 20_archery)
@@ -10156,9 +10163,9 @@ static func _esya_kutu(n: Node3D) -> Array:
 	if n.has_meta("gd_kutu"):
 		return n.get_meta("gd_kutu")
 	var inv := n.global_transform.affine_inverse()
-	var ab := AABB()
-	var ilk := true
-	for m in ([n] if n is MeshInstance3D else []) + n.find_children("*", "MeshInstance3D", true, false):
+	var ab := EsyaModel.yaprak(n)      # G38: modelli yaprakta düz levha
+	var ilk := ab.size == Vector3.ZERO
+	for m in (([n] if n is MeshInstance3D else []) + n.find_children("*", "MeshInstance3D", true, false) if ilk else []):
 		var mi := m as MeshInstance3D
 		if mi.mesh == null:
 			continue
@@ -11572,10 +11579,10 @@ func _cimdik_mi(node: Node3D) -> bool:
 func _yaprak(node: Node3D) -> AABB:
 	if node.has_meta("_gd_yaprak"):
 		return node.get_meta("_gd_yaprak")
-	var kutu := AABB()
-	var ilk := true
+	var kutu := EsyaModel.yaprak(node)      # G38: modelli yaprakta düz levha
+	var ilk := kutu.size == Vector3.ZERO
 	var inv := node.global_transform.affine_inverse()
-	for c in node.find_children("*", "MeshInstance3D", true, false):
+	for c in (node.find_children("*", "MeshInstance3D", true, false) if ilk else []):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null:
 			continue
@@ -11738,7 +11745,10 @@ func _goster_yaprak(z: Dictionary) -> Node3D:
 	var boy := k.size * m.global_basis.get_scale()
 	var tepsi := boy[boy.max_axis_index()] > GOSTER_EN_UZUN
 	if not tepsi:
+		var gm := m.get_node_or_null("GModel")      # G38: eşyanın kendi modeli iç içe düğüm sayılmaz
 		for c in m.find_children("*", "Node3D", true, false):
+			if gm != null and (c == gm or gm.is_ancestor_of(c)):
+				continue
 			if not c is MeshInstance3D or c.get_parent() != m:
 				tepsi = true
 				break
@@ -12210,6 +12220,8 @@ func _yaprak_kivir(node: Node3D) -> void:
 		return
 	var cx := k.get_center().x
 	var c := KIVIR_DERIN * k.size.x
+	if EsyaModel.yaprak(node).size.z > 0.007:
+		c *= 0.35      # G38: mühürlü zarf iki kat kâğıt, serttir (modelde %12 kavis onu oluk gibi büküyordu)
 	var inv := node.global_transform.affine_inverse()
 	for ch in node.find_children("*", "MeshInstance3D", true, false):
 		var mi := ch as MeshInstance3D
@@ -13222,7 +13234,88 @@ func _iki_el(z: Dictionary, el: Node3D, skel_inv: Transform3D) -> Array:
 	z["kv_tur"] = "iki_el"
 	var A := (skel_inv.basis * tn.global_basis.z).normalized()
 	var fd := (skel_inv.basis * (el.global_basis * Vector3.DOWN)).normalized()
-	return _kavra_son(z, b, skel_inv * Pw, A, fd, IKI_EL_R / olc, olc, Vector3.ZERO, Vector3.ZERO)
+	# G38: parmaklar görünen sapın o noktadaki kalınlığına kapanır, avuç sapın kendi ortasına oturur (tek 2 cm'di)
+	var r_ie := IKI_EL_R
+	var sl: Array = tn.get_meta("gderi_silah", [])
+	if not sl.is_empty() and is_instance_valid(sl[0]):
+		var ks := Kavrama.kesit(sl[0], "arac_" + str(tn.get_meta("tool_kind", "")), tn.to_local(Pw).z)
+		if not ks.is_empty():
+			Pw = tn.global_transform * (ks[0] as Vector3)
+			r_ie = float(ks[1]) * tn.global_basis.z.length()
+	return _kavra_son(z, b, skel_inv * Pw, A, fd, r_ie / olc, olc, Vector3.ZERO, Vector3.ZERO)
+
+
+## G38 TÜFEK (Soldier "handgun", Gunner): tüfek kişinin KÖKÜNÜN çocuğu ve bebeğin omuz yerinde duruyordu; modelin omzu, kolu
+## başka yerde olduğundan tüfek göğsün önünde havada, eller boşta kalıyordu. Dipçik modelin omzuna dayanır (tüfeğin durduğu
+## yandaki omuz), o yandaki el kabzayı üstten, öbür el ön kundağı alttan kavrar. Yön tüfeğin kendi yönü (nişan aynı).
+## "tufek" meta'sı (Blades.tufek): [dipçik, kabza, ön kundak] yerel z. GDERI_TUFEK0=1: eski yol
+static var TUFEK := not OS.has_environment("GDERI_TUFEK0")
+var _tuf: Node3D = null
+var _tuf_n := -1
+
+func _tufek() -> Node3D:
+	if not TUFEK:
+		return null
+	var n := kisi.get_child_count()
+	if n != _tuf_n or (_tuf != null and not is_instance_valid(_tuf)):
+		_tuf_n = n
+		_tuf = null
+		for c in kisi.get_children():
+			if c is Node3D and c.has_meta("tufek"):
+				_tuf = c
+	if _tuf == null or _tuf.get_parent() != kisi or not _tuf.is_visible_in_tree():
+		return null
+	return _tuf
+
+
+func _tufek_el(z: Dictionary, skel_inv: Transform3D) -> Array:
+	var b: Dictionary = z.get("kv_b", {})
+	var g := _tufek()
+	if g == null or b.is_empty():
+		return []
+	var m: Array = g.get_meta("tufek")
+	var gx := skel.global_transform
+	var bx := g.global_basis.x.normalized()
+	var by := g.global_basis.y.normalized()
+	var bz := g.global_basis.z.normalized()
+	# Dipçiğin omzu: bebeğin tüfeği koyduğu yan (yerel x işareti)
+	var x0: float = g.get_meta("tufek_x", g.position.x)
+	g.set_meta("tufek_x", x0)
+	var kx := kisi.global_basis.x.normalized() * signf(x0)
+	var omz: Vector3 = Vector3.ZERO
+	var dip_yan := ""
+	var en := -INF
+	for q: Dictionary in _zincir:
+		if q["tur"] == "kol":
+			var p: Vector3 = gx * (q["s"] as Vector3)
+			if p.dot(kx) > en:
+				en = p.dot(kx)
+				omz = p
+				dip_yan = q["yan"]
+	var olc := gx.basis.get_scale().x
+	var kol := (float(z["a"]) + float(z["b"])) * olc
+	if Engine.get_process_frames() != int(g.get_meta("tufek_t", -1)):
+		g.set_meta("tufek_t", Engine.get_process_frames())
+		# Dipçik omuz başının iç yanında, önünde ve biraz üstünde (yanak kundakta)
+		g.global_position = omz - kx * 0.07 * kol + by * 0.045 * kol + bz * (0.12 * kol - float(m[0]) * g.scale.z)
+	var kabza: bool = z["yan"] == dip_yan
+	var zl: float = m[1] if kabza else m[2]
+	var P := g.global_transform * Vector3(0, 0, zl)
+	var r := 0.026
+	var ks := Kavrama.kesit(g, "tufek", zl)
+	if not ks.is_empty():
+		P = g.global_transform * (ks[0] as Vector3)
+		r = float(ks[1]) * g.global_basis.z.length()
+	z["kv_tur"] = "iki_el"
+	# Kabza eli arkadan-üstten (avuç içe-aşağı), ön el alttan (avuç yukarı); dirsekler aşağıda
+	var omuz_w: Vector3 = gx * (z["s"] as Vector3)
+	var fd := (P - (omuz_w - by * 0.5 * kol)).normalized()
+	var n_ist := (-kx * 0.9 - by * 0.3) if kabza else (by * 1.0 + kx * 0.25)
+	if not kabza:
+		fd = (kx * 0.75 + bz * 0.55 + by * 0.15).normalized()
+	var pole := skel_inv.basis * ((kx * 0.55 if kabza else -kx * 0.15) - by)
+	return _kavra_son(z, b, skel_inv * P, (skel_inv.basis * bz).normalized(), (skel_inv.basis * fd).normalized(), r / olc, olc,
+		(skel_inv.basis * n_ist).normalized(), pole)
 
 
 ## G27 Faz C KUCAK TUTUŞU (Hedef 2: çuval, sepet, sandık, fıçı, toprak sepeti): Person.carry yükü gövdenin önünde

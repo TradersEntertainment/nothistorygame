@@ -158,6 +158,7 @@ static func letter_model() -> Node3D:
 	var n := Node3D.new()
 	Props.box(n, Vector3(0.22, 0.14, 0.006), Vector3.ZERO, Color("efe2c4"))
 	Props.cyl(n, 0.022, 0.008, Vector3(0, -0.01, 0.005), Color("a8182a"), Vector3(90, 0, 0), 12)
+	EsyaModel.k38(n, "esya_mektup", EsyaModel.GOSTER["letter"][1])
 	Props.strip_outlines(n)
 	return n
 
@@ -168,8 +169,40 @@ static func kaftan_model() -> Node3D:
 	Props.box(n, Vector3(0.34, 0.08, 0.26), Vector3.ZERO, Color("8a2b22"))
 	for z in [-0.1, 0.1]:
 		Props.box(n, Vector3(0.35, 0.082, 0.025), Vector3(0, 0, z), Color("d8a840"))
+	EsyaModel.k38(n, "esya_katli_kaftan", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1)})
 	Props.strip_outlines(n)
 	return n
+
+
+## Katlanmış aşçı önlüğü: beyaz keten, bağcığı üstünde.
+static func apron_model() -> Node3D:
+	var n := Node3D.new()
+	Props.box(n, Vector3(0.28, 0.06, 0.2), Vector3.ZERO, Color("f3efe4"))
+	Props.box(n, Vector3(0.3, 0.012, 0.02), Vector3(0, 0.035, -0.06), Color("c9bfa8"))
+	EsyaModel.k38_el(n, "onluk_katli", Transform3D(Basis.IDENTITY, Vector3(0, -0.03, 0)))
+	Props.strip_outlines(n)
+	return n
+
+
+## Kartvizit, yatık (yazılı yüz +Y): "buro" (mavi bant) ya da "sigorta" (Tolga'nın, kırmızı kenar)
+static func card_model(tur := "sigorta") -> Node3D:
+	var c := Node3D.new()
+	Props.box(c, Vector3(0.09, 0.055, 0.003), Vector3.ZERO, Color("fbf8f0"), Vector3(90, 0, 0))
+	if tur == "buro":
+		Props.box(c, Vector3(0.09, 0.008, 0.0035), Vector3(0, 0.0005, -0.021), Color("2a4a8a"), Vector3(90, 0, 0))
+	else:
+		Props.box(c, Vector3(0.006, 0.055, 0.0035), Vector3(-0.042, 0.0005, 0), Color("b3262d"), Vector3(90, 0, 0))
+	EsyaModel.k38_el(c, "kart_" + tur, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO))
+	return c
+
+
+## Elde tutulan çay: ince belli bardak, tabağı ve kaşığı (kök tabağın altı).
+static func tea_glass() -> Node3D:
+	var tea := Node3D.new()
+	Props.cyl(tea, 0.05, 0.01, Vector3.ZERO, Color("f0ece4"), Vector3.ZERO, 10)
+	Props.cyl(tea, 0.028, 0.08, Vector3(0, 0.045, 0), Color("a0301a"), Vector3.ZERO, 8, 0.022)
+	EsyaModel.k38(tea, "esya_cay_bardagi", {"e": EsyaModel._DUZ_E, "k": Vector3(0, 1, 0)})
+	return tea
 
 
 ## Tüfek (fitilli el topu): ahşap kundak, demir namlu.
@@ -177,6 +210,7 @@ static func rifle_model() -> Node3D:
 	var n := Node3D.new()
 	Props.box(n, Vector3(0.06, 0.07, 0.9), Vector3(0, 0, 0.1), Color("6a4a2a"))
 	Props.cyl(n, 0.018, 0.7, Vector3(0, 0.04, -0.3), Color("3a3a40"), Vector3(90, 0, 0), 6)
+	EsyaModel.k38(n, "esya_fitilli_tufek", {"e": EsyaModel._DUZ_E, "k": Vector3(0, 0, 1), "y": "merkez"})
 	Props.strip_outlines(n)
 	return n
 
@@ -206,5 +240,6 @@ static func form_model() -> Node3D:
 	Props.box(n, Vector3(0.21, 0.035, 0.001), Vector3(0, 0.12, 0.0025), Color("5a6470"))
 	for k in 6:
 		Props.box(n, Vector3(0.16, 0.004, 0.001), Vector3(-0.01, 0.06 - k * 0.03, 0.0025), Color("8a8f98"))
+	EsyaModel.k38_el(n, "form_z")
 	Props.strip_outlines(n)
 	return n

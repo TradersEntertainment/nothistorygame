@@ -61,6 +61,8 @@ static func dress(id: String, p: Person) -> void:
 
 ## G25b: model giyen konuğun yalnız eldeki eşyası (aşağıdaki kostüm işlevlerindeki dirsek parçalarının aynısı)
 static func _el_esyasi(id: String, p: Person) -> void:
+	if EsyaModel.K38 and EsyaModel.acik() and _el_modeli(id, p):
+		return
 	match id:
 		"shk":
 			var el := _elbow(p, 1)
@@ -110,6 +112,7 @@ static func _el_esyasi(id: String, p: Person) -> void:
 				Props.cyl(el, 0.008, 0.12, Vector3(0, -0.3, 0.06), Color("3a3a3a"), Vector3.ZERO, 4)
 				Props.cyl(el, 0.05, 0.12, Vector3(0, -0.42, 0.06), Color("ffd27a"), Vector3.ZERO, 8, 0.04, 1.6)
 				Props.cyl(el, 0.055, 0.02, Vector3(0, -0.35, 0.06), Color("4a3a2a"), Vector3.ZERO, 8)
+				_fener(el)
 		"new":
 			var el := _elbow(p, 1)
 			if el:
@@ -120,6 +123,80 @@ static func _el_esyasi(id: String, p: Person) -> void:
 			if el:
 				Props.box(el, Vector3(0.05, 0.22, 0.17), Vector3(0, -0.27, 0.08), Color("5a2a1a"))
 				Props.box(el, Vector3(0.052, 0.2, 0.155), Vector3(0.002, -0.27, 0.08), Color("efe6cc"))
+				_kitap(el)
+
+
+## Diyojen'in feneri: katalogdaki pirinç fener halkasından elde asılı ("bucket" kanca tutuşu)
+static func _fener(el: Node3D) -> void:
+	if not EsyaModel.K38 or not EsyaModel.acik() or not EsyaModel.var_mi("esya_fener"):
+		return
+	for c in el.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).visible = false
+	var n := EsyaModel.kur("esya_fener", AABB(Vector3(-0.08, -0.26, -0.08), Vector3(0.16, 0.275, 0.16)),
+		{"e": EsyaModel._DUZ_E, "k": Vector3(0, 1, 0)})
+	n.name = "ElEsya"
+	n.set_meta("esya_tur", "bucket")
+	el.add_child(n)
+	n.position = Vector3(0, -0.28, 0.05)
+
+
+## Evliya'nın seyahatnamesi: kapalı deri ciltli kitap, sırtından kavranmış, elde yanda (boyu sap gibi yerel Y)
+static func _kitap(el: Node3D) -> void:
+	if not EsyaModel.K38 or not EsyaModel.acik() or not EsyaModel.var_mi("esya_kitap"):
+		return
+	for c in el.get_children():
+		if c is MeshInstance3D:
+			(c as MeshInstance3D).visible = false
+	# Sırt elde (z 0), kitabın boyu yerel Y, sayfa ağzı öne
+	var n := Node3D.new()
+	var kt := EsyaModel.kur("esya_kitap", AABB(Vector3(-0.08, -0.025, -0.11), Vector3(0.16, 0.05, 0.22)),
+		{"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez"})
+	n.add_child(kt)
+	kt.transform = Transform3D(Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)), Vector3(0, 0, 0.05))
+	n.name = "ElEsya"
+	n.set_meta("esya_tur", "kitap")
+	el.add_child(n)
+	n.position = Vector3(0, -0.28, 0.05)
+
+
+## G38 (KUTU YASAĞI): konuğun eldeki eşyası gerçek model; kök avucun ortasında (dirsekten 0,28 m aşağıda), tutuş türü Kavrama
+## tablosundan ("esya_tur": rod, fener...). Model yoksa ya da GDERI_ESYA380=1 ise ilkel parçalara döner.
+const EL_MODEL := {
+	# id: [taraf (1 sağ, -1 sol), tutuş türü, ad, eşya uzayında yer, düğümün dönüşü (derece)]
+	"shk": [1, "kalem", "tuy_kalem", Vector3(0, 0.06, 0), Vector3(40, 0, 0)],
+	"col": [-1, "rulo", "harita_rulosu", Vector3.ZERO, Vector3(70, 0, 0)],
+	"cur": [1, "sise", "radyum_sisesi", Vector3(0, 0.01, 0), Vector3.ZERO],
+	"gal": [1, "durbun", "galileo_durbunu", Vector3(0, 0.05, 0), Vector3(80, 0, 0)],
+	"tes": [1, "lamba", "tesla_lambasi", Vector3.ZERO, Vector3(35, 0, 0)],
+	"edi": [1, "ampul", "ampul", Vector3(0, -0.045, 0), Vector3.ZERO],
+	"sok": [-1, "rod", "degnek", Vector3(0, 0.0, 0), Vector3.ZERO],
+	"new": [1, "elma", "elma", Vector3.ZERO, Vector3.ZERO],
+	"gui": [1, "rod", "tur_bayragi", Vector3.ZERO, Vector3(12, 0, -16)],
+	"arc": [1, "sap", "arkeolog_fircasi", Vector3.ZERO, Vector3(62, 0, 0)],
+}
+
+
+## Konuğun el eşyası modelle mi geliyor (büro ilkelini kurmaz)
+static func elde(id: String) -> bool:
+	return EL_MODEL.has(id) and EsyaModel.K38 and EsyaModel.acik() and EsyaModel.var_mi("esya/el/esya_" + str(EL_MODEL[id][2]))
+
+
+static func _el_modeli(id: String, p: Person) -> bool:
+	if id == "dio" or id == "evl" or not EL_MODEL.has(id):
+		return false
+	var d: Array = EL_MODEL[id]
+	var el := _elbow(p, int(d[0]))
+	if el == null or not EsyaModel.var_mi("esya/el/esya_" + str(d[2])):
+		return false
+	var n := Node3D.new()
+	n.name = "ElEsya"
+	n.set_meta("esya_tur", str(d[1]))
+	el.add_child(n)
+	n.position = Vector3(0, -0.28, 0.05)
+	n.rotation_degrees = d[4]
+	EsyaModel.k38_el(n, str(d[2]), Transform3D(Basis.IDENTITY, d[3]))
+	return true
 
 
 static func _knee(p: Person, side: int) -> Node3D:

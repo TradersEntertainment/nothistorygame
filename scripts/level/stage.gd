@@ -758,6 +758,7 @@ static func station(parent: Node3D, kind: String, at: Vector3, face_dir: Vector3
 				jug.position = el.get_meta("hand", Vector3(0, -0.26, 0.01)) + Vector3(0, -0.05, 0.05)
 				Props.cyl(jug, 0.09, 0.22, Vector3.ZERO, Color("b86a3a"), Vector3.ZERO, 8, 0.07)
 				Props.cyl(jug, 0.035, 0.08, Vector3(0, 0.14, 0), Color("a85e32"), Vector3.ZERO, 6)
+				EsyaModel.testi(jug)
 			var tw := s.create_tween().set_loops()
 			var k := [0]
 			tw.tween_interval(rng.randf_range(2.6, 4.2))
@@ -774,6 +775,7 @@ static func station(parent: Node3D, kind: String, at: Vector3, face_dir: Vector3
 			a._elbow_r.add_child(pp)
 			pp.position = a._elbow_r.get_meta("hand", Vector3(0, -0.27, 0.01)) + Vector3(-0.05, 0.0, 0.06)
 			Props.box(pp, Vector3(0.24, 0.32, 0.006), Vector3(0, 0.1, 0), Color("efe6cf"), Vector3(-20, 0, 0))
+			EsyaModel.k38(pp, "esya_tezkire_acik", {"e": [Vector3(0, 0, -1), Vector3(-0.94, 0.34, 0)], "k": Vector3(0, 1, 0), "y": "merkez"})
 			var b := Soldier.new(Color("b3262d"), "stand", "azap")
 			root.add_child(b)
 			b.position = on_ground.call(Vector3(0.55, 0, 0))
