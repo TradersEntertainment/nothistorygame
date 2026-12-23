@@ -17,6 +17,7 @@ extends RefCounted
 ## Oynanış: her sıranın ilk evi sokaktan çatıya yol taşır (dükkân: sandık → tente; teras/kule: dış merdiven;
 ## sundurmalı ev: sıra → sundurma). Avlunun kapı ağzı var (çukur değil).
 
+const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
 const G := 2.0
 const SurHub := preload("res://scripts/world/ist/sur_set_hub.gd")
 const MESE_W := 15.0
@@ -477,7 +478,7 @@ func _build_imza(foot: Array, bands: Array, gates: Array, tohum: int) -> String:
 		yollar.append(IstGeo.yol(ad))
 	return onbellek_imza(["res://scripts/world/ist/sokak.gd", "res://scripts/world/ist/evler.gd", "res://scripts/world/ist/geo.gd",
 		foot, bands, gates, tohum, tab, poly, yollar, IstGeo.yerler().size(), arazi_ozeti(r, 64),
-		"res://scripts/world/ist/sur_set_hub.gd", SurHub.saray_v2()])
+		"res://scripts/world/ist/sur_set_hub.gd", SurHub.saray_v2()] + SemtBayrak.imza())
 
 
 const _OB_ALANLAR := ["x0", "z0", "nx", "nz", "occ", "rid", "streets", "houses", "doku", "meydan", "avlu", "oge", "eser_meydan",

@@ -1,0 +1,56 @@
+galata_pera|-520|1980|330|ic|Galata (Pera)
+galata_carsi|-560|1700|0|ic|Galata (Pera)
+galata_iskelesi|-560|1500|300|ic|Galata iskelesi
+galata_sur_dibi|-800|1880|300|ic|Galata sur dibi
+galata_kulesi|-487|1890|0|ic|Galata
+sfendone|-450|-550|20|ic|Sfendone
+augustaion|-40|40|110|ic|Ayasofya
+chalkoprateia|-300|250|130|ic|Chalkoprateia
+neorion|-700|900|330|ic|Neorion
+venedik|-1100|1100|20|ic|Venedik
+amalfi_pisa|-500|850|0|ic|Amalfi
+vlanga|-1500|-500|180|ic|Vlanga
+kontoskalion|-1150|-700|180|ic|Kontoskalion
+konstantin_forumu|-760|0|90|ic|Konstantin Forumu
+mese_carsisi|-1100|90|90|ic|Mese
+tauri|-1550|210|90|ic|Tauri
+zeugma|-2000|1600|0|ic|Zeugma
+pantokrator|-2010|1210|30|ic|Pantokrator
+havariyun|-2450|1150|60|ic|Havariyun
+petra|-2480|2210|20|ic|Petra
+fener|-2700|2400|30|ic|Fener
+blakherna|-3300|3300|330|ic|Blakherna
+kariye|-3440|2490|290|ic|Kariye
+psamathia|-3800|-900|190|ic|Psamathia
+studios|-4490|-1600|210|ic|Studios
+xerolophos|-3400|-480|200|ic|Xerolophos
+deuteron|-3900|1300|270|ic|Deuteron
+aksaray|-2540|-70|90|ic|Aksaray
+kyparission|-3200|300|90|ic|Kyparission
+mangana|330|360|60|ic|Mangana
+arkadianai|400|0|90|ic|Arkadianai
+hormisdas|-500|-800|180|ic|Hormisdas
+lykos_seridi|-4350|1100|270|ic|xxx
+hipodrom|-378|-289|200|hedef|40
+buyuk_saray|-120|-520|170|hedef|45
+bukoleon|-90|-830|340|hedef|32
+aetios_bostani|-3335|1880|300|hedef|40
+aspar_bostani|-2705|1930|90|hedef|36
+mokios_bostani|-3670|-70|270|hedef|40
+langa_bostani|-2250|-560|180|hedef|50
+kontoskalion_limani|-1200|-700|200|hedef|36
+mangana_bahceleri|380|420|40|hedef|45
+havariyun_nekropolu|-2450|1150|240|hedef|30
+kiz_kulesi|2005|1390|80|su|45
+uskudar|2950|1900|100|koy|130
+kadikoy|3760|-2070|110|koy|150
+haydarpasa|3300|-500|90|koy|80
+eyup|-3880|5160|250|koy|130
+haskoy|-2540|3490|20|koy|95
+kasimpasa|-1030|2820|0|koy|85
+besiktas|2180|3710|320|koy|115
+ortakoy|3850|4270|330|koy|95
+kuzguncuk|4180|2930|90|koy|85
+beylerbeyi|5360|3930|80|koy|90
+arnavutkoy|5230|6490|290|koy|95
+kandilli|6600|7800|70|koy|95

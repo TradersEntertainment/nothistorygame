@@ -1,0 +1,2 @@
+venedik|-1100|1100|20|ic|Venedik
+neorion|-700|900|330|ic|Neorion

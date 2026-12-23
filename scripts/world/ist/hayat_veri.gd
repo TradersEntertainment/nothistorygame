@@ -4,6 +4,7 @@ extends RefCounted
 ## Düğüm kurmaz; IstHayat.attach kayıtları IstHayatKatman görünümlerine döker. Kişiler çarpışmasızdır.
 ## Tüm insanlar IstGeo.h üstünde yürür; yürüyenler SOKAK/MESE hücrelerinde (IstSokak hücre 1) kalır, duranlar boş hücrede.
 
+const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
 const RISE := 1.7                 # IstEvler.RISE
 const OVER := 0.7                 # IstEvler.OVER
 const GF := 3.0
@@ -168,7 +169,7 @@ func uret(sokak_: IstSokak, gece_: bool) -> void:
 	if sokak != null and sokak.ob_imza != "":
 		imza = IstSokak.onbellek_imza(["res://scripts/world/ist/hayat_veri.gd", "res://scripts/world/ist/hayat_katman.gd",
 			"res://scripts/world/ist/hayat_uzak_isik.gd", sokak.ob_imza, gece, IstGeo.yerler().size(),
-			IstSokak.arazi_ozeti(Rect2(-4500, -4500, 9000, 9000), 40), IstEvModel.etkin] + IstEvModel.imza_parcalari())
+			IstSokak.arazi_ozeti(Rect2(-4500, -4500, 9000, 9000), 40), IstEvModel.etkin] + IstEvModel.imza_parcalari() + SemtBayrak.imza())
 		var ob = IstSokak.onbellek_oku("hayat", imza)
 		if ob is Dictionary and ob.has("K"):
 			for k: String in ob["K"]:

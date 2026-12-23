@@ -1,0 +1,39 @@
+# Ortak kanca `kanca-1` — nasıl kullanılır (yazan S1)
+
+Kayıt satırları (S2 ve S3 buna bakar):
+
+KANCA 1a <kayıt>
+
+## Üç bayrak
+`--semt=ad,ad | hepsi | 0` (yalnız görünüş) · `--semt-arsa=1` (boş yere yeni yapı) · `--semt-yer=1` (yerleşimi oynatan). Varsayılan: hepsi kapalı. Ad tam (`"Mese çarşısı"`) ya da kısa (`mese_carsisi`) yazılır. `hepsi`, deneme bayraklarını (`ayasofya_v2`) açmaz.
+
+## Profil (`profil_<kol>.gd`)
+`const P := {"<semt adı>": {alanlar}}`. Alanlar görev yazısındaki gibidir; ek üç kural:
+- **Türemiş ad kendi köküne çözülür:** "Vlanga bostanı", "sur dibi (Vlanga)", "deniz suru dibi (Vlanga)" → "Vlanga" satırı. Kök satırın içindeki `"alt": {"bostan"|"bag"|"meyve"|"harabe"|"manastir"|"koy"|"mezarlik"|"sur_dibi"|"deniz_dibi": {alanlar}}` o alt ada özel alanları üstüne yazar.
+- **Mahalle türüne göre ayrım:** `"tur": {"carsi"|"sik"|"liman"|…: {alanlar}}` (okuma noktası `al(ad, tur)` ile sorar).
+- Tam adı kendi satırı olan ad (ör. "Büyük Saray harabeleri") köküne bakmaz. Böyle yeni bir ad koyarsan `semt_bayrak.gd` `TAM`'a girmesi gerekir: `istek.md`'ye yaz.
+- `yogunluk, kat, tip, yama` yalnız `--semt-yer` ile okunur; kapalıyken satırda yokmuş gibi davranır.
+- Dönen sözlük ortaktır, değiştirilmez.
+
+## Yer kaydı (`yer_<kol>.gd`)
+Görev yazısındaki alanlar + isteğe bağlı: `dy` (m) · `olcek` (eşit) · `ton` (0,01–1 örnek tonu) · `otur` ("min" varsayılan: ayak izinin en alçak köşesi, alt kenar havada kalmaz; "orta"; "max") · `gizle` (["eser kimliği"]: çizimi kapanır, çarpışması durur) · `arsa: true` (çarpışması yok ama yine boş yere yeni yapı) · `su: true` (eski dünyada suda durması istenen) · `ic_ice: true` (bilerek başka parçanın içinde).
+- `carp: "ekle"` ya da `arsa: true` kaydı yalnız `--semt-arsa=1` ile dizilir. Kutular parçanın `ek().carp` alanından gelir, yoksa parça kutusundan.
+- `bolum`: sahne dosyasının kısa adı ("7", "10h", "31o"). Test sahnesinde bölüm adı yoktur, kayıt hep dizilir.
+- `bolge` yazılı kayıt v2'de dizilmez; yalnız eski dünyadadır.
+- Bir semtin **tek parçası bile eksikse** o semtin hiçbir kaydı dizilmez: `SEMT EKSIK <semt>/<parça>`. Hazır olmayan parçayı kayda yazma, sonra ekle.
+
+## Özel kurucu (`ozel_<ad>.gd`)
+`static func kur(ebeveyn: Node3D, bolum: String) -> void`. Klasörde adı `ozel_` ile başlayan her betik bulunur. İsteğe bağlı sabitler: `SEMT` (yoksa dosya adı), `BOLUM` ([]), `PARCA` (kullandığı kit parçaları; eksikse çağrılmaz), `GIZLE` (eser kimlikleri), `DUNYA` ("v2" varsayılan | "eski"), `ARSA` (true: yalnız `--semt-arsa` ile).
+
+## Kit (`semt_kit.gd`)
+`ag(ad, k)`, `dugum(ad, k)`, `ek(ad)`, `var_mi(ad)`, `kademeler(ad)`, `uzakliklar(ad)`, `golge(ad)`. Adı iki pakette olan parça `"p14/<ad>"` ile ayrılır. Bitki adı çeşitlidir: `servi_a`, `servi_b`, `badem_a` … `ek(ad).alt / ust` parçanın kutusudur, `ek(ad).carp` önerilen çarpışma kutuları ([x, y, z, en, boy, derinlik, dönüş°], merkez).
+Elle MultiMesh kurarsan `use_colors` ve `use_custom_data` ikisi de açık, renk BEYAZ olmalı (yoksa ağaç kapkara çıkar).
+**Işık kendiliğinden gelir:** kök düğümdeki `SemtIsik` sahnenin güneşinden kipi (gunduz, ikindi, aksam, gece) seçer. Bölüm kendisi seçecekse `SemtKur.Isik.kip = "aksam"`.
+
+## Parçaları almak: `tools/ist3d/ortak_al.py`
+`GODOT=<godot> python3 tools/ist3d/ortak_al.py --ara <boş klasör> --paket p12,p14 [--parca ad,ad] [--yalniz-liste]`, ardından `godot --headless --path . --import`. `assets/ist3d/ortak/**`'ı yalnız S1 gönderir; kendi ağacında çalıştıran klasörü `.git/info/exclude`'a yazar.
+Şu an kayıtta: P12 (38 parça), P14 (33), P9 (53 bitki). Alınmadı: `havariyun, tekfur, polyeuktos, pantokrator` (yeni şehrin ayak izine uymuyor, ikinci sürüm P17'den), `altin_kapi` (kara suru, P6), `galata_bag` (P10'un toprağını ister; isteyen `istek.md`'ye yazsın). P4 ve P5'in `.i3d` parçaları P1'in taş dokusunu (`assets/ist3d/doku`) ister; o klasör bu dalda yok, gelene dek `SEMT EKSIK` düşer.
+
+## Sınamalar
+- `godot --headless --path . res://tests/_ist/semt_carp.tscn -- --once=docs/_kanit_semt/s1/semt_carp_once.zst` → `SEMTCARP OZET … eklenen= silinen= degisen=`. Yaklaşık 2 dakika, 2,4 GB. Özeti ve semt satırları `once.txt`'te.
+- Kare: `tests/_ist/semt_kare.tscn` (kullanımı dosyanın başında): kameralar json'dan sabit, hepsi tek açılışta. `aday=1` göz hizası yeri arar, `oge=<dosya>` eserlerin v2'deki yerini döker.

@@ -1,0 +1,6 @@
+vlanga|-1500|-500|180|ic|Vlanga
+venedik|-1100|1100|20|ic|Venedik
+neorion|-700|900|330|ic|Neorion
+amalfi_pisa|-500|850|0|ic|Amalfi
+mangana|330|360|60|ic|Mangana
+sfendone|-450|-550|20|ic|Sfendone

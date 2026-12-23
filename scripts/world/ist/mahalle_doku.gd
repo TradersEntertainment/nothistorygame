@@ -14,6 +14,7 @@ extends Node3D
 ## Bağlantı: IstMahalleDoku.attach(sehir, sokak) (IstSokak.build sonunda IstSehir.active'e kendiliğinden bağlanır;
 ## ŞEHİR oturumu açıkça çağırırsa ikinci kez kurulmaz).
 
+const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
 const ZEMIN_HUCRE := 384.0
 const ZEMIN_UZAK := 1900.0
 const DUVAR_HUCRE := 192.0
@@ -165,7 +166,7 @@ func _zemin() -> void:
 	_izgaralar()
 	# DOKU-4 (yükleme): hücre ağlarının dizileri diskte (sokak verisi + arazi ızgaraları + kod aynıysa)
 	var imza := IstSokak.onbellek_imza(["res://scripts/world/ist/mahalle_doku.gd", sk.occ, sk.rid, sk.streets.size(), sk.zemin_ek, sk.dolgu.get("ek_yok", 0),
-		sk.x0, sk.z0, sk.nx, sk.nz, _yh6, _yh24, _gx0, _gz0])
+		sk.x0, sk.z0, sk.nx, sk.nz, _yh6, _yh24, _gx0, _gz0] + SemtBayrak.imza())
 	var gruplar := {}                 # Vector2i → [[verts, cols] taş, [verts, cols] toprak]
 	if IstSokak.onbellek_var("zemin", imza):
 		# önbellek var: dosya arka plan iş parçacığında okunur, hücre ağları ilk karelerden sonra (kare bütçesiyle,
@@ -593,7 +594,7 @@ var _kayit = null                 # Array: _avlular sırasında eklenen öğeler
 
 func _avlular() -> void:
 	var imza := IstSokak.onbellek_imza(["res://scripts/world/ist/mahalle_doku.gd", "res://scripts/world/ist/bitki.gd",
-		"res://scripts/world/ist/evler.gd", sk.ob_imza, _yh6])
+		"res://scripts/world/ist/evler.gd", sk.ob_imza, _yh6] + SemtBayrak.imza())
 	var ob = IstSokak.onbellek_oku("avlu", imza) if sk.ob_imza != "" else null
 	if ob is Dictionary and ob.has("mi"):
 		for r: Array in ob["mi"]:
