@@ -104,7 +104,10 @@ func _ready() -> void:
 	# adim (varsayılan): çekimde kare başına fizik adımı sınırı 60/FPS'e iner (Engine.max_physics_steps_per_frame); motor
 	# süreç adımını da bu sınıra kırpar: xvfb'de her kare tam 1/FPS oyun zamanı, her fizik adımı 1/60 (15 FPS'te oynayan
 	# oyuncu gibi). sabit: Engine.time_scale ile (eski). gercek: dokunulmaz (xvfb'de kareler 0,1-0,13 sn arayla)
-	zaman_kip = OS.get_environment("DIZI_ZAMAN") if OS.get_environment("DIZI_ZAMAN") in ["adim", "sabit", "gercek"] else "adim"
+	# kare (G43): oyun "--fixed-fps 60" ile her kare 1/60 sn ilerler (oyuncunun gördüğü akış); ana görüntünün 3B çizimi baştan
+	# kapalı, alt kameralar yalnız alınacak karede çizer. Öbür kiplerde çekimden önceki kareler 0,1-0,2 sn'lik adımlarla
+	# ilerliyor, kök sıçrıyor, şeridin başı o sıçramayı gösteriyordu (12 Nihat: gövde kökün 30 cm gerisinde)
+	zaman_kip = OS.get_environment("DIZI_ZAMAN") if OS.get_environment("DIZI_ZAMAN") in ["adim", "sabit", "gercek", "kare"] else "adim"
 	seyrek1 = OS.get_environment("DIZI_SEYREK1") != "0"
 	konus_gec = float(OS.get_environment("DIZI_KONUS_GEC")) if OS.has_environment("DIZI_KONUS_GEC") else 0.0
 	toplam_en_cok = int(OS.get_environment("DIZI_TOPLAM")) if OS.has_environment("DIZI_TOPLAM") else 40
@@ -115,6 +118,8 @@ func _ready() -> void:
 	# Çekim sürerken ana görüntünün 3B çizimi kapanır (xvfb'de kare süresi yarıya iner; yavaş çekimde duvar saatiyle
 	# süren replik çekim bitmeden kapanmasın). "ekran" açısı istenirse ana görüntü çizilmeye devam eder.
 	ana3d_kapat = OS.get_environment("DIZI_ANA3D") != "1" and not "ekran" in acilar
+	if zaman_kip == "kare":
+		get_tree().root.disable_3d = true
 	bolum = OS.get_environment("DIZI_BOLUM")
 	if bolum == "":
 		for a in OS.get_cmdline_user_args():
@@ -254,7 +259,7 @@ func _tetik() -> Array:
 		var iid: int = c.get_instance_id()
 		var d: Dictionary = _durum.get(iid, {})
 		if d.is_empty():
-			d = {"konus": false, "yuru_t": -1.0, "bos_t": -1.0, "son_bos": -1e9, "yuru2": false}
+			d = {"konus": false, "yuru_t": -1.0, "bos_t": -1.0, "son_bos": -1e9, "yuru2": false, "v": 0.0, "is": "", "don": 0.0}
 			_durum[iid] = d
 		var konus := _konusuyor(c)
 		var rg = c.get("rig")
@@ -275,6 +280,21 @@ func _tetik() -> Array:
 				aday.append([1, c, "yuru", "yururken v=%.2f" % v])
 		elif v < 0.1:
 			d["yuru_t"] = -1.0
+		# G43: durma (en az 0,5 sn yürümüş kişi hızını yitirirken), yerinde dönme, oturma/kalkma (iş değişimi)
+		var isi := str(rg.activity) if rg != null else ""
+		var gd: Node = c.get_node_or_null("GDeri")
+		var vk := _hiz(c).length()
+		if "dur" in anlar and vk < d["v"] * 0.85 and d["v"] > 0.7 and v < d["v"] * 0.5 and d["yuru_t"] >= 0.0 and _saat - d["yuru_t"] > 0.5:
+			aday.append([0.5, c, "dur", "durma v=%.2f" % d["v"]])
+			d["v"] = 0.0
+		d["v"] = maxf(vk, float(d["v"]) * 0.97)
+		var ofs: float = absf(float(gd.get("_don_ofs"))) if gd != null and gd.get("_don_ofs") != null else 0.0
+		if "don" in anlar and ofs > 0.5 and float(d["don"]) <= 0.5 and vk < 0.3:
+			aday.append([0.5, c, "don", "donme %.0f" % rad_to_deg(ofs)])
+		d["don"] = ofs
+		if "is" in anlar and isi != d["is"] and (isi in Rig.SEATED or d["is"] in Rig.SEATED):
+			aday.append([0.5, c, "is", "%s>%s" % [d["is"], isi]])
+		d["is"] = isi
 		# c) boşta: konuşmuyor, kıpırdamıyor, 1,2 sn
 		if v < 0.1 and not konus:
 			if d["bos_t"] < 0.0:
@@ -361,7 +381,7 @@ func _cek(c: Node3D, an: String, notu: String) -> void:
 		sv.msaa_3d = root.msaa_3d
 		sv.screen_space_aa = root.screen_space_aa
 		sv.positional_shadow_atlas_size = root.positional_shadow_atlas_size
-		sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		sv.render_target_update_mode = SubViewport.UPDATE_DISABLED if zaman_kip == "kare" else SubViewport.UPDATE_ALWAYS
 		sv.audio_listener_enable_3d = false
 		var kam := Camera3D.new()
 		kam.fov = 38.0
@@ -505,6 +525,10 @@ func _cekim_adim(delta: float) -> void:
 			g.set("_seyrek_t", 0.5)
 	_yerlestir_hepsi()
 	_al = _cap_t + 0.25 / FPS >= _cap_k / FPS
+	if zaman_kip == "kare" and _al:
+		for s in _subs:
+			if s[1] != null:
+				(s[1] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
 	if zaman_kip == "adim":
 		# Kademeli (8 -> 6 -> 4): adım bir karede yarıya inince hız ölçümü (Rig.speed: önceki karenin yer değişimi / bu
 		# karenin adımı) sıçrıyor, yürüyen kişi bir an "run"a geçiyordu
@@ -731,7 +755,7 @@ func _ortu_guncelle() -> void:
 			if kam == null:
 				continue
 			var k0: Vector3 = (kam as Camera3D).global_position
-			if _ortuyor(p, k0, odak):
+			if _ortuyor(p, k0, odak) or (str(_subs[i][0]) in ["tamyan", "ayakyan"] and _onunde(p, kam as Camera3D)):
 				ortenler.append(str(_subs[i][0]))
 			else:
 				gor |= 1 << (ORTU_KAM + i)
@@ -749,6 +773,13 @@ func _ortu_guncelle() -> void:
 			gi.layers = gor
 		if not ortenler.is_empty():
 			_ortu_kare.append("%s@%s" % [_ad(p) if p.get("rig") != null else str(p.name), "+".join(ortenler)])
+
+
+## Sabit yan kamerada hedefin önünde (kameraya daha yakın) duran ve kadrajda ona 0,9 m'den yakın kişi: bacağı örter
+func _onunde(p: Node3D, kam: Camera3D) -> bool:
+	var a := kam.global_transform.affine_inverse() * (p.global_position + Vector3.UP * 0.8)
+	var b := kam.global_transform.affine_inverse() * (_hedef.global_position + Vector3.UP * 0.8)
+	return -a.z < -b.z - 0.05 and -a.z > -0.4 and absf(a.x * b.z / minf(a.z, -0.2) - b.x) < 0.9
 
 
 ## Kişinin gövdesi (ayak 0,2 m'den baş 1,8 m'ye, 0,35 m yarıçaplı dikey sütun) kamera-odak doğru parçasını kesiyor mu
@@ -819,6 +850,8 @@ func _olc(c: Node3D, k: int) -> Dictionary:
 		o["w2"] = snappedf(float(g.get("_w2")), 0.01)
 		o["anim"] = str(g.get("_anim"))
 		o["seyrek"] = int(g.get("_seyrek"))
+		o["yaw"] = snappedf(rad_to_deg(c.global_rotation.y), 0.1)
+		o["ofs"] = snappedf(rad_to_deg(float(g.get("_don_ofs"))), 0.1)
 		var ap = g.get("ap")
 		if ap != null and is_instance_valid(ap):
 			o["cal"] = str((ap as AnimationPlayer).current_animation)

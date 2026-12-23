@@ -6028,7 +6028,7 @@ func _olc_anim() -> Array:
 ## G37 anahtarları: kapatma değişkenleri pişmiş kalabalığın önbellek tuzuna girer (GDeriPisir.tuz)
 static func g37_anahtar() -> String:
 	var s := "g37"
-	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI"]:
+	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM"]:
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -15997,6 +15997,10 @@ func _son_ayak_kaydet() -> void:
 ## kökün gideceği yer hesaba katılır). Öbür ayak havadayken (tekme) destek ayağı BBK_EN'e dek yerinde kalır. İki kemikli IK
 ## yalnız fark varken; ayağın yönü (dikey eksen) de kilitte. GDERI_BBKILIT0=1: eskisi
 static var _bbk := not OS.has_environment("GDERI_BBKILIT0")
+## G43 SEVİNÇ SEKMESİ (20o top ekibi, 6-13 cm): sevinen kişi yerden 5 cm sekiyor, "airborne" imi ayak kilidini bütün tepki boyunca
+## kapatıyordu; klip bacağından bebeğinkine karışımda iki ayak yerde sürünüyordu. Sekmede kilit açık: ayak ya yerinde ya havada.
+## GDERI_SEKME0=1: eskisi
+static var _sekme43 := not OS.has_environment("GDERI_SEKME0")
 const BBK_ESIK := 0.07
 const BBK_EN := 0.26
 const BBK_ACI := 0.45
@@ -16025,7 +16029,7 @@ func _bbk_uygun() -> bool:
 	if rig.activity in Rig.SEATED or rig.activity in Rig.Ayak.KAPSAM_DISI or rig.activity.begins_with("climb"):
 		return false
 	for m in ["corpse", "airborne", "yigilma", "carried", "no_ground"]:
-		if kisi.has_meta(m):
+		if kisi.has_meta(m) and not (_sekme43 and m == "airborne" and kisi.has_meta("sekme")):
 			return false
 	if kisi.get_parent() is Horse or kisi.get_node_or_null("ClimbAnim") != null:
 		return false

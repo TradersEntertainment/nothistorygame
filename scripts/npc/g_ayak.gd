@@ -1824,6 +1824,8 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 				_son_adim = s
 				ik_hata[s] = 0.0      # adım sırasındaki ölçüm bayat
 			else:
+				if _donadim43 and float(adim[s]) < DONADIM_U:
+					_adim_tazele(s, H, HQ, duz_y, dt)
 				_adim_kare(s, adim[s])
 				continue
 		# Basan ayağın eğimi (yürüyüşten kalan burun aşağı ya da topuk kalkık duruş) yavaşça evin düzlüğüne iner; ayağın
@@ -1960,6 +1962,36 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 		# kalınca IK onu yerde sürüklüyordu (düşük kare hızında 0,2 sn'lik tek karede 30 cm kayma)
 		if adim[en_s] >= 0.0:
 			_adim_kare(en_s, clampf(dt / ADIM_T, 0.0, 0.5))
+
+
+## G43 DÖNÜŞ ADIMI TAZELENİR (10a Nihat, 0,3 sn ayak çakılı, sonra bacaklar çapraz): sahne kökü yumuşatarak döndürünce (lerp_angle)
+## ilk adım atılırken dönüşün yalnız ilk 15°'si biliniyordu; ayak oraya basıyor, gövde 50-90° daha dönüyordu. Havadaki ayağın
+## ineceği yer gövdenin o an daha döneceği açıya göre güncellenir. GDERI_DONADIM0=1: eskisi
+static var _donadim43 := not OS.has_environment("GDERI_DONADIM0")
+const DONADIM_U := 0.75
+
+func _adim_tazele(s: int, H: Array, HQ: Array, duz_y: float, dt: float) -> void:
+	var dk: float = clampf(g.don_kalan(), -DON_ONDE, DON_ONDE)
+	if absf(dk) < 0.1 or (vel.length() > 0.08 * _ks and kalan == Vector3.ZERO):
+		return
+	var dq := Quaternion(Vector3.UP, dk)
+	var h: Vector3 = _root + dq * ((H[s] as Vector3) - _root)
+	if bas[1 - s]:
+		var ho: Vector3 = _root + dq * ((H[1 - s] as Vector3) - _root)
+		var yan := Vector3(h.x - ho.x, 0.0, h.z - ho.z)
+		if yan.length() > 0.01:
+			var yn := yan.normalized()
+			var o: Vector3 = p_bas[1 - s]
+			h += yn * maxf(0.0, AYRIM * _ks - Vector3(h.x - o.x, 0.0, h.z - o.z).dot(yn))
+	if _xz(h, a_son[s]) < 0.02 * _ks:
+		return
+	var tz := _taban_zemin(h, duz_y, s)
+	var tp: Vector3 = tz[0]
+	var w := 1.0 - exp(-dt * 18.0)
+	a_son[s] = (a_son[s] as Vector3).lerp(Vector3(tp.x, float(tz[1]) + tbs[s], tp.z), w)
+	n_bas[s] = tz[2]
+	yaw_ek[s] = float(tz[3])
+	a_qb[s] = (a_qb[s] as Quaternion).slerp(_duzle(s, _yawq(s) * _egim(tz[2]) * dq * (HQ[s] as Quaternion), tz[2]), w)
 
 
 ## Yordamsal adımın u anındaki (0..1) hedefi

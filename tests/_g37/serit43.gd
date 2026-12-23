@@ -221,9 +221,13 @@ func _process(dt: float) -> void:
 						s.rotation.y += deg_to_rad(float(_arg["aci"]))
 					s.position += s.basis.z * h * dt
 				"don":
+					# yumusak=8: sahne betiği gibi lerp_angle(dt * 8); yoksa tek karede
 					if not e.has("dn"):
-						e["dn"] = true
-						s.rotation.y += deg_to_rad(float(_arg["aci"]))
+						e["dn"] = s.rotation.y + deg_to_rad(float(_arg["aci"]))
+						if not _arg.has("yumusak"):
+							s.rotation.y = e["dn"]
+					elif _arg.has("yumusak"):
+						s.rotation.y = lerp_angle(s.rotation.y, e["dn"], 1.0 - exp(-dt * float(_arg["yumusak"])))
 				"otur", "kalk":
 					var ot := str(_arg.get("is", "sit_ground")) if kip == "otur" or _t < _olay + 3.0 else ""
 					if s.has_method("set_activity") and str(s.get("activity")) != ot:
@@ -278,6 +282,11 @@ func _olc(e: Dictionary, dt: float) -> void:
 			var a := sk.get_bone_global_pose(sk.find_bone(y + "Thigh")).origin
 			var b := sk.get_bone_global_pose(sk.find_bone(y + "Calf")).origin
 			var c := sk.get_bone_global_pose(sk.find_bone(y + "Foot")).origin
+			# Salınan bacağın uyluğu öne en çok kaç derece (koşuda diz kalkışı)
+			if not bool(ga.bas[s]):
+				var uy := rad_to_deg(atan2((b - a).dot(g._dik_on), a.y - b.y))
+				if uy > float((e.get("uy", [-99.0, 0.0]) as Array)[0]):
+					e["uy"] = [uy, float(ga.sal_u[s])]
 			if absf((c - a).dot(g._dik_on)) < 0.08 and bool(ga.bas[s]):
 				(e.get_or_add("diz", []) as Array).append(rad_to_deg((b - a).angle_to(c - b)))
 		var hi := sk.find_bone("Head")
@@ -341,6 +350,8 @@ func _yaz() -> void:
 				for x: float in o3:
 					tp += x
 				dg += " %s=%.0f" % [ol2, tp / maxf(o3.size(), 1.0)]
+			if e.has("uy"):
+				dg += " uyluk=%.0f@%.2f" % [e["uy"][0], e["uy"][1]]
 			dg += " vy=%.2f vk=%.2f klip=%s hz=%.2f fa=%.2f" % [gd._v_walk * ol, gd._v_run * ol, gd._anim, gd.ap.speed_scale, gd._f_adim]
 			for an: String in ["walk", "run"]:
 				if gd.ap.has_animation(an):

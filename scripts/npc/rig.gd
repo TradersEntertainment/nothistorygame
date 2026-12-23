@@ -3588,12 +3588,14 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 				tw.tween_property(knee_r, "rotation:x", 0.6, 0.15)
 			# Sevinçle sıçrar: havadayken denetçi onu "havada duran" saymasın
 			owner.set_meta("airborne", true)
+			owner.set_meta("sekme", true)      # yerden 5-25 cm: ayak kilidi (GDeri._bb_kilit) sürer
 			tw.tween_property(owner, "position:y", y0 + 0.25, 0.15)
 			tw.set_parallel(false)
 			tw.tween_property(owner, "position:y", y0, 0.2)
 			tw.tween_callback(func():
 				if is_instance_valid(owner):
-					owner.remove_meta("airborne"))
+					owner.remove_meta("airborne")
+					owner.remove_meta("sekme"))
 			tw.tween_interval(0.3)
 		"bow", "lean":
 			# Saygıyla eğilme / öne eğilme (bir şeye bakmak için)
@@ -4403,6 +4405,7 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 				tw.tween_property(knee_l, "rotation:x", 0.08, 0.16).set_delay(0.12)
 				tw.tween_property(knee_r, "rotation:x", 0.08, 0.16).set_delay(0.12)
 			owner.set_meta("airborne", true)
+			owner.set_meta("sekme", true)      # yerden 5-25 cm: ayak kilidi (GDeri._bb_kilit) sürer
 			tw.tween_property(owner, "position:y", y0 + 0.05, 0.09).set_delay(0.12)
 			tw.tween_property(owner, "position:y", y0, 0.09).set_delay(0.21)
 			if head:
@@ -4410,7 +4413,8 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 			tw.set_parallel(false)
 			tw.tween_callback(func():
 				if is_instance_valid(owner):
-					owner.remove_meta("airborne"))
+					owner.remove_meta("airborne")
+					owner.remove_meta("sekme"))
 		"wave":
 			# El sallama: üst kol önde-yanda omuz hizasının biraz altında, dirsek ~85° bükük, önkol dik; el başın yanında
 			# dirsekten sallanır (bir buçuk kez). Eski poz dirseği açık kolu başın üstüne kaldırıyordu (-2,35, dirsek -0,45:
