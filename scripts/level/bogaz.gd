@@ -58,6 +58,14 @@ func _ready() -> void:
 	_rivals()
 	_battery()
 	_far_shore()
+	_semt("kur", ["33o"])
+
+
+## Semt bayrağı ("Rumeli Hisarı", semt_bayrak.gd) açıksa yeni görünüş; kapalıyken tek satırı çalışmaz
+func _semt(islev: String, ek := []) -> void:
+	const B := "res://scripts/world/ist/semt/semt_bayrak.gd"
+	if ResourceLoader.exists(B) and load(B).acik("Rumeli Hisarı"):
+		load("res://scripts/world/ist/semt/ozel_bogazkesen.gd").callv(islev, [self] + ek)
 
 
 func _process(delta: float) -> void:
@@ -107,6 +115,7 @@ func make_november() -> void:
 	sun.rotation_degrees = Vector3(-18, 200, 0)
 	sun.light_color = Color("ffe8c8")
 	sun.light_energy = 0.95
+	_semt("kasim")
 
 
 func _ground() -> void:
