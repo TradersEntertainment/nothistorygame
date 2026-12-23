@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # isci.py — yakın işçilik dokusu (P6): kör turlarda en ağır kusur sıva ve taşın 1–40 cm ölçeğinde bomboş kalmasıydı (ara 8: kamera 3 5/5,5, kamera 4 6/6).
 #   python3 tools/ist3d/isci.py [çıktı.png]      → 2048², 2 × 2 katman (2d_array_texture, BC7), hepsi kesintisiz döşenir
-# 0 taş (1 m): murç/tarak izi, sığ pul kopuğu · 1 harç (0,5 m): kum, çakıl, tuğla kırığı (A = tuğla payı) · 2 sıva (1 m): mala yayı, saman izi, kılcal çatlak
+# 0 taş (0,59 m): yontu yalağı, sığ pul kopuğu, keskin oyuk · 1 harç (0,5 m): kum, çakıl, tuğla kırığı (A = tuğla payı) · 2 sıva (1 m): mala yayı, saman izi, kılcal çatlak
 # 3 sıva orta ölçek (4 m): A = badananın kalktığı yer, B leke ve akıntı, RG kalkan kabuğun kenarı ve büyük çatlak
 # R,G: yüksekliğin +U, +V eğimi (0,5 düz, ±0,6 m/m) · B: parlaklık (0,5 nötr) · A: katmana özel pay
 import os, sys
@@ -49,36 +49,30 @@ def damga(h, x, y, ac, L, W, d, kip=np.minimum):                                
     h[np.ix_(yy, xx)] += m
 
 
-def tas():
-    h = np.zeros((N, N))
-    yon, guc = gur(2, 11, 2), gur(3, 12, 3)
-    for _ in range(5200):
-        x, y = z.integers(0, N, 2)
-        if guc[y, x] < z.normal(-.15, .45):                                          # aşınmış yerlerde iz yok
+def cukur(tohum, n, ky, rlo, rhi, us):                                               # keskin kenarlı oyuk kümeleri: derinlik 0–1, düzgün daire değil
+    r_ = np.random.default_rng(tohum); m = np.zeros((N, N)); k = 0
+    while k < n:
+        x, y = r_.integers(0, N, 2)
+        if ky[y, x] < r_.normal(.55, .35):
             continue
-        ac = 1.02 + .32 * yon[y, x] + z.normal(0, .07) + (np.pi / 2 * 1.1 if gur3[y, x] > 1.25 else 0)
-        damga(h, x, y, ac, z.uniform(16, 42), z.uniform(1.7, 3.1), z.uniform(.35, .95) * 1e-3)
-    # pul kopuğu: bir kenarı keskin, içi düz sığ çukur
-    k = gur(5, 21, 4); e = np.clip((k - 1.55) * 9, 0, 1); h -= e * 1.3e-3 * (1 + .25 * gur(24, 22, 2))
-    dal = gur(4, 23, 3) * 5e-4 + gur(18, 24, 3) * 1.6e-4 + gur(120, 25, 2) * 7e-5
-    cuk = np.zeros((N, N))                                                           # küçük gözenek kümeleri: boyları ayrı, yalnız yer yer
-    ky = gur(3, 26, 2)
-    for _ in range(1500):
-        x, y = z.integers(0, N, 2)
-        if ky[y, x] < z.normal(.7, .3):
-            continue
-        r = z.uniform(1.2, 1.2 + 3.2 * z.random() ** 3); R = int(r * 3) + 1; i = np.arange(-R, R + 1); J, I = np.meshgrid(i, i)
-        cuk[np.ix_((y + i) % N, (x + i) % N)] = np.maximum(cuk[np.ix_((y + i) % N, (x + i) % N)], np.exp(-((J * J + I * I * z.uniform(.7, 1.5)) / r ** 2) ** 1.5))
-    # küfeki dokusu: kum tanesi (1–3 mm) ve küme küme biçimsiz kabuk oyuğu (3–8 mm). 0,5 m'den bakınca taş yüzü buna dayanır
-    r_ = np.random.default_rng(29)
-    kum = bul(r_.standard_normal((N, N)), .75); kum /= kum.std(); kum2 = bul(r_.standard_normal((N, N)), 1.7); kum2 /= kum2.std()
-    kume = np.clip(.55 + .9 * gur(5, 30, 3), .06, 1.5)
-    oy = np.clip((gur(120, 31, 2) - 2.45 + .75 * kume) * 3, 0, 1) + .8 * np.clip((gur(210, 32, 2) - 2.35 + .62 * kume) * 3, 0, 1)
-    oy = bul(np.clip(oy, 0, 1), .55)
-    t = h + dal - cuk * 1.2e-3 + (kum * .5 + kum2 * .9) * 5.5e-5 * (.5 + .5 * np.clip(kume, 0, 1)) - oy * 7e-4
-    ince = t - bul(t, 7)
-    b = .5 + 95 * (ince + oy * 5e-4) - .16 * cuk - .30 * oy + .034 * kum2 + .040 * kum + .045 * gur(3, 27, 3) + .035 * gur(60, 28, 3) + .05 * e
-    return yaz(t, 1.0, b, np.ones((N, N)))                                              # A okunmaz: sabit kalırsa BC7 bloğu RGB'ye yeter (oyuk kare kare görünüyordu)
+        k += 1; r = rlo + (rhi - rlo) * r_.random() ** us; R = int(r * 1.8) + 3; i = np.arange(-R, R + 1); J, I = np.meshgrid(i, i); t = np.arctan2(I, J); f = r_.random(3) * 6.283
+        u = np.hypot(J, I * r_.uniform(.8, 1.35)) - r * (1 + .16 * np.sin(2 * t + f[0]) + .12 * np.sin(3 * t + f[1]) + .07 * np.sin(5 * t + f[2])); o = np.ix_((y + i) % N, (x + i) % N)
+        m[o] = np.maximum(m[o], np.clip(.5 - u, 0, 1) * min(1., .55 + r / rhi))
+    return m
+
+
+def tas():                                                                           # karo 0,59 m. Dil hedef resimden: temiz boyanmış yüz, geniş yontu yalakları, tek tük keskin oyuk; tüy gibi tarak izi ve kum yok (ara 9: "keçe, sürtülmüş")
+    boy = .59; r_ = np.random.default_rng(29); P = np.stack([Y.ravel(), X.ravel()], 1) + .016 * np.stack([gur(5, 71, 3).ravel(), gur(5, 72, 3).ravel()], 1)
+    m = r_.random((58, 2)); K = np.concatenate([m + [i, j] for i in (-1, 0, 1) for j in (-1, 0, 1)]); d, k = cKDTree(K).query(P, 2); d1, d2 = d[:, 0].reshape(N, N), d[:, 1].reshape(N, N); k = (k[:, 0] % 58).reshape(N, N)
+    guc = np.clip(.45 + .55 * gur(2, 12, 2), .08, 1.15); sirt = np.exp(-((d2 - d1) * N / 5.0) ** 2) * np.clip(.35 + .7 * gur(7, 73, 2), 0, 1)
+    h = bul(d1 ** 2 * boy * boy * .85, 1.2) * guc                                    # yalak: ortası çukur, buluştukları yerde sırt
+    q = gur(5, 21, 4); e = np.clip((q - 1.75) * 14, 0, 1); ek = np.clip(e - bul(e, 3.0), 0, 1); ed = np.clip(bul(e, 3.0) - e, 0, 1)      # pul kopuğu: dibi düz, ağzı keskin
+    oy = cukur(31, 210, gur(4, 30, 3), 1.4, 7.5, 2.6)
+    ust = np.clip(oy - np.roll(oy, 2, 0), 0, 1); alt = np.clip(np.roll(oy, 2, 0) - oy, 0, 1)                  # V aşağı artar: oyuğun üst dudağı gölge, altındaki kenar ışık tutar
+    kum = bul(r_.standard_normal((N, N)), .9); kum /= kum.std()
+    t = h - e * 1.5e-3 - bul(oy, .7) * 1.6e-3 + gur(3, 23, 2) * 6e-4
+    b = .5 + .016 * sirt * guc + .026 * (r_.standard_normal(58)[k]) * guc * np.clip(d2 - d1, 0, .02) / .02 - .055 * e - .10 * ek + .07 * ed - .34 * oy - .06 * ust + .085 * alt + .030 * gur(3, 27, 3) + .010 * kum
+    return yaz(t, boy, b, np.ones((N, N)))                                           # A okunmaz: sabit kalırsa BC7 bloğu RGB'ye yeter
 
 
 def harc():
@@ -117,7 +111,7 @@ def cizgi(m, n, uz, en, sap, dal=.0):                                           
 
 
 def siva():
-    h = gur(3, 41, 3) * 9e-4 + gur(70, 42, 3) * 9e-5
+    h = gur(3, 41, 3) * 9e-4 + gur(40, 42, 2) * 3e-5
     # mala yayları: uzun sığ şerit, bir kenarında sırt
     for _ in range(150):
         x, y = z.integers(0, N, 2); r = z.uniform(260, 620); a0 = z.random() * 6.283; ac = z.uniform(.35, .8); w = z.uniform(26, 60); n = int(r * ac / 3)
@@ -128,20 +122,18 @@ def siva():
             prof = np.exp(-((D - w * .82) / 3.2) ** 2) * .42e-3 - .22e-3 * np.clip(1 - np.abs(D) / w, 0, 1)
             e = np.zeros((N, N)); e[YY, XX] = prof * U; h += bul(e, 1.3)
     sam = np.zeros((N, N))                                                           # saman izi
-    for _ in range(330):
+    for _ in range(120):
         x, y = z.integers(0, N, 2); damga(sam, x, y, z.random() * np.pi, z.uniform(12, 34), z.uniform(.9, 1.5), 1.)
-    cat = bul(cizgi(np.zeros((N, N)), 5, 620, .85, .06, .5), .5)
-    r_ = np.random.default_rng(47)
-    kum = bul(r_.standard_normal((N, N)), .8); kum /= kum.std(); kum2 = bul(r_.standard_normal((N, N)), 1.8); kum2 /= kum2.std()
-    kume = np.clip(.45 + .9 * gur(4, 46, 3), 0, 1.4)
-    cuk = np.clip((gur(150, 43, 1) - 2.95 + .60 * kume) * 3, 0, 1); cuk = np.maximum(cuk, np.clip((gur(80, 48, 2) - 2.85 + .60 * kume) * 3, 0, 1)); cuk = bul(cuk, .5)
+    cat = bul(cizgi(np.zeros((N, N)), 4, 620, .85, .06, .5), .5)
+    r_ = np.random.default_rng(47); kum = bul(r_.standard_normal((N, N)), .9); kum /= kum.std()
+    oy = cukur(43, 90, gur(4, 46, 3), 1.2, 4.6, 2.4)
     # kılcal ağ: kireç kabuğu kururken 3–7 cm'lik gözlere ayrılır, yalnız yer yer görünür
     m = r_.random((130, 2)); K = np.concatenate([m + [i, j] for i in (-1, 0, 1) for j in (-1, 0, 1)]); Q = np.stack([Y.ravel(), X.ravel()], 1) + .010 * np.stack([gur(9, 49, 4).ravel(), gur(9, 50, 4).ravel()], 1)
-    dd = cKDTree(K).query(Q, 2)[0]; ag = np.exp(-(((dd[:, 1] - dd[:, 0]) * N / 1.5) ** 2)).reshape(N, N) * np.clip((gur(3, 51, 3) - .15) * 2.2, 0, 1) * np.clip(.65 + .5 * gur(14, 52, 2), 0, 1); ag = bul(ag, .5)
-    # badana pulu: kabuğun döküldüğü 5–25 mm'lik keskin kenarlı yer
-    k = gur(26, 53, 3) + .55 * gur(5, 54, 2); pul = np.clip((k - 1.75) * 12, 0, 1); pk = np.clip(pul - bul(pul, 2.2), 0, 1)
-    t = h + sam * 2.6e-4 - cat * 7e-4 - cuk * 7e-4 - ag * 3e-4 - pul * 4.5e-4 + (kum * .5 + kum2 * .8) * 4.5e-5
-    b = .5 + 60 * (t - bul(t, 9)) - .24 * cat - .19 * cuk - .15 * ag - .11 * pul + .10 * pk + .034 * kum + .030 * kum2 + .05 * gur(4, 44, 4) + .028 * gur(90, 45, 2) + .09 * np.minimum(sam, 0)
+    dd = cKDTree(K).query(Q, 2)[0]; ag = np.exp(-(((dd[:, 1] - dd[:, 0]) * N / 1.5) ** 2)).reshape(N, N) * np.clip((gur(3, 51, 3) - .35) * 2.2, 0, 1) * np.clip(.65 + .5 * gur(14, 52, 2), 0, 1); ag = bul(ag, .5)
+    # badana pulu: kabuğun döküldüğü 1–4 cm'lik köşeli yer; üst kenarı gölge, alt kenarı ışık (V aşağı artar)
+    k = gur(16, 53, 3) + .75 * gur(4, 54, 2); pul = np.clip((k - 2.05) * 14, 0, 1); pu, pa = np.clip(pul - np.roll(pul, 3, 0), 0, 1), np.clip(np.roll(pul, 2, 0) - pul, 0, 1)
+    t = h + sam * 2.6e-4 - cat * 7e-4 - bul(oy, .6) * 8e-4 - ag * 3e-4 - pul * 6e-4
+    b = .5 + 60 * (h - bul(h, 9)) - .24 * cat - .20 * oy - .13 * ag - .085 * pul - .13 * pu + .09 * pa + .010 * kum + .045 * gur(3, 44, 3) + .09 * np.minimum(sam, 0)
     return yaz(t, 1.0, b, cat)
 
 
@@ -159,7 +151,8 @@ def orta():
     akin = (.55 * kol + .8 * kol2) * np.clip(.35 + .5 * gur(2, 58, 2), 0, 1.2)                                                     # yağmur akıntısı: düşey, yer yer
     fir = map_coordinates(np.random.default_rng(59).standard_normal((12, 220)), [Y * 12 + .35 * gur(3, 60, 2), X * 220], order=3, mode="grid-wrap")      # badana fırçası
     h = -kal * 2.4e-3 - cat * 2.0e-3 + gur(6, 61, 3) * 1.6e-3
-    b = .5 + .055 * gur(2, 62, 4) + .022 * akin + .012 * fir + .05 * hale - .26 * cat + .03 * ak
+    ku, ka = np.clip(kal - np.roll(kal, -1, 0), 0, 1), np.clip(np.roll(kal, -1, 0) - kal, 0, 1)      # kabuğun kalınlığı: üst kenar gölgesini içeri düşürür, alt kenar ışık tutar
+    b = .5 + .055 * gur(2, 62, 4) + .022 * akin + .012 * fir + .05 * hale - .26 * cat + .03 * ak - .26 * ku + .16 * ka
     return yaz(h, 4.0, b, kal)
 
 
