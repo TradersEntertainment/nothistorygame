@@ -36,7 +36,7 @@ static func isik(g: Dictionary) -> void:
 static func dunya(harita: Texture2D, xf: Projection) -> void: mat().set_shader_parameter("ist_dunya", harita); mat().set_shader_parameter("ist_dunya_xf", xf)
 
 static func agac(tur: String, lod: int, cesit := 0) -> Mesh:
-	tur = tur_ad(tur); cesit = posmod(cesit, int(CESIT[tur])); lod = clampi(lod, 1, 1 if tur in OTLAR else 2); var k := "%s_%s_k%d" % [tur, "abc"[cesit], lod]
+	tur = tur_ad(tur); cesit = posmod(cesit, int(CESIT[tur])); lod = clampi(lod, 0 if tur in ["servi", "fistik_cami"] else 1, 1 if tur in OTLAR else 2); var k := "%s_%s_k%d" % [tur, "abc"[cesit], lod]
 	if not _ag.has(k):
 		var ps: PackedScene = load(dizin() + tur + ".glb"); if ps == null: push_error("bitki3d: dosya yok " + tur); return null
 		var s: Node = ps.instantiate()

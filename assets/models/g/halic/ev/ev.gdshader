@@ -63,6 +63,13 @@ void fragment() {
 	// çatı: sıra sıra ton (uzakta kiremit alanı düz levha okunmasın)
 	float cati = smoothstep(0.30, 0.55, ny.y) * smoothstep(0.05, 0.14, a.r - a.b);
 	a *= mix(vec3(1.0), vec3(0.98, 0.90, 0.84) * (0.80 + 0.40 * gr(dp.xz * 1.7)), cati);
+	// evden eve üç dam: yeni pişmiş kiremit, güneşte solmuş toprak rengi, yaşlı ve yosunlu koyu kahve; her damda yer yer öbür tondan yama ve yosun
+	float dt = fract(oz.x * 7.13 + 0.21), pa = dot(a, vec3(0.36, 0.50, 0.14));
+	vec3 solmus = pa * vec3(2.15, 1.66, 1.18), yasli = pa * vec3(1.18, 1.08, 0.92), taze = pa * vec3(2.05, 1.12, 0.74);
+	float ym = smoothstep(0.52, 0.70, gr(dp.xz * 0.55 + oz.x * 40.0) * 0.6 + gr(dp.xz * 1.9 + 7.0) * 0.4);
+	vec3 dam = dt < 0.38 ? mix(taze, solmus, 0.45 * ym) : (dt < 0.72 ? mix(solmus, taze, 0.30 * ym) : mix(yasli, taze, 0.22 * ym));
+	dam = mix(dam, pa * vec3(0.92, 1.04, 0.62), (dt > 0.72 ? 0.55 : 0.25) * smoothstep(0.50, 0.72, gr(dp.xz * 0.8 + 19.0) * 0.55 + gr(dp.xz * 2.7 + oz.x * 9.0) * 0.45));
+	a = mix(a, dam, cati);
 	vec3 N = normalize(NORMAL);
 	vec3 p1 = dFdx(VERTEX), p2 = dFdy(VERTEX);
 	vec3 b1 = cross(p2, N), b2 = cross(N, p1), Tu = b1 * u1.x + b2 * u2.x, Bv = b1 * u1.y + b2 * u2.y;

@@ -251,7 +251,7 @@ func _setup_gun_crew() -> void:
 	gun_crew.recoil_node = gun
 	gun_crew.aim_spot = gun.to_global(Vector3(0, 0, 2.3))
 	gun_crew.aim_back = 2.6
-	gun_crew.supplies = {"powder": gun.to_global(Vector3(-4.0, 0, 1.8)), "ball": gun.to_global(Vector3(1.3, 0, 1.2)),
+	gun_crew.supplies = {"powder": gun.to_global(Vector3(-3.15, 0, 0.85)), "ball": gun.to_global(Vector3(1.3, 0, 1.2)),
 		"wad": gun.to_global(Vector3(2.6, 0, 1.8)), "rammer": gun.to_global(Vector3(4.2, 0, 1.6))}
 	gun_crew.spawn = ["powder", "wad"]
 	gun_crew.target = func() -> Vector3: return bridge_gun.global_position + Vector3(0, 0.8, 0)

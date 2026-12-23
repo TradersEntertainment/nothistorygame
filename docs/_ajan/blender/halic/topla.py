@@ -7,6 +7,8 @@ from PIL import Image
 I, A, P = sys.argv[1:4]
 YALNIZ_METIN = "metin" in sys.argv[4:]      # dokuları atla: yalnız betik, gölgelendirici ve ağlar
 SECILI = [x for x in os.environ.get("DOKU", "").split(",") if x]      # DOKU=p12_f,uzak_sur : metin kipinde yalnız bu dokular
+PAKET = [x for x in os.environ.get("PAKET", "").split(",") if x]      # PAKET=p8,p9 : yalnız bu paketler yenilenir (boş: hepsi)
+def al(p): return not PAKET or p in PAKET
 H = P + "/assets/models/g/halic/"
 R = "res://assets/models/g/halic/"
 
@@ -150,60 +152,67 @@ def glb(kay, d, tut=lambda n: True, ad=None, malz=True):
 
 
 # ---- P8 gök ve su
-k = I + "/p8/cikti/"
-metin(k + "ist_gok.gdshader", "gok"); metin(k + "water.gdshader", "gok", [("		float dz = texture(derinlik, SCREEN_UV).r;\n", """		// Çok örneklemeli kenar pikselinde derinlik öndeki cismin olur: su kendini saydam sayar, cismin çevresinde arkadaki göğün beyaz çizgisi kalırdı.
+if al("p8"):
+    k = I + "/p8/cikti/"
+    metin(k + "ist_gok.gdshader", "gok"); metin(k + "water.gdshader", "gok", [("		float dz = texture(derinlik, SCREEN_UV).r;\n", """		// Çok örneklemeli kenar pikselinde derinlik öndeki cismin olur: su kendini saydam sayar, cismin çevresinde arkadaki göğün beyaz çizgisi kalırdı.
 		// Dört komşudan en uzağı alınır (derinlik ters: uzak = 0).
 		vec2 px_ = 1.0 / VIEWPORT_SIZE;
 		float dz = texture(derinlik, SCREEN_UV).r;
 		dz = min(min(min(dz, texture(derinlik, SCREEN_UV + vec2(px_.x, 0.0)).r), texture(derinlik, SCREEN_UV - vec2(px_.x, 0.0)).r), min(texture(derinlik, SCREEN_UV + vec2(0.0, px_.y)).r, texture(derinlik, SCREEN_UV - vec2(0.0, px_.y)).r));
 """)], ad="su.gdshader"); shutil.copy(k + "gun.json", yer("gok") + "gok_gun.json")
-metin(k + "ist_gok.gd", "gok", [("class_name IstGok\n", ""), ('const YOL := "res://assets/shaders/"', 'const YOL := "%sgok/"' % R), ('"gun.json"))', '"gok_gun.json"))')])
-for a, m in (("gok_bulut", "false"), ("gok_bulut_yan", "false"), ("gok_tul", "true")): doku(k + a + ".png", "gok", nm=1 if m == "false" else 0, mip=m)
-for a in ("su_dalga", "su_leke"): doku(k + a + ".png", "gok", kip=0, nm=0)
+    metin(k + "ist_gok.gd", "gok", [("class_name IstGok\n", ""), ('const YOL := "res://assets/shaders/"', 'const YOL := "%sgok/"' % R), ('"gun.json"))', '"gok_gun.json"))')])
+    for a, m in (("gok_bulut", "false"), ("gok_bulut_yan", "false"), ("gok_tul", "true")): doku(k + a + ".png", "gok", nm=1 if m == "false" else 0, mip=m)
+    for a in ("su_dalga", "su_leke"): doku(k + a + ".png", "gok", kip=0, nm=0)
 # ---- P10 zemin (karşı kıyı 60 m ötede: yarı çözünürlük)
-k = I + "/p10/cikti/"
-metin(k + "zemin3d.gdshader", "zemin", gk=True); metin(k + "arazi3d.gd", "zemin"); metin(k + "zemin3d_bagla.gd", "zemin", [('"res://cikti/"', '"%szemin/"' % R)])
-for a, q in (() if YALNIZ_METIN else (("zemin3d_renk", ".webp"), ("zemin3d_normal", ".jpg"))):
-    open(yer("zemin") + a + q + ".import", "w").write(DIZI % (R + "zemin/" + a + q))
-    # her dilim ayrı küçültülür: komşu katman kenardan sızmasın
-    im = Image.open(k + a + q); b = im.size[0] // 3; y = Image.new(im.mode, (1536, 1536))
-    for t in range(9):
-        x0, y0 = t % 3, t // 3
-        y.paste(im.crop((x0 * b, y0 * b, x0 * b + b, y0 * b + b)).resize((512, 512), Image.LANCZOS), (x0 * 512, y0 * 512))
-    y.save(H + "zemin/" + a + q, **({"quality": 92, "method": 6, "exact": True} if q == ".webp" else {"quality": 92, "subsampling": 0}))
-for a in ("a", "b"): doku(k + "zemin3d_makro_%s.webp" % a, "zemin", nm=0)
+if al("p10"):
+    k = I + "/p10/cikti/"
+    metin(k + "zemin3d.gdshader", "zemin", gk=True); metin(k + "arazi3d.gd", "zemin"); metin(k + "zemin3d_bagla.gd", "zemin", [('"res://cikti/"', '"%szemin/"' % R)])
+    for a, q in (() if YALNIZ_METIN else (("zemin3d_renk", ".webp"), ("zemin3d_normal", ".jpg"))):
+        open(yer("zemin") + a + q + ".import", "w").write(DIZI % (R + "zemin/" + a + q))
+        # her dilim ayrı küçültülür: komşu katman kenardan sızmasın
+        im = Image.open(k + a + q); b = im.size[0] // 3; y = Image.new(im.mode, (1536, 1536))
+        for t in range(9):
+            x0, y0 = t % 3, t // 3
+            y.paste(im.crop((x0 * b, y0 * b, x0 * b + b, y0 * b + b)).resize((512, 512), Image.LANCZOS), (x0 * 512, y0 * 512))
+        y.save(H + "zemin/" + a + q, **({"quality": 92, "method": 6, "exact": True} if q == ".webp" else {"quality": 92, "subsampling": 0}))
+    for a in ("a", "b"): doku(k + "zemin3d_makro_%s.webp" % a, "zemin", nm=0)
 # ---- P11 ordugâh, köprü, gemi
-YAKIN = {"esya": ("FiciIstifi", "Kagni"), "kopru": ("KopruTop", "KopruNamlu", "KopruBasi"), "sancak": ("Sancak",)}
-k = I + "/p11/cikti/"
-for a in ("ist_kumas", "ist_esya", "ist_iz", "ist_alev", "ist_duman"): metin(k + a + ".gdshader", "ordu", gk=a in ("ist_kumas", "ist_esya", "ist_iz"))
-metin(k + "oba.gd", "ordu"); shutil.copy(k + "cadir_ayak.json", yer("ordu"))
-# Teslimde ist_su_izi.gdshader ve gemi_su.json yok (geri_bildirim.md): su izi kapatılır, tekne ölçüsü halic3d.gd'de elle verilir
-metin(k + "ordugah3d.gd", "ordu", [('const SU_IZI := preload("ist_su_izi.gdshader")\n', ""),
-    ('	if ad == "su_izi" and not _mat.has(ad): var s := ShaderMaterial.new(); s.shader = SU_IZI; s.render_priority = -5; _mat[ad] = s; _yaz(s)      # sudan (-10) sonra, dumandan önce\n', ""),
-    ('"_nrk.png"', '"_nrk.webp"'),
-    (', dosya, mat)\n\treturn _ag.get(k)\n', ', dosya, mat)\n\treturn _ag.get(k, _ag.get(k.trim_suffix("_k0") + "_k1"))      # yakın kademesi alınmayan parça\n'),
-    ('	if _su.is_empty(): _su = JSON.parse_string(FileAccess.get_file_as_string(dizin() + "gemi_su.json"))\n', "")])
-for a in ("cadir_koni", "cadir_can", "cadir_catma", "cadir_buyuk", "cadir_kil", "cadir_barinak", "esya", "gemi", "kopru", "sancak"):
-    glb(k + a + ".glb", "ordu", lambda n, a=a: not n.endswith("_k0") or n.startswith(YAKIN.get(a, "?")))      # karşı kıyıya geçilmez (≥ 60 m): yakın kademe yalnız gözün takıldığı parçalarda
+if al("p11"):
+    YAKIN = {"esya": ("FiciIstifi", "Kagni"), "kopru": ("KopruTop", "KopruNamlu", "KopruBasi"), "sancak": ("Sancak",)}
+    k = I + "/p11/cikti/"
+    for a in ("ist_kumas", "ist_esya", "ist_iz", "ist_alev", "ist_duman"): metin(k + a + ".gdshader", "ordu", gk=a in ("ist_kumas", "ist_esya", "ist_iz"))
+    metin(k + "oba.gd", "ordu"); shutil.copy(k + "cadir_ayak.json", yer("ordu"))
+    # Teslimde ist_su_izi.gdshader ve gemi_su.json yok (geri_bildirim.md): su izi kapatılır, tekne ölçüsü halic3d.gd'de elle verilir
+    metin(k + "ordugah3d.gd", "ordu", [('const SU_IZI := preload("ist_su_izi.gdshader")\n', ""),
+        ('	if ad == "su_izi" and not _mat.has(ad): var s := ShaderMaterial.new(); s.shader = SU_IZI; s.render_priority = -5; _mat[ad] = s; _yaz(s)      # sudan (-10) sonra, dumandan önce\n', ""),
+        ('"_nrk.png"', '"_nrk.webp"'),
+        (', dosya, mat)\n\treturn _ag.get(k)\n', ', dosya, mat)\n\treturn _ag.get(k, _ag.get(k.trim_suffix("_k0") + "_k1"))      # yakın kademesi alınmayan parça\n'),
+        ('	if _su.is_empty(): _su = JSON.parse_string(FileAccess.get_file_as_string(dizin() + "gemi_su.json"))\n', "")])
+    for a in ("cadir_koni", "cadir_can", "cadir_catma", "cadir_buyuk", "cadir_kil", "cadir_barinak", "esya", "gemi", "kopru", "sancak"):
+        glb(k + a + ".glb", "ordu", lambda n, a=a: not n.endswith("_k0") or n.startswith(YAKIN.get(a, "?")))      # karşı kıyıya geçilmez (≥ 60 m): yakın kademe yalnız gözün takıldığı parçalarda
 
-for a in ("esya", "kumas"):
-    doku(k + a + "_renk.jpg", "ordu"); doku(k + a + "_nrk.png", "ordu", ad=a + "_nrk.webp", kal=94)
-# ---- P9 ağaçlar (yalnız 1.–2. kademe; 25 m'den yakında ağaç yok)
-k = I + "/p9/cikti/"
-metin(k + "bitki3d.gd", "bitki", [("bitki_nrm.png", "bitki_nrm.webp"), ("lod = clampi(lod, 0, 1 if", "lod = clampi(lod, 1, 1 if"), ("agac(tur, 0, cesit)", "agac(tur, 1, cesit)")]); metin(k + "ist_bitki.gdshader", "bitki", gk=True)
-for a in ("servi", "zeytin", "cinar", "fistik_cami", "erguvan", "incir", "badem", "cali", "defne_cali", "katirtirnagi", "sarmasik"): glb(k + a + ".glb", "bitki", lambda n: not n.endswith("_k0"))
-doku(k + "bitki_renk.jpg", "bitki"); doku(k + "bitki_nrm.png", "bitki", ad="bitki_nrm.webp", kal=94)
+    for a in ("esya", "kumas"):
+        doku(k + a + "_renk.jpg", "ordu"); doku(k + a + "_nrk.png", "ordu", ad=a + "_nrk.webp", kal=94)
+# ---- P9 ağaçlar (1.–2. kademe; surun hemen ardındaki bahçede göze 15–45 m duran üç türün yakın kademesi de)
+if al("p9"):
+    k = I + "/p9/cikti/"
+    metin(k + "bitki3d.gd", "bitki", [("bitki_nrm.png", "bitki_nrm.webp"), ("lod = clampi(lod, 0, 1 if", "lod = clampi(lod, 0 if tur in [\"servi\", \"fistik_cami\"] else 1, 1 if"), ("agac(tur, 0, cesit)", "agac(tur, 1, cesit)")]); metin(k + "ist_bitki.gdshader", "bitki", [("	ALBEDO = r; SPECULAR = 0.0;", "	r = mix(vec3(dot(r, vec3(0.30, 0.59, 0.11))), r, mix(1.0, cicek_doy, yaprak * cic));      // 18B: erguvan karenin en doygun rengi olmasın\n	ALBEDO = r; SPECULAR = 0.0;"),
+        ("uniform float islak = 0.0;", "uniform float cicek_doy = 1.0;\nuniform float islak = 0.0;")], gk=True)
+    for a in ("servi", "zeytin", "cinar", "fistik_cami", "erguvan", "incir", "badem", "cali", "defne_cali", "katirtirnagi", "sarmasik"): glb(k + a + ".glb", "bitki", lambda n, a=a: not n.endswith("_k0") or a in ("servi", "fistik_cami"))
+    doku(k + "bitki_renk.jpg", "bitki"); doku(k + "bitki_nrm.png", "bitki", ad="bitki_nrm.webp", kal=94)
 # ---- P12 anıtlar (1.–2. kademe)
-k = I + "/p12/cikti/"; g = I + "/p12/arac/godot/"
-metin(g + "p12.gdshaderinc", "anit", gk=True); metin(g + "p12.gdshader", "anit", [("res://p12.gdshaderinc", R + "anit/p12.gdshaderinc")]); metin(g + "p12_uzak.gdshader", "anit", [("res://p12.gdshaderinc", R + "anit/p12.gdshaderinc")])
-for a in ("tekfur", "blakherna", "khora", "pammakaristos", "pantokrator", "havariyun", "ayasofya", "galata_kulesi"): glb(k + a + ".glb", "anit", lambda n, a=a: n.endswith("_k1") or n.endswith("_k2") or (a == "blakherna" and n.endswith("_k0")))      # Blakherna sarayı topun 38 m arkasında: yakın kademesi de gerekir
-for a in "abcd":
-    doku(k + "p12_%s_renk.webp" % a, "anit", boy=1024, kal=90); doku(k + "p12_%s_nrk.webp" % a, "anit", boy=1024, kal=92)
-for a in "fg":
-    doku(k + "p12_%s_renk.webp" % a, "anit", boy=2048, kal=88); doku(k + "p12_%s_nrk.webp" % a, "anit", boy=2048, kal=90)
-doku(k + "p12_leke.webp", "anit")
+if al("p12"):
+    k = I + "/p12/cikti/"; g = I + "/p12/arac/godot/"
+    metin(g + "p12.gdshaderinc", "anit", gk=True); metin(g + "p12.gdshader", "anit", [("res://p12.gdshaderinc", R + "anit/p12.gdshaderinc")]); metin(g + "p12_uzak.gdshader", "anit", [("res://p12.gdshaderinc", R + "anit/p12.gdshaderinc")])
+    for a in ("tekfur", "blakherna", "khora", "pammakaristos", "pantokrator", "havariyun", "ayasofya", "galata_kulesi"): glb(k + a + ".glb", "anit", lambda n, a=a: n.endswith("_k1") or n.endswith("_k2") or (a == "blakherna" and n.endswith("_k0")))      # Blakherna sarayı topun 38 m arkasında: yakın kademesi de gerekir
+    for a in "abcd":
+        doku(k + "p12_%s_renk.webp" % a, "anit", boy=1024, kal=90); doku(k + "p12_%s_nrk.webp" % a, "anit", boy=1024, kal=84)
+    for a in "fg":
+        doku(k + "p12_%s_renk.webp" % a, "anit", boy=2048, kal=83); doku(k + "p12_%s_nrk.webp" % a, "anit", boy=2048, kal=82)
+    doku(k + "p12_leke.webp", "anit")
 # ---- Atölye: yan surlar
-glb(A + "/uzak_sur.glb", "sur", malz=False)
-for a in ("renk", "orm", "normal"): doku(A + "/uzak_sur_%s.jpg" % a, "sur", ad="uzak_sur_%s.webp" % a, nm=1 if a == "normal" else 2, kal=90)
+if al("atolye"):
+    glb(A + "/uzak_sur.glb", "sur", malz=False)
+    for a in ("renk", "orm", "normal"): doku(A + "/uzak_sur_%s.jpg" % a, "sur", ad="uzak_sur_%s.webp" % a, nm=1 if a == "normal" else 2, kal=90)
 top = sum(os.path.getsize(os.path.join(d, f)) for d, _, l in os.walk(H) for f in l)
 print("TOPLAM %.1f MB" % (top / 1e6))

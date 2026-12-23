@@ -20,6 +20,8 @@ uniform sampler2D ince_doku : hint_default_black, filter_linear_mipmap_anisotrop
 uniform float ince = 0.0;            // yakın taşın ince dokusu: iri doku yakında düz boya gibi kalıyordu (0: yok, öbür sahneler aynı)
 uniform float tugla_kis = 0.0;       // doygun tuğla kırmızısını toprağa çeker (0: yok)
 uniform float ince_boy = 0.9;        // dokunun bir karosu, m
+uniform float harc = 0.0;            // tuğlanın yüzüne derzden bulaşmış harç, is, birkaç kırık tuğla (0: yok; ince_doku ister)
+uniform float kemer = 0.0;           // 1: köşe rengi kopyanın rengi; COLOR.a tuğlanın solukluğu (0 taze, 1 solmuş toprak)
 varying vec3 d_p;
 varying vec3 d_n;
 varying vec3 is_l;
@@ -55,16 +57,34 @@ void fragment() {
 	vec3 o = texture(orm, UV).rgb;
 	vec3 a0 = texture(renk, UV).rgb * ton * mix(vec3(1.0), COLOR.rgb, kose);
 	vec3 nm = texture(kabart, UV).rgb;
+	vec3 d1 = vec3(0.0), d2 = vec3(0.0);
 	if (ince > 0.0) {
 		vec2 du = (d_n.y > max(d_n.x, d_n.z) ? d_p.xz : d_n.x > d_n.z ? d_p.zy + 0.37 : d_p.xy + 0.71) / ince_boy;
-		vec3 d1 = texture(ince_doku, du).rgb - 0.5, d2 = texture(ince_doku, vec2(du.y - du.x, du.x + du.y) * 0.283 + 0.13).rgb - 0.5;      // ikinci, 2,5 kat iri ve dönük okuma: karo tekrarı kırılır
+		d1 = texture(ince_doku, du).rgb - 0.5; d2 = texture(ince_doku, vec2(du.y - du.x, du.x + du.y) * 0.283 + 0.13).rgb - 0.5;      // ikinci, 2,5 kat iri ve dönük okuma: karo tekrarı kırılır
 		float g = d1.r * 1.15 + d2.r * 0.95;
 		a0 = clamp(a0 * (1.0 + ince * g * 1.5), vec3(0.0), vec3(1.0));
 		nm.xy = clamp(nm.xy + ince * (d1.gb * 0.75 + d2.gb * 0.45), vec2(0.0), vec2(1.0));
 	}
 	if (tugla_kis > 0.0) {
-		float kz = smoothstep(0.30, 0.62, (a0.r - max(a0.g, a0.b)) / max(a0.r, 0.05)) * tugla_kis;
+		float tk = smoothstep(0.30, 0.62, (a0.r - max(a0.g, a0.b)) / max(a0.r, 0.05));
+		float kz = tk * mix(tugla_kis, COLOR.a, kemer);
 		a0 = mix(a0, vec3(dot(a0, vec3(0.42, 0.40, 0.18))) * vec3(1.42, 0.92, 0.72), kz);
+		if (harc > 0.0) {
+			vec2 q = vec2(d_n.x > d_n.z ? d_p.z + 0.37 : d_p.x, d_p.y);
+			vec3 e1 = texture(ince_doku, q * vec2(0.55, 1.7) + 0.21).rgb - 0.5, e2 = texture(ince_doku, q * vec2(1.9, 3.1) + 0.67).rgb - 0.5;
+			float b = smoothstep(-0.03, 0.11, e1.r * 1.1 + e2.r * 0.5 + d1.r * 0.35);
+			a0 = mix(a0, a0 * vec3(0.66, 0.70, 0.76), tk * harc * smoothstep(0.02, 0.16, -e1.r - e2.g * 0.5));      // is ve kir
+			a0 = mix(a0, vec3(0.63, 0.55, 0.45) * (1.0 + 1.3 * d1.r), tk * harc * (0.10 + 0.58 * b));
+			// kırık: tuğlanın bir parçası düşmüş, yeri gölgede kalan harç
+			vec2 hc = floor(q / vec2(0.62, 0.42)), hf = q - (hc + 0.5) * vec2(0.62, 0.42);
+			float h1 = fract(sin(dot(hc, vec2(12.9898, 78.233))) * 43758.5453), h2 = fract(h1 * 57.31);
+			vec2 kd = (hf - (vec2(h2, fract(h2 * 31.7)) - 0.5) * vec2(0.34, 0.20)) / vec2(0.105, 0.062);
+			float ku = length(kd) + e2.r * 2.4 + d1.r * 1.2;
+			float kr = (1.0 - smoothstep(0.80, 0.96, ku)) * step(h1, 0.62) * tk * harc;
+			a0 = mix(a0, vec3(0.30, 0.24, 0.19) * (1.0 + 1.6 * d1.r) * mix(0.62, 1.25, smoothstep(0.5, -0.6, kd.y)), kr);
+			nm = mix(nm, vec3(0.5 + 0.8 * d1.g, 0.5 + 0.8 * d1.b, nm.z), kr);
+			o.g = mix(o.g, 0.95, kr);
+		}
 	}
 	vec3 a = dog(a0);
 	vec3 t;
@@ -120,6 +140,7 @@ void fragment() { ALBEDO = cik(dog(texture(renk, UV).rgb * kat) / poz); }
 """
 static var _kod := {}
 static var _hepsi: Array[WeakRef] = []
+static var _ekran: Array[WeakRef] = []      # yalnız poz ve kat alanlar (ekranı okuyan su, çarpan katman)
 static var _ort := {}
 static var _cevre: WeakRef
 static var _yer := Color("8a8272")
@@ -165,6 +186,14 @@ static func carpan(renk: Texture2D) -> ShaderMaterial:
 	return m
 
 
+## Kendi ışığı olan ama ekranla çarpışan/ekranı okuyan malzeme: yalnız `poz` ve `kat` (glow açıkken karenin saklandığı ¼'ün tersi)
+static func ekranla(m: ShaderMaterial) -> void:
+	_ekran.append(weakref(m))
+	for k: String in ["poz", "kat"]:
+		if _ort.has(k):
+			m.set_shader_parameter(k, _ort[k])
+
+
 ## Sahnenin göğünden ortam: yordamsal gökte üst/ufuk rengi, yoksa düz ortam rengi. `yer`: yerden/sudan seken ışığın rengi.
 static func ortam(e: Environment, yer := Color("8a8272"), golge := true) -> void:
 	_cevre = weakref(e)
@@ -207,3 +236,11 @@ static func tazele(e: Environment) -> void:
 			for a: String in _ort:
 				m.set_shader_parameter(a, _ort[a])
 	_hepsi = kalan
+	kalan = []
+	for w in _ekran:
+		var m := w.get_ref() as ShaderMaterial
+		if m != null:
+			kalan.append(w)
+			m.set_shader_parameter("poz", _ort["poz"])
+			m.set_shader_parameter("kat", _ort["kat"])
+	_ekran = kalan

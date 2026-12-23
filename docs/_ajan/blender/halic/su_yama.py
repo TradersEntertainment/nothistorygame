@@ -1,24 +1,35 @@
 #!/usr/bin/env python3
-"""su.gdshader'a 18B'nin iki eki (topla.py'den SONRA, bir kez): python3 su_yama.py [oyun kökü]
-1) duvar_kir: surun yansıması düz ve açık renk bir örtüydü ("çamur"). Su taştan koyu ve soğuk döner; göğe bakan dalga
-   yüzleri yansımayı yatay kısa çizgilerle böler, duvardan uzaklaştıkça çoğalır: mavi suya geçiş kesik bir sınır olmaz.
+"""su.gdshader'a 18B'nin ekleri (topla.py'den SONRA, bir kez): python3 su_yama.py [oyun kökü]
+Taban P8'in 30. turu (ayna yansıması, yeni köpük).
+1) ayna_ekran: P8'in ayna hesabı duvarın NERESİNE bakıldığını doğru buluyor, ama yüzünü formülle çiziyor (düz taş sırası).
+   Burada o nokta ekrana geri izdüşürülüp gerçek karenin rengi okunur: kemer, kapı, kule, diş ve üstündeki gök suya olduğu gibi
+   döner. Yansıyan ışın bakışla aynı düşey düzlemdedir, bu yüzden nokta hep ekranın aynı sütunundadır; ekranın üstüne taşan
+   örnekte P8'in formülü kalır. Kuleler duvardan 3,1 m önde ayrı kutu olarak kesilir.
 2) sur_ayak: köpük surun düzlemine göreydi, taş topuk 0,4–3,7 m önde olduğu için taşın altında kalıyordu. Topuğun, kulelerin
    ve iskelenin çevresine uzaklık alanıyla dantel köpük ve geri çekilen ikinci çizgi.
-3) orta_dalga: surun üstünden (5–20 m) bakınca yüzey tek renkti: dalganın göğe dönük yüzü açılır, öne dönük yüzü koyulur,
-   esintinin değdiği öbeklerde kısa ince köpük."""
+3) orta_dalga: surun üstünden (5–20 m) bakınca dalganın göğe dönük yüzü açılır, öne dönük yüzü koyulur."""
 import sys
 K = (sys.argv[1] if len(sys.argv) > 1 else ".") + "/assets/models/g/halic/gok/su.gdshader"
 s = open(K, encoding="utf-8").read()
-if "duvar_kir" in s: sys.exit("yama zaten var")
-def koy(a, b, once=False):
+if "ayna_ekran" in s: sys.exit("yama zaten var")
+
+
+def koy(a, b, once=False, yerine=False):
     global s
     assert s.count(a) == 1, (s.count(a), a[:70])
-    s = s.replace(a, b + a if once else a + b)
-koy("uniform float dalgacik = 1.0;", """uniform float duvar_kir = 0.0;         // sur yansımasını gören dalga yüzleri göğün parıltısıyla bölünür (0: düz ayna)
+    s = s.replace(a, b if yerine else (b + a if once else a + b))
+
+
+koy("uniform float dalgacik = 1.0;", """uniform float ayna_ekran = 0.0;        // surun yansıması: 1 karenin kendisinden okunur, 0 P8'in formülü
+uniform sampler2D ekran_doku : hint_screen_texture, filter_linear, repeat_disable;
+uniform float kat = 4.0;               // glow açıkken motor kareyi ¼ parlaklıkta saklar
 uniform float orta_dalga = 0.0;        // 5–20 m yüksekten bakışta dalga yüzlerinin açık-koyu karşıtlığı
 uniform vec4 sur_ayak = vec4(0.0);     // surun suya giren topuğu: x bir kulenin ekseni, y kule aralığı, z kulenin topuklu yarı eni, w perde topuğunun z'si (0: yok)
+uniform vec3 sur_kule = vec3(3.1, 3.1, 16.2);   // kulenin yarı eni, duvardan çıkıntısı, dişleriyle boyu (m)
 uniform vec4 sur_iskele = vec4(0.0);   // kapının iskelesi: x orta, y yarı en, z ön kenarın z'si (y 0: yok)
 """, True)
+
+# ---- 1) ayna
 koy("// Surun yansıması: düz duvarın ayna görüntüsü", """// Surun topuğuna yatay uzaklık (m); kulelerin ekseni perde topuğunun 0,4 m gerisinde
 float topuk_uz(vec2 p) {
 	float kx = abs(mod(p.x - sur_ayak.x + 0.5 * sur_ayak.y, sur_ayak.y) - 0.5 * sur_ayak.y); vec2 k = vec2(kx, abs(p.y - sur_ayak.w - 0.4)) - sur_ayak.z;
@@ -27,17 +38,47 @@ float topuk_uz(vec2 p) {
 	return d;
 }
 
+// Noktanın ekrandaki yeri (xy) ve ekranda olup olmadığı (z). Ekran dokusu yalnız fragment()'ta okunabilir: örnekler dizide taşınır
+vec3 ekran_yeri(vec3 h, mat4 gorus, mat4 izd) {
+	vec4 c = izd * (gorus * vec4(h, 1.0)); vec2 u = c.xy / max(c.w, 1e-3) * 0.5 + 0.5;
+	float ic = step(1e-3, c.w) * smoothstep(0.0, 0.03, 1.0 - u.y) * smoothstep(-0.002, 0.002, u.x) * smoothstep(-0.002, 0.002, 1.0 - u.x) * step(0.0, u.y);
+	return vec3(clamp(u, vec2(0.001), vec2(0.999)), ic);
+}
+
 """, True)
-koy("""			duvar = y4.a; y4.a = 0.0;
-			if (yakin_su""", """			if (duvar_kir > 0.0 && dv_i > 0.0) {
-				vec2 sn_ = normalize(kiyi_duvar.zw - kiyi_duvar.xy); vec2 pv = vec2(dot(yer.xz, sn_), dv_ay); float sn = smoothstep(0.05, 0.60, ayak);      // desenin ekseni surunki: bakışla dönmez
-				pv += vec2(1.0 * (w2.b - 0.5), 0.62 * (w1.b - 0.5) + 0.22 * (w2.b - 0.5) + 0.12 * tepe2 + 0.05 * tepe1);
-				float yz = vnoise(vec2(pv.x * 0.22 + t * 0.05, pv.y * 0.95 - t * 0.22)) * 0.36 + vnoise(vec2(pv.x * 0.55 + 9.0, pv.y * 2.6 + t * 0.40)) * 0.34 * (1.0 - 0.6 * sn) + vnoise(vec2(pv.x * 1.5 + 4.0, pv.y * 7.5 - t * 0.7)) * 0.30 * (1.0 - sn) + 0.25 * sn;
-				float py = mix(0.10, 0.58, smoothstep(1.5, 24.0, dv_ay)), gs = mix(0.13, 0.24, sn), ac = smoothstep(0.80 - 0.50 * py - gs, 0.80 - 0.50 * py + gs, yz + 0.07 * kir_a);
-				vec3 ko = y4.rgb * vec3(0.52, 0.60, 0.62);
-				y4.rgb = mix(y4.rgb, mix(ko, yan, ac * 0.80), duvar_kir * dv_i * clamp(y4.a, 0.0, 1.0));
-			}
+koy("vec4 duvar_yansi(vec3 yan, vec2 p, vec2 dy, float mu, float eg, float yana, float s, out float ay, out float ic) {",
+    "vec4 duvar_yansi(vec3 yan, vec2 p, vec2 dy, float mu, float eg, float yana, float s, float yz, mat4 gorus, mat4 izd, inout vec3 au[9], inout vec2 aw[9], out float ay, out float ic) {", yerine=True)
+koy("""	float gun_alan = smoothstep(-0.35, 0.65, -dot(dy, gunes_yon)), h0 = u * max(mu + 2.0 * eg, 0.0);
+	vec3 c0 = dog(kiyi_yansima.rgb) * vec3(0.90, 0.78, 0.56) * (0.75 + 1.15 * gun_alan), tp = vec3(0.0);""", """	if (ayna_ekran > 0.0) {      // kule kutusu: önce ön yüz, sonra bakana dönük yan yüz, yoksa perde
+		vec2 yd = normalize(dy + vec2(-dy.y, dy.x) * yana); float dn_ = abs(yd.x * n.y - yd.y * n.x), ds_ = dot(yd, n), s0 = dot(p - kiyi_duvar.xy, n), ek = sur_ayak.x - dot(kiyi_duvar.xy, n);
+		float up = ay / max(dn_, 1e-3), uo = (ay - sur_kule.y) / max(dn_, 1e-3), so = s0 + ds_ * uo - ek, kk = so - sur_ayak.y * floor(so / sur_ayak.y + 0.5), sy = ds_ < 0.0 ? -1.0 : 1.0; bool kl = false;
+		if (uo > 0.0) {
+			if (abs(kk) < sur_kule.x) { up = uo; kl = true; }
+			else { float ys = mod(-sy * kk - sur_kule.x, sur_ayak.y), us = uo + ys / max(abs(ds_), 1e-4); if (us < up) { up = us; kl = true; } }
+		}
+		ust = kl ? sur_kule.z : kiyi_boy + 0.7;
+		float yh = 0.35 + 0.02 * up * s; vec2 yn2 = vec2(-yd.y, yd.x);
+		for (int i = 0; i < 9; i++) {
+			float g = (float(i) - 4.0) * 0.50, sl = eg + s * g, mi = abs(mu + 2.0 * sl), h = up * mi;
+			aw[i] = vec2(exp(-0.5 * g * g) * max(mu + sl, 0.12 * mu), 1.0 - smoothstep(ust - yh, ust + yh + 8.0, h));      // duvarın hemen üstündeki gökte de gövde yeşili sızmaz
+			au[i] = ekran_yeri(vec3(p.x, yz, p.y) + vec3(yd.x, mi, yd.y) * (h < sur_kule.z + 0.5 ? up : 400.0) + vec3(yn2.x, 0.0, yn2.y) * (fract(float(i) * 0.618 + 0.2) - 0.5) * min(up * s * 0.55, 1.2), gorus, izd);
+		}
+		return vec4(0.0);
+	}
 """, True)
+koy("y4 = mix(y4, duvar_yansi(yan, yer.xz, -Vh, mu, ", "vec3 au_[9]; vec2 aw_[9]; vec4 dy4 = duvar_yansi(yan, yer.xz, -Vh, mu, ", yerine=True)
+koy("0.002 + mix(0.021, 0.040, min(streaks, 1.0)) * S, dv_ay, dv_i), dv_i);", """0.002 + mix(0.021, 0.040, min(streaks, 1.0)) * S, yer.y, VIEW_MATRIX, PROJECTION_MATRIX, au_, aw_, dv_ay, dv_i);
+				if (ayna_ekran > 0.0 && dv_i > 0.0) {
+					vec4 to_ = vec4(0.0); float tw_ = 0.0;
+					for (int i = 0; i < 9; i++) {
+						vec3 e_ = dog(min(textureLod(ekran_doku, au_[i].xy, 0.0).rgb * kat, vec3(1.0))) / poz;
+						to_ += vec4(mix(yan, e_, au_[i].z), aw_[i].y * au_[i].z) * aw_[i].x; tw_ += aw_[i].x;
+					}
+					dy4 = to_ / max(tw_, 1e-5) * vec4(1.0, 1.0, 1.0, dv_i);
+				}
+				y4 = mix(y4, dy4, dv_i);""", yerine=True)
+
+# ---- 2) topuk köpüğü
 koy("		if (dv_ay < 6.0) {      // sur dibi", """		if (sur_ayak.w > 0.0) {      // topuğa çarpan suyun danteli: eni değişir, arkasında geri çekilen ince ikinci çizgi
 			float tu = topuk_uz(world_pos.xz);
 			if (tu < 3.0) {
@@ -48,6 +89,8 @@ koy("		if (dv_ay < 6.0) {      // sur dibi", """		if (sur_ayak.w > 0.0) {      /
 			}
 		}
 """, True)
+
+# ---- 3) orta yükseklikten dalga yüzü
 koy("		kopuk = max(kopuk, akinti);\n", """		if (orta_dalga > 0.0 && firtina < 1.0) {
 			float od_ = orta_dalga * smoothstep(0.12, 0.34, V.y) * (1.0 - yuk) * (1.0 - firtina) * smoothstep(5.0, 14.0, uzak) * (1.0 - y4.a);
 			vec2 yo_ = normalize(Vh * 0.55 + vec2(0.423, 0.906) * 0.85); float ns = inversesqrt(0.5 * (A1 * A1 + A2 * A2 + A3 * A3));
@@ -57,7 +100,6 @@ koy("		kopuk = max(kopuk, akinti);\n", """		if (orta_dalga > 0.0 && firtina < 1.
 			float es = smoothstep(0.30, 0.68, vnoise(q / 13.0 + vec2(t * 0.02, 5.0)) * 0.62 + vnoise(q / 5.5 + 11.0) * 0.38);      // esinti öbeği
 			govde *= 1.0 + od_ * (0.30 * clamp(sg, -1.4, 1.8) + 0.24 * (es - 0.5)) * (0.55 + 0.75 * es);
 			F += od_ * (0.050 * smoothstep(0.35, 2.0, sg) * (0.45 + 0.9 * es) + 0.012 * es);
-			kopuk = max(kopuk, od_ * 0.42 * smoothstep(1.85, 2.5, sg + 0.9 * (es - 0.6)) * smoothstep(0.52, 0.74, dn) * smoothstep(0.55, 0.85, es));
 		}
 """, True)
 open(K, "w", encoding="utf-8").write(s); print("tamam")

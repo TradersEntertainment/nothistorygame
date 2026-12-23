@@ -28,6 +28,7 @@ uniform float streaks = 0.0;
 // ---- yeni (varsayılanları iyi görünür; IstGok.su() saat kipine göre doldurur)
 uniform sampler2D dalga_doku : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;   // RG eğim, B yükseklik, A köpük danteli
 uniform sampler2D leke_doku : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;    // R rüzgâr lekesi, G düz su çizgisi, B bulut gölgesi, A ince
+uniform sampler2D kopuk_doku : filter_linear_mipmap_anisotropic, repeat_enable, hint_default_black;  // fırtına köpüğü: R kalınlık (eşik = örtü payı), G kabarık/çukur ışık
 uniform sampler2D derinlik : hint_depth_texture, filter_nearest, repeat_disable;
 uniform vec4 gok_tepe : source_color = vec4(0.0, 0.0, 0.0, 0.0);      // tepedeki gök rengi; alfa 0: sky_tint'ten türetilir
 uniform vec4 kiyi_yansima : source_color = vec4(0.44, 0.42, 0.32, 1.0);   // suya düşen kıyı, duvar, gemi rengi
@@ -43,9 +44,12 @@ uniform vec4 engel[24];                // xy dünya x ve z, z yarıçap (m), w s
 uniform int cisim_say = 0;             // tekneler ve iskele tablası: kaç tanesi dolu (liste boşsa yansımalar derinlik tamponundan yoklanır)
 uniform vec4 cisim[8];                 // xy dünya x ve z, z doğrultu (rotation.y, radyan), w altının sudan yüksekliği (0: yüzen tekne; büyük: havada duran tabla)
 uniform vec4 cisim_boy[8];             // x yarı en, y yarı boy, z üst kenarın sudan yüksekliği, w çektiği su (m)
-uniform float duvar_kir = 0.0;         // sur yansımasını gören dalga yüzleri göğün parıltısıyla bölünür (0: düz ayna)
+uniform float ayna_ekran = 0.0;        // surun yansıması: 1 karenin kendisinden okunur, 0 P8'in formülü
+uniform sampler2D ekran_doku : hint_screen_texture, filter_linear, repeat_disable;
+uniform float kat = 4.0;               // glow açıkken motor kareyi ¼ parlaklıkta saklar
 uniform float orta_dalga = 0.0;        // 5–20 m yüksekten bakışta dalga yüzlerinin açık-koyu karşıtlığı
 uniform vec4 sur_ayak = vec4(0.0);     // surun suya giren topuğu: x bir kulenin ekseni, y kule aralığı, z kulenin topuklu yarı eni, w perde topuğunun z'si (0: yok)
+uniform vec3 sur_kule = vec3(3.1, 3.1, 16.2);   // kulenin yarı eni, duvardan çıkıntısı, dişleriyle boyu (m)
 uniform vec4 sur_iskele = vec4(0.0);   // kapının iskelesi: x orta, y yarı en, z ön kenarın z'si (y 0: yok)
 uniform float dalgacik = 1.0;          // dokudan gelen dalgaların dikliği
 uniform float dalga_olcek = 1.0;       // dokudan gelen dalgaların boyu (fırtınada büyür)
@@ -56,6 +60,9 @@ uniform float son = 1.0;                 // KARAR 2: 1 oyun (glow ya da adjustme
 uniform float yol_tavan = 1.3;          // yolun en parlak yeri (ışığın kaç katı): yükselirse ortası düzleşir
 uniform float berraklik = 1.5;         // dibin göründüğü derinlik, m
 uniform float kiyi_kopuk = 1.0;        // kazık, duvar ve kumsal çevresindeki ince köpük
+uniform float yol_orta = 0.45;        // ışık yolunun orta uzaklıktaki dolgunluğu (yüksek göz)
+uniform float yol_yakin = 1.0;        // yolun gözün dibindeki pullarının parlaklığı
+uniform float alan_guc = 0.0;         // 30-70 m'lik rüzgâr alanları: pürüzlülük ve ton birlikte değişir
 uniform float leke_guc = 1.0;          // rüzgâr lekelerinin karşıtlığı
 uniform float firtina = 0.0;           // 0 sakin … 1 çatlayan tepeler
 uniform float govde_isik = 0.25;       // suyun kendi renginin parlaklığı (deniz ışığın azını geri verir)
@@ -126,6 +133,14 @@ float parca(vec2 p, vec2 h, float en, float s, float sk, float pk) {
 	return o;
 }
 
+// yüksekten bakışta ışıltı: hücre başına tek nokta, kendi hızında yanıp söner (eğimin eş çizgilerine dizilip solucan gibi durmaz)
+float pul(vec2 p, vec2 c, float t, float ol) {
+	vec2 g = p / c; float sr = floor(g.y); g.x += 0.61 * sr + hash2(vec2(sr, 3.0)); vec2 i = vec2(floor(g.x), sr); float h = hash2(i), h2 = fract(h * 61.7), h3 = fract(h * 917.3);
+	if (fract(h * 37.9) > ol) { return 0.0; }
+	vec2 d = (fract(g) - 0.5 - (vec2(h2, h3) - 0.5) * vec2(0.30, 0.42)) / vec2(0.55 + 0.45 * h3, 0.70 + 0.30 * h2); d.y += 0.9 * (h - 0.5) * d.x + 0.8 * (h2 - 0.5) * d.x * d.x;
+	return (1.0 - smoothstep(0.04, 0.34, length(d))) * (0.30 + 0.70 * pow(0.5 + 0.5 * sin(t * (1.2 + 1.9 * h2) + h * 40.0), 0.6));
+}
+
 // kabarcıklar: hücre başına bir, m büyüdükçe çoğalır ve irileşir (hesaplı)
 float kabar(vec2 p, float m) {
 	float o = 0.0; vec2 i = floor(p - 0.5);
@@ -143,6 +158,17 @@ float kirisik(vec2 p, vec2 Vh, float en, float boy) {
 	for (int i = 0; i < 3; i++) { float a = 0.35 + float(i) * 1.0471976; vec2 n = vec2(cos(a), sin(a)); float k = abs(dot(n, Vh)); k *= k * k; k *= k; s += k * (vnoise(vec2(dot(p, n) / en, dot(p, vec2(-n.y, n.x)) / boy) + float(i) * 7.3) - 0.5); w += k * k; }
 	return s / sqrt(max(w, 1e-4));
 }
+
+// yağmur: hücre başına bir damla, halkası açılıp söner (hesaplı)
+float damla(vec2 p, float t) {
+	float o = 0.0;
+	for (int k = 0; k < 2; k++) { vec2 g = p / (k == 0 ? 0.62 : 0.41) + float(k) * 7.7, i = floor(g), f = fract(g) - 0.5; float h = hash2(i), z = fract(t * 1.3 + h * 7.0), h1 = hash2(i + floor(t * 1.3 + h * 7.0)); if (h1 > 0.6) { continue; }
+		float r = length(f - (vec2(h1, fract(h1 * 57.3)) - 0.3) * 0.5), R = 0.04 + 0.26 * z; o += (smoothstep(0.045, 0.0, abs(r - R)) - 0.12 * smoothstep(0.05, 0.0, abs(r - R + 0.06))) * (1.0 - z); }
+	return o;
+}
+
+// uzakta doku çözülmez: örtünün kendisi görünür
+float fb_uzak(float bz, float fe) { return 0.30 + 0.62 * bz; }
 
 // yumuşak hücre sınırı uzaklığı (F2 - F1), noktalar yavaşça gezinir: alttan bakışta yüzeyin mercek ağı
 float hucre(vec2 p, float t, out vec2 mrk) {      // mrk: en yakın hücre merkezine yön
@@ -172,18 +198,19 @@ vec2 waves_egim(vec2 p, float t) {
 }
 
 // fırtına dalgası: rüzgâra dik, uzun, sivri sırtlı sıra. Dönen: xy eğim (dünya), z yükseklik 0..1, w kırılan sırttaki köpük; iz sırtın arkasında kalan köpük
-vec4 sira(vec2 p, vec2 yon, float L, float H, float hiz, float s, float t, float ayak, inout float iz) {
+vec4 sira(vec2 p, vec2 yon, float L, float H, float hiz, float s, float t, float ayak, inout float iz, inout float gl) {
 	const float C = 0.66;                                            // sırtın yeri: arka yüz uzun ve yatık, ön yüz kısa ve dik
 	vec2 r = vec2(dot(p, yon) - hiz * t, dot(p, vec2(-yon.y, yon.x)));
 	float n0 = vnoise(vec2(r.y / (L * 1.9), r.x / (L * 4.0) + s)), n1 = vnoise(vec2((r.y + 1.0) / (L * 1.9), r.x / (L * 4.0) + s));
 	float f = r.x / L + (n0 - 0.5) * 1.5, k = floor(f), u = f - k, a = u < C ? u / C : (1.0 - u) / (1.0 - C);
 	float g = smoothstep(0.14, 0.60, vnoise(vec2(r.y / (L * 1.6) + k * 17.3, k * 3.7 + s)));      // her sırt sonlu uzunlukta: iki ucunda alçalır
 	float cz = 1.0 - smoothstep(L * 0.10, L * 0.42, ayak), m = H * g * cz, dh = 2.0 * a * m * (u < C ? 1.0 / C : -1.0 / (1.0 - C)) * smoothstep(0.0, 0.12, abs(u - C));
-	float ard = (C - u) * L, kr = smoothstep(0.40, 0.62, vnoise(vec2(r.y / (L * 0.42) + k * 5.1, s + k * 1.9 + t * 0.10))) * smoothstep(0.40, 0.85, g) * cz;      // yalnız yüksek yerde, parça parça kırılır
+	float ard = (C - u) * L, kr = smoothstep(0.40, 0.62, vnoise(vec2(r.y / (L * 0.33) + k * 5.1, s + k * 1.9 + t * 0.10))) * smoothstep(0.40, 0.85, g) * cz;      // yalnız yüksek yerde, parça parça kırılır
 	float et = (vnoise(vec2(r.y / (L * 0.055), k * 2.3 + s + t * 0.35)) - 0.35) * L * 0.075;                  // köpüğün ön kenarı dil dil dökülür
 	float kop = kr * smoothstep(L * 0.17, 0.0, max(-ard, 0.0) - et) * exp(-max(ard, 0.0) / (L * 0.080));
-	kop = max(kop, 0.62 * smoothstep(0.22, 0.60, g) * cz * exp(-kare((ard - L * 0.004) / (L * 0.016 + ayak * 0.8))) * smoothstep(0.34, 0.58, vnoise(vec2(r.y / (L * 0.11) + 3.0, k * 4.1 + s)) * 0.6 + vnoise(vec2(r.y / (L * 0.030), k + s + t * 0.3)) * 0.4));      // kırılmayan sırtta da kesik kesik ince köpük dudağı
-	iz = max(iz, ard > 0.0 ? kr * exp(-ard / (L * 0.24)) * smoothstep(0.0, L * 0.03, ard) * smoothstep(0.42, 0.72, vnoise(vec2(r.x / (L * 0.20), r.y / (L * 0.030) + s)) * 0.65 + vnoise(vec2(r.x / (L * 0.08), r.y / (L * 0.013))) * 0.35) : 0.0);      // rüzgâr boyunca tel tel uzar
+	kop = max(kop, 0.52 * step(10.0, L) * smoothstep(0.22, 0.60, g) * cz * exp(-kare((ard - L * 0.004) / (L * 0.016 + ayak * 0.8))) * smoothstep(0.44, 0.64, vnoise(vec2(r.y / (L * 0.11) + 3.0, k * 4.1 + s)) * 0.6 + vnoise(vec2(r.y / (L * 0.030), k + s + t * 0.3)) * 0.4));      // kırılmayan sırtta da kesik kesik ince köpük dudağı
+	iz = max(iz, ard > 0.0 ? kr * exp(-ard / (L * 0.15)) * smoothstep(0.0, L * 0.03, ard) * smoothstep(0.42, 0.72, vnoise(vec2(r.x / (L * 0.17), r.y / (L * 0.060) + s)) * 0.65 + vnoise(vec2(r.x / (L * 0.07), r.y / (L * 0.026))) * 0.35) * smoothstep(0.30, 0.85, kr) : 0.0);      // rüzgâr boyunca tel tel uzar
+	gl = max(gl, ard < 0.0 ? kr * (0.72 * smoothstep(-L * 0.20, -L * 0.015, ard) + 0.45 * smoothstep(-L * 0.075, -L * 0.030, ard)) * (1.0 - kop) : 0.0);      // kırılan sırtın önüne düşen gölge
 	return vec4(yon * dh / L + vec2(-yon.y, yon.x) * dh * 1.5 * (n1 - n0), a * a * g * cz, kop);
 }
 
@@ -275,6 +302,15 @@ vec4 yokla_arka(sampler2D dr, vec3 yan, vec3 yer, vec3 Rp, float duz, float kir,
 	return vec4(mix(yan, c, v), v * (1.0 - uzk));
 }
 
+// Sur yüzü (hesaplı): 52 cm'lik taş sıraları, her taş kendi tonunda, derzler koyu, tuğla hatılı. yay: o noktada yansımanın dikine dağılımı, m
+vec3 duvar_tas(float x, float h, float yay) {
+	float sr = floor(h / 0.52), fy = h / 0.52 - sr, xs = x / 0.86 + fract(sr * 0.618) + 0.21 * mod(sr, 3.0), ix = floor(xs), fx = xs - ix, t = mix(hash2(vec2(ix + sr * 37.0, sr * 19.0 + ix * 0.5) + 5.0), hash2(vec2(ix + sign(fx - 0.5) + sr * 37.0, sr * 19.0 + (ix + sign(fx - 0.5)) * 0.5) + 5.0), 0.5 * smoothstep(0.22, 0.50, abs(fx - 0.5))), net = 1.0 - smoothstep(0.20, 1.10, yay);
+	vec3 c = mix(vec3(0.86, 0.90, 0.98), vec3(1.05, 1.0, 0.90), fract(t * 7.3)) * mix(1.0, mix(0.70, 1.24, t), 0.35 + 0.65 * net);
+	c *= 1.0 - 0.24 * net * max(1.0 - smoothstep(0.03, 0.11, min(fy, 1.0 - fy)), 1.0 - smoothstep(0.02, 0.08, min(fx, 1.0 - fx)));
+	if (kiyi_kusak.y > 0.0) { float ks = kiyi_kusak.x + 0.22 + kiyi_kusak.y * clamp(floor((h - kiyi_kusak.x - 0.22) / kiyi_kusak.y + 0.5), 0.0, 1.0); c = mix(c, vec3(0.66, 0.44, 0.17), (1.0 - smoothstep(0.17, 0.30, abs(h - ks))) * mix(0.75, 0.92, net)); }
+	return c * mix(vec3(0.34, 0.42, 0.26), vec3(1.0), smoothstep(0.05, 0.75, h));      // su kenarında yosunlu ıslak taş
+}
+
 // Surun topuğuna yatay uzaklık (m); kulelerin ekseni perde topuğunun 0,4 m gerisinde
 float topuk_uz(vec2 p) {
 	float kx = abs(mod(p.x - sur_ayak.x + 0.5 * sur_ayak.y, sur_ayak.y) - 0.5 * sur_ayak.y); vec2 k = vec2(kx, abs(p.y - sur_ayak.w - 0.4)) - sur_ayak.z;
@@ -283,61 +319,88 @@ float topuk_uz(vec2 p) {
 	return d;
 }
 
+// Noktanın ekrandaki yeri (xy) ve ekranda olup olmadığı (z). Ekran dokusu yalnız fragment()'ta okunabilir: örnekler dizide taşınır
+vec3 ekran_yeri(vec3 h, mat4 gorus, mat4 izd) {
+	vec4 c = izd * (gorus * vec4(h, 1.0)); vec2 u = c.xy / max(c.w, 1e-3) * 0.5 + 0.5;
+	float ic = step(1e-3, c.w) * smoothstep(0.0, 0.03, 1.0 - u.y) * smoothstep(-0.002, 0.002, u.x) * smoothstep(-0.002, 0.002, 1.0 - u.x) * step(0.0, u.y);
+	return vec3(clamp(u, vec2(0.001), vec2(0.999)), ic);
+}
+
 // Surun yansıması: düz duvarın ayna görüntüsü, dalga eğiminin yedi örneğiyle dikine dağılır (doku okuması yok).
 // dy yansıyan ışının yatay yönü, mu eğimi, eg çözülen dalga eğimi, s çözülemeyen eğimin yayılımı. Dönen: renk ve örtme; ay: duvar dibine uzaklık (m)
-vec4 duvar_yansi(vec3 yan, vec2 p, vec2 dy, float mu, float eg, float yana, float s, out float ay, out float ic) {
+vec4 duvar_yansi(vec3 yan, vec2 p, vec2 dy, float mu, float eg, float yana, float s, float yz, mat4 gorus, mat4 izd, inout vec3 au[9], inout vec2 aw[9], out float ay, out float ic) {
 	vec2 d = kiyi_duvar.zw - kiyi_duvar.xy; float L = length(d); vec2 n = d / max(L, 1e-3), r = kiyi_duvar.xy - p; float kes = dy.x * n.y - dy.y * n.x;
 	ay = abs(r.x * n.y - r.y * n.x); float u = (r.x * n.y - r.y * n.x) / (abs(kes) < 1e-4 ? 1e-4 : kes), x = dot(p + dy * u - kiyi_duvar.xy, n) + yana * u;
 	ic = step(0.0, u) * smoothstep(-0.5, 0.5, x) * smoothstep(-0.5, 0.5, L - x) * (1.0 - smoothstep(140.0, 220.0, u)); if (ic <= 0.0) { return vec4(yan, 0.0); }
-	float ust = kiyi_boy; if (kiyi_mazgal.x > 0.0) { float m = abs(fract(x / kiyi_mazgal.x) - 0.5) * 2.0; ust -= kiyi_mazgal.z * smoothstep(kiyi_mazgal.y - 0.10, kiyi_mazgal.y + 0.10, m); }
-	float gun_alan = smoothstep(-0.35, 0.65, -dot(dy, gunes_yon)), h0 = u * max(mu + 2.0 * eg, 0.0);
-	float ds = vnoise(vec2(x / 1.05, h0 / 0.60)) * 0.6 + vnoise(vec2(x / 3.4 + 5.0, h0 / 1.6)) * 0.4;      // iri taşların ton farkı
-	vec3 c0 = dog(kiyi_yansima.rgb) * vec3(0.88, 0.70, 0.44) * (0.75 + 1.15 * gun_alan) * (0.62 + 0.76 * ds), tp = vec3(0.0); float w = 0.0, v = 0.0;
-	for (int i = -3; i <= 3; i++) {
-		float g = float(i) * 0.62, sl = eg + s * g, h = u * abs(mu + 2.0 * sl), wi = exp(-0.5 * g * g) * max(mu + sl, 0.12 * mu), yh = 0.05 + 0.02 * u * s, ic1 = 1.0 - smoothstep(ust - yh, ust + yh, h);
-		vec3 c = c0 * mix(vec3(0.34, 0.42, 0.30), vec3(1.0), smoothstep(0.25, 1.05, h));      // su kenarında yosunlu ıslak taş
-		if (kiyi_kusak.y > 0.0) { float ks = kiyi_kusak.x + kiyi_kusak.y * clamp(floor((h - kiyi_kusak.x) / kiyi_kusak.y + 0.5), 0.0, 3.0); c *= mix(vec3(1.0), vec3(0.50, 0.34, 0.27), 1.0 - smoothstep(0.17, 0.32, abs(h - ks))); }
-		tp += c * wi * ic1; v += wi * ic1; w += wi;
+	float ust = kiyi_boy; if (kiyi_mazgal.x > 0.0) { float m = abs(fract(x / kiyi_mazgal.x) - 0.5) * 2.0; ust -= kiyi_mazgal.z * smoothstep(kiyi_mazgal.y - 0.12, kiyi_mazgal.y + 0.12, m); }
+	if (ayna_ekran > 0.0) {      // kule kutusu: önce ön yüz, sonra bakana dönük yan yüz, yoksa perde
+		vec2 yd = normalize(dy + vec2(-dy.y, dy.x) * yana); float dn_ = abs(yd.x * n.y - yd.y * n.x), ds_ = dot(yd, n), s0 = dot(p - kiyi_duvar.xy, n), ek = sur_ayak.x - dot(kiyi_duvar.xy, n);
+		float up = ay / max(dn_, 1e-3), uo = (ay - sur_kule.y) / max(dn_, 1e-3), so = s0 + ds_ * uo - ek, kk = so - sur_ayak.y * floor(so / sur_ayak.y + 0.5), sy = ds_ < 0.0 ? -1.0 : 1.0; bool kl = false;
+		if (uo > 0.0) {
+			if (abs(kk) < sur_kule.x) { up = uo; kl = true; }
+			else { float ys = mod(-sy * kk - sur_kule.x, sur_ayak.y), us = uo + ys / max(abs(ds_), 1e-4); if (us < up) { up = us; kl = true; } }
+		}
+		ust = kl ? sur_kule.z : kiyi_boy + 0.7;
+		float yh = 0.35 + 0.02 * up * s; vec2 yn2 = vec2(-yd.y, yd.x);
+		for (int i = 0; i < 9; i++) {
+			float g = (float(i) - 4.0) * 0.50, sl = eg + s * g, mi = abs(mu + 2.0 * sl), h = up * mi;
+			aw[i] = vec2(exp(-0.5 * g * g) * max(mu + sl, 0.12 * mu), 1.0 - smoothstep(ust - yh, ust + yh + 8.0, h));      // duvarın hemen üstündeki gökte de gövde yeşili sızmaz
+			au[i] = ekran_yeri(vec3(p.x, yz, p.y) + vec3(yd.x, mi, yd.y) * (h < sur_kule.z + 0.5 ? up : 400.0) + vec3(yn2.x, 0.0, yn2.y) * (fract(float(i) * 0.618 + 0.2) - 0.5) * min(up * s * 0.55, 1.2), gorus, izd);
+		}
+		return vec4(0.0);
 	}
-	v /= max(w, 1e-5); tp /= max(w, 1e-5); return vec4(tp + yan * (1.0 - v), v * ic);
+	float gun_alan = smoothstep(-0.35, 0.65, -dot(dy, gunes_yon)), h0 = u * max(mu + 2.0 * eg, 0.0);
+	vec3 c0 = dog(kiyi_yansima.rgb) * vec3(0.90, 0.78, 0.56) * (0.75 + 1.15 * gun_alan), tp = vec3(0.0); float w = 0.0, v = 0.0, yh = 0.05 + 0.02 * u * s, dy_ = 1.24 * u * s;
+	for (int i = -3; i <= 3; i++) {
+		float g = float(i) * 0.62, sl = eg + s * g, h = u * abs(mu + 2.0 * sl), wi = exp(-0.5 * g * g) * max(mu + sl, 0.12 * mu), ic1 = 1.0 - smoothstep(ust - yh, ust + yh, h);
+		tp += c0 * duvar_tas(x, h, dy_) * wi * ic1; v += wi * ic1; w += wi;
+	}
+	v /= max(w, 1e-5); tp /= max(w, 1e-5);
+	// uca doğru dalga yüzleri duvarı yatay dillere böler; aralarında suyun koyusu görünür, açık mavi gök değil
+	float uc = smoothstep(0.55, 1.0, h0 / ust), dl_ = 0.5 + 0.50 * kirisik(p, dy, 0.34, 1.9) + 0.58 * kirisik(p + 7.0, dy, 0.13, 0.9) + 0.6 * eg, kr = mix(1.0, smoothstep(uc * 0.50 - 0.16, uc * 0.50 + 0.16, dl_), smoothstep(0.0, 0.3, uc));
+	tp = mix(yan * vec3(0.36, 0.47, 0.46) * v, tp, kr * mix(1.0, 0.55, uc) * (1.0 - 0.10 * min(streaks, 1.0)));
+	v *= 1.0 - 0.45 * uc; tp *= 1.0 - 0.45 * uc;
+	yan = mix(yan, dot(yan, vec3(0.30, 0.55, 0.15)) * vec3(0.52, 0.98, 1.22), 0.55 * smoothstep(0.55, 1.0, h0 / ust) * (1.0 - smoothstep(1.4, 2.6, h0 / ust)));      // yansımanın bittiği yerde gök birden doygun maviye sıçramaz
+	return vec4(tp + yan * (1.0 - v), v * ic);
 }
 
 // Listedeki ayak, tekne ve tablanın yansıması: ışın–silindir, ışın–elips, ışın–kutu kesişimi (doku okuması yok, kırıntılanmaz).
 // p yüzey noktası, dy yansıyan ışının yatay yönü, tn eğimi (yükselme / yatay), sd yana sapması, ps pikselin metre boyu. Dönen: x örtme, y vurduğu yükseklik ya da derinlik (m), z su çizgisine yakınlık, w yelken payı. ayk: ayakların payı (uzakta 0: döngü atlanır)
 vec4 liste_yansi(vec2 p, vec2 dy, float tn, float sd, float ps, bool alttan, float ayk, out float gol) {      // gol: teknenin suya düşen yumuşak gölgesi (motorun gölge haritası oraya yetişmeyince)
 	gol = 0.0;
-	float o = 0.0, yk = 0.0, tem = 0.0, ylk = 0.0; vec2 dn = vec2(-dy.y, dy.x);
+	float o = 0.0, yk = 0.0, tem = 0.0, ylk = 0.0, uz_ = 1e3; vec2 dn = vec2(-dy.y, dy.x);
 	for (int i = 0; i < (ayk > 0.0 ? min(engel_say, 24) : 0); i++) {
 		float R = engel[i].z, H = alttan ? 3.2 : engel[i].w; if (H <= 0.0) { continue; }
-		vec2 r = engel[i].xy - p; float b = dot(r, dy); tem = max(tem, exp(-max(length(r) - R, 0.0) / (alttan ? 0.013 : 0.055 + 0.9 * max(ps - 0.03, 0.0))) * ayk);
+		vec2 r = engel[i].xy - p; float b = dot(r, dy); tem = max(tem, exp(-max(length(r) - R, 0.0) / (alttan ? 0.030 : 0.055 + 0.9 * max(ps - 0.03, 0.0))) * ayk);
 		if (b < 0.0) { continue; }
-		float h = max(b - R, 0.0) * tn, e = abs(dot(r, dn) + sd * b * (alttan ? smoothstep(0.02, 0.55, h) : 1.0)), ym = alttan ? 0.35 * ps + 0.001 + 0.055 * h : ps + 0.008 + 0.05 * h;
-		float v = (1.0 - smoothstep(R - ym, R + ym, e)) * (1.0 - smoothstep(H * 0.70, H * 1.10, h)) * (alttan ? mix(0.92, 0.10, smoothstep(0.05, 1.5, h)) : 1.0) * ayk;
-		if (v > o) { o = v; yk = alttan ? h : 0.10 + 0.25 * h; ylk = -1.0; }      // -1: ayak
+		float h = max(b - R, 0.0) * tn, e = abs(dot(r, dn) + (alttan ? sd * b * 0.9 * smoothstep(0.12, 1.40, h) + R * (1.5 * (vnoise(p * 3.1 + float(i)) - 0.5) + 1.1 * (vnoise(p * 8.7 + 5.0) - 0.5)) * smoothstep(0.10, 1.3, h) : sd * b)), ym = alttan ? 0.35 * ps + 0.001 + 0.080 * h : ps + 0.008 + 0.05 * h;
+		float v = (1.0 - smoothstep(R - ym, R + ym, e)) * (1.0 - smoothstep(H * 0.70, H * 1.10, h)) * (alttan ? mix(1.0, 0.34, smoothstep(3.0, 11.0, length(r) + ps * 60.0)) * 0.92 * exp(-h * 0.38) * mix(1.0, 0.58 + 0.54 * smoothstep(0.28, 0.68, vnoise(p * 7.0 + sd * 3.0) * 0.6 + vnoise(p * 17.0 + 3.0) * 0.4), smoothstep(0.25, 1.70, h)) : 1.0) * ayk;
+		if (v > o) { o = v; yk = alttan ? h : 0.10 + 0.25 * h; ylk = -1.0; uz_ = b; }      // -1: ayak
 	}
 	for (int i = 0; i < min(cisim_say, 8); i++) {
-		vec4 c = cisim[i], k = cisim_boy[i]; if (alttan) { k.xy *= vec2(1.04, 1.075); } vec2 cs = vec2(cos(c.z), sin(c.z)), r = c.xy - p; float dk = length(r), yel = c.w <= 0.05 && k.z > 1.5 ? k.z : 0.0; if (yel > 0.0) { k.z = 0.62; } if (dk > mix(40.0, 130.0, step(0.05, ps)) || (alttan && c.w > 0.05)) { continue; }
+		vec4 c = cisim[i], k = cisim_boy[i]; if (alttan) { k.xy *= vec2(1.04, 1.045); } vec2 cs = vec2(cos(c.z), sin(c.z)), r = c.xy - p; float dk = length(r), yel = c.w <= 0.05 && k.z > 1.5 ? k.z : 0.0; if (yel > 0.0) { k.z = 0.62; } if (dk > mix(40.0, 130.0, step(0.05, ps)) || (alttan && c.w > 0.05)) { continue; }
 		vec2 a = vec2(r.x * cs.x - r.y * cs.y, r.x * cs.y + r.y * cs.x) / k.xy, b = vec2(dy.x * cs.x - dy.y * cs.y, dy.x * cs.y + dy.y * cs.x) / k.xy;
-		float v = 0.0, h = 0.0;
+		float v = 0.0, h = 0.0; bool on = false;
 		if (c.w <= 0.05) {      // yüzen gövde: elips
 			float bb = max(dot(b, b), 1e-5), tc = dot(a, b) / bb, bir = 1.0 / (k.x * k.y * sqrt(bb));      // bir: yana bir metre kayınca birim uzaklık ne kadar değişir
-			float yn = (a.x * b.y - a.y * b.x) / sqrt(bb) + (alttan ? 3.0 : 1.0) * sd * max(tc, 0.0) * bir, m = abs(yn), te = tc - sqrt(max(1.0 - m * m, 0.0) / bb);
+			float yn = (a.x * b.y - a.y * b.x) / sqrt(bb) + (alttan ? 4.6 : 1.0) * sd * max(tc, 0.0) * bir, m = abs(yn), te = tc - sqrt(max(1.0 - m * m, 0.0) / bb);
 			if (!alttan) { vec2 rg = r - gunes_yon * (k.z * 2.6 + 0.25); gol = max(gol, 1.0 - smoothstep(0.72, 1.22, length(vec2(rg.x * cs.x - rg.y * cs.y, rg.x * cs.y + rg.y * cs.x) / (k.xy + vec2(0.12, 0.0))))); }
+			if (alttan) { float mr0 = abs(a.x) + a.y * a.y; tem = max(tem, 0.56 * exp(-kare((mr0 - 1.05) * k.x / 0.100)) * smoothstep(1.10, 0.86, abs(a.y))); }
 			if (!alttan) { tem = max(tem, abs(a.y) < 1.03 ? smoothstep(1.03, 0.82, abs(a.y)) * exp(-abs(abs(a.x) + a.y * a.y - 1.0) * k.x / (alttan ? 0.020 : 0.045 + 2.6 * max(ps - 0.03, 0.0))) : 0.0); }      // su kesiti mercek biçimli: |x| = 1 - y²
-			h = max(te, 0.0) * tn; float u = clamp(abs(a.y - b.y * te), 0.0, 1.0), H = alttan ? k.w : k.z + 0.30 * u * u, ym = (ps + 0.01 + (alttan ? 0.030 + 0.55 * h : 0.05 * h)) * bir;
+			on = te < uz_ && uz_ < 1e2; h = max(te, 0.0) * tn; float u = clamp(abs(a.y - b.y * te), 0.0, 1.0), H = alttan ? k.w : k.z + 0.30 * u * u, ym = (ps + 0.01 + (alttan ? 0.016 + 0.42 * h : 0.05 * h)) * bir;
 			if (yel > 0.0 && abs(b.x) > 1e-4 && !alttan) {      // yelken: teknenin boyunca duran, yukarı doğru daralan üçgen
-				float ty = a.x / b.x, hs = ty * tn, uy_ = (a.y - b.y * ty) + sd * ty / k.y, en = 0.80 * (1.0 - hs / yel), yy = (ps * 1.5 + 0.05) / k.y;
-				float vs = ty > 0.0 && hs > 0.0 ? smoothstep(-yy, yy, en - abs(uy_ - 0.10)) * smoothstep(0.7, 1.2, hs) * mix(1.0, 0.62, hs / yel) : 0.0; if (vs > o) { o = vs; yk = hs; ylk = 1.0; }
+				float ty = a.x / b.x, hs = ty * tn, uy_ = (a.y - b.y * ty) + sd * ty / k.y, en = 0.80 * (1.0 - hs / yel), yy = (ps * 2.2 + 0.05 + 0.11 * hs) / k.y;
+				float vs = ty > 0.0 && hs > 0.0 ? smoothstep(-yy, yy, en - abs(uy_ - 0.10)) * smoothstep(0.35, 0.80, hs) * mix(0.95, 0.20, smoothstep(0.0, 1.0, hs / yel)) : 0.0; if (vs > o) { o = vs; yk = hs; ylk = 1.0; }
 			}
 			v = tc > 0.0 ? (1.0 - smoothstep(1.0 - ym, 1.0 + ym, m)) * (1.0 - smoothstep(H * (alttan ? 0.02 : 0.78), H * 1.12, h) * (alttan ? 0.88 : 1.0)) : 0.0;
-			if (alttan) { float on_ = smoothstep(-0.30, 0.20, dot(a, b) / max(length(a) * length(b), 1e-4)), mr_ = abs(a.x) + a.y * a.y, ic_ = 0.88 * (1.0 - smoothstep(0.98, mix(1.02, 1.22, on_), mr_)); v *= mix(1.0 - smoothstep(0.98, 1.03, mr_), 1.0, on_); if (ic_ > v) { v = ic_; h = 0.02; } }      // gövdenin hemen çevresi hep kapalı: su çizgisiyle ters görüntü arasında yarık kalmaz
+			if (alttan) { float on_ = smoothstep(-0.30, 0.20, dot(a, b) / max(length(a) * length(b), 1e-4)), mr_ = abs(a.x) + a.y * a.y, ic_ = 0.88 * (1.0 - smoothstep(0.98, mix(1.02, 1.22, on_), mr_)); v *= mix(1.0 - smoothstep(0.98, 1.03, mr_), 1.0, on_); if (ic_ > v) { v = ic_; h = 0.02; } v *= mix(1.0, 0.58, smoothstep(0.03, 0.40, h)); }      // gövdenin hemen çevresi hep kapalı: su çizgisiyle ters görüntü arasında yarık kalmaz
 		} else {                 // havada duran tabla: kutu
 			vec2 bi = 1.0 / mix(b, vec2(1e-4), lessThan(abs(b), vec2(1e-4))), t1 = (a - 1.0) * bi, t2 = (a + 1.0) * bi, tl = min(t1, t2), tu = max(t1, t2);
 			float gi = max(max(tl.x, tl.y), 0.0), ck = min(tu.x, tu.y), ym = ps + 0.03 + 0.05 * c.w + gi * 0.022;
-			v = smoothstep(0.0, 0.25, ck - gi) * smoothstep(-ym, ym, ck * tn - c.w) * smoothstep(-ym, ym, k.z - gi * tn); h = 0.46;      // tablanın altı: ayaklardan bir ton açık, ayaklar içinde koyu şerit okunur
+			v = smoothstep(0.0, 0.25, ck - gi) * smoothstep(-ym, ym, ck * tn - c.w) * smoothstep(-ym, ym, k.z - gi * tn); h = 0.30;      // tablanın altı: ayaklardan bir ton açık, ayaklar içinde koyu şerit okunur
 			v *= 0.86; if (o > 0.25) { v = max(v - o, 0.0) + o * 0.0; if (v < 0.30) { v = 0.0; } }
 		}
-		if (v > o) { o = v; yk = h; ylk = 0.0; }
+		if (v > o || (on && v > 0.5)) { o = v; yk = h; ylk = 0.0; }      // tekne kazığın önündeyse kazığın yansımasını örter
 	}
 	return vec4(o, yk, tem, ylk);
 }
@@ -378,6 +441,7 @@ void fragment() {
 	vec2 lu = cevir(q, vec2(0.906, 0.423)) / 620.0 + t * vec2(0.0011, 0.0004), lux = dFdx(lu), luy = dFdy(lu), ld = (world_pos.xz - cam.xz) * 0.1;
 	vec4 lk = yakin_su ? clamp(v_lk0 + v_lkx * ld.x + v_lkz * ld.y, vec4(0.0), vec4(1.0)) : textureGrad(leke_doku, lu, lux, luy);
 	float ruzgar = mix(1.0, mix(0.26, 1.20, smoothstep(0.22, 0.80, lk.r)), leke_guc * (1.0 - 0.6 * firtina));
+	float alan = 0.0; if (alan_guc > 0.0) { vec2 qa = cevir(q, vec2(0.906, 0.423)); alan = (smoothstep(0.30, 0.72, vnoise(qa / vec2(74.0, 31.0) + 5.0) * 0.68 + vnoise(qa / vec2(27.0, 10.0) + (qa.x * 0.004)) * 0.32) - 0.5) * alan_guc * (1.0 - firtina); ruzgar *= 1.0 + 0.9 * alan; }      // geniş rüzgâr alanı: pürüzlülük ve ton birlikte değişir
 	ruzgar *= 1.0 - 0.55 * lk.g * leke_guc * (1.0 - firtina);
 
 	// ---- dokudan üç ölçek dalga (aynı tayfın ardışık parçaları); her biri başka yöne, kendi dalga hızıyla kayar
@@ -401,12 +465,14 @@ void fragment() {
 	// geniş dalga: köşe dalgasının eğimi; uzakta düz çizgilere dönmesin diye bükülür ve sönümlenir
 	vec3 cd = vec3(world_pos.xz - cam.xz, 0.0);
 	float yakin_k = mix(0.12, 1.0, smoothstep(calm_inner, calm_outer, length(cd.xy)));
-	vec2 genis = waves_egim(world_pos.xz + e1 * 5.0 + (lk.rb - 0.5) * 30.0, t) * wave_height * yakin_k * (1.0 - smoothstep(60.0, 420.0, uzak));
-	vec4 fs = vec4(0.0); float fs_iz = 0.0;      // fırtına sıraları: eğim, yükseklik, köpük
+	vec2 genis = waves_egim(world_pos.xz + e1 * 5.0 + (lk.rb - 0.5) * 30.0, t) * wave_height * yakin_k * (1.0 - smoothstep(60.0, 420.0, uzak)) * (1.0 - 0.62 * smoothstep(20.0, 45.0, cam.y - yer.y) * smoothstep(60.0, 170.0, uzak));
+	vec4 fs = vec4(0.0); float fs_iz = 0.0, fs_gl = 0.0, fs_g3 = 0.0;      // fırtına sıraları: eğim, yükseklik, köpük
 	if (firtina > 0.0 && FRONT_FACING) {
-		vec2 fp = world_pos.xz - flow * t; fp += (vec2(vnoise(fp * 0.16), vnoise(fp * 0.16 + 19.0)) - 0.5) * 3.2 + (vec2(vnoise(fp * 0.61 + 5.0), vnoise(fp * 0.61 + 31.0)) - 0.5) * 0.65;      // sırt çizgisi yumuşak bükülür (doku eğimiyle bükülünce kendi üstüne katlanıp tırtıklanıyordu)
-		vec4 f1 = sira(fp, vec2(0.423, 0.906), 29.0, 3.3, 4.8, 3.1, t, ayak, fs_iz), f2 = sira(fp, vec2(0.052, 0.999), 14.0, 1.45, 3.3, 11.7, t, ayak, fs_iz), f3 = sira(fp, vec2(0.755, 0.656), 7.0, 0.56, 2.4, 23.9, t, ayak, fs_iz);
-		f2.w *= 1.0 - 0.75 * smoothstep(120.0, 260.0, uzak); f3.w *= 1.0 - smoothstep(55.0, 130.0, uzak); fs = vec4(f1.xy + f2.xy + f3.xy, f1.z * 0.55 + f2.z * 0.32 + f3.z * 0.20, max(f1.w, max(f2.w, f3.w * 0.8))) * firtina; fs_iz *= firtina;
+		vec2 fp = world_pos.xz - flow * t; fp += (vec2(vnoise(fp * 0.041 + 2.0), vnoise(fp * 0.041 + 40.0)) - 0.5) * 10.0;      // sırtlar koşut şerit değil: yönleri ±20° oynar
+		fp += (vec2(vnoise(fp * 0.16), vnoise(fp * 0.16 + 19.0)) - 0.5) * 3.2 + (vec2(vnoise(fp * 0.61 + 5.0), vnoise(fp * 0.61 + 31.0)) - 0.5) * 0.65;      // sırt çizgisi yumuşak bükülür (doku eğimiyle bükülünce kendi üstüne katlanıp tırtıklanıyordu)
+		vec4 f1 = sira(fp, vec2(0.423, 0.906), 29.0, 3.3, 4.8, 3.1, t, ayak, fs_iz, fs_gl), f2 = sira(fp, vec2(0.259, 0.966), 14.0, 1.45, 3.3, 11.7, t, ayak, fs_iz, fs_gl), f3 = sira(fp, vec2(0.574, 0.819), 7.0, 0.56, 2.4, 23.9, t, ayak, fs_iz, fs_g3);
+		f2.w *= 1.0 - 0.75 * smoothstep(120.0, 260.0, uzak); f3.w *= 1.0 - smoothstep(55.0, 130.0, uzak); float uf_ = mix(1.0, smoothstep(0.36, 0.66, vnoise(fp / vec2(17.0, 9.0) + 3.0) * 0.65 + vnoise(fp / vec2(6.0, 4.0)) * 0.35), smoothstep(45.0, 110.0, uzak)) * (1.0 - 0.35 * smoothstep(90.0, 240.0, uzak));
+		f2.w *= 1.0 - smoothstep(0.05, 0.45, f1.w); f3.w *= mix(0.10, 0.50, smoothstep(22.0, 48.0, uzak)) * (1.0 - smoothstep(0.03, 0.30, max(f1.w, f2.w))); fs = vec4(f1.xy + f2.xy + f3.xy, f1.z * 0.55 + f2.z * 0.32 + f3.z * 0.20, max(f1.w, max(f2.w, f3.w)) * uf_) * firtina; fs_iz *= firtina;
 		genis += fs.xy;
 	}
 	vec2 egim = genis + e1 * A1 + e2 * A2 + e3 * A3;
@@ -441,15 +507,16 @@ void fragment() {
 		float gol = step(0.0, kd.w) * smoothstep(0.86, 1.0, un / max(uy, 0.01)) * (1.0 - smoothstep(1.5, 4.0, un - uy)) * smoothstep(-0.05, 0.02, yer.y - kn.y) * smoothstep(2.6, 0.3, yer.y - kn.y);
 		gol *= smoothstep(0.24, 0.04, length(kn.xz - yer.xz) * -Rd.y / max(length(Rd.xz), 1e-3) - (yer.y - kn.y));       // ışın teknenin altından geçiyorsa yansıma yok
 		float bag = length(kn.xz - yer.xz); gol *= 1.0 - smoothstep(0.12, 1.25, bag * (1.0 + 0.35 * tepe2)); float hlk = gol * exp(-kare((bag - 0.045 - 0.02 * tepe2) / 0.050));      // cismin yüzeyi deldiği yerde ince parlak su halkası
-		float gk_p = 0.0; vec3 gk = vec3(gol, gol * smoothstep(0.3, 1.3, yer.y - kn.y), hlk);
+		float kap_ = 0.0, gk_p = 0.0; vec3 gk = vec3(gol, gol * smoothstep(0.3, 1.3, yer.y - kn.y), hlk);
 		if (engel_say + cisim_say > 0) {
 			vec2 hv = normalize(Va.xz + vec2(1e-5)); float yt = max(length(Va.xz), 0.05);
 			vec2 es = genis * (0.45 / yakin_k) + e1 * A1 * 0.8 + e2 * A2 * 0.10 + (vec2(vnoise(q * 1.3 + t * 0.25), vnoise(q * 1.3 + 9.0 - t * 0.21)) - 0.5) * 0.16;      // ayak ve tekne aynı, yumuşak dalgayla bükülür
 			float gl_; vec4 la = liste_yansi(yer.xz, hv, max(Va.y / yt + 0.8 * dot(es, hv), 0.12), 0.75 * dot(es, vec2(-hv.y, hv.x)) * Va.y, uy * 0.0010 + 0.012, true, 1.0, gl_);
-			gk = gk * listede_yok(kn); gk = max(gk, vec3(la.x, 0.0, la.z * la.z));
+			kap_ = la.w > -0.5 ? smoothstep(0.30, 0.46, abs(fract(la.y / 0.085 + 0.3 * tepe2) - 0.5)) : 0.0;      // karinanın ters görüntüsünde kaplama tahtaları seçilir
+			gk = gk * listede_yok(kn); gk = max(gk, vec3(la.x, 0.0, la.z * la.z * step(-0.5, la.w)));
 		}
  gk += clamp(dFdx(gk), -0.5, 0.5) * ds4.x; gk += clamp(dFdy(gk), -0.5, 0.5) * ds4.y; gk = clamp(gk * vec3(1.35, 1.0, 1.9), vec3(0.0), vec3(1.0)); gol = gk.x; gk_p = gk.x;
-		dar = mix(dar, dot(dar, vec3(0.2, 0.5, 0.3)) * vec3(0.30, 0.92, 0.62) + al * vec3(0.10, 0.16, 0.09), 0.60 * gk.x); dar *= mix(vec3(1.0), vec3(0.62, 0.58, 0.46) * (0.86 + 0.34 * vnoise(vec2(dot(q, vec2(0.99, 0.12)) * 9.0, dot(q, vec2(-0.12, 0.99)) * 0.8))), gk.x) + 0.25 * gk.y; dar += al * 0.55 * gk.z * gk.z * smoothstep(0.40, 0.66, vnoise(yer.xz * 7.0 + t * 0.4));
+		dar = mix(dar, dot(dar, vec3(0.2, 0.5, 0.3)) * vec3(0.30, 0.92, 0.62) + al * vec3(0.10, 0.16, 0.09), 0.60 * gk.x); dar *= 1.0 - 0.34 * gk.x * kap_; dar *= mix(vec3(1.0), vec3(0.80, 0.90, 0.92) * (0.86 + 0.34 * vnoise(vec2(dot(q, vec2(0.99, 0.12)) * 9.0, dot(q, vec2(-0.12, 0.99)) * 0.8))), gk.x) + 0.25 * gk.y; dar += (al * 1.7 + vec3(0.05, 0.13, 0.13) * gok_isik) * gk.z * gk.z * (0.42 + 0.58 * smoothstep(0.32, 0.62, vnoise(yer.xz * 6.0 + t * 0.4)));
 		float web = (pow(1.0 - clamp(b_1 * 1.9, 0.0, 1.0), 3.0) * 0.62 + pow(1.0 - clamp(b_2 * 1.9, 0.0, 1.0), 3.0) * 0.34) * a_s * (0.45 + 0.55 * smoothstep(-0.8, 1.2, tepe2));
 		float dom = (b_1 - 0.32) * a_s;                                  // hücrenin içi yumuşak kabarık
 		float bl_ = smoothstep(0.42, 0.72, vnoise(dis.xz * 2.4 + 3.0) * 0.62 + vnoise(dis.xz * 5.6 + ew * 2.0) * 0.38); ic = mix(vec3(dot(ic, vec3(0.30, 0.50, 0.20))) * vec3(0.22, 0.98, 1.34), vec3(dot(ic, vec3(0.30, 0.50, 0.20))) * vec3(0.34, 1.14, 1.42), bl_ * 0.75) * 1.10;      // su mavi-yeşili geçirir: penceredeki bulut mor-gri kalmaz
@@ -466,7 +533,7 @@ void fragment() {
 		ROUGHNESS = 1.0;
 		ALPHA = 1.0;                                                     // arkası kırılmadan görünürdü (ikinci güneş)
 		v_bak = pencere > 0.0 ? -normalize(dis + vec3(0.0, 1e-4, 0.0)) : vec3(0.0, -1.0, 0.0);
-		v_su = vec4(gol, 0.0, -1.0, pencere);
+		v_su = vec4(gol, 0.0, -1.0, pencere * clamp(0.66 + 1.5 * web + 0.30 * clamp(tepe2, -1.0, 1.0), 0.25, 1.45));      // güneş dalganın hücrelerinde parçalanır
 		v_kopuk = 0.0;
 		v_sik = vec3(1.0, 1.0, 0.0);
 	} else {
@@ -507,7 +574,7 @@ void fragment() {
 		// yoklama uzaklığı dalgayla oynar: tekne ve kazık yansıması su çizgisinden başlar, dalgada kırılır. Çok uzakta karşı kıyı yoklanır.
 		float hy = clamp(0.5 + 0.22 * tepe2 + 0.16 * tepe1, 0.0, 1.0); hy = 0.10 + 1.15 * hy * hy;      // çoğu alçak: su çizgisinde kesintisiz, uzaklaştıkça kırık
 		hy *= mix(1.0, 0.45, smoothstep(30.0, 90.0, uzak));                 // uzaktaki alçak tekne: yansıma kırıntılanmaz
-		vec4 y4 = vec4(yan, 0.0); float duvar = 0.0, dv_ay = 1e3, dv_i = 0.0, halka = 0.0, golge_t = 0.0, golge_u = 0.0, tek_o = 0.0;
+		vec4 y4 = vec4(yan, 0.0); float yelk = 0.0, duvar = 0.0, dv_ay = 1e3, dv_i = 0.0, halka = 0.0, golge_t = 0.0, golge_u = 0.0, tek_o = 0.0;
 		Rp = normalize(Rp + vec3(-Rp.z, 0.0, Rp.x) * jit2 * 0.05); hy *= exp2(jit * 3.2);      // dörtlünün her pikseli başka uzaklığı yoklar (×0,43 … 2,3): alçak borda da kaçmaz
 		if (alcak) {
 			// yansımayı kıran kırışık: iki boy yumuşak hesaplı dalga (dokunun ince taneleri sınırda kum gibi serpilirdi)
@@ -515,19 +582,20 @@ void fragment() {
 			vec3 Ry = normalize(vec3(R.x, mix(V.y, R.y, 0.80) + 0.006, R.z));
 			y4 = yokla_arka(derinlik, yan, yer, Ry, V.y / max(length(V.xz), 1e-3), kir_a, cam, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX);
 			if (length(kiyi_duvar.zw - kiyi_duvar.xy) > 0.5) {      // sur bilinen bir düzlem: ayna görüntüsü hesaplanır, dalga onu dikine dağıtır ve yatay kırar
-				float eg = dot(genis * 0.5 + e1 * A1 * 0.62 + e2 * A2 * 0.34, Vh) + kir_a * 0.030 * mix(0.6, 1.0, ruzgar), yn_ = dot(e1 * A1 * 0.6 + e2 * A2 * 0.4, vec2(Vh.y, -Vh.x)) * 2.0 * V.y;
-				y4 = mix(y4, duvar_yansi(yan, yer.xz, -Vh, mu, eg, yn_, 0.009 + 0.26 * S, dv_ay, dv_i), dv_i); float dg = yansima_guc * (1.0 - 0.94 * firtina); y4 = mix(y4, vec4(mix(yan, mix(y4.rgb, yan * vec3(0.40, 0.72, 0.76), 0.10), dg), y4.a * dg), dv_i);
-			}
-			if (duvar_kir > 0.0 && dv_i > 0.0) {
-				vec2 sn_ = normalize(kiyi_duvar.zw - kiyi_duvar.xy); vec2 pv = vec2(dot(yer.xz, sn_), dv_ay); float sn = smoothstep(0.05, 0.60, ayak);      // desenin ekseni surunki: bakışla dönmez
-				pv += vec2(1.0 * (w2.b - 0.5), 0.62 * (w1.b - 0.5) + 0.22 * (w2.b - 0.5) + 0.12 * tepe2 + 0.05 * tepe1);
-				float yz = vnoise(vec2(pv.x * 0.22 + t * 0.05, pv.y * 0.95 - t * 0.22)) * 0.36 + vnoise(vec2(pv.x * 0.55 + 9.0, pv.y * 2.6 + t * 0.40)) * 0.34 * (1.0 - 0.6 * sn) + vnoise(vec2(pv.x * 1.5 + 4.0, pv.y * 7.5 - t * 0.7)) * 0.30 * (1.0 - sn) + 0.25 * sn;
-				float py = mix(0.10, 0.58, smoothstep(1.5, 24.0, dv_ay)), gs = mix(0.13, 0.24, sn), ac = smoothstep(0.80 - 0.50 * py - gs, 0.80 - 0.50 * py + gs, yz + 0.07 * kir_a);
-				vec3 ko = y4.rgb * vec3(0.52, 0.60, 0.62);
-				y4.rgb = mix(y4.rgb, mix(ko, yan, ac * 0.80), duvar_kir * dv_i * clamp(y4.a, 0.0, 1.0));
+				float eg = dot(genis * 0.30 + e1 * A1 * 0.26 + e2 * A2 * 0.26, Vh) + kir_a * 0.030 * mix(0.6, 1.0, ruzgar), yn_ = dot(e1 * A1 * 0.6 + e2 * A2 * 0.4, vec2(Vh.y, -Vh.x)) * 2.0 * V.y;
+				vec3 au_[9]; vec2 aw_[9]; vec4 dy4 = duvar_yansi(yan, yer.xz, -Vh, mu, eg * mix(0.44, 0.74, min(streaks, 1.0)), yn_ * mix(0.36, 0.80, min(streaks, 1.0)), 0.002 + mix(0.021, 0.040, min(streaks, 1.0)) * S, yer.y, VIEW_MATRIX, PROJECTION_MATRIX, au_, aw_, dv_ay, dv_i);
+				if (ayna_ekran > 0.0 && dv_i > 0.0) {
+					vec4 to_ = vec4(0.0); float tw_ = 0.0;
+					for (int i = 0; i < 9; i++) {
+						vec3 e_ = dog(min(textureLod(ekran_doku, au_[i].xy, 0.0).rgb * kat, vec3(1.0))) / poz;
+						to_ += vec4(mix(yan, e_, au_[i].z), aw_[i].y * au_[i].z) * aw_[i].x; tw_ += aw_[i].x;
+					}
+					dy4 = to_ / max(tw_, 1e-5) * vec4(1.0, 1.0, 1.0, dv_i);
+				}
+				y4 = mix(y4, dy4, dv_i); float dg = yansima_guc * (1.0 - 0.94 * firtina); y4 = mix(y4, vec4(mix(yan, mix(y4.rgb, yan * vec3(0.34, 0.70, 0.84), 0.08), dg), y4.a * dg), dv_i);
 			}
 			duvar = y4.a; y4.a = 0.0;
-			if (yakin_su || uzak_su > 0.99) { y4 = yokla(derinlik, y4, yer, Rp, min(0.32 * hy / max(Rp.y, 0.02), 12.0), 0.0, cam, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, halka); }
+			if ((yakin_su || uzak_su > 0.99) && firtina < 0.5 && (streaks <= 0.0 || cisim_say == 0)) { y4 = yokla(derinlik, y4, yer, Rp, min(0.32 * hy / max(Rp.y, 0.02), 12.0), 0.0, cam, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, halka); }
 		} else {
 			float Dy = min(hy / max(Rp.y, 0.02), 18.0 + uzak * 0.8);
 			float kir = clamp(tepe1 * 0.55 + tepe2 * 0.75, -1.5, 1.5);
@@ -542,45 +610,56 @@ void fragment() {
 			vec2 ek = genis * 0.8 + e1 * A1 * 0.70 + e2 * A2 * 0.50 + e3 * A3 * 0.28;
 			float tn = max(mu + kay * 0.45 - 1.5 * dot(ek, Vh), 0.40 * mu + 0.02), yv = 1.0 - smoothstep(240.0, 320.0, uzak), ayk = 1.0 - smoothstep(mix(60.0, 220.0, yuk), mix(90.0, 260.0, yuk), uzak);
 			float gl_; vec4 ly = liste_yansi(yer.xz, -Vh, tn, 2.0 * V.y * dot(ek, vec2(Vh.y, -Vh.x)) + 0.35 * dot(ek, vec2(Vh.y, -Vh.x)), length(yer - cam) * 0.0010, false, ayk, gl_); golge_u = gl_ * yv * smoothstep(40.0, 85.0, uzak);
-			float lv = ly.x * yv * (1.0 - 0.62 * firtina); vec3 lc = dog(kiyi_yansima.rgb) * vec3(0.70, 0.485, 0.15) * mix(0.30, 1.15, smoothstep(0.02, 0.9, ly.y)); lc = mix(lc, dog(kiyi_yansima.rgb) * vec3(1.55, 1.45, 1.30), max(ly.w, 0.0));
-			y4 = mix(y4, vec4(lc, 1.0), lv * 0.92); tek_o = smoothstep(0.05, 0.50, ly.x) * yv * step(-0.5, ly.w); halka = max(halka * (1.0 - tek_o), ly.z * yv * 0.85 * (1.0 - 0.8 * yuk)); golge_t = ly.z * yv;
+			float lv = ly.x * yv * (1.0 - 0.62 * firtina); vec3 lc = dog(kiyi_yansima.rgb) * vec3(0.70, 0.485, 0.15) * mix(0.30, 1.15, smoothstep(0.02, 0.9, ly.y)); lc = mix(lc, mix(dog(kiyi_yansima.rgb) * vec3(1.45, 1.36, 1.20), yan * vec3(0.95, 1.0, 1.0), 0.34), max(ly.w, 0.0)); lc *= mix(vec3(1.0), vec3(0.42, 0.74, 0.80), step(-0.5, ly.w) * (1.0 - smoothstep(0.28, 0.46, ly.y)));      // tablanın altı ve su çizgisi: suyun koyu petrolü, boz leke değil
+				lv *= 1.0 - 0.36 * step(-0.5, ly.w) * smoothstep(0.32, 0.70, ly.y) * smoothstep(0.42, 0.68, vnoise(vec2(dot(q, vec2(Vh.y, -Vh.x)) * 1.6, dot(q, Vh) * 4.5 + tepe2 * 1.2)) * 0.6 + vnoise(vec2(dot(q, vec2(Vh.y, -Vh.x)) * 4.3, dot(q, Vh) * 9.0 + tepe2 * 1.2)) * 0.4);      // yukarısı dalgayla yatay dilimlere ayrılır
+			y4 = mix(y4, vec4(lc, 1.0), lv * 0.92); yelk = max(ly.w, 0.0) * lv; tek_o = smoothstep(0.05, 0.50, ly.x) * yv * step(-0.5, ly.w); halka = max(halka * (1.0 - tek_o), ly.z * yv * 0.85 * (1.0 - 0.8 * yuk)); golge_t = ly.z * yv;
 		}
-		golge_t = pow(clamp(golge_t, 0.0, 1.0), 0.16) * smoothstep(0.0, 0.02, golge_t); yan = max(y4.rgb, vec3(0.0)) * (1.0 - 0.45 * golge_t) * (1.0 - 0.50 * golge_u); y4.a = clamp(y4.a * mix(1.35, 2.2, smoothstep(0.15, 0.45, V.y)), 0.0, 1.0);
+		golge_t = pow(clamp(golge_t, 0.0, 1.0), 0.16) * smoothstep(0.0, 0.02, golge_t); yan = max(y4.rgb, vec3(0.0)) * (1.0 - (alcak ? 0.62 : 0.45) * golge_t) * (1.0 - 0.50 * golge_u); y4.a = clamp(y4.a * mix(1.35, 2.2, smoothstep(0.15, 0.45, V.y)), 0.0, 1.0);
 		// rüzgârlı bant göğün daha yukarısını yansıtır: uzakta yatay, alçak karşıtlıklı koyu-açık kuşaklar
 		yan *= mix(1.0, mix(1.03, 0.92, smoothstep(0.26, 0.72, lk.r + (lk.a - 0.5) * 0.25 + (w1.b - 0.5) * 0.55 + (w2.b - 0.5) * 0.35)), leke_guc * smoothstep(18.0, 90.0, uzak) * (1.0 - smoothstep(0.20, 0.36, V.y)) * (1.0 - 0.75 * smoothstep(20.0, 45.0, cam.y - yer.y)) * (1.0 - firtina));
 
 		// rüzgâr boyunca uzanan ince, düz su bantları (yağlı çizgiler): uzak yüzey düz durmaz, sis gibi leke de olmaz
 		if (firtina < 1.0) { vec2 bw = cevir(q, vec2(0.966, 0.259)); float bn2 = vnoise(vec2(bw.x / 95.0 + 3.0, bw.y / 11.0 + (w1.b - 0.5) * 1.6 + sin(bw.x * 0.021) * 1.2)) * 0.62 + vnoise(vec2(bw.x / 38.0, bw.y / 4.6 + (w1.b - 0.5) * 1.1)) * 0.38;
 			float bn3 = vnoise(vec2(bw.x / 9.0, bw.y / 1.25 + (w2.b - 0.5) * 2.2)) * 0.6 + vnoise(vec2(bw.x / 4.0 + 7.0, bw.y / 0.55 + (w2.b - 0.5) * 1.5)) * 0.4;      // orta uzaklıkta ince yatay dalga çizgisi: yüzey birden düzleşmez
-			yan *= 1.0 + 0.95 * (bn3 - 0.5) * leke_guc * smoothstep(24.0, 60.0, uzak) * (1.0 - smoothstep(0.30, 0.85, ayak)) * (1.0 - yuk);
-			float bn4 = vnoise(vec2(bw.x / 15.0 + 2.0, bw.y / 3.4 + (w1.b - 0.5) * 2.4)) * 0.62 + vnoise(vec2(bw.x / 6.5, bw.y / 1.9 + (w1.b - 0.5) * 2.0)) * 0.38; yan *= 1.0 + 0.15 * (smoothstep(0.30, 0.70, bn4) - 0.5) * leke_guc * smoothstep(50.0, 100.0, uzak) * (1.0 - smoothstep(0.75, 2.2, ayak)) * (1.0 - yuk);
-			yan *= 1.0 + 0.11 * (smoothstep(0.40, 0.74, bn2) - 0.38) * leke_guc * (1.0 - firtina) * smoothstep(16.0, 60.0, uzak) * (1.0 - smoothstep(0.16, 0.55, ayak)) * (1.0 - 0.6 * yuk); }
-		yan *= 1.0 + firtina * (clamp((w3.b - 0.5) * 1.1 + tepe2 * 0.13, -0.36, 0.26) + 0.40 * smoothstep(0.05, 0.95, fs.z) - 0.24); float on_yuz = firtina * smoothstep(0.01, 0.24, -dot(fs.xy, Vh)) * smoothstep(0.05, 0.45, fs.z); yan *= mix(vec3(1.0), vec3(0.34, 0.66, 0.60), 0.78 * on_yuz);      // bakana dönük dik yüz göğü az yansıtır: her dalganın önü zümrüt, arkası gri      // sırt göğü daha çok yansıtır, çukur az
+			yan *= 1.0 + 0.95 * (bn3 - 0.5) * mix(leke_guc, 1.0, 0.7) * smoothstep(24.0, 60.0, uzak) * (1.0 - smoothstep(0.30, 0.85, ayak)) * (1.0 - yuk);
+			float bn4 = vnoise(vec2(bw.x / 15.0 + 2.0, bw.y / 3.4 + (w1.b - 0.5) * 2.4)) * 0.62 + vnoise(vec2(bw.x / 6.5, bw.y / 1.9 + (w1.b - 0.5) * 2.0)) * 0.38; yan *= 1.0 + 0.15 * (smoothstep(0.30, 0.70, bn4) - 0.5) * leke_guc * smoothstep(34.0, 80.0, uzak) * (1.0 - smoothstep(0.75, 2.2, ayak)) * (1.0 - yuk);
+			float kd_ = kirisik(q, vec2(0.423, 0.906), 1.55, 5.5) * (1.0 - smoothstep(0.35, 1.1, ayak)) + 0.75 * kirisik(q + 17.0, vec2(0.574, 0.819), 6.4, 21.0) + 0.9 * kirisik(q + 31.0, vec2(0.259, 0.966), 3.6, 13.0) * (1.0 - smoothstep(0.9, 2.6, ayak)); yan *= 1.0 + 0.42 * clamp(kd_, -0.8, 0.8) * mix(leke_guc, 1.0, 0.45) * smoothstep(10.0, 40.0, uzak) * (1.0 - yuk);
+			yan *= 1.0 + 0.10 * (smoothstep(0.38, 0.74, bn2) - 0.40) * leke_guc * (1.0 - firtina) * smoothstep(16.0, 60.0, uzak) * (1.0 - smoothstep(0.16, 0.55, ayak)) * (1.0 - 0.6 * yuk); }
+		yan *= 1.0 - 0.34 * alan * smoothstep(10.0, 40.0, uzak);
+		yan *= 1.0 + firtina * (clamp((w3.b - 0.5) * 1.1 + tepe2 * 0.13, -0.36, 0.26) * mix(1.0, 0.50, smoothstep(0.012, 0.05, ayak)) + 0.92 * smoothstep(0.05, 0.95, fs.z) - 0.44); float on_yuz = firtina * smoothstep(-0.04, 0.36, -dot(fs.xy, Vh)) * smoothstep(0.02, 0.60, fs.z); yan *= mix(vec3(1.0), vec3(0.34, 0.60, 0.58), 0.94 * on_yuz * (1.0 - 0.55 * smoothstep(0.30, 0.62, fs.z)));      // bakana dönük dik yüz göğü az yansıtır: her dalganın önü zümrüt, arkası gri      // sırt göğü daha çok yansıtır, çukur az
 
 		yan = mix(yan, dot(yan, vec3(0.30, 0.55, 0.15)) * vec3(0.66, 0.92, 0.90), firtina * 0.80 * (1.0 - 0.75 * smoothstep(60.0, 260.0, uzak)));      // fırtına denizi göğü yeşil-gri verir: sırtın arkası kum gibi durmaz
 
 		// ---- suyun kendi rengi: sığda açık yeşil, derinde koyu; tepelerde ışık içinden geçer
-		float derin = (1.0 - exp(-od / 3.0)) * mix(0.62, 1.0, clamp(uzak / 220.0, 0.0, 1.0));
+		float derin = (1.0 - exp(-od / 3.0)) * mix(0.62, 1.0, clamp(uzak / mix(220.0, 620.0, yuk), 0.0, 1.0));
 		vec3 govde = mix(dog(shallow_color.rgb), dog(deep_color.rgb), derin);
 		float dik = (1.0 - 0.75 * smoothstep(0.35, 0.90, V.y) * smoothstep(20.0, 60.0, uzak)) * (1.0 - 0.65 * yuk);      // tepeden bakınca renk dalgası söner
 		govde *= 1.0 + ((0.09 + 0.03 * firtina) * clamp(tepe1, -2.0, 2.5) + 0.07 * clamp(tepe2, -2.0, 2.5)) * dik * mix(1.0, 0.62, smoothstep(0.30, 0.55, govde_isik));      // gece (gövde ışığı yüksek) renk dalgası kısılır, leke gibi durmasın
 		govde += dog(shallow_color.rgb) * 0.10 * clamp(wave * 0.7 + tepe1 * 0.25 * dik, 0.0, 1.5) * (0.4 + wave_height + 0.3 * firtina);
-		govde *= 1.0 - 0.38 * firtina * (1.0 - smoothstep(0.02, 0.34, fs.z)) * (1.0 - smoothstep(90.0, 260.0, uzak)); govde += dog(shallow_color.rgb) * firtina * (0.26 + 0.95 * smoothstep(0.22, 0.90, fs.z) * smoothstep(0.0, 0.22, -dot(fs.xy, Vh)));      // bakana dönük dik yüzde ışık sırtın içinden geçer: siyah değil petrol yeşili
-		govde *= mix(1.0, mix(0.80, 1.14, lk.b), leke_guc) * govde_isik * vec3(1.35, 0.98, 0.72);
+		govde *= 1.0 - 0.38 * firtina * (1.0 - smoothstep(0.02, 0.34, fs.z)) * (1.0 - smoothstep(90.0, 260.0, uzak)); govde += mix(dog(shallow_color.rgb), vec3(dot(dog(shallow_color.rgb), vec3(0.3, 0.5, 0.2))) * vec3(0.80, 1.05, 1.0), 0.45) * firtina * (0.36 + 1.75 * smoothstep(0.16, 0.66, fs.z) * smoothstep(-0.05, 0.26, -dot(fs.xy, Vh)));      // bakana dönük dik yüzde ışık sırtın içinden geçer: siyah değil petrol yeşili
+		if (firtina > 0.0) {      // büyük dalganın yüzü: rüzgârla uzayan ince kırışık + yağmur damlasının açılan halkası
+			float ya_ = 1.0 - smoothstep(0.03, 0.16, ayak), kf_ = kirisik(q + e2 * 0.10, vec2(0.423, 0.906), 0.42, 1.25) + 0.7 * kirisik(q + 9.0, vec2(0.259, 0.966), 0.17, 0.46) * (1.0 - smoothstep(0.02, 0.07, ayak)); kf_ = mix(kf_, 1.15 * (smoothstep(-0.20, 0.26, kf_) - 0.5), 0.65 * (1.0 - smoothstep(0.03, 0.09, ayak)));
+			float hl_ = damla(q, t) * (1.0 - smoothstep(0.012, 0.045, ayak)) * (1.0 - smoothstep(0.02, 0.18, fs.w + fs_iz)); govde *= 1.0 + firtina * (ya_ * (0.62 * clamp(kf_, -0.6, 0.6) + 0.55 * (w3.b - 0.5)) + 1.25 * hl_); float ki_ = (1.0 - smoothstep(0.018, 0.060, ayak)) * firtina, kc_ = ki_ > 0.0 ? 1.0 - abs(2.0 * vnoise(vec2(dot(q, vec2(0.423, 0.906)) / 0.30 + 0.9 * vnoise(q * 1.3), dot(q, vec2(-0.906, 0.423)) / 1.05)) - 1.0) : 0.0; kc_ = kc_ * kc_ * kc_; kc_ *= kc_ * smoothstep(0.30, 0.66, vnoise(q * 0.8 + 11.0) * 0.6 + vnoise(q * 2.3) * 0.4);
+			yan *= 1.0 + firtina * (0.62 * ya_ * clamp(kf_, -0.6, 0.6) + 1.25 * hl_) + 1.10 * kc_ * ki_; govde *= 1.0 + 0.50 * kc_ * ki_;
+			govde *= 1.0 - 0.66 * clamp(fs_gl, 0.0, 1.0) * firtina; yan *= 1.0 - 0.58 * clamp(fs_gl, 0.0, 1.0) * firtina;
+		}
+		govde *= mix(1.0, mix(0.80, 1.14, mix(lk.b, 0.5, 0.55 * yuk)), leke_guc) * govde_isik * vec3(1.35, 0.98, 0.72);
 		if (yuk > 0.0) {      // yüksekten okunan orta boy dalga: rüzgâra dik uzanan 9–20 m'lik sıralar + geniş bulut gölgesi
 			vec2 rw = vec2(dot(q, vec2(0.423, 0.906)), dot(q, vec2(-0.906, 0.423))); rw.x += 3.0 * (w1.b - 0.5); float s1 = vnoise(vec2(rw.x / 7.0 - t * 0.35, rw.y / 24.0)), s3 = vnoise(q / 95.0 + vec2(t * 0.006, 3.0)) * 0.65 + vnoise(q / 41.0 + 11.0) * 0.35;
 			vec2 rv = cevir(rw, vec2(0.940, 0.342)); float p1_ = rw.x / 5.2 - t * 0.36 + 1.6 * vnoise(vec2(rw.x / 19.0, rw.y / 26.0)) + 0.35 * vnoise(vec2(rw.x / 4.0, rw.y / 5.0)), p2_ = rv.x / 2.9 - t * 0.50 + 1.1 * vnoise(vec2(rv.x / 12.0 + 4.0, rv.y / 18.0));
 			float s2 = sin(p1_ * 6.2831853) * smoothstep(0.30, 0.70, vnoise(vec2(rw.x / 13.0 + 7.0, rw.y / 17.0))) * 0.17 * (1.0 - smoothstep(0.25, 0.80, ayak)) + sin(p2_ * 6.2831853) * smoothstep(0.32, 0.70, vnoise(vec2(rv.x / 7.0, rv.y / 9.0 + 9.0))) * 0.22 * (1.0 - smoothstep(0.14, 0.42, ayak));      // sonlu uzunlukta, birbirine koşut sırtlar
-			govde *= 1.0 + yuk * (1.0 - firtina) * (0.22 * (s1 - 0.5) + 0.22 * s2 + (0.42 * (w3.b - 0.5) + 0.34 * (w2.b - 0.5)) * mix(0.35, 1.0, smoothstep(0.30, 0.65, s3)) * (1.0 - smoothstep(0.20, 0.70, ayak)) + 0.42 * (smoothstep(0.24, 0.74, s3) - 0.45)); yan *= 1.0 + yuk * (0.16 * (s1 - 0.5) + 0.20 * s2 + 0.30 * (w3.b - 0.5) * (1.0 - smoothstep(0.20, 0.70, ayak)));
+			vec2 ro = cevir(q, vec2(0.966, 0.259)); ro = vec2(ro.y, ro.x); float s0 = sin(6.2831853 * (ro.x / 21.0 - t * 0.11 + 1.3 * vnoise(vec2(ro.x / 60.0, ro.y / 70.0)) + 0.30 * vnoise(ro / 13.0))) * smoothstep(0.25, 0.70, vnoise(vec2(ro.x / 46.0 + 5.0, ro.y / 62.0)));      // ölü dalga: 21 m aralıklı, uzun, alçak sırtlar
+			float so_ = 1.0 - 0.75 * smoothstep(90.0, 210.0, uzak); govde *= 1.0 + yuk * (1.0 - firtina) * (0.12 * (s1 - 0.5) + 0.26 * s2 + (0.42 * (w3.b - 0.5) + 0.34 * (w2.b - 0.5)) * mix(0.35, 1.0, smoothstep(0.30, 0.65, s3)) * (1.0 - smoothstep(0.20, 0.70, ayak)) + 0.09 * (smoothstep(0.24, 0.74, s3) - 0.45) + 0.08 * s0 * so_); yan *= 1.0 + yuk * (0.11 * s0 * so_ + 0.16 * (s1 - 0.5) + 0.20 * s2 + 0.30 * (w3.b - 0.5) * (1.0 - smoothstep(0.20, 0.70, ayak)));
+				vec2 bk_ = cevir(q, vec2(0.966, 0.259)); float riz = smoothstep(0.34, 0.80, vnoise(vec2(bk_.x / 150.0 + 3.0, bk_.y / 21.0 + (vnoise(q / 27.0) - 0.5) * 1.1 + sin(bk_.x * 0.013) * 1.1)) * 0.66 + vnoise(vec2(bk_.x / 60.0, bk_.y / 8.5 + 5.0)) * 0.34) - 0.35; govde *= 1.0 + 0.24 * riz * yuk * leke_guc * (1.0 - firtina); yan *= 1.0 + 0.20 * riz * yuk * leke_guc * (1.0 - firtina);      // rüzgâr boyunca uzun, yumuşak izler
 		}
-		govde *= 1.0 + 0.70 * smoothstep(0.22, 0.60, V.y) * smoothstep(35.0, 80.0, uzak);          // yüksekten bakınca suyun kendi rengi açılır
+		govde *= 1.0 + 0.70 * smoothstep(mix(0.22, 0.08, yuk), mix(0.60, 0.80, yuk), V.y + yuk * (0.22 * (vnoise(q / 62.0 + 4.0) - 0.5) + 0.10 * (vnoise(q / 23.0) - 0.5))) * smoothstep(35.0, 80.0, uzak);          // yüksekten bakınca suyun kendi rengi açılır
 		govde += vec3(0.0045, 0.0050, 0.0050) * govde_isik * 2.0 + dog(shallow_color.rgb) * 1.35 * exp(-od / 1.5) * yuk * govde_isik;      // yüksekten bakışta sığlık açık şerit olarak okunur
 		float yl = 1.0 - clamp(V.y, 0.0, 1.0); yl *= yl;
 		float T = exp(-od / max(berraklik, 0.01) * 1.15 * (1.0 + 5.0 * yl * yl));
 		T *= 1.0 - smoothstep(0.985, 1.0, dz) * step(4000.0, length(dip - cam));
 
 		// ---- köpük
-		float kopuk = 0.0, akinti = 0.0, iz_k = 0.0, akis_k = 0.0, kab = 0.0;
+		float hava_su = 0.0, kopuk = 0.0, akinti = 0.0, iz_k = 0.0, akis_k = 0.0, kab = 0.0;
 		float dn = mix(w2.a, w3.a, mix(0.62, 0.45, smoothstep(6.0, 25.0, uzak)) + 0.25 * firtina);                               // dantel
 		float nefes = 0.5 + 0.5 * sin(t * 0.9 + world_pos.x * 0.35 + world_pos.z * 0.27 + tepe2 * 0.8);
 		// ince ön çizgi + arkasında dantel: yatık kumsalda da dik kazıkta da birkaç santim
@@ -594,15 +673,15 @@ void fragment() {
 		float ince = (1.0 - smoothstep(0.35, mix(0.75, 1.55, kalin), ky2)) * mix(0.22, 1.0, kalin) * (0.45 + 0.55 * smoothstep(0.25, 0.75, dn)) * smoothstep(0.0, 0.42, ky);
 		float geri = exp(-kare((ky2 - 3.2) / 0.55)) * smoothstep(0.35, 0.80, dn) * 0.45 * (1.0 - dikk);      // çekilen önceki dalganın izi
 		float ag = (1.0 - smoothstep(0.4, 5.0, ky)) * smoothstep(0.66, 0.93, dn) * (1.0 - 0.85 * dikk * (1.0 - firtina));
-		kopuk = max(max(ince * 0.72 * (1.0 - 0.60 * dikk * (1.0 - firtina)), geri), ag * 0.42 * (1.0 - 0.5 * dikk * (1.0 - firtina))) * kiyi_kopuk * yakin * (1.0 - smoothstep(0.012, 0.10, ayak) * mix(0.72, 0.30, tepeden));
+		kopuk = max(max(ince * 0.72 * (1.0 - 0.68 * dikk * (1.0 - firtina)), geri), ag * 0.42 * (1.0 - 0.8 * dikk * (1.0 - firtina))) * kiyi_kopuk * yakin * (1.0 - smoothstep(0.012, 0.10, ayak) * mix(0.72, 0.30, tepeden));
 		float dks = abs(dFdx(dikey)) + abs(dFdy(dikey));
 		if (firtina < 1.0) {      // yatık kumsal: su çizgisinden açığa doğru seyrelen kesintisiz tek dantel (dil dil ön kenar, değişen en)
 			float dl = (vnoise(world_pos.xz * 1.1 + t * 0.05) * 0.46 + vnoise(world_pos.xz * 3.1 - t * 0.06) * 0.34 + vnoise(world_pos.xz * 8.0 + 3.0) * 0.20 - 0.26) * 0.23, sk = dikey - max(dl, 0.0);
-			float en_k = mix(0.050, 0.170, smoothstep(0.25, 0.75, vnoise(world_pos.xz * 0.55 + 7.0) * 0.7 + vnoise(world_pos.xz * 1.9) * 0.3)), k_s = smoothstep(0.0, 0.007 + dks, sk) * pow(1.0 - smoothstep(0.0, en_k, sk), 1.15) * (0.55 + 0.45 * smoothstep(0.25, 0.70, dn)) * mix(0.50, 1.0, smoothstep(0.30, 0.62, vnoise(world_pos.xz * 1.4 + 21.0)));
+			float en_k = mix(0.050, 0.170, smoothstep(0.25, 0.75, vnoise(world_pos.xz * 0.55 + 7.0) * 0.7 + vnoise(world_pos.xz * 1.9) * 0.3)), k_s = smoothstep(0.0, 0.016 + dks, sk) * pow(1.0 - smoothstep(0.0, en_k, sk), 1.15) * (0.55 + 0.45 * smoothstep(0.25, 0.70, dn)) * mix(0.50, 1.0, smoothstep(0.30, 0.62, vnoise(world_pos.xz * 1.4 + 21.0)));
 			float ik = exp(-kare((sk - 0.11 - 0.10 * vnoise(world_pos.xz * 1.3 + 2.0)) / 0.020)) * 0.36 * smoothstep(0.38, 0.64, vnoise(world_pos.xz * 0.7 - 3.0)) * (0.45 + 0.55 * smoothstep(0.35, 0.65, dn));      // geri çekilen önceki dalganın ince izi
 			float or_ = smoothstep(0.0, 0.012 + dks, sk) * pow(1.0 - smoothstep(0.0, en_k * 2.8 + 0.05, sk), 1.5) * (0.12 + 0.34 * smoothstep(0.40, 0.72, dn * 0.6 + vnoise(world_pos.xz * 4.3 + 9.0) * 0.4));      // su çizgisinin gerisinde geniş, yarı saydam köpük örtüsü
 			kopuk = max(kopuk, 0.26 * exp(-dikey / (0.016 + 0.010 * nefes)) * (0.45 + 0.55 * kalin) * kiyi_kopuk * yakin * (1.0 - smoothstep(0.010, 0.06, ayak)));
-			kopuk = mix(max(max(k_s * 0.88, or_), ik) * kiyi_kopuk * yakin * (1.0 - 0.6 * smoothstep(0.02, 0.12, ayak) * (1.0 - tepeden)), kopuk, max(1.0 - smoothstep(0.80, 0.94, abs(normalize(cross(dFdx(dip), dFdy(dip)) + vec3(0.0, 1e-9, 0.0)).y)), firtina));      // dik yüz (kazık, kaya, duvar) kumsal sayılmaz
+			kopuk = mix(max(max(max(k_s * 0.88, or_), ik), 0.95 * smoothstep(0.0, 0.003 + dks, sk) * exp(-sk / (0.011 + 1.5 * dks)) * (0.60 + 0.40 * kalin)) * kiyi_kopuk * yakin * (1.0 - 0.6 * smoothstep(0.02, 0.12, ayak) * (1.0 - tepeden)), kopuk, max(1.0 - smoothstep(0.80, 0.94, abs(normalize(cross(dFdx(dip), dFdy(dip)) + vec3(0.0, 1e-9, 0.0)).y)), firtina));      // dik yüz (kazık, kaya, duvar) kumsal sayılmaz
 		}
 		kopuk *= (1.0 - smoothstep(0.018, 0.070, dks) * (1.0 - firtina)) * mix(1.0, smoothstep(0.0, 0.010 + min(1.6 * dks, 0.12), dikey), yakin);      // suyun önündeki cismin kenar pikseli köpük sayılmaz
 		if (sur_ayak.w > 0.0) {      // topuğa çarpan suyun danteli: eni değişir, arkasında geri çekilen ince ikinci çizgi
@@ -615,8 +694,8 @@ void fragment() {
 			}
 		}
 		if (dv_ay < 6.0) {      // sur dibi: taşa değen suda kesik kesik ince parlak çizgi
-			float du_ = dot(world_pos.xz, normalize(kiyi_duvar.zw - kiyi_duvar.xy + vec2(1e-5))), ge_ = max(0.10, 0.75 * ayak);
-			kopuk = max(kopuk, exp(-kare(dv_ay / ge_)) * smoothstep(0.44, 0.66, vnoise(vec2(du_ / 2.6, t * 0.12)) * 0.6 + vnoise(vec2(du_ / 0.7 + 5.0, t * 0.2)) * 0.4) * 0.62 * min(0.35 / ge_ + 0.35, 1.0) * kiyi_kopuk);
+			float du_ = dot(world_pos.xz, normalize(kiyi_duvar.zw - kiyi_duvar.xy + vec2(1e-5))), ge_ = max(0.12, 0.60 * max(a1, a2));
+			kopuk = max(kopuk, exp(-kare(dv_ay / ge_)) * smoothstep(0.38, 0.58, vnoise(vec2(du_ / 2.6, t * 0.12)) * 0.6 + vnoise(vec2(du_ / 0.7 + 5.0, t * 0.2)) * 0.4) * 0.92 * min(0.35 / ge_ + 0.45, 1.0) * kiyi_kopuk);
 		}
 		kopuk = max(kopuk, clamp(halka, 0.0, 1.0) * smoothstep(0.10, 0.62, vnoise(world_pos.xz * 5.0 + t * 0.25) + 0.25 * nefes) * 0.62 * mix(0.18, 1.0, smoothstep(0.07, 0.26, V.y)) * kiyi_kopuk * yakin);      // yatık bakışta tek piksellik kesik çizgiye dönmesin
 		// kıyı çizgisi (shore_z / foam_width)
@@ -632,46 +711,47 @@ void fragment() {
 			float pk = clamp(fwidth(sq.y), 1e-4, 1.2), ard = 0.0, tek_iz = 0.0;
 			for (int i = 0; i < min(engel_say, 24); i++) { vec2 r = world_pos.xz - engel[i].xy; float b = dot(r, ay), e = dot(r, vec2(-ay.y, ay.x)), R = engel[i].z; ard = max(ard, exp(-kare(e / (R * 2.2 + 0.16 * max(b, 0.0)))) * smoothstep(-R, R, b) * exp(-max(b, 0.0) / 5.0)); }
 			for (int i = 0; i < min(cisim_say, 8); i++) { if (cisim[i].w > 0.05) { continue; } vec2 r = world_pos.xz - cisim[i].xy, u = vec2(sin(cisim[i].z), cos(cisim[i].z)); float hb = abs(dot(u, ay)) * cisim_boy[i].y + 0.3, he = sqrt(max(1.0 - dot(u, ay) * dot(u, ay), 0.0)) * cisim_boy[i].y + cisim_boy[i].x, b = dot(r, ay), e = dot(r, vec2(-ay.y, ay.x)); ard = max(ard, exp(-kare(kare(e / (he + 0.15)))) * smoothstep(-hb - 0.4, -hb + 0.4, b) * exp(-max(b - hb, 0.0) / 5.0)); float e0 = b < 0.0 ? he * sqrt(max(1.0 - b * b / (hb * hb), 0.0)) : he * 0.9 + 0.17 * b, bb = max(b + hb, 0.0), kw = 0.045 + 0.007 * bb; tek_iz = max(tek_iz, pow(kw / (kw + pk), 0.35) * exp(-kare((abs(e + (w3.b - 0.5) * 0.16) - e0 - 0.05) / (kw + pk))) * smoothstep(-hb - 0.15, -hb + 0.10, b) * exp(-bb / 4.0) * mix(1.0, smoothstep(0.28, 0.60, vnoise(vec2(b * 2.4, e * 3.0))), smoothstep(0.5, 2.0, bb))); }
-			float kul = smoothstep(0.50, 0.66, vnoise(vec2(sq.x * 0.045 + 2.0, sq.y * 0.36 + 5.7)) * 0.78 + vnoise(vec2(sq.x * 0.17, sq.y * 0.95 + 3.0)) * 0.22), sk = 0.80 * smoothstep(0.30, 0.80, ard), si_ = clamp(0.010 + 0.95 * kul + 0.45 * ard, 0.0, 1.0);
+			float kul = smoothstep(0.50, 0.66, vnoise(vec2(sq.x * 0.045 + 2.0, sq.y * 0.36 + 5.7)) * 0.78 + vnoise(vec2(sq.x * 0.17, sq.y * 0.95 + 3.0)) * 0.22), sk = 0.46 * smoothstep(0.36, 0.86, ard), si_ = clamp(0.010 + 0.95 * kul + 0.45 * ard, 0.0, 1.0);
 			// açık suda: kulvarlarda toplanan uzun, saç teli gibi ince çizgiler; saydamlığı boyunca değişir, uçları söner
 			vec2 sc = sq + vec2(0.0, 0.05 * sin(sq.x * 1.3 + 4.0 * vnoise(sq * vec2(0.5, 1.5)))); float cz_ = max(max(parca(sc, vec2(4.6, 0.30), 0.0085, 3.0, si_ * 0.80, pk), parca(sc + vec2(1.9, 0.1), vec2(2.7, 0.17), 0.0050, 11.0, si_ * 0.70, pk) * 0.80), parca(sc + vec2(0.7, 0.0), vec2(6.5, 0.62), 0.0150, 23.0, si_ * 0.62, pk) * (0.45 + 0.55 * mix(smoothstep(0.25, 0.70, vnoise(sq * vec2(9.0, 46.0))), 0.6, smoothstep(0.004, 0.016, ayak))));
 			float yk_ = 1.0 - smoothstep(0.004, 0.018, ayak); 
-			// demet: yumuşak kenarlı uzun kuşak içinde akışla uzamış, birleşip ayrılan 3-6 ince tel; uçlara doğru saydamlaşır
-			float bm = max(parca(sc + vec2(3.1, 0.2), vec2(8.5, 1.05), 0.26, 71.0, clamp(0.14 + 0.75 * kul, 0.0, 0.85), pk), parca(sc + vec2(0.4, 0.6), vec2(5.5, 0.70), 0.15, 83.0, clamp(0.08 + 0.70 * kul, 0.0, 0.8), pk));
-			float tl = kare(kare(1.0 - abs(2.0 * vnoise(vec2(sc.x * 0.42, sc.y * 11.0)) - 1.0))) * 0.85 + kare(kare(1.0 - abs(2.0 * vnoise(vec2(sc.x * 0.90 + 7.0, sc.y * 23.0)) - 1.0))) * 0.55; tl = mix(tl, 0.30, smoothstep(0.012, 0.045, pk));
-			cz_ = cz_ * 0.20 + bm * bm * smoothstep(0.10, 0.85, tl) * 1.05 * (0.35 + 0.65 * smoothstep(0.30, 0.65, vnoise(vec2(sc.x * 0.80, sc.y * 2.0 + 8.0))));
-			cz_ *= mix(0.10, 1.0, smoothstep(0.30, 0.66, vnoise(vec2(sq.x * 1.35, sq.y * 4.0 + 3.0)) * 0.7 + vnoise(vec2(sq.x * 4.1, sq.y * 9.0)) * 0.3)) * mix(1.0, 0.42 + 0.78 * smoothstep(0.30, 0.62, vnoise(sq * vec2(23.0, 90.0)) * 0.55 + vnoise(sq * vec2(61.0, 170.0)) * 0.45), yk_) * 0.55;
-			akis_k = vnoise(sq * vec2(0.30, 2.6) + 41.0) * 0.6 + vnoise(sq * vec2(0.85, 7.0) + 13.0) * 0.4 - 0.5;
+			// demet: akış boyunca 2-4 koşut, kısa, uçları incelen köpük ipliği; içi kabarcıklı, demetler arası açık su
+			float dm = 0.10 + 0.90 * smoothstep(0.42, 0.62, vnoise(vec2(sc.x * 0.09 + 1.3, sc.y * 0.80 + 4.0)) * 0.74 + vnoise(vec2(sc.x * 0.30, sc.y * 2.1 + 9.0)) * 0.26);
+			float ip = max(max(parca(sc + vec2(3.1, 0.2), vec2(7.2, 0.21), 0.017, 71.0, 0.95 * dm, pk), parca(sc + vec2(0.4, 0.6), vec2(4.6, 0.125), 0.010, 83.0, 0.92 * dm, pk) * 0.80), parca(sc + vec2(1.7, 0.0), vec2(9.0, 0.41), 0.026, 97.0, 0.85 * dm, pk));
+			// iplik boyunca doluluk değişir: yer yer kopar, yakında kabarcıklıdır; altında akışla uzamış çok soluk bir örtü kalır
+			float br_ = 0.22 + 0.78 * smoothstep(0.32, 0.62, vnoise(vec2(sc.x * 2.1, sc.y * 7.0)) * 0.62 + vnoise(vec2(sc.x * 7.5, sc.y * 29.0) + 3.0) * 0.38), yy_ = 1.0 - smoothstep(0.003, 0.011, ayak), kb_ = mix(0.62, clamp(kabar(sq * vec2(26.0, 47.0) + e3 * 0.08, 0.5 + 0.5 * ip) * 0.62 + kabar(sq * vec2(61.0, 97.0) + 7.0, 0.6 + 0.4 * ip) * 0.50, 0.0, 1.0), yy_);
+			cz_ = max(cz_ * 0.20, ip * smoothstep(0.05, 0.60, ip) * br_ * (0.20 + 0.34 * dm) * (0.45 + 0.90 * kb_) * mix(1.0, 0.62, smoothstep(5.0, 16.0, uzak))) + 0.075 * dm * dm * smoothstep(0.40, 0.72, vnoise(vec2(sc.x * 0.9, sc.y * 8.0) + 2.0) * 0.6 + vnoise(vec2(sc.x * 2.6, sc.y * 27.0)) * 0.4);
+			akis_k = vnoise(sq * vec2(0.30, 2.6) + 41.0) * 0.6 + vnoise(sq * vec2(0.85, 7.0) + 13.0) * 0.4 - 0.5; akis_k += 0.85 * (vnoise(sq * vec2(1.7, 15.0) + e3 * 0.12) * 0.6 + vnoise(sq * vec2(4.1, 37.0) + 3.0 + e3 * 0.2) * 0.4 - 0.5) * (1.0 - smoothstep(0.006, 0.024, ayak));
 			// köpük tek parça çizgi değil, akışla uzamış kabarcık öbeğidir: soluk örtü + içinde kabarcıklar; uzakta örtüye karışır
 			sq += (vec2(vnoise(sq * vec2(2.1, 6.0) + 31.0), vnoise(sq * vec2(3.3, 10.0) + 17.0)) - 0.5) * vec2(0.50, 0.075); float o1 = parca(sq, vec2(2.6, 0.42), 0.055, 3.0, sk * 0.75, pk), o2 = parca(sq + vec2(0.7, 0.1), vec2(1.3, 0.20), 0.028, 11.0, sk * 0.80, pk), o3 = parca(sq + vec2(1.9, 0.0), vec2(3.0, 0.17), 0.008, 23.0, sk * 0.60, pk);
 			float od_ = max(max(o1, o2 * 0.9), o3 * 0.8), kn_ = vnoise(sq * vec2(4.0, 15.0)) * 0.6 + vnoise(sq * vec2(11.0, 34.0) + 5.0) * 0.4; od_ = clamp(smoothstep(0.62 - 0.42 * od_, 0.90 - 0.42 * od_, kn_) * od_ * 1.25, 0.0, 1.0); float ka = kabar(sq * vec2(44.0, 58.0) + e3 * 0.10, od_) * 0.75 + kabar(sq * vec2(97.0, 121.0) + 7.0, od_) * 0.55, ky_ = 1.0 - smoothstep(0.0025, 0.010, ayak);
 			float tane = mix(0.62, clamp(ka, 0.0, 1.0), ky_);
 			float zar = parca(sq + 3.1, vec2(3.6, 0.80), 0.17, 61.0, sk * 0.85, pk) * smoothstep(0.30, 0.70, vnoise(sq * vec2(1.7, 8.0) + 11.0) * 0.6 + vnoise(sq * vec2(5.0, 23.0)) * 0.4) * 0.08;      // öbekleri bağlayan soluk köpük zarı
-			akinti = od_ * mix(0.46, 0.20 + 0.58 * clamp(ka, 0.0, 1.0), ky_) * (0.55 + 0.45 * smoothstep(0.30, 0.62, vnoise(sq * vec2(2.2, 7.0)))); akinti = max(akinti * 0.90, max(zar, cz_));
-			akinti = max(akinti * (1.0 - 0.7 * smoothstep(25.0, 80.0, uzak)), tek_iz * smoothstep(0.10, 0.40, tek_iz) * (0.35 + 0.65 * tane) * 0.95) * streaks;
+			akinti = od_ * mix(0.46, 0.20 + 0.58 * clamp(ka, 0.0, 1.0), ky_) * (0.55 + 0.45 * smoothstep(0.30, 0.62, vnoise(sq * vec2(2.2, 7.0)))); akinti = max(akinti * 0.34, max(zar, cz_));
+			akinti = max(akinti * (1.0 - 0.7 * smoothstep(25.0, 80.0, uzak)), tek_iz * smoothstep(0.10, 0.40, tek_iz) * (0.35 + 0.65 * tane) * 0.62) * streaks;
 		}
 		if (firtina > 0.0) {
 			// çatlayan sırtlar: köpük sırt çizgisinde başlar, önden dil dil dökülür, arkada rüzgâr boyunca tel tel söner
-			float fb = dn * 0.40 + vnoise(q * 1.1 + e3 * 0.1) * 0.26 + vnoise(q * 3.7) * 0.20 + mix(vnoise(q * 11.0), 0.5, smoothstep(0.03, 0.10, ayak)) * 0.14;
-			vec2 fy = cevir(q, vec2(0.423, 0.906)) + (vec2(vnoise(q * 1.3), vnoise(q * 1.3 + 9.0)) - 0.5) * 0.9 + e3 * 0.04;      // köpük ağı rüzgâr boyunca uzar (x rüzgâra dik, y boyunca)
-			float yk_ = 1.0 - smoothstep(0.025, 0.09, ayak), bz = clamp(0.5 + 1.9 * (fb - 0.44), 0.0, 1.0);      // bz: ağı ve kenarı parça parça açan yumuşak gürültü
-			float fc = clamp(fs.w * 1.10, 0.0, 1.0), ft = clamp(fs_iz, 0.0, 1.0), fm = max(fc, ft * 0.62);
-			// dolu çekirdek → sık küçük gözlü ağ → iri gözlü seyrek ağ: köpük kenarda kesilmez, delinerek biter
-			float fe = clamp(fm * (0.55 + 0.90 * bz), 0.0, 1.0), ag1 = dantel(fy * vec2(1.05, 0.55), 0.26 + 0.55 * fe), ag2 = mix(0.55, dantel(fy * vec2(2.9, 1.7) + 5.0, 0.30 + 0.75 * fe), yk_), ag3 = mix(0.6, dantel(fy * vec2(7.5, 5.2) + 11.0, 0.45 + 0.7 * fe), 1.0 - smoothstep(0.010, 0.035, ayak));
-			kopuk = max(kopuk, max(smoothstep(0.58, 1.0, fe) * (0.80 + 0.20 * ag3), max(ag2 * (0.55 + 0.45 * ag3) * smoothstep(0.26, 0.74, fe) * 0.86, ag1 * (0.45 + 0.55 * ag2) * smoothstep(0.06, 0.46, fe) * 0.62)));
-			kab = 0.46 * smoothstep(0.25, 0.95, fs.z) * smoothstep(0.35, 0.95, fe) - 0.20;      // köpük sırtta kabarık ve açık, dökülen önde ve arkadaki ağda koyu
+			vec2 fy = cevir(q, vec2(0.423, 0.906)) + (vec2(vnoise(q * 0.7), vnoise(q * 0.7 + 9.0)) - 0.5) * 0.62 + e2 * 0.04 + e3 * 0.02, fx_ = dFdx(q), fz_ = dFdy(q);      // köpük ağı rüzgâr boyunca uzar (x rüzgâra dik, y boyunca)
+			vec2 ol_ = vec2(1.0 / 4.2, 1.0 / 9.6); vec4 kd = textureGrad(kopuk_doku, fy * ol_, cevir(fx_, vec2(0.423, 0.906)) * ol_, cevir(fz_, vec2(0.423, 0.906)) * ol_);
+			float fc = clamp(fs.w * 1.10, 0.0, 1.0), ft = clamp(fs_iz, 0.0, 1.0), fm = max(fc, ft * 0.46), yk_ = 1.0 - smoothstep(0.035, 0.12, ayak), bz = vnoise(q * 0.55 + 3.0) * 0.55 + vnoise(q * 1.45) * 0.45;
+			// örtü payı: sırtta dolu, arkada seyrelir; dokunun eşiği bu paya göre açılır, köpük kenarda kesilmez, delinerek ve ipliklere ayrılarak biter
+			float fe = clamp(max(fm * (0.62 + 0.76 * bz), 1.12 * smoothstep(0.34, 0.80, fc) * (0.74 + 0.40 * bz)), 0.0, 1.0), es_ = 1.0 - fe * 0.98, yu_ = 0.12 + clamp(ayak * 5.0, 0.0, 0.34), kk = smoothstep(es_ - yu_ * 0.4, es_ + yu_, mix(fb_uzak(bz, fe), kd.r, yk_)) * smoothstep(0.03, 0.16, fe);
+			float cek_ = smoothstep(0.52, 0.90, fc * (0.72 + 0.56 * vnoise(q * 1.3 + 4.0))), ob_ = vnoise(q * 1.5 + vec2(0.0, t * 0.12)) * 0.50 + vnoise(q * 3.9 + 7.0) * 0.32 + vnoise(q * 9.0 + 2.0) * 0.18; kk = max(kk, cek_ * mix(1.0, 0.42 + 0.58 * smoothstep(0.24, 0.56, kd.r + 0.30 * (fc - 0.75)), yk_));
+			kopuk = max(kopuk, kk * mix(0.26, 1.0, smoothstep(0.16, 0.74, fe)) * mix(1.0, 0.74, smoothstep(0.5, 0.0, kd.r - es_) * (1.0 - fe))); hava_su = smoothstep(0.04, 0.60, fm * (0.75 + 0.5 * vnoise(q * 0.9 + 5.0))) * firtina;
+			kab = mix((kd.g - 0.5) * 1.3, (kd.g - 0.5) * 0.95 + (ob_ - 0.46) * 1.75 - 0.06, cek_) * yk_ + mix(-0.62, 0.30, smoothstep(0.30, 0.95, fc)) + 0.42 * smoothstep(0.25, 0.95, fs.z) * smoothstep(0.35, 0.95, fe) - 0.24 * (1.0 - 0.6 * fc);      // köpük sırtta kabarık ve açık, dökülen önde ve arkadaki ağda koyu
 			vec2 rq = vec2(dot(q, vec2(0.423, 0.906)), dot(q, vec2(-0.906, 0.423))); rq.y += 0.9 * (vnoise(vec2(rq.x * 0.10, rq.y * 0.12)) - 0.5) + 0.05 * tepe2; float pr = clamp(fwidth(rq.y), 1e-4, 2.0), rk = clamp(0.10 + 0.55 * smoothstep(0.42, 0.72, vnoise(vec2(rq.x * 0.03, rq.y * 0.11))) + 0.25 * fs.z, 0.0, 0.85);      // rüzgâr boyunca sürüklenen köpük şeritleri
 			float rs = max(parca(rq, vec2(6.0, 1.30), 0.20, 41.0, rk * 0.7, pr) * 0.42, parca(rq + 1.7, vec2(2.6, 0.70), 0.10, 53.0, rk * 0.7, pr) * 0.36); kopuk = max(kopuk, rs * (0.25 + 0.75 * smoothstep(0.35, 0.65, vnoise(rq * vec2(2.0, 6.0)))) * smoothstep(0.40, 0.70, dn) * (1.0 - smoothstep(35.0, 110.0, uzak)) * firtina);      // çok ince tül yerine: köpük ya var ya yok
 		}
-		kopuk = clamp(kopuk, 0.0, 1.0) * (1.0 - 0.94 * tek_o * (1.0 - firtina) * (1.0 - smoothstep(0.12, 0.205, V.y)));      // yatık bakışta tekne dibinin köpüğü tek piksele iner: orada yansıma ve temas koyuluğu konuşur
+		kopuk = clamp(kopuk, 0.0, 1.0) * (1.0 - 0.94 * tek_o * (1.0 - firtina) * (1.0 - smoothstep(0.22, 0.36, V.y)));      // yatık bakışta tekne dibinin köpüğü tek piksele iner: orada yansıma ve temas koyuluğu konuşur
 		// yakında kabarcık dokusu: büyüyen dokunun bulanıklığı ince delikli köpüğe döner
 		float kb = 1.0 - smoothstep(mix(0.006, 0.024, firtina), mix(0.030, 0.075, firtina), ayak);
-		kb *= 1.0 - 0.75 * firtina;      // fırtına köpüğünün dokusu yukarıda, yumuşak kenarlı
+		kb *= 1.0 - firtina;      // fırtına köpüğünün deliği ve kabarcığı kendi dokusundan gelir
 		if (kb > 0.0 && kopuk > 0.01) {
 			vec2 kq = (q + e3 * 0.03 + vec2(vnoise(q * 3.1), vnoise(q * 3.1 + 9.0)) * 0.22) * mix(1.0, 0.55, firtina);
 			float kw = clamp(kopuk * 0.95 + (vnoise(kq * 2.3) - 0.5) * 0.45, 0.02, 1.0);
 			vec2 kr = mix(kq, cevir(kq, d1), firtina) + (vec2(vnoise(kq * 5.0), vnoise(kq * 5.0 + 4.0)) - 0.5) * mix(0.0, 0.42, firtina);      // fırtınada ağ rüzgâr boyunca uzar
-			float kv = smoothstep(0.22, 0.62, kw), ln = max(dantel(kr * mix(vec2(8.0), vec2(3.1, 8.6), firtina), mix(0.04 + 0.66 * kw, 0.30 + 1.0 * kv, firtina)) * mix(1.0, kv, firtina), dantel(kr * mix(vec2(21.0), vec2(9.0, 24.0), firtina) + 5.0, 0.05 + 0.85 * kw) * mix(0.35, 0.85, kw)); ln = mix(ln, 1.0, firtina * smoothstep(0.58, 0.95, kopuk));
+			float kv = smoothstep(0.22, 0.62, kw), ln = max(dantel(kr * mix(vec2(14.0), vec2(3.1, 8.6), firtina), mix(0.04 + 0.60 * kw, 0.30 + 1.0 * kv, firtina)) * mix(1.0, kv, firtina), dantel(kr * mix(vec2(33.0), vec2(9.0, 24.0), firtina) + 5.0, 0.05 + 0.85 * kw) * mix(0.35, 0.85, kw)); ln = mix(ln, 1.0, firtina * smoothstep(0.58, 0.95, kopuk));
 			kopuk = mix(kopuk, mix(ln, 1.0, 0.20 * (1.0 - firtina)) * min(0.18 + kopuk * mix(0.80, 1.05, firtina), 1.0) * smoothstep(0.0, mix(0.34, 0.14, firtina), kopuk), kb);      // dantelin altında ince yarı saydam örtü
 		}
 
@@ -681,16 +761,18 @@ void fragment() {
 				vec2 r = world_pos.xz - engel[i].xy; float R = engel[i].z, b = dot(r, ak), e = dot(r, vec2(-ak.y, ak.x)) + (w3.b - 0.5) * 0.10 * max(b, 0.0);
 				if (b < -1.0 || b > 9.0 || abs(e) > 3.0) { continue; }
 				e += 0.10 * sin(b * 2.3 + float(i) * 1.7) * smoothstep(0.2, 1.5, b); float bp = max(b, 0.0), kop = smoothstep(0.30, 0.62, vnoise(vec2(b * 2.6 - float(i) * 3.1, e * 1.3 + float(i)))), yay = exp(-kare((length(r) - R * 1.25) / (0.30 * R + 0.015 + pk))) * smoothstep(0.35 * R, -0.5 * R, b);
-				float kw = 0.035 + 0.030 * bp; float kol = pow(kw / (kw + pk), 0.35) * exp(-kare((abs(e) - R * 1.05 - 0.21 * bp) / (kw + pk))) * smoothstep(-0.05, 0.12, b) * exp(-bp / 3.4) * mix(1.0, kop, smoothstep(0.4, 2.2, bp));
+				float kw = 0.034 + 0.010 * bp; float kol = pow(kw / (kw + pk), 0.75) * exp(-kare((abs(e) - R * 1.05 - 0.15 * bp) / (kw + pk))) * smoothstep(-0.05, 0.12, b) * exp(-bp / 3.4) * mix(1.0, kop, smoothstep(0.4, 2.2, bp));
 				float cal = smoothstep(R * 1.7 + 0.05 * bp, 0.0, abs(e)) * smoothstep(0.0, 0.10, b) * exp(-bp / 2.2) * (0.3 + 0.7 * dn) * mix(1.0, kop, 0.7);
 				iz_k += (0.5 + 0.5 * sin(b * 13.0 - 2.2 * abs(e) / R)) * smoothstep(0.42 * bp + R * 1.6, 0.25 * bp + R * 0.6, abs(e)) * smoothstep(-0.02, 0.10, b) * exp(-bp / 1.8);
-				akinti = max(akinti, max(yay * 0.95, max(kol * 1.10, cal * 0.95) * (0.10 + 1.10 * smoothstep(0.42, 0.62, vnoise(vec2(b * 0.9, e * 17.0 + float(i))) * 0.6 + vnoise(vec2(b * 2.3, e * 39.0)) * 0.4))) * streaks * (1.0 - 0.10 * smoothstep(14.0, 34.0, uzak) * (1.0 - tepeden)));
+				akinti = max(akinti, max(yay * mix(0.95, 0.55, smoothstep(7.0, 16.0, uzak) * (1.0 - smoothstep(0.14, 0.30, V.y))), max(kol * 1.55, cal * 0.16) * mix(1.0, 0.72, smoothstep(7.0, 16.0, uzak) * (1.0 - smoothstep(0.14, 0.30, V.y))) * (0.30 + 1.10 * smoothstep(0.34, 0.56, vnoise(vec2(b * 0.9, e * 17.0 + float(i))) * 0.6 + vnoise(vec2(b * 2.3, e * 39.0)) * 0.4))) * streaks * (1.0 - 0.10 * smoothstep(14.0, 34.0, uzak) * (1.0 - tepeden)));
 			}
 		}
+		if (cisim_say > 0 && firtina > 0.0 && uzak < 120.0) { for (int i = 0; i < min(cisim_say, 8); i++) { if (cisim[i].w > 0.05) { continue; } vec2 r = world_pos.xz - cisim[i].xy, cs = vec2(cos(cisim[i].z), sin(cisim[i].z)), a = vec2(r.x * cs.x - r.y * cs.y, r.x * cs.y + r.y * cs.x) / (cisim_boy[i].xy + 0.10); float mr = (abs(a.x) + a.y * a.y - 1.0) * cisim_boy[i].x + 0.45 * (vnoise(world_pos.xz * 1.7 + t * 0.3) - 0.5); kopuk = max(kopuk, smoothstep(0.95, 0.05, mr) * step(abs(a.y), 1.25) * smoothstep(0.30, 0.62, dn + 0.42 * exp(-max(mr, 0.0) / 0.22)) * 0.85 * firtina); } }
+		float tem_f = 0.0;
 		if (engel_say > 0 && firtina > 0.0 && uzak < 70.0) {      // fırtınada ayak ve gövde çevresinde çarpan köpük
 			for (int i = 0; i < min(engel_say, 24); i++) {
 				float r = length(world_pos.xz - engel[i].xy - vec2(0.12, 0.05) * tepe2), R = engel[i].z;
-				kopuk = max(kopuk, smoothstep(R + 1.25, R + 0.10, r + (w3.b - 0.5) * 1.1) * smoothstep(0.22, 0.60, dn + 0.18 * wave + 0.16 + 0.35 * exp(-max(r - R, 0.0) / 0.18)) * firtina);
+				kopuk = max(kopuk, smoothstep(R + 1.75, R + 0.10, r + (w3.b - 0.5) * 1.4 + 0.5 * (vnoise(world_pos.xz * 1.6 - t * 0.5) - 0.5)) * smoothstep(0.26, 0.52, dn + 0.18 * wave + 0.10 + 0.70 * exp(-max(r - R, 0.0) / 0.14)) * firtina); tem_f = max(tem_f, exp(-max(r - R, 0.0) / 0.55));
 			}
 		}
 		if (orta_dalga > 0.0 && firtina < 1.0) {
@@ -702,15 +784,17 @@ void fragment() {
 			float es = smoothstep(0.30, 0.68, vnoise(q / 13.0 + vec2(t * 0.02, 5.0)) * 0.62 + vnoise(q / 5.5 + 11.0) * 0.38);      // esinti öbeği
 			govde *= 1.0 + od_ * (0.30 * clamp(sg, -1.4, 1.8) + 0.24 * (es - 0.5)) * (0.55 + 0.75 * es);
 			F += od_ * (0.050 * smoothstep(0.35, 2.0, sg) * (0.45 + 0.9 * es) + 0.012 * es);
-			kopuk = max(kopuk, od_ * 0.42 * smoothstep(1.85, 2.5, sg + 0.9 * (es - 0.6)) * smoothstep(0.52, 0.74, dn) * smoothstep(0.55, 0.85, es));
 		}
 		kopuk = max(kopuk, akinti);
-		F = mix(F, max(F, mix(0.56, 0.05, smoothstep(0.10, 0.42, V.y))), y4.a); F = mix(F, min(F * 1.52 + 0.07, 0.88), duvar);      // durgun suda duvarın yansıması göğünkinden açık seçiktir
-		govde *= 1.0 - mix(0.80, 0.70, smoothstep(0.15, 0.50, V.y)) * y4.a; govde *= (1.0 - 0.55 * golge_t) * (1.0 - 0.74 * golge_u);                                       // tekne ve kazık dibinde temas koyuluğu
-		float film = mix(1.0, smoothstep(0.0, 0.030, dikey), yakin);            // son santimlerde su filmi (yansımasıyla birlikte) kaybolur: kumda düz kesik çizgi olmaz
-		yan *= (1.0 + 0.55 * clamp(iz_k, 0.0, 1.0) * min(streaks, 1.0)) * (1.0 + 0.55 * akis_k * min(streaks, 1.0) * (1.0 - smoothstep(0.10, 0.45, ayak))); govde *= 1.0 - 0.35 * clamp(iz_k, 0.0, 1.0) * min(streaks, 1.0);      // iz: aydınlık-koyu enine dalgacıklar
+		F = mix(F, max(F, mix(0.56, 0.05, smoothstep(0.10, 0.42, V.y))), y4.a); F = mix(F, min(F * 1.40 + 0.05, 0.86), smoothstep(0.45, 1.0, duvar));      // durgun suda duvarın yansıması göğünkinden açık seçiktir
+		govde *= 1.0 - 0.55 * smoothstep(0.30, 1.0, duvar); govde *= 1.0 - mix(0.80, 0.70, smoothstep(0.15, 0.50, V.y)) * y4.a * (1.0 - 0.80 * yelk); govde += dog(kiyi_yansima.rgb) * 0.16 * yelk * smoothstep(0.10, 0.30, V.y) * govde_isik * 2.0; govde *= (1.0 - 0.55 * golge_t) * (1.0 - 0.74 * golge_u);                                       // tekne ve kazık dibinde temas koyuluğu
+		float film = mix(1.0, smoothstep(0.0, mix(0.030, 0.150, dikk * (1.0 - firtina)), dikey), yakin);            // son santimlerde su filmi (yansımasıyla birlikte) kaybolur: kumda düz kesik çizgi olmaz
+		tem_f = max(tem_f, golge_t) * firtina; yan *= 1.0 - 0.62 * tem_f; govde *= 1.0 - 0.62 * tem_f; govde += dog(shallow_color.rgb) * vec3(0.40, 1.05, 0.80) * 0.26 * firtina * smoothstep(0.52, 0.98, fs.z) * (1.0 - smoothstep(0.05, 0.40, fs_gl));      // fırtınada ayak ve tekne dibi koyu; ince sırttan yeşil ışık geçer
+		govde *= 1.0 + 0.70 * akis_k * min(streaks, 1.0) * (1.0 - smoothstep(0.03, 0.12, ayak)); yan *= (1.0 + 0.55 * clamp(iz_k, 0.0, 1.0) * min(streaks, 1.0)) * (1.0 + 0.55 * akis_k * min(streaks, 1.0) * (1.0 - smoothstep(0.10, 0.45, ayak))); govde *= 1.0 - 0.35 * clamp(iz_k, 0.0, 1.0) * min(streaks, 1.0);      // iz: aydınlık-koyu enine dalgacıklar
+		if (dv_ay < 4.0) { float tm_ = mix(0.36, 1.0, smoothstep(0.0, 0.8, dv_ay * (0.75 + 0.5 * vnoise(q * vec2(0.8, 0.8) + t * 0.1)))); yan *= tm_ * mix(vec3(0.86, 1.0, 0.80), vec3(1.0), tm_); govde *= tm_; }      // sur dibinde koyu, yosunlu temas
 		vec3 pg = yan * F * (1.0 - kopuk) * film;
-		vec3 pb = govde * (1.0 - F) * (1.0 - T) * (1.0 - kopuk) * film + dog(foam_color.rgb) * mix(vec3(0.70), mix(vec3(0.62, 0.80, 0.84), vec3(0.90, 0.96, 1.0), smoothstep(0.25, 0.85, kopuk)) * (0.22 + 0.62 * kopuk) * clamp(0.80 - 1.3 * dot(e2 * A2 + e3 * A3 * 0.7, gunes_yon) + 0.36 * (vnoise(q * 1.7) - 0.5) + 0.42 * (vnoise(q * 5.3 + 3.0) - 0.5) + 0.05 * tepe2 + kab, 0.38, 1.35), firtina) * kopuk;
+		vec3 pb = govde * mix(1.0, mix(0.30, 1.0, smoothstep(0.05, 1.3, od)), yakin * (1.0 - yuk)) * (1.0 - F) * (1.0 - T) * (1.0 - kopuk) * film + dog(foam_color.rgb) * mix(vec3(0.70), mix(vec3(0.44, 0.66, 0.66), vec3(0.88, 0.95, 0.98), smoothstep(0.30, 0.95, kopuk)) * (0.16 + 0.58 * kopuk) * clamp(0.80 - 1.0 * dot(e2 * A2 + e3 * A3 * 0.5, gunes_yon) + 1.15 * (vnoise(q * 1.5 + gunes_yon * 0.32) - vnoise(q * 1.5 - gunes_yon * 0.32)) + 0.60 * (vnoise(q * 4.3 + gunes_yon * 0.30) - vnoise(q * 4.3 - gunes_yon * 0.30)) + 0.05 * tepe2 + kab, 0.20, 1.40), firtina) * kopuk;
+		pb += (dog(shallow_color.rgb) * vec3(0.95, 1.20, 1.05) + vec3(0.035, 0.05, 0.048)) * hava_su * 0.30 * (1.0 - F) * (1.0 - kopuk) * film;      // kırılan dalganın altındaki kabarcıklı su: köpük kâğıt gibi kesilmez
 		float alfa = max(mix((1.0 - (1.0 - F) * T) * film, 1.0, kopuk), 0.004);
 		// gök yansıması ve gök ışığı ışıma olarak (temel geçiş), güneş payı light() içinde
 		is_l = (pg + pb * mix(gok_ufuk, gok_ust, 0.6) * gun_isik) / alfa;
@@ -726,14 +810,16 @@ void fragment() {
 		v_bak = V;
 		// ışıltının eşiği: yakında bakana dönük eğim, uzakta (dalga pikselden küçülünce) dalga yüksekliği
 		float on = dot(e1 * A1 * 0.42 + e2 * A2 * 0.80 + e3 * A3 * 1.45, V.xz / max(length(V.xz), 1e-4)) * -1.0;
-		float an = on / sqrt(max(0.5 * (A1 * A1 + A2 * A2 + A3 * A3) - S2 + 0.0009, 0.10 * (A1 * A1 + A2 * A2 + A3 * A3)) + 1e-5) * 0.92 * (1.0 + 0.45 * smoothstep(22.0, 45.0, uzak) * (1.0 - smoothstep(80.0, 140.0, uzak)) * (1.0 - yuk) + 0.60 * yuk * smoothstep(70.0, 135.0, uzak) * (1.0 - smoothstep(230.0, 340.0, uzak))), uz = mix(smoothstep(0.04, 0.40, ayak) * smoothstep(0.0, 0.6, uzak_su), smoothstep(0.14, 0.62, ayak), yuk);
-		float bn = tepe1 * 0.50 + tepe2 * 0.85;
+		float an = on / sqrt(max(0.5 * (A1 * A1 + A2 * A2 + A3 * A3) - S2 + 0.0009, 0.10 * (A1 * A1 + A2 * A2 + A3 * A3)) + 1e-5) * 0.92 * (1.0 + yol_orta * smoothstep(22.0, 45.0, uzak) * (1.0 - smoothstep(80.0, 140.0, uzak)) * (1.0 - yuk) + 0.60 * yuk * smoothstep(70.0, 135.0, uzak) * (1.0 - smoothstep(230.0, 340.0, uzak))), uz = mix(smoothstep(0.04, 0.40, ayak) * smoothstep(0.0, 0.6, uzak_su), smoothstep(0.14, 0.62, ayak), yuk);
+		float bn = tepe1 * 0.50 + tepe2 * 0.85, pul_n = 0.0, yuz_ = 0.0;
 		float dn2 = mix(an, bn, uz) / sqrt(uz * uz + (1.0 - uz) * (1.0 - uz));      // iki kaynağın karışımı zayıflamasın: yol ortada kopmaz
+		if (yuk > 0.0) { vec2 yz = vec2(dot(q, vec2(-0.906, 0.423)), dot(q, vec2(0.423, 0.906))); yz.y += 1.5 * (w1.b - 0.5) + 0.6 * (w2.b - 0.5) + 1.4 * (vnoise(yz / vec2(9.0, 6.0)) - 0.5); float ks_ = smoothstep(0.050, 0.150, ayak), km_ = smoothstep(0.34, 0.66, vnoise(yz / vec2(8.0, 3.4) + 5.0) * 0.6 + vnoise(yz / vec2(21.0, 9.0)) * 0.4);
+			pul_n = mix(max(pul(yz, vec2(0.92, 0.46), t, 0.60), pul(yz + 5.0, vec2(1.45, 0.62), t, 0.34)), max(pul(yz + 3.0, vec2(1.9, 1.0), t, 0.60), pul(yz + 8.0, vec2(3.1, 1.4), t, 0.34)), ks_) * mix(0.74, 1.12, km_); yuz_ = mix(max(pul(yz + 7.0, vec2(2.6, 0.80), t * 0.6, 0.80), pul(yz + 1.3, vec2(1.7, 0.55), t * 0.7, 0.70) * 0.8), max(pul(yz + 11.0, vec2(6.4, 2.0), t * 0.6, 0.80), pul(yz + 4.7, vec2(4.0, 1.3), t * 0.7, 0.70) * 0.8), ks_) * (0.12 + 0.88 * km_); }
 		float obek = smoothstep(0.45, 0.90, lk.a * 0.60 + lk.r * 0.25 + (w1.b - 0.5) * 0.9 + 0.08);
-		v_su = vec4(0.0, 0.5 + 0.5 * dn2 / sqrt(1.0 + dn2 * dn2), S, glint);
+		v_su = vec4(0.0, 0.5 + 0.5 * dn2 / sqrt(1.0 + dn2 * dn2), S, glint); v_su.y = mix(v_su.y, pul_n * (0.96 + 0.26 * v_su.y), yuk);
 		v_yol = vec3(0.0052 * (1.0 + 1.6 * firtina) * dalgacik * dalgacik + 0.004 * wave_height, obek, smoothstep(12.0, 170.0, uzak));
 		v_kopuk = kopuk;
-		v_sik = vec3(mix(1.0, mix(0.70, 1.10, obek) * mix(0.90, 1.05, clamp(0.5 + 0.35 * tepe1, 0.0, 1.0)) * mix(0.58, 1.16, hash2(floor(q * mix(2.2, 1.1, smoothstep(0.10, 0.30, ayak))))), yuk), mix(1.10, 1.25, yuk), yuk);
+		v_sik = vec3(mix(1.0, mix(0.72, 1.12, vnoise(q * 0.045 + 3.0)), yuk), mix(1.10, 2.7 + 2.2 * yuz_, yuk), yuk);
 	}
 }
 
@@ -750,12 +836,12 @@ void light() {
 		isik = LIGHT_COLOR;
 		vec3 Vu = -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz), Ls = normalize(vec3(L.x / 1.33, sqrt(max(1.0 - dot(L.xz, L.xz) / 1.77, 0.0)), L.z / 1.33));
 		vec3 h1 = normalize(cross(Ls, vec3(0.31, 0.12, 0.94))), h2 = cross(Ls, h1); vec2 hy = normalize(vec2(dot(Vu, h1), dot(Vu, h2)) + 1e-5);
-		float hc = max(dot(Vu, Ls), 0.0), hz = vnoise(hy * 9.0 + vec2(TIME * 0.10, 7.0)) * 0.56 + vnoise(hy * 17.0 - TIME * 0.13 + (1.0 - hc) * 1.5) * 0.44;
+		float hc = max(dot(Vu, Ls), 0.0), hz = vnoise(hy * 11.0 + vec2(TIME * 0.10, 7.0)) * 0.46 + vnoise(hy * 23.0 - TIME * 0.13 + (1.0 - hc) * 1.2) * 0.34 + vnoise(hy * 47.0 + TIME * 0.17 + 3.0) * 0.20;
 		float hb = 0.45 + 0.85 * vnoise(vec2(hc * 9.0 + TIME * 0.05, hz * 5.0));      // huzme boyunca parlaklık dalgalanır
-		SPECULAR_LIGHT += isik / PI * vec3(0.17, 0.50, 0.52) * pow(smoothstep(0.18, 1.05, hz), 1.7) * hb * exp(-(1.0 - hc) * 5.0) * mix(0.42, 1.0, smoothstep(0.0, 0.085, 1.0 - hc)) * mix(0.16, 1.15, smoothstep(-0.15, 0.75, -(h1.y * hy.x + h2.y * hy.y) / max(length(vec2(h1.y, h2.y)), 1e-3))) * smoothstep(-0.03, 0.38 + 0.45 * vnoise(hy * 7.0 + 3.0), Vu.y) * 0.44 * (1.0 - 0.30 * v_su.w) * (1.0 - 0.9 * v_su.x);
+		SPECULAR_LIGHT += isik / PI * vec3(0.17, 0.50, 0.52) * pow(smoothstep(0.20, 0.98, hz), 1.5) * hb * exp(-(1.0 - hc) * 5.4) * mix(0.85, 1.0, smoothstep(0.0, 0.085, 1.0 - hc)) * mix(0.03, 1.15, smoothstep(0.02, 0.75, -(h1.y * hy.x + h2.y * hy.y) / max(length(vec2(h1.y, h2.y)), 1e-3))) * smoothstep(-0.03, 0.38 + 0.45 * vnoise(hy * 7.0 + 3.0), Vu.y) * 0.44 * (1.0 - 0.30 * v_su.w) * (1.0 - 0.9 * v_su.x);
 		DIFFUSE_LIGHT += isik / PI * (0.04 + 0.10 * max(L.y, 0.0));
 		float c = max(dot(-v_bak, L), 0.0);
-		SPECULAR_LIGHT += isik / PI * v_su.w * (pow(c, 24.0) * 0.45 + pow(c, 90.0) * 0.9 + pow(c, 900.0) * 3.4 + pow(c, 4000.0) * 7.0);
+		SPECULAR_LIGHT += isik / PI * v_su.w * (pow(c, 24.0) * 0.45 + pow(c, 90.0) * 0.9 + pow(c, 900.0) * 2.5 + pow(c, 4000.0) * 4.0);
 	} else {
 		float y = clamp(L.y, 0.0, 1.0);
 		if (LIGHT_IS_DIRECTIONAL) {
@@ -770,7 +856,7 @@ void light() {
 			// Böylece yolun ortasında da koyu aralık kalır, kenarı seyrelerek biter, yakında folyo gibi kırışmaz.
 			vec2 zh = -H.xz / H.y, vh = normalize(v_bak.xz + vec2(1e-5));
 			float zb = dot(zh, vh), zd = zh.x * vh.y - zh.y * vh.x;
-			float st = v_yol.x * (LIGHT_IS_DIRECTIONAL ? mix(1.35, 0.95, v_yol.z) * mix(1.0, 1.9, v_sik.z) : 0.24), sb = st * mix(1.0, 4.0, v_yol.z);                       // uzakta boyuna uzar: yol ufka kadar sürer
+			float st = v_yol.x * (LIGHT_IS_DIRECTIONAL ? mix(1.35, 0.95, v_yol.z) * mix(1.0, 2.3, v_sik.z) : 0.24), sb = st * mix(1.0, 4.0, v_yol.z);                       // uzakta boyuna uzar: yol ufka kadar sürer
 			float fh = 0.02 + 0.98 * pow(1.0 - clamp(dot(H, v_bak), 0.0, 1.0), 5.0);
 			float h4 = H.y * H.y; h4 *= h4;
 			float kn = 4.0 * h4 * (max(v_bak.y, 0.16) + 0.45 * v_su.z + 0.02);
@@ -778,13 +864,16 @@ void light() {
 			float yb = 1.0 + zb * zb / (sb * 2.4);                                      // boyuna da: yol birden bitmez, tek tek pırıltıya çözülür
 			float pr = fh / (yk * yk * yb * yb * 6.2832 * st) / kn * gunes_yolu;
 			float pay = pr / (pr + 0.24), pay0 = pay;
-			pay += v_su.w * v_yol.y * mix(0.30, 0.13, v_sik.z) * mix(0.35, 1.35, smoothstep(0.0, 0.35, v_yol.z)) * exp(-0.5 * dot(zh, zh) / (st * mix(8.0, 15.0, v_yol.z))) * (1.0 - pay);      // yolun dışında öbek öbek seyrek ışıltı
+			pay += v_su.w * v_yol.y * mix(0.30, 0.0, v_sik.z) * mix(0.35, 1.35, smoothstep(0.0, 0.35, v_yol.z)) * exp(-0.5 * dot(zh, zh) / (st * mix(8.0, 15.0, v_yol.z))) * (1.0 - pay);      // yolun dışında öbek öbek seyrek ışıltı
+			if (LIGHT_IS_DIRECTIONAL) { pay += v_su.w * 0.135 * smoothstep(0.10, 0.80, dot(-vh, normalize(L.xz + vec2(1e-5)))) * mix(0.30, 1.0, v_yol.y) * smoothstep(0.10, 0.45, v_yol.z) * (1.0 - v_sik.z) * (1.0 - pay); }      // yolun uzağında, güneş tarafında tek tük pul
+			float gyan = LIGHT_IS_DIRECTIONAL ? v_su.w * smoothstep(0.25, 1.0, dot(-vh, normalize(L.xz + vec2(1e-5)))) * smoothstep(0.15, 0.75, v_yol.z) * (1.0 - v_sik.z) * smoothstep(0.35, 0.75, L.y) : 0.0;
 			float t = 1.0 - pay * mix(0.60, mix(0.76, 0.52, smoothstep(0.10, 0.30, v_bak.y)), v_yol.z) * v_sik.x * (1.0 + 0.24 * v_yol.z * (1.0 - v_yol.z) * (LIGHT_IS_DIRECTIONAL ? 1.0 : 0.0)), n = v_su.y;      // öbek öbek sıklaşır, seyrelir
-			float b1 = clamp((n - t + 0.05) / (1.0 - t + mix(0.03, 0.10, v_yol.z) + 0.10 * v_sik.z), 0.0, 1.0);                 // pulun kenarı sönük, yalnız ortası parlak: her pırıltı ayrı güçte
-			float par = (pay0 * mix(mix(0.060, 0.070, v_yol.z), 0.017, v_sik.z) * v_sik.y * (0.75 + 0.5 * v_su.y) + mix(b1 * b1 * (0.34 + 0.85 * b1 * b1), mix(smoothstep(0.0, 0.40, b1) * 0.34 + b1 * b1 * 1.15, b1 * (0.30 + 1.10 * b1 * b1), v_sik.z), v_yol.z)) * smoothstep(0.0, 0.10, pay) * mix(0.30, 1.0, smoothstep(0.02, 0.50, pay)) * mix(0.90, 1.0, v_yol.z);
+			float b1 = clamp((n - t + 0.05) / (1.0 - t + mix(0.03, 0.10, v_yol.z) + 0.22 * v_sik.z), 0.0, 1.0);                 // pulun kenarı sönük, yalnız ortası parlak: her pırıltı ayrı güçte
+			float zem_ = pay0 * mix(1.0, pay0 * 1.5, v_sik.z) * mix(mix(0.060, 0.070, v_yol.z), 0.085, v_sik.z) * v_sik.y * mix(0.75 + 0.5 * v_su.y, 1.0, v_sik.z) * smoothstep(0.0, 0.10, pay) * mix(mix(0.30, 1.0, smoothstep(0.02, 0.50, pay)), 1.0, v_sik.z) * mix(0.90, 1.0, v_yol.z) + gyan * 0.040 * (0.35 + 1.3 * v_su.y) * mix(0.6, 1.2, v_yol.y);      // zemin: pulların altındaki yumuşak parlama
+			float par = ( mix(1.0, mix(0.66, 0.42, smoothstep(0.35, 0.95, v_yol.z)) * smoothstep(0.10, 0.55, pay), v_sik.z) * mix(b1 * b1 * (0.34 + 0.85 * b1 * b1), mix(smoothstep(0.0, 0.40, b1) * 0.34 + b1 * b1 * 1.15, b1 * (0.26 + 0.80 * b1 * b1), v_sik.z), v_yol.z)) * smoothstep(0.0, 0.10, pay) * mix(0.30, 1.0, smoothstep(0.02, 0.50, pay)) * mix(0.90, 1.0, v_yol.z) * mix(yol_yakin, 1.0, smoothstep(0.0, 0.10, v_yol.z));
 			// iki kademeli yumuşak tavan: çekirdek açık altın, kenar ışığın kendi renginde
 			const vec3 tv = vec3(0.86, 0.74, 0.60);
-			vec3 px = isik / PI * yol_tavan * par;
+			vec3 px = isik / PI * yol_tavan * (par * mix(vec3(1.0), vec3(1.04, 1.0, 0.88), v_sik.z) + zem_ * mix(vec3(1.0), vec3(0.80, 1.0, 0.96), v_sik.z));
 			SPECULAR_LIGHT += tv * (1.0 - exp(-px / tv)) * (1.0 - v_kopuk * 0.8);
 		}
 	}
