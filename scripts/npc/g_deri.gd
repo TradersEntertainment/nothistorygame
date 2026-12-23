@@ -2141,7 +2141,7 @@ func _etek_agirlik() -> void:
 		elif omuz_yum():
 			key += "|omuz1"
 		if DIRSEK_ARA:
-			key += "|dirsek2"
+			key += "|dirsek5" if DIS_YEN else "|dirsek2"
 		# G35: ağız yaması (karışım şekilli ağ) kendi yolundan: baş ölçeği + LOD, şekiller korunur
 		var yama := Yuz.Yama.mi_mi(mi)
 		if yama:
@@ -6454,7 +6454,7 @@ func _olc_anim() -> Array:
 static func g37_anahtar() -> String:
 	var s := "g37"
 	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL",
-			"SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC", "BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ"]:      # üç dalın birleşimi; son satır G38
+			"SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC", "BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN"]:      # üç dalın birleşimi; son satır G38
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -12012,6 +12012,15 @@ static var DIRSEK_UCU := not OS.has_environment("GDERI_DIRSEKUC0")
 ## Dirsekte biten geniş dış yen (Fatih'in kaftanı): ön kolu değil ara kemiği izler; yarıçapı ön kolunkinin bu katlarından büyük olan
 ## köşe dış yendir (yumuşak geçiş). İzleyince ağzı dirsek içinde kama gibi katlanıyordu
 const DIRSEK_YEN := Vector2(1.35, 1.6)
+## GOZ_K43_KOL2 md. 3 (Fatih: "yen ucunda doku gerilip bulanıklaşıyor, altın şerit yumru"): kaftanın geniş yeni ayrı bir kabuktur, dirseği
+## 0,45 ön kol boyu geçer; iç yen onun içinden başlar. Yarıçap ölçüsü geniş yenin kendisini de saydığı için kural hiç işlemiyor,
+## yen %98 ön kolun burulan kemiğine bağlı kalıyordu: avuç dönünce yen burgu gibi bükülüp geriliyordu. Şimdi ayrı kabuk ağdan
+## bulunur (_dis_yen) ve ön kolun burulmayan kemiğine bağlanır: bükülme yanındaki ön yüzü ön kolla gider, arka yüzü geride kalıp sarkar;
+## üst koldan geçiş uzun bir bölgeye yayılır (dirsek ardındaki kumaş 3,0 yerine 2,0 kat uzuyor; ağız açık, astar içeride).
+## GDERI_DISYEN0=1: eskisi
+static var DIS_YEN := not OS.has_environment("GDERI_DISYEN0")
+const DIS_YEN_PAY := Vector2(0.6, 1.0)      # ön kolun payı: yenin arka yüzü / bükülme yanındaki ön yüzü
+const DIS_YEN_UST := Vector2(-0.6, 0.1)     # üst koldan ara kemiğe geçiş (ön kol boyu; dirsek 0)
 var _dirsek: Array[Array] = []      # [ara, üst kol bükülmeleri 1-2, ön kol, ön kol bükülmesi 1, dinlenme tersi (üst), (ön)]
 static var _dirsek_skin := {}
 
@@ -12047,6 +12056,69 @@ func _dirsek_iskelet() -> void:
 						break
 			_dirsek_skin[key] = sk
 		mi.skin = sk
+
+
+## Dirsekte ya da az sonra biten, iç yenden ayrı dış yen kabuğunun köşeleri (yoksa boş): kol köşelerinin bağlı parçaları (kaynaşık yerlerle)
+func _dis_yen(v: PackedVector3Array, idx: PackedInt32Array, bo: PackedInt32Array, we: PackedFloat32Array, bpv: int, yan: String,
+		bone_of: Array, f0: Vector3, ek: Vector3, boy: float) -> Dictionary:
+	var kb := {}
+	for b in bone_of.size():
+		var nm := skel.get_bone_name(bone_of[b]) if bone_of[b] >= 0 else ""
+		if nm.begins_with(yan) and (_kol_kemigi(nm) or nm.contains("Hand")):
+			kb[b] = true
+	var no := {}
+	var kok := PackedInt32Array()
+	var sira := PackedInt32Array()
+	sira.resize(v.size())
+	sira.fill(-1)
+	for k in v.size():
+		var p := 0.0
+		for j in bpv:
+			if kb.has(bo[k * bpv + j]):
+				p += we[k * bpv + j]
+		if p <= 0.5 or (v[k] - f0).dot(ek) > boy * 1.05:
+			continue
+		var y := Vector3i((v[k] / boy * 2e4).round())
+		if not no.has(y):
+			no[y] = kok.size()
+			kok.append(kok.size())
+		sira[k] = no[y]
+	var bul := func(i: int) -> int:
+		while kok[i] != i:
+			kok[i] = kok[kok[i]]
+			i = kok[i]
+		return i
+	for t in range(0, idx.size() - 2, 3):
+		var a := sira[idx[t]]
+		var b := sira[idx[t + 1]]
+		var c := sira[idx[t + 2]]
+		if a < 0 or b < 0 or c < 0:
+			continue
+		a = bul.call(a)
+		kok[bul.call(b)] = a
+		kok[bul.call(c)] = a
+	var par := {}      # kök → [en az s, en çok s, köşe]
+	for k in v.size():
+		if sira[k] < 0:
+			continue
+		var q: int = bul.call(sira[k])
+		var s := (v[k] - f0).dot(ek) / boy
+		var o: Array = par.get(q, [INF, -INF, 0])
+		par[q] = [minf(o[0], s), maxf(o[1], s), int(o[2]) + 1]
+	var ic := false
+	var dis := {}
+	for q: int in par:
+		var o: Array = par[q]
+		if o[2] >= 40 and o[1] > 0.8 and o[0] > -0.45:
+			ic = true
+		elif o[2] >= 40 and o[0] < -0.4 and o[1] > 0.15 and o[1] < 0.75:
+			dis[q] = true
+	var cik := {}
+	if ic and not dis.is_empty():
+		for k in v.size():
+			if sira[k] >= 0 and dis.has(bul.call(sira[k])):
+				cik[k] = true
+	return cik
 
 
 ## Dirsek çevresinde kenar bölme ve ağırlık (_etek_kur'un sonunda: astarlar ve köşe kanalları hazır; yeni köşeler dizilerin sonunda)
@@ -12088,12 +12160,13 @@ func _dirsek_bol(arr: Array, bone_of: Array, m: Transform3D) -> void:
 		var h0 := ters * skel.get_bone_global_rest(skel.find_bone(yan + "Hand")).origin
 		var boy := f0.distance_to(h0)
 		var ek := ((f0 - u0).normalized() + (h0 - f0).normalized()).normalized()
-		# Bölgedeki köşeler: köşe → [eksendeki yer / boy, ağırlıklar {bağ: pay}]
+		var dy := _dis_yen(v, idx, bo, we, bpv, yan, bone_of, f0, ek, boy) if DIS_YEN else {}
+		# Bölgedeki köşeler: köşe → [eksendeki yer / boy, ağırlıklar {bağ: pay}, dış yen kabuğu mu]
 		var ic := {}
 		for k in v.size():
 			var d := v[k] - f0
 			var s := d.dot(ek) / boy
-			if absf(s) >= DIRSEK_BOLGE or (d - ek * s * boy).length() > 0.8 * boy:
+			if (absf(s) >= DIRSEK_BOLGE and not (s > DIS_YEN_UST.x and dy.has(k))) or (d - ek * s * boy).length() > 0.8 * boy:
 				continue
 			var w := {}
 			var kol := 0.0
@@ -12105,15 +12178,23 @@ func _dirsek_bol(arr: Array, bone_of: Array, m: Transform3D) -> void:
 					if b in ust or b in on:
 						kol += p
 			if kol > 0.6:
-				ic[k] = [s, w]
+				ic[k] = [s, w, dy.has(k)]
 		# Ön kolun kendi yarıçapı (dış yen bittikten sonra)
 		var yc: Array[float] = []
 		for k: int in ic:
-			if float(ic[k][0]) > DIRSEK_BOLGE * 0.7:
+			if float(ic[k][0]) > DIRSEK_BOLGE * 0.7 and not ic[k][2]:
 				var d := v[k] - f0
 				yc.append((d - ek * d.dot(ek)).length())
 		yc.sort()
 		var r_on := yc[int(yc.size() * 0.85)] if yc.size() > 6 else INF
+		# Dış yenin bükülme yanı: modelin önü (ağ uzayı)
+		var one := Vector3.ZERO
+		if not dy.is_empty():
+			var sol := skel.get_bone_global_rest(skel.find_bone("L_Upperarm")).origin - skel.get_bone_global_rest(skel.find_bone("R_Upperarm")).origin
+			one = (ters.basis * Vector3(sol.x, 0.0, sol.z).cross(Vector3.UP)).normalized()
+			one = (one - ek * one.dot(ek)).normalized()
+			if OS.has_environment("GDERI_DBG"):
+				print("GDERI dis yen %s %s kose=%d" % [ad, yan, dy.size()])
 		var dis := PackedInt32Array()      # bölgeye değmeyen üçgenler aynen
 		var uc := PackedInt32Array()
 		for t in range(0, idx.size() - 2, 3):
@@ -12182,7 +12263,9 @@ func _dirsek_bol(arr: Array, bone_of: Array, m: Transform3D) -> void:
 				for z: int in [y.x, y.y]:
 					for b2: int in ic[z][1]:
 						w[b2] = float(w.get(b2, 0.0)) + float(ic[z][1][b2]) * 0.5
-				ic[k] = [clampf((p - f0).dot(ek) / boy, -DIRSEK_BOLGE, DIRSEK_BOLGE), w]
+				var dyi: bool = ic[y.x][2] and ic[y.y][2]
+				var si := (p - f0).dot(ek) / boy
+				ic[k] = [si if dyi else clampf(si, -DIRSEK_BOLGE, DIRSEK_BOLGE), w, dyi]
 				for j in bpv:
 					bo.append(0)
 					we.append(0.0)
@@ -12190,7 +12273,8 @@ func _dirsek_bol(arr: Array, bone_of: Array, m: Transform3D) -> void:
 		for k: int in ic:
 			var s: float = ic[k][0]
 			var w: Dictionary = ic[k][1]
-			var g := 1.0 - clampf((absf(s) - DIRSEK_BOLGE * 0.8) / (DIRSEK_BOLGE * 0.2), 0.0, 1.0)
+			var dyen: bool = ic[k][2]
+			var g := 1.0 if dyen else 1.0 - clampf((absf(s) - DIRSEK_BOLGE * 0.8) / (DIRSEK_BOLGE * 0.2), 0.0, 1.0)
 			var pu := 0.0
 			var pf := 0.0
 			for b in ust:
@@ -12201,14 +12285,17 @@ func _dirsek_bol(arr: Array, bone_of: Array, m: Transform3D) -> void:
 			var hu := (1.0 - smoothstep(-DIRSEK_GECIS, 0.0, s)) * top
 			var hf := smoothstep(0.0, DIRSEK_GECIS, s) * top
 			var dk := v[k] - f0
-			if DIRSEK_UCU:
+			if dyen:
+				hu = (1.0 - smoothstep(DIS_YEN_UST.x, DIS_YEN_UST.y, s)) * top
+				hf = minf(hf * lerpf(DIS_YEN_PAY.x, DIS_YEN_PAY.y, smoothstep(-0.8, 0.6, (dk - ek * dk.dot(ek)).normalized().dot(one))), top - hu)
+			elif DIRSEK_UCU:
 				hf *= 1.0 - smoothstep(DIRSEK_YEN.x, DIRSEK_YEN.y, (dk - ek * dk.dot(ek)).length() / r_on)
 			for j in 3:
 				if ust[j] >= 0:
 					var oran := float(w.get(ust[j], 0.0)) / pu if pu > 0.1 else float(j == 0)
 					w[ust[j]] = lerpf(float(w.get(ust[j], 0.0)), hu * oran, g)
 				if on[j] >= 0:
-					var oran := float(w.get(on[j], 0.0)) / pf if pf > 0.1 else float(j == 0)
+					var oran := float(j == 1) if dyen and on[1] >= 0 else float(w.get(on[j], 0.0)) / pf if pf > 0.1 else float(j == 0)
 					w[on[j]] = lerpf(float(w.get(on[j], 0.0)), hf * oran, g)
 			w[ara] = maxf(top - hu - hf, 0.0) * g
 			var sirali := w.keys()
