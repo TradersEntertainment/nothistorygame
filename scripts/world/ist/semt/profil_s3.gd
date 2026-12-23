@@ -4,6 +4,19 @@ extends RefCounted
 ## olan türemiş ad ("Langa bostanı …", "deniz suru dibi") önce kendi satırını bulur.
 ## duvar/zemin/esya/kisi ağırlıktır (toplamları 1 olmak zorunda değil); esya adları ayrinti_sokak.gd'nin öğeleri.
 ## yogunluk, kat, tip, yama yalnız --semt-yer ile okunur.
+## Marmara deniz suru dibi: türemiş ad "deniz suru dibi (X)" → X satırının "alt"/"deniz_dibi" alanı (kanca sözleşmesi)
+const DENIZ_DIBI := {
+	"duvar": {"ahsap": 6, "moloz": 4},
+	"ton": ["8c7a62", "a08c70", "776a58"], "cati_ton": ["85694a", "7a5a44"],
+	"zemin": {"toprak": 6, "camur": 1, "kirik_plak": 1}, "agac": ["incir"],
+	"esya": {"balik_agi": 5, "fici": 4, "kurek": 3, "balik_kasasi": 2, "halat_rulo": 2, "ok_sandigi": 1, "kedi": 2},
+	"meydan": ["ag_sehpasi", "cekek"], "kilise": {"sapel": 1},
+	"kir": 0.6, "is": 0.25, "kandil": 0.15, "kisi": {"fisher": 5, "woman": 2, "child": 1, "patrol": 1}}
+## Kara suru dibinin güney parçası: sur dibi (Studios), sur dibi (Psamathia)
+const SUR_DIBI := {"duvar": {"ahsap": 5, "moloz": 5}, "ton": ["9a8b6f", "857a64"], "zemin": {"toprak": 8, "camur": 1, "kirik_plak": 1},
+	"esya": {"tas_yigini": 4, "gulle": 2, "ok_sandigi": 2, "saman_balyasi": 2, "fici": 1}, "meydan": [], "kilise": {}, "kir": 0.7, "is": 0.3, "kandil": 0.1,
+	"kisi": {"patrol": 4, "porter": 3, "monk": 2, "woman": 1}}
+
 const P := {
 	# Hipodrom'un kavisli ucunun dibi: tuğla kemer gözlerine yerleşmiş ahır ve atölye, dik basamaklı sokak
 	"Sfendone": {
@@ -27,6 +40,7 @@ const P := {
 		"yogunluk": 0.1, "yama": {"harabe": 3}},
 	# Yarı dolmuş havuz, alçak evler, küçük deniz kapısı
 	"Hormisdas": {
+		"alt": {"deniz_dibi": DENIZ_DIBI},
 		"duvar": {"siva": 4, "moloz": 3, "ahsap": 3, "badana": 1},
 		"ton": ["c7b79a", "b7a78c", "a9a08a", "bfae97"], "cati_ton": ["8d5842", "7c5a48", "94644a"],
 		"zemin": {"camur": 4, "toprak": 4, "kirik_plak": 2},
@@ -37,6 +51,7 @@ const P := {
 		"yogunluk": 0.55, "kat": {"1": 7, "2": 3}},
 	# Kadırga limanı: kürekçi evleri, tersane sundurması, kereste ve zift. Bitki yok (agac boş = ağaç konmaz)
 	"Kontoskalion": {
+		"alt": {"deniz_dibi": DENIZ_DIBI},
 		"duvar": {"ahsap": 5, "moloz": 3, "tas_tugla": 2, "siva": 1},
 		"ton": ["8f7458", "7d6650", "a08a6c", "94826a"], "cati_ton": ["7a4a38", "6d4636", "85523c"],
 		"zemin": {"toprak": 4, "camur": 3, "kirik_plak": 2, "doseme": 1},
@@ -54,6 +69,7 @@ const P := {
 		"kir": 0.7, "is": 0.85, "kandil": 0.45, "kisi": {"porter": 5, "fisher": 3, "man": 3, "patrol": 1}},
 	# Debbağ ve boyacılar: ıslak taş, renkli su izi, ipte kumaş, gergide deri; arada boş kalmış avlular
 	"Vlanga": {
+		"alt": {"deniz_dibi": DENIZ_DIBI},
 		"duvar": {"siva": 4, "ahsap": 3, "moloz": 3, "badana": 1},
 		"ton": ["b99a78", "a98c72", "c4a88a", "9d8a78"], "cati_ton": ["94523a", "a05c42", "7f4e3c"],
 		"zemin": {"camur": 3, "doseme": 3, "toprak": 3, "kirik_plak": 2},
@@ -72,6 +88,7 @@ const P := {
 		"yogunluk": 0.05, "yama": {"bostan": 1}},
 	# Çukurda dere ve taş köprü, harap meydan, tabakhane: ıslak kara toprak
 	"Aksaray (Bous)": {
+		"alt": {"deniz_dibi": DENIZ_DIBI},
 		"duvar": {"moloz": 4, "siva": 4, "tas_tugla": 2, "ahsap": 1},
 		"ton": ["a8947a", "94836c", "b8a184", "8d7a66"], "cati_ton": ["8a4e3a", "7b4a3a", "96583e"],
 		"zemin": {"camur": 4, "toprak": 4, "kirik_plak": 2},
@@ -82,6 +99,7 @@ const P := {
 		"yogunluk": 0.45, "kat": {"1": 6, "2": 4}, "yama": {"bostan": 2, "harabe": 1}},
 	# Çıplak sırt, dev sütun, omca sıraları ve badem: ev bir iki bağ evidir
 	"Xerolophos": {
+		"alt": {"deniz_dibi": DENIZ_DIBI},
 		"duvar": {"moloz": 6, "siva": 2, "badana": 2},
 		"ton": ["d2c3a2", "c8b896", "ddd0b4"], "cati_ton": ["b0704c", "a56a48", "bb7e58"],
 		"zemin": {"toprak": 8, "kirik_plak": 1},
@@ -110,6 +128,7 @@ const P := {
 		"yogunluk": 0.2, "kat": {"1": 8, "2": 2}, "yama": {"meyve": 3, "mezarlik": 2, "bostan": 1}},
 	# Denize inen bağ yamacı, balıkçı kulübeleri, ağ ve kurutulan balık
 	"Psamathia": {
+		"alt": {"deniz_dibi": DENIZ_DIBI, "sur_dibi": SUR_DIBI},
 		"duvar": {"ahsap": 6, "badana": 2, "moloz": 2},
 		"ton": ["9a8468", "87735a", "b7a284", "7e6f5c"], "cati_ton": ["8f6a48", "9b5f42", "7f6448"],
 		"zemin": {"toprak": 6, "camur": 1, "basamak": 1},
@@ -120,6 +139,7 @@ const P := {
 		"yogunluk": 0.25, "kat": {"1": 8, "2": 2}, "yama": {"bag": 4}},
 	# Yüksek avlu duvarı ardında uzun kiremitli bazilika, hücre dizisi, sıra sıra manastır bahçesi
 	"Studios": {
+		"alt": {"deniz_dibi": DENIZ_DIBI, "sur_dibi": SUR_DIBI},
 		"duvar": {"tas_tugla": 5, "badana": 4, "moloz": 1},
 		"ton": ["d9cdb6", "cdb79a", "c4a084"], "cati_ton": ["b4603f", "a85a3e", "bd6b48"],
 		"zemin": {"doseme": 4, "toprak": 4, "kirik_plak": 2},
@@ -129,13 +149,6 @@ const P := {
 		"kir": 0.25, "is": 0.1, "kandil": 0.22, "kisi": {"monk": 8, "priest": 2, "man": 1},
 		"yogunluk": 0.25, "yama": {"meyve": 2, "bostan": 3}},
 	# Deniz surunun dibi: yaslanmış kulübe, kum, ağ kurutan aile; kara surunun gülle ve gabyonu burada yok
-	"deniz suru dibi": {
-		"duvar": {"ahsap": 6, "moloz": 4},
-		"ton": ["8c7a62", "a08c70", "776a58"], "cati_ton": ["85694a", "7a5a44"],
-		"zemin": {"toprak": 6, "camur": 1, "kirik_plak": 1}, "agac": ["incir"],
-		"esya": {"balik_agi": 5, "fici": 4, "kurek": 3, "balik_kasasi": 2, "halat_rulo": 2, "ok_sandigi": 1, "kedi": 2},
-		"meydan": ["ag_sehpasi", "cekek"], "kilise": {"sapel": 1},
-		"kir": 0.6, "is": 0.25, "kandil": 0.15, "kisi": {"fisher": 5, "woman": 2, "child": 1, "patrol": 1}},
 	# --- Mese'nin güneybatı kolu ve Altın Kapı: kodda ayrı ad yok ("Mese çarşısı"); ad S1'in --semt-yer kesimiyle gelir
 	"Mese güneybatı kolu": {
 		"duvar": {"moloz": 8, "siva": 2}, "ton": ["c4b698", "b5a88c"], "cati_ton": ["9c6248", "8d5c46"],

@@ -1,6 +1,7 @@
 extends RefCounted
 ## S3 ekibinin ortak yardımcısı (class_name YOK): ozel_*.gd kurucuları buradan yer bulur, parça ve çoklu ağ dizer.
 ## Parça yükleme S1'in semt_kit.gd'sinindir (ag, dugum, ek, var_mi); burada yalnız çağrılır. Eksik parçada kurucu hiçbir şey koymaz.
+const DUNYA := "yok"                  # kanca klasördeki her ozel_*'ı tarar: "yok" olan çağrılmaz (yardımcı dosya)
 const KIT := "res://scripts/world/ist/semt/semt_kit.gd"
 ## Sınama aracı başka yükleyici verebilir (docs/_kanit_semt/s3/arac/kare.gd `kit=`); oyunda null kalır.
 static var kit: GDScript = null
@@ -24,6 +25,14 @@ static func tam(adlar: Array) -> bool:
 			push_error("SEMT EKSIK s3/" + a)
 			return false
 	return true
+
+
+## Bitkinin kitteki adı: "erguvan", çeşit 0/1/2 → erguvan_a / _b / _c; çeşit yoksa ilki
+static func bitki(tur: String, cesit := 0) -> String:
+	var ad := tur + "_" + "abc"[cesit]
+	if k() != null and not k().call("var_mi", ad):
+		return tur + "_a" if k().call("var_mi", tur + "_a") else "bitki_%s_%d" % [tur, cesit]
+	return ad
 
 
 ## Gerçek (e, n) metre → v2 noktası; h zeminin (denizde 0'ın) üstü
@@ -53,8 +62,16 @@ static func coklu(ana: Node3D, ad: String, ag: Mesh, xf: Array, renk := [], ozel
 	mi.visibility_range_begin = bas
 	mi.visibility_range_end = son
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if golge else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	isaretle(mi)
 	ana.add_child(mi)
 	return mi
+
+
+## Oyunun toplu işleyicileri kit ağına dokunmasın: birlik (gölgelendiriciye satır ekler, kit bozulur), pişirme, yürüme ağı
+static func isaretle(n: Node) -> void:
+	for q: Node in [n] + n.find_children("*", "", true, false):
+		for a: String in ["birlik_yok", "no_bake", "no_walk"]:
+			q.set_meta(a, true)
 
 
 ## Tek yapı, üç kademe: k0 ≤ s0, k1 ≤ s1, k2 ötesi (uzaklık yapının ortasından; büyük yapıda s0'a yarıçap eklenir)
@@ -72,12 +89,31 @@ static func anit(ana: Node3D, ad: String, xf: Transform3D, s0 := 60.0, s1 := 250
 			if g is GeometryInstance3D:
 				g.visibility_range_begin = sinir[i]
 				g.visibility_range_end = sinir[i + 1]
+		isaretle(n)
 		kok.add_child(n)
 	return kok
 
 
-static func mal_ekle(m: ShaderMaterial, boya: Callable) -> void:
-	_mal.append([m, boya])
+## Kitten türeyen malzemeler (_mal) kitin ışık satırını kendiliğinden almaz: ozel_s3_esle.gd düğümü saniyede bir bunu çağırır.
+## Dönen: son durumun imzası (değişmediyse hiçbir şey yazılmaz)
+static func esle(son: String) -> String:
+	var q := k()
+	var kip := ""
+	if q != null and q.get("_kip") != null:
+		kip = String(q.get("_kip"))
+	var im := "%s|%d" % [kip, _mal.size()]
+	for a: Array in _mal:
+		if a.size() > 2:
+			im += "|%s%s" % [a[2].get_shader_parameter("gunes_carpan"), a[2].get_shader_parameter("poz")]
+	if im != son:
+		for a: Array in _mal:
+			(a[1] as Callable).call(a[0], kip)
+	return im
+
+
+## kaynak: türediği kit malzemesi (Esle onun ışığını izler)
+static func mal_ekle(m: ShaderMaterial, boya: Callable, kaynak: ShaderMaterial = null) -> void:
+	_mal.append([m, boya] if kaynak == null else [m, boya, kaynak])
 
 
 ## Gün kipi değişince: kitin ve bizim malzemelerimizin ışık satırı

@@ -4,6 +4,7 @@ extends RefCounted
 ## Ek yerleri: köşede kitin kendi //KUMAS işareti; parçada rengin kurulduğu "vec3 a = a4.rgb" satırının ardı (ışık ondan sonra hesaplanır).
 ## INSTANCE_CUSTOM: x ton (0–1) · y duvar/8 (0 kitin duvarı, 1 kerpiç, 2 badana, 3 taş alt + ahşap üst kat, 4 tahta baraka, 5 gri moloz) · z dam (0 kiremit, 1 saz) · w kat yüksekliği/8
 ## Palet 1 + katman 31 = taş yüz (kaide, kuru duvar, taraça): rengi UV'dedir.
+const DUNYA := "yok"                  # yardımcı dosya: kanca çağırmaz
 const S3 := preload("res://scripts/world/ist/semt/ozel_s3.gd")
 const BAS := "
 varying flat vec4 oz_k; varying flat float pal_k; varying float yy_k;
@@ -55,5 +56,5 @@ static func turet(kit: ShaderMaterial) -> ShaderMaterial:
 		m.set_shader_parameter(u["name"], kit.get_shader_parameter(u["name"]))
 	S3.mal_ekle(m, func(y: ShaderMaterial, _kip: String) -> void:
 		for a: String in ISIK:
-			y.set_shader_parameter(a, kit.get_shader_parameter(a)))
+			y.set_shader_parameter(a, kit.get_shader_parameter(a)), kit)
 	return m

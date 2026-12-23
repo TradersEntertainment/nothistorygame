@@ -2,20 +2,29 @@ extends RefCounted
 ## Karşı kıyı köyleri (S3): on bir köyün evi, kilisesi, ağacı ve KENDİ zemini. Veri: ozel_koy_veri.gd (KOY).
 ## Yerel çerçeve: O kıyıda bir nokta, V karaya (birim), U kıyı boyu (V'nin dikmesi); (u, v) oyun metresi, v kıyı çizgisinden içeri.
 ## Kıyı çizgisi düz sayılmaz: her u'da araziden aranır. Hiçbir çarpışma kurulmaz (oyuncu bu köylere varamaz; en yakını 140 m).
+const DUNYA := "yok"                  # kurucu; oyunda ozel_<köy>.gd dosyaları çağırır
 const S3 := preload("res://scripts/world/ist/semt/ozel_s3.gd")
 const Veri := preload("res://scripts/world/ist/semt/ozel_koy_veri.gd")
+const ESLE := preload("res://scripts/world/ist/semt/ozel_s3_esle.gd")
 const EV_EK := preload("res://scripts/world/ist/semt/ozel_koy_ev.gd")
 const ZEMIN := preload("res://scripts/world/ist/semt/ozel_koy_zemin.gdshader")
 static var _zm: ShaderMaterial
 static var olcum := {}          # ad → {ev, atlanan, havada, gomuk, ucgen, ms}
 
 
-static func kur(ana: Node3D, _bolum: String) -> void:
+static func kur(ana: Node3D, bolum: String) -> void:
 	for ad: String in Veri.KOY:
-		if koy(ana, ad) != null:
-			for a: String in ["sil", "sil2"]:
-				if Veri.KOY[ad].has(a):
-					kutu_ev_sil(ana, Veri.KOY[ad][a])
+		tek(ana, ad, bolum)
+
+
+## Tek köy (ozel_<köy>.gd çağırır): kurulursa alanındaki eski kutu evler kalkar
+static func tek(ana: Node3D, ad: String, _bolum := "") -> void:
+	if koy(ana, ad) == null:
+		return
+	for a: String in ["sil", "sil2"]:
+		if Veri.KOY[ad].has(a):
+			kutu_ev_sil(ana, Veri.KOY[ad][a])
+	ana.add_child(ESLE.new())
 
 
 ## Eski kutu evler (dunya.gd _karsi_kiyilar, "Karsi_ev_*"): köyün alanına düşen örneklerin ölçeği sıfırlanır (kusak_maskele gibi).
@@ -92,6 +101,7 @@ static func koy(ana: Node3D, ad: String) -> Node3D:
 	for q: Array in d.get("yapi", []):
 		_yapi(kok, c, q)
 	_agaclar(kok, c, d, rng)
+	S3.isaretle(kok)
 	ol["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	return kok
 
@@ -332,12 +342,12 @@ static func _agaclar(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGe
 						break
 				if not bos:
 					continue
-				var ag: Mesh = S3.k().call("ag", "bitki_%s_0" % tur, 2)
+				var ag: Mesh = S3.k().call("ag", S3.bitki(tur), 2)
 				var k := s / maxf(ag.get_aabb().end.y, 0.1)
 				xf.append(Transform3D(Basis(Vector3.UP, don).scaled(Vector3(k, k, k)), Vector3(p.x, y - 0.1, p.y)))
 				oz.append(Color(tn, 0, 0, 0))
 		if not xf.is_empty():
-			S3.coklu(kok, "Agac_" + tur, S3.k().call("ag", "bitki_%s_0" % tur, 2), xf, [], oz, 0.0, 0.0, false)
+			S3.coklu(kok, "Agac_" + tur, S3.k().call("ag", S3.bitki(tur), 2), xf, [], oz, 0.0, 0.0, false)
 
 
 # ---------------------------------------------------------------- zemin

@@ -2,6 +2,7 @@ extends RefCounted
 ## Karşı kıyı köylerinin verisi (okuyan: ozel_koy.gd; alanların anlamı orada). Ölçü oyun metresi: u kıyı boyu, v kıyıdan içeri.
 ## o: kıyıda nokta (v2 x, z), v: karaya birim yön. Araziden ölçüldü (docs/_kanit_semt/s3/arac/koy/cerceve.py).
 ## Kimlik: GOREV_S3 tablosu. "sil": bu yarıçaptaki eski kutu evler görünmez olur.
+const DUNYA := "yok"                  # veri dosyası: kanca çağırmaz
 const OT := "6f7a45"
 const TOPRAK := "9a8260"
 const YOL := "b39a74"
