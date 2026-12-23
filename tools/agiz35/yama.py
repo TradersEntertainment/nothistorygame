@@ -79,7 +79,16 @@ def sok2(j, b, ex):
             j["accessors"][yi]["normalized"] = True
         pr["attributes"][k] = yi
     Id = acc(j, b, pr["indices"]).reshape(-1, 3).astype(np.int64)
-    ci, ct_ = [acc(j, b, i).astype(np.int64) for i in ex["cikan"]]
+    ci, ct_ = [acc(j, b, i).astype(np.int64) for i in ex["cikan"][:2]]
+    if len(ex["cikan"]) > 2:                               # sakalın çeneye bağlanan köşeleri özgün ağırlığına döner
+        si, sj, sw = [acc(j, b, i).copy() for i in ex["cikan"][2:]]
+        for k, e in (("JOINTS_0", sj), ("WEIGHTS_0", sw)):
+            ac = j["accessors"][pr["attributes"][k]]
+            d = acc(j, b, pr["attributes"][k]).copy(); d[si.astype(np.int64).ravel()] = e
+            yi = ekle(j, b, d, ac["type"], ac["componentType"], 34962)
+            if ac.get("normalized"):
+                j["accessors"][yi]["normalized"] = True
+            pr["attributes"][k] = yi
     Ie = geri_dizin(Id[(Id < ex["eski_kose"]).all(1)], ci.ravel(), ct_.reshape(-1, 3))
     if len(Ie) != ex["eski_ucgen"]:
         raise SystemExit("AGIZ35 HATA: söküm üçgen sayısı")
@@ -96,6 +105,31 @@ def sok2(j, b, ex):
     del j["extras"]["agiz35"]
     j, b = siki(j, b)
     return j, b, True
+
+
+def sakal_cene(m, ay):
+    """Uzun sakal çeneyle iner (Halil, Urban: eski ağırlıkta sakalın çene payı 0'dı, açık ağızda alt dudak sakalın arkasında
+    kalıyordu). Kafa payının bir kısmı Jaw'a geçer: ağız hizasından aşağı tam, sakalın ucuna ve yanlara doğru söner. Köşe
+    konumları değişmez. ayar sakal_cene: pay, alt [tam, sıfır] (t), yan [tam, sıfır] (|s|), on [sıfır, tam] (x)"""
+    a = ay["sakal_cene"]; adl = m["adlar"]; hi, ji = adl.index("Head"), adl.index("Jaw")
+    P, J, W = m["P"], m["J"].copy(), m["W"].copy()
+    s, t, x = np.abs(P[:, 2] - ay["z0"]), P[:, 1] - ay["y0"], P[:, 0]
+    f = a["pay"] * smooth(a["alt"][1], a["alt"][0], t) * (1 - smooth(-0.013, -0.003, t)) * (1 - smooth(a["yan"][0], a["yan"][1], s)) * smooth(a["on"][0], a["on"][1], x)
+    wh, wj = (W * (J == hi)).sum(1), (W * (J == ji)).sum(1)
+    ye = np.maximum(wj, f * (wh + wj))
+    ix = np.nonzero(ye > wj + 1e-3)[0]
+    for i in ix:
+        d = {}
+        for q, w in zip(J[i], W[i]):
+            if w > 0:
+                d[int(q)] = d.get(int(q), 0.0) + float(w)
+        d[hi] = d.get(hi, 0.0) - (ye[i] - wj[i]); d[ji] = ye[i]
+        sr = sorted(((k, v) for k, v in d.items() if v > 1e-4), key=lambda q: -q[1])[:4]
+        tw = sum(v for _, v in sr); J[i] = 0; W[i] = 0
+        for k, (q, v) in enumerate(sr):
+            J[i, k] = q; W[i, k] = v / tw
+    m["J"], m["W"] = J, W
+    return ix
 
 
 def siki(j, b, kalsin=()):
@@ -634,9 +668,17 @@ def glb_yaz(m, y, yol):
     J2, W2 = dizi_agirlik(y["AG2"])
     nm["JOINTS_0"] = J2; nm["WEIGHTS_0"] = W2
     a_ = [k[0] for k in y["kes"]["yeni"]]; b_ = [k[1] for k in y["kes"]["yeni"]]; u_ = np.array([k[2] for k in y["kes"]["yeni"]])[:, None]
+    sak = {}
     for k in list(at):
         ac = j["accessors"][at[k]]
         eskid = acc(j, b, at[k])
+        if m.get("sakal") is not None and k in ("JOINTS_0", "WEIGHTS_0"):
+            ix = m["sakal"]
+            sak[k] = ekle(j, b, eskid[ix], ac["type"], ac["componentType"])
+            eskid = eskid.copy(); en = m["J" if k == "JOINTS_0" else "W"][ix]
+            if k == "WEIGHTS_0" and ac["componentType"] != 5126:
+                en = np.round(en * {5121: 255, 5123: 65535}[ac["componentType"]])
+            eskid[ix] = en.astype(eskid.dtype)
         if k in nm:
             ek = nm[k]
             if k == "COLOR_0":
@@ -689,7 +731,10 @@ def glb_yaz(m, y, yol):
             if e in sc["nodes"]:
                 sc["nodes"].append(yi)
     # eski köşe dizilerinin kopyası ve kullanılmayan her şey atılır
-    j, b = siki(j, b, (cik_i, cik_t))
+    kals = (cik_i, cik_t)
+    if sak:
+        kals += (ekle(j, b, m["sakal"].astype(np.uint32)[:, None], "SCALAR", 5125), sak["JOINTS_0"], sak["WEIGHTS_0"])
+    j, b = siki(j, b, kals)
     j.setdefault("extras", {})["agiz35"] = {"surum": 2, "eski_kose": len(m["P"]), "eski_ucgen": len(m["I"]), "cikan": j.pop("_kalan"), "kose": nv,
                                             "ucgen": len(y["I"]), "sekil": SIRA}
     yaz(yol, j, b)
@@ -702,6 +747,9 @@ def main():
     cik = sec.get("cikti", os.path.join(KADRO, ad + ".glb"))
     ay = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "ayar.json")))[ad]
     m = yukle_temiz(ad, kay)
+    if ay.get("sakal_cene"):
+        m["sakal"] = sakal_cene(m, ay)
+        print("AGIZ35 sakal_cene kose=%d" % len(m["sakal"]))
     y = kur(ad, m, ay, int(sec.get("ornek", 48)))
     if sec.get("doku"):
         from PIL import Image

@@ -177,6 +177,10 @@ def ten_alani(ay, im, ok, mas, S, T, yari, ten):
     k = int(2 * round(ay.get("leke", 1.6) * mm) + 1)
     yu = np.stack([median_filter(al[..., i], k, mode="nearest") for i in range(3)], -1)
     yu = np.stack([gaussian_filter(yu[..., i], ay.get("leke_yum", 0.8) * mm) for i in range(3)], -1)
+    if ay.get("filtrum"):                                  # burun altındaki zeytin lekesi: [yarı en, pay, tenin aydınlık payı]; halkada özgün doku kalır
+        s_, p_, k_ = ay["filtrum"]
+        w = p_ * np.exp(-(S / s_) ** 4)[..., None]
+        yu = yu * (1 - w) + ten * k_ * w
     gr = (0.035 * gurultu(mas.shape, 6, 1) + 0.02 * gurultu(mas.shape, 2.5, 2)) * mas      # doldurulan yere hafif boya dokusu
     out = []
     for a in (al, yu):

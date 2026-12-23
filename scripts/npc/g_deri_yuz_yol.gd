@@ -19,9 +19,11 @@ const HIZ_AC := 10.0
 const HIZ_KAP := 10.0
 const HIZ_SUS := 7.5
 ## Sessizlikten önceki ünlü sesinin son bu kadarında kapanmaya başlar (sn): söz bitince ağız aralık kalmasın
-const SUS_ON := 0.030
+const SUS_ON := 0.042
+## Cümle içindeki kısa sessizlikte (< 0,15 sn) kapanma bu kat hızlı: dudak yarı aralık kalmasın
+const SUS_KISA := 1.35
 ## Uzun ünsüz (s, y, ş) donuk durmaz: ortasında bu kadar aralanıp geri gelir (en çok ,35'e kadar)
-const UZUN_ORTA := 0.09
+const UZUN_ORTA := 0.15
 ## 30–50 ms'lik ünlü iki ünsüz arasında görünmeden geçmesin: hız en çok bu katına çıkar, hedef düzeyinin KISA_HEDEF'i
 const KISA_KAT := 1.6
 ## Ünlüden sonra gelen ünsüzün en dar anı, ünsüz süresinin bu payında (m/b/p ve f/v dışında)
@@ -79,6 +81,8 @@ const YUV_AGIR := 1.5
 const BUZ := 0.92
 ## Uzun ünlü tek düze tabla değil: tepe ünlünün 0,4'ünde, başta ve sonda bu kadar azalır (90 ms'den uzun ünlülerde)
 const YAY := 0.34
+## 140 ms'den uzun ünlüde yay derinleşir: "aa" altı kare aynı ağız durmasın
+const YAY_UZUN := 0.18
 
 const _SEKIL := {L.F: F_, L.YUV_O: O_, L.YUV_U: U_, L.GEN_E: E_, L.GEN_I: I_, L.ACIK: A_, L.ORTA: T_, L.DIS: S_}
 
@@ -103,6 +107,13 @@ static func _tut(ts: PackedFloat32Array, vs: PackedByteArray, i: int, w: Vector2
 		ard = maxf(_son(ts, i + 1) - w.y - (KALAN_UNLU if vs[i + 1] in L.UNLU else KALAN_UNSUZ), 0.0)
 	var a := minf(maxf(0.68 * ek, ek - ard), on)
 	return Vector2(w.x - a, w.y + minf(ek - a, ard))
+
+
+## Sessizliğe kapanma hızı: kısa duraklamada daha hızlı (i: sessizliğin sırası; çizelge dışında HIZ_SUS)
+static func _sus_hiz(ts: PackedFloat32Array, i: int) -> float:
+	if i >= ts.size():
+		return HIZ_SUS
+	return HIZ_SUS * lerpf(SUS_KISA, 1.0, smoothstep(0.15, 0.35, _son(ts, i) - ts[i]))
 
 
 ## Çizelgenin olayları (bir kez): "d" sesin düzeyi, "p"/"q" tavan penceresi, "c" tavan (< 0: tavan yok), "k" hız katı
@@ -176,7 +187,7 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 				cv[i] = DURAK_TAVAN
 			else:
 				# ses bitince kapanmaya başlar (sesten önce değil), sonraki sesten az önce açılır
-				p[i] = b + once / HIZ_SUS if i > 0 else -9.0
+				p[i] = b + once / _sus_hiz(ts, i) if i > 0 else -9.0
 				q[i] = s - ILK_ON if ard else INF
 				if q[i] < p[i]:
 					p[i] = b + (q[i] - b) * 0.5 if q[i] > b else 0.5 * (b + s)
@@ -232,12 +243,12 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 	return y
 
 
-## 140 ms'den uzun ünsüzün ortasındaki yumuşak aralanma (başta ve sonda 0)
+## 110 ms'den uzun ünsüzün ortasındaki yumuşak aralanma (başta ve sonda 0)
 static func _uzun_orta(b: float, s: float, t: float) -> float:
-	if s - b < 0.14 or t <= b or t >= s:
+	if s - b < 0.11 or t <= b or t >= s:
 		return 0.0
 	var x := sin(PI * (t - b) / (s - b))
-	return UZUN_ORTA * x * x * smoothstep(0.14, 0.24, s - b)
+	return UZUN_ORTA * x * x * smoothstep(0.11, 0.17, s - b)
 
 
 static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
@@ -257,7 +268,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			var kt := 1.0
 			if v in L.UNLU:
 				var u := clampf((t - b) / maxf(s - b, 0.001), 0.0, 1.0)
-				dz *= 1.0 - YAY * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0)
+				dz *= 1.0 - (YAY + YAY_UZUN * smoothstep(0.14, 0.26, s - b)) * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0)
 				kt = 1.0 + UZAK * uz
 				dz *= 1.0 + UZAK_U * uz if v == L.YUV_U else kt
 			var sus := j + 1 >= n or int(vs[j + 1]) == L.DINLENME      # söz bitince dudak yumuşak kapanır
@@ -266,7 +277,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 					s -= minf(SUS_ON, 0.4 * (s - b)) * smoothstep(0.06, 0.11, s - b)
 			else:
 				dz = maxf(dz, float(y["yu"][j]) * (1.0 + UZAK_U * uz)) + _uzun_orta(b, s, t)
-			var uk := HIZ_AC * (b - t) if t < b else ((HIZ_SUS if sus else HIZ_KAP) * (t - s) if t > s else 0.0)
+			var uk := HIZ_AC * (b - t) if t < b else ((_sus_hiz(ts, j + 1) if sus else HIZ_KAP) * (t - s) if t > s else 0.0)
 			tab = maxf(tab, dz - uk * kt)
 		var cv: float = y["c"][j]
 		if cv >= 0.0:
@@ -275,7 +286,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			var kt2 := 1.0 + UZAK * uz
 			var x := maxf(cv, float(y["yu"][j]) * (1.0 + UZAK_U * uz))
 			if t < p:
-				x += (HIZ_SUS if v == L.DINLENME and p > ts[j] else HIZ_KAP * float(y["kk"][j])) * kt2 * (p - t)
+				x += (_sus_hiz(ts, j) if v == L.DINLENME and p > ts[j] else HIZ_KAP * float(y["kk"][j])) * kt2 * (p - t)
 			elif t > q:
 				x += HIZ_AC * float(y["ka"][j]) * kt2 * (t - q)
 			elif v != L.KAPALI and v != L.DINLENME:

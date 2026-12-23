@@ -55,7 +55,7 @@ void fragment() {
 	// uzakta dil ve iç yüz doygun kırmızı leke okunmasın
 	c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))) * vec3(1.16, 0.95, 0.88), 0.30 * ic * (1.0 - dis) * mix(0.4, 1.0, uzak));
 	// uzakta diş bandı, alt dudaktan belirgin açık ve sarısız okunur (en çok yanağın aydınlığı: tests/_agiz35/parlak.py)
-	c *= vec3(1.0) + uzak * ic * dis * vec3(0.24, 0.28, 0.33);
+	c *= vec3(1.0) + uzak * ic * dis * vec3(0.34, 0.38, 0.43);
 	// uzakta dudağın tenle sınırı okunsun: alt dudağın altında yumuşak gölge, üst dudağın üstünde ince ışık (yalnız ağız
 	// bölgesinin deri satırları; atlas düzeni tools/agiz35/boya.py B_AGIZ, satir_v)
 	if (UV.x < 0.64) {
@@ -73,7 +73,7 @@ void fragment() {
 	}
 	// yakında diş, yanağın aydınlığına yakın kırık beyaz (yeni ışıkta sarı-haki kalıyordu)
 	c *= mix(vec3(1.0), vec3(0.985, 1.015, 1.06), ic * dis * (1.0 - uzak));
-	ALBEDO = c * mix(1.0, mix(ic_isik, 0.87, dis * (1.0 - uzak)), ic);
+	ALBEDO = c * mix(1.0, mix(ic_isik, 0.87, dis), ic);
 	METALLIC = 0.0;
 	SPECULAR = specular * smoothstep(0.7, 1.0, UV2.x);
 	ROUGHNESS = roughness;
@@ -243,5 +243,5 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)
 		if uzak > 0.0:
 			(m as ShaderMaterial).set_shader_parameter("gunduz", gunduz(mi))
-		(m as ShaderMaterial).set_shader_parameter("agiz_ic", clampf(ic, 0.4, 1.0))
+		(m as ShaderMaterial).set_shader_parameter("agiz_ic", clampf(ic, 0.4, 2.0))
 		(m as ShaderMaterial).set_shader_parameter("agiz_dis", clampf(dis, 0.3, 1.0))
