@@ -276,6 +276,11 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
 	# (s, ş, ç'de dişler birbirine değer ve görünür: orada kısılmaz, yoksa ağız kahverengi bir çizgi kalıyor)
 	dis *= 1.0 - lerpf(0.45, 0.70, uzak) * (1.0 - smoothstep(0.10, 0.30, cene_payi(o) + 0.26 * (o[S_] + o[SH_])))
+	# uzakta k/r/t/n'nin aralığında diş bandı parlamaz: a, k, s, ı hep aynı dişli gülümseme okunuyordu
+	var top := 0.0
+	for k in range(F_, T_ + 1):
+		top += o[k]
+	dis *= 1.0 - 0.45 * uzak * o[T_] / maxf(top, 0.05)
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)

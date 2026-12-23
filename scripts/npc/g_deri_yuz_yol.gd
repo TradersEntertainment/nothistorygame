@@ -28,7 +28,7 @@ const SUS_KISA := 1.35
 const UZUN_ORTA := 0.15
 ## d t k g l n'de ortadaki aralanma daha az; uzaktan s/ş'ninki biraz daha çok (yoksa donuk okunuyor)
 const UZUN_ORTA_D := 0.10
-const UZUN_UZAK := 0.9
+const UZUN_UZAK := 0.15
 ## ş/ç/c'de ortadaki aralanma bu paya iner: dudak zaten aralık, ağız "ç" sürerken yeniden açılıyor okunuyordu
 const UZUN_SH := 0.35
 ## Patlamadan önceki sessiz tutuş (d/t/k, ses zarfı düşük, 70 ms'den uzun): dudak dinlenmeye yakın durur, yarı açık beklemez
@@ -89,9 +89,13 @@ const ILK_ON_UNSUZ := 0.012
 const YUM := 0.009
 ## Uzak kamera: ünlü düzeyi çarpanı; u/ü'nün küçük halkası uzaktan bir pikselde kaybolmasın diye onun payı ayrı
 const UZAK := 0.26
+## Uzakta açılıp kapanma hızı payı (genlik büyüdü, süre aynı)
+const UZAK_HIZ := 0.36
+## Uzakta ünsüz bu kadar daha dar: a-k-a, a-s-ı tek uzun gülümseme okunmasın
+const UZAK_DAR := 0.35
 const UZAK_U := 0.75
 const UZAK_O := 0.58
-const UZAK_A := 0.34
+const UZAK_A := 0.50
 ## Uzaktan 70 ms'den kısa o/ö iki yanda bu kadar uzar (sn)
 const KISA_O := 0.012
 ## o/ö'nün yanındaki ünsüzde dudak yuvarlak ve aralık durur ("ko", "oy"): tavan en az, o'nun düzeyinin bu payı
@@ -123,7 +127,7 @@ const BUZ_ARA := 0.21
 ## Yuvarlak ünlünün biçim payı: 30–50 ms'lik o, yanındaki a'nın içinde kaybolmasın
 const YUV_AGIR := 1.5
 const BUZ := 0.92
-const SH_KORU := 0.85
+const SH_KORU := 1.0
 ## Uzun ünlü tek düze tabla değil: tepe ünlünün 0,4'ünde, başta ve sonda bu kadar azalır (90 ms'den uzun ünlülerde)
 const YAY := 0.34
 ## i ve e'de (aralık zaten küçük) daha belirgin: uzun i donuk durmasın
@@ -407,7 +411,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			if v in L.UNLU:
 				var u := clampf((t - b) / maxf(s - b, 0.001), 0.0, 1.0)
 				dz *= 1.0 - ((YAY_DAR if v == L.GEN_I or v == L.GEN_E else YAY) + YAY_UZUN * smoothstep(0.14, 0.26, s - b)) * smoothstep(0.0, 1.0, absf(u - 0.4) / 0.6) * clampf((s - b - 0.09) / 0.06, 0.0, 1.0)
-				kt = 1.0 + UZAK * uz
+				kt = 1.0 + UZAK_HIZ * uz
 				dz *= 1.0 + UZAK_U * uz if v == L.YUV_U else (1.0 + (UZAK_O if v == L.YUV_O else (UZAK_A if v == L.ACIK else UZAK)) * uz)
 				if v == L.YUV_O and uz > 0.0:
 					var ek := KISA_O * uz * (1.0 - smoothstep(0.050, 0.075, s - b))
@@ -432,8 +436,8 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 		if cv >= 0.0:
 			var p: float = y["p"][j]
 			var q: float = y["q"][j]
-			var kt2 := 1.0 + UZAK * uz
-			var x := maxf(cv, float(y["yu"][j]) * (1.0 + UZAK_U * uz))
+			var kt2 := 1.0 + UZAK_HIZ * uz
+			var x := maxf(cv * (1.0 - UZAK_DAR * uz), float(y["yu"][j]) * (1.0 + UZAK_U * uz))
 			if t < p:
 				x += (_sus_hiz(ts, j) if v == L.DINLENME and p > ts[j] else HIZ_KAP * float(y["kk"][j])) * kt2 * (p - t)
 			elif t > q:
@@ -608,7 +612,7 @@ static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloa
 	_yuvarla(o, ar, lerpf(x, g, bz), bz)
 	o[M_] = basik(c, y, t) * (1.0 - clampf(g / 0.12, 0.0, 1.0))
 	# büzülmenin o/u şekillerinin taşımadığı kısmı: yuvarlak kapalı dudak
-	o[YK_] = BUZ * maxf(buzulme(c, t) - o[O_] - o[U_] - 0.8 * o[SH_], 0.0)
+	o[YK_] = BUZ * maxf(buzulme(c, t) - o[O_] - o[U_] - 1.2 * o[SH_], 0.0)
 	return o
 
 
