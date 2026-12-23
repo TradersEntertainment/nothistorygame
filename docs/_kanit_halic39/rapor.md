@@ -26,6 +26,9 @@ Mevzinin arkasındaki eski dünya 18B'de gizlendi, yerine öbür ekiplerin parç
 - **Suda sur okunmuyordu (kayik).** Yansıma artık çizilen karenin kendisinden okunuyor (`ayna_ekran`): kemer, kapı ve kule suya olduğu gibi döner, dalgayla kırılır.
 - **Üç kopya okçu.** Aynı model, aynı yüz; kaftan ve külah dokudan üç renge boyandı (`kaftan.py`). Işıkları birleşik dalın kişi ışığından.
 
+## Bilinçli hile: konsol gölgesi
+Deniz yüzündeki konsolların gölgesi gerçek güneşten değil, `dis_isik.gd` içindeki `konsol_golge` hesabından gelir. Gerçek güneş duvarı o kadar sıyırır ki gölgeler 6 m iner, birbirine karışır ve duvarı baştan başa örter; konsollar gölgesiz okunuyordu. Hesap aynı yandan, ama duvara daha karşıdan gelen bir güneş kullanır: 1 m çıkıntı 1,25 m yana, 1,05 m aşağı gölge düşürür (gerçeği 3,1 ve 2,4 m). Yalnız perde duvarının denize bakan yüzünde geçerlidir; kule ve öbür yüzler motorun gölge haritasını kullanır.
+
 ## Sahneleme (davranış değil, yer)
 Modeller, yüzler ve giysiler aynı. Şunlar değişti:
 - Köprüdeki üç adamın yeri ve duruşu, kayıklardaki kürekçiler.

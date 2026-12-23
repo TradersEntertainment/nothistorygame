@@ -20,6 +20,8 @@ uniform sampler2D ince_doku : hint_default_black, filter_linear_mipmap_anisotrop
 uniform float ince = 0.0;            // yakın taşın ince dokusu: iri doku yakında düz boya gibi kalıyordu (0: yok, öbür sahneler aynı)
 uniform float tugla_kis = 0.0;       // doygun tuğla kırmızısını toprağa çeker (0: yok)
 uniform float ince_boy = 0.9;        // dokunun bir karosu, m
+uniform float tane = 0.0;            // döşeme: yakında keskin tane (iğne oyuk, açık kırıntı); iri yumuşak leke kısılır, resmin kendi ayrıntısı bilenir (0: yok; ince_doku ister)
+uniform float bez = 0.0;             // torba: kaba dokunmuş bez (0: yok; ince_doku ister)
 uniform float harc = 0.0;            // tuğlanın yüzüne derzden bulaşmış harç, is, birkaç kırık tuğla (0: yok; ince_doku ister)
 uniform vec3 gunes_yon = vec3(0.0);  // güneşe doğru (dünya); sıfır: yok
 uniform vec3 arka = vec3(1.0);       // güneşe sırtını dönen yüzün ortam çarpanı (gök kubbesinin parlak yarısını görmez): koyu ve serin; 1: eski
@@ -68,7 +70,17 @@ void fragment() {
 	if (ince > 0.0) {
 		vec2 du = (d_n.y > max(d_n.x, d_n.z) ? d_p.xz : d_n.x > d_n.z ? d_p.zy + 0.37 : d_p.xy + 0.71) / ince_boy;
 		d1 = texture(ince_doku, du).rgb - 0.5; d2 = texture(ince_doku, vec2(du.y - du.x, du.x + du.y) * 0.283 + 0.13).rgb - 0.5;      // ikinci, 2,5 kat iri ve dönük okuma: karo tekrarı kırılır
-		float g = d1.r * 1.15 + d2.r * 0.95;
+		float g = d1.r * 1.15 + d2.r * 0.95 * (1.0 - 0.6 * tane);
+		if (tane > 0.0) {
+			vec3 d3 = texture(ince_doku, vec2(du.y, -du.x) * 2.7 + 0.41).rgb - 0.5;
+			float kes = dot(texture(renk, UV).rgb, vec3(0.34)) / max(dot(texture(renk, UV, 2.5).rgb, vec3(0.34)), 0.02);
+			a0 *= clamp(1.0 + 0.8 * tane * (kes - 1.0), 0.70, 1.35) * (1.0 + tane * (0.18 * smoothstep(0.08, 0.15, d3.r) - 0.36 * smoothstep(0.08, 0.15, -d3.r)));
+			nm.xy += tane * d3.gb * 0.55;
+		}
+		if (bez > 0.0) {
+			vec2 ip = du * ince_boy * 390.0 + d1.gb * 5.0; float ey = 1.0 - smoothstep(0.9, 2.2, max(fwidth(ip.x), fwidth(ip.y)));
+			g = mix(g, 0.34 * sin(ip.x) * sin(ip.y) * ey + 0.35 * d1.r + 0.30 * d2.g, bez); nm.xy += bez * ey * 0.10 * vec2(cos(ip.x) * sin(ip.y), sin(ip.x) * cos(ip.y));
+		}
 		a0 = clamp(a0 * (1.0 + ince * g * 1.5), vec3(0.0), vec3(1.0));
 		nm.xy = clamp(nm.xy + ince * (d1.gb * 0.75 + d2.gb * 0.45), vec2(0.0), vec2(1.0));
 	}
