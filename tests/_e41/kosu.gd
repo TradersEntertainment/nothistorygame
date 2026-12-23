@@ -4,7 +4,7 @@ extends Node
 ## yerini, bakışını, altındaki/önündeki katıyı, kurucu düğümleri ve çizim sayılarını kayit.tsv'ye yazar.
 ##
 ## Kare aralarında ana görüntünün çizimi kapalıdır (yazılımla çizimde PACE=1 koşusu ancak böyle biter); kare anında
-## E41_ISIN kare çizilir, sonuncusu kaydedilir. Kullanım (ayrıntı: kosu.sh):
+## E41_ISIN + 1 kare çizilir, sonuncusu kaydedilir (parçacıklar ısınmaz: ateş/duman eksik görünebilir). Kullanım (ayrıntı: kosu.sh):
 ##   PACE=1 E41_DIR=/root/e41/kare/10a E41_SN=4 xvfb-run ... godot --path . --fixed-fps 20 --rendering-driver opengl3 \
 ##     --audio-driver Dummy --resolution 1600x900 res://tests/_e41/kosu.tscn -- --chapter=10a --autotest
 
@@ -73,6 +73,8 @@ func _process(dt: float) -> void:
 			return
 		_ciz(true)
 		_kare = _isin
+		if _isin == 0:       # tek çizim: aynı turun sonunda kaydedilir
+			_kaydet()
 
 
 func _karartma() -> float:

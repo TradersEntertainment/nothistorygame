@@ -14,9 +14,10 @@ AD="$B"; A="--autotest"
 [ "$V" != "-" ] && { AD="${B}_$V"; A="--autotest=$V"; }
 [ -n "${PACE:-}" ] && AD="${AD}@p"
 export E41_DIR="$KOK/$AD"
+export E41_ISIN="${E41_ISIN:-0}"
 mkdir -p "$E41_DIR"
 t0=$(date +%s)
-timeout "${SINIR:-900}" xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path . --fixed-fps "${FPS:-20}" \
+timeout "${SINIR:-900}" xvfb-run -a -s "-screen 0 1920x1080x24" "$GODOT" --path . --fixed-fps "${FPS:-12}" \
 	--rendering-driver opengl3 --audio-driver Dummy --resolution 1600x900 res://tests/_e41/kosu.tscn -- \
 	--chapter="$B" $A "$@" > "$E41_DIR/cikti.txt" 2>&1
 rc=$?
