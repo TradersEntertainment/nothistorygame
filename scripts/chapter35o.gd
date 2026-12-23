@@ -351,6 +351,7 @@ func _take_plank() -> void:
 	Props.box(_held_plank, Vector3(0.2, 0.05, 2.5), Vector3(0, 0, -1.0), Color("8a6440"))
 	Props.box(_held_plank, Vector3(0.21, 0.01, 0.025), Vector3(0, 0.03, -0.5), Color("5a4024"))
 	Props.strip_outlines(_held_plank)
+	EsyaModel.k38(_held_plank, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez", "golge": false})      # G38
 	player.speed_mult = 0.75
 	Audio.sfx("land_thud", -12.0, 1.4)
 
@@ -824,6 +825,8 @@ func _take_bundle() -> void:
 	player.free_hold = Vector3(-0.25, -0.36, -0.72)       # çalı demeti sol elde (havada asılıydı)
 	Props.cyl(_held, 0.28, 1.2, Vector3.ZERO, Color("7a6a3a"), Vector3(0, 0, 80), 7)
 	Props.strip_outlines(_held)
+	if EsyaModel.k38_el(_held, "cali_demeti", Transform3D(Basis(Vector3.BACK, deg_to_rad(80.0)) * Basis.from_scale(Vector3(0.95, 0.9, 0.95)), Vector3.ZERO)) != null:      # G38
+		player.free_hold = Vector3(-0.25, -0.24, -0.74)      # el demetin üstünde (içinde kalıyordu)
 	player.speed_mult = 0.7
 	Audio.sfx("land_pot", -10.0, 0.8)
 
@@ -838,8 +841,12 @@ func _place_bundle() -> void:
 	_bundles_set += 1
 	var w := _front_wheel()
 	var at := Vector3(w.x + randf_range(-0.2, 0.2), ThraceRoad.ground_y(w.x, w.z + 0.9) + 0.08, w.z + 0.7 + _bundles_set * 0.15)
+	var yer := Node3D.new()
+	add_child(yer)
 	for k in 4:
-		Props.cyl(self, 0.05, 1.3, at + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.2, 0.2)), Color("8a7a40"), Vector3(randf_range(-10, 10), randf_range(0, 180), 90), 5)
+		Props.cyl(yer, 0.05, 1.3, at + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.2, 0.2)), Color("8a7a40"), Vector3(randf_range(-10, 10), randf_range(0, 180), 90), 5)
+	# G38: elden inen demet tekerin önüne serilir (dört düz çubuk beliriyordu)
+	EsyaModel.k38_el(yer, "cali_demeti", Transform3D(Basis.from_euler(Vector3(0, deg_to_rad(randf_range(-20, 20)), PI * 0.5)) * Basis.from_scale(Vector3(0.6, 0.95, 1.2)), at))
 	Audio.sfx("land_pot", -6.0, 0.6)
 	if _bundles_set >= _bundles_needed:
 		level.sink = maxf(0.15, level.sink - 0.2)

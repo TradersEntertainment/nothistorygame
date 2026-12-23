@@ -1626,9 +1626,34 @@ func _on_interact(id: String) -> void:
 		_wounded_hand_back = player._hand_shown
 		player.show_remote(false)
 		player.free_hold = Vector3(-0.04, -0.38, -0.38)
+		_omuz_yarali()
 		player.speed_mult = 0.6
 		Carry.attach(player, _carry, {"weight": 1.0})       # omuzdaki adamın ağırlığı: dönüşte gecikir, adımda iner
 		Audio.sfx("land_pot", -10.0, 0.6)
+
+
+## G38: omuzdaki yaralı, yerdekiyle aynı asker: kalçası sağ omuzda, gövdesi sırtın arkasında, bacakları göğsün önünden
+## aşağı sarkar (kutu gövde ve silindir bacak yerine). Model kapalıysa eski ilkeller kalır
+func _omuz_yarali() -> void:
+	if not EsyaModel.K38 or not GModel.acik():
+		return
+	for c in _carry.get_children():
+		_carry.remove_child(c)
+		c.queue_free()
+	var y := Soldier.new(Color("b3262d"), "stand", "azap")
+	y.set_meta("no_talk", true)
+	y.set_meta("no_audit", true)
+	y.set_meta("climber", true)
+	y.set_meta("no_turn", true)
+	y.transform = OMUZ_YARALI
+	_carry.add_child(y)
+	var bas := OMUZ_YARALI.basis.y
+	player.sol_tut(OMUZ_YARALI * OMUZ_TUT, bas)
+
+
+## Ayakları kameranın önünde sağ altta, kalçası sağ omuzda (kamera yereli); OMUZ_TUT: sol elin kavradığı baldır (kişi yereli)
+const OMUZ_YARALI := Transform3D(Basis(Vector3(0.869, 0.0, -0.496), Vector3(0.44, 0.46, 0.77), Vector3(0.228, -0.889, 0.4)), Vector3(0.02, -0.55, -0.85))
+const OMUZ_TUT := Vector3(-0.1, 0.24, -0.1)
 
 
 func _process(delta: float) -> void:
