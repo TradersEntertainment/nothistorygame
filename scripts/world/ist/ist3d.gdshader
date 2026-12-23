@@ -34,7 +34,7 @@ vec3 T(vec3 x) { x = max(x * poz, vec3(0.0)); if (son < 0.5) { x = ((x * (x * 0.
 vec3 Ti(vec3 y) { y = clamp(y, vec3(0.0), vec3(0.9995)); vec3 f = mix(pow((y + 0.055) / 1.055, vec3(2.4)), y / 12.92, lessThan(y, vec3(0.04045))); if (son < 0.5) { f = f * 0.578355 + 0.0333333; vec3 a = 0.88 * (f - 1.0), b = 0.6 * f - 0.06; f = (-b - sqrt(max(b * b - 4.0 * a * (0.06 * f - 0.002), vec3(0.0)))) / (2.0 * a); } return f / poz; }
 void vertex() {
 	int k0 = int(CUSTOM0.x + 0.5);                                                  // 24 bit: katman 5 · palet 7 · nem 6 · gevşeklik 6
-	kat = float(k0 & 31); boya = texelFetch(ist_palet, ivec2((k0 >> 5) & 127, 0), 0).rgb; nem = float((k0 >> 12) & 63) / 63.0; gevsek = float((k0 >> 18) & 63) / 63.0;
+	kat = (k0 & 4095) == 2242 ? 2.4 : float(k0 & 31); boya = texelFetch(ist_palet, ivec2((k0 >> 5) & 127, 0), 0).rgb; nem = float((k0 >> 12) & 63) / 63.0; gevsek = float((k0 >> 18) & 63) / 63.0;
 	ort_r = ORT[min(int(kat + 0.5), 23)]; ort_q = QO[min(int(kat + 0.5), 23)]; ic = INCE[min(int(kat + 0.5), 23)]; ic.z *= kat > 30.5 ? 0.0 : ince_guc;
 	//KUMAS
 	ton_o = INSTANCE_CUSTOM.x > 0.0 ? INSTANCE_CUSTOM.x : 0.5; dp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -63,7 +63,7 @@ void fragment() {
 	float eg = (dot(n1, p1) + dot(n2, p2)) / max(dot(p1, p1) + dot(p2, p2), 1e-12); float yakin = 1.0 - smoothstep(7.0, 22.0, uzk); float lu = dot(a4.rgb, vec3(0.30, 0.59, 0.11));
 	float kenar = uz ? 0.0 : smoothstep(6.0, 70.0, eg * (kat > 15.5 && kat < 16.5 ? 1.3 : 0.4 + 1.6 * lu)) * yakin;
 	// --- yakın işçilik
-	vec4 w = vec4(0.5, 0.5, 0.5, 0.0), wo = w; float wg = 0.0, wt = 0.0; vec2 yu = vec2(1.0); vec3 by = boya; bool tsi = kat < 4.5 || (kat > 7.5 && kat < 9.5), hrc = kat > 6.5 && kat < 7.5, svl = kat > 9.5 && kat < 12.5, tpr = kat > 17.5 && kat < 18.5;
+	vec4 w = vec4(0.5, 0.5, 0.5, 0.0), wo = w; float wg = 0.0, wt = 0.0; vec2 yu = vec2(1.0); vec3 by = boya; bool ksv = kat > 2.3 && kat < 2.5, tsi = !ksv && kat < 4.5 || (kat > 7.5 && kat < 9.5), hrc = kat > 6.5 && kat < 7.5, svl = ksv || (kat > 9.5 && kat < 12.5), tpr = kat > 17.5 && kat < 18.5;
 	if (!uz && uzk < 8.0 && (tsi || hrc || svl || tpr)) { float ws = hrc ? 4.0 : tpr ? 1.7 : tsi ? 3.4 : 2.0; wg = isci_guc * (1.0 - smoothstep(hrc || tpr ? 2.0 : 3.0, 8.0, uzk)); wt = wg * (kat > 7.5 && kat < 9.5 ? 0.70 : kat > 3.5 && kat < 4.5 ? 0.35 : kat > 2.5 && kat < 3.5 ? 0.70 : 1.0); w = textureGrad(ist_isci, vec3(UV * ws, hrc || tpr ? 1.0 : svl ? 2.0 : 0.0), u1 * ws, u2 * ws); }
 	if (tsi || svl) { nc = mix(nc, vec4(0.5, 0.5, 0.5, 1.0), ince_kis * isci_guc); cu *= 1.0 - ince_kis * isci_guc; }    // yakın yüzün yontusunu isci dokusu, pürüzünü P1'in tanesi taşır (ara 12: kısılmış tane taşı kil gibi gösteriyordu)
 	if (kat > 9.5 && kat < 11.5 && !ut && dik > 0.5) {

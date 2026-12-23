@@ -21,7 +21,7 @@ const MESALE := [[Vector3(3.84, 2.71, -4.79), Vector3(0, 0, -1)], [Vector3(-3.84
 ## Meşale alevinin levhaları: [yer, boy, kare evresi]. Yerdekinin üç levhası tek bükülmüş şerit gibi okunuyordu (ara 12a): beş levha üst üste, daha kısa ve dolgun
 const MESALE_ALEV := [[Vector3(0, 0, 0), 0.82, 0.0], [Vector3(0.06, 0, 0.04), 0.68, 2.7], [Vector3(-0.06, 0, 0.03), 0.70, 5.1], [Vector3(0.03, 0, -0.06), 0.58, 3.9], [Vector3(-0.04, 0, 0.06), 0.50, 1.4]]
 ## Dumanın gölgede kalan yanına gök payı: gece sütun yıldızlı göğün önünde hacimsiz kara delik gibi duruyordu (ara 12a)
-const DUMAN_GOK := {"gece": 0.40, "gunduz_duman": 0.16, "gunduz": 0.16, "aksam": 0.12}
+const DUMAN_GOK := {"gece": 0.40, "gunduz_duman": 0.24, "gunduz": 0.24, "aksam": 0.12}
 ## Dumanın örtmesi: gece taş kulenin önünde kara oyuk, gündüz katı pamuk okunuyordu (tur U, iki göz)
 const DUMAN_ORT := {"gece": 0.75, "aksam": 0.92}
 ## Taşınan ateş (ATILIM_P6 md. 2): fallen_city.gd'nin (−3,7; −27) ateşi güneşli duvarın önünde kayboluyordu, yalnız çizimi karşı evin gölgeli dibine geçer.

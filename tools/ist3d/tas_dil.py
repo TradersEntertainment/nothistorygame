@@ -81,11 +81,21 @@ def uygula(a, ad, grup, arazi=None):
     if grup == "ev" and yeni(a):                                                       # P4'ün yeni evi: taşının rengi, yontusu ve çatlağı kendinden (KARAR 6); burada yalnız derz gerçek harç olur
         O = a["O"].astype(int); k = O & 31; pal = (O >> 5) & 127
         O = np.where((k == 12) & (pal == 8), (O & ~0xFFF) | 7 | (53 << 5), O); C = a["C"].copy()
+        # P4 sakin sıvayı kireç katmanı 2'yle, boyasız veriyor: o koca duvar "tek taş" sanılıp sarartılıyor, üstüne keski izi biniyordu (is gözünün çevresinde cetvelle kesilmiş açık leke). İki boyu da 1 m'yi geçen parça sıvadır → palet 70 (beyaz; gölgelendirici onu sıva sayar)
+        q = tasci(a, (k == 2) & (pal == 0)); mq = q >= 0
+        if mq.any():
+            nq = q.max() + 1; lo, hi = np.full((nq, 3), 9e9), np.full((nq, 3), -9e9); np.minimum.at(lo, q[mq], a["P"][mq].astype(float)); np.maximum.at(hi, q[mq], a["P"][mq].astype(float)); siv = np.sort(hi - lo, 1)[:, 1] > 1.0
+            w_ = mq & siv[np.maximum(q, 0)]; O[w_] |= 70 << 5; pal = (O >> 5) & 127; print("  tas_dil", ad, "kireç sıva", int(siv.sum()), "yüz")
+        # evin eğriliği arka tahtaya işlememiş, kapının önündeki tahtaları koyu üçgen olarak deliyordu: 2 cm içeri
+        Py = a["P"].copy(); q = tasci(a, (k == 14) & (pal == 34)); mq = q >= 0
+        if mq.any():
+            nq = q.max() + 1; lo, hi = np.full((nq, 3), 9e9), np.full((nq, 3), -9e9); np.minimum.at(lo, q[mq], Py[mq].astype(float)); np.maximum.at(hi, q[mq], Py[mq].astype(float)); d = hi - lo; kp = (d[:, 0] < .12) & (d[:, 1] > 1.2) & (d[:, 2] > .6)
+            w_ = mq & kp[np.maximum(q, 0)]; Py[w_, 0] += np.sign(Py[w_, 0]) * .02; print("  tas_dil", ad, "kapı arkası", int(kp.sum()))
         c = tasci(a, np.isin(k, (0, 1, 2, 3)) & (pal == 0)); m = c >= 0                    # dökülen sıvanın altındaki taş sıvayla aynı renkteydi, "ince çizgiyle çerçevelenmiş çıkartma" okunuyordu (ara 12)
         if m.any():
             P = a["P"].astype(float); say = np.maximum(np.bincount(c[m]), 1); M = np.stack([np.bincount(c[m], P[m, j]) / say for j in range(3)], 1); r = rast(M, 81)
             p = np.select([r < .20, r < .30], [48, 49], 52); O[m] |= p[c[m]] << 5; C[m, 3] = np.clip(C[m, 3].astype(float) - 6 + 30 * (rast(M, 82) - .5)[c[m]], 40, 255)
-        return {**a, "O": O.astype(a["O"].dtype), "C": C}
+        return {**a, "P": Py, "O": O.astype(a["O"].dtype), "C": C}
     P = a["P"].astype(float); k = kat(a); O = a["O"].astype(int); C = a["C"].copy(); Py = a["P"].copy(); ev = grup == "ev"
     pal = (O >> 5) & 127
     # --- taş
