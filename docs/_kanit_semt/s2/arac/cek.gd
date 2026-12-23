@@ -11,6 +11,8 @@ var kok: Node3D
 var we: WorldEnvironment
 var gunes: DirectionalLight3D
 var _env0: Environment
+var _oyun_t := Transform3D.IDENTITY        # bölümün kendi kamerası (dondurulduğu an)
+var _oyun_fov := 75.0
 
 
 func _ready() -> void:
@@ -97,6 +99,10 @@ func _bolum() -> void:
 	for s in ch.find_children("*", "DirectionalLight3D", true, false):
 		if gunes == null or (s as DirectionalLight3D).shadow_enabled:
 			gunes = s
+	var oc := get_viewport().get_camera_3d()
+	if oc != null:
+		_oyun_t = oc.global_transform
+		_oyun_fov = oc.fov
 	ch.add_child(cam)
 	cam.make_current()
 
@@ -107,6 +113,8 @@ func _isik(kip: String) -> void:
 			_env0 = we.environment
 		we.environment = _env0.duplicate(true)
 	GUN.ortama({"gunduz": "gunduz_duman"}.get(kip, kip), we, gunes)
+	if a.yeni != "":
+		load(a.yeni).isik({"gunduz": "gunduz_duman"}.get(kip, kip), we, gunes)
 
 
 func _yer(k: Dictionary) -> Vector3:
@@ -118,6 +126,12 @@ func _yer(k: Dictionary) -> Vector3:
 
 ## Pusula derecesi (0 kuzey, 90 doğu) ve eğim ya da bakılan nokta
 func _bak(k: Dictionary) -> void:
+	if k.has("oyuncu"):          # [yaw°, pitch°]: oyuncunun gözünden, başını çevirerek
+		cam.fov = _oyun_fov
+		cam.global_transform = _oyun_t
+		cam.rotate_y(deg_to_rad(float(k.oyuncu[0])))
+		cam.rotate_object_local(Vector3.RIGHT, deg_to_rad(float(k.oyuncu[1])))
+		return
 	cam.fov = float(k.get("fov", 70.0))
 	cam.global_position = _yer(k)
 	if k.has("bak"):
@@ -171,6 +185,8 @@ func _kare(semt: String, ad: String, k: Dictionary, kip: String) -> void:
 	_bak(k)
 	cam.make_current()
 	await _bekle()
+	if a.yeni != "":
+		load(a.yeni).son(kok, a.grup)
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	var im := get_viewport().get_texture().get_image()
