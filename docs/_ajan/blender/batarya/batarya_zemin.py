@@ -179,6 +179,17 @@ def ova():
     for cx,cz in ((-30,30),(-52,34),(33,33),(56,31),(-12,38)): d = np.hypot(x-cx,z-cz)+(g3-0.5)*1.2; iss = np.maximum(iss,0.9*(1-sm(d,0.4,1.6))); yol = np.maximum(yol,0.8*(1-sm(d,2.,6.)))
     ot = np.clip(sm(g1*0.55+g2*0.45,0.47,0.62)*1.0+0.25*(g3-0.5),0,1)*(1-yol)*(1-np.clip(iss*1.3,0,1)); ton = np.clip(ton+0.10*yol-0.12*ot,0.05,1)
     k = lambda a: (np.clip(a,0,1)*255).astype(np.uint8); Image.fromarray(np.stack([k(np.ones_like(x)),k(cam),k(ot*0.92),np.maximum(k(iss),1)],2)).save(OUT+"bat_ova_maske.png"); Image.fromarray(np.stack([k(yol),k(iri),k(ton)],2)).save(OUT+"bat_ova_boya.png"); print("OVA",ot.mean(),iss.mean(),ton.mean())
+def ot_harita(N=512):
+    """çiğnenmeyen kenarlardaki nisan otu, 0-1; yol, tekerlek ve is lekesinde yok"""
+    u = (np.arange(N)+0.5)/N*S; x,z = np.meshgrid(u+X0,u+Z0); q = np.random.default_rng(91)
+    def g(m, ok):
+        t = np.zeros((N,N)); a = 1.
+        for o in range(ok): G = q.random((int(S/m*2**o)+6,)*2); t += a*map_coordinates(G,[(z-Z0)/m*2**o+1,(x-X0)/m*2**o+1],order=3,mode='reflect'); a *= 0.55
+        return np.clip((t-t.mean())/(t.std()*5)+0.5,0,1)
+    n_ = 0.55*g(5.2,3)+0.45*g(1.3,3); ds = np.hypot(np.maximum(np.abs(x)-7.4,0),np.maximum(np.abs(z-1.)-7.6,0))
+    M = sm(ds*0.24+(n_-0.5)*3.0,0.62,1.12)*sm(z,-7.4,-5.8); k = lambda f: np.asarray(Image.open(OUT+f).resize((N,N),Image.LANCZOS)).astype(float)/255
+    b,m_ = k("bat_yer_boya.png"),k("bat_yer_maske.png"); M *= (1-0.92*sm(b[...,0],0.35,0.85))*(1-np.clip(m_[...,1]*1.4,0,1))*(1-np.clip(m_[...,3]*1.5,0,1))
+    Image.fromarray((M*255).astype(np.uint8)).save(OUT+"bat_yer_ot.png"); print("OT",M.mean()); return M
 def toprak():
     """eşya diplerindeki toprak yığını, taşlar ve kuru ot (iki ağ: Toprak, Ot). Köşe rengi: R diplerde koyuluk (1 açık), G taş, B ton"""
     import bpy; bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -245,9 +256,8 @@ def toprak():
         n = len(V); k = len(P); UST = 0.080; m = 6
         for i,(x,z,nx,nz) in enumerate(P):
             v1 = nn(x,z,1.7,4.); v2 = nn(x,z,0.7,9.); v3 = nn(x,z,4.1,2.); hh = max(0.015,h*(0.75+1.3*v1+0.9*v2)); gg = g*(1.35+0.9*v2+0.9*v3); uc = min(1.,min(i,k-1-i)/3.)
-            tas_ = (0.10+1.7*max(0.,v1+0.10)+0.9*max(0.,v2)+0.55*max(0.,v3))*g*tasma+0.02      # yer yer kalasın üstüne taşan toprak, kenarı girintili
-            T_ = max(hh,UST); cik = UST+0.022*uc*(0.4+max(0.,v1+0.4))
-            for q,y,c_,ke in ((-tas_,UST*0.93,0.95,0.),(-0.45*tas_,cik,0.88,0.75),(0.03,T_*0.96*uc,0.84,1.),(0.30*gg,T_*0.62*uc,0.88,1.),(0.62*gg,T_*0.22*uc,0.95,0.8),(1.05*gg,-0.012,1.,0.)): V.append((x+nx*q,y,z+nz*q)); C.append((c_,0.,0.46,ke*uc))
+            hh = h*(0.40+1.1*max(0.,v1+0.25)+0.7*max(0.,v2)); tas_ = max(0.,v1-0.24)*1.1*g*tasma*uc      # toprak kalasın dibinde kalır, üstüne yalnız birkaç yerde azıcık taşar: ucu ve kalınlığı okunsun
+            for q,y,c_,ke in ((-0.05-tas_,0.030 if tas_ > 0.01 else 0.0,0.20 if tas_ <= 0.01 else 0.9,0. if tas_ > 0.01 else 1.),(0.012,0.004+tas_*0.10,0.24,1.),(0.085,hh*0.90*uc,0.80,1.),(0.085+0.34*gg,hh*0.72*uc,0.92,1.),(0.085+0.70*gg,hh*0.24*uc,0.97,0.75),(0.085+1.05*gg,-0.012,1.,0.)): V.append((x+nx*q,y,z+nz*q)); C.append((c_,0.,0.46,ke*uc))
         for i in range(k-1):
             for j in range(m-1): a = n+i*m+j; F.append((a,a+1,a+m)); F.append((a+1,a+m+1,a+m))
     zz = np.arange(-5.1,6.4,0.24); serit([(2.44,z,1,0) for z in zz],0.075,0.30); serit([(-2.44,z,-1,0) for z in zz],0.075,0.30); serit([(x,6.52,0,1) for x in np.arange(-2.4,2.45,0.24)],0.065,0.32,0.30)
@@ -256,7 +266,7 @@ def toprak():
     halka(-7.95,3.15,0.30,0.44,0.62,16,kat=4,ic=0.29,tn=0.62); halka(-7.35,2.86,0.16,0.20,0.40,12,kat=4,ic=0.155,tn=0.66)          # kazılmış toprak yığını
     for i in range(16): b = r.uniform(0,6.28); q = r.uniform(0.55,1.15); tas(-7.85+math.cos(b)*q,3.1+math.sin(b)*q,r.uniform(0.02,0.055))
     # setin sırtında, çit boyunca, yan sepetlerin önünde kuru ot; açıklıkta taş öbekleri
-    for i in range(150):
+    for i in range(100):
         x = r.uniform(-15.6,15.6); z = r.uniform(-12.2,-7.9)
         if abs(x) > 4.8 and yer(x,z) > 0.25 and nn(x,z,0.6,7.) > -0.10: ot(x,z,r.uniform(0.16,0.34),5)
     for i in range(60):
@@ -271,6 +281,17 @@ def toprak():
         if nn(x,z,0.45,11.) > 0.02:
             for q in range(2): tas(x+r.gauss(0,0.22),z+r.gauss(0,0.22),r.uniform(0.018,0.06))
             if abs(x) > 8.2: ot(x+0.2,z,r.uniform(0.10,0.20),5)
+    # mevzinin çiğnenmeyen kenarları: ot haritası (gölgelendirici de okur) ve aynı yerlere dikili sık kısa saplar (sap başına tek üçgen)
+    M = ot_harita(); n_ = M.shape[0]; say = 0
+    for i in range(9000):
+        x = r.uniform(-13.0,13.0); z = r.uniform(-6.4,14.0); p_ = M[min(n_-1,int((z-Z0)/S*n_)),min(n_-1,int((x-X0)/S*n_))]
+        if r.random() > p_**1.5 or say > 950: continue
+        say += 1; y = yer(x,z); kuru = r.random()**2
+        for k_ in range(8):
+            a = r.uniform(0,6.28); l = r.uniform(0.045,0.13)*(0.6+0.6*p_); e = r.uniform(0.007,0.012); yat = r.uniform(0.2,0.8); px,pz = x+r.gauss(0,.07),z+r.gauss(0,.07); dx,dz = math.cos(a),math.sin(a); n = len(OV); t = min(1,max(0,kuru+r.uniform(-.2,.2)))
+            for w,k in ((-1,0.15),(1,0.15),(0,1.)): u = l*yat*0.6 if k == 1. else 0.; OV.append((px+dx*u-dz*e*w,y-0.006+(l if k == 1. else 0.),pz+dz*u+dx*e*w)); OC.append((k,t,0.)); ON.append((dx*0.35,0.9,dz*0.35))
+            OF.append((n,n+1,n+2))
+    print("ot öbeği",say)
     for ad,v,f,c,nr in (("Toprak",V,F,C,None),("Ot",OV,OF,OC,ON)):
         me = bpy.data.meshes.new(ad); me.from_pydata([tuple(C4 @ Vector(q)) for q in v],[],f); me.update(); o = bpy.data.objects.new(ad,me); bpy.context.scene.collection.objects.link(o)
         ca = me.color_attributes.new(name="Col",type='FLOAT_COLOR',domain='POINT'); ca.data.foreach_set("color",[u for q in c for u in (*q,*((1.,) if len(q) < 4 else ()))]); me.color_attributes.active_color = ca; me.color_attributes.render_color_index = 0
