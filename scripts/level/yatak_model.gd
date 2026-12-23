@@ -49,7 +49,7 @@ void fragment() {
 	vec3 dr = mix(vec3(0.010, 0.014, 0.026), vec3(0.17, 0.14, 0.11), smoothstep(-0.22, 0.32, -a.y));      // damla mercek gibi ters çevirir: üstü karanlık, altı sokak
 	vec3 c = mix(vec3(0.034, 0.042, 0.060), dr, m);
 	// Açık kanadın camı (yüzü yana bakar) sokağı eğik yansıtır: sabit camdan bir bakışta ayrılsın
-	float yan = smoothstep(0.6, 0.9, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).x));
+	float yan = smoothstep(0.30, 0.50, abs((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).x));
 	float ser = smoothstep(0.30, 0.42, fract(UV.x * 0.55 + UV.y * 0.75)) * smoothstep(0.86, 0.70, fract(UV.x * 0.55 + UV.y * 0.75));
 	c = mix(c, vec3(0.075, 0.088, 0.120), yan * (1.0 - m));
 	ALPHA = mix(0.05 + 0.16 * bugu + yan * (0.12 + 0.20 * ser), 0.62, m);
@@ -236,12 +236,12 @@ void fragment() {
 	float koyu = mix(0.04 + 0.62 * pow(1.0 - nv, 2.6), 0.08 + 0.30 * pow(1.0 - nv, 1.8), su);
 	vec3 c = s + ic * su * on;
 	// ağız: kesintisiz ince parlak çizgi; dip: kalın camın topladığı ışık, telefonun karşısında hilal
-	c += agiz * telefon * (0.95 + 1.6 * max(dot(n, l), 0.0) + 0.8 * max(dot(-n, l), 0.0));
+	c += agiz * telefon * (0.40 + 1.5 * max(dot(n, l), 0.0) + 0.8 * max(dot(-n, l), 0.0));
 	float hil = max(dot(normalize(vec3(-n.x, 0.0001, -n.z)), normalize(vec3(l.x, 0.0, l.z))), 0.0);
-	c += dip * telefon * (0.10 + 0.95 * pow(hil, 7.0) + 0.55 * pow(yat, 90.0) + 0.30 * pow(1.0 - nv, 3.0)) * on;
+	c += dip * telefon * (0.26 + 0.95 * pow(hil, 7.0) + 0.55 * pow(yat, 90.0) + 0.30 * pow(1.0 - nv, 3.0)) * on;
 	c += su * telefon * 0.55 * smoothstep(0.035, 0.0, abs(UV.y - 0.56)) * (0.35 + 0.65 * pow(1.0 - nv, 1.5)) * on;      // su yüzünün camda bıraktığı çizgi
 	koyu = mix(koyu, 0.30, agiz);
-	koyu = mix(koyu, 0.20 + 0.30 * pow(1.0 - nv, 1.8), dip);
+	koyu = mix(koyu, 0.10 + 0.24 * pow(1.0 - nv, 1.8), dip);
 	ALBEDO = c;
 	ALPHA = FRONT_FACING ? koyu : koyu * 0.45;
 }
@@ -469,7 +469,15 @@ static func _yonlu(m: ShaderMaterial, pen: Vector3, yonlu: float, kenar: float, 
 		vec2 ip = (ng.y > 0.55 ? dn.xz : vec2(dn.x + dn.z, dn.y)) * 330.0;
 		float ey = 1.0 - smoothstep(0.22, 0.60, max(length(dFdx(ip)), length(dFdy(ip))));
 		float dk = (yg(ip * vec2(1.0, 0.42)) + yg(ip * vec2(0.42, 1.0) + 17.0)) - 1.0;
-		a0 *= 1.0 + kumas * ey * dk * 0.06;
+		vec2 iq = ip * 0.36;
+		float ez = 1.0 - smoothstep(0.30, 0.80, max(length(dFdx(iq)), length(dFdy(iq))));
+		float dz = (yg(iq * vec2(1.0, 0.30)) + yg(iq * vec2(0.30, 1.0) + 41.0)) - 1.0;
+		// yarım metreden yakında bir buçuk milimetrelik bez ayağı ve uzun iplikler; iri atkı orada bulut gibi duruyordu
+		vec2 ir = ip * 1.9;
+		float fr = max(length(dFdx(ir)), length(dFdy(ir)));
+		float er = 1.0 - smoothstep(0.26, 0.52, fr);
+		float dr = sin(6.2832 * ir.x) * sin(6.2832 * ir.y) * 0.45 + (yg(vec2(ir.x, ir.y * 0.035)) + yg(vec2(ir.x * 0.035, ir.y) + 9.0) - 1.0);
+		a0 *= 1.0 + kumas * (er * dr * 0.12 + (1.0 - er) * (ey * dk * 0.07 + ez * smoothstep(0.14, 0.26, min(length(dFdx(iq)), length(dFdy(iq)))) * dz * 0.10));
 	}
 	vec3 a = dog(a0);""")
 		k = k.replace("	is_l = a * (1.0 - o.b) * (L + dolgu * o.r)", """	vec3 nd = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -485,14 +493,19 @@ static func _yonlu(m: ShaderMaterial, pen: Vector3, yonlu: float, kenar: float, 
 	vec3 yk_ = (kutu_b - kutu_a) * 0.5 - abs(od);
 	float ks = 0.42 * (1.0 - smoothstep(0.0, 1.05, max(yk_.x, yk_.z)));
 	ks = max(ks, 0.30 * (1.0 - smoothstep(0.0, 0.55, max(min(yk_.x, yk_.z), kutu_b.y - dn.y))));
-	ks = max(ks, 0.34 * tavan * (1.0 - smoothstep(0.05, 0.85, yer)));
+	ks = max(ks, 0.26 * tavan * (1.0 - smoothstep(0.05, 0.85, yer)));
 	ks += 0.30 * smoothstep(1.7, 3.3, pu) * (1.0 - ks);
 	float so = 1.0 - ks * mix(0.25, 1.0, sk);
 	L *= so;
 	// dolabın pencereye bakan yanı ön yüzünden çok parlaktı: iki ayrı mobilya gibi duruyordu
 	L *= mix(vec3(1.0), vec3(1.0, 0.76, 0.72), dolap * smoothstep(-0.55, -0.90, nd.x) * smoothstep(0.90, 0.94, od.x));
 	L *= 1.0 - dolap * 0.72 * smoothstep(-0.55, -0.90, nd.x) * smoothstep(0.90, 0.94, od.x) * (1.0 - 0.45 * smoothstep(1.2, 1.9, yer));
-	L += dolap * vec3(0.0165, 0.0170, 0.0215) * smoothstep(0.5, 0.9, nd.z) * smoothstep(0.90, 0.94, od.x) * smoothstep(-0.9, -1.1, od.z) * o.r;      // ön yüz: odanın geri kalanından dönen soluk ışık (kapaklar simsiyah kalıyordu)
+	L += dolap * vec3(0.0150, 0.0165, 0.0225) * (0.35 + 1.5 * pow(clamp(dot(nd, normalize(vec3(-0.75, 0.25, 0.60))), 0.0, 1.0), 2.0)) * mix(0.55, 1.35, smoothstep(0.2, 1.9, yer)) * smoothstep(0.15, 0.6, nd.z) * smoothstep(0.90, 0.94, od.x) * smoothstep(-0.9, -1.1, od.z) * o.r;      // ön yüz: odanın geri kalanından dönen soluk ışık (kapaklar simsiyah kalıyordu)
+	float kmd = dolap * smoothstep(-0.638, -0.650, od.x) * smoothstep(-0.70, -0.68, od.x) * smoothstep(-1.10, -1.20, od.z) * smoothstep(0.505, 0.490, yer);
+	L = mix(L, vec3(0.50, 0.90, 1.70) * dot(L, vec3(0.2126, 0.7152, 0.0722)) * 0.62, kmd);
+	a = mix(a, vec3(dot(a, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.10, 1.0, 0.95), 0.55 * kmd);
+	// parkeye düşen soğuk dil sıcak kahveye dönüyordu: duvardaki devamıyla aynı renkte kalır
+	a = mix(a, vec3(dot(a, vec3(0.2126, 0.7152, 0.0722))) * vec3(0.96, 1.02, 1.12), 0.62 * temas * 2.2 * sk * smoothstep(0.012, 0.06, L.b));
 	// sodyum ahşapta turuncuya, gölgesi koyu kırmızıya kaçıyordu: ışığın doygunluğu düşer, malzeme aynı kalır
 	float ilk = clamp((L.r - L.b) / max(L.r, 1e-4), 0.0, 1.0);
 	L = mix(L, dot(L, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.42, 0.96, 0.66), dolap * 0.55 * ilk);
@@ -504,6 +517,9 @@ static func _yonlu(m: ShaderMaterial, pen: Vector3, yonlu: float, kenar: float, 
 	float kz = kumas * smoothstep(0.95, 0.70, dn.y) * smoothstep(-0.72, -0.82, dn.x - kutu_o.x + 0.20);
 	L = mix(L, vec3(0.72, 0.96, 1.30) * dot(L, vec3(0.15, 0.55, 0.30)) + vec3(0.004, 0.006, 0.010), kz * max(smoothstep(0.10, 0.03, L.r), smoothstep(-0.95, -1.15, od.z)));      // yalnız saatin sönük kızılı; yorgana vuran sokak lambası sıcak kalır
 	L *= 1.0 - 0.62 * kumas * smoothstep(0.90, 0.96, od.x) * smoothstep(1.0, 1.1, yer) * smoothstep(-0.5, -1.0, od.z);      // dolaptaki takımın yan yüzü pencereye bitişik: kolu tek başına parlıyordu
+	L = mix(L, min(L, vec3(0.030, 0.032, 0.044)), kumas * step(od.x, 0.0) * smoothstep(-1.48, -1.56, od.z) * smoothstep(0.55, 0.65, yer) * step(-0.80, od.x));
+	// şiltenin yan yüzü yatağın kenarına doğru koyulaşır; parlak çarşafla karanlık tahta arasındaki basamaklı kenar göze batıyordu
+	L *= 1.0 - 0.45 * kumas * smoothstep(0.45, 0.85, nd.x) * smoothstep(0.62, 0.50, yer) * smoothstep(-0.55, -0.70, od.x);
 	float lm = max(L.r, max(L.g, L.b));
 	L *= mix(1.0, 1.0 / (1.0 + max(lm - mix(0.40, 1.10, smoothstep(0.95, 0.80, yer)), 0.0) * mix(1.3, 0.45, smoothstep(0.95, 0.80, yer))), kumas);      // yalnız en parlak kıvrım yumuşar: lambanın dili yorganda parlak kalır
 	float yo = mix(1.0, 0.42 + 1.30 * smoothstep(-0.55, 1.0, pn), yonlu);
@@ -555,7 +571,7 @@ static func giydir(b: Bedroom) -> void:
 		# Koyu parke ve ahşap gölgede zifiri kalıyor, açık duvar aynı dolguyla düzleşiyordu: dolgu yüzeye göre
 		sk["dolgu"] = (sec.dolgu as Vector3) * float({"oda": 0.8, "zemin": 2.6, "mob": 2.7, "ortu": 1.9}.get(ad, 1.25))
 		var im := MM.ic_malzeme("yatak", ad, sk)
-		_yonlu(im, o + Vector3(0.30, 1.50, -1.72), float({"oda": 0.35, "zemin": 0.0, "mob": 0.55}.get(ad, 1.0)), float({"oda": 0.0, "zemin": 0.0, "mob": 1.7, "ortu": 1.3}.get(ad, 1.2)) * (float(OS.get_environment("YKENAR")) if OS.has_environment("YKENAR") else 1.0), 1.0 if ad == "oda" else 0.0, 1.0 if ad == "ortu" else 0.0, 1.0 if ad == "mob" else 0.0, 0.45 if ad == "zemin" else 0.0)
+		_yonlu(im, o + Vector3(0.30, 1.50, -1.72), float({"oda": 0.35, "zemin": 0.0, "mob": 0.55}.get(ad, 1.0)), float({"oda": 0.0, "zemin": 0.0, "mob": 1.0, "ortu": 1.0}.get(ad, 1.2)) * (float(OS.get_environment("YKENAR")) if OS.has_environment("YKENAR") else 1.0), 1.0 if ad == "oda" else 0.0, 1.0 if ad == "ortu" else 0.0, 1.0 if ad == "mob" else 0.0, 0.45 if ad == "zemin" else 0.0)
 		mi.material_override = im
 		mi.layers = ODA_KATMAN
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ad == "esya" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -568,7 +584,7 @@ static func giydir(b: Bedroom) -> void:
 		for i in ism.get_surface_count():      # saat rakamı doygun kırmızı kalsın: AgX parlak kırmızıyı pembeye çeviriyordu
 			var km := StandardMaterial3D.new()
 			km.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			km.albedo_color = Color(0.93, 0.05, 0.03) if ism.surface_get_material(i).resource_name.begins_with("KIRMIZI") else Color(0.55, 0.68, 0.95)
+			km.albedo_color = Color(0.80, 0.045, 0.026) if ism.surface_get_material(i).resource_name.begins_with("KIRMIZI") else Color(0.55, 0.68, 0.95)
 			mi.set_surface_override_material(i, km)
 		mi.layers = ODA_KATMAN
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -618,7 +634,7 @@ static func giydir(b: Bedroom) -> void:
 	var em := StandardMaterial3D.new()
 	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	em.albedo_texture = load(MM.KOK + "yatak/arama.png")
-	em.albedo_color = Color(1.75, 1.95, 2.15)
+	em.albedo_color = Color(2.15, 2.40, 2.65)
 	em.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	ek.material_override = em
 	b.phone.add_child(ek)

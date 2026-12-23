@@ -20,10 +20,10 @@ def ruloi(y): return .062*max(0., (y-DG)/(-DG))**.92      # klapanın katlandı�
 def kat(s, x, y):
     """asılı ceketin çekmeleri: omuzdan eteğe inen uzun kat, düğmeden açılan yelpaze, etekte genişleyen dalga"""
     a = abs(x); h = 0.; e = yum(-.10, -.45, y)
-    for x0, ey, en, g in ((.150, .030, .020, .0085), (.098, -.018, .017, .0060), (.052, .012, .014, .0040)): q = (a-x0-ey*(y+.4)-.006*math.sin(y*9.+x0*40+s))/(en*(1+.5*e)); h += 1.35*g*(.25+.75*e)*math.exp(-q*q)
+    for x0, ey, en, g in ((.150, .030, .020, .0085), (.098, -.018, .017, .0060), (.052, .012, .014, .0040)): q = (a-x0-ey*(y+.4)-.006*math.sin(y*9.+x0*40+s))/(en*(1+.5*e)); h += g*(.25+.75*e)*math.exp(-q*q)
     dx, dy = a-.004, y-DG; r = math.hypot(dx, dy)
     for t0, g in ((.42, .0050), (.95, .0042), (-.50, .0050), (-1.05, .0036)): t = math.atan2(dy, dx)-t0; h += g*math.exp(-(t/.13)**2)*yum(.012, .05, r)*yum(.17, .07, r)
-    return 1.75*h+.0026*g_(x*7+s*3., y*5., 1.7)+.0010*g_(x*19, y*13., 4.+s)
+    return .80*h+.0016*g_(x*5+s*3., y*3., 1.7)      # sakin düşüş: iri dalga çizgiyi ve kenarı erimiş gösteriyordu
 def on_kenar(s, y):
     """parçanın orta kenarı (s: +1 bakana göre sağ, üstte kalan)"""
     if y > DG: return ruloi(y)
@@ -66,13 +66,13 @@ def kol(s, nu=24, nv=38):
     """içi boş kol: omuz dikişinden süzülür, dirsekte öne kırık, dirsek içinde eğik kırışıklar"""
     V, L = [], []; n0 = 10
     for j in range(nv+1):
-        if j <= n0: f = (j/n0)**1.15*math.pi/2; c = 1-math.cos(f); k = max(.03, math.sin(f)); y = -.047-.085*c; t = 0.
+        if j <= n0: f = (j/n0)**1.15*math.pi/2; c = 1-math.cos(f); k = max(.03, math.sin(f)); y = -.043-.089*c; t = 0.
         else: t = (j-n0)/(nv-n0); y = -.132-.468*t; k = 1.
-        cx = .196+(.012 if s > 0 else .006)*yum(0., .55, t)-(.030 if s > 0 else .020)*yum(.50, 1.05, t)+.006*k; cz = .0375+.012*yum(.1, .5, t)+.012*yum(.55, 1., t); W = (.0530-.0090*t)*k**.9; H = (.0225+.0035*yum(0., .4, t)-.0030*t)*(.45+.55*k if k < 1 else 1.)*min(1., k*3)
+        cx = .187+(.010 if s > 0 else .006)*yum(0., .55, t)-(.026 if s > 0 else .018)*yum(.50, 1.05, t)+.006*k; cz = .0375+.012*yum(.1, .5, t)+.012*yum(.55, 1., t); W = (.0530-.0090*t)*k**.9; H = (.0225+.0035*yum(0., .4, t)-.0030*t)*(.45+.55*k if k < 1 else 1.)*min(1., k*3)
         for i in range(nu+1):
             a = TAU*i/nu; co, si = math.cos(a), math.sin(a); x = cx+W*math.copysign(abs(co)**.86, co); z = cz+H*math.copysign(abs(si)**.80, si); h = 0.
-            for t0, e, g in ((.28, .9, .0070), (.36, -.9, .0100), (.44, .8, .0110), (.52, -.7, .0085), (.60, .5, .0050), (.10, .8, .0045), (.84, -.6, .0050), (.91, .4, .0040)): d = (t-t0-e*.055*co-.012*math.sin(co*3+s))/.024; h += g*math.exp(-d*d)*(.35+.65*max(0., .35-co))
-            h += .0065*math.exp(-((co-.10-.30*math.sin(t*4+s))/.20)**2)*(si > 0)*yum(.0, .25, t)*yum(1., .7, t); h *= k; x += co*h*.6; z += max(0., si)*h+(.0030*g_(x*9, y*7, 2.+s) if si > 0 else 0.)*k; y_ = y-(.016*max(0., co)**1.5)*(1-t)*k*(j <= n0+4); V.append((s*x, y_, max(z, .0035))); L.append((s*(1.4+i/nu*.30), y, 0.))
+            for t0, e, g in ((.28, .9, .0070), (.36, -.9, .0100), (.44, .8, .0110), (.52, -.7, .0085), (.60, .5, .0050), (.10, .8, .0045), (.84, -.6, .0050), (.91, .4, .0040)): d = (t-t0-e*.055*co-.012*math.sin(co*3+s))/.024; h += .45*g*math.exp(-d*d)*(.35+.65*max(0., .35-co))
+            h += .0065*math.exp(-((co-.10-.30*math.sin(t*4+s))/.20)**2)*(si > 0)*yum(.0, .25, t)*yum(1., .7, t); h *= k; x += co*h*.18; z += max(0., si)*h*.8+(.0030*g_(x*9, y*7, 2.+s) if si > 0 else 0.)*k; y_ = y-(.016*max(0., co)**1.5)*(1-t)*k*(j <= n0+4); V.append((s*x, y_, max(z, .0035))); L.append((s*(1.4+i/nu*.30), y, 0.))
     return np.array(V), izg(nu, nv), np.array(L), nu, nv
 def gomlek(nu=20, nv=26):
     V, L = [], []
