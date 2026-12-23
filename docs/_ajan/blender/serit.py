@@ -51,5 +51,9 @@ for g in sys.argv[2].split(","):
     for q in range(3):
         R = A[q][..., :3]; R[by[var], bx[var]] = R.reshape(-1, 3)[kay[var]]
         if HAM is not None: R[hy, hx] = HAM[q][hy, hx]
-        A[q][..., :3] = R[iy, ix]; yaz(KOK+f"{g}_is{q}.exr", A[q])
+        A[q][..., :3] = R[iy, ix]
+    if YER == "yatak" and g == "oda" and os.path.exists(KOK+"oda_konum.npy"):
+        P = np.load(KOK+"oda_konum.npy").astype(np.float32)
+        if P.shape[0] == B: sys.path.insert(0, "/root/is/blender"); from dalga import dalga; print("DALGA", dalga(A, P, K), flush=True)
+    for q in range(3): yaz(KOK+f"{g}_is{q}.exr", A[q])
     print("SERIT", g, "ada", int(KIM.max()), "suzulen", say, "hamdan", ham, "kenar", int(var.sum()), "kaplama", round(float(K.mean()), 3), flush=True)

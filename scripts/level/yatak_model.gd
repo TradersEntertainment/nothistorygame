@@ -135,6 +135,37 @@ void fragment() {
 	vec3 u2 = damlar(a + vec2(1.7, 0.0), 7.3, 9.6, 3.4, 6.0, px);
 	c = mix(c, vec3(0.020, 0.025, 0.044) + vec3(0.036, 0.050, 0.080) * u2.z, u2.x);
 	c += vec3(1.0, 0.66, 0.30) * 0.65 * u2.y;
+	// sağ camda karşı köşenin apartmanı: alttan sokak lambası vurur, iki katta ışık yanar (yastıktan bakınca dışarısı böyle okunur)
+	float ap = kutu(a, vec2(71.4, 8.0), vec2(8.4, 19.6), px);
+	ap = max(ap, kutu(a, vec2(71.4, 27.8), vec2(8.75, 0.30), px));
+	ap = max(ap, kutu(a, vec2(66.2, 28.9), vec2(0.45, 1.1), px));
+	ap = max(ap, 0.85 * max(kutu(a, vec2(64.1, 29.3), vec2(max(0.05, px * 0.6), 1.5), px), kutu(a, vec2(64.1, 30.3), vec2(0.62, max(0.05, px * 0.6)), px)));
+	vec2 l = a - vec2(65.55, 13.2);      // sokak lambasının başı
+	float lu = length(l * vec2(1.0, 0.92));
+	vec3 yuz = vec3(0.044, 0.050, 0.082) * (0.85 + 0.30 * g(a * 1.7)) + vec3(0.050, 0.070, 0.110) * smoothstep(1.0, 0.0, a.x - 63.0);
+	yuz += vec3(0.40, 0.155, 0.036) * (exp(-lu * 0.30) * 0.85 + 0.10) * (0.90 + 0.20 * g(a * 2.3 + 4.0));
+	yuz *= 1.0 - 0.45 * kutu(vec2(a.x, mod(26.9 - a.y, 4.3)), vec2(71.4, 0.0), vec2(9.0, 0.16), px);
+	yuz = mix(yuz, vec3(0.075, 0.092, 0.140), kutu(a, vec2(71.4, 27.8), vec2(8.75, 0.30), px));
+	vec2 aw = vec2(a.x - 63.25, 26.6 - a.y);
+	vec2 ak = floor(aw / vec2(3.3, 4.3));
+	vec2 af = aw - (ak + 0.5) * vec2(3.3, 4.3);
+	float ic = step(0.0, aw.y) * step(0.0, aw.x);
+	float sv = ic * kutu(af, vec2(0.0), vec2(1.12, 1.42), px);
+	float cm2 = ic * kutu(af, vec2(0.0), vec2(0.96, 1.26), px) * (1.0 - kutu(af, vec2(0.0), vec2(0.07, 1.5), px));
+	float y1 = step(abs(ak.x) + abs(ak.y), 0.5);
+	float y2 = step(abs(ak.x) + abs(ak.y - 1.0), 0.5);
+	float tul = smoothstep(0.25, 0.85, abs(af.x)) * (0.75 + 0.25 * sin(af.x * 26.0));      // iki yana toplanmış perde
+	yuz = mix(yuz, yuz * 1.5 + vec3(0.02), sv);
+	yuz = mix(yuz, vec3(0.018, 0.024, 0.044) + vec3(0.030, 0.044, 0.075) * smoothstep(-0.6, 0.9, af.x - af.y), cm2);
+	yuz = mix(yuz, mix(vec3(1.00, 0.60, 0.25), vec3(0.62, 0.29, 0.10), tul) * (0.80 + 0.25 * smoothstep(1.2, -1.2, af.y)), cm2 * y1);
+	yuz = mix(yuz, mix(vec3(0.56, 0.31, 0.13), vec3(0.30, 0.13, 0.05), tul), cm2 * y2);
+	yuz = mix(yuz, vec3(0.05, 0.03, 0.025), cm2 * y2 * smoothstep(px, -px, min(length((af - vec2(-0.35, 0.55)) * vec2(1.0, 0.9)) - 0.26, max(abs(af.x + 0.35) - 0.42 + 0.25 * (1.26 - af.y), 0.78 - af.y))));      // pencerede oturan biri
+	c = mix(c, yuz, ap);
+	// lamba: direk, kol, baş ve yağmurda büyüyen hale
+	float dr = max(kutu(l, vec2(1.15, -5.2), vec2(0.11, 5.6), px), kutu(l, vec2(0.55, 0.34), vec2(0.68, 0.07), px));
+	c = mix(c, vec3(0.030, 0.026, 0.030), dr);
+	c += vec3(0.62, 0.255, 0.058) * (exp(-lu * 1.15) * 0.95 + exp(-lu * 0.42) * 0.30);
+	c = mix(c, vec3(1.9, 1.05, 0.40), smoothstep(px, -px, length(l * vec2(0.42, 1.0)) - 0.24));
 	ALBEDO = c * parlak;
 }
 """
@@ -163,7 +194,7 @@ void fragment() {
 	float t = max(smoothstep(0.30, 0.20, q.x - 0.05 * sin(q.y * 2.2)), smoothstep(1.02, 1.12, q.x + 0.04 * sin(q.y * 2.0 + 1.0)));
 	c = mix(c, vec3(0.80, 0.42, 0.155) * (0.72 + 0.28 * sin(q.x * 42.0 + 1.2 * sin(q.y * 1.7))), t * 0.80);
 	// doğrama
-	float cer = max(yum(abs(q.x - 0.65) - 0.030, p), yum(0.035 - min(min(q.x, 1.30 - q.x), min(q.y, 1.50 - q.y)), p));
+	float cer = max(yum(abs(q.x - 0.65) - 0.030, p), yum(min(min(q.x, 1.30 - q.x), min(q.y, 1.50 - q.y)) - 0.040, p));
 	c = mix(c, vec3(0.070, 0.036, 0.020), cer);
 	ALBEDO = c;
 }
@@ -409,6 +440,34 @@ static func terlik() -> Node3D:
 	return n
 
 
+## Gözün karanlığa alışma payı (dolgu) her yüze eşit gelince eşya düz lekeye dönüyordu: pencereye bakan yüz açılır, sırtı koyulaşır; pencereye yakın
+## kenarda ince soğuk çizgi (başucu direği, dolap, perde kıvrımı, şemsiye). Yaprağın arkasından gök geçer; tavandaki biçimsiz ay lekesi söner.
+static var _yon: Shader
+static func _yonlu(m: ShaderMaterial, pen: Vector3, yonlu: float, kenar: float, tavan := 0.0) -> void:
+	if _yon == null:
+		_yon = Shader.new()
+		var k := m.shader.code
+		k = k.replace("uniform float diz = 3.0;", "uniform vec3 pen;\nuniform float yonlu = 0.0;\nuniform float kenar = 0.0;\nuniform float tavan = 0.0;\nuniform float diz = 3.0;")
+		k = k.replace("	is_l = a * (1.0 - o.b) * (L + dolgu * o.r)", """	vec3 nd = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	vec3 pd = pen - dn;
+	float pu = length(pd);
+	pd /= max(pu, 0.05);
+	float pn = dot(nd, pd);
+	float sk = clamp((L.b - L.r) / max(L.b, 1e-4) * 1.6, 0.0, 1.0);
+	L *= 1.0 - tavan * 0.42 * sk * smoothstep(0.75, 0.95, -nd.y);
+	float yo = mix(1.0, 0.42 + 1.30 * smoothstep(-0.55, 1.0, pn), yonlu);
+	float ke = kenar * pow(1.0 - clamp(dot(nd, v), 0.0, 1.0), 3.0) * smoothstep(-0.15, 0.60, pn) * o.r / (0.55 + 0.30 * pu * pu);
+	float yap = kenar * smoothstep(1.12, 1.45, a.g / max(a.r, 1e-3)) * smoothstep(1.05, 1.4, a.g / max(a.b, 1e-3)) * smoothstep(0.15, 0.75, -pn) * smoothstep(0.75, 0.40, pu);
+	L += ke * vec3(0.060, 0.090, 0.165) / max(a, vec3(0.10)) * 0.55 + yap * vec3(0.10, 0.16, 0.16);
+	is_l = a * (1.0 - o.b) * (L + dolgu * o.r * yo)""")
+		_yon.code = k
+	m.shader = _yon
+	m.set_shader_parameter("pen", pen)
+	m.set_shader_parameter("yonlu", yonlu)
+	m.set_shader_parameter("kenar", kenar)
+	m.set_shader_parameter("tavan", tavan)
+
+
 static func giydir(b: Bedroom) -> void:
 	for n in b.find_children("*", "", true, false):
 		if n is MeshInstance3D or n is Label3D or n is CPUParticles3D:
@@ -429,8 +488,10 @@ static func giydir(b: Bedroom) -> void:
 		var sk := sec.duplicate()
 		sk["yansi_guc"] = isik * float({"oda": 0.30, "ortu": 0.35, "mob": 0.26, "zemin": 0.03}.get(ad, 0.9))
 		# Koyu parke ve ahşap gölgede zifiri kalıyor, açık duvar aynı dolguyla düzleşiyordu: dolgu yüzeye göre
-		sk["dolgu"] = (sec.dolgu as Vector3) * float({"oda": 0.8, "zemin": 2.6, "mob": 2.3}.get(ad, 1.25))
-		mi.material_override = MM.ic_malzeme("yatak", ad, sk)
+		sk["dolgu"] = (sec.dolgu as Vector3) * float({"oda": 0.8, "zemin": 2.6, "mob": 2.7, "ortu": 1.9}.get(ad, 1.25))
+		var im := MM.ic_malzeme("yatak", ad, sk)
+		_yonlu(im, o + Vector3(0.30, 1.50, -1.72), float({"oda": 0.35, "zemin": 0.0}.get(ad, 1.0)), float({"oda": 0.0, "zemin": 0.0, "mob": 2.6, "ortu": 1.5}.get(ad, 1.2)) * (float(OS.get_environment("YKENAR")) if OS.has_environment("YKENAR") else 1.0), 1.0 if ad == "oda" else 0.0)
+		mi.material_override = im
 		mi.layers = ODA_KATMAN
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ad == "esya" else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.add_child(mi)
@@ -622,13 +683,13 @@ static func giydir(b: Bedroom) -> void:
 	var kp := MeshInstance3D.new()
 	kp.name = "Y_karsi"
 	var kq := QuadMesh.new()
-	kq.size = Vector2(1.36, 1.54)
+	kq.size = Vector2(1.14, 1.35)
 	kp.mesh = kq
 	var kma := ShaderMaterial.new()
 	kma.shader = Shader.new()
 	kma.shader.code = KARSI
 	kp.material_override = kma
-	kp.position = Vector3(1.690, 0.01, -16.5)
+	kp.position = Vector3(1.476, 0.262, -16.02)
 	kp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	b.add_child(kp)
 

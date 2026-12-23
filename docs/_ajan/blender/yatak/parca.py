@@ -202,7 +202,9 @@ def duvarb(h, catlak=True):
     """mat duvar boyası: rulo izi, geniş ton; pürüz 0,93 (duvarda parıltı yok)"""
     def f(m):
         w = m.dunya; c = z.hx(h); g = m.gur(w, .8, 4, .55); g2 = m.gur(w, 5., 4, .55); d = m.ayir(w); a = m.kar(m.ara(g, .32, .70), kati(c, .93), kati(c, 1.05)); a = m.kar(m.ara(g2, .55, .80, 0., .10), a, kati(c, .72)); a = m.kar(m.ara(d[2], .08, .34, .16, 0.), a, kati(c, .5))
-        ru = m.gur(w, 46., 2, .5); kb = m.mat('MULTIPLY', ru, .5)
+        # el malası: üst üste binen geniş sıvama yayları (sırtı açık, dibi koyu), aşağı indikçe yıllanmış ton
+        ma = m.gur(m.olc(w, (1., 1., 1.7)), 7.5, 4, .62); mb = m.gur(m.olc(w, (1.5, 1.5, .8)), 15., 3, .6); si = m.ara(m.mat('ABSOLUTE', m.mat('SUBTRACT', ma, .5)), 0., .055, 1., 0.); a = m.kar(m.mat('MULTIPLY', si, .10), a, kati(c, 1.22)); a = m.kar(m.ara(mb, .52, .74, 0., .20), a, kati(c, .70)); a = m.kar(m.ara(d[2], .15, 1.70, .24, 0.), a, kati(c, .62))
+        ru = m.gur(w, 46., 2, .5); kb = m.mat('ADD', m.mat('MULTIPLY', ru, .5), m.mat('ADD', m.mat('MULTIPLY', ma, 3.2), m.mat('ADD', m.mat('MULTIPLY', mb, 1.5), m.mat('MULTIPLY', si, .14))))
         if catlak:
             ct = m.mat('MULTIPLY', m.ara(m.vor(m.kar(.14, w, m.n_renk(w)), .5, 'DISTANCE_TO_EDGE'), 0., .0035, 1., 0.), m.ara(m.gur(w, .7, 3), .575, .65)); a = m.kar(m.mat('MULTIPLY', ct, .55), a, kati(c, .34)); kb = m.mat('SUBTRACT', kb, ct)
         return m.son(a, .93, 0., kb, .0009)
