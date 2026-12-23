@@ -86,9 +86,9 @@ def sark(objs):
     IV = (C4@EBEVEYN[-1]).inverted(); GV = C4@EBEVEYN[-1]
     def f(v):
         x,y,z_ = v; a = abs(x); sg = 1 if x > 0 else -1; t = max(0.,min(1.,(1.52-y)/0.97)); u = max(0.,a-0.040)
-        dus = (0.98*u-0.41*max(0.,a-0.150))*(1-0.50*t*t); dar = 0.70+0.10*t; k = min(1.,t*2.2)
-        kv = 0.017*k*(0.35+0.65*t)*(math.sin(x*46.+1.1+0.9*math.sin(y*3.1))+0.45*math.sin(x*83.+y*4.+2.)); on = (z_-0.102)
-        yy = y-dus+0.012*k*math.sin(x*23.+0.7); zz = 0.102+on*(0.92-0.10*k)+kv+0.030*t*math.sin(y*2.7+0.5)*(1 if a < 0.2 else 0.6); xx = x*dar+0.010*k*math.sin(y*9.+sg*1.3)+0.012*t*math.sin(y*4.+1.)-0.006*t
+        dus = (0.98*u-0.41*max(0.,a-0.150))*(1-0.86*t**1.2); dar = 0.70+0.10*t; k = min(1.,t*2.2)
+        kv = 0.021*k*(0.30+0.70*t)*(math.sin(x*33.+1.1+0.8*math.sin(y*2.3))+0.22*math.sin(x*61.+y*2.+2.)); on = (z_-0.102)
+        yy = y-dus+0.005*k*math.sin(x*17.+0.7); zz = 0.102+on*(0.92-0.10*k)+kv+0.030*t*math.sin(y*2.7+0.5)*(1 if a < 0.2 else 0.6); xx = x*dar+0.010*k*math.sin(y*9.+sg*1.3)+0.012*t*math.sin(y*4.+1.)-0.006*t
         return Vector((xx,yy+0.018,zz))
     for o in objs:
         M_ = IV@o.matrix_world; b = [M_@v.co for v in o.data.vertices]; ko = max(max(q[i] for q in b)-min(q[i] for q in b) for i in range(3)); Mi = M_.inverted()
@@ -208,7 +208,7 @@ def takvim_():
 def kurucu_():
     """boş çerçeve: solmuş kumaş, ortasında daha az solmuş dikdörtgen; iki yanda bağlanmış kadife perde, üstte pirinç çubuk"""
     grup("kurucu"); cerceve(0.66,0.84,PIR,0.055,True); duz_gor(0.575,0.755,(0,0,0.0085),gor("kurucu","kurucu",0.93)); kutu((0.32,0.074,0.006),(0,-0.468,0.012),LEV,pah=0.002); [vida((s*0.149,-0.468,0.0148),PIRE,0.0030,(90,0,0)) for s in (-1,1)]
-    KD = q2.kum("1f5148",par=0.55); IPL = q2.kum("c79a44"); silindir(0.0062,0.600,(0,0.352,0.034),PIR,(0,0,90),14); [kure(0.0105,(s*0.300,0.352,0.034),PIR,n=14) for s in (-1,1)]
+    KD = q2.kum("35806e",par=0.60); IPL = q2.kum("c79a44"); silindir(0.0062,0.600,(0,0.352,0.034),PIR,(0,0,90),14); [kure(0.0105,(s*0.300,0.352,0.034),PIR,n=14) for s in (-1,1)]
     for s in (-1,1):
         pr = []; nu,nv = 30,26
         for j in range(nv+1):

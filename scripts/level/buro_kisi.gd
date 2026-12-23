@@ -25,7 +25,7 @@ void fragment() {
 const LAMBA := Vector2(0.0, 3.0)      # sarkıtın yerdeki izi (x, z)
 const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortası
 const ORTAM := 0.08      # oda içinde büro ortam ışığının kalan payı
-const ANA := 1.45      # sarkıtın kişi payının çarpanı
+const ANA := 1.38      # sarkıtın kişi payının çarpanı
 const TABAN := 0.90      # tabanın altındaki dar temas gölgesi
 const UZUN := 1.7      # yumuşak gölgenin boyu
 
@@ -54,12 +54,12 @@ func kur(yeni: Array) -> void:
 				o.shadow_blur = 2.2
 				o.shadow_opacity = 0.9
 	# pencere: kişinin arkasından ve yanından vuran pembe-mor kenar (kol, omuz, şapka çizgisi). Kaynak kapıdan bakana göre arkada durur:
-	# yüzün ve göğsün üstüne yayılmaz.
-	for e: Array in [[Vector3(3.30, 2.25, 4.75), Color("ff7e66"), 8.5, 26.0], [Vector3(3.20, 1.55, 3.70), Color("ff6a84"), 3.0, 34.0]]:
+	# yüzün ve göğsün üstüne yayılmaz. İkincisi gün batımının kendisi: pişmiş huzmeyle (isik.py `huzme`) aynı yönden, yan ışık.
+	for e: Array in [[Vector3(3.30, 2.25, 4.75), Color("ff7e66"), 8.5, 26.0], [Vector3(4.00, 1.95, 1.95), Color("ff8258"), 6.0, 30.0]]:
 		var s := SpotLight3D.new()
 		s.light_color = e[1]
 		s.light_energy = e[2]
-		s.spot_range = 5.0
+		s.spot_range = 6.0
 		s.spot_attenuation = 1.0
 		s.spot_angle = e[3]
 		s.spot_angle_attenuation = 1.2

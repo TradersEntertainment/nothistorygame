@@ -30,7 +30,7 @@ def isiklar(sc):
     # zaman penceresi: üst yarı mor, alt yarı turuncu-pembe; sedire, perdeye, parkeye yumuşak düşer
     # (dar huzme: renk minderde, perdenin iç kenarında, kürede ve pencere önündeki parkede toplanır; karşı duvarı boyamaz)
     l('mor','AREA',(3.52,2.15,3.0),(2.25,0.20,3.0),46,"8f5cff",shape='RECTANGLE',size=2.4,size_y=0.7,spread=math.radians(64))
-    l('pembe','AREA',(3.52,1.40,3.0),(2.30,0.25,2.9),56,"ff6a86",shape='RECTANGLE',size=2.4,size_y=0.7,spread=math.radians(70))
+    l('pembe','AREA',(3.52,1.40,3.0),(2.30,0.25,2.9),56,"ff7c80",shape='RECTANGLE',size=2.4,size_y=0.7,spread=math.radians(70))
     l('mor','AREA',(3.52,1.75,3.0),(0.0,1.2,3.0),2.0,"b070e0",shape='RECTANGLE',size=2.4,size_y=1.2)
     # gün batımının kendisi: pencereden alçak ve eğik giren huzme; kayıtların gölgesi arka duvara, daktiloya, masanın doğu yüzüne ve perdenin
     # kenarına düşer. Yönü Nihat'ın durduğu yere (1,5 · 3,3) değmeyecek biçimde seçildi: canlı kişi pişmiş huzmede gölge bırakamaz.
