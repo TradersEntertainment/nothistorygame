@@ -7,6 +7,7 @@ extends RefCounted
 ## 48 m'lik hücrenin bütün öğeleri TEK ağa birleşir (hücre başına bir çizim; çarpışmasız, gölgesiz, görünürlük 125 m), kare
 ## başına bütçeyle akar, 210 m ötesi silinir. (Tür başına MultiMesh denendi: hücre × tür çizimi yerde bütçeyi aşıyordu.)
 
+const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
 const HUCRE := 48.0
 const ORTA := 66.0        # hücre merkezine bu uzaklıktan öte öğeler sınır kutusu (ortalama renk; 10 üçgen)
 const UZAK := 125.0       # hücre merkezine uzaklık (hücre yarı köşegeni 34 m: 90 m içindeki öğe hep görünür)
@@ -93,7 +94,7 @@ func kur() -> void:
 	# DOKU-4 (yükleme): yerleşim (hücre listeleri, noktalar) diskte; sokak verisi + zemin ızgarası + kod aynıysa
 	var dk := doku as IstMahalleDoku
 	var imza := IstSokak.onbellek_imza(["res://scripts/world/ist/ayrinti_sokak.gd", "res://scripts/world/ist/mahalle_doku.gd",
-		"res://scripts/world/ist/ayrinti_api.gd", sk.ob_imza, dk._yh6 if dk != null else 0])
+		"res://scripts/world/ist/ayrinti_api.gd", sk.ob_imza, dk._yh6 if dk != null else 0] + SemtBayrak.imza())
 	var ob = IstSokak.onbellek_oku("sokak_esya", imza) if sk.ob_imza != "" else null
 	if ob is Dictionary and ob.has("hucre"):
 		_hucre = ob["hucre"]

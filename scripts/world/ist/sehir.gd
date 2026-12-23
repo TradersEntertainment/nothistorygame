@@ -14,6 +14,7 @@ extends Node3D
 ## Bağlantı: World1453.build → IstSehir.attach(f); CityHouses.build → IstSehir.houses(...) (ikisi de tek satır ekleme).
 
 const DIR := "res://scripts/world/ist/"
+const SemtKur := preload("res://scripts/world/ist/semt/semt_kur.gd")
 const ESER := preload("res://scripts/world/ist/sehir_eser.gd")
 const SURDOKU := preload("res://scripts/world/ist/sur_doku.gd")
 const SURKULE := preload("res://scripts/world/ist/sur_kule.gd")
@@ -718,6 +719,7 @@ func _show(it: Dictionary) -> void:
 		if n != null:
 			n.visible = l == best
 			# Çarpışma yalnız lod 0'da (görünmezken de dursun: üstünde duran oyuncu düşmesin, ama yalnız yakında kurulu)
+	SemtKur.gizle_uygula(it)          # yeri kit parçasıyla dolan tekil eser: çizimi kapalı, çarpışması durur
 
 
 func _cam_pos() -> Vector3:
@@ -1501,6 +1503,7 @@ static func attach_v2(dunya: Node3D, gece_ := false) -> void:
 	print("ISTONPISIR ms=%d adet=%d kursun=%d" % [t4 - t3, s.stats.get("on_pisir_n", 0), s.stats.get("kursun_n", 0)])
 	print(GModel.ozet(int(s.stats.get("gm_eslenen", 0))) + " kimlik=" + ",".join(s.stats.get("gm_ids", [])))
 	t3 = t4
+	SemtKur.kur(s, CityLife.chapter_of(dunya))          # SEMT kancası: bayraklar kapalıyken hiçbir şey kurmaz
 	s._parcalar_bagla(dunya, gece_)
 	for r: Rect2 in s.oyun_alanlari():
 		var rc := IstGeo.real(r.get_center().x, r.get_center().y)

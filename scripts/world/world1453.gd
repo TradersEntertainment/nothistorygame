@@ -14,6 +14,7 @@ extends RefCounted
 ## Bölge dönüşümü (REGIONS): bölgenin yerel koordinatından dünyaya. Bölüm kendi bölgesini yerel koordinatta kurar;
 ## dünyanın geri kalanı bölge dönüşümünün tersiyle eklenir (build).
 
+const SemtEski := preload("res://scripts/world/ist/semt/semt_eski.gd")
 const HORN_S_X := -700.0          # Haliç'in şehir kıyısı
 const HORN_N_X := -920.0          # Haliç'in kuzey (Galata/Kasımpaşa) kıyısı
 const HORN_IN_Z := 40.0           # Blakherna köşesi (şehir suru burada Haliç'e iner)
@@ -305,6 +306,7 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 	# İstanbul 1453 parçaları (scripts/world/ist: anıtlar, surlar, limanlar, ayrıntı): mesafeyle kurulur/boşaltılır
 	IstSehir.attach(f)
 	LoadingScreen.nabiz("w1453_sehir")
+	SemtEski.kur(f, region_name, CityLife.chapter_of(parent))          # SEMT kancası: bayraklar kapalıyken hiçbir şey kurmaz
 	# Ateşler: Dressing.glow kutuları (ordugâhın, ovanın, surların, kıyının gece ateşleri) alev ve haleye çevrilir
 	Flame.from_glow_boxes(f)
 	LoadingScreen.nabiz("w1453_alev")
