@@ -41,7 +41,7 @@ def haritalar():
         for s in (-0.62,0.62):
             Q = []
             for i,p in enumerate(P): d = P[min(i+1,len(P)-1)]-P[max(i-1,0)]; d = d/np.linalg.norm(d); Q.append((p[0]-d[1]*s,p[1]+d[0]*s))
-            d,yol = cizgi(N,Q,0.1,x+gx*0.35,z); gucu = 0.35+0.65*sm(g1,0.36,0.62); H -= 0.040*np.exp(-(d/0.055)**4)*gucu; H += 0.016*np.exp(-((d-0.105)/0.040)**2)*gucu; cam = np.maximum(cam,0.65*np.exp(-(d/0.09)**2)*gucu); acik = np.maximum(acik,0.7*np.exp(-((d-0.12)/0.06)**2)*gucu)
+            d,yol = cizgi(N,Q,0.1,x+gx*0.9+(g2-0.5)*0.30,z); boy = sum(math.hypot(b[0]-a[0],b[1]-a[1]) for a,b in zip(Q,Q[1:])); gucu = (0.20+0.80*sm(g1*0.5+g2*0.5,0.36,0.62))*sm(boy-yol,0.2,4.5); H -= 0.040*np.exp(-(d/0.055)**4)*gucu; H += 0.016*np.exp(-((d-0.105)/0.040)**2)*gucu; cam = np.maximum(cam,0.52*np.exp(-(d/0.11)**2)*gucu); acik = np.maximum(acik,0.7*np.exp(-((d-0.12)/0.06)**2)*gucu)
     def ayak(px,pz,a,gc,sol):
         w = int(0.24/S*N)+1; j,i = int((px-X0)/S*N),int((pz-Z0)/S*N)
         if j-w < 0 or i-w < 0 or j+w >= N or i+w >= N: return
