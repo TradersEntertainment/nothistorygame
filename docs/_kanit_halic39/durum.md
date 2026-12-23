@@ -1,4 +1,47 @@
-# H39 durum: SÜRÜYOR
+# H39 durum: DURDU (`DUR.md`), `DEVAM.md` bekleniyor
+
+## Devir notu (23 Aralık 19:10 UTC)
+**Nerede kaldık.** 17. tur bitti, denetimi geçti ve dalda. Yarım kalan kod yok. Hedef (sekiz karenin hepsi iki taze kör eleştirmenden de en az 8) **tutmadı**.
+Önce `git fetch` ve `git merge --no-edit FETCH_HEAD`, sonra `DEVAM.md`, `KARAR_10.md` (puan kuralı), en yeni `GOZ_*.md`.
+
+**17. turun ham puanı** (kareler `kare/tur17/`; çapalar A 8/6,5/3, B 8,5/7/3,5: ikisi de sayılır)
+
+| Kare | A | B | Durum |
+|---|---|---|---|
+| namlu | 8 | 8 | geçti, donmuş |
+| oyuncu | 7,5 | 8 | donmuş (önceden 8/8); iki sürümü A da B de eşit buldu |
+| yan | 7,5 | 8 | donmuş (`GOZ_H39_14`); iki sürümü A da B de eşit buldu |
+| boydan | 7,5 | 8 | yarım puan eksik |
+| kopru | 7,5 | 8 | yarım puan eksik |
+| sehir | 7,5 | 8 | yarım puan eksik (16. turda 8/7,5) |
+| disdan | 7,5 | 7,5 | eksik |
+| kayik | 6,5 | 7 | **geriledi** (tur15'e aynı eleştirmenler 7/7,5 verdi) |
+
+**Sıradaki üç adım**
+1. **kayik, su** (`assets/models/g/halic/gok/su.gdshader`, `on_` satırı). Yansıma tam boy insin, kenarı yumuşak kalsın. `on_` karışımını azalt ve uzağa al (deneme değeri: 0,84 → 0,45, `smoothstep(10, 25)` → `(16, 34)`); `yn_` katsayıları 0,15/0,09 kalsın (0,34/0,22 iken kenar "kamuflaj" okunuyordu). Tur15'in soldaki açık mavi lekelerinin nedeni büyük olasılıkla `duvar_yansi`daki 140–220 m sönümü (`dv_i` → 0, ham gök): sura giden ışınlarda koyulat. Bu denenmedi, tahmin.
+2. **sehir ve disdan, küçük kusurlar** (`scripts/world/ist/halic3d.gd`). `_ic_kenar`: temas gölgesi düzlemi torbanın dibini kesip kara şerit bırakıyor (alfa 0,62 → ~0,34, düzlem 2,8 cm → ~1,8 cm, torba −5,5 cm → ~−3,5 cm; üç torbayı biraz ayır). Bahçedeki koyu ot tutamları eşit aralıklı: yarıya indir, öbekle. `_duvar_bitki`: açık duvardaki otları (x 6,02 ve 6,27) kaldır, gölgesi raf gibi. `_nobetci`: x 5,6'daki okçu "at" yerine `"dik"` olsun, yandan görünen yayı kararmış kol okunuyor. `dis_isik.gd` `konsol_golge`: gölge boyu bölmeden bölmeye daha çok değişsin; duvara büyük ölçekli ton ve yağmur izi.
+3. **boydan ve kopru.** `_nobetci`: mızraklı muhafızın sapı kulenin kenar çizgisine biniyor (z 64,60 → ~63,65, konuştuğu adam 63,30 → ~62,65). Gölgedeki kule yüzüne döşemeden sıcak sekme ışığı. `KAYIK_YER`: soldaki iki kayık üst üste. `_duba_yala`: köpük kenarı dişli kâğıt gibi, yumuşat. Yüzen fıçının sağında yansıma dik çizgiyle kesiliyor (kaynağı bulunmadı).
+
+Sonra sekiz kare, tam denetim, kayıt, iki taze eleştirmen (tur15 ya da tur17 ile karışık).
+
+**Komutlar** (araçlar `docs/_kanit_halic39/arac/kare_ve_kor/`; aynı anda en çok iki oyun koşusu, denetim tek başına iki koşu açar)
+```
+K=docs/_kanit_halic39/arac/kare_ve_kor; W=<mutlak geçici dizin>
+$K/kare.sh $W/r1 "sehir,boydan,disdan,oyuncu"          # öbür dördü: "kayik,kopru,yan,namlu"
+python3 $K/kir.py $W/kirp.png $W/r1/sehir.jpg:0,560,800,900   # x0,y0,x1,y1; izd.py dünya noktasını piksele çevirir
+$K/test.sh $W/t1; cat $W/t1/ozet.txt; grep -hoE "sorun=[0-9]+" $W/t1/c*.txt | sort | uniq -c
+timeout 110 godot --headless --path . res://tests/_ist/tasima11_halic_sonda.tscn | grep OZET      # carp=661 olmalı
+timeout 900 xvfb-run -a -s "-screen 0 800x600x24" godot --path . --rendering-driver opengl3 --audio-driver Dummy --resolution 320x180 -- --chapter=18b --autotest
+python3 $K/kor.py kur $W/kor18 tur17 tur18             # kare/tur18 hazırken; istem elestirmen_istemi.md
+python3 $K/kor.py coz $W/kor18 a 1x=7 1y=7.5 …
+du -sb assets/models/g/halic --exclude=*.import --exclude=*.uid      # 60 MB altında (son ölçüm 59.864.368): yeni doku sığmaz
+```
+
+**Bilinen, bırakılan kusurlar.** Topun biçimi (muylu, yunus kulp) 1453'ten geç: bilinçli, modele dokunulmaz. Namlu `oyuncu` karesinde köprünün eksenine biniyor ve kenarlarda geniş açı bozulması var: kamera ve KARAR_8. `boydan`da gözcünün eli kolluğun ardında; `sur_okcu.gd` `SIPER` değiştirilince `yan` karesinde el alından ayrıldı, geri alındı. Aynı kalıptan çadırlar ve bej evler. Döşemeye tane eklemek donmuş kareleri bozdu, bir daha denenmesin. Konsol gölgesi bilinçli hile (`rapor.md`).
+
+**Kaydedilmeyenler (bizim değil):** değişmiş `.import`'lar, izlenmeyen `.uid`, `*_Color_*.jpg`, `el/*_boya.jpg`, `kadro/*_agiz35.png`.
+
+---
 
 Dal `wip/halic39`. Görev: `docs/_ajan/gorev/H39_halic18b.md` (18B, Haliç: top mevzisi, sur ve gördüğü her şey). Saatler UTC.
 
