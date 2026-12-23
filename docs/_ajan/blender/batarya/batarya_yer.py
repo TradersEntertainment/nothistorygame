@@ -31,7 +31,7 @@ k(M,"Hartuc",-3.80,0.655,2.03,20); k(M,"HartucYatik",-3.44,0,1.47,60); k(M,"Hart
 k(D,"Kup",-3.40,0,-2.0,30)
 for i,(x,z) in enumerate(((4.405,-1.19),(5.115,-1.19),(4.405,-0.48),(5.115,-0.48),(4.405,0.23))): k(D,("IriGulleA","IriGulleB","IriGulleC")[i%3],x,0,z,70*i)
 k(D,"IriGulleB",4.76,0.487,-0.835,140); k(D,"GulleYatagi",4.76,0,-0.48)
-k(D,"Sehpa",2.8,0,5.6); k(M,"Kova",3.68,0,4.78,40); k(M,"KovaKulp",3.68,0.282,4.78,40,-58)
+k(D,"SehpaYatik",2.8,0,5.6,-9); k(M,"Kova",3.68,0,4.78,40); k(M,"KovaKulp",3.68,0.282,4.78,40,-58)
 def yasli(X,Z,ry,l):                                 # ikinci sehpa: kepçe, süpürge ve manivela kütüğe basar, sırığa yaslanır
     k(D,"Sehpa",X,0,Z,ry); c,s_ = math.cos(math.radians(ry)),math.sin(math.radians(ry))
     for p,x,z,rz in l: k(M,p,X+x*c+z*s_,0.138,Z-x*s_+z*c,ry,15.0,rz)

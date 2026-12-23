@@ -97,8 +97,8 @@ uniform sampler2D kabart : hint_normal, filter_linear_mipmap_anisotropic, repeat
 uniform vec3 ton = vec3(1.0);        // sRGB çarpan
 uniform float kose = 0.0;            // 1: köşe rengi (aynı atlas her panoda başka ton)
 uniform float yans = 1.0;            // gök yansıması payı (metal)
-uniform vec3 golge_ton = vec3(0.50, 0.565, 0.69);     // açık havada gündüz ortamın payı: gölge mavi-gri, güneşin dörtte biri
-uniform float gunes_k = 1.24;        // açık havada güneşin payı (akşamda alçak güneş baskın: saat())
+uniform vec3 golge_ton = vec3(0.56, 0.67, 0.92);     // açık havada gündüz ortamın payı: gölge mavi-gri, güneşin dörtte biri
+uniform float gunes_k = 1.35;        // açık havada güneşin payı (akşamda alçak güneş baskın: saat())
 uniform float parca_ao = 0.35;       // güneşin pişmiş kuytudan payı
 uniform float golgeli = 1.0;         // güneş gölge düşürüyor mu
 varying vec3 is_l;

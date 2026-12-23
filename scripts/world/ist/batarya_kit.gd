@@ -148,6 +148,8 @@ static func kur(g: Node3D, ekran: Node3D, isiklar: Array, kapi := false, yan := 
 		if y.z < 11.0:
 			kok.mesale(y, isiklar)
 	kok.isiklar = isiklar
+	if TAS.var_mi("dev_namlu"):
+		kok.tunc = malzeme("dev_namlu") as ShaderMaterial
 	kok.guncelle(true)
 	return kok
 
@@ -421,7 +423,7 @@ static func ova_malzeme() -> ShaderMaterial:
 		k = k.replace("al = max(al, smoothstep(0.03, 0.22, yp.y)) * smoothstep(0.0, 0.6, dk);",
 			"al *= smoothstep(0.0, 6.0, dk) * mix(0.62, 1.0, smoothstep(0.30, 0.62, l3 * 0.6 + l1 * 0.5));")
 		k = k.replace("smoothstep(0.5, 1.3, yp.y) * (l2 * 1.1 - 0.1)", "smoothstep(0.34, 0.86, l1 * 0.55 + l3 * 0.6) * 0.8")
-		k = k.replace("c = mix(c, t * vec4(1.12, 1.08, 0.98, 1.0), k * 0.86);", "k *= 0.62; c = mix(c, t * vec4(0.94, 0.93, 0.84, 1.0), k);")
+		k = k.replace("c = mix(c, t * vec4(1.02, 1.01, 0.96, 1.0), k * 0.72);", "k *= 0.62; c = mix(c, t * vec4(0.94, 0.93, 0.84, 1.0), k);")
 		s.code = k
 		m.shader = s
 		m.set_shader_parameter("alan", Vector4(OVA.position.x, OVA.position.y, OVA.size.x, OVA.size.y))
@@ -535,7 +537,11 @@ void yer(out vec3 o, out vec3 r, out vec3 n, out float al) {
 	float w = smoothstep(0.35, 0.65, leke(p / 6.1 + 0.77, 3.0));
 	vec4 c, t; vec2 nn, tn;
 	ornek(p, 0.0, w, c, nn);
-	c.rgb *= mix(vec3(1.0), vec3(1.16, 1.12, 1.04), l1);
+	c.rgb *= mix(vec3(0.94), vec3(1.10, 1.09, 1.06), l1);
+	c.rgb = mix(vec3(dot(c.rgb, vec3(0.30, 0.59, 0.11))) * vec3(1.05, 1.0, 0.93), c.rgb, 0.52 + 0.30 * l3);      // soluk, gri toprak
+	float yol = smoothstep(0.06, 0.24, m.g) * (1.0 - smoothstep(0.30, 0.46, m.g));      // çiğnenmiş yol: sıkışmış, tozlu, açık gri
+	yol *= smoothstep(0.30, 0.62, c.a + 0.18 + yol * 0.25);
+	c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.333))) * vec3(1.26, 1.18, 1.05), yol * 0.62); nn *= 1.0 - 0.35 * yol;
 	// toprak yamaları ve setin yamacı
 	float yam = smoothstep(0.90, 0.72, yny.y);
 	ornek(p, 3.0, w, t, tn);
@@ -543,8 +549,8 @@ void yer(out vec3 o, out vec3 r, out vec3 n, out float al) {
 	c = mix(c, t * vec4(0.98, 0.98, 0.96, 1.0), k); nn = mix(nn, tn * 1.15, k);
 	// kuru ot, saman: maske + setin sırtı
 	ornek(p, 2.0, 1.0 - w, t, tn);
-	k = smoothstep(0.34, 0.66, max(m.b, smoothstep(0.5, 1.3, yp.y) * (l2 * 1.1 - 0.1)) * 0.95 + (t.a - 0.5) * 0.55);
-	c = mix(c, t * vec4(1.12, 1.08, 0.98, 1.0), k * 0.86); nn = mix(nn, tn, k * 0.86);
+	k = smoothstep(0.42, 0.60, max(m.b, smoothstep(0.5, 1.3, yp.y) * (l2 * 1.1 - 0.1)) * 0.95 + (t.a - 0.5) * 0.55);
+	c = mix(c, t * vec4(1.02, 1.01, 0.96, 1.0), k * 0.72); nn = mix(nn, tn, k * 0.86);
 	// çamur ve iz dibi
 	ornek(p, 1.0, w, t, tn);
 	float cm = m.g;
@@ -561,8 +567,8 @@ void yer(out vec3 o, out vec3 r, out vec3 n, out float al) {
 	vec2 e = nn * mix(0.95, 0.4, islak) + vec2(z.r, 1.0 - z.g) * 2.0 - vec2(1.0);
 	n = vec3(clamp(e, vec2(-0.93), vec2(0.93)) * 0.5 + 0.5, 1.0);
 	float kut = clamp(m.r * 1.06, 0.0, 1.0);
-	o = vec3(mix(0.16, 1.0, kut) * mix(0.62, 1.0, smoothstep(0.15, 0.62, c.a)), mix(0.94, 0.30, islak), 0.0);
-	r = c.rgb * mix(0.62, 1.0, kut);
+	o = vec3(mix(0.34, 1.0, kut) * mix(0.62, 1.0, smoothstep(0.15, 0.62, c.a)), mix(0.94, 0.30, islak), 0.0);
+	r = c.rgb * mix(0.76, 1.0, kut);
 	vec2 q = yp.xz;
 	float dk = min(min(q.x - alan.x, alan.x + alan.z - q.x), min(q.y - alan.y, alan.y + alan.w - q.y));
 	al = smoothstep(0.12, 0.95, dk / 3.4 + (l3 - 0.5) * 0.55 + (l1 - 0.5) * 0.35 + (c.a - 0.5) * 0.55 - 0.05);
@@ -812,8 +818,8 @@ static func cukur_ag() -> ArrayMesh:
 	return _ag["cukur"]
 
 
-## Oyuncunun tokmak sehpası: cannon_crew'un ince direklerini gizler, yerine yontma sehpa koyar (tokmak ve alma yeri ona dokunmaz).
-## Mevzinin yerleşimindeki sehpa zaten doğru yerdeyse yalnız eski direkler gizlenir.
+## Oyuncunun tokmak sehpası: cannon_crew'un ince direklerini gizler; tokmak mevzinin alçak sehpasında (SehpaYatik) YATAY durur: dik
+## duran 2,7 m'lik sırık ateş edilen yerde topu ikiye bölüyordu. Alma yeri, alma ve bırakma cannon_crew'da aynen.
 static func sehpa_tak(ekip: Node) -> void:
 	var t: Node3D = ekip.get("_rammer_prop")
 	if not var_mi() or t == null or t.get_index() == 0:
@@ -822,6 +828,22 @@ static func sehpa_tak(ekip: Node) -> void:
 	if st == null or st.get_child_count() != 3 or Vector2(st.global_position.x - t.global_position.x, st.global_position.z - t.global_position.z).length() > 0.05:
 		return
 	st.visible = false
+	var y := Yatir.new()
+	y.tokmak = t
+	t.add_child(y)
+
+
+## Dinlenen tokmağı sehpaya yatırır: cannon_crew onu her bırakışta 15° yatık, dik koyar
+class Yatir extends Node:
+	const DIK := 0.2617994              # cannon_crew'un duruşu (15°)
+	const EKSEN_Y := 0.66              # sehpanın çatalı
+	const DON := -0.15708              # SehpaYatik'in yerleşimdeki dönüşü (-9°)
+	var tokmak: Node3D
+
+	func _process(_d: float) -> void:
+		if tokmak.visible and absf(tokmak.rotation.x - DIK) < 0.001 and absf(tokmak.rotation.y) < 0.001:
+			tokmak.position.y += EKSEN_Y - 1.4
+			tokmak.basis = Basis(Vector3.UP, DON) * Basis(Vector3.RIGHT, -PI * 0.5)
 
 
 static func tahta(ebeveyn: Node3D) -> bool:
@@ -875,6 +897,7 @@ class Kok extends Node3D:
 	var dugum: MultiMeshInstance3D
 	var tambur: MultiMeshInstance3D
 	var isiklar: Array = []
+	var tunc: ShaderMaterial           # dev namlunun malzemesi
 	var _aci := -9.0
 	var _boy0 := 0.0
 	var _imza := 0
@@ -883,6 +906,7 @@ class Kok extends Node3D:
 	var _isik: Array[OmniLight3D] = []
 	var _gun := -1.0
 	var kisik := 1.0                   # meşalelerin kısılması (1 tam, 0 sönük)
+	const PUS_GUN := 0.00085           # gündüz pus yoğunluğu (surun kendisi 130 m ötede)
 
 	func _ready() -> void:
 		var g := get_parent() as Node3D
@@ -890,6 +914,9 @@ class Kok extends Node3D:
 
 	func _process(_d: float) -> void:
 		guncelle(false)
+
+	func _exit_tree() -> void:
+		Nature.grass_material().set_shader_parameter("gece", 0.0)      # ortak malzeme: sonraki bölüm eski hâlinde başlar
 
 	func guncelle(hepsi: bool) -> void:
 		var g := get_parent() as Node3D
@@ -950,9 +977,34 @@ class Kok extends Node3D:
 		ISIK.ortam(env, Color("94805e"), golge)
 		_gun = smoothstep(0.30, 0.46, ust.get_luminance())
 		var aksam := clampf((uf.r - uf.b) * 2.4, 0.0, 1.0)
-		ISIK.saat(Vector3(0.50, 0.565, 0.69).lerp(Vector3(0.50, 0.50, 0.84), aksam), lerpf(1.24, 2.4, aksam))
+		ISIK.saat(Vector3(0.56, 0.67, 0.92).lerp(Vector3(0.56, 0.58, 0.88), aksam), lerpf(1.35, 2.4, aksam))
 		_bulut(env, aksam)
+		_hava(env, aksam)
+		if tunc != null:                 # gece gök tuncun sırtında soğuk bir çizgi bırakır: siluet karanlıktan ayrılır
+			tunc.set_shader_parameter("yans", lerpf(2.6, 1.0, _gun) if aksam < 0.5 else 1.0)
 		kis(kisik)
+
+	## Oyuncunun mevzide olduğu bölümlerin havası. Gündüz: karşı surun önündeki bej pus seyrek ve mavi (güneşli yüz ile gölge yüz
+	## ayrılsın). Akşam: güneş turuncu kalır, ortam mor-maviye çekilir (ten, tunç ve ahşap tek turuncuya batmasın).
+	func _hava(env: Environment, aksam: float) -> void:
+		var b: Node = self
+		while b != null and not String(b.scene_file_path).get_file().get_basename() in ["chapter20o", "chapter28o", "chapter32o", "chapter37o"]:
+			b = b.get_parent()
+		if b == null:
+			return
+		Nature.grass_material().set_shader_parameter("gece", 1.0 - _gun if aksam < 0.5 else 0.0)
+		if not env.fog_enabled:
+			return
+		if aksam > 0.9:
+			if env.ambient_light_color.is_equal_approx(Color("c8a090")):
+				env.ambient_light_color = Color("8d86c0")
+				env.ambient_light_energy = 0.62
+				env.fog_light_color = Color("b88a96")
+		elif _gun > 0.95 and aksam < 0.1 and env.fog_density > PUS_GUN + 0.00001 and env.fog_density < 0.03:
+			env.fog_density = PUS_GUN
+			env.fog_light_color = Color("a9c6e8")
+			if env.has_meta("is_pus"):              # ortak ışığın gündüz pusu payı bunun üstüne bir daha binmesin
+				(env.get_meta("is_pus") as Array)[1] = PUS_GUN
 
 	## Göğe küme bulutlar (kendi dokumuz; toplayarak eklenir): gündüz beyaz, akşam kızıl, gece belli belirsiz
 	func _bulut(env: Environment, aksam: float) -> void:
@@ -970,8 +1022,8 @@ class Kok extends Node3D:
 			a.visible = _gun < 0.6 and kisik > 0.12
 			a.scale = Vector3.ONE * lerpf(0.55, 1.0, kisik)
 		for l in _isik:
-			l.set_meta("base", 2.1 * (1.0 - _gun) * kisik)
-			l.light_energy = 2.1 * (1.0 - _gun) * kisik
+			l.set_meta("base", float(l.get_meta("guc")) * (1.0 - _gun) * kisik)
+			l.light_energy = float(l.get_meta("base"))
 
 	func mesale(yer: Vector3, liste: Array) -> void:
 		var a := Node3D.new()
@@ -982,7 +1034,9 @@ class Kok extends Node3D:
 		var l := OmniLight3D.new()
 		l.position = yer + Vector3(0, 2.62, 0)
 		l.light_color = Color("ffbc68")
-		l.omni_range = 9.5
+		# topun yanındaki meşale tunç gövdeyi boydan tutar; çit boyundakiler dibindeki kişiyi yakmasın
+		l.omni_range = 13.0 if absf(yer.x) < 6.0 and yer.z < 11.0 else 9.5
+		l.set_meta("guc", 3.0 if absf(yer.x) < 6.0 and yer.z < 11.0 else (1.3 if yer.z > 11.0 else 2.1))
 		l.set_meta("base", 0.0)
 		l.light_energy = 0.0
 		add_child(l)

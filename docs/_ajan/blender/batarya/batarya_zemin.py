@@ -53,13 +53,16 @@ def haritalar():
     asi = np.maximum(asi,sm(z,12.0,12.7)*(1-sm(z,14.6,15.8))*0.95); H -= 0.020*asi
     # ıslak: su fıçısının ve küpün dibi, sünger kovası; çukurda birikinti
     for px,pz,r in ((-3.4,1.0,0.85),(-3.05,0.95,0.55),(-3.4,-2.0,0.60),(8.9,8.9,1.2),(-7.7,9.4,1.0)): cam = np.maximum(cam,0.88*(1-sm(np.hypot(x-px,z-pz)+(g2-0.5)*1.3+(g3-0.5)*0.5,r*0.10,r)))
-    cam = np.maximum(cam,0.55*sm(g1+0.10*asi,0.60,0.78))
+    cam = np.maximum(cam,0.55*sm(g1*0.6+g2*0.4,0.70,0.80)*(0.35+0.65*sm(np.abs(x),6.,11.)))      # seyrek çamur: iri yuvarlak leke yok
+    teker = cam.copy(); cam = np.maximum(cam,0.27*np.clip(asi*1.25+0.35*(g2-0.5),0,1))                  # 0–0,27: çiğnenmiş yol (gölgelendirici soluk, sıkışmış toprak çizer)
+    kar = np.hypot(x*0.92,(z-4.2)); yay = np.exp(-((kar-2.55-(g2-0.5)*0.9)/0.62)**2)*sm(z,4.7,5.9)*(0.55+0.45*sm(g3,0.35,0.6))
     # saman: depo çevresi, çit dibi, yem yolu
-    sam = 0.75*sm(g2*0.55+g1*0.45,0.55,0.72)*(1-asi*0.8)
+    sam = 0.70*sm(g2*0.6+g3*0.4,0.62,0.72)*(1-asi)*sm(np.maximum(np.abs(x)-9.5,z-9.),0.,3.)
     for px,pz,r in ((-4.7,2.6,1.6),(-3.0,6.7,1.3),(6.2,2.5,1.2),(9.4,4.6,1.8),(-9.6,3.6,2.0),(0.4,9.4,1.6)): sam = np.maximum(sam,0.95*(1-sm(np.hypot(x-px,z-pz)+(g2-0.5)*1.8,r*0.35,r)))
     # is/barut: ağız önü yelpazesi (düşman yanına), falya altı, dökülmüş barut izi; kül: meşale dibi
     r = np.hypot(x*1.15,(z+7.6)*0.72); iss = 0.95*(1-sm(r+(g1-0.5)*3.2+(g2-0.5)*2.0,1.4,5.2))*(1-sm(z,-5.4,-3.6)); 
     for px,pz,r0,k in ((-3.0,2.05,0.55,0.9),(-3.3,1.55,0.50,0.7),(0.95,3.3,0.8,0.6),(-0.95,3.3,0.8,0.6),(-8.62,-5.28,0.6,0.6),(8.40,-5.22,0.6,0.6),(-6.9,12.15,0.6,0.6),(6.9,12.15,0.6,0.6)): iss = np.maximum(iss,k*(1-sm(np.hypot(x-px,z-pz)+(g2-0.5)*0.8+(g3-0.5)*0.35,r0*0.2,r0)))
+    iss = np.maximum(iss,0.62*yay)                      # topun arkasında kararmış yay (geri tepme ve ağızotu isi)
     d,_ = cizgi(N,egri([(-3.1,2.0),(-2.7,0.6),(-2.65,-1.5),(-2.2,-4.0),(-1.7,-5.1)],30),0.1,x+gx*0.5,z); iss = np.maximum(iss,0.62*np.exp(-(d/0.055)**2)*sm(g2,0.42,0.62))
     G = np.gradient(H,S/N); nz,nx = -G[0],-G[1]; k = 1.0; L_ = np.sqrt((nx*k)**2+(nz*k)**2+1); nrm = np.stack([nx*k/L_,nz*k/L_],2)*0.5+0.5; hh = np.clip((H-gaussian_filter(H,40))/0.07+0.5,0,1)
     Image.fromarray((np.concatenate([nrm,hh[:,:,None]],2)*255+0.5).astype(np.uint8)).save(OUT+"bat_yer_iz.png")

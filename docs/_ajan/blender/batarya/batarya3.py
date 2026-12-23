@@ -76,6 +76,15 @@ def cit_ip(sark):
         ip = ip2("9a845c",ada=0.09,ad="cit")
         for y,s in zip(CIT_Y,sark): boru2([(2.75*i/10,y-s*4*(i/10)*(1-i/10)+0.004*math.sin(i*2.3),0.058*math.cos(math.pi*i/10)) for i in range(11)],0.0155,ip,5,yumusat=False,uc=False)
     return f
+def sehpa_yatik():
+    """oyuncunun tokmağı için alçak sehpa: iki çatal kazık (z ±0,82), tokmak yerel z boyunca yatay yatar, ekseni y 0,66; aralarında ince bağ sırığı"""
+    d1 = kabuk2("55442f",soy=0.30,ad="sd1",yum=0.62); d2 = kabuk2("5a4a34",soy=0.95,ad="sd2",yum=0.62); od = mese2("8a6f48",gri=0.45,halka=0.5,ad="kesik"); ip = ip2(ada=0.045,ad="seh"); rng = random.Random(31)
+    for s in (-1,1):
+        z = s*0.82; boru2([(0.05*s,-0.22,z+0.01),(0.025*s,0.18,z),(0.004*s,0.42,z-0.004),(0.,0.545,z)],lambda t: 0.050-0.008*t,d1,9,adim=2,uc=False)
+        for e in (-1,1): boru2([(0.,0.52,z),(e*0.052,0.610,z+0.004),(e*0.078,0.690,z+0.006*s),(e*0.098,0.775+0.02*e*s,z+0.010*s)],lambda t: 0.034-0.010*t,d1,8,adim=2,uc=False); torna2([(0.025,-0.006),(0.017,0.006),(0.,0.009)],(e*0.098,0.775+0.02*e*s,z+0.010*s),od,(0,0,-14*e),8,aci=50)
+        for i in range(5): a = TAU*i/5+rng.uniform(-0.3,0.3); topak((0.04*s+math.cos(a)*0.115,0.012,z+math.sin(a)*0.115),rng.uniform(0.035,0.065),rng,gulle2("8d8270",0.5,"dip"))
+        for y in (0.292,0.312): boru2([(0.012*s+math.sin(TAU*i/8)*0.060,y+0.012*math.cos(TAU*i/8*2),z-s*0.0+math.cos(TAU*i/8)*0.060) for i in range(8)],0.0085,ip,4,kapali=True,yumusat=False)
+    boru2([(0.055,0.300,-0.98),(0.062,0.296,-0.3),(0.058,0.304,0.3),(0.052,0.298,0.96)],lambda t: 0.026-0.004*t,d2,7,adim=2,uc=False)
 def sehpa():
     """harbi sehpası: iki çatal dal kazık, üstte sırık, dipte ayak kütüğü. Tokmak 15° yatık gelir (cannon_crew: orta nokta y 1,4, z 0): y 1,10'da z -0,080;
     sırık (y 1,10, z 0,005) altına, dip ucu (y 0,144, z -0,336) kütüğün üstüne oturur. Yerel +z yana yaslanılır."""
@@ -181,4 +190,4 @@ def ortu_fici():
     """yalnız önizleme: örtünün altındaki fıçılar"""
     for x,z,a in DEPO_FICI:
         with ic((x,0,z),(0,a,0)): ES.fici(False)
-LISTE = {"Kup":_parca(kup),"SuFicisi":_parca(su_ficisi),"IriGulleA":_parca(iri_gulle(1)),"IriGulleB":_parca(iri_gulle(2)),"IriGulleC":_parca(iri_gulle(3)),"GulleYatagi":_parca(gulle_yatagi),"Sehpa":_parca(sehpa),"Mesale":_parca(mesale),"CitKazikA":_parca(cit_kazik(1)),"CitKazikB":_parca(cit_kazik(2)),"CitKazikC":_parca(cit_kazik(3)),"CitIpA":_parca(cit_ip((0.10,0.07))),"CitIpB":_parca(cit_ip((0.05,0.13))),"Direk":_parca(direk),"SancakA":_parca(_bez_sancak(0)),"SancakB":_parca(_bez_sancak(1)),"Tahta":_parca(tahta),"KirintiTasA":_parca(kirinti_tas(1)),"KirintiTasB":_parca(kirinti_tas(2)),"KirintiYonga":_parca(kirinti_yonga),"KirintiSamanA":_parca(kirinti_saman(1)),"KirintiSamanB":_parca(kirinti_saman(2)),"Ortu":_parca(ortu),"FiciSade":_parca(fici_sade),"_OrtuFici":ortu_fici}
+LISTE = {"Kup":_parca(kup),"SuFicisi":_parca(su_ficisi),"IriGulleA":_parca(iri_gulle(1)),"IriGulleB":_parca(iri_gulle(2)),"IriGulleC":_parca(iri_gulle(3)),"GulleYatagi":_parca(gulle_yatagi),"Sehpa":_parca(sehpa),"Mesale":_parca(mesale),"CitKazikA":_parca(cit_kazik(1)),"CitKazikB":_parca(cit_kazik(2)),"CitKazikC":_parca(cit_kazik(3)),"CitIpA":_parca(cit_ip((0.10,0.07))),"CitIpB":_parca(cit_ip((0.05,0.13))),"Direk":_parca(direk),"SancakA":_parca(_bez_sancak(0)),"SancakB":_parca(_bez_sancak(1)),"Tahta":_parca(tahta),"KirintiTasA":_parca(kirinti_tas(1)),"KirintiTasB":_parca(kirinti_tas(2)),"KirintiYonga":_parca(kirinti_yonga),"KirintiSamanA":_parca(kirinti_saman(1)),"KirintiSamanB":_parca(kirinti_saman(2)),"Ortu":_parca(ortu),"FiciSade":_parca(fici_sade),"SehpaYatik":_parca(sehpa_yatik),"_OrtuFici":ortu_fici}

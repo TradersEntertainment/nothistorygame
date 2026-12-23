@@ -5,6 +5,7 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 
 uniform float wind = 0.08;
 uniform float speed = 1.6;
+uniform float gece = 0.0;       // 1: ay ışığında ot koyu durur (sapın içinden geçen ışık öbeği cam göbeği parlatıyordu)
 
 float h(vec2 p) {
 	return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453);
@@ -20,11 +21,11 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	ALBEDO = mix(COLOR.rgb, vec3(dot(COLOR.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.52, 0.50, 0.46), gece);
 	// Arka yüz de ışık alsın (ince sap)
 	if (!FRONT_FACING) {
 		NORMAL = -NORMAL;
 	}
 	ROUGHNESS = 1.0;
-	BACKLIGHT = vec3(0.25, 0.3, 0.15);
+	BACKLIGHT = vec3(0.25, 0.3, 0.15) * (1.0 - gece);
 }
