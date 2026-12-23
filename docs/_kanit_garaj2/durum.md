@@ -21,13 +21,13 @@
 Her turun eleştirmenleri ayrı; turlar arası ham puan birebir kıyaslanmaz (aynı setteki eski–yeni farkları `elestiri_6/7/8.md`'de).
 
 ## Sıradaki üç adım
-0. `git fetch origin wip/garaj-atolye && git merge --no-edit FETCH_HEAD`, sonra ortamı kur (kap silindiyse): Blender 5.3.1 (`/root/is/blender/v/bin/python` bpy'li python), Godot 4.4.1 (`/root/is/gd2/godot`), xvfb.
+0. `git fetch origin wip/garaj-atolye && git merge --no-edit FETCH_HEAD`, sonra ortamı kur (kap silindiyse): Blender 5.3.1 (`pip install bpy`; `mkdir -p /root/is/blender/v/bin && ln -s $(which python3) /root/is/blender/v/bin/python`), Godot 4.4.1 (`/root/is/gd2/godot`), xvfb.
    ```
    G=/home/user/nothistorygame/docs/_ajan/blender
    mkdir -p /root/is/blender/garaj/out /root/is/k0/pis /root/is/lab /root/is/goz
    cp $G/agirlikli_bl.py /root/is/blender/; cp -r $G/garaj/. /root/is/blender/garaj/
    cp $G/garaj/kucuk/{iz.py,paketle6.sh,zincir10.sh,tur6.sh} /root/is/k0/; cp $G/garaj/kucuk/lab_yeniden.sh /root/is/lab/yeniden.sh; cp $G/garaj/kucuk/lab_k.sh /root/is/lab/k.sh
-   tar -xJf $G/garaj/ara_isik.tar.xz -C /root/is/blender/garaj/out     # bütün ağlar + ışıma: ışık yalnız istenen öbekte pişebilsin
+   tar -xJf $G/garaj/ara_isik.tar.xz -C /root/is/blender/garaj/out     # 18 MB: tur 9'un bütün ağları (renk gömülü) + ışıma; ışık yalnız istenen öbekte pişebilir. ORM/kabartma/is0-3 ham dosyaları yok
    SOKAK=1 bash $G/garaj/kucuk/kur.sh                                   # küçük Godot projesi /root/is/kucukg
    ```
    Yazı tipleri `/root/is/font/` (Caveat, Oswald, Courier Prime, Patrick Hand; Google Fonts) yalnız `baski.py` yeniden çalışacaksa gerekir; `esya_*` ağları pişerken etiketler için bir kez `v/bin/python garaj/baski.py` çalıştırılır.
