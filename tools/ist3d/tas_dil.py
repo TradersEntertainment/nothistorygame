@@ -95,8 +95,14 @@ def uygula(a, ad, grup, arazi=None):
             p = np.where((p == 48) & (t < .4), 52, p)
         p = np.where((p == 48) & (boy > .75) & (M[:, 1] < 3), 52, p)                # göz hizasındaki iri taş gölgede çamur gibi kararıyordu (ara 9, kamera 3)
         p = np.where((boy > 3.2) | (say < 5), 0, p)
+        p2 = ad.startswith(("kule", "sur_kol"))                                         # P2 2ad55c02'den beri kendi taş rengini KARAR 6'ya göre veriyor: burada yalnız açık/orta ayrımı kalır
+        if p2:
+            p = np.where(np.isin(p, (48, 49, 50)), 0, p)
+        # P1 2901d684'ten beri katman 1 mavi-gri taşın kendisi: eski parçalarda (P3, P4) her üç taştan biriydi, sekizde bire iner; kalanı sıcak paletle yarı mavi
+        mavi = np.zeros(n, bool); mavi[c[m]] = k[m] == 1; dnm = mavi & (p2 | (rast(M, 75) < .30)) & (p != 48)
+        p = np.where(dnm & np.isin(p, (0, 49)), 51, p); g = m.copy(); g[m] = (mavi & ~dnm)[c[m]]; O[g] &= ~31
         O[m] = O[m] | (p[c[m]] << 5)
-        C[m, 3] = np.clip(C[m, 3].astype(float) + ((t - .5) * (34 if not ev else 28) - 6 * ust)[c[m]], 48, 255)
+        C[m, 3] = np.clip(C[m, 3].astype(float) + ((t - .5) * (12 if p2 else 34 if not ev else 28) - 6 * ust)[c[m]], 48, 255)
     if grup == "kapi":                                                                 # kanadın altındaki mermer mil taşı bembeyaz levha gibiydi: isli, basılmış taş
         m = (k == 4) & (pal == 0) & (P[:, 1] < .4)
         O[m] = O[m] | (48 << 5); C[m, 2] = np.maximum(C[m, 2], 120)
@@ -104,6 +110,9 @@ def uygula(a, ad, grup, arazi=None):
             w_ = bag(a["P"]); c_ = tasci(a, np.isin(k, (0, 1, 2, 3))); s_ = c_ >= 0; n_ = c_.max() + 1; lo = np.full((n_, 3), 9.); hi = -lo; np.minimum.at(lo, c_[s_], P[s_]); np.maximum.at(hi, c_[s_], P[s_])
             dar = (np.sort(hi - lo, 1)[:, 1] < .15) & (np.abs(lo[:, 0] + hi[:, 0]) / 2 < 2.68) & (np.abs(lo[:, 0] + hi[:, 0]) / 2 > 2.45) & (hi[:, 1] < 2.4); m = s_ & dar[np.maximum(c_, 0)]
             O[m] = (O[m] & ~0xFE0) | (48 << 5); C[m, :2] = (C[m, :2] * .5).astype(np.uint8); C[m, 2] = 150; C[m, 3] = 60
+    m = (k == 1) & np.isin(pal, (2, 4)) & ad.startswith(("kule", "sur_kol"))               # P2'nin koyu taşı katman 1 × palet 2: gölgede petrol yeşili okunuyordu; aynı koyuluk, sıcak katman
+    O[m] &= ~31
+    m = (k == 8) & (pal == 0) & ad.startswith(("kule", "sur_kol")); O[m] |= 52 << 5            # duvardaki düz taş (katman 8) gölgede leylak kaçıyordu
     # --- tuğla
     sec = np.isin(k, (5, 6)) & (pal == 0)
     if sec.any():
@@ -158,11 +167,15 @@ def uygula(a, ad, grup, arazi=None):
             yer = np.maximum(arazi(P[:, 0], P[:, 2]), 0) if ad != "kapi_dis" else np.zeros(len(P))
             e = P[:, 1] - np.where(np.abs(P[:, 0]) < 9.5, 0, yer)
             u = np.clip(1 - e / (.45 + .45 * dal(1.7, 3.)), 0, 1) * tm * (e > -.3)
-            nm = np.maximum((O >> 12) & 63, (u * 30).astype(int))
+            nm = np.maximum((O >> 12) & 63, (u * 14).astype(int))
+            nm = np.where(np.isin(k, (18, 19, 20)), nm, np.rint(nm * .62).astype(int))      # P1'in yeni nemi daha koyu ve yosunlu
             O = (O & ~(63 << 12)) | (nm << 12)
+            m = tm & (e < 1.3); C[m, 2] = (C[m, 2] * (.55 + .35 * np.clip(e[m] / 1.3, 0, 1))).astype(np.uint8)      # dipte nem bandı var, kir ayrıca karartmasın
         # --- sıra eğriliği
         s = np.clip((P[:, 1] - .15) / 1.2, 0, 1)
         Py[:, 1] += (s * (.0085 * np.sin(x * .83 + .6 * np.sin(P[:, 1] * .7)) + .0045 * np.sin(x * 2.9 + P[:, 1] * 1.3) + .0020 * np.sin(x * 9.1 + P[:, 1] * 3.1))).astype(Py.dtype)
+    else:
+        nm = (O >> 12) & 63; O = np.where(np.isin(k, (18, 19, 20)), O, (O & ~(63 << 12)) | (np.rint(nm * .6).astype(int) << 12))
     if ad.startswith("kule_alt"):                                                      # ara geçit: karşısındaki badanalı duvar ışığı geri verir (2,3 m); taş çamur gibi kararıyordu (ara 10, kamera 3)
         m = (np.abs(P[:, 0]) > 2.9) & (np.abs(P[:, 0]) < 8.5) & (P[:, 1] < 4.5) & (a["N"][:, 2] < -.3) & (P[:, 2] < -3.6)
         C[m, :2] = np.clip(C[m, :2] * 1.30, 0, 255).astype(np.uint8)

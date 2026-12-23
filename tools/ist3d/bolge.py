@@ -9,7 +9,7 @@ import json, os, sys, hashlib
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import oku, yaz, tasi, birlestir
-from sade import sade
+from sade import sade, seyrelt
 import cuval, ev_ince, mesale, odun, serpinti, tas_dil, sancak
 
 KOK, ARA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
@@ -62,6 +62,8 @@ def ag(ad, k):
             print("UYARI md5 parcalar.json ile tutmuyor:", ad, k)
         KAYNAK[q["dosya"]] = {"paket": PARCA[ad]["paket"], "md5": m, "ucgen": int(q["ucgen"])}
         _ag[ad, k] = oku(y)
+        if k == "k0" and PARCA[ad]["paket"] == "p5":
+            _ag[ad, k] = seyrelt(_ag[ad, k], ad)
         if k == "k0" and PARCA[ad]["paket"] == "p5" and PARCA[ad].get("malzeme") == "temas":        # yer lekesi: örtmesi en çok %2,5 bozulur (sade.py ölçer)
             _ag[ad, k] = sade_sakla(_ag[ad, k], m)
     return _ag[ad, k]
@@ -109,7 +111,7 @@ def kademeli(ad, O, malzeme="kit", k0=None, k2=False, grup="", ek=()):
         return
     A0, A1 = [ornek(o, "k0") for o in O] + ek, [ornek(o, "k1") for o in O] + ek
     if k0 is None:
-        k0 = 11.0 + yari_kosegen(A1)
+        k0 = 10.0 + yari_kosegen(A1)
     u0, u1 = sum(len(a["I"]) for a in A0), sum(len(a["I"]) for a in A1)
     e2 = None
     if k2:
@@ -118,7 +120,7 @@ def kademeli(ad, O, malzeme="kit", k0=None, k2=False, grup="", ek=()):
     if u0 == u1:                                                                     # tek kademe
         dugum(f"{ad}_k1", A1, malzeme, 0.0, 0.0, e2, grup=grup)
         return
-    dugum(f"{ad}_k1", A1, malzeme, round(k0, 2), 2.0, e2, grup=grup)
+    dugum(f"{ad}_k1", A1, malzeme, round(k0, 2), .5 if malzeme == "temas" else 1.0, e2, grup=grup)
     dugum(f"{ad}_k0", A0, malzeme, 0.0, 0.0, f"{ad}_k1", grup=grup)
 
 
@@ -317,7 +319,7 @@ if "p2" not in EKSIK:
             ust = lambda o: 6.3 < o["yer"][1] < 12.1                                 # 6,25 m'nin üstündeki sıralar her uzaklıkta k1
             ad = f"sur_kol_{yan}{i + 1}"
             dugum(ad + "_k2", [ornek(o, "k2") for o in O], "kit", 60.0, 4.0, None, grup="sur")
-            dugum(ad + "_k1", [ornek(o, "k1") for o in O], "kit", 16.0, 2.0, ad + "_k2", grup="sur")
+            dugum(ad + "_k1", [ornek(o, "k1") for o in O], "kit", 16.0, 1.0, ad + "_k2", grup="sur")
             dugum(ad + "_k0", [ornek(o, "k1" if ust(o) else "k0") for o in O], "kit", 0, 0, ad + "_k1", grup="sur")
         G.setdefault("golge_sur", []).extend(ag(f"{a}31_{yan}", "g") for a in ("duvar", "kule"))
     # iki kule tek çizim (sokaktan ikisi hep birlikte görünür). Merkez kulelerin ortasına kaydığı için yakın kademe 18,6 → 15 ve 20 → 17 m: kuleye uzaklık aynı kalır
@@ -432,6 +434,10 @@ if "p5" not in EKSIK:
     for ad, z0, z1 in DIL:
         S = [o for o in Y + E if o not in etek_ and z0 <= M[id(o)][2] < z1 and abs(M[id(o)][0]) <= 12]
         for m in ("kit", "temas", "kumas"):
+            if m == "kumas":                                                            # yerdeki bezler tek çizim (b dilimi)
+                if ad != "b":
+                    continue
+                S = [o for o in Y + E if o not in etek_ and abs(M[id(o)][0]) <= 12]
             zz = SINIR.get(ad, (z0, z1)) if m == "kit" else {"a": (z0, 1e9), "b": (z0, z1), "c": (-1e9, z1), "kapi": (0, 0)}[ad]      # kuşağın kapı yanına düşen 48 üçgeni a dilimine
             ek = [dilimle({"kit": TABAN_, "temas": KUSAK_}[m], *zz)] if m != "kumas" else []
             if m == "temas":                                                              # ot ve çakılın yer gölgesi tek kademeli, az üçgenli

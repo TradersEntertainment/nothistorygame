@@ -7,10 +7,18 @@ ATES = [(-3.6, -16.0), (3.7, -31.0), (3.6, -11.0), (-3.7, -27.0)]               
 ODUN = [(.46, 15, 1.05, .62, 27), (.50, 98, .95, .55, 31), (.44, 170, 1.15, .66, 24), (.52, 238, .90, .52, 33), (.30, 310, 1.20, .70, 8)]
 
 
+def kaba(a, o, e=.020):
+    """P5'in 2,4 m'lik kirişi alevin içinde 1 m'lik odun olur: 2 cm'den yakın köşeler birleşir (beş odun 12,6 bin üçgendi). Yer hücre ortasıdır, yüz ayrımı ve doku köşenin kendisinde kalır: yarık açılmaz"""
+    P = a["P"].astype(float) * o; h = np.unique(np.floor(P / e + .5).astype(int), axis=0, return_inverse=True)[1].reshape(-1); n = h.max() + 1; s = np.bincount(h)
+    M = np.stack([np.bincount(h, P[:, j], n) / s for j in range(3)], 1); T = h[a["I"]]; I = a["I"][(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
+    _, j = np.unique(np.sort(h[I], 1), axis=0, return_index=True); I = I[np.sort(j)]; u, i = np.unique(I, return_inverse=True)
+    b = {q: (v[u].copy() if isinstance(v, np.ndarray) and q != "I" else v) for q, v in a.items()}; b["P"] = (M[h[u]] / o).astype(a["P"].dtype); b["I"] = i.reshape(-1, 3).astype(a["I"].dtype); return b
+
+
 def yigin(ag, k):
     L = []
     for i, (r, aci, boy, kal, eg) in enumerate(ODUN):
-        a = ag("esya_kiris_" + "ab"[i % 2], k)
+        a = kaba(ag("esya_kiris_" + "ab"[i % 2], k), [kal, kal, boy / 2.4]) if k == "k0" else ag("esya_kiris_" + "ab"[i % 2], k)
         P = a["P"].astype(float) * [kal, kal, boy / 2.4]
         P[:, 1] -= P[:, 1].min(); N = a["N"].astype(float) / [kal, kal, boy / 2.4]
         t, e = np.radians(aci), np.radians(eg)

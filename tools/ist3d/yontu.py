@@ -21,7 +21,7 @@ def _normal(P, I):
     return N
 
 
-def uygula(a, c, sec, uz, guc=1.0, yum=3, ton=1.0, gc=None):
+def uygula(a, c, sec, uz, guc=1.0, yum=3, ton=1.0, gc=None, kay_=.015):
     """c: köşe başına parça no (−1 yok) · sec: parça başına bool · uz: parça başına en uzun kenar (m). Dönen: ağ, yeni c"""
     I = a["I"]; ci = c[I]; t = (ci[:, 0] >= 0) & (ci[:, 0] == ci[:, 1]) & (ci[:, 1] == ci[:, 2]); t[t] = sec[ci[t, 0]]
     if not t.any():
@@ -50,7 +50,7 @@ def uygula(a, c, sec, uz, guc=1.0, yum=3, ton=1.0, gc=None):
         Y = T / np.maximum(s, 1)[:, None]; Q = np.where(sab[:, None], Q, Q + .5 * (Y - Q))
     # yumuşama sınırlı: yüzde en çok 3 mm, kenarda 10 mm içeri; düzlem içinde 15 mm. Fazlası küçük taşı çakıla çeviriyor, arkadaki harcı köşeden çıkarıyordu
     De = Q - Q0; dn = (De * No).sum(1); Dt = De - dn[:, None] * No; bt = np.linalg.norm(Dt, axis=1); kn = np.clip(np.linalg.norm(De, axis=1) / .012, 0, 1)
-    egr = np.abs(No).max(1) < .95; Q = Q0 + np.clip(dn, np.where(egr, -.010, -.003), .003)[:, None] * No + Dt * np.minimum(1, .015 / np.maximum(bt, 1e-9))[:, None]
+    egr = np.abs(No).max(1) < .95; Q = Q0 + np.clip(dn, np.where(egr, -.010 * kay_ / .015, -.003), .003)[:, None] * No + Dt * np.minimum(1, kay_ / np.maximum(bt, 1e-9))[:, None]
     N = isr * _normal(Q, J); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
     kay = (cq * 7.13)[:, None] * np.array([1., .37, .71])                                # her taşın deseni ayrı
     g1, g2 = gur3(Q + kay, 1.9, 91), gur3(Q + kay, 5.5, 92)
@@ -89,13 +89,13 @@ def tas(a, c, ad):
     M = np.stack([np.bincount(c[m], P[m, j], n) / say for j in range(3)], 1)
     en = np.full((n, 3), 9e9); ek = -en; np.minimum.at(en, c[m], P[m]); np.maximum.at(ek, c[m], P[m]); b = np.sort(ek - en, 1)
     iri = (b[:, 1] > .09) & (b[:, 2] > .14) & (np.bincount(c[m], minlength=n) >= 5)
-    y, x, z = M[:, 1], np.abs(M[:, 0]), M[:, 2]
+    y, x, z = M[:, 1], np.abs(M[:, 0]), M[:, 2]; kn_ = .015
     if ad.startswith("kule_alt"):                                                      # kule yüzünün cadde ve ara geçit tarafı; öte yanına oyuncu gitmez
-        s = iri & (y < 3.9) & (z < -2.0) & (x < 8.0); uz = np.interp(y, [2.0, 2.8, 3.9], [.085, .15, .24])
+        s = iri & (y < 3.4) & (z < -2.0) & (x < 7.2); uz = np.where(x < 6.2, np.interp(y, [2.1, 2.8, 3.4], [.062, .13, .22]), .15); kn_ = .026      # P2'nin yeni taşı az köşeli: kenarı daha çok yuvarlanır
     elif ad.startswith("kapi_agiz"):
-        s = iri & (y < 7.4) & (z < -.8); uz = np.interp(y, [2.0, 3.0, 5], [.10, .19, .26])
+        s = iri & (y < 7.4) & (z < -.8); uz = np.interp(y, [2.0, 3.0, 5], [.10, .22, .34])
     elif ad.startswith("ev31"):                                                        # kapı sövesi, köşe taşı, sıva kırığının içi; üstte yalnız denizlik
-        den = (y > 3.2) & (y < 5) & (b[:, 0] < .17) & (b[:, 2] > .6) & (np.abs(ek[:, 1] - en[:, 1]) < .2); s = iri & (x < 4.80) & ((x < 4.72) & (y < 3.2) | den); uz = np.interp(y, [2.0, 2.8, 4.2], [.085, .13, .16])
+        den = (y > 3.2) & (y < 5) & (b[:, 0] < .17) & (b[:, 2] > .6) & (np.abs(ek[:, 1] - en[:, 1]) < .2); s = iri & (x < 4.80) & ((x < 4.72) & (y < 3.2) | den); uz = np.interp(y, [2.0, 2.8, 4.2], [.10, .17, .17])
         gc = np.where(den, 1.9, 1.)      # üst denizlik: kenarı kopuk, elle kırılmış
         # P4'te yer yer iki söve taşı aynı yeri paylaşıyor (biri 1 cm geride): kabartıyla iç içe geçip iki renk yama oluyordu. Geridekinin yüzü 3 cm içeri alınır
         P = a["P"].copy(); on = np.minimum(np.abs(en[:, 0]), np.abs(ek[:, 0])); J = np.where(s)[0]
@@ -110,7 +110,7 @@ def tas(a, c, ad):
         return uygula(a, c, s, np.maximum(uz, b[:, 2] / 16), gc=gc)
     else:
         return a, c
-    return uygula(a, c, s, np.maximum(uz, b[:, 2] / 16))
+    return uygula(a, c, s, np.maximum(uz, b[:, 2] / 16), kay_=kn_)
 
 
 def kiris(a, c):
@@ -121,5 +121,5 @@ def kiris(a, c):
     from tas_dil import tasci
     d = tasci(a, from_); d = np.where(from_, d, -1); n = d.max() + 1; m = d >= 0; P = a["P"].astype(float)
     en = np.full((n, 3), 9e9); ek = -en; np.minimum.at(en, d[m], P[m]); np.maximum.at(ek, d[m], P[m]); b = np.sort(ek - en, 1)
-    a2, _ = uygula({**a, "_t": c.astype(np.float64)}, d, (b[:, 0] > .07) & (b[:, 2] > .5) & (en[:, 1] < 5.5), np.full(n, .15), .8, 2, .8)
+    a2, _ = uygula({**a, "_t": c.astype(np.float64)}, d, (b[:, 0] > .07) & (b[:, 2] > .5) & (en[:, 1] < 5.5), np.full(n, .23), .8, 2, .8)
     c2 = np.rint(a2.pop("_t")).astype(c.dtype); return a2, c2

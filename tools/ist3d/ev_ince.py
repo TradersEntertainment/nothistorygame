@@ -53,6 +53,12 @@ def agir_normal(a):
     return {**a, "N": Ny}
 
 
+def ara_o(x, y):
+    """iki köşenin ortasındaki paket: katman ve palet x'ten, nem ve gevşeklik ortalama (yoksa yosun üçgen üçgen çıkar)"""
+    x, y = np.rint(x).astype(int), np.rint(y).astype(int)
+    return (x & 0xFFF) | ((((x >> 12) & 63) + ((y >> 12) & 63) + 1) // 2 << 12) | ((((x >> 18) & 63) + ((y >> 18) & 63) + 1) // 2 << 18)
+
+
 def bol(a, kenar_say, uz):
     """kenar_say(a, E, w) doğru olan kenarları uz'dan kısa olana dek ikiye böler. Kenar ancak değdiği bütün üçgenlerin en uzunuysa bölünür: yarık (T birleşimi) kalmaz"""
     a = {k: (v.copy() if isinstance(v, np.ndarray) else v) for k, v in a.items()}
@@ -73,7 +79,7 @@ def bol(a, kenar_say, uz):
         n0 = len(a["P"])
         for k, v in a.items():
             if isinstance(v, np.ndarray) and k != "I" and len(v) == n0:
-                y = v[p] if k == "O" else (v[p].astype(float) + v[q]) / 2
+                y = ara_o(v[p], v[q]) if k == "O" else (v[p].astype(float) + v[q]) / 2
                 a[k] = np.concatenate([v, (np.rint(y) if v.dtype == np.uint8 else y).astype(v.dtype)])
         m = n0 + np.arange(len(t))
         a["N"][m] /= np.maximum(np.linalg.norm(a["N"][m], axis=1, keepdims=True), 1e-9)
@@ -204,7 +210,7 @@ def egri(P):
     return D
 
 
-def egrilt(a, uz=1.25):
+def egrilt(a, uz=1.7):
     """uz'dan uzun kenarlar bölünür (düz kiriş, köşe, sıva yüzü eğriyi izlesin), sonra ağ eğrilir"""
     if uz:
         a = bol(a, lambda b, E, w: np.ones(len(E), bool), uz)

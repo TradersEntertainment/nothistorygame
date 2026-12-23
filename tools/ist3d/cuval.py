@@ -57,7 +57,7 @@ def _yatir(P, boy, egim):
 
 def cuval(tohum, boy=1.0, egim=0.16, kaba=False):
     z = np.random.default_rng(tohum)
-    nh, nd = (8, 10) if kaba else (40, 56)
+    nh, nd = (8, 10) if kaba else (34, 46)
     pr = _egri(nh)
     t = np.linspace(0, 2 * np.pi, nd + 1)
     f = z.random(8) * 6.283

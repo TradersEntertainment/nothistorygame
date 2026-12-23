@@ -52,7 +52,7 @@ def azalt(P, A, D, tol=.0012, w=.026):
     return np.array([t for t, y in zip(T, yas) if y], dtype=np.int64).reshape(-1, 3)      # grup bütünüyle çökebilir: tür sabit
 
 
-def sade(a, TOL=(.0032, .0024, .0018), en_cok=.025, egik=False):
+def sade(a, TOL=(.0100, .0070, .0050, .0032, .0024, .0018), en_cok=.045, egik=False):
     """a: .i3d sözlüğü → sadeleşmiş sözlük: örtmesi en_cok'tan az bozulan en kaba tolerans. Yatay olmayan (kumaş tozu, duvar dili) ağ olduğu gibi döner; egik: eğimli yığın"""
     if len(a["I"]) < 24 or not egik and np.percentile(a["N"][:, 1], 2) < .97:
         return a
@@ -92,3 +92,19 @@ def bozulma(a, b):
     """İki ağın örtme farkının toplamı / ilk ağın örtme toplamı"""
     P = a["P"]; k = (P[:, 0].min(), P[:, 2].min(), P[:, 0].max(), P[:, 2].max()); x, y = ortme(a, k), ortme(b, k)
     return float(np.abs(x - y).sum() / max(x.sum(), 1))
+
+
+# küçük parça seyreltme: ad başı → (bu boydan küçük parçalar (m), atılan pay). Çakılın yarısı 1 cm'den küçük ve tanesi 10 üçgen; 2 m'den uzakta tek piksel
+SEYREK = {"yol_cakil31": (.023, .80), "yol_derz31": (.036, .70), "esya_cakil": (.020, .60), "esya_ot_": (9., .42), "esya_komur": (.035, .60), "yol_kul31": (.012, .80), "yol_is31": (.014, .80), "esya_tozu_komur": (.030, .50), "yol_catlak31": (.045, .45)}
+
+
+def seyrelt(a, ad):
+    k = next((v for q, v in SEYREK.items() if ad.startswith(q)), None)
+    if k is None:
+        return a
+    from ev_ince import bag, parca
+    P = a["P"].astype(float); c = parca(a, bag(a["P"])); n = c.max() + 1; en = np.full((n, 3), 9e9); ek = -en
+    np.minimum.at(en, c, P); np.maximum.at(ek, c, P); M = (en + ek) / 2
+    r = np.modf(np.abs(np.sin(M[:, 0] * 127.1 + M[:, 1] * 74.7 + M[:, 2] * 311.7) * 43758.5453))[0]
+    at = ((ek - en).max(1) < k[0]) & (r < k[1]); I = a["I"][~at[c[a["I"][:, 0]]]]; u, i = np.unique(I, return_inverse=True)
+    return {**{q: (v[u] if isinstance(v, np.ndarray) and q != "I" else v) for q, v in a.items()}, "I": i.reshape(-1, 3).astype(a["I"].dtype)}
