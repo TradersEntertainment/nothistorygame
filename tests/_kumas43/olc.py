@@ -1,0 +1,421 @@
+#!/usr/bin/env python3
+"""olc.py <poz klasörü> [--ad a,b] [--parca k/n] [--cikti tablo.json]
+KUMAŞ 43 ÖLÇÜSÜ. Oyunun kendi pozlarında (poz_dok.gd) her kare, 8 yön: ışının ilk deldiği (görünen) yüz A, arkasındaki yüzler B.
+Sınıflar dinlenme (T) duruşundaki ışınlardan: UZUV (bacak/paça/çizme borusu: içeri ışın 4-20 cm sonra öbür yanından çıkar),
+KUMAŞ (levha ya da dolu etek: önlük, kaftan, etek), GİZLİ (dinlenmede hiçbir yönden görünmeyen: pantolonun önlük altı, astar, kapak).
+A (GİZLİ ya da UZUV) kumaşı iki yoldan delmiş sayılır:
+ 1. TERS SIRA: B kameraya bakan KUMAŞ, A'nın en çok 12 cm arkasında; dinlenmede ise A onun içinde (normaline göre arkasında, 7 cm yakınında).
+ 2. İÇİNDE: A UZUV; ışın uzvun borusundan çıkmadan kameraya bakan KUMAŞ yüzüne rastlıyor (kumaş bacağın içinde kalmış).
+Kol zinciri dışarıda. Bölge: kuşaktan (Waist kemiği) aşağı. Dinlenmede de böyle duran yüzler (modelin kendi iç içe parçası) sayılmaz.
+Alan = delinen piksellerin alanı (cm²) ve kişinin o yöndeki boy görüntüsüne oranı (%)."""
+import os
+import sys
+import json
+import time
+import numpy as np
+from numba import njit, prange
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cekirdek import Model, deri, bakis, katmanlar
+
+KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+S = 250.0            # piksel / m (4 mm)
+YON = np.arange(8) * 45.0
+EGIM = 10.0
+BOSLUK = 0.12        # 1: A ile B arası en çok (m)
+RENK_ESIK = 7.0      # Lab uzaklığı: göze çarpan renk farkı
+BORU = 0.60          # 2: uzvun içinde kumaş aranan derinlik (m; oturanın uyluğu boyunca)
+YAN = 0.07           # dinlenmede A ile B'nin yanal uzaklığı en çok (m)
+IC = 0.0008          # dinlenmede en az bu kadar içeride (m)
+ON = 0.0005          # karede en az bu kadar önde (m)
+
+
+@njit(cache=True, fastmath=True, inline="always")
+def _fark(renk, a, b):
+    return ((renk[a, 0] - renk[b, 0]) ** 2 + (renk[a, 1] - renk[b, 1]) ** 2 + (renk[a, 2] - renk[b, 2]) ** 2) ** 0.5
+
+
+@njit(cache=True, fastmath=True, inline="always")
+def _on(X, F, isa, b):
+    """yüz kameraya bakıyor mu: (sağ, yukarı, içeri) uzayında dışa dönük yüzün ekran alanı pozitif"""
+    p, q, r = F[b]
+    ux = X[q, 0] - X[p, 0]; uy = X[q, 1] - X[p, 1]
+    vx = X[r, 0] - X[p, 0]; vy = X[r, 1] - X[p, 1]
+    return (ux * vy - uy * vx) * isa[b]
+
+
+@njit(cache=True, fastmath=True)
+def _pik(p, bas, fz, ft, fb, X, F, V0, N0, snf, renk, isa):
+    """pikselde görünen A yüzü bir B yüzünü delmişse o B'nin parça sırası, yoksa -1"""
+    k0 = bas[p]; k1 = bas[p + 1]
+    a = ft[k0]
+    if not snf[a] & 1:
+        return -1
+    w1 = fb[k0, 0]; w2 = fb[k0, 1]; w0 = 1 - w1 - w2
+    A = F[a]
+    px = w0 * V0[A[0], 0] + w1 * V0[A[1], 0] + w2 * V0[A[2], 0]
+    py = w0 * V0[A[0], 1] + w1 * V0[A[1], 1] + w2 * V0[A[2], 1]
+    pz = w0 * V0[A[0], 2] + w1 * V0[A[1], 2] + w2 * V0[A[2], 2]
+    ic = 0
+    if snf[a] & 4 and _on(X, F, isa, a) > 0:
+        ic = 1
+    for k in range(k0 + 1, k1):
+        dz = fz[k] - fz[k0]
+        if dz > BOSLUK and (ic <= 0 or dz > BORU):
+            break
+        b = ft[k]
+        yon = _on(X, F, isa, b)
+        if snf[b] & 4 and ic > 0:
+            ic += 1 if yon > 0 else -1
+            continue
+        if yon <= 0 or dz < ON or not snf[b] & 18:
+            continue
+        if snf[b] & 16 and _fark(renk, a, b) < RENK_ESIK:      # sınıfsız dolu yüz (önlüğün üstü, pantolonun kalçası): yalnız ayrı renk
+            continue
+        if ic > 0 and not snf[b] & 8:
+            return k
+        if dz > BOSLUK:
+            continue
+        B = F[b]
+        w1 = fb[k, 0]; w2 = fb[k, 1]; w0 = 1 - w1 - w2
+        dx = px - (w0 * V0[B[0], 0] + w1 * V0[B[1], 0] + w2 * V0[B[2], 0])
+        dy = py - (w0 * V0[B[0], 1] + w1 * V0[B[1], 1] + w2 * V0[B[2], 1])
+        dd = pz - (w0 * V0[B[0], 2] + w1 * V0[B[1], 2] + w2 * V0[B[2], 2])
+        d0 = dx * N0[b, 0] + dy * N0[b, 1] + dd * N0[b, 2]
+        if d0 > -IC:
+            continue
+        if dx * dx + dy * dy + dd * dd - d0 * d0 > YAN * YAN:
+            continue
+        return k
+    return -1
+
+
+@njit(cache=True, fastmath=True)
+def _tara(X, F, V0, N0, snf, renk, isa, x0, y0, s, W, H, kotu, ust, iyi, derin, cift_a, cift_b, cift_n):
+    """bir görüntü: delinen piksel sayısı, siluet"""
+    bas, fz, ft, fb = katmanlar(X, F, x0, y0, s, W, H)
+    top = 0
+    sil = 0
+    gz = 0
+    for p in range(W * H):
+        k0 = bas[p]; k1 = bas[p + 1]
+        if k1 == k0:
+            continue
+        sil += 1
+        a = ft[k0]
+        if not snf[a] & 1:
+            continue
+        k = _pik(p, bas, fz, ft, fb, X, F, V0, N0, snf, renk, isa)
+        delik = k >= 0
+        if delik:
+            b = ft[k]
+            ust[b] += 1
+            derin[a] = max(derin[a], fz[k] - fz[k0])
+            if cift_n[0] < cift_a.shape[0]:
+                cift_a[cift_n[0]] = a; cift_b[cift_n[0]] = b; cift_n[0] += 1
+        if delik:
+            top += 1
+            kotu[a] += 1
+            if _fark(renk, a, b) >= RENK_ESIK:
+                gz += 1
+        else:
+            iyi[a] += 1
+    return top, sil, gz
+
+
+@njit(cache=True, fastmath=True)
+def _maske(X, F, V0, N0, snf, renk, isa, x0, y0, s, W, H):
+    """piksel başına: 0 yok, 1 var, 2 delinmiş (goster.py boyaması)"""
+    bas, fz, ft, fb = katmanlar(X, F, x0, y0, s, W, H)
+    M = np.zeros(W * H, np.uint8)
+    for p in range(W * H):
+        if bas[p + 1] == bas[p]:
+            continue
+        M[p] = 1
+        if _pik(p, bas, fz, ft, fb, X, F, V0, N0, snf, renk, isa) >= 0:
+            M[p] = 2
+    return M
+
+
+@njit(parallel=True, cache=True)
+def _hepsi(XX, F, V0, N0, snf, renk, isa, cer, s, kotu, ust, iyi, derin, ca, cb, cn):
+    n = XX.shape[0]
+    top = np.zeros(n, np.int64); sil = np.zeros(n, np.int64); gz = np.zeros(n, np.int64)
+    for i in prange(n):
+        top[i], sil[i], gz[i] = _tara(XX[i], F, V0, N0, snf, renk, isa, cer[i, 0], cer[i, 1], s, int(cer[i, 2]), int(cer[i, 3]),
+                               kotu[i], ust[i], iyi[i], derin[i], ca[i], cb[i], cn[i])
+    return top, sil, gz
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def _isin(O, D, V, F, isa, N, en):
+    """O noktalarından D yönüne: ilk 4 kesişim [uzaklık, işaret (+1: yüz ışına karşı/ön, -1: arkadan çıkış), üçgen]"""
+    n = O.shape[0]
+    R = np.full((n, 4, 3), 1e9)
+    for i in prange(n):
+        ox, oy, oz = O[i]; dx, dy, dz = D[i]
+        for t in range(F.shape[0]):
+            a, b, c = F[t]
+            e1x = V[b, 0] - V[a, 0]; e1y = V[b, 1] - V[a, 1]; e1z = V[b, 2] - V[a, 2]
+            e2x = V[c, 0] - V[a, 0]; e2y = V[c, 1] - V[a, 1]; e2z = V[c, 2] - V[a, 2]
+            hx = dy * e2z - dz * e2y; hy = dz * e2x - dx * e2z; hz = dx * e2y - dy * e2x
+            det = e1x * hx + e1y * hy + e1z * hz
+            if abs(det) < 1e-14:
+                continue
+            sx = ox - V[a, 0]; sy = oy - V[a, 1]; sz = oz - V[a, 2]
+            u = (sx * hx + sy * hy + sz * hz) / det
+            if u < 0 or u > 1:
+                continue
+            qx = sy * e1z - sz * e1y; qy = sz * e1x - sx * e1z; qz = sx * e1y - sy * e1x
+            v = (dx * qx + dy * qy + dz * qz) / det
+            if v < 0 or u + v > 1:
+                continue
+            r = (e2x * qx + e2y * qy + e2z * qz) / det
+            if r < 0.0003 or r > en:
+                continue
+            k = 3
+            if r >= R[i, 3, 0]:
+                continue
+            while k > 0 and R[i, k - 1, 0] > r:
+                R[i, k] = R[i, k - 1]; k -= 1
+            R[i, k, 0] = r
+            R[i, k, 1] = -1.0 if (dx * N[t, 0] + dy * N[t, 1] + dz * N[t, 2]) > 0 else 1.0
+            R[i, k, 2] = t
+    return R
+
+
+GIZLI_EGIM = (0.0, 10.0, 30.0)
+LEVHA = 0.04         # içeri ışın bundan kısa sürede çıkıyorsa levha (m)
+UZUV_EN = 0.34       # uzuv borusunun en çok kalınlığı (m; iri kişinin uyluğu eğik ışınla)
+
+
+def hazirla(m):
+    """bölge, dinlenme yüzleri ve sınıflar: bit 1 A olabilir, 2 KUMAŞ (B olabilir), 4 UZUV, 8 dinlenmede de uzvun içinde"""
+    if hasattr(m, "_haz"):
+        return m._haz
+    V0 = m.V * m.olcek
+    F = m.F
+    n = np.cross(V0[F[:, 1]] - V0[F[:, 0]], V0[F[:, 2]] - V0[F[:, 0]])
+    al = np.linalg.norm(n, axis=1)
+    n /= np.maximum(al[:, None], 1e-12)
+    isa = np.sign((n * m.N[F].sum(1)).sum(1)); isa[isa == 0] = 1
+    n *= isa[:, None]
+    kw = m.yogun()[:, m.kol].sum(1)
+    bel = m.bel_y * m.olcek
+    orta = V0[F].mean(1)
+    kol = kw[F].max(1) > 0.3
+    bolge = (~kol) & (orta[:, 1] < bel + 0.12)
+    ix = np.nonzero(bolge)[0]
+    # Dinlenme görünürlüğü (kollar açık: gövde ve etek açıkta)
+    gor = np.zeros(len(F), np.int64)
+    # iskelet uzayı: model +X'e bakar; yönler çevrede eşit aralıklı olduğundan bakış farkı önemsiz
+    for eg in GIZLI_EGIM:
+        for y in np.arange(16) * 22.5:
+            X = V0 @ bakis(y, eg).T
+            x0, y0 = X[:, 0].min(), X[:, 1].min()
+            w = int((X[:, 0].max() - x0) * S) + 1; h = int((X[:, 1].max() - y0) * S) + 1
+            bas, fz, ft, fb = katmanlar(X, F, x0, y0, S, w, h)
+            d = np.nonzero(np.diff(bas) > 0)[0]
+            gor += np.bincount(ft[bas[d]], minlength=len(F))
+    gizli = gor == 0
+    ic = _isin(orta[ix] - n[ix] * 0.0005, -n[ix], V0, F, isa, n, 0.6)
+    t1 = np.full(len(F), 9.0); y1 = np.zeros(len(F)); t1[ix] = ic[:, 0, 0]; y1[ix] = ic[:, 0, 1]
+    # Uzuv (tek bacağın borusu: paça, çizme, çıplak bacak): yüzden içeri girince borunun ortasından ORTA DÜZLEME doğru giden ışın,
+    # orta düzleme varmadan borudan çıkar. Dolu etekte ve kalçada varır. Yanal eksen: iki uyluğun doğrultusu (ağ uzayında Z).
+    en = np.full(len(F), 9.0)
+    for y in ("L_", "R_"):
+        for a, b in (("Thigh", "Calf"), ("Calf", "Foot"), ("Foot", "ToeBase")):
+            p, q = m.kem_yer[y + a] * m.olcek, m.kem_yer[y + b] * m.olcek
+            d = q - p
+            t = np.clip(((orta - p) @ d) / (d @ d), 0, 1)
+            en = np.minimum(en, np.linalg.norm(orta - p - t[:, None] * d, axis=1))
+    zm = (m.kem_yer["L_Thigh"][2] + m.kem_yer["R_Thigh"][2]) * 0.5 * m.olcek
+    ici = orta - n * np.minimum(t1, 0.24)[:, None] * 0.5
+    yone = np.zeros((len(ix), 3)); yone[:, 2] = -np.sign(ici[ix, 2] - zm)
+    og = _isin(ici[ix], yone, V0, F, isa, n, 0.6)
+    tek = np.zeros(len(F), bool)
+    tek[ix] = (og[:, 0, 1] < 0) & (og[:, 0, 0] < np.abs(ici[ix, 2] - zm) + 0.004)
+    aday = bolge & (y1 < 0) & (t1 > LEVHA)
+    uzuv = _cogunluk(V0, F, aday & tek & (t1 < UZUV_EN) & (en < 0.2), bolge)
+    # Dolu (iki bacağı birden saran) yüz ancak model dolu etekliyse kumaş: pantolonun kalçası kumaş değildir
+    dolu = aday & ~tek
+    yk = m.kem_yer["L_Calf"][1] * m.olcek; yu = m.kem_yer["L_Thigh"][1] * m.olcek
+    ara = bolge & ~gizli & (orta[:, 1] > yk) & (orta[:, 1] < yk + (yu - yk) * 0.55)
+    m.dolu_oran = float((al * (ara & dolu)).sum() / max((al * ara).sum(), 1e-9))
+    levha = bolge & (y1 < 0) & (t1 <= LEVHA)
+    # Levha gibi görünen uzuv kenarı (boruda teğet ışın) kumaş değildir: arkasında 35 cm içinde dışa dönük başka yüz olmalı
+    ikinci = np.zeros(len(F), bool)
+    ikinci[ix] = (ic[:, 1, 1] > 0) & (ic[:, 1, 0] < 0.35)
+    levha &= ikinci
+    kumas = levha | (bolge & (y1 > 0))
+    if m.dolu_oran > 0.35:
+        kumas |= dolu
+    kumas = _cogunluk(V0, F, kumas & ~uzuv, bolge) & ~uzuv & (orta[:, 1] < bel) & ~gizli
+    snf = np.zeros(len(F), np.int64)
+    snf[bolge & (gizli | uzuv)] |= 1
+    snf[kumas] |= 2
+    snf[uzuv] |= 4
+    snf[bolge & ~uzuv & ~kumas & ~gizli & (orta[:, 1] < bel)] |= 16
+    renk = ucgen_renk(m)
+    m.gizli = gizli; m.uzuv = uzuv; m.kumas = kumas; m.orta0 = orta; m.bolge = bolge; m.gor0 = gor
+    # Dinlenmede de uzvun içinde duran kumaş yüzleri (kemere gömük kese gibi)
+    ny = 8
+    for y in np.arange(ny) * 45.0:
+        X = V0 @ bakis(y, EGIM).T
+        x0, y0 = X[:, 0].min(), X[:, 1].min()
+        w = int((X[:, 0].max() - x0) * S) + 1; h = int((X[:, 1].max() - y0) * S) + 1
+        ust = np.zeros(len(F), np.int64); z = np.zeros(len(F), np.int64)
+        _tara(X, F, V0, n, snf, renk, isa, x0, y0, S, w, h, z.copy(), ust, z.copy(), np.zeros(len(F)), np.zeros(1, np.int32), np.zeros(1, np.int32), np.zeros(1, np.int64))
+        snf[ust > 0] |= 8
+    m._haz = (V0, n, isa, snf, renk)
+    return m._haz
+
+
+def ucgen_renk(m):
+    """üçgen başına ortalama doku rengi (Lab), köşe rengiyle"""
+    from cekirdek import doku_oku
+    dk = doku_oku(KOK, m.ad)
+    h, w = dk.shape[:2]
+    F = m.F
+    top = np.zeros((len(F), 3))
+    A = np.array([(1, 1, 1), (4, 1, 1), (1, 4, 1), (1, 1, 4), (2, 2, 0), (2, 0, 2), (0, 2, 2)], float); A /= A.sum(1, keepdims=True)
+    for k in A:
+        uv = (m.UV[F] * k[None, :, None]).sum(1); c = (m.C[F][:, :, :3] * k[None, :, None]).sum(1)
+        p = dk[(np.mod(uv[:, 1], 1) * (h - 1)).astype(int), (np.mod(uv[:, 0], 1) * (w - 1)).astype(int)] / 255.0 * np.clip(c, 0, 1)
+        top += np.where(p > 0.04045, ((p + 0.055) / 1.055) ** 2.4, p / 12.92)
+    top /= len(A)
+    X = top @ np.array([[.4124, .3576, .1805], [.2126, .7152, .0722], [.0193, .1192, .9505]]).T / np.array([.9505, 1, 1.089])
+    f = np.where(X > 0.008856, np.cbrt(X), 7.787 * X + 16 / 116)
+    return np.stack([116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])], 1)
+
+
+def kaynak(V):
+    """aynı konumdaki köşeler (UV dikişi) tek düğüm"""
+    _, g = np.unique(np.round(V, 5), axis=0, return_inverse=True)
+    return g.ravel()
+
+
+def _cogunluk(V0, F, s, bolge, tur=3):
+    import scipy.sparse as sp
+    g = kaynak(V0)[F]
+    e = np.sort(np.concatenate([g[:, [0, 1]], g[:, [1, 2]], g[:, [2, 0]]]), axis=1)
+    t = np.tile(np.arange(len(F)), 3)
+    ke = e[:, 0].astype(np.int64) * (g.max() + 1) + e[:, 1]
+    _, ei = np.unique(ke, return_inverse=True)
+    A = sp.csr_matrix((np.ones(len(t)), (t, ei)))
+    K = (A @ A.T).tocsr(); K.setdiag(0); K.eliminate_zeros(); K.data[:] = 1
+    n = np.maximum(np.asarray(K.sum(1)).ravel(), 1)
+    s = s.copy()
+    for _ in range(tur):
+        r = (K @ s.astype(float)) / n
+        s = np.where(r > 0.6, True, np.where(r < 0.4, False, s)) & bolge
+    return s
+
+
+def olc(m, kareler=None, J=None, W=None, V=None, atik=None, yon=YON, cift=False, egim=EGIM):
+    """Döner: sözlük (kare × yön delik pikselleri, üçgen toplamları). J, W, V: denenen ağırlık/köşe; atik: çizilmeyen üçgenler (maske).
+    Yalnız bölge üçgenleri çizilir (kollar ve baş örtmez: ölçü kolun arkasını da sayar)."""
+    V0, N0, isa, snf, renk = hazirla(m)
+    J = m.J if J is None else J
+    W = m.W if W is None else W
+    V = m.V if V is None else V
+    kareler = range(len(m.kare)) if kareler is None else kareler
+    ny = len(yon)
+    B = [bakis(y, egim) for y in yon]
+    sec = m.bolge if atik is None else m.bolge & ~atik
+    ix = np.nonzero(sec)[0]
+    kd, F_ = np.unique(m.F[ix], return_inverse=True)
+    F_ = F_.reshape(-1, 3).astype(np.int32)
+    nf = len(ix)
+    T = np.zeros((len(kareler), ny), np.int64); G = np.zeros_like(T)
+    kotu = np.zeros((ny, nf), np.int64); ust = np.zeros((ny, nf), np.int64); iyi = np.zeros((ny, nf), np.int64)
+    derin = np.zeros((ny, nf))
+    cak = []
+    Vk, Jk, Wk, V0k = V[kd], J[kd], W[kd], V0[kd]
+    N0k, isk, snk, rnk = N0[ix], isa[ix], snf[ix], renk[ix]
+    for q, k in enumerate(kareler):
+        P = deri(Vk, Jk, Wk, m.MW[k])
+        XX = np.stack([P @ b.T for b in B])
+        cer = np.empty((ny, 4))
+        for i in range(ny):
+            cer[i, 0] = XX[i, :, 0].min() - .01; cer[i, 1] = XX[i, :, 1].min() - .01
+            cer[i, 2] = min(1200, int((XX[i, :, 0].max() + .01 - cer[i, 0]) * S) + 1)
+            cer[i, 3] = min(1200, int((XX[i, :, 1].max() + .01 - cer[i, 1]) * S) + 1)
+        ca = np.zeros((ny, 60000 if cift else 1), np.int32); cb = np.zeros_like(ca); cn = np.zeros((ny, 1), np.int64)
+        T[q], _, G[q] = _hepsi(XX, F_, V0k, N0k, snk, rnk, isk, cer, S, kotu, ust, iyi, derin, ca, cb, cn)
+        if cift:
+            for i in range(ny):
+                cak.append(np.stack([np.full(cn[i, 0], k), ix[ca[i, :cn[i, 0]]], ix[cb[i, :cn[i, 0]]]], 1))
+    def ger(d, ilk=0):
+        r = np.zeros(len(m.F), d.dtype); r[ix] = d; return r
+    o = dict(T=T, G=G, S=siluet(m), kotu=ger(kotu.sum(0)), ust=ger(ust.sum(0)), iyi=ger(iyi.sum(0)), derin=ger(derin.max(0)), kareler=list(kareler))
+    if cift:
+        o["cift"] = np.concatenate(cak) if cak else np.zeros((0, 3), int)
+    return o
+
+
+def siluet(m):
+    """boşta duran kişinin 8 yöndeki ortalama boy görüntüsü (piksel): oranların paydası"""
+    if not hasattr(m, "_sil"):
+        P = deri(m.V, m.J, m.W, m.MW[0])
+        t = 0
+        for y in YON:
+            X = P @ bakis(y, EGIM).T
+            x0, y0 = X[:, 0].min(), X[:, 1].min()
+            w = int((X[:, 0].max() - x0) * S) + 1; h = int((X[:, 1].max() - y0) * S) + 1
+            t += int((np.diff(katmanlar(X, m.F, x0, y0, S, w, h)[0]) > 0).sum())
+        m._sil = t / len(YON)
+    return m._sil
+
+
+def ozet(m, o):
+    """hareket başına: en kötü kare-yön oranı (%), en kötü alan cm², ortalama alan"""
+    r = {}
+    or_ = o["T"] / o["S"] * 100
+    al = o["T"] / S / S * 1e4
+    for q, k in enumerate(o["kareler"]):
+        h = m.kare[k][0]
+        i = int(or_[q].argmax())
+        e = r.setdefault(h, dict(oran=0.0, alan=0.0, goz=0.0, ort=0.0, n=0, kare=k, yon=0.0))
+        e["ort"] += float(al[q].mean()); e["n"] += 1
+        e["goz"] = max(e["goz"], float((o["G"][q] / o["S"] * 100).max()))
+        if or_[q, i] >= e["oran"]:
+            e.update(oran=float(or_[q, i]), alan=float(al[q, i]), kare=int(k), yon=float(YON[i]))
+    for e in r.values():
+        e["ort"] /= e.pop("n")
+    return r
+
+
+def yukle(dizin, ad):
+    m = Model(dizin, ad)
+    # Bel: Waist bağının ters bağ konumu (GLB'den)
+    from glb import oku, acc
+    kok = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+    j, b = oku(os.path.join(kok, "assets/models/g/kadro", ad + ".glb"))
+    sk = j["skins"][0]
+    ib = acc(j, b, sk["inverseBindMatrices"]).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float)
+    adl = [j["nodes"][i]["name"] for i in sk["joints"]]
+    m.kem_yer = {n: np.linalg.inv(ib[i])[:3, 3] for i, n in enumerate(adl)}
+    m.bel_y = m.kem_yer["Waist"][1]
+    return m
+
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../tools/model"))
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    dizin = a[0]
+    ops = {a[i][2:]: a[i + 1] for i in range(1, len(a) - 1) if a[i].startswith("--")}
+    adlar = ops["ad"].split(",") if "ad" in ops else sorted(f[:-5] for f in os.listdir(dizin) if f.endswith(".json"))
+    if "parca" in ops:
+        k, n = map(int, ops["parca"].split("/")); adlar = adlar[k::n]
+    tablo = {}
+    for ad in adlar:
+        t0 = time.time()
+        m = yukle(dizin, ad)
+        r = ozet(m, olc(m))
+        tablo[ad] = r
+        en = max(r.items(), key=lambda e: e[1]["oran"])
+        print("%-18s en kötü %-12s %%%.3f göz %%%.3f %.1f cm² (kare %d yön %d) | %s  %.1fsn" % (ad, en[0], en[1]["oran"], max(e["goz"] for e in r.values()), en[1]["alan"], en[1]["kare"], en[1]["yon"],
+              " ".join("%s=%.2f" % (h, e["oran"]) for h, e in r.items()), time.time() - t0), flush=True)
+    if "cikti" in ops:
+        json.dump(tablo, open(ops["cikti"], "w"), ensure_ascii=False, indent=0)
