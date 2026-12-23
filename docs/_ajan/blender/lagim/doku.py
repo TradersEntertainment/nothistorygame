@@ -96,8 +96,11 @@ def kazi(o):
     """kazma izli killi toprak: üst üste binen, uzun oluklu vuruşlar; sırtları kuru ve açık, dipleri nemli"""
     ad = "kazi"; by = BOY[ad][0]; px = by/N; r = np.random.default_rng(11)
     H = gur(1, 1, 5, 1.0)*0.006+gur(2, 5, 24, 1.2)*0.0022; yon = np.zeros_like(H); yas = np.zeros_like(H)
-    for i in range(430):
-        L = r.uniform(0.13, 0.27); W = r.uniform(0.026, 0.050); D = r.uniform(0.010, 0.022); t = (1 if r.random() < 0.72 else -1)*r.uniform(0.42, 1.0)+np.pi/2*0; cx, cy = r.random(2)*N
+    vur = []
+    for i in range(76):             # bir kazmacı durduğu yerden yan yana iner: öbek içinde yön, boy ve ara benzer, öbekler birbirini keser
+        t0 = (1 if r.random() < 0.72 else -1)*r.uniform(0.35, 1.25); L0 = 0.09+0.24*r.random()**1.3; W0 = L0*r.uniform(0.16, 0.26); c0 = r.random(2)*N; m = r.integers(2, 8); ara = W0*r.uniform(0.85, 1.7)
+        for j in range(m): ot = (j-(m-1)/2)*ara+r.normal(0, 0.25*W0); k_ = r.normal(0, 0.16*L0); vur.append((L0*r.uniform(0.75, 1.2), W0*r.uniform(0.75, 1.2), r.uniform(0.007, 0.021), t0+r.normal(0, 0.09), c0[0]+(-np.sin(t0)*ot+np.cos(t0)*k_)/px, c0[1]+(np.cos(t0)*ot+np.sin(t0)*k_)/px))
+    for L, W, D, t, cx, cy in vur:
         w = int(L/px*0.62)+3; ys, xs = np.mgrid[-w:w+1, -w:w+1].astype(np.float32); u = (xs*np.cos(t)+ys*np.sin(t))*px/L; v = (-xs*np.sin(t)+ys*np.cos(t))*px/W
         v = v+0.25*np.sin(u*3.0+r.uniform(0, 6))
         en = np.clip(1-(u*2)**2, 0, 1)**0.35                                        # vuruşun boyunca eni
@@ -106,13 +109,13 @@ def kazi(o):
         if not ic.any(): continue
         t0 = np.percentile(H[g][ic], 62); yv = t0-D*np.clip(ku, 0, 1)**0.8*np.clip(der, 0, 1); yv += 0.0011*np.sin(v*9+r.uniform(0, 6))*np.clip(ku, 0, 1)      # ucun çizdiği ince yivler
         y0 = H[g]; kes = ic & (yv < y0); H[g] = np.where(kes, yv, y0); yas[g] = np.where(kes, 0.55*yas[g]+np.clip(ku, 0, 1)*0.6, yas[g])
-        dud = np.exp(-((np.abs(v)-1.08*en)/0.13)**2)*(np.abs(u) < 0.47)*0.0032; H[g] += np.where(kes, 0, dud*(r.random()*0.8+0.4))      # kenara yığılan ince dudak
+        dud = np.exp(-((np.abs(v)-1.08*en)/0.13)**2)*(np.abs(u) < 0.47)*0.0016; H[g] += np.where(kes, 0, dud*(r.random()*0.8+0.4))      # kenara yığılan ince dudak
     H = bul(H, 0.9); kir = gur(3, 40, 300, 0.7); H += kir*0.00075+gur(4, 120, 420, 0.3)*0.00035
     top = gur(5, 1, 6, 1.0); f1, f2, no = vor(6, 58, bukum=(gur(7, 6, 40, 1.)*0.004, gur(8, 6, 40, 1.)*0.004)); ufak = np.random.default_rng(9).random(58*58)[no]; kes = ss(0.012, 0.004, f1)*(ufak > 0.72)*ss(0.0, 1.0, top+0.6); H += kes*0.0035      # ufalanmış topaklar
     a = np.empty((N, N, 3), np.float32); a[:] = hx("7d5f45")
     k1 = kuytu(H, ad, ((0.012, 0.006), (0.035, 0.014))); sirt = np.clip((H-bul(H, 0.018/px))/0.006, 0, 1)
     a = kar(ss(-0.2, 1.6, gur(12, 1, 4, 1.0))*0.55, a, hx("8f6f4b")); a = kar(ss(0.1, 1.7, gur(13, 1, 5, 1.1))*0.55, a, hx("6a5548"))          # damar: sarı kil, gri marn
-    a = kar(yas*0.30, a, hx("5d432f")); a = kar(sirt*0.50, a, hx("a98a67")); a = a*(0.62+0.38*k1[..., None])
+    a = kar(yas*0.30, a, hx("5d432f")); a = kar(sirt*0.22, a, hx("a08767")); a = a*(0.62+0.38*k1[..., None])
     a = kar(ss(0.3, 2.2, gur(14, 20, 200, 0.6))*0.25, a, hx("a88c6c")); a = kar(ss(0.5, 2.4, gur(15, 30, 260, 0.6))*0.40, a, hx("4a3424")); a = kar(kes*0.35, a, hx("967757"))
     H, a, m = cakil(H, a, 16, 120, 0.005, 0.021, by, ["b3a48a", "9c8f7a", "867565", "a8745a", "c0b296"])
     p = 0.93-0.20*yas*ss(-0.5, 1.2, gur(17, 1, 8, 1.0))-0.08*m

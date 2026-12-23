@@ -22,6 +22,7 @@ func _ready() -> void:
 			ek = true
 	DirAccess.make_dir_recursive_absolute(out)
 	get_window().size = Vector2i(1600, 900)
+	get_viewport().scaling_3d_scale = 0.2
 	get_window().content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	kam = Camera3D.new()
 	kam.fov = 72.0
@@ -84,7 +85,10 @@ func _kare(ad: String, p: Vector3, b: Vector3, kok := Vector3.ZERO) -> void:
 	kam.global_position = kok + p
 	kam.look_at(kok + b)
 	kam.make_current()
-	await _bekle(26)
+	get_viewport().scaling_3d_scale = 0.2          # bekleme kareleri küçük çizilir (yazılım çizicisi yavaş)
+	await _bekle(24)
+	get_viewport().scaling_3d_scale = 1.0
+	await _bekle(3)
 	await RenderingServer.frame_post_draw
 	var im := get_viewport().get_texture().get_image()
 	im.convert(Image.FORMAT_RGB8)
@@ -100,7 +104,7 @@ func _on_l() -> void:
 	bol.phase = "free"
 	bol.player.global_position = Vector3(-0.2, 0.1, 2.7)
 	await _kare("giris", Vector3(-0.2, GOZ, 2.55), Vector3(1.6, 1.1, -1.5))
-	await _kare("giris_geri", Vector3(0.1, GOZ, -1.6), Vector3(0.0, 1.7, 3.0))
+	await _kare("giris_geri", Vector3(0.1, GOZ, -1.6), Vector3(0.0, 1.9, 3.0))
 	# Oyundaki sıra: iki kazı, bir destek (destekler 0, 2, 4)
 	for i in 4:
 		bol._add_segment(i + 1, false)

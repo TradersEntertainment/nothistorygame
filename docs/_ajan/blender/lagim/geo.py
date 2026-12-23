@@ -10,7 +10,7 @@ KN = {k: i for i, k in enumerate(KATMAN)}
 # ------------------------------------------------------------------ gürültü
 class Gur:
     """dönemsiz 3B değer gürültüsü (üç doğrusal, yumuşak), birkaç kat"""
-    def __init__(s, tohum): s.t = np.random.default_rng(tohum).random((32, 32, 32)).astype(np.float32)*2-1
+    def __init__(s, tohum): s.t = np.random.default_rng(abs(int(tohum))).random((32, 32, 32)).astype(np.float32)*2-1
     def __call__(s, p, f=1.0, kat=1, dus=0.5):
         p = np.asarray(p, np.float64)*f; o = 0.; g = 1.; t = 0.
         for _ in range(kat):
@@ -43,7 +43,7 @@ class Ag:
         if np.linalg.det(A) < 0: F = F[:, ::-1]
         s.p.append(P); s.n.append(Nn); s.uv.append(q["uv"]); u2 = q["uv2"].copy()
         if ton is not None: u2[:, 1] = np.where(u2[:, 0] > 2.01, np.clip(u2[:, 1]+ton, 0, 1), u2[:, 1])
-        s.uv2.append(u2); s.r.append(q["r"].copy()); s.f.append(F+s.k); s.k += len(P); return s
+        s.uv2.append(u2); s.r.append(q["r"].copy()); s.f.append(F+s.k); s.k += len(P); s.adlar += [(a or 'ag', n) for a, n in o.adlar]; return s
     def dizi(s): return dict(p=np.concatenate(s.p), n=np.concatenate(s.n), uv=np.concatenate(s.uv), uv2=np.concatenate(s.uv2), r=np.concatenate(s.r), f=np.concatenate(s.f))
     def ucgen(s): return sum(len(f) for f in s.f)
 
@@ -120,10 +120,14 @@ def kesit_kalas(en, kal, pah=0.008, r=None, bol=3):
     return np.array(o)
 
 
-def kalas(ag, a, b, en, kal, tohum, ton=0.45, kir=0., nem=0., pah=0.009, dalga=0.006, ust=None, n=None, ad="kalas", egri=0.0, kat="kalas", uc_ton=0.62, burk=0.0):
+def kesit8(en, kal, pah):
+    x, y = en/2, kal/2; return np.array([(x, y-pah), (x-pah, y), (-x+pah, y), (-x, y-pah), (-x, -y+pah), (-x+pah, -y), (x-pah, -y), (x, -y+pah)])
+
+
+def kalas(ag, a, b, en, kal, tohum, ton=0.45, kir=0., nem=0., pah=0.009, dalga=0.006, ust=None, n=None, ad="kalas", egri=0.0, kat="kalas", uc_ton=0.62, burk=0.0, sade=False):
     """iki nokta arasında elde biçilmiş kalas/kiriş: kenarı dalgalı, köşesi kırık, az eğri. ust: kalınlık yönü"""
-    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b-a); n = n or max(4, int(L/0.16)+2); r = np.random.default_rng(tohum); g = Gur(tohum); t = np.linspace(0, 1, n); T = (b-a)/L; u = np.array(ust if ust is not None else ((0, 1, 0) if abs(T[1]) < 0.9 else (0, 0, 1)), float); u = birim(u-T*(u@T)); s = np.cross(u, T)*-1; s = np.cross(T, u)
-    K0 = kesit_kalas(en, kal, min(pah, 0.45*min(en, kal))); k = len(K0); yol = a+(b-a)*t[:, None]+u*(egri*np.sin(t*np.pi))[:, None]+s*(dalga*0.8*g(np.stack([t*L*1.3, t*0+3.1, t*0], -1)))[:, None]
+    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b-a); n = n or max(4, int(L/0.16)+2); r = np.random.default_rng(abs(int(tohum))); g = Gur(tohum); t = np.linspace(0, 1, n); T = (b-a)/L; u = np.array(ust if ust is not None else ((0, 1, 0) if abs(T[1]) < 0.9 else (0, 0, 1)), float); u = birim(u-T*(u@T)); s = np.cross(u, T)*-1; s = np.cross(T, u)
+    K0 = kesit8(en, kal, min(pah, 0.45*min(en, kal))) if sade else kesit_kalas(en, kal, min(pah, 0.45*min(en, kal))); k = len(K0); yol = a+(b-a)*t[:, None]+u*(egri*np.sin(t*np.pi))[:, None]+s*(dalga*0.8*g(np.stack([t*L*1.3, t*0+3.1, t*0], -1)))[:, None]
     q = np.zeros((n, k, 3)); q[..., 0] = (t*L*3.2)[:, None]; q[..., 1] = K0[:, 0]*9+5; q[..., 2] = K0[:, 1]*9+tohum % 13; e = g(q, 1.0, 2); kose = (np.abs(K0[:, 0]) > en/2-pah*1.01)*(np.abs(K0[:, 1]) > kal/2-pah*1.01)
     K = K0[None]*(1+(e*dalga/np.maximum(np.abs(K0).max(1), 1e-3)[None])[..., None]); kirik = ss(0.25, 0.75, g(q*np.array([1.9, 1, 1]), 1.0))*kose[None]*pah*1.3; K = K-np.sign(K0)[None]*kirik[..., None]
     if burk: 
@@ -151,14 +155,14 @@ def _serit(ag, P, T, L, K, kat, ton, nem, kir, uvo, ad, uc_ton=0.62, kapak=True)
 
 def tomruk(ag, a, b, r0, r1, tohum, kabuk=0.6, ton=0.42, kir=0., nem=0., k=14, n=None, ad="tomruk", egri=0.02, budak=3, uc_ton=0.6, yontma=0.3):
     """yuvarlak direk: eğri, kesiti bozuk, budak şişi; kabuk payı kadar yüzü kabuklu, kalanı soyulmuş"""
-    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b-a); n = n or max(6, int(L/0.11)+2); g = Gur(tohum); r = np.random.default_rng(tohum); t = np.linspace(0, 1, n); T = (b-a)/L; u = np.array((0, 0, 1.) if abs(T[1]) > 0.5 else (0, 1., 0)); u = birim(u-T*(u@T)); s = np.cross(T, u); e1, e2 = r.uniform(-1, 1, 2)
+    a, b = np.array(a, float), np.array(b, float); L = np.linalg.norm(b-a); n = n or max(6, int(L/0.11)+2); g = Gur(tohum); r = np.random.default_rng(abs(int(tohum))); t = np.linspace(0, 1, n); T = (b-a)/L; u = np.array((0, 0, 1.) if abs(T[1]) > 0.5 else (0, 1., 0)); u = birim(u-T*(u@T)); s = np.cross(T, u); e1, e2 = r.uniform(-1, 1, 2)
     yol = a+(b-a)*t[:, None]+(s*e1+u*e2)*(egri*np.sin(t*np.pi))[:, None]; ac = np.arange(k)/k*2*np.pi; C = np.stack([np.cos(ac), np.sin(ac)], -1); R = (r0+(r1-r0)*t)[:, None]; q = np.zeros((n, k, 3)); q[..., 0] = (t*L*1.6)[:, None]; q[..., 1] = C[:, 0]*0.9+4; q[..., 2] = C[:, 1]*0.9+7
     R = R*(1+0.09*g(q, 1.0, 2)+0.05*g(q, 3.1)); 
     for _ in range(budak):
         ti, ai = r.uniform(0.1, 0.9), r.uniform(0, 2*np.pi); d2 = ((t[:, None]-ti)*L/0.055)**2+(np.arctan2(np.sin(ac-ai), np.cos(ac-ai))[None]*r0/0.045)**2; R = R+0.020*r.uniform(0.6, 1.2)*np.exp(-d2)
     if yontma > 0:       # keserle alınmış düz yüzler
         for ai in r.uniform(0, 2*np.pi, 3): c = np.cos(ac-ai); R = np.where((c > 0.5), np.minimum(R, (r0+(r1-r0)*t[:, None])*(1-0.10*yontma)/np.maximum(c, 0.1)), R)
-    K = R[..., None]*C; P = yol[:, None]+K[..., 0:1]*s+K[..., 1:2]*u; kab = g(q*np.array([0.55, 0.8, 0.8])+9, 1.0, 2)*0.5+0.5
+    K = R[..., None]*C; P = yol[:, None]+K[..., 0:1]*s+K[..., 1:2]*u; kab = g(q*np.array([0.30, 0.55, 0.55])+9, 1.0, 1)*0.62+0.5
     if kabuk >= 1.0: return _serit(ag, P, T, L, K, "kabuk", ton, nem, kir, (r.random()*3, r.random()), ad, uc_ton)
     if kabuk <= 0.0: return _serit(ag, P, T, L, K, "kalas", ton, nem, kir, (r.random()*3, r.random()), ad, uc_ton)
     # kabuk kenarı yırtık: üçgenler ikiye ayrılır, kabuklu yüz 6 mm dışarıda
@@ -179,7 +183,7 @@ def torna(ag, prof, kat, tohum=0, k=24, ton=0.5, kir=0., nem=0., boz=0.012, ad="
 
 def tas(ag, boy, tohum, t=(0, 0, 0), M=None, ton=0.5, kir=0., nem=0., bol=8, yuz=14, yum=0.10, kup=0.0, kat="tas", ad="tas", gur=0.02):
     """kırık yüzlü taş: rastgele düzlemlerin kestiği yumuşatılmış gövde. kup 0 yumru … 1 kesme taş bloğu"""
-    r = np.random.default_rng(tohum); g = Gur(tohum); n = bol; v = []; F = []; 
+    r = np.random.default_rng(abs(int(tohum))); g = Gur(tohum); n = bol; v = []; F = []; 
     for ax in range(3):         # küp yüzleri → küre yönleri
         for sg in (-1, 1):
             a = np.linspace(-1, 1, n+1); U, V = np.meshgrid(np.tan(a*np.pi/4), np.tan(a*np.pi/4), indexing='ij'); q = np.zeros((n+1, n+1, 3)); q[..., ax] = sg; q[..., (ax+1) % 3] = U; q[..., (ax+2) % 3] = V; k0 = sum(len(x) for x in v); v.append(q.reshape(-1, 3)); f = izgara(n+1, n+1, sg < 0); F.append(f+k0)
@@ -188,7 +192,7 @@ def tas(ag, boy, tohum, t=(0, 0, 0), M=None, ton=0.5, kir=0., nem=0., bol=8, yuz
     q = (D@nr.T)/h[None]; m = np.max(q, 1); p = 1/max(yum, 0.02); R = 1/np.maximum((np.sum(np.maximum(q, 0)**p, 1))**(1/p), 1e-3); P = D*R[:, None]*(1+gur*g(D*2.2+5, 1.0, 3)[:, None]); s = np.asarray(boy, float)/2; bx = np.abs(P).max(0); P = P/bx*s
     bu, bv = BOY[kat]; UV = np.zeros((len(P), 2)); o = r.random(2)
     for i in range(6): sl = slice(i*(n+1)**2, (i+1)*(n+1)**2); ax = i//2; UV[sl, 0] = P[sl, (ax+1) % 3 if ax != 1 else 0]/bu+o[0]+i*0.17; UV[sl, 1] = P[sl, (ax+2) % 3 if ax != 1 else 2]/bv+o[1]+i*0.31
-    A = Ag(); d = lambda v: v(P) if callable(v) else v; A.ekle(P, F, UV, kat, d(ton), d(nem), 0., ad=ad); q = A.dizi(); M = np.eye(3) if M is None else M; PW = P@np.asarray(M).T+np.asarray(t); A.r[0][:, 3] = kir(PW) if callable(kir) else kir; ag.ag(A, M, t); return ag
+    A = Ag(); d = lambda v: v(P) if callable(v) else v; A.ekle(P, F, UV, kat, d(ton), d(nem), 0., ad="%s%d" % (ad, bol)); q = A.dizi(); M = np.eye(3) if M is None else M; PW = P@np.asarray(M).T+np.asarray(t); A.r[0][:, 3] = kir(PW) if callable(kir) else kir; ag.ag(A, M, t); return ag
 
 
 def yigin(ag, yuk, x0, x1, z0, z1, adim, kat=1.0, tohum=0, nem=0., ad="yigin", enaz=0.004, ton=0.5):
