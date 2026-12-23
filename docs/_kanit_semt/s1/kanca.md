@@ -40,7 +40,10 @@ Elle MultiMesh kurarsan `use_colors` ve `use_custom_data` ikisi de açık, renk 
 
 ## Parçaları almak: `tools/ist3d/ortak_al.py`
 `GODOT=<godot> python3 tools/ist3d/ortak_al.py --ara <boş klasör> --paket p12,p14 [--parca ad,ad] [--yalniz-liste]`, ardından `godot --headless --path . --import`. `assets/ist3d/ortak/**`'ı yalnız S1 gönderir; kendi ağacında çalıştıran klasörü `.git/info/exclude`'a yazar.
-Şu an kayıtta: P12 (38 parça), P14 (33), P9 (53 bitki). Alınmadı: `havariyun, tekfur, polyeuktos, pantokrator` (yeni şehrin ayak izine uymuyor, ikinci sürüm P17'den), `altin_kapi` (kara suru, P6), `galata_bag` (P10'un toprağını ister; isteyen `istek.md`'ye yazsın). P4 ve P5'in `.i3d` parçaları P1'in taş dokusunu (`assets/ist3d/doku`) ister; o klasör bu dalda yok, gelene dek `SEMT EKSIK` düşer.
+Kayıtta (17:15): P12 38, P14 33, P9 53, **P15 68** (saray, çarşı, Mese döşemesi, tente, tezgâh), **P16 44** (kıyı, Haliç kapıları, bağ), **P17 47** (kapılar, Milion, Khalke, Philadelphion, Amastrianon, Petrion, Eugenios kulesi, zincir, Rumeli Hisarı). Alınmadı: `havariyun, tekfur, polyeuktos, pantokrator` (yeni şehrin ayak izine uymuyor, ikinci sürüm P17'den), `altin_kapi` (kara suru, P6), `galata_bag` (P10'un toprağını ister; isteyen `istek.md`'ye yazsın).
+**ist3d ailesinin dokusu (P4, P5, P15, P16):** `assets/ist3d/doku` kayıtta değil (sahibi P6). Kendi ağacında bir kez üret: `tools/ist3d/ortak_al.sh <boş klasör>` (≈ 6 dk), sonra `--import` (≈ 3 dk). Üretmezsen bu parçalar kapkara ya da `SEMT EKSIK` çıkar; `p12`, `p14`, `p17` ve bitki dokusuz da çizilir.
+**Parçayı şehir kurmadan görmek:** `tests/_ist/semt_vitrin.tscn -- parca=milion,saray_cephe25_a k=0 isik=gunduz out=/x.jpg` (ekranlı, ≈ 10 sn; kutu, üçgen ve `ek` alanlarını da basar).
+**S1'in kendi dosyaları kollara bölündü:** `profil_s1a…d.gd`, `yer_s1a…d.gd` (S2 ve S3'ü etkilemez).
 
 ## Sınamalar
 - `godot --headless --path . res://tests/_ist/semt_carp.tscn -- --once=docs/_kanit_semt/s1/semt_carp_once.zst` → `SEMTCARP OZET … eklenen= silinen= degisen=`. Yaklaşık 2 dakika, 2,4 GB. Özeti ve semt satırları `once.txt`'te.
