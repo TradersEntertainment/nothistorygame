@@ -6,6 +6,7 @@ const MM := preload("res://scripts/level/mekan_model.gd")
 const KATMAN := 1 << 17          # sokak ağları: garajın lambaları sokağa, sokak lambası garaja girmez
 const LAMBA_RENK := Color("ff9c48")
 const YER := "sokak"
+const TON_PAYI := 1.18            # garajın kendi ton eğrisinde sokağın ışık payı
 const LN := 11                   # sokak lambası sayısı (sokak2.json)
 
 const KOD_ORTAK := """
@@ -17,6 +18,7 @@ uniform vec3 gok_ust = vec3(0.0105, 0.0165, 0.040);
 uniform vec3 pus = vec3(0.034, 0.033, 0.043);
 uniform float pus_yog = 0.011;
 uniform float hale = 0.0075;
+uniform vec3 perde = vec3(0.0016, 0.0017, 0.0025);
 uniform vec4 garaj = vec4(0.0);             // rgb: kapıdan dökülen ışığın rengi × gücü; w: 1 = kepenk açık
 uniform sampler2D yn_cephe : hint_default_transparent, filter_linear_mipmap, repeat_disable;     // üst yarı karşı yaka (z 17,5), alt yarı garaj yakası (z 3,2)
 uniform sampler2D yn_esya : hint_default_transparent, filter_linear_mipmap, repeat_disable;      // önlerindeki arabalar, lambalar, ağaçlar
@@ -106,7 +108,7 @@ vec3 lamba_pusu(vec3 k, vec3 v, float uz) {
 }
 vec3 pusla(vec3 c, vec3 k, vec3 v, float uz) {
 	float t = exp(-max(uz - 5.0, 0.0) * pus_yog);
-	return mix(mix(pus, gok(vec3(0.0, 0.12, 0.0)), smoothstep(40.0, 120.0, uz)), c, t) + lamba_pusu(k, v, uz) + vec3(0.0016, 0.0017, 0.0025);      // son terim: nemli havanın gözdeki perdesi (siyaha ezilme olmaz)
+	return mix(mix(pus, gok(vec3(0.0, 0.12, 0.0)), smoothstep(40.0, 120.0, uz)), c, t) + lamba_pusu(k, v, uz) + perde;      // son terim: nemli havanın gözdeki perdesi (siyaha ezilme olmaz)
 }
 /// lambalar: x = gölgesiz mat ışık (parlaklık), yzw = ayna parıltısı
 vec4 lamba_parla(vec3 p, vec3 n, vec3 v, float kaba, vec3 F0) {
@@ -863,9 +865,9 @@ static func disari(g: Garage) -> void:
 		if not kok.is_ancestor_of(l):
 			l.light_cull_mask &= ~KATMAN
 	yagmur(g, kok, Vector3(0, 7.5, 10.4), Vector3(14, 0.8, 6.9), 1800)
+	_ton_payi.call_deferred(g, kok)
 	yagmur_huzme(g)
-	perde_golgesi(kok, Vector3(-3.0, 4.95, 3.035), Vector2(1.38, 1.36), 0.0, Vector2(0.16, 0.24), 0.0)
-	perde_golgesi(kok, Vector3(4.3, 8.25, 17.665), Vector2(1.2, 1.36), 180.0, Vector2(0.10, 0.20), 1.0)
+	perde_golgesi(kok, Vector3(0.0, 4.535, 3.035), Vector2(1.90, 2.15), 0.0, Vector2(0.44, 0.50), 0.0)
 	var hq := haleler(g, kok)
 	# Geçen araba (Garage._drive_car sürer; yolun üstü -0,14)
 	g._car = Node3D.new()
@@ -944,6 +946,29 @@ static func yagmur(g: Node3D, kok: Node3D, yer: Vector3, kutu: Vector3, adet: in
 	ry.mesh = q
 	ry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(ry)
+
+
+## Garaj kendi ton eğrisini (AgX, sert gölge) kurduysa sokağın karanlığı ezilir: aynı ışık dengesi o eğride biraz daha açık verilir.
+## Garajın ortamı sokaktan sonra kurulduğu için bir sonraki karede bakılır.
+static func _ton_payi(g: Node3D, kok: Node3D) -> void:
+	if not is_instance_valid(g) or not is_instance_valid(kok):
+		return
+	for w: Node in g.find_children("*", "WorldEnvironment", true, false):
+		var e := (w as WorldEnvironment).environment
+		if e != null and e.has_meta("kendi_tonu") and e.tonemap_mode == Environment.TONE_MAPPER_AGX:
+			for q: Node in kok.find_children("*", "GeometryInstance3D", true, false):
+				var m := (q as GeometryInstance3D).material_override as ShaderMaterial
+				if m != null and not m.has_meta("ton_payi"):
+					var v: Variant = m.get_shader_parameter("isik_guc")
+					if v != null:
+						m.set_shader_parameter("isik_guc", float(v) * TON_PAYI)
+						m.set_shader_parameter("perde", _perde())
+						m.set_meta("ton_payi", true)
+			return
+
+
+static func _perde() -> Vector3:
+	return Vector3(0.0044, 0.0043, 0.0058)
 
 
 ## Yanan pencerenin perdesine arkadan düşen yumuşak insan gölgesi (yer: camın ortası, boy: pencere boşluğu, taban: gölgenin omuz altı)
