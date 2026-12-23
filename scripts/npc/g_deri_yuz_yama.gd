@@ -265,7 +265,8 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	var ic := 1.0
 	var dis := 1.0
 	# uzaklık payı: dudak kırmızısı 1,2 m'de 1,0 → 2,5 m'de 1,35 katı (ses şekli değil)
-	o[DUD_] = uzak
+	# uzakta büzük ağız küçük koyu bir nokta kalıyordu: dudak halkası biraz daha dolgun okunur
+	o[DUD_] = uzak * (1.0 + 0.30 * clampf(o[O_] + o[U_] + 0.6 * o[YK_], 0.0, 1.0))
 	var ic_m: Dictionary = mi.get_meta("ic_m", {})
 	for k in n:
 		mi.set_blend_shape_value(k, o[k])

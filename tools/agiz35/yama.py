@@ -80,9 +80,13 @@ def sok2(j, b, ex):
         pr["attributes"][k] = yi
     Id = acc(j, b, pr["indices"]).reshape(-1, 3).astype(np.int64)
     ci, ct_ = [acc(j, b, i).astype(np.int64) for i in ex["cikan"][:2]]
-    if len(ex["cikan"]) > 2:                               # sakalın çeneye bağlanan köşeleri özgün ağırlığına döner
-        si, sj, sw = [acc(j, b, i).copy() for i in ex["cikan"][2:]]
-        for k, e in (("JOINTS_0", sj), ("WEIGHTS_0", sw)):
+    ek = list(ex["cikan"][2:]); don = []
+    if len(ek) >= 3:                                       # sakalın çeneye bağlanan köşeleri özgün ağırlığına döner
+        don += [(ek[0], "JOINTS_0", ek[1]), (ek[0], "WEIGHTS_0", ek[2])]
+    if len(ek) in (2, 5):                                  # burun altı köşeleri özgün normaline
+        don.append((ek[-2], "NORMAL", ek[-1]))
+    if don:
+        for si, k, e in [(acc(j, b, x).copy(), k_, acc(j, b, z).copy()) for x, k_, z in don]:
             ac = j["accessors"][pr["attributes"][k]]
             d = acc(j, b, pr["attributes"][k]).copy(); d[si.astype(np.int64).ravel()] = e
             yi = ekle(j, b, d, ac["type"], ac["componentType"], 34962)
@@ -115,21 +119,45 @@ def sakal_cene(m, ay):
     P, J, W = m["P"], m["J"].copy(), m["W"].copy()
     s, t, x = np.abs(P[:, 2] - ay["z0"]), P[:, 1] - ay["y0"], P[:, 0]
     f = a["pay"] * smooth(a["alt"][1], a["alt"][0], t) * (1 - smooth(-0.013, -0.003, t)) * (1 - smooth(a["yan"][0], a["yan"][1], s)) * smooth(a["on"][0], a["on"][1], x)
-    wh, wj = (W * (J == hi)).sum(1), (W * (J == ji)).sum(1)
-    f = f * smooth(0.5, 0.75, wh + wj)                       # boyna/göğse bağlı köşe oynamaz (YUZTEST head05)
-    ye = np.maximum(wj, f * (wh + wj))
+    wh, wj = (W * (J == hi)).sum(1), (W * (J == ji)).sum(1); bas = wh + wj
+    if a.get("boyun"):
+        # sakalın üstü boyna bağlıydı: baş ve çene oynarken yerinde kalıyor, alt dudağın derisi sakala düz bir çizgiyle giriyordu.
+        # Boyun/köprücük payı (boyun kadarı) başa geçer; başa hâlâ yarıdan az bağlı kalan köşe hiç oynamaz (YUZTEST head05)
+        yb = bas + (1 - bas) * a["boyun"] * smooth(0.0, 0.5, f / max(a["pay"], 1e-6)); f = f * smooth(0.55, 0.75, yb); yb = np.where(f > 1e-3, yb, bas)
+    else:
+        yb = bas; f = f * smooth(0.5, 0.75, bas)             # boyna/göğse bağlı köşe oynamaz (YUZTEST head05)
+    ye = np.maximum(wj, f * yb)
     ix = np.nonzero(ye > wj + 1e-3)[0]
     for i in ix:
-        d = {}
+        d = {}; kk = (1 - yb[i]) / max(1 - bas[i], 1e-9) if bas[i] < 1 - 1e-6 else 1.0
         for q, w in zip(J[i], W[i]):
             if w > 0:
-                d[int(q)] = d.get(int(q), 0.0) + float(w)
+                d[int(q)] = d.get(int(q), 0.0) + float(w) * (1.0 if q in (hi, ji) else kk)
+        d[hi] = d.get(hi, 0.0) + yb[i] - bas[i]
         d[hi] = d.get(hi, 0.0) - (ye[i] - wj[i]); d[ji] = ye[i]
         sr = sorted(((k, v) for k, v in d.items() if v > 1e-4), key=lambda q: -q[1])[:4]
         tw = sum(v for _, v in sr); J[i] = 0; W[i] = 0
         for k, (q, v) in enumerate(sr):
             J[i, k] = q; W[i, k] = v / tw
     m["J"], m["W"] = J, W
+    return ix
+
+
+def burun_alti(m, ay):
+    """Burnun altındaki aşağı bakan üçgenler köşe normalini burnun önünden alıyordu: güneş orayı öne bakan ten gibi aydınlatıp
+    burun altında parlak turuncu bir çizgi çiziyordu (Rıza; özgün modelde de var). O köşelerin normali yüzeyin kendi normaline
+    döner; konum, doku, ağırlık değişmez. ayar burun_alti: [|s| sınırı, t alt, t üst, pay]"""
+    q = ay["burun_alti"]; P, N, I = m["P"], m["N"], m["I"]
+    s, t = np.abs(P[:, 2] - ay["z0"]), P[:, 1] - ay["y0"]
+    f = np.cross(P[I[:, 1]] - P[I[:, 0]], P[I[:, 2]] - P[I[:, 0]]); al = np.linalg.norm(f, axis=1); fn = f / np.maximum(al, 1e-15)[:, None]
+    ic = (s < q[0]) & (t > q[1]) & (t < q[2]); u = ic[I].all(1) & (fn[:, 1] < -0.5) & (P[I, 0].min(1) > 0.03)
+    T = np.zeros_like(P)
+    for k in range(3):
+        np.add.at(T, I[u, k], f[u])
+    ix = np.nonzero(np.linalg.norm(T, axis=1) > 1e-12)[0]; T = T[ix] / np.linalg.norm(T[ix], axis=1, keepdims=True)
+    y = N[ix] * (1 - q[3]) + T * q[3]; y /= np.linalg.norm(y, axis=1, keepdims=True)
+    k = (N[ix] * T).sum(1) < 0.93; ix, y = ix[k], y[k]
+    m["N"] = N.copy(); m["N"][ix] = y
     return ix
 
 
@@ -685,6 +713,9 @@ def glb_yaz(m, y, yol):
             if k == "WEIGHTS_0" and ac["componentType"] != 5126:
                 en = np.round(en * {5121: 255, 5123: 65535}[ac["componentType"]])
             eskid[ix] = en.astype(eskid.dtype)
+        if m.get("burun_alti") is not None and k == "NORMAL":
+            ix = m["burun_alti"]; sak["nor"] = ekle(j, b, eskid[ix], ac["type"], ac["componentType"])
+            eskid = eskid.copy(); eskid[ix] = m["N"][ix].astype(eskid.dtype)
         if k in nm:
             ek = nm[k]
             if k == "COLOR_0":
@@ -738,8 +769,10 @@ def glb_yaz(m, y, yol):
                 sc["nodes"].append(yi)
     # eski köşe dizilerinin kopyası ve kullanılmayan her şey atılır
     kals = (cik_i, cik_t)
-    if sak:
+    if "JOINTS_0" in sak:
         kals += (ekle(j, b, m["sakal"].astype(np.uint32)[:, None], "SCALAR", 5125), sak["JOINTS_0"], sak["WEIGHTS_0"])
+    if "nor" in sak:
+        kals += (ekle(j, b, m["burun_alti"].astype(np.uint32)[:, None], "SCALAR", 5125), sak["nor"])
     j, b = siki(j, b, kals)
     j.setdefault("extras", {})["agiz35"] = {"surum": 2, "eski_kose": len(m["P"]), "eski_ucgen": len(m["I"]), "cikan": j.pop("_kalan"), "kose": nv,
                                             "ucgen": len(y["I"]), "sekil": SIRA}
@@ -756,6 +789,9 @@ def main():
     if ay.get("sakal_cene"):
         m["sakal"] = sakal_cene(m, ay)
         print("AGIZ35 sakal_cene kose=%d" % len(m["sakal"]))
+    if ay.get("burun_alti"):
+        m["burun_alti"] = burun_alti(m, ay)
+        print("AGIZ35 burun_alti kose=%d" % len(m["burun_alti"]))
     y = kur(ad, m, ay, int(sec.get("ornek", 48)))
     if sec.get("doku"):
         from PIL import Image

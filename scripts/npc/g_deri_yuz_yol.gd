@@ -47,6 +47,12 @@ const PATLA := 1.2
 ## m/b/p'den hemen sonraki kısa ünlü önünden pay alamaz: ardındaki ünsüzün dar anı bu paya dek gecikir
 const GIR_PATLA := Vector2(0.050, 0.76)
 const HIZ_DUZEY := 0.35
+## Yakında a'nın genliği: tam a'da dudak arası 35 mm, konuşurken 20–30 mm olur ("a abartılı, bağırıyor gibi"); uzakta aynı kalır
+const A_YAKIN := 0.86
+## Uzun ünlüyle biten sözde (140 … 260 ms) dudak bu kat yavaş kapanır: "...aa." iki karede çat diye kapanmasın
+const SUS_AGIR := 0.60
+## Yuvarlak ünlünün yanındaki s/z ("sus", "su"): dudak öne gelir ama dişler görünür (ş biçimi), u'ya dönmez; ş'ye geçen pay
+const S_DIS := 0.75
 const KISA_HEDEF := 0.78
 ## Dudak sesten biraz önce biçimlenir (sn)
 const ONDE := 0.004
@@ -90,12 +96,12 @@ const YUM := 0.009
 ## Uzak kamera: ünlü düzeyi çarpanı; u/ü'nün küçük halkası uzaktan bir pikselde kaybolmasın diye onun payı ayrı
 const UZAK := 0.26
 ## Uzakta açılıp kapanma hızı payı (genlik büyüdü, süre aynı)
-const UZAK_HIZ := 0.36
+const UZAK_HIZ := 0.45
 ## Uzakta ünsüz bu kadar daha dar: a-k-a, a-s-ı tek uzun gülümseme okunmasın
 const UZAK_DAR := 0.35
 const UZAK_U := 0.75
 const UZAK_O := 0.58
-const UZAK_A := 0.50
+const UZAK_A := 0.72
 ## Uzaktan 70 ms'den kısa o/ö iki yanda bu kadar uzar (sn)
 const KISA_O := 0.012
 ## o/ö'nün yanındaki ünsüzde dudak yuvarlak ve aralık durur ("ko", "oy"): tavan en az, o'nun düzeyinin bu payı
@@ -167,9 +173,11 @@ static func _tut(ts: PackedFloat32Array, vs: PackedByteArray, i: int, w: Vector2
 
 ## Sessizliğe kapanma hızı: kısa duraklamada daha hızlı (i: sessizliğin sırası; çizelge dışında HIZ_SUS)
 static func _sus_hiz(ts: PackedFloat32Array, i: int) -> float:
+	var on := ts[i] - ts[i - 1] if i > 0 and i <= ts.size() - 1 else (0.1 if i > 0 else 0.0)
+	var ag := lerpf(1.0, SUS_AGIR, smoothstep(0.14, 0.26, on))
 	if i >= ts.size():
-		return HIZ_SUS
-	return HIZ_SUS * lerpf(SUS_KISA, 1.0, smoothstep(0.15, 0.35, _son(ts, i) - ts[i]))
+		return HIZ_SUS * ag
+	return HIZ_SUS * ag * lerpf(SUS_KISA, 1.0, smoothstep(0.15, 0.35, _son(ts, i) - ts[i]))
 
 
 ## Sessiz tutuş payı (0–1): uzun ve sessiz d/t/k/g/l/n
@@ -241,6 +249,9 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 	var uo := PackedFloat32Array()
 	uo.resize(n)
 	uo.fill(1.0)
+	var ud := PackedFloat32Array()          # uzakta daralma payı: y yarı ünlüdür, daralınca uzaktan kapalı okunuyordu
+	ud.resize(n)
+	ud.fill(1.0)
 	for i in n:
 		var b := ts[i]
 		var s := _son(ts, i)
@@ -251,7 +262,7 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 		q[i] = s
 		if vs[i] in L.UNLU:
 			var z := L.zarf(c, 0.5 * (b + s))
-			d[i] = float(ar[_SEKIL[int(vs[i])]]) * (1.0 if z < 0.0 else 0.80 + 0.20 * clampf(z / 0.65, 0.0, 1.0))
+			d[i] = float(ar[_SEKIL[int(vs[i])]]) * (1.0 if z < 0.0 else 0.80 + 0.20 * clampf(z / 0.65, 0.0, 1.0)) * (A_YAKIN if vs[i] == L.ACIK else 1.0)
 		elif vs[i] == L.ORTA:
 			se[i] = _sessiz(c, b, s)
 			d[i] = lerpf(T_ORTA, T_SESSIZ, se[i])
@@ -260,6 +271,8 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			d[i] = T_SH if h == 1 else (T_Y if h == 2 else T_DIS)
 			if h == 1:
 				uo[i] = UZUN_SH
+			elif h == 2:
+				ud[i] = 0.0
 		elif vs[i] == L.F:
 			d[i] = T_F
 	for i in n:
@@ -375,7 +388,7 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 				kk[sg + 1] = maxf(k, PATLA * ko)
 		if sl > 0 and vs[sl] != L.KAPALI and vs[sl - 1] == L.KAPALI and ts[sl + 1] - ts[sl] < 0.035:
 			ka[sl - 1] = maxf(ka[sl], PATLA * ko)
-	var y := {"d": d, "p": p, "q": q, "c": cv, "ka": ka, "kk": kk, "yu": yu, "se": se, "uo": uo}
+	var y := {"d": d, "p": p, "q": q, "c": cv, "ka": ka, "kk": kk, "yu": yu, "se": se, "uo": uo, "ud": ud}
 	c["yol3"] = y
 	return y
 
@@ -437,7 +450,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			var p: float = y["p"][j]
 			var q: float = y["q"][j]
 			var kt2 := 1.0 + UZAK_HIZ * uz
-			var x := maxf(cv * (1.0 - UZAK_DAR * uz), float(y["yu"][j]) * (1.0 + UZAK_U * uz))
+			var x := maxf(cv * (1.0 - UZAK_DAR * uz * float(y["ud"][j])), float(y["yu"][j]) * (1.0 + UZAK_U * uz))
 			if t < p:
 				x += (_sus_hiz(ts, j) if v == L.DINLENME and p > ts[j] else HIZ_KAP * float(y["kk"][j])) * kt2 * (p - t)
 			elif t > q:
@@ -520,7 +533,9 @@ static func bicim(c: Dictionary, t: float) -> PackedFloat32Array:
 		for k: int in [S_, SH_, T_]:
 			var pa := o[k] * bz * (BUZ_KOMSU_SH / BUZ_KOMSU if k == SH_ else 1.0)
 			o[k] -= pa
-			o[U_] += pa
+			var ps := pa * S_DIS if k == S_ else 0.0
+			o[SH_] += ps
+			o[U_] += pa - ps
 	return o
 
 
@@ -607,7 +622,7 @@ static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloa
 	for k in range(F_, T_ + 1):
 		x += o[k] * float(ar[k])
 	# ç/ş kendi dişli, büzük biçimini korur: yuvarlatma onu yeniden u/ü'ye çeviriyordu ("üç"te ç okunmuyordu)
-	var sp := smoothstep(0.12, 0.55, o[SH_] * float(ar[SH_]) / maxf(x, 0.001)) * SH_KORU
+	var sp := smoothstep(0.08, 0.40, o[SH_] * float(ar[SH_]) / maxf(x, 0.001)) * SH_KORU
 	var bz := buzulme(c, t + ONDE) * (1.0 - sp)
 	_yuvarla(o, ar, lerpf(x, g, bz), bz)
 	o[M_] = basik(c, y, t) * (1.0 - clampf(g / 0.12, 0.0, 1.0))

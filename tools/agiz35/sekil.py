@@ -190,6 +190,10 @@ class Agiz:
             out[i] = np.stack([st[:, 0], st[:, 1], x + e0 + e1 + self.kabartma(st[:, 0], st[:, 1], u)], 1)
             f = smooth(0.0, 1.0, u) ** 1.15
             out[i] += dl * f
+            if d is not None and self.ay.get("biyik"):
+                # bıyık ağız köşesiyle birlikte toplanır: yan hareket bıyığın boyunca (üst yarı) halkaya daha yakın yerde de sürer
+                fy = smooth(0.0, 1.0, u ** 0.70)
+                out[i][:, 0] += dl[:, 0] * np.maximum(fy - f, 0.0) * smooth(-0.55, 0.0, np.where(self.ust, self.kalan, -self.kalan))
             if d is not None and d["yanak"]:
                 # gülümseme: ağız köşesinin dışında yanak kabarır, köşede küçük kıvrım
                 g = np.exp(-((np.abs(self.sig) - 0.98) / 0.25) ** 2) * np.exp(-((u - 0.45) / 0.28) ** 2)

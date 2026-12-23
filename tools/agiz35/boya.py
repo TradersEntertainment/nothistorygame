@@ -168,6 +168,38 @@ def biyik_boya(ay, im, ok, alan, S, T, yari, ten, mas):
     return alan * (1 - g)[..., None] + np.clip(B, 0, 1) * g[..., None]
 
 
+def sakal_boya(ay, im, ok, a, S, T, yari, ten):
+    """Alt dudağın altı: eski gülümsemenin ten lekeleri silinir, sakal dudağın altına dek kendi rengiyle sürer; üst kenarı düz
+    çizgi değil, kıl kıl biter. Renk eski dokunun kendi sakal pikselinden, tel ağzın üstünden yelpaze gibi açılır; kesim
+    halkasında özgün doku aynen durur. ayar sakal_alt: ust [[s, t], …], koyu (tenin aydınlık payı), yum, tut, tel"""
+    from scipy.ndimage import gaussian_filter
+    from yuzey import yaricap
+    q = ay["sakal_alt"]; n = S.shape[0]; mm = 0.00056 / (2 * yari) * n; k_ = egri(q["ust"], S)
+    L = im @ np.array([0.2126, 0.7152, 0.0722]); Lt = float(ten @ np.array([0.2126, 0.7152, 0.0722]))
+    doy = (im.max(-1) - im.min(-1)) / np.maximum(im.max(-1), 1e-4)
+    halka = np.hypot(S, T) / yaricap(np.arctan2(T, S), ay["kesim"]) - 1.0                       # 0 kesim halkası, − içi
+    kay = ok & (T < k_ - 0.0005) & (L < q.get("koyu", 0.4) * Lt) & (doy < q.get("doy", 0.6)) & (halka < 0.9)
+    if kay.sum() < 200:
+        raise SystemExit("AGIZ35 HATA: sakal pikseli az (%d)" % kay.sum())
+    B = doldur(im, kay); B = 0.4 * B + 0.6 * np.stack([gaussian_filter(B[..., i], 1.3 * mm) for i in range(3)], -1)
+    p = np.arctan2(S, 0.030 - T) * 0.040
+    tel = 0.55 * dalga(p, 0.0040, 81) + 0.45 * dalga(p + 0.10 * T, 0.0015, 82)
+    ic = 1 - smooth(-0.16, -0.02, halka)
+    B = B * (1 + q.get("tel", 0.2) * tel * ic)[..., None]
+    da = k_ - T + q.get("tut", 0.0012) * (1.0 * dalga(p, 0.0075, 91) + 0.45 * dalga(p, 0.0031, 92) + 0.16 * dalga(p + 0.3 * T, 0.0012, 93))
+    g = (smooth(-0.5, 0.5, da / q.get("yum", 0.0042)) * q.get("pay", 1.0) * (1 - smooth(-0.03, 0.02, halka)))[..., None]
+    return a * (1 - g) + np.clip(B, 0, 1) * g
+
+
+def tras_boya(ay, a, S, T, yari):
+    """İnce bıyık gölgesi (tıraşlı üst dudak): özgün yüzdeki kesintisiz yumuşak koyuluk. Yamada yalnız iki ucu kalmış, ağzın iki
+    yanında is lekesi gibi duruyordu. ayar tras: ust / alt [[s, t], …], yar, pay, renk (doğrusal çarpan), yum"""
+    q = ay["tras"]; y = q.get("yum", 0.0032)
+    g = smooth(-0.5, 0.5, (egri(q["ust"], S) - T) / y) * smooth(-0.5, 0.5, (T - egri(q["alt"], S)) / y) * (1 - smooth(0.62, 1.0, np.abs(S) / q["yar"]))
+    g = np.clip(g * q["pay"] * (1 + 0.22 * gurultu(S.shape, 1.1, 7) + 0.10 * gurultu(S.shape, 3.5, 8)), 0, 1)[..., None]
+    return a * (1 - g * (1 - np.array(q["renk"])))
+
+
 def ten_alani(ay, im, ok, mas, S, T, yari, ten):
     """Ağız çevresinin ten rengi → (özgün, yumuşak): eski boyalı dudak (maske) çevreden dolar, bıyık yerine boyanır. Yumuşak
     olanı eski dokunun kesik üçgenlerini ortanca süzgeçle siler: lekeler gider, boyalı bıyık ve sakalın kenarı durur."""
@@ -191,6 +223,10 @@ def ten_alani(ay, im, ok, mas, S, T, yari, ten):
     gr = (0.035 * gurultu(mas.shape, 6, 1) + 0.02 * gurultu(mas.shape, 2.5, 2)) * mas      # doldurulan yere hafif boya dokusu
     out = []
     for a in (al, yu):
+        if ay.get("sakal_alt"):
+            a = sakal_boya(ay, im, ok, a, S, T, yari, ten)
+        if ay.get("tras"):
+            a = tras_boya(ay, a, S, T, yari)
         if ay.get("biyik"):
             a = biyik_boya(ay, im, ok, a, S, T, yari, ten, mas)
         if ay.get("burun_golge"):                          # [yarı en, alt t, pay]: burnun altına düşen yumuşak gölge (gölgesiz iç mekân lambası burnun altını da aydınlatıyor)
