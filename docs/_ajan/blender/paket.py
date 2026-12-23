@@ -268,6 +268,8 @@ def main():
                 imp(y, DOKU % (2, "false", nm))
             for kt, ht in (("gi", "isik"), ("is0", "is0"), ("is1", "is1"), ("is2", "is2"), ("yayin", "yayin")):
                 e = k + ad + "_" + kt + ".exr"
+                if os.environ.get("ISIKSIZ") and kt.startswith("is"):      # yarım boy yorumda ışığı karis.py yazar
+                    continue
                 if os.path.exists(e) and not (kt == "gi" and os.path.exists(k + ad + "_is0.exr")):
                     exr(e, h + ad + "_" + ht + ".exr", (6 if yer == "buro" else 7) if kt.startswith("is") else 10, g if yer == "buro" and kt.startswith("is") else None, buro_ton() if yer == "buro" and kt.startswith("is") else None)
                     imp(h + ad + "_" + ht + ".exr", DOKU % (2, "false", 2))
