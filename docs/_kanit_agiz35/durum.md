@@ -42,3 +42,14 @@
 | 07:25 (23.12) | **3. tur başladı; birleşik ağaçta ışığın iki bağı kopuk bulundu.** (1) `project.godot`ta `wip/isik36`daki `[shader_globals]` bölümü (is_t0, is_gun, is_ust, is_alt, is_sis, is_zemin) birleştirmede kaybolmuş: motor "Shader uses global parameter 'is_t0', but it was removed" yazıyor, kişiler bembeyaz yanıyor. **Bu dosya ağız ekibinin değil, burada DEĞİŞTİRMEDİM; ana oturum uygulamalı: `git apply docs/_kanit_agiz35/birlestirme_isik_eksigi.diff`** (bölüm `wip/isik36`dakiyle birebir). Kendi çekimlerimde yalnız yerel çalışma kopyamda uygulu. (2) `g_deri_yuz.gd`de `Isik.kod(_UZAK_KOD)` bağı da kaybolmuş: yaması olmayan bütün yüzler ve yedi yamalı ağız, ten ışığı yerine taş/toprak ışığıyla boyanıyordu. Benim dosyam: ikisi de düzeltildi (`g_deri_yuz.gd`, `g_deri_yuz_yama.gd`). | – | Yeni ışıkta kör puan henüz yok; yeni çekim aracı (`sunucu.gd`: bölüm bir kez yüklenir, her sürüm aynı sahnede yeniden çekilir) deneniyor. |
 - 23 Aralık 08:05 — `wip/birlesik42` b71fb4a9 bu dala alındı (GOZ_ISIK_43 notu). `project.godot` ışık tanımları artık dalın kendisinde; yerelde aynısıyla çekmiştim, eski kareler geçerli. `g_deri.gd` `_ten_malz` çakıştı (iki ekip de hamalın dokusunu düzeltmiş): ortak ağacın sürümü kaldı.
 - 23 Aralık 08:05 — Yeni ışıkta kendi bulgularım (kör puan henüz YOK): (1) ağız içi ten sayılmadığından diş mor-griydi; diş ve dil ten gibi aydınlanır, boşluk koyu kalır. (2) büzülen dudak kendi gölgesini yanağa leke düşürüyordu; yama gölge düşürmez. (3) çekim sunucusu bölümün kendi repliğiyle çakışıyordu; bölüm akışı çekim boyunca bekler.
+
+### Yeni ışıkta kör ölçümler (G35c)
+
+| Tur | Şerit | Yeni (iki eleştirmen a-b-c) | Eski ağız | En sık yazılan kusur |
+|---|---|---|---|---|
+| t6a | Hikmet yakın | **8-8-8, 8-8-8** | 6-4-4, 5-4-3 | O az büzülüyor |
+| t6a | Hikmet oyuncu 1080 | 8-8-7, 8-8-7 | 6-5-5, 6-5-5 | O küçük, Ç'de diş seçilmiyor |
+| t6a | Hikmet oyuncu 1440 | 8-8-7, 8-8-7 | 6-5-5, 6-5-5 | aynı |
+| t6a | Nihat yakın | 8-8-7, 8-8-6 | 6-4-2, 5-3-2 | burun altında bıyık yarılıyor, üst diş kenarı tırtıklı |
+| t6a | Nihat oyuncu (nihat3) | 8-7-8, 7-7-7 | 7-6-6, 7-6-6 | sessizlikte donuk, bıyık dudağa karışıyor |
+| t6a | Theodoros oyuncu | 6-6-7, 7-6-6 | 7-6-6, 6-5-5 | Ü'de yuvarlanma yok, a tek kare, e'de açılma az |

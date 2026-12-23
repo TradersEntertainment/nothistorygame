@@ -48,6 +48,11 @@ func _ready() -> void:
 	# O söze dek (geçiş, kart, ışınlanma) akış sürsün: 60 kare = 12 oyun sn'si
 	_hud._chain_running += 1
 	Engine.max_physics_steps_per_frame = 2
+	# Bölüm 12: t5a'daki kadraj aynı kalsın. Fatih oyuncu daha girişteyken konur, sonra oyuncu yerine yürür (4,5 m; geç konursa
+	# 2,6 m'de çıkıyor ve ölçü öncekiyle kıyaslanamıyor)
+	if bolum == "12":
+		_oyun_kam = get_viewport().get_camera_3d()
+		_kisi = await _yarat(_hud)
 	for i in 60:
 		await get_tree().process_frame
 	Engine.time_scale = 1.0
@@ -152,6 +157,8 @@ func _replik_cek() -> void:
 		_kam.current = false
 		if _oyun_kam and is_instance_valid(_oyun_kam):
 			_oyun_kam.current = true
+			if bolum == "14":
+				_one_koy()
 	_say = 0
 	_satirlar = ["kare,konum,kaynak,cene,yuvarlak,genis,konusuyor,ax,ay,kx,ky,mw"]
 	_t_bas = Time.get_ticks_msec()
@@ -211,6 +218,16 @@ func _replik_cek() -> void:
 		var um := y._yama.get_surface_override_material(0) as ShaderMaterial
 		print("SUNUCU deger uzak=%s gunduz=%s uzaklik=%.2f" % [um.get_shader_parameter("uzak"), YamaS.gunduz(y._yama), y._kam_uzak])
 	print("SUNUCU cekim %s kare=%d sn=%.1f" % [cikti.get_file(), _say, (Time.get_ticks_msec() - _t_bas) / 1000.0])
+
+
+## Bölüm 14: kamera kişi konduktan sonra dönüyor, kişi duvarın içinde kalıyordu; oyuncunun son bakışına, aynı 2,6 m'ye konur
+func _one_koy() -> void:
+	var ileri := -_oyun_kam.global_basis.z
+	ileri.y = 0.0
+	ileri = ileri.normalized()
+	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	_kisi.global_position = pl.global_position + ileri * 2.6
+	_kisi.global_rotation = Vector3(0, atan2(-ileri.x, -ileri.z), 0)
 
 
 ## İlerleme tuşu olay olarak verilir: action_press() aynı karenin önceki dinleyicilerine (açık satırın döngüsü) görünmüyor
