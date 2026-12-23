@@ -24,8 +24,8 @@ void fragment() {
 }"
 const LAMBA := Vector2(0.0, 3.0)      # sarkıtın yerdeki izi (x, z)
 const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortası
-const ORTAM := 0.12      # oda içinde büro ortam ışığının kalan payı
-const ANA := 1.35      # sarkıtın kişi payının çarpanı
+const ORTAM := 0.08      # oda içinde büro ortam ışığının kalan payı
+const ANA := 1.6      # sarkıtın kişi payının çarpanı
 const UZUN := 1.6      # yumuşak gölgenin boyu
 
 var _iz := {}      # Person -> [gövde, sol ayak, sağ ayak, uzun gölge]
@@ -54,7 +54,7 @@ func kur(yeni: Array) -> void:
 				o.shadow_opacity = 0.9
 	# pencere: kişinin arkasından ve yanından vuran pembe-mor kenar (kol, omuz, şapka çizgisi). Kaynak kapıdan bakana göre arkada durur:
 	# yüzün ve göğsün üstüne yayılmaz.
-	for e: Array in [[Vector3(2.75, 2.35, 5.05), Color("c86cff"), 16.0, 26.0], [Vector3(3.10, 1.70, 3.75), Color("ff6a7c"), 2.1, 34.0]]:
+	for e: Array in [[Vector3(2.75, 2.35, 5.05), Color("ff9c78"), 5.5, 26.0], [Vector3(3.10, 1.70, 3.75), Color("ff7a74"), 1.9, 34.0]]:
 		var s := SpotLight3D.new()
 		s.light_color = e[1]
 		s.light_energy = e[2]
@@ -69,7 +69,7 @@ func kur(yeni: Array) -> void:
 	var d := OmniLight3D.new()
 	d.position = Vector3(0.6, 0.15, 2.6)
 	d.light_color = Color("e0684a")
-	d.light_energy = 0.22
+	d.light_energy = 0.16
 	d.omni_range = 3.6
 	d.omni_attenuation = 0.8
 	d.light_specular = 0.0
@@ -130,7 +130,7 @@ func _process(_d: float) -> void:
 		var y := to_local(k.global_position)
 		var var_ := k.is_visible_in_tree() and ALAN.has_point(Vector2(y.x, y.z)) and absf(y.y) < 0.12
 		if var_ and not _iz.has(p):
-			_iz[p] = [_leke(Vector2(1.15, 0.95), 0.52, false), _leke(Vector2(0.36, 0.60), 0.90, false), _leke(Vector2(0.36, 0.60), 0.90, false), _leke(Vector2(1.05, UZUN), 0.80, true)]
+			_iz[p] = [_leke(Vector2(1.20, 1.00), 0.60, false), _leke(Vector2(0.44, 0.70), 0.96, false), _leke(Vector2(0.44, 0.70), 0.96, false), _leke(Vector2(1.10, UZUN), 0.92, true)]
 		if not _iz.has(p):
 			continue
 		var iz: Array = _iz[p]
@@ -148,14 +148,14 @@ func _process(_d: float) -> void:
 				continue
 			_koy(m, Vector3(a[0].x, 0.0205 + 0.0005 * i, a[0].z), a[1])
 			# havalanan ayağın gölgesi açılır ve solar
-			(m.material_override as ShaderMaterial).set_shader_parameter("guc", 0.90 * (1.0 - smoothstep(0.03, 0.20, a[2])))
+			(m.material_override as ShaderMaterial).set_shader_parameter("guc", 0.96 * (1.0 - smoothstep(0.03, 0.20, a[2])))
 		var yon := Vector2(y.x, y.z) - LAMBA
 		var uz := yon.length()
 		yon = yon / uz if uz > 0.05 else Vector2(0, 1)
 		var u := iz[3] as MeshInstance3D
 		# dörtgenin v ekseni (yerel -y) lambadan uzağa bakar
 		_koy(u, Vector3(y.x + yon.x * (UZUN * 0.5 - 0.10), 0.0185, y.z + yon.y * (UZUN * 0.5 - 0.10)), atan2(yon.x, yon.y))
-		(u.material_override as ShaderMaterial).set_shader_parameter("guc", 0.80 * smoothstep(0.1, 1.1, uz))
+		(u.material_override as ShaderMaterial).set_shader_parameter("guc", 0.92 * smoothstep(0.1, 1.1, uz))
 
 
 ## Büronun ortam ışığı koridorun beyaz lambalarına göre ayarlı; odada kişiyi düz ve nötr gri gösteriyordu. Bakan göz kapıdan

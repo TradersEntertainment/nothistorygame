@@ -74,7 +74,7 @@ def lamba_():
             return vs
         U = lambda u,v: (2*u-1,2*v-1)
         def cm(m):
-            d = m.ayir(m.attr("resuv").outputs["Vector"]); u = m.mat('ABSOLUTE',d[1]); v = m.mat('ABSOLUTE',d[0]); s = m.mat('MULTIPLY',m.mat('MULTIPLY',m.ara(u,0.0,0.50,0.30,1.),m.ara(u,0.55,0.99,1.,0.0)),m.ara(v,0.05,0.80,1.,0.0)); s = m.mat('POWER',s,1.35); g = m.gur(m.loc,5.,2); return m.son(m.kar(m.ara(g,0.3,0.7),q2.hx("0f5a38"),q2.hx("177048")),0.12,0.,isik=m.kar(s,(0.0030,0.0130,0.0052),(0.070,0.185,0.048)))
+            d = m.ayir(m.attr("resuv").outputs["Vector"]); u = m.mat('ABSOLUTE',d[1]); v = m.mat('ABSOLUTE',d[0]); s = m.mat('MULTIPLY',m.mat('MULTIPLY',m.ara(u,0.0,0.62,0.10,1.),m.ara(u,0.78,0.99,1.,0.42)),m.ara(v,0.0,0.92,1.,0.0)); s = m.mat('POWER',s,1.9); g = m.gur(m.loc,5.,2); return m.son(m.kar(m.ara(g,0.3,0.7),q2.hx("0f5a38"),q2.hx("177048")),0.12,0.,isik=m.kar(s,(0.0012,0.0062,0.0026),(0.066,0.150,0.036)))
         izgara(ab(0.136,0.071,0.070,y0),q2._bir("zumrut",cm),"abajur",uv=True,ters=True,don=U,eksen=0)
         op = q2._bir("opal",lambda m: (lambda d: m.son(q2.hx("efe6cc"),0.35,0.,isik=m.kar(m.ara(m.mat('ABSOLUTE',d[1]),0.1,0.95,1.,0.),(0.03,0.022,0.011),(0.26,0.19,0.09))))(m.ayir(m.attr("resuv").outputs["Vector"]))); izgara(ab(0.131,0.0665,0.0655,y0),op,"opal",uv=True,ters=False,don=U,eksen=0)
         d_, i_ = ab(0.136,0.071,0.070,y0), ab(0.131,0.0665,0.0655,y0); kn = q2._bir("camkenar",lambda m: m.son(q2.hx("9fd0ae"),0.15,0.,isik=(0.004,0.011,0.005)))

@@ -45,7 +45,7 @@ def sema2():
 def hali_sakin():
     """halı kareyi bastırmasın: doygunluk ve karşıtlık dörtte bir iner, yürünen yerler hafif solar (hali_ham.png: desen.py çıktısı)"""
     from scipy.ndimage import zoom
-    a = np.asarray(Image.open(B_K+"hali_ham.png").convert("RGB")).astype(np.float32); h,w = a.shape[:2]; L = (a*[0.3,0.59,0.11]).sum(-1,keepdims=True); b = L+(a-L)*0.74; m = b.reshape(-1,3).mean(0); b = m+(b-m)*0.74+4; Lb = (b*[0.3,0.59,0.11]).sum(-1,keepdims=True); k_ = np.clip((Lb-104)/52,0,1); b = b*(1-0.32*k_*k_*(3-2*k_))      # beyaz çiçek ve sular üçte bir koyu (ek 6)
+    a = np.asarray(Image.open(B_K+"hali_ham.png").convert("RGB")).astype(np.float32); h,w = a.shape[:2]; L = (a*[0.3,0.59,0.11]).sum(-1,keepdims=True); b = L+(a-L)*0.74; m = b.reshape(-1,3).mean(0); b = m+(b-m)*0.74+4; Lb = (b*[0.3,0.59,0.11]).sum(-1,keepdims=True); k_ = np.clip((Lb-92)/50,0,1); b = b*(1-0.43*k_*k_*(3-2*k_))      # beyaz çiçek ve sular üçte bir koyu (ek 6)
     r = np.random.default_rng(4); n = sum(zoom(r.random((k,int(k*1.42)+1)),(h/k,w/(int(k*1.42)+1)),order=1)[:h,:w]*g for k,g in ((4,0.5),(11,0.3),(37,0.2))); n = (n-n.mean())/n.std(); b = b*(1+0.055*n[...,None]); X_ = (np.arange(w)/w-0.5)*3.4; Z_ = np.arange(h)/h; yol = np.exp(-((X_[None,:]-0.30*np.sin(Z_[:,None]*2.4+0.6))/0.40)**2)*(0.75+0.25*np.clip(n,-1.5,1.5)); L2 = (b*[0.3,0.59,0.11]).sum(-1,keepdims=True); as_ = np.clip(yol,0,1)[...,None]*0.34; b = b*(1-as_)+(L2*0.55+np.array([112,86,68])*0.55)*as_; b = b+(np.array([150,120,92])-b)*np.clip(0.05+0.05*n[...,None],0,0.2); Image.fromarray(np.clip(b,0,255).astype(np.uint8)).save(B_K+"hali.png")
 B_K = "/root/is/blender/buro/"
 hali_sakin(); sirtlar(); levhalar(); not_(); sema2(); print("DESEN3")

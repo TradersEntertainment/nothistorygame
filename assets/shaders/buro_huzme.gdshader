@@ -9,7 +9,7 @@ uniform vec3 kaydir = vec3(0.0);
 uniform vec3 kutu_a = vec3(-1.6, 0.02, 1.7);
 uniform vec3 kutu_b = vec3(3.0, 2.5, 5.98);
 uniform vec3 renk : source_color = vec3(1.0, 0.56, 0.42);
-uniform float guc = 0.075;
+uniform float guc = 0.065;
 varying vec3 yer;
 varying vec3 goz;
 
@@ -19,7 +19,7 @@ void vertex() {
 }
 
 float bant(float x, float m, float w) {
-	return smoothstep(w, w + 0.035, abs(x - m));
+	return smoothstep(w, w + 0.075, abs(x - m));
 }
 
 // p noktası güneşi pencereden görüyor mu (0..1, kenarı yumuşak)
@@ -27,9 +27,10 @@ float gorur(vec3 p) {
 	vec3 d = gunes - p;
 	vec3 q = p + d * ((3.33 - p.x) / d.x);      // cam düzlemi
 	vec3 i = p + d * ((3.00 - p.x) / d.x);      // duvarın iç yüzü
-	float a = smoothstep(1.78, 1.84, q.z) * smoothstep(4.22, 4.16, q.z) * smoothstep(1.05, 1.10, q.y) * smoothstep(2.40, 2.34, q.y);
-	a *= smoothstep(1.74, 1.80, i.z) * smoothstep(4.18, 4.08, i.z);
-	a *= bant(q.z, 3.0, 0.030) * bant(q.y, 2.05, 0.012);
+	// kenarlar geniş yumuşar: perdede ve duvarda kesik ışık bandı okunmasın (keskin izi pişmiş ışık verir)
+	float a = smoothstep(1.74, 1.98, q.z) * smoothstep(4.26, 4.00, q.z) * smoothstep(1.00, 1.22, q.y) * smoothstep(2.44, 2.02, q.y);
+	a *= smoothstep(1.70, 1.90, i.z) * smoothstep(4.20, 3.96, i.z);
+	a *= bant(q.z, 3.0, 0.020) * mix(1.0, bant(q.y, 2.05, 0.004), 0.6);
 	return a;
 }
 
@@ -50,7 +51,7 @@ void fragment() {
 	float t1 = min(min(min(mx.x, mx.y), mx.z), son);
 	float top = 0.0;
 	if (t1 > t0) {
-		const int N = 22;
+		const int N = 28;
 		float adim = (t1 - t0) / float(N);
 		float sars = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 		for (int i = 0; i < N; i++) {

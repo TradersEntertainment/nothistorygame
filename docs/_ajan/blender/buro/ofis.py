@@ -31,7 +31,7 @@ from oda import boya, kumas, kumas_ag, kitap
 W, D, H = 6.0, 6.0, 3.0; B_ = "/root/is/blender/buro/"
 import bmalz as q2
 CEV = q2.ahs("5c3520",0.44); CEVK = q2.ahs("452718",0.48); MESE = q2.ahs("8a5c36",0.44); PIR = q2.met("b48a3c",0.30); PIRE = q2.met("8f6e34",0.40)
-YES = q2.emaye("677a66",0.42,0.45); YESK = q2.emaye("4f5f4f",0.44,0.3); CELK = q2.met("9a9fa4",0.32); BAKE = q2.dz("1b1a1b",0.28,0.05); KREM = q2.boya2("d8c69c"); DUVK = q2.duvark(); AYN = q2.aynalik(); KLT = q2.ahs("4a2b1a",0.50,ken=0.05); PETROL = q2.dz("30595b",0.46,0.09,0.30); SAC = q2.sac("6b786f"); LEV = q2.dz("d2ad5e",0.40,0.06); HARD = None
+YES = q2.emaye("5a7866",0.36,0.85); YESK = q2.emaye("4f5f4f",0.44,0.3); CELK = q2.met("9a9fa4",0.32); BAKE = q2.dz("1b1a1b",0.28,0.05); KREM = q2.boya2("d8c69c"); DUVK = q2.duvark(); AYN = q2.aynalik(); KLT = q2.ahs("4a2b1a",0.50,ken=0.05); PETROL = q2.dz("30595b",0.46,0.09,0.30); SAC = q2.sac("6b786f"); LEV = q2.dz("d2ad5e",0.40,0.06); HARD = None
 def resim(ad, dosya, olc, puruz=0.8, kab=0., tuy=0.):
     """görüntü dokusu: loc.xy/olc + 0.5 (eksen=0 ile, rastgele ofset kapalı nesnede)"""
     def f(m):

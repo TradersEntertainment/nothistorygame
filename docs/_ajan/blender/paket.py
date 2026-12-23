@@ -3,10 +3,13 @@
 import json, struct, sys, os, glob
 import numpy as np
 from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import kenar
 Image.MAX_IMAGE_PIXELS = None
 HED = os.environ.get("HED", "/home/user/nothistorygame/assets/models/g/mekan_b1/")
 OLUK = {"oda": 0.80, "mob": 0.55}
 NORMAL_BOY = {"oda": 2048, "mob": 2048, "zemin": 2048, "duvar": 2048, "yer": 1024, "esya": 3072}
+INCE = {"oda": 1536, "mob": 1024, "duvar": 512}      # ince adası içeri çekilen parçalar ve ışık dokusunun boyu (kenar.py); yazılı küçük eşyaya dokunulmaz
 GOLGE = float(os.environ.get("GOLGE", "0.10"))
 KAY = os.environ.get("KAY", "/root/is/blender/")
 
@@ -73,11 +76,13 @@ def imp(yol, met):
         open(yol + ".import", "w").write(met)
 
 
-def glb(k, h):
+def glb(k, h, ince=0):
     b = open(k, "rb").read()
     n = struct.unpack("<I", b[12:16])[0]
     j = json.loads(b[20:20 + n])
-    bi = b[20 + n + 8:]
+    bi = bytearray(b[20 + n + 8:])
+    if ince:
+        print("  ince ada", kenar.ince(j, bi, ince))
     for m in j.get("materials", []):
         p = m.get("pbrMetallicRoughness", {})
         for t in ("baseColorTexture", "metallicRoughnessTexture"):
@@ -110,7 +115,7 @@ def glb(k, h):
     open(h, "wb").write(b"glTF" + struct.pack("<II", 2, 28 + len(s) + len(govde)) + struct.pack("<I4s", len(s), b"JSON") + s + struct.pack("<I4s", len(govde), b"BIN\0") + bytes(govde))
 
 
-def exr(k, h, bit=10):
+def exr(k, h, bit=10, ag=None):
     import bpy
     im = bpy.data.images.load(k)
     w, e = im.size
@@ -127,6 +132,8 @@ def exr(k, h, bit=10):
     sc.view_settings.view_transform = "Raw" if "Raw" in [i.name for i in type(sc.view_settings).bl_rna.properties["view_transform"].enum_items] else "Standard"
     o = bpy.data.images.new("t", w, e, float_buffer=True)
     a = a.reshape(-1, 4)
+    if ag:
+        a[:, :3] = kenar.onar(a[:, :3].reshape(e, w, 3)[::-1], ag)[::-1].reshape(-1, 3)
     a[:, :3] = np.clip(np.nan_to_num(a[:, :3]), 0.0, 60000.0)
     if bit < 10:      # yarım sayının son bitleri gürültü: yuvarlanınca ZIP dörtte bir küçülür (7 bit = en çok %0,4 hata)
         u = a[:, :3].astype(np.float16).view(np.uint16).astype(np.uint32)
@@ -178,7 +185,7 @@ def main():
             ad = os.path.basename(g)[:-4]
             if adlar and ad not in adlar.split(","):
                 continue
-            glb(g, h + ad + ".glb")
+            glb(g, h + ad + ".glb", INCE.get(ad, 0) if yer == "buro" else 0)
             imp(h + ad + ".glb", SAHNE % ("true" if ad in ("yol", "kaldirim") else "false"))
             for tur, hed, q, nm in (("renk", "renk", 91, 2), ("orm", "orm", 88, 2), ("normal", "kabart", 92, 1)):
                 p = k + ad + "_" + tur + ".png"
@@ -212,7 +219,7 @@ def main():
             for kt, ht in (("gi", "isik"), ("is0", "is0"), ("is1", "is1"), ("is2", "is2"), ("yayin", "yayin")):
                 e = k + ad + "_" + kt + ".exr"
                 if os.path.exists(e) and not (kt == "gi" and os.path.exists(k + ad + "_is0.exr")):
-                    exr(e, h + ad + "_" + ht + ".exr", (6 if yer == "buro" else 7) if kt.startswith("is") else 10)
+                    exr(e, h + ad + "_" + ht + ".exr", (6 if yer == "buro" else 7) if kt.startswith("is") else 10, g if yer == "buro" and kt.startswith("is") else None)
                     imp(h + ad + "_" + ht + ".exr", DOKU % (2, "false", 2))
             print("PAKET", yer, ad, round(sum(os.path.getsize(f) for f in glob.glob(h + ad + "[._]*")) / 1e6, 1), "MB", flush=True)
         for e in glob.glob(k + "yans*.exr"):

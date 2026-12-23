@@ -63,7 +63,7 @@ def sarkit():
     dis = [(0.036,2.801),(0.060,2.795),(0.105,2.783),(0.150,2.766),(0.205,2.737),(0.250,2.702),(0.282,2.668),(0.301,2.638),(0.3075,2.622)]; ic_ = [(0.3055,2.620),(0.2985,2.632),(0.278,2.663),(0.246,2.697),(0.202,2.731),(0.147,2.760),(0.103,2.777),(0.060,2.788),(0.034,2.792)]
     n = 88
     def yuz(pr,mat,ic__): izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in pr],mat,"abajur",kap=True,ters=ic__,eksen=1)
-    with ic((0,0,3.0)): yuz(dis,emaye("1f4f3e",0.34,0.2),False); izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in ic_],q2._bir("abajuric",lambda m: m.son((0.0032,0.0026,0.0018),0.92,0.,isik=m.kar(m.ara(m.ayir(m.attr("resuv").outputs["Vector"])[1],0.02,0.92),(0.040,0.021,0.008),(0.105,0.062,0.026)))),"abajur",uv=True,kap=True,ters=False,eksen=1); simit(0.3068,0.0048,(0,2.6205,0),dz("0c0b09",0.85,0.02),n=88,m=10); kure(0.044,(0,2.662,0),isil("ffc67c",0.85,"fff0d0"),s=(1,1.22,1),n=30); torna([(0,2.790),(0.024,2.790),(0.024,2.745),(0.019,2.738),(0.019,2.708),(0,2.708)],(0,0,0),pir,n=26)
+    with ic((0,0,3.0)): yuz(dis,emaye("1f4f3e",0.34,0.2),False); izgara([[(math.cos(TAU*i/n)*r,y,math.sin(TAU*i/n)*r) for i in range(n)] for r,y in ic_],q2._bir("abajuric",lambda m: m.son((0.0032,0.0026,0.0018),0.92,0.,isik=m.kar(m.ara(m.ayir(m.attr("resuv").outputs["Vector"])[1],0.02,0.92),(0.016,0.0078,0.0028),(0.082,0.047,0.0185)))),"abajur",uv=True,kap=True,ters=False,eksen=1); simit(0.3068,0.0048,(0,2.6205,0),dz("0c0b09",0.85,0.02),n=88,m=10); kure(0.044,(0,2.662,0),isil("ffc67c",0.85,"fff0d0"),s=(1,1.22,1),n=30); torna([(0,2.790),(0.024,2.790),(0.024,2.745),(0.019,2.738),(0.019,2.708),(0,2.708)],(0,0,0),pir,n=26)
 def zemin():
     """tek kuşbakışı ada: balıksırtı parke (düz) + halı; halının altı boş (UV örtüşmesin)"""
     grup("zemin"); (x0, z0, B) = ZEMIN; hx0, hx1, hz0, hz1 = -1.70, 1.70, 1.60, 4.00; f = lambda c: ((c[0]-x0)/B, 1-(c[2]-z0)/B); xs = [-3.02,-2.4,hx0,-0.7,0.,0.7,hx1,2.4,3.02]; zs = [0.,0.8,hz0,2.4,3.2,hz1,5.,6.02]; bm = bmesh.new(); V = {}
@@ -151,7 +151,7 @@ def sedir():
             xx = -0.81+i*0.54
             for a,b in (((0.46,0.018,0.014),(0,0.125)),((0.46,0.018,0.014),(0,-0.125)),((0.018,0.25,0.014),(-0.225,0)),((0.018,0.25,0.014),(0.225,0))): kutu(a,(xx+b[0],0.225+b[1],0.226),MZ,pah=0.006,seg=3)
             kutu((0.37,0.18,0.016),(xx,0.225,0.222),MZ,pah=0.008); torna([(0,0),(0.013,0),(0.014,0.004),(0.008,0.010),(0.011,0.018),(0.007,0.024),(0,0.025)],(xx,0.290,0.229),met("b48a3c"),(90,0,0),n=22)
-        HR = kum("a87224","8a581c",0.036,1,puruz=0.95); BY = kum("5e3a14")
+        HR = kum("5c6046",None,par=0.45,puruz=0.92); BY = kum("c09a54")      # adaçayı kadife, pirinç rengi biye: çizgili hardal kumaş uzaktan tahta okunuyordu
         for i,(t,c) in enumerate(((2,0.004),(5,0.014),(9,0.007))): minder2(0.712,0.470,0.092,((i-1)*0.722,0.478,0.004),HR,BY,(3,2),t,c)
         yastik2(0.43,0.170,(-0.80,0.748,-0.150),(-19,10,5),kum("7a2430"),IP,1,cukur=0.020); yastik2(0.41,0.160,(0.80,0.742,-0.150),(-21,-13,-4),gor("kilim","kilim",0.93),kum("16302a"),4,True,0.016)
     # sedirin arkası: pencere altı ahşap sırtlık (çıplak sıva kalmasın)

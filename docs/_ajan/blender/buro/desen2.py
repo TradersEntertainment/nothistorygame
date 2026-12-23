@@ -21,6 +21,7 @@ def parke(N=4096, x0=-3.07, z0=-0.12, B=6.14, w=0.058, n=7):
     ton = (0.80+0.44*r0)[...,None]; k1 = np.clip(0.30+0.22*hal+0.10*lif+0.10*dam,0,1)[...,None]; R = (a*(1-k1)+b*k1)*ton; k2 = np.clip((r3-0.72)*2.2,0,0.5)[...,None]; R = R*(1-k2)+ac*k2*ton*(1-0.5*k1)
     G = gaussian_filter(rg.standard_normal((N//8,N//8)).astype(np.float32),40,mode='wrap'); G = np.asarray(Image.fromarray(G/G.std()).resize((N,N),Image.BICUBIC)); R *= (1+0.06*G)[...,None]
     pk = B/N; dz = np.clip(1-(e-0.0005)/(pk*1.1),0,1); golge = np.exp(-e/0.0035)*0.16; R *= (1-0.72*dz-golge*(1-dz))[...,None]
+    R = np.clip(R,0,1); R_L = (R*np.array([0.2126,0.7152,0.0722],np.float32)).sum(-1,keepdims=True); R = (R_L+(R-R_L)*0.76)*1.05      # masa koyu ceviz, parke ondan soluk: iki ahşap ayrılsın
     im = np.where(R <= 0.0031308, R*12.92, 1.055*np.power(np.clip(R,1e-6,1),1/2.4)-0.055); Image.fromarray((np.clip(im,0,1)*255+0.5).astype(np.uint8)).save(O+"parke_renk.png"); del R, im
     P = 0.445+0.035*G+0.015*ben+0.03*(r1-0.5)+0.35*dz; Image.fromarray((np.clip(P,0.39,0.9)*255+0.5).astype(np.uint8)).save(O+"parke_puruz.png")
     Hh = 0.62-0.5*dz+0.02*lif+0.05*(r2-0.5); Image.fromarray((np.clip(Hh,0,1)*255+0.5).astype(np.uint8)).save(O+"parke_yuk.png"); print("PARKE")
