@@ -449,9 +449,10 @@ func _build_sea() -> void:
 	sh.shader = load("res://assets/shaders/water.gdshader")
 	w.material_override = sh
 	sea.add_child(w)
+	var yeni_ufuk: bool = load("res://scripts/world/ist/semt/ozel_ufuk.gd").ege(sea)      # SEMT ufuk bayrağı; kapalıyken aşağıdaki eski adalar
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 19
-	for i in 5:
+	for i in (0 if yeni_ufuk else 5):
 		var a := rng.randf_range(0.6, 2.4) * (1.0 if i % 2 == 0 else -1.0)
 		var r := rng.randf_range(160.0, 320.0)
 		var p := Vector3(sin(a) * r, -2.0, cos(a) * r)

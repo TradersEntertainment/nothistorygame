@@ -526,6 +526,8 @@ func light_camp() -> void:
 
 
 func _horizon() -> void:
+	if load("res://scripts/world/ist/semt/ozel_ufuk.gd").trakya(self, ground_y):      # SEMT ufuk bayrağı; kapalıyken aşağıdaki eski ufuk
+		return
 	var d := Dressing.new(3504)
 	for i in 16:
 		var x := -520.0 + i * 70.0
