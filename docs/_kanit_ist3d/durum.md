@@ -118,7 +118,7 @@
   Yer parçaları (evlerin altı, sur dibi eteği, toprak kuşağı, ot ve çakıl) düştükleri yol diliminin ağına girdi, bitişik iki ev tek çizim, sur astarı kulenin ağında: 75 → **54 düğüm**, `.res` toplamı 17,3 MB.
   Tezgâh, kitli / kitsiz, kamera 1–8: 179/228 · 115/151 · 99/147 · 114/164 · **155/156** · 94/127 · 148/181 · **132/133**. Üçgen artışı +274…+470 bin (sınır +600).
   `IST3DCARP` PASS (fark 0). `IST3DYUZ` **FAIL, 79 kötü nokta** (önceki 80): hepsi P2'nin y 18,50 silmesi, kapı ağzında 1 köşe ve P4'ün bir saçağı; sınır gevşetilmedi. `IST3DKAPSAM` sıkılaştı: duman artık moru örtemez (gizlenir); koşu sürüyor.
-- **08:52 UTC (23 Aralık) · Dar aralıkların zifiri gölgesi ve yakın taş.**
+- **08:41 UTC (23 Aralık) · Dar aralıkların zifiri gölgesi ve yakın taş.**
   Kamera 3'teki lacivert şeridin kökünü yanlış yazmışım: P2'nin kiri değil, ışığın ikinci sekmesinin hiç sayılmaması. `golgelendirici.py` `SEKME`: göğü az gören yüze küçük nötr pay. `YAKIN`: 1,6 m'den yakında gözenek yumuşar, taş taneciği açılır. KARAR 5'in üç değeri ve öbür saat satırları değişmedi.
   Yüzdelikler (%1/%5, tezgâh), önce → sonra: kamera 2 11/24 → 20/33 · 3 10/14 → 23/28 · 6 10/20 → 17/28. Kamera 6'nın %1'i ve %5'i hedefin (20/30) hâlâ biraz altında.
   `IST3DKAPSAM` **PASS, altı karede mor 0** (duman gizliyken).
