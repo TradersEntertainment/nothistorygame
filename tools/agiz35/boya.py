@@ -279,6 +279,8 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     d *= (1 + (isik - 1) * kir)[..., None]
     # temas çizgisine doğru ıslak koyulaşma
     d *= (1 - ay.get("temas", 0.38) * smooth(0.70, 1.02, p))[..., None]
+    if ay.get("temas_ton"):                               # soğuk gök ışığı alan sahnede temas çizgisi mor okunmasın
+        d *= 1 + (np.array(ay["temas_ton"]) - 1) * smooth(0.55, 1.0, p)[..., None]
     # kenarın hemen altında (alt dudak altı) yumuşak gölge
     alt_g = (1 - ust) * np.exp(-((p + 0.20) / 0.16) ** 2) * np.exp(-(np.cos(ph) / 0.65) ** 2)
     d *= (1 - ay.get("alt_golge", 0.32) * alt_g)[..., None]
@@ -358,7 +360,7 @@ def dis_dokusu(ay, b, no, Us, ust, bilgi):
 def dil_dokusu(ay, bilgi):
     U, Vv = bolge(B_DIL)
     u = np.clip(U, 0, 1); v = np.clip(Vv, 0, 1)
-    c = lin(ay.get("dil_renk", [184, 96, 90]))[None, None] * (1 - smooth(0.2, 1.0, v)[..., None]) + lin([122, 66, 58]) * smooth(0.2, 1.0, v)[..., None]
+    c = lin(ay.get("dil_renk", [170, 84, 79]))[None, None] * (1 - smooth(0.2, 1.0, v)[..., None]) + lin([122, 66, 58]) * smooth(0.2, 1.0, v)[..., None]
     a = np.abs(u - 0.5) * 2
     c = c * (1 - 0.35 * smooth(0.55, 1.0, a))[..., None]
     c = c * (1 - 0.16 * np.exp(-(a / 0.10) ** 2))[..., None]

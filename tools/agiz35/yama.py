@@ -432,6 +432,9 @@ def kur(ad, m, ay, ornek):
             a, b = ag.dil["dil"]
             u = np.repeat(np.linspace(0, 1, 8), 11); g = DM[d]["dil_geri"]
             P[a:b, 2] -= 0.45 * A.X * g * (1 - 0.6 * u); P[a:b, 1] -= 0.82 * A.V * g * (1 - 0.5 * u)
+        if DM[d]["dil_in"]:              # u/ü ve büzük kapalı ağız: dil ağız tabanının altına iner (yarı ağırlıkta büzük ağızda top gibi görünmesin)
+            a, b = ag.dil["dil"]
+            P[a:b, 1] -= 2.4 * A.V * DM[d]["dil_in"]
         PS[d] = P
     W0 = dunya(P0, ay)
     WS = {d: dunya(PS[d], ay) for d in SIRA}

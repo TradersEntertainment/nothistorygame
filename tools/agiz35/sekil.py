@@ -21,7 +21,7 @@ BOSLUK = 5       # ağız boşluğu halkası
 def durum(**k):
     d = dict(en=1.0, kose=0.0, kose_ileri=0.0, ust=-0.022, alt=-0.022, us=2.3, uq=0.62, ileri=0.0, ileri_alt=None, donme_u=0.0,
              donme_a=0.0, hu=1.0, ha=1.0, tu=1.0, ta=1.0, yuv=0.0, cene=0.0, geri_alt=0.0, kivrim=0.0, ic_isik=1.0,
-             dis_isik=1.0, yanak=0.0, dil=0.0, dil_geri=0.0, dil_yan=0.0, dis_u=0.0, dis_a=0.0)
+             dis_isik=1.0, yanak=0.0, dil=0.0, dil_geri=0.0, dil_in=0.0, dil_yan=0.0, dis_u=0.0, dis_a=0.0)
     d.update(k)
     return d
 
@@ -39,23 +39,23 @@ DURUM = {
                kose=0.12, kose_ileri=-0.10, yuv=0.15, dil_yan=0.85),
     "I": durum(en=1.22, ust=0.32, alt=0.08, cene=0.32, us=2.8, uq=0.58, tu=0.78, ta=0.80, hu=0.86, ha=0.86, kose=0.20,
                kose_ileri=-0.16, yuv=0.08, dis_isik=0.92, dil_yan=1.0),
-    "O": durum(en=0.50, ust=0.24, alt=-0.10, cene=0.66, us=2.0, uq=0.50, ileri=1.05, donme_u=24, donme_a=26, tu=1.35, ta=1.28, hu=1.10,
-               ha=1.02, yuv=1.0, kose=-0.02, kose_ileri=1.02, ic_isik=1.35, dis_isik=0.80,
-               dis_u=0.0, dis_a=0.95, dil_geri=0.40, dil_yan=2.4),
-    "U": durum(en=0.38, ust=0.03, alt=0.02, cene=0.29, us=2.0, uq=0.50, ileri=1.75, donme_u=32, donme_a=34, tu=1.40, ta=1.32, hu=1.02,
-               ha=0.95, yuv=1.0, kose=0.0, kose_ileri=1.68, ic_isik=1.90, dis_isik=0.80,          # küçük halkanın içi düz siyah delik okunmasın: dil görünür, iç aydınlık
-               dis_u=0.10, dis_a=0.80, dil_geri=0.85, dil_yan=1.7),
+    "O": durum(en=0.52, ust=0.24, alt=-0.10, cene=0.66, us=2.0, uq=0.50, ileri=1.05, donme_u=24, donme_a=26, tu=1.14, ta=1.17, hu=1.08,
+               ha=1.04, yuv=0.80, kose=-0.02, kose_ileri=1.02, ic_isik=1.35, dis_isik=0.80,
+               dis_u=0.22, dis_a=0.95, dil_geri=0.40, dil_in=0.12, dil_yan=2.4),
+    "U": durum(en=0.38, ust=0.03, alt=0.02, cene=0.29, us=2.0, uq=0.50, ileri=1.75, donme_u=32, donme_a=34, tu=1.24, ta=1.20, hu=1.0,
+               ha=0.98, yuv=0.86, kose=0.0, kose_ileri=1.68, ic_isik=1.90, dis_isik=0.80,          # küçük halkanın içi düz siyah delik okunmasın: dil görünür, iç aydınlık
+               dis_u=0.24, dis_a=0.80, dil_geri=0.85, dil_in=1.0, dil_yan=1.7),
     "S": durum(en=1.08, ust=0.20, alt=0.16, cene=0.10, dis_isik=0.97, ic_isik=0.80, us=3.0, uq=0.58, tu=0.86, ta=0.86, hu=0.92, ha=0.9, kose=0.08, donme_u=6,
                donme_a=8, yuv=0.1, dil_yan=0.9),
-    "SH": durum(en=0.64, ust=0.28, alt=0.34, cene=0.12, us=2.3, uq=0.52, ileri=1.00, donme_u=28, donme_a=30, tu=1.15, ta=1.15, yuv=0.75,
-                kose_ileri=0.60, dis_isik=0.95, ic_isik=0.76, dil_yan=0.7),
+    "SH": durum(en=0.58, ust=0.24, alt=0.28, cene=0.12, us=2.2, uq=0.52, ileri=1.20, dis_a=0.32, donme_u=28, donme_a=30, tu=1.15, ta=1.15, yuv=0.75,
+                kose_ileri=0.80, dis_isik=0.90, ic_isik=0.76, dil_yan=0.7),
     "T": durum(en=0.95, ust=0.055, alt=0.05, cene=0.20, dis_isik=0.95, ic_isik=0.80, us=2.05, uq=0.62, tu=0.95, ta=0.95, yuv=0.18, kose=0.0, dil=1.0, dil_yan=1.0),
     "GUL": durum(en=1.16, kose=0.62, kose_ileri=-0.18, tu=0.88, ta=0.90, hu=0.9, ha=0.92, yanak=1.0),
     "UZ": durum(en=0.98, kose=-0.42, tu=1.0, ta=1.05, yanak=-0.3),
     # DUD: uzaklık payı (ses değil): kamera 1,2 m'den 2,5 m'ye uzaklaşırken dudak kırmızısı 1,35 katına büyür (uzaktan okunsun)
     "DUD": durum(en=1.0, hu=1.35, ha=1.35, tu=1.12, ta=1.18, dis_u=-0.16),
     # YK: yuvarlak KAPALI dudak. o/u'nun yanındaki ünsüzde ve m/b/p'de dudak daralmadan önce büzülür (aralıktan bağımsız)
-    "YK": durum(en=0.48, ileri=1.30, kose_ileri=1.25, tu=1.18, ta=1.14, hu=1.06, ha=1.02, donme_u=8, donme_a=8, yuv=0.55, us=2.0,
+    "YK": durum(en=0.48, ileri=1.30, kose_ileri=1.25, tu=1.10, ta=1.08, hu=1.04, ha=1.0, dil_in=1.0, donme_u=8, donme_a=8, yuv=0.55, us=2.0,
                 ust=-0.022, alt=-0.022),
 }
 SIRA = list(DURUM)

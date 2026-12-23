@@ -258,11 +258,13 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	var ic_m: Dictionary = mi.get_meta("ic_m", {})
 	for k in n:
 		mi.set_blend_shape_value(k, o[k])
-		ic += o[k] * (float(ic_m.get(k, Veri.IC[k])) - 1.0)
+		# aydınlatılmış ağız içi uzaktaki küçük halka içindir; yakında dil, dudak renginde bir tıkaç gibi duruyordu
+		var pay := float(ic_m.get(k, Veri.IC[k])) - 1.0
+		ic += o[k] * (pay * lerpf(0.30, 1.0, uzak) if pay > 0.0 else pay)
 		dis += o[k] * (float(Veri.DIS[k]) - 1.0)
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
 	# (s, ş, ç'de dişler birbirine değer ve görünür: orada kısılmaz, yoksa ağız kahverengi bir çizgi kalıyor)
-	dis *= 1.0 - 0.70 * uzak * (1.0 - smoothstep(0.10, 0.30, cene_payi(o) + 0.26 * (o[S_] + o[SH_])))
+	dis *= 1.0 - lerpf(0.45, 0.70, uzak) * (1.0 - smoothstep(0.10, 0.30, cene_payi(o) + 0.26 * (o[S_] + o[SH_])))
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)

@@ -567,6 +567,39 @@ static func kapanis_pencere(c: Dictionary, k: int) -> Vector2:
 	return Vector2(bas - a, son + b)
 
 
+## Metindeki rakamların Türkçe okunuşu ("1453" → "bin dört yüz elli üç"): ses öyle söylüyor, "üç"ün ç'si metinde bulunsun
+const _BIR := ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"]
+const _ON := ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"]
+
+
+static func sayi_oku(x: int) -> String:
+	if x == 0:
+		return "sıfır"
+	var o := ""
+	for b: Array in [[1000000, " milyon "], [1000, " bin "], [1, ""]]:
+		var u: int = (x / int(b[0])) % 1000
+		if u == 0:
+			continue
+		if not (b[0] == 1000 and u == 1):
+			var y := u / 100
+			o += ("" if y == 0 else ("yüz " if y == 1 else _BIR[y] + " yüz ")) + _ON[(u / 10) % 10] + " " + _BIR[u % 10]
+		o += str(b[1])
+	return o
+
+
+static func _sayilar(metin: String) -> String:
+	if not TranslationServer.get_locale().begins_with("tr"):
+		return metin
+	var re := RegEx.new()
+	re.compile("[0-9]{1,9}")
+	var o := ""
+	var son := 0
+	for m in re.search_all(metin):
+		o += metin.substr(son, m.get_start() - son) + " " + sayi_oku(int(m.get_string())) + " "
+		son = m.get_end()
+	return o + metin.substr(son)
+
+
 ## Çizelgenin DIS kareleri hangi harf: 0 s/z (ya da bilinmiyor), 1 ş/ç/c/j, 2 y. Metnin ses dizisi çizelgenin sınıf dizisiyle
 ## hizalanır (en uzun ortak alt dizi; metinle ses birebir olmasa da olur). c["harf"]'e bir kez yazılır.
 static func harf_ayir(c: Dictionary, metin: String) -> void:
@@ -578,7 +611,7 @@ static func harf_ayir(c: Dictionary, metin: String) -> void:
 	c["harf"] = hr
 	var re := RegEx.new()
 	re.compile("\\([^)]*\\)|\\[[^\\]]*\\]")
-	var s := re.sub(metin, " ", true).replace("I", "ı").replace("İ", "i").to_lower()
+	var s := _sayilar(re.sub(metin, " ", true)).replace("I", "ı").replace("İ", "i").to_lower()
 	var mv := PackedInt32Array()
 	var mh := PackedInt32Array()
 	for ch in s:

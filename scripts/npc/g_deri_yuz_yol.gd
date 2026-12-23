@@ -19,18 +19,22 @@ const HIZ_AC := 10.0
 const HIZ_KAP := 10.0
 const HIZ_SUS := 7.5
 ## Sessizlikten önceki ünlü sesinin son bu kadarında kapanmaya başlar (sn): söz bitince ağız aralık kalmasın
-const SUS_ON := 0.042
+const SUS_ON := 0.052
+## 140 ms'den uzun ünlüde kapanma daha erken ve ağır başlar (fazlasının bu payı kadar): "...arım." sonunda ağız çat diye kapanmaz
+const SUS_UZUN := 0.06
 ## Cümle içindeki kısa sessizlikte (< 0,15 sn) kapanma bu kat hızlı: dudak yarı aralık kalmasın
 const SUS_KISA := 1.35
 ## Uzun ünsüz (s, y, ş) donuk durmaz: ortasında bu kadar aralanıp geri gelir (en çok ,35'e kadar)
 const UZUN_ORTA := 0.15
 ## d t k g l n'de ortadaki aralanma daha az; uzaktan s/ş'ninki biraz daha çok (yoksa donuk okunuyor)
-const UZUN_ORTA_D := 0.13
+const UZUN_ORTA_D := 0.10
 const UZUN_UZAK := 0.9
+## ş/ç/c'de ortadaki aralanma bu paya iner: dudak zaten aralık, ağız "ç" sürerken yeniden açılıyor okunuyordu
+const UZUN_SH := 0.35
 ## Patlamadan önceki sessiz tutuş (d/t/k, ses zarfı düşük, 70 ms'den uzun): dudak dinlenmeye yakın durur, yarı açık beklemez
 const T_SESSIZ := 0.07
 ## 30–50 ms'lik ünlü iki ünsüz arasında görünmeden geçmesin: hız en çok bu katına çıkar, hedef düzeyinin KISA_HEDEF'i
-const KISA_KAT := 1.6
+const KISA_KAT := 1.38
 ## Ünsüzün dar penceresi (m/b/p ve f/v dışında): ünlüden sonra en dar ana GIR'de (sn, süre payı; küçüğü) varır, sonraki ünlüye CIK kala
 ## açılmaya başlar: ünlü kendi sesinin ilk ve son karesinde de açık okunur. Kısa ünlüde (45 ms) iki yandan daha çok pay alınır,
 ## tepe ünlünün ortasında kalır (yalnız arkadan alınınca "nas"ta a'nın tepesi s'nin ilk karesine sarkıyordu)
@@ -53,7 +57,7 @@ const T_SH := 0.24
 const T_Y := 0.25
 const T_F := 0.16
 ## m/b/p kapanışının en kısası ve bunun için kısalan komşuda kalan süre (sn)
-const KAPALI_EN_AZ := 0.068
+const KAPALI_EN_AZ := 0.058
 ## 20 ms'lik b/m/p ("cebi", "vardı") bu kadar kapalı kalır (30 kare/sn'de yine en az bir tam kare): iki yanındaki kısa ünlü yutulmasın
 const KAPALI_KISA := 0.050
 const KALAN_UNLU := 0.030
@@ -63,7 +67,12 @@ const T_KOMSU := 0.52
 ## Çok kısa ünsüz (< 65 ms) açık ünlünün yanında bu tavanda kalır: ağız aç-kapa-aç çırpınmasın (görev sınırı ,35)
 const T_KISA := 0.22
 ## Ünlüler arasındaki çok kısa ünsüzde aralığın iki ünlünün küçüğüne payı
-const KISA_ARA := 0.42
+## 110-170 ms'den uzun ünsüzde ("defteR arada") dudak ünlüden ağır iner, ötekine ağır çıkar: beş kare donuk durmaz
+const UZUN_AGIR := 0.45
+const UZUN_KAY := 0.30
+## Kısa ünlünün (< 75 ms) yanındaki ünsüz de onun bu payı kadar aralık kalır ("sIRAne"): ağız tek karede açılıp kapanmaz
+const KISA_YAN := 0.36
+const KISA_ARA := 0.66
 ## Kısa durak (cümle içi, sn): dudak tam kapanmaz
 const DURAK := 0.060
 const DURAK_TAVAN := 0.06
@@ -73,7 +82,7 @@ const KUYRUK_ZARF := 0.12
 ## Sessizlikten sonra ilk ses: dudak bu kadar önce açılmaya başlar
 const ILK_ON := 0.044
 ## İlk ses ünsüzse daha geç: sessizlikte diş görünmesin
-const ILK_ON_UNSUZ := 0.022
+const ILK_ON_UNSUZ := 0.012
 ## Köşe yumuşatma (sn): üç örnek
 const YUM := 0.009
 ## Uzak kamera: ünlü düzeyi çarpanı; u/ü'nün küçük halkası uzaktan bir pikselde kaybolmasın diye onun payı ayrı
@@ -86,7 +95,7 @@ const KISA_O := 0.012
 ## o/ö'nün yanındaki ünsüzde dudak yuvarlak ve aralık durur ("ko", "oy"): tavan en az, o'nun düzeyinin bu payı
 const T_YUV := 0.50
 ## u/ü'nün yanında da (yalnız ünsüzün tavanı bundan darsa): "cü", "ku" dudağın küçük halkasıyla söylenir
-const T_YUV_U := 0.85
+const T_YUV_U := 0.70
 ## Biçim pencereleri (yarı en, sn) ve baskınlık
 const P_GENEL := 0.046
 const P_YUV := 0.085
@@ -96,6 +105,8 @@ const BUZ_ON := 0.050
 const BUZ_P := 0.095
 ## Ardından ünsüz geliyorsa büzülme bu kadar sürer (sn): kısa ü, ç ile m arasında düz çizgi okunmasın
 const BUZ_SON := 0.030
+## Ardından gelen ç/ş/c dudağı zaten büzer ("üç"): büzülme o sesin bu payı kadar sürer
+const BUZ_SH := 0.7
 ## Kısa o/u'nun büzülme tepesi en az bu (30–50 ms'lik o düz dudakla geçmesin)
 const BUZ_TEPE := 0.90
 ## Büzülürken yanındaki ünsüzün (k t n s ç) düz biçiminin yuvarlağa geçen payı
@@ -110,7 +121,7 @@ const YAY := 0.34
 ## i ve e'de (aralık zaten küçük) daha belirgin: uzun i donuk durmasın
 const YAY_DAR := 0.46
 ## 140 ms'den uzun ünlüde yay derinleşir: "aa" altı kare aynı ağız durmasın
-const YAY_UZUN := 0.18
+const YAY_UZUN := 0.26
 
 const _SEKIL := {L.F: F_, L.YUV_O: O_, L.YUV_U: U_, L.GEN_E: E_, L.GEN_I: I_, L.ACIK: A_, L.ORTA: T_, L.DIS: S_}
 
@@ -215,6 +226,9 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 	yu.resize(n)
 	var se := PackedFloat32Array()
 	se.resize(n)
+	var uo := PackedFloat32Array()
+	uo.resize(n)
+	uo.fill(1.0)
 	for i in n:
 		var b := ts[i]
 		var s := _son(ts, i)
@@ -232,6 +246,8 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 		elif vs[i] == L.DIS:
 			var h := hr[i] if i < hr.size() else 0
 			d[i] = T_SH if h == 1 else (T_Y if h == 2 else T_DIS)
+			if h == 1:
+				uo[i] = UZUN_SH
 		elif vs[i] == L.F:
 			d[i] = T_F
 	for i in n:
@@ -296,6 +312,13 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			for j: int in [i - 1, i + 1]:
 				if j >= 0 and j < n and vs[j] in L.UNLU:
 					kom = maxf(kom, d[j])
+			var lf := _uzun(ts, i)
+			if lf > 0.0:
+				if i > 0 and vs[i - 1] in L.UNLU:
+					p[i] = minf(p[i] + lf * UZUN_KAY * (s - b - 0.11), 0.5 * (b + s))
+				if i + 1 < n and vs[i + 1] in L.UNLU:
+					q[i] = maxf(q[i] - lf * UZUN_KAY * (s - b - 0.11), 0.5 * (b + s))
+				q[i] = maxf(q[i], p[i])
 			if v != L.F:
 				d[i] = lerpf(maxf(T_KISA, d[i]), d[i], smoothstep(0.035, 0.065, s - b))
 			cv[i] = d[i] if kom <= 0.0 else minf(d[i], maxf(T_KOMSU * kom, 0.12))
@@ -305,6 +328,11 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 						cv[i] = maxf(cv[i], T_YUV * d[j] * (1.0 - 0.6 * se[i]))
 					elif j >= 0 and j < n and vs[j] == L.YUV_U:
 						yu[i] = T_YUV_U * d[j]
+			if v != L.F:
+				for j: int in [i - 1, i + 1]:
+					if j >= 0 and j < n and vs[j] in L.UNLU:
+						var kis := (1.0 - smoothstep(0.045, 0.080, _son(ts, j) - ts[j])) * (1.0 - smoothstep(0.070, 0.120, s - b))
+						cv[i] = maxf(cv[i], KISA_YAN * d[j] * kis * (1.0 - se[i]))
 			# iki ünlü arasındaki 20-40 ms'lik ünsüz ("ara", "ağa") ünlüyü bölmez: ağız yarıya iner, kapanıp yeniden açılmaz
 			if v != L.F and i > 0 and i + 1 < n and vs[i - 1] in L.UNLU and vs[i + 1] in L.UNLU:
 				cv[i] = maxf(cv[i], KISA_ARA * minf(d[i - 1], d[i + 1]) * (1.0 - smoothstep(0.022, 0.050, s - b)))
@@ -334,9 +362,14 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 				kk[sg + 1] = maxf(k, PATLA * ko)
 		if sl > 0 and vs[sl] != L.KAPALI and vs[sl - 1] == L.KAPALI and ts[sl + 1] - ts[sl] < 0.035:
 			ka[sl - 1] = maxf(ka[sl], PATLA * ko)
-	var y := {"d": d, "p": p, "q": q, "c": cv, "ka": ka, "kk": kk, "yu": yu, "se": se}
+	var y := {"d": d, "p": p, "q": q, "c": cv, "ka": ka, "kk": kk, "yu": yu, "se": se, "uo": uo}
 	c["yol3"] = y
 	return y
+
+
+## Uzun ünsüz payı (0 … 1)
+static func _uzun(ts: PackedFloat32Array, i: int) -> float:
+	return smoothstep(0.11, 0.18, _son(ts, i) - ts[i])
 
 
 ## 110 ms'den uzun ünsüzün ortasındaki yumuşak aralanma (başta ve sonda 0)
@@ -374,10 +407,17 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			var sus := j + 1 >= n or int(vs[j + 1]) == L.DINLENME      # söz bitince dudak yumuşak kapanır
 			if v in L.UNLU:
 				if sus:
-					s -= minf(SUS_ON, 0.4 * (s - b)) * smoothstep(0.06, 0.11, s - b)
+					s -= minf(SUS_ON + SUS_UZUN * clampf(s - b - 0.14, 0.0, 0.25), 0.4 * (s - b)) * smoothstep(0.06, 0.11, s - b)
 			else:
-				dz = maxf(dz, float(y["yu"][j]) * (1.0 + UZAK_U * uz)) + _uzun_orta(b, s, t, v, float(y["se"][j]), uz)
-			var uk := HIZ_AC * (b - t) if t < b else ((_sus_hiz(ts, j + 1) if sus else HIZ_KAP) * (t - s) if t > s else 0.0)
+				dz = maxf(dz, float(y["yu"][j]) * (1.0 + UZAK_U * uz)) + _uzun_orta(b, s, t, v, float(y["se"][j]), uz) * float(y["uo"][j])
+			var hk := HIZ_KAP
+			var ha := HIZ_AC
+			if v in L.UNLU:
+				if not sus and not (vs[j + 1] in L.UNLU) and vs[j + 1] != L.KAPALI:
+					hk *= 1.0 - UZUN_AGIR * _uzun(ts, j + 1)
+				if j > 0 and not (vs[j - 1] in L.UNLU) and vs[j - 1] != L.KAPALI and vs[j - 1] != L.DINLENME:
+					ha *= 1.0 - UZUN_AGIR * _uzun(ts, j - 1)
+			var uk := ha * (b - t) if t < b else ((_sus_hiz(ts, j + 1) if sus else hk) * (t - s) if t > s else 0.0)
 			tab = maxf(tab, dz - uk * kt)
 		var cv: float = y["c"][j]
 		if cv >= 0.0:
@@ -390,7 +430,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 			elif t > q:
 				x += HIZ_AC * float(y["ka"][j]) * kt2 * (t - q)
 			elif v != L.KAPALI and v != L.DINLENME:
-				x += _uzun_orta(ts[j], _son(ts, j), t, v, float(y["se"][j]), uz)
+				x += _uzun_orta(ts[j], _son(ts, j), t, v, float(y["se"][j]), uz) * float(y["uo"][j])
 			tav = minf(tav, x)
 			if v == L.KAPALI:
 				kap = minf(kap, x)
@@ -495,6 +535,9 @@ static func buzulme(c: Dictionary, t: float) -> float:
 			m += 1
 		if j + 1 < ts.size() and not (vs[j + 1] in L.UNLU) and vs[j + 1] != L.DINLENME:
 			bit += BUZ_SON
+			var hr: PackedByteArray = c.get("harf", PackedByteArray())
+			if j + 1 < hr.size() and hr[j + 1] == 1:
+				bit += BUZ_SH * (_son(ts, j + 1) - ts[j + 1])
 		var tepe := 2.0 * _bir(0.5 * (bit - bas + BUZ_ON) / BUZ_P) - 1.0
 		o += (_bir((bit - t) / BUZ_P) - _bir((bas - t - BUZ_ON) / BUZ_P)) * maxf(BUZ_TEPE / maxf(tepe, 0.05), 1.0)
 		j += 1
@@ -517,7 +560,10 @@ static func agirlik(c: Dictionary, ar: Array, t: float, uz := 0.0) -> PackedFloa
 		o[k] *= a
 	# uzun s/ş/t'nin orta aralanmasının kalanı çeneyle (e biçimi): şekil kendi ölçüsünün 1,5 katını aşmaz, donuk da durmaz
 	if a > 1.4 and g > x * a:
-		o[E_] += minf(g - x * a, 0.25) / float(ar[E_])
+		var kal := minf(g - x * a, 0.25)
+		var bp := clampf(o[SH_] / maxf(o[S_] + o[SH_] + o[T_], 0.001), 0.0, 1.0)      # ç/ş'de ağız yana açılmaz (sırıtma), büzük aralanır
+		o[E_] += kal * (1.0 - bp) / float(ar[E_])
+		o[O_] += kal * bp / float(ar[O_])
 	if yp > 0.0:
 		o[U_] += yp * 0.8
 		x = 0.0
