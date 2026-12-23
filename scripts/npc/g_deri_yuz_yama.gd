@@ -23,7 +23,8 @@ uniform float emission_energy = 0.0;
 uniform float agiz_ic = 1.0;
 uniform float agiz_dis = 1.0;
 uniform float uzak = 0.0;
-uniform float gunduz = 0.0;
+uniform float gunduz = 0.0;      // ortam ışığından: 1 aydınlık, 2 sur dibinin mavi gök ışığı (renk düzeltmesi buna bağlı)
+uniform float gunesli = 0.0;     // güneş altı payı (0–1), ışığın renginden bağımsız: koyu iç ve dudak gölgesi buna bağlı
 uniform vec3 uzak_dudak = vec3(0.95, 0.83, 0.81);
 uniform float ic_isik = 0.72;
 #ifdef IS_PI
@@ -46,8 +47,8 @@ uniform float ic_kat = 1.0;
 void fragment() {
 	// UV2.x: 2 dudak kırmızısı, 1 deri/bıyık, 0 ağız içi; UV2.y: diş payı
 	vec3 c = texture(texture_albedo, UV).rgb * albedo.rgb;
-	float gun = min(gunduz, 1.0);
-	float gunes = uzak * max(gunduz - 1.0, 0.0);      // açık hava güneşi: ten beyaza yanar, ağız açıklığı ancak daha koyu içle okunur
+	float gun = clamp(max(gunduz, gunesli * uzak), 0.0, 1.0);
+	float gunes = uzak * gunesli;      // açık hava güneşi: ten beyaza yanar, ağız açıklığı ancak daha koyu içle okunur
 	float ic = 1.0 - clamp(UV2.x, 0.0, 1.0);
 	float dis = clamp(UV2.y, 0.0, 1.0);
 	// diş gölgede sıcak koyulur (gri-zeytin değil)
@@ -68,6 +69,7 @@ void fragment() {
 	// güneş altında ağız içi yalnız mavi gökle aydınlanınca diş, sarı tenin yanında eflatun-gri bir çizgi kalıyordu
 	c *= mix(vec3(1.0), vec3(1.36, 1.14, 0.96), max(gunduz - 1.0, 0.0) * ic * (1.0 - uzak * (1.0 - dis)));
 	c *= vec3(1.0) + max(gunduz - 1.0, 0.0) * ic * dis * mix(vec3(0.22, 0.14, 0.0), vec3(0.72, 0.86, 0.66), uzak);
+	c *= 1.0 + 0.45 * max(gunesli - max(gunduz - 1.0, 0.0), 0.0) * uzak * ic * dis;      // sıcak ışıklı ordugâhta diş renk almadan açılır
 	// uzakta dudağın tenle sınırı okunsun: alt dudağın altında yumuşak gölge, üst dudağın üstünde ince ışık (yalnız ağız
 	// bölgesinin deri satırları; atlas düzeni tools/agiz35/boya.py B_AGIZ, satir_v)
 	if (UV.x < 0.64) {
@@ -492,7 +494,8 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)
-		(m as ShaderMaterial).set_shader_parameter("gunduz", gd)
+		(m as ShaderMaterial).set_shader_parameter("gunduz", gunduz(x))
+		(m as ShaderMaterial).set_shader_parameter("gunesli", maxf(gd - 1.0, 0.0))
 		# loş sahnede (otağ, gece) eksilen güneş payı yoktur: ağız içi ve diş yüzden parlak kalmasın
 		(m as ShaderMaterial).set_shader_parameter("ic_kat", lerpf(1.0, 1.30, smoothstep(0.20, 0.34, x)))
 		(m as ShaderMaterial).set_shader_parameter("agiz_ic", clampf(ic, 0.4, 2.0))
