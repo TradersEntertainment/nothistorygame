@@ -33,7 +33,7 @@ static func tuz() -> String:
 		var s := "G%d" % GDeri.SURUM
 		# G27: kavrama (parmak pozu, kalibrasyon, eşya modelleri) ve eşya kataloğu da (DÜZELTME 25)
 		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_pisir.gd",
-				"res://scripts/npc/kavrama.gd", "res://scripts/npc/g_ayak.gd", "res://scripts/npc/g_deri_kumas.gd",
+				"res://scripts/npc/kavrama.gd", "res://scripts/npc/kol_kalkan.gd", "res://scripts/npc/g_ayak.gd", "res://scripts/npc/g_deri_kumas.gd",
 				"res://scripts/npc/g_deri_durus.gd", "res://scripts/npc/g_deri_durus_veri.gd"]:
 			s += FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
 		s += GDeri.g37_anahtar()

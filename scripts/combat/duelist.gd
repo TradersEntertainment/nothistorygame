@@ -1810,9 +1810,23 @@ func _anim_tick(delta: float) -> void:
 				anim.play("Walk_Loop", clampf(_moving / 1.4, 0.6, 1.6))
 			elif (duel and target is Player and duel.blocking_visible_for(self)) \
 					or (target is Duelist and (target as Duelist).state == St.WINDUP and guard == (target as Duelist).dir):
-				anim.play("Sword_Block")
+				if body.rig.kalkan_modelde:
+					_siper_poz(delta)
+				else:
+					anim.play("Sword_Block")
 			else:
 				anim.play("Idle_Shield_Loop" if shield else "Sword_Idle")
+
+
+## Kalkanlı siper: "Sword_Block" kalkansız kılıç klibi (sol kol arkada, kılıç göğsün önünde çapraz, döngüde her 1,2 sn'de bir
+## çöküp kalkıyor); kalkanlı savunmacı kalkanı kaldırır, kılıcı geride bekletir: kalkan vuruşu klibinin kalkanın önde olduğu
+## bölümü (0,24-0,4 sn), hafifçe esneyerek (kalkan kolu: scripts/npc/kol_kalkan.gd "siper")
+var _siper_t := 0.0
+
+func _siper_poz(delta: float) -> void:
+	_siper_t += delta
+	anim.fade = 0.13
+	anim.scrub("Shield_OneShot", 0.32 + 0.08 * sin(_siper_t * 2.2))
 
 
 ## Kol pozları (oyuncunun gözünden: "sağ" = rakibin +X yanı, kılıç kolunun yanı).

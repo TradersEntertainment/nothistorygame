@@ -21,6 +21,7 @@ const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const KisiAo := preload("res://scripts/npc/kisi_ao.gd")
 const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
+const KolKalkan := preload("res://scripts/npc/kol_kalkan.gd")
 ## G31 yüz (konuşma, ifade, göz kırpma): çalışma kodu ayrı dosyada; burada yalnız kancalar
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
 const Kumas43 := preload("res://scripts/npc/g_deri_kumas.gd")
@@ -564,6 +565,8 @@ func geri_al() -> void:
 		_ayna_n.scale.x = 1.0          # model kalktı: bebek kendi (eski) yönünde
 		_ayna_d = 0
 	rig.model_kol = false
+	rig.kalkan_modelde = false
+	_kk = null
 	var tk = kisi.get("_tucked")
 	if tk is Node3D and is_instance_valid(tk) and (tk as Node3D).has_meta("gd_koltuk"):
 		(tk as Node3D).transform = (tk as Node3D).get_meta("gd_koltuk")
@@ -610,6 +613,12 @@ func poz_aktar() -> void:
 	_rest_yazildi = false
 	_zorla = true
 	_son()
+	if _kk == null:      # pişirmede tek yazım var ve kalkanın modeli onun içinde takılıyor: kol kalkanı ardından
+		_kk = KolKalkan.yokla(self, null)
+		if _kk != null:
+			_aynasiz(true)
+			_kk.uygula()
+			_aynasiz(false)
 	_zorla = false
 	skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
 
@@ -7374,7 +7383,9 @@ func _son_ic() -> void:
 	var wk := smoothstep(0.0, 1.0, _w2k) if _GECIS else w
 	var kol_ayri := w <= 0.0 and wk > 0.0
 	# Katman 2'de pivotlar (ve eşyalar) son yazımdan beri kıpırdamadıysa kemikler zaten doğru: hesap yok
-	if w >= 1.0 and absf(_imza - _son_imza) < 1e-6 and not _ilk_yazim and _wa <= 0.0 and not _bk_suruyor() and not _bbk_canli():
+	_kk = KolKalkan.yokla(self, _kk)      # koldaki kalkan modelin kolunda (kol_kalkan.gd)
+	if w >= 1.0 and absf(_imza - _son_imza) < 1e-6 and not _ilk_yazim and _wa <= 0.0 and not _bk_suruyor() and not _bbk_canli() \
+			and (_kk == null or not _kk.canli()):
 		_goster_yapistir()
 		_yen_atla()
 		if not _etek43.is_empty():
@@ -7494,6 +7505,9 @@ func _son_ic() -> void:
 	for z: Dictionary in _zincir:
 		if z["tur"] == "bacak" and (_wa >= 1.0 or kol_ayri):
 			continue      # G34: bacak aşağıda (_ayak34_uygula) animasyondan + ayak kilidinden; W19 K1: kol ayrıyken katman 1'de yazıldı
+		if _kk != null and z["yan"] == "l" and z["tur"] == "kol" and _kk.surer():
+			_bk.erase("l")
+			continue      # kalkanı taşıyan kol: bütün yazımlardan sonra (_guncelle) kol_kalkan.gd
 		var piv: Array = z["piv"]
 		var d: Array = z["d"]
 		var r0: Quaternion = (piv[0] as Node3D).quaternion.normalized()
@@ -12928,6 +12942,8 @@ func _etek43_atla() -> void:
 
 
 func _guncelle() -> void:
+	if _kk != null:
+		_kk.uygula()
 	if not _dirsek.is_empty():
 		_dirsek_don()
 	# W19 adım 18: yen sarkıtma kol pozunun son hâliyle, iskelet güncellenmeden önce
@@ -13796,6 +13812,8 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 	var b: Dictionary = z.get("kv_b", {})
 	if b.is_empty():
 		return []
+	if _kk != null and z["yan"] == "l" and _kk.acik():
+		return []      # kalkanın tutamağı kolla gelir (kol_kalkan.gd)
 	var n := el.get_child_count()
 	if z.get("kv_n", -1) != n:
 		z["kv_n"] = n
@@ -15245,6 +15263,8 @@ static func _izdusum_ici(q: Vector3, k: AABB, li: int, mi: int) -> bool:
 ## Gösterilen yaprak elin son tutuşundaki yerinde (el kemiğine göre): bebeğin dirseği kıpırdasa da model o karede
 ## güncellenmese de
 func _goster_yapistir() -> void:
+	if _kk != null:
+		_kk.yapis()
 	for z: Dictionary in _zincir:
 		if z["tur"] != "kol" or not z.has("gy_m"):
 			continue
@@ -17331,6 +17351,8 @@ const KALKAN_EGIM := 0.2          # kalkanın öne eğimi (rad)
 const KALKAN_EL_YAN := 0.6        # iki elde el, kalkan yarıçapının bu oranında yanda
 const KALKAN_HUCRE := 0.025       # alt yüz ızgarası (kalkanın yerel biriminde)
 const KALKAN_ARA := 12            # kalkışın iki hesabı arası en çok (kare; en seyrek kişi 10)
+var _kk = null                    # koldaki kalkanın sürücüsü (kol_kalkan.gd) ya da null
+var _kk_ust: Array = []           # başın üstündeki kalkanın son yeri [düğüm, iskelet uzayında dönüşüm]
 var _kalkan_tut: Array = []       # bu karede [kalkan düğümü, ızgara, baş üstü boşluğu (m)] ya da boş
 
 
@@ -17382,6 +17404,7 @@ func _kalkan_yerlestir() -> void:
 			hx = (gx * (n.get_meta("kalkan_x0") as Transform3D)).interpolate_with(hx, kw)
 			hx.origin += ileri * KALKAN_YAY * sc * sin(PI * kw)      # başın önünden dolanır (içinden geçiyordu)
 	n.global_transform = hx
+	_kk_ust = [n, gx.affine_inverse() * hx]      # ön kola inerken buradan kayar (kol_kalkan.gd)
 	_kalkan_tut = [n, iz, (n.global_transform * L - T).dot(Vector3.UP)]
 
 
@@ -17397,7 +17420,7 @@ func _kalkan_izgara(n: Node3D) -> Dictionary:
 	var ucg := PackedVector3Array()
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
-		if mi.mesh == null or not mi.is_visible_in_tree():
+		if mi.mesh == null or not mi.is_visible_in_tree() or mi.name == &"KalkanKayis":
 			continue
 		var xf := ters * mi.global_transform
 		for si in mi.mesh.get_surface_count():
@@ -17424,7 +17447,8 @@ func _kalkan_izgara(n: Node3D) -> Dictionary:
 		nt += cr * signf(cr.z) if absf(cr.z) > 1e-9 else Vector3.ZERO
 	if nt.length() < 1e-9 or nt.normalized().z < 0.5:
 		nt = Vector3.BACK
-	var duz := Basis(Quaternion(nt.normalized(), Vector3.BACK))
+	var don := KolKalkan.ceyrek(n)      # Osmanlı kalkanı kolda çeyrek dönük (kulpu yatay modellenmiş): başın üstünde de öyle, kalkarken dönmez
+	var duz := Basis(Vector3.BACK, don) * Basis(Quaternion(nt.normalized(), Vector3.BACK))
 	var alt := {}
 	var mn := Vector3(INF, INF, INF)
 	var mx := -mn
@@ -17443,7 +17467,7 @@ func _kalkan_izgara(n: Node3D) -> Dictionary:
 					alt[k] = p.z
 	var c0 := (mn + mx) * 0.5
 	var R := maxf(mx.x - mn.x, mx.y - mn.y) * 0.5
-	var iz := {"alt": alt, "cx": c0.x, "cy": c0.y, "R": R, "duz": duz, "mn": mn, "mx": mx}
+	var iz := {"alt": alt, "cx": c0.x, "cy": c0.y, "R": R, "duz": duz, "don": don, "mn": mn, "mx": mx}
 	iz["z_orta"] = _kalkan_alt(iz, Vector2(c0.x, c0.y), R * 0.35)
 	if float(iz["z_orta"]) == INF:
 		iz["z_orta"] = mn.z
