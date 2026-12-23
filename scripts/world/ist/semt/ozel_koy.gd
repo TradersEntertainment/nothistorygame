@@ -4,6 +4,7 @@ extends RefCounted
 ## Kıyı çizgisi düz sayılmaz: her u'da araziden aranır. Hiçbir çarpışma kurulmaz (oyuncu bu köylere varamaz; en yakını 140 m).
 const S3 := preload("res://scripts/world/ist/semt/ozel_s3.gd")
 const Veri := preload("res://scripts/world/ist/semt/ozel_koy_veri.gd")
+const EV_EK := preload("res://scripts/world/ist/semt/ozel_koy_ev.gd")
 const ZEMIN := preload("res://scripts/world/ist/semt/ozel_koy_zemin.gdshader")
 static var _zm: ShaderMaterial
 static var olcum := {}          # ad → {ev, atlanan, havada, gomuk, ucgen, ms}
@@ -86,6 +87,7 @@ static func koy(ana: Node3D, ad: String) -> Node3D:
 	var ol := {"ev": 0, "atlanan": 0, "havada": 0, "gomuk": 0}
 	olcum[ad] = ol
 	_zemin(kok, c, d)
+	_duvarlar(kok, c, d)
 	_evler(kok, c, d, rng, ol)
 	for q: Array in d.get("yapi", []):
 		_yapi(kok, c, q)
@@ -155,11 +157,14 @@ static func _evler(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGene
 					ol["atlanan"] += 1
 					continue
 				konan.append([p, r])
-				var yer_y := hi + 0.05
+				# yamaca oturur: arkası gömülür, önü taş kaideye biner (tek katlının saçağı toprağa girmesin diye arka gömü en çok 1,9 m)
+				var yer_y := maxf(lo + (hi - lo) * 0.45, hi - 1.9) + 0.05
 				if not K.has(ad):
 					K[ad] = [[], []]
 				K[ad][0].append(Transform3D(B, Vector3(p.x, yer_y, p.y)))
-				K[ad][1].append(Color(tn, 0, 0, 0))
+				var dt: Array = d.get("duvar", [0])
+				var sz := 1.0 if rng.randf() < float(d.get("saz", 0.0)) else 0.0
+				K[ad][1].append(Color(maxf(tn, 0.01), float(dt[rng.randi() % dt.size()]) / 8.0, sz, 2.9 / 8.0))
 				ol["ev"] += 1
 				# taş kaide: yamaçta kalan boşluk (evin ayak izi kadar, en alçak köşenin altına iner)
 				if yer_y - lo > 0.12:
@@ -168,9 +173,19 @@ static func _evler(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGene
 					kaide.append(Transform3D(kb, Vector3(p.x + m.x, lo - 0.5, p.y + m.z)))
 			t += en * 0.5 + float(s[4]) * rng.randf_range(0.6, 1.5)
 	for ad: String in K:
-		S3.coklu(kok, "Ev_" + ad, S3.k().call("ag", ad, 2), K[ad][0], [], K[ad][1], 0.0, 0.0, true)
+		var m: Mesh = S3.k().call("ag", ad, 2)
+		var mi: MultiMeshInstance3D = S3.coklu(kok, "Ev_" + ad, m, K[ad][0], [], K[ad][1], 0.0, 0.0, true)
+		mi.material_override = _ev_mal(m)
 	if not kaide.is_empty():
-		S3.coklu(kok, "Kaide", _kaide_ag(), kaide, [], [], 0.0, 0.0, true)
+		S3.coklu(kok, "Kaide", _kaide_ag(), kaide, [], [], 0.0, 0.0, true).material_override = _ev_mal(S3.k().call("ag", tur[0], 2))
+
+
+## Köy evi malzemesi: ortak kitin malzemesi + ozel_koy_ev.gd eki (ışık, doku ve poz kitle aynı kalır; yeni doku yok)
+static var _em: ShaderMaterial
+static func _ev_mal(m: Mesh) -> ShaderMaterial:
+	if _em == null:
+		_em = EV_EK.turet(m.surface_get_material(0) as ShaderMaterial)
+	return _em
 
 
 ## Taban yüzü y 0'da birim kaide (üst yüzü yok: ev örter); taş sırası köşe rengiyle okunur
@@ -178,28 +193,98 @@ static var _ka: ArrayMesh
 static func _kaide_ag() -> ArrayMesh:
 	if _ka != null:
 		return _ka
+	var st := _st()
+	var ks := [Vector3(-0.5, 0, -0.5), Vector3(0.5, 0, -0.5), Vector3(0.5, 0, 0.5), Vector3(-0.5, 0, 0.5)]
+	for i in 4:
+		_dik(st, ks[i], ks[(i + 1) % 4], 0.0, 0.0, 1.0, 1.0, Color(0.92, 0.90, 0.86), 0.5)
+	_ka = st.commit()
+	return _ka
+
+
+static func _st() -> SurfaceTool:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ks := [Vector3(-0.5, 0, -0.5), Vector3(0.5, 0, -0.5), Vector3(0.5, 0, 0.5), Vector3(-0.5, 0, 0.5)]
-	var renk := [Color(0.20, 0.17, 0.13), Color(0.30, 0.26, 0.20), Color(0.36, 0.31, 0.24)]
-	for i in 4:
-		var a: Vector3 = ks[i]
-		var b: Vector3 = ks[(i + 1) % 4]
-		var n := (a + b).normalized()
-		for j in 2:
-			var y0 := j * 0.5
-			var y1 := y0 + 0.5
-			for q: Array in [[a, y0], [b, y1], [b, y0], [a, y0], [a, y1], [b, y1]]:
-				st.set_normal(n)
-				st.set_color(renk[roundi(float(q[1]) * 2.0)])
-				st.add_vertex((q[0] as Vector3) + Vector3.UP * float(q[1]))
-	_ka = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.roughness = 1.0
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_ka.surface_set_material(0, m)
-	return _ka
+	st.set_custom_format(0, SurfaceTool.CUSTOM_R_FLOAT)
+	return st
+
+
+## Taş yüz köşesi: kitin köşe düzeni (CUSTOM0 = katman 31 · palet 1: ozel_koy_ev.gd'nin "taş yüz" işareti; COLOR gök/yer payı; UV taşın rengi r, g)
+static func _kose(st: SurfaceTool, n: Vector3, renk: Color, p: Vector3) -> void:
+	st.set_custom(0, Color(31.0 + 32.0, 0, 0, 0))
+	st.set_normal(n)
+	st.set_color(Color(0.95, 0.05, 0.1, 0.5) if n.y > 0.5 else Color(0.5, 0.45, 0.15, 0.5))
+	st.set_uv(Vector2(renk.r, renk.g))
+	st.set_uv2(Vector2(0.44, 0.81))
+	st.set_tangent(Plane(1, 0, 0, 1))
+	st.add_vertex(p)
+
+
+## a → b boyunca dik yüz; ön yüzü (b − a) × yukarı'nın tersi: dışarıdan bakınca a solda kalır. koyu: alt kenarın çarpanı
+static func _dik(st: SurfaceTool, a: Vector3, b: Vector3, ya0: float, yb0: float, ya1: float, yb1: float, renk: Color, koyu: float) -> void:
+	var n := (b - a).cross(Vector3.UP).normalized() * -1.0
+	var P := [Vector3(a.x, ya0, a.z), Vector3(b.x, yb0, b.z), Vector3(b.x, yb1, b.z), Vector3(a.x, ya1, a.z)]
+	var S := [0, 2, 1, 0, 3, 2]
+	if (P[S[2]] - P[S[0]]).cross(P[S[1]] - P[S[0]]).dot(n) < 0.0:
+		S = [0, 1, 2, 0, 2, 3]
+	for i: int in S:
+		_kose(st, n, renk * koyu if i < 2 else renk, P[i])
+
+
+## Kuru taş ve bahçe duvarları, taraça yüzleri. d["duvarlar"]: [[yükseklik, renk, [u, v], [u, v], …]]; taraçalar "yer"deki "set"lerden
+static func _duvarlar(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
+	var st := _st()
+	var n := 0
+	for q: Array in d.get("yer", []):
+		if q[0] != "set":
+			continue
+		var u: float = q[1]
+		while u < float(q[2]) - 0.1:
+			var u1 := minf(u + 3.0, q[2])
+			var a := c.yer(u, float(q[3]) - 0.4)
+			var b := c.yer(u1, float(q[3]) - 0.4)
+			var ta := c.yer(u, q[4])
+			var tb := c.yer(u1, q[4])
+			var ya := IstGeo.h(a.x, a.y)
+			var yb := IstGeo.h(b.x, b.y)
+			var ha := maxf(IstGeo.h(ta.x, ta.y), ya) + 0.35
+			var hb := maxf(IstGeo.h(tb.x, tb.y), yb) + 0.35
+			# yüz denize bakar: +u, −v'nin solunda ya da sağında kalır; ikisi de çizilir (arka yüz toprağın içinde)
+			_dik(st, Vector3(b.x, 0, b.y), Vector3(a.x, 0, a.y), yb - 0.4, ya - 0.4, hb, ha, Color(q[5]) if q.size() > 5 else Color(0.95, 0.92, 0.86), 0.7)
+			_dik(st, Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), ya - 0.4, yb - 0.4, ha, hb, Color(q[5]) if q.size() > 5 else Color(0.95, 0.92, 0.86), 0.7)
+			n += 1
+			u = u1
+	for q: Array in d.get("duvarlar", []):
+		for i in range(2, q.size() - 1):
+			var A := Vector2(q[i][0], q[i][1])
+			var B := Vector2(q[i + 1][0], q[i + 1][1])
+			var ad := maxi(int(A.distance_to(B) / 4.0), 1)
+			for j in ad:
+				var a := c.yer(lerpf(A.x, B.x, j / float(ad)), lerpf(A.y, B.y, j / float(ad)))
+				var b := c.yer(lerpf(A.x, B.x, (j + 1) / float(ad)), lerpf(A.y, B.y, (j + 1) / float(ad)))
+				var ya := IstGeo.h(a.x, a.y)
+				var yb := IstGeo.h(b.x, b.y)
+				if ya < 0.3 or yb < 0.3:
+					continue
+				var y := (b - a).orthogonal().normalized() * 0.28
+				var h := float(q[0])
+				var a3 := Vector3(a.x + y.x, 0, a.y + y.y)
+				var b3 := Vector3(b.x + y.x, 0, b.y + y.y)
+				var a4 := Vector3(a.x - y.x, 0, a.y - y.y)
+				var b4 := Vector3(b.x - y.x, 0, b.y - y.y)
+				_dik(st, a3, b3, ya - 0.3, yb - 0.3, ya + h, yb + h, Color(q[1]), 0.7)
+				_dik(st, b4, a4, yb - 0.3, ya - 0.3, yb + h, ya + h, Color(q[1]), 0.7)
+				_dik(st, b3, a3, yb - 0.3, ya - 0.3, yb + h, ya + h, Color(q[1]), 0.7)
+				_dik(st, a4, b4, ya - 0.3, yb - 0.3, ya + h, yb + h, Color(q[1]), 0.7)
+				for p: Vector3 in [a3 + Vector3.UP * (ya + h), b3 + Vector3.UP * (yb + h), b4 + Vector3.UP * (yb + h), a3 + Vector3.UP * (ya + h), b4 + Vector3.UP * (yb + h), a4 + Vector3.UP * (ya + h)]:
+					_kose(st, Vector3.UP, Color(q[1]), p)
+				n += 1
+	if n == 0:
+		return
+	var mi := MeshInstance3D.new()
+	mi.name = "Duvar"
+	mi.mesh = st.commit()
+	mi.material_override = _ev_mal(S3.k().call("ag", "ev_9_sira", 2))
+	kok.add_child(mi)
 
 
 # ---------------------------------------------------------------- tek yapı, ağaç
