@@ -223,6 +223,7 @@ def toprak():
                 h = l*q*(1-0.30*yat*q); u = l*yat*q*q*0.9
                 for s_ in ((-1,1) if q < 1 else (0,)): OV.append((px+dx*u-dz*e*w*s_,y-0.01+h,pz+dz*u+dx*e*w*s_)); OC.append((k,t,0.)); ON.append((dx*0.35,0.9,dz*0.35))
             OF.extend([(n,n+1,n+2),(n+1,n+3,n+2),(n+2,n+3,n+4)])
+    KY = 1.      # küreğin ağzı yerel +z yönünde
     for ku,p,x,y,z,ry,rx,rz,s_ in YR.L:
         if y > 0.2 and p != "Direk": continue
         a = math.radians(ry)
@@ -230,12 +231,15 @@ def toprak():
             on = abs(x) < 12.5; halka(x,z,0.62*s_,r.uniform(0.22,0.32) if on else r.uniform(0.15,0.24),r.uniform(0.50,0.72) if on else r.uniform(0.42,0.60),18 if on else 11,kat=4 if on else 3,tn=0.72,ac=0.62)
             for i in range(5 if on else 2): b = r.uniform(0,6.28) if not on else r.uniform(0.2,2.9); q = r.uniform(0.70,1.15); tas(x+(math.cos(b)*q if on else -math.copysign(1,x)*abs(math.sin(b))*q),z+(math.sin(b)*q if on else math.cos(b)*q),r.uniform(0.035,0.10))
             for i in range(2): b = r.uniform(0.1,3.0); q = r.uniform(0.62,0.95); ot(x+(math.cos(b)*q if on else -math.copysign(1,x)*math.sin(b)*q),z+(math.sin(b)*q if on else math.cos(b)*q),r.uniform(0.14,0.27))
-        elif p[:5] == "Torba" and y < 0.05: halka(x,z,0.31,0.045,0.17,10,0.17,a,3)
-        elif p in ("FiciSade","FiciKapali","FiciAcik","SuFicisi","Kup"): halka(x,z,0.235 if p[0] == "F" else 0.27,0.045,0.20,11,kat=3)
+        elif p[:5] == "Torba" and y < 0.05: halka(x,z,0.31,0.065,0.20,10,0.17,a,3)
+        elif p in ("FiciSade","FiciKapali","FiciAcik","SuFicisi","Kup"): halka(x,z,0.235 if p[0] == "F" else 0.27,0.075,0.24,12,kat=3)
         elif p == "GulleYatagi":
-            halka(x,z,0.80,0.050,0.30,22,1.12,a,3)
+            halka(x,z,0.80,0.095,0.36,24,1.12,a,3)
             for i in range(9): b = r.uniform(0,6.28); tas(x+math.cos(b)*r.uniform(1.0,1.3),z+math.sin(b)*r.uniform(1.3,1.6),r.uniform(0.02,0.05))
-        elif p == "Kova": halka(x,z,0.135,0.018,0.08,9,kat=3)
+        elif p == "Kova": halka(x,z,0.135,0.040,0.13,10,kat=3)
+        elif p == "HalatYer": halka(x,z,0.44,0.045,0.24,18,kat=3,ic=0.05)
+        elif p == "KurekYer" and y < 0.05: halka(x+0.50*math.sin(a)*KY,z+0.50*math.cos(a)*KY,0.15,0.040,0.13,10,0.20,a,3); halka(x-0.35*math.sin(a)*KY,z-0.35*math.cos(a)*KY,0.05,0.030,0.10,10,0.30,a,3)
+        elif p == "Tomruk" and y < 0.2: halka(x,z,0.10,0.070,0.22,16,0.80,a,3)
         elif p in ("Mesale","Direk") or p[:8] == "CitKazik":
             b_ = 1.0 if p == "Mesale" else (1.25 if p == "Direk" else 0.8); halka(x,z,0.055*b_,0.10*b_,0.20*b_,10,kat=3,ic=0.03)
             for i in range(5 if p[0] != "C" else 3): b = i*6.28/5+r.uniform(-.4,.4); q = r.uniform(0.11,0.19)*b_; tas(x+math.cos(b)*q,z+math.sin(b)*q,r.uniform(0.035,0.075)*b_)
@@ -285,7 +289,7 @@ def toprak():
     M = ot_harita(); n_ = M.shape[0]; say = 0
     for i in range(9000):
         x = r.uniform(-13.0,13.0); z = r.uniform(-6.4,14.0); p_ = M[min(n_-1,int((z-Z0)/S*n_)),min(n_-1,int((x-X0)/S*n_))]
-        if r.random() > p_**1.5 or say > 950: continue
+        if r.random() > p_**1.5 or say > 900: continue
         say += 1; y = yer(x,z); kuru = r.random()**2
         for k_ in range(8):
             a = r.uniform(0,6.28); l = r.uniform(0.045,0.13)*(0.6+0.6*p_); e = r.uniform(0.007,0.012); yat = r.uniform(0.2,0.8); px,pz = x+r.gauss(0,.07),z+r.gauss(0,.07); dx,dz = math.cos(a),math.sin(a); n = len(OV); t = min(1,max(0,kuru+r.uniform(-.2,.2)))

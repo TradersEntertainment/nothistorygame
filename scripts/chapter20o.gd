@@ -32,6 +32,7 @@ var gun: Node3D
 var player: Player
 var hud: Hud
 var urban: Person
+var _falya: Marker3D                 # topun kuyruğu: usta işi olmayınca oraya bakar
 var crew: Array[Soldier] = []
 var drill: GunDrill
 var gun_crew: CannonCrew
@@ -106,9 +107,12 @@ func _ready() -> void:
 	# Urban topun kuyruğunun sağında: oyuncunun ilk bakışında namlu araya girmesin
 	urban.position = gun.position + Vector3(4.8, 0, 4.4)
 	add_child(urban)
-	urban.look_target = player
+	_falya = Marker3D.new()
+	add_child(_falya)
+	_falya.global_position = gun.position + Vector3(0, 1.7, 5.2)
+	_usta_bak(false)
 	# Balyozuna yaslanmış: baş yerde, iki eli sapında (az önce kamaları sıkıyordu)
-	BATARYA.balyoz(urban.give_tool("handspike", {"aim": Vector3(0.10, 0.0, 0.48)}))
+	BATARYA.balyoz(urban.give_tool("handspike", {"aim": Vector3(0.10, 0.0, 0.54)}))
 	_build_tally()
 	# Önceki hücumlardan kalanlar: hendekte ve sur dibinde yatan azaplar, düşmüş hasır kalkanlar
 	var lanes: Array = [[Vector3(-26.0, 0, 27.5), Vector3(26.0, 0, 27.5), 5.0], [Vector3(-24.0, 0, 17.9), Vector3(24.0, 0, 17.9), 0.6]]
@@ -126,17 +130,16 @@ func _ready() -> void:
 		bx.populate(lane[0], lane[1], lane[2], 0, 5, 0, 2020 + int(lane[0].z))
 	for i in 4:
 		var s := Soldier.new([Color("b3262d"), Color("6a4a3a"), Color("2f5fa8"), Color("8a6a4a")][i], "stand", "bork" if i % 2 == 0 else "turban")
-		# Topçular iş başında: fıçıdan barut kepçeleyen, harbiye dayanıp soluklanan, gülle yatağında manivelacı, fitili tutan
-		s.position = gun.position + Vector3([-4.99, -7.35, 6.35, 7.6][i], 0, [2.03, 1.05, -0.55, -1.35][i])
-		s.rotation.y = deg_to_rad([84.0, 62.0, -90.0, -58.0][i])
+		# Topçular iş başında: fıçıdan barut kepçeleyen, harbiye dayanıp soluklanan, gülle yatağında iki manivelacı
+		s.position = gun.position + Vector3([-4.99, -7.35, 6.35, 4.70][i], 0, [2.03, 1.05, -0.55, -2.42][i])
+		s.rotation.y = deg_to_rad([84.0, 62.0, -90.0, 14.0][i])
 		add_child(s)
 		crew.append(s)
 	crew[0].give_tool("ladle", {"aim": Vector3(0.05, 0.70, 0.82)})
 	crew[1].give_tool("rammer", {"aim": Vector3(-0.30, 0.0, 0.52)})
 	crew[2].give_tool("handspike", {"aim": gun.position + Vector3(5.46, 0.16, -0.50), "aim_world": true})
-	crew[3].equip("torch")
-	crew[1].look_target = crew[0]          # ikişer ikişer işte: biri kepçelerken öbürü harbiyle bekler; biri gülleyi kaldırırken öbürü yol gösterir
-	crew[3].look_target = crew[2]
+	crew[3].give_tool("handspike", {"aim": gun.position + Vector3(4.95, 0.16, -1.53), "aim_world": true})
+	crew[1].look_target = crew[0]          # ikişer ikişer işte: biri kepçelerken öbürü harbiyle bekler; öbür ikisi iki yandan manivelayla gülle söküyor
 	# Topun çevresi boş kalmasın: iki yanda (setle topçu ordugâhı arasında) sancaklı bölükler, halat çitin ardında
 	# topu seyreden askerler, karşıda surlarda Bizans nöbetçileri (uzak)
 	for spec in [[Vector3(-40.0, 0, 123.0), Color("b3262d"), Color("2e6a3a")], [Vector3(-22.0, 0, 124.0), Color("2f5fa8"), Color("b3262d")],
@@ -181,6 +184,7 @@ func _run() -> void:
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)
 	await hud.say("SPK_NIHAT", "D20O_N_01")
+	_usta_bak(true)
 	await hud.say("SPK_URBAN", "D20O_U_01")
 	await hud.say("SPK_TOLGA", "D20O_T_01")
 	await hud.say("SPK_URBAN", "D20O_U_02")
@@ -191,6 +195,7 @@ func _run() -> void:
 	await _gun_history()
 	for shot in SHOTS:
 		phase = "drill"
+		_usta_bak(false)
 		player.global_position = gun.position + Vector3(3.0, 0.05, 6.0)
 		player.face(sur.gedik() + Vector3(0, 4.0, 0))
 		hud.set_objective(tr("UI_OBJ20O_LOAD") % [shot + 1, SHOTS])
@@ -201,6 +206,7 @@ func _run() -> void:
 			await get_tree().process_frame
 		if GameState.autotest and wide:
 			_acc = 0.2
+		_usta_bak(true)
 		hud.set_objective("")
 		await _fire()
 		if shot < SHOTS - 1:
@@ -209,6 +215,12 @@ func _run() -> void:
 	# Gece yarısı hücumu (7 Mayıs gecesi azaplar gediğe yüklendi): Bölüm 20'nin Osmanlı aynası
 	await _assault()
 	await _end_chapter()
+
+
+## Usta konuşurken oyuncuya döner; doldurma sürerken gözü topundadır
+func _usta_bak(oyuncuya: bool) -> void:
+	if is_instance_valid(urban):
+		urban.look_target = player if oyuncuya else _falya
 
 
 ## Urban'ın topu: elle doldurma ve nişan (CannonCrew). Barut fıçıları ve gülle yığını topun yanında.
