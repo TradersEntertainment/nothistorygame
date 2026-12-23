@@ -4,6 +4,7 @@ extends RefCounted
 ## inişi Jaw kemiğinden gelir. Malzeme: yamanın kendi dokusu, yüzün toon ışığıyla aynı ayar; ağız içi ve diş aydınlığı
 ## şekle göre (IC / DIS). Yamalı modelde eski uzak-ağız gölgelendiricisi (g_deri_yuz.gd uzak_malz) kullanılmaz.
 
+const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const Veri := preload("res://scripts/npc/g_deri_yuz_yama_veri.gd")
 const DUGUM := "Agiz35"
 ## Şekil sıraları (Veri.SIRA ile aynı; tests/_agiz35/sinama.gd denetler)
@@ -25,6 +26,13 @@ uniform float uzak = 0.0;
 uniform float gunduz = 0.0;
 uniform vec3 uzak_dudak = vec3(0.96, 0.86, 0.84);
 uniform float ic_isik = 0.72;
+#ifdef IS_PI
+// G36 ışığı (scripts/level/isik.gd bu kodu yeniden yazar): diş ve dil de ten gibi aydınlanır (gölge dolgusu, ışığın yumuşak
+// yayılması, ıslak parıltı); kumaş sayılınca gök ışığında gri-mavi kalıyordu. Koyu boşluk ten sayılmaz: gölge dolgusu
+// koyu renge çok verir, boğaz süt rengi oluyordu
+float yama_ten(vec3 c, bool k) { return is_tenmi(c, k); }
+#define is_tenmi(a, b) max(yama_ten(a, b) * (1.0 - ic), ic * smoothstep(0.30, 0.52, dot(a, vec3(0.30, 0.59, 0.11))))
+#endif
 
 void fragment() {
 	// UV2.x: 2 dudak kırmızısı, 1 deri/bıyık, 0 ağız içi; UV2.y: diş payı
@@ -34,7 +42,7 @@ void fragment() {
 	float ic = 1.0 - clamp(UV2.x, 0.0, 1.0);
 	float dis = clamp(UV2.y, 0.0, 1.0);
 	// diş gölgede sıcak koyulur (gri-zeytin değil)
-	vec3 dg = pow(vec3(clamp(agiz_dis, 0.05, 1.0)), mix(vec3(0.98, 1.06, 1.18), vec3(0.72, 1.24, 1.34), uzak));      // uzakta dudak arası gölgesi kızıl
+	vec3 dg = pow(vec3(clamp(agiz_dis, 0.05, 1.0)), mix(vec3(0.62, 0.68, 0.76), vec3(0.80, 1.08, 1.16), uzak));      // uzakta dudak arası gölgesi hafif kızıl
 	c *= mix(vec3(1.0), mix(vec3(agiz_ic), dg, dis), ic);
 	// uzakta dudak 2–3 piksel: açıklığı tenin 0,80–0,85'ine çıkar, doygunluğu artmaz; koyu dudak ağız oyuğuyla birleşip leke
 	// okunuyordu (G35 ek 2). Tenden rengiyle ayrılır (parlak ışıkta da). Yakında hafifçe koyulur.
@@ -47,7 +55,7 @@ void fragment() {
 	// uzakta dil ve iç yüz doygun kırmızı leke okunmasın
 	c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))) * vec3(1.16, 0.95, 0.88), 0.30 * ic * (1.0 - dis) * mix(0.4, 1.0, uzak));
 	// uzakta diş bandı, alt dudaktan belirgin açık ve sarısız okunur (en çok yanağın aydınlığı: tests/_agiz35/parlak.py)
-	c *= vec3(1.0) + uzak * ic * dis * vec3(0.17, 0.21, 0.31);
+	c *= vec3(1.0) + uzak * ic * dis * vec3(0.34, 0.38, 0.43);
 	// uzakta dudağın tenle sınırı okunsun: alt dudağın altında yumuşak gölge, üst dudağın üstünde ince ışık (yalnız ağız
 	// bölgesinin deri satırları; atlas düzeni tools/agiz35/boya.py B_AGIZ, satir_v)
 	if (UV.x < 0.64) {
@@ -63,7 +71,9 @@ void fragment() {
 		c *= 1.0 + 0.12 * uzak * exp(-pow((a.y - 0.56) / 0.07, 2.0)) * smoothstep(0.45, 0.95, orta) * step(0.5, a.x);
 		c *= vec3(1.0) - vec3(0.26, 0.29, 0.30) * golge * uzak + vec3(-0.05, -0.045, -0.04) * isik * uzak;
 	}
-	ALBEDO = c * mix(1.0, ic_isik, ic);
+	// yakında diş, yanağın aydınlığına yakın kırık beyaz (yeni ışıkta sarı-haki kalıyordu)
+	c *= mix(vec3(1.0), vec3(0.985, 1.015, 1.06), ic * dis * (1.0 - uzak));
+	ALBEDO = c * mix(1.0, mix(ic_isik, 0.87, dis), ic);
 	METALLIC = 0.0;
 	SPECULAR = specular * smoothstep(0.7, 1.0, UV2.x);
 	ROUGHNESS = roughness;
@@ -84,7 +94,7 @@ static func mi_mi(n: Node) -> bool:
 static func malzeme(bm: BaseMaterial3D) -> ShaderMaterial:
 	if _sh == null:
 		_sh = Shader.new()
-		_sh.code = KOD
+		_sh.code = Isik.kod(KOD)
 	var sm := ShaderMaterial.new()
 	sm.shader = _sh
 	sm.set_shader_parameter("albedo", bm.albedo_color)
@@ -226,11 +236,12 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 		ic += o[k] * (float(Veri.IC[k]) - 1.0)
 		dis += o[k] * (float(Veri.DIS[k]) - 1.0)
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
-	dis *= 1.0 - 0.70 * uzak * (1.0 - smoothstep(0.10, 0.30, cene_payi(o)))
+	# (s, ş, ç'de dişler birbirine değer ve görünür: orada kısılmaz, yoksa ağız kahverengi bir çizgi kalıyor)
+	dis *= 1.0 - 0.70 * uzak * (1.0 - smoothstep(0.10, 0.30, cene_payi(o) + 0.26 * (o[S_] + o[SH_])))
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)
 		if uzak > 0.0:
 			(m as ShaderMaterial).set_shader_parameter("gunduz", gunduz(mi))
-		(m as ShaderMaterial).set_shader_parameter("agiz_ic", clampf(ic, 0.4, 1.0))
+		(m as ShaderMaterial).set_shader_parameter("agiz_ic", clampf(ic, 0.4, 2.0))
 		(m as ShaderMaterial).set_shader_parameter("agiz_dis", clampf(dis, 0.3, 1.0))

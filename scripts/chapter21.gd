@@ -762,6 +762,8 @@ func _d(sec: float) -> float:
 	return 0.05 if GameState.autotest else sec
 
 
+const MUM_HALKA := Vector3(0.095, 0.0, 0.0)      # mumluğun parmak halkası (model uzayı)
+
 ## Tolga'nın mumu: sol elde, küçük pirinç tabakta (eskiden kameraya yapışık havada duruyordu); alev titrer, ışığı yakını
 ## aydınlatır. Sağ elde eşya kalır.
 func _give_candle() -> void:
@@ -781,6 +783,10 @@ func _give_candle() -> void:
 	_candle_light.omni_range = 4.5
 	_candle.add_child(_candle_light)
 	Props.strip_outlines(_candle)
+	# G38: pirinç mumluk; parmak halkası sol yumrukta, alev ve ışık aynı düğümler
+	_candle_flame.name = "Alev"
+	if EsyaModel.k38_el(_candle, "mum_tabagi", Transform3D.IDENTITY, {"keep": ["Alev"]}) != null:
+		player.sol_tut(_candle.transform * MUM_HALKA)
 
 
 ## Mum söner, elden kalkar (tünelden çıkınca). Eskiden bölüm sonuna dek elde kalıyordu: 23 Mayıs'ın sorgu odasında da

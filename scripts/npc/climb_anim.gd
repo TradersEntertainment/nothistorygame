@@ -114,6 +114,7 @@ var _blend_dur := 0.6
 var _at0 := INF
 ## follow_frac(k, true) (hücum kalabalığı): gövde adım içinde daha düzgün yükselir: arka arkaya çıkanların aralığı korunur
 var _driven := false
+static var _tirman0 := OS.has_environment("GDERI_TIRMAN0")
 static var _fxb0 := OS.has_environment("GDERI_FXB0")      # W19 FX-B geri dönüş bayrağı
 
 
@@ -291,8 +292,9 @@ func _limb(pair: int, n: int, p: float) -> Vector2:
 		# W19 FX-B: sürülen tırmanışta (hücum kalabalığı, _driven) el adımın tamamında geçer: 0,2-0,8 penceresi el geçişini
 		# adımın %60'ına sıkıştırıyor, hızlı hücumda el iki basamağı 1/60 sn'de 0,16 m ile geçiyordu (görünüşte tek
 		# karede çeneye sıçrama). Her el döngünün yarısında tutar, yarısında geçer. GDERI_FXB0=1: eskisi
+		# G43: tempo düştü (Assault._tirman_hizi): el adımın başında ve sonunda basamağı sıkıca tutar
 		if _driven and not _fxb0:
-			return Vector2(r, smoothstep(0.0, 1.0, p))
+			return Vector2(r, smoothstep(0.0, 1.0, p) if _tirman0 else smoothstep(0.1, 0.85, p))
 		return Vector2(r, smoothstep(0.2, 0.8, p))
 	return Vector2(r, 0.0)
 

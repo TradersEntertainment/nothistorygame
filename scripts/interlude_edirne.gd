@@ -542,6 +542,8 @@ func _radu_archery() -> void:
 		Props.cyl(arrow, 0.008, 0.6, Vector3.ZERO, Color("c8a878"), Vector3(90, 0, 0), 5)
 		Props.box(arrow, Vector3(0.002, 0.04, 0.08), Vector3(0, 0, -0.27), Color("f0ece4"))
 		Props.cyl(arrow, 0.012, 0.05, Vector3(0, 0, 0.3), Color("6a6a70"), Vector3(90, 0, 0), 5, 0.0)
+		# G38: gerçek ok (tüyler geride, temren önde: +Z)
+		EsyaModel.alet(arrow, "esya_ok", 0.0, -90.0, AABB(Vector3(-0.03, -0.325, -0.03), Vector3(0.06, 0.65, 0.06)))
 		var from := palace.to_local(radu.global_position) + Vector3(0, 1.05 * radu.scale.y, 0)
 		var hit := EdirnePalace.BUTT + Vector3(randf_range(-0.3, 0.3), 1.0 + randf_range(-0.25, 0.25), 0.17)
 		arrow.position = from

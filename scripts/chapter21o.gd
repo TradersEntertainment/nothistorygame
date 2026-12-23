@@ -335,7 +335,7 @@ func _raid() -> void:
 	raid_won = r["won"]
 	if is_instance_valid(_pick):
 		_pick.visible = true
-		player.free_hold = _pick.position
+		_pick_tut()
 	if raid_won:
 		GameState.bump_stat("osm_sapper", 1, true)
 	# Baskında yere serilenler (yenilen lağımcılar) tünelde kalmaz: sessiz karşılaşmada ayakların dibinde yatmasınlar
@@ -539,6 +539,8 @@ func _process(delta: float) -> void:
 			player.shake(0.05)
 			if is_instance_valid(_pick):
 				_pick.rotation_degrees.x = -20.0 + 45.0 * absf(sin(_dig * PI / 0.45))     # her vuruşta kazma iner
+				if _pick.visible and _pick.has_node("GModel"):
+					_pick_tut()          # yumruk sapla döner
 			if fmod(_dig, 0.45) < delta:
 				Audio.sfx("pick_tap", -6.0, randf_range(0.85, 1.05))     # kazma toprağa (kazı sessizdi)
 			hud.set_chase(tr("UI_CH21O_DIG"), _dig / DIG_TIME, false, false)    # iş çubuğu: kovalama müziği değil
@@ -564,7 +566,16 @@ func _give_pick() -> void:
 	Props.cyl(_pick, 0.018, 0.5, Vector3(0, 0.16, 0), Color("6a4a2a"), Vector3.ZERO, 6)
 	Props.box(_pick, Vector3(0.32, 0.04, 0.04), Vector3(0, 0.4, 0), Color("6a6e74"))
 	Props.strip_outlines(_pick)
-	player.free_hold = Vector3(-0.24, -0.34, -0.55)
+	EsyaModel.alet(_pick, "esya_kazma", -50.0)      # G38: gerçek kazma, sivri ucu önde
+	_pick_tut()
+
+
+## Sol el kazmanın sapında
+func _pick_tut() -> void:
+	if _pick.has_node("GModel"):
+		player.sol_tut(_pick.position, _pick.basis.y)
+	else:
+		player.free_hold = _pick.position
 
 
 func _drop_pick() -> void:
@@ -602,6 +613,7 @@ func _on_interact(id: String) -> void:
 		Props.cyl(_beam, 0.08, 2.0, Vector3.ZERO, Color("6a4a2c"), Vector3(80, 25, 0), 6)
 		Props.strip_outlines(_beam)
 		player.free_hold = Vector3(-0.05, -0.36, -0.7)
+		EsyaModel.k38_el(_beam, "direk", Transform3D(Basis.from_euler(Vector3(80, 25, 0) * PI / 180.0), Vector3.ZERO))      # G38: baltayla düzeltilmiş direk
 		player.speed_mult = 0.75
 		Carry.attach(player, _beam, {"weight": 0.8})
 		Audio.sfx("land_pot", -10.0, 0.8)
@@ -622,7 +634,7 @@ func _place_beam() -> void:
 	player.free_hold = Vector3.INF
 	if is_instance_valid(_pick):
 		_pick.visible = true
-		player.free_hold = _pick.position
+		_pick_tut()
 	player.speed_mult = 1.0
 	need_support = false
 	_support(dug - 1)

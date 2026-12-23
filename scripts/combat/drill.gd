@@ -203,7 +203,8 @@ func _start_duel(list: Array[Duelist]) -> void:
 	if duel.active:
 		duel.stop()
 	duel.start(player, list, blade)
-	TrainingYard.woodify(duel.sword)
+	if not duel.sword.has_node("GModel"):
+		TrainingYard.woodify(duel.sword)
 	player.frozen = false
 
 

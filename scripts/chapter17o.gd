@@ -824,6 +824,7 @@ func _drop() -> void:
 	if _carry:
 		_carry.queue_free()
 		_carry = null
+		player.free_hold = Vector3.INF
 	player.speed_mult = 1.0
 
 
@@ -920,6 +921,11 @@ func _on_interact(id: String) -> void:
 			Props.ball(_carry, 0.07, Vector3(0, 0.45, 0.02), Color("e6ad88"), Vector3(1.2, 0.9, 1.0), 8)
 			Props.box(_carry, Vector3(0.13, 0.5, 0.13), Vector3(0.05, 0.75, 0.12), Color("23262d"), Vector3(-20, 0, -12))
 			Props.strip_outlines(_carry)
+			# G38: gerçek kova, oyuncunun kendi sol elinde (küreden yumruk ve kutudan yen kalktı)
+			if EsyaModel.k38_el(_carry, "kova") != null:
+				_carry.scale = Vector3.ONE
+				_carry.position = Vector3(-0.3, -0.3, -0.8)
+				player.sol_tut(_carry.position, Vector3.RIGHT)
 			player.speed_mult = 0.8
 			_carry_c = Carry.attach(player, _carry, {"weight": 0.6, "balance": true})
 			Audio.sfx("splash", -12.0, 1.2)

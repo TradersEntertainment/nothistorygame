@@ -6,6 +6,7 @@ extends Node3D
 ## işçi yükü omuzlayıp sur dibine yürür, bırakır, döner; aşçı kazanı karıştırır, oturanlar konuşur gibi kıpırdar,
 ## ayaktakiler etrafına bakınır, ağırlık değiştirir. Kişiler uzaklaşınca figür geri gelir.
 
+const MizrakHamle := preload("res://scripts/npc/mizrak_hamle.gd")
 const R := 46.0               # bu yarıçapın içindekiler canlanır
 const R_OUT := 54.0           # bunun dışına çıkan figüre döner
 const CAP := 22               # aynı anda en çok canlı asker
@@ -217,6 +218,15 @@ func _drill_thrust(p: Person, sp: Dictionary) -> void:
 	var beat := float(sp.get("beat", 4.2))
 	var ph := fmod(_time + float(sp.get("off", float(g % 7) * 0.53)) - float(sp.get("lag", 0.0)), beat)
 	var work := beat * 0.48          # kendi temposunda: bir süre soluklanır, sonra üç dört kez dürter
+	var mz := p.find_child("Spear", true, false) as Node3D
+	if MizrakHamle.olur(p, mz):
+		# G38: dürtüşü herkes kendi temposunda yapar (MizrakHamle); bölük birlikte başlar, birlikte soluklanır
+		if not p.has_meta("mizrak_hamle"):
+			p.set_meta("mizrak_hamle", MizrakHamle.new(int(p.get_instance_id() % 100003) + 1))
+		var mh := p.get_meta("mizrak_hamle") as MizrakHamle
+		mh.ilerle(get_process_delta_time(), ph > beat - work - 0.45 or not mh.nobette(), ph > beat - work)
+		mh.yaz(p, mz, 0.05)
+		return
 	var want := ""
 	if ph > beat - work:
 		want = "thrust_b" if fmod(ph - (beat - work), 0.55) < 0.24 else "thrust_a"

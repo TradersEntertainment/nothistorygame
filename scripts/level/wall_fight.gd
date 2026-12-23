@@ -584,6 +584,13 @@ func _is_kur(p: Person, kay := true) -> void:
 		var uz := _is_ara(p, kv_uzak().slice(0, 48), o0, yaw0, serit0, h, yari, kay)
 		if uz[0] < bul[0]:
 			bul = uz
+	if FX3E_YENIDEN and kay and bul[0] == INF:
+		# G38 (A6): moloz eğrisinin yamacında 30 cm'lik sekiz yönlü ızgara düz yeri atlıyordu (22'nin ilk tokmakçısı): sık halkalar
+		var sik := []
+		for r: float in [0.15, 0.25, 0.35, 0.45, 0.6]:
+			for k in 16:
+				sik.append(Vector3(cos(k * PI / 8.0), 0, sin(k * PI / 8.0)) * r)
+		bul = _is_ara(p, sik, o0, yaw0, serit0, h, yari, kay)
 	var en: float = bul[0]
 	p.position = bul[1]
 	p.rotation.y = bul[2]
@@ -657,6 +664,8 @@ func _is_zemin(p: Person) -> void:
 ## kurulumlarda uzağa gitmez (göz önünde sıçramaz). GDERI_FX3E0=1 / GDERI_FX3EUZAK0=1: yalnız 1,2 m
 static var FX3E_UZAK := not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3EUZAK0")
 
+static var FX3E_YENIDEN := not OS.has_environment("GDERI_FX3E0") and not OS.has_environment("GDERI_FX3EYENIDEN0")
+
 static func kv_uzak() -> Array:
 	var kv := []
 	for r: float in [1.5, 1.8, 2.1, 2.4, 2.8, 3.2, 3.6]:
@@ -701,6 +710,8 @@ func _is_ara(p: Person, kv: Array, o0: Vector3, yaw0: float, serit0: float, h: V
 ## fıçının içinden geçiyordu (26: başı fıçının kapağından çıkıyor). En az dönen / kayan, aletin yeri açık duruş seçilir. kv: denenecek kaymalar
 func _is_bekle(p: Person, kv: Array) -> void:
 	var o0 := p.position
+	if FX3E_YENIDEN:
+		o0.y = _ry(o0.x, o0.z)      # yeniden arayanın kökü bir önceki _is_zemin payıyla her denemede 12 cm yükseliyordu
 	var yaw0 := p.rotation.y
 	var serit0 := _is_serit(o0)
 	var en := INF
@@ -834,6 +845,16 @@ func _is_izle(delta: float) -> void:
 		if p.has_meta("no_audit") or (p.rig != null and p.rig.activity == "fall"):
 			continue
 		var d: Dictionary = _is[p]
+		if d["n"] == null and FX3E_YENIDEN and int(d.get("dene", 0)) < 24:
+			# G38 (A6: 22'nin ilk tokmakçısı bölüm boyunca vurmadan bekliyordu): ilk kurulumda yer dolu diye işsiz kalan (önünde duran
+			# biri, sonradan yüklenen barikat) kamera onu görmezken yeniden arar; görünürken sıçramaz. GDERI_FX3EYENIDEN0=1: eskisi
+			var kam := get_viewport().get_camera_3d()
+			if kam == null or not kam.is_position_in_frustum((p as Node3D).global_position + Vector3.UP):
+				d["dene"] = int(d.get("dene", 0)) + 1
+				if int(d["dene"]) % 4 == 1:      # iki saniyede bir; uzaktaki yerler de yeniden denenir
+					d.erase("arandi")
+					_is_kur(p)
+				continue
 		if Vector2(p.position.x - d["at"].x, p.position.z - d["at"].z).length() > 0.12:
 			_is_kur(p, false)
 		elif d["yerde"]:
@@ -994,7 +1015,13 @@ func _update_crew(delta: float) -> void:
 		# Son denetim: yeni yer ayakta birinin (öbür taşıyıcı, düellocu, savunan) içindeyse o kare ilerlemez, bekler
 		if p.is_inside_tree() and Unclip.blocks_step(p, p.global_position, global_transform * base, 0.5):
 			c["t"] = t_old
+			var bek: float = float(c.get("bek", 0.0)) + delta
+			if bek > 0.3:
+				bek = 0.0
+				p.yol_iste(crew.map(func(k: Dictionary): return k["node"]))
+			c["bek"] = bek
 			continue
+		c["bek"] = 0.0
 		# ...ve adım gövde hizasında görünen bir katıyı (tamamlanmış barikat aşaması, ok sandığı) kesiyorsa o kare
 		# ilerlemez, yana çekilmesi şeride döner. Savaş modunda gedikte koşan dövüşçüler çoğaldı: yana çekilen taşıyıcı
 		# bitmiş aşamanın içinden geçiyordu (20, WALKTHRU)

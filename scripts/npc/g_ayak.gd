@@ -174,6 +174,7 @@ const TOPUK_KALK := 0.3
 var yon_sal := [0.0, 0.0]
 var sal_u := [-1.0, -1.0]                       # G34d: salınımın ilerlemesi (0..1, basma maskesinden; < 0 basma ya da bilinmiyor)
 var dbg_pay := [0.0, 0.0]
+var ev_h := [Vector3.ZERO, Vector3.ZERO]      # klipteki evler (son karede)
 var dbg_lw := [0.0, 0.0]
 ## Bir önceki karede IK'nın bilek hedefine yetişemediği kadar (m; GDeri yazar): duran ayak hedefine erişemiyorsa adım atar
 var ik_hata := [0.0, 0.0]
@@ -612,6 +613,9 @@ func _kenar(kenar: Dictionary, i: int, p: Vector3, fn: Vector3, x0: float, ad: f
 ## G34c: p (s ayağının hedefi) öbür ayağın (o) kendi yanında, gövdenin yanal ekseninde en az CAPRAZ_EN uzakta; değilse
 ## yanal yönde itilir
 const CAPRAZ_EN := 0.10
+## G43: itme 60 cm sınırında birden açılıyordu: keskin köşede (150°) yaklaşan ayak basarken tek karede 22 cm yana sıçrıyordu.
+## Artık 60 cm'den 42 cm'ye yumuşak açılır. GDERI_YURUDON0=1: eskisi
+static var _yurudon43 := not OS.has_environment("GDERI_YURUDON0")
 
 func _yanda_tut(s: int, p: Vector3, o: Vector3) -> Vector3:
 	var sol := Vector3.UP.cross(_fwd).normalized()
@@ -620,7 +624,7 @@ func _yanda_tut(s: int, p: Vector3, o: Vector3) -> Vector3:
 	# Yalnız öbür ayağın yakınında (yatayda 60 cm) ve en çok 20 cm itilir (26'da uzak kalmış öbür ayağa göre 1 m itilen
 	# taşıyıcının ayağı yerde sürükleniyordu)
 	if lat < CAPRAZ_EN * _ks and _xz(p, o) < 0.6 * _ks:
-		p += sol * isaret * minf(CAPRAZ_EN * _ks - lat, 0.2 * _ks)
+		p += sol * isaret * minf(CAPRAZ_EN * _ks - lat, 0.2 * _ks) * (1.0 - smoothstep(0.42 * _ks, 0.6 * _ks, _xz(p, o)) if _yurudon43 else 1.0)
 	return p
 
 
@@ -886,9 +890,10 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 			var T0 := _pt * (hedef[s] as Vector3)
 			var hd0 := _xz(T0, kalca[s])
 			if bas[s] and not bas[1 - s] and hd0 < 0.1 * _ks:
-				var r0: float = float(boy[s]) * cos(YURU_DIZ * 0.5)
+				var kos := _kosuyor()
+				var r0: float = float(boy[s]) * cos((KOS_DIZ if kos else YURU_DIZ) * 0.5)
 				var ger := T0.y + sqrt(r0 * r0 - hd0 * hd0) - (kalca[s] as Vector3).y - hedef_pel
-				yuru_pay = lerpf(yuru_pay, clampf(ger, 0.0, YURU_PAY_EN * _ks), 1.0 - exp(-dt / 0.35))
+				yuru_pay = lerpf(yuru_pay, clampf(ger, 0.0, (KOS_PAY_EN if kos else YURU_PAY_EN) * _ks), 1.0 - exp(-dt / (0.08 if kos else 0.35)))
 		hedef_pel += yuru_pay * clampf(vel.length() / (0.6 * _ks), 0.0, 1.0)
 	for s in 2:
 		if _pel_adim and float(adim[s]) >= 0.0 and float(adim[s]) < 0.5:
@@ -933,6 +938,13 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 		var uz := T - K
 		if _erim37 and bas[s] and adim[s] < 0.0 and uz.length() > er[s] * 1.0005 and _topuk_uzat(s, K, er[s]):
 			continue
+		if bas[s] and uz.length() > er[s] * 1.0005 and _kosuyor():
+			# G43: koşuda itişin sonunda bacak uzanamıyorsa (topuk da kalktı) ayak yerden kopar: erime çekilip 2 kare gövdeyle
+			# birlikte yerde 7-10 cm sürükleniyordu. Fark salınımda söner
+			bas[s] = false
+			zs[s] = (p_bas[s] as Vector3).y - tbs[s]
+			var kp := _kilit_yeri(s)
+			_birak(s, kp - Vector3((H[s] as Vector3).x, kp.y, (H[s] as Vector3).z))
 		if uz.length() > er[s] * (1.0005 if _erim37 else 1.002) and uz.length() > 0.001:
 			var yh: Vector3 = _pi * (K + uz.normalized() * float(er[s]) * (1.0 if _erim37 else 0.999))
 			# Az eksik (< 4 cm: leğenin inişi bir karede yetişmedi) ayak yalnız erime çekilir; çok eksik ayak yerden de kalkar
@@ -1014,6 +1026,9 @@ static var _inis37 := not OS.has_environment("GDERI_INIS0")
 const INIS_U := 0.86
 const YURU_DIZ := 0.21      # yürürken basışın ortasında dizin hedef açısı (rad, 12°)
 const YURU_PAY_EN := 0.05
+## G43: koşu klibinde basan diz gövde üstünden geçerken 65-72° (çömelik koşu; insanda 40-45°): leğen o kadar yükselir
+const KOS_DIZ := 0.75
+const KOS_PAY_EN := 0.13
 const TOPUK_EN := 0.95      # rad, topuk kalkışının açısı en çok
 
 ## G37 TOPUK KALKIŞI: basılı ayak bacağın eriminin gerisinde kaldıysa (yürüyüş başı, itiş) yerde sürüklenmez, leğen de inmez:
@@ -1182,6 +1197,7 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 		var h: Vector3 = H[s]
 		var lw: float = maxf(0.0, float(kalk[s])) * float(g.olcek)
 		dbg_lw[s] = lw
+		ev_h[s] = h
 		var temas := float(kalk[s]) < (BIRAK if bas[s] else TEMAS)
 		# G34d: dayanaklı kilitte animasyonun tabanının en alçak noktasının kendi zemininden yüksekliği (parmak ucu kalkana dek kilit)
 		var dok := _dayanak_ok(s)
@@ -1198,6 +1214,12 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 			temas = bool(basma[s]) or (bas[s] and float(kalk[s]) < BIRAK)
 			if dok:
 				temas = bool(basma[s]) or (bas[s] and alt < DAYANAK_BIRAK * _ks and not (_birak37 and float(sal_u[s]) > BIRAK_U))
+		# G43 DÖNÜŞ ADIMI: yavaş geri dönüşte basılı ayak evinden KOP'tan uzak kaldıysa havadaki ayak CABUK_T sn'de iner; geride
+		# kalan bir sonraki karede kalkıp yerine gider (dönen gövdenin 50 cm gerisinde sürükleniyordu: 37o, 20 cm)
+		var gec: bool = _inis43 and not bas[s] and bas[1 - s] and vel.length() < CABUK_V * _ks and _xz(p_bas[1 - s], ev_h[1 - s]) > KOP * _ks
+		cabuk[s] = move_toward(float(cabuk[s]), 1.0, dt / CABUK_T) if gec else 0.0
+		if float(cabuk[s]) > 0.0:
+			lw *= 1.0 - float(cabuk[s])
 		if bas[1 - s]:
 			zorla[s] = false
 		elif zorla[s] and bas[s] and _xz(p_bas[s], h) < KOP * _ks:
@@ -1213,6 +1235,13 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 				# Öbür ayak da havada (iki ayak birden havada kalmaz) ya da ayak zaten yere inmiş (G34b: yerde kalan farkı
 				# sönerken ayak yerde sürünüyordu): ayak olduğu yere hemen basar
 				simdi = true
+		elif temas and not bas[s] and dok and _indi(s, h):
+			simdi = true
+		if float(cabuk[s]) >= 1.0 and son[s] != Vector3.INF:
+			temas = true
+			simdi = true
+			zorla[s] = true
+			cabuk[s] = 0.0
 		if temas:
 			if not bas[s]:
 				# Öbür ayak da havadayken basan ayak OLDUĞU YERE basar (uzak da olsa: G34b, düşük kare hızında animasyonun
@@ -1719,13 +1748,43 @@ func _kilit_yeri(s: int) -> Vector3:
 ## G34b: yürüyüşte iki ayak birden havadaysa (kip geçişi, düşük kare hızında döngünün iki basma dilimi arası atlandı)
 ## yere en yakın ayak olduğu yerin zeminine basar ve öbür ayak inene dek orada kalır (5 kare/sn'de yokuşun başında iki
 ## ayak 0,4 sn 10–12 cm havada kalıyordu)
+## G43 KOŞUDA UÇUŞ: koşu klibinin iki ayağı da salınımda olduğu dilim (uçuş evresi) hata sayılıp salınan ayak o karede yere
+## vuruluyordu (taban 6,9 cm'den 0'a bir karede): uçuş yok, gövde alçak hamlede sürükleniyor, basılı ayak klibin çok gerisinde
+## kalıyordu. Koşuda klip iki ayağı da havada tutuyorsa ayak indirilmez. GDERI_UCUS0=1: eskisi
+static var _ucus43 := not OS.has_environment("GDERI_UCUS0")
+
+func _kosuyor() -> bool:
+	return _ucus43 and kip == 2 and g._anim == "run" and basma[0] != null and basma[1] != null
+
+
+## G43 İNİŞ: (1) tabanı yere 1,5 cm kalmış ayak klibin o karedeki evine basıyordu; gövde dönerken ya da hızlanırken ev karede
+## 11-22 cm ilerliyor, ayak yere değerken o kadar sürükleniyordu: artık indiği yere basar (ev çok uzaktaysa eskisi gibi).
+## (2) Koşuda gövdenin çok gerisinde kalıp bırakılan ayak, öbürü de havada diye olduğu yere yeniden vuruluyor ve bacak boyu
+## yetmediğinden sürükleniyordu: evine uçmaya devam eder. GDERI_YEREIN0=1: eskisi
+static var _inis43 := not OS.has_environment("GDERI_YEREIN0")
+const CABUK_T := 0.1
+const CABUK_V := 1.3
+var cabuk := [0.0, 0.0]
+const INIS_Y := 0.015
+const INIS_EN := 0.25
+
+func _indi(s: int, h: Vector3) -> bool:
+	if not _inis43 or son[s] == Vector3.INF or is_nan(zs[s]) or merdiven > 0.0:
+		return false
+	return (son[s] as Vector3).y + _taban_dip(s, hedef_q[s]) - float(zs[s]) < INIS_Y * _ks and _xz(son[s], h) < INIS_EN * _ks
+
+
 func _iki_havada(duz_y: float) -> void:
 	if bas[0] or bas[1] or son[0] == Vector3.INF or son[1] == Vector3.INF:
+		return
+	if _kosuyor() and not bool(basma[0]) and not bool(basma[1]):
 		return
 	var s := 0
 	if not is_nan(zs[0]) and not is_nan(zs[1]):
 		s = 0 if (hedef[0] as Vector3).y - float(zs[0]) <= (hedef[1] as Vector3).y - float(zs[1]) else 1
 	var hp: Vector3 = hedef[s]
+	if _inis43 and _kosuyor() and _xz(hp, ev_h[s]) > KOP * _ks:
+		return
 	if bas[1 - s]:
 		hp = _yanda_tut(s, hp, p_bas[1 - s])
 	var tz := _taban_zemin(hp, duz_y, s)
