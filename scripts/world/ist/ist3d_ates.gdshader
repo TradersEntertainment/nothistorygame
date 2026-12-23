@@ -91,7 +91,7 @@ void fragment() {
 		float alt = mix(1.0, smoothstep(0.45, 0.95, asagi), sec.y);                 // alev rengi yalnız pufun ekrandaki alt yarısında
 		float ti = mix(sec.x < 0.5 ? textureLod(puf_a, UV, 4.0).r : textureLod(puf_b, UV, 4.0).r, t.r, 0.24);      // iç karşıtlık kısılır: karnabahar gibi okunuyordu
 		float yz = 0.5 + dot(vec3(ek * 1.5, 0.5), gy);                              // güneşe bakan yan aydınlık, öbür yan gölge
-		vec3 r = mix(golge, isik, clamp((ti - 0.28) / 0.60 * mix(0.55, 1.35, clamp(yz, 0.0, 1.0)), 0.0, 1.0)) * omur.g * 2.2 + omur.b * vec3(1.6, 0.52, 0.12) * alev_kat * 0.35 * alt * (sec.y > 0.5 ? 1.0 : 0.30 + 0.90 * ates_guc);
+		vec3 r = mix(golge, isik, clamp((ti - 0.28) / 0.60 * mix(0.55, 1.35, clamp(yz, 0.0, 1.0)), 0.0, 1.0)) * max(omur.g, 0.21 * (1.0 - ates_guc)) * 2.2 + omur.b * vec3(1.6, 0.52, 0.12) * alev_kat * 0.35 * alt * (sec.y > 0.5 ? 1.0 : 0.30 + 0.90 * ates_guc);
 		r += sec.y * (0.16 + 0.84 * ates_guc) * exp(-yk.x / 1.3) * vec3(1.15, 0.50, 0.17) * (0.25 + 0.75 * smoothstep(0.2, 0.9, asagi)) * t.r;
 		r += ates_guc * 0.32 * exp(-yk.x / 5.5) * vec3(0.95, 0.46, 0.20) * smoothstep(0.30, 0.95, asagi) * smoothstep(0.25, 0.80, ti);      // gece: sütunun karnı 5–6 m'ye dek ateşten ışık alır (ara 12: "gökte hacimsiz kara leke")
 		// yüze değen puf kesilmez, söner: opak derinlikle arasındaki aralık pufun boyuna göre
