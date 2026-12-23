@@ -62,6 +62,18 @@ func _ready() -> void:
 		h.visible = k in ["hikmet", "oyuncu", "yuz", "ac_b", "y_ayak", "y_ayak2", "y_koli"] and OS.get_environment("KISISIZ") != "1"
 		c.global_position = K[k][0]
 		c.look_at(K[k][1])
+		if OS.get_environment("TOZSUZ") == "1":
+			for n in g.find_children("*", "CPUParticles3D", true, false):
+				(n as Node3D).visible = false
+		if OS.has_environment("NOKTA"):      # NOKTA=x,y : ekranın o noktasına düşen küçük ağlar ve toz zerreleri
+			var np := OS.get_environment("NOKTA").split_floats(",")
+			for n in get_tree().root.find_children("*", "VisualInstance3D", true, false):
+				var vi := n as VisualInstance3D
+				if not vi.is_visible_in_tree() or vi is Light3D:
+					continue
+				var kt := vi.global_transform * vi.get_aabb()
+				if not c.is_position_behind(kt.get_center()) and c.unproject_position(kt.get_center()).distance_to(Vector2(np[0], np[1])) < 25.0:
+					print("KARE NOKTA ", vi.get_path(), " ", kt, " kat=", vi.layers)
 		for i in 4:
 			await get_tree().process_frame
 			for q in 3:      # halkalar her karede aynı anda dursun (turlar karşılaştırılabilsin); açılar oyunda geçilen açılar
@@ -74,6 +86,9 @@ func _ready() -> void:
 				for q in 3:
 					tg.guncelle(0.25)
 		await RenderingServer.frame_post_draw
+		if OS.has_environment("NOKTA"):
+			for ay: Mirror in g.find_children("*", "Mirror", true, false):
+				ay._vp.get_texture().get_image().save_png("%s/%s_aynaici.png" % [out, k])
 		get_viewport().get_texture().get_image().save_jpg("%s/%s%s.jpg" % [out, k, ek], 0.92)
 		print("KARE ", k, " cizim=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), " ucgen=", RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	get_tree().quit()

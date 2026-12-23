@@ -206,7 +206,7 @@ func _dik_kur(main: Camera3D) -> void:
 	var k := yk / l.z
 	_cam.keep_aspect = Camera3D.KEEP_HEIGHT
 	_cam.set_frustum(size.y * k, Vector2(l.x, -l.y) * k, yk, main.far)
-	var px := get_viewport().get_visible_rect().size.y / (2.0 * tan(deg_to_rad(main.fov) * 0.5) * maxf(l.length(), 0.3)) * size.y * oran * 1.25
+	var px := get_viewport().get_visible_rect().size.y / (2.0 * tan(deg_to_rad(main.fov) * 0.5) * maxf(l.length(), 0.3)) * size.y * oran * 1.9
 	var h := clampi(int(ceilf(px / 128.0)) * 128, 256, 1408)      # basamaklı: yürürken her karede yeniden boyutlanmasın
 	var want := Vector2i(maxi(64, int(h * size.x / size.y)), h)
 	if _vp.size != want:

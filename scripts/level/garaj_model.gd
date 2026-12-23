@@ -719,13 +719,12 @@ static func _toz(g: Garage) -> void:
 			continue
 		var q := QuadMesh.new()
 		q.size = Vector2(0.0045, 0.0045)
-		var tm := Vfx._soft_mat(Color(1.0, 0.95, 0.85, 0.22))
+		var tm := Vfx._soft_mat(Color(1.0, 0.95, 0.85, 0.13))      # sayı (140) değişmez: çalışırken amount değişince zerreler yayıcının ortasında üst üste yığılıyordu
 		tm.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
 		tm.distance_fade_min_distance = 0.9
 		tm.distance_fade_max_distance = 1.9
 		q.material = tm
 		p.mesh = q
-		p.amount = 70
 		p.layers = Mirror.HIDE_LAYER      # aynanın dibindeki zerre camda sabit beyaz nokta gibi duruyordu
 
 
