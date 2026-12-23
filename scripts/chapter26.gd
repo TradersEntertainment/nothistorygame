@@ -2713,6 +2713,7 @@ func _process(delta: float) -> void:
 		# Hendekte durdukları yer: eski hendeğin (z 20–36) dörtte biri, z 24; yeni sette aynı oran (parateikhion duvarının
 		# ve hendek iç yüzünün önünde; eşik eski z 24'te kalınca hendek duvarının içine yürüyorlardı: VISAUDIT insolid, WALKTHRU)
 		var dur_z := 24.0 if sur.eski_mi else sur.hendek_z(0.25)
+		var askerler: Array[Node] = []      # HIZ A8: küme kare başına bir kez (ilk yürüyen saldıranda) alınır
 		for a in attackers:
 			if a.position.z > dur_z and a.visible:
 				# Hemen önünde (0,6 m içinde) duran biri varsa bekler (hendekte üst üste birikmesinler)
@@ -2726,14 +2727,20 @@ func _process(delta: float) -> void:
 					continue
 				a.position.z -= delta * 2.2
 				# Başka bir askerle (merdiven bölüğü, düşen, önceki dalgadan kalan) iç içe yürümesin: yana açılır
-				for o in get_tree().get_nodes_in_group("soldiers"):
+				if askerler.is_empty():
+					askerler = get_tree().get_nodes_in_group("soldiers")
+				var ag := a.global_position
+				for o in askerler:
 					var on := o as Node3D
-					if on == a or not on.is_visible_in_tree():
+					if on == a:
 						continue
-					var dx := a.global_position.x - on.global_position.x
-					var dz := a.global_position.z - on.global_position.z
-					if absf(a.global_position.y - on.global_position.y) < 1.0 and dx * dx + dz * dz < 0.25:
+					var og := on.global_position
+					var dx := ag.x - og.x
+					var dz := ag.z - og.z
+					# uzaklık önce, görünürlük sonra; kayma birikir: a'nın yeri her kaymadan sonra yeniden okunur
+					if dx * dx + dz * dz < 0.25 and absf(ag.y - og.y) < 1.0 and on.is_visible_in_tree():
 						a.position.x += (1.0 if dx >= 0.0 else -1.0) * (0.5 - sqrt(dx * dx + dz * dz))
+						ag = a.global_position
 				# Hendeğe iner (eskiden hendeğin üstünde, havada yürüyorlardı)
 				a.position.y = Assault.ground_y(a.position.x, a.position.z)
 				# Görünen zemine basar (karşı duvarın dibinde eğri, görünen zeminin 0,3 m üstünde kalıyordu)
