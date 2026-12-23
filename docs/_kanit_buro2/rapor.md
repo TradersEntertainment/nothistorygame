@@ -113,6 +113,10 @@ Kareler deneme projesinde çekildi: Nihat'ın gövdesi `wip/kolel43` dalından, 
 | 4 tam boy, önceki (aynı set) | A | 7 | 7,5 | 7 | 7,5 | 7 | 7 | 7,2 |
 | **4 tam boy yeni** (çapalı set; oturum sayılır) | B | 7,5 | 7 | 7,5 | 7,5 | 7 | 7,5 | 7,3 |
 | 4 tam boy, önceki | B | 7 | 7,5 | 7 | 7,5 | 7 | 7 | 7,2 |
+| **5 tam boy yeni** (çapalı set; oturum SAYILMAZ, çapa kayma farkı 1,0) | A | 8 | 8 | 8 | 8 | 8 | 8 | 8,0 |
+| 5 tam boy, önceki (= tur 4) | A | 7,5 | 7 | 7 | 7,5 | 7,5 | 7,5 | 7,3 |
+| **5 tam boy yeni** (çapalı set; oturum sayılır) | B | 8 | 8 | 8 | 8,25 | 7,75 | 7,75 | 7,96 |
+| 5 tam boy, önceki (= tur 4) | B | 7,25 | 7 | 7,25 | 7,5 | 7 | 7 | 7,2 |
 
 Tur 1'de ikisinin de yazdığı kusurlar: borunun gölgesi sert ve kenarı kırık; ışıkta öncelik yok, tek kehribar; sarkıtın içi patlak, tavanda kahverengi halka; batı duvarının önü boş; kapsül makinesinin arkası boş kutu; dosya dolabı düz; palto içi dolu gibi; büyüteç camı turuncu disk; masa ahşabı bulanık; halı fazla bağırıyor; KURUCU levhası okunmuyor.
 
