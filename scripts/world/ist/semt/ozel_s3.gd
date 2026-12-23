@@ -1,0 +1,92 @@
+extends RefCounted
+## S3 ekibinin ortak yardımcısı (class_name YOK): ozel_*.gd kurucuları buradan yer bulur, parça ve çoklu ağ dizer.
+## Parça yükleme S1'in semt_kit.gd'sinindir (ag, dugum, ek, var_mi); burada yalnız çağrılır. Eksik parçada kurucu hiçbir şey koymaz.
+const KIT := "res://scripts/world/ist/semt/semt_kit.gd"
+## Sınama aracı başka yükleyici verebilir (docs/_kanit_semt/s3/arac/kare.gd `kit=`); oyunda null kalır.
+static var kit: GDScript = null
+## İşık değişince boyanacak kendi malzemelerimiz: malzeme → Callable(malzeme, kip)
+static var _mal := []
+
+
+static func k() -> GDScript:
+	if kit == null and ResourceLoader.exists(KIT):
+		kit = load(KIT)
+	return kit
+
+
+## Listedeki parçaların hepsi var mı? Biri yoksa çağıran semti eski hâliyle bırakır.
+static func tam(adlar: Array) -> bool:
+	var q := k()
+	if q == null:
+		return false
+	for a: String in adlar:
+		if not q.call("var_mi", a):
+			push_error("SEMT EKSIK s3/" + a)
+			return false
+	return true
+
+
+## Gerçek (e, n) metre → v2 noktası; h zeminin (denizde 0'ın) üstü
+static func yer(e: float, n: float, h := 0.0) -> Vector3:
+	var p := IstGeo.w2(e, n)
+	return Vector3(p.x, maxf(IstGeo.h(p.x, p.y), 0.0) + h, p.y)
+
+
+## Aynı ağın çok örneği. xf: Array[Transform3D]; renk/ozel: boş ya da örnek başına Color. bas/son: görünme aralığı (m), 0 = sınırsız
+static func coklu(ana: Node3D, ad: String, ag: Mesh, xf: Array, renk := [], ozel := [], bas := 0.0, son := 0.0, golge := false) -> MultiMeshInstance3D:
+	if ag == null or xf.is_empty():
+		return null
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = not ozel.is_empty()
+	mm.mesh = ag
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+		mm.set_instance_color(i, renk[i] if i < renk.size() else Color.WHITE)
+		if not ozel.is_empty():
+			mm.set_instance_custom_data(i, ozel[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = ad
+	mi.multimesh = mm
+	mi.visibility_range_begin = bas
+	mi.visibility_range_end = son
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if golge else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ana.add_child(mi)
+	return mi
+
+
+## Tek yapı, üç kademe: k0 ≤ s0, k1 ≤ s1, k2 ötesi (uzaklık yapının ortasından; büyük yapıda s0'a yarıçap eklenir)
+static func anit(ana: Node3D, ad: String, xf: Transform3D, s0 := 60.0, s1 := 250.0) -> Node3D:
+	var kok := Node3D.new()
+	kok.name = "S3_" + ad
+	kok.transform = xf
+	ana.add_child(kok)
+	var sinir := [0.0, s0, s1, 0.0]
+	for i in 3:
+		var n: Node3D = k().call("dugum", ad, i)
+		if n == null:
+			continue
+		for g: Node in [n] + n.find_children("*", "GeometryInstance3D", true, false):
+			if g is GeometryInstance3D:
+				g.visibility_range_begin = sinir[i]
+				g.visibility_range_end = sinir[i + 1]
+		kok.add_child(n)
+	return kok
+
+
+static func mal_ekle(m: ShaderMaterial, boya: Callable) -> void:
+	_mal.append([m, boya])
+
+
+## Gün kipi değişince: kitin ve bizim malzemelerimizin ışık satırı
+static func isik(kip: String) -> void:
+	var q := k()
+	if q != null:
+		for f: Dictionary in q.get_script_method_list():
+			if f["name"] == "isik":
+				q.call("isik", kip)
+				break
+	for a: Array in _mal:
+		(a[1] as Callable).call(a[0], kip)
