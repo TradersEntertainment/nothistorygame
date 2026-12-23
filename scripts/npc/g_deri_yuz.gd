@@ -19,6 +19,7 @@ extends RefCounted
 ## Boyalı ifade (dokuda sırıtma, model_iste.md): gulumse 0, uzgun/kas_cat sınırlı.
 ## Başarım: yalnız ≤ 15 m (kameraya) ve ekranda görünen kişide hesaplanır; ötekinde kemikler bir kez dinlenmeye döner.
 
+const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const Veri := preload("res://scripts/npc/g_deri_yuz_veri.gd")
 const YuzDuygu := preload("res://scripts/npc/yuz_duygu.gd")
 ## G35: kodla modellenmiş ağız (GLB'de "Agiz35" düğümü olan modeller: karışım şekilleri + çene)
@@ -1464,7 +1465,7 @@ static func uzak_malz(mm: Material) -> Material:
 	var sh: Shader = _uzak_sh.get("kod")
 	if sh == null:
 		sh = Shader.new()
-		sh.code = _UZAK_KOD
+		sh.code = Isik.kod(_UZAK_KOD)
 		_uzak_sh["kod"] = sh
 	var sm := ShaderMaterial.new()
 	sm.shader = sh

@@ -4,6 +4,7 @@ extends RefCounted
 ## inişi Jaw kemiğinden gelir. Malzeme: yamanın kendi dokusu, yüzün toon ışığıyla aynı ayar; ağız içi ve diş aydınlığı
 ## şekle göre (IC / DIS). Yamalı modelde eski uzak-ağız gölgelendiricisi (g_deri_yuz.gd uzak_malz) kullanılmaz.
 
+const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const Veri := preload("res://scripts/npc/g_deri_yuz_yama_veri.gd")
 const DUGUM := "Agiz35"
 ## Şekil sıraları (Veri.SIRA ile aynı; tests/_agiz35/sinama.gd denetler)
@@ -84,7 +85,7 @@ static func mi_mi(n: Node) -> bool:
 static func malzeme(bm: BaseMaterial3D) -> ShaderMaterial:
 	if _sh == null:
 		_sh = Shader.new()
-		_sh.code = KOD
+		_sh.code = Isik.kod(KOD)
 	var sm := ShaderMaterial.new()
 	sm.shader = _sh
 	sm.set_shader_parameter("albedo", bm.albedo_color)
