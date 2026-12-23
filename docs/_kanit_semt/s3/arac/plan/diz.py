@@ -8,6 +8,7 @@ from shapely.geometry import LineString, Point, Polygon, box
 from shapely.affinity import rotate, translate
 from shapely.strtree import STRtree
 from shapely.ops import unary_union
+from shapely.prepared import prep
 KOK = __file__.rsplit("/docs/", 1)[0]
 V, YOL, KAM = (json.load(open(p)) for p in sys.argv[1:4]); IC = runpy.run_path(sys.argv[4])
 KIT = {}
@@ -55,7 +56,17 @@ class Semt:
         a = kutu(ad)
         if KIT[ad][0] == "p9": r = max(.3, min(a[2] - a[0], a[3] - a[1]) * .5 * (.42 if a[4] > 2.5 else .8)) * ol; return Point(x, z).buffer(r)
         return translate(rotate(box(a[0] * ol, a[1] * ol, a[2] * ol, a[3] * ol), -yon, origin=(0, 0)), x, z)     # Basis(UP, yon): x sağa, z aşağı düzlemde ters yön
+    def yolda(s, p):
+        """semt_arsa.gd'nin iki kuralı: hiçbir yol hücresinin ortası ayak izinde değil, konma noktası 6 m'den uzak"""
+        H = YOL.get("hucre")
+        if not H: return False
+        g, x0, z0, S = H["g"], H["x0"], H["z0"], H["satir"]; a, b, c, d = p.bounds; R = prep(p.buffer(.05))
+        for j in range(max(0, math.floor((b - z0) / g)), min(len(S), math.ceil((d - z0) / g) + 1)):
+            for i in range(max(0, math.floor((a - x0) / g)), min(len(S[0]), math.ceil((c - x0) / g) + 1)):
+                if S[j][i] == "1" and R.contains(Point(x0 + i * g, z0 + j * g)): return True
+        return any(a - 7 < x < c + 7 and b - 7 < z < d + 7 and p.distance(Point(x, z)) < 6.2 for x, z in YOL["konma"])
     def uygun(s, p, pay=.25, yola=False, egim=.6, ot=False):
+        if not ot and s.yolda(p): return False
         c = [s.h(*q) for q in p.exterior.coords]
         if max(c) - min(c) > egim or min(c) < .25: return False
         if not ot and (p.intersects(s.yasak) or (not yola and p.intersects(s.yol))): return False
@@ -71,6 +82,10 @@ class Semt:
         s.k = []
         for q in s.t["diz"]:
             tur, rol, *g = q; ek = dict(g.pop()) if g and isinstance(g[-1], dict) else {}; ol = ek.pop("olcek", 1.0); r = ek.pop("ara", 7.0); yola = ek.pop("yola", False); egim = ek.pop("egim", .6); on = ek.pop("on", 0.0)
+            if tur == "eser":                         # bugünkü anıtın yerine kitin parçası: yer ve çarpışma eskisinin; parça kitte yoksa eskisi kalır
+                a = bul(rol)
+                if a: s.k.append(dict(parca=a[0], x=g[1], z=g[2], donus_y=g[3], olcek=ol, carp="yok", gizle=[g[0]], **ek))
+                continue
             if tur == "yasla":                        # sırtı en yakın duvara: yerel −z duvarda, +z dışarı bakar
                 ad = s.sec(rol)
                 if not ad: continue

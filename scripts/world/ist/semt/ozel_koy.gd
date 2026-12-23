@@ -142,12 +142,20 @@ class Cerceve:
 		return o + u * a + v * (lerpf(kiyi(i * 6.0), kiyi((i + 1) * 6.0), t) + b)
 
 
+## "koy_phokas|kilise_tek": kitte bulunan ilk ad (köyün kendi kilisesi gelene dek genel olanı durur)
+static func _sec(adlar: String) -> String:
+	for a in adlar.split("|"):
+		if S3.k() != null and S3.k().call("var_mi", a):
+			return a
+	return adlar.get_slice("|", adlar.get_slice_count("|") - 1)
+
+
 static func koy(ana: Node3D, ad: String) -> Node3D:
 	var t0 := Time.get_ticks_usec()
 	var d: Dictionary = Veri.KOY[ad]
 	var gerek: Array = []
 	for t: String in d.get("ev_tur", []): gerek.append(t)
-	for q: Array in d.get("yapi", []): gerek.append(q[0])
+	for q: Array in d.get("yapi", []): gerek.append(_sec(q[0]))
 	if not S3.tam(gerek):
 		return null
 	var kok := Node3D.new()
@@ -361,7 +369,9 @@ static func _duvarlar(kok: Node3D, c: Cerceve, d: Dictionary, kaide: Array) -> v
 # ---------------------------------------------------------------- tek yapı, ağaç
 
 ## yapi: [parça, u, v, dönüş (derece; 0 = yüzü denize), gömme m]
-static func _yapi(kok: Node3D, c: Cerceve, q: Array) -> void:
+static func _yapi(kok: Node3D, c: Cerceve, yapi: Array) -> void:
+	var q := yapi.duplicate()
+	q[0] = _sec(q[0])
 	var p := c.yer(q[1], q[2])
 	var bak := -c.v
 	var B := Basis(Vector3.UP, atan2(bak.x, bak.y) + deg_to_rad(float(q[3])))

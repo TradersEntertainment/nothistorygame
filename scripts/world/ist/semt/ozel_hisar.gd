@@ -79,12 +79,17 @@ static func rumeli(ana: Node3D) -> void:
 
 ## 1394: tek kare iç kule, çevresinde alçak dış sur ve köşe kuleleri; koyu, eski taş
 static func anadolu(ana: Node3D) -> void:
-	if not S3.tam(ANADOLU):
+	var tek: bool = S3.k() != null and S3.k().call("var_mi", "anadolu_hisari")            # P17'nin tek parçası gelince o konur
+	if not tek and not S3.tam(ANADOLU):
 		return
 	var c := Koy.Cerceve.new(Veri.KOY["anadolu_hisari"])
 	var kok := Node3D.new()
 	kok.name = "S3AnadoluHisari"
 	ana.add_child(kok)
+	if tek:
+		S3.anit(kok, "anadolu_hisari", Transform3D(Basis(Vector3.UP, atan2(c.v.x, c.v.y)), _p(c, 0, 22, -0.8)), 60.0, 900.0)
+		S3.isaretle(kok)
+		return
 	var y := Yigin.new()
 	var B := Basis(Vector3.UP, atan2(c.v.x, c.v.y))
 	y.ko("galata_sur_kule", Transform3D(B * Basis.from_scale(Vector3.ONE * 1.55), _p(c, 0, 23, -1.0)))
