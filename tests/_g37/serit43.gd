@@ -258,11 +258,61 @@ func _process(dt: float) -> void:
 					DirAccess.make_dir_recursive_absolute(d)
 					for sb in e["sub"]:
 						(sb[1] as SubViewport).get_texture().get_image().save_jpg("%s/%s_%02d.jpg" % [d, sb[0], k], 0.93)
+			if _arg.has("mesh") and k % 3 == 2:
+				for e: Dictionary in _k:
+					print("MESH43 %s t=%.2f%s" % [e["ad"], _t - _olay, _mesh_alt(e)])
 			if k == int(_arg["n"]) - 1:
 				_bitti = true
 				_yaz()
 				get_tree().quit()
 		_f += 1
+
+
+## mesh=1: çizilen derinin (CPU'da bükülür) zemine göre en alçak yeri, başat kemiğe göre (oturuş, bağdaş: et ve kumaş zemine giriyor mu)
+func _mesh_alt(e: Dictionary) -> String:
+	var g = (e["k"] as Node).get_node_or_null("GDeri")
+	var sk: Skeleton3D = g.skel
+	var alt := {}
+	for mi: MeshInstance3D in g.model.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or mi.skin == null or not mi.visible:
+			continue
+		var bm: Array[Transform3D] = []
+		var ad: Array[String] = []
+		for b in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(b)
+			if bi < 0:
+				bi = sk.find_bone(mi.skin.get_bind_name(b))
+			bm.append(sk.global_transform * sk.get_bone_global_pose(bi) * mi.skin.get_bind_pose(b))
+			ad.append(sk.get_bone_name(bi))
+		for si in mi.mesh.get_surface_count():
+			var ar := mi.mesh.surface_get_arrays(si)
+			var vs: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+			var bs = ar[Mesh.ARRAY_BONES]
+			var ws = ar[Mesh.ARRAY_WEIGHTS]
+			var nb: int = bs.size() / vs.size()
+			for i in vs.size():
+				var p := Vector3.ZERO
+				var ew := 0.0
+				var eb := 0
+				for j in nb:
+					var w: float = ws[i * nb + j]
+					if w > 0.0:
+						p += (bm[bs[i * nb + j]] * vs[i]) * w
+						if w > ew:
+							ew = w
+							eb = bs[i * nb + j]
+				var y := p.y - _y(p.z)
+				var r: Array = alt.get_or_add(ad[eb], [9.0, 0, 0])
+				r[0] = minf(r[0], y)
+				r[1] += 1
+				if y < -0.01:
+					r[2] += 1
+	var ks := alt.keys()
+	ks.sort_custom(func(x, y): return alt[x][0] < alt[y][0])
+	var o := ""
+	for k in ks.slice(0, 9):
+		o += " %s=%.0f(%d/%d)" % [k, alt[k][0] * 100.0, alt[k][2], alt[k][1]]
+	return o
 
 
 ## Basan taban noktalarının dünyadaki kayması (çekim penceresinden önce de): yerden < 1,2 cm nokta iki ardışık karede yerdeyse
