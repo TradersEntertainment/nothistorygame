@@ -2255,6 +2255,8 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 			held_r = held if sag else 1.0
 		if arm_l and not carrying and tuck_l:
 			_set_xz(arm_l, -sw * 0.08 * amp, lerpf(arm_l.rotation.z, -arm_rest_z - TUCK_Z, k))
+		elif arm_l and not carrying and arm_shield != null and KALKAN_KOSU and is_instance_valid(arm_shield):
+			_kalkan_kosu(sw, amp, run, k)
 		elif arm_l and not carrying:
 			_set_xz(arm_l, lerpf(arm_l.rotation.x, -sw * (0.45 + run * 0.25) * amp * held_l, gk), lerpf(arm_l.rotation.z, -arm_rest_z - 0.02, k))
 		if arm_r and not beam_arm and not carrying and not tut_yuru:
@@ -2263,7 +2265,8 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		if not carrying and tuck_l:
 			_elbow(elbow_l, TUCK_EL, k)
 		elif not carrying:
-			_elbow(elbow_l, -(0.25 + run * 1.0 + maxf(0.0, -sw) * 0.25) * amp * held_l, k)
+			if arm_shield == null or not KALKAN_KOSU:
+				_elbow(elbow_l, -(0.25 + run * 1.0 + maxf(0.0, -sw) * 0.25) * amp * held_l, k)
 			if not beam_arm and not tut_yuru:
 				_elbow(elbow_r, -(0.25 + run * 1.0 + maxf(0.0, sw) * 0.25) * amp * held_r, k)
 		# Adımda iki kez inip kalkma, kalça yalpası, koşuda öne eğilme; baş sarsıntıyı dengeler
@@ -2407,6 +2410,20 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 			_elbow(elbow_l, de.y - sw_l + fg[5], kf)
 	_shield_arms(k)
 	_beam_arm(k)
+
+
+## G38 (26, koşan muhafız): ön kolunda kalkanla yürüyen ve koşan. Kol, boş kol gibi sallanmaz: üst kol gövdenin yanında hafif
+## önde, dirsek bükük, ön kol gövdenin önünden içe; kalkan göğsün ve karnın önünde-yanında durur, adımla birkaç cm oynar.
+## Yürürken biraz daha aşağıda. [yürü, koş]: üst kol öne (rad), dikey eksende içe, dirsek. GDERI_KALKANKOSU0=1: eskisi (sarkık kol)
+static var KALKAN_KOSU := not OS.has_environment("GDERI_KALKANKOSU0")
+const KK_ON := [-0.12, -0.3]
+const KK_IC := [0.45, 0.55]
+const KK_DIRSEK := [-1.05, -1.35]
+
+func _kalkan_kosu(sw: float, amp: float, run: float, k: float) -> void:
+	var h := Vector3(lerpf(KK_ON[0], KK_ON[1], run) - sw * 0.09 * amp, lerpf(KK_IC[0], KK_IC[1], run), -arm_rest_z - 0.04)
+	arm_l.quaternion = arm_l.quaternion.slerp(Quaternion.from_euler(h), k)
+	_elbow(elbow_l, lerpf(KK_DIRSEK[0], KK_DIRSEK[1], run) + absf(sw) * 0.06 * amp, k)
 
 
 ## Kalkanı başın üstünde tutan kol(lar): kol dik yukarı ve biraz içe; el kalkanın tam ortasının altında (tek elle)

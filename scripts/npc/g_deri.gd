@@ -5989,7 +5989,7 @@ func _olc_anim() -> Array:
 static func g37_anahtar() -> String:
 	var s := "g37"
 	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY",
-			"OTURESYA", "KOLKALKAN", "KALKANKOSU"]:      # G38: son satır
+			"OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON"]:      # G38: son satır
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -12092,7 +12092,9 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 			fd = (ileri + asagi * 0.6).normalized()
 			# 0.99.140: bebeğin eli kalkınca (değneği başının üstüne kaldırıp indirme, işaret) model eli bebeğin eline gider;
 			# "ideal" tutuş eli hep kalça hizasında tutuyordu: hocanın değneği hiç kalkmıyor, Tolga'ya inmiyordu (17e 09_swing)
-			var kalk := clampf((ideal_p - hdf_bebek).dot(-asagi) / (boy * 0.5), 0.0, 1.0)
+			# G38: işaret tersti: bebeğin eli AŞAĞIDAYKEN (sarkık kol: duran, yürüyen mızraklı) tutuş bebeğin eline iniyor, modelin
+			# kısa kolu dümdüz gerilip (uzama 1,18) saptan 1-3 cm ayrı kalıyordu; el kalkınca ise kalkmıyordu. GDERI_IDEALYON0=1: eskisi
+			var kalk := clampf(((hdf_bebek - ideal_p) if _idealyon else (ideal_p - hdf_bebek)).dot(-asagi) / (boy * 0.5), 0.0, 1.0)
 			if kalk > 0.0 and not OS.has_environment("GDERI_IDEAL0"):
 				P = P.lerp(Geometry3D.get_closest_point_to_segment(hdf_bebek, pa, pb), kalk)
 				pole = pole * (1.0 - kalk)
@@ -12106,6 +12108,8 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 				pole = skel_inv.basis * (gy * Vector3(VURDIR.x * (-1.0 if z["yan"] == "l" else 1.0), VURDIR.y, VURDIR.z))
 	return _kavra_son(z, b, P, A, fd, r_s, olc, n_ist, pole)
 
+
+static var _idealyon := not OS.has_environment("GDERI_IDEALYON0")
 
 ## W20 FX-E onarım (20 hamal): vuran kolun dirsek kutbu verilmiyordu; _ik onu bebeğin üst kolunun omuz–bilek doğrusuna dik
 ## izinden alıyordu. Vuruşta üst kol o doğruya neredeyse koşut: iz ~1-3 cm, işareti nefesle değişiyor. Aynı vuruş pozunda dirsek
@@ -14985,6 +14989,7 @@ func _kalkan_yerlestir() -> void:
 				n.remove_meta(m)
 		else:
 			hx = (gx * (n.get_meta("kalkan_x0") as Transform3D)).interpolate_with(hx, kw)
+			hx.origin += ileri * KALKAN_YAY * sc * sin(PI * kw)      # başın önünden dolanır (içinden geçiyordu)
 	n.global_transform = hx
 	_kalkan_tut = [n, iz, (n.global_transform * L - T).dot(Vector3.UP)]
 
@@ -15126,8 +15131,16 @@ func _kalkan_el(z: Dictionary, skel_inv: Transform3D) -> Array:
 		z["kv_en"] = R * n.global_basis.get_scale().x
 	# G38: kalkan kalkarken eller son pozlarından kalkana kayar (Person._el_karis; BattleExtras.kalkan_kaldir)
 	var ekh := _el_hedef_karis(z, h[0], h[1], h[2])
-	return ekh if not ekh.is_empty() else h
+	if ekh.is_empty():
+		return h
+	# Parmakların değeceği yüz de elle gider (_duz_parmak; yoksa yoldaki parmaklar kalkanın son yerine uzanıyordu)
+	var dq := (ekh[1] as Quaternion) * (h[1] as Quaternion).normalized().inverse()
+	var gx := skel.global_transform
+	z["kv_duz"] = [gx * ((ekh[0] as Vector3) + dq * (skel_inv * Pw - (h[0] as Vector3))), (gx.basis * (dq * (skel_inv.basis * N))).normalized(), yk]
+	return ekh
 
+
+const KALKAN_YAY := 0.34      # kalkan kalkarken öne doğru yayın yüksekliği (m)
 
 ## Uzun eşya (mızrak, kürek sapı, sopa): bebeğin avucu modelin kolunun yetmediği yerdeyse el eşyanın ekseni boyunca
 ## yetişilen en yakın noktayı tutar (eşya yerinde kalır). Kısa eşyada avuç noktası kalır (kol en çok uzanır).
