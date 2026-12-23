@@ -63,7 +63,7 @@ void fragment() {
 	p += 0.35 * vec2(g(p * 1.7 + 5.0), g(p * 1.7 + 11.0));
 	float b = g(p) * 0.50 + g(p * 2.2 + 3.7) * 0.27 + g(p * 4.6 + 9.1) * 0.15 + g(p * 9.7 + 1.3) * 0.08;
 	float bulut = smoothstep(0.36, 0.62, b);
-	float ay = max(dot(d, normalize(vec3(-0.65, 3.1, -4.2))), 0.0);
+	float ay = max(dot(d, normalize(vec3(0.54, 1.0, -1.42))), 0.0);
 	vec3 c = mix(vec3(0.230, 0.170, 0.165), vec3(0.082, 0.120, 0.205), smoothstep(-0.02, 0.45, d.y));
 	// bulutun ay gören kenarı ışır, ortası gölgede kalır
 	float kenar = bulut * (1.0 - smoothstep(0.50, 0.80, b));
@@ -115,16 +115,17 @@ void fragment() {
 ## dar turuncuda kalır. Orta tonlar ve soğuk renkler olduğu gibi geçer.
 static func _ton() -> ImageTexture3D:
 	var n := 32
-	var ORTA := float(OS.get_environment("YORTA")) if OS.has_environment("YORTA") else 0.86
-	var SOGUK := float(OS.get_environment("YSOGUK")) if OS.has_environment("YSOGUK") else 0.28
+	var MOR := float(OS.get_environment("YMOR")) if OS.has_environment("YMOR") else 0.45
+	var SOGUK := float(OS.get_environment("YSOGUK")) if OS.has_environment("YSOGUK") else 0.16
 	var k: Array[Image] = []
 	for bi in n:
 		var im := Image.create(n, n, false, Image.FORMAT_RGB8)
 		for gi in n:
 			for ri in n:
 				var c := Vector3(ri, gi, bi) / float(n - 1)
-				# göz karanlığa alışmış: orta tonlar açılır, koyu uç yerinde kalır (geçişler durur, oda çamurlaşmaz)
-				c = Vector3(pow(c.x, ORTA), pow(c.y, ORTA), pow(c.z, ORTA))
+				# gece görüşü: gölgede renk söner, lacivert kalır (sodyumun ahşaptan sekmesi karanlığı kahverengiye boyuyordu); ışık alan yer renkli
+				var mor := MOR * (1.0 - smoothstep(0.06, 0.34, maxf(c.x, maxf(c.y, c.z))))
+				c = c.lerp(Vector3(0.80, 0.99, 1.42) * c.dot(Vector3(0.2126, 0.7152, 0.0722)), mor)
 				# ay ışığı boyayı ve kumaşı tek renge (kraliyet mavisi) boyuyordu: soğuk tonların doygunluğu kısılır
 				var ys := c.dot(Vector3(0.2126, 0.7152, 0.0722))
 				c = Vector3.ONE * ys + (c - Vector3.ONE * ys) * (1.0 - SOGUK * smoothstep(0.0, 0.16, c.z - c.x))
@@ -133,7 +134,7 @@ static func _ton() -> ImageTexture3D:
 				var y := c.dot(Vector3(0.2126, 0.7152, 0.0722))
 				c = Vector3.ONE * y + (c - Vector3.ONE * y) * (1.0 + 0.32 * w)
 				c.z *= 1.0 - 0.18 * w
-				var a := Vector3(0.022, 0.029, 0.044) * (1.0 - smoothstep(0.0, 0.24, u))
+				var a := Vector3(0.027, 0.036, 0.054) * (1.0 - smoothstep(0.0, 0.24, u))
 				c = c.clamp(Vector3.ZERO, Vector3.ONE)
 				c = c * (Vector3.ONE - a) + a
 				im.set_pixel(ri, gi, Color(c.x, c.y, c.z))
@@ -193,12 +194,12 @@ static func giydir(b: Bedroom) -> void:
 			(n as Node3D).visible = false
 	_ortam(b)
 	var isik := float(OS.get_environment("YISIK")) if OS.has_environment("YISIK") else 8.5
-	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 0.6
+	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 0.30
 	var o := b.global_position
 	var sec := {"isik_guc": isik, "dolgu": Vector3(0.052, 0.070, 0.122) * dolgu, "yansi": load(MM.KOK + "yatak/yansima.exr") if ResourceLoader.exists(MM.KOK + "yatak/yansima.exr") else null, "yansi_guc": isik,
 		"kutu_a": o + Vector3(-Bedroom.W / 2, 0, -Bedroom.D / 2), "kutu_b": o + Vector3(Bedroom.W / 2, Bedroom.H, Bedroom.D / 2), "kutu_o": o + Vector3(0.2, 1.3, 0.1),
 		# Bu odada gölgeli ana lamba yok; ayar boş kalınca dünya başlangıcına hizalı noktada telefon ışığı ana lamba sanılıp perdede koyu bir benek
-		# bırakıyordu. Yön, telefonun ışığının 1,9 m içinde hiçbir yüze değmediği yana (yukarının tersi) çekildi
+		# bırakıyordu. Yön, telefonun ışığının 1,35 m içinde hiçbir yüze değmediği yana (yukarının tersi) çekildi
 		"lamba": o + Vector3(3.0e4, -1.0e5, 0.0)}
 	for ad: String in ["zemin", "oda", "mob", "ortu", "esya"]:
 		var mi := MeshInstance3D.new()
@@ -228,12 +229,12 @@ static func giydir(b: Bedroom) -> void:
 		if l != b.phone_light:
 			(l as OmniLight3D).light_cull_mask = 0xFFFFFFFF ^ ODA_KATMAN
 	# Telefon ışığı: ekranın soğuk beyazı. Gücü bedroom.gd her karede yazar (0,12 / 0,15 / 0,45); burada rengin çarpanı ve sönümü
-	# ayarlanır: çalarken komodinin üstü, arkadaki duvar, saat, bardak, başlık ve yastığın yanı ışır, 1,9 m'de biter.
-	b.phone_light.light_color = Color(0.70, 0.86, 1.0)
-	b.phone_light.omni_range = 1.9
-	b.phone_light.omni_attenuation = 1.35
+	# ayarlanır: çalarken komodinin üstü, arkadaki duvar, saat, bardak, başlık ve yastığın yanı ışır, 1,35 m'de biter.
+	b.phone_light.light_color = Color(0.66, 0.82, 0.98)
+	b.phone_light.omni_range = 1.35
+	b.phone_light.omni_attenuation = 1.55
 	b.phone_light.light_specular = 0.22      # tahtadaki parıltı ekrandan parlak görünüyordu
-	b.phone_light.position = Bedroom.PHONE + Vector3(0.0, 0.075, 0.0)
+	b.phone_light.position = Bedroom.PHONE + Vector3(0.0, 0.095, 0.0)
 	# Telefon: gövde model, ekran gelen arama. PHONE komodinin 5 cm üstünde kalıyordu; görüntü tahtaya oturur (sabit ve oyun aynı)
 	var t := MeshInstance3D.new()
 	t.mesh = MM.ag("yatak", "telefon")
@@ -252,7 +253,7 @@ static func giydir(b: Bedroom) -> void:
 	var em := StandardMaterial3D.new()
 	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	em.albedo_texture = load(MM.KOK + "yatak/arama.png")
-	em.albedo_color = Color(1.30, 1.32, 1.36)
+	em.albedo_color = Color(1.75, 1.85, 2.0)
 	em.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	ek.material_override = em
 	b.phone.add_child(ek)

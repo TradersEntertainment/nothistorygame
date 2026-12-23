@@ -157,7 +157,7 @@ def exr(k, h, bit=0, carp=None, kutup_=False):
         bpy.data.images.remove(i)
 
 
-def tavan(k, ad, diz=0.12):
+def tavan(k, ad, diz=0.50):
     """ışığa çok yakın yüzler (pencere çerçevesi, denizlik) patlamasın: üç yönün en parlağı diz'in üstünde yumuşak doyar (en çok 2,2 x diz); üç yöne aynı çarpan, renk ve kabartma bozulmaz"""
     import bpy
     m = None
@@ -173,7 +173,7 @@ def tavan(k, ad, diz=0.12):
         p = np.load(kn).astype(np.float32).reshape(-1, 3)      # Blender: x, -z, y
         if len(p) == len(m):
             pen = (np.abs(p[:, 0] - 0.3) < 0.62) & (np.abs(p[:, 2] - 1.5) < 0.56) & (-p[:, 1] < -1.64)
-            diz = np.where(pen, 0.045, diz).astype(np.float32)
+            diz = np.where(pen, 0.050, diz).astype(np.float32)
             print("  pencere dokusu", int(pen.sum()))
     u = diz + 1.2 * diz * (1.0 - np.exp(-np.maximum(m - diz, 0.0) / (1.2 * diz)))
     return np.where(m > diz, u / np.maximum(m, 1e-6), 1.0).astype(np.float32)

@@ -311,7 +311,7 @@ def sandalye_():
 def ceket_():
     """arkalığa giydirilmiş takım ceketi (benzetim), astarı, devrik yakası ve altından geçen kravat"""
     if not var("ceket"): return
-    grup("ortu"); CK = kms("57514c", "857d72", 1, .034, .070, tuy=.10); CKD = kms("57514c", tuy=.10); AST = dz("7a2f3b", .60, gur=.10); V, F, L, d = oku("ceket"); kumas_ekle(V, F, L, CK, kal=.0045, ic=AST, ad="ceket", eks=(0, 1))
+    grup("ortu"); CK = kms("6d665e", "a0978a", 1, .034, .070, tuy=.10); CKD = kms("6d665e", tuy=.10); AST = dz("7a2f3b", .60, gur=.10); V, F, L, d = oku("ceket"); kumas_ekle(V, F, L, CK, kal=.0045, ic=AST, ad="ceket", eks=(0, 1))
     for ad, s in (("kol_sag", 1), ("kol_sol", -1)):
         if not var(ad): continue
         V, F, L, d = oku(ad); n, m = int(d["n"]), int(d["m"]); G = np.asarray(V).reshape(m+1, n+1, 3); N_ = nrm(V, F).reshape(m+1, n+1, 3); kumas_ekle(V, F, L, CK, kal=.0040, ic=AST, serit=5, ad="kol", eks=(0, 1), ters=bool((N_*(G-G.mean(1)[:, None])).sum() < 0))
