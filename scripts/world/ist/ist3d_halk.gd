@@ -6,7 +6,7 @@ const DIS := [                        # tools/ist3d/varis.py `yerler`: [x, y, z,
 	[-2.9, -3.56, 77.0, 2.2, 3.4], [4.6, -3.33, 88.5, 4.2, 3.6], [11.0, -3.41, 80.5, 2.3, 3.6], [-7.4, -3.37, 91.0, 2.1, 3.2], [-1.6, -3.21, 99.0, 2.4, 3.6],
 	[6.6, -3.44, 63.5, 0.32, 5.0], [-4.3, -3.48, 69.5, 0.3, 5.0], [-5.6, -3.52, 72.0, 0.3, 5.0]]
 
-const TOZ := Color(0.30, 0.28, 0.25)          # ışıma rengi (sRGB): doğrusalda ≈ 0,07
+const TOZ := Color(0.115, 0.10, 0.08)          # ışıma rengi (sRGB): doğrusalda ≈ 0,01; 0,30 iken kişiler hayalet gibi soluyordu
 const CIT := [[-11.0, -1.3], [3.1, 15.5]]          # varis.py `CIT`: çitin x aralıkları (z 104)
 
 
