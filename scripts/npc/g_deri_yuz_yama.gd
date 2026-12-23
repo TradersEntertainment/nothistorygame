@@ -276,7 +276,7 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 		mi.set_blend_shape_value(k, o[k])
 		# aydınlatılmış ağız içi uzaktaki küçük halka içindir; yakında dil, dudak renginde bir tıkaç gibi duruyordu
 		var pay := float(ic_m.get(k, Veri.IC[k])) - 1.0
-		ic += o[k] * (pay * lerpf(0.30, 1.0, uzak) if pay > 0.0 else pay)
+		ic += o[k] * (pay * lerpf(0.0 if k == U_ else 0.30, 1.0, uzak) if pay > 0.0 else pay)
 		dis += o[k] * (float(Veri.DIS[k]) - 1.0)
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
 	# (s, ş, ç'de dişler birbirine değer ve görünür: orada kısılmaz, yoksa ağız kahverengi bir çizgi kalıyor)

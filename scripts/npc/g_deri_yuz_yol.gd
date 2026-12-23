@@ -41,7 +41,7 @@ const GIR_KISA := Vector2(0.042, 0.58)
 const CIK := Vector2(0.034, 0.52)
 const CIK_KISA := Vector2(0.048, 0.68)
 ## m/b/p'den sonra dudak patlayarak açılır: açılma hızı katı
-const PATLA := 1.2
+const PATLA := 1.3
 ## m/b/p'den hemen sonraki kısa ünlü önünden pay alamaz: ardındaki ünsüzün dar anı bu paya dek gecikir
 const GIR_PATLA := Vector2(0.050, 0.76)
 const HIZ_DUZEY := 0.35
@@ -71,7 +71,7 @@ const T_F := 0.16
 ## m/b/p kapanışının en kısası ve bunun için kısalan komşuda kalan süre (sn)
 const KAPALI_EN_AZ := 0.052
 ## 20 ms'lik b/m/p ("cebi", "vardı") bu kadar kapalı kalır (30 kare/sn'de yine en az bir tam kare): iki yanındaki kısa ünlü yutulmasın
-const KAPALI_KISA := 0.040
+const KAPALI_KISA := 0.043
 const KALAN_UNLU := 0.030
 const KALAN_UNSUZ := 0.006
 ## Dar ünlünün (ı, i, u) yanında ünsüz ondan da dar olsun
@@ -134,7 +134,7 @@ const BUZ_KOMSU_SH := 0.30
 ## Yayvan ünlüden (ı, i, e) sonra gelen yuvarlak ünlüde büzülme öncekinin içine taşmaz: öne alma ve pencere (yarı en, sn)
 const BUZ_ON_YAY := 0.018
 const BUZ_ON_UZUN := 0.5
-const BUZ_P_YAY := 0.070
+const BUZ_P_YAY := 0.085
 ## İki yuvarlak ünlü arasında (ü-ç-ü, o-k-u) dudak yayılıp yeniden büzülmez: aradaki süre bundan kısaysa büzülme kesintisiz (sn)
 const BUZ_ARA := 0.21
 ## Yuvarlak ünlünün biçim payı: 30–50 ms'lik o, yanındaki a'nın içinde kaybolmasın
@@ -293,18 +293,11 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			# pencere gereğinden uzunsa (lip_sync 90 ms tutar) önden kısalır: önceki ses yutulmasın ("çüm", "sm")
 			w.x = maxf(w.x, minf(b, w.y - _en_az(ts, i)))
 			w = _tut(ts, vs, i, w)
-			# ardındaki ünlü sesiyle birlikte açılsın: tutuşun ünlüye taşan payı öne kayar (önündeki ünlünün yarısı açık kalır)
-			if i > 0 and i + 1 < n and vs[i + 1] in L.UNLU and w.y > s:
-				var u0 := i - 1
-				if u0 > 0 and not (vs[u0] in L.UNLU) and vs[u0] != L.DINLENME and vs[u0 - 1] in L.UNLU:
-					u0 -= 1
-				var yer := w.x - ts[u0] - (maxf(KALAN_UNLU, 0.75 * (_son(ts, u0) - ts[u0])) if vs[u0] in L.UNLU else KALAN_UNSUZ)
-				# önündeki ünsüz dudağı zaten yuvarlıyorsa ("cüm", "kum") kısa o/u'dan daha çok pay alınır: arkadaki ünlü tek karede patlamasın
-				if (vs[u0] == L.YUV_O or vs[u0] == L.YUV_U) and u0 > 0 and (vs[u0 - 1] == L.ORTA or vs[u0 - 1] == L.DIS):
-					yer = w.x - ts[u0] - minf(0.012, 0.4 * (_son(ts, u0) - ts[u0]))
-				if vs[u0] != L.DINLENME and vs[u0] != L.KAPALI:
-					w -= Vector2.ONE * clampf(minf(yer, w.y - s), 0.0, 0.040)
-				w.x = maxf(w.x, minf(b, w.y - _en_az(ts, i)))
+			# ardındaki ünlü sesiyle birlikte açılsın: tutuş ünlüye taşmaz, en kısa tutuş (KAPALI_*) önden dolar. Pencere bütünüyle
+			# öne kayınca öndeki ses iki kare erken kesiliyordu ("ımar"da ı, "cüm"de ü, "sus mu"da s)
+			if i + 1 < n and vs[i + 1] in L.UNLU:
+				w.y = minf(w.y, s + 0.006)
+				w.x = minf(maxf(w.x, w.y - _en_az(ts, i)), b)
 			p[i] = w.x + ONDE          # yol ONDE ileriden okunur: kapanış sesin kendi aralığında kalsın
 			q[i] = w.y + ONDE
 			cv[i] = 0.0
