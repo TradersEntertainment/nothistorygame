@@ -178,7 +178,7 @@ func _is() -> void:
 
 ## Kare süresinin payları: her satırda bir şey kapatılır, ortanca süre yazılır, geri açılır (yazılım çizicisi: oran anlamlı)
 func _pay(kam: String) -> void:
-	var duman := kit.find_children("*", "CPUParticles3D", true, false)
+	var duman := kit.find_children("Ist3dAtes", "MultiMeshInstance3D", true, false)
 	var lamba := kit.find_children("*", "OmniLight3D", true, false)
 	var ag := kit.find_children("*", "MeshInstance3D", true, false)
 	var duz := StandardMaterial3D.new()

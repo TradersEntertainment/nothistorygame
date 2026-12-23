@@ -91,11 +91,13 @@ def yari_kosegen(L):
     return float(np.linalg.norm(P.max(0) - P.min(0)) / 2)
 
 
-def kademeli(ad, O, malzeme="kit", k0=None, k2=False, grup=""):
-    """O: dizim kayıtları. k0: yakın kademenin bittiği uzaklık (düğüm merkezinden); None = yerinde parça kuralı (11 m + yarı köşegen)"""
-    if not O:
+def kademeli(ad, O, malzeme="kit", k0=None, k2=False, grup="", ek=()):
+    """O: dizim kayıtları. k0: yakın kademenin bittiği uzaklık (düğüm merkezinden); None = yerinde parça kuralı (11 m + yarı köşegen).
+    ek: hazır ağlar; iki kademeye de girer (az üçgenli, hep görünen yer parçaları kendi çizimini tutmasın)"""
+    ek = [q for q in ek if len(q["I"])]
+    if not O and not ek:
         return
-    A0, A1 = [ornek(o, "k0") for o in O], [ornek(o, "k1") for o in O]
+    A0, A1 = [ornek(o, "k0") for o in O] + ek, [ornek(o, "k1") for o in O] + ek
     if k0 is None:
         k0 = 11.0 + yari_kosegen(A1)
     u0, u1 = sum(len(a["I"]) for a in A0), sum(len(a["I"]) for a in A1)
@@ -108,6 +110,14 @@ def kademeli(ad, O, malzeme="kit", k0=None, k2=False, grup=""):
         return
     dugum(f"{ad}_k1", A1, malzeme, round(k0, 2), 2.0, e2, grup=grup)
     dugum(f"{ad}_k0", A0, malzeme, 0.0, 0.0, f"{ad}_k1", grup=grup)
+
+
+def dilimle(a, z0, z1):
+    """ağın z0 ≤ üçgen ortası < z1 olan parçası"""
+    z = a["P"][a["I"]].mean(1)[:, 2]
+    I = a["I"][(z >= z0) & (z < z1)]
+    t, yeni = np.unique(I, return_inverse=True)
+    return {**{k: (a[k][t] if a.get(k) is not None else None) for k in ("P", "N", "UV", "UV2", "C", "O")}, "I": yeni.reshape(-1, 3).astype("<i4")}
 
 
 _Z = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "zemin_31o.json")))
@@ -276,6 +286,15 @@ def yigin(isr, d=0.08):
 
 # ---------------------------------------------------------------- 1. duvar kolları (P2): 6,5 m'lik iki dilim; k0 yalnız kaide + iki sıra + tepe takımı
 G = {}                                                                               # gölge gövdeleri
+def levha(x0, x1, y0, y1, z, kat=7):
+    P = np.array([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], "<f4")
+    I = np.array([[0, 2, 1], [0, 3, 2]], "<i4")
+    if np.cross(P[I[0][2]] - P[I[0][0]], P[I[0][1]] - P[I[0][0]])[2] > 0:       # yüzü şehre (−z) baksın
+        I = I[:, ::-1]
+    return {"P": P, "N": np.tile(np.array([0, 0, -1], "<f4"), (4, 1)), "UV": P[:, [0, 1]] / 2, "UV2": None, "C": np.tile(np.array([20, 20, 200, 128], np.uint8), (4, 1)),
+            "O": np.full(4, float(kat), "<f4"), "I": I}
+
+
 if "p2" not in EKSIK:
     D = dizim("p2", "dizim_duvar31.json")
     def orta_x(o):
@@ -292,20 +311,12 @@ if "p2" not in EKSIK:
             dugum(ad + "_k0", [ornek(o, "k1" if ust(o) else "k0") for o in O], "kit", 0, 0, ad + "_k1", grup="sur")
         G.setdefault("golge_sur", []).extend(ag(f"{a}31_{yan}", "g") for a in ("duvar", "kule"))
     # iki kule tek çizim (sokaktan ikisi hep birlikte görünür). Merkez kulelerin ortasına kaydığı için yakın kademe 18,6 → 15 ve 20 → 17 m: kuleye uzaklık aynı kalır
-    for ad, P_, k0_ in (("alt", ("alt",), 15.0), ("ust", ("ust", "tepe"), 17.0)):
-        kademeli(f"kule_{ad}", [yerinde(f"kule31_{yan}_{p}") for yan in ("sag", "sol") for p in P_], k0=k0_, grup="sur")
+    # P6 astarı: taş eklerindeki 1–2 piksellik çatlaklardan arkadaki eski duvar görünüyordu (IST3DKAPSAM, kamera 5): yüzlerin 1 m arkasına koyu harç levhası.
+    # Üst kulenin çiziminde: düğümün ortası 3,4 m alçalır, yakın kademesi o yüzden 17 → 14,7 m (kuleye uzaklık aynı kalır)
+    ASTAR = [levha(2.95, 17.0, -0.3, 18.9, -3.46), levha(-17.0, -2.95, -0.3, 18.9, -3.46), levha(-2.95, 2.95, 6.2, 12.0, -3.46)]
+    for ad, P_, k0_ in (("alt", ("alt",), 15.0), ("ust", ("ust", "tepe"), 14.7)):
+        kademeli(f"kule_{ad}", [yerinde(f"kule31_{yan}_{p}") for yan in ("sag", "sol") for p in P_], k0=k0_, grup="sur", ek=ASTAR if ad == "ust" else ())
     kademeli("sur_iz", [yerinde(a) for yan in ("sag", "sol") for a in (f"kule31_{yan}_iz", f"duvar31_{yan}_iz") if a in PARCA], "temas", k0=18.0, grup="sur")
-# P6 astarı: taş eklerindeki 1–2 piksellik çatlaklardan arkadaki eski duvar görünüyordu (IST3DKAPSAM, kamera 5): yüzlerin 1 m arkasına koyu harç levhası
-def levha(x0, x1, y0, y1, z, kat=7):
-    P = np.array([[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]], "<f4")
-    I = np.array([[0, 2, 1], [0, 3, 2]], "<i4")
-    if np.cross(P[I[0][2]] - P[I[0][0]], P[I[0][1]] - P[I[0][0]])[2] > 0:       # yüzü şehre (−z) baksın
-        I = I[:, ::-1]
-    return {"P": P, "N": np.tile(np.array([0, 0, -1], "<f4"), (4, 1)), "UV": P[:, [0, 1]] / 2, "UV2": None, "C": np.tile(np.array([20, 20, 200, 128], np.uint8), (4, 1)),
-            "O": np.full(4, float(kat), "<f4"), "I": I}
-
-
-ASTAR = [levha(2.95, 17.0, -0.3, 18.9, -3.46), levha(-17.0, -2.95, -0.3, 18.9, -3.46), levha(-2.95, 2.95, 6.2, 12.0, -3.46)]                         # yol_taban ile tek çizim
 # ---------------------------------------------------------------- 2. kapı takımı (P3): 31o'da kanatlar açık durur
 if "p3" not in EKSIK:
     AGIZ = []                                                                       # kapı ağzı: ön yüz + oda + iki kanat tek çizim; koridorun iki yarısı tek çizim
@@ -345,9 +356,8 @@ if "p5" not in EKSIK:
     etek_ = [o for o in Y if o["ad"] == "yol_etek31"]
     KUSAK, TABAN, YAKIN = [], [], []                                                            # TABAN: hep görünen az üçgenli yer parçaları, tek çizim
     if etek_:
-        (e1, _), (e0, kusak) = sev(ornek(etek_[0], "k1")), sev(ornek(etek_[0], "k0"))
-        dugum("yol_etek_k1", [e1], "kit", 40.0, 2.0, grup="yol")
-        dugum("yol_etek_k0", [e0], "kit", 0, 0, "yol_etek_k1", grup="yol")
+        e0, kusak = sev(ornek(etek_[0], "k0"))
+        TABAN.append(e0)
         KUSAK.append(kusak)
     # kapı eşiğinin iki yanındaki 1–2 cm'lik aralıktan boşluk görünüyordu (kamera 6): altına toprak
     TABAN += [ornek({"ad": "yol_toprak25_b", "yer": [-2.5, -0.047, z], "donus_y": 0, "olcek": [1, 1, 0.32], "ton": .5}, "k1") for z in (-3.80, 0.95)] + [yigin(1), yigin(-1)]
@@ -382,39 +392,44 @@ if "p5" not in EKSIK:
         return {"P": P, "N": np.tile(np.array([0, 1, 0], "<f4"), (len(P), 1)), "UV": P[:, [0, 2]] / 2, "UV2": None, "C": np.repeat(np.median(k["C"], 0)[None].astype(k["C"].dtype), len(P), 0),
                 "O": np.full(len(P), np.median(k["O"]), "<f4"), "I": I.astype("<i4")}
     TABAN += [yer_levha(4.45, 14.35, -34.7, -3.9, -0.0268), yer_levha(-14.35, -4.45, -34.7, -3.9, -0.0268), yer_levha(-3.6, 3.6, -3.95, 18.5, -0.06)]
-    dugum("yol_taban", TABAN + ASTAR, "kit", grup="yol")
-    OT_TEMAS = []
+    # Hep görünen az üçgenli yer (evlerin altı, sur dibi eteği, toprak kuşağı) ayrı çizim tutmaz: ortası hangi dilime düşüyorsa onun ağına girer.
+    # Ot ve çakıl da dilimin kendi ağında (yakın kademe ikisinde 15 m). GOZ_ISIK_K5 madde 3: kamera 5 ve 8'in fazla çizimi
+    TABAN_, KUSAK_ = birlestir(TABAN), birlestir(KUSAK)
+    SINIR = {"kapi": (-3.9, 1e9), "c": (-1e9, -24.0)}
     for ad, z0, z1 in DIL:
         S = [o for o in Y + E if o not in etek_ and z0 <= M[id(o)][2] < z1 and abs(M[id(o)][0]) <= 12]
         for m in ("kit", "temas", "kumas"):
-            kademeli(f"yol_{ad}_{m}", [o for o in S if mal(o) == m and not kucuk(o)] + (YAKIN if (ad, m) == ("a", "kit") else []), m, k0=9.5 if m == "temas" else 16.0, grup="yol")
-            O_ = [o for o in S if mal(o) == m and kucuk(o)]
-            if m == "temas":
-                OT_TEMAS += O_                                                        # ot ve çakılın yer gölgesi: tek kademeli, az üçgenli → bütün bölge tek çizim
-            else:
-                kademeli(f"ot_{ad}_{m}", O_, m, k0=12.0, grup="yol")
+            zz = SINIR.get(ad, (z0, z1)) if m == "kit" else {"a": (z0, 1e9), "b": (z0, z1), "c": (-1e9, z1), "kapi": (0, 0)}[ad]      # kuşağın kapı yanına düşen 48 üçgeni a dilimine
+            ek = [dilimle({"kit": TABAN_, "temas": KUSAK_}[m], *zz)] if m != "kumas" else []
+            if m == "temas":                                                              # ot ve çakılın yer gölgesi tek kademeli, az üçgenli
+                ek += [ornek(o, "k0") for o in S if mal(o) == m and kucuk(o)]
+                if ad == "a":                                                             # sur dibi eteğinin otu da bu dilimin yanında
+                    ek += [ornek(o, "k0") for o in Y + E if o not in etek_ and mal(o) == m and 12 <= abs(M[id(o)][0]) < 31]
+            kademeli(f"yol_{ad}_{m}", [o for o in S if mal(o) == m and not (kucuk(o) and m == "temas")] + (YAKIN if (ad, m) == ("a", "kit") else []), m, k0=9.5 if m == "temas" else 15.0, grup="yol", ek=ek)
     for i, (x0, x1) in enumerate(((-31, -12), (12, 31))):      # sur dibi: sokağın dışındaki etek otu
         S = [o for o in Y + E if o not in etek_ and x0 <= M[id(o)][0] < x1]
         kademeli(f"ot_etek{i + 1}_kit", [o for o in S if mal(o) == "kit"], "kit", k0=12.0, grup="yol")
-        OT_TEMAS += [o for o in S if mal(o) == "temas"]
-    dugum("yol_kusak_temas", KUSAK + [ornek(o, "k0") for o in OT_TEMAS], "temas", grup="yol")      # hep görünen lekeler (toprak kuşağı, ot ve çakıl gölgesi) tek çizim
     G.setdefault("golge_yol", []).extend(tasi(ag(o["ad"], "g"), o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1))) for o in E if "g" in PARCA[o["ad"]]["kademe"])
 # ---------------------------------------------------------------- 4. evler (P4)
 EV = ["ev31_01", "ev31_02", "ev31_03", "ev31_09", "ev31_10", "ev31_11", "ev31_12"]
 yer_tutucu = []
 OD = {o["ad"]: o for o in dizim("p4", "dizim_ev31.json")}
-for e in EV:
-    if e not in PARCA or e not in OD:
-        EKSIK.append(e)
+CIFT = [("ev31_01", "ev31_02"), ("ev31_03",), ("ev31_09", "ev31_10"), ("ev31_11", "ev31_12")]      # aynı yanda bitişik iki ev tek çizim; kademe uzaklığı çiftin ortasından
+for c in CIFT:
+    EKSIK += [e for e in c if e not in PARCA or e not in OD]
+    c = [e for e in c if e in PARCA and e in OD]
+    if not c:
         continue
-    o = OD[e]
-    if ag(e, "k2") is not None:
-        dugum(e + "_k2", [ornek(o, "k2")], "kit", 110.0, 4.0, None, grup="ev")
-    if ag(e, "k1") is not None:
-        dugum(e + "_k1", [ornek(o, "k1")], "kit", 25.0, 2.0, e + "_k2" if ag(e, "k2") is not None else None, grup="ev")
-    dugum(e + "_k0", [ornek(o, "k0")], "kit", 0, 0, e + "_k1" if ag(e, "k1") is not None else None, grup="ev")
-    if ag(e, "g") is not None:
-        G.setdefault("golge_ev", []).append(tasi(ag(e, "g"), o["yer"], o.get("donus_y", 0), o.get("olcek", (1, 1, 1))))
+    ad = "_".join([c[0]] + [e[-2:] for e in c[1:]])
+    var = lambda k: all(ag(e, k) is not None for e in c)
+    if var("k2"):
+        dugum(ad + "_k2", [ornek(OD[e], "k2") for e in c], "kit", 110.0, 4.0, None, grup="ev")
+    if var("k1"):
+        dugum(ad + "_k1", [ornek(OD[e], "k1") for e in c], "kit", 25.0, 2.0, ad + "_k2" if var("k2") else None, grup="ev")
+    dugum(ad + "_k0", [ornek(OD[e], "k0") for e in c], "kit", 0, 0, ad + "_k1" if var("k1") else None, grup="ev")
+    for e in c:
+        if ag(e, "g") is not None:
+            G.setdefault("golge_ev", []).append(tasi(ag(e, "g"), OD[e]["yer"], OD[e].get("donus_y", 0), OD[e].get("olcek", (1, 1, 1))))
 SANCAK = [o for ad, o in OD.items() if ad not in EV] if "p4" not in EKSIK else []
 SANCAK = [o for o in dizim("p4", "dizim_ev31.json") if o["ad"] not in EV] if SANCAK else []
 def sancak_ag(o, no):

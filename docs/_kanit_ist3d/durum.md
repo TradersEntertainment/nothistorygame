@@ -113,3 +113,8 @@
   `ist3d_gun.gd` `gunduz_duman`: `gok_ufuk` 0,66/0,78/0,98 · `gok_ust` ×1,15 · `yer_sekme` 0,50/0,52/0,56. P5'in `gun.json`'u eskiyi taşıdıkça `gun_yaz.py` aynı satırı kendisi yazar.
   **Uzak sade yol** (GOZ_ISIK_K5 madde 4; `golgelendirici.py` `UZAK`): 25 m'den sonra taş yüzü tek doku okur (önce 4–6), 19–25 m arasında yumuşak geçer. Tezgâhta önce/sonra aynı kare: 25 m ötesinde ortalama fark kamera 1'de **1,76/255**, 7'de **0,79/255** (sınır 2). Kare süresi, yazılım çizicisi, 5 karenin ortancası: kamera 1 4299 → **3532 ms**, 7 2843 → **2287 ms**. Gerçek kartta ÖLÇÜLMEDİ. Anizotropi projede zaten 4.
   Eski ışıkla açılan iki eleştirmen puan vermeden durduruldu (KARAR 5: gündüz puanı yalnız yeni ışıkla). `sonra/ara8/` gündüz kareleri eski ışığın "önce"si olarak `sonra/ara8/eski_isik/`e taşındı.
+- **08:33 UTC (23 Aralık) · Çizim çağrısı sınırın altında (GOZ_ISIK_K5 madde 3).**
+  Bölgenin bütün dumanı, kıvılcımı ve alevi tek çoklu ağ, tek çizim (`ist3d_ates.gdshader`, `ist3d_ates_sira.gd`); önce sütun başına bir parçacık düğümü vardı. Hareket yasası aynı, köşe gölgelendiricisinde hesaplanır. Görünüş tezgâhta yan yana bakıldı: aynı.
+  Yer parçaları (evlerin altı, sur dibi eteği, toprak kuşağı, ot ve çakıl) düştükleri yol diliminin ağına girdi, bitişik iki ev tek çizim, sur astarı kulenin ağında: 75 → **54 düğüm**, `.res` toplamı 17,3 MB.
+  Tezgâh, kitli / kitsiz, kamera 1–8: 179/228 · 115/151 · 99/147 · 114/164 · **155/156** · 94/127 · 148/181 · **132/133**. Üçgen artışı +274…+470 bin (sınır +600).
+  `IST3DCARP` PASS (fark 0). `IST3DYUZ` **FAIL, 79 kötü nokta** (önceki 80): hepsi P2'nin y 18,50 silmesi, kapı ağzında 1 köşe ve P4'ün bir saçağı; sınır gevşetilmedi. `IST3DKAPSAM` sıkılaştı: duman artık moru örtemez (gizlenir); koşu sürüyor.

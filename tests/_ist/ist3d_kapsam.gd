@@ -33,6 +33,8 @@ static func boya(kok: Node) -> int:
 	for m: MeshInstance3D in kok.find_children("*", "MeshInstance3D", true, false):
 		if m.has_meta("ist3d"):
 			m.material_override = _siyah
+	for m: MultiMeshInstance3D in kok.find_children("Ist3dAtes*", "MultiMeshInstance3D", true, false):
+		m.visible = false                                    # duman arkasındaki moru örtmesin
 	var n := 0
 	for d in _hepsi(kok, []):
 		(d as GeometryInstance3D).material_override = _mor
