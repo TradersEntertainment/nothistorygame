@@ -102,7 +102,7 @@ void fragment() {
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(n0, 0.0)).xyz);
 	vec3 s = min(pano(r, 1.2), vec3(0.9)) * f;
 	vec3 l = normalize(telefon_yer - dn);
-	s += telefon * (pow(max(dot(n, normalize(l + v)), 0.0), 90.0) * 5.0 + 0.22 * pow(1.0 - nv, 3.0));
+	s += telefon * (pow(max(dot(n, normalize(l + v)), 0.0), 90.0) * 5.0 + 0.45 * pow(1.0 - nv, 3.0));
 	// suyun içinden geçen ışık ters döner: karşı yanın görüntüsü, kenarda koyu halka
 	vec3 k = refract(-v, n, 0.75);
 	vec3 ic = min(pano(normalize(vec3(-k.x, k.y, -k.z)), 4.0), vec3(0.6)) * 0.045 + telefon * 0.10 * max(dot(-n, l), 0.0);
@@ -178,7 +178,7 @@ void fragment() {
 			vec2 t = ay_dilim(o, v, tm, vec4(q.x, max(q.y, 1.19 + float(k) * 0.03), q.zw));      // altını denizlik keser
 			float m = 0.5 * (t.x + t.y);
 			vec3 p = o + v * m;
-			ay += max(t.y - t.x, 0.0) * exp(-0.55 * length(p - vec3(0.3, 1.5, zw))) * (0.72 + 0.56 * gur(p * 2.6 + vec3(TIME * 0.05, -TIME * 0.03, TIME * 0.02)));
+			ay += max(t.y - t.x, 0.0) * exp(-0.55 * length(p - vec3(0.3, 1.5, zw))) * smoothstep(0.02, 0.75, p.z - zw) * (0.72 + 0.56 * gur(p * 2.6 + vec3(TIME * 0.05, -TIME * 0.03, TIME * 0.02)));
 			t = lamba_dilim(o, v, tm, q);
 			m = 0.5 * (t.x + t.y);
 			p = o + v * m;
@@ -201,6 +201,7 @@ static func _ton() -> ImageTexture3D:
 	var n := 32
 	var MOR := float(OS.get_environment("YMOR")) if OS.has_environment("YMOR") else 0.45
 	var SOGUK := float(OS.get_environment("YSOGUK")) if OS.has_environment("YSOGUK") else 0.16
+	var TUR := float(OS.get_environment("YTUR")) if OS.has_environment("YTUR") else 0.17
 	var k: Array[Image] = []
 	for bi in n:
 		var im := Image.create(n, n, false, Image.FORMAT_RGB8)
@@ -218,7 +219,10 @@ static func _ton() -> ImageTexture3D:
 				var y := c.dot(Vector3(0.2126, 0.7152, 0.0722))
 				c = Vector3.ONE * y + (c - Vector3.ONE * y) * (1.0 + 0.32 * w)
 				c.z *= 1.0 - 0.18 * w
-				var a := Vector3(0.027, 0.036, 0.054) * (1.0 - smoothstep(0.0, 0.24, u))
+				# AgX parlak turuncuyu hardal sarısına çeviriyordu (akşam güneşi gibi okunuyordu): sodyum yanık turuncuda kalır
+				c.y *= 1.0 - TUR * w
+				c *= 1.0 - 0.08 * w
+				var a := Vector3(0.031, 0.043, 0.068) * (1.0 - smoothstep(0.0, 0.27, u))
 				c = c.clamp(Vector3.ZERO, Vector3.ONE)
 				c = c * (Vector3.ONE - a) + a
 				im.set_pixel(ri, gi, Color(c.x, c.y, c.z))
@@ -278,7 +282,7 @@ static func giydir(b: Bedroom) -> void:
 			(n as Node3D).visible = false
 	_ortam(b)
 	var isik := float(OS.get_environment("YISIK")) if OS.has_environment("YISIK") else 12.0
-	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 0.55
+	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 0.80
 	var o := b.global_position
 	var sec := {"isik_guc": isik, "dolgu": Vector3(0.052, 0.070, 0.122) * dolgu, "yansi": load(MM.KOK + "yatak/yansima.exr") if ResourceLoader.exists(MM.KOK + "yatak/yansima.exr") else null, "yansi_guc": isik,
 		"kutu_a": o + Vector3(-Bedroom.W / 2, 0, -Bedroom.D / 2), "kutu_b": o + Vector3(Bedroom.W / 2, Bedroom.H, Bedroom.D / 2), "kutu_o": o + Vector3(0.2, 1.3, 0.1),
@@ -313,8 +317,8 @@ static func giydir(b: Bedroom) -> void:
 			(l as OmniLight3D).light_cull_mask = 0xFFFFFFFF ^ ODA_KATMAN
 	# Telefon ışığı: ekranın soğuk beyazı. Gücü bedroom.gd her karede yazar (0,12 / 0,15 / 0,45); burada rengin çarpanı ve sönümü
 	# ayarlanır: çalarken komodinin üstü, arkadaki duvar, saat, bardak, başlık ve yastığın yanı ışır, 1,35 m'de biter.
-	b.phone_light.light_color = Color(0.42, 0.62, 0.88)
-	b.phone_light.omni_range = 1.35
+	b.phone_light.light_color = Color(0.52, 0.86, 1.22)
+	b.phone_light.omni_range = 1.6
 	b.phone_light.omni_attenuation = 1.9
 	b.phone_light.light_specular = 0.22      # tahtadaki parıltı ekrandan parlak görünüyordu
 	b.phone_light.position = TELEFON_ISIK
@@ -339,21 +343,20 @@ static func giydir(b: Bedroom) -> void:
 	var t := MeshInstance3D.new()
 	t.mesh = MM.ag("yatak", "telefon")
 	t.material_override = MM.malzeme("yatak", "telefon")
-	t.position.y = 0.5050 - Bedroom.PHONE.y
-	# Ekran yastıktaki göze dik durur (yan yatınca arayanın adı okunmuyordu); telefonun yeri aynı
-	var yon := -85.5
-	t.rotation_degrees.y = yon
+	# Üst ucu yanındaki kitabın sırtına yaslanır, ekran yastıktaki göze döner (dümdüz yatınca arayanın adı okunmuyordu); telefonun yeri aynı
+	var yon := Basis(Vector3.UP, deg_to_rad(-85.5))
+	var yat := yon * Basis(Vector3.RIGHT, deg_to_rad(12.4))
+	t.transform = Transform3D(yat, Vector3(0, 0.5002 - Bedroom.PHONE.y, 0) + yon * Vector3(0, 0, 0.076) + yat * Vector3(0, 0.0046, -0.076))
 	b.phone.add_child(t)
 	var ek := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(0.0690, 0.1440)
 	ek.mesh = q
-	ek.rotation_degrees = Vector3(-90, yon, 0)
-	ek.position.y = t.position.y + 0.0052
+	ek.transform = t.transform * Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), Vector3(0, 0.0052, 0))
 	var em := StandardMaterial3D.new()
 	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	em.albedo_texture = load(MM.KOK + "yatak/arama.png")
-	em.albedo_color = Color(2.3, 2.45, 2.65)
+	em.albedo_color = Color(1.75, 1.95, 2.15)
 	em.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	ek.material_override = em
 	b.phone.add_child(ek)
@@ -368,7 +371,7 @@ static func giydir(b: Bedroom) -> void:
 		m.shader.code = BARDAK
 		m.set_shader_parameter("yansi", sec.yansi)
 		m.set_shader_parameter("yansi_guc", isik)
-		m.set_shader_parameter("telefon", Vector3(0.10, 0.13, 0.15))
+		m.set_shader_parameter("telefon", Vector3(0.16, 0.24, 0.30))
 		m.set_shader_parameter("telefon_yer", o + b.phone_light.position)
 		mi.material_override = m
 		mi.layers = ODA_KATMAN
@@ -433,7 +436,7 @@ static func giydir(b: Bedroom) -> void:
 	b.add_child(c)
 	# Dışarısı: Hikmet'in sokağı (bizim cephe karşı yakada, z 17,5 → -2,0)
 	var dis := Node3D.new()
-	dis.position = Vector3(0.3, SOKAK_Y, -19.5)
+	dis.position = Vector3(-1.3, SOKAK_Y, -19.5)      # tamirhane pencerenin tam karşısında; bir buçuk metre sola: ışığı yanan pencere odanın içinden görünsün
 	b.add_child(dis)
 	var s := SM.kur(dis, {"x": 26.0, "z": 16.4, "kepenk": true, "ek_lamba": [LAMBA - dis.position]})
 	_gece(s)
@@ -476,7 +479,7 @@ static func _gece(s: Node3D) -> void:
 		ag.transform = ag.transform * Transform3D(Basis.from_scale(Vector3.ONE * 0.8), c * 0.2 + Vector3(0, 0, -0.6))
 	# Odaya vuran lambanın başı pencere hizasında: direği boyuna uzar (ortak model 5,07 m)
 	for lb: MeshInstance3D in s.find_children("S_lamba", "MeshInstance3D", true, false):
-		if absf(lb.position.x - (LAMBA.x - 0.3)) < 0.05:
+		if absf(lb.position.x - (LAMBA.x - (s.get_parent() as Node3D).position.x)) < 0.05:
 			lb.scale.y = (LAMBA.y - SOKAK_Y) / 5.07
 	for l: OmniLight3D in s.find_children("*", "OmniLight3D", true, false):
 		l.light_color = Color(1.0, 0.58, 0.20)

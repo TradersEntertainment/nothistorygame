@@ -18,14 +18,8 @@ def perde(ad, pile, n, m, x0, x1, z0, y0, y1, gen, tohum):
     V, L = np.concatenate(V), np.concatenate(L); w = n+1; F = np.array([(j*w+i, (j+1)*w+i, (j+1)*w+i+1, j*w+i+1) for j in range(m) for i in range(n)])
     np.savez(SIM+ad+".npz", V=V.astype(np.float32), F=F, L=L.astype(np.float32), n=np.array((n, m))); print(ad, V.min(0).round(3), V.max(0).round(3), len(F))
 if __name__ == "__main__":
-    perde("perde_sol", 7, 154, 30, lambda y: -.742-.012*yum(.4, 1.9, y), lambda y: -.395+.015*yum(.9, 1.9, y), lambda y: -1.742+.042*yum(.62, 1.7, y), .055, 2.165, lambda y: .030+.004*yum(.6, 1.8, y), 5)
-    perde("perde_sag", 5, 110, 30, lambda y: .765, lambda y: .935, lambda y: -1.598-.102*yum(1.05, 1.9, y), .055, 2.165, lambda y: .026+.006*yum(.9, 1.8, y), 8)
-    # kravat: benzetimde enine akordeon olan şerit düz, hafif bombeli kumaşa çevrilir (en dış noktası neredeyse oraya kadar kalkar, cekete girmez)
-    for ad in ("kravat", "kravat2"):
-        d = dict(np.load(SIM+ad+".npz")); n, m = int(d["n"]), int(d["m"]); G = d["V"].reshape(m+1, n+1, 3).astype(float); k = np.linspace(-1, 1, n+1)[:, None]; c = G.mean(1); a = (G*k[None]).sum(1)/(k*k).sum()
-        def yumusat(x, t=6):
-            for _ in range(t): x = np.concatenate([x[:1], (x[:-2]+2*x[1:-1]+x[2:])/4, x[-1:]])
-            return x
-        l = np.linalg.norm(d["L"].reshape(m+1, n+1, 3)[:, -1, :2]-d["L"].reshape(m+1, n+1, 3)[:, 0, :2], axis=1)/2; a = yumusat(a); a = a/np.linalg.norm(a, axis=1)[:, None]*l[:, None]*.985
-        t = np.gradient(yumusat(c), axis=0); N = np.cross(a, t); N /= np.linalg.norm(N, axis=1)[:, None]; N *= np.sign((N*np.array((0, .25, -1.))).sum(1))[:, None]
-        D = c[:, None]+a[:, None]*k[None]; dis = np.maximum(0, ((G-D)*N[:, None]).sum(2).max(1)); dis = yumusat(dis, 3); d["V"] = (D+N[:, None]*(dis[:, None, None]+.0016*(1-k[None]**2))).reshape(-1, 3).astype(np.float32); np.savez(SIM+ad+".npz", **d); print(ad, "bombe", dis.max().round(4))
+    # korniş duvardan 14 cm açıkta (z -1,66). Sol perde dar toplanır (pencere yastıktan açık görünür), komodinin arkasına hafifçe yaslanır;
+    # sağ perde denizliğin burnuna kadar düz bir eğimle, oradan etek ucuna dimdik iner (eskiden yay gibi kıvrılıyordu), eteğe doğru açılır
+    egim = lambda y, a, b: np.clip((a-y)/(a-b), 0, 1)
+    perde("perde_sol", 7, 154, 30, lambda y: -.742, lambda y: -.505+.035*egim(y, 1.2, .1), lambda y: -1.660-.082*egim(y, 2.1, .60), .055, 2.165, lambda y: .034-.006*egim(y, 2.1, .60), 5)
+    perde("perde_sag", 6, 114, 30, lambda y: .785-.075*yum(1.0, .15, y), lambda y: .938, lambda y: -1.660+.042*egim(y, 2.165, 1.0), .055, 2.165, lambda y: .030, 8)

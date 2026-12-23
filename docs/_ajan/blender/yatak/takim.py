@@ -36,9 +36,14 @@ def battaniye():
             p, n, sar = taban(u2, v2); h = kabarik(p[0], p[2])*max(.0, 1-sar/.10)*float(yum(-.56, -.42, p[0])); V.append(tuple(p+n*(h+.006)))
     F = izgara(nx, nz); V = np.array(V); np.savez(SIM+"battaniye_cizim.npz", V=V, F=np.array(F), L=np.array([(r[0], 0., r[2]) for r in R]))
     if "cizim" not in sys.argv:
-        temiz(); yatak_carpan2(); W = coz(V, F, V, 14, None, None, kutle=.12, ger=60., kes=24., bukul=10., kend=0., mes=.006, sur=30., sonum=14., kalite=6, ad="battaniye"); W = np.asarray(W, float); mk = (yum(.50, .36, abs(V[:, 0]))*yum(1.0, .86, V[:, 2])*yum(V0, V0+.13, V[:, 2]))[:, None]; dl = W-V; dl[:, 0] *= .5; dl[:, 2] *= .5; W = V+mk*.55*dl      # etek çizildiği gibi, yatağın üstü benzetimle oturur
+        # kumaş yataktan %BOL bol: etek çizildiği yerde tutulur, üst yüz bol kumaşı gerçek kırışığa çevirir; altta yatan dizlerin kabartısı çarpandır
+        temiz(); yatak_carpan2(); kure_c((.15, .045, .30), (-.13, .528, .36), sur=30.); kure_c((.13, .040, .30), (.19, .528, .50), sur=30.); bol = float(os.environ.get("BOL", .080))
+        sr = np.array([taban(r[0], r[2])[2] for r in R]); pin = {i: float(yum(.0, .11, s)) for i, s in enumerate(sr) if s > .004}; V2 = V.copy()
+        for i, r in enumerate(R):
+            if sr[i] <= .002 and (r[0] < U0+.02 or r[2] < V0+.02): pin[i] = 1.
+        W = coz(V, F, V, int(os.environ.get("KRB", 40)), pin, None, kucul=-bol, kutle=.16, ger=40., kes=10., bukul=float(os.environ.get("BUKB", .9)), kend=0., mes=.006, sur=12., sonum=10., kalite=6, ad="battaniye"); W = np.asarray(W, float)
     else: W = V
-    G = W.reshape(nz+1, nx+1, 3); G = ym.gauss(ym.gauss(G, 1.3, 0), 1.3, 1); ust = (abs(G[..., 0]) < .50) & (G[..., 2] < 1.03); G[..., 1] = np.where(ust, np.maximum(G[..., 1], .5315), G[..., 1])
+    G = W.reshape(nz+1, nx+1, 3); G = ym.gauss(ym.gauss(G, .9, 0), .9, 1); ust = (abs(G[..., 0]) < .50) & (G[..., 2] < 1.03); G[..., 1] = np.where(ust, np.maximum(G[..., 1], .5315), G[..., 1])
     kaydet("battaniye", G.reshape(-1, 3), F, [(r[0], 0., r[2]) for r in R], kenar=np.array([U0, U1, V0, V1]), n=np.array([nx, nz])); print("benzetim oynatma cm", round(float(np.linalg.norm(W-V, axis=1).mean()*100), 2), "enb", round(float(np.linalg.norm(W-V, axis=1).max()*100), 2))
 def yatak_carpan2():
     kutu_c((1.02, 0.19, 1.99), (0, 0.425, -0.005), pah=0.045, sur=30.)
@@ -76,11 +81,12 @@ def yastik():
             for i in range(nx+1):
                 if y and (i == 0 or j in (0, nz)): ix[(y, i, j)] = ix[(0, i, j)]
                 else: ix[(y, i, j)] = k; k += 1
-    assert k == len(V), (k, len(V)); GG = [np.array([[ix[(y, i, j)] for i in range(nx+1)] for j in range(nz+1)]) for y in (0, 1)]; Y = V.copy(); n = 13
-    for i in range(nx-n, nx+1):
-        t = float(yum(nx-n, nx-1, i)); c = (V[GG[0][:, i]]+V[GG[1][:, i]])/2; c2 = c.copy(); 
-        for _ in range(30): c2[1:-1] = (c2[:-2]+2*c2[1:-1]+c2[2:])/4
-        for y in (0, 1): yr = V[GG[y][:, i]]-c; ac = np.linalg.norm(yr, axis=1); e = .0085+.010*np.sin(np.linspace(0, math.pi, nz+1)); kc = np.minimum(1., e/np.maximum(ac, 1e-6)); yr2 = yr*kc[:, None]; Y[GG[y][:, i]] = V[GG[y][:, i]]*(1-t)+(c2+yr2)*t
+    assert k == len(V), (k, len(V)); GG = [np.array([[ix[(y, i, j)] for i in range(nx+1)] for j in range(nz+1)]) for y in (0, 1)]; Y = V.copy(); n = 15
+    for i in range(nx-n, nx+1):      # kılıfın ağzı: iç yastıktan sonra boş kalan pay yassılaşıp çarşafın üstüne yatar, ucu düz dikişli etek
+        t = float(yum(nx-n, nx-3, i)); c = (V[GG[0][:, i]]+V[GG[1][:, i]])/2; c2 = c.copy()
+        for _ in range(60): c2[1:-1] = (c2[:-2]+2*c2[1:-1]+c2[2:])/4
+        jj = np.linspace(-1, 1, nz+1); hy = UST+.0050+.0035*(1+np.sin(jj*7.+1.3))*t*(1-abs(jj)**6); c2[:, 1] = c2[:, 1]*(1-t)+np.minimum(c2[:, 1], hy)*t; c2[:, 0] = c2[:, 0]*(1-t*.8)+(c2[nz//4:-nz//4, 0].mean()+.030*max(0., (i-nx+n)/n)+.004*np.sin(jj*3.+.5))*t*.8
+        for y in (0, 1): yr = V[GG[y][:, i]]-c; ac = np.linalg.norm(yr, axis=1); e = .0022+.0014*np.sin(np.linspace(0, math.pi*2.4, nz+1))**2; kc = np.minimum(1., e/np.maximum(ac, 1e-6)); yr2 = np.stack([yr[:, 0]*0, np.sign(yr[:, 1]+1e-9)*np.minimum(ac, e), yr[:, 2]*kc], 1); Y[GG[y][:, i]] = V[GG[y][:, i]]*(1-t)+(c2+yr2)*t
     B = yumusat(Y, F, 5, .5); ue = .36-L[:, 0]; w = np.clip((.20-ue)/.08, 0, 1)[:, None]; Y = Y*(1-w)+B*w
     kaydet("yastik", Y, F, L)
     a, b = GG[0][:, nx-4], GG[1][:, nx-4]; uc = (Y[GG[0][:, nx]]+Y[GG[1][:, nx]])/2-(Y[a]+Y[b])/2; uc /= np.maximum(np.linalg.norm(uc, axis=1), 1e-6)[:, None]; m = 8; W, LW = [], []
