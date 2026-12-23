@@ -35,3 +35,4 @@ Biçim: dosya:satır · istenen fark · neden. İşaret: `bekliyor` / `uyguland�
 
 ## P6: (ana oturum iletir)
 (siluet çağrısı: ağ bitince satırı buraya yazılır)
+24. **S1, `semt_kur.gd kur()`: nabız yok, açık bayrakla bölümler `YUKLEMEAUDIT_KESIN`'den kalıyor.** Tek şerit, aynı kopya: bölüm 7/11/24 kapalı 1.280/1.306/1.616 ms, açık 8.705/6.588/5.899 ms (`durum.md` 19:20). İstenen: `diz(kok, dizim)` içinde hücre öbeklerinden sonra ve `ozeller()` döngüsünün başında `LoadingScreen.nabiz("semt_" + ad)`; `SemtEv.diz` (1,6–1,7 sn) ve `SEMTYOL` için de aynısı. Nabız yükleme dışında hiçbir şey yapmaz. S3 kendi kurucularının içine kendi nabzını koyuyor.

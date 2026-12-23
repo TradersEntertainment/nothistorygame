@@ -32,10 +32,12 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	for ad: String in Koy.Veri.KOY:
 		if koy_kurulur(ad):
 			Koy.kir_sil(ebeveyn, Koy.Veri.KOY[ad])
+	ol["sil_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	for c: Node in dunya.get_children():
 		if not (c is MultiMeshInstance3D) or not String(c.name).begins_with("Karsi_"):
 			continue
 		var tur := String(c.name).get_slice("_", 1)
+		LoadingScreen.nabiz("s3_kir")
 		if BOY.has(tur):
 			_degistir(ebeveyn, c, tur, ol)
 	ol["ms"] = (Time.get_ticks_usec() - t0) / 1000.0

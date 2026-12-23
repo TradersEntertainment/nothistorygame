@@ -60,14 +60,13 @@ static func coklu(ana: Node3D, ad: String, ag: Mesh, xf: Array, renk := [], ozel
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
-	mm.use_custom_data = not ozel.is_empty()
+	mm.use_custom_data = true             # kit gölgelendiricisi tonu hep buradan okur; kapalıyken okuduğu yer belirsiz (kapkara ot)
 	mm.mesh = ag
 	mm.instance_count = xf.size()
 	for i in xf.size():
 		mm.set_instance_transform(i, xf[i])
 		mm.set_instance_color(i, renk[i] if i < renk.size() else Color.WHITE)
-		if not ozel.is_empty():
-			mm.set_instance_custom_data(i, ozel[i])
+		mm.set_instance_custom_data(i, ozel[i] if i < ozel.size() else Color(0, 0, 0, 0))
 	var mi := MultiMeshInstance3D.new()
 	mi.name = ad
 	mi.multimesh = mm

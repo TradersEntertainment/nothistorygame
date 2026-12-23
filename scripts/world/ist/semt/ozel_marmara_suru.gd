@@ -18,6 +18,7 @@ const SIRA := [[0.0, "dip18"], [1.8, "yuz34"], [5.2, "yuz34"], [8.6, "yuz34"]]
 static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	var se := IstSehir.active
 	var o := Orgu.new()
+	var t0 := Time.get_ticks_msec()
 	var benim := {}
 	var baska := {}
 	for it: Dictionary in se.hat_items:
@@ -43,7 +44,11 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 		elif String(it["id"]) == "mermerkule":
 			_mermer_kule(o, (it["holder"] as Node3D).transform, ebeveyn)
 			_kule_izle(it["holder"])
+	LoadingScreen.nabiz("s3_sur")
+	var t1 := Time.get_ticks_msec()
 	Kur.diz(ebeveyn, o.dizim)
+	var t2 := Time.get_ticks_msec()
+	LoadingScreen.nabiz("s3_sur")
 	# en kaba kademe her uzaklıkta durur ve 160 m'lik eski uzak sur ağının yerini tutar (öbür surlarla ortak hücre dışında)
 	for c in ebeveyn.get_children():
 		if c is GeometryInstance3D and (c as GeometryInstance3D).visibility_range_end > 300.0:
@@ -53,7 +58,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 			var h := Vector2i(floori(c.position.x / IstSehir.HAT_CELL), floori(c.position.z / IstSehir.HAT_CELL))
 			if benim.has(h) and not baska.has(h):
 				Kur.cizimi_kapat(c)
-	print("S3SUR modul=%d dugum=%d ucgen_uzak=%d" % [o.dizim.size(), ebeveyn.get_child_count(), o.uzak])
+	print("S3SUR modul=%d dugum=%d ucgen_uzak=%d orgu_ms=%d diz_ms=%d" % [o.dizim.size(), ebeveyn.get_child_count(), o.uzak, t1 - t0, t2 - t1])
 
 
 # ---------------------------------------------------------------- eski çizim

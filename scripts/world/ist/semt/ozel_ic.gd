@@ -20,11 +20,13 @@ class Duz extends Koy.Cerceve:
 
 static func tek(ana: Node3D, ad: String) -> void:
 	var t0 := Time.get_ticks_usec()
+	LoadingScreen.nabiz("s3_ic")
 	var d: Dictionary = (Veri.IC[ad] as Dictionary).duplicate()
 	var al := Rect2(d["alan"][0], d["v0"], d["alan"][1] - d["alan"][0], d["alan"][2] - d["v0"])
 	d["yol_bos"] = _sokaklar(al)
 	d["kalk"] = 0.03
 	Koy._zemin(ana, Duz.new(), d)
+	LoadingScreen.nabiz("s3_ic")
 	S3.isaretle(ana)
 	for z in ana.find_children("*", "MeshInstance3D", true, false):       # zemin toplu renk işleyicisinden geçer (ozel_koy.gd'deki gibi)
 		z.remove_meta("birlik_yok")

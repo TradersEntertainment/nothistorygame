@@ -65,6 +65,8 @@ static func kir_sil(ana: Node, d: Dictionary) -> void:
 		if not (q is MultiMeshInstance3D) or not String(q.name).begins_with("Karsi_"):
 			continue
 		var mm := (q as MultiMeshInstance3D).multimesh
+		if not _obek_kutu(q, mm).grow(uz).has_point(c.o):      # köyden uzak öbek: ağaç ağaç bakılmaz
+			continue
 		for k in mm.instance_count:
 			var o := mm.get_instance_transform(k).origin
 			var w := Vector2(o.x, o.z) - c.o
@@ -76,6 +78,18 @@ static func kir_sil(ana: Node, d: Dictionary) -> void:
 			var b := w.dot(c.v) - c.kiyi(a)
 			if b > float(d.get("v0", -3.0)) and b < float(al[2]):
 				mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), o - Vector3(0, 50, 0)))
+
+
+## Öbeğin ağaç yerlerini saran kutu (x, z). Bir kez ölçülür; köyler aynı otuz bin ağacı on iki kez taramasın.
+static func _obek_kutu(q: Node, mm: MultiMesh) -> Rect2:
+	if q.has_meta("s3_kutu"):
+		return q.get_meta("s3_kutu")
+	var r := Rect2()
+	for k in mm.instance_count:
+		var o := mm.get_instance_transform(k).origin
+		r = Rect2(o.x, o.z, 0, 0) if k == 0 else r.expand(Vector2(o.x, o.z))
+	q.set_meta("s3_kutu", r)
+	return r
 
 
 class Cerceve:
@@ -172,8 +186,11 @@ static func koy(ana: Node3D, ad: String) -> Node3D:
 	rng.seed = hash("koy " + ad)
 	var ol := {"ev": 0, "atlanan": 0, "havada": 0, "gomuk": 0}
 	olcum[ad] = ol
+	LoadingScreen.nabiz("s3_koy")
 	_zemin(kok, c, d)
+	LoadingScreen.nabiz("s3_koy")
 	_duvarlar(kok, c, d, _evler(kok, c, d, rng, ol))
+	LoadingScreen.nabiz("s3_koy")
 	for q: Array in d.get("yapi", []):
 		_yapi(kok, c, q)
 	_agaclar(kok, c, d, rng)

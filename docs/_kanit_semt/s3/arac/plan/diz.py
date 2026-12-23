@@ -163,7 +163,7 @@ class Semt:
                     ks += 1; c = s.rng.choices(g, [q[2] ** 2 for q in g])[0]; f = s.rng.random() * math.tau; e = c[2] * math.sqrt(s.rng.random()); X, Z = c[0] + e * math.cos(f), c[1] + e * math.sin(f)
                     if AR and any(math.dist((X, Z), q) < AR for q in yer): continue
                     ad = s.sec(rol); o = ol * s.rng.uniform(.82, 1.18); a = s.rng.random() * 360; p = s.iz(ad, X, Z, a, o)
-                    if s.uygun(p, .1 if ot else .35, ot, 1.2 if ot else egim, ot): s.koy(ad, X, Z, a, o, p, dict(ek, ton=round(s.rng.uniform(.3, .7), 2)), ot); d += 1; yer.append((X, Z))
+                    if s.uygun(p, .1 if ot else .35, ot, 1.2 if ot else egim, ot): s.koy(ad, X, Z, a, o, p, dict(ek, ton=round(s.rng.uniform(.3, .7), 2), **({"k": 1} if rol == "servi" and n > 20 and d % 3 else {})), ot); d += 1; yer.append((X, Z))        # sık koruda üç serviden ikisi orta kademeden (üçgen bütçesi)
         return s.k
 ALCAK = re.compile(r"ot_|papatya|gelincik|balliba|sur_dibi_|yol_|kapari|galata_doseme")
 sat, top, bek, sira = [], {}, {}, 0
