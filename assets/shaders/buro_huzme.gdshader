@@ -63,5 +63,7 @@ void fragment() {
 	// ışığa doğru bakınca toz daha çok parlar
 	float c = dot(y, normalize(gunes - goz));
 	top *= 0.75 + 0.75 * pow(max(c, 0.0), 3.0);
+	// arkası pencere duvarıysa toz manzarayı örtmesin; huzme odanın karanlığı önünde okunur
+	top *= mix(1.0, 0.30, smoothstep(2.55, 2.95, (goz + y * son).x));
 	ALBEDO = renk * guc * top;
 }
