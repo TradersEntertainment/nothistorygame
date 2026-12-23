@@ -325,8 +325,11 @@ func _frame() -> void:
 		w.add_child(hub)
 		Props.cyl(hub, 0.12, 0.25, Vector3.ZERO, C_WOOD.darkened(0.2), Vector3(0, 0, 90), 8)
 		for k in 4:
-			var spoke := Props.box(hub, Vector3(0.08, 1.5, 0.08), Vector3.ZERO, C_WOOD.lightened(0.05))
-			spoke.rotation.x = k * PI * 0.25
+			# G38: elle çevrilen çark kolları yontma ağaç (kutuydu)
+			var sb := Basis(Vector3.RIGHT, k * PI * 0.25)
+			if Slipway.kutuk_xf(hub, 0.043, 1.5, Transform3D(sb, Vector3.ZERO), Color("8a6440")) == null:
+				var spoke := Props.box(hub, Vector3(0.08, 1.5, 0.08), Vector3.ZERO, C_WOOD.lightened(0.05))
+				spoke.basis = sb
 		drums.append(hub)
 		# Mandal dişlisi ve mandal
 		Props.cyl(w, 0.42, 0.06, Vector3(-0.95, 1.05, 0), Color("4a4a50"), Vector3(0, 0, 90), 16)

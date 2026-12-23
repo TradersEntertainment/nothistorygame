@@ -1360,7 +1360,7 @@ def not_yapragi():
 
 def davul():
     """Askılı davul (çap 52, boy 36 cm, ekseni yana): ceviz kasnak, iki deri yüz (kenarı kıvrık, ortası dövülmekten açık), burma sicim
-    gergi (zikzak), iki ağaç çember, omuza kayış. Kök davulun ortası; kayış arkaya (-Z glTF) ve yukarı"""
+    gergi (zikzak), iki ağaç çember, kayış halkaları (kayışın kendisi davul_kayisi). Kök davulun ortası"""
     p = Parca("davul")
     k, d, c, i, s_ = p.m("kasnak", taban="#8a3a26", koyu="#5a2014", acik="#b25a3a", damar=(5, 60, 60), leke=7, kenar_renk="#c87a50"), p.m("deri", taban="#eadcb8", koyu="#c4ac7c", acik="#f8efd8", leke=8, kenar_renk="#b89a66"), p.m("cember", **dict(AHSAP, damar=(4, 50, 50))), p.m("ip", taban="#dccaa0", koyu="#a48c5c", acik="#f2e6c6", leke=60), p.m("kayis", taban="#5a3a24", koyu="#382214", acik="#7e5636", leke=20, kenar_renk="#a67a4e")
     yan = R("Y", 90)
@@ -1380,12 +1380,25 @@ def davul():
                 r = 0.2645 if j in (0, 6) else 0.2545
                 y.append((x0 + (x1 - x0) * t, r * math.cos(A), r * math.sin(A)))
             p.boru(y, 0.0042, i, n=6, el=0.08)
-    # Kayış: iki yandan omuzlara, enseden dolanır (gövdenin göğsü davulun ~18 cm gerisinde)
-    kt = [(-0.12, 0.02, 0.255), (-0.122, 0.06, 0.33), (-0.118, 0.13, 0.42), (-0.108, 0.22, 0.5), (-0.09, 0.32, 0.545), (-0.05, 0.42, 0.55), (0.0, 0.45, 0.55)]
-    kt = kt + [(-x, y, z) for x, y, z in reversed(kt[:-1])]
-    p.boru(_egri(kt, 40), 0.0225, s_, n=8, basik=0.2)
+    for sx in (-1, 1):      # kayış halkası, kasnağa çakılı deri dille
+        p.halka(0.026, 0.0042, p.m("demir", **DEMIR), n=20, m=6, donusum=R("X", -40) @ T(sx * 0.12, 0.012, 0.268) @ R("Z", 90) @ R("Y", 90))
+        p.kutu((0.034, 0.05, 0.006), s_, donusum=R("X", -40) @ T(sx * 0.12, -0.004, 0.2515), pah=0.002)
+    return p
+
+
+def davul_kayisi():
+    """Davulun boyun kayışı, düz şerit (1,7 m x 4,6 cm): iki kenarı dikişli sığır derisi, iki ucu halkaya kıvrık, toka. Boyu +Z (glTF +Y),
+    eni X, dış yüzü -Y (glTF +Z). Oyunda giyenin göğsüne, omzuna ve ensesine bükülür (DrumBeat._kayis)"""
+    p = Parca("davul_kayisi")
+    s_, d = p.m("kayis", taban="#5a3a24", koyu="#382214", acik="#7e5636", leke=20, damar=(40, 40, 4), kenar_renk="#a67a4e"), p.m("dikis", taban="#d8c090", koyu="#a88c5c", acik="#f0e0b8", leke=30)
+    n = 120
+    p.boru([(0.0, 0.0, 1.7 * j / n) for j in range(n + 1)], 0.023, s_, n=12, basik=0.13, donusum=R("Z", -45))
     for sx in (-1, 1):
-        p.halka(0.017, 0.0042, p.m("demir", **DEMIR), n=16, m=6, donusum=T(sx * 0.12, 0.012, 0.262) @ R("Y", 90))
+        for j in range(3, 168, 3):
+            p.kutu((0.0012, 0.0012, 0.012), d, pah=0, donusum=T(sx * 0.0175, -0.0029, 0.01 * j + 0.005))
+    for z in (0.09, 1.61):      # kıvrığın perçinleri
+        for sx in (-1, 1):
+            p.kure(0.0042, p.m("demir", **DEMIR), (1, 0.5, 1), n=10, donusum=T(sx * 0.008, -0.0032, z))
     return p
 
 
@@ -1989,15 +2002,211 @@ def zaman_anteni():
     return p
 
 
+def dokum_potasi():
+    """Tunç dökülen pota, demir masasında: isli kil-grafit kap, +X yanında akıtma dudağı, iki demir çember ve askılar; çemberden geriye
+    (Godot +Z) uzanan sap, ucunda iki elle çevrilen T kolu. Kök kabın ortasında, sapın ekseni kökten geçer. Metal yok (sahne koyar)"""
+    p = Parca("dokum_potasi")
+    k = p.m("kil", taban="#5c4a40", koyu="#231a17", acik="#9a8070", leke=9, damar=(5, 5, 26), kenar=0.6, kenar_renk="#b89a86")
+    d = p.m("demir", taban="#3c3b40", koyu="#1a1a1e", acik="#77767e", leke=18, kenar=0.7)
+    a = p.m("ahsap", taban="#7a5634", koyu="#3e2816", acik="#a97c50", leke=10, damar=(22, 3, 3), kenar=0.5)
+    pr = [(0.0, -0.21), (0.10, -0.21), (0.150, -0.205), (0.168, -0.188), (0.182, -0.15), (0.204, -0.08), (0.219, 0.0), (0.226, 0.08), (0.227, 0.14), (0.231, 0.172), (0.238, 0.186), (0.239, 0.202),
+          (0.231, 0.211), (0.219, 0.209), (0.211, 0.198), (0.206, 0.17), (0.204, 0.1), (0.198, 0.0), (0.184, -0.08), (0.160, -0.15), (0.12, -0.18), (0.0, -0.185)]
+    boy = [0.0]
+    for i in range(1, len(pr)):
+        boy.append(boy[-1] + math.hypot(pr[i][0] - pr[i - 1][0], pr[i][1] - pr[i - 1][1]))
+    def kap(u, v):
+        q = u * boy[-1]
+        i = max(1, next((j for j in range(1, len(pr)) if boy[j] >= q - 1e-9), len(pr) - 1))
+        t = (q - boy[i - 1]) / max(boy[i] - boy[i - 1], 1e-9)
+        r = pr[i - 1][0] + (pr[i][0] - pr[i - 1][0]) * t
+        z = pr[i - 1][1] + (pr[i][1] - pr[i - 1][1]) * t
+        A = TAU * v
+        fark = math.atan2(math.sin(A), math.cos(A))
+        g = math.exp(-(fark / 0.23) ** 2) * max(0.0, min(1.0, (z - 0.08) / 0.12)) ** 1.6
+        r2 = r + 0.036 * g + (0.0016 * math.sin(3 * A + 9 * z) + 0.0012 * math.sin(7 * A - 14 * z)) * (1.0 if r > 0.05 else r / 0.05)
+        return (r2 * math.cos(A), r2 * math.sin(A), z - 0.014 * g)
+    p.yuzey(kap, 60, 60, k)
+    # çemberler (kabın dışını izler), dört askı, perçinler
+    for z, r in ((0.045, 0.2235), (-0.115, 0.1925)):
+        e = 0.0135
+        egim = 0.09 if z > 0 else 0.30
+        p.torna([(r - 0.004 - e * egim, z - e), (r + 0.007 - e * egim, z - e), (r + 0.009, z), (r + 0.007 + e * egim, z + e), (r - 0.004 + e * egim, z + e)], d, n=48, kapak=False)
+    for q in range(6):
+        A = TAU * (q + 0.5) / 6
+        c, w = math.cos(A), math.sin(A)
+        p.boru([(r * c, r * w, z) for r, z in ((0.236, 0.05), (0.234, 0.02), (0.222, -0.05), (0.203, -0.112), (0.199, -0.122))], 0.0095, d, n=8, basik=0.55)
+        p.kure(0.0085, d, (1, 1, 1), n=8, donusum=T(0.238 * c, 0.238 * w, 0.045))
+    # sap: çemberden çıkan iki kol geride birleşir (Blender -Y = Godot +Z)
+    for sx in (-1, 1):
+        p.boru([(sx * 0.196, -0.122, 0.044), (sx * 0.168, -0.196, 0.034), (sx * 0.10, -0.285, 0.012), (sx * 0.035, -0.352, 0.002), (sx * 0.008, -0.395, 0.0)], 0.0105, d, n=10)
+    p.boru([(0, -0.372, 0), (0, -0.55, 0), (0, -0.722, 0)], 0.0135, d, n=12)
+    p.torna([(0.0, -0.022), (0.02, -0.022), (0.0225, -0.015), (0.0225, 0.015), (0.02, 0.022), (0.0, 0.022)], d, n=18, donusum=T(y=-0.392) @ R("X", 90))
+    # karşı yandaki kısa kulak (askı kancası)
+    p.boru([(0, 0.23, 0.045), (0, 0.262, 0.045), (0, 0.276, 0.062), (0, 0.262, 0.079), (0, 0.246, 0.068)], 0.0075, d, n=8)
+    # T kolu: demir çubuk, iki ucunda ahşap tutamak, uçlarda demir topuz
+    p.boru([(-0.285, -0.722, 0), (0, -0.722, 0), (0.285, -0.722, 0)], 0.0105, d, n=10)
+    p.torna([(0.0, -0.024), (0.0205, -0.024), (0.0225, -0.016), (0.0225, 0.016), (0.0205, 0.024), (0.0, 0.024)], d, n=16, donusum=T(y=-0.722) @ R("Y", 90))
+    for sx in (-1, 1):
+        p.torna([(0.0118, 0.075), (0.0165, 0.079), (0.0182, 0.10), (0.0186, 0.165), (0.0184, 0.235), (0.0166, 0.262), (0.0118, 0.266)], a, n=16, donusum=T(y=-0.722) @ R("Y", 90 * sx), el=0.0005)
+        p.kure(0.0165, d, (1, 1, 1), n=12, donusum=T(sx * 0.283, -0.722, 0))
+    return p
+
+
+def kum_torbasi():
+    """Atılan kum torbası (38 x 22 x 27 cm, X boyunca yatık): kaba keten, ağzı urganla boğulmuş ve püsküllü, dibi dikişli, ortası çökük"""
+    p = Parca("kum_torbasi")
+    k = p.m("keten", taban="#b89a6a", koyu="#7c6140", acik="#dcc498", leke=7, damar=(95, 95, 95), kenar=0.35, kenar_renk="#e6d2a8")
+    u = p.m("urgan", taban="#8a6a3c", koyu="#523c20", acik="#b8945c", leke=20)
+    pr = [(-0.192, 0.0), (-0.190, 0.35), (-0.178, 0.72), (-0.15, 0.92), (-0.10, 1.0), (-0.03, 1.02), (0.04, 0.98), (0.09, 0.84), (0.125, 0.56), (0.142, 0.27), (0.150, 0.205), (0.158, 0.26), (0.178, 0.40), (0.194, 0.47)]
+    def f(a, v):
+        q = a * (len(pr) - 1)
+        i = min(int(q), len(pr) - 2)
+        t = q - i
+        t2 = t * t * (3 - 2 * t)
+        x = pr[i][0] + (pr[i + 1][0] - pr[i][0]) * t
+        r = pr[i][1] + (pr[i + 1][1] - pr[i][1]) * t2
+        A = TAU * v
+        c, w = math.cos(A), math.sin(A)
+        kare = (abs(c) ** 2.6 + abs(w) ** 2.6) ** (-1 / 2.6)
+        kir = 1.0 + 0.022 * math.sin(3 * A + 11 * x) + 0.016 * math.sin(5 * A - 23 * x) + (0.10 * math.sin(9 * A) * max(0.0, (x - 0.10) / 0.09))
+        y, z = 0.133 * r * c * kare * kir, 0.106 * r * w * kare * kir
+        z -= 0.012 * math.exp(-(x / 0.07) ** 2) * max(0.0, w)
+        return (x + 0.006 * math.sin(2 * A), y, z)
+    p.yuzey(f, 44, 48, k)
+    for w in range(3):
+        p.halka(0.0285, 0.0052, u, n=22, m=7, donusum=T(x=0.142 + 0.008 * w) @ R("Y", 90) @ R("X", 6 * (w - 1)))
+    p.boru(_kablo([(0.150, 0.026, 0.012), (0.158, 0.05, 0.016), (0.15, 0.066, -0.012), (0.158, 0.07, -0.042)]), 0.0042, u, n=7)
+    p.boru(_kablo([(0.150, 0.028, 0.0), (0.142, 0.052, -0.004), (0.146, 0.056, -0.034)]), 0.0042, u, n=7)
+    for q in range(4):                                   # dipteki kaba dikiş
+        y = -0.044 + 0.022 * q
+        p.boru([(-0.186, y, 0.016), (-0.195, y + 0.006, 0.0), (-0.186, y + 0.012, -0.016)], 0.0022, u, n=5)
+    return p
+
+
+def halat_kangali():
+    """Elde taşınan halat kangalı: beş tur üç bükümlü kendir (dış yarıçap 21 cm), iki yanından bağlı, ucu sarkık. Kök ortada, halka XZ düzleminde (Godot'ta XY, yüzü -Z)"""
+    p = Parca("halat_kangali")
+    k, b_ = p.m("kendir", taban="#bfa06a", koyu="#7d6034", acik="#e2c994", damar=(60, 60, 60), golge=0.85), p.m("baglama", taban="#7a5c36", koyu="#50391e", acik="#a08054", damar=(20, 20, 300))
+    rn = random.Random(11)
+    N, tur = 300, 5
+    faz = [rn.random() * TAU for _ in range(6)]
+    def orta(t):
+        A = TAU * t
+        q = t % 1.0
+        i = int(min(t, tur - 1e-6))
+        ey = 0.5 - 0.5 * math.cos(math.pi * min(1.0, q * 1.0))
+        kat = [(-0.013, 0.0), (0.013, 0.004), (0.0, 0.022), (-0.020, 0.024), (0.018, 0.028), (0.002, 0.044)]
+        a, b = kat[i], kat[i + 1]
+        yan = a[0] + (b[0] - a[0]) * ey
+        dis = a[1] + (b[1] - a[1]) * ey
+        # bağların arasında turlar hafif açılır, altta yer çekimiyle sarkar
+        ac = abs(math.sin(A)) ** 2
+        r = 0.186 - 0.022 + dis * (0.75 + 0.45 * ac) + 0.004 * math.sin(3 * A + faz[i])
+        return Vector((r * math.cos(A), yan * (0.8 + 0.7 * ac) + 0.003 * math.sin(2 * A + faz[i]), r * math.sin(A) * (1.06 if math.sin(A) < 0 else 1.0)))
+    M = [orta(tur * j / N) for j in range(N + 1)]
+    son = M[-1]                                              # boştaki uç: sağ bağdan aşağı sarkar
+    M += [son + Vector((0.004 * j, -0.004 * j, -0.0021 * j * j - 0.004 * j)) for j in range(1, 12)]
+    for q in range(3):
+        yol = []
+        boy = 0.0
+        for i, c in enumerate(M):
+            t = (M[min(i + 1, len(M) - 1)] - M[max(i - 1, 0)]).normalized()
+            u = Vector((0, 1, 0))
+            u = (u - t * u.dot(t)).normalized()
+            w = t.cross(u)
+            if i: boy += (c - M[i - 1]).length
+            A = TAU * (q / 3 + boy / 0.075)
+            yol.append(c + u * 0.0050 * math.cos(A) + w * 0.0050 * math.sin(A))
+        p.boru(yol, 0.0054, k, n=5, tohum=q)
+    for A0 in (0.0, math.pi):                                # bağlar: demetin çevresine sarılı ince ip
+        yol = []
+        for j in range(73):
+            a = TAU * j / 12
+            A = A0 + (j / 72 - 0.5) * 0.16 + 0.35
+            r = 0.186 + 0.031 * math.cos(a)
+            yol.append((r * math.cos(A), 0.004 + 0.036 * math.sin(a), r * math.sin(A)))
+        p.boru(yol, 0.0024, b_, n=4)
+    return p
+
+
+def kapi_surgusu():
+    """Kale kapısının sürgüsü (5,6 m, X boyunca; kesit 20 x 16 cm): baltayla yontulmuş meşe kiriş, dört demir çember, iki uçta çatlak"""
+    p = Parca("kapi_surgusu")
+    a = p.m("mese", taban="#6f4e30", koyu="#3a2615", acik="#a07a50", leke=5, damar=(1.6, 26, 26), kenar=0.6, kenar_renk="#b8906a")
+    d = p.m("demir", taban="#3a383b", koyu="#19181b", acik="#706e76", leke=16, kenar=0.7)
+    L = 2.8
+    def f(u, v):
+        x = -L + 2 * L * u
+        A = TAU * v
+        c, w = math.cos(A), math.sin(A)
+        k = (abs(c) ** 7 + abs(w) ** 7) ** (-1 / 7)
+        uc = min(1.0, (L - abs(x)) / 0.03 + 0.80)
+        yont = 1.0 + 0.012 * math.sin(7.3 * x + 2 * round(A / (TAU / 4))) + 0.010 * math.sin(19 * x + 5 * c) + 0.008 * math.sin(3.1 * x - 4 * w)
+        return (x, 0.080 * c * k * uc * yont, 0.100 * w * k * uc * yont + 0.006 * math.sin(1.7 * x))
+    p.yuzey(f, 90, 28, a)
+    for sx in (-1, 1):
+        def yuz(u, v, sx=sx):
+            A = TAU * v
+            c, w = math.cos(A), math.sin(A)
+            k = (abs(c) ** 7 + abs(w) ** 7) ** (-1 / 7)
+            return (sx * (L + 0.002), sx * 0.066 * c * k * u, 0.0825 * w * k * u + 0.006 * math.sin(1.7 * sx * L))
+        p.yuzey(yuz, 4, 28, a)
+    for x in (-2.55, -0.95, 0.95, 2.55):
+        z0 = 0.006 * math.sin(1.7 * x)
+        M = T(x=x, z=z0)
+        for (b, t) in (((0.055, 0.012, 0.222), (0, 0.086, 0)), ((0.055, 0.012, 0.222), (0, -0.086, 0)), ((0.055, 0.184, 0.012), (0, 0, 0.106)), ((0.055, 0.184, 0.012), (0, 0, -0.106))):
+            p.kutu(b, d, pah=0.003, donusum=M @ T(*t))
+        for s in (-1, 1):
+            for z in (-0.06, 0.06):
+                p.kure(0.012, d, (1, 0.6, 1), n=9, donusum=M @ T(y=s * 0.093, z=z))
+    return p
+
+
+def kapi_tutamagi():
+    """Kapı kanadının dövme demir çekme kolu (dikey, tutulan boy 36 cm). Kök iki plakanın arasında, tahtanın yüzünde; kol +Y'de (Godot -Z), 7 cm ileride"""
+    p = Parca("kapi_tutamagi")
+    d = p.m("demir", taban="#403e42", koyu="#1b1a1d", acik="#85828a", leke=16, kenar=0.75)
+    Y = 0.07
+    p.boru(_kablo([(0, 0.004, 0.235), (0, 0.045, 0.232), (0, Y - 0.004, 0.205), (0, Y, 0.16), (0, Y + 0.004, 0.0), (0, Y, -0.16), (0, Y - 0.004, -0.205), (0, 0.045, -0.232), (0, 0.004, -0.235)]), 0.0135, d, n=14)
+    for z in (-0.235, 0.235):
+        p.kutu((0.075, 0.010, 0.105), d, pah=0.003, donusum=T(y=0.004, z=z))
+        for x, w in ((-0.024, -0.038), (0.024, -0.038), (-0.024, 0.038), (0.024, 0.038)):
+            p.kure(0.0085, d, (1, 0.7, 1), n=9, donusum=T(x, 0.010, z + w))
+    for z in (-0.150, 0.150):
+        p.halka(0.0135, 0.0045, d, n=18, m=7, donusum=T(y=Y, z=z))
+    return p
+
+
+def dokum_kalibi():
+    """Toprak döküm kalıbı (çap 90, boy 90 cm): elle sıvanmış samanlı kil gövde, üç demir çember, ağzında huni ve derin kuyu. Kök yerde"""
+    p = Parca("dokum_kalibi")
+    k = p.m("kil", taban="#9a7550", koyu="#5c4028", acik="#c6a078", leke=6, damar=(4, 4, 16), kenar=0.5, kenar_renk="#d8b890")
+    i = p.m("ic", taban="#4a382a", koyu="#1e1510", acik="#7a604a", leke=8)
+    d = p.m("demir", taban="#3f3d40", koyu="#1c1b1e", acik="#706e74", leke=16, kenar=0.7)
+    n = p.m("urgan", taban="#a88a5c", koyu="#6a5232", acik="#d0b484", cizgi=("#5a4426", "Z", 230.0, 0.35))
+    p.torna([(0.0, 0.0), (0.40, 0.0), (0.443, 0.012), (0.455, 0.05), (0.447, 0.16), (0.451, 0.27), (0.443, 0.40), (0.449, 0.52), (0.440, 0.64), (0.444, 0.76), (0.436, 0.84), (0.431, 0.875), (0.412, 0.894),
+             (0.385, 0.899), (0.355, 0.893), (0.34, 0.878)], k, n=56, kapak=False, el=0.0065)
+    p.torna([(0.341, 0.880), (0.328, 0.862), (0.325, 0.80), (0.325, 0.60), (0.31, 0.56), (0.0, 0.55)], i, n=48, kapak=False, el=0.002)
+    for z in (0.17, 0.46, 0.745):
+        p.torna([(0.440, z - 0.021), (0.4605, z - 0.021), (0.4635, z - 0.015), (0.4635, z + 0.015), (0.4605, z + 0.021), (0.438, z + 0.021)], d, n=56, kapak=False)
+        A = 0.5 + z
+        for w in (-0.045, 0.045):
+            p.kutu((0.030, 0.012, 0.05), d, pah=0.003, donusum=T(0.476 * math.cos(A + w), 0.476 * math.sin(A + w), z) @ R("Z", math.degrees(A + w)))
+        p.boru([(0.478 * math.cos(A - 0.08), 0.478 * math.sin(A - 0.08), z), (0.478 * math.cos(A + 0.08), 0.478 * math.sin(A + 0.08), z)], 0.0065, d, n=8)
+    for w in range(3):                                   # kili tutan urgan sargısı
+        p.halka(0.4565, 0.0085, n, n=56, m=7, donusum=T(z=0.318 + 0.0165 * w))
+    return p
+
+
 LISTE = {f.__name__: f for f in (kart_buro, kart_sigorta, alay_haci, alay_feneri, buhurdan, degnek, hoca_degnegi, tuy_kalem, kamis_kalem,
          dolma_kalem, radyum_sisesi, galileo_durbunu, tesla_lambasi, ampul, elma, fotograf, tahta_kasik, kurek_tahta, et_sinisi,
          dosya, beyaz_bayrak, kumanda_dron, silah_cifte, form_z, police, banknot, not_kagidi, harita_rulosu, et_sisi, kazik, onluk_katli, corba_kasesi, leblebi_kasesi,
          kil_bardak, buro_kimligi, acik_defter, kurek, kova, havlu_sirigi, yag_kovasi, uvendire,
          davul_tokmagi, davul_cubugu, testi, yontma_sopasi, sopa_ucu, lokma, olta_kamisi, not_yapragi,
-         davul, tur_bayragi, arkeolog_fircasi, zil, hasir_rulo, kutuk, direk, catal_sirik, mum_tabagi, pranga, cali_demeti, kum_kovasi, bos_kova,
+         davul, davul_kayisi, tur_bayragi, arkeolog_fircasi, zil, hasir_rulo, kutuk, direk, catal_sirik, mum_tabagi, pranga, cali_demeti, kum_kovasi, bos_kova,
          tahta_kilic_egri, tahta_kilic_duz, halat_duz, balyoz_sap, balyoz_bas, sancak_sarili, barut_boynuzu, tufek_harbisi,
-         sarap_sisesi, takoz, zaman_halkasi, zaman_paneli, zaman_anteni)}
-DOKU = {"kutuk": 1024, "cali_demeti": 1024, "hasir_rulo": 1024, "davul": 1024, "alay_haci": 1024, "alay_feneri": 1024, "silah_cifte": 1024, "et_sinisi": 512, "buhurdan": 1024, "form_z": 1024, "police": 1024, "buro_kimligi": 1024, "zaman_paneli": 1024, "zaman_halkasi": 1024, "sarap_sisesi": 1024}
+         sarap_sisesi, takoz, zaman_halkasi, zaman_paneli, zaman_anteni, dokum_potasi, dokum_kalibi, kum_torbasi, halat_kangali, kapi_surgusu, kapi_tutamagi)}
+DOKU = {"kapi_surgusu": 1024, "dokum_potasi": 1024, "dokum_kalibi": 1024, "kutuk": 1024, "cali_demeti": 1024, "hasir_rulo": 1024, "davul": 1024, "alay_haci": 1024, "alay_feneri": 1024, "silah_cifte": 1024, "et_sinisi": 512, "buhurdan": 1024, "form_z": 1024, "police": 1024, "buro_kimligi": 1024, "zaman_paneli": 1024, "zaman_halkasi": 1024, "sarap_sisesi": 1024}
 
 
 def main(argv):

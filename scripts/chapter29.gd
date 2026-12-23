@@ -183,7 +183,7 @@ func _crew_jobs() -> void:
 func _stone_loop(p: Person) -> void:
 	await get_tree().create_timer(randf_range(0.5, 4.0), false).timeout
 	while is_instance_valid(p) and phase != "wind" and is_inside_tree():
-		var st := Props.ball(p, 0.15, Vector3(0, 1.12, 0.36), Color("4a4640"), Vector3(1.0, 0.8, 0.9), 8)
+		var st := EsyaModel.tas(p, 0.15, Vector3(0, 1.12, 0.36), Vector3(1.0, 0.8, 0.9), Color("4a4640"))
 		Props.strip_outlines(st)
 		Stage.grip_hold(p, p, [Vector3(-0.15, 1.1, 0.34), Vector3(0.15, 1.1, 0.34)], -1.0, 0.0, {"top": true})
 		await get_tree().create_timer(randf_range(4.0, 7.0), false).timeout
@@ -350,13 +350,18 @@ func _board_fight() -> void:
 ## Kadırgadan atılan ateş çömleği yay çizerek güverteye düşer, kırılır (ateş güvertede kendiliğinden beliriyordu).
 func _pot_flies(at: Vector3, i: int) -> void:
 	var from := at + carrack.global_transform.basis.x * (-9.0 if i % 2 == 0 else 9.0) + Vector3(0, 3.5, 0)
-	var pot := Props.ball(self, 0.16, from, Color("8a4a2a"), Vector3.ONE, 8)
+	var pot := Node3D.new()
+	add_child(pot)
+	pot.position = from
+	Props.ball(pot, 0.16, Vector3.ZERO, Color("8a4a2a"), Vector3.ONE, 8)
+	EsyaModel.k38(pot, "esya_toprak_comlek", {"e": EsyaModel._DUZ_E, "k": Vector3(0, 1, 0), "y": "merkez"})
 	Vfx.sparks(self, from, 0.3)
 	var d := 0.05 if Stage.fast() else 0.7
 	var tw := create_tween()
 	tw.tween_method(func(t: float):
 		if is_instance_valid(pot):
-			pot.global_position = from.lerp(at, t) + Vector3(0, sin(t * PI) * 2.5, 0), 0.0, 1.0, d)
+			pot.global_position = from.lerp(at, t) + Vector3(0, sin(t * PI) * 2.5, 0)
+			pot.rotation = Vector3(t * 5.0, 0.0, t * 2.0), 0.0, 1.0, d)
 	await tw.finished
 	pot.queue_free()
 	Audio.sfx("land_thud", -8.0)        # çömlek güverteye çarpar

@@ -2292,6 +2292,8 @@ func _ld_clerks() -> void:
 	_ld_zeki.add_child(_ld_cart)
 	_ld_build_cart(_ld_cart)
 	_ld_zeki.set_activity("push")
+	# G38: elleri arabanın kolunda (kol pozu sabitti, avuçlar kolun üstünde boşta duruyordu)
+	Stage.grip_hold(_ld_zeki, _ld_cart, [Vector3(-0.17, 0.98, -0.46), Vector3(0.17, 0.98, -0.46)], -1.0, 0.0, {"eksen": Vector3.RIGHT, "r": 0.016})
 	_reg("bur_trolley", Vector3(0.7, 1.0, 1.0), Vector3(0, 0.55, 0), "UI_BUR_TALK", _ld_zeki_talk, _ld_cart, false)
 	var beacon := _ld_zeki._head.find_child("Beacon", true, false) as Node3D
 	if beacon:     # kasktaki ikaz lambası döner

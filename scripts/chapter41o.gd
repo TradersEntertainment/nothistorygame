@@ -309,9 +309,12 @@ func _drop_bag() -> void:
 	add_child(bag)
 	Props.box(bag, Vector3(0.36, 0.22, 0.26), Vector3.ZERO, Color("b89a6a"))
 	Props.box(bag, Vector3(0.05, 0.24, 0.27), Vector3(0.1, 0, 0), Color("6a4a2c"))
-	bag.global_position = bag_man.global_position + Vector3(0, 2.15, 0.15)
+	EsyaModel.k38_el(bag, "kum_torbasi")
+	bag.global_position = bag_man.global_position + Vector3(0, 2.08, 0.2)
+	Stage.grip_hold(bag_man, bag, [Vector3(-0.17, -0.05, 0), Vector3(0.17, -0.05, 0)], -1.0, 0.0, {"top": true})      # G38: torba iki elinde
 	Audio.sfx("cloth", -8.0, 0.8)
 	await get_tree().create_timer(0.5, false).timeout
+	Stage.grip_release(bag_man)
 	if bag_man.rig:
 		bag_man.rig.activity = "throw_down"
 	var at := l.point_at(t_h) + l.front_dir() * 0.4

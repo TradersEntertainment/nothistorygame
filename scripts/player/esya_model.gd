@@ -664,6 +664,16 @@ static func k38(n: Node3D, ad: String, opts := {}) -> Node3D:
 	return degistir(n, ad, opts) if K38 else null
 
 
+## Atılan, elde tutulan taş (r: yarıçap; ilkel küre yerine kırık taş modeli)
+static func tas(p: Node, r: float, at := Vector3.ZERO, bicim := Vector3(1.0, 0.8, 1.1), renk := Color("8a8478")) -> Node3D:
+	var n := Node3D.new()
+	p.add_child(n)
+	n.position = at
+	Props.ball(n, r, Vector3.ZERO, renk, bicim, 8)
+	k38(n, "esya_tas", {"e": _DUZ_E, "k": Vector3(1, 1, 1), "y": "merkez"})
+	return n
+
+
 static func k38_el(n: Node3D, ad: String, xf := Transform3D.IDENTITY, opts := {}) -> Node3D:
 	ad = "esya/el/esya_" + ad
 	if not K38 or not acik() or not var_mi(ad):

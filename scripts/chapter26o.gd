@@ -636,7 +636,7 @@ func _drop_stone() -> void:
 	hud.set_qte(tr("UI_QTE26O_STONE"))
 	var top := l.point_at(l.height) + l.front_dir() * 0.5 + Vector3(0, 1.2, 0)
 	var at := l.point_at(t_h) + l.front_dir() * 0.4
-	var stone := Props.ball(self, 0.24, top, Color("8a8478"), Vector3(1.0, 0.8, 1.1), 8)
+	var stone := EsyaModel.tas(self, 0.24, top)
 	Audio.sfx("whoosh_fly", -6.0, 0.7)
 	var tw := stone.create_tween()
 	tw.tween_property(stone, "global_position", at, 0.8).set_ease(Tween.EASE_IN)

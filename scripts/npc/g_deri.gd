@@ -880,7 +880,12 @@ func _bk_parmak() -> void:
 			_bk.erase(y)
 			continue
 		if z.get("kv_poz", "") != "rahat":
-			continue
+			# G38: el bıraktığı işten koltuktaki kitaba gidiyor (17 Mehmed, kalemden kitaba): varana dek kabza yazılmış
+			# sayılmaz, parmaklar da onunla kapanır (devirde yaklaşan elin kuralı; ilk karede kapanıyordu)
+			if str(z.get("kv_tur", "")) != "koltuk" or not z.has("kv_t"):
+				continue
+			if float(k["w"]) > 0.0:
+				z["kv_t"] = -9
 		var p0: Dictionary = k["p0"]
 		if not k.has("p1"):
 			var p1 := {}
@@ -7050,7 +7055,11 @@ func _donus_yumusat() -> void:
 		var sicra := absf(d) > DON_SICRA_EN_AZ and absf(d) / dt > DON_SICRA_HIZ_F if _fxfo \
 				else absf(d) > DON_SICRA and absf(d) / dt > DON_SICRA_HIZ
 		if _donyay37 and _fxfo:
+			# "geri_yuru": gövdeyi sahne döndürüyor (pota, sedye); elindeki eşya kökle döner, gövde geride kalırsa el bırakıyordu
 			sicra = absf(d) / dt > DON_GIR and absf(d) > 0.004
+			if kisi.has_meta("geri_yuru"):
+				sicra = false
+				d = 0.0
 			if bizim or sicra:
 				var yu := _don_v > DON_YURU_V
 				ofs = wrapf((_don_ofs if bizim else 0.0) - d, -PI, PI)
@@ -15685,6 +15694,10 @@ static var HALAT_KUTUP4 := [Vector3(0.1, 1.0, 0.0), Vector3(-0.4, 0.75, 1.0)]   
 ## Çekişte halat gövdenin önünden geçer: modelin göbeğinin gövde ekseninden önü (m, gövde uzayı), halatın yükseklik bandında. Model
 ## başına bir kez ölçülür (Soldier._cekis_govde gövdeyi halattan bu kadar açar)
 static var _gobek := {}
+
+func hazir_mi() -> bool:
+	return skel != null and not _grest.is_empty()
+
 
 func gobek_on(y: float) -> float:
 	if skel == null or _grest.is_empty():

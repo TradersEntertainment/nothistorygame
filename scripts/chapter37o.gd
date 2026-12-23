@@ -1147,7 +1147,7 @@ func _drop_stone() -> void:
 	hud.bark("SPK_AZAPBASI", "D37O_AB_STONE", 1.6)
 	var tw := _shadow.create_tween()
 	tw.tween_property(_shadow, "scale", Vector3.ONE, 1.2)
-	var stone := Props.ball(self, 0.3, Vector3(at.x, _sur_ust_y() + 2.0, LandWalls.OUTER_Z0 if sur.eski_mi else sur.dis_sur_z0()), Color("8a8478"), Vector3(1.0, 0.8, 1.1), 8)
+	var stone := EsyaModel.tas(self, 0.3, Vector3(at.x, _sur_ust_y() + 2.0, LandWalls.OUTER_Z0 if sur.eski_mi else sur.dis_sur_z0()))
 	var st := stone.create_tween()
 	st.tween_property(stone, "position", at + Vector3(0, 0.3, 0), 1.2).set_ease(Tween.EASE_IN)
 	if GameState.autotest:
@@ -1164,7 +1164,7 @@ func _drop_stone() -> void:
 	Vfx.dust(self, stone.position, 0.8)
 	Audio.sfx("land_thud", -4.0, 1.0)
 	for k in 4:
-		var c := Props.ball(self, 0.12, stone.position, Color("8a8478"), Vector3.ONE, 5)
+		var c := EsyaModel.tas(self, 0.12, stone.position)
 		var ct := c.create_tween()
 		ct.tween_property(c, "position", stone.position + Vector3(randf_range(-0.8, 0.8), -0.2, randf_range(-0.8, 0.8)), 0.4)
 	stone.queue_free()
