@@ -6206,9 +6206,20 @@ func _dongu_duzelt(an: Animation, an_ad: String) -> void:
 			d = (pbt[m - 1] as Basis) * (an.track_get_key_value(hip_iz, m - 1) as Vector3) - (pbt[0] as Basis) * (an.track_get_key_value(hip_iz, 0) as Vector3)
 		if Vector2(d.x, d.z).length() > KOK_KAYMA_EN * boy and t1 > t0:
 			push_warning("GDERI %s/%s: Hip kök kayması %.2f boy doğrusal çıkarıldı (kaynak klip yerinde değil)" % [ad, an_ad, Vector2(d.x, d.z).length() / boy])
+			# AÇIK DÖNGÜDE (run) klibin yolu son anahtarda bitmez: son -> ilk aralığın yolu da vardır ve ilk anahtar δ kadar sonraya
+			# alınır (_dikis_zamanla). Yalnız anahtarlar arasındaki yol çıkarılınca Fatih'in kalçası her turda bir karede 6,3 cm
+			# atlıyordu. Dikişteki hız iki komşu aralığınkinin ortası sayılır. GDERI_KOKDIKIS0=1: eskisi
+			var de := _dikis_payi(an, t1) if kaydir and not _kokdikis0 and not _dikis0 and _acik_dongu(an, t1) else -1.0
+			if de >= 0.0:
+				var yp := func(k: int) -> Vector3: return (pbt[k] if kok_iz >= 0 else pb) * (an.track_get_key_value(hip_iz, k) as Vector3)
+				var v_son: Vector3 = (yp.call(m - 1) - yp.call(m - 2)) / maxf(an.track_get_key_time(hip_iz, m - 1) - an.track_get_key_time(hip_iz, m - 2), 0.001)
+				var v_ilk: Vector3 = (yp.call(1) - yp.call(0)) / maxf(an.track_get_key_time(hip_iz, 1) - t0 - de * DONGU_DT, 0.001)
+				d += (v_son + v_ilk) * 0.5 * (1.0 + de) * DONGU_DT
 			var dy := pb.inverse() * Vector3(d.x, 0.0, d.z)
 			for k in m:
 				var w := (an.track_get_key_time(hip_iz, k) - t0) / (t1 - t0)
+				if de >= 0.0:
+					w = (an.track_get_key_time(hip_iz, k) - t0 + (de * DONGU_DT if k == 0 else 0.0)) / (t1 - t0 + DONGU_DT)
 				if kok_iz >= 0:
 					# f43: iskelet uzayında çıkarılır, anahtarın kendi Root dönüşüyle Hip izine geri çevrilir
 					var bk: Basis = pbt[k]
@@ -6253,27 +6264,39 @@ const DIKIS_KAYDIR_EN := 0.6
 ## Bundan küçük δ'da dokunulmaz (döngüsü zaten düzgün klip; boşta kliplerinde iki aralık da ~0)
 const DIKIS_KAYDIR_AZ := 0.1
 static var _dikis0 := OS.has_environment("GDERI_DIKIS0")
+static var _kokdikis0 := OS.has_environment("GDERI_KOKDIKIS0")
 
-func _dikis_zamanla(an: Animation, an_ad: String) -> void:
-	if an == null or _dikis0 or not an.has_meta("gderi_dikis_son") or an.has_meta("gderi_dikis"):
-		return
-	an.set_meta("gderi_dikis", true)
-	var son: float = an.get_meta("gderi_dikis_son")
+## Döngünün son pozu ilk pozundan farklı mı
+func _acik_dongu(an: Animation, son: float) -> bool:
+	for i in an.get_track_count():
+		if an.track_get_type(i) == Animation.TYPE_ROTATION_3D and an.track_get_key_count(i) >= 2 \
+				and an.rotation_track_interpolate(i, 0.0).angle_to(an.rotation_track_interpolate(i, son)) > 0.0035:
+			return true
+	return false
+
+## İlk anahtarın δ'sı (0: dokunulmaz)
+func _dikis_payi(an: Animation, son: float) -> float:
 	var d_son := 0.0
 	var d_ilk := 0.0
 	for i in an.get_track_count():
 		if an.track_get_type(i) != Animation.TYPE_ROTATION_3D or an.track_get_key_count(i) < 3:
 			continue
-		var yol := str(an.track_get_path(i))
-		if not yol.get_slice(":", 1) in DIKIS_KEMIK:
+		if not str(an.track_get_path(i)).get_slice(":", 1) in DIKIS_KEMIK:
 			continue
 		var q0 := an.rotation_track_interpolate(i, 0.0)
 		d_son += an.rotation_track_interpolate(i, son).angle_to(q0)
 		d_ilk += q0.angle_to(an.rotation_track_interpolate(i, DONGU_DT))
 	if d_son + d_ilk < 0.0001:
-		return
+		return 0.0
 	var de := clampf((d_son - d_ilk) / (d_son + d_ilk), 0.0, DIKIS_KAYDIR_EN)
-	if de < DIKIS_KAYDIR_AZ:
+	return 0.0 if de < DIKIS_KAYDIR_AZ else de
+
+func _dikis_zamanla(an: Animation, an_ad: String) -> void:
+	if an == null or _dikis0 or not an.has_meta("gderi_dikis_son") or an.has_meta("gderi_dikis"):
+		return
+	an.set_meta("gderi_dikis", true)
+	var de := _dikis_payi(an, float(an.get_meta("gderi_dikis_son")))
+	if de <= 0.0:
 		return
 	for i in an.get_track_count():
 		var ty := an.track_get_type(i)
@@ -6285,7 +6308,7 @@ func _dikis_zamanla(an: Animation, an_ad: String) -> void:
 		an.track_remove_key(i, 0)
 		an.track_insert_key(i, de * DONGU_DT, v)
 	if OS.has_environment("GDERI_DBG"):
-		print("GDERI dikis %s/%s δ=%.2f (son->ilk %.1f°, ilk->2. %.1f°)" % [ad, an_ad, de, rad_to_deg(d_son), rad_to_deg(d_ilk)])
+		print("GDERI dikis %s/%s δ=%.2f" % [ad, an_ad, de])
 
 
 ## ---------------------------------------------------------------------------------------------------------------------
@@ -6502,7 +6525,7 @@ static func g37_anahtar() -> String:
 			"YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR",
 			"ITKI", "EGIL", "PARMAKDUZ", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR",
 			"OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC",
-			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN", "DIZYON", "ADIMGOR", "DURGEC", "POZDEVIR", "ISSON", "BKIS"]:      # ekiplerin birleşimi
+			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN", "DIZYON", "ADIMGOR", "DURGEC", "POZDEVIR", "ISSON", "BKIS", "KOKDIKIS"]:      # ekiplerin birleşimi
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -7710,7 +7733,7 @@ func _son_ic() -> void:
 		# Erimin dışındaki el hedefi: kol tek karede IK'den bebeğin açılarına (ya da tersine) dönünce ön kol 40-55° sıçrıyordu
 		# (iterken, yük alırken el tam erim sınırında). Sınırın ERIM_PAY ötesine dek düz kol hedefe bakar, açılara yumuşak geçer
 		var erim_o: float = (hdf - (z["s"] as Vector3)).length() / float(z["a"] + z["b"]) if hdf != Vector3.INF else 9.0
-		if hdf != Vector3.INF and (esya or z["tur"] == "bacak" or erim_o <= (1.0 if _bkis0 else 1.0 + ERIM_PAY)):
+		if hdf != Vector3.INF and (esya or z["tur"] == "bacak" or erim_o <= (1.0 if _bkis0 or _tirmanis() else 1.0 + ERIM_PAY)):
 			# Eşya kolun eriminin dışında (asılı kova, buhurdan): kol en çok %18 uzar (el eşyadan kopmasın; konumla, kalınlaşmaz)
 			if esya:
 				uzat = clampf((hdf - (z["s"] as Vector3)).length() / ((z["a"] + z["b"]) * 0.995), 1.0, UZAT_EN)
@@ -7748,7 +7771,9 @@ func _son_ic() -> void:
 			# İşin el hedefi (yük, kürek, uzanma) açılırken ve kapanırken de: kol tek karede bebeğin açısından hedefe 45-55°,
 			# bırakınca 30-88° dönüyordu. GDERI_BKIS0=1: eskisi
 			var is_ik := 2 if z["ik_bu"] else (1 if z["ik_var"] else 0)
-			if not _bkis0 and is_ik < 2 and int(z.get("ik_is", is_ik)) + is_ik == 1:
+			if not _bkis0 and _tirmanis():
+				_bk.erase(z["yan"])      # tırmanan el basamaktan basamağa kendi geçişiyle gider
+			elif not _bkis0 and is_ik < 2 and int(z.get("ik_is", is_ik)) + is_ik == 1:
 				z["bk_p"] = {}
 				_bk_basla(z, g0, g1, wk)
 			z["ik_is"] = is_ik

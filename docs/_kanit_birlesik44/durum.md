@@ -42,13 +42,18 @@ UTC saat · ne bitti · sayı · ne kaldı
 - Kök 1 · yürüyüş dalı kolları doğrudan yazıyor, iş pozu en hızlı adımla başlıyordu · `Rig._dvr_basla/_dvr_uygula/_is_k` (`GDERI_POZDEVIR0`): yürüyüşe girerken bırakılan pozdan 0,4 sn'de devralınır
 - Kök 2 · yürürken iş verilince bilek düzeltmesi bir karede siliniyordu · söner (`GDERI_ISSON0`)
 - Ölçü (sen=isli, nihat2/fatih/cengiz, derece/kare) · yürüyüş başı el 23 → 7 · iş verilmesi bilek 33 → 4 · durma ön kol 18 → 9
-- Aynı kusur öbür işlerde (tabanda da var) · yük, itme, çekiç: işin el hedefi bir karede açılıp kapanıyordu, erim sınırını 1 mm aşan el IK'den açılara dönüyordu · bırakma karışımı işlere bağlandı, erim sınırı sürekli (`GDERI_BKIS0`) · yük bırakma 88 → 8, yük alma 58 → 12, çekiç başı 77 → 24
+- Aynı kusur öbür işlerde (tabanda da var) · yük, itme, çekiç: işin el hedefi bir karede açılıp kapanıyordu, erim sınırını 1 mm aşan el IK'den açılara dönüyordu · bırakma karışımı işlere bağlandı, erim sınırı sürekli (`GDERI_BKIS0`) · yük bırakma 88 → 8, yük alma 58 → 12, çekiç başı 77 → 24 · tırmanış dışarıda (26'da eli basamaktan çekiyordu, KAVRAMAAUDIT 6)
 
 ### Aramada bulunan bacak kusurları (tabanda da var, kapandı)
 - Durunca öndeki diz bir karede geriye kırılıyordu (nihat2 57°/44 cm) · diz yönü klibin bütün bacağından alınır (`_diz_yon`, `GDERI_DIZYON0`) · 57 → 13°
 - Duran Fatih'in geride kalan ayağı tek karede 54° düzleniyordu · topuk kalkışının üst sınırı aşılınca eğim korunur, adım görünen yerinden başlar (`GDERI_ADIMGOR0`) · 54 → 6°
 - Yürüyüş başında baldır kendi ekseninde 15-35° dönüyordu · bacağın dayanak pozu duruş ile klip arasında 0,4 sn'de karışır (`GDERI_DURGEC0`) · 35 → 13°
 - Yeni yürüyüşün ilk karesinde ayak eski yürüyüşün yönüne dönüyordu (25°) · kilit yönü yürüyüş başında unutulur · 25 → 12°
+
+### 5.1 Fatih koşusunda kalça sıçraması (kapandı)
+- Kök · Fatih'in koşu klibi yerinde değil; ilerleme ilk anahtardan son anahtara doğrusal çıkarılıyor, açık döngünün son → ilk aralığındaki yol ve ilk anahtarın zaman kaydırması hesaba katılmıyordu
+- Düzeltme · dikişteki yol iki komşu aralığın hızından, δ payıyla (`_dikis_payi`, `GDERI_KOKDIKIS0`)
+- Ölçü (A2 sen=kos) · kalça 6,3 → 1,6 cm/kare (3,6 m/sn), 5,6 → 1,5 (2,6 m/sn); nihat2 1,2 · 474 klibin taramasında (walk/run/idle, bütün kadro) kök kaymalı klip yalnız Fatih'in walk ve run'ı
 
 ## İş 3 test (agiz43 + durus43 + kolel43)
 - Üç birleşme arka arkaya yapıldı, testler üçünün üstünde bir kez koştu (her birinin ardından ayrı koşu yapılmadı)
@@ -58,3 +63,5 @@ UTC saat · ne bitti · sayı · ne kaldı
 - 23 koşunun 23'ü temiz (PASS, SCRIPT ERROR 0, denetim 0): 3, 10a, 12:nihat, 13:city, 17, 20, 21o, 22, 23, 26, 26:hold, 26:hold_lose, 26o, 26o:lose, 28o, 31o, 31o:late, 32o, 36b, 37o, 39o, 39o:late, 43o
 - 26 yedek bölük aralığı (E_yedek, 45 cm'den yakın çift): taban 0, onarım 0 · en yakın çift 0,52 m → 0,53 m
 - 31o evde süre biterse: ip elden gider, çocuk yerde görünür, kilit 0
+- 31o kucakta süre biterse: kucak boşalır, kamerada kişi kalmaz, çocuk yerde görünür · 39o dikişte biterse: demet gider, dikiş kapanır · 26o kova: bırakınca yer ve dönüş farkı 0, sonra karede en çok 3,8 cm iner
+- **İŞ 1 TAMAM** (14:30)

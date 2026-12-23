@@ -278,3 +278,13 @@ func _isli(dt: float) -> void:
 	_olc("dur" if _t < 4.0 else ("basla" if _t < 4.6 else ("yuru" if _t < 6.5 else ("durus" if _t < 9.0 else ("kaldir" if _t < 11.0 else ("bosyuru" if _t < 12.0 else ("koy" if _t < 13.0 else "son")))))))
 	if _t > 15.0:
 		_yaz()
+
+
+## düz koşu: klibin döngü eki (Hip sıçraması)
+func _kos(dt: float) -> void:
+	_yuru(dt, float(_arg["hiz"]))
+	if _t < 4.0:
+		return
+	_olc("kos")
+	if _t > 12.0:
+		_yaz()
