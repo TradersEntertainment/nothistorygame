@@ -19,6 +19,7 @@ if [ "$KATMAN" = 1 ]; then
 fi
 [ -f "$KB/00_renk.png" ] && K="$KB"
 python3 tools/ist3d/golgelendirici.py "$P1/cikti" scripts/world/ist
+[ -d "$T/p8" ] && python3 tools/ist3d/gok.py "$T/p8/devir/ist3d/p8/cikti"
 python3 tools/ist3d/gun_yaz.py "$T/p5/devir/ist3d/p5/cikti/gun.json"
 python3 tools/ist3d/bolge.py "$T" "$A" ${E:+--yertutucu="$E"}
 python3 tools/ist3d/doku.py "$T" "$K"

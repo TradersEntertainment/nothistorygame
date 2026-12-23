@@ -47,8 +47,8 @@ def ag(ad, k):
             print("UYARI md5 parcalar.json ile tutmuyor:", ad, k)
         KAYNAK[q["dosya"]] = {"paket": PARCA[ad]["paket"], "md5": m, "ucgen": int(q["ucgen"])}
         _ag[ad, k] = oku(y)
-        if k == "k0" and PARCA[ad]["paket"] == "p5" and PARCA[ad].get("malzeme") == "temas":        # yer lekesi: 254 bin üçgen → 86 bin (tezgâhta kare farkı ölçülür)
-            _ag[ad, k] = sade(_ag[ad, k], .03, .002, 40.)
+        if k == "k0" and PARCA[ad]["paket"] == "p5" and PARCA[ad].get("malzeme") == "temas":        # yer lekesi: örtmesi en çok %2,5 bozulur (sade.py ölçer)
+            _ag[ad, k] = sade(_ag[ad, k])
     return _ag[ad, k]
 
 
@@ -260,7 +260,7 @@ def yigin(isr, d=0.08):
     kul = np.unique(I)
     y = np.full(len(P), -1); y[kul] = np.arange(len(kul))
     C = np.tile(np.array([150, 18, 118, 84], np.uint8), (len(kul), 1))                # koridorun içi: gök payı az
-    return sade({"P": P[kul].astype("<f4"), "N": N[kul].astype("<f4"), "UV": (P[kul][:, [0, 2]] / 2).astype("<f4"), "UV2": None, "C": C, "O": np.full(len(kul), 18, "<f4"), "I": y[I].astype("<i4")}, .004, .004, egik=True)
+    return sade({"P": P[kul].astype("<f4"), "N": N[kul].astype("<f4"), "UV": (P[kul][:, [0, 2]] / 2).astype("<f4"), "UV2": None, "C": C, "O": np.full(len(kul), 18, "<f4"), "I": y[I].astype("<i4")}, (.005,), egik=True)
 
 
 # ---------------------------------------------------------------- 1. duvar kolları (P2): 6,5 m'lik iki dilim; k0 yalnız kaide + iki sıra + tepe takımı

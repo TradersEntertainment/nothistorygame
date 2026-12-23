@@ -6,6 +6,13 @@ extends RefCounted
 ## GUN'ün düzeltmeli değerleri kişiye verilse yüzler patlardı. Bu yüzden motorun güneşi ve ortamı BUGÜNKÜ değerinde kalır
 ## (ŞARTNAME §4 tablosunun güneş sütunu = bugünkü kod), kit kendi güneşini `gunes_carpan` ile bunun katı olarak hesaplar.
 
+const GOK := "res://assets/ist3d/gok/"
+## Caddenin gök payı (P8'in değerlerinin yerine). Gündüz: sokaktan 24–42° görünüyor, P8'in kümeleri en çok 22°de; tül ve öbek artar, düz mavi kalmaz.
+## Akşam: P8 göğü güneşe doğru ayarladı; güneşin tersine bakan caddede tepe öğle mavisiydi, alacanın külrengi morca mavisine çekildi.
+const GOK_PAY := {"gunduz_duman": {"sirus": 0.8, "obek": 0.45},
+	"aksam": {"tepe": Vector3(0.105, 0.130, 0.255), "orta": Vector3(0.190, 0.172, 0.262), "obek": 0.6}}
+const Gok := preload("res://scripts/world/ist/ist_gok.gd")
+
 # GUN BASI (tools/ist3d/gun_yaz.py)
 const GUN := {
 	"sabah": {"gunes_donus": Vector2(-14, 168), "gunes_renk": Color("ffcf98"), "gunes_enerji": 1.642, "gok_ust": Vector3(0.3302, 0.4503, 0.6604), "gok_ufuk": Vector3(0.7505, 0.6004, 0.4503), "yer_sekme": Vector3(0.3002, 0.2402, 0.1801), "yangin": Vector3(0, 0, 0),
@@ -95,6 +102,11 @@ static func ortama(kip: String, we: WorldEnvironment, gunes: DirectionalLight3D,
 					sm.ground_bottom_color = Color("0a0d18")
 		if kip == "gece":
 			e.fog_sky_affect = 0.0
+		if ResourceLoader.exists(GOK + "ist_gok.gdshader"):                 # P8'in göğü. Renkleri kendi gun.json'undan: kitin GUN satırı duvar için
+			Gok.yol = GOK                                               # KARAR 3'te büyütüldü, gökte patlardı. Ortam ışığı renkten geliyor (Night): gök değişince kişiler değişmez
+			var gm := Gok.kur(e, kip, gunes)
+			for ad: String in GOK_PAY.get(kip, {}):
+				gm.set_shader_parameter(ad, GOK_PAY[kip][ad])
 	if gunes != null:
 		gunes.light_color = k[0]
 		gunes.light_energy = k[1]
@@ -103,3 +115,7 @@ static func ortama(kip: String, we: WorldEnvironment, gunes: DirectionalLight3D,
 		gunes.shadow_bias = 0.10
 		gunes.shadow_normal_bias = 3.0
 		gunes.shadow_blur = 2.0
+		# Gece sokağı boydan boya kesen dik kenar evin ay gölgesiydi: yarı saydam, iki kat iri haritayla yumuşak
+		gunes.shadow_opacity = 0.7 if kip == "gece" else 1.0
+		var boy := int(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/size"))
+		RenderingServer.directional_shadow_atlas_set_size(mini(boy, 1024) if kip == "gece" else boy, ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/16_bits"))

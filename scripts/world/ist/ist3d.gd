@@ -153,6 +153,7 @@ static func kur(host: Node3D, bolge: String, sec := {}) -> Node3D:
 	if int(GameState.settings.get("quality", 2)) >= 2:
 		RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH)
 		kok.tree_exiting.connect(func(): RenderingServer.directional_soft_shadow_filter_set_quality(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality")))
+	kok.tree_exiting.connect(func(): RenderingServer.directional_shadow_atlas_set_size(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/size"), ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/16_bits")))      # gece küçülüyor (Gun.ortama)
 	dunya_bagla(l["cerceve"], kok.global_transform)
 	saat(sec.get("kip", "gunduz"), sec.get("we"), sec.get("gunes"), bool(sec.get("gok", true)))
 	var dug := {}

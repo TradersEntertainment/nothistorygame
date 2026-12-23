@@ -9,6 +9,8 @@ static var _mal := {}
 static var _ag: QuadMesh
 static var _lamba: Array = []            # canlı ateş lambaları (saat değişince enerjileri değişir)
 static var _kip := "gunduz_duman"
+## Ateş başına duman: [ömür, hız, sokağa yatma, caddeye boyuna yatma, puf boyu] çarpanı. Kapının iki yanındaki sütunlar eş boyda ve eş eğimdeydi.
+const OCAK_CESIT := [[1.0, 1.0, 1.0, 1.0, 1.0], [0.72, 0.78, 0.35, -1.6, 0.86], [1.25, 1.12, 1.7, 2.4, 1.1], [0.88, 0.92, 0.6, -0.8, 0.95]]
 
 
 static func tablo() -> Dictionary:
@@ -75,8 +77,8 @@ static func kur(kok: Node3D, eski: Array[Vector3]) -> void:
 	# motor pufun yerini rastgele seçer, birleşince sütunda boşluk açılırdı.
 	if not ates.is_empty():
 		_alev(kok, ates)
-		for q: Array in ates:
-			_parcacik(kok, "ocak_dumani", [q])
+		for i in ates.size():
+			_parcacik(kok, "ocak_dumani", [ates[i]], OCAK_CESIT[i % OCAK_CESIT.size()])
 		for yan: Array in [ates.filter(func(q): return q[0].x > 2.0), ates.filter(func(q): return q[0].x <= 2.0)]:
 			if not yan.is_empty():
 				_parcacik(kok, "kivilcim", yan)
@@ -135,7 +137,7 @@ static func _deger(e: Array, t: float) -> float:
 
 
 ## L: [[yer, ölçek, numara], …]; birden çoksa tek sistem hepsinden doğurur (doğum noktaları önceden seçilir)
-static func _parcacik(kok: Node3D, ad: String, L: Array) -> void:
+static func _parcacik(kok: Node3D, ad: String, L: Array, cs: Array = OCAK_CESIT[0]) -> void:
 	var T: Dictionary = tablo()["tur"][ad]
 	var yer := Vector3.ZERO
 	var o := 0.0
@@ -151,9 +153,11 @@ static func _parcacik(kok: Node3D, ad: String, L: Array) -> void:
 	var c := CPUParticles3D.new()
 	c.name = "Ist3d_%s_%d" % [ad, no]
 	c.position = yer + Vector3(0, float(T["yukseklik"]) * o, 0)
-	c.amount = maxi(1, int(T["amount"])) * L.size()
+	c.amount = maxi(1, roundi(float(T["amount"]) * float(cs[0]))) * L.size()
 	c.anim_offset_max = 1.0                                                # INSTANCE_CUSTOM.z: hangi puf
-	c.lifetime = T["lifetime"]
+	c.lifetime = float(T["lifetime"]) * float(cs[0])
+	var yatis := Vector3(cs[2], 1.0, cs[3])
+	o *= float(cs[4])
 	c.preprocess = T["preprocess"]
 	if L.size() == 1:
 		c.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -170,11 +174,11 @@ static func _parcacik(kok: Node3D, ad: String, L: Array) -> void:
 		c.emission_points = nk
 	# ev dibindeki ateşin dumanı duvarın içine değil sokağa yatar (31o'da sokak ekseni x = 0)
 	var yat := Vector3(-1, 1, 1) if yer.x > 2.0 and ad in ["ocak_dumani", "kivilcim"] else Vector3.ONE
-	c.direction = _v(T["direction"]) * yat
+	c.direction = _v(T["direction"]) * yat * yatis
 	c.spread = T["spread"]
-	c.initial_velocity_min = T["initial_velocity"][0]
-	c.initial_velocity_max = T["initial_velocity"][1]
-	c.gravity = _v(T["gravity"]) * yat
+	c.initial_velocity_min = float(T["initial_velocity"][0]) * float(cs[1])
+	c.initial_velocity_max = float(T["initial_velocity"][1]) * float(cs[1])
+	c.gravity = _v(T["gravity"]) * yat * yatis
 	c.scale_amount_min = float(T["scale"][0]) * o
 	c.scale_amount_max = float(T["scale"][1]) * o
 	c.draw_order = CPUParticles3D.DRAW_ORDER_VIEW_DEPTH

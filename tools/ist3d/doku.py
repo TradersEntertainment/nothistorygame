@@ -96,5 +96,12 @@ if os.path.exists(y):
         if d["gun"][kip]["isik"] == eski:
             d["gun"][kip].update(isik=isik, golge=golge)
             print("duman", kip, "satırı P6'nın")
+    # Ocak dumanının dibi (GOZ_ARA6 §5): alevin üstünde tek pufluk noktadan huni gibi başlıyordu. Taban alev eninin yarısı, ilk 50 cm saydam.
+    o = d["tur"]["ocak_dumani"]
+    if o["emission_sphere_radius"] == 0.07 and o["scale_curve"][0] == [0, 0.16]:
+        o["emission_sphere_radius"] = 0.2
+        o["scale_curve"] = [[0, 0.42], [0.08, 0.5], [0.2, 0.86], [0.35, 1.3], [0.6, 1.9], [1, 2.7]]
+        o["alfa"] = [[0, 0], [0.05, 0.08], [0.1, 0.34], [0.18, 0.54], [0.3, 0.5], [0.45, 0.32], [0.75, 0.14], [1, 0]]
+        print("ocak dumanının dibi P6'nın")
     json.dump(d, open(f"{os.path.dirname(D)}/duman.json", "w"), ensure_ascii=False, indent=1)
 print({f: os.path.getsize(f"{D}/{f}") // 1024 for f in sorted(os.listdir(D)) if f.endswith(".png")})

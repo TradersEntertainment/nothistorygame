@@ -105,15 +105,75 @@ func _is() -> void:
 		Kapsam.boya(_stage)
 	for s in String(arg.get("saat", "gunduz")).split(","):
 		Kare.saat_kur(self, s)
+		if arg.has("gok"):                                                 # gök denemesi: gok=sirus,obek,kayma,kume
+			var gk := String(arg["gok"]).split_floats(",")
+			for i in gk.size():
+				(_env.environment.sky.sky_material as ShaderMaterial).set_shader_parameter(["sirus", "obek", "yon_kayma", "kume"][i], gk[i])
+		if arg.has("gokt"):                                                # gokt=r,g,b: tepe ve orta rengin çarpanı
+			var gt := String(arg["gokt"]).split_floats(",")
+			var gm := _env.environment.sky.sky_material as ShaderMaterial
+			for ad in ["tepe", "orta"]:
+				print("GOKT ", ad, gm.get_shader_parameter(ad))
+				gm.set_shader_parameter(ad, (gm.get_shader_parameter(ad) as Vector3) * Vector3(gt[0], gt[1], gt[2]))
+		if arg.has("golge"):                                               # ışık denemesi: golge=saydamlık,harita boyu (0: gölge yok)
+			var gg := String(arg["golge"]).split_floats(",")
+			_sun.shadow_enabled = gg[0] > 0.0
+			_sun.shadow_opacity = gg[0]
+			if gg.size() > 1:
+				RenderingServer.directional_shadow_atlas_set_size(int(gg[1]), true)
 		for b: Array in liste:
 			cam.global_position = b[1]
 			cam.look_at(b[2], Vector3.UP)
 			for i in 8:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
+			if arg.has("sure"):                                               # kare süresi: sure=kare sayısı, ortanca (ms). Yazılım çizicisi: yalnız oranı anlamlı
+				var L := []
+				for i in int(arg["sure"]):
+					var t := Time.get_ticks_usec()
+					await RenderingServer.frame_post_draw
+					L.append((Time.get_ticks_usec() - t) / 1000.0)
+				L.sort()
+				print("T10SURE ad=%s saat=%s ortanca_ms=%.1f en_az=%.1f" % [b[0], s, L[L.size() / 2], L[0]])
+			if arg.has("pay") and kit != null:
+				await _pay(String(b[0]))
 			var ad := String(b[0]) + ("" if s == "gunduz" else "_" + s)
 			var im := get_viewport().get_texture().get_image()
 			print("T10KARE ad=%s cizim=%d ilkel=%d%s" % [ad, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), (" mor=%d" % Kapsam.say(im)) if arg.has("mor") else ""])
 			if arg.has("shots"):
 				im.save_jpg(String(arg["shots"]).path_join(ad + ".jpg"), 0.92)
+
+
+## Kare süresinin payları: her satırda bir şey kapatılır, ortanca süre yazılır, geri açılır (yazılım çizicisi: oran anlamlı)
+func _pay(kam: String) -> void:
+	var duman := kit.find_children("*", "CPUParticles3D", true, false)
+	var lamba := kit.find_children("*", "OmniLight3D", true, false)
+	var ag := kit.find_children("*", "MeshInstance3D", true, false)
+	var duz := StandardMaterial3D.new()
+	duz.albedo_color = Color("b0a080")
+	var g := func(L: Array, v: bool) -> void:
+		for n: Node3D in L:
+			n.visible = v
+	var gok := _env.environment.sky
+	var hal := {
+		"hepsi": [func(): pass, func(): pass],
+		"duman_yok": [g.bind(duman, false), g.bind(duman, true)],
+		"lamba_yok": [g.bind(lamba, false), g.bind(lamba, true)],
+		"golge_yok": [func(): _sun.shadow_enabled = false, func(): _sun.shadow_enabled = true],
+		"gok_eski": [func(): _env.environment.sky = Sky.new(), func(): _env.environment.sky = gok],
+		"duz_malzeme": [func(): for n in ag: n.set_meta("mo", n.material_override); n.material_override = duz, func(): for n in ag: n.material_override = n.get_meta("mo")],
+		"kit_yok": [func(): kit.visible = false, func(): kit.visible = true],
+	}
+	for ad: String in hal:
+		(hal[ad][0] as Callable).call()
+		var L := []
+		for i in 3:
+			await RenderingServer.frame_post_draw
+		for i in 5:
+			var t := Time.get_ticks_usec()
+			await RenderingServer.frame_post_draw
+			L.append((Time.get_ticks_usec() - t) / 1000.0)
+		L.sort()
+		print("T10PAY %s %s ortanca_ms=%.0f" % [kam, ad, L[2]])
+		(hal[ad][1] as Callable).call()
