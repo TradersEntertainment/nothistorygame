@@ -142,7 +142,8 @@ func _process(dt: float) -> void:
 		var y := to_local(k.global_position)
 		var var_ := k.is_visible_in_tree() and ALAN.has_point(Vector2(y.x, y.z)) and absf(y.y) < 0.12
 		if var_ and not _iz.has(p):
-			_iz[p] = [_leke(Vector2(1.05, 0.90), 0.72, false), _leke(Vector2(0.34, 0.58), TABAN, false), _leke(Vector2(0.34, 0.58), TABAN, false), _leke(Vector2(1.05, UZUN), 0.80, true)]
+			# ortak ışığın (G36) kendi temas gölgesi var: ikisi tam güçte üst üste gelince ayağın arkasında kapkara leke oluyordu
+			_iz[p] = [_leke(Vector2(1.05, 0.90), 0.38 if _ortak else 0.72, false), _leke(Vector2(0.34, 0.58), TABAN, false), _leke(Vector2(0.34, 0.58), TABAN, false), _leke(Vector2(1.05, UZUN), 0.80, true)]
 		if not _iz.has(p):
 			continue
 		_dinlenen_el(k, y, dt)
@@ -164,7 +165,7 @@ func _process(dt: float) -> void:
 			orta += a[0]
 			say += 1
 			# havalanan ayağın gölgesi açılır ve solar
-			(m.material_override as ShaderMaterial).set_shader_parameter("guc", TABAN * (1.0 - smoothstep(0.03, 0.20, a[2])))
+			(m.material_override as ShaderMaterial).set_shader_parameter("guc", TABAN * (0.75 if _ortak else 1.0) * (1.0 - smoothstep(0.03, 0.20, a[2])))
 		_koy(iz[0], Vector3(orta.x / say, 0.0195, orta.z / say) if say > 0 else Vector3(y.x, 0.0195, y.z), ry)
 		if _ortak:
 			continue
