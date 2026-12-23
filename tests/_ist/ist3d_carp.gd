@@ -6,6 +6,14 @@ extends "res://tests/_ist/ist3d_tezgah.gd"
 ##   … -- bolum=1 [--ist3d=cadde --ist3d-ara]     GERÇEK bölümün _stage altı; bir kez bayraksız, bir kez bayraklı koşulur, satırlar elle/betikle kıyaslanır
 ## Satırlar: IST3DCARP kapali|acik carp=N karma=K dugum=N karma=K · IST3DCARP OZET PASS|FAIL fark=N
 
+## Neden yenilendi: KARAR 7 (23 Aralık) `gunduz_duman` güneşini bilerek −48,150'den −46,130'a çevirdi (docs/_kanit_ist3d/KARAR_7_GUNES.md; GOZ_ARA11 bu kaydın yenilenmesini
+## istedi). Bayraksız kurulumun yalnız bu iki satırı, birebir metniyle, yeni açının satırı sayılır; kapsam ve eşik (fark 0) aynıdır. Eski ya da yeni açı bir daha
+## değişirse satır eşleşmez ve sınama düşer.
+const GUNES_BASVURU := {
+	"DirectionalLight3D (0.000, 0.000, 0.000) (-0.838, 2.618, 0.000)": "DirectionalLight3D (0.000, 0.000, 0.000) (-0.803, 2.269, 0.000)",
+	"Node3D (234.196, 520.201, -405.639) (-0.838, 2.618, 0.000)": "Node3D (372.497, 503.538, -312.562) (-0.803, 2.269, 0.000)",
+}
+
 
 func _is() -> void:
 	pass
@@ -33,7 +41,8 @@ func _ready() -> void:
 			return
 		_stage.free()
 		await get_tree().process_frame
-	var f := fark(s[0][0], s[1][0]) + fark(s[0][1], s[1][1])
+	var basvuru: Array = (s[0][1] as Array).map(func(l: String) -> String: return GUNES_BASVURU.get(l, l))
+	var f := fark(s[0][0], s[1][0]) + fark(basvuru, s[1][1])
 	print("IST3DCARP OZET %s fark=%d" % ["PASS" if f == 0 and s[0][0].size() > 0 else "FAIL", f])
 	get_tree().quit(0 if f == 0 else 1)
 

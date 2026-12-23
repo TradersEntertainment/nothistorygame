@@ -10,7 +10,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i3d import oku, yaz, tasi, birlestir
 from sade import sade, seyrelt
-import cuval, ev_ince, mesale, odun, serpinti, tas_dil, sancak
+import cuval, ev_ince, mesale, moloz, odun, serpinti, tas_dil, sancak
 
 KOK, ARA = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
 YT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--yertutucu=")), None)
@@ -90,6 +90,11 @@ def dugum(ad, L, malzeme="kit", bas=0.0, bas_pay=0.0, ebeveyn=None, golge=False,
     a = birlestir(L)
     if malzeme == "kit" and grup in ("sur", "kapi", "ev"):                                # KARAR 6: taş başına renk, dolu harç, akıntı (tas_dil.py)
         a = tas_dil.uygula(a, ad, grup, arazi)
+        if ad.startswith("kule_alt"):                                                 # yontu taşın göbeğini çarpışma düzleminin 1,3 cm önüne çıkarıyordu (IST3DYUZ): 8 mm'den sonrası üçte bire iner
+            P_ = a["P"]; d_ = -4.25 - P_[:, 2]; m_ = (d_ > .008) & (d_ < .035) & (np.abs(P_[:, 0]) > 3.3); P_[m_, 2] = -4.25 - (.008 + (d_[m_] - .008) * .3)
+        if ad.startswith("kapi_agiz"):                                                # sövenin yontulmuş göbeği ve mermer mil taşı kapı boşluğuna 1,2 cm ve 1,5 mm giriyordu (IST3DYUZ)
+            P_ = a["P"]; k_ = a["O"].astype(int) & 31; m_ = (k_ < 4) & (np.abs(P_[:, 0]) < 2.5) & (np.abs(P_[:, 0]) > 2.45) & (P_[:, 1] < 2.3); P_[m_, 0] = np.sign(P_[m_, 0]) * (2.5 - (2.5 - np.abs(P_[m_, 0])) * .55)
+            m_ = (k_ == 4) & (P_[:, 1] < .13); P_[m_, 1] -= .006
         if grup == "kapi":
             mesale.is_(a)                                                            # meşalenin üstünde duvar isi
     if malzeme == "kumas":
@@ -328,6 +333,13 @@ if "p2" not in EKSIK:
     # P6 astarı: taş eklerindeki 1–2 piksellik çatlaklardan arkadaki eski duvar görünüyordu (IST3DKAPSAM, kamera 5): yüzlerin 1 m arkasına koyu harç levhası.
     # Üst kulenin çiziminde: düğümün ortası 3,4 m alçalır, yakın kademesi o yüzden 17 → 14,7 m (kuleye uzaklık aynı kalır)
     ASTAR = [levha(2.95, 17.0, -0.3, 12.0, -3.46), levha(-17.0, -2.95, -0.3, 12.0, -3.46), levha(3.75, 17.0, 12.0, 19.45, -3.46), levha(-17.0, -3.75, 12.0, 19.45, -3.46), levha(-2.95, 2.95, 6.2, 12.0, -3.46)]
+    def tavan(x0, x1, z0, z1, y):                                                      # aşağı bakan levha: eski damın altı yeni kule tepesinin silmesi altından 2 piksel görünüyordu (IST3DKAPSAM)
+        a_ = levha(x0, x1, z0, z1, 0.0); P_ = a_["P"].copy(); a_["P"] = np.stack([P_[:, 0], np.full(len(P_), y), P_[:, 1]], 1).astype("<f4"); a_["N"] = np.tile(np.array([0, -1, 0], "<f4"), (len(P_), 1))
+        T_ = a_["P"][a_["I"][0]]; R_ = levha(x0, x1, z0, z1, 0.0); K_ = R_["P"][R_["I"][0]]
+        if (np.cross(T_[1] - T_[0], T_[2] - T_[0])[1] > 0) != (np.cross(K_[1] - K_[0], K_[2] - K_[0])[2] > 0):      # sarım, düşey levhanınkiyle aynı kural
+            a_["I"] = a_["I"][:, ::-1].copy()
+        return a_
+    ASTAR += [tavan(3.40, 10.30, -3.45, 3.60, 19.09), tavan(-10.30, -3.40, -3.45, 3.60, 19.09)]
     for ad, P_, k0_ in (("alt", ("alt",), 15.0), ("ust", ("ust", "tepe"), 14.7)):
         kademeli(f"kule_{ad}", [yerinde(f"kule31_{yan}_{p}") for yan in ("sag", "sol") for p in P_], k0=k0_, grup="sur", ek=ASTAR if ad == "ust" else ())
     # duvar dibinin toprak lekesi (katman 18) kir 0,8 ile gölgede zifiri iniyordu: kir en çok 0,30, örtme en çok 0,55; akan iz (katman 7) kir 1 → 0,65.
@@ -424,13 +436,14 @@ if "p5" not in EKSIK:
             I = I[:, ::-1]                                                              # karonun yüz yönüyle aynı
         return {"P": P, "N": np.tile(np.array([0, 1, 0], "<f4"), (len(P), 1)), "UV": P[:, [0, 2]] / 2, "UV2": None, "C": np.repeat(np.median(k["C"], 0)[None].astype(k["C"].dtype), len(P), 0),
                 "O": np.full(len(P), np.median(k["O"]), "<f4"), "I": I.astype("<i4")}
-    TABAN += [yer_levha(4.45, 14.35, -34.7, -3.9, -0.0268), yer_levha(-14.35, -4.45, -34.7, -3.9, -0.0268), yer_levha(-3.6, 3.6, -3.95, 18.5, -0.06)]
+    TABAN += [yer_levha(4.45, 14.35, -34.7, -3.9, -0.0268), yer_levha(-14.35, -4.45, -34.7, -3.9, -0.0268), yer_levha(-3.6, 3.6, -3.95, 18.5, -0.06),
+              yer_levha(3.3, 4.5, -34.7, -3.9, -0.10), yer_levha(-4.5, -3.3, -34.7, -3.9, -0.10)]      # kaldırımla ev dibi arasındaki ince yarıktan arazi görünüyordu (kapsam, kamera 2)
     # Hep görünen az üçgenli yer (evlerin altı, sur dibi eteği, toprak kuşağı) ayrı çizim tutmaz: ortası hangi dilime düşüyorsa onun ağına girer.
     # Ot ve çakıl da dilimin kendi ağında (yakın kademe ikisinde 15 m). GOZ_ISIK_K5 madde 3: kamera 5 ve 8'in fazla çizimi
     TABAN_, KUSAK_ = birlestir(TABAN), birlestir(KUSAK)
     # boş kalan köşelere hazır döküntü, taş ve ot (serpinti.py)
     yer_ = serpinti.yuzey([ornek(o, "k0") for o in Y + E + YAKIN if o["ad"].startswith(("yol_etek", "yol_toprak", "yol_doseme", "yol_kenar", "yol_ara"))] + TABAN)
-    for o, m_ in serpinti.yerlestir(PARCA, _ag, ag, tasi, yer_, lambda ad: PARCA[ad].get("malzeme", "kit")):
+    for o, m_ in serpinti.yerlestir(PARCA, _ag, ag, tasi, yer_, lambda ad: PARCA[ad].get("malzeme", "kit")) + moloz.kur(PARCA, _ag, yer_):
         E.append(o); M[id(o)] = m_
     SINIR = {"kapi": (-3.9, 1e9), "c": (-1e9, -24.0)}
     for ad, z0, z1 in DIL:

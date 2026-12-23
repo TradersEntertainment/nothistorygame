@@ -167,3 +167,9 @@
   **Işık şeridi (3_tas):** `golge_kapat.py` gölge ağının güneş yönlerinden açık kalan yerlerini kapatır (1384 ters yüz, 45 dar yama); güneş gölgesinin yakın dilimi 13,5 m → 8 m.
   **Duman:** cephe önündeki ince üst bölüm seyreldi, rengin yarısı griye; sütunun dibi gece yangından daha çok ışık alır. Toprakta nem tavanı: yer lekesinin altındaki kara yama açıldı.
   **Tezgâh ölçüsü (kitli − kitsiz, üçgen):** kamera 1 +529 · 3 +411 · 5 +576 · 6 +395 · 7 +517 · 8 +433 bin (sınır +600). Çizim 169 · 93 · 147 · 85 · 148 · 126 (kitsiz 227 · 147 · 156 · 127 · 181 · 133: hepsi altında). `.res` 22,0 MB. Gerçek ekran kartında kare süresi: ÖLÇÜLMEDİ.
+
+- **23 Ara 13:33 UTC · P6 · üç denetim de geçiyor (eşik ve kapsam değişmedi).** `IST3DYUZ` 36 → **PASS kötü=0** · `IST3DKAPSAM` 9 → **PASS mor=0** (tezgâh) · `IST3DCARP` **PASS fark=0**.
+  **YUZ:** 31 köşe kapı kanadının değil, sövenin yontulmuş göbeği (1,2 cm) ile mermer mil taşıydı (1,5 mm): göbek içeri çekildi, mil taşı 6 mm indi. Kule önündeki 5 nokta: yontunun 8 mm'den sonrası üçte bire iner.
+  **KAPSAM:** ev dibindeki ince yarığın altına toprak levhası (kamera 2); yeni kule tepesinin altı aşağı bakan levhayla kapandı (kamera 5, 7).
+  **CARP:** GOZ_ARA11 kararıyla yalnız güneşin iki satırı KARAR 7'nin açısıyla yenilendi, nedeni `tests/_ist/ist3d_carp.gd`'de yazılı. Ters sınama yapıldı: güneş 1° oynatılınca **FAIL fark=4**. Çarpışma satırları birebir aynı (178 şekil).
+  **3_tas molozu:** P5'in hazır yığını kırık döşeme ve kiremitten olduğu için gölgede kâğıt gibi duruyordu; yerine kopuk köşeli 16 dolu taş blok (`tools/ist3d/moloz.py`, P6'nın kendi parçası, P5'in değil).
