@@ -258,3 +258,23 @@ func _sil(_dt: float) -> void:
 	if _t > 5.0:
 		print("SIL bitti")
 		get_tree().quit()
+
+
+## duran kişide iş/poz (is=hand_in_coat; boş: iş yok) varken yürü, dur, işi kaldır, yeniden koy; poz=işin adı
+func _isli(dt: float) -> void:
+	if _bir("is", 1.2):
+		for s in _ps:
+			s.set_activity(str(_arg.get("is", "hand_in_coat")))
+	if (_t > 4.0 and _t < 6.5) or (_t > 11.0 and _t < 13.0):
+		_yuru(dt, float(_arg["hiz"]))
+	if _bir("kalk", 9.0):
+		for s in _ps:
+			s.set_activity("")
+	if _bir("koy", 12.0):      # yürürken iş verilir
+		for s in _ps:
+			s.set_activity(str(_arg.get("is", "hand_in_coat")))
+	if _t < 3.0:
+		return
+	_olc("dur" if _t < 4.0 else ("basla" if _t < 4.6 else ("yuru" if _t < 6.5 else ("durus" if _t < 9.0 else ("kaldir" if _t < 11.0 else ("bosyuru" if _t < 12.0 else ("koy" if _t < 13.0 else "son")))))))
+	if _t > 15.0:
+		_yaz()

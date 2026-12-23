@@ -1071,7 +1071,12 @@ func _topuk_uzat(s: int, K: Vector3, en: float) -> bool:
 			sonuc = [a, q, f]
 			cok = f
 		elif k == 0:
-			return false
+			# Topuk en çok kalktığında da yetişmeyen ayak o eğimle bacağın ucuna çekilir; dümdüz tabana dönünce ayak tek karede 54°
+			# savruluyordu (duran Fatih). Koşuda ayak kopar (çağıran). GDERI_ADIMGOR0=1: eskisi
+			if _adimgor0 or _kosuyor():
+				return false
+			sonuc = [_pi * (K + (_pt * a - K).normalized() * en), q, f]
+			break
 		else:
 			az = f
 	hedef[s] = sonuc[0]
@@ -1083,6 +1088,10 @@ func _topuk_uzat(s: int, K: Vector3, en: float) -> bool:
 func _gecis(yeni: int, H: Array, HQ: Array, duz_y: float) -> void:
 	for s in 2:
 		if yeni == 2:
+			# Önceki yürüyüşten kalan kilit yönü bayat: arada duruş adımıyla dönmüş ayak ilk karede eski yöne (27°) sıçrıyordu
+			if not _adimgor0:
+				yon_k[s] = NAN
+				yon_e[s] = 0.0
 			if _fxb and adim[s] >= ADIM_BITIR and son[s] != Vector3.INF:
 				# W19 FX-B: inişteki adım olduğu yerde biter (yerdeki yüksekliği adımın hedefinden): ayak basar
 				adim[s] = -1.0
@@ -2125,6 +2134,10 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 			if ay < en_az:
 				hp += yn * (en_az - ay)
 		var kalkik: bool = float(_tf_son[en_s]) > 0.0 and son[en_s] != Vector3.INF      # G37: topuğu kalkık ayak olduğu pozdan adım atar
+		# Bacağın eriminden çıkan basılı ayak görüntüde zaten çekilip kalkmıştır (_durus_pel); adım eski kilit yerinden başlayınca
+		# ayak tek karede oraya sıçrıyordu (duran Fatih'in geride kalan ayağı 20 cm, 54°). GDERI_ADIMGOR0=1: eskisi
+		if not _adimgor0 and not kalkik and son[en_s] != Vector3.INF:
+			kalkik = (son[en_s] as Vector3).distance_to(p_bas[en_s]) > 0.01 * _ks
 		_adim_baslat(en_s, son[en_s] if kalkik else p_bas[en_s], son_q[en_s] if kalkik else q_bas[en_s], hp, hq, duz_y, Vector3.ZERO if dur_ev or kalan != Vector3.ZERO else vel * ONDE_T)
 		# G34b: adım bu karede başlar (ayak bu karede kalkar): erime yetişemeyen ya da dönen ayak bir kare daha yerde
 		# kalınca IK onu yerde sürüklüyordu (düşük kare hızında 0,2 sn'lik tek karede 30 cm kayma)
@@ -2175,6 +2188,8 @@ func _adim_kare(s: int, u: float) -> void:
 	hedef_q[s] = (a_qa[s] as Quaternion).slerp(a_qb[s], e)
 	zg[s] = lerpf((a_bas[s] as Vector3).y, (a_son[s] as Vector3).y, e) - tbs[s]
 
+
+static var _adimgor0 := OS.has_environment("GDERI_ADIMGOR0")
 
 func _adim_baslat(s: int, p0: Vector3, q0: Quaternion, h: Vector3, hq: Quaternion, duz_y: float, onde: Vector3) -> void:
 	var tz := _taban_zemin(h + onde, duz_y, s)
@@ -2242,6 +2257,13 @@ func diz_yonu(diz: Vector3, q_hedef: Quaternion, q_anim: Quaternion) -> Vector3:
 		return Vector3.ZERO
 	# Diz ayağın dönüşünün yarısı kadar döner (tamamı: içe dönük kalan ayakta diz içe düşüp bacaklar X oluyordu)
 	return (Quaternion.IDENTITY.slerp(tw, DIZ_PAY) * diz) * 20.0
+
+
+## Ayağın dikey eksendeki dönüşünden dize düşen pay (diz_yonu'nun dönüşü; GDeri._diz_yon bütün bacağı bununla döndürür)
+func diz_burgu(q_hedef: Quaternion, q_anim: Quaternion) -> Quaternion:
+	var f := q_hedef * q_anim.inverse()
+	var tw := Quaternion(0.0, f.y, 0.0, f.w)
+	return Quaternion.IDENTITY if tw.length() < 0.0001 else Quaternion.IDENTITY.slerp(tw.normalized(), DIZ_PAY)
 
 
 const DIZ_PAY := 0.6

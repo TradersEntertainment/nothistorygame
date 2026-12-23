@@ -6500,7 +6500,7 @@ static func g37_anahtar() -> String:
 			"YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR",
 			"ITKI", "EGIL", "PARMAKDUZ", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR",
 			"OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC",
-			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN"]:      # ekiplerin birleşimi
+			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN", "DIZYON", "ADIMGOR", "DURGEC"]:      # ekiplerin birleşimi
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -17714,15 +17714,23 @@ func _ayak34_hazir_ic(dt: float, dinlenme: float) -> float:
 		erim = (float(z["a"]) + float(z["b"])) * sc * 0.985
 		_ga.boy[s] = (float(z["a"]) + float(z["b"])) * sc
 		z["a34"] = [Quaternion(t0.basis.orthonormalized()), Quaternion(t1.basis.orthonormalized()), Quaternion(t2.basis.orthonormalized())]
-		if dur37:
+		if dur37 or (_durus37 and not _durgec0 and _durus_a > 0.0):
 			var de := _durus_ev(z, s)
-			ev[s] = gx * (de[0] as Vector3) - _durus_w
-			evq[s] = gq * (de[1] as Quaternion)
-			if egik:
-				ev[s] = gd * (de[0] as Vector3)
-				evq[s] = Quaternion(gd.basis.orthonormalized()) * (de[1] as Quaternion)
-			kalk[s] = 0.0
-			z["a34"] = de[2]
+			if dur37:
+				ev[s] = gx * (de[0] as Vector3) - _durus_w
+				evq[s] = gq * (de[1] as Quaternion)
+				if egik:
+					ev[s] = gd * (de[0] as Vector3)
+					evq[s] = Quaternion(gd.basis.orthonormalized()) * (de[1] as Quaternion)
+				kalk[s] = 0.0
+			# Bacağın dayanak pozu (uyluk ve baldırın kendi eksenindeki dönüşü) dururken dinlenmeden, yürürken klipten: geçişte
+			# tek karede değişince baldır 15-35° dönüyordu. Duruşun ağırlığıyla (0,4 sn) karışır. GDERI_DURGEC0=1: eskisi
+			var wd := 1.0 if _durgec0 else smoothstep(0.0, 1.0, _durus_a)
+			if wd >= 1.0:
+				z["a34"] = de[2]
+			else:
+				for i in 3:
+					z["a34"][i] = (z["a34"][i] as Quaternion).slerp(de[2][i], wd)
 			# Parmak dinlenmede: boşta klibi parmağı oynatıyor, duran tabanın düzlemi (GAyak._duzle) ona göre 25-30° dönüyordu
 			for c in skel.get_bone_children(kem[2]):
 				skel.set_bone_pose_rotation(c, skel.get_bone_pose_rotation(c).slerp(skel.get_bone_rest(c).basis.get_rotation_quaternion(), _durus_a))
@@ -17797,6 +17805,7 @@ const DURUS_ACIK := 0.32         # rad, ayak ucunun dışa açıklığı en çok
 var _durus_v := []               # kişinin [süresi, evresi, gevşek diz payı, ayak öne payı, açıklık payı]
 var _durus_t := 0.0
 var _durus_u := 0.0              # ağırlık: +1 sol (s = 0) bacakta, -1 sağda
+static var _durgec0 := OS.has_environment("GDERI_DURGEC0")
 var _durus_a := 0.0              # duruşun ağırlığı (yürürken söner)
 var _durus_w := Vector3.ZERO     # salınımın dünyadaki ötelemesi
 var _durus_oz := {}              # s -> [ev (iskelet uzayı), ayak dönüşü, [uyluk, baldır, ayak dönüşleri]]
@@ -17812,6 +17821,8 @@ func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([ad, Vector3i(roundi(kisi.global_position.x * 10.0), 0, roundi(kisi.global_position.z * 10.0))])
 		_durus_v = [r.randf_range(9.0, 15.0), r.randf() * TAU, r.randf_range(-0.04, 0.05), r.randf_range(-0.012, 0.018), r.randf_range(-0.06, 0.06)]
+		if not _durgec0 and dur:
+			_durus_a = 1.0      # yeni kurulan kişi baştan duruyor (geçiş yok)
 	_durus_t += dt
 	_durus_a = move_toward(_durus_a, 1.0 if dur else 0.0, dt / 0.4)
 	var x := clampf(sin(TAU * _durus_t / float(_durus_v[0]) + float(_durus_v[1])) * 1.8, -1.0, 1.0)
@@ -18044,6 +18055,29 @@ func _diz34(dyon: Vector3, diz: Vector3, hedef_yon: Vector3, a: float, gx: Trans
 	return yon.normalized() * 20.0 if yon.length() > 0.0001 else dyon
 
 
+## DİZ GERİYE DÖNMEZ: diz yönü uyluğun kalça -> hedef ayak çizgisine dik payından alınıyordu. Bacağı düz ve aşağı duran kliple
+## (boşta) ayağı önde kalan kişide (yürürken duran) bu pay geriyi gösterir: öndeki diz bir karede 9-44 cm arkaya geçip 0,3 sn kuş
+## bacağı gibi geriye bükülü kalıyordu. Klibin bacağı bütün olarak (ayağın burgusuyla) hedefe çevrilir, dizin KENDİ kalça -> bilek
+## çizgisinden sapması alınır; sapma azsa (düz bacak) diz gövdenin önüne. GDERI_DIZYON0=1: eskisi
+static var _dizyon0 := OS.has_environment("GDERI_DIZYON0")
+
+func _diz_yon(z: Dictionary, g0: Quaternion, g1: Quaternion, burgu: Quaternion, hedef_yon: Vector3, gx: Transform3D) -> Vector3:
+	var a := float(z["a"])
+	var e0 := burgu * (g0 * (z["off1"] as Vector3))
+	var b0 := e0 + burgu * (g1 * (z["off2"] as Vector3))
+	if hedef_yon.length() < 0.0001 or b0.length() < 0.0001:
+		return Vector3.ZERO
+	var u := hedef_yon.normalized()
+	var kd := Quaternion(b0.normalized(), u) * e0
+	var pl := kd - u * kd.dot(u)
+	var fw: Vector3 = gx.basis.inverse() * rig.body.global_basis.z
+	fw -= u * fw.dot(u)
+	if fw.length() < 0.0001:
+		return pl * 20.0
+	var w := clampf(1.0 - pl.length() / (0.35 * a), 0.0, 1.0)
+	return (pl / (0.35 * a) + fw.normalized() * w).normalized() * 20.0
+
+
 func _son_ayak_kaydet() -> void:
 	for z: Dictionary in _zincir:
 		if z["tur"] == "bacak":
@@ -18226,7 +18260,9 @@ func _bb_kilit() -> void:
 		var g1 := Quaternion(skel.get_bone_global_pose(kem[1]).basis.orthonormalized())
 		var hdf := gi * (px * hd)
 		var pg := Quaternion(skel.get_bone_global_pose(skel.get_bone_parent(kem[0])).basis.orthonormalized())
-		var r := _ik(zz, g0, g1, hdf, 1.0, t0.origin, _diz34(Vector3.ZERO, g0 * (zz["off1"] as Vector3), hdf - t0.origin, float(zz["a"]), gx))
+		var r := _ik(zz, g0, g1, hdf, 1.0, t0.origin, 
+				_diz34(Vector3.ZERO, g0 * (zz["off1"] as Vector3), hdf - t0.origin, float(zz["a"]), gx) if _dizyon0 \
+				else _diz_yon(zz, g0, g1, Quaternion.IDENTITY, hdf - t0.origin, gx))
 		var g2 := (gq.inverse() * pq * hq).normalized()
 		skel.set_bone_pose_rotation(kem[0], (pg.inverse() * (r[0] as Quaternion)).normalized())
 		skel.set_bone_pose_rotation(kem[1], ((r[0] as Quaternion).inverse() * (r[1] as Quaternion)).normalized())
@@ -18263,8 +18299,12 @@ func _ayak34_uygula_ic(wa: float) -> void:
 		var g1: Quaternion = ar[1] if ar.size() >= 2 else Quaternion(skel.get_bone_global_pose(kem[1]).basis.orthonormalized())
 		var q2: Quaternion = gqi * (_ga.hedef_qw(s) as Quaternion)
 		var hdf := gi * (_ga.hedef_w(s) as Vector3)
-		var dyon: Vector3 = _ga.diz_yonu(g0 * (z["off1"] as Vector3), q2, ar[2] if ar.size() == 3 else q2)
-		dyon = _diz34(dyon, g0 * (z["off1"] as Vector3), hdf - t0.origin, float(z["a"]), gx)
+		var dyon: Vector3
+		if _dizyon0:
+			dyon = _ga.diz_yonu(g0 * (z["off1"] as Vector3), q2, ar[2] if ar.size() == 3 else q2)
+			dyon = _diz34(dyon, g0 * (z["off1"] as Vector3), hdf - t0.origin, float(z["a"]), gx)
+		else:
+			dyon = _diz_yon(z, g0, g1, _ga.diz_burgu(q2, ar[2]) if ar.size() == 3 else Quaternion.IDENTITY, hdf - t0.origin, gx)
 		var r := _ik(z, g0, g1, hdf, 1.0, t0.origin, dyon)
 		var l0: Quaternion = pg.inverse() * (r[0] as Quaternion)
 		var l1: Quaternion = (r[0] as Quaternion).inverse() * (r[1] as Quaternion)
