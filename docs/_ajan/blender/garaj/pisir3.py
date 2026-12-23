@@ -31,11 +31,25 @@ if not YERLI and G not in ("zemin","tavan","duvar","duvar_sag"):
         for i in aday:
             c = Vector(C[i]); y = (g-c); u = y.length; h = T_.ray_cast(c+Vector(N[i])*0.0012+y*(0.0015/u), y/u, u)
             if h[0] is None: gor[i] = True; uz[i] = L[i]
+    # Uzun yüz yalnız ortasından yoklanınca, ortası başka parçanın içinden geçen çubuk bütünüyle siliniyordu (mengene kolu): köşelere yakın dört nokta daha
+    ek_ = 0
+    for i in np.nonzero(~gor)[0]:
+        f_ = me.polygons[int(i)]; c = Vector(C[i]); K_ = [me.vertices[v].co for v in f_.vertices]
+        if max((k-c).length for k in K_) < 0.022: continue
+        nr = Vector(N[i])
+        for k in K_:
+            q_ = c+(k-c)*0.82
+            for g in GOZ:
+                y = Vector(g)-q_; u = y.length
+                if nr.dot(y)/u < 0.05: continue
+                if T_.ray_cast(q_+nr*0.0012+y*(0.0015/u), y/u, u)[0] is None: gor[i] = True; uz[i] = min(uz[i],u); ek_ += 1; break
+            if gor[i]: break
+    print("KOSEDEN", G, ek_, round(time.time()-t0), flush=True)
     gor |= cok
     # komşu payı: görünen yüzün komşusu da kalsın (ince parçalarda delik olmasın)
     kv = np.zeros(len(me.vertices),bool); lv = np.empty(len(me.loops),np.int32); me.loops.foreach_get("vertex_index",lv); ls = np.empty(n,np.int32); me.polygons.foreach_get("loop_start",ls); lt = np.empty(n,np.int32); me.polygons.foreach_get("loop_total",lt); yf = np.repeat(np.arange(n),lt); kv[lv[gor[yf]]] = True; gor2 = np.zeros(n,bool); np.logical_or.at(gor2,yf,kv[lv]); 
     pn = np.empty(n,np.int32); me.attributes["pno"].data.foreach_get("value",pn); P = len(ELLE); uzp = np.full(P,9.,np.float32); np.minimum.at(uzp,pn,uz); ELLE *= np.clip((1.7/np.maximum(uzp,0.5))**0.75,0.42,1.5)
-    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); sil = [bm.faces[i] for i in np.nonzero(~gor2)[0]]; print("GORUNMEZ", G, len(sil), "/", n, round(time.time()-t0), flush=True); bmesh.ops.delete(bm,geom=sil,context='FACES'); bm.to_mesh(me); bm.free()
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); sil = [bm.faces[i] for i in np.nonzero(~gor2)[0]]; print("GORUNMEZ", G, len(sil), "/", n, round(time.time()-t0), flush=True); sys.exit() if __import__("os").environ.get("SAY") else None; bmesh.ops.delete(bm,geom=sil,context='FACES'); bm.to_mesh(me); bm.free()
 if G == "zemin":      # yalnız üst yüz; açılım düz (paketleyici altı yüzlü kutuda takılıyordu)
     bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.normal.z < 0.5],context='FACES'); u_ = bm.loops.layers.uv.verify(); xs = [v.co.x for v in bm.verts]; ys = [v.co.y for v in bm.verts]
     for f in bm.faces:
