@@ -119,6 +119,10 @@ _FORCE_INLINE_ Variant &dz_yaz(const Array &a, int64_t i) {
 
 // --- Variant → tür ---
 template <class T>
+_FORCE_INLINE_ const T &ic_oku(const T *p) { return *p; }
+template <class T>
+_FORCE_INLINE_ const T &ic_oku(const T *const *p) { return **p; } // havuzda tutulan büyük türler
+template <class T>
 struct Al {
 	static T al(const Variant &v) {
 		if (likely(vt(v) == (int)gdi::VariantInternalType<T>::type)) return *VariantInternal::get_internal_value<T>(&v);
@@ -171,6 +175,22 @@ HIZ_ICTE(Quaternion, QUATERNION)
 HIZ_ICTE(Color, COLOR)
 HIZ_ICTE(Plane, PLANE)
 #undef HIZ_ICTE
+#define HIZ_ICTE(T, TT, ISR)                                                          \
+	template <>                                                                       \
+	struct Al<T> {                                                                    \
+		_FORCE_INLINE_ static T al(const Variant &v) {                                \
+			if (likely(vt(v) == Variant::TT)) return ic_oku(reinterpret_cast<const T ISR>(vd(v))); \
+			if (vt(v) == Variant::NIL) hata("boş değer türlü yere");                  \
+			return (T)v;                                                              \
+		}                                                                             \
+	};
+HIZ_ICTE(String, STRING, *)
+HIZ_ICTE(StringName, STRING_NAME, *)
+HIZ_ICTE(Array, ARRAY, *)
+HIZ_ICTE(Dictionary, DICTIONARY, *)
+HIZ_ICTE(Transform3D, TRANSFORM3D, *const *)
+HIZ_ICTE(Basis, BASIS, *const *)
+#undef HIZ_ICTE
 template <>
 struct Al<N> {
 	_FORCE_INLINE_ static N al(const Variant &v) { return ham(v); }
@@ -186,9 +206,33 @@ struct Al<PA<P>> {
 
 // --- tür → Variant ---
 _FORCE_INLINE_ const Variant &V(const Variant &v) { return v; }
-_FORCE_INLINE_ Variant V(bool x) { return Variant(x); }
-_FORCE_INLINE_ Variant V(int64_t x) { return Variant(x); }
-_FORCE_INLINE_ Variant V(double x) { return Variant(x); }
+#define HIZ_V(T, TT)                              \
+	_FORCE_INLINE_ Variant V(T x) {               \
+		Variant r;                                \
+		*reinterpret_cast<int32_t *>(&r) = Variant::TT; \
+		std::memcpy(vd(r), &x, sizeof(x));        \
+		return r;                                 \
+	}
+HIZ_V(bool, BOOL)
+HIZ_V(int64_t, INT)
+HIZ_V(double, FLOAT)
+HIZ_V(const Vector2 &, VECTOR2)
+HIZ_V(const Vector3 &, VECTOR3)
+HIZ_V(const Quaternion &, QUATERNION)
+HIZ_V(const Color &, COLOR)
+#undef HIZ_V
+#define HIZ_V(T, TT, KIP)                                                                          \
+	_FORCE_INLINE_ Variant V(const T &x) {                                                         \
+		Variant r;                                                                                 \
+		if (unlikely((!hiz_sayac::kopya<KIP, 8>(vd(r), &x)))) return Variant(x);                      \
+		*reinterpret_cast<int32_t *>(&r) = Variant::TT;                                            \
+		return r;                                                                                  \
+	}
+HIZ_V(String, STRING, 1)
+HIZ_V(StringName, STRING_NAME, 0)
+HIZ_V(Array, ARRAY, 0)
+HIZ_V(Dictionary, DICTIONARY, 0)
+#undef HIZ_V
 _FORCE_INLINE_ Variant V(N x) { return nesne_v(x); }
 _FORCE_INLINE_ Variant V(const RO &x) { return x.v; }
 template <class P>
@@ -215,6 +259,16 @@ HIZ_VY(int64_t, INT)
 HIZ_VY(double, FLOAT)
 HIZ_VY(Vector3, VECTOR3)
 HIZ_VY(Quaternion, QUATERNION)
+#undef HIZ_VY
+#define HIZ_VY(T, TT)                                       \
+	_FORCE_INLINE_ void vy(Variant &h, const T &x) {        \
+		if (likely(vt(h) == Variant::TT))                   \
+			**reinterpret_cast<T **>(vd(h)) = x;            \
+		else                                                \
+			h = Variant(x);                                 \
+	}
+HIZ_VY(Transform3D, TRANSFORM3D)
+HIZ_VY(Basis, BASIS)
 #undef HIZ_VY
 template <class T, class = std::enable_if_t<!std::is_arithmetic<T>::value>>
 _FORCE_INLINE_ void vy(Variant &h, const T &x) { h = V(x); }
@@ -279,8 +333,29 @@ _FORCE_INLINE_ uint32_t sz_hi(int64_t x) { // hash_one_uint64
 	return h ? h : 1;
 }
 uint32_t sz_h(const Variant &k);
+// Üretilen kodun sabit anahtarları: vk değer, vkh karma, vke o metni taşıyan ve sözlükte görülmüş dize (başvurusu bizde:
+// işaretçisi tutuyorsa metin karşılaştırılmaz)
+extern Variant *vk, *vke;
+extern uint32_t *vkh;
+extern uint8_t *vkm;
+struct Sb {
+	int n;
+};
+_FORCE_INLINE_ bool sz_es(const Variant &a, Sb s) {
+	if (likely(vt(a) == Variant::STRING)) {
+		const void *p = *reinterpret_cast<void *const *>(vd(a));
+		if (likely(p && p == *reinterpret_cast<void *const *>(vd(vke[s.n])))) return true;
+		if (vt(vk[s.n]) == Variant::STRING) {
+			if (!str_es(*reinterpret_cast<const String *>(vd(a)), *reinterpret_cast<const String *>(vd(vk[s.n])))) return false;
+			if (p && (vkm[s.n]++ & 31) == 0) vke[s.n] = a;
+			return true;
+		}
+	}
+	return sz_es(a, vk[s.n]);
+}
 _FORCE_INLINE_ SzP *sz_p(const Dictionary &d) { return *reinterpret_cast<SzP *const *>(&d); }
-_FORCE_INLINE_ Variant *sz_bul(const Dictionary &d, const Variant &k, uint32_t h) {
+template <class K>
+_FORCE_INLINE_ Variant *sz_bul(const Dictionary &d, const K &k, uint32_t h) {
 	const SzP *p = sz_p(d);
 	if (p->n == 0) return nullptr;
 	uint32_t kap = p->kap, c = sz_asal[kap], y = sz_mod(h, kap), u = 0;
@@ -294,11 +369,11 @@ _FORCE_INLINE_ Variant *sz_bul(const Dictionary &d, const Variant &k, uint32_t h
 		u++;
 	}
 }
-_FORCE_INLINE_ Variant *sz_bul(const Dictionary &d, int64_t k) { return sz_bul(d, Variant(k), sz_hi(k)); }
+_FORCE_INLINE_ Variant *sz_bul(const Dictionary &d, int64_t k) { return sz_bul(d, V(k), sz_hi(k)); }
+_FORCE_INLINE_ Variant *sz_bul(const Dictionary &d, Sb s) { return sz_bul(d, s, vkh[s.n]); }
 _FORCE_INLINE_ Variant *sz_bul(const Dictionary &d, const Variant &k) { return sz_bul(d, k, sz_h(k)); }
 template <class T>
-_FORCE_INLINE_ void sz_yaz(const Dictionary &d, const Variant &k, uint32_t h, const T &v) {
-	Variant *p = sz_p(d)->salt ? nullptr : sz_bul(d, k, h);
+_FORCE_INLINE_ void sz_yaz(const Dictionary &d, Variant *p, const Variant &k, const T &v) {
 	if (!p)
 		const_cast<Dictionary &>(d)[k] = V(v);
 	else if constexpr (std::is_same<T, Variant>::value)
@@ -307,9 +382,11 @@ _FORCE_INLINE_ void sz_yaz(const Dictionary &d, const Variant &k, uint32_t h, co
 		vy(*p, v);
 }
 template <class T>
-_FORCE_INLINE_ void sz_yaz(const Dictionary &d, int64_t k, const T &v) { sz_yaz(d, Variant(k), sz_hi(k), v); }
+_FORCE_INLINE_ void sz_yaz(const Dictionary &d, int64_t k, const T &v) { sz_yaz(d, sz_p(d)->salt ? nullptr : sz_bul(d, k), V(k), v); }
 template <class T>
-_FORCE_INLINE_ void sz_yaz(const Dictionary &d, const Variant &k, const T &v) { sz_yaz(d, k, sz_h(k), v); }
+_FORCE_INLINE_ void sz_yaz(const Dictionary &d, Sb k, const T &v) { sz_yaz(d, sz_p(d)->salt ? nullptr : sz_bul(d, k), vk[k.n], v); }
+template <class T>
+_FORCE_INLINE_ void sz_yaz(const Dictionary &d, const Variant &k, const T &v) { sz_yaz(d, sz_p(d)->salt ? nullptr : sz_bul(d, k), k, v); }
 // Array.has (StringLikeVariantComparator)
 _FORCE_INLINE_ bool dz_var(const Array &a, const Variant &x) {
 	const Variant *d = dz_veri(a);
@@ -614,9 +691,27 @@ _FORCE_INLINE_ int64_t bol_(int64_t a, int64_t b) { return b ? a / b : 0; }
 struct Yineleyici { // türü bilinmeyen değer üstünde for
 	Variant v, it;
 	bool var;
-	Yineleyici(const Variant &x);
-	Variant al();
-	void ilerle();
+	int64_t di = -1; // dizide sıra (>= 0): her adımda boy yeniden sorulur, motorunki gibi
+	Yineleyici(const Variant &x) : v(x) {
+		if (likely(vt(v) == Variant::ARRAY)) {
+			di = 0;
+			var = dz_n(dizi()) > 0;
+		} else
+			bas();
+	}
+	_FORCE_INLINE_ const Array &dizi() const { return *reinterpret_cast<const Array *>(vd(v)); }
+	_FORCE_INLINE_ Variant al() { return likely(di >= 0) ? dz_oku(dizi(), di) : al_(); }
+	_FORCE_INLINE_ void ilerle() {
+		if (likely(di >= 0))
+			var = ++di < dz_n(dizi());
+		else
+			ilerle_();
+	}
+
+private:
+	void bas();
+	Variant al_();
+	void ilerle_();
 };
 
 String bicim(const String &s, const Variant &v); // "..." % v (son sonuçlar önbellekte: her karede aynı anahtarlar kuruluyor)

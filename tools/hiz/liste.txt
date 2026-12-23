@@ -52,12 +52,14 @@ res://scripts/npc/unclip.gd _is_char floor_hit rest_settle standable visible_bod
 res://scripts/npc/g_deri_yuz_yama.gd agirlik_basit cene_payi gunduz
 
 # birleşik dalla gelenler (17:55)
-res://scripts/npc/g_deri_kumas.gd etek_guncelle
+res://scripts/npc/g_deri_kumas.gd etek_guncelle _yer_yaz _pelerin_guncelle
 res://scripts/npc/g_ayak.gd _adim_kare _topuk_sinir parmak_bekle _adim_tazele _adim_baslat _zs_yer _savur_pay _dip_n _gecis _taban_acisi _ag_denetle_ic
 res://scripts/npc/g_deri.gd _kucak _egim_durus _is_agirlik _temas_el _cimdik _kok_klip _insan_adimi _kyuru_uygun _bk_parmak _kol_dinlende _yakin_evre
 res://scripts/npc/g_deri.gd _sark_en_hesap _yuru_klip_iyi _cimdik_mi _otur_gecis _basamak_tut _etek43_atla _duz_kalan _goster_yapistir _bbk_canli _yen_atla _bk_suruyor
 res://scripts/npc/rig.gd _tutarken_jest _konus_esya _carry_arms
-res://scripts/npc/g_deri_yuz.gd _uygula
+res://scripts/npc/g_deri_yuz.gd _uygula agiz_sinir
+res://scripts/npc/g_deri.gd _yat_indir _kalkis_evre
+res://scripts/npc/rig.gd _sonen_y _dvr_pivlar _jplan_sur _jplan_kilit_sonu
 res://scripts/npc/g_deri_yuz_yama.gd ortam yaz
 res://scripts/npc/unclip.gd floor_y
 res://scripts/npc/kavrama.gd parmak_yari

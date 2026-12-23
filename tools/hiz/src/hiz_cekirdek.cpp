@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+bool hiz_sayac::acik = false;
 namespace hiz {
 
 GDExtensionVariantFromTypeConstructorFunc nesneden_variant = nullptr;
@@ -450,7 +451,7 @@ double smoothstep_(double a, double b, double s) {
 	return t * t * (3.0 - 2.0 * t);
 }
 
-Yineleyici::Yineleyici(const Variant &x) : v(x) {
+void Yineleyici::bas() {
 	bool ok = false;
 	var = v.iter_init(it, ok);
 	if (!ok) {
@@ -458,11 +459,11 @@ Yineleyici::Yineleyici(const Variant &x) : v(x) {
 		var = false;
 	}
 }
-Variant Yineleyici::al() {
+Variant Yineleyici::al_() {
 	bool ok = false;
 	return v.iter_get(it, ok);
 }
-void Yineleyici::ilerle() {
+void Yineleyici::ilerle_() {
 	bool ok = false;
 	var = v.iter_next(it, ok) && ok;
 }

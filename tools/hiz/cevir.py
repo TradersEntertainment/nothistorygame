@@ -720,7 +720,7 @@ class Islev:
     def sanah(c):
         """sözlük anahtarı kodu: sabitse hazır karmasıyla"""
         m = re.fullmatch(r"vk\[(\d+)\]", c)
-        return "%s, vkh[%s]" % (c, m.group(1)) if m else c
+        return "Sb{%s}" % m.group(1) if m else c
 
     def sozluk_al(self, x, i, d=None):
         """x.get(i, d) / x[i]: motora gitmeden; varsayılan yalnız gerekince kurulur"""
@@ -1964,12 +1964,12 @@ def uret(a, giris, cik, ayrinti):
         ekle(b)
     h = ["// ÜRETİLDİ: tools/hiz/cevir.py. Elle değiştirme.", "#pragma once", '#include "hiz_cekirdek.hpp"', '#include "hiz_yardimci.hpp"', "namespace hiz {"]
     h += ["struct M_%s;" % b.ad for b in sirali]
-    h += ["extern StringName *sn;", "extern String *sk;", "extern Variant *vk;", "extern uint32_t *vkh;", "extern Array *da;", "extern int (*gy)[%d];" % (len(a.betikler) + 2)]
+    h += ["extern StringName *sn;", "extern String *sk;", "extern Array *da;", "extern int (*gy)[%d];" % (len(a.betikler) + 2)]
     h += ["extern N bt_%s;" % b.ad for b in sirali]
     h += ["extern MB mb_%s_%s;" % k for k in sorted(a.mb)]
     h += ["extern TK tk_%s;" % k for k in sorted(a.tk)]
     h += ["N oto_%s_();\n#define oto_%s() mir<M_%s>(oto_%s_())" % (k, k, a.betik(y).ad, k) for k, y in a.oto.items() if y in a.betikler]
-    ortak = ['#include "uretilen.hpp"', "namespace hiz {", "StringName *sn = nullptr;", "String *sk = nullptr;", "Variant *vk = nullptr;", "uint32_t *vkh = nullptr;", "Array *da = nullptr;",
+    ortak = ['#include "uretilen.hpp"', "namespace hiz {", "StringName *sn = nullptr;", "String *sk = nullptr;", "Variant *vk = nullptr, *vke = nullptr;", "uint32_t *vkh = nullptr;", "uint8_t *vkm = nullptr;", "Array *da = nullptr;",
              "int (*gy)[%d] = nullptr;" % (len(a.betikler) + 2)]
     ortak += ["N bt_%s = nullptr;" % b.ad for b in sirali]
     ortak += ['MB mb_%s_%s("%s", "%s", %dll);' % (s, m, s, m, o) for (s, m), o in sorted(a.mb.items())]
@@ -2032,6 +2032,7 @@ def uret(a, giris, cik, ayrinti):
         else:
             ortak.append("\tif (!sira_kur(bt_%s, ad_%s, %s::y_)) return false;" % (bad, m, m))
     ortak.append("\tvkh = new uint32_t[%d];\n\tfor (int i = 0; i < %d; i++) vkh[i] = sz_h(vk[i]);" % (len(a.vk) + 1, len(a.vk)))
+    ortak.append("\tvke = new Variant[%d];\n\tvkm = new uint8_t[%d]();" % (len(a.vk) + 1, len(a.vk) + 1))
     ortak += kur
     ortak.append("\tda = new Array[%d];" % (len(a.da) + 1))
     ortak += ["\tda[%d] = %s;" % (i, c) for i, c in enumerate(a.da)]
@@ -2044,7 +2045,7 @@ def uret(a, giris, cik, ayrinti):
                 ortak.append("\tgy[%d][M_%s::ID] = uye_sirasi(bt_%s, %s);" % (i, b.ad, b.ad, cdize(ad)))
     ortak.append("\treturn true;\n}\nvoid uretilen_sil() {")
     ortak += sil
-    ortak += ["\tdelete[] sn; delete[] sk; delete[] vk; delete[] vkh; delete[] da; delete[] gy; sn = nullptr; sk = nullptr; vk = nullptr;"]
+    ortak += ["\tdelete[] sn; delete[] sk; delete[] vk; delete[] vke; delete[] vkm; delete[] vkh; delete[] da; delete[] gy; sn = nullptr; sk = nullptr; vk = nullptr;"]
     ortak.append("}")
     oz = []
     for yol in a.liste:

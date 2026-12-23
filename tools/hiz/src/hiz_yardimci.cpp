@@ -123,7 +123,73 @@ static bool sozluk_sina() {
 	return sz_p(o)->salt != nullptr && sz_bul(o, (int64_t)-300) != nullptr;
 }
 
+// Değer türlerinin başvuru sayaçları (hiz_sayac.hpp): önce motorun kendi kopyası sayacı beklenen yerde artırıyor mu,
+// sonra satır içi kopya ve yıkım aynı sayıyı bırakıyor mu
+template <class T, class S>
+static bool sayac_tek(const T &x, S *s) {
+	const S n = *s;
+	if (n < 1 || n > 1000) return false;
+	{
+		T a(x), b(a), c;
+		c = b;
+		if (*s != n + 3) return false;
+		Variant v(x), y(v), z;
+		z = y;
+		if (*s != n + 6 && *s != n + 4) return false; // Packed*Array: Variant'lar tek nesneyi paylaşır
+		c = T();
+		z = Variant();
+		if (*s != n + 4 && *s != n + 3) return false;
+	}
+	return *s == n;
+}
+static bool sayac_sina() {
+	if (sizeof(void *) != 8 || sizeof(Variant) != 24 || sizeof(Array) != 8 || sizeof(Dictionary) != 8 || sizeof(String) != 8 || sizeof(StringName) != 8 || sizeof(PackedVector3Array) != 16) return false;
+	Array a;
+	a.push_back(String("a") + String("b"));
+	Dictionary d;
+	d[String("x")] = a;
+	String t = String("sayac") + String("_sina");
+	StringName n(String("hiz_") + t);
+	PackedVector3Array p;
+	p.push_back(Vector3(1, 2, 3));
+	PackedStringArray q;
+	q.push_back(t);
+	for (int tur = 0; tur < 2; tur++) { // 0: motorun işlevleri, 1: satır içi
+		hiz_sayac::acik = tur == 1;
+		if (!sayac_tek(a, *reinterpret_cast<uint32_t **>(&a)) || !sayac_tek(d, *reinterpret_cast<uint32_t **>(&d)) || !sayac_tek(n, *reinterpret_cast<uint32_t **>(&n))) return false;
+		if (!sayac_tek(t, *reinterpret_cast<uint64_t **>(&t) - 2) || !sayac_tek(p, reinterpret_cast<uint64_t **>(&p)[1] - 2) || !sayac_tek(q, reinterpret_cast<uint64_t **>(&q)[1] - 2)) return false;
+		// Variant'taki Packed*Array başvurusu ve NodePath
+		Variant v(p), w(NodePath("a/b"));
+		uint32_t *s = *reinterpret_cast<uint32_t **>(vd(v)) + 2, *u = *reinterpret_cast<uint32_t **>(vd(w));
+		if (*s != 1 || *u != 1) return false;
+		{
+			Variant x(v), y(w);
+			if (*s != 2 || *u != 2) return false;
+			if (((PackedVector3Array)x).size() != 1 || !(x == v) || (NodePath)y != NodePath("a/b")) return false;
+		}
+		if (*s != 1 || *u != 1) return false;
+		Transform3D e(Basis(Quaternion(0.1f, 0.2f, 0.3f, 0.9f).normalized()), Vector3(4, 5, 6));
+		Variant g(e), h(g), b(e.basis);
+		if (vt(g) != Variant::TRANSFORM3D || vt(b) != Variant::BASIS || **reinterpret_cast<Transform3D **>(vd(g)) != e || **reinterpret_cast<Basis **>(vd(b)) != e.basis) return false;
+		if (*reinterpret_cast<void **>(vd(g)) == *reinterpret_cast<void **>(vd(h))) return false; // kopya ayrı yer tutmalı (yerinde yazıyoruz)
+		// Yalın türler ve boş dize
+		const Variant l[] = { Variant(), Variant(true), Variant((int64_t)-5), Variant(2.25), Variant(Vector2(1, 2)), Variant(Vector2i(1, 2)), Variant(Rect2(1, 2, 3, 4)), Variant(Rect2i(1, 2, 3, 4)), Variant(Vector3(1, 2, 3)), Variant(Vector3i(1, 2, 3)), Variant(Vector4(1, 2, 3, 4)), Variant(Vector4i(1, 2, 3, 4)), Variant(Plane(1, 0, 0, 4)), Variant(Quaternion(0, 0, 0, 1)), Variant(Color(1, 2, 3, 4)), Variant(RID()), Variant(String()), Variant(StringName()) };
+		for (const Variant &x : l) {
+			Variant y(x), z;
+			z = y;
+			if (vt(z) != vt(x) || !dogru(islem(Variant::OP_EQUAL, z, x))) return false;
+		}
+	}
+	if (a.size() != 1 || (String)a[0] != String("ab") || d.size() != 1 || t != String("sayac_sina") || p.size() != 1 || (String)q[0] != t) return false;
+	return true;
+}
+
 bool duzen_sina() {
+	hiz_sayac::acik = false;
+	if (!sayac_sina()) {
+		hiz_sayac::acik = false;
+		return sina_dustu(1000);
+	}
 	if (!sozluk_sina()) return false;
 	Variant a(1.5), b(Vector3(1, 2, 3)), c((int64_t)7), d(true), q(Quaternion(0.1f, 0.2f, 0.3f, 0.4f));
 	if (vt(a) != Variant::FLOAT || *(double *)vd(a) != 1.5) return false;

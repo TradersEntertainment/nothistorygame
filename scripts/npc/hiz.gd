@@ -52,5 +52,45 @@ static func _ac() -> Object:
 	return null if kapali else n
 
 
+## Kitaplık yolu. Paketli oyunda kitaplık paketin içindedir (res://hiz/, yayında üretilir): güncelleyici yalnız ana dosyayı
+## değiştirir, yanına konan DLL eskirdi. İlk açılışta user://hiz/<özet>/ altına çıkar; her açılışta özetiyle doğrulanır.
+## Yazılamıyorsa, silinmişse ya da tutmuyorsa "" döner: GDScript yolu
 static func _kitaplik() -> String:
-	return OS.get_environment("GDERI_HIZ_KIT")
+	if OS.has_environment("GDERI_HIZ_KIT"):
+		return OS.get_environment("GDERI_HIZ_KIT")
+	var ic := "res://hiz/hiz.%s.%s.bin" % [OS.get_name().to_lower(), "universal" if OS.get_name() == "macOS" else Engine.get_architecture_name()]
+	if not FileAccess.file_exists(ic):
+		return ""
+	var oz := FileAccess.get_sha256(ic)
+	var uz: String = {"Windows": "dll", "macOS": "dylib"}.get(OS.get_name(), "so")
+	var d := "user://hiz/" + oz.left(16)
+	var yol := "%s/hiz.%s" % [d, uz]
+	if not (FileAccess.file_exists(yol) and FileAccess.get_sha256(yol) == oz):
+		DirAccess.make_dir_recursive_absolute(d)
+		# Geçici adla yazılıp yeniden adlandırılır: yarıda kesilen yazım ya da aynı anda açılan ikinci oyun bozuk dosya bırakmaz
+		var g := "%s/%d.tmp" % [d, OS.get_process_id()]
+		var f := FileAccess.open(g, FileAccess.WRITE)
+		if f == null:
+			return ""
+		f.store_buffer(FileAccess.get_file_as_bytes(ic))
+		f.close()
+		if FileAccess.get_sha256(g) == oz:
+			DirAccess.rename_absolute(g, yol)
+		if FileAccess.file_exists(g):
+			DirAccess.remove_absolute(g)
+		if not FileAccess.file_exists(yol) or FileAccess.get_sha256(yol) != oz:
+			push_warning("HIZ yerel kitaplık çıkarılamadı: GDScript yolu")
+			return ""
+		_eskileri_sil(oz.left(16))
+	return ProjectSettings.globalize_path(yol)
+
+
+## Önceki sürümlerin kitaplıkları (yalnız user://hiz/<16 hane>/hiz.*). Açık bir eski oyun kullanıyorsa Windows silmez: kalır
+static func _eskileri_sil(kalan: String) -> void:
+	for d in DirAccess.get_directories_at("user://hiz"):
+		if d == kalan or d.length() != 16 or not d.is_valid_hex_number():
+			continue
+		for f in DirAccess.get_files_at("user://hiz/" + d):
+			if f.begins_with("hiz.") or f.ends_with(".tmp"):
+				DirAccess.remove_absolute("user://hiz/%s/%s" % [d, f])
+		DirAccess.remove_absolute("user://hiz/" + d)

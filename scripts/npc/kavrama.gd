@@ -899,30 +899,35 @@ static func rahat_yan(sk: Skeleton3D, bilgi: Dictionary, olc: float) -> Dictiona
 	return out
 
 
+## Jestte parmak aralama yönü (el başına bir kez; ayrı durması yerel yolda sık çalışan _jest_yan'ı çevrilebilir kılıyor)
+static func _jest_yan_kur(sk: Skeleton3D, bilgi: Dictionary) -> void:
+	parmak_olc(sk, bilgi)
+	var eklem: Array = bilgi["eklem"]
+	var bas := {}
+	for i in eklem.size():
+		var p: String = eklem[i][4]
+		if not bas.has(p):
+			bas[p] = [i, 0]
+		bas[p][1] += 1
+	var yon := {}
+	if bilgi.has("k0") and bas.has("Middle"):
+		var k0: Vector3 = bilgi["k0"]
+		var zin := func(p: String, y: float) -> float:
+			var z := _parmak_zincir(bilgi, int(bas[p][0]), int(bas[p][1]), JEST_PARMAK[p], 0.0, y)
+			return z[z.size() - 1].dot(k0)
+		var om: float = zin.call("Middle", 0.0)
+		for p: String in JEST_YAN:
+			if bas.has(p):
+				yon[p] = signf(absf(float(zin.call(p, 4.0)) - om) - absf(float(zin.call(p, -4.0)) - om)) * float(JEST_YAN[p])
+	bilgi["_jest_yan"] = yon
+
+
 ## W20 FX-A JEST ELİ: parmakların yelpazesi (derece). k 1: rahat elin yanlaması, 0: komşusundan uzağa JEST_YAN. İşaret (+/-) model
 ## ve ele göre: yan uzaklığı büyüten yön
 static func _jest_yan(sk: Skeleton3D, bilgi: Dictionary, olc: float, k: float) -> Dictionary:
 	var rah := {} if _rahatyan0 else rahat_yan(sk, bilgi, olc)
 	if not bilgi.has("_jest_yan"):
-		parmak_olc(sk, bilgi)
-		var eklem: Array = bilgi["eklem"]
-		var bas := {}
-		for i in eklem.size():
-			var p: String = eklem[i][4]
-			if not bas.has(p):
-				bas[p] = [i, 0]
-			bas[p][1] += 1
-		var yon := {}
-		if bilgi.has("k0") and bas.has("Middle"):
-			var k0: Vector3 = bilgi["k0"]
-			var zin := func(p: String, y: float) -> float:
-				var z := _parmak_zincir(bilgi, int(bas[p][0]), int(bas[p][1]), JEST_PARMAK[p], 0.0, y)
-				return z[z.size() - 1].dot(k0)
-			var om: float = zin.call("Middle", 0.0)
-			for p: String in JEST_YAN:
-				if bas.has(p):
-					yon[p] = signf(absf(float(zin.call(p, 4.0)) - om) - absf(float(zin.call(p, -4.0)) - om)) * float(JEST_YAN[p])
-		bilgi["_jest_yan"] = yon
+		_jest_yan_kur(sk, bilgi)
 	var out := {}
 	for p: String in bilgi["_jest_yan"]:
 		out[p] = lerpf(float(bilgi["_jest_yan"][p]), float(rah.get(p, 0.0)), k)
