@@ -882,11 +882,7 @@ func _accept_action(npc: String) -> void:
 
 
 func _apron_model() -> Node3D:
-	var n := Node3D.new()
-	Props.box(n, Vector3(0.28, 0.06, 0.2), Vector3.ZERO, Color("f3efe4"))
-	Props.box(n, Vector3(0.3, 0.012, 0.02), Vector3(0, 0.035, -0.06), Color("c9bfa8"))
-	Props.strip_outlines(n)
-	return n
+	return Handover.apron_model()
 
 
 func _instant() -> bool:
@@ -938,11 +934,7 @@ func _item_model(id: String) -> Node3D:
 
 ## Mektup: mühürlü katlanmış kâğıt (Paşa'nın elinde, sonra Tolga'nın).
 func _letter_model() -> Node3D:
-	var n := Node3D.new()
-	Props.box(n, Vector3(0.22, 0.14, 0.006), Vector3.ZERO, Color("efe2c4"))
-	Props.cyl(n, 0.022, 0.008, Vector3(0, -0.01, 0.005), Color("a8182a"), Vector3(90, 0, 0), 12)
-	Props.strip_outlines(n)
-	return n
+	return Handover.letter_model()
 
 
 func _capture_mouse() -> void:

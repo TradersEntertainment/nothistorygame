@@ -2410,10 +2410,14 @@ func _fatih_earth() -> Tween:
 	if fatih.rig:
 		fatih.rig.lock += 1
 	var tw := create_tween()
-	tw.tween_property(fatih._body, "rotation:x", 0.85, _dd(0.9)).set_trans(Tween.TRANS_SINE)
-	tw.parallel().tween_property(fatih._arm_r, "rotation", Vector3(-0.9, 0, 0.1), _dd(0.9))
+	# G37: belden eğilir (Rig.bel_egim); gövdenin tümü çevrilince Sultan bileklerinden kalas gibi devriliyordu. Kol omuzdan
+	# yere sarkar (kalasta öne uzanıyordu)
+	tw.tween_property(fatih.rig, "bel_egim", 1.3, _dd(0.9)).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(fatih.rig, "bel_cok", 0.24, _dd(0.9)).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(fatih._arm_r, "rotation", Vector3(-0.3, 0, 0.1), _dd(0.9))
 	tw.tween_interval(_dd(0.4))
-	tw.tween_property(fatih._body, "rotation:x", 0.0, _dd(0.9)).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(fatih.rig, "bel_egim", 0.0, _dd(0.9)).set_trans(Tween.TRANS_SINE)
+	tw.parallel().tween_property(fatih.rig, "bel_cok", 0.0, _dd(0.9)).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(fatih._arm_r, "rotation", Vector3(-2.9, 0, 0.3), _dd(0.9))
 	tw.tween_callback(func():
 		Vfx.dust(self, fatih.global_position + Vector3(0.1, 2.0, 0), 0.25)

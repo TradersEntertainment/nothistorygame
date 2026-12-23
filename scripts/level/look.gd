@@ -53,7 +53,7 @@ static func refresh(we: WorldEnvironment) -> void:
 
 static func apply_env(we: WorldEnvironment, q: int) -> void:
 	var e := we.environment
-	if e == null:
+	if e == null or e.has_meta("kendi_tonu"):
 		return
 	var m := mood(we)
 	if m == "" and e.background_mode == Environment.BG_SKY:

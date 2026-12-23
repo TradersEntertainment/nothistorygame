@@ -854,6 +854,7 @@ func _scene_1977() -> void:
 	# "(Cebinden 2026'nın parasını uzatır)": banknot elde (yalnız replikti)
 	var note := Node3D.new()
 	Props.box(note, Vector3(0.14, 0.07, 0.003), Vector3.ZERO, Color("c8b8e0"))
+	EsyaModel.k38_el(note, "banknot")
 	Props.label(note, "200 TL · 2026", Vector3(0, 0, 0.002), 24, Color("4a3a6a"), Vector3.ZERO, 0.11)
 	Props.strip_outlines(note)
 	player.hold_model(note)
@@ -865,12 +866,14 @@ func _scene_1977() -> void:
 		note.queue_free()
 	var bill := Node3D.new()
 	Props.box(bill, Vector3(0.14, 0.004, 0.07), Vector3.ZERO, Color("c8b8e0"))
+	EsyaModel.k38_el(bill, "banknot", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3.ZERO))
 	Props.strip_outlines(bill)
 	await Handover.pass_to(self, player, street.newsagent, bill)
 	await _say("SPK_NEWSAGENT", "D15_Y_K_02", street.newsagent)
 	Handover.release(street.newsagent)
 	var np := Node3D.new()
 	Props.box(np, Vector3(0.2, 0.26, 0.004), Vector3.ZERO, Color("e8e4d8"))
+	EsyaModel.k38(np, "esya_gazete", EsyaModel.GAZETE)
 	Props.strip_outlines(np)
 	Audio.sfx("newspaper", -10.0)
 	await Handover.take_from(self, player, street.newsagent, np, "newspaper", 1.2)
@@ -945,10 +948,7 @@ var _rep_nihat: Person      # W: zaman tamir servisi finalinde garajdaki Nihat (
 
 
 func _tea_glass() -> Node3D:
-	var tea := Node3D.new()
-	Props.cyl(tea, 0.05, 0.01, Vector3.ZERO, Color("f0ece4"), Vector3.ZERO, 10)
-	Props.cyl(tea, 0.028, 0.08, Vector3(0, 0.045, 0), Color("a0301a"), Vector3.ZERO, 8, 0.022)
-	return tea
+	return Handover.tea_glass()
 
 
 func _kahve_radio() -> void:

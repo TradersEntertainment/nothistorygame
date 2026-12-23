@@ -142,6 +142,7 @@ static func dress(pr: Person, role: String, idx: int, gece: bool) -> void:
 			rod.rotation_degrees = Vector3(62, 0, 0)
 			Props.cyl(rod, 0.016, 3.0, Vector3(0, 1.4, 0), Color("8a6a3a"), Vector3.ZERO, 4, 0.006)
 			Props.cyl(rod, 0.003, 1.6, Vector3(0, 2.5, 0.6), Color("d8d0c0"), Vector3(-62, 0, 0), 3)
+			EsyaModel.olta(rod)
 	if role == "child":
 		pr.scale = Vector3.ONE * 0.62
 

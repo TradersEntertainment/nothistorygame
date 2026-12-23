@@ -644,8 +644,10 @@ func _remote_model() -> Node3D:
 	for sx in [-0.075, 0.075]:
 		Props.cyl(r, 0.007, 0.03, Vector3(sx, 0.025, 0.02), Color("1e1e22"), Vector3.ZERO, 6)
 	Props.cyl(r, 0.003, 0.12, Vector3(-0.08, 0.06, -0.04), Color("6a6e74"), Vector3(20, 0, 0), 4)
-	Props.strip_outlines(r)
 	r.scale = Vector3.ONE * 1.7          # Sultan'ın elinde uzaktan da seçilsin
+	if EsyaModel.k38_el(r, "dron_kumandasi") != null:
+		r.scale = Vector3.ONE * 1.25      # G38: gerçek kumanda boyu (~25 cm); ilkel levha seçilsin diye 1,7 katıydı
+	Props.strip_outlines(r)
 	return r
 
 

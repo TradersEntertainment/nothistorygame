@@ -66,6 +66,19 @@ static func shield(parent: Node3D, color: Color, boss := Color("c8a040")) -> Nod
 
 
 ## Hikmet Amca'nın babadan kalma çiftesi (av tüfeği): dipçik orijinde, iki namlu +Y yönünde. Boy ~1.1 m.
+## Fitilli tüfek (asker elinde; +Z namlu): ahşap kundak, demir namlu, fitil. dip: dipçiğin yerel z'si. "tufek" meta'sı GDeri'ye
+## [dipçik, kabza, ön kundak] yerlerini verir (tüfek modelin omzuna dayanır, iki el kavrar)
+static func tufek(g: Node3D, dip := -0.325) -> void:
+	Props.box(g, Vector3(0.07, 0.09, 0.55), Vector3(0, 0, dip + 0.275), Color("5a3a22"))
+	Props.cyl(g, 0.028, 0.75, Vector3(0, 0.03, dip + 0.775), Color("3a3a40"), Vector3(90, 0, 0), 6, 0.0)
+	Props.ball(g, 0.025, Vector3(0.05, 0.08, dip + 0.205), Color("ff8a30")).name = "Fitil"
+	if EsyaModel.k38(g, "esya_fitilli_tufek", {"e": [Vector3(-1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Fitil"]}) != null:
+		var ft := g.get_node("Fitil") as Node3D
+		ft.scale = Vector3.ONE * 0.35                   # fitilin közü horozun ağzında (ilkelde 5 cm'lik top)
+		ft.position = Vector3(0.012, 0.1, dip + 0.44)
+	g.set_meta("tufek", [dip, dip + 0.24, dip + 0.66])
+
+
 static func shotgun(parent: Node3D) -> Node3D:
 	var s := Node3D.new()
 	parent.add_child(s)
@@ -78,6 +91,7 @@ static func shotgun(parent: Node3D) -> Node3D:
 	for sx: float in [-0.013, 0.013]:
 		Props.cyl(s, 0.013, 0.6, Vector3(sx, 0.87, 0.06), metal, Vector3.ZERO, 6)            # iki namlu
 	Props.box(s, Vector3(0.04, 0.22, 0.03), Vector3(0, 0.68, 0.035), wood)                     # ön kundak
+	EsyaModel.k38_el(s, "cifte", Transform3D(Basis.IDENTITY, Vector3(0, 0.49, 0.045)))         # G38: gerçek model, aynı yer ve boy
 	return s
 
 

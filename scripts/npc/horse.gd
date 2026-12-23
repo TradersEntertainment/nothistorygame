@@ -236,6 +236,7 @@ func _dizgin_guncelle() -> void:
 		_dz_mat.albedo_color = Color("3a2618")
 		_dz_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		_dz_mat.roughness = 0.75
+		preload("res://scripts/npc/kisi_isik.gd").uygula(_dz_mat)
 		_dz_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		add_child(_dizgin)
 	_dizgin.visible = true

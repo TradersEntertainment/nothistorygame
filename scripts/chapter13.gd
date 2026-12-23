@@ -1103,6 +1103,7 @@ func _agent_card() -> void:
 	var c := Node3D.new()
 	Props.box(c, Vector3(0.09, 0.055, 0.003), Vector3.ZERO, Color("f7f3ea"))
 	Props.box(c, Vector3(0.09, 0.01, 0.0035), Vector3(0, 0.021, 0.0005), Color("2a4a8a"))
+	EsyaModel.k38_el(c, "kart_buro")
 	Props.label(c, "AJAN H.", Vector3(0, 0.003, 0.002), 32, Color("2a2a30"), Vector3.ZERO, 0.07)
 	Props.label(c, "Yönetmelik 7/c", Vector3(0, -0.013, 0.002), 32, Color("5a5a64"), Vector3.ZERO, 0.06)
 	Props.strip_outlines(c)

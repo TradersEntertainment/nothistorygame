@@ -13,9 +13,14 @@ extends Node3D
 ## perde kaynağı "etiketsiz" = alfa 250–254 dışı.
 ## Son satır YUZTEST PASS|FAIL hata=N.
 ## Seçim: -- --model=a,b (yoksa bütün kadro).
+## G35 (ek dal, ölçüt aynı): ağzı yamalı modelde (GLB'de "Agiz35" ağı) eski cep ve alfa-254 perdesi yoktur; aynı soru yamada
+## sorulur: ağız boşluğunun ilk halkası dudağın iç kenarından 13 karışım şeklinin hepsinde (şekil 1 + kendi çenesi) en çok
+## 0,08 ipd açılır. Karışım şekli dizilerini --headless çizicisi tutmaz: orada aynı ağ doğrudan kaynak GLB'den okunur (CI
+## başsız koşar). İki yoldan da okunamayan yama ölçülmemiş sayılır ve GEÇMEZ (perde_yama hatası).
 
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
 const KADRO := "res://assets/models/g/kadro/"
+const Yama := preload("res://scripts/npc/g_deri_yuz_yama.gd")
 
 class SahteG:
 	var skel: Skeleton3D
@@ -234,7 +239,15 @@ func _model(ad: String) -> bool:
 	var ucg: int = int(veri.get("ucgen_ek", 0))
 	if ucg > 600 or ucg <= 0:
 		sorun.append("ucgen_ek")
-	if renk == 0 or perde.is_empty():
+	var yama := Yama.dugum(m)
+	var gecis := 0
+	if yama != null:
+		var yp := _perde_yama(yama, sk, ad, ipd_s)
+		gecis = yp.x
+		kayma = maxf(kayma, yp.y)
+		if gecis < 40:
+			sorun.append("perde_yama")
+	if renk == 0 or (perde.is_empty() and yama == null):
 		sorun.append("renk/perde")
 	if uv2 == 0:
 		sorun.append("uv2")
@@ -255,9 +268,10 @@ func _model(ad: String) -> bool:
 		sorun.append("sinir")
 	if poz_say != 9:
 		sorun.append("sekil")
-	print("YUZAUDIT model=%s yontem=kemik sekil=%d jaw=1 kemik=%d cene=%.2f%% dar=%s dikis=%d head05=%.5f kapanis=%.3f kapak=%s dogrulandi=%s ucgen_ek=%d perde=%d perde_kayma=%.3f renk=%d uv2=%d maske=%d sinir=%.2f oran=%.2f%s" % [
+	print("YUZAUDIT model=%s yontem=kemik sekil=%d jaw=1 kemik=%d cene=%.2f%% dar=%s dikis=%d head05=%.5f kapanis=%.3f kapak=%s dogrulandi=%s ucgen_ek=%d perde=%d perde_kayma=%.3f renk=%d uv2=%d maske=%d sinir=%.2f oran=%.2f%s%s" % [
 		ad, poz_say, kemik, cene_y, str(veri.get("dar", false)), dikis, head05, kapanis, str(veri.get("kapak")), str(dogr), ucg,
 		perde.size(), kayma, renk, uv2, maske, sinir, oran,
+		"" if yama == null else " yama=1 perde_yama=%d" % gecis,
 		"" if sorun.is_empty() else " HATA=" + ",".join(sorun)])
 	if not sorun.is_empty():
 		hata += 1
@@ -284,3 +298,80 @@ func _deri(sk: Skeleton3D, skin: Skin, bind_bone: Array, V: PackedVector3Array, 
 				p += (mats[BO[i * bpv + j]] as Transform3D) * V[i] * w
 		out[i] = p
 	return out
+
+
+## Yamalı ağız: (geçiş kenarı sayısı, en büyük açılma / ipd). Geçiş kenarı: UV2.x 0,5 (dudak iç kenarı) ↔ 0 (boşluğun ilk
+## halkası). Okunamayan ya da sırası bozuk şekil listesi 0 kenar döner, çağıran hata yazar.
+func _perde_yama(ya: MeshInstance3D, sk: Skeleton3D, ad: String, ipd: float) -> Vector2:
+	var am := ya.mesh as ArrayMesh
+	var S: Array = Yama.Veri.SIRA
+	if am == null or am.get_blend_shape_count() != S.size():
+		return Vector2(0, 9)
+	var ar := am.surface_get_arrays(0)
+	var bl: Array = am.surface_get_blend_shape_arrays(0)
+	var goreli := am.blend_shape_mode == Mesh.BLEND_SHAPE_MODE_RELATIVE
+	if bl.size() != S.size():        # --headless: kukla çizici karışım şekli dizisini tutmaz → aynı ağ doğrudan GLB'den
+		var im := _glb_yama(ad, S.size())
+		if im == null:
+			return Vector2(0, 9)
+		ar = im.get_surface_arrays(0)
+		goreli = im.get_blend_shape_mode() == Mesh.BLEND_SHAPE_MODE_RELATIVE
+		bl = []
+		for s in S.size():
+			bl.append(im.get_surface_blend_shape_arrays(0, s))
+	var V: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+	var I: PackedInt32Array = ar[Mesh.ARRAY_INDEX]
+	var U2: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV2]
+	var gor := {}
+	for t in range(0, I.size(), 3):
+		for e in 3:
+			var a := I[t + e]
+			var b := I[t + (e + 1) % 3]
+			var x1 := maxf(U2[a].x, U2[b].x)
+			if minf(U2[a].x, U2[b].x) < 0.05 and x1 > 0.4 and x1 < 0.6:
+				gor[Vector2i(mini(a, b), maxi(a, b))] = true
+	var BO: PackedInt32Array = ar[Mesh.ARRAY_BONES]
+	var WE: PackedFloat32Array = ar[Mesh.ARRAY_WEIGHTS]
+	var bb: Array = []
+	for b in ya.skin.get_bind_count():
+		var bi := ya.skin.get_bind_bone(b)
+		bb.append(bi if bi >= 0 else sk.find_bone(ya.skin.get_bind_name(b)))
+	var bpv := BO.size() / V.size()
+	for k in Yuz.KEMIKLER:
+		sk.reset_bone_pose(sk.find_bone(k))
+	var d0 := _deri(sk, ya.skin, bb, V, BO, WE, bpv)
+	var hinv := sk.get_bone_global_rest(sk.find_bone("Head")).basis.orthonormalized().inverse()
+	var en := 0.0
+	for s in S.size():
+		var P: PackedVector3Array = bl[s][Mesh.ARRAY_VERTEX]
+		if P.size() != V.size():
+			return Vector2(0, 9)
+		if goreli:
+			P = P.duplicate()
+			for i in P.size():
+				P[i] += V[i]
+		var q := Quaternion(hinv * Basis(Quaternion(Vector3(0, 0, 1), -float(Yama.Veri.ACI.get(ad, 0.2)) * float(Yama.Veri.CENE[s]))) * hinv.inverse())
+		var r0 := sk.get_bone_rest(sk.find_bone("Jaw"))
+		for k in ["Jaw", "DudakAlt"]:            # Yuz._uygula ile aynı: DudakAlt çenenin menteşesinde döner
+			var bi := sk.find_bone(k)
+			var rb := sk.get_bone_rest(bi)
+			sk.set_bone_pose_rotation(bi, rb.basis.get_rotation_quaternion() * q)
+			sk.set_bone_pose_position(bi, r0.origin + q * (rb.origin - r0.origin))
+		var p := _deri(sk, ya.skin, bb, P, BO, WE, bpv)
+		for kk: Vector2i in gor:
+			en = maxf(en, absf(p[kk.x].distance_to(p[kk.y]) - d0[kk.x].distance_to(d0[kk.y])) / ipd)
+	for k in Yuz.KEMIKLER:
+		sk.reset_bone_pose(sk.find_bone(k))
+	return Vector2(gor.size(), en)
+
+
+## Kaynak GLB'deki yama ağı (n karışım şekilli); yoksa null.
+func _glb_yama(ad: String, n: int) -> ImporterMesh:
+	var d := GLTFDocument.new()
+	var st := GLTFState.new()
+	if d.append_from_file(KADRO + ad + ".glb", st) != OK:
+		return null
+	for gm: GLTFMesh in st.get_meshes():
+		if gm.mesh != null and gm.mesh.get_blend_shape_count() == n:
+			return gm.mesh
+	return null

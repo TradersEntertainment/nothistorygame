@@ -38,6 +38,7 @@ static func pole_model(sway := 0.07) -> Node3D:
 			Props.cyl(root, POLE_R + 0.006, 0.012, Vector3(0, y - 0.016 * k, 0), C_ROPE.darkened(0.05 * k), Vector3.ZERO, 6)
 		Props.ball(root, 0.014, Vector3(0.018, y - 0.02, 0.006), C_ROPE.darkened(0.15), Vector3(1.0, 0.8, 0.8), 5)
 		Props.cyl(root, 0.004, 0.07, Vector3(0.022, y - 0.06, 0.012), C_ROPE.darkened(0.1), Vector3(0, 0, 12), 4)
+	EsyaModel.k38_el(root, "havlu_sirigi")          # G38: yontulmuş sırık, ip sargıları ve düğümler tek model; havlu aynı
 	var cloth := MeshInstance3D.new()
 	cloth.name = "Towel"
 	cloth.mesh = cloth_mesh()
@@ -155,5 +156,6 @@ static func letter_model() -> Node3D:
 		Props.box(n, Vector3(0.003, 0.0045, 0.0012), Vector3(sx * 0.003, 0.0125, z), ink, Vector3(0, 0, sx * -25.0))
 		Props.box(n, Vector3(0.0035, 0.0018, 0.0012), Vector3(sx * 0.0052, 0.0148, z), ink)
 	Props.box(n, Vector3(0.0075, 0.003, 0.0012), Vector3(0, -0.0028, z), ink)
+	EsyaModel.k38(n, "esya_mektup", EsyaModel.GOSTER["letter"][1])
 	Props.strip_outlines(n)
 	return n

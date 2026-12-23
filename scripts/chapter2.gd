@@ -718,6 +718,7 @@ func _place_watchers() -> void:
 			_watch_stick = Node3D.new()
 			level.add_child(_watch_stick)
 			Props.cyl(_watch_stick, 0.018, 0.95, Vector3(0, 0, 0), Color("5a3e26"), Vector3.ZERO, 5)
+			EsyaModel.k38_el(_watch_stick, "degnek", Transform3D(Basis.from_scale(Vector3(0.85, 0.63, 0.85)), Vector3.ZERO))
 			_watch_stick.visible = false
 	_place_archers(landing, fwd)
 	# Kameranın ve karakterlerin durduğu yerlerden 1,3 m içinde ot/çalı kalmaz (tur 3: kameranın dibinde dev yaprak)

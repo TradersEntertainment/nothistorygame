@@ -392,6 +392,7 @@ func _talk(i: int) -> void:
 		var cup := Node3D.new()
 		Props.cyl(cup, 0.04, 0.08, Vector3.ZERO, Color("e8e0d0"), Vector3.ZERO, 10)
 		Props.cyl(cup, 0.034, 0.01, Vector3(0, 0.035, 0), Color("a0582a"), Vector3.ZERO, 10)
+		EsyaModel.k38_el(cup, "kil_bardak")
 		player.hand_gesture("show")
 		await (g[0] as Person).receive_item(cup, player.camera.global_transform * Vector3(0.05, -0.2, -0.6))
 		await hud.say("SPK_SOLDIER", "D24O_S_TEA")
@@ -420,6 +421,9 @@ func _give_bowls() -> void:
 	Props.cyl(tray, 0.32, 0.03, Vector3.ZERO, Color("c8a040"), Vector3.ZERO, 16)
 	for k in 3:
 		_bowls.append(Props.cyl(tray, 0.07, 0.07, Vector3(-0.18 + k * 0.18, 0.05, 0.0), Color("e8e0d0"), Vector3.ZERO, 10))
+	var km := EsyaModel.kase_tepsisi(tray, 0.3, ["corba_kasesi", "corba_kasesi", "corba_kasesi"])
+	if not km.is_empty():
+		_bowls.assign(km)
 	Props.strip_outlines(tray)
 
 
@@ -435,6 +439,7 @@ func _serve(s: Person) -> void:
 	var bowl := Node3D.new()
 	Props.cyl(bowl, 0.08, 0.07, Vector3.ZERO, Color("e8e0d0"), Vector3.ZERO, 10)
 	Props.cyl(bowl, 0.065, 0.02, Vector3(0, 0.03, 0), Color("9a6a3a"), Vector3.ZERO, 10)
+	EsyaModel.k38_el(bowl, "corba_kasesi")
 	await s.receive_item(bowl, from)
 
 
