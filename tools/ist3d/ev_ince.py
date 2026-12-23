@@ -89,7 +89,7 @@ def agiz(a, w):                                                                 
     return yuz & dud
 
 
-def kirik_kenar(a, uz=.055, gen=.012, gb=.075):
+def kirik_kenar(a, uz=.040, gen=.012, gb=.075):
     b = bol(a, lambda b, E, w: agiz(b, w)[w[E]].all(-1), uz)
     w = bag(b["P"]); r = agiz(b, w); k = kat(b)
     m = r[w]
@@ -99,7 +99,7 @@ def kirik_kenar(a, uz=.055, gen=.012, gb=.075):
     d = gen * (.85 * gur3(P, 2.6, 5) + .40 * gur3(P, 6.5, 6)); d = np.clip(d, -1.6 * gen, 1.6 * gen)
     # büyük kırık: mercek ya da yaprak biçimli düzgün delik "kesilmiş kalıp" okunuyordu (ara 9, kamera 1): 25–40 cm'lik köşeli girinti ±gb, yüz düzleminde. Köşe yuvarlağında yalnız düşey
     uc = lambda g: 2 / np.pi * np.arcsin(np.clip(np.sin(g * 1.15), -1, 1))
-    d = d + gb * uc(gur3(P, 1.55, 15)) + .30 * gb * uc(gur3(P, 5.2, 16))
+    d = d + gb * uc(gur3(P, 1.55, 15)) + .30 * gb * uc(gur3(P, 5.2, 16)) + .007 * gur3(P, 10.5, 17)
     d -= (d * n).sum(1, keepdims=True) * n
     say = np.bincount(w[q], minlength=len(Nf)); yk = np.zeros(len(Nf)); np.add.at(yk, w[q], (b["N"][q] * Nf[w[q]]).sum(1)); duz = (yk / np.maximum(say, 1))[w[m]] > .995
     eks = np.abs(n).max(1) > .995; d[~(duz & eks)] *= [0, 1, 0]
@@ -128,7 +128,9 @@ def dudak(a):
     C = b["C"].copy(); C[n0:, 2] = np.minimum(C[n0:, 2], 70); C[n0:, 3] = np.clip(C[n0:, 3], 130, 175)
     N = b["N"].copy(); N[n0:] = (.55 * N[n0:] + .45 * np.repeat(f[t], 3, 0) * np.sign((f[t] * a["N"][I_ := a["I"][t]].mean(1)).sum(1) + 1e-9).repeat(3)[:, None]).astype(N.dtype)      # kırık yüz: köşeler yarı sert
     N[n0:] /= np.maximum(np.linalg.norm(N[n0:], axis=1, keepdims=True), 1e-9)
-    return {**b, "I": I, "O": O.astype(b["O"].dtype), "C": C, "N": N}
+    # kesitin dokusu yeniden: üçgenin baktığı eksene göre düz izdüşüm (eskisi şerit boyunca uzuyor, yırtık karton gibi çizgileniyordu; ara 10)
+    Pj = b["P"][n0:].astype(float); ek = np.abs(np.repeat(f[t], 3, 0)); dn = ek.argmax(1); U = b["UV"].copy(); yu = np.where(dn == 0, Pj[:, 2], Pj[:, 0]); yv = np.where(dn == 1, Pj[:, 2], -Pj[:, 1]); U[n0:] = np.stack([yu, yv], 1) / 2
+    return {**b, "I": I, "O": O.astype(b["O"].dtype), "C": C, "N": N, "UV": U.astype(b["UV"].dtype)}
 
 
 def kose(a, der=.036):

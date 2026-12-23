@@ -6,6 +6,7 @@
 # Ekip kendi parçasında aynısını yapınca (P1 harç/tuğla rengi, P2–P4 ton) ilgili satır kalkar.
 import numpy as np
 import catlak
+import yontu
 from ev_ince import bag, gur3, kat
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
@@ -134,7 +135,7 @@ def uygula(a, ad, grup, arazi=None):
             it = geri(P, N, a["I"], i, sw[w], bag(a["P"])[i], np.where(T & (~np.isin(k, (5, 6))))[0])
             # dış köşede harcın iki yüzü birden öne gelir (N·d = it, kaynaklı köşe başına en küçük kareler): tek tek itilince köşe yerinde kalıyor, duvar ucu basamak basamak görünüyordu
             nw = w.max() + 1; A = np.zeros((nw, 3, 3)); b_ = np.zeros((nw, 3)); np.add.at(A, w, N[i][:, :, None] * N[i][:, None, :]); np.add.at(b_, w, N[i] * it[:, None])
-            A += np.eye(3) * (.02 * np.bincount(w)[:, None, None] + 1e-9); D = np.linalg.solve(A, b_[:, :, None])[:, :, 0]; bo = np.linalg.norm(D, axis=1, keepdims=True); D *= np.minimum(1, .044 / np.maximum(bo, 1e-9))
+            A += np.eye(3) * (.02 * np.bincount(w)[:, None, None] + 1e-9); D = np.linalg.solve(A, b_[:, :, None])[:, :, 0]; bo = np.linalg.norm(D, axis=1, keepdims=True); D *= np.minimum(1, .034 / np.maximum(bo, 1e-9))
             Py[i] = (P[i] + D[w]).astype(Py.dtype)
             print("  harç", ad, "itilen %d/%d ort %.1f mm, kalıntı %d" % ((it > .001).sum(), len(i), 1000 * it[it > .001].mean() if (it > .001).any() else 0, kal.sum()))
     # --- akıntı ve dip nemi (sur, kapı)
@@ -158,8 +159,14 @@ def uygula(a, ad, grup, arazi=None):
         # --- sıra eğriliği
         s = np.clip((P[:, 1] - .15) / 1.2, 0, 1)
         Py[:, 1] += (s * (.0085 * np.sin(x * .83 + .6 * np.sin(P[:, 1] * .7)) + .0045 * np.sin(x * 2.9 + P[:, 1] * 1.3) + .0020 * np.sin(x * 9.1 + P[:, 1] * 3.1))).astype(Py.dtype)
+    if ad.startswith("kule_alt"):                                                      # ara geçit: karşısındaki badanalı duvar ışığı geri verir (2,3 m); taş çamur gibi kararıyordu (ara 10, kamera 3)
+        m = (np.abs(P[:, 0]) > 2.9) & (np.abs(P[:, 0]) < 8.5) & (P[:, 1] < 4.5) & (a["N"][:, 2] < -.3) & (P[:, 2] < -3.6)
+        C[m, :2] = np.clip(C[m, :2] * 1.30, 0, 255).astype(np.uint8)
     a = {**a, "P": Py, "C": C, "O": O.astype(a["O"].dtype)}
-    return catlak.ekle(a, tas_no, rast) if tas_no is not None and ad.endswith("_k0") else a
+    if tas_no is None or not ad.endswith("_k0"):
+        return a
+    a, tas_no = yontu.tas(a, tas_no, ad)                                               # göze yakın taşta gerçek kabartı (ara 10)
+    return catlak.ekle(a, tas_no, rast)
 
 
 def UST(P):

@@ -1,5 +1,5 @@
 # catlak.py — taş yüzünde kılcal çatlak (KARAR 6: Haliç taşının yakın dili). Göz hizasındaki iri taşların yaklaşık altıda birinde, kenardan başlayıp yüzde sönen,
-# bir iki dal veren 2–4 mm'lik koyu yarık. Şerit taşın kendi yüzüne oturur (üçgenine izdüşürülür), 0,8 mm önündedir. Yalnız k0.
+# bir iki dal veren 2–4 mm'lik koyu yarık. Şerit taşın kendi yüzüne oturur (üçgenine izdüşürülür), 1,4 mm önündedir. Yalnız k0.
 import numpy as np
 from i3d import birlestir
 
@@ -34,7 +34,7 @@ def _serit(P, T, u, v, n, yol, en, uc0, renk, C0):
     yol, W = yol[:k], W[:k]; t = np.gradient(yol, axis=0); t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
     s = np.linspace(0, 1, k); e = en * (uc0 + (1 - uc0) * np.minimum(s * 6, 1)) * (1 - s) ** .55 * (1 + .45 * np.sin(yol[:, 0] * 173 + yol[:, 1] * 91)) + 2e-4
     y = (-t[:, 1:] * u + t[:, :1] * v) * e[:, None] / 2
-    V = np.stack([W + y, W - y], 1).reshape(-1, 3) + n * .0008; i = np.arange(k - 1)[:, None] * 2
+    V = np.stack([W + y, W - y], 1).reshape(-1, 3) + n * .0014; i = np.arange(k - 1)[:, None] * 2
     F = np.concatenate([i + [0, 1, 2], i + [2, 1, 3]])
     if np.dot(np.cross(V[F[0, 1]] - V[F[0, 0]], V[F[0, 2]] - V[F[0, 0]]), n) > 0:
         F = F[:, ::-1]                                                                 # motor: saat yönü ön yüz
