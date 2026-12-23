@@ -25,7 +25,7 @@ void fragment() {
 const LAMBA := Vector2(0.0, 3.0)      # sarkıtın yerdeki izi (x, z)
 const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortası
 const ORTAM := 0.08      # oda içinde büro ortam ışığının kalan payı
-const ANA := 0.055     # sarkıtın kişi payının çarpanı: odanın gölge yanını taşır, ana ışık pencereden gelen gün batımıdır
+const ANA := 0.055    # sarkıtın kişi payının çarpanı: odanın gölge yanını taşır, ana ışık pencereden gelen gün batımıdır
 const SARKIT := 0.55      # sarkıtın odadaki payı: ana ışık penceredir, tam güçte halıdaki pencere izini boğuyordu
 const TABAN := 0.90      # tabanın altındaki dar temas gölgesi
 const UZUN := 1.7      # yumuşak gölgenin boyu
@@ -51,7 +51,7 @@ func kur(yeni: Array) -> void:
 				o.visible = false      # iki geniş pencere lambası gövdeyi ayağa kadar mora boyuyordu
 			else:      # sarkıtın kişi payı: ana ışık. Kendi gölgesiyle: şapka siperinin altı, çene, kolun gövdeye düşen yanı koyu kalır
 				o.light_color = Color("ffa860")
-				o.light_energy *= ANA
+				o.light_energy *= 0.018 if _ortak else ANA      # ortak ışık lambaları 1,6 kat açar: orada düz bir ten rengine dönüyordu
 				o.omni_attenuation = 0.8
 				o.shadow_enabled = true
 				o.omni_shadow_mode = OmniLight3D.SHADOW_CUBE

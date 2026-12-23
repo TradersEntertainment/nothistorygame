@@ -195,12 +195,12 @@ def esya_():
         for xx,yy,rr in ((0.075,0.090,0.019),(0.138,0.090,0.019)): torna([(0,0),(rr,0),(rr,0.004),(rr*0.86,0.010),(rr*0.82,0.022),(rr*0.5,0.025),(0,0.025)],(xx,yy,0.095),z.duz("2a1810",0.25),(90,0,0),n=30); simit(rr*1.12,0.0018,(xx,yy,0.096),PIR,(90,0,0),n=30,m=6)
         boru([(0.12,0.22,-0.07),(0.19,0.42,-0.075)],0.0022,CELK,8,False); boru([(0.19,0.42,-0.075),(0.224,0.52,-0.077)],0.0013,CELK,6,False); kure(0.004,(0.224,0.523,-0.077),CELK,n=10)
     with ic((-2.72,1.400,5.44),(0,170,0)): [kitap((0,0.014+i*0.030,0),(0.16-i*0.006,0.027,0.22),h_,(0,r_,0)) for i,(h_,r_) in enumerate((("3a2a4a",0),("7a2e26",7),("2f4a3a",-5)))] if False else None
-    # sağ dolap: paşa kılıcı saksısı
-    with ic((2.5,1.400,5.55)):
+    # sağ dolap: paşa kılıcı saksısı (oyuncunun ilk karesinde Nihat'ın şapkasının arkasında kalır, yaprağı tüy gibi çıkmaz)
+    with ic((2.56,1.400,5.55)):
         torna([(0,0),(0.105,0),(0.115,0.010),(0.150,0.215),(0.166,0.225),(0.168,0.250),(0.150,0.254),(0.138,0.225),(0,0.215)],(0,0,0),z.duz("8a4a2e",0.7,gur=0.2),n=44); torna([(0,0.002),(0.150,0.002),(0.165,0.018),(0.160,0.020),(0.146,0.008),(0,0.008)],(0,0,0),z.duz("7a4028",0.7),n=44); torna([(0,0.222),(0.139,0.218)],(0,0,0),z.duz("20140c",0.95,gur=0.4,kab=0.004,ol=70.),n=30)
         yp = z._bir("kilic",lambda m: m.son(m.kar(m.ara(m.gur(m.olc(m.loc,(26.,1.4,1.4)),1.,4,0.7),0.42,0.58),z.hx("2c4a22"),z.hx("6f8a4a")),0.42,0.,m.gur(m.loc,40.,3),0.0006,bevel=0.))
         for i in range(13):
-            a = i*2.399; r0 = 0.018+0.075*math.sqrt(i/13); L_ = rn.uniform(0.15,0.27); eg = rn.uniform(0.09,0.20); bm = bmesh.new(); hal = []; nk = 12; bu = rn.uniform(-.7,.7)
+            a = i*2.399; r0 = 0.018+0.075*math.sqrt(i/13); L_ = rn.uniform(0.13,0.24); eg = rn.uniform(0.05,0.13); bm = bmesh.new(); hal = []; nk = 12; bu = rn.uniform(-.7,.7)
             for k in range(nk+1):
                 t = k/nk; w_ = 0.026*(0.75+0.7*math.sin(math.pi*min(1,t*0.85+0.12)))*(1-t**5)+0.001; q = a+bu*t; yn = Vector((math.cos(q+1.57),0,math.sin(q+1.57))); c = Vector((math.cos(a)*(r0+eg*t*t),0.21+L_*t,math.sin(a)*(r0+eg*t*t))); ic_ = Vector((math.cos(q),0,math.sin(q)))*0.35*w_; hal.append([bm.verts.new(v) for v in (c-yn*w_,c-yn*w_*0.5-ic_,c-ic_*1.2,c+yn*w_*0.5-ic_,c+yn*w_)])
             for a_,b_ in zip(hal,hal[1:]):
