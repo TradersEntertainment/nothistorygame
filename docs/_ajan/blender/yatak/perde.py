@@ -21,5 +21,5 @@ if __name__ == "__main__":
     # korniş duvardan 14 cm açıkta (z -1,66). Sol perde dar toplanır (pencere yastıktan açık görünür), komodinin arkasına hafifçe yaslanır;
     # sağ perde denizliğin burnuna kadar düz bir eğimle, oradan etek ucuna dimdik iner (eskiden yay gibi kıvrılıyordu), eteğe doğru açılır
     egim = lambda y, a, b: np.clip((a-y)/(a-b), 0, 1)
-    perde("perde_sol", 7, 154, 30, lambda y: -.742, lambda y: -.505+.035*egim(y, 1.2, .1), lambda y: -1.660-.082*egim(y, 2.1, .60), .055, 2.165, lambda y: .034-.006*egim(y, 2.1, .60), 5)
+    perde("perde_sol", 4, 132, 30, lambda y: -.742, lambda y: -.505+.035*egim(y, 1.2, .1), lambda y: -1.660-.082*egim(y, 2.1, .60), .055, 2.165, lambda y: .036-.006*egim(y, 2.1, .60), 5)      # dört geniş pile: yedi dar pile 17 cm'ye sıkışınca yüzleri birbirini gölgeliyor, perde simsiyah kalıyordu
     perde("perde_sag", 6, 114, 30, lambda y: .785-.075*yum(1.0, .15, y), lambda y: .938, lambda y: -1.660+.042*egim(y, 2.165, 1.0), .055, 2.165, lambda y: .031, 8, .42)      # pile dolaba doğru derinleşir: yastıktan eğik bakınca yalnız ilk pilenin yüzü, düz bir şerit görünüyordu

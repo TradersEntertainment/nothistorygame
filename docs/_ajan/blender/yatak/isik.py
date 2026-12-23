@@ -22,7 +22,7 @@ def isiklar(sc):
     # eski ikinci lamba (sol duvara silik iz) kalktı
     # caddenin yüksek direği (sağ üstte): pencerenin sıcak dili yatağın, yorganın üstünden geçip sol duvara uzanır. Karenin baş ışığı budur (GOZ_Y2_9)
     l('POINT', tuple(float(q) for q in os.environ.get("GDIREK", "4.5,4.5,-7.1").split(",")), (0, 1, 0), G_("GSOD2", 2600), (1.0, 0.33, 0.045), "direk", shadow_soft_size=0.10)
-    if not PANO: l('POINT', (-0.60, 0.555, -1.545), (0, 0, 0), 0.018, "ff2418", shadow_soft_size=0.03)
+    if not PANO: l('POINT', (-0.60, 0.555, -1.545), (0, 0, 0), 0.042, "ff2418", shadow_soft_size=0.03)
     # yatağın beyaz çarşafından komodinin yan yüzüne sekme: aradaki 12 cm'lik boşlukta ışık yolu örnek bulamıyor, yüz zifiri kalıyordu
     if not PANO: l('AREA', (-0.762, 0.445, -1.40), (-0.66, 0.36, -1.47), G_("GSEK", .022), "8ea2cc", shape='RECTANGLE', size=0.40, size_y=0.08, spread=math.radians(170))
 def kabuk(sc):

@@ -639,7 +639,7 @@ def camlar():
         duzlem(.36, .83, (-.2355, 0, .012), m)
         with ic((.445, 0, .02), (0, -84, 0)): duzlem(.36, .83, (-.21, 0, 0), m)
 def perdeler_():
-    grup("ortu"); PK = kms("80505a", "9a7072", 1, .10, .30, tuy=.12, kir=.30)
+    grup("ortu"); PK = kms("8c5a64", "a67c7e", 1, .10, .30, tuy=.12, kir=.30)
     for ad in ("perde_sol", "perde_sag"):
         if var(ad):
             V, F, L, d = oku(ad); V = __import__('benz').yumusat(V, F, 2, .45)      # kıvrım sırtı ince tel gibi parlıyordu
