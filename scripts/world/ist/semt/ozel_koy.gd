@@ -84,6 +84,7 @@ class Cerceve:
 	var u: Vector2
 	var _k := {}
 	var _g := {}
+	var kara := false                 # kıyısı olmayan köy: v doğrudan çerçeveden
 	var hucre := 12.0                 # arazinin bu köye bakılan uzaklıktaki hücresi (veri "hucre"; 140–700 m → 12, ötesi 24)
 
 	func _init(d: Dictionary) -> void:
@@ -91,9 +92,12 @@ class Cerceve:
 		v = Vector2(d["v"][0], d["v"][1]).normalized()
 		u = Vector2(v.y, -v.x)
 		hucre = d.get("hucre", 12.0)
+		kara = d.get("kara", false)
 
 	## u'daki kıyı çizgisinin çerçeve doğrusuna göre v'si
 	func kiyi(a: float) -> float:
+		if kara:
+			return 0.0
 		var i := roundi(a / 6.0)
 		if not _k.has(i):
 			var b := -70.0
@@ -244,6 +248,9 @@ static func _evler(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGene
 			t += en * 0.5 + float(s[4]) * rng.randf_range(0.6, 1.5)
 	for ad: String in K:
 		var m: Mesh = S3.k().call("ag", ad, 2)
+		if ad.begins_with("koy_"):            # P16'nın köy evi: kendi malzemesi, tonu örnek verisinde (semt_kur.gd gibi)
+			S3.coklu(kok, "Ev_" + ad, m, K[ad][0], [], K[ad][1].map(func(q: Color) -> Color: return Color(q.r, 0, 0, 0)), 0.0, 0.0, true)
+			continue
 		var mi: MultiMeshInstance3D = S3.coklu(kok, "Ev_" + ad, m, K[ad][0], [], K[ad][1], 0.0, 0.0, true)
 		mi.material_override = _ev_mal(m)
 	return kaide

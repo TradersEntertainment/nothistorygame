@@ -1,7 +1,7 @@
 extends RefCounted
 ## Diplokionion: karşı kıyı köyü. Veri ozel_koy_veri.gd, kurucu ozel_koy.gd.
 const SEMT := "Diplokionion"
-const PARCA := ["ev_9_sira", "ev_50_sira", "incir_a", "cinar_a", "cali_a"]
+const PARCA := ["koy_balikci", "koy_balikci_bos", "incir_a", "cinar_a", "cali_a"]
 const Koy := preload("res://scripts/world/ist/semt/ozel_koy.gd")
 
 
