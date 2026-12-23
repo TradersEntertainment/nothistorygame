@@ -100,7 +100,7 @@ def zemin():
                     for k in range(3): q = (a[k],a[k+1],b[k+1],b[k]); bm.faces.new(q if s > 0 else q[::-1])
                 q = sat[-1]; bm.faces.new(q[::-1] if s < 0 else q)
             bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); ekle(bm,P_,eksen=0,ad="sacak")
-        boru([(s*1.698,0.0085,hz0+0.012),(s*1.698,0.0085,hz1-0.012)],0.0062,kum("6e2a26"),8,False)
+        boru([(s*1.698,0.0085,hz0+0.012),(s*1.698,0.0085,hz1-0.012)],0.0062,kum("3b2a22"),8,False)
 def minder2(sx, sz, T, p, mat, bmat, dug=(3,2), tohum=1, cok=0.0):
     """düğmeli kutu minder: çöküntüden köşeye giden kıvrımlar, biyeli iki kenar, hafif karınlı yan"""
     nx, nz = (46, 32) if sx > 0.6 else (36, 34); hx_, hz_ = sx/2, sz/2; dg = [((i-(dug[0]-1)/2)*sx/dug[0], (j-(dug[1]-1)/2)*sz/dug[1]) for i in range(dug[0]) for j in range(dug[1])]; gx, gz = sx/dug[0], sz/dug[1]

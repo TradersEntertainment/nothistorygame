@@ -26,7 +26,7 @@ const LAMBA := Vector2(0.0, 3.0)      # sarkıtın yerdeki izi (x, z)
 const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortası
 const ORTAM := 0.08      # oda içinde büro ortam ışığının kalan payı
 const ANA := 0.055    # sarkıtın kişi payının çarpanı: odanın gölge yanını taşır, ana ışık pencereden gelen gün batımıdır
-const SARKIT := 0.55      # sarkıtın odadaki payı: ana ışık penceredir, tam güçte halıdaki pencere izini boğuyordu
+const SARKIT := 0.42      # sarkıtın odadaki payı: ana ışık penceredir, tam güçte halıdaki pencere izini boğuyordu
 const DAMGA_EL := Vector3(0.985, 0.80, 3.957)      # Nihat'ın boştaki eli: masanın ucundaki damganın üstü
 const EL_UZAK := 1.8      # bakan göz bundan yakınsa el iner (konuşma ve alışveriş hareketlerine karışmaz)
 const TABAN := 0.90      # tabanın altındaki dar temas gölgesi
@@ -63,7 +63,7 @@ func kur(yeni: Array) -> void:
 	# pencere: ana ışık burasıdır. İlki arkadan-yandan vuran sıcak kenar (omuz, şapka, kol çizgisi), ikincisi yandan gelen gün batımı:
 	# (Üçüncüsü yalnız başa: şapka siperinin altındaki yüz okunsun.) Pencere yanı sıcak pembe-turuncu, odaya bakan yanı gölge. Kaynaklar uzakta durur ki yakındaki el ve manşet gövdeden parlak çıkmasın.
 	for e: Array in [[Vector3(3.5, 2.3, 5.1), Color("ff5a30"), 220.0, 11.0, 28.0], [Vector3(5.3, 2.3, 3.0), Color("ff5228"), 300.0, 32.0, 20.0],
-			[Vector3(2.75, 1.75, 2.10), Color("ff9a5c"), 30.0, 5.5, 14.0, 1.62]]:
+			[Vector3(2.75, 1.75, 2.10), Color("ff9a5c"), 30.0, 5.5, 10.5, 1.68]]:
 		var s := SpotLight3D.new()
 		s.light_color = e[1]
 		s.light_energy = e[2] if _ortak else e[3]      # ortak ışık (G36) doygun lambayı 0,22'ye indirip yumuşak doyurur
