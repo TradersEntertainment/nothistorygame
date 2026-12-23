@@ -113,7 +113,7 @@ def pencere_():
         m = len(XX); F = [(j*m+i, j*m+i+1, (j+1)*m+i+1, (j+1)*m+i) for j in range(len(YY)-1) for i in range(m-1)]; o = agdan(V, F, PET, None, eksen=0, ad="petek"); keskin(o, 60)
         K((.90, .56, .018), (0, 0, -.034), PET, pah=.005); [K((.0075, .014, .058), (-.432+i*.0288, .274, .001), PET, pah=.0025, seg=2) for i in range(31)]; [K((.015, .566, .083), (s*.4515, 0, .0), PET, pah=.0045) for s in (-1, 1)]; K((.88, .010, .010), (0, .262, .030), PET, pah=.003)
         [boru([(q, -.28, 0), (q, -.34, 0), (q, -.36, -.02), (q, -.47, -.02)], .0095, PET, 14) for q in (-.40, .40)]; torna([(0, -.028), (.013, -.028), (.016, -.024), (.016, .024), (.013, .028), (0, .028)], (.474, -.235, 0), KROM, (0, 0, 90), 20); torna([(0, 0), (.019, 0), (.0225, .004), (.0225, .010), (.0195, .014), (.0215, .044), (.018, .051), (0, .052)], (.500, -.235, 0), PET, (0, 0, -90), 28)
-    saksi_((-.142, 1.004, -1.765))      # yaprağın ucu sokak lambasının önüne taşıp kapıda anlamsız bir leke bırakıyordu
+    saksi_((-.196, 1.004, -1.765))      # yaprağın ucu sokak lambasının önüne taşıp kapıda anlamsız bir leke bırakıyordu
 def saksi_(p):
     """denizlikte salon bitkisi: kıvrık, damarlı yapraklar"""
     grup("esya"); rn = random.Random(12)
@@ -148,6 +148,19 @@ def kose(V, L, k, n, r=.17):
         if a > 0 and b > 0: a2, b2 = a*math.sqrt(1-b*b/2), b*math.sqrt(1-a*a/2); D[i, 0] = u+math.copysign((a2-a)*r, u); D[i, 2] = v+(a2 and (b2-b)*r*(1 if v > (k[2]+k[3])/2 else -1))
     x = np.clip((D[:, 0]-k[0])/(k[1]-k[0])*n[0], 0, n[0]-1e-6); y = np.clip((D[:, 2]-k[2])/(k[3]-k[2])*n[1], 0, n[1]-1e-6); i, j = x.astype(int), y.astype(int); p, q = (x-i)[:, None], (y-j)[:, None]
     return bas_cek((G[j, i]*(1-p)+G[j, i+1]*p)*(1-q)+(G[j+1, i]*(1-p)+G[j+1, i+1]*p)*q), D
+def dikis_ayir(V, F, L):
+    """iki yüzü dikişte ortak köşeli kılıf: üst yüz kendi köşe kopyalarını alır, yoksa dikiş bandında doku iki ada arasında geriliyor"""
+    V, L, F, k = [tuple(v) for v in V], [tuple(l) for l in L], [tuple(int(i) for i in f) for f in F], {}
+    for n, f in enumerate(F):
+        if max(L[i][1] for i in f) < .35: continue
+        g = []
+        for i in f:
+            if L[i][1] < .35:
+                if i not in k: k[i] = len(V); V.append(V[i]); L.append((L[i][0], .7, L[i][2]))
+                i = k[i]
+            g.append(i)
+        F[n] = tuple(g)
+    return np.array(V), F, np.array(L)
 def bas_cek(V):
     """yatak takımının baş kenarı 4 cm ayak ucuna: telefon karesinin köşesinde tanınmayan beyaz bir çıkıntı kalıyordu; ayak ucuna doğru söner"""
     V = np.array(V, float); V[:, 2] += .042*np.clip((.75-V[:, 2])/1.10, 0, 1); return V
@@ -173,7 +186,7 @@ def yatak_():
             V, F, L, d = oku("battaniye"); V, L = kose(V, L, bat, [int(q) for q in d["n"]]); F = [f for f in F if not (V[list(f), 0].max() < -.60 and V[list(f), 1].max() < .46)]; V, F, L = incelt(V, F, L, yakin2(20., 9.5, .31, .0)); kumas_ekle(V, F, L, YOR, kal=.0105, serit=7, ad="battaniye", pay=lambda l: dikis_pay(min(l[0]-bat[0], bat[1]-l[0], l[2]-bat[2], bat[3]-l[2]), .034, .0024))
         if var("carsaf"): V, F, L, d = oku("carsaf"); V = bas_cek(V); V, F, L = incelt(V, F, L, yakin2(26., 11., .36, .1)); kumas_ekle(V, F, L, CAR, kal=.0024, serit=3, ad="carsaf", pay=lambda l: dikis_pay(.515-l[2], .030, .0005))
         if var("yastik"):
-            V, F, L, d = oku("yastik"); V, F, lk = incelt(V, F, L, yakin2(28., 9., .20, 9.)); alt_sil(kumas_ekle(V, F, lk, YAS, kal=.0026, serit=5, ad="yastik", kat=lambda l: .85 if l[1] > .1 else 0.), lambda l: l.y < .35 and -.29 < l.x < .20 and abs(l.z) < .19)
+            V, F, L, d = oku("yastik"); V, F, L = dikis_ayir(V, F, L); V, F, lk = incelt(V, F, L, yakin2(28., 9., .20, 9.)); alt_sil(kumas_ekle(V, F, lk, YAS, kal=.0026, serit=0, ad="yastik", kat=lambda l: .85 if l[1] > .1 else 0.), lambda l: l.y < .35 and -.345 < l.x < .285 and abs(l.z) < .232)
 def ic_yastik_():
     return      # kılıfın ağzı artık yassı kapanıyor, iç yastık görünmüyor
     grup("ortu")
@@ -348,6 +361,14 @@ def zeka_kupu(p):
 RSM = lambda en=.030, k=.020: yuvar([(0, -.001), (0, .010, .002), (.0045, .013, .002), (en*.35, .014, .002), (en*.55, k, .004), (en*.85, k, .004), (en, k*.72, .003), (en, -.001)], .003)
 def duvar_():
     grup("esya")
+    # başucunda nazar boncuğu: üst üste dökülmüş dört cam halka, çivide sicimle asılı
+    with ic((-.885, 1.42, -D/2)):
+        CM = lambda h: dz(h, .15, gur=.03, kab=.00003); SC = kms("b9a98a", tuy=.1)
+        for h, P in (("173a8c", [(0, .001), (.060, .001), (.0655, .004), (.0665, .009), (.0635, .0135), (.050, .0165), (.037, .0175), (0, .0175)]), ("e2e6e6", [(0, .0160), (.0365, .0160), (.0372, .0178), (.0345, .0194), (.024, .0200), (0, .0200)]), ("5aa9dc", [(0, .0188), (.0235, .0188), (.0240, .0204), (.0215, .0217), (.012, .0221), (0, .0221)]), ("0b0d14", [(0, .0208), (.0108, .0208), (.0112, .0222), (.0095, .0233), (0, .0238)])):
+            torna(P, (0, -.0035 if h != "173a8c" else 0, 0), CM(h), (90, 0, 0), 44)
+        [boru([(0, .142, .0135), (s*.0050, .112, .0125), (s*.0035, .082, .0115), (s*.0012, .0640, .0100)], .0013, SC, 6) for s in (-1, 1)]; torna([(0, -.004), (.0016, -.004), (.0016, .0165), (.0042, .0168), (.0040, .0182), (0, .0186)], (0, .1415, 0), KARM, (90, 0, 0), 12)
+        boru([(0, -.0640, .0095), (.0004, -.080, .0100), (0, -.112, .0100)], .0012, SC, 6); kure(.0072, (.0002, -.0745, .0098), CM("173a8c"), n=16); kure(.0050, (.0003, -.0868, .0100), CM("e2e6e6"), n=14)
+        for i in range(7): q = TAU*i/7; boru([(0, -.0935, .0100), (math.cos(q)*.0030, -.103, .0105+math.sin(q)*.0026), (math.cos(q)*.0050, -.128-.002*(i % 3), .0110+math.sin(q)*.0040)], .0011, CM("173a8c") if False else kms("22408a", tuy=.1), 5)
     with ic((W/2, 1.55, .35), (0, -90, 0)): cerceve(.526, .366, RSM(.036, .022), dz("4a3018", .50, gur=.08), (0, 0, .001)); ekr(.530, .370, "belge", (0, 0, .0055), puruz=.86)      # yazısını oyun koyar
     with ic((W/2, 1.50, 1.22), (0, -90, 0)):       # sigorta takvimi
         ekr(.30, .42, "takvim", (0, 0, .0045), bom=.004, n=10); K((.30, .42, .0016), (0, 0, .0022), dz("c9c4b4", .85), pah=.0005, seg=1); [torna([(.0070+.0011*math.cos(TAU*k/6), .0011*math.sin(TAU*k/6)) for k in range(6)], (-.130+i*.0200, .2115, .0045), KROM, (0, 0, 90), 14, kapali=True) for i in range(14)]; boru([(-.045, .214, .005), (0, .240, .005), (.045, .214, .005)], .0016, KROM, 6); torna([(0, 0), (.0045, 0), (.0045, .003), (.0020, .006), (.0020, .012), (0, .012)], (0, .239, 0), KROM, (90, 0, 0), 14)
