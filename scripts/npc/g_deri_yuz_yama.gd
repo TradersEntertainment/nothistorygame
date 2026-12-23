@@ -51,7 +51,7 @@ void fragment() {
 	float ic = 1.0 - clamp(UV2.x, 0.0, 1.0);
 	float dis = clamp(UV2.y, 0.0, 1.0);
 	// diş gölgede sıcak koyulur (gri-zeytin değil)
-	vec3 dg = pow(vec3(clamp(agiz_dis, 0.05, 1.0)), mix(vec3(0.62, 0.68, 0.76), vec3(0.80, 1.08, 1.16), uzak));      // uzakta dudak arası gölgesi hafif kızıl
+	vec3 dg = pow(vec3(clamp(agiz_dis, 0.05, 1.0)), mix(vec3(0.62, 0.68, 0.76), vec3(1.05, 1.20, 1.25), uzak));      // uzakta dudak arası, dudaktan belirgin koyu bir çizgi (dudakla aynı kızıllıkta silikti)
 	c *= mix(vec3(1.0), mix(vec3(agiz_ic), dg, dis), ic);
 	// uzakta dudak 2–3 piksel: açıklığı tenin 0,80–0,85'ine çıkar, doygunluğu artmaz; koyu dudak ağız oyuğuyla birleşip leke
 	// okunuyordu (G35 ek 2). Tenden rengiyle ayrılır (parlak ışıkta da). Yakında hafifçe koyulur.

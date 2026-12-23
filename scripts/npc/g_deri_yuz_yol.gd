@@ -107,9 +107,9 @@ const UZAK_HIZ := 0.45
 const UZAK_DAR := 0.35
 const UZAK_U := 0.75
 const UZAK_O := 0.58
-const UZAK_A := 0.62
+const UZAK_A := 0.50
 ## Uzaktan 70 ms'den kısa o/ö iki yanda bu kadar uzar (sn)
-const KISA_O := 0.012
+const KISA_O := 0.022
 ## o/ö'nün yanındaki ünsüzde dudak yuvarlak ve aralık durur ("ko", "oy"): tavan en az, o'nun düzeyinin bu payı
 const T_YUV := 0.50
 ## u/ü'nün yanında da (yalnız ünsüzün tavanı bundan darsa): "cü", "ku" dudağın küçük halkasıyla söylenir
@@ -133,6 +133,8 @@ const BUZ_KOMSU := 0.95
 const BUZ_KOMSU_SH := 0.30
 ## Yayvan ünlüden (ı, i, e) sonra gelen yuvarlak ünlüde büzülme öncekinin içine taşmaz: öne alma ve pencere (yarı en, sn)
 const BUZ_ON_YAY := 0.018
+# kısa o/u: büzülme ünsüzde tepe yapıp ünlüde gevşiyordu
+const BUZ_ON_KISA := 0.034
 const BUZ_ON_UZUN := 0.5
 const BUZ_P_YAY := 0.085
 ## İki yuvarlak ünlü arasında (ü-ç-ü, o-k-u) dudak yayılıp yeniden büzülmez: aradaki süre bundan kısaysa büzülme kesintisiz (sn)
@@ -362,7 +364,9 @@ static func hazirla(c: Dictionary, ar: Array) -> Dictionary:
 			# iki ünlü arasındaki 20-40 ms'lik ünsüz ("ara", "ağa") ünlüyü bölmez: ağız yarıya iner, kapanıp yeniden açılmaz
 			if v != L.F and i > 0 and i + 1 < n and vs[i - 1] in L.UNLU and vs[i + 1] in L.UNLU:
 				var yuv2: bool = (vs[i - 1] == L.YUV_O or vs[i - 1] == L.YUV_U) and (vs[i + 1] == L.YUV_O or vs[i + 1] == L.YUV_U)
-				cv[i] = maxf(cv[i], (KISA_YUV if yuv2 else KISA_ARA) * minf(d[i - 1], d[i + 1]) * (1.0 - smoothstep(0.022, 0.050, s - b)))
+				var ka2 := 1.0 - smoothstep(0.022, 0.050, s - b)
+				cv[i] = maxf(cv[i], (KISA_YUV if yuv2 else KISA_ARA) * minf(d[i - 1], d[i + 1]) * ka2)
+				ud[i] = lerpf(ud[i], -0.7, 1.0 - smoothstep(0.020, 0.036, s - b))      # uzakta yandaki ünlüler büyür: ünsüzün aralığı da onlarla büyür, arada titreme kalmaz
 			d[i] = cv[i]
 	# kısa ünlünün hız katı: iki yanındaki tavan pencerelerine uygulanır
 	for i in n:
@@ -431,8 +435,7 @@ static func _ham(c: Dictionary, y: Dictionary, t: float, uz: float) -> Vector2:
 				dz *= 1.0 + UZAK_U * uz if v == L.YUV_U else (1.0 + (UZAK_O if v == L.YUV_O else (UZAK_A if v == L.ACIK else UZAK)) * uz)
 				if v == L.YUV_O and uz > 0.0:
 					var ek := KISA_O * uz * (1.0 - smoothstep(0.050, 0.075, s - b))
-					b -= ek
-					s += ek
+					s += ek      # yalnız arkaya: tepe önceki k/t'ye değil o'nun kendisine düşsün
 			var sus := j + 1 >= n or int(vs[j + 1]) == L.DINLENME      # söz bitince dudak yumuşak kapanır
 			if v in L.UNLU:
 				if sus:
@@ -586,8 +589,9 @@ static func buzulme(c: Dictionary, t: float) -> float:
 		var yay := _yayvan(ts, vs, j)
 		var on: float = BUZ_ON_YAY if yay else BUZ_ON
 		var p0 := BUZ_P_YAY if yay else BUZ_P
+		on = lerpf(minf(on, BUZ_ON_KISA), on, smoothstep(0.045, 0.080, _son(ts, j) - ts[j]))
 		if j > 0 and vs[j - 1] == L.ORTA:          # uzun k/t/d/l'de ("li kuş") dudak u'ya önceden hazırlanır
-			on = maxf(on, minf(BUZ_ON_UZUN * (ts[j] - ts[j - 1]), 0.12))
+			on = maxf(on, minf(BUZ_ON_UZUN * (ts[j] - ts[j - 1]), 0.12) * smoothstep(0.10, 0.18, ts[j] - ts[j - 1]))
 		var bit := _son(ts, j)
 		var m := j + 1
 		while m < ts.size() and ts[m] - bit < BUZ_ARA:
