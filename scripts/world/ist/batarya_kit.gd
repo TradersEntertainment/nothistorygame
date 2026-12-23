@@ -538,15 +538,20 @@ void yer(out vec3 o, out vec3 r, out vec3 n, out float al) {
 	vec4 c, t; vec2 nn, tn;
 	ornek(p, 0.0, w, c, nn);
 	c.rgb *= mix(vec3(0.94), vec3(1.10, 1.09, 1.06), l1);
-	c.rgb = mix(vec3(dot(c.rgb, vec3(0.30, 0.59, 0.11))) * vec3(1.05, 1.0, 0.93), c.rgb, 0.52 + 0.30 * l3);      // soluk, gri toprak
-	float yol = smoothstep(0.06, 0.24, m.g) * (1.0 - smoothstep(0.30, 0.46, m.g));      // çiğnenmiş yol: sıkışmış, tozlu, açık gri
-	yol *= smoothstep(0.30, 0.62, c.a + 0.18 + yol * 0.25);
-	c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.333))) * vec3(1.26, 1.18, 1.05), yol * 0.62); nn *= 1.0 - 0.35 * yol;
 	// toprak yamaları ve setin yamacı
 	float yam = smoothstep(0.90, 0.72, yny.y);
 	ornek(p, 3.0, w, t, tn);
-	float k = smoothstep(0.40, 0.60, max(yam, (l2 - 0.42) * 1.3) + (t.a - c.a) * 0.5);
+	float k = max(smoothstep(0.40, 0.60, yam + (t.a - c.a) * 0.5), 0.55 * smoothstep(0.30, 0.90, l3 * 0.75 + l2 * 0.25 + (t.a - c.a) * 0.4));      // geniş geçiş: puantiye yok
 	c = mix(c, t * vec4(0.98, 0.98, 0.96, 1.0), k); nn = mix(nn, tn * 1.15, k);
+	c.rgb = mix(vec3(dot(c.rgb, vec3(0.30, 0.59, 0.11))) * vec3(1.06, 1.0, 0.91), c.rgb, 0.42 + 0.22 * l3);      // soluk, gri toprak
+	// çiğnenmiş yol: çakılı gömülmüş, tozu sıkışmış, açık gri şerit; iki yanı çiğnenmemiş ve bir ton koyu
+	float yol = smoothstep(0.05, 0.22, m.g) * (1.0 - smoothstep(0.30, 0.46, m.g)) * (1.0 - yam);
+	float yak = smoothstep(0.02, 0.10, textureLod(maske, u, 5.0).g);
+	yol *= smoothstep(0.22, 0.60, 0.42 + (0.5 - c.a) * 0.8 + yol * 0.22);
+	c.rgb *= 0.90 - 0.05 * yak;
+	vec3 toz = textureLod(katman, vec3(p / 2.1, 0.0), 4.0).rgb;
+	toz = mix(vec3(dot(toz, vec3(0.30, 0.59, 0.11))) * vec3(1.08, 1.0, 0.88), toz, 0.45) * (0.84 + 0.40 * c.a);
+	c.rgb = mix(c.rgb, toz * 1.30, yol * 0.80); nn *= 1.0 - 0.55 * yol;
 	// kuru ot, saman: maske + setin sırtı
 	ornek(p, 2.0, 1.0 - w, t, tn);
 	k = smoothstep(0.42, 0.60, max(m.b, smoothstep(0.5, 1.3, yp.y) * (l2 * 1.1 - 0.1)) * 0.95 + (t.a - 0.5) * 0.55);
@@ -597,8 +602,6 @@ static func top_giydir(kizak: Node3D, pivot: Node3D) -> bool:
 		for n in ([s] + s.find_children("*", "MeshInstance3D", true, false)):
 			if n is MeshInstance3D:
 				(n as MeshInstance3D).material_override = malzeme(q[1])
-				if q[1] == "dev_namlu":
-					(n as MeshInstance3D).mesh = _agiz_yuvarla((n as MeshInstance3D).mesh)
 				(n as MeshInstance3D).lod_bias = 24.0      # otomatik ayrıntı düşürme yakında bile namlu dudağını köşeli kırıyordu; uzakta _k1 var
 		(q[0] as Node3D).add_child(s)
 		if k1:
@@ -611,120 +614,6 @@ static func top_giydir(kizak: Node3D, pivot: Node3D) -> bool:
 			mi.visibility_range_begin = UZAK
 			mi.visibility_range_begin_margin = 4.0
 	return true
-
-
-static var _yuvarlak := {}          # ağın kimliği -> ağız halkası sıkılaştırılmış ağ
-
-
-## Dev namlunun ağız halkası 66 kenarlı: oyuncu dibine gelince dudağın sırtı köşeli kırılıyordu. Çevre boyunca giden kenarlar bölünür,
-## ortası yaya oturtulur (dudakta iki kez, bilezikte bir kez). Ölçüt yalnız konuma bakar: iki yanındaki yüz aynı yerde bölünür, çatlak kalmaz.
-static func _agiz_yuvarla(m: Mesh) -> Mesh:
-	if m == null or m.get_surface_count() != 1:
-		return m
-	if not _yuvarlak.has(m.get_rid()):
-		var a := m.surface_get_arrays(0)
-		_vuruk_duzle(a)
-		a = _cevre_bol(_cevre_bol(a, -3.2, 0.5), -4.3, 1.0)
-		var y := ArrayMesh.new()
-		y.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-		y.surface_set_material(0, m.surface_get_material(0))
-		_yuvarlak[m.get_rid()] = [y, m]
-	return _yuvarlak[m.get_rid()][0]
-
-
-## Dudaktaki dört vuruk ikişer köşe noktasının 24-30 mm içeri çekilmesiyle yapılmış: yakından darbe değil kesik köşe okunuyor.
-## O noktalar kendi halkalarının (aynı z'de en çok noktası olan yarıçap) üstüne geri oturur, normalin yana yatan payı silinir.
-static func _vuruk_duzle(a: Array) -> void:
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var say := {}
-	for i in v.size():
-		if v[i].z < -4.39:
-			var an := Vector2i(roundi(v[i].z * 250.0), roundi(Vector2(v[i].x, v[i].y).length() * 500.0))
-			say[an] = int(say.get(an, 0)) + 1
-	for i in v.size():
-		var xy := Vector2(v[i].x, v[i].y)
-		var r := xy.length()
-		if v[i].z >= -4.39 or r < 1.23:
-			continue
-		var kz := roundi(v[i].z * 250.0)
-		var kr := roundi(r * 500.0)
-		var en: int = int(say[Vector2i(kz, kr)]) * 3
-		var hedef := -1
-		for d in range(11, 17):
-			var c: int = int(say.get(Vector2i(kz, kr + d), 0))
-			if c > en:
-				en = c
-				hedef = kr + d
-		if hedef > 0:
-			v[i] = Vector3(xy.x / r * hedef / 500.0, xy.y / r * hedef / 500.0, v[i].z)
-		var rad := Vector3(xy.x / r, xy.y / r, 0.0)
-		var n := rad * nr[i].dot(rad) + Vector3(0, 0, nr[i].z)
-		if n.length() > 0.7:
-			nr[i] = n.normalized()
-	a[Mesh.ARRAY_VERTEX] = v
-	a[Mesh.ARRAY_NORMAL] = nr
-
-
-static func _cevre_bol(a: Array, z_son: float, r_en_az: float) -> Array:
-	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
-	var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
-	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
-	var tg := PackedFloat32Array() if a[Mesh.ARRAY_TANGENT] == null else a[Mesh.ARRAY_TANGENT] as PackedFloat32Array
-	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
-	var yeni := PackedInt32Array()
-	var orta := {}
-	for t in range(0, ix.size(), 3):
-		var k := [ix[t], ix[t + 1], ix[t + 2]]
-		var o := [-1, -1, -1]
-		if v[k[0]].z < z_son + 0.5:
-			for e in 3:
-				var i: int = mini(k[e], k[(e + 1) % 3])
-				var j: int = maxi(k[e], k[(e + 1) % 3])
-				var p := v[i]
-				var q := v[j]
-				var rp := Vector2(p.x, p.y).length()
-				var rq := Vector2(q.x, q.y).length()
-				var boy := Vector2(p.x - q.x, p.y - q.y).length()
-				if absf(p.z - q.z) > 0.004 or absf(rp - rq) > 0.004 or p.z > z_son or q.z > z_son or minf(rp, rq) < r_en_az or boy < 0.03 or boy > 0.2:
-					continue
-				var an := i * 1000003 + j
-				if not orta.has(an):
-					orta[an] = v.size()
-					var xy := Vector2(p.x + q.x, p.y + q.y).normalized() * (rp + rq) * 0.5
-					v.append(Vector3(xy.x, xy.y, (p.z + q.z) * 0.5))
-					nr.append((nr[i] + nr[j]).normalized())
-					uv.append((uv[i] + uv[j]) * 0.5)
-					if not tg.is_empty():
-						var tv := (Vector3(tg[i * 4], tg[i * 4 + 1], tg[i * 4 + 2]) + Vector3(tg[j * 4], tg[j * 4 + 1], tg[j * 4 + 2])).normalized()
-						tg.append_array(PackedFloat32Array([tv.x, tv.y, tv.z, tg[i * 4 + 3]]))
-				o[e] = orta[an]
-		# bölünen kenar sayısına göre 1-4 üçgen (dönüş yönü korunur)
-		var kalan: Array = []
-		for e in 3:
-			kalan.append(k[e])
-			if o[e] >= 0:
-				kalan.append(o[e])
-		if kalan.size() == 6:
-			for u: Array in [[0, 1, 5], [1, 2, 3], [3, 4, 5], [1, 3, 5]]:
-				yeni.append_array(PackedInt32Array([kalan[u[0]], kalan[u[1]], kalan[u[2]]]))
-		else:
-			var b := 0                       # yelpaze bir orta noktadan açılır: düz kenarda sıfır alanlı üçgen çıkmaz
-			for e in kalan.size():
-				if kalan[e] in o:
-					b = e
-					break
-			for e in range(1, kalan.size() - 1):
-				yeni.append_array(PackedInt32Array([kalan[b], kalan[(b + e) % kalan.size()], kalan[(b + e + 1) % kalan.size()]]))
-	var s := []
-	s.resize(Mesh.ARRAY_MAX)
-	s[Mesh.ARRAY_VERTEX] = v
-	s[Mesh.ARRAY_NORMAL] = nr
-	s[Mesh.ARRAY_TEX_UV] = uv
-	if not tg.is_empty():
-		s[Mesh.ARRAY_TANGENT] = tg
-	s[Mesh.ARRAY_INDEX] = yeni
-	return s
 
 
 ## Komşu batarya (siege_field._batteries): iri topta B, küçükte A ve C dönüşümlü
@@ -1129,7 +1018,7 @@ class Kok extends Node3D:
 		var sm := env.sky.sky_material as ProceduralSkyMaterial
 		if sm.sky_cover == null:
 			sm.sky_cover = load(YOL + "bat_bulut.webp")
-		var c := Color(0.10, 0.14, 0.26, 0.30).lerp(Color(0.80, 0.80, 0.80, 0.62), _gun)
+		var c := Color(0.10, 0.14, 0.26, 0.30).lerp(Color(1.0, 0.70, 0.30, 0.60), _gun)
 		sm.sky_cover_modulate = c.lerp(Color(0.62, 0.30, 0.24, 0.80), aksam)
 
 	func kis(oran: float) -> void:
