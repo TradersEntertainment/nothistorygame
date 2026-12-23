@@ -75,6 +75,17 @@ Dört eğik kamera (`bak2.py` `y_yanak1..4`), arka yüzleri mor boyayan denetim:
 
 `buro_model.gd` ve `mekan_model.gd` bu turda değiştirilmedi. `geri` karesindeki koridor hâlâ yalnız deneme projesinin arkasıdır (`koridor.py`); oyundaki koridoru `bureau.gd` kurar.
 
+## Tur 5 (ana oturum birleştirirken baksın)
+| Dosya | Ne değişti | Neden |
+|---|---|---|
+| `assets/shaders/time_window_ofis.gdshader`, `pencere_gok.jpg`, `pencere_deniz.png`, `pencere_cark.png` (yeni) | pencere manzarası baştan: pişmiş gök, üç kademe bulut denizi, tek kahraman ada, bulutlardan çıkan çark, sisli uzak adalar | kullanıcı isteği ("cam manzarası daha iyi yapılabilir"); iki eleştirmen de adaların ve çarkların üst üste bindiğini yazdı |
+| `bulut.py`, `gok.py`, `cark_doku.py` (yeni, `docs/_ajan/blender/buro`) | üç dokunun kaynağı; kendi modelimiz, hazır görsel yok | yeniden üretilebilsin |
+| `scripts/level/bureau.gd` | `OF_YANSI`: parça başına yansıma payı (`yansi_guc`); pencereye üç yeni doku; `NIHAT_OFFICE_POS` (1,54; 0; 4,09) | cila, boya, pirinç ve kumaş birbirinden ayrılsın; Nihat masaya binmesin |
+| `ofis.py`, `ek.py`, `ek3.py`, `bmalz.py`, `desen3.py` | halı petrol ve şarap tonunda, 2 cm kalın; masa önü tek ceviz; lambri saten boya; palto deve tüyü; korniş profilindeki ince şerit yok | masa, halı ve perde aynı kızıl kahveydi |
+| `paket.py`, `kenar.py` | ahşapta kızıl kayma kalktı; kornişte ışık boyuna yumuşar; `agirlik.json` içinde `ton` sözlüğü | kornişteki mavimsi leke |
+
+Kareler deneme projesinde çekildi: Nihat'ın gövdesi `wip/kolel43` dalından, ışığı G36 düzeniyle. `geri` karesindeki koridor yalnız deneme projesinin arkasıdır. Kör setlerdeki çapa kareleri `wip/batarya40` dalından okundu, bu dala konmadı.
+
 ## Eleştirmen turları (kör, üretimde görev almamış iki eleştirmen)
 | Tur | Eleştirmen | oyuncu | giris | pencere | masa | dolap | geri | ort. |
 |---|---|---|---|---|---|---|---|---|

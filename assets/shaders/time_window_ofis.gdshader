@@ -400,7 +400,7 @@ void fragment() {
 	float band = 1.0 - smoothstep(0.0, 0.10, abs(q.x * 0.8 + q.y + 0.1 - ro.x * 0.4));
 	float yg = reflection_strength * (0.5 + fres * 2.0);
 	col = mix(col, col * 0.86, kubbe * min(yg, 1.0));
-	col += vec3(1.0, 0.74, 0.42) * (canak * 0.30 + ampul * 0.6 + hale * 0.085) * yg + glass_tint.rgb * band * 0.05 * yg;
+	col += vec3(1.0, 0.74, 0.42) * (canak * 0.30 + ampul * 0.5 + hale * 0.030) * yg + glass_tint.rgb * band * 0.05 * yg;
 
 	col *= 1.0 - vig * vignette_strength;
 	ALBEDO = max(col, vec3(0.0));
