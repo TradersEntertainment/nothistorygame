@@ -4121,5 +4121,101 @@
    "sag": true,
    "sol": true
   }
+ },
+ "biz_mizrakci2": {
+  "dosya": "res://assets/models/g/kadro/biz_mizrakci2.glb",
+  "rol": "asker",
+  "tarif": "a Byzantine infantry spearman defending Constantinople in 1453: kettle hat, mail coif and mail sleeves, mustard padded gambeson, leather belt, trousers and boots",
+  "ucgen": 8693,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1773600,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_okcu2": {
+  "dosya": "res://assets/models/g/kadro/biz_okcu2.glb",
+  "rol": "asker",
+  "tarif": "a Byzantine archer in 1453: simple iron helmet with mail aventail, faded blue padded gambeson, leather bracer, belt quiver",
+  "ucgen": 8316,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1769712,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "biz_muhafiz2": {
+  "dosya": "res://assets/models/g/kadro/biz_muhafiz2.glb",
+  "rol": "asker",
+  "tarif": "a Byzantine palace guard in 1453: tall pointed helmet with mail aventail, lamellar cuirass over a crimson tunic with a gold hem, high boots",
+  "ucgen": 8832,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1849416,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "osm_okcu": {
+  "dosya": "res://assets/models/g/kadro/osm_okcu.glb",
+  "rol": "asker",
+  "tarif": "an Ottoman archer in 1453: white turban over a red cap, madder red kaftan with a yellow sash, blue shalwar, yellow boots, quiver and sabre at the belt",
+  "ucgen": 8560,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1817128,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
  }
 }

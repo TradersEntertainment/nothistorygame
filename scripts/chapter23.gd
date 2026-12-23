@@ -116,10 +116,10 @@ func _build() -> void:
 	# saray erkânı; mangala masasının önü boş
 	var k := 0
 	for x: float in [0.4, 2.2, 4.0, 5.8, 7.6]:
-		Garrison.man(self, c + Vector3(x, 0, -4.9), 0.0, 230 + k, "spear_shield")
+		Garrison.man(self, c + Vector3(x, 0, -4.9), 0.0, 230 + k, "spear_shield", "", ["biz_muhafiz2", "biz_muhafiz"][k % 2])
 		k += 1
 	for x: float in [2.4, 4.2, 6.0, 7.8]:
-		Garrison.man(self, c + Vector3(x, 0, 5.3), PI, 230 + k, "spear_shield")
+		Garrison.man(self, c + Vector3(x, 0, 5.3), PI, 230 + k, "spear_shield", "", ["biz_muhafiz2", "biz_muhafiz"][k % 2])
 		k += 1
 	for i in 5:
 		var cx := Person.new({"coat": [Color("5a3a6a"), Color("2a4a6a"), Color("6a2a2a"), Color("4a5a3a"), Color("6a5a3a")][i],

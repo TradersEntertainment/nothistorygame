@@ -2271,8 +2271,8 @@ func _build_palace() -> void:
 	_k.add_child(l)
 	if BizansIc.salon_var():
 		for k in 2:      # KARAR 12: kapının iki yanında birer nöbetçi, sokağa bakar: biri mızraklı, biri mızraklı ve kalkanlı muhafız
-			var n := Garrison.man(_k, c + Vector3(12.15, 0, -2.15 + k * 4.3), PI / 2.0 + (0.10 - k * 0.24), 2301 + k * 3, ["spear", "spear_shield"][k])
-			n.set_meta("gderi_tip", ["biz_mizrakci", "biz_muhafiz"][k])
+			var n := Garrison.man(_k, c + Vector3(12.15, 0, -2.15 + k * 4.3), PI / 2.0 + (0.10 - k * 0.24), 2301 + k * 3, ["spear", "spear_shield"][k], "",
+				["biz_muhafiz2", "biz_muhafiz"][k])
 			n.remove_meta("no_talk")
 	BizansIc.huzur(_k, ilk, c)      # F2: cephe, revak, döşeme (yalnız görünüş; çarpışma ve kişiler yukarıdaki)
 

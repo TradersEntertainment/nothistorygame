@@ -88,8 +88,9 @@ const TIP := {
 	# kadro8: Bizans sivillerinde çeşit (aynı karede özdeş kopya olmasın: 26 esir kafilesi, 31o kuyruğu, 44b komşular)
 	"biz_erkek": ["biz_erkek", "biz_erkek3", "biz_erkek4"], "biz_kadin": ["biz_kadin", "biz_kadin2", "biz_kadin3"],
 	"biz_kukuleta": ["biz_erkek2"], "biz_cocuk": ["biz_cocuk"], "madenci": ["novo_madenci"],
-	"biz_asker": ["biz_mizrakci", "biz_mizrakci", "biz_muhafiz"], "biz_mizrakci": ["biz_mizrakci"],
-	"biz_okcu": ["biz_okcu"], "biz_muhafiz": ["biz_muhafiz"], "biz_papaz": ["biz_papaz"], "biz_kesis": ["biz_kesis"],
+	"biz_asker": ["biz_mizrakci", "biz_mizrakci2", "biz_mizrakci", "biz_mizrakci2", "biz_muhafiz", "biz_muhafiz2"],
+	"biz_mizrakci": ["biz_mizrakci", "biz_mizrakci2"],
+	"biz_okcu": ["biz_okcu", "biz_okcu2"], "biz_muhafiz": ["biz_muhafiz2", "biz_muhafiz"], "biz_papaz": ["biz_papaz"], "biz_kesis": ["biz_kesis"],
 	"biz_balikci": ["balikci"], "hamal": ["hamal"], "biz_isci": ["hamal", "biz_erkek"],
 	# 1453 Latin
 	"ceneviz_asker": ["ceneviz_asker"], "ceneviz_tuccar": ["ceneviz_tuccar"], "venedik_denizci": ["venedik_denizci"],
@@ -123,11 +124,11 @@ const YUZ := {
 ## Genel tipler: başlık → aday modeller (kişinin tohumuyla deterministik seçim). Yalnız 1453 askerî/din başlıkları:
 ## başlıksız ya da sarıklı sivil hangi dönemden/taraftan olduğu kişinin kendisinden okunamadığı için tip metası ister.
 const SOLDIER_SAPKA := {
-	"bork": ["asker_yeniceri"], "azap": ["azap"], "turban": ["osm_sarikli_er", "azap"], "helmet": ["sipahi"], "helm": ["biz_mizrakci"],
+	"bork": ["asker_yeniceri"], "azap": ["azap"], "turban": ["osm_sarikli_er", "azap"], "helmet": ["sipahi"], "helm": ["biz_mizrakci", "biz_mizrakci2"],
 }
 const PERSON_SAPKA := {
 	"bork": ["asker_yeniceri"], "azap": ["azap"], "helmet": ["sipahi"], "cicak": ["sipahi"],
-	"helm": ["biz_mizrakci", "biz_mizrakci", "biz_muhafiz"], "priest": ["biz_papaz"],
+	"helm": ["biz_mizrakci", "biz_mizrakci2", "biz_mizrakci", "biz_mizrakci2", "biz_muhafiz", "biz_muhafiz2"], "priest": ["biz_papaz"],
 }
 ## Çocuk boyunda kurulan kişiye yalnız bu modeller giyer (çocuk modelleri; genel "çocuk → model yok" kuralının istisnası)
 const COCUK_MODEL := ["biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk", "vlad_cocuk", "s1977_cocuk"]
@@ -145,6 +146,14 @@ const YENISI := {"rehber_2187": "rehber_2187b", "sehzade": "sehzade2", "azap": "
 	"nihat": "nihat2",
 	# Fable 7 Ara (oran denetimi): Halil'in elleri uzun, düz, tahta gibi ve açık renkti (parmak nakli tutmamıştı) → yeni üretim
 	"halil": "halil2"}
+
+
+## F2 (sahibi, 24 Aralık: "mızraklı okçu vs direkt hazır üret"): Tripo'dan dört yeni asker. Yüz kemikleri yok, ağızları oynamaz:
+## konuşan kişiye (spk) giydirilmez (_sec süzer).
+const YUZSUZ := ["biz_mizrakci2", "biz_okcu2", "biz_muhafiz2", "osm_okcu"]
+## Eline yay verilen figüran okçu modelini giyer (sadaklı); eskiden mızraklı ya da azap gövdesiyle ok atıyordu
+const OKCU := {"biz_mizrakci": ["biz_okcu", "biz_okcu2"], "biz_mizrakci2": ["biz_okcu", "biz_okcu2"], "azap": ["osm_okcu"],
+	"azap2": ["osm_okcu"], "osm_sarikli_er": ["osm_okcu"]}
 
 
 ## Yeniden üretilen modelin yenisi (yoksa "")
@@ -184,7 +193,15 @@ static func coz(n: Node3D) -> Array:
 		return ["", "child (%s)" % c[1], false]
 	if c.size() < 3:
 		c.append(false)
+	if bool(c[2]) and OKCU.has(str(c[0])) and not n.has_meta("gderi_model") and n.find_child("Bow", true, false):
+		var ok := _sec(n, OKCU[c[0]])
+		if ok != "" and not (ok in YUZSUZ and _konusan(n)):
+			c = [ok, "%s, yaylı" % c[1], true]
 	return c
+
+
+static func _konusan(n: Node3D) -> bool:
+	return n.has_meta("spk") and str(n.get_meta("spk")) != ""
 
 
 static func _coz(n: Node3D) -> Array:
@@ -331,6 +348,10 @@ static func _sec(n: Node3D, adaylar: Array) -> String:
 		var g := guncel(str(a))
 		if var_mi(g):
 			var_olan.append(g)
+	if _konusan(n):
+		var yuzlu := var_olan.filter(func(a): return not a in YUZSUZ)
+		if not yuzlu.is_empty():
+			var_olan = yuzlu
 	if var_olan.is_empty():
 		return ""
 	return var_olan[tohum(n) % var_olan.size()]
