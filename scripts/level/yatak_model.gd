@@ -7,8 +7,7 @@ const ODA_KATMAN := 1 << 18      # odanın pişmiş ışığı: ay lambası yaln
 const SOKAK_Y := -4.72           # ikinci kat
 
 const CAM := """shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never;
-uniform sampler2D ekran : hint_screen_texture, filter_linear_mipmap, repeat_disable;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 vec3 damla(vec2 uv, float t, float ol) {          // akan damla + izi (n.xy, m)
 	vec2 g = vec2(6.0, 1.2) * ol;
@@ -40,12 +39,13 @@ void fragment() {
 	// Damla ekranda iki pikselden küçükken tek tek parlak noktaya dönüyordu: uzaklaştıkça söner
 	float px = max(length(dFdx(uv)), length(dFdy(uv)));
 	vec3 a = (damla(uv, TIME, 1.0) + damla(uv + 3.7, TIME * 1.3, 1.7)) * smoothstep(0.012, 0.005, px) + nokta(uv, 8.0) * 0.8 * smoothstep(0.010, 0.004, px) + nokta(uv + 1.3, 15.0) * 0.6 * smoothstep(0.006, 0.0025, px);
-	vec2 su = SCREEN_UV + a.xy * vec2(-0.020, 0.030);
+	// Ekran dokusu okunmaz (Compatibility'de ikinci kez tonlanıyor, gök camın arkasında lacivert, açık kanatta siyah kalıyordu): ince saydam cam
 	float bugu = smoothstep(0.55, 1.0, UV.y) * 0.5 + 0.12;
-	vec3 c = textureLod(ekran, su, (1.0 - clamp(a.z, 0.0, 1.0)) * bugu * 1.6).rgb;
-	// Compatibility'de okunan ekran, ikinci tonlamadan sonra camın arkasını koyultur; ölçülen fark sabit bir çarpandır (camsız kareyle aynı bölge)
-	c *= 3.5;
-	c += vec3(0.020, 0.026, 0.040) * bugu + vec3(0.05, 0.045, 0.04) * clamp(a.z, 0.0, 1.0) * max(0.0, -a.y);
+	vec2 ke = min(UV, 1.0 - UV) * vec2(0.36, 0.83);
+	float m = clamp(a.z, 0.0, 1.0) * smoothstep(0.004, 0.016, min(ke.x, ke.y));      // fitile değen damla siyah benek gibi duruyordu
+	vec3 dr = mix(vec3(0.010, 0.014, 0.026), vec3(0.17, 0.14, 0.11), smoothstep(-0.22, 0.32, -a.y));      // damla mercek gibi ters çevirir: üstü karanlık, altı sokak
+	vec3 c = mix(vec3(0.034, 0.042, 0.060), dr, m);
+	ALPHA = mix(0.05 + 0.16 * bugu, 0.62, m);
 	ALBEDO = c;
 }
 """
@@ -62,17 +62,17 @@ void fragment() {
 	vec2 p = d.xz / (max(d.y, 0.0) + 0.42) * 3.4 + vec2(TIME * 0.006, 0.0);
 	p += 0.35 * vec2(g(p * 1.7 + 5.0), g(p * 1.7 + 11.0));
 	float b = g(p) * 0.50 + g(p * 2.2 + 3.7) * 0.27 + g(p * 4.6 + 9.1) * 0.15 + g(p * 9.7 + 1.3) * 0.08;
-	float bulut = smoothstep(0.42, 0.72, b);
+	float bulut = smoothstep(0.36, 0.62, b);
 	float ay = max(dot(d, normalize(vec3(-0.65, 3.1, -4.2))), 0.0);
-	vec3 c = mix(vec3(0.085, 0.066, 0.072), vec3(0.013, 0.021, 0.050), smoothstep(-0.02, 0.45, d.y));
+	vec3 c = mix(vec3(0.230, 0.170, 0.165), vec3(0.082, 0.120, 0.205), smoothstep(-0.02, 0.45, d.y));
 	// bulutun ay gören kenarı ışır, ortası gölgede kalır
-	float kenar = bulut * (1.0 - smoothstep(0.60, 0.86, b));
-	vec3 bl = mix(vec3(0.026, 0.034, 0.062), vec3(0.085, 0.105, 0.160), kenar * (0.45 + 0.55 * ay));
-	c = mix(c, bl + vec3(0.040, 0.022, 0.010) * (1.0 - smoothstep(0.0, 0.40, d.y)), bulut * 0.85);
+	float kenar = bulut * (1.0 - smoothstep(0.50, 0.80, b));
+	vec3 bl = mix(vec3(0.150, 0.180, 0.250), vec3(0.460, 0.520, 0.650), kenar * (0.45 + 0.55 * ay));
+	c = mix(c, bl + vec3(0.110, 0.058, 0.024) * (1.0 - smoothstep(0.0, 0.40, d.y)), bulut * 0.85);
 	vec2 q = d.xz / (d.y + 1.2) * 150.0;
 	vec2 iq = floor(q);
 	float yl = step(0.985, h(iq)) * smoothstep(0.22, 0.02, length(fract(q) - 0.5 - (vec2(h(iq + 3.1), h(iq + 7.7)) - 0.5) * 0.5));
-	c += vec3(0.55, 0.65, 0.85) * yl * h(iq + 1.9) * (1.0 - bulut) * smoothstep(0.10, 0.40, d.y);
+	c += vec3(1.3, 1.5, 1.9) * yl * h(iq + 1.9) * (1.0 - bulut) * smoothstep(0.10, 0.40, d.y);
 	c += vec3(0.10, 0.12, 0.17) * pow(ay, 60.0) + vec3(0.9, 0.95, 1.05) * smoothstep(0.99985, 0.99990, ay) * (1.0 - 0.6 * bulut);
 	ALBEDO = c;
 }
@@ -98,35 +98,42 @@ void fragment() {
 	vec3 r = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, n0), 0.0)).xyz);
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(n0, 0.0)).xyz);
-	vec3 s = min(pano(r, 0.6), vec3(3.0)) * f;
+	vec3 s = min(pano(r, 1.2), vec3(0.9)) * f;
 	vec3 l = normalize(telefon_yer - dn);
-	s += telefon * (pow(max(dot(n, normalize(l + v)), 0.0), 90.0) * 5.0 + 0.55 * pow(1.0 - nv, 3.0));
+	s += telefon * (pow(max(dot(n, normalize(l + v)), 0.0), 90.0) * 5.0 + 0.22 * pow(1.0 - nv, 3.0));
 	// suyun içinden geçen ışık ters döner: karşı yanın görüntüsü, kenarda koyu halka
 	vec3 k = refract(-v, n, 0.75);
-	vec3 ic = pano(normalize(vec3(-k.x, k.y, -k.z)), 3.0) * 0.10 + telefon * 0.16 * max(dot(-n, l), 0.0);
-	float koyu = mix(0.05 + 0.50 * pow(1.0 - nv, 2.5), 0.16 + 0.42 * pow(1.0 - nv, 1.6), su);
+	vec3 ic = min(pano(normalize(vec3(-k.x, k.y, -k.z)), 4.0), vec3(0.6)) * 0.045 + telefon * 0.10 * max(dot(-n, l), 0.0);
+	float koyu = mix(0.05 + 0.50 * pow(1.0 - nv, 2.5), 0.10 + 0.40 * pow(1.0 - nv, 1.8), su);
 	ALBEDO = s + ic * su * (FRONT_FACING ? 1.0 : 0.0);
 	ALPHA = FRONT_FACING ? koyu : koyu * 0.45;
 }
 """
 
 
-## Odanın renk tablosu (sRGB, 24³): en koyu uç siyaha ezilmez, ay mavisine yaslanır; parlak ve sıcak yer (sodyum lekesi) somona kaymaz,
+## Odanın renk tablosu (sRGB, 32³): en koyu uç siyaha ezilmez, ay mavisine yaslanır; parlak ve sıcak yer (sodyum lekesi) somona kaymaz,
 ## dar turuncuda kalır. Orta tonlar ve soğuk renkler olduğu gibi geçer.
 static func _ton() -> ImageTexture3D:
-	var n := 24
+	var n := 32
+	var ORTA := float(OS.get_environment("YORTA")) if OS.has_environment("YORTA") else 0.86
+	var SOGUK := float(OS.get_environment("YSOGUK")) if OS.has_environment("YSOGUK") else 0.28
 	var k: Array[Image] = []
 	for bi in n:
 		var im := Image.create(n, n, false, Image.FORMAT_RGB8)
 		for gi in n:
 			for ri in n:
 				var c := Vector3(ri, gi, bi) / float(n - 1)
+				# göz karanlığa alışmış: orta tonlar açılır, koyu uç yerinde kalır (geçişler durur, oda çamurlaşmaz)
+				c = Vector3(pow(c.x, ORTA), pow(c.y, ORTA), pow(c.z, ORTA))
+				# ay ışığı boyayı ve kumaşı tek renge (kraliyet mavisi) boyuyordu: soğuk tonların doygunluğu kısılır
+				var ys := c.dot(Vector3(0.2126, 0.7152, 0.0722))
+				c = Vector3.ONE * ys + (c - Vector3.ONE * ys) * (1.0 - SOGUK * smoothstep(0.0, 0.16, c.z - c.x))
 				var u := maxf(c.x, maxf(c.y, c.z))
 				var w := smoothstep(0.40, 0.70, u) * smoothstep(0.10, 0.34, c.x - c.z) * smoothstep(-0.02, 0.10, c.x - c.y)
 				var y := c.dot(Vector3(0.2126, 0.7152, 0.0722))
 				c = Vector3.ONE * y + (c - Vector3.ONE * y) * (1.0 + 0.32 * w)
 				c.z *= 1.0 - 0.18 * w
-				var a := Vector3(0.032, 0.040, 0.060) * (1.0 - smoothstep(0.0, 0.24, u))
+				var a := Vector3(0.022, 0.029, 0.044) * (1.0 - smoothstep(0.0, 0.24, u))
 				c = c.clamp(Vector3.ZERO, Vector3.ONE)
 				c = c * (Vector3.ONE - a) + a
 				im.set_pixel(ri, gi, Color(c.x, c.y, c.z))
@@ -197,7 +204,10 @@ static func giydir(b: Bedroom) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Y_" + ad
 		mi.mesh = MM.ag("yatak", ad)
-		mi.material_override = MM.ic_malzeme("yatak", ad, sec)
+		# Mat boya ve kumaş panoramayı ancak belli belirsiz taşır: duvarda kaynağı görünmeyen parıltı, ceketin eteğinde beyaz pus kalıyordu
+		var sk := sec.duplicate()
+		sk["yansi_guc"] = isik * float({"oda": 0.35, "ortu": 0.45, "mob": 0.75}.get(ad, 1.0))
+		mi.material_override = MM.ic_malzeme("yatak", ad, sk)
 		mi.layers = ODA_KATMAN
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.add_child(mi)

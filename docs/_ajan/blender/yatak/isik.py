@@ -20,6 +20,8 @@ def isiklar(sc):
     # lambanın önündeki tabela kenarı: ışık pencerenin üst üçte birine çıkmaz; tavandaki leke küçülür, uzaktaki kenarı yumuşar (ay ve gök bunun üstünden geçer)
     me = bpy.data.meshes.new("tabela"); me.from_pydata([C4@Vector(v) for v in ((-1.10, 0.945, -3.2), (-0.30, 0.930, -3.2), (-0.30, 1.35, -3.2), (-1.10, 1.35, -3.2))], [], [(0, 1, 2, 3)]); sc.collection.objects.link(bpy.data.objects.new("tabela", me))
     if not PANO: l('POINT', (-0.60, 0.555, -1.545), (0, 0, 0), 0.028, "ff2418", shadow_soft_size=0.03)
+    # yatağın beyaz çarşafından komodinin yan yüzüne sekme: aradaki 12 cm'lik boşlukta ışık yolu örnek bulamıyor, yüz zifiri kalıyordu
+    if not PANO: l('AREA', (-0.762, 0.445, -1.40), (-0.66, 0.36, -1.47), G_("GSEK", .008), "8ea2cc", shape='RECTANGLE', size=0.40, size_y=0.08, spread=math.radians(170))
 def kabuk(sc):
     """dış örtü: duvar-tavan-döşeme aralıklarından ay sızmasın (yalnız pencere açık)"""
     m = bpy.data.materials.new("kabuk"); m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.02, 0.02, 0.02, 1)

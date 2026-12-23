@@ -152,10 +152,10 @@ def yatak_():
         [ayak(s*.535, -1.03, .985) for s in (-1, 1)]; [ayak(s*.518, 1.012, .485, False) for s in (-1, 1)]; kemer(1.03, .925, .985, .050, .034, -1.03); kemer(1.03, .565, .625, 0., .030, -1.03); [K((.050, .325, .017), (-.44+i*.11, .775, -1.03), MES, pah=.006, eksen=1) for i in range(9)]
         kemer(1.03, .455, .490, .012, .036, 1.025); levha_delik(1.03, .345, [(-.475, -.02, -.125, .125), (.02, .475, -.125, .125)], .010, MES, pah=.003, arka=.026, p=(0, .285, 1.038))
         [gobek(.44, .235, MES, yuk=.008, egim=.030, p=(s*.2475, .285, 1.028)) for s in (-1, 1)]; K((1.05, .03, 1.98), (0, .32, 0), KOY, pah=.004)
-        grup("ortu"); NEV = kms("cfc9ba", tuy=.08, kir=.7); CAR = kms("d8d3c7", tuy=.08, dikis="b9b3a4", kir=.55); bat = np.load(SIM+"battaniye.npz")["kenar"] if var("battaniye") else (-.68, .82, -.40, 1.28)
+        grup("ortu"); NEV = kms("cfc9ba", tuy=.08, kir=.32); CAR = kms("d8d3c7", tuy=.08, dikis="b9b3a4", kir=.55); bat = np.load(SIM+"battaniye.npz")["kenar"] if var("battaniye") else (-.68, .82, -.40, 1.28)
         YOR = kms("2f4c76", "7d95b6", 1, .150, .26, kenar=(*[float(q) for q in bat], .034), dikis="9fb2cc", h3="c9b27a", tuy=.20); YAS = kms("d6d0c4", "9fb0c6", 1, .052, .20, kenar=(-9., .36, -9., 9., .040), dikis="8f9fb5", tuy=.08)
         def buz(c):      # şilte: gergin ama yaşanmış çarşaf
-            kr = sum(yk/math.cosh((-(c.x-x0)*dz_+(c.z-z0)*dx_)/math.hypot(dx_, dz_)/en)**2*max(0., min(1., 1.25-abs(((c.x-x0)*dx_+(c.z-z0)*dz_)/(dx_*dx_+dz_*dz_)-.5)*2)) for x0, z0, dx_, dz_, yk, en in ((.48, -.50, -.62, .20, .0070, .020), (.50, -.36, -.55, -.06, .0060, .017), (.46, -.62, -.40, .30, .0050, .015), (-.10, -.42, .34, .16, .0050, .018), (.30, -.86, -.10, .42, .0050, .016), (.50, -.20, -.70, -.16, .0065, .021))) if c.y > 0 else 0.; n1 = noise.noise(Vector((c.x*3.1+c.z*1.7, c.z*5.2-c.x*2., 1.))); n2 = noise.noise(Vector((c.x*9., c.z*13., 4.))); up = 1. if c.y > 0 else .25; r = abs(noise.noise(Vector((c.x*4.+c.z*3., c.z*3.-c.x*2., 7.)))); return (c.x*(1+.004*n1), c.y+kr+up*(.006*n1+.0025*n2-.010*max(0., .10-r)*4), c.z*(1+.003*n2))
+            kr = sum(yk/math.cosh((-(c.x-x0)*dz_+(c.z-z0)*dx_)/math.hypot(dx_, dz_)/(en*1.40))**2*max(0., min(1., 1.25-abs(((c.x-x0)*dx_+(c.z-z0)*dz_)/(dx_*dx_+dz_*dz_)-.5)*2)) for x0, z0, dx_, dz_, yk, en in ((.48, -.50, -.62, .20, .0070, .020), (.50, -.36, -.55, -.06, .0060, .017), (.46, -.62, -.40, .30, .0050, .015), (-.10, -.42, .34, .16, .0050, .018), (.30, -.86, -.10, .42, .0050, .016), (.50, -.20, -.70, -.16, .0065, .021))) if c.y > 0 else 0.; n1 = noise.noise(Vector((c.x*3.1+c.z*1.7, c.z*5.2-c.x*2., 1.))); n2 = noise.noise(Vector((c.x*9., c.z*13., 4.))); up = 1. if c.y > 0 else .25; r = abs(noise.noise(Vector((c.x*4.+c.z*3., c.z*3.-c.x*2., 7.)))); return (c.x*(1+.004*n1), c.y+kr+up*(.006*n1+.0025*n2-.010*max(0., .10-r)*4), c.z*(1+.003*n2))
         with yog(.8): sl = yumru((1.02, .19, 1.99), (14, 14, 14), NEV, (0, .425, -.005), n=64, f=lambda c: buz(c), eksen=0)
         bm = bmesh.new(); bm.from_mesh(sl.data); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.y < -.8 or (f.normal.y > .8 and f.calc_center_median().z > .02 and abs(f.calc_center_median().x) < .47)], context='FACES'); bm.to_mesh(sl.data); bm.free()
         if var("battaniye"):
@@ -166,7 +166,7 @@ def yatak_():
 def ic_yastik_():
     if not var("yastik_ic"): return
     grup("ortu")
-    with ic((-1.32, 0, -.72)): V, F, L, d = oku("yastik_ic"); agdan(V, F, kms("e4dfd2", tuy=.06), L, ad="yastik_ic", uv=np.asarray(L)[:, (0, 2)])
+    with ic((-1.32, 0, -.72)): V, F, L, d = oku("yastik_ic"); agdan(V, [f[::-1] for f in F], kms("efeadd", tuy=.06), L, ad="yastik_ic", uv=np.asarray(L)[:, (0, 2)])
 def komodin_():
     grup("mob")
     with ic((-.45, 0, -1.5)):
@@ -279,7 +279,7 @@ def masa_():
             with ic((0, .0165, -.110), (-24, 0, 0)):
                 levha([(x, y*.96+.111) for x, y in KP], .0062, (0, 0, 0), GR, pah=.0024, eksen=0); K((.318, .202, .0016), (0, .113, .0030), dz("14161c", .30, gur=.02), pah=.0006, seg=1)
             [torna([(0, -.030), (.0055, -.030), (.0055, .030), (0, .030)], (s*.115, .0155, -.111), SYH, (0, 0, 90), 16) for s in (-1, 1)]
-        with ic((.16, .750, -.40)):      # masa lambası (kapalı)
+        with ic((.10, .750, -.40), (0, 60, 0)):      # masa lambası (kapalı); başı duvara yakın: gölgesi duvarda kopuk bir leke gibi kalmaz
             KR_ = dz("7a1f1c", .34, gur=.05); torna([(0, 0), (.074, 0), (.078, .003), (.079, .009), (.072, .018), (.030, .026), (.014, .030), (.012, .040), (0, .041)], (0,0,0), KR_, n=44); q = [(0, .036, 0), (-.03, .23, .03), (-.13, .42, .16)]; [boru([a, b], .0068, KROM, 12, False) for a, b in zip(q, q[1:])]; kure(.0135, q[1], SYH); kure(.0135, q[2], SYH)
             with ic(q[2], (38, -35, 0)): torna([(.021, .034), (.026, .030), (.034, .004), (.052, -.040), (.075, -.085), (.0775, -.0855), (.0775, -.083), (.055, -.037), (.037, .006), (.029, .033), (.021, .038)], (0, -.01, 0), KR_, n=44, kapali=True); torna([(0, .042), (.018, .040), (.022, .032), (.022, .020)], (0, -.01, 0), KR_, n=28); kure(.022, (0, -.055, 0), dz("d8d8d0", .2, gur=.02))
         boru([(.195, .756, -.45), (.26, .7545, -.47), (.292, .745, -.47), (.301, .70, -.47), (.300, .30, -.46), (.296, .008, -.44)], .0033, SYH, 8)
@@ -311,17 +311,17 @@ def sandalye_():
 def ceket_():
     """arkalığa giydirilmiş takım ceketi (benzetim), astarı, devrik yakası ve altından geçen kravat"""
     if not var("ceket"): return
-    grup("ortu"); CK = kms("39435a", "66728c", 1, .030, .085, tuy=.10); AST = dz("7a2f3b", .60, gur=.10); V, F, L, d = oku("ceket"); kumas_ekle(V, F, L, CK, kal=.0045, ic=AST, ad="ceket", eks=(0, 1))
+    grup("ortu"); CK = kms("57514c", "857d72", 1, .034, .070, tuy=.10); CKD = kms("57514c", tuy=.10); AST = dz("7a2f3b", .60, gur=.10); V, F, L, d = oku("ceket"); kumas_ekle(V, F, L, CK, kal=.0045, ic=AST, ad="ceket", eks=(0, 1))
     for ad, s in (("kol_sag", 1), ("kol_sol", -1)):
         if not var(ad): continue
         V, F, L, d = oku(ad); n, m = int(d["n"]), int(d["m"]); G = np.asarray(V).reshape(m+1, n+1, 3); N_ = nrm(V, F).reshape(m+1, n+1, 3); kumas_ekle(V, F, L, CK, kal=.0040, ic=AST, serit=5, ad="kol", eks=(0, 1), ters=bool((N_*(G-G.mean(1)[:, None])).sum() < 0))
         i = int(n*.60); c = G.mean(1)
         for k in range(4): j = m-3-k*2; p = G[j, i]; y = p-c[j]; y /= np.linalg.norm(y); q = Vector(y).to_track_quat('Y', 'X').to_euler('YXZ'); torna([(0, 0), (.0070, 0), (.0078, .0012), (.0072, .0026), (.0050, .0022), (0, .0020)], tuple(p+y*.0025), dz("15161a", .35), tuple(math.degrees(a) for a in (q.x, q.y, q.z)), 16)
-    if var("yaka"): V, F, L, d = oku("yaka"); kumas_ekle(V, F, L, CK, kal=.0045, ad="yaka", eks=(0, 1))
+    if var("yaka"): V, F, L, d = oku("yaka"); kumas_ekle(V, F, L, CKD, kal=.0045, ad="yaka", eks=(0, 1))
     K((.052, .020, .0010), (0, .944, -.2405), dz("d9cfae", .8), (-8, 0, 0), pah=.0003, seg=1)
     KR = kms("8a2029", "d0a850", 3, .046, .15, tuy=.05, puruz=.66)
     for ad in ("kravat",):
-        if var(ad): V, F, L, d = oku(ad); kumas_ekle(V, F, L, KR, kal=.0032, serit=2, ad=ad, eks=(0, 1))
+        if var(ad): V, F, L, d = oku(ad); kumas_ekle(V, F, L, KR, kal=.0032, serit=2, ad=ad, eks=(0, 1), ters=True)
 def zeka_kupu(p):
     R6 = {(0, 1): "c9a21c", (0, -1): "d8d8d4", (1, 1): "b02a1c", (1, -1): "c8641c", (2, 1): "1e4f9a", (2, -1): "1f7a3a"}; rn = random.Random(4); a = .019; hh = list(R6.values())
     with ic(p):
@@ -451,16 +451,11 @@ def yer_():
             [bm.faces.new((Hh[q][k], Hh[(q+1) % n][k], Hh[(q+1) % n][(k+1) % m], Hh[q][(k+1) % m])) for q in range(n) for k in range(m)]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces); ekle(bm, SP, eksen=0, ad="orgu")
         [boru([(math.cos(a)*(.163+.032*math.sin(t*1.45)), .01+t*.415, math.sin(a)*(.163+.032*math.sin(t*1.45))) for t in (0, .33, .66, 1.)], .0062, SP, 8, True, 3) for a in [TAU*(i+.5)/20 for i in range(20)]]; simit(.1945, .0125, (0, .4275, 0), SP, n=64, m=10); torna([(0, .012), (.152, .012), (.186, .40), (.180, .40), (0, .30)], (0,0,0), SYM, n=36)
         grup("ortu")
-        for ad, m_, ek in (("havlu", kms("8f4a32", "d9c6a4", 4, .37, .13, tuy=.22), {}), ("tisort", kms("aeb6bf", tuy=.10), {}), ("gomlek", kms("c9cdd2", "4a6a94", 2, .034, .22, tuy=.06), {})):
-            if var(ad): V, F, L, d = oku(ad); kumas_ekle(V, F, L, m_, kal=.0045 if ad == "havlu" else .0026, ad=ad)
-        if var("tisort"):      # yaka ribanası ve kol ağzı: kenar boyunca dolgun şerit
-            V, F, L, d = oku("tisort"); RB = kms("4a5d78", tuy=.10); E = kenarlar(F)
-            for sec in (lambda l: abs(l[0]) < .0855 and l[2] < -.255, lambda l: l[0] > .30 and l[2] < -.012 and l[0]*.77+l[2]*-.64 > .305, lambda l: l[0] < -.30 and l[2] < -.012 and -l[0]*.77+l[2]*-.64 > .305):
-                k = {a: b for a, b in E if sec(L[a]) and sec(L[b])}; bas = [a for a in k if a not in k.values()]
-                if bas:
-                    z_ = [bas[0]]
-                    while z_[-1] in k and len(z_) < 200: z_.append(k[z_[-1]])
-                    if len(z_) > 3: boru([tuple(V[i]) for i in z_], .0052, RB, 7, True, 1)
+        TS = kms("b7b1a4", tuy=.12); RB = kms("8d3f34", tuy=.12)      # gömlek altta, havlu ağızdan sarkar, tişört üstte (camasir.py)
+        for ad, m_, k_ in (("cam_gomlek", kms("3d5570", "93a7bd", 1, .036, .16, tuy=.08), dict(serit=1)), ("cam_havlu", kms("9a5233", "dccbab", 4, .37, .15, tuy=.26, dikis="7d3f26"), dict(kal=.0056, serit=9, pay=lambda l: dikis_pay(min(.150-abs(l[0]), .275-l[2]), .012, .0012))), ("cam_tisort", TS, dict(serit=2))):
+            if var(ad): V, F, L, d = oku(ad); kumas_ekle(V, F, L, m_, **{"kal": .003, "ad": ad, **k_})
+        if var("cam_tisort"):
+            boru([tuple(q) for q in np.load(SIM+"cam_yaka.npy")], .0058, RB, 8, False, 1, kapali=True); S_ = np.load(SIM+"cam_kol.npy"); loft(S_[:-6], TS); loft(S_[-7:], RB)
     corap_((.745, 0, -1.155), (0, 25, 0), "7a8590", "a03a2c"); corap_((.94, 0, -.985), (0, -70, 0), "7a8590", "a03a2c", 2.1, -1.)
     grup("esya"); ayakkabi_((-.105, 0, 1.625), (0, 187, 0), 1); ayakkabi_((-.232, 0, 1.635), (0, 172, 0), -1); evrak_((.215, 0, 1.700), (-9, 180, 0))
     with ic((-.75, 0, .55), (0, 20, 0)): terlik_()

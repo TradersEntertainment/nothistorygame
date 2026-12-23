@@ -54,7 +54,7 @@ def carsaf():
     for j in range(m0):      # ışının kaçtığı tek tük yer
         g = np.isnan(H[j]); H[j, g] = np.interp(us[g], us[~g], H[j, ~g]) if (~g).any() else H[j-1, g]
     E = gaussian_filter(maximum_filter(H, (5, 5), mode='nearest'), (2.2, 2.2), mode='nearest'); E = gaussian_filter(np.maximum(E, H+.0010), .8, mode='nearest'); ustu = lambda i, s: float(np.interp((s-.004)/dz, np.arange(m0), E[:, i]))
-    w = .215+.014*np.sin(us*4.6+.9)+.008*np.sin(us*11.+2.); nf, nt = 12, 42; V, LL = [], []; pay = .0088
+    w = .215+.014*np.sin(us*4.6+.9)+.008*np.sin(us*11.+2.); nf, nt = 12, 42; V, LL = [], []; pay = .0108
     KT = ((-.34, .02, -.10, .20, .0105, .020), (.02, .015, .20, .21, .0120, .022), (.40, .01, .26, .20, .0095, .018), (-.12, .03, -.16, .20, .0060, .015), (-.50, .02, -.40, .19, .0070, .018))      # elin bıraktığı uzun eğik katlar (u, s)
     def kat(u, s, W):
         h = .0016*(1+g_(u, s, 2., 9.))
@@ -62,8 +62,8 @@ def carsaf():
         return h*float(yum(-.02, .05, s))*(.45+.55*float(yum(W, W-.05, s)))
     for j in range(nf+nt+1):
         for i in range(nx+1):
-            tp = ustu(i, .016)+pay+kat(us[i], .016, w[i]); al = -.006
-            if j <= nf: f = math.pi*j/nf; h = al+(tp-al)*(.5-.5*math.cos(f)); z = ze[i]+.004-.021*math.sin(f)+.012*(j/nf); s_ = -.05*(1-j/nf)
+            tp = ustu(i, .016)+pay+kat(us[i], .016, w[i]); al = -.009
+            if j <= nf: f = math.pi*j/nf; h = al+(tp-al)*(.5-.5*math.cos(f)); z = ze[i]+.002-.027*math.sin(f)+.012*(j/nf); s_ = -.05*(1-j/nf)
             else: s = .016+(w[i]-.016)*(j-nf)/nt; h = ustu(i, s)+pay+kat(us[i], s, w[i])-.0030*float(yum(w[i]-.035, w[i], s)); z = ze[i]+s; s_ = s
             p = P[i]+N[i]*h; p[2] = z; V.append(tuple(p)); LL.append((us[i], 0., .30+(w[i] and (s_ if j <= nf else .016+(.215-.016)*(j-nf)/nt)))); 
     F2 = izgara(nx, nf+nt); K = ym.gauss(ym.gauss(np.array(V).reshape(nf+nt+1, nx+1, 3), .8, 0), 1.0, 1).reshape(-1, 3); kaydet("carsaf", K, F2, LL, n=np.array([nx, nf+nt]))
