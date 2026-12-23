@@ -38,6 +38,13 @@ func _ready() -> void:
 			olc = true
 		elif a == "--uydur":
 			uydur = true
+		elif a.begins_with("--z="):
+			var zp := a.trim_prefix("--z=").split_floats(":")
+			z_tara.clear()
+			var zz := zp[0]
+			while zz <= zp[2] + 1e-5:
+				z_tara.append(zz)
+				zz += zp[1]
 		elif a == "--sol":
 			sol = true
 		elif a.begins_with("--isik="):
@@ -201,6 +208,10 @@ func _run() -> void:
 func _model(id: String) -> Node3D:
 	if id == "scanner":
 		return Player.tarayici_kur()[0]
+	if id == "basamak":
+		var b := Node3D.new()
+		Props.cyl(b, Ladder.BASAMAK_R, 0.3, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 14)
+		return b
 	if id == "cube":
 		return Items.build(id)
 	if id != "remote":
@@ -381,6 +392,8 @@ func _olc(rig: HandRig, m: Node3D, id: String) -> void:
 ## kabuğuna girişi ≤ 1,5 mm kalan en büyük k seçilir. Satır: "KOLUYDUR <kol> <tutuş> <parmak> k=… uc_mm=… ic_mm=…" ve
 ## en sonda GRIPS_MODEL girdisi ("KOLGRIP …").
 var _deri_on := {}
+var z_ek := 0.0      # --z=-0.03:0.005:0 (soketin parmak yönündeki payı taranır, en iyi puanlı seçilir)
+var z_tara := PackedFloat32Array([0.0])
 
 func _deri_hazir(rig: HandRig) -> Dictionary:
 	if not _deri_on.is_empty():
@@ -425,6 +438,10 @@ func _deri_hazir(rig: HandRig) -> Dictionary:
 				if not grup.has(f + "Tum"):
 					grup[f + "Tum"] = []
 				(grup[f + "Tum"] as Array).append(i)
+				if a.ends_with("3"):
+					if not grup.has(f + "3"):
+						grup[f + "3"] = []
+					(grup[f + "3"] as Array).append(i)
 		var g2 := "El" if a == "El" else ""
 		if g2 != "":
 			if not grup.has(g2):
@@ -470,9 +487,103 @@ func _parmak_olc(rig: HandRig, d: Dictionary, pl: Array, f: String) -> Vector2:
 func _uydur(rig: HandRig, m: Node3D, id: String) -> void:
 	if kabuk(m).is_empty():
 		return
-	var a := _uydur_bir(rig, m, id, "El", true)
-	var b := _uydur_bir(rig, m, id, "Tum", true)
-	_uydur_bir(rig, m, id, "El" if float(a["puan"]) <= float(b["puan"]) else "Tum", false)
+	if id == "basamak":
+		_basamak(rig, m)
+		return
+	var en := [INF, 0.0, "El"]
+	for z in z_tara:
+		z_ek = z
+		for g: String in ["El", "Tum"]:
+			var p: float = _uydur_bir(rig, m, id, g, true)["puan"]
+			if z_tara.size() > 1:
+				print("KOLZ %s %s z=%.3f %s puan=%.4f y=%.3f" % [rig.kol, id, z, g, p, rig.socket.position.y])
+			if p < float(en[0]):
+				en = [p, z, g]
+	z_ek = en[1]
+	_uydur_bir(rig, m, id, en[2], false)
+
+
+## Merdiven basamağı: avuç yastığı ez kadar ezilir, dört parmak iki boğumuyla ayrı ayrı sarar (sabit oranlı kıvrımda orta boğum
+## değince uç havada kalıyordu), başparmak alttan karşılar.
+var ez := 0.014      # avuç yastığının ezilme payı (başparmak tümseği dahil; oyuncunun gözünden elin arkasında kalır)
+
+func _basamak(rig: HandRig, m: Node3D) -> void:
+	rig.pose("basamak")
+	var d := _deri_hazir(rig)
+	var gr: Dictionary = d["grup"]
+	var v: PackedVector3Array = d["v"]
+	# Avucun iç yüzü: z dilimlerinde en alttaki el köşesi (başparmak tümseği x < −0,012 sayılmaz)
+	var sk := rig._iskelet
+	rig._senkron()
+	sk.force_update_all_bone_transforms()
+	var kb := 0.0
+	for i in 4:
+		var bi := sk.find_bone(["Isaret", "Orta", "Yuzuk", "Serce"][i] + "1")
+		var q: Vector3 = rig.palm.global_transform.affine_inverse() * (sk.global_transform * sk.get_bone_global_pose(bi)).origin
+		kb += q.z * 0.25
+		print("KOLKOK %s parmak%d %s" % [rig.kol, i, q.snapped(Vector3.ONE * 0.001)])
+	for i in 4:
+		(rig.fingers[i][0] as Node3D).rotation_degrees.x = 0.0
+		(rig.fingers[i][1] as Node3D).rotation_degrees.x = 0.0
+	var en := [INF]
+	for zi in 6:
+		var z := kb + 0.037 - zi * 0.005      # parmak köklerine göre: kolların el boyu 14–19 cm
+		rig.socket.position = Vector3(0, -0.12, z)
+		rig._senkron()
+		var y := -0.12
+		while y < -0.02:
+			rig.socket.position.y = y + 0.001
+			if _parmak_olc(rig, d, kabuk(m), "El").y > ez:
+				break
+			y += 0.001
+		rig.socket.position.y = y
+		var pl := kabuk(m)
+		var fin: Array = []
+		var puan := 0.0
+		var yaz := ""
+		for i in 4:
+			var f: String = PARMAK[i]
+			var e := [INF, 0.0, 0.0]
+			for a1 in range(0, 91, 6):
+				for a2 in range(0, 97, 6):
+					(rig.fingers[i][0] as Node3D).rotation_degrees.x = -a1
+					(rig.fingers[i][1] as Node3D).rotation_degrees.x = -a2
+					rig._senkron()
+					var t := _parmak_olc(rig, d, pl, f + "Tum")
+					if t.y > 0.0025:
+						break
+					var p := _parmak_olc(rig, d, pl, f + "3").x + _parmak_olc(rig, d, pl, f).x + t.x - 0.00004 * (a1 + a2)
+					if p < float(e[0]):
+						e = [p, -a1, -a2]
+			(rig.fingers[i][0] as Node3D).rotation_degrees.x = e[1]
+			(rig.fingers[i][1] as Node3D).rotation_degrees.x = e[2]
+			fin.append([e[1], e[2]])
+			puan += minf(float(e[0]), 0.05)
+		print("KOLZ %s basamak z=%.3f y=%.3f puan=%.4f parmak=%s" % [rig.kol, z, y, puan, fin])
+		if puan < float(en[0]):
+			en = [puan, Vector3(0, y, z), fin, pl]
+	rig.socket.position = en[1]
+	for i in 4:
+		(rig.fingers[i][0] as Node3D).rotation_degrees.x = en[2][i][0]
+		(rig.fingers[i][1] as Node3D).rotation_degrees.x = en[2][i][1]
+	var et := [INF]
+	for t0 in range(-40, 11, 10):
+		for t1 in range(-70, -29, 10):
+			for t2 in range(0, -41, -10):
+				(rig.thumb[0] as Node3D).rotation_degrees = Vector3(-20 + t1, 10 + t0, -30)
+				(rig.thumb[1] as Node3D).rotation_degrees.x = t2
+				(rig.thumb[2] as Node3D).rotation_degrees.x = t2 * 1.2
+				rig._senkron()
+				var t := _parmak_olc(rig, d, en[3], "BasTum")
+				var u := _parmak_olc(rig, d, en[3], "Bas")
+				var p := u.x + 4.0 * maxf(0.0, t.y - 0.003) + 0.00004 * (absf(t0 + 10) + absf(t1 + 48) + absf(t2 + 15))
+				if p < float(et[0]):
+					et = [p, [t0, t1, t2, snappedf(t2 * 1.2, 1.0)], u.x, t.y]
+	print("KOLUYDUR %s basamak bas=%s uc_mm=%.1f ic_mm=%.1f" % [rig.kol, et[1], et[2] * 1000.0, et[3] * 1000.0])
+	print("KOLGRIP %s \"basamak\": {\"at\": Vector3%s, \"fingers\": %s, \"thumb\": %s}," % [rig.kol, en[1], en[2], et[1]])
+
+
+const PARMAK := ["Isaret", "Orta", "Yuzuk", "Serce"]
 
 
 ## Bir soket kuralıyla uydurma. grup_at "El": avuç eşyaya ≤ 1 mm (parmaklar tutuş açısında); "Tum": parmaklar ve
@@ -482,7 +593,7 @@ func _uydur_bir(rig: HandRig, m: Node3D, id: String, grup_at: String, sessiz: bo
 	var d := _deri_hazir(rig)
 	var g: Dictionary = rig.tutus(id)
 	var satir: Array = []
-	var at0: Vector3 = rig.socket.position
+	var at0: Vector3 = rig.socket.position + Vector3(0, 0, z_ek)
 	var en_dy := -0.06
 	if grup_at == "Tum":
 		for i in 4:

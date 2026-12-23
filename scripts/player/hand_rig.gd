@@ -51,6 +51,10 @@ const GRIPS := {
 	# altı arasında; el öne ve yukarı eğik, yaprağın yüzü verene dönük (yatayken elin arkasında kalıyordu). Soketin yeri başparmak ucundan (kart_tak)
 	"kart": {"rig": Vector3(34, -16, -62), "fingers": [[-46, -58], [-58, -62], [-66, -64], [-72, -66]], "spread": [0, 0, 0, 0],
 		"thumb": [-62, -8, 0, -14], "at": Vector3(-0.04, -0.02, -0.1), "rot": Vector3(0, 0, 90), "s": 1.0, "grip": Vector3.ZERO},
+	# G38 (GOZ_K43_KOL5): merdiven basamağı (Ladder.BASAMAK_R): parmaklar üstten aşar, başparmak alttan karşılar. Bileğin
+	# dönüşünü Player verir (_sol_q, _sag_q); burada avuç düz
+	"basamak": {"rig": Vector3.ZERO, "fingers": [[-60, -66], [-60, -66], [-60, -66], [-60, -66]], "spread": [2, 0, -2, -4],
+		"thumb": [0, -55, -10, -12], "at": Vector3(0.0, -0.042, -0.07), "rot": Vector3(0, 0, 90), "s": 1.0, "grip": Vector3.ZERO},
 	"open": {"rig": Vector3(8, -8, -20), "fingers": [[-25, -30], [-28, -30], [-30, -32], [-34, -34]], "spread": [5, 0, -5, -10],
 		"thumb": [10, 10, -10, -10], "at": Vector3.ZERO, "rot": Vector3.ZERO, "s": 1.0, "grip": Vector3.ZERO},
 }
@@ -81,6 +85,7 @@ const KOL_OLCU := {
 ## soket model avucunun iç yüzüne iner (KOL_OLCU "ic").
 const GRIPS_MODEL := {
 	"kol_tolga": {
+		"basamak": {"at": Vector3(0, -0.062, -0.067), "fingers": [[-48, -94], [-30, -94], [-42, -88], [-30, -84]], "thumb": [0, -55, -10, -12]},
 		"remote": {"at": Vector3(0, -0.053, -0.06), "fingers": [[-63, -65], [-56, -56], [-61, -59], [-59, -56]], "thumb": [-60, -10, 0, 0]},
 		"phone": {"at": Vector3(0, -0.027, -0.11), "fingers": [[-4, -8], [-1, -3], [0, -1], [-4, -6]], "thumb": [-40, 10, -6, -6]},
 		"lighter": {"at": Vector3(0, -0.052, -0.058), "fingers": [[-84, -81], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -15, -90, -75]},
@@ -94,6 +99,7 @@ const GRIPS_MODEL := {
 		"cube": {"at": Vector3(0, -0.023, -0.05), "fingers": [[-85, -108], [-58, -70], [-60, -70], [-96, -108]], "thumb": [-60, 10, -56, -42]},
 	},
 	"kol_tolga_pijama": {
+		"basamak": {"at": Vector3(0, -0.043, -0.031), "fingers": [[-54, -96], [-28, -96], [-54, -96], [-16, -96]], "thumb": [0, -55, -10, -12]},
 		"remote": {"at": Vector3(0, -0.031, -0.06), "fingers": [[-24, -25], [-31, -31], [-29, -28], [-16, -15]], "thumb": [-30, 20, -7, -6]},
 		"phone": {"at": Vector3(0, -0.019, -0.11), "fingers": [[-5, -10], [0, -1], [-2, -4], [-24, -36]], "thumb": [-40, 10, 0, 0]},
 		"lighter": {"at": Vector3(0, -0.013, -0.058), "fingers": [[-70, -68], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -30, 0, 0]},
@@ -107,6 +113,7 @@ const GRIPS_MODEL := {
 		"cube": {"at": Vector3(0, -0.01, -0.05), "fingers": [[-49, -63], [-35, -42], [-42, -49], [-62, -70]], "thumb": [-60, 25, -28, -21]},
 	},
 	"kol_tolga_kaftan": {
+		"basamak": {"at": Vector3(0.03, -0.052, -0.004), "fingers": [[-32, -76], [-32, -76], [-32, -76], [-20, -76]], "thumb": [10, -30, 0, 0]},
 		"remote": {"at": Vector3(0, -0.044, -0.06), "fingers": [[-36, -37], [-46, -46], [-45, -43], [-49, -46]], "thumb": [-75, -25, -38, -33]},
 		"phone": {"at": Vector3(0, -0.038, -0.11), "fingers": [[-9, -18], [-2, -4], [-1, -1], [-15, -23]], "thumb": [-40, 10, -11, -11]},
 		"lighter": {"at": Vector3(0, -0.052, -0.058), "fingers": [[-62, -60], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -30, -42, -35]},
@@ -120,6 +127,7 @@ const GRIPS_MODEL := {
 		"cube": {"at": Vector3(0, -0.024, -0.05), "fingers": [[-44, -56], [-43, -52], [-39, -45], [-68, -77]], "thumb": [-60, 10, -12, -9]},
 	},
 	"kol_hikmet": {
+		"basamak": {"at": Vector3(0, -0.066, -0.062), "fingers": [[-34, -94], [-28, -86], [-44, -96], [-16, -86]], "thumb": [0, -55, -10, -12]},
 		"remote": {"at": Vector3(0, -0.056, -0.06), "fingers": [[-48, -50], [-50, -50], [-61, -59], [-49, -46]], "thumb": [-30, 5, -21, -18]},
 		"phone": {"at": Vector3(0, -0.034, -0.11), "fingers": [[-18, -36], [-4, -8], [0, -1], [-2, -3]], "thumb": [-40, 10, 0, 0]},
 		"lighter": {"at": Vector3(0, -0.059, -0.058), "fingers": [[-66, -64], [-64, -60], [-105, -94], [-103, -89]], "thumb": [-45, 0, -72, -60]},
@@ -133,6 +141,7 @@ const GRIPS_MODEL := {
 		"cube": {"at": Vector3(0, -0.033, -0.05), "fingers": [[-85, -108], [-52, -63], [-54, -63], [-46, -52]], "thumb": [-45, -5, -56, -42]},
 	},
 	"kol_nihat": {
+		"basamak": {"at": Vector3(0, -0.059, -0.06), "fingers": [[-34, -86], [-24, -82], [-44, -86], [-22, -82]], "thumb": [0, -55, -10, -12]},
 		# Paradoks Tarayıcısı (Player.tarayici_kur; yalnız Nihat): telefonun düz tutuşu, ekran bakana
 		"scanner": {"rig": Vector3(50, 20, 180), "root": [Vector3(-0.1, 0.07, 0.04), Vector3(0, 0, 0)], "spread": [3, 0, -3, -6],
 			"rot": Vector3(0, 0, 180), "at": Vector3(0, -0.06, -0.1), "fingers": [[-5, -7], [-2, -3], [0, 0], [-7, -11]],
@@ -318,6 +327,20 @@ func curl(c: float) -> void:
 	(thumb[0] as Node3D).rotation_degrees = Vector3(-20 - 10.0 * k, 10 - 65.0 * k, -30)
 	(thumb[1] as Node3D).rotation_degrees = Vector3(c * 0.35, 0, 0)
 	(thumb[2] as Node3D).rotation_degrees = Vector3(c * 0.4, 0, 0)
+
+
+## Kalın bir sapı (merdiven basamağı) sarar: k 1'de tutuşun parmakları, 0'da uzanan yarı açık el. curl() ince sapın sıkı
+## yumruğudur; basamak yumruğun içinden kalındı, başparmak ve parmaklar odunun içine giriyordu. Avucun dönüşüne dokunmaz
+func sar(g: String, k: float) -> void:
+	var d := tutus(g)
+	for i in 4:
+		var f: Array = d["fingers"][i]
+		(fingers[i][0] as Node3D).rotation_degrees = Vector3(lerpf(-18.0, f[0], k), d["spread"][i], 0)
+		(fingers[i][1] as Node3D).rotation_degrees = Vector3(lerpf(-32.0, f[1], k), 0, 0)
+	var t: Array = d["thumb"]
+	(thumb[0] as Node3D).rotation_degrees = Vector3(-20 + lerpf(0.0, t[1], k), 10 + lerpf(5.0, t[0], k), -30)
+	(thumb[1] as Node3D).rotation_degrees = Vector3(lerpf(-8.0, t[2], k), 0, 0)
+	(thumb[2] as Node3D).rotation_degrees = Vector3(lerpf(-10.0, t[3], k), 0, 0)
 
 
 ## Eşya modelini avuca takar (eskisini kaldırmaz; çağıran yönetir).
