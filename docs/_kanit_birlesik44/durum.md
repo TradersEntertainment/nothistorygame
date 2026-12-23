@@ -59,6 +59,15 @@ UTC saat · ne bitti · sayı · ne kaldı
 - Kusur gerçekti · kangalın etkileşim kutusu kamerayla geliyor, ön yüzü gözün 12 cm önünde kalıyordu: bakış ışını hep ona çarpıyor, istem ekranda kalıyor, öbür etkileşimler kesiliyordu · kutu alınırken silinir
 - Bütün oyunda aynı kalıp (kameraya bağlanan ve etkileşim kutusu olan nesne) tarandı: 50 bağlama yeri, başka yok
 
+## İş 2: görüntü (önce bc288f07b / sonra bu dal)
+- Çekim: `serit43`, 5 kişi (Hikmet, Nihat, Fatih, yeniçeri, Bizanslı kadın) × durma 8 sn, durup konuşma, 90° dönme; önden 3/4 ve yandan, 12'şer kare
+- Kendi bakışım: nefes ölçülü, düşük omuz sakat durmuyor (küçültme gerekmedi); dönüşte ayaklar artık dolanmıyor, Fatih'in elleri birbirini tutuyor
+- 1. kör tur (iki eleştirmen, 30 adsız şerit, ayak / gövde): önce 6,40 / 6,67 → sonra 6,87 / 6,87 · önce 7,03 / 6,77 → sonra 7,23 / 6,73 · ama iki gerçek gerileme gösterdiler, ikisi de kökten kapatıldı:
+  - **Fırlayan ayak** (bütün yürüyenlerde): durus43'ün itiş evresinden sonra ayak 0,26 sn'lik yavaş başlayan bir eğriyle kapanıyor, gövdeye göre 6 m/sn'ye çıkıyordu (eskiden 3,1). Yol kalan salınıma yayıldı: Hikmet 6,0 → 3,8, Fatih 5,5 → 3,8 m/sn (1,3 m/sn'de); 0,7 m/sn'de 3,6 → 2,3; 2,0 m/sn'de 7,2 → 5,4. İtiş evresi duruyor (`GDERI_SAVUR0`)
+  - **Kaz adımı** (Fatih; tabanda da vardı): yürüyüş, ayak inmek üzereyken bitince ayak 6 cm'den yeniden 12 cm'ye kalkıp 0,3 sn sonra basıyordu. Şimdi 0,17 sn'de tek inişle basar, arkadaki ayak toplanır (`GDERI_DURIN0`)
+  - **İleri uzanan el** (Hikmet, Nihat): kolel43'ün görünen bilek ekseni eli öne eğik ön kolun çizgisine diziyordu; gevşek el artık düşeye yaklaşır, düşeyi geçmez (`GDERI_SARKEL0`)
+- Ölçü: ayak kayması 0 (dört koşu), el_esya 0, klip_dongu 0 (158 model), kare sıçraması 14° üstü yok (yürüme, durma, konuşma; 1,2 ve 0,7 m/sn)
+
 ## İş 4: ana oturumun yamaları
 - 14:38 · `B44_not_masaustu.md` alındı · `tests/check_outcomes.py` Windows yaması uygulandı (76 sonuç, okunmayan 0) · `.github/workflows/release.yml` main'deki son hâline getirildi (c7fff8fea ile aynı)
 - Paketlenmeyen yolu yükleyen ürün kodu arandı (`tests/`, `tools/`, `docs/`, `installer/`) · `preload` yok · `load` olan yerlerin hepsi ya `ResourceLoader.exists` ile korunuyor ya da yalnız sınama çeşidinde çalışıyor (6 `=byzyuru`, 12b `=yuru`, 20 `--kim=`, hud `LAYOUTAUDIT`)

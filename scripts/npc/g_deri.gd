@@ -6525,7 +6525,7 @@ static func g37_anahtar() -> String:
 			"YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR",
 			"ITKI", "EGIL", "PARMAKDUZ", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR",
 			"OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43", "HALAT", "DIRSEKARA", "ONDEKAVUS", "HALATCEK", "YAPRAKUST", "DIRSEKUC",
-			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN", "DIZYON", "ADIMGOR", "DURGEC", "POZDEVIR", "ISSON", "BKIS", "KOKDIKIS"]:      # ekiplerin birleşimi
+			"BILEKEN", "BILEKGOZ", "HALATGOVDE", "OMUZDUZ", "DISYEN", "DUZKALAN", "DIZYON", "ADIMGOR", "DURGEC", "POZDEVIR", "ISSON", "BKIS", "KOKDIKIS", "SAVUR", "DURIN", "SARKEL"]:      # ekiplerin birleşimi
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -10916,6 +10916,11 @@ func _bilek_duzle(kb: Array, m0: Vector3, el: Vector3, wr: Vector3, wr0: Vector3
 		# Görünen eksenler (ağ kesitleri); boyları kemiklerinki
 		m = wr + r1 * (gz[0] as Vector3) * (m - wr).length()
 		ony = r1 * (gz[1] as Vector3) * ony.length()
+	if SARK_EL:
+		var on := ony.dot(fwd)
+		var as_ := ony.dot(down)
+		if as_ > 0.0 and absf(on) > 1e-6:
+			ony = Quaternion(down.cross(fwd).normalized(), -SARK_EL_EN * tanh(SARK_EL_K * atan2(on, as_) / SARK_EL_EN)) * ony
 	var rw := Quaternion.IDENTITY
 	var ii: int = kb[4]
 	var pi: int = kb[5]
@@ -10955,6 +10960,12 @@ func _bilek_duzle(kb: Array, m0: Vector3, el: Vector3, wr: Vector3, wr0: Vector3
 ## Kol/el ekibi (kör tur a1/a2, 10a Fatih: "ön kol öne giderken el bilekten geriye kırılıyor"): yukarıdaki iki düzeltme yana sapmayı
 ## sınırlıyor; avucu geriye bakan sarkık elde (Fatih) bükülme sagital düzlemde ve 35-40° kalıyordu. Elin ön kolla açısı yumuşak
 ## BILEK_EN ile sınırlı. GDERI_BILEKEN0=1: eskisi
+## G44 SARKAN EL: hedef ön kolun kendisiydi: ön kolu öne eğik duran kişide (Hikmet, Nihat) el de aynı çizgide ileri uzanıyordu
+## (kör tur: "el sarkmak yerine ileri uzanıyor"). Gevşek el ağırlığıyla düşeye döner: hedef eksen ön kolun öne eğiminin SARK_EL_K
+## katı (en çok SARK_EL_EN) düşeye yaklaşır, düşeyi geçmez (geriye kırılmaz). GDERI_SARKEL0=1: eskisi
+static var SARK_EL := not OS.has_environment("GDERI_SARKEL0")
+const SARK_EL_K := 0.6
+const SARK_EL_EN := deg_to_rad(20.0)
 static var BILEK_ENI := not OS.has_environment("GDERI_BILEKEN0")
 const BILEK_EN := deg_to_rad(13.0)
 
