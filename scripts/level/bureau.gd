@@ -959,6 +959,9 @@ func _of_window() -> void:
 	if BuroModel.acik():
 		sm.set_shader_parameter("cag", load("res://assets/models/g/mekan_b1/buro/pencere_cag.jpg"))
 		sm.set_shader_parameter("cag_m", load("res://assets/models/g/mekan_b1/buro/pencere_cag_m.png"))
+		sm.set_shader_parameter("gok", load("res://assets/models/g/mekan_b1/buro/pencere_gok.jpg"))
+		sm.set_shader_parameter("deniz", load("res://assets/models/g/mekan_b1/buro/pencere_deniz.png"))
+		sm.set_shader_parameter("cark", load("res://assets/models/g/mekan_b1/buro/pencere_cark.png"))
 	win.material_override = sm
 	win.position = Vector3(3.38, 1.75, 3.0)
 	win.rotation_degrees = Vector3(0, -90, 0)
