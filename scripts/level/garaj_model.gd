@@ -872,7 +872,7 @@ void fragment() {
 				continue
 			var o := g.global_position
 			var y := Shader.new()
-			y.code = m.shader.code.replace("void fragment() {", "void fragment() {\n\t{ vec3 ic_ = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - vec3(%f, %f, %f); if (abs(ic_.x) < 3.95 && abs(ic_.y - 1.6) < 1.64 && abs(ic_.z) < 2.94) { discard; } }" % [o.x, o.y, o.z])
+			y.code = m.shader.code.replace("void fragment() {", "void fragment() {\n\t{ vec3 ic_ = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - vec3(%f, %f, %f); if (abs(ic_.x) < 3.95 && abs(ic_.y - 1.6) < 1.64 && abs(ic_.z) < (ic_.y > 2.95 ? 3.03 : 2.94)) { discard; } }" % [o.x, o.y, o.z])
 			m.shader = y
 
 	const TEMAS := 0.55      # loş odada ayak altı lekesi (temas_golge.gd) zemini simsiyah deliyordu: yalnız garajdayken hafifler
