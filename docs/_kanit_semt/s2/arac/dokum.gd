@@ -25,7 +25,7 @@ func _kos() -> void:
 		for it: Dictionary in IstSehir.active.items:
 			var p: Vector3 = it["pos"]
 			var g := IstGeo.real(p.x, p.z)
-			f.store_line("%s|%.0f|%.0f|%.2f|%.1f|%.1f|%s" % [it["id"], g.x, g.y, p.y, rad_to_deg(float(it["yaw"])), float(it["r"]), str(it.get("k", it.get("olcek", "")))])
+			f.store_line("%s|%.2f|%.2f|%.3f|%.2f|%.1f|%s" % [it["id"], g.x, g.y, p.y, rad_to_deg(float(it["yaw"])), float(it["r"]), str(it.get("k", it.get("olcek", "")))])
 	else:
 		if a.grup == "4b":
 			GameState.chapter_outcomes[2] = "2.3"
