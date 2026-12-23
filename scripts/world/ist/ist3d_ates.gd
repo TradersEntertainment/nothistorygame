@@ -17,14 +17,14 @@ static var _gece_esya: Array = []        # yalnız akşam ve gece duran düğüm
 ## Ateş başına duman: [ömür, hız, duvardan uzaklaşma, caddeye boyuna yatma, puf boyu] çarpanı. Boylar ayrı, rüzgâr tek (sancakların yönü, −x).
 const OCAK_CESIT := [[1.0, 1.0, 1.0, 1.0, 1.0], [0.72, 0.78, 0.8, 0.5, 0.86], [1.25, 1.12, 1.3, 1.7, 1.1], [0.88, 0.92, 0.9, 0.8, 0.95]]
 ## Meşalelerin alevi ve duvardan dışarı yönü (gövdesi tools/ist3d/mesale.py; ikisi kapı ayağında, biri sağ öndeki evin duvarında): gündüz sönük, akşam ve gece yanar
-const MESALE := [[Vector3(2.80, 3.03, -4.43), Vector3(0, 0, -1)], [Vector3(-2.86, 3.03, -4.43), Vector3(0, 0, -1)], [Vector3(-4.057, 2.41, -24.45), Vector3(1, 0, 0)]]
+const MESALE := [[Vector3(2.80, 2.88, -4.43), Vector3(0, 0, -1)], [Vector3(-3.10, 2.76, -4.43), Vector3(0, 0, -1)], [Vector3(-4.057, 2.41, -24.45), Vector3(1, 0, 0)]]
 ## Meşale alevinin levhaları: [yer, boy, kare evresi]. Yerdekinin üç levhası tek bükülmüş şerit gibi okunuyordu (ara 12a): beş levha üst üste, daha kısa ve dolgun
 const MESALE_ALEV := [[Vector3(0, 0, 0), 0.60, 0.0], [Vector3(0.05, 0, 0.03), 0.50, 2.7], [Vector3(-0.05, 0, 0.02), 0.52, 5.1], [Vector3(0.02, 0, -0.05), 0.44, 3.9], [Vector3(-0.03, 0, 0.05), 0.38, 1.4]]
 ## Dumanın gölgede kalan yanına gök payı: gece sütun yıldızlı göğün önünde hacimsiz kara delik gibi duruyordu (ara 12a)
 const DUMAN_GOK := {"gece": 0.17}
 ## Taşınan ateş (ATILIM_P6 md. 2): fallen_city.gd'nin (−3,7; −27) ateşi güneşli duvarın önünde kayboluyordu, yalnız çizimi karşı evin gölgeli dibine geçer.
 ## İs ağı, duvar isi ve odun aynı ötelemeyle tools/ist3d/ates_yeri.py'de. [eski x,z → yeni x,z, lambanın gündüz payı, lamba yüksekliği, lambanın caddeye payı m]
-const YER := [[Vector2(-3.7, -27.0), Vector2(3.5, -24.7), 4.6, 0.75, -0.75]]
+const YER := [[Vector2(-3.7, -27.0), Vector2(3.5, -24.7), 4.0, 0.75, -0.75]]
 ## Kapının dışındaki çadırların (tools/ist3d/varis.py) ocağından ince duman: [yer, ölçek, OCAK_CESIT satırı gibi çarpanlar]
 const DIS_OCAK := [Vector3(1.9, -3.2, 95.0), 1.7, [1.5, 1.25, 1.0, 0.6, 0.62]]
 const ALEV_EN := 1.45              # levhanın en çarpanı: gövde dolgun
@@ -115,7 +115,7 @@ static func saat(kip: String) -> void:
 			l.visible = float(g["isik_enerji"]) > 1.0
 
 
-## Gölgeye taşınan ateşin lambası gündüz 5,4 kat (döşeme 1 m ≥ 1,8 · 2 m ≥ 1,4 · 4 m ≤ 1,2); gece öbür ateşlerle bir
+## Gölgeye taşınan ateşin lambası gündüz 4 kat (döşeme 1 m ≥ 1,8 · 2 m ≥ 1,4 · 4 m ≤ 1,2); gece öbür ateşlerle bir
 static func _kat(l: Node3D, enerji: float) -> float:
 	return lerpf(float(l.get_meta("kat", 1.0)), 1.0, clampf((enerji - 0.5) / 2.1, 0.0, 1.0))
 

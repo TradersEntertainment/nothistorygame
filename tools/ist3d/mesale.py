@@ -3,7 +3,7 @@
 import numpy as np
 from i3d import birlestir
 
-YER = [(2.80, 2.42, -3.995), (-2.86, 2.42, -3.995), (-4.492, 1.80, -24.45)]            # arkalığın dibi, duvar yüzü; üçüncüsü sağ öndeki evin duvarı (1_ana gece: karenin sağ üçte biri kapkaraydı)
+YER = [(2.80, 2.27, -3.995), (-3.10, 2.15, -3.995), (-4.492, 1.80, -24.45)]            # arkalığın dibi, duvar yüzü; üçüncüsü sağ öndeki evin duvarı (1_ana gece: karenin sağ üçte biri kapkaraydı)
 DON = (0., 0., -90.)                                                                   # üçüncüsü ayrı düğüm (mesale_ev): akşam çıkarılır, gündüz yok (sönük hâli "havada sopa" okunuyordu, ara 12b)
 EGIM = np.radians(33)                                                                  # sap duvardan bu kadar açılır
 Y = np.array([0, np.cos(EGIM), -np.sin(EGIM)])
