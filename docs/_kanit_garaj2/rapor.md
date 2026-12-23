@@ -68,7 +68,7 @@ Eski `SIKLIK` günlük satırı dörtgenlerin yalnız ilk üçgenini sayıyordu,
 
 ## Tur 5'te eklenenler (23 Aralık, öğle)
 - **Kişi ışığı:** `TezgahKisi` ve `MakineKisi`'nin rengi yumuşatıldı (turuncu ve yeşil lekeler bunlardandı), makinenin payı 5,0 → 3,2; oyuncunun yanından göz hizasında zayıf bir dolgu eklendi (`DolguKisi`). Üçünün de gölge haritası yok, yakadaki kırık gölge bu yüzden 0. Kişi modeli ve yüz dokusu değişmedi.
-- **Ayak altı lekesi:** `TEMAS` 0,72 → 0,50; eşyanınki 0,72, yönlü gövde gölgesi 0,66 ile çarpılır (yalnız garajdayken).
+- **Ayak altı lekesi:** `TEMAS` 0,72 → 0,45; eşyanınki 0,72, yönlü gövde gölgesi 0,55 ile çarpılır (yalnız garajdayken). Tur 4 karelerinde bu ayar hiç uygulanmıyordu: kod "Temas" düğümünü altı denemeden sonra aramayı bırakıyor, çekim sahnesi ise düğümü ısınmadan sonra ekliyordu. Artık aramayı sürdürür.
 - **Başıboş beyaz pikseller:** göz, yüzey ve lamba aynı doğruya düşünce `pow`'un tabanı eksiye geçiyordu; iki yerde taban 0–1'e kıstırıldı.
 - **Zekâ küpü:** çıkartmaları ters sarımlı, arka yüz elenince küp simsiyah çiziliyordu; duran eşyanın gölgelendiricisi iki yüzü de çizer. Koli bandının ucu duvara döndü, çakmak küçüldü (yalnız görünüş).
 - **Delikli kepenk:** deliğin içi boşluk sayılır, ışığı sokak lambasına yakınlığa ve deliğe göre değişir, altıda biri tıkalıdır; yerdeki iz ve havadaki demet aynı delikleri izler (`delik_pay`).

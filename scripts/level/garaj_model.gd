@@ -813,18 +813,18 @@ void fragment() {
 			y.code = m.shader.code.replace("void fragment() {", "void fragment() {\n\t{ vec3 ic_ = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - vec3(%f, %f, %f); if (abs(ic_.x) < 3.95 && abs(ic_.y - 1.6) < 1.64 && abs(ic_.z) < 2.94) { discard; } }" % [o.x, o.y, o.z])
 			m.shader = y
 
-	const TEMAS := 0.50      # loş odada ayak altı lekesi (temas_golge.gd) zemini simsiyah deliyordu: yalnız garajdayken hafifler
+	const TEMAS := 0.45      # loş odada ayak altı lekesi (temas_golge.gd) zemini simsiyah deliyordu: yalnız garajdayken hafifler
 	const TEMAS_ESYA := 0.72
-	const TEMAS_YON := 0.66
+	const TEMAS_YON := 0.55
 	var _temas: Node = null
 	var _temas_t := 0.0
 	var _temas_say := 0
 
 	func _temas_bak(d: float) -> void:
 		_temas_t -= d
-		if _temas_t > 0.0 or _temas_say > 6 or is_instance_valid(_temas):
+		if _temas_t > 0.0 or is_instance_valid(_temas):
 			return
-		_temas_t = 0.7
+		_temas_t = 0.7 if _temas_say < 6 else 2.5      # düğüm sonradan da gelebilir: aramayı bırakmaz, seyrekleştirir
 		_temas_say += 1
 		var n := get_tree().root.find_child("Temas", true, false) as MultiMeshInstance3D
 		if n == null or n.multimesh == null or n.multimesh.mesh == null or n.material_override != null:

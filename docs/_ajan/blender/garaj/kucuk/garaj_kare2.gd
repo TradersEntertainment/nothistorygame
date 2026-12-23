@@ -10,6 +10,7 @@ const POZLAR := [[Vector3.UP, 0.55], [Vector3.RIGHT, -0.95], [Vector3.BACK, 0.6]
 var POZ := POZLAR.map(func(p): return Basis(p[0], p[1]))
 
 func _ready() -> void:
+	seed(int(OS.get_environment("TOHUM")) if OS.has_environment("TOHUM") else 2)      # konuşma planı rastgele: kareler tekrarlanabilsin
 	var out := "/root/is/k0/kare"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
@@ -61,6 +62,13 @@ func _ready() -> void:
 			if (l is OmniLight3D or l is SpotLight3D) and not (l as Light3D).shadow_enabled and (l as Light3D).light_cull_mask & 1:
 				tg.lambalar.append(l)
 		print("TEMAS kisi=", tg._kisi.size(), " lamba=", tg.lambalar.size())
+		if OS.has_environment("ISIN"):      # garaj ayak altı lekesini hafifletmek için düğümü en geç 2,5 sn'de bir arar
+			get_viewport().disable_3d = true
+			for i in 170:
+				await get_tree().process_frame
+			get_viewport().disable_3d = false
+			var tn := get_tree().root.find_child("Temas", true, false) as GeometryInstance3D
+			print("KARE TEMAS hafif=", tn != null and tn.material_override != null)
 	# Dış hat taraması (GARAJ2_ek2 madde 1): görünen ağların hiçbirinde ikinci geçiş kalmamalı
 	var hat: Array[String] = []
 	for n in g.find_children("*", "MeshInstance3D", true, false):
@@ -78,15 +86,13 @@ func _ready() -> void:
 	var ek := "_sonuk" if sonuk else ("_acik" if g.outside else ("_bos" if OS.get_environment("KISISIZ") == "1" else ""))
 	var goz := Node3D.new()
 	add_child(goz)
-	var jest := false
 	for k in OS.get_environment("YALNIZ").split(","):
 		h.visible = k in ["hikmet", "oyuncu", "yuz", "ac_b", "y_ayak", "y_ayak2", "y_koli"] and OS.get_environment("KISISIZ") != "1"
 		c.global_position = K[k][0]
 		c.look_at(K[k][1])
 		# Kişili karelerde oyundaki konuşma anı (bölüm 3, D3_H_17: oyuncuya bakar, planlı el hareketi); JEST = kaçıncı kare, 0: bekleme duruşu
-		var jk := int(OS.get_environment("JEST")) if OS.has_environment("JEST") else 110
-		if h.visible and not jest and jk > 0:
-			jest = true
+		var jk := int(OS.get_environment("JEST")) if OS.has_environment("JEST") else 78
+		if h.visible and jk > 0:
 			goz.position = c.global_position
 			h.look_target = goz
 			h.talking = true
