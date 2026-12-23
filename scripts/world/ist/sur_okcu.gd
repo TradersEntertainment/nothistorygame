@@ -1,13 +1,17 @@
 extends "res://scripts/npc/archer_loop.gd"
-## Haliç surunun okçusu (18B, yeni set): iki atış arasında dimdik beklemez, yarım döner, boştaki elini mazgal dişinin taşına koyup karşı
-## kıyıyı gözler; atarken suya döner. Yalnız hareket; atışın zamanı ve oku ortak döngüden gelir.
+## Haliç surunun okçusu (18B, yeni set): iki atış arasında dimdik beklemez, yarım döner, boştaki avucunu mazgal dişinin iç yüzüne dayayıp
+## karşı kıyıyı gözler; atarken suya döner. Yalnız hareket; atışın zamanı ve oku ortak döngüden gelir.
+## Yay: eşyayı tutan el eşyanın yerine gider (GDeri), o yüzden bebeğin kolu ve yayın açısı yazılır: önünde, ayakta. (Yanda sarkınca iki ucu
+## gövdenin iki yanından çıkıyor, kalçayı deliyor gibi okunuyordu.)
+## Boştaki kol: çizilen iskelette çözülür. Bebeğin kolu modele başka oranla geçiyor, dirsek omuz hizasına kalkıp el havada kalıyordu.
 
-var tas := Vector3.INF      # elin değeceği yer (dünya)
+var tas := Vector3.INF      # avucun değeceği yer (dünya)
 var don := 0.45             # gözlerken gövdenin dönüşü (rad)
+var yuz := Vector3(0, 0, 1) # taş yüzünün dışa bakan normali
 var _w := 0.0
 var _yon := 0.0
-var _pay := Vector3.ZERO    # modelin kolu bebeğinkinden uzun: çizilen el taşa varana dek hedef kayar
 var _gd: Node
+var _son: Node
 
 
 func kur(el: Vector3, donus: float) -> void:
@@ -16,6 +20,9 @@ func kur(el: Vector3, donus: float) -> void:
 	_yon = (get_parent() as Node3D).rotation.y
 	_w = 1.0            # açılışta yerleşik: eli yolda başlamaz
 	_next += 5.0
+	_son = Son.new()
+	_son.set("ana", self)
+	add_child(_son)
 
 
 func _process(delta: float) -> void:
@@ -31,37 +38,88 @@ func _process(delta: float) -> void:
 	_w = move_toward(_w, 1.0 if _state == "rest" else 0.0, delta * 1.8)
 	var k := smoothstep(0.0, 1.0, _w)
 	p.rotation.y = _yon + don * k
-	if k <= 0.0 or rg.arm_l == null or rg.arm_r == null or rg.elbow_r == null:
+	if k <= 0.0 or rg.arm_l == null:
 		return
-	# Person bu karede duruşu yazdı; çocuk ondan sonra çalışır. Yayı tutan kol yanda sarkar, öbürü taşa uzanır.
-	rg.body.rotation.x = lerpf(rg.body.rotation.x, 0.06, k)
-	rg.arm_l.rotation = rg.arm_l.rotation.lerp(Vector3(0.06, 0.0, -rg.arm_rest_z - 0.04), k)
+	# Person bu karede duruşu yazdı; çocuk ondan sonra çalışır
+	rg.body.rotation.x = lerpf(rg.body.rotation.x, 0.05, k)
+	rg.arm_l.rotation = rg.arm_l.rotation.lerp(Vector3(-0.22, 0.0, -rg.arm_rest_z - 0.05), k)
 	if rg.elbow_l:
-		rg.elbow_l.rotation.x = lerpf(rg.elbow_l.rotation.x, -0.30, k)
+		rg.elbow_l.rotation.x = lerpf(rg.elbow_l.rotation.x, -1.10, k)
+	var yay := p.find_child("Bow", true, false) as Node3D
+	if yay:
+		yay.rotation.x = lerpf(yay.rotation.x, 1.02, k)
+
+
+## Çizilen kol: GDeri bu karenin pozunu yazdıktan sonra omuz–dirsek–bilek taşa göre çözülür
+func coz() -> void:
+	var p := get_parent() as Person
+	var k := smoothstep(0.0, 1.0, _w)
+	if p == null or not p.is_visible_in_tree() or tas == Vector3.INF or k <= 0.0:
+		return
 	if _gd == null or not is_instance_valid(_gd):
 		for c: Node in p.find_children("*", "", true, false):
 			if c.has_method("el_konumu"):
 				_gd = c
 				break
-	if _gd != null and _w > 0.95:
-		var el: Vector3 = _gd.call("el_konumu", "r")
-		if el != Vector3.INF:
-			_pay = (_pay + (tas - el) * minf(delta * 4.0, 0.4)).limit_length(0.30)
-	var ust: Node3D = rg.arm_r.get_parent()
-	var h := ust.global_transform.affine_inverse() * (tas + _pay) - rg.arm_r.position
-	var l1 := rg.elbow_r.position.length()
-	var l2 := l1 * 0.95
-	var d := clampf(h.length(), absf(l1 - l2) + 0.05, l1 + l2 - 0.01)
-	var f := PI - acos(clampf((l1 * l1 + l2 * l2 - d * d) / (2.0 * l1 * l2), -1.0, 1.0))
-	var duz := Vector3(0.0, -l1 - l2 * cos(f), l2 * sin(f)).normalized()
-	var q := Quaternion(duz, h.normalized())
-	# dirsek omuz hizasına kalkıyordu: kol omuz-el doğrusu çevresinde döner, dirsek aşağı ve hafif dışa iner
-	var e := h.normalized()
-	var dirsek := q * Vector3.DOWN
-	dirsek -= e * dirsek.dot(e)
-	var alt := Vector3(0.35, -1.0, -0.15)
-	alt -= e * alt.dot(e)
-	if dirsek.length() > 0.02 and alt.length() > 0.02:
-		q = Quaternion(e, dirsek.signed_angle_to(alt, e)) * q
-	rg.arm_r.quaternion = rg.arm_r.quaternion.slerp(q, k)
-	rg.elbow_r.rotation.x = lerpf(rg.elbow_r.rotation.x, -f, k)
+		if _gd == null:
+			return
+	var sk: Skeleton3D = _gd.get("skel")
+	if sk == null or not sk.is_visible_in_tree():
+		return
+	for z: Dictionary in _gd.get("_zincir"):
+		if z["tur"] != "kol" or z["yan"] != "r":
+			continue
+		var b: Dictionary = z.get("kv_b", {})
+		if b.is_empty():
+			return
+		var kem: Array = z["kem"]
+		var gi := sk.global_transform.affine_inverse()
+		var gb := gi.basis.orthonormalized()
+		var a := sk.get_bone_global_pose(kem[0])
+		var f := sk.get_bone_global_pose(kem[1])
+		var h := sk.get_bone_global_pose(kem[2])
+		# el: parmaklar yukarı ve hafif içe, avuç taşa; bilek avucun altında, taştan bir avuç kalınlığı dışarıda
+		var n := (gb * -yuz).normalized()
+		var fy := (gb * (Vector3(0, 1, 0) + yuz.cross(Vector3.UP) * 0.28)).normalized()
+		fy = (fy - n * fy.dot(n)).normalized()
+		var s: float = b["s"]
+		var ky := (n.cross(fy) * s).normalized()
+		var f0: Vector3 = b["f0"]
+		var n0: Vector3 = b["n0"]
+		var hb := Basis(fy, ky, n) * Basis(f0, (n0.cross(f0) * s).normalized(), n0).inverse() * Basis(b["hq0"] as Quaternion)
+		var olc := sk.global_transform.basis.get_scale().x
+		var hedef := gi * tas - hb * (b["avuc_l"] as Vector3) - n * (0.016 / olc)
+		var o := a.origin
+		var l1 := o.distance_to(f.origin)
+		var l2 := f.origin.distance_to(h.origin)
+		var e := (hedef - o).normalized()
+		var d := clampf(o.distance_to(hedef), absf(l1 - l2) + 0.02, (l1 + l2) * 0.995)
+		var x := (l1 * l1 - l2 * l2 + d * d) / (2.0 * d)
+		var alt := gb * (Vector3(0, -1, 0) + p.global_basis.x.normalized() * 0.42)
+		alt = (alt - e * alt.dot(e)).normalized()
+		var dir := o + e * x + alt * sqrt(maxf(l1 * l1 - x * x, 0.0))
+		var bil := o + e * d
+		var qa := Quaternion((f.origin - o).normalized(), (dir - o).normalized())
+		var qf := Quaternion((qa * (h.origin - f.origin)).normalized(), (bil - dir).normalized())
+		var par := sk.get_bone_parent(kem[0])
+		var pb := sk.get_bone_global_pose(par).basis.orthonormalized() if par >= 0 else Basis()
+		var ab := (Basis(qa) * a.basis).orthonormalized()
+		var fb := (Basis(qf) * Basis(qa) * f.basis).orthonormalized()
+		var q := [Quaternion(pb.inverse() * ab), Quaternion(ab.inverse() * fb), Quaternion((fb.inverse() * hb).orthonormalized())]
+		for i in 3:
+			sk.set_bone_pose_rotation(kem[i], sk.get_bone_pose_rotation(kem[i]).slerp(q[i], k))
+		var tw := {}
+		_gd.call("_burulma_dagit", z, sk.get_bone_pose_rotation(kem[2]), tw)
+		for i: int in tw:
+			sk.set_bone_pose_rotation(i, tw[i])
+		return
+
+
+class Son extends Node:
+	var ana: Node
+
+	func _ready() -> void:
+		process_priority = 200      # GDeri'den ve eşya tutuşlarından sonra
+
+	func _process(_d: float) -> void:
+		ana.call("coz")

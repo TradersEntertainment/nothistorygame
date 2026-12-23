@@ -337,17 +337,18 @@ vec4 duvar_yansi(vec3 yan, vec2 p, vec2 dy, float mu, float eg, float yana, floa
 	float ust = kiyi_boy; if (kiyi_mazgal.x > 0.0) { float m = abs(fract(x / kiyi_mazgal.x) - 0.5) * 2.0; ust -= kiyi_mazgal.z * smoothstep(kiyi_mazgal.y - 0.12, kiyi_mazgal.y + 0.12, m); }
 	if (ayna_ekran > 0.0) {      // kule kutusu: önce ön yüz, sonra bakana dönük yan yüz, yoksa perde
 		vec2 yd = normalize(dy + vec2(-dy.y, dy.x) * yana); float dn_ = abs(yd.x * n.y - yd.y * n.x), ds_ = dot(yd, n), s0 = dot(p - kiyi_duvar.xy, n), ek = sur_ayak.x - dot(kiyi_duvar.xy, n);
-		float up = ay / max(dn_, 1e-3), uo = (ay - sur_kule.y) / max(dn_, 1e-3), so = s0 + ds_ * uo - ek, kk = so - sur_ayak.y * floor(so / sur_ayak.y + 0.5), sy = ds_ < 0.0 ? -1.0 : 1.0; bool kl = false;
-		if (uo > 0.0) {
-			if (abs(kk) < sur_kule.x) { up = uo; kl = true; }
-			else { float ys = mod(-sy * kk - sur_kule.x, sur_ayak.y), us = uo + ys / max(abs(ds_), 1e-4); if (us < up) { up = us; kl = true; } }
-		}
-		ust = kl ? sur_kule.z : kiyi_boy + 0.7;
-		float yh = 0.35 + 0.02 * up * s; vec2 yn2 = vec2(-yd.y, yd.x);
+		float up0 = ay / max(dn_, 1e-3), uo = (ay - sur_kule.y) / max(dn_, 1e-3), so = s0 + ds_ * uo - ek, sy = ds_ < 0.0 ? -1.0 : 1.0; vec2 yn2 = vec2(-yd.y, yd.x);
+		float yl = min(s * 2.6, 3.2 / max(up0, 1.0));      // örneklerin yana açılımı (açı): kule–perde sınırı her örnekte ayrı aranır, yoksa yansımanın kenarı bıçakla kesilmiş yama gibi biter
 		for (int i = 0; i < 9; i++) {
-			float g = (float(i) - 4.0) * 0.50, sl = eg + s * g, mi = abs(mu + 2.0 * sl), h = up * mi;
+			float g = (float(i) - 4.0) * 0.50, sl = eg + s * g, mi = abs(mu + 2.0 * sl), ya_ = fract(float(i) * 0.618 + 0.2) - 0.5, up = up0; bool kl = false;
+			if (uo > 0.0) {
+				float si = so + ya_ * yl * uo / max(dn_, 0.35), kk = si - sur_ayak.y * floor(si / sur_ayak.y + 0.5);
+				if (abs(kk) < sur_kule.x) { up = uo; kl = true; }
+				else { float ys = mod(-sy * kk - sur_kule.x, sur_ayak.y), us = uo + ys / max(abs(ds_), 1e-4); if (us < up) { up = us; kl = true; } }
+			}
+			float ust = kl ? sur_kule.z : kiyi_boy + 0.7, yh = 0.35 + 0.02 * up * s, h = up * mi;
 			aw[i] = vec2(exp(-0.5 * g * g) * max(mu + sl, 0.12 * mu), 1.0 - smoothstep(ust - yh, ust + yh + 8.0, h));      // duvarın hemen üstündeki gökte de gövde yeşili sızmaz
-			au[i] = ekran_yeri(vec3(p.x, yz, p.y) + vec3(yd.x, mi, yd.y) * (h < sur_kule.z + 0.5 ? up : 400.0) + vec3(yn2.x, 0.0, yn2.y) * ((fract(float(i) * 0.618 + 0.2) - 0.5) * min(up * s * 1.15, 2.4) + yana * min(up * 0.80, 10.0)), gorus, izd);
+			au[i] = ekran_yeri(vec3(p.x, yz, p.y) + vec3(yd.x, mi, yd.y) * (h < sur_kule.z + 0.5 ? up : 400.0) + vec3(yn2.x, 0.0, yn2.y) * (ya_ * yl * up + yana * min(up * 0.80, 10.0)), gorus, izd);
 		}
 		return vec4(0.0);
 	}
