@@ -73,6 +73,7 @@ func _calis() -> void:
 		_aksam()
 	var l: Array = JSON.parse_string(FileAccess.get_file_as_string(arg["kamera"]))
 	var sec: Array = Array(String(arg.get("sec", "")).split(",", false))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(String(arg["out"])))
 	for k: Dictionary in l:
 		if not sec.is_empty() and not sec.any(func(s: String) -> bool: return s == k["ad"] or String(k["ad"]).begins_with(s + "_")):
 			continue
@@ -80,7 +81,8 @@ func _calis() -> void:
 		if FileAccess.file_exists(y):
 			continue
 		if arg.has("aday"):
-			await _aday(k)
+			_aday(k)
+			continue
 		_koy(k)
 		if hy != null:
 			hy.kapat(true)
@@ -119,31 +121,29 @@ func _aday(k: Dictionary) -> void:
 				if gor >= 8.0:
 					cand.append([q, d, minf(gor, 30.0) / 30.0 - q.distance_to(c) / 60.0 - absf(a) / 120.0])
 	cand.sort_custom(func(a, b): return a[2] > b[2])
+	# ışınlar sokak ızgarasında yürür (ev, duvar, eser hücresi kapalıdır): çarpışmanın yüklenmesini beklemez
 	var en := -INF
-	var s: Array = []
-	for i in mini(cand.size(), 6):
-		var q: Vector2 = cand[i * (cand.size() / 8) if cand.size() > 48 else i][0]
-		var d: Vector2 = cand[i * (cand.size() / 8) if cand.size() > 48 else i][1]
-		var r := IstGeo.real(q.x, q.y)
-		var t := {"e": r.x, "n": r.y, "yon": rad_to_deg(atan2(d.x, -d.y)), "goz": k.get("goz", 1.65)}
-		_koy(t)
-		await _bekle(false)
-		await get_tree().physics_frame
-		var uz := get_world_3d().direct_space_state
+	for i in mini(cand.size(), 400):
+		var q: Vector2 = cand[i][0]
+		var d: Vector2 = cand[i][1]
 		var top := 0.0
 		var az := 99.0
-		for y: float in [-24.0, -12.0, 0.0, 12.0, 24.0]:
-			var dd := -cam.global_basis.z.rotated(Vector3.UP, deg_to_rad(y))
-			var h := uz.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, cam.global_position + dd * 40.0))
-			var L := 40.0 if h.is_empty() else cam.global_position.distance_to(h["position"])
+		for y: float in [-28.0, -14.0, 0.0, 14.0, 28.0]:
+			var dd := d.rotated(deg_to_rad(y))
+			var L := 0.0
+			while L < 40.0 and sk.cell(q.x + dd.x * (L + 0.5), q.y + dd.y * (L + 0.5)) in [0, 1, 5]:
+				L += 0.5
 			top += L
 			az = minf(az, L)
 		var pu: float = top / 5.0 + (0.0 if az > 2.0 else -20.0) + float(cand[i][2]) * 10.0
 		if pu > en:
 			en = pu
-			s = [t]
-	if not s.is_empty():
-		k.merge(s[0], true)
+			var r := IstGeo.real(q.x, q.y)
+			k["e"] = snappedf(r.x, 0.1)
+			k["n"] = snappedf(r.y, 0.1)
+			k["yon"] = snappedf(fposmod(rad_to_deg(atan2(d.x, -d.y)), 360.0), 0.1)
+	if cand.is_empty():
+		k["ADAYSIZ"] = true
 	print("KAMERA ", JSON.stringify(k))
 
 

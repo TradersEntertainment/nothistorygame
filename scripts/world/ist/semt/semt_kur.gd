@@ -19,7 +19,10 @@ extends RefCounted
 const Bayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
 const Kit := preload("res://scripts/world/ist/semt/semt_kit.gd")
 const DOSYALAR := [
-	preload("res://scripts/world/ist/semt/yer_s1.gd"), preload("res://scripts/world/ist/semt/yer_s2a.gd"),
+	preload("res://scripts/world/ist/semt/yer_s1.gd"),
+	preload("res://scripts/world/ist/semt/yer_s1a.gd"), preload("res://scripts/world/ist/semt/yer_s1b.gd"),
+	preload("res://scripts/world/ist/semt/yer_s1c.gd"), preload("res://scripts/world/ist/semt/yer_s1d.gd"),
+	preload("res://scripts/world/ist/semt/yer_s2a.gd"),
 	preload("res://scripts/world/ist/semt/yer_s2b.gd"), preload("res://scripts/world/ist/semt/yer_s3.gd")]
 const HUCRE := [16.0, 48.0, 144.0]
 
