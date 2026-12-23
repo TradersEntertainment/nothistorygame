@@ -60,8 +60,9 @@ float is_yuk(float ny, float dy) {
 	return mix(1.0, mix(0.62, 1.2, clamp((dy + 1.6) / 2.6, 0.0, 1.0)), (1.0 - abs(ny)) * min(max(is_t0.y - 1.0, 0.0) * 2.0, 1.0));
 }
 
-// Tenin gölge dolgusu: koyu boyanmış yüz (miğfer altı) çok, açık ten az alır (gölgedeki el kireç gibi parlamasın)
-vec3 is_tendolgu(vec3 c) { return mix(vec3(3.1, 2.75, 2.55), vec3(1.22, 1.05, 0.95), smoothstep(0.3, 0.62, dot(c, vec3(0.2126, 0.7152, 0.0722)))); }
+// Tenin gölge dolgusu: koyu boyanmış yüz (miğfer altı) çok, açık ten az alır (gölgedeki el kireç gibi parlamasın). İki uç birbirine
+// yakın ve geçiş geniş: uzak olunca boyanmış gölge açık tenden parlak çıkıyor, yüz turuncu ve gri lekeleniyordu
+vec3 is_tendolgu(vec3 c) { return mix(vec3(2.4, 2.1, 1.96), vec3(1.4, 1.2, 1.06), smoothstep(0.2, 0.72, dot(c, vec3(0.2126, 0.7152, 0.0722)))); }
 
 // Yaprak ve ot payı (yeşil baskın, sarıya çalan sRGB renk; mavimsi yeşil sancak kumaştır): ışığı içinden geçirir, gölge yüzü çamur gibi kararmaz
 float is_yaprak(vec3 c) { return smoothstep(0.1, 0.32, 1.0 - max(c.r, c.b) / max(c.g, 0.02)) * smoothstep(-0.04, 0.02, c.r - c.b); }
@@ -112,5 +113,6 @@ float is_ggx(vec3 n, vec3 v, vec3 l, float r) {
 // kemik: köşe başa, ele bağlı (kisi_ao.gd); orada gölgeli boyanmış koyu ten de tendir (miğfer, kavuk altındaki yüz)
 float is_tenmi(vec3 c, bool kemik) {
 	float mx = max(c.r, 1e-3), rg = (c.r - c.g) / mx, gb = (c.g - c.b) / mx;
-	return smoothstep(0.08, 0.16, rg) * (1.0 - smoothstep(0.44, 0.54, rg)) * smoothstep(0.03, 0.08, gb) * (1.0 - smoothstep(0.32, 0.42, gb)) * smoothstep(kemik ? 0.2 : 0.32, kemik ? 0.4 : 0.5, c.r);
+	// Başta kızıl boyanmış yanak, şakak ve dudak da tendir: dışarıda kalınca yüzün ortasında koyu kızıl leke oluyordu
+	return smoothstep(kemik ? 0.05 : 0.08, kemik ? 0.12 : 0.16, rg) * (1.0 - smoothstep(kemik ? 0.54 : 0.44, kemik ? 0.68 : 0.54, rg)) * smoothstep(kemik ? -0.02 : 0.03, kemik ? 0.04 : 0.08, gb) * (1.0 - smoothstep(0.32, 0.42, gb)) * smoothstep(kemik ? 0.2 : 0.32, kemik ? 0.4 : 0.5, c.r);
 }

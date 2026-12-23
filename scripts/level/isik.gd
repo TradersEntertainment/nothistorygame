@@ -498,7 +498,7 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 		# Ten: ışık deride dağılıp gölge yüzünü de doldurur; miğfer ve kavuk altındaki yüz çamur gibi kararmaz
 		s += "		is_e *= is_ust.w * mix(vec3(1.0), is_tendolgu(is_ck), isg_ten);\n"
 		# Kendi gölgesi: tende kıvrımın içi kızıllaşır (ışık deriden sızar), kumaşta nötr
-		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.4, 0.5, 0.55), isg_ten));\n"
+		s += "		is_e *= pow(vec3(isg_ao.x), mix(vec3(1.0), vec3(0.4, 0.47, 0.5), isg_ten));\n"
 	s += "		float is_ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).y;\n"
 	s += "		vec3 is_y = is_yansi(is_ry, ROUGHNESS);\n"
 	s += "		is_e = mix(is_e, is_y, is_me);\n		IRRADIANCE = vec4(is_e, 1.0);\n"
@@ -518,7 +518,7 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 	var s := "void light() {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb; else e = is_lamba(e) * is_havuz(ATTENUATION);\n"
 	if kisi:
 		# Ten: ışık derinin içinden sızar: kırmızı kanal gölge sınırını daha çok aşar (kulak, burun, parmak kenarında kızıllık)
-		s += "	vec3 sar = mix(vec3(0.16), vec3(0.42, 0.2, 0.14), isg_ten);\n"
+		s += "	vec3 sar = mix(vec3(0.16), vec3(0.38, 0.24, 0.19), isg_ten);\n"
 		# Lamba ve meşale yakındadır: dar sarmal, güçlü pay; kişinin bir yanı ışığa döner, öbürü loş kalır (geniş sarmalda düz duruyordu)
 		s += "	if (!LIGHT_IS_DIRECTIONAL) { sar *= 0.45; e *= 1.6 / (1.0 + 1.7 * dot(e, vec3(0.2126, 0.7152, 0.0722))); }\n"
 		s += "	vec3 d = max((vec3(dot(NORMAL, LIGHT)) + sar) / ((1.0 + sar) * (1.0 + sar)), vec3(0.0));\n"
