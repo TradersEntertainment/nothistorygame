@@ -314,12 +314,14 @@ static func _duvarlar(kok: Node3D, c: Cerceve, d: Dictionary, kaide: Array) -> v
 			var a: Vector3 = xf * ks[i]
 			var b: Vector3 = xf * ks[(i + 1) % 4]
 			_dik(st, a, b, a.y, b.y, ust, ust, Color(0.92, 0.90, 0.86), 0.5)
+	var tas := bool(S3.k().call("var_mi", "bag_kuru60_a"))      # kuru taş duvar kitin parçasıdır; kit yoksa düz yüz örülür
+	var parcalar: Array = []                                     # [ayak a, ayak b, boy]
 	for q: Array in d.get("yer", []):
 		if q[0] != "set":
 			continue
 		var u: float = q[1]
 		while u < float(q[2]) - 0.1:
-			var u1 := minf(u + 3.0, q[2])
+			var u1 := minf(u + (6.0 if tas else 3.0), q[2])
 			var a := c.yer(u, float(q[3]) - 0.4)
 			var b := c.yer(u1, float(q[3]) - 0.4)
 			var ta := c.yer(u, q[4])
@@ -328,6 +330,10 @@ static func _duvarlar(kok: Node3D, c: Cerceve, d: Dictionary, kaide: Array) -> v
 			var yb := c.yuk(b)
 			var ha := maxf(c.yuk(ta), ya) + 0.35
 			var hb := maxf(c.yuk(tb), yb) + 0.35
+			if tas:
+				parcalar.append([Vector3(a.x, ya, a.y), Vector3(b.x, yb, b.y), maxf(ha - ya, hb - yb)])
+				u = u1
+				continue
 			# yüz denize bakar: +u, −v'nin solunda ya da sağında kalır; ikisi de çizilir (arka yüz toprağın içinde)
 			_dik(st, Vector3(b.x, 0, b.y), Vector3(a.x, 0, a.y), yb - 0.4, ya - 0.4, hb, ha, Color(q[5]) if q.size() > 5 else Color(0.95, 0.92, 0.86), 0.7)
 			_dik(st, Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), ya - 0.4, yb - 0.4, ha, hb, Color(q[5]) if q.size() > 5 else Color(0.95, 0.92, 0.86), 0.7)
@@ -337,13 +343,16 @@ static func _duvarlar(kok: Node3D, c: Cerceve, d: Dictionary, kaide: Array) -> v
 		for i in range(2, q.size() - 1):
 			var A := Vector2(q[i][0], q[i][1])
 			var B := Vector2(q[i + 1][0], q[i + 1][1])
-			var ad := maxi(int(A.distance_to(B) / 4.0), 1)
+			var ad := maxi(roundi(A.distance_to(B) / (6.0 if tas else 4.0)), 1)
 			for j in ad:
 				var a := c.yer(lerpf(A.x, B.x, j / float(ad)), lerpf(A.y, B.y, j / float(ad)))
 				var b := c.yer(lerpf(A.x, B.x, (j + 1) / float(ad)), lerpf(A.y, B.y, (j + 1) / float(ad)))
 				var ya := c.yuk(a)
 				var yb := c.yuk(b)
 				if ya < 0.3 or yb < 0.3:
+					continue
+				if tas:
+					parcalar.append([Vector3(a.x, ya, a.y), Vector3(b.x, yb, b.y), float(q[0])])
 					continue
 				var y := (b - a).orthogonal().normalized() * 0.28
 				var h := float(q[0])
@@ -358,6 +367,8 @@ static func _duvarlar(kok: Node3D, c: Cerceve, d: Dictionary, kaide: Array) -> v
 				for p: Vector3 in [a3 + Vector3.UP * (ya + h), b3 + Vector3.UP * (yb + h), b4 + Vector3.UP * (yb + h), a3 + Vector3.UP * (ya + h), b4 + Vector3.UP * (yb + h), a4 + Vector3.UP * (ya + h)]:
 					_kose(st, Vector3.UP, Color(q[1]), p)
 				n += 1
+	if not parcalar.is_empty():
+		_tas_duvar(kok, parcalar)
 	if n == 0:
 		return
 	var mi := MeshInstance3D.new()
@@ -368,6 +379,23 @@ static func _duvarlar(kok: Node3D, c: Cerceve, d: Dictionary, kaide: Array) -> v
 
 
 # ---------------------------------------------------------------- tek yapı, ağaç
+
+## P16'nın 6 m'lik kuru taş duvarı, uç uca; uçlar arazinin eğimini izler. Boy parçanın 1,24 m'sine göre ölçeklenir
+static func _tas_duvar(kok: Node3D, parcalar: Array) -> void:
+	var xf := {"a": [], "b": []}
+	for i in parcalar.size():
+		var a: Vector3 = parcalar[i][0]
+		var b: Vector3 = parcalar[i][1]
+		var x := (b - a) / 6.2
+		var z := Vector3(-(b - a).z, 0, (b - a).x).normalized()
+		if i % 3 == 1:                      # aynı taş yan yana gelmesin
+			x = -x
+			z = -z
+		(xf["a" if i % 2 == 0 else "b"] as Array).append(Transform3D(Basis(x, Vector3.UP * float(parcalar[i][2]) / 1.24, z), (a + b) * 0.5))
+	for k: String in xf:
+		S3.coklu(kok, "TasDuvar_%s1" % k, S3.k().call("ag", "bag_kuru60_" + k, 1), xf[k], [], [], 0.0, 220.0)
+		S3.coklu(kok, "TasDuvar_%s2" % k, S3.k().call("ag", "bag_kuru60_" + k, 2), xf[k], [], [], 220.0, 0.0)
+
 
 ## yapi: [parça, u, v, dönüş (derece; 0 = yüzü denize), gömme m]
 static func _yapi(kok: Node3D, c: Cerceve, yapi: Array) -> void:
@@ -460,6 +488,19 @@ static func _agaclar(kok: Node3D, c: Cerceve, d: Dictionary, rng: RandomNumberGe
 ##   ["kaya", u0, u1, v0, v1, yükseklik]      kaya burnu: pürüzlü yükselti
 ##   ["dolgu", u0, u1, v0, v1, y, renk]       kıyının önüne sığ dolgu (kum dili, ıslak çayır): su üstünde y m
 ##   ["set", u0, u1, v0, v1]                  taraça: üst kenarının yüksekliğine doldurulur, önü taş duvar
+## Yamanın ortak malzemesi (arazi kademesi sınırları dunya.gd'den)
+static func _zemin_mal() -> ShaderMaterial:
+	if _zm == null:
+		_zm = ShaderMaterial.new()
+		_zm.shader = ZEMIN
+		doku_ver(_zm)
+	_zm.set_shader_parameter("kose", Vector2(IstDunya.CX0, IstDunya.CZ0))
+	_zm.set_shader_parameter("parca", IstDunya.CH)
+	_zm.set_shader_parameter("sinir", Vector3(IstDunya.LOD_DIST[0], IstDunya.LOD_DIST[1], IstDunya.LOD_DIST[2]))
+	_zm.set_shader_parameter("pay", IstDunya.LOD_HYST)
+	return _zm
+
+
 ## Yamanın ayrıntısı P10'un zemin dokusundan: çevresindeki 3B zeminle aynı çakıl, ot ve çatlak (yeni doku yok)
 static func doku_ver(m: ShaderMaterial) -> void:
 	var y := "res://assets/ist3d/ortak/p10/zemin3d_"
@@ -473,7 +514,7 @@ static func doku_ver(m: ShaderMaterial) -> void:
 ## Göz hizasından görülen iç semt yaması ev gölgesini almalı: aynı gölgelendirici, gölge açık
 static func _golgeli() -> ShaderMaterial:
 	if _zg == null:
-		_zg = _zm.duplicate()
+		_zg = _zemin_mal().duplicate()
 		_zg.shader = Shader.new()
 		_zg.shader.code = ZEMIN.code.replace(", shadows_disabled", "")
 	return _zg
@@ -604,14 +645,7 @@ static func _zemin(kok: Node3D, c: Cerceve, d: Dictionary) -> void:
 	arr[Mesh.ARRAY_INDEX] = I
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-	if _zm == null:
-		_zm = ShaderMaterial.new()
-		_zm.shader = ZEMIN
-	_zm.set_shader_parameter("kose", Vector2(IstDunya.CX0, IstDunya.CZ0))
-	_zm.set_shader_parameter("parca", IstDunya.CH)
-	_zm.set_shader_parameter("sinir", Vector3(IstDunya.LOD_DIST[0], IstDunya.LOD_DIST[1], IstDunya.LOD_DIST[2]))
-	_zm.set_shader_parameter("pay", IstDunya.LOD_HYST)
-	doku_ver(_zm)
+	_zemin_mal()
 	m.surface_set_material(0, _zm if sokak.is_empty() else _golgeli())
 	var mi := MeshInstance3D.new()
 	mi.name = "Zemin"
