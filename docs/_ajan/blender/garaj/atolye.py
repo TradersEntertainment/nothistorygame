@@ -23,6 +23,10 @@ def yaprak(w, h, p, mat, r=(0,0,0), uv=RUV, kv=0., kose=0., n=1, sil=None, dalga
 def et(ad, w, p, r=(0,0,0), sil=None, kv=0., puruz=0.75, h=None, **k):
     """etiket.png'den bir parça"""
     a = ET[ad]; hh = h or w*(a[3]-a[1])/(a[2]-a[0]); return yaprak(w,hh,p,dok("etiket"+str(puruz),"etiket",puruz,0.0001),r,a,kv,sil=sil,ad="et_"+ad,**k)
+def et_disk(ad, rr, p, r=(0,0,0), puruz=0.75, n=56):
+    """etiket.png'den yuvarlak baskı (kadran yüzü): xy düzleminde, +z'ye bakar"""
+    a = ET[ad]; bm = bmesh.new(); V = [bm.verts.new((0,0,0))]+[bm.verts.new((math.cos(TAU*i/n)*rr,math.sin(TAU*i/n)*rr,0)) for i in range(n)]; [bm.faces.new((V[0],V[1+i],V[1+(i+1)%n])) for i in range(n)]
+    return resuv(ekle(bm,dok("etiket"+str(puruz),"etiket",puruz,0.0001),p,r,eksen=0,ad="et_disk_"+ad),lambda c: (a[0]+(a[2]-a[0])*(c.x/rr*.5+.5),a[1]+(a[3]-a[1])*(c.y/rr*.5+.5)))
 def cevir(prof, p, mat, r=(0,0,0), n=40): return torna(prof,p,mat,r,n)
 def kapali_boru(nok, rr, mat, n=8): return boru(nok,rr,mat,n,kapali=True)
 def kutu_acik(s, p, mat, r=(0,0,0), kal=0.014):
@@ -173,7 +177,7 @@ def tezgah():
         x = ON+0.004+acik_; kutu((0.022,h_,w),(x,ya,zc),MESE,pah=0.004,seg=3,eksen=2); kutu((0.004,h_-0.040,w-0.045),(x+0.0115,ya,zc),MESE,pah=0.0015,eksen=2)
         with ic((x-0.265,ya-0.052,zc)): [kutu((0.51,0.090,0.012),(0,0.045,s*(w/2-0.030)),CAMAG,pah=0.001) for s in (-1,1)]; kutu((0.50,0.006,w-0.08),(0,0.010,0),CAMAG,pah=0)
         for q in (-0.13,0.13) if w > 0.7 else (0.,):      # pirinç kâse kulp
-            with ic((x+0.0135,ya+0.006,zc+q),(0,90,0)): torna([(0.0,0.034),(0.018,0.030),(0.032,0.018),(0.038,0.002),(0.0375,0.0),(0.031,0.015),(0.017,0.026),(0,0.030)],(0,0.004,0),PIR,(90,0,0),26); kutu((0.088,0.046,0.003),(0,0.006,0.0),PIR,pah=0.001); [vida((a*0.037,0.020,0.0015),PIR,0.0045,(90,0,0)) for a in (-1,1)]
+            with ic((x+0.0135,ya+0.006,zc+q),(0,90,0)): torna([(0.0,0.026),(0.014,0.023),(0.025,0.014),(0.029,0.002),(0.0285,0.0),(0.024,0.012),(0.013,0.020),(0,0.023)],(0,0.003,0),PIR,(90,0,0),26); kutu((0.072,0.036,0.003),(0,0.006,0.0),PIR,pah=0.001); [vida((a*0.031,0.016,0.0015),PIR,0.0038,(90,0,0)) for a in (-1,1)]
     yuva(-1.12,0.66,0.0); yuva(1.02,0.80,0.055); yuva(-0.398,0.628,0.0); yuva(0.313,0.458,0.018)
     kutu((0.034,0.060,3.44),(ON-0.001,0.806,0),KOYUT,pah=0.004,eksen=2)      # tablanın altına bitişik kuşak: çekmece yuvaları ona bağlı
     # açık çekmeceden taşan tel ve tornavida
@@ -203,11 +207,11 @@ def ortu(w, h, p, mat, yuk, r=(0,0,0), nx=40, ny=26, uv=(0,0,1,1), ad="ortu"):
 def kilim():
     """tezgâhın önünde eski kilim: hafif buruşuk, iki ucu saçaklı, 7 mm (çarpışması yok)"""
     grup("esya_sol"); q = random.Random(12)
-    def yuk(x,y): s = x*0.94+y*0.34; return 0.0065+0.010*math.exp(-((s-0.30)/0.030)**2)*max(0.,min(1.,(y+0.10)/0.30))+0.006*math.exp(-((s+0.52)/0.024)**2)*max(0.,min(1.,(0.05-y)/0.25))+0.0012*math.sin(x*9+1)*math.sin(y*11)
+    def yuk(x,y): s = x*0.94+y*0.34; return 0.0040+0.008*math.exp(-((s-0.30)/0.030)**2)*max(0.,min(1.,(y+0.10)/0.30))+0.005*math.exp(-((s+0.52)/0.024)**2)*max(0.,min(1.,(0.05-y)/0.25))+0.0012*math.sin(x*9+1)*math.sin(y*11)
     with ic((-2.20,0,0.80),(0,97,0)):
         ortu(1.36,0.82,(0,0,0),dok("kilim","kilim",0.94,0.0010),yuk,nx=90,ny=40,ad="kilim"); SC = z.duz("b9a988",0.95,kir=0.5)
         for s in (-1,1):
-            for i in range(46): y = -0.400+i*0.0178; e = q.uniform(-.010,.010); boru([(s*0.678,0.0045,y),(s*0.700,0.0040,y+e*0.4),(s*(0.722+q.uniform(0,.010)),0.0022,y+e)],0.0021,SC,5,False)
+            for i in range(46): y = -0.400+i*0.0178+q.uniform(-.003,.003); e = q.gauss(0,.011); u = q.uniform(.026,.062); boru([(s*0.678,0.0036,y),(s*(0.680+u*.45),0.0032,y+e*0.25),(s*(0.680+u),0.0020,y+e)],0.0021,SC,5,True,3)      # püskül: uzunluğu ve yönü düzensiz
 def yer_anahtari():
     """tavanın yanında yerde yatan açık ağızlı anahtar"""
     with ic((1.475,0.0068,1.10),(-90,0,0)):
@@ -361,7 +365,7 @@ def tornavida(p, r, renk, L=0.20, yil=False):
     with ic(p,r): torna([(0,L*0.50),(0.009,L*0.50),(0.0135,L*0.46),(0.0125,L*0.34),(0.0140,L*0.20),(0.0125,L*0.06),(0.0070,L*0.02),(0.0055,0)],(0,0,0),z.duz(renk,0.28,ol=30.),n=20); torna([(0.0034,0.004),(0.0034,-L*0.46),(0.0022,-L*0.50),(0,-L*0.50)],(0,0,0),KRM,n=12); [boru([(math.cos(t)*0.0126,L*0.08,math.sin(t)*0.0126),(math.cos(t)*0.0130,L*0.42,math.sin(t)*0.0130)],0.0016,z.duz("1c1d20",0.4),5,False) for t in (0.4,1.65,2.9,4.2,5.4)]
 def takim_panosu():
     """delikli sunta, takımların boyalı silueti, kancalar. Eski alet panosunun yerine; mantar panonun altında (y 1,08–2,16)"""
-    grup("esya_sol"); SI = z.duz("e2cfa4",0.8,gur=0.05,kir=0.3)
+    grup("esya_sol"); SI = z.duz("4a3423",0.85,gur=0.05,kir=0.3)      # koyu boya: açık siluet aletin çevresinde kesik kâğıt payı gibi duruyordu
     with ic((-3.990,1.615,-0.02),(0,90,0)):
         wP,hP = 1.94,1.00; kutu((wP,hP,0.012),(0,0,0.012),pegboard(),pah=0.001,eksen=0)
         for s in (-1,1): kutu((wP+0.07,0.042,0.026),(0,s*(hP/2+0.012),0.016),KOYUT,pah=0.005,eksen=0); kutu((0.042,hP-0.018,0.026),(s*(wP/2+0.013),0,0.016),KOYUT,pah=0.005,eksen=1)
@@ -419,12 +423,13 @@ def mantar_pano():
             h = w*oran[n_]; grup("afis"); yaprak(w,h,(x,y,0.0185+0.0016*(k%4)),dok("not%d"%n_,"not%d"%n_,0.85),(0,0,a),kv=0.010+0.006*(k%3),kose=0.018*(k%2),n=10,dalga=0.0012,tohum=k)
             grup("esya_sol"); q = (x-math.sin(math.radians(a))*(h*0.5-0.010),y+math.cos(math.radians(a))*(h*0.5-0.010),0.020+0.0016*(k%4)); ig[n_] = q; igne(q,k)
         # sağ yarı: kartpostal, gazete kesiği, takas makbuzu, kablo numunesi
-        grup("afis"); et_ = [("dergi1",0.95,0.095,0.170,-4),("dergi0",1.185,0.050,0.185,3)]
+        grup("afis"); et_ = [("dergi1",0.790,0.095,0.165,-4),("dergi0",1.185,0.050,0.185,3)]
         for ad,x,y,w,a in et_: et(ad,w,(x,y,0.0195),(0,0,a),kv=0.010)
-        grup("esya_sol"); igne((0.955,0.195,0.021),3); igne((1.180,0.160,0.021),5)
+        grup("esya_sol"); igne((0.795,0.193,0.021),3); igne((1.180,0.160,0.021),5)
         ip = z.duz("a81820",0.7)
-        for a,b in ((0,1),(1,6),(6,8),(3,6),(5,1),(2,8)):
-            A,B = Vector(ig[a])+Vector((0,0,.012)),Vector(ig[b])+Vector((0,0,.012)); o = (A+B)/2; o.y -= 0.018; boru([A,o,B],0.0018,ip,6)
+        ara = (0.335,0.288,0.020); igne(ara,1)      # ip kâğıtların ÜST kenarından geçer: yazıların üstünden geçmesin
+        yol_ = [ig[0],ig[1],ig[3],ig[6],ara,ig[8]]
+        for a,b in zip(yol_,yol_[1:]): A,B = Vector(a)+Vector((0,0,.012)),Vector(b)+Vector((0,0,.012)); o = (A+B)/2; o.y -= 0.005; boru([A,o,B],0.0018,ip,6)
 def igne(q, k): torna([(0,0),(0.0035,0.0),(0.004,0.008),(0.0085,0.012),(0.0085,0.017),(0,0.020)],q,z.duz(["b81e22","1e58a8","d8a020"][k%3],0.2,ol=20.),(90,0,0),16)
 def afisler():
     """basılı büyük yüzeyler: patent afişi, 1977 takvimi"""
@@ -551,7 +556,7 @@ def tv(U):
         for i in range(8): kutu((0.085,0.0045,0.007),(0.195,0.085+i*0.0125,0.167),KARA,pah=0.001)
         for x in (-0.20,0.20): [torna([(0.014,0.016),(0.010,-0.002),(0,-0.002)],(x,0.002,q),KS,n=14) for q in (-0.13,0.09)]
         torna([(0.045,0),(0.045,0.01),(0.02,0.025),(0,0.028)],(0.08,0.412,-0.05),BAKALIT,n=26)
-        for s in (-1,1): silindir(0.0028,0.42,(0.08+s*0.10,0.60,-0.05),KRM,(0,0,-s*28),8); kure(0.007,(0.08+s*0.199,0.785,-0.05),KRM,n=12)
+        for s in (-1,1): silindir(0.0046,0.42,(0.08+s*0.10,0.60,-0.05),KRM,(0,0,-s*28),10); kure(0.0095,(0.08+s*0.199,0.785,-0.05),KRM,n=12)
         # dantel örtü: ön yüze üçgen sarkar
         bm = bmesh.new(); n = 16; V = {}
         for j in range(n+1):

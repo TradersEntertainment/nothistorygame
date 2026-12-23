@@ -49,6 +49,21 @@ def kutu(s, p, mat, r=(0,0,0), pah=0.006, seg=2, cekik=None, eksen=None):
         v.co = Vector((v.co.x*s[0]*k[0], v.co.y*s[1], v.co.z*s[2]*k[1]))
     _pah(bm, min(pah, min(s)*0.3), seg)
     return ekle(bm, mat, p, r, eksen=eksen, ad="kutu")
+def _serit(prof, kapali, n, uzun=0.60):
+    """tornanın açılımı: birbirini izleyen kesit parçaları tek şerit (pah kenarı ada sınırı olmaz); şerit çevrede en çok 60 cm'lik dilimlere bölünür.
+    Her kesit parçası için (v0, v1, şeridin ortak yarıçapı ya da None = yassı kapak, dilim sayısı, şerit no)"""
+    P = list(prof)+([prof[0]] if kapali else []); par = [(a,b,math.dist(a,b)) for a,b in zip(P,P[1:])]; S = []; ac = None
+    for a,b,L in par:
+        dr = abs(a[0]-b[0]); mx = max(a[0],b[0]); yassi = dr > 2*abs(a[1]-b[1]) and min(a[0],b[0]) < 0.72*mx and dr > 0.006
+        if yassi or L < 1e-9: S.append(None); ac = None; continue
+        if ac is not None and (max(ac["mx"],mx) > 1.5*max(1e-6,min(ac["mn"],a[0],b[0])) or ac["v"]+L > 0.5): ac = None
+        if ac is None: ac = {"mx":mx,"mn":min(a[0],b[0]),"v":0.,"A":0.,"R":0.,"no":len(S)}
+        S.append((ac,ac["v"],ac["v"]+L)); ac["v"] += L; ac["mx"] = max(ac["mx"],mx); ac["mn"] = min(ac["mn"],a[0],b[0]); ac["A"] += L; ac["R"] += L*(a[0]+b[0])/2
+    c = []
+    for q in S:
+        if q is None: c.append((0,0,None,1,0)); continue
+        rf = q[0]["R"]/max(q[0]["A"],1e-9); c.append((q[1],q[2],max(rf,1e-4),max(1,min(n,math.ceil(TAU*rf/uzun))),q[0]["no"]))
+    return c
 def torna(prof, p, mat, r=(0,0,0), n=40, kapali=False, eksen=1, icten=False):
     """prof: [(yarıçap, y)] y ekseni çevresinde döner. Açık kabuk dışa (yassı pul +y'ye) bakar; icten: içe/aşağı (abajurun içi). Oyun yüzü tek yandan çizer."""
     bm = bmesh.new(); hal = []
@@ -56,13 +71,17 @@ def torna(prof, p, mat, r=(0,0,0), n=40, kapali=False, eksen=1, icten=False):
         if rr < 1e-5: hal.append([bm.verts.new((0,y,0))])
         else: hal.append([bm.verts.new((math.cos(TAU*i/n)*rr, y, math.sin(TAU*i/n)*rr)) for i in range(n)])
     cift = list(zip(hal, hal[1:])) + ([(hal[-1], hal[0])] if kapali else [])
-    for a, b in cift:
+    K_ = bm.loops.layers.float_vector.new("kuv"); D_ = _serit(prof, kapali, n)
+    for (a, b), (v0, v1, rf, bol, no) in zip(cift, D_):
         for i in range(n):
             j = (i+1)%n
             if len(a) == 1 and len(b) == 1: continue
-            if len(a) == 1: bm.faces.new((a[0], b[i], b[j]))
-            elif len(b) == 1: bm.faces.new((a[i], b[0], a[j]))
-            else: bm.faces.new((a[i], b[i], b[j], a[j]))
+            if len(a) == 1: f = bm.faces.new((a[0], b[i], b[j])); q = ((0,i+.5),(1,i),(1,i+1))
+            elif len(b) == 1: f = bm.faces.new((a[i], b[0], a[j])); q = ((0,i),(1,i+.5),(0,i+1))
+            else: f = bm.faces.new((a[i], b[i], b[j], a[j])); q = ((0,i),(1,i),(1,i+1),(0,i+1))
+            if rf is None: continue      # yassı yüz: hazır açılım zaten bozulmasız
+            c = i*bol//n
+            for l,(w,u) in zip(f.loops,q): l[K_] = (u*TAU/n*rf, v1 if w else v0, 1.+c+no*128)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     if not kapali and (max(prof[0][0],prof[-1][0]) > 1e-5):      # açık kabukta yön belirsizdi (makara göbeği ve delik pulları ters dönüp görünmez oluyordu)
         T_ = sum(f.calc_area() for f in bm.faces); D_ = sum(f.calc_area()*(f.normal.x*f.calc_center_median().x+f.normal.z*f.calc_center_median().z)/max(1e-6,math.hypot(f.calc_center_median().x,f.calc_center_median().z)) for f in bm.faces)
@@ -105,8 +124,14 @@ def boru(nok, rr, mat, n=10, yumusat=True, adim=8, kapali=False):
             on = t.cross(up); on = t.cross(Vector((1,0,0))) if on.length < 0.05 else on
         on = (on - t*on.dot(t)).normalized(); bi = t.cross(on)
         hal.append([bm.verts.new(q + (on*math.cos(TAU*k/n) + bi*math.sin(TAU*k/n))*rr) for k in range(n)])
-    for a, b in list(zip(hal, hal[1:])) + ([(hal[-1], hal[0])] if kapali else []):
-        for k in range(n): bm.faces.new((a[k], a[(k+1)%n], b[(k+1)%n], b[k]))
+    K_ = bm.loops.layers.float_vector.new("kuv"); U_ = [0.]
+    for i in range(L-1+(1 if kapali else 0)): U_.append(U_[-1]+(yol[(i+1)%L]-yol[i]).length)
+    bol = max(1,math.ceil(U_[-1]/0.60))
+    for i, (a, b) in enumerate(list(zip(hal, hal[1:])) + ([(hal[-1], hal[0])] if kapali else [])):
+        c = min(bol-1,int(i*bol/max(1,len(U_)-1)))
+        for k in range(n):
+            f = bm.faces.new((a[k], a[(k+1)%n], b[(k+1)%n], b[k]))
+            for l,(u,w) in zip(f.loops,((i,k),(i,k+1),(i+1,k+1),(i+1,k))): l[K_] = (U_[u], w/n*TAU*rr, 1.+c)
     if not kapali: bm.faces.new(hal[0][::-1]); bm.faces.new(hal[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     return ekle(bm, mat, ad="boru")

@@ -234,9 +234,11 @@ def etiketler():
     for ad,t,a in (("hedef","HEDEF YIL",460),("guc","GÜÇ",170),("faz","FAZ",170),("devir","DEVİR",200),("kapak","ZAMANATÖR 3000 · MOD. 7",640)):
         p = Image.new("RGB",(a*S,70*S),(28,30,32)); d = ImageDraw.Draw(p); yazi(d,(a*S/2,35*S),t,yt(OSB,44*S),(226,220,202),"mm",4*S); koy("pl_"+ad,p)
     # sütun kadranı: rakamlar, kırmızı bölge, birim; panel ampermetresi (yazısız: birim simgesi)
-    p = Image.new("RGB",(520*S,520*S),(239,230,204)); d = ImageDraw.Draw(p); u = S*520/190.; c = 260*S; d.arc([c-101*u,c-101*u,c+101*u,c+101*u],-90+72,-90+120,fill=(178,34,26),width=int(7*u))
-    for i,t in enumerate(("0","10","20","30","40")): a = math.radians(-120+60*i); yazi(d,(c+math.sin(a)*78*u,c-math.cos(a)*78*u),t,yt(OSB,23*u),(168,28,24) if i == 4 else (30,30,32))
-    yazi(d,(c,c+44*u),"kV",yt(OSB,22*u),(30,30,32)); d.line([(c-15*u,c+60*u),(c+15*u,c+60*u)],fill=(30,30,32),width=int(1.6*u)); n = gur(*p.size,3,30); p = Image.blend(p,ImageChops.overlay(p,Image.merge("RGB",(n,)*3)),0.18); koy("kadran",p)
+    p = Image.new("RGB",(640*S,640*S),(239,230,204)); d = ImageDraw.Draw(p); u = S*640/257.; c = 320*S; d.arc([c-117*u,c-117*u,c+117*u,c+117*u],-90+72,-90+120,fill=(178,34,26),width=int(9*u))      # 257 birim = kadran çapı (mm)
+    for i in range(41):
+        a = math.radians(-120+6*i); b = i%10 == 0; m = i%5 == 0; r0 = 96 if b else 101 if m else 106; kl = (168,28,24) if i > 32 else (30,30,32); d.line([(c+math.sin(a)*r0*u,c-math.cos(a)*r0*u),(c+math.sin(a)*(117 if i <= 32 else 108)*u,c-math.cos(a)*(117 if i <= 32 else 108)*u)],fill=kl,width=int((4.6 if b else 3.0 if m else 1.8)*u))
+    for i,t in enumerate(("0","10","20","30","40")): a = math.radians(-120+60*i); yazi(d,(c+math.sin(a)*74*u,c-math.cos(a)*74*u),t,yt(OSB,32*u),(168,28,24) if i == 4 else (30,30,32))
+    yazi(d,(c,c+50*u),"kV",yt(OSB,28*u),(30,30,32)); d.line([(c-20*u,c+70*u),(c+20*u,c+70*u)],fill=(30,30,32),width=int(2.4*u)); d.ellipse([c-124*u,c-124*u,c+124*u,c+124*u],outline=(120,104,72),width=int(1.6*u)); n = gur(*p.size,3,30); p = Image.blend(p,ImageChops.overlay(p,Image.merge("RGB",(n,)*3)),0.14); koy("kadran",p)
     p = Image.new("RGB",(438*S,258*S),(239,230,204)); d = ImageDraw.Draw(p); u = 3*S; X,Y_ = 73*u,83*u
     for i in range(26):
         a = math.radians(-50+4*i); b = i%5 == 0; d.line([(X+math.sin(a)*(60 if b else 64)*u,Y_-math.cos(a)*(60 if b else 64)*u),(X+math.sin(a)*70*u,Y_-math.cos(a)*70*u)],fill=(168,28,24) if i > 19 else (30,30,32),width=int((1.6 if b else 0.9)*u))

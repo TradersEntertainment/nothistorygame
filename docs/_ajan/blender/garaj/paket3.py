@@ -36,6 +36,23 @@ def kucult(h):
     while len(g) % 4: g.append(0)
     j["bufferViews"] = bv; j["buffers"] = [{"byteLength":len(g)}]; s = json.dumps(j,separators=(",",":")).encode(); s += b" "*(-len(s) % 4)
     open(h,"wb").write(struct.pack("<4sII",b"glTF",2,28+len(s)+len(g))+struct.pack("<I4s",len(s),b"JSON")+s+struct.pack("<I4s",len(g),b"BIN\0")+bytes(g))
+def maske(ad, w, tam=True):
+    """atlasın dolu yeri (0…1, w × w): orm'un pürüzü hiç sıfır olmaz, boş yer sıfırdır"""
+    p = K+ad+"_orm.png"
+    if not os.path.exists(p): return None
+    m = (np.asarray(Image.open(p).convert("RGB")).max(2) > 0).astype(np.float32); n = m.shape[0]
+    if w > n: m = m.repeat(w//n,0).repeat(w//n,1)
+    elif w < n: m = m.reshape(w,n//w,w,n//w).mean((1,3))
+    return m
+def doldur(a, m):
+    """itme-çekme: boş yer en yakın renkle dolar. Siyah boşluk mip'te adaların kenarına sızıyor, uzaktan kesik kesik koyu çizgi oluyordu. a: (w,w,k) kayan, m: ağırlık"""
+    a = a.astype(np.float32); P_ = [(a*m[...,None],m)]
+    while P_[-1][1].shape[0] > 1:
+        c,w = P_[-1]; n = w.shape[0]//2; c = c.reshape(n,2,n,2,-1).sum((1,3)); w = w.reshape(n,2,n,2).sum((1,3)); k = np.maximum(w,1.); P_.append((c/k[...,None],w/k))
+    ust = P_[-1][0]/np.maximum(P_[-1][1],1e-6)[...,None]
+    for c,w in P_[-2::-1]:
+        b = ust.repeat(2,0).repeat(2,1); b = (np.roll(b,1,0)+b*2+np.roll(b,-1,0))/4; b = (np.roll(b,1,1)+b*2+np.roll(b,-1,1))/4; ust = c+b*(1-np.minimum(w,1.))[...,None]
+    return ust
 def yatistir(im, nk, ad):
     """Toksvig: pikselden ince kabartma parıltıda beyaz kum gibi yanıp sönüyordu (lastik, tel, vida); normalin yerel dağılımı pürüze eklenir. Yağlıboya duvar: yansıma su dalgası gibi kıvrılıyordu → pürüz yükselir, düzleşir."""
     o = np.asarray(im).astype(np.float32)/255; n_ = im.size[0]; b = Image.open(nk).convert("RGB"); b = b if b.size[0] % n_ == 0 else b.resize((n_,n_),Image.BOX); N = np.asarray(b).astype(np.float32)/127.5-1; N[...,2] = np.sqrt(np.clip(1-N[...,0]**2-N[...,1]**2,0,1)); k = b.size[0]//n_
@@ -44,6 +61,10 @@ def yatistir(im, nk, ad):
     r = np.clip(np.linalg.norm(N,axis=2),0.05,1); g = o[...,1]
     if ad in ("duvar","duvar_sag","tavan"): g = np.clip(0.62+(g-g.mean())*0.3,0.55,0.95)
     o[...,1] = np.clip((g**4+np.minimum(2*(1-r)/r,0.35))**0.25,0,1); return Image.fromarray((o*255+.5).astype(np.uint8))
+def dolu(A, ad):      # ışık dokusunun boş yeri de dolar (satır sırası alttan)
+    m = maske(ad,A.shape[0]) if ad not in ("zemin","duvar","tavan","duvar_sag") else None
+    if m is None or m.min() > 0: return A
+    m = (m[::-1] > 0).astype(np.float32); return doldur(A,m) if m.min() < 1 else A
 top = 0
 for g in sorted(glob.glob(K+"*.glb")):
     ad = os.path.basename(g)[:-4]
@@ -57,13 +78,15 @@ for g in sorted(glob.glob(K+"*.glb")):
             im = Image.open(p).convert("RGB"); im = im.resize((im.size[0]//2,)*2,Image.BOX) if tur == "orm" and im.size[0] > 2048 else im
             if tur == "orm": im = yatistir(im,K+ad+"_normal.png",ad)
             if tur == "normal" and (ad[:5] == "halka" or ad == "kol"): q = 96        # cilalı düz metalde JPEG'in 8 × 8 blokları yansımada kare kare görünüyordu
+            mk_ = maske(ad,im.size[0]) if ad not in ("zemin","duvar","tavan","duvar_sag") else None
+            if mk_ is not None and mk_.min() < 0.5: im = Image.fromarray(np.clip(doldur(np.asarray(im),(mk_ > 0.99).astype(np.float32))+.5,0,255).astype(np.uint8))
             y = H+ad+"_"+hed+".jpg"; im.save(y,quality=q,subsampling=0 if tur != "orm" else 2,optimize=True); imp(y,DOKU % (2,"false",nm))
     if os.path.exists(K+ad+"_is0.exr"):      # taban: ortalama renk + üç yönün payı (0…3 → JPG)
-        I = [oku(K+f"{ad}_is{i}.exr") for i in range(3)]; ort = sum(I)/3; Y = np.array([.2126,.7152,.0722],np.float32); yo = ort[...,:3] @ Y; r = np.stack([(q[...,:3] @ Y)/np.maximum(yo,1e-5) for q in I],-1); r = np.clip(np.where(yo[...,None] > 1e-4,r,1.),0.,3.)
+        I = [dolu(oku(K+f"{ad}_is{i}.exr"),ad) for i in range(3)]; ort = sum(I)/3; Y = np.array([.2126,.7152,.0722],np.float32); yo = ort[...,:3] @ Y; r = np.stack([(q[...,:3] @ Y)/np.maximum(yo,1e-5) for q in I],-1); r = np.clip(np.where(yo[...,None] > 1e-4,r,1.),0.,3.)
         exr(ort,H+ad+"_is0.exr"); imp(H+ad+"_is0.exr",DOKU % (2,"false",2)); y = H+ad+"_oran.jpg"; Image.fromarray((r[::-1]/3*255+.5).astype(np.uint8)).save(y,quality=92,subsampling=0,optimize=True); imp(y,DOKU % (2,"true",2))
     for t in ("is3","yayin"):
         e = K+ad+"_"+t+".exr"
-        if os.path.exists(e): A = oku(e); n = max(1,A.shape[0]//2048) if t == "yayin" else 1; A = A if n == 1 else A.reshape(A.shape[0]//n,n,A.shape[1]//n,n,4).mean((1,3)); exr(A,H+ad+"_"+t+".exr"); imp(H+ad+"_"+t+".exr",DOKU % (2,"false",2))
+        if os.path.exists(e): A = oku(e); A = dolu(A,ad) if t == "is3" else A; n = max(1,A.shape[0]//2048) if t == "yayin" else 1; A = A if n == 1 else A.reshape(A.shape[0]//n,n,A.shape[1]//n,n,4).mean((1,3)); exr(A,H+ad+"_"+t+".exr"); imp(H+ad+"_"+t+".exr",DOKU % (2,"false",2))
     b = sum(os.path.getsize(f) for f in glob.glob(H+ad+"[._]*"))/1e6; top += b; print("PAKET",ad,round(b,1),"MB",flush=True)
 if os.path.exists(K+"yansima.exr") and (not AD or "yansima" in AD): exr(oku(K+"yansima.exr"),H+"yansima.exr",7); imp(H+"yansima.exr",DOKU % (2,"false",2))
 print("TOPLAM",round(sum(os.path.getsize(f) for f in glob.glob(H+"*"))/1e6,1),"MB")
