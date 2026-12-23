@@ -3,7 +3,7 @@
    diz.py veri.json yol.json kamera.json ic.py [resim klasörü]
 Kurallar: katıya 0,25 m'den yakın parça konmaz; sokağın orta şeridi (en az 1,8 m), kapı eşiği (1,1 m) ve kameranın 3,5 m önü boş kalır;
 ayak izinde zemin farkı 0,6 m'yi aşan yere oturmaz. Parçası olmayan rol atlanır ve BEKLEYEN satırında yazılır (yer tutucu yok)."""
-import json, math, random, re, runpy, sys
+import json, math, os, random, re, runpy, sys
 from shapely.geometry import LineString, Point, Polygon, box
 from shapely.affinity import rotate, translate
 from shapely.strtree import STRtree
@@ -11,7 +11,7 @@ from shapely.ops import unary_union
 KOK = __file__.rsplit("/docs/", 1)[0]
 V, YOL, KAM = (json.load(open(p)) for p in sys.argv[1:4]); IC = runpy.run_path(sys.argv[4])
 KIT = {}
-for pk, v in json.load(open(KOK + "/assets/ist3d/ortak/surum.json"))["paket"].items():
+for pk, v in json.load(open(os.environ.get("KIT_SURUM", KOK + "/assets/ist3d/ortak/surum.json")))["paket"].items():
     for ad, r in v["parca"].items(): KIT[ad] = (pk, r)
 def bul(rol):
     """rol → [parça]: düz ad ya da ROL sözlüğündeki düzenli ifade listesi (ilk eşleşen satır kazanır)"""
@@ -109,6 +109,24 @@ class Semt:
                     yon = -math.degrees(math.atan2(c1.y - c0.y, c1.x - c0.x)); p = s.iz(ad, X, Z, yon, ol).buffer(-.12)
                     if u + b * .6 < L.length and s.uygun(p, .05, yola, egim): s.koy(ad, X, Z, yon, ol, p, {k: v for k, v in ek.items() if k[0] != "_"})
                     u += b
+            elif tur == "izgara":                     # bostan: dikdörtgen içinde tarh ızgarası, her iki sıranın arasında su arkı
+                x0, z0, x1, z1 = g[0]; ark = ek.pop("ark", None); A = 6.5; z = z0 + 3.2; sr = 0
+                while z < z1 - 2.5:
+                    x = x0 + 3.2
+                    while x < x1 - 2.5:
+                        ad = s.sec(rol) if s.rng.random() > .5 else (s.bul_ if getattr(s, "bul_", None) in KIT else s.sec(rol)); s.bul_ = ad      # aynı ürün öbek öbek
+                        if not ad: break
+                        yon = s.rng.randrange(4) * 90; p = s.iz(ad, x, z, yon, 1.0).buffer(-.15)
+                        if s.uygun(p, .15, False, egim): s.koy(ad, x, z, yon, 1.0, p, dict(ek, carp="yok"))
+                        x += A
+                    sr += 1; z += A
+                    if ark and sr % 2 == 0:
+                        x = x0 + 3.0; a = s.sec(ark)
+                        while a and x < x1 - 2:
+                            p = s.iz(a, x, z - A / 2 + .55, 0, 1.0).buffer(-.1)
+                            if s.uygun(p, .1, False, egim): s.koy(a, x, z - A / 2 + .55, 0, 1.0, p, dict(ek, carp="yok"))
+                            x += 6.0
+                        z += 1.2
             elif tur == "sac":                        # alana serpme: {"n", "ot"}; alan [x, z, yarıçap] listesi
                 n = ek.pop("n"); ot = ek.pop("ot", False); ek.pop("_", 0); d = 0; ks = 0; AR = ek.pop("en_yakin", 0.0); yer = []
                 if not bul(rol): s.bekle[rol] = s.bekle.get(rol, 0) + n; continue
@@ -127,7 +145,7 @@ for ad, t in IC["SEMT"].items():
         r = {"id": "s3_%s_%d" % (ad, sira), "semt": t["ad"], "e": round(q["x"] / .35, 2), "n": round(-q["z"] / .35, 2), "donus_y": q["donus_y"], "parca": q["parca"], "k": 0, "bolum": [], "eski": False, "carp": carp, "tarih": ""}
         if q["olcek"] != 1.0: r["olcek"] = q["olcek"]
         if "ton" in q: r["ton"] = q["ton"]
-        if carp == "yok" and not ot and "gizle" not in q: r["arsa"] = True      # gövdesi var, çarpışması yok: yine yalnız --semt-arsa
+        if carp == "yok" and not ot and "gizle" not in q: r["arsa"] = True      # gövdesi ya da tarhı var, çarpışması yok: yine yalnız --semt-arsa
         for a in ("gizle", "dy", "otur", "ic_ice"):
             if a in q: r[a] = q[a]
         sat.append("\t" + json.dumps(r, ensure_ascii=False) + ",")
