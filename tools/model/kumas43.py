@@ -245,7 +245,8 @@ class Ag:
         kf = m.kumas & (m.yogun()[:, [i for i, q in enumerate(m.kemik) if "Foot" in q or "Toe" in q]].sum(1)[m.F].mean(1) < 0.3)
         etek = float(np.percentile(m.orta0[kf][:, 1], 2)) if kf.any() else 1.0
         self.ayak |= (ayak > 0.5) & (self.X[:, 1] < min(ayak_y, etek - 0.05))
-        self.bacak = bol & (uz | self.ayak | (giz & (disa > 0.35) & (d < 0.26)))       # gerçek bacak yüzü (görünen ya da kumaşın altındaki)
+        ayk = np.zeros(n, bool); ayk[g[m.ayk_kose]] = True
+        self.bacak = bol & (uz | self.ayak | ayk | (giz & (disa > 0.35) & (d < 0.26)))       # gerçek bacak yüzü (görünen ya da kumaşın altındaki)
         self.astar = bol & giz & ~self.bacak
         self.gizli_bacak = self.bacak & giz & ~self.ayak
         # iki katlı giysinin önden görünen iç katı da astardır: yüzü bacağa dönük, hemen dışında dışa bakan kat var (dış katla birlikte gider)
@@ -444,7 +445,8 @@ YUM = 3              # kumaş ağırlıkları ağ üstünde bu kadar tur yumuşa
 
 
 class Cozum:
-    """al_en: α'nın tavanı; diz: kumaşın baldır ağırlığının uyluğa aktarılan kesri (1: kumaş baldırla kalkmaz, uylukla gider)"""
+    """al_en: α'nın tavanı; diz: kumaşın baldır ağırlığının ETEK BALDIRI kemiğine (olc.etek_kemik) aktarılan kesri
+    (1: kumaş yürürken topukla kalkmaz, sarkar; otururken yine baldırla iner)"""
 
     def __init__(self, m, A=None, al_en=1.0, diz=0.0, yum=YUM):
         self.m = m; self.yum = yum
@@ -452,9 +454,9 @@ class Cozum:
         self.al_en, self.diz = al_en, diz
         self.T = np.eye(m.nb)
         for y in ("L_", "R_"):
-            th = m.kemik.index(y + "Thigh")
+            th = m.kemik.index(y + "CalfEtek")
             for i, q in enumerate(m.kemik):
-                if q.startswith(y) and ("Calf" in q or "Foot" in q or "Toe" in q):
+                if i != th and q.startswith(y) and ("Calf" in q or "Foot" in q or "Toe" in q):
                     self.T[i, i] = 1 - diz; self.T[i, th] = diz
         self.alan()
         self.al = np.zeros(A.n)
@@ -599,7 +601,7 @@ KALK_K = (8.0, 1.0)      # yere uzanan kapalı cüppede asılı kalmak önemli; 
 
 
 def etek_kalkisi(m, A, J, W, V):
-    """yürürken ve koşarken BALDIRLA kalkan kumaş (m): etek ucu aynı köşenin baldır payı uyluğa verilmiş hâlinden ne kadar yukarıda (gerçek kumaş
+    """yürürken ve koşarken BALDIRLA kalkan kumaş (m): etek ucu aynı köşenin baldır payı etek baldırına verilmiş hâlinden ne kadar yukarıda (gerçek kumaş
     topukla havaya dikilmez, aşağı sarkar). Kare başına en çok kalkan %4'lük kumaşın kalkışı, KALKIS_SERBEST'in üstü; karelerin ortalaması"""
     if not A.uzun:
         return 0.0
@@ -610,9 +612,9 @@ def etek_kalkisi(m, A, J, W, V):
     i = A._ki
     J2 = J[i].copy()
     for y in ("L_", "R_"):
-        th = m.kemik.index(y + "Thigh")
+        th = m.kemik.index(y + "CalfEtek")
         for b, q in enumerate(m.kemik):
-            if q.startswith(y) and ("Calf" in q or "Foot" in q or "Toe" in q):
+            if b != th and q.startswith(y) and ("Calf" in q or "Foot" in q or "Toe" in q):
                 J2[J2 == b] = th
     r = []
     for k in A._kk:
@@ -634,11 +636,17 @@ def puan(m, A, o, J, W, V, taban=None):
     r["puan"] = 1.5 * r["del_ort"] + 0.75 * r["del_en"] + r["yama"] + 0.12 * r["kesik"] + 0.15 * float(w @ np.maximum(ic - t["ic"], -0.5 * t["ic"])) + 4.0 * float(w @ (b - t["burus"]))
     r["kalk"] = etek_kalkisi(m, A, J, W, V)
     r["puan"] += KALK_K[0 if A.yerde else 1] * r["kalk"]
+    # hiçbir hareket tabandan kötüye gitmesin: durma ve konuşma her an ekranda, en ağır ceza onlarda
+    r["har"] = {}
+    for i, k in enumerate(o["kareler"]):
+        h = m.kare[k][0]; r["har"][h] = max(r["har"].get(h, 0.0), float(T[i].max()))
+    r["geri"] = sum((2.0 if h in ("dur", "konus") else 0.25) * max(v - t["har"][h] - (0.03 if h in ("dur", "konus") else 0.15), 0.0) for h, v in r["har"].items())
+    r["puan"] += r["geri"]
     return r
 
 
 YETER = 0.05        # taban zaten bu kadar temizse (en kötü kare, %) model değişmez
-ADAYLAR = ((-1.0, 0.0), (0.0, 0.0), (1.0, 0.0), (1.0, 0.45), (1.0, 0.8))      # (α tavanı, baldır payının uyluğa geçen kesri)
+ADAYLAR = ((-1.0, 0.0), (0.0, 0.0), (0.0, 1.0), (1.0, 0.0), (1.0, 1.0))      # (α tavanı, baldır payının etek baldırına geçen kesri)
 
 
 def coz(m, ilk=None):
@@ -658,7 +666,7 @@ def coz(m, ilk=None):
     en, ens = None, t["puan"]
     dok = [("taban", t)]
     for al_en, diz in ADAYLAR:
-        if diz > 0 and not A.uzun or al_en < 1 and A.yerde:
+        if diz > 0 and not A.uzun or al_en < 1 and diz == 0 and A.yerde:
             continue             # etek dizin üstünde bitiyor: baldır payı yok
         c = duzelt(m, A=A, al_en=al_en, diz=diz) if al_en >= 0 else Cozum(m, A).kur()
         if al_en < 0:            # yalnız derinlik payı: ağ hiç değişmez
@@ -691,7 +699,7 @@ if __name__ == "__main__":
         m = olc.yukle(dz, ad)
         c, ilk, dok = coz(m, taban.get(ad))
         for ad_, p in dok:
-            print("   %-12s puan %.3f delinme ort %.3f en %.3f yama %.3f kesik %.2f iç %.3f kırış %.4f kalkış %.3f" % (ad_, p["puan"], p["del_ort"], p["del_en"], p["yama"], p["kesik"], p["w"] @ p["ic"], p["w"] @ p["burus"], p["kalk"]))
+            print("   %-12s puan %.3f delinme ort %.3f en %.3f yama %.3f kesik %.2f iç %.3f kırış %.4f kalkış %.3f geri %.2f" % (ad_, p["puan"], p["del_ort"], p["del_en"], p["yama"], p["kesik"], p["w"] @ p["ic"], p["w"] @ p["burus"], p["kalk"], p["geri"]))
         e0 = max(ilk.items(), key=lambda e: e[1]["oran"])
         if c is None:
             print("%-16s DEĞİŞMEDİ en kötü %s %%%.3f  %.0fsn" % (ad, e0[0], e0[1]["oran"], time.time() - t0), flush=True)

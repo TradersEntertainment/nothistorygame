@@ -21,7 +21,7 @@ from cekirdek import doku_oku
 
 KOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
 KAT, KAY = 1e4, 1e5
-SURUM = 3
+SURUM = 4
 TON_KARA = 0.5
 
 
@@ -272,7 +272,8 @@ def katalog(cikti):
     k = {}
     for f in sorted(os.listdir(cikti)):
         if f.endswith(".json") and f != "kumas_katalog.json":
-            k[f[:-5]] = hashlib.md5(open(os.path.join(cikti, f), "rb").read()).hexdigest()[:12]
+            d = open(os.path.join(cikti, f), "rb").read()
+            k[f[:-5]] = ("E" if b"CalfEtek" in d else "K") + hashlib.md5(d).hexdigest()[:12]      # E: etek kemikleri ister (g_deri_kumas.gd etek_iskelet)
     json.dump(k, open(os.path.join(cikti, "kumas_katalog.json"), "w"), indent=0, sort_keys=True)
     return k
 

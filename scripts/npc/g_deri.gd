@@ -235,6 +235,7 @@ var ad := ""
 var model: Node3D
 var skel: Skeleton3D
 var ap: AnimationPlayer
+var _etek43: Array = []      # KUMAŞ 43 etek kemikleri (g_deri_kumas.gd etek_iskelet)
 var olcek := 1.0
 var _gizli: Array = []
 var _hazir := false
@@ -1846,6 +1847,7 @@ func _kur() -> void:
 	_el_k = float(orn["el_k"])
 	_bas_k = float(orn["bas_k"])
 	_yen_iskelet()
+	_etek43 = Kumas43.etek_iskelet(model, skel, ad)      # KUMAŞ 43: eteğin diz altını taşıyan iki kemik (veri istemiyorsa boş)
 	_etek_agirlik()
 	_kucuk_iskelet()
 	_dik_govde()      # G37: geriye yaslanık dinlenme pozu ve klipler (_grest'ten ve klip ölçülerinden önce)
@@ -6314,6 +6316,8 @@ func _son() -> void:
 			_aynasiz(true)
 			_yen_atla(true)
 			_aynasiz(false)
+		if not _etek43.is_empty() and kisi.is_visible_in_tree():
+			_etek43_atla()
 		if AyakDenet.kayma_acik():
 			AyakDenet.gderi(self, get_process_delta_time())
 		return
@@ -6906,6 +6910,8 @@ func _son_ic() -> void:
 	if w >= 1.0 and absf(_imza - _son_imza) < 1e-6 and not _ilk_yazim and _wa <= 0.0 and not _bk_suruyor() and not _bbk_canli():
 		_goster_yapistir()
 		_yen_atla()
+		if not _etek43.is_empty():
+			_etek43_atla()
 		return
 	_son_imza = _imza
 	_ilk_yazim = false
@@ -11599,10 +11605,18 @@ func _kol_yeniden(gx0: Transform3D) -> void:
 			skel.set_bone_pose_rotation(i, tw[i])
 
 
+## KUMAŞ 43: aktarım atlanan karede etek kemikleri bacağın son pozuna uyar (değişmediyse iş yok)
+func _etek43_atla() -> void:
+	if Kumas43.etek_guncelle(skel, _etek43, kisi.global_position.y) and not _bassiz:
+		skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+
+
 func _guncelle() -> void:
 	# W19 adım 18: yen sarkıtma kol pozunun son hâliyle, iskelet güncellenmeden önce
 	if not _yen.is_empty():
 		_yen_guncelle()
+	if not _etek43.is_empty():
+		Kumas43.etek_guncelle(skel, _etek43, kisi.global_position.y)
 	# Çizim öncesinde (frame_pre_draw) yazılan poz bu karede çizilsin: iskelet hemen güncellenir. Başsızda aktarım
 	# karenin başında (process_frame): ertelenen güncelleme aynı karede zaten çalışır, ikinci kez yapılmaz.
 	if not _bassiz:

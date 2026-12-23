@@ -436,10 +436,34 @@ def hazirla(m):
     if m.ad in SALVAR:
         sal = _salvar(m, V0, F, K_, n, renk, orta, gor_dis & ~esya, kumas, uzuv, en)
         kumas &= ~sal; uzuv |= sal
+    m.ayk_kose = np.zeros(len(V0), bool)        # uzun cüppede ayakkabının köşeleri (kumas43.Ag)
     # Taban kemeri: ayakkabının altındaki ince yüz (ayak kemiğine bağlı, ayak bileğinin altında) etek ucu değildir
     if m.dolu_oran <= 0.6 or orta[kumas, 1].min(initial=1.0) > 0.14:
         tab = kumas & (ayak_pay > 0.5) & (orta[:, 1] < 0.12)
         kumas &= ~tab; uzuv |= tab
+    else:
+        # Uzun cüppe: ayakkabı ayağın çevresinde (en) ve o yöndeki etek ucunun altında kalan yüzdür; yere değen cüppede tabanın aşağı bakan yüzü
+        aci = np.arctan2(orta[:, 2] - zm, orta[:, 0] - np.median(orta[kumas, 0]))
+        dl = ((aci + np.pi) / (2 * np.pi) * 24).astype(int) % 24
+        yv = V0[F][:, :, 1]
+        uclar = np.full(24, 9.0); dg = kumas & (en > 0.10) & ~gizli
+        np.minimum.at(uclar, dl[dg], yv[dg].min(1))
+        uclar = np.min([np.roll(uclar, s) for s in (-2, -1, 0, 1, 2)], 0)
+        tab = kumas & (en < 0.10) & (yv.max(1) < np.where(uclar < 1, uclar, 0)[dl] - 0.005)
+        tab |= kumas & (ayak_pay > 0.5) & (n[:, 1] < -0.6) & (yv.max(1) < 0.035) & (en < 0.075)
+        kumas &= ~tab; uzuv |= tab
+        kur = uzuv & (en > 0.12) & (orta[:, 1] < yk) & (uclar[dl] > 0.05) & (yv.min(1) > uclar[dl] - 0.02)      # yere değmeyen etekte, bacaktan uzakta, etek ucu yüksekliğinde: kürk kenar, bordür
+        uzuv &= ~kur; kumas |= kur
+        ek_ = np.full(len(V0), 9.0)
+        for y in ("L_", "R_"):
+            for a, b in (("Calf", "Foot"), ("Foot", "ToeBase")):
+                p, q = m.kem_yer[y + a] * m.olcek, m.kem_yer[y + b] * m.olcek
+                d = q - p; s_ = np.clip(((V0 - p) @ d) / (d @ d), 0, 1)
+                ek_ = np.minimum(ek_, np.linalg.norm(V0 - p - s_[:, None] * d, axis=1))
+        dk_ = ((np.arctan2(V0[:, 2] - zm, V0[:, 0] - np.median(orta[kumas, 0])) + np.pi) / (2 * np.pi) * 24).astype(int) % 24
+        ay_ = m.yogun()[:, [i for i, q in enumerate(m.kemik) if "Foot" in q or "Toe" in q]].sum(1)
+        m.ayk_kose = (V0[:, 1] < yk) & (((ek_ < 0.11) & (V0[:, 1] < np.where(uclar < 1, uclar, 0)[dk_] - 0.005)) | ((ek_ < 0.06) & (ay_ > 0.9)))
+        m.ayk_kose[F[tab]] = True
     m.duzelen = eski & ~uzuv
     # Sınıfsız dolu yüzler (önlüğün üstü ya da pantolonun kalçası): sınırı daha çok bacakla ortaksa pantolondur, kumaş sayılmaz
     dolu_yuz = gor_dis & ~uzuv & ~kumas & ~esya & ~kalca
@@ -772,7 +796,58 @@ def yukle(dizin, ad):
     adl = [j["nodes"][i]["name"] for i in sk["joints"]]
     m.kem_yer = {n: np.linalg.inv(ib[i])[:3, 3] for i, n in enumerate(adl)}
     m.bel_y = m.kem_yer["Waist"][1]
+    etek_kemik(m)
     return m
+
+
+ETEK_KEMIK = ("L_CalfEtek", "R_CalfEtek")
+ETEK_ITME = np.radians(35.0)
+ETEK_BOY = 0.85      # etek ucu bileğin bu kadar yukarısında sayılır (dizden bileğe boyun kesri)
+
+
+def etek_kemik(m):
+    """ETEK BALDIRI: diz ekleminde, eteğin diz altını taşıyan iki kemik (oyunda g_deri_kumas.gd etek_guncelle, aynı hesap). Dönüşü uylukla katı gitmek ile
+    gerçek baldır arasında, düşeye en yakın yerdedir: yürürken kumaş topukla havaya kalkmaz, sarkar; otururken ve çömelirken baldırla iner.
+    Ucu zemini geçecekse baldıra doğru kalkar (diz çökme, yerde oturma). Döküm kemiği zaten taşıyorsa dokunulmaz."""
+    if ETEK_KEMIK[0] in m.kemik:
+        return
+    ek = []
+    for y in ("L_", "R_"):
+        th, ca = m.kemik.index(y + "Thigh"), m.kemik.index(y + "Calf")
+        k0, a0 = m.kem_yer[y + "Calf"], m.kem_yer[y + "Foot"]
+        ek.append(np.stack([_etek_poz(m.MW[f, th], m.MW[f, ca], k0, a0) for f in range(len(m.kare))]))
+    m.MW = np.concatenate([m.MW] + [e[:, None] for e in ek], axis=1)
+    m.M = np.concatenate([m.M, np.zeros((len(m.kare), 2, 3, 4))], axis=1)
+    m.kemik = list(m.kemik) + list(ETEK_KEMIK)
+    m.nb += 2
+    m.bacak = np.append(m.bacak, [True, True]); m.kol = np.append(m.kol, [False, False])
+
+
+def _etek_poz(T, C, k0, a0):
+    olcek = np.cbrt(np.linalg.det(C[:, :3]))
+    q, r = np.linalg.qr(T[:, :3]); Rt = q * np.sign(np.diag(r))
+    q, r = np.linalg.qr(C[:, :3]); Rc = q * np.sign(np.diag(r))
+    K = C[:, :3] @ k0 + C[:, 3]
+    d0 = a0 - k0; L = np.linalg.norm(d0) * olcek; d0 = d0 / np.linalg.norm(d0)
+    R = Rc @ Rt.T
+    ac = np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1))
+    if ac < 1e-2:
+        x, ek = 0.0, np.array([0.0, 1.0, 0.0])
+    else:
+        ek = np.array([R[2, 1] - R[1, 2], R[0, 2] - R[2, 0], R[1, 0] - R[0, 1]]); ek /= max(np.linalg.norm(ek), 1e-9)
+        u = Rt @ d0
+        # asagi . d(x) = c0 + c1 cos x + c2 sin x (kişi uzayında aşağı = -y)
+        c0 = -(ek @ u) * ek[1]; c1 = -u[1] - c0; c2 = -np.cross(ek, u)[1]
+        rr = np.hypot(c1, c2); xt = np.arctan2(c2, c1)
+        f = lambda x: c0 + c1 * np.cos(x) + c2 * np.sin(x)
+        x = xt if 0 <= xt <= ac else (0.0 if f(0.0) >= f(ac) else ac)
+        lim = np.clip(K[1] / max(ETEK_BOY * L, 1e-6), -1, 1)
+        if f(x) > lim and rr > 1e-6:
+            x = min(max(x, xt + np.arccos(np.clip((lim - c0) / rr, -1, 1))), ac)
+    x = max(x, ac - ETEK_ITME)          # baldır kumaşı arkadan iter: koşarken topuk çok kalkınca kumaş da kalkar
+    kx = np.array([[0, -ek[2], ek[1]], [ek[2], 0, -ek[0]], [-ek[1], ek[0], 0]])
+    Re = (np.eye(3) + np.sin(x) * kx + (1 - np.cos(x)) * kx @ kx) @ Rt * olcek
+    return np.concatenate([Re, (K - Re @ k0)[:, None]], axis=1)
 
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../tools/model"))

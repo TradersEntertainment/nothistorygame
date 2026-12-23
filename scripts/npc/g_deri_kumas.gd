@@ -10,11 +10,13 @@ extends RefCounted
 ##  - bacak yüzünün köşeleri: köşe renginin alfasında ISARET + sınıf (kontur maskesi ve yüz etiketleri bu değerleri kullanmaz).
 ##    Gölgelendirici (scripts/level/isik.gd KOSE) işaretli köşeyi bakış doğrultusunda birkaç santim geride sınar: bacak
 ##    kumaşı birkaç santim geçse de önde kumaş çizilir. Ekrandaki yer, siluet ve ışık değişmez.
+##  - ETEK BALDIRI: diz ekleminde iki ek kemik (L_CalfEtek, R_CalfEtek; etek_iskelet, etek_guncelle). Eteğin diz altı gerçek baldıra değil
+##    buna bağlıdır: yürürken kumaş topukla havaya kalkmaz, sarkar; otururken ve çömelirken baldırla iner.
 ## Köşe kimliği konumdur (ağ uzayı, 0,1 mm): içe aktarım köşe sırasını değiştirse de, yüz ekibi GLB'nin ağzını değiştirse de tutar.
 ## GDERI_KUMAS0=1: eski giysi.
 
 const DIZIN := "res://assets/models/g/kadro/kumas/"
-const SURUM := 3
+const SURUM := 4
 ## Derinlik payı işareti, köşe alfası (0-255) = ISARET + 0 bacak yüzü, 1 ayak, 2 dinlenmede hiç görünmeyen bacak, 3 giysinin iç yüzü (yalnız
 ## kameraya sırtı dönükken), 4 küçük pay (dinlenme görüntüsü bozulmasın), 5 uzun cüppenin ayağı (kalktıkça geri), 6 aynısının dinlenmede örtülü yüzü, 7-14 kısa eteklinin
 ## bacağı (durma yüksekliği 10 cm adımla; kalkınca geri). Paylar: isik.gd KOSE
@@ -96,7 +98,8 @@ static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int) -> 
 	var kem: Array = d["kemik"]
 	var bag_of := PackedInt32Array()
 	for a in kem:
-		bag_of.append(bag.find(str(a)))
+		var bi := bag.find(str(a))
+		bag_of.append(bi if bi >= 0 else bag.find(str(a).trim_suffix("Etek")))
 	var nw := int(d["nw"])
 	var ag_y := PackedInt32Array()    # düğüm → ağırlık kaydı
 	ag_y.resize(n)
@@ -192,6 +195,109 @@ static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int) -> 
 	arr[Mesh.ARRAY_WEIGHTS] = we
 	arr[Mesh.ARRAY_INDEX] = ix
 	return true
+
+
+## ETEK BALDIRI. Dönüşü, uylukla katı gitmek ile gerçek baldır arasında (iki dönüşün arasındaki yayda) düşeye en yakın yerdedir; ucu
+## zemini geçecekse baldıra doğru kalkar (diz çökme, yerde oturma). Aynı hesap: tests/_kumas43/olc.py _etek_poz.
+const ETEK_BOY := 0.85         # etek ucu: dizden bileğe boyun bu kesrinde
+const ETEK_ITME := deg_to_rad(35.0)      # kumaş gerçek baldırdan en çok bu kadar geri kalır
+static var _etek_skin := {}
+
+
+## Kemikler (iskelet örneğe özgü) ve bağlar (Skin paylaşımlı: model ve ağ başına bir kez kopyalanır). Veri istemiyorsa boş döner.
+static func etek_iskelet(model: Node3D, skel: Skeleton3D, ad: String) -> Array:
+	if not acik() or not str(_kat().get(ad, "")).begins_with("E"):
+		return []
+	var kem: Array = []
+	for yan in ["L_", "R_"]:
+		var th := skel.find_bone(yan + "Thigh")
+		var ca := skel.find_bone(yan + "Calf")
+		var ft := skel.find_bone(yan + "Foot")
+		if th < 0 or ca < 0 or ft < 0:
+			return []
+		kem.append([th, ca, ft])
+	var o: Array = []
+	for i in 2:
+		var bi := skel.get_bone_count()
+		skel.add_bone(["L_CalfEtek", "R_CalfEtek"][i])
+		skel.set_bone_parent(bi, kem[i][0])
+		skel.set_bone_rest(bi, skel.get_bone_rest(kem[i][1]))
+		skel.reset_bone_pose(bi)
+		o.append({"th": kem[i][0], "ca": kem[i][1], "kem": bi})
+	for c in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null or mi.skin == null:
+			continue
+		var bag := {}
+		for b in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(b)
+			bag[bi if bi >= 0 else skel.find_bone(mi.skin.get_bind_name(b))] = mi.skin.get_bind_pose(b)
+		if not (bag.has(kem[0][1]) and bag.has(kem[1][1]) and bag.has(kem[0][0]) and bag.has(kem[1][0])):
+			continue
+		var key := "%s|%s" % [ad, mi.name]
+		var sk: Skin = _etek_skin.get(key)
+		if sk == null:
+			sk = mi.skin.duplicate()
+			for i in 2:
+				sk.add_named_bind(["L_CalfEtek", "R_CalfEtek"][i], bag[kem[i][1]])
+			_etek_skin[key] = sk
+		mi.skin = sk
+		for i in 2:
+			if o[i].has("T0"):
+				continue
+			var ci := (bag[kem[i][1]] as Transform3D).affine_inverse()
+			var ayak: Vector3 = (bag[kem[i][2]] as Transform3D).affine_inverse().origin if bag.has(kem[i][2]) else ci * skel.get_bone_rest(kem[i][2]).origin
+			o[i]["T0"] = (bag[kem[i][0]] as Transform3D).basis.orthonormalized() * ci.basis.orthonormalized()      # baldırın uyluktaki dinlenme dönüşü
+			o[i]["d0"] = (ci.basis.orthonormalized().inverse() * (ayak - ci.origin)).normalized()                  # baldır ekseninin bilek yönü (kemik uzayı)
+			o[i]["boy"] = (ayak - ci.origin).length() / ci.basis.get_scale().y
+	return o if o[0].has("T0") and o[1].has("T0") else []
+
+
+## Kare başına, bacakların son pozuyla. Döner: kemikler değişti mi
+static func etek_guncelle(skel: Skeleton3D, etek: Array, zemin: float) -> bool:
+	var g := skel.global_transform
+	var asagi := (g.basis.inverse() * Vector3.DOWN).normalized()
+	var degisti := false
+	for e: Dictionary in etek:
+		var T := skel.get_bone_global_pose(e["th"])
+		var C := skel.get_bone_global_pose(e["ca"])
+		var Rt := T.basis.orthonormalized() * (e["T0"] as Basis)
+		var Rc := C.basis.orthonormalized()
+		var yuk := maxf((g * C.origin).y - zemin, 0.0) / maxf(ETEK_BOY * float(e["boy"]) * C.basis.get_scale().y * g.basis.get_scale().y, 0.0001)
+		var q := Quaternion(Rc * Rt.inverse()).normalized()
+		if q.w < 0.0:
+			q = -q
+		var ac := q.get_angle()
+		var don := Rt
+		if ac > 0.01:
+			var ek := q.get_axis().normalized()
+			var u: Vector3 = Rt * (e["d0"] as Vector3)
+			var c0 := ek.dot(u) * ek.dot(asagi)
+			var c1 := u.dot(asagi) - c0
+			var c2 := ek.cross(u).dot(asagi)
+			var xt := atan2(c2, c1)
+			var x := xt
+			if xt < 0.0 or xt > ac:
+				x = 0.0 if c1 >= c1 * cos(ac) + c2 * sin(ac) else ac
+			var rr := sqrt(c1 * c1 + c2 * c2)
+			if c0 + c1 * cos(x) + c2 * sin(x) > minf(yuk, 1.0) and rr > 0.000001:
+				x = minf(maxf(x, xt + acos(clampf((minf(yuk, 1.0) - c0) / rr, -1.0, 1.0))), ac)
+			x = maxf(x, ac - ETEK_ITME)          # baldır kumaşı arkadan iter: koşarken topuk çok kalkınca kumaş da kalkar
+			don = Basis(ek, x) * Rt
+		var r := Quaternion(T.basis.orthonormalized().inverse() * don).normalized()
+		var bi: int = e["kem"]
+		if absf(r.dot(skel.get_bone_pose_rotation(bi))) < 0.9999999:
+			skel.set_bone_pose_rotation(bi, r)
+			degisti = true
+		var p := skel.get_bone_pose_position(e["ca"])
+		if not p.is_equal_approx(skel.get_bone_pose_position(bi)):
+			skel.set_bone_pose_position(bi, p)
+			degisti = true
+		var s := skel.get_bone_pose_scale(e["ca"])
+		if not s.is_equal_approx(skel.get_bone_pose_scale(bi)):
+			skel.set_bone_pose_scale(bi, s)
+			degisti = true
+	return degisti
 
 
 static func _komsu(sira: Dictionary, p: Vector3) -> int:
