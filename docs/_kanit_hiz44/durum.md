@@ -130,4 +130,16 @@ Liste: `HIZ_IS_LISTESI.md` A bölümü. Her madde ayrı kayıt: A2 · A3 · A4 �
   - **18b:** kişi sırası koşudan koşuya kayıyor: eski~eski 1510, eski~yeni 648 farklı satır. Bit eşitlik söylenemez, fark eskinin kendi oynaklığının içinde
   - **31o:** döküm betiği yarıda ağaçtan düştü, koşulmadı; yinelenecek
 - **Tuzak:** pencere odağını kaybeden koşu kendini duraklatıyor ve bambaşka döküm veriyor. Döküm ağacının `project.godot`'una `window/size/no_focus=true` konmalı
-- Bölüm botları (26, 43o, 23, 18b…) ve süre ölçümü **sürüyor**; sonuç buraya yazılacak
+- Bölüm botları (26, 43o, 23, 18b, 31o) **koşulmadı**; süre ölçümü aşağıda
+
+### A maddelerinin ölçülen süresi (24 Aralık; gerçek Windows, yayın çalıştırıcısı, 1080p en yüksek, orta kare ms, 1. / 2. koşu)
+| Bölüm | eski DLL (`7360e2dd`) | yeni DLL (`ce6af182`) | yeni DLL + A maddeleri |
+|---|---|---|---|
+| 26 | 58,6 / 62,8 | 58,3 / 56,4 | **57,0 / 56,3** |
+| 43o | 27,0 / 25,8 | 27,9 / 26,8 | **26,2 / 24,9** |
+| 12 | 10,1 / 10,1 | – | 10,0 (tek koşu) |
+| 3 | 14,1 / 13,9 | – | 13,0 (tek koşu) |
+
+- **A maddeleri yaklaşık 1–2 ms kazandırdı; listedeki umulan 7–15 ms'nin çok altında.** Koşular arası oynama da 1–4 ms olduğundan 26'daki kazanç gürültüden kesin ayrılmıyor.
+- Yeni DLL gerçek Windows'ta açılıyor; 26 ve 43o'da eskisine göre belirgin fark ölçülmedi. 12 ve 3'te tek koşu var, yinelenmedi.
+- 26 hâlâ ~17 FPS. Kalan yük kişi derisi (146 kişi) ve çizilen dünya; A listesiyle 60'a inmez.
