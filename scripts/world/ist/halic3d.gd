@@ -1781,7 +1781,7 @@ static func _dip_dolgu(kok: Node3D) -> void:
 				var f := j / 4.0
 				var kn := (0.86 + 0.30 * f) * (1.0 + 0.16 * _gur(x * 6.0, f * 3.0 + 60.0))      # dipte en koyu; yer yer yosun
 				kn *= 1.0 + 0.30 * _gur(x * 23.0, f * 7.0 + 11.0)
-				st.set_color(Color(kn * 1.12, kn * 0.96, kn * 0.70).lerp(Color(kn * 0.72, kn * 0.80, kn * 0.36), clampf(0.10 + 0.8 * _gur(x * 1.9, 80.0) + 0.5 * _gur(x * 11.0, f * 5.0), 0.0, 0.9)))      # gölgede mavimsi düz levha okunuyordu: toprak kahvesi, öbek öbek yosun
+				st.set_color(Color(kn * 1.12, kn * 0.96, kn * 0.70).lerp(Color(kn * 0.78, kn * 0.79, kn * 0.47), clampf(0.05 + 0.7 * _gur(x * 1.9, 80.0) + 0.5 * _gur(x * 11.0, f * 5.0), 0.0, 0.75)))      # gölgede mavimsi düz levha okunuyordu: toprak kahvesi, öbek öbek yosun
 				st.set_uv(Vector2(x * 1.55, 0.07 + 0.30 * f + 0.05 * _gur(x * 2.0, 5.0)))
 				st.add_vertex(Vector3(x, YOL_Y + lerpf(0.012, -0.006, f) + h * pow(1.0 - f, 1.7) + 0.013 * _gur(x * 31.0, f * 9.0) * (1.0 - f * 0.6), SUR_Z - 1.99 + en * f))
 			if i > 0:
