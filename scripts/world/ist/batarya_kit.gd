@@ -403,15 +403,30 @@ void yer(out vec3 o, out vec3 r, out vec3 n, out float al) {
 
 ## Dökümhanenin dev namlusu ve kızağı (assets/models/g/top/dev_namlu, dev_kizak) İKİSİ de geldiyse giydirilir; gelmediyse eski
 ## ilkel top görünür. Kızağın sıfırı topun kökü (yer), namlununki Pivot'tur (0; 1,6; 0). Düğüm adları ve çarpışma değişmez.
+## UZAK'tan ötede dökümhanenin uzak kademesi (dev_top_k1, aynı atlaslar) çizilir.
 static func top_giydir(kizak: Node3D, pivot: Node3D) -> bool:
 	if not (TAS.var_mi("dev_namlu") and TAS.var_mi("dev_kizak")):
 		return false
+	var k1 := ResourceLoader.exists(TAS.YOL + "dev_top_k1.glb")
 	for q: Array in [[kizak, "dev_kizak"], [pivot, "dev_namlu"]]:
 		for n in (q[0] as Node3D).find_children("*", "MeshInstance3D", true, false):
 			(n as MeshInstance3D).visible = false
 		var s: Node3D = (load(TAS.YOL + q[1] + ".glb") as PackedScene).instantiate()
+		for n in s.get_children():
+			if String(n.name).begins_with("dev_gulle"):       # yedek gülleler mevzinin yatağında kullanılır (GULLE)
+				s.remove_child(n)
+				n.free()
 		TAS.giydir(s, q[1])
 		(q[0] as Node3D).add_child(s)
+		if k1:
+			for n in ([s] + s.find_children("*", "MeshInstance3D", true, false)):
+				if n is MeshInstance3D:
+					(n as MeshInstance3D).visibility_range_end = UZAK
+					(n as MeshInstance3D).visibility_range_end_margin = 4.0
+			var u := TAS.ag("dev_top_k1", q[1] + "_k1")
+			var mi := _ekle(q[0], u, TAS.malzeme(q[1]), q[1] + "_k1")
+			mi.visibility_range_begin = UZAK
+			mi.visibility_range_begin_margin = 4.0
 	return true
 
 

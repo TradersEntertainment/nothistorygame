@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvml5b7itt8ph"
 path.s3tc="res://.godot/imported/dev_namlu_renk.jpg-286da567f055f182c52c52b249327eb2.s3tc.ctex"
+path.etc2="res://.godot/imported/dev_namlu_renk.jpg-286da567f055f182c52c52b249327eb2.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/g/top/dev_namlu_renk.jpg"
-dest_files=["res://.godot/imported/dev_namlu_renk.jpg-286da567f055f182c52c52b249327eb2.s3tc.ctex"]
+dest_files=["res://.godot/imported/dev_namlu_renk.jpg-286da567f055f182c52c52b249327eb2.s3tc.ctex", "res://.godot/imported/dev_namlu_renk.jpg-286da567f055f182c52c52b249327eb2.etc2.ctex"]
 
 [params]
 
