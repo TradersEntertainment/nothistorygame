@@ -82,6 +82,20 @@ vec3 cik(vec3 e) { return e; }
 """
 ## İÇ MEKÂN: bütün ışık pişmiş (üç yönlü, RNM: kabartma pişmiş ışıkta da okunur); gerçek zamanlı lambalardan yalnız katman
 ## maskesi tutanlar eklenir (telefon ekranı, geçen far). Yansıma: odanın kendi panoraması, kutu düzeltmeli.
+## Compatibility gölge düşüren ışığı ayrı geçişte, ekran eğrisinden (Filmic + sRGB) SONRA ekler: ekranda T(ortam) + T(lamba) çıkar, doğrusu
+## T(ortam + lamba) (ölçüldü: 0,85 olması gereken yüz 1,00). light() öyle bir pay verir ki toplam doğru çıksın. Glow/renk ayarı açıkken (Look) motor ton eşlemeyi en sonda yapar: geçişler yalnız sRGB'de toplanır.
+const KOD_TOPLA := """
+uniform float poz = 1.0;
+uniform float son = 1.0;             // 1: glow/renk ayarı açık (oyunun görünümü): ton eşleme en sonda; 0: düz sahne
+vec3 T(vec3 x) { x *= poz; if (son > 0.5) { return cik(x); } vec3 f = (x * (x * 0.88 + 0.06) + 0.002) / (x * (x * 0.88 + 0.6) + 0.06) - 0.0333333; return cik(f / 0.578355); }
+vec3 Ti(vec3 y) {
+	if (son > 0.5) { return dog(y) / poz; }
+	vec3 f = dog(clamp(y, vec3(0.0), vec3(0.999))) * 0.578355 + 0.0333333;
+	vec3 a = 0.88 * (f - 1.0);
+	vec3 b = 0.6 * f - 0.06;
+	return (-b - sqrt(max(b * b - 4.0 * a * (0.06 * f - 0.002), vec3(0.0)))) / (2.0 * a) / poz;
+}
+"""
 const KOD_IC := """shader_type spatial;
 render_mode ambient_light_disabled, cull_back, diffuse_lambert, specular_schlick_ggx;
 uniform sampler2D renk : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -103,7 +117,12 @@ uniform vec3 kutu_a;                 // odanın kutusu ve panoramanın çekildi�
 uniform vec3 kutu_b;
 uniform vec3 kutu_o;
 varying vec3 dn;
+varying vec3 is_l;                   // ortam + ışıma (doğrusal), mat renk, ayna rengi, abajur kesimi: light() için
+varying vec3 al_l;
+varying vec3 f0_l;
+varying float kes;
 //RENK
+//TOPLA
 void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 vec3 doy(vec3 c) {
 	float l = max(max(c.r, c.g), c.b);
@@ -115,7 +134,10 @@ void fragment() {
 	vec3 a0 = texture(renk, UV).rgb;
 	vec3 a = dog(a0);
 	vec3 nm = texture(kabart, UV).rgb;
-	NORMAL_MAP = nm;
+	// Parlak yüzeyde (pirinç, deri, cila) ince kabartma ve pürüz yansımayı piksel piksel dağıtıp kumluyordu: ayna payı bir iki kademe küçük dokudan
+	float pb = texture(orm, UV, 2.0).g;
+	vec3 nb = texture(kabart, UV, 2.0 * (1.0 - smoothstep(0.45, 0.8, pb))).rgb;
+	NORMAL_MAP = nb;
 	vec3 t;
 	t.xy = nm.xy * 2.0 - 1.0;
 	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
@@ -123,34 +145,64 @@ void fragment() {
 	w *= w;
 	vec3 L = (texture(is0, UV).rgb * w.x + texture(is1, UV).rgb * w.y + texture(is2, UV).rgb * w.z) / max(w.x + w.y + w.z, 1e-4) * isik_guc;
 	L = doy(L);
+	t.xy = nb.xy * 2.0 - 1.0;
+	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
 	vec3 n = normalize(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z);
-	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// Ayna payı: kabartmanın geniş dalgası düz tahtada pencereyi parça parça gösteriyordu; yansıma daha küçük kademeden ve yatıştırılmış normalle okunur
+	vec2 ny2 = (texture(kabart, UV, 3.0).xy * 2.0 - 1.0) * mix(0.22, 0.45, smoothstep(0.45, 0.8, pb));
+	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(TANGENT * ny2.x + BINORMAL * ny2.y + NORMAL * sqrt(max(0.0, 1.0 - dot(ny2, ny2))), 0.0)).xyz);
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 r = reflect(-v, nw);
 	vec3 u = max((kutu_a - dn) / r, (kutu_b - dn) / r);
 	vec3 h = dn + r * max(0.0, min(min(u.x, u.y), u.z)) - kutu_o;
 	h = normalize(mix(r, h, 0.85));
-	float kaba = clamp(o.g, 0.04, 1.0);
+	float kaba = clamp(mix(pb, o.g, 0.25), 0.04, 1.0);
+	// Kabartmanın pikselden ince titreşimi parıltıda beyaz kum gibi yanıp sönüyordu: normalin ekrandaki değişimi pürüze eklenir
+	vec3 nx = dFdx(nw);
+	vec3 ny = dFdy(nw);
+	kaba = sqrt(sqrt(kaba * kaba * kaba * kaba + min(0.10, 0.35 * (dot(nx, nx) + dot(ny, ny)))));
 	vec3 F0 = mix(vec3(0.04), a, o.b);
 	vec3 F = F0 + (max(vec3(1.0 - kaba), F0) - F0) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0);
 	vec3 s = textureLod(yansi, vec2(atan(h.x, -h.z) * 0.15915494 + 0.5, acos(clamp(h.y, -1.0, 1.0)) * 0.31830989), kaba * 7.0).rgb;
+	// Panoramadaki lambanın kendisi (yüzlerce kat parlak) kaba sıvada kum gibi yanıp sönen leke bırakıyordu; lambanın parıltısını light() verir
+	s = min(s, vec3(mix(8.0, 0.6, smoothstep(0.22, 0.5, kaba))));
 	ALBEDO = a0;
 	ROUGHNESS = kaba;
 	METALLIC = o.b;
 	SPECULAR = 0.5;
-	EMISSION = cik(a * (1.0 - o.b) * (L + dolgu * o.r) + s * F * o.r * yansi_guc * (1.0 - 0.5 * kaba) + texture(yayin, UV).rgb * yayin_guc);
+	is_l = a * (1.0 - o.b) * (L + dolgu * o.r) + s * F * o.r * yansi_guc * (1.0 - 0.5 * kaba) + texture(yayin, UV).rgb * yayin_guc;
+	EMISSION = cik(is_l);
+	al_l = a * (1.0 - o.b);
+	f0_l = F0;
 	vec3 lf = dn - lamba;
-	AO = mix(1.0, o.r, 0.7) * (1.0 - smoothstep(sapka.x, sapka.y, lf.y / max(length(lf.xz), 1e-3)));
-	AO_LIGHT_AFFECT = 1.0;
+	float ust = 1.0 - smoothstep(sapka.x, sapka.y, lf.y / max(length(lf.xz), 1e-3));
+	ust = max(ust * ust, 1.0 - smoothstep(0.34, 0.42, length(lf)));      // abajurun iç yüzü ampulü görür
+	kes = mix(1.0, o.r, 0.7) * mix(0.02, 1.0, ust);                       // emaye abajurdan sızan ince ışık
+}
+void light() {
+	float nl = max(dot(NORMAL, LIGHT), 0.0);
+	float nv = max(dot(NORMAL, VIEW), 1e-3);
+	vec3 h = normalize(VIEW + LIGHT);
+	float nh = max(dot(NORMAL, h), 0.0);
+	float al = max(ROUGHNESS * ROUGHNESS, 0.003);
+	float d = nh * nh * (al * al - 1.0) + 1.0;
+	float dv = al * al / (PI * d * d) * 0.5 / max(mix(2.0 * nl * nv, nl + nv, al), 1e-4);
+	vec3 fr = f0_l + (1.0 - f0_l) * pow(1.0 - max(dot(VIEW, h), 0.0), 5.0);
+	vec3 g = LIGHT_COLOR * (ATTENUATION * kes * nl) * (al_l / PI + fr * dv * SPECULAR_AMOUNT);
+	// Gölgeli lamba ayrı geçişte eklenir (aşağıdaki açıklama); gölgesizler taban geçişinde zaten doğrusal toplanır
+	// (lamba verilmemişse ana lamba yoktur: başlangıç noktasıyla aynı doğrultudaki gölgesiz ışık "ana" sanılıp koyu leke bırakıyordu)
+	bool ana = dot(lamba, lamba) > 0.0 && dot(normalize((INV_VIEW_MATRIX * vec4(LIGHT, 0.0)).xyz), normalize(lamba - dn)) > 0.9999;
+	SPECULAR_LIGHT += ana ? max(Ti(T(is_l + g) - T(is_l)), vec3(0.0)) : g;
 }
 """
+static var _ic_mal: Array[WeakRef] = []
 static var _ic: Shader
 
 
 static func ic_malzeme(yer: String, ad: String, s := {}) -> ShaderMaterial:
 	if _ic == null:
 		_ic = Shader.new()
-		_ic.code = KOD_IC.replace("//RENK", KOD_RENK)
+		_ic.code = KOD_IC.replace("//RENK", KOD_RENK).replace("//TOPLA", KOD_TOPLA)
 	var m := ShaderMaterial.new()
 	m.shader = _ic
 	for t: String in ["renk", "orm", "kabart"]:
@@ -159,7 +211,21 @@ static func ic_malzeme(yer: String, ad: String, s := {}) -> ShaderMaterial:
 		m.set_shader_parameter(t, doku(yer, ad, t))
 	for k: String in s:
 		m.set_shader_parameter(k, s[k])
+	_ic_mal.append(weakref(m))
 	return m
+
+
+## Look, sahnenin Environment'ını kurduktan sonra: pozlama ve ton eşlemenin yeri (light() toplamı bunlara göre)
+static func tazele(e: Environment) -> void:
+	var kalan: Array[WeakRef] = []
+	for w in _ic_mal:
+		var m := w.get_ref() as ShaderMaterial
+		if m != null:
+			kalan.append(w)
+			m.set_shader_parameter("poz", e.tonemap_exposure)
+			m.set_shader_parameter("son", 1.0 if e.glow_enabled or e.adjustment_enabled else 0.0)
+	_ic_mal = kalan
+
 
 ## Ortak malzemeli büyük mekân: UV = kütüphane karesi (res://…/mekan_b1/kut/<malz>_*), UV2 = mekânın ışık atlası (<yer>/<grup>_is0..2, _ao)
 const KOD_IC2 := """shader_type spatial;
@@ -199,7 +265,10 @@ void fragment() {
 	vec3 a0 = a;
 	a = dog(a0);
 	vec3 nm = texture(kabart, UV).rgb;
-	NORMAL_MAP = nm;
+	// Parlak yüzeyde (pirinç, deri, cila) ince kabartma ve pürüz yansımayı piksel piksel dağıtıp kumluyordu: ayna payı bir iki kademe küçük dokudan
+	float pb = texture(orm, UV, 2.0).g;
+	vec3 nb = texture(kabart, UV, 2.0 * (1.0 - smoothstep(0.45, 0.8, pb))).rgb;
+	NORMAL_MAP = nb;
 	vec3 t;
 	t.xy = nm.xy * 2.0 - 1.0;
 	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
@@ -207,18 +276,28 @@ void fragment() {
 	w *= w;
 	vec3 L = (texture(is0, UV2).rgb * w.x + texture(is1, UV2).rgb * w.y + texture(is2, UV2).rgb * w.z) / max(w.x + w.y + w.z, 1e-4) * isik_guc;
 	L = doy(L);
+	t.xy = nb.xy * 2.0 - 1.0;
+	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
 	vec3 n = normalize(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z);
-	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(n, 0.0)).xyz);
+	// Ayna payı: kabartmanın geniş dalgası düz tahtada pencereyi parça parça gösteriyordu; yansıma daha küçük kademeden ve yatıştırılmış normalle okunur
+	vec2 ny2 = (texture(kabart, UV, 3.0).xy * 2.0 - 1.0) * mix(0.22, 0.45, smoothstep(0.45, 0.8, pb));
+	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(TANGENT * ny2.x + BINORMAL * ny2.y + NORMAL * sqrt(max(0.0, 1.0 - dot(ny2, ny2))), 0.0)).xyz);
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 r = reflect(-v, nw);
 	vec3 u = max((kutu_a - dn) / r, (kutu_b - dn) / r);
 	vec3 o0 = vec3(kutu_o.xy, mix(kutu_o.z, dn.z, boyuna));
 	vec3 h = dn + r * max(0.0, min(min(u.x, u.y), u.z)) - o0;
 	h = normalize(mix(r, h, 0.85));
-	float kaba = clamp(o.g, 0.04, 1.0);
+	float kaba = clamp(mix(pb, o.g, 0.25), 0.04, 1.0);
+	// Kabartmanın pikselden ince titreşimi parıltıda beyaz kum gibi yanıp sönüyordu: normalin ekrandaki değişimi pürüze eklenir
+	vec3 nx = dFdx(nw);
+	vec3 ny = dFdy(nw);
+	kaba = sqrt(sqrt(kaba * kaba * kaba * kaba + min(0.10, 0.35 * (dot(nx, nx) + dot(ny, ny)))));
 	vec3 F0 = mix(vec3(0.04), a, o.b);
 	vec3 F = F0 + (max(vec3(1.0 - kaba), F0) - F0) * pow(1.0 - clamp(dot(nw, v), 0.0, 1.0), 5.0);
 	vec3 s = textureLod(yansi, vec2(atan(h.x, -h.z) * 0.15915494 + 0.5, acos(clamp(h.y, -1.0, 1.0)) * 0.31830989), kaba * 7.0).rgb;
+	// Panoramadaki lambanın kendisi (yüzlerce kat parlak) kaba sıvada kum gibi yanıp sönen leke bırakıyordu; lambanın parıltısını light() verir
+	s = min(s, vec3(mix(8.0, 0.6, smoothstep(0.22, 0.5, kaba))));
 	ALBEDO = a0;
 	ROUGHNESS = kaba;
 	METALLIC = o.b;

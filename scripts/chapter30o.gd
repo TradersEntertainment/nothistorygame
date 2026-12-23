@@ -1065,7 +1065,7 @@ func _flee_loop(chasers: Array) -> void:
 		# Merdivenin başına varan muhafız iter (oyuncu tutunduktan PUSH_AFTER sn sonra: koşarak inen yetişir, ağır inen
 		# merdivenle devrilir; dibe yetişmişse de boş iter)
 		if grab_t >= 0.0 and not pushed and t - grab_t > PUSH_AFTER and is_instance_valid(lead) and lead.global_position.distance_to(push_spot) < 0.3:
-			_push_ladder(lead)
+			_push_ladder(lead, minf(t - grab_t - PUSH_AFTER, dt))
 		if grab_t >= 0.0 and not pushed and t - grab_t > 8.0:
 			_push_ladder(null)          # muhafız takıldıysa merdiven yine itilir
 		if grab_t >= 0.0 and not made_it and not rode and player.ladder == null and not player.frozen and pp.y < 2.0:
@@ -1167,7 +1167,9 @@ func _grab_ladder() -> void:
 
 ## Muhafız merdivenin başını mızrağıyla iter: merdiven surdan ayrılıp geri çarpa çarpa sallanır, sonra devrilir.
 ## Oyuncu hâlâ yukarıdaysa merdivenle birlikte ovaya devrilir; son basamaklardaysa atlar, merdiven boş yıkılır.
-func _push_ladder(g: Soldier) -> void:
+## gec: itme anı kare arasında kaldıysa geçen süre (sallanmadan düşülür). Sallanma, merdivenden inişle aynı saatte (fizik adımı)
+## sayılır: kare sayacıyla 0,4 sn'lik karelerde (yavaş makine) 1,3 sn 1,6'ya yuvarlanıyor, ağır inen de dibe yetişiyordu.
+func _push_ladder(g: Soldier, gec := 0.0) -> void:
 	pushed = true
 	_ladder_solid(false)
 	if g:
@@ -1178,13 +1180,13 @@ func _push_ladder(g: Soldier) -> void:
 		get_tree().create_timer(0.6, false).timeout.connect(func():
 			if player.ladder == ladder:
 				hud.bark("SPK_TOLGA", "D30O_T_WOBBLE", 1.8))
-	var w := 0.0
+	var w := gec
 	var knocks := 0
 	while w < WOBBLE:
-		await get_tree().process_frame
+		await get_tree().physics_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
-		w += get_process_delta_time()
+		w += get_physics_process_delta_time()
 		var sw := sin(w * 8.0)
 		ladder.rotation.x = absf(sw) * (0.04 + 0.11 * w / WOBBLE)
 		if g and is_instance_valid(g) and g.rig:
