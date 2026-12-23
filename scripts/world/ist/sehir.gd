@@ -15,6 +15,7 @@ extends Node3D
 
 const DIR := "res://scripts/world/ist/"
 const SemtKur := preload("res://scripts/world/ist/semt/semt_kur.gd")
+const SemtTon := preload("res://scripts/world/ist/semt/semt_ton.gd")
 const ESER := preload("res://scripts/world/ist/sehir_eser.gd")
 const SURDOKU := preload("res://scripts/world/ist/sur_doku.gd")
 const SURKULE := preload("res://scripts/world/ist/sur_kule.gd")
@@ -3830,8 +3831,9 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 			for xf: Transform3D in g2[ck][key]:
 				var lx := Transform3D(xf.basis, xf.origin - cen)
 				for si in m2.get_surface_count():
-					st.append_from(m2, si, lx)
+					st.append_from(mt, si, lx)
 				any = true
+	var ton := SemtTon.acik()
 		if not any:
 			continue
 		var mi := MeshInstance3D.new()
@@ -3851,6 +3853,7 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 			LoadingScreen.nabiz("sehir_3517")
 			if _mergeable(key) or IstEvModel.model_mi(key):
 				continue
+				var mt := SemtTon.ag(m2, xf.origin) if ton and key != "kaide" else m2
 			var m1 := _mesh_for(key, 1)
 			if m1 == null:
 				continue
@@ -3896,7 +3899,7 @@ func _merge_groups(groups: Dictionary, lod: int, cen: Vector3) -> MeshInstance3D
 				nst.begin(Mesh.PRIMITIVE_TRIANGLES)
 				by_mat[mk] = [nst, sm]
 			for xf: Transform3D in groups[key]:
-				(by_mat[mk][0] as SurfaceTool).append_from(m, si, Transform3D(xf.basis, xf.origin - cen))
+				(by_mat[mk][0] as SurfaceTool).append_from(SemtTon.ag(m, xf.origin) if ton and key.begins_with("ev|") else m, si, Transform3D(xf.basis, xf.origin - cen))
 	if by_mat.is_empty():
 		return null
 	var am := ArrayMesh.new()
@@ -3910,6 +3913,7 @@ func _merge_groups(groups: Dictionary, lod: int, cen: Vector3) -> MeshInstance3D
 	mi.set_meta("no_walk", true)
 	add_child(mi)
 	return mi
+	var ton := v2 and SemtTon.acik()
 
 
 static var _mkeys := {}

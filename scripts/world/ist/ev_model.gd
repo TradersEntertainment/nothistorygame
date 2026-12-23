@@ -15,6 +15,7 @@ extends RefCounted
 ## liste "EV29 model_iste" satırlarıyla basılır. EVMODEL=0 kapatır, EVMODEL=1 eksik varken de açar (yalnız test/kıyas).
 ## GMODEL=0 hepsini kapatır (eski prosedürel kit bozulmadan).
 
+const SemtTon := preload("res://scripts/world/ist/semt/semt_ton.gd")
 const KATEGORI := "ev3"
 ## Ayarlar (başarım ölçümü için ortamdan değiştirilebilir: G29EV_M, G29EV_HUCRE, G29EV_GOLGE, G29EV_HAT, G29EV_YAKIN)
 static var MODEL_M := float(OS.get_environment("G29EV_M")) if OS.get_environment("G29EV_M") != "" else 200.0       # model en çok bu uzaklıkta (KARARLARIM 3)
@@ -616,7 +617,7 @@ static func katmanlar(host: Node3D, g1: Dictionary, mid: float) -> void:
 						var lx := Transform3D(xf.basis, xf.origin - cen)
 						local.append(lx)
 						mm.set_instance_transform(i, lx)
-						mm.set_instance_color(i, ton(xf.origin))
+						mm.set_instance_color(i, ton(xf.origin) * SemtTon.ornek(xf.origin))
 					var mi := MultiMeshInstance3D.new()
 					mi.name = ("EvMM_" + ad).validate_node_name()
 					mi.multimesh = mm
@@ -719,7 +720,7 @@ static func _birlesik(gruplar: Dictionary, cen: Vector3) -> MeshInstance3D:
 				nst.begin(Mesh.PRIMITIVE_TRIANGLES)
 				by_mat[mk] = [nst, sm]
 			for xf: Transform3D in gruplar[key]:
-				(by_mat[mk][0] as SurfaceTool).append_from(m, si, Transform3D(xf.basis, xf.origin - cen))
+				(by_mat[mk][0] as SurfaceTool).append_from(SemtTon.ag(m, xf.origin) if SemtTon.acik() else m, si, Transform3D(xf.basis, xf.origin - cen))
 	if by_mat.is_empty():
 		return null
 	var am := ArrayMesh.new()
