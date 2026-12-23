@@ -10,7 +10,7 @@ def isiklar(sc):
         for a, b_ in k.items(): setattr(i, a, b_)
         o = bpy.data.objects.new("i", i); sc.collection.objects.link(o); a = C4@Vector(p); q = C4@Vector(h); o.location = a; o.rotation_euler = (q-a).to_track_quat('-Z', 'Y').to_euler(); return o
     # ay: keskin, soğuk bir ışın. Pencere kayıtlarının gölgesiyle kilime ve yorganın kenarına düşer (yön oyundaki göğün ayıyla aynı)
-    l('SUN', (0.42, 3.0, -1.45), (0.0, 2.0, 0.0), G_("GAY", 5.4), (0.25, 0.45, 1.0), angle=0.013)
+    l('SUN', (0.42, 3.0, -1.45), (0.0, 2.0, 0.0), G_("GAY", 4.4), (0.25, 0.45, 1.0), angle=0.013)
     # gök: pencereden uzakta geniş yüzey; koyu, doygun gece mavisi
     # panoramada görünen gök; pişirmede onun pencereden giren payı: boşluğa oturan eşdeğer yüzey (her örnek içeri düşer, duvarda gürültü kalmaz)
     if PANO: l('AREA', (0.3, 3.4, -6.5), (0.3, 1.2, 0.2), G_("GGOK", 560), "8fa6dc", shape='RECTANGLE', size=5.0, size_y=4.0)

@@ -317,7 +317,7 @@ static func giydir(b: Bedroom) -> void:
 		mi.mesh = MM.ag("yatak", ad)
 		# Mat boya ve kumaş panoramayı ancak belli belirsiz taşır: duvarda kaynağı görünmeyen parıltı, ceketin eteğinde beyaz pus kalıyordu
 		var sk := sec.duplicate()
-		sk["yansi_guc"] = isik * float({"oda": 0.30, "ortu": 0.35, "mob": 0.38, "zemin": 0.03}.get(ad, 0.9))
+		sk["yansi_guc"] = isik * float({"oda": 0.30, "ortu": 0.35, "mob": 0.26, "zemin": 0.03}.get(ad, 0.9))
 		# Koyu parke ve ahşap gölgede zifiri kalıyor, açık duvar aynı dolguyla düzleşiyordu: dolgu yüzeye göre
 		sk["dolgu"] = (sec.dolgu as Vector3) * float({"oda": 0.8, "zemin": 2.6, "mob": 2.3}.get(ad, 1.25))
 		mi.material_override = MM.ic_malzeme("yatak", ad, sk)
@@ -407,44 +407,24 @@ static func giydir(b: Bedroom) -> void:
 	y.alpha_cut = Label3D.ALPHA_CUT_DISABLED
 	y.outline_size = 0
 	y.visible = false
-	# Başlık, ad ve ay ayrı boyda dizilir: tek boy kalın yazı geçici metin gibi duruyordu
-	var yt := StandardMaterial3D.new()
-	yt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	yt.albedo_color = Color(0.018, 0.021, 0.036)
+	# Başlık, ad ve ay ayrı boyda dizilir: tek boy kalın yazı geçici metin gibi duruyordu. Yazı tipinin kopyası küçük kademe (mipmap) üretir:
+	# uzaktan harfler kırık çizgiye dönmez
 	var sat := y.text.split("\n")
 	for i in sat.size():
-		var yr := y.transform * Transform3D(Basis(), Vector3(0, [0.030, -0.012, -0.044][mini(i, 2)], 0))
-		if i > 0:      # ince yazı tipinin harf çizgileri kesişiyor, ağa dönüşmüyor (ç, e, m düşüyordu): alt satırlar dokudan
-			var yl := y.duplicate() as Label3D
-			yl.name = "Y_belge_yazi%d" % i
-			yl.text = sat[i].trim_prefix("(").trim_suffix(")")
-			yl.font = load("res://assets/fonts/ui_bold.ttf")
-			yl.font_size = 96
-			yl.pixel_size = 0.00034 if i == 1 else 0.00025
-			yl.pixel_size *= minf(1.0, 0.33 / maxf(yl.font.get_string_size(yl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x * yl.pixel_size, 0.001))
-			yl.modulate = Color(0.10, 0.11, 0.16)
-			yl.transform = yr
-			yl.layers = ODA_KATMAN
-			yl.visible = true
-			b.add_child(yl)
-			continue
-		# Başlık dokudan değil ağdan çizilir: uzaktan ince çizgileri kırılmıyor (kenarı ekran yumuşatması alır)
-		var ym := TextMesh.new()
-		ym.text = sat[i]
-		ym.font = y.font
-		ym.font_size = 64
-		ym.depth = 0.0
-		ym.curve_step = 1.0
-		ym.pixel_size = 0.00050
-		ym.pixel_size *= minf(1.0, 0.35 / maxf(ym.font.get_string_size(ym.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * ym.pixel_size, 0.001))
-		var yz := MeshInstance3D.new()
-		yz.name = "Y_belge_yazi"
-		yz.mesh = ym
-		yz.transform = yr
-		yz.material_override = yt
-		yz.layers = ODA_KATMAN
-		yz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		b.add_child(yz)
+		var yf := (load("res://assets/fonts/title.ttf" if i == 0 else "res://assets/fonts/ui_bold.ttf") as FontFile).duplicate() as FontFile
+		yf.generate_mipmaps = true
+		var yl := y.duplicate() as Label3D
+		yl.name = "Y_belge_yazi%d" % i
+		yl.text = sat[i].trim_prefix("(").trim_suffix(")")
+		yl.font = yf
+		yl.font_size = 96
+		yl.pixel_size = [0.00033, 0.00034, 0.00025][mini(i, 2)]
+		yl.pixel_size *= minf(1.0, 0.35 / maxf(yf.get_string_size(yl.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 96).x * yl.pixel_size, 0.001))
+		yl.modulate = Color(0.10, 0.11, 0.16)
+		yl.transform = y.transform * Transform3D(Basis(), Vector3(0, [0.030, -0.012, -0.044][mini(i, 2)], 0))
+		yl.layers = ODA_KATMAN
+		yl.visible = true
+		b.add_child(yl)
 	# Işınlar
 	var hz := MeshInstance3D.new()
 	hz.name = "Y_huzme"
