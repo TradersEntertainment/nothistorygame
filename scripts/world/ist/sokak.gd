@@ -18,6 +18,7 @@ extends RefCounted
 ## sundurmalı ev: sıra → sundurma). Avlunun kapı ağzı var (çukur değil).
 
 const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
+const SemtProfil := preload("res://scripts/world/ist/semt/semt_profil.gd")
 const G := 2.0
 const SurHub := preload("res://scripts/world/ist/sur_set_hub.gd")
 const MESE_W := 15.0
@@ -1669,6 +1670,7 @@ func _eser_meydan_doldur() -> void:
 		var sets: Array = FORUM_SET if forum else ["mumcu", "set_ayin_alayi", "set_pazar_kosesi", "agac_kumesi", "mumcu", "set_manastir_avlusu", "agac_kumesi",
 			"set_pazar_kosesi", "kuyu", "agac_kumesi", "set_meyhane_onu", "mumcu"] if aya else (
 			["mumcu", "set_pazar_kosesi", "agac_kumesi", "set_ayin_alayi"] if bool(e["unlu"]) else ["agac_kumesi", "mumcu"])
+		sets = _semt_kume(sets, c)
 		var rr := (r0 + R) * 0.5
 		var h0 := absi(hash(String(e["id"]))) % 997
 		for k in sets.size():
@@ -1696,6 +1698,23 @@ func _eser_meydan_doldur() -> void:
 			if cell(q.x, q.y) in [0, 1, 5]:
 				meydan.append({"c": q, "yaw": ang + PI, "tohum": h0 * 7 + k})
 	stats["eser_oge"] = nset
+
+
+## SEMT: meydanın kümeleri (profil "meydan"). Kümeler katı olduğu için yalnız --semt-yer ile değişir; sayısı ve yeri aynı
+## kalır, yalnız türü (RNG kullanılmaz). Bilinmeyen küme adı sessizce düşer.
+const KUME_AD := ["kuyu", "cesme", "mumcu", "agac_kumesi", "agil", "manastir", "mezarlik", "sapel_kucuk", "kulube_bag"]
+
+func _semt_kume(sets: Array, c: Vector2) -> Array:
+	if not SemtBayrak.yer_acik():
+		return sets
+	var y: Array = (SemtProfil.yerde(c.x, c.y).get("meydan", []) as Array).filter(func(a: String) -> bool:
+		return a in KUME_AD or Ayrinti._find(a).size() > 0)
+	if y.is_empty():
+		return sets
+	var o: Array = []
+	for k in sets.size():
+		o.append(y[k % y.size()])
+	return o
 
 
 ## Halkada (r0 < d < R) öğesiz kalan 40 m'lik kareler (büyük meydanlar, forumlar): ağaç kümesi / mumcu / kuyu
@@ -1817,6 +1836,9 @@ func _kilise_yerleri(rng: RandomNumberGenerator) -> void:
 	stats["kilise_yeri"] = n
 
 
+const YAMA_AD := ["bostan", "bag", "bugday", "bahce", "agaclik", "cayir", "harabe", "harabe_tonoz", "harabe_kemer", "harabe_sutun",
+	"harabe_sarmasik", "kilise_kucuk", "kilise_orta", "sapel"]
+
 func _doku(rng: RandomNumberGenerator) -> void:
 	var nkil := 0
 	var nmey := 0
@@ -1926,6 +1948,11 @@ func _doku(rng: RandomNumberGenerator) -> void:
 						oge.append({"tur": "manastir" if _alt(c) == "manastir" else "mezarlik", "c": c, "yaw": yaw, "tohum": rng.randi() % 9973})
 						continue
 					pick = "bahce"
+			# SEMT: yama türü profilden (yalnız --semt-yer: kilise, harabe ve bahçe duvarı katıdır); yukarıdaki çekilişler tüketildi
+			if SemtBayrak.yer_acik():
+				var yp := SemtProfil.yerden_sec("yama", c.x, c.y, 31, func(a: String) -> bool: return a in YAMA_AD)
+				if yp != "":
+					pick = yp
 			# G21: şeritte harap kilise (yarım duvarlar, çökmüş kubbe kasnağı, devrik sütunlar; 100 m'de bir tane)
 			if serit and alan.x > 17.0 and alan.y > 17.0 and (pick.begins_with("harabe") or _alt(c) == "harabe" or roll < 0.12) and _harap_kilise_yok(c):
 				pick = "harap_kilise"

@@ -18,6 +18,9 @@ const SPAWN_MIN := 18.0           # görüş dışındaysa en az bu uzaklıkta d
 const SPAWN_VIEW := 50.0          # görüş içindeyse (ufukta küçük) en az bu uzaklıkta
 const SPAWN_MAX := 85.0
 const MAX_ACTIVE := 45
+const SemtProfil := preload("res://scripts/world/ist/semt/semt_profil.gd")
+## SEMT "kisi" tablosunda yürüyen olarak doğabilenler (öbür roller duranların kurucularından gelir)
+const SEMT_ROL := {"man": 1, "woman": 1, "child": 1, "porter": 1, "monk": 1, "priest": 1, "guard": 1, "worker": 1, "fisher": 1, "beggar": 1}
 const STEP := 5.0                 # sokak çizgisi sıklaştırma aralığı
 const HC := 32.0                  # nokta karması hücresi
 const SEP_R := 0.6
@@ -638,7 +641,7 @@ func hedef_sayi() -> int:
 	var n := 0.0
 	for k in 5:
 		var q := p if k == 0 else p + Vector2.from_angle(k * 1.57 + 0.4) * 45.0
-		sum += float(TARGET.get(_tur(q.x, q.y), 6)) * (2.0 if k == 0 else 1.0)
+		sum += float(TARGET.get(_tur(q.x, q.y), 6)) * (2.0 if k == 0 else 1.0) * float(SemtProfil.yerde(q.x, q.y).get("kalabalik", 1.0))
 		n += 2.0 if k == 0 else 1.0
 	var t := sum / n
 	for g in _cands(p, 30.0):
@@ -885,7 +888,16 @@ func _walker_roles() -> Array:
 
 
 func _spawn_walker(g: int, ref: Agent) -> Agent:
-	var ag := _free_agent(_walker_roles())
+	var roller := _walker_roles()
+	var ag: Agent = null
+	# SEMT: profilin kişi tablosundan bir rol (havuzda boşu yoksa eski karışım)
+	var ks: Dictionary = SemtProfil.yerde(_P[g].x, _P[g].y).get("kisi", {})
+	if not ks.is_empty():
+		var rol := SemtProfil.cek(ks, _rng.randf())
+		if SEMT_ROL.has(rol):
+			ag = _free_agent([rol])
+	if ag == null:
+		ag = _free_agent(roller)
 	if ag == null:
 		return null
 	var s := _PS[g]

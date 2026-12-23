@@ -8,6 +8,7 @@ extends RefCounted
 ## başına bütçeyle akar, 210 m ötesi silinir. (Tür başına MultiMesh denendi: hücre × tür çizimi yerde bütçeyi aşıyordu.)
 
 const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
+const SemtProfil := preload("res://scripts/world/ist/semt/semt_profil.gd")
 const HUCRE := 48.0
 const ORTA := 66.0        # hücre merkezine bu uzaklıktan öte öğeler sınır kutusu (ortalama renk; 10 üçgen)
 const UZAK := 125.0       # hücre merkezine uzaklık (hücre yarı köşegeni 34 m: 90 m içindeki öğe hep görünür)
@@ -144,7 +145,9 @@ func _kur_hesapla() -> void:
 			var y := IstGeo.h(p.x, p.y)
 			if IstMahalleDoku.aktif != null and is_instance_valid(IstMahalleDoku.aktif):
 				y = maxf(y, IstMahalleDoku.aktif._zy(p.x, p.y))
-			_ekle(id, Transform3D(Basis(Vector3.UP, -ang + PI * 0.5 + rng.randf_range(-0.3, 0.3)), Vector3(p.x, y, p.y)))
+			var don := -ang + PI * 0.5 + rng.randf_range(-0.3, 0.3)
+			id = _semt_esya(id, p)
+			_ekle(id, Transform3D(Basis(Vector3.UP, don), Vector3(p.x, y, p.y)))
 			nm += 1
 			tur_say[id] = int(tur_say.get(id, 0)) + 1
 	_taban = false
@@ -197,6 +200,14 @@ func _ev_esya(h: Dictionary, rng: RandomNumberGenerator, tur_say: Dictionary) ->
 			if id in ["odun_yigini", "tas_yigini", "tugla_yigini", "el_arabasi", "kurek", "kazma_kurek", "balik_agi"]:
 				yaw = atan2(yan.x, yan.y)       # duvara yaslı (uzun yanı cepheye paralel)
 				p = on + yan * s + dis * (bo.x * 0.0 + bo.z * 0.5 + 0.12)
+			# SEMT: yer, sayı ve dönüş eski öğenin çekilişinden; yalnız tür değişir (öğe cepheye kendi derinliğiyle yaslanır)
+			var yid := _semt_esya(id, p)
+			if yid != id:
+				p += dis * (_boy(yid).z - bo.z) * 0.5
+				if not _yer_uygun(p, 0.2):
+					p -= dis * (_boy(yid).z - bo.z) * 0.5
+					yid = id
+				id = yid
 			var y := IstGeo.h(p.x, p.y)
 			if IstMahalleDoku.aktif != null and is_instance_valid(IstMahalleDoku.aktif):
 				y = maxf(y, IstMahalleDoku.aktif._zy(p.x, p.y))
@@ -204,6 +215,15 @@ func _ev_esya(h: Dictionary, rng: RandomNumberGenerator, tur_say: Dictionary) ->
 			n += 1
 			tur_say[id] = int(tur_say.get(id, 0)) + 1
 	return n
+
+
+## Semtin eşya tablosundan tür (yere bağlı; RNG'ye dokunmaz). Satır yoksa ya da ad Ayrinti'de yoksa eskisi kalır.
+func _semt_esya(id: String, p: Vector2) -> String:
+	if not SemtBayrak.var_mi():
+		return id
+	_boy(id)                                         # boy tablosu dolu olsun
+	var y := SemtProfil.yerden_sec("esya", p.x, p.y, 11, func(a: String) -> bool: return _boylar.has(a))
+	return y if y != "" else id
 
 
 var _boylar := {}
