@@ -4,7 +4,7 @@
 
 **Durum: YARIM. Hiçbir semt bitmedi; hiçbir kare kör puan almadı.** Dal `wip/semt-marmara`, S1'in `98af642e8` kaydı (KANCA 1c) içinde. `DEVAM.md` gelmeden iş başlatma; önce dalı çek.
 
-**Ne var:** şehir içinde 14, dışında 13 yer dizildi (dizici, 2.762 kayıt + `ozel_*.gd`); Boğazkesen, ufuk ve şehir silueti yazıldı; Üsküdar ile Kız Kulesi yardımcı ajanda yarım (`USKUDAR_DEVAM.md`). Son kareler: `kare/ic7/` (27 yer × g1, g2, t60, 960 en, gündüz, d3dcecf6b, bayraklar `--semt=hepsi --semt-arsa=1`), ölçüsü yanında `olcu.txt`.
+**Ne var:** şehir içinde 14, dışında 13 yer dizildi (dizici, 2.762 kayıt + `ozel_*.gd`); Boğazkesen, ufuk ve şehir silueti yazıldı; Üsküdar ile Kız Kulesi kuruldu ama yarım (`USKUDAR_DEVAM.md`: gece kareleri yok, sıva tonu değişikliği karede görülmedi, `flight_check` koşulmadı). Son kareler: `kare/ic7/` (27 yer × g1, g2, t60, 960 en, gündüz, d3dcecf6b, bayraklar `--semt=hepsi --semt-arsa=1`), ölçüsü yanında `olcu.txt`.
 
 **Sıradaki üç adım**
 1. **Yükleme süresi.** Bayrak açıkken bölüm 7, 11, 24 `YUKLEMEAUDIT_KESIN`'den KALIYOR (aşağıda 19:20). S3 payı 92754360c'de kısaltıldı ve nabız eklendi, ama ÖLÇÜLMEDİ. S1'in istek 24'ü gelmeden tam düzelmez. Aynı koşuda `semt_arsa` su=2 (Üsküdar) kapatılır.
@@ -25,7 +25,7 @@ $S/v/bin/python docs/_kanit_semt/s3/arac/plan/diz.py $S/plan/veri.json $S/plan/y
 $S/godot/godot --headless --path . $S/cevre.tscn -- --semt=hepsi --semt-arsa=1 "nokta=ad:x:z:yarıçap,…"   # o noktada ne çiziliyor
 ```
 
-**Kör puan tablosu: BOŞ.** Hiçbir S3 karesi kör eleştirmene gitmedi. Siluet ajanının kendi puanı (kör DEĞİL): sur üstü 8, ordugâh 7, Galata 5,5, `ufuk_tepe` 5,5.
+**Kör puan tablosu: BOŞ.** Hiçbir S3 karesi kör eleştirmene gitmedi. Siluet ajanının kendi puanı (kör DEĞİL): sur üstü 8, ordugâh 7, Galata 5,5, `ufuk_tepe` 5,5. Üsküdar ajanının kendi puanı (kör DEĞİL): Üsküdar gündüz 6,5, akşam 5; Kız Kulesi gündüz 7, akşam 6,5.
 
 **Bilinen kusurlar** (gözle, `kare/ic7`)
 | Kusur | Nerede | Bilinen |
@@ -39,7 +39,7 @@ $S/godot/godot --headless --path . $S/cevre.tscn -- --semt=hepsi --semt-arsa=1 "
 | Neon yeşil düz lekeler, sarı koni | bukoleon_g1, sur_dibi_g1, t60'lar; pege_g2 | bakılmadı |
 | Boğaz'ın dört g1'i aynı yer | iki hisar, kandilli, arnavutköy | tek "Boğaz" karesi sayılır, kimlik g2'de |
 
-**Bütçe dışı kalanlar:** `assets/ist3d/s3` 1.237.353 bayt (sınır 1 MB); ufuk ağları öznitelik sıkıştırmasız yazılmış. Sıkıştırılmış denemede `ufuk.res`'in ilk yüzeyi yatayda 0,64 m, normalde 53,9° saptı, onun için UYGULANMADI (`arac/masa/ufsik.gd`; siluet ağları aynı bayrakla yazılmış, onların normali ölçülmeli). Kyparission g2 ve Pege karelerinde 5,8–6,5 M üçgen (tavan 5 M; ic5); serviler orta kademeye alındı, yeni sayı ölçülmedi.
+**Bütçe dışı kalanlar:** `assets/ist3d/s3` 1.237.353 bayt (sınır 1 MB); ufuk ağları öznitelik sıkıştırmasız yazılmış. Sıkıştırılmış denemede `ufuk.res`'in ilk yüzeyi yatayda 0,64 m, normalde 53,9° saptı, onun için UYGULANMADI (`arac/masa/ufsik.gd`; siluet ağları aynı bayrakla yazılmış, onların normali ölçülmeli). Kyparission g2 6,9 M, Pege g1 6,1 M ve g2 6,3 M üçgen (tavan 5 M; `ic7`); serviler orta kademeye alındı, yeni sayı ölçülmedi.
 
 **Açık soru:** başsız koşular çıkarken `rc=134` ile çöküyor (19:20 satırı; üçüncü örnek `arac/masa/olcu/cevre_ic7.txt` koşusu). Kaynağı bilinmiyor.
 
