@@ -25,8 +25,8 @@ def girinti(s,a,b):      # bekleme girintisi: lambri, küpeşte, çerçeve, iki 
     zz = b+0.42; torna([(0,0),(0.13,0),(0.19,0.30),(0.21,0.31),(0.21,0.36),(0.17,0.36),(0.16,0.32),(0,0.32)],(X-s*0.32,0,zz),q2.dz("b5633f",0.7),n=28); [levha([(-0.030,0),(0.030,0),(0.042,0.35),(0.0,0.78-0.05*(k%3)),(-0.042,0.35)],0.005,(X-s*0.32+0.05*math.cos(k*2.4),0.32,zz+0.05*math.sin(k*2.4)),q2.dz("4f7a4a",0.5),(8*math.sin(k*1.7),k*51,10*math.cos(k*2.1)),pah=0) for k in range(9)]
 def aplik_(s,zz):      # tek sıcak aplik ve oda levhası (kapıdan bakınca sağ duvar)
     X = s*2.0; torna([(0,0),(0.055,0),(0.050,0.012),(0.020,0.018),(0,0.020)],(X,1.78,zz),PIR,(0,0,s*90),n=28); boru([(X-s*0.010,1.78,zz),(X-s*0.09,1.76,zz),(X-s*0.13,1.84,zz)],0.011,PIR,12); torna([(0,0),(0.040,0.0),(0.034,0.018),(0,0.022)],(X-s*0.13,1.85,zz),PIR,n=24)
-    torna([(0.036,0.0),(0.060,0.030),(0.078,0.080),(0.084,0.130),(0.080,0.130),(0.074,0.080),(0.056,0.032),(0.032,0.004)],(X-s*0.13,1.865,zz),q2._bir("aplikc",lambda m: m.son(q2.hx("f0d9a8"),0.5,0.,isik=q2.hx("ffb060"),isikg=0.9)),n=30)
-    l = bpy.data.lights.new("ap","POINT"); l.energy = 40; l.color = q2.hx("ffa458")[:3]; l.shadow_soft_size = 0.06; o = bpy.data.objects.new("ap",l); bpy.context.scene.collection.objects.link(o); o.location = (C4@Vector((X-s*0.17,2.06,zz,1))).xyz
+    torna([(0.036,0.0),(0.060,0.030),(0.078,0.080),(0.084,0.130),(0.080,0.130),(0.074,0.080),(0.056,0.032),(0.032,0.004)],(X-s*0.13,1.865,zz),q2._bir("aplikc",lambda m: m.son(q2.hx("f0d9a8"),0.5,0.,isik=q2.hx("ffa850"),isikg=0.42)),n=30)
+    l = bpy.data.lights.new("ap","POINT"); l.energy = 26; l.color = q2.hx("ffa458")[:3]; l.shadow_soft_size = 0.06; o = bpy.data.objects.new("ap",l); bpy.context.scene.collection.objects.link(o); o.location = (C4@Vector((X-s*0.17,2.06,zz,1))).xyz
     kutu((0.014,0.250,0.520),(X-s*0.006,1.68,zz-0.78),CEVK,pah=0.004,seg=2); duz_gor(0.480,0.210,(X-s*0.0142,1.68,zz-0.78),gor("p_oda","p_oda",0.5),(0,-s*90,0))
 def dolu(s,a,b):
     u = a-b; zc = (a+b)/2; x = s*2.0; kutu((0.1,3.4,u),(x+s*0.05,1.7,zc),KRE,pah=0,seg=1); kutu((0.030,1.02,u),(x-s*0.012,0.51,zc),ALT,pah=0.002)
@@ -60,7 +60,8 @@ def isik_(p,hedef,guc,renk,a,b):
     l = bpy.data.lights.new("a","AREA"); l.energy = guc; l.color = q2.hx(renk)[:3]; l.shape = 'RECTANGLE'; l.size = a; l.size_y = b; o = bpy.data.objects.new("a",l); sc.collection.objects.link(o); P = C4@Vector((*p,1)); H = C4@Vector((*hedef,1)); o.location = P.xyz; o.rotation_euler = (H.xyz-P.xyz).to_track_quat('-Z','Y').to_euler()
 isik_((0,3.28,-18.0),(0,0,-18.0),300,"ffdca4",1.2,0.2); isik_((0,3.20,-9.5),(0,0,-9.5),34,"9fb0e0",1.6,3.0)      # koridorun ortası soğuk ve loş: siyah boşluk yerine derinlik
 aplik_(1,-3.75); aplik_(-1,-10.2); aplik_(1,-16.0); isik_((0,0.3,-13.0),(0,3.4,-13.0),16,"ffcf98",3.0,3.0)      # yakın aplikten sonra karşı duvarda ikincisi, sonra üçüncüsü: ışık-karanlık-ışık, koridorun derinliği okunur
-isik_((0,3.2,-4.6),(0,0,-4.6),46,"ffcf9c",2.2,3.0); isik_((0,1.9,0.6),(0,0.2,-3.2),52,"ffbe78",1.3,1.6)      # eşikten odanın ışığı sızar
+isik_((0,3.2,-4.6),(0,0,-4.6),46,"ffcf9c",2.2,3.0); isik_((0.2,2.3,-7.0),(2.0,1.2,-8.5),20,"ffbe7c",0.5,0.5);      # yarı açık kapının kanadı kara dikdörtgen okunuyordu
+isik_((0,1.9,0.6),(0,0.2,-3.2),52,"ffbe78",1.3,1.6)      # eşikten odanın ışığı sızar
 c = bpy.data.cameras.new("k"); o = bpy.data.objects.new("k",c); sc.collection.objects.link(o); sc.camera = o; c.type = 'PANO'
 try: c.panorama_type = 'EQUIRECTANGULAR'
 except Exception: c.cycles.panorama_type = 'EQUIRECTANGULAR'

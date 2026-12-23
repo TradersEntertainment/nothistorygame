@@ -1090,10 +1090,10 @@ func _of_desk() -> void:
 	Props.ball(_of_lever, 0.03, Vector3(0, 0.21, 0), Color("b8323a"), Vector3.ONE, 8)
 	_reg("bur_tube", Vector3(0.5, 0.8, 0.5), Vector3(-0.72, 1.25, 4.66), "UI_BUR_PULL", _of_tube_use)
 	# Yeşil bankacı lambası + küçük sıcak ışık
-	Props.box(self, Vector3(0.14, 0.025, 0.1), Vector3(0.08, 0.8325, 4.62), C_BRASS)
-	Props.cyl(self, 0.008, 0.24, Vector3(0.08, 0.965, 4.62), C_BRASS, Vector3.ZERO, 5)
-	Props.cyl(self, 0.055, 0.26, Vector3(0.08, 1.1, 4.62), Color("1f6a45"), Vector3(0, 0, 90), 10, -1.0, 0.25)
-	_glow(self, Vector3(0.08, 0.83, 4.55), Vector2(0.7, 0.5), Color("ffd890"), Vector3(-90, 0, 0), 0.35)     # masaya düşen ışık
+	Props.box(self, Vector3(0.14, 0.025, 0.1), Vector3(-0.14, 0.8325, 4.68), C_BRASS)
+	Props.cyl(self, 0.008, 0.24, Vector3(-0.14, 0.965, 4.68), C_BRASS, Vector3.ZERO, 5)
+	Props.cyl(self, 0.055, 0.26, Vector3(-0.14, 1.1, 4.68), Color("1f6a45"), Vector3(0, 0, 90), 10, -1.0, 0.25)
+	_glow(self, Vector3(-0.14, 0.83, 4.60), Vector2(0.7, 0.5), Color("ffd890"), Vector3(-90, 0, 0), 0.35)     # masaya düşen ışık
 	# Damga takımı: kırmızı ped, sap damga, iki form
 	Props.box(self, Vector3(0.14, 0.015, 0.1), Vector3(0.82, 0.8275, 3.95), Color("a8242a"))
 	_of_stamp_node = Node3D.new()
@@ -1281,7 +1281,7 @@ func _of_wall_art(d: float) -> void:
 	Props.box(_of_founder, Vector3(0.62, 0.8, 0.03), Vector3.ZERO, Color("c9a23a"))
 	Props.box(_of_founder, Vector3(0.5, 0.68, 0.035), Vector3.ZERO, Color("f6ecd0"))
 	Props.box(_of_founder, Vector3(0.22, 0.05, 0.02), Vector3(0, -0.46, 0.015), C_BRASS)
-	Props.label(_of_founder, "KURUCU", Vector3(0, -0.468 if model else -0.46, 0.03), 30 if model else 20, Color("3a2a18"), Vector3.ZERO, 0.27 if model else 0.19)
+	Props.label(_of_founder, "KURUCU", Vector3(0, -0.392 if model else -0.46, 0.0615 if model else 0.03), 30 if model else 20, Color("3a2a18"), Vector3.ZERO, 0.27 if model else 0.19)
 	_reg("bur_founder", Vector3(0.7, 0.9, 0.4), Vector3(kx, 1.9, 5.8), "UI_BUR_LOOK", _of_founder_use)
 	# Ayın Memuru: koyu zeminde silüet
 	var am := Node3D.new()

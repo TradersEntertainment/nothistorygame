@@ -334,15 +334,16 @@ vec3 era_strip(vec3 col, vec2 L, float W, float seyrek, float base, float scroll
 	}
 	float yan;
 	vec4 a = ada(id, p, gx, gy, yan);
-	// ön kademe: güneş arkada; ada mor gölgede, göğe bakan üst kenarı yanar (gökle aynı turuncu piramit eriyip gidiyordu)
+	// ön kademe: gölgeli yüzü mora döner, güneş gören yüzü kendi rengini korur ama gökten koyudur; üst kenarında ince güneş (gökle aynı turuncu piramit eriyordu)
 	float on = 1.0 - smoothstep(0.05, 0.35, haze_amt);
 	vec3 s = a.rgb;
 	if (on > 0.0) {
 		float isik = dot(s, vec3(0.2126, 0.7152, 0.0722));
-		s = mix(s, vec3(0.62, 0.40, 0.80) * isik * 1.15, 0.40) * mix(0.52, 0.86, smoothstep(-0.05, 0.45, p.y));
+		s = mix(vec3(isik), s, 1.18);
+		s = mix(s, vec3(0.62, 0.42, 0.88) * isik * 1.2, 0.62 * (1.0 - smoothstep(0.10, 0.42, isik))) * mix(0.55, 0.84, smoothstep(-0.05, 0.45, p.y));
 		float ust;
 		float kenar = clamp(a.a - ada(id, p + vec2(0.0035, 0.0060), gx, gy, ust).a, 0.0, 1.0);
-		s += vec3(1.0, 0.62, 0.28) * kenar * 0.55;
+		s += vec3(1.0, 0.62, 0.28) * kenar * 0.36;
 	}
 	s = mix(s, haze_col, haze_amt * (1.0 + 0.35 * smoothstep(0.02, -0.28, p.y)));       // kaya aşağı doğru sise karışır
 	s = mix(s, s * 0.6 + ec * 0.55, foc * 0.45);
@@ -373,7 +374,7 @@ float gear_sdf(vec2 p, float R, float n, float rot) {
 }
 
 // Pirinç: kenarda yuvarlak pah, yüzde torna izi, sağdan alçak güneş, soldan gökyüzü moru, arkada kalınlık yüzü
-vec3 shade_gear(vec3 col, vec2 p, float R, float n, float rot, float aa) {
+vec3 shade_gear(vec3 col, vec2 p, float R, float n, float rot, float aa, vec3 sis, float uzak) {
 	if (length(p) > R * 1.08) {
 		return col;
 	}
@@ -381,7 +382,7 @@ vec3 shade_gear(vec3 col, vec2 p, float R, float n, float rot, float aa) {
 	float d = gear_sdf(p, R, n, rot);
 	float dk = gear_sdf(p + vec2(0.022, 0.012), R, n, rot);      // arkaya giden kalınlık (sola, aşağı)
 	float mk = ic(dk, aa);
-	vec3 kal = brass_color.rgb * 0.16 + sky_mid.rgb * 0.10;
+	vec3 kal = mix(brass_color.rgb * 0.16 + sky_mid.rgb * 0.10, sis, uzak);
 	col = mix(col, kal, mk);
 	float mask = ic(d, aa);
 	if (mask < 0.003) {
@@ -405,27 +406,31 @@ vec3 shade_gear(vec3 col, vec2 p, float R, float n, float rot, float aa) {
 	c *= 0.62;
 	c += vec3(1.0, 0.60, 0.38) * par * 0.34 + sky_horizon.rgb * 0.10 * max(-N.y, 0.0);
 	c *= mix(0.62, 1.0, smoothstep(0.0, 0.035, abs(d + 0.030)));      // pahın dibinde kir
+	// arkadan vuran gün: güneşe bakan kenar turuncu yanar; uzak çark havayla açılır
+	float kn = smoothstep(-0.014, -0.001, d) * smoothstep(-0.1, 0.8, dot(normalize(g + vec2(0.0001)), normalize(vec2(0.55, -0.83))));
+	c += vec3(1.0, 0.50, 0.22) * kn * 0.42;
+	c = mix(c, sis, uzak);
 	return mix(col, c, mask);
 }
 
-vec3 gear_layer(vec3 col, vec2 L, float t) {
+vec3 gear_layer(vec3 col, vec2 L, float t, vec3 sis) {
 	float aa = max((fwidth(L.x) + fwidth(L.y)) * 0.9, 0.0001);
 	// G1 + G2: birbirine geçmiş (karşıt yönde döner)
 	vec2 c1 = vec2(-0.80, -0.42) + 0.015 * vec2(sin(t * 0.07), cos(t * 0.05));
 	float R1 = 0.55;
 	float n1 = 20.0;
 	float r1 = t * 0.045;
-	col = shade_gear(col, L - c1, R1, n1, r1, aa);
+	col = shade_gear(col, L - c1, R1, n1, r1, aa, sis, 0.08);
 	float th = 1.2;
 	float R2 = 0.30;
 	float n2 = 11.0;
 	vec2 c2 = c1 + (R1 + R2) * 0.96 * vec2(cos(th), sin(th));
 	float r2 = -n1 * (th + r1) / n2 - th - PI;
-	col = shade_gear(col, L - c2, R2, n2, r2, aa);
+	col = shade_gear(col, L - c2, R2, n2, r2, aa, sis, 0.30);
 	// G3: sağ üstte bağımsız dev dişli
 	vec2 c3 = vec2(0.85, 0.55) + 0.015 * vec2(cos(t * 0.06), sin(t * 0.08));
 	float R3 = 0.42;
-	col = shade_gear(col, L - c3, R3, 16.0, -t * 0.04, aa);
+	col = shade_gear(col, L - c3, R3, 16.0, -t * 0.04, aa, sis, 0.16);
 	return col;
 }
 
@@ -518,7 +523,7 @@ void fragment() {
 	// 5) ana çağ şeridi
 	col = era_strip(col, layer_uv(qs, ro, 6.0 * pd), 0.70, 1.30, -0.16, t * 0.017, 0.0, 0.07, haze, t, true);
 	// 6) dişliler, 7) takvim yaprakları, 8) meteorlar
-	col = gear_layer(col, layer_uv(qs, ro, 2.2 * pd), t);
+	col = gear_layer(col, layer_uv(qs, ro, 2.2 * pd), t, haze);
 	col = page_layer(col, layer_uv(qs, ro, 1.0 * pd), t);
 	col += streak_layer(layer_uv(qs, ro, 0.35 * pd), t);
 

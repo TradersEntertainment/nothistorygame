@@ -218,7 +218,7 @@ def main():
                 tm = k + ad + "_temas.png"
                 if tur == "renk" and os.path.exists(tm):      # eşyanın dibindeki temas gölgesi (temas_pis.py): en koyu yerde rengin %45'i kalır
                     t_ = np.asarray(Image.open(tm).convert("L").resize(im.size, Image.BICUBIC)).astype(np.float32)[..., None] / 255
-                    im = Image.fromarray((np.asarray(im).astype(np.float32) * (1 - (1 - t_) * np.array([0.52, 0.55, 0.57], np.float32)) + 0.5).astype(np.uint8))
+                    im = Image.fromarray((np.asarray(im).astype(np.float32) * (1 - (1 - t_) * (np.array([0.36, 0.47, 0.52], np.float32) if yer == "buro" else np.array([0.52, 0.55, 0.57], np.float32))) + 0.5).astype(np.uint8))
                 if tur == "renk" and yer == "buro" and ad in ("mob", "oda", "zemin", "esya", "duvar", "yer", "cekmece"):
                     im = terbiye(im)
                 if tur == "orm" and im.size[0] > 2048:

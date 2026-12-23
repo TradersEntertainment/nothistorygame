@@ -58,9 +58,11 @@ def gobek():
     for i in range(16): a = TAU*i/16; kure(0.050,(math.cos(a)*0.200,H-0.024,3.0+math.sin(a)*0.200),AL_,(0,-math.degrees(a),0),s=(0.94,0.34,0.36),n=16)
     for i in range(44): a = TAU*i/44; kure(0.0105,(math.cos(a)*0.293,H-0.021,3.0+math.sin(a)*0.293),AL_,n=10)
 def abaj_ic(m):
-    """abajurun içi: buzlu cam. Ampulün çevresi sıcak ve parlak, eteğe doğru kehribara söner; dilim çizgisi yok (yüz sınırında basamak yapıyordu)"""
-    q = m.ayir(m.attr("resuv").outputs["Vector"]); v = q[1]; g = m.gur(m.dunya,9.,3,0.5); t = m.kar(m.mat('POWER',m.ara(v,0.02,0.98),1.7),(0.040,0.0180,0.0052),(0.190,0.108,0.042))
-    h = m.ara(m.mat('ABSOLUTE',m.mat('SUBTRACT',v,0.16)),0.010,0.030,1.,0.); t = m.kar(m.mat('MULTIPLY',h,0.45),t,(0.018,0.0076,0.0022)); return m.kar(m.ara(g,0.30,0.72,0.,0.26),t,(0.030,0.0140,0.0042))
+    """abajurun içi: 24 dilimli buzlu cam. Dilim açıdan hesaplanır (UV'den hesaplanınca yüz sınırında basamak yapıyordu); ampulün çevresi sıcak, etek kehribara söner"""
+    q = m.ayir(m.attr("resuv").outputs["Vector"]); v = q[1]; g = m.gur(m.dunya,9.,3,0.5); t = m.kar(m.mat('POWER',m.ara(v,0.02,0.98),1.7),(0.036,0.0160,0.0044),(0.185,0.102,0.038))
+    p = m.ayir(m.dunya); ac = m.mat('ARCTAN2',m.mat('ADD',p[1],3.0),p[0]); d = m.mat('MULTIPLY',m.mat('ABSOLUTE',m.mat('SUBTRACT',m.mat('FRACT',m.mat('MULTIPLY',ac,24.0/TAU)),0.5)),2.0)      # 0 dilimin ortası, 1 dikiş
+    t = m.kar(m.mat('MULTIPLY',m.mat('POWER',d,2.2),0.62),t,(0.020,0.0078,0.0020)); t = m.kar(m.ara(d,0.93,0.985,0.,0.62),t,(0.0100,0.0036,0.0010))
+    h = m.ara(m.mat('ABSOLUTE',m.mat('SUBTRACT',v,0.16)),0.010,0.030,1.,0.); t = m.kar(m.mat('MULTIPLY',h,0.45),t,(0.018,0.0076,0.0022)); return m.kar(m.ara(g,0.30,0.72,0.,0.22),t,(0.030,0.0140,0.0042))
 def sarkit():
     """emaye abajur: dışı koyu yeşil, içi krem; kenarında boncuk; ayrıca ampul ve duy"""
     pir = met("b48a3c",0.30); gobek(); boru([(0,H-0.06,3.0),(0,H-0.21,3.0)],0.0075,pir,12,False); torna([(0,2.835),(0.020,2.835),(0.034,2.820),(0.038,2.795),(0.030,2.785),(0,2.785)],(0,0,3.0),pir,n=36)

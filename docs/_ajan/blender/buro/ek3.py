@@ -23,7 +23,7 @@ class Palto:
         if y > 1.060: return -0.012
         return -0.012-0.052*((1.060-y)/0.51)**1.2
 def palto2():
-    s = Palto(); KP = kum("a08657",None,puruz=0.88); KK = kum("6a5636"); AS = kum("6e2f2a","c9a869",0.030,2,puruz=0.80); DG = q2.dz("3a2416",0.28); nx, ny = 112, 36; ys = [s.yt-(s.yt-s.ye)*((j/ny)*0.72+0.28*(j/ny)**2.2) if j > 6 else s.yt-(s.yt-s.yo)*(j/6)*0.9 for j in range(ny+1)]; ys = sorted(ys,reverse=True)
+    s = Palto(); KP = kum("6b6248",None,puruz=0.88); KK = kum("4a4330"); AS = kum("6e2f2a","c9a869",0.030,2,puruz=0.80); DG = q2.dz("3a2416",0.28); nx, ny = 112, 36; ys = [s.yt-(s.yt-s.ye)*((j/ny)*0.72+0.28*(j/ny)**2.2) if j > 6 else s.yt-(s.yt-s.yo)*(j/6)*0.9 for j in range(ny+1)]; ys = sorted(ys,reverse=True)
     def sat(y,n_,ic__):
         fr, fl = s.aci(s.xr(y),y), s.aci(s.xl(y),y); L = fr-fl+TAU; r = []
         for i in range(n_+1): u = i/n_; f = fr-u*L; bin_ = 0.0075*max(0.,1-u/0.085)**0.5 if y > 0.9 else 0.0075*max(0.,1-u/0.085)**0.5*max(0,(y-0.55)/0.35); q = s.P(f,y,bin_-(0.0045 if ic__ else 0.)); q.y += (0.006*math.sin(4*f+0.6) if y <= s.ye+1e-6 else 0.); r.append(q)
@@ -210,7 +210,7 @@ def takvim_():
     duz_gor(0.262,0.302,(0,-0.030,0.0334),gor("takvim","takvim",0.90),(0,0,0.0),0.0,6); kutu((0.272,0.052,0.040),(0,0.148,0.022),q2.emaye("9a1f26",0.34,0.4),pah=0.007,seg=3); boru([(-0.120,0.120,0.040),(0.120,0.120,0.040)],0.0035,PIR,8,False); [torna([(0,0),(0.0085,0),(0.0095,0.003),(0,0.006)],(s*0.10,0.150,0.0415),PIR,(90,0,0),n=18) for s in (-1,1)]
 def kurucu_():
     """boş çerçeve: solmuş kumaş, ortasında daha az solmuş dikdörtgen; iki yanda bağlanmış kadife perde, üstte pirinç çubuk"""
-    grup("kurucu"); cerceve(0.66,0.84,PIR,0.055,True); duz_gor(0.575,0.755,(0,0,0.0085),gor("kurucu","kurucu",0.93)); kutu((0.32,0.074,0.006),(0,-0.468,0.012),LEV,pah=0.002); [vida((s*0.149,-0.468,0.0148),PIRE,0.0030,(90,0,0)) for s in (-1,1)]
+    grup("kurucu"); cerceve(0.66,0.84,PIR,0.055,True); duz_gor(0.575,0.755,(0,0,0.0085),gor("kurucu","kurucu",0.93)); kutu((0.32,0.070,0.006),(0,-0.392,0.0560),LEV,pah=0.002); [vida((s*0.149,-0.392,0.0590),PIRE,0.0030,(90,0,0)) for s in (-1,1)]
     KD = q2.kum("35806e",par=0.60); IPL = q2.kum("c79a44"); silindir(0.0062,0.600,(0,0.352,0.034),PIR,(0,0,90),14); [kure(0.0105,(s*0.300,0.352,0.034),PIR,n=14) for s in (-1,1)]
     for s in (-1,1):
         pr = []; nu,nv = 30,26
