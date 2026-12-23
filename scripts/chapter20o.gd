@@ -111,8 +111,8 @@ func _ready() -> void:
 	add_child(_falya)
 	_falya.global_position = gun.position + Vector3(0, 1.15, 4.6)
 	_usta_bak(false)
-	# Balyozuna yaslanmış: baş yerde, iki eli sapında (az önce kamaları sıkıyordu)
-	BATARYA.balyoz(urban.give_tool("handspike", {"aim": Vector3(0.10, 0.0, 0.54)}))
+	# Balyozu tek elinde, yanında: başı yerde (iki eli göbeğinin önündeyken sol ön kolu önlüğün içinden geçiyordu)
+	BATARYA.balyoz_yan(urban)
 	_build_tally()
 	# Önceki hücumlardan kalanlar: hendekte ve sur dibinde yatan azaplar, düşmüş hasır kalkanlar
 	var lanes: Array = [[Vector3(-26.0, 0, 27.5), Vector3(26.0, 0, 27.5), 5.0], [Vector3(-24.0, 0, 17.9), Vector3(24.0, 0, 17.9), 0.6]]
@@ -140,13 +140,20 @@ func _ready() -> void:
 	crew[2].give_tool("handspike", {"aim": gun.position + Vector3(5.12, 0.16, -1.24), "aim_world": true})
 	crew[0].rig.bel_egim = 0.42            # fıçıya eğilmiş, kepçesi iki elinde
 	crew[2].rig.bel_egim = 0.34            # manivelaya yüklenmiş: gülleyi yatağından yuvarlıyor
-	# Tomrukların halatını topluyor: ip kütükten ellerine gelir, oradan ayağının dibindeki kangala iner
-	var ip: Array[Vector3] = [gun.position + Vector3(8.02, 0.14, 1.52), gun.position + Vector3(10.05, 1.16, 0.06)]
+	# Tomrukların halatını topluyor: ip kütükten ellerine gelir, oradan ayağının dibindeki kangala iner. Duruşun ölçüsü 37o'daki ipçilerinki
+	# (Soldier.HALAT_*): halat bel hizasında, gövde halata yan dönük
+	var ucu := gun.position + Vector3(8.02, 0.14, 1.52)
+	var yd := Vector3(-0.814, 0, 0.581)              # yüke doğru
+	var bel := ucu - yd * 2.2 + Vector3(0, Soldier.HALAT_Y - 0.14, 0)
+	crew[3].position = Vector3(bel.x, gun.position.y, bel.z) + Vector3(-yd.z, 0, yd.x) * Soldier.HALAT_YAN
+	crew[3].rotation.y = atan2(yd.x, yd.z) + Soldier.HALAT_DON
 	crew[3].pose = "haul"
-	crew[3].rope = ip
-	var tut := ip[0].lerp(ip[1], 0.90)
-	Stage.rope_to(Stage.rope(self, ip[0], ip[1], 0.0, 0.02, Color("8a7048")), [ip[0], ip[0].lerp(ip[1], 0.25) - Vector3(0, 0.06, 0), ip[0].lerp(ip[1], 0.5) - Vector3(0, 0.07, 0), tut,
-		tut + Vector3(0.0, -0.30, 0.03), tut + Vector3(-0.06, -0.66, 0.04), gun.position + Vector3(9.56, 0.16, 0.20), gun.position + Vector3(9.28, 0.06, 0.16), gun.position + Vector3(8.93, 0.05, 0.10)])
+	crew[3].rope = [ucu, bel + (bel - ucu).normalized() * Soldier.HALAT_SON]
+	var ip: Array[Vector3] = [ucu, ucu.lerp(bel, 0.25) - Vector3(0, 0.05, 0), ucu.lerp(bel, 0.5) - Vector3(0, 0.05, 0), ucu.lerp(bel, 0.8), ucu.lerp(bel, 1.21)]
+	for q: Vector3 in [Vector3(10.25, 1.02, 0.02), Vector3(10.27, 0.66, 0.08), Vector3(10.25, 0.30, 0.18), Vector3(10.16, 0.08, 0.34), Vector3(9.98, 0.04, 0.52),
+			Vector3(9.70, 0.04, 0.64), Vector3(9.35, 0.04, 0.58), Vector3(9.10, 0.04, 0.42), Vector3(8.94, 0.05, 0.22)]:
+		ip.append(gun.position + q)
+	Stage.rope_to(Stage.rope(self, ip[0], ip[1], 0.0, 0.02, Color("8a7048")), ip)
 	crew[1].look_target = crew[0]          # ikişer ikişer işte: biri kepçelerken öbürü harbiyle bekler; üçüncüsü gülle yuvarlıyor, dördüncüsü halat topluyor
 	# Topun çevresi boş kalmasın: iki yanda (setle topçu ordugâhı arasında) sancaklı bölükler, halat çitin ardında
 	# topu seyreden askerler, karşıda surlarda Bizans nöbetçileri (uzak)

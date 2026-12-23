@@ -1535,6 +1535,18 @@ static func balyoz(alet: Node3D) -> void:
 	_ekle(alet, ag("bat_alet", "Balyoz"), malzeme("bat_alet"), "Balyoz")
 
 
+## Balyoz tek elde, gövdenin yanında dik: başı yerde (Person.equip "spear" duruşu: sap omzun önünde ve dışında, dibi yerde)
+static func balyoz_yan(kisi: Person) -> void:
+	kisi.equip("spear")
+	var sp := kisi.find_child("Spear", true, false) as Node3D
+	if sp == null or ag("bat_alet", "Balyoz") == null:
+		return
+	for n in sp.find_children("*", "GeometryInstance3D", true, false):
+		(n as GeometryInstance3D).visible = false
+	var b := _ekle(sp, ag("bat_alet", "Balyoz"), malzeme("bat_alet"), "Balyoz")
+	b.transform = Transform3D(Basis(Vector3.RIGHT, PI / 2), Vector3(0, 0.655, 0))      # sapın dibi mızrağınkiyle aynı yerde (−0,40)
+
+
 ## Elde taşınan kovanın suyu camgöbeği parlıyordu: aynı doku, su koyu ve durgun
 static func kova_koyu(alet: Node3D) -> void:
 	if alet == null or OS.has_environment("GDERI_ISIK0"):
@@ -2507,17 +2519,30 @@ class Kok extends Node3D:
 				if r.randf() < (0.72 if k == 0 else 0.45):
 					L.append([Vector3(tx + r.randf_range(-2.0, 2.0), t.y + 1.7, on - 0.4), 10.0 if k == 0 else 7.5, 1.0, 1.0])
 					L.append([Vector3(tx, t.y - 1.6, on + 1.6), 16.0 if k == 0 else 11.0, 0.0, 0.26])
-		for i in 9:
+		var kx := []                     # sur yolundaki ateşler: birbirine 9 m'den yakın düşmez, kulenin yüzüne gelmez (yan yana ikisi göz gibi bakıyordu)
+		for tx: float in sur.ic_kuleler():
+			kx.append(tx)
+		var yol := 0
+		for i in 60:
 			var x := global_position.x + r.randf_range(-120.0, 120.0)
+			if yol >= 9 or kx.any(func(v: float) -> bool: return absf(v - x) < 9.0):
+				continue
+			kx.append(x)
+			yol += 1
 			L.append([Vector3(x, sur.ic_yol_y() + 1.5, sur.ic_sur_z1() - 0.3), 6.0, 1.0, 0.8])
 			L.append([Vector3(x, sur.ic_yol_y() - 2.0, sur.ic_sur_z1() + 1.2), 10.0, 0.0, 0.20])
+		for q: Vector2 in [Vector2(-34, -58), Vector2(-21, -72), Vector2(1, -68), Vector2(-66, -60)]:      # ovada siperlerin gece ateşleri: alev ve yere vuran ışık
+			var yk := Vector3(global_position.x + q.x, global_position.y, global_position.z + q.y)
+			L.append([yk + Vector3(0, 0.62, 0), 4.2, 1.0, 1.0])
+			L.append([yk + Vector3(0, 0.30, 0), 17.0, 0.0, 0.55, true])
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		mm.use_colors = true
 		mm.mesh = QuadMesh.new()
 		mm.instance_count = L.size()
 		for i in L.size():
-			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * float(L[i][1])), L[i][0]))
+			var bs := Basis(Vector3.RIGHT, -PI * 0.5) if L[i].size() > 4 else Basis()
+			mm.set_instance_transform(i, Transform3D(bs.scaled(Vector3.ONE * float(L[i][1])), L[i][0]))
 			mm.set_instance_color(i, Color(1.0, 0.52, 0.20) * float(L[i][3]) + Color(0, 0, 0, float(L[i][2])))
 		var sh := Shader.new()
 		sh.code = """shader_type spatial;
@@ -2544,7 +2569,7 @@ void fragment() {
 }"""
 		var kay: Array[Vector4] = []
 		for q: Array in L:
-			if float(q[2]) < 0.5 and kay.size() < 24:       # kule ateşleri başta: sığmayan sur yolu ateşidir
+			if float(q[2]) < 0.5 and q.size() < 5 and kay.size() < 24:       # kule ateşleri başta: sığmayan sur yolu ateşidir
 				var kule_mi := float(q[3]) > 0.23
 				kay.append(Vector4(q[0].x, q[0].y + 1.0, q[0].z + (1.6 if kule_mi else 0.8), 12.0 if kule_mi else 7.5))
 		var adet := kay.size()
