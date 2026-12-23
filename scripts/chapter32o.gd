@@ -18,6 +18,7 @@ extends Node3D
 ##   --autotest[=late|cracked|gunner|named|council_ok|council_bad]   (varsayılan: 32O.1; =late: dört demette durur, toplar ıskalar;
 ##   council_ok: 25.1, council_bad: 25.2)
 
+const BATARYA := preload("res://scripts/world/ist/batarya_kit.gd")
 const BUNDLES := 6
 ## Eski setin (LandWalls) ova sayıları. Yeni sette (TAŞIMA-6) bölümün bütün işi hendeğin önünde: ovadaki her şey
 ## SurSet.ova_ofs ile yeni ovaya iner (22o kalıbı; aralarındaki mesafeler AYNI). Hendeğin içine düşenler (atılan demet,
@@ -1102,6 +1103,7 @@ func _setup_gun_crew() -> void:
 	gun_crew.after_fire = func():
 		pass
 	gun_crew.setup()
+	BATARYA.sehpa_tak(gun_crew)
 	drill.bind(gun_crew)
 
 
@@ -1360,6 +1362,7 @@ func _silence() -> void:
 	for l in _fire_lights:
 		if is_instance_valid(l):
 			tw.tween_property(l, "light_energy", (l as OmniLight3D).light_energy * 0.25, 2.5)
+	BATARYA.mesale_kis(gun, 0.25, 2.5)
 	Audio.intensity(0, "walls_night")
 	Audio.sfx("church_bell", -18.0, 0.9)
 	await hud.say("SPK_NIHAT", "D32O_N_SILENCE")

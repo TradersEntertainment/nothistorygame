@@ -16,6 +16,7 @@ extends Node3D
 ##   --autotest[=lose|edirne|edirne_ok]   (varsayılan: 28O.1; =lose: kütük beklemeden bir kez çekilir;
 ##   edirne: 34O.2 + 35O.2, edirne_ok: 34O.1 + 35O.1)
 
+const BATARYA := preload("res://scripts/world/ist/batarya_kit.gd")
 const STAKES := 4
 const HAUL_FROM := -3.0       # kızağın x'i (bataryanın arkasındaki yol boyunca, +x'e çekilir)
 const HAUL_TO := 9.0           # LandWalls.CANNON.x
@@ -549,11 +550,12 @@ func _first_shot() -> void:
 	walls.gun_present(true)
 	gun = walls.build_great_gun()
 	# Mevzinin arkası açık (kızak oradan girdi): yanlarda ip çit; build_great_gun'ın görünmez sınırı artık görünür
-	for sx: float in [-3.3, 21.3]:
-		for i in 5:
-			Props.cyl(self, 0.07, 1.2, Vector3(sx, 0.6, 121.4 + i * 2.05) + O, Color("5a4630"), Vector3.ZERO, 6)
-		for y: float in [0.55, 1.0]:
-			Props.box(self, Vector3(0.035, 0.035, 8.3), Vector3(sx, y, 125.5) + O, Color("8a7050"))
+	if not BATARYA.yan_cit(gun):
+		for sx: float in [-3.3, 21.3]:
+			for i in 5:
+				Props.cyl(self, 0.07, 1.2, Vector3(sx, 0.6, 121.4 + i * 2.05) + O, Color("5a4630"), Vector3.ZERO, 6)
+			for y: float in [0.55, 1.0]:
+				Props.box(self, Vector3(0.035, 0.035, 8.3), Vector3(sx, y, 125.5) + O, Color("8a7050"))
 	_setup_gun_crew()
 	urban.global_position = gun.position + Vector3(4.8, 0, 4.4)
 	horse.visible = true
@@ -686,6 +688,7 @@ func _setup_gun_crew() -> void:
 		pass     # siperlik fire_flash'ten sonra kendiliğinden iner
 	gun_crew.ball_cam = true       # ilk gülle: kamera gülleyi sura kadar izler
 	gun_crew.setup()
+	BATARYA.sehpa_tak(gun_crew)
 	drill.bind(gun_crew)
 
 

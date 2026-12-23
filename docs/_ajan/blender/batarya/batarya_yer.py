@@ -1,0 +1,52 @@
+# batarya_yer.py — mevzinin yerleşimi (tek kaynak): oyun JSON'u okur, Blender yer gölgesini aynı listeden pişirir.
+# satır: [küme, parça, x, y, z, ry, rx, rz, ölçek]  (topun köküne göre; derece)
+import json, math, random
+R = random.Random(1453); L = []
+def k(ku, p, x, y, z, ry=0., rx=0., rz=0., s=1.): L.append([ku,p,round(x,3),round(y,3),round(z,3),round(ry,1),round(rx,1),round(rz,1),round(s,3)])
+S,D,M = "bat_sepet","bat_depo","mevzi_esya"
+# --- ana sepetler: iki sıra; sol ortadaki gülle yemiş, toprağı içeri dökülmüş
+k(S,"SepetA",5.42,-0.02,-6.40,35); k(S,"SepetB",6.70,-0.02,-6.33,200); k(S,"SepetD",7.98,-0.02,-6.40,100,s=1.02)
+k(S,"SepetD",6.05,1.66,-6.52,250,2,-3,0.96); k(S,"SepetOrta2",7.36,1.36,-6.55,70,-3,5,0.97)
+k(S,"SepetB",-5.42,-0.02,-6.40,310); k(S,"SepetC",-6.72,-0.02,-6.36,170); k(S,"SepetA",-7.98,-0.02,-6.42,140)
+k(S,"SepetOrta",-5.62,1.52,-6.55,20,-2,4,0.95); k(S,"SepetD",-7.92,1.66,-6.52,160,3,2,0.96)
+# kum torbaları: patlak sepetin üstüne yama, sepet diplerine istif
+for x,y,z,ry,rz in ((-6.45,1.40,-6.62,15,6),(-6.98,1.37,-6.66,-20,-4),(-6.70,1.53,-6.60,80,0)): k(S,"TorbaA" if ry != 80 else "TorbaB",x,y,z,ry,-8,rz)
+for x,z,ry,y in ((8.62,-5.62,8,0),(9.22,-5.70,-6,0),(9.80,-5.60,12,0),(8.92,-5.68,2,0.145),(9.52,-5.66,-9,0.145),(9.20,-5.66,20,0.29)): k(S,R.choice(("TorbaA","TorbaB")),x,y,z,ry,0,R.uniform(-3,3))
+for x,z,ry,y in ((-8.86,-5.72,-8,0),(-9.46,-5.66,10,0),(-9.15,-5.68,-3,0.145)): k(S,R.choice(("TorbaA","TorbaB")),x,y,z,ry,0,R.uniform(-3,3))
+# yan devam sırası: setin önünde tek kat
+for i,x in enumerate((9.35,10.62,11.86)): k(S,("SepetOrta","SepetOrta2","SepetOrta")[i],x,-0.03,-7.30+0.10*(i%2),70*i+20,R.uniform(-3,3),R.uniform(-3,3))
+for i,x in enumerate((-9.32,-10.60,-11.88)): k(S,("SepetOrta2","SepetOrta","SepetOrta2")[i],x,-0.03,-7.28-0.08*(i%2),95*i+50,R.uniform(-3,3),R.uniform(-3,3))
+# yan duvarlar: toprak set içinde aralıklı sepetler (x ±13)
+for sx in (-1,1):
+    for i,z in enumerate((-6.0,-4.68,-3.36,-2.04,-0.72,0.62,1.95,3.70,5.00,6.30,7.62,8.95,10.25)): k(S,"SepetOrta" if (i+(sx > 0))%2 else "SepetOrta2",sx*(13.05+R.uniform(-0.08,0.08)),-0.04,z,R.uniform(0,360),R.uniform(-3,3),sx*R.uniform(-1,5),R.uniform(0.92,1.0))
+# setin sırtında düşmana bakan sivri kazıklar
+for sx in (-1,1):
+    for i in range(8): k(S,"KazikA" if i%2 else "KazikB",sx*(4.95+i*1.12+R.uniform(-0.2,0.2)),0.95+R.uniform(-0.1,0.06),-8.95+R.uniform(-0.15,0.15),R.uniform(-14,14),-58+R.uniform(-9,9),0,R.uniform(0.9,1.1))
+for x,y,z,ry in ((10.3,-0.02,-6.18,4),(10.45,-0.02,-5.86,-3),(10.36,0.25,-6.02,1),(-10.55,-0.02,-6.14,-5)): k(S,"Cali",x,y,z,ry)
+# yere ve sepetlere saplı oklar
+for x,y,z,ry,rx,rz in ((2.55,0.,-5.75,0,-24,-32),(-4.55,0.,-4.35,0,-28,-16),(9.7,0.,-3.9,0,-40,-8),(-9.4,0.,-2.6,0,-31,10),(7.5,0.,1.2,0,-36,14),(-7.9,0.,-4.7,0,-44,2),(6.62,2.95,-6.42,0,-30,20),(-8.1,2.95,-6.40,0,-35,-12),(10.9,0.,4.4,0,-30,-12),(-10.6,0.,5.6,0,-38,8),(-5.6,3.30,-6.5,0,-22,16)): k(S,"Ok",x,y,z,ry,rx,rz,1.1)
+# --- barut deposu (sol) ve gülleler (sağ)
+k(D,"Ortu",-3.40,0,2.98); k(M,"FiciKapali",-3.43,0,2.65,0); k(M,"FiciKapali",-3.36,0,3.25,40); k(M,"FiciAcik",-3.27,0,1.98,25); k(M,"FiciKapali",-3.79,0,2.03,70); k(M,"FiciKapak",-2.985,0.150,1.74,-150,68,0)
+k(M,"Hartuc",-3.80,0.655,2.03,20); k(M,"HartucYatik",-3.44,0,1.47,60); k(M,"Hartuc",-3.70,0,1.53,-40); k(D,"SuFicisi",-3.52,0,0.98,200); k(M,"Kova",-3.06,0,0.98,15); k(M,"KovaKulp",-3.06,0.282,0.98,15,62)
+k(D,"Kup",-3.40,0,-2.0,30)
+for i,(x,z) in enumerate(((4.405,-1.19),(5.115,-1.19),(4.405,-0.48),(5.115,-0.48),(4.405,0.23))): k(D,("IriGulleA","IriGulleB","IriGulleC")[i%3],x,0,z,70*i)
+k(D,"IriGulleB",4.76,0.487,-0.835,140); k(D,"GulleYatagi",4.76,0,-0.48)
+k(D,"Sehpa",2.8,0,5.6); k(M,"Kova",3.62,0,5.62,40); k(M,"KovaKulp",3.62,0.282,5.62,40,-58)
+def yasli(X,Z,ry,l):                                 # ikinci sehpa: kepçe, süpürge ve manivela kütüğe basar, sırığa yaslanır
+    k(D,"Sehpa",X,0,Z,ry); c,s_ = math.cos(math.radians(ry)),math.sin(math.radians(ry))
+    for p,x,z,rz in l: k(M,p,X+x*c+z*s_,0.138,Z-x*s_+z*c,ry,15.0,rz)
+yasli(7.30,-3.55,78,(("Kepce",-0.30,-0.338,2),("Sunger",0.03,-0.336,-1.5),("Manivela",0.33,-0.340,-4)))
+k(M,"Manivela",-2.35,0.033,7.05,64,90,0); k(M,"Manivela",-2.12,0.034,7.18,76,90,0); k(M,"Kama",-1.95,0.0,6.55,40); k(M,"Kama",-2.28,0.0,6.35,-70)
+# --- geri çit ve sancaklar
+for i in range(9): k(D,("CitKazikA","CitKazikB","CitKazikC")[(i*2)%3],-11.0+i*2.75,0,11.6+0.03*math.sin(i*2.),75*i,R.uniform(-4,4),R.uniform(-4,4))
+for i in range(8): k(D,"CitIpA" if i%2 else "CitIpB",-11.0+i*2.75,0,11.6,0)
+for x,z,c,ry in ((-12.35,11.9,"SancakA",12),(12.35,11.9,"SancakB",-8),(8.75,-7.95,"SancakA",20),(-8.7,-7.95,"SancakB",6)): k(D,"Direk",x,0 if z > 0 else 0.9,z,40); k(D,c,x+0.03,4.42 if z > 0 else 5.32,z,ry)
+# kırıntı: taş, yonga, saman (çoğu yürüme yolunun kenarında)
+for p,x,z in (("KirintiTasA",5.9,-4.9),("KirintiTasB",-5.6,-4.6),("KirintiTasA",3.4,-2.2),("KirintiTasB",6.6,0.9),("KirintiTasA",-2.9,-4.2),("KirintiTasB",9.6,-1.5),("KirintiTasA",-8.9,1.2),("KirintiTasB",4.3,8.8),("KirintiTasA",-5.8,8.9),("KirintiTasB",1.2,9.6),("KirintiTasA",11.0,8.6),
+    ("KirintiYonga",3.6,3.3),("KirintiYonga",-2.7,-0.6),("KirintiYonga",5.6,-3.4),("KirintiYonga",-1.4,7.9),("KirintiYonga",2.9,-4.6),
+    ("KirintiSamanA",-4.6,1.6),("KirintiSamanB",-2.9,6.9),("KirintiSamanA",3.5,1.5),("KirintiSamanB",6.0,2.4),("KirintiSamanA",-6.4,5.4),("KirintiSamanB",7.6,6.6),("KirintiSamanA",0.6,8.3),("KirintiSamanB",-3.9,-3.6),("KirintiSamanA",8.8,-3.6),("KirintiSamanB",-9.6,-0.6)): k(D,p,x,0.012,z,R.uniform(0,360),0,0,R.uniform(0.85,1.2))
+# --- meşaleler (gece ışığı sahnede)
+MES = ((-8.62,0,-5.28),(8.40,0,-5.22),(-6.9,0,12.15),(6.9,0,12.15))
+for i,(x,y,z) in enumerate(MES): k(D,"Mesale",x,y,z,50*i,R.uniform(-2,2),R.uniform(-2,2))
+def yaz(yol): json.dump({"esya":L,"mesale":[list(q) for q in MES]},open(yol,"w"),separators=(",",":"))
+if __name__ == "__main__": import sys; yaz(sys.argv[1]); print(len(L))

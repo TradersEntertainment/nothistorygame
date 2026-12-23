@@ -6,6 +6,7 @@ extends Node3D
 ## Dış surda topların açtığı gedik: moloz yığını, üstünde her gece büyüyen tahta-fıçı-toprak barikat (stockade).
 ## x sur boyunca, +z dışarıya (ordugâha) doğrudur. Bölüm 20 (Gedik), 22 (Kule) ve 26 (Şafak) kullanır.
 
+const BATARYA := preload("res://scripts/world/ist/batarya_kit.gd")
 const INNER_Z0 := -4.0
 const INNER_Z1 := -0.6
 const INNER_H := 12.0
@@ -907,6 +908,7 @@ func _build_field() -> void:
 	field.assault = assault_mode
 	field.lite = lite
 	field.gun_gate = gun_gate
+	field.mevzi_kit = BATARYA.var_mi()
 	if lite:
 		field.world = false        # menünün kamerası gediğe bakar: Haliç ve şehrin doğusu kurulmaz
 	field.keep = [Rect2(-8.0, 104.0, 34.0, 30.0)] + field_keep     # büyük topun döşemesi
@@ -1120,10 +1122,11 @@ func build_great_gun() -> Node3D:
 		b.get_child(0).visible = false
 		b.set_meta("no_climb", true)
 		b.set_meta("ball_through", true)
-	for i in 9:
-		Props.cyl(g, 0.07, 1.2, Vector3(-11.0 + i * 2.75, 0.6, 11.6), C_WOOD.darkened(0.2), Vector3.ZERO, 6)
-	for y: float in [0.55, 1.0]:
-		Props.box(g, Vector3(22.0, 0.035, 0.035), Vector3(0, y, 11.6), Color("8a7050"))
+	if not BATARYA.cit(g):
+		for i in 9:
+			Props.cyl(g, 0.07, 1.2, Vector3(-11.0 + i * 2.75, 0.6, 11.6), C_WOOD.darkened(0.2), Vector3.ZERO, 6)
+		for y: float in [0.55, 1.0]:
+			Props.box(g, Vector3(22.0, 0.035, 0.035), Vector3(0, y, 11.6), Color("8a7050"))
 	return g
 
 
@@ -1193,13 +1196,43 @@ func _great_gun_model() -> Node3D:
 	pv.add_child(mz)
 	# Kama takozu (yükseklik) ve kaldıraçlar
 	Props.box(car, Vector3(1.4, 0.5, 1.2), Vector3(0, 0.75, 3.2), C_WOOD.darkened(0.1))
+	# Siperlik (mantelet): topçular namlu doldururken onları koruyan ağır kapak; iki direğin arasındaki kirişe üst
+	# kenarından menteşeli. Ateşten hemen önce halatlarla dışarı-yukarı kaldırılır, atıştan sonra iner ("Screen").
+	var fz := -6.5
+	var screen := Node3D.new()
+	screen.name = "Screen"
+	screen.position = Vector3(0, 4.3, fz)
+	g.add_child(screen)
+	var yer := Props.solid(g, Vector3(24, 0.4, 20), Vector3(0, -0.2, 2.0), Color.WHITE)
+	if BATARYA.var_mi():
+		yer.get_child(0).visible = false       # görünen yer mevzinin kendi ağı; bu yalnız çarpışma
+		BATARYA.kur(g, screen, lights, gun_gate)
+	else:
+		_eski_mevzi(g, screen, fz)
+		Props.set_pattern(yer, Color("7a6a50"), "cobble")
+	# Katı parçalar (eskiden topun, kızağın, sepetlerin, barut fıçılarının içinden yürünüyordu). Namlunun kutusu
+	# muylu ekseniyle döner (nişan alınınca birlikte kalkar).
+	var solids := [[car, Vector3(3.2, 0.6, 9.0), Vector3(0, 0.3, 0)], [pv, Vector3(2.3, 2.3, 8.7), Vector3(0, 0, -0.15)],
+		[g, Vector3(3.8, 3.65, 1.4), Vector3(-6.45, 1.83, fz + 0.2)], [g, Vector3(3.8, 3.65, 1.4), Vector3(6.45, 1.83, fz + 0.2)],
+		[g, Vector3(0.45, 5.6, 0.45), Vector3(-4.25, 2.8, fz)], [g, Vector3(0.45, 5.6, 0.45), Vector3(4.25, 2.8, fz)],
+		[g, Vector3(0.72, 0.8, 3.1), Vector3(-3.5, 0.4, 2.2)], [g, Vector3(1.45, 0.68, 1.9), Vector3(4.76, 0.34, -0.48)],
+		[g, Vector3(0.8, 0.9, 0.8), Vector3(-3.4, 0.45, -2.0)]]
+	for sd: Array in solids:
+		var body := Props.solid(sd[0], sd[1], sd[2], Color.WHITE)
+		body.get_child(0).visible = false
+		body.set_meta("no_climb", true)
+		body.set_meta("ball_through", true)     # gülle yolu (nişan izi, uçuş) topun kendi parçalarına takılmasın
+	BATARYA.top_giydir(car, pv)       # dökümhanenin dev namlusu ve kızağı geldiyse
+	return g
+
+
+## Mevzinin eski, kodla dizilmiş hâli: yalnız Blender modeli (assets/models/g/batarya) yoksa kurulur
+func _eski_mevzi(g: Node3D, screen: Node3D, fz: float) -> void:
 	# Siperlik (mantelet): topçular namlu doldururken onları koruyan, kalın kalaslardan çivili ağır kapak. İki direğin
 	# arasındaki kirişe üst kenarından menteşeli; alt kenarına bağlı halatlar kirişteki makaralardan geçip arkadaki
 	# bocurgata iner. Ateşten hemen önce halatlarla dışarı-yukarı kaldırılır (köprü gibi), atıştan sonra iner.
 	# İki yanında toprak dolu hasır sepetler (gabion): kapak ikisinin arasına oturur. (Eskiden namlunun önünde
 	# yere çakılı düz bir kutuydu.)
-	var hinge_y := 4.3
-	var fz := -6.5
 	for sx: float in [-1.0, 1.0]:
 		Props.box(g, Vector3(0.45, 5.6, 0.45), Vector3(sx * 4.25, 2.8, fz), C_WOOD.darkened(0.3))
 		Props.box(g, Vector3(0.3, 0.3, 2.2), Vector3(sx * 4.25, 1.2, fz + 1.0), C_WOOD.darkened(0.3), Vector3(35, 0, 0))   # payanda
@@ -1216,10 +1249,6 @@ func _great_gun_model() -> Node3D:
 				Props.cyl(g, 0.56, 0.08, gp + Vector3(0, 0.72, 0), Color("4e3e28"), Vector3.ZERO, 10)   # üstü toprak
 	Props.box(g, Vector3(9.0, 0.4, 0.5), Vector3(0, 5.6, fz), C_WOOD.darkened(0.35))   # kiriş
 	Props.cyl(g, 0.45, 1.0, Vector3(0, 0.9, fz + 4.3), C_WOOD.darkened(0.15), Vector3(0, 0, 90), 10)   # bocurgat
-	var screen := Node3D.new()
-	screen.name = "Screen"
-	screen.position = Vector3(0, hinge_y, fz)
-	g.add_child(screen)
 	var wood := C_WOOD.darkened(0.25)
 	for i in 7:
 		Props.box(screen, Vector3(1.04, 4.1, 0.34), Vector3(-3.15 + i * 1.05, -2.05, 0), wood.darkened(0.06 * (i % 3)))
@@ -1235,20 +1264,6 @@ func _great_gun_model() -> Node3D:
 	for i in 5:
 		Props.ball(g, 0.34, Vector3(4.4 + (i % 2) * 0.72, 0.34, -1.2 + (i / 2) * 0.72), Color("6e6a62"), Vector3.ONE, 10)
 	Props.cyl(g, 0.4, 0.9, Vector3(-3.4, 0.45, -2.0), Color("6a5a30"), Vector3.ZERO, 10)   # zeytinyağı küpü
-	Props.set_pattern(Props.solid(g, Vector3(24, 0.4, 20), Vector3(0, -0.2, 2.0), Color.WHITE), Color("7a6a50"), "cobble")
-	# Katı parçalar (eskiden topun, kızağın, sepetlerin, barut fıçılarının içinden yürünüyordu). Namlunun kutusu
-	# muylu ekseniyle döner (nişan alınınca birlikte kalkar).
-	var solids := [[car, Vector3(3.2, 0.6, 9.0), Vector3(0, 0.3, 0)], [pv, Vector3(2.3, 2.3, 8.7), Vector3(0, 0, -0.15)],
-		[g, Vector3(3.8, 3.65, 1.4), Vector3(-6.45, 1.83, fz + 0.2)], [g, Vector3(3.8, 3.65, 1.4), Vector3(6.45, 1.83, fz + 0.2)],
-		[g, Vector3(0.45, 5.6, 0.45), Vector3(-4.25, 2.8, fz)], [g, Vector3(0.45, 5.6, 0.45), Vector3(4.25, 2.8, fz)],
-		[g, Vector3(0.72, 0.8, 3.1), Vector3(-3.5, 0.4, 2.2)], [g, Vector3(1.45, 0.68, 1.9), Vector3(4.76, 0.34, -0.48)],
-		[g, Vector3(0.8, 0.9, 0.8), Vector3(-3.4, 0.45, -2.0)]]
-	for sd: Array in solids:
-		var body := Props.solid(sd[0], sd[1], sd[2], Color.WHITE)
-		body.get_child(0).visible = false
-		body.set_meta("no_climb", true)
-		body.set_meta("ball_through", true)     # gülle yolu (nişan izi, uçuş) topun kendi parçalarına takılmasın
-	return g
 
 
 ## Şafak: gökyüzü ve ay ışığı sabaha döner. Kısa süre (siyah perdenin arkasında anlık geçiş) verilirse önce

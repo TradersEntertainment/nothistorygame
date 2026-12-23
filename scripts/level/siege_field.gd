@@ -65,6 +65,8 @@ var bombard := false
 ## Büyük topun mevzisinin yan sepet duvarları arkada açık (LandWalls.gun_gate, Bölüm 28o): kızak ve çeken bölük
 ## mevziye arkadan, z > GUN_GATE_Z'den girer
 var gun_gate := false
+## Büyük topun mevzisi Blender kitiyle kuruldu (LandWalls._great_gun_model): yan sepet sıraları kitin içinde
+var mevzi_kit := false
 const GUN_GATE_Z := 121.3
 ## Yeni sur seti (SurSetSahne, bölüm bağdaştırıcısı): ova bir düğümle yeni ovaya kaydırılır; sur uzantısı, şehir ve şehir
 ## arazisi KURULMAZ (yeni kesimin kendi dilimleri ve şehir önü var). Varsayılan false: davranış aynı.
@@ -76,6 +78,7 @@ static var yeni_kalem_on := false
 ## Bölümün kendi oynanış alanları (World1453.build: FAR_REGIONS eklenmeden önceki keep); EskiSur ayrıntı düzeyini buna göre seçer
 var keep_own: Array = []
 const EskiSur := preload("res://scripts/world/ist/eski_sur.gd")
+const BATARYA := preload("res://scripts/world/ist/batarya_kit.gd")
 
 var rng := RandomNumberGenerator.new()
 var _t := 0.0
@@ -157,6 +160,7 @@ func build() -> void:
 	await _step("_camp()")
 	_otag()
 	await _step("_otag()")
+	BATARYA.duman_giydir(_smoke_root)
 	set_mode("night")
 
 
@@ -853,7 +857,10 @@ func _trench() -> void:
 			if l > 2.0:
 				var cx := seg_start + l * 0.5
 				d.box(Vector3(l, 0.06, 3.2), Vector3(cx, 0.0, RAMPART_Z - 3.6), Color("2e2820"))
-				d.prism(Vector3(4.2, 1.9, l), Vector3(cx, 0.9, RAMPART_Z), EARTH.lightened(0.05), Vector3(0, 90, 0))
+				if BATARYA.var_mi():
+					BATARYA.toprak_set(self, Vector3(cx, 0, RAMPART_Z), l)
+				else:
+					d.prism(Vector3(4.2, 1.9, l), Vector3(cx, 0.9, RAMPART_Z), EARTH.lightened(0.05), Vector3(0, 90, 0))
 				d.box(Vector3(l, 0.12, 0.12), Vector3(cx, 1.2, RAMPART_Z - 2.4), WOOD.darkened(0.2))
 			in_seg = false
 		if not g and fmod(x + EXT, 0.9) < 0.5:
@@ -871,7 +878,10 @@ func _batteries() -> void:
 	var d := Dressing.new(76)
 	d.chunk = 160.0
 	var gunners: Array = []
+	var kit := BATARYA.var_mi() and BATARYA.ag("bat_uzak", "KomsuA") != null
+	var sira := -1
 	for bx: float in xs:
+		sira += 1
 		var p := Vector3(bx, 0, BATTERY_Z + rng.randf_range(-3.0, 3.0))
 		if not _free(p.x, p.z, 7.0):
 			continue
@@ -882,35 +892,40 @@ func _batteries() -> void:
 		var big := rng.randf() < 0.35
 		var r := 0.75 if big else 0.55
 		var ln := 5.6 if big else 4.4
-		# Toprak döşeme, kızak, tunç namlu, ağız halkası, kuyruk topuzu, kama takozu
-		d.box(Vector3(8.5, 0.05, 11.0), Vector3(0, 0.0, 0.5), Color("54462f"))
-		d.box(Vector3(2.4, 0.5, ln + 1.4), Vector3(0, 0.25, 0.2), WOOD.darkened(0.25))
-		for k in 3:
-			d.box(Vector3(2.9, 0.3, 0.4), Vector3(0, 0.12, -ln * 0.4 + k * ln * 0.4), WOOD.darkened(0.4))
-		d.cyl(r, ln, Vector3(0, 0.6 + r, -0.3), Color("8c5e26"), Vector3(90, 0, 0), 12)
-		d.cyl(r * 1.18, 0.4, Vector3(0, 0.6 + r, -0.3 - ln * 0.5), Color("7a5020"), Vector3(90, 0, 0), 12)
-		d.cyl(r * 0.8, 0.08, Vector3(0, 0.6 + r, -0.3 - ln * 0.5 - 0.21), Color("15120f"), Vector3(90, 0, 0), 12)
-		d.ball(r * 0.6, Vector3(0, 0.6 + r, -0.3 + ln * 0.5 + 0.2), Color("7a5020"))
-		d.box(Vector3(1.0, 0.4, 0.9), Vector3(0, 0.7, ln * 0.35), WOOD)
-		# Sepet siper (mazgal açık) ve kaldırılmış ahşap perde
-		for k in 6:
-			var gx: float = [-4.3, -3.0, -1.7, 1.7, 3.0, 4.3][k]
-			_gabion(d, Vector3(gx, 0, -ln * 0.5 - 1.6))
-		for sx: float in [-1.2, 1.2]:
-			d.cyl(0.1, 3.4, Vector3(sx, 1.7, -ln * 0.5 - 0.8), WOOD.darkened(0.3), Vector3.ZERO, 6)
-		d.box(Vector3(3.0, 2.2, 0.16), Vector3(0, 3.4, -ln * 0.5 - 0.3), WOOD.darkened(0.15), Vector3(-62, 0, 0))
-		# Gülle piramidi, barut fıçıları ve sundurma, tokmak ve tulumba
-		for k in 10:
-			var lay := 0 if k < 6 else (1 if k < 9 else 2)
-			var idx := k if lay == 0 else (k - 6 if lay == 1 else 0)
-			d.ball(0.3, Vector3(3.0 + (idx % 3) * 0.6 + lay * 0.3, 0.3 + lay * 0.48, 1.4 + (idx / 3) * 0.6 + lay * 0.3), Color("8a8478"))
-		for k in 3:
-			d.cyl(0.33, 0.8, Vector3(-3.4 + k * 0.72, 0.4, 2.4), Color("2e2a26"), Vector3.ZERO, 8)
-		d.box(Vector3(3.2, 0.1, 1.8), Vector3(-2.7, 1.5, 2.4), Color("c8b894"), Vector3(12, 0, 0))
-		for sx: float in [-4.2, -1.2]:
-			d.cyl(0.05, 1.5, Vector3(sx, 0.75, 1.6), WOOD.darkened(0.3), Vector3.ZERO, 5)
-		d.cyl(0.04, 3.2, Vector3(1.8, 0.1, 3.2), WOOD, Vector3(0, 0, 88), 5)
-		d.cyl(0.14, 0.3, Vector3(3.4, 0.1, 3.2), WOOD.darkened(0.2), Vector3(0, 0, 90), 8)
+		if kit:
+			BATARYA.komsu(self, Transform3D(bs, p), big, sira)
+			for k in 6:
+				rng.randf_range(0.0, 0.15)      # eski sepetlerin çekilişi: sonraki rastgele diziliş değişmesin
+		else:
+			# Toprak döşeme, kızak, tunç namlu, ağız halkası, kuyruk topuzu, kama takozu
+			d.box(Vector3(8.5, 0.05, 11.0), Vector3(0, 0.0, 0.5), Color("54462f"))
+			d.box(Vector3(2.4, 0.5, ln + 1.4), Vector3(0, 0.25, 0.2), WOOD.darkened(0.25))
+			for k in 3:
+				d.box(Vector3(2.9, 0.3, 0.4), Vector3(0, 0.12, -ln * 0.4 + k * ln * 0.4), WOOD.darkened(0.4))
+			d.cyl(r, ln, Vector3(0, 0.6 + r, -0.3), Color("8c5e26"), Vector3(90, 0, 0), 12)
+			d.cyl(r * 1.18, 0.4, Vector3(0, 0.6 + r, -0.3 - ln * 0.5), Color("7a5020"), Vector3(90, 0, 0), 12)
+			d.cyl(r * 0.8, 0.08, Vector3(0, 0.6 + r, -0.3 - ln * 0.5 - 0.21), Color("15120f"), Vector3(90, 0, 0), 12)
+			d.ball(r * 0.6, Vector3(0, 0.6 + r, -0.3 + ln * 0.5 + 0.2), Color("7a5020"))
+			d.box(Vector3(1.0, 0.4, 0.9), Vector3(0, 0.7, ln * 0.35), WOOD)
+			# Sepet siper (mazgal açık) ve kaldırılmış ahşap perde
+			for k in 6:
+				var gx: float = [-4.3, -3.0, -1.7, 1.7, 3.0, 4.3][k]
+				_gabion(d, Vector3(gx, 0, -ln * 0.5 - 1.6))
+			for sx: float in [-1.2, 1.2]:
+				d.cyl(0.1, 3.4, Vector3(sx, 1.7, -ln * 0.5 - 0.8), WOOD.darkened(0.3), Vector3.ZERO, 6)
+			d.box(Vector3(3.0, 2.2, 0.16), Vector3(0, 3.4, -ln * 0.5 - 0.3), WOOD.darkened(0.15), Vector3(-62, 0, 0))
+			# Gülle piramidi, barut fıçıları ve sundurma, tokmak ve tulumba
+			for k in 10:
+				var lay := 0 if k < 6 else (1 if k < 9 else 2)
+				var idx := k if lay == 0 else (k - 6 if lay == 1 else 0)
+				d.ball(0.3, Vector3(3.0 + (idx % 3) * 0.6 + lay * 0.3, 0.3 + lay * 0.48, 1.4 + (idx / 3) * 0.6 + lay * 0.3), Color("8a8478"))
+			for k in 3:
+				d.cyl(0.33, 0.8, Vector3(-3.4 + k * 0.72, 0.4, 2.4), Color("2e2a26"), Vector3.ZERO, 8)
+			d.box(Vector3(3.2, 0.1, 1.8), Vector3(-2.7, 1.5, 2.4), Color("c8b894"), Vector3(12, 0, 0))
+			for sx: float in [-4.2, -1.2]:
+				d.cyl(0.05, 1.5, Vector3(sx, 0.75, 1.6), WOOD.darkened(0.3), Vector3.ZERO, 5)
+			d.cyl(0.04, 3.2, Vector3(1.8, 0.1, 3.2), WOOD, Vector3(0, 0, 88), 5)
+			d.cyl(0.14, 0.3, Vector3(3.4, 0.1, 3.2), WOOD.darkened(0.2), Vector3(0, 0, 90), 8)
 		# Topçular
 		for k in 5:
 			var lp: Vector3 = [Vector3(-1.9, 0, 0.6), Vector3(1.9, 0, 1.2), Vector3(-2.6, 0, 3.4), Vector3(2.6, 0, 3.8), Vector3(0.4, 0, 4.6)][k]
@@ -925,6 +940,12 @@ func _batteries() -> void:
 ## Büyük topun (LandWalls.CANNON) mazgalı: ahşap perdenin iki yanında sepet siper sırası, yanlarda sepet duvarlar.
 func _great_gun_works() -> void:
 	var c := LandWalls.CANNON
+	if mevzi_kit:
+		# Rastgele dizi aynı ilerlesin: ordunun ve ovanın dizilişi eskisiyle aynı kalır (sepet başına bir çekiliş)
+		var n := 12 + 2 * int(ceil(((GUN_GATE_Z if gun_gate else c.z + 10.0) - (c.z - 6.6)) / 1.3))
+		for i in n:
+			rng.randf_range(0.0, 0.15)
+		return
 	var d := Dressing.new(77)
 	d.chunk = 160.0
 	for gx: float in [-3.0, -1.7, -0.4, 0.9, 2.2, 3.5, 14.5, 15.8, 17.1, 18.4, 19.7, 21.0]:
@@ -1410,7 +1431,7 @@ func set_mode(mode: String) -> void:
 		n.visible = mode != "night"
 	var col := Color(0.16, 0.17, 0.22, 0.35) if mode == "night" else Color(0.85, 0.83, 0.8, 0.45)
 	for p in _smoke_root.find_children("*", "CPUParticles3D", true, false):
-		var s := (p as CPUParticles3D).mesh as SphereMesh
+		var s := (p as CPUParticles3D).mesh as PrimitiveMesh
 		if s and s.material is StandardMaterial3D:
 			(s.material as StandardMaterial3D).albedo_color = col
 

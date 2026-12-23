@@ -17,6 +17,7 @@ extends Node3D
 ##   --eskisur[=20o]   eski set (LandWalls) — geri dönüş anahtarı (karar 13); anahtarsız: yeni Mesoteikhion kesimi
 ##                     (SurSetSahne + bölüm bağdaştırıcısı SurSet; Bölüm 20 ile aynı sahne ve çerçeve)
 
+const BATARYA := preload("res://scripts/world/ist/batarya_kit.gd")
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const SHOTS := 3
 const COOL_TIME := 2.4
@@ -234,6 +235,7 @@ func _setup_gun_crew() -> void:
 		pass     # siperlik fire_flash'ten sonra kendiliğinden iner
 	gun_crew.ball_cam = true       # ateşte kamera gülleyi sura kadar izler
 	gun_crew.setup()
+	BATARYA.sehpa_tak(gun_crew)
 	drill.bind(gun_crew)
 
 
@@ -281,15 +283,17 @@ func _build_tally() -> void:
 	add_child(_tally)
 	_tally.global_position = gun.position + Vector3(6.2, 0, 3.0)
 	_tally.rotation.y = deg_to_rad(-35)
-	Props.cyl(_tally, 0.07, 2.2, Vector3(0, 1.1, 0), Color("5a4028"), Vector3.ZERO, 6)
-	Props.box(_tally, Vector3(1.3, 0.8, 0.06), Vector3(0, 1.85, 0.08), Color("2a2e2a"))
-	Props.label(_tally, "BUGÜN · 7 ATIŞ", Vector3(0, 2.13, 0.12), 26, Color("f2eee0"), Vector3.ZERO, 1.15)
+	if not BATARYA.tahta(_tally):
+		Props.cyl(_tally, 0.07, 2.2, Vector3(0, 1.1, 0), Color("5a4028"), Vector3.ZERO, 6)
+		Props.box(_tally, Vector3(1.3, 0.8, 0.06), Vector3(0, 1.85, 0.08), Color("2a2e2a"))
+	BATARYA.tahta_yazi(Props.label(_tally, "BUGÜN · 7 ATIŞ", Vector3(0, 2.13, 0.12), 26, Color("f2eee0"), Vector3.ZERO, 1.15), 1.1)
 
 
 func _tally_mark(hit: bool) -> void:
 	if _tally == null:
 		return
-	Props.box(_tally, Vector3(0.04, 0.34, 0.01), Vector3(-0.5 + _tally_n * 0.14, 1.8, 0.115), Color("d83a2a") if hit else Color("f2eee0"), Vector3(0, 0, 8))
+	if not BATARYA.cizik(_tally, Vector3(-0.5 + _tally_n * 0.14, 1.8, 0.115), hit):
+		Props.box(_tally, Vector3(0.04, 0.34, 0.01), Vector3(-0.5 + _tally_n * 0.14, 1.8, 0.115), Color("d83a2a") if hit else Color("f2eee0"), Vector3(0, 0, 8))
 	_tally_n += 1
 
 

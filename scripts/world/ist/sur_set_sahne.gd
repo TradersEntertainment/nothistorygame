@@ -316,6 +316,7 @@ func _build_field() -> void:
 	field.assault = assault_mode
 	field.lite = lite
 	field.gun_gate = gun_gate
+	field.mevzi_kit = BATARYA.var_mi()
 	field.world = false
 	field.sur_yeni = true
 	field.keep = [Rect2(-8.0, 104.0, 34.0, 30.0)] + field_keep

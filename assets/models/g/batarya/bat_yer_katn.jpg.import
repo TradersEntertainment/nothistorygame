@@ -1,0 +1,28 @@
+[remap]
+
+importer="2d_array_texture"
+type="CompressedTexture2DArray"
+uid="uid://dvrpihp1liks1"
+path.s3tc="res://.godot/imported/bat_yer_katn.jpg-a98b1c9a7b91c6b021b45a3786e1ad93.s3tc.ctexarray"
+path.etc2="res://.godot/imported/bat_yer_katn.jpg-a98b1c9a7b91c6b021b45a3786e1ad93.etc2.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+
+[deps]
+
+source_file="res://assets/models/g/batarya/bat_yer_katn.jpg"
+dest_files=["res://.godot/imported/bat_yer_katn.jpg-a98b1c9a7b91c6b021b45a3786e1ad93.s3tc.ctexarray", "res://.godot/imported/bat_yer_katn.jpg-a98b1c9a7b91c6b021b45a3786e1ad93.etc2.ctexarray"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=false
+compress/lossy_quality=0.9
+compress/hdr_compression=1
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+slices/horizontal=2
+slices/vertical=2
