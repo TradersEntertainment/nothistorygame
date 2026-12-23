@@ -43,7 +43,7 @@ def yarim(r,mat,p,sis=0.8,kab=9):
     for i in range(kab+1): t = math.pi*i/kab; boru([(p[0]-math.sin(t)*r*1.005*math.cos(q),p[1]+r*sis*1.005*math.sin(q),p[2]-math.cos(t)*r*1.005*math.cos(q)) for q in (0,0.3,0.6,0.9,1.2,1.5)],0.05,mat,4,False)
 def cami(cx,cz,rn):
     """klasik düzen: orta kubbe, yarım kubbeler, ağırlık kuleleri, kemerli alın duvarı, revaklı ön yüz, iki minare. Aydınlatma aşağıdan sıcak; pencereler yalnız sızıntı."""
-    ts = z.siva("a89d86",0.3); ko = z.siva("8a806c",0.3); kr = z.metal("66727a",0.55,ok=0.2); KY = z.duz("15120e",0.8); y = yuks(cx,cz)-1.5
+    ts = z.siva("a89d86",0.3); ko = z.siva("8a806c",0.3); kr = z.duz("8b959c",0.55,gur=0.12,kir=0.35); KY = z.duz("15120e",0.8); y = yuks(cx,cz)-1.5
     def pen(w,h,p,a=0.,g=0.55): o = kemer(w,h,p,AMP_,0.10,a,8,"pencere"); yak(o,956,hx("ffae58"),g); return o
     with ic((cx,y,cz),(0,-6,0)):
         for w,h0,h1 in ((21,0,6.6),(16.5,6.6,9.6)): kutu((w,h1-h0,w),(0,(h0+h1)/2,0),ts,pah=0.12,seg=2); kutu((w+0.7,0.42,w+0.7),(0,h1,0),ko,pah=0.12,seg=2)

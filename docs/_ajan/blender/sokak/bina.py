@@ -277,9 +277,9 @@ def elyazi(t,x,y,boy,mat,aci,zf,tohum=5):
         V = []; m = len(R_); f = rn.uniform(0,6)
         for i,(a,b) in enumerate(R_):
             t0, t1 = R_[max(0,i-1)], R_[min(m-1,i+1)]; dx, dy = t1[0]-t0[0], t1[1]-t0[1]; u = math.hypot(dx,dy) or 1; g = 0.098*(0.72+0.28*math.sin(f+i*0.31))*(1 if 0 < i < m-1 else 0.55); nx, ny = -dy/u*g, dx/u*g; s_ = []
-            for w_ in (-1,1): a1, b1 = (a+w_*nx-q/2)*boy, (b+w_*ny-0.5)*boy; X, Y_ = x+a1*ca-b1*sa, y+a1*sa+b1*ca; s_.append(bm.verts.new((X,Y_,zf(Y_)+0.0022)))
+            for w_ in (-1,-0.33,0.33,1): a1, b1 = (a+w_*nx-q/2)*boy, (b+w_*ny-0.5)*boy; X, Y_ = x+a1*ca-b1*sa, y+a1*sa+b1*ca; s_.append(bm.verts.new((X,Y_,max(zf(Y_+0.004),zf(Y_),zf(Y_-0.004))+0.0030)))
             V.append(s_)
-        [bm.faces.new((A[0],B[0],B[1],A[1])) for A,B in zip(V,V[1:])]; e = min(V,key=lambda c: c[0].co.y); alt.append(tuple((e[0].co+e[1].co)/2))
+        [bm.faces.new((A[k_],B[k_],B[k_+1],A[k_+1])) for A,B in zip(V,V[1:]) for k_ in range(3)]; e = min(V,key=lambda c: c[0].co.y); alt.append(tuple((e[0].co+e[3].co)/2))
     for a in rn.sample(alt,min(3,len(alt))):      # akma
         l = rn.uniform(.05,.16); V = [[bm.verts.new((a[0]+w_*(0.0032 if j < 7 else 0.0055),a[1]-l*j/8,zf(a[1]-l*j/8)+0.0024)) for w_ in (-1,1)] for j in range(9)]; [bm.faces.new((A[1],A[0],B[0],B[1])) for A,B in zip(V,V[1:])]
     for f in bm.faces:

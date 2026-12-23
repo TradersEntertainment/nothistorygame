@@ -251,7 +251,7 @@ def zemin(X=57):
             for i in range(nx): bm.faces.new((V[j+1][i],V[j+1][i+1],V[j][i+1],V[j][i]))
         izi(ekle(bm,GRI,eksen=0,ad="zemin"),m)
     YB = lambda zz: sokak2.YOLY-0.05+0.05*math.sin(math.pi*max(0,min(1,(zz-4.93)/10.04)))
-    serit(4.93,14.97,14,YB,0.); serit(3.20,4.752,3,lambda q: 0.0,0.5); serit(15.148,17.5,3,lambda q: 0.0,0.5)
+    serit(4.93,14.97,14,YB,0.); serit(3.20,4.785,3,lambda q: 0.0,0.5); serit(15.115,17.5,3,lambda q: 0.0,0.5)      # karo bordürün altına girer: arada boşluk kalmaz
     # sokağın sonu: iki uçta yarıçapı 26 m olan kıvrım (uç +x: +z'ye, uç -x: -z'ye döner)
     for yn in (1,-1):
         cx, cz = 56., 35.95
