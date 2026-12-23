@@ -119,20 +119,22 @@ class Semt:
                 if not bul_: s.dus.append((rol, g))
             elif tur == "sira":                       # parça boyunca çizgi: duvar, çit, omca (yerel x çizgi boyunca)
                 # komşu modüller bitişiktir (birbirini elemez); eksen modülün başında da olsa ayak izi çizgiye ortalanır; "_uc": kopan her öbeğin iki ucuna duvar
-                L = LineString(g[0]); u = 0.0; son = None; bas = None
+                L = LineString(g[0]); u = 0.0; son = None; bas = None; ham = None
                 def uc(yer, yon, tut):
                     if ek.get("_uc") and bul(ek["_uc"]): s.k.append(dict(parca=bul(ek["_uc"])[0], x=round(yer[0], 2), z=round(yer[1], 2), donus_y=round(yon, 1), olcek=round(ol, 3), carp="yok", **tut))
                 tut = {k: v for k, v in ek.items() if k[0] != "_"}
                 while u < L.length - .5:
                     ad = s.sec(rol)
                     if not ad: break
-                    a = kutu(ad); b = (a[2] - a[0]) * ol * ek.get("_sik", .94); c0, c1 = L.interpolate(u), L.interpolate(min(u + b, L.length)); X, Z = (c0.x + c1.x) / 2, (c0.y + c1.y) / 2
+                    a = kutu(ad); b = (a[2] - a[0]) * ol * ek.get("_sik", .975); c0, c1 = L.interpolate(u), L.interpolate(min(u + b, L.length)); X, Z = (c0.x + c1.x) / 2, (c0.y + c1.y) / 2
                     f = math.atan2(c1.y - c0.y, c1.x - c0.x); yon = -math.degrees(f); m = (a[0] + a[2]) / 2 * ol; X -= m * math.cos(f); Z -= m * math.sin(f)
-                    p = s.iz(ad, X, Z, yon, ol).buffer(-.12); mz = (a[1] + a[3]) / 2 * ol; ort = lambda c: (c.x - mz * math.sin(f), c.y + mz * math.cos(f))
+                    h = s.iz(ad, X, Z, yon, ol)
+                    if ham is not None and h.intersection(ham).area > .27: u += .2; s.sayac[rol] -= 1; continue        # köşede iki duvar birbirinin içine girmesin (semt_arsa "yer")
+                    p = h.buffer(-.12); mz = (a[1] + a[3]) / 2 * ol; ort = lambda c: (c.x - mz * math.sin(f), c.y + mz * math.cos(f))
                     if u + b * .6 < L.length and s.uygun(p, .05, yola, egim, komsu=son):
                         s.koy(ad, X, Z, yon, ol, p, tut)
-                        if son is None: uc(ort(c0), yon, tut)
-                        son = p; bas = (ort(c1), yon + 180)
+                        uc(ort(c0), yon, tut)                                  # her derzde bölme duvarı: modüller arası 5 cm'lik yarıktan ışık sızmasın
+                        son = p; ham = h; bas = (ort(c1), yon + 180)
                     elif son is not None: uc(*bas, tut); son = None
                     u += b
                 if son is not None: uc(*bas, tut)
