@@ -26,6 +26,7 @@ uniform vec3 arka = vec3(1.0);       // güneşe sırtını dönen yüzün ortam
 uniform float ao_alt = 0.0;          // pişmiş gölgenin alt sınırı: döşemenin kenarına taşmış sıfırlar gölgede kapkara üçgen bırakıyordu (0: yok)
 uniform float leke_duz = 0.0;        // resme pişmiş yumuşak koyu lekeleri düzler (0: yok); yerine kir, kir_yer'e göre yağmurun ve isin biriktiği yerde
 uniform vec4 kir_yer = vec4(0.0);    // surun yüzü z, yürüyüş yolunun y'si, kule aralığı, kulenin yarı eni (m)
+uniform vec4 yan_derz = vec4(0.0);   // diş taşının +x yüzü tek parça sıvanmış blok gibiydi: yatay derzin y'si, üstündeki dik derzin z'si, sıranın üst y'si (dünya, m)
 uniform float kemer = 0.0;           // 1: köşe rengi kopyanın rengi; COLOR.a tuğlanın solukluğu (0 taze, 1 solmuş toprak)
 varying vec3 d_p;
 varying vec3 d_n;
@@ -99,6 +100,15 @@ void fragment() {
 		float h2 = fract(sin(dot(vec2(sr, zi), vec2(12.9898, 78.233))) * 4375.85);
 		a0 *= mix(1.0, 0.76 + 0.50 * h2, tk);
 		a0 = mix(a0, vec3(0.50, 0.44, 0.36) * (0.72 + 0.4 * h1), tk * 0.85 * smoothstep(0.126, 0.137, abs(fract(zk) - 0.5) * 0.29));
+	}
+	if (yan_derz.x > 0.0 && d_n.x > 0.8) {
+		float ay = d_p.y - yan_derz.x - 0.007 * sin(d_p.z * 7.0) - 0.0025 * sin(d_p.z * 23.0 + 1.0), az = d_p.z - yan_derz.y - 0.008 * sin(d_p.y * 9.0) - 0.0025 * sin(d_p.y * 31.0);
+		float ic = step(0.0, ay) * step(d_p.y, yan_derz.z), en = 0.55 + 1.1 * textureLod(ince_doku, d_p.zy * 0.9, 3.0).r;
+		float dz = max(1.0 - smoothstep(0.003 * en, 0.017 * en, abs(ay)), ic * (1.0 - smoothstep(0.003 * en, 0.015 * en, abs(az))));
+		float gz = max(exp(-max(-ay, 0.0) / 0.022) * step(ay, 0.0), ic * exp(-abs(az) / 0.020));
+		a0 *= 1.0 + 0.16 * gz * (1.0 - dz);      // kenarı aşınmış, açık
+		a0 = mix(a0, a0 * vec3(0.44, 0.40, 0.34), dz);
+		a0 *= mix(1.0, 0.90, step(0.0, ay) * step(0.0, az));      // iki taş, iki ton
 	}
 	if (leke_duz > 0.0) {
 		vec3 lo = textureLod(renk, UV, 5.7).rgb, ge = textureLod(renk, UV, 9.0).rgb;

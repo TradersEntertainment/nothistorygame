@@ -3,17 +3,20 @@ shader_type spatial;
 // UV.x halka boyunca m, UV.y gövdeden uzaklık m
 render_mode unshaded, depth_draw_never, shadows_disabled, cull_disabled;
 uniform vec3 renk : source_color = vec3(0.80, 0.86, 0.88);
+uniform float yay = 1.0;      // köpüğün genişliği (köprünün yanında döşeme suyun kenarını örter: köpük dışına taşmalı)
+uniform float kaldir = 0.0;   // >0: derinlikte bu kadar metre yüksek sayılır (yatık bakışta 12 cm'lik dalga tepesi köpüğü örtüp yakıp söndürüyordu)
 varying vec3 w;
 float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1030)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y); }
 float gur(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
 void vertex() {
 	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
-	v.xyz *= 1.0 - 0.40 / max(length(v.xyz), 1.0);      // dalga yükselince altında kalmasın
+	float u = max(length(v.xyz), 1.0), dik = max(abs(dot(v.xyz / u, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz)), 0.05);
+	v.xyz *= 1.0 - min(max(0.40, kaldir / dik), u * 0.2) / u;      // dalga yükselince altında kalmasın
 	POSITION = PROJECTION_MATRIX * v;
 }
 void fragment() {
-	float t = TIME, d = UV.y, px = max(fwidth(d), 1e-4);
+	float t = TIME, d = UV.y / yay, px = max(fwidth(d), 1e-4);
 	float a = gur(w.xz * 1.3 + t * 0.10) * 0.6 + gur(w.xz * 3.7 - t * 0.14) * 0.4, b = gur(w.xz * 7.5 + t * 0.2) * 0.6 + gur(w.xz * 17.0 - t * 0.3) * 0.4;
 	float e = d - 0.05 * sin(t * 0.9 + w.x * 0.8 + w.z * 0.6);
 	float sn = 1.0 - smoothstep(0.55, 0.85, d);
