@@ -40,8 +40,8 @@ def kutu_ic(w,y0,y1,z0,z1,duvar,tavan,zemin):
     def q(p,m): bm = bmesh.new(); bm.faces.new([bm.verts.new(v) for v in p]); return ekle(bm,m,duz=True,eksen=0,ad="oda")
     a = w/2; q([(-a,y0,z1),(a,y0,z1),(a,y1,z1),(-a,y1,z1)],duvar); q([(-a,y0,z0),(-a,y0,z1),(-a,y1,z1),(-a,y1,z0)],duvar); q([(a,y0,z1),(a,y0,z0),(a,y1,z0),(a,y1,z1)],duvar); q([(-a,y1,z1),(a,y1,z1),(a,y1,z0),(-a,y1,z0)],tavan); q([(-a,y0,z0),(a,y0,z0),(a,y0,z1),(-a,y0,z1)],zemin)
 AMP = S.z.duz("f2ead8",0.5)
-def avize(x,y,z,kim,renk="ffb066",g=1.0,tip=0):
-    boru([(x,y+0.30,z),(x,y+0.06,z)],0.006,PRC,5,False); r = hx(renk)
+def avize(x,y,z,kim,renk="ffb066",g=1.0,tip=0,tav=None):
+    boru([(x,tav or y+0.30,z),(x,y+0.06,z)],0.006,PRC,5,False); r = hx(renk)
     if tip == 0:      # cam çanak
         o = torna([(0.03,0.07),(0.10,0.045),(0.155,0.0),(0.16,-0.02),(0.12,-0.055),(0.05,-0.08),(0.025,-0.084),(0,-0.085)],(x,y,z),AMP,n=18); yakd(o,kim,r,5.2*g,lambda v: 0.16+0.95*math.exp(-(math.hypot(v.x,v.z)/0.085)**2))
     elif tip == 1:    # üç kollu
@@ -60,13 +60,13 @@ def oda(x,y,w,h,kim=0,tip="salon",z0=0.,W=None,der=1.15,tul=None,prd=None,duv=No
         if tip in ("salon","kitap","tv"):
             kutu((0.42,0.32,0.02),(rn.uniform(-.2,.2)*w,y+0.22*h,zb),AHK,pah=0.004,seg=1); kutu((0.34,0.24,0.004),(rn.uniform(-.02,.02),y+0.22*h,zb+0.012),DV["yesil"],pah=0,seg=1)
         if tip == "salon":
-            kutu((0.62,h*0.72,0.26),(W/2-0.34,y0+h*0.36,zb+0.13),AHK,pah=0.01,seg=1); [silindir(0.05,rn.uniform(.10,.18),(W/2-0.55+0.16*i,y0+h*0.72+0.07,zb+0.13),DV["hardal" if i%2 else "mavi"],n=10,pah=0) for i in range(3)]; avize(-0.05*w,y+h*0.30,-der*0.52,kim,renk,1.0,rn.choice((0,1)))
+            kutu((0.62,h*0.72,0.26),(W/2-0.34,y0+h*0.36,zb+0.13),AHK,pah=0.01,seg=1); [silindir(0.05,rn.uniform(.10,.18),(W/2-0.55+0.16*i,y0+h*0.72+0.07,zb+0.13),DV["hardal" if i%2 else "mavi"],n=10,pah=0) for i in range(3)]; avize(-0.05*w,y+h*0.30,-der*0.52,kim,renk,1.0,rn.choice((0,1)),y1)
         elif tip == "kitap":
             [kutu((W*0.9,0.02,0.20),(0,y0+0.35+0.34*i,zb+0.11),AHK,pah=0,seg=1) for i in range(int((h+0.2)/0.34))]
             for i in range(int((h+0.2)/0.34)):
                 q = -W*0.42
                 while q < W*0.42: b = rn.uniform(0.025,0.06); hh = rn.uniform(0.17,0.27); kutu((b,hh,0.14),(q+b/2,y0+0.36+0.34*i+hh/2,zb+0.10),S.z.duz(rn.choice(("7a2a22","2f4a3a","2d3f5e","a5813a","c9bfa6","4a3324")),0.7),pah=0,seg=1); q += b+rn.choice((0.002,0.002,0.10))
-            avize(0.1*w,y+h*0.28,-der*0.5,kim,renk,0.85,2)
+            avize(0.1*w,y+h*0.28,-der*0.5,kim,renk,0.85,2,y1)
         elif tip == "mutfak":
             kutu((W*0.94,0.55,0.30),(0,y+h*0.30,zb+0.15),BYZ,pah=0.01,seg=1); [kutu((0.006,0.50,0.004),(-W*0.45+W*0.3*i,y+h*0.30,zb+0.303),SIY,pah=0,seg=1) for i in range(4)]; avize(0,y+h/2-0.02,-der*0.42,kim,renk,1.05,3); torna([(0,0),(0.08,0),(0.095,0.05),(0.07,0.12),(0.03,0.14),(0,0.15)],(-w*0.26,y-h/2+0.0,-0.10),KRM,n=14); torna([(0,0),(0.045,0),(0.055,0.16),(0.05,0.16),(0.04,0.01)],(w*0.30,y-h/2,-0.10),S.z.duz("3f7fa8",0.3),n=12)
         elif tip == "yatak":
@@ -120,8 +120,8 @@ def tup(p,L,kim,renk,g=1.,r=(0,0,0)):
     """tavan floresanı"""
     with ic(p,r): k1((L+0.10,0.05,0.10),(0,0.035,0),BYZ); o = silindir(0.016,L,(0,-0.005,0),AMP,(0,0,90),10); yak(o,kim,hx(renk),13.*g); [lamba_koy(kim,(q*L/3,-0.05,0),renk,13.*g,0.08) for q in (-1,0,1)]
 def terazi(p):
-    with ic(p): kutu((0.30,0.13,0.26),(0,0.065,0),S.z.boyali("b8402c",0.3,0.4),pah=0.02); torna([(0,0),(0.02,0),(0.02,0.05),(0.12,0.055),(0.145,0.075),(0.14,0.075),(0,0.062)],(0,0.13,0),KRM,n=20); torna([(0,0),(0.115,0),(0.12,0.02),(0.115,0.04),(0,0.04)],(0,0.33,-0.08),BYZ,(90,0,0),24); k1((0.05,0.22,0.03),(0,0.20,-0.10),KRM); k1((0.004,0.09,0.004),(0.01,0.36,-0.036),ETK[0],(0,0,-20),pah=0)
-def ampul(p,kim,renk="ffb25a",g=0.35): o = kure(0.032,p,AMP,n=10); yak(o,kim,hx(renk),9.*g); lamba_koy(kim,p,renk,10.*g,0.04)
+    with ic(p): kutu((0.30,0.13,0.26),(0,0.065,0),S.z.boyali("b8402c",0.3,0.4),pah=0.02); torna([(0,0),(0.02,0),(0.02,0.05),(0.12,0.055),(0.145,0.075),(0.14,0.075),(0,0.062)],(0,0.13,0),KRM,n=20); torna([(0,0),(0.088,0),(0.094,0.02),(0.088,0.045),(0.078,0.045),(0.078,0.036),(0,0.036)],(0,0.30,-0.08),S.z.boyali("b8402c",0.3,0.4),(90,0,0),26); torna([(0,0),(0.077,0),(0,0.002)],(0,0.30,-0.043),S.z.duz("cfc4a8",0.5),(90,0,0),24); k1((0.05,0.18,0.03),(0,0.18,-0.10),KRM); [k1((0.003,0.012,0.002),(math.sin(t*0.42-2.1)*0.064,0.30+math.cos(t*0.42-2.1)*0.064,-0.040),SIY,(0,0,-math.degrees(t*0.42-2.1)),pah=0) for t in range(11)]; k1((0.004,0.060,0.003),(0.012,0.322,-0.039),ETK[0],(0,0,-28),pah=0)
+def ampul(p,kim,renk="ffb25a",g=0.35,yar=0.04,isi=None): o = kure(0.032,p,AMP,n=10); yak(o,kim,hx(renk),9.*(isi or g)); lamba_koy(kim,p,renk,10.*g,yar)
 def vitrin_kasa(w,y0,y1,bol,mat):
     [k1((0.06,y1-y0,0.07),(x,(y0+y1)/2,0.03),mat) for x in bol]; [k1((w,0.06,0.07),(0,y,0.03),mat) for y in (y0+0.03,y1-0.03)]
     for a,b in zip(bol,bol[1:]): cam(b-a-0.05,y1-y0-0.10,((a+b)/2,(y0+y1)/2,0.02))
@@ -157,20 +157,38 @@ def eczane(x,w,y0,y1,kim=901):
             for q,c in ((-w*0.36,"2f7a5a"),(w*0.36,"b84a3a")): k1((0.75,1.15,0.02),(q,1.25,-0.30),S.z.duz("e8e4d8",0.5),(-6,0,0),pah=0); k1((0.60,0.45,0.004),(q,1.45,-0.272),S.z.duz(c,0.5),(-6,0,0),pah=0); [k1((0.5-0.1*(i%2),0.025,0.004),(q,1.12-0.07*i,-0.262+0.007*i*-1),SIY,(-6,0,0),pah=0) for i in range(4)]
             for i in range(9): mal("kutu" if i%3 else "kavanoz",-w*0.22+i*0.19,y0+0.09,-0.25,rn)
             k1((w*0.55,0.05,0.40),(0,y0+0.065,-0.28),BY); tup((-w/5,2.88,-0.9),1.5,kim,"dcefff",0.95); tup((w/4,2.88,-0.9),1.5,kim,"dcefff",0.95)
+def sandalye(x,z_,a,ters=0.,mat=None):
+    """kahve sandalyesi: iki dikme, üç yatay çıta, hasır oturak; ters: masanın üstünde baş aşağı (oturağın altı y)"""
+    m = mat or AHK
+    with ic((x,(ters+0.45 if ters else 0.05),z_),(180 if ters else 0,a,0)):
+        k1((0.38,0.035,0.38),(0,0.44,0),S.z.duz("9a7a44",0.8,gur=0.3,ol=60.),pah=0.012); [boru([(p*0.155,0.43,0.155),(p*0.170,0.0,0.175)],0.015,m,7,False) for p in (-1,1)]; [boru([(p*0.170,0.0,-0.190),(p*0.160,0.43,-0.165),(p*0.155,0.90,-0.215)],0.015,m,7) for p in (-1,1)]
+        [k1((0.31,0.045,0.014),(0,y,-0.19-0.03*(y-0.6)),m,(-6,0,0),pah=0.004) for y in (0.60,0.72,0.86)]; [boru([(p*0.160,0.20,0.160),(p*0.163,0.20,-0.175)],0.009,m,6,False) for p in (-1,1)]; boru([(-0.16,0.26,0.165),(0.16,0.26,0.165)],0.009,m,6,False)
+def cay_bardagi(x,y,z_,dolu=True): torna([(0,0.004),(0.021,0.004),(0.019,0.03),(0.016,0.045),(0.024,0.078),(0.022,0.078),(0,0.070)],(x,y,z_),S.z.duz("8a3410" if dolu else "cfd6d4",0.12),n=12); torna([(0,0),(0.045,0.004),(0.050,0.010),(0.046,0.010),(0,0.005)],(x,y,z_),BYZ,n=16)
 def kiraathane(x,w,y0,y1,kim=902):
-    """kapanmış kahve: tek ampul, masaların üstünde ters sandalyeler, çay ocağı"""
-    D = 3.0; YS = S.z.boyali("3a5a44",0.45,0.8)
+    """kapanmak üzere kahve: alçak sarkan lambanın altında tavla masası, camın önünde sandalye silueti, arkada ışıklı ocak ve semaver; öbür masalarda ters sandalyeler"""
+    D = 3.0; YS = S.z.boyali("3a5a44",0.45,0.8); LM = S.z.boyali("6d8462",0.5,0.5,kir=0.5); DUV = S.z.duz("dcb274",0.85,gur=0.14,kir=0.4)
     with ic((x,0,-0.10)):
         vitrin_kasa(w,y0,y1,[-w/2+0.03+(w-0.06)*i/3 for i in range(4)],YS)
-        with yogun(0.5):
-            kutu_ic(w+0.4,0.05,3.05,-0.10,-D,DV["yesil"],DV["beyaz"],S.z.ahsap("6a4a30",0.6)); k1((w+0.4,1.1,0.02),(0,0.6,-D+0.02),AHK,pah=0)
-            for mx,mz,a in ((-w*0.27,-0.85,8),(w*0.24,-1.0,-12),(-0.02,-2.0,20)):
-                with ic((mx,0.05,mz),(0,a,0)):
-                    k1((0.72,0.03,0.72),(0,0.74,0),AHS,pah=0.01); [k1((0.04,0.74,0.04),(p*0.3,0.37,q*0.3),AHS) for p in (-1,1) for q in (-1,1)]
-                    for sx in (-0.17,0.19):
-                        with ic((sx,0.755,0.02*sx),(180,sx*60,0)): k1((0.34,0.03,0.34),(0,-0.03,0),AHK,pah=0.01); [boru([(p*0.14,-0.04,q*0.14),(p*0.16,-0.46,q*0.16)],0.012,AHK,6,False) for p in (-1,1) for q in (-1,1)]; boru([(-0.15,0,-0.15),(-0.13,0.36,-0.19),(0,0.40,-0.20),(0.13,0.36,-0.19),(0.15,0,-0.15)],0.012,AHK,6)
-            k1((1.3,1.0,0.5),(w/2-0.5,0.55,-D+0.35),AHS,pah=0.01); torna([(0,0),(0.15,0),(0.16,0.28),(0.13,0.36),(0.05,0.40),(0.05,0.44),(0.09,0.50),(0.08,0.58),(0,0.60)],(w/2-0.55,1.05,-D+0.35),PRC,n=20); [kutu((0.34,0.44,0.02),(q,1.95,-D+0.03),AHK,(0,0,a),pah=0.004) for q,a in ((-w*0.3,2),(0.,-2))]; [kutu((0.26,0.35,0.004),(q,1.95,-D+0.042),DV["hardal"],(0,0,a),pah=0) for q,a in ((-w*0.3,2),(0.,-2))]
-            boru([(0.0,3.0,-1.3),(0.0,2.42,-1.3)],0.005,SIY,5,False); torna([(0.02,0.09),(0.06,0.06),(0.19,-0.02),(0.185,-0.02),(0.02,0.05)],(0.,2.36,-1.3),S.z.boyali("2f5a44",0.35,0.5),n=22); ampul((0.,2.33,-1.3),kim,"ffb45e",1.9)
+        with yogun(0.62):
+            kutu_ic(w+0.4,0.05,3.05,-0.10,-D,DUV,DV["krem"],S.z.ahsap("6a4a30",0.6)); a = (w+0.4)/2
+            [k1((0.150,1.08,0.018),(-a+0.08+0.158*i,0.59,-D+0.012),LM,pah=0.004) for i in range(int((w+0.36)/0.158))]; k1((w+0.4,0.05,0.045),(0,1.15,-D+0.025),AHK,pah=0.008); [k1((0.018,1.08,D-0.14),(s*(a-0.012),0.59,-D/2),LM,pah=0) for s in (-1,1)]
+            mx, mz = -0.30, -1.20      # tavla masası
+            def masa(px,pz,a_,en=0.74): 
+                with ic((px,0.05,pz),(0,a_,0)): k1((en,0.03,en),(0,0.74,0),AHS,pah=0.01); k1((en-0.10,0.07,en-0.10),(0,0.69,0),AHK,pah=0.006); [boru([(p*en*0.40,0.70,q*en*0.40),(p*en*0.44,0.,q*en*0.44)],0.021,AHK,8,False) for p in (-1,1) for q in (-1,1)]
+            masa(mx,mz,12)
+            with ic((mx,0.806,mz),(0,-9,0)):
+                k1((0.46,0.045,0.46),(0,0.022,0),AHK,pah=0.006); [k1((0.205,0.004,0.42),(s*0.110,0.0455,0),S.z.duz("b58a4e",0.5),pah=0) for s in (-1,1)]; [k1((0.022,0.003,0.15),(s*0.110+(i-2.5)*0.034,0.0485,q*0.125),S.z.duz("6a1f18" if (i+(q > 0))%2 else "2c1c12",0.5),pah=0) for s in (-1,1) for i in range(6) for q in (-1,1)]
+                rp = random.Random(5); [silindir(0.0145,0.008,(rp.choice((-1,1))*0.110+(rp.randrange(6)-2.5)*0.034,0.055,rp.choice((-1,1))*rp.uniform(0.09,0.18)),S.z.duz(("e6dcc4","2a1a12")[i%2],0.35),(0,0,0),12) for i in range(18)]
+            cay_bardagi(mx-0.29,0.806,mz+0.16); cay_bardagi(mx+0.30,0.806,mz-0.12,False)
+            sandalye(mx+0.06,mz+0.60,184); sandalye(mx-0.66,mz-0.12,82); sandalye(mx+0.72,mz-0.18,-64)      # ilki camın önünde: siluet
+            for px,pz,a_ in ((w*0.36,-0.92,-8),(-w*0.40,-2.35,6)): masa(px,pz,a_,0.66); [sandalye(px+q,pz+0.03*q,20*q*5,ters=0.81) for q in (-0.17,0.17)]
+            k1((1.35,1.0,0.5),(w/2-0.55,0.55,-D+0.36),LM,pah=0.01); k1((1.42,0.035,0.56),(w/2-0.55,1.065,-D+0.37),AHS,pah=0.008); SX = w/2-0.52      # ocak
+            torna([(0,0),(0.11,0),(0.12,0.02),(0.075,0.05),(0.085,0.09),(0.165,0.16),(0.175,0.32),(0.150,0.42),(0.070,0.47),(0.055,0.52),(0.095,0.55),(0.10,0.565),(0.0,0.575)],(SX,1.08,-D+0.42),PRC,n=24); torna([(0,0),(0.060,0.0),(0.085,0.05),(0.078,0.10),(0.045,0.125),(0.012,0.135),(0.016,0.155),(0,0.165)],(SX,1.652,-D+0.42),BYZ,n=18); boru([(SX+0.08,1.70,-D+0.42),(SX+0.15,1.72,-D+0.42),(SX+0.18,1.77,-D+0.42)],0.010,BYZ,7); [boru([(SX+s*0.165,1.30,-D+0.42),(SX+s*0.235,1.34,-D+0.42),(SX+s*0.215,1.44,-D+0.42),(SX+s*0.155,1.44,-D+0.42)],0.010,PRC,7) for s in (-1,1)]; boru([(SX,1.20,-D+0.58),(SX,1.19,-D+0.66),(SX,1.15,-D+0.67)],0.012,PRC,7)
+            k1((1.25,0.025,0.17),(w/2-0.55,1.98,-D+0.10),AHK,pah=0.004); [torna([(0,0.004),(0.021,0.004),(0.016,0.045),(0.024,0.078),(0,0.070)],(w/2-1.10+0.075*i,1.995,-D+0.10),S.z.duz("dfe4e0",0.12),n=9) for i in range(9)]; [torna([(0,0),(0.045,0),(0.05,0.12),(0.03,0.15),(0,0.155)],(w/2-0.36+0.13*i,1.995,-D+0.10),S.z.duz(h,0.35),n=14) for i,h in enumerate(("8a2a1e","c9b06a","35503c"))]
+            with ic((-w*0.12,1.92,-D+0.03)): simit(0.17,0.016,(0,0,0),AHK,(90,0,0),n=28,m=8); torna([(0,0),(0.165,0),(0.165,0.01),(0,0.012)],(0,0,0),BYZ,(90,0,0),n=28); k1((0.012,0.10,0.006),(0.02,0.045,0.018),SIY,(0,0,-24),pah=0); k1((0.010,0.13,0.006),(-0.055,-0.03,0.018),SIY,(0,0,118),pah=0)
+            kutu((0.42,0.54,0.02),(-w*0.36,1.93,-D+0.03),AHK,(0,0,2),pah=0.004); kutu((0.34,0.46,0.004),(-w*0.36,1.93,-D+0.042),DV["yesil"],(0,0,2),pah=0)
+            boru([(mx,3.05,mz),(mx,1.99,mz)],0.005,SIY,5,False); torna([(0.02,0.11),(0.045,0.085),(0.07,0.06),(0.215,-0.03),(0.212,-0.034),(0.02,0.045)],(mx,1.92,mz),S.z.boyali("2f5a44",0.35,0.5),n=26); ampul((mx,1.872,mz),kim,"ffb866",1.7,0.065)      # sarkan emaye lamba
+            boru([(SX+0.42,1.97,-D+0.18),(SX+0.42,1.88,-D+0.22)],0.004,SIY,5,False); ampul((SX+0.42,1.85,-D+0.22),kim,"ffb45e",0.16,0.06,0.9)      # ocağın üstündeki küçük ampul: semaver siluet
 def sahaf(x,w,y0,y1,kim=903):
     rn = random.Random(41); D = 1.8
     with ic((x,0,-0.10)):
@@ -213,7 +231,7 @@ def tabela(t,x,y,w,h,zemin,harf="f2e6c4",boy=None,lamba_=True,kim=960,z=0.0,font
     if tip == "kutu":      # ışıklı kutu: içindeki iki floresan ortayı kenardan parlak yapar; harf ışığı keser
         n = 14; bm = bmesh.new(); W_, H_ = w-0.05, h-0.05; V = [[bm.verts.new((x-W_/2+W_*i/n,y-H_/2+H_*j/4,zz+0.004)) for i in range(n+1)] for j in range(5)]; [bm.faces.new((V[j][i],V[j][i+1],V[j+1][i+1],V[j+1][i])) for j in range(4) for i in range(n)]
         o = ekle(bm,AMP,eksen=0,ad="pleksi"); yakd(o,964,hx(harf),0.62,lambda v: 0.55+0.45*(1-(2*(v.y-y)/H_)**2)*(1-0.5*abs(2*(v.x-x)/W_)**6)); o = yazi(t,(x,y-0.01,zz+0.007),b_,S.z.duz(zemin,0.5,gur=0.03,kir=0.1),0.004,font=font); yog(o,2.0); lamba_koy(964,(x,y-0.05,zz+0.45),harf,2.2*w/2.4,0.25); return
-    o = yazi(t,(x,y-0.01,zz+(0.003 if tip == "sac" else 0.012)),b_,S.z.duz(harf,0.6 if tip == "sac" else 0.45,gur=0.04,kir=0.2),0.004 if tip == "sac" else 0.022,font=font); yog(o,2.4)
+    o = yazi(t,(x,y-0.01,zz+(0.010 if tip == "sac" else 0.013)),b_,S.z.duz(harf,0.5 if tip == "sac" else 0.45,gur=0.02,kir=0.04),0.020 if tip == "sac" else 0.026,font=font); yog(o,2.4)      # kabartma kesme harf
     if lamba_:
         for q in ((-kq,kq) if w > 2.2 else (0.,)):
             with ic((x+q*w,y+h/2+0.04,z)): boru([(0,0,0.02),(0,kol*0.7,0.10),(0,kol,0.32),(0,kol*0.7+0.01,0.47)],0.010,DEM,7); torna([(0.02,0.05),(0.03,0.035),(0.075,-0.01),(0.095,-0.05),(0.09,-0.05),(0.03,0.02)],(0,kol*0.7-0.015,0.49),S.z.boyali("24302b",0.4,0.6),(26,0,0),18); ampul((0,kol*0.7-0.055,0.475),kim,"ffcf8e",1.7)
@@ -318,7 +336,7 @@ def radyocu(x,w,y0,y1,kim=904):
             k1((1.2,0.9,0.5),(0.7,0.47,-1.35),AHS,pah=0.01); boru([(0.95,0.92,-1.4),(0.95,1.22,-1.45),(0.80,1.42,-1.30)],0.012,KRM,6); torna([(0.02,0.06),(0.035,0.05),(0.095,-0.03),(0.09,-0.03),(0.02,0.04)],(0.77,1.40,-1.26),S.z.boyali("a8382a",0.3,0.4),(25,0,20),18); ampul((0.76,1.375,-1.25),kim,"ffb25a",0.8)
 def bina1(ad="bina1",w=12.4,kat=4,b=False):
     """70'ler apartmanı, cam mozaik; çıkma katlar; zeminde hırdavat (kepenk), BAKKAL (açık), terzi"""
-    grup(ad); rn = random.Random(71); H0 = 3.5; HK = 2.95; h = H0+kat*HK+0.7; gv = S.z.siva("9a7a62") if b else S.z.siva("76897c"); bt = S.z.siva("807b70"); C = 0.55; ts = S.z.tas("8e8778")
+    grup(ad); rn = random.Random(71); H0 = 3.5; HK = 2.95; h = H0+kat*HK+0.7; gv = S.z.siva("9a7a62") if b else S.z.siva("b09c70",1.0,0.058); bt = S.z.siva("807b70") if b else S.z.siva("938a76"); C = 0.55; ts = S.z.tas("8e8778")
     d0 = [(-5.7,-2.35,0.,2.75),(-1.95,1.35,0.42,2.75),(1.75,2.95,0.,2.6),(3.3,5.8,0.,2.75)]
     with yogun(1.25):
         cephe(w,0,H0-0.1,d0,ts); kepenk(-4.025,3.35,2.75,"6a3a34" if b else "46606a",afis=1 if b else 0,yazi_=None if b else ("AYŞE + MURAT",0.72,1.52,0.21,"a9b4b0",4)); kepenk(4.55,2.5,2.75,"5d6a72" if b else "6e5a3c",afis=2 if b else 1)
@@ -330,6 +348,13 @@ def bina1(ad="bina1",w=12.4,kat=4,b=False):
         tabela("NALBUR" if b else "SAATÇİ",4.55,3.05,2.4,0.46,"4a2a14" if b else "18294a","f4e6c4" if b else "ffe6bc",0.32,True,962 if b else 964,tip="sac" if b else "kutu",kol=0.085); tabela("PASTANE" if b else "HIRDAVAT",-4.025,3.05,3.3,0.46,"7a1c3a" if b else "16402c","ffd9c4" if b else "f6e08c",0.33,True,964 if b else 962,tip="kutu" if b else "sac",kol=0.085)
     if not b:
         with yogun(1.1): meyve(-1.35,0.0,0.62)
+        k1((0.42,H0+0.2,0.05),(-6.24,H0/2+0.1,-0.10),ts,pah=0)      # iki binanın arasındaki aralık
+        with ic((0,0,C)):      # cephe boyunca kablo demeti, kroşeler, dağıtım kutusu, kopuk sarkan uç
+            KB = [(-6.1,3.72),(-4.9,3.70),(-3.2,3.74),(-1.9,3.71),(-0.1,3.73),(1.6,3.70),(3.1,3.74),(4.8,3.71),(6.1,3.73)]
+            for (xa,ya),(xb,yb) in zip(KB,KB[1:]): [kablo((xa,ya+d,0.03+0.008*e),(xb,yb+d,0.03+0.008*e),q,rr,7) for d,e,q,rr in ((0.,0,0.035,0.010),(0.022,1,0.055,0.007),(-0.018,2,0.075,0.006))]; k1((0.022,0.07,0.035),(xa,ya,0.018),DEM,pah=0.004)
+            kutu((0.26,0.34,0.11),(0.42,3.98,0.055),GRI,pah=0.015); k1((0.20,0.006,0.004),(0.42,3.90,0.112),SIY,pah=0); boru([(0.42,3.82,0.05),(0.42,3.74,0.04)],0.012,KAUCUK,6,False); boru([(-1.9,3.71,0.04),(-1.86,3.45,0.07),(-1.93,3.28,0.05),(-1.84,3.20,0.06)],0.006,KAUCUK,5)
+            LX, LY = -5.72, 5.62      # birinci kat balkonunda yanan duvar lambası: sıvada ışık havuzu
+            k1((0.09,0.14,0.03),(LX,LY-0.02,0.015),DEM,pah=0.008); boru([(LX,LY,0.02),(LX,LY+0.05,0.10),(LX,LY+0.02,0.14)],0.010,DEM,7); torna([(0.03,0.06),(0.06,0.05),(0.115,0.0),(0.112,-0.004),(0.03,0.04)],(LX,LY+0.0,0.14),S.z.boyali("2f5a44",0.35,0.5),n=20); o = kure(0.045,(LX,LY-0.025,0.14),AMP,n=12); yak(o,966,hx("ffc478"),9.); lamba_koy(966,(LX,LY-0.03,0.15),"ffb45e",12.,0.08)
     k1((w,0.16,C),(0,H0-0.02,C/2),bt,pah=0.01)
     with ic((0,0,C)):
         dl = []; bal = [(-4.35,2.9),(4.35,2.9)]

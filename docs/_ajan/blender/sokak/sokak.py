@@ -66,12 +66,14 @@ def inis(x,y0,y1,mat=None):
     mat = mat or SAC; boru([(x,y1,0.30),(x,y1-0.15,0.10),(x,y1-0.4,0.075),(x,y0+0.35,0.075),(x,y0+0.14,0.11),(x,y0+0.05,0.24)],0.052,mat,12,adim=4)
     for i in range(int((y1-y0)/2)+1): simit(0.058,0.006,(x,y0+0.7+i*2,0.075),DEM,n=16,m=5); k1((0.02,0.02,0.07),(x,y0+0.7+i*2,0.03),DEM)
 def kablo(a,b,sark,rr=0.008,n=9): boru([tuple(Vector(a).lerp(Vector(b),i/n)-Vector((0,sark*4*(i/n)*(1-i/n),0))) for i in range(n+1)],rr,KAUCUK,5,False)
-_font = {}
+_font = {}; say_ = [0]; import isaret as isaret_
 def yazi(t,p,boy,mat,der=0.02,r=(0,0,0),font="title.ttf",orta=True):
-    f = _font.setdefault(font, bpy.data.fonts.load(YF+font)); c = bpy.data.curves.new("y",'FONT'); c.body = t; c.font = f; c.size = boy; c.extrude = der/2; c.bevel_depth = 0.002 if boy > 0.2 else 0.; c.bevel_resolution = 0; c.resolution_u = 3 if boy > 0.2 else 2; c.space_character = 1.08 if boy > 0.2 else 1.; c.align_x = 'CENTER' if orta else 'LEFT'; c.align_y = 'CENTER'
+    f = _font.setdefault(font, bpy.data.fonts.load(YF+font)); c = bpy.data.curves.new("y",'FONT'); c.body = t; c.font = f; c.size = boy; c.extrude = der/2; c.bevel_depth = min(0.004,der*0.45) if boy > 0.2 else 0.; c.bevel_resolution = 0; c.resolution_u = 3 if boy > 0.2 else 2; c.space_character = 1.08 if boy > 0.2 else 1.; c.align_x = 'CENTER' if orta else 'LEFT'; c.align_y = 'CENTER'
     o = bpy.data.objects.new("y",c); bpy.context.scene.collection.objects.link(o); dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); bpy.data.objects.remove(o); bm = bmesh.new(); bm.from_mesh(me)
     for v in bm.verts: v.co = Vector(v.co)
-    return ekle(bm,mat,p,r,duz=True,eksen=0,ad="yazi")
+    o = ekle(bm,mat,p,r,duz=True,eksen=0,ad="yazi"); say_[0] += 1
+    if boy > 0.2: isaret_._ek(o,"harf",'FLOAT',float(say_[0]))      # paket2 harf yüzünün ışığını pürüzsüzleştirir
+    return o
 def kepenk(x,w,h,renk,y0=0.,z0=0.):
     with ic((x,y0,z0-0.10)):
         duzlem(w,h,(0,h/2,0),z.oluklu(renk)); k1((w,0.07,0.05),(0,0.035,0.02),DEM); [k1((0.06,h,0.07),(s*(w/2-0.03),h/2,0.02),DEM) for s in (-1,1)]; k1((w,0.24,0.20),(0,h-0.12,0.06),z.boyali(renk,0.45,1.0),pah=0.02); [k1((0.10,0.05,0.03),(s*w*0.3,0.10,0.05),KRM) for s in (-1,1)]

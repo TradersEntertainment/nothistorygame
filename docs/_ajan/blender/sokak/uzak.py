@@ -69,8 +69,8 @@ def cami(cx,cz,rn):
             q = -8.7+2.9*i; kubbe(-12.4,5.35,q,1.25,kr,8,0.75)
             with ic((-14.22,0.9,q),(0,-90,0)): kemer(2.9,3.95,(0,0,-0.10),ts,0.16); kemer(2.2,3.45,(0,0,0.0),KY,0.06); kemer_soz(2.3,3.5,(0,0,0.03),ko,0.13)
         for i in range(8): q = -10.15+2.9*i; torna([(0.30,0),(0.30,0.25),(0.20,0.35),(0.18,2.7),(0.30,3.0),(0.34,3.2)],(-14.35,0.9,q),ts,n=10)
-        [lamba_koy(956,(-19.5,1.2,q),"ffa650",1500.,0.6) for q in (-9.,0.,9.)]; [lamba_koy(956,(-11.6,7.6,q),"ffb060",420.,0.4) for q in (-7.5,0.,7.5)]; [lamba_koy(956,(-4.,13.2,s*9.6),"ffb468",420.,0.4) for s in (-1,1)]; lamba_koy(956,(-9.4,14.6,0),"ffb468",500.,0.4)
-    for q in (cz-13.,cz+13.): minare(cx-9,yuks(cx-9,q)-1.,q,34.,ts,kr); lamba_koy(956,(cx-15,yuks(cx-9,q)+3.,q),"ffb060",1300.,0.5)
+        [lamba_koy(956,(-19.5,1.2,q),"ffa650",2100.,0.6) for q in (-9.,0.,9.)]; [lamba_koy(956,(-11.6,7.6,q),"ffb060",330.,0.4) for q in (-7.5,0.,7.5)]; [lamba_koy(956,(-4.,13.2,s*9.6),"ffb468",210.,0.4) for s in (-1,1)]; lamba_koy(956,(-9.4,13.4,0),"ffb468",420.,0.4)
+    for q in (cz-13.,cz+13.): minare(cx-9,yuks(cx-9,q)-1.,q,34.,ts,kr); lamba_koy(956,(cx-14.2,yuks(cx-9,q)+2.,q),"ffb060",1700.,0.5); [lamba_koy(956,(cx-9-1.35*math.cos(a),yuks(cx-9,q)-1.+34*0.695+0.35,q+1.35*math.sin(a)),"ffd9a0",60.,0.12) for a in (-0.7,0.7)]
 def tepe():
     grup("tepe"); rn = random.Random(77); KI = [z.duz(h,0.8,gur=0.25,kab=0.) for h in ("7a3f2c","6a3626","84503a")]; SV = [z.siva(h) for h in ("a8977a","8f8a7c","b08a5e","7f8a86","a5786a","c2b592")]
     bm = bmesh.new(); nx, nz = 30, 44; V = [[bm.verts.new((88+3.2*i,yuks(88+3.2*i,-70+3.6*j)-0.1,-70+3.6*j)) for i in range(nx+1)] for j in range(nz+1)]

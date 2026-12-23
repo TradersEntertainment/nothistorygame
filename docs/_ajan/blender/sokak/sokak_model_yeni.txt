@@ -182,13 +182,13 @@ vec3 damla(vec3 p, vec3 n, float uz) {
 	vec3 w = an.y > max(an.x, an.z) ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
 	vec3 t = vec3(0.0);
 	for (int k = 0; k < 2; k++) {
-		vec2 q = vec2(dot(p, u), dot(p, w)) * (k == 0 ? 46.0 : 88.0) + float(k) * 5.7;
+		vec2 q = vec2(dot(p, u), dot(p, w)) * (k == 0 ? 27.0 : 55.0) + float(k) * 5.7;
 		vec2 i = floor(q);
 		float s = h21(i + 1.9);
 		vec2 f = fract(q) - 0.5 - (vec2(h21(i), h21(i + 7.1)) - 0.5) * 0.5;
 		f.y *= an.y > 0.7 ? 1.0 : 0.72;                // dik yüzde aşağı uzar
 		float b = 0.10 + 0.20 * fract(s * 7.0);
-		t += (u * f.x + w * f.y) / b * smoothstep(b, b * 0.55, length(f)) * step(0.48, s);
+		t += (u * f.x + w * f.y) / b * smoothstep(b, b * 0.55, length(f)) * step(k == 0 ? 0.66 : 0.74, s);
 	}
 	return t * (1.0 - smoothstep(3.5, 9.0, uz));
 }
@@ -241,7 +241,7 @@ void fragment() {
 			float d2 = dot(dl, dl);
 			tg += 33.4 * lmb[i].w / (d2 * PI_) * (0.35 + 0.65 * max(-dot(nw, dl) / sqrt(d2), 0.0));
 		}
-		L += lmb_renk * vec3(1.0, 1.35, 0.8) * tg * gecirgen * smoothstep(0.004, 0.10, L.r);
+		L += lmb_renk * vec3(1.0, 1.12, 0.65) * tg * gecirgen * smoothstep(0.004, 0.10, L.r);
 	}
 	L += garaj_isigi(dn, nw);
 	vec3 mat_ = a * (1.0 - met) * L;
@@ -275,9 +275,27 @@ const KOD_CAM := """shader_type spatial;
 render_mode ambient_light_disabled, cull_disabled, depth_draw_never, blend_mix, unshaded, shadows_disabled;
 uniform vec3 ton = vec3(0.010, 0.013, 0.016);
 uniform float koyu = 0.10;
+uniform vec4 kahve = vec4(4.66, 8.11, 0.35, 2.60);         // kıraathane camı (x0, x1, y0, y1; garaj yakası): içi sıcak, camı buğulu
+uniform vec3 kahve_l = vec3(6.085, 1.87, 1.90);             // sarkan lambası
 //ORTAK
 void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - ofs; }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float bn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+vec4 bugu(vec3 v) {      // rgb: camdaki buğunun saçtığı ışık, a: örtüsü. Altta ve köşelerde yoğun, süzülen damla izleri açık
+	vec2 u = (dn.xy - kahve.xz) / (kahve.yw - kahve.xz);
+	if (dn.z > 3.4 || dn.z < 2.9 || u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) return vec4(0.0);
+	float px = abs(fract(u.x * 3.0) - 0.5) * 2.0;
+	float n = bn(dn.xy * 3.1) * 0.65 + bn(dn.xy * 9.0) * 0.35;
+	float m = smoothstep(0.62, 0.02, u.y + (n - 0.5) * 0.55 - pow(px, 3.0) * 0.22) + 0.30 * smoothstep(0.80, 1.0, px + (n - 0.5) * 0.4);
+	float kx = dn.x * 13.0;
+	float ko = h21(vec2(floor(kx), 3.0));
+	float iz = smoothstep(0.32, 0.10, abs(fract(kx) - 0.5 + 0.22 * (bn(vec2(floor(kx), dn.y * 5.0)) - 0.5))) * step(0.60, ko) * smoothstep(0.95 * ko, 0.95 * ko - 0.12, u.y);
+	m = clamp(m, 0.0, 1.0) * (1.0 - 0.75 * iz);
+	vec3 a = kahve_l - dn;
+	float d = length(a - v * min(dot(a, v), 0.0));
+	float h = exp(-d * d / 0.030) * 0.55 + exp(-d / 0.42) * 0.42;
+	return vec4(vec3(1.0, 0.60, 0.27) * (m * (0.030 + 0.34 * h) + 0.10 * h), clamp(m * 0.42 + 0.08 * h, 0.0, 1.0));
+}
 void fragment() {
 	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 	vec3 n = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -293,6 +311,9 @@ void fragment() {
 	vec3 c = cevre(dn, reflect(-v, n), 0.004) * fr + lamba_parla(dn, n, v, 0.10, vec3(0.04)).yzw * 0.7;
 	float al = clamp(koyu + fr + d * 0.10 + max(c.r, max(c.g, c.b)) * 0.25, 0.0, 1.0);
 	float uz = length(VERTEX);
+	vec4 bg = bugu(v);
+	al = clamp(al + bg.a, 0.0, 1.0);
+	c += bg.rgb;
 	c = pusla(doy((c + ton * koyu) * isik_guc / al, 1.5), (INV_VIEW_MATRIX[3].xyz - ofs), -v, uz);
 	ALBEDO = cik(c);
 	ALPHA = al;
@@ -765,7 +786,7 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 
 
 static func _nesne(ort: Dictionary, dk: Dictionary, ad: String, boya: Color, yan: Array) -> ShaderMaterial:
-	var m := _mal("kepenk" if ad == "kepenk" else "yaprak" if ad.begins_with("agac") or ad in ["esik", "izgara", "birikinti"] else "nesne", ort)      # yaprağın iki yüzü de görünür
+	var m := _mal("kepenk" if ad == "kepenk" else "yaprak" if ad.begins_with("agac") or ad in ["esik", "izgara", "birikinti", "kedi_b"] else "nesne", ort)      # yaprağın iki yüzü de görünür
 	for t: String in ["renk", "orm", "kabart"]:
 		m.set_shader_parameter(t, dk[ad + t])
 	var b := boya.srgb_to_linear()

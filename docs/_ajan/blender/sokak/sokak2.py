@@ -205,7 +205,11 @@ def kablolar():
     grup("kablolar"); rn = random.Random(8)
     for x0,x1,y0,y1,s in ((-7.5,-9.5,7.4,8.2,0.55),(2.6,5.2,9.6,8.4,0.7),(13.0,11.0,7.0,7.8,0.6),(4.4,1.5,6.6,9.2,0.6),(-14.,-13.,9.,7.,0.6)):
         kablo((x0,y0,3.35),(x1,y1,17.4),s,0.011,16); kablo((x0+0.1,y0-0.1,3.35),(x1+0.2,y1-0.15,17.4),s*1.2,0.007,16)
-    for i in range(6): kablo((-15+i*5,3.62+0.05*(i%2),3.32),(-10+i*5,3.62+0.05*((i+1)%2),3.32),0.07,0.012,6)
+    rk = random.Random(23); KX = [-15.]      # cephe kablosu: düzensiz aralıklı kroşeler, her açıklıkta başka sarkma
+    while KX[-1] < 14.: KX.append(min(15.,KX[-1]+rk.uniform(1.5,3.1)))
+    KY = [3.62+rk.uniform(-0.05,0.06) for _ in KX]
+    for i in range(len(KX)-1): L_ = KX[i+1]-KX[i]; kablo((KX[i],KY[i],3.30),(KX[i+1],KY[i+1],3.30),0.028*L_+rk.uniform(0.0,0.05),0.012,8); kablo((KX[i],KY[i]-0.03,3.285),(KX[i+1],KY[i+1]-0.03,3.285),0.045*L_+rk.uniform(0.0,0.07),0.007,8)
+    [k1((0.030,0.10,0.10),(x,y-0.01,3.25),DEM,pah=0.004) for x,y in zip(KX,KY)]
 def ekose(h="2f4f86",h2="b9c4d4",h3="8a2a2a"):
     def f(m):
         d = m.ayir(m.loc); pp = lambda e,per,k: m.ara(m.mat('PINGPONG',e,per),per*k,per*k+0.0006); a1 = pp(d[0],0.011,0.55); a2 = pp(d[1],0.011,0.55); a = m.kar(m.mat('MULTIPLY',m.mat('ADD',a1,a2),0.5), z.hx(h), z.hx(h2)); a = m.kar(m.mat('MAXIMUM',pp(d[0],0.022,0.93),pp(d[1],0.022,0.93)), a, z.hx(h3)); lf = m.gur(m.loc,420.,3,0.7); a = m.kar(m.ara(lf,0.4,0.7,0.,0.35), a, z.hx("16181c")); return m.son(a,0.95,0.,lf,0.0012,bevel=0.)

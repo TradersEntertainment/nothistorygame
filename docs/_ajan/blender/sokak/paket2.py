@@ -118,7 +118,7 @@ for g in gr:
     if AD and g not in AD: bpy.data.meshes.remove(me); continue
     if "tur" in me.attributes: t = np.empty(n,np.float32); me.attributes["tur"].data.foreach_get("value",t); C[:,0] = t
     ca = me.color_attributes.new("Col",'FLOAT_COLOR','POINT'); ca.data.foreach_set("color",C.ravel()); me.color_attributes.active_color = ca
-    for x in ("isr","isi","gec","tur"):
+    for x in ("isr","isi","gec","tur","harf"):
         if x in me.attributes: me.attributes.remove(me.attributes[x])
     if g == "zemin" and not me.uv_layers: me.uv_layers.new(name="UVMap")
     me.materials.clear(); me.materials.append(bpy.data.materials.new(g)); o = bpy.data.objects.new(g,me); bpy.context.scene.collection.objects.link(o); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
@@ -139,13 +139,36 @@ for g in gr:
             if tur == "orm" and im.size[0] > 1024: im = im.resize((im.size[0]//2,)*2,Image.BOX)
             b_ += dok(im,f"{g}_{hd}."+("jpg" if tur == "normal" or g.startswith("araba") else "webp"),2,"true" if tur == "renk" else "false",nm,q)      # renk yüksek nitelikli: S3TC düz boyada örgü deseni yapıyordu
     top += b_; print("PAKET",g,"%.2f MB"%(b_/1e6),flush=True)
+HRF = {}
+def harf_maske(g,n):
+    """harf yüzlerinin ışık haritasındaki yeri: {kimlik: (satır, sütun, x, y)}; satır alttan (npz [::-1] sonrası üstten: n-1-satır)"""
+    if (g,n) in HRF: return HRF[g,n]
+    H = HRF[g,n] = {}
+    with bpy.data.libraries.load(O+g+".blend") as (a,b): b.meshes = [m for m in a.meshes if m == g]
+    me = b.meshes[0]
+    if "harf" not in me.attributes: bpy.data.meshes.remove(me); return H
+    k = np.empty(len(me.vertices),np.float32); me.attributes["harf"].data.foreach_get("value",k); me.calc_loop_triangles(); nt = len(me.loop_triangles); lp = np.empty(nt*3,np.int32); me.loop_triangles.foreach_get("loops",lp); vx = np.empty(nt*3,np.int32); me.loop_triangles.foreach_get("vertices",vx); nr = np.empty(nt*3,np.float32); me.loop_triangles.foreach_get("normal",nr); uv = np.empty(len(me.loops)*2,np.float32); me.uv_layers.active.uv.foreach_get("vector",uv); co = np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get("co",co)
+    U = uv.reshape(-1,2)[lp].reshape(-1,3,2)*n-0.5; V = vx.reshape(-1,3); P = co.reshape(-1,3); on = (k[V[:,0]] > 0)&(nr.reshape(-1,3)[:,1] < -0.8); D = {}
+    for t in np.nonzero(on)[0]:
+        a,b,c = U[t]; x0,y0 = np.floor(U[t].min(0)-0.7).astype(int); x1,y1 = np.ceil(U[t].max(0)+0.7).astype(int); X, Y_ = np.meshgrid(np.arange(max(x0,0),min(x1,n-1)+1),np.arange(max(y0,0),min(y1,n-1)+1)); d = (b[0]-a[0])*(c[1]-a[1])-(c[0]-a[0])*(b[1]-a[1])
+        if abs(d) < 1e-9: continue
+        w1 = ((X-a[0])*(c[1]-a[1])-(c[0]-a[0])*(Y_-a[1]))/d; w2 = ((b[0]-a[0])*(Y_-a[1])-(X-a[0])*(b[1]-a[1]))/d; pay = 0.7/max(1.0,abs(d)**0.5); ic_ = (w1 > -pay)&(w2 > -pay)&(w1+w2 < 1+pay); w1, w2 = np.clip(w1,0,1), np.clip(w2,0,1); q = P[V[t]]
+        for r_,s_,u1,u2 in zip(Y_[ic_],X[ic_],w1[ic_],w2[ic_]): D.setdefault(int(k[V[t,0]]),{})[(int(r_),int(s_))] = tuple((q[0]+(q[1]-q[0])*u1+(q[2]-q[0])*u2)[[0,2]])
+    for i,d in D.items(): rs = np.array(list(d)); xy = np.array(list(d.values()),np.float32); H[i] = (n-1-rs[:,0],rs[:,1],xy)
+    bpy.data.meshes.remove(me); return H
+def harf_duzle(g,A,B):
+    """her tabela yazısının ışığı, yüz boyunca 16 cm'lik yumuşak ortalamayla (parlak dokuya ağırlık vererek) yenilenir: harf tek parça okunur"""
+    for i,(r_,s_,xy) in harf_maske(g,A.shape[0]).items():
+        a, b = A[r_,s_].copy(), B[r_,s_].copy(); l = a.mean(-1); gz = l > np.percentile(l,35); K = xy[gz]; ya, yb = np.empty_like(a), np.empty_like(b)
+        for j in range(0,len(xy),2000): w = np.exp(-((xy[j:j+2000,None]-K[None])**2).sum(-1)/(2*0.16**2))+1e-9; w /= w.sum(1,keepdims=True); ya[j:j+2000] = w@a[gz]; yb[j:j+2000] = w@b[gz]
+        A[r_,s_] = ya; B[r_,s_] = yb
 M_ = {}
 for y in YR.Y:
     ad = y["isik"]; p = O+f"is_{ad}.npz"
     if not ad or not os.path.exists(p): continue
     d = np.load(p); A = d["A"].astype(np.float32)[::-1]; B = d["B"].astype(np.float32)[::-1]; M = M_[ad] = float(np.clip(np.percentile(A.max(-1),99.7),1.0,8.)); 
     if AD and ad not in AD and y["ad"] not in AD and "isik" not in AD: continue
-    bos = A.sum(-1) < 1e-6; A = genislet(A,bos); B = genislet(B,bos); top += dok(Image.fromarray(kod(A,M)),f"is_{ad}_a.webp",2,"true",2,88)+dok(Image.fromarray((np.clip(B,0,1)*255+0.5).astype(np.uint8)).resize((A.shape[1]//(2 if A.shape[0] >= 1024 else 1),)*2,Image.BOX),f"is_{ad}_b.webp",2,"false",2,84)
+    bos = A.sum(-1) < 1e-6; A = genislet(A,bos); B = genislet(B,bos); harf_duzle(y["ad"],A,B); top += dok(Image.fromarray(kod(A,M)),f"is_{ad}_a.webp",2,"true",2,88)+dok(Image.fromarray((np.clip(B,0,1)*255+0.5).astype(np.uint8)).resize((A.shape[1]//(2 if A.shape[0] >= 1024 else 1),)*2,Image.BOX),f"is_{ad}_b.webp",2,"false",2,84)
 if not AD or "zemin_doku" in AD:
     for a in ("asfalt","karo"): top += dok(Image.open(O+f"z_{a}_renk.png"),f"z_{a}_renk.jpg",2,"true",2,88)+dok(Image.open(O+f"z_{a}_nh.png"),f"z_{a}_nh.jpg",2,"true",2,88)
     top += dok(Image.open(O+"z_harita.png"),"z_harita.jpg",2,"true",2,96); top += dok(Image.open(O+"z_catlak.png"),"z_catlak.png",2,"true",2,0)

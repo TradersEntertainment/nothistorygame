@@ -5,17 +5,17 @@ from malz import _bir
 def _su(m, d, taban=0.55):   # yağmur: dipte sıçrayan çamur, aşağı akan koyu izler
     w = m.dunya; ak = m.gur(m.olc(w,(5.,5.,0.30)),1.5,6,0.62); ak2 = m.gur(m.olc(w,(22.,22.,0.5)),1.5,4,0.6)
     return m.mat('MAXIMUM', m.mat('MULTIPLY', m.ara(ak,0.50,0.72), 0.75), m.mat('MULTIPLY', m.ara(ak2,0.60,0.78),0.55)), m.mat('MULTIPLY', m.ara(m.mat('ADD', d[2], m.mat('MULTIPLY', m.gur(w,6.,4),0.35)),0.15,taban+0.35,1.,0.),0.85)
-def siva(h, tamir=1.0):
+def siva(h, tamir=1.0, dok=0.):
     def f(m):
         w = m.dunya; d = m.ayir(w); c = hx(h); g = m.gur(w,0.7,6,0.6); g2 = m.gur(w,5.,6,0.65); ince = m.gur(w,60.,4,0.7)
         a = m.kar(m.ara(g,0.3,0.7), tuple(x*0.74 for x in c), tuple(min(1,x*1.1) for x in c)); a = m.kar(m.ara(g2,0.45,0.8,0.,0.4), a, tuple(x*0.5 for x in c))
         # onarım yamaları ve dökülen sıva
-        dk = m.gur(w,1.25,7,0.6); so = m.ara(dk,0.655,0.663); al = m.ara(dk,0.690,0.700); a = m.kar(m.mat('MULTIPLY',so,tamir), a, m.kar(g2,hx("8d8779"),hx("b0a896"))); a = m.kar(m.mat('MULTIPLY',al,tamir), a, m.kar(m.ara(m.gur(m.olc(w,(3.,3.,14.)),2.,3),0.4,0.6),hx("7a3c28"),hx("8f5038")))
+        dk = m.gur(w,1.25,7,0.6); so = m.ara(dk,0.655-dok,0.663-dok); al = m.ara(dk,0.690-dok,0.700-dok); a = m.kar(m.mat('MULTIPLY',so,tamir), a, m.kar(g2,hx("8d8779"),hx("b0a896"))); a = m.kar(m.mat('MULTIPLY',al,tamir), a, m.kar(m.ara(m.gur(m.olc(w,(3.,3.,14.)),2.,3),0.4,0.6),hx("7a3c28"),hx("8f5038")))
         ct = m.mat('MULTIPLY', m.ara(m.vor(m.kar(0.16,w,m.n_renk(w,2.)),0.55,'DISTANCE_TO_EDGE'),0.,0.0045,1.,0.), m.ara(m.gur(w,0.7,3),0.50,0.62)); a = m.kar(m.mat('MULTIPLY',ct,0.8), a, hx("1a1815"))
         iz, dip = _su(m,d); a = m.kar(m.mat('MULTIPLY',iz,0.62), a, tuple(x*0.30 for x in c)); a = m.kar(dip, a, hx("26231f")); a = m.kar(m.mat('MULTIPLY',m.kir(0.30),0.7), a, hx("15140f"))
         hh = m.mat('SUBTRACT', m.mat('ADD', m.mat('MULTIPLY',ince,0.35), m.mat('MULTIPLY',g2,0.6)), m.mat('ADD', m.mat('MULTIPLY',so,0.8), m.mat('ADD', m.mat('MULTIPLY',al,2.0), m.mat('MULTIPLY',ct,2.))))
         return m.son(a, m.karf(iz,0.86,0.55), 0., hh, 0.004, bevel=0.004)
-    return _bir("siva"+h+str(tamir), f)
+    return _bir("siva"+h+str(tamir)+str(dok), f)
 def btb(h, h2, h3="d9d4c4"):
     """70'ler apartmanı: küçük cam mozaik"""
     def f(m):

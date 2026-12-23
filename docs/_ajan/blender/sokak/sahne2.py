@@ -34,7 +34,7 @@ def koy(sc, y, tam, tek=False):
 def yeri(y): return C4@T(y["p"])@R(0,y["yaw"],0)@C4.inverted()
 def lamba(sc, p, g, renk, r): l = bpy.data.lights.new("i",'POINT'); l.energy = g; l.color = renk; l.shadow_soft_size = r; o = bpy.data.objects.new("i",l); o.location = p; sc.collection.objects.link(o); return o
 # vitrinden dışarı dökülen ışık: cam düzleminin önünde, sokağa ve biraz aşağı bakan alan lambası (içeriyi yakmaz) — ad: kimlik, x, en, renk, güç
-DOKUM = {"bina1":(900,-0.1,2.4,(1.0,0.78,0.50),27.),"bina3":(901,2.2,4.6,(0.78,0.90,1.0),24.),"bina5":(902,-3.2,2.8,(1.0,0.52,0.17),7.),"bina4":(903,-3.15,2.2,(1.0,0.45,0.13),5.),"bina1b":(904,-0.5,2.0,(0.42,0.52,1.0),4.)}
+DOKUM = {"bina1":(900,-0.1,2.4,(1.0,0.78,0.50),27.),"bina3":(901,2.2,4.6,(0.78,0.90,1.0),24.),"bina5":(902,-3.475,2.9,(1.0,0.56,0.22),15.),"bina4":(903,-3.15,2.2,(1.0,0.45,0.13),5.),"bina1b":(904,-0.5,2.0,(0.42,0.52,1.0),4.)}
 def dokum(sc, M, x, en, renk, g):
     l = bpy.data.lights.new("d",'AREA'); l.shape = 'RECTANGLE'; l.size = en; l.size_y = 1.5; l.energy = g; l.color = renk; o = bpy.data.objects.new("d",l); o.location = M@Vector((x,1.45,0.12)); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = (M.to_3x3()@Vector((0,-0.36,0.93))).to_track_quat('-Z','Y'); o.visible_camera = False; o.visible_glossy = False; sc.collection.objects.link(o)
 def kur(sc, mer=None, R_ag=48., tam=False, atla=(), R_ic=15., ozel="", hedef="-"):
