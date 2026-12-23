@@ -119,3 +119,15 @@ UTC saat · ne yapıldı · önce/sonra süre · eşdeğerlik ölçüsü · kala
   - Yeni DLL `win/` altında: 7.712.256 bayt, sha256 `ce6af182…3a97b`
 - 19:30 · **paketleme kararı: B** (kitaplık paketin içinde, ilk açılışta `user://hiz/<özet>/`). Tartı, denenen bozulma hâlleri ve `release.yml` önerisi: `YAYIN_ONERISI.md`. A (motorun içinde) sonuna kadar denenmedi; Defender ve gerçek Windows denenemedi
 - 19:30 · **ekran dışı ve uzak kişi: hazır değil** (`097a3a8b2`, dalda yok). Ekran dışı 635 → 46 µs (1/15), 60 m 197 → 90 µs, gizli 11 µs. Ama 26'da el denetimi 1 yerine 3 ve 5 satır verdi, 60 m'de yürüyenin adım evresi kayıyor. Son durum yukarıda
+
+## A maddeleri (ikinci hesap, gerçek Windows; 23 Aralık 21:00 UTC)
+Liste: `HIZ_IS_LISTESI.md` A bölümü. Her madde ayrı kayıt: A2 · A3 · A4 · A5 · A6 · A7 · A8 · A9 · A11 · A12 (yalnız `_ic_ice_ayir` ve eşya araması; `rig.gd` parçası yapılmadı).
+**A1 (`person.gd`) ve A10 (`unclip.gd`) yapılmadı:** ikisi de çevrilen dosyalardan; değişirse kitaplık bayat olur, bu makinede godot-cpp yok. Bulutta DLL yeniden derlenirken alınmalı.
+- Değer eşitliği (`tests/_hiz44b/esitlik.tscn`): A2 `zemin_y`, `gecisler`, `kosu_yolu` · A4 `surf` · A5 `_run_pos` fark 0. A3: gizlenen parçanın çarpışması en geç 1,0 sn'de kapanıyor (eskiden 0,1 sn'de bir baştan yoklanıyordu)
+- Sahne dökümü (`tests/_hiz44b/sahne_dok.gd`, 14 sn oyun, sabit adım, aynı tohum, yan yana koşu; kişi, tırmanan ve çoklu ağ dönüşümleri):
+  - **43o, 23:** kişiler ve bütün çoklu ağlar bit aynı (yalnız parçacık benzeri 0. ağ ayrı; o, eski~eski'de de ayrı)
+  - **26:** tırmananlar ve bütün çoklu ağlar bit aynı. Kişiler eski~eski'de de ayrışıyor (en çok 1,07–1,21 m, 28–33 kişi); eski~yeni bunun içinde (0,89–0,96 m). A5+A7 tek başına ve A8, A12 tek başına: kişiler de bit aynı
+  - **18b:** kişi sırası koşudan koşuya kayıyor: eski~eski 1510, eski~yeni 648 farklı satır. Bit eşitlik söylenemez, fark eskinin kendi oynaklığının içinde
+  - **31o:** döküm betiği yarıda ağaçtan düştü, koşulmadı; yinelenecek
+- **Tuzak:** pencere odağını kaybeden koşu kendini duraklatıyor ve bambaşka döküm veriyor. Döküm ağacının `project.godot`'una `window/size/no_focus=true` konmalı
+- Bölüm botları (26, 43o, 23, 18b…) ve süre ölçümü **sürüyor**; sonuç buraya yazılacak
