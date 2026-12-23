@@ -116,8 +116,12 @@ jobs:
           # Windows paketi aynı oyun dosyalarını taşır.
           ./build/linux/GercekTarihBuDegil.x86_64 --headless --quit-after 300 > pkg_boot.log 2>&1 || true
           ./build/linux/GercekTarihBuDegil.x86_64 --headless -- --chapter=1 --autotest > pkg_ch1.log 2>&1 || true
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed to instantiate" pkg_boot.log pkg_ch1.log; then
-            echo "::error::Paketli oyun açılmıyor (yukarıdaki hatalar)"; exit 1; fi
+          # 0.99.122-0.99.143: bu beş bölümün betiği paketlenmeyen tests/'i preload ediyordu, bölüm açılmıyordu
+          for c in 21 28o 32o 36b 37o; do
+            timeout 300 ./build/linux/GercekTarihBuDegil.x86_64 --headless --quit-after 60 -- --chapter=$c > pkg_b$c.log 2>&1 || true
+          done
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed to instantiate" pkg_boot.log pkg_ch1.log pkg_b*.log; then
+            echo "::error::Paketli oyun ya da bir bölümü açılmıyor (yukarıdaki hatalar)"; exit 1; fi
           grep -q "AUTOTEST PASS" pkg_ch1.log || { tail -20 pkg_ch1.log; echo "::error::Paketli oyunda 1. bölüm bitmedi"; exit 1; }
           echo "PAKET PASS: açılış hatasız, 1. bölüm tamam"
           (cd installer && makensis -V2 -DVERSION="$VERSION" -DSRC=../build/windows \

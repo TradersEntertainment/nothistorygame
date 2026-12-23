@@ -1723,12 +1723,14 @@ func _kare_bir(ad: String, bak: Vector3) -> void:
 	if dir == "":
 		return
 	DirAccess.make_dir_recursive_absolute(dir)
-	preload("res://tests/_ist/tasima7_pik.gd").uygula(self)
+	if ResourceLoader.exists("res://tests/_ist/tasima7_pik.gd"):      # tests/ pakete girmez: preload bölümü indirilen oyunda derletmiyordu
+		load("res://tests/_ist/tasima7_pik.gd").uygula(self)
 	player.face(bak)
 	for k in 20:
 		await get_tree().process_frame
 	player.face(bak)
-	preload("res://tests/_ist/tasima7_pik.gd").yaz(self, ad)
+	if ResourceLoader.exists("res://tests/_ist/tasima7_pik.gd"):
+		load("res://tests/_ist/tasima7_pik.gd").yaz(self, ad)
 	var dc := 0.0
 	var pr := 0.0
 	for k in 4:

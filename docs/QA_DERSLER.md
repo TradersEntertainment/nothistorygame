@@ -1590,3 +1590,12 @@ Her bölüm denetiminde ve her düzeltmede bu listeyi baştan uygula. Yeni bir h
   hold_item'ın kendi kilidinin üstünde bir kilit) sürerken gösterilen eşya da yumuşakça ön kola döner. Dikkat: hold_item
   `lock`u kendisi artırır; "lock == 0" koşulu hizalamayı tümden kapatırdı.
 - **Mühürlü mektup yaprak sayılır:** yaprak kalınlık sınırı 1,2 → 1,6 cm (6 mm kâğıt + mühür).
+
+## v0.99.144 — İndirilen oyunda açılmayan beş bölüm
+
+- **Kusur:** 21, 28o, 32o, 36b ve 37o, 0.99.122'den beri indirilen oyunda açılmıyordu. Bölüm betikleri çekim sondasını
+  `preload("res://tests/...")` ile alıyordu; `tests/` pakete girmez, `preload` derlemede çözülür, satır hiç çalışmasa da
+  betiğin tamamı yüklenmez. Testler projeyi klasörden koştuğu için geçiyordu.
+- **Kural:** `scripts/` ve `scenes/` içinde `tests/`, `tools/`, `docs/`, `installer/` altına `preload` ya da `extends` yok;
+  sonda gerekiyorsa `if ResourceLoader.exists(yol): load(yol)...`. `tests/check_export_refs.py` artık bunu yakalar.
+- **Paket denemesi:** yayın işi, paketlenmiş oyunda bu beş bölümü de açar (yalnız 1. bölüm yetmiyordu).
