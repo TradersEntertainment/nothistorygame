@@ -54,3 +54,14 @@ Eski `SIKLIK` günlük satırı dörtgenlerin yalnız ilk üçgenini sayıyordu,
 - **Ton ayarı (`_ortam`)**: garajın kendi ortamı `kendi_tonu` işareti alır (yatak odasındaki kalıbın aynısı), ton eşleme AgX olur; pozlama, kontrast ve doygunluk dosyanın başındaki `POZ`, `KONTRAST`, `DOYGUN`. Neden: ışık Blender'da AgX ile kuruldu, oyunun Filmic + ortak renk düzeltmesi gölgeyi açıp sıcakla turkuazı birbirine karıştırıyordu. **Bölüm 1'de sokak da aynı ortamdan görünür:** birleştirmede `sokak`, `ac_a`, `ac_b` karelerine bir kez bakılmalı.
 - **Dönen halkalar ve kol (`KOD_METAL`)**: standart malzeme yerine odanın yansıması + tüp, tezgâh, raf ve çekirdek lambaları.
 - **Lambaların parıltısı**: pişmiş yüzeylerde pirinç, cila ve boya artık lambaları göze göre yansıtır; gücü ve gölgesi pişmiş ışıktan gelir (ek lamba yok).
+
+## Tur 4'ün üçüncü bölümünde eklenenler (23 Aralık, öğleden önce)
+- **SOKAK'a not — kapı üstü saçağı ters yatmış.** `S_cephe` ağının dört üçgeni (x −1,275…1,275 · y 3,12…3,27 · z 1,87…3,05) dışarı değil garajın içine uzanıyor, tavanda kırmızı üçgen olarak görünüyordu. Sokağın 273bd5c8 paketinde de var. Garaj kodu (`_cephe_bak`) odanın hacmine giren `S_cephe` pikselini çizmiyor; sokak düzelttiğinde bu kesim zararsız biçimde boşa çalışır. Asıl düzeltme sokağın modelinde olmalı.
+- **Delikli kepenk:** kapalı kepengin beşinci diliminde üç sıra delik; sokak lambası bunlardan içeri süzülür (`_huzme`: üç toplamalı perde, `yarik_iz`: yerdeki izler). Yalnız `outside = false`.
+- **Söve sacı:** kepenk açıkken ray ile sokağın cephesi arasında kalan ışıksız siyah şerit çelik sacla kaplandı.
+- **`mirror.gd`:** kırık köşede yansıma kayması 0,020 → 0,005, çatlak çizgisi piksel boyuna göre.
+- **Ayak altı lekesi** (`wip/isik36`, `temas_golge.gd`): garajdayken kişinin taban lekesi 0,72 ile çarpılır (`TEMAS`), eşyanınki ve yönlü gövde gölgesi olduğu gibi kalır. Yalnız "Temas" düğümünün malzemesi geçici değişir, garajdan çıkınca geri alınır.
+- **Tezgâhtaki eşyanın gölgesi:** asma lambanın ters yönüne uzanan yumuşak dörtgen (`_golge`), eşyanın çocuğu; eşya alınınca gider.
+- **Priz kıvılcımı** (`_strip_sparks`) bilye yerine uçuş yönünde uzayan, sönen sıcak iz; sayısı ve zamanı değişmedi.
+- **Çekim yöntemi:** resmî kareler `--fixed-fps 60` ve 880 karelik çizimsiz ısınmayla çekiliyor (`kucuk/kare2.sh`). Yazılımsal GL'de tek kare saniyeler sürdüğü için kişinin duruş geçişi yarıda yakalanıyor, ayaklar çapraz görünüyordu. Oyundaki duruş bu değildir: 15 sn'lik ölçümde ayak arası 20–38 cm, hiç çaprazlanmıyor.
+- **Doku atlası:** boru ve torna parçaları kendi şeridiyle açılır (`kit.py: kuv`), görünmeyen büyük yüzler atılır, boş yer en yakın renkle doldurulur. Sıklık (ortanca px/m): makine 354 → 534, sol eşya 353 → 424, sağ eşya 328 → 415, ön duvar 462 → 522.

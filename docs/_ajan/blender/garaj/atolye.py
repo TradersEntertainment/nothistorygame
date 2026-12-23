@@ -507,7 +507,7 @@ def dergi_yigin(p, n, tohum, etk=("dergi0","dergi1","dergi2","dergi3")):
         et(etk[tohum%4],0.200,(0,y+0.0006,0),(-90,q.uniform(-18,18)-90,0),h=0.262)
     return y
 def raflar2():
-    grup("esya_sag"); rn = random.Random(5); RT = kalas("8a5c36",0.58,0.9,0.8,0.55); Z0,Z1 = -1.70,1.32; zc,zu = (Z0+Z1)/2,Z1-Z0; DK = z.boyali("454a50",0.45,1.3)
+    grup("esya_sag"); rn = random.Random(5); RT = kalas("8a5c36",0.58,0.9,0.8,0.55); Z0,Z1 = -1.70,1.32; zc,zu = (Z0+Z1)/2,Z1-Z0; DK = z.boyali("454a50",0.45,0.6)
     for y in (0.86,1.46,2.06):
         for i in range(3): kutu((0.196,0.036,zu+rn.uniform(-.02,.02)),(3.49+i*0.2,y+0.007,zc),RT,(0,0,rn.uniform(-.4,.4)),0.005,seg=3,eksen=2)
         for zz in (-1.64,-0.12,1.26): kutu((0.60,0.040,0.034),(3.69,y-0.031,zz),DK,pah=0.004)
