@@ -1,3 +1,51 @@
+# DEVİR · 23.12.2026 19:31 UTC · DURDURULDU (`DUR.md`); `DEVAM.md` görünene kadar yeni iş yok
+
+**Hedef tutmadı.** Hedef: yedi kişisiz karenin hepsi iki taze kör eleştirmenden de ham ≥ 8. Son kör puan tur 8'in; tur 9 kareleri çekildi ama **kör puan ALMADI**.
+
+## Nerede kaldı
+- **Tur 9 paketi depoda** (`assets/models/g/mekan_b1/garaj/`, 83,6 MB, sınır 85) ve kodu (`garaj_model.gd`, `mirror.gd`) birbirine uyuyor. Kareleri `kare/tur9/`: yüklenmeyen kaynak yok, en çok 363 çizim / 1.931.201 üçgen (açık kapı; sınır 460 / 2,2 M).
+- **Tur 9b yalnız kaynakta, PİŞMEDİ:** `docs/_ajan/blender/garaj/atolye.py` ve `malz2.py` depodaki paketten bir adım ileride. İçinde: raf apliğinin duvar flanşı radyonun üstünde görünür; kilim ince kenarlı, dalgalı, üçer düğümlü püsküllü; açılmış koli döndü ve `hikmet` karesinin sol alt köşesinden çıktı; bir yağ lekesi silindi. Yalnız Blender önizlemesinde bakıldı. Pişirme 1. dakikasında durduruldu, çıktısı yok.
+- Kod: tur 9'da eklenen `yum` (kol sapı) ve `firca` 0,9 (halka yüzü) resmî karelerde var.
+
+## Kör puanlar (A/B, ham)
+| kare | tur 4 | tur 5 | tur 6 | tur 7 | tur 8 | tur 9 |
+|---|---|---|---|---|---|---|
+| oyuncu | 7/7 | 7/7 | 7,5/7,5 | 7,5/7,5 | 7,5/7,5 | bakılmadı |
+| hikmet | 7,5/7,5 | 7/6,5 | 7,5/8 | **8/8** | 7/7,5 (halkalar cansızlaştı) | bakılmadı |
+| sol | 8/8 | 7,5/7,5 | 7,5/7,5 | **8/8** | 7,5/7,5 | bakılmadı |
+| sag | 7/7,5 | 7,5/7,5 | 7/7 | 7/7 | 7,5/7,5 | bakılmadı |
+| panel | 7,5/8 | 8/7 | 7/7,5 | 7,5/7,5 | 7,5/7,5 | bakılmadı |
+| kapi | 7,5/7,5 | 7,5/7 | 7/7 | 7/7,5 | 7,5/7,5 | bakılmadı |
+| kapi_kapali | 7,5/8 | 7,5/7,5 | 7/7 | 7/7 | 7,5/7,5 | bakılmadı |
+
+Her turun eleştirmenleri ayrı; turlar arası ham puan birebir kıyaslanmaz (aynı setteki eski–yeni farkları `elestiri_6/7/8.md`'de).
+
+## Sıradaki üç adım
+0. `git fetch origin wip/garaj-atolye && git merge --no-edit FETCH_HEAD`, sonra ortamı kur (kap silindiyse): Blender 5.3.1 (`/root/is/blender/v/bin/python` bpy'li python), Godot 4.4.1 (`/root/is/gd2/godot`), xvfb.
+   ```
+   G=/home/user/nothistorygame/docs/_ajan/blender
+   mkdir -p /root/is/blender/garaj/out /root/is/k0/pis /root/is/lab /root/is/goz
+   cp $G/agirlikli_bl.py /root/is/blender/; cp -r $G/garaj/. /root/is/blender/garaj/
+   cp $G/garaj/kucuk/{iz.py,paketle6.sh,zincir10.sh,tur6.sh} /root/is/k0/; cp $G/garaj/kucuk/lab_yeniden.sh /root/is/lab/yeniden.sh; cp $G/garaj/kucuk/lab_k.sh /root/is/lab/k.sh
+   tar -xJf $G/garaj/ara_isik.tar.xz -C /root/is/blender/garaj/out     # bütün ağlar + ışıma: ışık yalnız istenen öbekte pişebilsin
+   SOKAK=1 bash $G/garaj/kucuk/kur.sh                                   # küçük Godot projesi /root/is/kucukg
+   ```
+   Yazı tipleri `/root/is/font/` (Caveat, Oswald, Courier Prime, Patrick Hand; Google Fonts) yalnız `baski.py` yeniden çalışacaksa gerekir; `esya_*` ağları pişerken etiketler için bir kez `v/bin/python garaj/baski.py` çalıştırılır.
+1. **Ana oturumun `GOZ_GARAJ_9.md` notu, 2. madde (küre odağın kendisi olsun):** çekirdek beyaza yakın, kısa hâle, halkaların iç yüzünde onun ışığı, arkasındaki duvar ondan sönük. Hiç başlanmadı. Yer: `garaj_model.gd` (küre malzemesi, `yay`, duvar doyma eğrisi). Denemek için `/root/is/lab/yeniden.sh 0`, sonra `/root/is/lab/k.sh '"out":"/root/is/lab/X","boy":[1600,900],"kisisiz":true,"kare":["hikmet","oyuncu"]' 320 2`; bitince `kill $(cat /root/is/lab/pid)`.
+2. **Tur 9b'yi pişir** (~45 dk): `bash /root/is/k0/zincir10.sh` (ağ: esya_sag, esya_sol, zemin; ışık: onlar + duvar_sag). Sonundaki `paketle6.sh` bütün öbeklerin `out/` dosyasını ister; kap silindiyse onun yerine yalnız pişenleri paketle: `cd /root/is/blender; v/bin/python garaj/paket3.py /root/is/k0/paket esya_sag,esya_sol,zemin,duvar_sag` (öbürleri depoda duruyor; bu kısmi yol bu turda DENENMEDİ). Sonra farklı dosyaları depoya kopyala (≤ 85 MB): `D=assets/models/g/mekan_b1/garaj; for f in /root/is/k0/paket/*; do case $f in *.import) ;; *) cmp -s $f $D/$(basename $f) || cp $f $D/;; esac; done`
+3. **Resmî kareler + iki taze kör eleştirmen:** `bash /root/is/k0/tur6.sh /root/is/goz/tur10` (yedi kişisiz kare, ~8 dk) → `kare/tur10/`; tur 8'in aynı kareleriyle karışık 14 karelik etiketsiz set (örnek eşleme `kucuk/k14_ornek.json`, istem `kucuk/kor_istem.txt`, yalnız klasör adı değişir), rapor `kucuk/rapor7.py`. Kural `KARAR_10.md`: sıradaki tur iki eleştirmenin de ilk yazdığı kusurdan başlar.
+
+## Bilinen kusurlar (tur 9 kareleri, kendi bakışım)
+- Küre hâlâ sabun köpüğü gibi, arkasındaki duvar ondan parlak (oyuncu, hikmet, panel). Pirinç halka yer yer mat plastik.
+- hikmet: sol alt köşede açılmış kolinin ucu görünüyor (9b'de giderildi, pişmedi). Kilim levha gibi sert (9b).
+- sag: apliğin kolu radyonun arkasından çıkıyor gibi (9b). Somun kavanozunun yazısı uzaktan zor okunuyor.
+- oyuncu/panel: tavanda hafif lekeli yansıma; makinenin arkasındaki lastikler koyuda birbirine karışıyor.
+- kapi/kapi_kapali: zemin geniş; tek koli yeter, fazlası konmayacak (`GOZ_GARAJ_9.md`).
+- Kişili kareler puanlanmadı; yeni duruş `wip/birlesik44`'te birleşmeyi bekliyor.
+- Duvardaki çerçeve bilerek boş: `GARAJ2.md` öyle istiyor; `GOZ_ODALAR_6.md`'deki "dolsun" cümlesi onunla çelişiyor, karar sahibinin.
+
+---
+
 # GARAJ2 — durum
 
 | UTC | Ne bitti | Eleştirmen (iki puan) | Hâlâ kötü |
@@ -49,3 +97,4 @@
 - 23.12 18:07 UTC · tur 8 puanları (A/B, ham): yedi karenin altısı 7,5/7,5, hikmet 7/7,5. Aynı sette tur 7: oyuncu 6,5/6,5 · sag 5,5/6 · panel 6,5/7 · kapi 6,5/6,5 · kapi_kapali 6,5/6 (bu ikili tur 7'nin eleştirmenlerinden sert): beş kare de ikisinde ≥ 0,5 ilerledi. hikmet geriledi (halkalar cansız: benim pah tavanım) ve yeniden puanlanacak; sol'da fark 0/0.
 - Tur 9 işi (`elestiri_8.md`'deki önemliler): halka yüzüne yönlü fırça parıltısı ve kenar ışığı, pirinç halkanın ek yeri; selfie çubuğunun değdiği küçük kutu kalkacak; aplik kolu yana dönük ve biraz alçak, üst raf arkası kapatılacak; zemindeki koyu şeritler silinecek, ön zemine karton; kepenge ton farkı, göçük, yama; bisikletin kepenge düşen gölgesi; lastik askıları; mantar panoya ışık, duvardaki benekli ışık sınırı; tavandaki koyu çapraz bant.
 - 23.12 18:26 UTC · tur 9, kod: halka yüzünde yönlü fırça parıltısı, kesintisiz pah çizgisi, parlayan perçin; tavandaki koyu bant ve kol sapındaki kırık parıltı gitti. Blender: yan kollu aplik, kapalı raf arkası, küçük koli kalktı, boyalı halka kelepçeleri, yerde açılmış koli (lastik izleri yerine), kepenge yama ve göçük, lastik askıları, büyük kavanoz yazısı, mantar panoya ve aynaya ışık. Pişiyor.
+- 23.12 19:31 UTC · **DUR notu üzerine durduruldu.** Tur 9 paketi (83,6 MB) ve yedi kişisiz kare gönderildi (`kare/tur9/`), kör puan almadı. Tur 9b (flanş, kilim, koli yeri) kaynakta, pişmedi. Devir notu bu dosyanın başında.

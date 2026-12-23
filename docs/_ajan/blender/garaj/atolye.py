@@ -210,17 +210,19 @@ def ortu(w, h, p, mat, yuk, r=(0,0,0), nx=40, ny=26, uv=(0,0,1,1), ad="ortu"):
     bm = bmesh.new(); V = [[bm.verts.new((w*(i/nx-.5),yuk(w*(i/nx-.5),h*(j/ny-.5)),-h*(j/ny-.5))) for i in range(nx+1)] for j in range(ny+1)]; U = {v:(i/nx,j/ny) for j,s in enumerate(V) for i,v in enumerate(s)}
     [bm.faces.new((V[j][i],V[j][i+1],V[j+1][i+1],V[j+1][i])) for j in range(ny) for i in range(nx)]
     kn = [V[0][i] for i in range(nx+1)]+[V[j][nx] for j in range(1,ny+1)]+[V[ny][i] for i in range(nx-1,-1,-1)]+[V[j][0] for j in range(ny-1,0,-1)]; al = []
-    for v in kn: q = bm.verts.new((v.co.x*1.002,0.0005,v.co.z*1.002)); U[q] = U[v]; al.append(q)
+    for v in kn: q = bm.verts.new((v.co.x*1.001,max(0.0004,v.co.y-0.0042),v.co.z*1.001)); U[q] = U[v]; al.append(q)      # ince kenar: yere kadar inen etek kilimi tahta levha gösteriyordu
     [bm.faces.new((kn[i],al[i],al[(i+1)%len(kn)],kn[(i+1)%len(kn)])) for i in range(len(kn))]; bm.verts.index_update(); L = [U[v] for v in bm.verts]
     o = ekle(bm,mat,p,r,eksen=0,ad=ad); a = o.data.attributes.new("resuv",'FLOAT_VECTOR','POINT'); a.data.foreach_set("vector",[c for u,v in L for c in (uv[0]+(uv[2]-uv[0])*u,uv[1]+(uv[3]-uv[1])*v,0.)]); return o
 def kilim():
     """tezgâhın önünde eski kilim: hafif buruşuk, iki ucu saçaklı, 7 mm (çarpışması yok)"""
     grup("esya_sol"); q = random.Random(12)
-    def yuk(x,y): s = x*0.94+y*0.34; return 0.0040+0.008*math.exp(-((s-0.30)/0.030)**2)*max(0.,min(1.,(y+0.10)/0.30))+0.005*math.exp(-((s+0.52)/0.024)**2)*max(0.,min(1.,(0.05-y)/0.25))+0.0012*math.sin(x*9+1)*math.sin(y*11)
+    def yuk(x,y): s = x*0.94+y*0.34; return 0.0040+0.008*math.exp(-((s-0.30)/0.030)**2)*max(0.,min(1.,(y+0.10)/0.30))+0.005*math.exp(-((s+0.52)/0.024)**2)*max(0.,min(1.,(0.05-y)/0.25))+0.0012*math.sin(x*9+1)*math.sin(y*11)+0.0075*max(0.,math.sin(x*8.5+0.9*(1 if y > 0 else -1)))**2*max(0.,(abs(y)-0.24)/0.17)**1.5+1.7*max(0.,(x-0.68)*0.72+(-y-0.41)*0.69+0.165)**2      # kenarları dalgalı, bir köşesi kalkmış
     with ic((-2.20,0,0.60),(0,97,0)):
         ortu(1.36,0.82,(0,0,0),dok("kilim","kilim",0.94,0.0010),yuk,nx=90,ny=40,ad="kilim"); SC = z.duz("a3947a",0.95,kir=0.5)
         for s in (-1,1):
-            for i in range(46): y = -0.400+i*0.0178+q.uniform(-.002,.002); e = q.gauss(0,.0045); u = q.uniform(.032,.052); boru([(s*0.672,0.0046,y),(s*(0.680+u*.45),0.0036,y+e*0.3),(s*(0.680+u),0.0030,y+e)],0.0040,SC,6,True,3)      # bağlanmış püsküller: yere yatık, kalın (tek tel saçak dikenli çizgiye dönüyordu)
+            for i in range(45):
+                y = -0.400+i*0.0181; dm = (i//3)*3*0.0181-0.400+0.0181; u = q.uniform(.034,.058); e = (dm-y)*0.55+q.gauss(0,.0055); yk = yuk(s*0.68,y); b_ = q.gauss(0,.006)      # üçer üçer düğümlü, dağınık püskül
+                boru([(s*0.674,yk-0.0010,y),(s*(0.680+u*.35),max(0.0034,yk*0.62),y+e*0.7),(s*(0.680+u*.7),0.0034+0.0015*(i%3),y+e+b_*0.5),(s*(0.680+u),0.0030,y+e+b_)],0.0033,SC,6,True,3)
 def yer_anahtari():
     """tavanın yanında yerde yatan açık ağızlı anahtar"""
     with ic((1.475,0.0068,1.10),(-90,0,0)):
@@ -498,9 +500,9 @@ def lambalar():
 def aplik(kol, k=1.0, renk="2f7a55", uzun=False, yan=0.):
     """duvar apliği: flanş, kuğu boynu boru, emaye huni, içinde görünen ampul. Yerel: duvar z=0, ağız düzlemi y=0, ampulün ekseni z=kol"""
     EM = z.boyali(renk,0.22,0.8); IC_ = z.isikli("ffcf8e",3.4,"fff0d8"); KL = z.duz("2b2f33",0.36,gur=0.10,kir=0.25); T_ = 0.118*k
-    FY = -0.12 if uzun else T_+0.050      # uzun kol: flanş ağız düzleminin altında (alttan bakınca görünür), boru yukarı kıvrılıp rafın önüne uzanır
+    FY = 0.030 if uzun else T_+0.050      # uzun kol: flanş ağız düzleminin altında (alttan bakınca görünür), boru yukarı kıvrılıp rafın önüne uzanır
     torna([(0,0),(0.050,0),(0.052,0.004),(0.050,0.010),(0.022,0.014),(0.018,0.022),(0,0.022)],(0,FY,0),KL,(90,0,0),36); [vida((math.cos(a)*0.036,FY+math.sin(a)*0.036,0.0105),CEL,0.0055,(90,0,0)) for a in (0.52,2.62,4.71)]
-    boru([(0,FY,0.015),(0,FY+0.008,0.050),(yan*0.03,FY+0.10,0.105),(yan*0.10,0.13,0.17),(yan*0.24,0.235,0.29),(yan*0.42,0.262,0.44),(yan*0.93,0.235,kol-0.055),(yan,T_+0.030,kol)] if uzun else [(0,T_+0.050,0.015),(0,T_+0.056,kol*0.35),(0,T_+0.098,kol*0.62),(0,T_+0.108,kol*0.84),(0,T_+0.074,kol*0.985),(0,T_+0.030,kol)],0.0085,KL,14)
+    boru([(0,FY,0.015),(0,FY+0.004,0.055),(yan*0.03,FY+0.030,0.110),(yan*0.11,0.130,0.19),(yan*0.24,0.220,0.30),(yan*0.42,0.262,0.44),(yan*0.93,0.235,kol-0.055),(yan,T_+0.030,kol)] if uzun else [(0,T_+0.050,0.015),(0,T_+0.056,kol*0.35),(0,T_+0.098,kol*0.62),(0,T_+0.108,kol*0.84),(0,T_+0.074,kol*0.985),(0,T_+0.030,kol)],0.0085,KL,14)
     with ic((yan,0,kol)):
         torna([(p*k,q*k) for p,q in [(0.016,0.142),(0.026,0.138),(0.028,0.112),(0.040,0.104),(0.082,0.072),(0.116,0.022),(0.1225,0.006)]],(0,0,0),EM,n=52); torna([(p*k,q*k) for p,q in [(0.1220,0.0065),(0.1262,0.0060),(0.1285,0.0025),(0.1280,-0.0020),(0.1240,-0.0042),(0.1185,-0.0010)]],(0,0,0),z.duz("23282a",0.55,gur=0.05),n=52)
         torna([(p*k,q*k) for p,q in [(0.119,-0.001),(0.115,0.012),(0.104,0.034),(0.074,0.066),(0.036,0.092),(0,0.096)]],(0,0,0),IC_,n=52,icten=True)
@@ -804,7 +806,7 @@ def zemin_ufak():
 def yer_kartonu():
     """kapı lambasının altına serilmiş, açılmış koli: üç panel, arada kat yeri, uzun kenarlarda yarıklı kanatlar; yağ lekeli, üstünde anahtar"""
     KY = y2.karton_yer(); q = random.Random(12)
-    with ic((-1.80,0,1.98),(0,-22,0)):
+    with ic((-1.80,0,2.03),(0,32,0)):
         x = -0.55
         for w_,t_ in ((0.42,0.5),(0.27,-0.7),(0.41,0.6)):
             kutu((w_-0.003,0.0050,0.40),(x+w_/2,0.0050,0),KY,(0,0,t_),0.0012,1,eksen=0)

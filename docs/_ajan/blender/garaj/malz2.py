@@ -63,7 +63,7 @@ def zemin2():
         ct = m.mat('MULTIPLY', m.ara(m.vor(m.kar(0.16,w,m.n_renk(w,2.6)),0.50,'DISTANCE_TO_EDGE'),0.,0.0026,1.,0.), m.ara(m.gur(w,0.5,3),0.53,0.60)); a = m.kar(m.mat('MULTIPLY',ct,0.7), a, hx("24221f"))
         # yağ lekeleri (yerleri elle): (x, z, yarıçap)
         kay = m.gur(w,2.6,5,0.6); kay2 = m.mat('ADD',m.mat('MULTIPLY',m.gur(w,17.,4,0.62),0.75),m.mat('MULTIPLY',kay,0.25)); yag = 0.
-        for x,z_,r,k in ((1.75,0.95,0.40,.85),(-0.95,1.62,0.15,.45),(2.35,0.10,0.20,.9),(-2.55,1.15,0.24,.7),(0.55,2.15,0.16,.7),(3.15,0.95,0.22,.8),(2.18,-0.62,0.075,.95),(2.30,-0.48,0.040,.95),(2.46,-0.30,0.055,.95),(2.62,-0.20,0.16,.8),(1.98,-0.20,0.035,.9),(1.55,-0.05,0.10,.75),(-2.20,-0.55,0.09,.85),(-1.72,-0.95,0.045,.85),(-1.45,0.35,0.05,.8)):
+        for x,z_,r,k in ((1.75,0.95,0.40,.85),(-0.95,1.62,0.15,.45),(2.35,0.10,0.20,.9),(-2.55,1.15,0.24,.7),(0.55,2.15,0.16,.7),(3.15,0.95,0.22,.8),(2.18,-0.62,0.075,.95),(2.30,-0.48,0.040,.95),(2.62,-0.20,0.16,.8),(1.98,-0.20,0.035,.9),(1.55,-0.05,0.10,.75),(-2.20,-0.55,0.09,.85),(-1.72,-0.95,0.045,.85),(-1.45,0.35,0.05,.8)):
             u_ = m.mat('SQRT', m.mat('ADD', m.mat('POWER',m.mat('SUBTRACT',X,x),2.), m.mat('POWER',m.mat('SUBTRACT',Z,z_),2.))); u_ = m.mat('ADD', m.mat('DIVIDE',u_,r), m.mat('MULTIPLY',m.mat('SUBTRACT',kay if r > 0.13 else kay2,0.5),1.5 if r > 0.13 else 2.6)); yag = m.mat('MAXIMUM', yag, m.mat('MULTIPLY', m.ara(u_,0.62,1.08,1.,0.), k))
         dam = m.mat('MULTIPLY', m.ara(m.vor(w,7.),0.05,0.10,1.,0.), m.ara(m.gur(w,0.7,3),0.55,0.62)); yag = m.mat('MAXIMUM', yag, m.mat('MULTIPLY',dam,0.8)); a = m.kar(m.mat('MULTIPLY',yag,0.58), a, hx("25211c"))
         # (lastik izleri kalktı: kısa, köşeli koyu şerit ne iz ne gölge okunuyordu)
@@ -94,7 +94,7 @@ def karton_yer(h="a9824f"):
     def f(m):
         w = m.dunya; c = hx(h); d = m.ayir(m.loc); dw = m.ayir(w); ol = m.ara(m.mat('PINGPONG',d[0],0.0065),0.0022,0.0050); g = m.gur(w,3.4,6,0.6); g2 = m.gur(w,16.,5,0.62); ince = m.gur(w,120.,3)
         a = m.kar(m.ara(g,0.34,0.70),koyu(c,0.80),acik(c,1.10)); a = m.kar(m.mat('MULTIPLY',ol,0.10),a,koyu(c,0.55)); a = m.kar(m.ara(g2,0.52,0.76,0.,0.34),a,koyu(c,0.52)); a = m.kar(m.mat('MULTIPLY',m.ara(ince,0.55,0.75),0.22),a,koyu(c,0.45)); yg = 0.
-        for x,y_,r in ((-2.02,1.86,0.120),(-1.80,2.08,0.050),(-1.50,1.93,0.040),(-2.24,2.02,0.030),(-1.66,2.16,0.022)):
+        for x,y_,r in ((-2.05,2.13,0.120),(-1.75,2.15,0.050),(-1.53,1.79,0.040),(-2.19,2.35,0.030),(-1.68,1.87,0.022)):
             u_ = m.mat('SQRT',m.mat('ADD',m.mat('POWER',m.mat('SUBTRACT',dw[0],x),2.),m.mat('POWER',m.mat('ADD',dw[1],y_),2.))); u_ = m.mat('ADD',m.mat('DIVIDE',u_,r),m.mat('MULTIPLY',m.mat('SUBTRACT',g2,0.5),1.3)); yg = m.mat('MAXIMUM',yg,m.ara(u_,0.70,1.05,1.,0.))
         a = m.kar(m.mat('MULTIPLY',yg,0.62),a,hx("3a2a18")); a = m.kar(m.mat('MULTIPLY',m.kenar(0.006),0.45),a,acik(c,1.35))
         return m.son(a,m.karf(yg,0.88,0.55),0.,m.mat('ADD',m.mat('MULTIPLY',ol,0.10),m.mat('MULTIPLY',g,1.0)),0.0010,bevel=0.)
