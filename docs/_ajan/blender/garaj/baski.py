@@ -266,6 +266,7 @@ def etiketler():
     # panel tuşları: zemin tuşun kendi rengi
     for i,t in enumerate("1234567890+−×÷="):
         r_,c_ = i//5,i%5; p = Image.new("RGB",(64*S,64*S),[(230,223,201),(230,223,201),(194,58,40),(230,223,201),(217,162,42)][(c_+r_*2)%5]); yazi(ImageDraw.Draw(p),(32*S,31*S),t,yt(OSB,50*S),(246,240,226) if (c_+r_*2)%5 == 2 else (34,32,30)); koy("tus%d" % i,p)
+    p = Image.new("RGB",(420*S,190*S),(222,178,52)); d = ImageDraw.Draw(p); u = S; d.rectangle([0,132*u,420*u,190*u],fill=(150,30,26)); yazi(d,(210*u,66*u),"AKÜ 12 V",yt(OSB,92*u),(28,28,30),"mm",3*u); yazi(d,(210*u,160*u),"+          60 Ah          −",yt(OSB,44*u),(244,234,206)); koy("aku",p)
     im.save(O+"etiket.png"); json.dump(ET,open(O+"etiket.json","w")); print("etiket",kon,len(ET),flush=True)
 def tebesir():
     """yerdeki tebeşir karalaması (beyaz: tebeşir): makinenin yandan taslağı, 1453 – 1977 – 2026 çizgisi, üstünden atlayan oklar, soru işareti. Yazı yok, rakam var: iki dilde aynı."""

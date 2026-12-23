@@ -233,7 +233,7 @@ float egim(vec3 n, vec3 g, vec3 d) { return clamp((max(dot(n, d), 0.0) + 0.3) / 
 		oluk = mix(vec3(1.05, 1.30, 1.22), vec3(0.05, 0.50, 0.40), smoothstep(0.10, 1.0, ke));
 	}
 	ALBEDO = a0;""")
-	k = _yerine(k, "is_l = a * (1.0 - o.b)", "s *= 1.0 / max(1.0, max(max(s.r, s.g), s.b) / mix(yn_tavan.x, yn_tavan.y, smoothstep(-0.2, 0.25, r.z)));\n	is_l = a * (1.0 - o.b)")
+	k = _yerine(k, "smoothstep(0.22, 0.5, kaba))));", "smoothstep(0.22, 0.5, kaba))));\n	s *= 1.0 / max(1.0, max(max(s.r, s.g), s.b) / mix(yn_tavan.x, yn_tavan.y, smoothstep(-0.2, 0.25, r.z)));")      # sokağın yansıması bundan sonra eklenir, sınıra girmez
 	k = _yerine(k, "yansi_guc * (1.0 - 0.5 * kaba) + ", "yansi_guc * (1.0 - 0.5 * kaba) + pr + ")
 	k = _yerine(k, "texture(yayin, UV).rgb * yayin_guc;", "texture(yayin, UV).rgb * oluk * (yayin_guc * (1.0 - ayri * COLOR.r) * (delik > 0.0 ? delik * (0.45 + 0.55 * (1.0 - smoothstep(0.2, 3.0, abs(dn.x - kp.x + 1.1)))) * delik_pay((dn.x - kp.x) / 0.2 + (mod(floor((dn.y - kp.y) / 0.08625), 2.0) < 0.5 ? 0.0 : 0.5), floor((dn.y - kp.y) / 0.08625)) : 1.0));")
 	k = _yerine(k, "(L + dolgu * o.r)", "(L + dolgu * mix(0.5, 1.0, o.r))")      # dar aralıkta (koli–ayna, raf altı) dolgu bütünüyle sönmesin
@@ -452,8 +452,7 @@ static func giydir(g: Garage) -> void:
 	for ad: String in ["zemin", "duvar", "tavan", "duvar_on", "esya_sol", "esya_sag", "afis"]:
 		koy.call(g, ad)
 	mal[0].set_shader_parameter("yer", true)
-	if not g.outside:
-		mal[0].set_shader_parameter("yn_tavan", Vector2(1e3, 0.10))
+	mal[0].set_shader_parameter("yn_tavan", Vector2(1e3, 0.10))
 	mal[3].set_shader_parameter("yn_tavan", Vector2(0.16, 0.16))
 	mal[3].set_shader_parameter("ince_tavan", 0.07)
 	if not g.outside:
