@@ -862,6 +862,8 @@ static func disari(g: Garage) -> void:
 			l.light_cull_mask &= ~KATMAN
 	yagmur(g, kok, Vector3(0, 7.5, 10.4), Vector3(14, 0.8, 6.9), 1800)
 	yagmur_huzme(g)
+	perde_golgesi(kok, Vector3(-3.0, 4.95, 3.035), Vector2(1.38, 1.36), 0.0, Vector2(0.16, 0.24), 0.0)
+	perde_golgesi(kok, Vector3(4.3, 8.25, 17.665), Vector2(1.2, 1.36), 180.0, Vector2(0.10, 0.20), 1.0)
 	var hq := haleler(g, kok)
 	# Geçen araba (Garage._drive_car sürer; yolun üstü -0,14)
 	g._car = Node3D.new()
@@ -940,6 +942,48 @@ static func yagmur(g: Node3D, kok: Node3D, yer: Vector3, kutu: Vector3, adet: in
 	ry.mesh = q
 	ry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.add_child(ry)
+
+
+## Yanan pencerenin perdesine arkadan düşen yumuşak insan gölgesi (yer: camın ortası, boy: pencere boşluğu, taban: gölgenin omuz altı)
+static func perde_golgesi(kok: Node3D, yer: Vector3, boy: Vector2, don: float, kay: Vector2, tip: float) -> void:
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, blend_mul, cull_disabled, depth_draw_never, shadows_disabled;
+uniform vec2 boy;
+uniform vec2 kay;
+uniform float tip;
+float el(vec2 p, vec2 r) { float k = length(p / r); return (k - 1.0) * min(r.x, r.y); }
+float bir(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+void fragment() {
+	vec2 p = (UV - 0.5) * vec2(boy.x, -boy.y) - kay;
+	p.x += 0.012 * sin(TIME * 0.45) * smoothstep(-0.5, 0.2, p.y);
+	float d = el(p - vec2(0.015, 0.0), vec2(0.088, 0.118));                        // baş
+	d = min(d, el(p - vec2(-0.030, 0.052 + 0.03 * tip), vec2(0.098, 0.088)));      // saç
+	d = bir(d, length(max(abs(p - vec2(0.0, -0.14)) - vec2(0.030, 0.06), 0.0)) - 0.018, 0.05);
+	d = bir(d, el(p - vec2(0.0, -0.40), vec2(0.225, 0.205)), 0.07);                // omuz
+	d = bir(d, length(max(abs(p - vec2(0.0, -0.85)) - vec2(0.13, 0.42), 0.0)) - 0.07, 0.06);
+	float g = smoothstep(0.045, -0.030, d);
+	vec2 k = smoothstep(vec2(0.0), vec2(0.03), UV) * smoothstep(vec2(0.0), vec2(0.03), 1.0 - UV);
+	ALBEDO = mix(vec3(1.0), vec3(0.20, 0.17, 0.17), g * k.x * k.y);
+	FOG = vec4(0.0);
+}
+"""
+	var sm := ShaderMaterial.new()
+	sm.shader = sh
+	sm.render_priority = -2
+	sm.set_shader_parameter("boy", boy)
+	sm.set_shader_parameter("kay", kay)
+	sm.set_shader_parameter("tip", tip)
+	var q := QuadMesh.new()
+	q.size = boy
+	q.material = sm
+	var mi := MeshInstance3D.new()
+	mi.name = "PerdeGolgesi"
+	mi.mesh = q
+	mi.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(don)), yer)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 45.0
+	kok.add_child(mi)
 
 
 ## Lambanın ışık konisinde yoğunlaşan ince yağmur: tek çizim, düşüşü gölgelendiricide
