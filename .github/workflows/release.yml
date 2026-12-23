@@ -118,11 +118,11 @@ jobs:
           ./build/linux/GercekTarihBuDegil.x86_64 --headless -- --chapter=1 --autotest > pkg_ch1.log 2>&1 || true
           # 0.99.122-0.99.143: bu beş bölümün betiği paketlenmeyen tests/'i preload ediyordu, bölüm açılmıyordu
           for c in 21 28o 32o 36b 37o; do
-            timeout 600 ./build/linux/GercekTarihBuDegil.x86_64 --headless -- --chapter=$c --autotest > pkg_b$c.log 2>&1 || true
+            timeout 600 ./build/linux/GercekTarihBuDegil.x86_64 --headless -- --chapter=$c --autotest > pkg_ch$c.log 2>&1 || true
           done
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed to instantiate" pkg_boot.log pkg_ch1.log pkg_b*.log; then
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|Failed to instantiate" pkg_boot.log pkg_ch*.log; then
             echo "::error::Paketli oyun ya da bir bölümü açılmıyor (yukarıdaki hatalar)"; exit 1; fi
-          for l in pkg_ch1.log pkg_b*.log; do
+          for l in pkg_ch*.log; do
             grep -q "AUTOTEST PASS" $l || { tail -20 $l; echo "::error::Paketli oyunda bölüm bitmedi: $l"; exit 1; }
           done
           echo "PAKET PASS: açılış hatasız, 1, 21, 28o, 32o, 36b ve 37o tamam"
