@@ -1,4 +1,34 @@
 # B40 durum: SÜRÜYOR
+> **DURAKLATILDI (23 Aralık 19:15 UTC, `DUR.md`).** Dalda `DEVAM.md` görünene kadar yeni iş yok. Sonra önce dalı çek.
+
+## Buradan sürdür
+**Nerede kaldı:** tur 13 bitti ve puanlandı; hedef (sekiz karenin ikisinden de ≥ 8) **tutmadı**, bütünde 8 alan kare yok. Kod `wip/birlesik44` (33add3cd9) ile birleşik. `rapor.md` daha yazılmadı.
+
+| tur 13, bütün / yer | kuyruk | agiz | siper | depo | boydan | kapak | aksam | gece |
+|---|---|---|---|---|---|---|---|---|
+| eleştirmen A | 7,1/7,3 | 7,1/7,1 | 7,3/7,4 | 6,7/7,0 | 6,5/6,7 | 7,1/7,2 | 7,3/7,5 | 6,8/7,1 |
+| eleştirmen B | 7,2/7,5 | 7,8/7,8 | 7,7/7,7 | 7,3/7,6 | 6,8/7,0 | 7,4/7,5 | 7,8/8,0 | 7,0/7,2 |
+
+Çapalar, eski eşler ve kusur listesi: `kor_tur13.md`. Kareler: `kare/tur13/`.
+
+**Sınamalar (birleşik ağaç, tur 13 kodu):**
+| | sonuç |
+|---|---|
+| PARSECHECK | PASS scripts=423 ortak=6 |
+| 20o | PASS, SCRIPT/VIS/ESYA 0, ama **KAVRAMAAUDIT 2** (yeniçeri, iki elle tutulan alet, sağ el, parmak ucu 7,4 ve 9,5 cm; sınır 1 cm). `tests/run_tests.sh` bunu düşürür: **bu haliyle birleştirmeye hazır değil** |
+| 32o | PASS, hepsi 0 |
+| 28o, 37o, 26, 26o, 36b, 20o ikinci kez | **koşulmadı** (tur 11–12 koduyla PASS idi) |
+
+**Sıradaki üç adım:**
+1. **20o'daki iki KAVRAMAAUDIT'i sıfırla.** Aday kişiler `chapter20o.gd`'de `crew[0]` (kepçe) ve `crew[2]` (manivela); ikisi de tur 13'te `rig.bel_egim` aldı (0,42 ve 0,34). Nedenin bu mu yoksa birleşen yeni karakterler mi olduğu **ayrılmadı**: önce iki `bel_egim` satırını kapatıp koş. `bash /root/is/test.sh 20o; tail -1 /root/is/test/ozet.txt; grep -a ^KAVRAMAAUDIT /root/is/test/20o.log`
+2. **Tur 14, eleştirmenlerin ilk yazdıkları:** `boydan` gediği düz siyah leke (`sur_yara_mal` gök payı ve iç moloz); akşam ve gecede surun taşı ve hacmi (`sur_golge_mal`, `_hava`); ova ateşlerine odun ya da kazan, daha küçük alev (`_sur_ates`); Urban'ın çenesi havada (`_falya` yeri); `kuyruk`taki iki yeniçeri kopya gibi (`crew[2]` ile `crew[3]`ün işini değiştir). Demir başlığın çivileri ve deri yama dondurulmuş parçalar: açılıp açılmayacağına ana oturum karar versin. Sonra `bash /root/is/tur.sh /root/is/kare/t67` ve `python3 /root/is/kor5.py /root/is/kare/t67 docs/_kanit_batarya40/kare/tur13`, iki taze kör eleştirmen.
+3. **Kapanış:** `python3 /root/is/butce.py` (yakın mevzi en çok 139 bin üçgen; tur 13'ten sonra ölçülmedi), `bash /root/is/hepsi.sh "20o 28o 32o 37o 20o 26 26o 36b"`, `rapor.md`, bu satır `BİTTİ`.
+
+**Kap silindiyse:** betikler `docs/_ajan/blender/batarya/arac/` (`OKU.md`'si kurulumu anlatır). Godot 4.4.1 `/root/araclar/`da, `bpy 5.3.1` pip ile. Ortak modelleme modülleri (`kit`, `malz`, `tasci`, `esya`, `esya2`, `sus`) mstrbought'taki `devir/blender/{garaj,top,toplar}`dan değiştirilmeden kopyalandı; yara betiği `mstrbought wip/ist3d-p2: devir/ist3d/p2/arac` ister (`P2_ARAC`). Pişirme ara çıktıları (`/root/is/cikti`, 164 MB) gönderilmedi, betiklerle yeniden üretilir: zemin için `cd /root/is/blender/toplar && python3 zemin_katman.py && python3 batarya_zemin.py harita ao toprak ova && python3 bat_paket.py yer`, sonra Godot `--import` (`harita` ile `ao` bu kapta yaklaşık 8 dakika sürdü; zincirin tamamı boş klasörden bu sırayla denenmedi, `bat_paket.py yer` ayrıca `bat_yer_ot.png` ister).
+
+**Bilinen kusurlar:** `kapak` tam turda 573 çizim (sınır 556; tek başına çekilince 554). Yakın mevzi üçgeni bütçenin (60 bin) iki katından fazla, eskiden beri. Urban'a iki elle tutulan sap verilirse sol ön kolu önlükten geçer (bugün 20o'da tek elle tuttuğu için görünmüyor): kol ekibinin işi (`wip/kolel43`, 18:46 satırı). `depo`nun alt kenarındaki kesik nesne oyunun tapa sepeti.
+
+## Günlük
 Kareler 1600×900 JPG. Not sırası: kuyruk · agiz · siper · depo · boydan · kapak · aksam · gece. Eleştirmenler yalnız kareyi görür, sürümü bilmez.
 
 | UTC | ne yapıldı | not | hâlâ kötü |
@@ -37,3 +67,4 @@ Kareler 1600×900 JPG. Not sırası: kuyruk · agiz · siper · depo · boydan �
 | 23 Ara 18:16 | **TUR 12 puanı** (`kare/tur12/`; iki taze kör eleştirmen, sekiz karenin hepsi + tur 11'in üç eşi + üç çapa; bütün/yer). C: kuyruk 7,1/7,3 · agiz 7,6/7,6 · siper 7,7/7,7 · depo 7,3/7,5 · boydan 7,2/7,3 · kapak 7,1/7,4 · aksam 7,5/7,8 · gece 7,5/7,6; eski boydan 6,9 · kapak 7,1 · kuyruk 6,4. D: kuyruk 7,4/7,6 · agiz 7,5/7,5 · siper 7,7/7,7 · depo 7,4/7,6 · boydan 6,9/7,0 · kapak 7,1/7,2 · aksam 7,7/7,9 · gece 7,4/7,4; eski boydan 6,7 · kapak 6,8 · kuyruk 7,0 | Çapalar C 7,9 · 7,3 · 6,7, D 8,1 · 7,6 · 6,4; sıra doğru, kayma farkları 0,4 ve 0,2: iki oturum da sayılır | **Hiçbir kare 8 değil (en yüksek ham 7,7).** İkisinin ortak ilk kusurları: sur inandırmıyor (boyanmış dökülme "yapıştırma"), kişiler işte değil ve ustanın kolu, zemin tek ton. `boydan` +0,3/+0,2, `kapak` 0/+0,3, `kuyruk` +0,7/+0,4: ilerleme eşiğini yalnız `kuyruk` geçti |
 | 23 Ara 18:16 | **GOZ_B40_11 uygulanıyor (tur 13).** Surdaki boyama yaralar silindi, yerine P2'nin yara betiğiyle (`uret_yara.py` `ic()`, kopya çalıştırıldı, mstrbought'a yazılmadı) kurulan **iki gerçek yara**: 1,5 m derin, kırık yanaklı, moloz çekirdekli, dibinde taş yelpazesi (`batarya_yara.py`, `bat_yara.glb`, 6.904 üçgen, tek çizim). Sur kesilmedi: ağ duvarın içinde durur, yalnız deliğin çizgisinden görünür, güneş de o çizgiden süzülür. Bir ince çatlak; kalan yüz sakin. **Kişiler:** kepçeleyen fıçıya eğildi ve iki eliyle tutuyor, manivelacı gülleye yükleniyor, dördüncü topçu tomrukların halatını topluyor | PARSECHECK PASS (419, ortak 6). Çizim `kapak` 551 (sınır 556) | Sekiz karelik çekim sürüyor. `wip/birlesik44` "şeritler çekilebilir" dedi (18:12): çekim bitince birleştirilecek |
 | 23 Ara 18:46 | **`wip/birlesik44` birleştirildi** (a9e245622; PARSECHECK PASS scripts=423 ortak=6). **13b düzeltmeleri** (kare t61–t63): `agiz` kilit dişindeki beyaz patlama için tunç parıltısına yumuşak tavan; gecede sur yolu ateşleri birbirinden ve kulelerden en az 9 m uzak (iki ışık göz gibi duruyordu), ovaya dört küçük siper ateşi; yeni karakter ölçüleriyle halat toplayanın elleri ipten ayrılmıştı, 37o'nun ipçi ölçüleriyle yeniden yerleşti: iki el ipte. **GOZ_B40_12 okundu:** `kuyruk` karesinden büyütülerek bakıldı: Urban'ın sol ön kolu birleşik ağaçta da önlüğün içinden geçiyor (iki el göbeğin önündeki sapta); model yamanmadı, balyoz tek elde ve yanda. Soldaki yeniçerinin kepçesi tur 13'te verilmişti. Sağ zemin: tekerlek izi gülle yatağına uzuyor, yığınla kızak arasına iş yolu ekleniyor (pişiyor). Kol ekibine satır başka dala yazma iznim olmadığı için burada: *`wip/kolel43`: Urban iki elle göbeğin önünde sap tutunca (`give_tool "handspike"`, aim (0,10; 0; 0,54)) sol ön kol önlüğün içinde kalıyor, iki yerden ten rengi çıkıyor; gömleğin güneşteki yüzünde kırmızı kanal piksellerin %60'ında 250 ve üstü (üç kanal birden hiç değil)* | – | Çizim `kapak`: tek başına çekilince 552 → 554, tam turda 570 → 573 (birleşmeden önce → sonra). Tam turda sınır (556) birleşmeden önce de aşılıyordu; koşunun anına göre ovadaki figüran sayısı değişiyor olabilir, ayrıştırılmadı. Yeni Urban duruşu ve zemin daha çekilmedi |
+| 23 Ara 19:15 | **Tur 13 bitti** (`kare/tur13/`, 0d6b11063): balyoz tek elde ve yanda (kol bütün), halatçının iki eli ipte, sağ zeminde tekerlek izi ve iş yolu, surdaki yaranın derinliği duvar yüzünde (önündeki patlamayı örtmüyor), gece ateşleri alev biçimli. İki taze kör eleştirmen: `kor_tur13.md`. **`DUR.md` geldi, iş duraklatıldı.** | A ort. 7,0, B ort. 7,4 | 8 alan yok; 20o'da KAVRAMAAUDIT 2; 28o, 37o, 26, 26o, 36b bu kodla koşulmadı |
