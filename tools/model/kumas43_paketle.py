@@ -224,7 +224,7 @@ def paketle(m, coz, cikti):
     k_[m.F[ucg].ravel()] = True
     # derinlik payı işareti: 0 bacak, 1 ayak, 2 dinlenmede görünmeyen bacak, 3 astar, 4 küçük pay; düğüm 12 bit
     A = K.Ag(m)
-    isr = (d["isr"] if d is not None and "isr" in d else K.isaret(m, A))[A.g]
+    isr = (np.full(A.n, -1) if d is None else d["isr"] if "isr" in d else K.isaret(m, A))[A.g]          # çözümü olmayan modelde ham hâl en iyisidir (isaret_sec)
     kul = np.zeros(len(V), bool); kul[m.F.ravel()] = True
     isr[~kul | (m.C[:, 3] < 0.999)] = -1
     k_ |= isr >= 0

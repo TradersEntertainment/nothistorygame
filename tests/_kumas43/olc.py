@@ -481,6 +481,16 @@ def hazirla(m):
         ust_ = np.zeros(nh); np.maximum.at(ust_, eh, orta[hx, 1])
         hal = hx[((ucu == 0) & ((sol == 0) | (sol == say_)) & (ust_ < yk + 0.12))[eh]]
         kumas[hal] = False; uzuv[hal] = True
+    # Diz altında, bacağa bitişik küçük ada (çizme koncunun sınıfı ayrışmış yarısı, tabanın kemeri): bacaktır, etekle gitmez
+    hx = np.nonzero(bolge & ~uzuv & ~kalca)[0]
+    if len(hx):
+        nh, eh = connected_components(K_[hx][:, hx], directed=False); g_ = kaynak(m.V)[F]
+        ust_ = np.zeros(nh); np.maximum.at(ust_, eh, V0[F[hx]][:, :, 1].max(1)); ucu = np.zeros(nh); np.maximum.at(ucu, eh, en[hx])
+        say_ = np.bincount(eh, minlength=nh); uk = np.zeros(g_.max() + 1, bool); uk[g_[uzuv]] = True
+        komsu_ = np.bincount(eh, uk[g_[hx]].mean(1), nh) / say_
+        diz_ = max(m.kem_yer[y + "Calf"][1] for y in ("L_", "R_")) * m.olcek
+        ada = (ust_ < diz_ + 0.06) & (ucu < 0.15) & (komsu_ > 0.4) & (say_ < 0.25 * say_.max())
+        kumas[hx[ada[eh]]] = False; uzuv[hx[ada[eh]]] = True
     m.duzelen = eski & ~uzuv
     # Sınıfsız dolu yüzler (önlüğün üstü ya da pantolonun kalçası): sınırı daha çok bacakla ortaksa pantolondur, kumaş sayılmaz
     dolu_yuz = gor_dis & ~uzuv & ~kumas & ~esya & ~kalca
@@ -713,8 +723,8 @@ def olc(m, kareler=None, J=None, W=None, V=None, atik=None, yon=YON, cift=False,
         if geri is not None:
             Nn = normal_kare(m, Jk, Wk, k, kd) if geri.ndim == 2 else None
             for i, b in enumerate(B):
-                XX[i, :, 2] += geri_kare(geri[kd], P[:, 1] - m.kok[k][1, 3], Nn, b)
-            Y -= geri_kare(geri[kd] if geri.ndim == 1 else geri[kd] * [1, 0, 1][:geri.shape[1]], P[:, 1] - m.kok[k][1, 3], np.zeros_like(P), B[0]) * np.sin(np.radians(egim))
+                XX[i, :, 2] += geri_kare(geri[kd], P[:, 1], Nn, b)
+            Y -= geri_kare(geri[kd] if geri.ndim == 1 else geri[kd] * [1, 0, 1][:geri.shape[1]], P[:, 1], np.zeros_like(P), B[0]) * np.sin(np.radians(egim))
         cer = np.empty((ny, 4))
         for i in range(ny):
             cer[i, 0] = XX[i, :, 0].min() - .01; cer[i, 1] = XX[i, :, 1].min() - .01
@@ -746,7 +756,7 @@ KALK_EGIM, KALK_EN, KALK_ES = 1.6, 0.35, 0.10     # açık eteklinin kalkan baca
 
 
 def geri_kare(geri, y, N, bak):
-    """derinlik payı bakış doğrultusunda zemine kalan yolun 0,8'ini aşmaz: yürüyenin çizmesi zeminin altına girmez (isik.gd KOSE ile aynı).
+    """derinlik payı bakış doğrultusunda zemine kalan yolun 0,7'sini aşmaz, yere 3 cm'den yakın köşede yoktur: yürüyenin çizmesi zeminin altına girmez (isik.gd KOSE ile aynı).
     geri iki sütunluysa ikincisi astarın payıdır: yalnız yüzü kameradan öteye bakarken (N: kare normali, bak: bakış matrisi);
     üçüncüsü köşenin durma yüksekliği: bunu aşan bacak kalkmış sayılır"""
     a = geri if geri.ndim == 1 else geri[:, 0]
@@ -758,7 +768,7 @@ def geri_kare(geri, y, N, bak):
     if geri.ndim == 2:
         t = np.clip((N @ bak[2]) / 0.3, 0, 1)
         a = a + geri[:, 1] * t * t * (3 - 2 * t)
-    return np.minimum(np.maximum(a, kal), y * 0.8 / max(-bak[2][1], 0.15))
+    return np.minimum(np.maximum(a, kal), np.maximum(y - 0.03, 0) * 0.7 / max(-bak[2][1], 0.15))
 
 
 def normal_kare(m, J, W, k, kd=None):

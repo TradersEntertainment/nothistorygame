@@ -183,10 +183,15 @@ def ciz(m, P, yon, egim=8.0, s=420.0, doku=None, W=None, H=None, x0=None, y0=Non
     bas, fz, ft, fb = katmanlar(X, F, x0, y0, s, W, H)
     im = np.full((W * H, 3), 200.0)
     dolu = np.nonzero(np.diff(bas) > 0)[0]
-    k = bas[dolu]
-    t = ft[k]; b = fb[k]
-    w = np.stack([1 - b.sum(1), b[:, 0], b[:, 1]], 1)
-    alt = (w * Y[F[t]]).sum(1) < 0 if zemin else np.zeros(len(t), bool)
+    k = bas[dolu].copy()
+    while True:         # zeminin altında kalan yüzü zemin örter: üstteki ilk yüz görünür
+        t = ft[k]; b = fb[k]
+        w = np.stack([1 - b.sum(1), b[:, 0], b[:, 1]], 1)
+        alt = (w * Y[F[t]]).sum(1) < 0 if zemin else np.zeros(len(t), bool)
+        ile = alt & (k + 1 < bas[dolu + 1])
+        if not ile.any():
+            break
+        k[ile] += 1
     n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]])
     n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
     isik = 0.62 + 0.38 * np.abs(n[t] @ (-B[2]))

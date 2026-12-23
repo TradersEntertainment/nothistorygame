@@ -211,8 +211,11 @@ static var _pel_par := {}         # ad → {c, boy, r0, yok, prof, nokta} (kumas
 ## Kemikler (iskelet örneğe özgü) ve bağlar (Skin paylaşımlı: model ve ağ başına bir kez kopyalanır). Veri istemiyorsa boş döner.
 static func etek_iskelet(model: Node3D, skel: Skeleton3D, ad: String) -> Array:
 	var im := str(_kat().get(ad, ""))
-	if not acik() or not (im.begins_with("E") or im.begins_with("P")):
+	if not acik() or im == "":
 		return []
+	var yer := {"yer": model.find_children("*", "MeshInstance3D", true, false), "son": 0.0}
+	if not (im.begins_with("E") or im.begins_with("P")):
+		return [yer]
 	var pel := _pelerin_par(ad) if im.begins_with("P") else {}
 	var kem: Array = []
 	for yan in ["L_", "R_"]:
@@ -220,7 +223,7 @@ static func etek_iskelet(model: Node3D, skel: Skeleton3D, ad: String) -> Array:
 		var ca := skel.find_bone(yan + "Calf")
 		var ft := skel.find_bone(yan + "Foot")
 		if th < 0 or ca < 0 or ft < 0:
-			return []
+			return [yer]
 		kem.append([th, ca, ft])
 	var o: Array = []
 	for i in 2:
@@ -274,10 +277,26 @@ static func etek_iskelet(model: Node3D, skel: Skeleton3D, ad: String) -> Array:
 			o[i]["d0"] = (ci.basis.orthonormalized().inverse() * (ayak - ci.origin)).normalized()                  # baldır ekseninin bilek yönü (kemik uzayı)
 			o[i]["boy"] = (ayak - ci.origin).length() / ci.basis.get_scale().y
 	if not (o[0].has("T0") and o[1].has("T0")):
-		return []
+		return [yer]
 	if pk.has("bag"):
 		o.append(pk)
+	o.append(yer)
 	return o
+
+
+## Zeminin ağın köküne göre yüksekliği (yürüyen, oturan, çömelen kişide kök zeminin 6-60 cm altına iner). Derinlik payı zemine yakın köşede
+## olmamalı, yoksa zemin ayakkabının tabanını örter. Kişi başına gölgelendirici değişkeni yok (temas_golge.gd: ~256 ağ sınırı); yükseklik ağın
+## z ekseninin uzunluğuna yazılır (1 m = binde 2; en çok 0,5 mm en farkı), isik.gd KOSE x ile z uzunluğunun oranından okur.
+const YER_K := 0.002
+static func _yer_yaz(e: Dictionary, zemin: float) -> void:
+	for c in e["yer"]:
+		var mi := c as MeshInstance3D
+		var d := snappedf(clampf(zemin - mi.global_position.y, -1.2, 1.2), 0.002)
+		if d == float(e["son"]):
+			return
+		e["son"] = d
+		var b := mi.basis.orthonormalized()
+		mi.basis = b * Basis.from_scale(Vector3(mi.basis.x.length(), mi.basis.y.length(), mi.basis.x.length() * (1.0 + YER_K * d)))
 
 
 static func _pelerin_par(ad: String) -> Dictionary:
@@ -332,6 +351,9 @@ static func etek_guncelle(skel: Skeleton3D, etek: Array, zemin: float) -> bool:
 	var asagi := (g.basis.inverse() * Vector3.DOWN).normalized()
 	var degisti := false
 	for e: Dictionary in etek:
+		if e.has("yer"):
+			_yer_yaz(e, zemin)
+			continue
 		if e.has("pel"):
 			degisti = _pelerin_guncelle(skel, e) or degisti
 			continue

@@ -36,7 +36,7 @@ PAY = (GERI, GERI_AYAK, GERI_GIZLI, GERI_ASTAR, 0.02, olc.GERI_KALKAN, olc.GERI_
 DUR_YITIK = 0.05     # durma duruşunda yüzün görünen alanının en çok bu kadarı payla örtülebilir
 
 
-def isaret(m, A=None, kural="yeni", yitik=DUR_YITIK):
+def isaret(m, A=None, kural="yeni", yitik=DUR_YITIK, butun=True):
     """düğüm başına derinlik işareti (-1 yok): 0 bacak ve ayak yüzü, 1 ayak (0 dururken görüntüyü bozuyorsa), 2 dinlenmede hiç görünmeyen bacak, 3 giysinin dış yüzü (yalnız kameraya
     sırtı dönükken; astar 0), 4 küçük pay. EMNİYET: durma ve konuşmada görüntüyü değiştiren pay küçülür, yine değiştiriyorsa kalkar (yanlışlıkla bacak
     sayılmış kuşak ucu, kürk şerit, etek astarına yakın paça önde kalır). 5: kapalı cüppede (bacak hiç görünmez, yalnız ayakkabı burnu) ayağın ve
@@ -52,12 +52,17 @@ def isaret(m, A=None, kural="yeni", yitik=DUR_YITIK):
         r = np.where(A.bacak & (kural == "eski"), r, np.where(A.astar & (kural == "eski"), 3, -1))
     if kapali(m):
         r = np.where((r >= 0) & (r <= 2), 6, r)
+    if kural != "yok":
+        r[(A.pel > 0.5) & (A.kumas | A.astar) & (A.N[:, 0] > 0.0)] = 0      # pelerinin öne, bacağa bakan iç yüzü bacakla aynı payı alır: bacağın önüne geçmesin
     renk = m._haz[4]
     kar = [i for i, k in enumerate(m.kare) if k[0] in ("dur", "konus")][::4]
     F = A.F
-    # ayakkabının payı bütündür (tabanı yüzünün önüne geçmesin): sınıf ayak ayak düşer
+    # ayağın payı bütündür: taban, çorap, terlik, toka aynı payı alır (yalnız taban geri alınırsa içteki çorap tabanın önüne geçer); sınıf ayak ayak düşer
     sag = A.X[:, 2] > (A.eksen["L_"][0][2] + A.eksen["R_"][0][2]) * 0.5
-    ayaklar = [A.ayak & sag, A.ayak & ~sag] if not A.yerde else []
+    ab = ayak_butun(A) if butun else A.ayak
+    ayaklar = [ab & sag, ab & ~sag] if not A.yerde else []
+    if ayaklar and butun and kural != "yok":
+        r[ab] = 0
     for tur in range(5):
         g = pay_koy(r)[A.g]
         gor = np.zeros(len(F)); yit = np.zeros(len(F))
@@ -69,7 +74,7 @@ def isaret(m, A=None, kural="yeni", yitik=DUR_YITIK):
                     x0, y0 = X[:, 0].min(), X[:, 1].min()
                     w = int(np.ptp(X[:, 0]) * 160) + 2; h = int(np.ptp(X[:, 1]) * 160) + 2
                     a = _ust(X, m.F, x0, y0, w, h)
-                    X[:, 2] += olc.geri_kare(g, P[:, 1] - m.kok[k][1, 3], N, B)
+                    X[:, 2] += olc.geri_kare(g, P[:, 1], N, B)
                     b = _ust(X, m.F, x0, y0, w, h)
                     q = a >= 0
                     gor += np.bincount(a[q], minlength=len(F))
@@ -85,7 +90,7 @@ def isaret(m, A=None, kural="yeni", yitik=DUR_YITIK):
                 kot[q] = (r[q] >= 0) & (d[q].sum() > yitik * t[q].sum()) & (d[q].sum() > 240 * yitik)
         if not kot.any():
             break
-        r = np.where(kot, np.where(A.astar & (r == 0), 3, np.where((r == 3) | A.astar, -1, np.where(r == 6, 5, np.where(r == 5, 1, np.where((r == 0) & A.ayak & (tur < 3), 1, np.where((r == 4) | (r == 1) | (tur >= 2), -1, 4)))))), r)
+        r = np.where(kot, np.where(A.astar & (r == 0), 3, np.where((r == 3) | A.astar, -1, np.where(r == 6, 5, np.where(r == 5, 1, np.where((r == 0) & ab & (tur < 3), 1, np.where((r == 4) | (r == 1) | (tur >= 2), -1, 4)))))), r)
     if m.ad in KALKAN_MODEL and kural != "yok":
         r = kalkan(m, A, r)
     A._isr = r
@@ -130,7 +135,7 @@ def kopru(m, A):
                     B = olc.bakis(y, eg); X = P @ B.T
                     x0, y0 = X[:, 0].min(), X[:, 1].min()
                     w = int(np.ptp(X[:, 0]) * 160) + 2; h = int(np.ptp(X[:, 1]) * 160) + 2
-                    X[:, 2] += olc.geri_kare(g, P[:, 1] - m.kok[k][1, 3], N, B)
+                    X[:, 2] += olc.geri_kare(g, P[:, 1], N, B)
                     a = _ust(X, m.F, x0, y0, w, h); c = _ust(X, Fk, x0, y0, w, h)
                     d = (a != c) & (a >= 0); d[d] = (c[d] < 0) | (np.linalg.norm(renk[a[d]] - renk[c[d]], axis=1) > olc.RENK_ESIK)
                     fark += np.bincount(a[d], minlength=len(F)); nb += 1
@@ -162,7 +167,7 @@ def ayak_ici(m, A):
         for eg in (0.0, 15.0):
             for y in np.arange(12) * 30.0:
                 B = olc.bakis(y, eg); X = P @ B.T; x0, y0 = X[:, 0].min(), X[:, 1].min()
-                X[:, 2] += olc.geri_kare(g, P[:, 1] - m.kok[k][1, 3], N, B)
+                X[:, 2] += olc.geri_kare(g, P[:, 1], N, B)
                 a = _ust(X, F, x0, y0, int(np.ptp(X[:, 0]) * 160) + 2, int(np.ptp(X[:, 1]) * 160) + 2)
                 say += np.bincount(a[a >= 0], minlength=len(F)); nb += 1
     gor = b & (say / nb > AYAK_GOR)
@@ -181,9 +186,60 @@ def uzama(m, c):
     return r
 
 
-def _ust(X, F, x0, y0, w, h):
+def ayak_butun(A):
+    """ayağın bütünü: ayak sınıfı ile bilekten aşağıdaki bacak yüzü"""
+    return A.ayak | (A.bacak & (A.X[:, 1] < A.bilek + 0.03))
+
+
+def ic_sira(m, A, e, r, kareler, s=135.0):
+    """derinlik payının bacağın KENDİ içinde sırayı bozduğu alan (kare başına en kötü yön, silüetin %'si): içteki çorap tabanın önüne geçmesin"""
+    g = pay_koy(r)[A.g]; renk = m._haz[4]; bc = A.bacak[A.F].sum(1) >= 2; F = m.F[~e["atik"]]; no = np.nonzero(~e["atik"])[0]; c = []
+    for k in kareler:
+        P = olc.deri(e["V"], e["J"], e["W"].astype(float), m.MW[k]); N = olc.normal_kare(m, e["J"], e["W"], k); en = 0.0
+        for eg in (0.0, 15.0):
+            for y in np.arange(8) * 45.0:
+                B = olc.bakis(y, eg); X = P @ B.T; x0, y0 = X[:, 0].min(), X[:, 1].min()
+                w = int(np.ptp(X[:, 0]) * s) + 2; h = int(np.ptp(X[:, 1]) * s) + 2
+                a = _ust(X, F, x0, y0, w, h, s); X[:, 2] += olc.geri_kare(g, P[:, 1], N, B); b = _ust(X, F, x0, y0, w, h, s)
+                q = (a >= 0) & (a != b); i, j = no[a[q]], no[b[q]]
+                z = bc[i] & bc[j]; z[z] = np.linalg.norm(renk[i[z]] - renk[j[z]], axis=1) > olc.RENK_ESIK
+                en = max(en, 100.0 * z.sum() / max((a >= 0).sum(), 1))
+        c.append(en)
+    return np.array(c)
+
+
+DIK = ("dur", "konus", "kalkis", "yuru", "yuru_hizli", "kos", "durus")
+
+
+def yirtik(m, A, e, kareler, s=135.0):
+    """atılan yüzlerin açtığı, görünen kenarlar (kare başına en kötü yön; 1 cm enli şerit gibi, silüetin %'si). Etek ucunun kendi çizgisi sayılmaz"""
+    F = A.F; at = e["atik"]; r = np.zeros(len(kareler))
+    if not at.any():
+        return r
+    k_ = np.sort(np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), axis=1); yuz = np.tile(np.arange(len(F)), 3)
+    an = k_[:, 0].astype(np.int64) * A.n + k_[:, 1]; ac = np.unique(an[at[yuz]])
+    dis = A.kumas[F].all(1) & (np.abs(m._haz[1][:, 1]) < 0.6) & ~m.gizli          # dış kumaşın kenarı: etek ucu
+    q = ~at[yuz] & np.isin(an, ac) & ~dis[yuz]
+    if not q.any():
+        return r
+    ilk = np.zeros(A.n, int); ilk[A.g[::-1]] = np.arange(len(A.g))[::-1]
+    _, i = np.unique(an[q], return_index=True); a, b = ilk[k_[q][i]].T; Fk = m.F[~at]
+    for j, k in enumerate(kareler):
+        P = olc.deri(e["V"], e["J"], e["W"].astype(float), m.MW[k])
+        for y in np.arange(8) * 45.0:
+            X = P @ olc.bakis(y, 12.0).T; x0, y0 = X[:, 0].min(), X[:, 1].min(); w = int(np.ptp(X[:, 0]) * s) + 2; h = int(np.ptp(X[:, 1]) * s) + 2
+            bas, fz, ft, fb = olc.katmanlar(X, Fk, x0, y0, s, w, h); z = np.full(w * h, 1e9); do = np.nonzero(np.diff(bas) > 0)[0]; z[do] = fz[bas[do]]
+            say = 0.0
+            for t in (0.2, 0.5, 0.8):
+                O = X[a] * (1 - t) + X[b] * t; pk = ((O[:, 1] - y0) * s).astype(int) * w + ((O[:, 0] - x0) * s).astype(int)
+                say += (np.hypot(*(X[a] - X[b])[:, :2].T) * (O[:, 2] < z[np.clip(pk, 0, w * h - 1)] + 0.012)).sum() / 3
+            r[j] = max(r[j], 100.0 * say * 0.01 / max(len(do) / s ** 2, 1e-6))
+    return r
+
+
+def _ust(X, F, x0, y0, w, h, s=160.0):
     """piksel başına en yakın üçgen (-1 boş)"""
-    bas, fz, ft, fb = olc.katmanlar(X, F, x0, y0, 160.0, w, h)
+    bas, fz, ft, fb = olc.katmanlar(X, F, x0, y0, s, w, h)
     r = np.full(w * h, -1, np.int64); d = np.nonzero(np.diff(bas) > 0)[0]; r[d] = ft[bas[d]]
     return r
 
@@ -289,7 +345,7 @@ def pay_oku(m, A, d):
     return bacak_payi(m, A)
 
 
-KURALLAR = (("yeni", 0.05, 0), ("yeni", 0.015, 1), ("eski", 0.05, 1), ("yok", 0.0, 0))      # (kural, durma sınırı, ham ağda da denensin)
+KURALLAR = (("yeni", 0.05, 0, 1), ("yeni", 0.05, 0, 0), ("yeni", 0.015, 1, 1), ("eski", 0.05, 1, 1), ("eski", 0.05, 0, 0), ("yok", 0.0, 0, 1))      # (kural, durma sınırı, ham ağda da denensin, ayağın payı bütün)
 
 
 def isaret_sec(dz, ck, ad):
@@ -297,25 +353,41 @@ def isaret_sec(dz, ck, ad):
     m = olc.yukle(dz, ad); A = Ag(m); y = os.path.join(ck, ad + ".npz")
     d = dict(np.load(y)) if os.path.exists(y) else dict(J=m.J, W=m.W.astype(np.float32), V=m.V, atik=np.zeros(len(m.F), bool))
     ham = dict(J=m.J, W=m.W.astype(np.float32), V=m.V, atik=np.zeros(len(m.F), bool))
-    ks = range(1, len(m.kare), 2); t = puan(m, A, olc.olc(m, ks, s=170.0), m.J, m.W, m.V); en = None; dok = []
-    for kural, yit, hm in KURALLAR:
+    d["atik"] = d["atik"] & ~taban_yuzu(m, A)
+    q = (A.bacak & ~A.gizli_bacak)[A.g]          # görünen bacak hiç değişmez (çözümden sonra bacak sayılan ada da ham hâline döner)
+    d["J"] = np.where(q[:, None], m.J, d["J"]); d["W"] = np.where(q[:, None], m.W, d["W"]).astype(np.float32); d["V"] = np.where(q[:, None], m.V, d["V"])
+    d["atik"] = d["atik"] & ~(m.uzuv & q[m.F].all(1))
+    ks = range(1, len(m.kare), 3); t = puan(m, A, olc.olc(m, ks, s=135.0), m.J, m.W, m.V); en = None; dok = []
+    for kural, yit, hm, bt in KURALLAR:
         if hasattr(A, "_isr"):
             del A._isr
-        r = isaret(m, A, kural, yit)
+        r = isaret(m, A, kural, yit, bool(bt))
         for ag, e in (("çözüm", d), ("ham", ham)):
             if ag == "ham" and (not hm or not os.path.exists(y) or m.ad in olc.PELERIN):
                 continue
-            o = olc.olc(m, ks, e["J"], e["W"], V=e["V"], atik=e["atik"], geri=pay_koy(r)[A.g], s=170.0)
-            p = puan(m, A, o, e["J"], e["W"], e["V"], t); dok.append(p)
+            o = olc.olc(m, ks, e["J"], e["W"], V=e["V"], atik=e["atik"], geri=pay_koy(r)[A.g], s=135.0)
+            p = puan(m, A, o, e["J"], e["W"], e["V"], t); p["ic_sira"] = float(ic_sira(m, A, e, r, ks[::4]).mean()); p["puan"] += 2.0 * p["ic_sira"]; dok.append(p)
             if en is None or p["puan"] < en[0] - 0.01:
-                en = (p["puan"], r, kural, yit, o, p, ag)
+                en = (p["puan"], r, kural + ("" if bt else "-taban"), yit, o, p, ag)
+    # atılan iç yüz: çözümdeki gibi / etek kapağı yerinde / hiçbiri. Ağırlıklar düzelince çoğu modelde atmaya gerek kalmaz; oturuşta kapağın yeri boş kalmaz
+    if en[6] == "çözüm" and d["atik"].any():
+        dik = np.array([m.kare[k][0] in DIK for k in ks]); say = []
+        for an, at in (("hepsi", d["atik"]), ("kapaklı", d["atik"] & ~A.kapak), ("atılan yok", np.zeros(len(m.F), bool))):
+            e = dict(d, atik=at); o = olc.olc(m, ks, e["J"], e["W"], V=e["V"], atik=at, geri=pay_koy(en[1])[A.g], s=135.0); p = puan(m, A, o, e["J"], e["W"], e["V"], t)
+            p["ic_sira"] = float(ic_sira(m, A, e, en[1], ks[::4]).mean()); ic = o["I"].mean(1) / o["S"] * 100
+            p["yirtik"] = float(yirtik(m, A, e, ks[::2]).mean()); p["puan"] += 2.0 * p["ic_sira"] + 0.35 * float((p["w"] * dik) @ ic) + 1.5 * p["yirtik"]; say.append((p["puan"], an, at, o, p))
+        sec = say[-1]
+        for q in say[1::-1]:
+            if q[0] < sec[0] - 0.02:
+                sec = q
+        d["atik"] = sec[2]; en = (en[0], en[1], en[2] + " " + sec[1], en[3], sec[3], sec[4], en[6]); dok += [q[4] for q in say]
     if t["puan"] < en[0] + 0.01 and m.ad not in olc.PELERIN:
         if os.path.exists(y):
             os.remove(y)
         return "%-18s HAM puan %.3f (en iyi %s %s %.3f)" % (ad, t["puan"], en[6], en[2], en[0])
     d = dict(ham if en[6] == "ham" else d); d["isr"] = en[1]; d["kural"] = "%s %s %.3f" % (en[6], en[2], en[3]); np.savez_compressed(y, **d)
     json.dump(olc.ozet(m, en[4]), open(os.path.join(ck, ad + ".json"), "w"))
-    return "%-18s %s %s %.3f puan ham %.3f > %.3f | %s | %s" % (ad, en[6], en[2], en[3], t["puan"], en[0], " ".join("%.2f(%.2f)" % (p["puan"], p["geri"]) for p in dok),
+    return "%-18s %s %s %.3f puan ham %.3f > %.3f | %s | %s" % (ad, en[6], en[2], en[3], t["puan"], en[0], " ".join("%.2f(%.2f,%.2f%s)" % (p["puan"], p["geri"], p["ic_sira"], ",y%.2f" % p["yirtik"] if "yirtik" in p else "") for p in dok),
         " ".join("%s=%.2f>%.2f" % (h, t["har"][h], v) for h, v in en[5]["har"].items() if max(v, t["har"][h]) > 0.05))
 
 
@@ -615,6 +687,14 @@ class Cozum:
         return olc.olc(self.m, kareler, self.J, self.W, V=self.V, atik=self.atik, geri=self.geri, **k)
 
 
+def taban_yuzu(m, A):
+    """açık eteklinin ayak kemiğine bağlı, bilekten aşağıdaki yüzleri: yerde görünmeyen taban, ayak kalkınca görünür (terlik delinmesin)"""
+    if A.yerde:
+        return np.zeros(len(m.F), bool)
+    ay = m.yogun()[:, [i for i, q in enumerate(m.kemik) if "Foot" in q or "Toe" in q]].sum(1)[m.F].mean(1)
+    return ((ay > 0.5) | (A.uc > A.bilek + 0.08)) & (m.orta0[:, 1] < A.bilek + 0.03)       # etek ucu bilekten yukarıdaysa bilekten aşağısı hep ayaktır
+
+
 def ele(m, c, kotu, iyi, bos):
     """atılacak iç yüzler. Dinlenmede hiçbir yönden görünmeyen üçgen; oyun pozlarında delerek göründüğü alan, atılınca açılacak zararı aşıyorsa
     atılır. Zarar: bacak yüzünde bacağın yerinde görünmesi (paça yarım boruya dönmesin), öbürlerinde (astar kıvrımı, giysiyle pantolonu
@@ -622,6 +702,7 @@ def ele(m, c, kotu, iyi, bos):
     snf = m._haz[3]
     g = m.gizli & m.bolge & ~c.A.ayak[c.A.F].any(1)
     g &= ~(c.A.bacak[c.A.F].all(1) & (m.orta0[:, 1] < c.A.bilek + 0.06))      # ayakkabı ve bilek bütün kalır: delinen topuk halka gibi görünür
+    g &= ~taban_yuzu(m, c.A)
     bac = (snf & 64) > 0
     return g & (kotu > 0) & np.where(bac, kotu > 1.5 * iyi, kotu > 0.5 * bos)
 
