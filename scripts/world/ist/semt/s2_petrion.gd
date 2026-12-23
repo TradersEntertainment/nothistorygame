@@ -34,10 +34,11 @@ static var _k := {}
 static var _ev := {}
 
 
-static func kaynak(ad: String) -> Kaynak:
-	if _k.has(ad):
-		return _k[ad]
-	var a := Kit.ag(ad, 0).surface_get_arrays(0)
+static func kaynak(ad: String, kad := 0) -> Kaynak:
+	var an := ad if kad == 0 else "%s|%d" % [ad, kad]
+	if _k.has(an):
+		return _k[an]
+	var a := Kit.ag(ad, kad).surface_get_arrays(0)
 	var k := Kaynak.new()
 	k.V = a[Mesh.ARRAY_VERTEX]
 	k.N = a[Mesh.ARRAY_NORMAL]
@@ -88,7 +89,7 @@ static func kaynak(ad: String) -> Kaynak:
 			g[1] = (g[1] as Vector3).max(v)
 		g[4].append(t)
 	k.par = ob.values()
-	_k[ad] = k
+	_k[an] = k
 	return k
 
 
@@ -148,6 +149,41 @@ class Or:
 						I.append(e - 1)
 				else:
 					_kes(k, i0, i1, i2, a2, b2, M, nb, ek)
+
+	## Kırık tepeli dilim. M eksene koşut (olc), D son dönüşüm; tepe(x) → M uzayında y. Küçük bileşen (taş, tuğla) ortası tepeyi aşarsa düşer,
+	## büyük bileşen (harç yüzü, silme) `adim` enli şeritlerle kesilir
+	func yikik(k: Kaynak, a: Vector3, b: Vector3, M: Transform3D, D: Transform3D, tepe: Callable, adim := 0.4, o := {}) -> void:
+		var at0: Callable = o.get("at", Callable())
+		var iri := func(lo: Vector3, hi: Vector3) -> bool: return hi.x - lo.x > 1.3 or hi.y - lo.y > 1.3
+		var pay := Vector3(float(o.get("dis", 0.0)), 0, 0)              # komşu dilime geçen diş taşları kesilmez
+		al(k, a - pay, b + pay, D * M, o.merged({"at": func(lo: Vector3, hi: Vector3, kat: int, p: int) -> bool:
+			if iri.call(lo, hi) or (at0.is_valid() and at0.call(lo, hi, kat, p)):
+				return true
+			var q := M * ((lo + hi) * 0.5)
+			return q.y > float(tepe.call(q.x))}, true))
+		var n := maxi(1, roundi((b.x - a.x) * absf(M.basis.x.x) / adim))
+		for i in n:
+			var x0 := lerpf(a.x, b.x, float(i) / n)
+			var x1 := lerpf(a.x, b.x, float(i + 1) / n)
+			var y := (float(tepe.call((M * Vector3((x0 + x1) * 0.5, 0, 0)).x)) - M.origin.y) / M.basis.y.y
+			if y <= a.y + 0.02:
+				continue
+			al(k, Vector3(x0 - DERZ, a.y, a.z), Vector3(x1 + DERZ, minf(b.y, y), b.z), D * M, o.merged({"at": func(lo: Vector3, hi: Vector3, kat: int, p: int) -> bool:
+				return not iri.call(lo, hi) or (at0.is_valid() and at0.call(lo, hi, kat, p))}, true))
+
+	## İs ve yosun: her köşenin paleti ve nemi yerine göre yeniden yazılır. f(konum) → is payı 0–1 (0,3 altı değişmez); nem(konum) → 0–1
+	func boya_yer(bas: int, f := Callable(), nem := Callable()) -> void:
+		for i in range(bas, V.size()):
+			var q := int(K[i] + 0.5)
+			if f.is_valid():
+				var s := float(f.call(V[i]))
+				if s > 0.3:
+					var yeni := 16 if s < 0.5 else (43 if s < 0.8 else 34)
+					q = (q & ~(127 << 5)) | (yeni << 5)
+					C[i].b = maxf(C[i].b, minf(1.0, s * 0.7))
+			if nem.is_valid():
+				q = (q & ~(63 << 12)) | (maxi((q >> 12) & 63, clampi(int(63.0 * float(nem.call(V[i]))), 0, 63)) << 12)
+			K[i] = float(q)
 
 	func _nokta(p: Vector3, n: Vector3, c: Color, u: Vector2, u2: Vector2, kd: float) -> int:
 		V.append(p)
@@ -223,7 +259,9 @@ const KS := 1.08                 # kapının en ölçeği
 
 static func _dayak(f: float) -> Callable:          # saçak dayağı, kiriş ucu, tente, tezgâh: cepheden taşan
 	return func(lo: Vector3, hi: Vector3, kat: int, _p: int) -> bool:
-		return hi.z > f + 0.2 or (kat == 15 and lo.y > 1.0 and hi.z > f + 0.02) or (kat in [6, 18, 22] and hi.z > f + 0.05) or (kat < 5 and hi.z > f + 0.06 and lo.y > 1.9)
+		if kat == 12 and hi.y - lo.y > 1.5:           # duvar boyu sıva: saçak altına da döner, dilim zaten keser
+			return false
+		return hi.z > f + 0.2 or (hi.x - lo.x > 1.6 and hi.y - lo.y < 0.07 and kat != 15 and lo.y > 1.0) or (kat == 15 and lo.y > 1.0 and hi.z > f + 0.02) or (kat in [6, 18, 22] and hi.z > f + 0.05) or (kat < 5 and hi.z > f + 0.06 and lo.y > 1.9)
 
 
 ## Kapı kanadının tahtaları, menteşesi ve halkası
@@ -313,7 +351,7 @@ static func ust(o: Or, ad: String, H: float, cumba := 0.0, pal := 0, kirik := fa
 			kepenk(o, q.x, q.y, sx, sy, cumba, pal)
 	if cumba > 0.05:                                  # taşan katın dayakları, kiriş uçları, tavan tahtası
 		o.al(k, Vector3(-X, 2.0, f - 0.76), Vector3(X, 3.02, f + 0.12), olc(Vector3(sx, 1, cumba / 0.7), Vector3(0, 0, f - 0.7), Vector3.ZERO),
-			{"butun": true, "at": func(lo: Vector3, hi: Vector3, kat: int, _pl: int) -> bool: return not (kat in [14, 15] or (kat < 5 and hi.z > f - 0.63)) or hi.z < f - 0.62 or lo.z < f - 0.8 or lo.y < 2.1 or (hi.x - lo.x > 1.5 and lo.y < 2.8)})
+			{"butun": true, "at": func(lo: Vector3, hi: Vector3, kat: int, _pl: int) -> bool: return not (kat in [14, 15] or (kat < 5 and hi.z > f - 0.63)) or hi.z < f - 0.62 or lo.z < f - 0.8 or lo.y < 2.1 or (hi.x - lo.x > 1.5 and lo.y < 2.8) or (kat >= 14 and hi.y < 2.6)})
 
 
 ## Zemin katın yan ve arka duvarı
@@ -355,6 +393,18 @@ static func kiris(o: Or, a: Vector3, b: Vector3, yatay := false) -> void:
 	else:
 		M = olc(d / bo, lo, a)
 	o.al(k, lo - Vector3.ONE * 0.03, lo + bo + Vector3.ONE * 0.03, M, {"butun": true, "at": func(l: Vector3, h: Vector3, kat: int, _p: int) -> bool: return kat != 15 or h.y - l.y < 2.0})
+
+
+## Doğrultusu serbest kiriş (yanık hatıl, sırık, sehpa ayağı): P'den Q'ya, kesiti kal × kal
+static func cubuk(o: Or, P: Vector3, Q: Vector3, kal := 0.14, pal := 0) -> void:
+	var k := kaynak("ev_44_sira")
+	var lo := Vector3(-1.86, 3.16, 5.66)
+	var bo := Vector3(0.15, 2.36, 0.09)
+	var Y := (Q - P).normalized()
+	var X := (Vector3.UP.cross(Y) if absf(Y.y) < 0.9 else Vector3.RIGHT.cross(Y)).normalized()
+	var M := Transform3D(Basis(X * kal / bo.x, Y * P.distance_to(Q) / bo.y, X.cross(Y) * kal / bo.z), Vector3.ZERO)
+	M.origin = P - M.basis * (lo + Vector3(bo.x * 0.5, 0, bo.z * 0.5))
+	o.al(k, lo - Vector3.ONE * 0.03, lo + bo + Vector3.ONE * 0.03, M, {"butun": true, "boya": {0: pal} if pal > 0 else {}, "at": func(l: Vector3, h: Vector3, kat: int, _p: int) -> bool: return kat != 15 or h.y - l.y < 2.0})
 
 
 ## Tahta kaplama (kapı tahtaları): M düzleminde en × boy (x en, y boy), sıra sıra

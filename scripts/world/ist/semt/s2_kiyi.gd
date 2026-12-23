@@ -6,7 +6,8 @@ extends RefCounted
 ##   const Kiyi := preload("res://scripts/world/ist/semt/s2_kiyi.gd")
 ##   Kiyi.hazirla()                      kur()'un ilk satırı; ikinci çağrı bedava
 const Kit := preload("res://scripts/world/ist/semt/semt_kit.gd")
-const SURUM := 1
+const Bayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
+const SURUM := 3
 ## Kaynak parçalar: kullanan semtin PARCA listesine eklenir (eksikse semt eski hâliyle kalır)
 const KAYNAK := ["galata_yuk_a", "galata_yuk_b", "galata_rihtim_yuk", "zincir_12m", "uskudar_cekek"]
 
@@ -40,7 +41,101 @@ static func hazirla() -> void:
 	_amalfi()
 	_pisa()
 	_venedik()
+	_direk()
+	_iskele()
 	print("S2KIYI parca hazır ms=%d" % (Time.get_ticks_msec() - t0))
+
+
+# ================================================================ yer yardımcıları
+
+## P17'nin Haliç yapıları: gövde [x0, z0, x1, z1, boy] (cephe −z; kilisede ilk kutu nef) ve dış merdiven [x0, z, x1, en, boy] (x0'dan x1'e çıkar)
+const P17 := {
+	"venedik_evi_a": {"g": [[-7.1, -6.1, 7.1, 6.1, 13.0]]}, "venedik_evi_b": {"g": [[-4.6, -4.1, 4.6, 4.1, 9.6]]},
+	"venedik_fondaco": {"g": [[-9.0, -3.0, 9.0, 3.0, 5.8]], "m": [14.1, 0.0, 9.0, 1.8, 4.8]},
+	"akindynos": {"g": [[-5.6, -10.0, 5.6, 9.8, 10.5], [-9.5, -9.5, -5.5, -5.5, 22.0], [-9.0, -3.0, 9.0, 3.0, 9.0]], "m": [15.7, 8.6, 5.6, 1.8, 9.0]},
+	"pisa_kilisesi": {"g": [[-4.0, -7.0, 4.0, 7.0, 8.6], [4.0, -6.6, 7.2, -3.4, 13.0]], "m": [-11.5, 2.0, -4.0, 1.8, 7.0]},
+	"amalfi_sapeli": {"g": [[-4.0, -5.0, 4.0, 5.0, 7.4]], "m": [-11.0, 2.0, -4.2, 1.8, 6.4]},
+	"koy_stavros": {"g": [[-3.6, -5.5, 3.6, 7.5, 7.0]]}, "koy_phokas": {"g": [[-3.7, -7.4, 3.7, 7.4, 6.0], [-8.9, -2.4, -3.7, 4.4, 4.0]]}}
+
+
+## P17 yapısı: cephesi `bak` yönüne (0 güney, 90 doğu, 180 kuzey, 270 batı); eşik cephe önünün en yüksek toprağında, altı taş temel.
+## o: kati (gövde ve merdiven çarpışması; eski görünmez kutusu olmayan yerde) · y · dy · ton
+static func p17(d: RefCounted, parca: String, x: float, z: float, bak: float, o := {}) -> float:
+	var t: Dictionary = P17[parca]
+	var g: Array = t["g"][0]
+	var b := Basis(Vector3.UP, deg_to_rad(bak + 180.0))
+	var y := -INF
+	for i in 5:
+		var w := b * Vector3(lerpf(g[0], g[2], i / 4.0), 0, float(g[1]) - 0.4)
+		y = maxf(y, d.h(x + w.x, z + w.z))
+	y = float(o.get("y", y + 0.02 + float(o.get("dy", 0.0))))
+	d.koy(parca, x, z, bak + 180.0, {"y": y, "ton": float(o.get("ton", 0.5))})
+	var xf := Transform3D(b, Vector3(x, y, z))
+	for q: Array in t["g"]:
+		d.temel(xf, Vector2(q[0], q[1]), Vector2(q[2], q[3]))
+		var P := PackedVector2Array()
+		for k: Vector2 in [Vector2(q[0], q[1]), Vector2(q[2], q[1]), Vector2(q[2], q[3]), Vector2(q[0], q[3])]:
+			var w := xf * Vector3(k.x, 0, k.y)
+			P.append(Vector2(w.x, w.z))
+		d.iz.append([parca, P, y, bool(o.get("kati", false))])
+		if o.get("kati", false) and Bayrak.arsa_acik():
+			d.govde.append({"id": "%s_%s_%d" % [d.semt, parca, d.govde.size()], "xf": xf * Transform3D(Basis.IDENTITY, Vector3((q[0] + q[2]) * 0.5, float(q[4]) * 0.5 - 0.5, (q[1] + q[3]) * 0.5)), "boy": Vector3(q[2] - q[0], float(q[4]) + 1.0, q[3] - q[1])})
+	if t.has("m"):
+		var m: Array = t["m"]
+		var dx := float(m[2]) - float(m[0])
+		d.temel(xf, Vector2(minf(m[0], m[2]), float(m[1]) - float(m[3]) * 0.5), Vector2(maxf(m[0], m[2]), float(m[1]) + float(m[3]) * 0.5))
+		if o.get("kati", false) and Bayrak.arsa_acik():
+			var boy := Vector2(dx, m[4]).length()
+			var e := Basis(Vector3.BACK, atan2(float(m[4]), dx) if dx > 0.0 else atan2(float(m[4]), dx) - PI)
+			var up := e.y if e.y.y > 0.0 else -e.y
+			d.govde.append({"id": "%s_%s_merdiven" % [d.semt, parca], "xf": xf * Transform3D(e, Vector3((m[0] + m[2]) * 0.5, float(m[4]) * 0.5, m[1]) - up * 0.4), "boy": Vector3(boy, 0.8, m[3])})
+	return y
+
+
+## Taş rıhtım düzlüğü, çerçevede a0…a1 × b0…b1 (b0 deniz kenarı, yön(180) deniz): yan kenarlar da taş yüz, dibi midyeli; üst yüz y 0,4, yürünür
+static func rihtim(d: RefCounted, c: Cer, a0: float, a1: float, b0: float, b1: float) -> void:
+	var der := b1 - b0
+	var ny := maxi(1, roundi(der / 6.0))
+	for yan: Array in [[a0, 270.0], [a1, 90.0]]:
+		for i in ny:
+			_tas(d, c.p(yan[0], b0 + (i + 0.5) * der / ny), c.yon(yan[1]), Vector3(der / ny / 6.0, 1, 1), true)
+	var sol := a0 + 5.0
+	var en := a1 - a0 - 10.0
+	var nx := maxi(1, roundi(en / 6.0))
+	var sira := maxi(1, roundi(der / 5.0))
+	for i in nx:
+		for k in sira:
+			_tas(d, c.p(sol + (i + 0.5) * en / nx, b0 + k * der / sira), c.yon(180.0), Vector3(en / nx / 6.0, 1, der / sira / 5.0), k == 0)
+
+
+static func _tas(d: RefCounted, p: Vector2, don: float, o: Vector3, midye: bool) -> void:
+	d.koy("kiyi_rihtim60_" + ["a", "b", "c", "d"][d.r.randi() % 4], p.x, p.y, don, {"y": 0.0, "olcek": o, "carp": "ekle", "ton": 0.4 + 0.2 * d.r.randf()})
+	if midye:
+		var z := Basis(Vector3.UP, deg_to_rad(don)).z
+		d.koy("kiyi_midye60", p.x + z.x * 0.06, p.y + z.z * 0.06, don, {"y": 0.0, "olcek": Vector3(o.x, 1, 1)})
+
+
+## Balıkçı evi ya da herhangi bir ev, damına serilmiş ağla (d.ev ile aynı oturuş)
+static func agli_ev(d: RefCounted, parca: String, x: float, z: float, don: float, kutu: Array, o := {}) -> void:
+	var y: float = d.ev(parca, x, z, don, o)
+	var ad := ag_dam(parca, kutu[0], kutu[1], kutu[2], kutu[3])
+	if ad != "":
+		d.koy(ad, x, z, don, {"y": y, "ton": 0.5})
+
+
+## Yerel çerçeve: eğik mahallede konum (a: kıyı boyunca doğuya, b: yokuş yukarı) → dünya; yön(0) yukarı, yön(180) denize bakar
+class Cer:
+	var o: Vector2
+	var aci: float
+	func _init(m: Vector2, yaw: float) -> void:
+		o = m
+		aci = yaw
+	func p(a: float, b: float) -> Vector2:
+		return o + Vector2(cos(aci), -sin(aci)) * a + Vector2(sin(aci), cos(aci)) * b
+	func yon(don := 0.0) -> float:
+		return fposmod(rad_to_deg(aci) + don, 360.0)
+	func yol(L: Array) -> Array:
+		return L.map(func(v: Array) -> Vector2: return p(v[0], v[1]))
 
 
 # ================================================================ ağ kurucu
@@ -1014,6 +1109,36 @@ static func _govde(a: Ag, mal: Variant, x0: float, x1: float, z0: float, z1: flo
 
 static func _dam(a: Ag, ad: String, x0: float, x1: float, z0: float, z1: float, y: float) -> void:
 	a.duvar(ad, Vector3(x0, y, z1), Vector3.RIGHT, Vector3.FORWARD, x1 - x0, z1 - z0, {"ao": 0.92})
+
+
+## Ahşap iskele dilimi: 6 × 4 m, üstü y 0,5; ön kenar z = 0 (deniz +z), arkası −4. Kazık, kuşak, enine kalas; kalasların arası açık
+static func _iskele() -> void:
+	var a := Ag.new(37)
+	for x: float in [-2.6, 0.0, 2.6]:
+		for z: float in [-0.35, -3.65]:
+			var e := a.r.randf_range(-0.05, 0.05)
+			a.silindir("karatahta", Vector3(x + e, -3.4, z), Vector3(x, 0.92 if z > -1.0 else 0.36, z), 0.15, 0.13, 9, "karatahta", {"dip": 0.8})
+	for z: float in [-0.35, -3.65]:
+		a.kutu("karatahta", Transform3D(Basis.IDENTITY, Vector3(0, 0.27, z - 0.17)), Vector3(6.0, 0.24, 0.16), 0.02)
+		a.kutu("karatahta", Transform3D(Basis(Vector3.BACK, 0.42), Vector3(-1.3, -0.35, z + 0.14)), Vector3(2.9, 0.12, 0.07), 0.01)
+		a.kutu("karatahta", Transform3D(Basis(Vector3.BACK, -0.42), Vector3(1.3, -0.35, z + 0.14)), Vector3(2.9, 0.12, 0.07), 0.01)
+	var x := -3.0
+	while x < 2.9:
+		var en := minf(a.r.randf_range(0.24, 0.36), 3.0 - x)
+		var u := a.r.randf_range(-0.07, 0.10)
+		a.kutu("tahta", Transform3D(Basis(Vector3.UP, a.r.randf_range(-0.006, 0.006)), Vector3(x + en * 0.5, 0.44 + a.r.randf_range(-0.008, 0.008), -2.0 + u)), Vector3(en - 0.03, 0.07, 4.0 + a.r.randf_range(0.0, 0.14)), 0.012, {"dip": a.r.randf_range(0.0, 0.3)})
+		x += en
+	a.yaz("s2_iskele", [50.0, 140.0, 380.0], {"carp": [[0, 0.24, -2.0, 6.0, 0.48, 4.0, 0.0]], "ayak_izi": [[-3.0, -4.0, 3.0, 0.0]]})
+
+
+## Sancak direği (7,2 m): taş oturak, sivrilen direk, yaldızlı topuz; sancak parçası ayrıca asılır
+static func _direk() -> void:
+	var a := Ag.new(31)
+	a.kutu("kesme", Transform3D(Basis.IDENTITY, Vector3(0, 0.05, 0)), Vector3(0.95, 0.7, 0.95), 0.05, {"dip": 0.4})
+	a.kutu("kesme", Transform3D(Basis.IDENTITY, Vector3(0, 0.5, 0)), Vector3(0.62, 0.28, 0.62), 0.05)
+	a.silindir("karatahta", Vector3(0, 0.6, 0), Vector3(0, 7.2, 0), 0.085, 0.05, 10)
+	a.silindir("pas", Vector3(0, 7.18, 0), Vector3(0, 7.34, 0), 0.10, 0.03, 10)
+	a.yaz("s2_direk", [60.0, 160.0, 400.0], {"carp": [[0, 1.6, 0, 0.6, 3.2, 0.6, 0.0]]})
 
 
 static func _amalfi() -> void:

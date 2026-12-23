@@ -4,7 +4,7 @@ extends RefCounted
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const Kz := preload("res://scripts/world/ist/semt/s2_kuzey.gd")
 const SEMT := "Pera bağları"
-const PARCA := ["bag_kuru60_a", "bag_kuru60_b", "bag_kuru60_c", "bag_kuru60_yikik", "bag_kuru30_kapi", "bag_kuru_kose", "bag_agil75", "bag_dalcit30", "asma_a", "badem_a", "zeytin_a", "cali_a", "ot_a_a", "ot_kuru_a", "gelincik_a", "bostan_kulube",
+const PARCA := ["bag_kuru60_a", "bag_kuru60_b", "bag_kuru60_c", "bag_kuru60_yikik", "bag_kuru30_kapi", "bag_kuru_kose", "enkaz_kucuk14_a", "bag_agil75", "bag_dalcit30", "asma_a", "badem_a", "zeytin_a", "cali_a", "ot_a_a", "ot_kuru_a", "gelincik_a", "bostan_kulube",
 	"kiyi_dip31_a", "kiyi_dip31_b", "kiyi_ust31", "uskudar_ek_c", "rumeli_merdiven", "esya_sepet_a", "esya_sepet_b", "esya_kup_b", "su_yalak_a", "yol_toprak25_a"]
 const X := [-250.0, -238.0, -226.5, -215.0, -203.5, -192.0, -180.5]     # taraça duvarları (alt kenar)
 const Z0 := -800.0
@@ -31,9 +31,16 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 			var L: Array = []
 			var n := 7
 			for k in n + 1:
-				var z: float = lerpf(y[0], y[1], float(k) / n)
+				var z: float = lerpf(float(y[0]) + (2.2 if y[0] == Z0 else 0.0), y[1], float(k) / n)
 				L.append(Vector2(_x(i, z), z))
 			d.duvar(L, D, 6.0)
+			# açık uçlar: patika yanında taş babalar, yan duvara değen uçta moloz
+			for u: Vector2 in [L[0], L[n]]:
+				if absf(u.y + 756.0) < 4.0:
+					var uy := u + Vector2(0, 0.25 if u.y < -756.0 else -0.25)
+					d.tas_duvar([uy + Vector2(-0.48, 0), uy + Vector2(0.48, 0)], 1.45 + 0.1 * sin(i * 2.0), 0.95)
+				else:
+					d.koy("enkaz_kucuk14_a", u.x, u.y, i * 50.0, {"egik": true, "olcek": 1.1})
 		# asma sıraları: taraçada üç sıra, duvara koşut
 		var son := float(X[i + 1]) if i + 1 < X.size() else -170.0
 		var ns := 3
@@ -42,7 +49,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 			while z < Z1 - 2.0:
 				if absf(z + 756.0) > 3.2 and d.r.randf() > 0.07:
 					var xx := _x(i, z) + 3.0 + s * 2.9
-					if xx < son + 2.4 * sin(z * 0.045 + (i + 1) * 0.7) - 1.6:
+					if xx < son + 2.4 * sin(z * 0.045 + (i + 1) * 0.7) - 1.6 and not (xx > -178.0 and z < -761.0):
 						d.koy("asma_a" if d.r.randf() < 0.5 else "asma_b", xx, z, 90.0 + d.r.randf_range(-6, 6), {"olcek": Vector3(0.62, d.r.randf_range(0.46, 0.56), 0.36), "dy": -0.06, "ton": d.r.randf_range(0.25, 0.85)})
 				z += 3.55
 	# yan duvarlar, kapı

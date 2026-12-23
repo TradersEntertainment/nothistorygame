@@ -466,6 +466,7 @@ func _wall_run(a: Vector3, b: Vector3, h: float, tower_step: float, d: Dressing,
 	# geçip kapısını kapatıyordu (her yer yürünür)
 	var cuts: Array = []
 	var n := int(ceil(len / 40.0))
+	var s2 := region_name == "horn_chain" and _s2_zincir()
 	for k in n:
 		var q0 := a.lerp(b, float(k) / n)
 		var q1 := a.lerp(b, float(k + 1) / n)
@@ -494,13 +495,18 @@ func _wall_run(a: Vector3, b: Vector3, h: float, tower_step: float, d: Dressing,
 			# kırmızı şerit yok). Uçuş kutusu ve savunanlar eskisi gibi.
 			var u0 := p0 - dir * 0.2
 			var u1 := p1 + dir * 0.2
-			if skip:
+			if s2:
+				_s2_parca.append([u0, u1, hh, side, skip])
+				if skip:
+					continue
+			elif skip:
 				var DZ := load(DENIZ_YOL)
 				DZ.uzak_parca(_deniz_ag_al(mid), u0, mid - dir * seg * 0.16, 3.0, hh, -3.0, side)
 				DZ.uzak_parca(_deniz_ag_al(mid), mid + dir * seg * 0.16, u1, 3.0, hh, -3.0, side)
 				DZ.uzak_parca(_deniz_ag_al(mid), mid - dir * seg * 0.16, mid + dir * seg * 0.16, 3.0, hh, hh * 0.62, side)
 				continue
-			load(DENIZ_YOL).uzak_parca(_deniz_ag_al(mid), u0, u1, 3.0, hh, -3.0, side)
+			if not s2:
+				load(DENIZ_YOL).uzak_parca(_deniz_ag_al(mid), u0, u1, 3.0, hh, -3.0, side)
 			flight_boxes.append([Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), mid + Vector3(0, (hh - 3.0) * 0.5, 0)), Vector3(3.0, hh + 3.0, seg)])
 			var face0 := atan2(side.x, side.z)
 			var nm0 := int(seg / 4.5)
@@ -541,7 +547,10 @@ func _wall_run(a: Vector3, b: Vector3, h: float, tower_step: float, d: Dressing,
 			t += tower_step
 			continue
 		if _deniz_yakin(p):
-			load(DENIZ_YOL).uzak_kule(_deniz_ag_al(p), p + side * 1.0, 8.0, th, -3.0, deg_to_rad(yaw))
+			if s2:
+				_s2_kule.append([p + side * 1.0, th, atan2(side.x, side.z)])
+			else:
+				load(DENIZ_YOL).uzak_kule(_deniz_ag_al(p), p + side * 1.0, 8.0, th, -3.0, deg_to_rad(yaw))
 			if rng.randf() < 0.5:
 				nd.glow(Vector3(0.4, 0.6, 0.4), p + Vector3(0, th + 1.5, 0), Color("ffb040"))
 			t += tower_step
@@ -553,6 +562,10 @@ func _wall_run(a: Vector3, b: Vector3, h: float, tower_step: float, d: Dressing,
 		if rng.randf() < 0.5:
 			nd.glow(Vector3(0.4, 0.6, 0.4), p + Vector3(0, th + 1.0, 0), Color("ffb040"))
 		t += tower_step
+	if s2 and not _s2_parca.is_empty():
+		load(S2_ZINCIR).kiyi_suru(self, _s2_parca, _s2_kule)
+		_s2_parca = []
+		_s2_kule = []
 	_deniz_kur("DenizSurUzak_%d" % int(absf(a.x) + absf(a.z)))
 
 
@@ -668,7 +681,9 @@ func _horn_walls() -> void:
 		hg.append(Vector3(World1453.HORN_S_X, 0.0, gz))
 	_wall_run(a, b, 10.0, 44.0, d, merl, nd, hg)
 	# Eugenius kulesi (zincirin şehir ucu) ve burna dönen sur
-	if _free(e.x, e.z, 8.0) and _deniz_bolge():
+	if _s2_zincir():
+		pass                                          # Eugenios kulesi zincirle birlikte (_s2_zincir_kur)
+	elif _free(e.x, e.z, 8.0) and _deniz_bolge():
 		# TUR 15: yuvarlak kule deniz suru kaleminin uzak katmanıyla (eski silindirin ölçüsü: r 7, tepe 21)
 		_deniz_ag = load("res://scripts/world/ist/sur_kule.gd").Ag.new()
 		load(DENIZ_YOL).uzak_yuvarlak_kule(_deniz_ag, Vector3(e.x, 0.0, e.z), 7.0, 21.0, -3.0)
@@ -817,6 +832,9 @@ func _marmara_walls() -> void:
 # ---------------------------------------------------------------- zincir ve gemiler
 
 func _chain() -> void:
+	if _s2_zincir():
+		_s2_zincir_kur()
+		return
 	var d := Dressing.new(371)
 	d.chunk = 240.0
 	var a: Vector3 = World1453.LANDMARKS["chain_s"]
@@ -848,6 +866,31 @@ func _chain() -> void:
 			var mi := Scenery.scatter(self, Landmarks1453.ship_mesh(kind), by[kind], [], Landmarks1453.ship_material())
 			mi.name = "ChainShips"
 			mi.visibility_range_end = 1400.0
+
+
+## SEMT: "Prosphorion" bayrağı açıksa zincir, karakalar, Eugenios kulesi ve (horn_chain) yanlardaki kıyı suru
+## ozel_zincir_eski.gd parçalarıyla kurulur; bayraklar kapalıyken hep false.
+const S2_ZINCIR := "res://scripts/world/ist/semt/ozel_zincir_eski.gd"
+var _s2_parca: Array = []
+var _s2_kule: Array = []
+
+func _s2_zincir() -> bool:
+	return load("res://scripts/world/ist/semt/semt_bayrak.gd").var_mi() and load(S2_ZINCIR).acik()
+
+
+func _s2_zincir_kur() -> void:
+	for i in 9:                                       # ortak rastgele dizi eskisi kadar tüketilir (_chain)
+		rng.randf()
+	var cr := RandomNumberGenerator.new()
+	cr.seed = 1453371
+	var g: Array = []
+	var ships := Landmarks1453.italian_ships(self)
+	var az: float = (World1453.LANDMARKS["chain_s"] as Vector3).z
+	for i in 9:
+		var p := Vector3(-885.0 + (i % 3) * 60.0 + cr.randf_range(-5.0, 5.0), -1.6, az + 46.0 + (i / 3) * 52.0 + cr.randf_range(-3.0, 3.0))
+		if ships and _free(p.x, p.z, 14.0):
+			g.append(["carrack_genoa" if g.size() % 2 == 0 else "carrack_venice", Transform3D(Basis(Vector3.UP, PI + (g.size() % 3 - 1) * 0.15), p)])
+	load(S2_ZINCIR).zincir(self, World1453.LANDMARKS["chain_n"], g)
 
 
 # ---------------------------------------------------------------- Blakherna (uzak siluet)

@@ -10,7 +10,8 @@ const DERE := [Vector2(-262, -1015), Vector2(-268, -960), Vector2(-264, -915), V
 ## Kıyıda baş denize: [tip, bayrak, x, z, yön, yatma]
 const GEMI := [["kalyata", "osmanli", -346, -846, 262, 1.5], ["fusta", "osmanli_yesil", -349, -836, 266, -2.0], ["kalyata", "osmanli_yesil", -345, -826.5, 268, 0.0], ["kadirga", "osmanli", -340, -815, 270, 1.0],
 	["fusta", "osmanli", -350, -805, 272, 2.0], ["kalyata", "osmanli", -346, -795, 273, -1.0], ["kalyata", "osmanli_yesil", -350, -785, 276, 0.5], ["fusta", "osmanli_yesil", -357, -775.5, 278, -2.5], ["kalyata", "osmanli", -352, -765, 280, 1.0],
-	["fusta", "osmanli", -306, -832, 352, 0.0], ["fusta", "osmanli_yesil", -299, -812, 4, 0.0], ["kalyata", "osmanli", -352, -748, 276, 0.0]]
+	["fusta", "osmanli", -306, -832, 352, 0.0], ["fusta", "osmanli_yesil", -299, -812, 4, 0.0], ["kalyata", "osmanli", -352, -748, 276, 0.0],
+	["kalyata", "osmanli", -351, -858, 258, -1.0], ["fusta", "osmanli_yesil", -354, -738, 280, 1.5], ["fusta", "osmanli", -310, -893, 284, 0.0], ["kalyata", "osmanli_yesil", -318, -883, 280, 1.0], ["fusta", "osmanli", -304, -768, 356, 0.0]]
 
 
 static func kur(ebeveyn: Node3D, _bolum: String) -> void:
@@ -71,7 +72,7 @@ static func _tersane(e: Node3D, d: RefCounted) -> void:
 	Kz.yay(e, "KzDayak", [Kz.tomruk(2.3, 0.075, 6)], dayak, {"uz2": 160.0})
 	var tom: Array = []
 	var kir: Array = []
-	for y: Array in [[-318, -848, 12, 7, 5], [-311, -843, 12, 6, 4], [-303, -781, 96, 7, 5], [-321, -757, 20, 6, 4], [-330, -738, 8, 7, 5], [-296, -846, 80, 5, 3]]:
+	for y: Array in [[-318, -848, 12, 7, 5], [-311, -843, 12, 6, 4], [-317, -786, 96, 7, 5], [-321, -757, 20, 6, 4], [-330, -738, 8, 7, 5], [-296, -846, 80, 5, 3]]:
 		Kz.yigin(tom, y[0], y[1], y[2], y[3], y[4], 0.17)
 	for y: Array in [[-313, -773, 96, 4, 4], [-322, -841, 14, 4, 3], [-326, -751, 20, 4, 4]]:
 		var b := Basis(Vector3.UP, deg_to_rad(y[2]))

@@ -47,17 +47,17 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	for i in 9:
 		a = P.call(-48.0 + i * 12.0, (17.2 if i % 2 == 0 else -17.2))
 		d.bitki("incir" if i % 3 != 1 else "nar", a.x, a.y, {"olcek": 0.9})
-	for v: Array in [[46.5, -14.0, 20.0], [44.0, -16.5, 70.0], [48.0, -10.0, 100.0]]:
+	for v: Array in [[46.5, -14.0, 20.0], [42.0, -16.0, 70.0], [48.0, -10.0, 100.0]]:
 		a = P.call(v[0], v[1])
-		d.koy("bag_kuru60_yikik", a.x, a.y, DON + v[2], {"carp": "ekle"})
+		d.koy("bag_kuru60_yikik", a.x, a.y, DON + v[2], {"carp": "ekle", "kimlik": "Aetios_moloz"})
 	a = P.call(33.0, 8.0)
 	d.suru("koyun", a.x, a.y, 5.5, 10, 200.0)
 	d.serp(["ot_a", "ot_d", "ot_b", "papatya"], a.x, a.y, 9.0, 60, 0.8)
 	a = P.call(46.0, -4.0)
 	d.serp(["ot_d", "ot_b", "ot_a"], a.x, a.y, 5.0, 40, 0.5)
 	# çevresi: kuru duvar, seyrek ağaç
-	d.sokaklar(C.x, C.y, 66.0, "ara", {"seyrek": 0.08})
+	d.sokaklar(C.x, C.y, 95.0, "ara", {"seyrek": 0.08})
 	for v: Vector2 in [Vector2(-1163.0, -650.0), Vector2(-1156.0, -668.0), Vector2(-1160.0, -683.0), Vector2(-1150.0, -676.0)]:
 		d.bitki("zeytin", v.x, v.y)
-	d.duvar([Vector2(-1158.0, -690.0), Vector2(-1146.0, -678.0), Vector2(-1143.0, -662.0)], ["bag_kuru60_a", "bag_kuru60_b", "bag_kuru60_yikik"], 6.0, {"carp": "ekle"})
+	d.duvar([Vector2(-1149.6, -682.0), Vector2(-1146.0, -678.0), Vector2(-1143.0, -662.0)], ["bag_kuru60_a", "bag_kuru60_b", "bag_kuru60_yikik"], 6.0, {"carp": "ekle"})
 	d.bitir(ebeveyn)

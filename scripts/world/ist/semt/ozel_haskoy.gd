@@ -54,14 +54,88 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 		d.koy(p[0], p[1], p[2], p[3], {"dy": 0.32, "carp": "ekle"})
 	if var_:
 		_fici(ebeveyn, d)
+		_kopru(ebeveyn, d)
 	d.bitir(ebeveyn)
+
+
+## Fıçı köprüsü. F1'inki plana göre aynı yerde ama Haliç'in DİBİNE oturuyor (IstOrdugahYonetici.kur: y = IstGeo.h, burada −7 m) ve
+## görünmüyor; buradaki su yüzünde durur. Eksen: kuzey ucu Hasköy kıyısı, güney ucu Ayvansaray kıyısı (IstOrdugah._fici_yeri ile aynı)
+static func _kopru(e: Node3D, d: RefCounted) -> void:
+	var y: Array = IstOrdugah._fici_yeri()                    # kaydırmalı metre: [orta, açı, uzunluk]
+	var o: Vector2 = (y[0] as Vector2) - Vector2(IstGeo.OX, IstGeo.OZ)
+	var b := Basis(Vector3.UP, float(y[1]))
+	var L: float = y[2]
+	if b.x.z > 0.0:                                           # +x kuzeye (−z) baksın
+		b = b * Basis(Vector3.UP, PI)
+	var f: Array = []
+	var k: Array = []
+	var u := -L * 0.5 + 0.6
+	while u < L * 0.5 + 1.0:
+		for j in 5:
+			f.append(Kz.yatik(b * Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, d.r.randf() * TAU), Vector3(o.x, 0.12 + d.r.randf_range(-0.04, 0.04), o.y) + b * Vector3(u, 0, (j - 2) * 0.98), 0.92, 1.3))
+		u += 1.62
+	Kz.yay(e, "KopruFici", [Kz.fici_yat(0), Kz.fici_yat(1)], f, {"uz": 26.0, "uz2": 900.0})
+	u = -L * 0.5 - 1.0
+	while u < L * 0.5 + 1.6:                                  # enine kalas döşeme
+		k.append(Transform3D(b * Basis(Vector3.UP, PI * 0.5 + d.r.randf_range(-0.03, 0.03)), Vector3(o.x, 0.80 + d.r.randf_range(-0.012, 0.012), o.y) + b * Vector3(u, 0, d.r.randf_range(-0.12, 0.12))))
+		u += 0.40
+	Kz.yay(e, "KopruKalas", [Kz.kiris(4.9, 0.37, 0.09)], k, {"uz2": 900.0})
+	k = []
+	u = -L * 0.5
+	while u < L * 0.5:
+		for s: float in [-2.1, 0.0, 2.1]:                     # boyuna kirişler
+			k.append(Transform3D(b, Vector3(o.x, 0.57, o.y) + b * Vector3(u + 2.5, 0, s)))
+		u += 4.98
+	Kz.yay(e, "KopruKiris", [Kz.kiris(5.0, 0.24, 0.24)], k, {"uz2": 900.0})
+	k = []
+	u = -L * 0.5
+	while u < L * 0.5 + 1.0:                                  # dikme ve küpeşte
+		for s: float in [-2.3, 2.3]:
+			k.append(Transform3D(b * Basis(Vector3.BACK, PI * 0.5), Vector3(o.x, 1.35, o.y) + b * Vector3(u, 0, s)))
+		u += 4.0
+	Kz.yay(e, "KopruDikme", [Kz.tomruk(1.2, 0.06, 6)], k, {"uz2": 400.0})
+	k = []
+	u = -L * 0.5
+	while u < L * 0.5 - 1.0:
+		for s: float in [-2.3, 2.3]:
+			k.append(Transform3D(b * Basis(Vector3.RIGHT, u), Vector3(o.x, 1.88, o.y) + b * Vector3(u + 2.0, 0, s)))
+		u += 4.0
+	Kz.yay(e, "KopruKupeste", [Kz.tomruk(4.1, 0.045, 6)], k, {"uz2": 400.0})
+	# kuzey başı: kıyıya inen kalas rampa, iki yanında bağ kazıkları
+	var uc := Vector3(o.x, 0.80, o.y) + b * Vector3(L * 0.5 + 1.4, 0, 0)
+	var ic := uc + b.x * 9.0
+	ic.y = Kz.h(ic.x, ic.z) + 0.02
+	var yon := (ic - uc).normalized()
+	var rb := Basis(yon, b.z.cross(yon).normalized(), b.z)
+	k = []
+	var n := int(uc.distance_to(ic) / 0.4)
+	for i in n:
+		k.append(Transform3D(rb * Basis(Vector3.UP, PI * 0.5 + d.r.randf_range(-0.03, 0.03)), uc + yon * (0.2 + i * 0.4)))
+	Kz.yay(e, "KopruRampa", [Kz.kiris(4.9, 0.37, 0.09)], k, {"uz2": 400.0})
+	k = []
+	for q: Array in [[0.5, 2.9], [0.5, -2.9], [5.0, 3.0], [5.0, -3.0]]:
+		var p: Vector3 = uc + b * Vector3(q[0], 0, q[1])
+		k.append(Transform3D(b * Basis(Vector3.BACK, PI * 0.5 + 0.06), Vector3(p.x, 0.9, p.z)))
+	Kz.yay(e, "KopruKazik", [Kz.tomruk(3.4, 0.16, 9)], k, {"uz2": 400.0})
+	if Diz.Bayrak.arsa_acik():
+		var g := StaticBody3D.new()
+		g.name = "Carp_FiciKopru"
+		g.set_meta("semt_carp", "fici_kopru")
+		for t: Array in [[Transform3D(b, Vector3(o.x, 0.72, o.y)), L + 2.8], [Transform3D(rb, (uc + ic) * 0.5 - rb.y * 0.06), uc.distance_to(ic)]]:
+			var cs := CollisionShape3D.new()
+			cs.shape = BoxShape3D.new()
+			(cs.shape as BoxShape3D).size = Vector3(t[1], 0.3, 4.8)
+			cs.transform = t[0]
+			cs.position += Kz.kay()
+			g.add_child(cs)
+		e.add_child(g)
 
 
 static func _fici(e: Node3D, d: RefCounted) -> void:
 	var yatik: Array = []
 	for f: Array in [[-1066.0, -1441.5, 118.0, 9, 6, 2], [-1059.0, -1436.0, 128.0, 8, 5, 2], [-1093.5, -1443.0, 210.0, 8, 5, 2], [-1090.0, -1452.0, 205.0, 9, 6, 3], [-1062.0, -1466.5, 75.0, 8, 5, 2], [-1049.0, -1452.0, 108.0, 7, 4, 2], [-1048.0, -1425.0, 122.0, 7, 4, 2]]:
 		Kz.fici_dagi(yatik, f[0], f[1], f[2], f[3], f[4], f[5], d.r)
-	Kz.yay(e, "HasFiciYatik", [Kz.ayir("fici_yatik", 0), Kz.ayir("fici_yatik", 1)], yatik, {"uz": 30.0, "uz2": 900.0})
+	Kz.yay(e, "HasFiciYatik", [Kz.fici_yat(0), Kz.fici_yat(1)], yatik, {"uz": 30.0, "uz2": 900.0})
 	var dik: Array = []
 	for m: Array in [[-1073.0, -1458.0, 5.0, 20], [-1083.0, -1444.0, 3.0, 8], [-1056.0, -1446.0, 4.0, 12], [-1040.0, -1445.0, 5.0, 14]]:
 		var k: Array = []

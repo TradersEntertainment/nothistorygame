@@ -31,6 +31,9 @@ var eski := false
 var _gor: Node3D
 const DENIZ_YOL := "res://scripts/world/ist/deniz_set.gd"
 const KULELER := [-22.0, -6.0, 30.0, 58.0]
+## SEMT: "Prosphorion" bayrağı açıksa rıhtım, sur, kuleler ve zincir P16/P17 taşıyla çizilir (katılar aynı); kapalıyken null
+const S2_YOL := "res://scripts/world/ist/semt/ozel_zincir_eski.gd"
+var _s2: GDScript = null
 
 
 func _ready() -> void:
@@ -44,6 +47,8 @@ func _ready() -> void:
 		_gor = Node3D.new()
 		_gor.name = "DenizSetGorunus"
 		add_child(_gor)
+		if load("res://scripts/world/ist/semt/semt_bayrak.gd").var_mi() and load(S2_YOL).acik():
+			_s2 = load(S2_YOL)
 	if in_world:
 		# Karşı kıyı (kuzey) yerel z ≈ 220'de: SeaBattle'ın ordusu ve Sultan oraya
 		SeaBattle.world_shift = -(World1453.HORN_N_X - World1453.HORN_S_X) - 170.0
@@ -58,6 +63,8 @@ func _ready() -> void:
 		_build_extension()
 		_build_city()
 		_build_far_side()
+		if _s2:
+			_s2.yalniz(self)
 	if not eski:
 		var nb: int = load(DENIZ_YOL).bitir(_gor, "DenizBirlesik")
 		print("DENIZSET birlestir=%d" % nb)
@@ -100,6 +107,9 @@ func _build_water() -> void:
 
 
 func _build_chain() -> void:
+	if _s2:
+		_s2.zincir_4b(self)
+		return
 	var n := int(CHAIN_START.distance_to(CHAIN_END) / 2.3)
 	for i in n + 1:
 		var p := CHAIN_START.lerp(CHAIN_END, float(i) / n)
@@ -117,6 +127,9 @@ func _build_quay() -> void:
 	else:
 		# rıhtım taşı: aynı kutu (x −5…20, z −3,2…0, üst y 0,7), görünüş deniz suru kalemi; batı ucu x −6 kulesinin içinde
 		load(DENIZ_YOL).gizle(body, true)
+		if _s2:
+			_s2.rihtim(self)
+			return
 		load(DENIZ_YOL).rihtim(_gor, GATE_X - 22.0, GATE_X + 3.0, QUAY_Z, WALL_Z, QUAY_Y, -2.6, {"lod": 0, "tohum": 422}, [false, true])
 	# Rıhtımda fıçılar, ağlar, halatlar
 	for x in [3.0, 8.5, 12.0]:
@@ -237,6 +250,9 @@ func _kesit(lod := 0) -> Dictionary:
 ## Yakın kesit (x0…x1) yeni kalemle: gövde (x 12 geçidi açık: eşik … lento altı), korkuluk ve dişler (eski diş dizisi:
 ## x0'dan 1,6 m adım, yüzden 0,85 m geride; önünde Niko'nun durduğu 0,55 m'lik kenar), kuleler, geçidin süsü.
 func _yeni_sur(x0: float, x1: float, gx: float, gw: float, lento_y: float, esik_y: float) -> void:
+	if _s2:
+		_s2.sur(self, x0, x1, WALL_Z, 4.0, QUAY_Y + WALL_H, KULELER.map(func(tx: float) -> Array: return [tx, WALL_H + 5.0]), gx, [-5.0, GATE_X + 3.0])
+		return
 	var D := load(DENIZ_YOL)
 	var g := _kesit()
 	D.govde(_gor, x0, x1, g, [{"a": gx - gw, "b": gx + gw, "y0": esik_y, "y1": lento_y}], "DenizSurYakin")
@@ -333,12 +349,15 @@ func _yeni_devam(rng: RandomNumberGenerator, nd: Dressing) -> void:
 			if rng.randf() < 0.6:
 				nd.glow(Vector3(0.3, 0.45, 0.3), Vector3(tx + 2.2, QUAY_Y + th - 0.6 + 1.2 + 0.25, WALL_Z + 1.5), Color("ffb040"))
 			tx += 42.0 + rng.randf_range(-3.0, 3.0)
+		if _s2:
+			_s2.sur(self, a, b, WALL_Z, 4.0, top, kuleler.slice(-bos.size()).map(func(q: Array) -> Array: return [q[0], q[1] - 0.6]))
+			continue
 		D.govde(_gor, a, b, g, [], "DenizSurDevam")
 		D.korkuluk(_gor, a, b, gd, bos)
 		# yakın kesitin dizisi: x = −60 + 1,6 k
 		var k0 := ceilf((a + 0.4 - (-60.0)) / 1.6)
 		D.disler(_gor, D.dis_dizisi(-60.0 + k0 * 1.6, 1.6, b - 0.41, 0.8, bos), 0.8, 0.5, gd, 4202 + int(a))
-	for i in kuleler.size():
+	for i in (0 if _s2 else kuleler.size()):
 		var tx: float = kuleler[i][0]
 		var th: float = kuleler[i][1]
 		D.kule(_gor, {"cx": tx, "w": 6.0, "zi": WALL_Z - 1.2 - 3.25, "zo": WALL_Z - 1.2 + 3.25, "HT": QUAY_Y + th - 0.6,

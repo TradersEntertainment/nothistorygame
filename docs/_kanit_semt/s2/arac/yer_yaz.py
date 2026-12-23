@@ -64,13 +64,17 @@ kol("zincir_kol_k", yay(Z(2), Z(24), (KX, KZ + 13.75)))
 nokta(A, "kastellion", "Kastellion", "kastellion", KX, KZ, math.pi, 0.0, "ekle"); nokta(A, "kastellion_ucu", "Kastellion", "zincir_ucu", KX, KZ, math.pi, 0.0, "yok")
 # ---- Kol B
 yerine(B, "Khora", "khora"); yerine(B, "Pammakaristos", "pammakaristos")
+# P17'nin bugünkü ayak izine uyan gövdeleri (kemer.gd, kuzeybati_*.gd kurucularının ölçüsü). "ekle": bugünkü katıdan taşan gövde kendi kutusunu getirir
+for semt, id, parca, carp in (("Pantokrator", "pantokrator", "pantokrator_v2", "yok"), ("Kaligaria", "tekfur", "tekfur_v2", "yok"), ("Petra", "petra", "petra_prodromos", "yok"),
+                              ("Vefa", "vefa", "vefa", "yok"), ("Pantokrator", "pantepoptes", "pantepoptes", "yok"), ("Havariyun", "lips", "lips", "yok"), ("Vefa", "kalenderhane", "kalenderhane", "yok"), ("Ayakapı", "gul", "theodosia", "yok")):
+    yerine(B, semt, id, parca); B[-1]["carp"] = carp
 for ad, semt, alan, toh in (("venedik", "Venedik", ["halic_venedik"], 11), ("pisa", "Pisa", ["halic_pisa_amalfi", "halic_balik"], 12), ("ceneviz", "Neorion", ["halic_ceneviz"], 13)):
     R = [eser(i) for i in alan]; a = Arsa(ad, [(x, z_, r + 4) for x, z_, r in R], toh).dizi(R[0][0], R[0][1])
     for k in a.kayit(semt, "arsa_" + ad): kay(B, k["id"], semt, k["parca"], k["e"], k["n"], k["donus_y"], "ekle", k["dy"])
     print(ad, a.sayac)
 
 BAS = {"yer_s2a": "S2 Kol A yer kayıtları (kanca-1 sözleşmesi): zincirin iki ucu, Galata, kuzey yaka, eski dünyada oynanan yerler.", "yer_s2b": "S2 Kol B yer kayıtları (kanca-1 sözleşmesi): suru içi Haliç kıyısı ve tepeler."}
-NOT = {"yer_s2a": "", "yer_s2b": "## Pantokrator, Havariyun, Tekfur, Polyeuktos P17-D'nin ölçüye uyan hâlini bekliyor: P12'nin ayak izi bugünkünden 1,2–1,5 kat ayrı.\n"}
+NOT = {"yer_s2a": "", "yer_s2b": "## Polyeuktos P17-D'nin ölçüye uyan hâlini bekliyor: P12'nin ayak izi bugünkünden 1,2–1,5 kat ayrı.\n"}
 # yardımcının kendi ozel_*.gd'sine aldığı kayıtlar: docs/_kanit_semt/s2/yardim/devir_*.txt (satır başına bir kimlik ya da "önek*")
 import glob, fnmatch
 DEVIR = [s.strip() for f in glob.glob(f"{KOK}/docs/_kanit_semt/s2/yardim/devir_*.txt") for s in open(f) if s.strip()]

@@ -5,7 +5,7 @@ const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const Kz := preload("res://scripts/world/ist/semt/s2_kuzey.gd")
 const SEMT := "Kosmidion (Eyüp)"
 const PARCA := ["kilise_yikik", "kiyi_dip31_a", "kiyi_dip31_b", "kiyi_ust31", "enkaz_ara19_a", "enkaz_ara19_b", "enkaz_on45_a", "enkaz_kucuk14_a", "su_ayazma_kurna", "su_yalak_a", "galata_mezarlik", "yol_avlu25", "ev_13_sira", "ev_50_sira",
-	"bag_kuru60_a", "bag_kuru60_yikik", "cinar_a", "servi_a", "sarmasik_a", "cali_a", "incir_a", "asma_a", "ot_a_a", "ot_kuru_a", "papatya_a", "gelincik_a", "defne_cali_a"]
+	"bag_kuru60_a", "bag_kuru60_yikik", "cinar_a", "servi_a", "sarmasik_a", "sarmasik_b", "cali_a", "incir_a", "asma_a", "ot_a_a", "ot_kuru_a", "papatya_a", "gelincik_a", "defne_cali_a"]
 const C := Vector2(-1436, -1526)
 const DON := 262.0                    # kilisenin batı kapısı
 
@@ -40,8 +40,12 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 			var v := a.lerp(b, float(k + 1) / n)
 			var m := (u + v) * 0.5
 			var bo: float = B[i][k]
-			if bo > 0.1:
-				d.tas_duvar([_p(u.x, u.y), _p(v.x, v.y)], bo, 0.75)
+			if bo > 0.1:                                       # tepe dişli: dilim üçe bölünür, orta ve uç eksik taşlı
+				for t in 3:
+					var bt := maxf(0.45, bo - [0.0, 0.32, 0.9][(t * 2 + k + i) % 3] * (0.6 if bo > 3.0 else 1.0))
+					var ua := u.lerp(v, t / 3.0)
+					var ub := u.lerp(v, (t + 1) / 3.0)
+					d.tas_duvar([_p(ua.x, ua.y), _p(ub.x, ub.y)], bt, 0.75)
 			if bo < 2.0:
 				var q := _p(m.x, m.y)
 				d.koy(["enkaz_ara19_a", "enkaz_ara19_b", "enkaz_on45_a"][k % 3], q.x, q.y, DON + (90.0 if i % 2 == 0 else 0.0), {"egik": true, "olcek": 1.25})
@@ -76,9 +80,13 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	for v: Array in [[-17, 21, 1.1], [-17, 3, 1.0], [-25, -6, 1.15], [-37, 12, 1.0], [-26, 17, 0.9], [11, -19, 1.1], [27, -14, 1.0], [30, 6, 1.1], [-15, -19, 0.9]]:
 		var p := _p(v[0], v[1])
 		d.bitki("servi", p.x, p.y, {"olcek": v[2]})
-	for v: Array in [[21.5, -10, 90], [21.5, 14, 90], [-21.5, 20, 270], [-21.5, -14, 270], [-12, 25.5, 0], [12, 25.5, 0]]:
-		var p := _p(v[0], v[1])
-		d.bitki("sarmasik", p.x, p.y, {"don": DON + v[2]})
+	# sarmaşık: kitin en uzak ağı (k 2) beyaz çıkıyor; yakın iki ağla, 160 m'ye kadar
+	for ad: String in ["sarmasik_a", "sarmasik_b"]:
+		var S: Array = []
+		for v: Array in ([[21.5, -10, 90], [-21.5, 20, 270], [-12, 25.5, 0], [14.6, 3, 270]] if ad == "sarmasik_a" else [[21.5, 14, 90], [-21.5, -14, 270], [12, 25.5, 0], [-6, -23.5, 180], [6.2, 4, 90]]):
+			var p := _p(v[0], v[1])
+			S.append(Transform3D(Basis(Vector3.UP, deg_to_rad(DON + v[2])) * Basis.from_scale(Vector3(1.0, 0.95, 1.0)), Vector3(p.x, Kz.h(p.x, p.y) - 0.05, p.y)))
+		Kz.yay(ebeveyn, "EyupSarmasik" + ad.right(1), [Diz.Kit.ag(ad, 0), Diz.Kit.ag(ad, 1)], S, {"uz": 30.0, "uz2": 160.0})
 	d.bitki("incir", _p(9, -16).x, _p(9, -16).y)
 	d.serp(["ot_a", "ot_b", "ot_kuru", "ot_c", "papatya", "gelincik", "gelincik"], C.x, C.y, 40.0, 420, 0.8)
 	d.serp(["cali", "defne_cali", "cali"], C.x, C.y, 46.0, 34, 3.5)

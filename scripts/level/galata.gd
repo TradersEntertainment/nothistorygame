@@ -696,6 +696,11 @@ func _build_rowboat() -> void:
 
 ## Fatih'in durduğu burun (kıyıdan Haliç'e uzanan dil) ve üstünde birkaç servi
 func _fatih_point() -> void:
+	if preload("res://scripts/world/ist/semt/semt_bayrak.gd").acik("Pera bağları"):      # SEMT (S2): küre tepeler yerine tek kara parçası
+		load("res://scripts/world/ist/semt/ozel_kuzey_eski.gd").burun(self)
+		var duz := Props.solid(self, Vector3(8, 0.6, 6), FATIH_POINT + Vector3(0, -0.3, 0), Color("8a8060"))      # aynı katı; üstü burnun toprağı
+		(duz.get_child(0) as VisualInstance3D).layers = 0
+		return
 	var hc := FATIH_POINT + Vector3(-8.0, -11.0, 6.0)
 	var west_h := func(x: float, zz: float) -> float:
 		var d2 := pow((x - hc.x) / 1.4, 2.0) + pow(zz - hc.z, 2.0)

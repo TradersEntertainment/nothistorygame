@@ -244,6 +244,7 @@ static func hazirla_liman() -> void:
 	_yikik_ambar()
 	_cadir()
 	_kazik()
+	_kumsal()
 
 
 ## Bir çubuk: p0 → p1, kare kesitli
@@ -514,3 +515,258 @@ static func _kazik() -> void:
 	_cubuk(a, "karatahta", Vector3(1.05, 1.0, -6.2), Vector3(1.2, 0.35, -1.6), 0.2, 0.18)
 	_cubuk(a, "tahta", Vector3(-1.2, 1.12, -4.4), Vector3(-0.6, 0.2, 0.6), 0.24, 0.06)
 	a.yaz("gs_kazik", [60.0, 160.0, 420.0])
+
+
+## Dolmuş limanın kumsalı. Yerel çerçeve surun kendisi: x duvar boyunca (−44…4), z duvardan denize (5…27), y dünya kotu (su 0).
+## Yükseklik işlevi dışarıya da açık: eşya ve çarpışma kutuları aynı yüzeye oturur.
+static func kum_y(x: float, z: float) -> float:
+	var kiyi := 19.0 + 2.0 * sin(x * 0.31) + 1.2 * sin(x * 0.83 + 1.0)
+	kiyi = lerpf(7.0, kiyi, smoothstep(-45.0, -37.0, x) * (1.0 - smoothstep(-2.0, 5.0, x)))
+	var t := kiyi - z
+	var y := 0.55 * (1.0 - exp(-t / 5.0)) if t > 0.0 else t * 0.11
+	return y + 0.02 + 0.045 * sin(x * 1.31 + 0.6 * z) * sin(z * 0.97) + 0.03 * sin(x * 2.9 + 1.0) * sin(z * 2.3 + 0.4 * x)
+
+
+static func _kumsal() -> void:
+	var aglar := {}
+	for k in [0, 1, 2]:
+		var ad: float = [0.7, 1.4, 3.2][k]
+		var nx := ceili(50.0 / ad)
+		var nz := ceili(24.0 / ad)
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		var tg := PackedFloat32Array()
+		var c := PackedColorArray()
+		var u := PackedVector2Array()
+		var cu := PackedFloat32Array()
+		var ix := PackedInt32Array()
+		for j in nz + 1:
+			for i in nx + 1:
+				var x := -45.0 + 50.0 * i / nx
+				var z := 5.0 + 24.0 * j / nz
+				var y := kum_y(x, z)
+				v.append(Vector3(x, y, z))
+				var dx := kum_y(x + 0.4, z) - kum_y(x - 0.4, z)
+				var dz := kum_y(x, z + 0.4) - kum_y(x, z - 0.4)
+				n.append(Vector3(-dx, 0.8, -dz).normalized())
+				tg.append_array([1.0, 0.0, 0.0, 1.0])
+				c.append(Color(1.0, 0.0, 0.06, clampf(0.62 - 0.9 * absf(y - 0.05) * (1.0 if y < 0.05 else 0.0) + 0.1 * sin(x * 0.7) * sin(z * 0.5), 0.1, 0.9)))
+				u.append(Vector2(x * 0.5, z * 0.5))
+				var nem := int(clampf((0.26 - y) / 0.26, 0.0, 1.0) * 46.0)          # su kıyısında ıslak bant
+				cu.append(float(19 | (nem << 12)))
+		for j in nz:
+			for i in nx:
+				var a := j * (nx + 1) + i
+				ix.append_array([a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1])
+		var d: Array = []
+		d.resize(Mesh.ARRAY_MAX)
+		d[Mesh.ARRAY_VERTEX] = v
+		d[Mesh.ARRAY_NORMAL] = n
+		d[Mesh.ARRAY_TANGENT] = tg
+		d[Mesh.ARRAY_COLOR] = c
+		d[Mesh.ARRAY_TEX_UV] = u
+		d[Mesh.ARRAY_CUSTOM0] = cu
+		d[Mesh.ARRAY_INDEX] = ix
+		var m := ArrayMesh.new()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		m.surface_set_material(0, Kit.ag("kiyi_camur60", 0).surface_get_material(0))
+		aglar[k] = m
+	kaydet("gs_kumsal", aglar, [40.0, 110.0, 0.0])
+
+
+## Toprak şerit: L[sütun][satır] dünya noktaları (satır +x'in solundan sağına). Kitin toprak katmanıyla (18) tek ağ; ad kite yazılır, yeri birim dönüşüm.
+static func toprak(ad: String, L: Array, uzak := [60.0, 160.0, 420.0]) -> void:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var tg := PackedFloat32Array()
+	var c := PackedColorArray()
+	var u := PackedVector2Array()
+	var cu := PackedFloat32Array()
+	var ix := PackedInt32Array()
+	var m := (L[0] as Array).size()
+	for i in L.size():
+		for j in m:
+			var p: Vector3 = L[i][j]
+			var a: Vector3 = L[mini(i + 1, L.size() - 1)][j] - L[maxi(i - 1, 0)][j]
+			var b: Vector3 = L[i][mini(j + 1, m - 1)] - L[i][maxi(j - 1, 0)]
+			var nn := b.cross(a).normalized()
+			nn = nn if nn.y >= 0.0 else -nn
+			v.append(p)
+			n.append(nn)
+			tg.append_array([1.0, 0.0, 0.0, 1.0])
+			c.append(Color(1.0, 0.0, 0.18, 0.5 + 0.22 * sin(p.x * 0.9) * sin(p.z * 0.7)))
+			u.append(Vector2(p.x, p.z + p.y * 0.6) * 1.4)
+			cu.append(18.0)
+	for i in L.size() - 1:
+		for j in m - 1:
+			var a := i * m + j
+			for q: Array in [[a, a + 1, a + m], [a + 1, a + m + 1, a + m]]:
+				var ters := (v[q[1]] - v[q[0]]).cross(v[q[2]] - v[q[0]]).y > 0.0       # ön yüz saat yönünde
+				ix.append_array([q[0], q[2], q[1]] if ters else q)
+	var d: Array = []
+	d.resize(Mesh.ARRAY_MAX)
+	d[Mesh.ARRAY_VERTEX] = v
+	d[Mesh.ARRAY_NORMAL] = n
+	d[Mesh.ARRAY_TANGENT] = tg
+	d[Mesh.ARRAY_COLOR] = c
+	d[Mesh.ARRAY_TEX_UV] = u
+	d[Mesh.ARRAY_CUSTOM0] = cu
+	d[Mesh.ARRAY_INDEX] = ix
+	var g := ArrayMesh.new()
+	g.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	g.surface_set_material(0, Kit.ag("yol_toprak25_a", 0).surface_get_material(0))
+	kaydet(ad, {0: g}, uzak)
+
+
+## Basamaklı yokuş: her şerit kendi zeminini izler (yan eğimde öteki şerit toprağa gömülmez). boy: karo boyu
+static func yokus(d: RefCounted, P: Array, boy := 5.0, serit := 2, dy := 0.07) -> void:
+	var L: float = d._uz(P)
+	var n := maxi(1, roundi(L / boy))
+	for i in n:
+		var a: Vector2 = d._nokta(P, i * L / n)
+		var b: Vector2 = d._nokta(P, (i + 1) * L / n)
+		var u := (b - a).normalized()
+		var yn := Vector2(-u.y, u.x)
+		for s in serit:
+			var k := (s - (serit - 1) * 0.5) * 2.5
+			var pa := a + yn * k
+			var pb := b + yn * k
+			if d.h(pb.x, pb.y) < d.h(pa.x, pa.y):
+				var t := pa
+				pa = pb
+				pb = t
+			# şeridin iki kenarından yükseği: taşın kenarı toprağa girmez
+			var ya := maxf(d.ust(pa.x, pa.y), maxf(d.ust(pa.x + yn.x, pa.y + yn.y), d.ust(pa.x - yn.x, pa.y - yn.y)))
+			var yb := maxf(d.ust(pb.x, pb.y), maxf(d.ust(pb.x + yn.x, pb.y + yn.y), d.ust(pb.x - yn.x, pb.y - yn.y)))
+			var w := (pb - pa) / pa.distance_to(pb)
+			d.koy("yol_yokus25_" + ["a", "b", "c"][d.r.randi() % 3], pa.x, pa.y, rad_to_deg(atan2(-w.y, w.x)),
+				{"y": ya + dy, "olcek": Vector3(pa.distance_to(pb) / 5.0, clampf((yb - ya) / 0.70, 0.25, 2.4), 1.0), "ton": 0.4 + 0.2 * d.r.randf()})
+
+
+# ---------------------------------------------------------------- eski dünyanın kulesi (10g, 13, 27)
+
+## Oyundaki kulenin dış yarıçapı ve kapısı (scripts/level/galata.gd): P12 kulesi bu kabuğa giydirilir
+const KULE_R := 4.24
+const KULE_KAPI := [4.0, 6.4, 1.12]          # y alt, y üst, yarı en (kulenin +x yüzü)
+
+
+static func _kule_r0(y: float) -> float:
+	return lerpf(4.0, 3.96, clampf((y - 2.6) / 5.4, 0, 1)) if y < 8.0 else lerpf(3.96, 3.79, clampf((y - 8.0) / 9.0, 0, 1))
+
+
+static func _kule_y(y: float) -> float:
+	if y <= 0.0:
+		return y
+	if y < 17.0:
+		return y * 21.0 / 17.0
+	if y < 22.0:
+		return 21.0 + (y - 17.0) * 5.9 / 5.0
+	if y < 24.4:
+		return 26.9 + (y - 22.0) * 3.1 / 2.4
+	return 30.0 + (y - 24.4)
+
+
+## P12 kulesinin noktası → oyundaki kulenin yüzü: duvar KULE_R'ye oturur, taşan süs taştığı kadar kalır; gövde içine (r < 3,78) hiçbir şey girmez
+static func _kule_nokta(p: Vector3, don: Basis) -> Vector3:
+	var r := Vector2(p.x, p.z).length()
+	var q := r
+	if p.y < 24.3:
+		var t := r - _kule_r0(p.y)
+		if p.y < 2.3 and t > 0.1:
+			t = 0.1 + (t - 0.1) * 0.35                 # kaide: oyuncunun yürüdüğü yere taşmaz
+		q = maxf(KULE_R + t, 3.80)
+	else:
+		q = r * 1.05
+	var k := q / maxf(r, 0.001)
+	return don * Vector3(p.x * k, _kule_y(p.y), p.z * k)
+
+
+static func hazirla_kule() -> void:
+	if Kit._dizin.has("gs_kule10g"):
+		return
+	var don := Basis(Vector3.UP, deg_to_rad(150.0))              # P12'nin zemin kapısı arkaya döner: oyundaki kapı yukarıda
+	var aglar := {}
+	for k: int in Kit.kademeler("galata_kulesi"):
+		var m := Kit.ag("galata_kulesi", k)
+		var y := ArrayMesh.new()
+		for s in m.get_surface_count():
+			var a := m.surface_get_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+			var L: Array = []                                      # üçgenler: [[i, i, i], [ağırlık × 3]]
+			for i in range(0, ix.size(), 3):
+				var P := [v[ix[i]], v[ix[i + 1]], v[ix[i + 2]]]
+				var at := false
+				for p: Vector3 in P:
+					var r := Vector2(p.x, p.z).length()
+					at = at or (p.y < 9.0 and r > 4.62) or (p.y > 22.2 and p.y < 24.2 and r < 3.6)
+				if at:
+					continue
+				_kule_bol(L, [ix[i], ix[i + 1], ix[i + 2]], [Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1)], P, don, 0)
+			if L.is_empty():
+				continue
+			var V := PackedVector3Array()
+			var N := PackedVector3Array()
+			var o: Array = []
+			o.resize(Mesh.ARRAY_MAX)
+			var ek := {}
+			for kanal: int in [Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2]:
+				if a[kanal] != null:
+					ek[kanal] = PackedColorArray() if kanal == Mesh.ARRAY_COLOR else PackedVector2Array()
+			for q: Array in L:
+				for w: Vector3 in q[1]:
+					var i0: int = q[0][0]
+					var i1: int = q[0][1]
+					var i2: int = q[0][2]
+					V.append(_kule_nokta(v[i0] * w.x + v[i1] * w.y + v[i2] * w.z, don))
+					N.append((don * (n[i0] * w.x + n[i1] * w.y + n[i2] * w.z)).normalized())
+					for kanal: int in ek:
+						ek[kanal].append(a[kanal][i0] * w.x + a[kanal][i1] * w.y + a[kanal][i2] * w.z)
+			o[Mesh.ARRAY_VERTEX] = V
+			o[Mesh.ARRAY_NORMAL] = N
+			for kanal: int in ek:
+				o[kanal] = ek[kanal]
+			var st := SurfaceTool.new()
+			st.create_from_arrays(o)
+			st.index()
+			if ek.has(Mesh.ARRAY_TEX_UV):
+				st.generate_tangents()
+			st.commit(y)
+			y.surface_set_material(y.get_surface_count() - 1, m.surface_get_material(s))
+		aglar[k] = y
+	kaydet("gs_kule10g", aglar, Kit.uzakliklar("galata_kulesi"))
+
+
+## Kapı ağzına düşen üçgen ince ince bölünür, içeride kalanı atılır
+static func _kule_bol(L: Array, i: Array, w: Array, P: Array, don: Basis, der: int) -> void:
+	var Q: Array = []
+	for u: Vector3 in w:
+		Q.append(_kule_nokta(P[0] * u.x + P[1] * u.y + P[2] * u.z, don))
+	var lo: Vector3 = Q[0].min(Q[1]).min(Q[2])
+	var hi: Vector3 = Q[0].max(Q[1]).max(Q[2])
+	var y0: float = KULE_KAPI[0]
+	var y1: float = KULE_KAPI[1]
+	var e: float = KULE_KAPI[2]
+	if hi.x < 2.0 or hi.y <= y0 or lo.y >= y1 or hi.z <= -e or lo.z >= e:
+		L.append([i, w])
+		return
+	if lo.y >= y0 - 0.02 and hi.y <= y1 + 0.02 and lo.z >= -e - 0.02 and hi.z <= e + 0.02:
+		return
+	if der >= 7 or (hi - lo).length() < 0.14:
+		var c: Vector3 = (Q[0] + Q[1] + Q[2]) / 3.0
+		if c.y < y0 or c.y > y1 or absf(c.z) > e:
+			L.append([i, w])
+		return
+	var ab: Vector3 = (w[0] + w[1]) * 0.5
+	var bc: Vector3 = (w[1] + w[2]) * 0.5
+	var ca: Vector3 = (w[2] + w[0]) * 0.5
+	for t: Array in [[w[0], ab, ca], [ab, w[1], bc], [ca, bc, w[2]], [ab, bc, ca]]:
+		_kule_bol(L, i, t, P, don, der + 1)
+
+
+## Bitişik sıra evi: P14 evinin merdivensiz gövdesi (4,88 m), yan yana arası açılmadan dizilir
+static func hazirla_sira() -> void:
+	for h: String in ["a", "b", "c", "d"]:
+		if not Kit._dizin.has("gs_ev_" + h):
+			kesit("gs_ev_" + h, "ceneviz_evi_" + h, [{"y": [-0.6, 12.0]}], [-2.44, 2.44], Transform3D.IDENTITY)

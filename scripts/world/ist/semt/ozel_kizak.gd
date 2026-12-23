@@ -20,6 +20,9 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	var var_ := Diz.Kur.tarih_uygun("kizak")
 	if var_:
 		_yol(ebeveyn, d, yol)
+		var r := Ray.new()
+		r.name = "RayKapat"
+		ebeveyn.add_child(r)
 	# koru: yolun iki yanında 9–38 m; açıklıkta kesik kütükler
 	var agac := ["dut", "dut", "cinar", "ihlamur", "dut"]
 	var L := Diz.new("", 1)._uz(YOL)
@@ -99,3 +102,26 @@ static func _yol(e: Node3D, d: RefCounted, yol: PackedVector2Array) -> void:
 		var t: Vector2 = (d._nokta(YOL, uu + 1.0) - a).normalized()
 		var p: Vector2 = a + Vector2(t.y, -t.x) * (1.0 if i % 2 == 0 else -1.0) * d.r.randf_range(3.6, 6.5)
 		d.koy(["rumeli_kalas", "esya_kiris_a", "esya_cali_a", "esya_kiris_a"][i % 4], p.x, p.y, d.r.randf() * 360.0, {"egik": true, "dy": 0.02})
+
+
+## F1'in kızak rayları (düz turuncu kutu: "ray" ağı) kit tomruklarının içinden çıkıyordu: çizimi kapanır, güverte ve gemi yerinde.
+## Ordugâh akışı parçaları yaklaştıkça kurar; her yeni parça bir kare sonra kapatılır.
+class Ray extends Node:
+	func _ready() -> void:
+		var w := Kz.dunya(self)
+		if w == null:
+			return
+		await get_tree().process_frame
+		for y in w.find_children("*", "IstOrdugahYonetici", true, false):
+			for h in y.get_children():
+				_bak(h)
+			y.child_entered_tree.connect(_bak)
+
+	func _bak(h: Node) -> void:
+		if not String(h.name).begins_with("kizak_"):
+			return
+		await get_tree().process_frame
+		if is_instance_valid(h):
+			for m in h.get_children():
+				if m is VisualInstance3D and String(m.name).begins_with("ray"):
+					(m as VisualInstance3D).layers = 0

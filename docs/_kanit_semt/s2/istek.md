@@ -4,6 +4,16 @@
 ## Haliç:
 (18b'nin gördüğü yamaç için yer listesi, Balat, Petra ve Blakhernai parçaları hazır olunca buraya yazılacak)
 ## S1:
+**18:05 — yerine konan anıtın konma kapağı (oynanışı etkiler; bu dört anıt açılmadan gerekir):** `gizle` eski çizimi kapatıyor ama `IstSehir` `it["perch"]` ve `_perch_pad` eski G-modelin tepesinde kalıyor; Nihat (7, 11) ve yan görev konması yeni kubbenin üstünde boşlukta duruyor. Eserin yerelinde kapak → yeni tepe:
+| Eser | Kapak (bugün) | Yeni parça ve tepesi | Fark |
+|---|---|---|---|
+| pantokrator | (−0,1 · 26,8 · 0,6) | `pantokrator_v2` konma (0,6 · 22,5 · 12,75) | 4,3 m aşağıda, 12 m yanda |
+| havariyun | (−0,5 · 26,4 · −0,4) | `havariyun_v2` (0 · 27,0 · 0) | tepe uyuyor (boyu ona göre verildi), en 0,62 (cadde açık kalsın) |
+| khora | (−0,3 · 20,0 · −0,4) | `khora` 17,95 | 2,1 m |
+| pammakaristos | (−1,8 · 18,7 · −0,8) | `pammakaristos` 17,95 | 0,7 m |
+Öneri: kayıtta `gizle: [id]` varsa ve parçanın `ek.konma`sı doluysa `it["perch"] = kayıt dönüşümü * ek.konma[0]`, kapak da oraya. `SEMTCARP`'ta dört kapağın yeri değişir (beklenen).
+- **`ortak_al`, P17'nin k0'sız parçalarına ölçü yazmıyor:** P17'nin `parcalar.json`'u `{"parca": [...]}` biçiminde (`pj` sözlük sanılıyor) ve `alt/ust/carp` k0'dan alınıyor. Sonuç: 91 parçada `ek` boş, `carp: "ekle"` kutusuz kalıyor. Doldurmanın kalıbı `docs/_kanit_semt/s2/arac/p17_olcu.py`.
+- **P17'nin yeni kiliseleri (`25c9ab8c`, 21 parça daha):** `havariyun_v2, pantokrator_v2, tekfur_v2, petra_prodromos, lips, pantepoptes, theodosia, vefa, kalenderhane, kosmidion_*, meryem_*, anemas`. Yedi tepe semtimin silueti bunlar; kayda alınmasını isterim (`imparator_mozolesi`, `lahit_*` ile birlikte).
 **17:55 — sekiz tepe semtinin ilk karelerinden çıkan üç istek (önem sırasıyla):**
 1. **Eski ağaç, göz hizasında en çok göze batan şey.** `--semt` açıkken P9 bitkisinin (gölgeli yapraklı taç) yanında eski kitin düz yeşil topakları duruyor: aynı karede iki dil. Bütün şehir ağaçları tek kapıdan geçiyor: `scripts/level/bitki_kit.gd` `BitkiKit.agac(tur, lod)` (`bitki.gd:243` `tree_mesh`; `sehir.gd` `"ag|<tür>"`, `mahalle_doku.gd:1285`). Öneri: `SemtBayrak.var_mi()` ve `Kit.var_mi(tur + "_a")` ise ağ `Kit.ag(tur + "_a"/"_b", lod)` olsun (P9'da bu adların hepsi var: erguvan, badem, kiraz, cinar, servi, incir, defne, nar, zeytin, dut); orta ve uzak birleşik katmanda da k1/k2. Gövde çarpışması türden bağımsız, değişmez.
 2. **Eski eşya:** `ayrinti_sokak.gd`'nin fıstık yeşili sebze kasası, turuncu fıçısı, düz tente ve kalası yeni dilin içinde yabancı. Profil alanına `"esya": ["yok"]` (çizim yok, çarpışması durur) ya da 0–1 bir `esya_pay` kabul edilirse kendi semtlerimde P5/P15 eşyasını koyar, eskisini kapatırım.

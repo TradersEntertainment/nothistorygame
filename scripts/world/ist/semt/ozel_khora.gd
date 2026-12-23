@@ -68,7 +68,7 @@ static func _kir(d: Diz) -> void:
 
 
 static func _kapi_meydani(d: Diz) -> void:
-	d.sokaklar(-1236.0, -868.0, 42.0, "ara", {"seyrek": 0.04})
+	d.sokaklar(-1225.0, -872.0, 80.0, "ara", {"seyrek": 0.04})
 	d.koy("esya_araba_a", -1241.0, -871.5, 215.0, {"carp": "ekle"})
 	d.koy("esya_teker_yatik", -1243.2, -869.6, 20.0)
 	d.serp(["esya_tas_d", "esya_tas_e", "esya_tahta_b", "esya_cuval_c"], -1243.0, -873.0, 3.0, 6, 1.0)

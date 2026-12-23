@@ -271,55 +271,73 @@ koy_samanlik | -2.5…2.5 | -2.3…2.6 | -0.1…4.0 |  |
 ufuk_cevre | -9314.5…9125.2 | -9343.8…11422.4 | -61.1…225.8 |  | 
 ufuk_koru300 | -150.0…150.0 | -15.0…25.2 | -1.5…15.9 |  | 
 ## p17
-ahirkapi*
-akindynos*
-amalfi_sapeli*
-amastrianon_havuz
-amastrianon_kaideler | -4.6…5.7 | -2.4…3.0 | -0.3…1.8 | 1456 | 
-amastrianon_revak
-anemodoulion*
-arkadius_sutunu
-bous_dukkan
-bous_kaidesi | -7.1…7.4 | -6.3…6.5 | -0.3…2.6 | 2306 | 
-ceneviz_ambar_yikik*
-cifte_sutunlar*
-cikrik_evi | -8.6…2.1 | -2.7…2.7 | -0.1…3.3 | 4360 | 
-eugenios_kulesi | -18.8…18.8 | -13.5…24.8 | -1.9…22.1 | 11953 | 
-hodegon_ayazmasi*
-imparator_mozolesi*
-kapi_kaligaria | -2.7…2.6 | -3.1…2.6 | -0.3…13.9 | 1740 | 
-kapi_kaligaria_dis | -2.7…2.6 | -1.4…1.4 | -0.3…10.3 | 1055 | 
-kapi_kerkoporta | -2.2…2.2 | -3.1…2.6 | -0.3…13.9 | 1830 | 
-kapi_kerkoporta_dis | -2.2…2.2 | -1.6…1.4 | -0.3…10.3 | 1117 | 
-kapi_kharisios | -3.5…3.5 | -3.1…2.6 | -0.3…17.5 | 2724 | 
-kapi_kharisios_dis | -3.5…3.5 | -1.4…1.4 | -0.3…10.3 | 1220 | 
-kapi_ksylokerkos | -2.8…2.8 | -2.8…2.6 | -0.3…13.9 | 2331 | 
-kapi_ksylokerkos_dis | -2.8…2.8 | -1.4…1.4 | -0.3…10.3 | 920 | 
-kapi_pege | -3.0…3.0 | -3.1…2.6 | -0.3…13.9 | 3395 | 
-kapi_pege_dis | -3.0…3.0 | -1.4…1.4 | -0.3…10.3 | 990 | 
-kapi_pempton | -2.7…2.7 | -3.1…2.6 | -0.3…12.2 | 2093 | 
-kapi_pempton_dis | -2.7…2.7 | -1.4…1.4 | -0.3…9.1 | 1373 | 
-kapi_rhegion | -3.1…3.1 | -3.2…2.6 | -0.3…13.9 | 2562 | 
-kapi_rhegion_dis | -3.1…3.1 | -1.4…1.4 | -0.3…10.3 | 1326 | 
-kapitolion*
-kastellion | -17.6…17.6 | -13.1…21.1 | -1.8…16.6 | 11977 | 
-khalke | -13.5…42.0 | -11.2…12.8 | -0.3…18.9 | 7602 | 
-koy_euphemia*
-koy_mikhael*
-koy_phokas*
-koy_stavros*
-lahit_a*
-lahit_b*
-lahit_c*
-mermer_kule*
-milion | -8.9…27.5 | -7.3…9.9 | -0.3…11.9 | 4634 | 
-mokios_yikigi*
-neorion_gemi_evi*
+ahirkapi* | -29.0…29.0 | -8.7…3.1 | -2.0…8.9 |  | katı
+akindynos* | -9.9…16.7 | -10.3…10.2 | -0.6…26.1 |  | katı
+amalfi_sapeli* | -12.0…4.2 | -5.3…5.2 | -0.6…10.8 |  | katı
+amastrianon_havuz | -2.7…2.7 | -2.7…2.7 | -0.1…5.8 |  | katı
+amastrianon_kaideler | -4.6…5.7 | -2.4…3.0 | -0.3…1.8 | 1456 | katı
+amastrianon_revak | -6.6…6.4 | -2.2…3.3 | -0.6…5.0 |  | katı
+anemas* | -10.6…10.3 | -8.9…5.8 | -0.3…16.0 | 4890 | 
+anemodoulion* | -3.8…3.9 | -3.8…3.8 | -0.3…16.8 |  | katı
+arkadius_sutunu | -12.9…12.9 | -12.9…14.9 | -0.3…37.6 |  | katı
+atrium* | -23.1…23.1 | -12.1…15.2 | -0.4…11.5 | 4808 | katı
+bous_dukkan | -6.2…6.1 | -1.9…3.0 | -0.6…3.7 |  | katı
+bous_kaidesi | -7.1…7.4 | -6.3…6.5 | -0.3…2.6 | 2306 | katı
+ceneviz_ambar_yikik* | -13.4…9.0 | -4.6…4.5 | -0.6…5.2 |  | katı
+cifte_sutunlar* | -6.2…6.4 | -2.6…2.8 | -0.2…16.0 |  | katı
+cikrik_evi | -8.6…2.1 | -2.7…2.7 | -0.1…3.3 | 4360 | katı
+eugenios_kulesi | -18.8…18.8 | -13.5…24.8 | -1.9…22.1 | 11953 | katı
+havariyun_v2* | -30.7…30.0 | -31.9…33.7 | -0.6…28.8 | 24201 | katı
+hodegon_ayazmasi* | -4.2…4.6 | -8.0…4.6 | -0.5…6.7 |  | katı
+imparator_mozolesi* | -7.7…7.7 | -9.5…7.9 | -0.6…14.6 |  | katı
+kalenderhane* | -10.1…8.6 | -7.4…7.4 | -0.4…15.0 |  | katı
+kapi_kaligaria | -2.7…2.6 | -3.1…2.6 | -0.3…13.9 | 1740 | katı
+kapi_kaligaria_dis | -2.7…2.6 | -1.4…1.4 | -0.3…10.3 | 1055 | katı
+kapi_kerkoporta | -2.2…2.2 | -3.1…2.6 | -0.3…13.9 | 1830 | katı
+kapi_kerkoporta_dis | -2.2…2.2 | -1.6…1.4 | -0.3…10.3 | 1117 | katı
+kapi_kharisios | -3.5…3.5 | -3.1…2.6 | -0.3…17.5 | 2724 | katı
+kapi_kharisios_dis | -3.5…3.5 | -1.4…1.4 | -0.3…10.3 | 1220 | katı
+kapi_ksylokerkos | -2.8…2.8 | -2.8…2.6 | -0.3…13.9 | 2331 | katı
+kapi_ksylokerkos_dis | -2.8…2.8 | -1.4…1.4 | -0.3…10.3 | 920 | katı
+kapi_pege | -3.0…3.0 | -3.1…2.6 | -0.3…13.9 | 3395 | katı
+kapi_pege_dis | -3.0…3.0 | -1.4…1.4 | -0.3…10.3 | 990 | katı
+kapi_pempton | -2.7…2.7 | -3.1…2.6 | -0.3…12.2 | 2093 | katı
+kapi_pempton_dis | -2.7…2.7 | -1.4…1.4 | -0.3…9.1 | 1373 | katı
+kapi_rhegion | -3.1…3.1 | -3.2…2.6 | -0.3…13.9 | 2562 | katı
+kapi_rhegion_dis | -3.1…3.1 | -1.4…1.4 | -0.3…10.3 | 1326 | katı
+kapitolion* | -8.5…8.5 | -12.5…16.1 | -0.3…9.9 |  | katı
+kastellion | -17.6…17.6 | -13.1…21.1 | -1.8…16.6 | 11977 | katı
+khalke | -13.5…42.0 | -11.2…12.8 | -0.3…18.9 | 7602 | katı
+kosmidion_ayazma* | -3.2…2.2 | -2.6…1.5 | -0.8…3.8 | 519 | 
+kosmidion_kapi* | -3.5…3.6 | -1.5…0.6 | -0.6…5.1 | 513 | 
+kosmidion_kilise* | -6.1…6.1 | -8.5…8.6 | -0.6…11.8 | 4687 | 
+kosmidion_mezar* | -1.7…1.9 | -1.3…0.9 | -0.3…1.1 | 90 | 
+kosmidion_sur* | -4.5…4.7 | -2.3…1.6 | -0.6…3.6 | 527 | 
+kosmidion_sutun* | -3.0…2.1 | -0.8…0.8 | -0.1…0.6 | 251 | 
+koy_euphemia* | -6.3…6.3 | -11.6…7.5 | -0.6…8.8 |  | katı
+koy_khrysokeramos* | -3.9…3.9 | -6.1…7.7 | -0.6…6.6 |  | katı
+koy_mikhael* | -3.8…6.2 | -5.6…8.7 | -0.6…5.5 |  | katı
+koy_phokas* | -8.9…3.9 | -7.7…7.7 | -0.5…10.1 |  | katı
+koy_stavros* | -4.0…4.0 | -5.7…7.7 | -0.5…10.7 |  | katı
+lahit_a* | -1.7…1.7 | -1.1…1.1 | -0.1…2.0 |  | katı
+lahit_b* | -1.7…1.7 | -1.1…1.1 | -0.1…1.9 |  | katı
+lahit_c* | -2.3…2.2 | -3.0…1.1 | -0.1…2.0 |  | katı
+lips* | -7.1…5.8 | -10.4…10.4 | -0.4…11.9 |  | katı
+mermer_kule* | -3.7…5.2 | -12.1…3.7 | -0.6…15.4 |  | katı
+meryem_ayazma* | -2.1…2.2 | -4.4…1.7 | -0.4…3.3 | 544 | 
+meryem_harabe* | -8.6…4.8 | -10.4…12.3 | -0.6…4.7 | 4226 | 
+milion | -8.9…27.5 | -7.3…9.9 | -0.3…11.9 | 4634 | katı
+mokios_yikigi* | -6.9…6.9 | -9.4…11.8 | -0.6…7.8 |  | katı
+neorion_gemi_evi* | -2.8…2.8 | -2.6…7.9 | -1.6…4.2 |  | katı
+pantepoptes* | -6.8…5.4 | -4.7…4.7 | -0.4…10.8 |  | katı
+pantokrator_v2* | -17.2…12.3 | -19.0…20.5 | -0.4…24.1 |  | katı
+patrikhane* | -5.2…5.3 | -18.4…18.6 | -0.3…12.5 | 5638 | katı
+petra_prodromos* | -6.6…4.0 | -3.2…8.7 | -0.4…9.9 |  | katı
 petrion_kanat | 0.0…1.2 | -0.1…0.1 | 0.0…3.2 | 44 | 
-petrion_kilise | -7.8…7.8 | -9.0…6.2 | -0.6…13.8 | 5283 | 
-philadelphion | -10.0…10.1 | -8.3…8.3 | -0.6…8.3 | 4160 | 
-pisa_kilisesi*
-rumeli_bas_bitmis
+petrion_kilise | -7.8…7.8 | -9.0…6.2 | -0.6…13.8 | 5283 | katı
+philadelphion | -10.0…10.1 | -8.3…8.3 | -0.6…8.3 | 4160 | katı
+pisa_kilisesi* | -12.5…7.6 | -7.3…7.2 | -0.6…15.5 |  | katı
+rumeli_bas_bitmis | -9.0…9.0 | -9.0…9.0 | -0.0…14.1 |  | 
 rumeli_bas_halil | -9.7…9.6 | -9.3…9.0 | -0.0…5.0 | 3255 | 
 rumeli_bas_saruca | -9.1…9.0 | -9.6…9.0 | -1.1…5.0 | 1646 | 
 rumeli_bas_zaganos | -9.4…9.0 | -9.0…9.7 | -1.1…5.6 | 1820 | 
@@ -335,10 +353,13 @@ rumeli_tambur | -1.1…1.1 | -1.0…1.0 | -1.0…1.0 | 574 |
 rumeli_tambur_ayak | -1.1…1.1 | -0.8…0.8 | -0.1…1.1 | 72 | 
 rumeli_vinc | -1.5…1.5 | -0.4…1.8 | 0.0…4.0 | 248 | 
 rumeli_vinc_kol | -0.5…0.5 | -9.8…1.3 | -0.7…1.4 | 384 | 
-venedik_evi_a*
-venedik_evi_b*
-venedik_fondaco*
-zincir_12m | -2.0…2.0 | -12.1…0.1 | -0.5…0.6 | 2356 | 
+tekfur_v2* | -22.5…22.5 | -8.9…15.0 | -0.6…14.5 |  | katı
+theodosia* | -8.3…6.8 | -6.5…6.5 | -0.4…13.2 |  | katı
+vefa* | -6.2…4.5 | -4.4…4.4 | -0.4…9.3 |  | katı
+venedik_evi_a* | -7.5…7.5 | -7.5…6.5 | -0.5…14.4 |  | katı
+venedik_evi_b* | -5.0…5.0 | -5.0…4.5 | -0.5…11.2 |  | katı
+venedik_fondaco* | -9.1…15.1 | -3.1…3.1 | -0.4…5.8 |  | katı
+zincir_12m | -2.0…2.0 | -12.1…0.1 | -0.5…0.6 | 2356 | katı
 zincir_kazik | -3.5…3.5 | -0.2…0.4 | -1.9…1.6 | 380 | 
 zincir_ucu | -0.5…0.6 | -13.8…-4.1 | 0.3…1.5 | 1718 | 
 ## p4

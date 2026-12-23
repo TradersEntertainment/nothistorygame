@@ -2,36 +2,20 @@ extends RefCounted
 ## Kaligaria (Eğrikapı içi): sura tırmanan dar sokağın ucunda Tekfur Sarayı'nın üç katlı desenli cephesi; moloz ve ahşap evler, çizmeci tezgâhları
 ## (ip ip çizme, gergide deri), sur dibinde lağım ağzı ve toprak yığını. Boş arsaya ikinci bir ara sokak açılır (yalnız --semt-arsa).
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
-const M := preload("res://scripts/world/ist/semt/s2_manastir.gd")
 const SEMT := "Kaligaria"
-const PARCA := ["saray_cephe25_a", "saray_cephe25_b", "saray_cephe25_c", "saray_cephe25_kapi", "saray_cephe_uc", "saray_govde25", "ev_9_sira", "ev_13_sira", "ev_31_dukkan", "ev_44_sira", "ev_50_sira",
+const PARCA := ["ev_9_sira", "ev_13_sira", "ev_31_dukkan", "ev_44_sira", "ev_50_sira",
 	"ev_55_sira", "ev_56_sira", "carsi_asili_carik", "carsi_tezgah20_b", "carsi_tente24_d", "bostan_gubre", "esya_kiris_a", "yol_ara25_a", "yol_yokus25_a"]
 const EV := {"carp": "ekle"}
-## Tekfur (kuzeybati_saray.gd): gövdenin ortası, kotu, yönü
-const TEKFUR := Vector2(-1167.25, -989.45)
-const TY := 13.33
-const TDON := -20.0
 
 
 static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	var d := Diz.new(SEMT, 11)
-	d.sokaklar(-1160.0, -948.0, 46.0, "ara", {"seyrek": 0.03})
-	_saray(d)
+	d.sokaklar(-1160.0, -948.0, 75.0, "ara", {"seyrek": 0.03})
+	d.sokak([Vector2(-1160.0, -921.0), Vector2(-1160.0, -952.0), Vector2(-1161.2, -975.0)], "ara", {"seyrek": 0.02})
 	_evler(d)
 	_carikci(d)
 	_lagim(d)
 	d.bitir(ebeveyn)
-
-
-static func _saray(d: Diz) -> void:
-	var kat := ["saray_cephe25_a", "saray_cephe25_kapi", "saray_cephe25_c", "saray_cephe25_b"]
-	for i in 4:
-		var p := M.w(TEKFUR, TDON, -5.0 + 2.5 * i, 2.9)
-		d.koy(kat[i], p.x, p.y, TDON, {"y": TY})
-		d.koy("saray_govde25", p.x, p.y, TDON, {"y": TY, "olcek": Vector3(1, 1, 0.8)})
-	for s: float in [-1.0, 1.0]:
-		var p := M.w(TEKFUR, TDON, 5.0 * s, 2.9)
-		d.koy("saray_cephe_uc", p.x, p.y, TDON, {"y": TY})
 
 
 static func _evler(d: Diz) -> void:

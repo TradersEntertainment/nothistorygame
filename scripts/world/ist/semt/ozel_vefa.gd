@@ -3,16 +3,14 @@ extends RefCounted
 ## küçük Vefa kilisesi, kitap ve mum satan birkaç tezgâh. Yeni evler boş arsadadır.
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const SEMT := "Vefa"
-const PARCA := ["kilise_hac", "ev_9_sira", "ev_50_sira", "ev_55_sira", "ev_13_sira", "ev_31_dukkan", "ev_44_sira", "su_yalak_a", "su_cesme_b", "carsi_asili_mum", "carsi_tezgah20_c", "carsi_tente24_b", "sarmasik_a", "incir_a",
+const PARCA := ["ev_9_sira", "ev_50_sira", "ev_55_sira", "ev_13_sira", "ev_31_dukkan", "ev_44_sira", "su_yalak_a", "su_cesme_b", "carsi_asili_mum", "carsi_tezgah20_c", "carsi_tente24_b", "sarmasik_a", "incir_a",
 	"yol_ara25_a", "yol_avlu25", "esya_bez_mavi", "carsi_asili_kumas", "koy_agsirik"]
-const GIZLE := ["vefa"]
 const EV := {"carp": "ekle"}
 
 
 static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	var d := Diz.new(SEMT, 67)
-	d.sokaklar(-555.0, -310.0, 58.0, "ara", {"seyrek": 0.04})
-	d.koy("kilise_hac", -549.0, -308.6, 270.0, {"olcek": 0.74})
+	d.sokaklar(-560.0, -305.0, 82.0, "ara", {"seyrek": 0.04})
 	d.meydan(-549.9, -308.0, 26.0, 24.0, 0.0, {"seyrek": 0.14, "delik": 6.6})
 	for v: Vector2 in [Vector2(-561.5, -300.5), Vector2(-538.5, -319.5), Vector2(-539.0, -298.5)]:
 		d.bitki("incir", v.x, v.y)
@@ -21,7 +19,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	# kemer ekseni: z = -288 + (x + 640) * 0,2927; kuzey yüzü n yönüne bakar
 	var n := Vector2(0.281, -0.96)
 	var e := func(x: float, uz: float) -> Vector2: return Vector2(x, -288.0 + (x + 640.0) * 0.2927) + n * uz
-	for q: Array in [["ev_50_sira", -582.6, 5.7], ["ev_9_sira", -577.2, 6.1], ["ev_13_sira", -560.6, 6.6]]:
+	for q: Array in [["ev_9_sira", -577.2, 6.1], ["ev_13_sira", -560.6, 6.6]]:
 		var p: Vector2 = e.call(q[1], q[2])
 		d.ev(q[0], p.x, p.y, 163.7, EV)
 	for q: Array in [["su_cesme_b", -571.0, 2.0], ["su_yalak_a", -568.0, 2.6], ["su_yalak_a", -573.6, 2.6]]:

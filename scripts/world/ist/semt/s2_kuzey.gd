@@ -303,11 +303,14 @@ static func yay(ebeveyn: Node3D, ad: String, aglar: Array, L: Array, o := {}) ->
 			mi.multimesh = mm
 			mi.position = c if o.get("ham", false) else c + kay()          # ham: ebeveynin yereli (eski dünya)
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if i == 0 and o.get("golge", true) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			if aglar.size() > 1:
+			if aglar.size() > 1:                              # üç ağ verilirse ikincisi uz1'e kadar
+				var e1 := float(o.get("uz1", uz * 3.0)) + rr
 				if i == 0:
 					mi.visibility_range_end = uz + rr
 				else:
-					mi.visibility_range_begin = uz + rr
+					mi.visibility_range_begin = uz + rr if i == 1 else e1
+					if i == 1 and aglar.size() > 2:
+						mi.visibility_range_end = e1
 			if i == aglar.size() - 1 and float(o.get("uz2", 0.0)) > 0.0:
 				mi.visibility_range_end = float(o["uz2"]) + rr
 			if o.has("mal"):
@@ -328,7 +331,8 @@ static func dere(ebeveyn: Node3D, P: PackedVector2Array, en: float, y := 0.07) -
 	if w == null or w._water_mat == null:
 		return
 	var m := (w._water_mat as ShaderMaterial).duplicate() as ShaderMaterial
-	for a: Array in [["wave_height", 0.0], ["ripple", 0.05], ["foam_width", 0.0], ["glint", 0.15]]:
+	for a: Array in [["wave_height", 0.0], ["ripple", 0.05], ["foam_width", 0.0], ["glint", 0.12], ["shallow_color", Color(0.17, 0.24, 0.17)], ["deep_color", Color(0.09, 0.14, 0.11)],
+			["sky_tint", Color(0.42, 0.52, 0.55)]]:
 		m.set_shader_parameter(a[0], a[1])
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -362,7 +366,34 @@ static func dere(ebeveyn: Node3D, P: PackedVector2Array, en: float, y := 0.07) -
 	ebeveyn.add_child(mi)
 
 
-## Fıçı dağı: taban boyu × sıra; üst üste yatık fıçılar (her kat bir eksik), eksen don'a dik
+## Yatırılacak fıçının ağı: dik fıçının yere bakan kapağı köşe renginde karanlıktır (pişmiş dip gölgesi); yatınca simsiyah delik gibi
+## duruyordu. Aynı ağ, gölge kanalı (r) açılmış.
+static func fici_yat(k := 0) -> ArrayMesh:
+	var ad := "fici_yat|%d" % k
+	if _ayrik.has(ad):
+		return _ayrik[ad]
+	var src := ayir("fici_buyuk", k)
+	var o := ArrayMesh.new()
+	for s in src.get_surface_count():
+		var a := src.surface_get_arrays(s)
+		if a[Mesh.ARRAY_COLOR] != null:
+			var c: PackedColorArray = a[Mesh.ARRAY_COLOR]
+			for i in c.size():
+				c[i].r = clampf(maxf(c[i].r, 0.66) + 0.04, 0.0, 0.92)
+			a[Mesh.ARRAY_COLOR] = c
+		o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		o.surface_set_material(s, src.surface_get_material(s))
+	_ayrik[ad] = o
+	return o
+
+
+## Yatık fıçı ("fici_yat" ağıyla kullanılır): eksen b'nin z'si, c gövdenin ekseni; çap ve boy metre
+static func yatik(b: Basis, c: Vector3, cap := 0.72, boy := 0.92) -> Transform3D:
+	var k := b * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(cap / 0.69, boy / 0.88, cap / 0.69))
+	return Transform3D(k, c - k * Vector3(0, 0.44, 0))
+
+
+## Fıçı dağı: taban boyu × sıra; üst üste yatık fıçılar (her kat bir eksik), eksen don'a dik. L: "fici_buyuk" örnekleri
 static func fici_dagi(L: Array, x: float, z: float, don: float, en: int, kat: int, der: int, r: RandomNumberGenerator) -> void:
 	var b := Basis(Vector3.UP, deg_to_rad(don))
 	for k in kat:
@@ -370,8 +401,8 @@ static func fici_dagi(L: Array, x: float, z: float, don: float, en: int, kat: in
 			for j in der:
 				if k == kat - 1 and r.randf() < 0.25:
 					continue
-				var p := b * Vector3((i - (en - k - 1) * 0.5) * 0.57, 0, (j - (der - 1) * 0.5) * 1.17 + r.randf_range(-0.03, 0.03))
-				L.append(Transform3D(b * Basis(Vector3.UP, PI if r.randf() < 0.5 else 0.0), Vector3(x + p.x, h(x + p.x, z + p.z) * 0.3 + h(x, z) * 0.7 + 0.05 + k * 0.485, z + p.z)))
+				var p := b * Vector3((i - (en - k - 1) * 0.5) * 0.73, 0, (j - (der - 1) * 0.5) * 0.98 + r.randf_range(-0.03, 0.03))
+				L.append(yatik(b * Basis(Vector3.BACK, r.randf() * TAU), Vector3(x + p.x, h(x + p.x, z + p.z) * 0.3 + h(x, z) * 0.7 + 0.35 + k * 0.63, z + p.z)))
 
 
 # ---------------------------------------------------------------- oyunun kendi gemisi ve çadırı
@@ -508,6 +539,33 @@ static func kiris(L := 4.0, en := 0.24, boy := 0.24) -> ArrayMesh:
 			for i in range(1, 7):
 				y.uc(ko.call(K[0]), ko.call(K[i]), ko.call(K[i + 1]))
 		return y.bitir(Kit.ag("rumeli_kalas", 0).surface_get_material(0)))
+
+
+## Alttan çarpmalı su çarkı: c göbek (kaydırmasız dünya), don: çarkın baktığı eksen (0 → mil doğu-batı), R yarıçap, en kanat boyu
+static func cark(ebeveyn: Node3D, c: Vector3, don: float, R := 2.1, en := 1.15) -> void:
+	var b := Basis(Vector3.UP, deg_to_rad(don))              # b.x: mil
+	var jant: Array = []
+	var kol: Array = []
+	var kanat: Array = []
+	for u: float in [-1.0, 1.0]:
+		for i in 16:
+			var a := TAU * (i + 0.5) / 16.0
+			var k := b * Basis(Vector3.RIGHT, a)              # k.y ışınsal, k.z teğet
+			jant.append(Transform3D(k * Basis(Vector3.UP, PI * 0.5), c + b.x * (u * en * 0.42) + k.y * (R * 0.9)))
+		for i in 4:
+			var k := b * Basis(Vector3.RIGHT, PI * i / 4.0)
+			kol.append(Transform3D(k * Basis(Vector3.BACK, PI * 0.5), c + b.x * (u * en * 0.42 + 0.05)))
+	for i in 16:
+		var k := b * Basis(Vector3.RIGHT, TAU * i / 16.0)
+		kanat.append(Transform3D(k * Basis(Vector3.RIGHT, PI * 0.5), c + k.y * R - k.z * 0.02))
+	yay(ebeveyn, "CarkJant", [kiris(R * 0.9 * TAU / 16.0 + 0.06, 0.09, 0.16)], jant, {"uz2": 260.0})
+	yay(ebeveyn, "CarkKol", [kiris(R * 1.86, 0.09, 0.1)], kol, {"uz2": 260.0})
+	yay(ebeveyn, "CarkKanat", [kiris(en, 0.46, 0.045)], kanat, {"uz2": 260.0})
+	yay(ebeveyn, "CarkMil", [tomruk(en + 4.7, 0.16, 10)], [Transform3D(b, c - b.x * 1.75)], {"uz2": 260.0})
+	var ayak: Array = []                                     # dış yatak: iki eğik dikme, üstte yastık
+	for u: float in [-1.0, 1.0]:
+		ayak.append(Transform3D(b * Basis(Vector3.RIGHT, u * 0.34) * Basis(Vector3.BACK, PI * 0.5), c + b.x * (en * 0.5 + 0.35) + b.z * (u * 0.55) - Vector3.UP * 1.45))
+	yay(ebeveyn, "CarkAyak", [kiris(3.2, 0.2, 0.2)], ayak, {"uz2": 260.0})
 
 
 ## Kütük yığını: yatık tomruklar, her kat bir eksik. don: tomruğun uzandığı yön (0 = doğu-batı)

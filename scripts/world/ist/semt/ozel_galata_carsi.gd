@@ -2,9 +2,10 @@ extends RefCounted
 ## Galata çarşısı: haç sütunlu taş meydan, kemerli açık loca, renkli tenteli tezgâhlar, bakımlı İtalyan cepheleri, tek çınar.
 ## San Domenico ile Palazzo Comune'nin yamaca oyulu tabanlarına istinat duvarları ve taş merdivenler.
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
+const GIZLE := ["meydan_11", "meydan_12", "meydan_13", "meydan_15", "meydan_16", "meydan_18"]          # eski turuncu kuyu ve çeşmeler: yerlerine kit kuyusu
 const SEMT := "Galata (Pera)"
 const PARCA := ["galata_loca", "galata_meydan", "galata_doseme", "galata_sokak", "galata_pazar_a", "galata_pazar_b", "galata_istinat", "galata_istinat_b", "galata_merdiven", "galata_duvar", "ceneviz_evi_a", "ceneviz_evi_b", "ceneviz_evi_c", "ceneviz_evi_d",
-	"carsi_tente24_a", "carsi_tezgah20_b", "cinar_a", "yol_ara25_a", "yol_yokus25_a", "yol_avlu25", "galata_yuk_a", "galata_yuk_b", "kiyi_dip31_a"]
+	"carsi_tente24_a", "carsi_tezgah20_b", "cinar_a", "su_kuyu_b", "su_kuyu_c", "yol_ara25_a", "yol_yokus25_a", "yol_avlu25", "galata_yuk_a", "galata_yuk_b", "kiyi_dip31_a"]
 const EV := ["ceneviz_evi_b", "ceneviz_evi_c", "ceneviz_evi_d", "ceneviz_evi_a"]
 
 
@@ -30,6 +31,8 @@ static func _meydan(d: Diz) -> void:
 		d.koy("galata_pazar_" + q[0], q[1], q[2], q[3], {"carp": "ekle", "ton": 0.2 + 0.6 * d.r.randf()})
 	for q: Array in [["galata_yuk_a", -123.0, -582.0, 40.0], ["galata_yuk_b", -140.6, -600.0, 90.0], ["galata_yuk_b", -157.6, -583.0, 10.0]]:
 		d.koy(q[0], q[1], q[2], q[3], {"egik": true})
+	for q: Array in [["c", -197.6, -553.9, 17.0], ["b", -183.9, -598.3, 107.0], ["c", -215.1, -585.4, 17.0], ["b", -155.3, -600.5, 17.0], ["c", -145.7, -631.5, 107.0], ["b", -143.2, -577.9, 107.0]]:
+		d.koy("su_kuyu_" + q[0], q[1], q[2], q[3])
 	d.bitki("cinar", -153.2, -592.6, {"olcek": 0.72})
 
 

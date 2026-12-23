@@ -9,6 +9,7 @@ extends Node3D
 ## s: yokuş boyunca metre (0 = tepe), x: şerit ekseni.
 
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
+const SemtBayrak := preload("res://scripts/world/ist/semt/semt_bayrak.gd")
 const SLOPE_DEG := 7.0
 const LENGTH := 130.0
 const WIDTH := 9.0
@@ -1314,6 +1315,9 @@ func _mallet(sol: Soldier) -> Node3D:
 
 
 func _cypress(parent: Node3D, h: float) -> void:
+	if SemtBayrak.acik("Kasımpaşa"):      # SEMT (S2): kızağın kestiği koru, kit ağacı
+		load("res://scripts/world/ist/semt/ozel_kuzey_eski.gd").koru(parent, h)
+		return
 	# BİTKİ (4. tur): ortak kit servisi (eski: üç koni)
 	BitkiKit.ornek(parent, "servi", Vector3.ZERO, 0.8 + h, 0, h * 1.7)
 
@@ -1321,6 +1325,9 @@ func _cypress(parent: Node3D, h: float) -> void:
 ## Ordu çadırı: yuvarlak gövde, renkli kuşak, sivri dam, kapı (Scenery.tent_mesh). Eskiden düz beyaz prizma: yamaçta
 ## yandan bakınca havada asılı beyaz bir levha gibi okunuyordu.
 func _tent(parent: Node3D, red: bool) -> void:
+	if SemtBayrak.acik("Kasımpaşa"):      # SEMT (S2): ordugâhın keçe çadırı
+		load("res://scripts/world/ist/semt/ozel_kuzey_eski.gd").asker_cadiri(parent, red)
+		return
 	var mi := MeshInstance3D.new()
 	mi.mesh = Scenery.tent_mesh(Color("b3262d") if red else Color("2f6a9a"))
 	if _tent_mat == null:

@@ -120,13 +120,13 @@ func _egik(x: float, z: float, don: float, en: float, der: float, yol := false) 
 
 
 ## Tek parça. o: dy (m) · olcek (sayı ya da Vector3) · otur "orta" (varsayılan) | "min" | "max" · egik (bool: eğime yatar) · ton · carp "yok" | "ekle" ·
-##   arsa (bool: yalnız --semt-arsa) · y (mutlak kot) · golge (bool: esya_* parçasının değme gölgesi, varsayılan açık)
+##   yatik (derece; devrik sütun) ve yaricap · su (bool: bilerek suda durur) · kimlik (bitişik parçalar tek yapıysa ortak ad: SEMTARSA iç içe saymaz) · arsa (bool: yalnız --semt-arsa) · y (mutlak kot) · golge (bool: esya_* parçasının değme gölgesi, varsayılan açık)
 func koy(parca: String, x: float, z: float, don := 0.0, o := {}) -> void:
 	var carp := String(o.get("carp", "yok"))
 	if (carp == "ekle" or o.get("arsa", false)) and not Bayrak.arsa_acik():
 		return
 	var ol: Vector3 = o["olcek"] if o.get("olcek") is Vector3 else Vector3.ONE * float(o.get("olcek", 1.0))
-	var kayit := {"id": "%s_%d" % [semt, _n], "semt": semt, "parca": parca, "k": 0, "carp": carp, "olcek": ol.x, "ton": float(o.get("ton", snappedf(r.randf_range(0.2, 0.8), 0.05))), "otur": o.get("otur", "orta")}
+	var kayit := {"id": String(o.get("kimlik", "%s_%d_%s" % [semt, _n, parca])), "semt": semt, "parca": parca, "k": 0, "carp": "yok", "olcek": ol.x, "ton": float(o.get("ton", snappedf(r.randf_range(0.2, 0.8), 0.05))), "otur": o.get("otur", "orta")}
 	_n += 1
 	var bas := Basis(Vector3.UP, deg_to_rad(don))
 	var y := 0.0
@@ -140,8 +140,13 @@ func koy(parca: String, x: float, z: float, don := 0.0, o := {}) -> void:
 	else:
 		y = Kur.zemin(kayit, bas, Vector2(x, z), zemin)
 	y += float(o.get("dy", 0.0))
+	if o.has("yatik"):                                      # devrik sütun: yerel z çevresinde yatar, yarıçapı kadar kalkar
+		bas = bas * Basis(Vector3.BACK, deg_to_rad(float(o["yatik"])))
+		y += float(o.get("yaricap", 0.28)) * ol.x
 	var xf := Transform3D(Basis(bas.x * ol.x, bas.y * ol.y, bas.z * ol.z), Vector3(x, y, z))
 	dizim.append([kayit, xf])
+	if carp == "ekle":
+		_kutular(parca, bas, Vector3(x, y, z), ol, String(kayit["id"]), bool(o.get("su", false)))
 	if not parca.begins_with("yol_") and not parca.begins_with("esya_temas"):
 		var p := PackedVector2Array()
 		for q: Vector2 in Kur.ayak(parca):
@@ -152,6 +157,27 @@ func koy(parca: String, x: float, z: float, don := 0.0, o := {}) -> void:
 		var g := parca.replace("esya_tozu_", "esya_").replace("esya_", "esya_temas_")
 		if Kit.var_mi(g):
 			dizim.append([{"id": g, "semt": semt, "parca": g, "k": 0, "ton": 0.5}, Transform3D(xf.basis, xf.origin + Vector3(0, 0.012, 0))])
+
+
+## Parçanın katı kutuları, görünen ölçeğiyle. Kutusu yazılı olmayan evde saçak, basamak ve tente gövdeye sayılmaz
+func _kutular(parca: String, bas: Basis, o3: Vector3, ol: Vector3, kimlik: String, su: bool) -> void:
+	var e := Kit.ek(parca)
+	var kutu: Array = e.get("carp", [])
+	if kutu.is_empty() and e.has("alt"):
+		var a := Vector3(e["alt"][0], maxf(0.0, e["alt"][1]), e["alt"][2])
+		var u := Vector3(e["ust"][0], e["ust"][1], e["ust"][2])
+		if parca.begins_with("ev_") and u.z - a.z > 3.0 and u.x - a.x > 2.0:
+			a += Vector3(0.12, 0.0, 0.5)
+			u -= Vector3(0.12, 0.35, 0.95)
+		var m := (a + u) * 0.5
+		kutu = [[m.x, m.y, m.z, u.x - a.x, u.y - a.y, u.z - a.z, 0.0]]
+	var d := bas.orthonormalized()
+	for b: Array in kutu:
+		var don := Basis(Vector3.UP, deg_to_rad(float(b[6]) if b.size() > 6 else 0.0))
+		var boy := Vector3(b[3], b[4], b[5])
+		# parça içinde dönük kutuda ölçek, kutunun kendi eksenlerine düşen payıyla
+		var pay := Vector3((don.x * ol).length(), ol.y, (don.z * ol).length())
+		govde.append({"id": kimlik, "xf": Transform3D(d * don, o3 + d * (Vector3(b[0], b[1], b[2]) * ol)), "boy": boy * pay, "su": su})
 
 
 ## Ağaç ve bitki: ad çeşitsiz verilebilir ("servi" → servi_a / servi_b); yön ve boy kendiliğinden
@@ -235,6 +261,8 @@ func temel(xf: Transform3D, a: Vector2, u: Vector2) -> void:
 ##   bas, son (çizginin başından ve sonundan pay) · atla [[u0, u1], …] (boş bırakılacak aralık) · en_cok (sayı) · ev'in ötekileri
 func sira(P: Array, parcalar: Array, yan: int, o := {}) -> void:
 	var L := _uz(P)
+	_n += 1
+	var kimlik := String(o.get("kimlik", "%s_sira%d" % [semt, _n]))
 	var u := float(o.get("bas", 0.0))
 	var ara: Array = o.get("bosluk", [0.0, 0.3])
 	var son_ad := ""
@@ -268,7 +296,7 @@ func sira(P: Array, parcalar: Array, yan: int, o := {}) -> void:
 		var don := rad_to_deg(atan2(-nr.x, -nr.y))
 		var bx := Vector2(Basis(Vector3.UP, deg_to_rad(don)).x.x, Basis(Vector3.UP, deg_to_rad(don)).x.z)
 		var c := (p0 + p1) * 0.5 + nr * (float(o.get("cek", 1.4)) + on) - bx * (a0 + a1) * 0.5
-		ev(ad, c.x, c.y, don, o.get("ev", {}))
+		ev(ad, c.x, c.y, don, {"kimlik": kimlik}.merged(o.get("ev", {}), true))
 		son_ad = ad
 		n += 1
 		u += en + r.randf_range(float(ara[0]), float(ara[1]))
@@ -364,7 +392,13 @@ func sokaklar(x: float, z: float, yaricap: float, tur := "ara", o := {}) -> int:
 	return say
 
 
-## Meydan döşemesi: en × derinlik, düzgün taş karolar; her karo kendi yerinin eğimine yatar. delik: ortada boş yarıçap
+## Görünmez katı kutu: bugünkü katıdan taşan yeni gövde için (yalnız --semt-arsa). y: taban kotu, boy: en · yükseklik · derinlik
+func kati(kimlik: String, x: float, z: float, don: float, y: float, boy: Vector3) -> void:
+	if Bayrak.arsa_acik():
+		govde.append({"id": kimlik, "xf": Transform3D(Basis(Vector3.UP, deg_to_rad(don)), Vector3(x, y + boy.y * 0.5, z)), "boy": boy})
+
+
+## Meydan döşemesi: en × derinlik, düzgün taş karolar; her karo kendi yerinin eğimine yatar. delik: ortada boş yarıçap · yolsuz: sokak hücresini atlar
 func meydan(x: float, z: float, en: float, der: float, don := 0.0, o := {}) -> void:
 	var b := Basis(Vector3.UP, deg_to_rad(don))
 	var nx := maxi(1, roundi(en / 5.0))
@@ -377,6 +411,8 @@ func meydan(x: float, z: float, en: float, der: float, don := 0.0, o := {}) -> v
 			if l.length() < float(o.get("delik", 0.0)):
 				continue
 			var w := b * l + Vector3(x, 0, z)
+			if o.get("yolsuz", false) and not eski and IstSehir.sokak != null and IstSehir.sokak.cell(w.x, w.z) == 1:
+				continue
 			var eg := _egik(w.x, w.z, don, en / nx, der / nz, true)
 			var bs: Basis = eg[0]
 			dizim.append([{"id": "meydan", "semt": semt, "parca": String(o.get("parca", "yol_avlu25")), "k": 0, "ton": 0.4 + 0.2 * r.randf()},
@@ -394,6 +430,8 @@ func meydan(x: float, z: float, en: float, der: float, don := 0.0, o := {}) -> v
 
 ## Duvar: dilimler uç uca, her dilim kendi zeminine kademeli oturur. boy: dilimin gerçek boyu (0 = kutudan)
 func duvar(P: Array, parcalar: Array, boy := 0.0, o := {}) -> void:
+	_n += 1
+	var kimlik := String(o.get("kimlik", "%s_duvar%d" % [semt, _n]))
 	var e := Kit.ek(parcalar[0])
 	if boy <= 0.0:
 		var ay: Array = e.get("ayak_izi", [])
@@ -406,7 +444,7 @@ func duvar(P: Array, parcalar: Array, boy := 0.0, o := {}) -> void:
 		var don := rad_to_deg(atan2(-(b - a).y, (b - a).x)) + float(o.get("cevir", 0.0))
 		for k in n:
 			var p := a.lerp(b, (k + 0.5) / n)
-			koy(parcalar[r.randi() % parcalar.size()], p.x, p.y, don, {"olcek": Vector3(s, float(o.get("yuk", 1.0)), 1.0), "carp": "ekle", "otur": "min", "egik": false}.merged(o, true))
+			koy(parcalar[r.randi() % parcalar.size()], p.x, p.y, don, {"olcek": Vector3(s, float(o.get("yuk", 1.0)), 1.0), "carp": "ekle", "otur": "min", "egik": false, "kimlik": kimlik}.merged(o, true))
 
 
 ## Taş-tuğla örgülü çevre duvarı (P16 yüzleri iki yanda, üstte kapak): boy × kal metre; dilimler kademeli oturur. y: taban kotu (yoksa arazi).
@@ -414,6 +452,8 @@ func duvar(P: Array, parcalar: Array, boy := 0.0, o := {}) -> void:
 func tas_duvar(P: Array, boy := 2.2, kal := 0.5, o := {}) -> void:
 	if o.get("carp", "ekle") == "ekle" and not Bayrak.arsa_acik():
 		return
+	_n += 1
+	var kimlik := String(o.get("kimlik", "%s_duvar%d" % [semt, _n]))
 	for i in P.size() - 1:
 		var a: Vector2 = P[i]
 		var b: Vector2 = P[i + 1]
@@ -434,7 +474,7 @@ func tas_duvar(P: Array, boy := 2.2, kal := 0.5, o := {}) -> void:
 			dizim.append([{"id": "duvar", "semt": semt, "parca": "kiyi_ust31", "k": 0, "ton": 0.5}, Transform3D(Basis(c.basis.x * s.x, c.basis.y, c.basis.z * ((kal + 0.16) / 3.1)), Vector3(p.x, ust + 0.02, p.y) + c.basis.z * (kal * 0.5 + 0.08))])
 			iz.append(["tas_duvar", PackedVector2Array([q0, q1, q1 + Vector2(0.01, 0.01)]), alt, false])
 			if o.get("carp", "ekle") == "ekle":
-				var g := {"id": "%s_duvar_%d" % [semt, dizim.size()], "xf": Transform3D(c.basis, Vector3(p.x, (alt + ust) * 0.5, p.y)), "boy": Vector3(en, ust - alt, kal)}
+				var g := {"id": kimlik, "xf": Transform3D(c.basis, Vector3(p.x, (alt + ust) * 0.5, p.y)), "boy": Vector3(en, ust - alt, kal)}
 				govde.append(g)
 
 
@@ -498,6 +538,8 @@ func bitir(ebeveyn: Node3D) -> void:
 		b.name = ("Carp_" + String(g["id"])).validate_node_name()
 		b.transform = g["xf"]
 		b.set_meta("semt_carp", g["id"])
+		if g.get("su", false):
+			b.set_meta("su", true)
 		var cs := CollisionShape3D.new()
 		cs.shape = BoxShape3D.new()
 		(cs.shape as BoxShape3D).size = g["boy"]

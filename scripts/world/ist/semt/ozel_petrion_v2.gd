@@ -37,7 +37,9 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 
 
 static func _cadde(d: Diz) -> void:
-	d.sokak([_p(-2.0, 0), _p(27.5, 0)], "avlu", {"serit": 2, "dik": 0.3})
+	for i in 6:                                          # düz taş cadde: iki sıra geniş döşeme taşı, basamaksız
+		var c := _p(0.5 + i * 5.0, 0)
+		d.meydan(c.x, c.y, 5.0, 5.0, DON_D, {"parca": "yol_doseme25_" + "abcdab"[i]})
 	d.sokaklar(A.x - 8.0, A.y + 6.0, 26.0, "ara", {"seyrek": 0.05})
 
 
@@ -50,6 +52,8 @@ static func _evler(d: Diz, ebeveyn: Node3D) -> void:
 	# doğu yanı: sur dibinde bir ev, kuyu meydanının üstünde bir ev
 	var e := _p(5.2, 2.9 + 3.5)
 	d.ev("ev_55_sira", e.x, e.y, DON_D)
+	d.ev("ev_56_sira", -800.3, -765.6, 0.0)              # kuyunun kuzeyi
+	d.ev("ev_50_sira", -837.4, -762.0, 219.7)            # kapıdan çıkan öteki yokuşta, iç duvarın ucuna yaslı
 	# işaretler: ikon nişi evler arasında, küpler kapı yanında
 	var n := _p(13.9, -2.93)
 	d.koy("dini_ikon_nisi", n.x, n.y, DON_B, {"y": d.h(n.x, n.y) + 1.55})
@@ -87,7 +91,7 @@ static func _hisar(d: Diz, s: Sur) -> void:
 	var u := 29.0
 	var kb := _p(u, -3.1)
 	var kd := _p(u, 3.1)
-	for hat: Array in [[kb, Vector2(-814.4, -744.9), Vector2(-822.4, -747.4), Vector2(-826.6, -753.0), Vector2(-832.6, -755.2), Vector2(-837.6, -758.4)], [Vector2(-799.2, -756.0), kd]]:
+	for hat: Array in [[kb, Vector2(-814.4, -744.9), Vector2(-822.4, -747.4), Vector2(-826.6, -753.0), Vector2(-832.6, -755.2), Vector2(-834.8, -757.2)], [Vector2(-799.2, -756.0), kd]]:
 		d.tas_duvar(hat, 4.4, 1.1)
 		for i in hat.size() - 1:
 			_dis(d, s, hat[i], hat[i + 1], 4.4)
@@ -126,9 +130,8 @@ static func _kuyu(d: Diz) -> void:
 	d.koy("su_kuyu_a", k.x, k.y, 30.0)
 	var y := _p(19.6, 6.6)
 	d.koy("su_yalak_a", y.x, y.y, DON_D + 90.0)
-	var i := _p(26.4, 8.2)
-	d.bitki("incir_a", i.x, i.y, {"olcek": 0.95})
-	d.serp(["ot_a_a", "ot_c_a", "papatya_a"], i.x, i.y, 2.6, 9, 0.5)
+	d.bitki("incir_a", -803.2, -753.4, {"olcek": 0.9})
+	d.serp(["ot_a_a", "ot_c_a", "papatya_a"], -803.4, -753.0, 1.8, 7, 0.5)
 
 
 ## Asmalı avlu: alçak taş duvarın üstünden caddeye taşan asma

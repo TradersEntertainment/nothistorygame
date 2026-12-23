@@ -58,34 +58,49 @@ static func _dalgakiran(d: Diz) -> void:
 		_koy(d, LIMAN, "kiyi_baba_b", q[0], q[1], 0.0, {"y": 0.38, "olcek": 1.3})
 
 
+## Sur çerçevesinde kuma oturan parça (y: kumun üstü)
+static func _kum(d: Diz, ad: String, x: float, z: float, don := 0.0, o := {}) -> void:
+	o["y"] = G.kum_y(x, z) + float(o.get("dy", -0.03))
+	o.erase("dy")
+	_koy(d, SUR, ad, x, z, don, o)
+
+
 static func _kumsal(d: Diz) -> void:
-	# surun rıhtımı önünde kum: üç sıra çamur dilimi, son sıra suya eğimli
-	for i in 8:
-		for k in 3:
-			if k == 2 and i > 5:
-				continue
-			_koy(d, SUR, "kiyi_camur60" if (i * 5 + k) % 4 else "kiyi_gomulu60", 20.0 - i * 5.9, 11.8 + k * 4.9, 0.0, {"y": 0.02 - 0.06 * k, "ton": 0.6})
+	# surun rıhtımı önünde kum: gemi evinin doğusunda kalafat yeri, kıyısı girintili, ucu suya eğimli
+	_koy(d, SUR, "gs_kumsal", 0.0, 0.0, 0.0, {"y": 0.0})
+	if Diz.Bayrak.arsa_acik():
+		var b := Basis(Vector3.UP, SUR[2])
+		for q: Array in [[-37.0, 11.0, 14.0, 12.0], [-27.0, 12.0, 8.0, 14.0], [-13.0, 13.0, 20.0, 16.0], [0.5, 9.0, 7.0, 8.0]]:
+			var p := _p(SUR, q[0], q[1])
+			d.govde.append({"id": "neorion_kum_%d" % d.govde.size(), "xf": Transform3D(b, Vector3(p.x, -0.6 + 0.4, p.y)), "boy": Vector3(q[2], 1.2, q[3])})
 	_koy(d, SUR, "gs_gemi_evi", -12.0, 20.6, 0.0, {"y": 0.35, "carp": "ekle"})
 	_koy(d, SUR, "galata_tekne", -18.9, 14.4, 0.0, {"y": 1.45})
 	# kalafat yeri
-	_koy(d, SUR, "gs_kaburga", 9.5, 15.0, 8.0, {"y": 0.28, "carp": "ekle"})
-	_koy(d, SUR, "gs_kazan", 4.6, 12.6, 40.0, {"y": 0.36, "carp": "ekle"})
-	_koy(d, SUR, "gs_capa", 5.2, 19.4, 25.0, {"y": 0.2})
-	_koy(d, SUR, "s2_tomruk_istif", 16.5, 11.0, 88.0, {"y": 0.34, "carp": "ekle"})
-	_koy(d, SUR, "s2_kereste", 14.8, 15.6, 15.0, {"y": 0.3})
-	_koy(d, SUR, "s2_fici", 3.0, 11.0, 0.0, {"y": 0.36})
-	_koy(d, SUR, "s2_fici_kucuk", 3.4, 14.6, 0.0, {"y": 0.36})
-	_koy(d, SUR, "s2_halat", 6.6, 10.8, 0.0, {"y": 0.36})
-	_koy(d, SUR, "s2_ag_kuru", 12.6, 20.6, 10.0, {"y": 0.18})
-	_koy(d, SUR, "galata_kayik", 17.0, 20.8, 165.0, {"y": 0.18})
-	_koy(d, SUR, "galata_kayik", 1.6, 25.0, 200.0, {"y": 0.0})
-	for q: Array in [[21.0, 22.0, 26], [-24.5, 24.0, 22], [0.5, 25.5, 10]]:       # kamış öbekleri: sığ suda, kum kenarında
+	_kum(d, "gs_kaburga", -32.5, 14.6, 78.0, {"carp": "ekle"})
+	_kum(d, "gs_kazan", -27.2, 10.4, 40.0, {"carp": "ekle"})
+	_kum(d, "gs_capa", -26.4, 17.6, 25.0)
+	_kum(d, "s2_tomruk_istif", -36.0, 9.0, 88.0, {"carp": "ekle"})
+	_kum(d, "s2_kereste", -29.4, 8.6, 5.0)
+	_kum(d, "s2_fici", -26.0, 9.2)
+	_kum(d, "s2_fici_kucuk", -28.6, 11.4)
+	_kum(d, "s2_fici", -25.3, 9.6, 60.0)
+	_kum(d, "s2_halat", -28.0, 12.6)
+	_kum(d, "s2_ag_kuru", -36.0, 18.6, 10.0)
+	_kum(d, "galata_kayik", -29.6, 18.9, 165.0, {"dy": 0.12})
+	_kum(d, "galata_kayik", 1.8, 9.6, 200.0, {"dy": 0.12})
+	for q: Array in [[-39.5, 17.0, 26], [-24.4, 20.6, 18], [1.0, 13.0, 18], [-34.0, 21.6, 10]]:       # kamış öbekleri: sığ suda, kum kenarında
 		for i in q[2]:
 			var a: float = d.r.randf() * TAU
-			var u: float = sqrt(d.r.randf()) * 2.8
-			_koy(d, SUR, ["ot_d_a", "ot_b_a"][i % 2], q[0] + cos(a) * u * 1.5, q[1] + sin(a) * u, d.r.randf() * 360.0, {"y": -0.15, "olcek": Vector3(1.5, d.r.randf_range(3.2, 4.8), 1.5)})
-	for i in 14:
-		_koy(d, SUR, ["ot_kuru_a", "ot_a_a", "ot_d_a"][i % 3], d.r.randf_range(-1, 22), d.r.randf_range(8.5, 18), 0.0, {"y": 0.36})
+			var u: float = sqrt(d.r.randf()) * 2.2
+			var x: float = q[0] + cos(a) * u * 1.5
+			var z: float = q[1] + sin(a) * u
+			_koy(d, SUR, ["ot_d_a", "ot_b_a"][i % 2], x, z, d.r.randf() * 360.0, {"y": maxf(G.kum_y(x, z), -0.5) - 0.05, "olcek": Vector3(1.3, d.r.randf_range(2.6, 4.2), 1.3)})
+	for i in 22:
+		var x := d.r.randf_range(-41, 3)
+		var z := d.r.randf_range(6.5, 13)
+		if x > -23.0 and x < -1.0:
+			continue
+		_kum(d, ["ot_kuru_a", "ot_a_a", "ot_d_a"][i % 3], x, z)
 
 
 static func _mahalle(d: Diz) -> void:

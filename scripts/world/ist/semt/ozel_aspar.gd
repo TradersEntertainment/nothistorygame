@@ -38,13 +38,12 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	d.serp(["ot_a", "ot_c", "papatya", "ot_b", "gelincik"], C.x, C.y, 24.0, 170, 1.0)
 	d.serp(["esya_sepet_a", "esya_kup_a", "esya_sepet_b"], C.x + 2.0, C.y + 2.0, 3.0, 5, 0.8)
 	# harap konaklar: batıda ve doğuda ayakta kalmış duvarlar
-	for v: Array in [[Vector2(-1000.0, -646.0), Vector2(-988.0, -646.0), 5.2], [Vector2(-1000.0, -646.0), Vector2(-1000.0, -655.0), 3.6], [Vector2(-988.0, -646.0), Vector2(-988.0, -651.0), 2.4],
-			[Vector2(-932.0, -720.0), Vector2(-921.5, -720.0), 4.6], [Vector2(-921.5, -720.0), Vector2(-921.5, -712.5), 3.0]]:
-		d.tas_duvar([v[0], v[1]], v[2], 0.7, {"carp": "ekle"})
-	for v: Array in [[-995.0, -652.0, 40.0], [-991.5, -655.5, 100.0], [-927.0, -716.0, 20.0]]:
+	for v: Array in [[Vector2(-1000.0, -646.0), Vector2(-988.0, -646.0), 5.2], [Vector2(-1000.0, -646.0), Vector2(-1000.0, -655.0), 3.6], [Vector2(-988.0, -646.0), Vector2(-988.0, -651.0), 2.4]]:
+		d.tas_duvar([v[0], v[1]], v[2], 0.7, {"carp": "ekle", "kimlik": "Aspar_konak"})
+	for v: Array in [[-992.8, -652.4, 100.0]]:
 		d.koy("bag_kuru60_yikik", v[0], v[1], v[2], {"carp": "ekle"})
 	for v: Vector2 in [Vector2(-981.5, -655.0), Vector2(-984.0, -662.5), Vector2(-914.0, -690.0), Vector2(-940.0, -714.5)]:
 		d.bitki("cinar", v.x, v.y, {"olcek": 0.85})
 	d.serp(["ot_kuru", "ot_a", "cali", "gelincik"], -990.0, -654.0, 9.0, 40, 0.9)
-	d.sokaklar(C.x, C.y, 52.0, "ara", {"seyrek": 0.06})
+	d.sokaklar(C.x, C.y, 85.0, "ara", {"seyrek": 0.06})
 	d.bitir(ebeveyn)

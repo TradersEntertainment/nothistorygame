@@ -8,6 +8,7 @@ cp "$Y" "${S:?}/surum_yerel.json"
 git update-index --no-skip-worktree "$Y"; git checkout -- "$Y" scripts/world/ist/semt/yer_s2a.gd scripts/world/ist/semt/yer_s2b.gd
 git merge --no-edit FETCH_HEAD 2>&1 | tail -3 || true
 python3 docs/_kanit_semt/s2/arac/kit_birlestir.py "$S/surum_yerel.json"
+[ -d "$S/ortak_ara/p17" ] && python3 docs/_kanit_semt/s2/arac/p17_olcu.py "$S/ortak_ara"
 git update-index --skip-worktree "$Y"
 python3 docs/_kanit_semt/s2/arac/yer_yaz.py | tail -2
 git log --oneline -2

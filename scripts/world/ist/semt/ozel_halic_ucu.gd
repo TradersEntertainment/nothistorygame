@@ -33,7 +33,11 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	d.ev("ev_13_sira", -971.5, -2196.0, 95.0)
 	d.ev("ev_13_sira", -972.0, -2201.2, 95.0)
 	d.koy("uskudar_ek_b", -977.0, -2206.0, 180.0, {"otur": "min"})
-	d.koy("bostan_dolap", -962.0, -2191.5, 100.0, {"otur": "min", "carp": "ekle"})
+	var cy := Kz.h(-960.3, -2197.0)
+	Kz.cark(ebeveyn, Vector3(-960.3, cy + 1.95, -2197.0), 0.0, 2.15, 1.2)
+	# çarkın odası: evden dereye uzanan taş ayak; savak oluğu
+	d.tas_duvar([Vector2(-964.6, -2199.6), Vector2(-962.6, -2199.6)], 1.7, 0.6)
+	d.tas_duvar([Vector2(-964.6, -2194.4), Vector2(-962.6, -2194.4)], 1.7, 0.6)
 	for i in 7:
 		var p: Vector2 = d._nokta(DERE_B, 27.0 + i * 1.9)
 		d.koy("rumeli_kalas", p.x - 3.6, p.y, 95.0, {"dy": 0.9})

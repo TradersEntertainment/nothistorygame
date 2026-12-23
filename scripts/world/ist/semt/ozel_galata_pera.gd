@@ -1,6 +1,7 @@
 extends RefCounted
 ## Pera yamacı: çarşı düzlüğünden Haliç'e inen dimdik basamaklı sokak; bitişik evler her adımda bir kat aşağıda, küçük bahçe duvarları, incir, dut, asılı çamaşır.
 const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
+const G := preload("res://scripts/world/ist/semt/s2_galata.gd")
 const SEMT := "Galata (Pera)"
 const PARCA := ["ceneviz_evi_a", "ceneviz_evi_b", "ceneviz_evi_c", "ceneviz_evi_d", "ev_9_sira", "ev_44_sira", "ev_56_sira", "galata_duvar", "yol_yokus25_a", "yol_ara25_a", "incir_a", "dut_a", "asma_a", "kiyi_dip31_a", "carsi_asili_kumas", "esya_kup_dik", "esya_sepet_a"]
 const EV := ["ceneviz_evi_c", "ceneviz_evi_b", "ceneviz_evi_d", "ceneviz_evi_a"]
@@ -9,7 +10,7 @@ const YOL := [Vector2(-124.0, -573.6), Vector2(-120.1, -572.9), Vector2(-113.2, 
 
 static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	var d := Diz.new(SEMT, 79)
-	_basamak(d, YOL)
+	G.yokus(d, YOL, 2.5, 2, 0.1)            # kısa karolar: 5 m'lik karo bu eğimde taş taşına binerdi
 	# kuzey yanda beş, güney yanda dört ev: cepheler sokağa, tabanlar kademe kademe
 	d.sira([YOL[0], YOL[1], YOL[2], YOL[3]], EV, 1, {"cek": 2.6, "bosluk": [0.0, 0.15], "bas": 3.0})
 	d.sira([Vector2(-114.6, -572.0), YOL[3]], EV, -1, {"cek": 2.6, "bosluk": [0.0, 0.15]})
@@ -19,13 +20,3 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	d.bitki("dut", -121.6, -560.6, {"olcek": 0.9})
 	d.bitki("incir", -100.4, -574.0, {"olcek": 0.8})
 	d.bitir(ebeveyn)
-
-
-## Dimdik sokak: 2,5 m'lik kısa basamaklı karolar (5 m'lik karo bu eğimde taş taşına binerdi)
-static func _basamak(d: Diz, P: Array) -> void:
-	for i in P.size() - 1:
-		var a: Vector2 = P[i]
-		var b: Vector2 = P[i + 1]
-		var n := maxi(1, roundi(a.distance_to(b) / 2.4))
-		for k in n:
-			d.sokak([a.lerp(b, float(k) / n), a.lerp(b, float(k + 1) / n)], "basamak")

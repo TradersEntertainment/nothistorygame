@@ -173,8 +173,43 @@ const Diz := preload("res://scripts/world/ist/semt/s2_diz.gd")
 const HENDEK := 9.0                 # kule burnundan karşı duvara
 
 ## Kuzeybatı sur dibi (dışarısı): kuru hendek, karşı duvarın ardında toprak şev, kuleli kapı ve kalas köprü; hendekte ot, sur yüzünde kapari, keçiler
+## Karşı duvarın arkasındaki toprak set: duvar başından kıra iner, sur boyunca kesintisiz; kapı köprüsünde açık
+static func _toprak_set(d: Diz, parca: Array) -> void:
+	var on := 5.9 + HENDEK
+	var kol: Array = [[]]
+	for q: Array in parca:
+		if q[0] < 182 or q[0] > 188:
+			continue
+		var xf: Transform3D = q[1]
+		var L: float = q[2]
+		for i in 9:
+			var x := L * (i / 8.0 - 0.5)
+			var kapi: bool = q[0] == 185
+			if kapi and x > 0.01:
+				if not (kol[-1] as Array).is_empty():
+					kol.append([])
+				continue
+			var s: Array = []
+			var pay := 1.0
+			if (kapi and x > -0.01) or (q[0] == 182 and i == 0) or (q[0] == 188 and i == 8):
+				pay = 0.05
+			for z: Array in [[0.3, 1.70], [1.4, 1.78], [2.8, 1.36], [4.6, 0.72], [6.6, 0.22], [8.2, -0.25]]:
+				var p := xf * Vector3(x, 0, on + float(z[0]) + 0.25 * sin(x * 1.7 + z[0]))
+				s.append(Vector3(p.x, d.h(p.x, p.z) + float(z[1]) * pay + 0.05 * sin(p.x * 2.1) * sin(p.z * 1.7), p.z))
+			kol[-1].append([(xf * Vector3(x, 0, 0)).x, s])
+	for i in kol.size():
+		var l: Array = kol[i]
+		if l.size() < 2:
+			continue
+		l.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+		var ad := "gs_set_%d" % i
+		G.toprak(ad, l.map(func(q: Array) -> Array: return q[1]))
+		d.dizim.append([{"id": ad, "semt": SEMT, "parca": ad, "k": 0, "ton": 0.5}, Transform3D.IDENTITY])
+
+
 static func _sur_dibi(ebeveyn: Node3D, parca: Array) -> void:
 	var d := Diz.new(SEMT, 97)
+	_toprak_set(d, parca)
 	for q: Array in parca:
 		var xf: Transform3D = q[1]
 		var L: float = q[2]
@@ -191,14 +226,6 @@ static func _sur_dibi(ebeveyn: Node3D, parca: Array) -> void:
 			var p := xf * Vector3(x, 0, on)
 			var y := d.h(p.x, p.z)
 			d.koy("galata_istinat", p.x, p.z, don + 180.0, {"y": y - 1.9, "olcek": Vector3(L * 0.5 / 6.0 * 1.01, 1, 1), "ton": 0.4})
-			for s in 3:                                       # toprak şev: karşı duvarın başından kıra iner
-				for k in 2:
-					var c := xf * Vector3(x + (k - 0.5) * 3.1, 0, on + 0.6 + (s + 0.5) * 2.4)
-					var y0 := y + 1.72 * (1.0 - s / 3.0)
-					var y1 := d.h(c.x, c.z) if s == 2 else y + 1.72 * (1.0 - (s + 1) / 3.0)
-					var B := Basis(Vector3.UP, xf.basis.get_euler().y) * Basis(Vector3.RIGHT, atan2(y0 - y1, 2.4))
-					d.dizim.append([{"id": "sev", "semt": SEMT, "parca": "yol_toprak25_" + ["a", "b", "c"][d.r.randi() % 3], "k": 0, "ton": 0.5},
-						Transform3D(Basis(B.x * 0.66, B.y, B.z * 1.06), Vector3(c.x, (y0 + y1) * 0.5 + 0.03, c.z) - B.x * 0.66 * 2.5)])
 			for s in 5:
 				var c := xf * Vector3(x + d.r.randf_range(-3, 3), 0, on + d.r.randf_range(1.0, 7.5))
 				d.bitki(["ot_kuru", "ot_a", "ot_d", "katirtirnagi", "cali"][d.r.randi() % 5], c.x, c.z, {"dy": 0.9, "olcek": 0.9})
@@ -214,6 +241,6 @@ static func _sur_dibi(ebeveyn: Node3D, parca: Array) -> void:
 			for q2: float in [5.6, 7.8, 10.0, 12.2, 14.4]:
 				var c := xf * Vector3(L * 0.25 + 0.6, 0, q2)
 				d.koy("rumeli_kalas", c.x, c.z, don, {"olcek": Vector3(1.6, 1.0, 1.9), "dy": 0.12 + (q2 - 5.6) * 0.17})
-	for q: Array in [[-262.0, -690.5, 3], [-236.0, -699.0, 4], [-276.0, -688.0, 2]]:
+	for q: Array in [[-268.0, -693.0, 3], [-236.0, -702.0, 4]]:
 		d.suru("keci", q[0], q[1], 3.0, q[2], 60.0)
 	d.bitir(ebeveyn)

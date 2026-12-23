@@ -34,8 +34,7 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	for v: Vector2 in [Vector2(-1038, -820), Vector2(-1036, -826), Vector2(-1030, -812), Vector2(-994, -781.5), Vector2(-980, -777)]:
 		d.bitki("asma", v.x, v.y)
 	# yedek kuvvet: kapının önündeki düzlükte ve güney meydanında atlar, arabalar, yem
-	d.sokaklar(-1020.0, -815.0, 34.0, "ara", {"seyrek": 0.05})
-	d.sokaklar(-1003.0, -778.0, 20.0, "ara", {"seyrek": 0.05})
+	d.sokaklar(-1005.0, -805.0, 76.0, "ara", {"seyrek": 0.05})
 	for q: Array in [[-1021.5, -811.5, 100.0, "dur", 0], [-1021.8, -808.8, 95.0, "otla", 1], [-1022.0, -806.0, 80.0, "dur", 2], [-1012.0, -783.5, 200.0, "otla", 3], [-1009.4, -782.0, 190.0, "dur", 0]]:
 		d.hayvan("at", q[0], q[1], q[2], q[3], q[4])
 	d.koy("esya_araba_a", -1019.6, -834.0, 150.0, {"carp": "ekle"})

@@ -13,8 +13,8 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	_revak(d, Vector2(-1036.6, -605.4), Vector2(-1011.6, -574.4), [1, 1, 2, 0, 1, 1, 1, 3, 0, 2, 1, 1])
 	_revak(d, Vector2(-1049.6, -644.6) + Vector2(1.0, 0.0), Vector2(-1027.4, -619.4), [], 1)
 	# devrik sütun ve kaideler
-	for v: Array in [[-1041.0, -612.0, 40.0, "b"], [-1024.5, -612.5, 130.0, "a"], [-1006.0, -590.5, 60.0, "b"], [-1001.0, -585.0, 10.0, "a"], [-1046.0, -637.5, 200.0, "b"], [-1032.0, -622.0, 90.0, "b"]]:
-		d.koy("carsi_revak_sutun_" + String(v[3]), v[0], v[1], v[2], {"carp": "ekle", "olcek": 1.2})
+	for v: Array in [[-1046.6, -613.6, 40.0, "a"], [-1055.4, -618.4, 130.0, "a"], [-1007.6, -598.6, 60.0, "a"], [-1012.6, -572.2, 10.0, "a"]]:
+		d.koy("carsi_revak_sutun_" + String(v[3]), v[0], v[1], v[2], {"carp": "ekle", "yatik": 90.0})
 	d.koy("esya_araba_a", -1031.0, -600.0, 142.0, {"carp": "ekle"})
 	d.hayvan("okuz", -1029.6, -598.2, 142.0, "dur", 0)
 	d.koy("esya_araba_a", -1012.0, -596.0, 320.0, {"carp": "ekle"})
@@ -26,6 +26,31 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 	d.bitir(ebeveyn)
 
 
+## Sütun ve örme göz kutuları sokak hücresinin (2 m) ortasına gelmesin: dizi, cephe boyunca ve öne en çok 0,9 m kayar
+static func _kaydir(a: Vector2, u: Vector2, n: Vector2, plan: Array) -> Vector2:
+	var sk: IstSokak = IstSehir.sokak
+	if sk == null:
+		return a
+	var en := a
+	var enaz := 1 << 20
+	for i in 13:
+		for j in 6:
+			var p := a + u * (i - 6) * 0.15 + n * j * 0.12
+			var s := 0
+			for q in plan.size() + 1:
+				var c := p + u * 3.0 * q + n * 2.6
+				for kx in 5:
+					for kz in 5:
+						var w := c + Vector2((kx - 2) * 0.19, (kz - 2) * 0.19)
+						var m := Vector2(floorf((w.x - sk.x0) / IstSokak.G) + 0.5, floorf((w.y - sk.z0) / IstSokak.G) + 0.5) * IstSokak.G + Vector2(sk.x0, sk.z0)
+						if absf(m.x - c.x) < 0.42 and absf(m.y - c.y) < 0.42 and sk.cell(m.x, m.y) == 1:
+							s += 1
+			if s < enaz:
+				enaz = s
+				en = p
+	return en
+
+
 ## a → b cephe çizgisi; yol çizginin solunda (yan −1) ya da sağında. plan: 0 boş, 1 sağlam göz, 2 kırık göz, 3 örülmüş göz
 static func _revak(d: Diz, a: Vector2, b: Vector2, plan: Array, yan := -1) -> void:
 	var u := (b - a).normalized()
@@ -35,9 +60,15 @@ static func _revak(d: Diz, a: Vector2, b: Vector2, plan: Array, yan := -1) -> vo
 	var don := rad_to_deg(atan2(n.x, n.y))
 	var bx := Basis(Vector3.UP, deg_to_rad(don)).x
 	var ters := Vector2(bx.x, bx.z).dot(u) < 0.0
+	a = _kaydir(a, u, n, plan)
+	var dikili: Array[Vector2] = []
 	for i in plan.size():
 		var p := a + u * (3.0 * (i + (1 if ters else 0)))
-		var sut := func(q: Vector2, boy: String) -> void: d.koy("carsi_revak_sutun_" + boy, q.x + n.x * 2.6, q.y + n.y * 2.6, don, {"carp": "ekle"})
+		var sut := func(q: Vector2, boy: String) -> void:
+			var w := q + n * 2.6
+			if not dikili.any(func(e: Vector2) -> bool: return e.distance_to(w) < 0.5):      # komşu gözler tek sütunu paylaşır
+				dikili.append(w)
+				d.koy("carsi_revak_sutun_" + boy, w.x, w.y, don, {"carp": "ekle"})
 		if plan[i] == 0:
 			if i % 2 == 0:
 				sut.call(p, "b")
