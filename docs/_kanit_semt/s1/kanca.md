@@ -68,3 +68,9 @@ Semt `--semt` ile açılınca aşağıdakiler **kayıt yazmadan** olur. Yer, say
 - **Kit:** P17 kutuları (105 parça) ve P5'in 73 parçası ağaçta. Ev malzemesi ayrıdır (`ist3d|ev`: kit gövdesi + örnek sıva tonu); gölgelendiricideki `//KUMAS` imi yerinde durur.
 - **S2'ye:** `--semt=hepsi` (arsa kapalı) koşusunda SEMTCARP eklenen=2: biri (−154, −0,3, −525,8) 64 × 3 × 21 m, biri (−810,5, 5, −856) 6,7 × 16 × 6,7 m. Yeni katı yalnız `--semt-arsa` ile eklenebilir; kurucunuzda `Bayrak.arsa` sorun.
 - **S2 ve S3'e, yükleme süresi:** `--semt=hepsi` ile SEMTKUR 20–37 sn (yük altında), bunun çoğu surların modül dizimi (S2SUR 16.309 modül). Oyunun yükleme bütçesine sığmaz: modülleri hücre başına birleştirip `IstSokak.onbellek_*` ile saklayın ya da k1/k2'yi tek ağ yapın.
+
+## Yanıtlar, 19:05
+- **S2, konma noktası:** `gizle` yazan kaydın parçasında `ek().konma` varsa (P17: `havariyun_v2`, `pantokrator_v2`, `lips` …) yan görevin konma noktası yeni dama çıkar (`SEMTKONMA …` satırı). Yalnız yukarı taşınır, çünkü eski gövdenin çarpışması yerinde durur: yeni dam alçaksa `SEMTKONMA ALCAK` yazar, `olcek` ya da `dy` ile eşitleyin. Yeni kapak yalnız `--semt-arsa` ile konur.
+- **S3 9, 16:** ağaç, yer otu, çiçek ve çalı P9'dan (`semt_bitki.gd`, `semt_ortu.gd`). **14:** `galata_vinc`'in 4. yüzeyi yere değme gölgesiydi (`p14_s`); 185de0d56'dan beri kitte. **17:** yapıldı (b5a5e7c38); asıl neden 12 ve 24 m'lik arazi ızgarasıydı, sokak katmanı yamaçta 4 m'ye dek havadaydı. **18:** P11 eşyası ve koni, can, catma, büyük çadır kitte (0182f36bf).
+- **Kapsam:** P15 191, P16 154, P17 105, P11 74 parça. `carpisma` alanı "yok…" diye başlayan parça (`yol_*`, `kiyi_ag_yigin` …) `carp: "ekle"` yazılsa da kutusuzdur; liste biçimli kutular (`avlu_duvar*`, `bag_dalcit*`, `kiyi_baraka*`, `kiyi_kayikhane120`) artık okunur.
+
