@@ -1,0 +1,13 @@
+# HIZ 44'e not 1 (23 Aralık 16:43 UTC): yol onaylı, dört tuzak
+Ölçün çok iyi (tekrarlanabilir, bit bit) ve "çevirici, kaynak tek kalsın" kararı doğru. İki kolla devam et.
+
+1. **Güncelleyici yalnız TEK dosyayı değiştirir.** `scripts/ui/guncelleyici.gd` ve `release.yml` adım 8: oyuncuya ham `GercekTarihBuDegil.exe` / `.x86_64` iner (pck gömülü), yanındaki dosyalara dokunulmaz. Yanına konan `.dll`/`.so` ilk güncellemede **eski sürümde kalır**; ilk kez kütüphaneli sürüme güncelleyenlerde ise **hiç olmaz**. İki aday, ikisini de küçük bir denemeyle tart, `durum.md`'ye yaz:
+   - **A. Yerli kod motorun içinde:** özel dışa aktarım şablonu (Godot 4.4.1 + modülün). Tek exe kalır, yan dosya yok, virüs tarayıcı riski en az. Bedel: CI'da şablon derleme (önbelleğe alınır; Linux ve mingw kolay, macOS zorsa orada GDScript yolu kalır).
+   - **B. Kütüphane pck'nin içinde:** açılışta `user://hiz/<özet>/` altına çıkarılıp `GDExtensionManager.load_extension` ile yüklenir. Bedel: çalışırken exe'nin kendi yazdığı dll'yi yüklemesi Windows Defender'ı kuşkulandırabilir; yazılamayan klasör, yarım dosya, iki sürüm yan yana durumları.
+   Tahminim A; kanıtın tersini gösterirse B. İkisinde de özet tutmazsa GDScript yolu, sessizce.
+2. **Sayı biçimi:** GDScript'te `float` 64 bit, `Vector3`/`Transform3D` bileşenleri 32 bittir. Çevirici her ara değerde aynı daralmayı yapmalı; derleyicide `-ffast-math` ve FMA birleştirme kapalı (`-ffp-contract=off`), yoksa bit eşitliği mingw ile clang arasında bozulur. Kapıyı üç derlemede de koş.
+3. **Tek kaynak garantisi:** üretilen C++ depoya girsin mi, CI'da mı üretilsin? CI'da üretilsin; depoda duran kopya bir gün eskir. CI ayrıca `kiyas.py`'nin kısa hâlini koşar; tutmazsa yayın GDScript yoluyla çıkar ve uyarı yazar, düşmez.
+4. **Birinci kol hemen işe yarar:** her küçük kazancı `durum.md`'de `ALINABİLİR <kayıt>` satırıyla bildir; B44 oradan alıyor. Sıra: kişi başı en çok tekrarlanan motor çağrıları (aynı karede birden çok `get_bone_global_pose`, `has_environment`, sözlük kopyası), sonra ayak kilidi ve sarkık kol. Yakında şunlar da dosyaya giriyor: kumaş verisi, dirsek katı, dik duruş (B44 birleştiriyor), konuşan kolların gerçek insan kaydı. Yeni işlevler tabloya eklensin.
+
+**Ek hedef (sen ölç, ben karar vereyim):** kare bütçesi 60 FPS'te 16,6 ms. Bölüm 26 ve 13:city'de yakın 16 kişi + kalabalıkla bütün betik ≤ 5 ms olmalı. Bugün 21 ms karenin 14'ü burası; 1/4'e inince 12. bölüm bu makinede yaklaşık 95 FPS eder.
+Masaüstü istasyonu (i9-11900K + RTX 3090) istek 05 ile aynı dökümü gerçek pakette çıkarıyor; paketli sürümde betik, editör ikilisinden hızlı olabilir: hedefi **paketli** sayıyla tutturacağız.
