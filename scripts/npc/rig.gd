@@ -1850,6 +1850,7 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 	yuruyor = false
 	if JP_ACIK and model_kol:
 		_jest_satir(talking)
+	gk = Vector3.ZERO
 	_update_core(delta, talking, busy)
 	if JESTESYA and is_instance_valid(_jest_esya) and body != null:
 		_jest_esya.basis = (_jest_esya.get_parent() as Node3D).global_basis.orthonormalized().inverse() \
@@ -2488,6 +2489,48 @@ func _savrulma(k: float) -> void:
 	body.position.y = lerpf(body.position.y, 0.0, k)
 
 
+## G38 MIZRAK DÜRTÜŞÜ (MizrakHamle): gövde ve bacak. h −1 geri çekilmiş, 1 uzanmış; e sapın aşağı eğimi (rad): surdan aşağı
+## dürten daha çok eğilir. Ayaklar kökün yerelinde sabit (sol önde, sağ arkada), dizler iki kemikli çözümle: ağırlık arka
+## ayaktan öne geçer, basan ayak kaymaz. Kalça ve omuz döner: geride mızraklı omuz geride, itişte öne savrulur.
+var hamle_h := 0.0
+var hamle_e := 0.0
+const HAMLE_ON := 0.25       # ön ayak (kökten, m)
+const HAMLE_ARKA := -0.24
+
+func _hamle(k: float) -> void:
+	var a := clampf(hamle_h * 0.5 + 0.5, 0.0, 1.0)
+	var dik := clampf(hamle_e / 0.6, 0.0, 1.0)
+	var kk := minf(k * 1.8, 1.0)
+	var egil := lerpf(0.03, 0.2, a) + dik * 0.1
+	var don := lerpf(0.62, -0.05, a)
+	body.rotation = Vector3(lerpf(body.rotation.x, egil, kk), lerp_angle(body.rotation.y, don, kk), lerpf(body.rotation.z, 0.0, kk))
+	body.position.y = lerpf(body.position.y, lerpf(-0.03, -0.075, a), kk)
+	_hamle_bacak(leg_l, knee_l, Vector3(-0.1, 0.0, HAMLE_ON), kk)
+	_hamle_bacak(leg_r, knee_r, Vector3(0.13, 0.0, HAMLE_ARKA), kk)
+	if arm_l and arm_r:
+		# Kolların görünen pozunu GDeri kurar (sap modelin omzuna göre); bebeğin kolları yalnız sapın yanında kalır
+		arm_l.rotation = arm_l.rotation.lerp(Vector3(lerpf(-0.9, -1.3, a), 0, -arm_rest_z - 0.1), kk)
+		arm_r.rotation = arm_r.rotation.lerp(Vector3(lerpf(-0.45, -1.75, a), 0, arm_rest_z + 0.1), kk)
+		_elbow(elbow_l, lerpf(-0.8, -0.4, a), kk)
+		_elbow(elbow_r, lerpf(-1.5, -0.1, a), kk)
+	if head:
+		# Baş hedefe bakar: gövde dönse de yüz öne, dürterken aşağı
+		head.rotation = head.rotation.lerp(Vector3(-egil * 0.6 + hamle_e * 0.35, -don * 0.85, 0), kk)
+	_shield_arms(k)
+
+
+func _hamle_bacak(leg: Node3D, knee: Node3D, ayak: Vector3, k: float) -> void:
+	if leg == null or knee == null:
+		return
+	var ust := -knee.position.y
+	var bilek := maxf(leg.position.y - ust * 2.0, 0.0)
+	var v := body.transform.affine_inverse() * (ayak + Vector3(0, bilek, 0)) - leg.position
+	var d := clampf(Vector2(v.y, v.z).length(), 0.1, ust * 2.0 * 0.998)
+	var b := acos(clampf(d / (2.0 * ust), 0.0, 1.0))        # iki kemik eşit: uyluk ve baldır doğrudan b kadar açılır
+	leg.rotation = leg.rotation.lerp(Vector3(-atan2(v.z, -v.y) - b, 0, asin(clampf(v.x / maxf(d, 0.1), -0.5, 0.5))), k)
+	_knee(knee, 2.0 * b, k)
+
+
 func _set_xz(n: Node3D, x: float, z: float) -> void:
 	var r := n.rotation
 	# W20 FX-F: gövdenin GDeri'nin yazdığı dönüş farkı (yaw_ofs) korunur (yoksa aşağıdaki dal onu karede %30 sıfıra çekiyordu)
@@ -2588,6 +2631,17 @@ var _vr_alt: Node3D = null     # onun aleti
 var _vr_duz := Basis.IDENTITY  # aletin bilek payı katılmamış yönü (vuruş çözümünden)
 var _vr_byt := 0.0             # vuruş anındaki bilek payı (rad, aletin yan ekseninde)
 const VURUS_PAY := 0.07        # çözülen vuruşta ucun hedefe en çok uzaklığı (m); fazlası boşluğa vurmaktır
+
+## G38 GÖVDE KATILIMI: gövdenin (omurga) kalçaya göre istenen dönüşü (rad: x öne, y dönme, z yana); GDeri._gk_uygula süzer ve
+## omurgaya paylaştırır. Her kare sıfırdan yazılır (animate başında ZERO); iş ve jest dalları doldurur. gk_hiz: yayın hızı (1/sn)
+var gk := Vector3.ZERO
+var gk_hiz := 9.0
+
+## Tek elle vuruş (tokmak, çekiç, balta): kaldırırken vuran omuz geri ve yukarı, inişte gövde kolun önünden döner ve öne kapanır
+func _gk_vurus(kalk: float, guc := 1.0) -> void:
+	gk = Vector3(lerpf(0.17, -0.06, kalk), lerpf(-0.12, 0.34, kalk), lerpf(-0.05, 0.09, kalk)) * guc
+	gk_hiz = 16.0
+
 
 func _vurus_var() -> bool:
 	return is_hedef != Vector3.INF and is_instance_valid(is_alet) and arm_r != null and elbow_r != null \
@@ -2807,12 +2861,12 @@ func _vurus(k: float, tempo: float, bukum: float) -> void:
 	var kalk := 0.0
 	if ph < 0.12:
 		kalk = 0.0
-	elif ph < 0.6:
-		kalk = smoothstep(0.12, 0.6, ph)
-	elif ph < 0.72:
+	elif ph < 0.58:
+		kalk = smoothstep(0.12, 0.58, ph)
+	elif ph < 0.67:
 		kalk = 1.0
 	elif ph < 0.86:
-		kalk = 1.0 - pow((ph - 0.72) / 0.14, 2.0)
+		kalk = 1.0 - pow((ph - 0.67) / 0.19, 1.9)      # G38: iniş 0,16 -> 0,22 sn (GOZ_43_1 md. 5: ara poz yoktu)
 	else:
 		kalk = 0.07 * sin((ph - 0.86) / 0.14 * PI)
 	# Kaldırışta önce dirsek bükülür (alet gövdeye yakın kalkar), inişte omuz önden gider, bilek kamçısı
@@ -2827,6 +2881,7 @@ func _vurus(k: float, tempo: float, bukum: float) -> void:
 	var egim := VURUS_EGIM - VURUS_EGIM_SAL * kalk
 	body.rotation.x = egim if absf(body.rotation.x - egim) < 0.08 else lerpf(body.rotation.x, egim, k)
 	_is_bos_kol(egim, kalk, k)
+	_gk_vurus(kalk, _vr_w)
 	if head:
 		head.rotation = head.rotation.lerp(Vector3(0.38, 0.3, 0), k)
 
@@ -2937,6 +2992,9 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 	# ya da hendek kenarından sıçrayış, climb_a/climb_b merdivende sırayla el ve ayak.
 	if activity == "fall" and Yigilma.etkin:
 		_savrulma(clampf(k * 2.5, 0.0, 1.0))
+		return true
+	if activity == "hamle":
+		_hamle(k)
 		return true
 	if STATIC_POSES.has(activity):
 		var sp: Array = STATIC_POSES[activity]
@@ -3220,6 +3278,7 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 				_elbow(elbow_r, -1.3 * (1.0 - clampf((swing + 2.5) / 1.9, 0.0, 1.0)) - 0.2)
 			body.rotation.x = lerpf(body.rotation.x, 0.18, k)
 			if FXE_ISKOL:
+				_gk_vurus(kalk, 0.85)
 				_is_bos_kol(0.18, kalk, k)
 			else:
 				_elbow(elbow_l, -0.7, k)
