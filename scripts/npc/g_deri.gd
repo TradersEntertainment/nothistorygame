@@ -6301,7 +6301,7 @@ func _olc_anim() -> Array:
 ## G37 anahtarları: kapatma değişkenleri pişmiş kalabalığın önbellek tuzuna girer (GDeriPisir.tuz)
 static func g37_anahtar() -> String:
 	var s := "g37"
-	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR", "ITKI", "EGIL", "PARMAKDUZ", "ADIMTOPUK", "AGIRLIK", "BEKLE", "TOPUKGEC", "INERAYAK", "ADIMBOY", "KIRPHEP", "KALKADIM", "KOSINIS", "ISAGIR", "EGIMDUR", "EGIMTABAN", "YOKUS", "AYAKDON", "YAY", "DIZON", "EGILYOL", "VARIS", "KOSUEGIK", "BURUNIN", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43"]:
+	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR", "ITIS", "DONSABIT", "ADIMYUK", "DONKADANS", "YONGOR", "ITKI", "EGIL", "PARMAKDUZ", "ADIMTOPUK", "AGIRLIK", "BEKLE", "TOPUKGEC", "INERAYAK", "ADIMBOY", "KIRPHEP", "KALKADIM", "KOSINIS", "ISAGIR", "EGIMDUR", "EGIMTABAN", "YOKUS", "AYAKDON", "YAY", "DIZON", "EGILYOL", "VARIS", "KOSUEGIK", "BURUNIN", "DONKALK", "ITKIYOL", "BURUNYAT", "OTURESYA", "KOLKALKAN", "KALKANKOSU", "IDEALYON", "HAMLE", "GOVDEKAT", "ELDILI", "KOLEN", "ALTKUCAK", "KALASKENAR", "OMUZYUM", "KIVIRDUZ", "OKUSALLA", "GOGUSDON", "KOSUEL", "SALLA43"]:
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -6892,6 +6892,8 @@ func _don_ilerle(ofs: float, dt: float) -> float:
 	if absf(ofs) > 0.35:
 		_don_yakin = 0.35
 	var tepe := lerpf(DON_YER_TEPE, DON_TEPE_YURU, clampf((_don_v - DON_YURU_V) / 0.8, 0.0, 1.0)) + DON_TEPE_KOS * maxf(_don_v - 1.4, 0.0)
+	if _ey_tutuyor:
+		tepe = DT_TEPE
 	var n := maxi(1, ceili(dt * 60.0))
 	var h := dt / n
 	for i in n:
@@ -16388,12 +16390,59 @@ func govde_kok() -> Vector3:
 
 ## Kök durdu, gövde aradaki yolu kapatıyor: kalan yol (ebeveyn uzayı). Yürüyorsa ya da duruyorsa sıfır.
 ## GAyak son adımları kökün duracağı yerdeki duruş evine atar (öndeki ayak sonradan geri çekilmez)
+## G43 İTİLİRKEN DÖNEN (10a Nihat, iç oğlanı yanından geçerken): kök itişle kayarken yol sıfır sayılıyor, GAyak bunu yürüyüş sanıp
+## dönüşü ve kalan yolu adımın hedefine katmıyordu: ayak yarı yola basıyor, gövde 28 cm daha gidip iki ayağın yanında asılı
+## kalıyordu (çömelme gibi). İtiş yavaşlayarak biter: kökün hızının ITKI_ONDE katı daha yol vardır. GDERI_ITKIYOL0=1: eskisi
+static var _itkiyol43 := not OS.has_environment("GDERI_ITKIYOL0")
+const ITKI_ONDE := 0.14
+
 func ey_kalan() -> Vector3:
 	if _ey_yad != Vector2.ZERO:
 		return kisi.position - govde_kok()
+	if _itkiyol43 and _eylem37 and _itki_t > 0.0 and _itki_t < ITKI_T and not _kok_durdu():
+		return kisi.position - govde_kok() + _ey_us.limit_length(1.5) * ITKI_ONDE
 	if not _eylem37 or not _kok_durdu() or _ey_ofs == Vector2.ZERO:
 		return Vector3.ZERO
 	return kisi.position - govde_kok()
+
+
+## G43 ÖNCE DÖNER, SONRA YÜRÜR (3 Hikmet tepsiyle, 13:city erkek4, 10a Nihat; kör tur 5: "sırtı dönükken 0,3 sn'de yana savruluyor,
+## ağırlık aktarımı okunmuyor", "basan ayak yükte dönüyor"): betik kökü aynı karede hem çeviriyor hem yola çıkarıyor; gövde yana ya da
+## geriye yürürken 240°/sn dönüyordu. Duran insan büyük dönüşü yerinde iki üç adımla yapar, yönünü bulunca yola çıkar. Görünen gövde
+## dönüşün sonuna dek yerinde tutulur (kökten en çok DT_EN geride), sonra biraz hızlı yürüyüp yetişir. GDERI_DONKALK0=1: eskisi
+static var _donkalk43 := not OS.has_environment("GDERI_DONKALK0")
+const DT_GIR := 0.9           # rad, bundan büyük dönüşle yola çıkan
+const DT_BIT := 0.55
+const DT_EN := 0.45           # m
+const DT_HIZ_EN := 2.2        # m/sn, koşarak kalkan beklemez
+const DT_TEPE := 3.1          # rad/sn
+var _ey_tut := Vector3.ZERO   # sanal kökün gerçek kökten geride kalışı (ebeveyn uzayı)
+var _ey_tutuyor := false
+var _dt_yaw := INF
+
+## Sanal kökün hızı; u: kökün hızı
+func _don_tut(u: Vector3, dt: float) -> Vector3:
+	var ul := u.length()
+	# Sahne kökü yumuşatarak çevirince (lerp_angle dt * 8) dönüşün tümü baştan bilinmiyor: kök daha w / 8 kadar döner. Bilinmeyince
+	# gövde önce yürümeye başlıyor, sonra durup yeniden kalkıyordu (nöbetçi)
+	var w := wrapf(kisi.rotation.y - _dt_yaw, -PI, PI) / dt if _dt_yaw != INF else 0.0
+	_dt_yaw = kisi.rotation.y
+	var fk := absf(don_kalan() + (w * 0.125 if absf(w) < 25.0 else 0.0))
+	if _ey_tutuyor:
+		_ey_tutuyor = fk > DT_BIT and ul > 0.02 and _ey_tut.length() < DT_EN
+	else:
+		_ey_tutuyor = fk > DT_GIR and ul > 0.3 and ul < DT_HIZ_EN and _ey_v.length() < 0.3 and _ey_tut.length() < 0.05
+	if _ey_tutuyor:
+		_ey_tut += u * dt
+		return Vector3.ZERO
+	var tl := _ey_tut.length()
+	if tl < 1e-4:
+		_ey_tut = Vector3.ZERO
+		return u
+	var ad := minf(tl, maxf(0.35 + 0.35 * ul, tl * 3.0 if ul < 0.02 else 0.0) * dt)
+	var k := _ey_tut / tl
+	_ey_tut -= k * ad
+	return u + k * (ad / dt)
 
 
 func _eylem(dt: float, p: Vector3) -> bool:
@@ -16409,6 +16458,8 @@ func _eylem(dt: float, p: Vector3) -> bool:
 		var ofs0 := _ey_ofs
 		_ey_p = Vector3.INF
 		_ey_ofs = Vector2.ZERO
+		_ey_tut = Vector3.ZERO
+		_ey_tutuyor = false
 		rig.govde_ofs = Vector2.ZERO
 		if Rig.EGIL43:
 			# Kökün durduğu yine sayılır: sayaç donunca durup eğilen kişi iş boyunca (1,7 sn) yürüme klibinde, bir ayağı parmak
@@ -16430,6 +16481,8 @@ func _eylem(dt: float, p: Vector3) -> bool:
 		_ey_p = p
 		_ey_v = Vector3.ZERO
 		_ey_us = Vector3.ZERO
+		_ey_tut = Vector3.ZERO
+		_ey_tutuyor = false
 		if _ey_ofs != Vector2.ZERO:
 			_ey_ofs = Vector2.ZERO
 			b.position.x = 0.0
@@ -16443,6 +16496,10 @@ func _eylem(dt: float, p: Vector3) -> bool:
 		_ey_kesik = EY_KESIK_T      # durduktan hemen sonra yeniden yürüdü
 	_ey_dur_t = _ey_dur_t + dt if dur else 0.0
 	_ey_yurudu = not dur or (_ey_yurudu and _ey_dur_t < 0.5)
+	if _donkalk43:
+		kok -= _ey_tut
+		u = _don_tut(u, dt)
+		p -= _ey_tut
 	_ey_us = _ey_us.lerp(u.limit_length(EY_HIZ_EN), 1.0 - exp(-dt / EY_SUZ))
 	_ey_yavas_t = _ey_yavas_t + dt if _ey_v.length() < 0.3 else 0.0
 	var w := maxf(EY_W, 2.0 * maxf((_ey_us if _kesik43 else u).length(), _ey_v.length()) / EY_GERI)
@@ -16457,7 +16514,7 @@ func _eylem(dt: float, p: Vector3) -> bool:
 		yon = Vector3.ZERO
 		_ey_v = Vector3.ZERO
 	_ey_p = Vector3(p.x + yon.x, p.y, p.z + yon.z)
-	var y := kisi.basis.inverse() * yon
+	var y := kisi.basis.inverse() * (yon - _ey_tut)
 	var o := Vector2(y.x, y.z)
 	if o != _ey_ofs:
 		b.position.x = o.x

@@ -1,5 +1,63 @@
 # G37 durum: SÜRÜYOR
 
+## NEREDE KALDIK (23 Aralık 19:50 UTC, DUR.md üzerine durduruldu)
+
+**Durum.** Onuncu paket (721d91b01) bütün denetimlerden geçti ve gönderildi. On birinci paket YARIM: kodu bu dalda, deneme sahnesinde
+ölçüldü, ama **denetim zinciri koşulmadı** (PARSECHECK, el_esya, ayak_kayma, klip_dongu ve bölümler). Birleştirmeden önce zincir şart.
+
+**On birinci pakette ne var** (hepsinin kapama bayrağı ve `g37_anahtar` kaydı var; küçük adım yüksekliği dışında):
+- `GDERI_DONKALK0` (g_deri.gd `_don_tut`): önce döner, sonra yürür. 0,9 radyandan büyük dönüşle yola çıkanın görünen gövdesi dönüş bitene dek
+  yerinde durur (kökten en çok 45 cm geride), sonra yetişir. 143°, 1,15 m/sn: yeniçeri 9,9 → 2,8 cm, Nihat 8,2 → 4,1; Hikmet 5,6 → 6,1.
+  90°, 1,3 m/sn'de kayma biraz arttı (Hikmet 5,3 → 7,0, erkek4 3,4 → 5,8 cm, karede en çok 1,3): bakılacak.
+- `GDERI_ITKIYOL0` (`ey_kalan`): itilirken dönen kişi (10a Nihat) kalan yolu ve dönüşü bilir; gövdesi ayaklarının 15 cm yanında asılı kalmıyor.
+- `GDERI_BURUNYAT0` (g_ayak.gd `_burun_yat`): durunca öndeki ayağın burnu 0,2-0,3 sn 3 cm havada kalıyordu, 0,1 sn'de yatar. Kayma aynı.
+- Yerinde küçük adım biraz daha alçak (`_adt_kur`: yay ve topuk açısı). Bayrağı yok.
+- Araç: `tools/hareket37/icice.gd` (ICICE=1): iç içe geçen gövdeleri sayar.
+
+**GOZ_D43_3'e yanıt.** (1) Kör tur birleşmiş ağaçta (`birlesik44`) henüz çekilmedi. (2) 26'da kesişen yürüyenler ölçüldü (gövde eksenleri arası
+40 cm'den az): yaklaşık 100 oyun saniyesinde 7 olay; 5'i en çok 0,05 sn (biri kameranın 2 m önünde), biri sahne açılışında (0,6 sn, 17 cm), biri 0,2 sn (3 m önde, 34 cm).
+13:city ve 28o'da bölüm boyunca 0, 20'de 0 (süre doldu), 37o'da 5 (dördü kameradan 126-129 m uzakta, biri 20 m). Kural değişmedi. Eşik 40 cm: 40-55 cm'de omuz, kol
+ve kalkanın değmesi ölçülmedi. (3) Mızrakçı: yalnız tam 2,4 m/sn'de 6 cm, üç tek karelik değme (1,4-2,2 cm); düzeltilmedi. (4) Tamam, gövdeye dokunulmadı.
+
+**Sıradaki üç adım**
+1. Dalı çek (`DEVAM.md` gelmeden başlama), `birlesik44` ile birleştir, deneme kopyasını kur, zinciri koş:
+   `mkdir -p /root/is/w43 && cp tools/hareket37/w43/* /root/is/w43/ && cd /root/is/w43 && ./kur43.sh d && ./zincir6.sh m10 && cat ci/m10.out`
+   (betikler `/root/is/godot/godot` ve `/root/is/venv` yollarını bekler; `esit.sh d` depodaki değişikliği kopyaya geçirir). Kalan bölüm bir kez tek başına yeniden koşulur.
+2. Puanı 8'in altında kalan beş şeridi yeni kodla çek:
+   `DIZI_MESAFE=40 ./sira.sh 0 "d|r11|3|hikmet,mufide,riza|yuru2,yuru,don,konus|560" "d|r11|13:city|biz_erkek4,biz_kadin|yuru,yuru2,don|600"`
+   (ilk sayı beklenecek süreç numarası, 0 = bekleme). Sonra 10a, 12:nihat, 43o, 28o.
+3. Kör tur 5b: `python3 -I kor_tur.py 5b <çıktı> <takım boyu> r11/<şerit> ...`, iki yeni eleştirmen, ölçüt `kor/olcut.md`, tablo `tablo.py`. Aday şeritler `kare/r10/`:
+   10a (yeniçeri, Nihat), 26 (mızrakçı 1, 9), 20 hamal 1-4, 23 imparator ve Theodoros, 31o, 35o.
+
+**Kör puan tablosu, tur 5a** (onuncu paket; temas/ağırlık/kayma/genel, iki eleştirmen; 14 şeridin 9'u ikisinden de en az 8)
+
+| Şerit | M | N |
+|---|---|---|
+| 13:city erkek3-1 yürüyüş | 8/8/9/8 | 8/8/9/8 |
+| 13:city erkek4-1 yürüyüş | 8/8/9/8 | 8/8/9/8 |
+| 13:city erkek4-2 yürüyüş | 8/8/9/8 | 8/8/9/8 |
+| 13:city keşiş-1 yürüyüş | 8/8/9/8 | 8/8/9/8 |
+| 13:city keşiş-2 yürüyüş | 8/8/8/8 | 8/8/9/8 |
+| 13:city erkek3-2 duruş | 9/8/10/8 | 8/8/9/8 |
+| 13:city erkek4-3 duruş | 9/8/10/8 | 8/8/9/8 |
+| 13:city kadın2-2 duruş | 9/8/9/8 | 8/8/9/8 |
+| 3 Hikmet konuşma | 9/8/10/8 | 8/8/9/8 |
+| **13:city kadın-1 yürüyüş** | 8/8/9/8 | 7/8/8/7 |
+| **13:city erkek4-1 dönüş** | 8/8/7/7 | 8/8/7/7 |
+| **3 Hikmet yürüyüş** | 7/7/8/7 | 7/8/8/7 |
+| **3 Müfide konuşma** | 7/7/8/7 | 6/7/7/6 |
+| **3 Hikmet dönüş** | 7/6/6/6 | 7/6/6/6 |
+
+Ham yanıtlar ve anahtarlar `kor/`, ölçümler `olcum/`, şeritler `kare/r10/` (onuncu paket) ve `kare/deneme/` (on birinci paket; `dk0` = DONKALK kapalı).
+
+**Bilinen kusurlar**
+- Hiç puanlanmayanlar: 10a Fatih (kaftan ayağı örtüyor), 3 Rıza (askılık önünde), 23 Giustiniani/Minotto/Notaras, 26 yeniçeri ve sipahi, 20 hamallar, 31o secdeden
+  kalkanlar, 12 Nihat yürüyüşü, oturma, tırmanma ve koşu.
+- `Stage.izle` 30 ve 13'te çekimle görülmedi. 13:city kalça sıçraması, tırmanma temposu ve kişi başı güncelleme süresi (`GDeri.son_us`, 26 ve 13:city) ölçülmedi.
+- −12° inişte 5 cm kayma. 30o'daki kaymalar `chapter30o.gd`'den (bizim iş değil). `rapor.md` yazılmadı.
+
+## Günlük
+
 Satır: UTC saat · ne bitti · puan · hâlâ kötü olan.
 
 - 2026-12-22 22:55 · Kök ölçüldü ve ilk düzeltme: ayakta duruş (sabit ayak evi, leğen dizden çözülür, dik gövde) ve yürüyüş (bacak başına gerçek erim, topuk yuvarlanması, klibin ayak eğimi, basma maskesi boşluğu, kalkış evresi, parmak bırakma). Deneme sahnesi: 13 modelde medyan, basan diz 19–36° → 6–9°, gevşek diz 27–43° → 11–16°; gövdenin geriye yaslanması en kötü kişide −8,3° → −4,4° (Giustiniani, konuşma arasında; çoğunda −2,5° içinde). Zorunlu 5 denetim ve 13 bölüm geçti (SCRIPT ERROR 0, KAVRAMAAUDIT 0). Kişi güncelleme süresi 26'da 213,1 → 212,8 µs, 13:city'de 263 → 269 µs · puan: eleştirmen turu yok · kötü: bölüm şeritleri henüz çekilmedi; 31o secdeden kalkanlar, 90 kare/sn kayma taraması, 13:city 16,8 cm kalça sıçraması ve eğimli zemin (20 hamal-3) sırada.
@@ -15,3 +73,4 @@ Satır: UTC saat · ne bitti · puan · hâlâ kötü olan.
 - 14:42 · Sekizinci paket: **duruş, dönüş, kalkış ve adım boyu (kör tur 2'nin düşük puanlı şeritlerinin kökleri).** Kökler: (1) **Bacak sıçraması:** dönüş adımının ortasında yürümeye başlayan kişinin ayak yüksekliği üç ayrı yere ekleniyordu, ayak iki karede 0 → 15–20 cm'ye fırlıyordu (KALKADIM). (2) **Bırakılan ayağın yana atlaması:** parmak ucunun yeri ayağın yana dönüşü olmadan bulunuyordu: Hikmet 2 m/sn'de kare başına 4,9 → 0,2 cm, nihat2 143° dönüp yürürken 12,6 → 4,4 cm. (3) **Basma maskesi:** klipte ayak başına iki basış varken yalnız ilki düzeltiliyordu; yeniçeri ve Urban iki adımda bir erken kilitleniyordu (KIRPHEP): yeniçeri 2 m/sn 11,3 → 3,8 cm. (4) **Adım boyu** insanın hız–adım ilişkisinden (ADIMBOY): yeniçeri ve mızrakçı insandan %7–14 uzun atıyordu. (5) **Durma:** ön ayak basar basmaz arka ayak kalkıyor, kalça 20–31 cm geride kalıyordu; arka parmak ucu gövde yetişene dek yerde (BEKLE): en geride −31 → −17 cm. (6) Topuk kalça ayağı geçmeden kalkmıyor (TOPUKGEC), havadaki ayak asılı kalmadan iniyor (INERAYAK), koşudan yürüyüşe 0,3 sn erken iniliyor (KOSINIS): iki topuğun birden kalkık olduğu süre yeniçeri kalkış 0,30 → 0,03 sn, Urban koşudan duruşa 0,27 → 0,12 sn. (7) Yerinde adımda önce topuk kalkar, ağırlık kalça kemiğinden ölçülüp basan ayağa geçer (ADIMTOPUK, AGIRLIK). (8) 10g Fatih'in başıyla onayı ve 17o'daki geri sıçrama kökü değil gövdeyi eğer (Rig.egil): 13–28 cm kayma → 0. **Denetim:** PARSECHECK 414 / ortak 6, ELESYA, AYAKKAYMA iki koşu ve KLIPDONGU temiz, 13 bölüm + 10g + 17o geçti (SCRIPT ERROR 0, KAVRAMAAUDIT 0, `was removed` 0). · puan: yeni şeritler daha puanlanmadı (kör tur 3 sırada) · hâlâ kötü: koşudan duruşta iki topuk 0,1–0,2 sn birlikte kalkık; Hikmet 1,3 m/sn'de on adımda 8 cm (karede en çok 0,8); 20 hamallarının donuk bacağı yazıldı, denetlenmedi.
 - 15:54 · Dokuzuncu paket: **yokuşta yürüyüş ve duruş, işte bacak.** Asıl kök: 6 dereceden dik her yokuş "merdiven" sayılıyordu (35 cm önü 3,5 cm farklı olan her yer): yere basma kuralları kapanıyor, adım %40 kısalıyordu. (1) YOKUS: yüzeyin eğimi farkı açıklıyorsa yokuştur (basamak ve 23 dereceden dik yüzey eskisi gibi). (2) EGIMTABAN: tabanın yüksekliği ve eğikliği yatay düzlemden ölçülüyordu; artık ayağın altındaki yüzeyden (adım, topuk uzatma, itiş açısı, topuk sınırı, salınım, iniş, leğen). Lab, 12 derece: yokuşa bakıp duran kişinin arka ayağı iki kare arasında 3 cm havada / 5,5 cm yerin içinde titriyordu → 0; inişte iki ayağın birlikte yerde olduğu süre %1 → %17–21, hiç basmayan kare %3 → 0; çıkışta basan diz 47 → 29 derece; 18 derecede yerinde adım 6–11 cm kayıp 9 cm gömülüyordu → 0,4–0,7 / en çok 0,8 cm. (3) EGIMDUR: yana eğimli yerde duran kişi ayaklarını eğimin yatay çizgisine dizer: ayak farkı 12 → 5,7 cm, yukarıdaki diz 63 → 38 derece (20 hamal-3). (4) ISAGIR: ayakta çalışanın (çekiç, balta, testere, kürek, süpürge…) dizleri ve kalçası vuruşa uyar, bir ayağı önde: diz aralığı 0 → 10 derece (20 hamallar "bacaklar donuk"). (5) 3: pizza kutusunun köşesi Hikmet'in adım yolundaydı, 15 cm çekildi. Düz yerdeki ölçüler birebir aynı. **Denetim:** PARSECHECK 414 / 6, ELESYA, AYAKKAYMA iki koşu, KLIPDONGU temiz; 13 bölüm + 10g, 17o, 1, 5, 15 geçti (SCRIPT ERROR 0, KAVRAMAAUDIT 0, VISAUDIT 0, `was removed` 0). · puan: kör tur 3 sırada · hâlâ kötü: 18 derece çıkışta on adımda 8 cm (karede en çok 0,7); koşuda çıkışta uyluk 60–70 derece kalkıyor; 26, 23, 13:city'nin kalan şeritleri çekilmedi.
 - 18:32 · Onuncu paket: **kör tur 3 ve 4'ün ortak şikâyetlerinin kökleri.** (1) **Topuk varınca basar (VARIS):** salınan ayak yerine yatayda 4–10 kare önce varıyor, 2–4 cm yukarıda asılı bekleyip düz tabanla iniyordu. Artık ayağın yatay hızı bitince topuk basar: on adımın toplam kayması Urban 0,9 m/sn 5,1 → 2,3 cm, erkek4 1,3 m/sn 4,8 → 3,3, Hikmet 0,9 m/sn 5,3 → 3,4 cm. Koşuda kapalı (açıkken koşuda 10–20 cm sürüyordu, ölçümde yakalandı). (2) **Dönen ayak (AYAKDON):** gövde 60–90° dönerken basan ayak çakılı kalıyor, diz dışa kırılıyordu; ayak parmak kökünün üstünde döner: havadaki dizin yana kırılması 14–59° → 1–8°. 7°'den dik yerde kapalı. (3) **Dizin yönü (DIZON):** Tripo iskeletinde diz eklemi kalça–bilek çizgisinden 1–5 cm kayık; duruşta bacak geriye kırılıyordu. (4) **İnişin yayı (YAY):** son adımda dizler yükü alır. (5) **Durup eğilen (EGILYOL):** gövdenin kalan 20–30 cm yolunu sahne tween'i kapatıyordu, iki fazla adım atılıyordu; şimdi ayak doğrudan son yerine basar. (6) **Burun kapanır (BURUNIN):** topuğuyla basarken duran kişinin burnu 0,3 sn havada donuyordu (3 Hikmet). (7) **Eli işte koşan (KOSUEGIK):** ip çekenin gövdesi koşarken dimdikti; koşunun 8° eğimi geri geldi. (8) **Yetişme (`Stage.izle`):** 28o Urban, 30 merdiven ekibi, 13 halaya girenler `lerp` ile götürülüyordu: ilk karede 8–29 m/sn fırlayıp sonunu sürünerek bitiriyorlardı; artık hızlanır, yürür, durur. · **Denetim:** PARSECHECK 414 / 6, ELESYA 136/0, KLIPDONGU 158/0, AYAKKAYMA iki koşu 0 (en çok 2,8 cm), 13 bölüm + 10g, 17o, 13, 30, 28o:edirne geçti; SCRIPT ERROR, KAVRAMA, VIS, ESYA, `was removed` 0. · **Açık yazıyorum:** `ayak_kayma`yı önceki paketlerde kare hızı sabitlenmeden koşuyordum; o kipte sonuç makinenin yüküne bağlı ve sınırda oynuyor (bu paketle üç koşunun ikisi 0, birinde Tolga 0,067 > 0,06). `run_tests.sh` ve sahnenin kendi başlığı `--fixed-fps 60` ister; yukarıdaki sonuç o kiptedir, eşik ve sahne değişmedi. · Kör puan: tur 3 (dokuzuncu paket, duruş/dönüş/konuşma) ≥ 8 yalnız 35o dülger dönüşü ve 3 Müfide dönüşü; tur 4 (dokuzuncu paket, düz yürüyüş) ≥ 8 28o er-2 ve 13:city kadın-1, gerisi çoğunlukla 7–8. Bu paketin kodu henüz kör puanlanmadı. · hâlâ kötü: koşuya kalkışta klip değişirken mızrakçının ayağı 2 karede 2,2 cm/kare kayıyor (toplam 6 cm); 26'da iki yürüyen kesişince birbirinin içinden geçebiliyor; −12° inişte yeniçeri 5 cm (on adım).
+- 19:50 · On birinci paket YARIM (DONKALK, ITKIYOL, BURUNYAT, alçak küçük adım) · kör tur 5a: 14 şeridin 9'u ikisinden de en az 8 · denetim zinciri koşulmadı; ayrıntı en üstte.

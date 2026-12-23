@@ -1,0 +1,11 @@
+don90: asker_yeniceri 0.8cm 0.27 g0.0cm | nihat2 0.6cm 0.24 g0.0cm | hikmet 0.8cm 0.33 g0.0cm | biz_erkek4 0.8cm 0.34 g0.0cm | urban 0.7cm 0.14 g0.0cm | saniye 0.2cm 0.16 g0.0cm | 
+don180: asker_yeniceri 2.0cm 0.85 g0.0cm | nihat2 0.6cm 0.43 g0.0cm | hikmet 1.3cm 0.62 g0.0cm | biz_erkek4 1.1cm 0.44 g0.0cm | urban 0.6cm 0.20 g0.0cm | saniye 0.7cm 0.38 g0.0cm | 
+donyum: asker_yeniceri 2.4cm 0.65 g0.0cm | nihat2 0.2cm 0.12 g0.0cm | hikmet 1.0cm 0.36 g0.0cm | biz_erkek4 0.7cm 0.34 g0.0cm | urban 0.5cm 0.12 g0.0cm | saniye 0.6cm 0.41 g0.0cm | 
+kose90: asker_yeniceri 5.1cm 0.79 g0.0cm | nihat2 4.3cm 0.66 g0.0cm | hikmet 7.6cm 0.88 g0.0cm | biz_erkek4 2.6cm 0.46 g0.0cm | urban 4.3cm 0.85 g0.0cm | saniye 3.0cm 0.57 g0.0cm | 
+kose45: asker_yeniceri 4.5cm 1.01 g0.0cm | nihat2 5.5cm 0.85 g0.0cm | hikmet 7.7cm 0.93 g0.0cm | biz_erkek4 4.2cm 0.72 g0.0cm | urban 4.2cm 0.86 g0.0cm | saniye 3.9cm 0.81 g0.0cm | 
+kos26: asker_yeniceri 0.2cm 0.19 g0.0cm | nihat2 2.9cm 0.71 g0.0cm | hikmet 1.0cm 0.43 g0.0cm | biz_erkek4 0.1cm 0.04 g0.0cm | urban 2.9cm 0.93 g0.0cm | saniye 0.2cm 0.08 g0.0cm | 
+kos34: asker_yeniceri 0.7cm 0.46 g0.0cm | nihat2 2.8cm 0.76 g0.0cm | hikmet 1.7cm 0.31 g0.0cm | biz_erkek4 1.3cm 0.30 g0.0cm | urban 3.6cm 1.08 g0.0cm | saniye 0.4cm 0.11 g0.0cm | 
+itki: asker_yeniceri 1.4cm 0.34 g0.0cm | nihat2 0.6cm 0.24 g0.0cm | hikmet 1.5cm 0.74 g0.0cm | biz_erkek4 0.8cm 0.32 g0.0cm | urban 0.6cm 0.06 g0.0cm | saniye 0.4cm 0.15 g0.0cm | 
+egil: asker_yeniceri 0.1cm 0.03 g0.0cm | nihat2 0.0cm 0.01 g0.0cm | hikmet 0.3cm 0.21 g0.0cm | biz_erkek4 0.1cm 0.00 g0.0cm | urban 0.1cm 0.01 g0.0cm | saniye 0.1cm 0.04 g0.0cm | 
+duregil: asker_yeniceri 1.8cm 0.72 g0.0cm | nihat2 3.5cm 0.50 g0.0cm | hikmet 3.3cm 0.88 g0.3cm | biz_erkek4 1.6cm 0.43 g0.0cm | urban 3.6cm 0.85 g0.0cm | saniye 1.2cm 0.75 g0.0cm | 
+devriye: asker_yeniceri 4.0cm 1.07 g0.0cm | nihat2 6.4cm 2.66 g0.0cm | hikmet 3.5cm 0.75 g0.0cm | biz_erkek4 4.2cm 1.33 g0.0cm | urban 1.5cm 0.80 g0.0cm | saniye 2.9cm 1.02 g0.0cm | 

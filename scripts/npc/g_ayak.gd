@@ -2350,13 +2350,13 @@ func _adt_kur(s: int, yerden: bool, n0 := Vector3.UP) -> void:
 	var don := absf(wrapf(_ayak_yon(s, a_qb[s]) - _ayak_yon(s, a_qa[s]), -PI, PI))
 	var y1 := _ayak_yon(s, a_qb[s])
 	var ileri := yol.normalized().dot(Vector3(sin(y1), 0.0, cos(y1))) if d > 0.01 else 0.0
-	var buyuk := clampf(d / 0.18 + don * 0.5, 0.35, 1.0)
+	var buyuk := clampf(d / 0.2 + don * 0.4, 0.25, 1.0)
 	if not _egimtaban43:
 		n0 = Vector3.UP
 	elif not yerden:
 		n0 = n_bas[s]      # havadaki ayak: inilecek yüzey
 	var h0 := (a_bas[s] as Vector3).y + _dip_n(v0, n0)
-	var yay := clampf(d * 0.25 + don * 0.03, 0.03, 0.05) * _ks + cikis
+	var yay := clampf(d * 0.22 + don * 0.025, 0.02, 0.05) * _ks + cikis
 	if not yerden and _inerayak43:
 		var yuk := maxf(0.0, h0 - ((a_son[s] as Vector3).y - tbs[s]))
 		yay = maxf(0.0, yay - yuk)
@@ -2474,12 +2474,34 @@ var par_w := [0.0, 0.0]          # ağırlığı: beklerken 1, sonra 0,15 sn'de 
 ## sürünüyordu)
 func parmak_bekle(s: int, q: Quaternion, dt: float) -> Quaternion:
 	if par_q[s] == null:
-		return q
+		return _burun_yat(s, q, dt)
 	par_w[s] = 1.0 if bekle[s] else move_toward(float(par_w[s]), 0.0, dt / 0.15)
 	if float(par_w[s]) <= 0.0:
 		par_q[s] = null
 		return q
 	return q.slerp(par_q[s], float(par_w[s]))
+
+
+## G43 BURUN YATAR: yürüyüşten duruşa geçerken öne basan ayağın parmağı klibin bükülü duruşundan dinlenmeye duruşun genel ağırlığıyla
+## (0,35 sn) iniyordu: gövde ayağın üstüne geldiği hâlde burun 0,2-0,3 sn yerden 3 cm yukarıda kalıyor, yük binmiş gibi durmuyordu
+## (kör tur 5: 3 Hikmet, 13:city kadın). Topuğu yerdeki basan ayağın parmağı YAT_T'de yatar. GDERI_BURUNYAT0=1: eskisi
+static var _burunyat43 := not OS.has_environment("GDERI_BURUNYAT0")
+const YAT_T := 0.12
+var yat_w := [0.0, 0.0]
+
+func _burun_yat(s: int, q: Quaternion, dt: float) -> Quaternion:
+	if not _burunyat43 or not _taban_ok(s):
+		return q
+	if kip != 1:
+		yat_w[s] = 0.0      # yürüyüşten yeni geldi (yürürken sorulmaz, eski ağırlık kalıyordu)
+		return q
+	var vs: Array = _vs_son[s]
+	var yat: bool = bas[s] and not bekle[s] and not vs.is_empty() \
+		and (vs[0] as Vector3).y - (vs[int((_off[s] as Array)[6])] as Vector3).y < 0.02 * _ks
+	yat_w[s] = move_toward(float(yat_w[s]), 1.0 if yat else 0.0, dt / YAT_T)
+	if float(yat_w[s]) <= 0.0:
+		return q
+	return q.slerp(g.skel.get_bone_rest(int((_off[s] as Array)[1])).basis.get_rotation_quaternion(), smoothstep(0.0, 1.0, float(yat_w[s])))
 
 
 func _agirlik_bekle(basan: int) -> bool:

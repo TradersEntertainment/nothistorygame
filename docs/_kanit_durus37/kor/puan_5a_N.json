@@ -1,0 +1,114 @@
+[
+ {
+  "kod": "CH12",
+  "temas": 7,
+  "agirlik": 8,
+  "kayma": 8,
+  "genel": 7,
+  "kusur": "#0-#5: yükü taşıyan yakın ayak orta basışta düz oturmuyor; topuk hafif yerden kesik, yük parmak ucunda duruyor (öbür ayak daha #0-#2'de arkadayken bile). Uzak ayağın topuk-taban inişi (#5-#8) düzgün, belirgin kayma yok."
+ },
+ {
+  "kod": "BK19",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "yok (iki ayak sabit; #3-#8'de el kalkarken gövde hafif geriye yaslanıyor, doğal sınırda)"
+ },
+ {
+  "kod": "TD78",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "Belirgin kusur yok; #5-#7'de uzak ayağın parmak ucu tam yük altında biraz geç yere iniyor."
+ },
+ {
+  "kod": "NF14",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "Belirgin kusur yok; #0-#2'de yakın ayak inmeden önce yere çok yakın, sıyırır gibi ilerliyor, #3'ten sonra sabit."
+ },
+ {
+  "kod": "LT56",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "Belirgin kusur yok; #10-#11'de savrulan yakın ayağın parmak ucu zemine çok yakın geçiyor, gövde biraz dimdik."
+ },
+ {
+  "kod": "NB53",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "yok (iki taban yerde ve sabit; duruş biraz kazık gibi, ağırlık aktarımı çok az)"
+ },
+ {
+  "kod": "CB64",
+  "temas": 6,
+  "agirlik": 7,
+  "kayma": 7,
+  "genel": 6,
+  "kusur": "#0'da iki ayak birden zeminin birkaç cm üstünde: ayak kadrajında yakın ayakkabı sonraki karelerdeki basış çizgisinden yaklaşık 18 px yukarıda, öbürü de inmemiş. #1'de yakın ayak yere düşüyor, öbür ayak parmağı aşağıda havalanıp #2'de geriye konuyor; ağırlık hazırlığı olmayan ani bir yerinde adım. #2-#11 sabit ve temiz."
+ },
+ {
+  "kod": "PC68",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "yok (görünen ayak ucu tüm karelerde aynı yerde; gövde dönüşü ayaklarla uyumlu)"
+ },
+ {
+  "kod": "KD48",
+  "temas": 7,
+  "agirlik": 6,
+  "kayma": 6,
+  "genel": 6,
+  "kusur": "#0-#5: tepsi taşıyan yaşlı adam yaklaşık 0,3 sn'de sırtı dönükten yana savruluyor; #0'da bacaklar sağa eğik ve gövde ayakların üstünde değil, #1-#3'te sağ ayak dışa kalkıp bir karede yön değiştirerek konuyor, ağırlık aktarımı okunmuyor. #5-#6'da inen sol ayak zemin hizasındayken topuğu geriye (sağa) kayıyor. #6'dan sonraki yürüyüş düzgün."
+ },
+ {
+  "kod": "SN42",
+  "temas": 7,
+  "agirlik": 8,
+  "kayma": 8,
+  "genel": 7,
+  "kusur": "#2-#7: öndeki uzak ayak topukla indikten sonra yaklaşık 0,35 sn boyunca burnu havada kalıyor, yük bindiği hâlde taban geç oturuyor; #3-#5'te adım ortasında gövde kısa süre asılı kalıyor. Durma ve diz kırarak eğilme (#8-#11) dengeli."
+ },
+ {
+  "kod": "LK33",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 7,
+  "genel": 7,
+  "kusur": "#0-#3: dönüşe başlarken üstüne basılan ayak (ayak kadrajında yakın ayak) taban yerdeyken dönüyor ve burnu yaklaşık 35 px (5-6 cm) sola sürünüyor. #4'ten sonra öbür ayak sabit, adım temiz."
+ },
+ {
+  "kod": "SZ44",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "yok (iki taban yerde ve sabit; hafif salınım doğal)"
+ },
+ {
+  "kod": "SK36",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "Belirgin kusur yok; #4-#5'te arkadaki yakın ayak yerden ayrılırken bilek fazla gergin, neredeyse dik parmak ucu."
+ },
+ {
+  "kod": "KH68",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "Belirgin kusur yok; #2-#3'te arkadaki yakın ayağın burnu itişte biraz fazla dik. Uzak ayak #1-#9 aynı yerde, topuk-taban sırası doğru."
+ }
+]

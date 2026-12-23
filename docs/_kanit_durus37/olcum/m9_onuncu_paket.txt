@@ -1,0 +1,46 @@
+elesya kod=0 script_err=0
+parse kod=0 script_err=0
+kayma2 kod=0 script_err=0
+kayma1 kod=0 script_err=0
+klip kod=0 script_err=0
+== parse
+PARSECHECK PASS scripts=414 ortak=6
+== elesya
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+== kayma1
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+== kayma2
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+== klip
+ERROR: 2 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+3 rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=32
+0 rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=46
+10a rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=26
+12:nihat rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=27
+20 rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=66
+13:city rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=85
+22 rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=30
+23 rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=84
+28o rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=36
+26 rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=197
+31o rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=153
+35o rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=72
+10g rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=36
+43o rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=74
+17o rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=39
+13 rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=39
+28o:edirne rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=38
+30 rc=0 pass=1 err=0 kavrama=0 digerdus=0 yer34=0 sn=61
+BITTI

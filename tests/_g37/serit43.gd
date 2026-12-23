@@ -51,6 +51,8 @@ func _ready() -> void:
 			s.rotation.y = PI * 0.5
 		if str(_arg.get("silah", "")) != "" and s.has_method("equip"):
 			s.call("equip", str(_arg["silah"]), Color("5a6a7a"))
+		if _arg.has("tut") and s.has_method("hold_item"):      # iki elle kâğıt okur (10a Nihat)
+			s.call("hold_item", preload("res://scripts/level/handover.gd").form_model(), true, false)
 		_k.append({"ad": m.replace("H:", ""), "k": s, "x": x, "sub": [], "i": i, "son": {}, "kay": []})
 		i += 1
 	var kip := str(_arg["kip"])
@@ -268,6 +270,8 @@ func _process(dt: float) -> void:
 					if s.has_method("discount_move"):
 						s.call("discount_move", yer - s.position)
 					s.position = yer
+					if _arg.has("itdon"):      # itilirken aynı anda başkasına döner (10a Nihat)
+						s.rotation.y = lerp_angle(s.rotation.y, deg_to_rad(float(_arg["itdon"])), 1.0 - exp(-dt * 8.0))
 				"kose":      # yürürken köşe: kök tek karede aci kadar döner, yeni yönde yürümeyi sürdürür
 					if _t > _olay + 1.2 and not e.has("dn"):
 						e["dn"] = true

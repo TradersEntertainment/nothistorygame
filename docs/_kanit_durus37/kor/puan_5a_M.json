@@ -1,0 +1,114 @@
+[
+ {
+  "kod": "KH68",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "Belirgin kusur yok. #0 topuk teması, #1-#2 tabana iniş ve #10-#11 arka ayak topuk kalkışı doğru sırada; uzak ayak #1-#9 aynı taşta sabit. Küçük: #0 ve #10 inişinde ön bacak dizi bükük, baldır neredeyse dik; adım biraz kısa ve sürüyen duruyor."
+ },
+ {
+  "kod": "SK36",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "Basan uzak ayak #3-#10 aynı çizgide, kayma yok. Küçük: #1-#2'de ön (uzak) ayak fazla ileri uzanıp havada asılı kalıyor, sonra hafif geri çekilerek #3'te basıyor; gövde o sırada hâlâ arka ayağın üstünde."
+ },
+ {
+  "kod": "SZ44",
+  "temas": 9,
+  "agirlik": 8,
+  "kayma": 10,
+  "genel": 8,
+  "kusur": "Belirgin kusur yok. İki taban da yerde ve 2,17 sn boyunca sabit. Küçük: ayaklar çok bitişik ve paralel, ağırlık bir ayağa oturmuyor, duruş biraz kazık gibi."
+ },
+ {
+  "kod": "LK33",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 7,
+  "genel": 7,
+  "kusur": "#0-#3'te dönüş sırasında basan yakın ayak yerde burkuluyor: yakın kadrajda burun yaklaşık 30 px sola süpürüyor, topuk ters yöne açılıyor (ayak yükteyken pivot). Sonraki basış #4-#10 sabit; #10 topuk, #11 taban inişi temiz."
+ },
+ {
+  "kod": "SN42",
+  "temas": 7,
+  "agirlik": 7,
+  "kayma": 8,
+  "genel": 7,
+  "kusur": "#2-#7'de basan uzak ayağın burnu kalkık kalıyor, taban 0,35 sn tam oturmuyor, topuk üstünde duruyor gibi. #2-#5'te arka ayak parmak ucunda neredeyse donuk, adım duraksıyor. #8-#9'da yakın ayak yere çok yakın, sürüyerek geçiyor; #9-#11 çömelme dengeli."
+ },
+ {
+  "kod": "KD48",
+  "temas": 7,
+  "agirlik": 6,
+  "kayma": 6,
+  "genel": 6,
+  "kusur": "#2-#4 (0,12-0,25 sn) gövde tek basan ayak üstünde çok hızlı dönüyor; basan ayak topuğu kalkmadan yerinde fırıl dönüp burnunu sağdan sola çeviriyor, ara adım yok. #1-#2'de kalkan sağ ayak dönüşe hizmet etmeden sağa savruluyor. #5-#6'da yeni basan ön ayağın topuğu yer değiştiriyor. Tepsi taşıyan yaşlı biri için ağırlık aktarımı inandırıcı değil. #9-#11 yürüyüş adımı düzgün."
+ },
+ {
+  "kod": "PC68",
+  "temas": 9,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "Belirgin kusur yok. Görünen ayakkabı ucu #0-#11 aynı noktada, etek altında havada kalma yok. #6-#8 gövde dönüşü ayakları kaydırmıyor."
+ },
+ {
+  "kod": "CB64",
+  "temas": 7,
+  "agirlik": 7,
+  "kayma": 8,
+  "genel": 7,
+  "kusur": "#0'da basmak üzere olan ayak tabanı düz olarak havada (yakın kadrajda #1'e göre yaklaşık 18 px yukarıda), topuk-burun sırası olmadan dümdüz iniyor. #1'de öbür diz eteği şişirecek kadar kalkıyor ama ayak #2'de neredeyse aynı yere, biraz geriye konuyor: yerinde tepinme gibi amaçsız düzeltme adımı. #2-#11 duruş sabit ve temiz."
+ },
+ {
+  "kod": "NB53",
+  "temas": 9,
+  "agirlik": 8,
+  "kayma": 10,
+  "genel": 8,
+  "kusur": "Belirgin kusur yok. İki taban yerde, #0-#11 hiç kaymıyor. Küçük: ayaklar bitişik, dizler kilitli, ağırlık değişimi neredeyse yok."
+ },
+ {
+  "kod": "LT56",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "Yakın ayak #0-#5, uzak ayak #7-#11 aynı çizgide, kayma yok. Küçük: #5'te uzak ayak fazla ileri uzanıp havada kalıyor, #6-#7'de hafif geri çekilerek basıyor; #0-#1'de arka ayak gereğinden yüksek ve geride sarkıyor."
+ },
+ {
+  "kod": "NF14",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "Belirgin kusur yok. #0-#3 topuktan tabana iniş, #8-#11 topuk kalkışı ve parmak itişi doğru; basan yakın ayak #3-#8 sabit. Küçük: #1-#2'de topuk yere çok yakınken ayak hâlâ ileri süzülüyor."
+ },
+ {
+  "kod": "TD78",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 8,
+  "genel": 8,
+  "kusur": "Belirgin kusur yok. Yakın ayak #0-#4, uzak ayak #5-#10 sabit; yük taşırken gövdenin hafif geriye dengelenmesi doğal. Küçük: #10-#11'de inen yakın ayak yere değerken yaklaşık 13 px ileri kayarak oturuyor."
+ },
+ {
+  "kod": "BK19",
+  "temas": 9,
+  "agirlik": 8,
+  "kayma": 10,
+  "genel": 8,
+  "kusur": "Belirgin kusur yok. İki ayak #0-#11 sabit, taban yerde; kol kalkarken (#3-#6) gövde hafif geriye giderek dengeliyor."
+ },
+ {
+  "kod": "CH12",
+  "temas": 8,
+  "agirlik": 8,
+  "kayma": 9,
+  "genel": 8,
+  "kusur": "Basan yakın ayak #0-#6, uzak ayak #7-#11 aynı noktada, kayma yok. Küçük: #0-#5'te basan yakın ayağın topuğu yerden hafif kalkık duruyor, taban tam oturmuyor. #2-#3 arasında arkada bekleyen uzak ayak bir anda öne geçiyor."
+ }
+]

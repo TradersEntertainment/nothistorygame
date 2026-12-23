@@ -87,6 +87,10 @@ var _kam_not: Array = []
 
 
 func _ready() -> void:
+	if OS.has_environment("ICICE"):
+		var ic: Node = load("res://tools/hareket37/icice.gd").new()
+		ic.name = "Icice"
+		get_tree().root.add_child.call_deferred(ic)
 	if not OS.has_environment("YAKINDIZI"):
 		queue_free()
 		return
