@@ -2396,8 +2396,13 @@ static func _ten_malz(m: Material, t: Dictionary) -> Material:
 	var sh: Shader = Yuz._uzak_sh.get("ten")
 	if sh == null:
 		var k: String = (m as ShaderMaterial).shader.code
-		# yüz gölgelendiricisinin kendi vertex()'i var (g33h_etk): ikincisi eklenince derlenmiyor, kişi dokusuz çiziliyordu
-		k = k.replace("void vertex() {", "varying vec3 ten_m;\nvoid vertex() {\n	ten_m = CUSTOM0.r > 0.0 ? CUSTOM0.rgb : vec3(1.0);")
+		# Yüz gölgelendiricisinin kendi vertex()'i var (G35): çarpan onun başına girer; ikinci bir vertex() derlemeyi düşürüyor,
+		# hamal dokusuz düz renk çiziliyordu (13, 20, 26)
+		var kose := "	ten_m = CUSTOM0.r > 0.0 ? CUSTOM0.rgb : vec3(1.0);\n"
+		if k.contains("void vertex() {"):
+			k = k.replace("void vertex() {", "varying vec3 ten_m;\nvoid vertex() {\n" + kose)
+		else:
+			k = k.replace("void fragment() {", "varying vec3 ten_m;\nvoid vertex() {\n" + kose + "}\nvoid fragment() {")
 		k = k.replace("void fragment() {", """uniform vec3 ten_kol = vec3(0.7, 0.5, 0.35);
 uniform float ten_guc = 0.85;
 vec3 ten_isik(vec3 c) {
