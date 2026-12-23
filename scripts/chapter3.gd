@@ -1626,16 +1626,29 @@ func _sab_stop() -> void:
 		_sab_tw.kill()
 
 
+## Kol/el ekibi (kör tur a1/a2: "sol el sandıktaki tepsinin içine giriyor"): Hikmet telsize atılırken sandığın 17 cm yakınına
+## yürüyor, eli sandıktan 11 cm taşan tepsinin içinden geçiyordu. Çayı bıraktığı yerden telsiz zaten kol eriminde (0,73 m): telsize
+## döner ve olduğu yerden üstüne eğilir. Telsiz de Tolga'nınkinin eşi (onaylı model; düz kutuydu). GDERI_K43TELSIZ0=1: eskisi
+static var K43_TELSIZ := FX3E_TEPSI and not OS.has_environment("GDERI_K43TELSIZ0")
+
+static func telsiz_kur() -> Node3D:
+	var n := Node3D.new()
+	Props.box(n, Vector3(0.08, 0.14, 0.04), Vector3(0, 0.07, 0), Color("2a2a2a"))
+	Props.cyl(n, 0.006, 0.18, Vector3(0.025, 0.22, 0), Color("444444"), Vector3.ZERO, 4)
+	Props.ball(n, 0.015, Vector3(-0.02, 0.12, 0.022), Color("ff3a2a"), Vector3.ONE, 5, 2.0)
+	if K43_TELSIZ:
+		EsyaModel.degistir(n, "esya_telsiz_kumanda2", {"e": [Vector3(-1, 0, 0), Vector3(0, 0, 1)], "k": Vector3(0, 1, 0),
+			"kutu": AABB(Vector3(-0.04, 0.0, -0.02), Vector3(0.08, 0.24, 0.04))})
+	return n
+
+
 ## Sorgunun ortasında tezgâhtaki Telsiz-Kumanda cızırdar: 1453'ten Tolga. Hikmet "radyo tiyatrosu" diye atlar.
 ## Telsizi al → itiraf kendiliğinden gelir. Duymamış gibi yap → İkna +10, Sadakat −5, yalan sahnesi sürer.
 func _radio_interrupt() -> bool:
 	if _radio == null:
-		_radio = Node3D.new()
+		_radio = telsiz_kur()
 		add_child(_radio)
 		_radio.position = TEA_TABLE + Vector3(0.18, masa_y(), -0.12)
-		Props.box(_radio, Vector3(0.08, 0.14, 0.04), Vector3(0, 0.07, 0), Color("2a2a2a"))
-		Props.cyl(_radio, 0.006, 0.18, Vector3(0.025, 0.22, 0), Color("444444"), Vector3.ZERO, 4)
-		Props.ball(_radio, 0.015, Vector3(-0.02, 0.12, 0.022), Color("ff3a2a"), Vector3.ONE, 5, 2.0)
 	Audio.sfx("radio_static", -6.0)
 	var shake := create_tween()
 	for k in 6:
@@ -1646,10 +1659,15 @@ func _radio_interrupt() -> bool:
 	await hud.say("SPK_TOLGA", {"2.2": "D3_T_RADIO_1_HIDE", "2.3": "D3_T_RADIO_1_CHAIN"}.get(o2, "D3_T_RADIO_1"))
 	# Hikmet telsize atılır
 	# Masanın kenarına girmeden, telsizin karşı yanına
-	var lunge := _walk_hikmet(Vector3(_radio.global_position.x - 0.6, 0.0, _radio.global_position.z + 0.15), 0.6 if HIK_ATIL else 0.35, HIK_ATIL)
-	await lunge.finished
-	if HIK_ATIL:
-		await get_tree().create_timer(0.15, false).timeout
+	if K43_TELSIZ:
+		hikmet.look_target = null
+		hikmet.face_toward(_radio.global_position)
+		await get_tree().create_timer(0.3, false).timeout
+	else:
+		var lunge := _walk_hikmet(Vector3(_radio.global_position.x - 0.6, 0.0, _radio.global_position.z + 0.15), 0.6 if HIK_ATIL else 0.35, HIK_ATIL)
+		await lunge.finished
+		if HIK_ATIL:
+			await get_tree().create_timer(0.15, false).timeout
 	hikmet.face_toward(_radio.global_position)
 	hikmet.emote("lean")
 	await _h("D3_H_RADIO_2")

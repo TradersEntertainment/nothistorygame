@@ -692,7 +692,7 @@ func _on_interact(id: String) -> void:
 ## Dolma kalem: siyah gövde, altın uç.
 ## W19 FX-C: imza nüshası (Handover.form_model) ön yüzünde dik yatan kalemle. Kalem ince (7 mm): yaprak 1,6 cm'yi aşmasın
 ## (GDeri._yaprak), ağlar formun doğrudan çocuğu (gösterme kart tutuşu: GDeri._goster_yaprak)
-func _nusha_model() -> Node3D:
+static func _nusha_model() -> Node3D:
 	var n := Handover.form_model()
 	Props.cyl(n, 0.0035, 0.13, Vector3(0.04, 0.0, 0.0056), Color("1a1a1e"), Vector3.ZERO, 8)
 	Props.cyl(n, 0.002, 0.018, Vector3(0.04, -0.074, 0.0056), Color("d8a840"), Vector3.ZERO, 6)
@@ -700,6 +700,7 @@ func _nusha_model() -> Node3D:
 		# G38: dolma kalem modeli formun üstünde (ilkel kalem parçaları gider, form kalır)
 		var kl := Node3D.new()
 		kl.name = "Kalem"
+		kl.set_meta("yaprak_ustu", true)      # form yaprak kalır: çimdikle tutulur (GDeri._goster_yaprak)
 		for c in n.get_children().filter(func(c): return c is MeshInstance3D):
 			n.remove_child(c)
 			kl.add_child(c)

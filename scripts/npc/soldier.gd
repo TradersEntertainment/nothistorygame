@@ -182,6 +182,31 @@ func _grip_rope() -> void:
 		Rig.reach(arm, el, p, Vector3(0, -1, 0) + (out.normalized() * 0.7 if out.length() > 0.01 else Vector3.ZERO))
 
 
+## GDERI_HALAT0=1: halat tutuşunun ve yaslanışın eskisi (GDeri._halat_tut)
+static var HALAT := not OS.has_environment("GDERI_HALAT0")
+## Halatçının yeri (tests/_k38/halat.tscn taraması: üç modelde, çekişin her anında iki el de tutar): halat bu kadar yanında
+## ve yüksekte, gövde halata bu kadar dönük (rad)
+## GOZ_K43_KOL2: çekiş gövdesinde (HALAT_GOVDE, aşağıda) halat bel hizasında, gövde halata neredeyse yan dönük
+static var HALAT_GOVDE := not OS.has_environment("GDERI_HALATGOVDE0")
+static var HALAT_CEK := not OS.has_environment("GDERI_HALATCEK0")
+static var HALAT_YAN := 0.24 if HALAT_GOVDE else 0.26
+static var HALAT_Y := 1.0 if HALAT_GOVDE else 1.12
+static var HALAT_DON := 1.25 if HALAT_GOVDE else 0.9
+## Arkadaki elin kökten serbest uca en çok uzaklığı (çekişte yaslanınca): halat burada elden çıkıp sarkar
+static var HALAT_SON := 0.8 if HALAT_GOVDE else 0.4
+
+## Yükün yönü (halatın yük ucu) kişinin baktığı yöne göre, yatay açı (rad)
+func _yuk_acisi() -> float:
+	if not HALAT or rope.size() < 2 or not is_inside_tree():
+		return 0.0
+	var d: Vector3 = (rope[0] as Vector3) - (rope[1] as Vector3)
+	var par := get_parent_node_3d()
+	if par:
+		d = par.global_basis * d
+	d = global_basis.inverse() * d
+	return atan2(d.x, d.z) if Vector2(d.x, d.z).length() > 0.01 else 0.0
+
+
 ## Başlığı çıkar (Hüseyin fesi arkasına saklar): başta beyaz takke kalır
 func take_off_hat() -> void:
 	if _hat_node == null or not _hat_node.visible:
@@ -194,8 +219,90 @@ func has_hat_on() -> bool:
 	return _hat_node != null and _hat_node.visible
 
 
+## GOZ_K43_KOL2 md. 1 ("halat çeken er çekmiyor, tutuyor"): gövde ayak ucundan kalas gibi devriliyordu (iki bacak düz, ayaklar
+## bitişik). Şimdi çekişin gövdesi: leğen iner ve yükten geri kayar, gövde 14-20° geri yaslanır, yüke yakın ayak önde dayanır
+## (bacak uzun), ağırlık arkadaki bükük bacakta; tabanlar yerde düz; baş yüke bakar. GDERI_HALATGOVDE0=1: eskisi
+static var CEK_YAS := 0.27        # geri yaslanma (rad)
+static var CEK_IN := 0.1          # leğenin inişi (m)
+static var CEK_ON := 0.24         # öndeki ayağın kökten yüke doğru yeri (m)
+static var CEK_ARKA := -0.24      # arkadaki ayağın yeri
+static var CEK_BAS := 0.7         # başın yüke dönüşü (yük açısının payı)
+const CEK_BILEK := 0.0765         # ayak bileğinin tabandan yüksekliği (GDeri.RIG_TABAN)
+var _cekis := false
+
+func _cekis_govde() -> void:
+	_cekis = true
+	var yuk := _yuk_acisi()
+	var u := Vector3(sin(yuk), 0.0, cos(yuk))      # yüke (kök uzayı)
+	var v := Vector3(cos(yuk), 0.0, -sin(yuk))
+	var yas := CEK_YAS + heave * 0.13 + sin(_t * 1.7 + position.x * 1.3) * 0.03
+	_body.rotation = Vector3(-yas * cos(yuk), 0.0, yas * sin(yuk))
+	# Halat göbeğin önünden geçer: iri gövde halattan o kadar açık durur
+	var par := get_parent_node_3d()
+	var ip: Vector3 = global_transform.affine_inverse() * (par.to_global(rope[0]) if par else rope[0])
+	ip = Vector3(ip.x, 0.0, ip.z)
+	ip -= u * ip.dot(u)
+	var ac := 0.0
+	var gd := get_node_or_null("GDeri")
+	if gd != null and ip.length() > 0.05:
+		ac = clampf(float(gd.call("gobek_on", HALAT_Y + CEK_IN)) + 0.05 - ip.length(), 0.0, 0.14)
+	_body.position = -ip.normalized() * ac + Vector3(0.0, -CEK_IN - heave * 0.05, 0.0)
+	var bi := _body.transform.affine_inverse()
+	for i in _legs.size():
+		var onde := _legs[i].position.x * sin(yuk) > 0.0
+		# Çekişte ("hey-yap") ayaklar sırayla kalkıp yeniden dayanır
+		var ph := heave * TAU + (0.0 if onde else PI)
+		var t := u * ((CEK_ON if onde else CEK_ARKA) - heave * 0.05) + v * (_legs[i].position.x * cos(yuk) * 1.2)
+		t.y = CEK_BILEK + maxf(0.0, sin(ph)) * minf(heave, 0.6) * 0.09
+		var burun := Vector3(sin(yuk * (0.6 if onde else 0.15)), 0.0, cos(yuk * (0.6 if onde else 0.15)))
+		_bacak_koy(i, bi * t - _legs[i].position, (bi.basis * burun).normalized())
+	if _head:
+		_head.quaternion = (_body.quaternion.inverse() * Quaternion(Vector3.UP, yuk * CEK_BAS)).slerp(Quaternion(Vector3.UP, yuk * CEK_BAS), 0.35)
+
+
+## Bacak: bileği d'ye (kalçadan, gövde uzayında) götürür; diz burnun yönüne bükülür
+func _bacak_koy(i: int, d: Vector3, on: Vector3) -> void:
+	var kn := _knees[i]
+	var an := kn.get_node_or_null("Ankle") as Node3D
+	var a := absf(kn.position.y)
+	var b := absf(an.position.y) if an else a
+	var m := clampf(d.length(), absf(a - b) + 0.02, (a + b) * 0.999)
+	var y := -d.normalized()
+	var z := (on - y * on.dot(y)).normalized()
+	var al := acos(clampf((a * a + m * m - b * b) / (2.0 * a * m), -1.0, 1.0))
+	_legs[i].basis = Basis(y.cross(z), y, z) * Basis(Vector3.RIGHT, -al)
+	kn.rotation = Vector3(PI - acos(clampf((a * a + b * b - m * m) / (2.0 * a * b), -1.0, 1.0)), 0.0, 0.0)
+
+
+## Tabanlar yere düz (Rig.extremities'ten sonra: o yalnız öne-arkaya eğimi giderir)
+func _cekis_bilek() -> void:
+	var yuk := _yuk_acisi()
+	for i in _legs.size():
+		var an := _knees[i].get_node_or_null("Ankle") as Node3D
+		if an:
+			var onde := _legs[i].position.x * sin(yuk) > 0.0
+			an.quaternion = (_body.quaternion * _legs[i].quaternion * _knees[i].quaternion).inverse() * Quaternion(Vector3.UP, yuk * (0.6 if onde else 0.15))
+
+
+## Halat bırakıldı: çekişin yazdığı eksenler (öbür pozlar yalnız x yazar) dinlenmeye döner
+func _cekis_birak() -> void:
+	_cekis = false
+	_body.position = Vector3.ZERO
+	_body.rotation = Vector3.ZERO
+	for i in _legs.size():
+		_legs[i].rotation = Vector3.ZERO
+		_knees[i].rotation = Vector3.ZERO
+		var an := _knees[i].get_node_or_null("Ankle") as Node3D
+		if an:
+			an.rotation = Vector3.ZERO
+	if _head:
+		_head.rotation = Vector3.ZERO
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	if _cekis and (pose != "haul" or rope.size() < 2):
+		_cekis_birak()
 	if not _tools.is_empty() and rig and rig.activity != _tool_act:
 		drop_tools()          # iş değişti: alet kalkar
 	if GameState.autotest:
@@ -209,11 +316,21 @@ func _process(delta: float) -> void:
 			# Halatı iki eliyle tutar; çekişte (heave) geriye yaslanıp adım atar, sonra gevşer
 			heave = maxf(0.0, heave - delta * 1.4)
 			var sway := sin(_t * 2.0) * 0.025
-			_body.rotation.x = -0.2 - heave * 0.32 + sway
-			for i in _legs.size():
-				var step := sin(heave * PI * 2.0 + i * PI) * heave * 0.35
-				_legs[i].rotation.x = -0.32 - heave * 0.22 + step
-				_knees[i].rotation.x = 0.45 + heave * 0.35 + maxf(0.0, -step) * 0.6
+			var yas := -0.2 - heave * 0.32 + sway
+			if HALAT_CEK:      # yük hep gergin: beklerken de asılır, ağırlığını ağır ağır verip alır
+				yas = -0.3 - heave * 0.24 + sin(_t * 1.7 + position.x * 1.3) * 0.045
+			# G38: gövde halata yan dönükken de yükten uzağa, halat boyunca yaslanır (kendi arkasına yaslanınca halattan
+			# uzaklaşıyor, uzak el yetişmiyordu)
+			if HALAT and HALAT_GOVDE and rope.size() >= 2:
+				_cekis_govde()
+			else:
+				var yuk := _yuk_acisi()
+				_body.rotation.x = yas * cos(yuk)
+				_body.rotation.z = -yas * sin(yuk)
+				for i in _legs.size():
+					var step := sin(heave * PI * 2.0 + i * PI) * heave * 0.35
+					_legs[i].rotation.x = -0.32 - heave * 0.22 + step
+					_knees[i].rotation.x = 0.45 + heave * 0.35 + maxf(0.0, -step) * 0.6
 			_grip_rope()
 		"pull":
 			# Halat çekerken geriye yaslanır: bacaklar önde, dizler bükük, kollar önde
@@ -300,6 +417,8 @@ func _process(delta: float) -> void:
 	# İş pozlarında da (halat, kürek, kova) el ve ayak bilekleri; kumaş
 	if rig and pose != "" and pose != "stand":
 		rig.extremities()
+		if _cekis:
+			_cekis_bilek()
 		rig.kumas_tick(delta)
 
 

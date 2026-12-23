@@ -80,6 +80,7 @@ var _ortu_kare: Array = []
 # sabit) ya da kamera odağa yaklaştırılır (3'te Müfide bölmesinin içinde: on34/yan kareleri duvar ve dış karanlık)
 var _aci_ayna := {}
 var _aci_duvar := {}
+var _aci_don := {}
 var _son_carpan := ""
 var _kam_not: Array = []
 
@@ -614,6 +615,28 @@ func _bos_mesafe(a: Vector3, b: Vector3) -> float:
 	return a.distance_to(b)
 
 
+## Odağın çevresindeki görünen çarpışmasız eşya (kişi değil): odağı içine almayan ağ kutuları
+func _engeller(o: Vector3, r: float) -> Array:
+	var out: Array = []
+	for g in get_tree().current_scene.find_children("*", "MeshInstance3D", true, false):
+		var m := g as MeshInstance3D
+		if m.mesh == null or not m.is_visible_in_tree() or m.global_position.distance_to(o) > r + 4.0 or _kisi_parcasi(m):
+			continue
+		var kutu := m.get_aabb()
+		if kutu.size.length() * m.global_basis.get_scale().x < 0.25 or kutu.grow(0.05).has_point(m.global_transform.affine_inverse() * o):
+			continue
+		out.append([m.global_transform.affine_inverse(), kutu])
+	return out
+
+
+static func _kapali(engel: Array, a: Vector3, b: Vector3) -> bool:
+	for e: Array in engel:
+		var k: AABB = e[1]
+		if k.intersects_segment((e[0] as Transform3D) * a, (e[0] as Transform3D) * b):
+			return true
+	return false
+
+
 static func _kisi_parcasi(n: Node) -> bool:
 	var p := n
 	while p != null:
@@ -739,7 +762,24 @@ func _yerlestir_hepsi() -> void:
 					print("YAKINDIZI duvar %s %s %s asil=%.2f/%.2f ayna=%.2f carpan=%s" % [bolum, _ad(_hedef), aci, a0, L0, a1,
 						carpan0])
 				_aci_duvar[aci] = a0 < L0 - 0.05 and a1 < L0 - 0.05
-			if _aci_ayna[aci]:
+				# G38: iki yan da kapalıysa ya da araya çarpışmasız eşya (dolap, dosya yığını) giriyorsa yakın bir yatay açı aranır
+				_aci_don.erase(aci)
+				var engel := _engeller(o0, L0 + 0.5)
+				var secili := Vector3(-ofs.x if _aci_ayna[aci] else ofs.x, ofs.y, ofs.z)
+				if _aci_duvar[aci] or _kapali(engel, o0, _kam_yer(secili)):
+					var r := Vector2(ofs.x, ofs.z).length()
+					var az := atan2(ofs.x, ofs.z)
+					for d: float in [0.0, -0.17, 0.17, -0.35, 0.35, -0.52, 0.52, -0.7]:
+						for isr: float in [1.0, -1.0]:
+							var v := Vector3(sin(az + d) * r * isr, ofs.y, cos(az + d) * r)
+							var p := _kam_yer(v)
+							if not _aci_don.has(aci) and _bos_mesafe(o0, p) >= L0 - 0.05 and not _kapali(engel, o0, p):
+								_aci_don[aci] = v
+								_aci_duvar[aci] = false
+			if _aci_don.has(aci):
+				ofs = _aci_don[aci]
+				_kam_not.append(aci + ":don%d" % roundi(rad_to_deg(atan2(ofs.x, ofs.z))))
+			elif _aci_ayna[aci]:
 				ofs.x = -ofs.x
 				_kam_not.append(aci + ":ayna")
 			elif _aci_duvar.get(aci, false):

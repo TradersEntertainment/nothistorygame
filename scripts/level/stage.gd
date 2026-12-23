@@ -630,15 +630,118 @@ static func rope_wrap(parent: Node3D, center: Vector3, radius: float, y0: float,
 	return mi
 
 
-## Burgulu ip ağı: noktalardan geçen 6 yüzlü boru; ~9 cm'de bir halka, yüzler bir açık bir koyu (sarmal şerit).
+## Burgulu ip ağı: noktalardan geçen 6 yüzlü boru; ~9 cm'de bir halka.
+## G38: üç bükümlü kordon: sırt köşeleri dışta ve açık, aradaki oluklar içeride ve koyu, halkalar ip boyunca döner (aynı üçgen
+## sayısı). Eskiden yüzler bir açık bir koyuydu: elde ve yakında dama tahtası boyalı boru gibiydi. GDERI_HALATDOKU0=1: eskisi
+static var ROPE_BUKUM := not OS.has_environment("GDERI_HALATDOKU0")
+
+## G38 (28o halatçıları yakından: "matkap ucu gibi köşeli"): sekizgen düz boru; üç kordonun bükümü ve lifleri dokuda (renk + kabartma,
+## kodda üretilir). Altı yüzlü yıldız kesitten az üçgen. GDERI_HALATAG0=1: eskisi
+static var ROPE_DOKU := ROPE_BUKUM and not OS.has_environment("GDERI_HALATAG0")
+const ROPE_ADIM := 2.33      # dokunun bir boyu (bir kordonun yeri) / ip yarıçapı
+
+static func _rope_boru(pts: Array, r: float, col: Color) -> ArrayMesh:
+	const YUZ := 8
+	var hp := PackedVector3Array()
+	for i in pts.size() - 1:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var m := maxi(1, int(ceil(a.distance_to(b) / 0.25)))
+		for k in m:
+			hp.append(a.lerp(b, float(k) / m))
+	hp.append(pts[-1])
+	var n := hp.size()
+	var v := PackedVector3Array()
+	var nr := PackedVector3Array()
+	var tg := PackedFloat32Array()
+	var uv := PackedVector2Array()
+	var cl := PackedColorArray()
+	var ix := PackedInt32Array()
+	var onceki := Vector3.ZERO
+	var yol := 0.0
+	# Uçlar yuvarlatılmış: baştan ve sondan birer dar halka
+	for h in n + 2:
+		var i := clampi(h - 1, 0, n - 1)
+		var p := hp[i]
+		if h > 1 and i > 0 and h <= n:
+			yol += p.distance_to(hp[i - 1])
+		var t := hp[mini(i + 1, n - 1)] - hp[maxi(i - 1, 0)]
+		t = t.normalized() if t.length() > 0.0001 else Vector3.UP
+		var yan := onceki - t * onceki.dot(t)
+		if yan.length() < 0.001:
+			yan = t.cross(Vector3.UP if absf(t.y) < 0.95 else Vector3.RIGHT)
+		yan = yan.normalized()
+		onceki = yan
+		var ust := yan.cross(t).normalized()
+		var uc := -1.0 if h == 0 else 1.0 if h == n + 1 else 0.0
+		var rr := r * (0.35 if uc != 0.0 else 1.0)
+		for k in YUZ + 1:
+			var ang := TAU * k / YUZ
+			var d := yan * cos(ang) + ust * sin(ang)
+			v.append(p + d * rr + t * uc * r * 0.4)
+			nr.append((d + t * uc * 2.0).normalized())
+			var te := ust * cos(ang) - yan * sin(ang)
+			tg.append_array(PackedFloat32Array([te.x, te.y, te.z, 1.0]))
+			uv.append(Vector2(float(k) / YUZ, (yol + uc * r * 0.4) / (r * ROPE_ADIM)))
+			cl.append(col)
+	for h in n + 1:
+		for k in YUZ:
+			var q := h * (YUZ + 1) + k
+			ix.append_array(PackedInt32Array([q, q + 1, q + YUZ + 2, q, q + YUZ + 2, q + YUZ + 1]))
+	for uc in [0, (n + 1) * (YUZ + 1)]:      # uç kapakları
+		for k in range(1, YUZ - 1):
+			ix.append_array(PackedInt32Array([uc, uc + k + 1, uc + k] if uc == 0 else [uc, uc + k, uc + k + 1]))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v
+	arr[Mesh.ARRAY_NORMAL] = nr
+	arr[Mesh.ARRAY_TANGENT] = tg
+	arr[Mesh.ARRAY_TEX_UV] = uv
+	arr[Mesh.ARRAY_COLOR] = cl
+	arr[Mesh.ARRAY_INDEX] = ix
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
+
+
+## Üç bükümlü ipin renk ve kabartma dokusu: u çevre, v boy (bir boy = bir kordon kayması; iki yönde de kesintisiz)
+static func _rope_doku() -> Array:
+	const N := 96
+	var yuk := PackedFloat32Array()
+	yuk.resize(N * N)
+	for y in N:
+		for x in N:
+			var fk := fposmod(3.0 * x / N + float(y) / N, 1.0) * 2.0 - 1.0      # kordonun içinde -1..1
+			var lif := sin(TAU * (9.0 * x / N - 5.0 * y / N) + fk * 1.5)      # lifler büküme ters yatar
+			yuk[y * N + x] = sqrt(maxf(1.0 - fk * fk * 0.98, 0.0)) + lif * 0.05
+	var renk := Image.create(N, N, false, Image.FORMAT_RGB8)
+	var kab := Image.create(N, N, false, Image.FORMAT_RGB8)
+	for y in N:
+		for x in N:
+			var h := yuk[y * N + x]
+			var a := smoothstep(0.1, 0.85, h)
+			renk.set_pixel(x, y, Color(0.5, 0.44, 0.38).lerp(Color(1.0, 1.0, 1.0), a) * (0.93 + 0.07 * sin(TAU * (9.0 * x / N - 5.0 * y / N))))
+			var gx := (yuk[y * N + (x + 1) % N] - yuk[y * N + (x + N - 1) % N]) * 3.2
+			var gy := (yuk[((y + 1) % N) * N + x] - yuk[((y + N - 1) % N) * N + x]) * 3.2
+			var q := Vector3(-gx, gy, 1.0).normalized()
+			kab.set_pixel(x, y, Color(q.x * 0.5 + 0.5, q.y * 0.5 + 0.5, q.z * 0.5 + 0.5))
+	renk.generate_mipmaps()
+	kab.generate_mipmaps(true)
+	return [ImageTexture.create_from_image(renk), ImageTexture.create_from_image(kab)]
+
+
 static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
+	if ROPE_DOKU and pts.size() >= 2:
+		return _rope_boru(pts, r, col)
 	const SIDES := 6
+	# Kalın halat (elde, yakında): adım yarıya iner, büküm sıklaşır (kör tur 28o: 9 cm'lik düz parçalar köşeli duruyordu)
+	var adim := 0.045 if ROPE_BUKUM and r >= 0.03 else 0.09
 	var ring_pts: Array = []
 	var ring_t: Array = []
 	for i in pts.size() - 1:
 		var a: Vector3 = pts[i]
 		var b: Vector3 = pts[i + 1]
-		var m := maxi(1, int(ceil(a.distance_to(b) / 0.09)))
+		var m := maxi(1, int(ceil(a.distance_to(b) / adim)))
 		for k in m:
 			ring_pts.append(a.lerp(b, float(k) / m))
 	ring_pts.append(pts[-1])
@@ -650,8 +753,11 @@ static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
 	var cols := PackedColorArray()
 	var rings: Array = []
 	var prev_side := Vector3.ZERO
+	var yol := 0.0
 	for i in n:
 		var p: Vector3 = ring_pts[i]
+		if i > 0:
+			yol += p.distance_to(ring_pts[i - 1])
 		var tan: Vector3 = ((ring_pts[mini(i + 1, n - 1)] as Vector3) - (ring_pts[maxi(i - 1, 0)] as Vector3))
 		tan = tan.normalized() if tan.length() > 0.0001 else Vector3.UP
 		var side := prev_side - tan * prev_side.dot(tan) if prev_side != Vector3.ZERO else Vector3.ZERO
@@ -662,8 +768,8 @@ static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
 		var up := side.cross(tan).normalized()
 		var ring: Array = []
 		for k in SIDES:
-			var ang := TAU * k / SIDES
-			ring.append(side * cos(ang) + up * sin(ang))
+			var ang := TAU * k / SIDES + (yol * 1.044 / adim if ROPE_BUKUM else 0.0)
+			ring.append((side * cos(ang) + up * sin(ang)) * (0.76 if ROPE_BUKUM and k % 2 == 1 else 1.0))
 		rings.append([p, ring])
 	for i in n - 1:
 		var p0: Vector3 = rings[i][0]
@@ -678,7 +784,7 @@ static func rope_mesh(pts: Array, r: float, col: Color) -> ArrayMesh:
 			for j: int in [0, 1, 2, 0, 2, 3]:      # Godot'da ön yüz saat yönünde
 				verts.append(q[j])
 				norms.append(qn[j])
-				cols.append(c)
+				cols.append(c if not ROPE_BUKUM else (light if (k if j == 0 or j == 3 else k2) % 2 == 0 else dark))
 	# Uçlar kapalı ve yuvarlatılmış (tur 3: açık uçlu ip yerde sert kenarlı boru gibi görünüyordu)
 	if n >= 2:
 		for e in 2:
@@ -712,6 +818,13 @@ static func rope_material() -> StandardMaterial3D:
 		_rope_mat = Props.mat(Color.WHITE).duplicate() as StandardMaterial3D
 		_rope_mat.vertex_color_use_as_albedo = true
 		_rope_mat.vertex_color_is_srgb = true
+		if ROPE_DOKU:
+			var d := _rope_doku()
+			_rope_mat.albedo_texture = d[0]
+			_rope_mat.normal_enabled = true
+			_rope_mat.normal_texture = d[1]
+			_rope_mat.normal_scale = 1.0
+			_rope_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return _rope_mat
 
 

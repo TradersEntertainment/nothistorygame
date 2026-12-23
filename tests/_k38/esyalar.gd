@@ -45,7 +45,7 @@ func _ready() -> void:
 		"el": ["hand:letter_model", "hand:kaftan_model", "hand:apron_model", "hand:card_model:sigorta", "hand:card_model:buro", "hand:tea_glass", "hand:rifle_model", "hand:form_model",
 		"bolum:chapter10z:_plate_model", "bolum:chapter10z:_spoon_model", "bolum:chapter10a:_pen_model", "bolum:chapter10a:_nusha_model", "bolum:chapter43o:_remote_model",
 		"bolum:chapter1:_slipper_model", "items:camera_print", "items:open_book", "bolum:interlude_edirne:_cube:1", "m:uvendire", "m:olta_kamisi", "m:not_yapragi", "m:davul_tokmagi", "m:davul_cubugu", "m:testi", "m:yontma_sopasi", "m:sopa_ucu", "m:lokma", "m:kamis_kalem", "m:kova", "m:yag_kovasi", "m:acik_defter", "m:buro_kimligi", "m:dosya", "m:kazik", "m:harita_rulosu", "m:police", "m:banknot", "m:not_kagidi", "m:kil_bardak", "m:corba_kasesi", "m:leblebi_kasesi", "m:et_sisi", "m:beyaz_bayrak", "m:davul", "m:tur_bayragi", "m:arkeolog_fircasi"]}
-	var liste: Array = K[_arg("kume", "alet")]
+	var liste: Array = Array(_arg("liste").split(",")) if _arg("liste") != "" else K[_arg("kume", "alet")]
 	var sut := int(_arg("sut", "6"))
 	var sat := (liste.size() + sut - 1) / sut
 	var sv := SubViewport.new()

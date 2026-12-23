@@ -95,6 +95,19 @@ func _cek(kisi: String, kur: String, hiz: float, kam: Camera3D) -> void:
 			await get_tree().process_frame
 		if _arg("ol") != "":
 			_olc(p, i)
+		if _arg("bil") != "":      # elin ön kolla açısı (derece): el ekseni Hand -> Middle1
+			var gb = p.get_node_or_null("GDeri")
+			for z: Dictionary in gb._zincir:
+				if z["tur"] == "kol":
+					var kk: Array = z["kem"]
+					var yy := (gb.skel.get_bone_name(kk[2]) as String).left(2)
+					var o := func(b: int) -> Vector3: return gb.skel.get_bone_global_pose(b).origin
+					var m1: int = gb.skel.find_bone(yy + "Middle1")
+					print("STBIL %s %s k%d %s %.1f" % [kisi, kur, i, yy, rad_to_deg((o.call(kk[2]) - o.call(kk[1])).angle_to(o.call(m1) - o.call(kk[2])))])
+					var gy: Array = gb._goz_yon(yy[0])
+					if not gy.is_empty():
+						print("STBIL   gorunen %.1f (kemikten el %.0f, onkol %.0f)" % [rad_to_deg((gy[0] as Vector3).angle_to(gy[1])),
+								rad_to_deg((gy[0] as Vector3).angle_to(o.call(m1) - o.call(kk[2]))), rad_to_deg((gy[1] as Vector3).angle_to(o.call(kk[2]) - o.call(kk[1])))])
 		if _arg("don") != "":      # leğen, omuz çizgisi ve bileklerin öne yeri (gövdeye göre; +: sol önde)
 			_don(p, i)
 		get_viewport().disable_3d = false
@@ -183,6 +196,8 @@ func _kur(p: Person, kur: String) -> void:
 			add_child(n)
 			n.transform = p.transform
 			p.is_hedefi(n.global_transform * WallFight.is_ustu(n))
+		"nusha":      # 10a imza nüshası (kalem formun üstünde)
+			p.rig.hold_item(load("res://scripts/chapter10a.gd")._nusha_model(), false, false)
 		"form", "formoku":      # gösterilen / okunan form (12 Nihat, 43o Fatih)
 			p.rig.hold_item(Handover.form_model(), kur == "formoku", false)
 			p.talking = kur == "formoku"

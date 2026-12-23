@@ -2566,29 +2566,50 @@ func _rope_team(o: Dictionary) -> void:
 	for side: int in [-1, 1]:
 		var e := s_to_world(s, side * (WIDTH / 2.0 + 0.35), 0.42)
 		var bg := _ground_at(s, side * (WIDTH / 2.0 + 3.0))
-		var b := bg + Vector3(0, 1.2, 0)      # halat askerlerin elinde bel-göğüs hizasında (yolun üstünde 0,42 m: göz hizasından geçmez)
-		var coil := _ground_at(s + 0.5, side * (WIDTH / 2.0 + 3.7))
+		var b := bg + Vector3(0, 1.2, 0)
+		var p1 := e
+		if Soldier.HALAT:
+			# G38: halat yolun kenarından ilk askerin eline yükselir, iki askerin arasında bel üstünde gergin
+			p1 = _ground_at(s, side * (WIDTH / 2.0 + 1.55)) + Vector3(0, Soldier.HALAT_Y - 0.04, 0)
+			b = _ground_at(s, side * (WIDTH / 2.0 + (3.3 + Soldier.HALAT_SON if Soldier.HALAT_GOVDE else 3.3))) + Vector3(0, Soldier.HALAT_Y + 0.04, 0)
+		# halat askerlerin elinde bel-göğüs hizasında (yolun üstünde 0,42 m: göz hizasından geçmez)
+		var coil := _ground_at(s + 0.5, side * (WIDTH / 2.0 + (4.8 if Soldier.HALAT and Soldier.HALAT_GOVDE else 3.7)))
 		Stage.rope_coil(self, coil, 0.3, 3.5, 0.03, Color("b89a6a"))
 		var main := _rope_make(self, 0.045, Color("c9b48a"))
 		var tail := _rope_make(self, 0.035)
 		var men: Array = []
 		for k in 2:
-			var dist := 1.5 + k * 0.85
-			var zoff := 0.14 if k == 0 else -0.14
+			var dist := 1.5 + k * (1.3 if Soldier.HALAT and Soldier.HALAT_GOVDE else 0.85) + (0.5 if Soldier.HALAT else 0.0)
+			var zoff := (Soldier.HALAT_YAN if Soldier.HALAT else 0.14) * (1.0 if k == 0 else -1.0)
 			var gp := _ground_at(s + zoff, side * (WIDTH / 2.0 + dist))
 			var sol := Soldier.new(coats[(k + (side + 1)) % 4], "haul", "bork" if k == 0 else "turban")
 			sol.set_meta("no_talk", true)
 			sol.set_meta("no_unclip", true)
 			sol.set_meta("no_turn", true)
-			sol.rope = [e, b]
+			sol.rope = [p1, b]
 			add_child(sol)
 			sol.global_position = gp
 			sol.face_toward(Vector3(e.x, gp.y, e.z) + Vector3(0, 0, zoff * -0.8))
-			men.append({"sol": sol, "home": gp, "t": randf_range(0.0, 1.5)})
-		var sd := {"side": side, "e": e, "b": b, "coil": coil, "main": main, "tail": tail, "men": men}
+			if Soldier.HALAT:
+				_halata_don(sol)
+			men.append({"sol": sol, "home": gp, "t": randf_range(0.0, 1.5), "don": sol.rotation.y})
+		var sd := {"side": side, "e": e, "p1": p1, "b": b, "coil": coil, "main": main, "tail": tail, "men": men}
 		tm["sides"].append(sd)
 		_rope_lines(sd, false)
 	_rope_teams.append(tm)
+
+
+## Halatçı yüke (halatın ilk ucuna) bakar, gövdesi halata HALAT_DON kadar dönük
+func _halata_don(sol: Soldier) -> void:
+	var par := sol.get_parent_node_3d()
+	var a: Vector3 = par.to_global(sol.rope[0])
+	var b: Vector3 = par.to_global(sol.rope[1])
+	var u := Vector3(a.x - b.x, 0, a.z - b.z).normalized()
+	var ic := a - sol.global_position
+	ic = Vector3(ic.x, 0, ic.z) - u * Vector3(ic.x, 0, ic.z).dot(u)
+	var f := u * cos(Soldier.HALAT_DON) + ic.normalized() * sin(Soldier.HALAT_DON)
+	f = par.global_basis.inverse() * f
+	sol.rotation.y = atan2(f.x, f.z)
 
 
 func _rope_lines(sd: Dictionary, down: bool) -> void:
@@ -2602,7 +2623,8 @@ func _rope_lines(sd: Dictionary, down: bool) -> void:
 		_rope_set(sd["main"], _sag(ed, bd, 0.02, 6))
 		_rope_set(sd["tail"], [bd, bd.lerp(c_top, 0.5) + Vector3(0, 0.03, 0.2), c_top])
 	else:
-		_rope_set(sd["main"], _sag(e, b, 0.04, 6))
+		var p1: Vector3 = sd["p1"]
+		_rope_set(sd["main"], [e, p1, b] if p1 != e else _sag(e, b, 0.04, 6))
 		_rope_set(sd["tail"], _sag(b, c_top, 0.35, 8))
 
 
@@ -2633,6 +2655,8 @@ func _rope_raise(tm: Dictionary) -> void:
 			sol.pose = "haul"
 			sol.global_position = m["home"]
 			sol.face_toward(Vector3((sd["e"] as Vector3).x, sol.global_position.y, sol.global_position.z))
+			if Soldier.HALAT:
+				sol.rotation.y = float(m["don"])
 
 
 ## Pozdan poza geçerken IK'nin yazdığı kol/bacak dönüşleri sıfırlanır (öteki poz yalnız x eksenini yazıyor).
@@ -2753,16 +2777,25 @@ func _build_crews() -> void:
 		var wrap := Stage.rope_wrap(track, bol, 0.2, 0.62, 0.86, 2.5, 0.036, rope_c, -PI * 0.5)
 		var a := bol + Vector3(0, 0.62, 0.2)
 		var b := Vector3(sx * 1.5, 0.95, 28.6)
+		var p1 := a
+		if Soldier.HALAT:
+			p1 = Vector3(sx * 1.5, Soldier.HALAT_Y - 0.04, 26.4)
+			b = Vector3(sx * 1.5, Soldier.HALAT_Y + 0.04, 27.1 + Soldier.HALAT_SON)
 		var sn := Soldier.new(Color("b3262d") if sx < 0.0 else Color("2f5fa8"), "haul", "bork")
 		sn.set_meta("no_talk", true)
-		sn.rope = [a, b]
+		sn.rope = [p1, b]
 		track.add_child(sn)
 		sn.position = Vector3(sx * 1.85, 0.0, 26.8)
 		sn.rotation.y = PI + sx * 0.12
+		if Soldier.HALAT:
+			sn.position = Vector3(sx * (1.5 + Soldier.HALAT_YAN), 0.0, 27.1)
+			_halata_don(sn)
 		_snubbers.append(sn)
 		var coil := Vector3(sx * 1.6, 0.0, 29.4)
 		var coil_mi := Stage.rope_coil(track, coil, 0.32, 3.5, 0.036, rope_c)
 		var held := Stage.rope(track, a, b, 0.03, 0.036, rope_c, 6)
+		if p1 != a:
+			_rope_set(held, [a, p1, b])
 		var tail := Stage.rope(track, b, coil + Vector3(0, 0.14, 0), 0.3, 0.036, rope_c, 8)
 		var line := Stage.rope(track, a, a + Vector3(0, 0, -1), 0.0, 0.042, rope_c)
 		# Bırakılmış hâli: kıçtaki babadan kıç aynasının üstünden sarkıp kızakta sürüklenen kısa uç (kadırgayla taşınır)
