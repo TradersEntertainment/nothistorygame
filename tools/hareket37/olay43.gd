@@ -19,8 +19,9 @@ var _ornek := 0
 var _basis := 0
 var _sure := float(OS.get_environment("OLAYSURE"))      # bu kadar oyun saniyesi sonra çık (0: bölüm sonuna dek)
 var _bitti := false
-const KUTU_EN := 20.0      # bu kadar cm kayanın son 1,5 saniyesi kare kare yazılır (OLAY43=2; en çok 12 kişi)
+const KUTU_EN := 9.0       # bu kadar cm kayanın son yarım saniyesi kare kare yazılır (OLAY43=2; en çok 12 kişi)
 var _kutu := 0
+var _kutu_t := 0
 
 
 func _ready() -> void:
@@ -74,14 +75,14 @@ func _process(dt: float) -> void:
 		_ornek += 1
 		h["p"] = p
 		var iz: Array = h["iz"]
-		iz.append([_t, p, atan2(fw.x, fw.z), str(g._anim)])
+		iz.append([_t, p, atan2(fw.x, fw.z), str(g._anim), "kok=%.3f,%.3f v=%.2f rig=%.2f don=%.0f" % [c.global_position.x, c.global_position.z, g._v34, g.rig.speed, rad_to_deg(g._don_ofs)], c.position])
 		while iz.size() > 2 and _t - float(iz[0][0]) > 0.52:
 			iz.pop_front()
 		var ad := "%s/%s" % [str(c.name).left(18), str(g.ad)]
 		var ga = g._ga
 		var dik := b.global_basis.y.normalized().y > 0.9
 		var par: Node = c.get_parent()
-		var ek := "yol=%s/%s an=%s v34=%.2f rig=%.2f w2=%.1f is=%s seyrek=%s kip=%s don_ofs=%.0f lock=%s vy=%.1f wa=%.1f at=%s" % [str(par.get_parent().name).left(14) if par and par.get_parent() else "", str(par.name).left(14) + ("*" if par and par.get_script() else ""), g._anim, g._v34, g.rig.speed, g._w2, str(c.get("activity")), str(g._seyrek), str(ga.kip) if ga != null else "-", rad_to_deg(g._don_ofs), str(g.rig.lock), (p.y - float((iz[0][1] as Vector3).y)) / maxf(_t - float(iz[0][0]), 0.01), g._wa, "%.1f,%.1f,%.1f" % [p.x, p.y, p.z]]
+		var ek := "yol=%s/%s an=%s v34=%.2f rig=%.2f w2=%.1f is=%s seyrek=%s kip=%s don_ofs=%.0f lock=%s vy=%.1f wa=%.1f at=%s" % [str(par.get_parent().name).left(14) if par and par.get_parent() else "", str(par.name).left(14) + (":" + (par.get_script() as Script).resource_path.get_file() if par and par.get_script() else ""), g._anim, g._v34, g.rig.speed, g._w2, str(c.get("activity")), str(g._seyrek), str(ga.kip) if ga != null else "-", rad_to_deg(g._don_ofs), str(g.rig.lock), (p.y - float((iz[0][1] as Vector3).y)) / maxf(_t - float(iz[0][0]), 0.01), g._wa, "%.1f,%.1f,%.1f" % [p.x, p.y, p.z]]
 		# 0,133 sn ve 0,2 sn önceki örnekler
 		var i2 := iz.size() - 1
 		var i1 := i2
@@ -103,9 +104,12 @@ func _process(dt: float) -> void:
 				var yur: bool = str(iz[i][3]) in ["walk", "run"]
 				hep_bos = hep_bos and not yur
 				hep_yur = hep_yur and yur
+			var tirman := c.get_node_or_null("ClimbAnim") != null      # merdivende: yürüyüş klibi beklenmez
 			var adimda: bool = ga != null and (float(ga.adim[0]) >= 0.0 or float(ga.adim[1]) >= 0.0)
 			if _t - float(h["kc"]) > 0.6:
-				if hep_bos and v > KLIP_V and not adimda and str(c.get("activity")) in ["", "<null>"]:
+				# Geminin üstünde duran yolcu yürümüyor: hız taşıyıcısına (ebeveynine) göre
+				var yerel: float = (c.position - (iz[i2][5] as Vector3)).length() / (_t - float(iz[i2][0]))
+				if hep_bos and v > KLIP_V and yerel > KLIP_V * 0.5 and not adimda and not tirman and str(c.get("activity")) in ["", "<null>"]:
 					h["kc"] = _t
 					_yaz_olay("KLIP", ad, v, "bosta klip v=%.2f %s" % [v, ek])
 				elif hep_yur and v < 0.05:
@@ -119,7 +123,12 @@ func _process(dt: float) -> void:
 		if deg >= 3 and _t - float(h["tc"]) > 0.6:
 			h["tc"] = _t
 			_yaz_olay("TITRE", ad, deg, "%d degisim/0,5sn %s" % [deg, ek])
-		if ga != null and int(ga.kip) > 0 and int(g._seyrek) <= 1 and dik:
+			if _t > 2.0 and _kutu_t < 5 and OS.get_environment("OLAY43") == "2":
+				_kutu_t += 1
+				for l: Array in iz:
+					print("KUTUT43 %s t=%.3f p=%.3f,%.3f yaw=%.0f an=%s %s" % [ad, l[0], (l[1] as Vector3).x, (l[1] as Vector3).z, rad_to_deg(l[2]), l[3], l[4]])
+		# Düşen/savrulan (patlama, "fall") yere basmıyor: ayağı kilitlenmez, kayma sayılmaz
+		if ga != null and int(ga.kip) > 0 and int(g._seyrek) <= 1 and dik and not (g.rig.activity in Rig.Ayak.KAPSAM_DISI):
 			_kayma(h, ga, ad, ek)
 		else:
 			h["son"] = {}
@@ -153,7 +162,7 @@ func _kayma(h: Dictionary, ga, ad: String, ek: String) -> void:
 		var alcak := INF
 		for q: Vector3 in p:
 			alcak = minf(alcak, q.y - zy)
-		sat += " | s%d bas=%s adim=%.2f Y=%.3f y=%.1f kay=%.1f x=%.3f,%.3f" % [s, "1" if ga.bas[s] else "0", ga.adim[s], alcak + zy, alcak * 100.0, en * 100.0 if en < INF else -1.0, (p[0] as Vector3).x, (p[0] as Vector3).z]
+		sat += " | s%d bas=%s adim=%.2f Y=%.3f y=%.1f kay=%.1f x=%.3f,%.3f ev=%.3f,%.3f lw=%.3f ek=%.2f" % [s, "1" if ga.bas[s] else "0", ga.adim[s], alcak + zy, alcak * 100.0, en * 100.0 if en < INF else -1.0, (p[0] as Vector3).x, (p[0] as Vector3).z, (ga._pt * (ga.ev_h[s] as Vector3)).x, (ga._pt * (ga.ev_h[s] as Vector3)).z, ga.dbg_lw[s], Vector2((ga.ek[s] as Vector3).x, (ga.ek[s] as Vector3).z).length()]
 		if float(ga.adim[s]) >= 0.0:
 			en = INF      # duruş adımı: havadaki ayak (zg bu sırada zemini değil uçuşun tabanını tutar)
 		if en < INF:
@@ -168,8 +177,8 @@ func _kayma(h: Dictionary, ga, ad: String, ek: String) -> void:
 						print("KUTU43 %s %s" % [ad, l])
 					iz.clear()
 			h["kay"][s] = 0.0
-	iz.append(sat)
-	if iz.size() > 90:
+	iz.append(sat + " | klip=%.2f md=%.1f" % [g.ap.current_animation_position, float(ga.merdiven)])
+	if iz.size() > 30:
 		iz.pop_front()
 
 

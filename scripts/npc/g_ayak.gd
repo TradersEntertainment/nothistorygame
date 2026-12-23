@@ -174,6 +174,7 @@ const TOPUK_KALK := 0.3
 var yon_sal := [0.0, 0.0]
 var sal_u := [-1.0, -1.0]                       # G34d: salınımın ilerlemesi (0..1, basma maskesinden; < 0 basma ya da bilinmiyor)
 var dbg_pay := [0.0, 0.0]
+var ev_h := [Vector3.ZERO, Vector3.ZERO]      # klipteki evler (son karede)
 var dbg_lw := [0.0, 0.0]
 ## Bir önceki karede IK'nın bilek hedefine yetişemediği kadar (m; GDeri yazar): duran ayak hedefine erişemiyorsa adım atar
 var ik_hata := [0.0, 0.0]
@@ -1196,6 +1197,7 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 		var h: Vector3 = H[s]
 		var lw: float = maxf(0.0, float(kalk[s])) * float(g.olcek)
 		dbg_lw[s] = lw
+		ev_h[s] = h
 		var temas := float(kalk[s]) < (BIRAK if bas[s] else TEMAS)
 		# G34d: dayanaklı kilitte animasyonun tabanının en alçak noktasının kendi zemininden yüksekliği (parmak ucu kalkana dek kilit)
 		var dok := _dayanak_ok(s)
@@ -1212,6 +1214,12 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 			temas = bool(basma[s]) or (bas[s] and float(kalk[s]) < BIRAK)
 			if dok:
 				temas = bool(basma[s]) or (bas[s] and alt < DAYANAK_BIRAK * _ks and not (_birak37 and float(sal_u[s]) > BIRAK_U))
+		# G43 DÖNÜŞ ADIMI: yavaş geri dönüşte basılı ayak evinden KOP'tan uzak kaldıysa havadaki ayak CABUK_T sn'de iner; geride
+		# kalan bir sonraki karede kalkıp yerine gider (dönen gövdenin 50 cm gerisinde sürükleniyordu: 37o, 20 cm)
+		var gec: bool = _inis43 and not bas[s] and bas[1 - s] and vel.length() < CABUK_V * _ks and _xz(p_bas[1 - s], ev_h[1 - s]) > KOP * _ks
+		cabuk[s] = move_toward(float(cabuk[s]), 1.0, dt / CABUK_T) if gec else 0.0
+		if float(cabuk[s]) > 0.0:
+			lw *= 1.0 - float(cabuk[s])
 		if bas[1 - s]:
 			zorla[s] = false
 		elif zorla[s] and bas[s] and _xz(p_bas[s], h) < KOP * _ks:
@@ -1227,6 +1235,13 @@ func _yuru(dt: float, H: Array, HQ: Array, kalk: Array, duz_y: float) -> void:
 				# Öbür ayak da havada (iki ayak birden havada kalmaz) ya da ayak zaten yere inmiş (G34b: yerde kalan farkı
 				# sönerken ayak yerde sürünüyordu): ayak olduğu yere hemen basar
 				simdi = true
+		elif temas and not bas[s] and dok and _indi(s, h):
+			simdi = true
+		if float(cabuk[s]) >= 1.0 and son[s] != Vector3.INF:
+			temas = true
+			simdi = true
+			zorla[s] = true
+			cabuk[s] = 0.0
 		if temas:
 			if not bas[s]:
 				# Öbür ayak da havadayken basan ayak OLDUĞU YERE basar (uzak da olsa: G34b, düşük kare hızında animasyonun
@@ -1742,6 +1757,23 @@ func _kosuyor() -> bool:
 	return _ucus43 and kip == 2 and g._anim == "run" and basma[0] != null and basma[1] != null
 
 
+## G43 İNİŞ: (1) tabanı yere 1,5 cm kalmış ayak klibin o karedeki evine basıyordu; gövde dönerken ya da hızlanırken ev karede
+## 11-22 cm ilerliyor, ayak yere değerken o kadar sürükleniyordu: artık indiği yere basar (ev çok uzaktaysa eskisi gibi).
+## (2) Koşuda gövdenin çok gerisinde kalıp bırakılan ayak, öbürü de havada diye olduğu yere yeniden vuruluyor ve bacak boyu
+## yetmediğinden sürükleniyordu: evine uçmaya devam eder. GDERI_YEREIN0=1: eskisi
+static var _inis43 := not OS.has_environment("GDERI_YEREIN0")
+const CABUK_T := 0.1
+const CABUK_V := 1.3
+var cabuk := [0.0, 0.0]
+const INIS_Y := 0.015
+const INIS_EN := 0.25
+
+func _indi(s: int, h: Vector3) -> bool:
+	if not _inis43 or son[s] == Vector3.INF or is_nan(zs[s]) or merdiven > 0.0:
+		return false
+	return (son[s] as Vector3).y + _taban_dip(s, hedef_q[s]) - float(zs[s]) < INIS_Y * _ks and _xz(son[s], h) < INIS_EN * _ks
+
+
 func _iki_havada(duz_y: float) -> void:
 	if bas[0] or bas[1] or son[0] == Vector3.INF or son[1] == Vector3.INF:
 		return
@@ -1751,6 +1783,8 @@ func _iki_havada(duz_y: float) -> void:
 	if not is_nan(zs[0]) and not is_nan(zs[1]):
 		s = 0 if (hedef[0] as Vector3).y - float(zs[0]) <= (hedef[1] as Vector3).y - float(zs[1]) else 1
 	var hp: Vector3 = hedef[s]
+	if _inis43 and _kosuyor() and _xz(hp, ev_h[s]) > KOP * _ks:
+		return
 	if bas[1 - s]:
 		hp = _yanda_tut(s, hp, p_bas[1 - s])
 	var tz := _taban_zemin(hp, duz_y, s)

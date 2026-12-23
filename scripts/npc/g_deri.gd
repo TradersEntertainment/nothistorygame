@@ -1241,7 +1241,7 @@ func _animasyon(delta: float) -> void:
 				geri = true
 				aci = wrapf(aci - PI, -PI, PI)
 			_yon34 = clampf(aci, -1.6, 1.6)
-		if _eylem37 and _ey_dur_t >= EY_DUR:
+		if _eylem37 and _kok_durdu():
 			v = 0.0      # G37: kök durdu; kalan yol yürüyüş döngüsüyle değil GAyak'ın son adımlarıyla (ey_kalan)
 	# G34: yavaş yürüyüş de yürüme döngüsüyle (kısa adım, kadans adım boyuyla); boşta animasyonu yalnız gerçekten dururken
 	# (0,12 m/sn altı: yerinde kıpırdama, dönüş GAyak'ın yordamsal adımıyla)
@@ -1257,7 +1257,7 @@ func _animasyon(delta: float) -> void:
 				f_hedef = _kos_boyu(v, h, sc)
 			hiz = clampf(h / f_hedef, 0.5, 2.5)
 			h_ham = h
-	elif v > yuru_esik:
+	elif v > yuru_esik or (_anim in ["walk", "run"] and _yolda()):
 		ad_ = "walk"
 		hiz = clampf(v / (_v_walk * sc), 0.35, 2.2)
 		if _ayak34:
@@ -1538,7 +1538,7 @@ func _kosu_mu(v: float, sc: float, taban := YURU_ESIK) -> bool:
 		return false
 	# W19Y (adım 13): koşarken hızla duruyor (süzülmüş hız ham hızın KOSU_DUR_ORAN katından büyük): run dondurulup boşta
 	# klibine geçilir (_animasyon), hız yeniden artana dek (oran düşer) walk/run seçilmez
-	_kos_dur = (_anim == "run" or _kos_dur) and not _kosucikis0 and _v_suz > KOSU_DUR_ORAN * v
+	_kos_dur = (_anim == "run" or _kos_dur) and not _kosucikis0 and _v_suz > KOSU_DUR_ORAN * v and not _yolda()
 	if _kos_dur:
 		return true
 	# Kıskaç sınırları 1,8 m'lik kişinin: bebeğin dünya boyuyla (sc / olcek; çocukta COCUK_BOY) ölçeklenir. Mutlak 1,7 m/sn
@@ -6028,7 +6028,7 @@ func _olc_anim() -> Array:
 ## G37 anahtarları: kapatma değişkenleri pişmiş kalabalığın önbellek tuzuna girer (GDeriPisir.tuz)
 static func g37_anahtar() -> String:
 	var s := "g37"
-	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL"]:
+	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI"]:
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -6146,6 +6146,39 @@ func _onculuk_geri() -> void:
 	_on_yaz.clear()
 
 
+## G43 CANLI DURUŞ: duran kişinin ağırlığı 9-15 sn'de bir bacaktan öbürüne yalnız 1,6 cm geçiyor, omuz ve göğüs hiç eşlik
+## etmiyordu: gövde tek parça, kıpırtısız (GOZ_43_1 madde 7). Artık nefeste göğüs açılıp kapanır (CAN_NEFES, 3,2-4,6 sn'de bir);
+## ağırlık bir bacağa geçince o yanın omzu iner (CAN_OMUZ, leğenin tersine), baş dik kalır. Eli bir şeye bağlı (IK) kişide ve
+## uzakta yok. GDERI_CANLI0=1: eskisi
+static var _canli43 := not OS.has_environment("GDERI_CANLI0")
+const CAN_NEFES := 0.024
+const CAN_OMUZ := 0.055
+const CAN_BAS := 0.8
+var _can_w := 0.0
+var _can_t := -1.0
+var _can_per := 4.0
+
+## Gövdenin eklenen eğimi: x öne (rad), y yana (rad, artı: solu kalkar)
+func _canli(dt: float) -> Vector2:
+	if not _canli43 or _ga == null:
+		return Vector2.ZERO
+	var ac: bool = _ga.kip == 1 and not _ga.ucuz and _seyrek <= 1 and not (rig.activity in Rig.SEATED)
+	if ac and _w2 > 0.0:
+		for z: Dictionary in _zincir:
+			ac = ac and not (z["tur"] == "kol" and bool(z.get("ik_var", false)))
+	_can_w = move_toward(_can_w, 1.0 if ac else 0.0, dt / 0.8)
+	if _can_w <= 0.0:
+		return Vector2.ZERO
+	if _can_t < 0.0:
+		_can_t = _rng.randf() * 10.0
+		_can_per = _rng.randf_range(3.2, 4.6)
+	_can_t += dt
+	var u := fposmod(_can_t / _can_per, 1.0)
+	# Alış %42, veriş %58
+	var n := 0.5 - 0.5 * cos(PI * u / 0.42) if u < 0.42 else 0.5 + 0.5 * cos(PI * (u - 0.42) / 0.58)
+	return Vector2(-CAN_NEFES * (n - 0.35), -CAN_OMUZ * _durus_u) * smoothstep(0.0, 1.0, _can_w)
+
+
 func _onculuk(dt: float) -> void:
 	if skel == null or dt <= 0.0:
 		return
@@ -6162,10 +6195,12 @@ func _onculuk(dt: float) -> void:
 	var b := _on_v + y * ON_W
 	_on_a = h + (y + b * dt) * e
 	_on_v = (_on_v - b * ON_W * dt) * e
+	var can := _canli(dt)
 	if h == Vector2.ZERO and _on_a.length() < 0.003 and _on_v.length() < 0.05:
 		_on_a = Vector2.ZERO
 		_on_v = Vector2.ZERO
-		return
+		if can == Vector2.ZERO:
+			return
 	if _on_kem.is_empty():
 		_on_kem = [[], []]
 		for n: String in ["Waist", "Spine01", "Spine02"]:
@@ -6178,9 +6213,13 @@ func _onculuk(dt: float) -> void:
 	for g in 2:
 		var l: Array = _on_kem[g]
 		var a := _on_a[g] / maxf(float(l.size()), 1.0)
-		if absf(a) < 1e-5:
+		if absf(a) < 1e-5 and can == Vector2.ZERO:
 			continue
 		var q := Quaternion(yuk, a)
+		if can != Vector2.ZERO:
+			# Baş dengede kalır: gövdenin eğiminin CAN_BAS'ı boyunda geri alınır
+			var c := can * ((1.0 if g == 0 else -CAN_BAS) / maxf(float(l.size()), 1.0))
+			q = q * Quaternion((_qbs.inverse() * Vector3.RIGHT).normalized(), c.x) * Quaternion((_qbs.inverse() * Vector3.BACK).normalized(), c.y)
 		for i: int in l:
 			var par := skel.get_bone_parent(i)
 			var pq := Quaternion(skel.get_bone_global_pose(par).basis.orthonormalized()) if par >= 0 else Quaternion.IDENTITY
@@ -15300,6 +15339,32 @@ const EY_W := 8.5
 const EY_GERI := 0.28
 const EY_ISIN := 0.6
 const EY_DUR := 0.04      # kök bu kadar süredir kıpırdamıyorsa durmuştur (fizik karesi çizim karesinden seyrek olabilir)
+## G43 TİTREYEN KÖK: kalabalıkta koşanların kökünü (battle_extras, Unclip) itişme kare kare 5-40 cm yana ya da geri atıyor, yol
+## kapanınca birkaç kare durduruyor. Yay sertliği anlık hızdan hesaplanınca o sıçramada sertleşip gövdeyi de sıçratıyor, klip
+## yarım saniyede 6-9 kez yürü/koş/dur değiştiriyordu (26: dakikada 245 titreme). Sertlik artık EY_SUZ sn'lik net hızdan;
+## son EY_KESIK_T sn içinde durup yeniden yürümüş kök ancak EY_KESIK_DUR sn kıpırdamazsa durmuş sayılır. GDERI_KESIK0=1: eskisi
+static var _kesik43 := not OS.has_environment("GDERI_KESIK0")
+const EY_SUZ := 0.1
+const EY_HIZ_EN := 7.0        # tek karelik itiş (24 m/sn) süzgeci doldurmasın
+const EY_KESIK_T := 1.0
+const EY_KESIK_DUR := 0.24
+var _ey_us := Vector3.ZERO    # kökün süzülmüş (net) hızı
+var _ey_kesik := 0.0          # > 0: kök yakınlarda durup yeniden yürüdü (kalan süre)
+var _ey_yurudu := false       # son yarım saniyede yürüdü
+
+## Kök yürüyor ama görünen gövde geri dönüşte ya da itişte bir an yavaşladı (en çok EY_YOLDA sn): bu bir duruş değil, klip
+## yürüyüşte kalır (yavaş ve kısa adım); eskiden koş -> dur -> yürü -> koş gidiyordu
+const EY_YOLDA := 0.35
+var _ey_yavas_t := 0.0
+
+func _yolda() -> bool:
+	return _kesik43 and _eylem37 and _ayak34 and not _kok_durdu() and _ey_yavas_t < EY_YOLDA and _ey_us != Vector3.ZERO
+
+
+func _kok_durdu() -> bool:
+	return _ey_dur_t >= (EY_KESIK_DUR if _kesik43 and _ey_kesik > 0.0 else EY_DUR)
+
+
 var _ey_dur_t := 0.0
 var _ey_p := Vector3.INF      # görünen gövdenin yeri (ebeveyn uzayı)
 var _ey_v := Vector3.ZERO
@@ -15317,7 +15382,7 @@ func govde_kok() -> Vector3:
 ## Kök durdu, gövde aradaki yolu kapatıyor: kalan yol (ebeveyn uzayı). Yürüyorsa ya da duruyorsa sıfır.
 ## GAyak son adımları kökün duracağı yerdeki duruş evine atar (öndeki ayak sonradan geri çekilmez)
 func ey_kalan() -> Vector3:
-	if not _eylem37 or _ey_dur_t < EY_DUR or _ey_ofs == Vector2.ZERO:
+	if not _eylem37 or not _kok_durdu() or _ey_ofs == Vector2.ZERO:
 		return Vector3.ZERO
 	return kisi.position - govde_kok()
 
@@ -15342,14 +15407,22 @@ func _eylem(dt: float, p: Vector3) -> bool:
 		_ey_par = pid
 		_ey_p = p
 		_ey_v = Vector3.ZERO
+		_ey_us = Vector3.ZERO
 		if _ey_ofs != Vector2.ZERO:
 			_ey_ofs = Vector2.ZERO
 			b.position.x = 0.0
 			b.position.z = 0.0
 		return true
 	var u := Vector3(p.x - kok.x, 0.0, p.z - kok.z) / dt
-	_ey_dur_t = _ey_dur_t + dt if u.length() < 0.02 else 0.0
-	var w := maxf(EY_W, 2.0 * maxf(u.length(), _ey_v.length()) / EY_GERI)
+	var dur := u.length() < 0.02
+	_ey_kesik = maxf(_ey_kesik - dt, 0.0)
+	if not dur and _ey_dur_t >= EY_DUR and _ey_yurudu:
+		_ey_kesik = EY_KESIK_T      # durduktan hemen sonra yeniden yürüdü
+	_ey_dur_t = _ey_dur_t + dt if dur else 0.0
+	_ey_yurudu = not dur or (_ey_yurudu and _ey_dur_t < 0.5)
+	_ey_us = _ey_us.lerp(u.limit_length(EY_HIZ_EN), 1.0 - exp(-dt / EY_SUZ))
+	_ey_yavas_t = _ey_yavas_t + dt if _ey_v.length() < 0.3 else 0.0
+	var w := maxf(EY_W, 2.0 * maxf((_ey_us if _kesik43 else u).length(), _ey_v.length()) / EY_GERI)
 	# x'' = -w²(x - kök) - 2w x', kök dt boyunca u hızında: tam çözüm (kare hızından bağımsız)
 	var ger := u * (2.0 / w)
 	var y0 := Vector3(_ey_p.x - kok.x, 0.0, _ey_p.z - kok.z) + ger
@@ -15670,7 +15743,7 @@ func _ayak34_hazir_ic(dt: float, dinlenme: bool) -> float:
 static var _durus37 := not OS.has_environment("GDERI_DURUS0")
 const DIZ_TASI := 0.1            # rad (5,7°)
 const DIZ_GEVSEK := 0.22         # rad (12,6°)
-const DURUS_SAL := 0.016         # m, ağırlığın yana kayması
+static var DURUS_SAL := 0.016 if OS.has_environment("GDERI_CANLI0") else 0.026         # m, ağırlığın yana kayması (G43 CANLI: 1,6 -> 2,6 cm)
 const DURUS_ON := 0.035          # m, bilekler kalçanın bu kadar gerisinde (ağırlık çizgisi ayak ortasından geçer)
 const DURUS_YAN_AZ := 0.075      # m, bileğin orta çizgiden uzaklığı
 const DURUS_YAN_EN := 0.13

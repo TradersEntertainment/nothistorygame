@@ -337,6 +337,27 @@ func _stick(p: Node3D, local: Vector3) -> void:
 	mi.rotation = Vector3(rng.randf_range(-0.5, 0.5) - 0.3, rng.randf() * TAU, rng.randf_range(-0.4, 0.4))
 
 
+## G43 ŞERİT: koşan şeridin ucunda (ve yolu kapanınca) 4 m/sn'lik kökü tek karede ters çeviriyor, ayrılırken tek karede 40 cm
+## yana atlıyordu: gövde sıçrıyor, ayak kayıyor, klip yarım saniyede 6-9 kez değişiyordu. Uca yaklaşırken yavaşlar, dönüşte
+## durağandan hızlanır, yana adımını YAN_HIZ ile atar. GDERI_SERIT0=1: eskisi
+static var _serit43 := not OS.has_environment("GDERI_SERIT0")
+const SERIT_IVME := 7.0
+const SERIT_AZ := 0.5
+const YAN_IVME := 14.0
+const YAN_HIZ := 2.6
+
+func _serit_hizi(r: Dictionary, boy: float, delta: float) -> float:
+	var yon := float(r["dir"])
+	var v: float = r.get("v", float(r["speed"]))
+	if float(r.get("vyon", yon)) != yon:
+		v = 0.0      # yeni döndü
+	r["vyon"] = yon
+	var kalan := (1.0 - float(r["t"]) if yon > 0.0 else float(r["t"])) * boy
+	v = minf(move_toward(v, float(r["speed"]), SERIT_IVME * delta), maxf(sqrt(2.0 * SERIT_IVME * maxf(kalan, 0.0)), SERIT_AZ))
+	r["v"] = v
+	return v
+
+
 func _process(delta: float) -> void:
 	for r: Dictionary in _runners:
 		if _cover:
@@ -369,7 +390,11 @@ func _process(delta: float) -> void:
 			r["t"] = t0
 			p.global_position = _ground(pa.lerp(pb, t0) + perp0 * side_off)
 		var t_old: float = r["t"]
-		var t: float = float(r["t"]) + delta * float(r["speed"]) * float(r["dir"]) / maxf(pa.distance_to(pb), 1.0)
+		var boy := maxf(pa.distance_to(pb), 1.0)
+		var hizi := float(r["speed"])
+		if _serit43:
+			hizi = _serit_hizi(r, boy, delta)
+		var t: float = float(r["t"]) + delta * hizi * float(r["dir"]) / boy
 		if t >= 1.0 or t <= 0.0:
 			r["dir"] = -float(r["dir"])
 			t = clampf(t, 0.0, 1.0)
@@ -398,9 +423,19 @@ func _process(delta: float) -> void:
 		var lim: float = float(r.get("w", 0.7)) + 0.6
 		var want := off
 		if absf(steer) > 0.01:
-			want = clampf(off + clampf(steer, -1.0, 1.0) * 2.6 * delta * dsg, -lim, lim)
+			var yana := clampf(steer, -1.0, 1.0) * 2.6 * dsg
+			if _serit43:
+				yana = move_toward(float(r.get("yhiz", 0.0)), yana, YAN_IVME * delta)
+				r["yhiz"] = yana
+			want = clampf(off + yana * delta, -lim, lim)
 		else:
+			r["yhiz"] = 0.0
 			want = move_toward(off, 0.0, 0.6 * delta)
+		var yan: float = r.get("yan", 0.0)      # _side_step'ten kalan yan adım
+		if yan != 0.0:
+			var ad := clampf(yan, -YAN_HIZ * delta, YAN_HIZ * delta)
+			r["yan"] = yan - ad
+			want = clampf(off + ad, -lim, lim)
 		# Yana kaçtığı yer bir katının (sur, siper, sandık) içiyse oraya geçmez: şeridine doğru döner
 		if absf(want) > absf(off) and Unclip.in_solid(p, _ground(pa.lerp(pb, t) + perp * want), 0.18):
 			want = move_toward(off, 0.0, 1.2 * delta)
@@ -422,6 +457,7 @@ func _process(delta: float) -> void:
 		# Son denetim: yeni yer ayakta birinin içindeyse ilerlemez (önündekini bekler); uzun sürerse geri döner
 		if Unclip.blocks_step(p, p.global_position, np, 0.5) or _runner_near(p, p.global_position, np):
 			r["t"] = t_old
+			r["v"] = 0.0
 			r["blk"] = float(r.get("blk", 0.0)) + delta
 			if float(r["blk"]) > 0.6:
 				r["blk"] = 0.0
@@ -504,7 +540,11 @@ func _side_step(r: Dictionary, by: float) -> void:
 	for d: float in [by, -by]:
 		var o := clampf(off + d, -lim, lim)
 		if not Unclip.in_solid(p, _ground(pa.lerp(pb, float(r["t"])) + perp * o), 0.18):
-			r["off"] = o
+			if _serit43:
+				if float(r.get("yan", 0.0)) == 0.0:
+					r["yan"] = o - off
+			else:
+				r["off"] = o
 			return
 
 
