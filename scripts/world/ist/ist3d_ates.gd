@@ -21,11 +21,11 @@ const ALEV_EN := 1.45              # levhanın en çarpanı: gövde dolgun
 ## P5 tablosunun üstüne P6 ayarı (ara 8 kör turu: "duman alevden kopuk, havada asılı"). Duman alevin ucunda belirir (alev ≈ 0,85 m; eskiden
 ## orada örtme %10–17, asıl kütle 1,4 m'deydi), dipte dar ve ateşin rengini taşır, yukarıda saydamlaşır.
 const AYAR := {"ocak_dumani": {
-	"alfa": [[0, 0], [0.02, 0.10], [0.05, 0.28], [0.11, 0.33], [0.22, 0.28], [0.38, 0.18], [0.58, 0.095], [0.8, 0.035], [1, 0]],
+	"alfa": [[0, 0], [0.02, 0.10], [0.05, 0.30], [0.11, 0.36], [0.22, 0.28], [0.34, 0.16], [0.5, 0.065], [0.68, 0.018], [1, 0]],      # yukarısı cephede pembe tül gibi asılı kalıyordu (ara 11)
 	"scale_curve": [[0, 0.24], [0.05, 0.36], [0.12, 0.56], [0.22, 0.88], [0.36, 1.16], [0.6, 1.6], [1, 2.2]],
 	"koyuluk": [[0, 0.34], [0.1, 0.27], [0.35, 0.31], [1, 0.52]],
 	"yangin_payi": [[0, 1.0], [0.05, 0.66], [0.11, 0.38], [0.2, 0.20], [0.34, 0.08], [0.5, 0], [1, 0]]},
-	"sutun": {"yangin_payi": [[0, 0.60], [0.06, 0.20], [0.14, 0.08], [0.24, 0], [1, 0]]},      # gece dumanın altını yangın aydınlatır (ara 10)
+	"sutun": {"yangin_payi": [[0, 1.3], [0.07, 0.62], [0.16, 0.26], [0.30, 0.08], [0.44, 0], [1, 0]]},      # gece dumanın altını yangın aydınlatır (ara 10, 11); gündüz payı gölgelendiricide ateş gücüyle kısılır
 	"kivilcim": {"renk_ucu": [[0, [2.6, 0.95, 0.20, 1]], [0.6, [1.9, 0.50, 0.07, 1]], [1, [0.5, 0.07, 0.01, 0]]]}}      # 6/2,6 ekranda sarı-yeşil noktaya kırpılıyordu
 
 
@@ -80,7 +80,9 @@ static func saat(kip: String) -> void:
 	if tablo().is_empty():
 		return
 	var g: Dictionary = _tablo["gun"][kip]
-	_malzeme().set_shader_parameter("isik", _v(g["isik"]))
+	var ik := _v(g["isik"])
+	var gri := ik.dot(Vector3(0.2126, 0.7152, 0.0722))                     # güneşin sıcağı ince dumanda pembe okunuyordu: rengin yarısı griye
+	_malzeme().set_shader_parameter("isik", ik.lerp(Vector3.ONE * gri, 0.5))
 	_malzeme().set_shader_parameter("golge", _v(g["golge"]))
 	_malzeme().set_shader_parameter("alev_kat", g["alev_kat"])
 	_malzeme().set_shader_parameter("ates_guc", maxf(float(g["isik_enerji"]) - 0.5, 0.0) / 2.1)      # gündüz ≈ 0,1 · akşam ≈ 0,5 · gece 1

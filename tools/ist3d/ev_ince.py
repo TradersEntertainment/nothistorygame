@@ -217,10 +217,16 @@ def egrilt(a, uz=1.7):
     return {**a, "P": (a["P"].astype(float) + egri(a["P"].astype(float))).astype(a["P"].dtype)}
 
 
+def yeni(a):
+    """P4'ün 5921ed5d'den sonraki evi: geniş sıva katman 12'dir (eskide 12 yalnız kırık kalınlığıydı), kırık ağzı ve köşesi kendi içinde yontulmuş"""
+    k = kat(a); return (k == 12).sum() > (np.isin(k, (10, 11))).sum()
+
+
 def ince(a, k0=True):
+    y = yeni(a)
     if k0:
         a = pah(a)
     a = agir_normal(a)
-    if k0:
+    if k0 and not y:
         a = dudak(kirik_kenar(kose(a)))
     return a

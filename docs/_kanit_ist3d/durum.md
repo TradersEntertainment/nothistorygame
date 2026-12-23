@@ -159,3 +159,11 @@
   Bu takımda: `6f70fc280` (eğri ev, yontulmuş kiriş ve denizlik, menteşe, dikişli çuval, açık kule yanı) ve `b6f9d0947` (KARAR 6 teslimleri: P1 2901d684, P2 2ad55c02, P3 c313d0d8, P5 99bab7fc, P8 ca89e851; P4 f705fb56'da çıktı değişmedi).
   **Tezgâh ölçüsü (kitli, kamera 1–8):** çizim 169 · 111 · 94 · 113 · 157 · 87 · 149 · 132; kitsiz 227 · 151 · 147 · 164 · 156 · 127 · 181 · 133 (kamera 5 bir fazla). Üçgen farkı +597 · +490 · +431 · +543 · +594 · +414 · +569 · +455 bin (sınır +600). `.res` 23,7 MB. Gerçek bölüm 31o çizim: 2089 · 1921 · 1938 · 1965 · 2853 · 1877 · 1925 · 1721. Gerçek ekran kartında kare süresi: ÖLÇÜLMEDİ.
   **Denetimler:** IST3DCARP fark=4 (yalnız KARAR 7 güneş dönüşü, çarpışma aynı). IST3DYUZ FAIL kötü=49 (önceki 79). IST3DKAPSAM **FAIL mor=38**: yeni P2 kule tepesinde eski damın kenarı birkaç pikselde görünüyor; düzeltilecek.
+
+- **23 Aralık 13:07 UTC — yeni teslimler ve GOZ_ARA11 ilk işler (tezgâhta doğrulandı, gerçek bölümde henüz çekilmedi).**
+  P1 ff834d6d, P2 ea5a4dbf, P5 1b15ac8e alındı; katman dokuları P1'in `otur.py` çıktısından (S3TC'ye oturtulmuş).
+  **Evler:** P4'ün `cikti/`si eski (22 Aralık 22:27); P4'ün 5921ed5d **kaynağı** P6'nın geçici klasöründe koşulup yerleştirildi, `mstrbought`a bir şey yazılmadı. P4 kendi çıktısını yayımlayınca o alınacak. Yeni evde P6'nın eski ev kuralları (sıva ağzı, köşe, taş rengi, yontu, çatlak) **kapalı**; yalnız derzin boyası şehrin harcına bağlandı (katman 12·palet 8 → 7·53).
+  **Gök:** Haliç ekibinin göğü (`wip/halic39` 0a244597a, `assets/models/g/halic/gok/`, dosyalar birebir); P6'nın kopyası ve bulut yaması kaldırıldı.
+  **Işık şeridi (3_tas):** `golge_kapat.py` gölge ağının güneş yönlerinden açık kalan yerlerini kapatır (1384 ters yüz, 45 dar yama); güneş gölgesinin yakın dilimi 13,5 m → 8 m.
+  **Duman:** cephe önündeki ince üst bölüm seyreldi, rengin yarısı griye; sütunun dibi gece yangından daha çok ışık alır. Toprakta nem tavanı: yer lekesinin altındaki kara yama açıldı.
+  **Tezgâh ölçüsü (kitli − kitsiz, üçgen):** kamera 1 +529 · 3 +411 · 5 +576 · 6 +395 · 7 +517 · 8 +433 bin (sınır +600). Çizim 169 · 93 · 147 · 85 · 148 · 126 (kitsiz 227 · 147 · 156 · 127 · 181 · 133: hepsi altında). `.res` 22,0 MB. Gerçek ekran kartında kare süresi: ÖLÇÜLMEDİ.

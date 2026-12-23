@@ -6,12 +6,10 @@ extends RefCounted
 ## GUN'ün düzeltmeli değerleri kişiye verilse yüzler patlardı. Bu yüzden motorun güneşi ve ortamı BUGÜNKÜ değerinde kalır
 ## (ŞARTNAME §4 tablosunun güneş sütunu = bugünkü kod), kit kendi güneşini `gunes_carpan` ile bunun katı olarak hesaplar.
 
-const GOK := "res://assets/ist3d/gok/"
-## Caddenin gök payı (P8'in değerlerinin yerine). Gündüz: sokaktan 24–42° görünüyor, P8'in kümeleri en çok 22°de; tül ve öbek artar, düz mavi kalmaz.
-## Akşam: P8 göğü güneşe doğru ayarladı; güneşin tersine bakan caddede tepe öğle mavisiydi, alacanın külrengi morca mavisine çekildi.
-const GOK_PAY := {"gunduz_duman": {"sirus": 0.7, "obek": 0.62},
-	"aksam": {"tepe": Vector3(0.105, 0.130, 0.255), "orta": Vector3(0.190, 0.172, 0.262), "obek": 0.6}}
-const Gok := preload("res://scripts/world/ist/ist_gok.gd")
+const GOK := "res://assets/models/g/halic/gok/"      # Haliç ekibinin göğü: bütün oyunun göğü bu olacak (GOZ_ARA11 madde 4)
+## Caddenin gök payı. Akşam: gök güneşe doğru ayarlı; güneşin tersine bakan caddede tepe öğle mavisiydi, alacanın külrengi morca mavisine çekildi.
+const GOK_PAY := {"gunduz_duman": {"yumusak": 0.3, "kume": 1.0, "sirus": 0.6},
+	"aksam": {"tepe": Vector3(0.105, 0.130, 0.255), "orta": Vector3(0.190, 0.172, 0.262), "yumusak": 0.3}, "gece": {"yumusak": 0.3}}
 
 # GUN BASI (tools/ist3d/gun_yaz.py)
 const GUN := {
@@ -102,9 +100,10 @@ static func ortama(kip: String, we: WorldEnvironment, gunes: DirectionalLight3D,
 					sm.ground_bottom_color = Color("0a0d18")
 		if kip == "gece":
 			e.fog_sky_affect = 0.0
-		if ResourceLoader.exists(GOK + "ist_gok.gdshader"):                 # P8'in göğü. Renkleri kendi gun.json'undan: kitin GUN satırı duvar için
+		if ResourceLoader.exists(GOK + "ist_gok.gdshader"):                 # P8 → Haliç göğü. Renkleri kendi gun.json'undan: kitin GUN satırı duvar için
+			var Gok: GDScript = load(GOK + "ist_gok.gd")
 			Gok.yol = GOK                                               # KARAR 3'te büyütüldü, gökte patlardı. Ortam ışığı renkten geliyor (Night): gök değişince kişiler değişmez
-			var gm := Gok.kur(e, kip, gunes)
+			var gm: ShaderMaterial = Gok.kur(e, kip, gunes)
 			for ad: String in GOK_PAY.get(kip, {}):
 				gm.set_shader_parameter(ad, GOK_PAY[kip][ad])
 	if gunes != null:
@@ -117,7 +116,7 @@ static func ortama(kip: String, we: WorldEnvironment, gunes: DirectionalLight3D,
 		gunes.shadow_blur = 2.0
 		# Yakın basamak bütün caddeyi örter ve basamaklar karışır: saçak gölgesi basamağın sınırında dik çizgiyle kesiliyordu (alçak güneşte)
 		gunes.directional_shadow_blend_splits = true
-		gunes.directional_shadow_split_1 = 0.3
+		gunes.directional_shadow_split_1 = minf(0.3, 8.0 / float(g["golge_m"]))      # yakın dilim ≤ 8 m: 13,5 m iken gölge kenarı taşta basamaklıydı (GOZ_ARA11)
 		# Gece sokağı boydan boya kesen dik kenar evin ay gölgesiydi: yarı saydam, iki kat iri haritayla yumuşak
 		gunes.shadow_opacity = 0.7 if kip == "gece" else 1.0
 		var boy := int(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/size"))

@@ -30,13 +30,17 @@ UZAK = [
     ("vec4 q = uz ? textureGrad(uzak_nrk, uv, u1, u2) : textureGrad(ist_nrk, vec3(uk, kat), u1, u2);",
      "vec4 q = vec4(0.5, 0.5, ort_q); if (uz) q = textureGrad(uzak_nrk, uv, u1, u2); else if (!ut) q = mix(textureGrad(ist_nrk, vec3(uk, kat), u1, u2), q, up);"),
     ("if (lod < 3.0) rt = textureLod(ist_renk,", "if (lod < 3.0 && !ut) rt = textureLod(ist_renk,"),
-    ("vec3 mk = texture(ist_makro, vec2(dp.x + dp.z, mix(dp.x - dp.z, dp.y, step(0.5, dik))) / 16.0).rgb;",
-     "vec2 mkv = vec2(dp.x + dp.z, mix(dp.x - dp.z, dp.y, step(0.5, dik))) / 16.0, mkx = dFdx(mkv), mky = dFdy(mkv); vec3 mk = vec3(0.5); if (!ut) mk = mix(textureGrad(ist_makro, mkv, mkx, mky).rgb, mk, up);"),
+    ("vec3 mk = texture(ist_makro, dpv / 16.0).rgb;",
+     "vec2 mkv = dpv / 16.0, mkx = dFdx(mkv), mky = dFdy(mkv); vec3 mk = vec3(0.5); if (!ut) mk = mix(textureGrad(ist_makro, mkv, mkx, mky).rgb, mk, up);"),
     ("hata_ayikla == 3 ? boya : Np * 0.5 + 0.5", "hata_ayikla == 3 ? boya : hata_ayikla == 4 ? vec3(step(25.0, uzk)) : Np * 0.5 + 0.5"),
 ]
 # Çok sekme: gök payı %5–15 olan dar aralıkta (sur dibi, geçit, kapı içi) yalnız ilk sekme sayılıyordu; derz ve kaldırım dibi sıfıra iniyor, renk eğrisi de sıfırı laciverte
 # çeviriyordu (kamera 3: "lacivert şerit"). Açık renkli taş yüzler arasında ışık yeniden seker: gök ufku × taş rengi + yer sekmesi, yalnız göğü az gören yüzde; derin çatlakta yarıya iner.
 SEKME = [("+ yer_sekme * skm) * mix(1.0, q.a, 0.85);", "+ yer_sekme * skm + %s * (gok_ufuk * vec3(0.60, 0.55, 0.46) + yer_sekme) * (1.0 - smoothstep(0.0, 0.5, COLOR.r * dun_o.x)) * mix(0.5, 1.0, smoothstep(0.0, 0.6, COLOR.r + COLOR.g))) * mix(1.0, q.a, 0.85);" % (os.environ.get("SEKME", "0.12")))]
+# Gölgede kabartı (ara 11 kör turu: "taş düz levha"): ortam ışığı yalnız yukarı-aşağı değişiyordu, dik duvarda yana bakan yontu hiç okunmuyordu. Işık sokakta açık yandan gelir:
+# pikselin eğimi o yöne dönükse açılır, ters yandaysa koyulur. Ağın kendi normaline göre fark olduğundan duvarın ortalaması değişmez.
+SEKME.append(("\tfloat sulu = yer * smoothstep(0.60", "\tisi *= clamp(1.0 + yon_guc * dot(Np - Ng, vec3(0.64, 0.30, 0.64)), 0.45, 1.65);\n\tfloat sulu = yer * smoothstep(0.60"))
+SEKME.append(("uniform float poz = 1.0;", "uniform float yon_guc = 1.15;\nuniform float poz = 1.0;"))
 # Yakın işçilik (isci.py, ara 8 kör turu): taşta yontma izi (≤ 8 m), derzde kum-çakıl-tuğla kırığı, sıvada mala-saman-kılcal çatlak; sıvada 25 m'ye dek dünya konumundan okunan
 # 4 m'lik orta ölçek: badananın kalktığı yer (altındaki kaba kireç), solma, akıntı, büyük çatlak. Dünya konumlu okumanın eğimi parçanın UV yönüne çevrilir (yu). Gözenek kümesi
 # dünya konumuyla seyrekleşir: 2 m'de bir aynı nokta dizisi seçiliyordu. isci_guc = 0 eski hâli verir.
@@ -53,11 +57,11 @@ ISCI = [
 	vec3 a = a4.rgb * by *"""),
     ("\ta *= 1.0 + 0.07 * kenar;", "\ta *= (1.0 + (w.b - 0.5) * wt * (hrc ? 1.1 : 0.9)) * (1.0 + (wo.b - 0.5) * 1.0); if (hrc) a = mix(a, a * vec3(1.06, 0.74, 0.60), 0.85 * w.a * wg);\n\ta *= 1.0 + 0.07 * kenar;"),
     # sıvada kılcal ağ mürekkep karalaması gibi okunuyordu: çizginin koyusu ve oyuk payı yarıya. İs sıvada akan boya değil, öbek öbek duman lekesi; yatay ahşapta aşağı akan sütun kalkar
-    ("float sk = smoothstep(0.50, 0.66,", "float ls = dot(a4.rgb, vec3(0.30, 0.59, 0.11)) / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.02); a4.rgb *= mix(1.0, max(ls, 0.5 * ls + 0.5 * 0.90) / max(ls, 0.05), step(ls, 0.90)); float sk = smoothstep(0.54, 0.72,"),
+    ("float sk = smoothstep(0.57, 0.70,", "float ls = dot(a4.rgb, vec3(0.30, 0.59, 0.11)) / max(dot(ort_r, vec3(0.30, 0.59, 0.11)), 0.02); a4.rgb *= mix(1.0, max(ls, 0.5 * ls + 0.5 * 0.90) / max(ls, 0.05), step(ls, 0.90)); float sk = smoothstep(0.57, 0.72,"),
     ("vec3(0.50, 0.45, 0.38) : vec3(0.60, 0.54, 0.47), gz)", "vec3(0.74, 0.70, 0.63) : vec3(0.60, 0.54, 0.47), gz)"),
     ("ak = 0.72 * akm *", "ak = (kat > 9.5 && kat < 15.5 ? 0.20 : 0.72) * akm *"),
     ("+ 0.32 * (mz.b - 0.5) + 1.3", "+ (kat > 9.5 && kat < 12.5 ? 1.15 : 0.32) * (mz.b - 0.5) + 1.3"),
-    ("+ (nc.rg * 2.0 - 1.0) * 0.88 * ig)", "+ (nc.rg * 2.0 - 1.0) * 0.88 * ig + (w.rg * 2.0 - 1.0) * 0.72 * wt + (wo.rg * 2.0 - 1.0) * 0.60 * yu)"),
+    ("+ (nc.rg * 2.0 - 1.0) * 0.88 * ig * pf)", "+ (nc.rg * 2.0 - 1.0) * 0.88 * ig * pf + (w.rg * 2.0 - 1.0) * 0.72 * wt + (wo.rg * 2.0 - 1.0) * 0.60 * yu)"),
 ]
 for ad in ("ist3d", "ist3d_kumas", "ist3d_temas"):
     s = open(f"{K}/{ad}.gdshader").read()

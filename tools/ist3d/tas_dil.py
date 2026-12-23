@@ -7,7 +7,7 @@
 import numpy as np
 import catlak
 import yontu
-from ev_ince import bag, gur3, kat
+from ev_ince import bag, gur3, kat, yeni
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
@@ -77,6 +77,10 @@ def geri(P, N, I, i, it, w, ti, pay=.003):
 
 
 def uygula(a, ad, grup, arazi=None):
+    if grup == "ev" and yeni(a):                                                       # P4'ün yeni evi: taşının rengi, yontusu ve çatlağı kendinden (KARAR 6); burada yalnız derz gerçek harç olur
+        O = a["O"].astype(int); k = O & 31; pal = (O >> 5) & 127
+        O = np.where((k == 12) & (pal == 8), (O & ~0xFFF) | 7 | (53 << 5), O); C = a["C"].copy()
+        return {**a, "O": O.astype(a["O"].dtype), "C": C}
     P = a["P"].astype(float); k = kat(a); O = a["O"].astype(int); C = a["C"].copy(); Py = a["P"].copy(); ev = grup == "ev"
     pal = (O >> 5) & 127
     # --- taş
@@ -103,6 +107,9 @@ def uygula(a, ad, grup, arazi=None):
         p = np.where(dnm & np.isin(p, (0, 49)), 51, p); g = m.copy(); g[m] = (mavi & ~dnm)[c[m]]; O[g] &= ~31
         O[m] = O[m] | (p[c[m]] << 5)
         C[m, 3] = np.clip(C[m, 3].astype(float) + ((t - .5) * (12 if p2 else 34 if not ev else 28) - 6 * ust)[c[m]], 48, 255)
+        if not ev:                                                                     # her taş kendi yüzüne bakar (3–6°): uzaktan duvar çizgili kâğıt gibi düzdü (ara 11); ışık taş taş değişir, üçgen eklenmez
+            e = np.stack([rast(M, 76), rast(M, 77), rast(M, 78)], 1) - .5; iri = (boy > .16) & (boy < 3.2); N = a["N"].astype(float); Y = (e * iri[:, None])[c[m]]; Y -= (Y * N[m]).sum(1)[:, None] * N[m]
+            N[m] += .24 * Y; N[m] /= np.linalg.norm(N[m], axis=1)[:, None]; a = {**a, "N": N.astype(a["N"].dtype)}
     if grup == "kapi":                                                                 # kanadın altındaki mermer mil taşı bembeyaz levha gibiydi: isli, basılmış taş
         m = (k == 4) & (pal == 0) & (P[:, 1] < .4)
         O[m] = O[m] | (48 << 5); C[m, 2] = np.maximum(C[m, 2], 120)

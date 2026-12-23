@@ -94,6 +94,8 @@ def dugum(ad, L, malzeme="kit", bas=0.0, bas_pay=0.0, ebeveyn=None, golge=False,
             mesale.is_(a)                                                            # meşalenin üstünde duvar isi
     if malzeme == "kumas":
         a = tas_dil.bez(a, ad)
+    if malzeme == "kit" and grup == "yol":                                             # nemli toprak yer lekesinin altında zifte dönüyordu (ara 11, kamera 6 ve 2): toprakta nem ≤ 10
+        o_ = a["O"].astype(int); t_ = np.isin(o_ & 31, (18, 19)); n_ = np.minimum((o_ >> 12) & 63, 10); a["O"] = np.where(t_, (o_ & ~(63 << 12)) | (n_ << 12), o_).astype(a["O"].dtype)
     b = yaz(f"{ARA}/{ad}.i3d", a, ad=ad)
     DUGUM.append({"ad": ad, "malzeme": malzeme, "bas": bas, "bas_pay": bas_pay, "son": son, "son_pay": son_pay, "ebeveyn": ebeveyn, "golge": golge, "grup": grup, "ucgen": b["ucgen"], "alt": b["alt"], "ust": b["ust"]})
 
@@ -325,7 +327,7 @@ if "p2" not in EKSIK:
     # iki kule tek çizim (sokaktan ikisi hep birlikte görünür). Merkez kulelerin ortasına kaydığı için yakın kademe 18,6 → 15 ve 20 → 17 m: kuleye uzaklık aynı kalır
     # P6 astarı: taş eklerindeki 1–2 piksellik çatlaklardan arkadaki eski duvar görünüyordu (IST3DKAPSAM, kamera 5): yüzlerin 1 m arkasına koyu harç levhası.
     # Üst kulenin çiziminde: düğümün ortası 3,4 m alçalır, yakın kademesi o yüzden 17 → 14,7 m (kuleye uzaklık aynı kalır)
-    ASTAR = [levha(2.95, 17.0, -0.3, 12.0, -3.46), levha(-17.0, -2.95, -0.3, 12.0, -3.46), levha(3.75, 17.0, 12.0, 18.9, -3.46), levha(-17.0, -3.75, 12.0, 18.9, -3.46), levha(-2.95, 2.95, 6.2, 12.0, -3.46)]
+    ASTAR = [levha(2.95, 17.0, -0.3, 12.0, -3.46), levha(-17.0, -2.95, -0.3, 12.0, -3.46), levha(3.75, 17.0, 12.0, 19.45, -3.46), levha(-17.0, -3.75, 12.0, 19.45, -3.46), levha(-2.95, 2.95, 6.2, 12.0, -3.46)]
     for ad, P_, k0_ in (("alt", ("alt",), 15.0), ("ust", ("ust", "tepe"), 14.7)):
         kademeli(f"kule_{ad}", [yerinde(f"kule31_{yan}_{p}") for yan in ("sag", "sol") for p in P_], k0=k0_, grup="sur", ek=ASTAR if ad == "ust" else ())
     # duvar dibinin toprak lekesi (katman 18) kir 0,8 ile gölgede zifiri iniyordu: kir en çok 0,30, örtme en çok 0,55; akan iz (katman 7) kir 1 → 0,65.
@@ -458,10 +460,10 @@ def ev_boya(a, no=0):
     ağız kahverengi muşamba kıvrımı gibi okunuyordu (kamera 4). (2) Kapıdan ve pencereden görünen oda (göğü ve yeri az gören iç sıva) yanık evin içidir: ışığı × 0,6, kir ≥ 0,35;
     dışarıyla aynı aydınlıkta temiz fon gibi duruyordu. P4 kendi parçasında düzeltince bu adım boşa düşer."""
     C, k = a["C"].copy(), a["O"].astype(int) & 31
-    q = (k == 12) & (np.abs(a["N"][:, 0]) < .55)
+    q = (k == 12) & (np.abs(a["N"][:, 0]) < .55) & (not ev_ince.yeni(a))
     C[q, 2] = np.minimum(C[q, 2], 40)
     C[q, 3] = np.maximum(C[q, 3], 165)
-    ic = np.isin(k, (10, 11, 13)) & (np.abs(a["P"][:, 0]) > 4.85) & (a["P"][:, 1] < 6.2) & (C[:, 0].astype(int) + C[:, 1] < 165)
+    ic = np.isin(k, (10, 11, 12, 13)) & (np.abs(a["P"][:, 0]) > 4.85) & (a["P"][:, 1] < 6.2) & (C[:, 0].astype(int) + C[:, 1] < 165)
     C[ic, :2] = (C[ic, :2] * .6).astype(np.uint8)
     C[ic, 2] = np.maximum(C[ic, 2], 90)
     # (3) alta bakan yüz (denizlik, söve, kemer karnı, kiriş altı): yerden seken ışıkla üst yüz kadar aydınlıktı, denizlik duvardan kopuk asılı çubuk okunuyordu (ara 9, kamera 7)
@@ -484,7 +486,7 @@ def ev_boya(a, no=0):
         if e[1] > 1.2 and .10 < e[yn] < .30 and e.min() < .06:
             o = P[q, yn].mean(); P[q, yn] = o + (P[q, yn] - o) * (1 + .009 / e[yn])
     # (7) aynı döküntü biçimi bütün evlerde yineleniyordu: ikinci evin sıva dokusu aynalı, ikisi de kaydırılmış
-    U = a["UV"].copy(); sv = np.isin(k, (10, 11)); ks = .37 * (1 + no) + .13 * (P[:, 0].mean() > 0)
+    U = a["UV"].copy(); sv = np.isin(k, (10, 11, 12)); ks = .37 * (1 + no) + .13 * (P[:, 0].mean() > 0)
     U[sv, 0] = (U[sv, 0] * (-1 if no else 1) + ks).astype(U.dtype); U[sv, 1] = (U[sv, 1] + .5 * ks).astype(U.dtype)
     return {**a, "C": C, "P": P, "UV": U}
 
@@ -546,6 +548,9 @@ for p_, d_ in PAKET.items():                                                    
 GOLGE = []
 for ad, L in G.items():
     GOLGE += L
+import golge_kapat
+g_ = birlestir(GOLGE); p_, i_ = golge_kapat.kapat(g_["P"], g_["I"], [(-46, 130), (-9, -95), (-38, -150)])      # ist3d_gun.gd: gunduz_duman, aksam, gece
+GOLGE.append({"P": p_, "N": np.tile(np.float32([0, 1, 0]), (len(p_), 1)), "UV": np.zeros((len(p_), 2), "<f4"), "UV2": None, "C": np.zeros((len(p_), 4), "u1"), "O": np.zeros(len(p_), g_["O"].dtype), "I": i_})
 dugum("golge", GOLGE, "golge", golge=True, grup="golge")                              # gölge gövdeleri tek çizim (gölge haritasının her diliminde bir)
 # yürünen yüzün sınaması için yalnız zemin parçaları (moloz, ot, taş, sahte gölge olmadan): tests/_ist/ist3d_zemin.res
 if "p5" not in EKSIK:

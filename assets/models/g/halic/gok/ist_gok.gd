@@ -1,11 +1,10 @@
-class_name IstGok
 extends RefCounted
 ## IST3D P8 — gök ve su, saat kipine göre. Kipler: SARTNAME §4 GUN tablosu (sabah, gunduz, duman, ikindi, aksam, gece, firtina).
 ##   IstGok.kur(env, "gunduz", gunes)      ortamın göğünü kurar (sis, ton, ortam enerjisi ayarlarına dokunmaz)
 ##   IstGok.su(malzeme, "gunduz")          water.gdshader malzemesine aynı saatin renklerini yazar
 ## Bulut kayması global shader uniform ile yürür: radiance küpü süreç başına bir kez kurulur, her karede değil.
 
-const YOL := "res://assets/shaders/"          # dosyalar başka yerdeyse IstGok.yol = "res://…/" yazın
+const YOL := "res://assets/models/g/halic/gok/"          # dosyalar başka yerdeyse IstGok.yol = "res://…/" yazın
 const ZAMAN := &"ist_gok_zaman"
 static var yol := ""
 static var _bagli := false
@@ -29,7 +28,7 @@ const SU := {
 }
 # Ortam küpü çarpanı: gri kartla (deneme/gri.gd, 26 yön) bugünkü gökle eşitlendi; ekrandaki göğü değiştirmez. Gök renkleri değişirse yeniden ölçülmeli.
 const ORTAM := {"sabah": Vector3(1.050, 1.050, 1.050), "gunduz": Vector3(0.650, 0.874, 1.246), "duman": Vector3(0.970, 0.970, 0.970), "ikindi": Vector3(1.010, 1.010, 1.010), "aksam": Vector3(1.398, 1.398, 1.398), "gece": Vector3(0.45, 0.47, 0.66), "firtina": Vector3(2.198, 2.198, 2.198)}
-const BULUT_YANSIMA := "M3kMACtjCQAbGAIANgkBADUFBgEtAxACGgMJATEQBwAuJhYBDCgnAgEdIQEHBQQAGQMBAA0UDwEFLjMCFjQvAg0iFwEBBQMADQoAADU4AwA+bg0AQpAVAVlWEQEoMDUDBzZJBA0pIgEsDwYAXg4EAToJFgQKAhUEAAkOAQAePAMAIEEEAB8tAgAOEAEDFAMADScEAAohBwACNSQBBUg5AhxAIgE2NhABakgHAFU8EwJFLRYDOxYIASoSHAEtHzwDJRsuAiIPEAErEwIAKRcCACAoCAAaOg4ABRkGAAIDBQEXDBoDLhElBRQEDwIVAQEAIgQAACUjBgA0aBYBMGkTAQ=="     # bulut.py yazar: şeridin 64 yön × 4 yükseklik örtüsü
+const BULUT_YANSIMA := "txgAAIkCAACOAgAAiwAAAIEAAABLAAAAHgAAAAsAAABKAAAAbQAAACQAAAAqAAAAmgoAALUWAAC3gwAAtYoAALMaAACtMgAAlgsAAJgAAAB1AAAAQQAAAF8AAAB7AAAAjAAAAIgAAACpEAAAcwAAABEAAABGAAAARwAAACwAAABMAAAAZAAAAIsGAAClCgAAnQoAALUZAACwIAAAtUkAAKAFAACuSgAAq2IAALGMAACsRwAAtV8AALjHAAC1KgAAYAAAAEgAAAByAAAAnQEAAFgAAACXJwAAt0UAALUMAAC3DwAArUwAAKtQAACwXQAAsU4AALAaAACpBwAAqxMAAA=="     # bulut.py yazar: şeridin 64 yön × 4 yükseklik örtüsü
 const SIG := Color("2b706c"); const DERIN := Color("0c3943")      # Haliç suyunun kendi rengi
 static var son := 1.0      # KARAR 2: oyunda (glow ya da adjustment açık) 1, düz Environment'ta 0; kur() ortamdan okur
 static var tablo := {}                        # P5'in gun.json'u; boşsa yol + "gun.json" okunur
@@ -37,7 +36,7 @@ static var tablo := {}                        # P5'in gun.json'u; boşsa yol + "
 
 static func satir(kip: String) -> Dictionary:
 	if tablo.is_empty():
-		tablo = JSON.parse_string(FileAccess.get_file_as_string((yol if yol != "" else YOL) + "gun.json"))
+		tablo = JSON.parse_string(FileAccess.get_file_as_string((yol if yol != "" else YOL) + "gok_gun.json"))
 	return tablo.get("gunduz_duman" if kip == "duman" else kip, tablo["gunduz"])
 
 

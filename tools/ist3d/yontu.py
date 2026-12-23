@@ -73,6 +73,9 @@ def uygula(a, c, sec, uz, guc=1.0, yum=3, ton=1.0, gc=None, kay_=.015):
     f = ton * (1.9 * (yn[:, 1] - ye[:, 1]) + .85 * np.abs(yat(yn) - yat(ye)) * np.sign(yat(yn) - yat(ye)))
     C[:, 0] *= np.clip(1 + f, .55, 1.55); C[:, 1] *= np.clip(1 + .45 * f, .7, 1.3)
     C[:, 3] += ton * (1500 * (d[w] - .0065 * guc) + 16 * kn[w] * (g2[w, 2] > -.2))        # sırt açık, çukur koyu, aşınmış kenar açık
+    # P2'nin taşında yüz ile pah ayrı köşe taşır, gök payı arada birden atlar (119 → 213): kenar basamaklı çizgi okunuyordu. Aynı yerdeki köşeler ortak renk alır, pah boyunca yayılır
+    s = np.bincount(w, minlength=n).astype(float); K = np.stack([np.bincount(w, C[:, j], n) / s for j in range(4)], 1); y_ = np.zeros(n); np.add.at(y_, u, 1); np.add.at(y_, v, 1)
+    T = np.zeros_like(K); np.add.at(T, u, K[v]); np.add.at(T, v, K[u]); K = .6 * K + .4 * T / np.maximum(y_, 1)[:, None]; C = np.where(sab[w][:, None], C, K[w])
     b["C"] = np.clip(np.rint(C), 0, 255).astype(np.uint8)
     # geri ekle
     kalan = I[~t]; kk, ky = np.unique(kalan, return_inverse=True); o = {}
