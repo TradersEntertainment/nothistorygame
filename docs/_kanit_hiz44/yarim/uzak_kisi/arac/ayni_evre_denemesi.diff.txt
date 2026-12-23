@@ -1,0 +1,92 @@
+680,682c680,683
+< ##   uzakta ama görünen: yalnız ekranda en çok 6 piksel boyundaysa (_cu44: 72° görüşte 220 m ve ötesi) bebeği de iskeletin
+< ##   yenilendiği karede (_seyrek 10) hesaplanır. Daha yakında her kare: birikmiş süreyle hız yumuşatması ve katman geçişi başka
+< ##   değer veriyor, adım kilidi bunu büyütüyordu (60 m, 22 piksellik yürüyende adım evresi yarım adım, p95 10 piksel kaydı);
+---
+> ##   uzak ama görünen: aralık eskisi gibi (_seyrek 3/6/10): çizilen karelerin sayısı ve anı değişmez. Kökün kendisi (yürüyüş
+> ##   yönüne ve bakılana dönüş, yol açma, görünen gövdenin dönüş yayı, uzaklık ölçümü) yine her karede: birikmiş süreyle
+> ##   dönülünce adım yönü bir an geriye düşüyor, adım evresi her dönüşte kayıyordu (60 m, p95 10 piksel). Atlanan yalnız
+> ##   bebeğin pozu (Rig.update) ve GDeri._process;
+686c687
+< ##   uzak görünende (bir piksel PIKSEL44'ten büyük: _cu44) yerinde duranın leğeni ve bacakları son çözülen
+---
+> ##   uzak görünende (_seyrek 6 ve üstü; bir piksel PIKSEL44'ten büyük: _cu44) yerinde duranın leğeni ve bacakları son çözülen
+697c698
+< const PIKSEL44 := 0.3      # m: 1080 satırda bir pikselin kişinin uzaklığındaki boyu (1,8 m'lik kişi 6 piksel; 72° görüşte 223 m)
+---
+> const PIKSEL44 := 0.06      # m: 1080 satırda bir pikselin kişinin uzaklığındaki boyu (72° görüşte 45 m)
+717a719,720
+> var _kdt44 := 0.0
+> var kok44 := 0.0      # bu karede kökün işleyeceği süre (uzak görünende tek kare, ekran dışından dönende birikmiş)
+718a722
+> var _tek44 := 0.0      # bu karenin kendi süresi (uzak görünende _isle'nin aldığı birikmiş süre değil)
+801c805,808
+< 	if not _cu44 or (_kare + 1 + _faz) % _seyrek == 0 or _ayak34_kipirdadi() or not _alet_yer.is_empty() or _yassi_tutulan():
+---
+> 	if _seyrek_t - _dt44 <= 0.0:
+> 		_seyrek_olc()      # uzaklık eskisiyle aynı karede ölçülür (yürüyende her güncellemeden sonraki karede)
+> 		_seyrek_t += _dt44      # birikeni _isle düşer
+> 	if _seyrek < 3 or (_kare + 1 + _faz) % _seyrek == 0 or _ayak34_kipirdadi() or not _alet_yer.is_empty() or _yassi_tutulan():
+803a811,812
+> 	_guncel = false      # _tum'da eski seyrek kare gibi: yalnız kökün dönüşü yumuşatılır
+> 	_isledi = true
+807,808c816,828
+< ## Kişinin _process'i her karede sorar: işlenecek süre (atlanan karelerinkiyle birlikte); -1: bu kare atlanır, yalnız yol açması
+< ## (Person._clear_way: önündekini iter) çalışır; -2: iteceği kişi de görünmez ya da çok uzakta, o da birikir
+---
+> func _seyrek_olc() -> void:
+> 	_seyrek_t = 0.5
+> 	_seyrek = _seyrek_hesap()
+> 	var cu := _uzak44 and _ana44 and _seyrek >= 6 and _gk_var and _d44 * _gk_t / 540.0 > PIKSEL44
+> 	if cu != _cu44:
+> 		_ca44.clear()
+> 	_cu44 = cu
+> 	_cati_kontrol()
+> 
+> 
+> ## Kişinin _process'i her karede sorar: bebeğin işleneceği süre (atlanan karelerinkiyle birlikte); -1: ekran dışı, bu kare atlanır,
+> ## yalnız yol açması (Person._clear_way: önündekini iter) çalışır; -2: iteceği kişi de görünmez, o da birikir; -3: uzak görünen,
+> ## bebek atlanır, kök (kok44 süresiyle) işlenir
+810a831
+> 	_kdt44 += delta
+813d833
+< 		_atla_n += 1
+815a836
+> 			_atla_n += 1
+817c838,842
+< 		return -2.0 if _seyrek >= 6 else -1.0
+---
+> 		_tam44 = false
+> 		_sdt_en44 = 1
+> 		kok44 = _kdt44
+> 		_kdt44 = 0.0
+> 		return -3.0
+829a855,856
+> 	kok44 = _kdt44
+> 	_kdt44 = 0.0
+914a942
+> 		_tek44 = _isle_dt if _tam44 else kok44
+916a945,946
+> 	else:
+> 		_tek44 = delta
+954,960c984
+< 		_seyrek_t = 0.5
+< 		_seyrek = _seyrek_hesap()
+< 		var cu := _uzak44 and _ana44 and _seyrek >= 6 and _gk_var and _d44 * _gk_t / 540.0 > PIKSEL44
+< 		if cu != _cu44:
+< 			_ca44.clear()
+< 		_cu44 = cu
+< 		_cati_kontrol()
+---
+> 		_seyrek_olc()
+1005c1029
+< 		dt_w = minf(dt, delta)
+---
+> 		dt_w = minf(dt, _tek44)
+2334a2359,2360
+> 				elif g._atla44 and not g._dis44:
+> 					pass      # uzak görünen: eski seyrek kare (_guncel kapalı)
+17362c17388
+< 		if not n.has_meta("kalkan_x0") or kg > KALKAN_ARA + _sdt_en44 - 1:      # HIZ 44: ekran dışında iki hesabın arası 60 kareye çıkar
+---
+> 		if not n.has_meta("kalkan_x0") or kg > KALKAN_ARA + _sdt_en44:      # HIZ 44: ekran dışında iki hesabın arası 60 kareye çıkar

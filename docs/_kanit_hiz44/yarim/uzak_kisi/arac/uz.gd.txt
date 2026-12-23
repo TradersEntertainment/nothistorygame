@@ -1,0 +1,36 @@
+extends "res://tests/_hiz44/hiz.gd"
+## kam=ark: isinma bitince kamera arkaya bakar (hepsi ekran disi)   kam=gizli: kisiler gizlenir
+## kam=tur: 200'de kesme (arka), 331'de kesmeyle donus; 420-470 yumusak donus (180), 560-610 yumusak geri. KG=1: kesme karenin sonunda
+var _yaw := 0.0
+var _eg := 0
+func _yaz(ad: String, l: PackedFloat32Array) -> void:
+	print("HAM ", ad, " ", " ".join(Array(l).map(func(x): return "%.3f" % x)))
+func _process(dt: float) -> void:
+	super(dt)
+	if _f == 40 and str(_arg.get("basla", "")) != "":
+		for p in _ps: p.equip(str(_arg["basla"]))
+	if str(_arg.get("kg", "0")) != "1":
+		_kam()
+func _kare_sonu() -> void:
+	super()
+	if str(_arg.get("kg", "0")) == "1":
+		_kam()
+func _kam() -> void:
+	var k := str(_arg.get("kam", ""))
+	if k == "ark" and _f == 60:
+		_cam.rotation.y = PI
+	elif k == "gizli" and _f == 60:
+		for p in _ps: p.visible = false
+	elif k == "tur":
+		if _f == 200: _cam.rotation.y = PI
+		elif _f == 331: _cam.rotation.y = 0.0
+		elif _f >= 420 and _f <= 470: _cam.rotation.y = PI * smoothstep(420.0, 470.0, float(_f))
+		elif _f >= 560 and _f <= 610: _cam.rotation.y = PI - PI * smoothstep(560.0, 610.0, float(_f))
+	elif k == "git":      # kamera uzaktan yaklasir ve uzaklasir
+		_cam.position.z = 5.0 + 75.0 * (0.5 + 0.5 * cos(_f * 0.0105))
+func _dok() -> void:
+	super()
+	if _f % 1 == 0:
+		var l := []
+		for p in _ps: l.append("1" if _cam.is_position_in_frustum(p.global_position + Vector3.UP) else "0")
+		print("GOR %d %s" % [_f, "".join(l)])

@@ -1,0 +1,507 @@
+From 097a3a8b2da313c2f84984458282d7063c6a477d Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 18:41:20 +0000
+Subject: [PATCH 1/3] =?UTF-8?q?HIZ=2044:=20ekran=20d=C4=B1=C5=9F=C4=B1ndak?=
+ =?UTF-8?q?i=20ve=20uzaktaki=20ki=C5=9Finin=20i=C5=9Flemesi=20seyrek=20(GD?=
+ =?UTF-8?q?ERI=5FUZAK0=3D1:=20eskisi)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Ekran dışı/gizli kişi tam bedel ödüyordu; 22 m'den uzakta iskelet 3-10 karede bir yenilendiği hâlde
+bebeği (Person._process, Rig.update) her karede hesaplanıyordu. Şimdi işleme iskeletin yenilendiği
+kareye toplanır, atlanan karelerin süresi birikir; ekran dışı saniyede üç kez işlenir. Konuşan, meşgul,
+ışık taşıyan ve bebeği çocuk betikle sürülen (spear_loop) kişi atlanmaz.
+
+Süre (kişi başı µs, 16 kişi, kare başına en az, 2 tekrar; makine yüklüydü; taban -> yeni):
+  ekran dışı dur  635 -> 46    ekran dışı yürü 845 -> 59    gizli (yalnız yeni) 11
+  uzak=60 dur     197 -> 90    uzak=60 yürü    255 -> 132
+  yakın dur (taban 690): ekran dışı yakının 1/15'i, uzak=60 1/8'i. Hedef 1/20'ye yalnız gizli kişi indi.
+  Yakın kişide etki ölçülemedi: üç ölçüm çelişkili (+%5, +%3, -%12), gürültü daha büyük.
+
+Yakın kişi: karma dökümü tabanla bit aynı, 1100/1100; soğuk ve ısınmış user://gderi_ag ile ayrı ayrı.
+Ekrana dönüşte tek karede en büyük adım: dur 17,4 mm (eski 17,4), yürü 96,0 mm (eski 96,0).
+Yaklaşan/uzaklaşan kamera (5-80 m), 45 m ve ötesi: dur farkı en çok 1,5 piksel; yürüyende adım evresi
+kayıyor, 60 m+ farkı p95 10 piksel, kare adımı eskisi kadar (6,0 piksel).
+
+PARSECHECK PASS 414. Bölüm 3 ve 26 --autotest PASS, SCRIPT ERROR 0.
+Açık: bölüm 26'da GDERIAUDIT_ADAY tur=el eski yolda 1 (tek koşu), yeni yolda 3 ve 5 (iki koşu).
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RAjzxMxrhwgddYd5pNhAWo
+---
+ scripts/level/mirror.gd |   3 +
+ scripts/npc/g_deri.gd   | 259 +++++++++++++++++++++++++++++++++++++++-
+ scripts/npc/person.gd   |  25 +++-
+ scripts/npc/soldier.gd  |  14 ++-
+ 4 files changed, 292 insertions(+), 9 deletions(-)
+
+diff --git a/scripts/level/mirror.gd b/scripts/level/mirror.gd
+index 8570be2ce..e64cb4307 100644
+--- a/scripts/level/mirror.gd
++++ b/scripts/level/mirror.gd
+@@ -98,6 +98,9 @@ func _process(_delta: float) -> void:
+ 	if not active:
+ 		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+ 		return
++	# HIZ 44: aynada kameranın arkasındaki kişi de görünür. Önyükleme (preload) değil: betiklerin
++	# yüklenme sırası değişince kişilerin kol duruşu 15 cm'ye dek ayrılıyor (ölçüldü; kökü aranmadı)
++	(load("res://scripts/npc/g_deri.gd") as GDScript).set("ayna_kare", Engine.get_process_frames())
+ 	main.cull_mask &= ~REFLECT_LAYER
+ 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+ 	var full := get_viewport().get_visible_rect().size
+diff --git a/scripts/npc/g_deri.gd b/scripts/npc/g_deri.gd
+index 5e8addbbb..e828330b0 100644
+--- a/scripts/npc/g_deri.gd
++++ b/scripts/npc/g_deri.gd
+@@ -674,7 +674,225 @@ func _kare_no() -> int:
+ 	return k - _durak_k - (maxi(k - _pr_kare - 1, 0) if _pr_kare >= 0 else 0)
+ 
+ 
++## HIZ 44 GÖRÜLMEYEN VE UZAK KİŞİ. Ekran dışındaki ve gizli kişi tam bedel ödüyordu (kameranın arkasındaki yakın kişi 0,8-1 ms);
++## 22 m'den uzakta ise iskelet 3-10 karede bir yenilendiği hâlde bebeği (Person._process, Rig.update) her karede hesaplanıyordu.
++## Şimdi kişinin bütün işlemesi iskeletin yenilendiği kareye toplanır, atlanan karelerin süresi birikip o karede verilir:
++##   uzak ama görünen: aralık eskisi gibi (_seyrek 3/6/10): çizilen karelerin sayısı ve anı değişmez;
++##   ekran dışı ya da gizli: saniyede üç kez (_gk_n karede bir, kişiler karelere dağıtılmış); iskelete aktarım saniyede bir.
++##   uzak görünende (_seyrek 6 ve üstü; bir piksel PIKSEL44'ten büyük: _cu44) yerinde duranın leğeni ve bacakları son çözülen
++##   pozda kalır (ayak kilidi yeniden çözülmez; boşta klibinin leğen salınımı 1-2 cm, pikselin altında), ön kolun burulma payı
++##   dağıtılmaz. Yürüyende ayak kilidi eskisi gibi. Dürbünle yaklaşınca piksel küçülür, hepsi geri gelir.
++## Sıçrama olmaz: görüş konisi GOR_PAY kadar geniştir (kamera dönerken kişi ekrana girmeden tam hıza çıkar) ve kamera kesmesinde
++## çizimden hemen önce (_tum, kameranın son yeri) görünür olan kişi aynı karede birikmiş süreyle yetiştirilir (_yetis44). Gölgesi
++## ekrana düşebilen görünür sayılır. Konuşan, meşgul, eşya veren, tepkide olan, elinde ışık taşıyan ve bebeği bir çocuk betikle
++## sürülen (sur mızraklısı, tırmanan) kişi hiç atlanmaz.
++## Bir şey atlanan kişinin iskeletini okuyorsa poz_aktar() eskisi gibi o anda yazar. GDERI_UZAK0=1: eskisi
++static var _uzak44 := not OS.has_environment("GDERI_UZAK0") and not OS.has_environment("YAKINKARE")
++const GOR_PAY := 0.2      # rad
++const GOR_YAKIN := 6.0      # m: bundan yakındaki hep görünür sayılır (ayna, ani dönüş, oda lambasının gölgesi)
++const PIKSEL44 := 0.06      # m: 1080 satırda bir pikselin kişinin uzaklığındaki boyu (72° görüşte 45 m)
++const GOR_R := 1.6      # m: kişinin ve elindekinin yarıçapı
++static var ayna_kare := -10      # canlı aynanın (mirror.gd) son karesi: aynada kameranın arkası da görünür
++static var _gk_f := -1
++static var _gk_var := false
++static var _gk_p := Vector3.ZERO
++static var _gk_z := Vector3.FORWARD
++static var _gk_t := 0.7265
++static var _gk_c := 1.0
++static var _gk_s := 0.0
++static var _gk_n := 20
++static var _gk_dt := 1.0 / 60.0
++static var _gk_gol := Vector3.ZERO      # güneş gölgesinin 1 m boya düşen yer değiştirmesi
++static var _gk_gol_t := 0
++static var _gk_kart = null      # konuşma kartının çektiği kişi
++static var _gk_sira := 0
++var _sira44 := 0
++var _atla44 := false
++var _atla_n := 0
++var _sdt_en44 := 1
++var _dt44 := 0.0
++var _isle_dt := 0.0
++var _isle_k := -1
++var _dis44 := false      # ekran dışı ya da gizli (uzak değil)
++var _tam44 := false
++var _cu44 := false
++var _sdt_t44 := 0
++var _zor44 := false
++var _gor44 := true
++var _gor44b := true
++var don44 := false      # bu karede ekrana döndü: bebek birikmiş süreyi ve bu kareyi ayrı ayrı işler (kare başına yazılan yalpa)
++var _d44 := 0.0
++var _ana44 := false
++var _isik44 := false
++var _isik44_n := -1
++
++static func _gk_kur() -> void:
++	var tr := Engine.get_main_loop() as SceneTree
++	var f := Engine.get_process_frames()
++	var kam := tr.root.get_camera_3d()
++	_gk_f = f
++	_gk_var = kam != null and kam.projection == Camera3D.PROJECTION_PERSPECTIVE and ayna_kare < f - 2
++	if not _gk_var:
++		return
++	var gx := kam.global_transform
++	_gk_p = gx.origin
++	_gk_z = -gx.basis.z.normalized()
++	var bo := tr.root.get_visible_rect().size
++	var en := bo.x / maxf(bo.y, 1.0)
++	var t := tan(deg_to_rad(kam.fov) * 0.5)
++	if kam.keep_aspect == Camera3D.KEEP_WIDTH:
++		t /= en
++	_gk_t = t
++	var ya := minf(atan(t * sqrt(1.0 + en * en)) + GOR_PAY, 1.5)
++	_gk_c = cos(ya)
++	_gk_s = sin(ya)
++	_gk_dt = lerpf(_gk_dt, clampf(tr.root.get_process_delta_time(), 0.002, 0.1), 0.05)
++	_gk_n = 30 if _gk_dt < 0.0125 else (20 if _gk_dt < 0.022 else 10)
++	var hud := tr.get_first_node_in_group("hud") as Hud
++	_gk_kart = hud._live.target if hud != null and hud._live != null and is_instance_valid(hud._live.target) else null
++	if f > _gk_gol_t:
++		_gk_gol_t = f + 60
++		_gk_gol = Vector3.ZERO
++		var isik = (load("res://scripts/level/isik.gd") as GDScript).get("ornek")
++		if isik != null and is_instance_valid(isik):
++			for l in isik._gunesler:
++				if is_instance_valid(l) and l.is_inside_tree() and l.shadow_enabled and l.is_visible_in_tree() and l.get_world_3d() == tr.root.world_3d:
++					var y: Vector3 = -l.global_basis.z
++					if y.y < -0.02:
++						_gk_gol = (Vector3(y.x, 0, y.z) / -y.y).limit_length(12.0)
++
++
++static func _konide(p: Vector3, r := GOR_R) -> bool:
++	var v := p - _gk_p
++	var a := v.dot(_gk_z)
++	return sqrt(maxf(v.length_squared() - a * a, 0.0)) * _gk_c - a * _gk_s <= r
++
++
++func _ekranda44(p: Vector3, d: float) -> bool:
++	if d < GOR_YAKIN or kisi == _gk_kart:
++		return true
++	var c := p + Vector3.UP
++	return _konide(c) or (_gk_gol != Vector3.ZERO and d < 60.0 and (_konide(p + _gk_gol) or _konide(p + _gk_gol * 1.9)))
++
++
++func _atlanir44(mesgul: bool) -> bool:
++	if mesgul or _isik44 or _zor44 or not _ana44 or rig.lock != 0 or _em_kalan > 0.0 or rig._held != null:
++		_gor44 = true
++		return false
++	var f := Engine.get_process_frames()
++	if f != _gk_f:
++		_gk_kur()
++	if not _gk_var:
++		return false
++	var p := kisi.global_position
++	var d := p.distance_to(_gk_p)
++	_gor44 = kisi.is_visible_in_tree() and _ekranda44(p, d)
++	if not _gor44:
++		_dis44 = true
++		_gor44b = d < GOR_YAKIN + 3.0 or _konide(p, GOR_R + 2.5 + _gk_gol.length() * 1.9)
++		return (f + _sira44) % _gk_n != 0
++	if _dis44 or d < _d44 * 0.8 or (_cu44 and d * _gk_t / 540.0 < PIKSEL44):      # görünür oldu ya da kamera yaklaştı: uzaklık yarım saniye beklemeden yeniden ölçülür
++		_seyrek_t = 0.0
++		return false
++	if _seyrek < 3 or (_kare + 1 + _faz) % _seyrek == 0 or _ayak34_kipirdadi() or not _alet_yer.is_empty() or _yassi_tutulan():
++		return false
++	_kare += 1
++	return true
++
++
++## Kişinin _process'i her karede sorar: işlenecek süre (atlanan karelerinkiyle birlikte); -1: bu kare atlanır, yalnız yol açması
++## (Person._clear_way: önündekini iter) çalışır; -2: iteceği kişi de görünmez ya da çok uzakta, o da birikir
++func adim44(delta: float, mesgul: bool) -> float:
++	_dt44 += delta
++	if _uzak44 and _hazir and not _ilk_yazim and skel != null and is_instance_valid(rig.body) and _atlanir44(mesgul):
++		_atla44 = true
++		_atla_n += 1
++		_pr_kare = Engine.get_process_frames()
++		if _dis44:
++			return -1.0 if _gor44b else -2.0
++		return -2.0 if _seyrek >= 6 else -1.0
++	_atla44 = false
++	_tam44 = _dis44 or _zor44
++	don44 = _dis44 and _gor44
++	_dis44 = false
++	_sdt_en44 = _atla_n + 1 + _sdt_t44
++	_sdt_t44 = 0
++	_atla_n = 0
++	_isle_dt = _dt44
++	_dt44 = 0.0
++	_isle_k = Engine.get_process_frames()
++	if _uzak44 and _hazir and is_inside_tree():
++		_ana44 = get_viewport() == get_tree().root
++		_d44 = kisi.global_position.distance_to(_gk_p)
++		var n := (rig.elbow_r.get_child_count() if rig.elbow_r != null else 0) + (rig.elbow_l.get_child_count() if rig.elbow_l != null else 0)
++		n += kisi.get_child_count() * 100
++		if n != _isik44_n:
++			_isik44_n = n
++			_isik44 = not kisi.find_children("*", "Light3D", true, false).is_empty()
++			# Bebeğin kolunu ve eşyasını her karede kendi süren çocuk betik (sur mızraklısı, tırmanış, dövüş): GDeri'nin yazımıyla
++			# kare kare iç içe; seyreltilince el saptan 7-21 cm ayrılıyordu (26, GDERIAUDIT tur=el)
++			for c in kisi.get_children():
++				_isik44 = _isik44 or (c != self and c.get_script() != null and not c is Node3D)
++	return _isle_dt
++
++
++## Atlanan (ya da ekran dışında sayılıp aktarılmayacak) kişi çizimden hemen önce görünür mü: kamera bu karede kesmiş, kişi açılmış olabilir
++func _gorundu44() -> bool:
++	if not kisi.is_inside_tree():
++		return false
++	if not _gk_var:
++		return true
++	var p := kisi.global_position
++	var d := p.distance_to(_gk_p)
++	if not _dis44 and not _tam44:
++		return d < _d44 * 0.8
++	_gor44 = kisi.is_visible_in_tree() and _ekranda44(p, d)
++	return _gor44
++
++
++## Çok uzakta yerinde duran kişinin son çözülen leğeni ve bacakları: [kökün dönüşümü, model y, baş y, kalça yeri, kemikler, dönüşler]
++var _ca44: Array = []
++
++func _bacak_sakla44() -> void:
++	_ca44.clear()
++	if _ga == null or _ga.kip != 1 or not _anim in BOSTA or float(_ga.adim[0]) >= 0.0 or float(_ga.adim[1]) >= 0.0 or _don_ofs != 0.0:
++		return
++	var ix := PackedInt32Array([_hip_i])
++	for i: int in _alt_kem:
++		if i != _hip_i:
++			ix.append(i)
++	var qs: Array[Quaternion] = []
++	for i in ix:
++		qs.append(skel.get_bone_pose_rotation(i))
++	_ca44 = [kisi.global_transform, model.position.y, rig.head.position.y, skel.get_bone_pose_position(_hip_i), ix, qs]
++
++
++func _bacak_tut44() -> bool:
++	if _ca44.is_empty() or not _anim in BOSTA or _don_ofs != 0.0 or kisi.global_transform != _ca44[0]:
++		return false
++	model.position.y = _ca44[1]
++	rig.head.position.y = _ca44[2]
++	skel.set_bone_pose_position(_hip_i, _ca44[3])
++	var ix: PackedInt32Array = _ca44[4]
++	var qs: Array[Quaternion] = _ca44[5]
++	for k in ix.size():
++		skel.set_bone_pose_rotation(ix[k], qs[k])
++	return true
++
++
++func _yetis44() -> void:
++	_zor44 = true
++	_seyrek_t = 0.0
++	kisi._process(0.0)
++	_process(0.0)
++	_zor44 = false
++
++
+ func _process(delta: float) -> void:
++	if _atla44:
++		return
++	if _isle_k == Engine.get_process_frames():
++		delta = _isle_dt
+ 	var pk := Engine.get_process_frames()
+ 	if _pr_kare >= 0:
+ 		_durak_k += maxi(pk - _pr_kare - 1, 0)
+@@ -714,6 +932,10 @@ func _isle(delta: float) -> void:
+ 	if _seyrek_t <= 0.0:
+ 		_seyrek_t = 0.5
+ 		_seyrek = _seyrek_hesap()
++		var cu := _uzak44 and _ana44 and _seyrek >= 6 and _gk_var and _d44 * _gk_t / 540.0 > PIKSEL44
++		if cu != _cu44:
++			_ca44.clear()
++		_cu44 = cu
+ 		_cati_kontrol()
+ 	_kare += 1
+ 	_acc += delta
+@@ -727,6 +949,8 @@ func _isle(delta: float) -> void:
+ 	_guncel = _guncel or _ayak34_kipirdadi()      # G34b: seyrek karede kök kıpırdadıysa bu kare de güncellenir (ayaklar kökle katı kaymasın)
+ 	if not _guncel and _yassi_tutulan():
+ 		_guncel = true      # W19 FX-C: yassı taşınan eşya (tepsi) seyrek karede bebeğin koluyla kaymasın (_yassi_tutulan)
++	if _tam44 and _seyrek > 0:
++		_guncel = true      # HIZ 44: ekran dışında birikenin işlendiği kare
+ 	_guncel = _guncel or _alet_oynadi()      # W20 FX-E: sallanan alet seyrek karede elden kopmasın
+ 	if _guncel and FX3E_ALETKARE:
+ 		_alet_yaz()
+@@ -1877,6 +2101,9 @@ func _dis_yazar() -> bool:
+ 
+ func _kur() -> void:
+ 	_hazir = true
++	_gk_sira += 7
++	_sira44 = _gk_sira
++	kisi.set("_gd44", self)
+ 	if not is_instance_valid(kisi) or not kisi.is_inside_tree():
+ 		queue_free()
+ 		return
+@@ -2071,14 +2298,29 @@ var _isledi := false
+ static func _tum() -> void:
+ 	var t0 := Time.get_ticks_usec()
+ 	var durdu := _duraklat and not _devam37 and (Engine.get_main_loop() as SceneTree).paused
++	if _uzak44:
++		_gk_kur()      # kameranın çizimdeki yeri
+ 	for g in _hepsi:
+ 		if is_instance_valid(g):
++			if g._atla44 or g._tam44:
++				if is_instance_valid(g.kisi) and g._gorundu44():      # duraklatmada da (fotoğraf kipi): yoksa ham klip pozunda kalırdı
++					if g._atla44:
++						g._yetis44()
++					g._isledi = true
++				elif g._atla44 or (_gk_f / _gk_n + g._sira44) % 3 != 0:
++					if not g._atla44:
++						g._sdt_t44 = g._sdt_en44      # görülmeyenin iskeleti saniyede bir; birikeni sonraki aktarım alır
++					elif AyakDenet.kayma_acik():
++						AyakDenet.gderi(g, g.get_process_delta_time())
++					g._isledi = false
++					continue
+ 			if durdu and not g._ilk_yazim and is_instance_valid(g.kisi) and not (g.kisi as Node).can_process():
+ 				continue
+ 			if _devam37 and _duraklat and not g._isledi and not g._ilk_yazim:
+ 				continue
+ 			g._isledi = false
+ 			g._son()
++			g._tam44 = false
+ 	son_us = Time.get_ticks_usec() - t0
+ 	_son_top += son_us
+ 	_son_say += 1
+@@ -6667,7 +6909,7 @@ func _son() -> void:
+ 			AyakDenet.gderi(self, get_process_delta_time())
+ 		return
+ 	var kr := Engine.get_process_frames()
+-	_sdt = float(mini(kr - _sdt_kare, maxi(_seyrek, 1))) * get_process_delta_time()
++	_sdt = float(mini(kr - _sdt_kare, maxi(maxi(_seyrek, 1), _sdt_en44))) * get_process_delta_time()
+ 	_sdt_kare = kr
+ 	if not _on_yaz.is_empty():
+ 		_onculuk_geri()      # yalnız iskelet bu karede yeniden hesaplanıyorsa (seyreltilen karede öncülük çizilen pozda kalır)
+@@ -7250,7 +7492,7 @@ func _donus_yumusat() -> void:
+ 	_don_kare = Engine.get_process_frames()
+ 	var b := rig.body
+ 	var gb := kisi.global_basis
+-	var dt := get_process_delta_time()
++	var dt := get_process_delta_time() * _sdt_en44
+ 	var p := kisi.global_position
+ 	if _don_ofs == 0.0 and _don_w == 0.0 and _don_en == 0.0 and _fxfo and _donyay37 and gb.z == _don_gz and p == _don_pos and rig.yaw_ofs == 0.0:
+ 		# HIZ 44: kök geçen kareden beri kıpırdamadı, sönen fark yok: aşağıdaki hesap yalnız hız ortalamasını değiştirir
+@@ -7357,7 +7599,7 @@ func _son_ic() -> void:
+ 		# Dış yazar bu karede başladı: karışım buradan başlar (sıçrama yok)
+ 		w = maxf(w, 0.0)
+ 	# Katman 1: Hip yatay ötelemesi dinlenmeye; baş Rig'den (sokak gözü)
+-	var dt := get_process_delta_time()
++	var dt := _sdt if _tam44 else get_process_delta_time()      # HIZ 44: ekran dışında biriken süre
+ 	if w <= 0.0:
+ 		if not kol_ayri:      # kol ve gövde katman 2'deyken gövde katılımı sürer (wk ile söner)
+ 			_gk_birak()
+@@ -7370,13 +7612,17 @@ func _son_ic() -> void:
+ 		model.position.y = _model_y0 + _ayak_ek
+ 		_govde_duzelt(1.0)      # W19Y (G34 bölgesi, tek satır): bebek gövdesinin adım salınımı ve eğimi modelde yok
+ 		rig.head.position.y = _bas_y0
+-		if _ayak34:
++		if _cu44 and _bacak_tut44():
++			pass      # HIZ 44: çok uzakta yerinde duranın bacakları son çözülen pozda
++		elif _ayak34:
+ 			# G34: ayak dünyaya basar (kilit, yordamsal adım, zemin); leğen alçak ayağın zeminine
+ 			var pel := _ayak34_hazir(dt, 0.0)
+ 			var yk := pel / maxf(rig.body.global_basis.get_scale().y, 0.01)
+ 			model.position.y += yk
+ 			rig.head.position.y += yk
+ 			_ayak34_uygula(1.0)
++			if _cu44:
++				_bacak_sakla44()
+ 			if _dbg34:
+ 				_ayak34_dbg("k1")
+ 		else:
+@@ -7390,7 +7636,8 @@ func _son_ic() -> void:
+ 		# nihat2 16-21°, ELLER ÖNDE ile fatih 43-69° dönüyordu (kol_olc KO_BI el_d, olc/gc_*.txt). Kol ayrıda yalnız bir kez
+ 		if _fxd0 or not kol_ayri:
+ 			_kol_sark(true)
+-		_burulma_k1()
++		if not _cu44:
++			_burulma_k1()
+ 		if not kol_ayri:
+ 			_fxd_onde(true)      # W20 FX-D ELLER ÖNDE (kaftan): burulma taşımasından sonra (katman 2'deki sırayla aynı: geçişte el ön kola göre sıçramasın)
+ 		# W19 K1 (G34 bölgesi; yalnız dönüş koşulu): kollar bekliyorsa ("kol ayrı") alt beden katman 1'de yazıldı, aşağıda
+@@ -12746,7 +12993,7 @@ func _guncelle() -> void:
+ 	if not _bassiz:
+ 		skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+ 	if GameState.autotest:
+-		_denetim_t -= get_process_delta_time()
++		_denetim_t -= _sdt if _tam44 else get_process_delta_time()      # ekran dışındaki kişi de saniyede bir denetlenir
+ 		if _denetim_t <= 0.0:
+ 			_denetim_t = 1.0
+ 			_denetle()
+diff --git a/scripts/npc/person.gd b/scripts/npc/person.gd
+index 1f1f76885..12fbdbeb6 100644
+--- a/scripts/npc/person.gd
++++ b/scripts/npc/person.gd
+@@ -1183,6 +1183,9 @@ func _make_rig() -> void:
+ 		rig.yuk_egim = float(YUK_EGIM.get(str(_carried.get_meta("yuk_tur", "")), 0.0))
+ 
+ 
++var _gd44: Node = null      # GDeri (kurulunca yazar)
++var _yol_dt44 := 0.0
++
+ func _process(delta: float) -> void:
+ 	_t += delta
+ 	if _carried and is_instance_valid(_carried) and _carried.has_meta("between_hands") and _elbow_l and _elbow_r:
+@@ -1190,8 +1193,17 @@ func _process(delta: float) -> void:
+ 		var hr := _elbow_r.global_transform * Vector3(0, -0.28, 0.04)
+ 		_carried.global_position = (hl + hr) * 0.5 + Vector3(0, -0.03, 0)
+ 		_carried.global_basis = Basis(Vector3.UP, global_rotation.y).scaled(_carried.global_basis.get_scale())
+-	if GameState.autotest:
++	if GameState.autotest and delta > 0.0:
+ 		Unclip.walk_audit(self)
++	var kare_dt := delta
++	if _gd44 != null and is_instance_valid(_gd44):
++		delta = _gd44.adim44(delta, talking or _busy or _carried != null or _uzan_w > 0.0 or _devir_w > 0.0 or _el_karis > 0.0)      # HIZ 44: ekran dışındaki ve uzaktaki kişi seyrek işlenir
++		if delta < 0.0:
++			_yol_dt44 += kare_dt
++			if delta > -1.5 and _yol_dt44 > 0.0:
++				_clear_way(_yol_dt44)
++				_yol_dt44 = 0.0
++			return
+ 	Unclip.rest_settle(self, _rest, delta)
+ 	if not _busy and not has_meta("yigilma"):      # yığılan/yatan bez bebeğin gövdesini sallamaz (scripts/npc/yigilma.gd)
+ 		_body.rotation.z = sin(_t * 1.1) * 0.02
+@@ -1219,7 +1231,10 @@ func _process(delta: float) -> void:
+ 			_mv_hiz = mv / _adim_sn(_mv_dt, delta) if mv.length() < 2.0 else Vector3.ZERO      # ışınlanma yürüme sayılmaz
+ 			_mv_dt = 0.0
+ 		mv = _mv_hiz * delta
+-	_clear_way(delta)
++	kare_dt += _yol_dt44
++	_yol_dt44 = 0.0
++	if kare_dt > 0.0:
++		_clear_way(kare_dt)
+ 	# "geri_yuru": sahne bilerek geri geri yürütüyor (26: komutanın baş ucundaki taşıyıcı). Yoksa gövde her karede gidiş
+ 	# yönüne dönmeye çalışıyor, sahne geri çeviriyordu: taşıyıcı ileri geri adım atıyor, komutan elinden kayıyordu
+ 	if delta > 0.0 and look_target == null and not _busy and (activity == "" or activity == "carry") and not has_meta("geri_yuru"):
+@@ -1246,6 +1261,12 @@ func _process(delta: float) -> void:
+ 			# yürüyüşün ilk 0,3 sn'sinde gövde hızlı döner (oyuncuya dönük durandan gidiş yönüne "ay yürüyüşü" yapmasın)
+ 			var turn := 10.0 if has_meta("gaze_walk_t") and GameState.play_time - float(get_meta("gaze_walk_t")) < 0.3 else 4.0
+ 			rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * turn, 0.0, 1.0))
++	if _gd44 != null and is_instance_valid(_gd44) and _gd44.don44:
++		var kd := get_process_delta_time()
++		rig.update(maxf(delta - kd, 0.0), talking or chatting, _busy)
++		if not _busy and not has_meta("yigilma"):
++			_body.rotation.z = sin(_t * 1.1) * 0.02
++		delta = kd
+ 	rig.update(delta, talking or chatting, _busy)
+ 
+ 
+diff --git a/scripts/npc/soldier.gd b/scripts/npc/soldier.gd
+index f15e14289..ee1b7b0ad 100644
+--- a/scripts/npc/soldier.gd
++++ b/scripts/npc/soldier.gd
+@@ -299,14 +299,20 @@ func _cekis_birak() -> void:
+ 		_head.rotation = Vector3.ZERO
+ 
+ 
++var _gd44: Node = null      # GDeri (kurulunca yazar)
++
+ func _process(delta: float) -> void:
+ 	_t += delta
+ 	if _cekis and (pose != "haul" or rope.size() < 2):
+ 		_cekis_birak()
+ 	if not _tools.is_empty() and rig and rig.activity != _tool_act:
+ 		drop_tools()          # iş değişti: alet kalkar
+-	if GameState.autotest:
++	if GameState.autotest and delta > 0.0:
+ 		Unclip.walk_audit(self)
++	if _gd44 != null and is_instance_valid(_gd44):
++		delta = _gd44.adim44(delta, talking or pose != "stand")      # HIZ 44: ekran dışındaki ve uzaktaki kişi seyrek işlenir
++		if delta < 0.0:
++			return
+ 	Unclip.rest_settle(self, _rest, delta)
+ 	if _mouth:
+ 		_mouth.scale.y = 0.22 * (1.0 + (LipSync.mouth(_t, delta) * 2.8 if talking else 0.0))
+@@ -413,6 +419,12 @@ func _process(delta: float) -> void:
+ 				to = Stage.gaze_dir(self, rig.activity if rig else "", talking, to, mv, delta)      # iş/yürüyüş sürerken gövde işine döner
+ 				if to.length() > 0.1:
+ 					rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 4.0, 0.0, 1.0))
++			if _gd44 != null and is_instance_valid(_gd44) and _gd44.don44:
++				var kd := get_process_delta_time()
++				rig.update(maxf(delta - kd, 0.0), talking, false)
++				if not has_meta("yigilma"):
++					_body.rotation.z = sin(_t * 1.1) * 0.03
++				delta = kd
+ 			rig.update(delta, talking, false)
+ 	# İş pozlarında da (halat, kürek, kova) el ve ayak bilekleri; kumaş
+ 	if rig and pose != "" and pose != "stand":
+-- 
+2.43.0
+

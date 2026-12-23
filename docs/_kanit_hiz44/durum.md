@@ -1,4 +1,68 @@
-# HIZ 44 durum: SÜRÜYOR
+# HIZ 44 durum: DURDU (23 Aralık 19:40 UTC, `DUR.md`). `DEVAM.md` görününce sürer; önce dalı çek
+
+## Nerede kaldık
+Karakter kodunun 353/355 sıcak işlevi, GDScript kaynağından üretilen C++ ile çalışıyor (`tools/hiz/`). Kitaplık yoksa ya da tutmuyorsa eski
+yol aynen çalışır. Son kod kaydı `deae15691`; Windows kitaplığı ondan üretildi (`win/`).
+
+| hedef | durum |
+|---|---|
+| yakın kişi ≤ 1/4 | `g_deri` aktarımı 0,21-0,26 kat (0,14-0,21 ms/kişi), kişinin bütün süresi 0,26-0,30 kat. `5f63230e6` ile, paylaşımlı Linux'ta. **Son kaydın süresi ve gerçek Windows ölçülmedi** |
+| uzak / ekran dışı ≤ 1/20 | **tutmadı**, dalda değil: ekran dışı 1/12-1/15 (`097a3a8b2` hâli; düzeltilmiş hâli ölçülmedi). Yarım (`yarim/uzak_kisi/`) |
+| en kötü kare ≤ 2× ortanca | **tutmadı** (`takilma.md`); kurulumu bölme işi yarım (`yarim/kurulum_butcesi/`) |
+| görüntü aynı | tuttu: 158 model × bütün hareketler bit aynı, Windows 1100/1100 bit aynı, resim 33/33 kare 0 fark |
+| 26 ve 13:city betik ≤ 5 ms (paketli) | **ölçülmedi** |
+| sınama listesi, yerel ve kitaplıksız | bir önceki kayıtta (`5f63230e6`) ikisi de 10/10. **Son ağaçta tamamlanmadı:** yerel yolda 43o ve 13:city PASS, 26 ile klip_dongu DUR yüzünden yarıda kesildi, kalan altısı ve kitaplıksız liste hiç koşmadı |
+
+**ALINABİLİR 5f63230e6** (dalın tamamı; liste iki yolda 10/10, eşdeğerlik bit aynı). `deae15691` eşdeğerlik kapısını geçti ama sınama listesi yarım.
+
+## Sıradaki üç adım
+1. **Son ağacı doğrula, sonra ölç.** Araçlar: `araclar/OKU.md` (betiklerin başındaki `S=` yolunu değiştir).
+   ```
+   python3 tools/hiz/cevir.py --api $CPP/gdextension/extension_api.json --sabit sabit.json --cikti uretim --ayrinti
+   python3 tools/hiz/derle.py --platform linux   --godotcpp $CPP --uretim uretim --cikti kit.so
+   python3 tools/hiz/derle.py --platform windows --godotcpp $CPP --uretim uretim --cikti kit.dll
+   GDERI_HIZ_KIT=kit.so J=2 araclar/liste.sh yerel .      # sonra GDERI_HIZ_KIT'siz bir kez daha
+   KIT=kit.so araclar/oran.sh "yuru konus dur" 16 200      # yük 2'nin altındayken
+   ```
+   (`sabit.json`: `araclar/sabit.sh`. Hepsini tek seferde yapan `tools/hiz/yayin.sh ./godot` yazıldı ama **uçtan uca hiç koşulmadı**.)
+2. **`wip/birlesik44`'ü al** (son alınan `db56218cd`; sonrasında `g_deri.gd` ve `g_deri_kumas.gd` değişti) → yeniden çevir, derle,
+   `kapi158.sh` ile 158 model kapısı, `win/` altındaki DLL'i yenile. Betik değişince eski DLL "bayat" yazar ve GDScript yoluna düşer.
+3. **`GOZ_HIZ_4.md` sırası:** `HIZ_IS_LISTESI.md` A1-A12, sonra çeviriciyi Person dışına genişlet, sonra iş parçacıkları. Hiçbirine başlanmadı.
+   Öncesinde `yarim/` altındaki iki iş (aşağıda).
+
+## Yarım işler (etkin değil; yama dosyası olarak duruyor)
+**`yarim/kurulum_butcesi/`** (5 yama, taban `5f63230e6`; bugünkü ağaca `git am` ile temiz uygulanıyor). Ordugâh, mahalle dokusu ve yakın halk
+kurulumu karelere bölünüyor. **Birleştirmeye hazır değil.**
+- 23 (kare 9-480/560, yük 5-10, sayılar gürültülü; koşu boyları farklı): >150 ms kare 19 ve 16 → 2, en kötü kare 336 ve 273 → 178 ms
+- **Ama başlık kartı kalktıktan sonra kötüleşiyor:** >50 ms kare 11 ve 24 → 45, en kötüsü 73 ve 114 → 157 ms. Kurulum 177 → 339 kareye uzuyor
+- 31o (birer koşu, eskinin yükü bilinmiyor; son yamadan önceki kod): >150 ms kare 22 → 6. Kalanlar: 392 `Unclip.mesh_floor_y` ilk dizinleme ~380 ms,
+  332 22 kişilik `GDeri._kur` ~800 ms, 27 `_doku_al` 216 ms
+- Sınanan: PARSECHECK, `ordu_esit` (326 öğe), `doku_esit` (128 hücre) aynı. **Koşulmayan:** son kodla bütün bölümler, karma kıyası, 26, avlu duvarı
+  ve yakın halk eşdeğerliği, aynı kodla iki koşunun aynılığı
+- Sıradaki: bölüm testleri → karma kıyası → 23'ü yük 2'nin altında üçer kez (`arac/oyn.sh`, `arac/say.py 193 560 …`). Kart sonrası yine kötüyse
+  `ordugah_yonetici.gd` `ORTULU_US` payı büyüsün
+
+**`yarim/uzak_kisi/`** (3 yama, taban `941a3d990`; bugünkü ağaçta `g_deri.gd` **çakışıyor**: `git checkout 941a3d990 && git am …`, sonra birleştir).
+Ekran dışındaki kişi seyrek işlenir, `GDERI_UZAK0=1` eski yol. **Birleştirmeye hazır değil.**
+- **AÇIK KUSUR:** kamera kesmesinden 4 kare sonra yürüyen kişi tek karede 429 mm atlıyor (eskide 29 mm), ekranda görünür. Nedeni bilinmiyor; ilk iş bu
+- Ekrana giriş karesinde poz eskisinden yürüyende ortalama 320, en çok 681 mm ayrı (pikseli hesaplanmadı)
+- 26'daki "el eşyadan ayrılıyor": bir neden izle kanıtlandı (kalkan kaldırılışı ekran dışında hep baştan başlıyordu), ikincisi çıkarım. Eski yol da
+  1 ve 2 satır veriyor. **Düzeltilmiş kodla 26 hiç koşulmadı**
+- Ekranda görünen uzak kişi artık yalnız ≤ 6 pikselde seyrek (60 m ve ötesi 2488/2488 örnek bit aynı); 60 m'deki 197 → 90 µs kazancı büyük olasılıkla
+  gitti, yeniden ölçülmedi. "Evreyi eskiyle aynı tut" denemesi tutmadı (`arac/ayni_evre_denemesi.diff.txt`)
+- Koşulmayan: PARSECHECK, el_esya, klip_dongu, ayak_kayma, bütün bölümler, karma kıyası, süre
+- Sıradaki: `arac/dok.sh t_yuru_e GDERI_UZAK0=1 sen=yuru n=8 kare=700 kam=tur`, aynısı `A=1` ile, `arac/surek.py` ile kıyas; sonra 26 iki koşu
+
+## Bilinen kusurlar ve tuzaklar
+- Kitaplıklı ve kitaplıksız oyun farklı rasgele evreden başlar (nesne kimliği). Kıyasta iki yola da `GDERI_HIZ_KIT` ver, eskisine ek `GDERI_HIZ0=1`.
+- Windows ile Linux birbirine bit aynı değil (87 mm'ye kadar); yerel kod yokken de böyle. Neden aranmadı.
+- `user://gderi_ag` önbelleği `g_deri.gd`'nin md5'ine bağlı: soğuk koşuyu soğukla, ısınmışı ısınmışla kıyasla.
+- `941a3d990`'ın hız kazancı gösterilemedi (gürültü içinde); sonucu bit aynı.
+- Paketleme: B seçildi, `release.yml`'e dokunulmadı (`YAYIN_ONERISI.md`). Defender, gerçek Windows, macOS denenmedi.
+- Kör puan tablosu: bu ekipte yok (çıktı aynılığı ölçülüyor, görüntü puanlanmıyor).
+
+---
+
 
 UTC saat · ne yapıldı · önce/sonra süre · eşdeğerlik ölçüsü · kalan
 
@@ -49,4 +113,4 @@ UTC saat · ne yapıldı · önce/sonra süre · eşdeğerlik ölçüsü · kala
   - Süre (`5f63230e6`, 16 yakın kişi, iki yol aynı anda, 2 tekrar, yük ~2-3): kare içinde `g_deri` aktarımı yürüyen 0,67 → 0,14-0,15 ms/kişi (0,21-0,22), konuşan 0,78-0,80 → 0,18-0,21 (0,23-0,26), duran 0,63 → 0,16 (0,25, tek ölçüm); kişinin bütün işlemci süresi 0,26-0,30 kat. Son kaydın süresi **henüz ölçülmedi** (makine dolu)
   - Yeni DLL `win/` altında: 7.712.256 bayt, sha256 `ce6af182…3a97b`
 - 19:30 · **paketleme kararı: B** (kitaplık paketin içinde, ilk açılışta `user://hiz/<özet>/`). Tartı, denenen bozulma hâlleri ve `release.yml` önerisi: `YAYIN_ONERISI.md`. A (motorun içinde) sonuna kadar denenmedi; Defender ve gerçek Windows denenemedi
-- 19:30 · **ekran dışı ve uzak kişi: hazır değil** (`097a3a8b2`, dalda yok). Ekran dışı 635 → 46 µs (1/15), 60 m 197 → 90 µs, gizli 11 µs. Ama 26'da el denetimi 1 yerine 3 ve 5 satır verdi, 60 m'de yürüyenin adım evresi kayıyor. Neden aranıyor
+- 19:30 · **ekran dışı ve uzak kişi: hazır değil** (`097a3a8b2`, dalda yok). Ekran dışı 635 → 46 µs (1/15), 60 m 197 → 90 µs, gizli 11 µs. Ama 26'da el denetimi 1 yerine 3 ve 5 satır verdi, 60 m'de yürüyenin adım evresi kayıyor. Son durum yukarıda

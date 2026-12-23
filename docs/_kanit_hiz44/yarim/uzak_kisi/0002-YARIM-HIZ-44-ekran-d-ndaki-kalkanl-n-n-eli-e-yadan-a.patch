@@ -1,0 +1,142 @@
+From 8f6e9de4338037f8b40f0ec217313199b5b43b5f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:31:42 +0000
+Subject: [PATCH 2/3] =?UTF-8?q?YARIM=20HIZ=2044:=20ekran=20d=C4=B1=C5=9F?=
+ =?UTF-8?q?=C4=B1ndaki=20kalkanl=C4=B1n=C4=B1n=20eli=20e=C5=9Fyadan=20ayr?=
+ =?UTF-8?q?=C4=B1lmas=C4=B1n?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+GDeri'nin işlemesi ve iskelete aktarım ekran dışında hep aynı karede (_akt44); kalkan kaldırılışı seyrek
+aktarımda "yarıda kesilmiş" sayılıp baştan başlamıyor; ekran dışında bir saniyelik yol ışınlanma sayılmıyor.
+Deneme sahnesinde (12 kalkanlı, 1300 kare) en büyük ayrılma 0,772 m -> 0,088 m (eski yol 0,163), siperde
+9-90 kare süren ayrılma yok.
+KOŞULMADI: bölüm 26 (yeni hâliyle), parse_check, el_esya, klip_dongu, ayak_kayma, öbür bölümler, karma eşdeğerliği.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RAjzxMxrhwgddYd5pNhAWo
+---
+ scripts/npc/g_deri.gd | 49 ++++++++++++++++++++++++++++++-------------
+ 1 file changed, 35 insertions(+), 14 deletions(-)
+
+diff --git a/scripts/npc/g_deri.gd b/scripts/npc/g_deri.gd
+index e828330b0..96d6d4ba2 100644
+--- a/scripts/npc/g_deri.gd
++++ b/scripts/npc/g_deri.gd
+@@ -678,7 +678,9 @@ func _kare_no() -> int:
+ ## 22 m'den uzakta ise iskelet 3-10 karede bir yenilendiği hâlde bebeği (Person._process, Rig.update) her karede hesaplanıyordu.
+ ## Şimdi kişinin bütün işlemesi iskeletin yenilendiği kareye toplanır, atlanan karelerin süresi birikip o karede verilir:
+ ##   uzak ama görünen: aralık eskisi gibi (_seyrek 3/6/10): çizilen karelerin sayısı ve anı değişmez;
+-##   ekran dışı ya da gizli: saniyede üç kez (_gk_n karede bir, kişiler karelere dağıtılmış); iskelete aktarım saniyede bir.
++##   ekran dışı ya da gizli: bebeği saniyede üç kez (_gk_n karede bir, kişiler karelere dağıtılmış), GDeri'si ve iskeleti saniyede
++##   bir (_akt44). İkisi hep aynı karede: klip ilerleyip aktarım atlanınca iskelette ham klip pozu kalıyor, o anda başlayan kol
++##   karışımı (_el_hedef_karis: kalkan inerken) elin yerini oradan alıyordu; el kalkandan ve mızraktan 3 kare 45-77 cm ayrıydı.
+ ##   uzak görünende (_seyrek 6 ve üstü; bir piksel PIKSEL44'ten büyük: _cu44) yerinde duranın leğeni ve bacakları son çözülen
+ ##   pozda kalır (ayak kilidi yeniden çözülmez; boşta klibinin leğen salınımı 1-2 cm, pikselin altında), ön kolun burulma payı
+ ##   dağıtılmaz. Yürüyende ayak kilidi eskisi gibi. Dürbünle yaklaşınca piksel küçülür, hepsi geri gelir.
+@@ -716,7 +718,7 @@ var _isle_k := -1
+ var _dis44 := false      # ekran dışı ya da gizli (uzak değil)
+ var _tam44 := false
+ var _cu44 := false
+-var _sdt_t44 := 0
++var _akt44 := true      # bu işleme iskelete de aktarılır
+ var _zor44 := false
+ var _gor44 := true
+ var _gor44b := true
+@@ -815,10 +817,13 @@ func adim44(delta: float, mesgul: bool) -> float:
+ 	_tam44 = _dis44 or _zor44
+ 	don44 = _dis44 and _gor44
+ 	_dis44 = false
+-	_sdt_en44 = _atla_n + 1 + _sdt_t44
+-	_sdt_t44 = 0
+-	_atla_n = 0
+-	_isle_dt = _dt44
++	_akt44 = not _tam44 or _zor44 or _gor44 or (Engine.get_process_frames() / _gk_n + _sira44) % 3 == 0
++	_atla_n += 1
++	if _akt44:
++		_sdt_en44 = _atla_n
++		_atla_n = 0
++	var bebek := _dt44
++	_isle_dt += _dt44
+ 	_dt44 = 0.0
+ 	_isle_k = Engine.get_process_frames()
+ 	if _uzak44 and _hazir and is_inside_tree():
+@@ -833,7 +838,7 @@ func adim44(delta: float, mesgul: bool) -> float:
+ 			# kare kare iç içe; seyreltilince el saptan 7-21 cm ayrılıyordu (26, GDERIAUDIT tur=el)
+ 			for c in kisi.get_children():
+ 				_isik44 = _isik44 or (c != self and c.get_script() != null and not c is Node3D)
+-	return _isle_dt
++	return bebek
+ 
+ 
+ ## Atlanan (ya da ekran dışında sayılıp aktarılmayacak) kişi çizimden hemen önce görünür mü: kamera bu karede kesmiş, kişi açılmış olabilir
+@@ -888,11 +893,25 @@ func _yetis44() -> void:
+ 	_zor44 = false
+ 
+ 
++## Bebeği bu karede işlenmiş, iskelete aktarılmayacaktı: kamera kesti, GDeri birikmiş süreyle yetişir
++func _iskelet_yetis44() -> void:
++	_akt44 = true
++	_sdt_en44 = _atla_n
++	_atla_n = 0
++	_seyrek_t = 0.0
++	_isle_k = Engine.get_process_frames()
++	_process(0.0)
++
++
+ func _process(delta: float) -> void:
+ 	if _atla44:
+ 		return
++	if not _akt44:
++		_pr_kare = Engine.get_process_frames()
++		return
+ 	if _isle_k == Engine.get_process_frames():
+ 		delta = _isle_dt
++		_isle_dt = 0.0
+ 	var pk := Engine.get_process_frames()
+ 	if _pr_kare >= 0:
+ 		_durak_k += maxi(pk - _pr_kare - 1, 0)
+@@ -2303,14 +2322,16 @@ static func _tum() -> void:
+ 	for g in _hepsi:
+ 		if is_instance_valid(g):
+ 			if g._atla44 or g._tam44:
+-				if is_instance_valid(g.kisi) and g._gorundu44():      # duraklatmada da (fotoğraf kipi): yoksa ham klip pozunda kalırdı
++				if g._tam44 and g._akt44 and not g._atla44:
++					pass      # ekran dışında birikenin aktarıldığı kare
++				elif is_instance_valid(g.kisi) and g._gorundu44():      # duraklatmada da (fotoğraf kipi)
+ 					if g._atla44:
+ 						g._yetis44()
++					else:
++						g._iskelet_yetis44()
+ 					g._isledi = true
+-				elif g._atla44 or (_gk_f / _gk_n + g._sira44) % 3 != 0:
+-					if not g._atla44:
+-						g._sdt_t44 = g._sdt_en44      # görülmeyenin iskeleti saniyede bir; birikeni sonraki aktarım alır
+-					elif AyakDenet.kayma_acik():
++				else:
++					if AyakDenet.kayma_acik():
+ 						AyakDenet.gderi(g, g.get_process_delta_time())
+ 					g._isledi = false
+ 					continue
+@@ -17336,7 +17357,7 @@ func _kalkan_yerlestir() -> void:
+ 		# G38: ön koldaki kalkan başın üstüne kayarak kalkar (BattleExtras.kalkan_kaldir); eller kalkanla gider
+ 		var kf := _kare_no()
+ 		var kg := kf - int(n.get_meta("kalkan_f", kf))
+-		if not n.has_meta("kalkan_x0") or kg > KALKAN_ARA:
++		if not n.has_meta("kalkan_x0") or kg > KALKAN_ARA + _sdt_en44 - 1:      # HIZ 44: ekran dışında iki hesabın arası 60 kareye çıkar
+ 			# Yeni kaldırış ya da yarıda kesilmiş (siper bitti, kişi gizlendi): kalkanın şimdiki yerinden
+ 			n.set_meta("kalkan_x0", gx.affine_inverse() * n.global_transform)
+ 			n.set_meta("kalkan_t", 0.0)
+@@ -17813,7 +17834,7 @@ func _hiz34(dt: float) -> void:
+ 		_vel34 = _ey_v
+ 	elif _lp34 != Vector3.INF and dt > 0.0:
+ 		var d := Vector3(p.x - _lp34.x, 0.0, p.z - _lp34.z)
+-		if d.length() < 2.0:
++		if d.length() < (maxf(2.0, dt * 8.0) if _tam44 else 2.0):      # HIZ 44: ekran dışında bir saniyelik yol ışınlanma değil
+ 			_vel34 = _vel34.lerp(d / dt, clampf(dt / 0.08, 0.0, 1.0))
+ 		else:
+ 			_vel34 = Vector3.ZERO
+-- 
+2.43.0
+
