@@ -29,7 +29,7 @@ PAKET = {
     "p4": {"aile": "ist3d", "haric": [], "haric_on": ["ev31_"]},
     "p5": {"aile": "ist3d", "haric": [], "yalniz": r"esya_(araba|bez|cali|cuval|kup|sepet|ot|tas|tahta|teker|kiris|cakil)_"},
     "p15": {"aile": "ist3d", "haric": []},
-    "p16": {"aile": "ist3d", "haric": []},
+    "p16": {"aile": "ist3d", "haric": ["zz_pano"], "haric_on": ["zz_"]},
 }
 
 IMPORT = """[remap]

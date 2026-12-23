@@ -1293,7 +1293,7 @@ func _oge_kur(host: Node3D, o: Dictionary, lod: int) -> void:
 				t.position = Vector3(sin(i * 2.4 + tohum) * (2.0 + i * 1.3), 0, cos(i * 2.4 + tohum) * (2.0 + i * 1.3))
 				host.add_child(t)
 				var mi := MeshInstance3D.new()
-				mi.mesh = IstBitki.tree_mesh(String(AVLU_AGAC[(tohum + i) % AVLU_AGAC.size()]), lod)
+				mi.mesh = IstBitki.tree_mesh(_semt_agac(String(AVLU_AGAC[(tohum + i) % AVLU_AGAC.size()]), (o["c"] as Vector2) + Vector2(t.position.x, t.position.z)), lod)
 				t.add_child(mi)
 		"mumcu":
 			Ayrinti.build("tezgah", host, 1.0, lod)
