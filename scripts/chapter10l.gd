@@ -129,6 +129,8 @@ func _build() -> void:
 	dragan.rotation.y = PI
 	dragan.look_target = player
 	add_child(dragan)
+	if _lk:
+		_lk.durus(dragan, "lamp")
 	_lamp = OmniLight3D.new()
 	_lamp.light_color = Color("ffb060")
 	_lamp.light_energy = 1.6
@@ -152,6 +154,8 @@ func _build() -> void:
 		"apron": Color("3a3028"), "skin": Color("e8b894")})
 	grant.set_meta("spk", "SPK_GRANT")
 	grant.position = ch + Vector3(0, 0, -1.2)
+	if _lk:
+		_lk.durus(grant, "rod")
 	add_child(grant)
 	for sx in [-1.4, 1.4]:
 		var d := Person.new({"coat": Color("7a6a58"), "pants": Color("3a3028"), "hat": "helm", "mustache": true, "skin": Color("d9a07a")})

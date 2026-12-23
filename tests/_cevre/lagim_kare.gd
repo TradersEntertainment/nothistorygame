@@ -8,6 +8,7 @@ const GOZ := 1.62
 var out := "/tmp/lagim_kare"
 var yalniz: PackedStringArray = []
 var ek := false
+var liste := false             # liste=1: kadrajdaki ağların dökümü (ad, üçgen)
 var kam: Camera3D
 var bol: Node3D
 
@@ -20,6 +21,8 @@ func _ready() -> void:
 			yalniz = a.trim_prefix("yalniz=").split(",", false)
 		elif a == "ek=1":
 			ek = true
+		elif a == "liste=1":
+			liste = true
 	DirAccess.make_dir_recursive_absolute(out)
 	get_window().size = Vector2i(1600, 900)
 	get_viewport().scaling_3d_scale = 0.2
@@ -93,8 +96,39 @@ func _kare(ad: String, p: Vector3, b: Vector3, kok := Vector3.ZERO) -> void:
 	var im := get_viewport().get_texture().get_image()
 	im.convert(Image.FORMAT_RGB8)
 	im.save_png("%s/%s.png" % [out, ad])
+	if liste:
+		_dok(ad)
 	print("KARE %s sn=%.0f cizim=%d ucgen=%d nesne=%d" % [ad, Time.get_ticks_msec() * 0.001, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
 		RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)])
+
+
+func _dok(ad: String) -> void:
+	var say := {}
+	for n: GeometryInstance3D in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		if not n.is_visible_in_tree():
+			continue
+		var kutu := n.global_transform * n.get_aabb()
+		var ic := true
+		for d: Plane in kam.get_frustum():
+			if d.distance_to(kutu.get_support(-d.normal)) > 0.0:
+				ic = false
+				break
+		if not ic:
+			continue
+		var u := 0
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+			for i in (n as MeshInstance3D).mesh.get_surface_count():
+				var m := (n as MeshInstance3D).mesh
+				if m is ArrayMesh:
+					var ix := (m as ArrayMesh).surface_get_array_index_len(i)
+					u += (ix if ix > 0 else (m as ArrayMesh).surface_get_array_len(i)) / 3
+		var y := str(bol.get_path_to(n)) if bol.is_ancestor_of(n) else str(n.get_path())
+		say[y] = u
+	var l := say.keys()
+	l.sort_custom(func(a, b): return say[a] > say[b])
+	print("LISTE ", ad, " ", l.size())
+	for y: String in l.slice(0, 60):
+		print("  ", say[y], " ", y)
 
 
 # ---------------------------------------------------------------- 10L
@@ -117,15 +151,15 @@ func _on_l() -> void:
 	bol.dragan.rotation.y = PI * 0.86
 	bol._candle = 9.0
 	bol.player.global_position = Vector3(0, 0.1, -1.0)
-	if bol.has_method("_yuz_guncelle"):
-		bol._yuz_guncelle(0)
 	await _kare("tunel", Vector3(0, GOZ, -1.0), Vector3(0, 1.2, -9.0))
 	bol.dragan.position.z += 0.9
 	bol.player.global_position = Vector3(0, 0.1, bol._face.position.z + 0.2 + 1.6)
 	await _kare("yuz", Vector3(0, GOZ, bol._face.position.z + 0.2 + 1.6), Vector3(0, 1.15, bol._face.position.z))
-	if bol.has_method("_yuz_guncelle"):
-		bol._yuz_guncelle(2)
+	bol._unsupported = 2
+	if _bu("catlak"):
+		await _bekle(40)
 	await _kare("catlak", Vector3(0, GOZ, bol._face.position.z + 0.2 + 1.9), Vector3(0.1, 1.5, bol._face.position.z))
+	bol._unsupported = 0
 	for i in 2:
 		bol._add_segment(bol._progress + 1, false)
 		bol._progress += 1

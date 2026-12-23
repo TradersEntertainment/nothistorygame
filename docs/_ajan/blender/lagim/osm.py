@@ -118,7 +118,7 @@ def fici(A, t, tohum, H=0.56, R0=0.175, M=None, acik=False, ton=0.42):
         P = np.array(P)+np.array([0, 1, 0])*(v*H)[:, None, None]; U = np.stack(np.meshgrid(v*H/BOY["kalas"][0]+r.random(), np.linspace(0, 0.10, 6)/BOY["kalas"][1]+r.random(), indexing='ij'), -1); F = izgara(7, 6); Pf = P.reshape(-1, 3); fn = np.cross(Pf[F[:, 1]]-Pf[F[:, 0]], Pf[F[:, 2]]-Pf[F[:, 0]]).sum(0); B.ekle(Pf, F if fn@e > 0 else F[:, ::-1], U, "kalas", np.clip(ton+r.uniform(-0.07, 0.07), 0, 1), 0.05, 0.12+0.18*r.random(), ad="fici")
         for j, sg in ((0, -1), (-1, 1)): q = P[j]; F2 = np.array([(0, 1, 5), (1, 4, 5), (1, 2, 4), (2, 3, 4)]); fn = np.cross(q[F2[1][1]]-q[F2[1][0]], q[F2[1][2]]-q[F2[1][0]]); B.ekle(q, F2 if fn[1]*sg > 0 else F2[:, ::-1], np.full((6, 2), 0.375)+0.05*np.arange(6)[:, None]/6, "atlas", 0.6, ad="fici")
     for q, vv in enumerate((0.045, 0.105, 0.29, 0.71, 0.895, 0.955)):          # yarma söğüt çember: yassı, kenarı ezik
-        w = (0.023+0.004*r.random())*H/0.56*0.5; r1, r2 = np.interp(vv-w/H, v, rad), np.interp(vv+w/H, v, rad); torna(B, [(r1-0.002, vv*H-w), (r1+0.0075, vv*H-w+0.002), (max(r1, r2)+0.0100, vv*H), (r2+0.0075, vv*H+w-0.002), (r2-0.002, vv*H+w)], "kalas", tohum+q, k=26, ton=0.16+r.uniform(-0.05, 0.08), kir=0.25, boz=0.004)
+        w = (0.023+0.004*r.random())*H/0.56*0.5; r1, r2 = np.interp(vv-w/H, v, rad), np.interp(vv+w/H, v, rad); torna(B, [(r1-0.002, vv*H-w), (r1+0.0075, vv*H-w+0.002), (max(r1, r2)+0.0100, vv*H), (r2+0.0075, vv*H+w-0.002), (r2-0.002, vv*H+w)], "demir" if q in (0, 2, 3, 5) else "kalas", tohum+q, k=26, ton=0.62 if q in (0, 2, 3, 5) else 0.16+r.uniform(-0.05, 0.08), kir=0.12, boz=0.004)
     y = H-0.030
     if acik: C = Ag(); torna(C, [(R0*0.96, y-0.02), (R0*0.7, y-0.012), (R0*0.35, y+0.018), (0.0005, y+0.030)], "kil", tohum, k=18, ton=0.5, boz=0.05); B.ag(hucre(C, "barut"))
     else:
@@ -191,7 +191,7 @@ def sorgu():
     tas_sac(A, r, lambda: (r.choice([-1, 1])*r.uniform(2.5, 3.1), r.uniform(-3, 3), 0.02), 30, 0.03, 0.16, 2140, tugla=0.35); tas_sac(A, r, lambda: (r.uniform(-2.6, 2.6), r.uniform(-2.8, 2.6), 0.004), 24, 0.015, 0.055, 2141, tugla=0.3)
     return A
 @parca("sorgu")
-def _so(ad, orn): return kapanma(sorgu().dizi(), [], 0.6, orn)
+def _so(ad, orn): return kapanma(sorgu().dizi(), [K_.PARCA[k](k, 1) for k in ("sorgu_masa", "sorgu_sol", "sorgu_sag", "sorgu_direk", "mangal")], 0.6, orn)
 
 
 @parca("sorgu_direk")

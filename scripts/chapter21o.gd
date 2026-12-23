@@ -144,6 +144,8 @@ func _kisiler() -> void:
 		"hair": Color("4a3a2a"), "apron": Color("4a3a2a"), "skin": Color("c89070")})
 	dragan.set_meta("spk", "SPK_MINER")
 	add_child(dragan)
+	if _lk:
+		_lk.durus(dragan, "lamp")
 	dragan.look_target = player
 	digger = Person.new({"coat": Color("7a6a58"), "pants": Color("3a3028"), "hat": "none", "mustache": true, "apron": Color("4a3a2a"), "skin": Color("d9a07a")})
 	digger.set_meta("no_talk", true)

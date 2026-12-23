@@ -76,11 +76,13 @@ def yaz(o, ad, renk, H, puruz, guc=1.0, ko=None, ek_k=None):
 
 
 # ------------------------------------------------------------------ toprak
-def cakil(H, a, tohum, adet, rmin, rmax, by, renkler, gom=0.45, ust=0.55):
+def cakil(H, a, tohum, adet, rmin, rmax, by, renkler, gom=0.45, ust=0.55, yog=None):
     """toprağa gömülü çakıl: yassı, köşesi yuvarlak; H'ye eklenir, renkler karışır. Döner: H, renk, maske"""
     r = np.random.default_rng(tohum); px = by/N; M = np.zeros_like(H)
     for _ in range(adet):
-        rr = rmin+(rmax-rmin)*r.random()**2.6; cx, cy = r.random(2)*N; el = r.uniform(0.62, 1.0); t = r.uniform(0, np.pi)
+        rr = rmin+(rmax-rmin)*r.random()**2.6; cx, cy = r.random(2)*N
+        while yog is not None and yog[int(cy) % N, int(cx) % N] < r.random(): cx, cy = r.random(2)*N
+        el = r.uniform(0.62, 1.0); t = r.uniform(0, np.pi)
         w = int(rr/px*1.5)+2; ys, xs = np.mgrid[-w:w+1, -w:w+1].astype(np.float32); u = (xs*np.cos(t)+ys*np.sin(t))*px/rr; v = (-xs*np.sin(t)+ys*np.cos(t))*px/rr/el
         ac = np.arctan2(v, u); kn = 1+0.11*np.cos(ac*3+r.uniform(0, 6))+0.07*np.cos(ac*5+r.uniform(0, 6)); q = np.hypot(u, v)/kn
         tepe = np.sqrt(np.clip(1-np.clip(q, 0, 1)**2.6, 0, 1))
@@ -93,38 +95,33 @@ def cakil(H, a, tohum, adet, rmin, rmax, by, renkler, gom=0.45, ust=0.55):
 
 
 def kazi(o):
-    """kazma izli killi toprak: üst üste binen, uzun oluklu vuruşlar; sırtları kuru ve açık, dipleri nemli"""
+    """kazmanın yassı ağzıyla yontulmuş killi toprak: geniş, sığ, üst üste binen kesik yüzler; araları kırık sırt, yer yer ufalanmış"""
     ad = "kazi"; by = BOY[ad][0]; px = by/N; r = np.random.default_rng(11)
-    H = gur(1, 1, 5, 1.0)*0.007+gur(2, 5, 24, 1.2)*0.0030; yas = np.zeros_like(H)
-    # kazmanın yassı ağzıyla koparılmış sığ çanaklar: aralarında keskin ama kırık sırt (çanakların alt zarfı; basamak oluşmaz)
-    rk = np.random.default_rng(44); B = np.full_like(H, 1.0); b1, b2 = gur(42, 3, 40, 1.1)*0.011, gur(43, 3, 40, 1.1)*0.011; yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)*px
-    gx, gy = np.meshgrid(np.arange(8), np.arange(6))
-    for qx, qy in zip(((gx+rk.random(gx.shape))/8).ravel(), ((gy+rk.random(gx.shape))/6).ravel()):
-        t = rk.uniform(0.8, 1.3)*(1 if rk.random() < 0.8 else -1); dx = (xx+b1-qx*by+by/2) % by-by/2; dy = (yy+b2-qy*by+by/2) % by-by/2
-        u = dx*np.cos(t)+dy*np.sin(t); v = -dx*np.sin(t)+dy*np.cos(t); B = np.minimum(B, rk.uniform(0, 0.012)+0.42*(u*np.where(u > 0, 1.0, 0.6))**2+rk.uniform(1.0, 1.9)*v*v)
-    H += (B-B.mean())*1.0
-    y1, y2, y3 = gur(45, 14, 90, 0.9), gur(46, 14, 90, 0.9), gur(47, 30, 220, 0.6); vur = []
-    for i in range(26):             # kazmacı durduğu yerden yan yana iner: öbek içinde yön, boy ve ara benzer, öbekler birbirini keser
-        t0 = (1 if r.random() < 0.78 else -1)*r.uniform(0.75, 1.35); L0 = 0.10+0.20*r.random()**1.2; W0 = r.uniform(0.024, 0.042); c0 = r.random(2)*N; m = r.integers(2, 7); ara = W0*r.uniform(1.1, 2.6)
-        for j in range(m): ot = (j-(m-1)/2)*ara+r.normal(0, 0.35*W0); k_ = r.normal(0, 0.28*L0); vur.append((L0*r.uniform(0.55, 1.3), W0*r.uniform(0.75, 1.25), r.uniform(0.008, 0.020), t0+r.normal(0, 0.13), c0[0]+(-np.sin(t0)*ot+np.cos(t0)*k_)/px, c0[1]+(np.cos(t0)*ot+np.sin(t0)*k_)/px))
-    for L, W, D, t, cx, cy in vur:
-        w = int(L/px*0.66)+3; ys, xs = np.mgrid[-w:w+1, -w:w+1].astype(np.float32); iy = (np.arange(-w, w+1)+int(cy)) % N; ix = (np.arange(-w, w+1)+int(cx)) % N; g = np.ix_(iy, ix)
-        u = (xs*np.cos(t)+ys*np.sin(t))*px/L+0.5+0.020*y1[g]; v = (-xs*np.sin(t)+ys*np.cos(t))*px/W+0.07*y2[g]+0.035*y3[g]+0.5*(u-0.5)**2*r.normal(0, 1.2)
-        en = (0.42+0.75*np.clip(u, 0, 1)**0.8)*ss(0.0, 0.05, u)                                  # sivri giriş, sona doğru açılan ağız
-        ku = 1-np.abs(v)/np.maximum(en*0.5, 1e-3); der = ss(0.0, 0.10, u)*np.clip(1-u, 0, 1)**0.7; ic = (ku > 0) & (u > 0) & (u < 1)
+    H = gur(1, 1, 5, 1.0)*0.0075+gur(2, 5, 24, 1.2)*0.0034; yas = np.zeros_like(H); no_ = np.zeros_like(H)
+    y1, y2, y3 = gur(45, 10, 70, 1.0), gur(46, 10, 70, 1.0), gur(47, 30, 220, 0.7); yon = gur(41, 1, 3, 1.0)
+    K = 13; gx, gy = np.meshgrid(np.arange(K), np.arange(K)); ck = np.stack([((gx+r.random(gx.shape))/K).ravel(), ((gy+r.random(gx.shape))/K).ravel()], -1)*N; ck = ck[r.permutation(len(ck))]
+    for cx, cy in ck:
+        el = 1 if yon[int(cy) % N, int(cx) % N] > -0.55 else -1; t = el*(1.12+r.normal(0, 0.17)); L, W, D = r.uniform(0.15, 0.33), r.uniform(0.055, 0.105), r.uniform(0.0065, 0.0135)
+        w = int(L/px*0.72)+3; ys, xs = np.mgrid[-w:w+1, -w:w+1].astype(np.float32); iy = (np.arange(-w, w+1)+int(cy)) % N; ix = (np.arange(-w, w+1)+int(cx)) % N; g = np.ix_(iy, ix)
+        u = (xs*np.cos(t)+ys*np.sin(t))*px/L+0.5+0.045*y1[g]+0.012*y3[g]; v = (-xs*np.sin(t)+ys*np.cos(t))*px/W+0.10*y2[g]+0.030*y3[g]+r.normal(0, 0.5)*(u-0.5)**2
+        ic = (u > 0) & (u < 1) & (np.abs(v) < 0.5)
         if not ic.any(): continue
-        t0 = np.percentile(H[g][ic], 60); yv = t0-D*np.clip(ku*1.7, 0, 1)**0.9*der; yv += 0.0009*np.sin(v*22+r.uniform(0, 6))*np.clip(ku, 0, 1)      # ucun çizdiği ince yivler
-        y0 = H[g]; kes = ic & (yv < y0); H[g] = np.where(kes, yv, y0); yas[g] = np.where(kes, 0.55*yas[g]+np.clip(ku*1.6, 0, 1)*0.6*der, yas[g])
-        kop = ss(0.92, 1.0, u)*ss(1.16, 1.02, u)*(np.abs(v) < 0.62)*D*0.30; H[g] += np.where(kes, 0, kop*(0.5+0.5*np.clip(y3[g]+0.5, 0, 1.5)))      # ucunda kalkıp kalan parça
-    H = bul(H, 0.8); kir = gur(3, 40, 300, 0.9); H += kir*0.00080+gur(4, 90, 260, 0.6)*0.00022*ss(-0.5, 1.0, gur(48, 2, 9, 1.0))
-    top = gur(5, 1, 6, 1.0); f1, f2, no = vor(6, 58, bukum=(gur(7, 6, 40, 1.)*0.004, gur(8, 6, 40, 1.)*0.004)); ufak = np.random.default_rng(9).random(58*58)[no]; kes = ss(0.012, 0.004, f1)*(ufak > 0.72)*ss(0.0, 1.0, top+0.6); H += kes*0.0035      # ufalanmış topaklar
+        # taban düzlemi yerel eğimden; ağız düz (yassı), kenarda dik döner; giriş keskin, çıkış yükselir
+        t0 = np.percentile(H[g][ic], 62); prof = 1-np.abs(v*2)**3.2; der = ss(0.0, 0.16, u)*(1-0.85*ss(0.45, 1.0, u)); yv = t0-D*np.clip(prof, 0, 1)*der+0.0016*v*r.normal(0, 1)+0.0010*y2[g]
+        y0 = H[g]; kes = ic & (yv < y0); H[g] = np.where(kes, yv, y0); yas[g] = np.where(kes, np.clip(prof, 0, 1)*der, yas[g]); no_[g] = np.where(kes, r.random(), no_[g])
+        kop = ss(0.90, 1.0, u)*ss(1.15, 1.02, u)*(np.abs(v) < 0.55)*D*0.22; H[g] += np.where(kes, 0, kop*np.clip(0.5+0.6*y3[g], 0, 1.4))
+    # ufalanma: yüzlerin yarıya yakını dökülmüş, sırtlar kemirilmiş
+    dok = ss(0.30, 1.3, gur(48, 2, 9, 1.0)+0.35*y1); H = H*(1-0.55*dok)+bul(H, 0.020/px)*0.55*dok
+    H = bul(H, 0.9); kir = gur(3, 40, 300, 0.9); H += kir*0.00075+gur(49, 14, 60, 0.9)*0.0011*(0.35+0.65*dok)+gur(4, 90, 260, 0.6)*0.00022
+    f1, f2, no = vor(6, 58, bukum=(gur(7, 6, 40, 1.)*0.004, gur(8, 6, 40, 1.)*0.004)); ufak = np.random.default_rng(9).random(58*58)[no]; kes = ss(0.012, 0.004, f1)*(ufak > 0.70)*dok; H += kes*0.0032      # ufalanmış topaklar
     a = np.empty((N, N, 3), np.float32); a[:] = hx("7d5f45")
-    k1 = kuytu(H, ad, ((0.012, 0.006), (0.035, 0.014))); sirt = np.clip((H-bul(H, 0.018/px))/0.006, 0, 1)
+    k1 = kuytu(H, ad, ((0.012, 0.006), (0.035, 0.014))); sirt = np.clip((H-bul(H, 0.018/px))/0.005, 0, 1)
     a = kar(ss(-0.2, 1.6, gur(12, 1, 4, 1.0))*0.55, a, hx("8f6f4b")); a = kar(ss(0.1, 1.7, gur(13, 1, 5, 1.1))*0.55, a, hx("6a5548"))          # damar: sarı kil, gri marn
-    a = kar(yas*0.30, a, hx("5d432f")); a = kar(sirt*0.22, a, hx("a08767")); a = a*(0.62+0.38*k1[..., None])
+    a = a*(0.93+0.14*no_)[..., None]; a = kar(yas*(1-dok)*0.22, a, hx("6a4e39")); a = kar(sirt*0.26, a, hx("a08767")); a = a*(0.72+0.28*k1[..., None])
     a = kar(ss(0.3, 2.2, gur(14, 20, 200, 0.6))*0.25, a, hx("a88c6c")); a = kar(ss(0.5, 2.4, gur(15, 30, 260, 0.6))*0.40, a, hx("4a3424")); a = kar(kes*0.35, a, hx("967757"))
-    H, a, m = cakil(H, a, 16, 120, 0.005, 0.021, by, ["b3a48a", "9c8f7a", "867565", "a8745a", "c0b296"])
-    p = 0.93-0.20*yas*ss(-0.5, 1.2, gur(17, 1, 8, 1.0))-0.08*m
+    yog = ss(0.35, 1.5, gur(18, 1, 6, 1.0))*0.95+0.05          # çakıl damar damar toplanır
+    H, a, m = cakil(H, a, 16, 78, 0.004, 0.019, by, ["9a8a70", "8a7c66", "786a5b", "8f6350", "a4957b"], yog=yog)
+    p = 0.93-0.14*yas*(1-dok)*ss(-0.5, 1.2, gur(17, 1, 8, 1.0))-0.08*m
     yaz(o, ad, np.clip(a, 0, 1), H, p, 1.0)
 
 

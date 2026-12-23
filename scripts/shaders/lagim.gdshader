@@ -9,7 +9,10 @@ uniform sampler2DArray renk : source_color, filter_linear_mipmap_anisotropic, re
 uniform sampler2DArray nrk : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform vec4 lmb[8];              // sekme kaynağı: dünya yeri, w: güç
 uniform vec4 lmr[8];              // rengi (doğrusal), w: yayılma yarıçapı
+uniform float lmh[8];            // mum dibindeki dar hale (0: hale yok)
 uniform int lmn = 0;
+uniform vec4 ayak[8];             // yakındaki kişilerin bastığı yer, w: yarıçap (temas gölgesi)
+uniform int ayakn = 0;
 uniform float yuz_z = -1000.0;    // kazı yüzünün düzlemi: köşesi koyulur
 uniform float catlak = 0.0;       // 0..1 tavan çatlağı (desteksiz kazı)
 uniform vec4 catlak_yer = vec4(0.0, 2.4, 0.0, 1.0);
@@ -60,6 +63,7 @@ void fragment() {
 		q = mix(q0, q1, m);
 	} else {
 		c = texture(renk, vec3(uv, v_kat));
+		if (v_kat > 3.5 && v_kat < 4.5) c.rgb = mix(c.rgb, textureLod(renk, vec3(uv, 4.0), 5.0).rgb, 0.38);      // damar karşıtlığı: çizgi çizgi okunmasın
 		q = texture(nrk, vec3(uv, min(v_kat, 6.0)));      // demir, bez, kil, atlas ortak kabartma
 		if (v_kat > 5.5) q.b = v_kat < 6.5 ? 0.46 : q.b;
 		if (v_kat > 6.5 && v_kat < 7.5) q.rg = mix(vec2(0.5), q.rg, 0.4);
@@ -105,7 +109,7 @@ void fragment() {
 		vec3 t = (dx * uy.y - dy * ux.y) * sg, b = (dy * ux.x - dx * uy.x) * sg;
 		t = normalize(t - nn * dot(t, nn) + 1e-9);
 		b = normalize(b - nn * dot(b, nn) + 1e-9);
-		vec2 e = (q.rg * 2.0 - 1.0) * mix(1.0, 0.05, su) * (toprak ? 0.88 : 1.10);
+		vec2 e = (q.rg * 2.0 - 1.0) * mix(1.0, 0.05, su) * (toprak ? 0.92 : 0.92);
 		nn = normalize(nn * sqrt(max(1.0 - dot(e, e), 0.05)) + t * e.x - b * e.y);
 	}
 	NORMAL = nn;
@@ -130,17 +134,28 @@ void fragment() {
 		a = mix(a, vec3(0.012, 0.010, 0.009) * (0.6 + 0.8 * q.a), yanik);
 		r = mix(r, 0.55, yanik);
 	}
+	// kişinin ayağı yere basar: dar ve koyu temas, çevresinde yumuşak
+	float tms = 1.0;
+	for (int i = 0; i < ayakn; i++) {
+		vec3 d = v_p - ayak[i].xyz;
+		float u = dot(d.xz, d.xz) / (ayak[i].w * ayak[i].w);
+		tms *= 1.0 - (0.62 * exp(-u * 1.6) + 0.22 * exp(-u * 0.28)) * smoothstep(0.22, 0.05, abs(d.y));
+	}
+	ko *= tms;
 	float kk = ko * mix(1.0, q.a, 0.75);
 	a = a * (1.0 - is_t0.w) + is_t0.w * 0.8;
 	ALBEDO = cik(a);
 	vec3 nw = normalize((INV_VIEW_MATRIX * vec4(nn, 0.0)).xyz);
 	// ortam + lambaların tünelde sektirdiği ışık
 	vec3 e = mix(is_alt.rgb, is_ust.rgb, is_dik(nw.y, 0.0));
+	bool mumlu = v_kat > 8.5 && uv.x > 0.5 && uv.x < 0.75 && uv.y > 0.25 && uv.y < 0.5;
 	for (int i = 0; i < lmn; i++) {
 		vec3 d = lmb[i].xyz - v_p;
-		float u = dot(d, d) / (lmr[i].w * lmr[i].w), yn = dot(nw, d) / (sqrt(dot(d, d)) + 0.25);
-		e += lmr[i].rgb * (lmb[i].w * (0.72 + 0.28 * yn) / ((1.0 + u) * sqrt(1.0 + u)));
-		if (lmr[i].w < 1.55) e += lmr[i].rgb * (lmb[i].w * 7.0 * exp(-dot(d, d) * 9.0) * max(yn, 0.0));      // mumun dibi: duvarda dar, sıcak hale
+		float d2 = dot(d, d), u = d2 / (lmr[i].w * lmr[i].w), yn = dot(nw, d) / (sqrt(d2) + 0.25);
+		// yakın sekme + odayı dolaşıp gelen, yönü silinmiş uzun kuyruk (ışığa sırtını dönen direk kapkara kalmaz)
+		float g = lmb[i].w * ((0.72 + 0.28 * yn) / ((1.0 + u) * sqrt(1.0 + u)) + (0.50 + 0.40 * max(yn, 0.0)) / (1.0 + 0.24 * d2));
+		g += lmh[i] * (exp(-d2 * 9.0) * max(yn, 0.0) + (mumlu ? 2.2 * exp(-d2 * 260.0) : 0.0));      // duvarda dar, sıcak hale; mumun gövdesi içinden ışır
+		e += lmr[i].rgb * g;
 	}
 	e *= kk;
 	IRRADIANCE = vec4(e, 1.0);
@@ -149,7 +164,7 @@ void fragment() {
 	RADIANCE = vec4(vec3(0.004), 1.0);
 	EMISSION = cik(ey);
 	is_l = a * e + ey;
-	isg_m = vec4(mix(1.0, ko, 0.55), r, mix(0.030, 0.045, is_), is_sispay(length(VERTEX)));
+	isg_m = vec4(mix(1.0, ko, 0.55) * mix(1.0, tms, 0.5), r, mix(0.030, 0.045, is_), is_sispay(length(VERTEX)));
 	METALLIC = 0.0;
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.1;

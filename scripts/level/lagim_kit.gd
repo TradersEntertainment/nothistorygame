@@ -12,15 +12,20 @@ const YOL := "res://assets/models/g/lagim3/%s.res"
 const RENK := "res://assets/textures/lagim/lagim_renk.webp"
 const NRK := "res://assets/textures/lagim/lagim_nrk.webp"
 const GOLGE := preload("res://scripts/shaders/lagim.gdshader")
+const ALEV := preload("res://scripts/shaders/lagim_alev.gdshader")
 const KUCUK := Vector3(0.957, 0.917, 1.25)      # 21/21o kesiti (2,2 × 2,2; dilim 2,5 m)
 const DILIM := ["dilim_a", "dilim_c", "dilim_b", "dilim_e", "dilim_d"]
 const SICAK := Color("ffb468")
 const ENCOK := 8
 const TOPRAK := 1 << 15        # takımın ağları ayrı ışık katmanında: kişilere vuran dolgu duvarı yıkamaz
+const GOLGELI := 1 << 14       # takımdan yalnız bunlar mum gölgesi düşürür (sofra, masa): gölge geçişi bütün odayı yeniden çizmez
+const KISILER := 0xFFFFF ^ (TOPRAK | GOLGELI)
 
 static var _mal: ShaderMaterial
 static var _yanik_mal: ShaderMaterial
 static var _aglar := {}
+static var _alev_mal: ShaderMaterial
+static var _alev_ag: QuadMesh
 
 var oran := 1.0                 # mum göstergesi: 1 dolu, 0 bitti
 var lambalar: Array = []        # {n: Node3D (alev), isik: OmniLight3D ya da null, guc, sekme, faz, mumlu}
@@ -105,9 +110,28 @@ static func destek(ust: Node3D, i: int, z: float, yeni: bool, kucuk := false) ->
 
 # ------------------------------------------------------------------ mumlar
 
-## Alevi (Flame), ışığı ve sekmesi olan mum. guc: OmniLight gücü (0: yalnız alev ve sekme) · sekme: kilden dönen pay
-func mum_ekle(ust: Node3D, alev: Vector3, guc := 1.0, menzil := 5.0, sekme := 0.05, golge := false, boy := 0.055, mumlu := true, isik_kay := Vector3.ZERO) -> Dictionary:
-	var f := Flame.add(ust, alev, boy * 0.46, boy)
+## Mum alevi: tek çizim (alev ve parıltısı). boy: alevin boyu, yer: fitilin dibi
+static func alev(ust: Node3D, yer: Vector3, boy: float) -> MeshInstance3D:
+	if _alev_mal == null:
+		_alev_mal = ShaderMaterial.new()
+		_alev_mal.shader = ALEV
+		_alev_ag = QuadMesh.new()
+	var m := MeshInstance3D.new()
+	m.name = "Alev"
+	m.mesh = _alev_ag
+	m.material_override = _alev_mal
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.position = yer
+	m.scale = Vector3.ONE * boy
+	m.extra_cull_margin = 0.25
+	m.set_meta("flame", true)
+	ust.add_child(m)
+	return m
+
+
+## Alevi, ışığı ve sekmesi olan mum. guc: OmniLight gücü (0: yalnız alev ve sekme) · sekme: kilden dönen pay
+func mum_ekle(ust: Node3D, yer: Vector3, guc := 1.0, menzil := 5.0, sekme := 0.05, golge := false, boy := 0.055, mumlu := true, isik_kay := Vector3.ZERO) -> Dictionary:
+	var f := alev(ust, yer, boy)
 	var l: OmniLight3D = null
 	if guc > 0.0:
 		l = OmniLight3D.new()
@@ -117,13 +141,13 @@ func mum_ekle(ust: Node3D, alev: Vector3, guc := 1.0, menzil := 5.0, sekme := 0.
 		l.light_specular = 0.6
 		l.set_meta("is_menzil", menzil)        # isik.gd içeride menzili büyütmesin: mum havuzu dar kalır, ek geçiş az parçaya düşer
 		l.shadow_enabled = golge
-		l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID      # altı yerine iki geçiş
+		l.shadow_caster_mask = GOLGELI
 		l.shadow_bias = 0.03
 		l.shadow_normal_bias = 1.0
 		l.shadow_blur = 1.6
-		l.position = alev + Vector3(0, boy * 0.6, 0) + isik_kay
+		l.position = yer + Vector3(0, boy * 0.6, 0) + isik_kay
 		ust.add_child(l)
-	var d := {"n": f if f is Node3D else ust, "yer": alev, "ust": ust, "isik": l, "guc": guc, "sekme": sekme, "faz": lambalar.size() * 2.37, "mumlu": mumlu, "yari": 1.5}
+	var d := {"n": f, "yer": yer, "ust": ust, "isik": l, "guc": guc, "sekme": sekme, "faz": lambalar.size() * 2.37, "mumlu": mumlu, "yari": 1.5, "hale": 0.42}
 	lambalar.append(d)
 	return d
 
@@ -136,7 +160,7 @@ func kisi_isigi(ust: Node3D, yer: Vector3, guc: float, menzil: float, renk := SI
 	l.omni_range = menzil
 	l.omni_attenuation = 1.1
 	l.light_specular = 0.5
-	l.light_cull_mask = 0xFFFFF ^ TOPRAK
+	l.light_cull_mask = KISILER
 	l.set_meta("is_menzil", menzil)
 	l.position = yer
 	ust.add_child(l)
@@ -147,9 +171,27 @@ func kisi_isigi(ust: Node3D, yer: Vector3, guc: float, menzil: float, renk := SI
 func nobetci(p: Node3D, sx: float) -> void:
 	p.rotation.y -= sx * 0.42
 	if sx > 0.0:
-		p.set_activity("arms_folded")
+		p.equip("shield", Color("7a2a24"))
 	else:
 		p.equip("spear")
+
+
+## Boşta duran adamın eli dolu olsun: Dragan kandil, Grant ölçü değneği tutar. Kandilin ışığı küçük ve dar
+func durus(p: Node3D, tur: String) -> void:
+	p.equip(tur)
+	if tur != "lamp":
+		return
+	for f: Node3D in p.find_children("Flame", "Node3D", true, false):
+		f.visible = false          # yuvarlak alev yerine kitin mum alevi
+		alev(f.get_parent(), f.position + Vector3(0, -0.004, 0), 0.05)
+	for l: OmniLight3D in p.find_children("*", "OmniLight3D", true, false):
+		l.light_color = SICAK
+		l.light_energy = 0.22
+		l.omni_range = 2.8
+		l.omni_attenuation = 1.1
+		l.position += Vector3(0, 0.15, 0.16)
+		l.set_meta("is_menzil", 2.8)
+		l.shadow_enabled = false
 
 
 func mum_sil(d: Dictionary) -> void:
@@ -194,27 +236,51 @@ func _process(dt: float) -> void:
 		var p: Vector3 = (d["ust"] as Node3D).to_global(d["yer"]) + Vector3(0, 0.03, 0)
 		if d["isik"] != null:
 			(d["isik"] as OmniLight3D).light_energy = d["guc"] * k
-		l.append([kp.distance_squared_to(p), p, d["sekme"] * k, d.get("renk", SICAK), d["yari"]])
+		l.append([kp.distance_squared_to(p), p, d["sekme"] * k, d.get("renk", SICAK), d["yari"], d["hale"] * k])
 	if not el.is_empty():
-		l.append([0.0, el["yer"], el["guc"], SICAK, 1.8])
+		l.append([0.0, el["yer"], el["guc"], SICAK, 1.8, 0.0])
 	for g: Dictionary in gun:
-		l.append([kp.distance_squared_to(g["yer"]), g["yer"], g["guc"], g["renk"], g["yari"]])
+		l.append([kp.distance_squared_to(g["yer"]), g["yer"], g["guc"], g["renk"], g["yari"], 0.0])
 	l.sort_custom(func(a, b): return a[0] < b[0])
 	var pb := PackedVector4Array()
 	var rb := PackedVector4Array()
 	pb.resize(ENCOK)
 	rb.resize(ENCOK)
+	var hb := PackedFloat32Array()
+	hb.resize(ENCOK)
 	for i in mini(l.size(), ENCOK):
 		var a: Array = l[i]
 		var c := (a[3] as Color).srgb_to_linear()
 		pb[i] = Vector4(a[1].x, a[1].y, a[1].z, a[2])
 		rb[i] = Vector4(c.r, c.g, c.b, a[4])
+		hb[i] = a[5]
+	var ay := _ayaklar(kp)
+	var ayn := ay.size()
+	ay.resize(ENCOK)
 	for m: ShaderMaterial in [malzeme(), _yanik_mal]:
 		if m == null:
 			continue
 		m.set_shader_parameter("lmb", pb)
 		m.set_shader_parameter("lmr", rb)
+		m.set_shader_parameter("lmh", hb)
+		m.set_shader_parameter("ayak", ay)
+		m.set_shader_parameter("ayakn", ayn)
 		m.set_shader_parameter("lmn", mini(l.size(), ENCOK))
+
+
+## Kameraya en yakın sekiz kişinin bastığı yer (zemindeki temas gölgesi)
+func _ayaklar(kp: Vector3) -> PackedVector4Array:
+	var o := PackedVector4Array()
+	var l: Array = []
+	for c in get_parent().get_children():
+		if c is Person and (c as Person).visible:
+			var u := kp.distance_squared_to((c as Person).global_position)
+			if u < 196.0:
+				l.append([u, (c as Person).global_position])
+	l.sort_custom(func(a, b): return a[0] < b[0])
+	for i in mini(l.size(), ENCOK):
+		o.append(Vector4(l[i][1].x, l[i][1].y, l[i][1].z, 0.24))
+	return o
 
 
 # ------------------------------------------------------------------ 10L (Tolga'nın lağımı)
@@ -231,7 +297,7 @@ func yuz_kur(ust: Node3D, kucuk := false) -> Dictionary:
 	var y := Vector3(-1.10, 1.36, 0.66)
 	koy(ust, "mum_kil", y)
 	kisi_isigi(ust, y + Vector3(0.20, 0.25, 0.25), 0.30, 3.6)
-	return mum_ekle(ust, y + Vector3(0.075, 0.125, 0.0), 0.24, 3.2, 0.0035, true, 0.055, true, Vector3(0.10, 0.02, 0.10))
+	return mum_ekle(ust, y + Vector3(0.075, 0.125, 0.0), 0.24, 3.2, 0.0035, false, 0.055, true, Vector3(0.10, 0.02, 0.10))
 
 
 ## Destek; çift sıradakilerin dikmesinde mumluk (sol, sağ diye değişir). Mum çerçeveyle birlikte kalkar
@@ -240,8 +306,8 @@ func destek_kur(ust: Node3D, i: int, z: float, yeni: bool, kucuk := false) -> No
 	if i % 2 == 0 and i > 0 and i < mumsuz:
 		var sx := -1.0 if (i / 2) % 2 == 0 else 1.0
 		koy(d, "mum_civi", Vector3(sx * 0.955, 1.62, 0.02), Vector3.ONE, Vector3(0, -sx * PI * 0.5, 0))
-		mum_ekle(d, Vector3(sx * 0.85, 1.762, 0.02), 0.72, 4.8, 0.046, false, 0.055, true, Vector3(-sx * 0.22, 0.0, 0.10))
-		kisi_isigi(d, Vector3(sx * 0.62, 1.86, 0.1), 0.42, 5.0)
+		mum_ekle(d, Vector3(sx * 0.85, 1.762, 0.02), 0.76, 4.8, 0.046, false, 0.055, true, Vector3(-sx * 0.22, 0.0, 0.10))
+		kisi_isigi(d, Vector3(sx * 0.62, 1.86, 0.1), 0.56, 5.0)
 	return d
 
 
@@ -252,8 +318,8 @@ func on_l_guncelle(b: Node3D) -> void:
 	for i in _yuzler.size():
 		(_yuzler[i] as Node3D).visible = i == b._progress % 2
 	el = {"yer": b._lamp.global_position, "guc": 0.055 * b._lamp.light_energy}
-	b._lamp.light_cull_mask = 0xFFFFF ^ TOPRAK
-	b._lamp.light_energy *= 0.22
+	b._lamp.light_cull_mask = KISILER
+	b._lamp.light_energy *= 0.10 if b.player.global_position.z > -0.5 or not f.visible else 0.20      # kuyuda gün ışığı egemen
 	_catlak_k = move_toward(_catlak_k, clampf(b._unsupported * 0.5, 0.0, 1.0), get_process_delta_time() * 0.9)
 	catlak(_catlak_k, f.global_position.z + 1.9 + b._unsupported * 0.6, 1.5 + b._unsupported * 1.0)
 
@@ -347,8 +413,8 @@ func kuyu_kur(ust: Node3D) -> void:
 	_gok(ust, Vector3(0, 8.5, 1.4))
 	_gun_isigi(ust, Vector3(-1.05, 7.2, 1.95), Vector3(0.62, 0.0, 0.55), 11.0, 15.0)
 	huzme(ust, Vector3(-0.62, 5.4, 1.70), Vector3(0.62, 0.0, 0.55), Vector2(0.42, 0.62), Color("a8c8f4"), 0.55, 110, 0.8)
-	gun.append({"yer": Vector3(0.45, 0.5, 0.8), "guc": 0.12, "renk": Color("b4ccf0"), "yari": 2.5})
-	gun.append({"yer": Vector3(0.0, 4.4, 1.4), "guc": 0.16, "renk": Color("bcd2f0"), "yari": 1.6})
+	gun.append({"yer": Vector3(0.45, 0.5, 0.8), "guc": 0.065, "renk": Color("a4c2f0"), "yari": 2.5})
+	gun.append({"yer": Vector3(0.0, 4.4, 1.4), "guc": 0.085, "renk": Color("a8c6f0"), "yari": 1.6})
 
 
 ## Tünel havası: sis incelir (yüzün ışığı uzaktan seçilsin), kapkara yerine koyu soğuk kahve
@@ -370,7 +436,7 @@ func _asma(ust: Node3D, yer: Vector3, guc: float, menzil: float, sekme: float, g
 		if i == 0:
 			mum_ekle(ust, p, guc, menzil, sekme, golge, 0.045, false, Vector3(-cos(a) * 0.14, -0.16, -sin(a) * 0.14))
 		else:
-			Flame.add(ust, p, 0.020, 0.042)
+			alev(ust, p, 0.042)
 
 
 ## Yağ kandili: kök tablanın üstü; don: burnun yönü
@@ -384,11 +450,13 @@ func karsi_kur(ust: Node3D, ch: Vector3) -> void:
 	_karsi.position = ch
 	ust.add_child(_karsi)
 	koy(_karsi, "karsi", Vector3.ZERO, Vector3.ONE, Vector3.ZERO, false)
-	koy(_karsi, "karsi_esya")
-	_asma(_karsi, Vector3(-0.42, 2.53, 0.18), 0.62, 5.0, 0.016, true)
+	koy(_karsi, "karsi_esya").layers = TOPRAK | GOLGELI
+	_asma(_karsi, Vector3(-0.42, 2.53, 0.18), 0.90, 5.2, 0.024, true)
 	var m := Vector3(-1.62, 0.742, 0.02)
-	kandil_koy(_karsi, m + Vector3(0.12, 0, -0.17).rotated(Vector3.UP, deg_to_rad(58)), 2.2, 0.42, 3.4, 0.012)
-	kisi_isigi(_karsi, Vector3(-1.0, 1.75, 0.55), 0.50, 4.4)
+	kandil_koy(_karsi, m + Vector3(0.12, 0, -0.17).rotated(Vector3.UP, deg_to_rad(58)), 2.2, 0.42, 3.4, 0.022)
+	kisi_isigi(_karsi, Vector3(-1.62, 1.22, -0.35), 0.62, 3.6)       # masadaki kandil: soldan ve alttan
+	kisi_isigi(_karsi, Vector3(-0.42, 2.30, -0.55), 0.34, 3.4)       # tepedeki asma kandil
+	mum_ekle(_karsi, Vector3(0.42, 1.30, -3.02), 0.0, 1.0, 0.020, false, 0.045, false)["n"].visible = false      # arka geçitte görünmeyen ışık: kapı ağzı kapkara kalmaz
 	kandil_koy(_karsi, Vector3(1.98, 1.695, -0.62), 2.6, 0.20, 2.6, 0.007)
 	_karsi.visible = false
 
@@ -401,7 +469,7 @@ func sofra_kur(ust: Node3D, yer: Vector3) -> void:
 	for d: Dictionary in lambalar:        # aynı anda tek gölgeli lamba (her biri bütün odayı bir kez daha çizdirir)
 		if d["isik"] != null:
 			(d["isik"] as OmniLight3D).shadow_enabled = false
-	koy(ust, "sofra", yer)
+	koy(ust, "sofra", yer).layers = TOPRAK | GOLGELI
 	mum_ekle(ust, yer + Vector3(0, 0.162, -0.05), 0.30, 2.6, 0.008, true, 0.05, false)
 
 
@@ -456,8 +524,8 @@ func osm_kur(ust: Node3D) -> void:
 	# Kuyu ağzından eğik inen soğuk gün ışığı: Paşa'nın yüzünün önüne düşer; duvardaki mum yüzü sıcak yandan açar
 	_gun_isigi(ust, Vector3(0.75, 7.0, 0.55), Vector3(-0.55, 0.6, 2.75), 4.6, 15.0)
 	huzme(ust, Vector3(0.52, 5.2, 0.85), Vector3(-0.60, 0.0, 2.85), Vector2(0.40, 0.60), Color("a8c8f4"), 0.30, 100, 0.8)
-	gun.append({"yer": Vector3(-0.4, 0.5, 2.6), "guc": 0.045, "renk": Color("b4ccf0"), "yari": 1.8})
-	gun.append({"yer": Vector3(0.0, 4.2, 1.9), "guc": 0.09, "renk": Color("bcd2f0"), "yari": 1.6})
+	gun.append({"yer": Vector3(-0.4, 0.5, 2.6), "guc": 0.030, "renk": Color("a4c2f0"), "yari": 1.8})
+	gun.append({"yer": Vector3(0.0, 4.2, 1.9), "guc": 0.045, "renk": Color("a8c6f0"), "yari": 1.6})
 	var d := OmniLight3D.new()           # tahtalardan dönen soğuk ışık (yüzler okunsun)
 	d.light_color = Color("b4ccf0")
 	d.light_energy = 0.12
@@ -466,7 +534,9 @@ func osm_kur(ust: Node3D) -> void:
 	d.set_meta("is_menzil", 3.2)
 	d.position = Vector3(0.35, 1.9, 1.7)
 	ust.add_child(d)
-	duvar_mumu(ust, -1.0, 1.42, 2.12, 0.26, 3.2, 0.006)
+	kisi_isigi(ust, Vector3(-0.78, 1.72, 2.27), 0.36, 5.2)
+	koy(ust, "mum_civi", Vector3(-1.10, 1.40, 2.12), Vector3.ONE, Vector3(0, PI * 0.5, 0))      # tahta kaplamada kil topağı değil, çakılmış demir
+	mum_ekle(ust, Vector3(-0.995, 1.542, 2.12), 0.26, 3.2, 0.006, false, 0.055, false, Vector3(0.24, 0.05, 0.05))
 
 
 func osm_dilim(ust: Node3D, i: int, seg: float, mumlu: bool) -> void:
@@ -533,7 +603,7 @@ func karsi_guncelle(b: Node3D) -> void:
 	if b._candle_light:
 		el = {"yer": b._candle_light.global_position, "guc": 0.016 * b._candle_light.light_energy}
 		b._candle_light.light_energy *= 0.55
-		b._candle_light.light_cull_mask = 0xFFFFF ^ TOPRAK
+		b._candle_light.light_cull_mask = KISILER
 	else:
 		el = {}
 
@@ -576,13 +646,13 @@ func sorgu_kur(ust: Node3D, kok: Vector3) -> Array[Node3D]:
 	ust.add_child(k)
 	koy(k, "sorgu", Vector3.ZERO, Vector3.ONE, Vector3.ZERO, false)
 	for ad in ["sorgu_direk", "sorgu_masa", "sorgu_sol", "sorgu_sag"]:
-		koy(k, ad)
+		koy(k, ad).layers = TOPRAK | GOLGELI
 	kandil_koy(k, Vector3(1.78, 0.822, 0.22), 2.4, 1.25, 6.4, 0.042, true)
 	var ml: Dictionary = lambalar[-1]
 	(ml["isik"] as OmniLight3D).position += Vector3(-0.22, 0.46, -0.05)
 	(ml["isik"] as OmniLight3D).light_color = Color("ffcb96")
 	ml["renk"] = Color("ffcfa0")
-	kisi_isigi(k, Vector3(0.55, 1.55, -0.15), 0.55, 3.4, Color("ffcb96"))      # masanın mumu esirin yüzünde
+	kisi_isigi(k, Vector3(0.55, 1.55, -0.15), 0.36, 3.4, Color("ffcb96"))      # masanın mumu esirin yüzünde
 	# Tavandaki demir ızgaralı havalandırma: sol önde soğuk ışık, su kâselerinin üstüne iner
 	var gk := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -609,6 +679,7 @@ func sorgu_kur(ust: Node3D, kok: Vector3) -> Array[Node3D]:
 	huzme(k, Vector3(-2.27, 2.58, 1.10), Vector3(-2.08, 0.0, 0.60), Vector2(0.34, 0.52), Color("a8c4ee"), 0.22, 46, 0.6)
 	gun.append({"yer": kok + Vector3(-2.1, 0.5, 0.65), "guc": 0.060, "renk": Color("a9c2ea"), "yari": 1.7})
 	kisi_isigi(k, Vector3(-2.2, 2.1, 1.0), 0.40, 3.6, Color("a9c2ea"))
+	kisi_isigi(k, Vector3(0.55, 1.9, 3.1), 0.20, 4.2, Color("e8c8a4"))      # ön duvardan dönen yumuşak dolgu: sırtın kumaşı okunur
 	var mg := Vector3(-2.30, 0, -0.72)
 	koy(k, "mangal", mg)
 	var kz := koy(k, "koz", mg, Vector3.ONE, Vector3.ZERO, false)

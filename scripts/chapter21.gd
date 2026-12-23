@@ -620,6 +620,7 @@ func _build_capture_room() -> void:
 		Lagim.kati(self, Vector3(1.6, 0.08, 0.9), c + Vector3(1.6, 0.78, 0.4))
 		Lagim.kati(self, Vector3(0.45, 0.45, 0.45), c + Vector3(-0.6, 0.225, -0.95))
 		_ropes = _lk.sorgu_kur(self, c)
+		_lk.durus(grant, "rod")
 	else:
 		_sorgu_eski(c)
 	for i in 2:

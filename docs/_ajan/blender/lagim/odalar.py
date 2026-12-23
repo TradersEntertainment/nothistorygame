@@ -81,7 +81,7 @@ def tavan(A, x0, x1, z0, z1, y, adim, tohum, der=0.06):
 # ------------------------------------------------------------------ 10L karşı oda. Kök oda merkezi (0; 0; −15,6). Tünel ağzı z +1,6
 def karsi():
     r = R(801); A = Ag(); X, ZA, ZO, H = 2.36, -2.33, 1.62, 2.66
-    zemin(A, -2.5, 2.5, -2.5, 1.66, 0.15, 802, su=[(1.15, 0.35, 0.42, 0.28), (-0.55, -0.75, 0.30, 0.22)], yuk=lambda a, b, h: h*ss(1.62, 1.3, b)-0.010*np.exp(-(a/0.32)**2)*ss(1.3, 1.62, b)+0.09*np.exp(-(np.abs(a)-2.42)**2/0.015)+0.07*np.exp(-(b+2.42)**2/0.015))
+    zemin(A, -2.5, 2.5, -2.5, 1.66, 0.105, 802, su=[(1.15, 0.35, 0.42, 0.28), (-0.55, -0.75, 0.30, 0.22)], yuk=lambda a, b, h: h*ss(1.62, 1.3, b)-0.010*np.exp(-(a/0.32)**2)*ss(1.3, 1.62, b)+0.09*np.exp(-(np.abs(a)-2.42)**2/0.015)+0.07*np.exp(-(b+2.42)**2/0.015))
     # sol duvar toprak; sağ ve arka duvar surun temeli
     toprak_duvar(A, (-X, ZO), (-X, ZA), 0, 2.8, 0.14, 803, kose=0.06)
     sira = [("t", 0.40), ("t", 0.33), ("t", 0.30)]+[("g", 0.075)]*4+[("t", 0.31), ("t", 0.27)]+[("g", 0.075)]*4+[("t", 0.30), ("t", 0.3), ("t", 0.3)]
@@ -122,12 +122,12 @@ def karsi():
 
 
 @parca("karsi")
-def _ka(ad, orn): return kapanma(karsi().dizi(), [], 0.6, orn)
+def _ka(ad, orn): return kapanma(karsi().dizi(), [esya_().dizi()], 0.6, orn)      # eşyanın dibi zeminde kararır
 
 
 def su_kase(A, t, r0, tohum, ton=0.45):
     """dinleme kâsesi: ağzına dek su dolu geniş toprak kap"""
-    B = Ag(); h = r0*0.46; torna(B, [(0.0005, 0), (r0*0.42, 0), (r0*0.44, 0.006), (r0*0.72, h*0.42), (r0*0.95, h*0.86), (r0*1.02, h), (r0*1.0, h+0.008), (r0*0.93, h+0.004), (r0*0.88, h*0.80)], "kil", tohum, k=22, ton=ton, boz=0.015); a = np.linspace(0, 2*np.pi, 23); hal = np.linspace(0, 1, 6)[:, None]; P = np.stack([hal*r0*0.925*np.cos(a), 0*hal+h*0.88+0.0022*np.sin(hal*26)*(1-hal)+0*a, hal*r0*0.925*np.sin(a)], -1); levha(B, P, None, 2.0, 1, 0.35, 1.0, ters=True, uv=np.stack([P[..., 0], P[..., 2]], -1)); A.ag(B, don((0, 1, 0), tohum*77), t); return A
+    B = Ag(); h = r0*0.62; torna(B, [(0.0005, 0), (r0*0.48, 0), (r0*0.50, 0.008), (r0*0.80, h*0.42), (r0*0.97, h*0.80), (r0*1.03, h), (r0*1.0, h+0.009), (r0*0.92, h+0.004), (r0*0.86, h*0.66), (r0*0.80, h*0.52)], "kil", tohum, k=22, ton=ton, boz=0.015); a = np.linspace(0, 2*np.pi, 23); hal = np.linspace(0, 1, 6)[:, None]; P = np.stack([hal*r0*0.862*np.cos(a), 0*hal+h*0.66+0.0022*np.sin(hal*26)*(1-hal)+0*a, hal*r0*0.862*np.sin(a)], -1); levha(B, P, None, "kil", 1, 0.62, 0.74, ters=True, uv=np.stack([P[..., 0], P[..., 2]], -1)); A.ag(B, don((0, 1, 0), tohum*77), t); return A
 
 
 def masa_kaba(A, t, L, W, H, tohum, M=None, ton=0.35):
@@ -164,8 +164,7 @@ def kagit(A, t, L, W, hucre_, tohum, aci=0.0, kivrim=0.018, uclar=True):
 HARITA, YAZI = (0.5, 0.5, 1.0, 1.0), (0.0, 0.5, 0.5, 1.0)
 
 
-@parca("karsi_esya")
-def _ke(ad, orn):
+def esya_():
     """karşı odanın eşyası (kök oda merkezi): masa, harita, kâseler, tabure, sepet, halat, alet"""
     A = Ag(); r = R(901); M = don((0, 1, 0), 58); t = np.array([-1.62, 0, 0.02]); masa_kaba(A, t, 1.10, 0.56, 0.74, 902, M); y = lambda x, z, h=0.742: tuple(M@np.array([x, h, z])+t)
     kagit(A, y(-0.14, 0.02), 0.58, 0.44, HARITA, 903, 58-6); kagit(A, y(0.33, 0.12, 0.742), 0.22, 0.30, YAZI, 904, 58+24); tas(A, (0.07, 0.04, 0.055), 905, y(-0.40, 0.17, 0.765), ton=0.5, bol=4); testi(A, y(0.44, -0.16), 906, 0.85)
@@ -175,7 +174,11 @@ def _ke(ad, orn):
     for x, z, r0, i in ((-1.55, -1.62, 0.17, 1), (-0.98, -1.95, 0.145, 2), (1.62, -0.28, 0.19, 3), (0.78, 0.62, 0.155, 5)): su_kase(A, (x, 0.012, z), r0, 910+i, ton=r.uniform(0.35, 0.55))
     sepet(A, (1.85, 0.0, 0.70), 920, 0.21, 0.28); kan = np.linspace(0, 7*np.pi, 70); ip(A, np.stack([-1.95+(0.17+0.014*np.sin(kan*0.8))*np.cos(kan), 0.03+kan/kan[-1]*0.085, 0.86+(0.17+0.014*np.sin(kan*0.8))*np.sin(kan)], -1), 0.014, 1, adim=0.06)
     kazma(A, (2.10, 0, -0.10), don((0, 0, 1), -9)@don((0, 1, 0), 80)); kurek(A, (2.02, 0, 0.36), don((0, 0, 1), -8)@don((1, 0, 0), 4)@don((0, 1, 0), -90))
-    return kapanma(A.dizi(), [karsi().dizi()], 0.30, orn)
+    return A
+
+
+@parca("karsi_esya")
+def _ke(ad, orn): return kapanma(esya_().dizi(), [karsi().dizi()], 0.30, orn)
 
 
 @parca("asma_kandil")
@@ -221,8 +224,9 @@ def bez_(A, t, L, W, tohum, aci=0.0, taban=None):
     esy = np.zeros_like(X)          # tahta, çanak ve testinin altında bez basık
     for ax, az, ra in ((-0.28, 0.115, 0.23), (0.26, 0.155, 0.19), (0.165, -0.17, 0.09), (0.42, -0.05, 0.10), (-0.10, -0.24, 0.07), (-0.02, 0.27, 0.07), (0.0, -0.05, 0.07)): esy = np.maximum(esy, ss(1.35, 0.95, np.hypot(X-ax, Z-az)/ra))
     if taban is not None: Y = np.where(esy > 0, Y*(1-esy)+(taban(X, Z)+0.003)*esy, Y)
+    Y = Y-0.008*ss(0.07, 0.0, ke)*(1-esy)          # kenarı yere yatar
     B = Ag()
-    for sg in (1, -1): P = np.stack([X, Y+0.0010*sg, Z], -1).reshape(-1, 3); B.ekle(P, izgara(n, m, sg > 0), np.stack([(U*L/0.5).ravel(), (V*W/0.5).ravel()], -1), "bez", 0.62, 0.0, 0.10+0.35*ss(0.10, 0.0, ke).ravel(), ad="bez")
+    for sg in (1, -1): P = np.stack([X, Y+0.0010*sg, Z], -1).reshape(-1, 3); B.ekle(P, izgara(n, m, sg > 0), np.stack([(U*L/0.5).ravel(), (V*W/0.5).ravel()], -1), "bez", 0.58, 0.0, 0.10+0.10*ss(0.05, 0.0, ke).ravel(), ad="bez")
     A.ag(B, don((0, 1, 0), aci), t); return A
 
 
@@ -241,7 +245,7 @@ def bicak(A, t, aci):
 @parca("sofra")
 def _so(ad, orn):
     A = Ag(); r = R(951); bez_(A, (0, 0.034, 0), 1.14, 0.84, 952, 4, taban=lambda x, z: -0.026*ss(0.30, 0.40, np.abs(x-0.0)))
-    y = 0.045; tahta(A, (-0.46, y+0.008, 0.10), (-0.10, y+0.010, 0.13), 0.25, 0.016, 953, 0.5, kir=0.0, nem=0.0, n=4); somun(A, (-0.285, y+0.016, 0.11), 0.135, 0.085, 954, 95, don((0, 1, 0), 30)); parca_ekmek(A, (-0.13, y+0.030, 0.24), 0.060, 955, don((1, 0, 0.4), 20)); parca_ekmek(A, (-0.42, y+0.022, -0.10), 0.052, 956, don((0, 1, 0), 60)); bicak(A, (-0.16, y+0.027, 0.045), 28)
+    y = 0.045; tahta(A, (-0.46, y+0.008, 0.10), (-0.10, y+0.010, 0.13), 0.25, 0.016, 953, 0.5, kir=0.0, nem=0.0, n=4); somun(A, (-0.285, y+0.016, 0.11), 0.140, 0.060, 954, 100, don((0, 1, 0), 8)); parca_ekmek(A, (-0.13, y+0.030, 0.24), 0.060, 955, don((1, 0, 0.4), 20)); parca_ekmek(A, (-0.42, y+0.022, -0.10), 0.052, 956, don((0, 1, 0), 60)); bicak(A, (-0.16, y+0.027, 0.045), 28)
     for i in range(14): b = r.uniform(0.005, 0.011); B = Ag(); tas(B, (b*1.3, b, b), 957+i, bol=2, ton=0.5); A.ag(hucre(B, "ekmek_ic" if i % 3 else "ekmek"), t=(-0.22+r.normal(0, 0.11), y+0.004, 0.17+r.normal(0, 0.07)))
     tahta(A, (0.13, y+0.004, 0.205), (0.39, y+0.004, 0.10), 0.15, 0.014, 959, 0.35, kir=0.0, nem=0.0, n=3); peynir(A, (0.215, y+0.012, 0.168), 960, don((0, 1, 0), 22)); canak(A, (0.165, y-0.006, -0.17), 0.075, 961); zeytinler(A, (0.165, y+0.022, -0.17), 0.048, 26, 962)
     for i in range(5): zeytinler(A, (0.29+r.normal(0, 0.03), y-0.002, -0.10+r.normal(0, 0.04)), 0.001, 1, 970+i)
