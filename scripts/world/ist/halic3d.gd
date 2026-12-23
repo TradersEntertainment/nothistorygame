@@ -15,6 +15,7 @@ const KISI := preload("res://scripts/world/ist/uzak_kisi.gd")
 const SAPLAMA := preload("res://scripts/npc/spear_loop.gd")
 const NOBET := preload("res://scripts/world/ist/sur_nobet.gd")
 const SUR_OKCU := preload("res://scripts/world/ist/sur_okcu.gd")
+const DIS_TON := Color(0.93, 0.885, 0.845)      # dış yüzün resmi × ton: uzaktaki pişmiş surla aynı ortalama
 const SUR18B := preload("res://scripts/world/ist/sur_18b_veri.gd")
 const SOHBET := preload("res://scripts/world/ist/sur_sohbet.gd")
 const GUNES := 1.25
@@ -1071,6 +1072,7 @@ static func mevzi(b: Node3D, crew: Node) -> void:
 	_parca(kok, _doku_yay(ab, 1.5), Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0.0, YOL_Y - 0.034, SUR_Z + 0.32)), am).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # alttan bakınca da kapalı: kemerin derzinden gök görünüyordu
 	_yol_alt(b)
 	_ince(b)
+	_dis_yuz(b)
 	for n: MeshInstance3D in b.find_children("Kit_HartucYatik*", "MeshInstance3D", true, false):      # kundağın ardından yalnız büzgülü ağzı görünüyordu: yatan torba yığının yanında (yukarıda)
 		if n.get_parent() != kok:
 			n.layers = 0
@@ -1187,6 +1189,33 @@ static func _ince(b: Node3D) -> void:
 			m.set_shader_parameter("ton", Vector3(0.92, 0.86, 0.42))      # kapari duvarda soluk camgöbeği okunuyordu
 
 
+## Surun ve kulelerin dış yüzü: tek tek okunan, 1:1–1:2,4 kesme taş, arada geride duran harç, 20 m'de bir yinelenen tek duvar (sur18_pisir.py).
+## Yalnız malzeme değişir: ağ, yer ve çarpışma aynı. Harpuştanın altındaki silmeden yukarısı (diş, yol, konsol) eski malzemesinde kalır.
+static func _dis_yuz(b: Node3D) -> void:
+	if "disyuz" in OS.get_environment("HALIC_ATLA") or not ResourceLoader.exists(R + "sur/dis_renk.webp"):
+		return
+	var yeni := {}
+	for n: GeometryInstance3D in b.find_children("*", "GeometryInstance3D", true, false):
+		var m := n.material_override as ShaderMaterial
+		var k: Variant = AILE._mal.find_key(m) if m else null
+		if k == null or not (String(k).begins_with("sur_yuz") or String(k).begins_with("kule_yuz")):
+			continue
+		var ad: String = k + ("|egik" if String(n.name).contains("Alt") and String(k).begins_with("kule") else "")
+		if not yeni.has(ad):
+			var y := ISIK.duvar(load(R + "sur/dis_renk.webp"), load(R + "sur/dis_orm.webp"), load(R + "sur/dis_normal.webp"), {"ton": DIS_TON, "egik": 1.0 if ad.ends_with("egik") else 0.0})
+			for p: String in ["ince_doku", "gunes_yon", "arka", "kir_yer", "leke_duz"]:
+				y.set_shader_parameter(p, m.get_shader_parameter(p))
+			y.set_shader_parameter("ince", 0.30)
+			y.set_shader_parameter("tugla_kis", 0.25)
+			var e: Vector4 = {"kule_yuz_a": Vector4(0.436, 0.558, 0.563, 0.785), "kule_yuz_k": Vector4(0.364, 0.516, 0.640, 1.01)}.get(k, Vector4.ZERO)
+			if e.z > 0.0:
+				y.set_shader_parameter("eski", e)
+				for q: String in ["renk", "orm", "kabart"]:
+					y.set_shader_parameter(q + "_e", m.get_shader_parameter(q))
+			yeni[ad] = y
+		n.material_override = yeni[ad]
+
+
 ## Güneşe doğru birim yön (dünya), GUN satırından
 static func _gunes_yon() -> Vector3:
 	return Basis.from_euler(Vector3(deg_to_rad(GUN["gunes_donus"][0]), deg_to_rad(GUN["gunes_donus"][1]), 0)).z
@@ -1236,7 +1265,7 @@ static func _yara(b: Node3D) -> void:
 		var sh := Shader.new()
 		sh.code = em.shader.code.replace("void fragment() {\n", "uniform vec4 yara0;\nuniform vec4 yara1;\nbool oyuk(vec2 p, vec4 y) {\n	vec2 q = p - y.xy; float r = length(q); if (r > y.z * 1.3) return false; float a = atan(q.y, q.x);\n" \
 			+ "	return r < y.z * (0.92 + 0.09 * sin(3.0 * a + y.w) + 0.07 * sin(5.0 * a + y.w * 2.3) + 0.045 * sin(9.0 * a + y.w * 4.1));\n}\nvoid fragment() {\n" \
-			+ "	vec2 yp = vec2(5.0 * (1.0 - UV.x), 4.8 * (1.0 - UV.y));\n	if (oyuk(yp, yara0) || oyuk(yp, yara1)) discard;\n")
+			+ "	vec2 yp = vec2(5.0 * (1.0 - @.x), 4.8 * (1.0 - @.y));\n	if (oyuk(yp, yara0) || oyuk(yp, yara1)) discard;\n").replace("@", "p_uv" if em.shader.code.contains("varying vec2 p_uv") else "UV")
 		var m := em.duplicate() as ShaderMaterial
 		m.shader = sh
 		m.set_shader_parameter("yara0", Y[0])
@@ -1269,6 +1298,7 @@ static func _yara(b: Node3D) -> void:
 		st.generate_tangents()
 		var mc := em.duplicate() as ShaderMaterial
 		mc.set_shader_parameter("kose", 1.0)
+		mc.set_shader_parameter("duz", 0.0)
 		ISIK.kaydet(mc)
 		var mi := MultiMeshInstance3D.new()
 		var mm := MultiMesh.new()

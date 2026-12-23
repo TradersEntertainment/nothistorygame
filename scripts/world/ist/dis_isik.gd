@@ -260,6 +260,38 @@ static func toprak(z: float, en: float, s := {}) -> ShaderMaterial:
 	return m
 
 
+## Surun dış yüzü (sur18_pisir.py'nin yinelenen resmi): pano ağının kendi resim yeri ve taş kabartısı kullanılmaz; doku yatayda yüzün kendi
+## yönünde, düşeyde dünyanın y'sinde okunur, sıralar panodan panoya ve kulenin köşesinde sürer. `eski`: panonun eski resmi kalan yeri (kapı, mazgal).
+const KOD_DUVAR_EK := """uniform vec4 dis = vec4(20.0, 9.62, 0.0, 0.0);      // resmin eni, boyu (m), sıfır y'si, yatay kayma
+uniform float egik = 0.0;            // 1: dibi dışarı açılan kule yüzü
+uniform float duz = 1.0;             // 0: ağın kendi normali (gülle yarasının çanağı)
+uniform vec4 eski = vec4(0.0);       // panonun resminde x0, y0, x1, y1
+uniform sampler2D renk_e : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D orm_e : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D kabart_e : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec2 p_uv;
+varying float derin;
+"""
+
+
+static func duvar(renk: Texture2D, orm: Texture2D, kabart: Texture2D, s := {}) -> ShaderMaterial:
+	if not _kod.has("duvar"):
+		var g := Shader.new()
+		var k := KOD.replace("void vertex() {\n", KOD_DUVAR_EK + "void vertex() {\n	p_uv = UV;\n	derin = smoothstep(0.05, 0.16, VERTEX.z);\n" \
+			+ "	if (duz > 0.5 && (egik > 0.5 ? VERTEX.z < 0.06 : abs(VERTEX.z) < 0.05)) { NORMAL = normalize(vec3(0.0, egik * max(0.099 - 0.011 * VERTEX.y, 0.0), -1.0)); }\n" \
+			+ "	TANGENT = normalize(cross(vec3(0.0, 1.0, 0.0), abs(NORMAL.y) > 0.95 ? vec3(0.0, 0.0, -1.0) : NORMAL)); BINORMAL = normalize(cross(NORMAL, TANGENT));\n")
+		k = k.replace("	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n}", "	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);\n	UV = vec2(dot(d_p, normalize(mat3(MODEL_MATRIX) * TANGENT)) / dis.x + dis.w, 1.0 - (d_p.y - dis.z) / dis.y);\n}")
+		k = k.replace("	vec3 nm = texture(kabart, UV).rgb;\n", "	vec3 nm = texture(kabart, UV).rgb;\n" \
+			+ "	if (eski.z > 0.0) {\n		vec3 e_a = texture(renk_e, p_uv).rgb * ton, e_o = texture(orm_e, p_uv).rgb, e_n = texture(kabart_e, p_uv).rgb;\n" \
+			+ "		if (p_uv.x > eski.x && p_uv.x < eski.z && p_uv.y > eski.y && p_uv.y < eski.w) { a0 = e_a; o = e_o; nm = e_n; } else { a0 *= 1.0 - 0.7 * derin; }\n	}\n")
+		k = k.replace("		a0 *= mix(1.0, dl, leke_duz * (1.0 - smoothstep(0.10, 0.20, lo.r - lo.g)));\n", "")      # bu resme leke pişmedi
+		g.code = k
+		_kod["duvar"] = g
+	var m := malzeme(renk, orm, kabart, s)
+	m.shader = _kod["duvar"]
+	return m
+
+
 ## renk, orm, kabart dokuları; s: ek değişkenler (ton: Color, kose)
 static func malzeme(renk: Texture2D, orm: Texture2D, kabart: Texture2D, s := {}, cift := false) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
