@@ -35,6 +35,9 @@ static func kur(ebeveyn: Node3D, _bolum: String) -> void:
 		else:
 			_kosu(o, xf, float(it["len"]), ebeveyn)
 		_izle(it["holder"])
+	for it: Dictionary in se.items:
+		if String(it["id"]) == "sophia" and it.get("holder") != null:
+			_su_izle(it["holder"])
 	Kur.diz(ebeveyn, o.dizim)
 	# en kaba kademe her uzaklıkta durur ve 160 m'lik eski uzak sur ağının yerini tutar (öbür surlarla ortak hücre dışında)
 	for c in ebeveyn.get_children():
@@ -63,6 +66,18 @@ static func _izle(n: Node) -> void:
 		n.child_entered_tree.connect(_izle)
 	for c in n.get_children():
 		_izle(c)
+
+
+## Sophia limanı kalıntısının kendi su levhası: açık denizde camgöbeği bir dikdörtgen gibi duruyor (deniz zaten oradan geçiyor)
+static func _su_izle(n: Node) -> void:
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+		var b := (n as MeshInstance3D).mesh.get_aabb().size * (n as MeshInstance3D).scale
+		if b.y < 0.06 and b.x > 12.0 and b.z > 6.0:
+			(n as MeshInstance3D).layers = 0
+	if not n.child_entered_tree.is_connected(_su_izle):
+		n.child_entered_tree.connect(_su_izle)
+	for c in n.get_children():
+		_su_izle(c)
 
 
 ## Uzun merdiven surun dışında (yerel z < −T/2) durur, kule basamakları yürüme yolunun üstünde

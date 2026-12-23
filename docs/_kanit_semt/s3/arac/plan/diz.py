@@ -14,6 +14,8 @@ V, YOL, KAM = (json.load(open(p)) for p in sys.argv[1:4]); IC = runpy.run_path(s
 KIT = {}
 for pk, v in json.load(open(os.environ.get("KIT_SURUM", KOK + "/assets/ist3d/ortak/surum.json")))["paket"].items():
     for ad, r in v["parca"].items(): KIT[ad] = (pk, r)
+for ad, o in json.load(open(os.path.dirname(os.path.abspath(__file__)) + "/olcu_p17.json")).items():      # P17'nin kayıtta ölçüsü boş (istek 15)
+    if ad in KIT and not KIT[ad][1].get("ek", {}).get("alt"): KIT[ad][1].setdefault("ek", {}).update(o)
 def bul(rol):
     """rol → [parça]: düz ad ya da ROL sözlüğündeki düzenli ifade listesi (ilk eşleşen satır kazanır)"""
     if rol in KIT: return [rol]
