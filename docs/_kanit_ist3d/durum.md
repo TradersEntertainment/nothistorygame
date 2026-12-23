@@ -236,5 +236,12 @@
   - 4_cephe'nin gerilemesi P6'nın: dökük sıvanın ardındaki harç açılınca kırmızı-gri tanesi "granit" okundu. Tanesiz kaba sıva katmanına ve orta koyuluğa geçti (`ev_son.harc`).
   - Ortak kusur sırası (ikisi de): (1) ev gövdesi düz kutu, sıva boş ve kalınlıksız (P4) · (2) taş örgüsünde tutarsızlık ve birleşim yerleri · (3) duman topak topak, gece kara oyuk · (4) her taşta aynı çekiç kabartısı · (5) ışık malzemeyi eziyor.
   - Bütçe (tezgâh, kitli − kitsiz): en çok +587 bin üçgen (sınır +600 bin), çizim sekiz kamerada da kitsizin altında. Gerçek bölümde çizim 1.702–2.882.
-  - Ateş lambası (pay 4,0): döşeme 1 m ×2,29 · 2 m ×1,58 · 4 m ×1,08 (kapılar 1,8 / 1,4 / 1,2: geçti).
+  - Ateş lambası (ölçü pay 4,6 iken alındı; önce yanlışlıkla 4,0 yazılmıştı): döşeme 1 m ×2,29 · 2 m ×1,58 · 4 m ×1,08 (kapılar 1,8 / 1,4 / 1,2: geçti).
   - `IST3DYUZ` **PASS kötü 0** · `IST3DCARP` **PASS fark 0** (ara 13 yapısında).
+- **Ara 14 (23 Ara, tur V'den önce).** P2 1c595346 (kuşatma yarası, sur dibi) ve P5 28b21c40 (46. adım) alındı; 57 düğüm, k0 901.675, 25,6 MB.
+  - Duman: tane zıtlığı ve kenar sertliği düştü, akşam/gece örtücülüğü ×0,86 / ×0,62; gündüz karası açıldı. Meşaleler kulenin düz yüzünde, yalnız akşam ve gece; alev ve hâle büyüdü.
+  - Ev harcı `ev_son.harc`: tanesiz kaba sıva katmanı, sıcak orta kahve (palet 62). Tonoz üzengisi tek taş (`kaburga.py`).
+  - Halk: saydam örtü, kontur geçişi ve gövde gölgesi kalktı, gölgeyi kutu siluet atıyor. Halkın üçgen payı kamera 1–8'de önce +205 bine dek, şimdi **+42 / +14 / 0 / +14 / +40 / +14 / +44 / +14 bin** (sınır +60 bin: geçti).
+  - Ateş lambası (pay 3,4 · menzil payı 0,60 · yükseklik −1,05): döşeme 1 m ×2,17 · 2 m ×1,49 · 4 m ×1,08 (geçti).
+  - Ara yapıda iki kusur kareden yakalandı ve düzeltildi: halkın toz ışıması fazlaydı (kişiler saydam gibi), yenilenen iri taşların sarımı tersti (içi görünen kabuk).
+  - `IST3DYUZ` **PASS kötü 0** · `IST3DCARP` **PASS fark 0** (iri taşın yatık oturuşundan önceki yapıda; taşların çarpışması yok, yüzey denetimi molozu ölçmüyor).
