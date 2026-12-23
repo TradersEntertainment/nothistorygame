@@ -97,6 +97,9 @@ UTC saat · ne bitti · sayı · ne kaldı
 - Üç birleşme arka arkaya yapıldı, testler üçünün üstünde bir kez koştu (her birinin ardından ayrı koşu yapılmadı)
 - 14:25 · PARSECHECK PASS 413, ortak 6 · 0372e28c'de 26, 13:city, 31o, 12:nihat, 37o, 3: hepsi PASS, SCRIPT ERROR 0, denetim 0
 
+- 15:14 · yürüyüş ve omuz düzeltmeleriyle (149dd2fc): 26, 20, 20:hit, 12:nihat, 13:city, 3, 37o, 23, 10a, 31o, 43o · hepsi PASS, SCRIPT ERROR 0, denetim 0
+- 15:27 · diz düzeltmesi ve kumaş koduyla (8a5c348b sonrası): 12:nihat, 3, 37o, 10a, 22, 28o, 31o, 39o, 43o, 20, 13:city, 26 · hepsi PASS, SCRIPT ERROR 0, denetim 0
+
 ## İş 1 (onarımın bölüm testleri)
 - 23 koşunun 23'ü temiz (PASS, SCRIPT ERROR 0, denetim 0): 3, 10a, 12:nihat, 13:city, 17, 20, 21o, 22, 23, 26, 26:hold, 26:hold_lose, 26o, 26o:lose, 28o, 31o, 31o:late, 32o, 36b, 37o, 39o, 39o:late, 43o
 - 26 yedek bölük aralığı (E_yedek, 45 cm'den yakın çift): taban 0, onarım 0 · en yakın çift 0,52 m → 0,53 m
