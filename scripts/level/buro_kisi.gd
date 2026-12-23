@@ -24,8 +24,8 @@ void fragment() {
 }"
 const LAMBA := Vector2(0.0, 3.0)      # sarkıtın yerdeki izi (x, z)
 const AYAK := Vector3(0.0, -0.060, 0.070)      # bilek uzayında ayağın ortası
-const ORTAM := 0.40      # oda içinde büro ortam ışığının kalan payı
-const ANA := 2.6      # sarkıtın kişi payının çarpanı
+const ORTAM := 0.12      # oda içinde büro ortam ışığının kalan payı
+const ANA := 1.35      # sarkıtın kişi payının çarpanı
 const UZUN := 1.6      # yumuşak gölgenin boyu
 
 var _iz := {}      # Person -> [gövde, sol ayak, sağ ayak, uzun gölge]
@@ -51,10 +51,10 @@ func kur(yeni: Array) -> void:
 				o.shadow_enabled = true
 				o.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
 				o.shadow_blur = 2.2
-				o.shadow_opacity = 0.85
+				o.shadow_opacity = 0.9
 	# pencere: kişinin arkasından ve yanından vuran pembe-mor kenar (kol, omuz, şapka çizgisi). Kaynak kapıdan bakana göre arkada durur:
 	# yüzün ve göğsün üstüne yayılmaz.
-	for e: Array in [[Vector3(2.75, 2.35, 5.05), Color("c86cff"), 15.0, 26.0], [Vector3(3.10, 1.70, 3.75), Color("ff6a7c"), 2.6, 34.0]]:
+	for e: Array in [[Vector3(2.75, 2.35, 5.05), Color("c86cff"), 16.0, 26.0], [Vector3(3.10, 1.70, 3.75), Color("ff6a7c"), 2.1, 34.0]]:
 		var s := SpotLight3D.new()
 		s.light_color = e[1]
 		s.light_energy = e[2]
@@ -69,7 +69,7 @@ func kur(yeni: Array) -> void:
 	var d := OmniLight3D.new()
 	d.position = Vector3(0.6, 0.15, 2.6)
 	d.light_color = Color("e0684a")
-	d.light_energy = 0.42
+	d.light_energy = 0.22
 	d.omni_range = 3.6
 	d.omni_attenuation = 0.8
 	d.light_specular = 0.0
