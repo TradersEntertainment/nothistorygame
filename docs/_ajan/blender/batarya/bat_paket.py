@@ -24,15 +24,15 @@ for k in sys.argv[1:]:
     if k == "yer":
         P = "/root/dv/ist3d-p10/devir/ist3d/p10/cikti/"; a = Image.open(P+"zemin3d_renk.webp"); b = Image.open(P+"zemin3d_normal.jpg").convert("RGB"); A = Image.new("RGBA",(2048,2048)); B = Image.new("RGB",(2048,2048))
         for i,n in enumerate((8,3,1,2)): q = ((n%3)*1024,(n//3)*1024,(n%3+1)*1024,(n//3+1)*1024); A.paste(a.crop(q),((i%2)*1024,(i//2)*1024)); B.paste(b.crop(q),((i%2)*1024,(i//2)*1024))
-        A.save(G+"bat_yer_kat.webp",quality=92,method=6,exact=True); B.save(G+"bat_yer_katn.jpg",quality=87,subsampling=0); imp_dizi(G+"bat_yer_kat.webp","renk",1); imp_dizi(G+"bat_yer_katn.jpg","normal",0)
-        Image.open(C+"bat_yer_maske.png").save(G+"bat_yer_maske.png",optimize=True); imp(G+"bat_yer_maske.png","orm",fix_alpha_border="false"); Image.open(C+"bat_yer_iz.png").convert("RGB").save(G+"bat_yer_iz.jpg",quality=93,subsampling=0,optimize=True); imp(G+"bat_yer_iz.jpg","orm",fix_alpha_border="false",high_quality="true")
+        A.save(G+"bat_yer_kat.webp",quality=84,method=6,exact=True); B.save(G+"bat_yer_katn.jpg",quality=78,subsampling=0); imp_dizi(G+"bat_yer_kat.webp","renk",1); imp_dizi(G+"bat_yer_katn.jpg","normal",0)
+        Image.open(C+"bat_yer_maske.png").save(G+"bat_yer_maske.png",optimize=True); imp(G+"bat_yer_maske.png","orm",fix_alpha_border="false"); Image.open(C+"bat_yer_iz.png").convert("RGB").save(G+"bat_yer_iz.jpg",quality=84,subsampling=0,optimize=True); imp(G+"bat_yer_iz.jpg","orm",fix_alpha_border="false",high_quality="true")
         for q,e in (("bat_yer_boya","jpg"),("bat_ova_boya","jpg")): Image.open(C+q+".png").save(G+q+".jpg",quality=93,subsampling=0,optimize=True); imp(G+q+".jpg","orm",fix_alpha_border="false")
         Image.open(C+"bat_ova_maske.png").save(G+"bat_ova_maske.png",optimize=True); imp(G+"bat_ova_maske.png","orm",fix_alpha_border="false"); shutil.copy(C+"bat_toprak.glb",G+"bat_toprak.glb")
         shutil.copy(C+"bat_yer.glb",G+"bat_yer.glb"); print("yer",[round(os.path.getsize(G+f)/1e6,2) for f in ("bat_yer_kat.webp","bat_yer_katn.jpg","bat_yer_maske.png","bat_yer_iz.jpg")]); continue
     b = []
     for e in ("renk","orm","normal"):
         y = f"{G}{k}_{e}.{'jpg' if e == 'normal' else 'webp'}"; I_ = keskin(Image.open(f"{C}{k}_{e}.png").convert("RGB"),e)
-        if e == "normal": I_.save(y,quality=80 if k == "bat_sepet" else 86,subsampling=0,optimize=True)
-        else: I_.save(y,quality=90,method=6)
+        if e == "normal": I_.save(y,quality=70 if k == "bat_sepet" else 79,subsampling=0,optimize=True)
+        else: I_.save(y,quality=84,method=6)
         imp(y,e); b.append(os.path.getsize(y)/1e6)
     shutil.copy(f"{C}{k}.glb",G+k+".glb"); print("PAKET",k,[round(q,2) for q in b],"glb %.2f"%(os.path.getsize(G+k+".glb")/1e6))

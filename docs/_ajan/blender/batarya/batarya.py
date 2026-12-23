@@ -93,12 +93,16 @@ def siperlik():
             for (ya,yb,nn) in (((ust+alt)/2,L,6),) if i not in DEL else (((ust+DEL[i][1])/2,ust-DEL[i][1],3),((alt+DEL[i][0])/2,DEL[i][0]-alt,4)): ton_ver(kalas((bp,yb,kal),(xm,ya,z),mt,don,pah=0.020,ham=0.010,n=nn,tohum=300+i,yuv=0.55),TON[i])
             if i in DEL:                              # gülle deliği: kenarında boyuna kopmuş kıymıklar, içeri doğru açılmış
                 y0,y1 = DEL[i]
-                for k in range(5):
-                    xx = xm-b/2+0.010+(b-0.020)*(k+0.5)/5
-                    for y_,s_ in ((y0,1),(y1,-1)):
-                        h = (y1-y0)*rng.uniform(0.10,0.42)*(1.5 if k in (0,4) else 0.75); ton_ver(kalas(((b-0.020)/5+0.003,h+0.05,kal*rng.uniform(0.35,0.75)),(xx+rng.uniform(-0.008,0.008),y_+s_*(h/2-0.02),z+rng.uniform(-0.01,0.03)),mt,(s_*rng.uniform(-2,7),0,rng.uniform(-1.5,1.5)),pah=0.008,ham=0.012,n=1,tohum=520+k+10*i+s_),TON[i])
+                for y_,s_ in ((y0,1),(y1,-1)):        # sivrilen, boyu ayrı ayrı kıymıklar (kare diş değil)
+                    bl = [rng.uniform(0.5,1.5) for _ in range(9)]; tb = sum(bl); u_ = 0.
+                    for k,q in enumerate(bl):
+                        g_ = (b-0.016)*q/tb; xx = xm-b/2+0.008+(b-0.016)*u_/tb+g_/2; u_ += q; h = (y1-y0)*rng.uniform(0.12,0.62)*(1.25 if k in (0,1,7,8) else 0.62)
+                        ton_ver(kalas((g_+0.004,h+0.06,kal*rng.uniform(0.40,0.80)),(xx,y_+s_*(h/2-0.03),z+rng.uniform(-0.012,0.028)),mt,(rng.uniform(-2,6),0,rng.uniform(-2.5,2.5)+(0 if s_ > 0 else 180)),pah=0.004,ham=0.006,n=2,tohum=520+k+10*i+s_,incel=(rng.uniform(0.10,0.34),rng.uniform(0.15,0.5))),TON[i]*0.6)
             if i == 12:                               # kopuk ucun kıymıkları
-                for k in range(5): xx = xm-b/2+0.010+(b-0.020)*(k+0.5)/5; h = (0.30,0.17,0.24,0.07,0.13)[k]+rng.uniform(-0.03,0.03); ton_ver(kalas(((b-0.020)/5+0.003,h+0.06,kal*(0.92,0.70,0.85,0.95,0.60)[k]),(xx,alt-h/2+0.03,z+(0.,0.012,-0.008,0.,0.015)[k]),m1,(rng.uniform(-1.5,1.5),0,rng.uniform(-1.2,1.2)),pah=0.008,ham=0.010,n=1,tohum=340+k),TON[i])
+                bl = [rng.uniform(0.5,1.5) for _ in range(9)]; tb = sum(bl); u_ = 0.
+                for k,q in enumerate(bl):
+                    g_ = (b-0.016)*q/tb; xx = xm-b/2+0.008+(b-0.016)*u_/tb+g_/2; u_ += q; h = (0.34,0.22,0.12,0.30,0.16,0.08,0.20,0.11,0.26)[k]+rng.uniform(-0.03,0.03)
+                    ton_ver(kalas((g_+0.004,h+0.07,kal*rng.uniform(0.55,0.95)),(xx,alt-h/2+0.035,z+rng.uniform(-0.012,0.014)),m1,(rng.uniform(-2,3),0,180+rng.uniform(-2,2)),pah=0.004,ham=0.006,n=2,tohum=340+k,incel=(rng.uniform(0.10,0.30),rng.uniform(0.2,0.5))),TON[i]*0.6)
             kx.append((xm,b,z-kal/2,z+kal/2)); x += b
         ic_z = 0.062
         for k,y in enumerate(KUSAK): ton_ver(kalas((SEN-0.10-0.06*k,0.205-0.01*k,0.105),(rng.uniform(-0.03,0.03),y,ic_z+0.0525),m2,(0,0,rng.uniform(-0.35,0.35)),pah=0.018,ham=0.012,n=10,tohum=360+k,yuv=0.6),(0.5,0.15,0.75)[k])
@@ -123,11 +127,11 @@ def siperlik():
             zd = min(q[2] for q in kx if abs(q[0]-x) < 0.45)-0.012; zi = max(q[3] for q in kx if abs(q[0]-x) < 0.45); R_ = MIL_R+0.004; Y0 = -1.55 if abs(x) < 3 else -1.15
             P = [(x,Y0,zd),(x,Y0+0.10,zd),(x,Y0+0.20,zd),(x,-0.62,zd),(x,-0.17,zd)]; E = [(0,0,-1)]*5
             for g in range(0,9): a = math.radians(200-g*27.5); P.append((x,math.sin(a)*R_*1.,math.cos(a)*R_)); E.append((0,math.sin(a),math.cos(a)))
-            P += [(x,-0.17,zi+0.001),(x,-0.45,zi+0.001)]; E += [(0,0,1)]*2
+            P += [(x,-0.17,zi+0.001),(x,-0.62,zi+0.001)]; E += [(0,0,1)]*2
             serit(P,0.115,0.013,D,E,ger=lambda i: (0.12,0.95,0.62)[i] if i < 3 else 0.80 if i < 14 else 0.7)
             for y in (Y0+0.10,-1.00,-0.42,-0.22):
                 if y > Y0: civi((x,y,zd-0.012),(-90,0,0),Dk,0.028,0.018)
-            civi((x,-0.33,zi+0.013),(90,0,0),Dk,0.024,0.012)
+            [civi((x,y,zi+0.013),(90,0,0),Dk,0.024,0.012) for y in (-0.28,-0.52)]
         for s in (-1,1):                              # kaldırma halkaları: alt uçta gözlü cıvata
             zd = kx[-1 if s > 0 else 0][2]; torna2([(0.050,0.),(0.047,0.010),(0.020,0.014)],(s*3.50,-3.72,zd),D,(-90,0,0),10); kit.simit(0.050,0.012,(s*3.50,-3.72,zd-0.045),D,(0,0,90),n=14,m=6)
         # iç yüz: köşe demirleri, deliğin üstüne çakılmış yama tahtası, iki deri

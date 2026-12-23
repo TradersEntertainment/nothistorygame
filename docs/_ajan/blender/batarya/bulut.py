@@ -22,8 +22,8 @@ wx,wy = fbm(np.cos(ph)*6+20,np.sin(ph)*6+20+el*7,5,0.55)-0.5,fbm(np.cos(ph)*6+60
 ince = fbm(np.cos(ph)*17+80,np.sin(ph)*17+90+el*21,5,0.6)-0.5
 AL = np.zeros((H,W)); IS = np.zeros((H,W)); DR = np.full((H,W),-1e9)
 KB = []
-for q in range(34):
-    e = np.radians(2.5+34*rng.random()**1.7); KB.append((rng.uniform(-np.pi,np.pi),e,(0.060+0.44*np.sin(e))*rng.uniform(0.55,1.35)))
+for q in range(60):                                  # hepsi ufka yakın kuşakta: karenin üst kenarında kesilen dev bulut yırtık okunuyordu
+    e = np.radians(2.5+17.5*rng.random()**1.35); KB.append((rng.uniform(-np.pi,np.pi),e,(0.050+0.40*np.sin(e))*rng.uniform(0.60,1.30)))
 KA = []
 for q in sorted(KB,key=lambda q: -q[2]):             # üst üste binen iki bulut mantar gibi okunuyordu: aralık bırak
     if all(abs((q[0]-k[0]+np.pi)%(2*np.pi)-np.pi)*np.cos(q[1]) > (q[2]+k[2])*1.05 or abs(q[1]-k[1]) > (q[2]+k[2])*0.62 for k in KA): KA.append(q)
@@ -36,23 +36,27 @@ def bul(a, r):                                       # hızlı bulanıklık (ü�
     return a
 for a0,e0,b in KB[::-1]:
     n = rng.integers(16,30); PX = rng.normal(0,0.52,n); PH = np.abs(rng.normal(0,0.26,n))*np.exp(-(PX/0.75)**2); PR = 0.15+0.20*rng.random(n)*np.exp(-(PX/0.9)**2)
+    qx,qy,qr = PX,PH,PR                               # karnabahar: her topağın üst yarısında üç küçük, onların üstünde ikişer minik topak
+    for kac,or_ in ((3,0.50),(2,0.52)):
+        t_ = np.repeat(np.arange(len(qx)),kac); ac_ = rng.uniform(-0.15,np.pi+0.15,len(t_)); uz_ = rng.uniform(0.70,0.98,len(t_)); r2 = qr[t_]*or_*rng.uniform(0.75,1.2,len(t_)); qx,qy,qr = qx[t_]+np.cos(ac_)*qr[t_]*uz_,qy[t_]+np.sin(ac_)*qr[t_]*uz_,r2
+        PX,PH,PR = np.r_[PX,qx],np.r_[PH,qy],np.r_[PR,qr]
     dc = (ph[0]-a0+np.pi)%(2*np.pi)-np.pi; ci = np.nonzero(np.abs(dc)*np.cos(e0) < b*2.4)[0]; ci = ci[np.argsort(dc[ci])]; ri = np.nonzero(np.abs(el[:,0]-e0) < b*1.5)[0]
     if len(ci) < 4 or len(ri) < 4: continue
     m = np.ix_(ri,ci); xb = np.broadcast_to(dc[ci]*np.cos(e0)/b,(len(ri),len(ci))); yb = np.broadcast_to(((el[ri,0]-e0)/b)[:,None],xb.shape)
-    x = xb+wx[m]*0.40+ince[m]*0.10; y = yb+wy[m]*0.32+ince[m]*0.09; HH = np.zeros(x.shape); K = 15.
+    x = xb+wx[m]*0.22+ince[m]*0.09; y = yb+wy[m]*0.18+ince[m]*0.09; HH = np.zeros(x.shape); K = 34.
     for px,py,pr in zip(PX,PH,PR):
         d = np.sqrt((x-px)**2+(y-py)**2)/pr; HH += np.exp(K*np.where(d < 1,np.sqrt(np.maximum(1-d*d,0))*pr,-(d-1)*pr*1.6))
     HH = np.log(np.maximum(HH,1e-9))/K                # yumuşak birleşim: topaklar birbirine erir, dikiş izi kalmaz
-    HH = HH+0.105*(kabar(xb*2.7+a0*7,yb*3.1+wy[m]*1.5,4)-0.62)+0.034*(kabar(xb*8.3+a0*3,yb*9.7,3)-0.62)
-    tab = np.clip((y+0.09)/0.17,0,1); tab = tab*tab*(3-2*tab); al = np.clip((HH+0.012)/(0.085 if AKSAM else 0.125),0,1); al = al*al*(3-2*al)*tab
+    HH = HH+0.030*(kabar((xb*0.8+yb*0.6)*7.3+a0*3,(yb*0.8-xb*0.6)*7.7,3)-0.62)
+    tab = np.clip((y+0.09)/0.17,0,1); tab = tab*tab*(3-2*tab); al = np.clip((HH+0.012)/0.095,0,1); al = al*al*(3-2*al)*tab
     px_ = 2*np.pi/W*np.cos(e0)/b; r1 = max(int(0.014/px_),1); Hs = bul(HH,r1); gy,gx = np.gradient(Hs,px_); gy = -gy          # satır aşağı iner, y yukarı
     nz_ = 1/np.sqrt(1+gx*gx+gy*gy); n1,n2 = -gx*nz_,-gy*nz_; dl = az-a0; L = np.array([np.sin(dl)*np.cos(SE),np.sin(SE),-np.cos(dl)*np.cos(SE)])
     lam = n1*L[0]+n2*L[1]+nz_*L[2]; ao = np.clip((bul(HH,max(int(0.075/px_),2))-HH)/0.10,-1,1); ic = np.clip(HH/0.22,0,1); arka = max(np.cos(dl),0.)
     lam = (0.40 if AKSAM else 0.16)+(0.60 if AKSAM else 0.66)*lam-(0.30 if AKSAM else 0.42)*ao+(0.42 if AKSAM else 0.62)*(np.clip(yb+0.05,0,0.6)/0.6-0.30)*(0.35 if AKSAM else 1.)+arka*(0.62*(1-ic)**1.5-0.02); lam = np.clip(lam,0,1)
     a_ = AL[m]; AL[m] = al+a_*(1-al); IS[m] = np.where(al+a_ > 1e-4,(lam*al+IS[m]*a_*(1-al))/np.maximum(al+a_*(1-al),1e-4),lam)
 al,isik = AL,np.clip(IS,0,1)**0.9
-tuy = np.clip((fbm(X*0.55+9+Z*0.4,Z*2.6-X*0.8,5,0.55)-0.56)/0.22,0,1)**1.4*0.26*np.clip((0.80-dy)/0.35,0,1)           # yüksek tüy bulut
-gol,ayd = (np.array([0.085,0.030,0.050]),np.array([0.92,0.36,0.10])) if AKSAM else (np.array([0.20,0.17,0.10]),np.array([0.86,0.66,0.36])); renk = gol+(ayd-gol)*isik[...,None]; tp = tuy*(1-al); renk = (renk*al[...,None]+ayd*0.8*tp[...,None])/np.maximum(al+tp,1e-4)[...,None]
+tuy = np.clip((fbm(X*0.55+9+Z*0.4,Z*2.6-X*0.8,5,0.55)-0.56)/0.22,0,1)**1.4*0.17*np.clip((0.80-dy)/0.35,0,1)           # yüksek tüy bulut
+gol,ayd = (np.array([0.235,0.082,0.105]),np.array([0.94,0.38,0.12])) if AKSAM else (np.array([0.27,0.205,0.085]),np.array([0.78,0.61,0.32])); renk = gol+(ayd-gol)*isik[...,None]; tp = tuy*(1-al); renk = (renk*al[...,None]+ayd*0.8*tp[...,None])/np.maximum(al+tp,1e-4)[...,None]
 uf = np.clip(dy/0.30,0,1)[...,None]; renk = renk*(0.30+0.70*uf); A = 1-(1-al*0.95)*(1-tuy*(1-al)); A = A*np.clip((dy-0.012)/0.07,0,1); A[dy <= 0] = 0
 srgb = np.where(renk < 0.0031308,renk*12.92,1.055*np.power(np.maximum(renk,1e-6),1/2.4)-0.055)
 Image.fromarray((np.clip(np.dstack([srgb,A]),0,1)*255+0.5).astype(np.uint8),"RGBA").save(sys.argv[1],quality=88,method=6,exact=False)

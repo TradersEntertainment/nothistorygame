@@ -5,7 +5,7 @@ import sys, math, os, json, time; sys.path.insert(0,'/root/is/blender/toplar')
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, map_coordinates
-X0,Z0,S = -17.,-15.,34.; N = 2048; NM = 1024; OUT = "/root/is/cikti/"; rs = np.random.default_rng(1453)
+X0,Z0,S = -17.,-15.,34.; N = 3072; NM = 1024; OUT = "/root/is/cikti/"; rs = np.random.default_rng(1453)
 def gur(n, m, ok=6, pur=0.55, tohum=0):
     """n×n fbm, en iri dalga boyu m metre; 0..1 (ort 0,5)"""
     r = np.random.default_rng(1000+tohum); t = np.zeros((n,n)); a = 1.; s_ = 0.; yy,xx = np.mgrid[0:n,0:n]/n*S
@@ -42,11 +42,11 @@ def haritalar():
         for s in (-0.62,0.62):
             Q = []
             for i,p in enumerate(P): d = P[min(i+1,len(P)-1)]-P[max(i-1,0)]; d = d/np.linalg.norm(d); Q.append((p[0]-d[1]*s,p[1]+d[0]*s))
-            d,yol = cizgi(N,Q,0.1,x+gx*0.9+(g2-0.5)*0.30,z); boy = sum(math.hypot(b[0]-a[0],b[1]-a[1]) for a,b in zip(Q,Q[1:])); gucu = (0.20+0.80*sm(g1*0.5+g2*0.5,0.36,0.62))*sm(boy-yol,0.2,4.5); H -= 0.040*np.exp(-(d/0.055)**4)*gucu; H += 0.016*np.exp(-((d-0.105)/0.040)**2)*gucu; cam = np.maximum(cam,0.52*np.exp(-(d/0.11)**2)*gucu); acik = np.maximum(acik,0.7*np.exp(-((d-0.12)/0.06)**2)*gucu)
+            d,yol = cizgi(N,Q,0.1,x+gx*0.9+(g2-0.5)*0.30,z); boy = sum(math.hypot(b[0]-a[0],b[1]-a[1]) for a,b in zip(Q,Q[1:])); gucu = (0.20+0.80*sm(g1*0.5+g2*0.5,0.36,0.62))*sm(boy-yol,0.2,4.5); H -= 0.058*np.exp(-(d/0.058)**4)*gucu; H += 0.026*np.exp(-((d-0.110)/0.042)**2)*gucu*(0.4+1.2*g3); cam = np.maximum(cam,0.52*np.exp(-(d/0.11)**2)*gucu); acik = np.maximum(acik,0.7*np.exp(-((d-0.12)/0.06)**2)*gucu)
     def ayak(px,pz,a,gc,sol):
         w = int(0.24/S*N)+1; j,i = int((px-X0)/S*N),int((pz-Z0)/S*N)
         if j-w < 0 or i-w < 0 or j+w >= N or i+w >= N: return
-        xx,zz = x[i-w:i+w,j-w:j+w]-px,z[i-w:i+w,j-w:j+w]-pz; u = xx*math.cos(a)+zz*math.sin(a); v = -xx*math.sin(a)+zz*math.cos(a); v = v-sol*0.012*np.cos(u*11); e = np.minimum(np.hypot((u-0.045)/0.092,v/0.047),np.hypot((u+0.098)/0.046,v/0.038)); H[i-w:i+w,j-w:j+w] += gc*(-0.017*(1-sm(e,0.72,1.0))+0.0085*np.exp(-((e-1.16)/0.16)**2)); cam[i-w:i+w,j-w:j+w] = np.maximum(cam[i-w:i+w,j-w:j+w],0.42*gc*(1-sm(e,0.7,1.05)))
+        xx,zz = x[i-w:i+w,j-w:j+w]-px,z[i-w:i+w,j-w:j+w]-pz; u = xx*math.cos(a)+zz*math.sin(a); v = -xx*math.sin(a)+zz*math.cos(a); v = v-sol*0.012*np.cos(u*11); e = np.minimum(np.hypot((u-0.045)/0.092,v/0.047),np.hypot((u+0.098)/0.046,v/0.038)); H[i-w:i+w,j-w:j+w] += gc*(-0.026*(1-sm(e,0.72,1.0))+0.0130*np.exp(-((e-1.16)/0.16)**2)); cam[i-w:i+w,j-w:j+w] = np.maximum(cam[i-w:i+w,j-w:j+w],0.42*gc*(1-sm(e,0.7,1.05)))
     asi = np.zeros((N,N))
     for P,n in YOL:
         P = egri(P,30); d,_ = cizgi(N,P,0.5,x+gx,z); asi = np.maximum(asi,np.exp(-(d/0.62)**2)); L_ = len(P)
@@ -65,7 +65,8 @@ def haritalar():
     sam = 0.70*sm(g2*0.6+g3*0.4,0.62,0.72)*(1-asi)*sm(np.maximum(np.abs(x)-9.5,z-9.),0.,3.)
     for px,pz,r in ((-4.7,2.6,1.6),(-3.0,6.7,1.3),(6.2,2.5,1.2),(9.4,4.6,1.8),(-9.6,3.6,2.0),(0.8,10.6,1.2)): sam = np.maximum(sam,0.90*(1-sm(np.hypot((x-px)*0.8+(z-pz)*0.35,(z-pz)*1.1)+(g2-0.5)*3.4+(g3-0.5)*1.8,r*0.05,r*1.15))*(0.30+0.70*sm(g3*0.6+g2*0.4,0.42,0.60)))      # serpinti: yuvarlak leke değil, dağılmış, seyrelen
     # is/barut: ağız önü yelpazesi (düşman yanına), falya altı, dökülmüş barut izi; kül: meşale dibi
-    r = np.hypot(x*1.15,(z+7.6)*0.72); iss = 0.95*(1-sm(r+(g1-0.5)*3.2+(g2-0.5)*2.0,1.4,5.2))*(1-sm(z,-5.4,-3.6)); 
+    r = np.hypot(x*1.15,(z+7.6)*0.72); isn = np.arctan2(x,-(z+4.6)); huz = map_coordinates(rs.random(64),[(isn/np.pi*0.5+0.5)*63],order=3,mode='nearest'); iss = 0.80*(1-sm(r+(g1-0.5)*4.2+(g2-0.5)*3.2+(huz-0.5)*4.0,0.8,5.4))*(1-sm(z,-5.6,-3.8))*(0.35+0.65*sm(g2*0.5+huz*0.5,0.34,0.66))      # ışın ışın, yama yama: düz kara levha asfalt gibi okunuyordu
+    
     for px,pz,r0,k in ((-3.0,2.05,0.55,0.9),(-3.3,1.55,0.50,0.7),(0.95,3.3,0.8,0.6),(-0.95,3.3,0.8,0.6),(-8.62,-5.28,0.6,0.6),(8.40,-5.22,0.6,0.6),(-6.9,12.15,0.6,0.6),(6.9,12.15,0.6,0.6)): iss = np.maximum(iss,k*(1-sm(np.hypot(x-px,z-pz)+(g2-0.5)*0.8+(g3-0.5)*0.35,r0*0.2,r0)))
     iss = np.maximum(iss,0.62*yay)                      # topun arkasında kararmış yay (geri tepme ve ağızotu isi)
     d,_ = cizgi(N,egri([(-3.1,2.0),(-2.7,0.6),(-2.65,-1.5),(-2.2,-4.0),(-1.7,-5.1)],30),0.1,x+gx*0.5,z); iss = np.maximum(iss,0.62*np.exp(-(d/0.055)**2)*sm(g2,0.42,0.62))
@@ -82,7 +83,14 @@ def haritalar():
     iri = np.clip(np.maximum(0.95*(1-sm(dn,0.35,1.25)),0.75*sm(sy,0.02,0.3))+0.5*(g3-0.5),0,1); iri = np.maximum(iri,0.8*sm(g1*0.35+g2*0.65,0.60,0.70)*(1-is_)*(1-asi))
     g0 = gur(N,9.,4,0.5,7); ton = 0.56+0.70*(g0-0.5)+0.34*(g1-0.5)+0.16*(g2-0.5)-0.27*is_-0.34*dip+0.09*yola*(1-is_)-0.10*surt-0.10*sm(sy,0.02,0.3); ton = np.clip(ton,0.02,1)
     k2 = lambda a: np.asarray(Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).resize((NM,NM),Image.LANCZOS)); Image.fromarray(np.stack([k2(toz),k2(iri),k2(ton)],2)).save(OUT+"bat_yer_boya.png")
-    G = np.gradient(H,S/N); nz,nx = -G[0],-G[1]; k = 1.0; L_ = np.sqrt((nx*k)**2+(nz*k)**2+1); nrm = np.stack([nx*k/L_,nz*k/L_],2)*0.5+0.5; hh = np.clip((H-gaussian_filter(H,40))/0.07+0.5,0,1)
+    # topak: ayakla ezilmemiş toprağın iri taneleri (2-5 cm), izlerin içinde yok
+    tp = np.zeros((N,N))
+    for q in range(9000):
+        px,pz = X0+S*rs.random(),Z0+S*rs.random(); r_ = rs.uniform(0.012,0.034); w = int(r_*1.3/S*N)+2; j,i = int((px-X0)/S*N),int((pz-Z0)/S*N)
+        if j-w < 0 or i-w < 0 or j+w >= N or i+w >= N: continue
+        e = np.hypot((x[i-w:i+w,j-w:j+w]-px)*rs.uniform(0.8,1.25),z[i-w:i+w,j-w:j+w]-pz)/r_; tp[i-w:i+w,j-w:j+w] = np.maximum(tp[i-w:i+w,j-w:j+w],r_*0.55*np.sqrt(np.clip(1-e*e,0,1)))
+    H += tp*(1-0.85*np.clip(asi+is_,0,1))*(0.35+0.65*sm(g2,0.40,0.62))
+    G = np.gradient(H,S/N); nz,nx = -G[0],-G[1]; k = 1.0; L_ = np.sqrt((nx*k)**2+(nz*k)**2+1); nrm = np.stack([nx*k/L_,nz*k/L_],2)*0.5+0.5; hh = np.clip((H-gaussian_filter(H,60))/0.07+0.5,0,1)
     Image.fromarray((np.concatenate([nrm,hh[:,:,None]],2)*255+0.5).astype(np.uint8)).save(OUT+"bat_yer_iz.png")
     kuc = lambda a: np.asarray(Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).resize((NM,NM),Image.LANCZOS))
     np.savez(OUT+"bat_yer_maske.npz",cam=kuc(cam),sam=kuc(sam),iss=kuc(iss)); print("HARITA",cam.mean(),sam.mean(),iss.mean(),"iz",nrm.min(),nrm.max(),flush=True)

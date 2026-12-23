@@ -127,14 +127,16 @@ func _ready() -> void:
 	for i in 4:
 		var s := Soldier.new([Color("b3262d"), Color("6a4a3a"), Color("2f5fa8"), Color("8a6a4a")][i], "stand", "bork" if i % 2 == 0 else "turban")
 		# Topçular iş başında: fıçıdan barut kepçeleyen, harbiye dayanıp soluklanan, gülle yatağında manivelacı, fitili tutan
-		s.position = gun.position + Vector3([-4.99, -9.4, 6.35, 8.0][i], 0, [2.03, 3.2, -0.55, -2.2][i])
-		s.rotation.y = deg_to_rad([84.0, 80.0, -90.0, -75.0][i])
+		s.position = gun.position + Vector3([-4.99, -7.35, 6.35, 7.6][i], 0, [2.03, 1.05, -0.55, -1.35][i])
+		s.rotation.y = deg_to_rad([84.0, 62.0, -90.0, -58.0][i])
 		add_child(s)
 		crew.append(s)
 	crew[0].give_tool("ladle", {"aim": Vector3(0.05, 0.70, 0.82)})
 	crew[1].give_tool("rammer", {"aim": Vector3(-0.30, 0.0, 0.52)})
 	crew[2].give_tool("handspike", {"aim": gun.position + Vector3(5.46, 0.16, -0.50), "aim_world": true})
 	crew[3].equip("torch")
+	crew[1].look_target = crew[0]          # ikişer ikişer işte: biri kepçelerken öbürü harbiyle bekler; biri gülleyi kaldırırken öbürü yol gösterir
+	crew[3].look_target = crew[2]
 	# Topun çevresi boş kalmasın: iki yanda (setle topçu ordugâhı arasında) sancaklı bölükler, halat çitin ardında
 	# topu seyreden askerler, karşıda surlarda Bizans nöbetçileri (uzak)
 	for spec in [[Vector3(-40.0, 0, 123.0), Color("b3262d"), Color("2e6a3a")], [Vector3(-22.0, 0, 124.0), Color("2f5fa8"), Color("b3262d")],
