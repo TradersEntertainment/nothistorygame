@@ -1,0 +1,7 @@
+galata_pera|-520|1980|330|yakin|Galata (Pera)
+hipodrom|-378|-289|200|su|40
+bukoleon|-90|-830|340|su|60
+kontoskalion_limani|-1200|-700|20|su|60
+augustaion|-40|40|110|su|42
+uskudar|2950|1900|100|koy|110
+kandilli|6600|7800|70|koy|140

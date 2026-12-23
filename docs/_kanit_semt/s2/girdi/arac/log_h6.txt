@@ -1,0 +1,2706 @@
+Godot Engine v4.4.1.stable.official.49a5bc7b6 - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:360)
+OpenGL API 4.5 (Core Profile) Mesa 25.2.8-0ubuntu0.24.04.5 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 20.1.2, 256 bits)
+
+GMODEL bayrak acik=true birlik=true
+ISTDUNYA karsi_kiyilar oge=31768 kare=12841 ms=1571
+ISTDUNYA kurulum_ms=3131
+ISTHATKAY halic_fener 2 m
+ISTHATDIZI halic_suru halic_petrion,halic_fener
+ISTHATKAY altin_kapi 40 m
+ISTHATKAY ksylokerkos 29 m
+ISTHATKAY pege 40 m
+ISTHATDIZI kara_suru mermerkule,altin_kapi,ksylokerkos,pege,rhegion,romanos,pempton,kharisios
+ISTHATKAY kerkoporta 40 m
+ISTHATDIZI blakherna_suru kerkoporta
+ISTCAKISMA galata_rihtim kaydi=7 m · galata_ambar kaydi=3 m · peribleptos kaydi=11 m · halic_fener kaydi=2 m · hipodrom kaydi=17 m · augustaion kaydi=32 m · milion kaydi=31 m · aya_irini kaydi=36 m · sergios kaydi=16 m · buyuk_saray kaydi=59 m · khalke kaydi=43 m · zeuksippos kaydi=30 m · nea kaydi=63 m · blakhernai_kilise kaydi=8 m · anemas kaydi=13 m · altin_kapi kaydi=36 m · ksylokerkos kaydi=29 m · pege kaydi=40 m · kerkoporta kaydi=35 m
+GMODEL kopuk ad=sergios atilan_ucgen=30 toplam=2999
+GMODEL kopuk ad=pantepoptes atilan_ucgen=20 toplam=2300
+OTURTMA kur oge=51 duz=1951 bant=88 ms=54.2
+OTURTMA maske karsi=197
+CATI ev=12 red=0 parca=12 rota=3
+HAYVAN bayrak acik=1
+ISTDOKU2 { "zemin_onbellek": "arka_plan", "avlu": 1054, "duvar_hucre": 64, "bahce_agac": 2192, "avlu_onbellek": "okundu", "oge": 498, "oge_hucre": 367, "zemin_ms": 923, "avlu_ms": 5942, "oge_ms": 2220 }
+ISTDOKU3 sokak_esyasi { "meydan_oge": 371, "oge": 6452, "dolgu_oge": 1, "hucre": 740, "tur": 0, "kur_ms": 30, "onbellek": "okundu" }
+ISTSOKAK { "taban": 96, "izgara_ms": 1959, "oyun_yol": 17, "saray": { "c": (-1269.657, -290.4881), "yol_parca": 1 }, "dolgu_0": 464, "dolgu_1": 43, "dolgu_2": 11, "sokak": 1098, "sokak_ms": 9114, "kilise_yeri": 34, "eser_meydan": 38, "red_ortusme_ayni_sokak": 677, "red_dar_5": 147, "avlu_red_aralik": 2163, "avlu_red_egim": 97, "avlu_red_hucre": 635, "red_dar_3": 88, "red_dar_8": 125, "red_dar_12": 105, "red_dar_2": 74, "red_dar_7": 89, "red_dar_4": 88, "red_dar_1": 73, "red_dar_6": 99, "red_dar_10": 127, "red_dar_0": 85, "red_dar_9": 127, "red_dar_13": 162, "red_dar_11": 97, "ev": 8399, "sira": 3390, "avlu": 1053, "patrikhane": 3, "eser_oge": 117, "kilise": 2, "meydan": 25, "oge_dolgu": 10, "hub_dolgu": { "taban": { "streets": 1098, "houses": 8402, "doku": 126, "oge": 391, "avlu": 1053, "meydan": 85, "sira": 3390, "zemin_ek": 138 }, "hucre": 1601, "uc": (-1593.421, -292.578), "J": (-1603.421, -292.578), "toprak": 227, "meydan": (-12.0, -1.5), "ev": 6, "harap": ["harabe_kemer", (-28.0, 24.0)], "yama": 6, "kume": 30, "saray_agiz": [(-1293.918, -293.913), (-1269.657, -290.4881), (-1262.527, -288.1599)], "saray_hucre": 1400, "saray_yama": 7, "saray_kume": 55, "degisen": 1714 }, "doku": 140, "oge": 498, "hesap_ms": 27695, "onbellek": "okundu", "ms": 249 }
+EV29 v2 etkin=false bayrak=kural model=110 anahtar=303 eksik_anahtar=298 ev=8420 modelli=361
+EV29 model_iste yer=mahalle_doku olcu=4.0|2.2|4.0|kulube (cephe|saçak|derin|tip; YENI dışı)
+EV29 model_iste yer=mahalle_doku olcu=7.0|3.4|6.0|kulube (cephe|saçak|derin|tip; YENI dışı)
+EV29 model_iste yer=mahalle_doku olcu=7.0|3.4|6.0|teras (cephe|saçak|derin|tip; YENI dışı)
+EV29 model_iste v=10 tip=dukkan sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- sayi=3
+EV29 model_iste v=10 tip=firin sinif=5.0|3.4|8.0|firin|0.0|duz|- sayi=1
+EV29 model_iste v=10 tip=harap sinif=5.0|3.4|8.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=10 tip=sira sinif=5.0|3.4|8.0|sira|0.7|kiremit|- sayi=54
+EV29 model_iste v=10 tip=teras sinif=5.0|3.4|8.0|teras|0.0|teras|m sayi=63
+EV29 model_iste v=11 tip=dukkan sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- sayi=5
+EV29 model_iste v=11 tip=firin sinif=5.0|3.4|8.0|firin|0.0|kiremit|- sayi=1
+EV29 model_iste v=11 tip=harap sinif=5.0|3.4|8.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=11 tip=sira sinif=5.0|3.4|8.0|sira|0.7|kiremit|- sayi=60
+EV29 model_iste v=11 tip=teras sinif=5.0|3.4|8.0|teras|0.0|teras|m sayi=55
+EV29 model_iste v=12 tip=demirci sinif=5.0|3.4|8.0|demirci|0.0|duz|- sayi=1
+EV29 model_iste v=12 tip=dukkan sinif=5.0|3.4|8.0|dukkan|0.7|kiremit|- sayi=4
+EV29 model_iste v=12 tip=firin sinif=5.0|3.4|8.0|firin|0.0|duz|- sayi=1
+EV29 model_iste v=12 tip=harap sinif=5.0|3.4|8.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=12 tip=teras sinif=5.0|3.4|8.0|teras|0.0|teras|m sayi=58
+EV29 model_iste v=13 tip=dukkan sinif=5.0|3.4|9.0|dukkan|0.7|kiremit|- sayi=2
+EV29 model_iste v=13 tip=harap sinif=5.0|3.4|9.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=13 tip=kule sinif=5.0|3.4|9.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=13 tip=sira sinif=5.0|3.4|9.0|sira|0.7|kiremit|- sayi=36
+EV29 model_iste v=13 tip=teras sinif=5.0|3.4|9.0|teras|0.0|teras|m sayi=34
+EV29 model_iste v=14 tip=dukkan sinif=5.0|3.4|9.0|dukkan|0.7|kiremit|- sayi=2
+EV29 model_iste v=14 tip=harap sinif=5.0|3.4|9.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=14 tip=sira sinif=5.0|3.4|9.0|sira|0.7|kiremit|- sayi=37
+EV29 model_iste v=14 tip=teras sinif=5.0|3.4|9.0|teras|0.0|teras|m sayi=57
+EV29 model_iste v=15 tip=dukkan sinif=5.0|3.4|9.0|dukkan|0.7|duz|- sayi=3
+EV29 model_iste v=15 tip=harap sinif=5.0|3.4|9.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=15 tip=sira sinif=5.0|3.4|9.0|sira|0.0|kiremit|- sayi=39
+EV29 model_iste v=15 tip=teras sinif=5.0|3.4|9.0|teras|0.0|teras|m sayi=41
+EV29 model_iste v=16 tip=demirci sinif=6.0|3.4|9.0|demirci|0.0|duz|- sayi=10
+EV29 model_iste v=16 tip=dukkan sinif=6.0|3.4|9.0|dukkan|0.7|kiremit|- sayi=39
+EV29 model_iste v=16 tip=firin sinif=6.0|3.4|9.0|firin|0.0|duz|- sayi=7
+EV29 model_iste v=16 tip=harap sinif=6.0|3.4|9.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=16 tip=sira sinif=6.0|3.4|9.0|sira|0.7|kiremit|- sayi=54
+EV29 model_iste v=16 tip=teras sinif=6.0|3.4|9.0|teras|0.0|teras|m sayi=37
+EV29 model_iste v=17 tip=demirci sinif=6.0|3.4|9.0|demirci|0.0|kiremit|- sayi=6
+EV29 model_iste v=17 tip=dukkan sinif=6.0|3.4|9.0|dukkan|0.7|kiremit|- sayi=34
+EV29 model_iste v=17 tip=firin sinif=6.0|3.4|9.0|firin|0.0|kiremit|- sayi=10
+EV29 model_iste v=17 tip=sira sinif=6.0|3.4|9.0|sira|0.7|kiremit|- sayi=28
+EV29 model_iste v=17 tip=teras sinif=6.0|3.4|9.0|teras|0.0|teras|m sayi=55
+EV29 model_iste v=18 tip=demirci sinif=6.0|3.4|9.0|demirci|0.0|duz|- sayi=8
+EV29 model_iste v=18 tip=dukkan sinif=6.0|3.4|9.0|dukkan|0.7|kiremit|- sayi=49
+EV29 model_iste v=18 tip=firin sinif=6.0|3.4|9.0|firin|0.0|duz|- sayi=9
+EV29 model_iste v=18 tip=harap sinif=6.0|3.4|9.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=18 tip=teras sinif=6.0|3.4|9.0|teras|0.0|teras|m sayi=38
+EV29 model_iste v=19 tip=demirci sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- sayi=6
+EV29 model_iste v=19 tip=dukkan sinif=7.0|3.4|10.0|dukkan|0.7|kiremit|- sayi=34
+EV29 model_iste v=19 tip=firin sinif=7.0|3.4|10.0|firin|0.0|kiremit|- sayi=6
+EV29 model_iste v=19 tip=sira sinif=7.0|3.4|10.0|sira|0.7|kiremit|- sayi=33
+EV29 model_iste v=19 tip=teras sinif=7.0|3.4|10.0|teras|0.0|teras|m sayi=36
+EV29 model_iste v=20 tip=demirci sinif=7.0|3.4|10.0|demirci|0.0|duz|- sayi=10
+EV29 model_iste v=20 tip=dukkan sinif=7.0|3.4|10.0|dukkan|0.7|kiremit|- sayi=43
+EV29 model_iste v=20 tip=firin sinif=7.0|3.4|10.0|firin|0.0|duz|- sayi=4
+EV29 model_iste v=20 tip=harap sinif=7.0|3.4|10.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=20 tip=kule sinif=7.0|3.4|10.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=20 tip=sira sinif=7.0|3.4|10.0|sira|0.7|kiremit|- sayi=27
+EV29 model_iste v=20 tip=teras sinif=7.0|3.4|10.0|teras|0.0|teras|m sayi=33
+EV29 model_iste v=21 tip=demirci sinif=7.0|3.4|10.0|demirci|0.0|kiremit|- sayi=3
+EV29 model_iste v=21 tip=dukkan sinif=7.0|3.4|10.0|dukkan|0.0|duz|- sayi=25
+EV29 model_iste v=21 tip=firin sinif=7.0|3.4|10.0|firin|0.0|kiremit|- sayi=8
+EV29 model_iste v=21 tip=harap sinif=7.0|3.4|10.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=21 tip=sira sinif=7.0|3.4|10.0|sira|0.7|kiremit|- sayi=28
+EV29 model_iste v=21 tip=teras sinif=7.0|3.4|10.0|teras|0.0|teras|m sayi=20
+EV29 model_iste v=22 tip=demirci sinif=8.0|3.4|10.0|demirci|0.0|duz|- sayi=4
+EV29 model_iste v=22 tip=dukkan sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- sayi=21
+EV29 model_iste v=22 tip=firin sinif=8.0|3.4|10.0|firin|0.0|duz|- sayi=7
+EV29 model_iste v=22 tip=harap sinif=8.0|3.4|10.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=22 tip=sira sinif=8.0|3.4|10.0|sira|0.7|kiremit|- sayi=18
+EV29 model_iste v=22 tip=teras sinif=8.0|3.4|10.0|teras|0.0|teras|m sayi=24
+EV29 model_iste v=23 tip=demirci sinif=8.0|3.4|10.0|demirci|0.0|kiremit|- sayi=6
+EV29 model_iste v=23 tip=dukkan sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- sayi=26
+EV29 model_iste v=23 tip=firin sinif=8.0|3.4|10.0|firin|0.0|kiremit|- sayi=5
+EV29 model_iste v=23 tip=harap sinif=8.0|3.4|10.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=23 tip=sira sinif=8.0|3.4|10.0|sira|0.7|kiremit|- sayi=20
+EV29 model_iste v=23 tip=teras sinif=8.0|3.4|10.0|teras|0.0|teras|m sayi=28
+EV29 model_iste v=24 tip=demirci sinif=8.0|3.4|10.0|demirci|0.0|duz|- sayi=2
+EV29 model_iste v=24 tip=dukkan sinif=8.0|3.4|10.0|dukkan|0.7|kiremit|- sayi=35
+EV29 model_iste v=24 tip=firin sinif=8.0|3.4|10.0|firin|0.0|duz|- sayi=6
+EV29 model_iste v=24 tip=sira sinif=8.0|3.4|10.0|sira|0.7|duz|- sayi=20
+EV29 model_iste v=24 tip=teras sinif=8.0|3.4|10.0|teras|0.0|teras|m sayi=28
+EV29 model_iste v=25 tip=harap sinif=4.0|5.8|8.0|harap|0.7|kiremit|- sayi=8
+EV29 model_iste v=25 tip=latin sinif=4.0|5.8|8.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=25 tip=sira sinif=4.0|5.8|8.0|sira|0.7|kiremit|- sayi=87
+EV29 model_iste v=26 tip=harap sinif=4.0|5.8|8.0|harap|0.7|kiremit|- sayi=7
+EV29 model_iste v=26 tip=latin sinif=4.0|5.8|8.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=26 tip=sira sinif=4.0|5.8|8.0|sira|0.7|kiremit|- sayi=64
+EV29 model_iste v=27 tip=harap sinif=4.0|5.8|8.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=27 tip=latin sinif=4.0|5.8|8.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=27 tip=sira sinif=4.0|5.8|8.0|sira|0.7|kiremit|- sayi=94
+EV29 model_iste v=28 tip=harap sinif=5.0|5.8|9.0|harap|0.7|kiremit|- sayi=4
+EV29 model_iste v=28 tip=latin sinif=5.0|5.8|9.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=28 tip=sira sinif=5.0|5.8|9.0|sira|0.7|kiremit|- sayi=37
+EV29 model_iste v=29 tip=harap sinif=5.0|5.8|9.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=29 tip=latin sinif=5.0|5.8|9.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=29 tip=sira sinif=5.0|5.8|9.0|sira|0.7|kiremit|- sayi=53
+EV29 model_iste v=30 tip=harap sinif=5.0|5.8|9.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=30 tip=sira sinif=5.0|5.8|9.0|sira|0.0|kiremit|- sayi=40
+EV29 model_iste v=31 tip=dukkan sinif=6.0|5.8|9.0|dukkan|0.7|kiremit|- sayi=48
+EV29 model_iste v=31 tip=harap sinif=6.0|5.8|9.0|harap|0.7|kiremit|- sayi=4
+EV29 model_iste v=31 tip=latin sinif=6.0|5.8|9.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=31 tip=sira sinif=6.0|5.8|9.0|sira|0.7|kiremit|- sayi=28
+EV29 model_iste v=32 tip=dukkan sinif=6.0|5.8|9.0|dukkan|0.7|kiremit|- sayi=71
+EV29 model_iste v=32 tip=harap sinif=6.0|5.8|9.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=32 tip=latin sinif=6.0|5.8|9.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=32 tip=sira sinif=6.0|5.8|9.0|sira|0.7|kiremit|- sayi=37
+EV29 model_iste v=33 tip=dukkan sinif=6.0|5.8|9.0|dukkan|0.7|kiremit|- sayi=52
+EV29 model_iste v=33 tip=harap sinif=6.0|5.8|9.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=33 tip=latin sinif=6.0|5.8|9.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=33 tip=sira sinif=6.0|5.8|9.0|sira|0.7|kiremit|- sayi=35
+EV29 model_iste v=34 tip=dukkan sinif=6.0|5.8|10.0|dukkan|0.7|kiremit|- sayi=31
+EV29 model_iste v=34 tip=harap sinif=6.0|5.8|10.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=34 tip=latin sinif=6.0|5.8|10.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=34 tip=sira sinif=6.0|5.8|10.0|sira|0.7|kiremit|- sayi=32
+EV29 model_iste v=35 tip=dukkan sinif=6.0|5.8|10.0|dukkan|0.7|kiremit|- sayi=41
+EV29 model_iste v=35 tip=harap sinif=6.0|5.8|10.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=35 tip=latin sinif=6.0|5.8|10.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=35 tip=sira sinif=6.0|5.8|10.0|sira|0.7|kiremit|- sayi=28
+EV29 model_iste v=36 tip=dukkan sinif=6.0|5.8|10.0|dukkan|0.0|kiremit|- sayi=60
+EV29 model_iste v=36 tip=latin sinif=6.0|5.8|10.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=36 tip=sira sinif=6.0|5.8|10.0|sira|0.7|kiremit|- sayi=24
+EV29 model_iste v=37 tip=ambar sinif=7.0|5.8|10.0|ambar|0.0|kiremit|- sayi=1
+EV29 model_iste v=37 tip=dukkan sinif=7.0|5.8|10.0|dukkan|0.7|kiremit|- sayi=40
+EV29 model_iste v=37 tip=harap sinif=7.0|5.8|10.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=37 tip=sira sinif=7.0|5.8|10.0|sira|0.7|kiremit|- sayi=21
+EV29 model_iste v=38 tip=ambar sinif=7.0|5.8|10.0|ambar|0.0|kiremit|- sayi=3
+EV29 model_iste v=38 tip=dukkan sinif=7.0|5.8|10.0|dukkan|0.7|kiremit|- sayi=33
+EV29 model_iste v=38 tip=harap sinif=7.0|5.8|10.0|harap|0.7|kiremit|- sayi=4
+EV29 model_iste v=38 tip=latin sinif=7.0|5.8|10.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=38 tip=sira sinif=7.0|5.8|10.0|sira|0.7|kiremit|- sayi=21
+EV29 model_iste v=39 tip=ambar sinif=7.0|5.8|10.0|ambar|0.0|kiremit|- sayi=1
+EV29 model_iste v=39 tip=dukkan sinif=7.0|5.8|10.0|dukkan|0.7|kiremit|- sayi=44
+EV29 model_iste v=39 tip=harap sinif=7.0|5.8|10.0|harap|0.7|kiremit|- sayi=4
+EV29 model_iste v=39 tip=sira sinif=7.0|5.8|10.0|sira|0.7|kiremit|- sayi=24
+EV29 model_iste v=40 tip=ambar sinif=8.0|5.8|11.0|ambar|0.0|kiremit|- sayi=1
+EV29 model_iste v=40 tip=dukkan sinif=8.0|5.8|11.0|dukkan|0.7|kiremit|- sayi=34
+EV29 model_iste v=40 tip=sira sinif=8.0|5.8|11.0|sira|0.7|kiremit|- sayi=17
+EV29 model_iste v=41 tip=ambar sinif=8.0|5.8|11.0|ambar|0.0|kiremit|- sayi=2
+EV29 model_iste v=41 tip=dukkan sinif=8.0|5.8|11.0|dukkan|0.7|kiremit|- sayi=29
+EV29 model_iste v=41 tip=sira sinif=8.0|5.8|11.0|sira|0.7|kiremit|- sayi=18
+EV29 model_iste v=42 tip=dukkan sinif=8.0|5.8|11.0|dukkan|0.7|kiremit|- sayi=36
+EV29 model_iste v=42 tip=harap sinif=8.0|5.8|11.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=42 tip=latin sinif=8.0|5.8|11.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=42 tip=sira sinif=8.0|5.8|11.0|sira|0.7|kiremit|- sayi=18
+EV29 model_iste v=43 tip=harap sinif=5.0|5.8|10.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=43 tip=latin sinif=5.0|5.8|10.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=43 tip=sira sinif=5.0|5.8|10.0|sira|0.7|kiremit|- sayi=32
+EV29 model_iste v=44 tip=harap sinif=5.0|5.8|10.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=44 tip=latin sinif=5.0|5.8|10.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=44 tip=sira sinif=5.0|5.8|10.0|sira|0.7|kiremit|- sayi=34
+EV29 model_iste v=45 tip=harap sinif=5.0|5.8|10.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=45 tip=latin sinif=5.0|5.8|10.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=45 tip=sira sinif=5.0|5.8|10.0|sira|0.0|kiremit|- sayi=36
+EV29 model_iste v=46 tip=demirci sinif=5.0|3.4|6.0|demirci|0.0|duz|- sayi=3
+EV29 model_iste v=46 tip=dukkan sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- sayi=80
+EV29 model_iste v=46 tip=firin sinif=5.0|3.4|6.0|firin|0.0|duz|- sayi=4
+EV29 model_iste v=46 tip=harap sinif=5.0|3.4|6.0|harap|0.7|kiremit|- sayi=13
+EV29 model_iste v=46 tip=kule sinif=5.0|3.4|6.0|kule|0.0|mazgal|m sayi=2
+EV29 model_iste v=46 tip=sira sinif=5.0|3.4|6.0|sira|0.7|kiremit|- sayi=233
+EV29 model_iste v=46 tip=teras sinif=5.0|3.4|6.0|teras|0.0|teras|m sayi=109
+EV29 model_iste v=47 tip=ambar sinif=5.0|3.4|6.0|ambar|0.0|kiremit|- sayi=1
+EV29 model_iste v=47 tip=demirci sinif=5.0|3.4|6.0|demirci|0.0|kiremit|- sayi=10
+EV29 model_iste v=47 tip=dukkan sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- sayi=80
+EV29 model_iste v=47 tip=firin sinif=5.0|3.4|6.0|firin|0.0|kiremit|- sayi=8
+EV29 model_iste v=47 tip=harap sinif=5.0|3.4|6.0|harap|0.7|kiremit|- sayi=15
+EV29 model_iste v=47 tip=kule sinif=5.0|3.4|6.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=47 tip=sira sinif=5.0|3.4|6.0|sira|0.7|kiremit|- sayi=231
+EV29 model_iste v=47 tip=teras sinif=5.0|3.4|6.0|teras|0.0|teras|m sayi=124
+EV29 model_iste v=48 tip=demirci sinif=5.0|3.4|6.0|demirci|0.0|duz|- sayi=12
+EV29 model_iste v=48 tip=dukkan sinif=5.0|3.4|6.0|dukkan|0.7|kiremit|- sayi=92
+EV29 model_iste v=48 tip=firin sinif=5.0|3.4|6.0|firin|0.0|duz|- sayi=10
+EV29 model_iste v=48 tip=harap sinif=5.0|3.4|6.0|harap|0.7|kiremit|- sayi=10
+EV29 model_iste v=48 tip=teras sinif=5.0|3.4|6.0|teras|0.0|teras|m sayi=116
+EV29 model_iste v=49 tip=demirci sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- sayi=13
+EV29 model_iste v=49 tip=dukkan sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- sayi=67
+EV29 model_iste v=49 tip=firin sinif=6.0|3.4|7.0|firin|0.0|kiremit|- sayi=10
+EV29 model_iste v=49 tip=harap sinif=6.0|3.4|7.0|harap|0.7|kiremit|- sayi=4
+EV29 model_iste v=49 tip=kule sinif=6.0|3.4|7.0|kule|0.0|mazgal|m sayi=2
+EV29 model_iste v=49 tip=sira sinif=6.0|3.4|7.0|sira|0.7|kiremit|- sayi=51
+EV29 model_iste v=49 tip=teras sinif=6.0|3.4|7.0|teras|0.0|teras|m sayi=68
+EV29 model_iste v=50 tip=demirci sinif=6.0|3.4|7.0|demirci|0.0|duz|- sayi=14
+EV29 model_iste v=50 tip=dukkan sinif=6.0|3.4|7.0|dukkan|0.7|kiremit|- sayi=66
+EV29 model_iste v=50 tip=firin sinif=6.0|3.4|7.0|firin|0.0|duz|- sayi=8
+EV29 model_iste v=50 tip=harap sinif=6.0|3.4|7.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=50 tip=kule sinif=6.0|3.4|7.0|kule|0.0|mazgal|m sayi=4
+EV29 model_iste v=50 tip=sira sinif=6.0|3.4|7.0|sira|0.7|kiremit|- sayi=49
+EV29 model_iste v=50 tip=teras sinif=6.0|3.4|7.0|teras|0.0|teras|m sayi=59
+EV29 model_iste v=51 tip=demirci sinif=6.0|3.4|7.0|demirci|0.0|kiremit|- sayi=9
+EV29 model_iste v=51 tip=dukkan sinif=6.0|3.4|7.0|dukkan|0.0|duz|- sayi=68
+EV29 model_iste v=51 tip=firin sinif=6.0|3.4|7.0|firin|0.0|kiremit|- sayi=15
+EV29 model_iste v=51 tip=harap sinif=6.0|3.4|7.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=51 tip=kule sinif=6.0|3.4|7.0|kule|0.0|mazgal|m sayi=5
+EV29 model_iste v=51 tip=sira sinif=6.0|3.4|7.0|sira|0.7|kiremit|- sayi=54
+EV29 model_iste v=51 tip=teras sinif=6.0|3.4|7.0|teras|0.0|teras|m sayi=53
+EV29 model_iste v=52 tip=demirci sinif=7.0|3.4|7.0|demirci|0.0|duz|- sayi=11
+EV29 model_iste v=52 tip=dukkan sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- sayi=65
+EV29 model_iste v=52 tip=firin sinif=7.0|3.4|7.0|firin|0.0|duz|- sayi=14
+EV29 model_iste v=52 tip=harap sinif=7.0|3.4|7.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=52 tip=kule sinif=7.0|3.4|7.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=52 tip=sira sinif=7.0|3.4|7.0|sira|0.7|kiremit|- sayi=48
+EV29 model_iste v=52 tip=teras sinif=7.0|3.4|7.0|teras|0.0|teras|m sayi=49
+EV29 model_iste v=53 tip=demirci sinif=7.0|3.4|7.0|demirci|0.0|kiremit|- sayi=8
+EV29 model_iste v=53 tip=dukkan sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- sayi=52
+EV29 model_iste v=53 tip=firin sinif=7.0|3.4|7.0|firin|0.0|kiremit|- sayi=9
+EV29 model_iste v=53 tip=harap sinif=7.0|3.4|7.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=53 tip=sira sinif=7.0|3.4|7.0|sira|0.7|kiremit|- sayi=46
+EV29 model_iste v=53 tip=teras sinif=7.0|3.4|7.0|teras|0.0|teras|m sayi=35
+EV29 model_iste v=54 tip=ambar sinif=7.0|3.4|7.0|ambar|0.0|kiremit|- sayi=1
+EV29 model_iste v=54 tip=demirci sinif=7.0|3.4|7.0|demirci|0.0|duz|- sayi=14
+EV29 model_iste v=54 tip=dukkan sinif=7.0|3.4|7.0|dukkan|0.7|kiremit|- sayi=65
+EV29 model_iste v=54 tip=firin sinif=7.0|3.4|7.0|firin|0.0|duz|- sayi=11
+EV29 model_iste v=54 tip=harap sinif=7.0|3.4|7.0|harap|0.7|kiremit|- sayi=3
+EV29 model_iste v=54 tip=kule sinif=7.0|3.4|7.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=54 tip=teras sinif=7.0|3.4|7.0|teras|0.0|teras|m sayi=48
+EV29 model_iste v=55 tip=harap sinif=5.0|5.8|7.0|harap|0.7|kiremit|- sayi=6
+EV29 model_iste v=55 tip=latin sinif=5.0|5.8|7.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=55 tip=sira sinif=5.0|5.8|7.0|sira|0.7|kiremit|- sayi=73
+EV29 model_iste v=55 tip=sira~dam sinif=5.0|5.8|7.0|sira|0.7|duz|- sayi=3
+EV29 model_iste v=56 tip=harap sinif=5.0|5.8|7.0|harap|0.7|kiremit|- sayi=6
+EV29 model_iste v=56 tip=latin sinif=5.0|5.8|7.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=56 tip=sira sinif=5.0|5.8|7.0|sira|0.7|kiremit|- sayi=81
+EV29 model_iste v=57 tip=harap sinif=5.0|5.8|7.0|harap|0.7|kiremit|- sayi=2
+EV29 model_iste v=57 tip=latin sinif=5.0|5.8|7.0|latin|0.0|kiremit|- sayi=4
+EV29 model_iste v=57 tip=sira sinif=5.0|5.8|7.0|sira|0.7|kiremit|- sayi=72
+EV29 model_iste v=58 tip=dukkan sinif=6.0|5.8|7.0|dukkan|0.7|kiremit|- sayi=120
+EV29 model_iste v=58 tip=harap sinif=6.0|5.8|7.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=58 tip=latin sinif=6.0|5.8|7.0|latin|0.0|kiremit|- sayi=6
+EV29 model_iste v=58 tip=sira sinif=6.0|5.8|7.0|sira|0.7|kiremit|- sayi=59
+EV29 model_iste v=58 tip=sira~dam sinif=6.0|5.8|7.0|sira|0.7|duz|- sayi=2
+EV29 model_iste v=59 tip=dukkan sinif=6.0|5.8|7.0|dukkan|0.7|kiremit|- sayi=104
+EV29 model_iste v=59 tip=harap sinif=6.0|5.8|7.0|harap|0.7|kiremit|- sayi=1
+EV29 model_iste v=59 tip=latin sinif=6.0|5.8|7.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=59 tip=sira sinif=6.0|5.8|7.0|sira|0.7|kiremit|- sayi=61
+EV29 model_iste v=59 tip=sira~dam sinif=6.0|5.8|7.0|sira|0.7|duz|- sayi=1
+EV29 model_iste v=60 tip=dukkan sinif=6.0|5.8|7.0|dukkan|0.7|kiremit|- sayi=92
+EV29 model_iste v=60 tip=harap sinif=6.0|5.8|7.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=60 tip=latin sinif=6.0|5.8|7.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=60 tip=sira sinif=6.0|5.8|7.0|sira|0.0|kiremit|- sayi=65
+EV29 model_iste v=61 tip=latin sinif=5.0|8.5|10.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=61 tip=sira sinif=5.0|8.5|10.0|sira|0.7|kiremit|- sayi=6
+EV29 model_iste v=62 tip=latin sinif=5.0|8.5|10.0|latin|0.0|kiremit|- sayi=4
+EV29 model_iste v=62 tip=sira sinif=5.0|8.5|10.0|sira|0.7|kiremit|- sayi=3
+EV29 model_iste v=63 tip=latin sinif=5.0|8.5|10.0|latin|0.0|kiremit|- sayi=4
+EV29 model_iste v=63 tip=sira sinif=5.0|8.5|10.0|sira|0.7|kiremit|- sayi=5
+EV29 model_iste v=64 tip=dukkan sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- sayi=5
+EV29 model_iste v=64 tip=kule sinif=6.0|8.5|11.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=64 tip=latin sinif=6.0|8.5|11.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=64 tip=sira sinif=6.0|8.5|11.0|sira|0.7|kiremit|- sayi=1
+EV29 model_iste v=65 tip=dukkan sinif=6.0|8.5|11.0|dukkan|0.7|kiremit|- sayi=15
+EV29 model_iste v=65 tip=kule sinif=6.0|8.5|11.0|kule|0.0|mazgal|m sayi=3
+EV29 model_iste v=65 tip=latin sinif=6.0|8.5|11.0|latin|0.0|kiremit|- sayi=3
+EV29 model_iste v=65 tip=sira sinif=6.0|8.5|11.0|sira|0.7|kiremit|- sayi=1
+EV29 model_iste v=66 tip=dukkan sinif=6.0|8.5|11.0|dukkan|0.0|kiremit|- sayi=15
+EV29 model_iste v=66 tip=kule sinif=6.0|8.5|11.0|kule|0.0|mazgal|m sayi=3
+EV29 model_iste v=66 tip=sira sinif=6.0|8.5|11.0|sira|0.7|kiremit|- sayi=2
+EV29 model_iste v=67 tip=dukkan sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- sayi=8
+EV29 model_iste v=67 tip=kule sinif=7.0|8.5|12.0|kule|0.0|mazgal|m sayi=5
+EV29 model_iste v=67 tip=latin sinif=7.0|8.5|12.0|latin|0.0|kiremit|- sayi=1
+EV29 model_iste v=67 tip=sira sinif=7.0|8.5|12.0|sira|0.7|kiremit|- sayi=1
+EV29 model_iste v=68 tip=dukkan sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- sayi=10
+EV29 model_iste v=68 tip=kule sinif=7.0|8.5|12.0|kule|0.0|mazgal|m sayi=2
+EV29 model_iste v=68 tip=sira sinif=7.0|8.5|12.0|sira|0.7|kiremit|- sayi=5
+EV29 model_iste v=69 tip=dukkan sinif=7.0|8.5|12.0|dukkan|0.7|kiremit|- sayi=9
+EV29 model_iste v=69 tip=kule sinif=7.0|8.5|12.0|kule|0.0|mazgal|m sayi=2
+EV29 model_iste v=69 tip=latin sinif=7.0|8.5|12.0|latin|0.0|kiremit|- sayi=2
+EV29 model_iste v=69 tip=sira sinif=7.0|8.5|12.0|sira|0.7|kiremit|- sayi=3
+EV29 model_iste v=70 tip=kulube sinif=4.0|2.2|5.0|kulube|0.0|kiremit|- sayi=522
+EV29 model_iste v=71 tip=kulube sinif=4.0|2.2|5.0|kulube|0.0|kiremit|- sayi=520
+EV29 model_iste v=72 tip=kulube sinif=4.0|2.2|5.0|kulube|0.0|duz|- sayi=461
+EV29 model_iste v=79 tip=konak sinif=10.0|5.8|12.0|konak|0.7|kiremit|- sayi=11
+EV29 model_iste v=7 tip=demirci sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- sayi=4
+EV29 model_iste v=7 tip=dukkan sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- sayi=30
+EV29 model_iste v=7 tip=firin sinif=4.0|3.4|8.0|firin|0.0|kiremit|- sayi=4
+EV29 model_iste v=7 tip=harap sinif=4.0|3.4|8.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=7 tip=kule sinif=4.0|3.4|8.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=7 tip=sira sinif=4.0|3.4|8.0|sira|0.7|kiremit|- sayi=84
+EV29 model_iste v=7 tip=teras sinif=4.0|3.4|8.0|teras|0.0|teras|m sayi=13
+EV29 model_iste v=80 tip=han sinif=10.0|5.8|12.0|han|0.0|kiremit|- sayi=1
+EV29 model_iste v=80 tip=konak sinif=10.0|5.8|12.0|konak|0.7|kiremit|- sayi=9
+EV29 model_iste v=81 tip=han sinif=10.0|5.8|12.0|han|0.0|kiremit|- sayi=1
+EV29 model_iste v=81 tip=konak sinif=10.0|5.8|12.0|konak|0.0|kiremit|- sayi=13
+EV29 model_iste v=82 tip=konak sinif=12.0|5.8|12.0|konak|0.7|kiremit|- sayi=3
+EV29 model_iste v=83 tip=konak sinif=12.0|5.8|12.0|konak|0.7|kiremit|- sayi=3
+EV29 model_iste v=84 tip=konak sinif=12.0|5.8|12.0|konak|0.0|kiremit|- sayi=7
+EV29 model_iste v=8 tip=demirci sinif=4.0|3.4|8.0|demirci|0.0|duz|- sayi=5
+EV29 model_iste v=8 tip=dukkan sinif=4.0|3.4|8.0|dukkan|0.7|kiremit|- sayi=21
+EV29 model_iste v=8 tip=firin sinif=4.0|3.4|8.0|firin|0.0|duz|- sayi=4
+EV29 model_iste v=8 tip=harap sinif=4.0|3.4|8.0|harap|0.7|kiremit|- sayi=5
+EV29 model_iste v=8 tip=kule sinif=4.0|3.4|8.0|kule|0.0|mazgal|m sayi=1
+EV29 model_iste v=8 tip=sira sinif=4.0|3.4|8.0|sira|0.7|kiremit|- sayi=76
+EV29 model_iste v=8 tip=teras sinif=4.0|3.4|8.0|teras|0.0|teras|m sayi=12
+EV29 model_iste v=9 tip=demirci sinif=4.0|3.4|8.0|demirci|0.0|kiremit|- sayi=3
+EV29 model_iste v=9 tip=dukkan sinif=4.0|3.4|8.0|dukkan|0.7|duz|- sayi=28
+EV29 model_iste v=9 tip=firin sinif=4.0|3.4|8.0|firin|0.0|kiremit|- sayi=3
+EV29 model_iste v=9 tip=harap sinif=4.0|3.4|8.0|harap|0.7|kiremit|- sayi=8
+EV29 model_iste v=9 tip=sira sinif=4.0|3.4|8.0|sira|0.7|kiremit|- sayi=88
+EV29 model_iste v=9 tip=teras sinif=4.0|3.4|8.0|teras|0.0|teras|m sayi=18
+ISTEVLER2 ev=8420 doku=140 meydan=86 hucre=752
+ISTONPISIR ms=0 adet=0 kursun=24
+GMODEL ozet eslenen=46 yuklenen=59 istenen=59 ornek=48 acik=true kimlik=ayasofya,konstantin/anit_sutun,tauri/tauri_tak,arkadius,markianos,myrelaion,philadelphion,anemodoulion,galata_kulesi,san_domenico,san_francesco,san_michele,san_benedetto,palazzo_comune,galata_loca,ceneviz_evi,galata_ambar,studios,peribleptos,andreas,diomedes,degirmen,hipodrom/dikili_tas,hipodrom/yilanli_sutun,hipodrom/orme_dikili,augustaion/augustaion_sutun,milion,aya_irini,sergios,zeuksippos,nea,havariyun,pantokrator,lips,kalenderhane,vefa,pantepoptes,gul,polyeuktos,khora,pammakaristos,blakhernai_kilise,petra,tekfur/tekfur3,bukoleon,kayikhane
+ISTORDU uzak_hucre=25 ms=50268
+ISTGEMILER gemi=313 kurulum_ms=2758
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANOLC koyun yaw=27.5 ileri=+1 cidago=0.738 eyer=0.681 taban=-0.000 on_z=0.285 arka_z=-0.285 kayma=0.453 anim=2.60 dur_t=0.97 kalkik=0.031 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=3 sirt=4 kuyruk=0
+ISTHAYAT kur_ms=842 { "aday": 904, "ret_hucre": 41, "yuruyen": 910, "baca": 1944, "duman_sutun": 1944, "camasir": 83, "doku_isi": 84, "alay": 16, "nobetci": 81, "isci": 80, "cadir": 203, "ordu_ates": 68, "ordu_asker": 273, "siginmaci_kamp": 2, "kesis": 17, "tas_su_tasiyan": 55, "dua": 312, "cocuk": 512, "yigin": 17, "liman_isi": 26, "kus_suru": 35, "insan": 3986, "hayvan": 36, "yuklu": 120, "m_esek": 0, "m_at": 24, "m_kopek": 0, "m_koyun": 0, "tavuk": 222, "marti": 150, "guvercin": 547, "duman": 7920, "bez": 261, "kutu": 2189, "pencere": 0, "alev": 106, "parilti": 106, "ms": 63, "onbellek": "okundu" }
+ISTEVONBELLEK { "okundu": 624, "us": 1294340 }
+ISTKISI kur noktalar=19690 sokak=1101 meydan=86 kiyi=14 havuz=58 hayvan=10 kur_ms=4092
+ISTHAYAT yakin_kur_ms=4092
+ISTPARCA { "IstOrdugah": "50268 ms", "IstGemiler": "2758 ms", "IstHayat": "4959 ms" }
+ISTOYUN alan dunya_merkez=(-1691, -293) boyut=(45.78564, 77.79443) gercek=(-4831, 836)
+ISTOYUN alan dunya_merkez=(-90, 0) boyut=(55.0, 50.0) gercek=(-259, -0)
+ISTOYUN alan dunya_merkez=(-1230, -279) boyut=(87.61206, 91.45303) gercek=(-3515, 797)
+ISTSEHIR2 yer=865 hat=550 kur_ms=20366 hat_ms=7447 doku_ms=17685 parca_ms=57995
+SEMT yukleme_ms=106670
+SEMT karsi ev=836 engel=19765
+WARNING: Screen-space ambient occlusion (SSAO) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssao (servers/rendering/storage/environment_storage.cpp:586)
+WARNING: Screen-space indirect lighting (SSIL) can only be enabled when using the Forward+ renderer.
+     at: environment_set_ssil (servers/rendering/storage/environment_storage.cpp:661)
+TUR6 kuru_hendek piksel=101607 alan=[P: (-1817.262, -1280.093), S: (769.0342, 1901.821)]
+GDERI gece dolgu sahne=semt_kare.tscn gunes=0.00 ortam=0.38
+GDERI giydi biz_erkek (tip=biz_erkek)
+GDERI giydi biz_kadin2 (tip=biz_kadin)
+GDERI giydi biz_cocuk (tip=biz_cocuk)
+GDERI giydi hamal (tip=hamal)
+GDERI giydi biz_erkek3 (tip=biz_erkek)
+BIRLIK hayat kaldirilan=96 cadir_boyanan=161 topuz_kutu=12
+GDERI giydi biz_erkek4 (tip=biz_erkek)
+GDERI giydi biz_kesis (tip=biz_kesis)
+GDERI giydi biz_papaz (tip=biz_papaz)
+SEMT yavas bekle ms=13497 tur=3 sehir_q=0 isler=0 mem=418
+GDERI giydi biz_kadin (tip=biz_kadin)
+GDERI giydi biz_erkek2 (tip=biz_kukuleta)
+GDERI giydi biz_mizrakci (tip=biz_asker)
+SEMT yavas bekle ms=11523 tur=7 sehir_q=0 isler=0 mem=438
+SEMT KARE galata_carsi_goz cizim=827 ucgen=2689310 ms=35352 konum=(-222.4445, 12.684, -598.1636) aday=0 gercek=(-636,1709) yer=Galata (Pera) tur=yol kisi=-1
+SEMT KARE galata_carsi_tepe cizim=1278 ucgen=3066126 ms=40667 konum=(-196.0, 74.45396, -505.0)  kisi=-1
+GDERI giydi biz_kadin3 (tip=biz_kadin)
+SEMT KARE galata_iskelesi_goz cizim=804 ucgen=2438681 ms=37836 konum=(-290.9144, 2.770333, -566.5591) aday=0 gercek=(-831,1619) yer=Galata iskelesi tur=savunma kisi=-1
+SEMT KARE galata_iskelesi_tepe cizim=896 ucgen=2873173 ms=47673 konum=(-118.0577, 60.0, -480.0)  kisi=-1
+SEMT KARE galata_sur_dibi_goz cizim=819 ucgen=2349169 ms=31992 konum=(-259.682, 5.845116, -655.5957) aday=0 gercek=(-742,1873) yer=Galata sur dibi tur=sokak kisi=-1
+SEMT KARE galata_sur_dibi_tepe cizim=728 ucgen=2424866 ms=46489 konum=(-202.0577, 73.57816, -613.0)  kisi=-1
+GDERI giydi balikci (tip=biz_balikci)
+SEMT KARE galata_kulesi_goz cizim=893 ucgen=2233240 ms=35830 konum=(-128.4764, 19.53828, -610.3813) aday=0 gercek=(-367,1744) yer=Galata (Pera) tur=sokak kisi=-1
+SEMT KARE galata_kulesi_tepe cizim=1191 ucgen=2957353 ms=54641 konum=(-170.45, 75.66252, -571.5)  kisi=-1
+SEMT KARE sfendone_goz cizim=924 ucgen=2783027 ms=44974 konum=(-256.3058, 8.987421, 192.4744) aday=0 gercek=(-732,-550) yer=Sfendone tur=basamak kisi=-1
+SEMT KARE sfendone_tepe cizim=797 ucgen=1777536 ms=51975 konum=(-188.2818, 70.01685, 277.0723)  kisi=-1
+SEMT KARE augustaion_goz cizim=700 ucgen=2258504 ms=26615 konum=(-66.7213, 14.89109, -40.99625) aday=0 gercek=(-191,117) yer=Ayasofya çevresi tur=sokak kisi=-1
+SEMT KARE augustaion_tepe cizim=539 ucgen=1100369 ms=22745 konum=(-98.57233, 73.52673, -44.78181)  kisi=-1
+SEMT KARE chalkoprateia_goz cizim=634 ucgen=1324032 ms=19517 konum=(-108.1569, 13.66581, -91.92035) aday=0 gercek=(-309,263) yer=Ayasofya çevresi tur=sokak kisi=-1
+SEMT KARE chalkoprateia_tepe cizim=541 ucgen=1117889 ms=26882 konum=(-173.944, 72.24873, -145.3509)  kisi=-1
+SEMT KARE neorion_goz cizim=857 ucgen=3141320 ms=33668 konum=(-301.1467, 14.72861, -236.7186) aday=0 gercek=(-860,676) yer=Neorion tur=sokak kisi=-1
+SEMT KARE neorion_tepe cizim=731 ucgen=2186371 ms=35299 konum=(-200.0, 66.70383, -237.0577)  kisi=-1
+SEMT KARE amalfi_pisa_goz cizim=785 ucgen=2805463 ms=27385 konum=(-208.6911, 8.981016, -208.2121) aday=0 gercek=(-596,595) yer=Amalfi/Pisa iskeleleri tur=sokak kisi=-1
+SEMT KARE amalfi_pisa_tepe cizim=696 ucgen=1777142 ms=18607 konum=(-175.0, 65.59882, -207.5)  kisi=-1
+SEMT KARE vlanga_goz cizim=466 ucgen=869272 ms=15914 konum=(-540.4648, 5.922437, 165.6282) aday=0 gercek=(-1544,-473) yer=Vlanga tur=sokak kisi=-1
+SEMT KARE vlanga_tepe cizim=327 ucgen=711129 ms=22039 konum=(-525.0, 67.14146, 85.0)  kisi=-1
+SEMT KARE kontoskalion_goz cizim=845 ucgen=3321842 ms=40143 konum=(-397.4035, 3.813958, 202.1989) aday=0 gercek=(-1135,-578) yer=deniz suru dibi (Kontoskalion) tur=sokak kisi=-1
+SEMT KARE kontoskalion_tepe cizim=261 ucgen=562643 ms=10239 konum=(-402.5, 65.90826, 155.0)  kisi=-1
+SEMT KARE konstantin_forumu_goz cizim=646 ucgen=1317667 ms=26593 konum=(-235.0171, 17.36592, -58.25283) aday=0 gercek=(-671,166) yer=Konstantin Forumu tur=sokak kisi=-1
+SEMT KARE konstantin_forumu_tepe cizim=609 ucgen=1306829 ms=40039 konum=(-356.0, 76.53539, 0.0)  kisi=-1
+SEMT KARE mese_carsisi_goz cizim=711 ucgen=1682535 ms=17531 konum=(-412.4496, 16.76066, -38.81586) aday=0 gercek=(-1178,111) yer=Mese çarşısı tur=mese kisi=-1
+SEMT KARE mese_carsisi_tepe cizim=650 ucgen=1568796 ms=36600 konum=(-475.0, 75.47745, -31.5)  kisi=-1
+SEMT KARE tauri_goz cizim=664 ucgen=1745592 ms=26369 konum=(-510.125, 21.64108, -118.5452) aday=0 gercek=(-1457,339) yer=Tauri tur=sokak kisi=-1
+SEMT KARE tauri_tepe cizim=799 ucgen=1927013 ms=51191 konum=(-632.5, 76.88777, -73.5)  kisi=-1
+HAYVANPISIR katman=2 ucgen=80 tavan=120 tam=7561
+HAYVANPISIR katman=2 ucgen=68 tavan=120 tam=7561
+SEMT yavas bekle ms=14205 tur=11 sehir_q=0 isler=0 mem=527
+SEMT KARE zeugma_goz cizim=840 ucgen=1945707 ms=28247 konum=(-696.3003, 12.56658, -549.5179) aday=0 gercek=(-1989,1570) yer=Zeugma (Unkapanı) tur=yol kisi=-1
+SEMT KARE zeugma_tepe cizim=1088 ucgen=3660572 ms=58439 konum=(-700.0, 73.92822, -470.0)  kisi=-1
+SEMT KARE pantokrator_goz cizim=949 ucgen=2241986 ms=32434 konum=(-689.8085, 16.40149, -403.3126) aday=0 gercek=(-1971,1152) yer=Pantokrator tur=sokak kisi=-1
+SEMT KARE pantokrator_tepe cizim=868 ucgen=2628221 ms=54538 konum=(-748.5, 79.01573, -345.5577)  kisi=-1
+SEMT KARE havariyun_goz cizim=989 ucgen=2668025 ms=40048 konum=(-848.6955, 22.87822, -428.9629) aday=0 gercek=(-2425,1226) yer=Havariyun nekropolü tur=yol kisi=-1
+SEMT KARE havariyun_tepe cizim=724 ucgen=2171012 ms=54727 konum=(-935.4423, 81.36833, -357.5)  kisi=-1
+SEMT KARE petra_goz cizim=1627 ucgen=4309459 ms=55715 konum=(-876.0776, 15.63133, -773.5663) aday=0 gercek=(-2503,2210) yer=Petra (Fener) tur=sokak kisi=-1
+SEMT KARE petra_tepe cizim=755 ucgen=2172777 ms=42927 konum=(-898.7818, 79.9642, -688.9277)  kisi=-1
+SEMT yavas bekle ms=9638 tur=7 sehir_q=0 isler=0 mem=534
+--Main Shader--
+    1 | 
+    2 | 
+    3 | 
+    4 | 
+    5 | 
+    6 | 
+    7 | 
+    8 | 
+    9 | 
+   10 | 
+   11 | 
+   12 | 
+   13 | 
+   14 | 
+   15 | 
+   16 | 
+   17 | 
+   18 | 
+   19 | shader_type spatial;
+   20 | render_mode diffuse_lambert, specular_disabled;
+   21 | 
+   22 | 
+   23 | uniform float b9_sat = 1.0;
+   24 | uniform float b9_vmin = 0.0;
+   25 | uniform float b9_vmax = 1.0;
+   26 | uniform float b9_karsit = 1.0;
+   27 | uniform vec4 b9_ort : source_color = vec4(0.5, 0.5, 0.5, 1.0);
+   28 | uniform sampler2D b9_detay : hint_default_white, filter_linear_mipmap, repeat_enable;
+   29 | uniform float b9_olcek = 2.0;
+   30 | uniform float b9_guc = 0.0;
+   31 | uniform float b9_d1 = 70.0;
+   32 | uniform float b9_kir = 0.0;
+   33 | uniform float b9_kir_h = 0.7;
+   34 | uniform vec4 b9_kir_renk : source_color = vec4(0.36, 0.29, 0.23, 1.0);
+   35 | uniform float b9_gunes = 0.0;
+   36 | uniform vec4 b9_ton : source_color = vec4(1.0);
+   37 | uniform float b9_gece = 0.0; 
+   38 | uniform float b9_sizma = 0.0; 
+   39 | varying float b9_ly;
+   40 | 
+   41 | vec3 b9_hsv(vec3 c) {
+   42 |  vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+   43 |  vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+   44 |  vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+   45 |  float d = q.x - min(q.w, q.y);
+   46 |  return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-6)), d / (q.x + 1e-6), q.x);
+   47 | }
+   48 | vec3 b9_rgb(vec3 c) {
+   49 |  vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
+   50 |  return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
+   51 | }
+   52 | 
+   53 | float b9_ust(float x, float hi) {
+   54 |  float k = hi * 0.7;
+   55 |  return x <= k ? x : k + (hi - k) * (1.0 - exp(-(x - k) / max(hi - k, 1e-3)));
+   56 | }
+   57 | float b9_alt(float x, float lo) {
+   58 |  float k = lo * 2.0;
+   59 |  return x >= k ? x : lo + (k - lo) * (x / max(k, 1e-3));
+   60 | }
+   61 | vec3 b9_uygula(vec3 c, vec3 vtx, vec3 nrm, mat4 ivm, float ly) {
+   62 |  vec3 wp = (ivm * vec4(vtx, 1.0)).xyz;
+   63 |  vec3 wn = normalize((ivm * vec4(nrm, 0.0)).xyz);
+   64 |  float dist = length(vtx);
+   65 |  c = mix(b9_ort.rgb, c, b9_karsit);
+   66 |  if (b9_guc > 0.001) {
+   67 |  vec3 w = pow(abs(wn), vec3(4.0));
+   68 |  w /= (w.x + w.y + w.z + 1e-4);
+   69 |  vec3 q = wp / b9_olcek;
+   70 |  float d = texture(b9_detay, q.zy).r * w.x + texture(b9_detay, q.xz).r * w.y + texture(b9_detay, q.xy).r * w.z;
+   71 |  float f = 1.0 - smoothstep(b9_d1 * 0.35, b9_d1, dist);
+   72 |  c *= 1.0 + (d - 0.5) * 2.0 * b9_guc * f;
+   73 |  }
+   74 |  if (b9_kir > 0.001) {
+   75 |  float t = 1.0 - smoothstep(0.0, b9_kir_h, ly);
+   76 |  c = mix(c, b9_kir_renk.rgb, t * t * b9_kir);
+   77 |  }
+   78 |  if (b9_gunes > 0.001) {
+   79 |  float up = smoothstep(0.25, 0.95, wn.y);
+   80 |  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+   81 |  c = mix(c, mix(vec3(l), c, 0.55) * 1.12, up * b9_gunes);
+   82 |  }
+   83 |  c *= b9_ton.rgb;
+   84 |  vec3 s = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+   85 |  vec3 h = b9_hsv(s);
+   86 |  h.y = b9_ust(h.y, b9_sat);
+   87 |  h.z = b9_alt(b9_ust(h.z, b9_vmax), b9_vmin);
+   88 |  return pow(b9_rgb(h), vec3(2.2));
+   89 | }
+   90 | 
+   91 | 
+   92 | vec3 b9_gece_isik(vec3 alb, vec3 vtx, mat4 ivm, float ly) {
+   93 |  if (b9_gece <= 0.0) { return vec3(0.0); }
+   94 |  vec3 wp = (ivm * vec4(vtx, 1.0)).xyz;
+   95 |  vec3 e = alb * vec3(0.62, 0.7, 0.95) * b9_gece;
+   96 |  if (b9_sizma > 0.0) {
+   97 |  vec2 hc = floor(wp.xz / 7.0);
+   98 |  float hs = fract(sin(dot(hc, vec2(127.1, 311.7))) * 43758.5453);
+   99 |  float alt = 1.0 - smoothstep(0.1, 1.5, ly);
+  100 |  e += vec3(1.0, 0.56, 0.24) * step(0.68, hs) * alt * b9_sizma * (0.55 + 0.45 * alb.r);
+  101 |  }
+  102 |  return e;
+  103 | }
+  104 | 
+  105 | 
+  106 | 
+  107 | 
+E 108-> uniform float b9_sat = 1.0;
+  109 | uniform float b9_vmin = 0.0;
+  110 | uniform float b9_vmax = 1.0;
+  111 | uniform float b9_karsit = 1.0;
+  112 | uniform vec4 b9_ort : source_color = vec4(0.5, 0.5, 0.5, 1.0);
+  113 | uniform sampler2D b9_detay : hint_default_white, filter_linear_mipmap, repeat_enable;
+  114 | uniform float b9_olcek = 2.0;
+  115 | uniform float b9_guc = 0.0;
+  116 | uniform float b9_d1 = 70.0;
+  117 | uniform float b9_kir = 0.0;
+  118 | uniform float b9_kir_h = 0.7;
+  119 | uniform vec4 b9_kir_renk : source_color = vec4(0.36, 0.29, 0.23, 1.0);
+  120 | uniform float b9_gunes = 0.0;
+  121 | uniform vec4 b9_ton : source_color = vec4(1.0);
+  122 | uniform float b9_gece = 0.0; 
+  123 | uniform float b9_sizma = 0.0; 
+  124 | varying float b9_ly;
+  125 | 
+  126 | vec3 b9_hsv(vec3 c) {
+  127 |  vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+  128 |  vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+  129 |  vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+  130 |  float d = q.x - min(q.w, q.y);
+  131 |  return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-6)), d / (q.x + 1e-6), q.x);
+  132 | }
+  133 | vec3 b9_rgb(vec3 c) {
+  134 |  vec3 p = abs(fract(c.xxx + vec3(1.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
+  135 |  return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
+  136 | }
+  137 | 
+  138 | float b9_ust(float x, float hi) {
+  139 |  float k = hi * 0.7;
+  140 |  return x <= k ? x : k + (hi - k) * (1.0 - exp(-(x - k) / max(hi - k, 1e-3)));
+  141 | }
+  142 | float b9_alt(float x, float lo) {
+  143 |  float k = lo * 2.0;
+  144 |  return x >= k ? x : lo + (k - lo) * (x / max(k, 1e-3));
+  145 | }
+  146 | vec3 b9_uygula(vec3 c, vec3 vtx, vec3 nrm, mat4 ivm, float ly) {
+  147 |  vec3 wp = (ivm * vec4(vtx, 1.0)).xyz;
+  148 |  vec3 wn = normalize((ivm * vec4(nrm, 0.0)).xyz);
+  149 |  float dist = length(vtx);
+  150 |  c = mix(b9_ort.rgb, c, b9_karsit);
+  151 |  if (b9_guc > 0.001) {
+  152 |  vec3 w = pow(abs(wn), vec3(4.0));
+  153 |  w /= (w.x + w.y + w.z + 1e-4);
+  154 |  vec3 q = wp / b9_olcek;
+  155 |  float d = texture(b9_detay, q.zy).r * w.x + texture(b9_detay, q.xz).r * w.y + texture(b9_detay, q.xy).r * w.z;
+  156 |  float f = 1.0 - smoothstep(b9_d1 * 0.35, b9_d1, dist);
+  157 |  c *= 1.0 + (d - 0.5) * 2.0 * b9_guc * f;
+  158 |  }
+  159 |  if (b9_kir > 0.001) {
+  160 |  float t = 1.0 - smoothstep(0.0, b9_kir_h, ly);
+  161 |  c = mix(c, b9_kir_renk.rgb, t * t * b9_kir);
+  162 |  }
+  163 |  if (b9_gunes > 0.001) {
+  164 |  float up = smoothstep(0.25, 0.95, wn.y);
+  165 |  float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  166 |  c = mix(c, mix(vec3(l), c, 0.55) * 1.12, up * b9_gunes);
+  167 |  }
+  168 |  c *= b9_ton.rgb;
+  169 |  vec3 s = pow(max(c, vec3(0.0)), vec3(1.0 / 2.2));
+  170 |  vec3 h = b9_hsv(s);
+  171 |  h.y = b9_ust(h.y, b9_sat);
+  172 |  h.z = b9_alt(b9_ust(h.z, b9_vmax), b9_vmin);
+  173 |  return pow(b9_rgb(h), vec3(2.2));
+  174 | }
+  175 | 
+  176 | 
+  177 | vec3 b9_gece_isik(vec3 alb, vec3 vtx, mat4 ivm, float ly) {
+  178 |  if (b9_gece <= 0.0) { return vec3(0.0); }
+  179 |  vec3 wp = (ivm * vec4(vtx, 1.0)).xyz;
+  180 |  vec3 e = alb * vec3(0.62, 0.7, 0.95) * b9_gece;
+  181 |  if (b9_sizma > 0.0) {
+  182 |  vec2 hc = floor(wp.xz / 7.0);
+  183 |  float hs = fract(sin(dot(hc, vec2(127.1, 311.7))) * 43758.5453);
+  184 |  float alt = 1.0 - smoothstep(0.1, 1.5, ly);
+  185 |  e += vec3(1.0, 0.56, 0.24) * step(0.68, hs) * alt * b9_sizma * (0.55 + 0.45 * alb.r);
+  186 |  }
+  187 |  return e;
+  188 | }
+  189 | 
+  190 | 
+  191 | 
+  192 | uniform sampler2D gurultu : hint_default_white, filter_linear_mipmap, repeat_enable;
+  193 | uniform sampler2D asinma : hint_default_black, filter_linear, repeat_disable;
+  194 | uniform vec4 asinma_alan = vec4(0.0, 0.0, 1.0, 1.0); 
+  195 | uniform float asinma_acik = 0.0;
+  196 | uniform float asinma_yerel = 0.0; 
+  197 | 
+  198 | uniform vec4 c_ot : source_color = vec4(0.49, 0.54, 0.35, 1.0); 
+  199 | uniform vec4 c_ot2 : source_color = vec4(0.41, 0.47, 0.29, 1.0); 
+  200 | uniform vec4 c_kuru : source_color = vec4(0.65, 0.60, 0.41, 1.0); 
+  201 | uniform vec4 c_toprak : source_color = vec4(0.54, 0.43, 0.31, 1.0); 
+  202 | uniform vec4 c_camur : source_color = vec4(0.31, 0.25, 0.20, 1.0); 
+  203 | uniform vec4 c_cakil : source_color = vec4(0.58, 0.55, 0.49, 1.0); 
+  204 | uniform vec4 c_kum : source_color = vec4(0.73, 0.66, 0.53, 1.0); 
+  205 | uniform vec4 c_kaya : source_color = vec4(0.52, 0.49, 0.44, 1.0); 
+  206 | uniform float kuruluk = 0.38; 
+  207 | uniform float cignenme = 0.0; 
+  208 | uniform float ot_carpan = 1.0; 
+  209 | uniform float ipucu_guc = 1.0; 
+  210 | uniform float su_y = -10000.0; 
+  211 | uniform float kar = 0.0; 
+  212 | uniform float olcek = 1.0; 
+  213 | uniform vec4 ipucu : source_color = vec4(1.0); 
+  214 | uniform float ot_soluk = 0.35; 
+  215 | uniform float tutam = 1.0; 
+  216 | uniform vec2 yama_boyut = vec2(1.0); 
+  217 | uniform float yama_kenar = 2.0; 
+  218 | 
+  219 | varying vec3 wpos;
+  220 | varying vec3 wnor;
+  221 | varying float ly;
+  222 | varying vec2 lxz;
+  223 | 
+  224 | float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+  225 | 
+  226 | void vertex() {
+  227 |  b9_ly = VERTEX.y;
+  228 |  b9_ly = VERTEX.y;
+  229 |  wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+  230 |  wnor = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+  231 |  ly = VERTEX.y;
+  232 |  lxz = VERTEX.xz;
+  233 | }
+  234 | 
+  235 | 
+  236 | vec2 n2(vec2 p, float s1, float s2, float a) {
+  237 |  vec2 q = vec2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a));
+  238 |  return (texture(gurultu, p / s1).rg + texture(gurultu, q / s2 + 0.37).gr) * 0.5;
+  239 | }
+  240 | 
+  241 | void fragment() {
+  242 |  vec2 p = wpos.xz / olcek;
+  243 |  float dist = length(wpos - CAMERA_POSITION_WORLD);
+  244 |  float mikro = 1.0 - smoothstep(28.0, 95.0, dist); 
+  245 |  float tutam_m = 1.0 - smoothstep(60.0, 220.0, dist); 
+  246 |  float orta = 1.0 - smoothstep(320.0, 1100.0, dist); 
+  247 |  float egim = 1.0 - clamp(wnor.y, 0.0, 1.0);
+  248 | 
+  249 |  
+  250 |  vec3 h = COLOR.rgb * ipucu.rgb;
+  251 |  vec3 hs = sqrt(max(h, vec3(0.0)));
+  252 |  float L = lum(h);
+  253 |  float ciplak = 1.0 - clamp(COLOR.a, 0.0, 1.0); 
+  254 |  float yesil = clamp((hs.g - max(hs.r, hs.b)) * 12.0, 0.0, 1.0) * (1.0 - ciplak);
+  255 |  float yesilimsi = clamp((hs.g - max(hs.r, hs.b)) * 25.0 + 0.2, 0.0, 1.0); 
+  256 |  float acik = smoothstep(0.42, 0.62, lum(hs)); 
+  257 |  float doy = max(hs.r, max(hs.g, hs.b)) - min(hs.r, min(hs.g, hs.b));
+  258 |  float gri = 1.0 - clamp(doy * 7.0, 0.0, 1.0);
+  259 | 
+  260 |  
+  261 |  vec2 M = n2(p, 230.0, 141.0, 0.6); 
+  262 |  vec2 O = n2(p, 37.0, 23.0, 1.1); 
+  263 |  vec2 Q = n2(p, 17.0, 11.0, 2.3); 
+  264 |  vec2 W = n2(p, 6.1, 3.7, 0.9); 
+  265 |  vec2 T = n2(p, 1.9, 1.15, 1.7); 
+  266 |  float bukme = (W.x - 0.5) * 0.6 + (Q.y - 0.5) * 0.35 + (T.x - 0.5) * 0.15 * mikro;
+  267 | 
+  268 |  
+  269 |  float kur = clamp(kuruluk + (M.x - 0.5) * 1.0, 0.0, 1.0);
+  270 |  float nem = clamp((M.y - 0.5) * 1.6 + 0.4 - kuruluk * 0.45, 0.0, 1.0);
+  271 |  
+  272 |  float dip = 1.0 - smoothstep(0.3, 4.0, ly - su_y);
+  273 |  nem = clamp(nem + dip * 0.35, 0.0, 1.0);
+  274 |  kur = clamp(kur - dip * 0.3, 0.0, 1.0);
+  275 | 
+  276 |  
+  277 |  vec3 ot = mix(c_ot2.rgb, c_ot.rgb, smoothstep(0.35, 0.65, O.y + (T.y - 0.5) * 0.3 * mikro));
+  278 |  float uzak = smoothstep(60.0, 350.0, dist);
+  279 |  ot = mix(ot, c_kuru.rgb, smoothstep(0.3, 0.85, kur + (Q.x - 0.5) * 0.8) * (1.0 - 0.5 * uzak));
+  280 |  ot *= clamp(L / max(lum(c_ot.rgb), 0.01), 0.45, 1.04); 
+  281 |  ot *= vec3(1.04, 1.0, 0.88); 
+  282 |  ot = mix(ot, mix(c_kuru.rgb, c_toprak.rgb, 0.35) * (0.9 + 0.2 * O.x), ot_soluk * (0.5 + 0.5 * smoothstep(0.3, 0.7, Q.y)));
+  283 |  
+  284 |  vec3 ot_ip = mix(h, vec3(L), 0.4 - 0.15 * uzak) * vec3(1.02, 1.0, 0.86);
+  285 |  ot = mix(ot, ot_ip, 0.25 + 0.55 * uzak);
+  286 | 
+  287 |  
+  288 |  vec3 topr = c_toprak.rgb * (0.9 + 0.2 * M.y);
+  289 |  vec3 h_t = mix(h, c_toprak.rgb * clamp(L / max(lum(c_toprak.rgb), 0.01), 0.5, 1.4), yesilimsi);
+  290 |  topr = mix(topr, h_t * (0.86 + 0.28 * Q.y) * (0.92 + 0.16 * O.x), ipucu_guc * (1.0 - yesil));
+  291 |  
+  292 |  topr *= 1.0 - 0.14 * smoothstep(0.55, 0.8, W.y * 0.5 + (1.0 - O.y) * 0.5) * (1.0 - acik * 0.4);
+  293 |  topr = mix(topr, c_cakil.rgb * clamp(L / max(lum(c_cakil.rgb), 0.01), 0.6, 1.3), gri * (1.0 - yesil) * 0.25);
+  294 |  
+  295 |  vec3 ezik = mix(c_toprak.rgb * vec3(1.1, 1.03, 0.98), c_cakil.rgb * 0.92, 0.3) * (0.84 + 0.32 * Q.y) * (0.9 + 0.22 * O.x);
+  296 |  ezik = mix(ezik, c_kuru.rgb * 0.95, smoothstep(0.55, 0.8, W.x) * 0.3);
+  297 |  ezik = mix(ezik, c_camur.rgb * 1.3, smoothstep(0.62, 0.82, 1.0 - W.x) * 0.35);
+  298 |  topr = mix(topr, ezik, ciplak * 0.7);
+  299 | 
+  300 |  
+  301 |  float otluk = yesil + bukme;
+  302 |  otluk -= cignenme * 0.45 * smoothstep(0.4, 0.7, O.x);
+  303 |  otluk -= cignenme * 0.3 * smoothstep(0.5, 0.72, Q.x + (W.y - 0.5) * 0.3); 
+  304 |  otluk -= smoothstep(0.6, 0.78, Q.x) * 0.5 * (1.0 - yesil * 0.5); 
+  305 |  otluk += smoothstep(0.62, 0.8, O.y) * 0.45 * (1.0 - acik * 0.55) * (1.0 - cignenme * 0.5); 
+  306 |  otluk -= smoothstep(0.25, 0.6, egim) * 0.9; 
+  307 |  otluk -= ciplak * (0.85 - 0.35 * smoothstep(0.62, 0.85, O.y + (W.x - 0.5) * 0.4)); 
+  308 |  otluk += ciplak * 0.55 * smoothstep(0.6, 0.78, O.y * 0.55 + Q.y * 0.3 + W.x * 0.15); 
+  309 |  float ot_m = smoothstep(0.44, 0.56, otluk);
+  310 |  ot_m = mix(yesil, ot_m, orta) * ot_carpan;
+  311 |  vec3 c = mix(topr, ot, ot_m);
+  312 | 
+  313 |  
+  314 |  
+  315 |  float alaca = smoothstep(0.52, 0.72, M.y * 0.6 + O.y * 0.4);
+  316 |  c = mix(c, mix(c, ot * 0.96, 0.5), (1.0 - ot_m) * alaca * (1.0 - cignenme * 0.7) * (1.0 - acik * 0.5) * (1.0 - ciplak));
+  317 |  c *= 0.88 + 0.24 * smoothstep(0.25, 0.75, M.x * 0.6 + O.x * 0.4);
+  318 | 
+  319 |  
+  320 |  float camur_m = smoothstep(0.66, 0.78, nem * 0.6 + (1.0 - Q.y) * 0.45 + cignenme * 0.12 + bukme * 0.25) * (1.0 - ot_m * 0.8);
+  321 |  c = mix(c, mix(c_camur.rgb, c, 0.25), camur_m * orta);
+  322 |  
+  323 |  float cakil_m = smoothstep(0.66, 0.78, (1.0 - O.y) * 0.55 + W.y * 0.45 + gri * 0.25) * (1.0 - ot_m) * (1.0 - camur_m);
+  324 |  c = mix(c, mix(c, c_cakil.rgb, 0.35), cakil_m * 0.5 * orta);
+  325 |  
+  326 |  float kaya_m = smoothstep(0.45, 0.72, egim + (O.x - 0.5) * 0.3);
+  327 |  c = mix(c, c_kaya.rgb * (0.85 + 0.3 * Q.x), kaya_m);
+  328 | 
+  329 |  
+  330 |  vec4 a = vec4(0.0);
+  331 |  if (asinma_acik > 0.5) {
+  332 |  vec2 uv = (mix(wpos.xz, lxz, asinma_yerel) + (W - 0.5) * 1.6 - asinma_alan.xy) / asinma_alan.zw;
+  333 |  if (uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0) {
+  334 |  a = texture(asinma, uv);
+  335 |  }
+  336 |  float yol = smoothstep(0.25, 0.6, a.r + bukme * 0.4);
+  337 |  vec3 sik = mix(c_toprak.rgb * 1.06, c_cakil.rgb, 0.22) * (0.92 + 0.16 * O.y);
+  338 |  c = mix(c, sik, yol);
+  339 |  ot_m *= 1.0 - yol;
+  340 |  float cam = smoothstep(0.25, 0.6, a.g + bukme * 0.3);
+  341 |  c = mix(c, c_camur.rgb * (0.9 + 0.2 * T.y), cam * 0.9);
+  342 |  ot_m *= 1.0 - cam;
+  343 |  float is_m = smoothstep(0.2, 0.7, a.b + (T.x - 0.5) * 0.3);
+  344 |  c = mix(c, vec3(0.085, 0.08, 0.075), is_m * 0.85);
+  345 |  
+  346 |  c = mix(c, c_toprak.rgb * 0.82, smoothstep(0.3, 0.8, a.a) * 0.55);
+  347 |  c *= 1.0 - 0.36 * smoothstep(0.45, 1.0, a.a);
+  348 |  }
+  349 | 
+  350 |  
+  351 |  float dy = ly - su_y; 
+  352 |  if (dy > -0.6 && dy < 3.0) {
+  353 |  float serit = 1.0 - smoothstep(0.05, 0.24 + O.x * 0.22 + (W.y - 0.5) * 0.1, dy);
+  354 |  c = mix(c, mix(c_kum.rgb, c_cakil.rgb, smoothstep(0.55, 0.72, Q.y)), serit * (1.0 - kaya_m * 0.5));
+  355 |  ot_m *= 1.0 - serit;
+  356 |  float islak = 1.0 - smoothstep(0.03, 0.18 + W.x * 0.12, dy);
+  357 |  c *= 1.0 - 0.4 * islak;
+  358 |  float kopuk = (1.0 - smoothstep(0.0, 0.07, abs(dy - 0.04 - 0.04 * sin(TIME * 0.8 + p.x * 0.3 + W.y * 6.0))))
+  359 |  * smoothstep(0.4, 0.6, W.x);
+  360 |  c = mix(c, vec3(0.86, 0.87, 0.84), kopuk * 0.7);
+  361 |  }
+  362 | 
+  363 |  
+  364 |  
+  365 |  float ince = texture(gurultu, vec2(p.x * 0.6 - p.y * 0.8, p.x * 0.8 + p.y * 0.6) / 0.41).r - 0.5;
+  366 |  float ince2 = texture(gurultu, vec2(p.x * 0.8 + p.y * 0.6, -p.x * 0.6 + p.y * 0.8) / 0.17 + 0.61).g - 0.5;
+  367 |  float tane = (T.x - 0.5) * 0.9;
+  368 |  c *= 1.0 + mix(tane * 0.55 + ince2 * 0.45 + ince * 0.25, ince * 1.1 + ince2 * 0.85 + tane * 0.4, ot_m) * mikro;
+  369 |  
+  370 |  vec2 tq = n2(p, 0.73, 0.47, 2.9);
+  371 |  float tk = (tq.x - 0.5) * 1.6 + (tq.y - 0.5) * 0.8;
+  372 |  c *= 1.0 + tk * mix(0.16, 0.30, ot_m) * tutam * tutam_m;
+  373 |  
+  374 |  float alac2 = smoothstep(0.3, 0.75, W.y * 0.7 + T.y * 0.3);
+  375 |  c *= mix(1.0, 0.8 + 0.34 * alac2, ciplak * (1.0 - ot_m) * tutam_m);
+  376 |  
+  377 |  c = mix(c, c * vec3(1.12, 1.12, 0.92), smoothstep(0.12, 0.25, ince2) * ot_m * 0.5 * mikro);
+  378 |  c *= 1.0 - smoothstep(0.1, 0.22, -ince) * ot_m * 0.22 * mikro;
+  379 |  
+  380 |  vec4 ct = texture(gurultu, p / 2.3 + 0.21);
+  381 |  float tas_var = (1.0 - ot_m) * clamp(0.05 + cakil_m * 0.5 + kaya_m * 0.3 + gri * 0.1 - camur_m * 0.05, 0.0, 0.7);
+  382 |  float secili = step(1.0 - tas_var, ct.a);
+  383 |  float r0 = 0.1 + 0.13 * fract(ct.a * 7.31);
+  384 |  float tas = (1.0 - smoothstep(r0 - 0.05, r0, ct.b)) * secili;
+  385 |  float ton = fract(ct.a * 13.7);
+  386 |  vec3 tas_c = mix(c, c_cakil.rgb * (L > 0.02 ? 1.0 : 0.5), 0.25 + 0.2 * ton) * (1.0 + 0.1 * ton) * (0.97 + 0.4 * clamp(r0 - ct.b, 0.0, 0.2));
+  387 |  c = mix(c, tas_c, tas * mikro * 0.85);
+  388 |  
+  389 |  vec4 ct2 = texture(gurultu, p / 2.3 + 0.21 + vec2(0.0035, 0.0035));
+  390 |  c *= 1.0 - (1.0 - smoothstep(r0 - 0.05, r0, ct2.b)) * secili * (1.0 - tas) * 0.18 * mikro;
+  391 |  
+  392 |  float cb = texture(gurultu, p / 16.0 + 0.53).b;
+  393 |  float catlak = smoothstep(0.47, 0.53, cb) * (1.0 - ot_m) * (1.0 - camur_m) * smoothstep(0.45, 0.75, kur)
+  394 |  * (1.0 - a.r) * (1.0 - cakil_m) * smoothstep(0.5, 0.65, Q.y);
+  395 |  c *= 1.0 - catlak * 0.22 * mikro;
+  396 | 
+  397 |  
+  398 |  if (kar > 0.0) {
+  399 |  float k = smoothstep(0.35, 0.55, kar + (O.x - 0.5) * 0.5 - a.r * 0.6 - a.g * 0.8 - egim * 0.6);
+  400 |  c = mix(c, vec3(0.86, 0.88, 0.9) * (0.94 + 0.08 * T.x), k);
+  401 |  }
+  402 | 
+  403 |  
+  404 |  ALBEDO = clamp(c, vec3(0.0), vec3(1.0));
+  405 |  ROUGHNESS = 1.0;
+  406 |  ALBEDO = b9_uygula(ALBEDO, VERTEX, NORMAL, INV_VIEW_MATRIX, b9_ly);
+  407 |  EMISSION += b9_gece_isik(ALBEDO, VERTEX, INV_VIEW_MATRIX, b9_ly);
+  408 |  ALBEDO = b9_uygula(ALBEDO, VERTEX, NORMAL, INV_VIEW_MATRIX, b9_ly);
+  409 |  EMISSION += b9_gece_isik(ALBEDO, VERTEX, INV_VIEW_MATRIX, b9_ly);
+  410 | }
+  411 | 
+SHADER ERROR: Redefinition of 'b9_sat'.
+          at: (null) (:108)
+ERROR: Shader compilation failed.
+   at: set_code (drivers/gles3/storage/material_storage.cpp:3000)
+SEMT KARE fener_goz cizim=1959 ucgen=5103528 ms=49110 konum=(-976.1815, 11.1023, -868.2178) aday=0 gercek=(-2789,2481) yer=Fener tur=sokak kisi=-1
+SEMT KARE fener_tepe cizim=706 ucgen=1986810 ms=39227 konum=(-990.0, 75.05522, -762.0577)  kisi=-1
+SEMT yavas bekle ms=13748 tur=1 sehir_q=0 isler=0 mem=598
+GDERI giydi azap2 (model=azap → azap2)
+GDERI giydi asker_yeniceri (model=asker_yeniceri)
+GDERI giydi osmanli_isci (model=osmanli_isci)
+GDERI giydi sipahi (model=sipahi)
+GDERI giydi deveci (model=deveci)
+SEMT KARE blakherna_goz cizim=1224 ucgen=2605668 ms=50248 konum=(-1167.553, 10.41039, -1109.331) aday=0 gercek=(-3336,3170) yer=sur dibi (Blakherna) tur=sokak kisi=-1
+SEMT KARE blakherna_tepe cizim=1242 ucgen=2930355 ms=48370 konum=(-1110.0, 68.74792, -1077.058)  kisi=-1
+SEMT KARE kariye_goz cizim=1199 ucgen=3747517 ms=48442 konum=(-1149.554, 21.79098, -845.7949) aday=0 gercek=(-3284,2417) yer=Kariye (Khora) tur=sokak kisi=-1
+SEMT KARE kariye_tepe cizim=2833 ucgen=6820760 ms=94475 konum=(-1119.428, 80.92217, -840.7182)  kisi=-1
+SEMT KARE psamathia_goz cizim=554 ucgen=1199211 ms=23532 konum=(-1369.01, 16.17032, 264.97) aday=0 gercek=(-3911,-757) yer=Psamathia tur=sokak kisi=-1
+SEMT KARE psamathia_tepe cizim=466 ucgen=941826 ms=27395 konum=(-1314.372, 74.19214, 226.3673)  kisi=-1
+SEMT KARE studios_goz cizim=660 ucgen=1516524 ms=25197 konum=(-1553.15, 5.179585, 537.8332) aday=0 gercek=(-4438,-1537) yer=deniz suru dibi (Studios) tur=basamak kisi=-1
+SEMT KARE studios_tepe cizim=336 ucgen=637552 ms=15372 konum=(-1526.5, 69.84486, 482.0577)  kisi=-1
+SEMT KARE xerolophos_goz cizim=414 ucgen=984252 ms=16680 konum=(-1163.431, 21.76519, 201.563) aday=0 gercek=(-3324,-576) yer=Xerolophos tur=yol kisi=-1
+SEMT KARE xerolophos_tepe cizim=541 ucgen=1335987 ms=31373 konum=(-1159.218, 80.47382, 83.42767)  kisi=-1
+SEMT yavas bekle ms=10882 tur=12 sehir_q=0 isler=0 mem=604
+SEMT KARE deuteron_goz cizim=2045 ucgen=5314476 ms=75836 konum=(-1357.212, 14.44121, -455.157) aday=0 gercek=(-3878,1300) yer=Deuteron tur=sokak kisi=-1
+SEMT KARE deuteron_tepe cizim=1523 ucgen=4379218 ms=65243 konum=(-1275.0, 73.05741, -455.0)  kisi=-1
+SEMT KARE aksaray_goz cizim=720 ucgen=1955317 ms=25309 konum=(-880.3322, 4.039338, 50.13777) aday=0 gercek=(-2515,-143) yer=Aksaray (Bous) tur=sokak kisi=-1
+SEMT KARE aksaray_tepe cizim=786 ucgen=2126290 ms=42826 konum=(-979.0, 64.75359, 24.5)  kisi=-1
+SEMT KARE kyparission_goz cizim=893 ucgen=2697000 ms=35570 konum=(-1119.017, 6.613643, -89.63299) aday=0 gercek=(-3197,256) yer=Kyparission tur=sokak kisi=-1
+SEMT KARE kyparission_tepe cizim=797 ucgen=2543102 ms=64938 konum=(-1210.0, 66.47002, -105.0)  kisi=-1
+SEMT KARE mangana_goz cizim=796 ucgen=2684676 ms=40643 konum=(131.8021, 12.97253, -122.4301) aday=0 gercek=(377,350) yer=Mangana / Akropolis bahçeleri tur=sokak kisi=-1
+SEMT KARE mangana_tepe cizim=477 ucgen=1011824 ms=26435 konum=(37.55772, 73.55961, -81.0)  kisi=-1
+SEMT KARE arkadianai_goz cizim=645 ucgen=1373597 ms=15398 konum=(163.324, 5.229958, -27.94538) aday=0 gercek=(467,80) yer=deniz suru dibi (Arkadianai) tur=sokak kisi=-1
+SEMT KARE arkadianai_tepe cizim=406 ucgen=841757 ms=18444 konum=(50.0, 72.05857, 0.0)  kisi=-1
+SEMT KARE hormisdas_goz cizim=731 ucgen=2778970 ms=19120 konum=(-215.0686, 3.504313, 249.9604) aday=0 gercek=(-614,-714) yer=deniz suru dibi (Hormisdas) tur=sokak kisi=-1
+SEMT KARE hormisdas_tepe cizim=312 ucgen=450167 ms=9686 konum=(-175.0, 70.01685, 190.0)  kisi=-1
+SEMT yavas bekle ms=10474 tur=12 sehir_q=0 isler=0 mem=600
+SEMT KARE lykos_seridi_goz cizim=826 ucgen=2897144 ms=46865 konum=(-1512.566, 12.57004, -394.8084) aday=0 gercek=(-4322,1128) yer=Lykos köy mahallesi tur=sokak kisi=-1
+SEMT KARE lykos_seridi_tepe cizim=2123 ucgen=5624501 ms=50317 konum=(-1432.5, 71.04722, -385.0)  kisi=-1
+SEMT KARE hipodrom_goz cizim=469 ucgen=822850 ms=11482 konum=(-166.941, 11.66685, 81.15) aday=4 gercek=(-477,-232) yer= tur=hedef kisi=-1
+SEMT KARE hipodrom_tepe cizim=575 ucgen=1137017 ms=18678 konum=(-101.5182, 72.91747, 16.57767)  kisi=-1
+SEMT KARE buyuk_saray_goz cizim=348 ucgen=684061 ms=5863 konum=(-80.18376, 11.66685, 143.8162) aday=0 gercek=(-229,-411) yer= tur=hedef kisi=-1
+SEMT KARE buyuk_saray_tepe cizim=347 ucgen=568979 ms=9958 konum=(-57.62833, 69.86675, 93.3673)  kisi=-1
+SEMT bukoleon ADAY YOK
+SEMT KARE bukoleon_tepe cizim=695 ucgen=2465279 ms=37594 konum=(-0.718185, 60.0, 375.0723)  kisi=-1
+SEMT yavas bekle ms=13635 tur=12 sehir_q=0 isler=0 mem=612
+SEMT KARE aetios_bostani_goz cizim=1911 ucgen=5586366 ms=41401 konum=(-1158.968, 21.93402, -627.0904) aday=0 gercek=(-3311,1792) yer= tur=hedef kisi=-1
+SEMT KARE aetios_bostani_tepe cizim=2483 ucgen=6862518 ms=62348 konum=(-1089.308, 80.76211, -613.0)  kisi=-1
+SEMT KARE aspar_bostani_goz cizim=975 ucgen=2642440 ms=24566 konum=(-989.95, 20.2951, -675.5) aday=0 gercek=(-2828,1930) yer= tur=hedef kisi=-1
+SEMT KARE aspar_bostani_tepe cizim=987 ucgen=2844602 ms=38909 konum=(-1036.75, 79.77318, -675.5)  kisi=-1
+SEMT KARE mokios_bostani_goz cizim=867 ucgen=2412742 ms=24483 konum=(-1238.135, 16.79727, 12.07668) aday=0 gercek=(-3538,-35) yer= tur=hedef kisi=-1
+SEMT KARE mokios_bostani_tepe cizim=958 ucgen=2606090 ms=58026 konum=(-1194.5, 77.70185, 24.5)  kisi=-1
+SEMT KARE langa_bostani_goz cizim=376 ucgen=761982 ms=8937 konum=(-787.5, 3.392428, 156.0) aday=0 gercek=(-2250,-446) yer= tur=hedef kisi=-1
+SEMT KARE langa_bostani_tepe cizim=340 ucgen=787878 ms=9756 konum=(-787.5, 61.95012, 106.0)  kisi=-1
+SEMT KARE kontoskalion_limani_goz cizim=171 ucgen=384113 ms=4565 konum=(-420.0, 3.812231, 201.8) aday=2 gercek=(-1200,-577) yer= tur=hedef kisi=-1
+SEMT KARE kontoskalion_limani_tepe cizim=314 ucgen=700697 ms=7844 konum=(-389.2182, 65.94321, 160.4277)  kisi=-1
+SEMT KARE mangana_bahceleri_goz cizim=812 ucgen=2884551 ms=24144 konum=(164.8198, 4.633923, -115.1802) aday=0 gercek=(471,329) yer= tur=hedef kisi=-1
+SEMT KARE mangana_bahceleri_tepe cizim=413 ucgen=926992 ms=27514 konum=(75.14911, 74.12667, -78.056)  kisi=-1
+SEMT yavas bekle ms=14829 tur=10 sehir_q=0 isler=0 mem=610
+SEMT KARE havariyun_nekropolu_goz cizim=708 ucgen=2717493 ms=36028 konum=(-840.5294, 22.93597, -419.4706) aday=0 gercek=(-2402,1198) yer= tur=hedef kisi=-1
+SEMT KARE havariyun_nekropolu_tepe cizim=689 ucgen=2768477 ms=73979 konum=(-779.5577, 81.36833, -447.5)  kisi=-1
+SEMT KARE kiz_kulesi_goz cizim=138 ucgen=515443 ms=7141 konum=(657.4337, 1.65, -478.6858) aday=0 gercek=(1878,1368) yer= tur= kisi=-1
+SEMT KARE kiz_kulesi_tepe cizim=131 ucgen=518175 ms=10458 konum=(613.1173, 60.92168, -470.8717)  kisi=-1
+SEMT KARE uskudar_goz cizim=49 ucgen=402202 ms=7198 konum=(1019.5, 13.74955, -633.0) aday=0 gercek=(2913,1809) yer= tur=koy kisi=-1
+SEMT KARE uskudar_tepe cizim=48 ucgen=399530 ms=13429 konum=(943.8673, 69.71749, -680.6284)  kisi=-1
+SEMT KARE kadikoy_goz cizim=28 ucgen=152043 ms=4978 konum=(1220.0, 20.7751, 772.5) aday=0 gercek=(3486,-2207) yer= tur=koy kisi=-1
+SEMT KARE kadikoy_tepe cizim=29 ucgen=243983 ms=9972 konum=(1231.428, 81.25337, 693.7182)  kisi=-1
+SEMT KARE haydarpasa_goz cizim=448 ucgen=1912950 ms=17951 konum=(1183.0, 20.1299, 230.0) aday=0 gercek=(3380,-657) yer= tur=koy kisi=-1
+SEMT KARE haydarpasa_tepe cizim=40 ucgen=375233 ms=9773 konum=(1065.0, 78.30243, 175.0)  kisi=-1
+SEMT yavas bekle ms=10928 tur=11 sehir_q=0 isler=0 mem=556
+SEMT KARE eyup_goz cizim=1339 ucgen=4815407 ms=36923 konum=(-1335.0, 5.576263, -1783.0) aday=0 gercek=(-3814,5094) yer= tur=koy kisi=-1
+SEMT KARE eyup_tepe cizim=319 ucgen=1851574 ms=20937 konum=(-1273.428, 67.88019, -1836.782)  kisi=-1
+SEMT KARE haskoy_goz cizim=65 ucgen=604499 ms=5723 konum=(-876.0, 2.824331, -1235.5) aday=0 gercek=(-2503,3530) yer= tur=koy kisi=-1
+SEMT KARE haskoy_tepe cizim=72 ucgen=680354 ms=15633 konum=(-919.7818, 60.0, -1136.928)  kisi=-1
+SEMT KARE kasimpasa_goz cizim=455 ucgen=2023195 ms=28774 konum=(-337.5, 11.75286, -964.0) aday=0 gercek=(-964,2754) yer= tur=koy kisi=-1
+SEMT KARE kasimpasa_tepe cizim=717 ucgen=2008856 ms=35497 konum=(-360.5, 73.92762, -897.0)  kisi=-1
+SEMT KARE besiktas_goz cizim=711 ucgen=2878120 ms=22305 konum=(774.0, 4.359641, -1296.5) aday=0 gercek=(2211,3704) yer= tur=koy kisi=-1
+SEMT KARE besiktas_tepe cizim=144 ucgen=964286 ms=11670 konum=(820.8509, 63.21399, -1229.556)  kisi=-1
+SEMT KARE ortakoy_goz cizim=154 ucgen=1231181 ms=9497 konum=(1387.5, 1.68786, -1526.5) aday=0 gercek=(3964,4361) yer= tur=koy kisi=-1
+SEMT KARE ortakoy_tepe cizim=52 ucgen=453479 ms=10621 konum=(1392.5, 60.0, -1416.558)  kisi=-1
+SEMT KARE kuzguncuk_goz cizim=40 ucgen=392201 ms=6387 konum=(1477.0, 10.33739, -1065.5) aday=0 gercek=(4220,3044) yer= tur=koy kisi=-1
+SEMT KARE kuzguncuk_tepe cizim=36 ucgen=368074 ms=9662 konum=(1373.0, 78.08883, -1025.5)  kisi=-1
+SEMT KARE beylerbeyi_goz cizim=486 ucgen=1724816 ms=11849 konum=(1939.0, 2.790945, -1411.5) aday=0 gercek=(5540,4033) yer= tur=koy kisi=-1
+SEMT KARE beylerbeyi_tepe cizim=23 ucgen=263885 ms=8845 konum=(1787.367, 60.33984, -1359.872)  kisi=-1
+SEMT KARE arnavutkoy_goz cizim=32 ucgen=233988 ms=5841 konum=(1807.5, 2.383842, -2276.5) aday=0 gercek=(5164,6504) yer= tur=koy kisi=-1
+SEMT KARE arnavutkoy_tepe cizim=108 ucgen=1066414 ms=14659 konum=(1915.072, 60.0, -2240.718)  kisi=-1
+SEMT kandilli ADAY YOK
+SEMT KARE kandilli_tepe cizim=14 ucgen=124153 ms=5080 konum=(2225.428, 60.0, -2699.218)  kisi=-1
+SEMT BITTI
+ISTPROF hayat { "n": 1841, "ust16": 33, "ust33": 10, "en_ms": 75.9 }
+ISTPROF hayat_yakin en_ms=372.0 ort_ms=6.02
+ISTPROF mahalle_doku { "n": 1841, "ust16": 228, "ust33": 171, "en_ms": 3172.1 }
+ERROR: 50 RID allocations of type 'P11GodotBody3D' were leaked at exit.
+ERROR: 68 RID allocations of type 'P12GodotShape3D' were leaked at exit.
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneGLES323GeometryInstanceSurfaceE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneGLES321GeometryInstanceGLES3E
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
+ERROR: 20 RID allocations of type 'N5GLES39MultiMeshE' were leaked at exit.
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+ERROR: 190 RID allocations of type 'N5GLES34MeshE' were leaked at exit.
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+ERROR: 14 shaders of type SceneShaderGLES3 were never freed
+   at: ~ShaderGLES3 (drivers/gles3/shader_gles3.cpp:847)
+ERROR: 66 RID allocations of type 'N5GLES38MaterialE' were leaked at exit.
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+     at: ~Dependency (servers/rendering/storage/utilities.cpp:56)
+ERROR: 14 RID allocations of type 'N5GLES36ShaderE' were leaked at exit.
+ERROR: 14 RID allocations of type 'N5GLES37TextureE' were leaked at exit.
+ERROR: Texture with GL ID of 101: leaked 349524 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 102: leaked 4893448 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 103: leaked 4893448 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 122: leaked 262143 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 187: leaked 262143 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 190: leaked 4194303 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 191: leaked 4194303 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 192: leaked 4194303 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 193: leaked 5592404 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 194: leaked 4194303 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 186: leaked 349524 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 222: leaked 21845 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 224: leaked 21845 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Texture with GL ID of 226: leaked 21845 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:77)
+ERROR: Buffer with GL ID of 6408: leaked 1920 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6409: leaked 1968 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6410: leaked 6528 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6411: leaked 7488 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6412: leaked 5376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6413: leaked 2688 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6414: leaked 1344 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6424: leaked 7320 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6425: leaked 4880 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6426: leaked 1968 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6427: leaked 9792 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6428: leaked 6528 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6429: leaked 7488 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6430: leaked 5376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6431: leaked 2688 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6432: leaked 1344 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6571: leaked 3344 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6572: leaked 5346 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6573: leaked 17868 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6574: leaked 5956 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6575: leaked 5346 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6578: leaked 2296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6579: leaked 3420 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6580: leaked 1536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6581: leaked 768 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6582: leaked 384 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6583: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6584: leaked 96 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6585: leaked 48 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6586: leaked 24 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6587: leaked 1440 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6588: leaked 1728 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6589: leaked 1200 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6590: leaked 600 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6606: leaked 4332 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6607: leaked 2888 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6608: leaked 3420 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6609: leaked 1536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6610: leaked 768 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6611: leaked 384 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6612: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6613: leaked 96 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6614: leaked 48 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6615: leaked 24 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6616: leaked 2280 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6617: leaked 1520 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6618: leaked 1728 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6619: leaked 1200 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6620: leaked 600 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6716: leaked 80 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6717: leaked 32 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6718: leaked 12 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6719: leaked 80 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6720: leaked 32 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6721: leaked 12 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6745: leaked 1120 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6746: leaked 1512 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6747: leaked 720 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6748: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6749: leaked 768 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6750: leaked 912 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6751: leaked 576 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6752: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6753: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6765: leaked 3912 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6766: leaked 2608 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6767: leaked 1512 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6768: leaked 720 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6769: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6770: leaked 1152 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6771: leaked 768 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6772: leaked 912 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6773: leaked 576 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6774: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 6775: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33050: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33051: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33052: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33053: leaked 40200 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33054: leaked 8040 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33055: leaked 96 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33056: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33057: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33059: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33062: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33063: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33064: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33065: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33066: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33067: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33068: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33069: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33070: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33072: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33073: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33074: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33075: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33076: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33077: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33078: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33079: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33080: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33081: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33082: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33083: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33084: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33085: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33086: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33087: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33088: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33090: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33091: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33092: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33093: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33094: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33095: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33096: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33097: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33098: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33099: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33100: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33101: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33102: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33103: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33104: leaked 540 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33105: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33106: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33107: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33108: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33109: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33110: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33111: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33112: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33113: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33114: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33115: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33116: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33117: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33118: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33119: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33120: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33121: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33131: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33133: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33134: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33136: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33137: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33138: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33139: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33140: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33141: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33142: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33143: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33144: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33145: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33146: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33147: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33174: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33175: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33176: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33177: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33178: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33179: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33180: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33181: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33182: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33183: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33184: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33185: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33186: leaked 640 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33187: leaked 256 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33188: leaked 180 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33189: leaked 640 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33190: leaked 256 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33191: leaked 180 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33192: leaked 540 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33193: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33194: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33195: leaked 1140 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33196: leaked 456 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33197: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33198: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33199: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33200: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33201: leaked 640 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33202: leaked 256 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33203: leaked 180 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33204: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33205: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33206: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33207: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33208: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33209: leaked 48 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33210: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33211: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33212: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33213: leaked 940 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33214: leaked 376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33215: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33216: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33217: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33218: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33219: leaked 940 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33220: leaked 376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33221: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33222: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33223: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33224: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33225: leaked 940 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33226: leaked 376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33227: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33639: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33640: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 33641: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43822: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43823: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43824: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43825: leaked 40200 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43826: leaked 8040 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43827: leaked 96 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43828: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43829: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43830: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43831: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43832: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43833: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43834: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43835: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43836: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43837: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43838: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43839: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43840: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43841: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43842: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43843: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43844: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43845: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43846: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43847: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43848: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43849: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43850: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43851: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43852: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43853: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43854: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43855: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43856: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43857: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43858: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43859: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43860: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43861: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43862: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43863: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43864: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43865: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43866: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43867: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43868: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43869: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43870: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43871: leaked 540 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43872: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43873: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43874: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43875: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43876: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43877: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43878: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43879: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43880: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43881: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43882: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43883: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43884: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43885: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43886: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43887: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43888: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43889: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43890: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43891: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43892: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43893: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43894: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43895: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43896: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43897: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43898: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43899: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43900: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43901: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43902: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43903: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43904: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43918: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43919: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43923: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43924: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43925: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43926: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43927: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43928: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43929: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43930: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43931: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43932: leaked 640 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43933: leaked 256 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43934: leaked 180 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43935: leaked 640 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43936: leaked 256 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43937: leaked 180 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43938: leaked 540 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43939: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43940: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43941: leaked 1140 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43942: leaked 456 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43943: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43944: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43945: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43946: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43947: leaked 640 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43948: leaked 256 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43949: leaked 180 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43950: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43951: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43952: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43953: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43954: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43955: leaked 48 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43956: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43957: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43958: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43959: leaked 940 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43960: leaked 376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43961: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43962: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43963: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43964: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43965: leaked 940 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43966: leaked 376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43967: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43968: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43969: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43970: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43971: leaked 940 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43972: leaked 376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43973: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 44196: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 44197: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 44198: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41547: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41548: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41549: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41550: leaked 40200 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41551: leaked 8040 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41552: leaked 96 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41553: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41554: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41555: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41556: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41557: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41558: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41559: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41560: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41561: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41562: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41563: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41564: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41567: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41568: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41570: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41571: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41572: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41573: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41574: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41575: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41576: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41577: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41578: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41579: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41580: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41581: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41582: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41583: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41584: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41585: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41586: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41587: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41588: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41589: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41590: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41591: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41592: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41593: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41594: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41595: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41596: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41597: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41598: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41599: leaked 540 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41600: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41601: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41602: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41603: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41604: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41605: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41606: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41607: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41608: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41609: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41610: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41613: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41614: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41619: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41620: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41621: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41622: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41623: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41624: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41625: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41626: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41627: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41628: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41629: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41630: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41631: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41632: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41633: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41634: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41635: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41636: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41637: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41638: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41639: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41640: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41641: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41642: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41643: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41644: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41645: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41646: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41647: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41648: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41649: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41650: leaked 640 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41651: leaked 256 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41652: leaked 180 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41653: leaked 640 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41654: leaked 256 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41655: leaked 180 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41656: leaked 540 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41657: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41659: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41660: leaked 1140 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41661: leaked 456 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41662: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41663: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41664: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41665: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41666: leaked 640 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41667: leaked 256 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41668: leaked 180 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41669: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41670: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41671: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41672: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41673: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41674: leaked 48 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41675: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41676: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41678: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41683: leaked 940 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41684: leaked 376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41691: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41692: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41693: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41694: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41695: leaked 940 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41696: leaked 376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41697: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41698: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41699: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41700: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41701: leaked 940 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41702: leaked 376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41703: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41941: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41942: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 41943: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43222: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43223: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43224: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43225: leaked 40200 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43226: leaked 8040 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43227: leaked 96 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43228: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43229: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43230: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43231: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43232: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43233: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43234: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43235: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43236: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43237: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43238: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43239: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43240: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43241: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43242: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43243: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43244: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43245: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43246: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43247: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43248: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43249: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43250: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43251: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43252: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43253: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43254: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43255: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43256: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43257: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43258: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43259: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43260: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43261: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43262: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43263: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43264: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43265: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43266: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43267: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43268: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43269: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43270: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43271: leaked 540 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43272: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43273: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43274: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43275: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43276: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43277: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43278: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43279: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43280: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43281: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43282: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43283: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43284: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43285: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43286: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43287: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43288: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43289: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43290: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43291: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43292: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43293: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43294: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43295: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43296: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43297: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43298: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43299: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43300: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43301: leaked 840 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43302: leaked 336 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43303: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43304: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43305: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43306: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43307: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43308: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43309: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43310: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43311: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43312: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43313: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43314: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43315: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43316: leaked 640 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43317: leaked 256 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43318: leaked 180 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43319: leaked 640 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43320: leaked 256 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43321: leaked 180 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43322: leaked 540 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43323: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43324: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43325: leaked 1140 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43326: leaked 456 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43327: leaked 360 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43328: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43329: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43330: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43331: leaked 640 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43332: leaked 256 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43333: leaked 180 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43334: leaked 740 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43335: leaked 296 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43336: leaked 216 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43337: leaked 144 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43338: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43339: leaked 48 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43340: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43341: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43342: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43343: leaked 940 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43344: leaked 376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43345: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43346: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43347: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43348: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43349: leaked 940 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43350: leaked 376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43351: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43352: leaked 1340 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43353: leaked 536 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43354: leaked 432 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43355: leaked 940 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43356: leaked 376 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43357: leaked 288 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43658: leaked 480 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43659: leaked 192 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: Buffer with GL ID of 43660: leaked 72 bytes.
+   at: ~Utilities (drivers/gles3/storage/utilities.cpp:108)
+ERROR: 234 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+WARNING: ObjectDB instances leaked at exit (run with --verbose for details).
+     at: cleanup (core/object/object.cpp:2378)
+ERROR: 16 resources still in use at exit (run with --verbose for details).
+   at: clear (core/io/resource.cpp:614)
+ERROR: Pages in use exist at exit in PagedAllocator: N7Variant5Pools12BucketMediumE
+   at: ~PagedAllocator (./core/templates/paged_allocator.h:170)
