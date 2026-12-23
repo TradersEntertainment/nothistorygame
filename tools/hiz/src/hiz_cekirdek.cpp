@@ -64,7 +64,7 @@ static void orn_yaz() {
 	for (int i = 0; i < orn_n; i++) {
 		for (int k = 1; k < 14; k++) {
 			Dl_info d;
-			if (orn[i][k] && dladdr(orn[i][k], &d)) fprintf(f, "%s+%lx ", d.dli_fname ? strrchr(d.dli_fname, '/') + 1 : "?", (long)((char *)orn[i][k] - (char *)d.dli_fbase));
+			if (orn[i][k] && dladdr(orn[i][k], &d)) fprintf(f, "%s+%lx ", d.dli_fname && strrchr(d.dli_fname, '/') ? strrchr(d.dli_fname, '/') + 1 : "?", (long)((char *)orn[i][k] - (char *)d.dli_fbase));
 		}
 		fputc('\n', f);
 	}

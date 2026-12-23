@@ -20,3 +20,19 @@ UTC saat · ne yapıldı · önce/sonra süre · eşdeğerlik ölçüsü · kala
 - Yüzün rasgele tohumu ve evreler `get_instance_id()`'den. Eski yol kitaplığı açıp nesnesini bırakınca kimlikler kayıyor, iki yol 9,5 mm'ye kadar ayrışmış görünüyordu; hesapta fark yoktu. Eski yol da artık nesneyi tutuyor (`hiz.gd` `_tut`).
 
 - 17:45 · çeviricide genel kazançlar: sözlük okuma/yazma motora gitmeden (HashMap'e doğrudan bakış, sabit anahtarın karması hazır, varsayılan yalnız gerekince kurulur), `x in [sabitler]` dizi kurmuyor, dize eşitliği yerinde, `"%s_%d" % [...]` anahtarları önbellekte, `kisi.get("ad")` örnekten · işlemci süresi (iki yol aynı anda, 16 kişi): yürüyen **0,893 → 0,290 ms/kişi (0,32)**, konuşan **1,178 → 0,346 (0,29)** · eşdeğerlik: karma 8 kişi 1100 karenin 1100'ü bit bit aynı; matematik sınaması farklı=0 · yerleşim başta 700 anahtarla motorunkine karşı sınanıyor, tutmazsa GDScript yolu · kalan: 0,25 hedefi
+
+- 18:20 · **birleşik ağaç + Windows kitaplığı** · `wip/birlesik44` (9bb53e770) alındı, yardımcıların GDScript kazançları ve takılma düzeltmeleri eklendi, birleşik dalla gelen işlevler (etek, kucak, eğim, temas, adım, kutu) yerel yola girdi: 343/346 işlev
+  - Süre (işlemci, ms/kişi, 16 yakın kişi, iki yol aynı anda, bu makine): yürüyen 1,155→0,276 · 0,963→0,295 · 1,014→0,308 (**ortanca oran 0,30**); duran 1,034→0,235 (**0,23**, tek ölçüm); konuşan 1,363→0,523 (**0,38**, tek ölçüm). Hedef 0,25: duranda tuttu, yürüyen ve konuşanda **henüz değil**. Makine başka işlerle ortak, tek ölçüm ±%25 oynuyor
+  - Eşdeğerlik (yerel / GDScript): Linux karma 8 kişi 1100/1100, konuşma 105/105, merdiven 155/155 kare bit aynı. Windows (resmî ikili, wine): düzenleyici karma 360/360, yayın çalıştırıcısı yürüyüş 105/105 bit aynı; matematik sınaması farklı=0. Linux yayın çalıştırıcısı 105/105
+  - Windows ile Linux birbirine bit aynı DEĞİL (87 mm'ye kadar); aynı fark yerel kod hiç yokken de var, bu işten gelmiyor. Nedeni aranmadı
+  - Sınama listesi yerel yolla 10/10: 3, 10a, 12:nihat, 13:city, 26, 43o, el_esya, klip_dongu (158 model), ayak_kayma, PARSECHECK; SCRIPT ERROR 0
+  - DLL: `docs/_kanit_hiz44/win/` (4.791.296 bayt, sha256 `7360e2dd…caf9a`; kullanım `win/OKU.md`). **Gerçek Windows'ta, ekranla ve Defender ile denenmedi**
+  - Yolda bulunan iki Windows hatası: `C:\\…` yolu `.gdextension` içinde kaçış imi sayılıyordu; `autocrlf` md5 denetimini bozuyordu. İkisi de kitaplığı uyarıyla devre dışı bırakırdı
+  - 158 model × bütün hareketler dökümü ve kare (resim) farkı: **ölçülmedi**
+- 18:20 · **takılma kareleri** (`takilma.md`; birer koşu, başsız, çizim ve GPU ölçülmedi) · hedef (en kötü kare ≤ 2× ortanca) **beş bölümün hiçbirinde tam tutmadı**
+  - Giden: 12'de kâğıt el değiştirirken 260-310 ms'lik 10-12 karelik dizi (en kötüsü 116), 13'te ordugâh kurulumu 853/874 → 131/184 (ikisi de soğuk), 20'de kalkan yüklemesi 581 → 73, kalabalık sohbetinin ve gedik onarımının ağaç taraması
+  - Duran: toplu doğuşlar (20 kare 38 ve 362, 26 kare 823), 13 kare 105 (soğuk 835 → 867, değişmedi), 43o kare 3-16
+  - **Kayıt iletilerinde düzeltme:** `13ab3c050`'deki "874 → 197 ms" ve "51,0 → 42,5 sn", `e0d5c27df`'deki "26 kare 9: 693 → 375" soğuk koşuyu sıcak koşuyla kıyaslıyor; kazanç olarak alınmamalı. `13ab3c050` ile `6fc95bd4e` birlikte alınmalı
+  - `e0d5c27df` 20 ve 26'nın kurulumuna ~1,1 sn ekliyor (hesap, ölçüm değil)
+- **ALINABİLİR** (GDScript, kitaplıksız yolda da kazanç; tabanla bit aynı): `29648ea7d`, `941a3d990`, `3c56dbd69`, `f14e05d1e`, `dd5925b4f`, `be2ed611b`; birlikte `13ab3c050`+`6fc95bd4e`. `e0d5c27df` nesne kimliklerini kaydırıyor: evreler sabitlenince (`tests/_hiz44/kimliksiz.py`) 1100/1100 aynı
+- `941a3d990`'ın süresi: duran -%3, konuşan +%2 ölçüldü; gürültü içinde, **kazanç kanıtlanmadı**
