@@ -766,9 +766,7 @@ func _npc_throw(b: Node3D) -> void:
 		b.queue_free()
 		return
 	var last: Soldier = _chain[_chain.size() - 1]
-	var tw := create_tween()
-	tw.tween_property(last, "rotation:x", -0.25, 0.15)
-	tw.tween_property(last, "rotation:x", 0.0, 0.3)
+	last.rig.egil(-0.18, 0.15, 0.3)
 	var aim := FIRE_GALLEY + Vector3(randf_range(-2.5, 2.5), 2.0, randf_range(-0.8, 0.6))
 	_water_arc(b.global_position + Vector3(0, 0.2, 0), aim)
 	b.queue_free()
