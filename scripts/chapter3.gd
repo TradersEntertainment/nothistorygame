@@ -839,6 +839,7 @@ static func tepsi_koy3(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 	var once: Array = []
 	for n in dugum:
 		once.append([n.position, n.rotation])
+	once[0][0] = Vector3(0, (once[0][0] as Vector3).y, 0)      # yürüyüşün geçici kayması değil (Person.put_carry)
 	var L := -rg.knee_l.position.y * 2.0
 	var h := rg.leg_l.position.y
 	var fz := yer - kisi.global_position
@@ -1016,6 +1017,7 @@ static func tepsi_koy2(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> 
 	var once: Array = []
 	for n in dugum:
 		once.append([n.position, n.rotation])
+	once[0][0] = Vector3(0, (once[0][0] as Vector3).y, 0)      # yürüyüşün geçici kayması değil (Person.put_carry)
 	var L := -rg.knee_l.position.y * 2.0
 	var h := rg.leg_l.position.y
 	var x := kisi.global_transform.basis.x.normalized()
@@ -1154,6 +1156,7 @@ static func tepsi_koy(ev: Node3D, kisi: Node3D, tray: Node3D, yer: Vector3) -> v
 	var once: Array = []
 	for n in dugum:
 		once.append([n.position, n.rotation])
+	once[0][0] = Vector3(0, (once[0][0] as Vector3).y, 0)      # yürüyüşün geçici kayması değil (Person.put_carry)
 	var L := -rg.knee_l.position.y * 2.0
 	var h := rg.leg_l.position.y
 	var x := kisi.global_transform.basis.x.normalized()

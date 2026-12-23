@@ -2016,7 +2016,9 @@ func sightline_gap(p: Vector3) -> float:
 	if ab.length_squared() < 0.25:
 		return INF
 	var t := (q - a).dot(ab) / ab.length_squared()
-	if t <= 0.05 or t >= 0.95:
+	# Alt sınır gözün kendisi: ilk %5 sayılmayınca oyuncunun burnunun dibindeki (0,34 m içinde) taşıyıcı çizgide değil sanılıyor,
+	# komutanı örtüyordu (26 VISAUDIT personhidden D26_G_LADDER)
+	if t <= 0.0 or t >= 0.95:
 		return INF
 	return (a + ab * t).distance_to(q)
 

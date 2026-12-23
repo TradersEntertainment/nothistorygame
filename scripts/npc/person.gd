@@ -1128,6 +1128,9 @@ func put_carry(yer: Vector3) -> Node3D:
 	var once: Array = []
 	for n in dugum:
 		once.append([n.position, n.rotation])
+	# Yürürken gövde kökün 0,2-0,9 m gerisinden gelir (GDeri._eylem); o geçici kayma "eski yer" sanılıp geri yazılınca kişi ondan
+	# sonra hep geride kalıyor, bacakları önünde sürükleniyordu (17 Radu, GOZ_K43)
+	once[0][0] = Vector3(0, (once[0][0] as Vector3).y, 0)
 	var hl := _elbow_l.global_transform * YUK_EL
 	var hr := _elbow_r.global_transform * YUK_EL
 	var yari := (hl - hr) * 0.5

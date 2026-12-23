@@ -521,6 +521,12 @@ static func _tool_pose(who: Node3D, t: Node3D) -> void:
 		var tempo := {"shovel": 0.45, "broom": 0.43, "rammer": 0.3}.get(kind, 0.4) as float
 		var now := 0.0 if t.has_meta("tool_frozen") else Time.get_ticks_msec() * 0.001
 		var ph := fmod(now * tempo + float(t.get_meta("tool_ph0", 0.0)), 1.0)
+		var rg := Handover.rig_of(who)
+		if Rig.BELDEN and rg != null and not t.has_meta("tool_frozen") and kind in ["shovel", "broom"]:
+			# Alet gövdeyle aynı evrede (ayrı saatten yürüyünce gövde bastırırken kürek savuruyordu)
+			ph = fmod(rg._t * (0.45 if kind == "shovel" else 2.6 / TAU), 1.0)
+		if kind in ["shovel", "broom"] or bool(t.get_meta("tool_ram", false)):
+			t.set_meta("tool_ph", ph)
 		var aim: Vector3 = t.get_meta("tool_aim", Vector3(0, 0.3, 1.0))
 		if t.has_meta("tool_aim_world"):
 			aim = who.to_local(aim)

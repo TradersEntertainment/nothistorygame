@@ -2714,6 +2714,7 @@ const VURUS_PAY := 0.07        # çözülen vuruşta ucun hedefe en çok uzaklı
 ## omurgaya paylaştırır. Her kare sıfırdan yazılır (animate başında ZERO); iş ve jest dalları doldurur. gk_hiz: yayın hızı (1/sn)
 var gk := Vector3.ZERO
 var gk_hiz := 9.0
+static var BELDEN := not OS.has_environment("GDERI_ALETDIS0") and not OS.has_environment("GDERI_GOVDEKAT0")
 
 ## Tek elle vuruş (tokmak, çekiç, balta): kaldırırken vuran omuz geri ve yukarı, inişte gövde kolun önünden döner ve öne kapanır
 func _gk_vurus(kalk: float, guc := 1.0) -> void:
@@ -3376,7 +3377,12 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			var ph := fmod(t * 0.45, 1.0)
 			var push := smoothstep(0.0, 0.3, ph) * (1.0 - smoothstep(0.42, 0.62, ph))
 			var toss := smoothstep(0.66, 0.8, ph) * (1.0 - smoothstep(0.86, 1.0, ph))
-			body.rotation.x = lerpf(body.rotation.x, 0.22 + push * 0.18 - toss * 0.12, k)
+			if model_kol and BELDEN:
+				# GOZ_K43_URBAN: gövdenin tümü çevrilince modelli kişi bileklerinden kalas gibi devriliyordu; belden eğilir, savururken döner
+				body.rotation.x = lerpf(body.rotation.x, 0.03, k)
+				gk = Vector3(0.3 + push * 0.2 - toss * 0.14, toss * 0.3, 0.0)
+			else:
+				body.rotation.x = lerpf(body.rotation.x, 0.22 + push * 0.18 - toss * 0.12, k)
 			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.55 - toss * 0.55 + push * 0.2, 0, 0.16 + toss * 0.12), k)
 			_elbow(elbow_r, -0.95 + push * 0.45, k)
 			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.9, 0, -0.1), k)
@@ -3388,7 +3394,11 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 		"sweep":
 			# Süpürür (Items "broom"; sol el sapta): kollar önde aşağıda, süpürge yerde iki yana gider gelir
 			var sw := sin(t * 2.6)
-			body.rotation.x = lerpf(body.rotation.x, 0.2, k)
+			if model_kol and BELDEN:
+				body.rotation.x = lerpf(body.rotation.x, 0.02, k)
+				gk = Vector3(0.26, sw * 0.16, 0.0)
+			else:
+				body.rotation.x = lerpf(body.rotation.x, 0.2, k)
 			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.55 + sw * 0.08, 0, 0.12 + sw * 0.28), k * 2.0)
 			_elbow(elbow_r, -0.75, k)
 			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.8, 0, -0.1), k)

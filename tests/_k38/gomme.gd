@@ -225,7 +225,8 @@ static func olc(p: Node3D) -> Dictionary:
 
 
 ## GOZ_K43_URBAN: ön kol ve elin çizilen köşelerinin yüzde kaçı gövde ağının (kol kemiklerine bağlı olmayan üçgenler) içinde ve en derini
-## (öne doğru çıkış, cm): [sol %, sol cm, sağ %, sağ cm]. İçeride: hem öne hem dışa bakan ışının ilk vurduğu gövde üçgeni içeriden görülür
+## (en kısa çıkış, cm): [sol %, sol cm, sağ %, sağ cm]. İçeride: öne, arkaya ve iki yana
+## bakan ışınların ilk vurduğu gövde üçgeni içeriden görülür, en yakın çıkış 1 cm'den uzak
 static func kol_govde(p: Node3D) -> Array:
 	var son := [0.0, 0.0, 0.0, 0.0]
 	var g = p.get_node_or_null("GDeri")
@@ -300,10 +301,16 @@ static func kol_govde(p: Node3D) -> Array:
 	for y in 2:
 		var ic := 0
 		for q: Vector3 in K[y]:
-			var der := _icte(q, Vector3(0, 0, 1), T, iz[0].get(Vector2i(int(floorf(q.x / H)), int(floorf(q.y / H))), []))
-			if der < 0.0:
-				continue
-			if _icte(q, Vector3(signf(q.x + 0.0001), 0, 0), T, iz[1].get(Vector2i(int(floorf(q.y / H)), int(floorf(q.z / H))), [])) < 0.0:
+			var on: Array = iz[0].get(Vector2i(int(floorf(q.x / H)), int(floorf(q.y / H))), [])
+			var ya: Array = iz[1].get(Vector2i(int(floorf(q.y / H)), int(floorf(q.z / H))), [])
+			var der := INF
+			for r: Array in [[Vector3(0, 0, 1), on], [Vector3(0, 0, -1), on], [Vector3(1, 0, 0), ya], [Vector3(-1, 0, 0), ya]]:
+				var u := _icte(q, r[0], T, r[1])
+				if u < 0.0:
+					der = -1.0
+					break
+				der = minf(der, u)
+			if der < 0.01:
 				continue
 			ic += 1
 			son[y * 2 + 1] = maxf(son[y * 2 + 1], der * 100.0)
