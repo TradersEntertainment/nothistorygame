@@ -98,11 +98,18 @@ static func _alt(cer: Transform3D, en: float) -> float:
 	return clampf(y - cer.origin.y, -3.0, 0.0)
 
 
+## Zemin yüzün dibinden bu kadar alçaksa araya temel sırası girer; yosunlu dip taşı o zaman temelin kendisidir
+const TEMEL := -0.25
+
+static func _dipli(cer: Transform3D, en: float) -> bool:
+	return _alt(cer, en) >= TEMEL
+
+
 ## Yüzün temel sırası (zemin alçalan yerde) ve su çizgisinde midye bandı
 static func _temel(s: Sur, cer: Transform3D, en: float) -> void:
 	var a := _alt(cer, en)
-	if a < -0.25:
-		s.yuz(cer * Transform3D(Basis.IDENTITY, Vector3(0, a - 0.15, 0)), en, 0.15 - a, {"dip": false})
+	if a < TEMEL:
+		s.yuz(cer * Transform3D(Basis.IDENTITY, Vector3(0, a - 0.15, 0)), en, 0.15 - a)
 	else:
 		s.etek(cer, en, 0.0)
 	var p := cer * Vector3(0, 0, 1.0)
@@ -126,8 +133,9 @@ static func _kosu(s: Sur, xf: Transform3D, L: float) -> void:
 	var kenar: Array = [-L * 0.5]
 	for x: float in xs:
 		kenar.append_array([x - TW * 0.5, x + TW * 0.5])
-		s.kule(xf * Transform3D(Basis.IDENTITY, Vector3(x, 0, P * 0.5)), TW, T + P, d["TH"], {"silme": H - 0.1})
-		_temel(s, xf * Transform3D(Basis.IDENTITY, Vector3(x, 0, T * 0.5 + P)), TW)
+		var on := xf * Transform3D(Basis.IDENTITY, Vector3(x, 0, T * 0.5 + P))
+		s.kule(xf * Transform3D(Basis.IDENTITY, Vector3(x, 0, P * 0.5)), TW, T + P, d["TH"], {"silme": H - 0.1, "dip": _dipli(on, TW)})
+		_temel(s, on, TW)
 	kenar.append(L * 0.5)
 	for gx: float in kapi:
 		_gecit(s, xf * Transform3D(Basis.IDENTITY, Vector3(gx, 0, 0)), T, IstMarmaraSur.GATE_W, "tek")
@@ -152,7 +160,7 @@ static func _perde(s: Sur, xf: Transform3D, kenar: Array, kapi: Array, H: float,
 				var y := _yari("tek", kw)
 				bo.append([gx - m - y, gx - m + y, 0.0, 6.0])
 				ba.append([m - gx - y, m - gx + y, 0.0, 6.0])
-		s.yuz(on, en, H, {"bosluk": bo})
+		s.yuz(on, en, H, {"bosluk": bo, "dip": not bo.is_empty() or _dipli(on, en)})
 		s.yuz(arka, en, H, {"bosluk": ba})
 		if bo.is_empty():
 			_temel(s, on, en)
@@ -246,7 +254,7 @@ static func _kose(s: Sur, it: Dictionary, xf: Transform3D) -> void:
 		var uz := h if duz else (h * 2.0 - c) / sqrt(2.0)
 		var kn := (h - c) * 2.0 if duz else c * sqrt(2.0)
 		var cer := xf * Transform3D(Basis(Vector3.UP, a), Vector3(n.x * uz, 0, n.y * uz))
-		s.yuz(cer, kn, walk)
+		s.yuz(cer, kn, walk, {"dip": _dipli(cer, kn)})
 		_temel(s, cer, kn)
 		s.silme(cer, kn, walk - 0.1)
 		if yon.all(func(y: Vector2) -> bool: return n.dot(y) <= 0.45):

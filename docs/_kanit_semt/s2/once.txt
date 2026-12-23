@@ -1,0 +1,87 @@
+# S2 taban satırları (17:20 UTC, kanca 1a birleşmeden önceki ve sonraki dal aynı; bayraklar kapalı)
+== ist3dcarp
+IST3DCARP OZET FAIL kit kurulmadı
+== ist3dyuz
+IST3DYUZ OZET FAIL kit kurulmadı
+== ist3dkapsam
+HAYVANOLC koyun yaw=27.5 ileri=+1 cidago=0.738 eyer=0.681 taban=-0.000 on_z=0.285 arka_z=-0.285 kayma=0.453 anim=2.60 dur_t=0.97 kalkik=0.031 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=3 sirt=4 kuyruk=0
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+HAYVANOLC deve yaw=-7.9 ileri=+1 cidago=0.818 eyer=0.775 taban=-0.000 on_z=0.142 arka_z=-0.142 kayma=0.452 anim=2.60 dur_t=1.62 kalkik=0.017 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Left_Limb", "1_Right_Limb"] bas=1 sirt=3 kuyruk=1
+IST3DKAPSAM OZET FAIL kit kurulmadı: kapalı
+== sursozlesme
+SURSOZLESME PASS kalem=13 kesim=8
+== suroyun
+== walkthru
+WALKTHRU OZET yol=7 tamam=7 takilma=0 dusme=0
+== halicsonda
+HALICSONDA OZET carp=661 karma=3854034809
+== marmarasonda
+MARMARASONDA OZET carp=1837 karma=2250736444
+== esyatest
+ESYATEST PASS
+== havada
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANOLC koyun yaw=27.5 ileri=+1 cidago=0.738 eyer=0.681 taban=-0.000 on_z=0.285 arka_z=-0.285 kayma=0.453 anim=2.60 dur_t=0.97 kalkik=0.031 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=3 sirt=4 kuyruk=0
+== birlik
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANOLC koyun yaw=27.5 ileri=+1 cidago=0.738 eyer=0.681 taban=-0.000 on_z=0.285 arka_z=-0.285 kayma=0.453 anim=2.60 dur_t=0.97 kalkik=0.031 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=3 sirt=4 kuyruk=0
+== cati_hareket
+CATIOLC kapali yukari_atlama dh=0.5 aralik 3.4
+CATIOLC kapali yukari_atlama dh=0.6 aralik 3.1
+CATIOLC kapali egim_durulan 44 egim_cikilan 44 floor_max_angle 45.0
+CATIOLC kapali duvara_cikis 0.70
+CATIOLC kapali dusme_sendeleme_esigi yok
+CATIOLC BITTI
+== parse
+PARSECHECK PASS scripts=415
+== cati_sehir
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANOLC koyun yaw=27.5 ileri=+1 cidago=0.738 eyer=0.681 taban=-0.000 on_z=0.285 arka_z=-0.285 kayma=0.453 anim=2.60 dur_t=0.97 kalkik=0.031 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=3 sirt=4 kuyruk=0
+CATIBOT OZET kip=kapali rota=3 tamam=3 takilma=0 dusme=0 sikisma=0 yuksuz=0
+== sur23_karma
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+SUR23KARMA bolum=20 sur_mesh=225 sur_kose=439812 sur_karma=244157533 durgun_mesh=1557 durgun_kose=1421931
+== tur15_karma
+T15KARMA bolum=8 horn=yok
+== sur23_rng
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+SUR23RNG bolge=camp state=6402249392528948907 karma=3220986007 mm=10844
+SUR23RNG bolge=blachernae state=-7623380617570156364 karma=3268147120 mm=11269
+SUR23RNG bolge=byz_aya state=6402249392528948907 karma=2199243238 mm=11219
+SUR23RNG bolge=landwalls state=9042686814049240346 karma=2215833666 mm=11305
+== city_check
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANOLC koyun yaw=27.5 ileri=+1 cidago=0.738 eyer=0.681 taban=-0.000 on_z=0.285 arka_z=-0.285 kayma=0.453 anim=2.60 dur_t=0.97 kalkik=0.031 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=3 sirt=4 kuyruk=0
+CITYCHECK PASS
+== walk_check
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+WALKCHECK PASS
+== flight_check
+HAYVANOLC at_sipahi yaw=11.7 ileri=+1 cidago=0.701 eyer=0.604 taban=0.000 on_z=0.256 arka_z=-0.256 kayma=0.504 anim=2.60 dur_t=2.49 kalkik=0.038 on=["0_Left_Limb", "0_Right_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=8 sirt=11 kuyruk=3
+HAYVANOLC okuz yaw=24.0 ileri=+1 cidago=0.668 eyer=0.665 taban=-0.000 on_z=0.237 arka_z=-0.237 kayma=0.531 anim=2.60 dur_t=0.76 kalkik=0.042 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=4 sirt=2 kuyruk=0
+HAYVANOLC koyun yaw=27.5 ileri=+1 cidago=0.738 eyer=0.681 taban=-0.000 on_z=0.285 arka_z=-0.285 kayma=0.453 anim=2.60 dur_t=0.97 kalkik=0.031 on=["0_Right_Limb", "0_Left_Limb"] arka=["1_Right_Limb", "1_Left_Limb"] bas=3 sirt=4 kuyruk=0
+FLIGHTCHECK PASS
+== bölüm koşuları
+b39o rc=0 sure=41
+b4 rc=0 sure=25
+b38o rc=0 sure=78
+b19 rc=0 sure=39
+b17 rc=0 sure=85
+b19o rc=0 sure=48
+b29 rc=0 sure=52
+b29o rc=0 sure=53
+b30 rc=0 sure=50
+b18 rc=0 sure=27
+b30o rc=0 sure=64
+b17o rc=0 sure=31
+b2 rc=0 sure=35
+b10g rc=0 sure=34
+b13 rc=0 sure=35
+b27 rc=0 sure=42
+b7 rc=0 sure=90
+b31o rc=0 sure=153
+b11 rc=0 sure=81
+BITTI

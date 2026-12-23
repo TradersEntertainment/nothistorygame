@@ -1,0 +1,279 @@
+{
+ "vitrin": {
+  "p4_ev": {
+   "grup": "vitrin",
+   "parca": [
+    "ev_9_sira",
+    "ev_13_sira",
+    "ev_44_sira",
+    "ev_50_sira",
+    "ev_55_sira",
+    "ev_56_sira"
+   ],
+   "yazi": 6
+  },
+  "p4_dukkan": {
+   "grup": "vitrin",
+   "parca": [
+    "ev_22_dukkan",
+    "ev_31_dukkan",
+    "ev_32_dukkan",
+    "ev_49_firin",
+    "ev31_01",
+    "ev31_12"
+   ],
+   "yazi": 6
+  },
+  "p5_yol": {
+   "grup": "vitrin",
+   "parca": [
+    "yol_doseme25_a",
+    "yol_doseme25_kr1",
+    "yol_toprak25_a",
+    "yol_toprak25_g1",
+    "yol_kenar075_a",
+    "yol_ara31_1",
+    "yol_cakil31_1",
+    "yol_dip31_1"
+   ],
+   "yazi": 3
+  },
+  "p15_yol": {
+   "grup": "vitrin",
+   "parca": [
+    "yol_ara25_a",
+    "yol_yokus25_a",
+    "yol_avlu25",
+    "yol_mese25_a",
+    "yol_mese25_kr1",
+    "yol_meydan_gobek",
+    "yol_meydan_kenar",
+    "yol_meydan_kose"
+   ],
+   "yazi": 3
+  },
+  "p5_esya": {
+   "grup": "vitrin",
+   "parca": [
+    "esya_araba_a",
+    "esya_teker_dik",
+    "esya_teker_yatik",
+    "esya_cuval_a",
+    "esya_cuval_b",
+    "esya_cuval_c",
+    "esya_kup_a",
+    "esya_kup_b",
+    "esya_sepet_a",
+    "esya_sepet_b",
+    "esya_bez_kirmizi",
+    "esya_bez_mavi",
+    "esya_tahta_a",
+    "esya_tahta_b"
+   ],
+   "yazi": 3
+  },
+  "p5_tas": {
+   "grup": "vitrin",
+   "parca": [
+    "esya_temel_a",
+    "esya_temel_b",
+    "esya_temel_c",
+    "esya_kiris_a",
+    "esya_kiris_b",
+    "esya_komur_a",
+    "esya_dokuntu_a",
+    "esya_is_a",
+    "esya_cali_a",
+    "enkaz_ara19_a",
+    "enkaz_on45_a",
+    "enkaz_kucuk14_a",
+    "esya_isdil_a"
+   ],
+   "yazi": 3
+  },
+  "p14_ev": {
+   "grup": "vitrin",
+   "parca": [
+    "ceneviz_evi_a",
+    "ceneviz_evi_b",
+    "ceneviz_evi_c",
+    "ceneviz_evi_d",
+    "galata_ambar"
+   ],
+   "yazi": 6
+  },
+  "p14_ek": {
+   "grup": "vitrin",
+   "parca": [
+    "galata_duvar",
+    "galata_istinat",
+    "galata_istinat_b",
+    "galata_merdiven",
+    "galata_sokak",
+    "galata_doseme",
+    "galata_sur_dilim",
+    "galata_sur_kule",
+    "galata_sur_kapi"
+   ],
+   "yazi": 6
+  },
+  "p14_liman": {
+   "grup": "vitrin",
+   "parca": [
+    "galata_vinc",
+    "galata_pazar_a",
+    "galata_pazar_b",
+    "galata_yuk_a",
+    "galata_yuk_b",
+    "galata_kayik",
+    "galata_tekne",
+    "galata_rihtim_yuk"
+   ],
+   "yazi": 6
+  },
+  "p14_buyuk": {
+   "grup": "vitrin",
+   "parca": [
+    "galata_loca",
+    "galata_meydan",
+    "galata_mezarlik",
+    "galata_tersane",
+    "galata_rihtim"
+   ],
+   "yazi": 6
+  },
+  "p16_bag": {
+   "grup": "vitrin",
+   "parca": [
+    "bag_kuru60_a",
+    "bag_kuru60_c",
+    "bag_kuru60_yikik",
+    "bag_kuru30_kapi",
+    "bag_kuru_kose",
+    "bag_dalcit30",
+    "bag_agil75"
+   ],
+   "yazi": 6
+  },
+  "p16_kiyi": {
+   "grup": "vitrin",
+   "parca": [
+    "kiyi_rihtim60_a",
+    "kiyi_rihtim60_c",
+    "kiyi_camur60",
+    "kiyi_gomulu60",
+    "kiyi_basamak20",
+    "kiyi_baba_a",
+    "kiyi_baba_b",
+    "kiyi_halka",
+    "kiyi_kapi_tek",
+    "kiyi_kapi_uclu",
+    "kiyi_kapi_mermer",
+    "kiyi_kapi_orulu"
+   ],
+   "yazi": 6
+  },
+  "p16_buyuk": {
+   "grup": "vitrin",
+   "parca": [
+    "kiyi_karaka",
+    "kiyi_fener_basi",
+    "ufuk_koru300"
+   ],
+   "yazi": 6
+  },
+  "p12_kilise": {
+   "grup": "vitrin",
+   "parca": [
+    "kilise_tek",
+    "kilise_hac",
+    "kilise_yikik",
+    "khora",
+    "pammakaristos",
+    "studios"
+   ],
+   "yazi": 6
+  },
+  "p12_ek": {
+   "grup": "vitrin",
+   "parca": [
+    "blakherna",
+    "bozdogan_goz",
+    "bozdogan_uc",
+    "uskudar_ek_a",
+    "uskudar_ek_b",
+    "uskudar_ek_c",
+    "uskudar_kiyi",
+    "uskudar_yelkenli",
+    "uskudar_cekek"
+   ],
+   "yazi": 6
+  },
+  "p17": {
+   "grup": "vitrin",
+   "parca": [
+    "eugenios_kulesi",
+    "kastellion",
+    "cikrik_evi",
+    "zincir_12m",
+    "zincir_kazik",
+    "zincir_ucu"
+   ],
+   "yazi": 6
+  },
+  "p15_saray": {
+   "grup": "vitrin",
+   "parca": [
+    "saray_cephe25_a",
+    "saray_cephe25_kapi",
+    "saray_govde25",
+    "saray_sutun30_a",
+    "saray_kandil",
+    "saray_kursu",
+    "saray_masa",
+    "saray_avlu24"
+   ],
+   "yazi": 6
+  },
+  "p9_agac": {
+   "grup": "vitrin",
+   "parca": [
+    "servi_a",
+    "cinar_a",
+    "dut_a",
+    "incir_a",
+    "badem_a",
+    "erik_a",
+    "kiraz_a",
+    "erguvan_a",
+    "fistik_cami_a",
+    "ihlamur_a",
+    "zeytin_a",
+    "defne_a"
+   ],
+   "yazi": 6
+  },
+  "p9_ot": {
+   "grup": "vitrin",
+   "parca": [
+    "asma_a",
+    "sarmasik_a",
+    "sarmasik_b",
+    "kapari_a",
+    "cali_a",
+    "defne_cali_a",
+    "katirtirnagi_a",
+    "ayva_a",
+    "nar_a",
+    "kutuk_a",
+    "kutuk_c",
+    "ot_b_a",
+    "ot_kuru_a",
+    "gelincik_a",
+    "papatya_a",
+    "sur_dibi_a"
+   ],
+   "yazi": 3
+  }
+ }
+}
