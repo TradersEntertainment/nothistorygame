@@ -13,6 +13,7 @@ const TASKIT := preload("res://scripts/world/ist/tas_kit.gd")
 const AILE := preload("res://scripts/world/ist/sur_aile.gd")
 const AILE_VERI := preload("res://scripts/world/ist/sur_18b_veri.gd")
 const DISISIK := preload("res://scripts/world/ist/dis_isik.gd")
+const HALIC3D := preload("res://scripts/world/ist/halic3d.gd")
 const WALL_Z := 62.0
 const WALK_Y := 9.6
 const BRIDGE_Z0 := 2.0
@@ -81,13 +82,19 @@ func _build() -> void:
 	add_child(we)
 	DISISIK.ortam(e, Color("7c8a86"))      # sudan ve taştan seken ışık
 	var sun := DirectionalLight3D.new()
+	# Çevrenin yeni görünüşü (Blender ekiplerinin parçaları); `--halic3d=0` eski dünya
+	var yeni3d := HALIC3D.var_mi()
 	# Kuşluk güneşi güneydoğudan (İstanbul'da güneş kuzeyden gelmez): dişlerin iç yüzü ve top aydınlık, gölge denize düşer
 	sun.rotation_degrees = Vector3(-38, 38, 0)
 	sun.light_color = Color("fff0d8")
 	sun.light_energy = 1.1
 	sun.shadow_enabled = true
 	add_child(sun)
-	SkyBody.attach(self, sun)
+	if yeni3d:
+		HALIC3D.isik(we, sun)
+	else:
+		SkyBody.attach(self, sun)
+	var ilk := get_child_count()
 	# Haliç: su, karşıda Osmanlı kıyısı (tepeler, ordugâh, köprü malzemesi, kadırgalar); bu yanda Haliç surları ve şehir
 	Horn.build(self, WALL_Z, Rect2(), Vector2(-20.0, 20.0), 1811, true)
 	World1453.build(self, "horn_bridge", [Rect2(-Horn.WORLD_E, -Horn.WORLD_E, Horn.WORLD_E * 2.0, Horn.WORLD_E + WALL_Z + 3.0)], false)
@@ -99,6 +106,7 @@ func _build() -> void:
 	for i in 7:
 		dd.box(Vector3(0.5, 0.1, 3.6), Vector3(6.0, 0.35 + i * 0.12, -3.5), Color("9a7248"))
 	dd.build(self)
+	var eski_dunya := get_children().slice(ilk)      # yeni görünüş bunların çizimini kapatır (insanlar ve çarpışma kalır)
 	var men: Array = []
 	for i in 8:
 		men.append([Transform3D(Basis(Vector3.UP, randf() * TAU), Vector3(-10.0 + i * 2.6, 0.3, -6.0 - (i % 3) * 1.5)), Horn.COATS[i % 6]])
@@ -194,6 +202,8 @@ func _build() -> void:
 			cols.append(Garrison.COATS[far.size() % Garrison.COATS.size()])
 			x += randf_range(3.0, 6.5)
 	Garrison.far_men(self, far, cols)
+	if yeni3d:
+		HALIC3D.kur(self, sun, eski_dunya)
 
 
 # ================================================================ akış
@@ -254,6 +264,7 @@ func _setup_gun_crew() -> void:
 	gun_crew.pitch_max = 20.0
 	gun_crew.yaw_limit = 20.0
 	gun_crew.setup()
+	HALIC3D.mevzi(self, gun_crew)      # yalnız görünüş: malzeme yığınları ve tokmak sehpası mevzinin yeni eşya takımından
 	drill.bind(gun_crew)
 
 

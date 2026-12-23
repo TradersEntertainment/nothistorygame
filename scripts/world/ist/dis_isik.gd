@@ -152,6 +152,13 @@ static func ortam(e: Environment, yer := Color("8a8272"), golge := true) -> void
 	tazele(e)
 
 
+## Göğü yordamsal olmayan sahne (18B, P8 göğü): üç ortam rengi elden verilir, doğrusal ışınım
+static func elle(e: Environment, gok: Vector3, ufuk: Vector3, zemin: Vector3) -> void:
+	_cevre = weakref(e)
+	e.set_meta("dis_ortam", [gok, ufuk, zemin])
+	tazele(e)
+
+
 ## Look (kalite, gece/gündüz) Environment'ı değiştirdikten sonra: yalnız kayıtlı sahne için
 static func tazele(e: Environment) -> void:
 	if e == null or _cevre == null or _cevre.get_ref() != e:
@@ -166,6 +173,11 @@ static func tazele(e: Environment) -> void:
 	var k := e.ambient_light_energy
 	_ort = {"gok": Vector3(g.r, g.g, g.b) * k, "ufuk": Vector3(u.r, u.g, u.b) * k, "zemin": Vector3(y.r, y.g, y.b) * k,
 		"poz": e.tonemap_exposure, "golgeli": 1.0 if _golge else 0.0, "kat": 4.0 if e.glow_enabled else 1.0, "son": 1.0 if e.glow_enabled or e.adjustment_enabled else 0.0}
+	if e.has_meta("dis_ortam"):
+		var o: Array = e.get_meta("dis_ortam")
+		_ort["gok"] = o[0]
+		_ort["ufuk"] = o[1]
+		_ort["zemin"] = o[2]
 	var kalan: Array[WeakRef] = []
 	for w in _hepsi:
 		var m := w.get_ref() as ShaderMaterial
