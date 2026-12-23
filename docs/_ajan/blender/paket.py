@@ -175,6 +175,27 @@ def noktasil(im, maske, esik=22):
     return Image.fromarray(a)
 
 
+def terbiye(im):
+    """büronun renk ayarı (kör tur): kızıl maun cevize döner (ton 8-34 derece), kırmızılar vurgu kalacak kadar söner; yeşil, mavi, krem aynı"""
+    a = np.asarray(im).astype(np.float32) / 255
+    mx, mn = a.max(-1), a.min(-1)
+    d = mx - mn + 1e-6
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    h = np.where(mx == r, ((g - b) / d) % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    h = np.where(h > 180, h - 360, h)
+    s = d / np.maximum(mx, 1e-4)
+    yum = lambda x, p, q: np.clip((x - p) / (q - p), 0, 1) ** 2 * (3 - 2 * np.clip((x - p) / (q - p), 0, 1))
+    ah = yum(h, 6, 13) * (1 - yum(h, 28, 40)) * yum(s, 0.30, 0.50)      # ahşap
+    ki = yum(h, -30, -15) * (1 - yum(h, 6, 13)) * yum(s, 0.35, 0.55)      # kırmızı
+    h2 = (h + 6.0 * ah) % 360
+    s2 = s * (1 - 0.24 * ah - 0.14 * ki)
+    k = (np.stack([(5 + h2 / 60) % 6, (3 + h2 / 60) % 6, (1 + h2 / 60) % 6], -1))
+    o = mx[..., None] * (1 - s2[..., None] * np.clip(np.minimum(k, 4 - k), 0, 1))
+    L = np.array([0.2126, 0.7152, 0.0722], np.float32)      # parlaklık değişmesin
+    o *= ((a ** 2.2 @ L + 1e-5) / (o ** 2.2 @ L + 1e-5))[..., None] ** (1 / 2.2)
+    return Image.fromarray((np.clip(o, 0, 1) * 255 + 0.5).astype(np.uint8))
+
+
 def main():
     is_ = sys.argv[1:] or ["garaj", "sokak", "yatak"]
     for a in is_:
@@ -197,7 +218,9 @@ def main():
                 tm = k + ad + "_temas.png"
                 if tur == "renk" and os.path.exists(tm):      # eşyanın dibindeki temas gölgesi (temas_pis.py): en koyu yerde rengin %45'i kalır
                     t_ = np.asarray(Image.open(tm).convert("L").resize(im.size, Image.BICUBIC)).astype(np.float32)[..., None] / 255
-                    im = Image.fromarray((np.asarray(im).astype(np.float32) * (1 - (1 - t_) * np.array([0.66, 0.70, 0.72], np.float32)) + 0.5).astype(np.uint8))
+                    im = Image.fromarray((np.asarray(im).astype(np.float32) * (1 - (1 - t_) * np.array([0.52, 0.55, 0.57], np.float32)) + 0.5).astype(np.uint8))
+                if tur == "renk" and yer == "buro" and ad in ("mob", "oda", "zemin", "esya", "duvar", "yer", "cekmece"):
+                    im = terbiye(im)
                 if tur == "orm" and im.size[0] > 2048:
                     im = im.resize((2048, 2048), Image.BOX)
                 if tur == "orm" and yer == "buro" and ad in OLUK:      # oluktaki temas karartması + gölge + kir üst üste binince silme siyah çizgi okunuyordu

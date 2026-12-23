@@ -61,19 +61,20 @@ func kur(yeni: Array) -> void:
 				o.shadow_blur = 2.2
 				o.shadow_opacity = 0.9
 	# pencere: ana ışık burasıdır. İlki arkadan-yandan vuran sıcak kenar (omuz, şapka, kol çizgisi), ikincisi yandan gelen gün batımı:
-	# pencere yanı sıcak pembe-turuncu, odaya bakan yanı gölge. Kaynaklar uzakta durur ki yakındaki el ve manşet gövdeden parlak çıkmasın.
-	for e: Array in [[Vector3(3.5, 2.3, 5.1), Color("ff5a30"), 220.0, 11.0, 28.0], [Vector3(5.3, 2.3, 3.0), Color("ff5228"), 300.0, 32.0, 20.0]]:
+	# (Üçüncüsü yalnız başa: şapka siperinin altındaki yüz okunsun.) Pencere yanı sıcak pembe-turuncu, odaya bakan yanı gölge. Kaynaklar uzakta durur ki yakındaki el ve manşet gövdeden parlak çıkmasın.
+	for e: Array in [[Vector3(3.5, 2.3, 5.1), Color("ff5a30"), 220.0, 11.0, 28.0], [Vector3(5.3, 2.3, 3.0), Color("ff5228"), 300.0, 32.0, 20.0],
+			[Vector3(2.75, 1.75, 2.10), Color("ff9a5c"), 30.0, 5.5, 14.0, 1.62]]:
 		var s := SpotLight3D.new()
 		s.light_color = e[1]
 		s.light_energy = e[2] if _ortak else e[3]      # ortak ışık (G36) doygun lambayı 0,22'ye indirip yumuşak doyurur
 		s.spot_range = 9.0
 		s.spot_attenuation = 1.0
 		s.spot_angle = e[4]
-		s.spot_angle_attenuation = 1.2
+		s.spot_angle_attenuation = 1.2 if e.size() < 6 else 2.6
 		s.light_specular = 0.5
 		s.light_cull_mask = KISI
 		add_child(s)
-		s.look_at_from_position(e[0], Bureau.NIHAT_OFFICE_POS + Vector3(0, 1.30, 0))
+		s.look_at_from_position(e[0], Bureau.NIHAT_OFFICE_POS + Vector3(0, e[5] if e.size() > 5 else 1.30, 0))
 	var d := OmniLight3D.new()
 	d.position = Vector3(0.6, 0.15, 2.6)
 	d.light_color = Color("a8683e")

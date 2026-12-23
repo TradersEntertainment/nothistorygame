@@ -22,7 +22,7 @@ def aynalik(h="4d2918", cila=0.40):
         r = m.mat('ADD',m.mat('SQRT',m.mat('ADD',m.mat('MULTIPLY',y,y),m.mat('MULTIPLY',x,x))),m.mat('MULTIPLY',w,0.11)); hal = m.ara(m.mat('SINE',m.mat('MULTIPLY',r,170.)),-0.25,0.95); gz = m.ara(m.gur(m.olc(m.loc,(3.0,70.,70.)),1.,2,0.5),0.42,0.66); g = m.gur(m.loc,3.2,3,0.5)
         a = m.kar(m.mat('MULTIPLY',hal,0.42),ton(c,1.22),ton(c,0.52)); a = m.kar(m.mat('MULTIPLY',gz,0.20),a,ton(c,0.40)); a = m.kar(m.ara(g,0.40,0.72,0.,0.34),a,ton(c,1.75)); a = m.kar(m.mat('MULTIPLY',m.kenar(0.006,0.03,0.30),0.36),a,ton(c,1.9)); a = m.kar(m.mat('MULTIPLY',m.kir(0.06),0.50),a,ton(c,0.26))
         a = m.kar(m.mat('MULTIPLY',m.rnd,0.42),a,ton(c,0.66))      # her aynalık başka kesim: ton farkı
-        return m.son(a,m.karf(m.ara(g,0.3,0.7),cila-0.08,cila+0.10),0.,m.mat('SUBTRACT',1.,m.mat('MULTIPLY',hal,0.3)),0.0002,bevel=0.003)
+        return m.son(a,m.karf(m.ara(g,0.3,0.7),cila+0.06,cila+0.20),0.,m.mat('SUBTRACT',1.,m.mat('MULTIPLY',hal,0.3)),0.0002,bevel=0.003)
     return _bir(f"ayna{h}{cila}", f)
 def tabla(h="4c2817", X0=-0.27, Z0=4.49):
     """masa tablası: dört enli tahta, keskin ince damar, kenarda el aşınması, fincan izleri, cila farkı; bankacı lambasının havuzu"""

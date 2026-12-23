@@ -178,7 +178,7 @@ vec3 sky_layer(vec2 Ls, float t, vec3 sky_h) {
 	c = mix(c, sky_top.rgb, smoothstep(0.2, 0.95, h));
 	// ufkun altı: boşluğa doğru kararır
 	c = mix(c, mix(sky_h, void_deep.rgb, 0.65), 1.0 - smoothstep(-0.45, 0.0, h));
-	c += sky_h * exp(-abs(h) * 7.0) * 0.45;
+	c += sky_h * exp(-abs(h) * 7.0) * 0.24;      // ufuk yanar ama adaların siluetini yutmaz
 
 	// aurora şeridi
 	float ab = 0.42 + 0.08 * sin(Ls.x * 2.3 + t * 0.05) + 0.03 * sin(Ls.x * 6.0 - t * 0.1);
@@ -334,7 +334,9 @@ vec3 era_strip(vec3 col, vec2 L, float W, float seyrek, float base, float scroll
 	}
 	float yan;
 	vec4 a = ada(id, p, gx, gy, yan);
-	vec3 s = a.rgb * mix(vec3(0.60, 0.50, 0.66), vec3(1.0), smoothstep(0.05, 0.35, haze_amt));       // ön kademe koyu ve keskin
+	float on = 1.0 - smoothstep(0.05, 0.35, haze_amt);      // ön kademe: kendi rengiyle, net ve gökten koyu; arka kademe sisin tonunda
+	vec3 s = mix(vec3(dot(a.rgb, vec3(0.2126, 0.7152, 0.0722))), a.rgb, 1.0 - 0.06 * on) * mix(vec3(1.0), vec3(0.74, 0.72, 0.88), on);
+	s = max(mix(s, s * s * 1.7 + s * 0.12, 0.50 * on), vec3(0.0));      // öndekinin gölgesi derin, ışık alan yüzü parlak
 	s = mix(s, haze_col, haze_amt * (1.0 + 0.35 * smoothstep(0.02, -0.28, p.y)));       // kaya aşağı doğru sise karışır
 	s = mix(s, s * 0.6 + ec * 0.55, foc * 0.45);
 	vec3 wc = window_light.rgb;
@@ -504,7 +506,7 @@ void fragment() {
 	col = bureau_layer(col, layer_uv(qs, ro, 45.0 * pd), haze, t);
 	// 4) uzak çağ şeridi, önünde sis bandı (bulanıklık değil, renk)
 	vec2 L4 = layer_uv(qs, ro, 18.0 * pd);
-	col = era_strip(col, L4, 0.36, 1.55, 0.07, t * 0.009, 3.0, 0.80, haze, t, false);
+	col = era_strip(col, L4, 0.36, 1.55, 0.07, t * 0.009, 3.0, 0.86, haze, t, false);
 	col = mix(col, haze, 0.42 * exp(-pow((L4.y + 0.02) * 5.0, 2.0)));
 	// 5) ana çağ şeridi
 	col = era_strip(col, layer_uv(qs, ro, 6.0 * pd), 0.70, 1.30, -0.16, t * 0.017, 0.0, 0.07, haze, t, true);
@@ -539,7 +541,7 @@ void fragment() {
 	float band = 1.0 - smoothstep(0.0, 0.10, abs(q.x * 0.8 + q.y + 0.1 - ro.x * 0.4));
 	float yg = reflection_strength * (0.5 + fres * 2.0);
 	col = mix(col, col * 0.86, kubbe * min(yg, 1.0));
-	col += vec3(1.0, 0.74, 0.42) * (canak * 0.42 + ampul * 0.9 + hale * 0.085) * yg + glass_tint.rgb * band * 0.05 * yg;
+	col += vec3(1.0, 0.74, 0.42) * (canak * 0.30 + ampul * 0.6 + hale * 0.085) * yg + glass_tint.rgb * band * 0.05 * yg;
 
 	col *= 1.0 - vig * vignette_strength;
 	ALBEDO = max(col, vec3(0.0));
