@@ -12,18 +12,18 @@ def isiklar(sc, kis=1.0):
         for a,b_ in k.items(): setattr(i,a,b_)
         o = bpy.data.objects.new("i",i); sc.collection.objects.link(o); a = C4@Vector(p); q = C4@Vector(h); o.location = a; o.rotation_euler = (q-a).to_track_quat('-Z','Y').to_euler(); return o
     l('AREA',(0,3.045,0.3),(0,0,0.301),50,"dce8f0",shape='RECTANGLE',size=1.5,size_y=0.09)
-    l('POINT',(-3.20,1.932,-0.36),(0,0,0),118,"ffb566",shadow_soft_size=0.030)
+    l('POINT',(-3.20,1.932,-0.36),(0,0,0),150,"ffb566",shadow_soft_size=0.030)
     l('POINT',(0,1.30,-1.6),(0,0,0),190,"62e8d2",shadow_soft_size=0.16)
     l('POINT',(-2.665,0.42,2.88),(0,0,0),6.0,"ff9440",shadow_soft_size=0.04)
-    l('POINT',(3.84,2.80,0.45),(0,0,0),34,"ffc68c",shadow_soft_size=0.05)
-    l('AREA',(0,0.030,2.925),(0,0.0,1.9),15,"ff9a4a",shape='RECTANGLE',size=4.2,size_y=0.035)      # sokak lambası kepenk altından zemine uzanır
+    l('POINT',(3.84,2.80,0.45),(0,0,0),42,"ffc68c",shadow_soft_size=0.05)
+    l('AREA',(0,0.030,2.925),(0,0.0,1.9),30,"ff9440",shape='RECTANGLE',size=4.2,size_y=0.035)      # sokak lambası kepenk altından zemine uzanır
     l('POINT',(3.47,2.24,0.05),(0,0,0),0.7,"7dff9a",shadow_soft_size=0.06)
     l('AREA',(0,1.45,-2.30),(0,1.45,-3.0),17,"58e4cc",shape='RECTANGLE',size=3.6,size_y=2.2)      # makinenin arka duvara verdiği yıkama (tüpler + çekirdek)
     l('AREA',(2.15,1.55,0.0),(3.7,0.30,0.0),24,"e0c49a",shape='RECTANGLE',size=2.6,size_y=0.7)      # raf altı: odadan dönen ılık ışık
     l('AREA',(-2.0,1.9,1.9),(-3.9,0.3,2.3),9,"a8b4bc",shape='RECTANGLE',size=1.2,size_y=0.7)      # tezgâh ucu köşesi
-    l('POINT',(-2.40,2.26,2.775),(0,0,0),30,"ffb566",shadow_soft_size=0.045)      # kapı lambası: kepengi yandan sıyırır, çıtaların derinliği okunur
+    l('POINT',(-2.40,2.26,2.775),(0,0,0),58,"ffb566",shadow_soft_size=0.045)      # kapı lambası: kepengi yandan sıyırır, çıtaların derinliği okunur
     l('AREA',(-2.55,1.15,0.0),(-3.6,0.30,0.0),7,"e0c49a",shape='RECTANGLE',size=2.8,size_y=0.5)      # tezgâh altı
-    l('AREA',(0,3.02,1.4),(0,0,1.401),34,"a8b8c4",shape='RECTANGLE',size=6.0,size_y=2.6)
+    l('AREA',(0,3.02,1.4),(0,0,1.401),13,"a8b8c4",shape='RECTANGLE',size=6.0,size_y=2.6)
     l('POINT',(-3.13,0.70,-2.27),(0,0,0),1.4,"ff8a3c",shadow_soft_size=0.05)      # semaverin koru
     l('AREA',(-2.55,1.95,-1.55),(-3.28,0.85,-2.45),7,"e6cfa8",shape='RECTANGLE',size=0.6,size_y=0.4)      # semaver köşesi: odadan dönen ılık ışık
 def kabuk(sc):

@@ -13,7 +13,11 @@ const GOLGE_MENZIL := 15.0
 const GOLGE_PAY := 0.5                               # kişinin ve halkaların gölgesi floresanın yalnız bu payını keser (uzun tüpün gölgesi yumuşaktır)
 const KISI_MAKINE := 5.0                             # makinenin kişiye vurduğu turkuaz (omuz, saç, yanak)
 const YATIK := 0.70                                  # iç halkanın görünüşteki yatıklığı (radyan)
+const POZ := 1.5                                     # AgX pozlaması, kontrast, doygunluk (Blender önizlemesiyle eşlendi)
+const KONTRAST := 1.18
+const DOYGUN := 1.2
 static var _sh: Shader
+static var _msh: Shader
 
 
 ## MM.KOD_IC + pişmiş floresan/makine katmanları. Gölge lambası (lamba) enerji taşımaz: yalnız hareketlilerin gölgesini bildirir,
@@ -359,16 +363,14 @@ static func giydir(g: Garage) -> void:
 	var ac: MeshInstance3D = koy.call(g, "altcita")
 	if ac and g.outside:
 		ac.position.y = 1.625
-	# Dönenler (halkalar, kol): gerçek zamanlı ışık + ortam yansıması; gölgeleri duvara ve yere düşer
+	# Dönenler (halkalar, kol): kendi metal gölgelendiricisi; gölgeleri duvara ve yere düşer
 	for i in 3:
-		var h := _ekle(g.rings[i], "halka%d" % i, MM.malzeme(YOL, "halka%d" % i), HALKA)
+		var h := _ekle(g.rings[i], "halka%d" % i, _metal("halka%d" % i, sec, mal, [Vector3(0.92, 1.0, 0.98), Vector3(0.95, 1.0, 0.98), Vector3(1.0, 0.96, 0.92)][i]), HALKA)
 		if h:
-			(h.material_override as StandardMaterial3D).albedo_color = Color(0.84, 1.0, 0.93) if i < 2 else Color(1.0, 0.94, 0.90)      # yeşile çalan odada nötr gri eflatun okunuyordu
 			if i == 2:
 				h.rotation.x = YATIK      # düğüm z çevresinde döner, ekseni hep yandan bakardı: önden yalnız kenarı (düz bir çubuk) görünüyordu
 			h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-			_isit(h, "halka%d" % i)
-	var kl := _ekle(g.lever, "kol", MM.malzeme(YOL, "kol"), 1)
+	var kl := _ekle(g.lever, "kol", _metal("kol", sec, mal, Vector3.ONE), 1)
 	if kl:
 		kl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for a: Mirror in g.find_children("*", "Mirror", true, false):
@@ -379,18 +381,42 @@ static func giydir(g: Garage) -> void:
 	_lambalar(g, zm, mal)
 	_toz(g)
 	_havada(g)
+	_ortam(g, sec["yansi"])
+
+
+## Garajın kendi ton ayarı: ışık Blender'da AgX ile kuruldu, oyunda da onunla görünür (ortak renk düzeltmesi gölgeyi açıp sıcak ile
+## turkuazı birbirine karıştırıyordu). Look `kendi_tonu` işaretli ortama dokunmaz.
+static func _ortam(g: Garage, yansi: Texture2D) -> void:
 	for l in g.find_children("*", "WorldEnvironment", true, false):
 		var e := (l as WorldEnvironment).environment
-		e.ambient_light_energy = float(OS.get_environment("ORTAM")) if OS.has_environment("ORTAM") else 0.34
+		e.set_meta("kendi_tonu", true)
+		e.tonemap_mode = Environment.TONE_MAPPER_AGX
+		e.tonemap_exposure = POZ
+		e.tonemap_white = 16.0
+		e.adjustment_enabled = true
+		e.adjustment_brightness = 1.0
+		e.adjustment_contrast = KONTRAST
+		e.adjustment_saturation = DOYGUN
+		e.adjustment_color_correction = null
+		e.fog_enabled = false
+		e.glow_enabled = true
+		e.glow_intensity = 0.5
+		e.glow_bloom = 0.0
+		e.glow_hdr_threshold = 1.0
+		e.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+		for i in 7:
+			e.set_glow_level(i, [0.0, 0.4, 0.8, 1.0, 0.8, 0.5, 0.0][i])
+		e.ambient_light_energy = 0.30
 		e.ambient_light_color = Color("8d9496")
-		if sec["yansi"] != null:
+		if yansi != null:
 			var ps := PanoramaSkyMaterial.new()
-			ps.panorama = sec["yansi"]
+			ps.panorama = yansi
 			var sk := Sky.new()
 			sk.sky_material = ps
 			sk.radiance_size = Sky.RADIANCE_SIZE_256
 			e.sky = sk
 			e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+		MM.tazele(e)
 
 
 static func _dogru(h: String) -> Vector3:
@@ -465,17 +491,23 @@ void fragment() {
 	g._beacon_ball.add_child(mi)
 
 
-## Halkanın ışıyan şeridi (pişmiş ışıma dokusu)
-static func _isit(h: MeshInstance3D, ad: String) -> void:
-	var y := MM.doku(YOL, ad, "yayin")
-	var m := h.material_override as StandardMaterial3D
-	if y == null or m == null:
-		return
-	m.emission_enabled = true
-	m.emission = Color.BLACK
-	m.emission_texture = y
-	m.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
-	m.emission_energy_multiplier = 0.34
+## Dönen parçanın malzemesi (KOD_METAL): dokuları, odanın yansıması, lambaların yerleri
+static func _metal(ad: String, sec: Dictionary, mal: Array[ShaderMaterial], ton: Vector3) -> ShaderMaterial:
+	if _msh == null:
+		_msh = Shader.new()
+		_msh.code = KOD_METAL.replace("//RENK", MM.KOD_RENK)
+	var m := ShaderMaterial.new()
+	m.shader = _msh
+	for t: String in ["renk", "orm", "kabart", "yayin"]:
+		m.set_shader_parameter(t, MM.doku(YOL, ad, t))
+	for k: String in ["yansi", "kutu_a", "kutu_b", "kutu_o", "lamba", "mk_yer", "fl_renk", "mk_renk"]:
+		m.set_shader_parameter(k, sec[k])
+	var o: Vector3 = sec["kutu_o"] - Vector3(0, 1.5, 0.6)
+	m.set_shader_parameter("tezgah", o + Vector3(-3.20, 1.93, -0.36))
+	m.set_shader_parameter("raf", o + Vector3(3.78, 2.80, 0.45))
+	m.set_shader_parameter("ton", ton)
+	mal.append(m)
+	return m
 
 
 static func _lambalar(g: Garage, zm: Node3D, mal: Array[ShaderMaterial]) -> void:
@@ -673,6 +705,85 @@ void fragment() {
 	EMISSION = cik(a * L + min(y, vec3(1.0)) * b * d * 0.6 + p * d + isil);
 }
 void light() {}      // gerçek zamanlı lamba değmez: ışık yukarıda, odayla aynı yoldan (EMISSION) geçer"""
+
+
+## Dönen halkalar ve kol: metal, odanın kendi yansıması ve dört lambasıyla (tüp, tezgâh, raf, çekirdek). Motorun standart malzemesi
+## karanlık odada halkayı siyah çembere çeviriyordu.
+const KOD_METAL := """shader_type spatial;
+render_mode ambient_light_disabled, shadows_disabled, cull_back;
+uniform sampler2D renk : source_color, filter_linear_mipmap_anisotropic;
+uniform sampler2D orm : hint_default_white, filter_linear_mipmap_anisotropic;
+uniform sampler2D kabart : hint_normal, filter_linear_mipmap_anisotropic;
+uniform sampler2D yayin : hint_default_black, filter_linear_mipmap;
+uniform sampler2D yansi : hint_default_black, filter_linear_mipmap, repeat_enable;
+uniform vec3 ton = vec3(1.0);
+uniform float yayin_guc = 0.34;
+uniform float yansi_guc = 1.0;
+uniform vec3 kutu_a;
+uniform vec3 kutu_b;
+uniform vec3 kutu_o;
+uniform vec3 lamba = vec3(0.0);
+uniform vec3 mk_yer = vec3(0.0);
+uniform vec3 tezgah = vec3(0.0);
+uniform vec3 raf = vec3(0.0);
+uniform vec3 fl_renk = vec3(1.0);
+uniform vec3 mk_renk = vec3(1.0);
+uniform float fl = 1.0;
+uniform float mk = 1.0;
+varying vec3 dn;
+//RENK
+void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float ggx(vec3 n, vec3 v, vec3 l, float k) {
+	vec3 h = normalize(v + l);
+	float a = max(k * k, 0.004);
+	float nh = max(dot(n, h), 0.0);
+	float d = nh * nh * (a * a - 1.0) + 1.0;
+	float nl = max(dot(n, l), 0.0);
+	return a * a / (3.14159 * d * d) * 0.25 / max(mix(nl, 1.0, a * 0.5) * mix(max(dot(n, v), 0.0), 1.0, a * 0.5), 0.05) * nl;
+}
+void fragment() {
+	vec3 o = texture(orm, UV).rgb;
+	vec3 a = dog(texture(renk, UV).rgb) * ton;
+	vec3 t;
+	t.xy = (texture(kabart, UV).xy * 2.0 - 1.0) * 0.7;
+	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
+	vec3 n = normalize((INV_VIEW_MATRIX * vec4(TANGENT * t.x + BINORMAL * t.y + NORMAL * t.z, 0.0)).xyz);
+	vec3 v = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+	float k = clamp(texture(orm, UV, 1.0).g, 0.16, 1.0);
+	vec3 nx = dFdx(n);
+	vec3 ny = dFdy(n);
+	k = sqrt(sqrt(k * k * k * k + min(0.12, 0.5 * (dot(nx, nx) + dot(ny, ny)))));
+	vec3 F0 = mix(vec3(0.045), a, o.b);
+	vec3 F = F0 + (max(vec3(1.0 - k), F0) - F0) * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
+	vec3 r = reflect(-v, n);
+	vec3 u = max((kutu_a - dn) / r, (kutu_b - dn) / r);
+	vec3 h = normalize(mix(r, dn + r * max(0.0, min(min(u.x, u.y), u.z)) - kutu_o, 0.85));
+	vec3 y = min(textureLod(yansi, vec2(atan(h.x, -h.z) * 0.15915494 + 0.5, acos(clamp(h.y, -1.0, 1.0)) * 0.31830989), k * 6.0).rgb, vec3(3.0));
+	vec3 c = y * F * o.r * yansi_guc;
+	vec3 mat = a * (1.0 - o.b) * 0.3183 + a * o.b * 0.06;      // çok kaba metalin yayık payı
+	vec3 l = lamba + vec3(clamp(dn.x - lamba.x + r.x * 1.2, -0.72, 0.72), 0.0, 0.0) - dn;      // tüp: çizgi lamba
+	float q = dot(l, l);
+	l = normalize(l);
+	c += fl_renk * fl * 5.2 / (0.6 + q) * (mat * max(dot(n, l), 0.0) + F * ggx(n, v, l, max(k, 0.24)));
+	l = tezgah - dn;
+	q = dot(l, l);
+	l = normalize(l);
+	c += vec3(1.0, 0.46, 0.13) * 10.0 / (0.5 + q) * (mat * max(dot(n, l), 0.0) + F * ggx(n, v, l, max(k, 0.20)));
+	l = raf - dn;
+	q = dot(l, l);
+	l = normalize(l);
+	c += vec3(1.0, 0.57, 0.27) * 7.0 / (0.5 + q) * (mat * max(dot(n, l), 0.0) + F * ggx(n, v, l, max(k, 0.20)));
+	l = mk_yer - dn;
+	q = dot(l, l);
+	l = normalize(l);
+	c += mk_renk * mk * 4.6 / (0.5 + q) * (mat * (max(dot(n, l), 0.0) * 0.8 + 0.2) + F * ggx(n, v, l, max(k, 0.30)));
+	c += texture(yayin, UV).rgb * yayin_guc;
+	ALBEDO = vec3(0.0);
+	SPECULAR = 0.0;
+	ROUGHNESS = 1.0;
+	EMISSION = cik(c);
+}
+void light() {}"""
 
 
 ## Çekirdeğin çevresindeki ışıklı hava (kameraya dönük, toplanır; halkaların arkasında kalır)

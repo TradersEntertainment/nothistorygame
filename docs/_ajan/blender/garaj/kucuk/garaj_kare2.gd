@@ -6,7 +6,8 @@ const K := {"y_koli2": [Vector3(3.85, 1.0, 2.75), Vector3(2.9, 0.35, 2.3)], "y_k
 	"y_ayna": [Vector3(2.5, 1.6, 1.5), Vector3(3.9, 1.3, 1.95)], "y_tezgah": [Vector3(-2.2, 1.6, 0.2), Vector3(-3.4, 1.0, -0.2)], "y_raf": [Vector3(2.4, 1.6, 0.1), Vector3(3.8, 1.3, 0.2)], "y_kol": [Vector3(0.3, 1.5, 1.5), Vector3(0.0, 0.3, 3.0)],
 	"a_ic": [Vector3(3.70, 1.45, 1.95), Vector3(1.79, 1.42, 2.92)], "y_kose": [Vector3(-2.2, 1.6, 1.4), Vector3(-3.4, 1.0, 3.0)], "arka": [Vector3(0.6, 1.62, -0.3), Vector3(-0.6, 1.3, 3.0)], "ac_b": [Vector3(0.0, 0.55, 3.6), Vector3(-0.55, 1.3, 0.35)], "cerceve": [Vector3(-1.9, 1.6, -1.2), Vector3(-2.6, 1.8, -3.0)], "yuz": [Vector3(-0.25, 1.56, 1.05), Vector3(-0.53, 1.5, 0.36)]}
 
-var POZ := [Basis(Vector3.UP, 0.55), Basis(Vector3.RIGHT, -0.95), Basis(Vector3.BACK, 0.6)]
+const POZLAR := [[Vector3.UP, 0.55], [Vector3.RIGHT, -0.95], [Vector3.BACK, 0.6]]
+var POZ := POZLAR.map(func(p): return Basis(p[0], p[1]))
 
 func _ready() -> void:
 	var out := "/root/is/k0/kare"

@@ -200,11 +200,6 @@ def kilim():
         ortu(1.36,0.82,(0,0,0),dok("kilim","kilim",0.94,0.0010),yuk,nx=90,ny=40,ad="kilim"); SC = z.duz("b9a988",0.95,kir=0.5)
         for s in (-1,1):
             for i in range(46): y = -0.400+i*0.0178; e = q.uniform(-.010,.010); boru([(s*0.678,0.0045,y),(s*0.700,0.0040,y+e*0.4),(s*(0.722+q.uniform(0,.010)),0.0022,y+e)],0.0021,SC,5,False)
-def ustupu():
-    """jeneratörün önünde buruşuk iş bezi"""
-    grup("esya_sag")
-    def yuk(x,y): return 0.004+0.030*max(0.,1-(x*x/0.020+y*y/0.013))*(0.55+0.45*math.sin(x*62+y*18))+0.010*abs(noise.noise(Vector((x*17,y*17,3.1))))
-    ortu(0.27,0.21,(3.06,0,0.42),bez("a8452e","c8b894",0.03),yuk,(0,38,0),30,24,ad="bez")
 def yer_anahtari():
     """tavanın yanında yerde yatan açık ağızlı anahtar"""
     with ic((1.475,0.0068,1.10),(-90,0,0)):
@@ -767,7 +762,7 @@ def hepsi():
     S_.KAUCUK = z.lastik()
     for f in (oda,on_duvar,kepenk,altcita,ayna): f()
     S_.tesisat(); lambalar(); tezgah(); takim_panosu(); mantar_pano(); afisler(); cerceve_ic(); S_.cerceve_sandalye(); S_.semaver()
-    raflar2(); on_kutular(); kilim(); ustupu(); S_.KAUCUK = LASTIK; S_.ufaklar(); S_.KAUCUK = z.lastik(); bisiklet2(); on_kose(); zemin_ufak()
+    raflar2(); on_kutular(); kilim(); S_.KAUCUK = LASTIK; S_.ufaklar(); S_.KAUCUK = z.lastik(); bisiklet2(); on_kose(); zemin_ufak()
     S_.makine()
     # tabela makinenin değil duvarın eşyası (Zamanatör gidince yerinde kalır, sıcak ampulleri taban ışığında)
     tb = [o for o in GRUP["makine"] if o.matrix_world.translation.z > 2.4 and o.matrix_world.translation.x > 1.85 and o.matrix_world.translation.y > 2.8]; GRUP["makine"] = [o for o in GRUP["makine"] if o not in tb]; GRUP["esya_sag"] += tb; print("TABELA", len(tb))
