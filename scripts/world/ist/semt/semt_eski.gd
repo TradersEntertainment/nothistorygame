@@ -112,6 +112,9 @@ static func kur(f: Node3D, _bolge := "", bolum := "") -> void:
 	for o: Dictionary in Kur.ozeller():
 		if o["dunya"] != "eski" or not Bayrak.acik(o["semt"]) or not Kur.bolum_uygun(o["bolum"], bolum) or (o["arsa"] and not Bayrak.arsa_acik()):
 			continue
+		if not Kur._kuru_var(o["betik"]):
+			push_error("SEMT OZEL kur() yok " + String(o["ad"]))
+			continue
 		if Kit.eksik(o["semt"], o["parca"]) != "":
 			continue
 		var k := Node3D.new()
