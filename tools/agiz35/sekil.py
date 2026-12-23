@@ -32,15 +32,15 @@ def durum(**k):
 # açısı payı; dis_u / dis_a: üst diş yukarı, alt diş aşağı-geri çekilir (V; yuvarlak ağızda dişler dudağın ardında); geri_alt: alt dudak geri (X); ic_isik / dis_isik: ağız içi ve diş aydınlığı (gölgelendirici)
 DURUM = {
     "M": durum(en=1.01, hu=0.80, ha=0.80, tu=0.90, ta=0.94, donme_u=-13, donme_a=-13, ust=-0.03, alt=-0.03, ileri=-0.05, ic_isik=0.6),
-    "F": durum(en=1.04, ust=0.26, alt=-0.10, cene=0.13, geri_alt=0.85, donme_a=-34, ha=0.72, ta=0.9, donme_u=8, hu=0.92, kose=0.02,
-               dis_isik=0.95, ic_isik=0.6),
+    "F": durum(en=1.02, ust=0.17, alt=-0.20, cene=0.13, geri_alt=0.62, donme_a=-24, ha=0.80, ta=0.9, donme_u=8, hu=0.92, kose=0.02,
+               dis_isik=1.0, ic_isik=0.6),
     "A": durum(en=0.96, ust=0.50, alt=0.05, cene=1.00, us=2.15, uq=0.52, donme_u=6, donme_a=10, tu=0.95, ta=0.98, kose=-0.02, yuv=0.25, dil_yan=1.0),
     "E": durum(en=1.10, ust=0.34, alt=0.06, cene=0.62, us=2.5, uq=0.60, donme_u=4, donme_a=4, tu=0.86, ta=0.86, hu=0.92, ha=0.92,
                kose=0.07, kose_ileri=-0.08, yuv=0.15, dil_yan=0.85),
     "I": durum(en=1.14, ust=0.32, alt=0.08, cene=0.35, us=2.7, uq=0.58, tu=0.82, ta=0.84, hu=0.89, ha=0.89, kose=0.11,      # 1,22 ve .20'de her ı/i sırıtma okunuyordu
                kose_ileri=-0.12, yuv=0.08, dis_isik=0.92, dil_yan=1.0),
-    "O": durum(en=0.52, ust=0.24, alt=-0.10, cene=0.66, us=2.0, uq=0.50, ileri=0.75, donme_u=24, donme_a=26, tu=1.14, ta=1.17, hu=1.08,
-               ha=1.04, yuv=0.80, kose=-0.02, kose_ileri=0.72, ic_isik=1.35, dis_isik=0.80,
+    "O": durum(en=0.46, ust=0.24, alt=-0.10, cene=0.66, us=2.0, uq=0.50, ileri=0.85, donme_u=24, donme_a=26, tu=1.14, ta=1.17, hu=1.08,
+               ha=1.04, yuv=0.80, kose=-0.02, kose_ileri=0.84, ic_isik=1.35, dis_isik=0.80,
                dis_u=-0.07, dis_a=0.95, dil_geri=0.45, dil_in=0.0, dil_yan=2.4, dil_on=1.4),
     "U": durum(en=0.35, ust=0.03, alt=0.02, cene=0.29, us=2.0, uq=0.50, ileri=1.35, donme_u=32, donme_a=34, tu=1.24, ta=1.20, hu=1.0,
                ha=0.98, yuv=0.86, kose=0.0, kose_ileri=1.25, ic_isik=1.90, dis_isik=0.80,          # küçük halkanın içi düz siyah delik okunmasın: dil görünür, iç aydınlık

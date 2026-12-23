@@ -30,7 +30,7 @@ const UZUN_UZAK := 0.15
 ## ş/ç/c'de ortadaki aralanma bu paya iner: dudak zaten aralık, ağız "ç" sürerken yeniden açılıyor okunuyordu
 const UZUN_SH := 0.35
 ## Patlamadan önceki sessiz tutuş (d/t/k, ses zarfı düşük, 70 ms'den uzun): dudak dinlenmeye yakın durur, yarı açık beklemez
-const T_SESSIZ := 0.07
+const T_SESSIZ := 0.11
 ## 30–50 ms'lik ünlü iki ünsüz arasında görünmeden geçmesin: hız en çok bu katına çıkar, hedef düzeyinin KISA_HEDEF'i
 const KISA_KAT := 1.2
 ## Ünsüzün dar penceresi (m/b/p ve f/v dışında): ünlüden sonra en dar ana GIR'de (sn, süre payı; küçüğü) varır, sonraki ünlüye CIK kala
@@ -50,7 +50,7 @@ const HIZ_DUZEY := 0.35
 ## Yakında a'nın genliği: tam a'da dudak arası 35 mm, konuşurken 20–30 mm olur ("a abartılı, bağırıyor gibi"); uzakta aynı kalır
 const A_YAKIN := 0.86
 const O_UZUN := 0.90       # uzun ö/o fazla açık ve donuktu
-const O_YAKIN := 0.92      # uzun ö/o "bağırır gibi" açılıyordu
+const O_YAKIN := 0.84      # uzun ö/o "bağırır gibi" açılıyordu
 ## Uzun ünlüyle biten sözde (140 … 260 ms) dudak bu kat yavaş kapanır: "...aa." iki karede çat diye kapanmasın
 const SUS_AGIR := 0.60
 ## Yuvarlak ünlünün yanındaki s/z ("sus", "su"): dudak öne gelir ama dişler görünür (ş biçimi), u'ya dönmez; ş'ye geçen pay
@@ -78,6 +78,8 @@ const KAPALI_EN_AZ := 0.052
 const KAPALI_KISA := 0.043
 # uzun m/b/p'nin sonu: dudak ünlü duyulmadan ayrılmaya başlar (ünlünün ilk karesi kapalı kalıyordu)
 const UZUN_ERKEN := 0.009
+## Kapanışın eksiğinden önündeki sese düşen pay: çoğu öndeyken "abu"da a sürerken ağız bir kare erken kapanıyordu
+const TUT_ON := 0.50
 const KALAN_UNLU := 0.030
 const KALAN_UNSUZ := 0.006
 ## Dar ünlünün (ı, i, u) yanında ünsüz ondan da dar olsun
@@ -112,8 +114,8 @@ const UZAK_HIZ := 0.45
 ## Uzakta ünsüz bu kadar daha dar: a-k-a, a-s-ı tek uzun gülümseme okunmasın
 const UZAK_DAR := 0.35
 const UZAK_U := 0.75
-const UZAK_O := 0.68
-const UZAK_A := 0.22
+const UZAK_O := 0.80
+const UZAK_A := 0.32
 ## Uzaktan kısa a da a okunsun (e/ı ile aynı aralıkta kalıyordu)
 const UZAK_A_KISA := 0.52
 ## Uzaktan 70 ms'den kısa o/ö iki yanda bu kadar uzar (sn)
@@ -137,7 +139,7 @@ const BUZ_SON := 0.030
 ## Ardından gelen ç/ş/c dudağı zaten büzer ("üç"): büzülme o sesin bu payı kadar sürer
 const BUZ_SH := 0.7
 ## Kısa o/u'nun büzülme tepesi en az bu (30–50 ms'lik o düz dudakla geçmesin)
-const BUZ_TEPE := 0.90
+const BUZ_TEPE := 1.0
 ## Büzülürken yanındaki ünsüzün (k t n s ç) düz biçiminin yuvarlağa geçen payı
 const BUZ_KOMSU := 0.95
 ## ş/ç/c kendi büzük ve dişli biçiminin çoğunu korur ("üçün"de ç, ü'den ayrılsın)
@@ -146,7 +148,7 @@ const BUZ_KOMSU_SH := 0.30
 const BUZ_ON_YAY := 0.018
 # kısa o/u: büzülme ünsüzde tepe yapıp ünlüde gevşiyordu
 const BUZ_ON_KISA := 0.034
-const BUZ_ON_UZUN := 0.5
+const BUZ_ON_UZUN := 0.85
 const BUZ_P_YAY := 0.11
 ## İki yuvarlak ünlü arasında (ü-ç-ü, o-k-u) dudak yayılıp yeniden büzülmez: aradaki süre bundan kısaysa büzülme kesintisiz (sn)
 const BUZ_ARA := 0.21
@@ -156,11 +158,11 @@ const BUZ := 0.92
 const SH_KORU := 1.0
 const SH_YUV_UZAK := 0.80
 ## Uzun ünlü tek düze tabla değil: tepe ünlünün 0,4'ünde, başta ve sonda bu kadar azalır (90 ms'den uzun ünlülerde)
-const YAY := 0.34
+const YAY := 0.28
 ## i ve e'de (aralık zaten küçük) daha belirgin: uzun i donuk durmasın
 const YAY_DAR := 0.46
 ## 140 ms'den uzun ünlüde yay derinleşir: "aa" altı kare aynı ağız durmasın
-const YAY_UZUN := 0.26
+const YAY_UZUN := 0.12
 ## Uzun o/u'da daha az: halka sonuna dek yuvarlak kalır, yassı yarığa dönmez
 const YAY_YUV := 0.35
 const YAY_O := 0.60
@@ -191,7 +193,7 @@ static func _tut(ts: PackedFloat32Array, vs: PackedByteArray, i: int, w: Vector2
 	if i + 1 < ts.size():
 		ard = maxf(_son(ts, i + 1) - w.y - (KALAN_UNLU if vs[i + 1] in L.UNLU else KALAN_UNSUZ), 0.0)
 	# ardı sessizlikse tutuş oraya uzar, öndeki ünlü kısalmaz ("tim" + durak: i erken kapanıyordu)
-	var a := minf(maxf(0.0 if i + 1 < ts.size() and vs[i + 1] == L.DINLENME else 0.68 * ek, ek - ard), on)
+	var a := minf(maxf(0.0 if i + 1 < ts.size() and vs[i + 1] == L.DINLENME else TUT_ON * ek, ek - ard), on)
 	return Vector2(w.x - a, w.y + minf(ek - a, ard))
 
 
@@ -639,7 +641,7 @@ static func buzulme(c: Dictionary, t: float) -> float:
 		var p0 := BUZ_P_YAY if yay else BUZ_P
 		on = lerpf(minf(on, BUZ_ON_KISA), on, smoothstep(0.045, 0.080, _son(ts, j) - ts[j]))
 		if j > 0 and vs[j - 1] == L.ORTA:          # uzun k/t/d/l'de ("li kuş") dudak u'ya önceden hazırlanır
-			on = maxf(on, minf(BUZ_ON_UZUN * (ts[j] - ts[j - 1]), 0.16) * smoothstep(0.10, 0.18, ts[j] - ts[j - 1]))
+			on = maxf(on, minf(BUZ_ON_UZUN * (ts[j] - ts[j - 1]), 0.24) * smoothstep(0.10, 0.18, ts[j] - ts[j - 1]))
 		var bit := _son(ts, j)
 		var m := j + 1
 		while m < ts.size() and ts[m] - bit < BUZ_ARA:

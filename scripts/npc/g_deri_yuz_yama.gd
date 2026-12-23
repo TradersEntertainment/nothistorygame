@@ -59,7 +59,7 @@ void fragment() {
 	// uzakta ağız içi, loş sahnede tek koyu oyuk okunmasın: dil ve iç yüz aydınlanır (en koyu yer sRGB 45'in altına inmez).
 	// Parlak sahnede (gunduz) ton eğrisi içi zaten açar, aydınlatılınca soluk pembe kalıyordu: orada tersine hafif koyulur
 	float dil = step(0.64, UV.x) * (1.0 - dis);
-	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(mix(0.36, 0.62, dil), mix(-0.36, -0.04, dil), gun);
+	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(mix(0.12, 0.34, dil), mix(-0.36, -0.04, dil), gun);
 	c *= 1.0 - gunes * (0.26 * ic * (1.0 - dis) + 0.10 * clamp(UV2.x - 1.0, 0.0, 1.0));
 	// uzakta dil ve iç yüz doygun kırmızı leke okunmasın
 	c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))) * vec3(1.16, 0.95, 0.88), 0.30 * ic * (1.0 - dis) * mix(0.8, 1.0, uzak));
@@ -437,6 +437,26 @@ static func gunduz(x: float) -> float:
 	return smoothstep(GUNDUZ_BAS, GUNDUZ_SON, x) + smoothstep(GUNES_BAS, GUNES_SON, x)
 
 
+## Ağzın bulunduğu sahnenin gündüz payı. Ortam ışığı güneşli ordugâhta müzedeki kadardır (0,43): açık gökte güneş lambası
+## güçlüyse sahne güneş altı sayılır (ışık sisteminden yalnız okunur; o yoksa ortam ışığı yeter)
+static var _isik: GDScript = null
+
+
+static func aydinlik(mi: MeshInstance3D) -> float:
+	var g := gunduz(ortam(mi))
+	if g >= 2.0 or not mi.is_inside_tree() or DisplayServer.get_name() == "headless":
+		return g
+	if _isik == null:
+		_isik = load("res://scripts/level/isik.gd")
+	var w := mi.get_world_3d()
+	var e: Environment = w.environment if w.environment else w.fallback_environment
+	var o: Node = _isik.get("ornek")
+	if o == null or not is_instance_valid(o) or _isik.call("ornek_tur", e) != "gunduz":
+		return g
+	var gn: Array = o.call("_gunes", w)
+	return g if gn.is_empty() else maxf(g, 1.0 + smoothstep(0.90, 1.10, float(gn[0])))
+
+
 ## Karışım şekli ağırlıklarını ve ağız içi aydınlığını yazar
 static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	ao_esle(mi)
@@ -445,13 +465,18 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	var dis := 1.0
 	# uzaklık payı: dudak kırmızısı 1,2 m'de 1,0 → 2,5 m'de 1,35 katı (ses şekli değil)
 	# uzakta büzük ağız küçük koyu bir nokta kalıyordu: dudak halkası biraz daha dolgun okunur
-	o[DUD_] = uzak * (1.0 + 0.30 * clampf(o[O_] + o[U_] + 0.6 * o[YK_], 0.0, 1.0))
+	o[DUD_] = uzak * (1.0 + 0.30 * clampf(o[O_] + 0.6 * o[YK_], 0.0, 1.0) - 0.35 * clampf(o[U_], 0.0, 1.0))
 	var ic_m: Dictionary = mi.get_meta("ic_m", {})
+	# güneş altında (ton eğrisi içi açar) uzaktaki o/u halkası dudakla aynı açıklıkta kalıp kapalı okunuyordu: içi koyu oyuk
+	var x := ortam(mi)
+	var gd := aydinlik(mi)
+	var gs := uzak * maxf(gd - 1.0, 0.0)
 	for k in n:
 		mi.set_blend_shape_value(k, o[k])
 		# aydınlatılmış ağız içi uzaktaki küçük halka içindir; yakında dil, dudak renginde bir tıkaç gibi duruyordu
 		var pay := float(ic_m.get(k, Veri.IC[k])) - 1.0
-		ic += o[k] * (pay * lerpf(0.0 if k == U_ else 0.30, 1.0, uzak) if pay > 0.0 else pay)
+		var ek := pay * lerpf(0.0 if k == U_ else 0.30, 1.0, uzak) if pay > 0.0 else pay
+		ic += o[k] * (lerpf(ek * (1.0 - 0.75 * uzak), -0.50, gs) if k == O_ or k == U_ else ek)
 		dis += o[k] * (float(Veri.DIS[k]) - 1.0)
 	ic -= 0.24 * (1.0 - uzak) * o[U_]      # yakında u/ü'nün dar halkası gölgede: taban dudak renginde bir tıkaç okunmasın
 	# uzakta dar aralıkta dişler dudağın gölgesinde: kapalıya yakın ağız soluk bant değil, koyu bir çizgi okunur
@@ -462,13 +487,13 @@ static func yaz(mi: MeshInstance3D, o: PackedFloat32Array, uzak := 0.0) -> void:
 	for k in range(F_, T_ + 1):
 		top += o[k]
 	# (loş sahnede diş zaten koyu: orada kısılınca iki dişli karenin arasında tek karelik koyu leke kalıyordu)
-	var x := ortam(mi)
-	dis *= 1.0 - lerpf(0.18, 0.64, minf(gunduz(x), 1.0)) * uzak * o[T_] / maxf(top, 0.05)
+	dis *= 1.0 - gs * clampf(0.85 * o[U_] + 0.30 * o[O_], 0.0, 0.85)
+	dis *= 1.0 - lerpf(0.18, 0.48, minf(gd, 1.0)) * uzak * o[T_] / maxf(top, 0.05)
 	var m := mi.get_surface_override_material(0)
 	if m is ShaderMaterial:
 		(m as ShaderMaterial).set_shader_parameter("uzak", uzak)
-		(m as ShaderMaterial).set_shader_parameter("gunduz", gunduz(x))
+		(m as ShaderMaterial).set_shader_parameter("gunduz", gd)
 		# loş sahnede (otağ, gece) eksilen güneş payı yoktur: ağız içi ve diş yüzden parlak kalmasın
 		(m as ShaderMaterial).set_shader_parameter("ic_kat", lerpf(1.0, 1.30, smoothstep(0.20, 0.34, x)))
 		(m as ShaderMaterial).set_shader_parameter("agiz_ic", clampf(ic, 0.4, 2.0))
-		(m as ShaderMaterial).set_shader_parameter("agiz_dis", clampf(dis, 0.3, 1.0))
+		(m as ShaderMaterial).set_shader_parameter("agiz_dis", clampf(dis, lerpf(0.3, 0.1, gs), 1.0))
