@@ -7,6 +7,27 @@ Salonun bütün ağları pişti (`salon_*.res`, 11 dosya), `byz_city.gd` + `biza
 Kalan: güneş lekesi kafessiz ve sert dikdörtgen · sokak yüzü karesi (`s_sokak`) bölümde karşı evin içine düşüyor, kamera değişecek · salon içinden 3,0–3,6 M üçgen çiziliyor (duvarın ardındaki şehir), ölçüt 1,2 M · 10h gecesi, bölüm kümesi, kapıdan giriş çıkış, iki kör eleştirmen.
 **Aşağıdaki devir bölümünde "YARIM / oyunda hayır" yazan salon satırı artık geçersizdir.**
 
+## 24 Aralık · kapalı taht salonu, 3. ve 4. kör tur (ARA HÂL, eşik 8)
+
+Her tur iki yeni eleştirmen, 6 kare + 5 çapa karışık. İki turda da çapa sırası doğru (c1–c3 > c4 > c5), kayma ≤ 0,5: sayılır. B = bütün, Y = yakın iş.
+
+| kare | 3. tur E | 3. tur F | 4. tur G | 4. tur H |
+|---|---|---|---|---|
+| sahip (sahibinin bakışı) | 7,5 / 7,5 | 7,5 / 7 | **8** / 7,5 | **8** / 7 |
+| s_kapidan (kapıdan tahta) | 7,5 / 6 | 7 / 6 | 7,5 / 7 | 7,5 / 7 |
+| s_tahttan (tahttan kapıya) | 7,5 / 7 | 7 / 6,5 | **8** / 7,5 | 7,5 / 7 |
+| s_yan (yan sahın) | 7 / 7 | 7,5 / 7 | 7,5 / 7 | 7 / 6,5 |
+| s_gece (10h gece) | 7,5 / 7 | 7,5 / 7 | **8** / 7,5 | **8** / 7 |
+| s_sokak9 (sokak yüzü) | 6 / 6 | 6 / 5,5 | 6,5 / 6 | 6,5 / 6 |
+
+4. turdan sonra düzeltilen (5. tur bekler): bembeyaz kemer taşı, levha arası kara çizgi, çıplak gri levha, halının kesik kenarlı koyu lekesi ve dalgalı kenarı, kapı içinin bembeyaz patlaması, yan sahınların orta kadar aydınlık oluşu, kişinin yere düşen gölgesinin gündüz hiç olmaması, cephenin üst duvarındaki fazla zıtlık, kapı önü döşemesi.
+**"Mızrak havada, el boş" bulgusu oyunun değil çekim aracınındı:** araç kamerayı koyduktan 3 kare sonra çekiyordu; aynı açı 3, 12 ve 45 kare sonra yeniden çekildi, el mızrakta. `bizans_kare.gd` artık 45 kare bekler (`--otur=`).
+
+Denetim (0a3d39c1): 23, 23=osm, 10h, 10h=save, 10h=open, 6=byz, 6=byzfail, 6=byzclimb, 7=byzcell, 7=byzniko, 12b, 13=city, 24, 25, 44b, 43o PASS (16/16). 43o'da tek uyarı YUKLEMEAUDIT_KESIN (yanında çekim koşuyordu; tek başına yeniden bakılacak).
+
+**S1'E İSTEK (salonun kareye giren komşusu; `world/ist/` dışı, F2 dokunmadı):** sarayın karşısındaki pembe cumbalı ev (kapı önünde x ≈ −8…0, z ≈ −17) kapıdan bakınca düz pembe duvar okunuyor · kırmızı tenteli tezgâh düz şerit · kapının solundaki tuğla ev köşesi iri ve bulanık · sokağın döşemesi kabartmasız.
+**B44'E İSTEK (kişi modelleri):** `biz_muhafiz`'ın ensesinde, miğferin altında kara top; mavi cübbeli saray görevlisinin omzunda beyaz akıntı; yeşil kaftanlı elçinin üst kolu balon gibi.
+
 ## DEVİR: bu işi hiç görmemiş biri buradan sürdürür
 **Okuma sırası:** `KARAR_12_SARAY.md` ve `GOZ_F2_3.md` (kapalı taht salonu: İLK İŞ, önceki avlu kararlarını bu noktada geçersiz kılar) · `ANA_KARAR.md` · `docs/_ajan/gorev/F2_bizans_ic.md` · `docs/_ajan/gorev/F_ORTAK.md` · `girdi/KARAR_10.md` (puanlama).
 

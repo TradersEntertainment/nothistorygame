@@ -35,7 +35,7 @@ static var _salon_isik: Array = []      # salonun lambaları (zayıf): kişileri
 const SALON_KANDIL := {"gunduz": 0.75, "aksam": 1.1, "gece": 1.5}
 const HALE := {"gunduz": 0.75, "aksam": 0.95, "gece": 1.25}
 ## salon_isik.gdshaderinc: [pencereden giren güneş, döşemede kapının yansıması, kandilin yansıması, kandil havuzu (dışı, altı) ve kuytu (dibi, açığı)]
-const SALON_EK := {"gunduz": [Vector3(2.5, 2.15, 1.60), Vector3(1.05, 1.12, 1.20), Vector3(0.42, 0.26, 0.12), Vector4(0.90, 1.10, 0.62, 1.08)],
+const SALON_EK := {"gunduz": [Vector3(2.5, 2.15, 1.60), Vector3(1.05, 1.12, 1.20), Vector3(0.42, 0.26, 0.12), Vector4(0.80, 1.12, 0.58, 1.06)],
 	"aksam": [Vector3.ZERO, Vector3(0.70, 0.45, 0.30), Vector3(0.85, 0.50, 0.22), Vector4(0.72, 1.25, 0.62, 1.05)], "gece": [Vector3.ZERO, Vector3(0.03, 0.04, 0.07), Vector3(1.30, 0.76, 0.33), Vector4(0.56, 1.42, 0.60, 1.05)]}
 const HUZME := {"gunduz": 0.13, "aksam": 0.0, "gece": 0.0}
 const KAPI_GUN := {"gunduz": 0.26, "aksam": 0.08, "gece": 0.0}
@@ -89,7 +89,7 @@ static func malzeme(tam := "kit") -> ShaderMaterial:
 ## Ortak gölgelendirici + salonun kendi ışığı (salon_isik.gdshaderinc). Ortak dosyalar değişmez; ek yeri bulunmazsa salon ortak hâliyle çizilir
 static func _salon_golge(g: Shader) -> Shader:
 	var k := g.code
-	var ek := "	vec3 sp_ = (salon_ters * INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; isi = isi * salon_derin(COLOR.r + COLOR.g, sp_, mat3(salon_ters) * Ng) * salon_hali(sp_) + salon_gunes(sp_, mat3(salon_ters) * Np);"
+	var ek := "	vec3 sp_ = (salon_ters * INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; isi = salon_kis(isi * salon_derin(COLOR.r + COLOR.g, sp_, mat3(salon_ters) * Ng)) * salon_hali(sp_) + salon_gunes(sp_, mat3(salon_ters) * Np);"
 	var yer := {
 		"	vec3 al = dog(a); float sp = ": ek + " if (kat > 3.5 && kat < 4.5) yan += salon_cila(sp_, mat3(salon_ters) * (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, mat3(salon_ters) * normalize(mix(Ng, Np, 0.25)), 1.0 - 0.9 * kr);\n",
 		"	vec3 al = dog(a); float pz = ": ek + "\n",
@@ -297,6 +297,7 @@ static func _salon_lamba(kok: Node3D, yer: Vector3, menzil: float, tur: String) 
 	l.light_color = Color("ffd8a0")
 	l.shadow_enabled = false
 	l.set_meta("tur", tur)
+	l.set_meta("ic_kutu", AABB(Vector3(-6.3, -0.5, -8.4) - yer, Vector3(16.8, 10.0, 16.8)))      # kapalı salon: gündüz de kişinin gölgesini bu ışıklar verir, duvarın dışına taşmaz (temas_golge.gd)
 	kok.add_child(l)
 	_salon_isik.append(weakref(l))
 
@@ -318,7 +319,7 @@ static func _salon_isik_ayar() -> void:
 		if l.get_meta("tur") == "kandil":
 			l.light_energy = SALON_KANDIL.get(kip, 0.75)
 		elif l.get_meta("tur") == "taht":
-			l.light_energy = 1.5
+			l.light_energy = 2.0
 		else:
 			var g: Array = SALON_GUN.get(kip, SALON_GUN["gunduz"])
 			l.light_color = g[0]

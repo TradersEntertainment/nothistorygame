@@ -43,7 +43,8 @@ def kemer(ag, c, cu, cv, r0, r1, n, r, mal, n0=0., soffit=0., boz=.3, kir=0.):
     for i, (q, F, uv) in enumerate(karin(r0, fa, n0-.008, n0-soffit+.004, .005/r0)): ag.ekle(c(q), F, uv*(MU if mm[i][0] == 4 else 1)+r.random(2), *mm[i], kir)
     for q, F, uv in karin(r0+.014, np.linspace(0, math.pi, 2*n+1), n0-.004, n0-soffit): ag.ekle(c(q), F, uv, 7, 5, .40, .12)
 MR = lambda r: (4, int(r.choice((11, 13, 0, 3))), rs(r, .45, .80))
-VS = lambda r: (lambda i: MR(r) if i % 2 else PORF(r))
+MK = lambda r: (4, int(r.choice((11, 13, 13))), rs(r, .40, .66))      # yan yana taşlarda bembeyaz parça yok: dokusuz kalmış gibi okunuyordu
+VS = lambda r: (lambda i: MK(r) if i % 2 else PORF(r))
 SM = lambda r: (4, 13, rs(r, .56, .68))                   # silmeler: tek renk açık mermer (parça parça renk değiştirince kırık okunuyordu)
 _silme = silme
 def silme(*a, **k): k.setdefault("kirik", 0.); k.setdefault("derz", .0012); return _silme(*a, **k)      # cilalı salonda kırık uç ve açık derz kara çengel gibi okunuyordu
@@ -68,7 +69,7 @@ def baslik_k(ag, x, z, r, mal, *a, **k):
     for i in range(8): kose = i % 2; yaprak_k(ag, (x, 3.09, z), math.pi/4*i, .272, 0., .225, .076 if kose else .064, .150 if kose else .085, r, mal)      # köşe yaprakları tablanın köşesine uzanır
 def rozet(ag, c, u, v, R, r, m=None):
     """kemer aralarında porfir göbekli mermer halka"""
-    f = c.kay(u, v, .004); t = np.arange(24)*2*math.pi/24; tas(ag, f.kay(n=.012), np.stack([R*.70*np.cos(t), R*.70*np.sin(t)], 1), r, m or PORF(r), pah=.008, derin=.02, kose=False, sade=True); S.halka(ag, f, 0, 0, R, R*.26, .030, r, MR(r), n=24); S.cicek(ag, f, 0, 0, R*.48, 8, r, MR(r), h=.020)
+    f = c.kay(u, v, .004); t = np.arange(24)*2*math.pi/24; tas(ag, f.kay(n=.012), np.stack([R*.70*np.cos(t), R*.70*np.sin(t)], 1), r, m or PORF(r), pah=.008, derin=.02, kose=False, sade=True); S.halka(ag, f, 0, 0, R, R*.26, .030, r, MK(r), n=24); S.cicek(ag, f, 0, 0, R*.48, 8, r, MK(r), h=.020)
 def arka(ag, c, u0, u1, v0, v1, delik, r, n=-.05):
     """duvarın 5 cm gerisinde koyu harç yüzü: taş ve silme derzinden dışarısı görünmez. delik: [(eksen, yarı en, alt, üst)]"""
     x = sorted({u0, u1, *[q for a in delik for q in (a[0]-a[1], a[0]+a[1]) if u0 < q < u1]})
@@ -89,11 +90,11 @@ def dado(ag, c, a, b, r, renk=0, y1=2.62):
     try: dado_(ag, c, a, b, r, renk, y1)
     finally: del ag.ekle
 def dado_(ag, c, a, b, r, renk, y1):
-    serit(ag, c.kay(n=.001), dort(a, b, 0, y1+.09), HR_, r, kir=.18, bol_=3); n = max(1, int(round((b-a)/.92))); x = np.linspace(a, b, n+1); ym = 1.62; f = c.kay(n=.0099)
+    serit(ag, c.kay(n=.001), dort(a, b, 0, y1+.09), (4, 13, .22), r, kir=.34, bol_=3); n = max(1, int(round((b-a)/.92))); x = np.linspace(a, b, n+1); ym = 1.62; f = c.kay(n=.0099)
     for i in range(n):
-        k = (i+renk) % 4; u0, u1 = x[i]+.0025, x[i+1]-.0025; panel(ag, c, u0, u1, .17, ym-.03, r, (YES if k == 1 else PORF if k == 3 else MR)(r), cer=SM(r))
-        if k % 2 and u1-u0 > .5: S.cerceve(ag, f, u0+.11, u1-.11, .30, ym-.13, .030, .009, r, SM(r))
-        panel(ag, c, u0, u1, ym+.045, y1-.02, r, MR(r), cer=SM(r))
+        k = (i+renk) % 4; u0, u1 = x[i]+.0009, x[i+1]-.0009; panel(ag, c, u0, u1, .17, ym-.03, r, (YES if k == 1 else PORF if k == 3 else MK)(r), cer=SM(r))
+        if u1-u0 > .5: S.cerceve(ag, f, u0+.11, u1-.11, .30, ym-.13, .030, .009, r, SM(r))
+        panel(ag, c, u0, u1, ym+.045, y1-.02, r, MK(r), cer=SM(r))
         if u1-u0 > .5: q = (u0+.17, u1-.17, ym+.19, y1-.165); tas(ag, f.kay(n=.004), dort(*q), r, (PORF if k in (0, 1) else YES)(r), pah=.003, derin=.01, sade=True, kir=.06); S.cerceve(ag, f, q[0]-.028, q[1]+.028, q[2]-.028, q[3]+.028, .030, .011, r, SM(r))
     silme(ag, c, [(0, 0), (.050, 0), (.050, .13), (.028, .17), (0, .19)], a, b, r, SM, parca=1.4, kir=.2); silme(ag, c, [(0, ym-.050), (.026, ym-.044), (.040, ym-.016), (.040, ym+.024), (.028, ym+.054), (0, ym+.062)], a, b, r, SM, parca=1.6, kir=.06); silme(ag, c, [(0, y1-.05), (.035, y1-.04), (.045, y1+.01), (.075, y1+.04), (.085, y1+.09), (0, y1+.10)], a, b, r, SM, parca=1.4, kir=.08)
 def pen_ic(ag, c, cu, R, a, s, r, der=.42):
@@ -312,7 +313,7 @@ def yeniden(ad, yeni, L, W_, engel, dx=0., cift=False, tasi=None):
     """hazır süs ağının (azaltılmış) ışığını salonda yeniden pişirir"""
     a = i3d.oku(f"{CIKTI}/{ad}.i3d"); P = a["P"].astype(float); N = a["N"].astype(float); N /= np.linalg.norm(N, axis=1)[:, None]+1e-12; D = a["I"][:, [0, 2, 1]]
     if tasi is not None: P = P+np.asarray(tasi)
-    if yeni == "salon_hali": P[:, 2] += .016*np.sin(P[:, 0]*1.15)+.008*np.sin(P[:, 0]*2.9+1.); P[:, 1] = np.where(P[:, 1] > 0, P[:, 1]*1.45, P[:, 1])      # salon_isik.gdshaderinc salon_hali() aynı eğriyi okur
+    if yeni == "salon_hali": P[:, 2] += .016*np.sin(P[:, 0]*1.15)+.008*np.sin(P[:, 0]*2.9+1.); P[:, 1] *= 1.2      # salon_isik.gdshaderinc salon_hali() aynı eğriyi okur
     R, G = pisir.isikla(P, N, D, L, W_, engel=engel, **ISIK)
     if cift: R2, G2 = pisir.isikla(P, -N, D, L, W_, engel=engel, **ISIK); R, G = np.maximum(R, .55*R2), np.maximum(G, .55*G2)
     C = a["C"].copy(); C[:, 0] = np.rint(np.clip(R, 0, 1)*255); C[:, 1] = np.rint(np.clip(G, 0, 1)*255); b = {k: v for k, v in a.items() if k != "b"}; b.update(P=P.astype(np.float32), C=C); q = i3d.yaz(f"{CIKTI}/{yeni}.i3d", b, ad=yeni); print(yeni, q["ucgen"], q["alt"], q["ust"], "r", np.percentile(R, [5, 50, 95]).round(3), "g", np.percentile(G, [5, 50, 95]).round(3), flush=True)
@@ -388,7 +389,7 @@ def dis():
     # ön yüzün arkasında kalan orta sahın alınlığı
     ce = Cer((XE+.10, 0, 0), (0, 0, -1)); serit(ag, ce.kay(n=-.012), dort(-4.7, 4.7, 7.9, 9.26), HR_, r); serit(ag, ce.kay(n=-.012), [(-5.0, 9.25), (5.0, 9.25), (0, 11.42)], HR_, r); al = [Acik(0, .60, 9.45, 9.95, .0)]; almasik(ag, ce, 8.05, 11.2, lambda v: yari(v), al, r); fm = Cer((XE+.12, 9.98, 0), (0, 0, -1)); fa = np.arange(24)*2*math.pi/24; tas(ag, fm.kay(n=.03), np.stack([.52*np.cos(fa), .52*np.sin(fa)], 1), r, (4, 13, .4), pah=.012, derin=.06); S.halka(ag, fm.kay(n=.03), 0, 0, .56, .11, .05, r, MB(r), n=24); S.hac(ag, fm.kay(n=.03), 0, .02, .30, r, MB(r), h=.03)
     # kapı önü: iki sıra eşik levhası
-    cz = Cer((XE+.0, .004, 2.6), (1, 0, 0), (0, 0, -1)); serit(ag, cz.kay(n=-.003), dort(0, 3.0, 0, 5.2), HR_, r, kir=.4, n=cz.N); [sira(ag, cz.kay(n=.010), v, v+1.02, .0, 3.0, [], r, "tas", 0, en=(.8, 1.2), derz=.008, kir=.22, sade=True, mal=lambda r: (4, int(r.choice((11, 13, 13))), rs(r, .38, .58))) for v in np.arange(0, 5.1, 1.04)]
+    blok(ag, Cer((XF+.10, 0, 0)), (.62, .040, 2.86), r, (4, 13, .52), pah=.014, kir=.26); cz = Cer((XE+.0, .004, 8.4), (1, 0, 0), (0, 0, -1)); serit(ag, cz.kay(n=-.003), dort(0, 3.0, 0, 16.8), HR_, r, kir=.5, n=cz.N); [sira(ag, cz.kay(n=.010), v, v+.834, .0, 3.0, [], r, "tas", 0, en=(.62, 1.25), derz=.0045, kir=.30, sade=True, mal=lambda r: (4, int(r.choice((11, 13, 13))), rs(r, .30, .58))) for v in np.arange(0, 16.7, .84)]
     return ag
 def kirp(a, k):
     """k(P) → yeni P: iç duvarın önüne düşen köşeleri geri iter; orta sahının arkasında kalan (hiç görünmeyen) arka yüzleri atar"""
@@ -396,8 +397,8 @@ def kirp(a, k):
     return dict(a, P=P, I=I.astype(np.int32))
 def yipran(a):
     """cephe: taş tonları birbirine yaklaşır; dipte sıçrama, silme ve denizlik altında akıntı kiri, tuğlada is"""
-    P, C = a["P"], a["C"].astype(float)/255; k = AV.kat(a); y = P[:, 1]; q = lambda f, t: np.clip(kit15.gur(np.c_[P[:, 2], y*.35, P[:, 0]], f, t), -1, 1); t = np.isin(k, (0, 1, 2, 3)); C[t, 3] = .46+.45*(C[t, 3]-.5)
-    e = .34*(1-ss(y, .05, 1.0+.35*q(1.1, 3.)))+.32*ss(y, 5.15, 6.18)*(y < 6.22)*(.5+.5*q(1.7, 8.))+.34*ss(y, 6.75, 7.75)*(y < 7.8)*(.5+.5*q(1.7, 4.))+.17*ss(y, 3.75, 4.28)*(y < 4.3)+.10*np.clip(q(.55, 1.), 0, 1)+.05*(np.isin(k, (5, 6))); C[:, 2] = np.clip(C[:, 2]+e, 0, .62); return dict(a, C=np.rint(np.clip(C, 0, 1)*255).astype(np.uint8))
+    P, C = a["P"], a["C"].astype(float)/255; k = AV.kat(a); y = P[:, 1]; q = lambda f, t: np.clip(kit15.gur(np.c_[P[:, 2], y*.35, P[:, 0]], f, t), -1, 1); t = np.isin(k, (0, 1, 2, 3)); ust = ss(y, 4.3, 5.0); C[t, 3] = .46-.16*ust[t]+(.45-.17*ust[t])*(C[t, 3]-.5); b = np.isin(k, (5, 6)); C[b, 3] = np.clip(C[b, 3]+.22+.12*ust[b], 0, 1)
+    e = .34*(1-ss(y, .05, 1.0+.35*q(1.1, 3.)))+.32*ss(y, 5.15, 6.18)*(y < 6.22)*(.5+.5*q(1.7, 8.))+.34*ss(y, 6.75, 7.75)*(y < 7.8)*(.5+.5*q(1.7, 4.))+.17*ss(y, 3.75, 4.28)*(y < 4.3)+.10*np.clip(q(.55, 1.), 0, 1)+.05*(np.isin(k, (5, 6)))+.09*ust*t*(.6+.4*q(.9, 6.)); C[:, 2] = np.clip(C[:, 2]+e, 0, .62); return dict(a, C=np.rint(np.clip(C, 0, 1)*255).astype(np.uint8))
 def dis_yaz():
     ek = dis(); P, N, UV, _, K, D = ek.bir(); O = np.rint(K[:, 0])+32*np.rint(K[:, 1]); b = {"P": P.astype(np.float32), "N": N.astype(np.float32), "UV": UV.astype(np.float32), "UV2": None, "C": np.rint(np.clip(np.c_[np.full((len(P), 2), .5), K[:, 3], K[:, 2]], 0, 1)*255).astype(np.uint8), "O": O.astype(np.float32), "I": D[:, [0, 2, 1]].astype(np.int32)}
     og = Ag(); og.kat(orta_goz(), dy(90), (XF, 0, W3/2)); P, N, UV, _, K, D = og.bir(); o = dict(b, P=P.astype(np.float32), N=N.astype(np.float32), UV=UV.astype(np.float32), C=np.rint(np.clip(np.c_[np.full((len(P), 2), .5), K[:, 3], K[:, 2]], 0, 1)*255).astype(np.uint8), O=(np.rint(K[:, 0])+32*np.rint(K[:, 1])).astype(np.float32), I=D[:, [0, 2, 1]].astype(np.int32))

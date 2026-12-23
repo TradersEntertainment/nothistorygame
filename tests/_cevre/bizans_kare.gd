@@ -34,6 +34,8 @@ const KARE := {
 	"s_sokak7": ["23", 6.5, Vector3(-6.4, 1.62, -15.6), Vector3(-13.8, 3.9, -13.4), 78.0, 1600, 900],
 	"s_sokak8": ["23", 6.5, Vector3(-7.9, 1.62, -15.2), Vector3(-13.8, 3.7, -13.3), 80.0, 1600, 900],
 	"s_sokak9": ["23", 6.5, Vector3(-8.7, 1.62, -14.8), Vector3(-13.8, 2.55, -13.95), 73.0, 1600, 900],
+	"s_sokak10": ["23", 6.5, Vector3(-8.6, 1.62, -15.9), Vector3(-13.8, 2.5, -15.6), 73.0, 1600, 900],
+	"s_sokak11": ["23", 6.5, Vector3(-8.9, 1.62, -17.4), Vector3(-13.8, 2.5, -15.6), 73.0, 1600, 900],
 	"s_gkapi": ["10hgece", 3.0, Vector3(-5.6, 1.62, -15.0), Vector3(-13.8, 3.2, -14.0), 72.0, 1600, 900],
 	"s_esik": ["23", 6.5, Vector3(-10.6, 1.62, -14), Vector3(-21, 1.9, -14), 72.0, 1600, 900],
 	"s_ust": ["23", 6.5, Vector3(2, 22, 4), Vector3(-23.5, 3, -14), 50.0, 1600, 900],
@@ -120,8 +122,12 @@ func _calis() -> void:
 		cam.look_at_from_position(g, k[3] + ofs, Vector3.UP)
 		cam.make_current()
 		RenderingServer.render_loop_enabled = true
-		for i in 3:
+		# Kamera yeni yere atlayınca kişilerin kolu eşyasına birkaç karede oturur: çekim ondan sonra (--otur=; eskisi 3)
+		for i in int(arg.get("otur", "45")):
 			await get_tree().process_frame
+			if arg.has("tani") and i in [2, 11]:
+				await RenderingServer.frame_post_draw
+				get_viewport().get_texture().get_image().save_jpg(String(arg["out"]).path_join("%s_t%d.jpg" % [ad, i + 1]), 0.92)
 		await RenderingServer.frame_post_draw
 		var im := get_viewport().get_texture().get_image()
 		im.convert(Image.FORMAT_RGB8)
