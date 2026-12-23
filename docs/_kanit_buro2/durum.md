@@ -3,7 +3,7 @@
 ## BURADAN SÜRDÜR (duruş: 23 Aralık 19:15 UTC, `DUR.md`; dalda `DEVAM.md` görünmeden yeni iş yok)
 
 **Nerede kaldı.** Oyundaki paket (`assets/models/g/mekan_b1/buro`, 87 MB) hâlâ **tur 5**; tek fark `bureau.gd` içindeki yansıma payları (`OF_YANSI`, tur 6). **Tur 6 yarım:** modeller ve dokular pişti, yarım boy ışıkla görüldü (`kare/ara_tur6/`), tam boy ışık pişerken durduruldu.
-Biten tam boy ışık: `zemin` 0-1-2, `oda` 0-1, `mob` 0. Eksik: `oda` 2, `mob` 1-2, `esya`, `duvar`, `yer` ve küçük parçalar. Dokular, modeller, gölgeler ve biten ışıklar bu kez depoda: `docs/_ajan/blender/buro/ara/` (284 MB; iş bitince silinecek).
+Biten tam boy ışık: `zemin` 0-1-2, `oda` 0-1, `mob` 0. Eksik: `oda` 2, `mob` 1-2, `esya`, `duvar`, `yer` ve küçük parçalar. Dokular, modeller, gölgeler ve biten ışıklar bu kez depoda: `docs/_ajan/blender/buro/ara/` (297 MB geçici dosya; iş bitince silinecek. **Ana oturum: bu dalı birleştirirken `ara/` klasörünü almayın.**)
 `BURO2: BİTTİ` YAZILMADI: hiçbir kare kabul edilmedi, dondurulan kare yok.
 
 **Sıradaki üç adım**
