@@ -21,6 +21,7 @@ uniform vec3 hale_renk = vec3(1.0, 0.92, 0.75);
 uniform float hale = 0.35;
 uniform float ufuk_ates = 0.0;       // alçak güneşte ufuk boyunca sıcak kuşak
 uniform float ufuk_isi = 0.0;        // açık günde ufkun hemen üstünde ılık, aydınlık kuşak
+uniform vec2 bulut_sik = vec2(1.0);  // şerit kaç kat sıklaşır (x tam sayı: dikiş yok): büyük değer bulutu küçültür ve ufka indirir
 uniform float kume = 1.0;            // küme bulutu örtüsü
 uniform float sirus = 0.5;
 uniform float obek = 0.0;
@@ -135,8 +136,8 @@ void sky() {
 
 	// ---- küme bulutları: 360° şerit, üç yönlü hazır ışık
 	if (kume > 0.0 && y > -0.03) {
-		float az = atan(d.x, -d.z) / 6.2831853 + yon_kayma + ist_gok_zaman * 0.000022;
-		float el = degrees(asin(clamp(y, -1.0, 1.0)));
+		float az = atan(d.x, -d.z) / 6.2831853 * bulut_sik.x + yon_kayma + ist_gok_zaman * 0.000022;
+		float el = degrees(asin(clamp(y, -1.0, 1.0))) * bulut_sik.y;
 		float v = 1.0 - (el + 2.0) / 67.5;
 		if (v > 0.0) {
 			vec2 b1 = textureLod(bulut, vec2(az, v), 0.0).rg, b2 = textureLod(bulut_yan, vec2(az, v), 0.0).rg;
@@ -144,7 +145,7 @@ void sky() {
 			// kenar ayrıntısı: şeridin çözünürlüğünün üstünde lif ve kabarık; gövdeye dokunmaz
 			float dt = AT_CUBEMAP_PASS ? 0.5 : textureLod(tul, vec2(az * 30.0, v * 5.6), 0.0).b;
 			// yakın (yüksek) bulutta şerit büyütülür: üstüne hesaplı kabarıklar biner, kenar da onlarla kıvrılır
-			float kbg = AT_CUBEMAP_PASS ? 0.0 : smoothstep(0.16, 0.40, yp) * step(0.02, b.a); vec2 kb = vec2(0.0, 0.62);
+			float kbg = AT_CUBEMAP_PASS || bulut_sik.x > 1.5 ? 0.0 : smoothstep(0.16, 0.40, yp) * step(0.02, b.a); vec2 kb = vec2(0.0, 0.62);
 			if (kbg > 0.0) {
 				vec2 kg = normalize(vec2(dot(s, vec3(-dh.y, 0.0, dh.x)), (s.y - d.y) * 1.2) + vec2(1e-4)), kp = vec2(az * 360.0, el); kp += (vec2(vn2(kp * 0.35), vn2(kp * 0.35 + 31.0)) - 0.5) * 0.9 + (dt - 0.5) * 0.8; kp = mat2(vec2(0.82, 0.57), vec2(-0.57, 0.82)) * kp; kg = mat2(vec2(0.82, 0.57), vec2(-0.57, 0.82)) * kg;
 				kb = kubbe(kp * 0.30, kg) * 0.55 + kubbe(kp * 0.72 + 7.3, kg) * 0.30 + kubbe(kp * 1.7 + 3.1, kg) * 0.15;

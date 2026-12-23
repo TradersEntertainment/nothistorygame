@@ -79,8 +79,51 @@ func _suda(p: Vector3) -> bool:
 	return p.y < 0.5 and p.y > -1.0 and bant.has_point(Vector2(p.x, p.z))
 
 
+## Savunanın attığı taş altı dilimli, güneşte bembeyaz bir küreydi: yontulmuş, köşeli moloz (yalnız ağ; uçuşu SpearLoop'un)
+var _tas: ArrayMesh
+func _moloz() -> ArrayMesh:
+	if _tas:
+		return _tas
+	var sm := SphereMesh.new()
+	sm.radius = 0.16
+	sm.height = 0.27
+	sm.radial_segments = 14
+	sm.rings = 9
+	var A := sm.get_mesh_arrays()
+	var V: PackedVector3Array = A[Mesh.ARRAY_VERTEX]
+	var r := RandomNumberGenerator.new()
+	r.seed = 1453
+	var duz: Array = []      # kırık yüzler: küreyi rastgele düzlemlerle tıraşla
+	for i in 11:
+		duz.append([Vector3(r.randf_range(-1, 1), r.randf_range(-1, 1), r.randf_range(-1, 1)).normalized(), r.randf_range(0.085, 0.13)])
+	var C := PackedColorArray()
+	for i in V.size():
+		for q: Array in duz:
+			var u := V[i].dot(q[0]) - float(q[1])
+			if u > 0.0:
+				V[i] -= (q[0] as Vector3) * u
+		C.append(Color(1, 1, 1) * (0.86 + 0.14 * sin(V[i].x * 90.0 + V[i].z * 70.0) * cos(V[i].y * 80.0)))
+	A[Mesh.ARRAY_VERTEX] = V
+	A[Mesh.ARRAY_COLOR] = C
+	var st := SurfaceTool.new()
+	st.create_from_arrays(A)
+	st.deindex()
+	st.generate_normals()
+	st.generate_tangents()
+	_tas = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color("6e6350")
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.95
+	_tas.surface_set_material(0, m)
+	return _tas
+
+
 ## Suya düşen şeyin çıkardığı kuru toz küresi → damla ve halka
 func _eklendi(n: Node) -> void:
+	if n is MeshInstance3D and (n as MeshInstance3D).mesh is SphereMesh and ((n as MeshInstance3D).mesh as SphereMesh).radial_segments == 6 and n.get_parent() == get_tree().current_scene:
+		(n as MeshInstance3D).mesh = _moloz()
+		return
 	if not (n is CPUParticles3D and (n as CPUParticles3D).one_shot and (n as CPUParticles3D).mesh is SphereMesh):
 		return
 	var p := n as CPUParticles3D

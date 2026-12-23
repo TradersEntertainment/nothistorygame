@@ -47,10 +47,10 @@ func _ready() -> void:
 		cam.make_current()
 		for i in (0 if hizli else 8):
 			await get_tree().process_frame
-		# havada uçan ok durağan karede asılı duran çubuk gibi okunur: objektife 30 m'den yakın uçuşta ok kalmayana dek beklenir (en çok 4 sn)
+		# havada uçan ok durağan karede asılı duran çubuk gibi okunur: objektife 30 m'den yakın uçuşta ok kalmayana dek beklenir (en çok 15 sn)
 		if okcu.is_empty():
 			okcu = b.find_children("*", "Node", true, false).filter(func(n: Node) -> bool: return n.get_script() == preload("res://scripts/npc/archer_loop.gd"))
-		for i in 240:
+		for i in 900:
 			if not okcu.any(func(o: Node) -> bool: return (o.get("_arrows") as Array).any(func(a: Array) -> bool: return is_instance_valid(a[0]) and a[1] != Vector3.ZERO and (a[0] as Node3D).global_position.distance_to(cam.global_position) < 30.0)):
 				break
 			get_viewport().disable_3d = hizli

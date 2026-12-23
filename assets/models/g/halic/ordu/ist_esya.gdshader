@@ -17,6 +17,7 @@ uniform float son = 1.0;
 uniform float golgeli = 1.0;
 uniform float islak = 0.0;
 uniform float ruzgar = 1.0;
+uniform vec4 boya = vec4(1.0, 1.0, 1.0, 0.0);      // rgb × parlaklık, a pay: ağarmış tahta
 varying vec3 v_p;
 varying vec3 v_n;
 varying float v_duz;
@@ -73,6 +74,7 @@ void fragment() {
 	float ornek = step(0.5, COLOR.a);
 	vec4 q = mix(texture(nrk, UV), vec4(0.5, 0.5, 0.8, 0.9), v_duz);
 	vec3 a0 = clamp(mix(texture(renk, UV).rgb, v_ton, v_duz) * mix(vec3(v_k.w * 2.0), COLOR.rgb * 2.0, ornek), vec3(0.0), vec3(1.0));
+	a0 = mix(a0, clamp(boya.rgb * dot(a0, vec3(0.35, 0.50, 0.15)), vec3(0.0), vec3(0.92)), boya.a);
 	vec2 nm = q.xy * 2.0 - 1.0;
 	// teğet çatısı UV türevinden (işaretli)
 	vec3 px = dFdx(v_p), py = dFdy(v_p);

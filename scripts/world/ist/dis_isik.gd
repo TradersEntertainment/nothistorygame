@@ -16,6 +16,12 @@ uniform vec3 zemin = vec3(0.16, 0.15, 0.13);
 uniform float poz = 1.0;
 uniform float son = 1.0;             // 1: glow/renk ayarı açık (Look): ton eşleme en sonda, geçişler yalnız sRGB'de toplanır; 0: düz sahne
 uniform float golgeli = 1.0;         // güneş gölge düşürüyor mu (düşürmüyorsa motor zaten doğru toplar)
+uniform sampler2D ince_doku : hint_default_black, filter_linear_mipmap_anisotropic, repeat_enable;      // R tane, oyuk, keski izi · G,B eğim (tas_ince.py)
+uniform float ince = 0.0;            // yakın taşın ince dokusu: iri doku yakında düz boya gibi kalıyordu (0: yok, öbür sahneler aynı)
+uniform float tugla_kis = 0.0;       // doygun tuğla kırmızısını toprağa çeker (0: yok)
+uniform float ince_boy = 0.9;        // dokunun bir karosu, m
+varying vec3 d_p;
+varying vec3 d_n;
 varying vec3 is_l;
 varying vec3 al_l;
 varying vec3 f0_l;
@@ -41,11 +47,26 @@ vec3 Ti(vec3 y) {
 	return (-b - sqrt(max(b * b - 4.0 * a * (0.06 * f - 0.002), vec3(0.0)))) / (2.0 * a) / poz;
 }
 vec3 ortam(float y) { return mix(mix(zemin, ufuk, smoothstep(-0.9, 0.25, y)), gok, smoothstep(0.0, 1.0, y)); }
+void vertex() {
+	d_p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	d_n = abs(mat3(MODEL_MATRIX) * NORMAL);
+}
 void fragment() {
 	vec3 o = texture(orm, UV).rgb;
 	vec3 a0 = texture(renk, UV).rgb * ton * mix(vec3(1.0), COLOR.rgb, kose);
-	vec3 a = dog(a0);
 	vec3 nm = texture(kabart, UV).rgb;
+	if (ince > 0.0) {
+		vec2 du = (d_n.y > max(d_n.x, d_n.z) ? d_p.xz : d_n.x > d_n.z ? d_p.zy + 0.37 : d_p.xy + 0.71) / ince_boy;
+		vec3 d1 = texture(ince_doku, du).rgb - 0.5, d2 = texture(ince_doku, vec2(du.y - du.x, du.x + du.y) * 0.283 + 0.13).rgb - 0.5;      // ikinci, 2,5 kat iri ve dönük okuma: karo tekrarı kırılır
+		float g = d1.r * 1.15 + d2.r * 0.95;
+		a0 = clamp(a0 * (1.0 + ince * g * 1.5), vec3(0.0), vec3(1.0));
+		nm.xy = clamp(nm.xy + ince * (d1.gb * 0.75 + d2.gb * 0.45), vec2(0.0), vec2(1.0));
+	}
+	if (tugla_kis > 0.0) {
+		float kz = smoothstep(0.30, 0.62, (a0.r - max(a0.g, a0.b)) / max(a0.r, 0.05)) * tugla_kis;
+		a0 = mix(a0, vec3(dot(a0, vec3(0.42, 0.40, 0.18))) * vec3(1.42, 0.92, 0.72), kz);
+	}
+	vec3 a = dog(a0);
 	vec3 t;
 	t.xy = nm.xy * 2.0 - 1.0;
 	t.z = sqrt(max(0.0, 1.0 - dot(t.xy, t.xy)));
