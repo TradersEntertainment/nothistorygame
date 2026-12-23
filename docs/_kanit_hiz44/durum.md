@@ -13,7 +13,9 @@ yol aynen çalışır. Son kod kaydı `deae15691`; Windows kitaplığı ondan ü
 | 26 ve 13:city betik ≤ 5 ms (paketli) | **ölçülmedi** |
 | sınama listesi, yerel ve kitaplıksız | bir önceki kayıtta (`5f63230e6`) ikisi de 10/10. **Son ağaçta tamamlanmadı:** yerel yolda 43o ve 13:city PASS, 26 ile klip_dongu DUR yüzünden yarıda kesildi, kalan altısı ve kitaplıksız liste hiç koşmadı |
 
-**ALINABİLİR 5f63230e6** (dalın tamamı; liste iki yolda 10/10, eşdeğerlik bit aynı). `deae15691` eşdeğerlik kapısını geçti ama sınama listesi yarım.
+**Alınabilirlik: iki kaydın da bir kapısı eksik.** `5f63230e6`: sınama listesi iki yolda 10/10, ama bit aynılık yalnız konuşma koşusunda (125 kare)
+bakıldı. `deae15691`: eşdeğerlik kapısının tamamı geçti, sınama listesi yarım. Aralarında yalnız C++/araç değişikliği ve `birlesik44`'ün 6 satırı var.
+Alınacak kayıt `deae15691`; önce aşağıdaki 1. adımın listesi bitmeli, o zaman `ALINABİLİR deae15691` yazılacak.
 
 ## Sıradaki üç adım
 1. **Son ağacı doğrula, sonra ölç.** Araçlar: `araclar/OKU.md` (betiklerin başındaki `S=` yolunu değiştir).

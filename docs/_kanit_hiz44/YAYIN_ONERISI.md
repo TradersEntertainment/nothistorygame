@@ -9,7 +9,7 @@
 | Güncelleyici tek dosyayı değiştiriyor | uygun | uygun: kitaplık exe'ye gömülü pakette |
 | Değişen şey | motorun kendisi (çizim, ses, girdi dahil her şey yeniden derlenir) | yalnız karakter kodu; açılmazsa eski yol |
 | Geri dönüş | yok: şablon bozuksa oyun bozuk | var: her aksilikte GDScript yolu |
-| Yayın süresi | denemede 14 dakikada 599 nesne dosyası (tek platform, 4 çekirdek, makine doluydu); **derleme bitirilmedi**, toplamı ölçülmedi. Üç platformun şablonu ayrı ayrı gerekir | Linux + Windows kitaplığı, yalnız kullanılan godot-cpp dosyaları (79 nesne). Dolu makinede sıfırdan Linux ~3,5 dk, Windows ~6 dk; boş makinede ölçülmedi |
+| Yayın süresi | denemede 14 dakikada 599 nesne dosyası (tek platform, 4 çekirdek, makine doluydu); **derleme bitirilmedi**, toplamı ölçülmedi. Üç platformun şablonu ayrı ayrı gerekir | Linux + Windows kitaplığı, yalnız kullanılan godot-cpp dosyaları (79 nesne). Dolu makinede 3 işle sıfırdan: Linux ~3,5 dk, Windows ~8 dk (birer kez); boş makinede ölçülmedi |
 | Defender | ek dosya yok | `AppData`'ya yazılan imzasız DLL: **burada denenemedi** |
 
 **Karar: B.** Neden: A motorun bütününü resmî ikiliden ayırıyor ve geri dönüşü yok; B'nin denenebilen bütün bozulma hâllerinde oyun
