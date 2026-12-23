@@ -13,6 +13,7 @@ extends RefCounted
 const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const GDeri := preload("res://scripts/npc/g_deri.gd")
 const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
+const Kumas43 := preload("res://scripts/npc/g_deri_kumas.gd")
 const DOKU := 1024
 const PAD := 16
 const V_OLCEK := float(DOKU) / float(DOKU + PAD)
@@ -32,7 +33,7 @@ static func tuz() -> String:
 		var s := "G%d" % GDeri.SURUM
 		# G27: kavrama (parmak pozu, kalibrasyon, eşya modelleri) ve eşya kataloğu da (DÜZELTME 25)
 		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_pisir.gd",
-				"res://scripts/npc/kavrama.gd", "res://scripts/npc/g_ayak.gd"]:
+				"res://scripts/npc/kavrama.gd", "res://scripts/npc/g_ayak.gd", "res://scripts/npc/g_deri_kumas.gd"]:
 			s += FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
 		s += GDeri.g37_anahtar()
 		var ek: Dictionary = {}
@@ -47,6 +48,7 @@ static func tuz() -> String:
 		adlar.sort()
 		for a in adlar:
 			s += "%s%d" % [a, int((k[a] as Dictionary).get("bayt", 0))]
+		s += Kumas43.hepsi_imza()           # KUMAŞ 43: giysi verisi değişince kalabalık yeniden pişer
 		_tuz = s.md5_text()
 	return _tuz
 
@@ -87,6 +89,7 @@ static func deri_ekle(g: Node3D, inv: Transform3D, ton: Color, verts: PackedVect
 			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 			var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 			var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+			var kc: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] is PackedColorArray else PackedColorArray()
 			var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 			var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
 			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
@@ -112,7 +115,8 @@ static func deri_ekle(g: Node3D, inv: Transform3D, ton: Color, verts: PackedVect
 					p /= top
 				verts.append(p)
 				norms.append(nn.normalized() if nn.length_squared() > 1e-12 else Vector3.UP)
-				cols.append(ton)
+				var ka := roundi(kc[k].a * 255.0) if kc.size() > k else 255
+				cols.append(ton if ka < 240 or ka > 254 else Color(ton.r, ton.g, ton.b, ka / 255.0))      # KUMAŞ 43: bacak işareti
 				uvs.append(Vector2(uv[k].x, uv[k].y * V_OLCEK) if uv.size() > k else BEYAZ_UV)
 			if ix.is_empty():
 				for k in v.size():

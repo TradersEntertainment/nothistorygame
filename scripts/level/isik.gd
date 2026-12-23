@@ -470,6 +470,22 @@ const KOSE := """	{
 			isg_ao = mix(vec2(1.0), texelFetch(is_ao, ivec2(VERTEX_ID % 256, VERTEX_ID / 256), 0).rg, is_ao_g);
 			isg_ao.x *= mix(0.72, 1.0, smoothstep(0.0, 0.55, (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y));
 		}
+		// KUMAŞ 43: giysinin altındaki bacak (köşe alfası 240, ayak 241, hiç görünmeyen yüz 242; astar 243, yalnız kameraya sırtı dönükken; 244 küçük pay, 245 uzun cüppenin ayağı: yerdeyken pay yok, kalktıkça 0,35 m'ye çıkar, 246 aynı ayağın dinlenmede örtülü yüzü; 247-254 kısa eteklinin bacağı: durma yüksekliğini (alfa - 247) x 10 cm aştıkça 0,35 m'ye çıkar, arkaya kalkan baldır eteğin arkasında kalır; g_deri_kumas.gd) derinlikte bakıştan biraz geride sınanır:
+		// kumaşı birkaç santim geçse de önde kumaş çizilir. Ekrandaki yeri değişmez; pay bakış doğrultusunda zemine kalan yolun 0,7'sini aşmaz, yere 3 cm'den yakın köşede yoktur (zemin tabanı örtmesin)
+		vec4 is_v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
+		POSITION = PROJECTION_MATRIX * is_v;
+		float is_a = floor(COLOR.a * 255.0 + 0.5);
+		if (is_a >= 240.0 && is_a <= 254.0 && PROJECTION_MATRIX[3][3] < 0.5) {
+			float is_d = length(MODEL_MATRIX[2].xyz) / max(length(MODEL_MATRIX[0].xyz), 0.0001) - 1.0;      // zeminin köke göre yüksekliği (g_deri_kumas.gd _yer_yaz)
+			float is_h = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y - MODEL_MATRIX[3].y - (abs(is_d) < 0.0026 ? is_d * 500.0 : 0.0);
+			vec3 is_b = normalize(is_v.xyz);
+			float is_g = is_a == 240.0 || is_a >= 247.0 ? 0.10 : (is_a == 241.0 ? 0.025 : (is_a == 242.0 ? 0.12 : (is_a == 246.0 ? 0.34 : (is_a == 244.0 ? 0.02 : 0.10 * smoothstep(0.0, 0.3, dot(normalize(mat3(MODELVIEW_MATRIX) * NORMAL), is_b))))));
+			is_h = max(is_h, 0.0);
+			is_g = max(is_a == 245.0 ? 0.025 : is_g, is_a >= 247.0 ? clamp(1.6 * is_h - 0.16 * (is_a - 246.0), 0.0, 0.35) : (is_a >= 245.0 ? clamp(2.5 * (is_h - 0.12), 0.0, 0.35) : 0.0));
+			is_g = min(is_g, max(is_h - 0.03, 0.0) * 0.7 / max(-(INV_VIEW_MATRIX * vec4(is_b, 0.0)).y, 0.15));
+			vec4 is_u = PROJECTION_MATRIX * vec4(is_v.xyz + is_b * is_g, 1.0);
+			POSITION.z = is_u.z / is_u.w * POSITION.w;
+		}
 	}
 """
 

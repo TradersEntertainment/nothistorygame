@@ -23,6 +23,7 @@ const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Kavrama := preload("res://scripts/npc/kavrama.gd")
 ## G31 yüz (konuşma, ifade, göz kırpma): çalışma kodu ayrı dosyada; burada yalnız kancalar
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
+const Kumas43 := preload("res://scripts/npc/g_deri_kumas.gd")
 const AyakDenet := preload("res://scripts/npc/ayak_denet.gd")
 const GAyak := preload("res://scripts/npc/g_ayak.gd")
 ## Çimdikte parmak uçlarının kâğıt kenarından içeri girişi (m). 1,2 cm'de uçlar kenarı ancak yalıyor, kıvrık parmaklar
@@ -234,6 +235,7 @@ var ad := ""
 var model: Node3D
 var skel: Skeleton3D
 var ap: AnimationPlayer
+var _etek43: Array = []      # KUMAŞ 43 etek kemikleri (g_deri_kumas.gd etek_iskelet)
 var olcek := 1.0
 var _gizli: Array = []
 var _hazir := false
@@ -1890,6 +1892,7 @@ func _kur() -> void:
 	_bas_k = float(orn["bas_k"])
 	_yen_iskelet()
 	_dirsek_iskelet()
+	_etek43 = Kumas43.etek_iskelet(model, skel, ad)      # KUMAŞ 43: eteğin diz altını taşıyan iki kemik (veri istemiyorsa boş)
 	_etek_agirlik()
 	_kucuk_iskelet()
 	_dik_govde()      # G37: geriye yaslanık dinlenme pozu ve klipler (_grest'ten ve klip ölçülerinden önce)
@@ -2180,6 +2183,8 @@ func _etek_agirlik() -> void:
 			key += "|yen%d" % _yen.size()
 		if FX3E_TEN and TEN.has(ad):
 			key += "|ten"
+		if Kumas43.imza(ad) != "":
+			key += "|k43" + Kumas43.imza(ad)
 		if OMUZ_DUZ:
 			key += "|omuz2"
 		elif omuz_yum():
@@ -3095,6 +3100,13 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 			_ten_isigi(arr, bone_of, skin)      # W20 FX-E onarım: pişmiş T-poz ışığı
 		if DIRSEK_ARA and bpv > 0:
 			_dirsek_bol(arr, bone_of, m)
+		# KUMAŞ 43: giysinin içinden çıkan bacak ve astar (ağırlık, gizli yüz, astar rengi; veri tools/model/kumas43.py;
+		# köşe ekleyebilir, en son). GDERI_KUMAS0=1: eskisi
+		if Kumas43.imza(ad) != "":
+			var bag := PackedStringArray()
+			for b in skin.get_bind_count():
+				bag.append(skel.get_bone_name(bone_of[b]) if bone_of[b] >= 0 else str(skin.get_bind_name(b)))
+			Kumas43.uygula(arr, ad, bag, bpv)
 		# LOD'lar UV'li üretilir, en uzak basamaklar UV'siz (g_deri_pisir.lod_dizinleri_kisi: UV'siz basamak dikişleri
 		# kaynaştırıp yeni Fatih'i 3–9 m'de bronza boyuyordu)
 		var lods: Dictionary = load("res://scripts/npc/g_deri_pisir.gd").lod_dizinleri_kisi(arr)
@@ -6599,6 +6611,8 @@ func _son() -> void:
 			_aynasiz(false)
 		if not _dirsek.is_empty() and kisi.is_visible_in_tree() and _dirsek_don() and not _bassiz:
 			skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+		if not _etek43.is_empty() and kisi.is_visible_in_tree():
+			_etek43_atla()
 		if AyakDenet.kayma_acik():
 			AyakDenet.gderi(self, get_process_delta_time())
 		return
@@ -7261,6 +7275,8 @@ func _son_ic() -> void:
 	if w >= 1.0 and absf(_imza - _son_imza) < 1e-6 and not _ilk_yazim and _wa <= 0.0 and not _bk_suruyor() and not _bbk_canli():
 		_goster_yapistir()
 		_yen_atla()
+		if not _etek43.is_empty():
+			_etek43_atla()
 		return
 	_son_imza = _imza
 	_ilk_yazim = false
@@ -12628,12 +12644,20 @@ func _dirsek_don() -> bool:
 	return oynadi
 
 
+## KUMAŞ 43: aktarım atlanan karede etek kemikleri bacağın son pozuna uyar (değişmediyse iş yok)
+func _etek43_atla() -> void:
+	if Kumas43.etek_guncelle(skel, _etek43, kisi.global_position.y) and not _bassiz:
+		skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
+
+
 func _guncelle() -> void:
 	if not _dirsek.is_empty():
 		_dirsek_don()
 	# W19 adım 18: yen sarkıtma kol pozunun son hâliyle, iskelet güncellenmeden önce
 	if not _yen.is_empty():
 		_yen_guncelle()
+	if not _etek43.is_empty():
+		Kumas43.etek_guncelle(skel, _etek43, kisi.global_position.y)
 	# Çizim öncesinde (frame_pre_draw) yazılan poz bu karede çizilsin: iskelet hemen güncellenir. Başsızda aktarım
 	# karenin başında (process_frame): ertelenen güncelleme aynı karede zaten çalışır, ikinci kez yapılmaz.
 	if not _bassiz:
