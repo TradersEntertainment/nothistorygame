@@ -6,6 +6,7 @@ extends Node3D
 
 signal kick_hit
 
+var _yerel: Object = preload("res://scripts/npc/hiz.gd").al()      # HIZ 44: yerel (C++) yol; null: GDScript aynen
 var coat := Color("3d4a5c")
 var pants := Color("2b2f38")
 var skin := Color("e0a57e")
@@ -1184,6 +1185,9 @@ func _make_rig() -> void:
 
 
 func _process(delta: float) -> void:
+	if _yerel != null:
+		_yerel.call(&"person__process", self, delta)
+		return
 	_t += delta
 	if _carried and is_instance_valid(_carried) and _carried.has_meta("between_hands") and _elbow_l and _elbow_r:
 		var hl := _elbow_l.global_transform * Vector3(0, -0.28, 0.04)

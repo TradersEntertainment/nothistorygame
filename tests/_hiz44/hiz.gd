@@ -22,6 +22,7 @@ var _dos: FileAccess
 var _bitti := false
 var _acik := false
 var _son: Node
+var _isl0 := 0.0
 
 
 class Son extends Node:
@@ -121,8 +122,20 @@ func _process(dt: float) -> void:
 	if _f == is_ + 1 and str(_arg["mod"]) == "profil":
 		_acik = true
 		EngineDebugger.profiler_enable("servers", true, [16384, str(_arg.get("yerli", "0")) == "1"])
+	if _f == is_ + 1:
+		_isl0 = _islemci()
+	if _f == is_ + 1 or _f == is_ + 1 + int(_arg["kare"]):
+		var hy: Object = null if not ResourceLoader.exists("res://scripts/npc/hiz.gd") else load("res://scripts/npc/hiz.gd").al()
+		if hy != null and hy.has_method("olcu"):
+			hy.olcu(true)      # ölçüm derlemesi: ısınmayı at, sonda yaz
 	if _f == is_ + 1 + int(_arg["kare"]):
 		_bitir()
+
+
+## Ana iş parçacığının işlemcide geçen süresi (ms): makine doluyken duvar saatinden güvenilir (yalnız Linux)
+func _islemci() -> float:
+	var f := FileAccess.open("/proc/self/schedstat", FileAccess.READ)
+	return float(f.get_line().get_slice(" ", 0)) / 1e6 if f != null else 0.0
 
 
 func _basla(i: int, sen: String) -> void:
@@ -144,6 +157,14 @@ func _basla(i: int, sen: String) -> void:
 			s.carry(["crate", "sack"][i % 2])
 		"otur":
 			s.set_activity("sit")
+		"tirman":      # yarısı merdivene 6-10 basamak çıkar, sonra iner; yanındaki 2. adımda bekler
+			var l := Ladder.new(6.0, 14.0, Color("6a4a2c"))
+			add_child(l)
+			l.position = _bas[i] + Vector3(0, 0, -0.5)
+			s.set_meta("climber", true)
+			var c: Node = preload("res://scripts/npc/climb_anim.gd").attach(s, l, 0.3, "hiz")
+			c.goal = 6.0 + i % 5 if i % 3 != 2 else 2.0
+			_d["tir%d" % i] = c
 		"is":
 			s.set_activity(str(_arg["is"]) if str(_arg["is"]) != "" else IS[i % IS.size()])
 
@@ -165,6 +186,10 @@ func _adim(i: int, sen: String, dt: float) -> void:
 			_gez(i, 1.2, dt)
 		"kos":
 			_gez(i, 3.2, dt)
+		"tirman":
+			var c: Node = _d.get("tir%d" % i)
+			if c != null and is_instance_valid(c) and _f == 110:
+				c.goal = 1.0
 		"don":
 			if _f % 90 == (i * 7) % 90:
 				s.rotation.y += [1.57, -1.57, 3.0, -0.8][(i + _f / 90) % 4]
@@ -307,6 +332,9 @@ static func _koy(a: PackedFloat32Array, o: int, t: Transform3D) -> void:
 
 func _bitir() -> void:
 	_bitti = true
+	if str(_arg["mod"]) == "sure":
+		print("HIZ44 islemci sen=%s kisi=%d kisi_basi=%.4f ms (ana iş parçacığı, kare)" % [_arg["sen"], _ps.size(),
+			(_islemci() - _isl0) / int(_arg["kare"]) / _ps.size()])
 	if _acik:
 		EngineDebugger.profiler_enable("servers", false)
 	if _dos != null:

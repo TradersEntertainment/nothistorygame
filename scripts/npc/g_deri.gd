@@ -26,6 +26,8 @@ const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
 const Kumas43 := preload("res://scripts/npc/g_deri_kumas.gd")
 const AyakDenet := preload("res://scripts/npc/ayak_denet.gd")
 const GAyak := preload("res://scripts/npc/g_ayak.gd")
+const Hiz := preload("res://scripts/npc/hiz.gd")
+var _yerel: Object = Hiz.al()      # HIZ 44: yerel (C++) yol; null: aşağıdaki GDScript aynen
 ## Çimdikte parmak uçlarının kâğıt kenarından içeri girişi (m). 1,2 cm'de uçlar kenarı ancak yalıyor, kıvrık parmaklar
 ## kâğıdın altında yumruk gibi kalıyordu (0.99.141 Fable: "kâğıt parmakta değil, elin üstünde havada").
 const CIMDIK_ICERI := 0.03
@@ -664,6 +666,9 @@ func _kare_no() -> int:
 
 
 func _process(delta: float) -> void:
+	if _yerel != null:
+		_yerel.call(&"g_deri__process", self, delta)
+		return
 	var pk := Engine.get_process_frames()
 	if _pr_kare >= 0:
 		_durak_k += maxi(pk - _pr_kare - 1, 0)
@@ -6597,6 +6602,9 @@ var _sdt := 0.0
 var _sdt_kare := -1
 
 func _son() -> void:
+	if _yerel != null:
+		_yerel.call(&"g_deri__son", self)
+		return
 	# Bu karede iş yoksa (görünmüyor, seyreltme) ayna kaldırılıp konmaz: kalabalıkta her kişide iki dönüşüm yayılımı olurdu
 	if model == null or not is_instance_valid(kisi):
 		return

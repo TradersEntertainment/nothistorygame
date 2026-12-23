@@ -1,0 +1,50 @@
+# HIZ 44: C++'a çevrilen sıcak işlevler (her kare, kişi başına). Biçim: betik yolu + işlev adları.
+# Çevrilemeyen işlev hata değildir: yerel kod onu GDScript'te çağırır.
+# giris betik.işlev : GDScript'ten yerel koda geçiş noktası. ipucu betik.üye tür : türsüz bildirilmiş üyenin gerçek türü
+giris g_deri._son
+giris g_deri._process
+giris person._process
+ipucu g_ayak.g res:g_deri
+ipucu klip_duzelt.g res:g_deri
+ipucu g_deri_yuz.g res:g_deri
+ipucu g_deri._ga res:g_ayak
+ipucu g_deri._yuz res:g_deri_yuz
+ipucu klip_duzelt.kare:kd res:klip_duzelt
+ipucu klip_duzelt.kare:gd res:g_deri
+ipucu klip_duzelt.olc:g res:g_deri
+
+res://scripts/npc/ayak.gd _az_sifirla _coz _iki_kemik _kapat _kok_denet _yuruyus _zemin _zemin_ayak bayatsa_birak geri_al gorunur kamera kapsam_disi
+res://scripts/npc/ayak.gd uygula
+res://scripts/npc/ayak_denet.gd kayma_acik
+res://scripts/npc/durus_kit.gd var_mi
+res://scripts/npc/g_ayak.gd _ag_denetle _ayak_yon _birak _dayanak _dayanak_ok _dur _durus_pel _duzle _egim _egim_y _hazirla_ic _iki_havada _indi
+res://scripts/npc/g_ayak.gd _isin _itis_birak _itis_egim _itis_surer _itiyor _kilit_yeri _kosuyor _parmak_dur _sal_pay _taban_dip _taban_ok _taban_v
+res://scripts/npc/g_ayak.gd _taban_zemin _taban_zemin_ic _topuk_uzat _xz _yanda_tut _yawq _yon_tut _yuru _zemin_tek bitir diz_burgu hazirla hedef_qw
+res://scripts/npc/g_ayak.gd hedef_w isin_izin
+res://scripts/npc/g_deri.gd _alet_uclari _alet_yaz _animasyon _ayak34_hazir _ayak34_hazir_ic _ayak34_uygula _ayak34_uygula_ic _aynasiz _bacak_anim_mi
+res://scripts/npc/g_deri.gd _bacak_kuyruk_isle _bagdas_ayak _baldir_sarkit _bb_kilit _bbk_uygun _bilek_duzle _bilek_en _bk_ilerle _bk_karis _bk_parmak_al
+res://scripts/npc/g_deri.gd _bk_parmaklar _burulma_dagit _burulma_k1 _canli _cati_kontrol _cikis_karis _ciz _ciz_model _devir_uzat _devir_uzat_bak
+res://scripts/npc/g_deri.gd _dik_iskelet _dinlen _dinlen_yumusat _dirsek_don _dis_yazar _diz_ayakta _diz_yon _don_ilerle _donus_yumusat _dunya_olcek
+res://scripts/npc/g_deri.gd _dur_etek _dur_kac_dirsek _durus_ev _durus_legen _durus_sal _duz_sinir _egil_basar _el_hedef_karis _el_karis _esya_kutu
+res://scripts/npc/g_deri.gd _etek_ser _eylem _fxa_on_ph _fxa_sal_evre _fxd_onde _fxd_parmak _gd_dondur _gk_birak _gk_uygula _gogus_don _goster_ele
+res://scripts/npc/g_deri.gd _goster_yaprak _gosterilen_yerlestir _govde _govde_dengele _govde_duzelt _govde_fk_y _goz_yon _guncelle _halat_var
+res://scripts/npc/g_deri.gd _hamle_yerlestir _hip_sabitle _hiz34 _ik _iki_el _isle _jest_sapma _jw_yumusat _k1_mi _kabza_erim _kalem_yerlestir
+res://scripts/npc/g_deri.gd _kalk_esya _kalkan_el _kalkan_yerlestir _kare_no _karisim_sure _kavra_son _kavrama _kay_esya_geri _kay_esya_tasi
+res://scripts/npc/g_deri.gd _kaydet _kiris_guncelle _klip_taban _klip_taban_fark _kok_durdu _kok_yuruyor _kol_anlik _kol_anlik_gerek _kol_konum
+res://scripts/npc/g_deri.gd _kol_salla _kol_sark _kol_sark3 _kol_yeniden _kos_boyu _kosu_mu _kosu_pozu _la_sonum _og_esya _og_esya_yaz _oku_dirsek
+res://scripts/npc/g_deri.gd _okuma_kitabi _okuma_yerlestir _omuz_kalas _omuz_kalas_el _omuz_kalas_yerlestir _onculuk _onculuk_geri _onkol_salinim
+res://scripts/npc/g_deri.gd _otur_bak _parmak34_mi _process _sal_ilerle _salinim_dilimi _sark_butce_izin _sark_don_asti _sark_hafif_yaz _sark_ornek_sec
+res://scripts/npc/g_deri.gd _sark_taban_aci _seyrek_hesap _son _son_ayak_kaydet _son_ic _suz_guncelle _tepsi_iki_mi _tirmanis _tufek _tum _tutus_son
+res://scripts/npc/g_deri.gd _tutuyor _tw_aci _tw_bilgi _uzanma _yassi_el_izle _yassi_yerlestir _yassi_yerlestir2 _yay_kaldir _yolda _yon_gorunen
+res://scripts/npc/g_deri.gd _yont_sag _yont_ucler _yont_yerlestir _zemin_tut avuc ayak_taban don_kalan etekli ey_kalan govde_kok katman
+res://scripts/npc/g_deri_yuz.gd _agiz_cizelge _cene_vizem _goz _guncelle _hedefler _hud_bul _kapi_acik _karistir _kes_derile _kipirti _uzak_yaz
+res://scripts/npc/g_deri_yuz.gd _uzak_yaz_simdi _yama_adim _yama_uz dis_golge guncelle kartta
+res://scripts/npc/kavrama.gd _acilar _bas_rahat _jest_yan arac_tablo avuc_yari el_hedef kesit model_tak parmak_yaz rahat_yan
+res://scripts/npc/klip_duzelt.gd kare olc uygula
+res://scripts/npc/lip_sync.gd level mouth
+res://scripts/npc/person.gd _adim_sn _aim_stick _ambient_chat _cekilir _clear_way _process _yol_bitir is_busy
+res://scripts/npc/rig.gd _activity _ayak_bilek _beam_arm _bebek_gizli _dvr_basla _dvr_uygula _egim_denet _el_dili _elbow _fidget _fit_arm_shield
+res://scripts/npc/rig.gd _fxa3_tutus _gk_vurus _hold_head _hud _hud_yeni_satir _idle_head _is_bos_kol _is_k _jdin _jdon_suruyor _jdon_w _jest_satir
+res://scripts/npc/rig.gd _jest_son_yay _jw_el _jyay _knee _konus_jest _player_glance _set_xz _shield_arms _update_core _vurus_var extremities
+res://scripts/npc/rig.gd jest_agirlik jest_kol kadans kumas_tick reach update
+res://scripts/npc/unclip.gd _is_char floor_hit rest_settle standable visible_body
