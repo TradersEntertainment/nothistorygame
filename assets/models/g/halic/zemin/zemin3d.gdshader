@@ -252,6 +252,7 @@ vec4 siralar(vec3 P, vec3 V, vec2 b, float vyz, float px, float hm) {
 	vec4 o = vec4(0.0);
 	float s0 = dot(P.xz, b);
 	float u0 = -P.x * b.y + P.z * b.x;
+	s0 += (vgur(vec2(u0 / 2.7 + 301.0, s0 / 9.0)) - 0.5) * 1.6 + (vgur(vec2(u0 / 0.70 + 331.0, s0 / 5.0)) - 0.5) * 0.5;      // sıralar düz değil: ufka paralel tarama çizgisi okunuyordu
 	float db = dot(V.xz, b);
 	float sg = db > 0.0 ? 1.0 : -1.0;
 	float R = 0.9 * exp2(clamp(ceil(log2(hm / max(vyz, 0.012) / 8.0 / 0.9)), -1.0, 3.0));      // sıra aralığı ikişer katlanır; seyrek dizinin sıraları sık dizininkilerle aynı yerdedir
@@ -260,7 +261,8 @@ vec4 siralar(vec3 P, vec3 V, vec2 b, float vyz, float px, float hm) {
 	float sb = 1.0 - smoothstep(0.02, 0.055, px);
 	for (int i = 0; i < 9; i++) {
 		float s = (k0 + sg * float(i)) * R;
-		float t = (s - s0) / db;
+		float t = (s + (vgur(vec2(u0 / 0.62, s * 2.7 + 13.0)) - 0.5) * 1.5 * R - s0) / db;      // her sıranın kendi dalgası (hepsi birden kıvrılınca eşyükselti eğrisi okunuyor)
+		if (t < 0.0) { continue; }
 		float y = vyz * t;
 		if (y > hm) { break; }
 		float u = u0 + uv_ * t;

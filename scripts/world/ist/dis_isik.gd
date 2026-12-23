@@ -101,16 +101,20 @@ void fragment() {
 		a0 *= mix(1.0, 0.76 + 0.50 * h2, tk);
 		a0 = mix(a0, vec3(0.50, 0.44, 0.36) * (0.72 + 0.4 * h1), tk * 0.85 * smoothstep(0.126, 0.137, abs(fract(zk) - 0.5) * 0.29));
 	}
-	if (yan_derz.x > 0.0 && d_n.x > 0.8) {
-		float ay = d_p.y - yan_derz.x - 0.007 * sin(d_p.z * 7.0) - 0.0025 * sin(d_p.z * 23.0 + 1.0), az = d_p.z - yan_derz.y - 0.008 * sin(d_p.y * 9.0) - 0.0025 * sin(d_p.y * 31.0);
-		float yr = 0.5 * sin(d_p.z * 41.0 + 2.0 * sin(d_p.y * 27.0)) + 0.5 * sin(d_p.y * 37.0 + 2.0 * sin(d_p.z * 19.0 + 1.0)); ay += 0.0022 * yr; az += 0.0026 * yr;      // kırık kenar
-		float ic = step(0.0, ay) * step(d_p.y, yan_derz.z), en = 0.55 + 1.1 * textureLod(ince_doku, d_p.zy * 0.9, 3.0).r;
-		float gn_ = 0.0085 * (0.75 + 0.5 * en), oy_ = (1.0 - smoothstep(gn_ * 0.55, gn_, ay)) * smoothstep(-gn_ * 1.5, -gn_ * 0.2, ay), od_ = ic * (1.0 - smoothstep(gn_ * 0.55, gn_, az)) * smoothstep(-gn_ * 1.3, -gn_ * 0.2, az);      // oyuk: üst dudağın gölgesi keskin, alt dudağa doğru aydınlanır (iki yanı bir solan şerit fırçayla çekilmiş okunuyordu)
-		float dz = max(oy_, od_);
-		float gz = max(exp(-max(-ay - gn_, 0.0) / 0.012) * step(ay, 0.0), ic * exp(-max(-az - gn_, 0.0) / 0.012) * step(az, 0.0)), ust_g = max(exp(-max(ay - gn_, 0.0) / 0.016) * step(0.0, ay), ic * exp(-max(az - gn_, 0.0) / 0.014) * step(0.0, az));
-		a0 *= 1.0 + (0.20 * gz - 0.22 * ust_g) * (1.0 - dz);      // yuvarlanan üst kenar gölgede, alt dudak güneşte
-		a0 = mix(a0, a0 * vec3(0.24, 0.21, 0.18), dz);
-		a0 *= mix(1.0, 0.90, step(0.0, ay) * step(0.0, az));      // iki taş, iki ton
+	if (yan_derz.x > 0.0 && d_n.x > 0.8) {      // alttaki iki sıranın yatay derzi modelde var, dik derzleri burada; pah boyayla değil eğimle: ışığı güneşten alır
+		float yr = 0.5 * sin(d_p.z * 41.0 + 2.0 * sin(d_p.y * 27.0)) + 0.5 * sin(d_p.y * 37.0 + 2.0 * sin(d_p.z * 19.0 + 1.0));      // kırık kenar
+		float ay = d_p.y - yan_derz.x - 0.007 * sin(d_p.z * 7.0) - 0.0025 * sin(d_p.z * 23.0 + 1.0) + 0.0030 * yr;
+		float sr = ay > 0.0 ? 0.0 : (d_p.y > yan_derz.w ? 1.0 : 2.0);
+		float az = d_p.z - yan_derz.y + (sr < 0.5 ? 0.0 : (sr < 1.5 ? 0.185 : 0.055)) - 0.010 * sin(d_p.y * 9.0 + sr * 2.0) - 0.0025 * sin(d_p.y * 31.0) + 0.0032 * yr;
+		float ic = step(d_p.y, yan_derz.z) * smoothstep(yan_derz.w - 0.215, yan_derz.w - 0.195, d_p.y), en = 0.55 + 1.1 * textureLod(ince_doku, d_p.zy * 0.9, 3.0).r;
+		float gn_ = 0.0062 * (0.65 + 0.6 * en), oy_ = 1.0 - smoothstep(gn_ * 0.6, gn_ * 1.25, abs(ay)), od_ = ic * (1.0 - smoothstep(gn_ * 0.6, gn_ * 1.25, abs(az)));
+		float dz = max(oy_, od_), py = exp(-max(abs(ay) - gn_, 0.0) / 0.013), pz = ic * exp(-max(abs(az) - gn_, 0.0) / 0.012);
+		vec3 eg = vec3(0.0, -sign(ay) * 0.62 * py, -sign(az) * 0.62 * pz) * (1.0 - dz);
+		nm.xy += 0.5 * vec2(dot(mat3(INV_VIEW_MATRIX) * TANGENT, eg), dot(mat3(INV_VIEW_MATRIX) * BINORMAL, eg));
+		a0 *= mix(1.0, 0.90, max(py, pz) * (1.0 - dz));
+		a0 = mix(a0, a0 * vec3(0.40, 0.36, 0.31) * (0.75 + 0.6 * en), dz);
+		o.r *= 1.0 - 0.45 * dz;
+		a0 *= 0.91 + 0.16 * fract(sin((sr * 2.0 + step(0.0, az)) * 12.9898 + 0.7) * 437.585);      // her taş ayrı ton
 	}
 	if (leke_duz > 0.0) {
 		vec3 lo = textureLod(renk, UV, 5.7).rgb, ge = textureLod(renk, UV, 9.0).rgb;

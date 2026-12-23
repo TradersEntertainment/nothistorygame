@@ -12,6 +12,7 @@ var yuz := Vector3(0, 0, 1) # taş yüzünün dışa bakan normali
 ## (tests/_cevre/el_olc.gd): el parmak ekseninde 32° yana yatar, başparmakla dış parmak uçları birlikte değer.
 const YAT := Vector3(0.0, -0.53, 1.0)      # (parmak yönü, yan, aşağı)
 const BILEK := Vector3(0.090, -0.040, 0.0840)      # bilek kemiğinden değen noktaya (m, aynı eksenler)
+var dik := false            # eli taşta değil: yayı önünde dikine tutar, ucu yere yakın; karşıyı gözler
 var _w := 0.0
 var _yon := 0.0
 var _gd: Node
@@ -29,15 +30,24 @@ func kur(el: Vector3, donus: float) -> void:
 	add_child(_son)
 
 
+## Taşa dayanmadan bekleyen okçu: yayı uzak elindeyken gövdesiyle mazgal dişi arasında kesiliyor, kopuk iki parça okunuyordu
+func kur_dik(donus: float) -> void:
+	dik = true
+	don = donus
+	_yon = (get_parent() as Node3D).rotation.y
+	_w = 1.0
+	_next += 5.0
+
+
 func _process(delta: float) -> void:
 	super(delta)
 	var p := get_parent() as Person
-	if p == null or p.rig == null or tas == Vector3.INF:
+	if p == null or p.rig == null or (tas == Vector3.INF and not dik):
 		return
 	if _state == "rest" and _t == 0.0:      # oku yeni bıraktı: ortak döngüden uzun bekler, atıştan çok gözler
 		_next += 5.0
 	var rg: Rig = p.rig
-	if _state == "rest" and rg.activity == "":
+	if _state == "rest" and rg.activity == "" and not dik:
 		rg.activity = "push"
 	_w = move_toward(_w, 1.0 if _state == "rest" else 0.0, delta * 1.8)
 	var k := smoothstep(0.0, 1.0, _w)
@@ -46,6 +56,14 @@ func _process(delta: float) -> void:
 		return
 	# Person bu karede duruşu yazdı; çocuk ondan sonra çalışır
 	rg.body.rotation.x = lerpf(rg.body.rotation.x, 0.05, k)
+	if dik:
+		rg.arm_l.rotation = rg.arm_l.rotation.lerp(Vector3(-0.30, 0.0, -rg.arm_rest_z - 0.02), k)
+		if rg.elbow_l:
+			rg.elbow_l.rotation.x = lerpf(rg.elbow_l.rotation.x, -0.95, k)
+		var y_ := p.find_child("Bow", true, false) as Node3D
+		if y_:
+			y_.rotation.x = lerpf(y_.rotation.x, 1.13, k)
+		return
 	rg.arm_l.rotation = rg.arm_l.rotation.lerp(Vector3(-0.04, 0.0, -rg.arm_rest_z - 0.05), k)
 	if rg.elbow_l:
 		rg.elbow_l.rotation.x = lerpf(rg.elbow_l.rotation.x, -0.78, k)

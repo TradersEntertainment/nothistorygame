@@ -15,6 +15,7 @@ const KISI := preload("res://scripts/world/ist/uzak_kisi.gd")
 const SAPLAMA := preload("res://scripts/npc/spear_loop.gd")
 const NOBET := preload("res://scripts/world/ist/sur_nobet.gd")
 const SUR_OKCU := preload("res://scripts/world/ist/sur_okcu.gd")
+const UZAK_SALLA := preload("res://scripts/level/far_sway.gd")
 const DIS_TON := Color(0.90, 0.868, 0.84)      # dış yüzün resmi × ton: uzaktaki pişmiş surla aynı ortalama
 const SUR18B := preload("res://scripts/world/ist/sur_18b_veri.gd")
 const SOHBET := preload("res://scripts/world/ist/sur_sohbet.gd")
@@ -1056,12 +1057,12 @@ static func mevzi(b: Node3D, crew: Node) -> void:
 	var T0 := Vector3(R0.x + 0.20, R0.y, R0.z)
 	var yb := Basis(Vector3.UP, 1.75)      # yola enlemesine: boylamasına dururken uçtan bakınca üçayaklı ölçü aleti okunuyordu
 	for sx: float in [-0.78, 0.78]:
-		_kol(kok, T0 + yb * Vector3(sx, 0, -0.30), T0 + yb * Vector3(sx, 0.98, 0.115))
-		_kol(kok, T0 + yb * Vector3(sx + 0.05, 0, 0.30), T0 + yb * Vector3(sx + 0.05, 0.98, -0.115))
-	_kol(kok, T0 + yb * Vector3(-0.92, 0.655, 0.0), T0 + yb * Vector3(0.94, 0.655, 0.0))      # çatalları bağlayan sırık
+		_kol(kok, T0 + yb * Vector3(sx, 0, -0.30), T0 + yb * Vector3(sx, 0.50, 0.115))
+		_kol(kok, T0 + yb * Vector3(sx + 0.05, 0, 0.30), T0 + yb * Vector3(sx + 0.05, 0.50, -0.115))
+	_kol(kok, T0 + yb * Vector3(-0.92, 0.30, 0.0), T0 + yb * Vector3(0.94, 0.30, 0.0))      # çatalları bağlayan sırık
 	var tk := crew.get("_rammer_prop") as Node3D
 	if tk:
-		var yat := tk.global_transform.affine_inverse() * Transform3D(yb * Basis(Vector3(0, 0, 1), -PI * 0.5) * Basis(Vector3.UP, 0.6), T0 + Vector3(0.0, 0.895, 0.0))
+		var yat := tk.global_transform.affine_inverse() * Transform3D(yb * Basis(Vector3(0, 0, 1), -PI * 0.5) * Basis(Vector3.UP, 0.6), T0 + Vector3(0.0, 0.415, 0.0))      # diz boyunda: göğüs hizasındayken boydan bakışta vinç kolu okunuyordu
 		for c: Node in tk.get_children():
 			if c is Node3D:
 				(c as Node3D).transform = yat * (c as Node3D).transform
@@ -1110,6 +1111,7 @@ static func mevzi(b: Node3D, crew: Node) -> void:
 	_merdiven_basi(kok)
 	_temas(b, kok)
 	_nobetci(b)
+	_yan_nobetci(b)
 	b.get_tree().create_timer(0.4).timeout.connect(func() -> void:      # silah modeli bir iki kare sonra takılır
 		if is_instance_valid(b):
 			b.find_children("Bow", "Node3D", true, false).map(func(n: Node) -> void: _yay_ton(n))
@@ -1183,7 +1185,7 @@ static func _ince(b: Node3D) -> void:
 			m.set_shader_parameter("tugla_kis", 0.72)      # tuğla kuşağı oyuncak kırmızısıydı
 			m.set_shader_parameter("harc", 1.0)            # …ve fabrikadan yeni çıkmış gibi temizdi
 			if ad.begins_with("mazgal_b"):
-				m.set_shader_parameter("yan_derz", Vector4(YOL_Y + 1.02, SUR_Z - 2.13, YOL_Y + 1.27, 0.0))
+				m.set_shader_parameter("yan_derz", Vector4(YOL_Y + 1.02, SUR_Z - 2.13, YOL_Y + 1.27, YOL_Y + 0.80))
 			m.set_shader_parameter("gunes_yon", _gunes_yon())      # gölgedeki yüz güneştekinin üçte ikisi kadar parlak ve aynı sıcaklıktaydı
 			m.set_shader_parameter("arka", Vector3(0.58, 0.66, 0.79))
 			if ad.begins_with("sur") or ad.begins_with("kule_yuz"):      # resme pişmiş küf lekeleri her panoda aynı boyda, eşit aralıklı benekti
@@ -1812,12 +1814,33 @@ static func _torna(P: PackedVector2Array, n: int, uv: Vector2) -> ArrayMesh:
 	return st.commit()
 
 
+## Komşu kesimlerin nöbetçileri parapetin üç metre gerisindeydi: sudan bakınca siperin üstünde sahipsiz mızrak uçları ve tepeler. Her biri en yakın mazgal
+## aralığına, siperin dibine gelir: gövdesi görünür, mızrağı elindedir. (far_sway onları temel dönüşümden oynatır: o da güncellenir.)
+static func _yan_nobetci(b: Node3D) -> void:
+	for n: Node in b.get_children():
+		if n.get_script() != UZAK_SALLA:
+			continue
+		for q: Array in n.get("_sets"):
+			var m := (q[0] as MultiMeshInstance3D).multimesh
+			for i in m.instance_count:
+				var t: Transform3D = q[1][i]
+				if absf(t.origin.x) < 20.0 or absf(t.origin.y - YOL_Y) > 0.3 or absf(t.origin.z - SUR_Z - 1.0) > 0.3:
+					continue
+				t.origin = Vector3(snappedf(t.origin.x + 0.63 + 1.1, 2.5) - 1.1 - 0.63, t.origin.y - 0.018, SUR_Z - 1.15)
+				q[1][i] = t
+				m.set_instance_transform(i, t)
+	for n: Node in b.get_children():      # kule tepesindeki mızraklının da yalnız mızrağı görünüyordu
+		if (n is Person or n is Soldier) and (n as Node3D).position.y > YOL_Y + 3.0:
+			for c: Node in n.find_children("Spear", "Node3D", true, false):
+				(c as Node3D).visible = false
+
+
 ## Mevzinin nöbetçileri (yeni taş): 1) okçu ve mızraklı diş taşının tam arkasında dikiliyordu, önünü göremezdi: en yakın mazgal boşluğuna
 ## (en çok 1,3 m yana) alınır. 2) Ayaklarının altında yumuşak temas koyuluğu yoktu, taşın üstünde yüzer gibi okunuyorlardı.
 static func _nobetci(b: Node3D) -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(0.78, 0.62)
-	pm.material = _temas_mal()
+	pm.material = _temas_mal(0.40)      # 0,62 ayakkabıyı yutuyor, kara yağ lekesi okunuyordu
 	for n: Node in b.get_children():
 		if not (n is Person or n is Soldier) or n == b.get("player"):
 			continue
@@ -1829,15 +1852,19 @@ static func _nobetci(b: Node3D) -> void:
 				c.set_script(NOBET)
 		if n.has_meta("garrison") and absf(p.position.y - YOL_Y) < 0.3 and absf(p.position.x) < 13.0:
 			# altı adam aynı yöne, aynı dik duruşla diziliydi, yandan bakınca da iç içe okunuyordu: mazgal aralıklarına dağılır, ikisi birbirine döner, biri
-			# şehre bakar. [kurulduğu x, yeni x, z, yön, iş: "at" bir eli taşta gözler (elin yeri, gövdenin dönüşü) ve ok atar, "konus" anlatır, "dinle" kollar kavuşuk dinler, "" bekler]
-			for q: Array in [[-11.5, -11.55, 63.50, 2.75, "konus"], [-8.6, -11.30, 62.25, 0.30, ""], [-5.8, -5.47, 60.47, PI + 0.12, "at", Vector3(-5.70, 0, 59.98), 0.30],
-					[5.6, 4.45, 60.44, PI - 0.12, "at", Vector3(4.26, 0, 59.97), 0.42], [8.4, 9.00, 64.25, -1.20, ""], [11.3, 7.65, 64.50, 1.75, "dinle"]]:
+			# şehre bakar. Çiftler dişlerin ardında: aralıktan yalnız mızrak ucu ve tepe görünüyordu. [kurulduğu x, yeni x, z, yön, iş: "at" bir eli taşta gözler (elin yeri, gövdenin dönüşü) ve ok atar, "dik" yayını önünde dikine tutup gözler (dönüş) ve ok atar, "konus" anlatır, "dinle" kollar kavuşuk dinler, "" bekler]
+			for q: Array in [[-11.5, -12.10, 64.05, -2.72, "konus"], [-8.6, -12.95, 62.70, 0.50, ""], [-5.8, -5.50, 60.66, PI, "dik", 0.66],
+					[5.6, 4.45, 60.44, PI - 0.12, "at", Vector3(4.26, 0, 59.97), 0.42], [8.4, 9.85, 63.90, -0.95, ""], [11.3, 8.95, 64.55, 2.19, "dinle"]]:
 				if absf(p.position.x - float(q[0])) < 0.05:
 					p.position = Vector3(q[1], p.position.y - 0.018, q[2])      # tabanlar döşemenin pürüzü üstünde bir iki santim havada kalıyordu
 					p.rotation.y = q[3]
 					for c: Node in n.get_children():
 						if c.get_script() == SU_OLAY.OKCU:
-							if q[4] == "at":
+							if q[4] == "dik":
+								c.set_script(SUR_OKCU)
+								c.call("_ready")
+								c.call("kur_dik", q[5])
+							elif q[4] == "at":
 								c.set_script(SUR_OKCU)
 								c.call("_ready")
 								var el: Vector3 = q[5]
@@ -1857,6 +1884,7 @@ static func _nobetci(b: Node3D) -> void:
 		mi.name = "AyakTemas"
 		mi.mesh = pm
 		mi.position = Vector3(0, 0.03, 0.02)
+		mi.scale = Vector3(0.80, 1.0, 0.76)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("no_walk", true)
 		mi.set_meta("birlik_yok", true)
@@ -1936,22 +1964,13 @@ static func _kesme_tas(b: Vector3, no: int) -> ArrayMesh:
 
 
 ## Şehre inen merdivenin başı: sahanlığın kaplaması eksikti (15 cm'lik derin yarık, sündürülmüş resim), korkuluksuz ağız boşlukta duran taş kütlesi
-## okunuyordu. Üstüne yol kotunda altı kesme taş, dış kenara ahşap küpeşte. Yalnız görünüş; çarpışma eskisi.
+## okunuyordu. Üstüne yol kotunda altı kesme taş. Küpeşte denendi, kirişi bahçe yolunun önünden geçti: konmaz. Yalnız görünüş; çarpışma eskisi.
 static func _merdiven_basi(kok: Node3D) -> void:
 	var m := AILE.malzeme("mazgal_b")
 	for i in 2:
 		for j in 3:
 			var t := _parca(kok, _kesme_tas(Vector3(0.482, 0.10, 0.588), i * 3 + j), Transform3D(Basis(Vector3.UP, 0.012 * ((i * 3 + j) % 3 - 1)), Vector3(1.225 + 0.490 * i, YOL_Y - 0.064 + 0.004 * ((i + j) % 2), 65.325 + 0.596 * j)), m)
 			t.name = "SahanlikTasi"
-	var z := 66.70
-	var ust := func(x: float) -> float: return YOL_Y + 0.96 if x > 1.0 else YOL_Y + 0.96 - (1.0 - x) * 0.667
-	for x: float in [1.90, 1.02, -0.62, -2.26, -3.90]:
-		var dip := YOL_Y + 0.01 if x > 1.0 else 9.30 - (0.75 - x) * 0.667 - 0.10
-		_kol(kok, Vector3(x, dip, z), Vector3(x + 0.012, float(ust.call(x)) + 0.05, z - 0.01))
-	_kol(kok, Vector3(2.02, ust.call(1.9), z - 0.035), Vector3(0.94, ust.call(1.02) + 0.01, z - 0.035))
-	# manivelanın demir ucu yukarıdaki direğin başına gelir; kirişin ortasında siyah parça okunuyordu
-	_kol(kok, Vector3(-1.50, float(ust.call(-1.50)) + 0.01, z + 0.035), Vector3(1.10, float(ust.call(1.0)) + 0.055, z + 0.035))
-	_kol(kok, Vector3(-4.05, float(ust.call(-4.05)) + 0.01, z - 0.035), Vector3(-1.34, float(ust.call(-1.34)) + 0.01, z - 0.035))
 
 
 ## Döşemenin şehir yanı bomboştu: nöbetçilerin su fıçısı ve iki torba erzakı iç kenarda, yürüyenin yolundan uzakta (mevzinin kendi eşya takımı).
@@ -2374,7 +2393,7 @@ static func _kopru(s: Is) -> void:
 	var g: Node3D = s.b.bridge_gun
 	for c in g.get_children():
 		_gizle(c)
-	# Topun üç adamı aynı duruşta yan yana dikiliyordu: biri kundağa kama çakar, biri kuyruğu manivelayla kaldırır, reis elleri arkada bakar
+	# Topun üç adamı aynı duruşta yan yana dikiliyordu: biri çömelmiş halatı yoklar, biri kuyruğu manivelayla kaldırır, reis elleri arkada bakar
 	var k := 0
 	for c in s.b.get_children():
 		if not c is Soldier or (c as Node3D).position.distance_to(g.position) > 4.0 or k > 2:
@@ -2382,8 +2401,10 @@ static func _kopru(s: Is) -> void:
 		var a := c as Soldier
 		a.position = g.position + [Vector3(-1.02, 0, -0.35), Vector3(0.06, 0, -2.05), Vector3(1.55, 0, -1.35)][k]
 		a.rotation.y = [1.75, 0.0, -0.75][k]
-		if k < 2:
-			a.give_tool(["mallet", "handspike"][k])
+		if k == 0 and a.rig:      # tokmağı elinin 20 cm uzağında havada duruyordu: aletsiz, topun yanına çömelmiş halatı yoklar
+			a.rig.activity = "crouch"
+		elif k == 1:
+			a.give_tool("handspike")
 		elif a.rig:      # üçüncüsü öndeki yığına taş gülle taşır
 			a.rig.activity = "carry"
 			var gm := _tek_gulle()      # tablası avuçlarının bir karış altında havada duruyordu: iki koluyla göğsüne dayadığı tek yontma taş gülle
