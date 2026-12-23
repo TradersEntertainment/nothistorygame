@@ -20,8 +20,9 @@ def isiklar(sc):
     # sodyum (dar tayf: turuncu, mavisi yok); küçük kaynak, pencere hizasının az altında: kayıtlı pencere izi kapı köşesine, takvime ve belgeye düşer (kat2.py'de seçildi)
     l('POINT', (-1.10, 1.05, -4.60), (0, 1, 0), G_("GSOD", 620), (1.0, 0.300, 0.030), "kose", shadow_soft_size=0.085)
     # eski ikinci lamba (sol duvara silik iz) kalktı
-    # caddenin yüksek direği (sağ üstte): pencerenin sıcak dili yatağın, yorganın üstünden geçip sol duvara uzanır. Karenin baş ışığı budur (GOZ_Y2_9)
-    l('POINT', tuple(float(q) for q in os.environ.get("GDIREK", "4.5,4.5,-7.1").split(",")), (0, 1, 0), G_("GSOD2", 2600), (1.0, 0.33, 0.045), "direk", shadow_soft_size=0.10)
+    # caddenin yüksek direği (sağ üstte, yeni beyaz lamba): pencerenin soğuk dili yatağın, yorganın üstünden geçip sol duvara uzanır. Karenin baş ışığı budur (GOZ_Y2_9).
+    # Sodyumken yorganın mavisini kahverengiye boyuyor, oda gün batımı gibi okunuyordu; sıcak ışık yalnız kapı köşesindeki alçak lambada kaldı
+    l('POINT', tuple(float(q) for q in os.environ.get("GDIREK", "4.5,4.5,-7.1").split(",")), (0, 1, 0), G_("GSOD2", 2600), (0.36, 0.51, 0.72), "direk", shadow_soft_size=0.10)
     if not PANO: l('POINT', (-0.60, 0.555, -1.545), (0, 0, 0), 0.042, "ff2418", shadow_soft_size=0.03)
     # yatağın beyaz çarşafından komodinin yan yüzüne sekme: aradaki 12 cm'lik boşlukta ışık yolu örnek bulamıyor, yüz zifiri kalıyordu
     if not PANO: l('AREA', (-0.762, 0.445, -1.40), (-0.66, 0.36, -1.47), G_("GSEK", .022), "8ea2cc", shape='RECTANGLE', size=0.40, size_y=0.08, spread=math.radians(170))

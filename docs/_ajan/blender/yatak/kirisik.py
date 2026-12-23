@@ -12,6 +12,7 @@ for x, z, a, b, h in ((-.05, .38, 20, .26, .013), (.02, .44, -12, .22, .011), (-
 yum = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1)); E = np.zeros(len(V)); X, Z = L[:, 0], L[:, 2]
 for x0, z0, x1, z1, h, en, kv in K:
     m = math.hypot(x1-x0, z1-z0); dx, dz = (x1-x0)/m, (z1-z0)/m; t = ((X-x0)*dx+(Z-z0)*dz)/m; q = -(X-x0)*dz+(Z-z0)*dx-kv*np.sin(math.pi*np.clip(t, 0, 1)); g = en*(.7+.7*np.clip(t, 0, 1)); o = yum(-.08, .22, t)*yum(1.10, .60, t); E += o*(h*np.exp(-(q/np.where(q > 0, g*.85, g*2.0))**2)-.45*h*np.exp(-((q-g*1.9)/(g*1.1))**2))
+E *= .42      # keskin kırık, alçaktan gelen sokak lambasında yırtık gibi siyah gölge bırakıyordu
 # yan ve ayak eteğinde kısa boyuna buruşuk
 s = np.maximum(X-.50, 0)+np.maximum(Z-1.0, 0); b = np.where(X > .50, Z, X); E += .0060*np.sin(b*46.+3*np.sin(b*11.))*yum(.01, .06, s)*yum(.34, .16, s)*(.5+.5*np.sin(b*7.+1.))
-E *= yum(.0, .05, Z-d["kenar"][2]-.24); V2 = V+N*E[:, None]; V2 = yumusat(V2, F, 1, .3); kaydet("battaniye", V2, F, L, kenar=d["kenar"], n=d["n"]); print("oynama mm", round(float(np.abs(E).mean()*1000), 1), round(float(np.abs(E).max()*1000), 1))
+E *= yum(.0, .05, Z-d["kenar"][2]-.24); V2 = V+N*E[:, None]; V2 = yumusat(V2, F, 4, .45); kaydet("battaniye", V2, F, L, kenar=d["kenar"], n=d["n"]); print("oynama mm", round(float(np.abs(E).mean()*1000), 1), round(float(np.abs(E).max()*1000), 1))

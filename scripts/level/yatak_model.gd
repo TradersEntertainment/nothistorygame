@@ -7,7 +7,7 @@ const ODA_KATMAN := 1 << 18      # odanın pişmiş ışığı: ay lambası yaln
 const SOKAK_Y := -4.72           # ikinci kat
 const TELEFON_ISIK := Vector3(-0.44, 0.690, -1.41)      # telefon ekranının 18 cm üstü (daha alçakta tahtada ekrandan parlak bir leke bırakıyordu)
 const LAMBA := Vector3(-1.10, 1.05, -4.60)      # odaya vuran sokak lambası (isik.py ile aynı)
-const DIREK := Vector3(4.5, 4.5, -7.1)      # caddenin yüksek direği: sıcak dili yorganın üstünden geçer (isik.py "direk")
+const DIREK := Vector3(4.5, 4.5, -7.1)      # caddenin yüksek direği: soğuk beyaz dili yorganın üstünden geçer (isik.py "direk")
 
 const CAM := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
@@ -275,7 +275,7 @@ uniform vec3 kutu_b;
 uniform vec3 ay_yon;                 // ışığın gittiği yön
 uniform vec3 lamba_yer;              // oda yereli
 uniform vec3 ay_renk = vec3(0.50, 0.68, 1.10);
-uniform vec3 lamba_renk = vec3(1.0, 0.42, 0.08);
+uniform vec3 lamba_renk = vec3(0.42, 0.60, 0.95);
 uniform float ay_guc = 0.30;
 uniform float lamba_guc = 0.05;
 uniform float zw = -1.90;            // cam düzlemi
@@ -481,18 +481,28 @@ static func _yonlu(m: ShaderMaterial, pen: Vector3, yonlu: float, kenar: float, 
 	L *= 1.0 - tavan * 0.42 * sk * smoothstep(0.75, 0.95, -nd.y);
 	vec3 od = dn - (kutu_a + kutu_b) * 0.5;
 	float yer = dn.y - kutu_a.y;
+	// oda köşelerine doğru söner (duvar baştan başa eşit açık mavi, eşya üstüne yapıştırılmış gibi duruyordu); lambanın sıcak izi sönmez
+	vec3 yk_ = (kutu_b - kutu_a) * 0.5 - abs(od);
+	float ks = 0.42 * (1.0 - smoothstep(0.0, 1.05, max(yk_.x, yk_.z)));
+	ks = max(ks, 0.30 * (1.0 - smoothstep(0.0, 0.55, max(min(yk_.x, yk_.z), kutu_b.y - dn.y))));
+	ks = max(ks, 0.34 * tavan * (1.0 - smoothstep(0.05, 0.85, yer)));
+	ks += 0.30 * smoothstep(1.7, 3.3, pu) * (1.0 - ks);
+	float so = 1.0 - ks * mix(0.25, 1.0, sk);
+	L *= so;
 	// dolabın pencereye bakan yanı ön yüzünden çok parlaktı: iki ayrı mobilya gibi duruyordu
-	L *= 1.0 - dolap * 0.36 * smoothstep(-0.55, -0.90, nd.x) * smoothstep(0.90, 0.94, od.x);
+	L *= mix(vec3(1.0), vec3(1.0, 0.76, 0.72), dolap * smoothstep(-0.55, -0.90, nd.x) * smoothstep(0.90, 0.94, od.x));
+	L *= 1.0 - dolap * 0.72 * smoothstep(-0.55, -0.90, nd.x) * smoothstep(0.90, 0.94, od.x) * (1.0 - 0.45 * smoothstep(1.2, 1.9, yer));
+	L += dolap * vec3(0.0165, 0.0170, 0.0215) * smoothstep(0.5, 0.9, nd.z) * smoothstep(0.90, 0.94, od.x) * smoothstep(-0.9, -1.1, od.z) * o.r;      // ön yüz: odanın geri kalanından dönen soluk ışık (kapaklar simsiyah kalıyordu)
 	// sodyum ahşapta turuncuya, gölgesi koyu kırmızıya kaçıyordu: ışığın doygunluğu düşer, malzeme aynı kalır
 	float ilk = clamp((L.r - L.b) / max(L.r, 1e-4), 0.0, 1.0);
-	L = mix(L, dot(L, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.42, 0.98, 0.62), dolap * 0.50 * ilk);
+	L = mix(L, dot(L, vec3(0.2126, 0.7152, 0.0722)) * vec3(1.42, 0.96, 0.66), dolap * 0.55 * ilk);
 	// kapı duvarı pencereden uzağa ve yere doğru söner (afişle duvar baştan başa eşit parlaktı)
 	float sag = smoothstep(1.25, 1.70, od.z) * smoothstep(0.75, -1.80, od.x);
 	float kis = 1.0 - sag * (0.34 + 0.16 * smoothstep(1.30, 0.30, yer));
 	L *= kis * mix(1.0, o.r, temas);
 	// kumaş: telefonun gölgesinde yalnız saatin kırmızısı kalınca çarşafta kahverengi leke, sodyum vuran perdede patlamış pembe şerit görünüyordu
 	float kz = kumas * smoothstep(0.95, 0.70, dn.y) * smoothstep(-0.72, -0.82, dn.x - kutu_o.x + 0.20);
-	L.r = mix(L.r, min(L.r, max(L.g, L.b) * 0.80), kz * max(smoothstep(0.10, 0.03, L.r), smoothstep(-0.95, -1.15, od.z)));      // yalnız saatin sönük kızılı; yorgana vuran sokak lambası sıcak kalır
+	L = mix(L, vec3(0.72, 0.96, 1.30) * dot(L, vec3(0.15, 0.55, 0.30)) + vec3(0.004, 0.006, 0.010), kz * max(smoothstep(0.10, 0.03, L.r), smoothstep(-0.95, -1.15, od.z)));      // yalnız saatin sönük kızılı; yorgana vuran sokak lambası sıcak kalır
 	L *= 1.0 - 0.62 * kumas * smoothstep(0.90, 0.96, od.x) * smoothstep(1.0, 1.1, yer) * smoothstep(-0.5, -1.0, od.z);      // dolaptaki takımın yan yüzü pencereye bitişik: kolu tek başına parlıyordu
 	float lm = max(L.r, max(L.g, L.b));
 	L *= mix(1.0, 1.0 / (1.0 + max(lm - mix(0.40, 1.10, smoothstep(0.95, 0.80, yer)), 0.0) * mix(1.3, 0.45, smoothstep(0.95, 0.80, yer))), kumas);      // yalnız en parlak kıvrım yumuşar: lambanın dili yorganda parlak kalır
@@ -504,10 +514,10 @@ static func _yonlu(m: ShaderMaterial, pen: Vector3, yonlu: float, kenar: float, 
 	// sodyum tek renk ışıktır: altında boya kendi rengini yitirir, yalnız açıklığı kalır (yorganın mavi çizgisi griye, dolap kızıla kaçıyordu)
 	a = mix(a, vec3(dot(a, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.18, 0.98, 0.84), dolap * 0.42 * smoothstep(0.20, 0.03, max(L.r, max(L.g, L.b))));      // gece gözü: dolabın gölgedeki yüzü koyu kırmızı değil, koyu ceviz
 	float sod = clamp((L.r - L.b) / max(L.r, 1e-4), 0.0, 1.0);
-	vec3 ae = mix(a, vec3(dot(a, vec3(0.42, 0.46, 0.12))), 0.62 * sod * sod);
-	is_l = (1.0 - o.b) * (ae * L * mix(vec3(1.0), vec3(1.14, 0.90, 0.50), kumas * sod) + a * dolgu * mix(o.r, 1.0, 0.55 * per) * yo * mix(1.0, kis, 0.75))""")
+	vec3 ae = mix(a, vec3(dot(a, vec3(0.42, 0.46, 0.12))), (0.62 - 0.50 * dolap) * sod * sod);
+	is_l = (1.0 - o.b) * (ae * L * mix(vec3(1.0), vec3(1.14, 0.90, 0.50), kumas * sod) + a * dolgu * mix(o.r, 1.0, 0.55 * per) * yo * mix(1.0, kis, 0.75) * so)""")
 		# telefonun ışığı kumaşta yumuşak döner: kırışığın ters yüzü saatin kızılıyla kalıp çarşafta leke gibi okunuyordu
-		k = k.replace("float nl = max(dot(NORMAL, LIGHT), 0.0);", "float sar = 0.06 + 0.34 * kumas;\n	float nl = max((dot(NORMAL, LIGHT) + sar) / (1.0 + sar), 0.0) * (1.0 - 0.38 * kumas * smoothstep(0.22, 0.50, dot(al_l, vec3(0.333))));")
+		k = k.replace("float nl = max(dot(NORMAL, LIGHT), 0.0);", "float sar = 0.06 + 0.52 * kumas;\n	float nl = max((dot(NORMAL, LIGHT) + sar) / (1.0 + sar), 0.0) * (1.0 - 0.38 * kumas * smoothstep(0.22, 0.50, dot(al_l, vec3(0.333)))) * (1.0 - 0.36 * step(0.5, tavan)) * mix(1.0, 0.42, kumas * smoothstep(0.42, 1.05, length(lamba - dn)));      // telefondan uzaklaşan çarşaf karanlığa döner")
 		_yon.code = k
 		_yon_g = Shader.new()
 		_yon_g.code = k.replace("render_mode ", "render_mode shadows_disabled, ")
@@ -566,9 +576,9 @@ static func giydir(b: Bedroom) -> void:
 			(l as OmniLight3D).light_cull_mask = 0xFFFFFFFF ^ ODA_KATMAN
 	# Telefon ışığı: ekranın soğuk beyazı. Gücü bedroom.gd her karede yazar (0,12 / 0,15 / 0,45); burada rengin çarpanı ve sönümü
 	# ayarlanır: çalarken komodinin üstü, arkadaki duvar, saat, bardak, başlık ve yastığın yanı ışır, 1,35 m'de biter.
-	var tg := float(OS.get_environment("YTEL")) if OS.has_environment("YTEL") else 0.92
-	b.phone_light.light_color = Color(0.40 * tg, 0.68 * tg, 0.94 * tg)
-	b.phone_light.omni_range = 1.45
+	var tg := float(OS.get_environment("YTEL")) if OS.has_environment("YTEL") else 0.80
+	b.phone_light.light_color = Color(0.44 * tg, 0.67 * tg, 0.94 * tg)
+	b.phone_light.omni_range = 1.35
 	b.phone_light.omni_attenuation = 2.3
 	b.phone_light.light_specular = 0.22      # tahtadaki parıltı ekrandan parlak görünüyordu
 	b.phone_light.position = TELEFON_ISIK
@@ -685,7 +695,7 @@ static func giydir(b: Bedroom) -> void:
 	hm.set_shader_parameter("kutu_a", o + Vector3(-Bedroom.W / 2, 0.0, -Bedroom.D / 2 - 0.2))
 	hm.set_shader_parameter("kutu_b", o + Vector3(Bedroom.W / 2, Bedroom.H, Bedroom.D / 2))
 	hm.set_shader_parameter("ay_yon", Vector3(-0.42, -1.0, 1.45).normalized())
-	hm.set_shader_parameter("lamba_yer", DIREK)      # havada görünen sıcak ışın yatağa inen
+	hm.set_shader_parameter("lamba_yer", DIREK)      # havada görünen ışın yatağa inen
 	if OS.has_environment("YHUZME"):
 		var hv := OS.get_environment("YHUZME").split_floats("/")
 		hm.set_shader_parameter("ay_guc", hv[0])

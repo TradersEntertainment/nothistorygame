@@ -10,17 +10,17 @@ def izg(nx, nz): return [(j*(nx+1)+i, (j+1)*(nx+1)+i, (j+1)*(nx+1)+i+1, j*(nx+1)
 ET, DG = -.735, -.345          # etek ucu, düğme
 YS = (.02, -.05, -.17, -.345, -.55, -.74)
 def dis_x(y): return ar(y, YS[::-1], (.200, .196, .184, .196, .203, .190))
-def der(y): return ar(y, YS[::-1], (.070, .074, .080, .088, .060, .034))
+def der(y): return ar(y, YS[::-1], (.040, .044, .048, .056, .046, .030))      # içi boş: göğüs yassı
 def yuz(x, y):
     """gövdenin ön yüzü: göğüs dolgun, bel içeri, omuz askının üstünde yuvarlak"""
     q = min(1., abs(x)/dis_x(y)); z = .012+der(y)*(1-q**3.6)**.52 if q < 1 else .012
     return z
-def omuz(x): return .004-.050*(abs(x)/.200)**1.25       # omuz çizgisinin yüksekliği
+def omuz(x): return .006-.064*(abs(x)/.200)**1.15       # omuz çizgisinin yüksekliği
 def ruloi(y): return .062*max(0., (y-DG)/(-DG))**.92      # klapanın katlandığı çizgi (yakaya doğru açılır)
 def kat(s, x, y):
     """asılı ceketin çekmeleri: omuzdan eteğe inen uzun kat, düğmeden açılan yelpaze, etekte genişleyen dalga"""
     a = abs(x); h = 0.; e = yum(-.10, -.45, y)
-    for x0, ey, en, g in ((.150, .030, .020, .0085), (.098, -.018, .017, .0060), (.052, .012, .014, .0040)): q = (a-x0-ey*(y+.4)-.006*math.sin(y*9.+x0*40+s))/(en*(1+.5*e)); h += g*(.35+.65*e)*math.exp(-q*q)
+    for x0, ey, en, g in ((.150, .030, .020, .0085), (.098, -.018, .017, .0060), (.052, .012, .014, .0040)): q = (a-x0-ey*(y+.4)-.006*math.sin(y*9.+x0*40+s))/(en*(1+.5*e)); h += 1.35*g*(.25+.75*e)*math.exp(-q*q)
     dx, dy = a-.004, y-DG; r = math.hypot(dx, dy)
     for t0, g in ((.42, .0050), (.95, .0042), (-.50, .0050), (-1.05, .0036)): t = math.atan2(dy, dx)-t0; h += g*math.exp(-(t/.13)**2)*yum(.012, .05, r)*yum(.17, .07, r)
     return 1.75*h+.0026*g_(x*7+s*3., y*5., 1.7)+.0010*g_(x*19, y*13., 4.+s)
@@ -68,7 +68,7 @@ def kol(s, nu=24, nv=38):
     for j in range(nv+1):
         if j <= n0: f = (j/n0)**1.15*math.pi/2; c = 1-math.cos(f); k = max(.03, math.sin(f)); y = -.047-.085*c; t = 0.
         else: t = (j-n0)/(nv-n0); y = -.132-.468*t; k = 1.
-        cx = .198+.030*yum(0., .55, t)-.022*yum(.55, 1.05, t)+.006*k; cz = .0375+.012*yum(.1, .5, t)+.012*yum(.55, 1., t); W = (.0560-.0100*t)*k**.9; H = (.0315+.0050*yum(0., .4, t)-.0025*t)*(.45+.55*k if k < 1 else 1.)*min(1., k*3)
+        cx = .196+(.012 if s > 0 else .006)*yum(0., .55, t)-(.030 if s > 0 else .020)*yum(.50, 1.05, t)+.006*k; cz = .0375+.012*yum(.1, .5, t)+.012*yum(.55, 1., t); W = (.0530-.0090*t)*k**.9; H = (.0225+.0035*yum(0., .4, t)-.0030*t)*(.45+.55*k if k < 1 else 1.)*min(1., k*3)
         for i in range(nu+1):
             a = TAU*i/nu; co, si = math.cos(a), math.sin(a); x = cx+W*math.copysign(abs(co)**.86, co); z = cz+H*math.copysign(abs(si)**.80, si); h = 0.
             for t0, e, g in ((.28, .9, .0070), (.36, -.9, .0100), (.44, .8, .0110), (.52, -.7, .0085), (.60, .5, .0050), (.10, .8, .0045), (.84, -.6, .0050), (.91, .4, .0040)): d = (t-t0-e*.055*co-.012*math.sin(co*3+s))/.024; h += g*math.exp(-d*d)*(.35+.65*max(0., .35-co))
@@ -114,7 +114,7 @@ def m_kat(s, a, t):
 def m_nok(s, a, t):
     w, d = m_en(t), m_der(t); f = a*math.pi/2; b = 1-.05*math.exp(-((t-.44)/.035)**2); x = w*b*math.sin(f)**.92; z = .010+(d*b-.010)*max(0., math.cos(f))**.62; h = m_kat(s, a, t)*yum(0., .10, t)*(1-yum(.86, 1., a))
     ak = .050*yum(.20, .02, t)*0+.016*yum(.72, 1., t); x0 = ak*(1-a)**2      # etekte önler aralanır
-    return np.array((s*(x+x0+h*.35*math.sin(f)), -.008-MB*t-.020*a*yum(.9, 1., t)-.030*(1-math.cos(f*.9))*yum(.0, .12, t)*yum(.5, .1, t), z+h*max(.25, math.cos(f))+(.007 if s > 0 else 0.)*yum(.16, .03, a)))
+    return np.array((s*(x+x0+h*.35*math.sin(f)), -.008-MB*t-.020*a*yum(.9, 1., t)-.075*(1-math.cos(f*.9))*yum(.0, .12, t)*yum(.62, .1, t), z+h*max(.25, math.cos(f))+(.007 if s > 0 else 0.)*yum(.16, .03, a)))
 def m_on(s, nu=34, nv=52):
     V = [m_nok(s, i/nu, (j/nv)) for j in range(nv+1) for i in range(nu+1)]; L = [(s*(.004+i/nu*.30)+.7*s, -j/nv*MB, 0.) for j in range(nv+1) for i in range(nu+1)]
     return np.array(V), izg(nu, nv), np.array(L), nu, nv
@@ -129,4 +129,4 @@ def m_kapuson(s, nu=14, nv=30):
         for i in range(nu+1): a = TAU*i/nu; rr = r*(1+.16*math.sin(3*a+t*9+s)+.10*math.sin(t*21+a)); V.append((s*(cx+rr*1.25*math.cos(a)), cy+.010*math.sin(a)*(1-t), max(.008, cz+rr*.92*math.sin(a)))); L.append((s*(2.2+i/nu*.16), cy, 0.))
     return np.array(V), izg(nu, nv), np.array(L), nu, nv
 def m_kol(s):
-    V, F, L, nu, nv = kol(s, 24, 38); V = V.copy(); y = V[:, 1].copy(); d = np.clip((-y-.047)/.55, 0, 1); V[:, 0] = s*(np.abs(V[:, 0])*1.06-.076-.004*d-.034*(1-np.clip(d*2.6, 0, 1))**2+(.006 if s > 0 else 0)*d); V[:, 1] = y*1.05-.078+.012*np.clip(1-d*3, 0, 1); V[:, 2] = V[:, 2]*1.18+.022+.010*np.sin(d*2.4); return V, F, L, nu, nv
+    V, F, L, nu, nv = kol(s, 24, 38); V = V.copy(); y = V[:, 1].copy(); d = np.clip((-y-.047)/.55, 0, 1); V[:, 0] = s*(np.abs(V[:, 0])*.98-.066-(.022 if s > 0 else .034)*d-.040*(1-np.clip(d*2.2, 0, 1))**2+.010*np.sin(d*5.+(0 if s > 0 else 1.6))*d); V[:, 1] = y*(1.05 if s > 0 else 1.00)-.108+.010*np.clip(1-d*3, 0, 1); V[:, 2] = V[:, 2]*1.45+.030+(.022 if s > 0 else .010)*np.sin(d*2.6); return V, F, L, nu, nv
