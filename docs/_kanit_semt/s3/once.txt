@@ -1,0 +1,30 @@
+# S3 önce ölçüsü. Taban 2c4e03b5 (S3 dalının açılışı), 2026-12-23 16:00–17:05 UTC, bu makinede, Godot 4.4.1 başsız.
+# Koşu sırasında ağaçta S3'ün kendi ozel_*.gd ve profil_s3.gd dosyaları vardı; kanca birleşmediği için onları yükleyen kod yoktu.
+# PARSECHECK sayısı bu dosyaları da sayar.
+# Satırlar aracın kendi çıktısıdır. Ölçülemeyenler en altta, nedeniyle.
+
+PARSECHECK PASS scripts=412
+SURSOZLESME PASS kalem=13 kesim=8
+SUROYUN nokta=519 havada=0 gomuk=0 katida=0
+WALKTHRU OZET yol=7 tamam=7 takilma=0 dusme=0
+HALICSONDA OZET carp=661 karma=3854034809
+MARMARASONDA OZET carp=1837 karma=2250736444
+ESYATEST PASS
+ESYAAUDIT OZET kayit=36 uyanan=33 tekme=7 kosu=2 itme=0 patlama=22 destek=2 en_cok_uyanik=12 sorun=0 (dusme=0 havada=0 gomuk=0 tikama=0 sinir=0) siper=0 yasla=0
+CITYCHECK PASS
+WALKCHECK PASS
+FLIGHTCHECK PASS
+SUR23KARMA bolum=20 sur_mesh=225 sur_kose=439812 sur_karma=244157533 durgun_mesh=1565 durgun_kose=1423394
+SUR23RNG bolge=camp state=6402249392528948907 karma=3220986007 mm=10844
+SUR23RNG bolge=blachernae state=-7623380617570156364 karma=3268147120 mm=11269
+SUR23RNG bolge=byz_aya state=6402249392528948907 karma=2199243238 mm=11219
+SUR23RNG bolge=landwalls state=9042686814049240346 karma=2215833666 mm=11305
+CATIOLC BITTI (tests/_ist/cati_hareket: 1097 sn, SCRIPT ERROR 0; satırların tamamı cati_once.txt)
+
+# SCRIPT ERROR: yukarıdaki koşuların hepsinde 0; istisna sur23_rng: 65 adet, tek hata
+#   "Cannot call method 'get_tree' on a previously freed instance" (_at_zemine, kit.gd:305). Benim değişikliğimden ÖNCE de vardı.
+
+# Ölçülemeyen
+# IST3DCARP, IST3DYUZ, IST3DKAPSAM: bu dalda koşulamıyor, 'kit kurulmadı' (assets/ist3d/doku yok; S1 tabanında da aynı, s1/istek.md P6 maddesi).
+# tur15_karma bolum=8: 'T15KARMA bolum=8 horn=yok'. Bölüm 8 HornWorld kurmuyor, satır ölçü değildir; 2 ve 17o ile yeniden koşulacak.
+# cati_sehir --is=bot: ilk koşu kanca birleştirmesiyle aynı ana denk geldi, taban sayılmaz; bayraklar kapalı yeniden koşulacak. havada_denetim, birlik_denetim, VISAUDIT: ekranlı, henüz koşulmadı.

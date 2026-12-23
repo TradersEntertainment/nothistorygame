@@ -4,11 +4,13 @@ Biçim: dosya:satır · istenen fark · neden. İşaret: `bekliyor` / `uyguland�
 
 ## S1: dunya.gd, geo.gd, semt_* 
 1. `scripts/world/ist/dunya.gd:612 _karsi_kiyilar` · `"ev"` örneği `ozel_koy_veri.gd` köylerinin ve Üsküdar'ın alanında hiç üretilmesin (RNG çekilişi aynı kalsın, yalnız ekleme atlansın), semt açıkken · Bugün dışarıdan ölçek sıfırlanarak gizleniyor (`ozel_koy.gd kutu_ev_sil`, `kusak_maskele` yolu): çalışıyor ama boş örnek kalıyor. · bekliyor
-2. `scripts/world/ist/geo.gd:654 MAH_AD` · Mese'nin güneybatı kolu ve Altın Kapı için ad: `Mese güneybatı kolu` (R_MESE_G boyunca e < −2540, hattın 70 m'si) ve `Altın Kapı bostanları` (e −4900…−4300, n −1750…−1300), yalnız `--semt-yer` · İkisi bugün "Mese çarşısı": 1453'te tarla olan yer Kapalıçarşı sıklığında, kendi profili yok (`profil_s3.gd`'de satırları hazır). · bekliyor
-3. `semt_profil.gd al()` · `deniz suru dibi (X)` adında önce X'in satırı, onun üstüne `deniz suru dibi` satırının `esya`, `zemin`, `kisi`, `meydan` alanları gelsin · Marmara suru dibinde kara suruyla aynı gülle ve gabyon duruyor (`ayrinti_sokak.gd:24`). · bekliyor
+2. `scripts/world/ist/geo.gd:654 MAH_AD` · Mese'nin güneybatı kolu ve Altın Kapı için ad: `Mese güneybatı kolu` (R_MESE_G boyunca e < −2540, hattın 70 m'si) ve `Altın Kapı bostanları` (e −4900…−4300, n −1750…−1300), yalnız `--semt-yer` · İkisi bugün "Mese çarşısı": 1453'te tarla olan yer Kapalıçarşı sıklığında, kendi profili yok (`profil_s3.gd`'de satırları hazır). · uygulandı 68a49f1f9 (`_mese_ad`, `MAH_AD`; `--semt` ile, yer oynamadan)
+3. `semt_profil.gd al()` · `deniz suru dibi (X)` adında önce X'in satırı, onun üstüne `deniz suru dibi` satırının `esya`, `zemin`, `kisi`, `meydan` alanları gelsin · Marmara suru dibinde kara suruyla aynı gülle ve gabyon duruyor (`ayrinti_sokak.gd:24`). · uygulandı 68a49f1f9 (`semt_profil.gd` DENIZ_ALANLARI; satır `profil_s3.gd` P["deniz suru dibi"])
 4. `scripts/world/ist/geo.gd:621 KOYLER` · yalnız `--semt-yer`: Kandilli (6720, 7120) (bugünkü yeri denizde, hiç kurulmuyor), Haydarpaşa (3500, −1300) · Köyler `ozel_koy.gd` ile şimdiden bu yerlerde; bu satır yalnız zemin rengini ve ağaç seyrekliğini eşler. · bekliyor
-5. `dunya.gd` "Ufuk" ve "KizKulesi" düğümleri · `semt_kur.gizle("ufuk")`, `gizle("kiz_kulesi")` tanısın (`layers = 0`, çarpışma kalır). · bekliyor
-6. Profil alanı `meydan` ve `esya`: P15/P16 parçaları gelmeden adı bulunamayan küme sessizce atlansın (`SEMT EKSIK` yalnız `yer_*` parçasında). · bekliyor
+5. `dunya.gd` "Ufuk" ve "KizKulesi" düğümleri · `semt_kur.gizle("ufuk")`, `gizle("kiz_kulesi")` tanısın (`layers = 0`, çarpışma kalır). · bekliyor (bugünkü `gizle` yalnız `sehir.gd` öğelerini buluyor; o gelene dek `ozel_*` düğümü kendisi kapatıyor)
+6. Profil alanı `meydan` ve `esya`: P15/P16 parçaları gelmeden adı bulunamayan küme sessizce atlansın (`SEMT EKSIK` yalnız `yer_*` parçasında). · uygulandı 678f3dd5b
+
+7. `assets/ist3d/ortak/` · P4 evleri `ev_{9,13,44,50,55,56}_sira`, `ev_{22,31}_dukkan` (k0–k2) ve ev malzemesi `uzak_renk`/`uzak_nrk` kite alınsın · Yedi köy bu evlerle kurulu; gelene dek kanca `SEMT EKSIK <köy>/ev_…` deyip köyü hiç kurmuyor (`ozel_{kuzguncuk,beylerbeyi,ortakoy,arnavutkoy,kandilli,khalkedon,diplokionion}.gd`). P6'nın `assets/ist3d/doku`'suna bağlı. · bekliyor
 
 ## P6: (ana oturum iletir)
 (siluet çağrısı: ağ bitince satırı buraya yazılır)
