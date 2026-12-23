@@ -130,6 +130,38 @@ static func kur(f: Node3D, _bolge := "", bolum := "") -> void:
 	print(ozet)
 
 
+## Landmarks1453.build sorar: açık semtlerin eski dünya kayıtlarının "gizle" ettiği eser anahtarları (quay_venice, harbor_theodosius,
+## cistern …). O eserler Dressing'in birleşik ağındadır, sonradan kapatılamaz: kurulurken sessiz geçilir, katı kutuları kalır.
+static func anahtarlar(f: Node) -> Dictionary:
+	var o := {}
+	if not Bayrak.var_mi():
+		return o
+	var bolum := CityLife.chapter_of(f)
+	var sec := Kur.secilen(bolum, true)
+	for semt: String in sec:
+		for r: Dictionary in sec[semt]:
+			for g: String in r.get("gizle", []):
+				o[g] = true
+	for z: Dictionary in Kur.ozeller():
+		if z["dunya"] == "eski" and Bayrak.acik(z["semt"]) and Kur.bolum_uygun(z["bolum"], bolum) and (not z["arsa"] or Bayrak.arsa_acik()) \
+				and Kit.eksik(z["semt"], z["parca"]) == "":
+			for g: String in z["gizle"]:
+				o[g] = true
+	return o
+
+
+## Eski dünyanın uzak silueti (yedi tepe): S3'ün betiği varsa ve "Ufuk" semti açıksa o. Sözleşme:
+##   static func tepe(k: MeshKit, no: int, dip: Vector3, r: float, H: float, free: Callable) -> void
+## k: bütün siluetin birleşik ağı (tek çizim; k.box, k.gable, k.dome, k.cyl), no: tepe sırası (Landmarks1453.SK_HILLS), dip: tepenin
+## dibi, r: yarıçap, H: yükseklik. free(x, z, pay) false dönen noktaya bir şey konmaz (bölümün kendi alanı).
+const TEPE := "res://scripts/world/ist/semt/ufuk_tepe.gd"
+
+static func tepe_betigi() -> GDScript:
+	if not Bayrak.acik("Ufuk") or not ResourceLoader.exists(TEPE):
+		return null
+	return load(TEPE) as GDScript
+
+
 ## Bölümün kendi oynanış alanına (keep) kayıt konmaz; "bolge" yazılı kayıt bilerek oradadır
 static func _alanda(f: Node3D, xf: Transform3D) -> bool:
 	for k: Rect2 in (f.get("keep") if f.get("keep") != null else []):
@@ -141,6 +173,8 @@ static func _alanda(f: Node3D, xf: Transform3D) -> bool:
 ## Eski dünyada eser IstSehir öğesiyse onun kaydından, değilse düğüm adından kapatılır
 static func _gizle(f: Node3D, id: String) -> void:
 	Kur.gizli[id] = true
+	if Landmarks1453.DATA.any(func(e: Array) -> bool: return String(e[0]) == id):
+		return                                           # Landmarks1453.build zaten sessiz geçti (anahtarlar)
 	if IstSehir.active != null and is_instance_valid(IstSehir.active) and f.is_ancestor_of(IstSehir.active):
 		for it: Dictionary in IstSehir.active.items:
 			if String(it["id"]) == id:

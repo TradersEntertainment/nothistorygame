@@ -16,6 +16,7 @@ extends Node3D
 const DIR := "res://scripts/world/ist/"
 const SemtKur := preload("res://scripts/world/ist/semt/semt_kur.gd")
 const SemtTon := preload("res://scripts/world/ist/semt/semt_ton.gd")
+const SemtKademe := preload("res://scripts/world/ist/semt/semt_kademe.gd")
 const ESER := preload("res://scripts/world/ist/sehir_eser.gd")
 const SURDOKU := preload("res://scripts/world/ist/sur_doku.gd")
 const SURKULE := preload("res://scripts/world/ist/sur_kule.gd")
@@ -135,6 +136,7 @@ var field: Node3D
 var keep: Array = []
 var items: Array = []                    # {id, script, pos, yaw, k, r, have: [Node3D x3], want, data}
 var _queue: Array = []
+var _ortalar: Array = []                 # 144 m orta hücreler (semt_kademe.gd)
 var _cells0: Array = []                  # ev hücreleri: {c: Vector3, mm: [MultiMeshInstance3D], col: StaticBody3D, list: []}
 var _last_cam := Vector3.INF
 var _t := 0.0
@@ -769,6 +771,9 @@ func _process(delta: float) -> void:
 				break
 		elif job[0] == "cellcol":
 			_cell_col(job[1])
+		elif job[0] == "orta":
+			if SemtKademe.kur_bir(self, job[1]):
+				_queue.push_front(job)
 
 
 func _plan(cp: Vector3) -> void:
@@ -818,6 +823,7 @@ func _plan(cp: Vector3) -> void:
 			jobs.append([d - 1000.0, ["cellcol", c]])
 		elif d > 210.0 and c["up"]:
 			_cell_down(c)
+	SemtKademe.plan(self, cp, jobs)
 	jobs.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	for j: Array in jobs:
 		_queue.append(j[1])
@@ -1036,6 +1042,7 @@ func _cell_up(c: Dictionary, bol := false) -> void:
 			var mm := _mm(_mesh_for(key, 0), c["groups"][key])
 			mm.visibility_range_end = NEAR
 			c["mm"].append(mm)
+	SemtKademe.yakin(c)
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
 	_hucre_say("ev_gorsel", ms)
 	if v2 and bol:
@@ -1044,6 +1051,21 @@ func _cell_up(c: Dictionary, bol := false) -> void:
 	else:
 		LoadingScreen.nabiz("sehir_hucre_carp")
 		_cell_col(c)
+
+
+## Hücrenin 48 m'lik orta katmanı (lod 1; semt_kademe.gd bağlar)
+func _orta_dugum(c: Dictionary) -> Array:
+	var dg: Array = []
+	for key: String in c["groups"]:
+		if _mergeable(key) or IstEvModel.model_mi(key):
+			continue
+		var m1 := _mesh_for(key, 1)
+		if m1 != null:
+			dg.append(_mm(m1, c["groups"][key]))
+	var mi := _merge_groups(c["groups"], 1, c["c"])
+	if mi:
+		dg.push_front(mi)
+	return dg
 
 
 ## Hücrenin ev/kaide/taş çarpışması: gövde şekiller eklendikten SONRA ağaca bağlanır (ağaçtaki gövdeye her şekil
@@ -1089,6 +1111,7 @@ func _cell_down(c: Dictionary) -> void:
 	if not c["up"]:
 		return
 	c["up"] = false
+	SemtKademe.yakin_in(c)
 	for mm: Node in c["mm"]:
 		mm.queue_free()
 	c["mm"] = []
@@ -1472,6 +1495,22 @@ static func _hh(x: float, z: float) -> float:
 	return IstGeo.h(x, z) if v2 else World1453.surface_h(x, z)
 
 
+## enabled ve v2 oturum boyunca açık kalıyordu: aynı eski dünya bölümü, önce v2'li bölüm oynandıysa başka evlerle (ve başka
+## çarpışmayla) kuruluyordu. Onları v2 şehri açar, o ağaçtan çıkınca kapanır: her bölüm tek başına açıldığı gibi kurulur (kanca-1b-8).
+var _v2_benim := false
+
+func _enter_tree() -> void:
+	if _v2_benim:
+		v2 = true
+		enabled = true
+
+
+func _exit_tree() -> void:
+	if _v2_benim and active == self:
+		v2 = false
+		enabled = false
+
+
 ## Yeni dünyaya bağlar (IstDunya.build çağırır). dunya: dünyanın kökü (yerel = dünya koordinatı).
 static func attach_v2(dunya: Node3D, gece_ := false) -> void:
 	v2 = true
@@ -1479,6 +1518,7 @@ static func attach_v2(dunya: Node3D, gece_ := false) -> void:
 	var s := IstSehir.new()
 	s.name = "IstSehir"
 	s.gece = gece_
+	s._v2_benim = true
 	dunya.add_child(s)
 	active = s
 	# G24: G-model bayrağı (GMODEL=0 / --gmodel=0) yerleştirmeden önce okunur
@@ -1496,22 +1536,6 @@ static func attach_v2(dunya: Node3D, gece_ := false) -> void:
 	LoadingScreen.nabiz("basamak_ag")
 	var t2 := Time.get_ticks_msec()
 	s._sehir_dokusu_v2()
-## enabled ve v2 oturum boyunca açık kalıyordu: aynı eski dünya bölümü, önce v2'li bölüm oynandıysa başka evlerle (ve başka
-## çarpışmayla) kuruluyordu. Onları v2 şehri açar, o ağaçtan çıkınca kapanır: her bölüm tek başına açıldığı gibi kurulur (kanca-1b-8).
-var _v2_benim := false
-
-func _enter_tree() -> void:
-	if _v2_benim:
-		v2 = true
-		enabled = true
-
-
-func _exit_tree() -> void:
-	if _v2_benim and active == self:
-		v2 = false
-		enabled = false
-
-
 	LoadingScreen.nabiz("sehir_dokusu_v2")
 	var t3 := Time.get_ticks_msec()
 	s._on_pisir()
@@ -1519,7 +1543,6 @@ func _exit_tree() -> void:
 	var t4 := Time.get_ticks_msec()
 	print("ISTONPISIR ms=%d adet=%d kursun=%d" % [t4 - t3, s.stats.get("on_pisir_n", 0), s.stats.get("kursun_n", 0)])
 	print(GModel.ozet(int(s.stats.get("gm_eslenen", 0))) + " kimlik=" + ",".join(s.stats.get("gm_ids", [])))
-	s._v2_benim = true
 	t3 = t4
 	SemtKur.kur(s, CityLife.chapter_of(dunya))          # SEMT kancası: bayraklar kapalıyken hiçbir şey kurmaz
 	s._parcalar_bagla(dunya, gece_)
@@ -3811,6 +3834,7 @@ static func _box_st(st: SurfaceTool, base: Vector3, bas: Basis, sz: Vector3, col
 
 ## v2 katmanları: uzak (lod 2) hücre başına TEK ağ (bütün ev örnekleri birleşik), orta MultiMesh, yakın akışla
 func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
+	var ton := SemtTon.acik()
 	IstEvModel.hazirla(g1, _isik)            # G29: ev3 model eşlemesi (ya hep ya hiç) + gece pencere levhaları modele
 	for ck: Vector2i in g2:
 		LoadingScreen.nabiz("sehir_3481")
@@ -3830,10 +3854,10 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 				mat = m2.surface_get_material(0)
 			for xf: Transform3D in g2[ck][key]:
 				var lx := Transform3D(xf.basis, xf.origin - cen)
+				var mt := SemtTon.ag(m2, xf.origin) if ton and key != "kaide" else m2
 				for si in m2.get_surface_count():
 					st.append_from(mt, si, lx)
 				any = true
-	var ton := SemtTon.acik()
 		if not any:
 			continue
 		var mi := MeshInstance3D.new()
@@ -3845,15 +3869,16 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("no_walk", true)
 		add_child(mi)
+	var ust := {}
 	for ck: Vector2i in g1:
 		LoadingScreen.nabiz("sehir_3513")
 		# Evler ve kaideler: hücre başına tek ağ (malzeme başına bir yüzey); ağaçlar MultiMesh
 		var cen := Vector3((ck.x + 0.5) * CELL1, 0, (ck.y + 0.5) * CELL1)
+		var dg: Array = []
 		for key: String in g1[ck]:
 			LoadingScreen.nabiz("sehir_3517")
 			if _mergeable(key) or IstEvModel.model_mi(key):
 				continue
-				var mt := SemtTon.ag(m2, xf.origin) if ton and key != "kaide" else m2
 			var m1 := _mesh_for(key, 1)
 			if m1 == null:
 				continue
@@ -3861,17 +3886,25 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 			mm.visibility_range_begin = NEAR
 			mm.visibility_range_end = MID * 0.5
 			_cizgisiz(mm)
+			dg.append(mm)
 		var mi := _merge_groups(g1[ck], 1, cen)
 		if mi:
 			_cizgisiz(mi)
 			mi.visibility_range_begin = NEAR
 			mi.visibility_range_end = MID
+			dg.push_front(mi)
+		ust[ck] = SemtKademe.kayit(self, dg)
 	IstEvModel.katmanlar(self, g1, MID)      # G29: model evler (64 m hücre MultiMesh, 0–200 m) + prosedürel orta (200 m–MID)
 	for ck: Vector2i in g0:
 		LoadingScreen.nabiz("sehir_3533")
 		var cx := (ck.x + 0.5) * CELL0
 		var cz := (ck.y + 0.5) * CELL0
-		_cells0.append({"c": Vector3(cx, _hh(cx, cz), cz), "groups": g0[ck], "mm": [], "col": null, "up": false})
+		var c0 := {"c": Vector3(cx, _hh(cx, cz), cz), "groups": g0[ck], "mm": [], "col": null, "up": false}
+		_cells0.append(c0)
+		var rec: Dictionary = ust.get(Vector2i(floori(ck.x / 3.0), floori(ck.y / 3.0)), {})          # CELL1 = 3 × CELL0
+		if not rec.is_empty():
+			c0["ust"] = rec
+			(rec["h"] as Array).append(c0)
 
 
 static func _mergeable(key: String) -> bool:
@@ -3881,6 +3914,7 @@ static func _mergeable(key: String) -> bool:
 ## Grupların (ev, kaide, taş) örneklerini tek ağa toplar: malzeme başına bir yüzey. cen: ağın dünya konumu.
 func _merge_groups(groups: Dictionary, lod: int, cen: Vector3) -> MeshInstance3D:
 	var by_mat := {}
+	var ton := v2 and SemtTon.acik()
 	for key: String in groups:
 		LoadingScreen.nabiz("sehir_3547")
 		if not _mergeable(key):
@@ -3913,7 +3947,6 @@ func _merge_groups(groups: Dictionary, lod: int, cen: Vector3) -> MeshInstance3D
 	mi.set_meta("no_walk", true)
 	add_child(mi)
 	return mi
-	var ton := v2 and SemtTon.acik()
 
 
 static var _mkeys := {}

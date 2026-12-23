@@ -23,6 +23,7 @@ const DARK := Color("2a2228")
 const WOOD := Color("6a4a2c")
 const PORPHYRY := Color("7a3040")
 
+const SemtEski := preload("res://scripts/world/ist/semt/semt_eski.gd")
 ## [anahtar, LANDMARKS anahtarı, taban yarıçapı, kurulu mu (başka yerde), gözcü noktası yüksekliği (yoksa 0)]
 const DATA := [
 	["ayasofya", "ayasofya", 42.0, true, 24.6],          # gözcü: yerdeki Ayasofya'nın kubbesi (World1453.AYA_DOME_TOP)
@@ -117,6 +118,7 @@ static func footprints() -> Array:
 static func build(parent: Node3D, free: Callable, region := "") -> Array[String]:
 	var d := Dressing.new(1453)
 	d.chunk = 240.0
+	var semt := SemtEski.anahtarlar(parent)     # semt parçasının yerini aldığı eserler: çizilmez, çarpışması ve rastgele sırası kalır
 	var built: Array[String] = []
 	for e: Dictionary in all():
 		var key: String = e["key"]
@@ -138,6 +140,8 @@ static func build(parent: Node3D, free: Callable, region := "") -> Array[String]
 		if not free.call(p.x, p.z, minf(float(e["r"]), 40.0)):
 			continue
 		var ok := not existing
+		var dn := d._nodes.size()
+		d._sessiz = semt.has(key)
 		match key:
 			"aya_irini":
 				_aya_irini(d, p)
@@ -173,6 +177,9 @@ static func build(parent: Node3D, free: Callable, region := "") -> Array[String]
 				_quay(d, p, "genoa")
 			"blachernae_palace":
 				_blachernae_palace(d, p)
+		if d._sessiz:
+			d._sessiz = false
+			d._nodes.resize(dn)
 		if ok:
 			built.append(key)
 	_furnish(d, free)
@@ -910,7 +917,9 @@ static func skyline(parent: Node3D, free: Callable, region: String, keep: Array 
 	var S := Vector3(1.03, 1.02, 1.03)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7071453
-	# Yedi tepe: alçak kubbe (sıcak toprak rengi) ve üstünde kat kat kiremit çatılı evler
+	# Yedi tepe: alçak kubbe (sıcak toprak rengi) ve üstünde kat kat kiremit çatılı evler. Semt açıkken S3'ün siluet betiği aynı
+	# birleşik ağa kendi tepesini yazar (tek çizim ve free/keep süzgeci aynı kalır; sözleşme: semt/semt_eski.gd TEPE)
+	var tepe: GDScript = SemtEski.tepe_betigi()
 	for hl: Array in SK_HILLS:
 		var hc := Vector3(hl[0], 0, hl[1])
 		if not free.call(hc.x, hc.z, 40.0) or _sk_never(hc, keep):
@@ -919,6 +928,10 @@ static func skyline(parent: Node3D, free: Callable, region: String, keep: Array 
 		var H: float = hl[3]
 		var by := World1453.surface_h(hc.x, hc.z) - 3.0
 		var i0 := k.v.size()
+		if tepe != null:
+			tepe.tepe(k, SK_HILLS.find(hl), Vector3(hc.x, by, hc.z), r, H, free)
+			_sk_mark(k, st, i0, Vector3(hc.x, by, hc.z), -1.0)
+			continue
 		k.dome(Transform3D(Basis(), Vector3(hc.x, by, hc.z)), r, SK_HILL, (H + 3.0) / r, 14, 4)
 		for q in 70:
 			var a := rng.randf() * TAU
