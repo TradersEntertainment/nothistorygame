@@ -5,6 +5,8 @@ const MM := preload("res://scripts/level/mekan_model.gd")
 const SM := preload("res://scripts/level/sokak_model.gd")
 const ODA_KATMAN := 1 << 18      # odanın pişmiş ışığı: ay lambası yalnız oyuncunun eline vurur
 const SOKAK_Y := -4.72           # ikinci kat
+const TELEFON_ISIK := Vector3(-0.45, 0.645, -1.42)      # telefon ekranının 9,5 cm üstü
+const LAMBA := Vector3(-1.10, 1.05, -4.60)      # odaya vuran sokak lambası (isik.py ile aynı)
 
 const CAM := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
@@ -63,7 +65,7 @@ void fragment() {
 	p += 0.35 * vec2(g(p * 1.7 + 5.0), g(p * 1.7 + 11.0));
 	float b = g(p) * 0.50 + g(p * 2.2 + 3.7) * 0.27 + g(p * 4.6 + 9.1) * 0.15 + g(p * 9.7 + 1.3) * 0.08;
 	float bulut = smoothstep(0.36, 0.62, b);
-	float ay = max(dot(d, normalize(vec3(0.54, 1.0, -1.42))), 0.0);
+	float ay = max(dot(d, normalize(vec3(0.42, 1.0, -1.45))), 0.0);
 	vec3 c = mix(vec3(0.230, 0.170, 0.165), vec3(0.082, 0.120, 0.205), smoothstep(-0.02, 0.45, d.y));
 	// bulutun ay gören kenarı ışır, ortası gölgede kalır
 	float kenar = bulut * (1.0 - smoothstep(0.50, 0.80, b));
@@ -107,6 +109,88 @@ void fragment() {
 	float koyu = mix(0.05 + 0.50 * pow(1.0 - nv, 2.5), 0.10 + 0.40 * pow(1.0 - nv, 1.8), su);
 	ALBEDO = s + ic * su * (FRONT_FACING ? 1.0 : 0.0);
 	ALPHA = FRONT_FACING ? koyu : koyu * 0.45;
+}
+"""
+
+
+## Pencereden giren iki ışın (ay ve sokak lambası): havadaki ince toz ışığı görünür kılar. Her cam gözünün ışını dışbükey bir cisimdir; bakış
+## ışınının içinde kaldığı uzunluk düzlem kesişimiyle bulunur (örnekleme yok, kum yok). Önündeki eşya derinlik dokusundan keser.
+const HUZME := """shader_type spatial;
+render_mode unshaded, blend_add, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
+uniform sampler2D derinlik : hint_depth_texture, filter_nearest, repeat_disable;
+uniform vec3 oda;                    // odanın dünya yeri
+uniform vec3 kutu_a;
+uniform vec3 kutu_b;
+uniform vec3 ay_yon;                 // ışığın gittiği yön
+uniform vec3 lamba_yer;              // oda yereli
+uniform vec3 ay_renk = vec3(0.50, 0.68, 1.10);
+uniform vec3 lamba_renk = vec3(1.0, 0.42, 0.08);
+uniform float ay_guc = 0.85;
+uniform float lamba_guc = 0.05;
+uniform float zw = -1.90;            // cam düzlemi
+varying vec3 dn;
+void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float gur(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+void kes(float a, float b, inout vec2 t) {      // a + b*t >= 0
+	if (abs(b) < 1e-6) { if (a < 0.0) { t.y = t.x - 1.0; } return; }
+	float q = -a / b;
+	if (b > 0.0) { t.x = max(t.x, q); } else { t.y = min(t.y, q); }
+}
+// q.xy = p.xy - s*(p.z - zw)
+vec2 ay_dilim(vec3 o, vec3 v, float tm, vec4 r) {
+	vec2 s = ay_yon.xy / ay_yon.z;
+	vec2 a = o.xy - s * (o.z - zw);
+	vec2 b = v.xy - s * v.z;
+	vec2 t = vec2(0.0, tm);
+	kes(a.x - r.x, b.x, t); kes(r.z - a.x, -b.x, t); kes(a.y - r.y, b.y, t); kes(r.w - a.y, -b.y, t); kes(o.z - zw, v.z, t);
+	return t;
+}
+vec2 lamba_dilim(vec3 o, vec3 v, float tm, vec4 r) {
+	vec3 p = o - lamba_yer;
+	vec4 e = (r - lamba_yer.xyxy) / (zw - lamba_yer.z);
+	vec2 t = vec2(0.0, tm);
+	kes(p.x - e.x * p.z, v.x - e.x * v.z, t); kes(e.z * p.z - p.x, e.z * v.z - v.x, t);
+	kes(p.y - e.y * p.z, v.y - e.y * v.z, t); kes(e.w * p.z - p.y, e.w * v.z - v.y, t); kes(o.z - zw, v.z, t);
+	return t;
+}
+void fragment() {
+	vec3 g = INV_VIEW_MATRIX[3].xyz;
+	vec3 v = normalize(dn - g);
+	vec4 d = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, texture(derinlik, SCREEN_UV).x) * 2.0 - 1.0, 1.0);
+	float tm = length(d.xyz / d.w);
+	vec3 u = max((kutu_a - g) / v, (kutu_b - g) / v);
+	tm = min(tm, min(min(u.x, u.y), u.z));
+	vec3 o = g - oda;
+	float ay = 0.0;
+	float lm = 0.0;
+	// iki cam gözü (soldaki sabit, sağdaki açık kanadın boşluğu); beş iç içe dikdörtgen kenarı yumuşatır
+	for (int i = 0; i < 2; i++) {
+		vec4 r = i == 0 ? vec4(-0.135, 1.075, 0.265, 1.925) : vec4(0.335, 1.075, 0.735, 1.925);
+		for (int k = 0; k < 5; k++) {
+			vec4 q = r + vec4(1.0, 1.0, -1.0, -1.0) * (float(k) * 0.040 - 0.060);
+			vec2 t = ay_dilim(o, v, tm, vec4(q.x, max(q.y, 1.19 + float(k) * 0.03), q.zw));      // altını denizlik keser
+			float m = 0.5 * (t.x + t.y);
+			vec3 p = o + v * m;
+			ay += max(t.y - t.x, 0.0) * exp(-0.55 * length(p - vec3(0.3, 1.5, zw))) * (0.72 + 0.56 * gur(p * 2.6 + vec3(TIME * 0.05, -TIME * 0.03, TIME * 0.02)));
+			t = lamba_dilim(o, v, tm, q);
+			m = 0.5 * (t.x + t.y);
+			p = o + v * m;
+			float u2 = length(p - lamba_yer) / length(vec3(0.3, 1.5, zw) - lamba_yer);
+			lm += max(t.y - t.x, 0.0) / (u2 * u2) * (0.72 + 0.56 * gur(p * 2.6 + vec3(-TIME * 0.04, TIME * 0.03, 7.0)));
+		}
+	}
+	// toz ışığı ileri saçar: ışığa doğru bakınca ışın belirginleşir
+	float ca = dot(v, -normalize(ay_yon));
+	vec3 c = ay_renk * (1.0 - exp(-ay / 5.0 * ay_guc * (0.22 + 1.25 * smoothstep(-0.1, 0.9, ca))));
+	c += lamba_renk * (1.0 - exp(-lm / 5.0 * lamba_guc));
+	ALBEDO = max(c + (h3(vec3(FRAGCOORD.xy, 1.0)) - 0.5) / 512.0, vec3(0.0));      // koyu geçişte bant kalmasın
 }
 """
 
@@ -193,24 +277,23 @@ static func giydir(b: Bedroom) -> void:
 		if n is MeshInstance3D or n is Label3D or n is CPUParticles3D:
 			(n as Node3D).visible = false
 	_ortam(b)
-	var isik := float(OS.get_environment("YISIK")) if OS.has_environment("YISIK") else 8.5
-	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 0.30
+	var isik := float(OS.get_environment("YISIK")) if OS.has_environment("YISIK") else 12.0
+	var dolgu := float(OS.get_environment("YDOLGU")) if OS.has_environment("YDOLGU") else 0.55
 	var o := b.global_position
 	var sec := {"isik_guc": isik, "dolgu": Vector3(0.052, 0.070, 0.122) * dolgu, "yansi": load(MM.KOK + "yatak/yansima.exr") if ResourceLoader.exists(MM.KOK + "yatak/yansima.exr") else null, "yansi_guc": isik,
 		"kutu_a": o + Vector3(-Bedroom.W / 2, 0, -Bedroom.D / 2), "kutu_b": o + Vector3(Bedroom.W / 2, Bedroom.H, Bedroom.D / 2), "kutu_o": o + Vector3(0.2, 1.3, 0.1),
-		# Bu odada gölgeli ana lamba yok; ayar boş kalınca dünya başlangıcına hizalı noktada telefon ışığı ana lamba sanılıp perdede koyu bir benek
-		# bırakıyordu. Yön, telefonun ışığının 1,35 m içinde hiçbir yüze değmediği yana (yukarının tersi) çekildi
-		"lamba": o + Vector3(3.0e4, -1.0e5, 0.0)}
+		# Odanın tek gölgeli lambası telefon: saat, kitap ve bardak duvara, yatağa gölge düşürür (mekan_model.gd gölgeli lambayı doğru toplasın diye yeri verilir)
+		"lamba": o + TELEFON_ISIK}
 	for ad: String in ["zemin", "oda", "mob", "ortu", "esya"]:
 		var mi := MeshInstance3D.new()
 		mi.name = "Y_" + ad
 		mi.mesh = MM.ag("yatak", ad)
 		# Mat boya ve kumaş panoramayı ancak belli belirsiz taşır: duvarda kaynağı görünmeyen parıltı, ceketin eteğinde beyaz pus kalıyordu
 		var sk := sec.duplicate()
-		sk["yansi_guc"] = isik * float({"oda": 0.35, "ortu": 0.45, "mob": 0.75}.get(ad, 1.0))
+		sk["yansi_guc"] = isik * float({"oda": 0.30, "ortu": 0.35, "mob": 0.38, "zemin": 0.40}.get(ad, 0.9))
 		mi.material_override = MM.ic_malzeme("yatak", ad, sk)
 		mi.layers = ODA_KATMAN
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if ad in ["mob", "esya"] else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		b.add_child(mi)
 	var ism := MM.ag("yatak", "isikli")
 	if ism:
@@ -230,11 +313,17 @@ static func giydir(b: Bedroom) -> void:
 			(l as OmniLight3D).light_cull_mask = 0xFFFFFFFF ^ ODA_KATMAN
 	# Telefon ışığı: ekranın soğuk beyazı. Gücü bedroom.gd her karede yazar (0,12 / 0,15 / 0,45); burada rengin çarpanı ve sönümü
 	# ayarlanır: çalarken komodinin üstü, arkadaki duvar, saat, bardak, başlık ve yastığın yanı ışır, 1,35 m'de biter.
-	b.phone_light.light_color = Color(0.66, 0.82, 0.98)
+	b.phone_light.light_color = Color(0.42, 0.62, 0.88)
 	b.phone_light.omni_range = 1.35
-	b.phone_light.omni_attenuation = 1.55
+	b.phone_light.omni_attenuation = 1.9
 	b.phone_light.light_specular = 0.22      # tahtadaki parıltı ekrandan parlak görünüyordu
-	b.phone_light.position = Bedroom.PHONE + Vector3(0.0, 0.095, 0.0)
+	b.phone_light.position = TELEFON_ISIK
+	b.phone_light.shadow_enabled = true
+	b.phone_light.omni_shadow_mode = OmniLight3D.SHADOW_CUBE
+	b.phone_light.shadow_bias = 0.02
+	b.phone_light.shadow_normal_bias = 0.6
+	b.phone_light.shadow_blur = 3.0
+	b.phone_light.shadow_opacity = 0.62      # ekran küçük bir yüzey: gölgesi yarı saydam, zifiri değil
 	# Telefon: gövde model, ekran gelen arama. PHONE komodinin 5 cm üstünde kalıyordu; görüntü tahtaya oturur (sabit ve oyun aynı)
 	var t := MeshInstance3D.new()
 	t.mesh = MM.ag("yatak", "telefon")
@@ -298,6 +387,30 @@ static func giydir(b: Bedroom) -> void:
 	yz.layers = ODA_KATMAN
 	yz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	b.add_child(yz)
+	# Işınlar
+	var hz := MeshInstance3D.new()
+	hz.name = "Y_huzme"
+	var hb := BoxMesh.new()
+	hb.size = Vector3(Bedroom.W, Bedroom.H, Bedroom.D + 0.2)
+	hz.mesh = hb
+	hz.position = Vector3(0.0, Bedroom.H / 2.0, -0.1)
+	var hm := ShaderMaterial.new()
+	hm.shader = Shader.new()
+	hm.shader.code = HUZME
+	hm.render_priority = 20
+	hm.set_shader_parameter("oda", o)
+	hm.set_shader_parameter("kutu_a", o + Vector3(-Bedroom.W / 2, 0.0, -Bedroom.D / 2 - 0.2))
+	hm.set_shader_parameter("kutu_b", o + Vector3(Bedroom.W / 2, Bedroom.H, Bedroom.D / 2))
+	hm.set_shader_parameter("ay_yon", Vector3(-0.42, -1.0, 1.45).normalized())
+	hm.set_shader_parameter("lamba_yer", LAMBA)
+	if OS.has_environment("YHUZME"):
+		var hv := OS.get_environment("YHUZME").split_floats("/")
+		hm.set_shader_parameter("ay_guc", hv[0])
+		hm.set_shader_parameter("lamba_guc", hv[1])
+	hz.material_override = hm
+	hz.layers = ODA_KATMAN
+	hz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.add_child(hz)
 	# Cam: yağmur damlaları
 	var c := MeshInstance3D.new()
 	c.mesh = MM.ag("yatak", "camlar")
@@ -311,7 +424,7 @@ static func giydir(b: Bedroom) -> void:
 	var dis := Node3D.new()
 	dis.position = Vector3(0.3, SOKAK_Y, -19.5)
 	b.add_child(dis)
-	var s := SM.kur(dis, {"x": 26.0, "z": 16.4, "kepenk": true, "ek_lamba": [Vector3(-1.2, 5.07, 15.1)]})
+	var s := SM.kur(dis, {"x": 26.0, "z": 16.4, "kepenk": true, "ek_lamba": [LAMBA - dis.position]})
 	_gece(s)
 	var gk := MeshInstance3D.new()
 	gk.name = "Y_gok"
@@ -350,6 +463,10 @@ static func _gece(s: Node3D) -> void:
 		var ab := ag.get_aabb()
 		var c := ab.position + ab.size * Vector3(0.5, 0.0, 0.5)
 		ag.transform = ag.transform * Transform3D(Basis.from_scale(Vector3.ONE * 0.8), c * 0.2 + Vector3(0, 0, -0.6))
+	# Odaya vuran lambanın başı pencere hizasında: direği boyuna uzar (ortak model 5,07 m)
+	for lb: MeshInstance3D in s.find_children("S_lamba", "MeshInstance3D", true, false):
+		if absf(lb.position.x - (LAMBA.x - 0.3)) < 0.05:
+			lb.scale.y = (LAMBA.y - SOKAK_Y) / 5.07
 	for l: OmniLight3D in s.find_children("*", "OmniLight3D", true, false):
 		l.light_color = Color(1.0, 0.58, 0.20)
 		l.light_energy *= 0.50

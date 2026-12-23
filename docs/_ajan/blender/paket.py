@@ -157,7 +157,7 @@ def exr(k, h, bit=0, carp=None, kutup_=False):
         bpy.data.images.remove(i)
 
 
-def tavan(k, ad, diz=0.50):
+def tavan(k, ad, diz=0.65):
     """ışığa çok yakın yüzler (pencere çerçevesi, denizlik) patlamasın: üç yönün en parlağı diz'in üstünde yumuşak doyar (en çok 2,2 x diz); üç yöne aynı çarpan, renk ve kabartma bozulmaz"""
     import bpy
     m = None

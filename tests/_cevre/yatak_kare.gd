@@ -29,7 +29,7 @@ func _ready() -> void:
 		"4_ayakta": [st, b.world(Bedroom.SLIPPER_REST), 75.0, 0],
 		"5_kapi": [st, b.world(Bedroom.DOOR) + Vector3(0, 1.2, -0.2), 75.0, 0],
 		"6_masa": [b.world(Vector3(0.2, 1.62, 0.1)), b.world(Vector3(1.7, 0.9, -0.5)), 75.0, 0],
-		"7_yatak": [b.world(Vector3(0.6, 1.62, 1.35)), b.world(Vector3(-1.2, 0.6, -0.9)), 75.0, 0],      # sandalyenin önünden: ceket kadrajı kapatmasın
+		"7_yatak": [b.world(Vector3(0.3, 1.62, 1.52)), b.world(Vector3(-1.2, 0.6, -0.9)), 75.0, 0],      # sandalyenin önünden: ceket kadrajı kapatmasın
 		"8_disari": [b.world(Vector3(0.3, 1.6, -1.15)), b.world(Vector3(0.0, -0.3, -9.0)), 75.0, 0],
 		"9_cam": [b.world(Vector3(0.75, 1.62, -0.6)), b.world(Vector3(-0.5, 1.1, -6.0)), 75.0, 0],
 	}
