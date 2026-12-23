@@ -6028,7 +6028,7 @@ func _olc_anim() -> Array:
 ## G37 anahtarları: kapatma değişkenleri pişmiş kalabalığın önbellek tuzuna girer (GDeriPisir.tuz)
 static func g37_anahtar() -> String:
 	var s := "g37"
-	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC"]:
+	for a in ["DIK", "DURUS", "ERIM", "MASKE", "TABAN", "KALKIS", "BIRAK", "OTUR", "INIS", "DEVAM", "KALCAILK", "DONHIZ", "UZAKTABAN", "KOSUEVRE", "BEL", "TIP", "EYLEM", "BACAKGEC", "IKITABAN", "DONYAY", "UCUS", "KADANS", "BASUFUK", "YURUDON", "ONCU", "OTURBEL", "KESIK", "SERIT", "YOL", "YEREIN", "TIRMAN", "CANLI", "SEKME", "DONADIM", "BAGDAS", "KALKGEC", "LEKEYUZ", "YATOTUR"]:
 		s += "0" if OS.has_environment("GDERI_%s0" % a) else "1"
 	return s
 
@@ -6251,6 +6251,10 @@ var _og_v := 0.0             # kökün hızı: hemen yürüyen kişi çabuk topa
 var _og_t := -1.0
 var _og_bag := false         # G43: yere bağdaş (tabureden uzun sürer, etek geçişte de dizden aşağı sarkar)
 const OTUR_T_YER := 1.35
+## G43: yatan kişi doğrulup oturuyor (31o: kirişin altından çıkan azap). Bölüm kökü tek karede dikleştiriyor; geçiş yer değişimi
+## yüzünden atlanıyor, kişi bir kare ayakta dikilip 0,3 sn'de yere düşüyordu. Artık yattığı pozdan doğrulur. GDERI_YATOTUR0=1: eskisi
+static var _yatotur43 := not OS.has_environment("GDERI_YATOTUR0")
+var _og_yat := false
 var _og_kalk := false        # kalkıyor (yoksa oturuyor)
 var _og_q: Array = []        # geçiş başındaki yerel kemik dönüşleri
 var _og_hip := Vector3.ZERO  # geçiş başında kalça kemiği (kökün uzayı)
@@ -6267,9 +6271,13 @@ func _otur_bak() -> void:
 	_og_kk = kk
 	if _og_t >= 0.0:
 		_og_v = lerpf(_og_v, minf(kay / maxf(get_process_delta_time(), 1e-3), 4.0), 0.3)
-	if a == once or _ilk_yazim or _seyrek != 1 or kay > 0.3 or skel == null or _ga == null and a != "":
+	if a == once or _ilk_yazim or _seyrek != 1 or skel == null or _ga == null and a != "":
 		return
 	var otu := a in OTUR_IS
+	_og_yat = _yatotur43 and otu and _og_gx != Transform3D.IDENTITY \
+		and _og_gx.basis.y.normalized().dot(skel.global_basis.y.normalized()) < 0.6
+	if kay > (2.0 if _og_yat else 0.3):
+		return
 	if otu == (once in OTUR_IS) or not (otu or a == "") or not (once in OTUR_IS or once == ""):
 		return
 	if rig._held != null and is_instance_valid(rig._held):
@@ -6289,8 +6297,15 @@ func _otur_bak() -> void:
 			_og_a[s] = [t2.origin, Quaternion(t2.basis.orthonormalized())]
 			var t0 := skel.get_bone_global_pose(z["kem"][0]).origin
 			_og_diz[s] = (skel.get_bone_global_pose(z["kem"][1]).origin - t0).normalized()
+			if _og_yat:
+				_og_diz[s] = (skel.global_basis.inverse() * (gx.basis * (_og_diz[s] as Vector3))).normalized()
 	if _og_a[0] == null or _og_a[1] == null:
 		return
+	if _og_yat:      # kök dikleşti; kalçanın dönüşü dünyada eski (yatık) hâlinden başlasın
+		var hy: int = _b["Hip"]
+		var hu := skel.get_bone_parent(hy)
+		var ug := skel.global_basis * (skel.get_bone_global_pose(hu).basis if hu >= 0 else Basis.IDENTITY)
+		_og_q[hy] = Quaternion(ug.orthonormalized()).inverse() * Quaternion((gx.basis * skel.get_bone_global_pose(hy).basis).orthonormalized())
 	_og_kalk = not otu
 	_og_bag = _bagdas43 and ((a if otu else once) in Rig.BAGDAS)
 	_og_v = 0.0
@@ -6346,7 +6361,7 @@ func _otur_gecis(dt: float) -> void:
 	var yan := (_qbs.inverse() * Vector3.RIGHT).normalized()      # kişinin yan ekseni (+ dönüş öne eğer)
 	var wg := Quaternion(skel.get_bone_global_pose(wb).basis.orthonormalized())
 	var wl := skel.get_bone_pose_rotation(wb)
-	skel.set_bone_pose_rotation(wb, wl * (wg.inverse() * Quaternion(yan, OTUR_EGIM * sin(PI * smoothstep(0.1, 1.0, v))) * wg))
+	skel.set_bone_pose_rotation(wb, wl * (wg.inverse() * Quaternion(yan, (0.0 if _og_yat else OTUR_EGIM) * sin(PI * smoothstep(0.1, 1.0, v))) * wg))
 	var gqi := Quaternion(gx.basis.orthonormalized()).inverse()
 	var kq := Quaternion(k.basis.orthonormalized())
 	var on := (_qbs.inverse() * Vector3.BACK).normalized()

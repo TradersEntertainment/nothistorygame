@@ -18,6 +18,7 @@ var dir := ""
 var kim: PackedStringArray = []
 var N := 12
 var FPS := 15.0
+var _fps0 := 0.0
 var acilar: PackedStringArray = []
 var anlar: PackedStringArray = []
 var mesafe := 12.0
@@ -348,6 +349,10 @@ func _basla(c: Node3D, an: String, notu: String) -> void:
 ## Çekim: N kare, her karede her açının görüntüsü; oyun durmaz
 func _cek(c: Node3D, an: String, notu: String) -> void:
 	var ad := _ad(c)
+	# Duran ve konuşan kişi 0,7 sn'de heykel gibi okunuyordu: nefes ve ağırlık aktarımı görünsün diye üç kat seyrek (kare kipinde)
+	if _fps0 <= 0.0:
+		_fps0 = FPS
+	FPS = _fps0 / 3.0 if zaman_kip == "kare" and (an.begins_with("bos") or an.begins_with("konus")) else _fps0
 	var klasor := dir.path_join("kare").path_join("%s_%s_%s" % [bolum, ad, an])
 	DirAccess.make_dir_recursive_absolute(klasor)
 	var meta := {"bolum": bolum, "kisi": ad, "an": an, "not": notu, "N": N, "fps": FPS, "acilar": Array(acilar),
@@ -633,6 +638,26 @@ func _yol_boyu(c: Node3D) -> float:
 	return minf(_hiz(c).length() * (N - 1) / FPS, 4.0)
 
 
+## Ayağın o yanında, kesme düzlemiyle kişi arasında duran görünür ağ var mı (kişi, zemin ve geniş kabuklar sayılmaz)
+func _ag_engel(o: Vector3, y: Vector3, u: float) -> int:
+	var say := 0
+	for n in get_tree().root.find_children("*", "MeshInstance3D", true, false):
+		var m := n as MeshInstance3D
+		if not m.is_visible_in_tree() or m.mesh == null or m.global_position.distance_squared_to(o) > 400.0 or _kisi_parcasi(m):
+			continue
+		var k := m.global_transform * m.get_aabb()
+		if k.size.x > 6.0 or k.size.z > 6.0 or k.end.y < o.y:
+			continue
+		if k.has_point(o):
+			if (k.get_center() - o).dot(y) > 0.05:
+				say += 2
+		elif k.intersects_segment(o, o + y * u) or k.intersects_segment(o, o + y * u + Vector3.UP * 0.15):
+			say += 2
+		elif u > 1.0 and k.intersects_segment(o + Vector3.UP * 1.0, o + Vector3.UP * 1.1 + y * u):
+			say += 1
+	return mini(say, 6)
+
+
 func _sabit_kur(aci: String, sv: SubViewport, kam: Camera3D) -> void:
 	var v := _hiz(_hedef)
 	var yol := _yol_boyu(_hedef)
@@ -649,10 +674,13 @@ func _sabit_kur(aci: String, sv: SubViewport, kam: Camera3D) -> void:
 	var bos := -1.0
 	for y: Vector3 in [yan, -yan]:
 		var b := _bos_mesafe(bak + Vector3.UP * 0.2, bak + y * ideal + Vector3.UP * (0.3 if ayak else 0.2))
-		if b > bos + 0.3:
+		b -= 10.0 * _ag_engel(orta + Vector3.UP * 0.12, y, 0.9 if ayak else 1.2)      # katısı olmayan ağ (odun, ot) ayağı kapatıyordu
+		if b > bos + 0.3 or y == yan:
 			bos = b
 			sec = y
-	var u := clampf(bos * 0.92, 0.7, ideal)
+	if OS.has_environment("DIZI_YAN"):      # tek ağda birleşmiş engeller (odun yığını) kutudan seçilmiyor: yan elle verilir
+		sec = yan * float(OS.get_environment("DIZI_YAN"))
+	var u := ideal      # G43: önündeki engel yakın kesme düzlemiyle kesilir (aşağıda); kamera yaklaşınca ayak kadrajdan çıkıyordu
 	kam.fov = rad_to_deg(2.0 * atan(bo * 0.5 / u))
 	kam.global_position = bak + sec * u + Vector3.UP * (0.3 if ayak else 0.15)
 	kam.look_at(bak, Vector3.UP)

@@ -29,12 +29,14 @@ const DUVAR_UZAK := 3.0
 const YON_GUC := 0.65
 const KOD := """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+//YUZ_TANIM
 void vertex() {
 	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.0);
 	// Görünen döşeme, yol taşı, halı çarpışma katısının 1-3 cm üstünde olabilir (17: 1,4 cm) ve lekeyi örtüyordu. Köşe göz ışını
 	// boyunca 3 cm yüksekliğe çekilir: ekrandaki yeri aynı kalır, yalnız derinliği öne gelir.
 	// Duvardaki gölge de öyle, yalnız 4 cm (önündeki kişinin üstüne çıkmasın)
 	bool duvar = abs(MODEL_MATRIX[1].y) < 0.5;
+	//YUZ_KOSE
 	// Alçak eşyanın (şapka siperi, zil) lekesi bu payla eşyanın üstüne binerdi: temas_esya.gd dik eksenin boyuyla payı küçültür
 	float cek = 0.03 / max(MODEL_MATRIX[1].y, 1.0);
 	float yuk = CAMERA_POSITION_WORLD.y - (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
@@ -58,8 +60,25 @@ void fragment() {
 	}
 	ALBEDO = vec3(0.012, 0.009, 0.008);
 	ALPHA = a * COLOR.a;
+	//YUZ_PIKSEL
 }
 """
+## G43: yukarıdaki 3 cm'lik pay ayakkabının alt 3 cm'sinin de önüne geçiyordu: taban düz bir çizgiyle kararıyor, yere batmış gibi
+## okunuyordu. Leke artık arkasındaki yüzeyin lekenin düzleminden yüksekliğine göre söner: döşemede tam güç, payın sonunda sıfır;
+## ayakkabıda ve eşyada yerden yukarı yumuşak geçiş kalır, çizgi kalmaz. GDERI_LEKEYUZ0=1: eskisi
+const YUZ_TANIM := """uniform sampler2D derinlik : hint_depth_texture, filter_nearest, repeat_disable;
+varying flat vec3 dik;       // lekenin düzlemi (göz uzayı): dik, bir noktası, payı; duvarda dik sıfır
+varying flat vec3 nokta;
+varying flat float pay;
+"""
+const YUZ_KOSE := """dik = duvar ? vec3(0.0) : normalize((MODELVIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	nokta = MODELVIEW_MATRIX[3].xyz;
+	pay = 0.03 / max(MODEL_MATRIX[1].y, 1.0);"""
+# Doku yalnız fragment() içinde okunur (GLES3 derinlik dokusunu işlevlerin içinde tanımıyor)
+const YUZ_PIKSEL := """if (dot(dik, dik) > 0.5) {
+		vec4 g = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, texture(derinlik, SCREEN_UV).r) * 2.0 - 1.0, 1.0);
+		ALPHA *= 1.0 - smoothstep(0.25, 1.0, dot(g.xyz / g.w - nokta, dik) / pay);
+	}"""
 
 var _kisi: Array = []           # GDeri düğümleri
 var _z := {}                    # GDeri kimliği → [sol [p, y, n, t], sağ […]]
@@ -80,7 +99,8 @@ func _init() -> void:
 	var q := PlaneMesh.new()
 	q.size = Vector2.ONE
 	var sh := Shader.new()
-	sh.code = KOD
+	sh.code = KOD if OS.has_environment("GDERI_LEKEYUZ0") else KOD.replace("//YUZ_TANIM", YUZ_TANIM) \
+		.replace("//YUZ_KOSE", YUZ_KOSE).replace("//YUZ_PIKSEL", YUZ_PIKSEL)
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	m.render_priority = -1
