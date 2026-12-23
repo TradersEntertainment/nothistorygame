@@ -74,8 +74,8 @@ void fragment() {
 		if (tane > 0.0) {
 			vec3 d3 = texture(ince_doku, vec2(du.y, -du.x) * 2.7 + 0.41).rgb - 0.5;
 			float kes = dot(texture(renk, UV).rgb, vec3(0.34)) / max(dot(texture(renk, UV, 2.5).rgb, vec3(0.34)), 0.02);
-			a0 *= clamp(1.0 + 0.8 * tane * (kes - 1.0), 0.70, 1.35) * (1.0 + tane * (0.18 * smoothstep(0.08, 0.15, d3.r) - 0.36 * smoothstep(0.08, 0.15, -d3.r)));
-			nm.xy += tane * d3.gb * 0.55;
+			a0 *= clamp(1.0 + 0.55 * tane * (kes - 1.0), 0.86, 1.03) * (1.0 + tane * 0.55 * clamp(d3.r, -0.11, 0.11));
+			nm.xy += tane * d3.gb * 0.30;
 		}
 		if (bez > 0.0) {
 			vec2 ip = du * ince_boy * 390.0 + d1.gb * 5.0; float ey = 1.0 - smoothstep(0.9, 2.2, max(fwidth(ip.x), fwidth(ip.y)));
@@ -236,6 +236,8 @@ const KOD_KONSOL := """varying float kon_g;
 const float K_YAN = 1.25;
 const float K_IN = 1.05;
 const vec3 KON[12] = vec3[12](vec3(-13.900, 0.443, 1.00), vec3(-11.520, 0.338, 0.93), vec3(-9.070, 0.466, 1.03), vec3(-6.315, 0.438, 0.89), vec3(-3.935, 0.343, 1.02), vec3(-1.705, 0.389, 0.95), vec3(0.975, 0.490, 0.88), vec3(3.640, 0.384, 1.04), vec3(5.905, 0.359, 0.92), vec3(8.465, 0.481, 1.00), vec3(11.025, 0.359, 0.87), vec3(13.435, 0.431, 0.97));
+float dz_h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float dz_g(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dz_h(i), dz_h(i + vec2(1.0, 0.0)), f.x), mix(dz_h(i + vec2(0.0, 1.0)), dz_h(i + vec2(1.0, 1.0)), f.x), f.y); }
 float konsol_golge(vec3 p) {
 	float x = p.x - floor((p.x + 17.0) / 34.0) * 34.0, y = p.y, a = 1.0, xf = x + K_YAN * 2.46, yf = y + K_IN * 2.46;
 	float alt = 8.86;      // korkuluğun alt kenarı: iki konsol arasında basık kemer
@@ -276,6 +278,9 @@ static func duvar(renk: Texture2D, orm: Texture2D, kabart: Texture2D, s := {}) -
 		k = k.replace("	vec3 nm = texture(kabart, UV).rgb;\n", "	vec3 nm = texture(kabart, UV).rgb;\n	kon_g = deniz > 0.5 && kir_yer.y > 0.0 && abs(d_p.z - kir_yer.x) < 0.45 && d_p.y < 9.7 ? konsol_golge(d_p) : -1.0;\n" \
 			+ "	if (eski.z > 0.0) {\n		vec3 e_a = texture(renk_e, p_uv).rgb * ton, e_o = texture(orm_e, p_uv).rgb, e_n = texture(kabart_e, p_uv).rgb;\n" \
 			+ "		if (p_uv.x > eski.x && p_uv.x < eski.z && p_uv.y > eski.y && p_uv.y < eski.w) { a0 = e_a; o = e_o; nm = e_n; } else { a0 *= 1.0 - 0.7 * derin; }\n	}\n" \
+			+ "	{      // derz her yerde aynı koyulukta çizgiydi, duvar desen gibi okunuyordu: bölge bölge harcı taşın yüzüne kadar dolu, kimi yerde yağmurla açılmış\n		float dz = dot(texture(renk, UV).rgb, vec3(0.34)) / max(dot(textureLod(renk, UV, 5.0).rgb, vec3(0.34)), 0.03);\n" \
+			+ "		float dm = smoothstep(0.42, 0.62, dz_g(d_p.xy * vec2(0.30, 0.42) + 3.7) * 0.62 + dz_g(d_p.xy * vec2(0.95, 1.3)) * 0.38);\n" \
+			+ "		a0 *= mix(1.0, clamp(0.90 / max(dz, 0.25), 1.0, 2.6), 0.72 * dm * smoothstep(0.86, 0.62, dz)); nm.xy = mix(nm.xy, vec2(0.5), 0.50 * dm * smoothstep(0.90, 0.66, dz));\n	}\n" \
 			+ "	a0 *= mix(vec3(0.90, 0.90, 0.92), vec3(1.06, 1.04, 1.0), smoothstep(0.12, 0.62, 1.0 - d_p.y / 9.5)) * mix(vec3(0.88, 0.90, 0.88), vec3(1.0), smoothstep(0.4, 2.6, d_p.y));\n")      # yağmur yıkaması: üst üçte bir isli, orta yıkanmış, dip nemli
 		k = k.replace("		a0 *= mix(1.0, dl, leke_duz * (1.0 - smoothstep(0.10, 0.20, lo.r - lo.g)));\n", "")      # bu resme leke pişmedi
 		g.code = k

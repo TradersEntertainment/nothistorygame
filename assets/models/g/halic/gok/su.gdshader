@@ -602,7 +602,8 @@ void fragment() {
 				y4 = mix(y4, dy4, dv_i); float dg = mix(yansima_guc, 1.0, 0.45 * ayna_ekran) * (1.0 - 0.94 * firtina) * (1.0 - 0.52 * ayna_ekran * smoothstep(0.13, 0.46, V.y));      // dik bakışta su aynadan çok kendi rengini gösterir
 			 y4 = mix(y4, vec4(mix(yan, mix(y4.rgb, yan * vec3(0.34, 0.70, 0.84), 0.08 * (1.0 - ayna_ekran)), dg), y4.a * dg), dv_i);
 				y4.rgb = mix(y4.rgb, dot(y4.rgb, vec3(0.30, 0.55, 0.15)) * vec3(0.38, 0.55, 0.60), 0.85 * gkm_);      // surun üstünden yansıyan gök önümüzde yırtık açık mavi lekeler bırakıyordu: ham gök karışımından sonra kısılır
-				float on_ = 0.86 * kd2 * dv_i * smoothstep(8.0, 19.0, dv_ay); y4 = mix(y4, vec4(dot(yan, vec3(0.30, 0.55, 0.15)) * vec3(0.27, 0.40, 0.43), y4.a * 0.55), on_);      // surun yansıması bize doğru eriyerek biter, önümüzde kopuk bej ve mavi yamalar kalmaz
+				float nk_ = kirisik(q + eb * 1.4 + 17.0, Vh, 0.80, 7.5), gp_ = smoothstep(0.10, 0.36, kirisik(q + eb * 1.6 + 53.0 + vec2(t * 0.15, -t * 0.10), Vh, 0.26, 3.2)) * smoothstep(9.0, 22.0, dv_ay);
+				float on_ = 0.84 * kd2 * dv_i * smoothstep(10.0, 25.0, dv_ay + 20.0 * nk_); y4 = mix(y4, vec4(dot(yan, vec3(0.30, 0.55, 0.15)) * vec3(0.27, 0.40, 0.43) + gok_ufuk * 0.16 * gp_, y4.a * 0.55), on_);      // surun yansıması bize doğru eriyerek biter, önümüzde kopuk bej ve mavi yamalar kalmaz
 			}
 			duvar = y4.a; y4.a = 0.0;
 			if ((yakin_su || uzak_su > 0.99) && firtina < 0.5 && (streaks <= 0.0 || cisim_say == 0)) { y4 = yokla(derinlik, y4, yer, Rp, min(0.32 * hy / max(Rp.y, 0.02), 12.0), 0.0, cam, VIEW_MATRIX, PROJECTION_MATRIX, INV_PROJECTION_MATRIX, INV_VIEW_MATRIX, halka); }

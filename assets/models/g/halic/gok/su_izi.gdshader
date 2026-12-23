@@ -23,7 +23,7 @@ void fragment() {
 	float a = gur(w.xz * 1.3 + t * 0.10) * 0.6 + gur(w.xz * 3.7 - t * 0.14) * 0.4, b = gur(w.xz * 7.5 + t * 0.2) * 0.6 + gur(w.xz * 17.0 - t * 0.3) * 0.4;
 	float e = d - 0.05 * sin(t * 0.9 + w.x * 0.8 + w.z * 0.6);
 	float sn = 1.0 - smoothstep(0.55, 0.85, d);
-	float hat = (1.0 - smoothstep(0.01 + 0.05 * a, 0.07 + 0.14 * a + px, e)) * smoothstep(0.30, 0.78, a * 0.55 + b * 0.45);
+	float hat = (1.0 - smoothstep(0.01 + 0.05 * a, 0.07 + 0.14 * a + px, e)) * smoothstep(0.30, 0.78, a * 0.55 + b * 0.45) * smoothstep(0.30, 0.62, gur(vec2(UV.x * 1.4 + 0.7, t * 0.06)));      // su çizgisi boyunca kopuk: kesintisiz bant dubanın önünde beyaz dikdörtgendi
 	float agi = exp(-max(e, 0.0) * 3.4) * smoothstep(0.44, 0.74, b) * smoothstep(0.28, 0.72, a) * sn;
 	ALBEDO = renk * (0.88 + 0.12 * b);
 	// köpük öne çekiliyor: ardında kaldığı dubanın, fıçının, kalasın üstüne beyaz levha gibi biniyordu. Önünde katı cisim varsa çizilmez.
