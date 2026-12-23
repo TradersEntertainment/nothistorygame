@@ -61,7 +61,7 @@ void fragment() {
 	// Parlak sahnede (gunduz) ton eğrisi içi zaten açar, aydınlatılınca soluk pembe kalıyordu: orada tersine hafif koyulur
 	float dil = step(0.64, UV.x) * (1.0 - dis);
 	c *= 1.0 + uzak * ic * (1.0 - dis) * mix(mix(0.12, 0.34, dil), mix(-0.36, -0.04, dil), gun);
-	c *= 1.0 - gunes * (0.26 * ic * (1.0 - dis) + 0.10 * clamp(UV2.x - 1.0, 0.0, 1.0));
+	c *= 1.0 - gunes * 0.26 * ic * (1.0 - dis);
 	// uzakta dil ve iç yüz doygun kırmızı leke okunmasın
 	c = mix(c, vec3(dot(c, vec3(0.30, 0.59, 0.11))) * vec3(1.16, 0.95, 0.88), 0.30 * ic * (1.0 - dis) * mix(0.8, 1.0, uzak));
 	// uzakta diş bandı, alt dudaktan belirgin açık ve sarısız okunur (en çok yanağın aydınlığı: tests/_agiz35/parlak.py)
@@ -69,7 +69,7 @@ void fragment() {
 	// güneş altında ağız içi yalnız mavi gökle aydınlanınca diş, sarı tenin yanında eflatun-gri bir çizgi kalıyordu
 	c *= mix(vec3(1.0), vec3(1.36, 1.14, 0.96), max(gunduz - 1.0, 0.0) * ic * (1.0 - uzak * (1.0 - dis)));
 	c *= vec3(1.0) + max(gunduz - 1.0, 0.0) * ic * dis * mix(vec3(0.22, 0.14, 0.0), vec3(0.72, 0.86, 0.66), uzak);
-	c *= 1.0 + 0.45 * max(gunesli - max(gunduz - 1.0, 0.0), 0.0) * uzak * ic * dis;      // sıcak ışıklı ordugâhta diş renk almadan açılır
+	c *= 1.0 + 0.30 * max(gunesli - max(gunduz - 1.0, 0.0), 0.0) * uzak * ic * dis;      // sıcak ışıklı ordugâhta diş renk almadan açılır
 	// uzakta dudağın tenle sınırı okunsun: alt dudağın altında yumuşak gölge, üst dudağın üstünde ince ışık (yalnız ağız
 	// bölgesinin deri satırları; atlas düzeni tools/agiz35/boya.py B_AGIZ, satir_v)
 	if (UV.x < 0.64) {
@@ -87,7 +87,9 @@ void fragment() {
 		// güneş altında üst dudak kendi gölgesinde, dudakla dişin arası koyu bir çizgidir: 2 piksellik dudak dişle tek soluk banda karışıyordu
 		float kirm = clamp(UV2.x - 1.0, 0.0, 1.0);
 		float hat = exp(-pow((a.y - 0.77) / max(0.055, pks), 2.0));
-		c *= 1.0 - gunes * (0.30 * kirm * step(a.x, 0.5) * smoothstep(0.42, 0.52, a.y) + 0.45 * hat);
+		// (yalnız üst dudakta: çizgi uzakta bir piksele genişleyince alt dudağı da karartıyor, ü/o halkası çerçevesiz leke kalıyordu)
+		c *= 1.0 - gunes * step(a.x, 0.5) * (0.16 * kirm * smoothstep(0.42, 0.52, a.y) + 0.40 * hat);
+		c *= 1.0 + gunes * 0.16 * kirm * step(0.5, a.x);
 	}
 	// yakında diş, yanağın aydınlığına yakın kırık beyaz (yeni ışıkta sarı-haki kalıyordu)
 	c *= mix(vec3(1.0), vec3(0.985, 1.015, 1.06), ic * dis * (1.0 - uzak));

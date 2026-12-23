@@ -291,6 +291,12 @@ def agiz_dokusu(ay, grid_s, grid_t, alan, yari, bilgi):
     # eski dokunun üçgen lekeleri dudağın çevresinde yumuşar; halkaya doğru özgün dokuya döner (sınırda ton farkı yok)
     ky = smooth(0.0, sv[1 + KD] * 0.45, v)[..., None]
     ten = ten * (1 - ky) + ornekle(alan[1], yari, s, t) * ky
+    if ay.get("orta_sil"):                                # [yarı en, v0, v1] (u payı): eski bıyıktan kalan dar koyu çizgi üst dudağın ortasında çentik okunuyordu;
+        h_, v0, v1 = ay["orta_sil"]                       # orta sütunlar iki yanındaki renge eşitlenir
+        yak = [ten[:, int(np.argmin(np.abs(u[0] - (0.25 + k * h_ * 1.6))))][:, None] for k in (-1, 1)]
+        o_ = np.clip((u - 0.25) / (3.2 * h_) + 0.5, 0, 1)[..., None]
+        w = (np.exp(-((u - 0.25) / (1.25 * h_)) ** 6) * smooth(v0 - 0.05, v0 + 0.05, v) * (1 - smooth(v1, v1 + 0.05, v)))[..., None]
+        ten = ten * (1 - w) + (yak[0] * (1 - o_) + yak[1] * o_) * w
     # dudak kırmızısı: tenden türer (yerel tenin % payı + dudak tonu)
     vk = sv[1 + KD]; vt = sv[1 + KD + 5]                # kenar, temas
     p = (v - vk) / (vt - vk)                              # 0 kenar … 1 temas

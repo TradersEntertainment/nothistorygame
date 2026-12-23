@@ -3191,7 +3191,12 @@
    54
   ],
   "biyik_ort": 0.4,
-  "biyik_kose": 0.6
+  "biyik_kose": 0.6,
+  "orta_sil": [
+   0.03,
+   0.24,
+   1.0
+  ]
  },
  "gurani": {
   "z0": 0.0002,
