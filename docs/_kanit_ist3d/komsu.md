@@ -32,7 +32,7 @@ Kaynak: ara 11 ve ara 12 kör turları (R, Q), tezgâh ölçüleri. "Açık" iki
 | 27 | P6 | 3_tas | Taş üst kenarında yırtık şerit; toprakta siyah tahta; uzaktaki eski sur düz | 23 Ara | sürüyor |
 | 28 | P2 | derleme | `cikti/parcalar.json` tur 33'te kalmış: 76 md5 tutmuyor, `sur_dis_f`/`sur_dis_g` yok; dizim onları kullandığı için birleştirme duruyor | 23 Ara | kapandı (P2 6faabd06, 118 özet tutuyor) |
 | 29 | P2 | 3_tas, 7, 1 | Yan yana cetvelle kesilmiş düz taş ile kabarık taş (1085,405), (890,400); kapı ve kule örgüsü fazla düzgün, yıpranmasız | 23 Ara | kapandı (tur 35 ağı; 3_tas iki gözde +1 / +0,5) |
-| 30 | P4 | 1, 5, 2 | Ev cepheleri kutu: geniş boş sıva, cetvel gibi köşe, yapıştırılmış kırık; iki gözün de ortak 1. kusuru (+0,4 bekliyorlar) | 23 Ara | ara 15: P4'ün 3adf4b03 kaynağından P6 üretti, tur W'de bakılacak |
+| 30 | P4 | 1, 5, 2 | Ev cepheleri kutu: geniş boş sıva, cetvel gibi köşe, yapıştırılmış kırık; iki gözün de ortak 1. kusuru (+0,4 bekliyorlar) | 23 Ara | ara 15: P4'ün 15. tur paketi (7f2e389f) oyunda, tur W'de bakılacak |
 | 31 | P8 | 7_aksam, 7_gece | Bulut pul pul, eşit boyda fırça lekesi; damga tekrarı | 23 Ara | açık |
 | 32 | P5 | 6, 2 | Döşeme "dövülmüş plastik" gibi eş pürüzlü (B); geçitte küçük taşlar üst üste | 23 Ara | açık; tur 42 zeminiyle yeniden bakılacak |
 | 33 | P2 | 2, 2_aksam | Sağ kulenin köşesinde (x 3,6; y 4,0) kırık taşın yeri koyu üçgen yama okunuyor, iki gözde de; kırık yüz (moloz katmanı) konmalı, altındaki harç düzlemi görünüyor | 23 Ara | ara 15: P6 üç deliğe kırık taş oturttu (`bolge.KOPUK`); P2 asıl parçada düzeltince kalkar |
