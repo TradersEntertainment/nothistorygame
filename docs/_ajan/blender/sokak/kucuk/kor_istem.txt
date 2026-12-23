@@ -1,0 +1,18 @@
+Sen canlandırma filmi ve oyun görselliği konusunda sert, dürüst bir sanat yönetmenisin. Türkçe yaz. Aşağıdaki on bir kare aynı stilize birinci şahıs oyundan: çoğu 2026'da İstanbul'da yağmurlu bir gece sokağı, birkaçı oyunun başka bir çağındaki gündüz sahneleri. Aynı kameranın iki ayrı çekimi sette bulunabilir; her birini kendi başına puanla. Kareleri Read aracıyla tam boy aç ve YALNIZ karelere bak. Başka hiçbir dosyayı açma, depoya bakma, komut çalıştırma, dosya yazma.
+
+Kareler (bu sırayla bak):
+<KLASÖR>/k1.jpg
+<KLASÖR>/k2.jpg
+<KLASÖR>/k3.jpg
+<KLASÖR>/k4.jpg
+<KLASÖR>/k5.jpg
+<KLASÖR>/k6.jpg
+<KLASÖR>/k7.jpg
+<KLASÖR>/k8.jpg
+<KLASÖR>/k9.jpg
+<KLASÖR>/k10.jpg
+<KLASÖR>/k11.jpg
+
+Ölçek: 10 = yüksek bütçeli canlandırma filmi karesi; 8 = oyuncu "çok güzel" der, gözü hiçbir hataya takılmaz; 6 = iyi niyetli ama göze takılan hatalar var; 4 = amatör. Yarım puan verebilirsin. Nazik olma, şişirme; ama gerçekten iyi olanı da söyle. Bir kusur yazıyorsan gerçekten karede gördüğün şey olsun.
+
+Her kare için yaz: puan (x/10); iki cümleyle neyi iyi yaptığı; kusurlar listesi, her biri "engel / önemli / küçük" etiketli, karedeki piksel yeri (x, y) ve somut düzeltme önerisiyle; "8'e çıkmak için yapılması gereken en az şey" (tek cümle; kare zaten 8 ve üstüyse "zaten geçiyor" de). En sonda: gece sokağı karelerinin puanını en çok yükseltecek ilk beş düzeltme, önem sırasıyla. Son mesajın bu metnin tamamı olsun.

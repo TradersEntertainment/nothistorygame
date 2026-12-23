@@ -7,9 +7,9 @@ def k(ad,x,z,yaw=0,y=0.,renk="ffffff",yan=(),oran=0.42,isik=True,kapa=()):
     on = [q for q in kim if ((0 < q < 100 and rn.random() < oran) or q in HEP or q in yan) and q not in kapa]
     Y.append({"ad":ad,"p":[round(x,3),round(y,3),round(z,3)],"yaw":round(yaw,2),"renk":renk,"isik":f"{ad}_{say[ad]}" if isik else "","yanik":on})
 # garajın yakası (z 3,2)
-k("cephe",0,3.2); k("bina5",9.86,3.2,yan=(902,)); k("bina2",-8.76,3.2,oran=.5); k("bina4",20.18,3.2,yan=(903,),oran=.62); k("bina1b",-19.55,3.2,yan=(904,)); k("bina1b",31.15,3.2,yan=(904,),oran=.62); k("bina3",-31.4,3.2,yan=(901,970)); k("bina2b",41.9,3.2); k("bina2b",-41.6,3.2); k("bina5",52.1,3.2,yan=(902,)); k("bina1b",-52.4,3.2)
+k("cephe",0,3.2); k("bina5",9.86,3.2,yan=(902,)); k("bina2",-8.76,3.2,oran=.5); k("bina4",20.18,3.2,yan=(903,),oran=.62); k("bina1b",-19.55,3.2,yan=(904,)); k("bina1b",31.15,3.2,yan=(904,),oran=.62); k("bina3",-31.4,3.2,yan=(901,970)); k("bina2b",41.9,3.2,kapa=(17,)); k("bina2b",-41.6,3.2); k("bina5",52.1,3.2,yan=(902,)); k("bina1b",-52.4,3.2)
 # karşı yaka (z 17,5)
-k("bina1",-3.9,17.5,180,yan=(900,3,966),oran=.45,kapa=(1,)); k("bina2b",7.0,17.5,180,oran=.5); k("bina3",17.3,17.5,180,yan=(901,970)); k("bina4",-14.9,17.5,180,yan=(903,)); k("bina1b",-25.9,17.5,180,yan=(904,)); k("bina1b",29.3,17.5,180,yan=(904,),oran=.62); k("bina5",-37.8,17.5,180,yan=(902,)); k("bina2",40.2,17.5,180); k("bina4",49.5,17.5,180,yan=(903,)); k("bina3",-49.1,17.5,180,yan=(901,970))
+k("bina1",-3.9,17.5,180,yan=(900,3,966),oran=.45,kapa=(1,)); k("bina2b",7.0,17.5,180,oran=.5,yan=(5,17)); k("bina3",17.3,17.5,180,yan=(901,970)); k("bina4",-14.9,17.5,180,yan=(903,)); k("bina1b",-25.9,17.5,180,yan=(904,)); k("bina1b",29.3,17.5,180,yan=(904,),oran=.62); k("bina5",-37.8,17.5,180,yan=(902,)); k("bina2",40.2,17.5,180); k("bina4",49.5,17.5,180,yan=(903,)); k("bina3",-49.1,17.5,180,yan=(901,970))
 # sokağın kıvrılan uçları (dış yaka); -x ucu, +x ucunun (0, 10,35) çevresinde 180° dönmüşü
 def uc(ad,a,yan=(),oran=.45):
     t = math.radians(a); x, z = 56+32.9*math.sin(t), 35.95-32.9*math.cos(t); k(ad,x,z,-a,yan=yan,oran=oran)

@@ -1,5 +1,65 @@
 # SOKAK 2 durum (UTC)
 
+## BURADAN SÜRDÜR (23 Aralık 19:20 UTC, `DUR.md` üzerine durduruldu)
+
+**Durum: TUR 10 YARIM.** Paket, kod ve kareler (`kare/tur10/`) gönderildi, ama tur 10 kör eleştirmene GÖSTERİLMEDİ ve `check_export_refs.py` tur 10 paketinde KOŞULMADI. Son puanlı tur 9'dur. Dalda `DEVAM.md` görünmeden yeni iş yapma; görününce önce dalı çek.
+
+**Kör puanlar (A/B, geçme sınırı ikisinden de 8):**
+
+| Kare | Tur 7 | Tur 8 (sayılmadı) | Tur 9 (sayıldı) | Durum |
+|---|---|---|---|---|
+| sokak | 7,5/7,5 | 7/8 | 7/7 | geçmedi |
+| ac_a | 7,5/7,5 | 8/7,5 | 7/7 | geçmedi, tur 9'da geriledi |
+| cadde | 7,5/7,5 | 7,5/8,5 | **8/8** | **GEÇTİ, donduruldu** (`kare/tur9/cadde.jpg`) |
+| karsi | 7/7 | 7/8 | 7,5/7,5 | geçmedi |
+
+Puanlar turlar arasında doğrudan karşılaştırılmaz (her tur başka eleştirmen); ilerleme yalnız aynı eleştirmenin eski–yeni farkıyla ölçülür (`KARAR_10.md`). `ac_b` puan dışı.
+
+**Tur 10'da yapılanlar (karelerde görüldü):** arabanın altındaki sarı yama gitti (`oto_yansi` artık gerçek kutu: giriş ve çıkış yüzü, koyu alt); ac_a'nın solundaki kopuk pencere yansıması küçüldü ve soldu ama (150, 710)'da hâlâ seçiliyor; bakkalın maske yüzü ve kahvecinin koyu silueti düzeldi; cumbanın alt katı ve bir zemin penceresi yanıyor, kapı lambası ve HIRDAVAT kepengi aydınlandı; kaldırımdaki kırmızı leke silindi; moped, bisiklet, konteyner altına temas gölgesi (`tmas`); balkonun taşan son halkası silindi; yağmur sıklaştı, yakın çizgiler söndü; katran dikişi inceldi.
+
+**Ölçü (tur 10 paketi):** çizim sokak 62 · ac_a 247 · cadde 255 · karsi 301 (sınır 301); üçgen en çok 1,37 M (sınır 1,6 M); p5 sokak 13 · ac_a 18 · cadde 26 · karsi 23 (sınır 12); paket 94,6 MB (sınır 97,75). Köşe normali: bina1 2,0 · bina2b 3,1 · bina5 2,1 · cephe 1,9.
+
+**Tur 10'un açtığı ya da kapatmadığı kusurlar:**
+1. **Tül kıvrımı kayboldu** (ac_a (780, 80) ve `cadde`nin sol üst penceresi). Ağda kıvrım duruyor; ışık haritasının yeni UV yerleşiminde kıvrımlar aynı ışık pikseline düştü. `cadde` donuk kare olduğundan bu düzelmeden teslim edilmez.
+2. **`cadde` (993, 862)'de mavi leke:** karşı yakada x ≈ 12,9, y ≈ 13,3'teki televizyonlu pencerenin yansıması. Eskiden katran dikişi örtüyordu.
+3. **`sokak` (1125–1375, 450–580):** yeşil arabanın yansıması dik kenarlı levha gibi, ön yüzü parlak şerit. Eleştirmen A'nın tur 9'daki "önemli" kusuru, kapanmadı.
+4. `sokak` sağdaki kaynaksız kızıllık (1480, 500) azaldı ama bitmedi. Bordür (800, 620) hâlâ zayıf okunuyor.
+5. moped 7,0 ve skuter 6,6 derece köşe normaliyle sınırın (5) üstünde.
+
+**Sıradaki üç adım:**
+1. **Kod ve kaynak düzeltmeleri** (hiçbiri yapılmadı):
+   - `bina.py` `perde()`: tülde kıvrımı ışığa bırakma, renge yaz. Dip kıvrımlar koyu (`8f8878`), ara `b5ad9d`, sırt `ded8c8` olacak biçimde yüzleri derinliğine göre üç malzemeye ayır. Kıvrım evresini `RND` yerine yere bağlı tohumdan al ki başka bir model değişince oynamasın.
+   - `yn_yaz.py`/`yansi2.py`: cephe yansımasında mavisi kırmızısının 1,4 katını geçen parlak televizyon camını kıs.
+   - `sokak_model.gd` `oto_yansi`: ışının kutu siluetine yatay uzaklığıyla alfayı erit: `e = normalize(r.xz)`, `kenar = 2.10*abs(e.y) + 0.82*abs(e.x) - abs(d.x*e.y - d.y*e.x)`, `alfa *= smoothstep(0.0, max((yay+0.003)*tg*2.0, 0.01), kenar)`; ön yüzün parlaklığını `doy(o.rgb, 0.45)` ile sınırla.
+   - Aynı dosyada kızıllık satırı (`if (yl) y.r -= …`): eşik 1,30 → 1,20, çarpan 0,65 → 0,90.
+2. **Pişir, paketle, çek.** Yalnız `cephe` değişirse yeter: aşağıdaki komutlar. `cadde`yi `kare/tur9/cadde.jpg` ile yan yana karşılaştır; bozulmadıysa donuk kalır.
+3. **İki taze kör eleştirmen:** tur 10 kareleri + tur 9'un aynı dört karesi + çapalar c1 (8,5), c2 (8), c4 (7) (`wip/batarya40` dalı, `capa/`), etiketsiz karışık, B'ye başka sırayla. İstem harfi harfine `docs/_ajan/blender/sokak/kucuk/kor_istem.txt`; rapor `elestiri_10.md`. Oturumun sayılıp sayılmadığını `KARAR_10.md` md. 1'e göre denetle.
+
+**Kurulum (kap silindiyse):**
+```
+python3 -m venv /root/is/v && /root/is/v/bin/pip install bpy==5.3.1 numpy scipy pillow      # Python 3.13
+# Godot 4.4.1 linux x86_64 resmi sürümü → /root/is/gd/godot ; xvfb gerekli
+cp -r docs/_ajan/blender /root/is/ ; mkdir -p /root/is/arac /root/is/pk /root/is/w ; cp docs/_ajan/blender/sokak/kucuk/* /root/is/arac/
+cp -r docs/_ajan/blender/sokak/cekim/yn4 /root/is/w/yn4 ; cp assets/models/g/mekan_b1/sokak/* /root/is/pk/
+bash docs/_ajan/blender/sokak/kucuk/kur.sh      # deneme projesini /root/is/kucuk'a kurar; betikler /root/is/kucuk_g bekler: adını değiştir
+```
+Deneme projesindeki garaj, `wip/garaj-atolye` dalının 766910be kaydındaki paket ve betikleridir (`git archive` ile alındı); `duvar_on8.py` o paketin `duvar_on.glb` dış yüzünü yalnız deneme kopyasında siler. Dalda daha yeni garaj kaydı var (6755e62c), denenmedi. `cekim/*.gd.txt` ve `*.tscn.txt` dosyaları `.txt` atılarak `tests/_cevre/`ye konur.
+
+**Gönderilmeyen:** `/root/is/blender/sokak/out/` (637 MB: ara `.blend`, `.glb`, `.png`, `.npz`). Hepsi betiklerden yeniden üretilir. Kap silindiyse ışık sahnesi bütün modellerin `out/` çıktısını istediği için önce bütün gruplar `toplu_doku.sh` ile, sonra ışık `tamboy.sh` ile pişer; bu yol bu oturumda baştan sona denenmedi.
+
+**Komutlar (`/root/is/blender/sokak` içinde):**
+```
+IPLIK=2 bash toplu_doku.sh 2048 cephe                               # doku, 2–4 dk
+/root/is/v/bin/python yerlesim2.py
+IPLIK=2 /root/is/v/bin/python pisir_isik.py cephe_1 12 1            # yer ışığı ; zemin: pisir_isik.py zemin 48 1 (4–6 dk)
+/root/is/v/bin/python yansi3.py 4096 20 ; /root/is/v/bin/python yansi2.py 3072 16      # yansıma, 8–14 dk + 5 dk
+rm -f ara.log ; YN=/root/is/w/yn4 bash /root/is/arac/paketle.sh "" /root/is/w/t10b      # tam paket + içe aktarma + dört kare, ~8 dk
+bash /root/is/arac/depoya.sh ; python3 tests/check_export_refs.py    # ikincisi depo kökünde
+```
+Tur 10'un bütün zinciri `tur10.sh` + `ek10.sh` (18:37–19:06). Tuzaklar: `paketle.sh zemin` haritayı güncellemez, harita değişince `""` ver; `paketle.sh`in 3. değeri yalnız `ac_a`/`karsi` olabilir; aynı anda en çok iki oyun koşusu; bütün dalları değil yalnız adı verilen dalı `fetch` et.
+
+---
+
 - 22 Aralık 19:00 — Kurulum tamam: bpy 5.3.1, Godot 4.4.1, küçük proje (`docs/_ajan/blender/sokak/kucuk/kur.sh`, `kare.sh`). Bugünkü beş kare yeniden üretildi: `taban/` (girdideki karelerle aynı). Çizim / üçgen: sokak 86 / 1,24 M · ac_a 354 / 1,44 M · ac_b 273 / 1,35 M · cadde 323 / 1,62 M · karsi 192 / 1,19 M.
 - Karar: `ac_b` karesinde sokak hiç görünmüyor (kamera kapı eşiğinden garajın içine bakıyor). O kare bütünüyle GARAJ2'nin işi; puanını yine aldırıp ayrı yazacağım, garaj dosyasına dokunmayacağım.
 - Bulgu (kök): `sokak_model.gd` pişmiş doğrusal ışığı EMISSION'a düzeltmeden yazıyor; Compatibility onu sRGB sayıp yeniden doğrusala çevirdiği için koyular siyaha eziliyor (madde 11'in kökü). `mekan_model.gd`'deki `cik()` kalıbı uygulanacak.
@@ -98,3 +158,4 @@
 - 23 Aralık 18:35 — **Tur 9 kör eleştiri (A/B):** sokak 7/7 · ac_a 7/7 · **cadde 8/8** · karsi 7,5/7,5. Aynı eleştirmenler tur 8 karelerine 6,5/6,5 · 8/7,5 · 7,5/7 · 7/6,5 verdi. **Oturum sayıldı** (çapa kaymalarının farkı ikisinde de 0,5). **`cadde` GEÇTİ ve donduruldu** (`kare/tur9/cadde.jpg`). sokak ve karsi ilerledi, ac_a geriledi; üçü **GEÇMEDİ**. Rapor `elestiri_9.md`.
   - Tur 10 listesi (iki eleştirmenin ilk yazdıkları önce): ac_a'da soldaki kopuk pencere yansıması ve kırmızı arabanın altındaki sarı yama; karsi'de bakkalın maske gibi yüzü ve ölü alt orta; sokak'ta kaldırımdaki kırmızı leke, yeşil arabanın dağınık yansıması, okunmayan bordür, sağdaki kaynaksız kırmızılık; kahveci silueti; tek tek sayılan yağmur çizgileri.
   - **GARAJ2'ye:** kepenk yan raylarının açık renkli aşınma çizgisi testere gibi dişli (sokak karesi (50, 700) ve (1555, 650)).
+- 23 Aralık 19:20 — `DUR.md` geldi: tur 10 yarım kaydedildi ve gönderildi (`kare/tur10/`, puansız). Kaldığı yer ve sıradaki adımlar bu dosyanın başında.

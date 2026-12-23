@@ -1,0 +1,32 @@
+extends Node3D
+## karsi kadrajına giren sokak ağları (kutu kesişimi), uzaklığa göre
+func _ready() -> void:
+	preload("res://scripts/level/sokak_model.gd").kur(self)
+	var c := Camera3D.new()
+	c.fov = 72.0
+	add_child(c)
+	c.look_at_from_position(Vector3(0, 1.6, 7.5), Vector3(5, 2.6, 17))
+	c.make_current()
+	await get_tree().process_frame
+	var pl := c.get_frustum()
+	var n := 0
+	var L: Array = []
+	for m: Node in find_children("*", "GeometryInstance3D", true, false):
+		var g := m as GeometryInstance3D
+		var b: AABB = g.global_transform * g.get_aabb()
+		var ic := true
+		for p: Plane in pl:
+			var enyak := true
+			for i in 8:
+				if not p.is_point_over(b.get_endpoint(i)):
+					enyak = false
+			if enyak:
+				ic = false
+		if ic:
+			n += 1
+			L.append([snappedf(b.get_center().distance_to(c.global_position), 0.1), g.name, b.position.snappedf(0.1), b.size.snappedf(0.1)])
+	L.sort_custom(func(a: Array, d: Array) -> bool: return a[0] < d[0])
+	for l: Array in L:
+		print("SAY ", l)
+	print("SAY toplam ", n)
+	get_tree().quit()
