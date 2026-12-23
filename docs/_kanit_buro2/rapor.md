@@ -62,6 +62,19 @@ Dört eğik kamera (`bak2.py` `y_yanak1..4`), arka yüzleri mor boyayan denetim:
 | 6. ibre izi | karşıtlık 0,32 katına indi, kenarı yumuşadı |
 | 7. masa altı, palto | ön perde döşemeye indi, `temas_pis.py` eşyanın dibine temas gölgesi pişirir; palto askıdan çıktı, ilmeğinden çengele asılı, omuzları düşük |
 
+## Ek 6 (tur 4)
+| Dosya | Fark | Neden |
+|---|---|---|
+| `scripts/level/bureau.gd` | `NIHAT_OFFICE_POS` (1,5 · 3,3) → (1,80 · 4,15) | üç bölüm (17, 27, Edirne ara bölümü) aynı sabiti kullanır. Eski yerde Nihat pencerenin üçte birini kapatıyor, `geri` karesinde kapsül makinesinin tam arkasında duruyordu (dört kör eleştirmenin dördü yazdı). Yeni yer masanın ucu; damga, panjur ipi ve masanın batı yanı açık kalır |
+| `scripts/level/bureau.gd` | kurucu çerçevesi x −1,90 → −1,50 | resim lambasıyla aynı eksende |
+| `scripts/level/buro_kisi.gd` | sarkıtın kişi payı ana ışık (gölgeli), oda ortam ışığı kısık; pencere yanından pembe kenar + pişmiş gün batımı huzmesiyle aynı yönden yan ışık; ayak altında dar, halı renginde temas gölgesi; lambadan uzağa yumuşak gölge | Nihat düz ve yapıştırılmış duruyordu; ayağının altı siyah lekeydi |
+| `assets/shaders/buro_huzme.gdshader` (yeni) | pencereden giren huzmenin havadaki tozu; duvardaki izi pişmiş ışıkta | gün batımı odaya girsin |
+| `isik.py`, `karis.py`, `agirlik.json` | lambalar 15 gruba ayrıldı, her grup yarım boy ayrı pişti; karışım ağırlıkla yapılır | üç yorum (sarkıt / masa lambası / gün batımı) aynı gün denendi; iki kör eleştirmen de gün batımını seçti (7,5/7,5/6,5) |
+| `kenar.py` (yeni), `paket.py` | ışık haritasında bitişik adadan sızan ışık onarılır, ince adaların UV'si içeri çekilir | kornişte ve kapı üstünde pembe çizgi vardı |
+| `paket.py` | oda ışığı 1536 → 1280, eşya kabartması 3072 → 2048, renk kalitesi 88 (yazılı eşyada 91) | klasör sınırı 95 MB |
+
+`buro_model.gd` ve `mekan_model.gd` bu turda değiştirilmedi. `geri` karesindeki koridor hâlâ yalnız deneme projesinin arkasıdır (`koridor.py`); oyundaki koridoru `bureau.gd` kurar.
+
 ## Eleştirmen turları (kör, üretimde görev almamış iki eleştirmen)
 | Tur | Eleştirmen | oyuncu | giris | pencere | masa | dolap | geri | ort. |
 |---|---|---|---|---|---|---|---|---|

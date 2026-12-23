@@ -20,7 +20,7 @@ def tup_cam():
         k = m.mat('MULTIPLY',m.mat('MAXIMUM',b1,b2),m.ara(e,0.36,0.42,1.,0.)); a = m.kar(m.mat('MULTIPLY',k,0.72),a,q2.hx("eef6ea")); return m.son(a,0.12,0.,bevel=0.)
     return q2._bir("tupcam2",f)
 def istasyon():
-    grup("esya"); PB = q2.met("b8964c",0.46,0.25); EM = emaye("2c5a47",0.28,0.5); IC = q2._bir("ickap",lambda m: m.son(q2.hx("cdbf98"),0.55,0.,isik=(0.052,0.031,0.011))); Hh = H-0.820
+    grup("esya"); PB = q2.met("b8964c",0.46,0.25); EM = emaye("2c5a47",0.28,0.5); IC = q2._bir("ickap",lambda m: m.son(q2.hx("cdbf98"),0.55,0.,isik=(0.017,0.0100,0.0034))); Hh = H-0.820
     with ic((CX,0.820,CZ),(0,180,0)):      # yerel +z oyuncuya bakar, +x ekranda sağ
         kutu((0.292,0.012,0.212),(0,0.006,0),CEVK,pah=0.005,seg=3); kutu((0.276,0.026,0.196),(0,0.021,0),CEV,pah=0.009,seg=4); y0 = 0.034; dis = kemer(0.236,0.340,0.112); ic_ = kemer(0.128,0.232,0.062); N = len(dis); d2 = 0.086; oy = 0.016
         def h(P,z_,sx=1.,sy=1.,dy=0.): return [(a*sx,y0+dy+b*sy,z_) for a,b in P]
@@ -74,7 +74,7 @@ def lamba_():
             return vs
         U = lambda u,v: (2*u-1,2*v-1)
         def cm(m):
-            d = m.ayir(m.attr("resuv").outputs["Vector"]); u = m.mat('ABSOLUTE',d[1]); v = m.mat('ABSOLUTE',d[0]); s = m.mat('MULTIPLY',m.mat('MULTIPLY',m.ara(u,0.0,0.62,0.10,1.),m.ara(u,0.78,0.99,1.,0.42)),m.ara(v,0.0,0.92,1.,0.0)); s = m.mat('POWER',s,2.3); g = m.gur(m.loc,5.,2); return m.son(m.kar(m.ara(g,0.3,0.7),q2.hx("0b4a2d"),q2.hx("115c3a")),0.10,0.,isik=m.kar(s,(0.0008,0.0052,0.0022),(0.118,0.215,0.048)))
+            d = m.ayir(m.attr("resuv").outputs["Vector"]); u = m.mat('ABSOLUTE',d[1]); v = m.mat('ABSOLUTE',d[0]); s = m.mat('MULTIPLY',m.ara(u,0.10,0.97,0.06,1.),m.ara(v,0.25,1.0,1.,0.55)); s = m.mat('POWER',s,2.6); g = m.gur(m.loc,5.,2); return m.son(m.kar(m.ara(g,0.3,0.7),q2.hx("0b4a2d"),q2.hx("115c3a")),0.10,0.,isik=m.kar(s,(0.0008,0.0052,0.0022),(0.150,0.235,0.050)))
         izgara(ab(0.136,0.071,0.070,y0),q2._bir("zumrut",cm),"abajur",uv=True,ters=True,don=U,eksen=0)
         op = q2._bir("opal",lambda m: (lambda d: m.son(q2.hx("efe6cc"),0.35,0.,isik=m.kar(m.ara(m.mat('ABSOLUTE',d[1]),0.1,0.95,1.,0.),(0.03,0.022,0.011),(0.26,0.19,0.09))))(m.ayir(m.attr("resuv").outputs["Vector"]))); izgara(ab(0.131,0.0665,0.0655,y0),op,"opal",uv=True,ters=False,don=U,eksen=0)
         d_, i_ = ab(0.136,0.071,0.070,y0), ab(0.131,0.0665,0.0655,y0); kn = q2._bir("camkenar",lambda m: m.son(q2.hx("9fd0ae"),0.15,0.,isik=(0.034,0.060,0.020)))
