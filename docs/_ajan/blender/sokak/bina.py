@@ -339,7 +339,7 @@ def bina1(ad="bina1",w=12.4,kat=4,b=False):
     grup(ad); rn = random.Random(71); H0 = 3.5; HK = 2.95; h = H0+kat*HK+0.7; gv = S.z.siva("9a7a62") if b else S.z.siva("b09c70",1.0,0.058); bt = S.z.siva("807b70") if b else S.z.siva("938a76"); C = 0.55; ts = S.z.tas("8e8778")
     d0 = [(-5.7,-2.35,0.,2.75),(-1.95,1.35,0.42,2.75),(1.75,2.95,0.,2.6),(3.3,5.8,0.,2.75)]
     with yogun(1.25):
-        cephe(w,0,H0-0.1,d0,ts); kepenk(-4.025,3.35,2.75,"6a3a34" if b else "46606a",afis=1 if b else 0,yazi_=None if b else ("AYŞE + MURAT",0.72,1.52,0.21,"a9b4b0",4)); kepenk(4.55,2.5,2.75,"5d6a72" if b else "6e5a3c",afis=2 if b else 1)
+        cephe(w,0,H0-0.1,d0,ts); kepenk(-4.025,3.35,2.75,"6a3a34" if b else "46606a",afis=1 if b else 0,yazi_=None if b else ("AYŞE + MURAT",0.46,1.52,0.19,"a9b4b0",4)); kepenk(4.55,2.5,2.75,"5d6a72" if b else "6e5a3c",afis=2 if b else 1)
         if b: radyocu(-0.3,3.3,0.42,2.75); tabela("RADYO TAMİRİ",-0.3,3.05,3.4,0.48,"17323e","ffe2a4",0.32,kim=965,tip="kutu")
         else: bakkal(-0.3,3.3,0.42,2.75); tabela("BAKKAL",-0.3,3.05,3.6,0.50,"7a1a16","f6e7b8",0.38,kim=960,kol=0.085); tente(-0.3,2.78,3.6,1.15,"8a2a24","d9cfb6",24)
         if not b:

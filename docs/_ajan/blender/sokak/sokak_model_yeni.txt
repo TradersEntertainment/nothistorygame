@@ -190,7 +190,7 @@ vec3 damla(vec3 p, vec3 n, float uz) {
 		float b = 0.10 + 0.20 * fract(s * 7.0);
 		t += (u * f.x + w * f.y) / b * smoothstep(b, b * 0.55, length(f)) * step(k == 0 ? 0.66 : 0.74, s);
 	}
-	return t * (1.0 - smoothstep(3.5, 9.0, uz));
+	return t * (1.0 - smoothstep(2.2, 5.5, uz));              // uzakta tek piksele inip kum gibi görünmesin
 }
 void vertex() {
 	dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - ofs;
@@ -255,7 +255,9 @@ void fragment() {
 		vec3 cn = normalize(sw + dm * 0.55);
 		float cv = clamp(dot(cn, v), 0.0, 1.0);
 		float f = 0.055 + 0.945 * pow(1.0 - cv, 4.6);
-		ay += (lamba_parla(dn, cn, v, 0.10, vec3(0.055)).yzw * gor + cevre(dn, normalize(reflect(-v, cn)), 0.012) * f * mix(ic, 1.0, 0.5)) * cila * mix(0.2, 1.0, smoothstep(-0.7, -0.15, sw.y));
+		vec3 yv = cevre(dn, normalize(reflect(-v, cn)), 0.012) * f * mix(ic, 1.0, 0.5);
+		yv /= 1.0 + max(max(yv.r, yv.g), yv.b) / 0.22;          // parlak vitrin kaportanın rengini örtmesin
+		ay += (lamba_parla(dn, cn, v, 0.10, vec3(0.055)).yzw * gor + yv) * cila * mix(0.2, 1.0, smoothstep(-0.7, -0.15, sw.y));
 	}
 	vec3 c = (mat_ + ay) * isik_guc + doy(isima, 1.6);
 	vec3 kam = (INV_VIEW_MATRIX[3].xyz - ofs);
@@ -787,7 +789,7 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 
 
 static func _nesne(ort: Dictionary, dk: Dictionary, ad: String, boya: Color, yan: Array) -> ShaderMaterial:
-	var m := _mal("kepenk" if ad == "kepenk" else "yaprak" if ad.begins_with("agac") or ad in ["esik", "izgara", "birikinti", "kedi_b", "moped", "bisiklet"] else "nesne", ort)      # yaprağın iki yüzü de görünür
+	var m := _mal("kepenk" if ad == "kepenk" else "yaprak" if ad.begins_with("agac") or ad in ["esik", "izgara", "birikinti", "moped", "bisiklet"] else "nesne", ort)      # yaprağın iki yüzü de görünür
 	for t: String in ["renk", "orm", "kabart"]:
 		m.set_shader_parameter(t, dk[ad + t])
 	var b := boya.srgb_to_linear()
