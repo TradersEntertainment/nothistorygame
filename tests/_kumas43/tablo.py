@@ -7,8 +7,8 @@ import json
 import os
 import sys
 
-HAR = ["dur", "konus", "yuru", "yuru_hizli", "kos", "comel", "otur"]
-AD = dict(dur="durma", konus="konuşma", yuru="yürüme", yuru_hizli="hızlı yürüme", kos="koşma", comel="çömelme", otur="oturma")
+HAR = ["dur", "konus", "kalkis", "yuru", "yuru_hizli", "kos", "comel", "otur"]
+AD = dict(dur="durma", konus="konuşma", kalkis="kalkış", yuru="yürüme", yuru_hizli="hızlı yürüme", kos="koşma", comel="çömelme", otur="oturma")
 d, ck = sys.argv[1:3]
 R = {f[:-5]: json.load(open(os.path.join(d, f))) for f in sorted(os.listdir(d)) if f.endswith(".json")}
 har = HAR + sorted({h for r in R.values() for h in r["once"]} - set(HAR))

@@ -14,6 +14,7 @@ const ARA := 2.2
 const HAREKET := [
 	["dur", 1.0, 0.45, 8],
 	["konus", 0.6, 0.3, 8],
+	["kalkis", 0.0, 0.0667, 12],     # durmadan yürüyüşe
 	["yuru", 0.7, 0.0667, 18],
 	["yuru_hizli", 0.7, 0.0667, 14],
 	["kos", 0.6, 0.05, 16],
@@ -141,7 +142,7 @@ func _grup(ms: Array) -> void:
 
 func _hareket(h: Array) -> void:
 	var ad := str(h[0])
-	_hiz = {"yuru": 1.2, "yuru_hizli": 1.9, "kos": 3.6}.get(ad, 0.0)
+	_hiz = {"kalkis": 1.4, "yuru": 1.2, "yuru_hizli": 1.9, "kos": 3.6}.get(ad, 0.0)
 	for e: Dictionary in _k:
 		var s: Person = e["k"]
 		s.talking = ad in ["konus", "otur_konus"]

@@ -84,12 +84,15 @@ def astar_renk(m, atik):
         pay = np.bincount(e, alan[gk], len(mer)) / alan[gk].sum()
         et = np.linalg.norm(RK[:, None] - mer[None], axis=2)
         lbl = np.where(ku & (et.min(1) < 20), et.argmin(1), -1)
+        # oy: ana renk değilse en yakın ana renk (aynı kumaşın solgun ya da gölgeli yeri), o da uzaksa yok sayılır
+        ea = np.where(pay[None] >= ANA_PAY, et, 1e9)
+        oyr = np.where(ku & (ea.min(1) < 22), ea.argmin(1), len(mer))
         s = duz[a] & duz[b] & (np.linalg.norm(renk[a] - renk[b], axis=1) < 8)
         nc, par = connected_components(sp.csr_matrix((np.ones(s.sum()), (a[s], b[s])), (len(F), len(F))), directed=False)
         for _ in range(6):
             oy = np.zeros((nc, len(mer) + 1))
             s = duz[a] & (par[a] != par[b]) & ~atik[b] & m.bolge[b] & (duz[b] | ku[b])       # bacak ve çizme sınırı oy vermez
-            q = np.where(duz[b], np.where(hedef[b] >= 0, hedef[b], len(mer)), np.where(lbl[b] >= 0, lbl[b], len(mer)))
+            q = np.where(duz[b], np.where(hedef[b] >= 0, hedef[b], len(mer)), oyr[b])
             np.add.at(oy, (par[a[s]], q[s]), np.sqrt(np.minimum(alan[a[s]], alan[b[s]])))
             top = oy.sum(1)
             oy[:, :-1][:, pay < ANA_PAY] = 0
@@ -99,10 +102,13 @@ def astar_renk(m, atik):
             if not len(t):
                 break
             hedef[t] = en[par[t]]
-        # hedef renk: öbeğin gizli iç yüzlerinin ortası (astarın kendi tonu), yoksa görünen kumaşın koyusu
+        # hedef renk: o kumaşın aydınlık yerinin rengi (iç yüz zaten gölgede kalır; koyu renk delik gibi görünür)
         for i in range(len(mer)):
-            g = np.nonzero((lbl == i) & m.gizli)[0]
-            pal.append((np.median(renk[g], axis=0), 1.0) if len(g) > 8 else (np.median(renk[gk[e == i]], axis=0), 0.8))
+            g = gk[e == i]
+            if not len(g):
+                pal.append((renk[gk].mean(0), 1.0)); continue
+            u = g[renk[g, 0] >= np.percentile(renk[g, 0], 60)]
+            pal.append((np.median(renk[u], axis=0), 1.0))
     # 2) kara iç yüz: üstündeki kumaşın koyusu
     kara = m.gizli & m.bolge & ~atik & (hedef < 0) & (renk[:, 0] < 9) & ((snf & 32) > 0) & ((snf & 64) == 0)
     dis = np.nonzero(m.kumas & ~m.gizli & ~atik)[0]

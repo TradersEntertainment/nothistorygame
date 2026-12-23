@@ -396,7 +396,7 @@ def bitir(m, c):
     return c
 
 
-HAR = dict(dur=1.5, konus=1.5, yuru=2.0, yuru_hizli=1.5, kos=1.0, otur=1.0, otur_konus=1.0)      # öbürleri 0,5
+HAR = dict(dur=1.5, konus=1.5, kalkis=1.0, yuru=2.0, yuru_hizli=1.5, kos=1.0, otur=1.0, otur_konus=1.0)      # öbürleri 0,5
 
 
 def burus(m, A, J, W, V, kareler):
