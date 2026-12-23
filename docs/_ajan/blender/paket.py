@@ -115,7 +115,32 @@ def glb(k, h, ince=0):
     open(h, "wb").write(b"glTF" + struct.pack("<II", 2, 28 + len(s) + len(govde)) + struct.pack("<I4s", len(s), b"JSON") + s + struct.pack("<I4s", len(govde), b"BIN\0") + bytes(govde))
 
 
-def exr(k, h, bit=10, ag=None):
+def buro_ton():
+    """agirlik.json'daki "ton" (yoksa kenar.TON; null ise kapalı)"""
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "buro", "agirlik.json")
+    return json.load(open(p)).get("ton", {}) if os.path.exists(p) else {}
+
+
+_LORT = {}
+def isik_parlak(k):
+    """üç yönlü pişmiş ışığın (is0..2) ortalama parlaklığı, dosya sırasıyla; kenar.sogut'un eşiği için"""
+    import bpy
+    t = k[:-5]      # ...<ad>_is
+    if t not in _LORT:
+        _LORT.clear()
+        T = 0.0
+        for y in range(3):
+            im = bpy.data.images.load(t + str(y) + ".exr")
+            w, e = im.size
+            a = np.empty(w * e * 4, np.float32)
+            im.pixels.foreach_get(a)
+            T = T + np.maximum(a.reshape(e, w, 4)[..., :3], 0) @ np.array([.2126, .7152, .0722], np.float32) / 3
+            bpy.data.images.remove(im)
+        _LORT[t] = T
+    return _LORT[t]
+
+
+def exr(k, h, bit=10, ag=None, ton=None):
     import bpy
     im = bpy.data.images.load(k)
     w, e = im.size
@@ -132,6 +157,8 @@ def exr(k, h, bit=10, ag=None):
     sc.view_settings.view_transform = "Raw" if "Raw" in [i.name for i in type(sc.view_settings).bl_rna.properties["view_transform"].enum_items] else "Standard"
     o = bpy.data.images.new("t", w, e, float_buffer=True)
     a = a.reshape(-1, 4)
+    if ton is not None:      # gölge serin, ışık sıcak (karis.py ile aynı adım)
+        a[:, :3] = kenar.sogut(a[:, :3].reshape(e, w, 3), isik_parlak(k), ton).reshape(-1, 3)
     if ag:
         a[:, :3] = kenar.onar(a[:, :3].reshape(e, w, 3)[::-1], ag)[::-1].reshape(-1, 3)
     a[:, :3] = np.clip(np.nan_to_num(a[:, :3]), 0.0, 60000.0)
@@ -242,7 +269,7 @@ def main():
             for kt, ht in (("gi", "isik"), ("is0", "is0"), ("is1", "is1"), ("is2", "is2"), ("yayin", "yayin")):
                 e = k + ad + "_" + kt + ".exr"
                 if os.path.exists(e) and not (kt == "gi" and os.path.exists(k + ad + "_is0.exr")):
-                    exr(e, h + ad + "_" + ht + ".exr", (6 if yer == "buro" else 7) if kt.startswith("is") else 10, g if yer == "buro" and kt.startswith("is") else None)
+                    exr(e, h + ad + "_" + ht + ".exr", (6 if yer == "buro" else 7) if kt.startswith("is") else 10, g if yer == "buro" and kt.startswith("is") else None, buro_ton() if yer == "buro" and kt.startswith("is") else None)
                     imp(h + ad + "_" + ht + ".exr", DOKU % (2, "false", 2))
             print("PAKET", yer, ad, round(sum(os.path.getsize(f) for f in glob.glob(h + ad + "[._]*")) / 1e6, 1), "MB", flush=True)
         for e in glob.glob(k + "yans*.exr"):

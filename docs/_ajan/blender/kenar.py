@@ -47,3 +47,9 @@ def onar(A, glb):
             q = np.roll(coz, (a, b), (0, 1)) & (np.roll(en, (a, b), (0, 1)) == L_) & ~coz; w = 1.0 if a == 0 or b == 0 else 0.5; T[q] += np.roll(A, (a, b), (0, 1))[q]*w; W[q] += w
         y = W > 0; A[y] = T[y]/W[y][:, None]; coz |= y; en = np.where(y, L_, en)
     return A
+TON = {"rg_us": 0.70, "rg_g": 1.02, "bg_g": 1.85, "k": 0.82, "a": 0.012, "b": 0.55}      # büro: gölge mor-mavi, ışık sıcak (ölçülen gölge R/G 2,6 idi; her malzeme kızarıyordu)
+def sogut(A, L, t=None):
+    """A: (N, N, 3) doğrusal ışık; L: üç yönün ortalama parlaklığı (N, N). Parlaklığı korur, yalnız rengi değiştirir: koyu teksel serin, parlak teksel sıcak ama kan kırmızısı değil"""
+    t = {**TON, **(t or {})}; y = np.array([.2126, .7152, .0722], np.float32); A = np.maximum(A, 0.); l0 = A @ y; g = np.maximum(A[..., 1], 1e-6); rg = np.clip(A[..., 0]/g, .2, 6.); bg = np.clip(A[..., 2]/g, .1, 8.)
+    x = np.clip((np.log(np.maximum(L, 1e-6))-np.log(t["a"]))/(np.log(t["b"])-np.log(t["a"])), 0, 1); w = (1-x*x*(3-2*x))*t["k"]
+    rg = rg**t["rg_us"]; rg = rg**(1-w)*t["rg_g"]**w; bg = bg**(1-w)*t["bg_g"]**w; R = np.stack([rg, np.ones_like(rg), bg], -1); return (R*(l0/np.maximum(R @ y, 1e-6))[..., None]).astype(np.float32)
