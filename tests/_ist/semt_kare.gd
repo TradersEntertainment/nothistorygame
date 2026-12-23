@@ -3,6 +3,8 @@ extends Node3D
 ##   xvfb-run … godot --rendering-driver opengl3 --resolution 1920x1080 --path . res://tests/_ist/semt_kare.tscn -- \
 ##     kamera=res://docs/_kanit_semt/s1/kamera.json out=/klasör [sec=mese_carsisi_g1,…] [isik=gunduz|aksam|gece] [kisi=1] [--semt=…]
 ##   durgun=1 gölgelendirici saati durur (kuş, ağaç kıpırdamaz), yürüyen kişi ve hayvan kurulmaz: iki koşunun karesi bayt bayt karşılaştırılabilir
+##   pay=1    her karenin çizim ve üçgen dökümü: SEMTPAY <ad> <öbek> cizim= ucgen= golge=<üçgen> (kendi hesabı; ± %5)
+##   deney=<json>  zemin ayarı denemesi: [{"ad": "a", "mal": {"zemin|sokak": {"cakil_pay": 0.15}}}] her karede sırayla uygulanır, <ad>_<ışık>_a.jpg
 ##   aday=1   kamera ara: her kamera satırının (e, n) çevresinde göz hizası adaylarını dener, seçileni KAMERA satırı olarak basar
 ## kamera.json: [{"ad": "mese_carsisi_g1", "semt": "Mese çarşısı", "e", "n", "yon" (pusula °), "egim" (°, + yukarı), "goz" (m, zeminden; 1,65), "fov"}]
 ## Kare adı: <ad>_<ışık>.jpg. Satır: SEMTKARE <ad> cizim= ucgen= ms=
@@ -200,3 +202,105 @@ func _cek(k: Dictionary, y: String) -> void:
 	else:
 		img.save_jpg(y, 0.88)
 	print("SEMTKARE %s cizim=%d ucgen=%d ms=%d kisi=%d" % [y.get_file(), dc, pr, Time.get_ticks_msec() - t0, hy.active_list().size() if hy != null else -1])
+	if arg.has("pay"):
+		_pay(String(k["ad"]))
+	if arg.has("deney"):
+		await _deney(y)
+
+
+func _deney(y: String) -> void:
+	var Kit := preload("res://scripts/world/ist/semt/semt_kit.gd")
+	for d: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(arg["deney"])):
+		var eski: Array = []
+		for a: String in d["mal"]:
+			var m: ShaderMaterial = Kit._dis.get(a, Kit._mal.get(a))
+			if m == null:
+				print("DENEY YOK ", a, " ", Kit._dis.keys(), Kit._mal.keys())
+				continue
+			for u: String in d["mal"][a]:
+				var v: Variant = d["mal"][a][u]
+				eski.append([m, u, m.get_shader_parameter(u)])
+				m.set_shader_parameter(u, Color(v) if v is String else v)
+		await RenderingServer.frame_post_draw
+		await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		img.convert(Image.FORMAT_RGB8)
+		img.save_jpg("%s_%s.jpg" % [y.get_basename(), d["ad"]], 0.88)
+		for e: Array in eski:
+			(e[0] as ShaderMaterial).set_shader_parameter(e[1], e[2])
+
+
+var _uc := {}                 # ağ → üçgen sayısı
+
+func _ucgen(m: Mesh) -> int:
+	if m == null:
+		return 0
+	if not _uc.has(m):
+		var n := 0
+		if m is ArrayMesh:
+			for i in m.get_surface_count():
+				var ix := (m as ArrayMesh).surface_get_array_index_len(i)
+				n += (ix if ix > 0 else (m as ArrayMesh).surface_get_array_len(i)) / 3
+		else:
+			n = m.get_faces().size() / 3
+		_uc[m] = n
+	return _uc[m]
+
+
+## Öbek: dünyanın altındaki ilk üç düğüm adı (sayılar atılır) + çoklu ağda parçanın adı
+func _pay(ad: String) -> void:
+	var pl := cam.get_frustum()
+	var g := {}
+	var golge_m := 0.0
+	for l in find_children("*", "DirectionalLight3D", true, false):
+		if (l as DirectionalLight3D).shadow_enabled:
+			golge_m = maxf(golge_m, (l as DirectionalLight3D).directional_shadow_max_distance)
+	var rx := RegEx.create_from_string("[@0-9_\\-]+")
+	for n: GeometryInstance3D in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		if not n.is_visible_in_tree() or n.layers & cam.cull_mask == 0:
+			continue
+		var uc := 0
+		var yuz := 1
+		var pa := ""
+		if n is MultiMeshInstance3D and n.multimesh != null and n.multimesh.mesh != null:
+			var mm: MultiMesh = n.multimesh
+			uc = _ucgen(mm.mesh) * (mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count)
+			yuz = mm.mesh.get_surface_count()
+			pa = mm.mesh.resource_path.get_file().get_basename() if mm.mesh.resource_path != "" else mm.mesh.resource_name
+		elif n is MeshInstance3D and n.mesh != null:
+			uc = _ucgen(n.mesh)
+			yuz = n.mesh.get_surface_count()
+		if uc == 0:
+			continue
+		var kt := n.global_transform * n.get_aabb()
+		var d := kt.get_center().distance_to(cam.global_position)
+		if (n.visibility_range_end > 0.0 and d > n.visibility_range_end) or d < n.visibility_range_begin:
+			continue
+		var icinde := true
+		for q: Plane in pl:
+			if q.distance_to(kt.get_support(-q.normal)) > 0.0:
+				icinde = false
+				break
+		var ad2: Array = []
+		var u: Node = n
+		while u != null and u != dunya and u != self:
+			ad2.push_front(rx.sub(String(u.name), "", true))
+			u = u.get_parent()
+		var an := "/".join(ad2.slice(0, 3)) + ("|" + pa if pa != "" else "")
+		if not g.has(an):
+			g[an] = [0, 0, 0]
+		if icinde and n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+			g[an][0] += yuz
+			g[an][1] += uc
+		if n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF and d - kt.size.length() * 0.5 < golge_m:
+			g[an][2] += uc
+	var a := g.keys()
+	a.sort_custom(func(x, y): return g[x][1] + g[x][2] > g[y][1] + g[y][2])
+	var t := [0, 0, 0]
+	for x in a:
+		for i in 3:
+			t[i] += g[x][i]
+	print("SEMTPAY %s TOPLAM cizim=%d ucgen=%d golge=%d (gölge %d m)" % [ad, t[0], t[1], t[2], golge_m])
+	for x in a.slice(0, int(arg["pay"]) if int(arg["pay"]) > 1 else 18):
+		print("SEMTPAY %s %s cizim=%d ucgen=%d golge=%d" % [ad, x, g[x][0], g[x][1], g[x][2]])

@@ -19,6 +19,7 @@ const SemtTon := preload("res://scripts/world/ist/semt/semt_ton.gd")
 const SemtKademe := preload("res://scripts/world/ist/semt/semt_kademe.gd")
 const SemtBitki := preload("res://scripts/world/ist/semt/semt_bitki.gd")
 const SemtEv := preload("res://scripts/world/ist/semt/semt_ev.gd")
+const SemtOge := preload("res://scripts/world/ist/semt/semt_oge.gd")
 var _semt_ev: Array = []             # açık semtin kit evleri [v, tip, Transform3D] (KARAR 11)
 var _semt_agac: Array = []           # açık semtin ağaçları [tür, Transform3D]
 const ESER := preload("res://scripts/world/ist/sehir_eser.gd")
@@ -961,7 +962,7 @@ func _layers(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 func _mesh_for(key: String, lod: int) -> Mesh:
 	LoadingScreen.nabiz("sehir_923")
 	var p := key.split("|")
-	if key.ends_with("|p9") or (key.ends_with("|kit") and lod < 2):       # yakını ve ortası kitten; uzak birleşik ağ ve çarpışma burada
+	if key.ends_with("|p9") or key.ends_with("|kit"):       # çizimi kitten (semt_bitki.gd, semt_ev.gd); burada yalnız çarpışma
 		return null
 	if key == "kaide":
 		if _kaide_mesh == null:
@@ -3697,6 +3698,8 @@ func _sehir_dokusu_v2() -> void:
 			it["make"] = func(nd: Node3D, lod: int) -> void:
 				scr.call("build_patch_" + tur, nd, alan, 1.0, lod, tohum)
 				if SemtBitki.acik(c):
+					if SemtOge.acik(c) and SemtOge.tarla(nd, tur, alan, lod, tohum):
+						return
 					SemtBitki.yama(nd, lod)
 		elif tur == "harabe":
 			it["pos"] = Vector3(c.x, lo - 0.03, c.y)
@@ -3709,6 +3712,8 @@ func _sehir_dokusu_v2() -> void:
 			it["make"] = func(nd: Node3D, lod: int) -> void:
 				nd.set_meta("tohum", tohum)
 				IstKiliseler.build(tur, nd, kk, lod)
+				if SemtOge.acik(c):
+					SemtOge.kilise(nd, tur, lod, null, Transform3D.IDENTITY, kk)
 		else:
 			continue
 		# bahçe/bostan kenarında birkaç ağaç
@@ -3738,6 +3743,8 @@ func _sehir_dokusu_v2() -> void:
 			if lod >= 2:
 				return
 			Ayrinti.build(which, nd, 1.0, lod)
+			if SemtOge.acik(c):
+				SemtOge.su(nd, which, tohum, lod)
 		if IstCati.bos_mu(c, 3.0):
 			_item_lazy(it)
 		nm += 1
@@ -3797,13 +3804,18 @@ func _far_doku_cells(far: Array, size: float, begin: float, end: float) -> void:
 			var bas := Basis(Vector3.UP, float(f[3]))
 			var lo := float(f[4])
 			if DOKU_RENK.has(tur):
+				var renk: Color = DOKU_RENK[tur]
+				if SemtOge.acik(c):
+					if not SemtOge.TARLA_RENK.has(tur):
+						continue                    # bahçe ve çayır: P10 toprağı kendi otunu taşır
+					renk = SemtOge.TARLA_RENK[tur]
 				var q: Array = []
 				for o: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
 					var lp := bas * Vector3(o.x * alan.x, 0, o.y * alan.y)
 					var wx := c.x + lp.x
 					var wz := c.y + lp.z
 					q.append(Vector3(wx, IstGeo.h(wx, wz) + 0.25, wz) - cen)
-				st.set_color(DOKU_RENK[tur])
+				st.set_color(renk)
 				st.set_normal(Vector3.UP)
 				for idx in [0, 1, 2, 0, 2, 3]:
 					st.add_vertex(q[idx])
@@ -3863,9 +3875,14 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 		var mat: Material = null
 		var any := false
 		var cen := Vector3((ck.x + 0.5) * CELL2, 0, (ck.y + 0.5) * CELL2)
+		var kit: Array = []
 		for key: String in g2[ck]:
 			LoadingScreen.nabiz("sehir_3488")
 			if not key.begins_with("ev|") and key != "kaide":
+				continue
+			if key.ends_with("|kit"):
+				for xf: Transform3D in g2[ck][key]:
+					kit.append([int(key.get_slice("|", 1)), key.get_slice("|", 2), xf])
 				continue
 			var m2 := _mesh_for(key, 2)
 			if m2 == null:
@@ -3878,6 +3895,20 @@ func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
 				for si in m2.get_surface_count():
 					st.append_from(mt, si, lx)
 				any = true
+		var km := SemtEv.uzak_ag(kit, cen) if not kit.is_empty() else null
+		if km != null:
+			var ki := MeshInstance3D.new()
+			ki.name = "SemtEvUzak_%d_%d" % [ck.x, ck.y]
+			ki.mesh = km
+			ki.position = cen
+			ki.visibility_range_begin = MID + CELL2 * 0.5       # hücre ortasına uzaklık
+			ki.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for a: String in ["no_walk", "no_bake", "birlik_yok"]:
+				ki.set_meta(a, true)
+			add_child(ki)
+			for m: MultiMeshInstance3D in SemtEv.k2.get(ck, []):
+				m.visibility_range_end = 0.0
+				m.visibility_parent = m.get_path_to(ki)
 		if not any:
 			continue
 		var mi := MeshInstance3D.new()

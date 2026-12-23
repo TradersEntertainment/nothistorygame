@@ -57,11 +57,11 @@ static func sinif(v: int, tip: String) -> Dictionary:
 	return _sinif[a]
 
 
-## Bu ev kitle mi çizilir (çatı rotasının "c_" parçaları ve ESKI biçimler dışarıda)
+## Bu ev kitle mi çizilir (ESKI biçimler dışarıda)
 static func acik(v: int, tip: String, p: Vector2) -> bool:
-	if not Bayrak.var_mi() or tip.begins_with("c_") or Profil.yerde(p.x, p.y).is_empty() or not hazir():
+	if not Bayrak.var_mi() or Profil.yerde(p.x, p.y).is_empty() or not hazir():
 		return false
-	return not String(sinif(v, tip)["tip"]) in ESKI
+	return tip.begins_with("c_") or not String(sinif(v, tip)["tip"]) in ESKI
 
 
 # ---------------------------------------------------------------- seçim
@@ -70,6 +70,9 @@ static func acik(v: int, tip: String, p: Vector2) -> bool:
 static func adaylar(v: int, tip: String) -> Array:
 	var a := "%d|%s" % [v, tip]
 	if _aday.has(a):
+		return _aday[a]
+	if tip.begins_with("c_"):
+		_aday[a] = [_cati_parca(v, tip)]
 		return _aday[a]
 	var s := sinif(v, tip)
 	var L: float = s["L"]
@@ -138,24 +141,104 @@ static func diz(kok: Node3D, l: Array) -> void:
 		return
 	var t0 := Time.get_ticks_msec()
 	var d: Array = []
+	for e: Array in l:
+		d.append_array(_ornek(e))
+	var n0 := kok.get_child_count()
+	Kur.diz(kok, d, HUCRE)
+	k2.clear()
+	for i in range(n0, kok.get_child_count()):
+		var m := kok.get_child(i) as MultiMeshInstance3D
+		if m != null and String(m.name).contains("_k2_"):
+			var c := Vector2i(floori(m.position.x / HUCRE[2]), floori(m.position.z / HUCRE[2]))
+			if not k2.has(c):
+				k2[c] = []
+			(k2[c] as Array).append(m)
+	golge_diz(kok, d.map(func(e: Array) -> Array: return [e[0]["parca"], e[1]]))
+	print("SEMTEV ev=%d ornek=%d ms=%d" % [l.size(), d.size(), Time.get_ticks_msec() - t0])
+
+
+## [v, tip, konum] → [[kayıt, parça konumu]] (geniş ev iki parçadan oluşabilir)
+static func _ornek(e: Array) -> Array:
+	var d: Array = []
+	var x: Transform3D = e[2]
+	var s := sec(int(e[0]), String(e[1]), x.origin)
+	var en: float = sinif(int(e[0]), String(e[1]))["L"] if int(s[2]) > 1 else 0.0
+	var renk := _duvar(x.origin)
+	for i in int(s[2]):
+		var kay := (float(i) + 0.5) / float(s[2]) * en - en * 0.5
+		var ol: Vector3 = s[1]
+		var xf := Transform3D(Basis(x.basis.x * ol.x, x.basis.y * ol.y, x.basis.z * ol.z), x * Vector3(kay, 0.0, 0.0))
+		var ton := 0.12 + 0.76 * float(posmod(hash(Vector2i(roundi(xf.origin.x * 10.0), roundi(xf.origin.z * 10.0))), 101)) / 100.0
+		d.append([{"id": "", "semt": "", "parca": s[0], "k": 0, "ton": ton, "siva": renk if i == 0 else renk.lerp(Color.WHITE, 0.5), "golgesiz": true}, xf])
+	return d
+
+
+# ---------------------------------------------------------------- uzak (> 430 m): hücre başına tek ağ, kitin k2'sinden
+
+static var k2 := {}                     # hücre (400 m) → k2 örnekleri: uzak ağ görününce saklanırlar (visibility_parent)
+static var _uzak := {}                  # [parça, ton] → [köşe, normal, renk, uv, uv2, kod, üçgen]
+
+static func _uzak_kaynak(parca: String, ton: int) -> Array:
+	var k := [parca, ton]
+	if not _uzak.has(k):
+		var a := Kit.ag(parca, 2).surface_get_arrays(0)
+		var c := PackedColorArray(a[Mesh.ARRAY_COLOR])
+		for i in c.size():                                    # birleşik ağda örnek tonu yok: evden eve fark köşe tonundan gelir
+			c[i].a = clampf(c[i].a + (ton - 1) * 0.22, 0.0, 1.0)
+		var u2: PackedVector2Array = a[Mesh.ARRAY_TEX_UV2] if a[Mesh.ARRAY_TEX_UV2] != null else a[Mesh.ARRAY_TEX_UV]
+		_uzak[k] = [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], c, a[Mesh.ARRAY_TEX_UV], u2, a[Mesh.ARRAY_CUSTOM0], a[Mesh.ARRAY_INDEX]]
+	return _uzak[k]
+
+
+## l: [[v, tip, dünya konumu]]; ağ cen'e göre. Çatı rotasının ince parçaları uzakta çizilmez. Boşsa null
+static func uzak_ag(l: Array, cen: Vector3) -> ArrayMesh:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var u := PackedVector2Array()
+	var u2 := PackedVector2Array()
+	var k := PackedFloat32Array()
+	var ix := PackedInt32Array()
+	for e: Array in l:
+		if String(e[1]).begins_with("c_") and e[1] != "c_kule":
+			continue
+		for o: Array in _ornek(e):
+			var x: Transform3D = o[1]
+			var a := _uzak_kaynak(o[0]["parca"], posmod(roundi(float(o[0]["ton"]) * 100.0), 3))
+			var b: int = v.size()
+			v.append_array(Transform3D(x.basis, x.origin - cen) * (a[0] as PackedVector3Array))
+			n.append_array(Transform3D(x.basis.orthonormalized(), Vector3.ZERO) * (a[1] as PackedVector3Array))
+			c.append_array(a[2])
+			u.append_array(a[3])
+			u2.append_array(a[4])
+			k.append_array(a[5])
+			for i: int in a[6]:
+				ix.append(b + i)
+	if v.is_empty():
+		return null
+	var d := []
+	d.resize(Mesh.ARRAY_MAX)
+	d[Mesh.ARRAY_VERTEX] = v
+	d[Mesh.ARRAY_NORMAL] = n
+	d[Mesh.ARRAY_COLOR] = c
+	d[Mesh.ARRAY_TEX_UV] = u
+	d[Mesh.ARRAY_TEX_UV2] = u2
+	d[Mesh.ARRAY_CUSTOM0] = k
+	d[Mesh.ARRAY_INDEX] = ix
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, d, [], {}, Mesh.ARRAY_CUSTOM_R_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	am.surface_set_material(0, Kit.ag(_havuz[0][0], 2).surface_get_material(0))
+	return am
+
+## Gölge ayrı ve sade gövdeden, hücre başına tek ağ: k0'ın bittiği yerden ötedeki ev (ve avlu duvarı) da sokağa gölge düşürür. l: [[parça, konum]]
+static func golge_diz(kok: Node3D, l: Array) -> void:
 	var g := {}
 	for e: Array in l:
-		var x: Transform3D = e[2]
-		var s := sec(int(e[0]), String(e[1]), x.origin)
-		var en: float = sinif(int(e[0]), String(e[1]))["L"]
-		var renk := _duvar(x.origin)
-		for i in int(s[2]):
-			var kay := (float(i) + 0.5) / float(s[2]) * en - en * 0.5
-			var ol: Vector3 = s[1]
-			var xf := Transform3D(Basis(x.basis.x * ol.x, x.basis.y * ol.y, x.basis.z * ol.z), x * Vector3(kay, 0.0, 0.0))
-			var ton := 0.12 + 0.76 * float(posmod(hash(Vector2i(roundi(xf.origin.x * 10.0), roundi(xf.origin.z * 10.0))), 101)) / 100.0
-			d.append([{"id": "", "semt": "", "parca": s[0], "k": 0, "ton": ton, "siva": renk if i == 0 else renk.lerp(Color.WHITE, 0.5), "golgesiz": true}, xf])
-			var gk := Vector2i(floori(xf.origin.x / HUCRE[0]), floori(xf.origin.z / HUCRE[0]))
-			if not g.has(gk):
-				g[gk] = []
-			(g[gk] as Array).append([s[0], xf])
-	Kur.diz(kok, d, HUCRE)
-	# gölge ayrı ve sade gövdeden, hücre başına tek ağ: k0'ın bittiği yerden ötedeki ev de sokağa gölge düşürür
+		var o: Vector3 = (e[1] as Transform3D).origin
+		var gk := Vector2i(floori(o.x / HUCRE[0]), floori(o.z / HUCRE[0]))
+		if not g.has(gk):
+			g[gk] = []
+		(g[gk] as Array).append(e)
 	for gk: Vector2i in g:
 		var c := Vector3((gk.x + 0.5) * HUCRE[0], (g[gk][0][1] as Transform3D).origin.y, (gk.y + 0.5) * HUCRE[0])
 		var st := SurfaceTool.new()
@@ -171,7 +254,6 @@ static func diz(kok: Node3D, l: Array) -> void:
 		for a: String in ["no_walk", "no_bake", "birlik_yok"]:
 			mi.set_meta(a, true)
 		kok.add_child(mi)
-	print("SEMTEV ev=%d ornek=%d golge=%d ms=%d" % [l.size(), d.size(), g.size(), Time.get_ticks_msec() - t0])
 
 
 static var _golgeler := {}
@@ -250,6 +332,55 @@ static func _isin_at(f: PackedVector3Array, o: Vector3, d: Vector3) -> float:
 
 
 # ---------------------------------------------------------------- üretilen biçimler
+
+## Çatı rotasının parçası (IstCati "c_*"): P15'in aynı ölçüde çizdiği varsa o, yoksa çarpışma kutularından ahşap ya da taş
+static func _cati_parca(v: int, tip: String) -> Array:
+	if tip == "c_kalas" and Kit.var_mi("cati_kalas_kopru40"):
+		return ["cati_kalas_kopru40", Vector3(1.0, 1.0, v / 40.0), 1]
+	if tip == "c_kule" and v == 30 and Kit.var_mi("cati_bakis_yeri"):
+		return ["cati_bakis_yeri", Vector3.ONE, 1]
+	if tip == "c_saman" and Kit.var_mi("saman_yigini_0"):
+		return ["saman_yigini_0", Vector3(1.0, 0.7, 1.0), 1]
+	var ad := "uretilen_%s_%d" % [tip, v]
+	if not Kit.var_mi(ad):
+		var l: Array = []
+		for c: Array in IstCati.shapes_parca(v, tip):
+			var ah := tip in ["c_merd", "c_ayak", "c_kalas"]
+			if c[0] is BoxShape3D:
+				l.append([c[1], (c[0] as BoxShape3D).size, AHSAP if ah else TAS_AK, AHSAP if ah else TAS])
+		var m := kutular_ag(l)
+		var b := m.get_aabb()
+		Kit.uretilen_ekle(ad, {0: m, 1: m, 2: m}, [b.position.x, b.position.y, b.position.z], [b.end.x, b.end.y, b.end.z])
+	return [ad, Vector3.ONE, 1]
+
+
+## Kit malzemesinde birleşik kutu ağı. l: [[Transform3D (kutu merkezi), boyut, üst kodu, yan kodu]]
+static func kutular_ag(l: Array) -> ArrayMesh:
+	var ornek := Kit.ag(_havuz[0][0], 1)
+	var o := []
+	o.resize(Mesh.ARRAY_MAX)
+	var s := ornek.surface_get_arrays(0)
+	for i in Mesh.ARRAY_MAX:
+		if s[i] != null:
+			o[i] = type_convert([], typeof(s[i]))
+	for e: Array in l:
+		var n0 := (o[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		_kutu(o, Vector3.ZERO, e[1], e[2], e[3])
+		var x: Transform3D = e[0]
+		var b := x.basis.orthonormalized()
+		for i in range(n0, (o[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()):
+			o[Mesh.ARRAY_VERTEX][i] = x * (o[Mesh.ARRAY_VERTEX][i] as Vector3)
+			o[Mesh.ARRAY_NORMAL][i] = b * (o[Mesh.ARRAY_NORMAL][i] as Vector3)
+			if o[Mesh.ARRAY_TANGENT] != null:
+				var t := b * Vector3(o[Mesh.ARRAY_TANGENT][i * 4], o[Mesh.ARRAY_TANGENT][i * 4 + 1], o[Mesh.ARRAY_TANGENT][i * 4 + 2])
+				o[Mesh.ARRAY_TANGENT][i * 4] = t.x
+				o[Mesh.ARRAY_TANGENT][i * 4 + 1] = t.y
+				o[Mesh.ARRAY_TANGENT][i * 4 + 2] = t.z
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o, [], {}, (ornek.surface_get_format(0) as int) & (Mesh.ARRAY_FORMAT_CUSTOM_MASK << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT))
+	am.surface_set_material(0, ornek.surface_get_material(0))
+	return am
+
 
 const TAS := 2 | (13 << 5)
 const TAS_AK := 2

@@ -44,35 +44,48 @@ func _ready() -> void:
 	ayar["model"] = 0.0
 	super()
 	for c in get_children():
-		(c as VisualInstance3D).layers = 0            # eski ağlar boş durur (_doldur onları da yazar)
+		(c as VisualInstance3D).layers = 0            # eski ağlar boş durur
 	for t: String in ESLEME:
 		for e: Array in ESLEME[t]:
 			var ad: String = e[0]
-			var m := Kit.ag(ad, 0)
-			_oran[ad] = float(BOY[t]) / maxf(m.get_aabb().size.y, 0.02)
-			var mm := MultiMesh.new()
-			mm.transform_format = MultiMesh.TRANSFORM_3D
-			mm.use_colors = true
-			mm.mesh = m
-			var mi := MultiMeshInstance3D.new()
-			mi.name = "Ortu_" + ad
-			mi.multimesh = mm
-			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			for a: String in ["no_walk", "no_bake", "birlik_yok"]:
-				mi.set_meta(a, true)
-			add_child(mi)
-			_mmm[ad] = [mm]
-			_mtur.append(ad)
+			_oran[ad] = float(BOY[t]) / maxf(Kit.ag(ad, 0).get_aabb().size.y, 0.02)
+			_tur[ad] = t
+			var l: Array = []
+			for k in 2:
+				var mm := MultiMesh.new()
+				mm.transform_format = MultiMesh.TRANSFORM_3D
+				mm.use_colors = true                       # kit: örnek rengi BEYAZ, ton örnek verisinde; ikisinden biri eksikse yaprak kapkara çıkar
+				mm.use_custom_data = true
+				mm.mesh = Kit.ag(ad, k)
+				var mi := MultiMeshInstance3D.new()
+				mi.name = "Ortu_%s_k%d" % [ad, k]
+				mi.multimesh = mm
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				for a: String in ["no_walk", "no_bake", "birlik_yok"]:
+					mi.set_meta(a, true)
+				add_child(mi)
+				l.append(mm)
+			_agl[ad] = l
 
 
+var _tur := {}                  # parça → eski tür
+var _agl := {}                  # parça → [MultiMesh k0, k1]
+const K0_M := 12.0
+const ADIM := 20                # örnek başına sayı: 12 dönüşüm + 4 renk + 4 veri
+
+
+## Hücre: parça → [örnekler (ADIM'lık, sıraya dizili), sıra]. Sıra < pay olan örnek çizilir (seyrelme), dizili olduğu için tek dilim
 func _hucre_kur(k: Vector2i) -> Dictionary:
 	var h: Dictionary = super(k)
+	var o := {}
 	for t: String in ESLEME:
 		var a: PackedFloat32Array = h.get(t, PackedFloat32Array())
-		h[t] = PackedFloat32Array()
-		for i in a.size() / 17:
-			var o := i * 17
-			var z := float(posmod(hash(Vector2(a[o + 3], a[o + 11])), 1000)) / 1000.0
+		var no: Array = range(a.size() / 17)
+		no.sort_custom(func(x: int, y: int) -> bool: return a[x * 17 + 16] < a[y * 17 + 16])
+		for i: int in no:
+			var b := i * 17
+			var hs := posmod(hash(Vector2(a[b + 3], a[b + 11])), 1000)
+			var z := float(hs) / 1000.0
 			var ad := ""
 			for e: Array in ESLEME[t]:
 				ad = e[0]
@@ -81,11 +94,32 @@ func _hucre_kur(k: Vector2i) -> Dictionary:
 					break
 			var r: float = _oran[ad]
 			for j: int in [0, 1, 2, 4, 5, 6, 8, 9, 10]:
-				a[o + j] *= r
-			for j in 4:
-				a[o + 12 + j] = 1.0                        # köşe rengi kitte ışık verisidir: örnek rengi beyaz
-			var b: PackedFloat32Array = h.get(ad, PackedFloat32Array())
-			b.append_array(a.slice(o, o + 17))
-			h[ad] = b
-	h["birikinti"] = PackedFloat32Array()
-	return h
+				a[b + j] *= r
+			if not o.has(ad):
+				o[ad] = [PackedFloat32Array(), PackedFloat32Array()]
+			o[ad][0].append_array(a.slice(b, b + 12))
+			o[ad][0].append_array(PackedFloat32Array([1.0, 1.0, 1.0, 1.0, 0.36 + 0.28 * float(hs * 7 % 1000) / 1000.0, 0.0, 0.0, 0.0]))
+			o[ad][1].append(a[b + 16])
+	return o
+
+
+func _doldur(m: Vector2i) -> void:
+	var buf := {}
+	for ad: String in _agl:
+		buf[ad] = [PackedFloat32Array(), PackedFloat32Array()]
+	for k: Vector2i in _etkin:
+		var h: Dictionary = _hucre.get(k, {})
+		var dd := (Vector2(k - m)).length() * HUCRE
+		var pay := 1.0 if dd < 13.0 else lerpf(0.3, 0.08, clampf((dd - 13.0) / 35.0, 0.0, 1.0))
+		for ad: String in h:
+			var c: int = (h[ad][1] as PackedFloat32Array).bsearch(pay if _tur[ad] == "ot" else minf(1.0, pay * 2.5))
+			if c > 0:
+				buf[ad][0 if dd < K0_M else 1].append_array((h[ad][0] as PackedFloat32Array).slice(0, c * ADIM))
+	for ad: String in _agl:
+		for i in 2:
+			var mm: MultiMesh = _agl[ad][i]
+			var b: PackedFloat32Array = buf[ad][i]
+			mm.instance_count = 0
+			mm.instance_count = b.size() / ADIM
+			if not b.is_empty():
+				mm.buffer = b

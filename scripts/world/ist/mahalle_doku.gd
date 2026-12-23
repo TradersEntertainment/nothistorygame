@@ -19,6 +19,7 @@ const SemtProfil := preload("res://scripts/world/ist/semt/semt_profil.gd")
 const SemtZemin := preload("res://scripts/world/ist/semt/semt_zemin.gd")
 const SemtYol := preload("res://scripts/world/ist/semt/semt_yol.gd")
 const SemtBitki := preload("res://scripts/world/ist/semt/semt_bitki.gd")
+const SemtOge := preload("res://scripts/world/ist/semt/semt_oge.gd")
 var _semt_yol: Node3D = null         # sokak döşemesi (yalnız semt açıkken)
 const ZEMIN_HUCRE := 384.0
 const ZEMIN_UZAK := 1900.0
@@ -690,6 +691,7 @@ func _avlular() -> void:
 func _avlular_hesapla() -> void:
 	var gruplar := {}                 # Vector2i(192) → SurfaceTool
 	var agac := {}                    # Vector2i(64) → {tür: [Transform3D]}
+	var kit_duvar: Array = []         # açık semtte P15 avlu duvarı (semt_oge.gd); çarpışma kutuları aynen kalır
 	var n := 0
 	for a: Dictionary in sk.avlu:
 		LoadingScreen.nabiz("doku")
@@ -724,6 +726,9 @@ func _avlular_hesapla() -> void:
 				continue
 			var dd := (q - p) / L
 			var parcalar: Array = [[0.0, L]]
+			var kit := SemtOge.acik(c)
+			if kit:
+				SemtOge.duvar(p, q, [-u, u, v][int(e[2])], (L * 0.5 if int(e[2]) == 2 else L * 0.6) if int(e[2]) == kapi else -1.0, h, kit_duvar)
 			if int(e[2]) == kapi:
 				var m := L * 0.5 if int(e[2]) == 2 else L * 0.6
 				parcalar = [[0.0, m - 0.8], [m + 0.8, L]]
@@ -741,9 +746,10 @@ func _avlular_hesapla() -> void:
 					var boy := Vector3(t2 - t, hi - lo + h + 0.3, th)
 					var bas := Basis(Vector3.UP, atan2(-dd.y, dd.x))
 					var xf := Transform3D(bas, Vector3(mid.x, lo - 0.3 + boy.y * 0.5, mid.y))
-					_kutu(gruplar[ck], xf, boy, col, cen)
-					# kapak taşı
-					_kutu(gruplar[ck], Transform3D(bas, Vector3(mid.x, lo - 0.3 + boy.y + 0.06, mid.y)), Vector3(boy.x + 0.04, 0.12, th + 0.12), col.darkened(0.12), cen)
+					if not kit:
+						_kutu(gruplar[ck], xf, boy, col, cen)
+						# kapak taşı
+						_kutu(gruplar[ck], Transform3D(bas, Vector3(mid.x, lo - 0.3 + boy.y + 0.06, mid.y)), Vector3(boy.x + 0.04, 0.12, th + 0.12), col.darkened(0.12), cen)
 					(_duvar_cells[ck]["boxes"] as Array).append([xf, boy])
 					t = t2
 			# kapı ağzının iki yanında ahşap kanat izi (açık)
@@ -764,14 +770,18 @@ func _avlular_hesapla() -> void:
 	for ck: Vector2i in gruplar:
 		LoadingScreen.nabiz("doku")
 		var st: SurfaceTool = gruplar[ck]
+		var dm := st.commit()
+		if dm.get_surface_count() == 0:
+			continue
 		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
+		mi.mesh = dm
 		mi.material_override = _duvar_mat()
 		mi.position = Vector3((ck.x + 0.5) * DUVAR_HUCRE, 0, (ck.y + 0.5) * DUVAR_HUCRE)
 		mi.visibility_range_end = DUVAR_UZAK
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		mi.set_meta("no_walk", true)
 		add_child(mi)
+	SemtOge.duvar_diz(self, kit_duvar)
 	# blok içlerinde kalan boş yerler: bahçe ağaçları ve tarhlar (her 6 m'de; çevresi 3 × 3 hücre boşsa: geçit tıkanmaz)
 	var nb := 0
 	var tarh := {}
@@ -908,6 +918,7 @@ func _cati_gecitleri() -> void:
 	var mahya_n := 0
 	var mahyali := {}
 	var hs: Array = sk.houses
+	var kit := {}                       # açık semtte aynı kutular kitin yıpranmış ahşabıyla (semt_ev.gd)
 	var parca_ekle := func(m: Vector2, y_alt: float, y_ust: float, boy_u: float, en: float, bas: Basis, renk: Color) -> void:
 		var boy := Vector3(boy_u, y_ust - y_alt, en)
 		var xf := Transform3D(bas, Vector3(m.x, (y_alt + y_ust) * 0.5, m.y))
@@ -916,9 +927,14 @@ func _cati_gecitleri() -> void:
 			var st := SurfaceTool.new()
 			st.begin(Mesh.PRIMITIVE_TRIANGLES)
 			gr[ck] = st
+			kit[ck] = []
 		if not _duvar_cells.has(ck):
 			_duvar_cells[ck] = {"boxes": [], "body": null}
-		_kutu(gr[ck], xf, boy, renk, Vector3((ck.x + 0.5) * DUVAR_HUCRE, 0, (ck.y + 0.5) * DUVAR_HUCRE))
+		var cen := Vector3((ck.x + 0.5) * DUVAR_HUCRE, 0, (ck.y + 0.5) * DUVAR_HUCRE)
+		if SemtOge.acik(m):
+			(kit[ck] as Array).append([Transform3D(bas, xf.origin - cen), boy, SemtOge.Ev.AHSAP, SemtOge.Ev.AHSAP])
+		else:
+			_kutu(gr[ck], xf, boy, renk, cen)
 		(_duvar_cells[ck]["boxes"] as Array).append([xf, boy])
 	for i in hs.size() - 1:
 		var A: Dictionary = hs[i]
@@ -985,8 +1001,18 @@ func _cati_gecitleri() -> void:
 			mahya_n += 1
 		n += 1
 	for ck: Vector2i in gr:
+		if not (kit[ck] as Array).is_empty():
+			var mk := MeshInstance3D.new()
+			mk.mesh = SemtOge.Ev.kutular_ag(kit[ck])
+			mk.position = Vector3((ck.x + 0.5) * DUVAR_HUCRE, 0, (ck.y + 0.5) * DUVAR_HUCRE)
+			mk.visibility_range_end = DUVAR_UZAK * 0.4
+			mk.set_meta("no_walk", true)
+			add_child(mk)
 		var mi := MeshInstance3D.new()
 		mi.mesh = (gr[ck] as SurfaceTool).commit()
+		if mi.mesh.get_surface_count() == 0:
+			mi.free()
+			continue
 		mi.material_override = _duvar_mat()
 		mi.position = Vector3((ck.x + 0.5) * DUVAR_HUCRE, 0, (ck.y + 0.5) * DUVAR_HUCRE)
 		mi.visibility_range_end = DUVAR_UZAK * 0.6
@@ -1064,9 +1090,12 @@ func _oge_hucreleri() -> void:
 ## Öğelerin uzak görünüşü (380 m'den sonra): 384 m hücre başına tek ağ, öğe başına birkaç kütle (köşe renkli)
 func _oge_uzak() -> void:
 	var gr := {}
+	var kit: Array = []
 	for o: Dictionary in sk.oge:
 		LoadingScreen.nabiz("doku_uzak")
 		var c: Vector2 = o["c"]
+		if SemtOge.acik(c) and SemtOge.uzak(o, kit):
+			continue
 		var ck := Vector2i(floori(c.x / ZEMIN_HUCRE), floori(c.y / ZEMIN_HUCRE))
 		if not gr.has(ck):
 			var st := SurfaceTool.new()
@@ -1120,6 +1149,7 @@ func _oge_uzak() -> void:
 		mi.set_meta("no_walk", true)
 		mi.name = "OgeUzak_%d_%d" % [ck.x, ck.y]
 		add_child(mi)
+	SemtOge.uzak_diz(self, kit, OGE_ORTA - 40.0, ZEMIN_UZAK)
 
 
 func _cam() -> Vector3:
@@ -1222,6 +1252,7 @@ func _is_yap(job: Array) -> void:
 		return
 	var lod := 0 if hedef == 2 else 1
 	var tmp := Node3D.new()
+	var kit: Array = []
 	for o: Dictionary in cd["oge"]:
 		var c: Vector2 = o["c"]
 		var host := Node3D.new()
@@ -1229,6 +1260,8 @@ func _is_yap(job: Array) -> void:
 		host.rotation.y = float(o.get("yaw", 0.0))
 		tmp.add_child(host)
 		_oge_kur(host, o, lod)
+		if SemtOge.acik(c):
+			SemtOge.cevir(host, o, lod, kit)
 	# görüntü tek ağa pişirilir; çarpışma gövdeleri ayrı bir düğüme taşınır (yakın)
 	var list: Array = []
 	for m in tmp.find_children("*", "MeshInstance3D", true, false):
@@ -1238,6 +1271,8 @@ func _is_yap(job: Array) -> void:
 	add_child(holder)
 	if SemtBitki.acik(Vector2((ck.x + 0.5) * OGE_HUCRE, (ck.y + 0.5) * OGE_HUCRE)):
 		SemtBitki.diz(holder, SemtBitki.ayikla(tmp, list, _yerel), lod)
+	if not kit.is_empty():
+		SemtOge.diz(holder, kit, lod)
 	if not list.is_empty():
 		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ag", 0.03, 0, lod >= 1)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
