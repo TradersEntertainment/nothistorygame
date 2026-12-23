@@ -380,9 +380,11 @@ func _kutudan_cikar() -> void:
 				return true
 		return false
 	var n_tas := 0
-	for n in get_tree().current_scene.find_children("*", "Node3D", true, false):
+	# HIZ 44: bütün sahne ağacı taranmaz (iki tarama, yük bırakılan karede 130-175 ms): gruplar da ağaç sırasındadır
+	var sahne := get_tree().current_scene
+	for n in get_tree().get_nodes_in_group("duellolar"):
 		var d := n as Duelist
-		if d == null or not is_instance_valid(d) or d.is_queued_for_deletion() or not d.is_visible_in_tree():
+		if d == null or not is_instance_valid(d) or d.is_queued_for_deletion() or not d.is_visible_in_tree() or not sahne.is_ancestor_of(d):
 			continue
 		var p := d.global_position
 		if not icinde.call(p, 0.3):
@@ -413,8 +415,8 @@ func _kutudan_cikar() -> void:
 	# Onarım taşıyıcıları (WallFight ekibi, Person) da: teslim yerinde duranın üstüne kazık çiti kuruluyordu (20 =late,
 	# VISAUDIT insolid Ahsap_GedikCit_Carp). Şeritlerini WallFight yönettiği için yer değiştirme orada (katidan_cikar).
 	var n_ekip := 0
-	for wf in get_tree().current_scene.find_children("*", "WallFight", true, false):
-		if wf.has_method("katidan_cikar"):
+	for wf in get_tree().get_nodes_in_group("garrison"):
+		if wf is WallFight and sahne.is_ancestor_of(wf) and wf.has_method("katidan_cikar"):
 			n_ekip += int(wf.call("katidan_cikar", kutular))
 	if GameState.autotest and n_tas + n_ekip > 0:
 		print("GEDIKBOSALT asama=%d tasindi=%d ekip=%d" % [int(gedik_onarim.get("asama_n")), n_tas, n_ekip])

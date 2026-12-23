@@ -223,6 +223,7 @@ func _tolga_moment() -> void:
 		player.global_position = ByzCity.START + Vector3(0, 0.05, -4.0)
 		player.face(city.niko.global_position + Vector3(0, 1.5, 0))
 		city.niko.look_target = player
+		get_tree().call_group("kurulum_akisi", "akis_bitir")      # HIZ 44: yakın katmanlar perde altında (oyunda takılmasın)
 	elif place == "galata":
 		kitchen = false
 		galata = Galata.new()

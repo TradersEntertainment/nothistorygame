@@ -113,14 +113,31 @@ static func _cap(r: RandomNumberGenerator) -> float:
 
 
 class Yer:
-	var daire: Array = []          # [Vector2, r]
+	# HIZ 44: daireler 4 m'lik hücrelerde. Sorgu yalnız kendi karesine değen hücrelerdeki dairelere bakar (iki daire
+	# değiyorsa kareleri ortak bir hücreye düşer: sonuç aynı). Bütün daireler taranınca büyük bir çadır alanının kurulumu
+	# tek karede 0,6 sn'yi yalnız burada harcıyordu (13 şehir, yaklaşan ordugâh katmanı)
+	const HUCRE := 4.0
+	var hucre := {}                # Vector2i -> [[Vector2, r], ...]
 	func bos(p: Vector2, r: float) -> bool:
-		for d: Array in daire:
-			if p.distance_to(d[0]) < r + float(d[1]):
-				return false
+		var e := r + 0.01
+		for y in range(floori((p.y - e) / HUCRE), floori((p.y + e) / HUCRE) + 1):
+			for x in range(floori((p.x - e) / HUCRE), floori((p.x + e) / HUCRE) + 1):
+				var l = hucre.get(Vector2i(x, y))
+				if l == null:
+					continue
+				for d: Array in l:
+					if p.distance_to(d[0]) < r + float(d[1]):
+						return false
 		return true
 	func ekle(p: Vector2, r: float) -> void:
-		daire.append([p, r])
+		var d := [p, r]
+		var e := r + 0.01
+		for y in range(floori((p.y - e) / HUCRE), floori((p.y + e) / HUCRE) + 1):
+			for x in range(floori((p.x - e) / HUCRE), floori((p.x + e) / HUCRE) + 1):
+				var k := Vector2i(x, y)
+				if not hucre.has(k):
+					hucre[k] = []
+				(hucre[k] as Array).append(d)
 
 
 static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float, lod: int, tohum := 1) -> Dictionary:

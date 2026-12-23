@@ -794,6 +794,7 @@ static func solid_model(inst: Node3D, shrink := 0.85) -> StaticBody3D:
 static func interactable(parent: Node3D, id: String, size: Vector3, pos: Vector3) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.name = "Interact_" + id
+	body.add_to_group("interact_govde")      # HIZ 44: Person._crowd_talk sahneyi taramasın
 	body.collision_layer = 2
 	body.collision_mask = 0
 	body.position = pos
