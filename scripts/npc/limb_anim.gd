@@ -188,6 +188,10 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 		var tilt := Quaternion(Vector3.UP, Vector3.UP.lerp(sp, body_amount).normalized())
 		if absf(lean) > 0.001:
 			tilt = Quaternion(Vector3.RIGHT, lean) * tilt
+		if SIPER_DOLU:                       # siperde ağırlık kalkanın arkasında, öne
+			_on = lerpf(_on, 0.13 if kilic != null and clip == "Shield_OneShot" else (0.05 if kilic != null and clip == "Idle_Shield_Loop" else 0.0), 1.0 - exp(-9.0 * maxf(_dt, 0.0)))
+			if _on > 0.001:
+				tilt = Quaternion(Vector3.RIGHT, _on) * tilt
 		if _send > 0.01 and rig.arm_r:      # sersemlerken gövde kalkan yanına burulur ve yana yatar
 			tilt = Quaternion(Vector3.BACK, 0.13 * _send * signf(rig.arm_r.position.x)) * Quaternion(Vector3.UP, 0.22 * _send * signf(rig.arm_r.position.x)) * tilt
 		body.basis = Basis(tilt)
@@ -203,8 +207,9 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 	var la := _dir(r0, r1, 1, f)
 	if HAZIR_KOL and kilic != null and clip in ["Idle_Shield_Loop", "Shield_OneShot"] and rig.arm_r:
 		var yan := signf(rig.arm_r.position.x)
-		ua = ua.lerp(Vector3(yan * 0.30, -0.90, -0.30), 0.8).normalized()
-		la = la.lerp(Vector3(yan * 0.12, 0.10, 0.98), 0.8).normalized()
+		var sp1 := 1.0 if SIPER_DOLU and clip == "Shield_OneShot" else 0.0
+		ua = ua.lerp(Vector3(yan * 0.30, -0.90, -0.30).lerp(Vector3(yan * 0.40, -0.72, -0.56), sp1), 0.8).normalized()
+		la = la.lerp(Vector3(yan * 0.12, 0.10, 0.98).lerp(Vector3(yan * 0.02, 0.36, 0.93), sp1), 0.8).normalized()
 	var ual := _dir(r0, r1, 2, f)
 	var lal := _dir(r0, r1, 3, f)
 	var thr := _dir(r0, r1, 4, f)
@@ -251,6 +256,9 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 ## SİPERDE KILIÇ KOLU (iki kör göz: "kılıç kolu boşta, aşağı dışa sarkıyor"): kalkanla bekleme klibinde sağ kol düz sarkıyordu.
 ## Dirsek bükülür, kılıç bel hizasında ucu ileri-yukarı hazır bekler (klibin nefesi %20 kalır). GDERI_HAZIRKOL0=1: eskisi
 static var HAZIR_KOL := not OS.has_environment("GDERI_HAZIRKOL0")
+## Siperde kılıç eli kaburga hizasına kalkar, gövde kalkanın arkasında öne verir. GDERI_SIPERDOLU0=1: eskisi
+static var SIPER_DOLU := not OS.has_environment("GDERI_SIPERDOLU0")
+var _on := 0.0
 static var YANINDA := not OS.has_environment("GDERI_KILICYAN0")
 static var KILIC_ACIK := not OS.has_environment("GDERI_KILICAC0")
 const EN_ILERI := {"Sword_Regular": 0.38, "Sword_Block": 0.12, "Shield": 0.55, "Idle_Shield": 0.55, "Jog": 0.6, "Sprint": 0.6, "Walk": 0.5}
@@ -284,9 +292,13 @@ func _kilic_ac() -> void:
 				d = d.normalized() if d.length() > 0.05 else Vector2(yan * 0.55, 0.83)
 				ist = Vector3(d.x, d.y, 0.0) * sqrt(maxf(1.0 - m * m, 0.0)) + Vector3(0, 0, m)
 			# Yürürken ve koşarken uç kendi yanında kalır (karşıya geçip kalkanın yüzüne biniyordu)
-			if YANINDA and (k in ["Jog", "Sprint", "Walk"] or _send > 0.2) and ist.x * yan < 0.16:
+			if YANINDA and (k in ["Jog", "Sprint", "Walk"] or _send > 0.2 or (SIPER_DOLU and k == "Shield")) and ist.x * yan < 0.16:
 				var yz := Vector2(ist.y, ist.z).normalized() * sqrt(1.0 - 0.16 * 0.16)
 				ist = Vector3(yan * 0.16, yz.x, yz.y)
+			if YANINDA and k == "Walk":      # yürürken uç önde ve alçakta (dümdüz ileri uzatmıyor)
+				ist = Vector3(yan * 0.20, -0.52, 0.83).normalized()
+			elif YANINDA and k in ["Jog", "Sprint"]:
+				ist = ist.lerp(Vector3(yan * 0.24, -0.20, 0.95), 0.7).normalized()
 			break
 	var kay := ist - b                                         # klibe eklenen sapma yumuşar, klibin kendi hareketi gecikmez
 	_kilic_k = _kilic_k.lerp(kay, 1.0 - exp(-KILIC_HIZ * maxf(_dt, 0.0)))

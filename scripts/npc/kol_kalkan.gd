@@ -37,16 +37,16 @@ const KALKAN := {
 ## Anahtar pozlar (kol boyu = 1; omuzdan): P yumruk (dışa, yukarı, ileri), D dirsek yönü, N kalkanın bakışı (dışa, yukarı, ileri),
 ## Y kalkanın dikinin eğimi (dışa, ileri). Dışa: kolun kendi yanı
 static var POZ := {
-	"dur": [Vector3(-0.34, -0.45, 0.56), Vector3(0.45, -1.0, -0.1), Vector3(0.34, 0.0, 1.0), Vector3(0.0, -0.04, 0)],
-	"siper": [Vector3(-0.42, -0.26, 0.70), Vector3(0.75, -1.0, 0.0), Vector3(0.12, 0.0, 1.0), Vector3(0.0, -0.10, 0)],
+	"dur": [Vector3(-0.34, -0.43, 0.54), Vector3(0.28, -1.0, -0.1), Vector3(0.34, 0.0, 1.0), Vector3(0.0, -0.04, 0)],
+	"siper": [Vector3(-0.40, -0.31, 0.55), Vector3(0.48, -1.0, 0.0), Vector3(0.12, 0.0, 1.0), Vector3(0.0, -0.10, 0)],
 	"sal_a": [Vector3(-0.30, -0.40, 0.66), Vector3(0.6, -1.0, -0.1), Vector3(0.35, 0.0, 1.0), Vector3(0.0, -0.05, 0)],
 	"sal_b": [Vector3(-0.10, -0.46, 0.56), Vector3(0.6, -1.0, -0.4), Vector3(0.75, 0.0, 1.0), Vector3(0.05, 0.0, 0)],
 	"savrul": [Vector3(0.30, -0.42, 0.56), Vector3(0.6, -1.0, -0.6), Vector3(1.0, 0.1, 0.55), Vector3(0.18, 0.0, 0)],
 	"darbe": [Vector3(-0.36, -0.40, 0.55), Vector3(0.6, -1.0, 0.0), Vector3(0.45, 0.0, 1.0), Vector3(0.0, -0.10, 0)],
 	"tekme": [Vector3(-0.16, -0.40, 0.60), Vector3(0.6, -1.0, -0.2), Vector3(0.6, 0.0, 1.0), Vector3(0.05, -0.05, 0)],
-	"yuru": [Vector3(-0.28, -0.48, 0.53), Vector3(0.45, -1.0, -0.2), Vector3(0.48, 0.0, 1.0), Vector3(0.0, -0.02, 0)],
-	"kos": [Vector3(-0.24, -0.45, 0.55), Vector3(0.5, -1.0, -0.3), Vector3(0.6, 0.0, 1.0), Vector3(0.03, -0.05, 0)],
-	"comel": [Vector3(-0.42, -0.30, 0.70), Vector3(0.7, -1.0, 0.0), Vector3(0.15, 0.0, 1.0), Vector3(0.0, -0.10, 0)],
+	"yuru": [Vector3(-0.30, -0.44, 0.52), Vector3(0.22, -1.0, -0.2), Vector3(0.48, 0.0, 1.0), Vector3(0.0, -0.02, 0)],
+	"kos": [Vector3(-0.27, -0.42, 0.52), Vector3(0.26, -1.0, -0.3), Vector3(0.6, 0.0, 1.0), Vector3(0.03, -0.05, 0)],
+	"comel": [Vector3(-0.40, -0.31, 0.57), Vector3(0.5, -1.0, 0.0), Vector3(0.15, 0.0, 1.0), Vector3(0.0, -0.10, 0)],
 }
 ## Hâlin yayı (kritik sönüm, 1/sn)
 const HIZ := {"dur": 9.0, "siper": 17.0, "sal_a": 11.0, "sal_b": 16.0, "savrul": 22.0, "darbe": 20.0, "tekme": 13.0, "yuru": 9.0, "kos": 10.0, "comel": 10.0}
