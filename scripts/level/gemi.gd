@@ -110,6 +110,7 @@ static func govde(ks: Array, renk: Color, bant: Color, bant_y: float) -> MeshIns
 	if not _bellek.has(key):
 		_bellek[key] = _govde_ag(ks, renk, bant, bant_y)
 	mi.mesh = _bellek[key]
+	mi.set_meta("birlesik", true)
 	return mi
 
 
@@ -619,4 +620,5 @@ static func _koy(parent: Node3D, ag: Ag, m: Material, ad: String) -> MeshInstanc
 	mi.material_override = m
 	mi.set_meta("no_walk", true)
 	parent.add_child(mi)
+	mi.set_meta("birlesik", true)
 	return mi

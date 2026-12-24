@@ -2975,8 +2975,25 @@ func _mesh_between(sc: Node, p: Node, who: Node, eye: Vector3, head: Vector3) ->
 			continue
 		var gp := mi.global_transform * (at as Vector3)
 		if eye.distance_to(gp) < d - 0.5 and gp.distance_to(head) > 0.5:
+			if mi.has_meta("birlesik") and not _ag_orter(mi, eye, head):
+				continue
 			return mi
 	return null
+
+
+## Birleşik ağ (direk + seren, bütün gövde): kutusu aradaki boşlukları da kapsar. Üçgenlerin kendisine bakılır: gözden
+## başın ortasına ve dört yanına (12 cm) giden beş çizgiden ikisi kesiliyorsa gerçekten örtüyordur.
+static func _ag_orter(mi: MeshInstance3D, eye: Vector3, head: Vector3) -> bool:
+	var tm := mi.mesh.generate_triangle_mesh()
+	if tm == null:
+		return true
+	var inv := mi.global_transform.affine_inverse()
+	var yan := (head - eye).cross(Vector3.UP).normalized() * 0.12
+	var n := 0
+	for o: Vector3 in [Vector3.ZERO, yan, -yan, Vector3(0, 0.12, 0), Vector3(0, -0.12, 0)]:
+		if not tm.intersect_segment(inv * eye, inv * (head + o)).is_empty():
+			n += 1
+	return n >= 2
 
 
 ## Görünen bir engel mi: konuşma alanları (Interact_*) ve görünmez sınırlar sayılmaz.

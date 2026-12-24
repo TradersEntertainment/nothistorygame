@@ -689,6 +689,18 @@ static func agac_boy(tur: String, lod: int, boy: float) -> ArrayMesh:
 ## ağda toplanır ("BitkiToplu"): eser/kilise pişiricileri gölgelendiricili ağı birleştirmediği için ağaç başına ayrı
 ## çizim olmasın (çizim sayısı artmaz). Konumlar sonda için "bitki_konum" iminde tutulur.
 static func ornek(host: Node3D, tur: String, pos: Vector3, boy: float, lod := 0, yaw := 0.0) -> MeshInstance3D:
+	# ASCI 44: servi ve çınar oyunun öbür yerlerindeki yaprak kümeli ağaçla aynı (koniden yapılma kit servisi 2. bölümde duruyordu)
+	var Kume := load("res://scripts/level/agac_kume.gd")
+	if tur in ["servi", "cinar", "cali"] and Kume.acik():
+		var ym := MeshInstance3D.new()
+		ym.name = "KumeAgac"
+		ym.set_meta("dekor", true)
+		ym.set_meta("bitki_konum", [[pos, tur_ad(tur)]])
+		var tb := 7.0 if tur == "servi" else (6.5 if tur == "cinar" else 0.8)
+		ym.mesh = Kume.ag(tur, tb)
+		ym.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * boy / tb), pos)
+		host.add_child(ym)
+		return ym
 	var mi := host.get_node_or_null("BitkiToplu") as MeshInstance3D
 	if mi == null:
 		mi = MeshInstance3D.new()

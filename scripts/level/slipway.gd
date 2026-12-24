@@ -272,32 +272,7 @@ func _build_sky() -> void:
 func _build_clouds_and_gulls() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2204
-	# Bulutlar: tek çoklu ağ (eskiden ~80 ayrı küre, her biri bir çizim); her bulut 4-7 topak, sabah güneşinde altları
-	# şeftali-gri. Topaklar _process'te birlikte kayar.
-	var sm := SphereMesh.new()
-	sm.radius = 1.0
-	sm.height = 2.0
-	sm.radial_segments = 7
-	sm.rings = 4
-	var xs: Array = []
-	var cs: Array = []
-	for i in 14:
-		var c := Vector3(rng.randf_range(-300, 300), rng.randf_range(48, 85), rng.randf_range(-40, -480))
-		var puffs: Array = []
-		for k in rng.randi_range(4, 7):
-			var r := rng.randf_range(5.0, 10.0)
-			var off := Vector3(rng.randf_range(-14, 14), rng.randf_range(-1.5, 3.0), rng.randf_range(-6, 6))
-			puffs.append([xs.size(), off, Basis.from_scale(Vector3(1.4, 0.6, 1.0) * r)])
-			xs.append(Transform3D(Basis.from_scale(Vector3(1.4, 0.6, 1.0) * r), c + off))
-			cs.append(Color("fff6ea") if k > 0 else Color("e6d8d2"))
-		_clouds.append({"c": c, "puffs": puffs})
-	var cm := StandardMaterial3D.new()
-	cm.vertex_color_use_as_albedo = true
-	cm.vertex_color_is_srgb = true
-	cm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-	cm.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	_cloud_mm = Scenery.scatter(self, sm, xs, cs, cm)
-	_cloud_mm.set_meta("no_walk", true)
+	# ASCI 44: küreden yapılma pamuk bulutlar kalktı; gökyüzünün kendi bulutları var
 	# Martılar
 	var end := end_point()
 	for i in 7:

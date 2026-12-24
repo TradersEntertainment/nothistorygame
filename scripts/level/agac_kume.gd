@@ -164,7 +164,7 @@ class Ag:
 		return am
 
 
-## tur: "cinar" | "servi" | "cam"; boy: metre (taban y = 0)
+## tur: "cinar" | "servi" | "cam" | "cali"; boy: metre (taban y = 0)
 static func ag(tur: String, boy: float) -> ArrayMesh:
 	var k := "%s|%.1f" % [tur, boy]
 	if _ag.has(k):
@@ -191,6 +191,20 @@ static func ag(tur: String, boy: float) -> ArrayMesh:
 			var yan := ustv.cross(dis).normalized().rotated(ustv, rn.randf_range(-0.7, 0.7))
 			g.kart(m, dis, yan, ustv, boy * lerpf(0.1, 0.066, t), alt, ust, Vector3(0, m.y, 0), 0.2 + t)
 		_ag[k] = g.bitir(mat(true))
+		return _ag[k]
+	if tur == "cali":      # yere yakın çalı (boy: yükseklik; genişliği ~1,5 katı): üç öbek, yaprak kartları
+		for o: Array in [[Vector3(0, 0.46, 0), 0.46], [Vector3(0.42, 0.33, 0.16), 0.35], [Vector3(-0.34, 0.36, -0.24), 0.37], [Vector3(-0.08, 0.28, 0.42), 0.3]]:
+			var m: Vector3 = o[0] * boy
+			var r: float = o[1] * boy
+			g.cekirdek(m, Vector3(r * 0.72, r * 0.7, r * 0.72), Color("22321a"), 0.05, 6, 4)
+			for i in 17:
+				var y := 1.0 - 1.55 * (i + 0.5) / 17.0
+				var a: float = i * 2.39996 + rn.randf_range(-0.3, 0.3)
+				var dd := Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
+				var yatik := (dd + Vector3(rn.randf_range(-0.6, 0.6), rn.randf_range(-0.4, 0.6), rn.randf_range(-0.6, 0.6))).normalized()
+				var yan := yatik.cross(Vector3.UP if absf(yatik.y) < 0.92 else Vector3.RIGHT).normalized().rotated(yatik, rn.randf() * TAU)
+				g.kart(m + dd * r * 0.76, dd, yan, yatik.cross(yan), r * rn.randf_range(0.5, 0.66), Color("2c3f1f"), Color("6f8544").lerp(Color("8f9450"), rn.randf() * 0.4), Vector3(0, 0.2 * boy, 0), 0.12)
+		_ag[k] = g.bitir(mat())
 		return _ag[k]
 	var cam := tur == "cam"
 	var alt := Color("24351a") if not cam else Color("1f301c")

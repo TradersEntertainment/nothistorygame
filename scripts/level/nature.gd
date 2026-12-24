@@ -320,6 +320,11 @@ static func ground_detail(parent: Node3D, area: Rect2, kind: String, density: fl
 	if kind in SOFT:
 		mat = _soft(kind == "grease")
 	var mesh: Mesh = tuft() if spec[5] == "grass" else (rock(rng.randi() % 3) if spec[5] == "rock" else detail_mesh(kind))
+	var Kume := preload("res://scripts/level/agac_kume.gd")
+	if kind == "bush" and Kume.acik():      # ASCI 44: üç yeşil toptu → yaprak kümeli çalı; örnek rengi yalnız ton farkı
+		mesh = Kume.ag("cali", 0.8)
+		for i in cs.size():
+			cs[i] = Color(0.78, 0.84, 0.74).lerp(Color(1.0, 1.0, 0.9), fposmod(i * 0.618, 1.0))
 	var mi := Scenery.scatter(parent, mesh, xs, cs, mat)
 	mi.set_meta("no_walk", true)        # WorldWalk: dekor, zemin değil
 	mi.set_meta("soft", true)

@@ -713,7 +713,6 @@ func _fatih_point() -> void:
 		var d2 := pow((x - hc.x) / 1.4, 2.0) + pow(zz - hc.z, 2.0)
 		return maxf(0.3, hc.y + sqrt(maxf(0.0, 196.0 - d2)))
 	Scenery.trees(self, hc * Vector3(1, 0, 1), 4.0, 16.0, 14, [Rect2(-64.0, 28.0, 12.0, 14.0)], west_h, 77)
-	Props.ball(self, 14.0, hc, Color("6e7a4a"), Vector3(1.4, 1.0, 1.0), 10)      # kıyının çayır rengi (soluk kum adacık gibiydi)
 	# Burun karaya bağlı (yayma P2): uzaktan Haliç'in ortasında ağaçlı adacık gibi duruyordu. Burundan Galata'nın batı
 	# kıyısına (−z) alçalan bir dil: yan yana yassı tümsekler, üstünde çimen ve birkaç ağaç (görüntü; yürünen yüzey aynı)
 	# İki kol: Galata surunun batı ucuna (z 0) ve batıdaki çayırlık kıyıya (x −100, z 4); ikisi de çayır renginde
@@ -723,13 +722,31 @@ func _fatih_point() -> void:
 			var t := (k + 1) / 5.0
 			var c := hc.lerp(arm, t)
 			neck.append(c)
-			Props.ball(self, 13.0, c, Color("6e7a4a").lerp(Color("62723f"), t), Vector3(1.5, 1.0, 1.0), 10)
 	var neck_h := func(x: float, zz: float) -> float:
 		var best := 0.3
 		for c: Vector3 in neck:
 			var d2 := pow((x - c.x) / 1.5, 2.0) + pow(zz - c.z, 2.0)
 			best = maxf(best, c.y + sqrt(maxf(0.0, 169.0 - d2)))
 		return best
+	# ASCI 44: burun ve iki kolu düz yeşil toplardı; aynı biçimde tek arazi, ovanın dokusuyla, kenarı kumsal
+	var tepe_h := func(x: float, zz: float) -> float:
+		var y := -1.2
+		var d2 := pow((x - hc.x) / 1.4, 2.0) + pow(zz - hc.z, 2.0)
+		if d2 < 196.0:
+			y = maxf(y, hc.y + sqrt(196.0 - d2))
+		for c: Vector3 in neck:
+			var e := pow((x - c.x) / 1.5, 2.0) + pow(zz - c.z, 2.0)
+			if e < 169.0:
+				y = maxf(y, c.y + sqrt(169.0 - e))
+		return y + 0.12 * sin(x * 0.9) * cos(zz * 0.8) * clampf(y, 0.0, 1.0)
+	var tepe_c := func(x: float, zz: float, y: float, dik: float) -> Color:
+		if y < 0.45:
+			return Color("a08c66")
+		return Color("6e7a4a").lerp(Color("7a7448"), 0.5 + 0.5 * sin(x * 0.4 + zz * 0.27)).darkened(clampf(dik * 0.3, 0.0, 0.2))
+	var x0 := minf(-120.0, hc.x - 40.0)
+	var arz := LowPoly.terrain(x0, hc.x + 26.0, -18.0, hc.z + 17.0, 72, 40, tepe_h, tepe_c)
+	arz.set_meta("no_walk", true)
+	add_child(arz)
 	for mid: Vector3 in [neck[2], neck[7]]:
 		Scenery.trees(self, mid * Vector3(1, 0, 1), 3.0, 14.0, 7, [Rect2(-64.0, 28.0, 12.0, 14.0)], neck_h, 78)
 	# Fatih'in bastığı düzlük katı (eskiden yalnız görüntüydü: Fatih ve muhafızları çarpışmasız bir kutunun üstünde havadaydı)

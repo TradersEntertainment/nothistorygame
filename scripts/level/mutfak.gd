@@ -266,6 +266,7 @@ static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohu
 			n += SEG + 2
 	var mi := MeshInstance3D.new()
 	mi.name = "Direkler"
+	mi.set_meta("birlesik", true)
 	mi.mesh = st.commit()
 	mi.material_override = damar_mat()
 	mi.set_meta("no_bake", true)
