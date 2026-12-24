@@ -20,6 +20,8 @@ var title_font: Font
 ## Ev sahibi (SPK_*): solda canlı portresi (PortraitStudio: konuşan kafa, ağzı sesle oynar) ve konuşma balonu.
 ## Boşsa çizim alanı tüm genişliği alır.
 var host_speaker := ""
+## Asci 44: oyun dünyanın içinde geçer (kendi kamerası): koyu kâğıt, çerçeve ve portre kartı yok, alan bütün ekran
+var sahnede := false
 var _studio: PortraitStudio
 var panel: Control             # çerçeve (başlık, alan, rozetler bunun içinde)
 var area: Control              # oyunun çizim alanı
@@ -57,13 +59,16 @@ func _ready() -> void:
 	panel.draw.connect(_draw_frame)
 	add_child(panel)
 	var side_w := 0.0
-	if host_speaker != "":
+	if host_speaker != "" and not sahnede:
 		side_w = clampf(panel.size.x * 0.21, 170.0, 270.0)
 		_build_host(side_w)
 	area = Control.new()
 	area.position = Vector2(side_w + (40.0 if side_w > 0.0 else 26.0), 78)
 	area.size = Vector2(panel.size.x - area.position.x - 26.0, panel.size.y - 78.0 - 62.0)
 	area.clip_contents = true
+	if sahnede:
+		area.position = -panel.position
+		area.size = vs
 	panel.add_child(area)
 	_status = Label.new()
 	_status.add_theme_font_size_override("font_size", 20)
@@ -86,7 +91,7 @@ func _ready() -> void:
 	_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_big.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_big.size = Vector2(area.size.x, 80)
-	_big.position = Vector2(0, area.size.y * 0.3)
+	_big.position = Vector2(0, area.size.y * (0.17 if sahnede else 0.3))
 	_big.pivot_offset = _big.size * 0.5
 	_big.modulate.a = 0.0
 	_big.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -330,11 +335,15 @@ func finish(score: int, won: bool) -> void:
 # ---------------------------------------------------------------- çizim yardımcıları
 
 func _draw_bg() -> void:
+	if sahnede:
+		return
 	var s := _bg.size
 	_bg.draw_rect(Rect2(Vector2.ZERO, s), Color(0.02, 0.015, 0.01, 0.72))
 
 
 func _draw_frame() -> void:
+	if sahnede:
+		return
 	var s := panel.size
 	var r := Rect2(Vector2.ZERO, s)
 	panel.draw_rect(r, C_PANEL)
@@ -401,7 +410,7 @@ static func gem(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
 	ci.draw_circle(c - Vector2(r, r) * 0.38, r * 0.3, Color(1, 1, 1, 0.7))
 
 
-## Malzeme simgeleri (kazan oyunu ve tarif kartları): 0 leblebi, 1 soğan, 2 et, 3 baharat, 4 pirinç, 5 biber.
+## Malzeme simgeleri (kazan oyunu ve tarif kartları): 0 leblebi, 1 soğan, 2 et, 3 baharat, 4 pirinç, 5 karabiber.
 static func ingredient(ci: CanvasItem, kind: int, c: Vector2, r: float) -> void:
 	match kind:
 		0:
@@ -429,16 +438,9 @@ static func ingredient(ci: CanvasItem, kind: int, c: Vector2, r: float) -> void:
 			ellipse(ci, c + Vector2(0, r * 0.3), r * 0.9, r * 0.5, Color("f4f0e4"))
 			for o in [Vector2(-0.4, 0.0), Vector2(0.1, -0.15), Vector2(0.45, 0.1), Vector2(-0.1, 0.25)]:
 				ellipse(ci, c + o * r, r * 0.16, r * 0.08, Color("ffffff"))
-		5:
-			ci.draw_line(c + Vector2(-r * 0.2, -r * 0.8), c + Vector2(-r * 0.05, -r * 0.5), Color("3a7a2a"), 4.0)
-			var pts := PackedVector2Array()
-			for i in 12:
-				var t := i / 11.0
-				pts.append(c + Vector2(-r * 0.05 + sin(t * 2.4) * r * 0.5, -r * 0.5 + t * r * 1.4) + Vector2(r * 0.28 * (1.0 - t), 0))
-			for i in range(11, -1, -1):
-				var t := i / 11.0
-				pts.append(c + Vector2(-r * 0.05 + sin(t * 2.4) * r * 0.5, -r * 0.5 + t * r * 1.4) - Vector2(r * 0.28 * (1.0 - t), 0))
-			ci.draw_colored_polygon(pts, Color("d8302a"))
+		5:      # karabiber (Asci 44: kırmızı acı biber 1453'te yoktu, Amerika'dan geldi)
+			for o in [Vector2(-0.5, 0.35), Vector2(0.1, 0.5), Vector2(0.6, 0.25), Vector2(-0.25, -0.05), Vector2(0.3, -0.1), Vector2(0.0, -0.5), Vector2(-0.6, -0.35)]:
+				gem(ci, c + o * r, r * 0.27, Color("6a5a4a"))
 
 
 ## Metni verilen genişliğe göre satırlara böler (draw_string ile çok satırlı yazı için).

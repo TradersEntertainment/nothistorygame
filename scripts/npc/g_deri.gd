@@ -1490,7 +1490,7 @@ static func _yuru_boy() -> Dictionary:
 	for a: String in ["hikmet", "aksemseddin", "biz_kesis", "biz_papaz", "dervis", "gurani", "halil", "halil2", "isidoros",
 			"osm_ulema", "theodoros", "sokrates", "galileo", "leonardo", "nasreddin", "evliya"]:
 		d[a] = 0.8
-	for a: String in ["asker_yeniceri", "asker_yeniceri_kirmizi", "asker_yeniceri_mavi", "asker_yeniceri_yesil", "azap", "azap2", "biz_mizrakci", "biz_muhafiz",
+	for a: String in ["asker_yeniceri", "asker_yeniceri_kirmizi", "asker_yeniceri_mavi", "asker_yeniceri_yesil", "azap", "azap2", "azap3a", "azap3b", "azap3c", "biz_mizrakci", "biz_muhafiz",
 			"biz_mizrakci2", "biz_muhafiz2", "biz_okcu2", "osm_okcu", "biz_okcu", "sipahi", "cavus", "ceneviz_asker", "giustiniani", "giustiniani2", "karaca_bey", "roma_lejyoner"]:
 		d[a] = 1.06
 	for a: String in ["fatih", "imparator", "notaras", "minotto", "zaganos", "kanuni", "sezar"]:
@@ -2342,7 +2342,7 @@ const EN_INCE := 1.08
 const EN_ASKER := 1.29
 ## Sahibi (2 Aralık): "hem genişlemeli hem uzamalılar": asker modelleri bebeğin kafa tepesinden %5 uzun (≈1,79 → 1,88 m)
 const BOY_ASKER := 1.05
-const ASKER_MODEL := ["asker_yeniceri", "asker_yeniceri_kirmizi", "asker_yeniceri_mavi", "asker_yeniceri_yesil", "azap", "azap2", "sipahi", "cavus",
+const ASKER_MODEL := ["asker_yeniceri", "asker_yeniceri_kirmizi", "asker_yeniceri_mavi", "asker_yeniceri_yesil", "azap", "azap2", "azap3a", "azap3b", "azap3c", "sipahi", "cavus",
 	"biz_mizrakci", "biz_muhafiz", "biz_okcu", "biz_mizrakci2", "biz_muhafiz2", "biz_okcu2", "osm_okcu", "ceneviz_asker", "osm_kalpak", "hacli_sovalye", "roma_lejyoner", "hasan",
 	"giustiniani", "giustiniani2", "topcubasi", "zaganos", "karaca_bey", "osm_sarikli_er", "kasim", "theodoros"]
 const EN_INCE_MODEL := ["biz_kadin", "edirneli_kadin", "saniye", "ece", "deniz", "kleopatra", "curie", "rehber_2187",
@@ -5969,7 +5969,7 @@ static var _olcu: Dictionary = {}
 
 ## Başlığı alçak ya da Head kemiği yüksek olduğundan oranla seçilemeyen başlıklı modeller (paket d56a2754; katalog
 ## tarifinden): tepe/Head 1,20–1,27, şapkasızlar 1,19–1,22. Bunlarda da kafa tepesi Head × oran (en çok ağın tepesi).
-const SAPKALI_MODEL := ["biz_mizrakci2", "biz_okcu2", "osm_okcu", "azap2", "biz_saray_2", "galata_ikiz", "galata_sarapci", "latin_kaptan_c", "latin_kaptan_v",
+const SAPKALI_MODEL := ["biz_mizrakci2", "biz_okcu2", "osm_okcu", "azap2", "azap3a", "azap3b", "azap3c", "biz_saray_2", "galata_ikiz", "galata_sarapci", "latin_kaptan_c", "latin_kaptan_v",
 	"latin_halk_1", "osm_cocuk", "sehzade2"]
 
 static func model_olcu(sk: Skeleton3D, ad: String) -> Dictionary:

@@ -3338,13 +3338,13 @@ UI_PROMPT_MG_HAGGLE_URBAN,E · Hatıra gülle için pazarlık,E · Haggle for a 
 UI_PROMPT_MG_HAGGLE_NIKO,E · Niko'nun kuzeninin kayığı için pazarlık,E · Haggle for Niko's cousin's boat
 UI_PROMPT_MG_ARCHERY,E · Okçuluk talimi (mini oyun),E · Archery practice (mini game)
 MG_CAUL_L4,Pirinç,Rice
-MG_CAUL_L5,Biber,Pepper
+MG_CAUL_L5,Karabiber,Black pepper
 MG_CAUL_R0,Leblebi Çorbası,Chickpea Soup
 MG_CAUL_R0_D,"Çırak işi. Leblebi, soğan, pirinç, bir tutam baharat. Yakarsan da yenir.","Apprentice work. Chickpeas, onion, rice, a pinch of spice. Edible even if you burn it."
 MG_CAUL_R1,Yeniçeri Pilavı,Janissary Pilaf
 MG_CAUL_R1_D,"Kalfa işi. Bin kişilik kazan. Pirinç tane tane olacak, yoksa kazan devrilir.","Journeyman work. A pot for a thousand. Every grain separate, or the pot gets overturned."
 MG_CAUL_R2,Fetih Kebabı,Conquest Kebab
-MG_CAUL_R2_D,"Aşçıbaşı işi. Et, soğan, acı biber, hızlı el. Padişah sofrası affetmez.","Head-cook work. Meat, onion, hot pepper, fast hands. The Sultan's table forgives nothing."
+MG_CAUL_R2_D,"Aşçıbaşı işi. Et, soğan, karabiber, hızlı el. Padişah sofrası affetmez.","Head-cook work. Meat, onion, black pepper, fast hands. The Sultan's table forgives nothing."
 MG_CAUL_R3,Düello: Kadri'ye Karşı,Duel: Against Kadri
 MG_CAUL_R3_D,Kadri de yanında aynı tarifi pişirir. Onun puanını geçersen mutfak bir günlüğüne senin.,Kadri cooks the same recipe beside you. Beat his score and the kitchen is yours for a day.
 MG_CAUL_GO,Başla!,Go!
@@ -3460,6 +3460,11 @@ MG_REC_START,İlk fiyat,Opening price
 MG_REC_WINS,Galibiyet,Wins
 MG_REC_TO_WIN,Kazanmak için,To win
 MG_CAUL_CARD_INFO,%d malzeme · ~%d sn,%d ingredients · ~%d s
+MG_CAUL_STIR,Karıştır,Stir
+MG_CAUL_STIR_BIG,"BASILI TUT, KARIŞTIR!","HOLD AND STIR!"
+MG_CAUL_SPACE,BOŞLUK,SPACE
+MG_CAUL_OZET,Tam kıvamında: %d · En uzun seri: %d,Perfect: %d · Longest streak: %d
+MG_CAUL_YENI,Yeni rekor!,New record!
 UI_PHOTO_HELP_PAD,FOTO MODU · sol çubuk/tetikler kamera · sağ çubuk bak · ▲▼ yakınlık · X filtre · Y çerçeve · RB poz · Select fes · A çek · B çık,PHOTO MODE · left stick/triggers camera · right stick look · ▲▼ zoom · X filter · Y frame · RB pose · Select fez · A shoot · B exit
 UI_CONTROLS_PAD,Sol çubuk: yürü · Sağ çubuk: bak · L3: koş · A: zıpla · X: etkileşim · Select: fes · Y: çanta · B (basılı tut): kırmızı düğme · R3: kendine bak · LB/RB: eldeki eşya · RT: kullan ya da göster · Start: duraklat · D-pad ↓: harita,Left stick: move · Right stick: look · L3: run · A: jump · X: interact · Select: fez · Y: bag · B (hold): red button · R3: look at yourself · LB/RB: held item · RT: use or show · Start: pause · D-pad ↓: map
 SPK_NOTARAS,Megas Dux Loukas Notaras,Megas Doux Loukas Notaras

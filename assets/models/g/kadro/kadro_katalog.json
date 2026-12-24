@@ -4282,5 +4282,77 @@
    "sag": true,
    "sol": true
   }
+ },
+ "azap3a": {
+  "dosya": "res://assets/models/g/kadro/azap3a.glb",
+  "rol": "asker",
+  "tarif": "an Ottoman azap (volunteer infantryman) in 1453: red felt cap wrapped with a patterned cloth band, quilted green wool jerkin over a dark green shirt, linen undershirt, dark red sash, baggy brown shalwar, wrapped calves, leather shoes",
+  "ucgen": 11100,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1778804,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "azap3b": {
+  "dosya": "res://assets/models/g/kadro/azap3b.glb",
+  "rol": "asker",
+  "tarif": "an elderly Ottoman azap in 1453: white turban over a red cap, grey beard, long walnut brown wool kaftan with a blue sash, grey shalwar, leather boots",
+  "ucgen": 11120,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1806796,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "azap3c": {
+  "dosya": "res://assets/models/g/kadro/azap3c.glb",
+  "rol": "asker",
+  "tarif": "a young Ottoman azap in 1453: undyed felt cap with a red band, linen shirt, blue wool vest with a yellow sash, dark red shalwar, wrapped calves, leather shoes",
+  "ucgen": 11297,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 1816880,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
  }
 }

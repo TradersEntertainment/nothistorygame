@@ -95,7 +95,7 @@ const TIP := {
 	# 1453 Latin
 	"ceneviz_asker": ["ceneviz_asker"], "ceneviz_tuccar": ["ceneviz_tuccar"], "venedik_denizci": ["venedik_denizci"],
 	# 1453 Osmanlı
-	"osm_yeniceri": ["asker_yeniceri", "asker_yeniceri", "asker_yeniceri_mavi", "asker_yeniceri_yesil"], "osm_azap": ["azap"], "osm_sipahi": ["sipahi"], "osm_isci": ["osmanli_isci"],
+	"osm_yeniceri": ["asker_yeniceri", "asker_yeniceri", "asker_yeniceri_mavi", "asker_yeniceri_yesil"], "osm_azap": ["azap3a", "azap3b", "azap3c", "osm_sarikli_er"], "osm_sipahi": ["sipahi"], "osm_isci": ["osmanli_isci"],
 	"osm_deveci": ["deveci"], "osm_dervis": ["dervis"], "osm_kadin": ["edirneli_kadin"],
 	# Model yok: rapordaki "model iste" listesi
 	"osm_vezir": ["vezir", "vezir2"], "osm_ulema": ["osm_ulema"], "osm_esnaf": ["osm_sarikli_sivil"], "osm_cocuk": ["osm_cocuk"],
@@ -124,10 +124,10 @@ const YUZ := {
 ## Genel tipler: başlık → aday modeller (kişinin tohumuyla deterministik seçim). Yalnız 1453 askerî/din başlıkları:
 ## başlıksız ya da sarıklı sivil hangi dönemden/taraftan olduğu kişinin kendisinden okunamadığı için tip metası ister.
 const SOLDIER_SAPKA := {
-	"bork": ["asker_yeniceri"], "azap": ["azap"], "turban": ["osm_sarikli_er", "azap"], "helmet": ["sipahi"], "helm": ["biz_mizrakci", "biz_mizrakci2"],
+	"bork": ["asker_yeniceri"], "azap": ["azap3a", "azap3b", "azap3c", "osm_sarikli_er"], "turban": ["azap3b", "osm_sarikli_er", "azap3a"], "helmet": ["sipahi"], "helm": ["biz_mizrakci", "biz_mizrakci2"],
 }
 const PERSON_SAPKA := {
-	"bork": ["asker_yeniceri"], "azap": ["azap"], "helmet": ["sipahi"], "cicak": ["sipahi"],
+	"bork": ["asker_yeniceri"], "azap": ["azap3a", "azap3b", "azap3c", "osm_sarikli_er"], "helmet": ["sipahi"], "cicak": ["sipahi"],
 	"helm": ["biz_mizrakci", "biz_mizrakci2", "biz_mizrakci", "biz_mizrakci2", "biz_muhafiz", "biz_muhafiz2"], "priest": ["biz_papaz"],
 }
 ## Çocuk boyunda kurulan kişiye yalnız bu modeller giyer (çocuk modelleri; genel "çocuk → model yok" kuralının istisnası)
@@ -154,10 +154,12 @@ const YENISI := {"rehber_2187": "rehber_2187b", "sehzade": "sehzade2", "azap": "
 
 ## F2 (sahibi, 24 Aralık: "mızraklı okçu vs direkt hazır üret"): Tripo'dan dört yeni asker. Yüz kemikleri yok, ağızları oynamaz:
 ## konuşan kişiye (spk) giydirilmez (_sec süzer).
-const YUZSUZ := ["biz_mizrakci2", "biz_okcu2", "biz_muhafiz2", "osm_okcu"]
+## ASCI 44 (sahibi, 24 Aralık: "insanlar çok kötü"): tek azap modeli çıplak göğüslü, deri gibi parlak kaftanlı, fesliydi ve bütün ordu oydu
+## → yün ve keten giyen üç ayrı azap (genç, orta yaşlı, yaşlı); konuşan azap yüz kemikli sarıklı eri giyer
+const YUZSUZ := ["biz_mizrakci2", "biz_okcu2", "biz_muhafiz2", "osm_okcu", "azap3a", "azap3b", "azap3c"]
 ## Eline yay verilen figüran okçu modelini giyer (sadaklı); eskiden mızraklı ya da azap gövdesiyle ok atıyordu
 const OKCU := {"biz_mizrakci": ["biz_okcu", "biz_okcu2"], "biz_mizrakci2": ["biz_okcu", "biz_okcu2"], "azap": ["osm_okcu"],
-	"azap2": ["osm_okcu"], "osm_sarikli_er": ["osm_okcu"]}
+	"azap2": ["osm_okcu"], "azap3a": ["osm_okcu"], "azap3b": ["osm_okcu"], "azap3c": ["osm_okcu"], "osm_sarikli_er": ["osm_okcu"]}
 
 
 ## Yeniden üretilen modelin yenisi (yoksa "")
@@ -202,6 +204,15 @@ static func coz(n: Node3D) -> Array:
 		if ok != "" and not (ok in YUZSUZ and _konusan(n)):
 			c = [ok, "%s, yaylı" % c[1], true]
 	return c
+
+
+## Yeniçerinin modeli dolamasının renginden: sahne kırmızı, mavi, yeşil dolama veriyordu ama hepsi kırmızı modeli giyip aynı adam oluyordu
+static func yeniceri(c: Color) -> String:
+	if c.s < 0.15:
+		return "asker_yeniceri"
+	if c.h > 0.47 and c.h < 0.78:
+		return "asker_yeniceri_mavi"
+	return "asker_yeniceri_yesil" if c.h > 0.2 and c.h <= 0.47 else "asker_yeniceri"
 
 
 static func _konusan(n: Node3D) -> bool:
@@ -263,6 +274,8 @@ static func _coz(n: Node3D) -> Array:
 		return ["", "hat=" + hat]
 	if n is Soldier:
 		var sh := str((n as Soldier).hat)
+		if sh == "bork":
+			return [_sec(n, [yeniceri((n as Soldier).coat)]), "soldier hat=bork", true]
 		if SOLDIER_SAPKA.has(sh):
 			return [_sec(n, SOLDIER_SAPKA[sh]), "soldier hat=" + sh, true]
 		return ["", "soldier hat=" + sh]

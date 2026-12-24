@@ -29,7 +29,7 @@ static func ottoman(coat: Color, hat := "bork", arm := "spear", pose := "", mode
 		key += "|" + _ozet("res://scripts/level/items.gd")      # alet modeli değişince yeniden pişer
 	if not _meshes.has(key) and not _from_disk(key):
 		var s := Soldier.new(coat, "stand", hat)
-		var zm := model if model != "" else _model_sec("O", hat, arm)
+		var zm := model if model != "" else _model_sec("O", hat, arm, absi(hash(coat.to_html() + pose)), coat)
 		if zm == "-":
 			s.set_meta("gderi_yok", true)
 		elif zm != "":
@@ -111,7 +111,7 @@ static var _salt := ""
 
 
 ## G25b: kalabalık kopyasının modeli spec'ten (taraf, başlık, silah); Bizans'ta aynı silahlı sıranın üçte biri muhafız
-static func _model_sec(side: String, hat: String, arm: String, i := 0) -> String:
+static func _model_sec(side: String, hat: String, arm: String, i := 0, coat := Color.WHITE) -> String:
 	if side == "B":
 		match arm:
 			"bow":
@@ -122,9 +122,9 @@ static func _model_sec(side: String, hat: String, arm: String, i := 0) -> String
 				return ["biz_mizrakci", "biz_mizrakci2", "biz_muhafiz2"][posmod(i, 3)]
 	match hat:
 		"bork":
-			return "asker_yeniceri"
+			return preload("res://scripts/npc/g_deri_esleme.gd").yeniceri(coat)
 		"turban", "azap":
-			return "osm_okcu" if arm == "bow" else "azap"
+			return "osm_okcu" if arm == "bow" else str(["azap3a", "azap3b", "azap3c", "osm_sarikli_er"][posmod(i, 4)])
 		"helmet":
 			return "sipahi"
 	return ""

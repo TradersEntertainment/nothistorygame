@@ -112,7 +112,7 @@ func _ready() -> void:
 		_ceset = SurSetSahne.ceset_sayac(self, sur)
 	var t_set := Time.get_ticks_usec()
 	# HIZ 44: hücumda ve gedikteki düelloda ilk kez görünenler
-	preload("res://scripts/npc/g_deri.gd").on_yukle(["asker_yeniceri", "osm_sarikli_er", "azap2", "sipahi"], ["sword", "spathion", "bow", "shield_osm", "shield_biz"])
+	preload("res://scripts/npc/g_deri.gd").on_yukle(["asker_yeniceri", "osm_sarikli_er", "azap3a", "azap3b", "azap3c", "sipahi"], ["sword", "spathion", "bow", "shield_osm", "shield_biz"])
 	_build()
 	if GameState.autotest:
 		# kurulum ölçümü (karar 12): set (sur + ova + dekor) ve bölümün kendi kurulumu (kişiler, hücum, garnizon)

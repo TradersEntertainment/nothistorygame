@@ -1205,8 +1205,8 @@ static func corba(parent: Node3D, pos: Vector3, r: float, renk: Color, tohum := 
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
-	m.roughness = 0.28
-	m.metallic_specular = 0.55
+	m.roughness = 0.55      # 0,28 / 0,55: güneşe karşı bakınca bütün çorba süt gibi bembeyaz parlıyordu
+	m.metallic_specular = 0.25
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	y.material_override = m
 	parent.add_child(y)
