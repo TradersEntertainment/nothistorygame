@@ -863,9 +863,16 @@ func _no_mans_land() -> void:
 			for k in 3:
 				_gabion(d, Vector3(-1.4 + k * 1.4, 0, 0), 0.62, 1.5)
 		else:
-			d.box(Vector3(3.2, 2.3, 0.18), Vector3(0, 1.35, 0), WOOD.darkened(0.15), Vector3(-8, 0, 0))
-			for k in 5:
-				d.box(Vector3(0.1, 2.3, 0.22), Vector3(-1.4 + k * 0.7, 1.35, 0.02), WOOD.darkened(0.35), Vector3(-8, 0, 0))
+			if Scenery.HALK0:
+				d.box(Vector3(3.2, 2.3, 0.18), Vector3(0, 1.35, 0), WOOD.darkened(0.15), Vector3(-8, 0, 0))
+				for k in 5:
+					d.box(Vector3(0.1, 2.3, 0.22), Vector3(-1.4 + k * 0.7, 1.35, 0.02), WOOD.darkened(0.35), Vector3(-8, 0, 0))
+			else:
+				for k in 8:
+					var kk := fposmod(k * 0.39 + x * 0.011, 1.0)
+					d.kalas(Vector3(0.39, 2.2 + 0.2 * kk, 0.08), Vector3(-1.4 + k * 0.4, 1.33, 0), WOOD.darkened(0.05 + 0.28 * kk), Vector3(-8, 0, 0))
+				for hy: float in [0.65, 1.95]:
+					d.kalas(Vector3(3.25, 0.14, 0.07), Vector3(0, hy, 0.08 + (1.35 - hy) * 0.14), WOOD.darkened(0.35), Vector3(-8, 0, 0))
 			for k in 2:
 				d.cyl(0.35, 0.12, Vector3(-1.3 + k * 2.6, 0.35, 0.35), Color("3a2a1e"), Vector3(0, 0, 90), 8)
 			d.box(Vector3(0.1, 0.1, 1.4), Vector3(0, 0.9, 0.9), WOOD, Vector3(-40, 0, 0))
@@ -905,16 +912,34 @@ func _trench() -> void:
 			var l := x - seg_start
 			if l > 2.0:
 				var cx := seg_start + l * 0.5
-				d.box(Vector3(l, 0.06, 3.2), Vector3(cx, 0.0, RAMPART_Z - 3.6), Color("2e2820"))
-				d.prism(Vector3(4.2, 1.9, l), Vector3(cx, 0.9, RAMPART_Z), EARTH.lightened(0.05), Vector3(0, 90, 0))
-				d.box(Vector3(l, 0.12, 0.12), Vector3(cx, 1.2, RAMPART_Z - 2.4), WOOD.darkened(0.2))
+				if not Scenery.HALK0:
+					var pn := maxi(1, int(ceil(l / 60.0)))      # parça parça: görüş dışındaki çizilmesin
+					for k in pn:
+						var sm := MeshInstance3D.new()
+						sm.mesh = Mutfak.toprak_set(l / pn + (0.6 if pn > 1 else 0.0), 75 + int(cx) + k)
+						sm.material_override = Mutfak.cukur_mat()
+						sm.position = Vector3(seg_start + (k + 0.5) * l / pn, 0, RAMPART_Z)
+						sm.set_meta("no_bake", true)
+						add_child(sm)
+				else:
+					d.box(Vector3(l, 0.06, 3.2), Vector3(cx, 0.0, RAMPART_Z - 3.6), Color("2e2820"))
+					d.prism(Vector3(4.2, 1.9, l), Vector3(cx, 0.9, RAMPART_Z), EARTH.lightened(0.05), Vector3(0, 90, 0))
+					d.box(Vector3(l, 0.12, 0.12), Vector3(cx, 1.2, RAMPART_Z - 2.4), WOOD.darkened(0.2))
 			in_seg = false
 		if not g and fmod(x + EXT, 0.9) < 0.5:
 			var b := Basis(Vector3.RIGHT, deg_to_rad(-22.0)) * Basis.from_scale(Vector3(1, rng.randf_range(0.9, 1.15), 1))
 			stakes.append(Transform3D(b, Vector3(x, 0.8, RAMPART_Z - 2.3)))
 		x += 0.45
 	d.build(self)
-	Scenery.scatter(self, Scenery._cyl(0.08, 2.2, 0.01, 5), stakes, [], Props.mat(WOOD.darkened(0.1)))
+	if Scenery.HALK0:
+		Scenery.scatter(self, Scenery._cyl(0.08, 2.2, 0.01, 5), stakes, [], Props.mat(WOOD.darkened(0.1)))
+	else:      # her kazığın eğimi ve yönü az farklı, dibi toprakta
+		for i in stakes.size():
+			var t: Transform3D = stakes[i]
+			t.basis = Basis(Vector3.UP, sin(i * 2.3) * 0.22) * Basis(Vector3.FORWARD, cos(i * 1.7) * 0.12) * t.basis
+			t.origin.y -= 0.12
+			stakes[i] = t
+		Scenery.scatter(self, Scenery._cyl(0.085, 2.3, 0.012, 7), stakes, [], Props.mat(WOOD.darkened(0.2)))
 
 
 func _batteries() -> void:
@@ -936,7 +961,12 @@ func _batteries() -> void:
 		var r := 0.75 if big else 0.55
 		var ln := 5.6 if big else 4.4
 		# Toprak döşeme, kızak, tunç namlu, ağız halkası, kuyruk topuzu, kama takozu
-		d.box(Vector3(8.5, 0.05, 11.0), Vector3(0, 0.0, 0.5), Color("54462f"))
+		if Scenery.HALK0:
+			d.box(Vector3(8.5, 0.05, 11.0), Vector3(0, 0.0, 0.5), Color("54462f"))
+		else:      # topun altına serilmiş kalas döşeme (düz kahverengi levhaydı)
+			for k in 11:
+				var kk := fposmod(k * 0.37 + bx * 0.013, 1.0)
+				d.kalas(Vector3(3.5 + kk * 0.5, 0.08, 0.56), Vector3((kk - 0.5) * 0.2, 0.03, -ln * 0.5 - 0.6 + k * 0.62), WOOD.darkened(0.05 + 0.3 * kk), Vector3(0, (kk - 0.5) * 3.0, 0))
 		d._sessiz = EsyaModel.acik() and EsyaModel.var_mi("esya_bombard_kizak") and not Scenery.HALK0
 		d.box(Vector3(2.4, 0.5, ln + 1.4), Vector3(0, 0.25, 0.2), WOOD.darkened(0.25))
 		for k in 3:
@@ -959,7 +989,22 @@ func _batteries() -> void:
 			_gabion(d, Vector3(gx, 0, -ln * 0.5 - 1.6))
 		for sx: float in [-1.2, 1.2]:
 			d.cyl(0.1, 3.4, Vector3(sx, 1.7, -ln * 0.5 - 0.8), WOOD.darkened(0.3), Vector3.ZERO, 6)
-		d.box(Vector3(3.0, 2.2, 0.16), Vector3(0, 3.4, -ln * 0.5 - 0.3), WOOD.darkened(0.15), Vector3(-62, 0, 0))
+		if Scenery.HALK0:
+			d.box(Vector3(3.0, 2.2, 0.16), Vector3(0, 3.4, -ln * 0.5 - 0.3), WOOD.darkened(0.15), Vector3(-62, 0, 0))
+		else:
+			# Perde: direklerin üstündeki kirişe menteşeli, öne kaldırılmış yedi kalas; payandalar direkten perdeye
+			var kz := -ln * 0.5 - 0.8
+			d.kalas(Vector3(3.3, 0.16, 0.16), Vector3(0, 2.62, kz), WOOD.darkened(0.25))
+			var yk := Vector3(0, cos(deg_to_rad(62.0)), -sin(deg_to_rad(62.0)))
+			for k in 7:
+				var kk := fposmod(k * 0.41 + bx * 0.017, 1.0)
+				d.kalas(Vector3(0.41, 2.1 + kk * 0.16, 0.06), Vector3(-1.26 + k * 0.42, 2.68, kz) + yk * 1.08, WOOD.darkened(0.02 + 0.28 * kk), Vector3(-62, 0, 0))
+			for b: float in [0.35, 1.75]:
+				d.kalas(Vector3(2.94, 0.13, 0.05), Vector3(0, 2.62, kz) + yk * b, WOOD.darkened(0.35), Vector3(-62, 0, 0))
+			for sx: float in [-1.2, 1.2]:
+				var u0 := Vector3(sx, 1.35, kz - 0.02)
+				var u1 := Vector3(sx, 2.6, kz) + yk * 1.4
+				d.kalas(Vector3(0.09, 0.09, u0.distance_to(u1)), (u0 + u1) * 0.5, WOOD.darkened(0.3), Vector3(rad_to_deg(atan2(u1.y - u0.y, -(u1.z - u0.z))), 0, 0))
 		# Gülle piramidi, barut fıçıları ve sundurma, tokmak ve tulumba
 		for k in 10:
 			var lay := 0 if k < 6 else (1 if k < 9 else 2)
@@ -970,7 +1015,13 @@ func _batteries() -> void:
 		for k in 3:
 			if not d.esya_c("esya_barut_fici", Vector3(-3.4 + k * 0.72, 0, 2.4), Vector3(0.68, 0.84, 0.68), Basis(Vector3.UP, k * 2.0)):
 				d.cyl(0.33, 0.8, Vector3(-3.4 + k * 0.72, 0.4, 2.4), Color("2e2a26"), Vector3.ZERO, 8)
-		d.box(Vector3(3.2, 0.1, 1.8), Vector3(-2.7, 1.5, 2.4), Color("c8b894"), Vector3(12, 0, 0))
+		if Scenery.HALK0:
+			d.box(Vector3(3.2, 0.1, 1.8), Vector3(-2.7, 1.5, 2.4), Color("c8b894"), Vector3(12, 0, 0))
+		else:      # barutun sundurması: altı tahta, dört direk
+			for k in 6:
+				d.kalas(Vector3(3.3, 0.05, 0.33), Vector3(-2.7, 1.56 - (k - 2.5) * 0.065, 2.4 + (k - 2.5) * 0.31), WOOD.darkened(0.05 + 0.07 * ((k * 3) % 5)), Vector3(12, 0, 0))
+			for sx: float in [-4.2, -1.2]:
+				d.cyl(0.05, 1.38, Vector3(sx, 0.69, 3.1), WOOD.darkened(0.3), Vector3.ZERO, 5)
 		for sx: float in [-4.2, -1.2]:
 			d.cyl(0.05, 1.5, Vector3(sx, 0.75, 1.6), WOOD.darkened(0.3), Vector3.ZERO, 5)
 		d.cyl(0.04, 3.2, Vector3(1.8, 0.1, 3.2), WOOD, Vector3(0, 0, 88), 5)

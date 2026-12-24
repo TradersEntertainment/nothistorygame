@@ -139,8 +139,16 @@ func _ready() -> void:
 		if i % 3 == 1:
 			o.equip("spear")
 		elif not Scenery.HALK0:      # ASCI 44: seyirciler sıra hâlinde dikilmez: ikişer konuşur, biri elini siper edip bakar
-			o.rig.activity = ["sohbet_el", "", "sohbet_dinle", "sohbet_iki_el", "", "sohbet_gul", "goge_siper"][i]
-			o.rotation.y = PI + [0.0, 0.0, 0.95, -0.95, 0.0, 0.9, 0.0][i]
+			o.rig.activity = ["sohbet_el", "", "sohbet_dinle", "sohbet_iki_el", "", "goge_siper", "sit_ground"][i]
+		if not Scenery.HALK0:      # oylama 1: eşit aralıkla sıra: üçlü ve ikili öbek (birbirine dönük), bir gözcü, bir oturan
+			var ob: Vector3 = [Vector3(-5.6, 0, 13.6), Vector3(-5.6, 0, 13.6), Vector3(-5.6, 0, 13.6), Vector3(0.7, 0, 14.0), Vector3(0.7, 0, 14.0), Vector3.ZERO, Vector3.ZERO][i]
+			if i < 5:
+				var a: float = [0.4, 2.6, 4.6, 0.3, 3.3][i]
+				o.position = gun.position + ob + Vector3(sin(a), 0, cos(a)) * (0.75 if i < 3 else 0.6)
+				o.rotation.y = a + PI
+			else:
+				o.position = gun.position + (Vector3(4.6, 0, 12.9) if i == 5 else Vector3(6.6, 0, 13.5))
+				o.rotation.y = PI + (0.0 if i == 5 else 0.5)
 	Garrison.land_walls(self, [], [], [], 2010, 47.0, true, false, false, sur)
 	# Karşıda gedikte Bizanslılar gündüz de onarır: kazık çakanlar, toprak ve kalas taşıyanlar (top vurdukça)
 	var fight := WallFight.new()

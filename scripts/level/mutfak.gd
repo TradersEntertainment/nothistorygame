@@ -982,7 +982,7 @@ static func sepet_ag() -> ArrayMesh:
 	rn.seed = 14
 	var KAZIK := 9
 	var SEG := KAZIK * 4
-	var SIRA := 12
+	var SIRA := 17
 	var n := 0
 	var ton: Array = []
 	for j in SIRA:
@@ -991,10 +991,10 @@ static func sepet_ag() -> ArrayMesh:
 		for h in 3:
 			for i in SEG + 1:
 				var a := TAU * i / SEG
-				var orgu := cos(a * KAZIK * 0.5 + PI * (j % 2)) * 0.045
-				var r := 0.95 + orgu + (0.035 if h == 1 else -0.03) + 0.05 * sin(PI * (j + h * 0.5) / SIRA)
+				var orgu := cos(a * KAZIK * 0.5 + PI * (j % 2)) * 0.036
+				var r := 0.95 + orgu + (0.022 if h == 1 else -0.016) + 0.05 * sin(PI * (j + h * 0.5) / SIRA)
 				var d := Vector3(cos(a), 0, sin(a))
-				st.set_color((ton[j] as Color).darkened(0.0 if h == 1 else 0.42).darkened(0.18 if orgu < -0.02 else 0.0))
+				st.set_color((ton[j] as Color).darkened(0.0 if h == 1 else 0.26).darkened(0.18 if orgu < -0.02 else 0.0))
 				st.set_normal((d + Vector3(0, (h - 1) * 0.7, 0)).normalized())
 				st.add_vertex(d * r + Vector3(0, (j + h * 0.5) / SIRA * 0.96, 0))
 		for h in 2:
@@ -1096,6 +1096,25 @@ static func cukur_mat() -> StandardMaterial3D:
 		_cukur_mat = Boya.erzak_mat().duplicate()
 		_cukur_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_cukur_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+		# Topaklı toprak: taneli doku ve kabartı (düz köşe rengi kum tepesi gibi duruyordu)
+		_cukur_mat.albedo_texture = load("res://scripts/level/nature.gd")._kaya_doku()
+		_cukur_mat.uv1_triplanar = true
+		_cukur_mat.uv1_scale = Vector3.ONE * 0.9
+		var nt := NoiseTexture2D.new()
+		nt.width = 256
+		nt.height = 256
+		nt.seamless = true
+		nt.as_normal_map = true
+		nt.bump_strength = 14.0
+		var fn := FastNoiseLite.new()
+		fn.seed = 5
+		fn.frequency = 0.035
+		fn.fractal_octaves = 5
+		nt.noise = fn
+		_cukur_mat.normal_enabled = true
+		_cukur_mat.normal_texture = nt
+		_cukur_mat.normal_scale = 1.3
+		_cukur_mat.roughness = 1.0
 	return _cukur_mat
 
 
@@ -1214,3 +1233,129 @@ static func corba(parent: Node3D, pos: Vector3, r: float, renk: Color, tohum := 
 	mt.roughness = 0.6
 	ti.material_override = mt
 	parent.add_child(ti)
+
+
+## Kalas (oylama 1: "kızak ve kalaslar düz renkli kutu, damar, pah, kir yok"): kenarı pahlı, damarlı ağaç; her çağrı tek
+## çoklu ağ. l: [[Vector3 ölçü, Vector3 yer, Color, Vector3 derece ya da Basis], …] ya da [Transform3D (birim kutu), Color]
+static var _kalas_ag: ArrayMesh
+static var _kalas_mat: ShaderMaterial
+static func kalas_ag() -> ArrayMesh:
+	if _kalas_ag:
+		return _kalas_ag
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var E := [Vector3.RIGHT, Vector3.UP, Vector3.BACK]
+	var n := [0]
+	var kose := func(p: Vector3, yuz: int, nn: Vector3, kenar: float) -> void:
+		st.set_normal(nn)
+		st.set_uv2(Vector2(yuz, kenar))
+		st.add_vertex(p * 0.5)
+	var dortgen := func(ps: Array, ys: Array, nn: Vector3, kenar: float) -> void:
+		for i in 4:
+			kose.call(ps[i], ys[i], nn, kenar)
+		# Yüz yönü: normalin tersinden bakınca saat yönü (Godot ön yüzü)
+		var ters: bool = ((ps[1] - ps[0]) as Vector3).cross(ps[2] - ps[0]).dot(nn) > 0.0
+		for k: int in ([0, 2, 1, 0, 3, 2] if ters else [0, 1, 2, 0, 2, 3]):
+			st.add_index(n[0] + k)
+		n[0] += 4
+	for a in 3:
+		var u: Vector3 = E[(a + 1) % 3]
+		var v: Vector3 = E[(a + 2) % 3]
+		for s: float in [-1.0, 1.0]:
+			var f: Vector3 = E[a] * s
+			dortgen.call([f - u - v, f + u - v, f + u + v, f - u + v], [a, a, a, a], f, 0.0)
+	for a in 3:      # 12 kenar pahı: a ekseni boyunca, b ve c yüzleri arasında
+		var b := (a + 1) % 3
+		var c := (a + 2) % 3
+		for sb: float in [-1.0, 1.0]:
+			for sc: float in [-1.0, 1.0]:
+				var q: Vector3 = E[b] * sb + E[c] * sc
+				var nn := q.normalized()
+				# Köşe konumu aynı; hangi yüze ait olduğu (içeri çekilme) gölgelendiricide ayrılır
+				var i0: int = n[0]
+				for y: Array in [[-1.0, b], [1.0, b], [1.0, c], [-1.0, c]]:
+					kose.call(E[a] * float(y[0]) + q, y[1], nn, 1.0)
+				var p0: Vector3 = E[a] * -1.0 + E[b] * sb
+				var p1: Vector3 = E[a] + E[b] * sb
+				var p2: Vector3 = E[a] + E[c] * sc
+				var ters: bool = (p1 - p0).cross(p2 - p0).dot(nn) > 0.0
+				for k: int in ([0, 2, 1, 0, 3, 2] if ters else [0, 1, 2, 0, 2, 3]):
+					st.add_index(i0 + k)
+				n[0] += 4
+	_kalas_ag = st.commit()
+	return _kalas_ag
+
+
+static func kalaslar(parent: Node3D, l: Array) -> MultiMeshInstance3D:
+	if l.is_empty():
+		return null
+	if _kalas_mat == null:
+		_kalas_mat = ShaderMaterial.new()
+		_kalas_mat.shader = preload("res://scripts/level/kalas.gdshader")
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = kalas_ag()
+	mm.instance_count = l.size()
+	var xs: Array = []
+	for i in l.size():
+		var o: Array = l[i]
+		var xf: Transform3D = o[0] if o[0] is Transform3D else kalas_xf(o[0], o[1], o[3] if o.size() > 3 else Vector3.ZERO)
+		xs.append(xf)
+		mm.set_instance_transform(i, xf)
+		mm.set_instance_color(i, (o[1] if o[0] is Transform3D else o[2]) as Color)
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Kalaslar"
+	mi.multimesh = mm
+	mi.material_override = _kalas_mat
+	mi.set_meta("xforms", xs)
+	mi.set_meta("no_bake", true)
+	parent.add_child(mi)
+	return mi
+
+
+## Ölçü ve yerden birim kutunun dönüşümü: uzun eksen yerel x olur (damar onun boyunca)
+static func kalas_xf(boy: Vector3, pos: Vector3, egim: Variant = Vector3.ZERO) -> Transform3D:
+	var b: Basis = egim if egim is Basis else Basis.from_euler((egim as Vector3) * (PI / 180.0))
+	var e := boy.max_axis_index()
+	var x: Vector3 = b[e] * boy[e]
+	var y: Vector3 = b[(e + 1) % 3] * boy[(e + 1) % 3]
+	var z: Vector3 = b[(e + 2) % 3] * boy[(e + 2) % 3]
+	return Transform3D(Basis(x, y, z), pos)
+
+
+## Siperin toprak seti: yığma toprağın dalgalı sırtı, dibinde çiğnenmiş ve ovaya karışan şerit (oylama 1: düz kahverengi
+## prizma ve gri levhaydı). x ekseni boyunca l metre; ön yüzü -z; tepe ~1,9 m, z -5,6 … +2,8
+static func toprak_set(l: float, tohum: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.frequency = 0.35
+	var pr := [[-5.8, 0.015, 0.0, "5c4d38"], [-4.9, 0.03, 0.9, "54452f"], [-3.6, 0.02, 1.0, "44372a"], [-2.5, 0.06, 1.0, "4a3c2c"], [-1.7, 0.55, 1.0, "66543c"],
+		[-0.9, 1.35, 1.0, "725f45"], [-0.2, 1.8, 1.0, "7b684c"], [0.4, 1.78, 1.0, "75634a"], [1.2, 1.05, 1.0, "6b5a41"], [2.0, 0.35, 1.0, "655640"], [2.9, 0.012, 0.0, "655640"]]
+	var nx := maxi(3, int(l / 1.1))
+	for i in nx + 1:
+		var x := -l * 0.5 + l * i / float(nx)
+		var uc := smoothstep(0.0, 2.6, minf(x + l * 0.5, l * 0.5 - x))      # uçlar alçalıp biter
+		for q: Array in pr:
+			var z: float = q[0]
+			var g := nz.get_noise_2d(x, z * 1.4)
+			var g2 := nz.get_noise_2d(x * 4.0 + 50.0, z * 4.0)
+			var y: float = q[1]
+			if y > 0.1:
+				y = maxf(0.02, y * (0.25 + 0.75 * uc) * (1.0 + 0.32 * g) + 0.12 * g2)
+			var c := Color(String(q[3])).lightened(maxf(0.0, 0.22 * g2)).darkened(maxf(0.0, -0.25 * g2))
+			if y > 1.0:
+				c = c.lerp(Color("7f7a4c"), 0.35 * maxf(0.0, g + 0.2))      # sırtta tutunan ot
+			c.a = q[2]
+			st.set_color(c)
+			st.add_vertex(Vector3(x + 0.25 * g2, y, z + 0.4 * g))
+	var w := pr.size()
+	for i in nx:
+		for j in w - 1:
+			var p := i * w + j
+			for v: int in [p, p + w, p + 1, p + 1, p + w, p + w + 1]:
+				st.add_index(v)
+	st.generate_normals()
+	return st.commit()

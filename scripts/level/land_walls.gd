@@ -1251,10 +1251,21 @@ func build_great_gun() -> Node3D:
 
 
 ## Ahşap damarlı kalas (düz renk kutu değil)
-static func _tahta(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rot := Vector3.ZERO) -> MeshInstance3D:
-	var m := Props.box(parent, size, pos, color, rot)
-	Props.set_pattern(m, color.lightened(0.12), "wood")
-	return m
+static func _tahta(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rot := Vector3.ZERO) -> void:
+	if not Mutfak.acik():
+		Props.set_pattern(Props.box(parent, size, pos, color, rot), color.lightened(0.12), "wood")
+		return
+	if not _tahta_bek.has(parent):
+		_tahta_bek[parent] = []
+	(_tahta_bek[parent] as Array).append([size, pos, color, rot])
+
+
+static var _tahta_bek := {}
+## Bekleyen kalasları parça başına tek çoklu ağa basar
+static func _tahta_bas() -> void:
+	for p: Node3D in _tahta_bek:
+		Mutfak.kalaslar(p, _tahta_bek[p])
+	_tahta_bek.clear()
 
 
 ## Urban'ın büyük topu: iki parçalı tunç namlu, kızak, ahşap siper; önünde çalışma alanı (namlu surlara, -z'ye bakar).
@@ -1403,6 +1414,7 @@ func _great_gun_model() -> Node3D:
 		body.get_child(0).visible = false
 		body.set_meta("no_climb", true)
 		body.set_meta("ball_through", true)     # gülle yolu (nişan izi, uçuş) topun kendi parçalarına takılmasın
+	_tahta_bas()
 	return g
 
 

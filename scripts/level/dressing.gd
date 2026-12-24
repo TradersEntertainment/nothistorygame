@@ -23,6 +23,7 @@ var _shapes: Array = []    # [Transform3D, Vector3 boyut]
 var _yalaklar: Array = []  # ASCI 44: hayvan yalakları (Mutfak.yalak)
 var _yalaklar2: Array = [] # [dönüşüm, boyut]: at bağının oyma kütüğü
 var _ocaklar: Array = []
+var _kalas := {}           # hücre → [[dönüşüm, renk]…]: damarlı kalaslar
 var _sepet := {}           # hücre → [dönüşüm…]: hasır siper sepetleri
 var _kumeli := {}          # "ad|hücre" → [ad, seçenek, [dönüşüm…]]: eşya modeli toplu çizilir
 var _direk := {}           # hücre → yontma direkler
@@ -192,6 +193,8 @@ func build(parent: Node3D) -> Node3D:
 			body.add_child(cs)
 	for y: Transform3D in _yalaklar:
 		Mutfak.yalak(root, y, not kagni)
+	for kk: Vector2i in _kalas:
+		Mutfak.kalaslar(root, _kalas[kk])
 	for sk: Vector2i in _sepet:
 		Mutfak.sepetler(root, _sepet[sk])
 	for k: String in _kumeli:
@@ -837,6 +840,18 @@ func sancak(p: Vector3, boy: float, L: float, H: float, color: Color) -> void:
 		for s: Vector2 in [Vector2(0.05, 0.115), Vector2(0.085, 0.085), Vector2(0.115, 0.05)]:
 			ya.append([q.x - s.x * k, q.y - s.y, q.x + s.x * k, q.y + s.y, ser])
 	kumas(p + Vector3(0, boy - 0.12, 0), L, H, Color("e6dfcc") if beyaz else color, ya)
+
+
+## Damarlı, pahlı kalas (box ile aynı ölçüler: tam boy, merkez, derece). Kapalıysa düz kutu
+func kalas(size: Vector3, pos: Vector3, color: Color, rot := Vector3.ZERO) -> void:
+	if not Mutfak.acik():
+		box(size, pos, color, rot)
+		return
+	var xf := _frame * Mutfak.kalas_xf(size, pos, rot)
+	var k := Vector2i(floori(xf.origin.x / 40.0), floori(xf.origin.z / 40.0))
+	if not _kalas.has(k):
+		_kalas[k] = []
+	(_kalas[k] as Array).append([xf, color])
 
 
 ## Hasır siper sepeti (gabion); r yarıçap, h boy. Kapalıysa false
