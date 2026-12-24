@@ -453,11 +453,19 @@ func _sign(pos: Vector3, text: String, rot := 0.0) -> void:
 ## Hattat (yan karakter): tercüman çadırının yanında alçak yazı masası, kâğıtlar, hokka.
 func _build_calligrapher() -> void:
 	var p := Vector3(7.2, 0, -5.4)
-	Props.solid(self, Vector3(1.2, 0.35, 0.6), p + Vector3(0, 0.175, 0.7), Color("6b4428"))
-	Props.box(self, Vector3(0.5, 0.01, 0.35), p + Vector3(-0.2, 0.36, 0.7), Color("efe6cf"), Vector3(0, 8, 0))
-	Props.cyl(self, 0.05, 0.08, p + Vector3(0.35, 0.39, 0.65), Color("1a1a1a"), Vector3.ZERO, 8)
-	Props.cyl(self, 0.006, 0.25, p + Vector3(0.3, 0.45, 0.7), Color("c8a060"), Vector3(0, 0, 30), 4)
-	for k in 3:
+	var ms := Props.solid(self, Vector3(1.2, 0.35, 0.6), p + Vector3(0, 0.175, 0.7), Color("6b4428"))
+	var ym := Mutfak.acik() and GModel.koy(self, "edirne_yazi_masasi", p + Vector3(0, 0, 0.7), 0.0, {"ayak": Vector2(1.2, 0.6), "boy": 0.35, "kat": "ahsap"}) != null
+	if ym:      # ASCI 44: kutu sıra yerine yer masası, divit, kâğıt; yanında rulolar
+		ms.get_child(0).visible = false
+		Mutfak.esya(self, "esya/el/esya_not_yapragi", p + Vector3(-0.16, 0.352, 0.68), Vector3(0.36, 0.006, 0.26), 8.0, {"ana": ""})
+		GModel.koy(self, "edirne_divit_hokka", p + Vector3(0.36, 0.35, 0.62), 25.0, {"boy": 0.11, "kat": "metal"})
+		for k in 3:
+			Mutfak.esya(self, "esya/el/esya_harita_rulosu", p + Vector3(-0.92 + (k % 2) * 0.09, 0.05 + 0.07 * float(k == 2), 0.45 + k * 0.03), Vector3(0.44, 0.07, 0.07), 80.0 + k * 9.0, {"ana": ""})
+	else:
+		Props.box(self, Vector3(0.5, 0.01, 0.35), p + Vector3(-0.2, 0.36, 0.7), Color("efe6cf"), Vector3(0, 8, 0))
+		Props.cyl(self, 0.05, 0.08, p + Vector3(0.35, 0.39, 0.65), Color("1a1a1a"), Vector3.ZERO, 8)
+		Props.cyl(self, 0.006, 0.25, p + Vector3(0.3, 0.45, 0.7), Color("c8a060"), Vector3(0, 0, 30), 4)
+	for k in (0 if ym else 3):
 		Props.cyl(self, 0.04, 0.4, p + Vector3(-0.8, 0.05 + k * 0.08, 0.3), Color("efe6cf"), Vector3(0, 0, 90), 6)
 	var h := Person.new({"coat": Color("3a4a6a"), "pants": Color("2a2a30"), "hat": "turban", "beard": true, "robe": Color("3a4a6a"), "hair": Color("5a5a5a")})
 	h.set_meta("gderi_tip", "osm_ulema")      # G25b: kadro modeli tipi
@@ -655,8 +663,10 @@ func _mutfak_erzak(c: Vector3) -> void:
 	Mutfak.lahana(b, o + Vector3(0.74, 0, -0.2), 1.9, 0.88)
 	for k in 3:
 		Mutfak.salgam(b, o + Vector3(0.52 + k * 0.1, 0.045, 0.02 + (k % 2) * 0.05), k * 1.3, 0.95, Vector3(1.35, 0, 0))
-	for k in 3:
-		Mutfak.patlican(b, o + Vector3(0.62 + k * 0.095, 0, 0.24), 0.5 + k * 0.25, 1.0)
+	for k in 6:      # pırasa ve mor havuç (Nisan: patlıcan yok)
+		Mutfak.pirasa(b, o + Vector3(0.56 + (k % 3) * 0.05, 0.03 * float(k / 3), 0.16), PI * 0.5 + 0.5 + k * 0.05, 0.85)
+	for k in 5:
+		Mutfak.havuc(b, o + Vector3(0.3 + (k % 3) * 0.045, 0.028 * float(k / 3), 0.24), 0.3 + k * 0.12, 1.05, k == 3)
 	for k in 5:
 		Mutfak.sogan(b, o + Vector3(0.95 + (k % 3) * 0.085, 0.0 if k < 3 else 0.055, 0.16 + (k / 3) * 0.05 + (k % 2) * 0.03), k * 1.7, 0.95, Vector3(0.5 * (k % 2), 0, 0.35))
 	Mutfak.esya(self, "esya/el/esya_testi", o + Vector3(-1.1, 0, 0.26), Vector3(0.15, 0.27, 0.15), -30.0)
@@ -715,13 +725,23 @@ func _build_interpreter() -> void:
 	t.rotation.y = 0.0
 	_sign(Vector3(9.0, 0, -3.8), "TERCÜMAN", -45.0)
 	# Masa, parşömenler, mürekkep
-	Props.solid(self, Vector3(1.8, 0.75, 0.9), c + Vector3(0, 0.375, 2.2), Color("7a5a38"))     # masanın içinden geçilmesin
-	for i in 4:
+	var ms := Props.solid(self, Vector3(1.8, 0.75, 0.9), c + Vector3(0, 0.375, 2.2), Color("7a5a38"))     # masanın içinden geçilmesin
+	var tm := Mutfak.acik() and GModel.koy(self, "ordugah_tezgah", c + Vector3(0, 0, 2.2), 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.0})) != null
+	if tm:      # ASCI 44: kutu masa yerine sehpalı masa, rulolar, açık defter, divit
+		ms.get_child(0).visible = false
+		for i in 5:
+			Mutfak.esya(self, "esya/el/esya_harita_rulosu", c + Vector3(-0.62 + (i % 3) * 0.1, 0.75 + 0.065 * float(i / 3), 2.12 + (i % 3) * 0.02), Vector3(0.46, 0.07, 0.07), 84.0 + i * 7.0, {"ana": ""})
+		Mutfak.esya(self, "esya_acik_kitap_kirmizi", c + Vector3(-0.05, 0.75, 2.2), Vector3(0.42, 0.05, 0.3), 184.0)
+		GModel.koy(self, "edirne_divit_hokka", c + Vector3(0.42, 0.75, 2.15), 200.0, {"boy": 0.12, "kat": "metal"})
+		Mutfak.esya(self, "esya_kalas", c + Vector3(0, 0.36, 2.69), Vector3(1.66, 0.34, 0.035), 0.0, {"ana": "", "ton": Color(1.3, 1.2, 1.05)})
+		Props.label(self, "7 DİL · 1 TERCÜMAN", c + Vector3(0, 0.53, 2.712), 30, Color("e4d6b0"), Vector3.ZERO, 1.4)
+	for i in (0 if tm else 4):
 		Props.cyl(self, 0.05, 0.5, c + Vector3(-0.6 + i * 0.35, 0.8, 2.0), Color("efe6cf"), Vector3(0, 0, 90), 6)
-	Props.cyl(self, 0.06, 0.1, c + Vector3(0.7, 0.8, 2.4), Color("1a1a1a"), Vector3.ZERO, 8)
 	# "7 dil" tabelası: masanın önüne asılı (havada durmasın, Lütfi'nin yüzünü de örtmesin)
-	Props.box(self, Vector3(1.6, 0.45, 0.04), c + Vector3(0, 0.52, 2.67), Color("f4f1ea"))
-	Props.label(self, "7 DİL · 1 TERCÜMAN", c + Vector3(0, 0.52, 2.7), 30, Color("2f5fa8"), Vector3.ZERO, 1.4)
+	if not tm:
+		Props.cyl(self, 0.06, 0.1, c + Vector3(0.7, 0.8, 2.4), Color("1a1a1a"), Vector3.ZERO, 8)
+		Props.box(self, Vector3(1.6, 0.45, 0.04), c + Vector3(0, 0.52, 2.67), Color("f4f1ea"))
+		Props.label(self, "7 DİL · 1 TERCÜMAN", c + Vector3(0, 0.52, 2.7), 30, Color("2f5fa8"), Vector3.ZERO, 1.4)
 	lutfi = Person.new({"face": "lutfi", "coat": Color("3a6b3a"), "pants": Color("2a3a2a"), "hat": "turban", "mustache": true, "beard": true, "hair": Color("3a2a1e"), "robe": Color("3a6b3a")})
 	lutfi.position = LUTFI_POS
 	add_child(lutfi)
@@ -972,6 +992,8 @@ func _build_mess() -> void:
 	d.at(m, 0.0)
 	d.hearth(Vector3.ZERO)
 	for k in 3:
+		if Mutfak.acik() and Mutfak.esya(self, "esya/el/esya_corba_kasesi", m + Vector3(cos(k * TAU / 3.0 + 0.95), 0, sin(k * TAU / 3.0 + 0.95)) * 0.98, Vector3(0.19, 0.08, 0.19), k * 60.0) != null:
+			continue
 		d.cyl(0.12, 0.05, Vector3(cos(k * 2.1) * 0.8, 0.03, sin(k * 2.1) * 0.8), Color("d8d0c0"), Vector3.ZERO, 8)
 	d.build(self)
 	var coats := [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a")]
@@ -1040,12 +1062,20 @@ func _build_archery() -> void:
 	var u := Vector3(-6.8, 0, -17.2)
 	if GModel.acik() and GModel.var_mi("urban_kalip"):
 		u = Vector3(-9.0, 0, -14.4)      # G26b: kalıbın iskelesi eski yere taştı
-	Props.solid(self, Vector3(1.6, 0.8, 0.8), u + Vector3(0, 0.4, 0), Color("5a3a24"))
-	for i in 5:
+	var ht := Props.solid(self, Vector3(1.6, 0.8, 0.8), u + Vector3(0, 0.4, 0), Color("5a3a24"))
+	var htm := Mutfak.acik() and EsyaModel.var_mi("esya_gulle") and GModel.koy(self, "ordugah_tezgah", u, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.0})) != null
+	if htm:      # ASCI 44: kutu tezgâh ve gri boncuk yerine sehpalı tezgâh, demir ve taş gülleler
+		ht.get_child(0).visible = false
+		for i in 7:
+			var r := 0.15 + 0.035 * ((i * 2) % 3)
+			Mutfak.esya(self, "esya_gulle", u + Vector3(-0.6 + (i % 4) * 0.27 + 0.13 * float(i / 4), 0.735, 0.12 - 0.26 * float(i / 4)), Vector3.ONE * r, i * 70.0)
+		Mutfak.tabela(self, u + Vector3(0.0, 0, -0.62), "HATIRA GÜLLE", 0.0)
+	for i in (0 if htm else 5):
 		Props.ball(self, 0.1 + (i % 2) * 0.04, u + Vector3(-0.55 + i * 0.27, 0.92, 0.05 * (i % 2)), Color("6a6a70"), Vector3.ONE, 8)
-	Props.cyl(self, 0.03, 1.6, u + Vector3(0.7, 0.8, -0.3), Color("4a3020"), Vector3.ZERO, 5)
-	Props.box(self, Vector3(1.3, 0.35, 0.05), u + Vector3(0.1, 1.6, -0.3), Color("c8a868"))
-	Props.label(self, "HATIRA GÜLLE", u + Vector3(0.1, 1.6, -0.27), 30, Color("2a1a10"), Vector3.ZERO, 1.2)
+	if not htm:
+		Props.cyl(self, 0.03, 1.6, u + Vector3(0.7, 0.8, -0.3), Color("4a3020"), Vector3.ZERO, 5)
+		Props.box(self, Vector3(1.3, 0.35, 0.05), u + Vector3(0.1, 1.6, -0.3), Color("c8a868"))
+		Props.label(self, "HATIRA GÜLLE", u + Vector3(0.1, 1.6, -0.27), 30, Color("2a1a10"), Vector3.ZERO, 1.2)
 	Props.interactable(self, "mg:haggle_urban", Vector3(1.8, 1.4, 1.2), u + Vector3(0, 0.8, 0.2))
 
 

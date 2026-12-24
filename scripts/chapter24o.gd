@@ -253,6 +253,7 @@ func _run() -> void:
 		_clear_moon_view()
 		player.face(moon.global_position)
 		moon.eclipse(true, 6.0)
+		_goge_bakanlar(true)
 	if thermos_kadri:
 		_kadri_to_fire(0)            # Tolga aya bakarken Kadri termosla mutfağa en yakın ateşe geçer
 	Audio.sfx("crowd_gasp", -6.0, 0.8)
@@ -269,6 +270,7 @@ func _run() -> void:
 	Lore.scatter(self, "24o")
 	player.frozen = false
 	await _moon_photo()
+	_goge_bakanlar(false)
 	# Kazandan kâseler Tolga'nın tepsisine: üç ateşe bir kâse
 	_give_bowls()
 	# Üç ateş: ay geri gelmeden
@@ -830,6 +832,23 @@ func _shot_png(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(GameState.shots_dir.path_join(name))
 	print("shot: " + name)
+
+
+## ASCI 44: ay kararırken ateş başındakiler oturup ateşe bakmayı sürdürüyordu; ayağa kalkar, göğe bakar, biri parmağıyla
+## gösterir. Fotoğraftan sonra yerlerine otururlar (kâse dağıtımı eskisi gibi oturanlarla).
+func _goge_bakanlar(ac: bool) -> void:
+	if Scenery.HALK0 or moon == null:
+		return
+	for i in groups.size():
+		for k in (groups[i] as Array).size():
+			var s: Person = groups[i][k]
+			if ac:
+				var d := (moon.global_position - s.global_position) * Vector3(1, 0, 1)
+				_turn(s, s.position + d.normalized() * 5.0)
+				s.set_activity(["goge_bak", "goge_isaret", "goge_siper"][(i * 2 + k) % 3])
+			else:
+				_turn(s, FIRES[i])
+				s.set_activity("sit_ground")
 
 
 func _clear_moon_view() -> void:

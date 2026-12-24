@@ -747,7 +747,7 @@ static func mal(b: Boya, parent: Node3D, o: Vector3, tur: String, on := -1.0, to
 					esya(parent, "esya/el/esya_corba_kasesi", yer.call(-0.44 + t * 0.23, -0.2, i * 0.026), Vector3(0.18, 0.078, 0.18), i * 47.0)
 			for i in 5:
 				esya(parent, "esya/el/esya_tahta_kasik", yer.call(0.32 + i * 0.05, -0.2), Vector3(0.24, 0.028, 0.052), 82.0 + rn.randf_range(-8, 8), {"ana": ""})
-			esya(parent, "kazan", yer.call(0.78, 0.02), Vector3(0.44, 0.34, 0.44), 15.0)
+			GModel.koy(parent, "kazan", yer.call(0.78, 0.02), 15.0, {"boy": 0.4, "kat": "metal"})
 
 
 ## Tezgâh ayağının dibi: ağzı açık çuval, sepet, testi (müşterinin yanında, yolun dışında)
@@ -795,6 +795,28 @@ static func pazar(parent: Node3D, renk: Array, tezgah := false) -> void:
 		kisi.append([Transform3D(Basis(Vector3.UP, q[1]), Vector3(q[0], 0, 15.95)), sp])
 	b.kur(parent, "PazarMal")
 	Crowd.idle_vary(Crowd.place(parent, kisi, false, false), {"max_mm": 2, "turn": 0.3})
+
+
+## Ocak: kırık taş halka, kül, çatılmış kütükler, üstünde ayaklı küçük bakır kazan (yarıçap 0,6 m)
+static func ocak(parent: Node3D, xf: Transform3D) -> void:
+	var kok := Node3D.new()
+	kok.name = "Ocak"
+	kok.transform = xf
+	parent.add_child(kok)
+	var ts: Array = []
+	for i in 10:
+		var a := TAU * i / 10.0 + 0.13 * (i % 3)
+		var k := 0.22 + 0.05 * ((i * 5) % 4)
+		ts.append(Transform3D(Basis(Vector3.UP, i * 1.9) * Basis.from_scale(Vector3(k, k * 0.72, k * 1.1)), Vector3(cos(a) * 0.56, 0.05, sin(a) * 0.56)))
+	coklu(kok, "esya_tas", ts)
+	var od: Array = []
+	for i in 5:
+		var a := TAU * i / 5.0 + 0.5
+		var u := Vector3(cos(a), 0, sin(a)) * 0.44
+		od.append(direk(u + Vector3(0, 0.04, 0), Vector3(-u.x * 0.12, 0.17, -u.z * 0.12), 0.05, i * 1.1))
+	coklu(kok, "esya/el/esya_kutuk", od)
+	GModel.koy(kok, "kazan", Vector3.ZERO, 35.0, {"boy": 0.82, "kat": "metal"})
+	Flame.tongue(kok, Vector3(0, 0.12, 0), 0.26, 0.34)
 
 
 ## Hayvan yalağı: oyma ağaç kütük (ordugâh) ya da taş tekne (şehir). xf: tabanın ortası, uzunluk x ekseni (1,8 × 0,6 × 0,5 m)

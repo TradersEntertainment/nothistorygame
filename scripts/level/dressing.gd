@@ -22,6 +22,7 @@ var _chunks := {}          # "x|z|glow" -> {v, n, c}
 var _shapes: Array = []    # [Transform3D, Vector3 boyut]
 var _yalaklar: Array = []  # ASCI 44: hayvan yalakları (Mutfak.yalak)
 var _yalaklar2: Array = [] # [dönüşüm, boyut]: at bağının oyma kütüğü
+var _ocaklar: Array = []
 var _nodes: Array = []     # hazır modeller (Kit): [tür, Transform3D, veri] — build()'de sahneye eklenir
 static var _prims := {}    # ilkel ağ örgüleri (üçgen listesi): anahtar -> [köşeler, normaller]
 static var _mat: StandardMaterial3D
@@ -178,6 +179,8 @@ func build(parent: Node3D) -> Node3D:
 			body.add_child(cs)
 	for y: Transform3D in _yalaklar:
 		Mutfak.yalak(root, y, not kagni)
+	for o: Transform3D in _ocaklar:
+		Mutfak.ocak(root, o)
 	for y: Array in _yalaklar2:
 		Mutfak.yalak(root, y[0], false, y[1])
 	var props: Array = []
@@ -736,6 +739,10 @@ func grindstone(p: Vector3) -> void:
 
 ## Gündüz ocağı: taş halka, kül, odunlar, üç ayak ve kazan.
 func hearth(p: Vector3) -> void:
+	var yeni := Mutfak.acik() and EsyaModel.var_mi("esya_tas")
+	if yeni:
+		_ocaklar.append(_frame * Transform3D(Basis(), p))      # ASCI 44: kırık taş, kütük, ayaklı kazan (eski: kutu sırık, silindir teneke)
+		_sessiz = true
 	for k in 9:
 		var a := k * TAU / 9.0
 		ball(0.14, p + Vector3(cos(a) * 0.55, 0.08, sin(a) * 0.55), _pick(STONE), Vector3(1, 0.7, 1), 6)
@@ -745,6 +752,8 @@ func hearth(p: Vector3) -> void:
 		var a2 := k * TAU / 3.0
 		box(Vector3(0.05, 1.5, 0.05), p + Vector3(cos(a2) * 0.4, 0.7, sin(a2) * 0.4), Color("3a2a1a"), Vector3(sin(a2) * -15, 0, cos(a2) * 15))
 	cyl(0.25, 0.3, p + Vector3(0, 0.75, 0), Color("2a2624"), Vector3.ZERO, 10, 0.9)
+	if yeni:
+		_sessiz = false
 	# Ocak, sacayağı ve kazanıyla katı (eskiden yalnız taş halka katıydı: üstüne çıkılıp sacayağının içinden geçiliyordu)
 	solid(Vector3(1.2, 1.5, 1.2), p + Vector3(0, 0.75, 0))
 
