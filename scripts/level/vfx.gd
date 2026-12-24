@@ -198,23 +198,43 @@ static func _alev_parcacik(ad: String) -> QuadMesh:
 	var yol := "res://assets/art/vfx/" + ad + ".png"
 	if not GModel.dosya_var(yol):
 		return null
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load(yol)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.vertex_color_use_as_albedo = true
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.particles_anim_h_frames = 8
-	m.particles_anim_v_frames = 8
-	m.particles_anim_loop = false
-	m.billboard_keep_scale = true
-	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/level/alev_parcacik.gdshader")
+	m.set_shader_parameter("doku", load(yol))
 	var q := QuadMesh.new()
 	q.size = Vector2.ONE * 1.3
 	q.material = m
 	q.set_meta("puf", true)
 	_alev_ag[ad] = q
 	return q
+
+
+## Kırık taş parçacığı (kutu değil: moloz.gd'nin yontma taş ağı, birim boy); boyu parçacık ölçeği verir
+static var _kirik_ag := {}
+static func _kirik(i: int) -> Mesh:
+	if not _kirik_ag.has(i):
+		var g := (preload("res://scripts/level/moloz.gd").taslar()[i] as ArrayMesh).duplicate() as ArrayMesh
+		g.surface_set_material(0, _mat(Color.WHITE))
+		_kirik_ag[i] = g
+	return _kirik_ag[i]
+
+
+## Uçan güllenin ardında kısa, dağılan duman izi (düğümle birlikte gider)
+static func iz(n: Node3D) -> void:
+	var p := CPUParticles3D.new()
+	p.amount = 16
+	p.lifetime = 0.8
+	p.local_coords = false
+	p.mesh = puf(0.3, Color(1, 1, 1, 0.5))
+	p.color_ramp = _grad([Color(0.62, 0.58, 0.54, 0.55), Color(0.72, 0.7, 0.68, 0.25), Color(0.75, 0.74, 0.72, 0.0)])
+	p.gravity = Vector3(0, 0.4, 0)
+	p.initial_velocity_max = 0.5
+	p.spread = 180.0
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.5
+	n.add_child(p)
 
 
 ## Patlama. size 1 = top patlaması.
@@ -238,9 +258,7 @@ static func explosion(parent: Node3D, pos: Vector3, size := 1.0) -> void:
 	_burst(parent, pos + Vector3(0, 0.5, 0), 22, smoke, _grad([Color("5a5048"), Color("7a7068"), Color(0.55, 0.52, 0.5, 0.0)]),
 		3.2, Vector2(2.0, 5.0) * size, 70.0, Vector3(0, 1.6, 0), Vector2(1.2, 2.8))
 	# savrulan toprak ve taş (kutu değil: kırık kaya ağı)
-	var chunk := (load("res://scripts/level/nature.gd").rock(1) as Mesh).duplicate() as ArrayMesh
-	chunk.surface_set_material(0, _mat(Color.WHITE))
-	_burst(parent, pos, 30, chunk, _grad([Color("6a4a2c"), Color("8a6a40"), Color("3a2a1e")]),
+	_burst(parent, pos, 30, _kirik(3), _grad([Color("6a4a2c"), Color("8a6a40"), Color("3a2a1e")]),
 		2.2, Vector2(7.0, 15.0) * size, 75.0, Vector3(0, -12.0, 0), Vector2(0.09, 0.24) * size)
 	var spark := _sphere(0.07 * size, _mat(Color.WHITE, 1.0))
 	_burst(parent, pos, 40, spark, _grad([Color("fff4c0"), Color("ffb040"), Color(1, 0.4, 0.1, 0.0)]),
@@ -258,17 +276,11 @@ static func explosion(parent: Node3D, pos: Vector3, size := 1.0) -> void:
 
 ## Gülle surun taşına çarpar: yontulmuş taş parçaları ve harç tozu fışkırır, kireç bulutu yükselir.
 static func masonry(parent: Node3D, pos: Vector3, size := 1.0, out := Vector3.BACK) -> void:
-	var stone := BoxMesh.new()
-	stone.size = Vector3(0.45, 0.32, 0.4) * size
-	stone.material = _mat(Color.WHITE)
-	var b := _burst(parent, pos, 26, stone, _grad([Color("b8ac98"), Color("8a8070"), Color("6a6054")]),
-		2.6, Vector2(6.0, 14.0) * size, 55.0, Vector3(0, -14.0, 0), Vector2(0.6, 1.6), out.normalized())
+	var b := _burst(parent, pos, 26, _kirik(0), _grad([Color("b8ac98"), Color("8a8070"), Color("6a6054")]),
+		2.6, Vector2(6.0, 14.0) * size, 55.0, Vector3(0, -14.0, 0), Vector2(0.22, 0.62) * size, out.normalized())
 	b.explosiveness = 1.0
-	var grit := BoxMesh.new()
-	grit.size = Vector3(0.12, 0.1, 0.12) * size
-	grit.material = _mat(Color.WHITE)
-	_burst(parent, pos, 40, grit, _grad([Color("c8bca8"), Color("9a9080")]),
-		1.8, Vector2(8.0, 18.0) * size, 80.0, Vector3(0, -12.0, 0), Vector2(0.6, 1.2), out.normalized())
+	_burst(parent, pos, 40, _kirik(1), _grad([Color("c8bca8"), Color("9a9080")]),
+		1.8, Vector2(8.0, 18.0) * size, 80.0, Vector3(0, -12.0, 0), Vector2(0.07, 0.15) * size, out.normalized())
 	var puff := puf(1.1 * size, Color(1, 1, 1, 0.85))
 	_burst(parent, pos, 18, puff, _grad([Color("e8e0d0"), Color("c8bca8"), Color(0.75, 0.72, 0.66, 0.0)]),
 		4.0, Vector2(1.5, 4.5) * size, 70.0, Vector3(0, 0.8, 0), Vector2(1.2, 3.0), out.normalized())
@@ -318,11 +330,8 @@ static func _yakin_sol(m: StandardMaterial3D) -> void:
 static func ledge(parent: Node, pos: Vector3, out := Vector3.BACK, size := 1.0) -> void:
 	if parent == null:
 		return
-	var grit := BoxMesh.new()
-	grit.size = Vector3(0.09, 0.07, 0.09) * size
-	grit.material = _mat(Color.WHITE)
-	_burst(parent, pos, 16, grit, _grad([Color("c8bca8"), Color("9a9080")]),
-		1.6, Vector2(1.5, 4.0) * size, 50.0, Vector3(0, -12.0, 0), Vector2(0.7, 1.3), (out.normalized() + Vector3(0, 0.6, 0)).normalized())
+	_burst(parent, pos, 16, _kirik(2), _grad([Color("c8bca8"), Color("9a9080")]),
+		1.6, Vector2(1.5, 4.0) * size, 50.0, Vector3(0, -12.0, 0), Vector2(0.06, 0.11) * size, (out.normalized() + Vector3(0, 0.6, 0)).normalized())
 	var puff := puf(0.35 * size, Color(1, 1, 1, 0.8))
 	_burst(parent, pos, 8, puff, _grad([Color("e0d6c4"), Color("c0b49e"), Color(0.75, 0.72, 0.66, 0.0)]),
 		1.8, Vector2(0.6, 1.8) * size, 70.0, Vector3(0, 0.4, 0), Vector2(0.9, 1.8))
@@ -626,6 +635,10 @@ static func sheet(parent: Node3D, pos: Vector3, file: String, cols: int, rows: i
 	s.render_priority = 1
 	parent.add_child(s)
 	s.global_position = pos
+	if file.begins_with("patlama"):      # ASCI 44: ateş topu düzlemi surun içine girip kesiliyordu: kameraya doğru bir adım
+		var kam := s.get_viewport().get_camera_3d() if s.is_inside_tree() else null
+		if kam and kam.global_position.distance_to(pos) > height * 0.8:
+			s.global_position = pos + pos.direction_to(kam.global_position) * height * 0.3
 	var frames := cols * rows
 	var tw := s.create_tween().set_loops(loops)
 	tw.tween_property(s, "frame", frames - 1, seconds).from(0)
@@ -730,13 +743,11 @@ static func frozen_blast(parent: Node3D, pos: Vector3, size := 1.0, grow := 0.14
 	var spark: StandardMaterial3D = hot.call(Color("ffd060"))
 	var add_box := func(sz: Vector3, p: Vector3, dir: Vector3, mat: Material) -> void:
 		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = sz
-		bm.material = mat
-		mi.mesh = bm
+		mi.mesh = preload("res://scripts/level/moloz.gd").taslar()[root.get_child_count() % 4]      # ASCI 44: kutu değil kırık parça
+		mi.material_override = mat
 		root.add_child(mi)
 		var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
-		mi.transform = Transform3D(Basis.looking_at(dir, up), p)
+		mi.transform = Transform3D(Basis.looking_at(dir, up) * Basis.from_scale(sz), p)
 	for k in 30:
 		var dir := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.15, 1.1), rng.randf_range(-1, 1)).normalized()
 		var dist := rng.randf_range(2.0, 5.5) * s

@@ -579,6 +579,10 @@ static func box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rot_d
 
 
 static func cyl(parent: Node3D, radius: float, height: float, pos: Vector3, color: Color, rot_deg := Vector3.ZERO, segments := 8, top_radius := -1.0, emission := 0.0) -> MeshInstance3D:
+	if fici_mi(radius, height, color, segments, top_radius, emission):
+		var fi := _place(parent, fici_ag(radius, height, color), pos, color, rot_deg)
+		fi.material_override = fici_mat()
+		return fi
 	var m := _shared("c%.4f|%.4f|%.4f|%d" % [radius, top_radius, height, segments], func():
 		var c := CylinderMesh.new()
 		c.bottom_radius = radius
@@ -588,6 +592,129 @@ static func cyl(parent: Node3D, radius: float, height: float, pos: Vector3, colo
 		c.rings = 1
 		return c)
 	return _place(parent, m, pos, color, rot_deg, emission)
+
+
+## FIÇI (ASCI 44): barut ve erzak fıçıları oyunun her yerinde düz silindirdi. Fıçı ölçüsündeki ahşap renkli silindir aynı yerde
+## tahtaları, karnı, demir çemberleri ve gömme kapağı olan ağla çizilir (en geniş yarıçap ve boy aynı). FICI0=1: eskisi
+static var _fici_acik := not OS.has_environment("FICI0")
+static var _fici_m: StandardMaterial3D = null
+
+
+static func fici_mi(r: float, h: float, c: Color, seg: int, ust: float, emission: float) -> bool:
+	if not _fici_acik or share_meshes or emission > 0.0 or c.a < 1.0 or seg < 8:
+		return false
+	if r < 0.28 or r > 0.5 or h < 0.55 or h > 1.05 or h / r < 1.75 or h / r > 3.0 or (ust >= 0.0 and absf(ust - r) > r * 0.12):
+		return false
+	var t := c.h * 360.0
+	return t >= 14.0 and t <= 34.6 and c.s >= 0.15 and c.s <= 0.72 and c.v >= 0.14 and c.v <= 0.62
+
+
+static func fici_mat() -> StandardMaterial3D:
+	if _fici_m == null:
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = agac_doku()
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.uv1_triplanar = true
+		m.uv1_world_triplanar = false
+		m.uv1_scale = AGAC_OLCEK[1]
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+		m.roughness = 0.85
+		m.metallic_specular = 0.25
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_fici_m = m
+	return _fici_m
+
+
+static func fici_ag(r: float, h: float, renk: Color) -> ArrayMesh:
+	var key := "fici|%.3f|%.3f|%s" % [r, h, renk.to_html()]
+	if _mesh_cache.has(key):
+		return _mesh_cache[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(key)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var uc := func(a: Vector3, b: Vector3, c: Vector3, n: Vector3, k: Color) -> void:
+		var ters := (b - a).cross(c - a).dot(n) > 0.0      # Godot: saat yönü ön yüz
+		for p: Vector3 in ([a, c, b] if ters else [a, b, c]):
+			st.set_color(k)
+			st.set_normal(n)
+			st.add_vertex(p)
+	var dort := func(a: Vector3, b: Vector3, c: Vector3, e: Vector3, n: Vector3, k: Color) -> void:
+		uc.call(a, b, c, n, k)
+		uc.call(a, c, e, n, k)
+	var yar := func(v: float) -> float:                     # v −1..1: karın şişkin, uçlar dar
+		return r * (0.985 - 0.115 * v * v)
+	var ah := Color("5c4834") if renk.v < 0.24 else renk        # kömür gibi siyah barut fıçısı: is tutmuş meşe
+	var N := 15
+	var dilim := [-1.0, -0.62, -0.2, 0.2, 0.62, 1.0]
+	for i in N:
+		var a0 := TAU * i / N
+		var a1 := TAU * (i + 1) / N
+		var am := (a0 + a1) * 0.5
+		var ton := ah.darkened(rng.randf() * 0.2).lightened(rng.randf() * 0.07)
+		for j in 5:
+			var v0: float = dilim[j]
+			var v1: float = dilim[j + 1]
+			for y in 2:                                      # tahta: ortası bombeli, iki kenarı derzde 6 mm içeride
+				var p0 := a0 if y == 0 else am
+				var p1 := am if y == 0 else a1
+				var r0a: float = yar.call(v0) * (0.978 if y == 0 else 1.0)
+				var r0b: float = yar.call(v0) * (1.0 if y == 0 else 0.978)
+				var r1a: float = yar.call(v1) * (0.978 if y == 0 else 1.0)
+				var r1b: float = yar.call(v1) * (1.0 if y == 0 else 0.978)
+				var q := (p0 + p1) * 0.5
+				dort.call(Vector3(cos(p0) * r0a, v0 * h * 0.5, sin(p0) * r0a), Vector3(cos(p1) * r0b, v0 * h * 0.5, sin(p1) * r0b),
+					Vector3(cos(p1) * r1b, v1 * h * 0.5, sin(p1) * r1b), Vector3(cos(p0) * r1a, v1 * h * 0.5, sin(p0) * r1a),
+					Vector3(cos(q), 0.1 * (v0 + v1), sin(q)).normalized(), ton.darkened(0.1 if j == 0 else 0.0))
+		# ağız kalınlığı ve iç yüz (kapak 4 cm gömme)
+		for s: float in [-1.0, 1.0]:
+			var ro: float = yar.call(1.0) * 0.99
+			var ri := ro - 0.028
+			var yy := s * h * 0.5
+			dort.call(Vector3(cos(a0) * ro, yy, sin(a0) * ro), Vector3(cos(a1) * ro, yy, sin(a1) * ro), Vector3(cos(a1) * ri, yy, sin(a1) * ri),
+				Vector3(cos(a0) * ri, yy, sin(a0) * ri), Vector3(0, s, 0), ton.lightened(0.06))
+			dort.call(Vector3(cos(a0) * ri, yy, sin(a0) * ri), Vector3(cos(a1) * ri, yy, sin(a1) * ri), Vector3(cos(a1) * ri, yy - s * 0.04, sin(a1) * ri),
+				Vector3(cos(a0) * ri, yy - s * 0.04, sin(a0) * ri), -Vector3(cos(am), 0, sin(am)), ton.darkened(0.45))
+	# kapak tahtaları
+	for s: float in [-1.0, 1.0]:
+		var rk: float = yar.call(1.0) * 0.99 - 0.026
+		var kn := 5
+		for k in kn:
+			var x0 := lerpf(-rk, rk, float(k) / kn) + 0.004
+			var x1 := lerpf(-rk, rk, float(k + 1) / kn) - 0.004
+			var tk := ah.darkened(0.06 + rng.randf() * 0.2)
+			var z0 := sqrt(maxf(rk * rk - x0 * x0, 0.0))
+			var z1 := sqrt(maxf(rk * rk - x1 * x1, 0.0))
+			var xm := (x0 + x1) * 0.5
+			var zm := sqrt(maxf(rk * rk - xm * xm, 0.0))
+			var ky := s * (h * 0.5 - 0.04)
+			dort.call(Vector3(x0, ky, -z0), Vector3(xm, ky, -zm), Vector3(xm, ky, zm), Vector3(x0, ky, z0), Vector3(0, s, 0), tk)
+			dort.call(Vector3(xm, ky, -zm), Vector3(x1, ky, -z1), Vector3(x1, ky, z1), Vector3(xm, ky, zm), Vector3(0, s, 0), tk)
+	# demir çemberler
+	for v: float in [-0.9, -0.42, 0.42, 0.9]:
+		var bh := 0.045 / h * 2.0
+		var dm := Color("4a4644").darkened(rng.randf() * 0.2)
+		var M := 24
+		for i in M:
+			var a0 := TAU * i / M
+			var a1 := TAU * (i + 1) / M
+			var va := v - bh * 0.5
+			var vb := v + bh * 0.5
+			var ra: float = yar.call(va) + 0.007
+			var rb: float = yar.call(vb) + 0.007
+			var n := Vector3(cos((a0 + a1) * 0.5), 0, sin((a0 + a1) * 0.5))
+			dort.call(Vector3(cos(a0) * ra, va * h * 0.5, sin(a0) * ra), Vector3(cos(a1) * ra, va * h * 0.5, sin(a1) * ra),
+				Vector3(cos(a1) * rb, vb * h * 0.5, sin(a1) * rb), Vector3(cos(a0) * rb, vb * h * 0.5, sin(a0) * rb), n, dm)
+			for e: float in [va, vb]:
+				var re: float = yar.call(e) + 0.007
+				var ri2 := re - 0.02
+				dort.call(Vector3(cos(a0) * re, e * h * 0.5, sin(a0) * re), Vector3(cos(a1) * re, e * h * 0.5, sin(a1) * re),
+					Vector3(cos(a1) * ri2, e * h * 0.5, sin(a1) * ri2), Vector3(cos(a0) * ri2, e * h * 0.5, sin(a0) * ri2), Vector3(0, signf(e - v), 0), dm.darkened(0.2))
+	var am2 := st.commit()
+	_mesh_cache[key] = am2
+	return am2
 
 
 ## TOPRAK YIĞINI (ASCI 44): kazılmış toprak, set, gübre öbeği oyunda yassıltılmış pürüzsüz toptu. Toprak renkli, yassı ve büyük
@@ -989,10 +1116,12 @@ static func bake_static(root: Node3D, nodes: Array) -> int:
 			if ek != int(mat.get_meta("agac")):
 				mat = mat.duplicate() as StandardMaterial3D
 				mat.uv1_scale = AGAC_OLCEK[ek]
-		var key := "%s|%s|%s|%d|%s|%s" % [mat.albedo_texture, mat.next_pass, mat.uv1_scale, mi.cast_shadow, mat.diffuse_mode, mat.shading_mode]
+		var kendi := mat.vertex_color_use_as_albedo and mat.albedo_texture != null and not mat.uv1_world_triplanar      # kiremit çatı, fıçı (ASCI 44)
+		var key := "%s|%s|%s|%d|%s|%s|%s" % [mat.albedo_texture, mat.next_pass, mat.uv1_scale, mi.cast_shadow, mat.diffuse_mode, mat.shading_mode, mat.albedo_color if kendi else ""]
 		if not groups.has(key):
 			var m2 := mat.duplicate() as StandardMaterial3D
-			m2.albedo_color = Color.WHITE
+			if not kendi:
+				m2.albedo_color = Color.WHITE
 			m2.vertex_color_use_as_albedo = true
 			var s := SurfaceTool.new()
 			s.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1002,6 +1131,7 @@ static func bake_static(root: Node3D, nodes: Array) -> int:
 		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var norms = arr[Mesh.ARRAY_NORMAL]
 		var cols = arr[Mesh.ARRAY_COLOR]
+		var uvs = arr[Mesh.ARRAY_TEX_UV]
 		var idx = arr[Mesh.ARRAY_INDEX]
 		var s2: SurfaceTool = groups[key][1]
 		var nb := xf.basis.inverse().transposed()
@@ -1010,7 +1140,12 @@ static func bake_static(root: Node3D, nodes: Array) -> int:
 			if (j & 4095) == 0:
 				LoadingScreen.nabiz("props_bake")
 			var i: int = idx[j] if idx != null and idx.size() > 0 else j
-			s2.set_color(mat.albedo_color * (cols[i] if cols != null and cols.size() > i else Color.WHITE))
+			if kendi:
+				s2.set_color(cols[i] if cols != null and cols.size() > i else Color.WHITE)
+				if uvs != null and uvs.size() > i:
+					s2.set_uv(uvs[i])
+			else:
+				s2.set_color(mat.albedo_color * (cols[i] if cols != null and cols.size() > i else Color.WHITE))
 			if norms != null and norms.size() > i:
 				s2.set_normal((nb * norms[i]).normalized())
 			s2.add_vertex(xf * verts[i])

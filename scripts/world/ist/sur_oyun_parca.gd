@@ -723,7 +723,8 @@ class GedikOnarim extends Node3D:
 			y = maxf(y, tb)
 			var sc := rng.randf_range(0.18, 0.55)
 			kl.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.6, 0.6), rng.randf() * TAU, rng.randf_range(-0.6, 0.6))).scaled(Vector3(sc * 1.3, sc * 0.6, sc)), Vector3(xx, y + sc * 0.12, z)))
-		Scenery.scatter(self, KULE.kaya_mesh(), kl, [], Props.mat(IstSurlar.C_STONE.darkened(0.14), 0.0, false, "ashlar_far"))
+		if PARCA_.MOLOZ0:       # ASCI 44: kırık taşlar artık tümseğin görünüşüyle gelir (level/moloz.gd)
+			Scenery.scatter(self, KULE.kaya_mesh(), kl, [], Props.mat(IstSurlar.C_STONE.darkened(0.14), 0.0, false, "ashlar_far"))
 		_katman = Node3D.new()
 		_katman.name = "Asama"
 		add_child(_katman)

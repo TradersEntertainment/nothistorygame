@@ -50,6 +50,7 @@ varying vec3 wpos;
 varying vec3 wnor;
 varying float ly;
 varying vec2 lxz;
+uniform float dik_yan = 0.0;
 
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
@@ -67,7 +68,8 @@ vec2 n2(vec2 p, float s1, float s2, float a) {
 }
 
 void fragment() {
-	vec2 p = wpos.xz / olcek;
+	// ASCI 44: döküm yığınlarının dik yanında doku aşağı doğru sakız gibi uzuyordu: dik yüzde yükseklik de örneğe girer
+	vec2 p = (wpos.xz + wnor.xz * wpos.y * dik_yan * smoothstep(0.12, 0.42, 1.0 - wnor.y)) / olcek;
 	float dist = length(wpos - CAMERA_POSITION_WORLD);
 	float mikro = 1.0 - smoothstep(28.0, 95.0, dist);     // mikro ayrıntı yakında (v2: daha uzağa kadar)
 	float tutam_m = 1.0 - smoothstep(60.0, 220.0, dist);  // v2: orta-mikro (tutam/öbek) ayrıntısı

@@ -194,9 +194,9 @@ func _build() -> void:
 	_build_hide_pile()
 	# Hasır siperler (ok yağınca arkasına geçilir)
 	for c: Vector3 in COVERS.slice(0, 2):
-		for i in 5:
-			Props.cyl(self, 0.05, 2.2, c + Vector3(i * 0.45 - 0.9, 1.1, -0.6), Color("8a6a40"), Vector3.ZERO, 4)
-		Props.solid(self, Vector3(2.2, 1.8, 0.12), c + Vector3(0, 1.1, -0.6), Color("a08050"))     # içinden geçilmez
+		# ASCI 44: düz levhaydı; örme çubuk siper
+		Props.solid(self, Vector3(2.2, 1.8, 0.12), c + Vector3(0, 1.1, -0.6), Color.WHITE).get_child(0).visible = false     # içinden geçilmez
+		preload("res://scripts/level/siper.gd").cit(self, c + Vector3(0, 0, -0.6), 2.3, 1.95, 1 if c.x < O.x else 2)
 	# Ordugâhın ön kenarı: meşaleler, çadırlar
 	for x: float in [-14.0, -6.0, 6.0, 14.0]:
 		walls.lights.append(Night.torch(self, Vector3(x, 0, 48.0) + O))

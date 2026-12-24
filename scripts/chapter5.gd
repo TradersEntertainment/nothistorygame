@@ -198,9 +198,12 @@ func _build_outside() -> void:
 	_van_light = SpotLight3D.new()
 	_van_light.position = Vector3(1.8, 2.3, z0 + 5.8)
 	_van_light.rotation_degrees = Vector3(-8, 0, 0)
-	_van_light.spot_angle = 14.0
+	# ASCI 44: dar ve çok güçlü ışık kepenkte keskin beyaz bir top gibi duruyordu; yumuşak kenarlı, geniş
+	_van_light.spot_angle = 24.0
+	_van_light.spot_angle_attenuation = 1.8
+	_van_light.spot_attenuation = 0.8
 	_van_light.spot_range = 14.0
-	_van_light.light_energy = 6.0
+	_van_light.light_energy = 2.4
 	_van_light.light_color = Color("dfe8ff")
 	out.add_child(_van_light)
 	# Garajın içine düşen projektör ışığı (gölgesiz: kapıdan "sızar")

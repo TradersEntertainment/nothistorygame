@@ -718,7 +718,7 @@ func _throw_in(kind: String) -> void:
 	if kind == "bundle":
 		n = _demet(self, from, Vector3(0, randf_range(-30, 30), 90), 0.32, 1.8, Color("6a5636").darkened(randf_range(0.0, 0.25)))
 	else:
-		n = Props.ball(self, 0.7, from, Color("6a5236"), Vector3(1.4, 0.35, 1.2), 7)
+		n = preload("res://scripts/level/moloz.gd").topak(self, from, 0.75, Color("6a5236"))      # yassı top değil, kesek kesek toprak
 	var tw := n.create_tween()
 	tw.tween_property(n, "position", to, 0.7).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func(): Vfx.dust(self, to, 0.6))

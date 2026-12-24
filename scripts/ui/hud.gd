@@ -541,8 +541,7 @@ func _relayout() -> void:
 	_place_choices()
 	_bag_strip.position = Vector2(vs.x - 5 * 58 - 24, 24)
 	if _held_label:
-		_held_label.size = Vector2(700, 22)
-		_held_label.position = Vector2(vs.x - 724, 84)
+		_held_yer(vs)
 	_place_bag_box()
 	relayout_corner()
 	_keypad_box.position = Vector2((vs.x - 452) * 0.5, vs.y * 0.5 - 130)
@@ -1238,6 +1237,15 @@ func set_held(i: int, item: String) -> void:
 		_held_label = _label("", 14, C_ACCENT)
 		_outline(_held_label, 6)            # "Elde: ..." açık zeminde okunmuyordu
 		_held_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		# ASCI 44: açık gökte ve toprakta okunmuyordu: öbür kutularla aynı koyu zemin, yalnız yazı kadar
+		var hz := StyleBoxFlat.new()
+		hz.bg_color = Color(C_PANEL, 0.72)
+		hz.set_corner_radius_all(5)
+		hz.content_margin_left = 9
+		hz.content_margin_right = 9
+		hz.content_margin_top = 2
+		hz.content_margin_bottom = 3
+		_held_label.add_theme_stylebox_override("normal", hz)
 		add_child(_held_label)
 		if _fade:
 			move_child(_held_label, _fade.get_index())      # karartmanın altında: siyah karede parlak kalıyordu
@@ -1251,7 +1259,15 @@ func set_held(i: int, item: String) -> void:
 		if not GameState.pad:       # kolda "eli boşalt" klavye tuşunu (X) göstermesin; kol düğmesi bağlanınca eklenecek
 			_held_label.text += "   " + tr("UI_HELD_FREE_HINT") % GameState.key_name("hands_free")
 	_held_label.visible = _bag_strip.visible
+	_held_yer(get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1280, 720))
 	update_bag(GameState.bag)
+
+
+## Eldeki eşya yazısı sağ üstte, yazı kadar geniş (sağ kenarı sabit)
+func _held_yer(vs: Vector2) -> void:
+	_held_label.size = Vector2.ZERO
+	_held_label.reset_size()
+	_held_label.position = Vector2(vs.x - 22.0 - _held_label.size.x, 82)
 
 
 ## Eldeki eşyayı birine göstermek: ITEM_REACTIONS matrisi (10 eşya × 12 karakter).

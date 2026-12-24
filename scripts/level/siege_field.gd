@@ -1093,6 +1093,9 @@ static func hide_panel(parent: Node3D, pos: Vector3, w: float, h: float, side :=
 	if side:
 		n.rotation.y = PI * 0.5
 	parent.add_child(n)
+	if not OS.has_environment("DERI0"):      # ASCI 44: kare yamalar yerine post biçimli ham deriler (level/siper.gd)
+		load("res://scripts/level/siper.gd").deri(n, w, h, seed)
+		return n
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var tones := [Color("6a4a30"), Color("7a5838"), Color("5e4028"), Color("84603e"), Color("563a24")]
@@ -1592,5 +1595,7 @@ func _fire(g: Dictionary) -> void:
 	if dist < 260.0:
 		Audio.sfx("cannon", clampf(-8.0 - dist * 0.07, -28.0, -10.0), rng.randf_range(0.7, 0.85))
 	var hit := Vector3(mp.x * 0.93 + rng.randf_range(-6.0, 6.0), rng.randf_range(2.0, 6.5), 16.3)
-	var ball := Props.ball(self, 0.3, mp, Color("2a2624"), Vector3.ONE, 6)
+	var ball := Props.ball(self, 0.3, mp, Color("6e6a62"), Vector3.ONE, 14)      # taş gülle (altıgendi)
+	EsyaModel.gulle(ball)
+	Vfx.iz(ball)
 	_flying.append([ball, mp, hit, 0.0, clampf(mp.distance_to(hit) / 70.0, 0.9, 2.2)])

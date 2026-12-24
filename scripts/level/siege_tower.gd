@@ -26,12 +26,13 @@ static func build(parent: Node3D, pos: Vector3) -> Node3D:
 	for y: float in [3.0, 7.2, 11.4]:
 		for d: float in [-35.0, 35.0]:
 			Props.box(tower, Vector3(0.18, 5.2, 0.14), Vector3(0, y, -2.45), wood.lightened(0.1), Vector3(0, 0, d))
-	Props.box(tower, Vector3(3.0, 0.15, 3.4), Vector3(0, 14.2, -3.4), wood, Vector3(-70, 0, 0))
+	const SIPER := preload("res://scripts/level/siper.gd")      # ASCI 44: asma köprü ve hasır korkuluk düz levhaydı
+	SIPER.tahta_kapak(tower, Vector3(0, 14.2, -3.4), 3.0, 3.4, 0.15, wood.lightened(0.06), Vector3(-70, 0, 0), 22)
 	# Tepede hasır korkuluk (okçuların siperi) ve asma köprünün zincirleri
 	for sx: float in [-1.0, 1.0]:
-		Props.box(tower, Vector3(0.1, 1.2, 4.6), Vector3(sx * 2.3, 14.2, 0), Color("8a6a40"))
+		SIPER.cit(tower, Vector3(sx * 2.3, 13.6, 0), 4.6, 1.2, 5, false).rotation.y = PI * 0.5
 		Props.cyl(tower, 0.025, 3.6, Vector3(sx * 1.3, 15.4, -1.9), Color("3a3a40"), Vector3(-40, 0, 0), 4)
-	Props.box(tower, Vector3(4.6, 1.2, 0.1), Vector3(0, 14.2, 2.3), Color("8a6a40"))
+	SIPER.cit(tower, Vector3(0, 13.6, 2.3), 4.6, 1.2, 6, false)
 	for sx: float in [-1.9, 1.9]:
 		for sz: float in [-1.9, 1.9]:
 			Props.cyl(tower, 0.6, 0.3, Vector3(sx, 0.6, sz), Color("3a2a1c"), Vector3(0, 0, 90), 10)

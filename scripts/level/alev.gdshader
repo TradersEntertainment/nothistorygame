@@ -59,6 +59,13 @@ void vertex() {
 		w = o + cam_r * VERTEX.x * sc.x + cam_u * VERTEX.y * sc.y;
 	}
 	VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz;
+	// ASCI 44: patlama parıltısı surun içine girince düz çizgiyle kesiliyordu: parçacık halesinin derinliği 1,6 m yakına yazılır
+	vec4 kp = PROJECTION_MATRIX * vec4(VERTEX, 1.0);
+	if (mode == 1 && use_color) {
+		vec4 yk = PROJECTION_MATRIX * vec4(VERTEX.xy, min(VERTEX.z + 1.6, -0.12), 1.0);
+		kp.z = yk.z / yk.w * kp.w;
+	}
+	POSITION = kp;
 }
 
 void fragment() {

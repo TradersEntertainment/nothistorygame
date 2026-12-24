@@ -142,7 +142,9 @@ func _build() -> void:
 		world = World1453.build(self, "springs", [Rect2(-168.0, -188.0, tx1 + 166.0, 194.0)], true)
 	Props.box(self, Vector3(WALK.size.x + 60.0, 0.6, 3.0), Vector3(WALK.get_center().x + 25.0, -0.42, 1.2), Color("3e362c"), Vector3(-10, 0, 0))
 	# Toprak siper (katı): topların önünde
-	Props.set_pattern(Props.solid(self, Vector3(12.0, 1.1, 1.6), GUN + Vector3(0, 0.55, 1.8), Color.WHITE), Color("6a5a40"), "rubble")
+	# ASCI 44: düz kutuydu (tuğla desenli duvar gibi); görünen yüzü döküm toprak set
+	Props.solid(self, Vector3(12.0, 1.1, 1.6), GUN + Vector3(0, 0.55, 1.8), Color.WHITE).get_child(0).visible = false
+	preload("res://scripts/level/moloz.gd").toprak_set(self, 12.0, 1.12, 1.6, GUN + Vector3(0, 0, 1.8), Color("6a5a40"), 1722)
 	for i in 3:
 		var gx := -4.0 + i * 4.0
 		var g := Node3D.new()

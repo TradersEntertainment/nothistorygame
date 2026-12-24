@@ -1,0 +1,228 @@
+extends RefCounted
+## ASCI 44: yıkılmış sur molozu ve döküm toprak yığınları. class_name YOK: preload ile kullanılır.
+## Gedik rampası taş örgü desenli düz bir levhaydı, tuğla döşenmiş yol gibi okunuyordu (22o, 26o, 32o, 37o). Şimdi engebeli toprak +
+## kırık kesme taş, tuğla parçası, harç tozu. YALNIZ GÖRÜNÜŞ: çarpışma ve yürünen yükseklik (SurOyunAg._tumsek) aynıdır.
+
+static var _taslar: Array = []
+static var _tas_mat: StandardMaterial3D = null
+
+const TAS_RENK := [Color("a2947c"), Color("8e826e"), Color("b0a38c"), Color("7c7262"), Color("9a8a72")]
+const TUGLA_RENK := [Color("8c5440"), Color("7a4a38"), Color("9c6248")]
+
+
+## Kırık yontma taş: her köşesi ayrı kırılmış prizma (24 köşe, 44 üçgen; düz yüzler). Birim boy, dört çeşit.
+static func taslar() -> Array:
+	if not _taslar.is_empty():
+		return _taslar
+	for v in 4:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1453 + v * 17
+		var k := {}      # köşe (0..7) → [x yüzündeki nokta, y yüzündeki, z yüzündeki]
+		for i in 8:
+			var s := Vector3(1 if i & 1 else -1, 1 if i & 2 else -1, 1 if i & 4 else -1)
+			var c := s * 0.5 + Vector3(rng.randf_range(-0.07, 0.07), rng.randf_range(-0.07, 0.07), rng.randf_range(-0.07, 0.07))
+			var kir := rng.randf_range(0.28, 0.42) if rng.randf() < 0.3 else rng.randf_range(0.05, 0.13)
+			var dx := Vector3(-s.x * kir, 0, 0)
+			var dy := Vector3(0, -s.y * kir * rng.randf_range(0.7, 1.2), 0)
+			var dz := Vector3(0, 0, -s.z * kir * rng.randf_range(0.7, 1.2))
+			k[i] = [c + dy * 0.6 + dz * 0.6, c + dx * 0.6 + dz * 0.6, c + dx * 0.6 + dy * 0.6]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var uc := func(a: Vector3, b: Vector3, c: Vector3) -> void:
+			var n := (b - a).cross(c - a)
+			if n.length_squared() < 1e-10:
+				return
+			if n.dot(a + b + c) < 0.0:
+				var t := b
+				b = c
+				c = t
+				n = -n
+			for p: Vector3 in [a, c, b]:      # Godot ön yüzü saat yönü
+				st.set_normal(n.normalized())
+				st.add_vertex(p)
+		var dort := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+			uc.call(a, b, c)
+			uc.call(a, c, d)
+		for e in 3:                            # altı yüz
+			var u: int = [2, 4, 1][e]
+			var w: int = [4, 1, 2][e]
+			var m: int = [1, 2, 4][e]
+			for y in 2:
+				var o := m * y
+				dort.call(k[o][e], k[o | u][e], k[o | u | w][e], k[o | w][e])
+			# bu eksen boyunca dört kenar
+			var f1: int = (e + 1) % 3
+			var f2: int = (e + 2) % 3
+			for a1 in 2:
+				for a2 in 2:
+					var o2 := u * a1 + w * a2
+					dort.call(k[o2][f1], k[o2 | m][f1], k[o2 | m][f2], k[o2][f2])
+		for i in 8:
+			uc.call(k[i][0], k[i][1], k[i][2])
+		_taslar.append(st.commit())
+	return _taslar
+
+
+static func tas_mat() -> StandardMaterial3D:
+	if _tas_mat == null or (_tas_mat.next_pass != null) != Props.outlines:
+		_tas_mat = Dressing._material().duplicate() as StandardMaterial3D
+		_tas_mat.vertex_color_is_srgb = true
+	return _tas_mat
+
+
+static func toprak_mat(c: Color) -> Material:
+	return load("res://scripts/world/ist/sur_gorunus.gd")._moloz_mat(c)
+
+
+## Taş serpmesi: yerler [Vector3 konum, boy, tuğla mı] listesi. Dört ağ, dört çizim.
+static func serp(parent: Node3D, yerler: Array, rng: RandomNumberGenerator, ad := "Tas_Moloz") -> void:
+	var xf := [[], [], [], []]
+	var rk := [[], [], [], []]
+	for y: Array in yerler:
+		var i := rng.randi() % 4
+		var b: float = y[1]
+		var tugla: bool = y[2]
+		var olc := Vector3(b * 1.5, b * 0.24, b * 1.0) if tugla else Vector3(b * rng.randf_range(1.0, 1.5), b * rng.randf_range(0.6, 0.85), b * rng.randf_range(0.75, 1.05))
+		var eg := 0.9 if tugla else 0.42
+		var ba := Basis.from_euler(Vector3(rng.randf_range(-eg, eg), rng.randf() * TAU, rng.randf_range(-eg, eg))) * Basis.from_scale(olc)
+		(xf[i] as Array).append(Transform3D(ba, (y[0] as Vector3) + Vector3(0, olc.y * rng.randf_range(0.12, 0.42), 0)))
+		var pal: Array = TUGLA_RENK if tugla else TAS_RENK
+		(rk[i] as Array).append((pal[rng.randi() % pal.size()] as Color).darkened(rng.randf() * 0.22))
+	for i in 4:
+		if (xf[i] as Array).is_empty():
+			continue
+		var mi: MultiMeshInstance3D = Scenery.scatter(parent, taslar()[i], xf[i], rk[i], tas_mat())
+		mi.name = "%s%d" % [ad, i]
+		mi.set_meta("no_walk", true)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+static func _nz(tohum: int, sik: float) -> FastNoiseLite:
+	var n := FastNoiseLite.new()
+	n.seed = tohum
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = sik
+	n.fractal_octaves = 3
+	return n
+
+
+## Boy kesitli tümseğin görünen yüzü. y_al(x yerel, z) → çarpışma yüzünün yüksekliği; taban(z) → çevre zemin; hw + omuz: yarı en.
+## moloz: kırık sur taşı bol; değilse döküm toprak (az taş, birkaç dal).
+static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, omuz: float, y_al: Callable, taban: Callable, col: Color,
+		ad: String, moloz: bool) -> MeshInstance3D:
+	var tohum := 700 + int(absf(z0) * 7.0) + int(absf(x))
+	var nz := _nz(tohum, 0.45)
+	var ny := _nz(tohum + 3, 0.16)
+	var W := hw + omuz + 0.7
+	var nx := maxi(8, int(W * 2.0 / 0.42))
+	var nz_ := maxi(6, int((z1 - z0) / 0.42))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var yy := func(xl: float, z: float) -> float:
+		var tb: float = taban.call(z)
+		var y: float = y_al.call(xl, z)
+		var kk := clampf((y - tb) / 0.5, 0.0, 1.0)             # eteklerde engebe söner, zemine oturur
+		var u := absf(xl) / W
+		return y + (nz.get_noise_2d(xl * 2.2, z * 2.2) * 0.1 + 0.015) * kk + (ny.get_noise_2d(xl * 2.0, z * 2.0) * 0.16 * smoothstep(0.35, 0.7, u)) * kk \
+				- 0.09 * (1.0 - kk) * smoothstep(0.8, 1.0, u)
+	for j in nz_ + 1:
+		var z := lerpf(z0, z1, float(j) / nz_)
+		for i in nx + 1:
+			var xl := lerpf(-W, W, float(i) / nx)
+			st.add_vertex(Vector3(x + xl, yy.call(xl, z), z))
+	for j in nz_:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			var b := a + 1
+			var c := a + nx + 1
+			var d := c + 1
+			for q: int in ([a, b, d, a, d, c] if (i + j) % 2 == 0 else [a, b, c, b, d, c]):
+				st.add_index(q)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = ad
+	mi.mesh = st.commit()
+	mi.material_override = toprak_mat(col)
+	mi.set_meta("no_walk", true)
+	parent.add_child(mi)
+	# taşlar: sırtta küçük kırıklar (yürünen yer), omuz ve eteklerde iri bloklar
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum + 11
+	var alan := (z1 - z0) * W * 2.0
+	var yer: Array = []
+	for i in int(alan * (1.5 if moloz else 0.16)):
+		var xl := rng.randf_range(-W, W) * 0.97
+		var z := rng.randf_range(z0, z1)
+		var y: float = yy.call(xl, z)
+		var tb: float = taban.call(z)
+		var kenar := smoothstep(0.25, 0.75, absf(xl) / W)
+		if y - tb < 0.05 and rng.randf() < 0.55:
+			continue
+		var tugla := moloz and rng.randf() < 0.24
+		var boy := rng.randf_range(0.12, 0.26) if tugla else lerpf(rng.randf_range(0.08, 0.24), rng.randf_range(0.22, 0.72), kenar * rng.randf_range(0.3, 1.0))
+		yer.append([Vector3(x + xl, y, z), boy, tugla])
+	serp(parent, yer, rng, ad + "_Tas")
+	return mi
+
+
+## Yanları yayvan toprak set (kutu yerine): w boyunca x, d derinlik z, tepe h. pos: dipteki orta nokta. Yalnız görünüş.
+static func toprak_set(parent: Node3D, w: float, h: float, d: float, pos: Vector3, col: Color, tohum := 5) -> MeshInstance3D:
+	var nz := _nz(tohum, 0.5)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var L := w * 0.5 + h * 0.7
+	var D := d * 0.5 + h * 0.75
+	var nx := maxi(10, int(L * 2.0 / 0.3))
+	var nk := 14
+	for j in nk + 1:
+		for i in nx + 1:
+			var x := lerpf(-L, L, float(i) / nx)
+			var z := lerpf(-D, D, float(j) / nk)
+			var g := nz.get_noise_2d(x * 1.7, z * 1.7)
+			var e := maxf(maxf(absf(z) - d * 0.32, 0.0) / (D - d * 0.32), maxf(absf(x) - w * 0.46, 0.0) / (L - w * 0.46))
+			var y := h * (1.0 - smoothstep(0.0, 1.0, clampf(e + g * 0.16 * e, 0.0, 1.0))) + g * 0.12 * (1.0 - e)
+			st.add_vertex(Vector3(x, y - 0.06 * smoothstep(0.8, 1.0, e), z))
+	for j in nk:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			var c := a + nx + 1
+			for q: int in [a, a + 1, c + 1, a, c + 1, c]:
+				st.add_index(q)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Toprak_Set"
+	mi.mesh = st.commit()
+	mi.material_override = toprak_mat(col)
+	mi.position = pos
+	mi.set_meta("no_walk", true)
+	parent.add_child(mi)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum
+	var yer: Array = []
+	for i in int(w * 3.0):
+		var x := rng.randf_range(-L, L) * 0.95
+		var on := rng.randf() < 0.5
+		yer.append([pos + Vector3(x, 0.0, (1.0 if on else -1.0) * (D - rng.randf_range(0.0, 0.25))), rng.randf_range(0.08, 0.24), false])
+	serp(parent, yer, rng, "Tas_Set")
+	return mi
+
+
+## Savrulan ya da dökülmüş bir yığın toprak: kesek kesek, r yarıçaplı yassı öbek. Konumu taşınabilir (kök düğüm).
+static func topak(parent: Node3D, pos: Vector3, r: float, col: Color, tohum := 3) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	parent.add_child(n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum + int(pos.x * 10.0)
+	var xf: Array = [[], []]
+	var rk: Array = [[], []]
+	for i in 26:
+		var a := rng.randf() * TAU
+		var u := sqrt(rng.randf())
+		var b := lerpf(0.5, 0.2, u) * r * rng.randf_range(0.6, 1.15)
+		var ba := Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, 0)) * Basis.from_scale(Vector3(b, b * 0.8, b * 0.9))
+		(xf[i % 2] as Array).append(Transform3D(ba, Vector3(cos(a) * u * r, (1.0 - u) * r * 0.32, sin(a) * u * r)))
+		(rk[i % 2] as Array).append(col.lightened(rng.randf() * 0.1).darkened(rng.randf() * 0.25))
+	for i in 2:
+		Scenery.scatter(n, taslar()[i + 1], xf[i], rk[i], tas_mat()).set_meta("no_walk", true)
+	return n

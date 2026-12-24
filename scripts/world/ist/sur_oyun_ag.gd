@@ -1,6 +1,7 @@
 extends RefCounted
 ## Sur oyun parçalarının ortak ağ yardımcıları (moloz/dolgu tümseği, boy kesiti). class_name YOK.
 const KULE := preload("res://scripts/world/ist/sur_kule.gd")
+static var MOLOZ0 := OS.has_environment("MOLOZ0")      # eski örgü desenli tümsek (karşılaştırma)
 
 
 ## Durağan parçanın ağlarını tek ağa pişirir (çizim çağrısı: pişmeden parçalar kesime +700 çağrı ekliyordu)
@@ -106,9 +107,25 @@ static func _tumsek(p: Node3D, x: float, pts: Array, w: float, omuz: float, taba
 				continue
 			ekle.call(p0, p1, Vector3(p1.x, tb2 - 0.05, p1.z), Vector3(0, 0, dz))
 			ekle.call(p0, Vector3(p1.x, tb2 - 0.05, p1.z), Vector3(p0.x, tb2 - 0.05, p0.z), Vector3(0, 0, dz))
-	var mi: MeshInstance3D = ag.mesh_ekle(p, Props.mat(col, 0.0, false, "rubble"), ad)
-	if mi:
-		mi.remove_meta("no_walk")
+	var mi: MeshInstance3D = null
+	if MOLOZ0:
+		mi = ag.mesh_ekle(p, Props.mat(col, 0.0, false, "rubble"), ad)
+		if mi:
+			mi.remove_meta("no_walk")
+	elif not KULE.SurKuleGizle.acik:
+		# ASCI 44: görünüş engebeli moloz/toprak (level/moloz.gd); yükseklik aşağıdaki çarpışma üçgenlerinden okunur
+		var yuk := func(xl: float, z: float) -> float:
+			var tb: float = taban.call(z)
+			if absf(xl) >= hw + omuz:
+				return tb
+			var i := clampi(zs.bsearch(z) - 1, 0, zs.size() - 2)
+			var u := clampf((z - float(zs[i])) / maxf(float(zs[i + 1]) - float(zs[i]), 0.001), 0.0, 1.0)
+			var j := 0
+			while j < xs.size() - 2 and xl > float(xs[j + 1]):
+				j += 1
+			var w2 := clampf((xl - float(xs[j])) / maxf(float(xs[j + 1]) - float(xs[j]), 0.001), 0.0, 1.0)
+			return lerpf(lerpf((rows[i][j] as Vector3).y, (rows[i][j + 1] as Vector3).y, w2), lerpf((rows[i + 1][j] as Vector3).y, (rows[i + 1][j + 1] as Vector3).y, w2), u)
+		mi = load("res://scripts/level/moloz.gd").tumsek(p, x, float(zs[0]), float(zs[zs.size() - 1]), hw, omuz, yuk, taban, col, ad, col.get_luminance() > 0.4)
 	var body := StaticBody3D.new()
 	body.name = ad + "_Carp"
 	var cs := CollisionShape3D.new()
