@@ -196,7 +196,13 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 		var want := Vector3(0, _body_y0 + hip * pel, 0) - body.basis * Vector3(0, hip, 0)
 		body.position = Vector3(want.x, lerpf(body.position.y, want.y, 0.5), want.z)
 	var binv := body.basis.inverse() if body else Basis.IDENTITY
-	_limb(rig.arm_r, rig.elbow_r, binv * _blend("ua_r", _dir(r0, r1, 0, f)), binv * _blend("la_r", _dir(r0, r1, 1, f)), false)
+	var ua := _dir(r0, r1, 0, f)
+	var la := _dir(r0, r1, 1, f)
+	if HAZIR_KOL and kilic != null and clip in ["Idle_Shield_Loop", "Shield_OneShot"] and rig.arm_r:
+		var yan := signf(rig.arm_r.position.x)
+		ua = ua.lerp(Vector3(yan * 0.30, -0.90, -0.30), 0.8).normalized()
+		la = la.lerp(Vector3(yan * 0.12, 0.10, 0.98), 0.8).normalized()
+	_limb(rig.arm_r, rig.elbow_r, binv * _blend("ua_r", ua), binv * _blend("la_r", la), false)
 	_limb(rig.arm_l, rig.elbow_l, binv * _blend("ua_l", _dir(r0, r1, 2, f)), binv * _blend("la_l", _dir(r0, r1, 3, f)), false)
 	_limb(rig.leg_r, rig.knee_r, binv * _blend("th_r", _dir(r0, r1, 4, f)), binv * _blend("ca_r", _dir(r0, r1, 5, f)), true)
 	_limb(rig.leg_l, rig.knee_l, binv * _blend("th_l", _dir(r0, r1, 6, f)), binv * _blend("ca_l", _dir(r0, r1, 7, f)), true)
@@ -220,6 +226,9 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 ## namlu göğüsten ve kalkan kolunun altından arkaya çıkar. El gövdenin önündeyken namlunun ileri payı en az EN_ILERI olur; bağ
 ## yalnız gereken açı kadar döner, zamanla yumuşar (el modelde kılıcı izler). Vuruş anı ve erimi süreyle ölçülür: denge aynı.
 ## GDERI_KILICAC0=1: eskisi
+## SİPERDE KILIÇ KOLU (iki kör göz: "kılıç kolu boşta, aşağı dışa sarkıyor"): kalkanla bekleme klibinde sağ kol düz sarkıyordu.
+## Dirsek bükülür, kılıç bel hizasında ucu ileri-yukarı hazır bekler (klibin nefesi %20 kalır). GDERI_HAZIRKOL0=1: eskisi
+static var HAZIR_KOL := not OS.has_environment("GDERI_HAZIRKOL0")
 static var KILIC_ACIK := not OS.has_environment("GDERI_KILICAC0")
 const EN_ILERI := {"Sword_Regular": 0.38, "Sword_Block": 0.12, "Shield": 0.55, "Idle_Shield": 0.55, "Jog": 0.6, "Sprint": 0.6, "Walk": 0.5}
 const KILIC_HIZ := 22.0

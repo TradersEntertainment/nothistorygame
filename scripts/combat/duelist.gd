@@ -218,7 +218,7 @@ func _pushed(from: Vector3, amount: float) -> void:
 		stagger_kind = "kick"
 		_t = -0.1
 		_kb = away * 4.4
-		_lean = -0.5
+		_lean = -0.34
 		if anim:
 			anim.fade = 0.05
 			anim.play("Idle_Shield_Break", 1.35, false)
@@ -370,7 +370,7 @@ func kicked(from: Vector3) -> String:
 	stagger_kind = "kick"
 	_t = -0.3              # tekme sersemliği savuşturmadan uzun
 	_kb = back * 4.6       # ~1,2 m geri, sarsak adımlarla
-	_lean = -0.55          # gövde geriye savrulur
+	_lean = -0.38          # gövde geriye savrulur
 	if anim:
 		anim.fade = 0.05
 		anim.play("Idle_Shield_Break", 1.35, false)
