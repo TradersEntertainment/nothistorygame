@@ -752,8 +752,7 @@ static func mal(b: Boya, parent: Node3D, o: Vector3, tur: String, on := -1.0, to
 			for i in 3:
 				esya(parent, "esya_toprak_comlek", yer.call(-0.3 + i * 0.27, 0.18), Vector3(0.27, 0.27, 0.27) * (1.0 - 0.1 * i), i * 70.0)
 			for t in 3:
-				for i in 5 - t:
-					esya(parent, "esya/el/esya_corba_kasesi", yer.call(-0.44 + t * 0.23, -0.2, i * 0.026), Vector3(0.18, 0.078, 0.18), i * 47.0)
+				kase_kule(b, yer.call(-0.44 + t * 0.23, -0.2), 5 - t, rn)
 			for i in 5:
 				esya(parent, "esya/el/esya_tahta_kasik", yer.call(0.32 + i * 0.05, -0.2), Vector3(0.24, 0.028, 0.052), 82.0 + rn.randf_range(-8, 8), {"ana": ""})
 			esya(parent, "esya_kazan", yer.call(0.78, 0.02), Vector3(0.42, 0.32, 0.42), 15.0)
@@ -874,10 +873,45 @@ static func ocak(parent: Node3D, xf: Transform3D) -> void:
 	coklu(kok, "esya/el/esya_kutuk", od)
 	if kazan(kok, Vector3.ZERO, 0.72, 35.0, {"ates": false, "ayak": 0.26}) == null:
 		GModel.koy(kok, "kazan", Vector3.ZERO, 35.0, {"boy": 0.82, "kat": "metal"})
-	for i in 6:
-		var a := TAU * i / 6.0 + 0.2
-		var q := 0.36 if i % 2 == 0 else 0.2
-		Flame.tongue(kok, Vector3(cos(a) * q, 0.07, sin(a) * q), 0.27, 0.44 if i % 2 == 0 else 0.3)
+	ates_kume(kok, 0.05, 0.34, 0.5)
+
+
+## Kazan altı ateşi: tek tek duran ince diller (mum dizisi gibiydi) yerine iç içe geçen geniş, boyları ayrı alevler.
+## y: dip, r: ateşin yarıçapı, h: en uzun dilin boyu
+static func ates_kume(kok: Node3D, y: float, r: float, h: float, energy := 1.4) -> void:
+	var xf: Array = []      # çoklu ağ: ocak başına tek çizim (eskiden 5–6)
+	for i in 11:
+		var a := i * 2.399
+		var q := r * sqrt((i + 0.4) / 11.0)
+		var boy := h * (0.62 + 0.38 * absf(sin(i * 2.17 + 0.6)))
+		var en := r * (1.0 + 0.2 * (i % 3))
+		xf.append(Transform3D(Basis.from_scale(Vector3(en, boy, en)), Vector3(cos(a) * q, y, sin(a) * q)))
+	Flame.scatter_flames(kok, xf, energy)
+
+
+## Toprak kâse: halka dip, dışa açılan karın, sırlı ağız. ters: yıkanmış, ağzı aşağı (p = değdiği yüzey)
+static func kase(b: Boya, p: Vector3, yaw: float, k := 1.0, ters := false, ton := 0) -> void:
+	var c: Color = [Color("a4603c"), Color("94542f"), Color("b0714a"), Color("865238")][ton % 4]
+	var xf := _xf(p, yaw, k)
+	if ters:
+		xf = Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * k) * Basis(Vector3.RIGHT, PI), p + Vector3(0, 0.07 * k, 0))
+	b.torna(xf, [Vector2(0.0, 0.004), Vector2(0.03, 0.004), Vector2(0.033, 0.0), Vector2(0.04, 0.0), Vector2(0.041, 0.009), Vector2(0.056, 0.014), Vector2(0.075, 0.028),
+			Vector2(0.087, 0.048), Vector2(0.092, 0.066), Vector2(0.09, 0.07), Vector2(0.086, 0.068), Vector2(0.08, 0.048), Vector2(0.066, 0.028), Vector2(0.04, 0.016), Vector2(0.0, 0.014)],
+			func(t: float, _a: float, g: float) -> Color:
+				var o := c.darkened(0.12 + 0.18 * absf(g))
+				if t > 0.5 and t < 0.76:
+					o = o.lerp(Color("5d3420"), 0.55)      # sırlı ağız
+				elif t >= 0.76:
+					o = Color("c9a56e").darkened(0.14 + 0.3 * (t - 0.76) / 0.24 + 0.1 * absf(g))
+				elif t > 0.1 and t < 0.24:
+					o = o.darkened(0.22)      # dip halkası
+				return o, 26, 0.012)
+
+
+## Üst üste kâseler (iç içe oturur, hafif kaçık)
+static func kase_kule(b: Boya, p: Vector3, adet: int, rn: RandomNumberGenerator, k := 1.0, ters := false) -> void:
+	for i in adet:
+		kase(b, p + Vector3(rn.randf_range(-0.005, 0.005), i * 0.021 * k, rn.randf_range(-0.005, 0.005)), rn.randf() * TAU, k * rn.randf_range(0.97, 1.02), ters, rn.randi() % 4)
 
 
 ## Hayvan yalağı: oyma ağaç kütük (ordugâh) ya da taş tekne (şehir). xf: tabanın ortası, uzunluk x ekseni (1,8 × 0,6 × 0,5 m)
@@ -1170,10 +1204,7 @@ static func kazan(parent: Node3D, pos: Vector3, cap: float, yaw := 0.0, opts := 
 		kor.position.y = 0.03
 		kor.material_override = Props.mat(Color("d8400e"), 0.7, false, "", false)
 		kok.add_child(kor)
-		for i in 5:      # kazanın dibini yalayan alevler (boyları dibin altında: uçları görünür)
-			var a := TAU * i / 5.0 + 1.4
-			var q := r * (0.94 if i % 2 == 0 else 0.6)
-			Flame.tongue(kok, Vector3(cos(a) * q, 0.05, sin(a) * q), r * 0.6, lh * (1.45 if i % 2 == 0 else 1.0), 1.15)
+		ates_kume(kok, 0.05, r * 0.98, lh * 1.55, 1.15)      # kazanın dibini yalayan alevler
 	return kok
 
 

@@ -647,11 +647,11 @@ func _bulasik_dagi(pile: Node3D) -> void:
 			GModel.koy(tut, "kazan", Vector3.ZERO, 0.0, {"boy": q[1], "kat": "metal"})
 	# Yıkanan kâseler sandığın üstünde, ters kapatılmış kuleler (oylama 1: dolu kâseler çıplak toprakta üst üsteydi)
 	GModel.koy(pile, "sandik", Vector3(1.0, 0, 0.75), 6.0, {"ayak": Vector2(1.15, 0.62), "boy": 0.46, "kat": "ahsap", "doygunluk": 0.5})
+	var kb := Mutfak.Boya.new()
 	for t in 5:
 		var kp := Vector3([0.78, 0.99, 1.2, 0.88, 1.1][t], 0.46, [0.66, 0.62, 0.68, 0.86, 0.87][t])
-		for i in [6, 4, 7, 3, 2][t]:
-			Mutfak.esya(pile, "esya/el/esya_corba_kasesi", kp + Vector3(rn.randf_range(-0.01, 0.01), 0.082 + i * 0.03, rn.randf_range(-0.01, 0.01)),
-				Vector3(0.19, 0.082, 0.19), rn.randf() * 360.0, {"egim": Vector3(180.0 + rn.randf_range(-3, 3), 0, rn.randf_range(-3, 3))})
+		Mutfak.kase_kule(kb, kp, [6, 4, 7, 3, 2][t], rn, 1.05, true)
+	kb.kur(pile, "Kaseler")
 	for q: Array in [[Vector3(-0.95, 0, -0.75), 0.36, Vector3.ZERO], [Vector3(0.85, 0.16, 0.1), 0.32, Vector3(88, 0, 0)], [Vector3(1.75, 0, -0.55), 0.4, Vector3.ZERO]]:
 		Mutfak.esya(pile, "esya_toprak_comlek", q[0], Vector3.ONE * float(q[1]), rn.randf() * 360.0, {"egim": q[2]})
 	for i in 6:

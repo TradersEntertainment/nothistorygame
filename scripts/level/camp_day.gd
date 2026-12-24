@@ -660,8 +660,8 @@ func _mutfak_erzak(c: Vector3) -> void:
 	for k in 4:
 		Mutfak.pide(b, o + Vector3(-0.97 + (k % 2) * 0.03, k * 0.024, 0.2 - (k % 2) * 0.02), k * 1.1, 0.92)
 	Mutfak.esya(self, "esya/el/esya_yahni_tabagi", o + Vector3(-0.56, 0, 0.2), Vector3(0.25, 0.07, 0.25), 20.0)
-	for k in 3:
-		Mutfak.esya(self, "esya/el/esya_corba_kasesi", o + Vector3(-0.44, k * 0.028, -0.2), Vector3(0.17, 0.075, 0.17), k * 50.0)
+	for k in 4:
+		Mutfak.kase(b, o + Vector3(-0.44, k * 0.02, -0.2), k * 0.9, 0.95, false, k)
 	Mutfak.esya(self, "esya/el/esya_tahta_kasik", o + Vector3(-0.72, 0, 0.27), Vector3(0.24, 0.025, 0.05), 65.0, {"ana": ""})
 	# Sağ: sebze
 	Mutfak.lahana(b, o + Vector3(0.98, 0, -0.1), 0.4, 1.0)
@@ -1006,6 +1006,26 @@ func _build_mess() -> void:
 		if Mutfak.acik() and Mutfak.esya(self, "esya/el/esya_corba_kasesi", m + Vector3(cos(k * TAU / 3.0 + 0.95), 0, sin(k * TAU / 3.0 + 0.95)) * 0.98, Vector3(0.19, 0.08, 0.19), k * 60.0) != null:
 			continue
 		d.cyl(0.12, 0.05, Vector3(cos(k * 2.1) * 0.8, 0.03, sin(k * 2.1) * 0.8), Color("d8d0c0"), Vector3.ZERO, 8)
+	# Oylama 1 ("çıplak toprakta tek başına bir ocak"): bölüğün ocak başı; odunu, çatılmış mızrağı, kalkanı, yatağı, testisi
+	if Mutfak.acik():
+		d.at(m + Vector3(-2.7, 0, -0.9), 1.9)
+		d.firewood(Vector3.ZERO)
+		d.at(m + Vector3(-0.5, 0, -3.1), 0.12)
+		d.spear_rack(Vector3.ZERO)
+		d.at(m + Vector3(1.75, 0, -2.75), -0.2)
+		d.shields(Vector3.ZERO)
+		d.at(m + Vector3(2.75, 0, -0.7), 0.0)
+		d.sack(Vector3(0.1, 0, -0.35))
+		d.sack(Vector3(-0.22, 0, -0.75))
+		for q: Array in [[Vector3(-3.0, 0, 1.6), 70.0], [Vector3(-2.2, 0, 2.5), 118.0]]:
+			GModel.koy(self, "ordugah_kilim_yatak", m + q[0] + Vector3(0, 0.015, 0), q[1], {"ayak": Vector2(0.9, 1.8), "kat": "kumas"})
+		Mutfak.esya(self, "esya/el/esya_testi", m + Vector3(1.72, 0, 0.75), Vector3(0.2, 0.34, 0.2), 40.0)
+		var ek := Mutfak.Boya.new()
+		Mutfak.esya(self, "esya_sepet", m + Vector3(1.95, 0, 0.25), Vector3(0.42, 0.2, 0.42), 15.0)
+		for i in 3:
+			Mutfak.somun(ek, m + Vector3(1.95 + (i - 1) * 0.1, 0.11 + 0.05 * (i % 2), 0.25 + 0.07 * (i % 2)), i * 1.3, 0.75)
+		ek.kur(self, "OcakEkmegi")
+		d.at(m, 0.0)
 	d.build(self)
 	var coats := [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a")]
 	for k in 3:

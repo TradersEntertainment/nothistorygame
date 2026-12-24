@@ -9523,9 +9523,47 @@ var _fxd_onde_rng: RandomNumberGenerator = null
 
 
 const ONDE_IM := ["armed", "shoulder_load", "grip_lean", "yigilma"]
+## ASCI 44 DOĞAL DURUŞ, EL DURUŞLARI: [sol, sağ]; "on" önde kavuşuk, "bel" kalçada, "kusak" karnın önünde, "" salık
+const EL_TUR := [["on", "on"], ["", "bel"], ["bel", ""], ["", "kusak"], ["kusak", ""], ["bel", "bel"]]
+const EL_PAY := [0.3, 0.2, 0.17, 0.15, 0.1, 0.08]
+const EL_YOK := ["robot"]
+const BEL_ACI := 0.66          # rad
+const BEL_YUK := 0.13          # m, kalça ekleminin üstünde
+const KUSAK_YUK := 0.1
+var _el_tur := 0
+var _el_on := {}
+
+func _el_tur_sec() -> void:
+	if ad in ONDE_MODEL or not _dogal44:
+		return
+	if OS.has_environment("GDERI_ELTUR"):      # deneme: herkes aynı el duruşunda
+		_el_tur = int(OS.get_environment("GDERI_ELTUR"))
+		return
+	var x := _fxd_onde_rng.randf()
+	for i in EL_PAY.size():
+		x -= float(EL_PAY[i])
+		if x <= 0.0:
+			_el_tur = i
+			return
+
+
+## Giysinin ön yüzü (model birimi, kalçadan öne): yükseklik h (m) çevresindeki bant, orta çizgiye yakın köşeler
+func _el_on_d(h: float) -> float:
+	if not _el_on.has(h):
+		var ws := float(_sark_o.get("ws", 1.0))
+		var izg: Dictionary = _sark_o.get("izg", {})
+		var hb := float(_sark_o.get("hb", 0.01 / ws))
+		var zb := float(_sark_o.get("zb", 0.02 / ws))
+		var en := -INF
+		for k: Vector2i in izg:
+			if absf((float(k.x) + 0.5) * hb * ws - h) <= 0.05 and float(izg[k]) * ws <= 0.13:
+				en = maxf(en, float(k.y + 1) * zb)
+		_el_on[h] = en if en > -INF else 0.14 / ws
+	return _el_on[h]
+
 
 func _fxd_onde(katman1: bool) -> void:
-	if _fxd0 or _onde0 or not ad in ONDE_MODEL:
+	if _fxd0 or _onde0 or not (ad in ONDE_MODEL or (_dogal44 and not ad in EL_YOK)):
 		return
 	var kare := _kare_no()
 	if kare != _fxd_onde_k:
@@ -9546,13 +9584,18 @@ func _fxd_onde(katman1: bool) -> void:
 			if _fxd_onde_durum < 0:
 				_fxd_onde_rng = RandomNumberGenerator.new()
 				_fxd_onde_rng.seed = hash(str(kisi.name) + ad)
-				_fxd_onde_durum = 1 if _fxd_onde_rng.randf() < 0.5 else 0
+				_fxd_onde_durum = 1 if _fxd_onde_rng.randf() < (0.78 if _dogal44 else 0.5) else 0
+				_el_tur_sec()
+				if _dogal44 and _fxd_onde_durum == 1:
+					_fxd_ow = 1.0 if ok and not konus else 0.0      # sahne açılırken zaten öyle duruyor
 				var ilk := ONDE_SURE if _fxd_onde_durum == 1 else ONDE_BOS
 				_fxd_onde_kalan = _fxd_onde_rng.randf_range(ilk.x * 0.5, ilk.y)
 			if ok and not konus:
 				_fxd_onde_kalan -= dt
 				if _fxd_onde_kalan <= 0.0:
 					_fxd_onde_durum = 1 - _fxd_onde_durum
+					if _fxd_onde_durum == 1 and _fxd_ow <= 0.0:
+						_el_tur_sec()
 					var ar := ONDE_SURE if _fxd_onde_durum == 1 else ONDE_BOS
 					_fxd_onde_kalan = _fxd_onde_rng.randf_range(ar.x, ar.y)
 			ok = ok and _fxd_onde_durum == 1 and _fxd_onde_sus >= ONDE_SUS
@@ -9580,6 +9623,10 @@ func _fxd_onde(katman1: bool) -> void:
 	var yaz: Array = []
 	for z: Dictionary in _zincir:
 		if z["tur"] != "kol":
+			continue
+		var ev: Array = EL_TUR[_el_tur]
+		var yer_: String = ev[0] if z["yan"] == "l" else ev[1]
+		if yer_ == "":
 			continue
 		var jw := 0.0 if katman1 else minf(rig.jest_agirlik(z["yan"]), 1.0) * clampf(_w2k, 0.0, 1.0)
 		var w := ow * (1.0 - jw)
@@ -9616,6 +9663,35 @@ func _fxd_onde(katman1: bool) -> void:
 			var ky := (-fwd).cross(fy) * float(kb["s"])
 			el_q = (Quaternion((Basis(ky, fy, -fwd) * Basis(kb["k0"], kb["f0"], kb["n0"]).inverse()).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
 			p = c - Basis(el_q as Quaternion) * (kb["avuc_l"] as Vector3)
+		if yer_ != "on":
+			if kb.is_empty():
+				continue
+			var pay := KAVUS_PAY + Kavrama.avuc_yari(kb)
+			var ic := -fwd      # avucun baktığı yön (gövdeye)
+			var parmak := Vector3.ZERO
+			var c2: Vector3
+			if yer_ == "bel":
+				# El belde: avuç kalça kemiğinin ön köşesinde, parmaklar karna doğru ve aşağı sarar, dirsek yana ve geriye
+				var yn := _sark_dis(_sark_o, BEL_YUK / ws, 0.0)
+				var ony := _el_on_d(BEL_YUK)
+				if yn < 0.0:
+					continue
+				# Belin kesiti elips sayılır (yan yn, ön ony): önden yana 38 derecedeki nokta ve oradaki yüzey yönü
+				var nr := (dis * (cos(BEL_ACI) / yn) + fwd * (sin(BEL_ACI) / ony)).normalized()
+				c2 = hip + up * (BEL_YUK / ws) + dis * (yn * cos(BEL_ACI)) + fwd * (ony * sin(BEL_ACI)) + nr * (pay / ws)
+				ic = (-nr - up * 0.15).normalized()
+				parmak = up.cross(nr) * (-1.0 if up.cross(nr).dot(dis) > 0.0 else 1.0) - up * 0.75
+				kutup = dis - fwd * 0.6
+			else:
+				# El kuşakta: avuç karnın önünde, başparmak kuşağa takılı gibi; öbür kol salık
+				c2 = hip + up * (KUSAK_YUK / ws) + fwd * (_el_on_d(KUSAK_YUK) + pay / ws) + dis * (0.075 / ws)
+				parmak = -dis * 0.86 - up * 0.42
+				kutup = dis - fwd * 0.25
+			c2 += up * (ONDE_NEFES.x * 0.6 * sin(TAU * _fxd_onde_t / ONDE_NEFES.z) / ws)
+			var fy2 := (parmak - ic * parmak.dot(ic)).normalized()
+			var ky2 := ic.cross(fy2) * float(kb["s"])
+			el_q = (Quaternion((Basis(ky2, fy2, ic) * Basis(kb["k0"], kb["f0"], kb["n0"]).inverse()).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
+			p = c2 - Basis(el_q as Quaternion) * (kb["avuc_l"] as Vector3)
 		var r := _ik(z, q0, q1, p, 1.0, g0.origin, kutup)
 		var n0 := q0.slerp(r[0], w)
 		var n1 := q1.slerp(r[1], w)
@@ -18521,11 +18597,19 @@ func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([ad, Vector3i(roundi(kisi.global_position.x * 10.0), 0, roundi(kisi.global_position.z * 10.0))])
 		_durus_v = [r.randf_range(9.0, 15.0), r.randf() * TAU, r.randf_range(-0.04, 0.05), r.randf_range(-0.012, 0.018), r.randf_range(-0.06, 0.06)]
+		if _dogal44:
+			_durus_v[0] = r.randf_range(16.0, 28.0)
+			_durus_v[2] = r.randf_range(0.14, 0.3)
+			# [5] ağırlığın durduğu yan (+1 sol), [6] boştaki ayağın öne payı (m), [7] ucunun dışa payı (rad), [8] omuz dönüşü, [9] baş yatması
+			_durus_v.append_array([1.0 if r.randf() < 0.5 else -1.0, r.randf_range(0.045, 0.115), r.randf_range(0.1, 0.34), r.randf_range(-0.13, 0.13), r.randf_range(-0.07, 0.07)])
 		if not _durgec0 and dur:
 			_durus_a = 1.0      # yeni kurulan kişi baştan duruyor (geçiş yok)
 	_durus_t += dt
 	_durus_a = move_toward(_durus_a, 1.0 if dur else 0.0, dt / 0.4)
 	var x := clampf(sin(TAU * _durus_t / float(_durus_v[0]) + float(_durus_v[1])) * 1.8, -1.0, 1.0)
+	if _dogal44:
+		# İki bacağa eşit yaslanan kişi nöbetçi gibi dimdik görünüyordu: ağırlık çoğu zaman kişinin kendi yanında kalır, ara sıra öbürüne geçer
+		x = float(_durus_v[5]) * clampf(0.6 + 1.7 * sin(TAU * _durus_t / float(_durus_v[0]) + float(_durus_v[1])), -0.85, 1.0)
 	_durus_u = sin(x * PI * 0.5) * smoothstep(0.0, 1.0, _durus_a)
 	var isa := _is_agirlik(dt, dur)
 	for s in 2:
@@ -18580,7 +18664,7 @@ func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 		_adim_yuk = lerpf(_adim_yuk, yuk, 1.0 - exp(-dt / (0.07 if yuk != 0.0 else 0.13)))
 		if absf(_adim_yuk) < 0.0005 and yuk == 0.0:
 			_adim_yuk = 0.0
-	model.position.x = x0 + sol * _durus_u * DURUS_SAL * (gx.basis.get_scale().y / maxf(olcek, 0.01)) / maxf(rig.body.global_basis.get_scale().y, 0.01) \
+	model.position.x = x0 + sol * _durus_u * (DOGAL_SAL if _dogal44 else DURUS_SAL) * (gx.basis.get_scale().y / maxf(olcek, 0.01)) / maxf(rig.body.global_basis.get_scale().y, 0.01) \
 			+ _adim_yuk / maxf(rig.body.global_basis.get_scale().x, 0.01) + yuk_yer.x + isa.x
 	model.position.z = z0 + yuk_yer.z + isa.z
 	var g2 := skel.global_transform
@@ -18655,6 +18739,10 @@ func _durus_ev(z: Dictionary, s: int) -> Array:
 	if isd:
 		o_ -= isr * ISA_ACIK / sc      # sağ elle çalışan: sol ayak önde, sağ ayak (s 0: vuran elin yanı) geride
 		y_ += isr * 0.02 / sc
+	var bos := _dogal44 and not isd and (s == 0) == (float(_durus_v[5]) < 0.0)      # ağırlık taşımayan ayak: önde, ucu dışa
+	if _dogal44 and not isd:
+		o_ += (float(_durus_v[6]) if bos else -0.018) / sc
+		y_ += isr * (0.012 if bos else -0.02) / sc
 	var yer := Vector3(orta.x, a.y, orta.z) + yan * y_ + on * o_
 	# Ayak ucunun açıklığı: dinlenmedeki yön (bilek -> parmak kökü), dışa en çok DURUS_ACIK
 	var qf := Quaternion((_grest[kk[s][2]] as Transform3D).basis.orthonormalized())
@@ -18663,7 +18751,7 @@ func _durus_ev(z: Dictionary, s: int) -> Array:
 	if not par.is_empty():
 		var b: Vector3 = (_grest[par[0]] as Transform3D).origin - a
 		var aci := atan2(b.dot(yan) * isr, b.dot(on))
-		var h := clampf(aci + isr * float(_durus_v[4]), 0.05, DURUS_ACIK)
+		var h := clampf(aci + isr * float(_durus_v[4]), 0.05, DURUS_ACIK) + (float(_durus_v[7]) if bos else 0.0)
 		# yan ekseni önden dışa dönüş: dikey eksende
 		qy = Quaternion(Vector3.UP, (h - aci) * isr * signf(Vector3.UP.cross(on).dot(yan)))
 	var q0 := Quaternion((_grest[kk[s][0]] as Transform3D).basis.orthonormalized())
@@ -19155,6 +19243,58 @@ var _denge_bel := -2
 var _denge_yaz := []      # [yazılan bel dönüşü, düzeltmesiz bel dönüşü]
 
 func _govde_dengele(dt: float) -> void:
+	if not _dogal44:
+		_govde_dengele0(dt)
+		return
+	# Klibin yazmadığı kemikte önceki ek duruyor: önce geri al (birikmesin)
+	for i: int in _dg_yaz:
+		var y: Array = _dg_yaz[i]
+		if absf(skel.get_bone_pose_rotation(i).dot(y[0])) > 0.9999995:
+			skel.set_bone_pose_rotation(i, y[1])
+	_dg_yaz.clear()
+	_govde_dengele0(dt)
+	_dogal_govde()
+
+
+## ASCI 44 DOĞAL DURUŞ (sahibi: "insanların duruşları dimdik, daha doğal olsun"). Boşta klibinde iki ayak yan yana, omuzlar terazi, kollar
+## iki yanda sarkıyordu. Şimdi ağırlık kişinin kendi yanındaki bacakta: kalça oraya kayar, boştaki ayak önde ve dışa dönük, dizi kırık
+## (_durus_sal, _durus_ev); bel kalçayı karşılar, omuz taşıyan yanda alçalır, gövde az döner, baş yana yatar (burası); el belde, kuşakta
+## ya da önde kavuşuk (_fxd_onde). Kişinin yerinden belirlenir: yan yana iki kişi aynı durmaz. GDERI_DOGAL0=1: eskisi
+static var _dogal44 := not OS.has_environment("GDERI_DOGAL0")
+const DOGAL_SAL := 0.046      # m, kalçanın taşıyan bacağa kayması
+const DOGAL_ROL := [["Waist", 0.065], ["Spine01", -0.055], ["Spine02", -0.09], ["NeckTwist01", 0.035]]
+var _dg_yaz := {}             # kemik -> [yazılan, eksiz]
+var _dg_i := {}
+
+func _dogal_govde() -> void:
+	if _durus_v.size() < 10 or _durus_a <= 0.0:
+		return
+	var w := smoothstep(0.0, 1.0, _durus_a)
+	var on := (_qbs.inverse() * Vector3.BACK).normalized()
+	var yuk := (_qbs.inverse() * Vector3.UP).normalized()
+	var don := float(_durus_v[8]) * w
+	for e: Array in DOGAL_ROL:
+		_dg_ek(e[0], Quaternion(on, float(e[1]) * _durus_u))
+	_dg_ek("Spine01", Quaternion(yuk, don))
+	_dg_ek("NeckTwist01", Quaternion(yuk, -don * 0.55))
+	_dg_ek("Head", Quaternion(on, float(_durus_v[9]) * w))
+
+
+func _dg_ek(kemik: String, q: Quaternion) -> void:
+	if not _dg_i.has(kemik):
+		_dg_i[kemik] = skel.find_bone(kemik)
+	var i: int = _dg_i[kemik]
+	if i < 0:
+		return
+	var par := skel.get_bone_parent(i)
+	var pq := Quaternion(skel.get_bone_global_pose(par).basis.orthonormalized()) if par >= 0 else Quaternion.IDENTITY
+	var y0 := skel.get_bone_pose_rotation(i)
+	var y1 := (pq.inverse() * q * pq * y0).normalized()
+	_dg_yaz[i] = [y1, _dg_yaz[i][1] if _dg_yaz.has(i) else y0]
+	skel.set_bone_pose_rotation(i, y1)
+
+
+func _govde_dengele0(dt: float) -> void:
 	if _fx3a0:
 		return
 	var yur := _anim == "walk" or _anim == "run"
