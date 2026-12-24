@@ -1235,6 +1235,7 @@ func _misfire() -> void:
 	urban.look_target = level.gun
 	await get_tree().create_timer(0.8, false).timeout
 	Audio.sfx("fuse_burn", -4.0, 1.0)
+	preload("res://scripts/ui/tutanak.gd").yaz("ilkatis", 1.6)
 	var fl := Props.ball(self, 0.12, th + Vector3(0, 0.15, 0), Color("ffb040"), Vector3.ONE, 6, 4.0)
 	await get_tree().create_timer(0.7, false).timeout
 	fl.queue_free()

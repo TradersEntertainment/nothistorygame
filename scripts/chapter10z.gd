@@ -269,6 +269,8 @@ func _cooking() -> void:
 					kadri.release_item()
 				else:
 					_burnt += 1
+					if _burnt >= 2:
+						preload("res://scripts/ui/tutanak.gd").yaz("mutfak", 1.0)
 					Audio.sfx("fire_crackle", -3.0, 1.3)
 					Vfx.dust(self, stove + Vector3(0, 1.3, 0), 0.5)
 					await _k("D10Z_K_TASTE_BURNT" if _burnt == 1 else "D10Z_K_TASTE_BURNT2")

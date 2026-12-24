@@ -10023,3 +10023,77 @@ UI_KUM_ED_YON,Yön,Heading
 UI_KUM_ED_BOYUT,Boyut,Size
 UI_KUM_ED_SIL,Sil (Del),Delete (Del)
 UI_KUM_ED_VARLIK,varlık,assets
+UI_TUT_BASLIK,HASAR TUTANAĞI No. %d,DAMAGE REPORT No. %d
+UI_TUT_SIGORTALI,SİGORTALI,INSURED ITEM
+UI_TUT_HASAR,HASAR,DAMAGE
+UI_TUT_SEBEP,SEBEP,CAUSE
+UI_TUT_DOSYA,HASAR DOSYASI,CLAIMS FILE
+UI_TUT_DOSYA_ALT,Dosyayı tutan: Tolga. Tanık: 1453.,Filed by: Tolga. Witness: 1453.
+UI_TUT_TOPLAM,Toplam %d tutanak. Ödenen: 0 akçe.,Total: %d reports. Paid out: 0 akçe.
+UI_TUT_NOT_1,Müdürün notu: Temiz iş. Şüpheli derecede temiz.,Manager's note: Clean work. Suspiciously clean.
+UI_TUT_NOT_2,Müdürün notu: Bunların hepsi tek hafta sonunda mı?,Manager's note: All of this in one weekend?
+UI_TUT_NOT_3,Müdürün notu: Ayın eksperi. Lütfen bir daha gitme.,Manager's note: Adjuster of the month. Please never go back.
+UI_TUT_MENU,Hasar dosyası: %d tutanak,Claims file: %d reports
+UI_TUT_IADE_S,Zamanatör,The Time-ator
+UI_TUT_IADE_H,İade süresi kızağın üstünde doldu,Return window closed on the slipway
+UI_TUT_IADE_N,Peşinden gelen kadırga,A galley in hot pursuit
+UI_TUT_IADE_D,FİŞ YOK,NO RECEIPT
+UI_TUT_TAVUK_S,Tolga'nın kafası,Tolga's head
+UI_TUT_TAVUK_H,Surdan gelen uçan cisim,Flying object from the walls
+UI_TUT_TAVUK_N,"Niko, isabetli nişancı","Niko, regrettably accurate"
+UI_TUT_TAVUK_D,KAPSAM DIŞI,NOT COVERED
+UI_TUT_MARTI_S,"Geçiş izni, bir adet",One guest pass
+UI_TUT_MARTI_H,Çalındı ve gagalandı,Stolen and pecked
+UI_TUT_MARTI_N,Martı. Kimliği belirsiz,A seagull. Identity unknown
+UI_TUT_MARTI_D,ŞÜPHELİ KAÇTI,SUSPECT FLED
+UI_TUT_PATLAMA_S,Topçu sahası,The gun yard
+UI_TUT_PATLAMA_H,Topçu sahası,The gun yard
+UI_TUT_PATLAMA_N,Barut iki katına çıkarıldı,Powder was doubled
+UI_TUT_PATLAMA_D,POLİÇE YETMEZ,EXCEEDS POLICY
+UI_TUT_MUTFAK_S,Sultan'ın akşam yemeği,The Sultan's dinner
+UI_TUT_MUTFAK_H,Kömür,Charcoal
+UI_TUT_MUTFAK_N,Dalgın yamak,A distracted kitchen hand
+UI_TUT_MUTFAK_D,TADILMADI,NOT TASTED
+UI_TUT_KOPRU_S,Fıçı köprü,The barrel bridge
+UI_TUT_KOPRU_H,Bir bağ koptu,One lashing gave way
+UI_TUT_KOPRU_N,Halat yerine koli bandı,Parcel tape instead of rope
+UI_TUT_KOPRU_D,GEÇİCİ ONARIM,TEMPORARY REPAIR
+UI_TUT_SUR1_S,Bin yıllık sur,A thousand-year-old wall
+UI_TUT_SUR1_H,Yeni çatlaklar,Fresh cracks
+UI_TUT_SUR1_N,Kendi topumuz,Our own cannon
+UI_TUT_SUR1_D,KUSUR SİZDE,YOUR FAULT
+UI_TUT_SUR3_S,Aynı sur,Same wall
+UI_TUT_SUR3_H,Daha çok çatlak,More cracks
+UI_TUT_SUR3_N,Hâlâ kendi topumuz,Still our own cannon
+UI_TUT_SUR3_D,POLİÇE İPTAL,POLICY CANCELLED
+UI_TUT_NAMLU_S,Urban'ın büyük topu,Urban's great cannon
+UI_TUT_NAMLU_H,Namluda çatlak,Cracked barrel
+UI_TUT_NAMLU_N,Acele,Haste
+UI_TUT_NAMLU_D,SABIR KAPSAM DIŞI,PATIENCE NOT COVERED
+UI_TUT_KULE_S,"Kuşatma kulesi, dört katlı","Siege tower, four floors"
+UI_TUT_KULE_H,Dördü de,All four
+UI_TUT_KULE_N,"Bir fıçı, doğru zamanda","One barrel, right on time"
+UI_TUT_KULE_D,RUHSATSIZ YAPI,NO BUILDING PERMIT
+UI_TUT_BURUN_S,Şahi topu,The great gun
+UI_TUT_BURUN_H,Burnu toprakta,Nose in the dirt
+UI_TUT_BURUN_N,Geciken kütük,A late roller
+UI_TUT_BURUN_D,ÇEKİCİ ÇAĞRILDI,TOW TRUCK CALLED
+UI_TUT_MERDIVEN_S,Hücum merdiveni ve üstündeki,One siege ladder and occupant
+UI_TUT_MERDIVEN_H,Bir çalı,One bush
+UI_TUT_MERDIVEN_N,Zamanında inilmedi,Did not climb down in time
+UI_TUT_MERDIVEN_D,ÇALI ŞİKÂYETÇİ,BUSH IS SUING
+UI_TUT_ILKATIS_S,Deneme atışı,The test shot
+UI_TUT_ILKATIS_H,Yok. Sorun da bu,None. That is the problem
+UI_TUT_ILKATIS_N,Barut nazlandı,Shy gunpowder
+UI_TUT_ILKATIS_D,TEKRAR DENEYİN,PLEASE TRY AGAIN
+UI_TUT_DERE_S,Kalas köprü,The plank bridge
+UI_TUT_DERE_H,Bir tekerlek derede,One wheel in the stream
+UI_TUT_DERE_N,Gevşek kalas,A loose plank
+UI_TUT_DERE_D,ÖKÜZ HAKLI,THE OX WAS RIGHT
+UI_TUT_DRON_S,"Dron, garanti belgesi 2026'da","Drone, warranty card in 2026"
+UI_TUT_DRON_H,Çorbaya iniş,Landed in the soup
+UI_TUT_DRON_N,Pil. Kesinlikle pil,Battery. Definitely the battery
+UI_TUT_DRON_D,İNANILMADI,NOT BELIEVED
+UI_CH15_HATIRA,Çantanda bir hatıra kalmış. Masana hangisini koyarsın?,A keepsake is still in your bag. Which one goes on your desk?
+UI_CH15_HATIRA_YOK,Hiçbirini. Çantada kalsın,None. Leave them in the bag
+UI_CH15_HATIRA_KART,Masanın üstünde kalan: %s,Left on the desk: %s

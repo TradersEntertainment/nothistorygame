@@ -200,6 +200,24 @@ static func deri(parent: Node3D, w: float, h: float, tohum := 3) -> MeshInstance
 	return mi
 
 
+## Tek ham post: üst kenarı y 0, aşağı doğru boy; ön yüz −z (yere sermek için rotation.x = 90°: −z yönüne uzanır)
+static func tek_post(parent: Node3D, en: float, boy: float, tohum: int) -> MeshInstance3D:
+	var key := "tek|%.2f|%.2f|%d" % [en, boy, tohum]
+	if not _ag.has(key):
+		var rng := RandomNumberGenerator.new()
+		rng.seed = tohum
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_post(st, rng, Vector3.ZERO, en, boy, 9.0, [Color("6e5036"), Color("7e5e3e"), Color("604630"), Color("8a6846"), Color("94765a")][tohum % 5], tohum)
+		_ag[key] = st.commit()
+	var mi := MeshInstance3D.new()
+	mi.name = "Post"
+	mi.mesh = _ag[key]
+	mi.material_override = deri_mat()
+	parent.add_child(mi)
+	return mi
+
+
 ## Tek post: üstü düz (çivili), eteği dalgalı, dört köşede bacak çıkıntısı; ortası şişkin, etek uçları kıvrık
 static func _post(st: SurfaceTool, rng: RandomNumberGenerator, p: Vector3, en: float, boy: float, sinir: float, renk: Color, tohum: int) -> void:
 	var nz := FastNoiseLite.new()

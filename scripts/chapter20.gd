@@ -867,7 +867,7 @@ func _pick(kind: String) -> void:
 			EsyaModel.yuk(_carry_node, "barrel")      # #31: on kenarlı turuncu silindir kamerada prizma gibi görünüyordu (KUTU)
 		"earth":
 			var kufe := Props.cyl(_carry_node, 0.26, 0.4, Vector3.ZERO, Color("9a7a48"), Vector3.ZERO, 8, 0.32)
-			Props.ball(_carry_node, 0.24, Vector3(0, 0.2, 0), Color("5a4630"), Vector3(1, 0.5, 1), 6)
+			preload("res://scripts/level/moloz.gd").dolgu(_carry_node, Vector3(0, 0.03, 0), 0.24, 0.06, Color("5a4630"))
 			EsyaModel.agi_degistir(kufe, "esya_sepet", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "golge": false})      # G28: hasır küfe
 		"plank":
 			var kalas := Props.box(_carry_node, Vector3(0.24, 0.1, 2.6), Vector3(0.2, 0.1, -0.3), Color("8a6440"), Vector3(0, 12, 0))

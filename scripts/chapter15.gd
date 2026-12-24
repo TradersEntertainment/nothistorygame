@@ -309,6 +309,9 @@ func _run() -> void:
 	else:
 		await _scene_monday()
 	await _item_fates()
+	var hd: Array = preload("res://scripts/ui/tutanak.gd").dosya()      # Hasar Dosyası: oyuncunun yol açtığı kazalar
+	if not hd.is_empty():
+		await _paper(hd, 9.0, 720.0)
 	await _people_fates()
 	await _final_card()
 	if not _rewinding:
@@ -609,7 +612,54 @@ func _scene_monday() -> void:
 			await hud.say("SPK_COWORKER_B", "D15_O_CARD")
 			await hud.say("SPK_TOLGA", "D15_O_CARD_T")
 		await _siege_question()
+		await _hatira()
 	await hud.fade_to(1.0, 0.6)
+
+
+## Hatıra (ASCI 44, oynanış): finalde oyuncu çoğunlukla izleyiciydi. Tolga çantasında kalan eşyalardan birini masasına koyar (ya da
+## çantada bırakır); eşya masada durur, final kartında adı geçer. Çanta boşsa atlanır.
+var _hatira_ad := ""
+
+const HATIRA_BOY := {"cube": 0.075, "spare_fez": 0.2, "tezkire": 0.24, "thermos": 0.27, "cologne": 0.17, "chickpeas": 0.16, "book": 0.23,
+	"lighter": 0.075, "tape": 0.12, "selfie": 0.3, "powerbank": 0.15, "guest_pass": 0.12}      # eşyanın gerçek uzun kenarı (m)
+
+func _hatira() -> void:
+	var l: Array = []
+	for id: String in GameState.bag:
+		if l.size() < 3 and HATIRA_BOY.has(id):
+			l.append(id)
+	if l.is_empty():
+		return
+	await hud.fade_to(1.0, 0.35)
+	var masa := Monday.TOLGA_DESK + Vector3(0.4, 0.75, -0.08)      # ekranla kupa arasındaki boş yer
+	_cam(Monday.TOLGA_DESK + Vector3(0.62, 0.0, 0.72), masa + Vector3(-0.05, 0.06, 0.0))
+	await hud.fade_to(0.0, 0.5)
+	var ops: Array = []
+	for id: String in l:
+		ops.append(Items.name_key(id))
+	ops.append("UI_CH15_HATIRA_YOK")
+	var c := await hud.choose(ops, 0.0, 0, "UI_CH15_HATIRA")
+	if c >= 0 and c < l.size():
+		_hatira_ad = l[c]
+		GameState.flags["final_desk"] = _hatira_ad
+		var n := Items.build(_hatira_ad)
+		add_child(n)
+		n.global_position = Vector3.ZERO
+		var kutu := AABB()
+		var ilk := true
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			var b := mi.global_transform * mi.get_aabb()
+			kutu = b if ilk else kutu.merge(b)
+			ilk = false
+		var k: float = float(HATIRA_BOY[_hatira_ad]) / maxf(maxf(kutu.size.x, kutu.size.y), maxf(kutu.size.z, 0.01))
+		n.scale *= k
+		var son := masa - Vector3(kutu.get_center().x, kutu.position.y, kutu.get_center().z) * k
+		n.global_position = son + Vector3(0, 0.22, 0.1)
+		var tw := create_tween()
+		tw.tween_property(n, "global_position", son, 0.05 if GameState.autotest else 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await tw.finished
+		Audio.sfx("land_pot", -14.0, 1.5)
+	await _wait(2.4)
 
 
 ## Kuşatmaya tanıklık ettiyse: müdür bir tuhaflık sezer (Büro'da bir ay, burada bir gece)
@@ -668,6 +718,8 @@ func _final_card() -> void:
 		[tr("UI_CH15_FATE_H") % tr("FATE_" + H), 20, Color("ffc98a")],
 		[tr("UI_CH15_FATE_N") % tr("FATE_" + N), 20, Color("c9b8ff")],
 		[tr("UI_CH15_FATE_W") % (tr("FATE_" + W) + (tr("UI_CH15_FIXED") if fixed else "")), 20, Color("f2e6c9")]]
+	if _hatira_ad != "":
+		lines.append([tr("UI_CH15_HATIRA_KART") % tr(Items.name_key(_hatira_ad)), 17, Color("ffd9a0")])
 	if GameState.flags.get("flying_legend", false):
 		lines.append([tr("UI_CH15_LEGEND"), 17, Color("c9b8ff")])
 	if GameState.flags.get("nihat_seyyah", false):

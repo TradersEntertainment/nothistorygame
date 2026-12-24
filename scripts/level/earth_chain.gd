@@ -24,11 +24,15 @@ func setup(p_pile: Vector3, p_drops: Array[Vector3], n: int, seed := 0) -> void:
 	pile = p_pile
 	drops = p_drops
 	# Toprak yığını: tümsek ve yanında boş sepetler
-	Props.ball(self, 1.6, pile + Vector3(0, -0.35, 0), Color("5a4630"), Vector3(1.2, 0.55, 1.0), 10)
-	Props.ball(self, 1.0, pile + Vector3(0.9, -0.2, 0.6), Color("4e3c28"), Vector3(1.0, 0.6, 1.0), 8)
+	# ASCI 44: iki pürüzsüz top ve dört huniydi; kazılmış, kesek kesek toprak yığını ve boş hasır küfeler
+	var M := preload("res://scripts/level/moloz.gd")
+	var K := preload("res://scripts/level/mutfak.gd")
+	M.dolgu(self, pile + Vector3(0, 0.02, 0), 1.85, 0.82, Color("5a4630"), 60, 5 + seed % 90).scale = Vector3(1.1, 1.0, 0.95)
+	M.dolgu(self, pile + Vector3(1.0, 0.02, 0.7), 1.1, 0.5, Color("4e3c28"), 30, 6 + seed % 90)
 	for i in 4:
 		var a := 0.7 + i * 0.45
-		Props.cyl(self, 0.22, 0.26, pile + Vector3(cos(a), 0, sin(a)) * 2.3 + Vector3(0, 0.13, 0), Color("9a7a48"), Vector3.ZERO, 8, 0.27)
+		if K.esya(self, "esya_sepet", pile + Vector3(cos(a), 0, sin(a)) * 2.45, Vector3(0.54, 0.44, 0.54), i * 67.0) == null:
+			Props.cyl(self, 0.22, 0.26, pile + Vector3(cos(a), 0, sin(a)) * 2.3 + Vector3(0, 0.13, 0), Color("9a7a48"), Vector3.ZERO, 14, 0.27)
 	var sb := Props.solid(self, Vector3(2.6, 1.0, 2.0), pile + Vector3(0, 0.4, 0), Color.WHITE)
 	sb.get_child(0).visible = false
 	sb.set_meta("no_climb", true)

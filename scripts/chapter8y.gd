@@ -749,11 +749,11 @@ func _build_field() -> void:
 	ld.position = LADDER_AT + Vector3(0, _gy(LADDER_AT.x, LADDER_AT.z), 0)
 	ld.rotation = Vector3(deg_to_rad(-1.6), deg_to_rad(35.0), 0)
 	add_child(ld)
-	for sx: float in [-0.38, 0.38]:
-		Props.cyl(ld, 0.045, 4.8, Vector3(sx, 0.06, 0), Color("6a4a2c"), Vector3(90, 0, 0), 6)
-	for k in 12:
-		Props.box(ld, Vector3(0.76, 0.04, 0.05), Vector3(0, 0.07, -2.2 + k * 0.4), Color("5a3e26"))
-	Props.box(ld, Vector3(0.08, 0.05, 0.4), Vector3(0.2, 0.08, 2.05), Color("4a3220"), Vector3(0, 30, 0))    # kırık basamak
+	var ldy := Node3D.new()      # ASCI 44: kutu basamaklıydı
+	ldy.position.y = 0.06
+	ld.add_child(ldy)
+	Ladder.yatik(ldy, 4.8, Color("5e432a"))
+	Mutfak.direkler(ld, [[Vector3(0.1, 0.06, 2.55), Vector3(0.42, 0.05, 2.85), 0.022]], Color("4a3220"), 8)      # kopmuş basamak
 	Props.ball(self, 0.22, ld.to_global(Vector3(0.0, 0.0, -2.3)) - Vector3(0, 0.08, 0), Color("8a8070"), Vector3(1.3, 0.7, 1.0), 6)
 	# Sahipsiz miğfer ve devrilmiş ahşap perde (manto)
 	var hx := 3.6

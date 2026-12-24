@@ -336,6 +336,10 @@ func _fire(big: bool) -> void:
 		cracks += 1
 		Vfx.dust(self, gun.global_position + Vector3(0, -0.4, 0.8), 0.6)
 		_crack_mark(cracks)
+		if cracks == 1:
+			preload("res://scripts/ui/tutanak.gd").yaz("sur1", 0.5)
+		elif cracks >= 3:
+			preload("res://scripts/ui/tutanak.gd").yaz("sur3", 0.5)
 		Audio.sfx("land_thud", -2.0, 0.6)
 		Audio.sfx("cave_in", -10.0, 1.3)        # sur taşları oynar
 		await hud.say("SPK_DEFENDER", "D18B_G_CRACK_%d" % mini(cracks, 2))

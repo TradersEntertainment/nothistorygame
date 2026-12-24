@@ -484,6 +484,7 @@ func _heave(good: bool, perfect := false) -> void:
 	Audio.sfx("heave_shout", -4.0, randf_range(0.96, 1.04))
 	if need_roller:
 		slips += 1
+		preload("res://scripts/ui/tutanak.gd").yaz("burun", 1.0)
 		var back := maxf(HAUL_FROM, haul_x - 1.0)
 		var tw0 := create_tween()
 		tw0.tween_method(_set_haul, haul_x, back, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

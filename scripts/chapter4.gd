@@ -866,6 +866,7 @@ func _throw() -> void:
 	if d < 0.95:
 		hits += 1
 		player.shake(1.0)
+		preload("res://scripts/ui/tutanak.gd").yaz("tavuk", 1.0)
 		var hit_key := "D4B_T_HIT_%d" % mini(hits, 3)
 		if hits == 2:
 			hit_key = {"chicken": "D4B_T_HIT_2_CHICKEN", "shield": "D4B_T_HIT_2_SHIELD"}.get(kind, "D4B_T_HIT_2")

@@ -452,6 +452,7 @@ func _cool_step() -> void:
 			await hud.say("SPK_URBAN", "D20O_U_TAPE_NEW" if _taped_now == 1 and not _tape_held else "D20O_U_TAPE_AGAIN")
 			return
 		cracks += 1
+		preload("res://scripts/ui/tutanak.gd").yaz("namlu", 0.8)
 		await hud.say("SPK_URBAN", "D20O_U_CRACK")
 		await hud.say("SPK_URBAN", "D20O_U_LESS")
 	else:

@@ -541,6 +541,7 @@ func _last_flight() -> void:
 		await _drone_landed(3.0)
 		soup = true
 		_soup_fx()
+		preload("res://scripts/ui/tutanak.gd").yaz("dron", 1.6)
 		await get_tree().create_timer(0.6, false).timeout
 		kadri.face_toward(_gy(CAULDRON))
 		kadri.emote("surprise")

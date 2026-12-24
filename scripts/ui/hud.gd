@@ -3318,12 +3318,27 @@ func _show_line(speaker_key: String, text: String, blocking: bool) -> void:
 
 
 ## Süreli (timeout > 0) ya da süresiz seçim. Seçilen dizini, süre dolarsa -1 döner.
-func choose(option_keys: Array, timeout := 0.0, autotest_pick := 0) -> int:
+## soru: seçeneklerin üstünde tek satırlık soru (konuşma satırı olmayan seçimlerde neyin seçildiği anlaşılsın)
+func choose(option_keys: Array, timeout := 0.0, autotest_pick := 0, soru := "") -> int:
 	# Kararlar varsayılan süresiz: oyuncu seçmeden oyun ilerlemez (ayar: "Süreli kararlar"; otomatik test süreyi korur)
 	if timeout > 0.0 and not GameState.settings.get("timed_choices", false) and not GameState.autotest:
 		timeout = 0.0
 	for c in _choice_box.get_children():
 		c.queue_free()
+	if soru != "":
+		var ql := Label.new()
+		ql.text = tr(soru)
+		ql.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ql.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		ql.custom_minimum_size = Vector2(520, 0)
+		ql.add_theme_font_size_override("font_size", 22)
+		ql.add_theme_color_override("font_color", Color("ffd98a"))
+		var qs := _choice_style(Color(0.07, 0.07, 0.09, 0.88))
+		qs.border_width_left = 0
+		qs.content_margin_top = 8
+		qs.content_margin_bottom = 8
+		ql.add_theme_stylebox_override("normal", qs)
+		_choice_box.add_child(ql)
 	for i in option_keys.size():
 		var b := Button.new()
 		b.text = "%s  %s" % [GameState.key_hint(str(i + 1)) if GameState.pad else "%d." % (i + 1), tr(option_keys[i])]

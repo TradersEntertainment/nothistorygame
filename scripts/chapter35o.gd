@@ -681,6 +681,7 @@ func _crossing() -> void:
 func _bridge_breaks(s: float) -> void:
 	broke = true
 	slips += 1
+	preload("res://scripts/ui/tutanak.gd").yaz("dere", 1.2)
 	print("BRIDGE broke") if GameState.autotest else null
 	# Kalas döner, teker dereye iner; herkes ipe
 	var bad := -1

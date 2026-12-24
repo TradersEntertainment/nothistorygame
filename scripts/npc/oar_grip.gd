@@ -53,18 +53,74 @@ static func make_oar(boat: Node3D, lock: Vector3, side: float, inboard: float, o
 	p.position = lock
 	p.set_meta("side", side)
 	p.set_meta("inboard", inboard)
-	p.set_meta("sap_r", r)
 	p.set_meta("blade", outboard)
 	boat.add_child(p)
-	var far := outboard + blade.x * 0.5
-	Props.cyl(p, r, inboard + far, Vector3(side * (far - inboard) * 0.5, 0, 0), Color("c9a878"), Vector3(0, 0, 90), 5)
-	Props.box(p, Vector3(blade.x, 0.03, blade.y), Vector3(side * outboard, 0, 0), Color("b8905a"))
-	Props.ball(p, r * 1.15, Vector3(-side * inboard, 0, 0), Color("a88a5a"), Vector3(1.4, 1, 1), 5)    # sap ucu
+	# ASCI 44: beşgen çubuk + düz levha + topuzdu; sapın tutulan ucu ince, ıskarmozda deri sargı, palaya doğru incelen gövde
+	var tut := minf(r, 0.026)
+	p.set_meta("sap_r", tut)
+	var mi := MeshInstance3D.new()
+	mi.name = "Kurek"
+	mi.mesh = _kurek_ag(inboard, outboard, r, tut, blade)
+	if side < 0.0:
+		mi.rotation.y = PI
+	mi.material_override = _kurek_mat()
+	p.add_child(mi)
 	if pin > 0.0:
 		for dz: float in [-0.075, 0.075]:
 			Props.cyl(boat, 0.022, pin + 0.1, lock + Vector3(0, -pin * 0.5 + 0.05, dz), Color("4a3422"), Vector3.ZERO, 4)
 	rest(p)
 	return p
+
+
+static var _kurek_aglar := {}
+static var _kurek_m: StandardMaterial3D
+
+static func _kurek_mat() -> StandardMaterial3D:
+	if _kurek_m == null:
+		_kurek_m = Props.fici_mat().duplicate()
+		_kurek_m.cull_mode = BaseMaterial3D.CULL_BACK
+	return _kurek_m
+
+
+## Kürek ağı: ıskarmoz başlangıçta, pala +x yönünde (yatık: yüzü ±y), sap −x yönünde. Kesit x boyunca elips [x, ry, rz, renk]
+static func _kurek_ag(ic: float, dis: float, r: float, tut: float, pala: Vector2) -> ArrayMesh:
+	var key := "%.2f|%.2f|%.3f|%.3f|%.2f|%.2f" % [ic, dis, r, tut, pala.x, pala.y]
+	if _kurek_aglar.has(key):
+		return _kurek_aglar[key]
+	var C := Color("a98556")
+	var D := Color("4a3624")
+	var p0 := dis - pala.x * 0.5
+	var p1 := dis + pala.x * 0.5
+	var g := minf(0.34, ic * 0.55)
+	var k: Array = [[-ic - 0.012, 0.0, 0.0, C], [-ic - 0.008, tut * 0.8, tut * 0.8, C], [-ic, tut * 1.12, tut * 1.12, C], [-ic + 0.02, tut * 1.1, tut * 1.1, C],
+		[-ic + 0.035, tut, tut, C], [-ic + g, tut, tut, C], [-ic + g + 0.07, r, r, C], [-0.13, r * 1.05, r * 1.05, C], [-0.125, r * 1.22, r * 1.22, D],
+		[0.125, r * 1.22, r * 1.22, D], [0.13, r * 1.05, r * 1.05, C], [p0 * 0.6, r * 0.9, r * 0.9, C], [p0 - 0.05, r * 0.72, r * 0.72, C],
+		[p0 + pala.x * 0.12, r * 0.55, pala.y * 0.26, C], [p0 + pala.x * 0.3, r * 0.36, pala.y * 0.42, C], [p0 + pala.x * 0.72, 0.011, pala.y * 0.5, C],
+		[p1 - 0.03, 0.009, pala.y * 0.47, C], [p1, 0.006, pala.y * 0.38, C], [p1 + 0.004, 0.0, 0.0, C]]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var S := 12
+	for i in k.size():
+		var o: Array = k[maxi(i - 1, 0)]
+		var n: Array = k[mini(i + 1, k.size() - 1)]
+		var eg := -((float(n[1]) + float(n[2])) - (float(o[1]) + float(o[2]))) * 0.5 / maxf(float(n[0]) - float(o[0]), 0.004)
+		for j in S + 1:
+			var a := TAU * j / S
+			var ry := maxf(float(k[i][1]), 0.0005)
+			var rz := maxf(float(k[i][2]), 0.0005)
+			var nn := Vector3(0, cos(a) / ry, sin(a) / rz).normalized()
+			nn.x = clampf(eg, -3.0, 3.0)
+			st.set_normal(nn.normalized())
+			st.set_color(k[i][3])
+			st.add_vertex(Vector3(k[i][0], cos(a) * ry, sin(a) * rz))
+	for i in k.size() - 1:
+		for j in S:
+			var a := i * (S + 1) + j
+			var c := a + S + 1
+			for q: int in [a, c, c + 1, a, c + 1, a + 1]:
+				st.add_index(q)
+	_kurek_aglar[key] = st.commit()
+	return _kurek_aglar[key]
 
 
 ## Kürekçiye kürek(ler)ini bağla. `list`: [[kürek, "both"]] (iki elle tek kürek) ya da [[sol, "auto"], [sağ, "auto"]]

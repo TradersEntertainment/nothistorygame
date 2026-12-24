@@ -694,6 +694,7 @@ func _offer_tape(lash: Node3D) -> void:
 				Props.box(lash, Vector3(0.1, 0.13, 0.13), Vector3(bx, 0, 0), Color("b8b8b0"))
 		Audio.sfx("land_pot", -8.0, 1.3)
 		hud.bark("SPK_USTA", "D18_U_TAPE" if taped == 1 else "D18_U_TAPE_2", 3.0)
+		preload("res://scripts/ui/tutanak.gd").yaz("kopru", 0.8)
 	player.frozen = _g >= 0.0
 
 

@@ -586,6 +586,8 @@ func show_quests() -> void:
 		cell.add_child(info)
 	var pics := Quests.album()
 	_spacer(6)
+	if in_run:
+		_label(tr("UI_TUT_MENU") % preload("res://scripts/ui/tutanak.gd").kayitlar().size(), 18, C_ACCENT)
 	_label(tr("UI_QUEST_ALBUM") % pics.size(), 20, C_CREAM)
 	if pics.is_empty():
 		_label(tr("UI_QUEST_ALBUM_EMPTY"), 15, C_DIM)

@@ -813,6 +813,7 @@ func _explosion() -> void:
 	await get_tree().create_timer(dur * 0.3, false).timeout
 	Engine.time_scale = 2.5 if GameState.autotest else 1.0
 	hud.set_cinematic(false)
+	preload("res://scripts/ui/tutanak.gd").yaz("patlama", 1.5)
 	_ear_ring(false)
 	Audio.music("camp_day", 1.5)
 	# Enkaz: topun yerinde kararmış bir krater, dağılmış tahtalar

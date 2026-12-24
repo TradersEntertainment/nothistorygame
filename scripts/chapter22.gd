@@ -594,6 +594,7 @@ func _finale() -> void:
 		Audio.sfx("explosion_big", -2.0)
 		_burn(1)
 	_burn(2)
+	preload("res://scripts/ui/tutanak.gd").yaz("kule", 1.4)
 	await get_tree().create_timer(0.6, false).timeout
 	await hud.say("SPK_TOLGA", "D22_T_BURN")
 	# Tespit karesi: yanan kule

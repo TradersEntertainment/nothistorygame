@@ -390,13 +390,20 @@ func _build_boat() -> void:
 	SeaBattle.player_oar(galley, Vector3(1.0, DECK, 4.0))
 	# Küpeşte kalkanları (siper), direk dibinde kum kovası
 	for z: float in [-4.0, 0.0, 4.0]:
-		Props.cyl(galley, 0.5, 0.06, Vector3(1.85, DECK + 0.7, z), Color("c8a868"), Vector3(0, 0, 90), 12)
+		# ASCI 44: düz tahta diskti; bordaya asılı gerçek hasır kalkan
+		var kn := Node3D.new()
+		galley.add_child(kn)
+		kn.position = Vector3(1.86, DECK + 0.62, z)
+		kn.rotation_degrees.y = 90.0
+		kn.scale = Vector3.ONE * 1.3
+		load("res://scripts/npc/kavrama.gd").model_tak(preload("res://scripts/level/battle_extras.gd").kalkan(kn, Color("8a2b22")), "shield_osm")
 	_sand = Node3D.new()
 	_sand.position = Vector3(0.7, DECK, -1.8)
 	galley.add_child(_sand)
 	if Mutfak.esya(_sand, "esya_kova", Vector3.ZERO, Vector3(0.42, 0.5, 0.42), 25.0) == null:
 		Props.cyl(_sand, 0.18, 0.36, Vector3(0, 0.18, 0), Color("6a4a2c"), Vector3.ZERO, 12, 0.21)
-	Props.cyl(_sand, 0.17, 0.03, Vector3(0, 0.31, 0), Color("d8c08a"), Vector3.ZERO, 14)
+	# Kova modelinin içi suydu: kum, suyun üstünü örten bombeli dolgu
+	preload("res://scripts/level/moloz.gd").dolgu(_sand, Vector3(0, 0.395, 0), 0.165, 0.045, Color("b89a66"), 6)
 	Props.interactable(_sand, "sand", Vector3(1.0, 1.2, 1.0), Vector3(0, 0.6, 0))
 	reis = Person.new({"coat": Color("3a5a78"), "pants": Color("e8e0d0"), "hat": "turban", "mustache": true, "beard": true, "skin": Color("c89070")})
 	reis.set_meta("spk", "SPK_PATROL")

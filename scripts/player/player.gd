@@ -1078,12 +1078,20 @@ func _after_move(delta: float) -> void:
 		_float_t += delta
 		y += sin(_float_t * 1.7) * 0.07
 		roll = sin(_float_t * 1.1) * 0.035
-	camera.rotation.z = lerpf(camera.rotation.z, roll, clampf(delta * 4.0, 0.0, 1.0))
+	camera.rotation.z = lerpf(camera.rotation.z - _sars_yatis, roll, clampf(delta * 4.0, 0.0, 1.0))      # önceki karenin sarsıntı yatışı birikmesin
+	_sars_yatis = 0.0
 	if _dive_t >= 0.0:      # yana atılma: kamera o yana yatar ve alçalır (yumuşatmasız; bitince lerp geri getirir)
 		var ds := sin(PI * clampf(_dive_t / DIVE_T, 0.0, 1.0))
 		camera.rotation.z = roll - _dive_side * 0.28 * ds
 		y -= 0.4 * ds
-	camera.position = Vector3(randf_range(-1, 1) * _shake * 0.05, y + randf_range(-1, 1) * _shake * 0.05, 0) + his.kamera_ofs()
+	# ASCI 44: sarsıntı her karede rastgele sıçrıyordu (karıncalanma). Yumuşak gürültü: hızlı başlar, sönerken yavaşlar; kamera
+	# kayar ve hafifçe yatar. Şiddet ve süre aynı
+	_sars_t += delta * (9.0 + 9.0 * clampf(_shake, 0.0, 1.0))
+	var sg := _shake * 0.085
+	if _shake > 0.001:
+		_sars_yatis = _sars(3) * _shake * 0.022 * sw
+		camera.rotation.z += _sars_yatis
+	camera.position = Vector3(_sars(1) * sg, y + _sars(2) * sg, 0) + his.kamera_ofs()
 	_ip_gp = [_ip_gp[1], global_position]
 	_ip_cam = [_ip_cam[1], camera.position]
 	_cam_written = camera.position
@@ -1843,6 +1851,15 @@ func _update_focus() -> void:
 
 func horizontal_speed() -> float:
 	return Vector2(velocity.x, velocity.z).length()
+
+
+var _sars_t := 0.0
+var _sars_yatis := 0.0
+
+## Yumuşak sarsıntı gürültüsü (−1..1): üç uyumsuz dalga; kanal: ayrı eksenler ayrı salınır
+func _sars(kanal: int) -> float:
+	var t := _sars_t + kanal * 17.3
+	return sin(t * 2.1) * 0.5 + sin(t * 3.7 + 1.3) * 0.32 + sin(t * 6.1 + 2.9) * 0.18
 
 
 func shake(amount: float) -> void:

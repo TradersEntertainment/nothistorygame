@@ -30,6 +30,43 @@ static func esya(parent: Node3D, ad: String, pos: Vector3, boy: Vector3, yaw := 
 	return n
 
 
+## Ağzı açık su fıçısı (ASCI 44: on kenarlı düz silindir + mavi diskti): çemberli, karınlı fıçı, ağzında su. Çarpışması kendinden.
+static func su_ficisi(parent: Node3D, pos: Vector3, r := 0.48, h := 1.02) -> void:
+	kati(parent, Vector3(r * 1.7, h, r * 1.7), pos + Vector3(0, h * 0.5, 0))
+	var mi := MeshInstance3D.new()
+	mi.name = "Su_Ficisi"
+	mi.mesh = Props.fici_ag(r, h, Color("6f5034"))
+	mi.material_override = Props.fici_mat()
+	mi.position = pos + Vector3(0, h * 0.5, 0)
+	parent.add_child(mi)
+	if _su_mat == null:
+		_su_mat = StandardMaterial3D.new()
+		_su_mat.albedo_color = Color("2f3d36")
+		_su_mat.roughness = 0.06
+		_su_mat.metallic_specular = 0.7
+	var su := MeshInstance3D.new()
+	var c := CylinderMesh.new()
+	c.top_radius = r * 0.86
+	c.bottom_radius = r * 0.86
+	c.height = 0.004
+	c.radial_segments = 28
+	su.name = "Su"
+	su.mesh = c
+	su.material_override = _su_mat
+	su.position = pos + Vector3(0, h - 0.022, 0)
+	parent.add_child(su)
+
+static var _su_mat: StandardMaterial3D
+
+
+## Toprak dolu hasır küfe: ağzına dek toprak (ASCI 44: toprak kulpun üstünde küp küp asılı duruyordu; küfe boş görünüyordu).
+## boy: küfenin kulpuyla ölçüsü; ağız boyun %58'inde. col: içindekinin rengi (kum da olur)
+static func toprak_kufe(parent: Node3D, pos: Vector3, boy := Vector3(0.62, 0.5, 0.62), yaw := 0.0, col := Color("5a4630"), tohum := 3) -> void:
+	if esya(parent, "esya_sepet", pos, boy, yaw) == null:
+		Props.cyl(parent, boy.x * 0.42, boy.y * 0.6, pos + Vector3(0, boy.y * 0.3, 0), Color("8a6a3a"), Vector3.ZERO, 14, boy.x * 0.46)
+	preload("res://scripts/level/moloz.gd").dolgu(parent, pos + Vector3(0, boy.y * 0.5, 0), boy.x * 0.43, boy.y * 0.12, col, 14, tohum)
+
+
 ## Görünmez katı kutu (modelin çarpışması)
 static func kati(parent: Node3D, boy: Vector3, merkez: Vector3, yaw := 0.0) -> StaticBody3D:
 	var b := Props.solid(parent, boy, merkez, Color.WHITE)

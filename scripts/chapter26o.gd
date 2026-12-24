@@ -27,6 +27,7 @@ var hasan: Person
 var squads: Array = []
 var kadri: Person              # dost Kadri (Siege.kadri_ally): birinci bölüğü yamağı sular
 var o_ladders := 0
+var _yigin: Array[Node3D] = []      # yığındaki merdivenler
 var arrows := 0
 var _volley := VOLLEY_EVERY
 var _vwarn := -1.0
@@ -150,11 +151,17 @@ func _build_walls_scene() -> void:
 		fight.add_cauldron(Vector3(x, sur.dis_yol_y(), sur.dis_yol_z()) if not sur.eski_mi else Vector3(x, LandWalls.OUTER_H, 15.0), 2690 + int(x))
 	# Su fıçıları ve merdiven yığını
 	for k in 2:
-		Props.make_solid(Props.cyl(self, 0.55, 1.1, O_WATER + Vector3(k * 1.2, 0.55, 0), Color("6a4a2c"), Vector3.ZERO, 10))      # fıçı katı
-		Props.cyl(self, 0.5, 0.05, O_WATER + Vector3(k * 1.2, 1.1, 0), Color("3a5a78"), Vector3.ZERO, 10)
+		preload("res://scripts/level/mutfak.gd").su_ficisi(self, O_WATER + Vector3(k * 1.2, 0, 0))
 	Props.interactable(self, "o_water", Vector3(2.8, 1.6, 1.8), O_WATER + Vector3(0.6, 0.8, 0))
+	# ASCI 44: merdiven yığını dört düz kalastı; üst üste yatan gerçek merdivenler (alındıkça eksilir)
+	Props.solid(self, Vector3(0.9, 0.5, 6.4), O_LADDERS + Vector3(0, 0.25, 0), Color.WHITE).get_child(0).visible = false
 	for k in 4:
-		Props.make_solid(Props.box(self, Vector3(0.8, 0.12, 7.0), O_LADDERS + Vector3(0, 0.1 + k * 0.14, 0), Color("6a4a2c"), Vector3(0, k * 6.0, 0)))      # merdiven yığını katı
+		var yl := Node3D.new()
+		yl.position = O_LADDERS + Vector3([0.0, 0.12, -0.08, 0.05][k], 0.06 + k * 0.125, [0.0, 0.15, -0.1, 0.2][k])
+		yl.rotation_degrees.y = [0.0, 5.0, -4.0, 9.0][k]
+		add_child(yl)
+		Ladder.yatik(yl, 6.4, Color("6a4a2c").darkened(0.05 * (k % 3)))
+		_yigin.append(yl)
 	Props.interactable(self, "o_ladder", Vector3(2.0, 1.4, 7.0), O_LADDERS + Vector3(0, 0.7, 0))
 	for i in SQUADS.size():
 		var g: Array = []
@@ -176,10 +183,7 @@ func _build_walls_scene() -> void:
 		l.rotation.x = deg_to_rad(88)
 		l.visible = false
 		add_child(l)
-		for sx: float in [-0.35, 0.35]:
-			Props.cyl(l, 0.05, 7.0, Vector3(sx, 3.5, 0), Color("6a4a2c"), Vector3.ZERO, 5)
-		for k in 9:
-			Props.box(l, Vector3(0.75, 0.05, 0.05), Vector3(0, 0.5 + k * 0.72, 0), Color("6a4a2c"))
+		Ladder.agac(l, 7.0, Color("6a4a2c"))
 		ladders.append(l)
 	for x: float in [-14.0, -2.0, 12.0]:
 		walls.lights.append(Night.torch(self, _ova(Vector3(x, 0, 47.0))))
@@ -897,6 +901,8 @@ func _pick_ladder() -> void:
 	if carrying != "":
 		return
 	carrying = "ladder"
+	if _yigin.size() > 1:
+		_yigin.pop_back().queue_free()
 	_carry = Node3D.new()
 	_carry.position = Vector3(0.1, -0.6, -1.4)
 	player.camera.add_child(_carry)
@@ -1010,7 +1016,32 @@ func _on_interact(id: String) -> void:
 				ladders[i].visible = true
 				o_ladders += 1
 				Audio.sfx("land_thud", -6.0, 1.0)
+				if o_ladders == 2:
+					_merdiven_yardim()
 			_update_objective()
+
+
+## Tempo (ASCI 44): aynı yoldan üç merdiven taşınıyordu. İkincisinden sonra bekleyen bölük kendi merdivenini kendi getirir.
+func _merdiven_yardim() -> void:
+	await get_tree().create_timer(3.0, false).timeout
+	if phase != "o2" or o_ladders >= 3:
+		return
+	for i in ladders.size():
+		var l: Node3D = ladders[i]
+		if l.visible:
+			continue
+		var y := l.position.y
+		l.position.y = y + 1.0
+		l.visible = true
+		var tw := l.create_tween()
+		tw.tween_property(l, "position:y", y, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func():
+			Audio.sfx("land_thud", -6.0, 1.0)
+			Vfx.dust(self, l.global_position, 0.6))
+		o_ladders += 1
+		_drop()
+		_update_objective()
+		return
 
 
 # ================================================================ bölüm sonu

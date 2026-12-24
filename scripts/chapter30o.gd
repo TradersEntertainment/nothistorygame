@@ -1267,6 +1267,7 @@ func _ride() -> void:
 	Vfx.dust(self, land, 0.6)
 	player.global_position = land + Vector3(0, 0.1, 0)
 	player.shake(0.9)
+	preload("res://scripts/ui/tutanak.gd").yaz("merdiven", 1.2)
 	player.stagger(0.8)
 	player.hurt(10.0, ladder.point_at(ladder.height), true)
 	player.face(Vector3(CLIMB_X, Blachernae.WALK_Y + 1.2, Blachernae.WALL_Z1 - 0.6))

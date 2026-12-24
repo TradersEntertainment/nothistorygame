@@ -5,6 +5,8 @@ extends Node3D
 ##   sonucuna göre değişir (Leblebipolis, tavuk logolu sigorta, "düzeltildi" ama bir iz).
 ##   Ofis (x≈200): açık ofis, masalar, toplantı masası, beyaz tahta, müdür ve iş arkadaşları.
 
+const Ofis := preload("res://scripts/level/ofis.gd")
+
 const STOP := Vector3(0.0, 0.0, 0.0)
 const OFFICE := Vector3(200.0, 0.0, 0.0)
 const TOLGA_DESK := Vector3(203.0, 0.0, -2.0)
@@ -335,68 +337,75 @@ func _build_stop() -> void:
 func _office_decor(o: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
-	# Duvarda renkli şerit ve süpürgelik
-	for w in [[Vector3(0, 0.9, -7.88), Vector3(19.8, 0.12, 0.04)], [Vector3(-9.88, 0.9, 0), Vector3(0.04, 0.12, 15.8)], [Vector3(9.88, 0.9, 0), Vector3(0.04, 0.12, 15.8)]]:
-		Props.box(self, w[1], o + w[0], Color("2f5fa8"))
-	# Pencereden silüet: evler, iki kubbe, Galata Kulesi
-	var sky_x := -8.6
-	while sky_x < 8.6:
-		var bw := rng.randf_range(0.6, 1.4)
-		var bh := rng.randf_range(0.2, 0.75)
-		Props.box(self, Vector3(bw, bh, 0.02), o + Vector3(sky_x + bw * 0.5, 1.2 + bh * 0.5, -7.85), Color("6a88a8"))
-		sky_x += bw + 0.05
-	Props.cyl(self, 0.12, 0.9, o + Vector3(3.2, 1.65, -7.84), Color("587898"), Vector3(90, 0, 0), 8)
-	Props.box(self, Vector3(0.26, 0.9, 0.02), o + Vector3(3.2, 1.65, -7.84), Color("587898"))
-	Props.prism(self, Vector3(0.34, 0.3, 0.02), o + Vector3(3.2, 2.25, -7.84), Color("587898"))
-	for kx in [-4.5, 5.8]:
-		Props.ball(self, 0.45, o + Vector3(kx, 1.75, -7.84), Color("587898"), Vector3(1, 0.6, 0.05), 10)
-	# Sandalyeler, klavyeler, kâğıtlar, kupalar
+	var of := Ofis.new()
+	# Süpürgelik
+	for w: Array in [[Vector3(0, 0.05, -7.885), Vector3(19.8, 0.1, 0.03)], [Vector3(0, 0.05, 7.885), Vector3(19.8, 0.1, 0.03)],
+			[Vector3(-9.885, 0.05, 0), Vector3(0.03, 0.1, 15.8)], [Vector3(9.885, 0.05, 0), Vector3(0.03, 0.1, 15.8)]]:
+		of.kutu(Transform3D(Basis.IDENTITY, o + w[0]), w[1], 0.008, Color("70757e"))
+	# Pencere: alüminyum doğrama, denizlik, yarı inik stor perdeler; dışarıda şehir
+	Ofis.manzara(self, o + Vector3(0, 1.9, -7.89), 18.0, 1.4)
+	of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(0, 1.17, -7.78)), Vector3(18.3, 0.05, 0.26), 0.016, Color("e6e4de"))
+	of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(0, 2.63, -7.85)), Vector3(18.2, 0.08, 0.1), 0.012, Color("b8bcc2"), "parlak")
+	for k in 11:
+		of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(-9.0 + k * 1.8, 1.9, -7.85)), Vector3(0.07 if k % 2 == 0 else 0.045, 1.42, 0.09), 0.012, Color("b8bcc2"), "parlak")
+	for k in 5:
+		var bo: float = [0.32, 0.5, 0.18, 0.42, 0.26][k]
+		of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(-7.2 + k * 3.6, 2.6 - bo * 0.5, -7.79)), Vector3(3.44, bo, 0.008), 0.003, Color("e9e4d8"))
+		of.boru(o + Vector3(-8.92 + k * 3.6, 2.6 - bo, -7.79), o + Vector3(-5.48 + k * 3.6, 2.6 - bo, -7.79), 0.013, Color("c4c8cc"), "parlak")
+	# Denizlikte küçük saksılar
+	for k in 4:
+		var sx: float = [-7.4, -2.6, 2.3, 6.9][k]
+		of.torna(Transform3D(Basis.IDENTITY, o + Vector3(sx, 1.195, -7.76)), [[0.0, 0.0], [0.05, 0.0], [0.065, 0.1], [0.07, 0.11], [0.058, 0.11], [0.0, 0.1]], [Color("b0623c"), Color("d9d4ca"), Color("5a7a8a"), Color("b0623c")][k], 16)
+		Props.ball(self, 0.13, o + Vector3(sx, 1.4, -7.75), Color("4f8a46").lerp(Color("7aa85a"), rng.randf()))
+	# Masaların üstü: klavye, evrak, kupa, kalemlik
 	for i in 6:
 		var dp := o + Vector3(-6.0 + (i % 3) * 4.5, 0, -2.0 + (i / 3) * 4.0)
-		Props.box(self, Vector3(0.5, 0.08, 0.5), dp + Vector3(0, 0.48, 0.65), Color("2a2a30"))
-		Props.box(self, Vector3(0.5, 0.55, 0.06), dp + Vector3(0, 0.78, 0.9), Color("2a2a30"))
-		Props.cyl(self, 0.04, 0.44, dp + Vector3(0, 0.24, 0.65), Color("5a5a60"), Vector3.ZERO, 5)
-		Props.box(self, Vector3(0.45, 0.02, 0.15), dp + Vector3(0, 0.76, 0.1), Color("3a3a42"))
-		for k in rng.randi_range(1, 4):
-			Props.box(self, Vector3(0.3, 0.012, 0.42), dp + Vector3(-0.55, 0.76 + k * 0.013, 0.05), Color("f4f1ea"), Vector3(0, rng.randf_range(-12, 12), 0))
+		of.koltuk(dp + Vector3([0.05, -0.12, 0.0, 0.2, -0.05, 0.1][i], 0, [0.72, 0.8, 0.95, 0.7, 0.86, 0.74][i]), 180.0 + [12.0, -24.0, 38.0, -8.0, 30.0, -16.0][i], [Color("3a4252"), Color("2b2d33")][i % 2])
+		of.klavye(dp + Vector3(-0.04, 0.749, 0.16), rng.randf_range(-3, 3))
+		for k in rng.randi_range(2, 5):
+			of.kagit(dp + Vector3(-0.56 + rng.randf_range(-0.015, 0.015), 0.751 + k * 0.0024, 0.06), rng.randf_range(-14, 14), Color("f6f3ec"), true)
 		if i != 1:
-			Props.cyl(self, 0.045, 0.1, dp + Vector3(0.6, 0.8, 0.15), [Color("b3262d"), Color("2f5fa8"), Color("f4f1ea")][i % 3], Vector3.ZERO, 8)
-	# Bitkiler (köşelerde)
-	for bp in [Vector3(-9.2, 0, -7.2), Vector3(9.2, 0, -7.2), Vector3(-9.2, 0, 7.2), Vector3(1.5, 0, -7.3)]:
-		Props.cyl(self, 0.28, 0.5, o + bp + Vector3(0, 0.25, 0), Color("c8a070"), Vector3.ZERO, 8, 0.22)
-		for k in 3:
-			Props.ball(self, rng.randf_range(0.3, 0.45), o + bp + Vector3(rng.randf_range(-0.15, 0.15), 0.8 + k * 0.28, rng.randf_range(-0.15, 0.15)), Color("3f7a3a").lerp(Color("6aa84a"), rng.randf()), Vector3.ONE, 7)
-	# Dosya dolapları, sebil, yazıcı
+			of.kupa(dp + Vector3(0.62, 0.749, 0.04), [40.0, 10.0, 20.0, 160.0, -30.0, 75.0][i], [Color("b3262d"), Color("2f5fa8"), Color("f4f1ea")][i % 3])
+		if i % 2 == 1:
+			of.kalemlik(dp + Vector3(0.52, 0.749, -0.24))
+	# Köşelerde salon bitkileri
+	for bp: Array in [[Vector3(-9.2, 0, -7.1), 1.25], [Vector3(9.2, 0, -7.1), 1.1], [Vector3(-9.2, 0, 7.1), 1.3], [Vector3(1.5, 0, -7.2), 0.95]]:
+		of.bitki(o + bp[0], bp[1], int(bp[1] * 100))
+	# Dosya dolapları, sebil, yazıcı (gövdeleri görünmez)
 	for k in 3:
-		Props.solid(self, Vector3(0.9, 1.3, 0.6), o + Vector3(-9.4, 0.65, -3.0 + k * 1.0), Color("9aa0a8"))
-		for d in 3:
-			Props.box(self, Vector3(0.04, 0.02, 0.3), o + Vector3(-8.94, 0.3 + d * 0.4, -3.0 + k * 1.0), Color("5a5a60"))
-	Props.solid(self, Vector3(0.4, 1.0, 0.4), o + Vector3(9.4, 0.5, -5.0), Color("e8e8ec"))
-	Props.cyl(self, 0.17, 0.45, o + Vector3(9.4, 1.25, -5.0), Color("8ac8e8"), Vector3.ZERO, 10)
-	Props.solid(self, Vector3(0.8, 0.9, 0.6), o + Vector3(9.3, 0.45, -1.5), Color("d8d8dc"))
-	Props.box(self, Vector3(0.7, 0.2, 0.5), o + Vector3(9.3, 1.0, -1.5), Color("4a4a50"))
-	Props.box(self, Vector3(0.3, 0.01, 0.4), o + Vector3(9.3, 1.11, -1.5), Color("f4f1ea"))
-	# Saat, posterler
-	Props.cyl(self, 0.32, 0.05, o + Vector3(-3.0, 2.6, -7.86), Color("f4f1ea"), Vector3(90, 0, 0), 16)
-	Props.label(self, "09:05", o + Vector3(-3.0, 2.6, -7.82), 22, Color("1d2330"), Vector3.ZERO, 0.5)
-	for pp in [[Vector3(-9.86, 1.9, 3.0), "RİSK = FIRSAT", Color("2f5fa8")], [Vector3(-9.86, 1.9, 6.0), "SİNERJİ", Color("b3262d")],
-			[Vector3(9.86, 1.9, 2.5), "HER PAZARTESİ YENİ BİR BAŞLANGIÇTIR", Color("3a6b3a")]]:
+		Props.solid(self, Vector3(0.5, 1.3, 0.9), o + Vector3(-9.64, 0.65, -3.0 + k * 0.92), Color.WHITE).get_child(0).visible = false
+		of.dolap(o + Vector3(-9.64, 0, -3.0 + k * 0.92), 90.0, [Color("d4d6d4"), Color("d4d6d4"), Color("8fa0b2")][k])
+	Props.solid(self, Vector3(0.4, 1.4, 0.4), o + Vector3(9.66, 0.7, -5.0), Color.WHITE).get_child(0).visible = false
+	of.sebil(o + Vector3(9.66, 0, -5.0), -90.0)
+	Props.solid(self, Vector3(0.62, 1.05, 0.62), o + Vector3(9.55, 0.52, -1.5), Color.WHITE).get_child(0).visible = false
+	of.yazici(o + Vector3(9.55, 0, -1.5), -90.0)
+	of.saat(o + Vector3(-3.0, 2.95, -7.89), 0.0, 0.17)
+	# Panolar
+	for pp: Array in [[Vector3(-9.88, 1.9, 3.0), "RİSK = FIRSAT", Color("2f5fa8")], [Vector3(-9.88, 1.9, 6.0), "SİNERJİ", Color("b3262d")],
+			[Vector3(9.88, 1.9, 2.5), "HER PAZARTESİ YENİ BİR BAŞLANGIÇTIR", Color("3a6b3a")]]:
 		var face := 90.0 if pp[0].x < 0.0 else -90.0
-		Props.box(self, Vector3(0.03, 1.0, 1.5), o + pp[0], Color("f4f1ea"))
-		Props.label(self, pp[1], o + pp[0] + Vector3(0.03 if face > 0.0 else -0.03, 0, 0), 20, pp[2], Vector3(0, face, 0), 1.3)
+		of.cerceve(o + pp[0], face, 1.5, 1.0)
+		var bt := Transform3D(Basis(Vector3.UP, deg_to_rad(face)), o + pp[0])
+		of.kutu(bt * Transform3D(Basis.IDENTITY, Vector3(0, -0.32, 0.008)), Vector3(1.4, 0.24, 0.004), 0.001, pp[2])
+		Props.label(self, pp[1], o + pp[0] + Vector3(0.03 if face > 0.0 else -0.03, 0.08, 0), 20, pp[2], Vector3(0, face, 0), 1.3)
+	of.kur(self)
 
 
 func _build_office() -> void:
 	var o := OFFICE
-	Props.solid(self, Vector3(20, 0.2, 16), o + Vector3(0, -0.1, 0), Color("8a8a90"))
-	Props.box(self, Vector3(20, 0.2, 16), o + Vector3(0, 3.3, 0), Color("e8e8e4"))
+	# ASCI 44: oda ve eşya düz kutulardı. Karo halı, asma tavan (gömme panel ışık), doğramalı pencere, gerçek ofis mobilyası (ofis.gd)
+	Props.solid(self, Vector3(20, 0.2, 16), o + Vector3(0, -0.1, 0), Color("6a7280"))
+	Ofis.hali(self, o, 20.0, 16.0)
+	Props.box(self, Vector3(20, 0.2, 16), o + Vector3(0, 3.32, 0), Color("e8e8e4"))
+	Ofis.tavan(self, o + Vector3(0, 3.21, 0), 20.0, 16.0)
 	for w in [[Vector3(0, 1.6, -8), Vector3(20, 3.2, 0.2)], [Vector3(-10, 1.6, 0), Vector3(0.2, 3.2, 16)], [Vector3(10, 1.6, 0), Vector3(0.2, 3.2, 16)], [Vector3(0, 1.6, 8), Vector3(20, 3.2, 0.2)]]:
-		Props.solid(self, w[1], o + w[0], Color("dcdcd4"))
-	# Pencere şeridi
-	Props.box(self, Vector3(18, 1.4, 0.05), o + Vector3(0, 1.9, -7.88), Color("a8c8e0"), Vector3.ZERO, 0.5)
-	for x in [-6.0, -2.0, 2.0, 6.0]:
-		var l := Props.box(self, Vector3(1.6, 0.05, 0.3), o + Vector3(x, 3.18, 0), Color("f4f8ff"))
-		l.material_override = Props.mat(Color("f4f8ff"), 0.8, false, "", false)
+		Props.solid(self, w[1], o + w[0], Color("dcdcd4") if (w[0] as Vector3).x < 5.0 else Color("8fa6b8"))
+	var of := Ofis.new()
+	for x: float in [-7.2, -2.4, 2.4, 7.2]:
+		for z: float in [-4.2, 0.0, 4.2]:
+			of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(x, 3.205, z)), Vector3(1.24, 0.03, 0.64), 0.01, Color("c8ccd0"))
+			var l := Props.box(self, Vector3(1.18, 0.012, 0.58), o + Vector3(x, 3.186, z), Color("f4f8ff"))
+			l.material_override = Props.mat(Color("f4f8ff"), 0.8, false, "", false)
 	var ol := OmniLight3D.new()
 	ol.position = o + Vector3(0, 2.8, 0)
 	ol.light_energy = 0.6
@@ -405,18 +414,26 @@ func _build_office() -> void:
 	# Masalar ve ekranlar
 	for i in 6:
 		var dp := o + Vector3(-6.0 + (i % 3) * 4.5, 0, -2.0 + (i / 3) * 4.0)
-		Props.solid(self, Vector3(1.6, 0.75, 0.8), dp + Vector3(0, 0.375, 0), Color("c8b898"))
-		Props.box(self, Vector3(0.7, 0.45, 0.05), dp + Vector3(0, 1.0, -0.2), Color("1d2330"))
-		Props.box(self, Vector3(0.64, 0.38, 0.02), dp + Vector3(0, 1.0, -0.17), Color("5a8ab0"), Vector3.ZERO, 0.6)
+		Props.solid(self, Vector3(1.6, 0.75, 0.8), dp + Vector3(0, 0.375, 0), Color.WHITE).get_child(0).visible = false
+		of.masa(dp, [Color("6f8296"), Color("7f9a8c")][i / 3])
+		of.ekran(self, dp + Vector3(0, 0.749, -0.2), [4.0, -6.0, 0.0, 8.0, -4.0, 5.0][i], [2, 0, 1, 3, 0, 1][i])
 	_office_decor(o)
-	# Tolga'nın masası: kupa, kalemlik, bir kaftan sandalyenin arkasında (W1: dolapta)
-	Props.cyl(self, 0.05, 0.1, TOLGA_DESK + Vector3(0.5, 0.8, 0.1), Color("f4f1ea"), Vector3.ZERO, 8)
-	Props.label(self, "DÜNYANIN EN İYİ SİGORTACISI", TOLGA_DESK + Vector3(0.5, 0.8, 0.16), 8, Color("b3262d"), Vector3.ZERO, 0.1)
+	Props.label(self, "DÜNYANIN EN İYİ SİGORTACISI", TOLGA_DESK + Vector3(0.62, 0.797, 0.0815), 8, Color("b3262d"), Vector3.ZERO, 0.062)
 	# Toplantı köşesi: masa, beyaz tahta (Q2 risk grafiği), dizüstü, çay bardakları.
 	# İş arkadaşları oturur; Tolga masanın bu ucundan müdüre bakar (kimse görüşü kapatmaz).
 	var m := MEET
-	Props.solid(self, Vector3(3.0, 0.75, 1.4), m + Vector3(0, 0.375, 0), Color("6a4a30"))
-	Props.box(self, Vector3(3.2, 1.6, 0.05), o + Vector3(5.5, 1.7, 7.85), Color("f4f4f0"))
+	Props.solid(self, Vector3(3.0, 0.75, 1.4), m + Vector3(0, 0.375, 0), Color.WHITE).get_child(0).visible = false
+	of.kutu(Transform3D(Basis.IDENTITY, m + Vector3(0, 0.73, 0)), Vector3(3.0, 0.045, 1.4), 0.02, Color("8a6040"))
+	for sx: float in [-1.0, 1.0]:
+		of.kutu(Transform3D(Basis.IDENTITY, m + Vector3(sx * 0.98, 0.37, 0)), Vector3(0.09, 0.69, 0.5), 0.02, Color("4a4e56"))
+		of.kutu(Transform3D(Basis.IDENTITY, m + Vector3(sx * 0.98, 0.02, 0)), Vector3(0.12, 0.04, 1.0), 0.014, Color("4a4e56"))
+	of.kutu(Transform3D(Basis.IDENTITY, m + Vector3(0, 0.62, 0)), Vector3(1.9, 0.09, 0.05), 0.012, Color("4a4e56"))
+	of.golge(m, 0.0, 2.7, 1.1, 0.42, 0.35)
+	of.cerceve(o + Vector3(5.5, 1.7, 7.86), 180.0, 3.2, 1.6, Color("f7f8f6"), Color("b8bcc2"))
+	of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(5.5, 0.875, 7.82)), Vector3(1.5, 0.016, 0.08), 0.006, Color("b8bcc2"), "parlak")
+	for k in 4:
+		of.boru(o + Vector3(5.05 + k * 0.17, 0.893, 7.815), o + Vector3(5.18 + k * 0.17, 0.893, 7.82), 0.0085, [Color("1d2330"), Color("b3262d"), Color("2f5fa8"), Color("3a7a4a")][k], "parlak")
+	of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(5.98, 0.9, 7.815)), Vector3(0.13, 0.035, 0.05), 0.01, Color("4a5a7a"))
 	Props.label(self, "PAZARTESİ TOPLANTISI · Q2 RİSK", o + Vector3(5.5, 2.3, 7.8), 26, Color("2a4a8a"), Vector3(0, 180, 0), 2.8)
 	# Grafik: sütunlar ve ortada kocaman bir soru işareti
 	for k in 4:
@@ -424,14 +441,13 @@ func _build_office() -> void:
 		Props.box(self, Vector3(0.22, hgt, 0.01), o + Vector3(6.6 - k * 0.35, 1.15 + hgt * 0.5, 7.81), [Color("2f5fa8"), Color("2f5fa8"), Color("2f5fa8"), Color("b3262d")][k])
 	Props.box(self, Vector3(1.5, 0.02, 0.01), o + Vector3(6.1, 1.14, 7.81), Color("1d2330"))
 	Props.label(self, "?", o + Vector3(4.6, 1.6, 7.8), 120, Color("b3262d"), Vector3(0, 180, 0))
-	Props.box(self, Vector3(0.36, 0.02, 0.26), m + Vector3(0.9, 0.76, 0.1), Color("3a3a42"))
-	Props.box(self, Vector3(0.36, 0.24, 0.02), m + Vector3(0.9, 0.88, 0.23), Color("3a3a42"), Vector3(-12, 0, 0))
-	for cp in [Vector3(-1.1, 0, -0.35), Vector3(1.1, 0, 0.3), Vector3(-0.2, 0, 0.45), Vector3(0.3, 0, -0.5)]:
+	of.dizustu(self, m + Vector3(0.95, 0.753, 0.12), -62.0, 0)
+	for cp: Vector3 in [Vector3(-1.1, 0, -0.35), Vector3(1.12, 0, 0.48), Vector3(-0.2, 0, 0.45), Vector3(0.3, 0, -0.5)]:
 		# İnce belli çay bardakları, tabaklarıyla (çaycı sabah turunu atmış)
-		Props.cyl(self, 0.05, 0.01, m + cp + Vector3(0, 0.755, 0), Color("f0ece4"), Vector3.ZERO, 10)
-		Props.cyl(self, 0.028, 0.08, m + cp + Vector3(0, 0.8, 0), Color("a0301a"), Vector3.ZERO, 8, 0.022)
+		of.cay(m + cp + Vector3(0, 0.753, 0), cp.x * 90.0)
 	for k in 3:
-		Props.box(self, Vector3(0.3, 0.012, 0.42), m + Vector3(-0.5 + k * 0.5, 0.757, -0.2), Color("f4f1ea"), Vector3(0, -8 + k * 9, 0))
+		of.kagit(m + Vector3(-0.62 + k * 0.42, 0.7545, -0.12), -8.0 + k * 9.0)
+		of.boru(m + Vector3(-0.5 + k * 0.42, 0.759, -0.2), m + Vector3(-0.46 + k * 0.42, 0.759, -0.06), 0.0042, Color("2f5fa8"), "parlak")
 	manager = Person.new({"coat": Color("3a3a42"), "pants": Color("2a2a30"), "glasses": true, "hair": Color("6a6a6a"), "mustache": true, "skin": Color("e0b08a")})
 	manager.set_meta("spk", "SPK_MANAGER")
 	manager.position = m + Vector3(0, 0, 1.4)
@@ -447,9 +463,7 @@ func _build_office() -> void:
 	var seats := [Vector3(-1.95, 0, -0.25), Vector3(1.95, 0, -0.25), Vector3(-1.95, 0, 0.55), Vector3(1.95, 0, 0.55)]
 	for k in 4:
 		var sp: Vector3 = m + seats[k]
-		Props.box(self, Vector3(0.46, 0.08, 0.46), sp + Vector3(0, 0.44, 0), Color("2a2a30"))
-		Props.cyl(self, 0.04, 0.42, sp + Vector3(0, 0.21, 0), Color("5a5a60"), Vector3.ZERO, 5)
-		Props.box(self, Vector3(0.06, 0.55, 0.46), sp + Vector3(signf(seats[k].x) * 0.24, 0.74, 0), Color("2a2a30"))
+		of.koltuk(sp, -90.0 * signf(seats[k].x), Color("3a4252"), false)
 		var p := Person.new(looks[k])
 		p.set_meta("gderi_tip", "s2026_kadin" if looks[k].get("skirt", false) else "s2026_erkek")      # G25b: kadro modeli tipi
 		p.position = sp
@@ -464,6 +478,7 @@ func _build_office() -> void:
 		p.rig.activity = "sit"
 		p.look_target = manager
 		colleagues.append(p)
+	of.kur(self)
 
 
 ## Pazartesi sabahı durak: servis bekleyen insanlar (telefonda, bankta, sırt çantalı öğrenci), simitçi ve martılar.

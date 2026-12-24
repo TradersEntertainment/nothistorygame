@@ -41,7 +41,7 @@ const VOLLEY_WARN := 2.6
 const DITCH_TIME := 240.0
 const BENCH_E := Vector3(-16.0, 0.0, 66.0)
 var BENCH := BENCH_E
-const RUNGS := 6
+const RUNGS := 5            # 6 idi: aynı vuruş gereğinden çok yineleniyordu
 const MANTLET_FROM_E := Vector3(14.0, 0.0, 64.0)
 const MANTLET_TO_E := Vector3(14.0, 0.0, 41.0)
 var MANTLET_FROM := MANTLET_FROM_E
@@ -263,15 +263,15 @@ func _build_field() -> void:
 	# Çalı demeti yığını ve toprak sepetleri
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3202
-	for i in 14:
-		var p := PILE + Vector3(rng.randf_range(-1.6, 1.6), 0.25 + (i / 5) * 0.4, rng.randf_range(-1.0, 1.0))
-		Props.cyl(self, 0.32, 1.8, p, Color("6a5636").darkened(rng.randf_range(0.0, 0.3)), Vector3(0, rng.randf_range(-30, 30), 90), 6)
+	# ASCI 44: demet yığını altıgen kütüktü; üst üste istiflenmiş gerçek çalı demetleri (dört sıra: 5, 4, 3, 2)
+	for sr in 4:
+		for k in 5 - sr:
+			_demet(self, PILE + Vector3(rng.randf_range(-0.16, 0.16), 0.27 + sr * 0.43, (k - (4 - sr) * 0.5) * 0.56), Vector3(0, rng.randf_range(-5, 5), 90),
+				0.3, rng.randf_range(1.75, 2.0), Color("6a5636").darkened(rng.randf_range(0.0, 0.25)))
 	Props.interactable(self, "pile", Vector3(3.6, 1.8, 2.6), PILE + Vector3(0, 0.9, 0))
 	for i in 5:
 		var p := EARTH + Vector3(-1.6 + i * 0.8, 0.0, (i % 2) * 0.6)
-		if Mutfak.esya(self, "esya_sepet", p, Vector3(0.66, 0.5, 0.66), i * 50.0) == null:      # toprak küfesi (eskisi 1,6 m ağızlı huniydi)
-			Props.cyl(self, 0.28, 0.5, p + Vector3(0, 0.25, 0), Color("8a6a3a"), Vector3.ZERO, 12, 0.34)
-		preload("res://scripts/level/moloz.gd").topak(self, p + Vector3(0, 0.4, 0), 0.25, Color("5a4630"))
+		Mutfak.toprak_kufe(self, p + Vector3(0, -0.02, 0), Vector3(0.62, 0.5, 0.62), i * 50.0, Color("5a4630"), 11 + i)
 	Props.interactable(self, "earth", Vector3(4.0, 1.6, 2.0), EARTH + Vector3(0, 0.8, 0))
 	# Hendek kıyısı: buraya atılır
 	Props.interactable(self, "edge", Vector3(26.0, 1.8, 1.6), Vector3(0, O.y + 0.9, EDGE_Z))
@@ -284,8 +284,14 @@ func _build_field() -> void:
 	Props.interactable(mantlet, "mantlet", Vector3(3.0, 2.0, 2.4), Vector3(0, 1.0, 1.2))
 	Props.cyl(self, 0.05, 1.6, MANTLET_TO + Vector3(1.6, 0.8, 0), Color("e8e0d0"), Vector3.ZERO, 4)
 	# Usta Mahmud'un tezgâhı: sehpalar üstünde yarım merdiven, kalas ve çivi sandığı
+	var sehpa: Array = []
 	for sx: float in [-1.6, 1.6]:
-		Props.make_solid(Props.box(self, Vector3(0.12, 0.8, 1.0), BENCH + Vector3(sx, 0.4, 0), Color("5a4028")))
+		Mutfak.kati(self, Vector3(0.12, 0.8, 1.0), BENCH + Vector3(sx, 0.4, 0))
+		for sz: float in [-1.0, 1.0]:
+			for sy: float in [-1.0, 1.0]:
+				sehpa.append([BENCH + Vector3(sx + sy * 0.24, -0.04, sz * 0.46), BENCH + Vector3(sx - sy * 0.03, 0.8, sz * 0.38), 0.036])
+		sehpa.append([BENCH + Vector3(sx, 0.765, -0.56), BENCH + Vector3(sx, 0.765, 0.56), 0.05])
+	Mutfak.direkler(self, sehpa, Color("5e452e"), 32)
 	var lad := Node3D.new()
 	lad.position = BENCH + Vector3(0, 0.85, 0)
 	add_child(lad)
@@ -293,12 +299,14 @@ func _build_field() -> void:
 		Props.cyl(lad, 0.05, 5.0, Vector3(0, 0, sz), Color("6a4a2c"), Vector3(0, 0, 90), 5)
 	_rung_root = lad
 	Props.interactable(self, "bench", Vector3(5.0, 1.6, 2.4), BENCH + Vector3(0, 0.8, 0))
-	for i in 4:
-		Props.box(self, Vector3(0.8, 0.12, 6.0), BENCH + Vector3(-4.5, 0.1 + i * 0.14, 0), Color("6a4a2c"), Vector3(0, 90 + i * 5.0, 0))
+	var kl: Array = []
+	for i in 14:
+		kl.append([Mutfak.kalas_xf(Vector3(rng.randf_range(4.6, 5.8), 0.055, 0.21), BENCH + Vector3(-4.7 + rng.randf_range(-0.2, 0.2), 0.05 + (i / 4) * 0.062, -0.42 + (i % 4) * 0.25 + (i / 4) * 0.05),
+			Vector3(0, rng.randf_range(-3.5, 3.5), 0)), Color("7a5a3a").darkened(rng.randf() * 0.2)])
+	Mutfak.kalaslar(self, kl)
 	# Hendekte daha önce atılmış demetler (görüntü): az ve dağınık
 	for i in 10:
-		Props.cyl(self, 0.3, 1.8, _hendek_p(rng.randf_range(-24, 24), rng.randf_range(22.0, 34.0), 0.25), Color("5a4630"),
-			Vector3(0, rng.randf_range(-40, 40), 90), 6)
+		_demet(self, _hendek_p(rng.randf_range(-24, 24), rng.randf_range(22.0, 34.0), 0.25), Vector3(0, rng.randf_range(-40, 40), 90), 0.3, 1.8, Color("5a4630"))
 	# Sancaklı ordu, bataryalar, surda savunanlar (hücum yarın: koşan dalga ve merdiven yok)
 	assault = Assault.new()
 	assault.sur = null if sur.eski_mi else sur
@@ -672,12 +680,12 @@ func _pick(kind: String) -> void:
 		"earth":
 			_carry.position = Vector3(0.35, -0.55, -0.8)
 			Props.cyl(_carry, 0.26, 0.36, Vector3.ZERO, Color("8a6a3a"), Vector3.ZERO, 8, 0.3)
-			Props.cyl(_carry, 0.22, 0.04, Vector3(0, 0.17, 0), Color("5a4630"), Vector3.ZERO, 8)
+			preload("res://scripts/level/moloz.gd").dolgu(_carry, Vector3(0, 0.0, 0), 0.205, 0.05, Color("5a4630"))
 			# G38: hasır küfe, içi toprak dolu (eskisi 1,6 m'ye açılan ters koniydi); el kulpunda
 			var toprak := _carry.get_child(_carry.get_child_count() - 1) as Node3D
 			toprak.name = "Toprak"
 			if EsyaModel.k38(_carry, "esya_sepet", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1), "keep": ["Toprak"], "kutu": AABB(Vector3(-0.24, -0.2, -0.24), Vector3(0.48, 0.4, 0.48))}) != null:
-				toprak.position.y = 0.02
+				toprak.position.y = 0.045
 			player.speed_mult = 0.75
 		"torch":
 			_carry.position = Vector3(0.32, -0.42, -0.7)
@@ -712,9 +720,31 @@ func _drop_carry() -> void:
 
 
 ## Hendeğe atılan demet/toprak: kıyıdan aşağı yuvarlanır, dipte kalır (hendek görünür biçimde dolar)
-func _throw_in(kind: String) -> void:
-	player.hand_gesture("throw")
-	var x := clampf(player.global_position.x, -12.0, 12.0)
+## Tempo (ASCI 44): altı demet + üç küfe, aynı yolda dokuz seferdi. "Sağdaki bölük de yetişti" denince sağdaki bölük gerçekten yetişir:
+## oyuncunun üçüncü ve beşinci demetinin ardından onlar da birer demet atar (dört sefer yeter).
+var _komsu := 0
+
+func _komsu_demet() -> void:
+	if _komsu >= 2 or bundles < (3 if _komsu == 0 else 5):
+		return
+	_komsu += 1
+	await get_tree().create_timer(1.5, false).timeout
+	if phase != "ditch" or bundles >= BUNDLES:
+		return
+	_throw_in("bundle", clampf(player.global_position.x + 5.5, -12.0, 12.0))
+	bundles += 1
+	if bundles == 5 and fires_out + fires_lost < 2:
+		_greek_fire.call_deferred()
+	elif bundles == 6:
+		hud.bark("SPK_AZAP", "D32O_AZ_B6", 3.5)
+	_update_objective()
+
+
+## atan_x verilirse demeti oyuncu değil, kıyının o yerindeki bölük atar
+func _throw_in(kind: String, atan_x := INF) -> void:
+	if atan_x == INF:
+		player.hand_gesture("throw")
+	var x := clampf(player.global_position.x, -12.0, 12.0) if atan_x == INF else atan_x
 	var from := Vector3(x, O.y + 1.0, EDGE_Z - 0.4)
 	var layer := (bundles + earth) / 6
 	var to := _hendek_p(x + randf_range(-1.0, 1.0), randf_range(29.0, 34.0), 0.3 + layer * 0.35)
@@ -786,6 +816,7 @@ func _on_interact(id: String) -> void:
 						hud.bark("SPK_AZAP", "D32O_AZ_B3", 3.5)
 					elif bundles == 6:
 						hud.bark("SPK_AZAP", "D32O_AZ_B6", 3.5)
+					_komsu_demet()
 				elif _fire_t >= 0.0:
 					_greek_fire_end(true)
 				else:
@@ -1016,7 +1047,7 @@ func _ladders() -> void:
 			_rung_press = false
 			_swing_hammer()
 			if good:
-				Props.box(_rung_root, Vector3(0.05, 0.05, 0.75), Vector3(-2.2 + rungs * 0.85, 0.0, 0), Color("6a4a2c").darkened(0.1))
+				Props.box(_rung_root, Vector3(0.05, 0.05, 0.75), Vector3(-2.2 + rungs * 1.06, 0.0, 0), Color("6a4a2c").darkened(0.1))
 				rungs += 1
 				Audio.sfx("pick_tap", -4.0, 1.0)
 				if rungs == 3:

@@ -302,6 +302,7 @@ func _run_step(delta: float) -> void:
 		_priority_until = _now() + _voice_len("D2_H_WARRANTY", 3.5)
 	if warranty and s > WARRANTY_END_S:
 		warranty = false
+		preload("res://scripts/ui/tutanak.gd").yaz("iade", 1.2)
 		hud.bark("SPK_HIKMET", "D2_H_WARRANTY_END", 3.0)
 		hud.show_controls(true, "UI_RUN_HINT")
 		_priority_until = _now() + _voice_len("D2_H_WARRANTY_END", 3.0)

@@ -920,6 +920,7 @@ func _gull_chase() -> void:
 	Audio.sfx("chicken", -4.0, 2.1)
 	player.shake(0.3)
 	gull.fly_to(_perch(0), 7.0)
+	preload("res://scripts/ui/tutanak.gd").yaz("marti", 0.6)
 	await _t("D6B_T_GULL")
 	while gull.flying and gull.global_position.distance_to(player.global_position) < 4.0:
 		await get_tree().process_frame      # martı yüzden uzaklaşmadan Niko konuşmasın (onu örtüyordu)

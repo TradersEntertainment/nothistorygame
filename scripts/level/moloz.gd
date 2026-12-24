@@ -207,6 +207,58 @@ static func toprak_set(parent: Node3D, w: float, h: float, d: float, pos: Vector
 	return mi
 
 
+## Kaba doldurulmuş toprak, kum: kabın ağzında hafif bombeli, pütürlü yüz; üstünde ufak kesekler. pos = ağız düzleminin ortası.
+static func dolgu(parent: Node3D, pos: Vector3, r: float, bombe: float, col: Color, kesek := 14, tohum := 3) -> Node3D:
+	var n := Node3D.new()
+	n.name = "Dolgu"
+	n.position = pos
+	parent.add_child(n)
+	var nz := _nz(tohum, 1.0)
+	var y := func(x: float, z: float) -> float:
+		var u := minf(Vector2(x, z).length() / r, 1.0)
+		return bombe * (1.0 - u * u) + nz.get_noise_2d(x * 9.0 / r, z * 9.0 / r) * r * 0.07 + nz.get_noise_2d(x * 34.0 / r, z * 34.0 / r) * r * 0.035
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var H := 9
+	var S := 26
+	for h in H + 1:
+		var u := pow(float(h) / H, 0.8)
+		for k in S + 1:
+			var a := TAU * k / S
+			var v := Vector3(cos(a) * u * r, 0, sin(a) * u * r)
+			v.y = y.call(v.x, v.z) - (r * 0.12 if h == H else 0.0)
+			var e := r * 0.03
+			st.set_normal(Vector3(y.call(v.x - e, v.z) - y.call(v.x + e, v.z), 2.0 * e, y.call(v.x, v.z - e) - y.call(v.x, v.z + e)).normalized())
+			st.set_color(col.lightened(0.10 * maxf(0.0, nz.get_noise_2d(v.x * 60.0 / r, v.z * 60.0 / r))).darkened(0.16 * maxf(0.0, nz.get_noise_2d(v.z * 22.0 / r, v.x * 22.0 / r)) + 0.22 * pow(u, 6.0)))
+			st.add_vertex(v)
+	for h in H:
+		for k in S:
+			var a := h * (S + 1) + k
+			var c := a + S + 1
+			for q: int in [a, c, c + 1, a, c + 1, a + 1]:
+				st.add_index(q)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = tas_mat()
+	mi.set_meta("no_walk", true)
+	n.add_child(mi)
+	if kesek > 0:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = tohum
+		var xf: Array = []
+		var rk: Array = []
+		for i in kesek:
+			var a := rng.randf() * TAU
+			var u := sqrt(rng.randf()) * 0.82
+			var b := minf(r * 0.5, 0.42) * rng.randf_range(0.16, 0.42)      # büyük yığında da avuç içi kadar kesek
+			var q := Vector3(cos(a) * u * r, 0, sin(a) * u * r)
+			q.y = y.call(q.x, q.z) + b * 0.12
+			xf.append(Transform3D(Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, 0)) * Basis.from_scale(Vector3(b, b * 0.7, b * 0.85)), q))
+			rk.append(col.lightened(rng.randf() * 0.12).darkened(rng.randf() * 0.18))
+		Scenery.scatter(n, taslar()[1], xf, rk, tas_mat()).set_meta("no_walk", true)
+	return n
+
+
 ## Savrulan ya da dökülmüş bir yığın toprak: kesek kesek, r yarıçaplı yassı öbek. Konumu taşınabilir (kök düğüm).
 static func topak(parent: Node3D, pos: Vector3, r: float, col: Color, tohum := 3) -> Node3D:
 	var n := Node3D.new()
@@ -216,12 +268,13 @@ static func topak(parent: Node3D, pos: Vector3, r: float, col: Color, tohum := 3
 	rng.seed = tohum + int(pos.x * 10.0)
 	var xf: Array = [[], []]
 	var rk: Array = [[], []]
-	for i in 26:
+	dolgu(n, Vector3.ZERO, r * 0.86, r * 0.42, col, 0, tohum)
+	for i in 40:
 		var a := rng.randf() * TAU
 		var u := sqrt(rng.randf())
-		var b := lerpf(0.5, 0.2, u) * r * rng.randf_range(0.6, 1.15)
+		var b := lerpf(0.26, 0.13, u) * r * rng.randf_range(0.6, 1.2)      # iri küp topaklar değil, ufalanmış kesek
 		var ba := Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, 0)) * Basis.from_scale(Vector3(b, b * 0.8, b * 0.9))
-		(xf[i % 2] as Array).append(Transform3D(ba, Vector3(cos(a) * u * r, (1.0 - u) * r * 0.32, sin(a) * u * r)))
+		(xf[i % 2] as Array).append(Transform3D(ba, Vector3(cos(a) * u * r, maxf(0.0, 1.0 - u * u) * r * 0.42, sin(a) * u * r)))
 		(rk[i % 2] as Array).append(col.lightened(rng.randf() * 0.1).darkened(rng.randf() * 0.25))
 	for i in 2:
 		Scenery.scatter(n, taslar()[i + 1], xf[i], rk[i], tas_mat()).set_meta("no_walk", true)

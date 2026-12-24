@@ -1,4 +1,6 @@
 extends Node3D
+
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 ## Bölüm 22 (Osmanlı tarafı) — Kule (Tolga · 17–19 Mayıs 1453, hendeğin önü).
 ##
 ## Barbaro'nun anlattığı "bir gecede kurulan kule"nin öbür yüzü. Tolga yeniçeri Hasan'ın yanında gece çalışır:
@@ -186,8 +188,7 @@ func _build() -> void:
 		sb.get_child(0).visible = false
 		sb.set_meta("no_climb", true)
 	# Su fıçısı ve kovalar
-	Props.cyl(self, 0.55, 1.1, WATER + Vector3(0, 0.55, 0), Color("6a4a2c"), Vector3.ZERO, 10)
-	Props.cyl(self, 0.5, 0.05, WATER + Vector3(0, 1.1, 0), Color("3a5a78"), Vector3.ZERO, 10)
+	Mutfak.su_ficisi(self, WATER)
 	Props.interactable(self, "water", Vector3(1.6, 1.6, 1.6), WATER + Vector3(0, 0.8, 0))
 	# Toprak kıyının neresinden olursa olsun dökülür (eskiden yalnız kulenin önündeki görünmez kutuya bakınca):
 	# sepet eldeyken kıyıya yaklaşınca _zone_tick "drop" verir
@@ -288,8 +289,8 @@ func _build() -> void:
 	var soft := SurfaceTool.new()
 	soft.begin(Mesh.PRIMITIVE_TRIANGLES)
 	LandWalls.bake_detail(hard, Nature.ground_detail(self, Rect2(TOWER.x - 6.5, 36.8 + O.z, 13.0, 9.0), "chips", 0.22, 2261, flat0, off_tower), [Color("a08860")])
-	LandWalls.bake_detail(hard, Nature.ground_detail(self, Rect2(TOWER.x - 7.0, 37.0 + O.z, 14.0, 10.0), "plank", 0.025, 2262, flat0, off_tower), [Color("6a5a44")],
-		Vector3(2.0, 1.0, 1.1))
+	LandWalls.bake_detail(hard, Nature.ground_detail(self, Rect2(TOWER.x - 7.0, 37.0 + O.z, 14.0, 10.0), "plank", 0.025, 2262, flat0, off_tower), [Color("4c3d29")],
+		Vector3(1.1, 1.0, 0.7))
 	LandWalls.bake_detail(soft, Nature.ground_detail(self, Rect2(-14.0, 37.0 + O.z, 30.0, 22.0), "camp_mud", 0.02, 2263, flat0, off_tower), [Color("3e3426")])
 	LandWalls.bake_detail(soft, Nature.trail(self, [PILE + Vector3(-1.6, 0, -1.2), Vector3(4.0, 0, 46.0) + O, DROP + Vector3(2.2, 0, 0.6)], "footprint", flat0, 1.3, 2264, 0.8),
 		[Color("3a3024")])
@@ -424,8 +425,7 @@ func _sur_kutusu() -> AABB:
 
 
 func _basket(parent: Node3D, pos: Vector3) -> void:
-	Props.cyl(parent, 0.3, 0.5, pos + Vector3(0, 0.25, 0), Color("a08050"), Vector3.ZERO, 8, 0.36)
-	Props.cyl(parent, 0.33, 0.06, pos + Vector3(0, 0.49, 0), Color("5a4630"), Vector3.ZERO, 8)
+	Mutfak.toprak_kufe(parent, pos, Vector3(0.7, 0.62, 0.7), pos.x * 137.0, Color("5a4630"), 5 + int(absf(pos.x) * 7.0) % 9)
 
 
 ## Deri yığını: sehpada katlanmış ham deriler (her alışta biri eksilir), yanında ıslatma teknesi. Çevresinde dört usta
@@ -435,18 +435,32 @@ func _build_hide_pile() -> void:
 	var c := HIDE_PILE
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2231
-	for sx: float in [-0.62, 0.62]:
-		Props.box(self, Vector3(0.08, 0.55, 0.9), c + Vector3(sx, 0.275, 0), Color("4a3420"))
-	Props.box(self, Vector3(1.5, 0.06, 1.0), c + Vector3(0, 0.58, 0), Color("6a4a30"))
-	var tones := [Color("6a4a30"), Color("7a5838"), Color("5e4028"), Color("84603e"), Color("563a24")]
+	# ASCI 44: sehpa, deriler ve tekne düz kutuydu; yontma sehpa, üst üste serilmiş ham postlar, oyma ahşap tekne
+	var S := preload("res://scripts/level/siper.gd")
+	var ay: Array = []
+	for sx: float in [-0.6, 0.6]:
+		for sz: float in [-1.0, 1.0]:
+			ay.append([c + Vector3(sx * 1.06, -0.05, sz * 0.46), c + Vector3(sx, 0.56, sz * 0.3), 0.045])
+		ay.append([c + Vector3(sx, 0.3, -0.42), c + Vector3(sx, 0.3, 0.42), 0.03])
+	Mutfak.direkler(self, ay, Color("5e452e"), 22)
+	var kl: Array = []
+	for k in 5:
+		kl.append([Mutfak.kalas_xf(Vector3(1.55, 0.05, 0.19), c + Vector3(0, 0.585, -0.4 + k * 0.2), Vector3(0, rng.randf_range(-1.5, 1.5), 0)), Color("7a5a3c").darkened(rng.randf() * 0.2)])
+	Mutfak.kalaslar(self, kl)
 	for i in 5:
-		var h := Props.box(self, Vector3(1.25, 0.06, 0.85), c + Vector3(rng.randf_range(-0.06, 0.06), 0.64 + i * 0.065, rng.randf_range(-0.05, 0.05)),
-			tones[i], Vector3(rng.randf_range(-2.0, 2.0), rng.randf_range(-12.0, 12.0), 0))
-		_pile_hides.append(h)
+		var kn := Node3D.new()
+		kn.position = c + Vector3(rng.randf_range(-0.06, 0.06), 0.64 + i * 0.045, rng.randf_range(-0.05, 0.05))
+		kn.rotation_degrees = Vector3(rng.randf_range(-2.0, 2.0), rng.randf_range(-16.0, 16.0) + (180.0 if i % 2 else 0.0), 0)
+		add_child(kn)
+		var po := S.tek_post(kn, 1.3, 1.15, 40 + i)
+		po.rotation_degrees.x = 90.0
+		po.position.z = 0.57
+		_pile_hides.append(kn)
 	# Islatma teknesi: suda bekleyen deriler, biri kenarından sarkar
-	Props.box(self, Vector3(1.2, 0.45, 0.7), c + Vector3(0, 0.225, 1.15), Color("5a3e26"))
-	Props.box(self, Vector3(1.08, 0.048, 0.58), c + Vector3(0, 0.434, 1.15), Color("2e4a62"))   # su yüzü tekne kenarından 8 mm yüksek (üst yüzler çakışıp titremesin)
-	Props.box(self, Vector3(0.6, 0.04, 0.5), c + Vector3(0.25, 0.42, 0.85), Color("5e4028"), Vector3(-55, 8, 0))
+	Mutfak.yalak(self, Transform3D(Basis.IDENTITY, c + Vector3(0, 0, 1.15)), false, Vector3(1.3, 0.45, 0.7))
+	var sark := S.tek_post(self, 0.62, 0.6, 47)
+	sark.position = c + Vector3(0.25, 0.5, 0.83)
+	sark.rotation_degrees = Vector3(10.0, 0.0, 3.0)
 	Props.interactable(self, "hidepile", Vector3(1.8, 1.4, 1.5), c + Vector3(0, 0.7, 0.1))
 	var sb := Props.solid(self, Vector3(1.6, 0.9, 1.9), c + Vector3(0, 0.45, 0.5), Color.WHITE)
 	sb.get_child(0).visible = false
