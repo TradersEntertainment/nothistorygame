@@ -271,6 +271,9 @@ static func _coz(n: Node3D) -> Array:
 			return [_sec(n, ["biz_papaz"]), "hat=kamelaukion+kara cüppe", true]
 		if PERSON_SAPKA.has(hat):
 			return [_sec(n, PERSON_SAPKA[hat]), "hat=" + hat, true]
+		# ASCI 44: 1453'te tipsiz sarıklı eski bebekte kalıyordu (41o azapları, 19 ve 38o devriyesi); cüppeli olan esnaf
+		if hat == "turban" and GameState.current_chapter >= 8:
+			return [_sec(n, TIP["osm_esnaf"] if (n as Person).robe.a > 0.0 else TIP["osm_azap"]), "hat=turban", true]
 		return ["", "hat=" + hat]
 	if n is Soldier:
 		var sh := str((n as Soldier).hat)

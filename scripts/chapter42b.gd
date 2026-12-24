@@ -95,6 +95,8 @@ func _build() -> void:
 	if GameState.autotest and not sur.eski_mi:
 		_t12_engel()
 	yard.rotation.y = PI                # iskele iç sura dönük (yerel -z = dünya +z), giriş şehir tarafında
+	if TrainingYard.Talim.acik():
+		_mahalle()
 	giust = Person.new(GIUST_LOOK)
 	giust.set_meta("spk", "SPK_GIUST")
 	giust.set_meta("no_yield", true)
@@ -133,7 +135,7 @@ func _build() -> void:
 		s.set_meta("gderi_tip", "biz_sivil")      # G25b: kadro modeli tipi
 		s.set_meta("no_talk", true)
 		add_child(s)
-		s.global_position = yard.at(TrainingYard.RING + Vector3(-TrainingYard.RING_R - 1.6, 0.7, -1.0 + k * 1.0))
+		s.global_position = yard.at(TrainingYard.RING + Vector3(-TrainingYard.RING_R - 1.6, 0.0 if TrainingYard.Talim.acik() else 0.7, -1.0 + k * 1.0))
 		s.face_toward(yard.at(TrainingYard.RING))
 		s.set_activity("sit")
 	# Merdivene tırmanacak gönüllü (Leon'un adamı): merdivenin dibinde bekler
@@ -151,6 +153,55 @@ func _build() -> void:
 	drill.partner = leon
 	drill.partner_spk = "SPK_LEON"
 	drill.kukla = kukla
+
+
+## Meydanın şehir yanı: sur dibindeki boş ovaydı; surların içinde olduğumuz okunsun diye evler, bahçe ağaçları, ev önleri
+func _mahalle() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 4253
+	var l: Array = []
+	var koy := func(p: Vector3, don: Vector3, v: int) -> void:      # p, don: meydanın yerelinde; don evin arkasına doğru
+		var c := yard.at(p)
+		var a := (yard.global_basis * don).normalized()
+		l.append({"c": Vector2(c.x, c.z), "away": Vector2(a.x, a.z), "v": v, "yaw": 0.0, "s": Vector3(8, 8, 8), "col": Color.WHITE})
+	for k in 11:
+		koy.call(Vector3(-54.0 + k * 10.8 + r.randf_range(-0.8, 0.8), 0, 33.0 + r.randf_range(-1.2, 1.2) + 5.0 * float(k % 4 == 1)), Vector3(r.randf_range(-0.10, 0.10), 0, 1), k * 5 + 2)
+		koy.call(Vector3(-60.0 + k * 11.6, 0, 52.0 + r.randf_range(-2.0, 2.0)), Vector3(0, 0, 1 if k % 3 else -1), k * 7 + 1)
+	for s: float in [-1.0, 1.0]:
+		for k in 3:
+			koy.call(Vector3(s * (36.0 + r.randf_range(-1.0, 1.5)), 0, 20.0 - k * 11.0), Vector3(s, 0, r.randf_range(-0.12, 0.12)), 4 + k * 3 + int(s))
+	var y := yard.global_position.y - 0.05
+	# Şehrin kendi ev kiti (IstEvler): yakın sıra ayrıntılı, arka sıra sade
+	var eski_v2 := IstSehir.v2
+	IstSehir.v2 = true
+	var liste := IstEvler.ornekler(2) + IstEvler.ornekler(3)
+	for h: Dictionary in l:
+		var v: int = liste[int(h["v"]) % liste.size()]
+		var arka: bool = yard.to_local(Vector3((h["c"] as Vector2).x, 0, (h["c"] as Vector2).y)).z > 45.0
+		var m := MeshInstance3D.new()
+		m.name = "SurDibiEvi"
+		m.mesh = IstEvler.mesh(v, "dukkan" if int(h["v"]) % 5 == 0 else "sira", 1 if arka else 0)
+		var a: Vector2 = h["away"]
+		m.transform = Transform3D(Basis(Vector3.UP, atan2(-a.x, -a.y)), Vector3((h["c"] as Vector2).x, y, (h["c"] as Vector2).y))
+		add_child(m)
+	IstSehir.v2 = eski_v2
+	var xf := [[], [], []]
+	var rk := [[], [], []]
+	for k in 34:
+		var t := 0 if k % 3 else 1
+		var q := Vector3(r.randf_range(-58.0, 58.0), 0, r.randf_range(24.0, 27.0) if k % 2 else r.randf_range(43.0, 47.0))
+		if k % 5 == 0:
+			q = Vector3((1.0 if k % 2 else -1.0) * r.randf_range(26.0, 29.0), 0, r.randf_range(-14.0, 24.0))
+		if absf(q.x) < 5.0 and q.z < 30.0:
+			continue      # meydana gelen yol açık
+		if k % 4 == 1:
+			t = 2
+		var c := yard.at(q)
+		(xf[t] as Array).append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.75, 1.15)), Vector3(c.x, y - 0.05, c.z)))
+		(rk[t] as Array).append(Color.WHITE.darkened(r.randf() * 0.18))
+	for t in 3:
+		if not (xf[t] as Array).is_empty():
+			Scenery.scatter(self, Scenery.AgacKume.ag(["servi", "cinar", "cali"][t], [7.5, 6.5, 1.6][t]), xf[t], rk[t]).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 func _climber_home() -> void:

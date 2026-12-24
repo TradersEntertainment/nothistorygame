@@ -8,6 +8,7 @@ extends Node3D
 ##   side "O": yeşil-kırmızı sancak, hasır kalkanlar; "B": Ceneviz haçlı sancak, demir kalkanlar. Bizans tarafında
 ##   merdivenin devrileceği yerde saman balyaları (itilen merdivenden düşen talimci samana düşer).
 
+const Talim := preload("res://scripts/level/talim_model.gd")      # ASCI 44: gerçek saman, kalas iskele, toprak meydan
 const RING := Vector3(0.0, 0.0, 3.5)     # talim halkasının ortası
 const RING_R := 4.6
 const KUKLA := Vector3(-1.6, 0.0, 2.6)   # kazıktaki saman kukla
@@ -20,6 +21,7 @@ const TOWER_D := 2.4
 const LADDER_H := 4.9
 const LADDER_TILT := 15.0
 const START := Vector3(0.0, 0.0, 10.5)
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const WOOD := Color("7a5634")
 const WOOD_D := Color("5a3e26")
 const SAND := Color("8f7b56")           # sıkışmış toprak (açık kum gün ışığında bembeyaz parlıyordu)
@@ -56,6 +58,10 @@ func at(local: Vector3) -> Vector3:
 func _ground() -> void:
 	# Meydanın kum zemini: çevreden biraz yüksek, katı (eğimli ovada ya da kaldırımda düz talim alanı)
 	var g := Props.solid(self, Vector3(24.0, 0.3, 28.0), Vector3(0, -0.13, -1.0), SAND)
+	if Talim.acik():
+		(g.get_child(0) as Node3D).visible = false
+		Talim.zemin(self, Vector2(12.0, 14.0), Vector3(0, 0, -1.0), RING)
+		return
 	if side == "B":
 		Props.set_pattern(g, Color("b8a888"), "flagstone")
 	else:
@@ -78,6 +84,14 @@ func _ring() -> void:
 		var a := TAU * i / n + PI * 0.5 + TAU / n * 0.5
 		posts.append(RING + Vector3(cos(a) * RING_R, 0, sin(a) * RING_R))
 	# Kazıklar ve ip ince dekor (çarpışmasız): bitirici kamerası açı seçerken saysın, dibine düşeni gizlesin ("cam_fence")
+	if Talim.acik():
+		for i in n:
+			_fence_piece(Talim.kazik(posts[i], self, 90 + i), posts[i], posts[i] + Vector3(0, 1.12, 0))
+			var b: Vector3 = posts[(i + 1) % n]
+			if ((posts[i] + b) * 0.5).z > RING.z + RING_R * 0.85:
+				continue
+			_fence_piece(Talim.ip(posts[i] + Vector3(0, 0.88, 0), b + Vector3(0, 0.88, 0), self), posts[i] + Vector3(0, 0.88, 0), b + Vector3(0, 0.88, 0))
+		return
 	for p in posts:
 		for k: Node3D in [Props.cyl(self, 0.06, 1.1, p + Vector3(0, 0.55, 0), WOOD_D, Vector3.ZERO, 6),
 				Props.ball(self, 0.07, p + Vector3(0, 1.1, 0), WOOD, Vector3.ONE, 6)]:
@@ -113,6 +127,7 @@ func _tower() -> void:
 	var hx := TOWER_W * 0.5
 	var hz := TOWER_D * 0.5
 	var top := TOWER_H
+	var i0 := get_child_count()
 	# Gövde: kalın tahta duvar (katı, oyuncu içinden geçmez); önü ve yanları tahta kaplı
 	var body := Props.solid(self, Vector3(TOWER_W, top, TOWER_D), c + Vector3(0, top * 0.5, 0), WOOD)
 	Props.set_pattern(body, WOOD, "wood")
@@ -143,6 +158,9 @@ func _tower() -> void:
 	Props.box(self, Vector3(0.08, 0.08, 7.0), c + Vector3(hx - 0.02, top * 0.5 + 0.9, -hz - 3.1), WOOD_D, Vector3(-rad_to_deg(atan2(top, 6.6)), 0, 0))
 	# Döşemenin arka kenarı rampaya açılır; rampanın olmadığı yerde korkuluk
 	Props.solid(self, Vector3(TOWER_W - 1.7, 0.8, 0.12), c + Vector3(-0.85, top + 0.54, -hz + 0.06), WOOD_D)
+	if Talim.acik():
+		Talim.gizle(self, i0)
+		Talim.iskele(self, c, TOWER_W, TOWER_D, top)
 	# Sancak (iskelenin köşesinde)
 	_banner(c + Vector3(-hx + 0.3, top, hz - 0.3))
 	# Ön yüzde dayalı merdiven: dibi meydanda, tepesi döşemenin kenarında
@@ -153,7 +171,12 @@ func _tower() -> void:
 	ladder.position = c + Vector3(0, 0, hz + lean + 0.12)     # önü (+Z yereli) meydana bakar, tepesi iskeleye (-z) yaslanır
 	# Bizans: merdivenin devrileceği yerde saman balyaları
 	if side == "B":
-		for k in 4:
+		if Talim.acik():
+			Talim.yigin(self, c + Vector3(0, 0, hz + 4.25), 2.15, 1.7, 0.70, 9)
+			for k in 3:
+				Talim.demet(self, c + Vector3(-2.6 + 0.16 * k, 0.17 + 0.26 * float(k == 2), hz + 3.4 + 0.36 * (k % 2)), c + Vector3(-1.65 + 0.1 * k, 0.17 + 0.26 * float(k == 2), hz + 3.0 + 0.36 * (k % 2)), 0.17, 60 + k)
+			Mutfak.kati(self, Vector3(3.2, 0.5, 2.3), c + Vector3(0, 0.25, hz + 4.25))
+		for k in (0 if Talim.acik() else 4):
 			var bp := c + Vector3(-1.0 + (k % 2) * 2.0, 0.35, hz + 3.6 + (k / 2) * 1.3)
 			_bale(bp, k * 0.3)
 
@@ -222,6 +245,19 @@ func _props() -> void:
 		kn.rotation_degrees = Vector3(-15, 90, 0)
 		EsyaModel.Kavrama.model_tak(kn, "shield_osm" if side == "O" else "shield_biz")
 	# Saman balyaları ve su fıçısı (halkanın solunda); oturup bekleyenler için
+	if Talim.acik():
+		Talim.sira(self, RING + Vector3(-RING_R - 1.6, 0, -0.5), 2.3)
+		Talim.yigin(self, RING + Vector3(-RING_R - 3.5, 0, -1.9), 1.15, 0.95, 0.85, 4)
+		Talim.demet(self, RING + Vector3(-RING_R - 2.7, 0.17, 0.1), RING + Vector3(-RING_R - 2.5, 0.17, 1.05), 0.17, 5)
+		Talim.demet(self, RING + Vector3(-RING_R - 3.05, 0.16, 0.0), RING + Vector3(-RING_R - 2.95, 0.16, 1.0), 0.16, 6)
+		Talim.demet(self, RING + Vector3(-RING_R - 2.9, 0.43, 0.05), RING + Vector3(-RING_R - 2.72, 0.43, 0.98), 0.16, 7)
+		Mutfak.su_ficisi(self, RING + Vector3(-RING_R - 1.4, 0, 2.2), 0.38, 0.95)
+		Mutfak.kova(self, RING + Vector3(-RING_R - 0.85, 0, 2.55), 0.15, 0.27, Color("2f3d36"))
+		# Hedefler okçuların tam karşısında ve onlara dönük (yan duruyorlardı); arkada ok tutan saman set
+		Talim.hedef(self, Vector3(-8.75, 0, -4.0), 1)
+		Talim.hedef(self, Vector3(-7.05, 0, -4.3), 2)
+		Talim.yigin(self, Vector3(-7.9, 0, -6.4), 2.5, 0.85, 1.15, 12)
+		return
 	for k in 3:
 		_bale(RING + Vector3(-RING_R - 1.6, 0.35 + (0.7 if k == 2 else 0.0), -1.0 + (k % 2) * 1.0 if k < 2 else -0.5), k * 0.4)
 	var bar := RING + Vector3(-RING_R - 1.4, 0, 2.2)
@@ -261,6 +297,17 @@ func make_kukla(look_side: String) -> Duelist:
 	kukla_root = Node3D.new()
 	kukla_root.name = "Kukla"
 	d.add_child(kukla_root)
+	if Talim.acik():
+		var sv := Node3D.new()
+		sv.name = "Sway"
+		kukla_root.add_child(sv)
+		Talim.kukla(sv, d)
+		_guard_bar = Node3D.new()
+		_guard_bar.position = Vector3(0, 1.4, 0.22)
+		sv.add_child(_guard_bar)
+		Talim.sopa(_guard_bar)
+		set_guard_visual(Duelist.DIR_TOP)
+		return d
 	# Ayak: çapraz tahta; kazık; gövde (çuval, iple bağlı); baş (çuval, kömürle yüz); kollar (çapraz sopa)
 	for r: float in [0.0, 90.0]:
 		Props.box(d, Vector3(0.9, 0.1, 0.12), Vector3(0, 0.05, 0), WOOD_D, Vector3(0, r, 0))
@@ -389,6 +436,11 @@ func add_sparring_pair(local: Vector3, looks: Array, blade: String) -> Array[Due
 ## Kılıcı tahta kılıca çevirir (talimde gerçek kılıç kullanılmaz)
 static func woodify(n: Node) -> void:
 	if n == null:
+		return
+	# ASCI 44: rakiplerin kılıcı da tahta talim kılıcı modeli (boyanan eski kılıcın üstüne çelik model geliyordu)
+	var egri := n.get_parent() != null and str(n.get_parent().get_meta("esya_tur", "sword")) != "spathion"
+	if n is Node3D and EsyaModel.k38_el(n as Node3D, "tahta_kilic_egri" if egri else "tahta_kilic_duz") != null:
+		n.set_meta("gderi_silah", "tahta")      # kavrama çelik modeli takmasın
 		return
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Color("9a7448")

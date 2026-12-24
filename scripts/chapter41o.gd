@@ -144,7 +144,7 @@ func _build() -> void:
 		var s := Person.new(AZAPS[(k + 3) % AZAPS.size()])
 		s.set_meta("no_talk", true)
 		add_child(s)
-		s.global_position = yard.at(TrainingYard.RING + Vector3(-TrainingYard.RING_R - 1.6, 0.7, -1.0 + k * 1.0))
+		s.global_position = yard.at(TrainingYard.RING + Vector3(-TrainingYard.RING_R - 1.6, 0.0 if TrainingYard.Talim.acik() else 0.7, -1.0 + k * 1.0))
 		s.face_toward(yard.at(TrainingYard.RING))
 		s.set_activity("sit")
 	# İskelenin üstünde kum torbası ve su kabıyla bekleyen iki azap
