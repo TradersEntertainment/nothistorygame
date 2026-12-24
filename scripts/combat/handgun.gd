@@ -693,7 +693,7 @@ static func blast_fx(world: Node3D, at: Vector3, fwd: Vector3, sound_db := -6.0)
 	lt.tween_property(l, "light_energy", 0.0, 0.15)
 	lt.tween_callback(l.queue_free)
 	# Duman namlunun önünde açılır, yükselip yana dağılır (gözün önünü bir an örter ama kapatmaz)
-	var puff := Vfx._sphere(0.08, Vfx._mat(Color(1, 1, 1, 1)), 10)
+	var puff := Vfx.puf(0.08)
 	Vfx._burst(world, at + fwd * 1.2, 30, puff, Vfx._grad([Color(0.92, 0.9, 0.86, 0.32), Color(0.8, 0.78, 0.74, 0.2), Color(0.8, 0.8, 0.78, 0.0)]),
 		2.2, Vector2(1.5, 5.0), 16.0, Vector3(0.4, 0.5, 0), Vector2(0.8, 2.4), fwd)
 

@@ -1671,17 +1671,7 @@ func _torches() -> void:
 
 ## Surun dibinde ve hendekte asılı toz ve barut dumanı: yavaş kıvrılan, alçak, kahverengi-gri bulutlar.
 func _dust_line() -> void:
-	var puff := SphereMesh.new()
-	puff.radius = 1.0
-	puff.height = 1.6
-	puff.radial_segments = 8
-	puff.rings = 4
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(1, 1, 1, 1)
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	puff.material = m
+	var puff := Vfx.puf(1.0)      # yumuşak topak (eskiden 8 dilimli yarı saydam küre)
 	var g := Gradient.new()
 	g.set_color(0, Color(0.42, 0.37, 0.31, 0.0))
 	g.add_point(0.25, Color(0.42, 0.37, 0.31, 0.22))

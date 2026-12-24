@@ -1697,10 +1697,16 @@ func _impact(e: Duelist, dir: Vector3, at: Vector3, third: bool, heavy := 1.0) -
 static func blood(parent: Node3D, pos: Vector3, dir: Vector3, size := 1.0) -> void:
 	if parent == null:
 		return
-	var drop := Vfx._sphere(0.04 * size, Vfx._mat(Color.WHITE), 6)
-	Vfx._burst(parent, pos, 18, drop, Vfx._grad([Color("9a141c"), Color("6a0c12"), Color(0.3, 0.02, 0.04, 0.0)]),
+	# Damla gerçek boyunda (≈1-3 cm) ve yuvarlak: 8 cm'lik altı dilimli küreler havada köşeli top gibi duruyordu
+	var drop := Vfx._sphere(0.012 * size, Vfx._mat(Color.WHITE), 10)
+	var dp := Vfx._burst(parent, pos, 40, drop, Vfx._grad([Color("9a141c"), Color("6a0c12"), Color(0.3, 0.02, 0.04, 0.0)]),
 		0.75, Vector2(1.6, 4.2) * size, 30.0, Vector3(0, -9.0, 0), Vector2(0.5, 1.3), (dir + Vector3(0, 0.45, 0)).normalized())
-	var mist := Vfx._sphere(0.13 * size, Vfx._mat(Color(1, 1, 1, 0.8)), 8)
+	var kc := Curve.new()                # damla düşerken incelir, havada asılı boncuk kalmaz
+	kc.add_point(Vector2(0.0, 1.0))
+	kc.add_point(Vector2(0.6, 0.8))
+	kc.add_point(Vector2(1.0, 0.0))
+	dp.scale_amount_curve = kc
+	var mist := Vfx.puf(0.12 * size, Color(1, 1, 1, 0.8))
 	Vfx._burst(parent, pos, 6, mist, Vfx._grad([Color(0.5, 0.05, 0.07, 0.7), Color(0.3, 0.02, 0.04, 0.0)]),
 		0.45, Vector2(0.4, 1.2) * size, 55.0, Vector3(0, -0.6, 0), Vector2(0.8, 1.7), dir)
 
