@@ -38,6 +38,7 @@ var sur: SurSet
 ## Kaza rotası: Blakherna'da yakalanan Osmanlı kâtibi, Grant'in esir tercümanı (Siege.captive)
 var _door_guards: Array = []      # kapıdaki iki asker: Kasım'ı onlar götürür
 var _captive := false
+const Lagim := preload("res://scripts/level/lagim_model.gd")      # ASCI 44: kazılmış tünel (10L ile aynı kit)
 const BOWLS := 4
 const FOUND_R := 2.6
 const TUN := Vector3(60.0, -30.0, 0.0)
@@ -166,13 +167,16 @@ func _build_tunnel() -> void:
 	for sx: float in [-1.2, 1.2]:
 		Props.set_pattern(Props.solid(self, Vector3(0.2, 2.4, TUN_LEN + 6.0), t + Vector3(sx, 1.1, -TUN_LEN * 0.5), Color.WHITE), Color("5a4430"), "plaster")
 	Props.solid(self, Vector3(2.6, 2.4, 0.3), t + Vector3(0, 1.1, 2.8), Color("3a2a1e"))
-	var z := 0.0
+	var kaz := Lagim.acik()
+	if kaz:
+		_kazilmis(t)
+	var z := 0.0 if not kaz else -TUN_LEN
 	while z > -TUN_LEN:
 		for sx: float in [-1.0, 1.0]:
 			Props.cyl(self, 0.08, 2.2, t + Vector3(sx, 1.1, z), Color("6a4a2c"), Vector3.ZERO, 5)
 		Props.box(self, Vector3(2.2, 0.16, 0.16), t + Vector3(0, 2.15, z), Color("6a4a2c"))
 		z -= 2.5
-	for i in 4:
+	for i in (0 if kaz else 4):
 		var cp := t + Vector3(-0.95 if i % 2 == 0 else 0.95, 1.2, -1.5 - i * 4.0)
 		Props.cyl(self, 0.03, 0.18, cp, Color("f4ecd0"), Vector3.ZERO, 5)
 		# Mum duvara çakılı küçük bir rafın üstünde (duvardan 15 cm açıkta havada duruyordu)
@@ -192,15 +196,26 @@ func _build_tunnel() -> void:
 	_face.position = t + Vector3(0, 0, -TUN_LEN - 0.2)
 	add_child(_face)
 	Props.set_pattern(Props.solid(_face, Vector3(2.4, 2.4, 0.4), Vector3(0, 1.1, 0), Color.WHITE), Color("5a4430"), "plaster")
+	if kaz:
+		(_face.get_child(0).get_child(0) as Node3D).visible = false
+		var y := Node3D.new()
+		y.scale = Vector3(0.90, 0.90, 1.0)
+		_face.add_child(y)
+		Lagim.yuz(y)
 	Props.interactable(_face, "face", Vector3(2.0, 2.0, 0.8), Vector3(0, 1.1, 0.5))
 	# Kazı yüzünün ardı: kısa Osmanlı lağımı (kapalı, karanlık), madenci
 	var ot := t + Vector3(0, 0, -TUN_LEN - 3.4)
+	var ot0 := get_child_count()
 	Props.solid(self, Vector3(2.4, 0.2, 6.0), ot + Vector3(0, -0.1, 0), Color("3a2a1e"))
 	Props.solid(self, Vector3(2.4, 0.2, 6.0), ot + Vector3(0, 2.3, 0), Color("22180f"))
 	for sx: float in [-1.1, 1.1]:
 		Props.solid(self, Vector3(0.2, 2.4, 6.0), ot + Vector3(sx, 1.1, 0), Color("3a2a1e"))
 	Props.solid(self, Vector3(2.4, 2.4, 0.2), ot + Vector3(0, 1.1, -3.0), Color("22180f"))
-	for bz: float in [-1.5, 0.5, 2.5]:
+	if kaz:
+		for n in range(ot0, get_child_count()):
+			for m in get_child(n).find_children("*", "MeshInstance3D", true, false):
+				(m as Node3D).visible = false
+	for bz: float in ([] if kaz else [-1.5, 0.5, 2.5]):
 		Props.box(self, Vector3(2.0, 0.14, 0.14), ot + Vector3(0, 2.1, bz), Color("5a3e26"))
 	# Kazı yüzünün ardı: Osmanlı lağımı ve madenci (duvar açılınca görünür)
 	# Sultan'ın lağımcısı (Novo Brdo'lu Sırp madenci): Balkan kalpağı, kırmızı-kahve kaftan, bıyıklı, sakalsız;
@@ -225,6 +240,38 @@ func _build_tunnel() -> void:
 	_jan_lamp.light_energy = 0.0
 	_jan_lamp.omni_range = 4.0
 	add_child(_jan_lamp)
+
+
+## Kazılmış tünel (lagim_model): bizim yaka z 2,7 → −16, ardında karanlık Osmanlı lağımı → −22,3. Katı kutular aynı, gizli
+func _kazilmis(t: Vector3) -> void:
+	for c in get_children():
+		if c is StaticBody3D and absf((c as Node3D).position.x - t.x) < 2.0 and absf((c as Node3D).position.y - t.y) < 4.0:
+			for m in c.find_children("*", "MeshInstance3D", true, false):
+				(m as Node3D).visible = false
+	var g := Node3D.new()
+	g.name = "Lagim21"
+	g.position = t
+	g.scale = Vector3(0.90, 0.90, 1.0)      # 2,2 m enli, 2,2 m yüksek tünel
+	add_child(g)
+	Lagim.kapak(g, 2.62, 1.0)
+	Lagim.govde(g, 2.70, 2.0, 1.27, 2.47)
+	Lagim.zemin(g, -1.42, 1.42, 2.8, 2.0)
+	for i in range(-1, 8):
+		Lagim.bolum(g, i, 2.0, INF, false)
+		Lagim.destek(g, -i * 2.0 - 1.0, i + 9)
+	Lagim.govde(g, -16.0, -22.3, 1.24, 2.47)
+	Lagim.zemin(g, -1.42, 1.42, -16.0, -22.4)
+	Lagim.kapak(g, -22.2, -1.0, 1.24)
+	for k in 3:
+		Lagim.destek(g, -17.4 - k * 2.0, 40 + k)
+	# giriş: yukarı çıkan merdiven
+	for x: float in [-0.30, 0.22]:
+		Lagim.kutuk(g, Vector3(x, 0.0, 2.10), Vector3(x + 0.01, 2.5, 2.50), 0.030, Color("8a6844"))
+	for k in 6:
+		Lagim.kutuk(g, Vector3(-0.33, 0.28 + k * 0.36, 2.10 + (0.28 + k * 0.36) * 0.16), Vector3(0.25, 0.29 + k * 0.36, 2.10 + (0.28 + k * 0.36) * 0.16), 0.018, Color("9a7850"))
+	for l in Lagim.isiklar(g):
+		(l as OmniLight3D).light_color = Color("ffbe80")
+		_tunnel_lights.append(l)
 
 
 # ================================================================ akış
@@ -572,17 +619,29 @@ func _tunnel_fight() -> void:
 ## kapıda iki Bizans askeri. Tolga masanın karşısında, Grant yanında.
 func _build_capture_room() -> void:
 	var c := CAP
+	var oda0 := get_child_count()
 	Props.solid(self, Vector3(7.0, 0.2, 7.0), c + Vector3(0, -0.1, 0), Color("4a3828"))
 	Props.solid(self, Vector3(7.0, 0.2, 7.0), c + Vector3(0, 2.7, 0), Color("2a1e14"))
 	for spec in [[Vector3(0.3, 2.8, 7.0), Vector3(-3.4, 1.3, 0)], [Vector3(0.3, 2.8, 7.0), Vector3(3.4, 1.3, 0)],
 			[Vector3(7.0, 2.8, 0.3), Vector3(0, 1.3, -3.4)], [Vector3(7.0, 2.8, 0.3), Vector3(0, 1.3, 3.4)]]:
 		Props.set_pattern(Props.solid(self, spec[0], c + spec[1], Color.WHITE), Color("5a4430"), "plaster")
-	for x: float in [-2.2, 0.0, 2.2]:
+	var kaz := Lagim.acik()
+	if kaz:
+		for n in range(oda0, get_child_count()):
+			for m in get_child(n).find_children("*", "MeshInstance3D", true, false):
+				(m as Node3D).visible = false
+		var od := Node3D.new()
+		od.position = c
+		add_child(od)
+		Lagim.oda_govde(od, 3.25, 3.25, 2.72)
+		_sorgu_esyasi(od)
+	for x: float in ([] if kaz else [-2.2, 0.0, 2.2]):
 		Props.box(self, Vector3(0.18, 0.18, 6.8), c + Vector3(x, 2.5, 0), Color("5a3e26"))
-	for p: Vector3 in [Vector3(-3.1, 0, -3.1), Vector3(3.1, 0, -3.1), Vector3(-3.1, 0, 3.1), Vector3(3.1, 0, 3.1)]:
+	for p: Vector3 in [] if kaz else [Vector3(-3.1, 0, -3.1), Vector3(3.1, 0, -3.1), Vector3(-3.1, 0, 3.1), Vector3(3.1, 0, 3.1)]:
 		Props.cyl(self, 0.1, 2.6, c + p + Vector3(0, 1.3, 0), Color("6a4a2c"), Vector3.ZERO, 6)
 	# Kapı (kuzey): kalas kapı, iki asker
-	Props.box(self, Vector3(1.2, 2.1, 0.12), c + Vector3(-1.8, 1.05, -3.22), Color("5a3e26"))
+	if not kaz:
+		Props.box(self, Vector3(1.2, 2.1, 0.12), c + Vector3(-1.8, 1.05, -3.22), Color("5a3e26"))
 	for i in 2:
 		var g := Person.new({"coat": Color("6a2a2a"), "pants": Color("3a3028"), "hat": "helm", "beard": i == 0, "mustache": true, "n": 2190 + i})
 		g.set_meta("no_talk", true)
@@ -591,24 +650,31 @@ func _build_capture_room() -> void:
 		g.equip("spear")
 		_door_guards.append(g)
 	# Masa: harita (surun krokisi), kandil, kalem
-	Props.solid(self, Vector3(1.6, 0.08, 0.9), c + Vector3(1.6, 0.78, 0.4), Color("6b4428"))
-	for sx: float in [-0.7, 0.7]:
+	var masa := Props.solid(self, Vector3(1.6, 0.08, 0.9), c + Vector3(1.6, 0.78, 0.4), Color("6b4428"))
+	if kaz:
+		(masa.get_child(0) as Node3D).visible = false
+	for sx: float in ([] if kaz else [-0.7, 0.7]):
 		for sz: float in [-0.35, 0.35]:
 			Props.box(self, Vector3(0.07, 0.76, 0.07), c + Vector3(1.6 + sx, 0.38, 0.4 + sz), Color("5a3a22"))
-	Props.box(self, Vector3(0.9, 0.01, 0.6), c + Vector3(1.5, 0.83, 0.4), Color("e8dcc0"))
-	Props.box(self, Vector3(0.7, 0.012, 0.05), c + Vector3(1.5, 0.84, 0.3), Color("5a3a2a"))      # sur çizgisi
+	if not kaz:
+		Props.box(self, Vector3(0.9, 0.01, 0.6), c + Vector3(1.5, 0.83, 0.4), Color("e8dcc0"))
+		Props.box(self, Vector3(0.7, 0.012, 0.05), c + Vector3(1.5, 0.84, 0.3), Color("5a3a2a"))      # sur çizgisi
 	var lamp := OmniLight3D.new()
 	lamp.position = c + Vector3(1.9, 1.3, 0.3)
 	lamp.light_color = Color("ffb060")
 	lamp.light_energy = 1.8
 	lamp.omni_range = 7.0
 	add_child(lamp)
-	var fl := Props.ball(self, 0.035, c + Vector3(1.9, 0.95, 0.3), Color("ffd070"), Vector3(1, 2, 1), 6, 3.0)
-	fl.material_override = Props.mat(Color("ffd070"), 4.0, false, "", false)
-	Props.ball(self, 0.08, c + Vector3(1.9, 0.87, 0.3), Color("a0603a"), Vector3(1.0, 0.55, 1.25), 8)
+	if not kaz:
+		var fl := Props.ball(self, 0.035, c + Vector3(1.9, 0.95, 0.3), Color("ffd070"), Vector3(1, 2, 1), 6, 3.0)
+		fl.material_override = Props.mat(Color("ffd070"), 4.0, false, "", false)
+		Props.ball(self, 0.08, c + Vector3(1.9, 0.87, 0.3), Color("a0603a"), Vector3(1.0, 0.55, 1.25), 8)
 	# Direk ve tabure; lağımcıbaşı direğe bağlı oturur (eller arkada)
 	Props.cyl(self, 0.11, 2.6, c + Vector3(-0.6, 1.3, -1.25), Color("5a3e26"), Vector3.ZERO, 8)
-	Props.solid(self, Vector3(0.45, 0.45, 0.45), c + Vector3(-0.6, 0.225, -0.95), Color("6b4428"))
+	var tab := Props.solid(self, Vector3(0.45, 0.45, 0.45), c + Vector3(-0.6, 0.225, -0.95), Color("6b4428"))
+	if kaz:      # kesilmiş kütük
+		(tab.get_child(0) as Node3D).visible = false
+		Lagim.kutuk(self, c + Vector3(-0.6, -0.02, -0.95), c + Vector3(-0.6, 0.45, -0.95), 0.215, Color("7a5636"))
 	kasim = Person.new({"coat": Color("4a5a3a"), "pants": Color("3a3028"), "hat": "turban", "beard": true, "mustache": true,
 		"hair": Color("2a1e14"), "skin": Color("c89070"), "n": 2195})
 	kasim.set_meta("spk", "SPK_KASIM")
@@ -616,9 +682,56 @@ func _build_capture_room() -> void:
 	add_child(kasim)
 	kasim.set_activity("sit")
 	for y: float in [0.82, 1.02]:          # oturan gövdenin karnı ve göğsü; halka önden görünür (gövdenin içinde kalıyordu)
+		if kaz:
+			_ropes.append(Lagim.dolama(self, c + Vector3(-0.6, y - 0.20, -1.09), 0.275 if y > 0.9 else 0.235, 0.29))
+			continue
 		var rope := Props.cyl(self, 0.3, 0.045, c + Vector3(-0.6, y, -1.0), Color("8a7450"), Vector3.ZERO, 12)
 		rope.scale = Vector3(0.95, 1.0, 1.0)
 		_ropes.append(rope)
+
+
+## Sorgu odasının eşyası: kalas kapı, tahta masa ve üstünde surun krokisi, kandiller, duvar dibinde kazma, küfe, fıçı
+func _sorgu_esyasi(o: Node3D) -> void:
+	var O := Lagim.Ofis.new()
+	var r := RandomNumberGenerator.new()
+	r.seed = 2300
+	var l: Array = []
+	for k in 6:      # kapı kalasları, iki kuşak, çerçeve
+		l.append([Vector3(0.185, 2.0, 0.045), Vector3(-2.27 + k * 0.19, 1.02, -3.02), Color("6d4e30").darkened(r.randf() * 0.25)])
+	for y: float in [0.45, 1.55]:
+		l.append([Vector3(1.08, 0.14, 0.04), Vector3(-1.80, y, -2.975), Color("5a4028")])
+	for k in 4:      # masa tablası
+		l.append([Vector3(1.66, 0.05, 0.225), Vector3(1.60, 0.795, 0.06 + k * 0.23), Color("7a5636").darkened(r.randf() * 0.2)])
+	Lagim.Mutfak.kalaslar(o, l)
+	for t: float in [-1.0, 1.0]:
+		Lagim.kutuk(o, Vector3(-1.80 + t * 0.66, -0.05, -3.02), Vector3(-1.80 + t * 0.66, 2.16, -3.02), 0.075, Color("735234"))
+		for z: float in [-1.0, 1.0]:      # çapraz sehpa ayakları
+			Lagim.kutuk(o, Vector3(1.60 + t * 0.62, 0.0, 0.40 + z * 0.40), Vector3(1.60 + t * 0.62, 0.77, 0.40 - z * 0.30), 0.032, Color("6d4e30"))
+	Lagim.kutuk(o, Vector3(-2.66, 2.20, -3.02), Vector3(-0.94, 2.22, -3.02), 0.085, Color("735234"))
+	for y: float in [0.45, 1.55]:
+		O.boru(Vector3(-2.40, y, -2.95), Vector3(-1.95, y, -2.95), 0.014, Color("3a3836"), "parlak", 7)
+	O.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-1.36, 1.02, -2.96)), [[0.040, 0.0], [0.052, 0.006], [0.040, 0.012]], Color("3a3836"), 14, "parlak")
+	# harita: kıvrık uçlu parşömen; sur çizgisi, kuleler, kırmızı lağım yolları
+	var H := Transform3D(Basis(Vector3.UP, 0.06), Vector3(1.48, 0.824, 0.40))
+	O.kutu(H, Vector3(0.88, 0.005, 0.56), 0.002, Color("dccfa6"))
+	for t: float in [-1.0, 1.0]:
+		O.boru(H * Vector3(t * 0.44, 0.012, -0.285), H * Vector3(t * 0.44, 0.012, 0.285), 0.014, Color("cfc096"), "mat", 10)
+	for t: float in [-0.10, -0.04]:
+		O.kutu(H * Transform3D(Basis(), Vector3(0, 0.004, t)), Vector3(0.74, 0.002, 0.008), 0.0008, Color("4a3324"))
+	for k in 9:
+		O.kutu(H * Transform3D(Basis(), Vector3(-0.34 + k * 0.085, 0.004, -0.10)), Vector3(0.026, 0.002, 0.030), 0.0008, Color("4a3324"))
+	for k in 5:
+		var x := -0.28 + k * 0.15 + r.randf_range(-0.03, 0.03)
+		O.boru(H * Vector3(x, 0.004, 0.22), H * Vector3(x + r.randf_range(-0.05, 0.05), 0.004, -0.06), 0.0022, Color("a02a1e"), "mat", 5)
+	O.torna(Transform3D(Basis(), Vector3(2.22, 0.82, 0.62)), [[0.0, 0.0], [0.030, 0.0], [0.034, 0.03], [0.018, 0.045], [0.018, 0.052], [0.0, 0.052]], Color("2c2a30"), 14, "parlak")
+	O.boru(Vector3(2.22, 0.86, 0.62), Vector3(2.28, 1.06, 0.58), 0.003, Color("e8e0cc"), "mat", 6)
+	O.kur(o)
+	Lagim.kandil(o, Vector3(1.90, 0.82, 0.30), 2.4, 0.0)
+	Lagim.kandil(o, Vector3(-3.0, 0.98, 0.9), 0.0, 1.0, 4.4)
+	Props.box(o, Vector3(0.34, 0.035, 0.26), Vector3(-3.05, 0.962, 0.9), Color("6d4e30"))
+	Lagim.Mutfak.fici(o, Vector3(2.55, 0, -2.2), 0.4, 0.86)
+	Lagim.Mutfak.toprak_kufe(o, Vector3(2.35, 0, 2.3), Vector3(0.50, 0.44, 0.50), 0.7, Color("866545"), 6)
+	Lagim.Mutfak.toprak_kufe(o, Vector3(-2.5, 0, 2.2), Vector3(0.52, 0.46, 0.52), 1.7, Color("866545"), 12)
 
 
 func _bind_kasim() -> void:
@@ -858,7 +971,7 @@ func _breakthrough() -> void:
 	# Çatlak yayılır
 	for k in 5:
 		var a := randf_range(-60.0, 60.0)
-		Props.box(_face, Vector3(0.03, randf_range(0.3, 0.7), 0.02), Vector3(0.2 + randf_range(-0.4, 0.4), 1.3 + randf_range(-0.4, 0.4), 0.21), Color("1a120c"), Vector3(0, 0, a))
+		Props.box(_face, Vector3(0.03, randf_range(0.3, 0.7), 0.02), Vector3(0.2 + randf_range(-0.4, 0.4), 1.3 + randf_range(-0.4, 0.4), 0.21 if not Lagim.acik() else 0.05), Color("1a120c"), Vector3(0, 0, a))
 	_tap(true)
 	await _w(0.4)
 	# Kazma ucu delip çıkar, geri çekilir
@@ -894,7 +1007,7 @@ func _breakthrough() -> void:
 	rng.seed = 2116
 	for k in 14:
 		var from := _face.global_position + Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(0.3, 2.0), 0.1)
-		var chunk := Props.box(self, Vector3(rng.randf_range(0.2, 0.45), rng.randf_range(0.15, 0.3), rng.randf_range(0.2, 0.4)), from, Color("5a4430").darkened(rng.randf_range(0.0, 0.3)))
+		var chunk := Lagim.topak(self, Vector3(rng.randf_range(0.2, 0.45), rng.randf_range(0.15, 0.3), rng.randf_range(0.2, 0.4)), from, rng.randf() * 0.25) if Lagim.acik() else Props.box(self, Vector3(rng.randf_range(0.2, 0.45), rng.randf_range(0.15, 0.3), rng.randf_range(0.2, 0.4)), from, Color("5a4430").darkened(rng.randf_range(0.0, 0.3)))
 		var to := Vector3(from.x * 0.7 + _face.global_position.x * 0.3, TUN.y + 0.1, _face.global_position.z + rng.randf_range(0.2, 1.6))
 		var ft := create_tween().set_parallel()
 		ft.tween_property(chunk, "global_position", to, _d(rng.randf_range(0.35, 0.6))).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
@@ -999,7 +1112,8 @@ func _seal_with_fire() -> void:
 	await _w(3.2)
 	# Direkler kömürleşir, çatırdar
 	var char_mat := Props.mat(Color("1e1612"), 0.0, false, "", false)
-	for n in get_children():
+	var l21 := get_node_or_null("Lagim21")
+	for n in get_children() + (l21.find_children("*", "MeshInstance3D", true, false) if l21 else []):
 		if n is MeshInstance3D and (n as MeshInstance3D).global_position.z < TUN.z - TUN_LEN + 5.0 and absf((n as MeshInstance3D).global_position.x - TUN.x) < 1.3 \
 				and (n as MeshInstance3D).global_position.y > TUN.y and (n as MeshInstance3D).global_position.y < TUN.y + 2.4 and (n as MeshInstance3D).mesh is CylinderMesh:
 			(n as MeshInstance3D).material_override = char_mat
@@ -1013,7 +1127,8 @@ func _seal_with_fire() -> void:
 	rng.seed = 2117
 	for k in 22:
 		var from := TUN + Vector3(rng.randf_range(-1.1, 1.1), 2.2, face_z + rng.randf_range(0.2, 4.5))
-		var chunk := Props.box(self, Vector3(rng.randf_range(0.4, 0.9), rng.randf_range(0.3, 0.6), rng.randf_range(0.4, 0.9)), from, Color("4a3828").darkened(rng.randf_range(0.0, 0.35)))
+		var chunk := Lagim.topak(self, Vector3(rng.randf_range(0.4, 0.9), rng.randf_range(0.3, 0.6), rng.randf_range(0.4, 0.9)), from, rng.randf_range(0.0, 0.35)) if Lagim.acik() \
+			else Props.box(self, Vector3(rng.randf_range(0.4, 0.9), rng.randf_range(0.3, 0.6), rng.randf_range(0.4, 0.9)), from, Color("4a3828").darkened(rng.randf_range(0.0, 0.35)))
 		var to := Vector3(from.x, TUN.y + rng.randf_range(0.2, 1.8) * (1.0 - (from.z - face_z) / 5.0), from.z)
 		var ct := create_tween().set_parallel()
 		ct.tween_property(chunk, "global_position", to, _d(rng.randf_range(0.3, 0.7))).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)

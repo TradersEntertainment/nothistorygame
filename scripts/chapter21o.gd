@@ -10,6 +10,7 @@ extends Node3D
 ##   10L'de toprağı dinleyip karşı lağımı duyan Tolga (ch10l_heard) sesi bu kez Dragan'dan önce duyar.
 ##   --autotest[=smoke|lose|ear]   (varsayılan: 21O.1)
 
+const Lagim := preload("res://scripts/level/lagim_model.gd")      # ASCI 44: kazılmış tünel (10L ile aynı kit)
 const SEG := 2.5
 const GOAL := 6
 const DIG_TIME := 1.4
@@ -34,6 +35,7 @@ var cam: TespitCam
 var _escape_t := 0.0
 var escaped := false
 var _lights: Array = []
+var _kaz: Node3D            # kazılmış tünelin görünen ağları (2,2 m enli)
 var _t := 0.0
 var raided := false
 var raid_won := true
@@ -96,21 +98,46 @@ func _build() -> void:
 	sun.light_energy = 3.0
 	sun.light_color = Color("fff0d0")
 	add_child(sun)
-	Props.box(self, Vector3(1.4, 4.0, 1.4), Vector3(0, 4.6, 2.5), Color("ffe8b0"), Vector3.ZERO, 0.8)
+	if Lagim.acik():
+		for c in get_children():
+			if c is StaticBody3D:
+				for m in c.find_children("*", "MeshInstance3D", true, false):
+					(m as Node3D).visible = false
+		Lagim.kuyu(self, 4.0, false, 0.89)
+		_kaz = Node3D.new()
+		_kaz.name = "Lagim21o"
+		_kaz.scale = Vector3(0.90, 0.90, 1.0)
+		add_child(_kaz)
+	else:
+		Props.box(self, Vector3(1.4, 4.0, 1.4), Vector3(0, 4.6, 2.5), Color("ffe8b0"), Vector3.ZERO, 0.8)
 	for i in GOAL + 3:
 		_segment(i)
 	face = Node3D.new()
 	add_child(face)
 	Props.set_pattern(Props.solid(face, Vector3(2.4, 2.4, 0.4), Vector3(0, 1.1, 0), Color.WHITE), Color("5a4430"), "plaster")
+	if _kaz:
+		(face.get_child(0).get_child(0) as Node3D).visible = false
+		var y := Node3D.new()
+		y.scale = Vector3(0.90, 0.90, 1.0)
+		face.add_child(y)
+		Lagim.yuz(y)
 	Props.interactable(face, "face", Vector3(2.0, 2.0, 0.8), Vector3(0, 1.1, 0.5))
 	_place_face()
 	# Destek direkleri yığını
-	for i in 4:
+	for i in (0 if _kaz else 4):
 		Props.cyl(self, 0.08, 2.2, Vector3(1.0, 0.3 + i * 0.17, 2.4 - i * 0.1), Color("6a4a2c"), Vector3(0, 0, 90), 5)
+	if _kaz:      # duvar boyunca istif (duvarın içinden geçiyordu)
+		for i in 6:
+			var k: int = [0, 0, 0, 1, 1, 2][i]
+			var x: float = [0.72, 0.89, 1.06, 0.80, 0.97, 0.88][i]
+			Lagim.kutuk(self, Vector3(x, 0.09 + k * 0.150, 1.35 + 0.05 * (i % 3)), Vector3(x + 0.01, 0.09 + k * 0.150, 3.10 + 0.07 * (i % 2)), 0.082, Color("7d5c3a").darkened(0.05 * (i % 4)))
 	Props.interactable(self, "supports", Vector3(1.2, 1.2, 1.2), Vector3(1.0, 0.6, 2.4))
 	# G26: giriş kuyusunda lağımcı eşyası (duvar diplerinde; oyuncunun ve Zağanos'un yeri açık)
 	GModel.koy(self, "lagim_kazma_kurek", Vector3(0.95, 0, 3.45), -90.0, {"uyum": "boy", "boy": 0.95, "kat": "ahsap"})
-	GModel.koy(self, "lagim_toprak_sepeti", Vector3(0.9, 0, 0.55), 20.0, {"uyum": "boy", "boy": 0.5, "kat": "bitki"})
+	if _kaz:
+		Lagim.Mutfak.toprak_kufe(self, Vector3(0.88, 0, 0.62), Vector3(0.48, 0.42, 0.48), 0.4, Color("866545"), 5)
+	else:
+		GModel.koy(self, "lagim_toprak_sepeti", Vector3(0.9, 0, 0.55), 20.0, {"uyum": "boy", "boy": 0.5, "kat": "bitki"})
 	GModel.koy(self, "lagim_su_kovasi", Vector3(-0.92, 0, 0.7), 60.0, {"uyum": "boy", "boy": 0.45, "kat": "ahsap"})
 	# G26b: turuncu şekilsiz toprak yığını modeli çıktı (DÜZELTME 14; "turuncu topak")
 	dragan = Person.new({"coat": Color("6a5a48"), "pants": Color("3a3028"), "hat": "none", "beard": true, "mustache": true,
@@ -147,7 +174,19 @@ func _segment(i: int) -> void:
 		Props.set_pattern(tb, Color("4a3828"), "rubble")
 		MekanDoku.giydir(tv.get_child(0) as MeshInstance3D, "ahsap_doseme", Color(0.55, 0.45, 0.36))
 	for sx: float in [-1.2, 1.2]:
-		Props.set_pattern(Props.solid(self, Vector3(0.2, 2.4, SEG), Vector3(sx, 1.1, z), Color.WHITE), Color("5a4430"), "rubble" if gm else "plaster")
+		var yd := Props.solid(self, Vector3(0.2, 2.4, SEG), Vector3(sx, 1.1, z), Color.WHITE)
+		Props.set_pattern(yd, Color("5a4430"), "rubble" if gm else "plaster")
+		if _kaz:
+			(yd.get_child(0) as Node3D).visible = false
+	if _kaz:
+		(tb.get_child(0) as Node3D).visible = false
+		(tv.get_child(0) as Node3D).visible = false
+		Lagim.bolum(_kaz, i, SEG, INF, false)
+		if i % 2 == 0 and i < GOAL:
+			_lights.append(Lagim.isiklar(_kaz).back())
+		if i == GOAL + 2:
+			Lagim.kapak(_kaz, -SEG * (i + 1) + 0.1, -1.0)
+		return
 	if i % 2 == 0 and i < GOAL:
 		var l := OmniLight3D.new()
 		l.position = Vector3(0.9, 1.3, z)
@@ -175,7 +214,12 @@ func _support(i: int) -> void:
 	var s := Node3D.new()
 	add_child(s)
 	# G26: ahşap destek çerçevesi modeli (iki dikme + başlık; tünelin enine)
-	if GModel.koy(s, "lagim_destek_cercevesi", Vector3(0, 0, z), 90.0, {"ayak": Vector2(2.3, 0.4), "boy": 2.25, "kat": "ahsap"}) == null:
+	if _kaz:
+		var d := Node3D.new()
+		d.scale = Vector3(0.90, 0.90, 1.0)
+		s.add_child(d)
+		Lagim.destek(d, minf(z, -1.05), i + 60)      # ilk kalaslar kuyunun duvarından çıkmasın
+	elif GModel.koy(s, "lagim_destek_cercevesi", Vector3(0, 0, z), 90.0, {"ayak": Vector2(2.3, 0.4), "boy": 2.25, "kat": "ahsap"}) == null:
 		for sx: float in [-1.0, 1.0]:
 			Props.cyl(s, 0.08, 2.2, Vector3(sx, 1.1, z), Color("6a4a2c"), Vector3.ZERO, 5)
 		Props.box(s, Vector3(2.2, 0.16, 0.16), Vector3(0, 2.15, z), Color("6a4a2c"))
@@ -315,8 +359,11 @@ func _raid() -> void:
 	Audio.sfx("cave_in", -6.0, 1.2)
 	Vfx.dust(self, hole, 1.0)
 	# Yan duvarda açıklık (kopan parça, koyu boşluk): karşı lağımcılar oradan girer
-	Props.box(self, Vector3(0.1, 1.5, 1.5), Vector3(-1.19, 1.0, fz + 2.2), Color("0e0a08"))
-	Props.box(self, Vector3(0.7, 0.35, 1.3), Vector3(-0.85, 0.18, fz + 2.2), Color("6a5a48"))
+	if _kaz:
+		Lagim.gedik(self, Vector3(-1.02, 1.0, fz + 2.2))
+	else:
+		Props.box(self, Vector3(0.1, 1.5, 1.5), Vector3(-1.19, 1.0, fz + 2.2), Color("0e0a08"))
+		Props.box(self, Vector3(0.7, 0.35, 1.3), Vector3(-0.85, 0.18, fz + 2.2), Color("6a5a48"))
 	Fx.trauma(0.4)
 	player.face(dragan.global_position + Vector3(0, 1.5, 0))     # bağıran Dragan kadrajda (arkada kalıyordu)
 	await hud.say("SPK_MINER", "D21O_D_RAID")

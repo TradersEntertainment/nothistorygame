@@ -39,6 +39,7 @@ func kur(ebeveyn: Node3D) -> void:
 	for tur: String in _st:
 		var mi := MeshInstance3D.new()
 		mi.name = "Ofis_" + tur
+		mi.set_meta("birlesik", true)      # birleşik ağ: görüş denetimi üçgenlerine bakar
 		mi.mesh = (_st[tur] as SurfaceTool).commit()
 		mi.material_override = malzeme(tur)
 		if tur in ["cam", "golge"]:

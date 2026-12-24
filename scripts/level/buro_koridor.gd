@@ -471,6 +471,7 @@ static func dosyalar(b: Node3D, liste: Array) -> void:
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.name = "Dosyalar"
+	mi.set_meta("birlesik", true)
 	mi.mesh = st.commit()
 	mi.material_override = Ofis.malzeme("mat")
 	b.add_child(mi)

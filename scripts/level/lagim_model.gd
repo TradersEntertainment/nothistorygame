@@ -14,6 +14,7 @@ uniform vec3 koyu : source_color = vec3(0.31, 0.225, 0.155);
 uniform vec3 acik : source_color = vec3(0.67, 0.54, 0.385);
 uniform vec3 kizil : source_color = vec3(0.70, 0.56, 0.43);
 uniform float guc = 1.0;
+uniform vec4 gedik = vec4(0.0);      // yan duvarda açılan delik: x yanı (±1), y, z, 1 = açık
 varying vec3 dp; varying vec3 dn;
 void vertex() { dp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; dn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; }
 void fragment() {
@@ -22,6 +23,7 @@ void fragment() {
 	vec2 ux = vec2(dp.z, -dp.y) * 0.5, uy = dp.xz * 0.5 + 0.37, uz = vec2(dp.x, -dp.y) * 0.5 + 0.71;
 	vec3 t = texture(doku, ux).rgb * w.x + texture(doku, uy).rgb * w.y + texture(doku, uz).rgb * w.z;
 	vec2 b = texture(doku, dp.zx * 0.11 + dp.y * 0.07).rg;
+	if (gedik.w > 0.5 && dp.x * gedik.x > 0.6 && length(vec2((dp.y - gedik.y) / 0.80, (dp.z - gedik.z) / 0.74)) < 0.90 + (t.r - 0.5) * 0.9) discard;
 	vec3 nx = texture(nrm, ux).xyz * 2.0 - 1.0, ny = texture(nrm, uy).xyz * 2.0 - 1.0, nz = texture(nrm, uz).xyz * 2.0 - 1.0;
 	// doku yönleri: x yüzü (z, -y), y yüzü (x, z), z yüzü (x, -y); yeşil kanal yukarı
 	vec3 e = vec3(0.0, nx.y, nx.x) * w.x + vec3(ny.x, 0.0, -ny.y) * w.y + vec3(nz.x, nz.y, 0.0) * w.z;
@@ -103,6 +105,7 @@ static func _ag(parent: Node3D, nu: int, nv: int, yer: Callable, renk: Callable,
 	mi.mesh = st.commit()
 	mi.material_override = mat()
 	mi.set_meta("no_walk", true)
+	mi.set_meta("birlesik", true)      # içi boş kabuk: görüş denetimi kutusuna değil üçgenlerine bakar
 	parent.add_child(mi)
 	return mi
 
@@ -262,7 +265,7 @@ static func _kaydet(kok: Node3D) -> void:
 
 
 ## Bir tünel bölümü: z0'dan SEG boyunca; tek sayılı bölümlerde oyukta kandil
-static func bolum(tunel: Node3D, i: int, seg: float, z1 := INF) -> void:
+static func bolum(tunel: Node3D, i: int, seg: float, z1 := INF, titrek := true) -> void:
 	var z0 := -i * seg
 	var zs := z0 - seg if z1 == INF else z1
 	var yan := -1.0 if i % 4 < 2 else 1.0
@@ -284,7 +287,94 @@ static func bolum(tunel: Node3D, i: int, seg: float, z1 := INF) -> void:
 		var s := -1.0 if r.randf() < 0.5 else 1.0
 		y.append([Vector3(s * r.randf_range(0.72, 1.12), 0.03, lerpf(z0, zs, r.randf())), 0.03 + 0.11 * pow(r.randf(), 2.5), false])
 	Moloz.serp(tunel, y, r, "LagimTas")
-	_kaydet(tunel)
+	if titrek:
+		_kaydet(tunel)
+
+
+## Tünelin kör ucu: at nalı kesitte dalgalı toprak. yon: +1 yüzü −z'ye (girişin ardı), −1 yüzü +z'ye (dip)
+static func kapak(parent: Node3D, z: float, yon: float, en := 1.27, h := 2.47) -> void:
+	var yer := func(u: float, v: float) -> Vector3:
+		var q := _kesit(clampf(u, 0.0, 1.0), en + 0.26, h + 0.20)
+		return Vector3(q.x * v, q.y * v, z + _g(Vector3(q.x * v, q.y * v, z), 1.5) * 0.12 + _g(Vector3(q.x * v, q.y * v, z + 8.0), 4.0) * 0.04 + yon * 0.04)
+	_ag(parent, 40, 12, yer, func(p: Vector3, _u: float, v: float) -> Color: return Color(lerpf(0.42, 1.0, smoothstep(0.0, 0.5, p.y)) * lerpf(1.0, 0.6, smoothstep(0.75, 1.0, v)), 0.0, 0.4), "LagimKapak", Callable(), yon < 0.0)
+
+
+## Kopan toprak parçası (yıkılan yüz, çöken tavan): kırık köşeli, toprak renkli
+static func topak(parent: Node3D, boy: Vector3, p: Vector3, koyu := 0.0) -> MeshInstance3D:
+	var ag := Moloz.taslar()
+	var m := MeshInstance3D.new()
+	m.mesh = ag[randi() % ag.size()]
+	m.material_override = mat_topak(koyu)
+	m.scale = boy
+	parent.add_child(m)
+	m.global_position = p
+	return m
+
+
+static func mat_topak(koyu: float) -> StandardMaterial3D:
+	var mm := StandardMaterial3D.new()
+	mm.albedo_color = Color("86694a").darkened(koyu)
+	mm.uv1_triplanar = true
+	mm.uv1_scale = Vector3.ONE * 0.7
+	mm.normal_enabled = true
+	mm.normal_texture = load("res://assets/art/desen/lagim_n.webp")
+	mm.roughness = 1.0
+	return mm
+
+
+## Gövdeyi direğe bağlayan halat: üç dolam, önde düğüm. c halkanın ortası, rx/rz yarı eksenleri
+static func dolama(parent: Node3D, c: Vector3, rx: float, rz: float, dolam := 3) -> Node3D:
+	var n := Node3D.new()
+	n.position = c
+	parent.add_child(n)
+	var o := Ofis.new()
+	var renk := Color("a88f60")
+	for t in dolam:
+		for i in 28:
+			var a0 := TAU * i / 28.0
+			var a1 := TAU * (i + 1) / 28.0
+			var y0 := (t + i / 28.0) * 0.026 + 0.012 * sin(a0 * 2.0 + t)
+			var y1 := (t + (i + 1) / 28.0) * 0.026 + 0.012 * sin(a1 * 2.0 + t)
+			o.boru(Vector3(sin(a0) * rx, y0, cos(a0) * rz), Vector3(sin(a1) * rx, y1, cos(a1) * rz), 0.0125, renk.darkened(0.12 * (i % 2)), "mat", 7)
+	o.boru(Vector3(0.03, -0.01, rz + 0.006), Vector3(-0.03, 0.09, rz + 0.012), 0.016, renk, "mat", 7)
+	o.boru(Vector3(-0.02, 0.0, rz + 0.012), Vector3(-0.05, -0.13, rz + 0.010), 0.010, renk, "mat", 6)
+	o.kur(n)
+	return n
+
+
+## Bölümün ışıkları: çağıran kendi titretir (21, 21o)
+static func isiklar(kok: Node) -> Array:
+	return kok.find_children("KandilIsik*", "OmniLight3D", true, false)
+
+
+## Yan duvarda çökmüş gedik (baskın): kırık ağızlı koyu oyuk, dökülen toprak. yan: −1 sol
+static func gedik(parent: Node3D, p: Vector3, yan := -1.0) -> void:
+	var yer := func(u: float, v: float) -> Vector3:
+		var a := u * TAU
+		var k := 1.0 + _g(Vector3(cos(a) * 2.0, sin(a) * 2.0, 5.0), 1.4) * 0.35
+		var de := v * v
+		k *= 1.22
+		return p + Vector3(yan * (de * 0.85 + 0.06), sin(a) * 0.82 * k * (1.0 - 0.42 * v), cos(a) * 0.76 * k * (1.0 - 0.42 * v))
+	_ag(parent, 34, 8, yer, func(_p: Vector3, _u: float, v: float) -> Color: return Color(lerpf(0.75, 0.05, smoothstep(0.0, 0.7, v)), 0.0, 0.4), "Gedik").material_override = _iki_yuz()
+	var dip := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1.3, 1.3)
+	dip.mesh = q
+	dip.position = p + Vector3(yan * 0.88, 0, 0)
+	dip.rotation.y = -yan * PI * 0.5
+	var km := StandardMaterial3D.new()
+	km.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	km.albedo_color = Color("060403")
+	dip.material_override = km
+	parent.add_child(dip)
+	mat().set_shader_parameter("gedik", Vector4(yan, p.y, p.z, 1.0))
+	Moloz.dolgu(parent, Vector3(p.x - yan * 0.30, p.y - 1.0, p.z), 0.62, 0.34, Color("866545"), 30, 21)
+	var r := RandomNumberGenerator.new()
+	r.seed = 303
+	var y: Array = []
+	for k in 26:
+		y.append([Vector3(p.x - yan * (0.10 + 0.95 * pow(r.randf(), 1.5)), p.y - 0.97, p.z + r.randf_range(-1.0, 1.0)), 0.04 + 0.14 * pow(r.randf(), 2.0), false])
+	Moloz.serp(parent, y, r, "GedikTas")
 
 
 ## Kazı yüzü: oyuk, kazma yenikli toprak; dibinde yığın, küfe ve kürek. Düğümün z = +0,2'si yüzün önü
@@ -351,13 +441,16 @@ static func kesek(parent: Node3D, p: Vector3, adet := 9) -> void:
 
 # ---------------------------------------------------------------- kuyu
 
-static func kuyu(s: Node3D) -> void:
+## uz: kuyunun z boyu (ağız z 0); kufe_z: halattaki küfenin yeri (INF: orta)
+static func kuyu(s: Node3D, uz := 3.0, kufe := true, agiz_k := 1.0) -> void:
+	mat().set_shader_parameter("gedik", Vector4.ZERO)      # ortak malzeme: önceki bölümün deliği kalmasın
+	var ek := uz - 3.0
 	# toprak kuyu: dört yan, yukarı doğru daralmadan; önü (z 0) tünelin ağzı
 	var yer := func(u: float, v: float) -> Vector3:
 		var a := u * TAU + PI * 0.25
 		var c := Vector2(cos(a), sin(a))
 		var k := 1.0 / pow(pow(absf(c.x), 6.0) + pow(absf(c.y), 6.0), 1.0 / 6.0)
-		var p := Vector3(c.x * k * 1.27, v * 6.4 - 0.05, 1.46 + c.y * k * 1.48)
+		var p := Vector3(c.x * k * 1.27, v * 6.4 - 0.05, 1.46 + ek * 0.5 + c.y * k * (1.48 + ek * 0.5))
 		var d := Vector3(c.x, 0, c.y)
 		return p + d * (_g(p) * 0.11 + _g(p + Vector3(7, 3, 1), 3.4) * 0.035 + 0.02)
 	var renk := func(p: Vector3, _u: float, _v: float) -> Color:
@@ -366,14 +459,14 @@ static func kuyu(s: Node3D) -> void:
 		var p: Vector3 = yer.call(u, v)
 		return p.z < 0.14 and p.y < 2.35 - 0.32 * pow(absf(p.x) / 1.2, 4.0) and absf(p.x) < 1.15
 	_ag(s, 88, 58, yer, renk, "KuyuDuvar", delik, true)
-	zemin(s, -1.45, 1.45, 3.0, 0.0)
+	zemin(s, -1.45, 1.45, uz, 0.0)
 	var agiz := func(u: float, v: float) -> Vector3:      # tünel ağzının çevresi
-		var q := _kesit(clampf(u, 0.0, 1.0), 1.19, 2.36).lerp(_kesit(clampf(u, 0.0, 1.0), 1.60, 2.95), v)
+		var q := _kesit(clampf(u, 0.0, 1.0), 1.19 * agiz_k, 2.36 * agiz_k).lerp(_kesit(clampf(u, 0.0, 1.0), 1.60, 2.95), v)
 		return Vector3(q.x, q.y, 0.03 + 0.05 * v + _g(Vector3(q.x, q.y, 22.0), 2.0) * 0.06)
 	_ag(s, 40, 5, agiz, func(p: Vector3, _u: float, _v: float) -> Color: return Color(lerpf(0.45, 0.9, smoothstep(0.0, 0.5, p.y)), 0.0, 0.3), "KuyuAgiz").material_override = _iki_yuz()
 	# ahşap kasa: köşe dikmeleri, metrede bir çember, arkada kaplama tahtaları
 	for x: float in [-1.10, 1.10]:
-		for z: float in [0.16, 2.72]:
+		for z: float in [0.16, uz - 0.28]:
 			kutuk(s, Vector3(x, -0.05, z), Vector3(x, 6.3, z), 0.075, Color("6d4e30"))
 	var l: Array = []
 	var r := RandomNumberGenerator.new()
@@ -381,31 +474,43 @@ static func kuyu(s: Node3D) -> void:
 	for k in 5:
 		var y := 2.62 + k * 0.92 if k > 0 else 2.50
 		for x: float in [-1.12, 1.12]:
-			l.append([Vector3(0.09, 0.15, 2.72), Vector3(x, y, 1.45), Color("7a5a38").darkened(r.randf() * 0.25)])
-		for z: float in [0.12, 2.78]:
+			l.append([Vector3(0.09, 0.15, uz - 0.28), Vector3(x, y, 1.45 + ek * 0.5), Color("7a5a38").darkened(r.randf() * 0.25)])
+		for z: float in [0.12, uz - 0.22]:
 			l.append([Vector3(2.36, 0.15, 0.09), Vector3(0, y + 0.02, z), Color("7a5a38").darkened(r.randf() * 0.25)])
 	for k in 12:
-		l.append([Vector3(0.17 + r.randf() * 0.03, 2.45 + r.randf() * 0.5, 0.028), Vector3(-1.02 + k * 0.186, 1.22, 2.84), Color("6d5236").darkened(r.randf() * 0.35), Vector3(0, 0, r.randf_range(-1, 1))])
+		l.append([Vector3(0.17 + r.randf() * 0.03, 2.45 + r.randf() * 0.5, 0.028), Vector3(-1.02 + k * 0.186, 1.22, uz - 0.16), Color("6d5236").darkened(r.randf() * 0.35), Vector3(0, 0, r.randf_range(-1, 1))])
 	Mutfak.kalaslar(s, l)
 	# merdiven (arka duvarda), halat ve toprak küfesi, yukarıda çıkrık kütüğü
 	for x: float in [-0.92, -0.46]:
-		kutuk(s, Vector3(x, 0.0, 2.52), Vector3(x + 0.02, 6.3, 2.70), 0.030, Color("8a6844"))
+		kutuk(s, Vector3(x, 0.0, uz - 0.48), Vector3(x + 0.02, 6.3, uz - 0.30), 0.030, Color("8a6844"))
 	for k in 18:
 		var y := 0.30 + k * 0.34
-		kutuk(s, Vector3(-0.95, y, 2.52 + 0.0286 * y), Vector3(-0.42, y + 0.01, 2.52 + 0.0286 * y), 0.017, Color("9a7850"))
-	kutuk(s, Vector3(-1.25, 6.05, 1.75), Vector3(1.25, 6.05, 1.75), 0.09, Color("6d4e30"))
+		kutuk(s, Vector3(-0.95, y, uz - 0.48 + 0.0286 * y), Vector3(-0.42, y + 0.01, uz - 0.48 + 0.0286 * y), 0.017, Color("9a7850"))
+	kutuk(s, Vector3(-1.25, 6.05, 1.75 + ek * 0.5), Vector3(1.25, 6.05, 1.75 + ek * 0.5), 0.09, Color("6d4e30"))
 	var o := Ofis.new()
-	o.boru(Vector3(0.62, 6.05, 1.75), Vector3(0.62, 0.98, 1.95), 0.013, Color("b09a6c"), "mat", 7)
+	if not kufe:      # boş halat yukarıda sallanır
+		o.boru(Vector3(0.62, 6.05, 1.75 + ek * 0.5), Vector3(0.64, 2.9, 1.80 + ek * 0.5), 0.013, Color("b09a6c"), "mat", 7)
+		o.kur(s)
+	else:
+		_kufe_halat(s, o, ek)
+	_gun(s, ek)
+
+
+static func _kufe_halat(s: Node3D, o: Ofis, ek: float) -> void:
+	o.boru(Vector3(0.62, 6.05, 1.75 + ek * 0.5), Vector3(0.62, 0.98, 1.95 + ek * 0.5), 0.013, Color("b09a6c"), "mat", 7)
 	for t: float in [-1.0, 1.0]:
-		o.boru(Vector3(0.62, 0.98, 1.95), Vector3(0.62 + t * 0.20, 0.42, 1.95), 0.010, Color("b09a6c"), "mat", 6)
+		o.boru(Vector3(0.62, 0.98, 1.95 + ek * 0.5), Vector3(0.62 + t * 0.20, 0.42, 1.95 + ek * 0.5), 0.010, Color("b09a6c"), "mat", 6)
 	o.kur(s)
-	Mutfak.toprak_kufe(s, Vector3(0.62, 0.03, 1.95), Vector3(0.52, 0.44, 0.52), 0.3, Color("866545"), 9)
+	Mutfak.toprak_kufe(s, Vector3(0.62, 0.03, 1.95 + ek * 0.5), Vector3(0.52, 0.44, 0.52), 0.3, Color("866545"), 9)
+
+
+static func _gun(s: Node3D, ek: float) -> void:
 	# gökyüzü: kuyunun ağzı; ışık huzmesi ve toz
 	var g := MeshInstance3D.new()
 	var qm := QuadMesh.new()
-	qm.size = Vector2(3.2, 3.4)
+	qm.size = Vector2(3.2, 3.4 + ek)
 	g.mesh = qm
-	g.position = Vector3(0, 6.45, 1.46)
+	g.position = Vector3(0, 6.45, 1.46 + ek * 0.5)
 	g.rotation.x = PI * 0.5
 	var gm := StandardMaterial3D.new()
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -413,12 +518,12 @@ static func kuyu(s: Node3D) -> void:
 	gm.disable_fog = true
 	g.material_override = gm
 	s.add_child(g)
-	_huzme(s, Vector3(0.05, 6.3, 1.40), 0.55, 1.25, 6.2, Color(1.0, 0.86, 0.62, 0.16))
-	_huzme(s, Vector3(0.15, 6.3, 1.30), 0.28, 0.70, 6.2, Color(1.0, 0.90, 0.70, 0.14))
+	_huzme(s, Vector3(0.05, 6.3, 1.40 + ek * 0.5), 0.55, 1.25, 6.2, Color(1.0, 0.86, 0.62, 0.16))
+	_huzme(s, Vector3(0.15, 6.3, 1.30 + ek * 0.5), 0.28, 0.70, 6.2, Color(1.0, 0.90, 0.70, 0.14))
 	var tz := Vfx.motes(s, Vector3(0.9, 2.4, 1.0), 70, Color(1.0, 0.9, 0.7, 0.55))
-	tz.position = Vector3(0, 2.3, 1.4)
+	tz.position = Vector3(0, 2.3, 1.4 + ek * 0.5)
 	var gi := OmniLight3D.new()      # göğün yumuşak payı: kuyunun üst duvarları
-	gi.position = Vector3(0, 4.9, 1.45)
+	gi.position = Vector3(0, 4.9, 1.45 + ek * 0.5)
 	gi.light_color = Color("cfe0f2")
 	gi.light_energy = 1.5
 	gi.omni_range = 4.6
@@ -627,6 +732,32 @@ static func _iki_yuz() -> ShaderMaterial:
 	m.set_shader_parameter("doku", load(DOKU))
 	m.set_shader_parameter("nrm", load("res://assets/art/desen/lagim_n.webp"))
 	return m
+
+
+## Direkli toprak oda (21: sorgu odası): merkez (0,0,0), yarı en EN (x), yarı derinlik ZY (z). Direkler ve kirişler çağıranın yerinde
+static func oda_govde(k: Node3D, EN: float, ZY: float, H: float) -> void:
+	govde(k, ZY + 0.25, -ZY - 0.25, EN + 0.06, H)
+	kapak(k, ZY, 1.0, EN, H)
+	kapak(k, -ZY, -1.0, EN, H)
+	zemin(k, -EN - 0.15, EN + 0.15, ZY + 0.1, -ZY - 0.1, EN)
+	for z: float in [-ZY * 0.55, ZY * 0.55]:
+		for t: float in [-1.0, 1.0]:
+			kutuk(k, Vector3(t * (EN - 0.32), -0.05, z), Vector3(t * (EN - 0.36), H - 0.30, z), 0.10, Color("7d5c3a").darkened(0.06 * (t + 1.0)))
+			kutuk(k, Vector3(t * (EN - 0.36), H - 0.90, z), Vector3(t * (EN - 0.95), H - 0.26, z), 0.052, Color("6d4e30"))
+		kutuk(k, Vector3(-EN + 0.08, H - 0.18, z), Vector3(EN - 0.08, H - 0.17, z + 0.03), 0.115, Color("735234"))
+	var r := RandomNumberGenerator.new()
+	r.seed = 523
+	var l: Array = []
+	var n := int((EN * 2.0 - 1.4) / 0.42)
+	for q in n:
+		var x := -EN + 0.90 + q * 0.42
+		l.append([Vector3(0.25 + r.randf() * 0.08, 0.038, ZY * 1.55 + r.randf() * 0.6), Vector3(x, H - 0.045 - 0.05 * pow(x / EN, 4.0), r.randf_range(-0.15, 0.15)), Color("7a5a38").darkened(r.randf() * 0.3), Vector3(0, r.randf_range(-1.6, 1.6), 0)])
+	Mutfak.kalaslar(k, l)
+	var y: Array = []
+	for q in 60:
+		var a := r.randf() * TAU
+		y.append([Vector3(cos(a) * (EN - 0.25 - 0.5 * r.randf()), 0.03, sin(a) * (ZY - 0.2 - 0.5 * r.randf())), 0.03 + 0.12 * pow(r.randf(), 2.4), r.randf() < 0.1])
+	Moloz.serp(k, y, r, "OdaTas")
 
 
 ## Sulh sofrası: buruşuk bez, yarılmış ekmek, peynir, zeytin, testi, ortada mum
