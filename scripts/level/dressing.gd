@@ -13,12 +13,15 @@ extends RefCounted
 ## açık meydanları bulur, stile göre (byz, galata, camp) kümeler yerleştirir, yürüyen halk ekler.
 
 const CHUNK := 24.0
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 var chunk := CHUNK         # uzak manzarada (sur uzantısı, ordugâh ateşleri) büyük parçalar: az çizim çağrısı
 
 var rng := RandomNumberGenerator.new()
 var _frame := Transform3D.IDENTITY
 var _chunks := {}          # "x|z|glow" -> {v, n, c}
 var _shapes: Array = []    # [Transform3D, Vector3 boyut]
+var _yalaklar: Array = []  # ASCI 44: hayvan yalakları (Mutfak.yalak)
+var _yalaklar2: Array = [] # [dönüşüm, boyut]: at bağının oyma kütüğü
 var _nodes: Array = []     # hazır modeller (Kit): [tür, Transform3D, veri] — build()'de sahneye eklenir
 static var _prims := {}    # ilkel ağ örgüleri (üçgen listesi): anahtar -> [köşeler, normaller]
 static var _mat: StandardMaterial3D
@@ -173,6 +176,10 @@ func build(parent: Node3D) -> Node3D:
 			cs.shape = bs
 			cs.transform = s[0]
 			body.add_child(cs)
+	for y: Transform3D in _yalaklar:
+		Mutfak.yalak(root, y, not kagni)
+	for y: Array in _yalaklar2:
+		Mutfak.yalak(root, y[0], false, y[1])
 	var props: Array = []
 	var crowd: Array = []
 	for n in _nodes:
@@ -469,8 +476,11 @@ func well(p: Vector3) -> void:
 
 func trough(p: Vector3) -> void:
 	var s := _pick(STONE)
-	box(Vector3(1.8, 0.5, 0.6), p + Vector3(0, 0.25, 0.3), s)
-	box(Vector3(1.6, 0.02, 0.44), p + Vector3(0, 0.46, 0.3), Color("4a7a9a"))
+	if Mutfak.acik():
+		_yalaklar.append(_frame * Transform3D(Basis(), p + Vector3(0, 0, 0.3)))      # ASCI 44: oyma kütük / taş tekne
+	else:
+		box(Vector3(1.8, 0.5, 0.6), p + Vector3(0, 0.25, 0.3), s)
+		box(Vector3(1.6, 0.02, 0.44), p + Vector3(0, 0.46, 0.3), Color("4a7a9a"))
 	solid(Vector3(1.8, 0.5, 0.6), p + Vector3(0, 0.25, 0.3))
 
 
@@ -695,8 +705,11 @@ func picket(p: Vector3) -> void:
 	var cols := [Color("6a4028"), Color("3a2a1e"), Color("c8b8a0"), Color("8a5a38"), Color("2a2622")]
 	for k in n:
 		horse(p + Vector3(x0 + 0.4 + k * 1.1 + 0.15, 0, -0.2), cols[rng.randi() % cols.size()])
-	box(Vector3(span * 0.7, 0.3, 0.4), p + Vector3(0, 0.15, 1.75), Color("6b4a2e"))
-	box(Vector3(span * 0.66, 0.02, 0.32), p + Vector3(0, 0.29, 1.75), Color("4a6a78"))
+	if Mutfak.acik():
+		_yalaklar2.append([_frame * Transform3D(Basis(), p + Vector3(0, 0, 1.75)), Vector3(span * 0.7, 0.38, 0.44)])
+	else:
+		box(Vector3(span * 0.7, 0.3, 0.4), p + Vector3(0, 0.15, 1.75), Color("6b4a2e"))
+		box(Vector3(span * 0.66, 0.02, 0.32), p + Vector3(0, 0.29, 1.75), Color("4a6a78"))
 	ball(0.35, p + Vector3(x0 - 0.5, 0.1, 1.6), Color("a89050"), Vector3(1.2, 0.35, 1.0), 6)
 	solid(Vector3(span + 0.4, 1.3, 0.5), p + Vector3(0, 0.65, 1.75))
 

@@ -554,3 +554,334 @@ static func heveng(b: Boya, parent: Node3D, ust: Vector3, boy := 0.75) -> void:
 	for i in n:
 		var a := i * 2.4
 		sogan(b, ust + Vector3(cos(a) * 0.045, -0.14 - i * (boy - 0.12) / n, sin(a) * 0.045), a, 0.85, Vector3(0.5 * sin(a), 0, -0.5 * cos(a)))
+
+
+# ---------------------------------------------------------------- pazar
+
+static func elma(b: Boya, p: Vector3, yaw := 0.0, k := 1.0, tur := 0) -> void:
+	var r: Array = [[Color("7e1f18"), Color("b98a3a")], [Color("c39a2e"), Color("8f9a3c")], [Color("7a2a20"), Color("a8542c")]][tur]      # elma, ayva, nar
+	var pr: Array = [Vector2(0.0, 0.006), Vector2(0.018, 0.0), Vector2(0.034, 0.012), Vector2(0.041, 0.034), Vector2(0.038, 0.055), Vector2(0.024, 0.068), Vector2(0.008, 0.062), Vector2(0.003, 0.063), Vector2(0.003, 0.082), Vector2(0.0, 0.083)]
+	if tur == 1:
+		pr = [Vector2(0.0, 0.004), Vector2(0.022, 0.0), Vector2(0.043, 0.018), Vector2(0.046, 0.04), Vector2(0.034, 0.066), Vector2(0.016, 0.084), Vector2(0.01, 0.092), Vector2(0.003, 0.09), Vector2(0.003, 0.1), Vector2(0.0, 0.101)]
+	elif tur == 2:
+		pr = [Vector2(0.0, 0.002), Vector2(0.026, 0.0), Vector2(0.047, 0.022), Vector2(0.049, 0.048), Vector2(0.034, 0.074), Vector2(0.012, 0.084), Vector2(0.01, 0.09), Vector2(0.018, 0.106), Vector2(0.006, 0.094), Vector2(0.0, 0.092)]
+	b.torna(_xf(p, yaw, k, Vector3(0.35 * sin(yaw * 3.0), 0, 0.35 * cos(yaw * 5.0))), pr, func(t: float, a: float, g: float) -> Color:
+		return (r[0] as Color).lerp(r[1], clampf(0.35 + 0.45 * cos(a) + g * 0.9, 0.0, 1.0)).darkened(0.3 * smoothstep(0.18, 0.0, t) + 0.5 * smoothstep(0.72, 0.8, t)), 14, 0.02)
+
+
+## Mor ve sarı havuç (turuncusu 17. yüzyıl işi)
+static func havuc(b: Boya, p: Vector3, yaw := 0.0, k := 1.0, sari := false) -> void:
+	var c0 := Color("b08a34") if sari else Color("4e2136")
+	var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5)
+	b.torna(Transform3D(bs.scaled(Vector3.ONE * k), p + Vector3(0, 0.017 * k, 0)), [Vector2(0.0, -0.1), Vector2(0.006, -0.085), Vector2(0.013, -0.03), Vector2(0.018, 0.04), Vector2(0.017, 0.062), Vector2(0.006, 0.07), Vector2(0.0, 0.071)],
+		func(_t: float, _a: float, g: float) -> Color: return c0.lerp(c0.lightened(0.25), clampf(0.4 + g, 0.0, 1.0)), 9, 0.03)
+	for i in 3:
+		b.torna(Transform3D((bs * Basis(Vector3.FORWARD, (i - 1) * 0.3)).scaled(Vector3.ONE * k), p + Vector3(0, 0.017 * k, 0) + bs.y * 0.068 * k), [Vector2(0.003, 0.0), Vector2(0.003, 0.05), Vector2(0.012, 0.08), Vector2(0.009, 0.12), Vector2(0.0, 0.14)],
+			func(t: float, _a: float, g: float) -> Color: return Color("6d7f3a").lerp(Color("36521f"), clampf(t + g, 0.0, 1.0)), 5)
+
+
+static func pirasa(b: Boya, p: Vector3, yaw := 0.0, k := 1.0) -> void:
+	var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5)
+	b.torna(Transform3D(bs.scaled(Vector3.ONE * k), p + Vector3(0, 0.02 * k, 0)), [Vector2(0.004, -0.24), Vector2(0.019, -0.235), Vector2(0.017, -0.2), Vector2(0.016, -0.05), Vector2(0.018, 0.02)],
+		func(t: float, _a: float, g: float) -> Color: return Color("cbc7ac").lerp(Color("6f8644"), smoothstep(0.55, 1.0, t + g * 0.1)).darkened(0.25 * smoothstep(0.2, 0.0, t)), 9)
+	for i in 3:
+		var y := bs * Basis(Vector3.FORWARD, (i - 1) * 0.2) * Basis.from_scale(Vector3(1.0, 1.0, 0.25))
+		b.torna(Transform3D(y.scaled(Vector3.ONE * k), p + Vector3(0, (0.02 + i * 0.006) * k, 0)), [Vector2(0.012, 0.0), Vector2(0.024, 0.08), Vector2(0.024, 0.18), Vector2(0.014, 0.26), Vector2(0.0, 0.3)],
+			func(t: float, _a: float, g: float) -> Color: return Color("5f7a3c").lerp(Color("2f4a26"), clampf(t * 1.2 + g * 0.5, 0.0, 1.0)), 7)
+
+
+## Yan yatmış balık: sırtı koyu, karnı gümüş
+static func balik(b: Boya, p: Vector3, yaw := 0.0, k := 1.0) -> void:
+	var bs := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5)
+	var yassi := func(sx: float, sz: float) -> Transform3D:
+		return Transform3D((bs * Basis.from_scale(Vector3(sx, 1.0, sz))).scaled(Vector3.ONE * k), p + Vector3(0, 0.02 * k, 0))
+	b.torna(yassi.call(1.0, 0.46), [Vector2(0.0, -0.17), Vector2(0.012, -0.162), Vector2(0.027, -0.135), Vector2(0.037, -0.1), Vector2(0.041, -0.05), Vector2(0.038, 0.01), Vector2(0.028, 0.07), Vector2(0.014, 0.12), Vector2(0.008, 0.14), Vector2(0.009, 0.15)],
+		func(t: float, a: float, g: float) -> Color:
+			var s := cos(a)      # +1 sırt, −1 karın
+			var c := Color("9aa3a2").lerp(Color("263a46"), smoothstep(0.1, 0.65, s + g * 0.3)).lerp(Color("c9c6b8"), smoothstep(-0.2, -0.75, s))
+			c = c.darkened(0.35 * smoothstep(0.03, 0.0, absf(t - 0.33)))                                     # solungaç
+			return Color("14181a") if t > 0.1 and t < 0.25 and absf(s - 0.3) < 0.14 else c, 20, 0.01)
+	b.torna(yassi.call(1.0, 0.1) * Transform3D(Basis(), Vector3(0, 0.145, 0)), [Vector2(0.008, 0.0), Vector2(0.024, 0.022), Vector2(0.044, 0.05), Vector2(0.03, 0.045), Vector2(0.0, 0.028)],
+		func(t: float, _a: float, _g: float) -> Color: return Color("4a5658").lerp(Color("2e3a40"), t), 10)
+	b.torna(yassi.call(0.4, 0.08) * Transform3D(Basis(), Vector3(0.1, -0.04, 0)), [Vector2(0.0, 0.0), Vector2(0.03, 0.02), Vector2(0.022, 0.07), Vector2(0.0, 0.09)],
+		func(_t: float, _a: float, _g: float) -> Color: return Color("3a464a"), 8)
+
+
+static func yaprak(b: Boya, p: Vector3, yaw := 0.0, k := 1.0) -> void:
+	var y := Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(1.0, 1.0, 0.07))
+	b.torna(Transform3D(y.scaled(Vector3.ONE * k), p + Vector3(0, 0.006 * k, 0)), [Vector2(0.004, -0.14), Vector2(0.05, -0.09), Vector2(0.075, -0.02), Vector2(0.065, 0.05), Vector2(0.03, 0.11), Vector2(0.0, 0.14)],
+		func(_t: float, a: float, g: float) -> Color: return Color("3f5c28").lerp(Color("7d9450"), clampf(0.3 + g + 0.5 * smoothstep(0.92, 1.0, absf(sin(a))), 0.0, 1.0)), 12, 0.1)
+
+
+## Pazar gölgeliği: dört ağaç dikme, öne yükselen sarkık çizgili bez, iki kenarda dilimli saçak. on: tezgâhın önü (z yönü)
+static func golgelik(parent: Node3D, pos: Vector3, size: Vector2, renk: Color, on := -1.0, tohum := 1) -> Node3D:
+	var kok := Node3D.new()
+	kok.name = "Golgelik"
+	kok.position = pos
+	parent.add_child(kok)
+	var hx := size.x * 0.5
+	var hz := size.y * 0.5
+	var ON := 2.5
+	var ARKA := 2.12
+	var ag: Array = []
+	for s: float in [-1.0, 1.0]:
+		ag.append([Vector3(s * hx, -0.12, on * hz), Vector3(s * hx, ON + 0.1, on * hz), 0.046])
+		ag.append([Vector3(s * hx, -0.12, -on * hz), Vector3(s * hx, ARKA + 0.1, -on * hz), 0.046])
+		ag.append([Vector3(s * hx, ON - 0.02, on * (hz + 0.14)), Vector3(s * hx, ARKA - 0.02, -on * (hz + 0.14)), 0.03])
+		ag.append([Vector3(-hx - 0.16, ON if s > 0.0 else ARKA, s * on * hz), Vector3(hx + 0.16, ON if s > 0.0 else ARKA, s * on * hz), 0.034])
+		Stage.rope_wrap(kok, Vector3(s * hx, ON - 0.02, on * hz), 0.054, 0.0, 0.09, 3.0, 0.011, Color("a08256"))
+	direkler(kok, ag, Color("7d5f40"), tohum)
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.frequency = 0.8
+	var ux := hx + 0.2
+	var uz := hz + 0.2
+	var ham := Color("c4b592")
+	var y_of := func(x: float, z: float) -> float:
+		var t := (z * on + uz) / (2.0 * uz)
+		return lerpf(ARKA, ON, t) + 0.05 - 0.11 * sin(PI * clampf(t, 0.0, 1.0)) * (1.0 - pow(absf(x) / ux, 4.0) * 0.6) + nz.get_noise_2d(x * 2.0, z * 2.0) * 0.03
+	var serit := maxi(5, roundi(ux * 2.0 / 0.32)) | 1
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 0
+	var kose := func(x: float, y: float, z: float, c: Color) -> void:
+		st.set_color(c)
+		st.set_uv(Vector2(x / 0.9, (z + y) / 0.9))
+		st.add_vertex(Vector3(x, y, z))
+	for i in serit:      # her şerit kendi köşeleriyle: kenarı keskin
+		var x0 := lerpf(-ux, ux, float(i) / serit)
+		var x1 := lerpf(-ux, ux, float(i + 1) / serit)
+		var c := renk if i % 2 == 0 else ham
+		for j in 13:
+			var z := lerpf(-uz, uz, j / 12.0)
+			for q in 4:
+				var x := lerpf(x0, x1, q / 3.0)
+				var lk := nz.get_noise_2d(x * 3.0 + 9.0, z * 3.0)
+				kose.call(x, y_of.call(x, z), z, c.darkened(clampf(lk, 0.0, 1.0) * 0.28).lerp(ham, 0.12 + 0.1 * maxf(0.0, -lk)))
+		for j in 12:
+			for q in 3:
+				var a := n + j * 4 + q
+				for k: int in [a, a + 4, a + 1, a + 1, a + 4, a + 5]:
+					st.add_index(k)
+		n += 52
+		for yon: float in [-1.0, 1.0]:      # saçak dilimi
+			var z := uz * yon
+			for q in 9:
+				var x := lerpf(x0, x1, q / 8.0)
+				var f := q / 4.0 - 1.0
+				var y: float = y_of.call(x, z)
+				var sal := 0.02 * sin(x * 7.0 + yon)
+				kose.call(x, y, z, c.darkened(0.12))
+				kose.call(x, y - 0.1 - 0.09 * sqrt(maxf(0.0, 1.0 - f * f)), z + yon * (0.015 + sal), c)
+			for q in 8:
+				var a := n + q * 2
+				for k: int in [a, a + 2, a + 1, a + 1, a + 2, a + 3]:
+					st.add_index(k)
+			n += 18
+	st.generate_normals()
+	_ag(kok, st, bez_mat(), "GolgelikBez")
+	return kok
+
+
+## Tezgâhın malı. o: tezgâh üstünün ortası; en 2,1 × 0,8 m; on: müşterinin yanı (z yönü)
+static func mal(b: Boya, parent: Node3D, o: Vector3, tur: String, on := -1.0, tohum := 1) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum
+	var yer := func(x: float, z: float, y := 0.0) -> Vector3: return o + Vector3(x, y, -z * on)      # z > 0: satıcıya doğru
+	match tur:
+		"meyve":      # kışlık elma, ayva, nar öbekleri; arkada kuru üzüm, incir, ceviz sepetleri
+			for t in 3:
+				var mx := -0.72 + t * 0.72
+				for kat in 3:
+					var ns := 4 - kat
+					for i in ns:
+						for j in ns:
+							var ad: Vector3 = yer.call(mx + (i - (ns - 1) * 0.5) * 0.092 + rn.randf_range(-0.006, 0.006), -0.14 + (j - (ns - 1) * 0.5) * 0.092, kat * 0.058)
+							elma(b, ad, rn.randf() * TAU, rn.randf_range(0.94, 1.08), t)
+			for t in 3:
+				var sp: Vector3 = yer.call(-0.7 + t * 0.7, 0.26)
+				esya(parent, "esya_sepet", sp, Vector3(0.34, 0.2, 0.34), rn.randf() * 360.0)
+				tane(b, sp + Vector3(0, 0.12, 0), 0.13, 0.07, [Color("4a2230"), Color("8a6a42"), Color("8e6638")][t], [Color("2a141c"), Color("5e4226"), Color("5a3c1e")][t])
+		"sebze":
+			for i in 3:
+				lahana(b, yer.call(-0.86 + i * 0.24, 0.18), rn.randf() * TAU, rn.randf_range(0.9, 1.05))
+			lahana(b, yer.call(-0.62, 0.16, 0.15), 1.0, 0.85)
+			for i in 11:
+				pirasa(b, yer.call(-0.84 + (i % 6) * 0.052, -0.17, 0.03 * float(i / 6)), (0.0 if on > 0.0 else PI) + rn.randf_range(-0.07, 0.07), rn.randf_range(0.9, 1.05))
+			for i in 16:
+				havuc(b, yer.call(-0.26 + (i % 8) * 0.045, -0.2, 0.03 * float(i / 8)), (0.0 if on < 0.0 else PI) + rn.randf_range(-0.12, 0.12), rn.randf_range(0.95, 1.2), i % 5 == 0)
+			for i in 9:
+				salgam(b, yer.call(0.24 + (i % 3) * 0.11, -0.24 + (i / 3) * 0.14, 0.05), rn.randf() * TAU, 1.0, Vector3(1.35, 0, 0))
+			var sp: Vector3 = yer.call(0.8, -0.06)
+			esya(parent, "esya_sepet", sp, Vector3(0.44, 0.24, 0.44), 30.0)
+			for i in 14:
+				var a := i * 2.4
+				var rr := 0.04 * sqrt(float(i))
+				sogan(b, sp + Vector3(cos(a) * rr, 0.2 - rr * 0.3, sin(a) * rr), a, 1.0, Vector3(0.6 * sin(a), 0, -0.6 * cos(a)))
+		"ekmek":
+			for i in 5:
+				for j in 2:
+					somun(b, yer.call(-0.82 + i * 0.3, -0.18 + j * 0.27), rn.randf() * TAU, rn.randf_range(0.88, 1.0))
+			for i in 4:
+				somun(b, yer.call(-0.67 + i * 0.3, -0.05, 0.085), rn.randf() * TAU, 0.92)
+			for i in 9:
+				pide(b, yer.call(0.76 + rn.randf_range(-0.015, 0.015), -0.05 + rn.randf_range(-0.015, 0.015), i * 0.024), rn.randf() * TAU, 0.95)
+		"balik":
+			for i in 26:
+				yaprak(b, yer.call(-0.9 + (i % 9) * 0.225 + rn.randf_range(-0.03, 0.03), -0.26 + (i / 9) * 0.25, 0.002 * (i % 3)), rn.randf() * TAU, rn.randf_range(1.0, 1.25))
+			for i in 9:
+				balik(b, yer.call(-0.84 + i * 0.115, -0.16, 0.016 + 0.008 * (i % 2)), (0.0 if on < 0.0 else PI) + 0.35 + rn.randf_range(-0.06, 0.06), rn.randf_range(0.95, 1.1))
+			for i in 7:
+				balik(b, yer.call(0.3 + i * 0.105, -0.14, 0.016 + 0.008 * (i % 2)), (0.0 if on < 0.0 else PI) + 0.3 + rn.randf_range(-0.06, 0.06), rn.randf_range(1.2, 1.35))
+			for i in 9:
+				balik(b, yer.call(-0.8 + i * 0.085, 0.22, 0.016 + 0.006 * (i % 2)), (0.0 if on < 0.0 else PI) - 0.3 + rn.randf_range(-0.08, 0.08), 0.7)
+			esya(parent, "esya/el/esya_testi", yer.call(0.75, 0.22), Vector3(0.18, 0.3, 0.18), 40.0)
+		"kap":
+			esya(parent, "esya/el/esya_testi", yer.call(-0.85, 0.12), Vector3(0.26, 0.46, 0.26), 20.0)
+			esya(parent, "esya/el/esya_testi", yer.call(-0.56, 0.2), Vector3(0.22, 0.38, 0.22), 160.0)
+			esya(parent, "esya/el/esya_testi", yer.call(-0.72, -0.18), Vector3(0.16, 0.27, 0.16), 80.0)
+			for i in 3:
+				esya(parent, "esya_toprak_comlek", yer.call(-0.3 + i * 0.27, 0.18), Vector3(0.27, 0.27, 0.27) * (1.0 - 0.1 * i), i * 70.0)
+			for t in 3:
+				for i in 5 - t:
+					esya(parent, "esya/el/esya_corba_kasesi", yer.call(-0.44 + t * 0.23, -0.2, i * 0.026), Vector3(0.18, 0.078, 0.18), i * 47.0)
+			for i in 5:
+				esya(parent, "esya/el/esya_tahta_kasik", yer.call(0.32 + i * 0.05, -0.2), Vector3(0.24, 0.028, 0.052), 82.0 + rn.randf_range(-8, 8), {"ana": ""})
+			esya(parent, "kazan", yer.call(0.78, 0.02), Vector3(0.44, 0.34, 0.44), 15.0)
+
+
+## Tezgâh ayağının dibi: ağzı açık çuval, sepet, testi (müşterinin yanında, yolun dışında)
+static func dip(b: Boya, parent: Node3D, p: Vector3, tur: String, tohum := 1) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum
+	if tur in ["meyve", "ekmek"]:
+		var k := 0.86
+		esya(parent, "esya_barut_torbasi", p, Vector3(0.54, 0.66, 0.5) * k, rn.randf() * 360.0, {"ton": Color(0.86, 0.74, 0.56)})
+		tane(b, p + Vector3(0, 0.62 * k, 0), 0.165 * k, 0.07, Color("8e6638") if tur == "meyve" else Color("b89a66"), Color("5a3c1e") if tur == "meyve" else Color("8a6a3c"))
+	elif tur == "sebze":
+		esya(parent, "esya_sepet", p, Vector3(0.5, 0.34, 0.5), 20.0)
+		for i in 4:
+			lahana(b, p + Vector3(cos(i * 2.1) * 0.1 * float(i > 0), 0.24 + 0.05 * float(i == 0), sin(i * 2.1) * 0.1 * float(i > 0)), i, 0.85)
+	elif tur == "balik":
+		esya(parent, "esya_kova", p, Vector3(0.36, 0.42, 0.36), 60.0)
+	else:
+		esya(parent, "esya/el/esya_testi", p, Vector3(0.36, 0.62, 0.36), 120.0)
+
+
+## ASCI 44: beş tezgâhın düz renkli levha tentesi, üstünde sıra sıra dizili hazır meyvesi vardı ve hiçbirinin satıcısı
+## yoktu. Şimdi sarkık çizgili gölgelik, öbek öbek mal (Nisan: kışlık elma, ayva, nar, kuru yemiş, pırasa, lahana; portakal
+## ve turuncu havuç yok), tezgâhın arkasında satıcı, önünde pazarlık eden müşteri.
+## parent'ın yereli ordugâhın yereli (tezgâhlar z 17, müşteri −z yanında). tezgah: masaları da kurar (Bölüm 8y)
+static func pazar(parent: Node3D, renk: Array, tezgah := false) -> void:
+	var b := Boya.new()
+	var tur := ["meyve", "sebze", "ekmek", "balik", "kap"]
+	var kisi: Array = []
+	var SATICI := [["osm_esnaf", "sohbet_iki_el", "c98a3a"], ["osm_isci", "sohbet_dinle", "7a5a3a"], ["osm_esnaf", "sohbet_el", "6a7a4a"], ["osm_isci", "sohbet_el", "8a6a4a"], ["osm_esnaf", "sohbet_dinle", "7a4a3a"]]
+	for i in 5:
+		var p := Vector3(-8.0 + i * 4.0, 0, 17.0)
+		if tezgah:
+			GModel.koy(parent, "ordugah_tezgah", p, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2}))
+		golgelik(parent, p + Vector3(0, 0, 0.2), Vector2(2.5, 1.75), renk[i], -1.0, 70 + i)
+		mal(b, parent, p + Vector3(0, 0.9, 0), tur[i], -1.0, 60 + i)
+		dip(b, parent, p + Vector3(1.5 if i % 2 else -1.5, 0, -0.35), tur[i], 80 + i)
+		var s: Array = SATICI[i]
+		kisi.append([Transform3D(Basis(Vector3.UP, PI + [0.25, -0.2, 0.1, -0.25, 0.3][i]), p + Vector3([0.25, -0.3, 0.1, 0.35, -0.2][i], 0, 1.0)),
+			{"side": "C", "coat": Color(s[2]), "hat": "turban", "tip": s[0], "arm": "", "pose": s[1]}])
+	# Müşteriler: satıcıya dönük (keçinin koştuğu alanın dışında)
+	for q: Array in [[-7.6, 0.2, "O", "b3262d", "bork", "sohbet_dinle"], [0.35, -0.25, "O", "2f5fa8", "bork", "sohbet_el"], [-0.4, 0.45, "C", "7a5a3a", "turban", "sohbet_dinle"], [7.7, 0.15, "C", "7a5a3a", "turban", "sohbet_iki_el"]]:
+		var sp := {"side": q[2], "coat": Color(q[3]), "hat": q[4], "arm": "", "pose": q[5]}
+		if q[2] == "C":
+			sp["tip"] = "osm_isci"
+		kisi.append([Transform3D(Basis(Vector3.UP, q[1]), Vector3(q[0], 0, 15.95)), sp])
+	b.kur(parent, "PazarMal")
+	Crowd.idle_vary(Crowd.place(parent, kisi, false, false), {"max_mm": 2, "turn": 0.3})
+
+
+## Hayvan yalağı: oyma ağaç kütük (ordugâh) ya da taş tekne (şehir). xf: tabanın ortası, uzunluk x ekseni (1,8 × 0,6 × 0,5 m)
+static func yalak(parent: Node3D, xf: Transform3D, tas := false, boyut := Vector3(1.8, 0.5, 0.6)) -> void:
+	var L := boyut.x * 0.5
+	var R := boyut.z * 0.5
+	var H := boyut.y
+	var t := minf(0.075, R * 0.27)
+	var us := 0.42 if tas else 0.9
+	var taban := 0.0 if tas else 0.09
+	var nz := FastNoiseLite.new()
+	nz.seed = 3
+	nz.frequency = 2.2
+	var kes := func(r: float, dip: float) -> Array:
+		var o: Array = []
+		for i in 15:
+			var a := PI * i / 14.0
+			o.append(Vector2(-r * signf(cos(a)) * pow(absf(cos(a)), us), H - (H - dip) * pow(sin(a), us)))
+		return o
+	var dis: Array = kes.call(R, taban)
+	var ic: Array = kes.call(R - t, taban + minf(0.1, H * 0.2))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := [0]
+	var ton := Color("a39a88") if tas else Color("7c5e40")
+	var ko := func(p: Vector3, koyu: float) -> void:
+		var g := nz.get_noise_3dv(p * 2.0)
+		var q := p + p.normalized() * g * (0.02 if tas else 0.012)
+		st.set_color(ton.darkened(clampf(koyu + g * 0.25 + 0.25 * smoothstep(0.2, 0.0, p.y), 0.0, 0.8)))
+		st.set_uv(Vector2((p.z + p.y) * 1.2, p.x / 1.3))
+		st.add_vertex(q)
+	var serit := func(pr: Array, x0: float, x1: float, koyu: float) -> void:
+		var N := 8
+		for j in N + 1:
+			for v: Vector2 in pr:
+				ko.call(Vector3(lerpf(x0, x1, float(j) / N), v.y, v.x), koyu)
+		for j in N:
+			for i in pr.size() - 1:
+				var a: int = n[0] + j * pr.size() + i
+				for k: int in [a, a + pr.size(), a + 1, a + 1, a + pr.size(), a + pr.size() + 1]:
+					st.add_index(k)
+		n[0] += (N + 1) * pr.size()
+	var yelpaze := func(pr: Array, x: float, koyu: float) -> void:
+		ko.call(Vector3(x, H, 0), koyu)
+		for v: Vector2 in pr:
+			ko.call(Vector3(x, v.y, v.x), koyu)
+		for i in pr.size() - 1:
+			for k: int in [n[0], n[0] + i + 1, n[0] + i + 2]:
+				st.add_index(k)
+		n[0] += pr.size() + 1
+	serit.call(dis, -L, L, 0.05)
+	serit.call(ic, -L + 0.12, L - 0.12, 0.35)
+	serit.call([dis[0], ic[0]], -L + 0.12, L - 0.12, -0.05)
+	serit.call([ic[14], dis[14]], -L + 0.12, L - 0.12, -0.05)
+	for s: float in [-1.0, 1.0]:
+		serit.call([dis[0], dis[14]], s * (L - 0.12), s * L, -0.05)
+		yelpaze.call(dis, s * L, 0.0)
+		yelpaze.call(ic, s * (L - 0.12), 0.35)
+	st.generate_normals()
+	var kok := Node3D.new()
+	kok.name = "Yalak"
+	kok.transform = xf
+	parent.add_child(kok)
+	if _yalak_mat.is_empty():
+		for m0: StandardMaterial3D in [damar_mat(), Nature.rock_material()]:
+			var m := m0.duplicate() as StandardMaterial3D
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			_yalak_mat.append(m)
+		var su := StandardMaterial3D.new()
+		su.albedo_color = Color("2f3d36")
+		su.roughness = 0.06
+		su.metallic_specular = 0.7
+		su.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_yalak_mat.append(su)
+	_ag(kok, st, _yalak_mat[1 if tas else 0], "Govde")
+	var sy := H - minf(0.085, H * 0.2)
+	var sw := (R - t) * 0.98
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v: Vector3 in [Vector3(-L + 0.12, sy, -sw), Vector3(L - 0.12, sy, -sw), Vector3(L - 0.12, sy, sw), Vector3(-L + 0.12, sy, sw)]:
+		st.set_normal(Vector3.UP)
+		st.add_vertex(v)
+	for k: int in [0, 1, 2, 0, 2, 3]:
+		st.add_index(k)
+	_ag(kok, st, _yalak_mat[2], "Su")
+	if not tas:      # altında iki takoz kütük
+		direkler(kok, [[Vector3(-L * 0.62, 0.05, -R - 0.05), Vector3(-L * 0.62, 0.05, R + 0.05), 0.07], [Vector3(L * 0.62, 0.05, -R - 0.05), Vector3(L * 0.62, 0.05, R + 0.05), 0.07]], Color("6b4f36"), 5)
+
+
+static var _yalak_mat: Array = []

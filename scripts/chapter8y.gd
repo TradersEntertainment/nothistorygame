@@ -19,6 +19,7 @@ extends Node3D
 ##   --autotest[=warn|dep|opened|honest|hikmet|next]   (varsayılan: 8Y.1, mühür)
 
 const Towel := preload("res://scripts/chapter8y_towel.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const NO := 80
 const REGION := "gate8y"
 const GATE_X := 37.0
@@ -159,6 +160,7 @@ func _ready() -> void:
 	World1453.REGIONS[REGION] = Transform3D(Basis.IDENTITY, Vector3(GATE_X, 0.0, 0.0))
 	sur_yeni = SurHub.yeni8y() and IstBaglama.etkin()
 	world = World1453.build(self, REGION, KEEP, false)
+	preload("res://scripts/level/ist_yer.gd").hazirla(Rect2(-20.0, -50.0, 40.0, 240.0))
 	if sur_yeni:
 		_yeni_yerler()
 	_build_ground()
@@ -945,10 +947,21 @@ func _build_market() -> void:
 	var awning := [Color("8a4a3a"), Color("56627a"), Color("a0804e"), Color("64704e"), Color("b8ab8e")]
 	var dm := Dressing.new(748)
 	dm.at(Vector3.ZERO, 0.0)
+	var yeni: bool = Mutfak.acik() and EsyaModel.var_mi("esya_sepet") and GModel.var_mi("ordugah_tezgah")
+	if yeni:      # ASCI 44: Bölüm 9'un pazarının aynısı (Mutfak.pazar), ordugâh yereli 180° dönük
+		var pk := Node3D.new()
+		pk.name = "Pazar"
+		var py := _camp(0.0, 17.0)
+		pk.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, _gy(py.x, py.z), CAMP_Z0))
+		add_child(pk)
+		Mutfak.pazar(pk, awning, true)
 	for i in 5:
 		var p := _camp(-8.0 + i * 4.0, 17.0)
 		p.y = _gy(p.x, p.z)
-		Props.solid(self, Vector3(2.4, 0.9, 1.2), p + Vector3(0, 0.45, 0), Color("7a5a38"))
+		var tz := Props.solid(self, Vector3(2.4, 0.9, 1.2), p + Vector3(0, 0.45, 0), Color("7a5a38"))
+		if yeni:
+			tz.get_child(0).visible = false      # kutu yalnız çarpışma
+			continue
 		for k in 4:
 			dm.cyl(0.04, 2.2, p + Vector3(1.1 - (k % 2) * 2.2, 1.1, 0.55 - (k / 2) * 1.1), Color("4a3020"), Vector3.ZERO, 4)
 		dm.box(Vector3(2.8, 0.05, 1.8), p + Vector3(0, 2.2, -0.2), awning[i], Vector3(10, 0, 0))
@@ -973,10 +986,13 @@ func _build_market() -> void:
 	# "PAZAR" tabelası (iki yüzü yazılı) ve meydanın sancağı
 	var sp := _camp(-2.5, 7.2)
 	sp.y = _gy(sp.x, sp.z)
-	Props.cyl(self, 0.05, 2.2, sp + Vector3(0, 1.1, 0), Color("4a3020"), Vector3.ZERO, 5)
-	Props.box(self, Vector3(1.8, 0.45, 0.06), sp + Vector3(0, 2.0, 0), Color("c8a868"))
-	Props.label(self, "PAZAR", sp + Vector3(0, 2.0, -0.035), 36, Color("2a1a10"), Vector3(0, 180, 0), 1.6)
-	Props.label(self, "PAZAR", sp + Vector3(0, 2.0, 0.035), 36, Color("2a1a10"), Vector3.ZERO, 1.6)
+	if yeni:
+		Mutfak.tabela(self, sp, "PAZAR", 180.0)
+	else:
+		Props.cyl(self, 0.05, 2.2, sp + Vector3(0, 1.1, 0), Color("4a3020"), Vector3.ZERO, 5)
+		Props.box(self, Vector3(1.8, 0.45, 0.06), sp + Vector3(0, 2.0, 0), Color("c8a868"))
+		Props.label(self, "PAZAR", sp + Vector3(0, 2.0, -0.035), 36, Color("2a1a10"), Vector3(0, 180, 0), 1.6)
+		Props.label(self, "PAZAR", sp + Vector3(0, 2.0, 0.035), 36, Color("2a1a10"), Vector3.ZERO, 1.6)
 	var fp := _camp(0.0, -4.0)
 	fp.y = _gy(fp.x, fp.z)
 	Props.cyl(self, 0.08, 7.0, fp + Vector3(0, 3.5, 0), Color("6a4c30"), Vector3.ZERO, 6)
@@ -993,7 +1009,9 @@ func _build_market() -> void:
 	ls.position = _camp(5.5, 12.0, _gy(-5.5, CAMP_Z0 - 12.0))
 	ls.rotation.y = PI * 0.8 + PI
 	add_child(ls)
-	Props.solid(self, Vector3(0.5, 0.45, 0.5), ls.position + Vector3(-0.8, 0.22, -0.2), Color("8a6440"))
+	var otur := Props.solid(self, Vector3(0.5, 0.45, 0.5), ls.position + Vector3(-0.8, 0.22, -0.2), Color("8a6440"))
+	if yeni and GModel.koy(self, "edirne_kutuk_tabure", ls.position + Vector3(-0.8, 0, -0.2), 205.0, {"ayak": Vector2(0.52, 0.52), "boy": 0.45, "kat": "ahsap"}) != null:
+		otur.get_child(0).visible = false      # kütük tabure (Bölüm 9'daki gibi)
 
 
 # ================================================================ havlu

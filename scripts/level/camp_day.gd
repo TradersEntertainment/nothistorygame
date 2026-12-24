@@ -67,6 +67,7 @@ func _ready() -> void:
 		world_mode = true
 		world = World1453.build(self, "camp", [Rect2(GRID_X0, GRID_Z0, GRID_N * GRID_STEP, GRID_N * GRID_STEP)], false,
 			[Rect2(-38.0, -86.0, 76.0, 120.0)])
+		preload("res://scripts/level/ist_yer.gd").hazirla(Rect2(-60.0, -100.0, 120.0, 150.0))
 	_build_ground()
 	_build_kitchen()
 	_build_chicken_yard()
@@ -1054,6 +1055,9 @@ func _build_market() -> void:
 	_sign(Vector3(-2.5, 0, 7.2), "PAZAR", 0.0)
 	# Tente bezi: bitki boyalı keten (kök boya, çivit, cehri, zeytin) ve boyasız ham bez
 	var awning := [Color("8a4a3a"), Color("56627a"), Color("a0804e"), Color("64704e"), Color("b8ab8e")]
+	var yeni := Mutfak.acik() and EsyaModel.var_mi("esya_sepet")
+	if yeni:
+		Mutfak.pazar(self, awning)
 	var dm := Dressing.new(748)      # direkler ve tenteler tek birleşik ağ (eskiden 25 ayrı çizim)
 	dm.at(Vector3.ZERO, 0.0)
 	for i in 5:
@@ -1064,6 +1068,8 @@ func _build_market() -> void:
 		if GModel.koy(self, "ordugah_tezgah", p, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2})) != null:
 			tz.get_child(0).visible = false
 			tz.scale = Vector3(1.0, 1.0, 0.9)
+		if yeni:
+			continue
 		for k in 4:
 			dm.cyl(0.04, 2.2, p + Vector3(-1.1 + (k % 2) * 2.2, 1.1, -0.55 + (k / 2) * 1.1), Color("4a3020"), Vector3.ZERO, 4)
 		dm.box(Vector3(2.8, 0.05, 1.8), p + Vector3(0, 2.2, 0.2), awning[i], Vector3(-10, 0, 0))
@@ -1086,7 +1092,8 @@ func _build_market() -> void:
 		else:
 			for k in 5:
 				Props.ball(self, 0.13, p + Vector3(-0.9 + k * 0.45, 1.0, -0.2), [Color("e0a020"), Color("b3262d"), Color("6a8a3a"), Color("e8e0cc"), Color("c98a3a")][(k + i) % 5], Vector3.ONE, 6)
-	dm.build(self)
+	if not yeni:
+		dm.build(self)
 	# Kaçak keçi
 	goat = Goat.new()
 	goat.position = Vector3(0, 0, 11.0)
@@ -1107,7 +1114,9 @@ func _build_market() -> void:
 	letter_soldier.position = SOLDIER_POS
 	letter_soldier.rotation.y = PI * 0.8
 	add_child(letter_soldier)
-	Props.solid(self, Vector3(0.5, 0.45, 0.5), SOLDIER_POS + Vector3(0.8, 0.22, 0.2), Color("8a6440"))
+	var otur := Props.solid(self, Vector3(0.5, 0.45, 0.5), SOLDIER_POS + Vector3(0.8, 0.22, 0.2), Color("8a6440"))
+	if Mutfak.acik() and GModel.koy(self, "edirne_kutuk_tabure", SOLDIER_POS + Vector3(0.8, 0, 0.2), 25.0, {"ayak": Vector2(0.52, 0.52), "boy": 0.45, "kat": "ahsap"}) != null:
+		otur.get_child(0).visible = false      # kutu yalnız çarpışma: kütük tabure
 	Props.interactable(self, "letter", Vector3(1.0, 1.9, 1.0), SOLDIER_POS + Vector3(0, 0.95, 0))
 	# Çandarlı'nın adamı: pazarın arkasında, kukuletalı
 	candarli = Person.new({"coat": Color("2a2a30"), "pants": Color("1f1f24"), "hat": "hood", "robe": Color("2a2a30"), "mustache": true, "hair": Color("1a1a1a")})
@@ -1502,6 +1511,8 @@ func _build_tents() -> void:
 		var p := Vector3(sin(a) * r, 0, cos(a) * r - 8.0)
 		if absf(p.x) < 6.0 and p.z < -20.0:
 			continue
+		if absf(p.x) < 11.5 and p.z > 13.0 and p.z < 23.5:
+			p.z = 24.5      # ASCI 44: sebze tezgâhının içinden geçen çadır pazarın arkasına alındı
 		p.y = CampDay.height(p.x, p.z) - 0.15
 		var t := Night.tent(self, p, rng.randf_range(1.6, 2.6), colors[i % 3], bands[i % 4])
 		t.rotation.y = rng.randf() * TAU

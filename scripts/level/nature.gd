@@ -31,7 +31,87 @@ static func rock_material() -> StandardMaterial3D:
 		_rock_mat.vertex_color_is_srgb = true
 		_rock_mat.roughness = 0.95
 		_rock_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		if not KAYA0:
+			_rock_mat.albedo_texture = _kaya_doku()
+			_rock_mat.uv1_triplanar = true
+			_rock_mat.uv1_scale = Vector3.ONE * 1.7
 	return _rock_mat
+
+
+## ASCI 44: taş 7 dilimli köşeli küreydi, yüzleri düz tek renk (karton gibi). Şimdi rastgele düzlemlerle yontulmuş, kenarı
+## aşınmış taş; taneli, damarlı doku. Dış ölçüsü ve çarpışması eskisiyle aynı. GDERI_KAYA0=1: eskisi
+static var KAYA0 := OS.has_environment("GDERI_KAYA0")
+
+
+static func _kaya_doku() -> Texture2D:
+	var nz := FastNoiseLite.new()
+	nz.seed = 9
+	nz.frequency = 0.018
+	nz.fractal_octaves = 5
+	var a := nz.get_seamless_image(256, 256)
+	nz.seed = 21
+	nz.frequency = 0.16
+	nz.fractal_octaves = 2
+	var b := nz.get_seamless_image(256, 256)
+	a.convert(Image.FORMAT_L8)
+	b.convert(Image.FORMAT_L8)
+	var da := a.get_data()
+	var db := b.get_data()
+	for i in da.size():
+		var v := 214 + (int(da[i]) - 128) / 2 + (int(db[i]) - 128) / 3
+		if absi(int(da[i]) - 118) < 3:
+			v -= 38                                  # çatlak
+		da[i] = clampi(v, 0, 255)
+	var im := Image.create_from_data(256, 256, false, Image.FORMAT_L8, da)
+	im.generate_mipmaps()
+	return ImageTexture.create_from_image(im)
+
+
+static func _yontma_kaya(seed: int, kutu: AABB) -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 700 + seed
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	sm.radial_segments = 20
+	sm.rings = 11
+	var arr := sm.get_mesh_arrays()
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var duz: Array = []
+	for i in 13:
+		var n := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.5, 1.0), rng.randf_range(-1, 1)).normalized()
+		duz.append(Plane(n, rng.randf_range(0.62, 0.92)))
+	var nz := FastNoiseLite.new()
+	nz.seed = seed
+	nz.frequency = 1.3
+	var ab := AABB()
+	for i in vs.size():
+		var d := vs[i].normalized()
+		var r := 1.0
+		for p: Plane in duz:
+			var c := d.dot(p.normal)
+			if c > 0.05:
+				var h := p.d / c
+				var k := clampf(0.5 + 0.5 * (r - h) / 0.1, 0.0, 1.0)      # aşınmış kenar
+				r = lerpf(r, h, k) - 0.1 * k * (1.0 - k)
+		vs[i] = d * r * (1.0 + 0.05 * nz.get_noise_3dv(d * 2.0) + 0.025 * nz.get_noise_3dv(d * 6.0))
+		ab = AABB(vs[i], Vector3.ZERO) if i == 0 else ab.expand(vs[i])
+	for i in vs.size():
+		vs[i] = kutu.position + (vs[i] - ab.position) / ab.size * kutu.size
+	arr[Mesh.ARRAY_VERTEX] = vs
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	for v in vs:
+		var t := clampf((v.y - kutu.position.y) / kutu.size.y, 0.0, 1.0)
+		var g := nz.get_noise_3dv(v * 5.0)
+		var s := clampf(0.56 + 0.4 * smoothstep(0.0, 0.7, t) + g * 0.22, 0.3, 1.0)
+		st.set_color(Color(s, s, s * 0.96).lerp(Color(s * 0.86, s * 0.88, s * 0.66), clampf(g * 1.6 - 0.1, 0.0, 0.6)))      # yer yer liken
+		st.add_vertex(v)
+	for k in idx:
+		st.add_index(k)
+	st.generate_normals()
+	return st.commit()
 
 
 ## Çimen öbeği: 7 sap, her biri ince bir üçgen; dipte koyu, uçta açık yeşil; farklı boy ve eğim.
@@ -42,6 +122,8 @@ static func tuft() -> ArrayMesh:
 	rng.seed = 7
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	if not KAYA0:
+		return _ince_tuft()
 	for i in 7:
 		var a := TAU * i / 7.0 + rng.randf_range(-0.3, 0.3)
 		var r := rng.randf_range(0.02, 0.09)
@@ -55,6 +137,45 @@ static func tuft() -> ArrayMesh:
 			st.set_color(v[1])
 			st.set_normal(n.lerp(Vector3.UP, 0.5).normalized())
 			st.add_vertex(v[0])
+	_tuft = st.commit()
+	return _tuft
+
+
+## ASCI 44: 7 kalın dikenden oluşan öbek yakında aloe gibi okunuyordu: 16 ince, kıvrılarak eğilen sap (öbek boyu aynı)
+static func _ince_tuft() -> ArrayMesh:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 0
+	for i in 16:
+		var a := TAU * i / 16.0 * 5.0 + rng.randf_range(-0.4, 0.4)
+		var r := 0.085 * sqrt(rng.randf())
+		var dip := Vector3(cos(a) * r, 0, sin(a) * r)
+		var h := rng.randf_range(0.16, 0.44)
+		var yon := Vector3(cos(a), 0, sin(a)).rotated(Vector3.UP, rng.randf_range(-0.7, 0.7))
+		var eg := rng.randf_range(0.06, 0.22) * (h / 0.4 + 0.3)
+		var yan := Vector3(-yon.z, 0, yon.x) * rng.randf_range(0.008, 0.013)
+		var ton := rng.randf_range(0.86, 1.08)
+		var kuru := rng.randf() < 0.25
+		for j in 3:
+			var t := j / 3.0
+			var m := dip + yon * eg * t * t + Vector3(0, h * (t - 0.16 * t * t), 0)
+			var nn := (yon * -0.35 + Vector3.UP).normalized()
+			var c := Color(0.5, 0.56, 0.42).lerp(Color(1.0, 1.0, 0.82), t) * ton
+			if kuru:
+				c = c.lerp(Color(1.15, 1.02, 0.7), 0.6)
+			for s: float in [-1.0, 1.0]:
+				st.set_color(Color(c.r, c.g, c.b))
+				st.set_normal(nn)
+				st.add_vertex(m + yan * s * (1.0 - t * 0.55))
+		var uc := Color(1.0, 1.0, 0.8) * ton
+		st.set_color(Color(uc.r, uc.g, uc.b))
+		st.set_normal(Vector3.UP)
+		st.add_vertex(dip + yon * eg + Vector3(0, h * 0.84, 0))
+		for k: int in [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4, 4, 5, 6]:
+			st.add_index(n + k)
+		n += 7
 	_tuft = st.commit()
 	return _tuft
 
@@ -102,7 +223,8 @@ static func _make_rock(seed: int) -> ArrayMesh:
 			st.set_color(Color(shade, shade, shade * 0.97))
 			st.set_normal(n)
 			st.add_vertex(v)
-	return st.commit()
+	var eski := st.commit()
+	return eski if KAYA0 else _yontma_kaya(seed, eski.get_aabb())
 
 
 # ---------------------------------------------------------------- zemin ayrıntısı ve kıyı (Bölüm 2 tur 2; ortak)

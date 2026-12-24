@@ -1410,7 +1410,7 @@ func set_mode(mode: String) -> void:
 		n.visible = mode != "night"
 	var col := Color(0.16, 0.17, 0.22, 0.35) if mode == "night" else Color(0.85, 0.83, 0.8, 0.45)
 	for p in _smoke_root.find_children("*", "CPUParticles3D", true, false):
-		var s := (p as CPUParticles3D).mesh as SphereMesh
+		var s := (p as CPUParticles3D).mesh as PrimitiveMesh      # yumuşak topak QuadMesh (Vfx.duman): SphereMesh diye aranınca gündüz de siyah kalıyordu
 		if s and s.material is StandardMaterial3D:
 			(s.material as StandardMaterial3D).albedo_color = col
 

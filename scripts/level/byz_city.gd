@@ -180,6 +180,7 @@ func _ready() -> void:
 		world = World1453.build(self, "byz_walls", [Rect2(-46.0, -48.0, 84.0, 70.0)], false)
 	elif part == "aya":
 		world = World1453.build(self, "byz_aya", [Rect2(-46.0, -114.0, 64.0, 76.0)], false)
+	preload("res://scripts/level/ist_yer.gd").hazirla(Rect2(-46.0, -48.0, 84.0, 70.0))
 	# G23 (K6): `--eski-dunya` ile kendi hub'ını eski dünyada kuran bölüm: surlar yeni kalemle (SiegeField) kurulduysa hub
 	# kutu iç sur ve kuleleri kurmaz (çifte sur olmasın); süslü çıkış kapısı ve etkileşimi iç surun şehir yüzünde kalır
 	if part == "walls" and not sur_yeni and world != null and world != IstBaglama.kok and SiegeField.yeni_kalem_on:

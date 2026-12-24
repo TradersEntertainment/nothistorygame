@@ -68,6 +68,47 @@ static func _sphere(r: float, mat: Material, seg := 8) -> SphereMesh:
 static var _puf_doku: Array = []
 
 
+## ASCI 44: uzak duman sütununun topağı. puf()'un belirgin lobları açık gökte üst üste binen daireler gibi okunuyordu;
+## burada kenar gürültüyle dağılır, yoğunluk ortadan dışa yavaşça söner (ışıksız, tek renk).
+static var _duman_doku: Texture2D
+
+
+static func duman(r: float, renk: Color) -> Mesh:
+	if OS.has_environment("GDERI_PUF0"):
+		return _sphere(r, _mat(renk))
+	if _duman_doku == null:
+		var n := 128
+		var nz := FastNoiseLite.new()
+		nz.seed = 44
+		nz.frequency = 0.021
+		nz.fractal_octaves = 4
+		var im := Image.create(n, n, true, Image.FORMAT_RGBA8)
+		for y in n:
+			for x in n:
+				var q := Vector2(x + 0.5, y + 0.5) / n * 2.0 - Vector2.ONE
+				var g := nz.get_noise_2d(x, y)
+				var d := q.length() + g * 0.42
+				var al := pow(1.0 - smoothstep(0.05, 0.92, d), 1.35) * (1.0 - smoothstep(0.8, 1.0, q.length()))
+				var v := clampf(0.86 + g * 0.5 - q.y * 0.12, 0.0, 1.0)      # üstü açık, altı koyu
+				im.set_pixel(x, y, Color(v, v, v, al))
+		im.generate_mipmaps()
+		_duman_doku = ImageTexture.create_from_image(im)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = renk
+	m.albedo_texture = _duman_doku
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var qm := QuadMesh.new()
+	qm.size = Vector2.ONE * r * 3.1
+	qm.material = m
+	qm.set_meta("puf", true)
+	return qm
+
+
 static func puf(r: float, renk := Color.WHITE, isikli := true) -> Mesh:
 	if OS.has_environment("GDERI_PUF0"):
 		return _sphere(r, _mat(renk))
@@ -80,6 +121,10 @@ static func puf(r: float, renk := Color.WHITE, isikli := true) -> Mesh:
 			var a := TAU * i / 9.0 + rn.randf_range(-0.2, 0.2)
 			var u := rn.randf_range(0.42, 0.56)
 			top.append(Vector3(cos(a) * u, sin(a) * u, rn.randf_range(0.27, 0.38)))
+		var gz := FastNoiseLite.new()
+		gz.seed = 12
+		gz.frequency = 0.045
+		gz.fractal_octaves = 3
 		var ren := Image.create(n, n, true, Image.FORMAT_RGBA8)
 		var nor := Image.create(n, n, true, Image.FORMAT_RGB8)
 		for y in n:
@@ -93,14 +138,16 @@ static func puf(r: float, renk := Color.WHITE, isikli := true) -> Mesh:
 					var k := 1.0 - d.length_squared() / (t.z * t.z)
 					if k <= 0.0:
 						continue
-					al = 1.0 - (1.0 - al) * (1.0 - smoothstep(0.0, 0.75, k))
+					al = 1.0 - (1.0 - al) * (1.0 - smoothstep(0.0, 1.0, k) * 0.9)
 					var z := sqrt(k) * t.z
 					if z > h:
 						h = z
 						nn = Vector3(d.x, -d.y, z + 0.08).normalized()
 				nn = (nn + Vector3(q.x, -q.y, 0.35) * 0.9).normalized()     # loblar bütünün yuvarlağına yatar
-				al *= smoothstep(1.0, 0.82, q.length())
-				var g := lerpf(0.55, 0.86, smoothstep(0.05, 0.6, h))       # lob araları koyu: üst üste binince düz lekeye dönmez
+				# kenar gürültüyle dağılır (ASCI 44: keskin loblar sabun köpüğü gibi okunuyordu)
+				var gg := gz.get_noise_2d(x, y)
+				al *= smoothstep(1.0, 0.45, q.length() + gg * 0.5)
+				var g := lerpf(0.62, 0.88, smoothstep(0.05, 0.6, h)) + gg * 0.12       # lob araları koyu: üst üste binince düz lekeye dönmez
 				ren.set_pixel(x, y, Color(g, g, g, al))
 				nor.set_pixel(x, y, Color(nn.x * 0.5 + 0.5, nn.y * 0.5 + 0.5, nn.z * 0.5 + 0.5))
 		ren.generate_mipmaps()
