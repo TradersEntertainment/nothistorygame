@@ -299,13 +299,31 @@ static func mat_for(mesh: Mesh) -> Material:
 	return material()
 
 
+## ASCI 44: türü yazılmamış sivil eski oyuncak bebekle çiziliyordu (34o'nun Edirne seyircisi: pembe başlıklı, koni şapkalı;
+## siege_chaos'un duacıları). Tür başlıktan seçilir; GDERI_SIVIL0=1: eskisi
+static func _sivil_tip(spec: Dictionary) -> String:
+	var t := str(spec.get("tip", ""))
+	if t != "" or OS.has_environment("GDERI_SIVIL0"):
+		return t
+	match str(spec.get("hat", "turban")):
+		"kamelaukion":
+			return "biz_papaz"
+		"", "none":
+			return "biz_sivil"
+		"scarf", "bun":
+			return "osm_isci"
+		"bork":
+			return "osm_esnaf"
+	return ["osm_isci", "osm_esnaf"][hash((spec.get("coat", Color.WHITE) as Color).to_html()) % 2]
+
+
 ## Bir öğenin ağı (yakın) ve uzak silueti.
 static func _near_mesh(spec: Dictionary) -> ArrayMesh:
 	match str(spec.get("side", "O")):
 		"B":
 			return byzantine(spec.get("coat", BYZ_COATS[0]), str(spec.get("arm", "spear")), str(spec.get("pose", "")))
 		"C":
-			return civilian(spec.get("coat", Color("8a6a4a")), str(spec.get("hat", "turban")), str(spec.get("pose", "")), str(spec.get("tip", "")))
+			return civilian(spec.get("coat", Color("8a6a4a")), str(spec.get("hat", "turban")), str(spec.get("pose", "")), _sivil_tip(spec))
 		_:
 			return ottoman(spec.get("coat", OTT_COATS[0]), str(spec.get("hat", "bork")), str(spec.get("arm", "spear")), str(spec.get("pose", "")), str(spec.get("model", "")))
 
