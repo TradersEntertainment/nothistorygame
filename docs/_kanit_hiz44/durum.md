@@ -128,9 +128,9 @@ Liste: `HIZ_IS_LISTESI.md` A bölümü. Her madde ayrı kayıt: A2 · A3 · A4 �
   - **43o, 23:** kişiler ve bütün çoklu ağlar bit aynı (yalnız parçacık benzeri 0. ağ ayrı; o, eski~eski'de de ayrı)
   - **26:** tırmananlar ve bütün çoklu ağlar bit aynı. Kişiler eski~eski'de de ayrışıyor (en çok 1,07–1,21 m, 28–33 kişi); eski~yeni bunun içinde (0,89–0,96 m). A5+A7 tek başına ve A8, A12 tek başına: kişiler de bit aynı
   - **18b:** kişi sırası koşudan koşuya kayıyor: eski~eski 1510, eski~yeni 648 farklı satır. Bit eşitlik söylenemez, fark eskinin kendi oynaklığının içinde
-  - **31o:** döküm betiği yarıda ağaçtan düştü, koşulmadı; yinelenecek
+  - **31o** (24 Aralık, üç koşu yan yana, 14 sn, 15 kişi): 19401 satırın **hepsi bit aynı**; eski~eski 0, eski~yeni 0 farklı satır
 - **Tuzak:** pencere odağını kaybeden koşu kendini duraklatıyor ve bambaşka döküm veriyor. Döküm ağacının `project.godot`'una `window/size/no_focus=true` konmalı
-- Bölüm botları (26, 43o, 23, 18b, 31o) **koşulmadı**; süre ölçümü aşağıda
+- Bölüm botları (24 Aralık, gerçek Windows, yeni DLL + A maddeleri): 26 (555 sn), 43o, 23, 18b, 31o **PASS**, `SCRIPT ERROR` 0. 43o dört koşu yan yanayken bir `YUKLEMEAUDIT_KESIN` satırı verdi (en uzun boşluk 7,2 sn, `solidify`); tek başına yinelendi: A maddeleriyle 6,5 sn, A maddeleri olmadan (`hw0`) yine 6,5 sn. Yani uyarı eskiden beri var, bu işin getirdiği bir şey değil; kaynağı `solidify` (açılışta katı zemin kurma)
 
 ### A maddelerinin ölçülen süresi (24 Aralık; gerçek Windows, yayın çalıştırıcısı, 1080p en yüksek, orta kare ms, 1. / 2. koşu)
 | Bölüm | eski DLL (`7360e2dd`) | yeni DLL (`ce6af182`) | yeni DLL + A maddeleri |
