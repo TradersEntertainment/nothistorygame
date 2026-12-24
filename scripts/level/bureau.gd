@@ -85,6 +85,7 @@ const YEARS := ["MÖ 2560", "MÖ 776", "MÖ 44", "1215", "1347", "1453", "1455",
 	"1815", "1903", "1914", "1945", "1969", "1989", "2026", "2150"]
 
 const BuroModel := preload("res://scripts/level/buro_model.gd")
+const Atrium := preload("res://scripts/level/buro_atrium.gd")      # ASCI 44: çağlar salonunun yeni yüzü
 const Koridor := preload("res://scripts/level/buro_koridor.gd")      # ASCI 44: koridor ve odaların yeni yüzü
 const BuroKisi := preload("res://scripts/level/buro_kisi.gd")
 var mufide: Person
@@ -3432,6 +3433,12 @@ func _rc_gear(centre: Vector3, r: float, teeth: int, thick: float, col: Color, s
 	var g := Node3D.new()
 	g.position = centre
 	add_child(g)
+	if Atrium.acik():
+		var od := Atrium.Ofis.new()
+		Atrium.disli(od, r, int(r * 15.0), thick, col)
+		od.kur(g)
+		_spinners.append([g, Vector3.UP, speed])
+		return
 	Props.cyl(g, r, thick, Vector3.ZERO, col, Vector3.ZERO, 14)
 	for i in teeth:
 		var a := TAU * float(i) / float(teeth)
@@ -3457,21 +3464,28 @@ var _coil_t := 0.0
 
 func _rc_atrium_fun() -> void:
 	var brass := C_BRASS
+	var yeni := Atrium.acik()
 	# --- Uçan makine (ornitopter): tavandan zincirle asılı, kanatları ağır ağır çırpar
 	var orn := Node3D.new()
 	orn.position = Vector3(9.5, 4.6, -41.5)
 	orn.rotation_degrees.y = 25.0
 	orn.scale = Vector3.ONE * 1.5
 	add_child(orn)
-	Props.box(orn, Vector3(0.22, 0.18, 1.6), Vector3.ZERO, C_WOOD)
-	Props.box(orn, Vector3(0.9, 0.04, 0.5), Vector3(0, 0.0, -0.9), Color("e8dcc0"))            # kuyruk
+	if yeni:
+		Atrium.ucan(orn)
+	else:
+		Props.box(orn, Vector3(0.22, 0.18, 1.6), Vector3.ZERO, C_WOOD)
+		Props.box(orn, Vector3(0.9, 0.04, 0.5), Vector3(0, 0.0, -0.9), Color("e8dcc0"))            # kuyruk
 	for sx: float in [-1.0, 1.0]:
 		var hinge := Node3D.new()
 		hinge.position = Vector3(sx * 0.1, 0.05, 0.1)
 		orn.add_child(hinge)
-		for k in 4:     # kaburgalı yarasa kanadı: ahşap çıta ve keten
+		if yeni:
+			Atrium.kanat(hinge, sx)
+		for k in (0 if yeni else 4):     # kaburgalı yarasa kanadı: ahşap çıta ve keten
 			Props.box(hinge, Vector3(1.9 - k * 0.3, 0.03, 0.04), Vector3(sx * (0.95 - k * 0.15), 0.0, 0.3 - k * 0.22), C_WOOD.darkened(0.2), Vector3(0, sx * (8.0 + k * 6.0), 0))
-		Props.box(hinge, Vector3(1.8, 0.012, 0.85), Vector3(sx * 0.92, -0.01, -0.05), Color("efe6cc"))
+		if not yeni:
+			Props.box(hinge, Vector3(1.8, 0.012, 0.85), Vector3(sx * 0.92, -0.01, -0.05), Color("efe6cc"))
 		var tw := hinge.create_tween().set_loops()
 		tw.tween_property(hinge, "rotation_degrees:z", sx * 22.0, 1.1).from(sx * -14.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		tw.tween_property(hinge, "rotation_degrees:z", sx * -14.0, 1.1).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -3480,51 +3494,71 @@ func _rc_atrium_fun() -> void:
 	_reg("bur_ornithopter", Vector3(4.0, 2.0, 3.0), Vector3(9.5, 3.4, -41.5), "UI_BUR_LOOK", _rc_look.bind("bur_ornithopter", "BUR_ORNITHOPTER", 2))
 	# --- Tesla bobini: bakır sargılı direk, tepede küre, ondan çatırdayan mor şimşek kolları
 	var cp := Vector3(12.2, 0.0, -53.0)
-	Props.cyl(self, 0.32, 0.25, cp + Vector3(0, 0.125, 0), Color("2a2a30"), Vector3.ZERO, 12)
-	Props.cyl(self, 0.12, 1.4, cp + Vector3(0, 0.95, 0), Color("b8743a"), Vector3.ZERO, 12)
-	for k in 7:
-		Props.cyl(self, 0.125, 0.02, cp + Vector3(0, 0.4 + k * 0.18, 0), Color("8a4a1a"), Vector3.ZERO, 12)
-	Props.ring(self, 0.14, 0.34, cp + Vector3(0, 1.72, 0), C_METAL, Vector3.ZERO, 0.2)
-	Props.ball(self, 0.2, cp + Vector3(0, 1.85, 0), Color("c8ccd4"), Vector3.ONE, 12, 0.3)
-	for k in 6:
+	if yeni:
+		Atrium.bobin(self, cp)
+	else:
+		Props.cyl(self, 0.32, 0.25, cp + Vector3(0, 0.125, 0), Color("2a2a30"), Vector3.ZERO, 12)
+		Props.cyl(self, 0.12, 1.4, cp + Vector3(0, 0.95, 0), Color("b8743a"), Vector3.ZERO, 12)
+		for k in 7:
+			Props.cyl(self, 0.125, 0.02, cp + Vector3(0, 0.4 + k * 0.18, 0), Color("8a4a1a"), Vector3.ZERO, 12)
+		Props.ring(self, 0.14, 0.34, cp + Vector3(0, 1.72, 0), C_METAL, Vector3.ZERO, 0.2)
+		Props.ball(self, 0.2, cp + Vector3(0, 1.85, 0), Color("c8ccd4"), Vector3.ONE, 12, 0.3)
+	for k in (6 if yeni else 0):
+		var sm := Atrium.simsek(self, cp + Vector3(0, 1.97, 0), 0.75 + (k % 3) * 0.15, k)
+		_coil_arcs.append(sm)
+	for k in (0 if yeni else 6):
 		var arc := Props.box(self, Vector3(0.025, 0.025, 0.6 + (k % 3) * 0.15), cp + Vector3(0, 1.85, 0), Color("c8a8ff"), Vector3(randf_range(-40, 40), k * 60.0, 0), 3.0)
 		arc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_coil_arcs.append(arc)
-	Props.box(self, Vector3(0.42, 0.3, 0.04), cp + Vector3(0.0, 1.0, 0.55), Color("2a2a30"))      # levha odaya (+z) bakar
-	_lbl(self, "AC", "AC", cp + Vector3(0.0, 1.0, 0.575), 40, Color("c8a8ff"))
-	Props.cyl(self, 0.02, 0.85, cp + Vector3(0.0, 0.42, 0.55), C_METAL, Vector3.ZERO, 6)
+	if yeni:
+		_lbl(self, "AC", "AC", cp + Vector3(0.0, 1.0, 0.774), 40, Color("c8a8ff"))
+	else:
+		Props.box(self, Vector3(0.42, 0.3, 0.04), cp + Vector3(0.0, 1.0, 0.55), Color("2a2a30"))      # levha odaya (+z) bakar
+		_lbl(self, "AC", "AC", cp + Vector3(0.0, 1.0, 0.575), 40, Color("c8a8ff"))
+		Props.cyl(self, 0.02, 0.85, cp + Vector3(0.0, 0.42, 0.55), C_METAL, Vector3.ZERO, 6)
 	_reg("bur_coil", Vector3(0.9, 2.2, 0.9), cp + Vector3(0, 1.1, 0), "UI_BUR_LOOK", _rc_look.bind("bur_coil", "BUR_COIL", 2))
 	# --- Edison'un gramofonu (küçük masada, borusu parlak) ve DC tabelası
 	var gp := Vector3(14.8, 0.0, -54.4)
-	Props.box(self, Vector3(0.6, 0.04, 0.5), gp + Vector3(0, 0.74, 0), C_WOOD)
-	for gx: float in [-0.26, 0.26]:
-		for gz: float in [-0.21, 0.21]:
-			Props.box(self, Vector3(0.04, 0.72, 0.04), gp + Vector3(gx, 0.36, gz), C_WOOD_DARK)
-	Props.box(self, Vector3(0.36, 0.14, 0.36), gp + Vector3(0, 0.83, 0), C_WALNUT)
-	var disc := Props.cyl(self, 0.15, 0.012, gp + Vector3(0, 0.91, 0), Color("1a1a1a"), Vector3.ZERO, 16)
-	_spinners.append([disc, Vector3.UP, 3.5])
-	Props.cyl(self, 0.012, 0.3, gp + Vector3(0.1, 1.05, 0.05), brass, Vector3(0, 0, -30), 6)
-	Props.cyl(self, 0.04, 0.4, gp + Vector3(0.18, 1.3, 0.12), brass, Vector3(-30, 0, -40), 12, 0.26)
-	Props.box(self, Vector3(0.04, 0.3, 0.42), gp + Vector3(-0.45, 1.0, 0.3), Color("2a2a30"))     # levha odaya (-x) bakar
-	_lbl(self, "DC", "DC", gp + Vector3(-0.475, 1.0, 0.3), 40, Color("ffd27a"), Vector3(0, -90, 0))
-	Props.cyl(self, 0.02, 0.85, gp + Vector3(-0.45, 0.42, 0.3), C_METAL, Vector3.ZERO, 6)
+	if yeni:
+		var plak := Node3D.new()
+		plak.position = gp + Vector3(0, 0.922, 0)
+		add_child(plak)
+		Atrium.gramofon(self, gp, plak)
+		_spinners.append([plak, Vector3.UP, 3.5])
+		_lbl(self, "DC", "DC", gp + Vector3(-0.644, 1.0, 0.3), 40, Color("ffd27a"), Vector3(0, -90, 0))
+	else:
+		Props.box(self, Vector3(0.6, 0.04, 0.5), gp + Vector3(0, 0.74, 0), C_WOOD)
+		for gx: float in [-0.26, 0.26]:
+			for gz: float in [-0.21, 0.21]:
+				Props.box(self, Vector3(0.04, 0.72, 0.04), gp + Vector3(gx, 0.36, gz), C_WOOD_DARK)
+		Props.box(self, Vector3(0.36, 0.14, 0.36), gp + Vector3(0, 0.83, 0), C_WALNUT)
+		var disc := Props.cyl(self, 0.15, 0.012, gp + Vector3(0, 0.91, 0), Color("1a1a1a"), Vector3.ZERO, 16)
+		_spinners.append([disc, Vector3.UP, 3.5])
+		Props.cyl(self, 0.012, 0.3, gp + Vector3(0.1, 1.05, 0.05), brass, Vector3(0, 0, -30), 6)
+		Props.cyl(self, 0.04, 0.4, gp + Vector3(0.18, 1.3, 0.12), brass, Vector3(-30, 0, -40), 12, 0.26)
+		Props.box(self, Vector3(0.04, 0.3, 0.42), gp + Vector3(-0.45, 1.0, 0.3), Color("2a2a30"))     # levha odaya (-x) bakar
+		_lbl(self, "DC", "DC", gp + Vector3(-0.475, 1.0, 0.3), 40, Color("ffd27a"), Vector3(0, -90, 0))
+		Props.cyl(self, 0.02, 0.85, gp + Vector3(-0.45, 0.42, 0.3), C_METAL, Vector3.ZERO, 6)
 	_reg("bur_phono", Vector3(0.8, 1.2, 0.8), gp + Vector3(0, 1.0, 0), "UI_BUR_LOOK", _rc_look.bind("bur_phono", "BUR_PHONO", 2))
 	# --- Newton'un elma ağacı: büyük saksı, gövde, yapraklı taç; ara ara bir elma düşüp yerde yuvarlanır
 	var tp := Vector3(15.05, 0.0, -37.45)
-	Props.cyl(self, 0.42, 0.55, tp + Vector3(0, 0.275, 0), Color("a8583a"), Vector3.ZERO, 14, 0.5)
-	Props.cyl(self, 0.47, 0.06, tp + Vector3(0, 0.55, 0), Color("8a4a2a"), Vector3.ZERO, 14)
-	Props.cyl(self, 0.09, 1.7, tp + Vector3(0, 1.4, 0), Color("6a4a2a"), Vector3(0, 0, 4), 8, 0.06)
-	for k in 5:
-		var a := k * 1.26
-		Props.ball(self, 0.5 - (k % 2) * 0.1, tp + Vector3(cos(a) * 0.35, 2.4 + (k % 3) * 0.18, sin(a) * 0.35), Color("3f7a3a").lerp(Color("5a9a3a"), (k % 3) * 0.3), Vector3(1, 0.8, 1), 10)
+	if yeni:
+		Atrium.saksi(self, tp)
+	else:
+		Props.cyl(self, 0.42, 0.55, tp + Vector3(0, 0.275, 0), Color("a8583a"), Vector3.ZERO, 14, 0.5)
+		Props.cyl(self, 0.47, 0.06, tp + Vector3(0, 0.55, 0), Color("8a4a2a"), Vector3.ZERO, 14)
+		Props.cyl(self, 0.09, 1.7, tp + Vector3(0, 1.4, 0), Color("6a4a2a"), Vector3(0, 0, 4), 8, 0.06)
+		for k in 5:
+			var a := k * 1.26
+			Props.ball(self, 0.5 - (k % 2) * 0.1, tp + Vector3(cos(a) * 0.35, 2.4 + (k % 3) * 0.18, sin(a) * 0.35), Color("3f7a3a").lerp(Color("5a9a3a"), (k % 3) * 0.3), Vector3(1, 0.8, 1), 10)
 	for k in 6:
 		var a2 := k * 1.05 + 0.4
-		Props.ball(self, 0.055, tp + Vector3(cos(a2) * 0.55, 2.15 + (k % 2) * 0.35, sin(a2) * 0.55), Color("c42a22"), Vector3.ONE, 8)
-	var apple := Props.ball(self, 0.055, tp + Vector3(-0.5, 2.1, 0.2), Color("c42a22"), Vector3.ONE, 8)
+		Props.ball(self, 0.042, tp + Vector3(cos(a2) * 0.55, 2.15 + (k % 2) * 0.35, sin(a2) * 0.55), Color("c42a22"), Vector3.ONE, 8)
+	var apple := Props.ball(self, 0.042, tp + Vector3(-0.5, 2.1, 0.2), Color("c42a22"), Vector3.ONE, 8)
 	if not GameState.autotest:
 		var at := apple.create_tween().set_loops()
 		at.tween_interval(6.0)
-		at.tween_property(apple, "position:y", 0.055, 0.62).from(2.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		at.tween_property(apple, "position:y", 0.042, 0.62).from(2.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		at.tween_callback(Audio.sfx.bind("land_thud", -26.0, 2.2))
 		at.tween_property(apple, "position:x", tp.x - 1.1, 0.9).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		at.tween_interval(2.5)
@@ -3538,22 +3572,32 @@ func _rc_atrium_fun() -> void:
 	var hg := Node3D.new()
 	hg.position = hp + Vector3(0, 1.15, 0)
 	add_child(hg)
-	Props.cyl(self, 0.5, 0.1, hp + Vector3(0, 0.05, 0), C_WALNUT, Vector3.ZERO, 12)
-	for k in 3:
-		var a3 := TAU * k / 3.0
-		Props.cyl(self, 0.03, 2.2, hp + Vector3(cos(a3) * 0.42, 1.15, sin(a3) * 0.42), C_WALNUT, Vector3.ZERO, 6)
-	Props.cyl(self, 0.5, 0.1, hp + Vector3(0, 2.25, 0), C_WALNUT, Vector3.ZERO, 12)
-	var glass := Color(0.8, 0.92, 1.0, 0.25)
-	Props.cyl(hg, 0.34, 0.95, Vector3(0, 0.5, 0), glass, Vector3.ZERO, 14, 0.04)
-	Props.cyl(hg, 0.04, 0.95, Vector3(0, -0.5, 0), glass, Vector3.ZERO, 14, 0.34)
+	if yeni:
+		Atrium.kum_kasa(self, hp)
+		Atrium.kum_cam(hg)
+	else:
+		Props.cyl(self, 0.5, 0.1, hp + Vector3(0, 0.05, 0), C_WALNUT, Vector3.ZERO, 12)
+		for k in 3:
+			var a3 := TAU * k / 3.0
+			Props.cyl(self, 0.03, 2.2, hp + Vector3(cos(a3) * 0.42, 1.15, sin(a3) * 0.42), C_WALNUT, Vector3.ZERO, 6)
+		Props.cyl(self, 0.5, 0.1, hp + Vector3(0, 2.25, 0), C_WALNUT, Vector3.ZERO, 12)
+		var glass := Color(0.8, 0.92, 1.0, 0.25)
+		Props.cyl(hg, 0.34, 0.95, Vector3(0, 0.5, 0), glass, Vector3.ZERO, 14, 0.04)
+		Props.cyl(hg, 0.04, 0.95, Vector3(0, -0.5, 0), glass, Vector3.ZERO, 14, 0.34)
 	var sand_top := Node3D.new()
 	sand_top.position = Vector3(0, 0.08, 0)
 	hg.add_child(sand_top)
-	Props.cyl(sand_top, 0.28, 0.7, Vector3(0, 0.35, 0), Color("e8c070"), Vector3.ZERO, 12, 0.02)
+	if yeni:
+		Atrium.kum(sand_top, true)
+	else:
+		Props.cyl(sand_top, 0.28, 0.7, Vector3(0, 0.35, 0), Color("e8c070"), Vector3.ZERO, 12, 0.02)
 	var sand_bot := Node3D.new()
 	sand_bot.position = Vector3(0, -0.96, 0)
 	hg.add_child(sand_bot)
-	Props.cyl(sand_bot, 0.3, 0.6, Vector3(0, 0.3, 0), Color("e8c070"), Vector3.ZERO, 12, 0.02)
+	if yeni:
+		Atrium.kum(sand_bot, false)
+	else:
+		Props.cyl(sand_bot, 0.3, 0.6, Vector3(0, 0.3, 0), Color("e8c070"), Vector3.ZERO, 12, 0.02)
 	Props.cyl(hg, 0.008, 0.9, Vector3(0, -0.45, 0), Color("e8c070"), Vector3.ZERO, 4)
 	if not GameState.autotest:
 		var ht := hg.create_tween().set_loops()
@@ -3572,14 +3616,18 @@ func _rc_atrium_fun() -> void:
 	for k in cities.size():
 		var cxk := 4.8 + k * 2.2
 		var cpos := Vector3(cxk, 4.25, -55.42)     # aplikler (y 3.0-3.24) altta kalsın, saat yüzü onlara değmesin
-		Props.cyl(self, 0.5, 0.06, cpos, Color("f4efe2"), Vector3(90, 0, 0), 24)
-		Props.ring(self, 0.5, 0.57, cpos + Vector3(0, 0, 0.01), brass, Vector3(90, 0, 0))
+		if not yeni:
+			Props.cyl(self, 0.5, 0.06, cpos, Color("f4efe2"), Vector3(90, 0, 0), 24)
+			Props.ring(self, 0.5, 0.57, cpos + Vector3(0, 0, 0.01), brass, Vector3(90, 0, 0))
 		var hand := Node3D.new()
 		hand.position = cpos + Vector3(0, 0, 0.05)
 		hand.rotation.z = randf() * TAU
 		add_child(hand)
-		Props.box(hand, Vector3(0.03, 0.38, 0.01), Vector3(0, 0.16, 0), Color("1a1a1a"))
-		Props.box(hand, Vector3(0.045, 0.24, 0.01), Vector3(0, 0.1, 0.008), Color("1a1a1a"), Vector3(0, 0, 120))
+		if yeni:
+			Atrium.duvar_saati(self, cpos, hand, k)
+		else:
+			Props.box(hand, Vector3(0.03, 0.38, 0.01), Vector3(0, 0.16, 0), Color("1a1a1a"))
+			Props.box(hand, Vector3(0.045, 0.24, 0.01), Vector3(0, 0.1, 0.008), Color("1a1a1a"), Vector3(0, 0, 120))
 		_spinners.append([hand, Vector3.BACK, (2.5 if k == cities.size() - 1 else -0.06 - k * 0.02)])
 		_lbl(self, cities[k][0], cities[k][1], cpos + Vector3(0, -0.78, 0.02), 24, Color("e8d8a8"), Vector3.ZERO, 2.0)
 	_reg("bur_clocks", Vector3(11.0, 2.6, 0.8), Vector3(9.2, 3.6, -55.0), "UI_BUR_LOOK", _rc_look.bind("bur_clocks", "BUR_CLOCKS", 2))
@@ -3590,11 +3638,15 @@ func _rc_atrium_fun() -> void:
 		var a4 := deg_to_rad(deg)
 		var pp := c + Vector3(cos(a4) * 2.35, 0, sin(a4) * 2.35)
 		posts.append(pp)
+		if yeni:
+			continue
 		Props.cyl(self, 0.16, 0.04, pp + Vector3(0, 0.02, 0), brass, Vector3.ZERO, 10)
 		Props.cyl(self, 0.025, 0.95, pp + Vector3(0, 0.5, 0), brass, Vector3.ZERO, 8)
 		Props.ball(self, 0.045, pp + Vector3(0, 0.98, 0), brass, Vector3.ONE, 8)
+	if yeni:
+		Atrium.ip(self, posts)
 	for k in posts.size():
-		if k == 0:
+		if k == 0 or yeni:
 			continue          # Leonardo'nun durduğu yer (doğu): ip yok, maketi anlatır
 		var p0: Vector3 = posts[k - 1]
 		var p1: Vector3 = posts[k]
@@ -3602,8 +3654,11 @@ func _rc_atrium_fun() -> void:
 		var d := p1 - p0
 		Props.cyl(self, 0.02, d.length(), mid, Color("9a1a2a"), Vector3(90, rad_to_deg(atan2(d.x, d.z)), 0), 6)
 	var sp := c + Vector3(cos(deg_to_rad(135.0)) * 2.6, 0, sin(deg_to_rad(135.0)) * 2.6)
-	Props.cyl(self, 0.02, 1.0, sp + Vector3(0, 0.5, 0), brass, Vector3.ZERO, 6)
-	Props.box(self, Vector3(0.5, 0.32, 0.03), sp + Vector3(0, 1.1, 0), Color("1d3f5a"), Vector3(-15, 135.0 - 90.0, 0))
+	if yeni:
+		Atrium.egik_levha(self, sp)
+	else:
+		Props.cyl(self, 0.02, 1.0, sp + Vector3(0, 0.5, 0), brass, Vector3.ZERO, 6)
+		Props.box(self, Vector3(0.5, 0.32, 0.03), sp + Vector3(0, 1.1, 0), Color("1d3f5a"), Vector3(-15, 135.0 - 90.0, 0))
 	_lbl(self, "DÜNYA TARİHİ\nÖlçek 1:∞ · Dokunmayın", "WORLD HISTORY\nScale 1:∞ · Do not touch", sp + Vector3(0.012, 1.1, 0.012), 14, Color("f4ecd4"), Vector3(-15, 45.0, 0), 0.46)
 
 
@@ -3631,23 +3686,30 @@ func _sp_out(u: float) -> Vector3:
 
 func _rc_spiral() -> void:
 	var c := SPIRAL_C
+	var yeni := Atrium.acik()
 	# Yuvarlak ayak (çarpışma: içinde kalan kare), ceviz tabla, lacivert çuha, pirinç kenar halkası
-	Props.solid(self, Vector3(1.6, 0.9, 1.6), c + Vector3(0, 0.45, 0), C_WOOD_DARK)
-	Props.cyl(self, 1.2, 0.9, c + Vector3(0, 0.45, 0), C_WOOD_DARK, Vector3.ZERO, 32)
-	Props.cyl(self, 1.62, 0.07, c + Vector3(0, 0.935, 0), C_WALNUT, Vector3.ZERO, 32)
-	Props.cyl(self, 1.5, 0.006, c + Vector3(0, 0.973, 0), Color("26304e"), Vector3.ZERO, 32)
-	Props.ring(self, 1.5, 1.625, c + Vector3(0, 0.974, 0), C_BRASS)
-	# Orta sütun ve tepede dönen dünya (bugün)
-	Props.cyl(self, 0.06, 1.25, c + Vector3(0, 1.6, 0), C_BRASS, Vector3.ZERO, 10)
+	(Props.solid(self, Vector3(1.6, 0.9, 1.6), c + Vector3(0, 0.45, 0), C_WOOD_DARK).get_child(0) as Node3D).visible = not yeni
+	if yeni:
+		Atrium.maket_masasi(self, c)
+	else:
+		Props.cyl(self, 1.2, 0.9, c + Vector3(0, 0.45, 0), C_WOOD_DARK, Vector3.ZERO, 32)
+		Props.cyl(self, 1.62, 0.07, c + Vector3(0, 0.935, 0), C_WALNUT, Vector3.ZERO, 32)
+		Props.cyl(self, 1.5, 0.006, c + Vector3(0, 0.973, 0), Color("26304e"), Vector3.ZERO, 32)
+		Props.ring(self, 1.5, 1.625, c + Vector3(0, 0.974, 0), C_BRASS)
+		# Orta sütun ve tepede dönen dünya (bugün)
+		Props.cyl(self, 0.06, 1.25, c + Vector3(0, 1.6, 0), C_BRASS, Vector3.ZERO, 10)
 	var globe := Node3D.new()
 	globe.position = c + Vector3(0, 2.38, 0)
 	globe.rotation_degrees.z = 23.0
 	add_child(globe)
-	Props.ball(globe, 0.2, Vector3.ZERO, Color("2a6ab0"), Vector3.ONE, 16, 0.25)
-	for k in 6:
-		var a := k * 1.05
-		Props.ball(globe, 0.07 + (k % 3) * 0.02, Vector3(sin(a) * 0.17, (k % 3 - 1) * 0.09, cos(a) * 0.17), Color("4a9a4a"), Vector3(1, 0.7, 0.35), 8)
-	Props.ring(self, 0.24, 0.27, c + Vector3(0, 2.38, 0), C_BRASS, Vector3(0, 0, 23), 0.3)
+	if yeni:
+		Atrium.yerkure(globe, 0.22)
+	else:
+		Props.ball(globe, 0.2, Vector3.ZERO, Color("2a6ab0"), Vector3.ONE, 16, 0.25)
+		for k in 6:
+			var a := k * 1.05
+			Props.ball(globe, 0.07 + (k % 3) * 0.02, Vector3(sin(a) * 0.17, (k % 3 - 1) * 0.09, cos(a) * 0.17), Color("4a9a4a"), Vector3(1, 0.7, 0.35), 8)
+		Props.ring(self, 0.24, 0.27, c + Vector3(0, 2.38, 0), C_BRASS, Vector3(0, 0, 23), 0.3)
 	_spinners.append([globe, Vector3.UP, 0.35])
 	# Ray: 96 parça, iç kenarda ince pirinç korkuluk; her 12 parçada bir masaya inen ayak
 	var n := 96
@@ -3721,6 +3783,8 @@ func _rc_atrium() -> void:
 	var ind := Color("3c4a78")
 	var dark := Color("26304e")
 	var h := 7.5
+	var yeni := Atrium.acik()
+	var ilk := get_child_count()
 	_floor(Vector2(14.0, 19.0), Vector3(9.0, 0, -46.0), Color("e6dcc2"), Color("33406a"), 0.5)
 	Props.solid(self, Vector3(14.2, 0.3, 19.4), Vector3(9.1, h + 0.15, -46.0), Color("15162a"))
 	_wall(Vector3(14.0, h, 0.2), Vector3(9.2, h / 2, -36.4), ind)
@@ -3732,33 +3796,42 @@ func _rc_atrium() -> void:
 	_wall(Vector3(0.2, 1.7, 11.0), Vector3(16.1, 6.65, -46.0), ind)
 	# koridor açıklığının üstü (y 3,4 üzeri) kapalı
 	_wall(Vector3(0.2, h - COR_H, 19.0), Vector3(2.1, COR_H + (h - COR_H) / 2, -46.0), ind)
-	# koyu alt bant
-	Props.box(self, Vector3(13.8, 1.6, 0.04), Vector3(9.1, 0.8, -36.52), dark)
-	Props.box(self, Vector3(13.8, 1.6, 0.04), Vector3(9.1, 0.8, -55.48), dark)
-	Props.box(self, Vector3(0.04, 1.6, 4.0), Vector3(15.98, 0.8, -38.5), dark)
-	Props.box(self, Vector3(0.04, 1.6, 4.0), Vector3(15.98, 0.8, -53.5), dark)
+	if yeni:
+		Atrium.yuzeyler(self, get_children().slice(ilk))
+		Atrium.kabuk(self)
+	else:
+		# koyu alt bant
+		Props.box(self, Vector3(13.8, 1.6, 0.04), Vector3(9.1, 0.8, -36.52), dark)
+		Props.box(self, Vector3(13.8, 1.6, 0.04), Vector3(9.1, 0.8, -55.48), dark)
+		Props.box(self, Vector3(0.04, 1.6, 4.0), Vector3(15.98, 0.8, -38.5), dark)
+		Props.box(self, Vector3(0.04, 1.6, 4.0), Vector3(15.98, 0.8, -53.5), dark)
 	# sütunlu sıra x=2,0 + lento
 	for cz: float in [-38.5, -42.5, -46.5, -50.5, -54.5]:
 		var col := Props.cyl(self, 0.3, 3.4, Vector3(2.0, 1.7, cz), Color("c8c0d8"), Vector3.ZERO, 12)
 		Props.make_solid(col, 0.9)
-		Props.cyl(self, 0.38, 0.12, Vector3(2.0, 3.34, cz), C_BRASS, Vector3.ZERO, 12)
-	Props.box(self, Vector3(0.7, 0.3, 19.0), Vector3(2.0, 3.55, -46.0), Color("4a3a24"))
+		col.visible = not yeni
+		if not yeni:
+			Props.cyl(self, 0.38, 0.12, Vector3(2.0, 3.34, cz), C_BRASS, Vector3.ZERO, 12)
+	if not yeni:
+		Props.box(self, Vector3(0.7, 0.3, 19.0), Vector3(2.0, 3.55, -46.0), Color("4a3a24"))
 	# kaset tavan kirişleri
-	for bx: float in [5.5, 9.0, 12.5]:
+	for bx: float in ([] if yeni else [5.5, 9.0, 12.5]):
 		Props.box(self, Vector3(0.35, 0.3, 19.0), Vector3(bx, 7.2, -46.0), Color("1c1e38"))
-	for bz: float in [-39.5, -44.0, -48.5, -53.0]:
+	for bz: float in ([] if yeni else [-39.5, -44.0, -48.5, -53.0]):
 		Props.box(self, Vector3(14.0, 0.3, 0.35), Vector3(9.0, 7.2, bz), Color("1c1e38"))
 	# BÜYÜK PENCERE
 	_rc_win_mat = _rc_window_quad(self, Vector2(11.0, 4.8), Vector3(15.95, 3.4, -46.0), Vector3(0, -90, 0), 1.2)
-	Props.box(self, Vector3(0.14, 0.14, 11.2), Vector3(15.9, 1.07, -46.0), C_WALNUT)
-	Props.box(self, Vector3(0.14, 0.14, 11.2), Vector3(15.9, 5.73, -46.0), C_WALNUT)
-	Props.box(self, Vector3(0.14, 4.8, 0.14), Vector3(15.9, 3.4, -40.57), C_WALNUT)
-	Props.box(self, Vector3(0.14, 4.8, 0.14), Vector3(15.9, 3.4, -51.43), C_WALNUT)
-	for mz: float in [-48.75, -46.0, -43.25]:
-		Props.box(self, Vector3(0.08, 4.7, 0.1), Vector3(15.9, 3.4, mz), C_BRASS)
-	Props.box(self, Vector3(0.08, 0.1, 11.0), Vector3(15.9, 3.4, -46.0), C_BRASS)
-	Props.solid(self, Vector3(0.55, 0.45, 10.8), Vector3(15.7, 0.225, -46.0), C_WOOD_DARK)
-	Props.box(self, Vector3(0.5, 0.1, 10.6), Vector3(15.7, 0.5, -46.0), C_RUG)
+	if not yeni:
+		Props.box(self, Vector3(0.14, 0.14, 11.2), Vector3(15.9, 1.07, -46.0), C_WALNUT)
+		Props.box(self, Vector3(0.14, 0.14, 11.2), Vector3(15.9, 5.73, -46.0), C_WALNUT)
+		Props.box(self, Vector3(0.14, 4.8, 0.14), Vector3(15.9, 3.4, -40.57), C_WALNUT)
+		Props.box(self, Vector3(0.14, 4.8, 0.14), Vector3(15.9, 3.4, -51.43), C_WALNUT)
+		for mz: float in [-48.75, -46.0, -43.25]:
+			Props.box(self, Vector3(0.08, 4.7, 0.1), Vector3(15.9, 3.4, mz), C_BRASS)
+		Props.box(self, Vector3(0.08, 0.1, 11.0), Vector3(15.9, 3.4, -46.0), C_BRASS)
+	(Props.solid(self, Vector3(0.55, 0.45, 10.8), Vector3(15.7, 0.225, -46.0), C_WOOD_DARK).get_child(0) as Node3D).visible = not yeni
+	if not yeni:
+		Props.box(self, Vector3(0.5, 0.1, 10.6), Vector3(15.7, 0.5, -46.0), C_RUG)
 	_glow(self, Vector3(13.5, 0.03, -46.0), Vector2(6.0, 9.0), Color("9a8cff"), Vector3(-90, 0, 0), 0.25)
 	_reg("bur_atriumwin", Vector3(0.5, 4.8, 11.0), Vector3(15.5, 3.4, -46.0), "UI_BUR_LOOK", _rc_atriumwin)
 	# Görünmez cam: sedirin önünden yukarı (oyuncu sedire çıkıp pencereden dışarı yürüyordu)
@@ -3775,7 +3848,9 @@ func _rc_atrium() -> void:
 		_glow(self, Vector3(15.85, 3.6 - k * 0.7, -43.0 - k * 2.6), Vector2(0.12, 2.2), Color("cfe0ff"), Vector3(0, -90, 25), 0.12)
 	# pencereye bakan bankolar
 	for bz: float in [-43.2, -48.8]:
-		Props.solid(self, Vector3(0.4, 0.42, 2.8), Vector3(11.8, 0.21, bz), C_WOOD_DARK)
+		(Props.solid(self, Vector3(0.4, 0.42, 2.8), Vector3(11.8, 0.21, bz), C_WOOD_DARK).get_child(0) as Node3D).visible = not yeni
+		if yeni:
+			continue
 		Props.box(self, Vector3(0.5, 0.07, 3.0), Vector3(11.8, 0.45, bz), C_WOOD)
 		Props.box(self, Vector3(0.07, 0.5, 3.0), Vector3(11.55, 0.75, bz), C_WOOD)
 	# ışıklar
@@ -3783,7 +3858,7 @@ func _rc_atrium() -> void:
 	_bulb(Vector3(7.0, 2.8, -46.0), Color("ffb830"), 1.4, 8.0)
 	_bulb(Vector3(9.0, 6.8, -46.0), Color("ffd890"), 1.3, 13.0)
 	# Duvar aplikleri: pirinç kol + kehribar küre + duvara vuran sıcak hale (gerçek ışık yok)
-	for ap in [[9.2, -36.55, 0.0], [5.0, -36.55, 0.0], [13.0, -36.55, 0.0], [9.2, -55.45, 180.0], [5.0, -55.45, 180.0], [13.0, -55.45, 180.0]]:
+	for ap in [] if yeni else [[9.2, -36.55, 0.0], [5.0, -36.55, 0.0], [13.0, -36.55, 0.0], [9.2, -55.45, 180.0], [5.0, -55.45, 180.0], [13.0, -55.45, 180.0]]:
 		var az: float = ap[1]
 		var sg := 1.0 if az > -46.0 else -1.0
 		Props.box(self, Vector3(0.06, 0.06, 0.27), Vector3(float(ap[0]), 3.0, az - sg * 0.075), C_BRASS)
@@ -3801,12 +3876,23 @@ func _rc_atrium() -> void:
 	var rr1 := Node3D.new()
 	rr1.position = Vector3(8.5, 5.0, -46.0)
 	add_child(rr1)
-	Props.ring(rr1, 2.25, 2.32, Vector3.ZERO, gold, Vector3(35, 0, 10))
+	if yeni:
+		Atrium.halka(rr1, 2.28, Vector3(35, 0, 10))
+	else:
+		Props.ring(rr1, 2.25, 2.32, Vector3.ZERO, gold, Vector3(35, 0, 10))
 	_spinners.append([rr1, Vector3(0.1, 1.0, 0.05).normalized(), 0.08])
 	var rr2 := Node3D.new()
 	rr2.position = Vector3(8.5, 5.0, -46.0)
 	add_child(rr2)
-	Props.ring(rr2, 1.55, 1.61, Vector3.ZERO, gdark, Vector3(-30, 0, -25))
+	if yeni:
+		Atrium.halka(rr2, 1.58, Vector3(-30, 0, -25))
+		var gz := Node3D.new()      # gezegenler güneşin çevresinde
+		gz.position = Vector3(8.5, 4.6, -46.0)
+		add_child(gz)
+		Atrium.gezegenler(gz)
+		_spinners.append([gz, Vector3.UP, 0.09])
+	else:
+		Props.ring(rr2, 1.55, 1.61, Vector3.ZERO, gdark, Vector3(-30, 0, -25))
 	_spinners.append([rr2, Vector3(-0.1, 1.0, 0.08).normalized(), -0.14])
 	Props.ball(self, 0.22, Vector3(8.5, 4.6, -46.0), Color("ffb830"), Vector3.ONE, 10, 1.5)
 	# sarkaç: 6,4 m çubuk, 1 m altın top, periyot ~4 sn
@@ -3814,14 +3900,20 @@ func _rc_atrium() -> void:
 	pivot.position = Vector3(12.0, 7.45, -38.5)
 	add_child(pivot)
 	_rc_pend = pivot
-	Props.box(pivot, Vector3(0.4, 0.1, 0.4), Vector3(0, 0.02, 0), gold)
-	Props.cyl(pivot, 0.025, 6.4, Vector3(0, -3.2, 0), gold, Vector3.ZERO, 6)
-	Props.ball(pivot, 0.5, Vector3(0, -6.45, 0), Color("e0b030"), Vector3.ONE, 14, 0.5)
-	pivot.rotation.z = -0.3
+	if yeni:
+		Atrium.sarkac(pivot)
+	else:
+		Props.box(pivot, Vector3(0.4, 0.1, 0.4), Vector3(0, 0.02, 0), gold)
+		Props.cyl(pivot, 0.025, 6.4, Vector3(0, -3.2, 0), gold, Vector3.ZERO, 6)
+		Props.ball(pivot, 0.5, Vector3(0, -6.45, 0), Color("e0b030"), Vector3.ONE, 14, 0.5)
+	var gen := 0.16 if yeni else 0.3
+	var yar := 2.55 if yeni else 2.0      # 6,5 m sarkacın gerçek yarım salınımı
+	pivot.rotation.z = -gen
 	var ptw := pivot.create_tween().set_loops()
-	ptw.tween_property(pivot, "rotation:z", 0.3, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	ptw.tween_property(pivot, "rotation:z", -0.3, 2.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	Props.ring(self, 0.62, 0.68, Vector3(12.0, 0.02, -38.5), gold, Vector3.ZERO, 0.4)
+	ptw.tween_property(pivot, "rotation:z", gen, yar).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	ptw.tween_property(pivot, "rotation:z", -gen, yar).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if not yeni:
+		Props.ring(self, 0.62, 0.68, Vector3(12.0, 0.02, -38.5), gold, Vector3.ZERO, 0.4)
 	_lbl(self, "±0 sn", "±0 s", Vector3(12.0, 0.03, -37.6), 26, Color("e8d8a8"), Vector3(-90, 0, 0), 1.0)
 	_reg("bur_pendulum", Vector3(3.0, 2.0, 1.4), Vector3(12.0, 1.2, -38.5), "UI_BUR_LOOK", _rc_pendulum)
 	_rc_spiral()
@@ -4099,8 +4191,9 @@ func _fg_build() -> void:
 				_fg_corner(p)
 			"cae", "shk":     # çay ocağının tezgâhında ince belli bardak
 				var g: Vector3 = f[2] + Vector3(0.62, 1.1, -0.1 if id == "cae" else 0.1)
-				Props.cyl(self, 0.03, 0.09, g, Color("a8381c"), Vector3.ZERO, 8, 0.036)
-				Props.cyl(self, 0.045, 0.006, g - Vector3(0, 0.048, 0), Color("e8e4dc"), Vector3.ZERO, 10)
+				var bardak := Handover.tea_glass()
+				bardak.position = g - Vector3(0, 0.046, 0)
+				add_child(bardak)
 			"gui" when not FigCostume.elde("gui"):     # sopanın ucunda tur bayrağı (2187)
 				Props.cyl(p, 0.012, 1.5, Vector3(0.3, 1.25, 0.12), C_METAL, Vector3.ZERO, 6)
 				Props.box(p, Vector3(0.02, 0.24, 0.36), Vector3(0.3, 1.88, 0.3), Color("ff6a2a"), Vector3.ZERO, 0.6)

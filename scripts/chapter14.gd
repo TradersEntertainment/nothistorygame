@@ -268,8 +268,7 @@ func _waiting_crowd() -> void:
 		add_child(p)
 		p.rig.activity = "sit"
 		match e[3]:
-			"cross":
-				# Haçlı cüppesi: göğüste kırmızı haç
+			"cross" when not (load("res://scripts/npc/g_deri.gd") as GDScript).acik():      # modelli şövalyenin cüppesinde haç zaten dikili
 				Props.box(p, Vector3(0.07, 0.4, 0.02), Vector3(0, 1.05, 0.25), Color("b3262d"))
 				Props.box(p, Vector3(0.26, 0.07, 0.02), Vector3(0, 1.13, 0.25), Color("b3262d"))
 			"paper":

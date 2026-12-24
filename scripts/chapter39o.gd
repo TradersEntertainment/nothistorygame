@@ -958,8 +958,7 @@ func _watch() -> void:
 	door_guard.rotation.y = PI * 0.5
 	door_guard.equip("spear")
 	priest.global_position = Vector3(-Petrion.HALF + 0.6, 0, Petrion.CHURCH_Z + 0.4)
-	var candle := Props.cyl(priest, 0.02, 0.12, Vector3(0.25, 1.15, 0.2), Color("f0e6c8"), Vector3.ZERO, 6)
-	candle.material_override = Props.mat(Color("ffd890"), 2.5, false, "", false)
+	priest.equip("lamp")      # elinde yağ kandili (eskiden yanında havada duran çubuk mumdu)
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ39O_SIT"), fire_at + Vector3(0, 1.4, 0))
 	var t := 0.0
