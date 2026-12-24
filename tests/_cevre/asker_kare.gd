@@ -41,6 +41,13 @@ func _ready() -> void:
 		var x := -2.7 + k * 1.8
 		if grup == "e":      # kalkan tutan sol el, dört model
 			Garrison.man(self, Vector3(x, 0, 0), 0.0, 20 + k, "spear_shield", "", KALKANLI[k]).name = m
+		elif grup == "f":      # silahlı kişi konuşurken: 0-1 sohbet, 2-3 replik; mızrak dik kalmalı
+			var f := Person.new({"coat": Color("7a5a3a"), "hat": "helm", "mustache": true})
+			f.set_meta("gderi_model", KALKANLI[k])
+			f.name = m
+			f.position = Vector3(x, 0, 0)
+			add_child(f)
+			f.equip("spear_shield" if k == 3 else "spear")
 		elif grup == "d":
 			var kisi := Person.new({"coat": Color("7a5a3a"), "hat": "none", "mustache": true})
 			kisi.set_meta("gderi_model", m)
@@ -111,6 +118,20 @@ func _cek() -> void:
 			await _kaydet("e_ic%d" % k)
 			_bak(Vector3(x - 0.1, 1.15, -1.1), Vector3(x, 0.88, 0.05), 30.0)
 			await _kaydet("e_ust%d" % k)
+	elif grup == "f":
+		for i in 8:
+			for k in 4:
+				var f := get_node(NodePath(MODEL[k])) as Person
+				if k < 2:
+					f._chat_t = 4.0
+					f.chatting = true
+					f._chat_with = get_node(NodePath(MODEL[1 - k])) as Person
+				else:
+					f.talking = true
+			for j in 16:
+				await get_tree().process_frame
+			_bak(Vector3(1.2, 1.5, 7.6), Vector3(0, 1.1, 0), 34.0)
+			await _kaydet("f_an%d" % i)
 	elif grup == "b":
 		for i in 5:
 			for j in 24:

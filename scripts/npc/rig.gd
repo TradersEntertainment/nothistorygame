@@ -976,8 +976,10 @@ func _jplan_metin(metin: String, sure: float, anahtar: String) -> void:
 ## yarı yarıya bir; metinsizde jest ve dinlenme sırayla): öbekler hece sayısı (+ soru/ünlem, + "ben/biz") ağırlığıyla seçilir;
 ## seçilmeyen öbekte eller dinlenir. Vuruş yalnız jest yapan elde.
 func _jplan_obekler(obekler: Array, sure: float) -> void:
-	var r_dolu := beam_arm or (_held != null and not _held_read)       # Rig 'r' kolu fenerde/eşyada: jest 'l' eliyle
-	var l_dolu := tuck_l
+	var kus := not JESTDOLU0      # kuşanılmış silah da kolu doldurur (sohbette mızraklı kol sallanıp sapı yana yatırıyordu)
+	var r_dolu := beam_arm or (_held != null and not _held_read) or (kus and _esyali(elbow_r))       # Rig 'r' kolu fenerde/eşyada: jest 'l' eliyle
+	var iki_dolu: bool = kus and _esyali(elbow_r) and (arm_shield != null or _esyali(elbow_l))      # mızrak ve kalkan: kolu sallamaz, başıyla konuşur
+	var l_dolu := tuck_l or (kus and (arm_shield != null or _esyali(elbow_l)))
 	# W19 FX-A: satır başındaki kısa öbek ("Yönetmelik" 0,04-0,66, "Bay Tolga." 0-0,82, "Nihat Bey." 0,02-0,56 sn) aşağıdaki
 	# 0,6 sn tutma süzgecinde düşüyor, ilk jest ikinci öbekle kalkıyordu (tests/_fxa/plan_olc: ilk kalkış D3_R_13 0,60,
 	# D3_M_05 0,46, D10A_N_01 1,04 sn; şerit s43/a3 riza konus2 jr 0,5 sn'de). Konuşan insan ilk sözcükte kalkan eli kısa
@@ -1049,7 +1051,7 @@ func _jplan_obekler(obekler: Array, sure: float) -> void:
 		var ns: int = o[2]
 		var nk: String = o[3]
 		var gi := -1
-		if secili.has(k) and _jart < 2:
+		if secili.has(k) and _jart < 2 and not iki_dolu:
 			# "ben/biz" öbeği iki el almaz (D43O_F_02 "Biz çocuk değiliz": %10'luk iki el gi 6'nın önüne geçti, sonra_a6)
 			if not r_dolu and not l_dolu and ns >= 6 and (k > 0 or _jgenel or (EL_DILI and sure >= 2.6)) and not (o[5] and JP_POZ) \
 					and ((nk == "?" and randf() < 0.45) or randf() < (float(_el_dili()["iki"]) if EL_DILI else 0.1)):
@@ -2003,6 +2005,8 @@ var faz_hiz := 0.0
 
 
 ## W19Y (plan adım 14, w18 bv): dirseğinde eşya (silah: esya_tur; alet: Items.attach_tool'un tool_kind'i) var mı
+static var JESTDOLU0 := OS.has_environment("GDERI_JESTDOLU0")      # eskisi: kuşanılmış silahlı kol da jest yapar
+
 static func _esyali(el: Node3D) -> bool:
 	if el == null:
 		return false
