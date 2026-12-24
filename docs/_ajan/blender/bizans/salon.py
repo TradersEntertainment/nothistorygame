@@ -254,7 +254,9 @@ def sutunlar(ag, r):
     ek0 = ag.ekle; rd = np.random.default_rng(61)
     def ek(P, F, UV, kat, pal, ton, kir=0., *a, **k):
         """gövde damarı her sütunda başka yöne, iri ve dike yakın"""
-        if kat == 4 and np.ptp(np.asarray(P, float)[:, 1]) > 1.2: t = rd.uniform(.75, 1.25)*rd.choice((-1, 1)); q = rd.uniform(.42, .60); UV = np.asarray(UV, float)@(q*np.array([[math.cos(t), -math.sin(t)], [math.sin(t), math.cos(t)]]))
+        if kat == 4 and np.ptp(np.asarray(P, float)[:, 1]) > 1.2:      # çevrede bir tur = V'de tam bir döngü: damar sütunun arkasında ek vermeden kavuşur
+            y = np.asarray(P, float)[:, 1]; UV = np.asarray(UV, float); u = (UV[:, 0]-UV[:, 0].min())/max(np.ptp(UV[:, 0]), 1e-9); q = rd.choice((-1, 1))
+            UV = np.stack([rd.random()+rd.uniform(.20, .28)*y, rd.random()+q*u-rd.uniform(.20, .32)*y], 1)
         ek0(P, F, UV, kat, pal, ton, kir, *a, **k)
     ag.ekle = ek
     try: [S.sutun(ag, x, s*4.35, r, 0, *S.SUT["b" if (i+(s > 0)) % 2 else "a"]) for i, x in enumerate(KX) for s in (-1, 1)]
