@@ -25,7 +25,8 @@ float salon_derin(float pay, vec3 p, vec3 N) {
 	float bx = p.x - 1.3 - 3.6 * clamp(floor((p.x - 1.3) / 3.6 + 0.5), 0.0, 2.0), yx = p.x + 2.3 - 3.6 * clamp(floor((p.x + 2.3) / 3.6 + 0.5), 0.0, 3.0), yz = abs(p.z) - 6.3, yy = N.y > 0.6 ? 0.0 : p.y - 3.4, tx = p.x + 3.3;
 	float h = max(max(exp(-(bx * bx + p.z * p.z) / 3.4), 0.85 * exp(-(yx * yx + yz * yz + 0.5 * yy * yy) / 1.9)), exp(-(tx * tx + p.z * p.z) / 5.0));
 	float yan = smoothstep(4.0, 5.6, abs(p.z));                                // yan sahınlar orta sahından koyu
-	return mix(salon_havuz_ayar.z, salon_havuz_ayar.w, smoothstep(0.02, 0.24, pay)) * mix(salon_havuz_ayar.x, salon_havuz_ayar.y, h) * (1.0 - 0.16 * yan) * (1.0 + 0.30 * exp(-(tx * tx + p.z * p.z) / 6.0));
+	float nis = smoothstep(-2.95, -3.35, p.x) * smoothstep(1.55, 1.05, abs(p.z)) * smoothstep(3.4, 2.7, p.y) * smoothstep(0.15, 0.5, p.y);      // tahtın içi ve arkasındaki kumaş: önünde duran imparator ayrılsın
+	return (1.0 - 0.40 * nis) * mix(salon_havuz_ayar.z, salon_havuz_ayar.w, smoothstep(0.02, 0.24, pay)) * mix(salon_havuz_ayar.x, salon_havuz_ayar.y, h) * (1.0 - 0.16 * yan) * (1.0 + 0.30 * exp(-(tx * tx + p.z * p.z) / 6.0));
 }
 // eşiğin içi gün altında bembeyaz patlamasın: parlak uç yumuşak kapanır
 vec3 salon_kis(vec3 isi) {

@@ -86,13 +86,13 @@ func _build() -> void:
 	aide = Person.new({"coat": Color("8a6a3a"), "pants": Color("4a3a2a"), "hat": "turban", "mustache": true, "robe": Color("a8804a")})
 	aide.set_meta("gderi_tip", "osm_vezir")      # G25b: kadro modeli tipi
 	aide.set_meta("no_talk", true)
-	aide.position = c + Vector3(2.5, 0, 2.7)      # elçiyle arası açık: tahttan bakınca iki gövde birbirine karışıyordu
+	aide.position = c + Vector3(1.6, 0, 2.95)      # elçiyle arası açık: tahttan bakınca iki gövde birbirine karışıyordu
 	aide.set_meta("eller_onde", "iki")
 	add_child(aide)
 	theodoros = Person.new({"coat": Color("5a3a6a"), "pants": Color("3a2a4a"), "hat": "kamelaukion", "robe": Color("5a3a6a"),
 		"beard": true, "hair": Color("6a6a6a"), "skin": Color("e0b08a")})
 	theodoros.set_meta("spk", "SPK_THEODOROS")
-	theodoros.position = c + Vector3(1.0, 0, -1.8)
+	theodoros.position = c + Vector3(1.65, 0, -2.0)      # yolun açığında: huzurdan bakınca kadrajın kenarında yarım kalıyordu
 	theodoros.set_meta("eller_onde", "iki")
 	add_child(theodoros)
 	for p: Person in [ismail, aide]:
@@ -118,12 +118,13 @@ func _build() -> void:
 	# Kabul töreni: heyetin geçtiği yolun iki yanında mızrak-kalkanlı muhafız sırası (içe bakar), arkalarında
 	# saray erkânı; mangala masasının önü boş
 	var k := 0
-	for x: float in [0.4, 2.2, 4.0, 5.8, 7.6]:
-		Garrison.man(self, c + Vector3(x, 0, -4.9), 0.0, 230 + k, "spear_shield", "", ["biz_muhafiz2", "biz_muhafiz"][k % 2])
-		k += 1
-	for x: float in [2.4, 4.2, 6.0, 7.8]:
-		Garrison.man(self, c + Vector3(x, 0, 5.3), PI, 230 + k, "spear_shield", "", ["biz_muhafiz2", "biz_muhafiz"][k % 2])
-		k += 1
+	# KARAR 12 salonunda sıra, sütunların önünde ve göz ortalarında (x -0,5 · 3,1 · 6,7 sütun): sütunun ardında yarım kalıyordu
+	var sira: Array = [[[0.55, 2.05, 3.95, 5.55, 7.55], -3.75, 0.0], [[3.95, 5.55, 7.55, 9.05], 3.75, PI]] if BizansIc.salon_var() \
+		else [[[0.4, 2.2, 4.0, 5.8, 7.6], -4.9, 0.0], [[2.4, 4.2, 6.0, 7.8], 5.3, PI]]
+	for sr: Array in sira:
+		for x: float in sr[0]:
+			Garrison.man(self, c + Vector3(x, 0, sr[1]), float(sr[2]) + 0.09 * sin(k * 2.3), 230 + k, "spear_shield", "", ["biz_muhafiz2", "biz_muhafiz"][k % 2])
+			k += 1
 	for i in 5:
 		var cx := Person.new({"coat": [Color("5a3a6a"), Color("2a4a6a"), Color("6a2a2a"), Color("4a5a3a"), Color("6a5a3a")][i],
 			"pants": Color("2a2a30"), "hat": "kamelaukion" if i % 2 == 0 else "none", "robe": [Color("5a3a6a"), Color("2a4a6a"), Color("6a2a2a"), Color("4a5a3a"), Color("6a5a3a")][i],
@@ -134,6 +135,8 @@ func _build() -> void:
 		if i != 3:
 			cx.set_meta("eller_onde", "iki")
 		cx.position = c + Vector3(1.2 + i * 1.7, 0, -6.4 if i % 2 == 0 else 6.7)
+		if i == 4 and BizansIc.salon_var():
+			cx.position = c + Vector3(6.6, 0, -6.95)      # kapıdan yan sahına girenin burnunun dibinde duruyordu
 		cx.rotation.y = 0.0 if i % 2 == 0 else PI
 		add_child(cx)
 	# Sapma göstergesi (sağ üst): tercümanın sözden ne kadar saptığı

@@ -149,7 +149,7 @@ func _calis() -> void:
 			var kutu := AABB(Vector3(float(q[0]), float(q[1]), float(q[2])) + ofs, Vector3.ZERO).grow(float(q[3]))
 			for gi: Node in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
 				var ab: AABB = (gi as Node3D).global_transform * (gi as GeometryInstance3D).get_aabb()
-				if (gi as Node3D).is_visible_in_tree() and ab.intersects(kutu) and ab.get_longest_axis_size() < 4.0:
+				if (gi as Node3D).is_visible_in_tree() and ab.intersects(kutu) and ab.get_longest_axis_size() < (float(q[4]) if q.size() > 4 else 4.0):
 					print("BIZKARE NOKTA ", gi.get_path(), " ", ab)
 		print("BIZKARE %s gorunen=%d golge=%d" % [ad, RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
 			RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])

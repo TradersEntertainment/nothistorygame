@@ -117,7 +117,7 @@ def sahin_yuzu(ag, z, r):
     for x in KX: rozet(ag, cn, un(x), YS+1.02, .24, r); rozet(ag, ca, ua(x), YS+1.02, .22, r, YES(r))
     # duvar ayakları: batıda ve doğuda yarım
     for x0, x1 in ((XW, GX[0]-RK), (GX[-1]+RK, XE)):
-        b = x1-x0; q = Cer(((x0+x1)/2, 0, s*4.35)); blok(ag, q.kay(u=-.05 if x0 == XW else .05), (b+.07, 3.60, .66), r, HR_, pah=.0, kir=.2); m = [MR(r) for _ in range(4)]; [blok(ag, q.kay(v=a), (b, h-.004, .70), r, m[i], pah=.012, kir=lambda P: .06+.25*np.clip(1-P[:, 1]/.35, 0, 1)) for i, (a, h) in enumerate(((.30, .95), (1.25, 1.02), (2.27, .95)))]; blok(ag, q, (b+.04, .30, .80), r, MR(r), pah=.018, kir=.25); blok(ag, q.kay(v=3.22), (b+.03, .14, .78), r, MR(r), pah=.014, alt=True); blok(ag, q.kay(v=3.36), (b+.06, .26, .86), r, MR(r), pah=.03, alt=True)
+        b = x1-x0; q = Cer(((x0+x1)/2, 0, s*4.35)); blok(ag, q.kay(u=-.05 if x0 == XW else .05), (b+.07, 3.60, .66), r, HR_, pah=.0, kir=.2); m = [(4, 13, MR(r)[2]) for _ in range(4)]; [blok(ag, q.kay(v=a), (b, h-.004, .70), r, m[i], pah=.012, kir=lambda P: .06+.25*np.clip(1-P[:, 1]/.35, 0, 1)) for i, (a, h) in enumerate(((.30, .95), (1.25, 1.02), (2.27, .95)))]; blok(ag, q, (b+.04, .30, .80), r, (4, 13, MR(r)[2]), pah=.018, kir=.25); blok(ag, q.kay(v=3.22), (b+.03, .14, .78), r, (4, 13, MR(r)[2]), pah=.014, alt=True); blok(ag, q.kay(v=3.36), (b+.06, .26, .86), r, (4, 13, MR(r)[2]), pah=.03, alt=True)
     # altın frizin zemini, iki silme, üst duvar ve pencereler
     silme(ag, cn, [(n, YK+v) for n, v in SILME], 0, L, r, SM, parca=1.5, kir=.06); yuz(ag, cn, L, YK+.20, 6.40, [], r, (12, 46, .35), .08, renk=s); silme(ag, cn, [(n, 6.40+v*.8) for n, v in SILME], 0, L, r, SM, parca=1.5, kir=.06)
     ac = [(un(g), R, a, sp) for g, R, a, sp in PU]; arka(ag, cn, -.1, L+.1, YA-.1, YN+.1, [(u, R+.03, a-.03, sp+R+.03) for u, R, a, sp in ac], r); yuz(ag, cn, L, 6.55, YN+.05, ac, r, SIVA, lambda P: np.clip(.03+.12*ss(P[:, 1], 8.1, 8.9), 0, .2), renk=s+1); [pen_ic(ag, cn, *a, r) for a in ac]
@@ -419,6 +419,20 @@ def dis_yaz():
         for i, q in enumerate("cab"): Y.append((f"saray_cephe25_{q}", (XF, 0, 8.55-EN*i), 90, (EN/2.5, 1, 1)))
         for i, q in enumerate("bac"): Y.append((f"saray_cephe25_{q}", (XF, 0, -W3/2-EN*i), 90, (EN/2.5, 1, 1)))
         Y += [("saray_cephe_uc", (XF, 0, 8.55), 90, (1, 1, 1)), ("saray_cephe_uc", (XF-1.0, 0, -8.55), 270, (1, 1, 1))]; a = AV.topla(Y, k); kt = AV.kat(a); a = AV.boya(a); m = kt == 31; a["O"] = np.where(m, 0, a["O"]).astype(np.float32); a = kirp(a, True); a = AV.sakin(a, np.random.default_rng(44), .52 if k == "k0" else 9.); a = yipran(a); a = {x: v for x, v in a.items() if x != "b"}; a = i3d.birlestir([a, o, b, yg_]); a = AV.pay(a, [], 0., 128 if k == "k0" else 64); p_ = a["P"]; m = (p_[:, 0] > XE) & (p_[:, 0] < XF-.10) & (p_[:, 1] > 6.40) & (p_[:, 1] < 7.6) & (np.abs(p_[:, 2]) > 1.9) & (np.abs(p_[:, 2]) < 8.5); a["C"] = a["C"].copy(); a["C"][m, :2] = np.rint(a["C"][m, :2]*.34); AV.yaz("salon_dis_"+k, a)
+def meydan():
+    """sarayın önündeki sokak (iki kör göz: "yere basılmış düz desen, duvardan çok yoksul"): boy boy kesme taş levha, yer yer oturmuş; doğuda ve güneyde kaldırım taşı. Kök salonunki; x 13,5…17,5 · z −13,9…10"""
+    r = np.random.default_rng(913); ag = Ag(); c = Cer((13.5, .004, 10.), (1, 0, 0), (0, 0, -1)); W_, H_ = 4.0, 23.9; serit(ag, c.kay(n=.002), dort(0, W_, 0, H_), HR_, r, kir=.62, n=c.N, bol_=8)
+    TAS = lambda r: ((0, 0), (0, 13), (4, 11), (0, 0), (1, 13))[int(r.choice(5, p=(.34, .24, .16, .16, .10)))]+(rs(r, .22, .62),); k = lambda P: np.clip(.16+.34*np.clip(gur(P, .5, 2.), 0, 1)+.12*np.clip(gur(P, 2.7, 7.), 0, 1), 0, .6)
+    v = .34
+    while v < H_-.2:
+        h = min(rs(r, .46, .74), H_-v); u = .0; h = H_-v if H_-v-h < .3 else h
+        while u < W_-.36:
+            b = rs(r, .55, 1.25); b = W_-.34-u if W_-.34-u-b < .42 else b; q = lambda: rs(r, .004, .011); K = np.array([(u+q(), v+q()), (u+b-q(), v+q()), (u+b-q(), v+h-q()), (u+q(), v+h-q())]); tas(ag, c.kay(n=.012+rs(r, -.004, .005)), K, r, TAS(r), pah=.014, sade=True, kir=k); u += b
+        v += h
+    for a, b, d in ((0, H_, 0), (0, W_-.34, 1)):                                    # kaldırım taşı: doğu kenarı, güney ucu
+        x = bol(a, b, .7, 1.4, r); [tas(ag, c.kay(n=.026), dort(W_-.32, W_, p+.004, q-.004) if d == 0 else dort(p+.004, q-.004, .0, .32), r, (0, 13, rs(r, .30, .55)), pah=.022, sade=True, kir=k) for p, q in zip(x[:-1], x[1:])]
+    P, N, UV, _, K, D = ag.bir(); a = {"P": P.astype(np.float32), "N": N.astype(np.float32), "UV": UV.astype(np.float32), "UV2": None, "C": np.rint(np.clip(np.c_[np.full((len(P), 2), .5), K[:, 3], K[:, 2]], 0, 1)*255).astype(np.uint8), "O": (np.rint(K[:, 0])+32*np.rint(K[:, 1])).astype(np.float32), "I": D[:, [0, 2, 1]].astype(np.int32)}
+    a = AV.pay(a, [i3d.oku(f"{CIKTI}/salon_dis_k1.i3d")], 0., 96); AV.yaz("salon_meydan", a)
 def golge():
     K = []; T = .7
     for s in (-1, 1):
@@ -451,3 +465,4 @@ if __name__ == "__main__":
             yeniden("konsey_sus", "salon_konsey", L2, W_, (gp, gd), tasi=t); yeniden("konsey_ipek", "salon_konsey_ipek", L2, W_, e2, cift=True, tasi=t); yeniden("konsey_kit", "salon_konsey_kit", L2, W_, e2, tasi=t)
     if "dis" in A: dis_yaz()
     if "golge" in A: golge()
+    if "meydan" in A: meydan()

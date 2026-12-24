@@ -2266,7 +2266,7 @@ func _build_palace() -> void:
 	Props.interactable(_k, "mg:mangala", Vector3(1.4, 1.2, 1.2), mt + Vector3(0, 0.8, 0))
 	for k in 2:
 		var g := Person.new({"coat": Color("8a2b22"), "pants": Color("4a3a2a"), "hat": "helm", "mustache": true})
-		g.position = c + Vector3(-1.0, 0, -2.2 + k * 4.4)
+		g.position = c + (Vector3(-1.9, 0, -2.1 + k * 4.2) if BizansIc.salon_var() else Vector3(-1.0, 0, -2.2 + k * 4.4))
 		g.rotation.y = PI / 2.0
 		_k.add_child(g)
 	var l := OmniLight3D.new()

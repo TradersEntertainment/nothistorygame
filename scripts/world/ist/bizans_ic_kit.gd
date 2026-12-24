@@ -260,6 +260,8 @@ static func salon(ust: Node3D, ilk: int, c: Vector3) -> void:
 	if var_mi("salon_dis_k0"):
 		_dugum(kok, "salon_dis_k0", Vector3.ZERO, malzeme(), 0.0, YAKIN)
 		_dugum(kok, "salon_dis_k1" if var_mi("salon_dis_k1") else "salon_dis_k0", Vector3.ZERO, malzeme(), YAKIN)
+	if var_mi("salon_meydan"):
+		_dugum(kok, "salon_meydan", Vector3.ZERO, malzeme(), 0.0, 90.0)      # sarayın önündeki sokağın taş levhaları
 	# Kapalı kutu: salonun içinden duvarın ardındaki şehir, sokaktan da salonun içi çizilmez (yalnız kapı boşluğundan görülen kalır)
 	for g: Array in [
 			[Vector3(0.40, 9.0, 16.4), Vector3(-4.85, 4.5, 0.0)],
@@ -281,6 +283,7 @@ static func salon(ust: Node3D, ilk: int, c: Vector3) -> void:
 	_salon_lamba(kok, Vector3(9.4, 3.0, 0.0), 11.0, "gun")
 	_salon_lamba(kok, Vector3(2.0, 5.6, 3.0), 11.0, "gun")
 	_salon_lamba(kok, Vector3(-1.2, 3.1, 0.0), 3.2, "taht")      # taht önü: imparator arkasındaki kumaştan ayrılır
+	_salon_lamba(kok, KONSEY_YER + Vector3(0.35, 1.5, 0.05), 2.6, "mum")      # danışma masasının mumu: gece masadakilerin yüzü karanlıkta kalıyordu
 	_lamba_ayir(kok, 0)
 	_salon_isik_ayar()
 
@@ -323,6 +326,8 @@ static func _salon_isik_ayar() -> void:
 			l.light_energy = SALON_KANDIL.get(kip, 0.75)
 		elif l.get_meta("tur") == "taht":
 			l.light_energy = 2.0
+		elif l.get_meta("tur") == "mum":
+			l.light_energy = {"gunduz": 0.3, "aksam": 0.9}.get(kip, 1.7)
 		else:
 			var g: Array = SALON_GUN.get(kip, SALON_GUN["gunduz"])
 			l.light_color = g[0]
