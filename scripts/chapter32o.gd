@@ -353,17 +353,9 @@ func _mantlet(at: Vector3) -> Node3D:
 	# arkasına sığınınca kameranın dibinde koca bir kutu okunuyordu (TAŞIMA-7, 32o an_04). Çarpışma aynı kutu, görünmez.
 	var sv := Props.solid(m, Vector3(2.4, 2.0, 0.14), Vector3(0, 1.25, 0), Color.WHITE)
 	sv.get_child(0).visible = false
-	for k in 8:
-		var hk := 2.0 + (0.1 if k % 3 == 1 else (0.04 if k % 3 == 2 else 0.0))
-		Props.box(m, Vector3(0.285, hk, 0.12), Vector3(-1.05 + k * 0.3, 0.25 + hk * 0.5, 0.0), Color("6a4a2c").darkened(0.05 * (k % 3)).lightened(0.03 * (k % 2)))
-	for y: float in [0.6, 1.9]:
-		Props.box(m, Vector3(2.45, 0.12, 0.18), Vector3(0, y, 0.02), Color("4a3422"))
-	for sx: float in [-1.0, 1.0]:
-		Props.cyl(m, 0.22, 0.1, Vector3(sx, 0.22, 0.4), Color("3a2a1a"), Vector3(0, 0, 90), 10)
-		Props.box(m, Vector3(0.08, 0.08, 0.9), Vector3(sx, 0.3, 0.4), Color("4a3422"))
-	Props.box(m, Vector3(0.5, 0.5, 0.02), Vector3(0, 1.3, -0.08), Color("b3262d"))
+	Mutfak.manto(m, 2.4, 2.0, false, int(absf(at.x)))
 	# G38: itme sırığı, perdenin ardında; uçları iki yandan taşar. İki asker mantonun dışında duruyor, havayı itiyordu
-	Props.cyl(m, 0.05, 4.2, Vector3(0, SIRIK_Y, SIRIK_Z), Color("6a4a2c"), Vector3(0, 0, 90), 8)
+	Mutfak.direkler(m, [[Vector3(-2.1, SIRIK_Y, SIRIK_Z), Vector3(2.1, SIRIK_Y, SIRIK_Z), 0.045]], Color("6a4a2c"), 9)
 	return m
 
 
@@ -728,7 +720,8 @@ func _komsu_demet() -> void:
 	if _komsu >= 2 or bundles < (3 if _komsu == 0 else 5):
 		return
 	_komsu += 1
-	await get_tree().create_timer(1.5, false).timeout
+	if not GameState.autotest or _yuru_on():      # bot beklemeden taşır: sıra (demet, demet, toprak) kaymasın
+		await get_tree().create_timer(1.5, false).timeout
 	if phase != "ditch" or bundles >= BUNDLES:
 		return
 	_throw_in("bundle", clampf(player.global_position.x + 5.5, -12.0, 12.0))
@@ -807,7 +800,7 @@ func _on_interact(id: String) -> void:
 				_drop_carry()
 				_throw_in(kind)
 				if kind == "bundle":
-					bundles += 1
+					bundles = mini(BUNDLES, bundles + 1)      # son demeti komşu bölük attıysa eldeki fazladan sayılmaz
 					if (bundles == 3 or bundles == 5) and fires_out + fires_lost < 2:
 						_greek_fire.call_deferred()
 					if bundles == 1:

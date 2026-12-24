@@ -59,6 +59,48 @@ static func su_ficisi(parent: Node3D, pos: Vector3, r := 0.48, h := 1.02) -> voi
 static var _su_mat: StandardMaterial3D
 
 
+## Çemberli ağaç kova/tekne, içi dolu (harç, kireç, kum): su_ficisi'nin çarpışmasız ve küçük hâli
+static func kova(parent: Node3D, pos: Vector3, r: float, h: float, dolgu: Color) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Kova"
+	mi.mesh = Props.fici_ag(r, h, Color("6f5034"))
+	mi.material_override = Props.fici_mat()
+	mi.position = pos + Vector3(0, h * 0.5, 0)
+	parent.add_child(mi)
+	preload("res://scripts/level/moloz.gd").dolgu(parent, pos + Vector3(0, h - 0.07, 0), r * 0.84, 0.05, dolgu, 0)
+
+
+## Tekerlekli kuşatma perdesi (mantlet): boyları ayrı dik kalaslar, arkada iki kuşak, kızak kirişleri, çapraz payandalar, kütük
+## tekerler. Önü −z, arkası +z; m'nin yerelinde y 0 = zemin. delik: atış mazgallı (iki kalas ortadan kesik). Çarpışması çağıranın.
+static func manto(m: Node3D, w := 2.4, h := 2.0, delik := false, tohum := 1) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 7100 + tohum
+	var ks: Array = []
+	var n := int(round(w / 0.3))
+	var pw := w / n
+	for k in n:
+		var x := -w * 0.5 + (k + 0.5) * pw
+		var hk := h + rn.randf_range(-0.05, 0.1)
+		var c := Color("6a4a2c").darkened(rn.randf() * 0.16).lightened(rn.randf() * 0.05)
+		var eg := Vector3(0, 0, rn.randf_range(-0.5, 0.5))
+		if delik and (k == 1 or k == n - 2):
+			ks.append([kalas_xf(Vector3(pw * 0.965, 1.28, 0.07), Vector3(x, 0.2 + 0.64, 0), eg), c])
+			ks.append([kalas_xf(Vector3(pw * 0.965, hk - 1.48, 0.07), Vector3(x, 0.2 + 1.48 + (hk - 1.48) * 0.5, 0), eg), c])
+		else:
+			ks.append([kalas_xf(Vector3(pw * 0.965, hk, 0.07), Vector3(x, 0.2 + hk * 0.5, 0), eg), c])
+	for y: float in [0.55, 0.2 + h * 0.86]:
+		ks.append([kalas_xf(Vector3(w * 1.03, 0.15, 0.07), Vector3(0, y, 0.07)), Color("553c26")])
+	kalaslar(m, ks)
+	var ds: Array = []
+	for s: float in [-1.0, 1.0]:
+		var x := s * (w * 0.5 - 0.2)
+		ds.append([Vector3(x, 0.3, -0.12), Vector3(x, 0.3, 1.0), 0.05])
+		ds.append([Vector3(x, 0.32, 0.92), Vector3(x, 0.2 + h * 0.84, 0.1), 0.042])
+		ds.append([Vector3(s * (w * 0.5 + 0.02), 0.24, 0.55), Vector3(s * (w * 0.5 + 0.12), 0.24, 0.55), 0.24])      # kütük teker
+	ds.append([Vector3(-w * 0.5 - 0.17, 0.24, 0.55), Vector3(w * 0.5 + 0.17, 0.24, 0.55), 0.038])
+	direkler(m, ds, Color("5e452e"), 40 + tohum)
+
+
 ## Toprak dolu hasır küfe: ağzına dek toprak (ASCI 44: toprak kulpun üstünde küp küp asılı duruyordu; küfe boş görünüyordu).
 ## boy: küfenin kulpuyla ölçüsü; ağız boyun %58'inde. col: içindekinin rengi (kum da olur)
 static func toprak_kufe(parent: Node3D, pos: Vector3, boy := Vector3(0.62, 0.5, 0.62), yaw := 0.0, col := Color("5a4630"), tohum := 3) -> void:

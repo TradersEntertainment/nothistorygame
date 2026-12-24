@@ -201,15 +201,17 @@ func _build_ova(oy: float) -> void:
 	# Osmanlı öncülerinin işi: hendeğe 50 m'de kazılan siper (toprak set, sepetler) ve önünde üç tekerlekli ahşap
 	# kalkan (mantelet). Kazıcılar gece çalışır, fenerleri yanar.
 	var earth := Color("6a5a44")
-	Props.solid(self, Vector3(26.0, 0.38, 1.6), Vector3(LANE_X, oy + 0.19, TRENCH_Z - 1.2), earth)
+	# ASCI 44: set düz levha, sepetler çemberli silindirdi; ortak toprak set ve örgü siper sepetleri
+	var Ortak := preload("res://scripts/level/mutfak.gd")
+	Ortak.kati(self, Vector3(26.0, 0.38, 1.6), Vector3(LANE_X, oy + 0.19, TRENCH_Z - 1.2))
+	preload("res://scripts/level/moloz.gd").toprak_set(self, 26.6, 0.42, 2.0, Vector3(LANE_X, oy, TRENCH_Z - 1.2), earth, 36)
 	Props.box(self, Vector3(26.0, 0.04, 1.4), Vector3(LANE_X, oy + 0.02, TRENCH_Z + 0.4), Color("2a241e"))     # kazılan hendek (koyu)
+	var sp: Array = []
 	for k in 9:
-		var gx := LANE_X - 12.0 + k * 3.0
-		var g := Props.cyl(self, 0.42, 0.9, Vector3(gx, oy + 0.83, TRENCH_Z - 1.2), Color("8a7450"), Vector3.ZERO, 10)
-		g.set_meta("gabion", true)
-		Props.make_solid(g, 0.9)
-		for r in 3:
-			Props.cyl(self, 0.43, 0.03, Vector3(gx, oy + 0.45 + r * 0.3, TRENCH_Z - 1.2), Color("5a4a30"), Vector3.ZERO, 10)
+		var gp := Vector3(LANE_X - 12.0 + k * 3.0, oy + 0.34, TRENCH_Z - 1.2 + 0.08 * sin(k * 2.0))
+		sp.append(Transform3D(Basis(Vector3.UP, k * 0.8) * Basis.from_scale(Vector3(0.44, 0.92 + 0.07 * (k % 3), 0.44)), gp))
+		Ortak.kati(self, Vector3(0.8, 0.95, 0.8), gp + Vector3(0, 0.48, 0))
+	Ortak.sepetler(self, sp)
 	for i in MANTLETS.size():
 		_mantlets.append(_mantlet(MANTLETS[i], i))
 	for k in 3:
@@ -275,16 +277,7 @@ func _mantlet(p: Vector3, i: int) -> Node3D:
 	m.name = "Mantlet%d" % i
 	m.position = p
 	add_child(m)
-	var wood := Color("6a4a2c")
-	for k in 7:
-		Props.box(m, Vector3(0.36, 2.2, 0.1), Vector3(-1.08 + k * 0.36, 1.25, 0), wood.darkened(0.04 * (k % 3)))
-	for y: float in [0.6, 1.9]:
-		Props.box(m, Vector3(2.6, 0.14, 0.08), Vector3(0, y, -0.1), wood.darkened(0.2))
-	Props.box(m, Vector3(0.22, 0.12, 0.12), Vector3(-0.5, 1.6, 0.03), Color("141010"))     # atış deliği
-	Props.box(m, Vector3(0.22, 0.12, 0.12), Vector3(0.6, 1.6, 0.03), Color("141010"))
-	for sx: float in [-1.0, 1.0]:
-		Props.cyl(m, 0.32, 0.08, Vector3(sx * 1.1, 0.32, 0.2), Color("3a2a1a"), Vector3(0, 0, 90), 10)
-	Props.box(m, Vector3(0.12, 0.12, 1.6), Vector3(0, 0.75, 0.7), wood.darkened(0.2), Vector3(35, 0, 0))   # destek ayağı
+	preload("res://scripts/level/mutfak.gd").manto(m, 2.55, 2.1, true, i)      # ASCI 44: kutulardı; atış deliği de gerçek boşluk
 	var s := Props.solid(m, Vector3(2.6, 2.3, 0.4), Vector3(0, 1.15, 0.0), Color.WHITE)
 	s.get_child(0).visible = false
 	Props.interactable(m, "mantlet_%d" % i, Vector3(3.0, 2.4, 2.2), Vector3(0, 1.2, -0.9))
@@ -721,6 +714,11 @@ func _burn_mantlet(i: int) -> void:
 				var dm := (mat as BaseMaterial3D).duplicate() as BaseMaterial3D
 				dm.albedo_color = dm.albedo_color.darkened(0.55)
 				mi.material_override = dm
+		elif c is MultiMeshInstance3D:      # perdenin kalasları (Mutfak.manto) da kararır
+			var mm := ((c as MultiMeshInstance3D).multimesh.duplicate()) as MultiMesh
+			for k in mm.instance_count:
+				mm.set_instance_color(k, mm.get_instance_color(k).darkened(0.6))
+			(c as MultiMeshInstance3D).multimesh = mm
 	var it := m.get_node_or_null("Interact_mantlet_%d" % i)
 	if it:
 		it.queue_free()

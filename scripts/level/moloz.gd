@@ -11,17 +11,24 @@ const TUGLA_RENK := [Color("8c5440"), Color("7a4a38"), Color("9c6248")]
 
 
 ## Kırık yontma taş: her köşesi ayrı kırılmış prizma (24 köşe, 44 üçgen; düz yüzler). Birim boy, dört çeşit.
-static func taslar() -> Array:
-	if not _taslar.is_empty():
-		return _taslar
+static var _kesme: Array = []
+
+## kesme: yontulmuş yapı taşı (yüzleri düzgün, köşeleri az kırık); değilse yıkıntı taşı
+static func taslar(kesme := false) -> Array:
+	var hazir := _kesme if kesme else _taslar
+	if not hazir.is_empty():
+		return hazir
+	var oy := 0.012 if kesme else 0.07
 	for v in 4:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1453 + v * 17
 		var k := {}      # köşe (0..7) → [x yüzündeki nokta, y yüzündeki, z yüzündeki]
 		for i in 8:
 			var s := Vector3(1 if i & 1 else -1, 1 if i & 2 else -1, 1 if i & 4 else -1)
-			var c := s * 0.5 + Vector3(rng.randf_range(-0.07, 0.07), rng.randf_range(-0.07, 0.07), rng.randf_range(-0.07, 0.07))
+			var c := s * 0.5 + Vector3(rng.randf_range(-oy, oy), rng.randf_range(-oy, oy), rng.randf_range(-oy, oy))
 			var kir := rng.randf_range(0.28, 0.42) if rng.randf() < 0.3 else rng.randf_range(0.05, 0.13)
+			if kesme:
+				kir = rng.randf_range(0.09, 0.15) if i == v else rng.randf_range(0.02, 0.045)
 			var dx := Vector3(-s.x * kir, 0, 0)
 			var dy := Vector3(0, -s.y * kir * rng.randf_range(0.7, 1.2), 0)
 			var dz := Vector3(0, 0, -s.z * kir * rng.randf_range(0.7, 1.2))
@@ -59,8 +66,8 @@ static func taslar() -> Array:
 					dort.call(k[o2][f1], k[o2 | m][f1], k[o2 | m][f2], k[o2][f2])
 		for i in 8:
 			uc.call(k[i][0], k[i][1], k[i][2])
-		_taslar.append(st.commit())
-	return _taslar
+		hazir.append(st.commit())
+	return hazir
 
 
 static func tas_mat() -> StandardMaterial3D:
@@ -92,6 +99,27 @@ static func serp(parent: Node3D, yerler: Array, rng: RandomNumberGenerator, ad :
 		if (xf[i] as Array).is_empty():
 			continue
 		var mi: MultiMeshInstance3D = Scenery.scatter(parent, taslar()[i], xf[i], rk[i], tas_mat())
+		mi.name = "%s%d" % [ad, i]
+		mi.set_meta("no_walk", true)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## Yontulmuş yapı taşları (şantiye yığını, basamak, lento): liste [[Vector3 taban ortası, Vector3 boy, float yaw°, Color], …]. Köşeleri
+## kırık dört ağ, dört çizim; çarpışması çağıranın.
+static func blok(parent: Node3D, liste: Array, ad := "Tas_Blok") -> void:
+	var xf := [[], [], [], []]
+	var rk := [[], [], [], []]
+	for n in liste.size():
+		var l: Array = liste[n]
+		var boy: Vector3 = l[1]
+		var i := n % 4
+		var ba := Basis(Vector3.UP, deg_to_rad(float(l[2]))) * Basis.from_scale(boy * 1.04)
+		(xf[i] as Array).append(Transform3D(ba, (l[0] as Vector3) + Vector3(0, boy.y * 0.5, 0)))
+		(rk[i] as Array).append(l[3])
+	for i in 4:
+		if (xf[i] as Array).is_empty():
+			continue
+		var mi: MultiMeshInstance3D = Scenery.scatter(parent, taslar(true)[i], xf[i], rk[i], tas_mat())
 		mi.name = "%s%d" % [ad, i]
 		mi.set_meta("no_walk", true)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

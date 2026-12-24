@@ -232,7 +232,8 @@ func _build_camp() -> void:
 			var sh := Blades.shield(self, Color("8a6440"))
 			sh.position = b + Vector3(0, 0.75, 0)
 			sh.rotation.y = huseyin.rotation.y
-			Props.box(sh, Vector3(0.6, 0.07, 0.02), Vector3(0, 0, 0.035), Color("9a9a9a"), Vector3(0, 0, 35))   # gri bant
+			load("res://scripts/npc/kavrama.gd").model_tak(sh, "shield_osm")
+			Props.box(sh, Vector3(0.6, 0.07, 0.02), Vector3(0, 0, 0.075), Color("9a9a9a"), Vector3(0, 0, 35))   # gri bant
 		else:
 			Props.cyl(self, 0.07, 0.3, b + Vector3(0, 0.15, 0), Color("c9ccd4"), Vector3.ZERO, 10, -1.0, 0.4)   # termos
 	# İzler

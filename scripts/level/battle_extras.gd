@@ -318,9 +318,9 @@ func populate(a: Vector3, b: Vector3, width: float, n_run: int, n_dead: int, n_w
 			sh.global_position = pos + Vector3(rng.randf_range(-0.9, 0.9), 0.04, rng.randf_range(-0.9, 0.9))
 			sh.rotation = Vector3(-PI * 0.5, rng.randf() * TAU, 0)
 			if side == "osm":
-				kalkan(sh, Color("8a2a2a"))
+				Kavrama.model_tak(kalkan(sh, Color("8a2a2a")), "shield_osm")      # ASCI 44: yerdeki kalkanlar düz diskti
 			else:
-				Blades.shield(sh, Color("5a2a24"), Color("9aa0a8"))
+				Kavrama.model_tak(Blades.shield(sh, Color("5a2a24"), Color("9aa0a8")), "shield_biz")
 		if rng.randf() < 0.5:
 			Props.cyl(self, rng.randf_range(0.35, 0.55), 0.01, _ground(pos) + Vector3(0, 0.012, 0), Color("3a1a16"), Vector3.ZERO, 12)
 	for i in n_dead * 2:

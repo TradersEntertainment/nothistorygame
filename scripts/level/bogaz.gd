@@ -9,6 +9,8 @@ extends Node3D
 ##     büyük topu); yamaçta Zağanos ve Saruca Paşa'nın kuleleri ve kuleleri bağlayan perde duvarlar
 ##   · karşı kıyıda tepeler ve Anadoluhisarı'nın siluet
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
 const QUAY_Y := 1.0
 const QUAY_HALF := 255.0        # rıhtımın yarı uzunluğu (x): arazinin bütün genişliği
 const TOWER := Vector3(0.0, 0.0, -32.0)
@@ -134,15 +136,39 @@ func _ground() -> void:
 		edge.get_child(0).visible = false
 		edge.set_meta("no_climb", true)
 	# Rıhtım kenarında babalar, harç teknesi, taş yığınları
+	# ASCI 44: babalar sekiz kenarlı kara silindirdi; meşe kazık, boynunda halat
+	var baba: Array = []
 	for k in 6:
-		Props.make_solid(Props.cyl(self, 0.2, 0.7, Vector3(-40.0 + k * 18.0, QUAY_Y + 0.35, -1.2), Color("3a3a40"), Vector3.ZERO, 8))
+		var bp := Vector3(-40.0 + k * 18.0, QUAY_Y, -1.2)
+		baba.append([bp - Vector3(0, 0.1, 0), bp + Vector3(0.02, 0.72, 0.01), 0.17])
+		Mutfak.kati(self, Vector3(0.34, 0.7, 0.34), bp + Vector3(0, 0.35, 0))
+		for t in 3:
+			var hm := TorusMesh.new()
+			hm.inner_radius = 0.165
+			hm.outer_radius = 0.215
+			hm.rings = 18
+			hm.ring_segments = 7
+			var h := MeshInstance3D.new()
+			h.mesh = hm
+			h.material_override = Props.mat(Color("a48a5e").darkened(0.06 * t))
+			h.position = bp + Vector3(0, 0.36 + t * 0.045, 0)
+			h.rotation = Vector3(0.05 * (t - 1), 0, 0.06)
+			add_child(h)
+	Mutfak.direkler(self, baba, Color("54422f"), 33)
+	var bloklar: Array = []
 	for k in 5:
 		var p := Vector3(-14.0 + k * 3.2, QUAY_Y, -12.0 + (k % 2) * 1.6)
-		for j in 3:
-			var sb := Props.box(self, Vector3(1.1, 0.6, 0.8), p + Vector3(0, 0.3 + j * 0.6, 0), C_STONE.darkened(0.05 * j))
-			Props.set_pattern(sb, C_STONE.darkened(0.12 + 0.05 * j), "ashlar")     # dokusuz açık taş güneşte bembeyaz görünüyordu
-			Props.make_solid(sb)
-	Props.make_solid(Props.box(self, Vector3(2.2, 0.4, 1.2), Vector3(-6.0, QUAY_Y + 0.2, -8.0), Color("6a4a2c")))
+		# ASCI 44: üst üste üç eş kutuydu; yontulmuş bloklar altta iki, üstte bir, biraz kaymış
+		for j in 3 + k % 2:
+			var bo := Vector3(1.05, 0.52, 0.72) * (1.0 - 0.05 * ((j + k) % 3))
+			var bq := p + Vector3((j % 2 - 0.5) * 0.06, 0.0, (j - 0.5) * 0.76) if j < 2 else p + Vector3(0.05 * (k - 2), 0.52 * (j - 1), 0.03 * (k % 3))
+			bloklar.append([bq, bo, sin(k * 2.7 + j * 1.9) * 7.0, C_STONE.darkened(0.16 + 0.05 * ((j * 2 + k) % 4))])
+		Mutfak.kati(self, Vector3(1.1, 1.05, 1.5), p + Vector3(0, 0.52, 0))
+		if k % 2 == 1:
+			Mutfak.kati(self, Vector3(1.0, 0.5, 0.7), p + Vector3(0, 1.3, 0))
+	Moloz.blok(self, bloklar)
+	Mutfak.yalak(self, Transform3D(Basis.IDENTITY, Vector3(-6.0, QUAY_Y, -8.0)), false, Vector3(2.2, 0.48, 1.1))      # harç teknesi
+	Mutfak.kati(self, Vector3(2.2, 0.48, 1.1), Vector3(-6.0, QUAY_Y + 0.24, -8.0))
 	# Şantiyenin zemini (yayma P3: düz petek taş): taş yığınlarının, iskelenin ve harç teknesinin çevresinde yontu kırığı,
 	# iskele dibinde talaş; seyrek ve düzensiz (yığınlardan uzaklaştıkça azalır)
 	var qy := func(_x: float, _z: float) -> float: return QUAY_Y
@@ -151,7 +177,13 @@ func _ground() -> void:
 		return fposmod(sin(x * 12.9898 + z * 78.233) * 43758.5453, 1.0) < clampf(1.25 - d / 9.0, 0.0, 1.0)
 	Nature.ground_detail(self, Rect2(-20.0, -16.0, 30.0, 13.0), "rubble", 0.32, 3311, qy, near_work)
 	Nature.ground_detail(self, Rect2(-12.0, -16.0, 16.0, 6.0), "chips", 0.22, 3312, qy, near_work)
-	Props.box(self, Vector3(2.0, 0.1, 1.0), Vector3(-6.0, QUAY_Y + 0.42, -8.0), Color("b8b0a0"))
+	var harc := MeshInstance3D.new()
+	var hp := PlaneMesh.new()
+	hp.size = Vector2(1.98, 0.86)
+	harc.mesh = hp
+	harc.material_override = Moloz.toprak_mat(Color("b8b0a0"))
+	harc.position = Vector3(-6.0, QUAY_Y + 0.41, -8.0)
+	add_child(harc)
 
 
 func _water() -> void:
@@ -163,17 +195,23 @@ func _water() -> void:
 	m.material_override = CityPanorama.water_mat()
 	add_child(m)
 	# Akıntıburnu kayaları (güneyde, +x)
+	var kaya: Array = []
 	for k in 6:
 		var p := Vector3(120.0 + k * 9.0, -0.4, 40.0 + (k % 3) * 14.0)
-		Props.ball(self, 2.2 + (k % 2) * 0.8, p, Color("5a5a52"), Vector3(1.2, 0.7, 1.0), 7)
+		kaya.append([p + Vector3(0, -1.6, 0), 3.6 + (k % 2) * 1.2, false])
+		kaya.append([p + Vector3(2.6, -1.5, 1.4), 2.2, false])
 		var foam := Props.cyl(self, 3.2, 0.04, Vector3(p.x, 0.05, p.z), Color("e8eef0"), Vector3.ZERO, 14)
 		foam.material_override = Props.mat(Color(0.92, 0.95, 0.96, 0.6), 0.0, true, "", false)
+	var kr := RandomNumberGenerator.new()
+	kr.seed = 120
+	Moloz.serp(self, kaya, kr, "Kaya")
 
 
 ## Halil Paşa'nın kulesi: dolu silindir gövde (katı), tepede döşeme ve mazgal halkası; ön mazgalda dört taşlık yuva
 func _tower() -> void:
 	var body := Props.cyl(self, TOWER_R, TOP_Y - QUAY_Y, TOWER + Vector3(0, (TOP_Y + QUAY_Y) * 0.5, 0), Color.WHITE, Vector3.ZERO, 24)
-	Props.set_pattern(body, C_STONE, "ashlar")
+	Props.set_pattern(body, C_STONE.lightened(0.3), "ashlar")
+	_mazgal_pencere(TOWER, TOWER_R, [[-2.2, 9.2], [-0.75, 5.4], [0.55, 10.6], [0.95, 6.2], [2.1, 9.6]])
 	Props.make_solid(body)
 	body.set_meta("no_climb", true)
 	# Mazgallar (ön yüzde yuva boşluğu)
@@ -202,12 +240,30 @@ func _tower() -> void:
 			var lo := minf(ground_y(p0.x, minf(p0.z, -16.2)), ground_y(p1.x, minf(p1.z, -16.2))) - 2.0
 			var top := maxf(ground_y(p0.x, minf(p0.z, -16.2)), ground_y(p1.x, minf(p1.z, -16.2))) + 9.0
 			var w := Props.box(self, Vector3(3.0, top - lo, seg), Vector3(mid.x, (top + lo) * 0.5, mid.z), Color.WHITE, Vector3(0, yaw, 0))
-			Props.set_pattern(w, C_STONE.darkened(0.05), "ashlar")
+			Props.set_pattern(w, C_STONE.lightened(0.22), "ashlar")
 			Props.make_solid(w)          # perde duvarın içinden yürünmez
 			for j in 3:
 				var mp := p0.lerp(p1, (j + 0.5) / 3.0)
 				var mw := Props.box(self, Vector3(3.2, 1.1, 1.0), Vector3(mp.x, top + 0.55, mp.z), C_STONE.darkened(0.1), Vector3(0, yaw, 0))
 				Props.set_pattern(mw, C_STONE.darkened(0.12), "ashlar")
+
+
+## Kulenin ok yarıkları: karanlık yarık, taş söveler, üstte lento (düz silindir gövdede ölçek duygusu yoktu). l: [[açı, y], …]
+func _mazgal_pencere(c: Vector3, r: float, l: Array) -> void:
+	var tas: Array = []
+	for i in l.size():
+		var a: float = l[i][0]
+		var p := c + Vector3(sin(a) * r, float(l[i][1]), cos(a) * r)
+		var dis := Vector3(sin(a), 0, cos(a))
+		var yan := Vector3(cos(a), 0, -sin(a))
+		var yd := rad_to_deg(a)
+		Props.box(self, Vector3(0.3, 1.3, 0.12), p + Vector3(0, 0.65, 0), Color("14110e"), Vector3(0, yd, 0))
+		for s: float in [-1.0, 1.0]:
+			for k in 3:
+				tas.append([p + yan * s * (0.29 + 0.03 * ((k + i) % 2)) + Vector3(0, k * 0.44, 0) - dis * 0.02, Vector3(0.3 + 0.08 * ((k + i) % 2), 0.43, 0.22), yd, C_STONE.darkened(0.12 + 0.05 * ((k * 2 + i) % 3))])
+		tas.append([p + Vector3(0, 1.3, 0), Vector3(1.05, 0.3, 0.26), yd, C_STONE.darkened(0.1)])
+		tas.append([p - Vector3(0, 0.2, 0), Vector3(1.0, 0.2, 0.28), yd, C_STONE.darkened(0.18)])
+	Moloz.blok(self, tas, "Sove")
 
 
 ## İskele: kulenin ön yüzünde, dikmeler ve kirişler; 2. kat döşemesi (merdivenle), üstte altı kalaslı yürüme yolu.
@@ -216,9 +272,11 @@ func _scaffold() -> void:
 	var z0 := -23.4
 	var z1 := -19.4
 	# Dikmeler ve yatay kirişler
+	var dik: Array = []      # ASCI 44: dikmeler altı kenarlı düz borularıydı; yontulmuş ağaç
 	for x: float in [-10.0, -6.0, -2.0, 2.0]:
 		for z: float in [z0 + 0.2, z1]:
-			Props.make_solid(Props.cyl(self, 0.09, WALK_Y - QUAY_Y + 1.2, Vector3(x, (WALK_Y + QUAY_Y) * 0.5 + 0.6, z), Color("6a4a2c"), Vector3.ZERO, 6))
+			dik.append([Vector3(x, QUAY_Y - 0.05, z), Vector3(x, WALK_Y + 1.2, z), 0.1])
+			Mutfak.kati(self, Vector3(0.18, WALK_Y - QUAY_Y + 1.2, 0.18), Vector3(x, (WALK_Y + QUAY_Y) * 0.5 + 0.6, z)).remove_meta("no_climb")
 	# Yatay kirişler tek ağda (yayma P3: ~40 ayrı çizimdi; şantiyeye eklenen aletlerin ve zemin ayrıntısının çizimini karşılar)
 	var beams := Dressing.new(206)
 	var y := QUAY_Y + 1.2
@@ -247,7 +305,8 @@ func _scaffold() -> void:
 	var face := Props.solid(self, Vector3(1.6, WALK_Y - DECK2_Y, 0.3), Vector3(CLIMB_X, (WALK_Y + DECK2_Y) * 0.5, z0 + 0.15), Color.WHITE)
 	face.get_child(0).visible = false
 	for k in 3:
-		Props.cyl(self, 0.07, WALK_Y - DECK2_Y, Vector3(CLIMB_X - 0.6 + k * 0.6, (WALK_Y + DECK2_Y) * 0.5, z0 + 0.4), Color("6a4a2c"), Vector3.ZERO, 6)
+		dik.append([Vector3(CLIMB_X - 0.6 + k * 0.6, DECK2_Y, z0 + 0.4), Vector3(CLIMB_X - 0.6 + k * 0.6, WALK_Y, z0 + 0.4), 0.075])
+	Mutfak.direkler(self, dik, Color("6a4a2c"), 21)
 	# Yürüme yolu: altı kalas (x −10 → +2), her biri ayrı (çatırdayıp düşer)
 	for i in 6:
 		var p := Node3D.new()
@@ -275,8 +334,7 @@ func _scaffold() -> void:
 		# teknede harç karıştırır
 		if i == 1:
 			var tub := w.position + Vector3(0.55, 0.0, -0.35)       # kişinin yerelinde (−0,55, 0, 0,35): sol önü
-			Props.cyl(self, 0.26, 0.62, tub + Vector3(0, 0.31, 0), Color("6a4a2c"), Vector3.ZERO, 10, 0.3)
-			Props.cyl(self, 0.24, 0.02, tub + Vector3(0, 0.6, 0), Color("b8b0a0"), Vector3.ZERO, 10)
+			Mutfak.kova(self, tub, 0.27, 0.62, Color("b8b0a0"))
 			w.give_tool("paddle", {"aim": Vector3(-0.55, 0.62, 0.35)})
 		else:
 			w.give_tool("hammer")
@@ -294,12 +352,14 @@ func _mer_parca(r: float, uz: float, at: Vector3, renk: Color, rot: Vector3) -> 
 
 
 func _crane() -> void:
-	Props.cyl(self, 0.22, ARM_PIVOT.y - TOP_Y, Vector3(ARM_PIVOT.x, (ARM_PIVOT.y + TOP_Y) * 0.5, ARM_PIVOT.z), Color("6a4a2c"), Vector3.ZERO, 8)
+	Mutfak.direkler(self, [[Vector3(ARM_PIVOT.x, TOP_Y, ARM_PIVOT.z), ARM_PIVOT + Vector3(0, 0.35, 0), 0.21],
+		[Vector3(ARM_PIVOT.x - 1.5, TOP_Y, ARM_PIVOT.z), ARM_PIVOT - Vector3(0.05, 1.4, 0), 0.1], [Vector3(ARM_PIVOT.x + 1.5, TOP_Y, ARM_PIVOT.z), ARM_PIVOT - Vector3(-0.05, 1.4, 0), 0.1],
+		[Vector3(ARM_PIVOT.x, TOP_Y, ARM_PIVOT.z - 1.6), ARM_PIVOT - Vector3(0, 1.4, 0.05), 0.1]], Color("6a4a2c"), 5)
 	arm = Node3D.new()
 	add_child(arm)
 	arm.position = ARM_PIVOT
 	var len := ARM_PIVOT.distance_to(ARM_TIP)
-	Props.box(arm, Vector3(0.3, 0.3, len + 1.2), Vector3(0, 0, len * 0.5 - 0.6), Color("6a4a2c"))
+	Mutfak.direkler(arm, [[Vector3(0, 0, -1.2), Vector3(0, 0, len + 0.05), 0.15]], Color("6a4a2c"), 6)
 	Props.cyl(arm, 0.32, 0.2, Vector3(0, -0.3, len), Color("4a3a2a"), Vector3(0, 0, 90), 12)
 	Props.cyl(arm, 0.04, len * 0.8, Vector3(0, 1.2, len * 0.45), Color("b89a6a"), Vector3(70, 0, 0), 4)     # gergi ipi
 	# Tambur ve kollar
@@ -307,11 +367,32 @@ func _crane() -> void:
 	drum.name = "Drum"
 	add_child(drum)
 	drum.position = DRUM + Vector3(0, 0.9, 0)
-	Props.make_solid(Props.cyl(drum, 0.55, 1.6, Vector3.ZERO, Color("6a4a2c"), Vector3(0, 0, 90), 12))
+	# ASCI 44: tambur ve ayakları kutu/silindirdi; kütük tambur, üstüne sarılı halat, çatal ayaklar
+	var tk: Array = [[Vector3(-0.98, 0, 0), Vector3(0.98, 0, 0), 0.2], [Vector3(-0.72, 0, 0), Vector3(0.72, 0, 0), 0.46]]
 	for k in 4:
-		Props.box(drum, Vector3(0.1, 2.0, 0.1), Vector3(0.9, 0, 0), Color("7a5634"), Vector3(k * 45.0, 0, 0))
+		var kol := Vector3(0, cos(k * PI / 4.0), sin(k * PI / 4.0))
+		tk.append([Vector3(0.9, 0, 0) - kol, Vector3(0.9, 0, 0) + kol, 0.045])
+	Mutfak.direkler(drum, tk, Color("6a4a2c"), 7)
+	Mutfak.kati(drum, Vector3(1.6, 0.9, 0.9), Vector3.ZERO)
+	for k in 9:
+		var hm := TorusMesh.new()
+		hm.inner_radius = 0.455
+		hm.outer_radius = 0.515
+		hm.rings = 26
+		hm.ring_segments = 6
+		var h := MeshInstance3D.new()
+		h.mesh = hm
+		h.material_override = Props.mat(Color("a48a5e").darkened(0.05 * (k % 3)))
+		h.position = Vector3(-0.3 + k * 0.058, 0, 0)
+		h.rotation = Vector3(0, 0, PI * 0.5 + 0.03)
+		drum.add_child(h)
+	var ay: Array = []
 	for sx: float in [-1.0, 1.0]:
-		Props.make_solid(Props.box(self, Vector3(0.25, 1.4, 1.0), DRUM + Vector3(sx * 0.95, 0.7, 0), Color("5a3e26")))
+		for sz: float in [-1.0, 1.0]:
+			ay.append([DRUM + Vector3(sx * 1.06, 0, sz * 0.55), DRUM + Vector3(sx * 1.02, 1.28, -sz * 0.18), 0.075])
+		ay.append([DRUM + Vector3(sx * 1.06, 0.07, -0.75), DRUM + Vector3(sx * 1.06, 0.07, 0.75), 0.08])
+		Mutfak.kati(self, Vector3(0.25, 1.3, 1.0), DRUM + Vector3(sx * 1.02, 0.65, 0))
+	Mutfak.direkler(self, ay, Color("5a3e26"), 8)
 
 
 ## Zağanos ve Saruca Paşa'nın kuleleri (yamaçta): iskeleleri ve çıkrıkları, yükselen-inen taşlar
@@ -325,7 +406,8 @@ func _rivals() -> void:
 		var h: float = spec[2]
 		var gy := ground_y(c.x, c.z)
 		var b := Props.cyl(self, r, h, Vector3(c.x, gy + h * 0.5 - 1.0, c.z), Color.WHITE, Vector3.ZERO, 20)
-		Props.set_pattern(b, C_STONE.darkened(0.04), "ashlar")
+		Props.set_pattern(b, C_STONE.lightened(0.24), "ashlar")
+		_mazgal_pencere(Vector3(c.x, gy, c.z), r, [[-0.8, h * 0.62], [0.35, h * 0.38], [0.9, h * 0.66]])
 		Props.make_solid(b)
 		for x: float in [-4.0, 0.0, 4.0]:
 			d.cyl(0.09, h * 0.8, Vector3(c.x + x, gy + h * 0.4, c.z + r + 1.0), Color("6a4a2c"), Vector3.ZERO, 6)
@@ -346,12 +428,23 @@ var big_gun: Node3D
 func _battery() -> void:
 	small_gun = _gun(SMALL_GUN, 0.22, 2.0, Color("7a5020"))
 	big_gun = _gun(BIG_GUN, 0.55, 4.2, Color("8a6428"))
-	# Toprak set, gülle yığını, barut fıçıları
-	Props.make_solid(Props.box(self, Vector3(9.0, 0.8, 7.0), BIG_GUN + Vector3(0, -0.4 + 0.4, 1.02), Color("6a5a40")))
-	for k in 6:
-		Props.ball(self, 0.32, BIG_GUN + Vector3(-3.2 + (k % 3) * 0.66, 0.35 + (k / 3) * 0.5, 3.0), Color("8a8478"), Vector3.ONE, 8)
+	# ASCI 44: büyük top yarı yarıya düz bir kum kutusuna gömülüydü. Rıhtımın taşına kalın kalas döşeme (top döşemesi), denize bakan
+	# yanlarında toprak dolu küfeler; gülleler altta altı üstte iki, barut gerçek fıçılarda
+	var ks: Array = []
+	for k in 22:
+		ks.append([Vector3(0.31, 0.07, 6.7 + 0.25 * sin(k * 2.3)), BIG_GUN + Vector3(-3.4 + k * 0.324, 0.035, 0.75 + 0.1 * sin(k * 1.7)), Color("6e5236").darkened(0.05 * (k % 4)), Vector3(0, 0.4 * sin(k * 3.1), 0)])
+	Mutfak.kalaslar(self, ks)
+	var sp: Array = []
+	for k in 5:
+		var sq := BIG_GUN + Vector3([-4.7, -3.6, 3.6, 4.7, 5.8][k], 0, 3.6 + 0.12 * sin(k * 2.0))
+		sp.append(Transform3D(Basis(Vector3.UP, k * 0.9) * Basis.from_scale(Vector3(0.5, 1.0 + 0.06 * (k % 3), 0.5)), sq))
+		Mutfak.kati(self, Vector3(0.9, 1.05, 0.9), sq + Vector3(0, 0.52, 0))
+	Mutfak.sepetler(self, sp)
+	for k in 8:
+		var gp := Vector3(-4.4 + (k % 3) * 0.66, 0.32, 1.4 + (k / 3) * 0.66) if k < 6 else Vector3(-4.07 + (k - 6) * 0.66, 0.78, 1.73)
+		EsyaModel.gulle(Props.ball(self, 0.32, BIG_GUN + gp, Color("8a8478"), Vector3.ONE, 14))
 	for k in 3:
-		Props.make_solid(Props.cyl(self, 0.32, 0.8, SMALL_GUN + Vector3(-3.0, 0.4, 1.0 + k * 0.8), Color("5a3e26"), Vector3.ZERO, 10))
+		Mutfak.fici(self, SMALL_GUN + Vector3(-3.0 - 0.08 * (k % 2), 0, 1.0 + k * 0.82), k * 50.0)
 
 
 func _gun(at: Vector3, r: float, length: float, col: Color) -> Node3D:
@@ -363,7 +456,7 @@ func _gun(at: Vector3, r: float, length: float, col: Color) -> Node3D:
 		Props.cyl(g, r * 1.3, 0.12, Vector3(sx * r * 2.1, r * 1.3, length * 0.3), Color("3a2a1c"), Vector3(0, 0, 90), 10)
 	var pv := Node3D.new()
 	pv.name = "Pivot"
-	pv.position = Vector3(0, r * 2.6, length * 0.2)
+	pv.position = Vector3(0, r * 2.6 if length < 3.0 else 1.06, length * 0.2)      # büyük topun namlusu kızağın yatağına oturur (havadaydı)
 	g.add_child(pv)
 	# Namlu denize bakar (−Z yerel → dünyada +Z: kök π döndürülür)
 	Props.cyl(pv, r, length, Vector3(0, 0, -length * 0.45), col, Vector3(90, 0, 0), 12)
@@ -373,6 +466,10 @@ func _gun(at: Vector3, r: float, length: float, col: Color) -> Node3D:
 	mz.position = Vector3(0, 0, -length * 0.98)
 	pv.add_child(mz)
 	g.rotation.y = PI
+	if length > 3.0:
+		EsyaModel.top_bombard(g, pv, true)
+	else:
+		EsyaModel.top_kucuk(g, pv)
 	return g
 
 
@@ -458,7 +555,7 @@ func _far_shore() -> void:
 	var hf := func(x: float, z: float) -> float:
 		return ground_y(x, z)
 	Scenery.camp(self, Vector3(0, 0, -150), 60.0, 120.0, 90, [Rect2(-60.0, -100.0, 120.0, 90.0)], hf, 3301)
-	Scenery.trees(self, Vector3(0, 0, -160), 40.0, 200.0, 80, [Rect2(-90.0, -110.0, 180.0, 100.0)], hf, 3302)
+	Scenery.trees(self, Vector3(0, 0, -160), 40.0, 200.0, 80, [Rect2(-90.0, -110.0, 180.0, 100.0), Rect2(-300.0, -17.5, 600.0, 120.0)], hf, 3302)      # rıhtımda ve denizin içinde servi duruyordu
 
 
 ## İki nokta (dünya) arasında ip; her karede yeniden konumlanabilir. yayma P0: make_rope'un düğümünde Stage'in

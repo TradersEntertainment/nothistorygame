@@ -244,7 +244,7 @@ func _build() -> void:
 	sh.scale = Vector3.ONE * 0.75
 	player.camera.add_child(sh)
 	player.free_hold = sh.position + Vector3(0.08, -0.2, 0.12)       # sol el kalkanı başın üstünde tutar (havada duruyordu)
-	Blades.shield(sh, Color("7a2a24"), Color("9aa0a8"))
+	load("res://scripts/npc/kavrama.gd").model_tak(Blades.shield(sh, Color("7a2a24"), Color("9aa0a8")), "shield_biz")      # ASCI 44: düz diskti
 	Props.strip_outlines(sh)
 	_shield = sh
 	# Kolun altında ok demetleri (gedikteki okçulara; 29 Mayıs gecesi okçuların oku tükeniyordu)
@@ -500,7 +500,9 @@ func _freeze() -> void:
 	world.add_child(fsh)
 	fsh.global_position = tp + Vector3(0.5, 2.35, 0.6)
 	fsh.rotation = Vector3(-0.4, 0.6, 0.9)
-	Blades.shield(fsh, Color("7a2a24"), Color("9aa0a8")).scale = Vector3.ONE * 1.25
+	var fk := Blades.shield(fsh, Color("7a2a24"), Color("9aa0a8"))
+	fk.scale = Vector3.ONE * 1.25
+	load("res://scripts/npc/kavrama.gd").model_tak(fk, "shield_biz")
 	if _shield:
 		_shield.queue_free()
 		_shield = null

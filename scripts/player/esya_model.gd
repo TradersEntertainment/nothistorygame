@@ -1146,11 +1146,13 @@ static func top_kucuk(gun: Node3D, pv: Node3D) -> void:
 
 ## Büyük bombard (17O vadideki üç top): kızak esya_bombard_kizak (çarpışma kutuları gizlenip kalır), namlu
 ## esya_bombard_namlu. Namlu ağzı +Z'de (17O'nun Muzzle'ı +Z'ye bakar); kızağın arka dayanağı -Z'de.
-static func top_bombard(g: Node3D, pv: Node3D) -> void:
+## ters: namlu ağzı -Z'de olan toplar (33O Urban'ın topu)
+static func top_bombard(g: Node3D, pv: Node3D, ters := false) -> void:
 	if not acik():
 		return
-	degistir(g, "esya_bombard_kizak", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 0, 1), "keep": [pv.name]})
-	degistir(pv, "esya_bombard_namlu", {"e": _DUZ_E, "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Muzzle", "GunMuzzle"]})
+	var y := -1.0 if ters else 1.0
+	degistir(g, "esya_bombard_kizak", {"e": [Vector3(0, 0, -y), Vector3(0, 1, 0)], "k": Vector3(1, 0, 1), "keep": [pv.name]})
+	degistir(pv, "esya_bombard_namlu", {"e": [Vector3(y, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Muzzle", "GunMuzzle"]})
 
 
 ## Dekor bombard (ASCI 44): ateş edilmeyen, uzakta duran ya da çekilen toplar düz boya silindirdi; 17O'nun kızaklı bombard modeli.

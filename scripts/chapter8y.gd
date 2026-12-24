@@ -741,7 +741,9 @@ func _build_field() -> void:
 		sn.position = Vector3(sh.x, _gy(sh.x, sh.z) + 0.05, sh.z)
 		sn.rotation = Vector3(deg_to_rad(-84.0), sh.z * 0.6, 0)
 		add_child(sn)
-		Blades.shield(sn, Color("7a2a24") if sh.x < 0.0 else Color("2f4a6a")).scale = Vector3.ONE * 0.85
+		var ks := Blades.shield(sn, Color("7a2a24") if sh.x < 0.0 else Color("2f4a6a"))
+		ks.scale = Vector3.ONE * 0.95
+		load("res://scripts/npc/kavrama.gd").model_tak(ks, "shield_biz" if sh.x < 0.0 else "shield_osm")      # ASCI 44: düz diskti
 	for hm: Vector3 in [Vector3(-12.0, 0.0, 66.0), Vector3(9.5, 0.0, 86.5)]:
 		Props.cyl(self, 0.13, 0.16, Vector3(hm.x, _gy(hm.x, hm.z) + 0.12, hm.z), Color("7a7f88"), Vector3(75, hm.z * 3.0, 0), 10, 0.09)
 	# Devrilmiş merdiven: iki direk, basamaklar; bir ucu taşın üstünde
