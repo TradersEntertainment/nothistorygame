@@ -12,6 +12,7 @@ extends Node3D
 ## keep: hiçbir şey konmayan dikdörtgenler (x, z). open: yalnız düz zemin izleri (çukur, ok, gülle) konan alanlar.
 ## assault: son hücum bölümleri (Assault ordusu ortayı doldurur): ortada yakın siper ve bölük yok.
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const EXT := 700.0             # arazi ve sur uzantısının yarı genişliği
 const WALL_X0 := 50.0          # LandWalls'ın kendi kesiti x ±50'ye kadar
 const RAMPART_Z := 112.0
@@ -814,11 +815,15 @@ func _no_mans_land() -> void:
 		var r := rng.randf_range(1.2, 3.2)
 		craters.append(Scenery._t(Vector3(x, 0.0, z), Vector3(0, rng.randf() * TAU, 0), Vector3(r, 1.0, r * rng.randf_range(0.8, 1.2))))
 		ccols.append(Color("262219").lerp(Color("3a3326"), rng.randf()))
-	Scenery.scatter(self, Scenery._cyl(1.0, 0.05, 0.85, 10), craters, ccols)
+	if Scenery.HALK0:
+		Scenery.scatter(self, Scenery._cyl(1.0, 0.05, 0.85, 10), craters, ccols)
+	else:
+		Scenery.scatter(self, Mutfak.cukur_ag(), craters, [], Mutfak.cukur_mat())
 	var rims: Array = []
 	for c: Transform3D in craters:
 		rims.append(Transform3D(c.basis.scaled(Vector3(1.15, 1.0, 1.15)), c.origin + Vector3(0, -0.02, 0)))
-	Scenery.scatter(self, Scenery._cyl(1.0, 0.16, 0.8, 10), rims, [], Props.mat(Color("4a4230")))
+	if Scenery.HALK0:      # yeni çukurun dudağı kendi ağında
+		Scenery.scatter(self, Scenery._cyl(1.0, 0.16, 0.8, 10), rims, [], Props.mat(Color("4a4230")))
 	var balls: Array = []
 	for i in 90:
 		var x := rng.randf_range(-300.0, 300.0)
@@ -932,14 +937,22 @@ func _batteries() -> void:
 		var ln := 5.6 if big else 4.4
 		# Toprak döşeme, kızak, tunç namlu, ağız halkası, kuyruk topuzu, kama takozu
 		d.box(Vector3(8.5, 0.05, 11.0), Vector3(0, 0.0, 0.5), Color("54462f"))
+		d._sessiz = EsyaModel.acik() and EsyaModel.var_mi("esya_bombard_kizak") and not Scenery.HALK0
 		d.box(Vector3(2.4, 0.5, ln + 1.4), Vector3(0, 0.25, 0.2), WOOD.darkened(0.25))
 		for k in 3:
 			d.box(Vector3(2.9, 0.3, 0.4), Vector3(0, 0.12, -ln * 0.4 + k * ln * 0.4), WOOD.darkened(0.4))
+		d._sessiz = false
+		# ASCI 44: düz sarı boru yerine ordugâhtaki tunç namlu ve tekerlekli kızak modeli (ağzı yerel -z)
+		var tunc := d.esya_c("esya_bombard_namlu", Vector3(0, 0.6 - r * 0.2, -0.3), Vector3(r * 2.4, r * 2.4, ln + 0.6), Basis(Vector3.UP, PI), {"duz": true})
+		if tunc:
+			d.esya_c("esya_bombard_kizak", Vector3(0, 0.02, 0.2), Vector3(ln + 1.4, 1.35, r * 3.6), Basis(Vector3.UP, -PI * 0.5), {"duz": true})
+		d._sessiz = tunc
 		d.cyl(r, ln, Vector3(0, 0.6 + r, -0.3), Color("8c5e26"), Vector3(90, 0, 0), 12)
 		d.cyl(r * 1.18, 0.4, Vector3(0, 0.6 + r, -0.3 - ln * 0.5), Color("7a5020"), Vector3(90, 0, 0), 12)
 		d.cyl(r * 0.8, 0.08, Vector3(0, 0.6 + r, -0.3 - ln * 0.5 - 0.21), Color("15120f"), Vector3(90, 0, 0), 12)
 		d.ball(r * 0.6, Vector3(0, 0.6 + r, -0.3 + ln * 0.5 + 0.2), Color("7a5020"))
 		d.box(Vector3(1.0, 0.4, 0.9), Vector3(0, 0.7, ln * 0.35), WOOD)
+		d._sessiz = false
 		# Sepet siper (mazgal açık) ve kaldırılmış ahşap perde
 		for k in 6:
 			var gx: float = [-4.3, -3.0, -1.7, 1.7, 3.0, 4.3][k]
@@ -951,9 +964,12 @@ func _batteries() -> void:
 		for k in 10:
 			var lay := 0 if k < 6 else (1 if k < 9 else 2)
 			var idx := k if lay == 0 else (k - 6 if lay == 1 else 0)
-			d.ball(0.3, Vector3(3.0 + (idx % 3) * 0.6 + lay * 0.3, 0.3 + lay * 0.48, 1.4 + (idx / 3) * 0.6 + lay * 0.3), Color("8a8478"))
+			var gp := Vector3(3.0 + (idx % 3) * 0.6 + lay * 0.3, 0.3 + lay * 0.48, 1.4 + (idx / 3) * 0.6 + lay * 0.3)
+			if not d.esya_c("esya_gulle", gp - Vector3(0, 0.3, 0), Vector3.ONE * 0.6, Basis(Vector3.UP, k * 1.1)):
+				d.ball(0.3, gp, Color("8a8478"))
 		for k in 3:
-			d.cyl(0.33, 0.8, Vector3(-3.4 + k * 0.72, 0.4, 2.4), Color("2e2a26"), Vector3.ZERO, 8)
+			if not d.esya_c("esya_barut_fici", Vector3(-3.4 + k * 0.72, 0, 2.4), Vector3(0.68, 0.84, 0.68), Basis(Vector3.UP, k * 2.0)):
+				d.cyl(0.33, 0.8, Vector3(-3.4 + k * 0.72, 0.4, 2.4), Color("2e2a26"), Vector3.ZERO, 8)
 		d.box(Vector3(3.2, 0.1, 1.8), Vector3(-2.7, 1.5, 2.4), Color("c8b894"), Vector3(12, 0, 0))
 		for sx: float in [-4.2, -1.2]:
 			d.cyl(0.05, 1.5, Vector3(sx, 0.75, 1.6), WOOD.darkened(0.3), Vector3.ZERO, 5)
@@ -967,7 +983,22 @@ func _batteries() -> void:
 			"t": rng.randf_range(4.0, 70.0), "big": big})
 		Scenery.smoke_column(_smoke_root, p + bs * Vector3(0, 0.5, -ln * 0.5 - 2.0), true)
 	d.build(self)
-	_soldiers(gunners)
+	if Scenery.HALK0:
+		_soldiers(gunners)
+		return
+	# ASCI 44: top başındaki beş kişi bir iştedir: biri eliyle gözünü siper edip surlara bakar, biri çömelmiş, biri oturur,
+	# ikisi birbirine dönük konuşur
+	var top: Array = []
+	for i in gunners.size():
+		var t: Transform3D = gunners[i][0]
+		var k := i % 5
+		if k >= 3:
+			var es: Vector3 = (gunners[i + (1 if k == 3 else -1)][0] as Transform3D).origin
+			t.basis = Basis(Vector3.UP, atan2(es.x - t.origin.x, es.z - t.origin.z))
+		var sp: Dictionary = ([Scenery._H_AZAP, Scenery._H_ISCI, Scenery._H_KIRMIZI, Scenery._H_MAVI, Scenery._H_AZAP][k] as Dictionary).duplicate()
+		sp["pose"] = ["goge_siper", "crouch", "sit_ground", "sohbet_el", "sohbet_dinle"][k]
+		top.append([t, sp])
+	Crowd.place(self, top, true, true)
 
 
 ## Büyük topun (LandWalls.CANNON) mazgalı: ahşap perdenin iki yanında sepet siper sırası, yanlarda sepet duvarlar.
@@ -994,6 +1025,8 @@ func _gabion(d: Dressing, p: Vector3, r := 0.64, h := 1.6) -> void:
 
 
 static func gabion(d: Dressing, p: Vector3, r := 0.64, h := 1.6, shade := 0.0) -> void:
+	if d.sepet(p, r, h, shade):
+		return
 	var c := WICKER.darkened(shade)
 	d.cyl(r, h, p + Vector3(0, h * 0.5, 0), c, Vector3.ZERO, 10)
 	for k in 3:
@@ -1095,9 +1128,7 @@ func _troops() -> void:
 				men.append([Transform3D(Basis(Vector3.UP, face + rng.randf_range(-0.1, 0.1)), q), coat])
 		var fp := b + bb * Vector3(0, 0, 4.6)
 		fp.y = surf(fp.x, fp.z)
-		bd.cyl(0.05, 5.5, fp + Vector3(0, 2.75, 0), Color("4a3420"), Vector3.ZERO, 5)
-		bd.ball(0.12, fp + Vector3(0, 5.6, 0), Color("d8b040"))
-		bd.box(Vector3(0.03, 1.4, 2.1), fp + Vector3(0, 4.6, 1.05), [Color("b3262d"), Color("2e6a3a"), Color("f0ece0")][rng.randi() % 3])
+		bd.sancak(fp, 5.5, 2.1, 1.4, [Color("b3262d"), Color("2e6a3a"), Color("f0ece0")][rng.randi() % 3])
 	_soldiers(men, day, false)
 	bd.build(day)
 	# Ateş başı halkaları (gece ateş yanar, gündüz kül ve kazan); halka askerleri her zaman
@@ -1137,7 +1168,11 @@ func _troops() -> void:
 			ring.append([Transform3D(Basis(Vector3.UP, atan2(p.x - q.x, p.z - q.z)), q), COATS[rng.randi() % COATS.size()]])
 	ash.build(self)
 	_night.append(fires.build(self))
-	_soldiers(ring, null, false)
+	# ASCI 44: ateş başındakiler elde mızrak dimdik ayaktaydı
+	if Scenery.HALK0:
+		_soldiers(ring, null, false)
+	else:
+		Crowd.place(self, Scenery.ates_halkasi(ring), true, false)
 
 
 ## Sancaklı bölük (cols x rows, 1.6 m arayla), sura (-Z) bakar; bölümler kendi alanlarının yanını doldurmak için
@@ -1154,10 +1189,7 @@ func formation(c: Vector3, coat: Color, cols := 8, rows := 5, flag := Color("b32
 	d.chunk = 160.0
 	var fp := c + Vector3(cols * 0.8 + 0.6, 0, -(rows - 1) * 0.8)
 	fp.y = surf(fp.x, fp.z)
-	d.cyl(0.05, 5.5, fp + Vector3(0, 2.75, 0), Color("4a3420"), Vector3.ZERO, 5)
-	d.ball(0.12, fp + Vector3(0, 5.6, 0), Color("d8b040"))
-	# TUR-12: ince çift yüzlü, rüzgârda dalgalanan sancak (eski: birleşik parçaya pişen 3 cm'lik kutu)
-	d.kumas(fp + Vector3(0, 5.3, 0), 2.1, 1.4, flag)
+	d.sancak(fp, 5.5, 2.1, 1.4, flag)
 	d.build(self)
 
 
@@ -1374,7 +1406,10 @@ func _gunners_camp() -> void:
 			var q := fp + Vector3(cos(a), 0, sin(a)) * 1.7
 			ring.append([Transform3D(Basis(Vector3.UP, atan2(fp.x - q.x, fp.z - q.z)), q), COATS[rng.randi() % COATS.size()]])
 	_night.append(fires.build(self))
-	_soldiers(ring)
+	if Scenery.HALK0:
+		_soldiers(ring)
+	else:
+		Crowd.place(self, Scenery.ates_halkasi(ring), true, true)
 
 
 ## Padişahın otağı (Maltepe): kırmızı çit (zokak) içinde kubbe tepeli büyük çadır, yanında küçük çadırlar,
@@ -1442,8 +1477,8 @@ func victory() -> void:
 	var d := Dressing.new(69)
 	d.chunk = 160.0
 	for p: Vector3 in _flag_spots:
-		d.box(Vector3(0.03, 1.2, 1.8), p + Vector3(0, 0, 0.1), Color("b3262d"))
-		d.box(Vector3(0.035, 0.3, 0.3), p + Vector3(0, 0.1, 0.35), Color("f0ece0"))
+		d.kumas(p + Vector3(0, 0.6, -0.8), 1.8, 1.2, Color("b3262d"), [[0.0, 0.0, 1.0, 0.07, Color("d9c48a")], [0.0, 0.93, 1.0, 1.0, Color("d9c48a")],
+			[0.4, 0.32, 0.62, 0.68, Color("e6dfcc")]])
 	d.build(self)
 	bombard = false
 

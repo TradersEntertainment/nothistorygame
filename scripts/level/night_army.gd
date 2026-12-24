@@ -83,9 +83,7 @@ func _blocks() -> void:
 		# Sancak ve iki meşale (önde)
 		var fp := c + Vector3(cols * 0.75 + 0.6, 0, -(rows - 1) * 0.75)
 		fp.y = ground.call(fp.x, fp.z)
-		d.cyl(0.05, 6.0, fp + Vector3(0, 3.0, 0), Color("4a3420"), Vector3.ZERO, 5)
-		d.ball(0.13, fp + Vector3(0, 6.1, 0), Color("d8b040"))
-		d.box(Vector3(0.03, 1.6, 2.4), fp + Vector3(0, 5.0, 1.2), [Color("b3262d"), Color("2e6a3a"), Color("f0ece0"), Color("c98a3a")][rng.randi() % 4])
+		d.sancak(fp, 6.0, 2.4, 1.6, [Color("b3262d"), Color("2e6a3a"), Color("f0ece0"), Color("c98a3a")][rng.randi() % 4])
 		for s: float in [-1.0, 1.0]:
 			var tp := c + Vector3(s * cols * 0.6, 0, -(rows - 1) * 0.75 - 1.2)
 			tp.y = ground.call(tp.x, tp.z)

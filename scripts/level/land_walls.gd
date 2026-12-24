@@ -6,6 +6,7 @@ extends Node3D
 ## Dış surda topların açtığı gedik: moloz yığını, üstünde her gece büyüyen tahta-fıçı-toprak barikat (stockade).
 ## x sur boyunca, +z dışarıya (ordugâha) doğrudur. Bölüm 20 (Gedik), 22 (Kule) ve 26 (Şafak) kullanır.
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const INNER_Z0 := -4.0
 const INNER_Z1 := -0.6
 const INNER_H := 12.0
@@ -1249,6 +1250,13 @@ func build_great_gun() -> Node3D:
 	return g
 
 
+## Ahşap damarlı kalas (düz renk kutu değil)
+static func _tahta(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rot := Vector3.ZERO) -> MeshInstance3D:
+	var m := Props.box(parent, size, pos, color, rot)
+	Props.set_pattern(m, color.lightened(0.12), "wood")
+	return m
+
+
 ## Urban'ın büyük topu: iki parçalı tunç namlu, kızak, ahşap siper; önünde çalışma alanı (namlu surlara, -z'ye bakar).
 func _great_gun_model() -> Node3D:
 	var g := Node3D.new()
@@ -1264,18 +1272,18 @@ func _great_gun_model() -> Node3D:
 	car.name = "Carriage"
 	g.add_child(car)
 	for sx: float in [-1.0, 1.0]:
-		Props.box(car, Vector3(0.62, 0.72, 9.2), Vector3(sx * 1.3, 0.36, 0), oak)
+		_tahta(car, Vector3(0.62, 0.72, 9.2), Vector3(sx * 1.3, 0.36, 0), oak)
 		for z: float in [-4.2, -1.4, 1.4, 4.2]:
 			Props.box(car, Vector3(0.66, 0.76, 0.14), Vector3(sx * 1.3, 0.36, z), iron)      # demir kuşak
 			for k in 2:
 				Props.ball(car, 0.05, Vector3(sx * 1.63, 0.2 + k * 0.32, z), Color("1e1c1a"), Vector3.ONE, 5)   # perçin
-	Props.box(car, Vector3(2.0, 0.42, 8.6), Vector3(0, 0.21, 0), oak.darkened(0.15))
+	_tahta(car, Vector3(2.0, 0.42, 8.6), Vector3(0, 0.21, 0), oak.darkened(0.15))
 	for z: float in [-3.5, 0.0, 3.5]:
-		Props.box(car, Vector3(3.8, 0.36, 0.55), Vector3(0, 0.12, z), C_WOOD.darkened(0.35))
+		_tahta(car, Vector3(3.8, 0.36, 0.55), Vector3(0, 0.12, z), C_WOOD.darkened(0.35))
 		Props.box(car, Vector3(3.84, 0.06, 0.12), Vector3(0, 0.31, z), iron)
 	# Namlunun yatağı: kızağın üstünde oyuk kalaslar
 	for z: float in [-2.6, 1.6]:
-		Props.box(car, Vector3(2.2, 0.5, 0.7), Vector3(0, 0.85, z), oak.darkened(0.05))
+		_tahta(car, Vector3(2.2, 0.5, 0.7), Vector3(0, 0.85, z), oak.darkened(0.05))
 	# Namlu muylu ekseninde döner (elle nişan: CannonCrew): "Pivot" altında, ağzında "Muzzle" (-Z dışarı)
 	var pv := Node3D.new()
 	pv.name = "Pivot"
@@ -1309,12 +1317,14 @@ func _great_gun_model() -> Node3D:
 	parts.append([Props.box(pv, Vector3(0.36, 0.06, 0.3), Vector3(0, 0.85, 3.05), bronze.lightened(0.05)), bm_hi])
 	for pr: Array in parts:
 		(pr[0] as MeshInstance3D).material_override = pr[1]
+	# ASCI 44: sarı oyuncak boru yerine ordugâhtaki tunç namlu modeli, aynı kutuda (nişan ekseni ve ağız aynı; ağız -z)
+	EsyaModel.degistir(pv, "esya_bombard_namlu", {"e": [Vector3(-1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Muzzle"]})
 	var mz := Node3D.new()
 	mz.name = "Muzzle"
 	mz.position = Vector3(0, 0, -4.62)
 	pv.add_child(mz)
 	# Kama takozu (yükseklik) ve kaldıraçlar
-	Props.box(car, Vector3(1.4, 0.5, 1.2), Vector3(0, 0.75, 3.2), C_WOOD.darkened(0.1))
+	_tahta(car, Vector3(1.4, 0.5, 1.2), Vector3(0, 0.75, 3.2), C_WOOD.darkened(0.1))
 	# Siperlik (mantelet): topçular namlu doldururken onları koruyan, kalın kalaslardan çivili ağır kapak. İki direğin
 	# arasındaki kirişe üst kenarından menteşeli; alt kenarına bağlı halatlar kirişteki makaralardan geçip arkadaki
 	# bocurgata iner. Ateşten hemen önce halatlarla dışarı-yukarı kaldırılır (köprü gibi), atıştan sonra iner.
@@ -1322,9 +1332,10 @@ func _great_gun_model() -> Node3D:
 	# yere çakılı düz bir kutuydu.)
 	var hinge_y := 4.3
 	var fz := -6.5
+	var sepet: Array = []
 	for sx: float in [-1.0, 1.0]:
-		Props.box(g, Vector3(0.45, 5.6, 0.45), Vector3(sx * 4.25, 2.8, fz), C_WOOD.darkened(0.3))
-		Props.box(g, Vector3(0.3, 0.3, 2.2), Vector3(sx * 4.25, 1.2, fz + 1.0), C_WOOD.darkened(0.3), Vector3(35, 0, 0))   # payanda
+		_tahta(g, Vector3(0.45, 5.6, 0.45), Vector3(sx * 4.25, 2.8, fz), C_WOOD.darkened(0.3))
+		_tahta(g, Vector3(0.3, 0.3, 2.2), Vector3(sx * 4.25, 1.2, fz + 1.0), C_WOOD.darkened(0.3), Vector3(35, 0, 0))   # payanda
 		Props.cyl(g, 0.28, 0.2, Vector3(sx * 3.2, 5.45, fz), Color("3a3634"), Vector3(0, 0, 90), 10)   # makara
 		# Halat: makaradan arkadaki bocurgata
 		Props.cyl(g, 0.035, 6.2, Vector3(sx * 3.2, 3.05, fz + 2.2), Color("b89a68"), Vector3(-42, 0, 0), 4)
@@ -1332,11 +1343,15 @@ func _great_gun_model() -> Node3D:
 		for k in 3:
 			for lvl in 2:
 				var gp := Vector3(sx * (5.2 + k * 1.25), 0.75 + lvl * 1.45, fz + 0.1 + (k % 2) * 0.25)
+				if not Scenery.HALK0:
+					sepet.append(Transform3D(Basis(Vector3.UP, gp.x * 2.3 + lvl) * Basis.from_scale(Vector3(0.64, 1.4, 0.64)), gp - Vector3(0, 0.725, 0)))
+					continue
 				Props.cyl(g, 0.62, 1.45, gp, Color("7a5c36"), Vector3.ZERO, 10)
 				for b in 3:
 					Props.cyl(g, 0.635, 0.07, gp + Vector3(0, -0.5 + b * 0.5, 0), Color("5a4226"), Vector3.ZERO, 10)
 				Props.cyl(g, 0.56, 0.08, gp + Vector3(0, 0.72, 0), Color("4e3e28"), Vector3.ZERO, 10)   # üstü toprak
-	Props.box(g, Vector3(9.0, 0.4, 0.5), Vector3(0, 5.6, fz), C_WOOD.darkened(0.35))   # kiriş
+	Mutfak.sepetler(g, sepet)
+	_tahta(g, Vector3(9.0, 0.4, 0.5), Vector3(0, 5.6, fz), C_WOOD.darkened(0.35))   # kiriş
 	Props.cyl(g, 0.45, 1.0, Vector3(0, 0.9, fz + 4.3), C_WOOD.darkened(0.15), Vector3(0, 0, 90), 10)   # bocurgat
 	var screen := Node3D.new()
 	screen.name = "Screen"
@@ -1344,7 +1359,7 @@ func _great_gun_model() -> Node3D:
 	g.add_child(screen)
 	var wood := C_WOOD.darkened(0.25)
 	for i in 7:
-		Props.box(screen, Vector3(1.04, 4.1, 0.34), Vector3(-3.15 + i * 1.05, -2.05, 0), wood.darkened(0.06 * (i % 3)))
+		_tahta(screen, Vector3(1.04, 4.1, 0.34), Vector3(-3.15 + i * 1.05, -2.05, 0), wood.darkened(0.06 * (i % 3)))
 	for by: float in [-0.5, -2.0, -3.6]:
 		Props.box(screen, Vector3(7.4, 0.2, 0.08), Vector3(0, by, -0.2), Color("3a3634"))   # demir kuşak
 		for i in 12:
@@ -1353,11 +1368,29 @@ func _great_gun_model() -> Node3D:
 		Props.cyl(screen, 0.03, 0.9, Vector3(sx * 3.2, -3.7, -0.3), Color("b89a68"), Vector3(-20, 0, 0), 4)   # halat bağı
 	# Barut, tapa, gülle yığınları
 	for i in 4:
+		if EsyaModel.acik() and EsyaModel.var_mi("esya_barut_fici"):
+			Mutfak.esya(g, "esya_barut_fici", Vector3(-3.5, 0, 1.0 + i * 0.8), Vector3(0.7, 0.86, 0.7), i * 80.0)
+			continue
 		Props.cyl(g, 0.35, 0.8, Vector3(-3.5, 0.4, 1.0 + i * 0.8), Color("2e2a26"), Vector3.ZERO, 10)
 	for i in 5:
-		Props.ball(g, 0.34, Vector3(4.4 + (i % 2) * 0.72, 0.34, -1.2 + (i / 2) * 0.72), Color("6e6a62"), Vector3.ONE, 10)
-	Props.cyl(g, 0.4, 0.9, Vector3(-3.4, 0.45, -2.0), Color("6a5a30"), Vector3.ZERO, 10)   # zeytinyağı küpü
-	Props.set_pattern(Props.solid(g, Vector3(24, 0.4, 20), Vector3(0, -0.2, 2.0), Color.WHITE), Color("7a6a50"), "cobble")
+		var gl := Props.ball(g, 0.34, Vector3(4.4 + (i % 2) * 0.72, 0.34, -1.2 + (i / 2) * 0.72), Color("6e6a62"), Vector3.ONE, 10)
+		EsyaModel.gulle(gl)
+	if EsyaModel.acik() and EsyaModel.var_mi("esya_toprak_comlek"):
+		Mutfak.esya(g, "esya_toprak_comlek", Vector3(-3.4, 0, -2.0), Vector3(0.8, 0.95, 0.8), 40.0)
+	else:
+		Props.cyl(g, 0.4, 0.9, Vector3(-3.4, 0.45, -2.0), Color("6a5a30"), Vector3.ZERO, 10)   # zeytinyağı küpü
+	# ASCI 44: açık ovada topun altında kaldırım taşı döşeliydi. Şimdi çiğnenmiş toprak (ovanın kendi zemini) ve ağır topun
+	# batmaması için serilmiş kalas döşeme; katı zemin aynı yerde
+	var dos := Props.solid(g, Vector3(24, 0.4, 20), Vector3(0, -0.2, 2.0), Color.WHITE)
+	if Scenery.HALK0:
+		Props.set_pattern(dos, Color("7a6a50"), "cobble")
+	else:
+		dos.get_child(0).visible = false
+		var kr := RandomNumberGenerator.new()
+		kr.seed = 1453
+		for i in 17:
+			var kz := -5.2 + i * 0.66
+			_tahta(g, Vector3(6.6 + kr.randf_range(-0.5, 0.4), 0.09, 0.6), Vector3(kr.randf_range(-0.15, 0.15), 0.015, kz), C_WOOD.darkened(kr.randf_range(0.05, 0.4)), Vector3(0, kr.randf_range(-1.6, 1.6), 0))
 	# Katı parçalar (eskiden topun, kızağın, sepetlerin, barut fıçılarının içinden yürünüyordu). Namlunun kutusu
 	# muylu ekseniyle döner (nişan alınınca birlikte kalkar).
 	var solids := [[car, Vector3(3.2, 0.6, 9.0), Vector3(0, 0.3, 0)], [pv, Vector3(2.3, 2.3, 8.7), Vector3(0, 0, -0.15)],

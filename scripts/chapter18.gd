@@ -205,9 +205,7 @@ func _build() -> void:
 				crowd.append([Transform3D(Basis(Vector3.UP, rng.randf_range(-0.1, 0.1)), c + Vector3((i - 3) * 1.5 + rng.randf_range(-0.1, 0.1), 0, -j * 1.5)), coat])
 		var fp := c + Vector3(-sx * 6.2, 0, 0.4)
 		sd.at(Vector3.ZERO, 0.0)
-		sd.cyl(0.05, 5.5, fp + Vector3(0, 2.75, 0), Color("4a3420"), Vector3.ZERO, 5)
-		sd.ball(0.12, fp + Vector3(0, 5.6, 0), Color("d8b040"))
-		sd.box(Vector3(2.1, 1.4, 0.03), fp + Vector3(1.05 * sx, 4.6, 0), Color("2e6a3a") if sx < 0.0 else Color("b3262d"))
+		sd.sancak(fp, 5.5, 2.1, 1.4, Color("2e6a3a") if sx < 0.0 else Color("b3262d"))
 	# Alanın içi: arkada (çadırların önünde) bekleyen iki bölük, kıyıda iki yanda köprüyü seyreden askerler
 	for sx: float in [-1.0, 1.0]:
 		var c := Vector3(sx * 17.0, GROUND_Y, -27.0)
@@ -225,6 +223,10 @@ func _build() -> void:
 			add_child(o)
 			if k % 2 == 0:
 				o.equip("spear")
+			elif not Scenery.HALK0:      # ASCI 44: silahsız olan köprüyü gösterir ya da yanındakine anlatır
+				o.rig.activity = "sohbet_el" if (k + int(sx)) % 4 < 2 else "goge_isaret"
+				if o.rig.activity == "sohbet_el":
+					o.rotation.y = -sx * PI * 0.42
 	sd.build(self)
 	Horn.figures(self, crowd)
 	# Yalnız su kenarı (kıyıdan düşülmesin); yanlar ve arka açık

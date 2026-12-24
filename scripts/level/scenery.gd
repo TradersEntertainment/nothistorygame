@@ -473,12 +473,30 @@ const HALK_UC := [["yuz", [_H_KIRMIZI, "sohbet_el"], [_H_ISCI, "sohbet_dinle"], 
 	["yan", [_H_YESIL, "goge_isaret"], [_H_ISCI, "goge_bak"], [_H_AZAP, "goge_siper"]]]
 
 
-static func _halk_kumesi(p: Vector3, n: int, height: Callable, tohum: int) -> Array:
+## Ateş başındakiler: çoğu bağdaş kurmuş, biri ayakta anlatır, biri dinler, biri göğe bakar. liste: [Transform3D (ateşe dönük), …]
+const HALKA := [[_H_KIRMIZI, "sit_ground"], [_H_AZAP, "sit_ground"], [_H_MAVI, "sohbet_el"], [_H_YESIL, "sit_ground"],
+	[_H_KIRMIZI, "sohbet_dinle"], [_H_ISCI, "sit_ground"], [_H_AZAP, "sit_ground"], [_H_ISCI, "goge_bak"]]
+
+
+static func ates_halkasi(liste: Array) -> Array:
+	var out: Array = []
+	for i in liste.size():
+		var h: Array = HALKA[(i * 3 + i / 8) % HALKA.size()]
+		var sp: Dictionary = (h[0] as Dictionary).duplicate()
+		sp["pose"] = h[1]
+		out.append([liste[i][0], sp])
+	return out
+
+
+## yon: yan yana duranların baktığı yön (INF: rastgele)
+static func _halk_kumesi(p: Vector3, n: int, height: Callable, tohum: int, yon := INF) -> Array:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = tohum
 	var liste: Array = [HALK_TEK, HALK_IKI, HALK_UC][clampi(n, 1, 3) - 1]
 	var d: Array = liste[rn.randi() % liste.size()]
 	var don := rn.randf() * TAU
+	if yon != INF and d[0] == "yan":
+		don = yon
 	var out: Array = []
 	for k in n:
 		var kisi: Array = d[1 + k]

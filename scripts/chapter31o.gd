@@ -1069,10 +1069,16 @@ func _scaffold_phase() -> void:
 	carpenter.look_target = player
 	# Avluda bekleyen cemaat
 	var items: Array = []
-	for i in 40:
+	# ASCI 44: cemaat dört sıra ızgarada, hepsi aynı duruşta dikiliyordu: konuşan, oturan, kubbeyi gösteren kümeler
+	var yz := RandomNumberGenerator.new()
+	yz.seed = 3110
+	for i in (0 if Scenery.HALK0 else 14):
+		var kp := Vector3(a.x - 9.2 + (i % 5) * 4.6 + (1.6 if i / 5 == 1 else 0.0) + yz.randf_range(-0.6, 0.6), 0, fz + 9.4 + (i / 5) * 2.2 + yz.randf_range(-0.25, 0.25))
+		items.append_array(Scenery._halk_kumesi(kp, 3 if i < 12 else 2, func(_x: float, _z: float) -> float: return 0.0, 3110 + i, PI))
+	for i in (40 if Scenery.HALK0 else 0):
 		items.append([Transform3D(Basis(Vector3.UP, PI + randf_range(-0.4, 0.4)), Vector3(a.x - 10.0 + (i % 10) * 2.2, 0, fz + 9.0 + (i / 10) * 1.6)),
 			{"side": "C" if i % 3 == 0 else "O", "coat": [Color("6a5040"), Color("2e4a7a"), Color("e8e0d0"), Color("7a2a24")][i % 4], "hat": "turban" if i % 2 == 0 else "bork", "arm": ""}])
-	Crowd.place(_stage, items)
+	Crowd.idle_vary(Crowd.place(_stage, items), {"max_mm": 3, "turn": 0.25})
 	GameState.kurulum_perdesi_kapat()
 	player.global_position = Vector3(sx - 4.0, 0.05, fz + 6.0)
 	player.face(carpenter.global_position + Vector3(0, 1.5, 0))

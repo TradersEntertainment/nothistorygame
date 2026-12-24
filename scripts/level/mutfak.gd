@@ -964,3 +964,132 @@ static func yalak(parent: Node3D, xf: Transform3D, tas := false, boyut := Vector
 
 
 static var _yalak_mat: Array = []
+
+
+## Hasır siper sepeti (gabion): dikey kazıkların arasına dolanan dal örgüsü, ağzında kabarık toprak ve taşlar. Birim ağ
+## (yarıçap 1, boy 1; taban y = 0). Eskisi üç çemberli düz silindirdi: uzaktan kum torbası yığını gibi duruyordu.
+static var _sepet_ag: ArrayMesh
+static func sepet_ag() -> ArrayMesh:
+	if _sepet_ag:
+		return _sepet_ag
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 14
+	var KAZIK := 9
+	var SEG := KAZIK * 4
+	var SIRA := 12
+	var n := 0
+	var ton: Array = []
+	for j in SIRA:
+		ton.append(Color("8f7146").lerp(Color("6b4f2f"), rn.randf()).lightened(rn.randf_range(0.0, 0.1)))
+	for j in SIRA:      # her sıra kendi yuvarlak dalı: alt ve üst kenarı içeride (oyuk gölgesi), ortası dışarıda
+		for h in 3:
+			for i in SEG + 1:
+				var a := TAU * i / SEG
+				var orgu := cos(a * KAZIK * 0.5 + PI * (j % 2)) * 0.045
+				var r := 0.95 + orgu + (0.035 if h == 1 else -0.03) + 0.05 * sin(PI * (j + h * 0.5) / SIRA)
+				var d := Vector3(cos(a), 0, sin(a))
+				st.set_color((ton[j] as Color).darkened(0.0 if h == 1 else 0.42).darkened(0.18 if orgu < -0.02 else 0.0))
+				st.set_normal((d + Vector3(0, (h - 1) * 0.7, 0)).normalized())
+				st.add_vertex(d * r + Vector3(0, (j + h * 0.5) / SIRA * 0.96, 0))
+		for h in 2:
+			for i in SEG:
+				var p := n + h * (SEG + 1) + i
+				for k: int in [p, p + 1, p + SEG + 1, p + 1, p + SEG + 2, p + SEG + 1]:
+					st.add_index(k)
+		n += 3 * (SEG + 1)
+	for k in KAZIK:      # kazık uçları ağzın üstünde, boyları farklı
+		var a := TAU * (k + 0.25) / KAZIK
+		var c := Vector3(cos(a), 0, sin(a)) * 0.98
+		var ust := rn.randf_range(1.02, 1.1)
+		for h in 2:
+			for i in 5:
+				var b := TAU * i / 5.0
+				var d := Vector3(cos(b), 0, sin(b))
+				st.set_color(Color("5c4329").lightened(0.25 * h))
+				st.set_normal(d)
+				st.add_vertex(c + d * (0.055 if h == 0 else 0.035) + Vector3(0, 0.8 if h == 0 else ust, 0))
+		for i in 5:
+			var p := n + i
+			var q := n + (i + 1) % 5
+			for v: int in [p, q, p + 5, q, q + 5, p + 5]:
+				st.add_index(v)
+		for v: int in [n + 5, n + 6, n + 7, n + 5, n + 7, n + 8, n + 5, n + 8, n + 9]:
+			st.add_index(v)
+		n += 10
+	for j in 5:      # toprak: düzensiz tümsek
+		for i in 15:
+			var a := TAU * i / 14.0
+			var r: float = [0.96, 0.8, 0.55, 0.28, 0.0][j]
+			var y: float = [0.9, 1.03, 1.13, 1.17, 1.18][j] + (0.05 * sin(a * 3.0 + j * 2.0) + 0.03 * sin(a * 5.0 + 1.0) if j < 4 else 0.0)
+			st.set_color(Color("5f4d36").darkened(0.16 * absf(sin(a * 4.0 + j * 1.7))))
+			st.set_normal(Vector3(cos(a) * r, 1.0 - r * 0.45, sin(a) * r).normalized())
+			st.add_vertex(Vector3(cos(a) * r, y, sin(a) * r))
+	for j in 4:
+		for i in 14:
+			var p := n + j * 15 + i
+			for v: int in [p, p + 1, p + 15, p + 1, p + 16, p + 15]:
+				st.add_index(v)
+	_sepet_ag = st.commit()
+	return _sepet_ag
+
+
+## xf: [Transform3D, …] (ölçek: yarıçap, boy, yarıçap)
+static func sepetler(parent: Node3D, xf: Array) -> void:
+	if xf.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = sepet_ag()
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = Boya.erzak_mat()
+	mi.set_meta("xforms", xf)
+	parent.add_child(mi)
+
+
+## Gülle çukuru: dışa savrulmuş toprağın kabarık, dişli dudağı; ortası koyu ve taze toprak; kenarı ovaya karışır (saydam).
+## Birim yarıçap, dudak ~0,17 m. Eskisi düz gri çokgen kapaktı.
+static var _cukur_ag: ArrayMesh
+static var _cukur_mat: StandardMaterial3D
+static func cukur_ag() -> ArrayMesh:
+	if _cukur_ag:
+		return _cukur_ag
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nz := FastNoiseLite.new()
+	nz.seed = 9
+	nz.frequency = 1.6
+	var hal := [[1.45, 0.012, 0.0, "6d5b41"], [1.12, 0.03, 0.75, "6d5b41"], [0.92, 0.12, 1.0, "77634a"], [0.78, 0.17, 1.0, "705c42"], [0.62, 0.1, 1.0, "52422f"],
+		[0.42, 0.035, 1.0, "3f3326"], [0.2, 0.02, 1.0, "382d22"], [0.0, 0.018, 1.0, "382d22"]]
+	var SEG := 22
+	for h: Array in hal:
+		for i in SEG + 1:
+			var a := TAU * i / SEG
+			var d := Vector3(cos(a), 0, sin(a))
+			var g := nz.get_noise_2d(d.x * 1.4 + float(h[0]), d.z * 1.4)
+			var r: float = float(h[0]) * (1.0 + 0.3 * g)
+			var c := Color(String(h[3])).lightened(0.12 * nz.get_noise_2d(d.x * 5.0, d.z * 5.0 + r * 4.0))
+			c.a = h[2]
+			st.set_color(c)
+			st.add_vertex(d * r + Vector3(0, float(h[1]) * (1.0 + 1.1 * nz.get_noise_2d(d.x * 3.0 + 4.0, d.z * 3.0)), 0))
+	for j in hal.size() - 1:
+		for i in SEG:
+			var p := j * (SEG + 1) + i
+			for v: int in [p, p + 1, p + SEG + 1, p + 1, p + SEG + 2, p + SEG + 1]:
+				st.add_index(v)
+	st.generate_normals()
+	_cukur_ag = st.commit()
+	return _cukur_ag
+
+
+static func cukur_mat() -> StandardMaterial3D:
+	if _cukur_mat == null:
+		_cukur_mat = Boya.erzak_mat().duplicate()
+		_cukur_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_cukur_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
+	return _cukur_mat

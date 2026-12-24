@@ -93,7 +93,12 @@ func _build() -> void:
 		dd.box(Vector3(0.5, 0.1, 3.6), Vector3(6.0, 0.35 + i * 0.12, -3.5), Color("9a7248"))
 	dd.build(self)
 	var men: Array = []
-	for i in 8:
+	if not Scenery.HALK0:      # ASCI 44: 2,6 m arayla dizili sekiz kişi yerine üç küme (konuşan, oturan, köprüyü gösteren)
+		var halk: Array = []
+		for i in 3:
+			halk.append_array(Scenery._halk_kumesi(Vector3(-8.5 + i * 7.6, 0.3, -6.4 - (i % 2) * 1.6), [3, 2, 3][i], func(_x: float, _z: float) -> float: return 0.3, 1816 + i, 0.0))
+		Crowd.idle_vary(Crowd.place(self, halk, true, false), {"max_mm": 3, "turn": 0.25})
+	for i in (8 if Scenery.HALK0 else 0):
 		men.append([Transform3D(Basis(Vector3.UP, randf() * TAU), Vector3(-10.0 + i * 2.6, 0.3, -6.0 - (i % 3) * 1.5)), Horn.COATS[i % 6]])
 	Horn.figures(self, men)
 	# Köprü: tamamlanmış yedi bölüm, ucunda top

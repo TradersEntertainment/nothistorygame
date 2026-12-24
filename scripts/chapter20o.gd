@@ -138,6 +138,9 @@ func _ready() -> void:
 		add_child(o)
 		if i % 3 == 1:
 			o.equip("spear")
+		elif not Scenery.HALK0:      # ASCI 44: seyirciler sıra hâlinde dikilmez: ikişer konuşur, biri elini siper edip bakar
+			o.rig.activity = ["sohbet_el", "", "sohbet_dinle", "sohbet_iki_el", "", "sohbet_gul", "goge_siper"][i]
+			o.rotation.y = PI + [0.0, 0.0, 0.95, -0.95, 0.0, 0.9, 0.0][i]
 	Garrison.land_walls(self, [], [], [], 2010, 47.0, true, false, false, sur)
 	# Karşıda gedikte Bizanslılar gündüz de onarır: kazık çakanlar, toprak ve kalas taşıyanlar (top vurdukça)
 	var fight := WallFight.new()

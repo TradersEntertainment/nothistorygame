@@ -23,6 +23,7 @@ var _shapes: Array = []    # [Transform3D, Vector3 boyut]
 var _yalaklar: Array = []  # ASCI 44: hayvan yalakları (Mutfak.yalak)
 var _yalaklar2: Array = [] # [dönüşüm, boyut]: at bağının oyma kütüğü
 var _ocaklar: Array = []
+var _sepet := {}           # hücre → [dönüşüm…]: hasır siper sepetleri
 var _kumeli := {}          # "ad|hücre" → [ad, seçenek, [dönüşüm…]]: eşya modeli toplu çizilir
 var _direk := {}           # hücre → yontma direkler
 var _nodes: Array = []     # hazır modeller (Kit): [tür, Transform3D, veri] — build()'de sahneye eklenir
@@ -191,6 +192,8 @@ func build(parent: Node3D) -> Node3D:
 			body.add_child(cs)
 	for y: Transform3D in _yalaklar:
 		Mutfak.yalak(root, y, not kagni)
+	for sk: Vector2i in _sepet:
+		Mutfak.sepetler(root, _sepet[sk])
 	for k: String in _kumeli:
 		Mutfak.coklu(root, _kumeli[k][0], _kumeli[k][2], _kumeli[k][1])
 	for hk: Vector2i in _direk:
@@ -818,6 +821,29 @@ func banner_pole(p: Vector3, color: Color) -> void:
 ## L boy, H yükseklik; yamalar [u0, v0, u1, v1, renk]. build()'de kendi gölgelendiricisiyle ayrı düğüm olarak kurulur.
 func kumas(ust: Vector3, L: float, H: float, color: Color, yamalar: Array = []) -> void:
 	_nodes.append(["kumas", _frame * Transform3D(Basis.IDENTITY, ust), [color, L, H, yamalar]])
+
+
+## Bölük sancağı: direk, yaldızlı topuz, rüzgârda dalgalanan şeritli kumaş (eski: birleşik ağa pişen düz karton kutu)
+func sancak(p: Vector3, boy: float, L: float, H: float, color: Color) -> void:
+	cyl(0.05, boy, p + Vector3(0, boy * 0.5, 0), Color("5c4129"), Vector3.ZERO, 6)
+	ball(0.12, p + Vector3(0, boy + 0.1, 0), Color("c8a040"))
+	cyl(0.035, 0.3, p + Vector3(0, boy + 0.32, 0), Color("c8a040"), Vector3.ZERO, 5, 0.1)
+	var beyaz := color.v > 0.8 and color.s < 0.2      # beyaz sancak al kenarlı ve al şeritli (düz beyaz: teslim bayrağı gibi)
+	var ser := Color("9c2b24") if beyaz else Color("d9c48a")
+	kumas(p + Vector3(0, boy - 0.12, 0), L, H, Color("e6dfcc") if beyaz else color, [[0.0, 0.0, 1.0, 0.07, ser], [0.0, 0.93, 1.0, 1.0, ser],
+		[0.93, 0.0, 1.0, 1.0, ser], [0.34, 0.3, 0.7, 0.42, ser], [0.34, 0.58, 0.7, 0.7, ser]])
+
+
+## Hasır siper sepeti (gabion); r yarıçap, h boy. Kapalıysa false
+func sepet(p: Vector3, r: float, h: float, koyu := 0.0) -> bool:
+	if not Mutfak.acik():
+		return false
+	var xf := _frame * Transform3D(Basis(Vector3.UP, fposmod(p.x * 2.7 + p.z * 1.9, TAU)) * Basis.from_scale(Vector3(r, h * (1.0 - koyu * 0.4), r)), p)
+	var k := Vector2i(floori(xf.origin.x / 40.0), floori(xf.origin.z / 40.0))
+	if not _sepet.has(k):
+		_sepet[k] = []
+	(_sepet[k] as Array).append(xf)
+	return true
 
 
 ## Yerde yatan köpek ya da kedi.

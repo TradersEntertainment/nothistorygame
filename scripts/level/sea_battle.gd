@@ -436,6 +436,8 @@ static func shore(parent: Node3D) -> Dictionary:
 		parent.add_child(s)
 		if i % 3 == 0:
 			s.equip("spear")
+		elif not Scenery.HALK0:      # ASCI 44: kıyıdaki ordu savaşı seyreder: gösteren, elini siper eden, yanındakine anlatan
+			s.rig.activity = ["", "goge_siper", "sohbet_el", "", "goge_isaret", "sohbet_dinle", "", "sohbet_iki_el", "goge_siper"][i % 9]
 		army.append(s)
 	for k in 7:
 		var x := 36.0 + k * 13.0

@@ -273,9 +273,9 @@ func _build() -> void:
 		blk.get_child(0).visible = false
 		blk.set_meta("no_climb", true)
 		var fp := c + Vector3(w * 0.5 + 0.4, 0, 0)
-		Props.cyl(self, 0.05, 5.0, fp + Vector3(0, 2.5, 0), Color("4a3420"), Vector3.ZERO, 5)
-		Props.ball(self, 0.12, fp + Vector3(0, 5.1, 0), Color("d8b040"), Vector3.ONE, 8)
-		Props.box(self, Vector3(0.03, 1.3, 1.9), fp + Vector3(0, 4.2, 0.95), Color("b3262d") if spec[1] == Color("2f5fa8") else Color("2e6a3a"))
+		var sd := Dressing.new(2210 + int(absf(fp.x)))
+		sd.sancak(fp, 5.0, 1.9, 1.3, Color("b3262d") if spec[1] == Color("2f5fa8") else Color("2e6a3a"))
+		sd.build(self)
 	var oy := O.y
 	Scenery.ground_detail(self, Rect2(-32.0, 36.5 + O.z, 64.0, 41.0), 380, func(_x: float, _z: float) -> float: return oy, Color("3a4a2a"), 2205)
 	# Kule önü (yayma P6): bir gecede kurulan kulenin yongası ve kesilmiş tahta artıkları, çiğnenmiş çamur, sepet

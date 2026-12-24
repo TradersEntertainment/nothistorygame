@@ -164,8 +164,13 @@ func _build_people() -> void:
 		if p.distance_to(EdirneYard.SULTAN_SPOT) < 6.0 or (p.x > 9.0 and p.z < -12.0):
 			continue
 		p = _gy(p)
-		items.append([Transform3D(Basis(Vector3.UP, rng.randf_range(-0.4, 0.4)), p),
-			{"side": "C", "coat": coats[i % coats.size()], "hat": ["turban", "bork", "scarf"][i % 3], "pose": ""}])
+		# ASCI 44: yetmiş kişi aynı duruşta dikiliyordu: siper edip bakan, yanındakine anlatan, dinleyen, gösteren
+		var pz: String = "" if Scenery.HALK0 else ["goge_siper", "sohbet_el", "sohbet_dinle", "", "sohbet_gul", "goge_isaret"][i % 6]
+		var dn := rng.randf_range(-0.4, 0.4)
+		if pz.begins_with("sohbet"):
+			dn += 0.8 if pz == "sohbet_el" else -0.8
+		items.append([Transform3D(Basis(Vector3.UP, dn), p),
+			{"side": "C", "coat": coats[i % coats.size()], "hat": ["turban", "bork", "scarf"][i % 3], "pose": pz}])
 	# yayma P4: kalabalık blok hâlinde kımıltısızdı; aralıklı jest, baş çevirme
 	Crowd.idle_vary(Crowd.place(self, items, true, true))    # içlerinden geçilmesin
 
