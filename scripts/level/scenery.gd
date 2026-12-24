@@ -432,16 +432,16 @@ static func _blocked(p: Vector3, avoid: Array) -> bool:
 static func smoke_column(parent: Node3D, pos: Vector3, night := false) -> void:
 	var p := CPUParticles3D.new()
 	p.position = pos + Vector3(0, 1.0, 0)
-	p.amount = 12
+	# Sütun aralıksız, topaklar yumuşak (41o suru: 12 yarı saydam küre gökte tek tek duran baloncuk gibiydi)
+	p.amount = 26
 	p.lifetime = 7.0
 	p.preprocess = 7.0
-	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.16, 0.17, 0.22, 0.35) if night else Color(0.85, 0.83, 0.8, 0.45)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var s := _ball(0.7)
-	s.material = m
-	p.mesh = s
+	p.mesh = Vfx.puf(0.7, Color(0.18, 0.19, 0.25, 0.34) if night else Color(0.98, 0.96, 0.93, 0.42), false)
+	p.angle_min = -180.0
+	p.angle_max = 180.0
+	p.angular_velocity_min = -12.0
+	p.angular_velocity_max = 12.0
+	p.color_ramp = Vfx._grad([Color(1, 1, 1, 0.0), Color(1, 1, 1, 1.0), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.4), Color(1, 1, 1, 0.0)])
 	p.direction = Vector3.UP
 	p.spread = 6.0
 	p.initial_velocity_min = 1.0
@@ -776,5 +776,5 @@ static func camp_clutter(parent: Node3D, spots: Array, seed := 5) -> void:
 static func darken_smoke(tree: SceneTree) -> void:
 	for n in tree.get_nodes_in_group("scenery_smoke"):
 		var p := n as CPUParticles3D
-		var m := (p.mesh as SphereMesh).material as StandardMaterial3D
+		var m := (p.mesh as PrimitiveMesh).material as StandardMaterial3D
 		m.albedo_color = Color(0.16, 0.17, 0.22, 0.35)
