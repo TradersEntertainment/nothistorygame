@@ -1,5 +1,9 @@
 class_name EdirneYard
 extends Node3D
+const Moloz := preload("res://scripts/level/moloz.gd")
+const Kit := preload("res://scripts/level/karadan_kit.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Ufuk := preload("res://scripts/level/edirne_ufuk.gd")
 ## Bölüm 34o (Ocak 1453): Urban'ın Edirne'deki döküm yeri, karlı Tunca kıyısı. docs/OTTOMAN_NEW_A.md §2.2
 ##   Döküm çukuru (4 m), içinde kil gömlekli namlu; üstte A çatısı, iki uçta çıkrık (tambur, el çarkı, mandal).
 ##   Batıda gülle oluğu (taşçı tezgâhı → çember kalıp), dibinden işçilerin ateşine inen karlı yamaç.
@@ -223,7 +227,7 @@ func _ground() -> void:
 ## ve ayak izleri, ocaklar önünde kül; ocaklardan çukura, oluktan çukura giden yollarda iz çizgisi. Her tür tek çoklu ağ.
 func _tracks() -> void:
 	var hf := func(x: float, z: float) -> float: return ground_y(x, z)
-	var out_pit := func(x: float, z: float) -> bool: return absf(x) > PIT_HX + 0.4 or absf(z) > PIT_HZ + 0.4
+	var out_pit := func(x: float, z: float) -> bool: return absf(x) > PIT_HX + 1.5 or absf(z) > PIT_HZ + 1.5      # kalas çerçevede kar izi olmaz
 	Nature.ground_detail(self, Rect2(-8.0, -12.0, 16.0, 24.0), "snow_print", 0.9, 3401, hf, out_pit)
 	# 3. tur: karda çamur yaması kirli leke gibiydi; yerine sık kar izi. Kül yalnız ocak ağızlarının önünde, seyrek
 	Nature.ground_detail(self, Rect2(-7.0, -10.0, 14.0, 20.0), "snow_print", 0.7, 3402, hf, out_pit)
@@ -284,13 +288,37 @@ func _pit() -> void:
 	# Çukurun ağzında kalas çerçeve (katı, üstü zemin hizasında): arazi 1 m'lik ızgarada çukura doğru eğimleniyordu,
 	# kenarda duran oyuncu ve işçiler yarı boşlukta kalıyordu
 	var rim := 1.0
+	var ck: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3420
 	for sz: float in [-1.0, 1.0]:
-		Props.make_solid(Props.box(self, Vector3((PIT_HX + rim) * 2.0, 0.14, rim), Vector3(0, -0.05, sz * (PIT_HZ + rim * 0.5)), C_WOOD.darkened(0.05)))
+		_gizli_kati(Vector3((PIT_HX + rim) * 2.0, 0.14, rim), Vector3(0, -0.05, sz * (PIT_HZ + rim * 0.5)))
 	for sx: float in [-1.0, 1.0]:
-		Props.make_solid(Props.box(self, Vector3(rim, 0.14, PIT_HZ * 2.0), Vector3(sx * (PIT_HX + rim * 0.5), -0.05, 0), C_WOOD.darkened(0.05)))
+		_gizli_kati(Vector3(rim, 0.14, PIT_HZ * 2.0), Vector3(sx * (PIT_HX + rim * 0.5), -0.05, 0))
+	# Çerçeve tek dev levha değil, yan yana dört kalas (boyları, renkleri ayrı; aralarında çamur)
+	for i in 4:
+		var o := (i + 0.5) * rim / 4.0
+		for s: float in [-1.0, 1.0]:
+			ck.append([Vector3((PIT_HX + rim) * 2.0 + rng.randf_range(-0.12, 0.22), 0.12, rim / 4.0 - 0.018), Vector3(rng.randf_range(-0.06, 0.06), -0.04 + rng.randf_range(-0.006, 0.006), s * (PIT_HZ + o)), C_WOOD.lightened(rng.randf() * 0.1).darkened(rng.randf() * 0.25), Vector3(0, rng.randf_range(-0.3, 0.3), 0)])
+			ck.append([Vector3(rim / 4.0 - 0.018, 0.12, PIT_HZ * 2.0 - 0.02), Vector3(s * (PIT_HX + o), -0.04 + rng.randf_range(-0.006, 0.006), 0), C_WOOD.lightened(rng.randf() * 0.1).darkened(rng.randf() * 0.25), Vector3(0, rng.randf_range(-0.15, 0.15), 0)])
+	Mutfak.kalaslar(self, ck)
 	# Çukur kenarında kazılmış toprak setleri
 	for sx: float in [-1.0, 1.0]:
 		_toprak_set(sx * (PIT_HX + 2.7))
+
+
+## Görünmeyen katı kutu (görünüşü ayrı kurulan parçaların çarpışması)
+func _gizli_kati(boy: Vector3, pos: Vector3, rot := Vector3.ZERO) -> StaticBody3D:
+	var b := Props.solid(self, boy, pos, Color.WHITE, rot)
+	(b.get_child(0) as Node3D).visible = false
+	return b
+
+
+## Direk dibinde rüzgârın yığdığı kar: topaklı alçak öbek (düz beyaz diskti)
+func _kar_obek(pos: Vector3, r: float, h := 0.16) -> void:
+	var n := Moloz.dolgu(self, pos, r, h, C_SNOW, 0, 5 + int(absf(pos.x * 7.0 + pos.z * 3.0)))
+	for c in n.get_children():
+		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Çukurdan çıkan toprak: karla yer yer örtülü, topaklı alçak set (yassı topun kesiti karda köşeli kahverengi lekeydi)
@@ -328,8 +356,7 @@ func _frame() -> void:
 			# Ayak dibinde kar yığıntısı
 			# 4. tur: ayak dibindeki kar yığını yassı ve kar renginde (iri 7 köşeli top gölgede açık kahve düz çokgen gibi
 			# görünüyordu)
-			var mound := Props.ball(self, 0.32, foot + Vector3(0, -0.04, 0), C_SNOW.lightened(0.08), Vector3(1.1, 0.22, 1.1), 10)
-			mound.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_kar_obek(Vector3(foot.x + sx * 0.12, ground_y(foot.x, foot.z) + 0.02, foot.z), 0.46, 0.17)
 		Props.box(self, Vector3(4.2, 0.22, 0.22), Vector3(0, 2.6, z), C_WOOD.darkened(0.1))
 	Props.box(self, Vector3(0.42, 0.46, PIT_HZ * 2.0 + 2.0), Vector3(0, BEAM_Y + 0.1, 0), C_WOOD.darkened(0.05))
 	# Makaralar (kirişin altında ve uçlarda)
@@ -344,8 +371,7 @@ func _frame() -> void:
 			Props.make_solid(Props.box(w, Vector3(0.2, 1.3, 0.2), Vector3(sx, 0.65, 0), C_WOOD))
 			for sk: float in [-1.0, 1.0]:      # payanda: tek ayak üstünde duran çıkrık yükü taşımazdı
 				Props.box(w, Vector3(0.12, 1.15, 0.12), Vector3(sx, 0.46, sk * 0.36), C_WOOD.darkened(0.12), Vector3(sk * 38.0, 0, 0))
-			var wm := Props.ball(w, 0.26, Vector3(sx, -0.03, 0), C_SNOW.lightened(0.08), Vector3(1.1, 0.22, 1.1), 10)
-			wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_kar_obek(wp + Vector3(sx, 0.01, 0), 0.34, 0.12)
 		Props.make_solid(Props.cyl(w, 0.32, 1.6, Vector3(0, 1.05, 0), C_WOOD.lightened(0.1), Vector3(0, 0, 90), 12))
 		# Sarım: tambura yan yana dolanmış demir zincir (düz gri kovaydı)
 		var spool := Props.cyl(w, 0.33, 1.2, Vector3(0, 1.05, 0), C_WOOD.darkened(0.15), Vector3(0, 0, 90), 16)
@@ -377,22 +403,14 @@ func _frame() -> void:
 
 ## Tamburdaki zincir sarımı: halkaların yan yana sırtları (tek çoklu ağ; tamburun yerelinde, eksen Y)
 func _sarim(parent: Node3D, r: float, boy: float) -> void:
-	var tm := TorusMesh.new()
-	tm.inner_radius = r - 0.03
-	tm.outer_radius = r + 0.035
-	tm.rings = 20
-	tm.ring_segments = 6
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.mesh = tm
-	var n := int(boy / 0.075)
-	mm.instance_count = n
-	for i in n:
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3(1, 0, 0.4).normalized(), 0.06), Vector3(0, -boy * 0.5 + 0.04 + i * 0.075, 0)))
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	mi.material_override = Props.mat(Color("4c4846"))
-	parent.add_child(mi)
+	# gerçek halkalı zincir, tambura sarmal dolanır (düz gri körük hortumu gibi görünüyordu)
+	var yol: Array = []
+	var tur := int(boy / 0.068)
+	for i in tur * 14 + 1:
+		var a := TAU * i / 14.0
+		yol.append(Vector3(cos(a) * (r + 0.035), -boy * 0.5 + 0.05 + (boy - 0.1) * i / (tur * 14.0), sin(a) * (r + 0.035)))
+	var z := Stage.chain(parent, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.072, Color("37332f"), 0.22)
+	Stage.chain_to(z, yol)
 
 
 ## Zincirleri namlunun kuşaklarına göre yeniden çiz (namlu her kalktığında)
@@ -428,6 +446,8 @@ func _gun() -> void:
 	for z: float in [-BAND_Z, BAND_Z, 0.0]:
 		Props.cyl(pivot, BARREL_R * 1.08, 0.18, Vector3(0, 0, z), C_BRONZE.darkened(0.2), Vector3(90, 0, 0), 16)
 	Props.ball(pivot, BARREL_R * 0.95, Vector3(0, 0, BARREL_LEN * 0.5), C_BRONZE.darkened(0.1), Vector3(1, 1, 0.5), 12)
+	# Şahi'nin kendi namlu modeli (28o, 35o ve ordugâhla aynı top), aynı kutuda: düz sarı silindirdi
+	EsyaModel.degistir(pivot, "esya_bombard_namlu", {"e": [Vector3(-1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez"})
 	muzzle = Node3D.new()
 	muzzle.name = "Muzzle"
 	muzzle.position = Vector3(0, 0, -BARREL_LEN * 0.5 - 0.05)
@@ -442,14 +462,11 @@ func _gun() -> void:
 	# Kil gömlek: 12 parça (üst yarı ve yanlar), altında tunç
 	for i in 12:
 		var z := -BARREL_LEN * 0.5 + 0.35 + (i % 6) * (BARREL_LEN - 0.7) / 5.0
-		var ang := -0.9 if i < 6 else 0.9
-		var chunk := Props.box(pivot, Vector3(0.9, 0.34, 1.25), Vector3(sin(ang) * (BARREL_R + 0.08), cos(ang) * (BARREL_R + 0.08), z),
-			C_CLAY.darkened(0.06 * ((i * 7) % 3)), Vector3(0, 0, -rad_to_deg(ang)))
-		clay.append(chunk)
+		var ang := -0.92 if i < 6 else 0.92
+		clay.append(_kil_kabuk(ang, 0.6, 1.36, 0.3, z, C_CLAY.darkened(0.06 * ((i * 7) % 3)), 50 + i))
 	# Üst sırt
 	for k in 3:
-		var ridge := Props.box(pivot, Vector3(0.5, 0.3, 2.2), Vector3(0, BARREL_R + 0.18, -BARREL_LEN * 0.5 + 1.2 + k * 2.4), C_CLAY.darkened(0.1))
-		clay.append(ridge)
+		clay.append(_kil_kabuk(0.0, 0.33, 2.44, 0.33, -BARREL_LEN * 0.5 + 1.2 + k * 2.4, C_CLAY.darkened(0.1), 70 + k))
 	# Kızak: çukurun üstünden sürülecek iki kiriş ve traversler (başta çukurun yanında)
 	sled = Node3D.new()
 	add_child(sled)
@@ -459,6 +476,64 @@ func _gun() -> void:
 	for k in 5:
 		Props.cyl(sled, 0.16, 2.2, Vector3(0, 0.1, -3.6 + k * 1.8), C_WOOD.lightened(0.05), Vector3(0, 0, 90), 8)
 	update_chains()
+
+
+## Kil kalıbın bir parçası: namluyu saran kavisli, kalın, pütürlü kabuk; yüzünde ateşte açılmış çatlaklar ve saman kırığı izleri,
+## kenarı kırık. Düğümün kökü parçanın ortası, +Y dışa bakar (kırma ve düşme kodu onu taşır). Eskiden ağaç damarlı düz kutuydu.
+func _kil_kabuk(ang: float, yari: float, boy: float, kal: float, z: float, renk: Color, tohum: int) -> MeshInstance3D:
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.frequency = 1.0
+	var ct := FastNoiseLite.new()
+	ct.seed = tohum + 5
+	ct.noise_type = FastNoiseLite.TYPE_CELLULAR
+	ct.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+	ct.frequency = 1.0
+	var R := BARREL_R + 0.02
+	var or_ := R + kal * 0.5
+	var NU := 15
+	var NV := maxi(12, int(boy / 0.075))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in NV + 1:
+		for i in NU + 1:
+			var u := lerpf(-1.0, 1.0, float(i) / NU)
+			var v := lerpf(-1.0, 1.0, float(j) / NV)
+			var ic := i == 0 or i == NU or j == 0 or j == NV      # en dış sıra: kabuğun kırık alnı, içe iner
+			var kir := nz.get_noise_2d(v * 5.0 + 9.0, signf(u) * 7.0) * 0.1 * absf(u) + nz.get_noise_2d(u * 5.0 - 3.0, signf(v) * 11.0) * 0.07 * absf(v)
+			var a := u * yari * (1.0 + kir * (1.0 if absf(u) > 0.8 else 0.4))
+			var zz := v * boy * 0.5 * (1.0 + kir * (0.8 if absf(v) > 0.8 else 0.2))
+			var c := ct.get_noise_2d(a * R * 3.4, zz * 3.4) + 1.0      # 0: çatlak
+			var cat := 1.0 - smoothstep(0.02, 0.13, c)
+			var h := kal + nz.get_noise_2d(a * 5.0, zz * 4.2) * 0.05 + nz.get_noise_2d(a * 17.0, zz * 15.0) * 0.014 - cat * 0.045
+			h *= 1.0 - 0.28 * maxf(smoothstep(0.72, 1.0, absf(u)), smoothstep(0.86, 1.0, absf(v)))
+			if ic:
+				h = -0.02
+			var rr := R + h
+			var saman := 1.0 if nz.get_noise_2d(a * 60.0, zz * 23.0) > 0.42 else 0.0
+			var k := renk.lightened(0.14 * maxf(nz.get_noise_2d(a * 3.0, zz * 3.0 + 4.0), 0.0)).darkened(0.22 * maxf(-nz.get_noise_2d(a * 3.0, zz * 3.0 + 4.0), 0.0))
+			k = k.lerp(Color("b89a62"), saman * 0.4).darkened(cat * 0.5)
+			# alttaki ateşin isi: aşağıya doğru kararır
+			k = k.darkened(0.25 * smoothstep(0.6, 1.5, absf(ang + a)))
+			st.set_color(k.darkened(0.45) if ic else k)
+			st.add_vertex(Vector3(sin(a) * rr, cos(a) * rr - or_, zz))
+	for j in NV:
+		for i in NU:
+			var q := j * (NU + 1) + i
+			for t: int in [q, q + NU + 1, q + 1, q + 1, q + NU + 1, q + NU + 2]:
+				st.add_index(t)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := Moloz.tas_mat().duplicate() as StandardMaterial3D
+	m.next_pass = null
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.set_meta("no_bake", true)
+	pivot.add_child(mi)
+	mi.position = Vector3(sin(ang) * or_, cos(ang) * or_, z)
+	mi.rotation.z = -ang
+	return mi
 
 
 ## Kil parçasını kopar: parça çukura yuvarlanır, altta tunç parlar ve buhar tüter
@@ -573,42 +648,112 @@ func _chute() -> void:
 	var pitch := rad_to_deg(atan2(top.y - bot.y, bot.z - top.z))
 	var mid := (top + bot) * 0.5
 	# Oluk katı (yokuşun altından/içinden geçilmesin)
-	Props.make_solid(Props.box(self, Vector3(0.9, 0.08, len), mid, C_WOOD.lightened(0.08), Vector3(-pitch, 0, 0)))
+	_gizli_kati(Vector3(0.9, 0.08, len), mid, Vector3(-pitch, 0, 0))
 	for sx: float in [-0.45, 0.45]:
-		Props.make_solid(Props.box(self, Vector3(0.08, 0.28, len), mid + Vector3(sx, 0.12, 0), C_WOOD, Vector3(-pitch, 0, 0)))
-	# Sehpalar
+		_gizli_kati(Vector3(0.08, 0.28, len), mid + Vector3(sx, 0.12, 0), Vector3(-pitch, 0, 0))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3421
+	# Oluk: üç uzun taban tahtası, iki yan tahta (ekli), altında kuşaklar
+	var eg := Basis.from_euler(Vector3(deg_to_rad(-pitch), 0, 0))
+	var ol: Array = []
+	for b in 4:
+		var L := len / 4.0
+		var zo := -len * 0.5 + (b + 0.5) * L
+		for i in 3:
+			ol.append([Vector3(0.285, 0.06, L - 0.012), mid + eg * Vector3((i - 1) * 0.295, 0.0, zo + rng.randf_range(-0.03, 0.03)), C_WOOD.lightened(rng.randf_range(0.02, 0.2)), eg])
+		for sx: float in [-0.46, 0.46]:
+			ol.append([Vector3(0.07, 0.3 + rng.randf_range(-0.02, 0.03), L - 0.01), mid + eg * Vector3(sx, 0.12, zo), C_WOOD.darkened(rng.randf_range(0.0, 0.2)), eg])
+	Mutfak.kalaslar(self, ol)
+	# Sehpalar: açık bacaklı, çapraz bağlı yuvarlak direkler
+	var sh: Array = []
 	for k in 5:
 		var p := top.lerp(bot, (k + 0.5) / 5.0)
 		var gy := ground_y(p.x, p.z)
-		for sx: float in [-0.4, 0.4]:
-			Props.box(self, Vector3(0.12, p.y - gy, 0.12), Vector3(p.x + sx, (p.y + gy) * 0.5 - 0.05, p.z), C_WOOD.darkened(0.15))
-	# Taşçı tezgâhı ve yontulmuş gülleler
+		var ust := p.y - 0.1
+		var ac := 0.12 + (ust - gy) * 0.16
+		for sx: float in [-1.0, 1.0]:
+			sh.append([Vector3(p.x + sx * (0.4 + ac), gy - 0.15, p.z), Vector3(p.x + sx * 0.36, ust + 0.02, p.z), 0.062])
+		sh.append([Vector3(p.x - 0.62, ust - 0.04, p.z), Vector3(p.x + 0.62, ust - 0.04, p.z), 0.055])
+		if ust - gy > 1.0:
+			sh.append([Vector3(p.x - 0.4 - ac * 0.7, gy + (ust - gy) * 0.22, p.z + 0.07), Vector3(p.x + 0.4 + ac * 0.25, gy + (ust - gy) * 0.8, p.z + 0.07), 0.04])
+	Mutfak.direkler(self, sh, Color("6e5236"), 61)
+	# Taşçı tezgâhı: kalın kalaslı alçak sehpa, üstünde yontulan gülle; yanında yontulmuşlar, ham taş blokları, yonga
 	var bench := CHUTE_TOP + Vector3(0, ground_y(CHUTE_TOP.x, CHUTE_TOP.z), -2.0)
-	Props.make_solid(Props.box(self, Vector3(2.6, 0.9, 1.4), bench + Vector3(0, 0.45, 0), C_WOOD.darkened(0.1)))
+	_gizli_kati(Vector3(2.6, 0.62, 1.4), bench + Vector3(0, 0.31, 0))
+	var tz: Array = []
+	for i in 4:
+		tz.append([Vector3(2.6 + rng.randf_range(-0.08, 0.1), 0.11, 0.33), bench + Vector3(rng.randf_range(-0.04, 0.04), 0.565, -0.51 + i * 0.34), C_WOOD.lightened(rng.randf_range(0.0, 0.18)), Vector3(0, rng.randf_range(-0.5, 0.5), 0)])
+	Mutfak.kalaslar(self, tz)
+	var ba: Array = []
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			ba.append([bench + Vector3(sx * 1.12, -0.12, sz * 0.56), bench + Vector3(sx * 1.0, 0.52, sz * 0.46), 0.075])
+		ba.append([bench + Vector3(sx * 1.06, 0.2, -0.6), bench + Vector3(sx * 1.06, 0.2, 0.6), 0.045])
+	Mutfak.direkler(self, ba, Color("5e452e"), 62)
+	is_gulle = bench + Vector3(0.78, 0.62 + 0.3, 0.3)
+	_gulle(0.31, is_gulle)
 	for k in 4:
-		Props.make_solid(Props.ball(self, 0.32, bench + Vector3(-1.6 - (k % 2) * 0.7, 0.32, -0.6 + (k / 2) * 0.7), Color("b8b4aa"), Vector3.ONE, 9))
-	Props.make_solid(Props.box(self, Vector3(3.0, 1.1, 2.0), bench + Vector3(3.8, 0.5, -0.6), Color("a8a49a")))    # taşçının (x +1,6) yanında, içinde değil
+		_gulle(0.32, bench + Vector3(-1.75 - (k % 2) * 0.72, 0.31, -0.6 + (k / 2) * 0.72), true)
+	_gizli_kati(Vector3(3.0, 1.1, 2.0), bench + Vector3(3.8, 0.5, -0.6))    # taşçının (x +1,6) yanında, içinde değil
+	var mermer := Color("bdb8ac")
+	Kit.yontma(self, [[bench + Vector3(3.05, -0.06, -0.5), Vector3(1.35, 0.78, 1.25), 4.0, mermer], [bench + Vector3(4.55, -0.06, -0.75), Vector3(1.3, 0.7, 1.45), -7.0, mermer.darkened(0.1)],
+		[bench + Vector3(3.7, 0.7, -0.6), Vector3(1.2, 0.55, 1.0), 13.0, mermer.lightened(0.06)], [bench + Vector3(4.5, -0.05, 0.62), Vector3(0.75, 0.46, 0.6), 31.0, mermer.darkened(0.05)]], false, "Tas_HamBlok")
+	var yg: Array = []
+	for i in 60:
+		var a := rng.randf() * TAU
+		var q := sqrt(rng.randf()) * 1.5
+		var yp := bench + Vector3(1.5 + cos(a) * q, 0, 0.35 + sin(a) * q * 0.8)
+		yp.y = ground_y(yp.x, yp.z)
+		yg.append([yp, rng.randf_range(0.03, 0.1), false])
+	Moloz.serp(self, yg, rng, "Tas_Yonga")
 	# Takoz (ağaç kama) ve çember kalıp: iki dikme arasında demir halka
 	chock = Node3D.new()
 	add_child(chock)
 	chock.position = CHUTE_BOT + Vector3(0, ground_y(CHUTE_BOT.x, CHUTE_BOT.z) + 0.55, 0.55)
 	Props.prism(chock, Vector3(0.7, 0.25, 0.3), Vector3(0, 0.12, 0), C_WOOD.darkened(0.25))
 	var rp := RING + Vector3(0, ground_y(RING.x, RING.z), 0)
+	var kd: Array = []
 	for sx: float in [-0.75, 0.75]:
-		Props.box(self, Vector3(0.12, 1.6, 0.12), rp + Vector3(sx, 0.8, 0.3), C_WOOD)
-	Props.ring(self, 0.38, 0.46, rp + Vector3(0, 0.95, 0.3), Color("5a5a60"), Vector3(90, 0, 0))
-	# Kabul arabası ve geri yığını
+		kd.append([rp + Vector3(sx, -0.2, 0.3), rp + Vector3(sx, 1.62, 0.3), 0.07])
+		kd.append([rp + Vector3(sx * 1.05, 0.0, 0.95), rp + Vector3(sx, 1.05, 0.32), 0.045])
+		kd.append([rp + Vector3(sx, 0.95, 0.3), rp + Vector3(signf(sx) * 0.44, 0.95, 0.3), 0.04])
+	kd.append([rp + Vector3(-0.9, 1.52, 0.3), rp + Vector3(0.9, 1.52, 0.3), 0.055])
+	Mutfak.direkler(self, kd, Color("6e5236"), 63)
+	Props.ring(self, 0.38, 0.45, rp + Vector3(0, 0.95, 0.3), Color("4a4846"), Vector3(90, 0, 0))
+	# Kabul arabası (kağnı) ve geri yığını
 	var cp := CART + Vector3(0, ground_y(CART.x, CART.z), 0)
-	Props.make_solid(Props.box(self, Vector3(1.6, 0.5, 2.4), cp + Vector3(0, 0.7, 0), C_WOOD))
-	for sz: float in [-0.8, 0.8]:
-		for sx: float in [-0.9, 0.9]:
-			Props.cyl(self, 0.42, 0.1, cp + Vector3(sx, 0.42, sz), Color("3a2a1c"), Vector3(0, 0, 90), 10)
-	for k in 2:
-		Props.make_solid(Props.ball(self, 0.3, REJECT + Vector3(-0.4 + k * 0.7, ground_y(REJECT.x, REJECT.z) + 0.28, 0.4 * k), Color("a8a49a"), Vector3.ONE, 8))
-	# İşçilerin ateşi (yamaç dibinde)
+	if GModel.acik() and GModel.var_mi("kagni2") and GModel.koy(self, "kagni2", cp, 0.0, {"uyum": "olcek", "olcek": 3.5, "on": "-z", "gomme": 0.0, "kat": "ahsap"}) != null:
+		_gizli_kati(Vector3(1.6, 0.95, 2.4), cp + Vector3(0, 0.48, 0))
+	else:
+		Props.make_solid(Props.box(self, Vector3(1.6, 0.5, 2.4), cp + Vector3(0, 0.7, 0), C_WOOD))
+	for k in 3:
+		_gulle(0.3, REJECT + Vector3(-0.4 + (k % 2) * 0.66, ground_y(REJECT.x, REJECT.z) + 0.28, 0.35 * k), true)
+	# İşçilerin ateşi (yamaç dibinde): karın üstünde alçak yanar; yanında közden alınmış çorba kazanı, odun
 	var fp := FIRE + Vector3(0, ground_y(FIRE.x, FIRE.z), 0)
-	Night.campfire(self, fp, 0.8)
-	Props.cyl(self, 0.35, 0.6, fp + Vector3(0.7, 0.3, 0.2), Color("3a3a3e"), Vector3.ZERO, 8)
+	var fl := Night.campfire(self, fp, 0.8)
+	fl.light_energy = 0.32           # gündüz: karı pembeye, gömlekleri beyaza patlatıyordu
+	fl.omni_range = 4.0
+	fl.set_meta("base", 0.32)
+	for c in fl.get_parent().get_children():      # hale gece içindir: gündüz yalnız alevin dibinde
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh == Flame.glow_mesh():
+			(c as MeshInstance3D).scale *= 0.4
+	if Mutfak.kazan(self, fp + Vector3(1.15, 0, 0.75), 0.62, 20.0, {"ates": false, "ayak": 0.14, "icerik": Color("a8763a")}) == null:
+		Props.cyl(self, 0.35, 0.6, fp + Vector3(1.15, 0.3, 0.75), Color("3a3a3e"), Vector3.ZERO, 8)
+	var od: Array = []
+	for i in 9:
+		var s := (i % 5) * 0.17 - 0.3 + (0.08 if i > 4 else 0.0)
+		od.append([fp + Vector3(-1.5 + s * 0.4, 0.08 + (i / 5) * 0.14, 1.1 + s), fp + Vector3(-0.85 + s * 0.4, 0.09 + (i / 5) * 0.14, 1.65 + s * 0.8), 0.07])
+	Mutfak.direkler(self, od, Color("7a5c3e"), 64)
+
+
+var is_gulle := Vector3.ZERO       # taşçının tezgâhta yonttuğu gülle
+
+
+func _gulle(r: float, pos: Vector3, kati := false) -> void:
+	var g := Props.ball(self, r, pos, Color("b8b4aa"), Vector3.ONE, 12)
+	if kati:
+		Props.make_solid(g)
+	EsyaModel.gulle(g)      # model ağın yerine geçer (g kalkar): katılık önce kurulur
 
 
 func chute_top() -> Vector3:
@@ -693,24 +838,10 @@ func _town() -> void:
 	# ASCI 44: önde Eski Cami'nin (1414) modeli; Üç Şerefeli arkada, sisin içinde siluet
 	var eski := GModel.koy(self, "edirne_eski_cami", Vector3(-38.0, ground_y(-38.0, -178.0), -178.0), 20.0, GModel.gercek_hedef("edirne_eski_cami", {"kat": "tas", "gomme": 0.3}), 1)
 	var cami := Vector3(-120.0, 0.0, -330.0) if eski else Vector3(-60.0, 0.0, -230.0)
-	_dokulu_kutu(Vector3(46.0, 16.0, 40.0), cami + Vector3(0, 8.0, 0), Color("d6cdb8"), "ashlar")
-	_dokulu_kure(13.0, cami + Vector3(0, 16.0, 0), Color("7a8490"), Vector3(1.0, 0.75, 1.0), 20)
-	for k in 4:
-		_dokulu_kure(5.0, cami + Vector3(-14.0 + (k % 2) * 28.0, 16.0, -12.0 + (k / 2) * 24.0), Color("7a8490"), Vector3(1.0, 0.7, 1.0), 14)
-	var mins := [[Vector3(-26, 0, -22), 3, 68.0], [Vector3(26, 0, -22), 2, 56.0], [Vector3(-26, 0, 22), 1, 50.0], [Vector3(26, 0, 22), 1, 50.0]]
-	for m: Array in mins:
-		var mp: Vector3 = cami + (m[0] as Vector3)
-		var h: float = m[2]
-		_dokulu_silindir(1.4, 1.4, h, mp + Vector3(0, h * 0.5, 0), Color("ddd4c2"), "ashlar", 12)
-		_dokulu_silindir(1.5, 0.08, 6.0, mp + Vector3(0, h + 3.0, 0), Color("6a7480"), "concrete", 12)
-		for b in int(m[1]):
-			_dokulu_silindir(2.2, 2.2, 0.8, mp + Vector3(0, h * (0.62 + b * 0.13), 0), Color("d8d2c4"), "marble", 12)
-	# Yeni saray (yapımı süren): uzun duvar, burçlar, iskeleler (G26c: kesme taş dokulu)
+	Ufuk.uc_serefeli(self, cami + Vector3(0, ground_y(cami.x, cami.z), 0))
+	# Yeni saray (yapımı süren): mazgallı duvar, külahlı burçlar, Cihannüma, iskeleli yarım kanat
 	var saray := Vector3(140.0, 0.0, -170.0)
-	_dokulu_kutu(Vector3(160.0, 10.0, 3.0), saray + Vector3(0, 5.0, 0), Color("c8bca8"), "ashlar")
-	for k in 6:
-		_dokulu_silindir(4.0, 4.0, 14.0, saray + Vector3(-80.0 + k * 32.0, 7.0, 0), Color("c0b4a0"), "ashlar", 14)
-	_dokulu_kutu(Vector3(40.0, 18.0, 30.0), saray + Vector3(10.0, 9.0, -30.0), Color("d0c4b0"), "ashlar")
+	Ufuk.saray(self, saray + Vector3(0, ground_y(saray.x, saray.z) - 0.5, 0))
 	# Damlar ve kubbeler: şehir kümesi
 	var xs: Array = []
 	var rng := RandomNumberGenerator.new()
@@ -743,44 +874,6 @@ func _town() -> void:
 		var p := Vector3(rng.randf_range(-260.0, 260.0), 6.0, rng.randf_range(-300.0, -160.0))
 		Scenery.smoke_column(self, p)
 
-
-## G26c: Edirne uzak dekoru (cami, yeni saray) dokulu yapı parçaları: Props deseni (dünya üç düzlemli; kesme taş, mermer,
-## kurşun), gölgesiz, çarpışmasız.
-func _dokulu_kutu(size: Vector3, pos: Vector3, col: Color, pat: String) -> void:
-	var m := Props.box(self, size, pos, col)
-	m.material_override = Props.mat(col, 0.0, false, pat)
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-func _dokulu_silindir(r0: float, r1: float, h: float, pos: Vector3, col: Color, pat: String, seg: int) -> void:
-	var mi := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.bottom_radius = r0
-	cm.top_radius = r1
-	cm.height = h
-	cm.radial_segments = seg
-	cm.rings = 1
-	mi.mesh = cm
-	mi.position = pos
-	mi.material_override = Props.mat(col, 0.0, false, pat)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-
-
-func _dokulu_kure(r: float, pos: Vector3, col: Color, scl: Vector3, seg: int) -> void:
-	var mi := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = r
-	sm.height = r * 2.0
-	sm.radial_segments = seg
-	sm.rings = seg / 2
-	sm.is_hemisphere = true
-	mi.mesh = sm
-	mi.position = pos
-	mi.scale = scl
-	mi.material_override = Props.mat(col, 0.0, false, "concrete")
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
 
 
 func _trees() -> void:

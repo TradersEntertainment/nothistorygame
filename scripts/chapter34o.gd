@@ -147,8 +147,10 @@ func _build_people() -> void:
 	mason.set_meta("spk", "SPK_MASON")
 	add_child(mason)
 	mason.position = _gy(EdirneYard.CHUTE_TOP + Vector3(1.6, 0, -1.4))
+	mason.rotation.y = -PI * 0.5          # tezgâhtaki gülleye dönük (boşluğa vuruyordu)
 	mason.set_activity("hammer")
 	mason.give_tool("hammer")         # yayma P4: çekiç pozunda eli boştu
+	mason.is_hedefi(level.is_gulle + Vector3(0.2, 0.2, 0.0))
 	# Ateş başındaki işçiler (oturur)
 	for k in 3:
 		var a := -0.8 + k * 0.8
@@ -634,7 +636,10 @@ func _one_ball(i: int) -> void:
 	var r := 0.46 if big_ball else 0.34
 	_ball = Node3D.new()
 	add_child(_ball)
-	var mesh := Props.ball(_ball, r, Vector3.ZERO, Color("b8b4aa").darkened(0.04 * (i % 3)), Vector3.ONE, 10)
+	var ag := Props.ball(_ball, r, Vector3.ZERO, Color("b8b4aa").darkened(0.04 * (i % 3)), Vector3.ONE, 10)
+	var mesh: Node3D = EsyaModel.gulle(ag)      # model varsa ağın yerine geçer
+	if mesh == null:
+		mesh = ag
 	mesh.name = "Mesh"
 	if crack:
 		var c := Props.box(_ball, Vector3(0.012, 0.5, 0.02), Vector3(0, 0.02, r - 0.004), Color("2a2622"))
@@ -766,8 +771,8 @@ func _roll_runaway(delta: float) -> void:
 	(_ball.get_node("Mesh") as Node3D).rotation.x += _run_v * delta / 0.34
 	# Karda iz
 	if Engine.get_process_frames() % 6 == 0:
-		var tr_m := Props.box(self, Vector3(0.35, 0.02, 0.5), Vector3(p.x, EdirneYard.ground_y(p.x, p.z) + 0.01, p.z), Color("c8ccd0"))
-		tr_m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var tr_m := preload("res://scripts/level/karadan_kit.gd").leke(self, Vector3(p.x, EdirneYard.ground_y(p.x, p.z) + 0.02, p.z), Vector2(0.55, 1.5), Color(0.42, 0.45, 0.52, 0.55),
+			atan2(dir.x, dir.z))      # karda oluk izi (gri kutucuklardı)
 		get_tree().create_timer(20.0, false).timeout.connect(tr_m.queue_free)
 	# Oyuncuya çarpma
 	if player.global_position.distance_to(p) < 0.8 and _run_v > 2.0:
@@ -871,9 +876,23 @@ func _crowd() -> void:
 		add_child(kid)
 		var sled := Node3D.new()
 		add_child(sled)
-		Props.box(sled, Vector3(0.5, 0.08, 1.1), Vector3(0, 0.12, 0), Color("6a4a2c"))
-		for sx: float in [-0.22, 0.22]:
-			Props.box(sled, Vector3(0.05, 0.06, 1.2), Vector3(sx, 0.04, 0), Color("4a3424"))
+		# Çocuk kızağı: kıvrık burunlu iki ayak, üç kiriş, dört tahta, çekme ipi (üç kutuydu)
+		var ky: Array = []
+		for sx: float in [-0.2, 0.2]:
+			ky.append([Vector3(sx, 0.035, -0.55), Vector3(sx, 0.035, 0.45), 0.022])
+			ky.append([Vector3(sx, 0.035, 0.44), Vector3(sx, 0.12, 0.62), 0.021])
+			ky.append([Vector3(sx, 0.12, 0.61), Vector3(sx, 0.24, 0.68), 0.019])
+			for z: float in [-0.4, 0.0, 0.36]:
+				ky.append([Vector3(sx, 0.03, z), Vector3(sx, 0.13, z), 0.017])
+		for z: float in [-0.4, 0.0, 0.36]:
+			ky.append([Vector3(-0.25, 0.125, z), Vector3(0.25, 0.125, z), 0.018])
+		ky.append([Vector3(-0.24, 0.235, 0.675), Vector3(0.24, 0.235, 0.675), 0.017])
+		preload("res://scripts/level/mutfak.gd").direkler(sled, ky, Color("5e452e"), 340 + k)
+		var kt: Array = []
+		for j in 4:
+			kt.append([Vector3(0.112, 0.022, 1.0 + 0.04 * (j % 2)), Vector3(-0.18 + j * 0.12, 0.155, -0.03), Color("8a6844").darkened(0.08 * ((j + k) % 3)), Vector3.ZERO])
+		preload("res://scripts/level/mutfak.gd").kalaslar(sled, kt)
+		Stage.rope(sled, Vector3(-0.2, 0.235, 0.68), Vector3(0.2, 0.235, 0.68), 0.32, 0.009)
 		_folk.append({"p": kid, "kind": "kid", "state": "slide", "sled": sled, "s": 0.35 + k * 0.45, "lane": -1.6 + k * 3.2, "t": 0.0})
 	await hud.fade_to(0.0, 0.6)
 	hud.bark("SPK_HERALD", "D34O_HR_01", 5.0)
@@ -1184,8 +1203,7 @@ func _test_shot() -> void:
 	# Düşüş: toprak ve kar sütunu, krater
 	if at != Vector3.INF:
 		Vfx.explosion(self, at + Vector3(0, 1.0, 0), 1.6)
-		var cr := Props.cyl(self, 1.5, 0.04, at + Vector3(0, 0.03, 0), Color("4a3a2c"), Vector3.ZERO, 14)
-		cr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		preload("res://scripts/level/karadan_kit.gd").krater(self, at, 1.35, Color("5a4634"), 34)      # savrulmuş toprak halkası (düz kahverengi diskti)
 	await get_tree().create_timer(2.5, false).timeout
 	hud.bark("SPK_URBAN", "D34O_U_HIT" if hit else "D34O_U_SHORT", 4.0)
 	await get_tree().create_timer(2.0, false).timeout
@@ -1236,7 +1254,7 @@ func _misfire() -> void:
 	await get_tree().create_timer(0.8, false).timeout
 	Audio.sfx("fuse_burn", -4.0, 1.0)
 	preload("res://scripts/ui/tutanak.gd").yaz("ilkatis", 1.6)
-	var fl := Props.ball(self, 0.12, th + Vector3(0, 0.15, 0), Color("ffb040"), Vector3.ONE, 6, 4.0)
+	var fl := Flame.add(self, th + Vector3(0, 0.05, 0), 0.16, 0.36, 0.7)
 	await get_tree().create_timer(0.7, false).timeout
 	fl.queue_free()
 	hud.bark("SPK_URBAN", "D34O_U_HANG", 4.0)
@@ -1305,8 +1323,11 @@ func _hang_tick(delta: float) -> void:
 		if _puff_t <= 0.0:
 			_puff_t = 0.12
 			var k := clampf(_smoke_t / 10.0, 0.15, 1.0)
-			var puff := Props.ball(self, 0.08 * k + 0.03, th + Vector3(0, 0.1, 0), Color("c8c4bc"), Vector3.ONE, 5)
+			var puff := MeshInstance3D.new()      # yumuşak duman (beş köşeli gri toplardı)
+			puff.mesh = Vfx.puf(0.12 * k + 0.05, Color(0.78, 0.77, 0.74, 0.55))
 			puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(puff)
+			puff.position = th + Vector3(0, 0.1, 0)
 			var tw := puff.create_tween()
 			tw.tween_property(puff, "position", puff.position + Vector3(0.2, 2.2, 0.1), 2.0)
 			tw.parallel().tween_property(puff, "scale", Vector3.ONE * 3.0, 2.0)

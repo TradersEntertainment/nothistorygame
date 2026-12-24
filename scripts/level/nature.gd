@@ -479,7 +479,7 @@ static func detail_mesh(kind: String) -> Mesh:
 			Vfx._soft_poly(st, Vector2.ZERO, ring, 0.5, 0.0, 0.012)
 		"footprint", "snow_print":
 			# Bir çift çıplak ayak / çizme izi (sol-sağ, yürüyüş yönünde, adım arası): ortak ayak izi biçimi, kenarı yumuşak
-			var foot: ArrayMesh = Vfx._footprint_mesh()
+			var foot: ArrayMesh = _cizme_izi()      # herkes çarık/çizme giyer (parmaklı çıplak ayak iziydi)
 			for side: float in [-1.0, 1.0]:
 				_append_soft(st, foot, Transform3D(Basis.from_scale(Vector3(side * 1.1, 1, 1.1)), Vector3(side * 0.09, 0, side * 0.33)))
 		"chips":
@@ -717,6 +717,25 @@ static func _soft_blob(st: SurfaceTool, rng: RandomNumberGenerator, c: Vector2, 
 			st.set_color(v[1])
 			st.set_normal(Vector3.UP)
 			st.add_vertex(v[0])
+
+
+static var _cizme: ArrayMesh
+## Çizme / çarık izi: geniş burun, dar bel, ayrı ökçe; kenarı yumuşak. Boyu ~27 cm, burun +z
+static func _cizme_izi() -> ArrayMesh:
+	if _cizme:
+		return _cizme
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var taban: Array[Vector2] = [Vector2(-0.03, -0.028), Vector2(0.0, -0.034), Vector2(0.03, -0.026), Vector2(0.041, 0.01), Vector2(0.049, 0.05), Vector2(0.046, 0.09),
+		Vector2(0.03, 0.124), Vector2(0.004, 0.137), Vector2(-0.022, 0.126), Vector2(-0.042, 0.094), Vector2(-0.047, 0.05), Vector2(-0.038, 0.008)]
+	Vfx._soft_poly(st, Vector2(0.002, 0.05), taban, 0.8)
+	var okce: Array[Vector2] = []
+	for i in 10:
+		var a := TAU * i / 10.0
+		okce.append(Vector2(cos(a) * 0.034, -0.09 + sin(a) * (0.042 if sin(a) < 0.0 else 0.03)))
+	Vfx._soft_poly(st, Vector2(0, -0.092), okce, 0.78)
+	_cizme = st.commit()
+	return _cizme
 
 
 ## Köşe rengi (alfa) korunarak ağ eklenir (ayak izi ağı).
