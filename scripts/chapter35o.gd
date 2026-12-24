@@ -67,6 +67,7 @@ func _ready() -> void:
 	balance.place_bottom()
 	level = ThraceRoad.new()
 	add_child(level)
+	level.mola(true)          # köprü kurulurken konvoy bekler: ip adamları mola verir
 	_build_people()
 	if GameState.autotest:
 		Engine.time_scale = 3.0
@@ -480,12 +481,8 @@ func _tick_logs(dt: float) -> void:
 func _spawn_log() -> void:
 	var n := Node3D.new()
 	add_child(n)
-	if randf() < 0.65:
-		Props.cyl(n, 0.32, 4.2, Vector3.ZERO, Color("5a4030"), Vector3(0, 0, 90), 8)
-		Props.cyl(n, 0.07, 1.1, Vector3(0.9, 0.25, 0.18), Color("4a3424"), Vector3(30, 0, 40), 5)
-	else:
-		for k in 5:
-			Props.cyl(n, 0.07, 2.4, Vector3(randf_range(-0.6, 0.6), 0.1, randf_range(-0.3, 0.3)), Color("5a4a30"), Vector3(randf_range(-12, 12), randf_range(-15, 15), 90), 5)
+	# Selin getirdiği köklü tomruk ya da çalı öbeği (düz silindir ve beş çubuktu)
+	preload("res://scripts/level/karadan_kit.gd").suruntu(n, randf() < 0.65, randi() % 1000)
 	var side := -1 if randf() < 0.5 else 1
 	n.position = Vector3(-62.0, ThraceRoad.WATER_Y + 0.05, side * 4.8 + randf_range(-0.4, 0.4))
 	n.rotation.y = randf_range(-0.4, 0.4)
@@ -654,6 +651,7 @@ func _crossing() -> void:
 	phase = "crossing"
 	player.global_position = _gy(Vector3(5.0, 0, 13.0)) + Vector3(0, 0.05, 0)
 	player.face(Vector3(0, 1.0, -6.0))
+	level.mola(false)
 	level.update_convoy(ThraceRoad.CONVOY_WAIT)
 	hud.bark("SPK_DROVER", "D35O_DR_01", 4.0)
 	var s := ThraceRoad.CONVOY_WAIT
@@ -844,10 +842,14 @@ func _place_bundle() -> void:
 	var at := Vector3(w.x + randf_range(-0.2, 0.2), ThraceRoad.ground_y(w.x, w.z + 0.9) + 0.08, w.z + 0.7 + _bundles_set * 0.15)
 	var yer := Node3D.new()
 	add_child(yer)
-	for k in 4:
-		Props.cyl(yer, 0.05, 1.3, at + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.2, 0.2)), Color("8a7a40"), Vector3(randf_range(-10, 10), randf_range(0, 180), 90), 5)
+	var dal: Array = []
+	for k in 7:
+		var da := randf() * TAU
+		var dm := at + Vector3(randf_range(-0.35, 0.35), -0.02 + 0.012 * k, randf_range(-0.25, 0.25))
+		dal.append([dm - Vector3(cos(da), 0, sin(da)) * 0.6, dm + Vector3(cos(da), 0.03, sin(da)) * randf_range(0.4, 0.75), randf_range(0.012, 0.026), 0.04])
 	# G38: elden inen demet tekerin önüne serilir (dört düz çubuk beliriyordu)
 	EsyaModel.k38_el(yer, "cali_demeti", Transform3D(Basis.from_euler(Vector3(0, deg_to_rad(randf_range(-20, 20)), PI * 0.5)) * Basis.from_scale(Vector3(0.6, 0.95, 1.2)), at))
+	preload("res://scripts/level/mutfak.gd").direkler(yer, dal, Color("6e5c38"), _bundles_set)
 	Audio.sfx("land_pot", -6.0, 0.6)
 	if _bundles_set >= _bundles_needed:
 		level.sink = maxf(0.15, level.sink - 0.2)

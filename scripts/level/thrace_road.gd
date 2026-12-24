@@ -1,5 +1,7 @@
 class_name ThraceRoad
 extends Node3D
+const Moloz := preload("res://scripts/level/moloz.gd")
+const Kit := preload("res://scripts/level/karadan_kit.gd")
 ## Bölüm 35o (Mart 1453): Trakya'da sırtlar arasından inen 300 m'lik yol. docs/OTTOMAN_NEW_A.md §3.2
 ##   Taşkın dere (14 m, kahverengi, köpüklü) ve yarım ahşap köprü: dört sehpa, iki yürünür kiriş, altı kalas yuvası.
 ##   Karşı kıyıda çamurlu düzlük (teker izleri, birikintiler), sonra 70 m'lik yokuş (iki fren kazığı, yan hendekler),
@@ -16,6 +18,8 @@ const TRESTLES := [-4.8, -1.6, 1.6, 4.8]
 const PLANKS := [-6.5, -3.9, -1.3, 1.3, 3.9, 6.5]
 const PLANK_LEN := 2.55
 const LASH_X := -1.55
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const RAMPA := 2.2                           # kıyı ayağından yola inen toprak rampanın boyu
 const CONVOY_WAIT := -54.0                    # köprü kurulurken konvoyun beklediği yer (öküzler yığının gerisinde)
 const PILE := Vector3(-3.4, 0.0, -12.2)     # kalas yığını (yakın kıyı, yolun solu)
 const MUD_Z := 24.0
@@ -84,6 +88,8 @@ static func road_y(x: float, z: float) -> float:
 	var g := ground_y(x, z)
 	if absf(z) < BEAM_Z + 1.4 and absf(x) < 2.1:
 		return maxf(g, BEAM_Y + 0.1)
+	if absf(z) < BEAM_Z + 1.4 + RAMPA and absf(x) < 2.1:      # kıyı ayağının toprak rampası
+		return maxf(g, lerpf(BEAM_Y + 0.1, g, (absf(z) - BEAM_Z - 1.4) / RAMPA))
 	return g
 
 
@@ -123,6 +129,16 @@ func _process(delta: float) -> void:
 	for i in men.size():
 		if i < _man_ropes.size():
 			_man_rope(i)
+	# molada arada bir su içer, terini siler
+	_mola_t -= delta
+	if _mola_t <= 0.0 and not men.is_empty() and men[0].has_meta("mola"):
+		_mola_t = randf_range(1.6, 3.2)
+		var m := men[randi() % men.size()]
+		if m.activity == "" and m.rig:
+			m.rig.emote(["sip", "facepalm", "nod", "laugh"][randi() % 4])
+
+
+var _mola_t := 2.0
 
 
 ## i. adamın ipi ve tutamağı: halka (arabada) → sarkma → iki el → kalçadan yere → yerde uç
@@ -145,8 +161,20 @@ func _man_rope(i: int) -> void:
 	g0.y = road_y(g0.x, g0.z) + 0.03
 	var g1 := m.global_position - inb * 0.6 - fwd * 1.25
 	g1.y = road_y(g1.x, g1.z) + 0.03
+	if m.has_meta("mola"):
+		# Mola: ip bırakılmış; halkadan tekerin yanına sarkar, yerde kıvrılır, ucu adamın ayağının dibinde
+		var yer := func(p: Vector3) -> Vector3: return Vector3(p.x, road_y(p.x, p.z) + 0.025, p.z)
+		var dip: Vector3 = yer.call(ring + Vector3(side * 0.34, 0, -0.1))
+		var s1: Array = [ring, ring.lerp(dip, 0.35) + Vector3(side * 0.05, -0.18, 0), dip + Vector3(-side * 0.05, 0.16, 0.02), dip]
+		s1.append(yer.call(dip + Vector3(side * 0.35, 0, 0.42)))
+		s1.append(yer.call(dip + Vector3(side * 0.78, 0, 0.18)))
+		s1.append(yer.call(dip + Vector3(side * 0.7, 0, -0.42)))
+		s1.append(yer.call(dip + Vector3(side * 1.05, 0, -0.75)))
+		Stage.rope_to(_man_ropes[i], _yumusat(s1, 5))
+		return
 	var pts: Array = Stage.sag_points(ring, p1, 0.06, 5)
-	pts.append_array([p2, hip, g0, g1])
+	# Elden sonrası tek yumuşak kavis: kalçadan yere iner, yerde S çizerek sürünür (cetvelle kırılmış gibi köşeliydi)
+	pts.append_array(_yumusat([p2, hip, (hip + g0) * 0.5 - inb * 0.1 - fwd * 0.1 + Vector3(0, -0.12, 0), g0, g0.lerp(g1, 0.5) + inb * 0.1, g1], 4))
 	Stage.rope_to(_man_ropes[i], pts)
 	if i < _man_handles.size():
 		var hd := _man_handles[i]
@@ -154,6 +182,54 @@ func _man_rope(i: int) -> void:
 		var y := Vector3.UP - x * x.dot(Vector3.UP)
 		y = y.normalized() if y.length() > 0.01 else Vector3.FORWARD
 		hd.global_transform = Transform3D(Basis(x, y, x.cross(y)), h)
+
+
+## Noktalardan geçen yumuşak eğri (Catmull-Rom), aralık başına n parça
+static func _yumusat(p: Array, n: int) -> Array:
+	var o: Array = []
+	for i in p.size() - 1:
+		var a: Vector3 = p[maxi(i - 1, 0)]
+		var d: Vector3 = p[mini(i + 2, p.size() - 1)]
+		for k in n:
+			o.append((p[i] as Vector3).cubic_interpolate(p[i + 1], a, d, float(k) / n))
+	o.append(p[-1])
+	return o
+
+
+## Konvoy köprüyü beklerken mola: adamlar ipi bırakır; kimi yere oturur, kimi arabaya yaslanıp dirsek dinlendirir, kimi yanındakiyle
+## konuşur. Eskiden on iki adam da ipi gererek kıpırtısız dikiliyordu.
+var _mola_n: Node3D
+func mola(on: bool) -> void:
+	for i in men.size():
+		var m := men[i]
+		if on:
+			m.set_meta("mola", true)
+			Stage.grip_release(m)
+			m.set_activity(["sit_ground", "arms_folded", "", "sit_ground", "hands_behind", ""][(i / 2 + (i % 2) * 2) % 6])
+		else:
+			m.remove_meta("mola")
+			m.set_activity("")
+			if i < _man_handles.size():
+				Stage.grip_hold(m, _man_handles[i], [Vector3(0.13, 0, 0), Vector3(-0.13, 0, 0)])
+	update_convoy(convoy_s)
+	if is_instance_valid(_mola_n):
+		_mola_n.queue_free()
+	if not on:
+		return
+	# Azık: oturanların önünde kilim, testi, kâse, ekmek sepeti
+	_mola_n = Node3D.new()
+	add_child(_mola_n)
+	for i in men.size():
+		if (i / 2 + (i % 2) * 2) % 3 != 0:
+			continue
+		var m := men[i]
+		var on_ := m.global_transform.basis.z
+		var y := func(q: Vector3) -> Vector3: return Vector3(q.x, road_y(q.x, q.z), q.z)
+		var yan := Vector3(on_.z, 0, -on_.x)
+		Mutfak.esya(_mola_n, "esya/el/esya_testi", y.call(m.position + on_ * 0.72 + yan * 0.34), Vector3(0.21, 0.36, 0.21), i * 70.0)
+		Mutfak.esya(_mola_n, "esya/el/esya_corba_kasesi", y.call(m.position + on_ * 0.66 - yan * 0.08), Vector3(0.17, 0.075, 0.17), i * 40.0)
+		if i % 4 < 2:
+			Mutfak.esya(_mola_n, "esya_sepet", y.call(m.position + on_ * 0.5 - yan * 0.62), Vector3(0.44, 0.36, 0.44), i * 33.0)
 
 
 func _env() -> void:
@@ -195,7 +271,11 @@ func make_afternoon() -> void:
 		env.environment.fog_light_color = Color("d8c8b0")
 
 
+var _koy: Array = []      # uzak köyler: [çoklu ağlar, gece yanan pencereler]
+
 func make_night() -> void:
+	if not _koy.is_empty():
+		Kit.pencere_isigi(self, _koy[1])
 	for n in _night_nodes:
 		(n as Node3D).visible = true
 	sun.rotation_degrees = Vector3(-38, -150, 0)
@@ -347,8 +427,7 @@ func _bridge() -> void:
 		Props.box(self, Vector3(0.82, 0.008, 0.04), Vector3(0, BEAM_Y + 0.002, -BEAM_Z + 1.0 + k * 1.95), C_WOOD.darkened(0.3))
 	# Kıyı ayakları: taş, üstü döşemeyle bir hizada (kıyıdan köprüye basamaksız çıkılır; konvoy da bu yükseklikte yürür)
 	for sz: float in [-1.0, 1.0]:
-		Props.solid(self, Vector3(4.0, 1.4, 1.5), Vector3(0, BEAM_Y + 0.1 - 0.7, sz * (BEAM_Z + 0.65)), Color("5e584e"))
-		Props.box(self, Vector3(4.06, 0.02, 0.3), Vector3(0, BEAM_Y + 0.105, sz * (BEAM_Z + 0.05)), C_WOOD.darkened(0.2))
+		_kiyi_ayagi(sz)
 	# Kalaslar: yakın kıyıda, yolun solunda yığılı (oyuncu taşır); her yuvada bağ direği
 	for i in PLANKS.size():
 		var pz: float = PLANKS[i]
@@ -373,6 +452,56 @@ func _bridge() -> void:
 
 
 var _pile_body: StaticBody3D
+
+
+## Kıyı ayağı: harçsız örülmüş kırma taş, üstünde enine meşe hatıllar, yola inen toprak rampa. Eskiden düz gri bir levhaydı
+## (oyuncunun ilk gördüğü şey). Çarpışma aynı kutu; rampa 22 cm'lik basamağı da kaldırır.
+func _kiyi_ayagi(sz: float) -> void:
+	var ust := BEAM_Y + 0.1
+	var zc := sz * (BEAM_Z + 0.65)
+	var govde := Props.solid(self, Vector3(4.0, 1.4, 1.5), Vector3(0, ust - 0.7, zc), Color("5e584e"))
+	(govde.get_child(0) as Node3D).visible = false
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3530 + int(sz)
+	# taş örgü: suya bakan yüz ve iki yan; sıralar şaşırtmalı, taşlar hafif girintili çıkıntılı
+	var tas: Array = []
+	for r in 4:
+		var y := ust - 0.12 - (r + 1) * 0.36
+		var x := -2.0 - (0.22 if r % 2 == 0 else 0.0)
+		while x < 1.98:
+			var w := rng.randf_range(0.42, 0.72)
+			w = minf(w, 2.06 - x)
+			if w > 0.16:
+				tas.append([Vector3(x + w * 0.5, y, sz * (BEAM_Z + 0.08 + rng.randf_range(-0.03, 0.03))), Vector3(w - 0.015, 0.35, 0.44), rng.randf_range(-2.5, 2.5),
+						(Moloz.TAS_RENK[rng.randi() % 5] as Color).darkened(rng.randf_range(0.0, 0.2) + (0.25 if y < WATER_Y + 0.4 else 0.0))])
+			x += w
+		for sx: float in [-1.0, 1.0]:
+			var z := 0.34
+			while z < 1.5:
+				var d := rng.randf_range(0.36, 0.6)
+				tas.append([Vector3(sx * (1.84 + rng.randf_range(-0.03, 0.03)), y, sz * (BEAM_Z - 0.1 + z + d * 0.5)), Vector3(0.44, 0.35, d - 0.015), rng.randf_range(-3.0, 3.0),
+						(Moloz.TAS_RENK[rng.randi() % 5] as Color).darkened(rng.randf_range(0.05, 0.25))])
+				z += d
+	Kit.yontma(self, tas, false, "Tas_Ayak")
+	# döşeme: enine meşe hatıllar (kalasların başladığı yer), aralarında toprak
+	var hat: Array = []
+	for i in 6:
+		hat.append([Vector3(4.02 + rng.randf_range(-0.06, 0.1), 0.12, 0.235), Vector3(rng.randf_range(-0.04, 0.04), ust - 0.055 + rng.randf_range(-0.004, 0.004), sz * (BEAM_Z + 0.03 + i * 0.25)),
+				Color("8a6440").darkened(rng.randf_range(0.0, 0.26)), Vector3(0, rng.randf_range(-0.7, 0.7), 0)])
+	Mutfak.kalaslar(self, hat)
+	# rampa: yoldan hatıllara çıkan sıkışmış toprak (görünen + çarpışma)
+	var z0 := sz * (BEAM_Z + 1.36)
+	var z1 := sz * (BEAM_Z + 1.36 + RAMPA)
+	var a := Vector3(0, ust, z0)
+	var b := Vector3(0, ground_y(0, z1) - 0.02, z1)
+	var rb := Props.ramp(self, a, b, 4.2, C_ROAD)
+	(rb.get_child(0) as Node3D).visible = false
+	rb.set_meta("no_climb", true)
+	var y_al := func(xl: float, z: float) -> float:
+		var u := clampf((absf(z) - absf(z0)) / RAMPA, 0.0, 1.0)
+		var yan := smoothstep(2.0, 2.75, absf(xl))
+		return lerpf(lerpf(ust - 0.035, ground_y(xl, z) - 0.02, u), ground_y(xl, z) - 0.06, yan)
+	Moloz.tumsek(self, 0.0, minf(z0, z1), maxf(z0, z1), 2.1, 0.0, y_al, func(z: float) -> float: return ground_y(0, z), C_ROAD.lightened(0.04), "Toprak_Rampa", false)
 
 
 ## Yığında kalan kalaslar (yuvaya oturmamış, taşınmayan)
@@ -459,14 +588,47 @@ func lash_rings(i: int, n: int, loose: bool) -> void:
 
 func _mud() -> void:
 	# Su birikintileri ve çalı demeti yığını
-	for k in 5:
-		var p := Vector3(-2.0 + k * 1.3, 0, MUD_Z - 4.0 + (k % 2) * 6.0)
-		var pd := Props.cyl(self, 0.8 + (k % 3) * 0.3, 0.02, Vector3(p.x, ground_y(p.x, p.z) + 0.02, p.z), Color("4a5a60"), Vector3.ZERO, 10)
-		pd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3524
+	for k in 9:
+		var p := Vector3(-2.6 + (k % 5) * 1.3 + rng.randf_range(-0.3, 0.3), 0, MUD_Z - 4.0 + (k % 3) * 3.4 + rng.randf_range(-0.6, 0.6))
+		var ek := SurfaceTool.new()
+		ek.begin(Mesh.PRIMITIVE_TRIANGLES)
+		Nature._soft_blob(ek, rng, Vector2.ZERO, rng.randf_range(0.5, 1.15), 18, 0.92)
+		# zemine uyar: her birikinti kendi yerinin eğimine yatırılır
+		var gy := func(x: float, z: float) -> Vector3: return Vector3(x, ground_y(x, z) + 0.022, z)
+		var a: Vector3 = gy.call(p.x, p.z)
+		var ex: Vector3 = (gy.call(p.x + 0.8, p.z) - a).normalized()
+		var ez: Vector3 = (gy.call(p.x, p.z + 0.8) - a).normalized()
+		Nature._append_soft(st, ek.commit(), Transform3D(Basis(ex, ez.cross(ex).normalized(), ez), a))
+	var su := MeshInstance3D.new()
+	su.name = "Birikinti"
+	su.mesh = st.commit()
+	var sm := StandardMaterial3D.new()
+	sm.vertex_color_use_as_albedo = true
+	sm.albedo_color = Color(0.17, 0.14, 0.105, 0.9)      # çamurlu su: koyu, göğü yansıtır (gri-mavi düz disklerdi)
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.roughness = 0.08
+	sm.metallic_specular = 0.65
+	su.material_override = sm
+	su.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	su.set_meta("no_walk", true)
+	su.set_meta("no_bake", true)
+	add_child(su)
 	for k in 6:
 		var b := Props.cyl(self, 0.32, 1.6, BUNDLES + Vector3((k % 3) * 0.7 - 0.7, ground_y(BUNDLES.x, BUNDLES.z) + 0.3 + (k / 3) * 0.55, 0), Color("7a6a3a"), Vector3(90, 0, 0), 7)
-		b.name = "Bundle%d" % k
-		b.set_meta("body", Props.make_solid(b, 0.9))      # yığının içinden yürünmesin; alınınca kalkar
+		var kat := Props.make_solid(b, 0.9)      # yığının içinden yürünmesin; alınınca kalkar
+		var d := Node3D.new()      # elde taşınanla aynı çalı demeti modeli (düz silindirdi)
+		add_child(d)
+		d.position = b.position
+		remove_child(b)
+		d.add_child(b)
+		b.position = Vector3.ZERO
+		EsyaModel.k38_el(d, "cali_demeti", Transform3D(Basis(Vector3.UP, 0.12 * ((k * 5) % 3 - 1)) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(1.05, 1.2, 1.05)), Vector3.ZERO))
+		d.name = "Bundle%d" % k
+		d.set_meta("body", kat)
 
 
 func bundle_node(k: int) -> Node3D:
@@ -514,6 +676,9 @@ func _camp() -> void:
 func light_camp() -> void:
 	for f: Node3D in fires:
 		Night.campfire(self, f.position, 1.0)
+	# Ateş başları: kütük, kilim, odun, testi ve oturan konvoy adamları (üç ateş ıssız yanıyordu); açık yön öküzlere
+	for i in fires.size():
+		Mutfak.ates_basi(self, (fires[i] as Node3D).position, -PI * 0.5, 351 + i, 3 if i > 0 else 2, func(x: float, z: float) -> float: return ground_y(x, z))
 	var coats := [Color("8a5a36"), Color("6a4a2a"), Color("c8a878"), Color("4a3a2a"), Color("9a6a40"), Color("b89870")]
 	for k in 8:
 		var o := Ox.new(coats[k % coats.size()])
@@ -537,12 +702,17 @@ func _horizon() -> void:
 	var xs: Array = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3505
-	for i in 40:
-		var side := 1.0 if i % 2 == 0 else -1.0
-		var p := Vector3(side * rng.randf_range(70.0, 160.0), 0, rng.randf_range(-60.0, 220.0))
-		p.y = ground_y(p.x, p.z)
-		xs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.4, 2.0)), p))
-	Scenery.scatter(self, Scenery.house_mesh(), xs, [], Scenery._vc_mat())
+	# Dört beş mezra: öbek öbek kerpiç ev, iki katlı konak, saz çatılı ahır (yamaca serpilmiş iki metrelik beyaz küplerdi)
+	for m: Vector3 in [Vector3(92, 0, -30), Vector3(-104, 0, 20), Vector3(118, 0, 96), Vector3(-88, 0, 128), Vector3(104, 0, 186), Vector3(-126, 0, 205)]:
+		var kac := rng.randi_range(6, 9)
+		for i in kac:
+			var a := TAU * i / kac + rng.randf_range(-0.35, 0.35)
+			var p := m + Vector3(cos(a) * rng.randf_range(9.0, 24.0), 0, sin(a) * rng.randf_range(9.0, 26.0))
+			p.y = ground_y(p.x, p.z) + 0.1
+			# Ön yüz köyün ortasına ya da yamaçtan aşağı (yola) bakar
+			var yon := (Vector3(m.x, 0, m.z) - Vector3(p.x, 0, p.z)) if i % 3 == 0 else Vector3(-signf(p.x), 0, rng.randf_range(-0.5, 0.5))
+			xs.append([p, atan2(yon.x, yon.z), 2 if i % 4 == 3 else (1 if rng.randf() < 0.3 else 0)])
+	_koy = Kit.koy(self, xs, 3505)
 	Scenery.trees(self, Vector3(0, 0, 60), 30.0, 160.0, 120, [Rect2(-12.0, -60.0, 24.0, 260.0), Rect2(-40.0, -12.0, 80.0, 24.0)],
 		func(x: float, z: float) -> float: return ground_y(x, z), 3506)
 
@@ -663,7 +833,7 @@ func _ip_adamlari() -> void:
 		for sx: float in [-1.0, 1.0]:
 			var m := Person.new({"coat": mc[(k + int(sx > 0)) % mc.size()], "pants": Color("e8e0d0"), "hat": "bork" if k % 2 == 0 else "turban",
 				"mustache": true, "skin": Color("c89070")})
-			m.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
+			m.set_meta("gderi_tip", ["osm_isci", "osm_deveci", "osm_isci", "osm_azap", "osm_azap", "osm_isci"][(k * 2 + int(sx > 0)) % 6])      # G25b: kadro modeli tipi (on iki adamın hepsi aynı giysideydi)
 			m.set_meta("no_talk", true)
 			add_child(m)
 			men.append(m)
@@ -1063,6 +1233,13 @@ func update_convoy(s: float, tilt := 0.0) -> void:
 				n.position = Vector3(x, y, z)
 				# İp tutan adam yürüdüğü yöne bakar, gövdesi arabaya (ipe) hafif dönük
 				n.rotation = Vector3(0, -signf(x) * 0.45 if absf(x) > 1.5 and n != drover else 0.0, 0)
+				if n.has_meta("mola"):      # molada: ikişer ikişer birbirine dönük, yoldan biraz açıkta
+					var i := men.find(n)
+					var es := 1.0 if (i / 2) % 2 == 0 else -1.0
+					var mz := z - es * 0.55
+					var mx := x + signf(x) * (0.55 + 0.25 * ((i * 5) % 3))
+					n.position = Vector3(mx, road_y(mx, mz), mz)
+					n.rotation = Vector3(0, (PI if es < 0.0 else 0.0) - es * signf(x) * 0.35, 0)
 	_lay_chain()          # adamların ipleri _process'te (karede bir kez)
 
 
