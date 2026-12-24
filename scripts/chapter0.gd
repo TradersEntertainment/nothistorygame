@@ -287,6 +287,8 @@ shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform float amount = 0.0;
 uniform float rewind = 0.0;
+uniform vec2 tolga_yer = vec2(-5.0);
+uniform vec2 tolga_boy = vec2(0.1, 0.4);
 void fragment() {
 	vec2 uv = SCREEN_UV;
 	float band = step(0.5, fract(uv.y * 70.0 + TIME * 24.0));
@@ -295,7 +297,11 @@ void fragment() {
 	float g = dot(c, vec3(0.3, 0.59, 0.11));
 	// Ateş (parlak, sıcak) renginde kalır: sepyanın içinde patlama parlar
 	float fire = smoothstep(0.35, 0.6, c.r - c.b) * smoothstep(0.8, 0.97, c.r);
-	c = mix(c, vec3(g * 1.1, g * 0.96, g * 0.78), amount * 0.8 * (1.0 - fire * 0.85));
+	// ASCI 44: Tolga (kartın adı) renginde kalır: çevresi yumuşak elips; solan dünya da çamur gibi kararmasın diye açılır
+	vec2 td = (SCREEN_UV - tolga_yer) / max(tolga_boy, vec2(0.001));
+	float renkli = max(fire * 0.85, 1.0 - smoothstep(0.75, 1.15, length(td)));
+	float ga = pow(g, 0.82) * 1.12;
+	c = mix(c, vec3(ga * 1.08, ga * 0.95, ga * 0.77), amount * 0.82 * (1.0 - renkli));
 	vec2 d = SCREEN_UV - 0.5;
 	c *= 1.0 - dot(d, d) * 1.1 * amount;
 	c += rewind * 0.1 * band;
@@ -495,6 +501,13 @@ func _freeze() -> void:
 		if tolga.rig.elbow_l:
 			tolga.rig.elbow_l.rotation.x = -0.25
 			tolga.rig.elbow_r.rotation.x = -0.25
+		# Bacaklar da savrulur (ayakta dimdik havada asılı duruyordu): biri öne kalkık ve bükük, öbürü geride
+		if tolga.rig.leg_l:
+			tolga.rig.leg_l.rotation = Vector3(-0.95, 0, -0.16)
+			tolga.rig.leg_r.rotation = Vector3(0.42, 0, 0.24)
+			if tolga.rig.knee_l:
+				tolga.rig.knee_l.rotation.x = 1.15
+				tolga.rig.knee_r.rotation.x = 0.75
 		tolga.rig.mood = "surprised"
 	var fsh := Node3D.new()
 	world.add_child(fsh)
@@ -526,6 +539,28 @@ func _freeze() -> void:
 				if nr is Rig:
 					(nr as Rig).yuk_egim = 0.0
 					(nr as Rig).activity = "fall"
+	# Savrulurken kadrajın önüne düşen de gizlenir: iri bir sırt kahramanın önünü ve patlamayı kapatıyordu
+	for n in world.find_children("*", "Node3D", true, false):
+		if (n is Person or n is Soldier) and n != tolga and n.visible:
+			var np: Vector3 = (n as Node3D).global_position + Vector3(0, 0.9, 0)
+			if np.distance_to(cam_p) < 4.2 or np.distance_to(Geometry3D.get_closest_point_to_segment(np, cam_p, blast + Vector3(0, 1.5, 0))) < 1.5:
+				n.visible = false
+	# Aynı yere savrulan ikisi iç içe geçmesin: ikincisi yana, biraz da yükseğe
+	var savrulan: Array[Node3D] = []
+	for n in world.find_children("*", "Node3D", true, false):
+		if (n is Person or n is Soldier) and n != tolga and n.visible and absf((n as Node3D).rotation.x) + absf((n as Node3D).rotation.z) > 0.3 and not n.has_meta("corpse"):
+			for o in savrulan:
+				if (n as Node3D).global_position.distance_to(o.global_position) < 1.1:
+					(n as Node3D).global_position += Vector3(0.9 * _ayna, 0.55, -1.1)
+			savrulan.append(n)
+	# Kahraman ışığı: patlama arkadan vurunca yüzü ve kolları simsiyah kalıyordu
+	for k: Array in [[Vector3(0.2, 1.3, 0.4), Color("ffd9b0"), 2.2], [Vector3(0.0, -0.5, 0.0), Color("ff9a50"), 0.9]]:
+		var kl := OmniLight3D.new()
+		world.add_child(kl)
+		kl.global_position = cam_p.lerp(tp, 0.35) + k[0]
+		kl.light_color = k[1]
+		kl.light_energy = k[2]
+		kl.omni_range = 5.5
 	# Savrulan son ok demeti: havada dağılan oklar
 	var loose := Node3D.new()
 	world.add_child(loose)
@@ -543,6 +578,9 @@ func _freeze() -> void:
 	freeze_cam.look_at(stage_p + Vector3(0.9 * _ayna, 1.45, -0.1))
 	freeze_cam.make_current()
 	hud.set_fez(false)
+	hud.set_cinematic(true)      # film karesi: harita, telsiz göstergesi ve çanta kalkar (altyazı kalır)
+	if hud.minimap:
+		hud.minimap.visible = false
 	Vfx.explosion(world, blast, 1.0)
 	Vfx.dust(world, blast, 1.3)
 	Vfx.frozen_blast(world, blast, 1.0, 0.13, Vector3(cam_p.x - blast.x, 0, cam_p.z - blast.z).normalized())
@@ -558,6 +596,12 @@ func _freeze() -> void:
 	_unstack_frozen()
 	Audio.sfx("stamp", 0.0)
 	_overlay.visible = true
+	var orta := freeze_cam.unproject_position(tolga.global_position + Vector3(0, 0.95, 0))
+	var ust := freeze_cam.unproject_position(tolga.global_position + Vector3(0, 2.35, 0))
+	var vps := get_viewport().get_visible_rect().size
+	var yari := absf(orta.y - ust.y) / vps.y * (52.0 / 48.0)
+	_mat.set_shader_parameter("tolga_yer", ((orta - vps * 0.5) * (52.0 / 48.0) + vps * 0.5) / vps)
+	_mat.set_shader_parameter("tolga_boy", Vector2(yari * 0.62 * vps.y / vps.x, yari))
 	create_tween().tween_method(func(v: float): _mat.set_shader_parameter("amount", v), 0.0, 1.0, 0.25)
 	freeze_cam.fov = 48.0
 	_show_caption()

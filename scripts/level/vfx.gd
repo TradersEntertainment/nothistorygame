@@ -661,107 +661,118 @@ static func frozen_blast(parent: Node3D, pos: Vector3, size := 1.0, grow := 0.14
 	root.global_position = pos
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1453
-	var hot := func(c: Color) -> StandardMaterial3D:
-		var m := StandardMaterial3D.new()
-		m.albedo_color = c
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		return m
 	var solid := func(c: Color) -> StandardMaterial3D:
 		var m := StandardMaterial3D.new()
 		m.albedo_color = c
 		m.roughness = 1.0
 		return m
-	var ball := func(r: float, p: Vector3, mat: Material, sq: Vector3) -> void:
+	var s := size
+	# ASCI 44: ateş topu düz turuncu balon kürelerdi. Artık kameraya dönük, tek kare pişirilmiş alev katmanları
+	# (donuk_ates.png; her biri başka açıda ve aynalı), arkada yumuşak ışıma, üstte ve kenarda is, yerde toz.
+	var bak := face if face.length() > 0.1 else Vector3.BACK
+	var yon := Basis.looking_at(-bak, Vector3.UP)
+	var levha := func(mat: Material, p: Vector3, boy: Vector2, don: float, sira: int, one := 0.0) -> void:
 		var mi := MeshInstance3D.new()
-		mi.mesh = _sphere(r, mat)
-		(mi.mesh as SphereMesh).radial_segments = 14
-		(mi.mesh as SphereMesh).rings = 8
-		mi.position = p
-		mi.scale = sq
+		var qm := QuadMesh.new()
+		qm.size = boy * s
+		mi.mesh = qm
+		var m2 := mat.duplicate() as StandardMaterial3D
+		m2.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+		m2.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m2.render_priority = sira
+		mi.material_override = m2
+		mi.transform = Transform3D(yon * Basis(Vector3.BACK, don), p * s + bak * one * s)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
-	var s := size
-	# İs tacı: ateşin üstünde ve çevresinde koyu, kabarık duman (arkada kalır)
-	for k in 9:
-		var a := rng.randf() * TAU
-		var h := rng.randf_range(3.0, 4.3) * s
-		var rr := rng.randf_range(0.5, 1.5) * s
-		ball.call(rng.randf_range(0.7, 1.05) * s, Vector3(cos(a) * rr, h, sin(a) * rr),
-			solid.call(Color("4a423a").lerp(Color("7a6e64"), rng.randf())), Vector3.ONE)
-	# Ateş topu: dıştan içe kızıl, turuncu, sarı, beyaz çekirdek; hafif yukarı uzamış, kabarcıklı kenar
-	var layers := [[Color("ff4a1a"), 2.1, 14], [Color("ff7a1a"), 1.7, 12], [Color("ffb440"), 1.3, 9], [Color("ffe890"), 0.9, 6], [Color("fffbe8"), 0.5, 3]]
-	for li in layers.size():
-		var col: Color = layers[li][0]
-		var rad: float = layers[li][1] * s
-		var n: int = layers[li][2]
-		var mat: StandardMaterial3D = hot.call(col)
-		# İç katmanlar seyirciye doğru öne çıkar: sıcak çekirdek kızıl kabuğun içinde kaybolmasın
-		var c0 := Vector3(0, 1.7 * s + li * 0.1 * s, 0) + face * (li * 0.42 * s)
-		ball.call(rad * 0.85, c0, mat, Vector3(1.0, 1.15, 1.0))
-		for k in n:
-			var d := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.3, 1.0), rng.randf_range(-1, 1)).normalized()
-			ball.call(rad * rng.randf_range(0.35, 0.6), c0 + d * rad * 0.62, mat, Vector3.ONE)
-	# Yerde toz eteği: basık, açık kahve bulutlar halka halinde
-	for k in 18:
-		var a := k * TAU / 18.0 + rng.randf() * 0.2
-		var rr := rng.randf_range(2.2, 3.4) * s
-		ball.call(rng.randf_range(0.55, 0.9) * s, Vector3(cos(a) * rr, 0.35 * s, sin(a) * rr),
-			solid.call(Color("8a7458").lerp(Color("b8a07c"), rng.randf())), Vector3(1.4, 0.6, 1.4))
-	# Şok dalgası: yerde parlak, ince halka
-	var ring := MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 3.7 * s
-	tm.outer_radius = 4.0 * s
-	tm.rings = 48
-	tm.ring_segments = 6
-	var rm := StandardMaterial3D.new()
-	rm.albedo_color = Color(1.0, 0.85, 0.6, 0.55)
-	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	tm.material = rm
-	ring.mesh = tm
-	ring.position = Vector3(0, 0.25, 0)
-	ring.scale = Vector3(1, 0.25, 1)
-	root.add_child(ring)
-	# Kararmış yer
-	var scorch := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 2.4 * s
-	cm.bottom_radius = 2.4 * s
-	cm.height = 0.02
-	cm.material = solid.call(Color("1e1814"))
-	scorch.mesh = cm
-	scorch.position = Vector3(0, 0.03, 0)
-	root.add_child(scorch)
+	var ates := StandardMaterial3D.new()
+	ates.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ates.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ates.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	ates.albedo_texture = load("res://assets/art/vfx/donuk_ates.png")
+	levha.call(_soft_mat(Color(1.0, 0.46, 0.12, 0.55), true), Vector3(0, 2.4, 0), Vector2(15, 13), 0.0, -4, -0.6)
+	var is_m := puf(1.0, Color(1, 1, 1, 0.94)).surface_get_material(0) as StandardMaterial3D
+	for k in 26:      # is tacı: alevin arkasında ve üstünde kabaran kara duman
+		var a := lerpf(-0.35, PI + 0.35, k / 25.0) + rng.randf_range(-0.1, 0.1)
+		var r := rng.randf_range(2.2, 3.7)
+		var m3 := is_m.duplicate() as StandardMaterial3D
+		m3.albedo_color = Color("2a2420").lerp(Color("5c5048"), rng.randf())
+		m3.albedo_color.a = 0.92
+		levha.call(m3, yon * Vector3(cos(a) * r * 1.05, 2.5 + sin(a) * r * 1.05, 0), Vector2.ONE * rng.randf_range(2.3, 3.6), rng.randf() * TAU, -3, rng.randf_range(-0.5, -0.1))
+	for k: Array in [[Vector2(0.0, 2.7), 7.6, 0.0, 1.0], [Vector2(-1.5, 1.7), 5.0, 1.9, -1.0], [Vector2(1.7, 2.0), 4.8, 3.6, 1.0], [Vector2(0.2, 3.9), 4.4, 5.1, -1.0], [Vector2(0.1, 1.6), 4.6, 2.7, 1.0]]:
+		var pk: Vector2 = k[0]
+		var km := ates.duplicate() as StandardMaterial3D
+		km.uv1_scale = Vector3(k[3], 1, 1)
+		levha.call(km, yon * Vector3(pk.x, pk.y, 0), Vector2.ONE * float(k[1]), k[2], -2, 0.15 + 0.2 * absf(pk.x))
+	levha.call(_soft_mat(Color(1.0, 0.86, 0.55, 0.75), true), Vector3(0, 2.3, 0), Vector2(5.5, 5.0), 0.0, -1, 0.8)
+	for k in 22:      # yerde toz eteği: halka halinde yayılan yumuşak bulut, alevden kızarmış
+		var a := k * TAU / 22.0 + rng.randf() * 0.2
+		var rr := rng.randf_range(2.4, 4.2)
+		var m4 := is_m.duplicate() as StandardMaterial3D
+		m4.albedo_color = Color("7c6248").lerp(Color("b08a62"), rng.randf())
+		m4.albedo_color.a = 0.85
+		levha.call(m4, Vector3(cos(a) * rr, 0.55, sin(a) * rr), Vector2(rng.randf_range(2.0, 3.2), rng.randf_range(1.3, 1.9)), rng.randf_range(-0.3, 0.3), -1, 0.0)
+	# Kararmış yer: kenarı yumuşak is lekesi (sert kenarlı disk ve kâğıt gibi duran halka kalktı)
+	var iz := _soft_mat(Color(0.05, 0.035, 0.025, 0.9))
+	iz.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	iz.render_priority = -5
+	var izq := MeshInstance3D.new()
+	var izm := QuadMesh.new()
+	izm.size = Vector2.ONE * 8.5 * s
+	izm.orientation = PlaneMesh.FACE_Y
+	izm.material = iz
+	izq.mesh = izm
+	izq.position = Vector3(0, 0.05, 0)
+	izq.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(izq)
 	# Havada asılı parçalar ve arkalarında hareket izi; kıvılcım çizgileri
 	var stone: StandardMaterial3D = solid.call(Color("7a6a58"))
 	var wood: StandardMaterial3D = solid.call(Color("6a4a2c"))
-	var trail := StandardMaterial3D.new()
-	trail.albedo_color = Color(0.45, 0.4, 0.35, 0.35)
-	trail.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	trail.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var spark: StandardMaterial3D = hot.call(Color("ffd060"))
-	var add_box := func(sz: Vector3, p: Vector3, dir: Vector3, mat: Material) -> void:
+	var parca := func(sz: Vector3, p: Vector3, dir: Vector3, mat: Material) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = preload("res://scripts/level/moloz.gd").taslar()[root.get_child_count() % 4]      # ASCI 44: kutu değil kırık parça
 		mi.material_override = mat
 		root.add_child(mi)
 		var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
 		mi.transform = Transform3D(Basis.looking_at(dir, up) * Basis.from_scale(sz), p)
-	for k in 30:
+	# hareket izi ve kıvılcım: uçları sönen, incelen çizgi (köşe renkli iki üçgen şerit, kameraya dönük)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cizgi := func(p: Vector3, dir: Vector3, boy: float, en: float, bas: Color, kuy: Color) -> void:
+		var yan := dir.cross(bak).normalized() * en * 0.5
+		if yan.length() < 0.0001:
+			return
+		var bs := p + dir * boy * 0.18
+		var ku := p - dir * boy * 0.82
+		for u: Array in [[bs, bas, p + yan, bas, p - yan, bas], [p + yan, bas, ku, kuy, p - yan, bas]]:
+			for i in 3:
+				st.set_color(u[i * 2 + 1])
+				st.add_vertex(u[i * 2])
+	for k in 34:
 		var dir := Vector3(rng.randf_range(-1, 1), rng.randf_range(0.15, 1.1), rng.randf_range(-1, 1)).normalized()
-		var dist := rng.randf_range(2.0, 5.5) * s
+		var dist := rng.randf_range(2.4, 5.8) * s
 		var p := Vector3(0, 0.8 * s, 0) + dir * dist
-		var sz := Vector3(rng.randf_range(0.12, 0.34), rng.randf_range(0.1, 0.24), rng.randf_range(0.14, 0.4)) * s
+		var sz := Vector3(rng.randf_range(0.10, 0.30), rng.randf_range(0.08, 0.20), rng.randf_range(0.12, 0.36)) * s
 		var mi_dir := Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized()
-		add_box.call(sz, p, mi_dir, wood if k % 3 == 0 else stone)
-		var tl := rng.randf_range(0.8, 1.6) * s
-		add_box.call(Vector3(sz.x * 0.6, sz.y * 0.6, tl), p - dir * tl * 0.5, dir, trail)
-	for k in 46:
+		parca.call(sz, p, mi_dir, wood if k % 3 == 0 else stone)
+		cizgi.call(p, dir, rng.randf_range(0.9, 1.9) * s, sz.x * 0.8, Color(0.42, 0.33, 0.26, 0.42), Color(0.42, 0.33, 0.26, 0.0))
+	for k in 90:
 		var dir := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.1, 1.2), rng.randf_range(-1, 1)).normalized()
-		var dist := rng.randf_range(1.8, 6.5) * s
-		var ln := rng.randf_range(0.3, 0.9) * s
-		add_box.call(Vector3(0.035, 0.035, ln) * s, Vector3(0, 1.0 * s, 0) + dir * dist, dir, spark)
+		var dist := rng.randf_range(1.8, 7.5) * s
+		var sicak := rng.randf()
+		var bas := Color(1.0, 0.93, 0.70).lerp(Color(1.0, 0.55, 0.16), sicak)
+		cizgi.call(Vector3(0, 1.2 * s, 0) + dir * dist, dir, rng.randf_range(0.25, 1.3) * s, rng.randf_range(0.018, 0.045) * s, bas, Color(1.0, 0.35, 0.05, 0.0))
+	var cz := MeshInstance3D.new()
+	cz.mesh = st.commit()
+	var czm := StandardMaterial3D.new()
+	czm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	czm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	czm.vertex_color_use_as_albedo = true
+	czm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	czm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	czm.render_priority = 1
+	cz.material_override = czm
+	cz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(cz)
 	var light := OmniLight3D.new()
 	light.position = Vector3(0, 1.6 * s, 0)
 	light.light_color = Color("ffa850")
