@@ -131,7 +131,9 @@ func _build_gun() -> void:
 	add_child(_floor_sword)
 	_floor_sword.position = Vector3(-0.5, 0.03, 0.25)
 	_floor_sword.rotation_degrees = Vector3(90, 35, 0)
-	Blades.spathion(_floor_sword)
+	var yer_kilic := Blades.spathion(_floor_sword)
+	if GModel.acik():      # yerdeki kılıç da gerçek model (kutu değil), yassı yatar
+		EsyaModel.degistir(yer_kilic, "silah/silah_spathion", {"e": [Vector3(1, 0, 0), Vector3(0, 0, 1)]})
 
 
 func _face(p: Vector3) -> void:

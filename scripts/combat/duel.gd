@@ -1628,7 +1628,7 @@ func _make_double() -> void:
 	if GModel.acik():
 		if not wooden:
 			EsyaModel.degistir(sw, "silah/silah_kilic" if blade == "kilij" else "silah/silah_spathion",
-				{"e": [Vector3(0, 1, 0), Vector3(0, 0, -1)] if blade == "kilij" else [Vector3(1, 0, 0), Vector3(0, 0, 1)]})
+				{"e": [Vector3(-1, 0, 0), Vector3(0, 0, -1)] if blade == "kilij" else [Vector3(0, 1, 0), Vector3(0, 0, 1)]})      # ağız öne (rakiplerdeki gibi)
 		for c in sm.get_children():
 			if c is Node3D:
 				Kavrama.model_tak(c as Node3D, "shield_osm" if blade == "kilij" else "shield_biz")

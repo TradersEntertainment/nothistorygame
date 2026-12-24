@@ -188,8 +188,8 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 		var tilt := Quaternion(Vector3.UP, Vector3.UP.lerp(sp, body_amount).normalized())
 		if absf(lean) > 0.001:
 			tilt = Quaternion(Vector3.RIGHT, lean) * tilt
-		if SIPER_DOLU:                       # siperde ağırlık kalkanın arkasında, öne
-			_on = lerpf(_on, 0.13 if kilic != null and clip == "Shield_OneShot" else (0.05 if kilic != null and clip == "Idle_Shield_Loop" else 0.0), 1.0 - exp(-9.0 * maxf(_dt, 0.0)))
+		if SIPER_DOLU:                       # siperde ağırlık kalkanın arkasında; koşarken gövde hamleye yatar
+			_on = lerpf(_on, 0.13 if kilic != null and clip == "Shield_OneShot" else (0.05 if kilic != null and clip == "Idle_Shield_Loop" else (0.17 if kilic != null and (clip.begins_with("Jog") or clip.begins_with("Sprint")) else 0.0)), 1.0 - exp(-9.0 * maxf(_dt, 0.0)))
 			if _on > 0.001:
 				tilt = Quaternion(Vector3.RIGHT, _on) * tilt
 		if _send > 0.01 and rig.arm_r:      # sersemlerken gövde kalkan yanına burulur ve yana yatar
@@ -208,8 +208,8 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 	if HAZIR_KOL and kilic != null and clip in ["Idle_Shield_Loop", "Shield_OneShot"] and rig.arm_r:
 		var yan := signf(rig.arm_r.position.x)
 		var sp1 := 1.0 if SIPER_DOLU and clip == "Shield_OneShot" else 0.0
-		ua = ua.lerp(Vector3(yan * 0.30, -0.90, -0.30).lerp(Vector3(yan * 0.40, -0.72, -0.56), sp1), 0.8).normalized()
-		la = la.lerp(Vector3(yan * 0.12, 0.10, 0.98).lerp(Vector3(yan * 0.02, 0.36, 0.93), sp1), 0.8).normalized()
+		ua = ua.lerp(Vector3(yan * 0.30, -0.90, -0.30).lerp(Vector3(yan * 0.40, -0.86, -0.24), sp1), 0.8).normalized()
+		la = la.lerp(Vector3(yan * 0.12, 0.10, 0.98).lerp(Vector3(yan * 0.04, 0.40, 0.92), sp1), 0.8).normalized()
 	var ual := _dir(r0, r1, 2, f)
 	var lal := _dir(r0, r1, 3, f)
 	var thr := _dir(r0, r1, 4, f)
@@ -256,7 +256,7 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 ## SİPERDE KILIÇ KOLU (iki kör göz: "kılıç kolu boşta, aşağı dışa sarkıyor"): kalkanla bekleme klibinde sağ kol düz sarkıyordu.
 ## Dirsek bükülür, kılıç bel hizasında ucu ileri-yukarı hazır bekler (klibin nefesi %20 kalır). GDERI_HAZIRKOL0=1: eskisi
 static var HAZIR_KOL := not OS.has_environment("GDERI_HAZIRKOL0")
-## Siperde kılıç eli kaburga hizasına kalkar, gövde kalkanın arkasında öne verir. GDERI_SIPERDOLU0=1: eskisi
+## Siperde kılıç eli kaburga hizasına kalkar, gövde kalkanın arkasında öne verir; koşarken öne yatar. GDERI_SIPERDOLU0=1: eskisi
 static var SIPER_DOLU := not OS.has_environment("GDERI_SIPERDOLU0")
 var _on := 0.0
 static var YANINDA := not OS.has_environment("GDERI_KILICYAN0")

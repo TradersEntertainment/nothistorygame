@@ -13845,6 +13845,8 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 		var mk := str(e[0])
 		if mk == "shield":
 			mk = "shield_biz" if (ad.begins_with("biz_") or ad in KALKAN_LATIN) else "shield_osm"
+		elif mk == "sword" and (ad.begins_with("biz_") or ad in KALKAN_LATIN):
+			mk = "sword_biz"
 		if Kavrama.model_tak(node, mk) != null:
 			_silahlar.append(node)
 	if str(e[0]) == "arac":
