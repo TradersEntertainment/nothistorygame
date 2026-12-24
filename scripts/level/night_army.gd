@@ -76,9 +76,10 @@ func _blocks() -> void:
 		var arm: String = ["spear", "spear", "sword_shield", "bow"][rng.randi() % 4]
 		for i in cols:
 			for j in rows:
-				var p := c + Vector3((i - (cols - 1) * 0.5) * 1.5 + rng.randf_range(-0.2, 0.2), 0, (j - (rows - 1) * 0.5) * 1.5 + rng.randf_range(-0.2, 0.2))
+				# ASCI 44: cetvelle dizilmiş dimdik sıralar değil: hücumu bekleyen kalabalık (saf dağınık, omuzlar başka yöne dönük)
+				var p := c + Vector3((i - (cols - 1) * 0.5) * 1.5 + rng.randf_range(-0.42, 0.42) + sin(j * 1.9 + c.x) * 0.35, 0, (j - (rows - 1) * 0.5) * 1.5 + rng.randf_range(-0.42, 0.42) + sin(i * 0.9 + c.z) * 0.5)
 				p.y = ground.call(p.x, p.z)
-				items.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.15, 0.15)), p),
+				items.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.42, 0.42)), p),
 					{"side": "O", "coat": COATS[(k + (j % 2)) % COATS.size()], "hat": HATS[k], "arm": arm}])
 		# Sancak ve iki meşale (önde)
 		var fp := c + Vector3(cols * 0.75 + 0.6, 0, -(rows - 1) * 0.75)
@@ -99,7 +100,7 @@ func _blocks() -> void:
 			add_child(l)
 			_lights.append(l)
 	Crowd.place(self, items)
-	d.build(self)
+	Flame.from_glow_boxes(d.build(self))      # meşale ucu sarı kutu değil alev (Dünya 1453 dışında çevrilmiyordu)
 
 
 func _runners() -> void:
@@ -175,7 +176,7 @@ func _fires() -> void:
 		else:
 			var d := Dressing.new(seed_value + 10 + n)
 			d.glow(Vector3(1.2, 1.6, 1.2), p + Vector3(0, 0.8, 0), Color("ffa030"))
-			d.build(self)
+			Flame.from_glow_boxes(d.build(self))
 		n += 1
 		x += rng.randf_range(14.0, 22.0)
 	var mc := Vector3(field.get_center().x, 0, field.end.y - 18.0)

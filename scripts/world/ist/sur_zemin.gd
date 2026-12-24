@@ -768,6 +768,16 @@ static func rampa(p: Node3D, xa: float, xb: float, z: float, y0: float, rise: fl
 			c.append(TOPRAK.lerp(CAMUR, _hash(tohum * 3 + i, j)) if k < 0.5 else CAMUR.lerp(TOPRAK2, 0.4))
 		rows.append(r)
 		cols.append(c)
+	# Yaka ucu dik bir levhayla kapanıyordu (22o, 26o: hendekte 6 m'lik gri duvar): toprak öbür yana da akar, dibe iner
+	for i in range(1, 6):
+		var ut := i / 5.0
+		var r: Array = []
+		for j in kes.size():
+			var u: Vector3 = rows[nx][j]
+			r.append(Vector3(xb + signf(xb - xa) * 3.6 * ut + (_hash(tohum + 40 + i, j) - 0.5) * 0.25, lerpf(u.y, y0 - 0.09, ut * ut * (3.0 - 2.0 * ut)), u.z))
+		rows.append(r)
+		cols.append((cols[nx] as Array).duplicate())
+	nx += 5
 	var nrm := _izgara_normal(rows)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

@@ -32,6 +32,10 @@ var merdiven_kacin: Array = []
 var _ova: Node3D = self
 const VOLLEY_FLIGHT := 2.4        # okun havada kaldığı süre (yüksek yay, dik iniş)
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
+const Zemin := preload("res://scripts/level/zemin.gd")
+const WOOD := Color("6b4a2e")
 
 var _t := 0.0
 var _runners: Array = []          # [[MultiMeshInstance3D (RUN_POSES sırasıyla)], [indeks listesi _run içinde]]
@@ -870,18 +874,35 @@ func _sura_bak(n: Node3D, p: Vector3, k: float) -> void:
 
 
 func _batteries() -> void:
+	var d := Dressing.new(761)
+	d.chunk = 160.0
 	for gp: Vector3 in gun_spots:
 		var g := Node3D.new()
 		_ova.add_child(g)
 		g.position = gp
 		_sura_bak(g, gp, 0.3)
-		# Kaide, top, siper ve gabionlar katı (eskiden içlerinden yürünüyordu)
-		Props.make_solid(Props.box(g, Vector3(3.0, 0.8, 6.0), Vector3(0, 0.4, 0), Color("4a3420")))
-		Props.make_solid(Props.cyl(g, 0.8, 5.5, Vector3(0, 1.4, -0.8), Color("8c5e26"), Vector3(90, 0, 0), 14))
-		Props.cyl(g, 1.0, 0.5, Vector3(0, 1.4, -3.5), Color("7a5020"), Vector3(90, 0, 0), 14, 1.2)
-		Props.make_solid(Props.box(g, Vector3(7.0, 1.3, 0.5), Vector3(0, 0.65, -5.2), Color("5a4028")))
-		for k in 4:
-			Props.make_solid(Props.cyl(g, 0.55, 1.2, Vector3(-3.0 + k * 2.0, 0.6, -6.0), Color("7a6040"), Vector3.ZERO, 8))
+		# ASCI 44: düz kutu kaide, sarı boru top ve kalın düz silindirler yerine kalas döşeme, kızaklı tunç namlu, hasır siper
+		# sepetleri, gülle ve barut. Bütün bataryalar tek Dressing'de: parça başına bir çizim
+		d.at(gp, g.rotation.y)
+		for k in 10:
+			var kk := fposmod(k * 0.37 + gp.x * 0.013, 1.0)
+			d.kalas(Vector3(3.4 + kk * 0.6, 0.08, 0.6), Vector3((kk - 0.5) * 0.25, 0.03, -2.9 + k * 0.66), WOOD.darkened(0.08 + 0.3 * kk), Vector3(0, (kk - 0.5) * 3.0, 0))
+		if d.esya_c("esya_bombard_namlu", Vector3(0, 0.62, -0.8), Vector3(1.75, 1.75, 5.7), Basis(Vector3.UP, PI), {"duz": true}):
+			d.esya_c("esya_bombard_kizak", Vector3(0, 0.02, -0.2), Vector3(6.2, 1.35, 2.6), Basis(Vector3.UP, -PI * 0.5), {"duz": true})
+		else:
+			d.box(Vector3(3.0, 0.8, 6.0), Vector3(0, 0.4, 0), Color("4a3420"))
+			d.cyl(0.8, 5.5, Vector3(0, 1.4, -0.8), Color("8c5e26"), Vector3(90, 0, 0), 14)
+		for k in 6:
+			SiegeField.gabion(d, Vector3([-4.6, -3.3, -2.0, 2.0, 3.3, 4.6][k], 0, -5.7 + (k % 2) * 0.22), 0.6, 1.4, rng.randf_range(0.0, 0.15))
+		for k in 6:
+			d.esya_c("esya_gulle", Vector3(2.7 + (k % 3) * 0.6, 0.0, 1.5 + (k / 3) * 0.6), Vector3.ONE * 0.58, Basis(Vector3.UP, k * 1.1))
+		for k in 3:
+			d.esya_c("esya_barut_fici", Vector3(-3.3 + k * 0.74, 0, 2.7 + (k % 2) * 0.3), Vector3(0.68, 0.84, 0.68), Basis(Vector3.UP, k * 2.0))
+		d.kalas(Vector3(3.1, 0.07, 0.07), Vector3(2.0, 0.09, 3.6), WOOD, Vector3(0, 14, 0))
+		# Çarpışma kutuları (kızak + namlu, sepet sıraları)
+		Mutfak.kati(g, Vector3(2.8, 2.2, 6.0), Vector3(0, 1.1, -0.4))
+		for sx: float in [-1.0, 1.0]:
+			Mutfak.kati(g, Vector3(3.8, 1.4, 1.2), Vector3(sx * 3.3, 0.7, -5.6))
 		# Topçular: gerçek asker modelinin kopyası, toplu çizim
 		for c in 2:
 			var xs: Array = []
@@ -893,6 +914,7 @@ func _batteries() -> void:
 		m.position = Vector3(0, 1.4, -3.9)
 		g.add_child(m)
 		_guns.append({"node": g, "muzzle": m, "timer": rng.randf_range(2.0, 8.0)})
+	d.build(_ova)
 
 
 func _update_guns(delta: float) -> void:
@@ -953,8 +975,13 @@ var _teams: Array = []        # {root: Node3D, men: [Soldier], from, to, t, spee
 ## Mancınıklar (bataryaların gerisinde), merdiven taşıyan takımlar, okçuların önünde kalkan siperleri (pavise),
 ## bataryaların önünde toprak tabya.
 func _equipment() -> void:
+	var d := Dressing.new(762)
+	d.chunk = 160.0
+	var tas: Array = []
 	for gp: Vector3 in gun_spots:
-		_earthwork(gp)
+		_earthwork(gp, d, tas)
+	d.build(_ova)
+	Moloz.serp(_ova, tas, rng, "Tas_Tabya")
 	# Ordu bloklarının (18 m arayla) arasındaki boşluklarda, iki blok sırası arasında
 	var oz := _ova.position.z if _ova != self else 0.0
 	for x: float in [-27.0, 27.0, -63.0, 63.0]:
@@ -968,18 +995,36 @@ func _equipment() -> void:
 
 
 ## Toprak tabya: bataryanın önünde eğimli toprak set, üstünde sepet siperler; toplar arasından ateş eder.
-func _earthwork(gp: Vector3) -> void:
+func _earthwork(gp: Vector3, d: Dressing, tas: Array) -> void:
 	var g := Node3D.new()
 	_ova.add_child(g)
 	g.position = gp
 	_sura_bak(g, gp, 0.3)
+	# (yüzü ovanın kendi toprağı: Zemin; taş yığını dokusu eğimde mermer gibi uzuyordu)
+	# ASCI 44: 12 m'lik düz gri kahverengi levhalar ve havada duran düz silindirler yerine yığma toprak: namlunun önü açık
+	# (mazgal), iki yanda dalgalı sırtlı set, kanatları geriye kıvrılır; sepetler sırtın üstünde
 	var earth := Color("5e4c36")
-	Props.box(g, Vector3(12.0, 1.8, 3.2), Vector3(0, 0.6, -8.4), earth, Vector3(-14, 0, 0))
-	Props.box(g, Vector3(12.0, 0.8, 2.0), Vector3(0, 1.4, -8.0), earth.lightened(0.06))
+	d.at(gp, g.rotation.y)
 	for side: float in [-1.0, 1.0]:
-		Props.box(g, Vector3(3.0, 1.6, 6.0), Vector3(side * 6.8, 0.5, -5.5), earth, Vector3(0, side * 20.0, 0))
+		var kol := Node3D.new()
+		kol.position = Vector3(side * 4.7, 0, -8.1)
+		kol.rotation.y = side * deg_to_rad(-9.0)
+		g.add_child(kol)
+		Moloz.toprak_set(kol, 5.2, 1.75, 2.0, Vector3.ZERO, earth, 31 + int(side) + int(gp.x), false)
+		Mutfak.kati(kol, Vector3(6.4, 1.5, 2.6), Vector3(0, 0.75, 0))
+		var kan := Node3D.new()
+		kan.position = Vector3(side * 8.0, 0, -5.4)
+		kan.rotation.y = side * deg_to_rad(-68.0)
+		g.add_child(kan)
+		Moloz.toprak_set(kan, 3.6, 1.35, 1.5, Vector3.ZERO, earth, 41 + int(side) + int(gp.x), false)
+		for t: Node3D in [kol, kan]:
+			Zemin.kutu_zemin(t, Color("4a3a2a"))
+		Mutfak.kati(kan, Vector3(4.6, 1.2, 2.0), Vector3(0, 0.6, 0))
 		for k in 3:
-			Props.cyl(g, 0.5, 1.1, Vector3(side * (2.6 + k * 1.05), 2.3, -8.0), Color("7a6040"), Vector3.ZERO, 8)
+			SiegeField.gabion(d, Vector3(side * (3.1 + k * 1.3), 1.52 - 0.05 * (k % 2), -8.05 + side * 0.0 + k * 0.16), 0.52, 1.05, rng.randf_range(0.0, 0.18))
+		for k in 16:
+			var q := Vector3(side * rng.randf_range(1.6, 8.6), 0, -8.1 + (-1.0 if k % 3 else 1.0) * rng.randf_range(1.9, 2.7))
+			tas.append([gp + Basis(Vector3.UP, g.rotation.y) * q, 0.06 + 0.2 * pow(rng.randf(), 2.0), false])
 
 
 ## Karşı ağırlıklı mancınık: kalın kızaklı taban, iki A ayak, mil; kısa uçta taş dolu sandık, uzun kolda sapan.
@@ -990,27 +1035,42 @@ func _trebuchet(p: Vector3) -> void:
 	r.position = p
 	_sura_bak(r, p, 0.4)
 	var wood := Color("6b4a2e")
+	# ASCI 44: düz kutu kirişler yerine damarlı kalas ve yontma direk; ayaklar tabana oturur, çapraz payandalı
+	var kl: Array = []
+	var dr: Array = []
 	for sx: float in [-1.3, 1.3]:
-		Props.box(r, Vector3(0.35, 0.35, 6.5), Vector3(sx, 0.18, 0), wood.darkened(0.15))
-		for sz: float in [-1.6, 1.6]:
-			Props.box(r, Vector3(0.28, 5.6, 0.28), Vector3(sx, 2.7, sz * 0.5), wood, Vector3(sz * 9.0, 0, 0))
+		kl.append([Mutfak.kalas_xf(Vector3(0.35, 0.35, 6.5), Vector3(sx, 0.18, 0)), wood.darkened(0.15)])
+		for sz: float in [-1.0, 1.0]:
+			dr.append([Vector3(sx, 0.2, sz * 1.75), Vector3(sx, 5.45, sz * 0.12), 0.15])
+		dr.append([Vector3(sx, 2.0, -1.15), Vector3(sx, 2.0, 1.15), 0.09])
+		dr.append([Vector3(sx * 1.9, 0.12, 0.0), Vector3(sx, 3.3, 0.0), 0.1])
 	for sz: float in [-2.6, 0.0, 2.6]:
-		Props.box(r, Vector3(2.9, 0.3, 0.3), Vector3(0, 0.3, sz), wood.darkened(0.1))
+		kl.append([Mutfak.kalas_xf(Vector3(3.3, 0.24, 0.3), Vector3(0, 0.44, sz)), wood.darkened(0.1)])
+	Mutfak.kalaslar(r, kl)
+	Mutfak.direkler(r, dr, Color("7a5a3a"), int(absf(p.x)))
 	Props.cyl(r, 0.14, 3.0, Vector3(0, 5.2, 0), Color("3a3634"), Vector3(0, 0, 90), 8)
 	var arm := Node3D.new()
 	arm.position = Vector3(0, 5.2, 0)
 	r.add_child(arm)
 	# Kol: uzun ucu +z (geriye, yere yatık dururken), kısa ucu -z (karşı ağırlık)
-	Props.box(arm, Vector3(0.3, 0.3, 9.5), Vector3(0, 0, 2.6), wood.lightened(0.05))
+	Mutfak.direkler(arm, [[Vector3(0, 0, -2.3), Vector3(0, 0, 7.4), 0.17], [Vector3(0.0, 0.2, -2.1), Vector3(0, 0.17, 3.2), 0.11]], Color("8a6642"), 7)
 	var cw := Node3D.new()
 	cw.position = Vector3(0, 0, -2.0)
 	arm.add_child(cw)
-	Props.box(cw, Vector3(1.6, 1.4, 1.4), Vector3(0, -1.2, 0), Color("5a4028"))
-	Props.box(cw, Vector3(1.4, 0.3, 1.2), Vector3(0, -0.4, 0), Color("8a8478"))
+	var sn: Array = []      # tahta sandık, ağzında taş ve toprak; iki askıyla kola asılı
+	for i in 5:
+		var y := -1.76 + i * 0.27
+		for s: float in [-1.0, 1.0]:
+			sn.append([Mutfak.kalas_xf(Vector3(1.66, 0.25, 0.06), Vector3(0, y, s * 0.68)), Color("5a4028").darkened(0.06 * ((i * 3) % 4))])
+			sn.append([Mutfak.kalas_xf(Vector3(0.06, 0.25, 1.36), Vector3(s * 0.78, y, 0)), Color("5a4028").darkened(0.05 * ((i * 2) % 5))])
+	for s: float in [-1.0, 1.0]:
+		sn.append([Mutfak.kalas_xf(Vector3(0.1, 1.9, 0.12), Vector3(s * 0.88, -0.92, 0)), Color("4a3422")])
+	Mutfak.kalaslar(cw, sn)
+	Moloz.dolgu(cw, Vector3(0, -0.62, 0), 0.8, 0.22, Color("7d7466"), 16, 5)
 	var tip := Node3D.new()
 	tip.position = Vector3(0, 0, 7.3)
 	arm.add_child(tip)
-	Props.ball(tip, 0.28, Vector3.ZERO, Color("8a8478"), Vector3.ONE, 6)
+	EsyaModel.gulle(Props.ball(tip, 0.28, Vector3.ZERO, Color("8a8478"), Vector3.ONE, 6))
 	arm.rotation.x = 0.72
 	cw.rotation.x = -0.72
 	# Mancınıkçılar: çıkrık başında

@@ -153,14 +153,20 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 		var u := absf(xl) / W
 		return y + (nz.get_noise_2d(xl * 2.2, z * 2.2) * 0.1 + 0.015) * kk + (ny.get_noise_2d(xl * 2.0, z * 2.0) * 0.16 * smoothstep(0.35, 0.7, u)) * kk \
 				- 0.09 * (1.0 - kk) * smoothstep(0.8, 1.0, u)
+	var ys := PackedFloat32Array()
 	for j in nz_ + 1:
 		var z := lerpf(z0, z1, float(j) / nz_)
 		for i in nx + 1:
 			var xl := lerpf(-W, W, float(i) / nx)
-			st.add_vertex(Vector3(x + xl, yy.call(xl, z), z))
+			ys.append(yy.call(xl, z))
+			st.add_vertex(Vector3(x + xl, ys[-1], z))
 	for j in nz_:
 		for i in nx:
 			var a := j * (nx + 1) + i
+			# Çevre zemin z boyunca bir anda düşünce (hendek dudağı) setin yanında dudaktan dibe dikey gri bir levha geriliyordu:
+			# orada hendeğin kendi duvarı var, levha örülmez (26o, 22o, 20 hendek dolgusu)
+			if absf(ys[a] - ys[a + nx + 1]) > 1.4 or absf(ys[a + 1] - ys[a + nx + 2]) > 1.4:
+				continue
 			var b := a + 1
 			var c := a + nx + 1
 			var d := c + 1
@@ -170,7 +176,8 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 	var mi := MeshInstance3D.new()
 	mi.name = ad
 	mi.mesh = st.commit()
-	mi.material_override = toprak_mat(col)
+	# Ovanın toprak dili (çakıl, çatlak): eski moloz dokusu eğimde mermer damarı gibi uzuyor, gece açık gri örtü okunuyordu
+	preload("res://scripts/level/zemin.gd").kutu_zemin(mi, Color("5f5140") if moloz else Color("54452f"), "kusatma", {"c_kaya": Color("574a3a")})
 	mi.set_meta("no_walk", true)
 	parent.add_child(mi)
 	# taşlar: sırtta küçük kırıklar (yürünen yer), omuz ve eteklerde iri bloklar
@@ -186,6 +193,8 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 		var kenar := smoothstep(0.25, 0.75, absf(xl) / W)
 		if y - tb < 0.05 and rng.randf() < 0.55:
 			continue
+		if absf(float(yy.call(xl, z + 0.3)) - float(yy.call(xl, z - 0.3))) > 1.0:
+			continue      # dudağın dikey yüzünde taş havada asılı kalıyordu
 		var tugla := moloz and rng.randf() < 0.24
 		var boy := rng.randf_range(0.12, 0.26) if tugla else lerpf(rng.randf_range(0.08, 0.24), rng.randf_range(0.22, 0.72), kenar * rng.randf_range(0.3, 1.0))
 		yer.append([Vector3(x + xl, y, z), boy, tugla])
@@ -194,7 +203,7 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 
 
 ## Yanları yayvan toprak set (kutu yerine): w boyunca x, d derinlik z, tepe h. pos: dipteki orta nokta. Yalnız görünüş.
-static func toprak_set(parent: Node3D, w: float, h: float, d: float, pos: Vector3, col: Color, tohum := 5) -> MeshInstance3D:
+static func toprak_set(parent: Node3D, w: float, h: float, d: float, pos: Vector3, col: Color, tohum := 5, tasli := true) -> MeshInstance3D:
 	var nz := _nz(tohum, 0.5)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -224,6 +233,8 @@ static func toprak_set(parent: Node3D, w: float, h: float, d: float, pos: Vector
 	mi.position = pos
 	mi.set_meta("no_walk", true)
 	parent.add_child(mi)
+	if not tasli:      # çağıran birçok setin taşını tek serpmede toplar
+		return mi
 	var rng := RandomNumberGenerator.new()
 	rng.seed = tohum
 	var yer: Array = []

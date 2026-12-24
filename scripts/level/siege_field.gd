@@ -176,6 +176,8 @@ func build() -> void:
 	await _step("_camp()")
 	_otag()
 	await _step("_otag()")
+	if not world:
+		Flame.from_glow_boxes(self)      # ordugâh ve sur ateşleri turuncu kutu değil alev (tek haritada World1453.build çevirir)
 	set_mode("night")
 
 
@@ -1176,10 +1178,10 @@ func _troops() -> void:
 		var bb := Basis(Vector3.UP, face)
 		for i in 8:
 			for j in 5:
-				var lp := Vector3(-5.6 + i * 1.6 + rng.randf_range(-0.15, 0.15), 0, -3.2 + j * 1.6 + rng.randf_range(-0.15, 0.15))
+				var lp := _saf(i, j, 8, 5, b.x)
 				var q := b + bb * lp
 				q.y = surf(q.x, q.z)
-				men.append([Transform3D(Basis(Vector3.UP, face + rng.randf_range(-0.1, 0.1)), q), coat])
+				men.append([Transform3D(Basis(Vector3.UP, face + rng.randf_range(-0.38, 0.38)), q), coat])
 		var fp := b + bb * Vector3(0, 0, 4.6)
 		fp.y = surf(fp.x, fp.z)
 		bd.sancak(fp, 5.5, 2.1, 1.4, [Color("b3262d"), Color("2e6a3a"), Color("f0ece0")][rng.randi() % 3])
@@ -1229,15 +1231,22 @@ func _troops() -> void:
 		Crowd.place(self, Scenery.ates_halkasi(ring), true, false)
 
 
+## Bölükte bir erin yeri: saflar cetvelle çizilmiş gibi değil (haftalardır siperde bekleyen adamlar): dalgalı sıra, oynak
+## aralık. İki kişinin arası ~0,7 m'nin altına inmez.
+func _saf(i: int, j: int, cols: int, rows: int, faz: float) -> Vector3:
+	return Vector3((i - (cols - 1) * 0.5) * 1.6 + rng.randf_range(-0.42, 0.42) + sin(j * 1.9 + faz) * 0.35, 0,
+		(j - (rows - 1) * 0.5) * 1.6 + rng.randf_range(-0.42, 0.42) + sin(i * 0.9 + faz) * 0.5)
+
+
 ## Sancaklı bölük (cols x rows, 1.6 m arayla), sura (-Z) bakar; bölümler kendi alanlarının yanını doldurmak için
 ## koyar (genel dolgu bölüm alanını boş bırakır).
 func formation(c: Vector3, coat: Color, cols := 8, rows := 5, flag := Color("b3262d")) -> void:
 	var men: Array = []
 	for i in cols:
 		for j in rows:
-			var q := c + Vector3((i - (cols - 1) * 0.5) * 1.6 + rng.randf_range(-0.15, 0.15), 0, (j - (rows - 1) * 0.5) * 1.6 + rng.randf_range(-0.15, 0.15))
+			var q := c + _saf(i, j, cols, rows, c.x)
 			q.y = surf(q.x, q.z)
-			men.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.1, 0.1)), q), coat])
+			men.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.38, 0.38)), q), coat])
 	_soldiers(men)
 	var d := Dressing.new(int(absf(c.x) * 7.0 + c.z))
 	d.chunk = 160.0
@@ -1541,6 +1550,7 @@ func victory() -> void:
 func set_mode(mode: String) -> void:
 	if horn:
 		horn.set_mode(mode)
+	CityHouses.gece(mode == "night")
 	for n in _night:
 		n.visible = mode != "day"
 	for n in _day:

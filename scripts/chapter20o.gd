@@ -18,6 +18,8 @@ extends Node3D
 ##                     (SurSetSahne + bölüm bağdaştırıcısı SurSet; Bölüm 20 ile aynı sahne ve çerçeve)
 
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
+const SavasAlani := preload("res://scripts/level/savas_alani.gd")      # topun çevresi: çiğnenmiş toprak, iş yeri, toz, duman
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const SHOTS := 3
 const COOL_TIME := 2.4
 ## Bölüm sabiti: true → eski set (geri dönüş; komut satırında --eskisur ile de)
@@ -84,15 +86,19 @@ func _ready() -> void:
 		ss.sur = sur
 		walls = ss
 	add_child(walls)
+	SavasAlani.hendek.call_deferred(walls)
 	if GameState.autotest:
 		_ceset = SurSetSahne.ceset_sayac(self, sur)
 	# Kuşatma sürerken şehir ve surlar arası Bizans'ın: oyuncu gedikten ya da açık bir kapıdan içeri girerse savunucular
 	# yakalayıp dışarı atar (Trespass)
 	Trespass.attach(self, player, hud)
 	walls.make_day()
+	SavasAlani.isik(walls)
 	walls.field.bombard = true          # bütün hat döver: sağda solda bataryalar ateş eder
 	walls.set_repair(LandWalls.STAGES)
 	gun = walls.build_great_gun()
+	SavasAlani.topcu_yeri(gun)
+	SavasAlani.zemin.call_deferred(gun, Vector2(gun.position.x, gun.position.z))      # ova maskesi kurulunca
 	drill = GunDrill.new()
 	hud.add_child(drill)
 	drill.fired.connect(func(a: float): _acc = a)
@@ -292,8 +298,13 @@ func _build_tally() -> void:
 	add_child(_tally)
 	_tally.global_position = gun.position + Vector3(6.2, 0, 3.0)
 	_tally.rotation.y = deg_to_rad(-35)
-	Props.cyl(_tally, 0.07, 2.2, Vector3(0, 1.1, 0), Color("5a4028"), Vector3.ZERO, 6)
-	Props.box(_tally, Vector3(1.3, 0.8, 0.06), Vector3(0, 1.85, 0.08), Color("2a2e2a"))
+	# İki kazığa çakılmış is karası dört tahta (eskiden tek direkte havada duran düz siyah kutuydu)
+	Mutfak.direkler(_tally, [[Vector3(-0.56, -0.2, 0), Vector3(-0.52, 2.42, 0.01), 0.05], [Vector3(0.55, -0.2, 0), Vector3(0.57, 2.34, 0.0), 0.047]], Color("6a4e32"), 20)
+	var th: Array = []
+	for i in 4:
+		th.append([Mutfak.kalas_xf(Vector3(1.42 - 0.05 * (i % 2), 0.205, 0.035), Vector3(0.02 * (i % 3 - 1), 1.555 + i * 0.207, 0.068), Vector3(0, 0, [0.6, -0.5, 0.3, -0.8][i])),
+			Color("3a3027").lightened(0.03 * (i % 2))])
+	Mutfak.kalaslar(_tally, th)
 	Props.label(_tally, "BUGÜN · 7 ATIŞ", Vector3(0, 2.13, 0.12), 26, Color("f2eee0"), Vector3.ZERO, 1.15)
 
 
@@ -473,6 +484,7 @@ func _dusk() -> void:
 	e.ambient_light_color = Color("c8a090")
 	e.ambient_light_energy = 0.55
 	e.fog_light_color = Color("c88a6a")
+	SavasAlani.pus_renk(get_tree(), Color(0.86, 0.62, 0.5, 0.9))
 	if walls.moon:
 		walls.moon.light_color = Color("ff9a5a")
 		walls.moon.light_energy = 0.75
@@ -660,6 +672,7 @@ func _make_night() -> void:
 	walls.moon.rotation_degrees = Vector3(-34, -20, 0)
 	if walls.field:
 		walls.field.set_mode("night")
+	SavasAlani.gece(get_tree())
 
 
 ## Moloz yamacındaki kutuların (görünen, çarpışmasız) içine düşmemek için p'ye en yakın serbest nokta.

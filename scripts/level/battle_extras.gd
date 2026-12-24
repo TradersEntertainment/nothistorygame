@@ -322,9 +322,11 @@ func populate(a: Vector3, b: Vector3, width: float, n_run: int, n_dead: int, n_w
 			else:
 				Kavrama.model_tak(Blades.shield(sh, Color("5a2a24"), Color("9aa0a8")), "shield_biz")
 		if rng.randf() < 0.5:
-			Props.cyl(self, rng.randf_range(0.35, 0.55), 0.01, _ground(pos) + Vector3(0, 0.012, 0), Color("3a1a16"), Vector3.ZERO, 12)
+			_leke.append([to_local(_ground(pos)), rng.randf_range(0.35, 0.55)])
 	for i in n_dead * 2:
 		_debris(a.lerp(b, rng.randf()) + perp * rng.randf_range(-width * 0.6, width * 0.6))
+	SavasAlani.lekeler(self, _leke, Color(0.17, 0.07, 0.05, 0.8), n_dead + 4)      # hepsi tek çizim
+	_leke.clear()
 	# Gedik ağzında kalkan kalkana duran küme (başlarının üstünde çatı gibi kalkanlar)
 	var wall_c := _ground(LandWalls.BREACH + Vector3(0, 0, -3.2))
 	for i in n_wall:
@@ -347,6 +349,10 @@ func _lay(p: Person, back: bool) -> void:
 		p.get_tree().create_timer(0.5, false).timeout.connect(hold)
 	p.rotation = Vector3(-PI * 0.5 if back else PI * 0.5, rng.randf() * TAU, rng.randf_range(-0.15, 0.15))
 	p.global_position = _ground(p.global_position) + Vector3(0, 0.13, 0)
+
+
+var _leke: Array = []       # [yer, yarıçap]: populate sonunda toplu çizilir
+const SavasAlani := preload("res://scripts/level/savas_alani.gd")
 
 
 ## Savaş enkazı: surdan düşmüş taş bloklar, kırık kılıçlar, yanan oklar, dağılmış barikat kalasları, kara lekeler.
@@ -391,7 +397,7 @@ func _debris(at: Vector3) -> void:
 				# W19 #31: düz turuncu-kahve levha (KUTU) yerine kalas modeli (taşınan kalasla aynı eşleme, chapter20 "plank")
 				EsyaModel.agi_degistir(kl, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "golge": false})
 		4:
-			Props.cyl(n, rng.randf_range(0.4, 0.7), 0.01, Vector3(0, 0.012, 0), Color("3a1a16"), Vector3.ZERO, 12)
+			_leke.append([to_local(n.global_position), rng.randf_range(0.4, 0.7)])
 
 
 func _stick(p: Node3D, local: Vector3) -> void:
