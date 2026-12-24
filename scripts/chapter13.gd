@@ -17,6 +17,10 @@ extends Node3D
 const TUNE_TIME := 19.0   # zor bir ayar: rahat yetişilsin (+5 sn)
 const HOLD_RED := 1.2
 
+const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
+const Dugun := preload("res://scripts/level/dugun.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Ofis := preload("res://scripts/level/ofis.gd")
 var garage: Garage
 var bureau: Bureau
 var hall: OtagHall
@@ -538,6 +542,15 @@ func _nefesli(mus: Person, zurna: bool) -> void:
 	Props.strip_outlines(n)
 
 
+## Düğündeki kişinin modeli: sırayla değişir (herkes aynı kadın ve aynı adamdı). Sarı elbise yalnız Hikmet'e bakan kızda.
+func _konuk(p: Person, no: int, ad := "") -> void:
+	p.set_meta("gderi_tip", "s1977_kadin" if p.skirt else "s1977_erkek")
+	if ad == "":
+		ad = ["s1977_kadin", "s1977_teyze", "s1977_kadin_b"][no % 3] if p.skirt else ["s1977_genc", "s1977_erkek", "s1977_dayi", "s1977_erkek_b"][no % 4]
+	if GModel.dosya_var("res://assets/models/g/kadro/%s.glb" % ad):
+		p.set_meta("gderi_model", ad)
+
+
 ## 1977 · mahalle düğünü: apartmanların arasındaki avlu; balkonlardan bakan komşular, ampul dizileri ve bayrak
 ## süsleri, sahnede davul-zurna ve klarnet, gelin ile damadın masası, halay, çay bardakları, koşuşan çocuklar,
 ## fotoğrafçı. Köşede taburesinde oturan genç Hikmet (siyah saç, kalın gözlük) ve ona bakan sarı elbiseli kız.
@@ -549,86 +562,70 @@ func _build_wedding() -> Person:
 	_halay_speed = 0.12
 	_halay_join = -1.0
 	Audio.voice_space("outdoor")
-	var env := WorldEnvironment.new()
-	var e := Environment.new()
-	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color("101024")
-	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color("ffd8a0")
-	e.ambient_light_energy = 0.5
-	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	e.glow_enabled = true
-	e.glow_intensity = 0.7
-	env.environment = e
-	wedding.add_child(env)
-	Props.set_pattern(Props.solid(wedding, Vector3(20, 0.2, 20), Vector3(0, -0.1, 0), Color.WHITE), Color("b8a890"), "cobble")
+	# Yaz gecesi: yıldızlı gök, ay; avluyu ampuller ısıtır (gök düz mor levhaydı)
+	Night.environment(wedding, 0.004)
+	for c in wedding.get_children():
+		if c is WorldEnvironment:
+			var e: Environment = (c as WorldEnvironment).environment
+			e.ambient_light_color = Color("c9a884")
+			e.ambient_light_energy = 0.42
+			e.glow_intensity = 0.55
+		elif c is DirectionalLight3D:
+			(c as DirectionalLight3D).light_energy *= 0.55      # avluda ay ışığı ampullerden baskındı (mor yarım gölgeler)
+	Dugun.zemin(wedding)
 	# Avluyu çeviren apartmanlar: üç katlı cepheler, ışıklı pencereler, balkonlar (sahne tarafı: kuzey)
-	var facade := [Color("e8dcc4"), Color("d8c0a0"), Color("c8d0c0")]
 	var sides := [[Vector3(0, 0, -10), 0.0], [Vector3(-10, 0, 0), PI / 2.0], [Vector3(10, 0, 0), -PI / 2.0], [Vector3(0, 0, 10), PI]]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1977
+	var komsu := 0
 	for si in sides.size():
-		var c: Vector3 = sides[si][0]
-		var yaw: float = sides[si][1]
 		var side := Node3D.new()
-		side.position = c
-		side.rotation.y = yaw
+		side.position = sides[si][0]
+		side.rotation.y = sides[si][1]
 		wedding.add_child(side)
-		Props.set_pattern(Props.solid(side, Vector3(20, 10.0, 0.4), Vector3(0, 5.0, -0.2), Color.WHITE), facade[si % 3], "plaster")
-		for fl in 3:
-			var y := 1.6 + fl * 3.0
-			for wi in 5:
-				var x := -8.0 + wi * 4.0
-				var lit := rng.randf() < 0.7
-				var wc := Color("ffd890") if lit else Color("2a2a3a")
-				var win := Props.box(side, Vector3(1.0, 1.3, 0.05), Vector3(x, y + 0.6, 0.03), wc)
-				if lit:
-					win.material_override = Props.mat(wc, 0.55, false, "", false)
-				Props.box(side, Vector3(1.2, 0.08, 0.1), Vector3(x, y - 0.08, 0.06), Color("f4efe4"))
-				# Birinci ve ikinci katta balkon: korkuluk ve bakan komşu (bazısı alkışlar)
-				if fl >= 1 and wi % 2 == 1:
-					Props.box(side, Vector3(2.2, 0.12, 0.9), Vector3(x, y - 0.15, 0.45), Color("d8d0c0"))
-					for bar in 9:
-						Props.box(side, Vector3(0.03, 0.8, 0.03), Vector3(x - 1.0 + bar * 0.25, y + 0.3, 0.88), Color("3a3a40"))
-					Props.box(side, Vector3(2.2, 0.05, 0.06), Vector3(x, y + 0.72, 0.88), Color("3a3a40"))
-					if rng.randf() < 0.8:
-						var nb := Person.new({"coat": [Color("8a4a5a"), Color("4a6a8a"), Color("6a7a4a"), Color("e8e0d0")][rng.randi() % 4],
-							"hat": "scarf" if rng.randf() < 0.5 else "none", "scarf": [Color("d88aa0"), Color("e8e0c8"), Color("7a9ac8")][rng.randi() % 3],
-							"mustache": rng.randf() < 0.4, "skirt": rng.randf() < 0.5})
-						nb.set_meta("gderi_tip", "s1977_kadin" if nb.skirt else "s1977_erkek")      # G25b: kadro modeli tipi
-						nb.position = Vector3(x + rng.randf_range(-0.4, 0.4), y - 0.1, 0.45)
-						nb.set_meta("no_audit", true)
-						nb.set_meta("no_talk", true)
-						side.add_child(nb)
-						if rng.randf() < 0.5:
-							nb.set_activity("clap")
-							nb.rig.halay_offset = rng.randf() * 0.4
-	# Ampul dizileri ve bayrak süsleri (üçgen, renk renk)
+		Mutfak.kati(side, Vector3(20, 12.0, 0.5), Vector3(0, 6.0, -0.25))
+		# Balkondaki komşular: aşağı bakar, bazısı alkışlar
+		for by: Vector3 in Dugun.cephe(side, si, rng, si == 3):
+			if rng.randf() > 0.8:
+				continue
+			var nb := Person.new({"coat": [Color("8a4a5a"), Color("4a6a8a"), Color("6a7a4a"), Color("e8e0d0")][rng.randi() % 4],
+				"hat": "scarf" if rng.randf() < 0.5 else "none", "scarf": [Color("d88aa0"), Color("e8e0c8"), Color("7a9ac8")][rng.randi() % 3],
+				"mustache": rng.randf() < 0.4, "skirt": komsu % 2 == 0})
+			_konuk(nb, komsu + 1)
+			komsu += 1
+			nb.position = by
+			nb.set_meta("no_audit", true)
+			nb.set_meta("no_talk", true)
+			side.add_child(nb)
+			if rng.randf() < 0.5:
+				nb.set_activity("clap")
+				nb.rig.halay_offset = rng.randf() * 0.4
+	# Telde sallanan renkli ampuller ve flamalar (ampuller havada, telsizdi)
+	var ipler := Ofis.new()
 	for k in 4:
 		var z := -6.0 + k * 4.0
-		for i in 11:
-			var x := -8.0 + i * 1.6
-			var y := 3.6 - sin(float(i) / 10.0 * PI) * 0.5
-			var b := Props.ball(wedding, 0.07, Vector3(x, y, z), Color("ffe8a0"), Vector3.ONE, 6)
-			b.material_override = Props.mat([Color("ffe8a0"), Color("ff9a7a"), Color("9ad8ff"), Color("b8f0a0")][i % 4], 3.0, false, "", false)
-		for i in 16:
-			var x := -9.0 + i * 1.2
-			var y := 4.4 - sin(float(i) / 15.0 * PI) * 0.6
-			Props.prism(wedding, Vector3(0.4, 0.4, 0.02), Vector3(x, y - 0.2, z + 2.0),
-				[Color("d8262f"), Color("f4efe4"), Color("e8b040"), Color("2f7fc8")][i % 4], Vector3(180, 0, 0))
+		Dugun.ampuller(wedding, ipler, Vector3(-9.9, 4.3, z), Vector3(9.9, 4.3, z + (1.2 if k % 2 == 0 else -1.2)), 0.75, 15, k)
+		Dugun.flamalar(wedding, ipler, Vector3(-9.9, 5.0, z + 2.0), Vector3(9.9, 5.0, z + 1.4), 0.7, 22, rng)
 		var l := OmniLight3D.new()
 		l.position = Vector3(0, 3.3, z)
-		l.light_color = Color("ffd8a0")
-		l.light_energy = 1.4
-		l.omni_range = 8.0
+		l.light_color = Color("ffd2a0")
+		l.light_energy = 1.25
+		l.omni_range = 9.0
 		wedding.add_child(l)
+	ipler.kur(wedding)
+	Dugun.camasir(wedding, Vector3(-9.0, 7.6, 3.4), Vector3(-9.0, 7.6, 9.0), rng)
+	Dugun.camasir(wedding, Vector3(9.0, 7.4, 2.6), Vector3(9.0, 7.4, 8.6), rng)
+	# Avlunun köşesinde çınar
+	BitkiKit.ornek(wedding, "cinar", Vector3(-7.4, 0, 7.0), 6.0, 0, 0.7)
+	BitkiKit.govde(wedding, Vector3(-7.4, 0, 7.0), 0.3, 2.6)
+	Dugun.agac_dibi(wedding, Vector3(-7.4, 0, 7.0))
 	# Sahne: tahta kürsü, davulcu, zurnacı, klarnetçi; direkte hoparlör
-	Props.solid(wedding, Vector3(4.0, 0.3, 1.6), Vector3(0, 0.15, -8.6), Color("6a4a30"))
+	Dugun.kursu(wedding, Vector3(0, 0, -8.6), Vector2(4.4, 1.9), 0.3)
 	var band := [[-1.2, "davul"], [0.0, "zurna"], [1.2, "klarnet"]]
 	for bi in band.size():
 		var mus := Person.new({"coat": [Color("5a3a2a"), Color("3a4a6a"), Color("2a2a30")][bi], "pants": Color("2a2a30"),
 			"mustache": true, "hair": Color("1a1a1a")})
-		mus.set_meta("gderi_tip", "s1977_erkek")      # G25b: kadro modeli tipi
+		_konuk(mus, [0, 1, 2][bi], ["s1977_dayi", "s1977_erkek", "s1977_genc"][bi])
 		mus.position = Vector3(band[bi][0], 0.3, -8.7)
 		mus.set_meta("no_talk", true)
 		wedding.add_child(mus)
@@ -639,21 +636,22 @@ func _build_wedding() -> Person:
 				_nefesli(mus, true)
 			"klarnet":
 				_nefesli(mus, false)
-	Props.cyl(wedding, 0.05, 4.2, Vector3(2.6, 2.1, -8.9), Color("5a5a60"), Vector3.ZERO, 6)
-	Props.cyl(wedding, 0.35, 0.5, Vector3(2.6, 4.1, -8.7), Color("8a8a90"), Vector3(-75, 0, 0), 10, 0.08)
-	# Gelin ve damadın masası (çiçekli, beyaz örtü)
+	Dugun.hoparlor(wedding, Vector3(2.75, 0, -8.9))
+	# Gelin ve damadın masası (iki katlı pasta, karanfiller, beyaz örtü)
 	var gt := Vector3(6.2, 0, -6.4)
-	Props.solid(wedding, Vector3(2.2, 0.75, 0.9), gt + Vector3(0, 0.375, 0), Color("f8f6f0"))
-	for i in 5:
-		Props.ball(wedding, 0.08, gt + Vector3(-0.8 + i * 0.4, 0.82, 0.3), [Color("d8262f"), Color("f4a0b0"), Color("f8f0e0")][i % 3], Vector3.ONE, 6)
+	Dugun.masa(wedding, gt, Vector2(2.2, 0.9), rng, true)
 	var bride := Person.new({"coat": Color("f8f6f0"), "pants": Color("f8f6f0"), "skirt": true, "hat": "veil", "hair": Color("3a2414")})
-	bride.set_meta("gderi_tip", "s1977_kadin")      # G25b: kadro modeli tipi
+	_konuk(bride, 0, "s1977_gelin")
+	bride.set_meta("no_unclip", true)
+	Dugun.sandalye(wedding, gt + Vector3(-0.45, 0, -0.75), 0.0)
+	Dugun.sandalye(wedding, gt + Vector3(0.45, 0, -0.75), 0.0)
 	bride.position = gt + Vector3(-0.45, 0, -0.75)
 	bride.set_meta("no_talk", true)
 	wedding.add_child(bride)
 	bride.set_activity("sit")
 	var groom := Person.new({"coat": Color("2a2a34"), "pants": Color("2a2a34"), "mustache": true, "hair": Color("1a1410")})
-	groom.set_meta("gderi_tip", "s1977_erkek")      # G25b: kadro modeli tipi
+	_konuk(groom, 0, "s1977_damat")
+	groom.set_meta("no_unclip", true)
 	groom.position = gt + Vector3(0.45, 0, -0.75)
 	groom.set_meta("no_talk", true)
 	wedding.add_child(groom)
@@ -661,14 +659,14 @@ func _build_wedding() -> Person:
 	# Konuk masaları: çay bardakları, gazoz şişeleri, oturan konuklar (bazısı alkışlar)
 	for ti in 3:
 		var t: Vector3 = [Vector3(-6.5, 0, -5.5), Vector3(-6.5, 0, -1.5), Vector3(6.5, 0, -1.5)][ti]
-		Props.solid(wedding, Vector3(2.4, 0.75, 1.0), t + Vector3(0, 0.375, 0), Color("f4f1ea"))
-		for k in 4:
-			Props.cyl(wedding, 0.035, 0.1, t + Vector3(-0.9 + k * 0.6, 0.8, 0.2), Color("c8603a"), Vector3.ZERO, 6)
-			Props.cyl(wedding, 0.03, 0.26, t + Vector3(-0.6 + k * 0.6, 0.88, -0.2), [Color("3a8a4a"), Color("e8e0c8")][k % 2], Vector3.ZERO, 6)
+		Dugun.masa(wedding, t, Vector2(2.4, 1.0), rng)
+		for sx: float in [-0.6, 0.6]:
+			Dugun.sandalye(wedding, t + Vector3(sx, 0, -0.95), 0.0)
+		Dugun.sandalye(wedding, t + Vector3(-0.7, 0, 1.0), PI + 0.2)
 		for k in 2:
 			var g := Person.new({"coat": [Color("7a5a3a"), Color("8a4a5a"), Color("4a5a7a")][(ti + k) % 3], "skirt": (ti + k) % 2 == 0,
 				"hat": "scarf" if (ti + k) % 3 == 0 else "none", "mustache": (ti + k) % 2 == 1})
-			g.set_meta("gderi_tip", "s1977_kadin" if g.skirt else "s1977_erkek")      # G25b: kadro modeli tipi
+			_konuk(g, ti + 2)
 			# Masanın arkasında (sahne tarafı), yüzü avluya ve halaya dönük
 			g.position = t + Vector3(-0.6 + k * 1.2, 0, -0.95)
 			g.rotation.y = 0.0
@@ -681,7 +679,7 @@ func _build_wedding() -> Person:
 	for i in 8:
 		var d := Person.new({"coat": coats[i], "pants": Color("3a3a40"), "skirt": i % 2 == 0, "hair": Color("2a1e14"),
 			"mustache": i % 2 == 1, "hat": "scarf" if i == 4 else "none"})
-		d.set_meta("gderi_tip", "s1977_kadin" if d.skirt else "s1977_erkek")      # G25b: kadro modeli tipi
+		_konuk(d, i / 2)
 		d.set_meta("no_unclip", true)
 		d.set_meta("no_audit", true)
 		d.set_meta("no_talk", true)
@@ -708,7 +706,7 @@ func _build_wedding() -> Person:
 			ktw.tween_property(kid, "position", Vector3(sin(a) * 4.5, 0, -5.4 + cos(a) * 1.3), 0.8)
 	# Fotoğrafçı (flaşlı makine)
 	var ph := Person.new({"coat": Color("6a6a70"), "pants": Color("2a2a30"), "mustache": true, "hat": "fedora"})
-	ph.set_meta("gderi_tip", "s1977_erkek")      # G25b: kadro modeli tipi
+	_konuk(ph, 0, "s1977_erkek_b")
 	ph.position = Vector3(3.6, 0, 3.8)
 	ph.rotation.y = atan2(HALAY_C.x - 3.6, HALAY_C.z - 3.8)
 	ph.set_meta("no_talk", true)
@@ -726,7 +724,7 @@ func _build_wedding() -> Person:
 	_flash_light.omni_range = 12.0
 	ph.add_child(_flash_light)
 	# Köşede taburesinde oturan genç Hikmet; halayın kenarında ona bakan sarı elbiseli kız
-	Props.box(wedding, Vector3(0.5, 0.45, 0.5), Vector3(-4.2, 0.225, 4.4), Color("6a4a30"))
+	Dugun.iskemle(wedding, Vector3(-4.2, 0, 4.4), PI * 0.75)
 	var young := Person.new({"coat": Color("7fa7d6"), "pants": Color("3a3a48"), "glasses": true, "hair": Color("1a1410"), "skin": Color("e8b894")})
 	young.set_meta("gderi_tip", "hikmet_genc")      # G25b: kadro modeli tipi
 	young.position = Vector3(-4.2, 0.0, 4.4)
@@ -742,7 +740,7 @@ func _build_wedding() -> Person:
 		for sx: float in [-1.0, 1.0]:
 			Props.box(yh, Vector3(0.05, 0.14, 0.07), Vector3(sx * 0.2, -0.04, 0.05), Color("1a1410"))
 	_girl = Person.new({"coat": Color("f0d040"), "pants": Color("f0d040"), "skirt": true, "hat": "bun", "hair": Color("5a3418"), "skin": Color("ecc0a0")})
-	_girl.set_meta("gderi_tip", "s1977_kadin")      # G25b: kadro modeli tipi
+	_konuk(_girl, 0, "s1977_kiz")
 	_girl.position = Vector3(-2.4, 0, 1.9)
 	_girl.set_meta("no_talk", true)
 	_girl.set_meta("no_unclip", true)

@@ -4354,5 +4354,203 @@
    "sag": true,
    "sol": true
   }
+ },
+ "s1977_genc": {
+  "dosya": "res://assets/models/g/kadro/s1977_genc.glb",
+  "rol": "modern",
+  "tarif": "a young Istanbul man in 1977: burgundy knitted vest over a pale blue wide-collar shirt, dark flared trousers, long wavy hair",
+  "ucgen": 10915,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2026336,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_dayi": {
+  "dosya": "res://assets/models/g/kadro/s1977_dayi.glb",
+  "rol": "modern",
+  "tarif": "an elderly Istanbul man in 1977: tweed flat cap, brown wool vest over a collarless cream shirt, wool trousers, white moustache",
+  "ucgen": 10965,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 1994508,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_teyze": {
+  "dosya": "res://assets/models/g/kadro/s1977_teyze.glb",
+  "rol": "modern",
+  "tarif": "a middle-aged Istanbul woman in 1977: white printed headscarf, green cardigan, blue flowered midi skirt",
+  "ucgen": 10669,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2041928,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_kiz": {
+  "dosya": "res://assets/models/g/kadro/s1977_kiz.glb",
+  "rol": "modern",
+  "tarif": "a young woman in 1977: yellow A-line dress with a white collar and belt, white tights and shoes, long brown hair",
+  "ucgen": 10833,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2036184,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_gelin": {
+  "dosya": "res://assets/models/g/kadro/s1977_gelin.glb",
+  "rol": "modern",
+  "tarif": "a 1977 Istanbul bride: white lace long-sleeved gown with a red sash, flower crown and tulle veil",
+  "ucgen": 11462,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2045740,
+  "parmak": {
+   "nakil": true,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_damat": {
+  "dosya": "res://assets/models/g/kadro/s1977_damat.glb",
+  "rol": "modern",
+  "tarif": "the groom: navy suit, white wide-collar shirt",
+  "ucgen": 6647,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2117392,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 299,
+   "sol_kose": 298,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_erkek_b": {
+  "dosya": "res://assets/models/g/kadro/s1977_erkek_b.glb",
+  "rol": "modern",
+  "tarif": "olive suit variant",
+  "ucgen": 6647,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2111356,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 299,
+   "sol_kose": 298,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_kadin_b": {
+  "dosya": "res://assets/models/g/kadro/s1977_kadin_b.glb",
+  "rol": "modern",
+  "tarif": "rose cardigan and blue dress variant",
+  "ucgen": 6469,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2183076,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 319,
+   "sol_kose": 314,
+   "sag": true,
+   "sol": true
+  }
  }
 }

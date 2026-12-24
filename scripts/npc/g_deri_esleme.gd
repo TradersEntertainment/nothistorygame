@@ -99,7 +99,7 @@ const TIP := {
 	"osm_deveci": ["deveci"], "osm_dervis": ["dervis"], "osm_kadin": ["edirneli_kadin"],
 	# Model yok: rapordaki "model iste" listesi
 	"osm_vezir": ["vezir", "vezir2"], "osm_ulema": ["osm_ulema"], "osm_esnaf": ["osm_sarikli_sivil"], "osm_cocuk": ["osm_cocuk"],
-	"osm_kalpak": ["osm_kalpak"], "biz_saray": ["biz_saray_1", "biz_saray_2"], "latin_kaptan": ["latin_kaptan_c", "latin_kaptan_v"], "kukuletali": ["kukuletali"], "s1977_erkek": ["s1977_erkek"], "s1977_kadin": ["s1977_kadin"], "s1977_cocuk": ["s1977_cocuk"],
+	"osm_kalpak": ["osm_kalpak"], "biz_saray": ["biz_saray_1", "biz_saray_2"], "latin_kaptan": ["latin_kaptan_c", "latin_kaptan_v"], "kukuletali": ["kukuletali"], "s1977_erkek": ["s1977_erkek", "s1977_genc", "s1977_dayi", "s1977_erkek_b"], "s1977_kadin": ["s1977_kadin", "s1977_teyze", "s1977_kadin_b"], "s1977_cocuk": ["s1977_cocuk"],
 	"s2026_erkek": ["s2026_erkek"], "s2026_kadin": ["s2026_kadin"], "buro_memur": ["buro_memur"], "buro_memure": ["buro_memure"], "latin_halk": ["latin_halk_1", "latin_halk_2"], "osm_esir": ["osm_esir"], "hikmet_genc": ["hikmet_genc"],
 	# Büro'nun çağ hayaletleri (Romalı, lejyoner, 1920 memuru, astronot...): dönemlerinin modeli yok; Bizans miğferi
 	# kuralına düşmesinler (lejyoner "helm" → biz_mizrakci yanlış dönem)
@@ -156,7 +156,7 @@ const YENISI := {"rehber_2187": "rehber_2187b", "sehzade": "sehzade2", "azap": "
 ## konuşan kişiye (spk) giydirilmez (_sec süzer).
 ## ASCI 44 (sahibi, 24 Aralık: "insanlar çok kötü"): tek azap modeli çıplak göğüslü, deri gibi parlak kaftanlı, fesliydi ve bütün ordu oydu
 ## → yün ve keten giyen üç ayrı azap (genç, orta yaşlı, yaşlı); konuşan azap yüz kemikli sarıklı eri giyer
-const YUZSUZ := ["biz_mizrakci2", "biz_okcu2", "biz_muhafiz2", "osm_okcu", "azap3a", "azap3b", "azap3c"]
+const YUZSUZ := ["biz_mizrakci2", "biz_okcu2", "biz_muhafiz2", "osm_okcu", "azap3a", "azap3b", "azap3c", "s1977_genc", "s1977_dayi", "s1977_teyze", "s1977_kiz", "s1977_gelin"]
 ## Eline yay verilen figüran okçu modelini giyer (sadaklı); eskiden mızraklı ya da azap gövdesiyle ok atıyordu
 const OKCU := {"biz_mizrakci": ["biz_okcu", "biz_okcu2"], "biz_mizrakci2": ["biz_okcu", "biz_okcu2"], "azap": ["osm_okcu"],
 	"azap2": ["osm_okcu"], "azap3a": ["osm_okcu"], "azap3b": ["osm_okcu"], "azap3c": ["osm_okcu"], "osm_sarikli_er": ["osm_okcu"]}

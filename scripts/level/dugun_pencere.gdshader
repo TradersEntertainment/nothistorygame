@@ -1,0 +1,44 @@
+shader_type spatial;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+// 1977 apartman penceresi: ışıklıysa içeride lamba, duvar ve iki yana toplanmış tül perde; karanlıksa koyu cam ve soluk tül.
+// COLOR.r ışık, COLOR.g tohum, COLOR.b tür (1: kapı, buzlu cam)
+varying flat vec3 v_c;
+void vertex() { v_c = COLOR.rgb; }
+float h(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+void fragment() {
+	vec2 u = UV;
+	float t = v_c.g * 37.0;
+	float isik = v_c.r;
+	// perde: iki yandan toplanır, dalgalı alt ucu
+	float ac = mix(0.16, 0.42, h(t + 1.0));
+	float yan = min(u.x, 1.0 - u.x);
+	float kenar = ac + 0.05 * sin(u.y * 5.0 + t) - 0.10 * smoothstep(0.35, 0.75, u.y) + 0.12 * smoothstep(0.75, 1.0, u.y);
+	float perde = 1.0 - smoothstep(kenar - 0.03, kenar + 0.03, yan);
+	float tul = 0.55 + 0.45 * step(h(t + 2.0), 0.5);
+	float sik = clamp(1.0 - fwidth(u.x) * 26.0, 0.0, 1.0);      // uzakta pile titremesin
+	float pile = 0.82 + 0.18 * sik * sin(u.x * 52.0 + sin(u.y * 6.0 + t) * 1.6);
+	// korniş altı fırfır
+	float firfir = 1.0 - smoothstep(0.10, 0.125, u.y - 0.012 * sin(u.x * 46.0));
+	// iç: ılık duvar, tavan lambası ışığı, alt karanlık eşya
+	vec2 lam = vec2(mix(0.3, 0.7, h(t + 3.0)), 0.16);
+	float par = exp(-8.0 * dot((u - lam) * vec2(1.0, 0.8), (u - lam) * vec2(1.0, 0.8)));
+	vec3 duv = mix(vec3(0.92, 0.58, 0.26), vec3(0.86, 0.68, 0.38), h(t + 4.0));
+	vec3 ic = duv * (0.42 + 0.85 * par);
+	float esya = smoothstep(0.80, 0.815, u.y + 0.06 * step(0.45, u.x) * step(h(t + 5.0), 0.6));
+	ic = mix(ic, duv * 0.3, esya * 0.75);
+	// duvarda çerçeve
+	vec2 cv = abs(u - vec2(mix(0.62, 0.36, step(0.5, h(t + 6.0))), 0.42)) - vec2(0.08, 0.07);
+	float cer = step(max(cv.x, cv.y), 0.0);
+	ic = mix(ic, duv * 0.3, cer);
+	vec3 kum = mix(vec3(0.96, 0.86, 0.66), vec3(0.93, 0.74, 0.52), h(t + 7.0));
+	vec3 acik = mix(ic, kum * pile * (0.55 + 0.5 * par), max(perde * 0.86, firfir));
+	vec3 kar = mix(vec3(0.035, 0.045, 0.07), vec3(0.16, 0.17, 0.2) * pile, max(perde * tul * 0.8, firfir));
+	if (v_c.b > 0.5) {
+		float buz = 0.95;
+		acik = mix(acik, duv * (0.55 + 0.5 * par), 0.45) * buz;
+	}
+	ALBEDO = mix(kar, acik * 0.35, isik);
+	EMISSION = acik * isik * 1.35;
+	ROUGHNESS = 0.14;
+	SPECULAR = 0.55;
+}

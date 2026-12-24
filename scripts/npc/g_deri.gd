@@ -1485,7 +1485,7 @@ static var YURU_BOY := _yuru_boy()
 static func _yuru_boy() -> Dictionary:
 	var d := {}
 	for a: String in ["biz_kadin", "biz_kadin2", "biz_kadin3", "edirneli_kadin", "saniye", "ece", "deniz", "kleopatra", "curie",
-			"buro_hatice", "buro_memure", "buro_nuran", "s1977_kadin", "s2026_kadin"]:
+			"buro_hatice", "buro_memure", "buro_nuran", "s1977_kadin", "s1977_kadin_b", "s1977_teyze", "s1977_kiz", "s1977_gelin", "s2026_kadin"]:
 		d[a] = 0.88
 	for a: String in ["hikmet", "aksemseddin", "biz_kesis", "biz_papaz", "dervis", "gurani", "halil", "halil2", "isidoros",
 			"osm_ulema", "theodoros", "sokrates", "galileo", "leonardo", "nasreddin", "evliya"]:
@@ -2231,7 +2231,7 @@ const ETEK := ["imparator", "halil", "isidoros", "lutfi", "notaras", "theodoros"
 	"firuz", "deveci", "urban", "napolyon", "newton", "shakespeare", "mozart", "kolomb", "marcopolo", "cengiz",
 	# 0.99.140: sonradan gelen uzun giysililer (liste eski adlarla kalmıştı: şehzadenin yeni modeli sehzade2 ve Gürânî
 	# oturunca kaftan bacaklarla açılıp çadır gibi geriliyor, Tripo'nun kara boyadığı iç yüz görünüyordu: 17e ders karesi)
-	"gurani", "fatih", "vezir", "osm_ulema", "mimarsinan", "tolga_kaftan", "roma_senator", "sfrancis"]
+	"gurani", "fatih", "vezir", "osm_ulema", "mimarsinan", "tolga_kaftan", "roma_senator", "sfrancis", "s1977_gelin"]
 const ETEK_UYLUK := [0.09, 0.17, 0.65]
 const ETEK_BALDIR := [0.075, 0.15, 0.8]
 static var _etek_ag := {}
@@ -5970,7 +5970,7 @@ static var _olcu: Dictionary = {}
 ## Başlığı alçak ya da Head kemiği yüksek olduğundan oranla seçilemeyen başlıklı modeller (paket d56a2754; katalog
 ## tarifinden): tepe/Head 1,20–1,27, şapkasızlar 1,19–1,22. Bunlarda da kafa tepesi Head × oran (en çok ağın tepesi).
 const SAPKALI_MODEL := ["biz_mizrakci2", "biz_okcu2", "osm_okcu", "azap2", "azap3a", "azap3b", "azap3c", "biz_saray_2", "galata_ikiz", "galata_sarapci", "latin_kaptan_c", "latin_kaptan_v",
-	"latin_halk_1", "osm_cocuk", "sehzade2"]
+	"latin_halk_1", "osm_cocuk", "sehzade2", "s1977_dayi", "s1977_teyze"]
 
 static func model_olcu(sk: Skeleton3D, ad: String) -> Dictionary:
 	if _olcu.has(ad):
