@@ -9,6 +9,7 @@ extends Node3D
 ##     üstünden tırmanılır), sağdaki ilk dört ev tek katlı ve düz damlı (damdan kestirme).
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Cephe := preload("res://scripts/level/cephe.gd")
 const HALF := 4.5
 const HOUSE_L := 8.0
 const ROWS := 8
@@ -176,61 +177,20 @@ func _cephe(idx: int, side: float, z: float, h: float, tek: bool, duvar: Color, 
 	var tas := Color("9c9280").lerp(Color("aa9a80"), r.randf())
 	var tugla := Color("94593f")
 	var agac := Color("5e422a").lerp(Color("6e5236"), r.randf())
-	# subasman (kapının iki yanı) ve köşe taşları
-	for sx: float in [-1.0, 1.0]:
-		var x := 1.0
-		while x < L * 0.5 - 0.1:
-			var w := minf(r.randf_range(0.42, 0.8), L * 0.5 - x)
-			d.box(Vector3(w - 0.025, r.randf_range(0.44, 0.54), 0.13 + r.randf() * 0.04), Vector3(sx * (x + w * 0.5), 0.25, 0.04), tas.darkened(r.randf() * 0.2))
-			x += w
-		for k in int(h / 0.36):
-			var kw := 0.42 if k % 2 == 0 else 0.26
-			d.box(Vector3(kw, 0.33, 0.07), Vector3(sx * (L * 0.5 - kw * 0.5), 0.7 + k * 0.36, 0.02), tas.lightened(r.randf() * 0.1)) if 0.7 + k * 0.36 < h - 0.2 else null
-	# tuğla kuşaklar: ikişer sıra
+	Cephe.subasman(d, r, -L * 0.5 + 0.1, -1.0, 0.5, tas)
+	Cephe.subasman(d, r, 1.0, L * 0.5 - 0.1, 0.5, tas)
+	Cephe.koseler(d, r, L * 0.5, 0.52, h - 0.2, tas)
 	for y: float in ([2.72, h - 0.42] if tek else [2.86, h - 0.5]):
 		if idx == FIRE_IDX and y < 3.2:
 			continue
-		for k in 2:
-			d.box(Vector3(L - 0.5, 0.055, 0.05), Vector3(0, y + k * 0.085, 0.015), tugla.darkened(0.12 * k + r.randf() * 0.08))
-	# kapı: söve taşları, kemer taşları, eşik, kalaslı kanat, demir kuşak, halka
-	for sx: float in [-1.0, 1.0]:
-		for k in 5:
-			d.box(Vector3(0.2 + 0.07 * (k % 2), 0.45, 0.2), Vector3(sx * (0.78 + 0.035 * (k % 2)), 0.24 + k * 0.46, 0.05), tas.lightened(0.05 + r.randf() * 0.1))
-	for k in 9:
-		var a := PI * (k + 0.5) / 9.0
-		d.box(Vector3(0.24, 0.2, 0.19), Vector3(cos(a) * 0.83, 2.3 + sin(a) * 0.36, 0.05), (tugla if k % 2 == 1 else tas).lightened(r.randf() * 0.08), Vector3(0, 0, rad_to_deg(a)))
-	d.box(Vector3(1.32, 0.34, 0.1), Vector3(0, 2.42, 0.02), duvar.darkened(0.2))
-	d.box(Vector3(1.75, 0.13, 0.42), Vector3(0, 0.05, 0.12), tas.darkened(0.08))
-	for k in 6:
-		d.box(Vector3(0.205, 2.24, 0.05), Vector3(-0.54 + k * 0.216, 1.17, 0.095 + 0.008 * (k % 2)), kapi.darkened(r.randf() * 0.24))
-	for y: float in [0.45, 1.85]:
-		d.box(Vector3(1.24, 0.09, 0.03), Vector3(0, y, 0.13), Color("2e2a28"))
-		for k in 5:
-			d.ball(0.026, Vector3(-0.5 + k * 0.25, y, 0.15), Color("47423e"), Vector3.ONE, 6)
-	d.cyl(0.055, 0.02, Vector3(0.42, 1.14, 0.14), Color("3a3532"), Vector3(90, 0, 0), 12)
-	# pencereler: koyu boşluk çizgisi eski levhada kalır; çerçeve, bölme, denizlik, kepenkler
+		Cephe.kusak(d, r, -L * 0.5 + 0.25, L * 0.5 - 0.25, y, 2, tugla)
+	Cephe.kapi(d, r, 0.0, 1.32, 2.24, kapi, false, tas)
 	if idx != FIRE_IDX:
 		var py := 1.6 if tek else 4.4
 		for w in 2:
 			var px := (-2.4 if w == 0 else 2.4) * (-1.0 if side > 0.0 else 1.0) * -1.0
-			for sx: float in [-1.0, 1.0]:
-				d.box(Vector3(0.09, 1.12, 0.12), Vector3(px + sx * 0.44, py, 0.06), agac)
-			d.box(Vector3(1.06, 0.12, 0.14), Vector3(px, py + 0.56, 0.06), agac.darkened(0.1))
-			d.box(Vector3(1.16, 0.1, 0.24), Vector3(px, py - 0.56, 0.1), tas.lightened(0.08))
-			d.box(Vector3(0.045, 1.0, 0.05), Vector3(px, py, 0.075), agac.darkened(0.15))
-			for k in 2:
-				d.box(Vector3(0.8, 0.04, 0.05), Vector3(px, py - 0.17 + k * 0.34, 0.075), agac.darkened(0.15))
 			var kirik: bool = idx == LISTED[4] and w == 0
-			if not kirik:
-				var ac := r.randf_range(8.0, 34.0) if r.randf() < 0.75 else 2.0
-				for sx: float in [-1.0, 1.0]:
-					# menteşesi çerçevede, duvara doğru açılmış kanat
-					var km := Basis(Vector3.UP, deg_to_rad(-sx * ac)) * Vector3(sx * 0.23, 0, 0)
-					for t in 3:
-						var tt := Basis(Vector3.UP, deg_to_rad(-sx * ac)) * Vector3(sx * (0.08 + t * 0.15), 0, 0)
-						d.box(Vector3(0.142, 1.0, 0.03), Vector3(px + sx * 0.5 + tt.x, py, 0.1 + absf(tt.z)), kapi.lerp(agac, 0.7).darkened(r.randf() * 0.16), Vector3(0, sx * ac, 0))
-					for yy: float in [-0.33, 0.33]:
-						d.box(Vector3(0.44, 0.07, 0.025), Vector3(px + sx * 0.5 + km.x, py + yy, 0.125 + absf(km.z)), agac.darkened(0.2), Vector3(0, sx * ac, 0))
+			Cephe.pencere(d, r, px, py, 0.8, 1.0, agac, kapi.lerp(agac, 0.7), -1.0 if kirik else (r.randf_range(8.0, 34.0) if r.randf() < 0.75 else 3.0), tas, 0.05)
 		if not tek:
 			# alt katta küçük demirli mazgal
 			for sx: float in [-1.0, 1.0]:
@@ -336,114 +296,17 @@ func _kilise_cephe(z: float) -> void:
 	var d := Dressing.new(4646)
 	var r := RandomNumberGenerator.new()
 	r.seed = 4646
-	var tugla := Color("8a5642")
-	var tas := Color("a89a86")
 	d.at(Vector3(-HALF, 0, z), PI * 0.5)
-	d.box(Vector3(2.5, 3.2, 0.03), Vector3(0, 1.6, 0.0), Color("0d0a09"))      # kapının ardı
-	d.box(Vector3(3.3, 0.16, 0.5), Vector3(0, 0.05, 0.2), tas.darkened(0.12))
-	# subasman
-	for sx: float in [-1.0, 1.0]:
-		var x := 1.75
-		while x < 7.4:
-			var w := minf(r.randf_range(0.6, 1.05), 7.5 - x)
-			d.box(Vector3(w - 0.03, r.randf_range(0.56, 0.66), 0.2), Vector3(sx * (x + w * 0.5), 0.3, 0.04), tas.darkened(0.1 + r.randf() * 0.15))
-			x += w
-	# tuğla kuşakları (dörder sıra), payelerin arasında
-	for y: float in [1.35, 2.75, 4.15, 5.55, 6.95]:
-		for k in 4:
-			for sx: float in [-1.0, 1.0]:
-				var x0 := 1.7 if y < 3.6 else 0.05
-				if y > 3.0 and y < 5.0:
-					x0 = 2.1
-				d.box(Vector3(7.45 - x0, 0.05, 0.05), Vector3(sx * (x0 + 7.45) * 0.5, y + k * 0.085, 0.01), tugla.darkened(r.randf() * 0.18))
-	# payeler: köşelerde ve kapının iki yanında, tuğla-taş almaşık
-	for px: float in [-7.2, -2.55, 2.55, 7.2]:
-		var y := 0.62
-		var k := 0
-		while y < 8.0:
-			var hh := 0.36 if k % 2 == 0 else 0.12
-			d.box(Vector3(0.56, hh - 0.015, 0.2), Vector3(px, y + hh * 0.5, 0.05), (tas if k % 2 == 0 else tugla).darkened(r.randf() * 0.14))
-			y += hh
-			k += 1
-		d.box(Vector3(0.72, 0.14, 0.3), Vector3(px, 8.05, 0.08), tas.lightened(0.06))
-	# kapı söveleri ve iki kademeli kemer; alınlıkta sıva üstüne haç
-	for sx: float in [-1.0, 1.0]:
-		for k in 7:
-			d.box(Vector3(0.3 + 0.08 * (k % 2), 0.46, 0.34), Vector3(sx * (1.42 + 0.04 * (k % 2)), 0.32 + k * 0.465, 0.06), tas.lightened(r.randf() * 0.12))
-	d.box(Vector3(3.3, 0.24, 0.38), Vector3(0, 3.36, 0.06), tas.lightened(0.1))
-	for halka in 2:
-		var n := 21 + halka * 6
-		var yr := 1.36 + halka * 0.27
-		for k in n:
-			var a := PI * (k + 0.5) / n
-			d.box(Vector3(0.25, PI * yr / n - 0.025, 0.3 - halka * 0.1), Vector3(cos(a) * yr, 3.48 + sin(a) * yr, 0.06),
-				(tugla if (k + halka) % 3 != 0 else tas).darkened(r.randf() * 0.16), Vector3(0, 0, rad_to_deg(a)))
-	for k in 8:
-		var yy := 0.07 + k * 0.15
-		d.box(Vector3(2.0 * sqrt(maxf(0.01, 1.24 * 1.24 - yy * yy)), 0.152, 0.05), Vector3(0, 3.48 + yy, 0.005), Color("b4a084").darkened(r.randf() * 0.05))
-	d.box(Vector3(0.1, 0.8, 0.03), Vector3(0, 3.98, 0.04), Color("6e3430"))
-	d.box(Vector3(0.5, 0.1, 0.03), Vector3(0, 4.12, 0.04), Color("6e3430"))
-	# dar kemerli pencereler (mermer kafes)
-	for px: float in [-5.7, -4.1, 4.1, 5.7]:
-		d.box(Vector3(0.62, 1.7, 0.03), Vector3(px, 5.9, 0.012), Color("16120f"))
-		for sx: float in [-1.0, 1.0]:
-			for k in 6:
-				d.box(Vector3(0.17, 0.28, 0.16), Vector3(px + sx * 0.4, 5.19 + k * 0.285, 0.05), (tas if k % 2 == 0 else tugla).darkened(r.randf() * 0.12))
-		for k in 9:
-			var a := PI * (k + 0.5) / 9.0
-			d.box(Vector3(0.2, 0.135, 0.17), Vector3(px + cos(a) * 0.42, 6.86 + sin(a) * 0.42, 0.05), tugla.darkened(r.randf() * 0.16), Vector3(0, 0, rad_to_deg(a)))
-		for k in 3:
-			d.box(Vector3(0.6 - 0.16 * k, 0.12, 0.03), Vector3(px, 6.81 + k * 0.115, 0.012), Color("16120f"))
-		d.box(Vector3(1.02, 0.12, 0.26), Vector3(px, 4.98, 0.08), tas.lightened(0.08))
-		d.box(Vector3(0.05, 1.8, 0.05), Vector3(px, 5.9, 0.05), tas.lightened(0.14))
-		for k in 5:
-			d.box(Vector3(0.62, 0.045, 0.05), Vector3(px, 5.25 + k * 0.33, 0.05), tas.lightened(0.14))
-	# saçak: testere dişi tuğla, silme, kiremit ucu
-	for k in 64:
-		d.box(Vector3(0.15, 0.13, 0.15), Vector3(-7.4 + k * 0.235, 8.42, 0.08), tugla.darkened(r.randf() * 0.2), Vector3(0, 45, 0))
-	d.box(Vector3(15.1, 0.12, 0.3), Vector3(0, 8.27, 0.05), tas)
-	d.box(Vector3(15.2, 0.16, 0.42), Vector3(0, 8.6, 0.1), tas.lightened(0.05))
-	d.box(Vector3(15.2, 0.12, 0.5), Vector3(0, 8.95, 0.14), tugla.darkened(0.15))
-	for k in 62:
-		d.cyl(0.105, 0.62, Vector3(-7.45 + k * 0.244, 9.06, 0.06), Color("94523c").lerp(Color("6e4234"), r.randf()), Vector3(74, 0, 0), 8)
+	Cephe.kilise(d, r, 15.0, 9.0, 2.5, 3.2)
 	# caddeden yan yüzler: tuğla kuşaklar sürer
 	for sz: float in [-1.0, 1.0]:
 		d.at(Vector3(-HALF - 6.0, 0, z + sz * 7.5), 0.0 if sz > 0.0 else PI)
 		for y: float in [1.35, 2.75, 4.15, 5.55, 6.95]:
-			for k in 4:
-				d.box(Vector3(11.9, 0.05, 0.05), Vector3(0, y + k * 0.085, 0.01), tugla.darkened(r.randf() * 0.18))
-		d.box(Vector3(12.2, 0.2, 0.4), Vector3(0, 8.6, 0.1), tas)
-		d.box(Vector3(12.2, 0.12, 0.5), Vector3(0, 8.95, 0.14), tugla.darkened(0.15))
-	# kasnak ve kubbe
+			Cephe.kusak(d, r, -5.95, 5.95, y, 4)
+		d.box(Vector3(12.2, 0.2, 0.4), Vector3(0, 8.6, 0.1), Cephe.TAS)
+		d.box(Vector3(12.2, 0.12, 0.5), Vector3(0, 8.95, 0.14), Cephe.TUGLA.darkened(0.15))
 	d.at(Vector3(-(HALF + 6.0), 9.0, z))
-	d.cyl(3.05, 0.3, Vector3(0, 0.15, 0), tas, Vector3.ZERO, 32)
-	d.cyl(2.85, 2.2, Vector3(0, 1.3, 0), tas.darkened(0.08), Vector3.ZERO, 32)
-	for k in 12:
-		var a := TAU * k / 12.0
-		var b := Vector3(sin(a), 0, cos(a))
-		var ya := rad_to_deg(a)
-		d.box(Vector3(0.5, 1.25, 0.06), b * 2.84 + Vector3(0, 1.3, 0), Color("16120f"), Vector3(0, ya, 0))
-		d.cyl(0.25, 0.06, b * 2.84 + Vector3(0, 1.92, 0), Color("16120f"), Vector3(90, ya, 0), 16)
-		var c2 := Vector3(sin(a + TAU / 24.0), 0, cos(a + TAU / 24.0))
-		d.cyl(0.13, 2.1, c2 * 2.9 + Vector3(0, 1.3, 0), tas.lightened(0.05), Vector3.ZERO, 10)
-		for m in 7:
-			var t := PI * (m + 0.5) / 7.0
-			var yan := Vector3(cos(a), 0, -sin(a))
-			d.box(Vector3(0.16, 0.14, 0.14), b * 2.88 + yan * cos(t) * 0.36 + Vector3(0, 1.95 + sin(t) * 0.36, 0), tugla.darkened(r.randf() * 0.15), Vector3(0, ya, 0))
-	d.cyl(3.12, 0.16, Vector3(0, 2.45, 0), tas.lightened(0.05), Vector3.ZERO, 32)
-	d.ball(3.0, Vector3(0, 2.45, 0), Color("6d7278"), Vector3(1.0, 0.72, 1.0), 32)
-	for k in 16:
-		var a := TAU * k / 16.0
-		for m in 9:
-			var t0 := PI * 0.5 * m / 9.0
-			var t1 := PI * 0.5 * (m + 1) / 9.0
-			var p0 := Vector3(sin(a) * cos(t0) * 3.02, 2.45 + sin(t0) * 2.18, cos(a) * cos(t0) * 3.02)
-			var p1 := Vector3(sin(a) * cos(t1) * 3.02, 2.45 + sin(t1) * 2.18, cos(a) * cos(t1) * 3.02)
-			var yat := Vector2(p1.x - p0.x, p1.z - p0.z).length()
-			d.box(Vector3(0.07, p0.distance_to(p1) + 0.03, 0.05), (p0 + p1) * 0.5, Color("595e64"), Vector3(-rad_to_deg(atan2(yat, p1.y - p0.y)), rad_to_deg(a), 0))
-	d.cyl(0.16, 0.3, Vector3(0, 4.7, 0), Color("6d7278"), Vector3.ZERO, 12)
-	d.box(Vector3(0.09, 1.0, 0.09), Vector3(0, 5.3, 0), Color("8a7440"))
-	d.box(Vector3(0.09, 0.09, 0.56), Vector3(0, 5.45, 0), Color("8a7440"))
+	Cephe.kubbe(d, r, 3.0)
 	d.at(Vector3.ZERO)
 	d.build(self)
 

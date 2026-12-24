@@ -12,6 +12,9 @@ extends Node3D
 ##     Ayasofya'nın kubbesi.
 ##   · Yan sokaklar molozla kapalı (görünmez sınır); caddenin sonunda yeniçeri sırası.
 
+const Cephe := preload("res://scripts/level/cephe.gd")
+const MUTFAK := preload("res://scripts/level/mutfak.gd")
+const KUMAS := preload("res://scripts/world/ist/kumas.gd")
 const STREET := 4.5            # caddenin yarı genişliği (evlerin cephesi x ±4.5)
 const Z0 := -4.4
 const Z1 := -86.0
@@ -55,6 +58,8 @@ func _ready() -> void:
 	_palace()
 	_street_clutter()
 	_end_line()
+	_leke_bitir()
+	_d.at(Vector3.ZERO)
 	_d.build(self)
 	if not v2:
 		_skyline()
@@ -180,15 +185,14 @@ func _house(center: Vector3, side: float, length: float, h: float, state: String
 			for k in 3:
 				var x := -length * 0.5 + (k + 0.5) * length / 3.0
 				if rng.randf() < 0.6:
-					_d.box(Vector3(0.7, 1.4, 0.03), Vector3(x, 5.2, 0.05), soot, Vector3(0, 0, rng.randf_range(-6, 6)))
+					_is(face, side, "is_dil", Vector3(x, 5.5, 0.045), Vector2(1.1, 1.7), rng.randf_range(-6, 6))
 		"burnt":
 			_d.house_face(length, h, true, soot.lightened(0.1))
-			# Üst kenar kömürleşmiş, dam yok: duvar dişleri ve içeride köz
-			_d.box(Vector3(length + 0.04, 1.6, 0.08), Vector3(0, h - 0.8, 0.03), soot)
-			_d.box(Vector3(length - 0.4, 0.3, depth - 0.4), Vector3(0, h + 0.05, -depth * 0.5), Color("2a2220"))
-			for k in 5:
-				var x := -length * 0.5 + rng.randf() * length
-				_d.box(Vector3(0.22, rng.randf_range(0.4, 1.4), 0.5), Vector3(x, h + 0.5, -0.25), soot.lightened(0.05))
+			# Üst kenar kömürleşmiş, dam yok: kırık duvar dişleri (ASCI 44: üstü baştan başa siyah kutuydu)
+			_is(face, side, "is_ust", Vector3(0, h - 1.0, 0.05), Vector2(length, 2.0))
+			_d.box(Vector3(length - 0.4, 0.06, depth - 0.4), Vector3(0, h + 0.01, -depth * 0.5), Color("2a2220"))
+			Cephe.dis(_d, rng, -length * 0.5, length * 0.5, h, 1.3, 0.42, plaster.lerp(Color("a89a86"), 0.6), soot, -0.22)
+			Cephe.dis(_d, rng, -length * 0.5, length * 0.5, h, 0.9, 0.4, plaster.lerp(Color("a89a86"), 0.6), soot, -depth + 0.22)
 			# Kömürleşmiş kirişler, göğe uzanan
 			for k in 4:
 				var x := -length * 0.4 + k * length * 0.27
@@ -202,23 +206,25 @@ func _house(center: Vector3, side: float, length: float, h: float, state: String
 				fires.append(sm)
 		"collapsed":
 			# Duvar dişleri ve caddeye taşan moloz
-			for k in 5:
-				var x := -length * 0.5 + (k + 0.5) * length / 5.0
-				var th := rng.randf_range(0.5, 3.0)
-				_d.box(Vector3(length / 5.0 - 0.1, th, 0.5), Vector3(x, hh + th * 0.5, -0.25), plaster.darkened(0.1))
-			for k in 9:
-				_d.box(Vector3(rng.randf_range(0.4, 1.0), rng.randf_range(0.25, 0.6), rng.randf_range(0.4, 1.0)),
-					Vector3(rng.randf_range(-length * 0.45, length * 0.45), rng.randf_range(0.1, 0.5), rng.randf_range(0.2, 1.4)),
-					Color("cdbd9e").darkened(rng.randf_range(0.0, 0.35)), Vector3(rng.randf_range(-25, 25), rng.randf_range(0, 90), rng.randf_range(-25, 25)))
+			Cephe.subasman(_d, rng, -length * 0.5 + 0.05, length * 0.5 - 0.05, 0.5)
+			Cephe.dis(_d, rng, -length * 0.5, length * 0.5, hh, 2.6, 0.5, plaster.lerp(Color("a89a86"), 0.55), soot, -0.25)
+			# caddeye taşan moloz: devrilmiş taşlar dibe doğru yayılır (eskiden dokuz iri düz kutu)
+			var fr := Transform3D(Basis(Vector3.UP, -side * PI * 0.5), face)
+			for k in 60:
+				var u := rng.randf()
+				var b := rng.randf_range(0.18, 0.5) * (1.0 - u * 0.35)
+				_tas.append(fr * Transform3D(Basis.from_euler(Vector3(rng.randf() * 0.8, rng.randf() * TAU, rng.randf() * 0.8)) * Basis.from_scale(Vector3(b, b * 0.72, b * 0.9)),
+					Vector3(rng.randf_range(-length * 0.48, length * 0.48), (1.0 - u) * 0.75 * rng.randf_range(0.4, 1.0), 0.1 + u * 1.5)))
 			_d.box(Vector3(0.18, 0.18, 3.2), Vector3(rng.randf_range(-1.0, 1.0), 0.8, 0.8), Color("3a2a20"), Vector3(35, rng.randf_range(-30, 30), 0))
 			_d.solid(Vector3(length - 0.6, 0.6, 1.0), Vector3(0, 0.3, 0.6))
-	# Duman izi: pencerelerden yukarı uzanan kurum dilleri, saçak altında kararma
+	# Duman izi: pencerelerden yukarı uzanan kurum dilleri, saçak altında kararma (yumuşak leke; eskiden siyah levhalar)
 	if state != "collapsed":
 		for k in 4:
 			if rng.randf() < (0.8 if state == "burnt" else 0.45):
 				var x := -length * 0.5 + (k + 0.5) * length / 4.0
-				_d.box(Vector3(rng.randf_range(0.6, 1.1), rng.randf_range(1.6, 2.6), 0.03), Vector3(x, h - 1.4, 0.06), soot, Vector3(0, 0, rng.randf_range(-8, 8)))
-		_d.box(Vector3(length + 0.04, 0.7, 0.05), Vector3(0, h - 0.35, 0.07), soot.lightened(0.08))
+				_is(face, side, "is_dil", Vector3(x, h - 1.4, 0.055), Vector2(rng.randf_range(1.1, 1.9), rng.randf_range(2.0, 3.0)), rng.randf_range(-8, 8))
+		if state == "sooted":
+			_is(face, side, "is_ust", Vector3(0, h - 0.6, 0.05), Vector2(length, 1.2))
 	# Kırık kapı: kanat yerde, eşikte
 	if state != "collapsed":
 		var dx := rng.randf_range(-length * 0.25, length * 0.25)
@@ -227,8 +233,31 @@ func _house(center: Vector3, side: float, length: float, h: float, state: String
 	# Askerlerin diktiği sancak (evi alan asker işaret koyar)
 	if state != "collapsed" and rng.randf() < 0.45:
 		var x := rng.randf_range(-length * 0.3, length * 0.3)
-		_d.cyl(0.035, 2.2, Vector3(x, 4.8, 0.7), Color("4a3420"), Vector3(55, 0, 0), 5)
-		_d.box(Vector3(0.9, 0.7, 0.03), Vector3(x + 0.45, 5.35, 1.5), Color("b3262d") if rng.randf() < 0.6 else Color("2e6a3a"), Vector3(55, 0, 0))
+		_d.cyl(0.035, 2.2, Vector3(x, 4.8, 0.7), Color("4a3420"), Vector3(55, 0, 0), 8)
+		var ucu := Transform3D(Basis(Vector3.UP, -side * PI * 0.5), face) * Vector3(x, 5.4, 1.56)
+		KUMAS.bayrak(self, ucu, Vector3.BACK, 1.1, 0.75, Color("a8302a") if rng.randf() < 0.6 else Color("3a6240"), [], 8, "Sancak", 0.22, false, true)
+
+
+var _tas: Array = []          # devrilmiş taşlar (tek çoklu ağ)
+var _is_xf := {}              # kurum lekeleri: tür → dönüşümler
+
+
+## Cephe yüzüne kurum lekesi (yerel: x cadde boyunca, y yukarı, z dışarı)
+func _is(face: Vector3, side: float, tur: String, p: Vector3, boy: Vector2, egim := 0.0) -> void:
+	if not _is_xf.has(tur):
+		_is_xf[tur] = []
+	var kok := Transform3D(Basis(Vector3.UP, -side * PI * 0.5), face)
+	var n := maxi(1, roundi(boy.x / (boy.y * 1.15))) if tur == "is_ust" else 1      # üst kenar isi yatay uzamasın: dikişsiz parçalar
+	for k in n:
+		(_is_xf[tur] as Array).append(kok * Transform3D(Basis(Vector3(0, 0, 1), deg_to_rad(egim)) * Basis.from_scale(Vector3(boy.x / n, boy.y, 1.0)), p + Vector3((k + 0.5) * boy.x / n - boy.x * 0.5, 0, 0)))
+
+
+func _leke_bitir() -> void:
+	for tur: String in _is_xf:
+		Cephe.is_lekeleri(self, tur, _is_xf[tur], 0.9 if tur != "is_yer" else 0.8)
+	_is_xf.clear()
+	MUTFAK.coklu(self, "esya_tas", _tas, {"doygunluk": 0.35, "ton": Color(0.86, 0.78, 0.68)})
+	_tas.clear()
 
 
 ## Kilise (sol): tuğla-taş bantlı gövde, pencereli kasnak ve kurşun kubbe; kapısı ardına kadar açık, içi karanlık.
@@ -237,22 +266,22 @@ func _church() -> void:
 	var body := Props.solid(self, Vector3(10.0, 8.0, 12.0), c + Vector3(0, 4.0, 0), Color.WHITE)
 	Props.set_pattern(body, Color("fff0e6"), "brick")
 	body.set_meta("facade", true)
-	Props.set_pattern(Props.cyl(self, 2.8, 2.4, c + Vector3(0, 9.2, 0), Color("d8a488"), Vector3.ZERO, 12), Color("fff0e6"), "brick")
-	for k in 8:
-		var a := TAU * k / 8.0
-		Props.box(self, Vector3(0.4, 1.0, 0.1), c + Vector3(sin(a) * 2.82, 9.3, cos(a) * 2.82), Color("2a2a30"), Vector3(0, rad_to_deg(a), 0))
-	Props.ball(self, 2.9, c + Vector3(0, 10.4, 0), Color("7a8594"), Vector3(1, 0.7, 1), 14)
 	# Kubbede sancak (kilise ele geçirildi)
-	Props.cyl(self, 0.05, 3.0, c + Vector3(0, 13.4, 0), Color("4a3420"), Vector3.ZERO, 5)
-	Props.box(self, Vector3(1.4, 0.9, 0.03), c + Vector3(0.7, 14.4, 0), Color("b3262d"))
-	# Cephe (caddeye bakan, x = -4.5): kemerli açık kapı, üstünde üç pencere, mermer söve
+	Props.cyl(self, 0.05, 3.0, c + Vector3(0, 13.4, 0), Color("4a3420"), Vector3.ZERO, 8)
+	KUMAS.bayrak(self, c + Vector3(0, 14.85, 0), Vector3.BACK, 1.7, 1.05, Color("b3262d"), [], 8, "Sancak", 0.22)
+	# Cephe (caddeye bakan, x = -4.5): Petrion'daki mahalle kilisesinin işçiliği; kapısı açık, içi karanlık
 	var fx := CHURCH.x + 0.02
-	Props.box(self, Vector3(0.06, 3.4, 2.2), Vector3(fx, 1.7, CHURCH.z), Color("0c0a08"))
-	Props.cyl(self, 1.1, 0.06, Vector3(fx, 3.4, CHURCH.z), Color("0c0a08"), Vector3(0, 0, 90), 12)
+	var kr := RandomNumberGenerator.new()
+	kr.seed = 3101
+	_d.at(Vector3(CHURCH.x, 0, CHURCH.z), PI * 0.5)
+	Cephe.kilise(_d, kr, 12.0, 8.0, 2.2, 3.2)
 	for sz: float in [-1.0, 1.0]:
-		Props.box(self, Vector3(0.25, 3.6, 0.3), Vector3(fx + 0.1, 1.8, CHURCH.z + sz * 1.25), Color("ece2d0"))
-	for k in 3:
-		Props.box(self, Vector3(0.06, 1.2, 0.6), Vector3(fx, 5.6, CHURCH.z - 2.4 + k * 2.4), Color("2a2a30"))
+		_d.at(c + Vector3(0, 0, sz * 6.0), 0.0 if sz > 0.0 else PI)
+		for y: float in [1.35, 2.75, 4.15, 5.55]:
+			Cephe.kusak(_d, kr, -4.95, 4.95, y, 4)
+		_d.box(Vector3(10.2, 0.2, 0.4), Vector3(0, 7.6, 0.1), Cephe.TAS)
+	_d.at(c + Vector3(0, 8.0, 0))
+	Cephe.kubbe(_d, kr, 2.8, false)
 	# Kapı kanatları sökülmüş, basamakta
 	Props.solid(self, Vector3(1.6, 0.3, 4.0), Vector3(fx + 0.8, 0.15, CHURCH.z), Color("b0a48c"))      # basamak: üstüne çıkılır
 	Props.make_solid(Props.box(self, Vector3(0.1, 2.2, 1.1), Vector3(fx + 1.6, 0.35, CHURCH.z + 1.9), Color("5a3a22"), Vector3(0, 20, 78)))      # sökülmüş kanat: üstüne basılır
@@ -272,19 +301,31 @@ func _palace() -> void:
 	Props.set_pattern(body, Color("fff0e6"), "brick")
 	body.set_meta("facade", true)
 	var fx := PALACE.x - 0.02
-	# Mermer bantlar ve kemerli pencereler (üç kat)
-	for y: float in [3.2, 6.6, 10.2]:
-		Props.box(self, Vector3(0.12, 0.35, 15.2), Vector3(fx, y, PALACE.z), Color("ece2d0"))
+	# Mermer silmeler, tuğla kuşaklar ve kemerli pencereler (üç kat); pencerelerden kurum (ASCI 44: siyah levha pencerelerdi)
+	var sr := RandomNumberGenerator.new()
+	sr.seed = 3102
+	var yuz := Vector3(PALACE.x, 0, PALACE.z)
+	_d.at(yuz, -PI * 0.5)
+	Cephe.subasman(_d, sr, -7.45, 7.45, 0.62)
+	Cephe.koseler(_d, sr, 7.5, 0.62, 9.6)
+	for y: float in [3.2, 6.6, 9.7]:
+		_d.box(Vector3(15.2, 0.2, 0.22), Vector3(0, y, 0.04), Color("d8cdb8"))
+		_d.box(Vector3(15.2, 0.09, 0.32), Vector3(0, y + 0.14, 0.06), Color("e2d8c4"))
+		for k in 58:
+			_d.box(Vector3(0.14, 0.12, 0.13), Vector3(-7.4 + k * 0.26, y - 0.17, 0.04), Cephe.TUGLA.darkened(sr.randf() * 0.2), Vector3(0, 45, 0))
 	for row in 2:
 		for k in 5:
-			var z := PALACE.z - 6.0 + k * 3.0
-			var y := 4.9 + row * 3.4
-			Props.box(self, Vector3(0.08, 1.8, 1.0), Vector3(fx, y, z), Color("1c1614"))
-			Props.cyl(self, 0.5, 0.08, Vector3(fx, y + 0.9, z), Color("1c1614"), Vector3(0, 0, 90), 10)
-			if (row + k) % 2 == 0:
-				Props.box(self, Vector3(0.05, 1.3, 0.12), Vector3(fx - 0.02, y + 1.9, z), Color("141010"))     # kurum
-	# Yanmış dam: kömür kenar, kirişler; tepesinden duman
-	Props.box(self, Vector3(9.2, 1.44, 15.2), Vector3(c.x, 10.32, c.z), Color("221c18"))
+			var x := -6.0 + k * 3.0
+			var y := 4.0 + row * 3.4
+			Cephe.kemerli(_d, sr, x, y, 1.0, 1.4, Cephe.TAS, false)
+			_is(yuz, 1.0, "is_dil", Vector3(x, y + 2.6, 0.06), Vector2(1.7, 2.2 if (row + k) % 2 == 0 else 1.3), sr.randf_range(-5, 5))
+	# Yanmış dam: kırık duvar dişleri, kararmış üst kenar, kömür kirişler; tepesinden duman
+	_is(yuz, 1.0, "is_ust", Vector3(0, 9.9, 0.05), Vector2(15.0, 2.2))
+	Cephe.dis(_d, sr, -7.5, 7.5, 11.0, 1.1, 0.5, Color("a08a74"), Color("221c18"), -0.25)
+	for sz: float in [-1.0, 1.0]:
+		_d.at(Vector3(c.x, 0, c.z + sz * 7.5), 0.0 if sz > 0.0 else PI)
+		Cephe.dis(_d, sr, -4.5, 4.5, 11.0, 1.0, 0.5, Color("a08a74"), Color("221c18"), -0.25)
+	Props.box(self, Vector3(8.6, 0.06, 14.6), Vector3(c.x, 11.01, c.z), Color("2a2220"))
 	for k in 5:
 		Props.box(self, Vector3(8.0, 0.2, 0.2), Vector3(c.x, 11.4, c.z - 6.0 + k * 3.0), Color("141010"), Vector3(rng.randf_range(-12, 12), 0, rng.randf_range(-10, 10)))
 	fires.append(Vfx.smolder(self, c + Vector3(0, 11.2, 0), 2.0))
@@ -294,11 +335,10 @@ func _palace() -> void:
 		if k == 2:
 			# Devrik sütunun çarpışması görünen gövdesinin kendisi (eskiden z boyunca düz kutuydu, sütun ise x'e yakın
 			# yatıyor: sütunun yanında görünmez engel, üstünde boşluk)
-			Props.make_solid(Props.cyl(self, 0.26, 3.4, Vector3(PALACE.x - 1.8, 0.28, z + 0.6), Color("d8d0c0"), Vector3(0, 30, 90), 10))
-			Props.cyl(self, 0.28, 0.5, Vector3(PALACE.x - 1.6, 0.25, z), Color("d8d0c0"), Vector3.ZERO, 10)
+			Props.make_solid(Props.cyl(self, 0.26, 3.4, Vector3(PALACE.x - 1.8, 0.28, z + 0.6), Color("d8d0c0"), Vector3(0, 30, 90), 24))
+			Cephe.sutun(self, Vector3(PALACE.x - 1.6, 0, z), 0.25, 0.8, true)
 		else:
-			Props.cyl(self, 0.26, 3.8, Vector3(PALACE.x - 1.6, 1.9, z), Color("d8d0c0"), Vector3.ZERO, 10)
-			Props.box(self, Vector3(0.7, 0.3, 0.7), Vector3(PALACE.x - 1.6, 3.9, z), Color("ece2d0"))
+			Cephe.sutun(self, Vector3(PALACE.x - 1.6, 0, z), 0.25, 4.05)
 			var col2 := Props.solid(self, Vector3(0.55, 3.8, 0.55), Vector3(PALACE.x - 1.6, 1.9, z), Color.WHITE)
 			col2.get_child(0).visible = false
 	Props.box(self, Vector3(2.2, 0.35, 12.4), Vector3(PALACE.x - 1.1, 4.2, PALACE.z - 0.1), Color("cdbd9e"))
@@ -326,7 +366,9 @@ func _street_clutter() -> void:
 	# Yerde is lekeleri (yanan eşyanın izi)
 	for k in 14:
 		_d.at(Vector3(rng.randf_range(-3.8, 3.8), 0, rng.randf_range(Z1 + 4.0, Z0 - 3.0)), rng.randf() * TAU)
-		_d.cyl(rng.randf_range(0.6, 1.4), 0.015, Vector3(0, 0.02, 0), Color("2a2420"), Vector3.ZERO, 10)
+		if not _is_xf.has("is_yer"):
+			_is_xf["is_yer"] = []
+		(_is_xf["is_yer"] as Array).append(Cephe.yer_xf(_d._frame.origin + Vector3(0, 0.035 + k * 0.0008, 0), rng.randf_range(1.6, 3.4), k * 1.3, 0.8))
 	# Molozların üstünde tüten ateşler (caddenin kenarı)
 	for p: Vector3 in [Vector3(-3.6, 0, -16.0), Vector3(3.7, 0, -31.0), Vector3(-3.5, 0, -55.0), Vector3(3.4, 0, -76.0),
 			Vector3(3.6, 0, -11.0), Vector3(-3.7, 0, -27.0), Vector3(3.5, 0, -48.0), Vector3(-3.6, 0, -70.0)]:

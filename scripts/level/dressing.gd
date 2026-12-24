@@ -14,10 +14,12 @@ extends RefCounted
 
 const CHUNK := 24.0
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const CEPHE := preload("res://scripts/level/cephe.gd")
 var chunk := CHUNK         # uzak manzarada (sur uzantısı, ordugâh ateşleri) büyük parçalar: az çizim çağrısı
 
 var rng := RandomNumberGenerator.new()
 var _frame := Transform3D.IDENTITY
+var _cati := {}      # hücre → [[dönüşüm, boyut, renk]…]: kiremit çatılar
 var _chunks := {}          # "x|z|glow" -> {v, n, c}
 var _shapes: Array = []    # [Transform3D, Vector3 boyut]
 var _yalaklar: Array = []  # ASCI 44: hayvan yalakları (Mutfak.yalak)
@@ -146,6 +148,14 @@ func ball(r: float, pos: Vector3, color: Color, scl := Vector3.ONE, seg := 8) ->
 
 
 func prism(size: Vector3, pos: Vector3, color: Color, rot := Vector3.ZERO) -> void:
+	if rot.x == 0.0 and rot.z == 0.0 and Props.cati_mu(size, color):
+		if not _sessiz:
+			var xf := _frame * _xf(pos, Vector3.ONE, rot)
+			var hk := Vector2i(floori(xf.origin.x / 24.0), floori(xf.origin.z / 24.0))
+			if not _cati.has(hk):
+				_cati[hk] = []
+			_cati[hk].append([xf, size, color])
+		return
 	_add("prism", _xf(pos, size, rot), color)
 
 
@@ -193,6 +203,30 @@ func build(parent: Node3D) -> Node3D:
 			cs.shape = bs
 			cs.transform = s[0]
 			body.add_child(cs)
+	for hk: Vector2i in _cati:      # kiremit çatılar: hücre başına tek ağ
+		var cv := PackedVector3Array()
+		var cn := PackedVector3Array()
+		var cu := PackedVector2Array()
+		var cc := PackedColorArray()
+		for o: Array in _cati[hk]:
+			var d := Props.cati_dizi(o[1], Props.cati_renk(o[2]))
+			var xf: Transform3D = o[0]
+			cv.append_array(xf * (d[0] as PackedVector3Array))
+			cn.append_array(Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO) * (d[1] as PackedVector3Array))
+			cu.append_array(d[2])
+			cc.append_array(d[3])
+		var ca := []
+		ca.resize(Mesh.ARRAY_MAX)
+		ca[Mesh.ARRAY_VERTEX] = cv
+		ca[Mesh.ARRAY_NORMAL] = cn
+		ca[Mesh.ARRAY_TEX_UV] = cu
+		ca[Mesh.ARRAY_COLOR] = cc
+		var cm := ArrayMesh.new()
+		cm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ca)
+		var ci := MeshInstance3D.new()
+		ci.mesh = cm
+		ci.material_override = Props.cati_mat()
+		root.add_child(ci)
 	for y: Transform3D in _yalaklar:
 		Mutfak.yalak(root, y, not kagni)
 	for kk: Vector2i in _kalas:
@@ -1076,7 +1110,15 @@ func horse(p: Vector3, color: Color) -> void:
 ## Ev cephesi (yerel: duvar yüzeyi z=0, kök cephe ortasının dibi): üst kat kepenkli pencereler, kat kirişi,
 ## isteğe bağlı kemerli kapı ve basamak, zemin katta parmaklıklı küçük pencere.
 func house_face(width: float, h: float, door: bool, shutter := Color("3a6a5a"), floor_h := 3.0, up := 0.0) -> void:
+	# ASCI 44: pencere ve kapı düz levhaydı; ortak cephe takımı (cephe.gd). Dizilimin rastgelesi (rng) eskisiyle aynı sırada çekilir
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([snappedf(width, 0.01), snappedf(h, 0.01), _frame.origin.snapped(Vector3.ONE * 0.01)])
+	var agac := Color("5e422a").lerp(Color("6e5236"), r.randf())
+	var kepenk := shutter.lerp(Color("6a5a46"), 0.35)
 	box(Vector3(width + up * 2.0, 0.16, 0.14 + up), Vector3(0, floor_h, 0.07 + up * 0.5), Color("4a3020"))
+	if up > 0.1:
+		for k in int(width / 0.55):
+			box(Vector3(0.12, 0.14, up + 0.12), Vector3(-width * 0.5 + 0.28 + k * 0.55, floor_h - 0.14, up * 0.5), agac.darkened(r.randf() * 0.2))
 	var n := maxi(1, int(width / 1.7))
 	var floors := maxi(1, int((h - floor_h) / 2.6))
 	for f in floors:
@@ -1085,26 +1127,20 @@ func house_face(width: float, h: float, door: bool, shutter := Color("3a6a5a"), 
 			break
 		for k in n:
 			var x := -width / 2.0 + (k + 0.5) * width / n
-			box(Vector3(0.62, 0.95, 0.05), Vector3(x, y, 0.01 + up), Color("1e1a18"))
-			box(Vector3(0.8, 0.07, 0.14), Vector3(x, y - 0.52, 0.06 + up), Color("d8d0bc"))
-			if rng.randf() < 0.55:
-				for sd in [-1, 1]:
-					box(Vector3(0.32, 0.95, 0.04), Vector3(x + sd * 0.5, y, 0.12 + up), shutter, Vector3(0, sd * 55, 0))
-			else:
-				for sd in [-1, 1]:
-					box(Vector3(0.3, 0.95, 0.04), Vector3(x + sd * 0.16, y, 0.03 + up), shutter)
+			CEPHE.pencere(self, r, x, y, 0.62, 0.95, agac, kepenk, r.randf_range(12.0, 60.0) if rng.randf() < 0.55 else 0.0, CEPHE.TAS, up)
 			if rng.randf() < 0.3:
 				pot_plant(Vector3(x + 0.2, y - 0.49, 0.1 + up))
 	if door:
 		var dx := rng.randf_range(-width * 0.25, width * 0.25)
-		box(Vector3(1.0, 1.9, 0.06), Vector3(dx, 0.95, 0.02), Color("5a3a22"))
-		cyl(0.5, 0.06, Vector3(dx, 1.9, 0.02), Color("5a3a22"), Vector3(90, 0, 0), 10)
-		box(Vector3(1.3, 0.14, 0.5), Vector3(dx, 0.07, 0.25), Color("b0a48c"))
+		CEPHE.kapi(self, r, dx, 1.0, 1.9, Color("5a3a22"))
+		CEPHE.subasman(self, r, -width * 0.5 + 0.05, width * 0.5 - 0.05, 0.46, CEPHE.TAS, Vector2(dx - 0.78, dx + 0.78))
 		var wx := dx + (1.4 if dx < 0.0 else -1.4)
 		if absf(wx) < width / 2.0 - 0.4:
-			box(Vector3(0.5, 0.55, 0.05), Vector3(wx, 1.9, 0.02), Color("1e1a18"))
+			box(Vector3(0.5, 0.55, 0.05), Vector3(wx, 1.9, 0.004), Color("1e1a18"))
+			box(Vector3(0.7, 0.1, 0.12), Vector3(wx, 2.22, 0.04), CEPHE.TAS)
+			box(Vector3(0.7, 0.08, 0.14), Vector3(wx, 1.59, 0.05), CEPHE.TAS.lightened(0.05))
 			for k in 3:
-				cyl(0.015, 0.55, Vector3(wx - 0.15 + k * 0.15, 1.9, 0.05), Color("3a3a3a"), Vector3.ZERO, 4)
+				cyl(0.012, 0.55, Vector3(wx - 0.15 + k * 0.15, 1.9, 0.05), Color("3a3532"), Vector3.ZERO, 6)
 
 
 ## Yüksek, boş duvarın üst kısmına süs (yerel: duvar yüzeyi z=0).

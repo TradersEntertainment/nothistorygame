@@ -15,6 +15,7 @@ extends Node3D
 ##   (39O.1: sayaca +40 sn); geç kalınan sokağın adamı gelir ama ip vermez (39O.2: yalnız anar).
 ##   --autotest[=late|petrion_ok|petrion_bad]   (varsayılan: 31O.1; petrion_ok: 39O.1, petrion_bad: 39O.2)
 
+const CEPHE := preload("res://scripts/level/cephe.gd")
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 const HOUSE_TIME := 180.0
 const PETRION_ROPE := 40.0
@@ -446,7 +447,23 @@ func _build_burnt_house() -> void:
 		var hh: float = seg[3] - seg[2]
 		Props.set_pattern(Props.solid(_stage, Vector3(0.25, hh, seg[1] - seg[0]), Vector3(fx, seg[2] + hh * 0.5, zz), Color.WHITE), c.darkened(0.25), "plaster")
 	# Kömür lekeleri ve yanık üst kenar
-	Props.box(_stage, Vector3(w + 0.3, 0.4, d + 0.3), Vector3(HX0 + w * 0.5, top, zc), soot)
+	# ASCI 44: üstü baştan başa kara levhaydı (çatısız denen odanın tavanı gibi duruyordu): kırık duvar dişleri, yumuşak kurum
+	var yr := RandomNumberGenerator.new()
+	yr.seed = 3103
+	var yd := Dressing.new(3103)
+	for yz: Array in [[Vector3(HX0, 0, zc), -PI * 0.5, d], [Vector3(HX1, 0, zc), PI * 0.5, d], [Vector3(HX0 + w * 0.5, 0, HZ0), PI, w], [Vector3(HX0 + w * 0.5, 0, HZ1), 0.0, w]]:
+		yd.at(yz[0], yz[1])
+		CEPHE.dis(yd, yr, -float(yz[2]) * 0.5, float(yz[2]) * 0.5, top, 0.8, 0.26, Color("93836e"), soot, -0.13)
+	yd.at(Vector3(HX0, 0, zc), -PI * 0.5)
+	CEPHE.subasman(yd, yr, -d * 0.5 + 0.05, d * 0.5 - 0.05, 0.5, CEPHE.TAS, Vector2(-0.8, 0.8))
+	CEPHE.kapi(yd, yr, 0.0, 1.4, 2.2, soot, true)
+	yd.at(Vector3.ZERO)
+	yd.build(_stage)
+	var cb := Basis(Vector3.UP, -PI * 0.5)
+	CEPHE.is_lekeleri(_stage, "is_ust", range(4).map(func(k: int) -> Transform3D:
+		return Transform3D(cb * Basis.from_scale(Vector3(d * 0.25, 1.8, 1)), Vector3(HX0 - 0.03, top - 0.9, HZ0 + (k + 0.5) * d * 0.25))), 0.9)
+	CEPHE.is_lekeleri(_stage, "is_dil", [Transform3D(cb * Basis.from_scale(Vector3(2.4, 2.6, 1)), Vector3(HX0 - 0.035, 3.7, zc)),
+		Transform3D(cb * Basis.from_scale(Vector3(1.9, 1.5, 1)), Vector3(HX0 - 0.04, ROOM_Y + 2.4, WINDOW.z))], 0.9)
 	for k in 4:
 		Props.box(_stage, Vector3(w, 0.22, 0.22), Vector3(HX0 + w * 0.5, top - 0.3, HZ0 + 1.5 + k * 2.0), Color("181412"), Vector3(randf_range(-10, 10), 0, randf_range(-14, 14)))
 	_embers.append(Vfx.smolder(_stage, Vector3(HX0 + w * 0.6, ROOM_Y + 0.4, zc - 1.0), 1.4))

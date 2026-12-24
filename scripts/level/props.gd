@@ -701,7 +701,130 @@ static func ball(parent: Node3D, radius: float, pos: Vector3, color: Color, scal
 	return mi
 
 
+## KİREMİT ÇATI (ASCI 44): beşik çatılar düz turuncu üçgendi. Kiremit renkli büyük prizma: eğim yüzlerinde aşağı inen oluklu
+## kiremit dokusu, mahya sırası, saçakta tek tek kiremit uçları, tuğla dokulu kalkan. Biçim ve ölçü PrismMesh ile aynı. DESEN0=1: eskisi
+const KIREMIT_M := 1.11
+static var _cati_mat: StandardMaterial3D = null
+
+
+static func cati_mu(size: Vector3, c: Color) -> bool:
+	return not _desen_eski and size.x >= 2.4 and size.z >= 2.4 and size.y >= 0.8 and size.y <= 6.0 and c.h > 0.004 and c.h < 0.062 \
+		and c.s > 0.4 and c.s < 0.76 and c.v > 0.4 and c.v < 0.86 and c.a >= 1.0
+
+
+## Dokunun ortalamasına göre köşe rengi (malzemenin 1,5 çarpanıyla birlikte)
+static func cati_renk(c: Color) -> Color:
+	return Color(clampf(c.r / 0.552 / 1.5, 0.0, 1.0), clampf(c.g / 0.275 / 1.5, 0.0, 1.0), clampf(c.b / 0.167 / 1.5, 0.0, 1.0))
+
+
+static func cati_mat() -> StandardMaterial3D:
+	if _cati_mat == null:
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = _pattern_tex("tiles")
+		m.albedo_color = Color(1.5, 1.5, 1.5)
+		m.vertex_color_use_as_albedo = true
+		m.vertex_color_is_srgb = true
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+		m.roughness = 0.85
+		m.metallic_specular = 0.2
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_cati_mat = m
+	return _cati_mat
+
+
+## [köşe, normal, uv, renk] dizileri; renk: köşe rengi (cati_renk'ten geçmiş)
+static func cati_dizi(size: Vector3, renk: Color) -> Array:
+	var V := PackedVector3Array()
+	var N := PackedVector3Array()
+	var U := PackedVector2Array()
+	var C := PackedColorArray()
+	var uc := func(a: Vector3, b: Vector3, c: Vector3, n: Vector3, ua: Vector2, ub: Vector2, uc2: Vector2, k: float) -> void:
+		var ters := (b - a).cross(c - a).dot(n) > 0.0      # Godot: saat yönü ön yüz
+		V.append(a); V.append(c if ters else b); V.append(b if ters else c)
+		U.append(ua); U.append(uc2 if ters else ub); U.append(ub if ters else uc2)
+		var kc := Color(renk.r * k, renk.g * k, renk.b * k)
+		for _i in 3:
+			N.append(n)
+			C.append(kc)
+	var hx := size.x * 0.5
+	var hy := size.y * 0.5
+	var hz := size.z * 0.5
+	var L := Vector2(hx, size.y).length()
+	for sx: float in [-1.0, 1.0]:
+		var n := Vector3(sx * size.y, hx, 0).normalized()
+		var asagi := Vector3(sx * hx, -size.y, 0).normalized()
+		var r0 := Vector3(0, hy, -hz)
+		var r1 := Vector3(0, hy, hz)
+		var e0 := Vector3(sx * hx, -hy, -hz)
+		var e1 := Vector3(sx * hx, -hy, hz)
+		var u1 := size.z / KIREMIT_M
+		var v1 := L / KIREMIT_M
+		uc.call(r0, r1, e1, n, Vector2(0, 0), Vector2(u1, 0), Vector2(u1, v1), 1.0)
+		uc.call(r0, e1, e0, n, Vector2(0, 0), Vector2(u1, v1), Vector2(0, v1), 1.0)
+		# saçakta kiremit uçları: dokunun sütunlarıyla aynı aralık
+		var ar := KIREMIT_M / 8.0
+		for k in int(size.z / ar):
+			var o := Vector3(sx * hx, -hy, -hz + (k + 0.5) * ar) - asagi * 0.1
+			var son := o + asagi * 0.17
+			var ton := 0.82 + 0.3 * fposmod(k * 0.618 + (0.4 if sx > 0.0 else 0.0), 1.0)
+			for m in 4:
+				var a0 := PI * m / 4.0
+				var a1 := PI * (m + 1) / 4.0
+				var d0 := Vector3(0, 0, -cos(a0)) + n * sin(a0)
+				var d1 := Vector3(0, 0, -cos(a1)) + n * sin(a1)
+				var q := (d0 + d1).normalized()
+				var t := Vector2(0.06, 0.12)
+				uc.call(o + d0 * 0.064, o + d1 * 0.064, son + d1 * 0.064, q, t, t, t, ton)
+				uc.call(o + d0 * 0.064, son + d1 * 0.064, son + d0 * 0.064, q, t, t, t, ton)
+				uc.call(son, son + d0 * 0.064, son + d1 * 0.064, asagi, t, t, t, 0.42)
+	for sz: float in [-1.0, 1.0]:
+		var g := Vector2(2.1, 2.1)
+		var a := Vector3(-hx, -hy, sz * hz)
+		var b := Vector3(hx, -hy, sz * hz)
+		var c := Vector3(0, hy, sz * hz)
+		uc.call(a, b, c, Vector3(0, 0, sz), Vector2(a.x, -a.y) * g, Vector2(b.x, -b.y) * g, Vector2(c.x, -c.y) * g, 0.8)
+	# mahya: üst üste binen yarım kiremitler
+	var mn := maxi(2, int(size.z / 0.34))
+	for k in mn:
+		var z0 := -hz + size.z * k / mn - 0.03
+		var z1 := -hz + size.z * (k + 1) / mn
+		var ton := 0.85 + 0.25 * fposmod(k * 0.618, 1.0)
+		for m in 5:
+			var a0 := PI * m / 5.0
+			var a1 := PI * (m + 1) / 5.0
+			var d0 := Vector3(-cos(a0), sin(a0), 0)
+			var d1 := Vector3(-cos(a1), sin(a1), 0)
+			var q := (d0 + d1).normalized()
+			var o := Vector3(0, hy - 0.03, 0)
+			var t := Vector2(0.06, 0.12)
+			uc.call(o + d0 * 0.12 + Vector3(0, 0, z0), o + d1 * 0.12 + Vector3(0, 0, z0), o + d1 * 0.095 + Vector3(0, 0, z1), q, t, t, t, ton)
+			uc.call(o + d0 * 0.12 + Vector3(0, 0, z0), o + d1 * 0.095 + Vector3(0, 0, z1), o + d0 * 0.095 + Vector3(0, 0, z1), q, t, t, t, ton)
+	var kt := Vector2(0.06, 0.12)
+	uc.call(Vector3(-hx, -hy, -hz), Vector3(hx, -hy, -hz), Vector3(hx, -hy, hz), Vector3.DOWN, kt, kt, kt, 0.35)
+	uc.call(Vector3(-hx, -hy, -hz), Vector3(hx, -hy, hz), Vector3(-hx, -hy, hz), Vector3.DOWN, kt, kt, kt, 0.35)
+	return [V, N, U, C]
+
+
+static func cati_ag(size: Vector3, renk: Color) -> ArrayMesh:
+	var d := cati_dizi(size, cati_renk(renk))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = d[0]
+	arr[Mesh.ARRAY_NORMAL] = d[1]
+	arr[Mesh.ARRAY_TEX_UV] = d[2]
+	arr[Mesh.ARRAY_COLOR] = d[3]
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return am
+
+
 static func prism(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rot_deg := Vector3.ZERO) -> MeshInstance3D:
+	if cati_mu(size, color):
+		var cm := _shared("cati%s|%s" % [size, color.to_html()], func(): return cati_ag(size, color))
+		var ci := _place(parent, cm, pos, color, rot_deg)
+		ci.material_override = cati_mat()
+		return ci
 	var m := _shared("p%s" % size, func():
 		var pm := PrismMesh.new()
 		pm.size = size

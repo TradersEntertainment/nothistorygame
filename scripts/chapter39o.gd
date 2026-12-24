@@ -280,8 +280,8 @@ func _plant_flag(idx: int, col: Color) -> void:
 	Props.cyl(f, 0.03, 1.4, Vector3(-side * 0.3, 0, 0), Color("6a4a2c"), Vector3(0, 0, side * 60.0), 5)
 	# TUR-12: ince çift yüzlü kumaş, direğin ucunda; köşe gölgelendiricisiyle dalgalanır (eski: dönen 3 cm'lik kutu).
 	# Kapı duvarına dönmesin diye kurulduğu yöne (sokağa) uçar
-	preload("res://scripts/world/ist/kumas.gd").bayrak(f, Vector3(-side * 0.86, 0.33, 0.0), Vector3.BACK, 0.7, 0.5, col, [], 6,
-		"Sancak", 0.0, false, true)
+	preload("res://scripts/world/ist/kumas.gd").bayrak(f, Vector3(-side * 0.86, 0.33, 0.0), Vector3.BACK, 1.05, 0.62, col, [], 8,
+		"Sancak", 0.24, false, true)
 
 
 func _send_looter() -> void:
