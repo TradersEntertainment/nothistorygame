@@ -594,15 +594,47 @@ func cart(p: Vector3) -> void:
 
 func well(p: Vector3) -> void:
 	var s := _pick(STONE)
-	cyl(0.9, 0.8, p + Vector3(0, 0.4, 0), s, Vector3.ZERO, 12)
-	cyl(0.72, 0.02, p + Vector3(0, 0.81, 0), Color("2a3a44"), Vector3.ZERO, 12)
-	cyl(0.95, 0.1, p + Vector3(0, 0.82, 0), s.lightened(0.1), Vector3.ZERO, 12)
-	for sx in [-0.8, 0.8]:
-		box(Vector3(0.12, 1.8, 0.12), p + Vector3(sx, 1.6, 0), Color("6b4a2e"))
-	cyl(0.08, 1.7, p + Vector3(0, 2.2, 0), Color("5a3a22"), Vector3(0, 0, 90), 6)
-	prism(Vector3(2.0, 0.7, 1.2), p + Vector3(0, 2.85, 0), Color("a8483a"))
-	cyl(0.14, 0.22, p + Vector3(0.2, 1.3, 0), Color("6b4a2e"), Vector3.ZERO, 8)
-	box(Vector3(0.01, 0.9, 0.01), p + Vector3(0.2, 1.85, 0), Color("3a3a3a"))
+	# ASCI 44: düz silindir bilezik yerine şaşırtmalı üç sıra kesme taş, aşınmış bilezik, çıkrık, ip ve kova.
+	# Kendi rastgelesi: çağıranın dizilimi değişmesin
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(p.snapped(Vector3.ONE * 0.01))
+	cyl(0.7, 0.02, p + Vector3(0, 0.5, 0), Color("0f171c"), Vector3.ZERO, 24)
+	cyl(0.86, 0.78, p + Vector3(0, 0.39, 0), s.darkened(0.45), Vector3.ZERO, 24)
+	for kat in 3:
+		for k in 13:
+			var a := TAU * (k + 0.5 * (kat % 2)) / 13.0
+			var h := 0.245
+			box(Vector3(0.405, h - 0.015 - r.randf() * 0.02, 0.14 + r.randf() * 0.05), p + Vector3(sin(a) * 0.84, 0.125 + kat * 0.25, cos(a) * 0.84),
+				s.darkened(r.randf() * 0.2 + (0.1 if kat == 0 else 0.0)), Vector3(0, rad_to_deg(a), 0))
+	for k in 11:
+		var a := TAU * k / 11.0
+		box(Vector3(0.49 + r.randf() * 0.03, 0.13, 0.27), p + Vector3(sin(a) * 0.82, 0.81, cos(a) * 0.82), s.lightened(0.06 + r.randf() * 0.08), Vector3(0, rad_to_deg(a), 0))
+	for sx: float in [-0.8, 0.8]:
+		box(Vector3(0.13, 1.75, 0.13), p + Vector3(sx, 1.72, 0), Color("6b4a2e").darkened(r.randf() * 0.12))
+		for sz: float in [-1.0, 1.0]:
+			box(Vector3(0.07, 0.62, 0.07), p + Vector3(sx, 2.42, sz * 0.24), Color("5e4128"), Vector3(sz * 42.0, 0, 0))
+	# çıkrık: tambur, sarılı ip, çevirme kolu
+	cyl(0.045, 1.9, p + Vector3(0.05, 1.95, 0), Color("4a3220"), Vector3(0, 0, 90), 12)
+	cyl(0.1, 0.9, p + Vector3(0, 1.95, 0), Color("6e4e30"), Vector3(0, 0, 90), 14)
+	for k in 9:
+		cyl(0.116, 0.034, p + Vector3(0.02 + k * 0.034, 1.95, 0), Color("a08a62").darkened(0.12 * (k % 2)), Vector3(0, 0, 90), 14)
+	box(Vector3(0.05, 0.36, 0.05), p + Vector3(1.0, 1.8, 0.0), Color("4a3220"))
+	cyl(0.025, 0.24, p + Vector3(1.12, 1.64, 0), Color("6b4a2e"), Vector3(0, 0, 90), 10)
+	cyl(0.012, 0.74, p + Vector3(0.18, 1.56, 0.11), Color("a08a62"), Vector3.ZERO, 8)
+	# kova: ip ucunda, bilezik üstünde
+	cyl(0.15, 0.26, p + Vector3(0.18, 1.0, 0.11), Color("6b4a2e"), Vector3.ZERO, 16, 1.12)
+	cyl(0.146, 0.012, p + Vector3(0.18, 1.12, 0.11), Color("2a3a42"), Vector3.ZERO, 16)
+	for y: float in [0.92, 1.07]:
+		cyl(0.162, 0.022, p + Vector3(0.18, y, 0.11), Color("3a3532"), Vector3.ZERO, 16)
+	for sx: float in [-1.0, 1.0]:
+		cyl(0.007, 0.2, p + Vector3(0.18 + sx * 0.075, 1.19, 0.11), Color("3a3532"), Vector3(0, 0, sx * 48.0), 6)
+	# çatı: iki eğimli yüz, kiremit sıraları
+	box(Vector3(1.95, 0.1, 0.1), p + Vector3(0, 2.6, 0), Color("5e4128"))
+	for sz: float in [-1.0, 1.0]:
+		box(Vector3(2.05, 0.04, 0.8), p + Vector3(0, 2.76, sz * 0.33), Color("5e4128"), Vector3(sz * 34.0, 0, 0))
+		for k in 13:
+			cyl(0.085, 0.84, p + Vector3(-0.98 + k * 0.163, 2.81, sz * 0.34), Color("a0523a").lerp(Color("7a4434"), r.randf()), Vector3(sz * 34.0 + 90.0, 0, 0), 8)
+	cyl(0.09, 2.1, p + Vector3(0, 3.03, 0), Color("8e4a36"), Vector3(0, 0, 90), 10)
 	solid(Vector3(1.9, 1.0, 1.9), p + Vector3(0, 0.5, 0))
 
 
