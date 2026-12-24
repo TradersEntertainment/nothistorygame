@@ -231,9 +231,20 @@ static func _outline_mat() -> StandardMaterial3D:
 const PAINTED := ["cobble", "flagstone", "ashlar", "ashlar_far", "tiles", "plaster", "marble", "brick", "rubble", "tekfur"]
 
 
-static func _pattern_tex(kind: String) -> ImageTexture:
+## ASCI 44: desenler 256 px'lik, açılışta piksel piksel çizilen kaba resimlerdi (tuğlası oyuncak tuğla, ~0,5 sn). Artık aynı ölçek ve
+## ortalama renkte, yükseklikten gölgelenmiş 1024 px pişmiş dokular (arac/desen_pisir.py). DESEN0=1 ya da dosya yoksa eskisi çizilir.
+const DESEN_YOL := "res://assets/textures/desen/%s.png"
+static var _desen_eski := OS.has_environment("DESEN0")
+
+
+static func _pattern_tex(kind: String) -> Texture2D:
 	if _noise_cache.has(kind):
 		return _noise_cache[kind]
+	if not _desen_eski and ResourceLoader.exists(DESEN_YOL % kind):
+		var pt := load(DESEN_YOL % kind) as Texture2D
+		if pt:
+			_noise_cache[kind] = pt
+			return pt
 	if kind == "ashlar_far":
 		# Uzaktan bakılan surlar: aynı taş-tuğla dizisi, zıtlığı yarıya inmiş (çizgili kumaş gibi okunmasın)
 		var src := _pattern_tex("ashlar").get_image()
