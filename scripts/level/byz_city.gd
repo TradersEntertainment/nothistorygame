@@ -724,7 +724,7 @@ func _build_kenar() -> void:
 		var L := minf(rng.randf_range(0.75, 1.35), z1 - z)
 		var w := rng.randf_range(0.38, 0.52)
 		var top := rng.randf_range(0.05, 0.11)
-		var col := Color("a89c86").darkened(rng.randf_range(-0.06, 0.14))
+		var col := Color("827766").darkened(rng.randf_range(-0.06, 0.16))      # döşemeden ak duruyordu (yeni kesilmiş kaldırım taşı)
 		var cx := BOLME_X + 0.14 - w * 0.5 + rng.randf_range(-0.04, 0.04)
 		_bordur_tas(st, Vector3(cx, 0.0, z + L * 0.5), Vector3(w, top, L - rng.randf_range(0.04, 0.09)), rng.randf_range(-0.035, 0.035), col)
 		z += L

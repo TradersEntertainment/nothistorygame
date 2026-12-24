@@ -295,6 +295,12 @@ static func agac(tur: String, lod: int) -> ArrayMesh:
 	if _cache.has(key):
 		return _cache[key]
 	var d: Dictionary = TUR[tur]
+	# ASCI 44: yakın ve mahalle ağaçları yaprak kümeli (agac_kume.gd); köşeli öbekler yalnız uzakta (lod 2)
+	var Kume := load("res://scripts/level/agac_kume.gd")
+	if lod < 2 and tur != "kutuk" and Kume.acik():
+		var ka: ArrayMesh = Kume.ag(tur, float(d["boy"])) if tur in ["servi", "cali"] else Kume.kit_ag(tur, d, lod)
+		_cache[key] = ka
+		return ka
 	var m := Ag.new()
 	var seed := (tur.hash() & 0xffff) + 13
 	var bicim: String = d["bicim"]
@@ -679,7 +685,7 @@ static func agac_boy(tur: String, lod: int, boy: float) -> ArrayMesh:
 	arr[Mesh.ARRAY_VERTEX] = vs
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	am.surface_set_material(0, mat())
+	am.surface_set_material(0, src.surface_get_material(0))
 	am.set_meta("bitki_kit", tur)
 	_cache[key] = am
 	return am
@@ -701,10 +707,11 @@ static func ornek(host: Node3D, tur: String, pos: Vector3, boy: float, lod := 0,
 		ym.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * boy / tb), pos)
 		host.add_child(ym)
 		return ym
-	var mi := host.get_node_or_null("BitkiToplu") as MeshInstance3D
+	var ad := "BitkiToplu" if lod < 2 else "BitkiToplu2"      # yaprak kümeli ve köşeli ağın malzemesi ayrı
+	var mi := host.get_node_or_null(ad) as MeshInstance3D
 	if mi == null:
 		mi = MeshInstance3D.new()
-		mi.name = "BitkiToplu"
+		mi.name = ad
 		mi.set_meta("dekor", true)
 		mi.set_meta("bitki_konum", [])
 		host.add_child(mi)
@@ -715,7 +722,7 @@ static func ornek(host: Node3D, tur: String, pos: Vector3, boy: float, lod := 0,
 		st.append_from(mi.mesh, 0, Transform3D.IDENTITY)
 	st.append_from(src, 0, Transform3D(Basis(Vector3.UP, yaw), pos))
 	var am := st.commit()
-	am.surface_set_material(0, mat())
+	am.surface_set_material(0, src.surface_get_material(0))
 	am.set_meta("bitki_kit", tur_ad(tur))
 	mi.mesh = am
 	(mi.get_meta("bitki_konum") as Array).append([pos, tur_ad(tur)])

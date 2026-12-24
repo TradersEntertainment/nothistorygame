@@ -593,7 +593,7 @@ var _kayit = null                 # Array: _avlular sırasında eklenen öğeler
 
 func _avlular() -> void:
 	var imza := IstSokak.onbellek_imza(["res://scripts/world/ist/mahalle_doku.gd", "res://scripts/world/ist/bitki.gd",
-		"res://scripts/world/ist/evler.gd", sk.ob_imza, _yh6])
+		"res://scripts/level/bitki_kit.gd", "res://scripts/level/agac_kume.gd", "res://scripts/world/ist/evler.gd", sk.ob_imza, _yh6])
 	var ob = IstSokak.onbellek_oku("avlu", imza) if sk.ob_imza != "" else null
 	if ob is Dictionary and ob.has("mi"):
 		for r: Array in ob["mi"]:
@@ -605,6 +605,7 @@ func _avlular() -> void:
 			match String(r[3]):
 				"duvar": mi.material_override = _duvar_mat()
 				"tarh": mi.material_override = _tarh_mat()
+				"servi": mi.material_override = IstBitki.tree_mesh("servi", 1).surface_get_material(0)
 				_: mi.material_override = IstBitki.tree_mesh("incir", 1).surface_get_material(0)
 			mi.position = r[0]
 			mi.visibility_range_end = r[1]
@@ -638,6 +639,8 @@ func _avlular() -> void:
 			mk = "duvar"
 		elif mi.material_override == _tarh_mat():
 			mk = "tarh"
+		elif mi.material_override == IstBitki.tree_mesh("servi", 1).surface_get_material(0):
+			mk = "servi"
 		mis.append([mi.position, mi.visibility_range_end, mi.cast_shadow, mk, mi.mesh.surface_get_arrays(0)])
 	LoadingScreen.nabiz("avlu_yaz_once")
 	IstSokak.onbellek_yaz("avlu", imza, {"mi": mis, "duvar": _duvar_cells, "oge": kayit,
@@ -772,22 +775,24 @@ func _avlular_hesapla() -> void:
 		LoadingScreen.nabiz("doku")
 		for tur: String in agac[ak]:
 			for x: Transform3D in agac[ak][tur]:
-				var k2 := Vector2i(floori(x.origin.x / DUVAR_HUCRE), floori(x.origin.z / DUVAR_HUCRE))
+				# servi iğne yapraklı: ayrı malzeme, ayrı ağ
+				var k2 := Vector3i(floori(x.origin.x / DUVAR_HUCRE), floori(x.origin.z / DUVAR_HUCRE), 1 if tur == "servi" else 0)
 				if not ag2.has(k2):
 					ag2[k2] = []
 				ag2[k2].append([tur, x])
-	for k2: Vector2i in ag2:
+	for k3: Vector3i in ag2:
+		var k2 := Vector2i(k3.x, k3.y)
 		LoadingScreen.nabiz("doku")
 		if not _duvar_cells.has(k2):
 			_duvar_cells[k2] = {"boxes": [], "body": null}
-		for e: Array in ag2[k2]:
+		for e: Array in ag2[k3]:
 			var x: Transform3D = e[1]
 			(_duvar_cells[k2]["boxes"] as Array).append([Transform3D(Basis.IDENTITY, x.origin + Vector3(0, 1.1, 0)), Vector3(0.45, 2.2, 0.45)])
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var cen := Vector3((k2.x + 0.5) * DUVAR_HUCRE, 0, (k2.y + 0.5) * DUVAR_HUCRE)
 		var mat: Material = null
-		for e: Array in ag2[k2]:
+		for e: Array in ag2[k3]:
 			var m: Mesh = IstBitki.tree_mesh(String(e[0]), 1)
 			if m == null:
 				continue

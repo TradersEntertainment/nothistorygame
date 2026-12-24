@@ -449,12 +449,8 @@ static func _cati(host: Node3D, p: Dictionary, lod: int) -> void:
 					_block(host, Vector3(0.3, 1.0, D * 0.6), Vector3(sd * (L * 0.5 - 0.25), H + 0.68, D * 0.2 + over * 0.5), p["ust"], "plaster", lod)
 				if lod == 0:
 					# asma çardağı
-					for sx in [-1, 1]:
-						Props.box(host, Vector3(0.1, 2.2, 0.1), Vector3(sx * L * 0.3, H + 1.28, -D * 0.1), p["ahsap"])
-					Props.box(host, Vector3(L * 0.66, 0.08, 2.4), Vector3(0, H + 2.4, -D * 0.1), p["ahsap"])
-					# TUR-7 (KUTU YASAĞI): asma yaprağı düz yeşil KUTU levha değil ("havada kare yeşillik"): kirişlere
-					# oturan yassı, kabarık yaprak öbeği (tek ağ: çizim sayısı aynı), solgun zeytin
-					Props.ball(host, 0.5, Vector3(0, H + 2.56, -D * 0.1), Color("434f33"), Vector3(L * 0.64, 0.42, 2.5), 8)
+					# ASCI 44: iki direk üstünde tek yeşil tepsi damda mantar gibi duruyordu; dikmeli, çıtalı, tek tek yapraklı asma
+					load("res://scripts/level/agac_kume.gd").asma_cardagi(host, Vector3(0, H + 0.18, -D * 0.1), Vector2(L * 0.62, 2.5), 2.1, p["ahsap"], int(p["tohum"]) % 97)
 			elif lod == 0 and String(p.get("ek", "")) != "dam":
 				# düz damda saman/odun ya da küp
 				Props.box(host, Vector3(1.2, 0.5, 0.9), Vector3(-L * 0.2, H + 0.43, -D * 0.15), Color("8a7a50"))
@@ -714,7 +710,7 @@ static var _ob_dokundu := false
 static func _ob_yol(v: int, tip: String, lod: int) -> String:
 	if _ob_imza == "":
 		_ob_imza = IstSokak.onbellek_imza(["res://scripts/world/ist/evler.gd", "res://scripts/world/ist/cati.gd", "res://scripts/level/props.gd",
-			"res://scripts/world/world1453.gd", "res://scripts/level/dressing.gd", Props.outlines] + IstEvModel.imza_parcalari())     # G29 (DÜZELTME 3)
+			"res://scripts/world/world1453.gd", "res://scripts/level/dressing.gd", "res://scripts/level/agac_kume.gd", Props.outlines] + IstEvModel.imza_parcalari())     # G29 (DÜZELTME 3)
 	return IstSokak.ONBELLEK_DIR + "ev/%s%s_%d_%s_%d.res" % [_ob_imza, "v2" if IstSehir.v2 else "", v, tip, lod]
 
 

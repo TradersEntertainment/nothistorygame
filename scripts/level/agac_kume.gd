@@ -165,6 +165,153 @@ class Ag:
 		return am
 
 
+## Asma çardağı: dört ince dikme, iki kiriş, aralıklı ızgara çıtaları, üstünde tek tek yapraklar (yer yer seyrek, kenardan sarkan
+## filizler) ve dikmelerden birine sarılan gövde. p: çardağın orta tabanı, boy: (x, z), h: ızgaranın yüksekliği. Doku yok:
+## köşe renkli çift yüzlü ağ, birleştirilen evlere ve setlere girer. Eskisi tek düz yeşil tepsiydi ("damda mantar").
+static func asma_cardagi(parent: Node3D, p: Vector3, boy: Vector2, h: float, ahsap: Color, tohum := 0, yaprak := 170, dikme := true) -> MeshInstance3D:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 911 + tohum
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var uc := func(a: Vector3, b: Vector3, c: Vector3, n: Vector3, renk: Color, cift: bool) -> void:
+		if (c - a).cross(b - a).dot(n) < 0.0:
+			var q := b
+			b = c
+			c = q
+		for k in (2 if cift else 1):
+			st.set_color(renk if k == 0 else renk.darkened(0.25))
+			st.set_normal(n if k == 0 else -n)
+			for v: Vector3 in ([a, b, c] if k == 0 else [a, c, b]):
+				st.add_vertex(p + v)
+	var cubuk := func(a: Vector3, b: Vector3, r: float, renk: Color, seg: int) -> void:
+		var y := (b - a).normalized()
+		var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.UP).normalized()
+		var z := x.cross(y)
+		for i in seg:
+			var d0 := x * cos(TAU * i / seg) + z * sin(TAU * i / seg)
+			var d1 := x * cos(TAU * (i + 1) / seg) + z * sin(TAU * (i + 1) / seg)
+			var n := (d0 + d1).normalized()
+			uc.call(a + d0 * r, a + d1 * r, b + d1 * r * 0.9, n, renk, false)
+			uc.call(a + d0 * r, b + d1 * r * 0.9, b + d0 * r * 0.9, n, renk, false)
+	var hx := boy.x * 0.5
+	var hz := boy.y * 0.5
+	if dikme:
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				cubuk.call(Vector3(sx * (hx - 0.2), 0, sz * (hz - 0.15)), Vector3(sx * (hx - 0.24), h, sz * (hz - 0.18)), 0.05, ahsap, 6)
+	for sz: float in [-1.0, 1.0]:
+		cubuk.call(Vector3(-hx, h, sz * (hz - 0.18)), Vector3(hx, h + 0.02, sz * (hz - 0.18)), 0.045, ahsap.darkened(0.08), 6)
+	var cn := maxi(4, int(boy.x / 0.45))
+	for i in cn:
+		var x := lerpf(-hx + 0.12, hx - 0.12, float(i) / (cn - 1)) + rn.randf_range(-0.05, 0.05)
+		cubuk.call(Vector3(x, h + 0.07, -hz), Vector3(x + rn.randf_range(-0.06, 0.06), h + 0.07, hz), 0.022, ahsap.lightened(0.06), 4)
+	# gövde: dikmeye sarılıp ızgaraya çıkar, üstte iki kola ayrılır
+	var gd := Color("5a4836")
+	var on := Vector3(-hx + 0.26, 0, -hz + 0.2)
+	for i in 6:
+		var a0 := on + Vector3(cos(i * 1.4) * 0.07, h * i / 6.0, sin(i * 1.4) * 0.07)
+		var a1 := on + Vector3(cos((i + 1) * 1.4) * 0.07, h * (i + 1) / 6.0, sin((i + 1) * 1.4) * 0.07)
+		cubuk.call(a0, a1, 0.032 - i * 0.002, gd, 5)
+	cubuk.call(on + Vector3(0, h, 0), Vector3(hx * 0.7, h + 0.12, hz * 0.2), 0.02, gd, 4)
+	cubuk.call(on + Vector3(0, h, 0), Vector3(hx * 0.1, h + 0.12, hz * 0.8), 0.018, gd, 4)
+	var bosluk := Vector2(rn.randf_range(-0.5, 0.6) * hx, rn.randf_range(-0.4, 0.5) * hz)
+	var renkler := [Color("4c5f2c"), Color("5f7434"), Color("76863e"), Color("3f5228"), Color("8a8c48")]
+	var i := 0
+	var dene := 0
+	while i < yaprak and dene < yaprak * 3:
+		dene += 1
+		var q := Vector3(rn.randf_range(-hx - 0.1, hx + 0.1), h + 0.1 + rn.randf() * 0.16, rn.randf_range(-hz - 0.1, hz + 0.1))
+		var sark := i % 7 == 0
+		if sark:       # kenardan sarkan filiz
+			var yanda := rn.randf() < boy.x / (boy.x + boy.y)
+			q = Vector3(rn.randf_range(-hx, hx) if yanda else (hx + 0.04) * (1.0 if rn.randf() < 0.5 else -1.0), h + 0.05 - rn.randf() * 0.42,
+				(hz + 0.04) * (1.0 if rn.randf() < 0.5 else -1.0) if yanda else rn.randf_range(-hz, hz))
+		elif Vector2((q.x - bosluk.x) / (hx * 0.5), (q.z - bosluk.y) / (hz * 0.55)).length() < 1.0 and rn.randf() < 0.75:
+			continue
+		i += 1
+		var n := Vector3(rn.randf_range(-0.6, 0.6), 1.0, rn.randf_range(-0.6, 0.6)).normalized()
+		if sark:
+			n = Vector3(q.x / hx, 0.5, q.z / hz).normalized()
+		var u := n.cross(Vector3.RIGHT.rotated(Vector3.UP, rn.randf() * TAU)).normalized()
+		var w := n.cross(u)
+		var b := rn.randf_range(0.13, 0.21)
+		var renk: Color = (renkler[rn.randi() % renkler.size()] as Color).lightened(rn.randf() * 0.08)
+		# beş köşeli asma yaprağı: ortası çukur, uçları kalkık
+		var kv: Array = []
+		for k in 5:
+			var an := TAU * k / 5.0
+			kv.append(q + (u * cos(an) + w * sin(an)) * b * (1.0 if k > 0 else 1.25) + n * 0.03)
+		for k in 5:
+			uc.call(q, kv[k], kv[(k + 1) % 5], n, renk.darkened(0.06 * (k % 3)), true)
+	var mi := MeshInstance3D.new()
+	mi.name = "AsmaCardagi"
+	mi.mesh = st.commit()
+	mi.material_override = (load("res://scripts/level/dressing.gd") as GDScript)._material()
+	parent.add_child(mi)
+	return mi
+
+
+## Bitki kitinin (bitki_kit.gd TUR) yayvan/oval/şemsiye türleri yaprak kümesiyle: gövde, taç zarfı ve renk TUR'dan gelir (yerleşim,
+## çarpışma ve boy aynı kalır). lod 0 yakın bahçe ağacı, lod 1 mahalle ağacı (~300 üçgen; hücre ağında binlercesi birleşir).
+## Şehrin meyve ağaçları köşeli, düz renkli toplardı.
+static func kit_ag(tur: String, d: Dictionary, lod: int) -> ArrayMesh:
+	var k := "kit|%s|%d" % [tur, lod]
+	if _ag.has(k):
+		return _ag[k]
+	var g := Ag.new()
+	var rn := RandomNumberGenerator.new()
+	rn.seed = (hash(tur) & 0xffff) + 5
+	var gh: float = d["gh"]
+	var gr: float = d["gr"]
+	var tR: float = d["tR"]
+	var tH: float = d["tH"]
+	var yas: float = maxf(float(d["yas"]), 0.5)
+	var ea := rn.randf() * TAU
+	var egik := Vector3(cos(ea), 0, sin(ea)) * float(d["egik"])
+	var tc := Vector3(0, d["tc"], 0) + egik
+	var kb: Color = d["kb"]
+	var y1: Color = d["y1"]
+	var y2: Color = d["y2"]
+	var cio: float = d.get("cio", 0.0)
+	var c1: Color = d.get("ci1", y1)
+	var c2: Color = d.get("ci2", y2)
+	var N := 9 if lod == 0 else 5
+	var kart := 22 if lod == 0 else 12
+	# öbek merkezleri: biri tepede, ötekiler zarfın çevresinde iki sıra
+	var ob: Array = [[tc + Vector3(0, tH * 0.42, 0), tR * 0.5]]
+	for i in N - 1:
+		var a := i * 2.39996 + rn.randf_range(-0.3, 0.3)
+		var ust := i % 3 == 2
+		var uz := tR * (rn.randf_range(0.34, 0.46) if ust else rn.randf_range(0.52, 0.66))
+		ob.append([tc + Vector3(cos(a) * uz, tH * (rn.randf_range(0.2, 0.42) if ust else rn.randf_range(-0.42, 0.08)), sin(a) * uz),
+			tR * rn.randf_range(0.38, 0.5) * (1.0 if lod == 0 else 1.16)])
+	var kok := maxi(1, int(d["kok"])) if lod == 0 else 1
+	var tep := Vector3(0, gh, 0) + egik * (gh / maxf(float(d["tc"]), 0.1))
+	for j in kok:
+		var ay := Vector3.ZERO if kok == 1 else Vector3(cos(j * TAU / kok + ea), 0, sin(j * TAU / kok + ea)) * maxf(0.2, gr * 1.6)
+		g.dal(ay * 0.6 + Vector3(0, -0.3, 0), tep + ay, gr * (1.25 if kok == 1 else 0.85), gr * 0.7, kb, 7 if lod == 0 else 5)
+	for i in ob.size():
+		var m: Vector3 = ob[i][0]
+		var r: float = ob[i][1]
+		if lod == 0 or i % 2 == 1:
+			g.dal(tep - Vector3(0, gh * 0.1, 0), m, gr * 0.45, gr * 0.16, kb, 4)
+		var cicek := cio > 0.0 and fposmod(i * 0.618 + 0.21, 1.0) < cio
+		var koyu := (c1.lerp(y1, 0.35) if cicek else y1).darkened(0.42)
+		g.cekirdek(m, Vector3(r * 0.74, r * 0.74 * yas, r * 0.74), koyu, 0.5, 6 if lod == 0 else 5, 4 if lod == 0 else 3)
+		for q in kart:
+			var y := 1.0 - 2.0 * (q + 0.5) / kart
+			var a: float = q * 2.39996 + i * 1.3 + rn.randf_range(-0.25, 0.25)
+			var dd := Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
+			var yatik := (dd + Vector3(rn.randf_range(-0.75, 0.75), rn.randf_range(-0.55, 0.55), rn.randf_range(-0.75, 0.75))).normalized()
+			var yan := yatik.cross(Vector3.UP if absf(yatik.y) < 0.92 else Vector3.RIGHT).normalized().rotated(yatik, rn.randf() * TAU)
+			var ck := cicek and rn.randf() > float(d.get("yy", 0.0))
+			var al := (c1 if ck else y1).darkened(0.3)
+			var us := (c2 if ck else y2.lerp(y1, rn.randf() * 0.35)).darkened(0.06)
+			g.kart(m + dd * Vector3(r, r * yas, r) * 0.8, dd, yan, yatik.cross(yan), r * (rn.randf_range(0.5, 0.64) if lod == 0 else rn.randf_range(0.62, 0.78)), al, us, tc, 0.9)
+	_ag[k] = g.bitir(mat())
+	return _ag[k]
+
+
 ## tur: "cinar" | "servi" | "cam" | "cali"; boy: metre (taban y = 0)
 static func ag(tur: String, boy: float) -> ArrayMesh:
 	var k := "%s|%.1f" % [tur, boy]

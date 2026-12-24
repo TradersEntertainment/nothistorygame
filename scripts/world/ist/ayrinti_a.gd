@@ -584,14 +584,10 @@ static func build_asma_cardagi(h: Node3D) -> void:
 		for sz in [-1.4, 1.4]:
 			L.cb(h, 0.07, 2.4, sx, 0, sz, L.WOOD_D, 6)
 			L.col_box(h, Vector3(0.16, 2.4, 0.16), Vector3(sx, 1.2, sz))
-	for sx in [-1.4, 1.4]:
-		L.b(h, Vector3(0.1, 0.1, 3.0), Vector3(sx, 2.45, 0), L.WOOD)
-	for i in 7:
-		L.b(h, Vector3(3.0, 0.06, 0.07), Vector3(0, 2.52, -1.35 + i * 0.45), L.WOOD_D)
+	# ASCI 44: kirişler, çıtalar ve tek tek yapraklar (yeşil yassı toplardı)
+	load("res://scripts/level/agac_kume.gd").asma_cardagi(h, Vector3.ZERO, Vector2(3.1, 3.1), 2.42, L.WOOD, 3, 210 if L.lod == 0 else 90, false)
 	var rnd := RandomNumberGenerator.new()
 	rnd.seed = 3
-	for i in 7:
-		L.s(h, 0.3, Vector3(rnd.randf_range(-1.3, 1.3), 2.6 + rnd.randf() * 0.1, rnd.randf_range(-1.3, 1.3)), L.GREEN if i % 2 == 0 else L.GREEN_D, Vector3(1.2, 0.35, 1.2), 6)
 	for i in 5:
 		var gx := rnd.randf_range(-1.1, 1.1)
 		var gz := rnd.randf_range(-1.1, 1.1)
