@@ -115,16 +115,16 @@ static func _model_sec(side: String, hat: String, arm: String, i := 0) -> String
 	if side == "B":
 		match arm:
 			"bow":
-				return "biz_okcu"
+				return ["biz_okcu", "biz_okcu2"][posmod(i, 2)]
 			"spear_shield":
-				return "biz_muhafiz"
+				return ["biz_muhafiz", "biz_muhafiz2"][posmod(i, 2)]
 			_:
-				return "biz_muhafiz" if posmod(i, 3) == 2 else "biz_mizrakci"
+				return ["biz_mizrakci", "biz_mizrakci2", "biz_muhafiz2"][posmod(i, 3)]
 	match hat:
 		"bork":
 			return "asker_yeniceri"
 		"turban", "azap":
-			return "azap"
+			return "osm_okcu" if arm == "bow" else "azap"
 		"helmet":
 			return "sipahi"
 	return ""

@@ -863,6 +863,10 @@ func set_prompt(text: String) -> void:
 	_prompt.text = text
 
 
+func prompt_text() -> String:
+	return _prompt.text
+
+
 func show_crosshair(on: bool) -> void:
 	_crosshair.visible = on
 
@@ -1372,6 +1376,13 @@ func _voice_follow(text_key: String) -> void:
 func street_busy() -> bool:
 	return get_tree().paused or cinematic or line_open or is_talking() or _chain_running > 0 or _say_waiting > 0 \
 		or is_choosing() or (_voice != null and _voice.playing)
+
+
+## YAYA-1: replik ya da arka plan konuşması sürüyor (kutu açık, zincirin iki satırı arası, sıradaki replik bekliyor):
+## dolaşan yabancıyla "E · Konuş" istemi ve etkileşimi çıkmaz (Player._update_focus, SideEvents.interact). Kutudaki söz
+## sokak insanının kendi sözüyse (street_bark) engel değil: onunla konuşma eskisi gibi sürer.
+func yabanci_susar() -> bool:
+	return line_open or _chain_running > 0 or _say_waiting > 0 or (is_talking() and last_line_who == null)
 
 
 func _street_line(text_key: String) -> bool:

@@ -32,6 +32,8 @@ var _t := 0.0
 var _sky_mat: ProceduralSkyMaterial
 var _env: Environment
 var _sun: DirectionalLight3D
+var _we: WorldEnvironment        # F2: ışık kiti saat değişince bunu yeniden yazar
+var _disk: Node
 var _cypress_spots: Array[Vector4] = []
 ## Tek harita: hub iki bölgeye bölünür. "walls": sokak, kançılarya, saray, iç sur ve Romanos Kapısı (kara surlarının
 ## gerçek yerinde); "aya": Ayasofya, meydanı ve yolu (Ayasofya'nın gerçek yerinde); "all": eski bileşik sahne ve kendi
@@ -41,6 +43,7 @@ var world: SiegeField
 ## TAŞIMA-10: yeni hub suru (SurHub: yeni surun Romanos kesimi; bölüm 6b, 7b, 10h, 12b). Karar _ready'de sahnedeki bölümden
 ## (SurHub.sahnede: listede ve `--eskisur` istenmemiş); öbür bölümler ve far_hub eski kutu suru kurar.
 const SurHub := preload("res://scripts/world/ist/sur_set_hub.gd")
+const BizansIc := preload("res://scripts/world/ist/bizans_ic_kit.gd")      # F2: Blender'da modellenmiş saray (yoksa eski görünüş)
 var sur_yeni := false
 ## G23: uzak hub eski dünyada yeni kalemli surun içinde (SiegeField.yeni_kalem): kutu iç sur, kuleler, mazgallar ve süslü
 ## kapı kurulmaz (iç suru SiegeField kesintisiz kurar); döşeme iç surun şehir yüzünde biter. İskele ve nöbet yeri kalır.
@@ -62,6 +65,14 @@ const BOLME_X := 18.0
 ## İç grubun yerel dikdörtgeni (saray_kok yereli = bugünkü hub yereli) ve sur parçasınınki (hub yereli)
 const IC_RECT := Rect2(-46.0, -48.0, 46.0 + BOLME_X, 70.0)
 const SUR_RECT := Rect2(BOLME_X, -48.0, 38.0 - BOLME_X, 70.0)
+## YAYA-1: dolaşan halka kapalı tören/konuşma alanları (Dressing "yaya_yok": orada doğmaz, içinden geçmez; süs eşyası aynı).
+## HUZUR_AVLU (iç mahalle yereli): taht, revak, muhafız ve erkân sıraları, heyet, konsey masası; doğu ucu x −12,5 (kuzey-güney
+## sokağı x −12'de, avlunun iki yanı z −24 ve −4'te açık kalır). KAPI_ONU (hub yereli): çıkış kapısının önü (10h heyetin
+## girişi, vedalar). Bölüm kendi alanını `yaya_yok`a ekler (add_child'dan önce; 24'ün alay yolu). Giustiniani'nin yeri
+## listede yok: çevresinde yürüyüş düğümü yok, oraya kimse giremiyor (tests/_cevre/yaya_kontrol alan=giust)
+const HUZUR_AVLU := Rect2(-33.0, -23.5, 20.5, 19.0)
+const KAPI_ONU := Rect2(25.5, -1.0, 10.5, 11.0)
+var yaya_yok: Array = []
 ## Sur yolundaki su fıçısı (6b martı kovalamacasının 5. tüneği; tepesi y 1,27) — nöbet yerinde, kodla sabit kurulur
 const FICI_POS := Vector3(21.5, 0.0, -10.5)
 var bolunmus := false
@@ -240,11 +251,12 @@ func _ready() -> void:
 	# Zindan hücresi (Bölüm 6): yürüyen halk parmaklıkların arasından geçiyordu
 	var cell_rect: Array = [Rect2(CELL_START.x - 3.0, CELL_START.z - 4.0, 7.5, 8.0)] if with_cell else []
 	Dressing.auto(self, {"style": "byz", "seed": 453, "rect": drect, "y_max": 1.0, "walkers": 10, "edge_gap": 2.5, "edge_chance": 0.9,
-		"reserved": cell_rect + [Rect2(-14.5, -40.5, 29.0, 10.3), Rect2(-34.0, -25.0, 10.0, 22.0), Rect2(24.0, -24.0, 12.0, 18.0),
+		"reserved": cell_rect + [Rect2(-14.5, -40.5, 29.0, 10.3), Rect2(-34.0, -25.0, 21.5, 22.0), Rect2(24.0, -24.0, 12.0, 18.0),
 			Rect2(27.0, -1.0, 9.0, 9.0), Rect2(-11.0, -72.0, 16.0, 11.0), Rect2(-10.0, 10.5, 6.0, 7.0), Rect2(-37.0, -110.0, 46.0, 52.0),
 			Rect2(-16.0, -62.0, 18.0, 22.0), Rect2(-29.0, -59.0, 13.0, 14.0),
 			# Ana cadde (Bölüm 24'te ikona alayının yolu, çeşmenin doğusundan kıvrılır): araba, tezgâh konmaz
 			Rect2(-2.6, -25.0, 5.2, 33.0), Rect2(-2.6, -21.5, 8.9, 11.0)],
+		"yaya_yok": [HUZUR_AVLU, KAPI_ONU] + yaya_yok,
 		"people": BYZ_PEOPLE})
 
 
@@ -282,12 +294,13 @@ func _dress_bolunmus() -> void:
 	var ic := Rect2(-44, -45, 44.0 + BOLME_X - 1.0, 73)
 	Dressing.auto(saray_kok, {"style": "byz", "seed": 453, "rect": ic, "y_max": 1.0, "walkers": 10, "edge_gap": 2.5, "edge_chance": 0.9,
 		"kok": true,
-		"reserved": cell_rect + [Rect2(-14.5, -40.5, 29.0, 10.3), Rect2(-34.0, -25.0, 10.0, 22.0),
+		"reserved": cell_rect + [Rect2(-14.5, -40.5, 29.0, 10.3), Rect2(-34.0, -25.0, 21.5, 22.0),
 			Rect2(-10.0, 10.5, 6.0, 7.0),
 			# Ana cadde (Bölüm 24'te ikona alayının yolu, çeşmenin doğusundan kıvrılır): araba, tezgâh konmaz
 			Rect2(-2.6, -25.0, 5.2, 33.0), Rect2(-2.6, -21.5, 8.9, 11.0),
 			# doğu-batı caddesinin ağzı (G21'in iç yolu buraya bağlanır)
 			Rect2(BOLME_X - 6.0, -18.5, 6.0, 8.5)],
+		"yaya_yok": [HUZUR_AVLU] + yaya_yok,
 		"people": BYZ_PEOPLE})
 	var sx1 := (SurHub.HUB_IC_X - 3.5) if sur_yeni else 30.5
 	var sr := Rect2(BOLME_X + 0.5, -45, sx1 - BOLME_X - 0.5, 73)
@@ -295,6 +308,7 @@ func _dress_bolunmus() -> void:
 		"kok": true,
 		"reserved": [Rect2(24.0, -24.0, 12.0, 18.0), Rect2(21.0, -12.0, 13.0, 19.0), Rect2(27.0, -1.0, 9.0, 9.0),
 			Rect2(FICI_POS.x - 4.0, FICI_POS.z - 2.0, 7.0, 13.0), Rect2(BOLME_X, -18.5, 6.0, 8.5)],
+		"yaya_yok": [KAPI_ONU],
 		"people": [BYZ_PEOPLE[5], BYZ_PEOPLE[2], BYZ_PEOPLE[6]]})
 
 
@@ -497,6 +511,7 @@ func _build_hub_people() -> void:
 ## Niko'nun önüne bakar. İçinde saman ve bir kova.
 func _build_cell() -> void:
 	var c := CELL_START
+	var ilk := _k.get_child_count()
 	var wall := Color("c9b99a")
 	var iron := Color("3a3630")
 	Props.solid(_k, Vector3(0.4, 3.2, 6.4), c + Vector3(-2.2, 1.6, 0), wall)       # arka duvar (batı)
@@ -516,11 +531,13 @@ func _build_cell() -> void:
 	lamp.light_energy = 0.8
 	lamp.omni_range = 5.0
 	_k.add_child(lamp)
+	BizansIc.zindan(_k, ilk, c)      # F2: taş hücre, dövme demir, saman (yalnız görünüş)
 
 
 ## Konsey (yan sahne): saray avlusunun köşesinde masa başında Notaras, Kardinal Isidoros ve Venedik baylosu.
 func _build_council() -> void:
 	var c := EMPEROR_POS + Vector3(3.0, 0, -6.5)
+	var ilk := _k.get_child_count()
 	var d := Dressing.new(1453)
 	d.at(c, 0.0)
 	d.box(Vector3(2.4, 0.08, 1.1), Vector3(0, 0.78, 0), Color("6b4428"))
@@ -532,11 +549,16 @@ func _build_council() -> void:
 	d.glow(Vector3(0.04, 0.06, 0.04), Vector3(0.6, 1.16, -0.1), Color("ffd890"))
 	d.solid(Vector3(2.4, 0.9, 1.1), Vector3(0, 0.45, 0))
 	d.build(_k)
+	BizansIc.konsey(_k, ilk, c)      # F2: konsey masası (yalnız görünüş)
 	var people := [
 		["SPK_NOTARAS", Vector3(0, 0, -1.05), 0.0, {"coat": Color("5a2a6a"), "robe": Color("6a3a7a"), "hat": "kamelaukion", "beard": true, "hair": Color("5a4a3a"), "skin": Color("e0b08a")}],
 		["SPK_ISIDORE", Vector3(-1.6, 0, 0.1), PI / 2.0, {"coat": Color("b3262d"), "robe": Color("b3262d"), "hat": "galero", "face": "cardinal", "beard": true, "hair": Color("e8e8e8"), "skin": Color("e8c0a0")}],
 		["SPK_BAILO", Vector3(1.6, 0, 0.1), -PI / 2.0, {"coat": Color("a8182a"), "pants": Color("3a2a2a"), "robe": Color("a8182a"), "hat": "berretta", "beard": true, "mustache": true, "hair": Color("6a4a2a")}],
 	]
+	if BizansIc.salon_var():      # KARAR 12: baylos da duvar yanında; masanın ucundayken kapıdan bakınca sütun onu ortadan kesiyordu
+		people[0][1] = Vector3(-0.42, 0, -1.05)
+		people[2][1] = Vector3(0.72, 0, -1.07)
+		people[2][2] = -0.55
 	for pp in people:
 		var p := Person.new(pp[3])
 		p.position = c + (pp[1] as Vector3)
@@ -602,7 +624,9 @@ func _build_sky() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 80.0
 	_k.add_child(sun)
-	SkyBody.attach(self, sun)
+	_disk = SkyBody.attach(self, sun)
+	BizansIc.isik("gunduz", env, sun, _disk)      # F2: IST3D ışığı ve göğü (kit yoksa dokunmaz)
+	_we = env
 
 
 ## Gün batımı (Bölüm 12B · Son Akşam): alçak, turuncu güneş; mor-turuncu gökyüzü.
@@ -616,6 +640,7 @@ func make_sunset() -> void:
 	_sun.rotation_degrees = Vector3(-9, -95, 0)
 	_sun.light_color = Color("ff9a5a")
 	_sun.light_energy = 1.3
+	BizansIc.isik("aksam", _we, _sun, _disk)
 
 
 ## Gece (Bölüm 10H "O gece"): güneş ve gökteki disk söner, gök koyulaşır. Kalabalık ve sokak yerinde kalır.
@@ -630,6 +655,7 @@ func make_night() -> void:
 	_env.fog_light_color = Color("1c2440")
 	_env.fog_density = 0.008
 	_env.ambient_light_energy = 0.15
+	BizansIc.isik("gece", _we, _sun, _disk)
 
 
 var _ground_mat: StandardMaterial3D
@@ -663,6 +689,7 @@ func _build_ground() -> void:
 		gz1 = SUR_RECT.end.y
 	var body := Props.solid(_k, Vector3(gx1 - gx0, 0.2, gz1 - gz0), Vector3((gx1 + gx0) * 0.5, -0.1, (gz0 + gz1) * 0.5), Color.WHITE)
 	Props.set_pattern(body, Color("fff8ec"), "cobble")
+	BizansIc.zemin_kes(body, BizansIc.SALON_ZEMIN if BizansIc.salon_var() else BizansIc.AVLU)      # F2: sarayın kendi döşemesi
 	var gmi := body.get_child(0) as MeshInstance3D
 	var gm: StandardMaterial3D = load("res://scripts/level/zemin.gd").doseme_kir((gmi.material_override as StandardMaterial3D).duplicate())      # ZEMİN: kir/aşınma
 	gmi.material_override = gm
@@ -1431,7 +1458,7 @@ const _RESERVED := [
 	Rect2(-16.0, -42.0, 32.0, 19.0),   # kançılarya ve önündeki revak
 	Rect2(29.0, -60.0, 22.0, 85.0),    # kara surları
 	Rect2(21.0, -12.0, 13.0, 19.0),    # Giustiniani'den çıkış kapısına giden yol
-	Rect2(-34.0, -25.0, 14.0, 22.0),   # saray avlusu
+	Rect2(-34.0, -25.0, 14.0, 22.0),   # saray (salonun doğu ucu x −15,5: aradaki ev _build_fill'de geri çekilir)
 	Rect2(-22.0, 1.0, 10.0, 10.0),     # kilise (batı)
 	Rect2(12.5, 3.0, 10.0, 10.0),      # kilise (doğu)
 	Rect2(9.0, -53.0, 10.0, 10.0),     # kilise (kuzey)
@@ -1582,6 +1609,11 @@ func _build_fill() -> void:
 				var w := rng.randf_range(4.6, 6.2)
 				var d := rng.randf_range(4.6, 6.2)
 				var h := rng.randf_range(5.0, 9.5)
+				if BizansIc.salon_var() and Rect2(cx - w * 0.5 - 0.6, cz - d * 0.5 - 0.6, w + 1.2, d + 1.2).intersects(BizansIc.SALON_DIS):
+					# KARAR 12: salonun güneyindeki evin kuzey yüzü geri çekilir (arada dar geçit), güney yüzü yerinde kalır
+					var kes := maxf(BizansIc.SALON_DIS.end.y + 1.0 - (cz - d * 0.5), 0.0)
+					d -= kes
+					cz += kes * 0.5
 				# G18: tek haritanın parçaları ("walls", "aya") oyuncunun yürüdüğü alan: dolgu evlerinin hepsi tam model (taş zemin
 				# kat, pencereli cephe, kapı, kiremit). Ölçü hub'ın ortasındaydı (0, −10): "aya" parçasının (24, 25, 26, 31o, 44b)
 				# bütün evleri, hub'ın köşeleri penceresiz pastel kutu kalıyordu (KUTU YASAĞI). Uzak hub (far_hub: sahne dışında,
@@ -1911,6 +1943,7 @@ func _build_life() -> void:
 # ---------------------------------------------------------------- kançılarya (labirent)
 
 func _build_chancery() -> void:
+	var ilk := _k.get_child_count()
 	var x0 := -3.5 * ROOM_W
 	var x1 := 3.5 * ROOM_W
 	var wall_c := Color("d8c8a8")
@@ -2004,6 +2037,7 @@ func _build_chancery() -> void:
 	hl.light_energy = 1.2
 	hl.omni_range = 16.0
 	_k.add_child(hl)
+	BizansIc.kancilarya(_k, ilk)      # F2: cephe, revak, koridor, yedi oda (yalnız görünüş)
 
 
 ## İç bölme duvarı: sıvalı, hafif sarımsı.
@@ -2206,23 +2240,11 @@ func _build_gate() -> void:
 
 func _build_palace() -> void:
 	var c := EMPEROR_POS
-	var body := Props.solid(_k, Vector3(1.0, 8.0, 16.0), c + Vector3(-5.0, 4.0, 0), Color.WHITE)
-	# Blakherna/Tekfur Sarayı cephesi: tuğla ve mermerden dama-elmas desen, kemerli üst pencereler, mermer saçak
-	Props.set_pattern(body, Color("fff8f0"), "tekfur")
-	Props.box(_k, Vector3(1.3, 0.4, 16.4), c + Vector3(-5.0, 8.1, 0), Color("ece4d4"))
-	for k in 5:
-		var wp := c + Vector3(-4.48, 6.2, -6.0 + k * 3.0)
-		Props.box(_k, Vector3(0.06, 1.3, 0.9), wp, Color("2e2630"))
-		Props.ball(_k, 0.45, wp + Vector3(0, 0.65, 0), Color("2e2630"), Vector3(0.14, 1, 1), 8)
-	# Sütunlar, mor sancaklar, taht
-	for k in 6:
-		var z := -6.0 + k * 2.4
-		Props.make_solid(Props.cyl(_k, 0.35, 5.0, c + Vector3(-1.5, 2.5, z), Color("e8e0cc"), Vector3.ZERO, 10))      # sütunun içinden yürünmesin
-		Props.cyl(_k, 0.36, 0.45, c + Vector3(-1.5, 5.12, z), Color("e0d4bc"), Vector3.ZERO, 10, 0.55)
-		Props.box(_k, Vector3(0.9, 0.2, 0.9), c + Vector3(-1.5, 5.45, z), Color("d8c8b0"))
-	for z in [-3.0, 3.0]:
-		Props.box(_k, Vector3(0.05, 3.0, 1.2), c + Vector3(-4.45, 4.0, z), Color("5a2a6a"))
-		_chi_rho(c + Vector3(-4.4, 4.5, z), 90.0, Color("d8b040"), 0.8)
+	var ilk := _k.get_child_count()
+	if BizansIc.salon_var():
+		BizansIc.salon_govde(_k, c)      # KARAR 12: kapalı taht salonu (duvar, kapı, sütun, dam)
+	else:
+		_palace_acik(c)
 	Props.solid(_k, Vector3(1.4, 0.4, 1.8), c + Vector3(-3.6, 0.2, 0), Color("c9c0a8"))
 	Props.solid(_k, Vector3(0.9, 1.8, 1.2), c + Vector3(-4.0, 1.3, 0), Color("5a2a6a"))
 	emperor = Person.new({"coat": Color("5a2a6a"), "pants": Color("3a1a4a"), "hat": "stemma", "face": "emperor", "beard": true, "mustache": true, "hair": Color("6a6a6a"), "robe": Color("5a2a6a")})
@@ -2252,6 +2274,33 @@ func _build_palace() -> void:
 	l.light_energy = 1.2
 	l.omni_range = 10.0
 	_k.add_child(l)
+	if BizansIc.salon_var():
+		for k in 2:      # KARAR 12: kapının iki yanında birer nöbetçi, sokağa bakar: biri mızraklı, biri mızraklı ve kalkanlı muhafız
+			var n := Garrison.man(_k, c + Vector3(12.15, 0, -2.15 + k * 4.3), PI / 2.0 + (0.10 - k * 0.24), 2301 + k * 3, ["spear", "spear_shield"][k], "",
+				["biz_muhafiz2", "biz_muhafiz"][k])
+			n.remove_meta("no_talk")
+	BizansIc.huzur(_k, ilk, c)      # F2: cephe, revak, döşeme (yalnız görünüş; çarpışma ve kişiler yukarıdaki)
+
+
+## Eski açık düzen (tek duvar, altı sütun): salon modeli yoksa
+func _palace_acik(c: Vector3) -> void:
+	var body := Props.solid(_k, Vector3(1.0, 8.0, 16.0), c + Vector3(-5.0, 4.0, 0), Color.WHITE)
+	# Blakherna/Tekfur Sarayı cephesi: tuğla ve mermerden dama-elmas desen, kemerli üst pencereler, mermer saçak
+	Props.set_pattern(body, Color("fff8f0"), "tekfur")
+	Props.box(_k, Vector3(1.3, 0.4, 16.4), c + Vector3(-5.0, 8.1, 0), Color("ece4d4"))
+	for k in 5:
+		var wp := c + Vector3(-4.48, 6.2, -6.0 + k * 3.0)
+		Props.box(_k, Vector3(0.06, 1.3, 0.9), wp, Color("2e2630"))
+		Props.ball(_k, 0.45, wp + Vector3(0, 0.65, 0), Color("2e2630"), Vector3(0.14, 1, 1), 8)
+	# Sütunlar, mor sancaklar, taht
+	for k in 6:
+		var z := -6.0 + k * 2.4
+		Props.make_solid(Props.cyl(_k, 0.35, 5.0, c + Vector3(-1.5, 2.5, z), Color("e8e0cc"), Vector3.ZERO, 10))      # sütunun içinden yürünmesin
+		Props.cyl(_k, 0.36, 0.45, c + Vector3(-1.5, 5.12, z), Color("e0d4bc"), Vector3.ZERO, 10, 0.55)
+		Props.box(_k, Vector3(0.9, 0.2, 0.9), c + Vector3(-1.5, 5.45, z), Color("d8c8b0"))
+	for z in [-3.0, 3.0]:
+		Props.box(_k, Vector3(0.05, 3.0, 1.2), c + Vector3(-4.45, 4.0, z), Color("5a2a6a"))
+		_chi_rho(c + Vector3(-4.4, 4.5, z), 90.0, Color("d8b040"), 0.8)
 
 
 func clerk_x(i: int) -> float:

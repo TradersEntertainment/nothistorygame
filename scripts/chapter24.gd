@@ -77,6 +77,7 @@ func _ready() -> void:
 	hud.set_fez(false)
 	hud.set_signal(0)
 	city = ByzCity.new()
+	city.yaya_yok = [Rect2(-2.6, -31.0, 5.2, 44.0), Rect2(-2.6, -21.5, 8.9, 11.0)]      # YAYA-1: alayın yolu (çeşme kıvrımıyla)
 	add_child(city)
 	city.niko.visible = false
 	if GameState.autotest and GameState.autotest_variant.begins_with("niko"):

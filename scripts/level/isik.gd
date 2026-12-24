@@ -54,6 +54,8 @@ var _kare := 0
 var _env_iz := ""
 var _ortam: Environment = null
 var _gunesler: Array = []
+var _kapali: Array = []     # lambalar'ın kapalı salondakileri (_kapali_lambalar)
+var _kapali_n := -1
 var lambalar: Array = []    # gölgesiz lambalar (temas_golge.gd: gövdenin yöne düşen yumuşak gölgesi)
 var _t := 0.0
 var _kam: Camera3D = null
@@ -117,10 +119,18 @@ func _eklendi_agac(k: Node) -> void:
 				_temas.ekle(n)
 
 
+## Gündüz gövde gölgesini güneş verir; güneş almayan kapalı salonda (ic_kutu metalı ışıklar, bizans_ic_kit.gd) salonun kendi ışıkları
+func _kapali_lambalar() -> Array:
+	if _kapali_n != lambalar.size():
+		_kapali = lambalar.filter(func(l): return is_instance_valid(l) and l.has_meta("ic_kutu"))
+		_kapali_n = lambalar.size()
+	return _kapali
+
+
 ## İskeletler bu karenin pozunu aldıktan sonra (GDeri._tum aynı sinyale bağlı)
 func _cizimden_once() -> void:
 	if _temas.visible:
-		_temas.lambalar = lambalar if _ortam == null or ornek_tur(_ortam) != "gunduz" else []
+		_temas.lambalar = lambalar if _ortam == null or ornek_tur(_ortam) != "gunduz" else _kapali_lambalar()
 		_temas.guncelle(get_process_delta_time())
 
 

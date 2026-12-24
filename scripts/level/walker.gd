@@ -8,6 +8,9 @@ var person: Person
 var nodes: Array[Vector3] = []
 var seed_value := 1
 var space_owner: Node3D
+## YAYA-1: tören/sahne alanları (Rect2, dünya x-z): yürüyen bunların içinden geçen bir yol seçmez, kaçınırken de içeri
+## adım atmaz (Dressing "yaya_yok" doldurur; boşsa eski davranış). İçeride başlamışsa çıkabilir.
+var yasak: Array = []
 var speed := 1.1
 var _rng := RandomNumberGenerator.new()
 var _target := Vector3.ZERO
@@ -214,6 +217,12 @@ func _physics_process(delta: float) -> void:
 	# Son denetim: adım ayakta birinin içine (0,4 m) bitiyorsa atılmaz, bir an beklenir (beklerken itilen yana çekilir).
 	# Yumuşak kaçınma büyük adımlarda (test hızı, takılan kare) yetmiyordu: 31o'da camiye akan cemaat iç içe yürüyordu.
 	var np := here + dir * step
+	if not yasak.is_empty() and yasakta(np) and not yasakta(here):
+		# Kaçınma itişi tören alanının kenarından içeri bastırıyor: adım atılmaz, başka yol seçilir
+		_has = false
+		_dodging = false
+		_wait = 0.3
+		return
 	for n in get_tree().get_nodes_in_group("persons"):
 		var o := n as Node3D
 		if o == person or o == null:
@@ -297,7 +306,33 @@ func _sidestep(dir: Vector3, step: float) -> void:
 			return
 	if Unclip.in_solid(person, here + dir * step, BODY_R) and not Unclip.in_solid(person, here, BODY_R):
 		return
+	if not yasak.is_empty() and yasakta(here + dir * step) and not yasakta(here):
+		return
 	person.global_position += dir * step
+
+
+## Nokta (dünya) yasak alanlardan birinin içinde mi
+func yasakta(p: Vector3) -> bool:
+	for r: Rect2 in yasak:
+		if r.has_point(Vector2(p.x, p.z)):
+			return true
+	return false
+
+
+## a → b çizgisi yasak bir alana giriyor mu. Zaten alanın içindeki, dışarı çıkan yolu seçebilir (yalnız varış denetlenir)
+func _yasaktan_gecer(a: Vector3, b: Vector3) -> bool:
+	var s := Vector2(a.x, a.z)
+	var e := Vector2(b.x, b.z)
+	for r: Rect2 in yasak:
+		if r.has_point(e):
+			return true
+		if r.has_point(s):
+			continue
+		var k := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+		for i in 4:
+			if Geometry2D.segment_intersects_segment(s, e, k[i], k[(i + 1) % 4]) != null:
+				return true
+	return false
 
 
 func _pick() -> void:
@@ -309,6 +344,8 @@ func _pick() -> void:
 		var c: Vector3 = nodes[_rng.randi() % nodes.size()]
 		var d := c.distance_to(here)
 		if d < 3.0 or d > 14.0:
+			continue
+		if not yasak.is_empty() and _yasaktan_gecer(here, c):
 			continue
 		# Yol açık mı: diz, bel ve omuz hizasında, ortada ve iki yanda (alçak masa, sandık, tezgâh içinden geçilmesin)
 		var side := (c - here).normalized().cross(Vector3.UP) * 0.35
@@ -384,6 +421,8 @@ func dodge(eye: Vector3, head: Vector3, speaker: Node3D) -> void:
 			_wait = 0.5
 		return
 	var side := off.normalized() if off.length() > 0.05 else dir.cross(Vector3.UP)
+	if not yasak.is_empty() and yasakta(foot + side * 1.6) and not yasakta(foot - side * 1.6):
+		side = -side          # tören alanının içine değil, öbür yana çekilir
 	var to := foot + side * 1.6
 	to.y = here.y
 	if GameState.autotest:

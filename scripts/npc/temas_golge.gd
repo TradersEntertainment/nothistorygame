@@ -267,6 +267,9 @@ func _yone(g: Node, id: int, o: Vector3, sc: float, dt: float, oturan := false) 
 				continue
 			if not l.is_inside_tree() or not l.is_visible_in_tree() or l.shadow_enabled:
 				continue
+			if l.has_meta("ic_kutu"):      # kapalı salonun ışığı: yalnız içerideki kişiye
+				if not (l.get_meta("ic_kutu") as AABB).has_point(l.to_local(o)):
+					continue
 			var v: Vector3 = l.global_position - o - Vector3(0, 0.9 * sc, 0)
 			var u := v.length()
 			var er: float = l.omni_range if l is OmniLight3D else l.spot_range

@@ -12,6 +12,7 @@ extends Node3D
 ## Direniş ≥ 1 → Bölüm 11'den sonra 12 yerine "Son Akşam" (12B); dünya W10/W11/W12 (1454, 1455, Ertelendi).
 ##   --autotest[=shame|save|save1|honest|open|next]   (varsayılan: 10H.1, itiraf yok)
 
+const BizansIc := preload("res://scripts/world/ist/bizans_ic_kit.gd")
 const BREACH := Vector3(32.4, 0.0, -26.0)
 const HALL := Vector3(-27.0, 0.0, -14.0)      # ByzCity.EMPEROR_POS
 const SPEAKERS := {"emperor": "SPK_EMPEROR", "lutfi": "SPK_LUTFI", "theodoros": "SPK_THEODOROS", "envoy": "SPK_ENVOY",
@@ -119,8 +120,9 @@ func _build() -> void:
 		"hair": Color("5a5a5a"), "robe": Color("a8804a"), "skin": Color("d9a07a")})
 	envoy.set_meta("spk", "SPK_ENVOY")
 	add_child(envoy)
-	Props.cyl(envoy, 0.025, 2.4, Vector3(0.35, 1.2, 0.1), Color("6a4a2c"), Vector3.ZERO, 5)
-	Props.box(envoy, Vector3(0.02, 0.6, 0.9), Vector3(0.35, 2.1, 0.55), Color("f4f1ea"))
+	if not BizansIc.bayrak(envoy):      # F2: dalgalanan keten bez (model yoksa eski kutular)
+		Props.cyl(envoy, 0.025, 2.4, Vector3(0.35, 1.2, 0.1), Color("6a4a2c"), Vector3.ZERO, 5)
+		Props.box(envoy, Vector3(0.02, 0.6, 0.9), Vector3(0.35, 2.1, 0.55), Color("f4f1ea"))
 	theodoros = Person.new({"coat": Color("5a3a6a"), "pants": Color("3a2a4a"), "hat": "kamelaukion", "robe": Color("5a3a6a"),
 		"beard": true, "hair": Color("6a6a6a"), "skin": Color("e0b08a")})
 	theodoros.set_meta("spk", "SPK_THEODOROS")
@@ -246,6 +248,17 @@ static func _ucgen(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Col
 		st.add_vertex(p)
 
 
+## KARAR 12: taht salonunun kapısı (doğu yüzü x 11,5): Tolga sokakta, eksende; Lütfi ile elçi kapının iki yanına yakın, yol açık
+func _place_doorstep() -> void:
+	var c := city.ic_global(HALL)
+	player.global_position = c + Vector3(16.4, 0.05, 0.0)
+	player.face(c + Vector3(6.0, 1.9, 0.0))
+	lutfi.global_position = c + Vector3(14.3, 0, -0.95)
+	envoy.global_position = c + Vector3(13.6, 0, 1.15)
+	for p: Person in [lutfi, envoy]:
+		p.look_target = player
+
+
 func _place_audience() -> void:
 	# G22: saray avlusu iç mahallede (~430 m içeri): HALL iç grubun yerelinde
 	var c := city.ic_global(HALL)
@@ -296,10 +309,16 @@ func _run() -> void:
 	if city.saray_kok == null:
 		await _say("SPK_LUTFI", "D10H_L_04")
 	await hud.fade_to(1.0, 0.6)
+	if city.saray_kok != null and BizansIc.salon_var():
+		_place_doorstep()      # KARAR 12: "Bak, saray." kapının önünde çalar, salon açık kapının ardında görünür
+		await city.alan_gecis(player.global_position)
+		await hud.fade_to(0.0, 0.8)
+		await _say("SPK_LUTFI", "D10H_L_04")
+		await hud.fade_to(1.0, 0.6)
 	_place_audience()
 	await city.alan_gecis(player.global_position)
 	await hud.fade_to(0.0, 0.8)
-	if city.saray_kok != null:
+	if city.saray_kok != null and not BizansIc.salon_var():
 		await _say("SPK_LUTFI", "D10H_L_04")
 	hud.set_objective(tr("UI_OBJ10H_AUDIENCE"))      # huzurda ne yapılacağı hiç söylenmiyordu
 	await _audience()
@@ -395,8 +414,15 @@ func _private() -> void:
 		return
 	var v := GameState.autotest_variant
 	# Heyet yürüyerek çıkar (eskiden olduğu yerde kayboluyordu)
-	lutfi.leave(player.global_position, 6.0, 2.5, true)
-	envoy.leave(player.global_position, 6.0, 2.5, true)
+	if BizansIc.salon_var():
+		for p: Person in [lutfi, envoy]:      # KARAR 12: kapıdan çıkarlar (duvara doğru değil)
+			p.look_target = null
+			p.talking = false
+			var w := Walker.go(p, city.ic_global(HALL) + Vector3(13.4, 0, -0.5 if p == lutfi else 0.5), 1.7)
+			w.arrived.connect(func(): p.visible = false)
+	else:
+		lutfi.leave(player.global_position, 6.0, 2.5, true)
+		envoy.leave(player.global_position, 6.0, 2.5, true)
 	# "Bir an alıkoyar": İmparator tahtın önünden Frenk'in yanına iner, alçak sesle konuşur (7 m öteden diyordu)
 	await Stage.approach(city.emperor, player.global_position, 1.8, 1.3)
 	await _say("SPK_EMPEROR", "D10H_K_STAY")
