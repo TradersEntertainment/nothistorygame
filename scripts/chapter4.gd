@@ -14,6 +14,7 @@ extends Node3D
 ## Bölüm 2.4'te zincirde kayıp Haliç'e düşen Tolga (wet) çadırda hâlâ ıslaktır; nöbetçiler fark eder.
 ##   --autotest[=item|caught|market|chain|nofez|fall|fez|wet]
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const WATCH_TIME := 5.5
 const ARGUE_TIME := 4.2
 const VIEW_RANGE := 8.5
@@ -601,7 +602,10 @@ func _dishes() -> void:
 	camp.add_child(pile)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	for i in 26:
+	var yeni := Mutfak.acik() and GModel.var_mi("kazan")
+	if yeni:
+		_bulasik_dagi(pile)
+	for i in (0 if yeni else 26):
 		var y := float(i / 6) * 0.35
 		var p := Vector3(rng.randf_range(-0.9, 0.9) * (1.0 - y * 0.25), 0.2 + y, rng.randf_range(-0.6, 0.6))
 		Props.cyl(pile, rng.randf_range(0.18, 0.34), rng.randf_range(0.16, 0.3), p, [Color("8a8a8e"), Color("b87a3a"), Color("6a6a70")][i % 3], Vector3(rng.randf_range(-20, 20), 0, rng.randf_range(-20, 20)), 8)
@@ -619,6 +623,30 @@ func _dishes() -> void:
 	await _t("D4A_T_DISHES")
 	await _say("SPK_KADRI", "D4A_K_DISHES2")
 	GameState.meet("kadri")         # bulaşıkta tanışıldı (12B'de "Kadri'yi tanımıyor" sayılıyordu)
+
+
+## ASCI 44: bulaşık dağı 26 düz silindirdi (gri ve turuncu kütük yığını gibi). Şimdi yan yatmış isli kazanlar, üst üste kâseler,
+## çömlekler, kepçeler, su dolu kova ve yıkanmışların tahtası. Yeri ve boyu aynı.
+func _bulasik_dagi(pile: Node3D) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 7
+	for q: Array in [[Vector3(-0.55, 0.0, -0.35), 0.78, Vector3(0, 30, 0)], [Vector3(0.45, 0.32, -0.3), 0.66, Vector3(82, 70, 0)], [Vector3(-0.15, 0.3, 0.3), 0.6, Vector3(-78, 10, 0)],
+			[Vector3(0.95, 0.0, 0.15), 0.52, Vector3(0, 100, 0)], [Vector3(0.12, 0.86, -0.2), 0.5, Vector3(158, 20, 8)]]:
+		var tut := Node3D.new()
+		tut.position = q[0]
+		tut.rotation_degrees = q[2]
+		pile.add_child(tut)
+		GModel.koy(tut, "kazan", Vector3.ZERO, 0.0, {"boy": q[1], "kat": "metal"})
+	for t in 5:      # kâse kuleleri
+		var kp := Vector3([-0.95, -0.72, 0.62, 0.42, 1.3][t], 0, [0.42, 0.62, 0.66, 0.8, 0.5][t])
+		for i in [7, 5, 8, 4, 6][t]:
+			Mutfak.esya(pile, "esya/el/esya_corba_kasesi", kp + Vector3(rn.randf_range(-0.012, 0.012), i * 0.028, rn.randf_range(-0.012, 0.012)), Vector3(0.19, 0.082, 0.19), rn.randf() * 360.0, {"egim": Vector3(rn.randf_range(-4, 4), 0, rn.randf_range(-4, 4))})
+	for q: Array in [[Vector3(-1.25, 0, 0.0), 0.36, Vector3.ZERO], [Vector3(-1.2, 0.17, 0.55), 0.32, Vector3(88, 0, 0)], [Vector3(1.45, 0, -0.2), 0.4, Vector3.ZERO]]:
+		Mutfak.esya(pile, "esya_toprak_comlek", q[0], Vector3.ONE * float(q[1]), rn.randf() * 360.0, {"egim": q[2]})
+	for i in 6:
+		Mutfak.esya(pile, "esya/el/esya_tahta_kasik", Vector3(-0.35 + i * 0.13, 0.012, 0.95 + 0.06 * (i % 2)), Vector3(0.3, 0.035, 0.06), rn.randf_range(40, 130), {"ana": ""})
+	Mutfak.esya(pile, "esya_kova", Vector3(-0.2, 0, 1.15), Vector3(0.38, 0.44, 0.38), 40.0)
+	Mutfak.esya(pile, "esya_kova", Vector3(0.95, 0, 1.0), Vector3(0.38, 0.44, 0.38), 200.0)
 
 
 # ---------------------------------------------------------------- 4b · deniz surları
