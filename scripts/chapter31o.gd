@@ -1694,7 +1694,7 @@ const KUCAK := Transform3D(Basis(Vector3.UP, 0.5), Vector3(0.05, -0.9, -0.15))
 
 func _capture_mouse() -> void:
 	if not GameState.autotest and GameState.shots_dir == "":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		preload("res://scripts/autoload/fare.gd").kilitle()
 
 
 func _autotest_report() -> void:

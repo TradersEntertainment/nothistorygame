@@ -830,8 +830,13 @@ func sancak(p: Vector3, boy: float, L: float, H: float, color: Color) -> void:
 	cyl(0.035, 0.3, p + Vector3(0, boy + 0.32, 0), Color("c8a040"), Vector3.ZERO, 5, 0.1)
 	var beyaz := color.v > 0.8 and color.s < 0.2      # beyaz sancak al kenarlı ve al şeritli (düz beyaz: teslim bayrağı gibi)
 	var ser := Color("9c2b24") if beyaz else Color("d9c48a")
-	kumas(p + Vector3(0, boy - 0.12, 0), L, H, Color("e6dfcc") if beyaz else color, [[0.0, 0.0, 1.0, 0.07, ser], [0.0, 0.93, 1.0, 1.0, ser],
-		[0.93, 0.0, 1.0, 1.0, ser], [0.34, 0.3, 0.7, 0.42, ser], [0.34, 0.58, 0.7, 0.7, ser]])
+	# Ortada çintemani: üç benek (oylama 1: iki şerit "=" işareti gibi, yer tutucu sanılıyordu)
+	var ya: Array = [[0.0, 0.0, 1.0, 0.07, ser], [0.0, 0.93, 1.0, 1.0, ser], [0.93, 0.0, 1.0, 1.0, ser]]
+	var k := H / L
+	for q: Vector2 in [Vector2(0.48, 0.33), Vector2(0.48 - 0.17 * k, 0.63), Vector2(0.48 + 0.17 * k, 0.63)]:
+		for s: Vector2 in [Vector2(0.05, 0.115), Vector2(0.085, 0.085), Vector2(0.115, 0.05)]:
+			ya.append([q.x - s.x * k, q.y - s.y, q.x + s.x * k, q.y + s.y, ser])
+	kumas(p + Vector3(0, boy - 0.12, 0), L, H, Color("e6dfcc") if beyaz else color, ya)
 
 
 ## Hasır siper sepeti (gabion); r yarıçap, h boy. Kapalıysa false

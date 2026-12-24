@@ -55,33 +55,6 @@ static func environment(parent: Node3D, fog := 0.012) -> DirectionalLight3D:
 	# Ay (ay ışığının geldiği yönde, sisten etkilenmez) ve yıldızlar
 	SkyBody.attach(parent, moon, true)
 	var stars := MultiMeshInstance3D.new()
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var q := SphereMesh.new()
-	q.radius = 0.6
-	q.height = 1.2
-	q.radial_segments = 4
-	q.rings = 2
-	mm.mesh = q
-	mm.use_colors = true
-	mm.instance_count = 700
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 53
-	for i in mm.instance_count:
-		var a := rng.randf() * TAU
-		# Ufka yakın daha az, tepede daha çok yıldız
-		var el := asin(rng.randf_range(0.1, 1.0))
-		var dir := Vector3(cos(a) * cos(el), sin(el), sin(a) * cos(el))
-		var s := rng.randf_range(0.5, 1.4) * (1.8 if rng.randf() < 0.06 else 1.0)
-		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * s), dir * 420.0))
-		mm.set_instance_color(i, Color("fffbe8").lerp([Color("bcd0ff"), Color("ffe0b0")][i % 2], rng.randf() * 0.5))
-	stars.multimesh = mm
-	var sm2 := StandardMaterial3D.new()
-	sm2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm2.vertex_color_use_as_albedo = true
-	sm2.albedo_color = Color.WHITE
-	sm2.disable_fog = true
-	stars.material_override = sm2
 	stars.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stars.set_script(preload("res://scripts/level/star_field.gd"))
 	parent.add_child(stars)
@@ -167,10 +140,17 @@ static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := tru
 		mf.direkler(parent, [[pos + Vector3(0, -0.12, 0), pos + Vector3(0.012, height - 0.2, 0), 0.046]], Color("6e5238"), int(pos.x * 13.0 + pos.z * 7.0) + 3)
 		mf.esya(parent, "esya_mesale", pos + Vector3(0.0, height - 0.52, 0.07), Vector3(0.15, 0.66, 0.15), pos.x * 90.0)
 		Stage.rope_wrap(parent, pos + Vector3(0.006, height - 0.42, 0.03), 0.075, 0.0, 0.13, 4.0, 0.011, Color("a08256"))
+		# Zifte batırılmış bez sarılı baş: alev onu kavrar (oylama 1: alev ince fitilin ucunda ayrı bir damlaydı)
+		var bas := pos + Vector3(0.0, height - 0.06, 0.07)
+		Stage.rope_wrap(parent, bas, 0.05, 0.0, 0.2, 5.0, 0.028, Color("4a3524"))
+		Stage.rope_wrap(parent, bas, 0.028, 0.01, 0.21, 4.0, 0.03, Color("2a1c12"), 1.5)
+		Flame.add(parent, bas + Vector3(0, 0.03, 0), 0.4, 0.66, 1.1)
+		Flame.tongue(parent, bas + Vector3(0.03, 0.0, 0.03), 0.3, 0.42)
 	else:
 		Props.cyl(parent, 0.09, 0.2, pos + Vector3(0, height, 0), Color("2a2a2a"), Vector3.ZERO, 6)
 	# Kâsedeki zifte sarılı bezden yükselen alev (eskiden tek turuncu koni)
-	Flame.add(parent, pos + Vector3(0, height + 0.06, 0), 0.24, 0.48, 1.0)
+	if dr.visible:
+		Flame.add(parent, pos + Vector3(0, height + 0.06, 0), 0.24, 0.48, 1.0)
 	if not with_light:
 		return null
 	var light := OmniLight3D.new()

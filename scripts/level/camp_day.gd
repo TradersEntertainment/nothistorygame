@@ -413,8 +413,9 @@ func _build_ground() -> void:
 	# Meydanın ortasında bayrak direği
 	Props.cyl(self, 0.08, 7.0, Vector3(0, 3.5, -4.0), Color("6a4c30"), Vector3.ZERO, 6)
 	_post(Vector3(0, 0, -4.0), 7.0)
-	Props.box(self, Vector3(0.02, 1.0, 1.6), Vector3(0, 6.3, -3.2), Color("c8262f"))
-	Props.crescent(self, Vector3(0, 6.3, -3.1), 0.22, Color("c8262f"), 0.02)
+	var bd := Dressing.new(416)      # meydan sancağı: rüzgârda dalgalanan kumaş (oylama 1: düz levha)
+	bd.sancak(Vector3(0, 0, -4.0), 7.0, 2.3, 1.5, Color("b3262d"))
+	bd.build(self)
 
 
 func _pavilion(pos: Vector3, size: Vector2, color: Color, band: Color) -> void:
@@ -527,7 +528,10 @@ func _build_kitchen() -> void:
 	for i in 3:
 		var p := c + Vector3(-1.8 + i * 1.8, 0, -0.8)
 		# G26: sacayaklı bakır kazan modeli (altında kendi ateşi); ışık aynı (titreme listesi)
-		if GModel.koy(self, "kazan", p, 30.0 + i * 50.0, {"boy": 1.35, "ayak": Vector2(1.3, 1.3), "kat": "metal"}) != null:
+		var icerik: Color = [Color("a8763a"), Color("d8c89a"), Color("9a4a26")][i]      # nohut, yoğurt çorbası, etli
+		if yeni and Mutfak.kazan(self, p, [1.12, 0.94, 1.2][i], 30.0 + i * 50.0, {"icerik": icerik, "ayak": 0.36}) != null:
+			lights.append(_ates_isigi(p + Vector3(0, 0.05, 0), 0.5))
+		elif GModel.koy(self, "kazan", p, 30.0 + i * 50.0, {"boy": 1.35, "ayak": Vector2(1.3, 1.3), "kat": "metal"}) != null:
 			lights.append(_ates_isigi(p + Vector3(0, 0.05, 0), 0.5))
 			if yeni:      # modelin durağan alevinin içinde titreyen alev
 				Flame.add(self, p + Vector3(0, 0.1, 0), 0.42, 0.55, 0.9)
@@ -578,7 +582,8 @@ func _build_kitchen() -> void:
 	sk.set_meta("no_climb", true)
 	# Kadri'nin dev kazanı ve erzak fıçıları (Kimi modelleri)
 	if yeni:
-		GModel.koy(self, "kazan", c + Vector3(-3.6, 0, -1.2), 20.0, {"boy": 1.6, "ayak": Vector2(1.6, 1.6), "kat": "metal"})
+		if Mutfak.kazan(self, c + Vector3(-3.6, 0, -1.2), 1.42, 20.0, {"ayak": 0.4}) == null:
+			GModel.koy(self, "kazan", c + Vector3(-3.6, 0, -1.2), 20.0, {"boy": 1.6, "ayak": Vector2(1.6, 1.6), "kat": "metal"})
 		Mutfak.kati(self, Vector3(1.35, 1.4, 1.35), c + Vector3(-3.6, 0.7, -1.2))
 		# Karıştırma küreği kazanın ağzına dayalı, kepçe kenarında
 		Mutfak.esya(self, "esya/el/esya_karistirma_kuregi", c + Vector3(-3.25, 0.95, -0.95), Vector3(0.14, 1.35, 0.05), 40.0, {"ana": "-y", "egim": Vector3(-14, 0, -20)})
@@ -1006,7 +1011,10 @@ func _build_mess() -> void:
 	for k in 3:
 		var a := k * TAU / 3.0 + 0.5
 		var s := Person.new({"coat": coats[k], "pants": Color("3a2a1e"), "hat": "turban", "mustache": true, "beard": k == 1})
-		s.set_meta("gderi_tip", "osm_azap")      # G25b: kadro modeli tipi
+		# Üç ayrı kişi (oylama 1: aynı yüz, aynı kaftan üç kopyaydı): azap, işçi, yeniçeri
+		s.set_meta("gderi_tip", ["osm_azap", "osm_isci", "osm_yeniceri"][k])
+		if k == 2:
+			s.set_meta("gderi_model", "asker_yeniceri_mavi")
 		s.position = m + Vector3(cos(a), 0, sin(a)) * 1.25
 		s.rotation.y = atan2(-cos(a), -sin(a))
 		add_child(s)
@@ -1231,7 +1239,9 @@ func _build_otag() -> void:
 					continue
 			var dir := Props.cyl(self, 0.05, 4.0, Vector3(side * 2.8, y + 2.0, z), Color("5a4028"), Vector3.ZERO, 5)
 			Props.make_solid(dir)
-			Props.box(self, Vector3(0.02, 1.2, 0.8), Vector3(side * 2.8, y + 3.4, z + 0.45), Color("c8262f") if side < 0 else Color("3a6b3a"))
+			var yd := Dressing.new(1238 + int(z) + int(side))
+			yd.kumas(Vector3(side * 2.8, y + 3.95, z), 1.1, 1.2, Color("b3262d") if side < 0 else Color("3a6b3a"), [[0.0, 0.0, 1.0, 0.08, Color("d9c48a")], [0.0, 0.92, 1.0, 1.0, Color("d9c48a")]])
+			yd.build(self)
 
 
 ## G26b: otağ modelinin tepesine yaldızlı alem (≈ 0,8 m: kısa boyun, büyük küre, küçük tepe küresi; v2 otağıyla aynı biçim,

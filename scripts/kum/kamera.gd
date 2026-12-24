@@ -123,7 +123,7 @@ func goz_ac(nokta: Vector3, yakala := true) -> void:
 	_goz_yaw = aci           # RTS kameranın baktığı yöne (ikisi de -Z'ye bakar)
 	_goz_pitch = -0.05
 	if yakala and not GameState.autotest:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		preload("res://scripts/autoload/fare.gd").kilitle()
 	guncelle_konum()
 
 

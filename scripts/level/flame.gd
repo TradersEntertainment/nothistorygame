@@ -7,7 +7,8 @@ extends RefCounted
 ##   Flame.scatter_flames(parent, xforms)  çoklu ağ alev (dönüşüm: dip noktası, ölçek x=en, y=boy)
 ##   Flame.scatter_glows(parent, xforms)   çoklu ağ hale (ölçek = çap)
 
-const SHADER := preload("res://assets/shaders/flame.gdshader")
+const SHADER := preload("res://scripts/level/alev.gdshader")
+const Gok := preload("res://scripts/level/gok.gd")
 
 static var _mats := {}
 static var _flame_mesh: QuadMesh
@@ -43,6 +44,7 @@ static func update_day(vp: Viewport) -> void:
 		env = cam.environment
 	elif vp.world_3d:
 		env = vp.world_3d.environment if vp.world_3d.environment else vp.world_3d.fallback_environment
+	Gok.guncelle(vp, env)
 	var d := 0.0
 	if env and env.background_mode == Environment.BG_SKY and env.sky:
 		var sm := env.sky.sky_material as ProceduralSkyMaterial

@@ -117,6 +117,7 @@ func _font_fallbacks() -> void:
 
 
 func _ready() -> void:
+	preload("res://scripts/autoload/fare.gd").odaksiz()
 	_font_fallbacks()
 	var gunc := {"kaynak": "", "oto": false, "yalniz": false, "surum_yaz": false}
 	for arg in OS.get_cmdline_user_args():

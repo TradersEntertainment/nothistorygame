@@ -241,6 +241,7 @@ func _sneak_step(delta: float) -> void:
 
 func _set_arguing(on: bool) -> void:
 	_arguing = on
+	camp.nobet_durusu(not on)
 	var tw := create_tween().set_parallel()
 	if on:
 		tw.tween_property(camp.hasan, "rotation:y", PI / 2.0, 0.35)
@@ -351,6 +352,7 @@ func _confront() -> void:
 	_busy = true
 	player.frozen = true
 	_set_arguing(false)
+	camp.nobet_durusu(false)
 	await _close_in()
 	var mid := (camp.hasan.global_position + camp.huseyin.global_position) / 2.0
 	player.face(mid + Vector3(0, 1.4, 0))
@@ -557,6 +559,7 @@ func _back_to_start(caught: bool) -> void:
 	_spawn_4a()
 	_guard_t = 0.0
 	_arguing = false
+	camp.nobet_durusu(true)
 	camp.hasan.position = Camp.HASAN_POS      # _close_in onları Tolga'nın önüne yürütmüştü
 	camp.huseyin.position = Camp.HUSEYIN_POS
 	camp.hasan.rotation.y = PI
@@ -619,7 +622,7 @@ func _dishes() -> void:
 	player.face(Vector3(-7.3, 1.2, -7.8))
 	kadri.face_toward(player.global_position)
 	if not Scenery.HALK0:
-		kadri.set_activity("sohbet_el")      # kolları sarkık dimdik duruyordu; bulaşığı göstererek anlatıyor
+		kadri.give_tool("ladle")      # elinde kepçe, ocağın başında (kolları sarkık dimdik duruyordu)
 	await hud.fade_to(0.0, 0.6)
 	await _say("SPK_KADRI", "D4A_K_DISHES")
 	await _t("D4A_T_DISHES")
@@ -642,16 +645,19 @@ func _bulasik_dagi(pile: Node3D) -> void:
 		# "kazan" modeli ocağıyla (odun, köz, alev) gelir: devrik kazanın altında ateş yanıyordu. Bulaşıkta sade kazan
 		if Mutfak.esya(tut, "esya_kazan", Vector3.ZERO, Vector3(q[1], float(q[1]) * 0.8, q[1])) == null:
 			GModel.koy(tut, "kazan", Vector3.ZERO, 0.0, {"boy": q[1], "kat": "metal"})
-	for t in 5:      # kâse kuleleri
-		var kp := Vector3([-0.55, -0.34, 0.62, 0.42, 1.3][t], 0, [0.52, 0.7, 0.66, 0.8, 0.35][t])
-		for i in [7, 5, 8, 4, 6][t]:
-			Mutfak.esya(pile, "esya/el/esya_corba_kasesi", kp + Vector3(rn.randf_range(-0.012, 0.012), i * 0.028, rn.randf_range(-0.012, 0.012)), Vector3(0.19, 0.082, 0.19), rn.randf() * 360.0, {"egim": Vector3(rn.randf_range(-4, 4), 0, rn.randf_range(-4, 4))})
+	# Yıkanan kâseler sandığın üstünde, ters kapatılmış kuleler (oylama 1: dolu kâseler çıplak toprakta üst üsteydi)
+	GModel.koy(pile, "sandik", Vector3(1.0, 0, 0.75), 6.0, {"ayak": Vector2(1.15, 0.62), "boy": 0.46, "kat": "ahsap", "doygunluk": 0.5})
+	for t in 5:
+		var kp := Vector3([0.62, 0.86, 1.1, 1.33, 0.98][t], 0.46, [0.72, 0.88, 0.7, 0.86, 0.6][t])
+		for i in [6, 4, 7, 3, 2][t]:
+			Mutfak.esya(pile, "esya/el/esya_corba_kasesi", kp + Vector3(rn.randf_range(-0.01, 0.01), 0.082 + i * 0.03, rn.randf_range(-0.01, 0.01)),
+				Vector3(0.19, 0.082, 0.19), rn.randf() * 360.0, {"egim": Vector3(180.0 + rn.randf_range(-3, 3), 0, rn.randf_range(-3, 3))})
 	for q: Array in [[Vector3(-0.95, 0, -0.75), 0.36, Vector3.ZERO], [Vector3(0.85, 0.16, 0.1), 0.32, Vector3(88, 0, 0)], [Vector3(1.75, 0, -0.55), 0.4, Vector3.ZERO]]:
 		Mutfak.esya(pile, "esya_toprak_comlek", q[0], Vector3.ONE * float(q[1]), rn.randf() * 360.0, {"egim": q[2]})
 	for i in 6:
 		Mutfak.esya(pile, "esya/el/esya_tahta_kasik", Vector3(-0.35 + i * 0.13, 0.012, 0.95 + 0.06 * (i % 2)), Vector3(0.3, 0.035, 0.06), rn.randf_range(40, 130), {"ana": ""})
 	Mutfak.esya(pile, "esya_kova", Vector3(-0.2, 0, 1.15), Vector3(0.38, 0.44, 0.38), 40.0)
-	Mutfak.esya(pile, "esya_kova", Vector3(0.95, 0, 1.0), Vector3(0.38, 0.44, 0.38), 200.0)
+	Mutfak.esya(pile, "esya_kova", Vector3(0.28, 0, 1.45), Vector3(0.36, 0.42, 0.36), 200.0)
 	# Gece bulaşığı karanlıkta yıkanmaz: su ısıtılan küçük ocak, Kadri'nin öbür yanında (yüzünü de o aydınlatır)
 	Mutfak.ocak(pile, Transform3D(Basis(Vector3.UP, 0.6), Vector3(-2.35, 0, 0.75)))
 	var isik := OmniLight3D.new()
@@ -1362,7 +1368,7 @@ func _wait(s: float) -> void:
 
 func _capture_mouse() -> void:
 	if not GameState.autotest and GameState.shots_dir == "":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		preload("res://scripts/autoload/fare.gd").kilitle()
 
 
 func _flash_prompt(text: String, seconds: float) -> void:

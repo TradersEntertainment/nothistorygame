@@ -1525,7 +1525,7 @@ func _make_chart() -> Flowchart:
 
 func _capture_mouse() -> void:
 	if not GameState.autotest and GameState.shots_dir == "":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		preload("res://scripts/autoload/fare.gd").kilitle()
 
 
 ## Kaza rotasından dönüş (siege_captive_21): bölük, Rumların elinden dönen kâtibi konuşur

@@ -60,7 +60,7 @@ func _ready() -> void:
 	Audio.hold(true)
 	hud.visible = false   # çanta, telsiz, altyazı ve birinci şahıs fes kenarı fotoğrafa girmesin
 	_mouse_before = Input.mouse_mode
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	preload("res://scripts/autoload/fare.gd").kilitle()
 	_fez = player.wears_fez()     # o anki hâli: 2026'da bayrak açık olsa da başta fes yoksa yok
 	player.camera.visible = false   # birinci şahıs el ve eşya modeli fotoğrafa girmesin
 	_spawn_me()

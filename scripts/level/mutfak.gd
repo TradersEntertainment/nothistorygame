@@ -756,7 +756,7 @@ static func mal(b: Boya, parent: Node3D, o: Vector3, tur: String, on := -1.0, to
 					esya(parent, "esya/el/esya_corba_kasesi", yer.call(-0.44 + t * 0.23, -0.2, i * 0.026), Vector3(0.18, 0.078, 0.18), i * 47.0)
 			for i in 5:
 				esya(parent, "esya/el/esya_tahta_kasik", yer.call(0.32 + i * 0.05, -0.2), Vector3(0.24, 0.028, 0.052), 82.0 + rn.randf_range(-8, 8), {"ana": ""})
-			GModel.koy(parent, "kazan", yer.call(0.78, 0.02), 15.0, {"boy": 0.4, "kat": "metal"})
+			esya(parent, "esya_kazan", yer.call(0.78, 0.02), Vector3(0.42, 0.32, 0.42), 15.0)
 
 
 ## Tezgâh ayağının dibi: ağzı açık çuval, sepet, testi (müşterinin yanında, yolun dışında)
@@ -872,8 +872,12 @@ static func ocak(parent: Node3D, xf: Transform3D) -> void:
 		var u := Vector3(cos(a), 0, sin(a)) * 0.44
 		od.append(direk(u + Vector3(0, 0.04, 0), Vector3(-u.x * 0.12, 0.17, -u.z * 0.12), 0.05, i * 1.1))
 	coklu(kok, "esya/el/esya_kutuk", od)
-	GModel.koy(kok, "kazan", Vector3.ZERO, 35.0, {"boy": 0.82, "kat": "metal"})
-	Flame.tongue(kok, Vector3(0, 0.12, 0), 0.26, 0.34)
+	if kazan(kok, Vector3.ZERO, 0.72, 35.0, {"ates": false, "ayak": 0.26}) == null:
+		GModel.koy(kok, "kazan", Vector3.ZERO, 35.0, {"boy": 0.82, "kat": "metal"})
+	for i in 6:
+		var a := TAU * i / 6.0 + 0.2
+		var q := 0.36 if i % 2 == 0 else 0.2
+		Flame.tongue(kok, Vector3(cos(a) * q, 0.07, sin(a) * q), 0.27, 0.44 if i % 2 == 0 else 0.3)
 
 
 ## Hayvan yalağı: oyma ağaç kütük (ordugâh) ya da taş tekne (şehir). xf: tabanın ortası, uzunluk x ekseni (1,8 × 0,6 × 0,5 m)
@@ -1093,3 +1097,120 @@ static func cukur_mat() -> StandardMaterial3D:
 		_cukur_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_cukur_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_ALWAYS
 	return _cukur_mat
+
+
+## Ocağın üstünde pişen kazan (oylama 1: eski "kazan" modeli köşeli, mor lekeli ve boştu): yuvarlak bakır kazan, demir
+## sacayağı, ağzına yakın çorba (içinde nohut, soğan, ot), altında çatılı odun, kor ve alev. cap: kazanın çapı (m).
+## opts: icerik (Color; saydamsa boş), ates (bool), ayak (sacayağı boyu)
+static func kazan(parent: Node3D, pos: Vector3, cap: float, yaw := 0.0, opts := {}) -> Node3D:
+	if not acik() or not EsyaModel.var_mi("esya_kazan"):
+		return null
+	var kok := Node3D.new()
+	kok.name = "Kazan"
+	kok.position = pos
+	kok.rotation_degrees.y = yaw
+	parent.add_child(kok)
+	var lh: float = opts.get("ayak", 0.3)
+	var r := cap * 0.5
+	var h := cap * 0.74
+	esya(kok, "esya_kazan", Vector3(0, lh, 0), Vector3(cap, h, cap), 0.0, {"doygunluk": opts.get("doygunluk", 0.82), "ton": opts.get("ton", Color(1.0, 0.9, 0.82))})
+	var demir := Color("3a3532")
+	var ay: Array = []
+	for i in 3:
+		var a := TAU * i / 3.0 + 0.4
+		var d := Vector3(cos(a), 0, sin(a))
+		ay.append([d * r * 0.98 + Vector3(0, -0.02, 0), d * r * 0.72 + Vector3(0, lh + h * 0.12, 0), 0.02])
+	direkler(kok, ay, demir, 5)
+	var hal := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = r * 0.7
+	tm.outer_radius = r * 0.7 + 0.035
+	tm.rings = 28
+	tm.ring_segments = 8
+	hal.mesh = tm
+	hal.position.y = lh + h * 0.08
+	hal.material_override = Props.mat(demir, 0.0, false, "", false)
+	kok.add_child(hal)
+	var ic: Color = opts.get("icerik", Color("a8763a"))
+	if ic.a > 0.5:
+		corba(kok, Vector3(0, lh + h * 0.86, 0), r * 0.8, ic, int(absf(pos.x * 7.0 + pos.z * 3.0)))
+	if opts.get("ates", true):
+		var od: Array = []
+		for i in 6:
+			var a := TAU * i / 6.0 + 0.7
+			var u := Vector3(cos(a), 0, sin(a)) * r * (1.02 if i % 2 == 0 else 0.86)
+			od.append(direk(u + Vector3(0, 0.05, 0), Vector3(-u.x * 0.15, 0.1 + 0.03 * (i % 3), -u.z * 0.15), 0.045, i * 1.1))
+		coklu(kok, "esya/el/esya_kutuk", od)
+		var kor := MeshInstance3D.new()
+		var km := SphereMesh.new()
+		km.radius = r * 0.5
+		km.height = 0.12
+		km.radial_segments = 14
+		km.rings = 5
+		kor.mesh = km
+		kor.position.y = 0.03
+		kor.material_override = Props.mat(Color("d8400e"), 0.7, false, "", false)
+		kok.add_child(kor)
+		for i in 5:      # kazanın dibini yalayan alevler (boyları dibin altında: uçları görünür)
+			var a := TAU * i / 5.0 + 1.4
+			var q := r * (0.94 if i % 2 == 0 else 0.6)
+			Flame.tongue(kok, Vector3(cos(a) * q, 0.05, sin(a) * q), r * 0.6, lh * (1.45 if i % 2 == 0 else 1.0), 1.15)
+	return kok
+
+
+## Kaynayan çorba yüzeyi: kenarı koyu, ortası kabarcıklı; üstünde yüzen nohut, soğan ve ot
+static func corba(parent: Node3D, pos: Vector3, r: float, renk: Color, tohum := 1) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.frequency = 3.2 / maxf(r, 0.1)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in 7:
+		for i in 25:
+			var a := TAU * i / 24.0
+			var k := j / 6.0
+			var g := nz.get_noise_2d(cos(a) * r * k, sin(a) * r * k)
+			st.set_color(renk.lightened(0.16 * maxf(g, 0.0)).darkened(0.35 * smoothstep(0.75, 1.0, k) + 0.2 * maxf(-g, 0.0)))
+			st.set_normal(Vector3(-g * 0.5, 1, g * 0.4).normalized())
+			st.add_vertex(Vector3(cos(a) * r * k, 0.012 * g * r * 2.0, sin(a) * r * k))
+	for j in 6:
+		for i in 24:
+			var p := j * 25 + i
+			for v: int in [p, p + 25, p + 1, p + 1, p + 25, p + 26]:
+				st.add_index(v)
+	var y := MeshInstance3D.new()
+	y.mesh = st.commit()
+	y.position = pos
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.28
+	m.metallic_specular = 0.55
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	y.material_override = m
+	parent.add_child(y)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var tane := SphereMesh.new()
+	tane.radius = 0.5
+	tane.height = 1.0
+	tane.radial_segments = 8
+	tane.rings = 5
+	mm.mesh = tane
+	mm.instance_count = 26
+	for i in 26:
+		var a := rn.randf() * TAU
+		var q := sqrt(rn.randf()) * r * 0.86
+		var b := rn.randf_range(0.05, 0.085) * clampf(r * 2.0, 0.35, 1.2)
+		var t := i % 4
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rn.randf() * TAU) * Basis.from_scale(Vector3(b, b * [0.7, 0.3, 0.22, 0.6][t], b * [1.0, 1.5, 0.5, 1.1][t])), pos + Vector3(cos(a) * q, 0.004, sin(a) * q)))
+		mm.set_instance_color(i, [Color("d9b56a"), Color("e6d3b0"), Color("5f7a32"), Color("a8522c")][t].darkened(rn.randf() * 0.25))
+	var ti := MultiMeshInstance3D.new()
+	ti.multimesh = mm
+	var mt := m.duplicate() as StandardMaterial3D
+	mt.roughness = 0.6
+	ti.material_override = mt
+	parent.add_child(ti)

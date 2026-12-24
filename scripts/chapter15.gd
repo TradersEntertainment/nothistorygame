@@ -1329,7 +1329,7 @@ static func paper_panel(rows: Array, width := 580.0) -> PanelContainer:
 func _free_walk(on: bool) -> void:
 	player.frozen = not on
 	if on and not GameState.autotest and GameState.shots_dir == "":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		preload("res://scripts/autoload/fare.gd").kilitle()
 
 
 ## E ile etkileşim bekler (ipucu yazısıyla). Testte oyuncu durması gereken yere konur.

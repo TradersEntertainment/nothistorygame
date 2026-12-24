@@ -240,7 +240,9 @@ func _build_gate() -> void:
 	lights.append(Night.torch(self, Vector3(-GATE_HALF - 0.3, 0, GATE_Z + 0.2), 2.6))
 	lights.append(Night.torch(self, Vector3(GATE_HALF + 0.3, 0, GATE_Z + 0.2), 2.6))
 	# Mangal
-	if not Mutfak.acik() or GModel.koy(self, "kazan", Vector3(0, 0, GATE_Z + 2.2), 0.0, {"boy": 0.8, "kat": "metal", "doygunluk": 0.4, "ton": Color(0.5, 0.48, 0.46)}) == null:
+	if Mutfak.kazan(self, Vector3(0, 0, GATE_Z + 2.2), 0.72, 0.0, {"ates": false, "ayak": 0.3, "icerik": Color(0, 0, 0, 0), "doygunluk": 0.35, "ton": Color(0.5, 0.48, 0.46)}) != null:
+		pass
+	elif not Mutfak.acik() or GModel.koy(self, "kazan", Vector3(0, 0, GATE_Z + 2.2), 0.0, {"boy": 0.8, "kat": "metal", "doygunluk": 0.4, "ton": Color(0.5, 0.48, 0.46)}) == null:
 		Props.cyl(self, 0.35, 0.5, Vector3(0, 0.5, GATE_Z + 2.2), Color("3a3a3a"), Vector3.ZERO, 8, 0.45)
 	lights.append(Night.campfire(self, Vector3(0, 0.75, GATE_Z + 2.2), 0.4))
 	hasan = Soldier.new(Color("b3262d"), "stand", "bork")
@@ -248,11 +250,13 @@ func _build_gate() -> void:
 	hasan.position = HASAN_POS
 	hasan.rotation.y = PI
 	add_child(hasan)
+	nobet_durusu(true)
 	huseyin = Soldier.new(Color("2f5fa8"), "stand", Soldier.huseyin_hat())
 	huseyin.set_meta("spk", "SPK_HUSEYIN")
 	huseyin.position = HUSEYIN_POS
 	huseyin.rotation.y = PI
 	add_child(huseyin)
+	nobet_durusu(true)
 	Props.interactable(self, "guards", Vector3(3.4, 2.0, 1.6), Vector3(0, 1.0, GATE_Z + 0.7))
 	# Tabela: otağa giden yol
 	if Mutfak.acik() and EsyaModel.var_mi("esya_kalas"):
@@ -387,5 +391,21 @@ func _build_camp() -> void:
 		var x := -200.0 + i * 24.0
 		if not sur:
 			Props.box(self, Vector3(10, 24, 10), Vector3(x, 10, wall_z - 2), Color("24262e"))
+		if sur:      # sur dibinde küçük, titreyen ateş (eski: sarı parlak top; yıldız sanılıyordu)
+			var sp := Vector3(x + 5.5, 13.9, wall_z + 7.0)
+			Flame.tongue(self, sp, 1.5, 2.4, 1.2)
+			Flame.glow(self, sp + Vector3(0, 1.0, 0), 7.0, 0.5)
+			continue
 		var fl := Props.ball(self, 0.45 if sur else 0.6, Vector3(x + 5.5, 14.6 if sur else 16.0 + (i % 3), wall_z + (7.0 if sur else -7.2)), Color("ffb040"), Vector3.ONE, 4, 3.0)
 		fl.material_override = Props.mat(Color("ffb040"), 4.0, false, "", false)
+
+
+## Oylama 1 ("iki nöbetçi aynı pozda, kolları sarkık, manken gibi"): Hasan kollarını kavuşturur, Hüseyin elleri arkasında
+## bekler. Tartışırken ve konuşurken (açık = false) kendi el kol hareketlerine döner. Bakış yönleri aynı.
+func nobet_durusu(acik: bool) -> void:
+	if OS.has_environment("GDERI_HALK0"):
+		return
+	if hasan and hasan.rig:
+		hasan.rig.activity = "arms_folded" if acik else ""
+	if huseyin and huseyin.rig:
+		huseyin.rig.activity = "hands_behind" if acik else ""

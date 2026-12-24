@@ -686,7 +686,7 @@ func _shot(file: String, wait: float) -> void:
 
 func _capture_mouse() -> void:
 	if not GameState.autotest and GameState.shots_dir == "":
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		preload("res://scripts/autoload/fare.gd").kilitle()
 
 
 ## Donan karede iç içe yakalanan askerler (merdiven kuyruğu, korkuluk atlayışı) karede öyle kalırdı: aynı yerdeki

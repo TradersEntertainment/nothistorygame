@@ -92,7 +92,7 @@ func _run() -> void:
 	player.global_position = _start
 	player.face(_face)
 	if not GameState.autotest:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		preload("res://scripts/autoload/fare.gd").kilitle()
 	await hud.fade_to(0.0, 0.8)
 	hud.bark("SPK_NIHAT", "D_ARENA_N_" + side, 4.0)
 	player.frozen = false

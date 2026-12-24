@@ -438,7 +438,7 @@ static func kategori(gi: Node, m: Material) -> String:
 		var sh := (m as ShaderMaterial).shader
 		var p := sh.resource_path.get_file() if sh != null else ""
 		match p:
-			"flame.gdshader", "ist_duman.gdshader", "time_window.gdshader", "void.gdshader":
+			"flame.gdshader", "alev.gdshader", "ist_duman.gdshader", "time_window.gdshader", "void.gdshader":
 				return "efekt"
 			"water.gdshader":
 				return "su"

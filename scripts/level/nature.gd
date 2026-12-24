@@ -148,21 +148,21 @@ static func _ince_tuft() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := 0
-	for i in 16:
-		var a := TAU * i / 16.0 * 5.0 + rng.randf_range(-0.4, 0.4)
-		var r := 0.085 * sqrt(rng.randf())
+	for i in 30:
+		var a := TAU * i / 30.0 * 7.0 + rng.randf_range(-0.4, 0.4)
+		var r := 0.12 * sqrt(rng.randf())
 		var dip := Vector3(cos(a) * r, 0, sin(a) * r)
-		var h := rng.randf_range(0.16, 0.44)
+		var h := lerpf(0.08, 0.44, pow(rng.randf(), 1.6))
 		var yon := Vector3(cos(a), 0, sin(a)).rotated(Vector3.UP, rng.randf_range(-0.7, 0.7))
 		var eg := rng.randf_range(0.06, 0.22) * (h / 0.4 + 0.3)
-		var yan := Vector3(-yon.z, 0, yon.x) * rng.randf_range(0.008, 0.013)
+		var yan := Vector3(-yon.z, 0, yon.x) * rng.randf_range(0.0045, 0.008)
 		var ton := rng.randf_range(0.86, 1.08)
 		var kuru := rng.randf() < 0.25
 		for j in 3:
 			var t := j / 3.0
 			var m := dip + yon * eg * t * t + Vector3(0, h * (t - 0.16 * t * t), 0)
 			var nn := (yon * -0.35 + Vector3.UP).normalized()
-			var c := Color(0.5, 0.56, 0.42).lerp(Color(1.0, 1.0, 0.82), t) * ton
+			var c := Color(0.36, 0.4, 0.3).lerp(Color(0.92, 0.92, 0.76), t) * ton
 			if kuru:
 				c = c.lerp(Color(1.15, 1.02, 0.7), 0.6)
 			for s: float in [-1.0, 1.0]:
