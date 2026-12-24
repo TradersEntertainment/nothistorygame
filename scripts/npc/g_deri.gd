@@ -482,6 +482,10 @@ static func _sahne_id(n: Node) -> int:
 
 ## Kişi modeli olmayan adlı mı (sahneyi eski bırakır). Dönüş: "" değil ise neden.
 static func _adli_eksik(n: Node3D) -> String:
+	# ASCI 44 (sahibi, 24 Aralık: "bir sahnede eski askerleri gördüm"): tek kişinin modeli eksik diye bütün sahne eski kuklaya
+	# dönmez (1977 sokağı: üç esnaf yüzünden herkes kuklaydı). Eksik olan "GDERI yok" satırında görünür. GDERI_HEPHIC=1: eskisi
+	if not OS.has_environment("GDERI_HEPHIC"):
+		return ""
 	if n.has_meta("gderi_yok") or (n.has_meta("portrait_double") and not n.has_meta("gderi_portre")):
 		return ""
 	var spk := str(n.get_meta("spk", "")) if n.has_meta("spk") else ""

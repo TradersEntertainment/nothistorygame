@@ -40,5 +40,12 @@ void fragment() {
 	ALBEDO = mix(kar, acik * 0.35, isik);
 	EMISSION = acik * isik * 1.35;
 	ROUGHNESS = 0.14;
+	if (isik > 0.25 && isik < 0.7) {      // gündüz: içerisi karanlık, tül aydınlık, camda göğün yansıması
+		vec3 g = mix(vec3(0.045, 0.05, 0.06), vec3(0.74, 0.71, 0.64) * pile, max(perde * tul, firfir) * 0.9);
+		vec3 yans = mix(vec3(0.20, 0.23, 0.26), vec3(0.55, 0.63, 0.70), smoothstep(0.9, 0.1, u.y + 0.25 * h(t + 8.0) - 0.12 * u.x));
+		ALBEDO = mix(g, yans, 0.30) * (v_c.b > 0.5 ? 0.8 : 1.0);
+		EMISSION = vec3(0.0);
+		ROUGHNESS = 0.1;
+	}
 	SPECULAR = 0.55;
 }

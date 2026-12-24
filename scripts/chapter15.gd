@@ -1154,6 +1154,7 @@ func _stay_ending(missed: bool) -> void:
 	street.add_child(young)
 	var girl := Person.new({"coat": Color("f0d040"), "pants": Color("f0d040"), "skirt": true, "hat": "bun", "hair": Color("5a3418"), "skin": Color("ecc0a0")})
 	girl.set_meta("gderi_tip", "s1977_kadin")      # G25b: kadro modeli tipi
+	girl.set_meta("gderi_model", "s1977_kiz")      # düğündeki sarı elbiseli kız: aynı kişi
 	girl.position = Street1977.AGENCY_DOOR + Vector3(0.6, 0, -0.4)
 	girl.set_meta("no_talk", true)
 	girl.set_meta("no_unclip", true)

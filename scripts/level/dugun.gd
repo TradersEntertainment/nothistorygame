@@ -11,6 +11,7 @@ const CERCEVE := Color("ece4d2")
 const DEMIR := Color("2e3236")
 
 static var _cam_mat: ShaderMaterial
+static var gunduz := false      # cadde77.gd: gündüz camı (gök yansır, içerisi karanlık)
 
 
 static func _pencere_mat() -> ShaderMaterial:
@@ -23,6 +24,8 @@ static func _pencere_mat() -> ShaderMaterial:
 ## Işıklı/karanlık cam: tek dörtgen. renk.r ışık (0/1), renk.g tohum, renk.b tür (0 pencere, 1 kapı)
 static func _cam(st: SurfaceTool, xf: Transform3D, w: float, h: float, renk: Color) -> void:
 	var n := xf.basis.z.normalized()
+	if gunduz:
+		renk.r = 0.5
 	for u: Vector2 in [Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)]:
 		st.set_color(renk)
 		st.set_uv(Vector2(u.x, 1.0 - u.y))

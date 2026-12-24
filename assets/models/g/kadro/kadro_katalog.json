@@ -4552,5 +4552,109 @@
    "sag": true,
    "sol": true
   }
+ },
+ "s1977_ferit": {
+  "dosya": "res://assets/models/g/kadro/s1977_ferit.glb",
+  "rol": "modern",
+  "tarif": "Ferit Bey, insurance agency manager in 1977, the 2026 manager's father: brown suit",
+  "ucgen": 7149,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2447448,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 990,
+   "sol_kose": 957,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_gazeteci": {
+  "dosya": "res://assets/models/g/kadro/s1977_gazeteci.glb",
+  "rol": "modern",
+  "tarif": "a newsagent in 1977: flat cap, mustard checked shirt, brown trousers",
+  "ucgen": 7233,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2150448,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 292,
+   "sol_kose": 303,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_kahveci": {
+  "dosya": "res://assets/models/g/kadro/s1977_kahveci.glb",
+  "rol": "modern",
+  "tarif": "a coffeehouse waiter in 1977: burgundy vest, white shirt, towel",
+  "ucgen": 7674,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2131936,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 247,
+   "sol_kose": 251,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s1977_cocuk_b": {
+  "dosya": "res://assets/models/g/kadro/s1977_cocuk_b.glb",
+  "rol": "modern",
+  "tarif": "a boy in 1977: red striped t-shirt, olive shorts",
+  "ucgen": 6622,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2656752,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 468,
+   "sol_kose": 480,
+   "sag": true,
+   "sol": true
+  }
  }
 }

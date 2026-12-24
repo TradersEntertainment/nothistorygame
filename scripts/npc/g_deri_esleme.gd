@@ -17,7 +17,7 @@ const SPK_AD := {
 	"SPK_ZAGANOS": "zaganos", "SPK_LEON": "leon", "SPK_COWORKER_B": "ece", "SPK_BALTA": "baltaoglu",
 	"SPK_BAILO": "minotto", "SPK_AKSEMSEDDIN": "aksemseddin", "SPK_SARUCA": "topcubasi",
 	# G25b: ikinci dalga adlılar
-	"SPK_FIRUZ": "firuz", "SPK_MANAGER": "mudur", "SPK_CEMIL": "cemil", "SPK_NECMI": "cayci", "SPK_ZEKI": "kurye",
+	"SPK_FIRUZ": "firuz", "SPK_MANAGER": "mudur", "SPK_AGENCY": "s1977_ferit", "SPK_NEWSAGENT": "s1977_gazeteci", "SPK_KAHVECI": "s1977_kahveci", "SPK_CEMIL": "cemil", "SPK_NECMI": "cayci", "SPK_ZEKI": "kurye",
 	"SPK_COWORKER_A": "deniz", "SPK_SEHZADE": "sehzade", "SPK_RADU": "radu",
 	# Büro konukları (bureau.gd _FG)
 	"SPK_NAPOLEON": "napolyon", "SPK_CLEOPATRA": "kleopatra", "SPK_CAESAR": "sezar", "SPK_LEONARDO": "leonardo",
@@ -131,7 +131,7 @@ const PERSON_SAPKA := {
 	"helm": ["biz_mizrakci", "biz_mizrakci2", "biz_mizrakci", "biz_mizrakci2", "biz_muhafiz", "biz_muhafiz2"], "priest": ["biz_papaz"],
 }
 ## Çocuk boyunda kurulan kişiye yalnız bu modeller giyer (çocuk modelleri; genel "çocuk → model yok" kuralının istisnası)
-const COCUK_MODEL := ["biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk", "vlad_cocuk", "s1977_cocuk"]
+const COCUK_MODEL := ["biz_cocuk", "sehzade", "radu", "sehzade2", "osm_cocuk", "vlad_cocuk", "s1977_cocuk", "s1977_cocuk_b"]
 ## Adlının çocukluğu (17E Edirne'de 12 yaşındaki Vlad): çocuk boyunda kurulunca yetişkin modelin yerine
 const COCUK_AD := {"vlad": "vlad_cocuk"}
 ## G27 (G25b görsel denetimi 5, 9, 12, 14): sahibinin yeniden ürettiği modeller. Eskisi kullanılmaz; yenisi pakette
