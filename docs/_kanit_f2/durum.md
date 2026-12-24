@@ -133,7 +133,7 @@ Puanlar B/Y (göz A · göz B). Kabul ölçütü iki gözden de en az 8; ayrınt
 | Kare | A | B | 7. tura göre |
 |---|---|---|---|
 | sahip | 8,5 / 7,5 | 8 / 7,5 | genel ve ayrıntı +0,5–1 |
-| s_kapidan | 8 / 7,5 | 8 / 7,5 | aynı |
+| s_kapidan | 8 / 7,5 | 8 / 7,5 | A aynı; B genel -0,5, ayrıntı +0,5 |
 | s_tahttan | 7,5 / 7 | 8 / 7 | aynı ya da -0,5 |
 | s_gece | 7,5 / 7 | 7,5 / 7 | aynı ya da -0,5 |
 | s_yan | 7 / 7 | 7,5 / 7 | ayrıntı +0,5, genel aynı ya da -0,5 |

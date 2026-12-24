@@ -37,7 +37,7 @@ const SALON_KANDIL := {"gunduz": 0.75, "aksam": 1.1, "gece": 1.5}
 const HALE := {"gunduz": 0.75, "aksam": 0.95, "gece": 1.25}
 ## salon_isik.gdshaderinc: [pencereden giren güneş, döşemede kapının yansıması, kandilin yansıması, kandil havuzu (dışı, altı) ve kuytu (dibi, açığı)]
 const SALON_EK := {"gunduz": [Vector3(2.5, 2.15, 1.60), Vector3(1.05, 1.12, 1.20), Vector3(0.42, 0.26, 0.12), Vector4(0.80, 1.12, 0.58, 1.06)],
-	"aksam": [Vector3.ZERO, Vector3(0.70, 0.45, 0.30), Vector3(0.85, 0.50, 0.22), Vector4(0.72, 1.25, 0.62, 1.05)], "gece": [Vector3.ZERO, Vector3(0.03, 0.04, 0.07), Vector3(1.30, 0.76, 0.33), Vector4(0.56, 1.42, 0.60, 1.05)]}
+	"aksam": [Vector3.ZERO, Vector3(0.70, 0.45, 0.30), Vector3(0.85, 0.50, 0.22), Vector4(0.72, 1.25, 0.62, 1.05)], "gece": [Vector3.ZERO, Vector3(0.03, 0.04, 0.07), Vector3(1.30, 0.76, 0.33), Vector4(0.42, 1.78, 0.60, 1.05)]}
 const HUZME := {"gunduz": 0.13, "aksam": 0.0, "gece": 0.0}
 const KAPI_GUN := {"gunduz": 0.12, "aksam": 0.05, "gece": 0.0}
 ## salonun [kandil, gün] payı: gündüz ışık pencereden ve kapıdan gelir
@@ -129,6 +129,7 @@ static func _yaz(m: ShaderMaterial) -> void:
 			m.set_shader_parameter("gok_ufuk", KANDIL * float(sd[0]))
 			m.set_shader_parameter("yer_sekme", gun * float(sd[1]))
 			m.set_shader_parameter("salon_yon", 0.0 if kip == "gece" else 1.0)
+			m.set_shader_parameter("salon_serin", 0.8 if kip == "gece" else 0.0)
 			var si: Array = SALON_EK.get(kip, SALON_EK["gunduz"])
 			for i in 4:
 				m.set_shader_parameter(["salon_gunes_renk", "salon_kapi_renk", "salon_mum_renk", "salon_havuz_ayar"][i], si[i])
