@@ -48,7 +48,7 @@ var _ladder_nodes: Array[Node3D] = []
 var _army_pts: Array[Vector3] = []
 var _torch_lights: Array[OmniLight3D] = []
 var fire_ratio := -1.0            # gece oklarının yanan payı (<0: gece 0,35, gündüz 0)
-static var _flame_mat: StandardMaterial3D
+static var _sap_ag: ArrayMesh
 static var _arrow_mesh: ArrayMesh
 static var _soldier_meshes := {}
 static var _defender_meshes := {}
@@ -364,18 +364,16 @@ func _wave_runners() -> void:
 	# Gece hücumunda her beş koşandan birinin sol elinde meşale (alev koşanla birlikte gider)
 	if night:
 		var fx: Array = []
-		var fc: Array = []
 		for i in n:
 			if i % 5 == 0:
 				_run_flame[i] = fx.size()
 				fx.append(_hidden)
-				fc.append(Color(1.0, 0.72, 0.32))
-		var q := SphereMesh.new()
-		q.radius = 0.13
-		q.height = 0.42
-		q.radial_segments = 6
-		q.rings = 3
-		var mm := Scenery.scatter(self, q, fx, fc, flame_mat())
+		# ASCI 44: alev altıgen turuncu toptu, sapı da yoktu: ortak alev dili, halesi ve zift sargılı saplı meşale
+		var mm := Flame.scatter_flames(self, fx, 1.5)
+		_run_hale = Flame.scatter_glows(self, fx, 0.5, Color("ffd890"), Color("ff7a20")).multimesh
+		_run_sap = Scenery.scatter(self, _mesale_sapi(), fx, [], Dressing._material()).multimesh
+		for m2: MultiMesh in [mm.multimesh, _run_hale, _run_sap]:
+			m2.custom_aabb = AABB(Vector3(-200, -8, -40), Vector3(400, 40, 240))
 		_run_flames = mm.multimesh
 
 
@@ -497,6 +495,8 @@ var _down := {}           # vurulan koşan: indeks → yerde kalacağı süre
 const DOWN_TIME := 3.2
 var _run_flame := {}      # koşan indeksi → meşale örneği
 var _run_flames: MultiMesh
+var _run_hale: MultiMesh
+var _run_sap: MultiMesh
 
 
 ## Koşan: adım evresine göre iki koşu pozu arasında gidip gelir; hendeğe inişte, iç yamaçta ve korkulukta sıçrar.
@@ -552,8 +552,12 @@ func _update_runner(mms: Array, cnt: Array, boxes: Array, i: int, delta: float, 
 	boxes[pose] = b if boxes[pose] == null else (boxes[pose] as AABB).merge(b)
 	if _run_flames and _run_flame.has(i):
 		var up := not _down.has(i)
-		_run_flames.set_instance_transform(int(_run_flame[i]),
-			Transform3D(Basis.IDENTITY, xf * Vector3(-0.34, 2.15, 0.12)) if up else _hidden)
+		var fi := int(_run_flame[i])
+		var uc := xf * Vector3(-0.36, 2.02, 0.2)
+		var ti := 0.85 + 0.25 * fposmod(i * 0.618, 1.0)
+		_run_flames.set_instance_transform(fi, Transform3D(Basis.from_scale(Vector3(0.3, 0.56, 0.3) * ti), uc) if up else _hidden)
+		_run_hale.set_instance_transform(fi, Transform3D(Basis.from_scale(Vector3.ONE * 1.15), uc + Vector3(0, 0.2, 0)) if up else _hidden)
+		_run_sap.set_instance_transform(fi, xf * Transform3D(Basis(Vector3.RIGHT, 0.1), Vector3(-0.36, 1.1, 0.11)) if up else _hidden)
 
 
 # ---------------------------------------------------------------- merdivenler
@@ -1606,19 +1610,28 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- gece: meşaleler, yanan oklar, toz
 
-static func flame_mat() -> StandardMaterial3D:
-	if _flame_mat == null:
-		_flame_mat = StandardMaterial3D.new()
-		_flame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_flame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_flame_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		_flame_mat.vertex_color_use_as_albedo = true
-		_flame_mat.albedo_color = Color(1.0, 0.62, 0.22, 0.95)
-		_flame_mat.emission_enabled = true
-		_flame_mat.emission = Color("ff8a2a")
-		_flame_mat.emission_energy_multiplier = 2.5
-		_flame_mat.no_depth_test = false
-	return _flame_mat
+## Elde meşale sapı (dibi orijinde, 1 m): ucu kalınlaşan zift sargılı değnek; köşe renkli
+static func _mesale_sapi() -> ArrayMesh:
+	if _sap_ag:
+		return _sap_ag
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# [boy, yarıçap, renk]
+	var pr: Array = [[0.0, 0.016, Color("5a3e26")], [0.45, 0.019, Color("6e5030")], [0.76, 0.021, Color("5a3e26")], [0.78, 0.042, Color("3a2a1c")],
+		[0.88, 0.052, Color("2a1e14")], [0.97, 0.045, Color("201610")], [1.0, 0.012, Color("4a2410")]]
+	for k in pr.size():
+		for i in 8:
+			var a := TAU * i / 7.0
+			st.set_color(pr[k][2])
+			st.set_normal(Vector3(cos(a), 0.0, sin(a)))
+			st.add_vertex(Vector3(cos(a) * float(pr[k][1]), float(pr[k][0]), sin(a) * float(pr[k][1])))
+	for k in pr.size() - 1:
+		for i in 7:
+			var a := k * 8 + i
+			for x: int in [a, a + 8, a + 1, a + 1, a + 8, a + 9]:
+				st.add_index(x)
+	_sap_ag = st.commit()
+	return _sap_ag
 
 
 ## Yanan ok: ucunda turuncu alev (gece okların bir kısmı; ovayı ve hendeği aydınlatır).
@@ -1626,18 +1639,8 @@ func _maybe_flame(arrow: Node3D) -> void:
 	var ratio := fire_ratio if fire_ratio >= 0.0 else (0.35 if night else 0.0)
 	if rng.randf() >= ratio:
 		return
-	var q := SphereMesh.new()
-	q.radius = 0.06
-	q.height = 0.2
-	q.radial_segments = 6
-	q.rings = 3
-	var f := MeshInstance3D.new()
+	var f := Flame.add(arrow, Vector3(0, -0.02, 0.38), 0.12, 0.26, 0.5)
 	f.name = "Flame"
-	f.mesh = q
-	f.material_override = flame_mat()
-	f.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	f.position = Vector3(0, 0.04, 0.38)
-	arrow.add_child(f)
 
 
 ## Ordunun elinde meşaleler: blokların arasında yüzlerce alev (toplu çizim) ve arkada, ordugâhın önünde uzanan
@@ -1659,27 +1662,17 @@ func _torches() -> void:
 		var x := r.randf_range(-190.0, 190.0)
 		var z := r.randf_range(keep.end.y + 70.0, keep.end.y + 170.0) - (_ova.position.z if _ova != self else 0.0)
 		flames.append(Transform3D(Basis.from_scale(Vector3.ONE * r.randf_range(1.4, 2.6)), Vector3(x, _oy(x, z) + 2.2, z)))
-	var pole := CylinderMesh.new()
-	pole.top_radius = 0.025
-	pole.bottom_radius = 0.03
-	pole.height = 1.3
-	pole.radial_segments = 4
-	pole.rings = 1
-	var pc: Array = []
-	pc.resize(poles.size())
-	pc.fill(Color("3a2a1c"))
-	Scenery.scatter(_ova, pole, poles, pc)
-	# Alev: sivri, dik bir damla (her yönden aynı görünür; toplu çizimde billboard kullanılamaz)
-	var q := SphereMesh.new()
-	q.radius = 0.14
-	q.height = 0.5
-	q.radial_segments = 6
-	q.rings = 3
-	var fc: Array = []
+	Scenery.scatter(_ova, _mesale_sapi(), poles.map(func(t: Transform3D) -> Transform3D: return t.translated(Vector3(0, -0.36, 0))), [], Dressing._material())
+	# Alev: ortak alev dili (ASCI 44: altıgen turuncu damlalardı); yakındakilerde hale
+	var ax: Array = []
+	var hx: Array = []
 	for i in flames.size():
-		fc.append(Color(1.0, r.randf_range(0.6, 0.85), r.randf_range(0.25, 0.4)))
-	var mm := Scenery.scatter(_ova, q, flames, fc, flame_mat())
-	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var f: Transform3D = flames[i]
+		var k := f.basis.get_scale().x
+		ax.append(Transform3D(Basis.from_scale(Vector3(0.32, 0.58, 0.32) * k), f.origin - Vector3(0, 0.27, 0)))
+		hx.append(Transform3D(Basis.from_scale(Vector3.ONE * 1.2 * k), f.origin))
+	Flame.scatter_flames(_ova, ax, 1.5)
+	Flame.scatter_glows(_ova, hx, 0.5, Color("ffd890"), Color("ff7a20"))
 	for i in 8:
 		if _army_pts.is_empty():
 			break

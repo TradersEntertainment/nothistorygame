@@ -106,13 +106,18 @@ static func swing(n: Node3D, p: Array) -> Vector2:
 	var up: Vector3 = (p[2] as Vector3).normalized()
 	var front: Vector3 = (p[0] as Vector3) - head
 	var near: Array = [[0.0, 9.0]]           # [açı, en uzak uzaklık]
+	var arka: Array = []
 	var eye := n.get_viewport().get_camera_3d() if n.is_inside_tree() else null
 	if eye:
 		var v := eye.global_position - head
 		var f := front - up * front.dot(up)
 		var vf := v - up * v.dot(up)
 		if f.length() > 0.01 and vf.length() > 0.3:
-			near.append([f.signed_angle_to(vf, up), vf.length() * 0.8])
+			var ea := f.signed_angle_to(vf, up)
+			if absf(ea) < 1.75:
+				near.append([ea, vf.length() * 0.8])
+			else:
+				arka = [ea, vf.length() * 0.8]      # oyuncu arkasında: ense değil yandan yüz (ASCI 44); en son çare
 	var faces := near.size()
 	near.append_array([[0.6, 9.0], [-0.6, 9.0]])
 	# Önce yüze yakın açılar normal ve biraz yakın uzaklıkta; sonra ön ve oyuncu tarafı çok yakından; en son geniş açılar
@@ -122,7 +127,10 @@ static func swing(n: Node3D, p: Array) -> Vector2:
 			plan.append([t[0], k, t[1]])
 	for i in faces:
 		plan.append([near[i][0], 0.45, near[i][1]])
-	for a: float in [1.2, -1.2, 1.8, -1.8, PI]:
+	for a: float in [0.95, -0.95, 1.2, -1.2, 1.5, -1.5, 1.8, -1.8, PI]:
+		if a == PI and not arka.is_empty():
+			for k: float in [1.0, 0.7]:
+				plan.append([arka[0], k, arka[1]])
 		for k: float in [1.0, 0.7, 0.45]:
 			plan.append([a, k, 9.0])
 	var people := near_people(n, head)
@@ -243,7 +251,11 @@ static func _mesh_blocker(n: Node3D, cam: Vector3, head: Vector3) -> Node:
 			continue
 		var box := mi.get_aabb()
 		var gs := (mi.global_transform.basis.get_scale() * box.size).abs()
-		if maxf(gs.x, maxf(gs.y, gs.z)) > 25.0 or minf(gs.x, minf(gs.y, gs.z)) < 0.03:
+		if maxf(gs.x, maxf(gs.y, gs.z)) > 25.0:
+			if _buyuk_engel(mi, w, head, cam):
+				return mi
+			continue
+		if minf(gs.x, minf(gs.y, gs.z)) < 0.03:
 			continue
 		if not _occludes(mi):
 			continue
@@ -255,6 +267,51 @@ static func _mesh_blocker(n: Node3D, cam: Vector3, head: Vector3) -> Node:
 		if box.has_point(b) or box.intersects_segment(a, b) != null:
 			return mi
 	return null
+
+
+## Büyük birleşik ağlar (yeni surların kesimleri, mazgallar: 12b'de İmparator'un kartında yalnız duvar görünüyordu). Kutuları
+## boşlukları da kapladığından üçgenleriyle denenir: ağ, oyunun fiziğine karışmayan ayrı bir uzaya bir kez konur.
+static var _uzay := RID()
+static var _uzay_sahne := 0
+static var _uzay_ag := {}                # ağ örneğinin kimliği -> [gövde, biçim] ya da [] (çok büyük: denenmez)
+const BUYUK_UCGEN := 60000
+
+
+static func _buyuk_engel(mi: MeshInstance3D, w: World3D, a: Vector3, b: Vector3) -> bool:
+	if w.get_instance_id() != _uzay_sahne:
+		for k in _uzay_ag:
+			if not (_uzay_ag[k] as Array).is_empty():
+				PhysicsServer3D.free_rid(_uzay_ag[k][0])
+		_uzay_ag.clear()
+		_uzay_sahne = w.get_instance_id()
+	if not _uzay.is_valid():
+		_uzay = PhysicsServer3D.space_create()
+	var id := mi.get_instance_id()
+	if not _uzay_ag.has(id):
+		_uzay_ag[id] = []
+		var n := 0
+		for si in mi.mesh.get_surface_count():
+			if mi.mesh is ArrayMesh:
+				var am := mi.mesh as ArrayMesh
+				n += maxi(am.surface_get_array_index_len(si), am.surface_get_array_len(si) if am.surface_get_array_index_len(si) <= 0 else 0) / 3
+		if n > 0 and n <= BUYUK_UCGEN:
+			var sh := mi.mesh.create_trimesh_shape()
+			if sh:
+				sh.backface_collision = true
+				var g := PhysicsServer3D.body_create()
+				PhysicsServer3D.body_set_mode(g, PhysicsServer3D.BODY_MODE_STATIC)
+				PhysicsServer3D.body_add_shape(g, sh.get_rid())
+				PhysicsServer3D.body_set_space(g, _uzay)
+				PhysicsServer3D.body_set_state(g, PhysicsServer3D.BODY_STATE_TRANSFORM, mi.global_transform)
+				_uzay_ag[id] = [g, sh]
+	if (_uzay_ag[id] as Array).is_empty():
+		return false
+	var st := PhysicsServer3D.space_get_direct_state(_uzay)
+	if st == null:
+		return false
+	var q := PhysicsRayQueryParameters3D.create(a, b)
+	q.hit_back_faces = true
+	return not st.intersect_ray(q).is_empty()
 
 
 static func _occludes(c: Node) -> bool:

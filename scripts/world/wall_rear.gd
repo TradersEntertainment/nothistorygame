@@ -6,6 +6,7 @@ extends RefCounted
 ## gediği kapatan barikatın kerestesi. Mesoteichion (Lykos vadisi, Romanos Kapısı) en kalabalığı; uzaklaştıkça seyrelir.
 ## Evler bu şeridin ötesinde başlar (CityPlan.depth ile aynı çizgi).
 
+const MUTFAK := preload("res://scripts/level/mutfak.gd")
 const LYKOS_X := 10.0                       # gedik (büyük topun nişanı; Giustiniani'nin barikatı)
 const STOCKADE := Vector2(1.0, 19.0)         # dış surun yıkılıp barikatla kapatılan kesimi (x aralığı)
 const TENT := [Color("d8ccb0"), Color("c8b898"), Color("b8a888"), Color("9a8a70")]
@@ -970,11 +971,7 @@ func _oil_post(x0: float, dir: float) -> void:
 	c.set_meta("no_walk", true)
 	c.position = Vector3(x0, WALK_Y, 15.2 + DZW)
 	f.add_child(c)
-	for k in 7:
-		var a := TAU * k / 7.0
-		Props.ball(c, 0.15, Vector3(cos(a) * 0.48, 0.09, sin(a) * 0.48), Color("5a5550"), Vector3(1, 0.7, 1), 6)
-	var fl := Props.cyl(c, 0.28, 0.42, Vector3(0, 0.25, 0), Color("ff9a30"), Vector3.ZERO, 7, 0.0)
-	fl.material_override = Props.mat(Color("ff9a30"), 3.0, false, "", false)
+	MUTFAK.sur_ocagi(c, 0.5)
 	var light := OmniLight3D.new()
 	light.position = Vector3(0, 0.6, 0)
 	light.light_color = Color("ff8a3a")
@@ -990,11 +987,7 @@ func _oil_post(x0: float, dir: float) -> void:
 	var pot := Node3D.new()
 	pot.position = Vector3(0, -0.36, -0.3)
 	pivot.add_child(pot)
-	Props.cyl(pot, 0.4, 0.58, Vector3.ZERO, Color("2e2c2a"), Vector3.ZERO, 12, 0.33)
-	Props.cyl(pot, 0.41, 0.05, Vector3(0, 0.29, 0), Color("4a4846"), Vector3.ZERO, 12)
-	var surf := Props.cyl(pot, 0.37, 0.02, Vector3(0, 0.27, 0), Color("c88a2a"), Vector3.ZERO, 12)
-	surf.material_override = Props.mat(Color("d89a3a"), 1.2, false, "", false)
-	Props.cyl(pot, 0.03, 1.1, Vector3(0, 0.34, -0.72), Color("5a3e26"), Vector3(-70, 0, 0), 5)     # devirme kolu
+	MUTFAK.yag_kazani(pot, 0.8)
 	Vfx.steam(c, Vector3(0, 1.45, 0))
 	oil_nodes.append({"node": c, "pivot": pivot})
 	var cauldron := oil_nodes.size() - 1

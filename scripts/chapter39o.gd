@@ -305,8 +305,7 @@ func _send_looter() -> void:
 	add_child(lp)
 	lp.global_position = _looter_home(best)
 	var torch := Props.cyl(lp, 0.04, 0.6, Vector3(0.3, 1.4, 0.2), Color("4a3020"), Vector3.ZERO, 5)
-	var fl := Props.cyl(lp, 0.07, 0.18, Vector3(0.3, 1.8, 0.2), Color("ffb030"), Vector3.ZERO, 5, 0.0)
-	fl.material_override = Props.mat(Color("ffb030"), 3.0, false, "", false)
+	Flame.add(lp, Vector3(0.3, 1.68, 0.2), 0.2, 0.36, 0.7)
 	torch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	looters.append(lp)
 	var goal := city.door_pos(best) + Vector3(-signf(city.door_pos(best).x) * 0.6, 0, 0)

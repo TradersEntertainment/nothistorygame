@@ -678,8 +678,6 @@ func _pick(kind: String) -> void:
 		"torch":
 			_carry.position = Vector3(0.32, -0.42, -0.7)
 			Props.cyl(_carry, 0.03, 0.6, Vector3.ZERO, Color("4a3020"), Vector3(-20, 0, 0), 5)
-			var fl := Props.cyl(_carry, 0.07, 0.2, Vector3(0, 0.36, -0.1), Color("ffb030"), Vector3.ZERO, 5, 0.0)
-			fl.material_override = Props.mat(Color("ffb030"), 3.0, false, "", false)
 			if EsyaModel.alet(_carry, "esya_mesale", 0.0, 0.0, AABB(Vector3(-0.05, -0.3, -0.05), Vector3(0.1, 0.62, 0.1))) != null:      # G38
 				_carry.rotation_degrees.x = -20.0
 				Flame.add(_carry, Vector3(0, 0.3, 0), 0.16, 0.32, 0.7)

@@ -131,7 +131,10 @@ static func campfire(parent: Node3D, pos: Vector3, size := 1.0) -> OmniLight3D:
 
 
 ## Meşale: direk, alev ve ışık.
-static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := true) -> OmniLight3D:
+## alev: verilirse alevler bu düğüme kurulur (yakılana dek gizli tutulabilen sönük meşale; parent ile aynı yerde durmalı)
+static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := true, alev: Node3D = null) -> OmniLight3D:
+	if alev == null:
+		alev = parent
 	var dr := Props.cyl(parent, 0.05, height, pos + Vector3(0, height / 2, 0), Color("4a3020"), Vector3.ZERO, 5)
 	Props.make_solid(dr)      # direğin içinden yürünmesin
 	var mf: GDScript = load("res://scripts/level/mutfak.gd")
@@ -144,13 +147,13 @@ static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := tru
 		var bas := pos + Vector3(0.0, height - 0.06, 0.07)
 		Stage.rope_wrap(parent, bas, 0.05, 0.0, 0.2, 5.0, 0.028, Color("4a3524"))
 		Stage.rope_wrap(parent, bas, 0.028, 0.01, 0.21, 4.0, 0.03, Color("2a1c12"), 1.5)
-		Flame.add(parent, bas + Vector3(0, 0.03, 0), 0.4, 0.66, 1.1)
-		Flame.tongue(parent, bas + Vector3(0.03, 0.0, 0.03), 0.3, 0.42)
+		Flame.add(alev, bas + Vector3(0, 0.03, 0), 0.4, 0.66, 1.1)
+		Flame.tongue(alev, bas + Vector3(0.03, 0.0, 0.03), 0.3, 0.42)
 	else:
 		Props.cyl(parent, 0.09, 0.2, pos + Vector3(0, height, 0), Color("2a2a2a"), Vector3.ZERO, 6)
 	# Kâsedeki zifte sarılı bezden yükselen alev (eskiden tek turuncu koni)
 	if dr.visible:
-		Flame.add(parent, pos + Vector3(0, height + 0.06, 0), 0.24, 0.48, 1.0)
+		Flame.add(alev, pos + Vector3(0, height + 0.06, 0), 0.24, 0.48, 1.0)
 	if not with_light:
 		return null
 	var light := OmniLight3D.new()

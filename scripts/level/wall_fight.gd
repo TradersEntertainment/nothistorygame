@@ -8,6 +8,7 @@ extends Node3D
 ##     dizenler (Bölüm 20'de Tolga da bu ekiptedir).
 ## Bütün kişiler canlı karakterdir (Person / Soldier). Kök "garrison" grubundadır: fetihte kaldırılır.
 
+const MUTFAK := preload("res://scripts/level/mutfak.gd")
 var cauldrons: Array = []        # {node, pot, stream, pos, t}
 var burning: Array = []          # {node, flames, light, t, dir}
 var crew: Array = []             # {node, a, b, t, speed}
@@ -38,11 +39,7 @@ func add_cauldron(pos: Vector3, seed := 0) -> Dictionary:
 	c.position = pos
 	add_child(c)
 	# Taş ocak, içinde kor ve alev
-	for k in 6:
-		var a := TAU * k / 6.0
-		Props.ball(c, 0.16, Vector3(cos(a) * 0.5, 0.1, sin(a) * 0.5), Color("5a5550"), Vector3(1, 0.7, 1), 6)
-	var fl := Props.cyl(c, 0.3, 0.45, Vector3(0, 0.28, 0), Color("ff9a30"), Vector3.ZERO, 6, 0.0)
-	fl.material_override = Props.mat(Color("ff9a30"), 3.0, false, "", false)
+	MUTFAK.sur_ocagi(c, 0.52)
 	var light := OmniLight3D.new()
 	light.position = Vector3(0, 0.6, 0)
 	light.light_color = Color("ff8a3a")
@@ -59,11 +56,7 @@ func add_cauldron(pos: Vector3, seed := 0) -> Dictionary:
 	var pot := Node3D.new()
 	pot.position = Vector3(0, -0.35, -0.35)
 	pivot.add_child(pot)
-	Props.cyl(pot, 0.42, 0.6, Vector3.ZERO, Color("2e2c2a"), Vector3.ZERO, 12, 0.34)
-	Props.cyl(pot, 0.43, 0.05, Vector3(0, 0.3, 0), Color("4a4846"), Vector3.ZERO, 12)
-	var oil := Props.cyl(pot, 0.39, 0.02, Vector3(0, 0.28, 0), Color("c88a2a"), Vector3.ZERO, 12)
-	oil.material_override = Props.mat(Color("d89a3a"), 1.2, false, "", false)
-	Props.cyl(pot, 0.03, 1.1, Vector3(0, 0.35, -0.75), Color("5a3e26"), Vector3(-70, 0, 0), 5)   # devirme kolu
+	MUTFAK.yag_kazani(pot, 0.84)
 	var steam := Vfx.steam(c, Vector3(0, 1.5, 0))
 	# Başında iki adam: biri kazanı karıştırır, biri devirme kolunda bekler
 	# Ocak ve kazan katı (sur yolunda içinden yürünüyordu); başındaki iki adamın yeri dışında kalır

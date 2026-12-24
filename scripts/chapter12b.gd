@@ -156,12 +156,11 @@ func _build_wall_walk() -> void:
 		var t := Node3D.new()
 		t.position = Vector3(32.75, 12.0, tz)
 		add_child(t)
-		Props.cyl(t, 0.05, 1.7, Vector3(0, 0.85, 0), Color("4a3020"), Vector3.ZERO, 5)
-		Props.cyl(t, 0.09, 0.2, Vector3(0, 1.72, 0), Color("2a2a2a"), Vector3.ZERO, 6)
-		var fl := Props.cyl(t, 0.1, 0.35, Vector3(0, 1.97, 0), Color("ffb030"), Vector3.ZERO, 5, 0.0)
-		fl.material_override = Props.mat(Color("ffc050"), 3.0, false, "", false)
-		fl.visible = false
+		var fl := Node3D.new()
 		fl.name = "Flame"
+		t.add_child(fl)
+		Night.torch(t, Vector3.ZERO, 1.8, false, fl)      # ASCI 44: beşgen çubuk ve koni alev yerine ortak meşale (sönük başlar)
+		fl.visible = false
 		var l := OmniLight3D.new()
 		l.position = Vector3(0, 2.2, 0)
 		l.light_color = Color("ff9a40")
@@ -182,9 +181,25 @@ func _build_wall_walk() -> void:
 	sphrantzes.set_meta("gderi_model", "sfrancis")     # GDeri açıksa kendi modeli (skiadion, koyu mavi cüppe)
 	add_child(sphrantzes)
 	sphrantzes.face_toward(EMP_AT)
-	var arm: Node3D = sphrantzes.rig.arm_r if sphrantzes.rig else null
-	if arm:
-		Props.cyl(arm, 0.05, 0.34, Vector3(0.02, -0.6, 0.1), Color("efe6cf"), Vector3(0, 0, 90), 8)
+	_sayim_listesi()
+
+
+## Sfrancis sayım listesini önünde, iki eliyle tutar (ASCI 44: rulo eski bebeğin koluna bağlıydı, modelin yanında havada duruyordu)
+var _liste: Node3D = null
+func _sayim_listesi() -> void:
+	sphrantzes.set_activity("hands_behind")
+	_liste = Node3D.new()
+	_liste.name = "SayimListesi"
+	sphrantzes.add_child(_liste)
+	_liste.position = LISTE_YERI
+	_liste.rotation_degrees = Vector3(8, 0, 82)
+	Props.cyl(_liste, 0.02, 0.27, Vector3.ZERO, Color("e4d6b4"), Vector3.ZERO, 14)
+	Props.cyl(_liste, 0.0215, 0.02, Vector3(0, 0.05, 0), Color("8a2a22"), Vector3.ZERO, 14)
+	for sy: float in [-0.137, 0.137]:
+		Props.cyl(_liste, 0.012, 0.012, Vector3(0, sy, 0), Color("b8a67e"), Vector3.ZERO, 10)
+
+
+const LISTE_YERI := Vector3(0.0, 0.93, 0.24)
 
 
 ## TAŞIMA-10: yeni surun sur yolu. Mazgallar, korkuluk, kule ve kulenin geçidi (kapı) kesimin kendisi; bölümün kurduğu:
@@ -204,12 +219,11 @@ func _build_wall_walk_yeni() -> void:
 		var t := Node3D.new()
 		t.position = Vector3(YOL.x + 0.3, DOOR.y, tz + OFS.z)
 		add_child(t)
-		Props.cyl(t, 0.05, 1.7, Vector3(0, 0.85, 0), Color("4a3020"), Vector3.ZERO, 5)
-		Props.cyl(t, 0.09, 0.2, Vector3(0, 1.72, 0), Color("2a2a2a"), Vector3.ZERO, 6)
-		var fl := Props.cyl(t, 0.1, 0.35, Vector3(0, 1.97, 0), Color("ffb030"), Vector3.ZERO, 5, 0.0)
-		fl.material_override = Props.mat(Color("ffc050"), 3.0, false, "", false)
-		fl.visible = false
+		var fl := Node3D.new()
 		fl.name = "Flame"
+		t.add_child(fl)
+		Night.torch(t, Vector3.ZERO, 1.8, false, fl)      # ASCI 44: beşgen çubuk ve koni alev yerine ortak meşale (sönük başlar)
+		fl.visible = false
 		var l := OmniLight3D.new()
 		l.position = Vector3(0, 2.2, 0)
 		l.light_color = Color("ff9a40")
@@ -231,9 +245,7 @@ func _build_wall_walk_yeni() -> void:
 	sphrantzes.set_meta("gderi_model", "sfrancis")     # GDeri açıksa kendi modeli (skiadion, koyu mavi cüppe)
 	add_child(sphrantzes)
 	sphrantzes.face_toward(EMP_AT)
-	var arm: Node3D = sphrantzes.rig.arm_r if sphrantzes.rig else null
-	if arm:
-		Props.cyl(arm, 0.05, 0.34, Vector3(0.02, -0.6, 0.1), Color("efe6cf"), Vector3(0, 0, 90), 8)
+	_sayim_listesi()
 
 var _flag_top := Vector3.ZERO
 
@@ -457,6 +469,9 @@ func _run() -> void:
 	# Her akşamki gibi: İmparator ile Sfrancis surları dolaşmaya gider; arkalarında meşaleler yakılır
 	city.emperor.look_target = sphrantzes
 	await _k("D12B_K_WALK")
+	sphrantzes.set_activity("")
+	if _liste:
+		_liste.visible = false               # yürürken listeyi koynuna koyar
 	city.emperor.look_target = null
 	var tw := create_tween().set_parallel(true)
 	tw.tween_property(city.emperor, "position", DOOR + Vector3(0.35, 0, -0.9), _d(3.2))

@@ -876,6 +876,32 @@ static func ocak(parent: Node3D, xf: Transform3D) -> void:
 	ates_kume(kok, 0.05, 0.34, 0.5)
 
 
+## Sur yolundaki yağ kazanının ocağı (kazansız): kırık taş halka, çatılmış odun, alev kümesi. r: halkanın yarıçapı
+static func sur_ocagi(kok: Node3D, r := 0.5) -> void:
+	var ts: Array = []
+	for i in 9:
+		var a := TAU * i / 9.0 + 0.17 * (i % 3)
+		var k := 0.23 + 0.05 * ((i * 5) % 4)
+		ts.append(Transform3D(Basis(Vector3.UP, i * 1.9) * Basis.from_scale(Vector3(k, k * 0.78, k * 1.1)), Vector3(cos(a) * r, 0.06, sin(a) * r)))
+	coklu(kok, "esya_tas", ts, {"doygunluk": 0.25, "ton": Color(0.6, 0.53, 0.46)})
+	var od: Array = []
+	for i in 5:
+		var a := TAU * i / 5.0 + 0.5
+		var u := Vector3(cos(a), 0, sin(a)) * r * 0.8
+		od.append(direk(u + Vector3(0, 0.05, 0), Vector3(-u.x * 0.12, 0.16, -u.z * 0.12), 0.05, i * 1.1))
+	coklu(kok, "esya/el/esya_kutuk", od)
+	ates_kume(kok, 0.05, r * 0.62, 0.52)
+
+
+## Devrilebilen yağ kazanı (kök kazanın ortası): dövme kazan modeli, koyu kaynar yağ, yontma devirme kolu. cap: çap
+static func yag_kazani(pot: Node3D, cap: float) -> void:
+	var h := cap * 0.74
+	esya(pot, "esya_kazan", Vector3(0, -h * 0.5, 0), Vector3(cap, h, cap), 0.0, {"doygunluk": 0.25, "ton": Color(0.42, 0.4, 0.39)})
+	var yag := Props.cyl(pot, cap * 0.41, 0.015, Vector3(0, h * 0.4, 0), Color("7a4a16"), Vector3.ZERO, 22)
+	yag.material_override = Props.mat(Color("8a5418"), 0.35, false, "", false)
+	direkler(pot, [[Vector3(0, h * 0.45, -cap * 0.4), Vector3(0, h * 0.45 + 0.36, -cap * 0.4 - 0.98), 0.03]], Color("6a4a2c"), 9)
+
+
 ## Kazan altı ateşi: tek tek duran ince diller (mum dizisi gibiydi) yerine iç içe geçen geniş, boyları ayrı alevler.
 ## y: dip, r: ateşin yarıçapı, h: en uzun dilin boyu
 static func ates_kume(kok: Node3D, y: float, r: float, h: float, energy := 1.4) -> void:
