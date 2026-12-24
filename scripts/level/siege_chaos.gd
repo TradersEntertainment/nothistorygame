@@ -231,7 +231,7 @@ func _process(delta: float) -> void:
 	# HIZ A6 sıkı yerleşim (Assault._update_runners gibi): her poz ağına yalnız o an o pozda olanlar art arda yazılır, ağ yalnız
 	# onları çizer. Eskiden her koşan üç ağın üçünde de vardı (ikisinde 1 mm'lik gizli kopya): üç kat yazım, üç kat köşe
 	for g in _groups.size():
-		(_dolu[g] as PackedInt32Array).fill(0)
+		_dolu[g] = PackedInt32Array([0, 0, 0])      # `as` kopya veriyor: .fill(0) kopyayi sifirliyordu, kosanlar kayboluyordu
 	for i in _run.size():
 		_step(i, delta, pp, cam)
 	for g in _groups.size():
