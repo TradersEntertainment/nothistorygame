@@ -164,7 +164,7 @@ func _build_extras() -> void:
 		theodoros.look_target = player
 		add_child(theodoros)
 		Props.cyl(theodoros, 0.02, 2.2, Vector3(0.35, 1.1, 0.1), Color("6a5030"), Vector3.ZERO, 5)
-		Props.box(theodoros, Vector3(0.02, 0.5, 0.7), Vector3(0.35, 1.95, 0.45), Color("f4f1ea"))
+		preload("res://scripts/world/ist/kumas.gd").bayrak(theodoros, Vector3(0.35, 2.18, 0.12), Vector3.BACK, 0.7, 0.5, Color("f4f1ea"), [], 8, "Sancak")
 		Props.interactable(self, "theodoros", Vector3(1.2, 2.0, 1.2), THEO_POS + Vector3(0, 1.0, 0))
 	# Lağımcı Dragan: toprak içinde, elinde kazma; yanında bir lağım ağzı
 	if "miner" in _offers:

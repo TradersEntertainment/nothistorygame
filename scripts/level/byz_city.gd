@@ -1160,13 +1160,7 @@ func _build_small_skyline() -> void:
 		Props.ball(_k, 2.5, p + Vector3(0, 9.2, 0), Color("7a8594"), Vector3(1, 0.7, 1), 12)
 		Props.box(_k, Vector3(0.12, 1.0, 0.12), p + Vector3(0, 11.3, 0), Color("d8b040"))
 		Props.box(_k, Vector3(0.6, 0.12, 0.12), p + Vector3(0, 11.5, 0), Color("d8b040"))
-		var roof := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(8.6, 1.6, 10.6)
-		roof.mesh = pm
-		roof.position = p + Vector3(0, 7.8, 0)
-		roof.material_override = Props.mat(Color("fff0e8"), 0.0, false, "tiles")
-		_k.add_child(roof)
+		Props.prism(_k, Vector3(8.6, 1.6, 10.6), p + Vector3(0, 7.8, 0), Color("b0603c"))      # ASCI 44: düz üçgendi
 	# Konstantin Sütunu (porfir, halkalı)
 	var cp := Vector3(-22.0, 0, -52.0)
 	if part != "walls":
@@ -1982,13 +1976,7 @@ func _build_chancery() -> void:
 	arch.position = Vector3(0, 5.05, HALL_Z0 + 0.8)
 	arch.material_override = Props.mat(Color.WHITE, 0.0, false, "marble")
 	_k.add_child(arch)
-	var ped := MeshInstance3D.new()
-	var pm := PrismMesh.new()
-	pm.size = Vector3(29.4, 2.2, HALL_Z0 - ROOM_Z1 + 3.0)
-	ped.mesh = pm
-	ped.position = Vector3(0, 6.4, (HALL_Z0 + ROOM_Z1) / 2.0 + 1.0)
-	ped.material_override = Props.mat(Color("fff0e8"), 0.0, false, "tiles")
-	_k.add_child(ped)
+	Props.prism(_k, Vector3(29.4, 2.2, HALL_Z0 - ROOM_Z1 + 3.0), Vector3(0, 6.4, (HALL_Z0 + ROOM_Z1) / 2.0 + 1.0), Color("b0603c"))      # ASCI 44: düz üçgendi
 	Props.ball(_k, 0.5, Vector3(0, 6.4, HALL_Z0 + 2.5), Color("d8b040"), Vector3(1, 1, 0.3), 10)
 	_chi_rho(Vector3(0, 6.4, HALL_Z0 + 2.66), 0.0, Color("8a2b22"), 0.7)
 	# Odalar: koridorun kuzeyinde, aralarında bölmeler

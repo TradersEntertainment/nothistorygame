@@ -325,7 +325,7 @@ func _camps(root: Node3D) -> void:
 			if is_nan(h):
 				continue
 			Props.cyl(root, 0.15, 9.0, Vector3(x, h + 4.5, z), Color("4a3a2a"), Vector3.ZERO, 5)
-			Props.box(root, Vector3(0.05, 2.2, 3.6), Vector3(x, h + 7.6, z + 1.8), [Color("c8262f"), Color("2e7a3a"), Color("f2e6c9")][i % 3])
+			preload("res://scripts/world/ist/kumas.gd").bayrak(root, Vector3(x, h + 8.8, z + 0.14), Vector3.BACK, 3.6, 2.2, [Color("c8262f"), Color("2e7a3a"), Color("f2e6c9")][i % 3], [], 8, "Sancak")
 			if i % 3 == 0 and poles.size() < 6:
 				poles.append(Vector3(x + 20.0, h, z + 10.0))
 	for p in poles:

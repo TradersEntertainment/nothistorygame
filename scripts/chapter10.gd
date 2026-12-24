@@ -124,7 +124,7 @@ func _build_gate() -> void:
 	for s in [-1, 1]:
 		Props.cyl(self, 0.18, 4.4, Vector3(s * 2.2, gy + 2.2, gz), Color("6a4028"), Vector3.ZERO, 8)
 		Props.ball(self, 0.26, Vector3(s * 2.2, gy + 4.5, gz), Color("d8b040"), Vector3.ONE, 8)
-		Props.box(self, Vector3(0.04, 1.6, 0.9), Vector3(s * 2.2, gy + 3.2, gz + 0.5), Color("b3262d"))
+		preload("res://scripts/world/ist/kumas.gd").bayrak(self, Vector3(s * 2.2, gy + 4.05, gz + 0.12), Vector3.BACK, 0.9, 1.5, Color("b3262d"), [], 8, "Sancak", 0.25)
 	Props.box(self, Vector3(4.8, 0.4, 0.3), Vector3(0, gy + 4.2, gz), Color("8a2b22"))
 	Props.label(self, tr("UI_CH10O_GATE_SIGN"), Vector3(0, gy + 4.2, gz + 0.17), 34, Color("d8b040"), Vector3.ZERO, 3.6)
 	for s in [-1, 1]:

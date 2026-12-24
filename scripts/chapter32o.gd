@@ -83,6 +83,7 @@ var arrows := 0
 var rungs := 0
 var bad_rungs := 0
 var hits := 0
+var _atis := 0                    # atılan gülle (iki isabette batarya susar)
 var cracks := 0
 var fires_lit := 0
 var torch_lit := false
@@ -1208,6 +1209,9 @@ func _guns() -> void:
 			_acc = 0.2
 		hud.set_objective("")
 		await _fire()
+		_atis = shot + 1
+		if hits >= 2:      # ASCI 44: iki isabet barikatı yarar; üçüncü doldurma yalnız ıskalayana (aynı iş üç kez sürüyordu)
+			break
 		if shot < SHOTS - 1:
 			await _cool_step()
 	await Stage.approach(topcu, player.global_position, 2.2, 1.6)
@@ -1245,6 +1249,7 @@ func _cool_step() -> void:
 	hud.set_objective(tr("UI_OBJ32O_COOL"), gun.global_position + Vector3(0, 2.4, 0))
 	Stage.approach(topcu, player.global_position, 2.2, 1.8)      # "soğut" emrini Tolga'nın yanına gelirken verir (6.5 m öteden)
 	await hud.say("SPK_TOPCU", "D32O_TP_COOL")
+	_karsi_ates()
 	var t := 0.0
 	while _cool < COOL_TIME and t < 10.0:
 		await get_tree().process_frame
@@ -1267,6 +1272,22 @@ func _cool_step() -> void:
 		cracks += 1
 		Audio.sfx("kick_metal", -4.0, 0.6)
 		await hud.say("SPK_TOPCU", "D32O_TP_CRACK")      # Ali'nin bataryası: çatlak onun namlusunda (Urban öbür bataryada)
+
+
+## Namlu soğurken surdan karşılık gelir: ıslık, bataryanın yanına düşen küçük gülle, toprak ve sarsıntı (zararsız)
+func _karsi_ates() -> void:
+	await get_tree().create_timer(0.9, false).timeout
+	if phase != "cool":
+		return
+	Audio.sfx("cannon", -14.0, 1.35)
+	await get_tree().create_timer(0.8, false).timeout
+	if phase != "cool":
+		return
+	var y := gun.global_position + Vector3(-9.5, 0.0, -5.0)
+	Vfx.explosion(self, y + Vector3(0, 0.4, 0), 0.7)
+	Vfx.dust(self, y + Vector3(0, 0.3, 0), 1.8)
+	Audio.sfx("land_thud", 0.0, 0.7)
+	player.shake(0.55)
 
 
 # ---------------------------------------------------------------- 4. iftar, ateşler, Sultan
@@ -1528,7 +1549,7 @@ func _make_chart() -> Flowchart:
 			c.seen[n["id"]] = true
 	c.footer_lines = [
 		Grade.finish("32o"),
-		tr("UI_CH32O_STATS") % [bundles, BUNDLES, hits, SHOTS, arrows, Siege.page_count(), Siege.page_total()],
+		tr("UI_CH32O_STATS") % [bundles, BUNDLES, hits, maxi(_atis, 1), arrows, Siege.page_count(), Siege.page_total()],
 		tr("UI_FLOW_LEGEND"),
 		GameState.tr_pad("UI_FLOW_CONTINUE"),
 	]

@@ -762,17 +762,15 @@ func _build_tower() -> void:
 	tower.position = TOWER
 	add_child(tower)
 	var wood := Color("4a3220")
-	for sx: float in [-2.2, 2.2]:
-		for sz: float in [-2.2, 2.2]:
-			Props.cyl(tower, 0.2, 14.0, Vector3(sx, 7.0, sz), wood, Vector3.ZERO, 6)
-	for sx: float in [-1.9, 1.9]:
-		for sz: float in [-1.9, 1.9]:
-			Props.cyl(tower, 0.6, 0.3, Vector3(sx, 0.6, sz), Color("3a2a1c"), Vector3(0, 0, 90), 10)
+	SiegeTower.iskelet(tower, wood)      # ASCI 44: 22 ile ortak kaba direkler, tekerler
 	for li in 4:
 		var lv := Node3D.new()
 		tower.add_child(lv)
 		var y: float = [0.8, 5.0, 9.2, 13.4][li]
-		Props.solid(lv, Vector3(4.8, 0.3, 4.8), Vector3(0, y, 0), wood.darkened(0.1)).set_meta("no_climb", true)
+		var kt := Props.solid(lv, Vector3(4.8, 0.3, 4.8), Vector3(0, y, 0), wood.darkened(0.1))
+		kt.set_meta("no_climb", true)
+		kt.get_child(0).visible = false
+		SiegeTower.kat(lv, y, wood)
 		if li < 3:
 			for d: float in [-35.0, 35.0]:
 				Props.box(lv, Vector3(0.18, 5.2, 0.14), Vector3(0, y + 2.2, -2.5), wood.lightened(0.1), Vector3(0, 0, d))
@@ -789,7 +787,7 @@ func _build_tower() -> void:
 		_hides.append(h)
 	# Deri çakma/çekme yeri bakmadan bulunur (_zone_tick): kulenin önü ya da sağ köşesi
 	Props.solid(tower, Vector3(4.8, 1.6, 4.8), Vector3(0, 0.8, 0), Color("4a3220")).get_child(0).visible = false
-	Props.box(tower, Vector3(0.05, 1.2, 1.8), Vector3(0.6, 15.6, 0), Color("b3262d"))
+	preload("res://scripts/world/ist/kumas.gd").bayrak(tower, Vector3(0.6, 16.25, -0.86), Vector3.BACK, 1.8, 1.1, Color("b3262d"), [], 8, "Sancak")
 	Props.cyl(tower, 0.04, 2.6, Vector3(0.6, 15.0, -0.9), wood, Vector3.ZERO, 4)
 	_fire_light = OmniLight3D.new()
 	_fire_light.position = Vector3(0, 4.0, -2.8)

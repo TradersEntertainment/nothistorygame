@@ -1061,8 +1061,10 @@ func _warn_shot() -> void:
 	rizzo = SeaBattle.carrack(self, Vector3(-130.0, 0.0, SHIP_Z), -PI * 0.5, 8, 3302)
 	SeaBattle.fill_sails(rizzo, 1.0)
 	# Aziz Markos sancağı (kırmızı-altın), kıç kasarasında Rizzo
-	Props.box(rizzo, Vector3(0.05, 1.2, 1.8), Vector3(0, 10.0, 11.8), Color("b3262d"))
-	Props.box(rizzo, Vector3(0.06, 0.5, 0.6), Vector3(0, 10.0, 11.6), Color("d8b040"))
+	# ASCI 44: direksiz levhaydı; kıçta gönder ve altın kenarlı kumaş sancak
+	preload("res://scripts/level/mutfak.gd").direkler(rizzo, [[Vector3(0, 6.8, 10.9), Vector3(0, 11.0, 11.1), 0.05]], Color("5f442c"), 33)
+	preload("res://scripts/world/ist/kumas.gd").bayrak(rizzo, Vector3(0, 10.85, 11.12), Vector3.BACK, 1.9, 1.25, Color("a3202a"),
+		[[0.0, 0.0, 1.0, 0.09, Color("d8b040")], [0.0, 0.91, 1.0, 1.0, Color("d8b040")], [0.93, 0.0, 1.0, 1.0, Color("d8b040")]], 10, "Sancak")
 	var rz := Person.new({"coat": Color("6a1a2a"), "pants": Color("2a2226"), "hat": "berretta", "mustache": true, "beard": true})
 	rz.set_meta("spk", "SPK_RIZZO")
 	rizzo.add_child(rz)

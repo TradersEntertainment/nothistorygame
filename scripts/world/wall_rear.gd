@@ -1125,9 +1125,8 @@ func _stockade() -> void:
 	# Üstte toprak dolu fıçılar ve dal örgüsü sepetler, önünde sivri kazıklar
 	var x := a + 0.6
 	while x < b - 0.4:
-		d.cyl(0.42, 1.1, Vector3(x, 4.75, 15.9 + DZB), Color("6b4a2e").darkened(rng.randf() * 0.2), Vector3.ZERO, 10)
-		d.cyl(0.43, 0.06, Vector3(x, 4.5, 15.9 + DZB), Color("3a3634"), Vector3.ZERO, 10)
-		d.cyl(0.4, 0.08, Vector3(x, 5.32, 15.9 + DZB), earth.darkened(0.2), Vector3.ZERO, 10)
+		d.cyl(0.42, 1.04, Vector3(x, 4.72, 15.9 + DZB), Color("6b4a2e").darkened(rng.randf() * 0.2), Vector3.ZERO, 10)      # fıçı ağı (h<=1,05)
+		d.cyl(0.36, 0.08, Vector3(x, 5.25, 15.9 + DZB), earth.darkened(0.2), Vector3.ZERO, 10)
 		d.cyl(0.36, 0.9, Vector3(x + 0.45, 4.65, 14.6 + DZB), Color("66502f"), Vector3.ZERO, 8)
 		x += 0.95
 	x = a + 0.3

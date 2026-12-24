@@ -699,6 +699,37 @@ func _raise_banner() -> void:
 	player.frozen = true
 
 
+## ASCI 44: sancak dikilince sözsüz bir an. Hasan direğin dibinde Tolga'ya döner, bakışırlar, başını eğer ve önüne döner
+## ("yaz ki bir yeniçeri su içti, sonra gitti"). Yeni replik yok; davul ve kalabalık bir an çekilir.
+func _hasan_bakis() -> void:
+	if not is_instance_valid(hasan) or not hasan.visible:
+		return
+	Audio.duck(-14.0, 3.2)
+	hasan.face_toward(player.global_position)
+	var bas := hasan.global_position + Vector3(0, 1.55, 0)
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	player.face(bas)
+	var y1 := player.rotation.y
+	var x1 := player.camera.rotation.x
+	player.rotation.y = y0
+	player.camera.rotation.x = x0
+	var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_method(func(k: float) -> void:
+		player.rotation.y = lerp_angle(y0, y1, k)
+		player.camera.rotation.x = lerpf(x0, x1, k), 0.0, 1.0, 0.9)
+	await tw.finished      # sancağın geniş açı vuruşu (1,6 sn) bu arada söner
+	var f0 := player.camera.fov
+	var yk := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	yk.tween_property(player.camera, "fov", f0 * 0.82, 0.9)
+	yk.tween_interval(1.1)
+	yk.tween_property(player.camera, "fov", f0, 0.7)
+	await get_tree().create_timer(0.9, false).timeout
+	hasan.emote("nod")
+	await yk.finished
+	hasan.face_toward(BANNER_TOWER + Vector3(0, 0, -20.0))
+
+
 func _o_wave3() -> void:
 	phase = "o3"
 	await hud.fade_to(1.0, 0.6)
@@ -753,6 +784,7 @@ func _o_wave3() -> void:
 	var up := create_tween()
 	up.tween_property(banner, "position", BANNER_TOWER, 1.4).set_trans(Tween.TRANS_SINE)
 	await up.finished
+	await _hasan_bakis()
 	await hud.say("SPK_SOLDIER", "D26O_L_BANNER")
 	# Tespit: burçtaki sancak
 	var target := Node3D.new()

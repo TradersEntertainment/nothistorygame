@@ -397,7 +397,7 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		if GModel.koy(parent, smod, p, float(i) * 47.0, shd) != null:
 			continue
 		Props.cyl(parent, 0.07, 7.0, p + Vector3(0, 3.5, 0), Color("5a4028"), Vector3.ZERO, 5)
-		Props.box(parent, Vector3(0.03, 1.2, 1.8), p + Vector3(0, 6.2, 0.9), [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a")][i % 3])
+		preload("res://scripts/world/ist/kumas.gd").bayrak(parent, p + Vector3(0, 6.85, 0.06), Vector3.BACK, 1.8, 1.2, [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a")][i % 3], [], 8, "Sancak")
 	# Uzak askerler ve ordugâh halkı: küçük kümeler hâlinde, kimse boş dikilmez (_halk_kumesi)
 	var figs: Array = []
 	for i in count:

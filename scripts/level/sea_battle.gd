@@ -496,7 +496,7 @@ static func shore(parent: Node3D) -> Dictionary:
 		var z := 196.0 + (k % 2) * 4.0 + world_shift
 		var y := shore_y(x, z)
 		Props.cyl(parent, 0.06, 6.0, Vector3(x, y + 3.0, z), Color("4a3420"), Vector3.ZERO, 5)
-		Props.box(parent, Vector3(0.04, 1.4, 2.2), Vector3(x, y + 5.0, z + 1.1), [Color("b3262d"), Color("2e6a3a"), Color("e8e0d0")][k % 3])
+		preload("res://scripts/world/ist/kumas.gd").bayrak(parent, Vector3(x, y + 5.85, z + 0.05), Vector3.BACK, 2.2, 1.4, [Color("b3262d"), Color("2e6a3a"), Color("e8e0d0")][k % 3], [], 8, "Sancak")
 	var horse := Horse.new(Color("e4e0d8"))
 	parent.add_child(horse)
 	var sultan := Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true,

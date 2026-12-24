@@ -126,6 +126,7 @@ var _signal_box: HBoxContainer
 var _signal_bars: Array[ColorRect] = []
 var _red_bar: ColorRect
 var _red_label: Label
+var _red_box: Panel
 var _keypad_box: PanelContainer
 var _keypad_display: Label
 var _keypad_value := ""
@@ -373,10 +374,31 @@ func _ready() -> void:
 	add_child(_signal_box)
 
 	# Kırmızı düğme basılı tutma çubuğu
-	_red_label = _label(tr("UI_RED_HOLD"), 16, Color("ff5a4a"))
+	# ASCI 44: kırmızı yazı kırmızı zeminde okunmuyor, ince çizgi havada duruyordu; koyu yuvarlak kutu, krem yazı, yollu çubuk
+	_red_box = Panel.new()
+	var rk := StyleBoxFlat.new()
+	rk.bg_color = Color(0.07, 0.06, 0.06, 0.82)
+	rk.border_color = Color(0.75, 0.2, 0.15, 0.9)
+	rk.set_border_width_all(2)
+	rk.set_corner_radius_all(9)
+	_red_box.add_theme_stylebox_override("panel", rk)
+	_red_box.set_anchors_preset(Control.PRESET_CENTER)
+	_red_box.position = Vector2(-116, 64)
+	_red_box.size = Vector2(232, 50)
+	_red_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_red_box.visible = false
+	add_child(_red_box)
+	var ry := ColorRect.new()
+	ry.color = Color(1, 1, 1, 0.13)
+	ry.position = Vector2(16, 32)
+	ry.size = Vector2(200, 8)
+	ry.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_red_box.add_child(ry)
+	_red_label = _label(tr("UI_RED_HOLD"), 16, Color("f6e9d2"))
 	_red_label.set_anchors_preset(Control.PRESET_CENTER)
-	_red_label.position = Vector2(-60, 70)
-	_outline(_red_label, 6)     # kırmızı üniformalı askerlerin üstünde de okunsun
+	_red_label.position = Vector2(-108, 68)
+	_red_label.custom_minimum_size = Vector2(216, 0)
+	_red_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_red_label.visible = false
 	add_child(_red_label)
 	_red_bar = ColorRect.new()
@@ -557,7 +579,8 @@ func _relayout() -> void:
 		meters.position = Vector2(vs.x - meters.size.x - 24, 24)
 	_crosshair.position = c - Vector2(3, 3)
 	_place_prompt()
-	_red_label.position = c + Vector2(-60, 70)
+	_red_box.position = c + Vector2(-116, 64)
+	_red_label.position = c + Vector2(-108, 68)
 	_red_bar.position = c + Vector2(-100, 96)
 
 
@@ -1111,6 +1134,7 @@ func clear_transient() -> void:
 func set_red_progress(v: float, label := "") -> void:
 	_red_label.text = label if label != "" else tr("UI_RED_HOLD")
 	_red_label.visible = v > 0.0
+	_red_box.visible = v > 0.0
 	_red_bar.size = Vector2(200.0 * clampf(v, 0.0, 1.0), 8)
 
 

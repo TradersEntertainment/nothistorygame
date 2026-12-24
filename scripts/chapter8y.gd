@@ -20,6 +20,7 @@ extends Node3D
 
 const Towel := preload("res://scripts/chapter8y_towel.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const SIPER8 := preload("res://scripts/level/siper.gd")
 const NO := 80
 const REGION := "gate8y"
 const GATE_X := 37.0
@@ -745,7 +746,7 @@ func _build_field() -> void:
 		ks.scale = Vector3.ONE * 0.95
 		load("res://scripts/npc/kavrama.gd").model_tak(ks, "shield_biz" if sh.x < 0.0 else "shield_osm")      # ASCI 44: düz diskti
 	for hm: Vector3 in [Vector3(-12.0, 0.0, 66.0), Vector3(9.5, 0.0, 86.5)]:
-		Props.cyl(self, 0.13, 0.16, Vector3(hm.x, _gy(hm.x, hm.z) + 0.12, hm.z), Color("7a7f88"), Vector3(75, hm.z * 3.0, 0), 10, 0.09)
+		SIPER8.migfer(self, Vector3(hm.x, _gy(hm.x, hm.z) + 0.11, hm.z), Vector3(100, hm.z * 3.0, 0), hm.x < 0.0)
 	# Devrilmiş merdiven: iki direk, basamaklar; bir ucu taşın üstünde
 	var ld := Node3D.new()
 	ld.position = LADDER_AT + Vector3(0, _gy(LADDER_AT.x, LADDER_AT.z), 0)
@@ -760,15 +761,12 @@ func _build_field() -> void:
 	# Sahipsiz miğfer ve devrilmiş ahşap perde (manto)
 	var hx := 3.6
 	var hz := 66.5
-	Props.cyl(self, 0.13, 0.16, Vector3(hx, _gy(hx, hz) + 0.12, hz), Color("8a8f99"), Vector3(70, 20, 0), 10, 0.09)
-	Props.cyl(self, 0.16, 0.02, Vector3(hx + 0.05, _gy(hx, hz) + 0.05, hz + 0.02), Color("6a6f78"), Vector3(70, 20, 0), 10)
+	SIPER8.migfer(self, Vector3(hx, _gy(hx, hz) + 0.11, hz), Vector3(98, 20, 0), true)
 	var mt := Node3D.new()
 	mt.position = Vector3(10.2, _gy(10.2, 52.0), 52.0)
 	mt.rotation.y = deg_to_rad(-20.0)
 	add_child(mt)
-	Props.box(mt, Vector3(3.0, 0.1, 2.1), Vector3(0, 0.06, 0), Color("6a4c30"))
-	for k in 5:
-		Props.box(mt, Vector3(0.12, 0.13, 2.1), Vector3(-1.3 + k * 0.65, 0.1, 0), Color("4e3620"))
+	SIPER8.tahta_kapak(mt, Vector3(0, 0.1, 0), 3.0, 2.1, 0.12, Color("6a4c30"), Vector3.ZERO, 8)
 	Props.cyl(mt, 0.35, 0.12, Vector3(1.7, 0.36, -0.7), Color("3a2a1e"), Vector3(0, 0, 70), 8)
 	# Başıboş keçi: iki ordunun arasında otlar, yaklaşınca kaçar
 	goat = Goat.new()
@@ -998,8 +996,7 @@ func _build_market() -> void:
 	var fp := _camp(0.0, -4.0)
 	fp.y = _gy(fp.x, fp.z)
 	Props.cyl(self, 0.08, 7.0, fp + Vector3(0, 3.5, 0), Color("6a4c30"), Vector3.ZERO, 6)
-	Props.box(self, Vector3(0.02, 1.0, 1.6), fp + Vector3(0, 6.3, -0.8), Color("c8262f"))
-	Props.crescent(self, fp + Vector3(0, 6.3, -0.9), 0.22, Color("c8262f"), 0.02)
+	preload("res://scripts/world/ist/kumas.gd").bayrak(self, fp + Vector3(0, 6.85, -0.08), Vector3.FORWARD, 1.6, 1.05, Color("b3262d"), [], 8, "Sancak", 0.0, true)
 	# Pazarın keçisi (Bölüm 9'daki gibi tezgâhların arkasında dolaşır) ve mektup yazdıracak asker
 	var mg := Goat.new()
 	var gp := _camp(0.0, 11.0)

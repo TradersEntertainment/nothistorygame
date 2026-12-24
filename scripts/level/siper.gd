@@ -262,3 +262,28 @@ static func _post(st: SurfaceTool, rng: RandomNumberGenerator, p: Vector3, en: f
 					st.set_color(q[1])
 					st.set_normal(n)
 					st.add_vertex(q[0])
+
+
+## Yere düşmüş miğfer (ASCI 44: kesik koniydi). yuvarlak: Bizans kubbesi, kaşı bantlı; değilse sivri tepeli çiçak.
+## pos: miğferin karnı; rot_deg.x ~100: yan yatmış, ağzı yana bakar, içi görünür
+static func migfer(parent: Node3D, pos: Vector3, rot_deg: Vector3, yuvarlak := false) -> Node3D:
+	var g := Node3D.new()
+	g.position = pos
+	g.rotation_degrees = rot_deg
+	parent.add_child(g)
+	var of: RefCounted = preload("res://scripts/level/ofis.gd").new()
+	var c := Color("7d828a") if yuvarlak else Color("8a8478")
+	var bant := Color("8a6a34")
+	var dis: Array = [[0.122, -0.07], [0.124, 0.0], [0.114, 0.05], [0.09, 0.092], [0.052, 0.122], [0.012, 0.134], [0.0, 0.135]] if yuvarlak else [
+		[0.122, -0.07], [0.122, 0.0], [0.11, 0.045], [0.082, 0.095], [0.046, 0.14], [0.018, 0.175], [0.009, 0.2], [0.009, 0.225], [0.0, 0.23]]
+	of.torna(Transform3D(), dis, c, 20, "parlak")
+	of.torna(Transform3D(), [[0.0, 0.118], [0.045, 0.108], [0.082, 0.08], [0.106, 0.045], [0.115, 0.0], [0.115, -0.07]], Color("2c2620"), 20)      # içi: deri astar
+	of.torna(Transform3D(), [[0.115, -0.071], [0.129, -0.071], [0.131, -0.055], [0.129, -0.036], [0.121, -0.034]], bant, 20, "parlak")      # kaş bandı
+	for i in 10:      # perçinler
+		var a := TAU * i / 10.0
+		var yon := Vector3(cos(a), 0, sin(a))
+		of.boru(yon * 0.127 + Vector3(0, -0.053, 0), yon * 0.1345 + Vector3(0, -0.053, 0), 0.0055, c, "parlak", 6)
+	if yuvarlak:      # burunluk
+		of.kutu(Transform3D(Basis(), Vector3(0, -0.115, -0.122)), Vector3(0.024, 0.1, 0.007), 0.003, c, "parlak")
+	of.kur(g)
+	return g

@@ -4,17 +4,65 @@ extends RefCounted
 ## altında tekerlekler; önüne yuvarlanan barut fıçısıyla tutuşur.
 
 
+const _SIPER := preload("res://scripts/level/siper.gd")
+const _MUTFAK := preload("res://scripts/level/mutfak.gd")
+
+
+## Dört köşe direği, aralarında çapraz bağlar ve dört som tahta teker (ASCI 44: düz silindirlerdi). 22 ve 22o ortak.
+static func iskelet(tower: Node3D, wood: Color) -> void:
+	var l: Array = []
+	for sx: float in [-2.2, 2.2]:
+		for sz: float in [-2.2, 2.2]:
+			l.append([Vector3(sx, 0.35, sz), Vector3(sx * 0.985, 14.1, sz * 0.985), 0.17])
+	# Yan ve arka yüzlerin çaprazları: her katta bir, yönleri değişir (arka yüzün ortası merdivene açık)
+	for li in 3:
+		var y: float = [0.95, 5.15, 9.35][li]
+		var s := 1.0 if li % 2 == 0 else -1.0
+		for sx: float in [-2.2, 2.2]:
+			l.append([Vector3(sx, y, -2.1 * s), Vector3(sx, y + 4.0, 2.1 * s), 0.075])
+	# Dingiller
+	for sz: float in [-1.9, 1.9]:
+		l.append([Vector3(-2.35, 0.6, sz), Vector3(2.35, 0.6, sz), 0.11])
+	_MUTFAK.direkler(tower, l, wood, 2205)
+	for sx: float in [-1.9, 1.9]:
+		for sz: float in [-1.9, 1.9]:
+			_teker(tower, Vector3(sx, 0.6, sz), wood.darkened(0.12))
+
+
+static func _teker(parent: Node3D, pos: Vector3, renk: Color) -> void:
+	var g := Node3D.new()
+	g.position = pos
+	g.rotation_degrees = Vector3(pos.z * 9.0, 0, 90)
+	parent.add_child(g)
+	Props.cyl(g, 0.575, 0.2, Vector3.ZERO, renk, Vector3.ZERO, 16)
+	for s: float in [-1.0, 1.0]:      # üç tahtayı tutan iki kuşak
+		for x: float in [-0.22, 0.22]:
+			Props.box(g, Vector3(0.12, 0.05, 0.98), Vector3(x, s * 0.115, 0), renk.darkened(0.2))
+	var dm := Color("3b3a3d")
+	Props.cyl(g, 0.6, 0.12, Vector3.ZERO, dm, Vector3.ZERO, 16)      # demir çember
+	Props.cyl(g, 0.14, 0.36, Vector3.ZERO, renk.darkened(0.3), Vector3.ZERO, 14)      # göbek
+	Props.cyl(g, 0.05, 0.42, Vector3.ZERO, dm, Vector3.ZERO, 10)
+
+
+## Bir kat: dört kiriş, üstünde yan yana tahtalar
+static func kat(parent: Node3D, y: float, wood: Color) -> void:
+	var l: Array = []
+	for s: float in [-2.2, 2.2]:
+		l.append([Vector3(-2.55, y - 0.1, s), Vector3(2.55, y - 0.1, s), 0.12])
+		l.append([Vector3(s, y - 0.12, -2.5), Vector3(s, y - 0.12, 2.5), 0.12])
+	_MUTFAK.direkler(parent, l, wood.darkened(0.08), int(y * 31.0))
+	_SIPER.tahta_kapak(parent, Vector3(0, y + 0.1, 0), 4.7, 4.7, 0.1, wood.lightened(0.05), Vector3.ZERO, int(y * 17.0))
+
+
 ## Kuşatma kulesi: üç katlı tahta iskelet, ıslak deri kaplama, tepede asma köprü, altında tekerlekler.
 static func build(parent: Node3D, pos: Vector3) -> Node3D:
 	var tower := Node3D.new()
 	tower.position = pos
 	parent.add_child(tower)
 	var wood := Color("4a3220")
-	for sx: float in [-2.2, 2.2]:
-		for sz: float in [-2.2, 2.2]:
-			Props.cyl(tower, 0.2, 14.0, Vector3(sx, 7.0, sz), wood, Vector3.ZERO, 6)
+	iskelet(tower, wood)
 	for y: float in [0.8, 5.0, 9.2, 13.4]:
-		Props.box(tower, Vector3(4.8, 0.3, 4.8), Vector3(0, y, 0), wood.darkened(0.1))
+		kat(tower, y, wood)
 	for li in 3:
 		var y: float = [3.0, 7.2, 11.4][li]
 		# Islak deri kaplama: üst üste binen parçalar (düz levha değil); ön yüzde okçu mazgalları
@@ -26,17 +74,14 @@ static func build(parent: Node3D, pos: Vector3) -> Node3D:
 	for y: float in [3.0, 7.2, 11.4]:
 		for d: float in [-35.0, 35.0]:
 			Props.box(tower, Vector3(0.18, 5.2, 0.14), Vector3(0, y, -2.45), wood.lightened(0.1), Vector3(0, 0, d))
-	const SIPER := preload("res://scripts/level/siper.gd")      # ASCI 44: asma köprü ve hasır korkuluk düz levhaydı
+	const SIPER := _SIPER      # ASCI 44: asma köprü ve hasır korkuluk düz levhaydı
 	SIPER.tahta_kapak(tower, Vector3(0, 14.2, -3.4), 3.0, 3.4, 0.15, wood.lightened(0.06), Vector3(-70, 0, 0), 22)
 	# Tepede hasır korkuluk (okçuların siperi) ve asma köprünün zincirleri
 	for sx: float in [-1.0, 1.0]:
 		SIPER.cit(tower, Vector3(sx * 2.3, 13.6, 0), 4.6, 1.2, 5, false).rotation.y = PI * 0.5
 		Props.cyl(tower, 0.025, 3.6, Vector3(sx * 1.3, 15.4, -1.9), Color("3a3a40"), Vector3(-40, 0, 0), 4)
 	SIPER.cit(tower, Vector3(0, 13.6, 2.3), 4.6, 1.2, 6, false)
-	for sx: float in [-1.9, 1.9]:
-		for sz: float in [-1.9, 1.9]:
-			Props.cyl(tower, 0.6, 0.3, Vector3(sx, 0.6, sz), Color("3a2a1c"), Vector3(0, 0, 90), 10)
-	Props.box(tower, Vector3(0.05, 1.2, 1.8), Vector3(0.6, 15.6, 0), Color("b3262d"))
+	preload("res://scripts/world/ist/kumas.gd").bayrak(tower, Vector3(0.6, 16.25, -0.86), Vector3.BACK, 1.8, 1.1, Color("b3262d"), [], 8, "Sancak")
 	Props.cyl(tower, 0.04, 2.6, Vector3(0.6, 15.0, -0.9), wood, Vector3.ZERO, 4)
 	var _fire_light := OmniLight3D.new()
 	_fire_light.name = "FireLight"

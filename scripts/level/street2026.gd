@@ -117,13 +117,7 @@ static func _upper(root: Node3D, cx: float, w: float, base_y: float, floors: int
 	# Çatı: kiremit ya da düz dam (su deposu, çanak anten)
 	var top := base_y + h
 	if rng.randf() < 0.55 or hikmet:
-		var roof := MeshInstance3D.new()
-		var pm := PrismMesh.new()
-		pm.size = Vector3(w + 0.4, 1.6, 8.4)
-		roof.mesh = pm
-		roof.position = Vector3(cx, top + 0.8, z - 4.0)
-		roof.material_override = Props.mat(Color("a8503a"), 0.0, false, "tiles", false)
-		root.add_child(roof)
+		Props.prism(root, Vector3(w + 0.4, 1.6, 8.4), Vector3(cx, top + 0.8, z - 4.0), Color("a8503a"))      # ASCI 44: düz üçgendi; kiremitli
 	else:
 		Props.box(root, Vector3(w, 0.8, 0.2), Vector3(cx, top + 0.4, z + 0.0), col.darkened(0.1))
 		Props.cyl(root, 0.5, 1.0, Vector3(cx + w * 0.25, top + 0.5, z - 2.0), Color("d8d8d0"), Vector3(90, 0, 0), 10)

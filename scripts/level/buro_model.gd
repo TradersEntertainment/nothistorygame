@@ -8,7 +8,7 @@ const LAMBA := Vector3(0, 2.53, 3.0)
 
 
 static func acik() -> bool:
-	return (OS.get_environment("CEVRE3D") == "1" or OS.has_feature("cevre3d")) and ResourceLoader.exists(MM.KOK + YOL + "/oda.glb")
+	return OS.get_environment("CEVRE3D") != "0" and ResourceLoader.exists(MM.KOK + YOL + "/oda.glb")
 
 
 ## Nihat'ın odası. yeni: _build_office'in eklediği düğümler
@@ -28,10 +28,10 @@ static func ofis(b: Bureau, yeni: Array) -> void:
 	var yn := MM.KOK + YOL + "/yansima.exr"
 	var sec := {"isik_guc": g, "yayin_guc": 5.0, "yansi": load(yn) if ResourceLoader.exists(yn) else null, "yansi_guc": g, "diz": 0.9,
 		"kutu_a": o + Vector3(-3, 0, 0), "kutu_b": o + Vector3(3, 3, 6), "kutu_o": o + Vector3(0, 1.5, 2.2),
-		"lamba": o + LAMBA, "sapka": Vector2(0.16, 0.44)}
+		"lamba": o + LAMBA, "sapka": Vector2(0.12, 0.72)}
 	# Gölgeyi görünen ağ değil sadeleştirilmiş gövde atar (lambanın altı yüzüne altı kez çiziliyordu); odanın kabuğu yerine eski
 	# duvar kutuları (görünmez, yalnız gölge): ışık koridora sızmaz. Abajurun kesimi gölgelendiricide (yumuşak sınır).
-	for ad: String in ["oda", "mob", "esya"]:
+	for ad: String in ["oda", "zemin", "duvar", "mob", "esya", "yer"]:
 		_ekle(b, ad, sec, false)
 	for ad: String in ["mob_g", "esya_g"]:
 		var gm := MeshInstance3D.new()
@@ -65,7 +65,7 @@ static func ofis(b: Bureau, yeni: Array) -> void:
 	l.name = "SarkitModel"
 	l.position = LAMBA
 	l.light_color = Color("ffc684")
-	l.light_energy = 3.8 * g
+	l.light_energy = 4.6 * g
 	l.omni_range = 9.0
 	l.omni_attenuation = 2.0
 	l.light_cull_mask = KATMAN
@@ -79,13 +79,25 @@ static func ofis(b: Bureau, yeni: Array) -> void:
 	var k := OmniLight3D.new()
 	k.name = "SarkitKisi"
 	k.position = LAMBA
-	k.light_color = Color("ffcf98")
-	k.light_energy = 1.5 * g
+	k.light_color = Color("ffb566")
+	k.light_energy = 1.9 * g
 	k.omni_range = 9.0
 	k.omni_attenuation = 1.0
 	k.light_specular = 0.4
 	k.light_cull_mask = 0xFFFFFFFF ^ KATMAN
 	b.add_child(k)
+	# Zaman penceresinin moru ve turuncusu kişinin o yana bakan omzuna, şapkasına vurur (odanın payı pişmiş)
+	for e: Array in [[Vector3(2.75, 1.9, 2.3), Color("b060ff"), 1.1], [Vector3(2.75, 1.2, 3.9), Color("ff7a48"), 1.3]]:
+		var p := OmniLight3D.new()
+		p.name = "PencereKisi"
+		p.position = e[0]
+		p.light_color = e[1]
+		p.light_energy = e[2] * g
+		p.omni_range = 4.2
+		p.omni_attenuation = 1.1
+		p.light_specular = 0.8
+		p.light_cull_mask = 0xFFFFFFFF ^ KATMAN
+		b.add_child(p)
 
 
 ## Odanın dış kabuğundan mı (duvar, tavan)? Merkezi iç yüzün dışında kalan katılar

@@ -243,9 +243,8 @@ func _build_houses() -> void:
 	# Ceneviz bayrakları (beyaz üstüne kırmızı haç)
 	for x in [-30.0, -6.0, 18.0]:
 		Props.cyl(self, 0.05, 4.0, Vector3(x, 2.0, -9.5), Color("5a4028"), Vector3.ZERO, 5)
-		Props.box(self, Vector3(0.02, 0.9, 1.4), Vector3(x, 3.6, -8.8), Color("f4f1ea"))
-		Props.box(self, Vector3(0.03, 0.9, 0.2), Vector3(x, 3.6, -8.8), Color("c8262f"))
-		Props.box(self, Vector3(0.03, 0.18, 1.4), Vector3(x, 3.6, -8.8), Color("c8262f"))
+		preload("res://scripts/world/ist/kumas.gd").bayrak(self, Vector3(x, 3.98, -9.45), Vector3.BACK, 1.4, 0.9, Color("f4f1ea"),
+			[[0.43, 0.0, 0.57, 1.0, Color("c8262f")], [0.0, 0.4, 1.0, 0.6, Color("c8262f")]], 10, "Sancak")      # ASCI 44: düz levhaydı
 
 
 func _build_tower() -> void:
@@ -663,7 +662,7 @@ func _build_far_shore() -> void:
 	for i in 6:
 		var fp := Vector3(-90.0 - i * 25.0, 0.3, 25.0 - i * 9.0)
 		Props.cyl(self, 0.12, 9.0, fp + Vector3(0, 4.5, 0), Color("5a4028"), Vector3.ZERO, 5)
-		Props.box(self, Vector3(0.05, 1.6, 2.6), fp + Vector3(0, 8.0, 1.3), Color("b3262d"))
+		preload("res://scripts/world/ist/kumas.gd").bayrak(self, fp + Vector3(0, 8.85, 0.1), Vector3.BACK, 2.6, 1.6, Color("b3262d"), [], 8, "Sancak")
 	# Batı yakasında ağaçlar ve çimen: tepeler çıplak kalmasın (Galata ve su hariç)
 	var hc := FATIH_POINT + Vector3(-8.0, -11.0, 6.0)
 	var west_h := func(x: float, zz: float) -> float:

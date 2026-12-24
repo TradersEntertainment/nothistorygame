@@ -1558,16 +1558,13 @@ func _build_ship() -> void:
 			Props.cyl(body, 0.2, 0.07, Vector3(bx, 2.03, z), Color("8a7048"), Vector3(90, 0, 0), 8)
 	# Direk, latin yelkenin çubuğu ve sarılı yelken, bayraklar (direk tepesinde uzun flama)
 	# Yüksek direk (açılışta tepede küçük görünüyordu): direk 12,5 m, gözcü sepeti, çubuk ve sarılı yelken
-	Props.cyl(body, 0.16, 12.5, Vector3(0, 8.0, -1.5), Color("6b4428"), Vector3.ZERO, 6)
-	Props.cyl(body, 0.32, 0.45, Vector3(0, 12.2, -1.5), Color("7a5232"), Vector3.ZERO, 8, 0.36)
-	Props.cyl(body, 0.08, 12.0, Vector3(0, 10.4, -1.8), Color("6b4428"), Vector3(55, 0, 0), 6)
-	Props.cyl(body, 0.26, 8.6, Vector3(0, 10.2, -1.6), Color("efe6cf"), Vector3(55, 0, 0), 7)
-	Props.box(body, Vector3(0.05, 0.9, 1.8), Vector3(0, 14.6, -1.3), Color("b3262d"))
-	Props.box(body, Vector3(0.04, 0.34, 3.4), Vector3(0, 14.5, 1.1), Color("b3262d"))
+	# ASCI 44: silindir yelken ve havada duran levha bayraklar vardı; galata/17'deki sarılı latin takım
+	preload("res://scripts/level/gemi.gd").latin_takim(body, [], Vector3(0, 1.85, -1.5), 12.4, {"acik": false, "carmih": false, "bayrak": Color("b3262d")})
+	Props.cyl(body, 0.32, 0.45, Vector3(0, 12.2, -1.5), Color("7a5232"), Vector3.ZERO, 14, 0.36)
 	# Pruva bodosunda ikinci bayrak
 	Props.cyl(body, 0.03, 1.4, Vector3(0, 3.1, -9.2), Color("3a2a1a"), Vector3.ZERO, 4)
-	Props.box(body, Vector3(0.04, 0.42, 0.7), Vector3(0, 3.6, -8.88), Color("2f5fa8"))
-	Props.box(body, Vector3(0.05, 0.5, 0.9), Vector3(0, 3.6, 6.4), Color("b3262d"))
+	preload("res://scripts/world/ist/kumas.gd").bayrak(body, Vector3(0, 3.79, -9.17), Vector3.BACK, 0.7, 0.42, Color("2f5fa8"), [], 8, "Sancak")
+	preload("res://scripts/world/ist/kumas.gd").bayrak(body, Vector3(0, 3.69, 6.83), Vector3.BACK, 0.9, 0.5, Color("b3262d"), [], 8, "Sancak")
 	Props.cyl(body, 0.03, 1.0, Vector3(0, 3.2, 6.8), Color("3a2a1a"), Vector3.ZERO, 4)
 	# Kızak kütükleri
 	for i in 5:
@@ -2400,13 +2397,11 @@ func _anchored_galley(pos: Vector3, yaw: float) -> void:
 		{"z": 7.0, "w": 0.8, "top": 2.7, "bottom": 1.0},
 	], Color("5b3a22"), Color("7e2420"), 1.78))
 	Props.box(g, Vector3(2.8, 0.1, 11.0), Vector3(0, 1.8, -0.5), Color("b08a5c"))
-	Props.cyl(g, 0.14, 9.0, Vector3(0, 6.2, -1.5), Color("6b4428"), Vector3.ZERO, 6)
-	Props.cyl(g, 0.22, 7.5, Vector3(0, 8.0, -1.6), Color("efe6cf"), Vector3(55, 0, 0), 7)
-	Props.box(g, Vector3(0.05, 0.7, 1.3), Vector3(0, 10.6, -1.3), Color("b3262d"))
 	for i in 8:
 		for side in [-1, 1]:
 			Props.cyl(g, 0.04, 3.0, Vector3(side * 2.2, 1.0, -4.0 + i * 1.1), Color("c9a878"), Vector3(0, 0, side * 70), 4)
 	Props.bake_static(g, g.get_children())      # tek ağ (inip kalkarken birlikte): eskiden ~21 parça, her biri çizim
+	preload("res://scripts/level/gemi.gd").latin_takim(g, [], Vector3(0, 1.85, -1.5), 9.0, {"acik": false, "carmih": false, "bayrak": Color("b3262d")})      # ASCI 44
 	_bob_nodes.append({"node": g, "base_y": g.position.y, "phase": pos.x * 0.1})
 
 

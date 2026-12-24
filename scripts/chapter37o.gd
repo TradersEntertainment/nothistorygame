@@ -14,6 +14,7 @@ extends Node3D
 ##   --autotest[=lose]   (varsayılan: 37O.1; =lose: geç vurur, kalastan bir kez düşer, düelloyu kaybeder)
 
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const BEATS := 16
 ## Eski setin (LandWalls) sayıları. Yeni sette (TAŞIMA-6) ovadakiler SurSet.ova_ofs ile yeni ovaya iner (aralarındaki
 ## mesafeler aynı), kalas setin kalas geçidine (x −17,9: parateikhion yalnız geçişlerde açık, poternanın önü) taşınır;
@@ -259,7 +260,14 @@ func _build_field() -> void:
 	Scenery.ground_detail(self, Rect2(-30.0, 37.5 + O.z, 60.0, 70.0), 380, func(_x: float, _z: float) -> float: return O.y, Color("2e3a24"), 3701)
 	# Kalas yığını (ekip buradan alır)
 	for k in 3:
-		Props.box(self, Vector3(0.45, 0.12, 16.5), PLANK_PILE + Vector3(k * 0.5, 0.06 + k * 0.13, 0), Color("6a4a2c"), Vector3(0, 0, 0))
+		# ASCI 44: 16,5 m'lik üç düz kutuydu; ikişer boy kalas, uçları kademeli
+		for s: float in [-1.0, 1.0]:
+			var tahta := Node3D.new()
+			tahta.position = PLANK_PILE + Vector3(k * 0.5 + s * 0.03, 0.06 + k * 0.13, s * (4.2 + 0.18 * (k % 2)))
+			tahta.rotation_degrees.y = s * (1.0 - k) * 0.8
+			add_child(tahta)
+			Props.box(tahta, Vector3(0.4, 0.1, 8.0), Vector3.ZERO, Color("6a4a2c"))
+			EsyaModel.k38(tahta, "esya_kalas", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"})
 	Props.interactable(self, "plank", Vector3(2.2, 1.4, 4.0), PLANK_PILE + Vector3(0.5, 0.7, 0))
 	Props.interactable(self, "edge", Vector3(3.0, 1.8, 1.6), Vector3(PLANK_X, PLANK_Y + 0.9, EDGE_Z + 0.4))
 	# Barikatın fıçıları (gediğin moloz tepesinde, toprak dolu)
@@ -268,10 +276,7 @@ func _build_field() -> void:
 		var b := Node3D.new()
 		b.position = p
 		add_child(b)
-		Props.cyl(b, 0.42, 1.1, Vector3(0, 0.55, 0), Color("6a4a2c"), Vector3.ZERO, 10)
-		for y: float in [0.2, 0.9]:
-			Props.cyl(b, 0.44, 0.06, Vector3(0, y, 0), Color("3a3a40"), Vector3.ZERO, 10)
-		Props.cyl(b, 0.4, 0.04, Vector3(0, 1.1, 0), Color("5a4630"), Vector3.ZERO, 10)
+		Mutfak.fici(b, Vector3.ZERO, i * 67.0, 1.16)      # ASCI 44: silindir ve disklerdi
 		_barrels.append(b)
 	# Ordu: sancaklı bölükler, bataryalar, surda savunanlar (gece)
 	assault = Assault.new()
@@ -1285,7 +1290,15 @@ func _drag() -> void:
 	_sled = Node3D.new()
 	add_child(_sled)
 	_sled.position = DRAG_FROM + Vector3(0, 0, -2.2)
-	Props.cyl(_sled, 0.55, 0.06, Vector3(0, 0.04, 0), Color("c8a868"), Vector3.ZERO, 14)
+	# ASCI 44: düz diskti; sırtta taşınan kalkanın kendisi, yüzü yere (yaralı içinde yatar)
+	var kizak := Node3D.new()
+	kizak.position.y = 0.1
+	kizak.rotation_degrees.x = -80.0
+	kizak.scale = Vector3.ONE * 1.3
+	_sled.add_child(kizak)
+	Props.cyl(kizak, 0.42, 0.05, Vector3.ZERO, Color("c8a868"), Vector3(80, 0, 0), 14)
+	EsyaModel.k38(kizak, "silah/silah_kalkan_osm2", {"e": [Vector3(0, 0, -1), Vector3(0.174, 0.985, 0)], "k": Vector3(1, 0, 0), "y": "merkez",
+		"kutu": AABB(Vector3(-0.42, -0.406, -0.341), Vector3(0.84, 0.84, 0.84))})
 	wounded.visible = true
 	wounded.position = Vector3.ZERO
 	remove_child(wounded)

@@ -66,7 +66,7 @@ const LIFT_IN := Vector3(-2.75, 0.0, -34.0)
 const LIFT_FRONT := Vector3(0.4, 0.0, -34.0)
 const LIFT_OUT := Vector3(-0.55, 0.0, -34.15)
 const PANEL_POS := Vector3(-1.9, 1.32, -32.75)
-const NIHAT_OFFICE_POS := Vector3(1.5, 0.0, 3.3)   # ofiste Nihat: masanın sağ önü, kapıdan girenin karşısında
+const NIHAT_OFFICE_POS := Vector3(1.54, 0.0, 4.09)   # ofiste Nihat: masanın ucunda, pencereyle masanın arasında (pencereyi kapatmaz, ışığı arkadan alır)
 const DESK_X := 4.4          # Başdenetçi masası artık koridorun doğusundaki odasında (koridorun ortasındaydı)
 const MUFIDE_POS := Vector3(DESK_X + 1.0, 0.0, DESK_Z)
 ## Ziyaretçinin durduğu yer: masanın önü (masa koridora, -x'e bakar; ortadaki kâğıt yığınları alçak)
@@ -85,6 +85,7 @@ const YEARS := ["MÖ 2560", "MÖ 776", "MÖ 44", "1215", "1347", "1453", "1455",
 	"1815", "1903", "1914", "1945", "1969", "1989", "2026", "2150"]
 
 const BuroModel := preload("res://scripts/level/buro_model.gd")
+const BuroKisi := preload("res://scripts/level/buro_kisi.gd")
 var mufide: Person
 var riza: Person
 var file_node: Node3D
@@ -561,6 +562,7 @@ func _ready() -> void:
 	_build_office()
 	if BuroModel.acik():      # yeni oda: Blender modeli + pişmiş ışık (etkileşimler ve çarpışmalar aynı)
 		BuroModel.ofis(self, get_children().slice(ilk))
+		_ofis_ince_ayar(get_children().slice(ilk))
 	_build_corridor()
 	_build_depot()
 	_build_desk()
@@ -951,9 +953,15 @@ func _of_window() -> void:
 	q.size = Vector2(2.6, 1.6)
 	win.mesh = q
 	var sm := ShaderMaterial.new()
-	sm.shader = load("res://assets/shaders/time_window.gdshader")
+	sm.shader = load("res://assets/shaders/time_window_ofis.gdshader" if BuroModel.acik() else "res://assets/shaders/time_window.gdshader")
 	sm.set_shader_parameter("quad_size", Vector2(2.6, 1.6))
 	sm.set_shader_parameter("view_ref", 1.6)
+	if BuroModel.acik():
+		sm.set_shader_parameter("cag", load("res://assets/models/g/mekan_b1/buro/pencere_cag.jpg"))
+		sm.set_shader_parameter("cag_m", load("res://assets/models/g/mekan_b1/buro/pencere_cag_m.png"))
+		sm.set_shader_parameter("gok", load("res://assets/models/g/mekan_b1/buro/pencere_gok.jpg"))
+		sm.set_shader_parameter("deniz", load("res://assets/models/g/mekan_b1/buro/pencere_deniz.png"))
+		sm.set_shader_parameter("cark", load("res://assets/models/g/mekan_b1/buro/pencere_cark.png"))
 	win.material_override = sm
 	win.position = Vector3(3.38, 1.75, 3.0)
 	win.rotation_degrees = Vector3(0, -90, 0)
@@ -1006,6 +1014,47 @@ func _of_blind_use() -> void:
 	_say("BUR_BLIND" if _of_blind_closed else "BUR_BLIND_2")
 
 
+## Yeni oda modeliyle: yazıların kenarı yumuşak (sert alfa kesimi ve mipmap'siz yazı tipi harfi dişliyordu), sarkıtın gölgesi
+## atlasın bir çeyreğini tek başına alır (kişinin gölgesi merdivenliydi; garajdaki çözümün aynısı). Duran eşyanın gölgesi pişmiş
+## (orm.r, 13 cm yarıçaplı lamba): <ad>_g gövdeleri bu odada boştur. Abajurun kesimi geniş: tavanda ışık halkası kalmaz.
+const OF_SAPKA := Vector2(-1.50, 0.0)      # havuz: masa ve halının ortası tam, halının kenarı üçte bir, duvarın üst yarısı hiç (ek 5)
+## Kapsülün camda göründüğü en üst yer: modelde hat camın üstünde duvara kırılır, kapsül 2,9 m'den düşemez
+const OF_CAM_UST := 1.42
+const OF_HAVUZ := 2.3
+## Yansıma payı: pirinç, emaye, cila ve cam mat yüzeylerden ayrılsın; duvar ve zeminde tül çekmesin
+const OF_YANSI := {"mob": 1.0, "esya": 1.7, "duvar": 1.2, "yer": 1.2, "kure": 1.5, "kapsul": 1.5, "kol": 1.6, "damga": 1.5, "zemin": 1.0, "oda": 0.6}
+
+
+func _ofis_ince_ayar(yeni: Array) -> void:
+	var yt: FontFile = null
+	for n: Node in yeni:
+		for m: Node in n.find_children("*", "MeshInstance3D", true, false) + ([n] if n is MeshInstance3D else []):
+			var ml := (m as MeshInstance3D).material_override as ShaderMaterial
+			if ml and ml.get_shader_parameter("sapka") != null:
+				ml.set_shader_parameter("sapka", OF_SAPKA)
+				ml.set_shader_parameter("yansi_guc", OF_YANSI.get(String(m.name).trim_prefix("M_"), 1.0))
+				(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # küre ve çekmece: gölgeleri pişmiş
+		for l: Node in n.find_children("*", "Label3D", true, false) + ([n] if n is Label3D else []):
+			var lb := l as Label3D
+			lb.alpha_cut = Label3D.ALPHA_CUT_DISABLED
+			if lb.font is FontFile:
+				if yt == null:
+					yt = (lb.font as FontFile).duplicate()
+					yt.generate_mipmaps = true
+				lb.font = yt
+	get_viewport().positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
+	if is_instance_valid(capsule):
+		capsule.position.y = OF_CAM_UST
+	# Tek ana ışık sarkıttır: masada ve halının ortasında belirgin havuz (dolgular pişmede kısık)
+	var sk := get_node_or_null("SarkitModel") as OmniLight3D
+	if sk:
+		sk.light_energy *= OF_HAVUZ
+	var ks := BuroKisi.new()
+	ks.name = "OfisKisi"
+	add_child(ks)
+	ks.kur(yeni)
+
+
 ## Masa, sandalye, daktilo, yeşil lamba, damga takımı, pnömatik tüp ve kolu
 func _of_desk() -> void:
 	var desk_z := 4.3
@@ -1030,27 +1079,27 @@ func _of_desk() -> void:
 	Props.label(file_node, "1453-T", Vector3(0.0, 0.021, 0.04), 30, Color("3a2a18"), Vector3(-90, 0, 0), 0.22)
 	file_node.visible = false
 	Props.interactable(file_node, "file", Vector3(0.5, 0.3, 0.4), Vector3(0, 0.1, 0)).collision_layer = 0
-	# Pnömatik pirinç tüp: tavandan masanın köşesine inen kap
-	Props.cyl(self, 0.09, 2.1, Vector3(-1.0, 1.95, 4.6), C_BRASS, Vector3.ZERO, 10)
-	Props.cyl(self, 0.13, 0.12, Vector3(-1.0, 0.88, 4.6), C_BRASS, Vector3.ZERO, 10)
+	# Pnömatik posta istasyonu: tavandan masanın arka soluna inen boru (kurucu portresinin önünden çekildi)
+	Props.cyl(self, 0.09, 2.1, Vector3(-0.62, 1.95, 4.66), C_BRASS, Vector3.ZERO, 10)
+	Props.cyl(self, 0.13, 0.12, Vector3(-0.62, 0.88, 4.66), C_BRASS, Vector3.ZERO, 10)
 	capsule = Node3D.new()
-	capsule.position = Vector3(-1.0, 2.9, 4.6)
+	capsule.position = Vector3(-0.62, 2.9, 4.66)
 	add_child(capsule)
 	Props.cyl(capsule, 0.07, 0.22, Vector3.ZERO, Color("6f8a96"), Vector3.ZERO, 8)
 	capsule.visible = false
 	# Kırmızı kol tüpün yanında
-	Props.box(self, Vector3(0.1, 0.05, 0.07), Vector3(-0.78, 0.845, 4.6), C_WOOD_DARK)
+	Props.box(self, Vector3(0.1, 0.05, 0.07), Vector3(-0.92, 0.845, 4.66), C_WOOD_DARK)
 	_of_lever = Node3D.new()
-	_of_lever.position = Vector3(-0.78, 0.87, 4.6)
+	_of_lever.position = Vector3(-0.92, 0.87, 4.66)
 	add_child(_of_lever)
 	Props.cyl(_of_lever, 0.012, 0.2, Vector3(0, 0.1, 0), Color("b8323a"), Vector3.ZERO, 6)
 	Props.ball(_of_lever, 0.03, Vector3(0, 0.21, 0), Color("b8323a"), Vector3.ONE, 8)
-	_reg("bur_tube", Vector3(0.5, 0.8, 0.5), Vector3(-1.0, 1.25, 4.6), "UI_BUR_PULL", _of_tube_use)
+	_reg("bur_tube", Vector3(0.5, 0.8, 0.5), Vector3(-0.72, 1.25, 4.66), "UI_BUR_PULL", _of_tube_use)
 	# Yeşil bankacı lambası + küçük sıcak ışık
-	Props.box(self, Vector3(0.14, 0.025, 0.1), Vector3(-0.35, 0.8325, 4.62), C_BRASS)
-	Props.cyl(self, 0.008, 0.24, Vector3(-0.35, 0.965, 4.62), C_BRASS, Vector3.ZERO, 5)
-	Props.cyl(self, 0.055, 0.26, Vector3(-0.35, 1.1, 4.62), Color("1f6a45"), Vector3(0, 0, 90), 10, -1.0, 0.25)
-	_glow(self, Vector3(-0.35, 0.83, 4.55), Vector2(0.7, 0.5), Color("ffd890"), Vector3(-90, 0, 0), 0.35)     # masaya düşen ışık
+	Props.box(self, Vector3(0.14, 0.025, 0.1), Vector3(-0.14, 0.8325, 4.68), C_BRASS)
+	Props.cyl(self, 0.008, 0.24, Vector3(-0.14, 0.965, 4.68), C_BRASS, Vector3.ZERO, 5)
+	Props.cyl(self, 0.055, 0.26, Vector3(-0.14, 1.1, 4.68), Color("1f6a45"), Vector3(0, 0, 90), 10, -1.0, 0.25)
+	_glow(self, Vector3(-0.14, 0.83, 4.60), Vector2(0.7, 0.5), Color("ffd890"), Vector3(-90, 0, 0), 0.35)     # masaya düşen ışık
 	# Damga takımı: kırmızı ped, sap damga, iki form
 	Props.box(self, Vector3(0.14, 0.015, 0.1), Vector3(0.82, 0.8275, 3.95), Color("a8242a"))
 	_of_stamp_node = Node3D.new()
@@ -1132,12 +1181,12 @@ func _of_tube_use() -> void:
 	lt.tween_callback(_of_tube_done)
 	# Ayrı, boş bir kapsül (Bölüm 3'ün `capsule`ına dokunmaz): tüpün dışında bir manşon gibi fırlar
 	var cap := Node3D.new()
-	cap.position = Vector3(-1.0, 1.0, 4.6)
+	cap.position = Vector3(-0.62, 1.0, 4.66)
 	add_child(cap)
 	if not BuroModel.kapsul(cap):
 		Props.cyl(cap, 0.1, 0.2, Vector3.ZERO, Color("6f8a96"), Vector3.ZERO, 8)
 	var ct := cap.create_tween()
-	ct.tween_property(cap, "position:y", 2.95, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	ct.tween_property(cap, "position:y", OF_CAM_UST if BuroModel.acik() else 2.95, 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	ct.tween_callback(cap.queue_free)
 
 
@@ -1229,14 +1278,17 @@ func _of_wall_art(d: float) -> void:
 	Props.interactable(self, "formz1", Vector3(0.9, 1.1, 0.4), Vector3(0, 1.95, d - 0.2))
 	# Kurucunun çerçevesi: boş altın çerçeve, solmamış dikdörtgen, pirinç plaka "KURUCU"
 	_of_founder = Node3D.new()
-	_of_founder.position = Vector3(-1.5, 1.95, d - 0.02)
+	# Oda modelinde künyesi büyük (4 m'den okunur). Kapsül hattı masadan döşemeye indiği için çerçevenin önü boş.
+	var model := BuroModel.acik()
+	var kx := -1.5
+	_of_founder.position = Vector3(kx, 1.95, d - 0.02)
 	_of_founder.rotation_degrees.y = 180
 	add_child(_of_founder)
 	Props.box(_of_founder, Vector3(0.62, 0.8, 0.03), Vector3.ZERO, Color("c9a23a"))
 	Props.box(_of_founder, Vector3(0.5, 0.68, 0.035), Vector3.ZERO, Color("f6ecd0"))
 	Props.box(_of_founder, Vector3(0.22, 0.05, 0.02), Vector3(0, -0.46, 0.015), C_BRASS)
-	Props.label(_of_founder, "KURUCU", Vector3(0, -0.46, 0.03), 20, Color("3a2a18"), Vector3.ZERO, 0.19)
-	_reg("bur_founder", Vector3(0.7, 0.9, 0.4), Vector3(-1.5, 1.9, 5.8), "UI_BUR_LOOK", _of_founder_use)
+	Props.label(_of_founder, "KURUCU", Vector3(0, -0.392 if model else -0.46, 0.0615 if model else 0.03), 30 if model else 20, Color("3a2a18"), Vector3.ZERO, 0.27 if model else 0.19)
+	_reg("bur_founder", Vector3(0.7, 0.9, 0.4), Vector3(kx, 1.9, 5.8), "UI_BUR_LOOK", _of_founder_use)
 	# Ayın Memuru: koyu zeminde silüet
 	var am := Node3D.new()
 	am.position = Vector3(-2.35, 1.95, d - 0.02)

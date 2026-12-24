@@ -289,8 +289,9 @@ func _build_fleet() -> void:
 	for x: float in [-128.0, -104.0, -80.0]:
 		var bp := Vector3(x, 3.0, 171.0)
 		batteries.append(bp)
-		Props.box(self, Vector3(4.0, 1.2, 2.0), bp + Vector3(0, -0.9, 0.6), Color("4a4236"))
-		Props.cyl(self, 0.35, 2.6, bp + Vector3(0, 0, -0.4), Color("3a3a3e"), Vector3(80, 0, 0), 8)
+		# ASCI 44: kutu + silindirdi; toprak set üstünde kızaklı bombard, namlusu limana (-z) bakar
+		preload("res://scripts/level/moloz.gd").toprak_set(self, 5.4, 1.2, 4.4, bp + Vector3(0, -1.5, 0.4), Color("4a4236"), 17 + int(x))
+		EsyaModel.bombard(self, bp + Vector3(0, -0.32, 0.4), 180.0, 1.25)
 
 
 func _build_lantern() -> void:
