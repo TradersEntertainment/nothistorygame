@@ -1788,6 +1788,7 @@ func _start_attack() -> void:
 func _anim_tick(delta: float) -> void:
 	var v := body.rig.speed if body.rig else 0.0
 	_moving = lerpf(_moving, v, clampf(delta * 6.0, 0.0, 1.0))
+	anim.sendele = 1.0 if LimbAnim.SENDELE and state == St.STAGGER and _t < 0.55 else 0.0
 	match state:
 		St.WINDUP:
 			var c: String = ATTACK_CLIP[dir]

@@ -188,11 +188,14 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 		var tilt := Quaternion(Vector3.UP, Vector3.UP.lerp(sp, body_amount).normalized())
 		if absf(lean) > 0.001:
 			tilt = Quaternion(Vector3.RIGHT, lean) * tilt
+		if _send > 0.01 and rig.arm_r:      # sersemlerken gövde kalkan yanına burulur ve yana yatar
+			tilt = Quaternion(Vector3.BACK, 0.13 * _send * signf(rig.arm_r.position.x)) * Quaternion(Vector3.UP, 0.22 * _send * signf(rig.arm_r.position.x)) * tilt
 		body.basis = Basis(tilt)
 		# Gövde KALÇADAN döner (eskiden ayak tabanından dönüyordu: geriye düşen asker 0,8 m aşağı da indirilince
 		# belinden aşağısı yerin dibine giriyordu). Kalça yüksekliği: klibin kalça oranı × bacak boyu.
 		var pel: float = lerpf(float(r0[r0.size() - 1]), float(r1[r1.size() - 1]), f)
 		var hip := rig.leg_r.position.y if rig.leg_r else 0.66
+		pel *= 1.0 - 0.075 * _send
 		var want := Vector3(0, _body_y0 + hip * pel, 0) - body.basis * Vector3(0, hip, 0)
 		body.position = Vector3(want.x, lerpf(body.position.y, want.y, 0.5), want.z)
 	var binv := body.basis.inverse() if body else Basis.IDENTITY
@@ -202,14 +205,33 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 		var yan := signf(rig.arm_r.position.x)
 		ua = ua.lerp(Vector3(yan * 0.30, -0.90, -0.30), 0.8).normalized()
 		la = la.lerp(Vector3(yan * 0.12, 0.10, 0.98), 0.8).normalized()
+	var ual := _dir(r0, r1, 2, f)
+	var lal := _dir(r0, r1, 3, f)
+	var thr := _dir(r0, r1, 4, f)
+	var car := _dir(r0, r1, 5, f)
+	var thl := _dir(r0, r1, 6, f)
+	var cal := _dir(r0, r1, 7, f)
+	_send = lerpf(_send, sendele, 1.0 - exp(-(16.0 if sendele > _send else 5.0) * maxf(_dt, 0.0)))
+	if _send > 0.01 and rig.arm_r and rig.leg_r:
+		var ys := signf(rig.arm_r.position.x)
+		var w := _send * 0.85
+		ua = ua.lerp(Vector3(ys * 0.62, -0.72, -0.30), w).normalized()
+		la = la.lerp(Vector3(ys * 0.50, -0.42, 0.75), w).normalized()
+		ual = ual.lerp(Vector3(-ys * 0.52, -0.68, 0.50), w).normalized()
+		lal = lal.lerp(Vector3(-ys * 0.30, 0.30, 0.90), w).normalized()
+		var yb := signf(rig.leg_r.position.x)
+		thr = thr.lerp(Vector3(yb * 0.16, -0.84, 0.52), w).normalized()      # öndeki bacak bükülür
+		car = car.lerp(Vector3(yb * 0.06, -0.98, -0.18), w).normalized()
+		thl = thl.lerp(Vector3(-yb * 0.20, -0.93, -0.30), w).normalized()    # arkadaki geriye basar
+		cal = cal.lerp(Vector3(-yb * 0.10, -0.78, -0.62), w).normalized()
 	_limb(rig.arm_r, rig.elbow_r, binv * _blend("ua_r", ua), binv * _blend("la_r", la), false)
-	_limb(rig.arm_l, rig.elbow_l, binv * _blend("ua_l", _dir(r0, r1, 2, f)), binv * _blend("la_l", _dir(r0, r1, 3, f)), false)
-	_limb(rig.leg_r, rig.knee_r, binv * _blend("th_r", _dir(r0, r1, 4, f)), binv * _blend("ca_r", _dir(r0, r1, 5, f)), true)
-	_limb(rig.leg_l, rig.knee_l, binv * _blend("th_l", _dir(r0, r1, 6, f)), binv * _blend("ca_l", _dir(r0, r1, 7, f)), true)
+	_limb(rig.arm_l, rig.elbow_l, binv * _blend("ua_l", ual), binv * _blend("la_l", lal), false)
+	_limb(rig.leg_r, rig.knee_r, binv * _blend("th_r", thr), binv * _blend("ca_r", car), true)
+	_limb(rig.leg_l, rig.knee_l, binv * _blend("th_l", thl), binv * _blend("ca_l", cal), true)
 	if rig.head:
 		var hd := binv * _blend("hd", _dir(r0, r1, 9, f))
 		var pitch := clampf(-atan2(hd.z, hd.y) * 0.6, -0.6, 0.6)
-		rig.head.rotation.x = lerpf(rig.head.rotation.x, pitch, 0.5)
+		rig.head.rotation.x = lerpf(rig.head.rotation.x, pitch + 0.30 * _send, 0.5)
 	if ground_mode > 0 and body:
 		_clamp_to_ground()
 	elif body and Rig.Ayak.etkin and rig.owner != null and rig.owner.is_inside_tree():
@@ -229,6 +251,7 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 ## SİPERDE KILIÇ KOLU (iki kör göz: "kılıç kolu boşta, aşağı dışa sarkıyor"): kalkanla bekleme klibinde sağ kol düz sarkıyordu.
 ## Dirsek bükülür, kılıç bel hizasında ucu ileri-yukarı hazır bekler (klibin nefesi %20 kalır). GDERI_HAZIRKOL0=1: eskisi
 static var HAZIR_KOL := not OS.has_environment("GDERI_HAZIRKOL0")
+static var YANINDA := not OS.has_environment("GDERI_KILICYAN0")
 static var KILIC_ACIK := not OS.has_environment("GDERI_KILICAC0")
 const EN_ILERI := {"Sword_Regular": 0.38, "Sword_Block": 0.12, "Shield": 0.55, "Idle_Shield": 0.55, "Jog": 0.6, "Sprint": 0.6, "Walk": 0.5}
 const KILIC_HIZ := 22.0
@@ -260,6 +283,10 @@ func _kilic_ac() -> void:
 				var d := Vector2(b.x, b.y) + Vector2(yan * 0.3, 0.45) * clampf((m - b.z) * 0.8, 0.0, 1.0)
 				d = d.normalized() if d.length() > 0.05 else Vector2(yan * 0.55, 0.83)
 				ist = Vector3(d.x, d.y, 0.0) * sqrt(maxf(1.0 - m * m, 0.0)) + Vector3(0, 0, m)
+			# Yürürken ve koşarken uç kendi yanında kalır (karşıya geçip kalkanın yüzüne biniyordu)
+			if YANINDA and (k in ["Jog", "Sprint", "Walk"] or _send > 0.2) and ist.x * yan < 0.16:
+				var yz := Vector2(ist.y, ist.z).normalized() * sqrt(1.0 - 0.16 * 0.16)
+				ist = Vector3(yan * 0.16, yz.x, yz.y)
 			break
 	var kay := ist - b                                         # klibe eklenen sapma yumuşar, klibin kendi hareketi gecikmez
 	_kilic_k = _kilic_k.lerp(kay, 1.0 - exp(-KILIC_HIZ * maxf(_dt, 0.0)))
@@ -268,6 +295,12 @@ func _kilic_ac() -> void:
 
 
 var _kilic_k := Vector3.ZERO
+
+## SERSEMLEME (iki kör göz: "bacaklar sakin, kollar açık; eylem okunmuyor"): Duelist STAGGER boyunca 1 verir; gövde burulup yatar,
+## bir ayak geri basar, dizler kırılır, baş öne düşer. Süre ve denge aynı. GDERI_SENDELE0=1: eskisi
+static var SENDELE := not OS.has_environment("GDERI_SENDELE0")
+var sendele := 0.0
+var _send := 0.0
 
 
 ## En alçak nokta (ayak, diz, el, kalça, göğüs, omuz, baş; yarıçaplarıyla) karakterin y=0 düzlemine oturur.
