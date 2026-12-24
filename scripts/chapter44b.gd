@@ -1,4 +1,7 @@
 extends Node3D
+
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Cephe := preload("res://scripts/level/cephe.gd")
 ## Bölüm 44 (yalnız Bizans tarafı) — Sarnıç (Tolga · 26 Mayıs 1453, Ayasofya'nın batısı, toprağın altı).
 ## docs/BOLUM_YEREBATAN.md (araştırma ve tasarım).
 ##
@@ -198,23 +201,60 @@ func _build_yard() -> void:
 	var stone := Color("b8aa90")
 	for spec: Array in [[Vector3(-4.6, 1.0, 0.0), Vector3(0.5, 2.0, 7.4)], [Vector3(4.6, 1.0, 0.0), Vector3(0.5, 2.0, 7.4)],
 			[Vector3(-2.9, 1.0, 3.7), Vector3(3.9, 2.0, 0.5)], [Vector3(2.9, 1.0, 3.7), Vector3(3.9, 2.0, 0.5)]]:
-		Props.solid(yard, spec[1], YARD + spec[0], stone)
+		Props.set_pattern(Props.solid(yard, spec[1], YARD + spec[0], Color.WHITE), stone, "rubble")
+	# ASCI 44: avlu düz renk kutulardandı. Moloz taş duvar, kiremit harpuşta, sıvalı cephe (kapı, pencere, köşe taşı, saçak),
+	# taş döşeme, ipte gerçek çamaşır. Çarpışma kutuları ve ölçüler aynı
+	var r := RandomNumberGenerator.new()
+	r.seed = 4402
+	var cd := Dressing.new(4402)
+	var tas := Color("a89a82")
+	var agac := Color("5e422a")
+	cd.at(YARD, 0.0)
+	# Duvar üstü: iki yana eğimli kiremit sırası
+	for w: Array in [[Vector3(-4.6, 2.0, 0.0), 7.4, 90.0], [Vector3(4.6, 2.0, 0.0), 7.4, 90.0], [Vector3(-2.9, 2.0, 3.7), 3.9, 0.0], [Vector3(2.9, 2.0, 3.7), 3.9, 0.0]]:
+		var bn := Basis(Vector3.UP, deg_to_rad(float(w[2])))
+		var n := int(float(w[1]) / 0.19)
+		for k in n:
+			var x: float = (k + 0.5) * float(w[1]) / n - float(w[1]) * 0.5
+			for sz: float in [-1.0, 1.0]:
+				var e := (bn * Basis(Vector3.RIGHT, sz * deg_to_rad(66.0))).get_euler() * (180.0 / PI)
+				cd.cyl(0.075, 0.38, (w[0] as Vector3) + bn * Vector3(x, 0.09 + r.randf() * 0.012, sz * 0.15), Color("a5553a").darkened(r.randf() * 0.22), e, 8, 0.8)
+		cd.box(Vector3(float(w[1]), 0.1, 0.6), (w[0] as Vector3) + Vector3(0, 0.02, 0), tas, Vector3(0, float(w[2]), 0))
+		cd.cyl(0.085, float(w[1]), (w[0] as Vector3) + Vector3(0, 0.19, 0), Color("9a4c34"), Vector3(0, float(w[2]), 90), 8)
 	# Ev cephesi (kuzey): iki katlı, sıvalı; kapı (Yakovos'un evi batıda, Eudokia'nınki doğuda)
-	Props.solid(yard, Vector3(9.7, 5.2, 0.6), YARD + Vector3(0, 2.6, -3.9), Color("d8c8a8"))
-	Props.box(yard, Vector3(10.2, 0.25, 1.4), YARD + Vector3(0, 5.3, -3.4), Color("9a4a32"), Vector3(-12, 0, 0))
-	for dx: float in [-3.0, 2.6]:
-		Props.box(yard, Vector3(1.1, 2.1, 0.08), YARD + Vector3(dx, 1.05, -3.58), Color("5a3a22"))
-		Props.box(yard, Vector3(1.3, 0.14, 0.2), YARD + Vector3(dx, 2.18, -3.55), Color("8a7a60"))
-	for dx: float in [-1.0, 1.0, 4.0]:
-		Props.box(yard, Vector3(0.7, 0.8, 0.08), YARD + Vector3(dx, 3.6, -3.58), Color("3a3028"))
-	# Çamaşır ipi, saksılar, yer döşemesi
-	Props.cyl(yard, 0.012, 6.6, YARD + Vector3(3.9, 2.1, 0.0), Color("c8b898"), Vector3(90, 0, 0), 4)
+	Props.set_pattern(Props.solid(yard, Vector3(9.7, 5.2, 0.6), YARD + Vector3(0, 2.6, -3.9), Color.WHITE), Color("d8c8a8"), "plaster")
+	Props.set_pattern(Props.box(yard, Vector3(10.2, 0.12, 1.4), YARD + Vector3(0, 5.3, -3.4), Color.WHITE, Vector3(12, 0, 0)), Color("9a4a32"), "tiles")
+	cd.at(YARD + Vector3(0, 0, -3.6), 0.0)
+	Cephe.subasman(cd, r, -4.75, -3.75, 0.5, tas)
+	Cephe.subasman(cd, r, -2.25, 1.85, 0.5, tas)
+	Cephe.subasman(cd, r, 3.35, 4.75, 0.5, tas)
+	Cephe.koseler(cd, r, 4.8, 0.52, 5.0, tas)
+	Cephe.kusak(cd, r, -4.4, 4.4, 2.86, 2, Color("94593f"))
+	Cephe.kusak(cd, r, -4.4, 4.4, 4.75, 2, Color("94593f"))
+	Cephe.kapi(cd, r, -3.0, 1.1, 2.1, Color("5a3a22"), false, tas)
+	Cephe.kapi(cd, r, 2.6, 1.1, 2.1, Color("3f5a64"), false, tas)
+	Cephe.pencere(cd, r, -3.0, 3.75, 0.8, 1.0, agac, Color("5a3a22"), 24.0, tas, 0.03)
+	Cephe.pencere(cd, r, -0.2, 3.75, 0.8, 1.0, agac, Color("5a3a22"), 0.0, tas, 0.03)
+	Cephe.pencere(cd, r, 2.6, 3.75, 0.8, 1.0, agac, Color("3f5a64"), 32.0, tas, 0.03)
+	Cephe.pencere(cd, r, -0.2, 1.65, 0.7, 0.8, agac, Color("5a3a22"), 14.0, tas, 0.03)
+	for k in 17:                                  # saçak: mertek uçları, üstünde yuvarlak kiremit sıraları
+		cd.box(Vector3(0.09, 0.11, 1.0), Vector3(-4.8 + k * 0.6, 5.12, 0.35), agac.darkened(r.randf() * 0.2), Vector3(12, 0, 0))
+	for k in 50:
+		cd.cyl(0.09, 1.42, Vector3(-5.0 + k * 0.204, 5.37, 0.2), Color("a5553a").darkened(r.randf() * 0.2), Vector3(102, 0, 0), 8, 0.8)
+	# Yer: iri, düzensiz yassı taşlar (eski düz levhanın yerinde)
+	Props.set_pattern(Props.box(yard, Vector3(9.0, 0.04, 7.2), YARD + Vector3(0, 0.02, 0), Color.WHITE), Color("a89a80"), "flagstone")
+	# Çamaşır ipi, saksılar, küpler, istif
+	cd.at(YARD, 0.0)
+	cd.cyl(0.012, 6.6, Vector3(3.9, 2.1, 0.0), Color("c8b898"), Vector3(90, 0, 0), 4)
 	for k in 3:
-		Props.box(yard, Vector3(0.02, 0.7, 0.6), YARD + Vector3(3.9, 1.72, -2.0 + k * 1.5), [Color("e8e0d0"), Color("7a8aa0"), Color("c8a070")][k])
+		Dressing.CAMASIR.asili(yard, YARD + Vector3(3.9, 2.09, -2.0 + k * 1.5), 0.78, 0.86, [Color("e8e0d0"), Color("7a8aa0"), Color("c8a070")][k], [0, 1, 2][k], 90.0)
 	for p: Vector3 in [Vector3(3.6, 0, -3.0), Vector3(-3.8, 0, 2.9), Vector3(3.8, 0, 2.8)]:
-		Props.cyl(yard, 0.22, 0.4, YARD + p + Vector3(0, 0.2, 0), Color("a0583a"), Vector3.ZERO, 8, 0.28)
-		Props.ball(yard, 0.3, YARD + p + Vector3(0, 0.55, 0), Color("4a6a34"), Vector3(1, 0.8, 1), 6)
-	Props.box(yard, Vector3(9.0, 0.04, 7.2), YARD + Vector3(0, 0.02, 0), Color("a89a80"))
+		Props.cyl(yard, 0.22, 0.4, YARD + p + Vector3(0, 0.2, 0), Color("a0583a"), Vector3.ZERO, 14, 0.28)
+		Props.cyl(yard, 0.26, 0.02, YARD + p + Vector3(0, 0.38, 0), Color("4a3626"), Vector3.ZERO, 14)
+		Props.ball(yard, 0.3, YARD + p + Vector3(0, 0.62, 0), Color("4a6a34"), Vector3(1, 0.8, 1), 6)
+	Mutfak.esya(yard, "esya_toprak_comlek", YARD + Vector3(-4.05, 0.03, -2.7), Vector3(0.6, 0.78, 0.6), 30.0)
+	Mutfak.esya(yard, "esya_toprak_comlek", YARD + Vector3(-4.1, 0.03, -2.05), Vector3(0.46, 0.6, 0.46), 140.0)
+	cd.build(yard)
 	# Kuyu bileziği, çatkı, makara, ip (tepeden kuyuya)
 	_yard_well = Node3D.new()
 	_yard_well.position = WELL

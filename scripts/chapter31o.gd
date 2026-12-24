@@ -408,7 +408,12 @@ func _petrion_memory() -> float:
 	player.face(petrion_man.global_position + Vector3(0, 1.5, 0))
 	_petrion_said = true
 	if o == "39O.1":
-		Props.cyl(petrion_man, 0.16, 0.22, Vector3(0.28, 0.9, 0.12), Color("a08a5a"), Vector3(90, 0, 0), 10, 0.5)    # sarılı ip
+		var ipk := Node3D.new()                          # sarılı ip (eskisi 1 m ağızlı huniydi)
+		ipk.position = Vector3(0.28, 0.9, 0.12)
+		petrion_man.add_child(ipk)
+		if EsyaModel.k38_el(ipk, "halat_kangali") == null:
+			for k in 3:
+				Props.ring(ipk, 0.12, 0.155, Vector3(0, 0, -0.03 + k * 0.03), Color("a08a5a"), Vector3(90, 0, 0))
 		Stage.reach(petrion_man, Stage.player_arm(player), 0.8)      # ipi uzatır
 		await hud.say("SPK_TOWNSMAN", "D31O_TW_39_OK")
 		await hud.say("SPK_TOLGA", "D31O_T_39_OK")

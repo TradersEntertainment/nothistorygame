@@ -143,11 +143,13 @@ func _house(idx: int, side: float, i: int) -> void:
 	if idx == LISTED[2]:
 		# Asmalı avlu: kapının yanında kafes ve asma, iki küp
 		for k in 2:
-			Props.cyl(self, 0.32, 0.8, Vector3(side * (HALF - 0.6), 0.4, z + 1.6 + k * 0.8), Color("a8683a"), Vector3.ZERO, 10, 0.75)
+			# ASCI 44: üst genişliği oran sanılıp metre verilmişti; küpler 1,5 m ağızlı dev huniydi
+			if Mutfak.esya(self, "esya_toprak_comlek", Vector3(side * (HALF - 0.6), 0, z + 1.6 + k * 0.8), Vector3(0.62, 0.8, 0.62), 35.0 + k * 110.0) == null:
+				Props.cyl(self, 0.32, 0.8, Vector3(side * (HALF - 0.6), 0.4, z + 1.6 + k * 0.8), Color("a8683a"), Vector3.ZERO, 10, 0.24)
 		nav.append(Rect2(side * (HALF - 0.6) - 0.32, z + 1.28, 0.64, 1.44))
-		Props.box(self, Vector3(0.8, 0.06, 3.0), Vector3(side * (HALF - 0.4), 2.6, z), Color("5a3e26"))
-		for k in 6:
-			Props.ball(self, 0.3, Vector3(side * (HALF - 0.4 + randf_range(-0.2, 0.2)), 2.7, z - 1.2 + k * 0.5), Color("4a7a3a"), Vector3(1.0, 0.6, 1.0), 6)
+		var ad := Dressing.new(3905)          # ASCI 44: tahta üstünde yeşil toplardı; kafesli, salkımlı asma
+		ad.asma(Vector3(side * (HALF - 0.55), 0, z), 1.0, 3.0, 2.55)
+		ad.build(self)
 	if idx == LISTED[3]:
 		# İkon nişi, kandili sönmüş
 		Props.box(self, Vector3(0.1, 0.7, 0.5), Vector3(side * (HALF + 0.03), 2.9, z), Color("3a2a1a"))

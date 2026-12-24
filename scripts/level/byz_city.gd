@@ -942,7 +942,7 @@ func _build_street() -> void:
 		var z := 8.0 - k * 7.0
 		Props.cyl(_k, 0.01, 8.2, Vector3(0, 5.2, z), Color("3a3a3a"), Vector3(0, 0, 90), 3)
 		for c in 4:
-			Props.box(_k, Vector3(0.6, 0.7, 0.03), Vector3(-2.5 + c * 1.6, 4.8, z), cloth[(k + c) % cloth.size()], Vector3(0, 0, 0))
+			Dressing.CAMASIR.asili(_k, Vector3(-2.5 + c * 1.6, 5.19, z), 0.74, 0.84, cloth[(k + c) % cloth.size()], [0, 1, 2, 3][(k + c) % 4])
 	# Meydan: sekizgen havuzlu çeşme, sütun başlığı
 	var fc := Vector3(0, 0, -16.0)
 	Props.cyl(_k, 2.0, 0.7, fc + Vector3(0, 0.35, 0), Color("e8e0cc"), Vector3.ZERO, 8)

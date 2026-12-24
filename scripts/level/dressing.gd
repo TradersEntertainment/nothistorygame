@@ -30,6 +30,7 @@ var _sepet := {}           # hücre → [dönüşüm…]: hasır siper sepetleri
 var _kumeli := {}          # "ad|hücre" → [ad, seçenek, [dönüşüm…]]: eşya modeli toplu çizilir
 var _direk := {}           # hücre → yontma direkler
 var _nodes: Array = []     # hazır modeller (Kit): [tür, Transform3D, veri] — build()'de sahneye eklenir
+const CAMASIR := preload("res://scripts/level/camasir.gd")
 static var _prims := {}    # ilkel ağ örgüleri (üçgen listesi): anahtar -> [köşeler, normaller]
 static var _mat: StandardMaterial3D
 static var _glow_mat: StandardMaterial3D
@@ -56,6 +57,15 @@ static func _prim(key: String) -> Array:
 		return _prims[key]
 	var m: Mesh
 	var parts := key.split(":")
+	if parts[0] == "camasir":
+		_prims[key] = CAMASIR.dizi(int(parts[1]), int(parts[2]))
+		return _prims[key]
+	if parts[0] == "tente":
+		_prims[key] = _tente_dizi(int(parts[1]))
+		return _prims[key]
+	if parts[0] == "yaprak":
+		_prims[key] = Props.YAPRAK.dizi(int(parts[1]), int(parts[2]), int(parts[3]))
+		return _prims[key]
 	match parts[0]:
 		"box":
 			var b := BoxMesh.new()
@@ -97,6 +107,45 @@ static func _prim(key: String) -> Array:
 			n[i] = sn[idx[i]]
 	_prims[key] = [v, n]
 	return _prims[key]
+
+
+## Tente bezi (birim en, 1,26 m derin): duvarda +0,16, önde −0,16; ortası sarkık, ön eteği yuvarlak dilimli. tek: çift/tek yollar
+static func _tente_dizi(tek: int) -> Array:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var yer := func(x: float, z: float) -> Vector3:
+		var u := x * 2.0
+		return Vector3(x, 0.155 - 0.31 * z - sin(z * PI) * 0.055 - (1.0 - u * u) * 0.05 * z + sin(x * 34.0) * 0.006 * z, z * 1.26)
+	var uc := func(a: Vector3, b: Vector3, c: Vector3) -> void:
+		var nn := (b - a).cross(c - a).normalized()
+		if nn.y < 0.0 or (absf(nn.y) < 0.2 and nn.z < 0.0):
+			nn = -nn
+		var ters := (b - a).cross(c - a).dot(nn) > 0.0
+		v.append_array(PackedVector3Array([a, c, b, a, b, c] if ters else [a, b, c, a, c, b]))
+		for k in 3:
+			n.append(nn)
+		for k in 3:
+			n.append(-nn)
+	for i in range(tek, 10, 2):
+		var x0 := -0.5 + i * 0.1
+		for h in 2:
+			var a0 := x0 + h * 0.05
+			var a1 := a0 + 0.05
+			for j in 6:
+				var z0 := j / 6.0
+				var z1 := (j + 1) / 6.0
+				uc.call(yer.call(a0, z0), yer.call(a1, z0), yer.call(a1, z1))
+				uc.call(yer.call(a0, z0), yer.call(a1, z1), yer.call(a0, z1))
+		for k in 6:                                   # ön etek: yarım yuvarlak dilim
+			var t0 := k / 6.0
+			var t1 := (k + 1) / 6.0
+			var p0: Vector3 = yer.call(x0 + t0 * 0.1, 1.0)
+			var p1: Vector3 = yer.call(x0 + t1 * 0.1, 1.0)
+			var q0 := p0 + Vector3(0, -0.06 - 0.1 * sin(t0 * PI), 0.012)
+			var q1 := p1 + Vector3(0, -0.06 - 0.1 * sin(t1 * PI), 0.012)
+			uc.call(p0, p1, q1)
+			uc.call(p0, q1, q0)
+	return [v, n]
 
 
 func _add(key: String, local: Transform3D, color: Color, glow := false) -> void:
@@ -144,6 +193,13 @@ func cyl(r: float, h: float, pos: Vector3, color: Color, rot := Vector3.ZERO, se
 
 
 func ball(r: float, pos: Vector3, color: Color, scl := Vector3.ONE, seg := 8) -> void:
+	if Props.YAPRAK.mi(r, color, scl):          # ASCI 44: düz yeşil top değil yaprak öbeği
+		var t: int = Props.YAPRAK.tur(r)
+		var ce := posmod(hash(Vector3i(pos * 10.0)), 3)
+		_add("ball:6", _xf(pos, scl * r * 0.74), color.darkened(0.62))
+		_add("yaprak:%d:0:%d" % [t, ce], _xf(pos, scl * r), color.lightened(0.05))
+		_add("yaprak:%d:1:%d" % [t, ce], _xf(pos, scl * r), color.darkened(0.26))
+		return
 	_add("ball:%d" % seg, _xf(pos, scl * r), color)
 
 
@@ -711,11 +767,39 @@ func pots(p: Vector3) -> void:
 
 ## Duvara yaslı sundurma (tente): iki direk, eğimli bez.
 func awning(width: float, height: float, color: Color) -> void:
-	box(Vector3(width, 0.04, 1.3), Vector3(0, height, 0.6), color, Vector3(-14, 0, 0))
-	for k in int(width / 0.5):
-		box(Vector3(0.25, 0.14, 0.02), Vector3(-width / 2.0 + 0.25 + k * 0.5, height - 0.23, 1.25), color.darkened(0.15) if k % 2 else color)
+	# ASCI 44: düz levha ve asılı kutucuklardı; sarkan, kenarı dilimli bez (iki tonlu yollu)
+	for y in 2:
+		_add("tente:%d" % y, _xf(Vector3(0, height, 0), Vector3(width, 1.0, 1.0)), color if y == 0 else color.darkened(0.16))
+	cyl(0.028, width + 0.12, Vector3(0, height + 0.17, 0.03), Color("5a3a22"), Vector3(0, 0, 90), 6)
+	cyl(0.028, width + 0.12, Vector3(0, height - 0.17, 1.22), Color("5a3a22"), Vector3(0, 0, 90), 6)
 	for s in [-1, 1]:
 		cyl(0.035, height - 0.15, Vector3(s * (width / 2.0 - 0.1), (height - 0.15) / 2.0, 1.2), Color("5a3a22"), Vector3.ZERO, 5)
+
+
+## Asma çardağı: p dipte orta; w enine (x), l uzunluk (z), h tavan. Direkler, kafes, eğri gövde, yaprak örtüsü, salkımlar. (Çarpışmasız)
+func asma(p: Vector3, w: float, l: float, h: float, direk := true) -> void:
+	var ag := Color("6a4a30")
+	if direk:
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				cyl(0.05, h, p + Vector3(sx * w * 0.5, h * 0.5, sz * l * 0.46), ag, Vector3.ZERO, 6)
+	for sx: float in [-1.0, 1.0]:
+		cyl(0.045, l, p + Vector3(sx * w * 0.5, h, 0), ag.darkened(0.1), Vector3(90, 0, 0), 6)
+	for k in int(l / 0.45) + 1:
+		cyl(0.028, w + 0.3, p + Vector3(0, h + 0.06, -l * 0.5 + 0.1 + k * 0.45), ag.lightened(0.05), Vector3(0, 0, 90), 6)
+	var g := p + Vector3(-w * 0.42, 0, -l * 0.4)
+	for k in 5:                                    # burulan gövde
+		cyl(0.055 - k * 0.006, h * 0.24, g + Vector3(sin(k * 1.7) * 0.05, h * (0.1 + 0.2 * k), cos(k * 1.3) * 0.05), Color("5a4434"), Vector3(sin(k * 2.1) * 12.0, k * 40.0, cos(k * 1.9) * 12.0), 8, 0.85)
+	for k in int(w * l * 8.0):
+		var q := p + Vector3(rng.randf_range(-0.55, 0.55) * w, h + rng.randf_range(0.03, 0.16), rng.randf_range(-0.52, 0.52) * l)
+		if rng.randf() < 0.22:
+			q = p + Vector3((0.5 if rng.randf() < 0.5 else -0.5) * w, h - rng.randf_range(0.05, 0.4), rng.randf_range(-0.5, 0.5) * l)
+		ball(rng.randf_range(0.17, 0.27), q, Color("4e7434").lightened(rng.randf() * 0.12).darkened(rng.randf() * 0.12), Vector3(1.15, 0.6, 1.15), 6)
+	for k in int(w * l * 1.6):
+		var q := p + Vector3(rng.randf_range(-0.42, 0.42) * w, h - 0.04, rng.randf_range(-0.42, 0.42) * l)
+		for t in 9:
+			var u := t / 9.0
+			ball(0.024, q + Vector3(rng.randf_range(-0.045, 0.045) * (1.0 - u), -u * 0.17, rng.randf_range(-0.045, 0.045) * (1.0 - u)), Color("54284e").lightened(rng.randf() * 0.1), Vector3.ONE, 5)
 
 
 ## Duvarda sarmaşık.
@@ -1075,7 +1159,8 @@ func laundry(a: Vector3, b: Vector3) -> void:
 	for k in n:
 		var t := (k + 0.5) / n
 		var q := a.lerp(b, t) + Vector3(0, -0.35 - sin(t * PI) * 0.15, 0)
-		_add("box", Transform3D(Basis(Vector3.UP, yaw + PI / 2.0), q).scaled_local(Vector3(0.55, 0.6, 0.02)), _pick(CLOTH))
+		# ASCI 44: düz levhaydı; ipten sarkan gömlek, bez, şalvar
+		_add("camasir:%d:%d" % [[0, 1, 2, 1][k % 4], k % 3], Transform3D(Basis(Vector3.UP, yaw + PI / 2.0), q + Vector3(0, 0.34, 0)).scaled_local(Vector3(0.62, 0.72, 1.0)), _pick(CLOTH))
 
 
 ## Oturan ya da ayakta duran insan: gerçek asker modelinin donmuş kopyası (Crowd; build()'de toplu yerleşir).

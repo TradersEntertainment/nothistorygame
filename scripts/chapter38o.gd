@@ -1,4 +1,6 @@
 extends Node3D
+
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 ## Bölüm 38 (yalnız Osmanlı tarafı) — Haliç Surları (Tolga · 29 Mayıs 1453, gece 01.30 → öğle). docs/OTTOMAN_NEW_B.md §2.
 ##
 ## Son hücumda Haliç'e karadan aşırılan gemiler de surlara merdiven dayadı; Haliç suru kara surları düşene kadar dayandı.
@@ -392,8 +394,9 @@ func _build_boat() -> void:
 	_sand = Node3D.new()
 	_sand.position = Vector3(0.7, DECK, -1.8)
 	galley.add_child(_sand)
-	Props.cyl(_sand, 0.2, 0.36, Vector3(0, 0.18, 0), Color("6a4a2c"), Vector3.ZERO, 10, 0.85)
-	Props.cyl(_sand, 0.18, 0.03, Vector3(0, 0.36, 0), Color("d8c08a"), Vector3.ZERO, 10)
+	if Mutfak.esya(_sand, "esya_kova", Vector3.ZERO, Vector3(0.42, 0.5, 0.42), 25.0) == null:
+		Props.cyl(_sand, 0.18, 0.36, Vector3(0, 0.18, 0), Color("6a4a2c"), Vector3.ZERO, 12, 0.21)
+	Props.cyl(_sand, 0.17, 0.03, Vector3(0, 0.31, 0), Color("d8c08a"), Vector3.ZERO, 14)
 	Props.interactable(_sand, "sand", Vector3(1.0, 1.2, 1.0), Vector3(0, 0.6, 0))
 	reis = Person.new({"coat": Color("3a5a78"), "pants": Color("e8e0d0"), "hat": "turban", "mustache": true, "beard": true, "skin": Color("c89070")})
 	reis.set_meta("spk", "SPK_PATROL")
@@ -1889,7 +1892,7 @@ func _on_interact(id: String) -> void:
 				player.camera.add_child(_carry)
 				player.free_hold = Vector3(-0.3, -0.32, -0.8)       # sol el kovanın kulpunda
 				_sand.visible = false                                # güvertedeki kova alındı (iki kez görünmesin)
-				Props.cyl(_carry, 0.17, 0.3, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 10, 0.85)
+				Props.cyl(_carry, 0.17, 0.3, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 10, 0.19)
 				Props.cyl(_carry, 0.15, 0.02, Vector3(0, 0.14, 0), Color("d8c08a"), Vector3.ZERO, 10)
 				Props.strip_outlines(_carry)
 				EsyaModel.kova_as(player, _carry, "kum_kovasi")      # G38 (eskisi 1,7 m'ye açılan ters koniydi)

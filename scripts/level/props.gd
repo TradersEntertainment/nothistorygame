@@ -10,6 +10,7 @@ static var _outline: StandardMaterial3D
 ## silindiri yeniden üretiyordu (kişi başına ~30 ms, şehre girerken her karede bir kişi: takılma). Paylaşılan mesh
 ## sonradan değiştirilmemeli; o yüzden yalnız karakter kurulumunda açılır (share_meshes), sahne kodunda kapalıdır.
 static var share_meshes := false
+const YAPRAK := preload("res://scripts/level/yaprak.gd")
 static var _mesh_cache: Dictionary = {}
 
 
@@ -816,6 +817,11 @@ static func ball(parent: Node3D, radius: float, pos: Vector3, color: Color, scal
 		ty.material_override = toprak_mat(color)
 		ty.scale = scale
 		return ty
+	if emission <= 0.0 and not share_meshes and YAPRAK.mi(radius, color, scale):
+		var yp := _place(parent, YAPRAK.ag(radius, posmod(hash(Vector3i(pos * 10.0)), 3)), pos, color)
+		yp.material_override = YAPRAK.mat(color)
+		yp.scale = scale
+		return yp
 	var m := _shared("s%.4f|%d" % [radius, segments], func():
 		var sm := SphereMesh.new()
 		sm.radius = radius

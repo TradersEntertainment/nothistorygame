@@ -91,8 +91,8 @@ static func _upper(root: Node3D, cx: float, w: float, base_y: float, floors: int
 				# Çamaşır ipi ve çamaşırlar
 				Props.cyl(root, 0.006, bw * 0.9, Vector3(cx, fy + 0.35, z + 0.8), Color("d0d0d0"), Vector3(0, 0, 90), 3)
 				for c in 4:
-					Props.box(root, Vector3(0.35, 0.45, 0.02), Vector3(cx - bw * 0.35 + c * bw * 0.22, fy + 0.1, z + 0.8),
-						[Color("e8e0d0"), Color("5a7ab0"), Color("c84a3a"), Color("e8c050")][(c + f) % 4])
+					Dressing.CAMASIR.asili(root, Vector3(cx - bw * 0.35 + c * bw * 0.22, fy + 0.35, z + 0.8), 0.46, 0.56,
+						[Color("e8e0d0"), Color("5a7ab0"), Color("c84a3a"), Color("e8c050")][(c + f) % 4], [0, 2, 1, 0][(c + f) % 4])
 			if hikmet:
 				# Hikmet'in balkonu: saksıda sardunya, eski sandalye
 				for p in 3:

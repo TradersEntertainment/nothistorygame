@@ -1,4 +1,6 @@
 extends Node3D
+
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 ## Bölüm 32 (yalnız Osmanlı tarafı) — Son Gün (Tolga · 28 Mayıs 1453, Lykos vadisi, hendeğin önü). docs/OTTOMAN_STORY.md §4.
 ##
 ## Meclisten (25) sonraki gün: Sultan 28 Mayıs'ı oruç ve dinlenme günü ilan etti, ama ordu bütün gün hücuma hazırlandı.
@@ -267,8 +269,9 @@ func _build_field() -> void:
 	Props.interactable(self, "pile", Vector3(3.6, 1.8, 2.6), PILE + Vector3(0, 0.9, 0))
 	for i in 5:
 		var p := EARTH + Vector3(-1.6 + i * 0.8, 0.0, (i % 2) * 0.6)
-		Props.cyl(self, 0.32, 0.5, p + Vector3(0, 0.25, 0), Color("8a6a3a"), Vector3.ZERO, 8, 0.8)
-		Props.cyl(self, 0.28, 0.06, p + Vector3(0, 0.5, 0), Color("5a4630"), Vector3.ZERO, 8)
+		if Mutfak.esya(self, "esya_sepet", p, Vector3(0.66, 0.5, 0.66), i * 50.0) == null:      # toprak küfesi (eskisi 1,6 m ağızlı huniydi)
+			Props.cyl(self, 0.28, 0.5, p + Vector3(0, 0.25, 0), Color("8a6a3a"), Vector3.ZERO, 12, 0.34)
+		preload("res://scripts/level/moloz.gd").topak(self, p + Vector3(0, 0.4, 0), 0.25, Color("5a4630"))
 	Props.interactable(self, "earth", Vector3(4.0, 1.6, 2.0), EARTH + Vector3(0, 0.8, 0))
 	# Hendek kıyısı: buraya atılır
 	Props.interactable(self, "edge", Vector3(26.0, 1.8, 1.6), Vector3(0, O.y + 0.9, EDGE_Z))
@@ -418,7 +421,8 @@ func _build_camp() -> void:
 	kadri.position = KADRI_POT + Vector3(1.2, 0, 0.4)
 	add_child(kadri)
 	kadri.look_target = player
-	Props.cyl(self, 0.6, 0.7, KADRI_POT + Vector3(0, 0.55, 0), Color("2e2c2a"), Vector3.ZERO, 12, 0.8)
+	if Mutfak.kazan(self, KADRI_POT, 1.15, 20.0, {"ates": false, "ayak": 0.34}) == null:
+		Props.cyl(self, 0.6, 0.7, KADRI_POT + Vector3(0, 0.55, 0), Color("2e2c2a"), Vector3.ZERO, 12, 0.7)
 	_fire_lights.append(Night.campfire(self, KADRI_POT, 0.8))
 	Props.interactable(self, "kadri", Vector3(2.4, 2.0, 2.4), KADRI_POT + Vector3(0, 1.0, 0))
 	hasan = Person.new({"coat": Color("b3262d"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("d9a07a")})
@@ -667,7 +671,7 @@ func _pick(kind: String) -> void:
 			Audio.sfx("cloth", -8.0, 0.8)
 		"earth":
 			_carry.position = Vector3(0.35, -0.55, -0.8)
-			Props.cyl(_carry, 0.26, 0.36, Vector3.ZERO, Color("8a6a3a"), Vector3.ZERO, 8, 0.8)
+			Props.cyl(_carry, 0.26, 0.36, Vector3.ZERO, Color("8a6a3a"), Vector3.ZERO, 8, 0.3)
 			Props.cyl(_carry, 0.22, 0.04, Vector3(0, 0.17, 0), Color("5a4630"), Vector3.ZERO, 8)
 			# G38: hasır küfe, içi toprak dolu (eskisi 1,6 m'ye açılan ters koniydi); el kulpunda
 			var toprak := _carry.get_child(_carry.get_child_count() - 1) as Node3D

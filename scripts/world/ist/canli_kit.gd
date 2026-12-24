@@ -251,7 +251,7 @@ static func tanim(tur: String) -> Dictionary:
 			return {"H": 0.72, "L": 0.78, "W": 0.19, "D": 0.36, "prof": PROF_AT, "leg": 0.03,
 				"neck": [0.26, 45.0, 52.0, Vector2(0.09, 0.13), Vector2(0.06, 0.07)],
 				"head": [0.27, 58.0, 0.06, 0.07, 0.04, 0.045], "kulak": ["yan", 0.11, 0.035], "boynuz": ["keci", 0.24, 0.022],
-				"sakal": true, "kuyruk": ["kisa", 0.12, 0.025], "coat": Color("e8e2d4"), "post": [Color("e8e2d4"), Color("3a3430"), Color("8a6a4a"), Color("5a4a3a")],
+				"sakal": true, "kuyruk": ["kisa", 0.12, 0.025], "coat": Color("6e5644"), "bas_renk": Color("b09474"), "bacak_renk": Color("4a3a30"), "post": [Color("e8e2d4"), Color("3a3430"), Color("8a6a4a"), Color("5a4a3a")],
 				"burun": Color("c8beb0"), "toynak": Color("3a3028"), "koyu": 0.1}
 		"kopek":
 			return {"H": 0.56, "L": 0.6, "W": 0.15, "D": 0.3, "prof": PROF_KOPEK, "leg": 0.038, "pati": true,
@@ -879,7 +879,49 @@ static func mat() -> StandardMaterial3D:
 		_mat = Props.mat(Color.WHITE).duplicate() as StandardMaterial3D
 		_mat.vertex_color_use_as_albedo = true
 		_mat.cull_mode = BaseMaterial3D.CULL_BACK
+		if not OS.has_environment("KIL0"):      # ASCI 44: hayvanlar düz boyalı plastikti: post dokusu (kıl yönünde ince çizgi, leke)
+			_mat.albedo_texture = kil_doku()
+			_mat.albedo_color = Color(1.16, 1.16, 1.16)
+			_mat.uv1_triplanar = true
+			_mat.uv1_world_triplanar = false      # hayvan yürürken doku üstünde kaymasın
+			_mat.uv1_scale = Vector3.ONE * 2.6
+			_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return _mat
+
+
+static var _kil: ImageTexture = null
+
+## Post dokusu: aşağı doğru taranmış kısa kıl tutamları + yumuşak ton lekesi (gri; köşe rengiyle çarpılır)
+static func kil_doku() -> ImageTexture:
+	if _kil:
+		return _kil
+	var a := FastNoiseLite.new()
+	a.seed = 611
+	a.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	a.frequency = 0.05
+	a.fractal_octaves = 3
+	var b := FastNoiseLite.new()
+	b.seed = 612
+	b.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	b.frequency = 0.014
+	b.fractal_octaves = 4
+	var ib := b.get_seamless_image(256, 256)
+	ib.convert(Image.FORMAT_L8)
+	var ia := a.get_seamless_image(256, 256)
+	ia.convert(Image.FORMAT_L8)
+	var da := ia.get_data()
+	var db := ib.get_data()
+	var g := PackedByteArray()
+	g.resize(65536)
+	for y in 256:
+		for x in 256:
+			var xx := (x * 4 + int((float(db[y * 256 + x]) - 128.0) * 0.2)) & 255      # kıl: enine sık, boyuna 4 kat uzun (dikişsiz)
+			var k := float(da[y * 256 + xx]) - 128.0
+			g[y * 256 + x] = clampi(int(214.0 + k * 0.34 + (float(db[y * 256 + x]) - 128.0) * 0.42), 120, 255)
+	var im := Image.create_from_data(256, 256, false, Image.FORMAT_L8, g)
+	im.generate_mipmaps()
+	_kil = ImageTexture.create_from_image(im)
+	return _kil
 
 
 static var _mat_ordu: StandardMaterial3D
@@ -888,7 +930,7 @@ static var _mat_ordu: StandardMaterial3D
 static func mat_ordu() -> StandardMaterial3D:
 	if _mat_ordu == null:
 		_mat_ordu = mat().duplicate() as StandardMaterial3D
-		_mat_ordu.albedo_color = Color(0.8, 0.79, 0.76)
+		_mat_ordu.albedo_color = Color(0.8, 0.79, 0.76) * (1.16 if _mat_ordu.albedo_texture != null else 1.0)
 	return _mat_ordu
 
 

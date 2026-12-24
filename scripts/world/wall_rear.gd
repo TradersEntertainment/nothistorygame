@@ -432,7 +432,7 @@ func _dummy(c: Vector3) -> void:
 	for r: float in [0.0, 90.0]:
 		d.box(Vector3(0.9, 0.1, 0.12), c + Vector3(0, 0.05, 0), Color("5a3e26"), Vector3(0, r, 0))
 	d.cyl(0.05, 1.9, c + Vector3(0, 0.95, 0), Color("5a3e26"), Vector3.ZERO, 6)
-	d.cyl(0.23, 0.75, c + Vector3(0, 1.15, 0), Color("d8b860"), Vector3.ZERO, 10, 0.2)
+	d.cyl(0.23, 0.75, c + Vector3(0, 1.15, 0), Color("d8b860"), Vector3.ZERO, 10, 0.82)      # (üst oran: 0,2 idi, gövde sivri koniydi)
 	d.box(Vector3(1.1, 0.07, 0.07), c + Vector3(0, 1.42, 0), Color("7a5634"))
 	d.ball(0.17, c + Vector3(0, 1.72, 0), Color("c8b080"), Vector3(1.0, 1.1, 1.0), 10)
 	d.solid(Vector3(0.5, 1.9, 0.5), c + Vector3(0, 0.95, 0))

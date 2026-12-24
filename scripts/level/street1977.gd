@@ -164,7 +164,7 @@ func _balcony(p: Vector3, dir: float) -> void:
 	# Çamaşır: ipte renkli bezler
 	Props.cyl(self, 0.008, 2.3, p + Vector3(0, 1.5, dir * 0.75), Color("e8e8e0"), Vector3(0, 0, 90), 4)
 	for k in 4:
-		Props.box(self, Vector3(0.35, 0.45, 0.02), p + Vector3(-0.8 + k * 0.5, 1.27, dir * 0.75), [Color("f4f1ea"), Color("8ab0d8"), Color("e8a8b8"), Color("f0d040")][k])
+		Dressing.CAMASIR.asili(self, p + Vector3(-0.8 + k * 0.5, 1.5, dir * 0.75), 0.46, 0.56, [Color("f4f1ea"), Color("8ab0d8"), Color("e8a8b8"), Color("f0d040")][k], [0, 2, 1, 0][k])
 
 
 ## Güney cephe (z = +5, yüzü -z): apartmanlar, balkonlar; zemin katta bakkal ve berber vitrinleri.
