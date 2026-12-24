@@ -1462,7 +1462,7 @@ static func _yuru_boy() -> Dictionary:
 	for a: String in ["hikmet", "aksemseddin", "biz_kesis", "biz_papaz", "dervis", "gurani", "halil", "halil2", "isidoros",
 			"osm_ulema", "theodoros", "sokrates", "galileo", "leonardo", "nasreddin", "evliya"]:
 		d[a] = 0.8
-	for a: String in ["asker_yeniceri", "asker_yeniceri_mavi", "asker_yeniceri_yesil", "azap", "azap2", "biz_mizrakci", "biz_muhafiz",
+	for a: String in ["asker_yeniceri", "asker_yeniceri_kirmizi", "asker_yeniceri_mavi", "asker_yeniceri_yesil", "azap", "azap2", "biz_mizrakci", "biz_muhafiz",
 			"biz_mizrakci2", "biz_muhafiz2", "biz_okcu2", "osm_okcu", "biz_okcu", "sipahi", "cavus", "ceneviz_asker", "giustiniani", "giustiniani2", "karaca_bey", "roma_lejyoner"]:
 		d[a] = 1.06
 	for a: String in ["fatih", "imparator", "notaras", "minotto", "zaganos", "kanuni", "sezar"]:
@@ -2167,7 +2167,7 @@ func _kok_esyasi_ele(yan: String) -> void:
 ## uylukta 0,09→0,17, baldırda 0,075→0,15 arası yumuşak geçiş. İçe aktarılmış ağ yerinde değişmez: yeni ArrayMesh
 ## (LOD'ları yeniden üretilir).
 const ETEK := ["imparator", "halil", "isidoros", "lutfi", "notaras", "theodoros", "minotto", "aksemseddin", "zaganos",
-	"baltaoglu", "asker_yeniceri", "biz_papaz", "biz_kesis", "dervis", "biz_kadin", "edirneli_kadin", "saniye", "kanuni",
+	"baltaoglu", "biz_papaz", "biz_kesis", "dervis", "biz_kadin", "edirneli_kadin", "saniye", "kanuni",
 	"evliya", "nasreddin", "sezar", "sokrates", "diyojen", "galileo", "leonardo", "kleopatra", "curie", "sehzade", "radu",
 	"firuz", "deveci", "urban", "napolyon", "newton", "shakespeare", "mozart", "kolomb", "marcopolo", "cengiz",
 	# 0.99.140: sonradan gelen uzun giysililer (liste eski adlarla kalmıştı: şehzadenin yeni modeli sehzade2 ve Gürânî
@@ -2283,7 +2283,7 @@ const EN_INCE := 1.08
 const EN_ASKER := 1.29
 ## Sahibi (2 Aralık): "hem genişlemeli hem uzamalılar": asker modelleri bebeğin kafa tepesinden %5 uzun (≈1,79 → 1,88 m)
 const BOY_ASKER := 1.05
-const ASKER_MODEL := ["asker_yeniceri", "asker_yeniceri_mavi", "asker_yeniceri_yesil", "azap", "azap2", "sipahi", "cavus",
+const ASKER_MODEL := ["asker_yeniceri", "asker_yeniceri_kirmizi", "asker_yeniceri_mavi", "asker_yeniceri_yesil", "azap", "azap2", "sipahi", "cavus",
 	"biz_mizrakci", "biz_muhafiz", "biz_okcu", "biz_mizrakci2", "biz_muhafiz2", "biz_okcu2", "osm_okcu", "ceneviz_asker", "osm_kalpak", "hacli_sovalye", "roma_lejyoner", "hasan",
 	"giustiniani", "giustiniani2", "topcubasi", "zaganos", "karaca_bey", "osm_sarikli_er", "kasim", "theodoros"]
 const EN_INCE_MODEL := ["biz_kadin", "edirneli_kadin", "saniye", "ece", "deniz", "kleopatra", "curie", "rehber_2187",

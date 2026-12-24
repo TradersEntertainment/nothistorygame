@@ -1,9 +1,10 @@
 extends Node3D
 ## Asker stüdyosu: Tripo'dan gelen dört askeri silahlarıyla yan yana dizer, önden/yandan/arkadan ve elden kare alır.
-## Kullanım: res://tests/_cevre/asker_kare.tscn -- --out=<klasör> [--grup=a|b|c]
+## Kullanım: res://tests/_cevre/asker_kare.tscn -- --out=<klasör> [--grup=a|b|c|d]
+##   d: --kim=<ad,ad,ad,ad> kadrodan verilen dört kişi, eli boş (durur; yakın plan yüz ve el)
 ##   a: dördü dik durur (mızrak, mızrak+kalkan, yay, yay) · b: yürüyüş ve iş (nişan, dürtme) · c: kalabalık pişirme (Crowd)
 
-const MODEL := ["biz_mizrakci2", "biz_muhafiz2", "biz_okcu2", "osm_okcu"]
+var MODEL := ["biz_mizrakci2", "biz_muhafiz2", "biz_okcu2", "osm_okcu"]
 var out := ""
 var grup := "a"
 var cam: Camera3D
@@ -13,6 +14,7 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="): out = a.substr(6)
 		elif a.begins_with("--grup="): grup = a.substr(7)
+		elif a.begins_with("--kim="): MODEL = Array(a.substr(6).split(","))
 	var we := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
@@ -36,7 +38,15 @@ func _ready() -> void:
 	for m: String in MODEL:
 		var arm: String = ["spear", "spear_shield", "bow", "bow"][k]
 		var x := -2.7 + k * 1.8
-		if grup == "c":
+		if grup == "d":
+			var kisi := Person.new({"coat": Color("7a5a3a"), "hat": "none", "mustache": true})
+			kisi.set_meta("gderi_model", m)
+			kisi.name = m
+			kisi.position = Vector3(x, 0, 0)
+			add_child(kisi)
+			if m.begins_with("hamal"):
+				kisi.carry("sack")
+		elif grup == "c":
 			for j in 2:
 				var mi := MeshInstance3D.new()
 				if k == 3:
@@ -76,7 +86,7 @@ func _cek() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	for i in 60:
 		await get_tree().process_frame
-	for m in MODEL:
+	for m: String in MODEL:
 		var n := get_node_or_null(NodePath(m))
 		var gd = n.get_node_or_null("GDeri") if n else null
 		print("ASKER ", m, " gdModel=", gd.ad if gd else "-")
@@ -86,11 +96,11 @@ func _cek() -> void:
 	await _kaydet(grup + "_capraz")
 	_bak(Vector3(0, 1.35, -8.2), Vector3(0, 1.05, 0), 34.0)
 	await _kaydet(grup + "_arka")
-	if grup == "a":
+	if grup in ["a", "d"]:
 		for k in 4:
 			var x := -2.7 + k * 1.8
 			_bak(Vector3(x + 0.5, 1.45, 2.3), Vector3(x, 1.25, 0), 34.0)
-			await _kaydet("a_yakin%d" % k)
+			await _kaydet("%s_yakin%d" % [grup, k])
 	elif grup == "b":
 		for i in 5:
 			for j in 24:

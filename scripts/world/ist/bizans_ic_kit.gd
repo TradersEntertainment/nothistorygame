@@ -17,6 +17,7 @@ const AVLU := Rect2(-31.5, -26.5, 17.5, 25.0)        # huzur avlusunun döşemes
 ## Lambalar yalnız kişileri ve eski eşyayı aydınlatır: kitin çizim katmanı onların dışındadır (hem gölgeli hem ucuz)
 ## KARAR 12: kapalı taht salonu (hub yereli x, z). İç döşeme salon.py ic(), dış yüz dis() ile aynı; doğu yüzü (kapı) x −15,5
 const SALON_ZEMIN := Rect2(-31.5, -21.95, 15.0, 15.9)
+const KONSEY_YER := Vector3(3.0, 0.0, -6.5)      # danışma masasının salon kökünden uzaklığı (byz_city.gd _build_council, salon.py konsey)
 const SALON_DIS := Rect2(-32.1, -22.55, 16.6, 17.1)
 const IC_KATMAN := 1 << 10
 const KANDIL := Vector3(2.60, 1.62, 0.86)
@@ -385,6 +386,12 @@ static func konsey(ust: Node3D, ilk: int, c: Vector3) -> void:
 		return
 	_soy(ust, ilk)
 	var kok := _kok(ust, "BizansKonsey", c)
+	if salon_var() and var_mi("salon_konsey"):      # kapalı salonda masa da salonun pişmiş ışığını alır (ay ışığında mavi kalıyordu)
+		for p: Array in [["salon_konsey", "ic_sus"], ["salon_konsey_ipek", "ic_ipek"], ["salon_konsey_kit", "ic"]]:
+			_ic(kok, p[0], p[1] + "@salon")
+			(kok.get_child(-1) as Node3D).position = -KONSEY_YER
+		_dugum(kok, "konsey_alev", Vector3.ZERO, _alev(), 0.0, 60.0)
+		return
 	_dugum(kok, "konsey_sus", Vector3.ZERO, malzeme("sus"), 0.0, 60.0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_dugum(kok, "konsey_ipek", Vector3.ZERO, malzeme("ipek"), 0.0, 60.0).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_dugum(kok, "konsey_kit", Vector3.ZERO, malzeme(), 0.0, 40.0)

@@ -145,7 +145,11 @@ const YENISI := {"rehber_2187": "rehber_2187b", "sehzade": "sehzade2", "azap": "
 	# Sahibi 7 Ara: "nihat çok korkunç, çok ince" → yeni çizim (dolgun, sevimli, bıyıklı, fötr)
 	"nihat": "nihat2",
 	# Fable 7 Ara (oran denetimi): Halil'in elleri uzun, düz, tahta gibi ve açık renkti (parmak nakli tutmamıştı) → yeni üretim
-	"halil": "halil2"}
+	"halil": "halil2",
+	# F2 (sahibi, 24 Aralık: "eksik kötü olduğun herkesi yeniden üretebilirsin"): kırmızı yeniçeri koca burunlu çizgi filmdi, mavi ve yeşil
+	# yoldaşlarının yanında sırıtıyordu → aynı gerçekçi gövde, kırmızı dolama ve sarı kuşak; hamalın sırtında 1453'te olmayan cepli,
+	# çerçeveli sırt çantası vardı → deri hamal arkalığı
+	"asker_yeniceri": "asker_yeniceri_kirmizi", "hamal": "hamal2"}
 
 
 ## F2 (sahibi, 24 Aralık: "mızraklı okçu vs direkt hazır üret"): Tripo'dan dört yeni asker. Yüz kemikleri yok, ağızları oynamaz:

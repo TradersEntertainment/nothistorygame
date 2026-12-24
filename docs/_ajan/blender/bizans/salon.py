@@ -435,8 +435,8 @@ def gun():
     for K in q: s.ekle(K, [(0, i, i+1) for i in range(1, len(K)-1)], np.zeros((len(K), 2)), 0, 0, .5, 0.)
     sus_yaz("salon_gun", s, (), 0., 8)
 if __name__ == "__main__":
-    A = sys.argv[1:] or ["ic", "sus", "esya", "hali", "dis", "golge"]; L, W_ = lambalar(), pencereler()
-    if {"ic", "sus", "esya", "hali"} & set(A):
+    A = sys.argv[1:] or ["ic", "sus", "esya", "hali", "konsey", "dis", "golge"]; L, W_ = lambalar(), pencereler()
+    if {"ic", "sus", "esya", "hali", "konsey"} & set(A):
         G = ic(); st = i3d.tasi({k: v for k, v in i3d.oku(P15+"/cikti/saray_set_k0.i3d").items() if k != "b"}, (-3.6, 0, 0), 0, (1, 1, 1)); print("iç", G.ucgen, flush=True)
         hu = i3d.oku(f"{CIKTI}/huzur_sus.i3d"); hp, hd = hu["P"].astype(float), hu["I"][:, [0, 2, 1]]; gp, _, _, _, _, gd = G.bir()
         if "ic" in A:
@@ -444,5 +444,8 @@ if __name__ == "__main__":
         if "sus" in A: s, al = sus(); pisir.yaz_sus("salon_sus", s, L, W_, CIKTI, engel=(gp, gd), **ISIK); [alev(al, (E.SAM[0], 1.600, q*E.SAM[1]), .074) for q in (-1, 1)]; sus_yaz("salon_alev", al, (), 0., 8); gun(); hale(); huzme()
         if "esya" in A: yeniden("huzur_sus", "salon_taht", L, W_, (gp, gd)); yeniden("huzur_ipek", "salon_ipek", L, W_, (np.concatenate([gp, hp]), np.concatenate([gd, hd+len(gp)])), cift=True); yeniden("huzur_sancak", "salon_sancak", L, W_, (gp, gd), cift=True)
         if "hali" in A: yeniden("huzur_hali2", "salon_hali", L, W_, (np.concatenate([gp, hp]), np.concatenate([gd, hd+len(gp)])), tasi=(2.98, .012, 0))
+        if "konsey" in A:                                                   # kuzey sahındaki danışma masası (konsey.py): salonun kandilini ve kendi mumunu alır
+            t = np.array([3.0, 0., -6.5]); ku = i3d.oku(f"{CIKTI}/konsey_sus.i3d"); kp_, kd = ku["P"].astype(float)+t, ku["I"][:, [0, 2, 1]]; e2 = (np.concatenate([gp, kp_]), np.concatenate([gd, kd+len(gp)])); L2 = L+[(3.62, 1.24, -6.62, .42, .03)]
+            yeniden("konsey_sus", "salon_konsey", L2, W_, (gp, gd), tasi=t); yeniden("konsey_ipek", "salon_konsey_ipek", L2, W_, e2, cift=True, tasi=t); yeniden("konsey_kit", "salon_konsey_kit", L2, W_, e2, tasi=t)
     if "dis" in A: dis_yaz()
     if "golge" in A: golge()

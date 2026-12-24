@@ -554,6 +554,10 @@ func _build_council() -> void:
 		["SPK_ISIDORE", Vector3(-1.6, 0, 0.1), PI / 2.0, {"coat": Color("b3262d"), "robe": Color("b3262d"), "hat": "galero", "face": "cardinal", "beard": true, "hair": Color("e8e8e8"), "skin": Color("e8c0a0")}],
 		["SPK_BAILO", Vector3(1.6, 0, 0.1), -PI / 2.0, {"coat": Color("a8182a"), "pants": Color("3a2a2a"), "robe": Color("a8182a"), "hat": "berretta", "beard": true, "mustache": true, "hair": Color("6a4a2a")}],
 	]
+	if BizansIc.salon_var():      # KARAR 12: baylos da duvar yanında; masanın ucundayken kapıdan bakınca sütun onu ortadan kesiyordu
+		people[0][1] = Vector3(-0.42, 0, -1.05)
+		people[2][1] = Vector3(0.72, 0, -1.07)
+		people[2][2] = -0.55
 	for pp in people:
 		var p := Person.new(pp[3])
 		p.position = c + (pp[1] as Vector3)
