@@ -48,6 +48,7 @@ void fragment() {
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(preload("res://scripts/ui/ekran_kopya.gd").new())      # 2B ekran dokusu siyah gelmesin (motor hatası)
 	_layer = CanvasLayer.new()
 	_layer.layer = 9          # HUD'un (10) altında: yazılar kenar renginin üstünde kalır
 	add_child(_layer)

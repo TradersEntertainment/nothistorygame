@@ -188,15 +188,59 @@ static func defender_mesh(coat := Color("7a2a24")) -> ArrayMesh:
 	return _defender_meshes[key]
 
 
-## Ok: gövde, uç, tüyler (+Z uçtur).
+## Ok: gövde, uç, tüyler (+Z uçtur). ASCI 44: tüyler iki beyaz karton levhaydı (yerde yüzlercesi beyaz plaka gibi
+## parlıyordu); artık gez yanına doğru genişleyen üç kaz tüyü (biri koyu: horoz tüyü), ince hus gövde, yassı demir temren.
 static func arrow_mesh() -> ArrayMesh:
 	if _arrow_mesh == null:
-		_arrow_mesh = Scenery.merged([
-			[Scenery._cyl(0.012, 0.85, -1.0, 4), Scenery._t(Vector3.ZERO, Vector3(PI * 0.5, 0, 0)), Color("6a4a2c")],
-			[Scenery._cyl(0.03, 0.09, 0.0, 4), Scenery._t(Vector3(0, 0, 0.46), Vector3(PI * 0.5, 0, 0)), Color("3a3a40")],
-			[Scenery._boxm(Vector3(0.004, 0.07, 0.16)), Scenery._t(Vector3(0, 0, -0.36)), Color("e8e0cc")],
-			[Scenery._boxm(Vector3(0.07, 0.004, 0.16)), Scenery._t(Vector3(0, 0, -0.36)), Color("e8e0cc")],
-		])
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var uc := func(p: Array, n: Vector3, c: Array) -> void:
+			for i in 3:
+				st.set_normal(n)
+				st.set_color(c[i % c.size()])
+				st.add_vertex(p[i])
+		var hus := Color("8a6a42")
+		for i in 5:      # gövde: beş yüzlü, uca doğru azıcık incelir
+			var a0 := TAU * i / 5.0
+			var a1 := TAU * (i + 1) / 5.0
+			var d0 := Vector3(cos(a0), sin(a0), 0)
+			var d1 := Vector3(cos(a1), sin(a1), 0)
+			var n := (d0 + d1).normalized()
+			var c := hus.darkened(0.10 * (i % 2))
+			var k0 := d0 * 0.0085 + Vector3(0, 0, -0.425)
+			var k1 := d1 * 0.0085 + Vector3(0, 0, -0.425)
+			var b0 := d0 * 0.0105 + Vector3(0, 0, 0.425)
+			var b1 := d1 * 0.0105 + Vector3(0, 0, 0.425)
+			uc.call([k0, b0, b1], n, [c])
+			uc.call([k0, b1, k1], n, [c])
+			uc.call([Vector3(0, 0, -0.428), k0, k1], Vector3(0, 0, -1), [Color("3a2a1c")])
+		var dm := Color("4a4b52")      # temren: yassı baklava kesit
+		var te := [Vector3(0.019, 0, 0.445), Vector3(0, 0.008, 0.440), Vector3(-0.019, 0, 0.445), Vector3(0, -0.008, 0.440)]
+		for i in 4:
+			var t0: Vector3 = te[i]
+			var t1: Vector3 = te[(i + 1) % 4]
+			var n := Vector3(t0.x + t1.x, t0.y + t1.y, 0.004).normalized()
+			uc.call([t0, Vector3(0, 0, 0.515), t1], n, [dm, dm.lightened(0.3), dm])
+			uc.call([t1, Vector3(0, 0, 0.408), t0], n, [dm.darkened(0.2)])
+		for k in 3:      # tüyler: önde alçak başlar, gez yanında geniş; ucu eğik kesik
+			var y := Vector3(cos(TAU * k / 3.0 + 0.5), sin(TAU * k / 3.0 + 0.5), 0)
+			var n := y.cross(Vector3(0, 0, 1)).normalized()
+			var dip := Color("5e564c") if k == 0 else Color("9a8f7e")
+			var kn := Color("37322e") if k == 0 else Color("c0b49e")
+			var p0 := y * 0.009 + Vector3(0, 0, -0.225)
+			var p1 := y * 0.026 + Vector3(0, 0, -0.300)
+			var p2 := y * 0.033 + Vector3(0, 0, -0.395)
+			var p3 := y * 0.022 + Vector3(0, 0, -0.412)
+			var p4 := y * 0.009 + Vector3(0, 0, -0.395)
+			for yon: float in [1.0, -1.0]:
+				for u: Array in [[p0, p1, p4, dip, kn, dip], [p1, p2, p4, kn, kn, dip], [p2, p3, p4, kn, kn, dip]]:
+					var v: Array = [u[0], u[1], u[2]]
+					var c: Array = [u[3], u[4], u[5]]
+					if yon < 0.0:
+						v = [u[0], u[2], u[1]]
+						c = [u[3], u[5], u[4]]
+					uc.call(v, n * yon, c)
+		_arrow_mesh = st.commit()
 	return _arrow_mesh
 
 
