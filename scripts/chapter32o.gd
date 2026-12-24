@@ -1,6 +1,7 @@
 extends Node3D
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
 ## Bölüm 32 (yalnız Osmanlı tarafı) — Son Gün (Tolga · 28 Mayıs 1453, Lykos vadisi, hendeğin önü). docs/OTTOMAN_STORY.md §4.
 ##
 ## Meclisten (25) sonraki gün: Sultan 28 Mayıs'ı oruç ve dinlenme günü ilan etti, ama ordu bütün gün hücuma hazırlandı.
@@ -276,14 +277,17 @@ func _build_field() -> void:
 	Props.interactable(self, "earth", Vector3(4.0, 1.6, 2.0), EARTH + Vector3(0, 0.8, 0))
 	# Hendek kıyısı: buraya atılır
 	Props.interactable(self, "edge", Vector3(26.0, 1.8, 1.6), Vector3(0, O.y + 0.9, EDGE_Z))
-	for x in [-12.0, -6.0, 0.0, 6.0, 12.0]:
-		Props.cyl(self, 0.04, 1.2, Vector3(x, O.y + 0.6, EDGE_Z + 0.4), Color("b3262d"), Vector3.ZERO, 4)
+	# Döküm yerinin işaretleri: yontma kazık, tepesine düğümlenmiş kırmızı bez, dibinde sıkıştırma taşı ("demeti bu kazıkların
+	# arasından at"). Eskiden dört köşe kırmızı çubuklardı, ne oldukları anlaşılmıyordu
+	for i in 5:
+		_isaret(Vector3(-12.0 + i * 6.0, O.y, EDGE_Z + 0.4), 1.25, Color("a3242b"), 40 + i)
 	# Mantolar (tekerlekli ahşap perde): ok yaylımında arkasına geçilir
 	for c: Vector3 in COVERS:
 		_mantlet(c)
 	mantlet = _mantlet(MANTLET_FROM)
 	Props.interactable(mantlet, "mantlet", Vector3(3.0, 2.0, 2.4), Vector3(0, 1.0, 1.2))
-	Props.cyl(self, 0.05, 1.6, MANTLET_TO + Vector3(1.6, 0.8, 0), Color("e8e0d0"), Vector3.ZERO, 4)
+	for sx: float in [-1.9, 1.9]:
+		_isaret(MANTLET_TO + Vector3(sx, 0, 0), 1.5, Color("ddd2b8"), 50 + int(sx))      # mantonun duracağı yer: iki beyaz bezli kazık
 	# Usta Mahmud'un tezgâhı: sehpalar üstünde yarım merdiven, kalas ve çivi sandığı
 	var sehpa: Array = []
 	for sx: float in [-1.6, 1.6]:
@@ -296,8 +300,7 @@ func _build_field() -> void:
 	var lad := Node3D.new()
 	lad.position = BENCH + Vector3(0, 0.85, 0)
 	add_child(lad)
-	for sz: float in [-0.35, 0.35]:
-		Props.cyl(lad, 0.05, 5.0, Vector3(0, 0, sz), Color("6a4a2c"), Vector3(0, 0, 90), 5)
+	Mutfak.direkler(lad, [[Vector3(-2.55, 0, -0.35), Vector3(2.55, 0, -0.35), 0.052], [Vector3(-2.5, 0, 0.35), Vector3(2.6, 0, 0.35), 0.05]], Color("6a4a2c"), 47)
 	_rung_root = lad
 	Props.interactable(self, "bench", Vector3(5.0, 1.6, 2.4), BENCH + Vector3(0, 0.8, 0))
 	var kl: Array = []
@@ -320,6 +323,47 @@ func _build_field() -> void:
 
 var _rung_root: Node3D
 var _back_bar: Node3D      # ovanın arka sınırı: topun güllesinin yolunda, batarya fazında kalkar
+
+
+## İşaret kazığı: baltayla sivriltilmiş kazık, tepesinde düğümlü bez şerit (iki uçlu, rüzgârda savruk), dibinde iki üç taş.
+func _isaret(p: Vector3, boy: float, renk: Color, tohum: int) -> void:
+	var rr := RandomNumberGenerator.new()
+	rr.seed = tohum
+	var n := Node3D.new()
+	n.name = "IsaretKazigi"
+	add_child(n)
+	n.position = p
+	n.rotation = Vector3(rr.randf_range(-0.07, 0.07), rr.randf() * TAU, rr.randf_range(-0.07, 0.07))
+	Mutfak.direkler(n, [[Vector3(0, -0.15, 0), Vector3(0, boy, 0), 0.038]], Color("6e5236"), tohum)
+	Stage.rope_wrap(n, Vector3.ZERO, 0.042, boy - 0.2, boy - 0.13, 2.0, 0.011, renk.darkened(0.25))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for u in 2:
+		var uz := rr.randf_range(0.42, 0.6)
+		var en := rr.randf_range(0.09, 0.13)
+		var yon := Vector3(0.75, 0, -0.35 + 0.9 * u).normalized()
+		var yan := Vector3(0, 1, 0)
+		var taban := Vector3(0, boy - 0.165, 0) + yon * 0.03
+		for k in 7:
+			for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var f := float(k + q.x) / 7.0
+				var e := en * (0.35 + 0.65 * smoothstep(0.0, 0.35, f)) * (1.0 if q.y == 0 or f < 0.95 else 0.7)
+				var o := taban + yon * uz * f * (0.55 + 0.12 * u) - Vector3(0, uz * (0.35 * f + 0.5 * f * f), 0)
+				o += yon.cross(yan) * sin(f * 7.0 + u * 1.7) * 0.035 * f
+				st.set_color(renk.darkened(0.12 * absf(sin(f * 7.0 + u))))
+				st.set_uv(Vector2(0.2 + f * 0.5, 0.3 + q.y * 0.12))
+				st.add_vertex(o + (yan * 0.75 + yon * 0.45).normalized() * e * (float(q.y) - 0.5))
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Bez"
+	mi.mesh = st.commit()
+	mi.material_override = Mutfak.bez_mat(false)
+	n.add_child(mi)
+	var ts: Array = []
+	for k in 3:
+		var a := k * 2.1 + rr.randf()
+		ts.append([Vector3(cos(a) * 0.11, 0.02, sin(a) * 0.11), rr.randf_range(0.09, 0.14), false])
+	Moloz.serp(n, ts, rr, "KazikTasi")
 
 
 ## Çalı demeti (fascine): ekseni boyunca bağlanmış dokuz ince dal (boyları ve tonları farklı, uçları düzensiz), iki ip bağı.
@@ -412,8 +456,22 @@ func _build_camp() -> void:
 		var n := Node3D.new()
 		n.position = p
 		add_child(n)
-		for k in 4:
-			Props.cyl(n, 0.08, 1.0, Vector3(0, 0.12, 0), Color("4a3420"), Vector3(0, k * 45.0, 80), 5)
+		# Sönük ocak: çatılmış yarma odun, altında kırık çalı, çevresinde ocak taşları (dört düz çubuk üst üsteydi)
+		var od: Array = []
+		for k in 7:
+			var a := k * TAU / 7.0 + 0.3 * sin(k * 3.1 + i)
+			od.append([Vector3(cos(a) * 0.42, 0.0, sin(a) * 0.42), Vector3(cos(a + 2.7) * 0.07, 0.5 + 0.08 * sin(k * 2.0), sin(a + 2.7) * 0.07), 0.05 + 0.012 * (k % 3)])
+		for k in 5:
+			var a := k * 1.3 + i
+			od.append([Vector3(cos(a) * 0.3, 0.05, sin(a) * 0.3), Vector3(-cos(a) * 0.24, 0.12, -sin(a) * 0.24), 0.018])
+		Mutfak.direkler(n, od, Color("5a4129"), 60 + i)
+		var ot: Array = []
+		for k in 9:
+			var a := k * TAU / 9.0
+			ot.append([Vector3(cos(a) * 0.66, 0.0, sin(a) * 0.66), 0.17 + 0.05 * sin(k * 2.3 + i), k % 3 == 0])
+		var orr := RandomNumberGenerator.new()
+		orr.seed = 70 + i
+		Moloz.serp(n, ot, orr, "OcakTasi")
 		Props.interactable(n, "fire_%d" % i, Vector3(1.8, 1.4, 1.8), Vector3(0, 0.7, 0))
 		_fire_spots.append(n)
 	# Öteki bölümlerdeki Kadri'nin kendisi: aşçı başlığı, önlük, yüzü (portredeki görünüşle aynı)
@@ -1048,7 +1106,8 @@ func _ladders() -> void:
 			_rung_press = false
 			_swing_hammer()
 			if good:
-				Props.box(_rung_root, Vector3(0.05, 0.05, 0.75), Vector3(-2.2 + rungs * 1.06, 0.0, 0), Color("6a4a2c").darkened(0.1))
+				var bx := -2.2 + rungs * 1.06
+				Mutfak.direkler(_rung_root, [[Vector3(bx, 0.045, -0.44), Vector3(bx + 0.015, 0.05, 0.45), 0.03]], Color("7a5836"), 80 + rungs)
 				rungs += 1
 				Audio.sfx("pick_tap", -4.0, 1.0)
 				if rungs == 3:
