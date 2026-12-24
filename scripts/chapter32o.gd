@@ -720,7 +720,14 @@ func _komsu_demet() -> void:
 	if _komsu >= 2 or bundles < (3 if _komsu == 0 else 5):
 		return
 	_komsu += 1
-	if not GameState.autotest or _yuru_on():      # bot beklemeden taşır: sıra (demet, demet, toprak) kaymasın
+	# Rum ateşi bu demetle birlikte geldiyse bölük onun sönmesini bekler (yoksa hendek dolmuş sayılıp ateş yanar hâlde kalıyordu)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	while _fire_t >= 0.0:
+		if phase != "ditch":
+			return
+		await get_tree().process_frame
+	if not GameState.autotest or _yuru_on():
 		await get_tree().create_timer(1.5, false).timeout
 	if phase != "ditch" or bundles >= BUNDLES:
 		return

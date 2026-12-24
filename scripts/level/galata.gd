@@ -592,26 +592,37 @@ func _build_ship() -> void:
 	ship.position = SHIP_START
 	ship.rotation.y = PI / 2.0
 	add_child(ship)
-	ship.add_child(LowPoly.hull([
-		{"z": -11.0, "w": 0.06, "top": 3.1, "bottom": 1.9},
-		{"z": -9.0, "w": 1.1, "top": 2.7, "bottom": 0.7},
-		{"z": -5.0, "w": 1.8, "top": 2.45, "bottom": 0.3},
-		{"z": 0.0, "w": 2.05, "top": 2.4, "bottom": 0.25},
-		{"z": 5.0, "w": 1.9, "top": 2.45, "bottom": 0.3},
-		{"z": 8.0, "w": 1.5, "top": 2.9, "bottom": 0.6},
-		{"z": 9.5, "w": 0.9, "top": 3.5, "bottom": 1.3},
-	], Color("4a3020"), Color("b38a2a"), 2.2))
-	Props.solid(ship, Vector3(3.4, 0.12, 16.0), Vector3(0, 2.35, -0.6), Color("b08a5c"))
-	Props.box(ship, Vector3(3.0, 1.2, 2.6), Vector3(0, 3.0, 7.2), Color("7a2a2a"))
-	Props.cyl(ship, 0.16, 12.0, Vector3(0, 8.3, -1.0), Color("5a4028"), Vector3.ZERO, 8)
-	Props.cyl(ship, 0.09, 9.0, Vector3(0, 11.0, -1.0), Color("5a4028"), Vector3(0, 0, 90), 6)
-	Props.box(ship, Vector3(8.0, 6.0, 0.08), Vector3(0, 8.0, -0.8), Color("f0e8d4"), Vector3(0, 0, 0))
-	# Venedik aslanı: kırmızı zemin, altın aslan
-	Props.box(ship, Vector3(0.05, 1.2, 1.6), Vector3(0, 13.4, 0.2), Color("b3262d"))
-	Props.ball(ship, 0.3, Vector3(0.04, 13.4, 0.2), Color("d8b040"), Vector3(0.2, 1.0, 1.2), 8)
+	# ASCI 44: güverte, kıç köşkü, yelken ve kürekler kutuydu → Gemi
+	var Gemi := preload("res://scripts/level/gemi.gd")
+	var Mut := preload("res://scripts/level/mutfak.gd")
+	var ks := [
+		{"z": -11.0, "w": 0.06, "top": 3.5, "bottom": 1.9},
+		{"z": -9.0, "w": 1.1, "top": 3.1, "bottom": 0.7},
+		{"z": -5.0, "w": 1.8, "top": 2.86, "bottom": 0.3},
+		{"z": 0.0, "w": 2.05, "top": 2.82, "bottom": 0.25},
+		{"z": 5.0, "w": 1.9, "top": 2.88, "bottom": 0.3},
+		{"z": 8.0, "w": 1.5, "top": 3.3, "bottom": 0.6},
+		{"z": 9.5, "w": 0.9, "top": 3.9, "bottom": 1.3},
+	]
+	ship.add_child(LowPoly.hull(ks, Color("4a3020"), Color("9a7628"), 2.2))
+	Props.solid(ship, Vector3(3.4, 0.12, 16.0), Vector3(0, 2.35, -0.6), Color("b08a5c")).get_child(0).visible = false
+	Gemi.guverte(ship, ks, 2.41, -9.6, 9.2, Color("a08058"), 0.1, 10)
+	Mut.tente(ship, Vector3(0, 2.41, 7.0), Vector2(2.3, 2.5), Color("8a2b26"), Color("c9a24a"), [], false)
+	Mut.direkler(ship, [[Vector3(0, 2.3, -1.0), Vector3(0, 14.3, -1.0), 0.17], [Vector3(-4.5, 11.0, -0.78), Vector3(4.5, 11.0, -0.78), 0.09]], Color("5a4028"), 10)
+	var yl := Node3D.new()
+	yl.position = Vector3(0, 7.9, -0.74)
+	yl.scale.z = 1.3
+	ship.add_child(yl)
+	Gemi.yelken(yl, 8.0, 6.1, Color("ddd1b3"), Color("ddd1b3"), 5)
+	Gemi.carmih(ship, [[Vector3(0, 13.4, -1.0), [Vector3(-2.08, 2.85, -0.6), Vector3(-2.08, 2.85, 0.1), Vector3(-2.07, 2.85, 0.8)]], [Vector3(0, 13.4, -1.0), [Vector3(2.08, 2.85, -0.6), Vector3(2.08, 2.85, 0.1), Vector3(2.07, 2.85, 0.8)]]])
+	# Venedik sancağı: kırmızı zemin, altın aslan (uzaktan altın leke), altın şerit
+	preload("res://scripts/world/ist/kumas.gd").bayrak(ship, Vector3(0, 14.2, -1.0), Vector3.BACK, 1.8, 1.2, Color("9a2228"),
+		[[0.0, 0.0, 1.0, 0.1, Color("c79a3a")], [0.0, 0.9, 1.0, 1.0, Color("c79a3a")], [0.25, 0.4, 0.75, 0.7, Color("d0a540")], [0.6, 0.22, 0.78, 0.5, Color("d0a540")]], 20)
+	var kr: Array = []
 	for side in [-1, 1]:
 		for k in 9:
-			Props.box(ship, Vector3(0.08, 0.08, 4.0), Vector3(side * 2.9, 1.6, -7.0 + k * 1.7), Color("6a4a2c"), Vector3(0, 0, side * 22))
+			kr.append([Vector3(side * 1.3, 3.1, -7.0 + k * 1.7 if k > 0 else -6.6), Vector3(side * 5.0, 0.7, -7.0 + k * 1.7)])
+	Gemi.kurekler(ship, kr)
 	# İskele
 	Props.solid(self, Vector3(1.2, 0.12, 5.2), Vector3(GANGWAY.x, 0.7, 3.4), Color("8a6a44"), Vector3(-14, 0, 0))
 

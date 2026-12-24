@@ -90,13 +90,13 @@ static func _ship(p: Node3D, pos: Vector3, plank_x: float) -> void:
 	ship.position = pos
 	ship.scale = Vector3.ONE * 3.4
 	p.add_child(ship)
-	ship.add_child(LowPoly.hull([
-		{"z": -2.9, "w": 0.2, "top": 1.1, "bottom": 0.2},
-		{"z": -2.0, "w": 0.7, "top": 0.75, "bottom": -0.1},
-		{"z": 0.0, "w": 0.85, "top": 0.6, "bottom": -0.25},
-		{"z": 2.0, "w": 0.7, "top": 0.7, "bottom": -0.1},
-		{"z": 2.8, "w": 0.4, "top": 0.95, "bottom": 0.15},
-	], Color("5a3a22"), Color("c8a850"), 0.45))
+	# ASCI 44: gövde gerçek boyunda örülür (tahta eni doğru çıksın), köke küçültülerek asılır
+	var ks: Array = []
+	for q: Array in [[-2.9, 0.2, 1.1, 0.2], [-2.0, 0.7, 0.75, -0.1], [0.0, 0.85, 0.66, -0.25], [2.0, 0.7, 0.74, -0.1], [2.8, 0.4, 0.95, 0.15]]:
+		ks.append({"z": q[0] * 3.4, "w": q[1] * 3.4, "top": q[2] * 3.4, "bottom": q[3] * 3.4})
+	var gv := LowPoly.hull(ks, Color("5a3a22"), Color("a8842e"), 1.55)
+	gv.scale = Vector3.ONE / 3.4
+	ship.add_child(gv)
 	Props.box(ship, Vector3(1.4, 0.04, 4.8), Vector3(0, 0.6, 0), Color("8a6a40"))
 	Props.box(ship, Vector3(1.2, 0.5, 1.1), Vector3(0, 0.88, 1.9), Color("6a4a2c"))
 	Props.box(ship, Vector3(1.0, 0.4, 0.9), Vector3(0, 0.85, -2.1), Color("6a4a2c"))

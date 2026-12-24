@@ -328,7 +328,7 @@ static func bez_mat(isik_gecir := true) -> StandardMaterial3D:
 
 ## Beşik çatılı branda: dört ağaç direk, kirişler, sırt kirişi; kumaş kirişler arasında sarkar, kenarında dilimli saçak.
 ## size: direklerin arası (x, z). is_: isin toplandığı yerler (kazanların üstü, tentenin yerelinde Vector2)
-static func tente(parent: Node3D, pos: Vector3, size: Vector2, renk := Color("c9b894"), serit := Color("8a2b22"), isler: Array = []) -> Node3D:
+static func tente(parent: Node3D, pos: Vector3, size: Vector2, renk := Color("c9b894"), serit := Color("8a2b22"), isler: Array = [], kazikli := true) -> Node3D:
 	var kok := Node3D.new()
 	kok.name = "Tente"
 	kok.position = pos
@@ -441,7 +441,9 @@ static func tente(parent: Node3D, pos: Vector3, size: Vector2, renk := Color("c9
 			tabani += 4
 	st.generate_normals()
 	_ag(kok, st, bez_mat(), "TenteSacak")
-	# Gergi ipleri ve kazıkları
+	# Gergi ipleri ve kazıkları (gemide yok: kazıklı false)
+	if not kazikli:
+		return kok
 	var kz: Array = []
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:

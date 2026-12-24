@@ -11,6 +11,8 @@ extends RefCounted
 ##   · Gündüz: SeaWalls gece kurulur, make_day gökyüzünü ve ışığı 20 Nisan öğleden sonrasına çevirir.
 ## Koordinatlar SeaWalls'ınki: su y 0, zincir x 0 boyunca z 2–34, karşı kıyı z ~175'ten sonra.
 
+const Gemi := preload("res://scripts/level/gemi.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const CARRACK_DECK := 4.6         # karakanın ana güvertesi (sudan)
 const RAIL_TOP := 5.75            # küpeştenin üstü
 const RAIL_X := 3.35              # küpeştenin gemi ekseninden uzaklığı
@@ -96,71 +98,115 @@ static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed 
 	parent.add_child(g)
 	g.position = pos
 	g.rotation.y = yaw
-	g.add_child(LowPoly.hull([
+	# ASCI 44: gövde, güverte, küpeşte, yelken ve kalkanlar düz üçgen, kutu ve diskti → Gemi. Çarpışma kutuları aynı yerde (görünmez).
+	var ks := [
 		{"z": -12.5, "w": 0.25, "top": 7.6, "bottom": 3.2},
-		{"z": -9.0, "w": 3.0, "top": 6.6, "bottom": -1.0},
-		{"z": -3.0, "w": 3.55, "top": 5.9, "bottom": -1.7},
-		{"z": 4.0, "w": 3.5, "top": 6.0, "bottom": -1.6},
-		{"z": 9.0, "w": 3.0, "top": 7.2, "bottom": -0.8},
-		{"z": 11.5, "w": 2.3, "top": 8.4, "bottom": 1.2},
-	], C_HULL, Color("6a2a20"), 4.2))
+		{"z": -9.0, "w": 3.0, "top": 6.5, "bottom": -1.0},
+		{"z": -3.0, "w": 3.62, "top": 5.72, "bottom": -1.7},
+		{"z": 4.0, "w": 3.6, "top": 5.74, "bottom": -1.6},
+		{"z": 9.0, "w": 3.1, "top": 7.3, "bottom": -0.8},
+		{"z": 11.5, "w": 2.4, "top": 8.4, "bottom": 1.2},
+	]
+	g.add_child(LowPoly.hull(ks, C_HULL, Color("6a2a20"), 4.2))
 	var wood := Color("a8845a")
 	# Ana güverte ve kasaralar (katı: 29'da Tolga güvertede yürür)
-	Props.solid(g, Vector3(6.6, 0.24, 17.0), Vector3(0, CARRACK_DECK - 0.12, -0.5), wood)
-	Props.solid(g, Vector3(5.6, 0.24, 3.4), Vector3(0, 6.3, -9.6), wood.darkened(0.1))
-	Props.solid(g, Vector3(5.6, 0.24, 4.4), Vector3(0, 7.0, 9.4), wood.darkened(0.1))
-	# Kasara duvarları (güverteden yukarı, göze çarpan boyalı kalkan sırası)
-	Props.solid(g, Vector3(6.0, 1.7, 0.2), Vector3(0, CARRACK_DECK + 0.85, -7.9), C_HULL.lightened(0.05))
-	Props.solid(g, Vector3(6.0, 2.4, 0.2), Vector3(0, CARRACK_DECK + 1.2, 7.2), C_HULL.lightened(0.05))
+	Mutfak.kati(g, Vector3(6.6, 0.24, 17.0), Vector3(0, CARRACK_DECK - 0.12, -0.5)).remove_meta("no_climb")
+	Gemi.guverte(g, ks, CARRACK_DECK, -7.95, 7.25, wood, 0.12, seed)
+	for ks2: Array in [[Vector3(5.6, 0.24, 3.4), Vector3(0, 6.3, -9.6), -11.6, -7.9], [Vector3(5.6, 0.24, 4.4), Vector3(0, 7.0, 9.4), 7.15, 11.4]]:
+		Mutfak.kati(g, ks2[0], ks2[1]).remove_meta("no_climb")
+		Gemi.guverte(g, ks, (ks2[1] as Vector3).y + 0.12, ks2[2], ks2[3], wood.darkened(0.1), 0.1, seed + 3)
+	# Kasara bölmeleri: dik kaplama tahtaları, güverte kirişi, kapı
+	var tah: Array = []
+	for bol: Array in [[-7.9, 1.72, 6.3, 0.12], [7.2, 2.42, 7.0, -0.12]]:
+		var bz: float = bol[0]
+		var bh: float = bol[1]
+		Mutfak.kati(g, Vector3(6.0, bh, 0.2), Vector3(0, CARRACK_DECK + bh * 0.5, bz)).remove_meta("no_climb")
+		var yar := Gemi.en(ks, CARRACK_DECK + 0.4, bz) - 0.1
+		var bn := int(yar * 2.0 / 0.27)
+		for k in bn:
+			var bx := -yar + (k + 0.5) * yar * 2.0 / bn
+			var kapi := absf(bx) < 0.45
+			tah.append([Vector3(yar * 2.0 / bn * 0.97, bh, 0.06), Vector3(bx, CARRACK_DECK + bh * 0.5, bz + (float(bol[3]) * 0.3 if kapi else 0.0)), C_HULL.lightened(0.16 if kapi else 0.1).darkened(0.05 * (k % 3))])
+		tah.append([Vector3(yar * 2.0 + 0.1, 0.2, 0.2), Vector3(0, float(bol[2]) - 0.02, bz + float(bol[3])), C_HULL.lightened(0.04)])
+		for y: float in [0.35, 1.25]:
+			tah.append([Vector3(0.86, 0.09, 0.05), Vector3(0, CARRACK_DECK + y, bz + float(bol[3]) * 0.75), Color("2e2a28")])
 	var rails: Array = []
-	# Küpeşte kalkanları tek ağda (yayma P3: 12 ayrı halka + dış çizgi = gemi başına 24 çizimdi; tayfanın iş eşyasının
-	# çizimini karşılar). Halka yerine boyalı yuvarlak kalkan.
-	var shields := Dressing.new(seed + 77)
+	var pav: Array = []
 	for sx: float in [-1.0, 1.0]:
 		var r := Props.solid(g, Vector3(0.22, 1.15, 15.2), Vector3(sx * RAIL_X, CARRACK_DECK + 0.58, -0.3), C_HULL.lightened(0.12))
+		r.get_child(0).visible = false
 		r.set_meta("rail", true)
 		r.set_meta("no_climb", true)
 		rails.append(r)
 		# Küpeştenin iç yanında savaş basamağı: tayfa bunun üstünde, göğsü küpeştenin üstünde (aşağıdan görünür)
-		Props.solid(g, Vector3(0.7, STEP_H, 14.6), Vector3(sx * (RAIL_X - 0.46), CARRACK_DECK + STEP_H * 0.5, -0.3), C_HULL.lightened(0.2))
-		for k in 6:
-			shields.cyl(0.4, 0.05, Vector3(sx * (RAIL_X + 0.13), CARRACK_DECK + 0.6, -5.5 + k * 2.2), [C_GENOA, Color("e8e0d0")][k % 2], Vector3(0, 0, 90), 12)
-			shields.cyl(0.1, 0.07, Vector3(sx * (RAIL_X + 0.15), CARRACK_DECK + 0.6, -5.5 + k * 2.2), Color("8a8478"), Vector3(0, 0, 90), 8)
-	shields.build(g)
+		Mutfak.kati(g, Vector3(0.7, STEP_H, 14.6), Vector3(sx * (RAIL_X - 0.46), CARRACK_DECK + STEP_H * 0.5, -0.3)).remove_meta("no_climb")
+		for k in 3:
+			var kz := -5.2 + k * 4.87
+			for m in 3:
+				tah.append([Vector3(0.23, 0.05, 4.84), Vector3(sx * (RAIL_X - 0.7 + m * 0.24), CARRACK_DECK + STEP_H - 0.025, kz), Color("8a6a48").darkened(0.05 * ((k + m) % 3))])
+			for m in 2:
+				tah.append([Vector3(0.05, 0.25, 4.84), Vector3(sx * (RAIL_X - 0.79), CARRACK_DECK + 0.13 + m * 0.262, kz), Color("74573a").darkened(0.06 * ((k + m) % 2))])
+		# Pavez sırası: küpeşteye dışarıdan asılı boyalı kalkanlar
+		for k in 11:
+			var pz := -6.2 + k * 1.16
+			var px := Gemi.en(ks, RAIL_TOP - 0.5, pz) + 0.12
+			var acik := Gemi.en(ks, RAIL_TOP - 0.5, pz + 0.3) - Gemi.en(ks, RAIL_TOP - 0.5, pz - 0.3)
+			pav.append(Transform3D(Basis(Vector3.UP, sx * (PI * 0.5 - atan(acik / 0.6))) * Basis(Vector3.RIGHT, 0.07), Vector3(sx * px, RAIL_TOP - 0.46, pz)))
+	Mutfak.kalaslar(g, tah)
+	Gemi.pavezler(g, pav)
 	g.set_meta("rails", rails)
-	# Direkler ve kare yelkenler (Cenova'nın kırmızı haçı)
+	# Direkler ve kare yelkenler (Cenova'nın kırmızı haçı), çanaklık, çarmıhlar
 	var sails: Array = []
+	var dir: Array = []
+	var car: Array = []
 	for spec in [[-1.0, 23.0, 7.0], [-7.5, 16.0, 5.2], [7.8, 12.0, 0.0]]:
 		var mz: float = spec[0]
 		var h: float = spec[1]
 		var w: float = spec[2]
-		Props.cyl(g, 0.22, h, Vector3(0, CARRACK_DECK + h * 0.5, mz), Color("5a3e26"), Vector3.ZERO, 8)
+		var dip := CARRACK_DECK if w == 7.0 else (6.4 if w > 0.0 else 7.1)
+		dir.append([Vector3(0, CARRACK_DECK - 0.2, mz), Vector3(0, CARRACK_DECK + h, mz), 0.26 if w == 7.0 else 0.19])
+		var tep := Vector3(0, CARRACK_DECK + h * (0.86 if w > 0.0 else 0.92), mz)
+		for sx: float in [-1.0, 1.0]:
+			var alt: Array = []
+			for k in 4:
+				var az := mz + 0.35 + k * 0.62
+				alt.append(Vector3(sx * (Gemi.en(ks, dip + 1.05, az) + 0.12), kesit_ust(ks, az) + 0.02, az))
+			car.append([tep, alt])
 		if w <= 0.0:
-			# Mizana: latin yelken
-			var lat := Node3D.new()
-			lat.position = Vector3(0, CARRACK_DECK + h * 0.6, mz)
-			g.add_child(lat)
-			Props.cyl(lat, 0.07, 9.0, Vector3.ZERO, Color("6a4a2c"), Vector3(55, 0, 0), 5)
-			Props.box(lat, Vector3(0.05, 4.0, 4.4), Vector3(0.1, -0.6, 0.4), Color("ece2c8"), Vector3(-35, 0, 0))
+			# Mizana: latin yelken, serenine sarılı
+			var sa := Vector3(0.16, CARRACK_DECK + h * 0.6 - 2.7, mz - 3.6)
+			var sb := Vector3(0.16, CARRACK_DECK + h * 0.6 + 2.9, mz + 3.9)
+			dir.append([sa, sb, 0.08])
+			Gemi.sarili(g, sa.lerp(sb, 0.08) + Vector3(0, -0.12, 0), sa.lerp(sb, 0.92) + Vector3(0, -0.12, 0), 0.17, Color("c4b797"), seed)
 			continue
+		if w == 7.0:
+			var cn := MeshInstance3D.new()
+			cn.name = "Canaklik"
+			cn.mesh = Props.fici_ag(0.78, 0.95, Color("5f452e"))
+			cn.material_override = Props.fici_mat()
+			cn.position = tep + Vector3(0, 0.5, 0)
+			g.add_child(cn)
 		var yard := Node3D.new()
 		yard.position = Vector3(0, CARRACK_DECK + h * 0.72, mz + 0.35)
 		g.add_child(yard)
-		Props.cyl(yard, 0.1, w * 1.25, Vector3(0, w * 0.5, 0), Color("6a4a2c"), Vector3(0, 0, 90), 6)
+		Mutfak.direkler(yard, [[Vector3(-w * 0.62, w * 0.5, 0), Vector3(0.05, w * 0.5, 0), 0.1], [Vector3(w * 0.62, w * 0.5, 0), Vector3(-0.05, w * 0.5, 0), 0.1]], Color("6a4a2c"), 4)
+		car.append([Vector3(0, CARRACK_DECK + h * 0.98, mz), [Vector3(-w * 0.6, yard.position.y + w * 0.5, mz + 0.35)]])
+		car.append([Vector3(0, CARRACK_DECK + h * 0.98, mz), [Vector3(w * 0.6, yard.position.y + w * 0.5, mz + 0.35)]])
 		var sail := Node3D.new()
 		sail.set_meta("w", w)
 		yard.add_child(sail)
-		Props.box(sail, Vector3(w * 1.1, w * 0.95, 0.06), Vector3(0, 0, 0), Color("ece2c8"))
-		Props.box(sail, Vector3(w * 0.18, w * 0.9, 0.08), Vector3(0, 0, 0.01), C_GENOA)
-		Props.box(sail, Vector3(w * 1.05, w * 0.16, 0.08), Vector3(0, w * 0.1, 0.01), C_GENOA)
+		Gemi.yelken(sail, w * 1.12, w * 0.98, Color("a8272d"), Color("ddd1b3"), seed + int(w))
 		sail.scale.z = 0.4         # rüzgârsız: yelken sarkık
 		sails.append(sail)
+	car.append([Vector3(0, CARRACK_DECK + 15.4, -7.5), [Vector3(0, 7.75, -12.4)]])      # baş ıstralya
+	car.append([Vector3(0, CARRACK_DECK + 21.0, -1.0), [Vector3(0, CARRACK_DECK + 11.0, -7.4)]])
+	Mutfak.direkler(g, dir, Color("5a3e26"), seed)
+	Gemi.carmih(g, car)
 	g.set_meta("sails", sails)
 	# Kıçta Cenova sancağı
-	Props.cyl(g, 0.05, 3.0, Vector3(0, 7.0 + 1.5, 11.0), Color("5a3e26"), Vector3.ZERO, 5)
-	Props.box(g, Vector3(0.04, 1.0, 1.5), Vector3(0, 9.4, 11.8), Color("f4f1ea"))
-	Props.box(g, Vector3(0.05, 1.0, 0.22), Vector3(0, 9.4, 11.8), C_GENOA)
-	Props.box(g, Vector3(0.05, 0.2, 1.5), Vector3(0, 9.45, 11.8), C_GENOA)
+	Mutfak.direkler(g, [[Vector3(0, 6.9, 11.0), Vector3(0, 10.1, 11.0), 0.045]], Color("5a3e26"), 2)
+	preload("res://scripts/world/ist/kumas.gd").bayrak(g, Vector3(0, 10.0, 11.0), Vector3.BACK, 1.6, 1.05, Color("ece6d6"),
+		[[0.0, 0.4, 1.0, 0.6, Color("a8272d")], [0.4, 0.0, 0.55, 1.0, Color("a8272d")]], 20, "Sancak", 0.0, false)
 	# Tayfa: küpeşte boyunca, bordaya dönük (kalkan, mızrak, taş)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -179,6 +225,10 @@ static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed 
 	return g
 
 
+static func kesit_ust(ks: Array, z: float) -> float:
+	return Gemi.kesit_al(ks, z).y
+
+
 ## Yelkenleri rüzgârla şişir (0 sarkık … 1 dolu)
 static func fill_sails(ship: Node3D, k: float) -> void:
 	for s: Node3D in ship.get_meta("sails", []):
@@ -195,29 +245,30 @@ static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true,
 	parent.add_child(g)
 	g.position = pos
 	g.rotation.y = yaw
-	g.add_child(LowPoly.hull([
-		{"z": -12.0, "w": 0.1, "top": 1.6, "bottom": 0.8},
-		{"z": -8.0, "w": 1.6, "top": 1.25, "bottom": -0.3},
-		{"z": 0.0, "w": 1.9, "top": 1.2, "bottom": -0.45},
-		{"z": 7.0, "w": 1.7, "top": 1.3, "bottom": -0.3},
-		{"z": 10.0, "w": 1.0, "top": 1.9, "bottom": 0.5},
-	], Color("3a2a1c"), Color("7e2420"), 0.95))
-	Props.solid(g, Vector3(3.4, 0.2, 18.0), Vector3(0, GALLEY_DECK - 0.1, -0.5), Color("8a6a4a"))
+	# ASCI 44: üçgen gövde, kutu tente ve oturak, beş kenarlı direk → Gemi (çarpışma kutuları aynı)
+	var ks := [
+		{"z": -12.0, "w": 0.1, "top": 1.75, "bottom": 0.8},
+		{"z": -8.0, "w": 1.62, "top": 1.46, "bottom": -0.3},
+		{"z": 0.0, "w": 1.92, "top": 1.42, "bottom": -0.45},
+		{"z": 7.0, "w": 1.74, "top": 1.47, "bottom": -0.3},
+		{"z": 10.0, "w": 1.0, "top": 2.1, "bottom": 0.5},
+	]
+	g.add_child(LowPoly.hull(ks, Color("3a2a1c"), Color("7e2420"), 0.95))
+	Mutfak.kati(g, Vector3(3.4, 0.2, 18.0), Vector3(0, GALLEY_DECK - 0.1, -0.5)).remove_meta("no_climb")
+	Gemi.guverte(g, ks, GALLEY_DECK, -10.6, 9.6, Color("8a6a4a"), 0.1, 5)
 	for sx: float in [-1.0, 1.0]:
-		var b := Props.solid(g, Vector3(0.16, 0.55, 17.0), Vector3(sx * GALLEY_RAIL_X, GALLEY_DECK + 0.27, -0.5), Color("5a3a24"))
-		b.set_meta("no_climb", true)
-	# Mahmuz (baş uzantısı) ve kıçtaki tente
-	Props.cyl(g, 0.12, 4.0, Vector3(0, 1.5, -13.6), Color("4a3220"), Vector3(80, 0, 0), 6)
-	for k in 4:
-		Props.cyl(g, 0.05, 2.2, Vector3(-1.2 + (k % 2) * 2.4, GALLEY_DECK + 1.1, 6.4 + (k / 2) * 2.4), Color("4a3220"), Vector3.ZERO, 5)
-	Props.box(g, Vector3(2.8, 0.06, 3.0), Vector3(0, GALLEY_DECK + 2.2, 7.6), Color("b3262d"))
-	# Latin yelkenli direk (yelken sarılı: savaşta kürekle gidilir)
-	Props.cyl(g, 0.12, 9.0, Vector3(0, GALLEY_DECK + 4.5, -3.0), Color("5a3e26"), Vector3.ZERO, 6)
-	Props.cyl(g, 0.08, 12.0, Vector3(0, GALLEY_DECK + 8.0, -3.0), Color("6a4a2c"), Vector3(60, 0, 0), 5)
-	# Seren boyunca sarılı yelken (yayma P3): serene yaslanmış, serenin altında ve direğin yanında, koyu kenevir rengi
-	# demet. Eskiden serenin 1,4 m altında, ona koşut, havada duran 7 m'lik sivri koni bordadan "mızrak" gibi uzanıyordu.
-	# Seren yönü (0; 0,5; 0,866); altı (0; −0,866; 0,5). Demet serenin orta kısmında, uçları serenin içinde kalır.
-	Props.cyl(g, 0.14, 5.4, Vector3(0.15, GALLEY_DECK + 8.0 - 0.866 * 0.14, -3.0 + 0.5 * 0.14), Color("8a7a58"), Vector3(60, 0, 0), 8, 0.09)
+		Mutfak.kati(g, Vector3(0.16, 0.55, 17.0), Vector3(sx * GALLEY_RAIL_X, GALLEY_DECK + 0.27, -0.5))
+	# Mahmuz (baş uzantısı), kıçta reisin tentesi, direk ve seren
+	Mutfak.direkler(g, [[Vector3(0, 1.15, -11.6), Vector3(0, 1.85, -15.6), 0.13, 0.3], [Vector3(0, GALLEY_DECK - 0.1, -3.0), Vector3(0, GALLEY_DECK + 9.9, -3.0), 0.14],
+		[Vector3(0.12, GALLEY_DECK + 8.0 - 3.0, -3.0 - 5.2), Vector3(0.12, GALLEY_DECK + 8.0 + 3.0, -3.0 + 5.2), 0.085]], Color("5f442c"), 12)
+	Mutfak.tente(g, Vector3(0, GALLEY_DECK, 7.4), Vector2(2.5, 2.9), Color("8e2a26"), Color("c9a24a"), [], false)
+	# Seren boyunca sarılı yelken; çarmıh ve ıstralya
+	Gemi.sarili(g, Vector3(0.12, GALLEY_DECK + 5.2, -7.6), Vector3(0.12, GALLEY_DECK + 10.55, 1.7), 0.2, Color("a89a76"), 7)
+	var car: Array = []
+	for sx: float in [-1.0, 1.0]:
+		car.append([Vector3(0, GALLEY_DECK + 9.0, -3.0), [Vector3(sx * 1.85, 1.45, -2.4), Vector3(sx * 1.86, 1.45, -1.9)]])
+	car.append([Vector3(0, GALLEY_DECK + 9.4, -3.0), [Vector3(0, 1.8, -11.9)]])
+	Gemi.carmih(g, car, 0.018)
 	if flag:
 		# TUR-12: ince çift yüzlü, rüzgârda dalgalanan sancak; hilal kumaşa işli (eski: 4 cm'lik kutu + ayrı hilal)
 		preload("res://scripts/world/ist/kumas.gd").bayrak(g, Vector3(0, GALLEY_DECK + 9.9, -3.0), Vector3.FORWARD, 1.6, 1.0,
@@ -245,6 +296,7 @@ static func add_rowers(g: Node3D, side: float, odd: bool, avoid: Array = [], hat
 	var sira := Node3D.new()          # G38: kürekçilerin oturakları (havada çömeliyorlardı); tek ağ
 	sira.name = "Oturaklar"
 	g.add_child(sira)
+	var otu: Array = []
 	for o: Node3D in g.get_meta("oars", []):
 		var i: int = o.get_meta("bench", 0)
 		if float(o.get_meta("side")) != side or (i % 2 == 1) != odd or o.has_meta("manned"):
@@ -262,13 +314,13 @@ static func add_rowers(g: Node3D, side: float, odd: bool, avoid: Array = [], hat
 		r.rig.row_phase = Rig.ROW_REST
 		OarGrip.attach(r, [[o, "both"]])
 		var oz := o.position.z - 0.25
-		Props.box(sira, Vector3(1.05, 0.07, 0.3), Vector3(side * 1.06, GALLEY_DECK + 0.42, oz), Color("7a5a3a"))
+		otu.append([Vector3(1.12, 0.06, 0.3), Vector3(side * 1.1, GALLEY_DECK + 0.425, oz), Color("7a5a3a").darkened(0.05 * (i % 3))])
 		for ax: float in [0.62, 1.5]:
-			Props.box(sira, Vector3(0.07, 0.4, 0.22), Vector3(side * ax, GALLEY_DECK + 0.19, oz), Color("5a3e26"))
+			otu.append([Vector3(0.24, 0.4, 0.06), Vector3(side * ax, GALLEY_DECK + 0.2, oz), Color("5a3e26"), Vector3(0, 90, 0)])
 		o.set_meta("manned", true)
 		rws.append(r)
-	if sira.get_child_count() > 0:
-		Props.bake_static(sira, sira.get_children())
+	if not otu.is_empty():
+		Mutfak.kalaslar(sira, otu)
 	g.set_meta("rowers", rws)
 
 

@@ -395,7 +395,7 @@ func _galley(p: Vector3, yaw: float) -> Node3D:
 		{"z": 5.0, "w": 1.4, "top": 2.0, "bottom": 0.4},
 		{"z": 7.0, "w": 0.8, "top": 2.7, "bottom": 1.0},
 	], Color("3a2a1c"), Color("7e2420"), 1.78))
-	Props.cyl(g, 0.14, 9.0, Vector3(0, 6.2, -1.5), Color("4a3420"), Vector3.ZERO, 6)
+	preload("res://scripts/level/gemi.gd").latin_takim(g, [], Vector3(0, 1.7, -1.5), 9.0, {"acik": false, "carmih": false})
 	var f := Props.ball(g, 0.18, Vector3(0, 3.0, 6.5), Color("ffb040"), Vector3.ONE, 5, 3.0)
 	f.material_override = Props.mat(Color("ffb040"), 3.0, false, "", false)
 	g.set_meta("glow_ball", f)      # yangın kadırgasında söndürünce kapanır (_dawn)

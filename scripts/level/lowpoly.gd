@@ -133,7 +133,11 @@ static func surface_y(x: float, z: float, x0: float, x1: float, z0: float, z1: f
 ## Kesitlerden gövde örer (gemi, kayık). sections: [{z, w (yarı genişlik), top, bottom}]
 ## Kesit: üst kenar (±w, top), bel (±0.85w, orta), omurga (0, bottom).
 ## band_y üstünde kalan yüzler band_color, altı hull_color olur.
+## ASCI 44: gövdeyi artık level/gemi.gd kurar (kaplama tahtası, yuvarlak karina, küpeşte, kaburga); GEMI0=1 eski üçgenleri çizer
+static var _gemi0 := OS.has_environment("GEMI0")
 static func hull(sections: Array, hull_color: Color, band_color: Color, band_y: float) -> MeshInstance3D:
+	if not _gemi0:
+		return load("res://scripts/level/gemi.gd").govde(sections, hull_color, band_color, band_y)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rings: Array = []

@@ -190,23 +190,22 @@ func _kayik(ours: bool) -> Node3D:
 func _build_ship() -> void:
 	ship = Node3D.new()
 	add_child(ship)
-	ship.add_child(LowPoly.hull([
-		{"z": -7.0, "w": 0.08, "top": 2.0, "bottom": 1.0},
-		{"z": -4.0, "w": 1.5, "top": 1.35, "bottom": -0.3},
-		{"z": 0.0, "w": 1.8, "top": 1.3, "bottom": -0.4},
-		{"z": 4.0, "w": 1.5, "top": 1.5, "bottom": -0.2},
-		{"z": 5.6, "w": 0.9, "top": 2.0, "bottom": 0.6},
-	], Color("4a3322"), Color("7a2a24"), 1.2))
-	Props.box(ship, Vector3(3.0, 0.08, 10.5), Vector3(0, BRIG_DECK - 0.03, -0.5), Color("a8845a"))
+	# ASCI 44: güverte, küpeşte ve yelken kutuydu → Gemi; küpeşte gövdenin kendisi (güverteden 0,6 m)
+	var Gemi := preload("res://scripts/level/gemi.gd")
+	var ks := [
+		{"z": -7.0, "w": 0.08, "top": 2.3, "bottom": 1.0},
+		{"z": -4.0, "w": 1.6, "top": 1.66, "bottom": -0.3},
+		{"z": 0.0, "w": 1.8, "top": 1.56, "bottom": -0.4},
+		{"z": 4.0, "w": 1.6, "top": 1.7, "bottom": -0.2},
+		{"z": 5.6, "w": 0.95, "top": 2.2, "bottom": 0.6},
+	]
+	ship.add_child(LowPoly.hull(ks, Color("4a3322"), Color("7a2a24"), 1.35))
+	Gemi.guverte(ship, ks, BRIG_DECK + 0.01, -6.4, 5.5, Color("a8845a"), 0.1, 19)
 	for spec in [[Vector3(0, 0, -2.0), 8.0], [Vector3(0, 0, 2.2), 6.5]]:
 		var mp: Vector3 = spec[0]
 		var h: float = spec[1]
-		Props.cyl(ship, 0.1, h, mp + Vector3(0, BRIG_DECK + h * 0.5, 0), Color("5a3e26"), Vector3.ZERO, 6)
-		Props.cyl(ship, 0.06, h * 1.1, mp + Vector3(0, BRIG_DECK + h * 0.7, 0.2), Color("6a4a2c"), Vector3(55, 0, 0), 5)
 		# Yelken baş hizasının üstünde (alt kenarı güverteden ~2.6 m yukarıda): güvertede konuşanları örtmesin
-		Props.box(ship, Vector3(0.04, h * 0.55, h * 0.55), mp + Vector3(0.12, BRIG_DECK + h * 0.68, 0.9), Color("e8dcc0"), Vector3(-20, 0, 0))
-		Props.box(ship, Vector3(0.04, 0.8, 1.3), mp + Vector3(0, BRIG_DECK + h + 0.4, 0.6), Color("b3262d"))
-		Props.crescent(ship, mp + Vector3(0, BRIG_DECK + h + 0.4, 0.55), 0.22, Color("b3262d"))
+		Gemi.latin_takim(ship, ks, mp + Vector3(0, BRIG_DECK, 0), h, {"bayrak": Color("b3262d")})
 	for i in 5:
 		var c := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a"), Color("8a7a5a"), Color("4a4a5a")][i], "pants": Color("3a3028"),
 			"hat": "turban", "beard": i % 2 == 0, "mustache": true})

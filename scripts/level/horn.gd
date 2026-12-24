@@ -368,25 +368,27 @@ static func galley(parent: Node3D, p: Vector3, yaw: float, lantern := false) -> 
 	g.position = p + Vector3(0, -0.4, 0)
 	g.rotation.y = yaw
 	parent.add_child(g)
-	g.add_child(LowPoly.hull([
-		{"z": -10.0, "w": 0.3, "top": 2.6, "bottom": 1.2},
-		{"z": -7.0, "w": 1.5, "top": 2.0, "bottom": 0.2},
-		{"z": 0.0, "w": 1.9, "top": 1.9, "bottom": 0.1},
-		{"z": 6.0, "w": 1.5, "top": 2.0, "bottom": 0.3},
-		{"z": 10.5, "w": 0.1, "top": 2.6, "bottom": 1.3},
-	], Color("3a2a1c"), Color("7e2420"), 1.8))
-	var d := Dressing.new(int(p.x * 13.0 + p.z))
-	d.box(Vector3(3.2, 0.1, 15.0), Vector3(0, 1.9, 0), Color("8a6a44"))
-	d.cyl(0.14, 11.0, Vector3(0, 7.3, 1.0), Color("4a3420"), Vector3.ZERO, 6)
-	d.cyl(0.07, 9.0, Vector3(0, 9.5, 1.0), Color("4a3420"), Vector3(0, 0, 70), 5)
-	d.cyl(0.35, 7.0, Vector3(0, 9.4, 1.0), Color("e8dcc0"), Vector3(0, 0, 70), 8)
-	d.box(Vector3(2.8, 1.4, 2.6), Vector3(0, 2.6, -8.2), Color("6a2a20"))
-	d.box(Vector3(3.0, 0.15, 2.8), Vector3(0, 3.35, -8.2), Color("d8b040"))
+	var Gemi := preload("res://scripts/level/gemi.gd")      # ASCI 44: güverte, direk, sarılı yelken ve kürekler kutuydu
+	var ks := [
+		{"z": -10.0, "w": 0.3, "top": 2.7, "bottom": 1.2},
+		{"z": -7.0, "w": 1.5, "top": 2.2, "bottom": 0.2},
+		{"z": 0.0, "w": 1.9, "top": 2.15, "bottom": 0.1},
+		{"z": 6.0, "w": 1.5, "top": 2.25, "bottom": 0.3},
+		{"z": 10.5, "w": 0.1, "top": 2.8, "bottom": 1.3},
+	]
+	g.add_child(LowPoly.hull(ks, Color("3a2a1c"), Color("7e2420"), 1.8))
+	Gemi.guverte(g, ks, 1.9, -9.0, 9.2, Color("8a6a44"), 0.1, 3)
+	Gemi.latin_takim(g, ks, Vector3(0, 1.9, 1.0), 11.0, {"acik": false})
+	var bk: Array = []
 	for sx: float in [-1.0, 1.0]:
 		for k in 10:
-			d.box(Vector3(4.2, 0.07, 0.12), Vector3(sx * 3.2, 1.2, -6.0 + k * 1.25), Color("8a6a44"), Vector3(0, 0, sx * 18.0))
-	d.cyl(0.05, 3.0, Vector3(0, 4.8, -9.0), Color("3a2a1e"), Vector3.ZERO, 5)
-	d.box(Vector3(0.03, 1.0, 1.6), Vector3(0, 5.8, -9.8), Color("b3262d"))
+			bk.append([Vector3(sx * 1.2, 2.5, -6.0 + k * 1.25), Vector3(sx * 5.2, 0.35, -6.0 + k * 1.25 + 0.25 * sin(k * 1.7))])
+	Gemi.kurekler(g, bk)
+	var d := Dressing.new(int(p.x * 13.0 + p.z))
+	d.box(Vector3(2.8, 1.4, 2.6), Vector3(0, 2.6, -8.2), Color("6a2a20"))
+	d.box(Vector3(3.0, 0.15, 2.8), Vector3(0, 3.35, -8.2), Color("d8b040"))
+	d.cyl(0.05, 3.0, Vector3(0, 4.8, -9.0), Color("3a2a1e"), Vector3.ZERO, 8)
+	preload("res://scripts/world/ist/kumas.gd").bayrak(g, Vector3(0, 6.25, -9.0), Vector3.FORWARD, 1.6, 1.0, Color("b3262d"), [], 8, "Sancak", 0.0, true)
 	if lantern:
 		d.glow(Vector3(0.35, 0.5, 0.35), Vector3(0, 4.2, -9.6), Color("ffb040"))
 		d.glow(Vector3(0.25, 0.35, 0.25), Vector3(0, 11.5, 1.0), Color("ffc060"))

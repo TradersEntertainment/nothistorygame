@@ -153,14 +153,16 @@ func _galley(length: float, w: float, hull: Color, band: Color, is_ours: bool) -
 	var g := Node3D.new()
 	add_child(g)
 	var h := length * 0.5
-	g.add_child(LowPoly.hull([
-		{"z": -h - 0.6, "w": 0.06, "top": 1.7, "bottom": 0.9},
-		{"z": -h * 0.6, "w": w, "top": 1.25, "bottom": -0.25},
-		{"z": 0.0, "w": w * 1.1, "top": 1.2, "bottom": -0.35},
-		{"z": h * 0.6, "w": w, "top": 1.3, "bottom": -0.25},
-		{"z": h + 0.4, "w": w * 0.55, "top": 1.8, "bottom": 0.5},
-	], hull, band, 1.15))
-	Props.box(g, Vector3(w * 1.7, 0.08, length * 0.95), Vector3(0, DECK_Y - 0.04, 0), Color("a8845a"))
+	var Gemi := preload("res://scripts/level/gemi.gd")      # ASCI 44: güverte ve küpeşte kutuydu
+	var ks := [
+		{"z": -h - 0.6, "w": 0.06, "top": 1.95, "bottom": 0.9},
+		{"z": -h * 0.6, "w": w, "top": 1.46, "bottom": -0.25},
+		{"z": 0.0, "w": w * 1.1, "top": 1.42, "bottom": -0.35},
+		{"z": h * 0.6, "w": w, "top": 1.48, "bottom": -0.25},
+		{"z": h + 0.4, "w": w * 0.55, "top": 2.0, "bottom": 0.5},
+	]
+	g.add_child(LowPoly.hull(ks, hull, band, 1.15))
+	Gemi.guverte(g, ks, DECK_Y, -h * 0.98, h * 0.98, Color("a8845a"), 0.08, int(length))
 	if is_ours:
 		var deck := Props.solid(g, Vector3(w * 1.7, 0.2, length * 0.95), Vector3(0, DECK_Y - 0.1, 0), Color("a8845a"))
 		deck.get_child(0).visible = false
@@ -168,11 +170,11 @@ func _galley(length: float, w: float, hull: Color, band: Color, is_ours: bool) -
 		for s in [-1.0, 1.0]:
 			var rail := Props.solid(g, Vector3(0.12, 0.55, length * 0.9), Vector3(s * (w * 0.88), DECK_Y + 0.28, 0), Color("5a3e26"))
 			rail.set_meta("no_climb", true)
+			rail.get_child(0).visible = false
 		for z in [-h * 0.95, h * 0.95]:
-			Props.solid(g, Vector3(w * 1.7, 0.55, 0.12), Vector3(0, DECK_Y + 0.28, z), Color("5a3e26")).set_meta("no_climb", true)
-	else:
-		for s in [-1.0, 1.0]:
-			Props.box(g, Vector3(0.1, 0.4, length * 0.9), Vector3(s * (w * 0.88), DECK_Y + 0.2, 0), Color("5a3e26"))
+			var uc := Props.solid(g, Vector3(w * 1.7, 0.55, 0.12), Vector3(0, DECK_Y + 0.28, z), Color("5a3e26"))
+			uc.set_meta("no_climb", true)
+			uc.get_child(0).visible = false
 	# Sıralar ve kürekçiler (kürekçiler kıça bakar: Person +Z'ye bakar)
 	var zs: Array = ROWER_Z if is_ours else [-2.2, 0.0, 2.2]
 	for z: float in zs:
@@ -232,9 +234,11 @@ func _merchant() -> Node3D:
 		{"z": 6.0, "w": 2.8, "top": 3.8, "bottom": -0.6},
 		{"z": 9.0, "w": 2.0, "top": 5.2, "bottom": 1.2},
 	], Color("4a3322"), Color("5a2a22"), 2.6))
-	Props.box(g, Vector3(5.2, 0.12, 16.0), Vector3(0, 3.0, 0), Color("9a7a52"))
-	Props.cyl(g, 0.22, 16.0, Vector3(0, 11.0, -1.0), Color("5a3e26"), Vector3.ZERO, 6)
-	Props.box(g, Vector3(6.0, 0.14, 0.14), Vector3(0, 15.0, -1.0), Color("5a3e26"))
+	var Mut := preload("res://scripts/level/mutfak.gd")
+	Mut.direkler(g, [[Vector3(0, 2.6, -1.0), Vector3(0, 19.0, -1.0), 0.24], [Vector3(-3.2, 15.0, -0.75), Vector3(3.2, 15.0, -0.75), 0.1]], Color("5a3e26"), 17)
+	preload("res://scripts/level/gemi.gd").sarili(g, Vector3(-3.0, 14.8, -0.7), Vector3(3.0, 14.8, -0.7), 0.3, Color("b3a583"), 3)
+	preload("res://scripts/level/gemi.gd").carmih(g, [[Vector3(0, 16.6, -1.0), [Vector3(-3.15, 3.3, -0.6), Vector3(-3.15, 3.3, 0.2), Vector3(-3.12, 3.35, 1.0)]],
+		[Vector3(0, 16.6, -1.0), [Vector3(3.15, 3.3, -0.6), Vector3(3.15, 3.3, 0.2), Vector3(3.12, 3.35, 1.0)]]])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 28 + ships.size()
 	for s in [-1.0, 1.0]:
@@ -272,8 +276,7 @@ func _build_fleet() -> void:
 			{"z": 5.0, "w": 1.4, "top": 2.0, "bottom": 0.4},
 			{"z": 7.0, "w": 0.8, "top": 2.7, "bottom": 1.0},
 		], Color("3a2a1c"), Color("7e2420"), 1.78))
-		Props.cyl(g, 0.14, 9.0, Vector3(0, 6.2, -1.5), Color("4a3420"), Vector3.ZERO, 6)
-		Props.cyl(g, 0.2, 7.5, Vector3(0, 8.0, -1.6), Color("c8bfa8"), Vector3(55, 0, 0), 7)
+		preload("res://scripts/level/gemi.gd").latin_takim(g, [], Vector3(0, 1.7, -1.5), 9.0, {"acik": false, "carmih": false})
 		if i % 3 == 1:
 			var f := Props.ball(g, 0.2, Vector3(0, 3.0, 6.5), Color("ffb040"), Vector3.ONE, 5, 3.0)
 			f.material_override = Props.mat(Color("ffb040"), 3.0, false, "", false)
