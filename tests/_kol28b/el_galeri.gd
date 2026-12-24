@@ -22,6 +22,8 @@ var olc := false
 var uydur := false
 var sol := false
 var isik := "gun"
+var yumruk := false         # --yumruk (silindirle): kök ve uç boğum ayrı ayrı kıvrılır, başparmak parmakların üstüne kapanır
+var silindir := 0.0        # --silindir=<yarıçap m>: eşya yerine düz sap (kılıç kabzası); --only=lighter ile silindir tutuşu uydurulur
 var fov := 72.0
 var e: Environment
 
@@ -40,6 +42,10 @@ func _ready() -> void:
 			uydur = true
 		elif a == "--sol":
 			sol = true
+		elif a == "--yumruk":
+			yumruk = true
+		elif a.begins_with("--silindir="):
+			silindir = float(a.trim_prefix("--silindir="))
 		elif a.begins_with("--isik="):
 			isik = a.trim_prefix("--isik=")
 		elif a.begins_with("--fov="):
@@ -148,7 +154,10 @@ func _run() -> void:
 		cam.make_current()
 		await _shot(out.path_join("%s_%s_fp.png" % [ad, id]))
 		if uydur and rig.model_mi() and id != "open":
-			_uydur(rig, m, id)
+			if yumruk:
+				await _yumruk(rig, m, id)
+			else:
+				_uydur(rig, m, id)
 			await _shot(out.path_join("%s_%s_uydu_fp.png" % [ad, id]))
 		if olc and rig.model_mi():
 			_olc(rig, m, id)
@@ -199,6 +208,11 @@ func _run() -> void:
 
 
 func _model(id: String) -> Node3D:
+	if silindir > 0.0:
+		var g: Dictionary = HandRig.GRIPS[id]
+		var k := Node3D.new()
+		Props.cyl(k, silindir / float(g["s"]), 0.13 / float(g["s"]), g["grip"], Color("4a2e1c"), Vector3.ZERO, 14)
+		return k
 	if id == "scanner":
 		return Player.tarayici_kur()[0]
 	if id == "cube":
@@ -573,3 +587,137 @@ func _uydur_bir(rig: HandRig, m: Node3D, id: String, grup_at: String, sessiz: bo
 		for x: String in satir:
 			print(x)
 	return {"puan": toplam}
+
+
+## KILIÇ YUMRUĞU: kumanda/çakmak uydurması parmağı ilk değdiği yerde bırakıyor, başparmağı avuçtan dışarı dikiyordu. Burada
+## önce avuç sapa oturur; her parmakta kök kıvrımı × uç kıvrımı taranır: sapa ≤ 2 mm giren, ucu sapa değen, en çok saran seçilir.
+## Başparmak: ucu sapın avuca uzak yanında, işaret ile orta parmağın üstüne gelsin; parmak kemiklerine 9 mm'den yakın geçmesin.
+func _yer(rig: HandRig, f: String) -> Array:
+	var sk := rig._iskelet
+	sk.force_update_all_bone_transforms()
+	var o := []
+	var P := rig.palm.global_transform.affine_inverse() * sk.global_transform
+	for n in 3:
+		o.append(P * sk.get_bone_global_pose(sk.find_bone(f + str(n + 1))).origin)
+	var u: Vector3 = o[2] + ((o[2] as Vector3) - (o[1] as Vector3)).normalized() * 0.0
+	var son: Transform3D = P * sk.get_bone_global_pose(sk.find_bone(f + "3"))
+	var d := _deri_hazir(rig)
+	var en := 0.0
+	var skin := (d["mi"] as MeshInstance3D).skin
+	var bi := -1
+	for b in skin.get_bind_count():
+		var nm := String(skin.get_bind_name(b))
+		if (nm if nm != "" else sk.get_bone_name(skin.get_bind_bone(b))) == f + "3":
+			bi = b
+	var uc := Vector3.ZERO
+	for i: int in d["grup"][f]:
+		var q: Vector3 = skin.get_bind_pose(bi) * (d["v"] as PackedVector3Array)[i]
+		if q.length() > en and int((d["bo"] as PackedInt32Array)[i * int(d["nb"])]) == bi:
+			en = q.length()
+			uc = q
+	u = son * (uc * 0.85)
+	o.append(u)
+	return o
+
+
+const KOK_PAY := 0.024
+
+
+func _yumruk(rig: HandRig, m: Node3D, id: String) -> void:
+	rig.pose(id)
+	var d := _deri_hazir(rig)
+	var pl := kabuk(m)
+	var at := Vector3(0, -silindir - 0.03, -0.064)
+	for i in 4:
+		(rig.fingers[i][0] as Node3D).rotation_degrees.x = 0.0
+		(rig.fingers[i][1] as Node3D).rotation_degrees.x = 0.0
+	(rig.thumb[0] as Node3D).rotation_degrees = Vector3(-20, 40, -30)
+	(rig.thumb[1] as Node3D).rotation_degrees.x = 0.0
+	(rig.thumb[2] as Node3D).rotation_degrees.x = 0.0
+	rig._senkron()
+	var kokz := 0.0                      # sap, dört parmağın kökünün hemen bilek yanında (kol modelleri farklı boyda)
+	for f: String in ["Isaret", "Orta", "Yuzuk", "Serce"]:
+		kokz += (_yer(rig, f)[0] as Vector3).z * 0.25
+	at.z = kokz + KOK_PAY
+	at.x = ((_yer(rig, "Isaret")[0] as Vector3).x + (_yer(rig, "Serce")[0] as Vector3).x) * 0.5
+	print("KOLYUMRUK %s kokler=%s kokz=%.4f" % [rig.kol, str(["Isaret", "Orta", "Yuzuk", "Serce"].map(func(f): return _yer(rig, f)[0])), kokz])
+	for kk in 50:
+		rig.socket.position = at + Vector3(0, 0.012 - kk * 0.001, 0)
+		pl = kabuk(m)
+		if _parmak_olc(rig, d, pl, "El").y <= 0.0015:
+			break
+	at = rig.socket.position.snapped(Vector3.ONE * 0.001)
+	rig.socket.position = at
+	pl = kabuk(m)
+	print("KOLYUMRUK %s at=%s" % [rig.kol, str(at)])
+	var fin := []
+	var adlar := ["Isaret", "Orta", "Yuzuk", "Serce"]
+	for i in 4:
+		var f: String = adlar[i]
+		var en := [-1e9, 0.0, 0.0, Vector2.ZERO]
+		for a in range(-20, -100, -4):
+			(rig.fingers[i][0] as Node3D).rotation_degrees.x = a
+			for b in range(-20, -112, -4):
+				(rig.fingers[i][1] as Node3D).rotation_degrees.x = b
+				rig._senkron()
+				var rt := _parmak_olc(rig, d, pl, f + "Tum")
+				if f == "Serce" and d["grup"].has("AltinciTum"):
+					rt.y = maxf(rt.y, _parmak_olc(rig, d, pl, "AltinciTum").y)
+				if rt.y > 0.002:
+					continue
+				var o := _yer(rig, f)
+				# uç, sapın eksenine yakın olsun (sarma) ve sapı dolanmış olsun (avuç yönünden açı)
+				var v := Vector2((o[3] as Vector3).y - at.y, (o[3] as Vector3).z - at.z)
+				var puan := -v.length() * 1000.0 + (v.y - v.x) * 800.0 - maxf(0.0, v.x + 0.008) * 4000.0      # uç, sapın avuca uzak yanında ve bileğe doğru
+				if puan > en[0]:
+					en = [puan, a, b, rt]
+		(rig.fingers[i][0] as Node3D).rotation_degrees.x = en[1]
+		(rig.fingers[i][1] as Node3D).rotation_degrees.x = en[2]
+		rig._senkron()
+		fin.append([en[1], en[2]])
+		print("KOLYUMRUK %s %s kok=%d uc=%d ic_mm=%.1f uc_yer=%s" % [rig.kol, f, en[1], en[2], (en[3] as Vector2).y * 1000.0, str(((_yer(rig, f)[3] as Vector3) - at) * 1000.0)])
+	var par := [_yer(rig, "Isaret"), _yer(rig, "Orta")]
+	var hedef := at + Vector3(-0.018, -(silindir + 0.007) * 0.77, (silindir + 0.007) * 0.64)      # sapın bileğe bakan yanı, parmak uçlarının karşısı
+	var eb := [1e9, 0, 0, 0, 0]
+	if OS.has_environment("BASGAL"):      # BASGAL="t0,t1,t2,t3;…": başparmak seçme kareleri
+		var no := 0
+		for x: String in OS.get_environment("BASGAL").split(";"):
+			var q := x.split_floats(",")
+			(rig.thumb[0] as Node3D).rotation_degrees = Vector3(-20 + q[1], 10 + q[0], -30)
+			(rig.thumb[1] as Node3D).rotation_degrees.x = q[2]
+			(rig.thumb[2] as Node3D).rotation_degrees.x = q[3]
+			rig._senkron()
+			print("BASGAL %d %s ic_mm=%.1f uc=%s" % [no, x, _parmak_olc(rig, d, pl, "BasTum").y * 1000.0, str(((_yer(rig, "Bas")[3] as Vector3) - at) * 1000.0)])
+			await _shot(out.path_join("bas_%s_%02d.png" % [rig.kol, no]))
+			no += 1
+		return
+	for t0 in range(-180, 31, 15):
+		for t1 in range(-105, 46, 15):
+			(rig.thumb[0] as Node3D).rotation_degrees = Vector3(-20 + t1, 10 + t0, -30)
+			for t2 in range(0, -76, -15):
+				for t3 in range(0, -76, -15):
+					(rig.thumb[1] as Node3D).rotation_degrees.x = t2
+					(rig.thumb[2] as Node3D).rotation_degrees.x = t3
+					rig._senkron()
+					var o := _yer(rig, "Bas")
+					var puan := (o[3] as Vector3).distance_to(hedef) * 1000.0
+					if puan > eb[0]:
+						continue
+					var yakin := 1.0
+					for pr: Array in par:
+						for n in 3:
+							for q in 2:
+								var c := Geometry3D.get_closest_points_between_segments(o[1 + q], o[2 + q], pr[n], pr[n + 1])
+								yakin = minf(yakin, c[0].distance_to(c[1]))
+					puan += maxf(0.0, 0.0125 - yakin) * 4000.0
+					if puan > eb[0]:
+						continue
+					puan += maxf(0.0, _parmak_olc(rig, d, pl, "BasTum").y - 0.002) * 6000.0
+					if puan < eb[0]:
+						eb = [puan, t0, t1, t2, t3, yakin * 1000.0]
+	(rig.thumb[0] as Node3D).rotation_degrees = Vector3(-20 + eb[2], 10 + eb[1], -30)
+	(rig.thumb[1] as Node3D).rotation_degrees.x = eb[3]
+	(rig.thumb[2] as Node3D).rotation_degrees.x = eb[4]
+	rig._senkron()
+	print("KOLYUMRUK %s Bas hedef=%s %s ic_mm=%.1f uc_yer=%s" % [rig.kol, str((hedef - at) * 1000.0), str(eb), _parmak_olc(rig, d, pl, "BasTum").y * 1000.0, str(((_yer(rig, "Bas")[3] as Vector3) - at) * 1000.0)])
+	print("KOLGRIP %s \"kilic\": {\"at\": Vector3%s, \"fingers\": %s, \"thumb\": %s}," % [rig.kol, str(at), str(fin), str([eb[1], eb[2], eb[3], eb[4]])])

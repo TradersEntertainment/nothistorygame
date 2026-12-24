@@ -29,6 +29,9 @@ const GRIPS := {
 		"thumb": [-30, -25, -35, -30], "at": Vector3(0.0, -0.038, -0.058), "rot": Vector3(0, 0, 90), "s": 0.5, "grip": Vector3(0, 0.12, 0)},
 	"lighter": {"rig": Vector3(8, -12, -80), "fingers": [[-88, -85], [-92, -85], [-95, -85], [-98, -85]], "spread": [0, 0, 0, 0],
 		"thumb": [-45, -30, -60, -50], "at": Vector3(0.0, -0.024, -0.058), "rot": Vector3(0, 0, 90), "s": 0.48, "grip": Vector3(0, -0.04, 0)},
+	# Kılıç kabzası: sap parmak köklerinin dibinde, dört parmak boydan sarar, başparmak üstlerine kapanır (el_galeri --yumruk)
+	"kilic": {"rig": Vector3(8, -12, -80), "fingers": [[-80, -40], [-70, -40], [-68, -30], [-52, -24]], "spread": [0, 0, 0, 0],
+		"thumb": [-165, -75, -95, -95], "at": Vector3(0.0, -0.031, -0.064), "rot": Vector3(0, 0, 90), "s": 1.0, "grip": Vector3.ZERO},
 	# Düz tutuş: avuç yukarı, eşya avuçta yatar (yüzü yukarı/bakana), parmak uçları uzak kenarı, başparmak yan kenarı tutar
 	"phone": {"rig": Vector3(50, 20, 180), "root": [Vector3(-0.1, 0.07, 0.04), Vector3(0, 0, 0)], "fingers": [[-6, -12], [-6, -12], [-7, -12], [-8, -12]], "spread": [3, 0, -3, -6],
 		"thumb": [-40, 10, -10, -10], "at": Vector3(0.0, -0.016, -0.11), "rot": Vector3(0, 0, 180), "s": 0.46, "grip": Vector3.ZERO},
@@ -70,10 +73,13 @@ const UC_ORAN := 0.67
 const KOL_OLCU := {
 	"kol_tolga": {"ic": -0.0284, "boy": 0.189},
 	"kol_tolga_pijama": {"ic": -0.0219, "boy": 0.144},
-	"kol_tolga_kaftan": {"ic": -0.028, "boy": 0.159},
+	"kol_tolga_kaftan": {"ic": -0.0284, "boy": 0.189},      # el ve iskelet kol_tolga'nın aynısı (KOL_ES)
 	"kol_hikmet": {"ic": -0.0351, "boy": 0.18},
 	"kol_nihat": {"ic": -0.0282, "boy": 0.179},
 }
+## Eli başka bir kolun aynısı olan kollar: tutuş değerleri oradan okunur. Kaftanlı kolun eski modelinde el bilekten 7-8 cm
+## geride ve başparmak kemiği yanlış yerdeydi (eşyalar parmak uçlarında havada duruyordu); şimdi Tolga'nın kendi eli + kaftan yeni.
+const KOL_ES := {"kol_tolga_kaftan": "kol_tolga"}
 ## Model elde GRIPS'ten farklı alanlar, kol başına (yalnız fark; "s" ve "grip" asla: eşyanın boyu ve oturtması değişmez).
 ## Model parmaklar prosedürelden uzun ve avuç kalın: aynı açılarla eşyanın içine giriyordu. Değerler ölçümle uydurulur
 ## (tests/_kol28b/el_galeri.gd --uydur: soket avuç normali boyunca açık elin eşyaya ≤ 1 mm girdiği en yakın yere, her
@@ -81,6 +87,7 @@ const KOL_OLCU := {
 ## soket model avucunun iç yüzüne iner (KOL_OLCU "ic").
 const GRIPS_MODEL := {
 	"kol_tolga": {
+		"kilic": {"at": Vector3(-0.003, -0.049, -0.075), "fingers": [[-80, -36], [-64, -40], [-68, -20], [-52, -20]], "thumb": [-165, -68, -95, -95]},
 		"remote": {"at": Vector3(0, -0.053, -0.06), "fingers": [[-63, -65], [-56, -56], [-61, -59], [-59, -56]], "thumb": [-60, -10, 0, 0]},
 		"phone": {"at": Vector3(0, -0.027, -0.11), "fingers": [[-4, -8], [-1, -3], [0, -1], [-4, -6]], "thumb": [-40, 10, -6, -6]},
 		"lighter": {"at": Vector3(0, -0.052, -0.058), "fingers": [[-84, -81], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -15, -90, -75]},
@@ -106,19 +113,7 @@ const GRIPS_MODEL := {
 		"cologne": {"at": Vector3(0, -0.075, -0.058), "fingers": [[-44, -41], [-37, -34], [-38, -34], [-103, -90]], "thumb": [-30, -25, 0, 0]},
 		"cube": {"at": Vector3(0, -0.01, -0.05), "fingers": [[-49, -63], [-35, -42], [-42, -49], [-62, -70]], "thumb": [-60, 25, -28, -21]},
 	},
-	"kol_tolga_kaftan": {
-		"remote": {"at": Vector3(0, -0.044, -0.06), "fingers": [[-36, -37], [-46, -46], [-45, -43], [-49, -46]], "thumb": [-75, -25, -38, -33]},
-		"phone": {"at": Vector3(0, -0.038, -0.11), "fingers": [[-9, -18], [-2, -4], [-1, -1], [-15, -23]], "thumb": [-40, 10, -11, -11]},
-		"lighter": {"at": Vector3(0, -0.052, -0.058), "fingers": [[-62, -60], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -30, -42, -35]},
-		"book": {"at": Vector3(0.008, -0.036, -0.095), "fingers": [[-6, -13], [-3, -6], [-1, -1], [-6, -8]], "thumb": [-40, 10, 0, 0]},
-		"chickpeas": {"at": Vector3(0, -0.032, -0.065), "fingers": [[-28, -28], [-28, -28], [-22, -22], [-28, -28]], "thumb": [-40, 10, 0, 0]},
-		"powerbank": {"at": Vector3(0, -0.033, -0.088), "fingers": [[-14, -50], [-9, -28], [-5, -15], [-24, -62]], "thumb": [-40, 10, 0, 0]},
-		"tape": {"at": Vector3(0, -0.028, -0.07), "fingers": [[-16, -24], [-17, -24], [-11, -15], [-9, -12]], "thumb": [-40, 10, 0, 0]},
-		"thermos": {"at": Vector3(0, -0.051, -0.058), "fingers": [[-44, -41], [-49, -45], [-42, -37], [-34, -30]], "thumb": [-30, 5, 0, 0]},
-		"selfie": {"at": Vector3(0, -0.047, -0.058), "fingers": [[-16, -16], [-34, -31], [-103, -94], [-101, -90]], "thumb": [-45, -28, 0, 0]},
-		"cologne": {"at": Vector3(0, -0.056, -0.058), "fingers": [[-36, -34], [-37, -34], [-34, -30], [-26, -23]], "thumb": [-30, 20, -35, -30]},
-		"cube": {"at": Vector3(0, -0.024, -0.05), "fingers": [[-44, -56], [-43, -52], [-39, -45], [-68, -77]], "thumb": [-60, 10, -12, -9]},
-	},
+
 	"kol_hikmet": {
 		"remote": {"at": Vector3(0, -0.056, -0.06), "fingers": [[-48, -50], [-50, -50], [-61, -59], [-49, -46]], "thumb": [-30, 5, -21, -18]},
 		"phone": {"at": Vector3(0, -0.034, -0.11), "fingers": [[-18, -36], [-4, -8], [0, -1], [-2, -3]], "thumb": [-40, 10, 0, 0]},
@@ -376,7 +371,7 @@ func tutus(g: String) -> Dictionary:
 	if _model == null:
 		return d
 	d = d.duplicate()
-	var f: Dictionary = (GRIPS_MODEL.get(kol, {}) as Dictionary).get(g, {})
+	var f: Dictionary = (GRIPS_MODEL.get(KOL_ES.get(kol, kol), {}) as Dictionary).get(g, {})
 	for k: String in f:
 		if k != "s" and k != "grip":
 			d[k] = f[k]
@@ -480,19 +475,8 @@ func _kur_model() -> void:
 	mi.extra_cull_margin = 0.6                                            # kemikler ağı rest kutusunun dışına taşır
 	mi.set_meta("birlik_yok", true)                                       # eşyalar gibi dokulu toon (tek görsel dil)
 	mi.set_meta("kol_model", kol)
-	var m: Material = _malz.get(kol)
-	if m == null:
-		var src := mi.get_active_material(0) as BaseMaterial3D
-		var mm: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
-		mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		mm.specular_mode = BaseMaterial3D.SPECULAR_TOON
-		mm.roughness = 0.9
-		mm.metallic = 0.0
-		mm.next_pass = null
-		m = mm
-		_malz[kol] = m
 	for i in mi.mesh.get_surface_count():
-		mi.set_surface_override_material(i, m)
+		mi.set_surface_override_material(i, _yuzey_malz(mi, i))
 	_model = Node3D.new()
 	_model.name = "KolModel"
 	if _ayna:
@@ -508,6 +492,23 @@ func _kur_model() -> void:
 	process_priority = 100          # oyuncu düğümleri (curl, palm) bu karede yazdıktan sonra kemiklere geçir
 	set_process(true)
 	_senkron()
+
+
+## Kolun yüzey malzemesi (kaftanlı kolda el ve yen ayrı dokulu): modelin dokusu, eşyalar gibi toon.
+func _yuzey_malz(mi: MeshInstance3D, i: int) -> Material:
+	var ad := "%s|%d" % [kol, i]
+	var m: Material = _malz.get(ad)
+	if m == null:
+		var src := mi.get_active_material(i) as BaseMaterial3D
+		var mm: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
+		mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		mm.specular_mode = BaseMaterial3D.SPECULAR_TOON
+		mm.roughness = 0.9
+		mm.metallic = 0.0
+		mm.next_pass = null
+		m = mm
+		_malz[ad] = m
+	return m
 
 
 ## Aynalı ağ ve iskelet (bir kez; önbellek): köşe x, normal x, teğet, sargı; bağ pozları ve rest'ler S·M·S.
