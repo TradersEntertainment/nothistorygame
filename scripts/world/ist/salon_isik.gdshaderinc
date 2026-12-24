@@ -4,6 +4,7 @@ uniform mat4 salon_ters = mat4(1.0);                                         // 
 uniform vec3 salon_gunes_renk = vec3(0.0);
 uniform vec3 salon_kapi_renk = vec3(0.0);
 uniform vec3 salon_mum_renk = vec3(0.0);
+uniform float salon_yon = 1.0;                                               // güneşin/ayın kapalı salona sızan payı: gece 0 (duvar diplerinde mavi şerit bırakıyordu)
 uniform vec4 salon_havuz_ayar = vec4(0.9, 1.08, 0.66, 1.06);                // kandil altı dışında ve altında çarpan · kuytuda ve açıkta çarpan
 const vec3 SGY = vec3(-0.335, -0.743, 0.579);                               // salon.py GUNES
 

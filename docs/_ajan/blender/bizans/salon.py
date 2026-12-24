@@ -313,6 +313,8 @@ def yeniden(ad, yeni, L, W_, engel, dx=0., cift=False, tasi=None):
     """hazır süs ağının (azaltılmış) ışığını salonda yeniden pişirir"""
     a = i3d.oku(f"{CIKTI}/{ad}.i3d"); P = a["P"].astype(float); N = a["N"].astype(float); N /= np.linalg.norm(N, axis=1)[:, None]+1e-12; D = a["I"][:, [0, 2, 1]]
     if tasi is not None: P = P+np.asarray(tasi)
+    if yeni == "salon_hali":      # 5. kör tur: iri kabarma azaltılınca halıda keskin kenarlı kırmızı bir pul gibi parlıyordu; üst yüz yassı, yalnız hafif dalga
+        ust = N[:, 1] > .5; P[ust, 1] = np.minimum(P[ust, 1], .012+.010+.002*np.sin(P[ust, 0]*2.3)*np.cos(P[ust, 2]*3.1)); N[ust] = np.array([0, 1., 0])*.8+N[ust]*.2; N /= np.linalg.norm(N, axis=1)[:, None]
     if yeni == "salon_hali": P[:, 2] += .016*np.sin(P[:, 0]*1.15)+.008*np.sin(P[:, 0]*2.9+1.); P[:, 1] *= 1.2      # salon_isik.gdshaderinc salon_hali() aynı eğriyi okur
     R, G = pisir.isikla(P, N, D, L, W_, engel=engel, **ISIK)
     if cift: R2, G2 = pisir.isikla(P, -N, D, L, W_, engel=engel, **ISIK); R, G = np.maximum(R, .55*R2), np.maximum(G, .55*G2)

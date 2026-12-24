@@ -115,6 +115,7 @@ func _build() -> void:
 	# Heyet: Lütfi, elçi, beyaz bayrak
 	lutfi = Person.new({"face": "lutfi", "coat": Color("3a6b3a"), "pants": Color("2a3a2a"), "hat": "turban", "mustache": true, "beard": true,
 		"hair": Color("3a2a1e"), "robe": Color("3a6b3a")})
+	lutfi.set_meta("eller_onde", "iki")
 	add_child(lutfi)
 	envoy = Person.new({"coat": Color("8a6a3a"), "pants": Color("4a3a2a"), "hat": "turban", "beard": true, "mustache": true,
 		"hair": Color("5a5a5a"), "robe": Color("a8804a"), "skin": Color("d9a07a")})
@@ -126,6 +127,7 @@ func _build() -> void:
 	theodoros = Person.new({"coat": Color("5a3a6a"), "pants": Color("3a2a4a"), "hat": "kamelaukion", "robe": Color("5a3a6a"),
 		"beard": true, "hair": Color("6a6a6a"), "skin": Color("e0b08a")})
 	theodoros.set_meta("spk", "SPK_THEODOROS")
+	theodoros.set_meta("eller_onde", "iki")
 	add_child(theodoros)
 	# Gedik: Urban'ın toplarının surda açtığı yarık. Savunucular her gece tahta, fıçı ve toprakla kapatır.
 	var k := BREACH
@@ -259,11 +261,18 @@ func _place_doorstep() -> void:
 		p.look_target = player
 
 
+## Elçinin beyaz bayrağı: yolda ve kapıda görünür, huzurda görünmez
+func _elci_bayrak(ac: bool) -> void:
+	for n: Node in envoy.find_children("*heyet_bayrak*", "Node3D", true, false):
+		(n as Node3D).visible = ac
+
+
 func _place_audience() -> void:
 	# G22: saray avlusu iç mahallede (~430 m içeri): HALL iç grubun yerelinde
 	var c := city.ic_global(HALL)
 	lutfi.global_position = c + Vector3(1.4, 0, -1.1)
 	envoy.global_position = c + Vector3(1.4, 0, 1.1)
+	_elci_bayrak(false)      # huzura bayrakla girilmez, kapıda bırakıldı (mihrabın önünde asılı soluk levha gibi duruyordu)
 	theodoros.global_position = c + Vector3(2.3, 0, 1.7)      # Tolga'nın önünde, yanında fısıldar: kadrajda (kenarda yarım kesikti)
 	for p in [lutfi, envoy]:
 		p.look_at_from_position(p.position, city.emperor.global_position, Vector3.UP)

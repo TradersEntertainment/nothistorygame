@@ -81,16 +81,19 @@ func _build() -> void:
 		"face": {"nose": "long", "brow": 1.1, "brow_tilt": 4.0, "beard": "long", "head": Vector3(0.96, 1.1, 0.98), "blush": false}})
 	ismail.set_meta("spk", "SPK_ISMAIL")
 	ismail.position = c + Vector3(1.5, 0, 1.4)
+	ismail.set_meta("eller_onde", "sag")      # huzurda: sağ el kuşakta (iki elde etek ucu sol elle kalkıyordu)
 	add_child(ismail)
 	aide = Person.new({"coat": Color("8a6a3a"), "pants": Color("4a3a2a"), "hat": "turban", "mustache": true, "robe": Color("a8804a")})
 	aide.set_meta("gderi_tip", "osm_vezir")      # G25b: kadro modeli tipi
 	aide.set_meta("no_talk", true)
-	aide.position = c + Vector3(2.3, 0, 2.3)
+	aide.position = c + Vector3(2.5, 0, 2.7)      # elçiyle arası açık: tahttan bakınca iki gövde birbirine karışıyordu
+	aide.set_meta("eller_onde", "iki")
 	add_child(aide)
 	theodoros = Person.new({"coat": Color("5a3a6a"), "pants": Color("3a2a4a"), "hat": "kamelaukion", "robe": Color("5a3a6a"),
 		"beard": true, "hair": Color("6a6a6a"), "skin": Color("e0b08a")})
 	theodoros.set_meta("spk", "SPK_THEODOROS")
 	theodoros.position = c + Vector3(1.0, 0, -1.8)
+	theodoros.set_meta("eller_onde", "iki")
 	add_child(theodoros)
 	for p: Person in [ismail, aide]:
 		p.look_at_from_position(p.position, city.emperor.global_position, Vector3.UP)
@@ -128,6 +131,8 @@ func _build() -> void:
 		cx.set_meta("gderi_tip", "biz_saray")      # G25b: kadro modeli tipi
 		cx.set_meta("no_talk", true)
 		cx.set_meta("no_chat", true)
+		if i != 3:
+			cx.set_meta("eller_onde", "iki")
 		cx.position = c + Vector3(1.2 + i * 1.7, 0, -6.4 if i % 2 == 0 else 6.7)
 		cx.rotation.y = 0.0 if i % 2 == 0 else PI
 		add_child(cx)

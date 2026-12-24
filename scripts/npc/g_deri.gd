@@ -9356,6 +9356,10 @@ func _fxd_parmak() -> void:
 ## konuşurken jest yapan kol jest ağırlığı kadar çıkar, jest yapmayan önde kalır. Ön yüz dinlenme derisinden (_sark_profil
 ## ızgarası), kalça kemiğiyle taşınır
 const ONDE_MODEL := ["fatih"]
+## HUZURDA DURUŞ (KARAR 12, 5. kör tur: "imparator manken gibi, iki kolu sarkık", "elçiler varsayılan duruşta"): kişinin
+## "eller_onde" metası aynı kavuşmayı ona da açar ve sürekli tutar; konuşma, eşya, yürüyüş yine çözer. Değer: "iki" iki el
+## önde · "sag" yalnız sağ el kemerde, sol kol salık. GDERI_FXDONDE0=1: kapalı
+var _onde_mt := ""
 static var _onde0 := OS.has_environment("GDERI_FXDONDE0")
 const ONDE_GIR := 1.2
 const ONDE_CIK := 0.45
@@ -9399,7 +9403,10 @@ var _fxd_onde_rng: RandomNumberGenerator = null
 
 
 func _fxd_onde(katman1: bool) -> void:
-	if _fxd0 or _onde0 or not ad in ONDE_MODEL:
+	if _fxd0 or _onde0:
+		return
+	_onde_mt = str(kisi.get_meta("eller_onde", "")) if kisi != null else ""
+	if _onde_mt == "" and not ad in ONDE_MODEL:
 		return
 	var kare := _kare_no()
 	if kare != _fxd_onde_k:
@@ -9423,13 +9430,16 @@ func _fxd_onde(katman1: bool) -> void:
 				_fxd_onde_durum = 1 if _fxd_onde_rng.randf() < 0.5 else 0
 				var ilk := ONDE_SURE if _fxd_onde_durum == 1 else ONDE_BOS
 				_fxd_onde_kalan = _fxd_onde_rng.randf_range(ilk.x * 0.5, ilk.y)
+				if _onde_mt != "" and not konus:      # huzurda duran sahneye kavuşuk girer
+					_fxd_onde_sus = ONDE_SUS
+					_fxd_ow = 1.0 if ok else 0.0
 			if ok and not konus:
 				_fxd_onde_kalan -= dt
 				if _fxd_onde_kalan <= 0.0:
 					_fxd_onde_durum = 1 - _fxd_onde_durum
 					var ar := ONDE_SURE if _fxd_onde_durum == 1 else ONDE_BOS
 					_fxd_onde_kalan = _fxd_onde_rng.randf_range(ar.x, ar.y)
-			ok = ok and _fxd_onde_durum == 1 and _fxd_onde_sus >= ONDE_SUS
+			ok = ok and (_fxd_onde_durum == 1 or _onde_mt != "") and _fxd_onde_sus >= ONDE_SUS
 		_fxd_ow = move_toward(_fxd_ow, 1.0 if ok else 0.0, dt / (ONDE_GIR if ok else ONDE_CIK))
 	if _fxd_ow <= 0.0:
 		return
@@ -9454,6 +9464,8 @@ func _fxd_onde(katman1: bool) -> void:
 	var yaz: Array = []
 	for z: Dictionary in _zincir:
 		if z["tur"] != "kol":
+			continue
+		if _onde_mt == "sag" and z["yan"] != "r":
 			continue
 		var jw := 0.0 if katman1 else minf(rig.jest_agirlik(z["yan"]), 1.0) * clampf(_w2k, 0.0, 1.0)
 		var w := ow * (1.0 - jw)
@@ -14151,6 +14163,8 @@ static func _kabza_erim(P: Vector3, pa: Vector3, pb: Vector3, s: Vector3, r: flo
 const DINLEN := {"sword": [64.0, 12.0, false, false, 0.04], "spathion": [64.0, 12.0, false, false, 0.04],
 	"torch": [12.0, 14.0, true, false, 0.0], "axe": [64.0, 12.0, false, false, 0.03], "spear": [4.0, 3.0, true, true, 0.0]}
 const DINLEN_ERIM := 0.93
+## Dururken dik mızrağın omuzdan ileri payı (m). 0,22 iken kol öne uzanıyor, nöbetçi mızrağı "uzaktan" tutuyordu (KARAR 12, 5. kör tur)
+static var MIZRAK_ON := 0.22 if OS.has_environment("GDERI_MIZRAKON0") else 0.13
 var _dinlenen: Array = []
 
 ## G38 GÖVDE KATILIMI (GOZ_43_1 md. 5-6: "tokmakta gövde, omuz, kalça katılmıyor"; "konuşurken omuz ve gövde katılsın"): katman 2'de
@@ -14332,7 +14346,7 @@ func _dinlen(z: Dictionary, tur: String, node: Node3D, el: Node3D, t: Dictionary
 		z["dn_ms"] = ms
 		var yer_w := move_toward(onceki, dur_w, dt * 3.0)
 		z["dn_yer"] = yer_w
-		var hedef_dip := omuz + ileri * lerpf(0.12, 0.22, yer_w) + dis * 0.07
+		var hedef_dip := omuz + ileri * lerpf(0.12, MIZRAK_ON, yer_w) + dis * 0.07
 		hedef_dip.y = dip.y
 		var yatay := hedef_dip - dip
 		yatay -= eks * yatay.dot(eks)

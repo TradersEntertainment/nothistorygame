@@ -563,6 +563,7 @@ func _build_council() -> void:
 		p.position = c + (pp[1] as Vector3)
 		p.rotation.y = pp[2]
 		p.set_meta("spk", pp[0])
+		p.set_meta("eller_onde", "iki")
 		_k.add_child(p)
 	Props.interactable(_k, "ev:council", Vector3(3.0, 2.0, 2.4), c + Vector3(0, 1.0, 0))
 
@@ -2249,6 +2250,7 @@ func _build_palace() -> void:
 	emperor = Person.new({"coat": Color("5a2a6a"), "pants": Color("3a1a4a"), "hat": "stemma", "face": "emperor", "beard": true, "mustache": true, "hair": Color("6a6a6a"), "robe": Color("5a2a6a")})
 	emperor.position = c + Vector3(-2.6, 0, 0)
 	emperor.rotation.y = PI / 2.0
+	emperor.set_meta("eller_onde", "sag")      # huzurda: sağ el kemerde (konuşurken, eşya alıp verirken çözülür)
 	_k.add_child(emperor)
 	Props.interactable(_k, "emperor", Vector3(1.2, 2.0, 1.2), emperor.position + Vector3(0, 1.0, 0))
 	# Mangala masası (mini oyun): tahta, iki sıra çukur, iki hazine

@@ -129,6 +129,14 @@ func _calis() -> void:
 				await RenderingServer.frame_post_draw
 				get_viewport().get_texture().get_image().save_jpg(String(arg["out"]).path_join("%s_t%d.jpg" % [ad, i + 1]), 0.92)
 		await RenderingServer.frame_post_draw
+		if arg.has("gunsuz"):      # --gunsuz=<menzil>: gölgeli güneş/ay ve o menzilden büyük ışıklar kapalı (sızıntı aranırken)
+			for lt: Node in get_tree().root.find_children("*", "Light3D", true, false):
+				if (lt is DirectionalLight3D and (lt as Light3D).shadow_enabled):
+					(lt as Light3D).light_energy = 0.0
+				elif not lt is DirectionalLight3D and (lt as Node3D).is_visible_in_tree() and (lt as Node3D).global_position.distance_to(get_viewport().get_camera_3d().global_position) < 25.0:
+					print("BIZKARE ISIK ", lt.get_path(), " ", (lt as Light3D).light_color.to_html(false), " ", (lt as Light3D).light_energy)
+			for i in 6:
+				await get_tree().process_frame
 		var im := get_viewport().get_texture().get_image()
 		im.convert(Image.FORMAT_RGB8)
 		im.save_jpg(String(arg["out"]).path_join(String(arg.get("on", "")) + ad + ".jpg"), 0.92)
@@ -136,6 +144,13 @@ func _calis() -> void:
 		for dl: Node in get_tree().root.find_children("*", "DirectionalLight3D", true, false):
 			if (dl as Node3D).is_visible_in_tree():
 				print("BIZKARE %s gunes=%s guc=%.2f golge=%s" % [ad, -(dl as Node3D).global_basis.z, (dl as Light3D).light_energy, (dl as Light3D).shadow_enabled])
+		if arg.has("nokta"):      # --nokta=x;y;z;yarıçap (yerel): oradan geçen küçük parçalar
+			var q := String(arg["nokta"]).split(";")
+			var kutu := AABB(Vector3(float(q[0]), float(q[1]), float(q[2])) + ofs, Vector3.ZERO).grow(float(q[3]))
+			for gi: Node in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+				var ab: AABB = (gi as Node3D).global_transform * (gi as GeometryInstance3D).get_aabb()
+				if (gi as Node3D).is_visible_in_tree() and ab.intersects(kutu) and ab.get_longest_axis_size() < 4.0:
+					print("BIZKARE NOKTA ", gi.get_path(), " ", ab)
 		print("BIZKARE %s gorunen=%d golge=%d" % [ad, RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
 			RenderingServer.viewport_get_render_info(vp, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW, RenderingServer.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)])
 		print("BIZKARE %s cizim=%d ucgen=%d %s" % [ad, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),

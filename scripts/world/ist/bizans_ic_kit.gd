@@ -39,10 +39,10 @@ const HALE := {"gunduz": 0.75, "aksam": 0.95, "gece": 1.25}
 const SALON_EK := {"gunduz": [Vector3(2.5, 2.15, 1.60), Vector3(1.05, 1.12, 1.20), Vector3(0.42, 0.26, 0.12), Vector4(0.80, 1.12, 0.58, 1.06)],
 	"aksam": [Vector3.ZERO, Vector3(0.70, 0.45, 0.30), Vector3(0.85, 0.50, 0.22), Vector4(0.72, 1.25, 0.62, 1.05)], "gece": [Vector3.ZERO, Vector3(0.03, 0.04, 0.07), Vector3(1.30, 0.76, 0.33), Vector4(0.56, 1.42, 0.60, 1.05)]}
 const HUZME := {"gunduz": 0.13, "aksam": 0.0, "gece": 0.0}
-const KAPI_GUN := {"gunduz": 0.26, "aksam": 0.08, "gece": 0.0}
+const KAPI_GUN := {"gunduz": 0.12, "aksam": 0.05, "gece": 0.0}
 ## salonun [kandil, gün] payı: gündüz ışık pencereden ve kapıdan gelir
-const SALON_DENGE := {"gunduz": [0.62, 1.55], "aksam": [0.9, 1.15], "gece": [1.05, 1.0]}
-const SALON_GUN := {"gunduz": [Color(0.90, 0.94, 1.0), 1.0], "aksam": [Color(1.0, 0.72, 0.5), 0.6], "gece": [Color(0.45, 0.55, 0.9), 0.12]}
+const SALON_DENGE := {"gunduz": [0.62, 1.55], "aksam": [0.9, 1.15], "gece": [1.10, 0.30]}
+const SALON_GUN := {"gunduz": [Color(0.90, 0.94, 1.0), 1.0], "aksam": [Color(1.0, 0.72, 0.5), 0.6], "gece": [Color(1.0, 0.78, 0.55), 0.10]}
 
 
 static func var_mi(ad := "avlu_yapi_k0") -> bool:
@@ -103,6 +103,7 @@ static func _salon_golge(g: Shader) -> Shader:
 		if k.count(a) == 1:
 			k = k.replace(a, String(yer[a]) + a)
 			n += 1
+	k = k.replace("ATTENUATION * ao_l", "ATTENUATION * (LIGHT_IS_DIRECTIONAL ? salon_yon : 1.0) * ao_l")
 	var bas := k.find("render_mode")
 	bas = k.find("\n", bas) + 1
 	if n == 0 or bas <= 0:
@@ -127,6 +128,7 @@ static func _yaz(m: ShaderMaterial) -> void:
 			m.set_shader_parameter("gok_ust", KANDIL * float(sd[0]))
 			m.set_shader_parameter("gok_ufuk", KANDIL * float(sd[0]))
 			m.set_shader_parameter("yer_sekme", gun * float(sd[1]))
+			m.set_shader_parameter("salon_yon", 0.0 if kip == "gece" else 1.0)
 			var si: Array = SALON_EK.get(kip, SALON_EK["gunduz"])
 			for i in 4:
 				m.set_shader_parameter(["salon_gunes_renk", "salon_kapi_renk", "salon_mum_renk", "salon_havuz_ayar"][i], si[i])
