@@ -1255,7 +1255,7 @@ const MODEL := {
 	# G38 "ileri": ortadaki ön nokta göbeğin sivri ucudur (levhadan 12 cm önde): uç hizalanınca levha tutamağın gerisine
 	# düşüyor, yumruk ve ön kol kalkanın önünden çıkıyordu
 	"shield_osm": {"glb": "res://assets/models/g/silah/silah_kalkan_osm2.glb", "kalkan": true, "on": Vector3(1, 0, 0), "cap": 0.56, "ileri": 0.1},
-	"shield_biz": {"glb": "res://assets/models/g/silah/silah_bizans_kalkan.glb", "kalkan": true, "on": Vector3(1, 0, 0), "cap": 0.62},
+	"shield_biz": {"glb": "res://assets/models/g/silah/silah_bizans_kalkan.glb", "kalkan": true, "tutamak_orta": true, "on": Vector3(1, 0, 0), "cap": 0.62},
 }
 static var _kal: Dictionary = {}
 static var _ps: Dictionary = {}
@@ -1489,7 +1489,7 @@ static func model_tak(node: Node3D, anahtar: String) -> Node3D:
 		var s: float = float(t["cap"]) / float(k["boy"])
 		w.transform = Transform3D(bas.inverse().scaled(Vector3.ONE * s), Vector3.ZERO)
 		# Ortadaki ön yüz yordamsal kalkanın ön yüzünün önüne (yerel z +0,055; kavisli kalkanda parmak uçları tahtadan taşmasın): tutamak (TABLO) arka yüzün gerisinde
-		w.position = -(w.transform.basis * (k["on_nokta"] as Vector3)) + Vector3(0, 0, 0.055 + float(t.get("ileri", 0.0)))
+		w.position = -(w.transform.basis * (k["on_nokta"] as Vector3)) + Vector3(0, -float(node.get_meta("tutamak_alt", 0.0)) if t.get("tutamak_orta", false) else 0.0, 0.055 + float(t.get("ileri", 0.0)))
 	else:
 		var e: Vector3 = k["eksen"]
 		var yan: Vector3 = k["yan"]

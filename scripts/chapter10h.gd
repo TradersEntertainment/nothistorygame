@@ -112,6 +112,10 @@ func _wait(sec: float) -> void:
 # ================================================================ sahne
 
 func _build() -> void:
+	if BizansIc.salon_var():      # KARAR 12: gece kabulünde salon nöbetçisiz değil; sütunların önünde, yol açık
+		for k in 4:
+			Garrison.man(self, city.ic_global(HALL) + Vector3([4.35, 9.9][k / 2], 0, [-3.75, 3.75][k % 2]), (0.0 if k % 2 == 0 else PI) + 0.08 * sin(k * 2.3), 260 + k,
+				["spear_shield", "spear"][(k + k / 2) % 2], "", ["biz_muhafiz2", "biz_muhafiz", "biz_mizrakci", "biz_muhafiz2"][k])
 	# Heyet: Lütfi, elçi, beyaz bayrak
 	lutfi = Person.new({"face": "lutfi", "coat": Color("3a6b3a"), "pants": Color("2a3a2a"), "hat": "turban", "mustache": true, "beard": true,
 		"hair": Color("3a2a1e"), "robe": Color("3a6b3a")})

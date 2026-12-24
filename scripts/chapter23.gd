@@ -119,11 +119,14 @@ func _build() -> void:
 	# saray erkânı; mangala masasının önü boş
 	var k := 0
 	# KARAR 12 salonunda sıra, sütunların önünde ve göz ortalarında (x -0,5 · 3,1 · 6,7 sütun): sütunun ardında yarım kalıyordu
-	var sira: Array = [[[0.55, 2.05, 3.95, 5.55, 7.55], -3.75, 0.0], [[3.95, 5.55, 7.55, 9.05], 3.75, PI]] if BizansIc.salon_var() \
+	var salon: bool = BizansIc.salon_var()
+	var sira: Array = [[[0.55, 2.05, 3.95, 5.55, 7.55], -3.75, 0.0], [[3.95, 5.55, 7.55, 9.05], 3.75, PI]] if salon \
 		else [[[0.4, 2.2, 4.0, 5.8, 7.6], -4.9, 0.0], [[2.4, 4.2, 6.0, 7.8], 5.3, PI]]
 	for sr: Array in sira:
 		for x: float in sr[0]:
-			Garrison.man(self, c + Vector3(x, 0, sr[1]), float(sr[2]) + 0.09 * sin(k * 2.3), 230 + k, "spear_shield", "", ["biz_muhafiz2", "biz_muhafiz"][k % 2])
+			var m: String = (["biz_muhafiz2", "biz_mizrakci", "biz_muhafiz", "biz_muhafiz2", "biz_mizrakci", "biz_muhafiz", "biz_mizrakci", "biz_muhafiz2", "biz_muhafiz"][k % 9]
+				if salon else ["biz_muhafiz2", "biz_muhafiz"][k % 2])
+			Garrison.man(self, c + Vector3(x, 0, sr[1]), float(sr[2]) + 0.09 * sin(k * 2.3), 230 + k, "spear" if m == "biz_mizrakci" else "spear_shield", "", m)
 			k += 1
 	for i in 5:
 		var cx := Person.new({"coat": [Color("5a3a6a"), Color("2a4a6a"), Color("6a2a2a"), Color("4a5a3a"), Color("6a5a3a")][i],

@@ -7,6 +7,7 @@ extends Node3D
 var MODEL := ["biz_mizrakci2", "biz_muhafiz2", "biz_okcu2", "osm_okcu"]
 var out := ""
 var grup := "a"
+const KALKANLI := ["biz_muhafiz2", "biz_muhafiz", "biz_mizrakci", "biz_mizrakci2"]
 var cam: Camera3D
 
 
@@ -38,7 +39,9 @@ func _ready() -> void:
 	for m: String in MODEL:
 		var arm: String = ["spear", "spear_shield", "bow", "bow"][k]
 		var x := -2.7 + k * 1.8
-		if grup == "d":
+		if grup == "e":      # kalkan tutan sol el, dört model
+			Garrison.man(self, Vector3(x, 0, 0), 0.0, 20 + k, "spear_shield", "", KALKANLI[k]).name = m
+		elif grup == "d":
 			var kisi := Person.new({"coat": Color("7a5a3a"), "hat": "none", "mustache": true})
 			kisi.set_meta("gderi_model", m)
 			kisi.name = m
@@ -101,6 +104,13 @@ func _cek() -> void:
 			var x := -2.7 + k * 1.8
 			_bak(Vector3(x + 0.5, 1.45, 2.3), Vector3(x, 1.25, 0), 34.0)
 			await _kaydet("%s_yakin%d" % [grup, k])
+	elif grup == "e":
+		for k in 4:
+			var x := -2.7 + k * 1.8 - 0.35
+			_bak(Vector3(x + 0.55, 1.25, -1.0), Vector3(x, 0.92, 0.05), 30.0)
+			await _kaydet("e_ic%d" % k)
+			_bak(Vector3(x - 0.1, 1.15, -1.1), Vector3(x, 0.88, 0.05), 30.0)
+			await _kaydet("e_ust%d" % k)
 	elif grup == "b":
 		for i in 5:
 			for j in 24:

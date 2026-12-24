@@ -2269,6 +2269,8 @@ func _build_palace() -> void:
 		g.position = c + (Vector3(-1.9, 0, -2.1 + k * 4.2) if BizansIc.salon_var() else Vector3(-1.0, 0, -2.2 + k * 4.4))
 		g.rotation.y = PI / 2.0
 		_k.add_child(g)
+		if BizansIc.salon_var():
+			g.equip("spear")      # tahtın iki yanında boş elle duruyorlardı
 	var l := OmniLight3D.new()
 	l.position = c + Vector3(0, 4.0, 0)
 	l.light_color = Color("ffd8a0")

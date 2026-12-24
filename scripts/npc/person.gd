@@ -1899,6 +1899,7 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			_elbow_l.add_child(sh)
 			sh.position = Vector3(-0.08, -0.18, 0.12)
 			sh.rotation_degrees = Vector3(0, -10, 0)
+			sh.set_meta("tutamak_alt", 0.12)      # modelin kayışı ortasında, el 10-12 cm aşağıda boşluğu sıkıyordu: kalkan ele iner (Kavrama.model_tak)
 			Blades.shield(sh, shield_color, Color("9aa0a8")).scale = Vector3.ONE * 0.8
 			if rig:      # Rig her karede önkolun dış yüzüne oturtur (siper pozunda el kalkanın önüne geçmesin)
 				rig.arm_shield = sh
