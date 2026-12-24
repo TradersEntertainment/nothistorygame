@@ -1,0 +1,176 @@
+class_name OtagDisi
+extends Node3D
+## Otağın kapısından görünen ordugâh (OtagHall, giriş +Z): düz, parlayan levhanın yerine oyunun kendi çadırları, tuğları,
+## toprağı ve ufku. Işığı yalnız kendi katmanını (KATMAN) aydınlatır; otağın içi aynı kalır.
+## GDERI_OTAGDISI0=1: eski levha.
+const KATMAN := 1 << 15
+const ACI := Vector3(-42, 150, 0)      # güneş (gündüz ordugâhıyla aynı)
+const YUKSEKLIK := 42.0 * PI / 180.0
+const GUNES := 1.15
+const DOLGU := 0.3
+const Z0 := 9.15               # eşik: iç zeminin bittiği yer
+## [x, z, yarıçap, renk, bant]: yolun iki yanında sıralar; öndekiler kapı açıklığını kapatmaz
+const CADIR := [
+	[-6.2, 21.0, 1.9, 0, 0], [6.6, 23.0, 1.9, 1, 1], [-7.6, 29.5, 2.0, 2, 2], [6.0, 32.0, 1.8, 0, 3],
+	[-5.4, 38.5, 1.8, 1, 0], [8.8, 40.5, 2.1, 2, 1], [-11.5, 36.0, 2.1, 0, 1], [13.0, 31.0, 2.0, 1, 2],
+	[-4.6, 49.0, 1.8, 2, 3], [4.8, 50.5, 1.9, 0, 0], [-14.0, 24.0, 2.0, 1, 3], [14.5, 21.0, 1.9, 2, 0],
+	[-12.5, 50.0, 2.1, 0, 2], [12.0, 53.0, 2.0, 1, 3], [0.8, 61.0, 2.1, 1, 1], [-8.0, 60.0, 1.9, 2, 0], [9.5, 63.0, 1.9, 0, 2],
+	[-19.0, 41.0, 2.8, 1, 0], [18.5, 44.0, 2.8, 0, 1]]
+const RENK := [Color("d8cbb0"), Color("c8b894"), Color("e0d4b8")]
+const BANT := [Color("8a2b22"), Color("2f5fa8"), Color("3a6b3a"), Color("c98a3a")]
+
+
+static func acik() -> bool:
+	return GModel.acik() and not OS.has_environment("GDERI_OTAGDISI0")
+
+
+func _ready() -> void:
+	name = "OtagDisi"
+	# Toprak eşikten başlar, içeriden taşan döşemenin üstünü örter
+	var yer := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(230.0, 130.0)
+	yer.mesh = pm
+	yer.position = Vector3(0, 0.008, Z0 + 65.0)
+	yer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(yer)
+	load("res://scripts/level/zemin.gd").kutu_zemin(yer, Color("6e5638"), "kusatma")
+	var golge: Array = [[Vector2(0, -0.4), 9.2, 9.0, 5.4]]      # otağın kendisi: eşiğin önü gölgede
+	for c: Array in CADIR:
+		var t := Night.tent(self, Vector3(c[0], 0.0, c[1]), c[2], RENK[c[3]], BANT[c[4]])
+		t.rotation.y = atan2(-float(c[0]), 14.0 - float(c[1])) + (float(c[1]) * 1.7 - floorf(float(c[1]) * 1.7) - 0.5) * 0.5
+		golge.append([Vector2(c[0], c[1]), float(c[2]) * 0.98, 0.12, 3.1 * float(c[2]) / 1.85 / tan(YUKSEKLIK)])
+	# Kapının iki yanında sancak ve tuğ: içeriden bakınca açıklığın kenarlarında
+	for s: float in [-1.0, 1.0]:
+		GModel.koy(self, "sancak2", Vector3(s * 2.9, 0.0, 17.5), 90.0 * s, {"uyum": "boy", "boy": 3.6, "kat": "kumas"})
+		GModel.koy(self, "tug2", Vector3(s * 3.4, 0.0, 20.5), 0.0, {"uyum": "boy", "boy": 2.8})
+		golge.append([Vector2(s * 2.9, 17.5), 0.07, 0.3, 3.3 / tan(YUKSEKLIK)])
+		golge.append([Vector2(s * 3.4, 20.5), 0.05, 0.16, 2.6 / tan(YUKSEKLIK)])
+	for o: Array in [["saman_yigini2", Vector3(-9.6, 0, 26.0), 40.0, 1.1], ["ordugah_odun_yigini", Vector3(4.4, 0, 26.5), 65.0, 1.0],
+			["saman_yigini2", Vector3(9.4, 0, 28.0), 200.0, 1.0], ["ordugah_odun_yigini", Vector3(-4.6, 0, 33.5), 20.0, 0.9]]:
+		var od: bool = o[0] == "ordugah_odun_yigini"
+		if GModel.koy(self, o[0], o[1], o[2], GModel.gercek_hedef(o[0], {"kat": "ahsap" if od else "bitki", "carpan": o[3],
+				"ton": Color(0.72, 0.74, 0.72) if od else Color.WHITE})) != null:
+			golge.append([Vector2(o[1].x, o[1].z), 0.85, 0.5, 0.9 / tan(YUKSEKLIK)])
+	# Ufuk: alçak sırtlar ve ağaçlar
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1453
+	for i in 15:
+		var a := lerpf(-1.35, 1.35, i / 14.0) + rng.randf_range(-0.04, 0.04)
+		var r := rng.randf_range(94.0, 118.0)
+		Props.ball(self, 30.0, Vector3(sin(a) * r, -1.0, cos(a) * r), Color("77805c").lerp(Color("8f9a8c"), rng.randf()),
+			Vector3(1.4, rng.randf_range(0.16, 0.3), 0.7), 28)
+	_agaclar(rng)
+	_golgeler(golge)
+	_isik(ACI, Color("ffe9c7"), GUNES)
+	_isik(Vector3(-60, -20, 0), Color("bcd4ee"), DOLGU)
+	_gok()
+	for n in find_children("*", "VisualInstance3D", true, false):
+		if n is GeometryInstance3D:
+			(n as GeometryInstance3D).layers = KATMAN
+
+
+## Ordugâhın arkasında seyrek ağaç kümeleri (kapının gördüğü yelpazede, yakın katman: siluetleri göğe düşer)
+func _agaclar(rng: RandomNumberGenerator) -> void:
+	var kit: GDScript = load("res://scripts/level/bitki_kit.gd")
+	for t: Array in [["cinar", 9.0, 9], ["mese", 7.5, 12], ["servi", 9.5, 9]]:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = kit.agac_boy(t[0], 0, t[1])
+		mm.instance_count = t[2]
+		for i: int in t[2]:
+			var a := rng.randf_range(-0.85, 0.85)
+			var r := rng.randf_range(62.0, 84.0)
+			var o := rng.randf_range(0.7, 1.15)
+			mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(o, o, o)), Vector3(sin(a) * r, 0.0, 6.0 + cos(a) * r)))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+
+
+## Güneş ve göğün dolgusu. Bu çizim kipinde yön ışığı katman ayırmaz, içeriyi de aydınlatırdı: uzaktan, sönümsüz spot
+## (ışınları paralele yakın) yalnız KATMAN'ı aydınlatır. Gölge haritası bu uzaklıkta bantlaşır; gölgeler _golgeler'de.
+func _isik(aci: Vector3, renk: Color, guc: float) -> void:
+	var l := SpotLight3D.new()
+	l.rotation_degrees = aci
+	l.position = Vector3(0, 0, 34.0) + Basis.from_euler(aci * PI / 180.0) * Vector3(0, 0, 130.0)
+	l.spot_range = 420.0
+	l.spot_angle = 40.0
+	l.spot_attenuation = 0.0
+	l.spot_angle_attenuation = 0.2
+	l.light_color = renk
+	l.light_energy = guc
+	l.light_specular = 0.0
+	l.light_cull_mask = KATMAN
+	add_child(l)
+
+
+## Yere düşen yumuşak gölgeler, tek ağ: her biri güneş yönünde uzanan damla biçimi.
+## g: [dip (x, z), dipteki yarıçap, uçtaki yarıçap, uzunluk (cismin boyu / tan güneş yüksekliği)]
+func _golgeler(liste: Array) -> void:
+	var f := Basis.from_euler(ACI * PI / 180.0) * Vector3(0, 0, -1.0)
+	var yon := Vector2(f.x, f.z).normalized()
+	var dik := Vector2(-yon.y, yon.x)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for g: Array in liste:
+		var r := maxf(g[1], g[2]) + 0.5
+		var q := [Vector2(-r, -r), Vector2(r, -r), Vector2(r, g[3] + r), Vector2(-r, g[3] + r)]
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			var u: Vector2 = q[i]
+			var w: Vector2 = (g[0] as Vector2) + dik * u.x + yon * u.y
+			st.set_uv(u)
+			st.set_uv2(Vector2(g[1], g[2]))
+			st.set_color(Color(clampf(g[3] / 16.0, 0.0, 1.0), 0, 0))
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(w.x, 0.025, w.y))
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+varying float boy;
+varying float iz;
+void vertex() { boy = COLOR.r * 16.0; iz = VERTEX.z; }
+void fragment() {
+	if (iz < ESIK) discard;      // otağın kendi gölgesi içerideki döşemeye binmesin
+	vec2 p = vec2(abs(UV.x), UV.y);
+	float r1 = UV2.x, r2 = UV2.y, h = max(boy, 0.001);
+	float b = clamp((r1 - r2) / h, -0.999, 0.999), a = sqrt(1.0 - b * b);
+	float k = dot(p, vec2(-b, a));
+	float d = k < 0.0 ? length(p) - r1 : (k > a * h ? length(p - vec2(0.0, h)) - r2 : dot(p, vec2(a, b)) - r1);
+	float yum = mix(0.05, 0.4, clamp(UV.y / 6.0, 0.0, 1.0));
+	ALBEDO = vec3(0.045, 0.035, 0.03);
+	ALPHA = 0.55 * (1.0 - smoothstep(-yum, yum, d));
+}""".replace("ESIK", "%.3f" % (Z0 - 0.08))
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+## Gök: ortam ayarına (Environment) dokunmadan, yalnız içinden görünen kubbe; otağın ortam ışığı ve yansıması değişmez.
+func _gok() -> void:
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, cull_front, shadows_disabled, fog_disabled;
+varying vec3 yon;
+void vertex() { yon = VERTEX; }
+void fragment() {
+	float h = clamp(normalize(yon).y, 0.0, 1.0);
+	ALBEDO = mix(vec3(0.60, 0.72, 0.80), vec3(0.10, 0.27, 0.56), pow(h, 0.55));
+}"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	var sm := SphereMesh.new()
+	sm.radius = 150.0
+	sm.height = 300.0
+	sm.radial_segments = 32
+	sm.rings = 16
+	var mi := MeshInstance3D.new()
+	mi.mesh = sm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)

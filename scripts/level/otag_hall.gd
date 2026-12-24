@@ -66,6 +66,16 @@ func _build_env() -> void:
 	add_child(sun)
 
 
+## Girişten görünen dışarısı: ordugâh (OtagDisi); kapalıysa eski parlak levha
+func _disarisi() -> void:
+	if OtagDisi.acik():
+		add_child(OtagDisi.new())
+		if dokulu():      # perdelerin üstünde kumaş saçak: tavanla perde arasından gök sızmasın
+			MekanDoku.halka(self, RADIUS - 0.03, 4.42, 5.06, 6, "otag_tavan", Color(0.7, 0.55, 0.55), -0.205, 0.205)
+	else:
+		Props.box(self, Vector3(3.0, 4.6, 0.05), Vector3(0, 2.3, RADIUS + 1.5), Color("f4e8c8"), Vector3.ZERO, 1.2)
+
+
 func _inside_mat(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
@@ -154,7 +164,7 @@ func _build_tent() -> void:
 	for s in [-1, 1]:
 		Props.box(self, Vector3(0.6, 4.6, 0.12), Vector3(s * 1.6, 2.3, RADIUS - 0.1), Color("6a1418"))
 	# Dışarısı (girişten görünen gün ışığı)
-	Props.box(self, Vector3(3.0, 4.6, 0.05), Vector3(0, 2.3, RADIUS + 1.5), Color("f4e8c8"), Vector3.ZERO, 1.2)
+	_disarisi()
 	# Asılı fenerler
 	for k in 6:
 		var a := TAU * k / 6.0 + 0.3
@@ -195,7 +205,7 @@ func _tent_dokulu() -> void:
 		var pb := Props.box(self, Vector3(0.6, 4.6, 0.12), Vector3(s * 1.6, 2.3, RADIUS - 0.1), Color("6a1418"))
 		MekanDoku.giydir(pb, "otag_tavan", Color(0.7, 0.55, 0.55))
 	# Dışarısı (girişten görünen gün ışığı)
-	Props.box(self, Vector3(3.0, 4.6, 0.05), Vector3(0, 2.3, RADIUS + 1.5), Color("f4e8c8"), Vector3.ZERO, 1.2)
+	_disarisi()
 	# Asılı fenerler: zincir (r 0,02) koninin yüzeyinden fenerin askısına; fenerin alt ucu 2,5 m (DÜZELTME 19)
 	for k in 6:
 		var a := TAU * k / 6.0 + 0.3
