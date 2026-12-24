@@ -9524,8 +9524,13 @@ var _fxd_onde_rng: RandomNumberGenerator = null
 
 const ONDE_IM := ["armed", "shoulder_load", "grip_lean", "yigilma"]
 ## ASCI 44 DOĞAL DURUŞ, EL DURUŞLARI: [sol, sağ]; "on" önde kavuşuk, "bel" kalçada, "kusak" karnın önünde, "" salık
-const EL_TUR := [["on", "on"], ["", "bel"], ["bel", ""], ["", "kusak"], ["kusak", ""], ["bel", "bel"]]
-const EL_PAY := [0.3, 0.2, 0.17, 0.15, 0.1, 0.08]
+## "gog" kollar göğüste kavuşuk, "koyun" el yeleğin içinde
+const EL_TUR := [["on", "on"], ["", "bel"], ["bel", ""], ["", "kusak"], ["kusak", ""], ["bel", "bel"], ["gog", "gog"], ["koyun", ""]]      # "l" kişinin anatomik sağı (AYNA kapalıyken)
+const EL_PAY := [0.25, 0.18, 0.15, 0.13, 0.1, 0.07, 0.12]
+## Eski bebeğin bu etkinlikleri yeni kişilerde bozuktu: "arms_folded" elleri yüzün önünde havada tutuyor, "hands_behind" kolları
+## sırtın içine sokup önden kolsuz gösteriyordu. İkisi de buradaki el duruşlarına bağlanır
+const EL_AKT := {"arms_folded": 6, "hands_behind": 0, "hand_in_coat": 7, "goge_bak": 5}
+const GOG_YUK := 0.31
 const EL_YOK := ["robot"]
 const BEL_ACI := 0.66          # rad
 const BEL_YUK := 0.13          # m, kalça ekleminin üstünde
@@ -9569,7 +9574,8 @@ func _fxd_onde(katman1: bool) -> void:
 	if kare != _fxd_onde_k:
 		var dt := clampf(float(kare - _fxd_onde_k) * get_process_delta_time(), 0.0, 0.25) if _fxd_onde_k >= 0 else 0.0
 		_fxd_onde_k = kare
-		var ok: bool = rig.activity == "" and not rig.tuck_l and not rig._held_read and not rig._holding[0] \
+		var akt: int = EL_AKT.get(rig.activity, -1) if _dogal44 else -1
+		var ok: bool = (rig.activity == "" or akt >= 0) and not rig.tuck_l and not rig._held_read and not rig._holding[0] \
 			and not rig._holding[1] and rig.lock - rig.emote_govde <= 0 and rig.emote_hazir <= 0 and _anim != "walk" \
 			and _anim != "run" and rig.speed <= YURU_ESIK and not (katman1 and _anim in KOL_SERBEST) \
 			and not (not katman1 and rig._fid_left > 0.0)
@@ -9578,6 +9584,14 @@ func _fxd_onde(katman1: bool) -> void:
 			ok = ok and rig.shield_up == 0 and not rig.beam_arm and rig._held == null
 			for m in ONDE_IM:
 				ok = ok and not kisi.has_meta(m)
+			# Eli halatta, merdivende, eşyada olan (etkinliği boş olsa da) kişinin kolları kendi tutuşunda kalır
+			if ok and _halat_var():
+				ok = false
+			if ok and not katman1:
+				for z: Dictionary in _zincir:
+					if z["tur"] == "kol" and (z.get("ik_bu", false) or z.get("tutun", false)):
+						ok = false
+						break
 			var konus: bool = kisi.get("talking") == true or kisi.get("chatting") == true
 			_fxd_onde_sus = 0.0 if konus else _fxd_onde_sus + dt
 			_fxd_onde_t += dt
@@ -9586,11 +9600,22 @@ func _fxd_onde(katman1: bool) -> void:
 				_fxd_onde_rng.seed = hash(str(kisi.name) + ad)
 				_fxd_onde_durum = 1 if _fxd_onde_rng.randf() < (0.78 if _dogal44 else 0.5) else 0
 				_el_tur_sec()
+				if akt >= 0:
+					_fxd_onde_durum = 1
+					_el_tur = akt
 				if _dogal44 and _fxd_onde_durum == 1:
 					_fxd_ow = 1.0 if ok and not konus else 0.0      # sahne açılırken zaten öyle duruyor
 				var ilk := ONDE_SURE if _fxd_onde_durum == 1 else ONDE_BOS
 				_fxd_onde_kalan = _fxd_onde_rng.randf_range(ilk.x * 0.5, ilk.y)
-			if ok and not konus:
+			if akt >= 0:
+				_fxd_onde_durum = 1
+				_fxd_onde_kalan = maxf(_fxd_onde_kalan, 2.0)
+				if _el_tur != akt:
+					if _fxd_ow <= 0.0:
+						_el_tur = akt
+					else:
+						ok = false      # önce kollar iner, sonra yeni duruşa geçer
+			elif ok and not konus:
 				_fxd_onde_kalan -= dt
 				if _fxd_onde_kalan <= 0.0:
 					_fxd_onde_durum = 1 - _fxd_onde_durum
@@ -9626,7 +9651,7 @@ func _fxd_onde(katman1: bool) -> void:
 			continue
 		var ev: Array = EL_TUR[_el_tur]
 		var yer_: String = ev[0] if z["yan"] == "l" else ev[1]
-		if yer_ == "":
+		if yer_ == "" or (not katman1 and z.get("ik_bu", false)):
 			continue
 		var jw := 0.0 if katman1 else minf(rig.jest_agirlik(z["yan"]), 1.0) * clampf(_w2k, 0.0, 1.0)
 		var w := ow * (1.0 - jw)
@@ -9682,6 +9707,17 @@ func _fxd_onde(katman1: bool) -> void:
 				ic = (-nr - up * 0.15).normalized()
 				parmak = up.cross(nr) * (-1.0 if up.cross(nr).dot(dis) > 0.0 else 1.0) - up * 0.75
 				kutup = dis - fwd * 0.6
+			elif yer_ == "gog":
+				# Kollar göğüste kavuşuk: ön kollar göğsün önünde çapraz, el öbür kolun dirsek üstünde; sağ kol üstte
+				var sag: bool = z["yan"] == "r"
+				var gy := GOG_YUK + (0.035 if sag else -0.015)
+				c2 = hip + up * (gy / ws) + fwd * (_el_on_d(GOG_YUK) + (pay + (0.075 if sag else 0.02)) / ws) - dis * (0.115 / ws)
+				parmak = -dis + up * (0.18 if sag else 0.05) - fwd * 0.25
+				kutup = dis * 0.9 - up * 0.8 + fwd * 0.25
+			elif yer_ == "koyun":
+				c2 = hip + up * (GOG_YUK / ws) + fwd * (_el_on_d(GOG_YUK) + pay * 0.6 / ws) - dis * (0.01 / ws)
+				parmak = -dis
+				kutup = dis - up * 0.5
 			else:
 				# El kuşakta: avuç karnın önünde, başparmak kuşağa takılı gibi; öbür kol salık
 				c2 = hip + up * (KUSAK_YUK / ws) + fwd * (_el_on_d(KUSAK_YUK) + pay / ws) + dis * (0.075 / ws)

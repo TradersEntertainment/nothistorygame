@@ -50,6 +50,7 @@ var slips := 0
 var calls_ok := 0
 var runaway_stopped := 0
 var crowd_saved := 0
+var _isci_n := -1
 var jam := false
 var cracked_passed := false
 var sparks := 0
@@ -114,7 +115,9 @@ func _gy(p: Vector3) -> Vector3:
 
 func _worker(coat: Color, hat := "bork") -> Person:
 	var w := Person.new({"coat": coat, "pants": Color("e8e0d0"), "hat": hat, "mustache": true, "skin": Color("c89070")})
-	w.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
+	# Karda çalışan herkes aynı ince gömlekli adamdı: paltolu usta, kalfa ve ocakta terleyen işçi karışık
+	_isci_n += 1
+	w.set_meta("gderi_tip", ["osm_deveci", "osm_esnaf", "osm_isci"][_isci_n % 3])
 	w.set_meta("no_talk", true)
 	add_child(w)
 	return w
@@ -170,7 +173,9 @@ func _build_people() -> void:
 		if pz.begins_with("sohbet"):
 			dn += 0.8 if pz == "sohbet_el" else -0.8
 		items.append([Transform3D(Basis(Vector3.UP, dn), p),
-			{"side": "C", "coat": coats[i % coats.size()], "hat": ["turban", "bork", "scarf"][i % 3], "pose": pz}])
+			# Karda ince gömlekle duran iki tip vardı: paltolu esnaf, hoca, kervancı, kadın, kalpaklı
+			{"side": "C", "coat": coats[i % coats.size()], "hat": ["turban", "bork", "scarf"][i % 3], "pose": pz,
+				"tip": ["osm_esnaf", "osm_kadin", "osm_deveci", "osm_ulema", "osm_kalpak", "osm_esnaf", "osm_deveci"][i % 7]}])
 	# yayma P4: kalabalık blok hâlinde kımıltısızdı; aralıklı jest, baş çevirme
 	Crowd.idle_vary(Crowd.place(self, items, true, true))    # içlerinden geçilmesin
 

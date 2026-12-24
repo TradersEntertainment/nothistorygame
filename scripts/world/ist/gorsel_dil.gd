@@ -612,6 +612,7 @@ static func _desen(bm: BaseMaterial3D) -> String:
 			var t = Props._pattern_tex(d) if d in Props.PAINTED else Props._noise(d)
 			if t != null:
 				_desen_ad[(t as Texture2D).get_rid()] = d
+		_desen_ad[Props.agac_doku().get_rid()] = "wood"
 	return String(_desen_ad.get(bm.albedo_texture.get_rid(), "doku"))
 
 

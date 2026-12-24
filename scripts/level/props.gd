@@ -89,6 +89,73 @@ static func mat(color: Color, emission := 0.0, transparent := false, pattern := 
 	return m
 
 
+## AHŞAP DAMARI (ASCI 44): oyunun kirişi, direği, kalası düz boya kutuydu. Ahşap renkli, uzun parçalar parçanın uzun kenarı
+## boyunca giden damarla boyanır: yöndeş gürültü o eksende uzatılır (yerel üç düzlem), her yüzde damar doğru yöne gider.
+## AGAC0=1: eski düz renk. Kişi kurulumunda (share_meshes) uygulanmaz.
+static var _agac_acik := not OS.has_environment("AGAC0")
+static var _agac_tex: ImageTexture = null
+const AGAC_OLCEK := [Vector3(0.32, 2.6, 2.6), Vector3(2.6, 0.32, 2.6), Vector3(2.6, 2.6, 0.32)]
+
+
+static func agac_doku() -> ImageTexture:
+	if _agac_tex:
+		return _agac_tex
+	var nz := FastNoiseLite.new()
+	nz.seed = 144
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nz.frequency = 0.024
+	nz.fractal_octaves = 4
+	nz.fractal_gain = 0.55
+	var a := nz.get_seamless_image(256, 256)
+	nz.seed = 145
+	nz.frequency = 0.016
+	nz.fractal_octaves = 2
+	var b := nz.get_seamless_image(256, 256)
+	a.convert(Image.FORMAT_L8)
+	b.convert(Image.FORMAT_L8)
+	var da := a.get_data()
+	var db := b.get_data()
+	for i in da.size():
+		var v := 214.0 + (float(da[i]) - 128.0) * 0.42
+		var c := absf(float(db[i]) - 128.0)       # ikinci gürültünün eş yükselti çizgisi: ince çatlak ve yıl halkası
+		if c < 7.0:
+			v -= (7.0 - c) * 9.0
+		da[i] = clampi(int(v), 90, 255)
+	a = Image.create_from_data(256, 256, false, Image.FORMAT_L8, da)
+	a.generate_mipmaps()
+	_agac_tex = ImageTexture.create_from_image(a)
+	return _agac_tex
+
+
+## Bu ölçü ve renk ahşap bir parça mı: uzun ekseni (0, 1, 2), değilse -1. Kutu: geniş zemin, toprak; silindir: çanak, küp değil
+static func _agac_eksen(size: Vector3, c: Color, silindir: bool) -> int:
+	if not _agac_acik or share_meshes or c.a < 1.0 or c.s < 0.26 or c.s > 0.7 or c.v < 0.16 or c.v > 0.7:
+		return -1
+	var h := c.h * 360.0
+	if h < 13.0 or h > 43.0:
+		return -1
+	var u := size.max_axis_index()
+	var orta := size[size.min_axis_index()] if silindir else size.x + size.y + size.z - size[u] - size[size.min_axis_index()]
+	if size[u] < 0.3 or (silindir and (u != 1 or size.y < size.x * 1.5)) or (not silindir and orta > 2.4 and size[u] < orta * 4.0):
+		return -1
+	return u
+
+
+static func agac_mat(color: Color, eksen: int, outline := true) -> StandardMaterial3D:
+	var key := "agac|%s|%d|%s" % [color.to_html(), eksen, outline and outlines]
+	if _materials.has(key):
+		return _materials[key]
+	var m := mat(color, 0.0, false, "", outline).duplicate() as StandardMaterial3D
+	m.albedo_color = Color(minf(color.r * 1.17, 1.0), minf(color.g * 1.17, 1.0), minf(color.b * 1.17, 1.0))
+	m.albedo_texture = agac_doku()
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.uv1_triplanar = true
+	m.uv1_scale = AGAC_OLCEK[eksen]
+	m.set_meta("agac", eksen)
+	_materials[key] = m
+	return m
+
+
 static func _outline_mat() -> StandardMaterial3D:
 	if _outline == null:
 		_outline = StandardMaterial3D.new()
@@ -430,7 +497,8 @@ static func _place(parent: Node3D, mesh: Mesh, pos: Vector3, color: Color, rot_d
 	mi.mesh = mesh
 	# Çok küçük parçalarda (gözlük, tuş) dış hat şekli boğar: kapatılır.
 	var small := mesh.get_aabb().size[mesh.get_aabb().size.max_axis_index()] < 0.1
-	mi.material_override = mat(color, emission, color.a < 1.0, "", not small)
+	var ax := _agac_eksen(mesh.get_aabb().size, color, mesh is CylinderMesh) if emission <= 0.0 and (mesh is BoxMesh or mesh is CylinderMesh) else -1
+	mi.material_override = agac_mat(color, ax, not small) if ax >= 0 else mat(color, emission, color.a < 1.0, "", not small)
 	# Küçük parçalar (düğme, göz, bıyık, kulp, mum) gölge atmaz: gölgeleri görünmez ama gölge haritasına her
 	# dilimde yeniden çizilirler (yüksek kalitede nesne başına 4 kez). En uzun kenarı 30 cm'den kısa olanlar.
 	if mesh.get_aabb().size[mesh.get_aabb().size.max_axis_index()] < 0.3:
@@ -632,6 +700,13 @@ static func bake_static(root: Node3D, nodes: Array) -> int:
 			mat = mi.mesh.surface_get_material(0) as StandardMaterial3D
 		if mat == null or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or mat.emission_enabled:
 			continue
+		# Ahşap damarı parçanın ekseniyle gider: birleşik ağda o eksene en yakın kök ekseni
+		if mat.has_meta("agac"):
+			var yon := (inv * mi.global_transform).basis[int(mat.get_meta("agac"))].abs()
+			var ek := yon.max_axis_index()
+			if ek != int(mat.get_meta("agac")):
+				mat = mat.duplicate() as StandardMaterial3D
+				mat.uv1_scale = AGAC_OLCEK[ek]
 		var key := "%s|%s|%s|%d|%s|%s" % [mat.albedo_texture, mat.next_pass, mat.uv1_scale, mi.cast_shadow, mat.diffuse_mode, mat.shading_mode]
 		if not groups.has(key):
 			var m2 := mat.duplicate() as StandardMaterial3D

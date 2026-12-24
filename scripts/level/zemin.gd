@@ -42,7 +42,7 @@ const YORELER := {
 		"kuruluk": 0.62, "cignenme": 0.2},
 	"kar": {"c_ot": Color("53613a"), "c_ot2": Color("455330"), "c_kuru": Color("7d7553"), "c_toprak": Color("614c3b"),
 		"c_camur": Color("372f28"), "c_cakil": Color("807c76"), "c_kum": Color("9e978a"), "c_kaya": Color("706c68"),
-		"kuruluk": 0.3, "cignenme": 0.3, "kar": 0.62},
+		"kuruluk": 0.3, "cignenme": 0.3, "kar": 0.62, "yol_camur": 1.0},
 }
 
 static var _mat: ShaderMaterial
@@ -79,7 +79,7 @@ static func yore(ad: String, sahip: Node = null, ek := {}) -> void:
 static func _yore_uygula(ad: String) -> void:
 	var m := malzeme()
 	var y: Dictionary = YORELER.get(ad, YORELER["trakya"])
-	for k: String in ["kuruluk", "cignenme", "kar"]:
+	for k: String in ["kuruluk", "cignenme", "kar", "yol_camur"]:
 		m.set_shader_parameter(k, 0.0)
 	m.set_shader_parameter("su_y", -10000.0)
 	ayarla(y)

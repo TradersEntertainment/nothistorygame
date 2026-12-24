@@ -408,4 +408,4 @@ func nobet_durusu(acik: bool) -> void:
 	if hasan and hasan.rig:
 		hasan.rig.activity = "arms_folded" if acik else ""
 	if huseyin and huseyin.rig:
-		huseyin.rig.activity = "hands_behind" if acik else ""
+		huseyin.rig.activity = "hands_behind" if acik else ""      # önde kavuşuk (GDeri.EL_AKT)

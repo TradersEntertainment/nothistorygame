@@ -27,6 +27,7 @@ uniform vec4 c_toprak : source_color = vec4(0.54, 0.43, 0.31, 1.0);  // sıcak t
 uniform vec4 c_camur : source_color = vec4(0.31, 0.25, 0.20, 1.0);   // koyu çamur
 uniform vec4 c_cakil : source_color = vec4(0.58, 0.55, 0.49, 1.0);   // gri-bej çakıl
 uniform vec4 c_kum : source_color = vec4(0.73, 0.66, 0.53, 1.0);     // kıyı kumu
+uniform float yol_camur = 0.0;       // 1: çiğnenmiş yer çakıl değil çamur (kar yöresi)
 uniform vec4 c_kaya : source_color = vec4(0.52, 0.49, 0.44, 1.0);    // yamaç kayası
 uniform float kuruluk = 0.38;       // 0 sulak çayır … 1 kurak
 uniform float cignenme = 0.0;       // genel çiğnenmişlik (ordugâh, kuşatma alanı): çıplak toprak öbekleri artar
@@ -185,6 +186,8 @@ void fragment() {
 		}
 		float yol = smoothstep(0.25, 0.6, a.r + bukme * 0.4);
 		vec3 sik = mix(c_toprak.rgb * 1.06, c_cakil.rgb, 0.22) * (0.92 + 0.16 * O.y) * mix(vec3(1.0), mix(d_topr, d_cakil, 0.5), dg);
+		// karlı yöre: karın ezildiği yerde ıslak çamur çıkar (çakıl döşeli yol değil)
+		sik = mix(sik, mix(c_toprak.rgb, c_camur.rgb, 0.3 + 0.5 * Q.x) * mix(vec3(1.0), mix(d_topr, d_camur, 0.65), dg), yol_camur);
 		c = mix(c, sik, yol);
 		ot_m *= 1.0 - yol;
 		float cam = smoothstep(0.25, 0.6, a.g + bukme * 0.3);

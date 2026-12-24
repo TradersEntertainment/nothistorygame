@@ -37,6 +37,7 @@ const SULTAN_SPOT := Vector3(-5.0, 0.0, -13.0)
 
 const C_SNOW := Color("cdd4dc")
 const C_MUD := Color("8a7e70")
+const C_CAMUR := Color("5c4735")      # çiğnenmiş avlu: ıslak toprak (gri kahve, zemin dokusunda çakıl çıkıyordu)
 const C_WOOD := Color("6a4a2c")
 const C_BRONZE := Color("9a7438")
 const C_CLAY := Color("9a6a48")
@@ -103,7 +104,7 @@ func floor_y(x: float, z: float) -> float:
 
 
 func _ready() -> void:
-	GModel.on_yukle(["urban_firin", "urban_kalip", "edirne_dokum_ocagi", "edirne_korukler", "edirne_komur_yigini", "kis_agaci_1", "kis_agaci_2", "kis_agaci_3"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
+	GModel.on_yukle(["urban_firin", "urban_kalip", "edirne_eski_cami", "edirne_edirne_evi", "edirne_dokum_ocagi", "edirne_korukler", "edirne_komur_yigini", "kis_agaci_1", "kis_agaci_2", "kis_agaci_3"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	_env()
 	_ground()
 	_pit()
@@ -183,9 +184,9 @@ func _snow_col(x: float, z: float, y: float, steep: float) -> Color:
 	c = c.lerp(Color("e4e8ee"), clampf(steep * 2.0, 0.0, 0.3))
 	# Avluda çiğnenmiş çamurlu kar
 	var trod := (1.0 - smoothstep(9.0, 16.0, Vector2(x, z * 0.8).length()))
-	c = c.lerp(C_MUD, trod * 0.55)
-	if absf(x) < PIT_HX + 0.6 and absf(z) < PIT_HZ + 0.6:
-		c = Color("6a5040")
+	c = c.lerp(C_CAMUR, trod * 0.62)
+	if absf(x) < PIT_HX + 1.3 and absf(z) < PIT_HZ + 1.3:
+		return Color("5c4735")      # çukurun kesiti toprak (dik yüzü karlı kaya dokusu alıyordu)
 	# Buz
 	if Vector2(x - POND.x, z - POND.z).length() < POND_R:
 		c = Color("b8d4e4")
@@ -200,7 +201,8 @@ func _ground() -> void:
 	# Yakın alan: 1 m ızgara, çarpışma aynı ızgaradan
 	load("res://scripts/level/zemin.gd").yore("kar", self)      # ZEMİN: yöre paleti (Şubat, kar)
 	var near := LowPoly.terrain(-60.0, 60.0, -70.0, 100.0, 120, 170, hf, cf)
-	near.material_override = LowPoly.vertex_color_material()
+	if OS.has_environment("KAR0"):
+		near.material_override = LowPoly.vertex_color_material()
 	add_child(near)
 	near.set_meta("solid_terrain", true)    # aynı ızgaradan yükseklik gövdesi var (ikinci üçgen gövde gerekmez)
 	_height_body(-60.0, 60.0, -70.0, 100.0, 1.0)
@@ -208,7 +210,8 @@ func _ground() -> void:
 	for r: Array in [[-600.0, -60.0, -400.0, 600.0, 54, 100], [60.0, 600.0, -400.0, 600.0, 54, 100],
 			[-60.0, 60.0, 100.0, 600.0, 24, 100], [-60.0, 60.0, -400.0, -70.0, 12, 33]]:
 		var far := LowPoly.terrain(r[0], r[1], r[2], r[3], r[4], r[5], hf, cf)
-		far.material_override = LowPoly.vertex_color_material()
+		if OS.has_environment("KAR0"):
+			far.material_override = LowPoly.vertex_color_material()
 		add_child(far)
 		# Çarpışma görünen yüzeyin kendisi (eskiden atış sahasında 5 m'lik ayrı yükseklik haritası vardı, görünen 10 m'lik
 		# ızgarayla yarım metreye varan fark: yürüyen havada ya da toprağın içinde)
@@ -266,6 +269,9 @@ func _pit() -> void:
 		var s := -1.0 if side % 2 == 0 else 1.0
 		var len := PIT_HX * 2.0 if along_x else PIT_HZ * 2.0
 		var n := 4 if along_x else 8
+		# Kalasların ardı tahta kaplı (arazinin dik kesitinde kaya dokusu uzuyordu)
+		var kap := Vector3(len, -PIT_Y - 0.1, 0.05) if along_x else Vector3(0.05, -PIT_Y - 0.1, len)
+		Props.box(self, kap, Vector3(0, PIT_Y * 0.5 - 0.05, s * (PIT_HZ - 0.02)) if along_x else Vector3(s * (PIT_HX - 0.02), PIT_Y * 0.5 - 0.05, 0), C_WOOD.darkened(0.42))
 		for k in 4:
 			var y := PIT_Y + 0.5 + k * 0.95
 			var pos := Vector3(0, y, s * (PIT_HZ - 0.08)) if along_x else Vector3(s * (PIT_HX - 0.08), y, 0)
@@ -284,7 +290,28 @@ func _pit() -> void:
 		Props.make_solid(Props.box(self, Vector3(rim, 0.14, PIT_HZ * 2.0), Vector3(sx * (PIT_HX + rim * 0.5), -0.05, 0), C_WOOD.darkened(0.05)))
 	# Çukur kenarında kazılmış toprak setleri
 	for sx: float in [-1.0, 1.0]:
-		Props.ball(self, 1.6, Vector3(sx * (PIT_HX + 2.6), -0.6, 0), Color("7a6656"), Vector3(1.0, 0.5, 3.2), 8)
+		_toprak_set(sx * (PIT_HX + 2.7))
+
+
+## Çukurdan çıkan toprak: karla yer yer örtülü, topaklı alçak set (yassı topun kesiti karda köşeli kahverengi lekeydi)
+func _toprak_set(x0: float) -> void:
+	var nz := FastNoiseLite.new()
+	nz.seed = 340 + int(x0)
+	nz.frequency = 0.55
+	nz.fractal_octaves = 3
+	var h := func(x: float, z: float) -> float:
+		var u := (x - x0) / 1.35
+		var v := z / 5.4
+		var k := 1.0 - (u * u + v * v) + nz.get_noise_2d(x, z) * 0.55
+		return ground_y(x, z) - 0.12 + maxf(k, 0.0) * 0.52 + (nz.get_noise_2d(x * 3.1, z * 3.1) * 0.09 if k > 0.05 else 0.0)
+	var c := func(x: float, z: float, y: float, steep: float) -> Color:
+		var t := Color("6d5644").lerp(Color("54402f"), 0.5 + 0.5 * nz.get_noise_2d(x * 2.3 + 9.0, z * 2.3))
+		var kar := clampf(0.35 + nz.get_noise_2d(x * 1.3 + 40.0, z * 1.3) * 2.2 - steep * 1.6, 0.0, 1.0)
+		return t.lerp(C_SNOW, kar)
+	var mi := LowPoly.terrain(x0 - 1.9, x0 + 1.9, -6.6, 6.6, 20, 60, h, c)
+	mi.remove_from_group("lp_terrain")
+	mi.set_meta("no_walk", true)
+	add_child(mi)
 
 
 func _frame() -> void:
@@ -315,10 +342,14 @@ func _frame() -> void:
 		w.position = wp
 		for sx: float in [-0.9, 0.9]:
 			Props.make_solid(Props.box(w, Vector3(0.2, 1.3, 0.2), Vector3(sx, 0.65, 0), C_WOOD))
+			for sk: float in [-1.0, 1.0]:      # payanda: tek ayak üstünde duran çıkrık yükü taşımazdı
+				Props.box(w, Vector3(0.12, 1.15, 0.12), Vector3(sx, 0.46, sk * 0.36), C_WOOD.darkened(0.12), Vector3(sk * 38.0, 0, 0))
 			var wm := Props.ball(w, 0.26, Vector3(sx, -0.03, 0), C_SNOW.lightened(0.08), Vector3(1.1, 0.22, 1.1), 10)
 			wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		Props.make_solid(Props.cyl(w, 0.32, 1.6, Vector3(0, 1.05, 0), C_WOOD.lightened(0.1), Vector3(0, 0, 90), 12))
-		var spool := Props.cyl(w, 0.36, 1.2, Vector3(0, 1.05, 0), Color("5a5a5e"), Vector3(0, 0, 90), 12)
+		# Sarım: tambura yan yana dolanmış demir zincir (düz gri kovaydı)
+		var spool := Props.cyl(w, 0.33, 1.2, Vector3(0, 1.05, 0), C_WOOD.darkened(0.15), Vector3(0, 0, 90), 16)
+		_sarim(spool, 0.33, 1.2)
 		spools.append(spool)
 		var hub := Node3D.new()
 		hub.position = Vector3(1.05, 1.05, 0)
@@ -342,6 +373,26 @@ func _frame() -> void:
 	# yayma P4: halka halka demir zincir (eskiden koyu düz çubuk)
 	for i in 6:
 		chains.append(Stage.chain(self, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.09, Color("3a3a40")))
+
+
+## Tamburdaki zincir sarımı: halkaların yan yana sırtları (tek çoklu ağ; tamburun yerelinde, eksen Y)
+func _sarim(parent: Node3D, r: float, boy: float) -> void:
+	var tm := TorusMesh.new()
+	tm.inner_radius = r - 0.03
+	tm.outer_radius = r + 0.035
+	tm.rings = 20
+	tm.ring_segments = 6
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = tm
+	var n := int(boy / 0.075)
+	mm.instance_count = n
+	for i in n:
+		mm.set_instance_transform(i, Transform3D(Basis(Vector3(1, 0, 0.4).normalized(), 0.06), Vector3(0, -boy * 0.5 + 0.04 + i * 0.075, 0)))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = Props.mat(Color("4c4846"))
+	parent.add_child(mi)
 
 
 ## Zincirleri namlunun kuşaklarına göre yeniden çiz (namlu her kalktığında)
@@ -639,7 +690,9 @@ func _town() -> void:
 	# Üç Şerefeli Cami (1438–47; 1452'de var, Selimiye değil): kubbe, dört minare (biri üç şerefeli). G26c: siluet ve ölçüler
 	# aynı; düz renkli kutu/küre yerine dokulu: beden ve minare gövdeleri kesme taş ("ashlar"; şerefeler mermer), kubbeler ve
 	# külahlar kurşun ("concrete": soğuk gri, levha dokusu). Uzak dekor (≥ 200 m), çarpışmasız.
-	var cami := Vector3(-60.0, 0.0, -230.0)
+	# ASCI 44: önde Eski Cami'nin (1414) modeli; Üç Şerefeli arkada, sisin içinde siluet
+	var eski := GModel.koy(self, "edirne_eski_cami", Vector3(-38.0, ground_y(-38.0, -178.0), -178.0), 20.0, GModel.gercek_hedef("edirne_eski_cami", {"kat": "tas", "gomme": 0.3}), 1)
+	var cami := Vector3(-120.0, 0.0, -330.0) if eski else Vector3(-60.0, 0.0, -230.0)
 	_dokulu_kutu(Vector3(46.0, 16.0, 40.0), cami + Vector3(0, 8.0, 0), Color("d6cdb8"), "ashlar")
 	_dokulu_kure(13.0, cami + Vector3(0, 16.0, 0), Color("7a8490"), Vector3(1.0, 0.75, 1.0), 20)
 	for k in 4:
@@ -668,7 +721,24 @@ func _town() -> void:
 			continue
 		p.y = ground_y(p.x, p.z)
 		xs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(1.6, 2.6)), p))
-	Scenery.scatter(self, Scenery.house_mesh(), xs, [], Scenery._vc_mat())
+	# Edirne evleri: karlı çatılı, cumbalı ev modeli (kırmızı çatılı oyuncak kutulardı); öndekiler kıyıda sıklaşır
+	var ev: Array = []
+	for i in 70:
+		var q := Vector3(rng.randf_range(-190.0, 190.0), 0, rng.randf_range(-186.0, -118.0))
+		if q.distance_to(Vector3(-38.0, 0, -178.0)) < 34.0 or (absf(q.x - saray.x) < 90.0 and absf(q.z - saray.z) < 26.0):
+			continue
+		var sik := true
+		for o: Transform3D in ev:
+			if Vector2(o.origin.x - q.x, o.origin.z - q.z).length() < 9.5:
+				sik = false
+				break
+		if sik:
+			q.y = ground_y(q.x, q.z)
+			ev.append(Transform3D(Basis(Vector3.UP, (rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * rng.randf_range(0.85, 1.2)), q))
+	for x: Transform3D in xs:
+		ev.append(Transform3D(x.basis.orthonormalized().scaled(Vector3.ONE * rng.randf_range(0.9, 1.25)), x.origin))
+	if GModel.coklu(self, "edirne_edirne_evi", {"uyum": "boy", "boy": 7.0, "kat": "tas", "gomme": 0.2}, ev, false, false, "tas").is_empty():
+		Scenery.scatter(self, Scenery.house_mesh(), xs, [], Scenery._vc_mat())
 	for k in 8:
 		var p := Vector3(rng.randf_range(-260.0, 260.0), 6.0, rng.randf_range(-300.0, -160.0))
 		Scenery.smoke_column(self, p)
@@ -775,12 +845,30 @@ func _snowfall() -> void:
 	pm.turbulence_noise_strength = 0.6
 	_snow.process_material = pm
 	var q := QuadMesh.new()
+	# ASCI 44: tane dokusuz kareydi, göze yakın düşeni gökte beyaz kutu gibi duruyordu: kenarı yumuşak, boyu değişen pul
 	q.size = Vector2(0.05, 0.05)
+	pm.scale_min = 0.5
+	pm.scale_max = 1.25
+	var gt := GradientTexture2D.new()
+	gt.width = 32
+	gt.height = 32
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(0.5, 0.0)
+	var gr := Gradient.new()
+	gr.set_color(0, Color(1, 1, 1, 1))
+	gr.set_color(1, Color(1, 1, 1, 0))
+	gr.add_point(0.35, Color(1, 1, 1, 0.8))
+	gt.gradient = gr
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1, 1, 1, 0.85)
+	mat.albedo_color = Color(1, 1, 1, 0.9)
+	mat.albedo_texture = gt
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # yüze değen tane erir
+	mat.distance_fade_min_distance = 0.5
+	mat.distance_fade_max_distance = 2.2
 	q.material = mat
 	_snow.draw_pass_1 = q
 	add_child(_snow)

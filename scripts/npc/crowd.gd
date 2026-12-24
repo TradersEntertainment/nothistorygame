@@ -314,7 +314,7 @@ static func _sivil_tip(spec: Dictionary) -> String:
 			return "osm_isci"
 		"bork":
 			return "osm_esnaf"
-	return ["osm_isci", "osm_esnaf"][hash((spec.get("coat", Color.WHITE) as Color).to_html()) % 2]
+	return ["osm_isci", "osm_esnaf", "osm_ulema", "osm_deveci"][absi(hash((spec.get("coat", Color.WHITE) as Color).to_html() + str(spec.get("pose", "")))) % 4]
 
 
 ## Bir öğenin ağı (yakın) ve uzak silueti.
