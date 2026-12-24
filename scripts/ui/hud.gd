@@ -2984,15 +2984,17 @@ func _mesh_between(sc: Node, p: Node, who: Node, eye: Vector3, head: Vector3) ->
 ## Birleşik ağ (direk + seren, bütün gövde): kutusu aradaki boşlukları da kapsar. Üçgenlerin kendisine bakılır: gözden
 ## başın ortasına ve dört yanına (12 cm) giden beş çizgiden ikisi kesiliyorsa gerçekten örtüyordur.
 static func _ag_orter(mi: MeshInstance3D, eye: Vector3, head: Vector3) -> bool:
-	var tm := mi.mesh.generate_triangle_mesh()
-	if tm == null:
-		return true
+	var uc := mi.mesh.get_faces()
 	var inv := mi.global_transform.affine_inverse()
 	var yan := (head - eye).cross(Vector3.UP).normalized() * 0.12
 	var n := 0
 	for o: Vector3 in [Vector3.ZERO, yan, -yan, Vector3(0, 0.12, 0), Vector3(0, -0.12, 0)]:
-		if not tm.intersect_segment(inv * eye, inv * (head + o)).is_empty():
-			n += 1
+		var a := inv * eye
+		var b := inv * (head + o)
+		for k in range(0, uc.size(), 3):
+			if Geometry3D.segment_intersects_triangle(a, b, uc[k], uc[k + 1], uc[k + 2]) != null:
+				n += 1
+				break
 	return n >= 2
 
 

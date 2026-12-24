@@ -189,6 +189,7 @@ func cyl(r: float, h: float, pos: Vector3, color: Color, rot := Vector3.ZERO, se
 			var alt := 0.12 if absf(xf.basis.y.normalized().y) > 0.95 else 0.0      # dik direğin dibi yere girer
 			_direk[hk].append([xf * Vector3(0, -h * 0.5 - alt, 0), xf * Vector3(0, h * 0.5, 0), r, 0.0, color.lightened(0.08)])
 		return
+	seg = Props.yuvarla(r * maxf(1.0, top), seg)
 	_add("cyl:%d:%.2f" % [seg, top], _xf(pos, Vector3(r, h, r), rot), color)
 
 
@@ -200,6 +201,7 @@ func ball(r: float, pos: Vector3, color: Color, scl := Vector3.ONE, seg := 8) ->
 		_add("yaprak:%d:0:%d" % [t, ce], _xf(pos, scl * r), color.lightened(0.05))
 		_add("yaprak:%d:1:%d" % [t, ce], _xf(pos, scl * r), color.darkened(0.26))
 		return
+	seg = mini(maxi(seg, 16), Props.yuvarla(r, seg))
 	_add("ball:%d" % seg, _xf(pos, scl * r), color)
 
 

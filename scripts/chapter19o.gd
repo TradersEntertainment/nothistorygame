@@ -201,6 +201,7 @@ func _build_ship() -> void:
 	]
 	ship.add_child(LowPoly.hull(ks, Color("4a3322"), Color("7a2a24"), 1.35))
 	Gemi.guverte(ship, ks, BRIG_DECK + 0.01, -6.4, 5.5, Color("a8845a"), 0.1, 19)
+	preload("res://scripts/level/mutfak.gd").kati(ship, Vector3(3.0, 0.08, 10.5), Vector3(0, BRIG_DECK - 0.03, -0.5)).remove_meta("no_climb")
 	for spec in [[Vector3(0, 0, -2.0), 8.0], [Vector3(0, 0, 2.2), 6.5]]:
 		var mp: Vector3 = spec[0]
 		var h: float = spec[1]

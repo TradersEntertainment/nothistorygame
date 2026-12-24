@@ -579,11 +579,23 @@ static func box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, rot_d
 	return _place(parent, m, pos, color, rot_deg, emission)
 
 
+## YUVARLAK (ASCI 44): ortak silindir/küre/halka 8-10 kenarlıydı; eşyalar köşeli görünüyordu. Yakından bakılan ölçüde
+## (yarıçap 2 cm – 1,3 m) varsayılan kenar sayısı yükselir; bilerek az kenarlı (≤7) biçimlere ve kulelere dokunulmaz.
+static func yuvarla(r: float, seg: int) -> int:
+	if _yuvarlak0 or seg < 8 or seg > 16 or r < 0.02 or r > 1.3:
+		return seg
+	return maxi(seg, 12 if r < 0.06 else (18 if r < 0.35 else 28))
+
+
+static var _yuvarlak0 := OS.has_environment("YUVARLAK0")
+
+
 static func cyl(parent: Node3D, radius: float, height: float, pos: Vector3, color: Color, rot_deg := Vector3.ZERO, segments := 8, top_radius := -1.0, emission := 0.0) -> MeshInstance3D:
 	if fici_mi(radius, height, color, segments, top_radius, emission):
 		var fi := _place(parent, fici_ag(radius, height, color), pos, color, rot_deg)
 		fi.material_override = fici_mat()
 		return fi
+	segments = yuvarla(maxf(radius, top_radius), segments)
 	var m := _shared("c%.4f|%.4f|%.4f|%d" % [radius, top_radius, height, segments], func():
 		var c := CylinderMesh.new()
 		c.bottom_radius = radius
@@ -822,6 +834,7 @@ static func ball(parent: Node3D, radius: float, pos: Vector3, color: Color, scal
 		yp.material_override = YAPRAK.mat(color)
 		yp.scale = scale
 		return yp
+	segments = yuvarla(radius, segments)
 	var m := _shared("s%.4f|%d" % [radius, segments], func():
 		var sm := SphereMesh.new()
 		sm.radius = radius
@@ -969,8 +982,8 @@ static func ring(parent: Node3D, inner: float, outer: float, pos: Vector3, color
 	var m := TorusMesh.new()
 	m.inner_radius = inner
 	m.outer_radius = outer
-	m.rings = 16
-	m.ring_segments = 6
+	m.rings = 16 if _yuvarlak0 else clampi(int(24.0 + outer * 48.0), 28, 72)
+	m.ring_segments = 6 if _yuvarlak0 else 12
 	return _place(parent, m, pos, color, rot_deg, emission)
 
 
