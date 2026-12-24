@@ -15,6 +15,8 @@ extends Node3D
 
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Kit := preload("res://scripts/level/karadan_kit.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
 const BEATS := 16
 ## Eski setin (LandWalls) sayıları. Yeni sette (TAŞIMA-6) ovadakiler SurSet.ova_ofs ile yeni ovaya iner (aralarındaki
 ## mesafeler aynı), kalas setin kalas geçidine (x −17,9: parateikhion yalnız geçişlerde açık, poternanın önü) taşınır;
@@ -295,6 +297,11 @@ func _build_field() -> void:
 	# Hendekte ve sur dibinde daha önceki günlerin ölüleri yok: ilk hücum. Yalnız gülle çukurları ve moloz.
 	for x in [-20.0, -14.0, 6.0, 14.0, 22.0]:
 		walls.lights.append(Night.torch(self, Vector3(x, 0, 46.0 + fmod(absf(x), 3.0)) + O))
+	# Urban'ın bataryası: topçu ateşi ve Turgut'un yanında meşale (açılış lacivert karanlıktaydı, yüzler okunmuyordu)
+	var ats := gun.position + Vector3(8.2, 0, 4.9)
+	walls.lights.append(Night.campfire(self, ats, 0.85))
+	Mutfak.ates_basi(self, ats, atan2(2.5, -5.0), 371, 3)
+	walls.lights.append(Night.torch(self, gun.position + Vector3(-1.1, 0, 10.7), 2.2))
 
 
 func _build_people() -> void:
@@ -1153,7 +1160,7 @@ func _topple(i: int) -> void:
 		Vfx.dust(self, to, 1.4)
 		Audio.sfx("land_thud", -2.0, 0.6)
 		# Kapağı açılır, toprak dökülür
-		Props.ball(self, 0.6, to + Vector3(0, -0.3, 0.6), Color("6a5236"), Vector3(1.6, 0.4, 1.2), 7))
+		Moloz.topak(self, to + Vector3(0, -0.42, 0.6), 0.85, Color("6a5236"), 7 + i))
 	walls.set_repair(maxi(0, 4 - barrels_down))
 	Fx.trauma(0.3)
 	if _next_barrel() >= 0 and not _haulers.is_empty():
@@ -1170,8 +1177,7 @@ func _topple(i: int) -> void:
 func _drop_stone() -> void:
 	var at := player.global_position
 	at.y = _out_y(at.x, at.z) + 0.03
-	_shadow = Props.cyl(self, 0.9, 0.02, at, Color(0, 0, 0, 1), Vector3.ZERO, 16)
-	_shadow.material_override = Props.mat(Color(0.05, 0.05, 0.05), 0.0, false, "", false)
+	_shadow = Kit.leke(self, at, Vector2(2.3, 2.3), Color(0.03, 0.03, 0.03, 0.85))      # yumuşak gölge (kapkara diskti)
 	_shadow.scale = Vector3(0.3, 1, 0.3)
 	hud.bark("SPK_AZAPBASI", "D37O_AB_STONE", 1.6)
 	var tw := _shadow.create_tween()
@@ -1377,7 +1383,7 @@ func _drag() -> void:
 			_drag_a = a
 			Bogaz.rope(_rope, a, join, clampf((3.4 - a.distance_to(join)) * 0.12, 0.0, 0.18))
 		if fmod(t, 0.5) < dt:
-			Props.box(self, Vector3(0.6, 0.01, 0.4), _sled.position + Vector3(0, 0.01, 0), Color("4a3a26"))      # toprakta iz
+			Kit.leke(self, _sled.position + Vector3(0, 0.015, 0), Vector2(0.95, 1.35), Color(0.24, 0.18, 0.12, 0.6))      # toprakta sürükleme izi (kutucuklardı)
 		# Ateş çömlekleri: ıslık + gölge, sonra 2 m'lik yanan birikinti (8 sn)
 		pot_t -= dt
 		if pot_t <= 0.0:
@@ -1428,10 +1434,16 @@ func _dodge_x() -> float:
 
 
 func _throw_pot(at: Vector3) -> void:
-	var pot := Props.ball(self, 0.18, Vector3(at.x, _sur_ust_y() + 1.5, _sur_dis_z()), Color("8a5a3a"), Vector3.ONE, 8)
+	# Ateş çömleği: ağzı bezle tıkalı testi, düşerken döner (düz bir küreydi)
+	var pot := Node3D.new()
+	add_child(pot)
+	pot.position = Vector3(at.x, _sur_ust_y() + 1.5, _sur_dis_z())
+	if Mutfak.esya(pot, "esya/el/esya_testi", Vector3(0, -0.2, 0), Vector3(0.32, 0.42, 0.32), 0.0) == null:
+		Props.ball(pot, 0.18, Vector3.ZERO, Color("8a5a3a"), Vector3.ONE, 8)
+	Flame.add(pot, Vector3(0, 0.2, 0), 0.16, 0.34, 0.6)
+	pot.create_tween().tween_property(pot, "rotation", Vector3(randf_range(3.0, 5.0), 0, randf_range(-1.5, 1.5)), 1.0)
 	Audio.sfx("whoosh_fly", -8.0, 0.9)
-	var mark := Props.cyl(self, 1.1, 0.02, at + Vector3(0, 0.03, 0), Color(0, 0, 0), Vector3.ZERO, 16)
-	mark.material_override = Props.mat(Color(0.08, 0.04, 0.02), 0.0, false, "", false)
+	var mark := Kit.leke(self, at + Vector3(0, 0.03, 0), Vector2(2.7, 2.7), Color(0.05, 0.03, 0.02, 0.85))
 	var tw := pot.create_tween()
 	tw.tween_property(pot, "position", at + Vector3(0, 0.2, 0), 1.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
