@@ -152,3 +152,20 @@ Bot (f2r, hepsi PASS, hata=0): 23, 10h, 10h=save, 6=byz, 26o, 36b (f047576d) · 
 ### Bütün oyunu ilgilendiren iki bulgu
 - **Konuşan silahlı kişi mızrağını savuruyordu:** jest planı kuşanılmış silahı dolu el saymıyordu. Düzeldi (`rig.gd`, `GDERI_JESTDOLU0=1` eskisi). Ayaküstü sohbet bot koşusunda kapalı olduğu için botlar bunu hiç göremez.
 - **Eteği ele bağlı modeller** (`C:\oyun\arac\ele_yapisan.py`, 164 model tarandı): biz_erkek 111 köşe, biz_erkek2 21, bizans_pecheli 15, kolomb 14, biz_erkek3 5, giustiniani2 4. Düzeltilmedi.
+
+## 24 Aralık · salonun son denetimi (ARA HÂL; tek eksik kör göz eşiği)
+- **Bütün bölümler geçti, hata 0:** 12b, 24, 43o ×2, 25, 3, 41o, 42b, 22o, 26 (2e0b6a6a) · 23, 23=osm, 10h, 10h=open, 10h=save, 6=byz, 7=byzcell, 13=city, 24, 12b, 21 (perdeyle). 43o'da eski uyarı sürüyor: açılışta 6,6 sn'lik `solidify` boşluğu, salonla ilgisi yok (tek başına koşuda da var).
+- **Kapıdan giriş çıkış:** `tests/_cevre/saray_yuru.tscn -- --bolum=23` gerçek girişle sokak → kapı → taht önü → güney ve kuzey sahın → kapı → sokak yürür. 23, 10h, 12b PASS.
+- **Üçgen bütçesi tuttu (≤1,2 M):** `salon_perde.gd`. Salonun içindeyken ve kapı kadrajda değilken duvarın ardındaki uzak dünya çizilmez (kilometrelik tek parça duman, ordugâh, ağaç ağlarını örtücüler eleyemiyordu). `GDERI_PERDE0=1` kapatır.
+
+| kare | görünen üçgen önce | sonra |
+|---|---|---|
+| sahip | 1,39 M | **0,49 M** |
+| s_kapidan | 1,64 M | **0,66 M** |
+| s_yan | 1,54 M | **0,64 M** |
+| dönüşün kapısız beş yönü | 1,37–1,71 M | **0,55–0,71 M** |
+| s_tahttan ve kapıya bakan üç yön | 2,1–2,3 M | aynı: kapıdan şehir görünüyor |
+
+  Görüntü denetimi: on iki karede duvar, pencere ve zeminde fark yok; ayrılan pikseller yalnız kıpırdayan kişilerde.
+- **Kare süresi, 23. bölüm** (yayın çalıştırıcısı, 1080p en yüksek, 40 sn, orta kare): salonsuz ağaç (h44) 54,6 ms · salon 58,7 · salon + perde 59,6 ms. Fark koşular arası oynama kadar; GPU 12,7 → 11,1 ms. Bu bölümde yük kişi betiklerinde (süreç 57–63 ms), çizimde değil.
+- **Hız ekibine:** aynı perde kapalı öteki iç mekânlarda da işler (arşiv, kançılarya, zindan, evler): dışarıyı göstermeyen her odada 0,9 M üçgen boşa çiziliyor.

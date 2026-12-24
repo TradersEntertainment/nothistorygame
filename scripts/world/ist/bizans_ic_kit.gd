@@ -273,6 +273,7 @@ static func salon(ust: Node3D, ilk: int, c: Vector3) -> void:
 			[Vector3(0.50, 8.0, 6.9), Vector3(11.0, 4.0, -4.80)], [Vector3(0.50, 8.0, 6.9), Vector3(11.0, 4.0, 4.80)],
 			[Vector3(0.50, 4.2, 2.9), Vector3(11.0, 5.9, 0.0)]]:
 		Props.occluder(kok, g[0], g[1], 0.0)
+	kok.add_child(SalonPerde.new())
 	_salon_isik.clear()
 	var gz := VisibleOnScreenNotifier3D.new()               # iç grup kurulduktan sonra taşınabilir (ic_global): yeri, salon görünmeye başlarken okunur
 	gz.name = "SalonGoz"
