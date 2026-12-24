@@ -381,7 +381,7 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 			continue
 		Props.cyl(parent, 0.07, 7.0, p + Vector3(0, 3.5, 0), Color("5a4028"), Vector3.ZERO, 5)
 		Props.box(parent, Vector3(0.03, 1.2, 1.8), p + Vector3(0, 6.2, 0.9), [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a")][i % 3])
-	# Uzak askerler ve ordugâh halkı (duran, küçük kümeler hâlinde)
+	# Uzak askerler ve ordugâh halkı: küçük kümeler hâlinde, kimse boş dikilmez (_halk_kumesi)
 	var figs: Array = []
 	for i in count:
 		var a := rng.randf() * TAU
@@ -389,12 +389,20 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		var p := center + Vector3(sin(a) * r, 0, cos(a) * r)
 		if _blocked(p, avoid):
 			continue
-		for k in rng.randi_range(1, 3):
+		var kume: Array = []
+		var n := rng.randi_range(1, 3)
+		for k in n:
 			var q := p + Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2))
 			q.y = height.call(q.x, q.z)
 			var c: Color = [Color("b3262d"), Color("2f5fa8"), Color("7a5a3a"), Color("3a6b3a"), Color("c98a3a"), Color("8a6a4a")][rng.randi() % 6]
-			figs.append([_t(q, Vector3(0, rng.randf() * TAU, 0)), {"side": "O", "coat": c, "hat": "bork", "arm": ""} if k == 0 else {"side": "C", "coat": c, "hat": "turban"}])
-	Crowd.place(parent, figs, true, solid)
+			kume.append([_t(q, Vector3(0, rng.randf() * TAU, 0)), {"side": "O", "coat": c, "hat": "bork", "arm": ""} if k == 0 else {"side": "C", "coat": c, "hat": "turban"}])
+		figs.append_array(kume if HALK0 else _halk_kumesi(p, n, height, seed * 7919 + i))
+	var halk := Crowd.place(parent, figs, true, solid)
+	if not HALK0:
+		# Oyuncunun gezdiği yere yakın kümeler arada bir döner, birbirine bakar (uzaktakinin dönüşü görünmez)
+		Crowd.idle_vary(halk.filter(func(m: MultiMeshInstance3D) -> bool:
+			var o: Vector3 = m.multimesh.get_instance_transform(0).origin if m.multimesh.instance_count > 0 else Vector3.INF
+			return Vector2(o.x - center.x, o.z - center.z).length() < 75.0), {"max_mm": 1, "turn": 0.35})
 	# At sıraları
 	var horses: Array = []
 	var hcols: Array = []
@@ -419,6 +427,55 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 			continue
 		p.y = height.call(p.x, p.z)
 		smoke_column(parent, p, night)
+
+
+## ASCI 44 (sahibi: "sağda solda dimdik duran asker olmamalı, doğal olmalı; etrafıyla sohbet etmeli ya da gökyüzünü
+## izlemeli"). Ordugâh halkı eskiden rastgele yöne bakan boş duruşlu kişilerdi. Şimdi her küme bir iştedir: karşılıklı sohbet,
+## birinin gösterdiği göğe bakanlar, yerde halka olup oturanlar. Kişi türü ile duruş eşlidir: hücre başına ağ türü sayısı
+## eskisi kadar (12), çizim artmaz. GDERI_HALK0=1: eskisi
+static var HALK0 := OS.has_environment("GDERI_HALK0")
+const _H_KIRMIZI := {"side": "O", "coat": Color("b3262d"), "hat": "bork", "arm": ""}
+const _H_MAVI := {"side": "O", "coat": Color("2f5fa8"), "hat": "bork", "arm": ""}
+const _H_YESIL := {"side": "O", "coat": Color("3a6b3a"), "hat": "bork", "arm": ""}
+const _H_AZAP := {"side": "O", "coat": Color("8a6a4a"), "hat": "turban", "arm": ""}
+const _H_ISCI := {"side": "C", "coat": Color("7a5a3a"), "hat": "turban", "tip": "osm_isci"}
+const _H_ESNAF := {"side": "C", "coat": Color("c98a3a"), "hat": "turban", "tip": "osm_esnaf"}
+## [düzen, [tür, duruş]…]; düzen: "yuz" ortaya dönük halka, "yan" yan yana aynı yöne
+const HALK_TEK := [["yan", [_H_KIRMIZI, "sit_ground"]], ["yan", [_H_ISCI, "goge_bak"]], ["yan", [_H_AZAP, "goge_siper"]], ["yan", [_H_AZAP, "sit_ground"]]]
+const HALK_IKI := [["yuz", [_H_KIRMIZI, "sohbet_el"], [_H_ISCI, "sohbet_dinle"]], ["yuz", [_H_ESNAF, "sohbet_iki_el"], [_H_MAVI, "sohbet_gul"]],
+	["yuz", [_H_AZAP, "sohbet_el"], [_H_KIRMIZI, "sohbet_dinle"]], ["yuz", [_H_KIRMIZI, "sit_ground"], [_H_AZAP, "sit_ground"]],
+	["yan", [_H_YESIL, "goge_isaret"], [_H_ISCI, "goge_bak"]]]
+const HALK_UC := [["yuz", [_H_KIRMIZI, "sohbet_el"], [_H_ISCI, "sohbet_dinle"], [_H_MAVI, "sohbet_gul"]],
+	["yuz", [_H_ESNAF, "sohbet_iki_el"], [_H_KIRMIZI, "sohbet_dinle"], [_H_MAVI, "sohbet_gul"]],
+	["yuz", [_H_KIRMIZI, "sit_ground"], [_H_ISCI, "sit_ground"], [_H_AZAP, "sit_ground"]],
+	["yan", [_H_YESIL, "goge_isaret"], [_H_ISCI, "goge_bak"], [_H_AZAP, "goge_siper"]]]
+
+
+static func _halk_kumesi(p: Vector3, n: int, height: Callable, tohum: int) -> Array:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum
+	var liste: Array = [HALK_TEK, HALK_IKI, HALK_UC][clampi(n, 1, 3) - 1]
+	var d: Array = liste[rn.randi() % liste.size()]
+	var don := rn.randf() * TAU
+	var out: Array = []
+	for k in n:
+		var kisi: Array = d[1 + k]
+		var otur: bool = kisi[1] == "sit_ground"
+		var q := p
+		var yaw := don
+		if d[0] == "yuz":
+			var a := don + TAU * k / n + rn.randf_range(-0.2, 0.2)
+			var r := (0.72 if otur else 0.5) + (0.12 if n == 3 else 0.0) + rn.randf_range(-0.05, 0.1)
+			q += Vector3(sin(a), 0, cos(a)) * r
+			yaw = a + PI + rn.randf_range(-0.22, 0.22)
+		else:
+			q += Vector3(cos(don), 0, -sin(don)) * (k - (n - 1) * 0.5) * 0.85 + Vector3(sin(don), 0, cos(don)) * rn.randf_range(-0.25, 0.25)
+			yaw += rn.randf_range(-0.25, 0.25)
+		q.y = height.call(q.x, q.z)
+		var sp: Dictionary = (kisi[0] as Dictionary).duplicate()
+		sp["pose"] = kisi[1]
+		out.append([_t(q, Vector3(0, yaw, 0), Vector3.ONE * rn.randf_range(0.95, 1.04)), sp])
+	return out
 
 
 static func _blocked(p: Vector3, avoid: Array) -> bool:

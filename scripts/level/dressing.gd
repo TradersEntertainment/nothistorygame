@@ -806,10 +806,10 @@ func laundry(a: Vector3, b: Vector3) -> void:
 
 ## Oturan ya da ayakta duran insan: gerçek asker modelinin donmuş kopyası (Crowd; build()'de toplu yerleşir).
 ## hat: beyaz (varsayılan) börk, başka renk sarık.
-func figure(p: Vector3, coat: Color, sitting := false, hat := Color("f0ece0"), yaw := 0.0) -> void:
+func figure(p: Vector3, coat: Color, sitting := false, hat := Color("f0ece0"), yaw := 0.0, poz := "") -> void:
 	_nodes.append(["crowd", _frame * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), p),
 		{"side": "O", "coat": coat, "hat": "bork" if hat.is_equal_approx(Color("f0ece0")) else "turban", "arm": "",
-		"pose": "sit_ground" if sitting else ""}])
+		"pose": "sit_ground" if sitting else poz}])
 
 
 ## Kazığa bağlı at: gövde, boyun, baş, bacaklar, kuyruk; yanında kazık ve yem torbası.
@@ -1032,8 +1032,18 @@ func _c_horses() -> void:
 
 func _c_guards() -> void:
 	var coats := [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a")]
-	for k in rng.randi_range(2, 3):
-		figure(Vector3(k * 0.8, 0, rng.randf_range(-0.3, 0.3)), coats[rng.randi() % coats.size()], false, Color("f0ece0"), rng.randf_range(0, 360))
+	# ASCI 44: silahlığın başındakiler rastgele yöne bakıp dikilmez, halka olup söyleşir (biri anlatır, öteki dinler, üçüncü güler)
+	var n := rng.randi_range(2, 3)
+	for k in n:
+		var z := rng.randf_range(-0.3, 0.3)
+		var coat: Color = coats[rng.randi() % coats.size()]
+		var don := rng.randf_range(0, 360)
+		if Scenery.HALK0:
+			figure(Vector3(k * 0.8, 0, z), coat, false, Color("f0ece0"), don)
+			continue
+		var a := TAU * k / n + 0.4 + z * 0.4
+		figure(Vector3(0.7, 0, 0) + Vector3(sin(a), 0, cos(a)) * (0.5 if n == 2 else 0.62), coat, false, Color("f0ece0"),
+			rad_to_deg(a) + 180.0 + (don - 180.0) * 0.06, ["sohbet_el", "sohbet_dinle", "sohbet_gul"][k])
 	spear_rack(Vector3(0, 0, -1.0))
 
 

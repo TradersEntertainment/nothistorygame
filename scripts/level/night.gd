@@ -2,6 +2,8 @@ class_name Night
 ## 1453 gecesi için ortak parçalar: gece gökyüzü, ay, yıldızlar, kamp ateşi, çadır, meşale.
 ## Bölüm 4'ün iki yolu (ordugâh ve deniz surları) ve Perde I kapanışı bunları kullanır.
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+
 
 ## Gece ortamı: lacivert gökyüzü, ay ışığı, soğuk sis. Ay ışığını döndürür.
 static func environment(parent: Node3D, fog := 0.012) -> DirectionalLight3D:
@@ -110,10 +112,24 @@ static func campfire(parent: Node3D, pos: Vector3, size := 1.0) -> OmniLight3D:
 	var f := Node3D.new()
 	f.position = pos
 	parent.add_child(f)
-	for i in 8:
+	var yeni := Mutfak.acik() and EsyaModel.var_mi("esya_tas")
+	if yeni:      # ASCI 44: köşeli küre taş ve düz silindir odun yerine kırık taş ve kabuklu kütük (iki çizim)
+		var ts: Array = []
+		for i in 9:
+			var a := TAU * i / 9.0 + 0.13 * (i % 3)
+			var b := 0.24 + 0.05 * ((i * 5) % 4)
+			ts.append(Transform3D(Basis(Vector3.UP, i * 1.9) * Basis.from_scale(Vector3(b, b * 0.72, b * 1.1) * size), Vector3(cos(a) * 0.52, 0.05, sin(a) * 0.52) * size))
+		Mutfak.coklu(f, "esya_tas", ts)
+		var od: Array = []
+		for i in 4:
+			var a := TAU * i / 4.0 + 0.5
+			var u := Vector3(cos(a), 0, sin(a)) * 0.4 * size
+			od.append(Mutfak.direk(u + Vector3(0, 0.03 * size, 0), Vector3(-u.x * 0.18, 0.24 * size, -u.z * 0.18), 0.062 * size, i * 1.1))
+		Mutfak.coklu(f, "esya/el/esya_kutuk", od)
+	for i in (0 if yeni else 8):
 		var a := TAU * i / 8.0
 		Props.ball(f, 0.14 * size, Vector3(cos(a), 0.05, sin(a)) * 0.5 * size, Color("5a5a5e"), Vector3(1, 0.7, 1), 6)
-	for i in 3:
+	for i in (0 if yeni else 3):
 		Props.cyl(f, 0.06 * size, 0.8 * size, Vector3(0, 0.12, 0), Color("4a3020"), Vector3(80, i * 60, 0), 5)
 	# Alev: kameraya dönen, titreyen dil dil alev (eskiden iki turuncu koni) ve közün sıcak halesi
 	Props.cyl(f, 0.26 * size, 0.05 * size, Vector3(0, 0.07, 0), Color("7a2a0e"), Vector3.ZERO, 8, -1.0, 0.7)     # kor

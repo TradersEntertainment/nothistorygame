@@ -1841,6 +1841,25 @@ const STATIC_POSES := {
 	"stretch_pull": [-0.2, -0.5, 0.35, 0.35, 0.2, -1.5, -1.45, -0.2, -0.2, 0.1],
 	"stretch_low": [0.3, -1.4, -1.25, 2.2, 2.0, -1.2, -1.2, -0.3, -0.3, 0.15],
 }
+## ASCI 44, boşta duran kimse kalmasın (sahibi: "sağda solda dimdik duran asker olmamalı, etrafıyla sohbet etmeli ya da
+## gökyüzünü izlemeli"): ayaktaki insanın gündelik duruşları. Kalabalıkta (Crowd) donuk pişer, canlı kişide yumuşak geçer
+## ve nefesle, elle oynar. [gövde, baş, sol kol, sağ kol, (sol, sağ dirsek), (sol, sağ bacak x), (sol, sağ diz)]
+const HALK_POZ := {
+	"sohbet_el": [Vector3(0.03, 0.0, 0.025), Vector3(0.03, 0.12, 0.05), Vector3(-0.42, 0.3, -0.05), Vector3(-0.5, -0.2, 0.12),
+		Vector2(-0.95, -1.35), Vector2(-0.04, 0.07), Vector2(0.04, 0.14)],
+	"sohbet_iki_el": [Vector3(0.05, 0.0, -0.02), Vector3(0.02, -0.1, -0.05), Vector3(-0.45, 0.12, -0.12), Vector3(-0.5, -0.12, 0.12),
+		Vector2(-1.15, -1.3), Vector2(0.07, -0.05), Vector2(0.14, 0.04)],
+	"sohbet_dinle": [Vector3(0.0, 0.0, -0.03), Vector3(0.09, -0.1, 0.09), Vector3(-0.3, 0.5, 0.0), Vector3(-0.3, -0.5, 0.0),
+		Vector2(-1.15, -1.1), Vector2(0.06, -0.06), Vector2(0.16, 0.03)],
+	"sohbet_gul": [Vector3(-0.09, 0.0, 0.02), Vector3(-0.2, 0.08, 0.06), Vector3(-0.1, 0.0, -0.14), Vector3(-0.42, -0.5, 0.0),
+		Vector2(-0.25, -1.55), Vector2(-0.05, 0.05), Vector2(0.06, 0.12)],
+	"goge_bak": [Vector3(-0.1, 0.0, 0.0), Vector3(-0.55, 0.06, 0.0), Vector3(0.38, -0.5, 0.12), Vector3(0.38, 0.5, -0.12),
+		Vector2(-0.55, -0.55), Vector2(-0.05, 0.05), Vector2(0.04, 0.08)],
+	"goge_siper": [Vector3(-0.09, 0.0, 0.02), Vector3(-0.45, 0.0, 0.04), Vector3(-0.42, 0.3, -0.05), Vector3(-1.3, -0.95, 0.35),
+		Vector2(-0.95, -2.25), Vector2(-0.04, 0.06), Vector2(0.04, 0.1)],
+	"goge_isaret": [Vector3(-0.07, 0.0, -0.02), Vector3(-0.45, 0.05, 0.0), Vector3(-0.08, 0.0, -0.12), Vector3(-2.3, 0.0, 0.12),
+		Vector2(-0.3, -0.12), Vector2(-0.1, 0.1), Vector2(0.04, 0.1)],
+}
 const _STERN := ["SPK_FATIH", "SPK_URBAN", "SPK_KADRI", "SPK_AGA", "SPK_SOLDIER", "SPK_MUFIDE", "SPK_CANDARLI", "SPK_MANAGER"]
 
 
@@ -3094,6 +3113,38 @@ const BAGDAS_DIZ := 2.629
 const HOLD_WHILE_TALKING := ["hold_paper", "push", "hands_behind", "doze", "sit_astride", "ride"]
 
 
+## ASCI 44: gündelik duruş (HALK_POZ). Canlıda anlatan el söze göre oynar, dinleyenin başı arada sallanır, göğe bakan salınır;
+## kalabalıkta (Crowd._pose) son kare pişer.
+func _halk_poz(p: Array, k: float) -> void:
+	var g: Vector3 = p[0]
+	var b: Vector3 = p[1]
+	var kl: Vector3 = p[2]
+	var kr: Vector3 = p[3]
+	var d: Vector2 = p[4]
+	var sal := sin(_t * 0.7) * 0.02
+	var el := 0.0
+	if activity in ["sohbet_el", "sohbet_iki_el"]:
+		el = sin(_t * 2.3) * 0.14 + sin(_t * 3.7 + 1.0) * 0.08
+	elif activity == "sohbet_gul":
+		el = sin(_t * 9.0) * 0.03
+	var bas := sin(_t * 1.9) * 0.05 * maxf(0.0, sin(_t * 0.6)) if activity.begins_with("sohbet") else 0.0
+	body.rotation.x = lerpf(body.rotation.x, g.x + (el * 0.5 if activity == "sohbet_gul" else 0.0), k)
+	body.rotation.z = lerpf(body.rotation.z, g.z + sal, k)
+	if leg_l:
+		leg_l.rotation = leg_l.rotation.lerp(Vector3(p[5].x, 0, -0.07 - sal), k)
+	if leg_r:
+		leg_r.rotation = leg_r.rotation.lerp(Vector3(p[5].y, 0, 0.07 - sal), k)
+	_knee(knee_l, p[6].x, k)
+	_knee(knee_r, p[6].y, k)
+	arm_l.rotation = arm_l.rotation.lerp(kl + Vector3(-el * 0.8 if activity == "sohbet_iki_el" else 0.0, 0, 0), k)
+	arm_r.rotation = arm_r.rotation.lerp(kr + Vector3(el, 0, 0), k)
+	_elbow(elbow_l, d.x + (el if activity == "sohbet_iki_el" else 0.0), k)
+	_elbow(elbow_r, d.y - el * 0.8, k)
+	body.position.y = lerpf(body.position.y, sin(_t * 1.6) * 0.006, k)
+	if head:
+		head.rotation = head.rotation.lerp(b + Vector3(bas, sin(_t * 0.43) * 0.1, 0), k * 0.6)
+
+
 func _activity(delta: float, talking: bool, k: float) -> bool:
 	if activity == "ride":
 		# Eyerde: bacaklar iki yana açık ve aşağıda, dizler hafif bükük; atın adımıyla gövde hafifçe sallanır
@@ -3168,6 +3219,9 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 		# Çömelince kalça iner, ayaklar yerde kalır (bacaklar gövdeye bağlı: gövde az eğilir)
 		body.position.y = lerpf(body.position.y, -0.46 if activity in ["crouch", "stretch_low"] else 0.0, k)
 		_shield_arms(k)
+		return true
+	if HALK_POZ.has(activity):
+		_halk_poz(HALK_POZ[activity], k)
 		return true
 	match activity:
 		"halay", "halay_lead":

@@ -1,0 +1,556 @@
+extends RefCounted
+## ASCI 44: ordugâh mutfağının (ve ordugâh tabelalarıyla çitinin) parçaları. class_name YOK: preload ile kullanılır.
+## Eskisi kutu ve prizma tente, köşeli dokusuz fıçı ve çuval, düz levha tabela, kutu kümes ve çıta çitti (KUTU YASAĞI;
+## sahibi: "aşçı sahnesinin görüntüsü kötü"). Burada: dikişli sarkan branda, dokulu ağaç direkler, gergi ipleri, hazır
+## dokulu modeller (GModel, EsyaModel) ve köşe boyalı ekmek, soğan, lahana, şalgam (hepsi 1453'te var; patates, domates,
+## mısır yok). GDERI_MUTFAK0=1: eskisi (CampDay'in kendi yolu).
+
+const DUZ := [Vector3(1, 0, 0), Vector3(0, 1, 0)]
+
+static var _bez: Texture2D
+static var _bez_mat := {}
+
+
+static func acik() -> bool:
+	return GModel.acik() and not OS.has_environment("GDERI_MUTFAK0")
+
+
+## Eşya modeli: tabanı pos'ta, boy (m) kutusuna oturur. opts: EsyaModel.kur'unkiler
+static func esya(parent: Node3D, ad: String, pos: Vector3, boy: Vector3, yaw := 0.0, opts := {}) -> Node3D:
+	if not EsyaModel.var_mi(ad):
+		return null
+	var o := {"e": DUZ, "k": Vector3(1, 1, 1)}
+	if opts.has("ana"):
+		o.erase("e")
+	o.merge(opts, true)
+	var n := EsyaModel.kur(ad, AABB(Vector3(-boy.x * 0.5, 0, -boy.z * 0.5), boy), o)
+	parent.add_child(n)
+	n.position = pos
+	n.rotation_degrees = opts.get("egim", Vector3.ZERO) + Vector3(0, yaw, 0)
+	return n
+
+
+## Görünmez katı kutu (modelin çarpışması)
+static func kati(parent: Node3D, boy: Vector3, merkez: Vector3, yaw := 0.0) -> StaticBody3D:
+	var b := Props.solid(parent, boy, merkez, Color.WHITE)
+	b.get_child(0).visible = false
+	b.rotation_degrees.y = yaw
+	b.set_meta("no_climb", true)
+	return b
+
+
+static func fici(parent: Node3D, pos: Vector3, yaw := 0.0, k := 1.0) -> void:
+	esya(parent, "esya_fici", pos, Vector3(0.7, 0.95, 0.7) * k, yaw)
+	kati(parent, Vector3(0.6, 0.95, 0.6) * k, pos + Vector3(0, 0.475 * k, 0), yaw)
+
+
+## Tek ağın çok kopyası. xf: birim kutudan (−0,5…0,5; boyu Y'de) yere
+static func coklu(parent: Node3D, ad: String, xf: Array) -> void:
+	if xf.is_empty() or not EsyaModel.var_mi(ad):
+		return
+	var n := EsyaModel.kur(ad, AABB(Vector3.ONE * -0.5, Vector3.ONE), {"ana": "y", "k": Vector3(1, 1, 1)})
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		var t := Transform3D.IDENTITY
+		var q: Node = mi
+		while q != null and q != n:
+			t = (q as Node3D).transform * t
+			q = q.get_parent()
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mi.mesh
+		mm.instance_count = xf.size()
+		for i in xf.size():
+			mm.set_instance_transform(i, (xf[i] as Transform3D) * t)
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = mi.material_override if mi.material_override else mi.get_active_material(0)
+		parent.add_child(mmi)
+	n.free()
+
+
+## a'dan b'ye uzanan, r yarıçaplı direğin birim kutu dönüşümü (coklu için)
+static func direk(a: Vector3, b: Vector3, r: float, don := 0.0) -> Transform3D:
+	var y := b - a
+	var h := y.length()
+	y /= h
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.UP).normalized()
+	var z := x.cross(y)
+	return Transform3D(Basis(x, y, z) * Basis(Vector3.UP, don) * Basis.from_scale(Vector3(r * 2.0, h, r * 2.0)), (a + b) * 0.5)
+
+
+static var _damar: Texture2D
+static var _damar_mat: StandardMaterial3D
+
+
+## Ağaç damarı (boyuna çizgiler): küçük gürültü boyuna uzatılır
+static func damar_mat() -> StandardMaterial3D:
+	if _damar_mat:
+		return _damar_mat
+	var nz := FastNoiseLite.new()
+	nz.seed = 88
+	nz.frequency = 0.035
+	nz.fractal_octaves = 4
+	var im := nz.get_seamless_image(256, 32)
+	im.resize(256, 512, Image.INTERPOLATE_CUBIC)
+	var ince := nz.get_seamless_image(256, 128)
+	ince.resize(256, 512, Image.INTERPOLATE_CUBIC)
+	im.convert(Image.FORMAT_L8)
+	ince.convert(Image.FORMAT_L8)
+	var a := im.get_data()
+	var b := ince.get_data()
+	for i in a.size():
+		var v := (int(a[i]) * 3 + int(b[i]) * 2) / 5
+		v = 150 + (v - 128) * 5 / 6
+		if absi(int(b[i]) - 140) < 5:
+			v -= 34                                  # çatlak
+		a[i] = clampi(v + 40, 0, 255)
+	im = Image.create_from_data(256, 512, false, Image.FORMAT_L8, a)
+	im.generate_mipmaps()
+	_damar = ImageTexture.create_from_image(im)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = _damar
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.roughness = 1.0
+	_damar_mat = m
+	return m
+
+
+## Yontulmuş ağaç direkler, tek ağ. liste: [[a, b, yarıçap], …] (parent'ın yerelinde); hafif eğri, budaklı, uçları kesik
+static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohum := 1) -> MeshInstance3D:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var SEG := 10
+	var n := 0
+	for l: Array in liste:
+		var a: Vector3 = l[0]
+		var b: Vector3 = l[1]
+		var r: float = l[2]
+		var y := (b - a).normalized()
+		var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.UP).normalized()
+		var z := x.cross(y)
+		var uz := a.distance_to(b)
+		var hal := clampi(roundi(uz / 0.35), 3, 20)
+		var egri := (x * rn.randf_range(-1, 1) + z * rn.randf_range(-1, 1)) * r * 0.35
+		var don := rn.randf() * TAU
+		var ton := renk.lightened(rn.randf_range(0.0, 0.12)).darkened(rn.randf_range(0.0, 0.14))
+		var budak := rn.randi_range(1, hal - 1)
+		for j in hal + 1:
+			var t := float(j) / hal
+			var m := a.lerp(b, t) + egri * sin(t * PI)
+			var rr := r * (1.06 - 0.12 * t) * (1.0 + rn.randf_range(-0.035, 0.035) + (0.07 if j == budak else 0.0))
+			for i in SEG + 1:
+				var an := TAU * i / SEG
+				var v := x * cos(an + don) + z * sin(an + don)
+				st.set_color(ton.darkened(0.2 if j == budak and i % SEG in [2, 3] else 0.0))
+				st.set_uv(Vector2(float(i) / SEG + don, t * uz / 1.3 + don))
+				st.set_normal(v)
+				st.add_vertex(m + v * rr)
+		for j in hal:
+			for i in SEG:
+				var q := n + j * (SEG + 1) + i
+				for k: int in [q, q + 1, q + SEG + 1, q + 1, q + SEG + 2, q + SEG + 1]:
+					st.add_index(k)
+		n += (hal + 1) * (SEG + 1)
+		for uc in 2:      # kesik ağız: açık renk öz odun
+			var m := a if uc == 0 else b
+			var rr := r * (1.06 if uc == 0 else 0.94)
+			var nn := -y if uc == 0 else y
+			for i in SEG + 1:
+				var an := TAU * i / SEG
+				st.set_color(ton.lightened(0.25))
+				st.set_uv(Vector2(0.5 + cos(an) * 0.05, 0.5 + sin(an) * 0.05))
+				st.set_normal(nn)
+				st.add_vertex(m + (x * cos(an + don) + z * sin(an + don)) * rr)
+			st.set_color(ton.lightened(0.1))
+			st.set_uv(Vector2(0.5, 0.5))
+			st.set_normal(nn)
+			st.add_vertex(m)
+			for i in SEG:
+				for k: int in ([n + SEG + 1, n + i + 1, n + i] if uc == 0 else [n + SEG + 1, n + i, n + i + 1]):
+					st.add_index(k)
+			n += SEG + 2
+	var mi := MeshInstance3D.new()
+	mi.name = "Direkler"
+	mi.mesh = st.commit()
+	mi.material_override = damar_mat()
+	mi.set_meta("no_bake", true)
+	parent.add_child(mi)
+	return mi
+
+
+# ---------------------------------------------------------------- tente
+
+## Kaba keten dokusu (bir karo 0,9 m: kumaşın eni; kenarında çift dikiş). Bir kez, kodla.
+static func bez_doku() -> Texture2D:
+	if _bez:
+		return _bez
+	var n := 256
+	var nz := FastNoiseLite.new()
+	nz.seed = 1453
+	nz.frequency = 0.02
+	var leke := nz.get_seamless_image(n, n)
+	leke.convert(Image.FORMAT_L8)
+	var ld := leke.get_data()
+	var d := PackedByteArray()
+	d.resize(n * n)
+	for y in n:
+		for x in n:
+			var w := 214 + (10 if (x / 2 + y / 2) % 2 == 0 else -8) + (((x * 73) ^ (y * 151)) % 13) - 6
+			if (x * 31 + 7) % 23 < 2:
+				w -= 8                                  # kalın iplik
+			w += (int(ld[y * n + x]) - 128) / 7
+			if x < 3 or x > n - 4:
+				w -= 46                                 # iki enin bindiği yer
+			elif (x == 7 or x == n - 8) and y % 10 < 6:
+				w -= 60                                 # dikiş
+			elif x < 12 or x > n - 13:
+				w += 10
+			d[y * n + x] = clampi(w, 0, 255)
+	var im := Image.create_from_data(n, n, false, Image.FORMAT_L8, d)
+	im.generate_mipmaps()
+	_bez = ImageTexture.create_from_image(im)
+	return _bez
+
+
+static func bez_mat(isik_gecir := true) -> StandardMaterial3D:
+	if _bez_mat.has(isik_gecir):
+		return _bez_mat[isik_gecir]
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = bez_doku()
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	if isik_gecir:
+		m.backlight_enabled = true               # gündüz güneş bezden sızar
+		m.backlight = Color(0.2, 0.17, 0.12)
+	_bez_mat[isik_gecir] = m
+	return m
+
+
+## Beşik çatılı branda: dört ağaç direk, kirişler, sırt kirişi; kumaş kirişler arasında sarkar, kenarında dilimli saçak.
+## size: direklerin arası (x, z). is_: isin toplandığı yerler (kazanların üstü, tentenin yerelinde Vector2)
+static func tente(parent: Node3D, pos: Vector3, size: Vector2, renk := Color("c9b894"), serit := Color("8a2b22"), isler: Array = []) -> Node3D:
+	var kok := Node3D.new()
+	kok.name = "Tente"
+	kok.position = pos
+	parent.add_child(kok)
+	var px := size.x * 0.5
+	var pz := size.y * 0.5
+	var Y_K := 3.02          # yan kiriş
+	var Y_S := 4.0           # sırt
+	var ag: Array = []
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			ag.append([Vector3(sx * px, -0.15, sz * pz), Vector3(sx * px, Y_K + 0.1, sz * pz), 0.085])
+			kati(parent, Vector3(0.18, 3.0, 0.18), pos + Vector3(sx * px, 1.5, sz * pz))
+			# köşe bağı: direkle kirişin birleştiği yerde ip sargısı
+			Stage.rope_wrap(kok, Vector3(sx * px, Y_K - 0.1, sz * pz), 0.095, 0.0, 0.16, 4.0, 0.016, Color("a08256"))
+		ag.append([Vector3(sx * px, Y_K, -pz - 0.22), Vector3(sx * px, Y_K, pz + 0.22), 0.06])
+		ag.append([Vector3(sx * px, Y_K, 0), Vector3(sx * px, Y_S, 0), 0.055])
+		ag.append([Vector3(-px - 0.28, Y_K + 0.1, sx * pz), Vector3(px + 0.28, Y_K + 0.1, sx * pz), 0.055])
+	ag.append([Vector3(-px - 0.3, Y_S, 0), Vector3(px + 0.3, Y_S, 0), 0.06])
+	direkler(kok, ag, Color("94714a"), 17)
+	# Kumaş
+	var nz := FastNoiseLite.new()
+	nz.seed = 77
+	nz.frequency = 0.55
+	var hx := px + 0.32
+	var hz := pz + 0.34
+	var y_of := func(x: float, z: float) -> float:
+		var s := absf(z) / pz
+		var y := lerpf(Y_S + 0.07, Y_K + 0.17, minf(s, 1.0))
+		if s <= 1.0:
+			var ic := 1.0 - pow(absf(x) / hx, 4.0) * 0.55
+			y -= 0.17 * sin(PI * s) * ic
+		else:
+			y -= (s - 1.0) * pz * 0.75
+		return y + nz.get_noise_2d(x * 1.7, z * 1.7) * 0.03
+	var NX := 40
+	var NZ := 28
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in NZ + 1:
+		var z := lerpf(-hz, hz, float(j) / NZ)
+		for i in NX + 1:
+			var x := lerpf(-hx, hx, float(i) / NX)
+			var s := absf(z) / hz
+			var c := renk
+			# güneşte solmuş sırt, kenarda su lekesi, kazan üstünde is
+			c = c.lerp(renk.lightened(0.14), clampf(1.0 - s * 2.2, 0.0, 1.0) * 0.6)
+			var lk := nz.get_noise_2d(x * 2.6 + 40.0, z * 2.6)
+			c = c.darkened(clampf(lk, 0.0, 1.0) * 0.32 + 0.12 * smoothstep(0.78, 0.95, s + lk * 0.1))
+			for q: Vector2 in isler:
+				var u := 1.0 - Vector2(x - q.x, (z - q.y) * 0.8).length() / 1.3
+				if u > 0.0:
+					c = c.lerp(Color("3a3028"), u * u * 0.62)
+			st.set_color(c)
+			st.set_uv(Vector2(x / 0.9, z / 0.9 + s * 0.12))
+			st.add_vertex(Vector3(x, y_of.call(x, z), z))
+	for j in NZ:
+		for i in NX:
+			var a := j * (NX + 1) + i
+			for k: int in [a, a + NX + 1, a + 1, a + 1, a + NX + 1, a + NX + 2]:
+				st.add_index(k)
+	st.generate_normals()
+	_ag(kok, st, bez_mat(), "TenteBez")
+	# Saçak: dört kenarda dilimli kırmızı şerit, altında ince ham bez biyesi, her dilimde baklava
+	st = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tabani := 0
+	for kenar in 4:
+		var uz := hx * 2.0 if kenar < 2 else hz * 2.0
+		var dilim := maxi(4, roundi(uz / 0.44))
+		var ns := dilim * 8
+		var yon := 1.0 if kenar % 2 == 0 else -1.0
+		for i in ns + 1:
+			var u := float(i) / ns
+			var o := lerpf(-uz * 0.5, uz * 0.5, u)
+			var x := o if kenar < 2 else hx * yon
+			var z := hz * yon if kenar < 2 else o
+			var dis := Vector3(0, 0, yon) if kenar < 2 else Vector3(yon, 0, 0)
+			var yt: float = y_of.call(x, z)
+			var f := fposmod(u * dilim, 1.0) * 2.0 - 1.0
+			var boy := 0.2 + 0.12 * sqrt(maxf(0.0, 1.0 - f * f))
+			var sal := dis * (0.02 + 0.018 * sin(o * 5.1 + kenar))
+			for r in 4:
+				var h: float = [0.0, 0.035, boy - 0.028, boy][r]
+				var c := serit.darkened(0.12 * absf(nz.get_noise_1d(o * 6.0)) + 0.1 * float(r == 0))
+				if r == 3:
+					c = renk.lightened(0.1)
+				st.set_color(c)
+				st.set_uv(Vector2(o / 0.9, h / 0.9))
+				st.add_vertex(Vector3(x, yt - h, z) + dis * 0.012 + sal * (h / 0.3))
+		for i in ns:
+			for r in 3:
+				var a := tabani + i * 4 + r
+				for k: int in [a, a + 4, a + 1, a + 1, a + 4, a + 5]:
+					st.add_index(k)
+		tabani += (ns + 1) * 4
+		for g in dilim:
+			var o := lerpf(-uz * 0.5, uz * 0.5, (g + 0.5) / dilim)
+			var x := o if kenar < 2 else hx * yon
+			var z := hz * yon if kenar < 2 else o
+			var dis := Vector3(0, 0, yon) if kenar < 2 else Vector3(yon, 0, 0)
+			var yan := Vector3(1, 0, 0) if kenar < 2 else Vector3(0, 0, 1)
+			var m := Vector3(x, y_of.call(x, z) - 0.155, z) + dis * 0.04
+			for v: Vector3 in [m + Vector3.UP * 0.062, m + yan * 0.045, m - Vector3.UP * 0.062, m - yan * 0.045]:
+				st.set_color(Color("d8b45a"))
+				st.set_uv(Vector2(0.5, 0.5))
+				st.add_vertex(v)
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				st.add_index(tabani + k)
+			tabani += 4
+	st.generate_normals()
+	_ag(kok, st, bez_mat(), "TenteSacak")
+	# Gergi ipleri ve kazıkları
+	var kz: Array = []
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var kaz := Vector3(sx * (px + 1.05), 0, sz * (pz + 0.95))
+			kz.append(direk(kaz + Vector3(sx * 0.1, 0.34, sz * 0.09), kaz + Vector3(-sx * 0.05, -0.12, -sz * 0.04), 0.035, sx))
+			Stage.rope(kok, Vector3(sx * px, Y_K + 0.08, sz * pz), kaz + Vector3(sx * 0.07, 0.24, sz * 0.06), 0.05, 0.012, Color("b09468"))
+	coklu(kok, "esya/el/esya_kazik", kz)
+	return kok
+
+
+static func _ag(parent: Node3D, st: SurfaceTool, m: Material, ad: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = ad
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.set_meta("no_bake", true)
+	mi.set_meta("no_walk", true)
+	parent.add_child(mi)
+	return mi
+
+
+# ---------------------------------------------------------------- tabela, çit
+
+## İki ağaç direğe çakılmış iki tahta: yazı iki yüzde de okunur (direk yazının önünden geçmez)
+static func tabela(parent: Node3D, pos: Vector3, text: String, rot := 0.0) -> void:
+	var kok := Node3D.new()
+	kok.name = "Tabela"
+	kok.position = pos
+	kok.rotation_degrees.y = rot
+	parent.add_child(kok)
+	var en := 0.99
+	var dr: Array = []
+	for s: float in [-1.0, 1.0]:
+		dr.append([Vector3(s * en, -0.12, 0), Vector3(s * (en + 0.02), 2.36 + s * 0.05, 0), 0.05])
+		kati(kok, Vector3(0.14, 2.2, 0.14), Vector3(s * en, 1.1, 0))
+		Stage.rope_wrap(kok, Vector3(s * (en + 0.012), 1.86, 0), 0.056, 0.0, 0.07, 2.5, 0.012, Color("a08256"))
+	direkler(kok, dr, Color("7a5a3a"), hash(text))
+	for k in 2:
+		esya(kok, "esya_kalas", Vector3(0, 1.70 + k * 0.232, 0), Vector3(2.0, 0.272, 0.045), 180.0 * k, {"ana": "", "ton": Color(1.25, 1.15, 1.0)})
+	for yuz: float in [0.0, 180.0]:
+		var n := Vector3(0, 0, 0.036) if yuz == 0.0 else Vector3(0, 0, -0.036)
+		Props.label(kok, text, Vector3(0, 1.955, 0) + n, 36, Color("a08a62"), Vector3(0, yuz, 0), 1.5)      # kireç boyayla yazı
+
+
+## Kabuklu dallardan çit: kazıklar ve iki sıra eğri dal
+static func cit(parent: Node3D, r: Rect2, adim := 1.5) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 919
+	var kz: Array = []
+	var dl: Array = []
+	var ks := [Vector2(r.position.x, r.position.y), Vector2(r.end.x, r.position.y), Vector2(r.end.x, r.end.y), Vector2(r.position.x, r.end.y)]
+	for e in 4:
+		var a: Vector2 = ks[e]
+		var b: Vector2 = ks[(e + 1) % 4]
+		var n := maxi(1, roundi(a.distance_to(b) / adim))
+		for i in n:
+			var p := a.lerp(b, float(i) / n)
+			var q := a.lerp(b, float(i + 1) / n)
+			kz.append(direk(Vector3(p.x, 0.86 + rn.randf_range(-0.06, 0.08), p.y), Vector3(p.x + rn.randf_range(-0.04, 0.04), -0.15, p.y), 0.045, rn.randf() * TAU))
+			var yan := Vector3((b - a).normalized().x, 0, (b - a).normalized().y)
+			var dis := Vector3(-yan.z, 0, yan.x)
+			for h: float in [0.27, 0.6]:
+				var o := dis * (0.05 if i % 2 == 0 else -0.05)
+				dl.append([Vector3(p.x, h + rn.randf_range(-0.05, 0.05), p.y) - yan * 0.14 + o, Vector3(q.x, h + rn.randf_range(-0.05, 0.05), q.y) + yan * 0.14 + o,
+					rn.randf_range(0.026, 0.036)])
+	coklu(parent, "esya/el/esya_kazik", kz)
+	direkler(parent, dl, Color("7a6248"), 31)
+
+
+# ---------------------------------------------------------------- erzak (köşe boyalı torna)
+
+class Boya:
+	static var _erzak_mat: StandardMaterial3D
+
+
+	## Köşe boyalı, mat: ocak ışığında beyaza patlamaz (CharKit.vc_mat'ın kenar ışığı ve parlaklığı yok)
+	static func erzak_mat() -> StandardMaterial3D:
+		if _erzak_mat == null:
+			var m := StandardMaterial3D.new()
+			m.vertex_color_use_as_albedo = true
+			m.vertex_color_is_srgb = true
+			m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			m.roughness = 1.0
+			_erzak_mat = m
+		return _erzak_mat
+
+	var st := SurfaceTool.new()
+	var n := 0
+	var nz := FastNoiseLite.new()
+
+	func _init() -> void:
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		nz.seed = 5
+		nz.frequency = 1.0
+
+	## profil: (yarıçap, y) noktaları alttan üste; renk(t 0–1, açı, gürültü) → Color; sis: yarıçap oynaması
+	func torna(xf: Transform3D, profil: Array, renk: Callable, seg := 18, sis := 0.0, dilim := 0) -> void:
+		var m := profil.size()
+		for j in m:
+			var p: Vector2 = profil[j]
+			for i in seg + 1:
+				var a := TAU * i / seg
+				var g := nz.get_noise_3d(cos(a) * 3.0 + xf.origin.x * 9.0, p.y * 40.0, sin(a) * 3.0 + xf.origin.z * 9.0)
+				var r := p.x * (1.0 + g * sis)
+				if dilim > 0:
+					r *= 1.0 + 0.035 * cos(a * dilim)
+				st.set_color(renk.call(float(j) / (m - 1), a, g))
+				st.add_vertex(xf * Vector3(cos(a) * r, p.y, sin(a) * r))
+		for j in m - 1:
+			for i in seg:
+				var a := n + j * (seg + 1) + i
+				for k: int in [a, a + 1, a + seg + 1, a + 1, a + seg + 2, a + seg + 1]:
+					st.add_index(k)
+		n += m * (seg + 1)
+
+	func kur(parent: Node3D, ad := "Erzak") -> MeshInstance3D:
+		st.generate_normals()
+		var mi := MeshInstance3D.new()
+		mi.name = ad
+		mi.mesh = st.commit()
+		mi.material_override = erzak_mat()
+		mi.set_meta("no_bake", true)
+		parent.add_child(mi)
+		return mi
+
+
+static func _xf(p: Vector3, yaw := 0.0, k := 1.0, egim := Vector3.ZERO) -> Transform3D:
+	return Transform3D((Basis(Vector3.UP, yaw) * Basis.from_euler(egim)).scaled(Vector3.ONE * k), p)
+
+
+static func _yay(rx: float, h: float, us := 1.0, adet := 11) -> Array:
+	var o: Array = []
+	for i in adet:
+		var a := -PI * 0.5 + PI * i / (adet - 1)
+		o.append(Vector2(rx * pow(maxf(cos(a), 0.0), us), h * 0.5 + h * 0.5 * sin(a)))
+	return o
+
+
+## Somun: unlu, üstü çapraz kesik
+static func somun(b: Boya, p: Vector3, yaw := 0.0, k := 1.0) -> void:
+	b.torna(_xf(p, yaw, k), _yay(0.145, 0.115, 0.72, 23), func(t: float, a: float, g: float) -> Color:
+		var c := Color("a87038").lerp(Color("6e3a16"), clampf(smoothstep(0.4, 0.85, t) * (0.7 + g * 1.4), 0.0, 1.0))
+		c = c.lerp(Color("bfa071"), smoothstep(0.5, 0.25, t) * 0.5 + maxf(0.0, g) * 0.35)
+		var kes := minf(absf(sin(a)), absf(cos(a))) * cos(t * PI * 0.5) * 3.0
+		return c.lerp(Color("c9ae7c"), smoothstep(0.2, 0.06, kes) * smoothstep(0.6, 0.68, t)), 48, 0.05)
+
+
+## Pide: yassı, parmak çukurlu, yer yer kızarmış
+static func pide(b: Boya, p: Vector3, yaw := 0.0, k := 1.0) -> void:
+	b.torna(_xf(p, yaw, k), [Vector2(0.0, 0.0), Vector2(0.15, 0.0), Vector2(0.172, 0.006), Vector2(0.178, 0.015), Vector2(0.172, 0.026), Vector2(0.158, 0.031), Vector2(0.142, 0.029),
+		Vector2(0.126, 0.022), Vector2(0.108, 0.026), Vector2(0.09, 0.029), Vector2(0.072, 0.022), Vector2(0.054, 0.027), Vector2(0.036, 0.022), Vector2(0.018, 0.026), Vector2(0.004, 0.024)],
+		func(t: float, a: float, g: float) -> Color:
+		var hal := 0.5 + 0.5 * cos(a * roundf(lerpf(16.0, 3.0, clampf((t - 0.4) / 0.6, 0.0, 1.0))) + t * 20.0)
+		var c := Color("b98a50").lerp(Color("70401c"), clampf(0.15 + g * 1.5 + 0.55 * hal * smoothstep(0.35, 0.5, t), 0.0, 1.0))
+		return c.lerp(Color("b89a68"), 0.8 * smoothstep(0.3, 0.1, t)), 48, 0.03)
+
+
+static func sogan(b: Boya, p: Vector3, yaw := 0.0, k := 1.0, egim := Vector3.ZERO) -> void:
+	b.torna(_xf(p, yaw, k, egim), [Vector2(0.0, 0.0), Vector2(0.012, 0.002), Vector2(0.034, 0.012), Vector2(0.046, 0.032), Vector2(0.044, 0.05), Vector2(0.03, 0.066), Vector2(0.013, 0.077),
+		Vector2(0.007, 0.092), Vector2(0.009, 0.104), Vector2(0.002, 0.108)], func(t: float, a: float, g: float) -> Color:
+		var c := Color("7c3f14").lerp(Color("a8662a"), 0.5 + 0.5 * sin(a * 5.0 + g * 4.0))
+		return c.lerp(Color("a88a58"), smoothstep(0.68, 0.95, t) * 0.8).darkened(0.3 * smoothstep(0.12, 0.0, t)), 16, 0.02)
+
+
+static func lahana(b: Boya, p: Vector3, yaw := 0.0, k := 1.0) -> void:
+	b.torna(_xf(p, yaw, k), _yay(0.115, 0.185, 0.85, 17), func(t: float, a: float, g: float) -> Color:
+		var dam := smoothstep(0.8, 1.0, cos(a * 6.0 + sin(t * 9.0) * 0.8)) + 0.5 * smoothstep(0.75, 1.0, cos(a * 24.0 + t * 26.0))
+		return Color("3e5a26").lerp(Color("8fa45e"), clampf(dam * 0.7 + g * 0.7 + 0.3 * t, 0.0, 1.0)).darkened(0.3 * (1.0 - t)), 36, 0.16, 6)
+
+
+static func salgam(b: Boya, p: Vector3, yaw := 0.0, k := 1.0, egim := Vector3.ZERO) -> void:
+	b.torna(_xf(p, yaw, k, egim), [Vector2(0.0, -0.03), Vector2(0.006, -0.008), Vector2(0.03, 0.008), Vector2(0.05, 0.032), Vector2(0.052, 0.052), Vector2(0.036, 0.074), Vector2(0.012, 0.08), Vector2(0.002, 0.08)],
+		func(t: float, _a: float, g: float) -> Color:
+		return Color("b8ab92").lerp(Color("5e1c3c"), smoothstep(0.5, 0.72, t + g * 0.18)), 14, 0.04)
+	for i in 4:      # yaprak sapları
+		b.torna(_xf(p + (Basis(Vector3.UP, yaw) * Basis.from_euler(egim)) * Vector3(0, 0.075 * k, 0), yaw + (i - 1.5) * 0.35, k, egim + Vector3(0.12 * (i % 2), 0, 0)),
+			[Vector2(0.005, 0), Vector2(0.004, 0.06), Vector2(0.018, 0.1), Vector2(0.014, 0.15), Vector2(0.001, 0.18)],
+			func(t: float, _a: float, g: float) -> Color: return Color("6f8040").lerp(Color("2e4a1c"), smoothstep(0.2, 0.6, t + g * 0.2)), 5)
+
+
+static func patlican(b: Boya, p: Vector3, yaw := 0.0, k := 1.0) -> void:
+	b.torna(_xf(p + Vector3(0, 0.036 * k, 0), yaw, k, Vector3(PI * 0.5, 0, 0)), [Vector2(0.002, -0.1), Vector2(0.024, -0.095), Vector2(0.038, -0.07), Vector2(0.038, -0.03), Vector2(0.03, 0.02), Vector2(0.023, 0.06),
+		Vector2(0.024, 0.066), Vector2(0.012, 0.078), Vector2(0.006, 0.1), Vector2(0.002, 0.102)], func(t: float, a: float, g: float) -> Color:
+		return Color("1c0f26").lerp(Color("4a2c58"), clampf(0.3 + 0.4 * cos(a * 2.0) + g * 0.4, 0.0, 1.0)) if t < 0.62 else Color("3e5a26"), 14, 0.02)
+
+
+## Kepekli tane öbeği (çuval ağzı, sepet dibi)
+static func tane(b: Boya, p: Vector3, r: float, h: float, c0: Color, c1: Color) -> void:
+	b.torna(_xf(p), [Vector2(r, 0.0), Vector2(r * 0.85, h * 0.4), Vector2(r * 0.6, h * 0.75), Vector2(r * 0.3, h * 0.95), Vector2(0.0, h)],
+		func(_t: float, a: float, g: float) -> Color: return c0.lerp(c1, clampf(0.5 + g * 1.4 + 0.25 * sin(a * 23.0), 0.0, 1.0)), 24, 0.06)
+
+
+## Tavana asılı soğan hevengi (örgü ip çevresinde sarmal)
+static func heveng(b: Boya, parent: Node3D, ust: Vector3, boy := 0.75) -> void:
+	Stage.rope(parent, ust, ust + Vector3(0, -boy, 0), 0.0, 0.01, Color("c0a468"))
+	var n := int(boy / 0.045)
+	for i in n:
+		var a := i * 2.4
+		sogan(b, ust + Vector3(cos(a) * 0.045, -0.14 - i * (boy - 0.12) / n, sin(a) * 0.045), a, 0.85, Vector3(0.5 * sin(a), 0, -0.5 * cos(a)))

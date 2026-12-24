@@ -18,6 +18,7 @@ const CANDARLI_POS := Vector3(9.0, 0.0, 19.5)
 const MERCHANT_POS := Vector3(10.5, 0.0, 12.5)   # pazarın doğu ucu, keçinin ve yüzüğün sahibi (yalnız Bölüm 6)
 const OTAG_POS := Vector3(0.0, 0.0, -62.0)
 const ROAD_Z := -30.0
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 
 const CAMP_PEOPLE := [
 	{"coat": Color("b3262d"), "pants": Color("4a2a1e"), "hat": "turban", "mustache": true},
@@ -433,6 +434,9 @@ func _post(pos: Vector3, h: float) -> void:
 
 
 func _sign(pos: Vector3, text: String, rot := 0.0) -> void:
+	if Mutfak.acik():
+		Mutfak.tabela(self, pos, text, rot)
+		return
 	Props.cyl(self, 0.05, 2.2, pos + Vector3(0, 1.1, 0), Color("4a3020"), Vector3.ZERO, 5)
 	_post(pos, 2.2)
 	Props.box(self, Vector3(1.8, 0.45, 0.06), pos + Vector3(0, 2.0, 0), Color("c8a868"), Vector3(0, rot, 0))
@@ -466,10 +470,13 @@ func _build_chicken_yard() -> void:
 	var yard := Rect2(-19.0, -2.0, 6.0, 7.0)
 	var wood := Color("8a6440")
 	var c := Vector3(yard.get_center().x, 0, yard.get_center().y)
-	for x in [yard.position.x, yard.end.x]:
+	var yeni := Mutfak.acik()
+	if yeni:
+		Mutfak.cit(self, yard)
+	for x in ([] if yeni else [yard.position.x, yard.end.x]):
 		Props.box(self, Vector3(0.06, 0.06, yard.size.y), Vector3(x, 0.55, c.z), wood)
 		Props.box(self, Vector3(0.06, 0.06, yard.size.y), Vector3(x, 0.25, c.z), wood)
-	for z in [yard.position.y, yard.end.y]:
+	for z in ([] if yeni else [yard.position.y, yard.end.y]):
 		Props.box(self, Vector3(yard.size.x, 0.06, 0.06), Vector3(c.x, 0.55, z), wood)
 		Props.box(self, Vector3(yard.size.x, 0.06, 0.06), Vector3(c.x, 0.25, z), wood)
 	# Çit katıdır (içinden yürünmez; 0,6 m: üstünden atlanıp tavuk kovalanabilir)
@@ -478,12 +485,18 @@ func _build_chicken_yard() -> void:
 		var fb := Props.solid(self, spec[0], spec[1], Color.WHITE)
 		fb.get_child(0).visible = false
 	var x := yard.position.x
-	while x <= yard.end.x + 0.01:
+	while x <= yard.end.x + 0.01 and not yeni:
 		for z in [yard.position.y, yard.end.y]:
 			Props.cyl(self, 0.04, 0.7, Vector3(x, 0.35, z), Color("6b4428"), Vector3.ZERO, 4)
 		x += 1.5
-	Props.solid(self, Vector3(1.4, 1.0, 1.1), Vector3(yard.position.x + 0.9, 0.5, yard.position.y + 0.8), Color("a07a4e"))
-	Props.prism(self, Vector3(1.6, 0.6, 1.3), Vector3(yard.position.x + 0.9, 1.3, yard.position.y + 0.8), Color("8a2b22"))
+	var km := Vector3(yard.position.x + 0.9, 0, yard.position.y + 0.8)
+	if yeni and GModel.koy(self, "sundurma", km, 90.0, {"uyum": "olcek", "olcek": 1.45, "kat": "ahsap"}) != null:
+		Mutfak.kati(self, Vector3(1.2, 1.2, 1.2), km + Vector3(0, 0.6, 0))      # tahta kümes; önünde saman
+		for k in 3:
+			GModel.koy(self, "saman_yigini2", km + Vector3(1.05 - k * 0.55, -0.03, 1.0 + (k % 2) * 0.25), k * 70.0, GModel.gercek_hedef("saman_yigini2", {"kat": "bitki", "carpan": 0.3 + 0.07 * (k % 2)}))
+	else:
+		Props.solid(self, Vector3(1.4, 1.0, 1.1), km + Vector3(0, 0.5, 0), Color("a07a4e"))
+		Props.prism(self, Vector3(1.6, 0.6, 1.3), km + Vector3(0, 1.3, 0), Color("8a2b22"))
 	for k in 8:
 		Props.ball(self, 0.04, Vector3(c.x + randf_range(-1.5, 1.5), 0.03, c.z + randf_range(-1.5, 1.5)), Color("e0b85a"), Vector3.ONE, 4)
 	for k in 3:
@@ -495,7 +508,11 @@ func _build_chicken_yard() -> void:
 
 func _build_kitchen() -> void:
 	var c := Vector3(-13.0, 0, -8.0)
-	_pavilion(c, Vector2(6.0, 4.0), Color("e0d4b8"), Color("8a2b22"))
+	var yeni := Mutfak.acik()
+	if yeni:
+		Mutfak.tente(self, c, Vector2(6.0, 4.0), Color("c2b08a"), Color("8a2b22"), [Vector2(-1.8, -0.8), Vector2(0.0, -0.8), Vector2(1.8, -0.8)])
+	else:
+		_pavilion(c, Vector2(6.0, 4.0), Color("e0d4b8"), Color("8a2b22"))
 	_sign(Vector3(-9.0, 0, -3.8), "MUTFAK", 45.0)
 	# Kazanlar ve ocak
 	for i in 3:
@@ -503,6 +520,9 @@ func _build_kitchen() -> void:
 		# G26: sacayaklı bakır kazan modeli (altında kendi ateşi); ışık aynı (titreme listesi)
 		if GModel.koy(self, "kazan", p, 30.0 + i * 50.0, {"boy": 1.35, "ayak": Vector2(1.3, 1.3), "kat": "metal"}) != null:
 			lights.append(_ates_isigi(p + Vector3(0, 0.05, 0), 0.5))
+			if yeni:      # modelin durağan alevinin içinde titreyen alev
+				Flame.add(self, p + Vector3(0, 0.1, 0), 0.42, 0.55, 0.9)
+				Flame.tongue(self, p + Vector3(0.1, 0.08, 0.08), 0.24, 0.38)
 		else:
 			Props.cyl(self, 0.5, 0.4, p + Vector3(0, 0.2, 0), Color("6a6a70"), Vector3.ZERO, 8)
 			Props.cyl(self, 0.62, 0.7, p + Vector3(0, 0.75, 0), Color("b87a3a"), Vector3.ZERO, 12, 0.55)
@@ -519,7 +539,9 @@ func _build_kitchen() -> void:
 		tz.get_child(0).visible = false
 		tz.scale = Vector3(0.8, 1.0, 1.0)
 		gsk = 0.84
-	if Kit.has_food():
+	if yeni:
+		_mutfak_erzak(c)
+	elif Kit.has_food():
 		# Hazır yiyecekler (Quaternius Ultimate Food, CC0): ekmek, patlıcan, şalgam, tavuk budu, tabaklar, bıçak
 		var goods := ["Bread", "Bread", "Eggplant", "Eggplant", "Turnip", "Carrot", "Mushroom", "Turnip"]
 		# Kadri'nin önü (kesme tahtası, tezgâhın ortası) açık kalır: mallar iki yana (tahta önündeki
@@ -540,16 +562,26 @@ func _build_kitchen() -> void:
 	else:
 		for i in 6:
 			Props.ball(self, 0.09, c + Vector3(-1.2 + i * 0.45, 0.98, 1.4), Color("c8a060") if i % 2 == 0 else Color("e8e0cc"), Vector3.ONE, 6)
-	for i in 3:
+	for i in (0 if yeni else 3):
 		Props.ball(self, 0.35, c + Vector3(2.9, 0.3, -1.4 + i * 0.8), Color("c8b894"), Vector3(1, 0.9, 1), 7)
 	var sk := Props.solid(self, Vector3(0.7, 0.6, 2.3), c + Vector3(2.9, 0.3, -0.6), Color.WHITE)     # çuvallar
 	sk.get_child(0).visible = false
 	sk.set_meta("no_climb", true)
 	# Kadri'nin dev kazanı ve erzak fıçıları (Kimi modelleri)
-	Props.solid_model(Props.model(self, "cauldron", c + Vector3(-3.6, 0, -1.2), 20.0, 1.2))
+	if yeni:
+		GModel.koy(self, "kazan", c + Vector3(-3.6, 0, -1.2), 20.0, {"boy": 1.6, "ayak": Vector2(1.6, 1.6), "kat": "metal"})
+		Mutfak.kati(self, Vector3(1.35, 1.4, 1.35), c + Vector3(-3.6, 0.7, -1.2))
+		# Karıştırma küreği kazanın ağzına dayalı, kepçe kenarında
+		Mutfak.esya(self, "esya/el/esya_karistirma_kuregi", c + Vector3(-3.25, 0.95, -0.95), Vector3(0.14, 1.35, 0.05), 40.0, {"ana": "-y", "egim": Vector3(-14, 0, -20)})
+	else:
+		Props.solid_model(Props.model(self, "cauldron", c + Vector3(-3.6, 0, -1.2), 20.0, 1.2))
 	Props.interactable(self, "mg:cauldron", Vector3(1.8, 1.6, 1.8), c + Vector3(-3.6, 0.8, -1.2))
 	for bp in [c + Vector3(-3.4, 0, 1.3), c + Vector3(-3.6, 0, 2.2), c + Vector3(-4.3, 0, 1.7)]:
-		Props.solid_model(Props.model(self, "barrel", bp, randf() * 360.0))
+		var by := randf() * 360.0
+		if yeni:
+			Mutfak.fici(self, bp, by, 1.05)
+		else:
+			Props.solid_model(Props.model(self, "barrel", bp, by))
 	kadri = Person.new({"face": "kadri", "coat": Color("f3efe4"), "pants": Color("6a5a48"), "hat": "cook", "mustache": true, "hair": Color("2a1e14"), "apron": Color("e8e2d4"), "skin": Color("d9a07a")})
 	kadri.position = KADRI_POS
 	kadri.scale = Vector3(1.12, 1.0, 1.12)
@@ -563,14 +595,31 @@ func _build_kitchen() -> void:
 	dk.at(Vector3.ZERO, 0.0)
 	# Satırın indiği yer (sonda: ağzın en alt noktası Kadri'nin 0,55 m önünde, 0,87 m'de): tahta tam orada, üstü 0,905
 	var board := KADRI_POS + Vector3(0.0, 0.89, 0.62)
-	dk.box(Vector3(0.55, 0.03, 0.28), board, Color("b08a5a"), Vector3(0, 4, 0))
-	dk.ball(0.075, board + Vector3(-0.19, 0.075, 0.03), Color("d8b878"), Vector3(1, 0.85, 1), 7)
-	for k in 5:
-		dk.box(Vector3(0.05, 0.012, 0.09), board + Vector3(0.06 + k * 0.045, 0.021, 0.0 + (k % 2) * 0.03), Color("efe6cf"), Vector3(0, k * 17, 0))
+	if yeni:
+		Mutfak.esya(self, "esya_kalas", board - Vector3(0, 0.015, 0), Vector3(0.56, 0.03, 0.28), 4.0, {"ana": "", "ton": Color(1.5, 1.3, 1.05)})
+		var bs := Mutfak.Boya.new()
+		Mutfak.sogan(bs, board + Vector3(-0.2, 0.012, 0.05), 0.6, 1.15, Vector3(0, 0, 0.0))
+		Mutfak.sogan(bs, board + Vector3(-0.13, 0.05, -0.06), 2.0, 1.05, Vector3(1.5, 0, 0.2))
+		for k in 7:       # halka doğranmış soğan: ince beyaz halkalar
+			var hr := 0.034 - absf(k - 3) * 0.004
+			bs.torna(Mutfak._xf(board + Vector3(0.05 + k * 0.03, 0.017 + 0.004 * (k % 3), (k % 3 - 1) * 0.028), k * 0.9, 1.0, Vector3(0.12 * (k % 3), 0, 0.2)),
+				[Vector2(hr * 0.45, 0.0), Vector2(hr, 0.0), Vector2(hr * 1.02, 0.006), Vector2(hr * 0.8, 0.0085), Vector2(hr * 0.62, 0.006), Vector2(hr * 0.45, 0.0075)],
+				func(t: float, _a: float, g: float) -> Color: return Color("c9c0a4").lerp(Color("8f8650"), clampf(0.5 * float(t < 0.35) + g * 0.4, 0.0, 1.0)), 16)
+		bs.kur(self, "Dogranan")
+	else:
+		dk.box(Vector3(0.55, 0.03, 0.28), board, Color("b08a5a"), Vector3(0, 4, 0))
+		dk.ball(0.075, board + Vector3(-0.19, 0.075, 0.03), Color("d8b878"), Vector3(1, 0.85, 1), 7)
+		for k in 5:
+			dk.box(Vector3(0.05, 0.012, 0.09), board + Vector3(0.06 + k * 0.045, 0.021, 0.0 + (k % 2) * 0.03), Color("efe6cf"), Vector3(0, k * 17, 0))
 	# Odun yarma kütüğü, saplı balta ve yarılmış odun yığını (mutfağın doğu köşesi; ocakların odunu)
 	var chop := Vector3(-8.6, 0, -11.3)
-	dk.cyl(0.3, 0.55, chop + Vector3(0, 0.275, 0), Color("6b4a2e"), Vector3.ZERO, 9)
-	dk.cyl(0.28, 0.02, chop + Vector3(0, 0.555, 0), Color("c8a878"), Vector3.ZERO, 9)
+	if yeni:
+		GModel.koy(self, "edirne_kutuk_tabure", chop, 25.0, {"boy": 0.57, "ayak": Vector2(0.66, 0.66), "kat": "ahsap"})
+		GModel.koy(self, "ordugah_kalas_yigini", chop + Vector3(1.15, 0, 0.1), 70.0, {"uyum": "olcek", "olcek": 1.25, "kat": "ahsap"})
+		Mutfak.kati(self, Vector3(0.95, 0.6, 1.1), chop + Vector3(1.15, 0.3, 0.1))
+	else:
+		dk.cyl(0.3, 0.55, chop + Vector3(0, 0.275, 0), Color("6b4a2e"), Vector3.ZERO, 9)
+		dk.cyl(0.28, 0.02, chop + Vector3(0, 0.555, 0), Color("c8a878"), Vector3.ZERO, 9)
 	var axe := Items.tool_model("axe")
 	# Ağzı (-Y) kütüğe gömülü, sap (+Z'nin tersi) yukarı kalkık
 	var az := Vector3(0.75, -0.45, 0.0).normalized()
@@ -578,10 +627,71 @@ func _build_kitchen() -> void:
 	var aln := float(axe.get_meta("len", 0.7))
 	axe.transform = Transform3D(Basis(ay.cross(az), ay, az), chop + Vector3(0, 0.6, 0) - az * aln + ay * 0.05)
 	add_child(axe)
-	for k in 6:
+	for k in (0 if yeni else 6):
 		dk.cyl(0.07, 0.5, chop + Vector3(0.85, 0.08 + (k / 3) * 0.13, -0.3 + (k % 3) * 0.15 + (k / 3) * 0.07), Color("8a6440"), Vector3(90, 0, 0), 5)
-	dk.build(self)
+	if not yeni:
+		dk.build(self)
 	Props.interactable(self, "kadri", Vector3(1.2, 2.0, 1.2), KADRI_POS + Vector3(0, 1.0, 0))
+
+
+## ASCI 44: tezgâhın üstü ve mutfağın çevresi. Kadri'nin önü (tahta, ±0,34 m) boş kalır; mallar iki yanda, ayrı işler:
+## solda ekmek ve kâseler, sağda sebze. Yerde nohut, bulgur ve un çuvalları, sepetler, küp; dışarıda taş ocak, kil fırın.
+func _mutfak_erzak(c: Vector3) -> void:
+	var b := Mutfak.Boya.new()
+	var ty := 0.9
+	var o := c + Vector3(0, ty, 1.4)
+	# Sol: üst üste somun ve pide
+	for q: Array in [[-1.02, 0.02, -0.12, 0.3, 1.0], [-0.72, 0.0, -0.17, 1.2, 0.95], [-0.88, 0.085, -0.13, 2.1, 0.95]]:
+		Mutfak.somun(b, o + Vector3(q[0], q[1], q[2]), q[3], q[4])
+	for k in 4:
+		Mutfak.pide(b, o + Vector3(-0.97 + (k % 2) * 0.03, k * 0.024, 0.2 - (k % 2) * 0.02), k * 1.1, 0.92)
+	Mutfak.esya(self, "esya/el/esya_yahni_tabagi", o + Vector3(-0.56, 0, 0.2), Vector3(0.25, 0.07, 0.25), 20.0)
+	for k in 3:
+		Mutfak.esya(self, "esya/el/esya_corba_kasesi", o + Vector3(-0.44, k * 0.028, -0.2), Vector3(0.17, 0.075, 0.17), k * 50.0)
+	Mutfak.esya(self, "esya/el/esya_tahta_kasik", o + Vector3(-0.72, 0, 0.27), Vector3(0.24, 0.025, 0.05), 65.0, {"ana": ""})
+	# Sağ: sebze
+	Mutfak.lahana(b, o + Vector3(0.98, 0, -0.1), 0.4, 1.0)
+	Mutfak.lahana(b, o + Vector3(0.74, 0, -0.2), 1.9, 0.88)
+	for k in 3:
+		Mutfak.salgam(b, o + Vector3(0.52 + k * 0.1, 0.045, 0.02 + (k % 2) * 0.05), k * 1.3, 0.95, Vector3(1.35, 0, 0))
+	for k in 3:
+		Mutfak.patlican(b, o + Vector3(0.62 + k * 0.095, 0, 0.24), 0.5 + k * 0.25, 1.0)
+	for k in 5:
+		Mutfak.sogan(b, o + Vector3(0.95 + (k % 3) * 0.085, 0.0 if k < 3 else 0.055, 0.16 + (k / 3) * 0.05 + (k % 2) * 0.03), k * 1.7, 0.95, Vector3(0.5 * (k % 2), 0, 0.35))
+	Mutfak.esya(self, "esya/el/esya_testi", o + Vector3(-1.1, 0, 0.26), Vector3(0.15, 0.27, 0.15), -30.0)
+	# Direk aralarında asılı soğan hevengi (Kadri'nin ve kazanların önünü kapatmaz)
+	Mutfak.heveng(b, self, c + Vector3(-2.55, 3.02, 2.0), 0.8)
+	Mutfak.heveng(b, self, c + Vector3(-2.3, 3.02, 2.0), 0.62)
+	Mutfak.heveng(b, self, c + Vector3(2.45, 3.02, 2.0), 0.7)
+	# Çuvallar: ağzı açık bez çuvallar; bulgur, nohut, mercimek, un
+	for q: Array in [[2.95, -1.4, 15.0, 1.12, "a8824a", "7a5626"], [2.88, -0.72, 130.0, 1.0, "b8945a", "8a6434"], [3.0, -0.05, 250.0, 1.08, "7a3f1c", "54280f"], [2.42, 0.22, 60.0, 0.86, "c4b494", "a8987a"]]:
+		var ck := float(q[3])
+		var cp := c + Vector3(q[0], -0.03, q[1])
+		Mutfak.esya(self, "esya_barut_torbasi", cp, Vector3(0.54, 0.66, 0.5) * ck, q[2], {"ton": Color(0.86, 0.74, 0.56)})
+		Mutfak.tane(b, cp + Vector3(0, 0.62 * ck, 0), 0.165 * ck, 0.07, Color(q[4]), Color(q[5]))
+	# Sepetler: soğan ve lahana
+	for q: Array in [[-2.45, 0.55, 0], [-2.0, 0.95, 1]]:
+		var sp := c + Vector3(q[0], 0, q[1])
+		Mutfak.esya(self, "esya_sepet", sp, Vector3(0.5, 0.34, 0.5), 40.0 * q[2])
+		Mutfak.kati(self, Vector3(0.42, 0.34, 0.42), sp + Vector3(0, 0.17, 0))
+		if q[2] == 0:
+			for k in 12:
+				var a := k * 2.4
+				var rr := 0.045 * sqrt(float(k))
+				Mutfak.sogan(b, sp + Vector3(cos(a) * rr, 0.3 - rr * 0.35, sin(a) * rr), a, 1.1, Vector3(0.6 * sin(a), 0, -0.6 * cos(a)))
+		else:
+			for k in 4:
+				Mutfak.lahana(b, sp + Vector3(cos(k * 2.1) * 0.1 * float(k > 0), 0.24 + 0.05 * float(k == 0), sin(k * 2.1) * 0.1 * float(k > 0)), k, 0.85)
+	Mutfak.esya(self, "esya/el/esya_testi", c + Vector3(1.55, 0, 0.75), Vector3(0.3, 0.52, 0.3), 70.0)
+	Mutfak.esya(self, "esya_toprak_comlek", c + Vector3(1.25, 0, 0.45), Vector3(0.38, 0.36, 0.38), 10.0)
+	Mutfak.esya(self, "esya_kova", c + Vector3(-2.75, 0, -1.6), Vector3(0.36, 0.44, 0.36), 25.0)
+	b.kur(self)
+	# Tentenin arkasında taş ocak ve kil ekmek fırını, yanlarında su arabası
+	for q: Array in [["ordugah_saha_mutfagi", Vector3(-1.9, 0, -3.7), 180.0, 1.55, Vector3(1.2, 1.2, 1.0)], ["ordugah_seyyar_firin", Vector3(1.2, 0, -3.9), 160.0, 1.7, Vector3(1.4, 1.2, 1.5)]]:
+		if GModel.koy(self, q[0], c + q[1], q[2], {"uyum": "olcek", "olcek": q[3], "kat": "tas"}) != null:
+			Mutfak.kati(self, q[4], c + q[1] + Vector3(0, q[4].y * 0.5, 0), q[2])
+	for k in 3:      # kazanlardan çorba buğusu
+		Vfx.smoke_wisp(self, to_global(c + Vector3(-1.8 + k * 1.8, 1.15, -0.8)), 1.7)
 
 
 ## G26: modelin kendi ateşi olan ocaklarda yalnız ışık (Night.campfire ile aynı renk/güç/menzil; titreme tabanı)

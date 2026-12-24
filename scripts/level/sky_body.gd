@@ -24,8 +24,119 @@ static func attach(parent: Node3D, l: DirectionalLight3D, moon := false) -> SkyB
 	return b
 
 
+## ASCI 44: yumuşak hale ve gerçek ay yüzü. Hale eskiden iç içe üç yarı saydam küreydi: gökte keskin kenarlı üç halka
+## (24o tutulması, bütün gece sahneleri); ayın yüzü üç gri nokta, tutulma bütün diskin birden kızarmasıydı. Şimdi hale tek
+## yüzey (uzaklıkla sönen), ayda denizler, ışınlı krater, kenar kararması; tutulmada yerin gölgesi diskin üstünden kayar.
+## GDERI_AY0=1: eskisi
+static var AY0 := OS.has_environment("GDERI_AY0")
+const HALE := 7.0      # hale yarıçapı / çekirdek yarıçapı
+var _ay_mat: ShaderMaterial
+var _hale_mat: ShaderMaterial
+
+const AY_KOD := """
+shader_type spatial;
+render_mode unshaded, fog_disabled, shadows_disabled, ambient_light_disabled;
+// SkyBody: ay yüzü
+uniform float tutulma = 0.0;
+varying vec3 yer;
+float h3(vec3 p) { p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float gur(vec3 x) {
+	vec3 i = floor(x); vec3 f = fract(x); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+		mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+float fbm(vec3 p) { return gur(p) * 0.5 + gur(p * 2.1) * 0.27 + gur(p * 4.3) * 0.15 + gur(p * 8.7) * 0.08; }
+float leke(vec2 p, vec2 m, vec2 b, float n) { return 1.0 - smoothstep(0.62, 1.12, length((p - m) / b) + n); }
+void vertex() { yer = normalize(VERTEX); }
+void fragment() {
+	vec3 n = normalize(yer);
+	vec2 p = vec2(-n.x, n.y);                       // kameraya bakan yüz: yerel -Z
+	float g = fbm(n * 3.1 + 4.0);
+	float s = (g - 0.5) * 1.1;
+	float d = leke(p, vec2(-0.30, 0.42), vec2(0.36, 0.30), s);
+	d = max(d, leke(p, vec2(0.20, 0.42), vec2(0.22, 0.20), s) * 0.95);
+	d = max(d, leke(p, vec2(0.36, 0.14), vec2(0.28, 0.20), s));
+	d = max(d, leke(p, vec2(0.72, 0.27), vec2(0.11, 0.14), s * 0.6) * 0.9);
+	d = max(d, leke(p, vec2(-0.62, 0.10), vec2(0.27, 0.50), s) * 0.85);
+	d = max(d, leke(p, vec2(-0.20, -0.30), vec2(0.27, 0.22), s) * 0.7);
+	d = max(d, leke(p, vec2(-0.55, -0.36), vec2(0.14, 0.14), s) * 0.8);
+	d = max(d, leke(p, vec2(0.56, -0.08), vec2(0.18, 0.20), s) * 0.75);
+	vec3 c = mix(vec3(0.96, 0.93, 0.84), vec3(0.55, 0.56, 0.55), d * 0.78);
+	c *= 0.86 + 0.28 * fbm(n * 11.0);
+	vec2 t = p - vec2(-0.10, -0.68);                // Tycho ve ışınları
+	float a = atan(t.y, t.x);
+	c += vec3(0.16, 0.15, 0.13) * exp(-length(t) * 3.2) * (0.35 + 0.65 * smoothstep(0.3, 0.9, gur(vec3(a * 3.5, 2.0, 7.0))));
+	c += vec3(0.12) * exp(-dot(t, t) * 420.0) + vec3(0.10) * exp(-dot(p - vec2(-0.33, 0.15), p - vec2(-0.33, 0.15)) * 260.0);
+	float kenar = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	c *= mix(0.62, 1.0, smoothstep(0.0, 0.55, kenar));
+	// yerin gölgesi: yarıçapı 2,6 ay; soldan girer, tam tutulmada disk bakır rengi, gölgenin kenarına yakın yer açık
+	vec2 gm = mix(vec2(-3.45, 1.35), vec2(-0.42, 0.20), tutulma);
+	float ic = 2.6 - length(p - gm);
+	float golge = smoothstep(-0.06, 0.26, ic);
+	vec3 bakir = c * mix(vec3(0.86, 0.36, 0.20), vec3(0.34, 0.09, 0.05), smoothstep(0.3, 2.3, ic));
+	c = pow(c, vec3(1.45));
+	c = mix(c * 0.86, bakir * 0.8, golge);
+	ALBEDO = c;
+}
+"""
+const HALE_KOD := """
+shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, fog_disabled, shadows_disabled, ambient_light_disabled;
+// SkyBody: hale
+uniform vec4 renk : source_color = vec4(1.0);
+uniform float guc = 1.0;
+uniform float oran = 7.0;
+void fragment() {
+	float d = length(UV * 2.0 - 1.0) * oran;        // çekirdek yarıçapı biriminde
+	float a = 0.34 * exp(-max(d - 1.0, 0.0) * 1.9) + 0.15 * exp(-max(d - 1.0, 0.0) * 0.62);
+	a *= 1.0 - smoothstep(oran * 0.55, oran, d);
+	float n = fract(sin(dot(FRAGCOORD.xy, vec2(12.9898, 78.233))) * 43758.5453);
+	ALBEDO = renk.rgb;
+	ALPHA = clamp(a * guc + (n - 0.5) / 160.0 * step(0.004, a), 0.0, 1.0);
+}
+"""
+static var _sh := {}
+
+
+static func _golgelendirici(kod: String) -> ShaderMaterial:
+	if not _sh.has(kod):
+		var sh := Shader.new()
+		sh.code = kod
+		_sh[kod] = sh
+	var m := ShaderMaterial.new()
+	m.shader = _sh[kod]
+	return m
+
+
+func _yeni(r: float) -> void:
+	if is_moon:
+		_ay_mat = _golgelendirici(AY_KOD)
+		_core = _sphere(r, null)
+		(_core.mesh as SphereMesh).radial_segments = 64
+		(_core.mesh as SphereMesh).rings = 32
+		_core.material_override = _ay_mat
+	else:
+		_core_mat = _mat(Color.WHITE, 1.0)
+		_core = _sphere(r, _core_mat)
+		(_core.mesh as SphereMesh).radial_segments = 48
+	_hale_mat = _golgelendirici(HALE_KOD)
+	_hale_mat.set_shader_parameter("oran", HALE)
+	var q := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2.ONE * r * HALE * 2.0
+	q.mesh = qm
+	q.material_override = _hale_mat
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	q.position.z = -r * 1.05      # çekirdeğin önünde değil, kenarından başlar: disk üstünde de aynı ince parıltı
+	add_child(q)
+
+
 func _ready() -> void:
 	var r := 28.0 if is_moon else 16.0
+	if not AY0:
+		_yeni(r)
+		_update()
+		return
 	_core_mat = _mat(Color.WHITE, 1.0)
 	_core = _sphere(r, _core_mat)
 	if is_moon:
@@ -57,7 +168,7 @@ func _mat(c: Color, emission: float) -> StandardMaterial3D:
 	return m
 
 
-func _sphere(r: float, m: StandardMaterial3D) -> MeshInstance3D:
+func _sphere(r: float, m: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = r
@@ -84,9 +195,21 @@ func _update() -> void:
 	# Işık -Z yönüne yayılır: kaynak +Z yönündedir
 	var dir := light.global_transform.basis.z.normalized() if light.is_inside_tree() else light.transform.basis.z.normalized()
 	global_position = origin + dir * dist
-	if is_moon and absf(dir.dot(Vector3.UP)) < 0.99:
+	if (is_moon or not AY0) and absf(dir.dot(Vector3.UP)) < 0.99:
 		look_at(origin, Vector3.UP)
 	var c := light.light_color
+	if not AY0:
+		var hc := Color("c8d4ff").lerp(Color("c86a4a"), _eclipse) if is_moon else c
+		_hale_mat.set_shader_parameter("renk", hc)
+		_hale_mat.set_shader_parameter("guc", (0.8 if is_moon else 1.0) * (1.0 - _eclipse * 0.55))
+		if is_moon:
+			_ay_mat.set_shader_parameter("tutulma", _eclipse)
+		else:
+			var gc := Color(1.0, 0.97, 0.88).lerp(c, 0.35)
+			_core_mat.albedo_color = gc
+			_core_mat.emission = gc
+			_core_mat.emission_energy_multiplier = 3.0
+		return
 	if is_moon:
 		var mc := Color("f4f0dc").lerp(Color("8a3a26"), _eclipse)
 		_core_mat.albedo_color = mc
