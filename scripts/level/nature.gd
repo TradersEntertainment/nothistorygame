@@ -252,7 +252,7 @@ const DETAIL := {
 	# yayma P0: ordugâh, şehir, sur dibi
 	"camp_mud": [0.8, 2.2, Color("4e3c2a"), Color("66523c"), true, ""],      # zeminin biraz koyusu
 	"hoofprint": [0.9, 1.1, Color("33261a"), Color("4a3826"), true, ""],
-	"straw": [0.5, 1.0, Color("c8a858"), Color("e8d088"), true, ""],
+	"straw": [0.5, 1.0, Color("a88a4a"), Color("cdb070"), true, ""],
 	"ash": [0.5, 1.2, Color("4a4846"), Color("8a8682"), true, ""],
 	"coal": [0.04, 0.1, Color("1a1816"), Color("3a3430"), false, "rock"],
 	"cobble_weed": [0.16, 0.32, Color("4a6a2c"), Color("7e8a48"), false, "grass"],
@@ -492,13 +492,17 @@ static func detail_mesh(kind: String) -> Mesh:
 				Vfx._soft_poly(st, q, ring, 0.55, 0.0, -0.006)
 		"straw":
 			# Saman: yere dağılmış ince sarı çöpler
-			for k in 12:
-				var c := Vector3(rng.randf_range(-0.3, 0.3), 0.006 + k * 0.0015, rng.randf_range(-0.3, 0.3))
+			# ASCI 44: 16 mm enli on iki parlak çubuk kibrit dökülmüş gibiydi; şimdi ince, tonu değişen, ortada sıklaşan çöpler
+			for k in 34:
+				var ra := rng.randf() * TAU
+				var rr := 0.42 * pow(rng.randf(), 0.8)
+				var c := Vector3(cos(ra) * rr, 0.005 + k * 0.0006, sin(ra) * rr)
 				var a := rng.randf() * TAU
-				var u := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.08, 0.16)
-				var v := Vector3(-sin(a), 0, cos(a)) * 0.008
-				_tri(st, c - u - v, c + u - v, c + u + v, Color.WHITE)
-				_tri(st, c - u - v, c + u + v, c - u + v, Color.WHITE)
+				var u := Vector3(cos(a), rng.randf_range(-0.04, 0.04), sin(a)) * rng.randf_range(0.03, 0.12)
+				var v := Vector3(-sin(a), 0, cos(a)) * rng.randf_range(0.002, 0.0042)
+				var ton := Color.WHITE.darkened(rng.randf_range(0.1, 0.55))
+				_tri(st, c - u - v, c + u - v, c + u + v, ton)
+				_tri(st, c - u - v, c + u + v, c - u + v, ton)
 		"arrows":
 			# Yere saplı kırık ok: eğik sap, ucunda tüy (biri kırık, kısa)
 			for k in 2:

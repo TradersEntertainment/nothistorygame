@@ -618,6 +618,8 @@ func _dishes() -> void:
 	# Kadri bulaşık dağının solunda, ikisi birlikte kadrajda (sağdaki çadır Kadri'yi örtüyordu)
 	player.face(Vector3(-7.3, 1.2, -7.8))
 	kadri.face_toward(player.global_position)
+	if not Scenery.HALK0:
+		kadri.set_activity("sohbet_el")      # kolları sarkık dimdik duruyordu; bulaşığı göstererek anlatıyor
 	await hud.fade_to(0.0, 0.6)
 	await _say("SPK_KADRI", "D4A_K_DISHES")
 	await _t("D4A_T_DISHES")
@@ -630,23 +632,35 @@ func _dishes() -> void:
 func _bulasik_dagi(pile: Node3D) -> void:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 7
-	for q: Array in [[Vector3(-0.55, 0.0, -0.35), 0.78, Vector3(0, 30, 0)], [Vector3(0.45, 0.32, -0.3), 0.66, Vector3(82, 70, 0)], [Vector3(-0.15, 0.3, 0.3), 0.6, Vector3(-78, 10, 0)],
-			[Vector3(0.95, 0.0, 0.15), 0.52, Vector3(0, 100, 0)], [Vector3(0.12, 0.86, -0.2), 0.5, Vector3(158, 20, 8)]]:
+	# [yer, çap, eğim]: dik duranlar yerde; yan yatanlar kendi karnının üstünde (y = yarıçap); küçüğü büyüğünün ağzında
+	for q: Array in [[Vector3(-0.35, 0.0, -0.55), 0.84, Vector3(0, 30, 0)], [Vector3(0.32, 0.31, -0.62), 0.64, Vector3(88, 62, 0)], [Vector3(0.2, 0.27, 0.12), 0.55, Vector3(87, -28, 0)],
+			[Vector3(1.25, 0.0, -0.35), 0.6, Vector3(0, 100, 0)], [Vector3(-0.35, 0.5, -0.55), 0.46, Vector3(14, 20, 9)]]:
 		var tut := Node3D.new()
 		tut.position = q[0]
 		tut.rotation_degrees = q[2]
 		pile.add_child(tut)
-		GModel.koy(tut, "kazan", Vector3.ZERO, 0.0, {"boy": q[1], "kat": "metal"})
+		# "kazan" modeli ocağıyla (odun, köz, alev) gelir: devrik kazanın altında ateş yanıyordu. Bulaşıkta sade kazan
+		if Mutfak.esya(tut, "esya_kazan", Vector3.ZERO, Vector3(q[1], float(q[1]) * 0.8, q[1])) == null:
+			GModel.koy(tut, "kazan", Vector3.ZERO, 0.0, {"boy": q[1], "kat": "metal"})
 	for t in 5:      # kâse kuleleri
-		var kp := Vector3([-0.95, -0.72, 0.62, 0.42, 1.3][t], 0, [0.42, 0.62, 0.66, 0.8, 0.5][t])
+		var kp := Vector3([-0.55, -0.34, 0.62, 0.42, 1.3][t], 0, [0.52, 0.7, 0.66, 0.8, 0.35][t])
 		for i in [7, 5, 8, 4, 6][t]:
 			Mutfak.esya(pile, "esya/el/esya_corba_kasesi", kp + Vector3(rn.randf_range(-0.012, 0.012), i * 0.028, rn.randf_range(-0.012, 0.012)), Vector3(0.19, 0.082, 0.19), rn.randf() * 360.0, {"egim": Vector3(rn.randf_range(-4, 4), 0, rn.randf_range(-4, 4))})
-	for q: Array in [[Vector3(-1.25, 0, 0.0), 0.36, Vector3.ZERO], [Vector3(-1.2, 0.17, 0.55), 0.32, Vector3(88, 0, 0)], [Vector3(1.45, 0, -0.2), 0.4, Vector3.ZERO]]:
+	for q: Array in [[Vector3(-0.95, 0, -0.75), 0.36, Vector3.ZERO], [Vector3(0.85, 0.16, 0.1), 0.32, Vector3(88, 0, 0)], [Vector3(1.75, 0, -0.55), 0.4, Vector3.ZERO]]:
 		Mutfak.esya(pile, "esya_toprak_comlek", q[0], Vector3.ONE * float(q[1]), rn.randf() * 360.0, {"egim": q[2]})
 	for i in 6:
 		Mutfak.esya(pile, "esya/el/esya_tahta_kasik", Vector3(-0.35 + i * 0.13, 0.012, 0.95 + 0.06 * (i % 2)), Vector3(0.3, 0.035, 0.06), rn.randf_range(40, 130), {"ana": ""})
 	Mutfak.esya(pile, "esya_kova", Vector3(-0.2, 0, 1.15), Vector3(0.38, 0.44, 0.38), 40.0)
 	Mutfak.esya(pile, "esya_kova", Vector3(0.95, 0, 1.0), Vector3(0.38, 0.44, 0.38), 200.0)
+	# Gece bulaşığı karanlıkta yıkanmaz: su ısıtılan küçük ocak, Kadri'nin öbür yanında (yüzünü de o aydınlatır)
+	Mutfak.ocak(pile, Transform3D(Basis(Vector3.UP, 0.6), Vector3(-2.35, 0, 0.75)))
+	var isik := OmniLight3D.new()
+	isik.position = Vector3(-2.1, 0.95, 1.05)
+	isik.light_color = Color("ff9a4a")
+	isik.light_energy = 1.7
+	isik.omni_range = 5.5
+	isik.omni_attenuation = 1.3
+	pile.add_child(isik)
 
 
 # ---------------------------------------------------------------- 4b · deniz surları
