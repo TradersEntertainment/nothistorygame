@@ -84,7 +84,13 @@ vec3 cevre(vec3 p, vec3 r, float yay) {
 		float dm = smoothstep(-9.9, -9.4, h.x) * smoothstep(19.9, 19.4, h.x) * smoothstep(7.9, 7.3, h.y);
 		if (dm > 0.0) a = mix(a, oku(yn_dukkan, vec2((h.x + 10.0) / 30.0, 1.0 - max(h.y, 0.02) / 8.0), ust, log2(1.0 + yay * u * 136.0)), dm);
 		c = mix(c, mix(g, a.rgb, max(a.a, 1.0 - smoothstep(6.0, 8.0, h.y)) * (1.0 - smoothstep(17.0, 18.0, h.y))), kx);      // bitişik iki evin arasından gök sızmaz
-		if (!ileri && garaj.w > 0.5) {
+		if (!ileri && garaj.w > 1.5) {           // Bölüm 8: garajın yerinde tek katlı hırdavatçı (x ±7,5, y 0..4,6), üstü gök
+			float kd = 0.03 + min(yay * u * 0.6, 0.5);
+			float dky = 1.0 - smoothstep(7.2 - kd, 7.2 + kd, abs(h.x));
+			vec2 q = vec2((h.x + 7.5) / 15.0, 1.0 - h.y / 4.6);
+			vec3 dk = kup(textureLod(yn_garaj, clamp(q, vec2(0.004), vec2(0.996)), log2(1.0 + yay * u * 100.0)).rgb) * 4.0;
+			c = mix(c, mix(dk, g, smoothstep(4.5 - kd, 4.5 + kd, h.y)), dky);
+		} else if (!ileri && garaj.w > 0.5) {
 			vec2 q = vec2((h.x + 2.6) / 5.2, 1.0 - h.y / 3.3);
 			float ks = 0.02 + min(yay * u * 1.1, 0.34);        // pürüzlü yolda leke yana dağılır, kenarı düz kesilmez
 			float ic = smoothstep(0.0, ks, q.x) * smoothstep(0.0, ks, 1.0 - q.x) * smoothstep(0.0, 0.03, q.y) * step(q.y, 1.02);
@@ -929,8 +935,8 @@ static func _ortam(j: Dictionary, sec: Dictionary) -> Dictionary:
 	while lb.size() < LN:
 		lb.append(Vector4(0, -500, 0, 0))
 	var kapali: bool = sec.get("kepenk", false)
-	var g := Vector4(0.44, 0.92, 0.88, 0.0) * _ek("SGARAJ", 0.85)
-	return {"lmb": lb, "isik_guc": _ek("SISIK", 2.6), "yn_cephe": _yol("yn_cephe.webp"), "yn_esya": _yol("yn_esya.webp"), "yn_dukkan": _yol("yn_dukkan.webp"), "yn_garaj": _yol("yn_garaj.webp"), "yn_uc": _yol("yn_uc.webp"), "yn_ic": _yol("yn_ic.webp"), "yn_yolcu": _yol("yn_yolcu.webp"), "yn_oto": _yol("yn_oto.webp"), "yn_m": j.yn, "garaj": Vector4(g.x, g.y, g.z, 0.0 if kapali else 1.0),
+	var g := (Vector4(0.95, 0.74, 0.56, 0.0) if dukkan_kipi else Vector4(0.44, 0.92, 0.88, 0.0)) * _ek("SGARAJ", 0.85)
+	return {"lmb": lb, "isik_guc": _ek("SISIK", 2.6), "yn_cephe": _yol("yn_cephe.webp"), "yn_esya": _yol("yn_esya.webp"), "yn_dukkan": _yol("yn_dukkan.webp"), "yn_garaj": _yol("yn_hirdavat.webp" if dukkan_kipi else "yn_garaj.webp"), "yn_uc": _yol("yn_uc.webp"), "yn_ic": _yol("yn_ic.webp"), "yn_yolcu": _yol("yn_yolcu.webp"), "yn_oto": _yol("yn_oto.webp"), "yn_m": j.yn, "garaj": Vector4(g.x, g.y, g.z, 2.0 if dukkan_kipi else (0.0 if kapali else 1.0)),
 		"yolcu": Vector4(_ek("SYOLCU", 20.0 - fmod(Time.get_ticks_msec() * 0.001 * 0.88, 140.0) + 140.0), 15.42, _ek("SYHIZ", 0.88), 140.0) if sec.is_empty() else Vector4.ZERO}
 
 
@@ -960,6 +966,10 @@ static func _ekle(kok: Node3D, ad: String, m: Mesh, mt: Material, t: Transform3D
 	return mi
 
 
+## Bölüm 8: garajın yakasında 14 m'lik dükkân var; tamirhane cephesi ve önündekiler konmaz, komşu binalar iki yana açılır
+static var dukkan_kipi := false
+
+
 ## sec: x/z = yalnız bu yakınlıktaki modüller; kepenk = tamirhanenin kepengi kapalı; ek_lamba = fazladan lamba başları
 static func kur(root: Node3D, sec := {}) -> Node3D:
 	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MM.KOK + YER + "/sokak2.json"))
@@ -983,6 +993,11 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 		var uz: float = 120.0 if ad == "tepe" else absf(y.p[0])
 		if uz > sec.get("x", INF) or (y.p[2] > sec.get("z", INF) and ad != "lamba"):
 			continue
+		if dukkan_kipi and y.p[2] < 6.5 and ad != "zemin":
+			if ad in ["cephe", "kepenk", "esik", "araba", "kedi_a", "moped", "izgara"] and absf(y.p[0]) < 9.0:
+				continue
+			if ad.begins_with("bina") and absf(y.p[2] - 3.2) < 0.1:
+				y.p[0] += 2.95 if y.p[0] > 0.0 else -3.25
 		if not ag.has(ad):
 			ag[ad] = MM.ag(YER, ad)
 			ag[ad + "_cam"] = MM.ag(YER, ad + "_cam") if ResourceLoader.exists(MM.KOK + YER + "/" + ad + "_cam.glb") else null

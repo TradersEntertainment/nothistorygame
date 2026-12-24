@@ -5,6 +5,7 @@ extends Node3D
 ## anten askısı, sağda Cemil'in tezgâhı. Floresanlar titrer; reyonların arası loş (gizlilik için).
 ## Ajanların görüşünü kesen raflar SHELVES dikdörtgenleriyle tanımlıdır (x0, z0, x1, z1).
 
+const Hirdavat := preload("res://scripts/level/hirdavat_model.gd")      # ASCI 44: yeni dükkân ve sokak
 const SPAWN := Vector3(0.0, 0.0, 5.0)
 const DOOR_Z := 0.0
 const BACK_Z := -16.0
@@ -17,6 +18,7 @@ const SHELVES := [Rect2(-4.0, -12.7, 1.0, 7.1), Rect2(-0.5, -12.7, 1.0, 7.1), Re
 ## Ajanların gövde yarıçapı (yol bulma): engeller bu kadar şişirilir
 const BODY_R := 0.35
 const VAN_POS := Vector3(-5.5, 0.0, 6.0)
+const VAN_YENI := Vector3(-6.1, -0.2, 3.0)      # yeni sokakta kaldırıma koşut park
 ## Ürün yerleri: parça kimliği -> konum
 const PARTS := {
 	"capacitor": Vector3(-2.95, 1.05, -10.0),
@@ -39,7 +41,10 @@ func _ready() -> void:
 	GModel.on_yukle(["istanbul2026_gri_minibus", "dukkan_rafi_1977"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("room")
 	_build_env()
-	_build_street()
+	if Hirdavat.acik():
+		_sokak_yeni()
+	else:
+		_build_street()
 	_build_room()
 	_build_shelves()
 	_build_counter()
@@ -73,6 +78,21 @@ func _build_env() -> void:
 
 
 # ---------------------------------------------------------------- sokak
+
+## 5. bölümün yağmurlu sokağı; yürünen zemin ve sınırlar eskisi gibi (görünmez)
+func _sokak_yeni() -> void:
+	Hirdavat.sokak(self)
+	for b: Array in [[Vector3(60, 0.2, 30), Vector3(0, -0.1, 12.0)], [Vector3(41.0, 4.0, 0.4), Vector3(0, 2.0, 13.4)], [Vector3(0.4, 4.0, 19.6), Vector3(-15.0, 2.0, 9.7)],
+			[Vector3(0.4, 4.0, 19.6), Vector3(15.0, 2.0, 9.7)], [Vector3(8.0, 4.0, 0.4), Vector3(-11.0, 2.0, 0.0)], [Vector3(8.0, 4.0, 0.4), Vector3(11.0, 2.0, 0.0)],
+			[Vector3(1.6, 1.2, 0.5), Vector3(-2.4, 0.6, 0.4)], [Vector3(1.3, 1.2, 0.5), Vector3(2.1, 0.6, 0.4)]]:
+		Props.solid(self, b[0], b[1], Color.WHITE).get_child(0).visible = false
+	for x: float in [-7.12, 7.12]:      # komşu binaların açıkta kalan yan duvarı
+		Hirdavat.boya(Props.box(self, Vector3(0.08, 16.0, 9.0), Vector3(x, 8.0, -4.6), Color.WHITE), 4)
+	build_van(self, VAN_YENI, -90.0)
+	var g := Hirdavat.Ofis.new()
+	g.golge(VAN_YENI + Vector3(-0.4, 0.05, 0), 0.0, 4.6, 1.8, 0.86, 0.32)
+	g.kur(self)
+
 
 func _build_street() -> void:
 	Props.solid(self, Vector3(60, 0.2, 30), Vector3(0, -0.1, 12.0), Color("2a2c30"))
@@ -162,7 +182,74 @@ static func build_van(parent: Node3D, pos: Vector3, rot_y: float) -> Node3D:
 
 # ---------------------------------------------------------------- dükkân
 
+## Yeni dükkân: aynı duvar ve engeller, kendi gölgelendiricisi ve mal dolu duvarlar (hirdavat_model.gd)
+func _oda_yeni() -> void:
+	var d := -BACK_Z
+	Hirdavat.boya(Props.solid(self, Vector3(HALF_W * 2, 0.1, d), Vector3(0, 0.0, BACK_Z / 2.0), Color.WHITE), 0)
+	for w: Array in [[Vector3(0.3, 3.5, d), Vector3(-HALF_W, 1.72, BACK_Z / 2.0)], [Vector3(0.3, 3.5, d), Vector3(HALF_W, 1.72, BACK_Z / 2.0)],
+			[Vector3(HALF_W * 2, 3.5, 0.3), Vector3(0, 1.72, BACK_Z)]]:
+		Hirdavat.boya(Props.solid(self, w[0], w[1], Color.WHITE), 1)
+	Hirdavat.boya(Props.box(self, Vector3(HALF_W * 2 + 0.3, 0.2, d), Vector3(0, 3.45, BACK_Z / 2.0), Color.WHITE), 2)
+	for s in [-1, 1]:
+		var cx: float = s * (HALF_W + 1.0) / 2.0
+		Hirdavat.boya(Props.solid(self, Vector3(HALF_W - 1.0, 0.8, 0.26), Vector3(cx, 0.4, DOOR_Z), Color.WHITE), 3)
+		var glass := Props.box(self, Vector3(HALF_W - 1.0, 2.2, 0.02), Vector3(cx, 1.9, DOOR_Z), Color("9fc4e0"))
+		glass.material_override = Props.mat(Color(0.6, 0.8, 0.95, 0.07), 0.0, true, "", false)
+		Props.solid(self, Vector3(HALF_W - 1.0, 2.2, 0.1), Vector3(cx, 1.9, DOOR_Z), Color(0, 0, 0, 0)).get_child(0).visible = false
+		Props.box(self, Vector3(0.10, 3.0, 0.14), Vector3(s * 1.0, 1.5, DOOR_Z), Color("2e3238"))
+	Hirdavat.boya(Props.box(self, Vector3(HALF_W * 2 + 0.3, 1.45, 0.30), Vector3(0, 3.68, DOOR_Z - 0.02), Color.WHITE), 3)
+	var neon := Props.label(self, tr("UI_SIGN8_NEON"), Vector3(0, 3.89, DOOR_Z + 0.20), 64, Color("ff5a8a"), Vector3.ZERO, 5.6)
+	neon.modulate = Color(1.7, 0.62, 1.0)
+	Props.label(self, tr("UI_SIGN8_NEON_SUB"), Vector3(0, 3.53, DOOR_Z + 0.20), 26, Color("6ff2c8"), Vector3.ZERO, 4.0)
+	for l0: Array in [[Vector3(0, 3.6, DOOR_Z + 1.2), Color("ff5a8a"), 1.1, 5.0], [Vector3(-5.2, 3.3, DOOR_Z + 0.9), Color("ffd090"), 1.3, 4.0], [Vector3(5.2, 3.3, DOOR_Z + 0.9), Color("ffd090"), 1.3, 4.0],
+			[Vector3(0, 2.5, -0.9), Color("ffcf90"), 0.8, 7.0]]:
+		var nl := OmniLight3D.new()
+		nl.position = l0[0]
+		nl.light_color = l0[1]
+		nl.light_energy = l0[2]
+		nl.omni_range = l0[3]
+		add_child(nl)
+	var o := Hirdavat.Ofis.new()
+	for z in [-3.0, -8.0, -13.0]:
+		for x in [-3.5, 3.5]:      # floresan armatürü: sac kasa, tavandan iki çubuk, tüp
+			var tube := Props.cyl(self, 0.019, 1.36, Vector3(x, 3.13, z), Color("eef4ff"), Vector3(0, 0, 90), 10)
+			tube.material_override = Props.mat(Color("eef4ff"), 2.6, false, "", false)
+			tubes.append(tube)
+			o.kutu(Transform3D(Basis(), Vector3(x, 3.19, z)), Vector3(1.50, 0.055, 0.13), 0.012, Color("d8d8d0"))
+			for t: float in [-0.5, 0.5]:
+				o.boru(Vector3(x + t, 3.21, z), Vector3(x + t, 3.36, z), 0.006, Color("8d9298"), "parlak", 6)
+		var l := OmniLight3D.new()
+		l.position = Vector3(0, 3.0, z)
+		l.light_color = Color("eef4ea")
+		l.light_energy = 1.55
+		l.omni_range = 9.5
+		add_child(l)
+		lights.append(l)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1986
+	Hirdavat.pano(o, -HALF_W + 0.15, 1.0, -14.6, -9.9, 0.55, 2.45, rng)
+	Hirdavat.pano(o, -HALF_W + 0.15, 1.0, -8.2, -5.7, 0.55, 2.45, rng)
+	Hirdavat.pano(o, HALF_W - 0.15, -1.0, -7.2, -4.9, 0.55, 2.45, rng)
+	Hirdavat.pano(o, HALF_W - 0.15, -1.0, -14.8, -8.8, 0.55, 2.45, rng)
+	Hirdavat.boya_rafi(o, -HALF_W + 0.15, 1.0, -15.4, -1.2, 2.78, rng)
+	Hirdavat.boya_rafi(o, HALF_W - 0.15, -1.0, -15.4, -1.0, 2.78, rng)
+	Hirdavat.asili(o, rng)
+	Hirdavat.vitrin_ve_arka(self, o, rng)
+	Hirdavat.duvarlar(self, o, rng)
+	Hirdavat.tezgah(self, o, COUNTER_POS, rng)
+	Hirdavat.cephe(self, o)
+	o.kur(self)
+	# Duvar yazıları: tenekeye boyanmış levha
+	for y: Array in [["UI_SIGN8_CREDIT", Vector3(HALF_W - 0.17, 2.0, -8.0), -90.0], ["UI_SIGN8_NOPARTS", Vector3(-HALF_W + 0.17, 2.0, -9.05), 90.0]]:
+		var on: float = signf(-(y[1] as Vector3).x)
+		Props.box(self, Vector3(0.02, 0.34, 1.42), y[1], Color("e8ddc0"))
+		Props.label(self, tr(y[0]), (y[1] as Vector3) + Vector3(on * 0.02, 0, 0), 26, Color("8a2a24"), Vector3(0, y[2], 0), 1.32)
+
+
 func _build_room() -> void:
+	if Hirdavat.acik():
+		_oda_yeni()
+		return
 	var wall := Color("c8c0a8")
 	var d := -BACK_Z
 	Props.solid(self, Vector3(HALF_W * 2, 0.1, d), Vector3(0, 0.0, BACK_Z / 2.0), Color("8a8478"))
@@ -218,13 +305,17 @@ func _build_shelves() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 8
 	var box_cols := [Color("c8603a"), Color("3a7ab8"), Color("d8b040"), Color("5a9a4a"), Color("e8e0cc"), Color("8a3a5a"), Color("4a4a52")]
+	if Hirdavat.acik():
+		Hirdavat.raflar(self, SHELVES)
 	for i in SHELVES.size():
 		var r: Rect2 = SHELVES[i]
 		var c := Vector3(r.position.x + r.size.x / 2.0, 0, r.position.y + r.size.y / 2.0)
 		var gb := Props.solid(self, Vector3(r.size.x, 2.2, r.size.y), c + Vector3(0, 1.1, 0), Color("6a7078"))
 		# G26b: 1977 dükkân rafı `dukkan_rafi_1977` (2,0 m; ön yüzü +x) gondolun iki yüzünde sırtsırta, gerçek ölçüde; kutu
 		# gövde, kat tahtaları ve kutu ürünler kalkar (rafın kendi malı var). Tabelalar ve çarpışma aynı.
-		if GModel.acik() and GModel.var_mi("dukkan_rafi_1977"):
+		if Hirdavat.acik():
+			gb.get_child(0).visible = false
+		elif GModel.acik() and GModel.var_mi("dukkan_rafi_1977"):
 			gb.get_child(0).visible = false
 			var hd := GModel.gercek_hedef("dukkan_rafi_1977", {"on": "+x", "kat": "ahsap"})
 			var en := (GModel.donusum("dukkan_rafi_1977", hd) * GModel.kutu("dukkan_rafi_1977")).size
@@ -245,10 +336,10 @@ func _build_shelves() -> void:
 				Props.box(self, Vector3(0.025, 0.2, 0.025), Vector3(c.x + px, 2.3, end_z - s * 0.03), Color("8d949e"))
 			Props.label(self, names[i], Vector3(c.x, 2.45, end_z + s * 0.03), 20, Color("ffd08a"), Vector3(0, 0 if s > 0 else 180, 0), 0.86)
 	# Arka duvar: anten askısı, halat makaraları, arka masa
-	for k in 5:
+	for k in (0 if Hirdavat.acik() else 5):
 		Props.cyl(self, 0.015, 1.2, Vector3(-5.6 + k * 0.5, 1.6, BACK_Z + 0.35), Color("c9ccd1"), Vector3(0, 0, 90), 5)
 		Props.cyl(self, 0.01, 0.6, Vector3(-5.6 + k * 0.5, 1.9, BACK_Z + 0.35), Color("c9ccd1"), Vector3.ZERO, 4)
-	for k in 4:
+	for k in (0 if Hirdavat.acik() else 4):
 		Props.cyl(self, 0.3, 0.25, Vector3(0.5 + k * 0.7, 0.4, BACK_Z + 0.4), Color("d8b070"), Vector3(90, 0, 0), 10)
 	Props.solid(self, Vector3(1.8, 0.9, 0.8), Vector3(4.6, 0.45, BACK_Z + 1.2), Color("6a4a30"))
 	# Sol önde teşhir masası (laminasyon makinesi bunun üstünde durur; eskiden havadaydı)
@@ -256,8 +347,9 @@ func _build_shelves() -> void:
 	for s in [-1, 1]:
 		for t in [-1, 1]:
 			Props.box(self, Vector3(0.05, 0.83, 0.05), Vector3(-5.9 + s * 0.34, 0.415, -2.2 + t * 0.24), Color("4a3a2a"))
-	Props.box(self, Vector3(0.2, 0.14, 0.16), Vector3(-6.18, 0.96, -2.4), Color("c8603a"))
-	Props.box(self, Vector3(0.16, 0.1, 0.2), Vector3(-5.6, 0.94, -1.98), Color("3a7ab8"))
+	if not Hirdavat.acik():
+		Props.box(self, Vector3(0.2, 0.14, 0.16), Vector3(-6.18, 0.96, -2.4), Color("c8603a"))
+		Props.box(self, Vector3(0.16, 0.1, 0.2), Vector3(-5.6, 0.94, -1.98), Color("3a7ab8"))
 
 
 ## Bugünkü gondol: kat tahtaları ve iki yüzde kutu ürünler (model yoksa)
@@ -275,20 +367,46 @@ func _raf_eski(r: Rect2, c: Vector3, rng: RandomNumberGenerator, box_cols: Array
 
 
 func _build_counter() -> void:
-	Props.solid(self, Vector3(1.0, 1.05, 3.2), COUNTER_POS + Vector3(0, 0.525, 0), Color("7a5a3a"))
-	Props.box(self, Vector3(1.1, 0.06, 3.3), COUNTER_POS + Vector3(0, 1.08, 0), Color("5a4028"))
-	# Yazar kasa, çay bardağı, semaver, veresiye defteri, sabit telefon
-	Props.box(self, Vector3(0.4, 0.22, 0.4), COUNTER_POS + Vector3(0.1, 1.22, -0.9), Color("3a3f48"))
-	Props.box(self, Vector3(0.3, 0.12, 0.02), COUNTER_POS + Vector3(-0.05, 1.37, -0.9), Color("6ff2c8"), Vector3(0, 90, 0), 0.8)
-	Props.cyl(self, 0.035, 0.09, COUNTER_POS + Vector3(-0.1, 1.155, 0.3), Color("c8603a"), Vector3.ZERO, 6, 0.028)
-	Props.cyl(self, 0.14, 0.45, COUNTER_POS + Vector3(0.25, 1.33, 1.2), Color("c9ccd1"), Vector3.ZERO, 10, 0.1)
-	Props.box(self, Vector3(0.3, 0.05, 0.22), COUNTER_POS + Vector3(-0.15, 1.135, -0.1), Color("2a4a8a"))
+	if Hirdavat.acik():
+		Props.solid(self, Vector3(1.0, 1.05, 3.2), COUNTER_POS + Vector3(0, 0.525, 0), Color.WHITE).get_child(0).visible = false
+		var gk := Props.box(self, Vector3(0.24, 0.085, 0.01), COUNTER_POS + Vector3(-0.055, 1.355, -0.95), Color("6ff2c8"), Vector3(0, 90, 0), 0.9)
+		gk.material_override = Props.mat(Color("5fe0b4"), 1.1, false, "", false)
+	else:
+		Props.solid(self, Vector3(1.0, 1.05, 3.2), COUNTER_POS + Vector3(0, 0.525, 0), Color("7a5a3a"))
+		Props.box(self, Vector3(1.1, 0.06, 3.3), COUNTER_POS + Vector3(0, 1.08, 0), Color("5a4028"))
+		# Yazar kasa, çay bardağı, semaver, veresiye defteri, sabit telefon
+		Props.box(self, Vector3(0.4, 0.22, 0.4), COUNTER_POS + Vector3(0.1, 1.22, -0.9), Color("3a3f48"))
+		Props.box(self, Vector3(0.3, 0.12, 0.02), COUNTER_POS + Vector3(-0.05, 1.37, -0.9), Color("6ff2c8"), Vector3(0, 90, 0), 0.8)
+		Props.cyl(self, 0.035, 0.09, COUNTER_POS + Vector3(-0.1, 1.155, 0.3), Color("c8603a"), Vector3.ZERO, 6, 0.028)
+		Props.cyl(self, 0.14, 0.45, COUNTER_POS + Vector3(0.25, 1.33, 1.2), Color("c9ccd1"), Vector3.ZERO, 10, 0.1)
+		Props.box(self, Vector3(0.3, 0.05, 0.22), COUNTER_POS + Vector3(-0.15, 1.135, -0.1), Color("2a4a8a"))
 	var phone := Node3D.new()
 	phone.name = "Phone"
 	phone.position = COUNTER_POS + Vector3(-0.2, 1.11, 0.85)
 	add_child(phone)
-	Props.box(phone, Vector3(0.22, 0.08, 0.2), Vector3(0, 0.04, 0), Color("c8323a"))
-	Props.box(phone, Vector3(0.26, 0.05, 0.07), Vector3(0, 0.11, 0), Color("a82a30"))
+	if Hirdavat.acik():      # kırmızı çevirmeli telefon: gövde, kadran, çatalda ahize, kıvrık kordon
+		var t := Hirdavat.Ofis.new()
+		var kr := Color("b82a2a")
+		var Y := Basis(Vector3.UP, -PI * 0.5)
+		t.kutu(Transform3D(Y, Vector3(0, 0.035, 0)), Vector3(0.21, 0.065, 0.20), 0.022, kr, "parlak")
+		t.kutu(Transform3D(Y * Basis(Vector3.RIGHT, 0.45), Vector3(0, 0.070, 0)), Vector3(0.18, 0.060, 0.15), 0.022, kr, "parlak")
+		var D := Transform3D(Y * Basis(Vector3.RIGHT, 0.45), Vector3(-0.030, 0.090, 0))
+		t.torna(D, [[0.0, 0.0], [0.056, 0.0], [0.054, 0.010], [0.0, 0.012]], Color("ece6d8"), 20, "parlak")
+		for i in 10:
+			var a := 0.6 + i * 0.52
+			t.torna(D * Transform3D(Basis(), Vector3(cos(a) * 0.041, 0.0095, sin(a) * 0.041)), [[0.0, 0.0], [0.0075, 0.0], [0.0075, 0.003], [0.0, 0.003]], Color("2a2c30"), 8)
+		t.boru(Vector3(0.045, 0.118, -0.085), Vector3(0.045, 0.118, 0.085), 0.016, kr.darkened(0.12), "parlak", 10)
+		for q: float in [-0.095, 0.095]:
+			t.torna(Transform3D(Basis(), Vector3(0.045, 0.088, q)), [[0.0, 0.0], [0.030, 0.0], [0.032, 0.016], [0.020, 0.036], [0.0, 0.040]], kr.darkened(0.12), 14, "parlak")
+		for i in 26:
+			var f0 := i / 26.0
+			var f1 := (i + 1) / 26.0
+			t.boru(Vector3(0.05 + 0.10 * f0 + 0.010 * cos(i * 2.1), 0.075 * (1.0 - f0) + 0.010 + 0.010 * sin(i * 2.1), 0.11 + 0.05 * sin(f0 * 3.1)),
+				Vector3(0.05 + 0.10 * f1 + 0.010 * cos((i + 1) * 2.1), 0.075 * (1.0 - f1) + 0.010 + 0.010 * sin((i + 1) * 2.1), 0.11 + 0.05 * sin(f1 * 3.1)), 0.003, Color("2a2c30"), "mat", 4)
+		t.kur(phone)
+	else:
+		Props.box(phone, Vector3(0.22, 0.08, 0.2), Vector3(0, 0.04, 0), Color("c8323a"))
+		Props.box(phone, Vector3(0.26, 0.05, 0.07), Vector3(0, 0.11, 0), Color("a82a30"))
 	Props.interactable(self, "phone", Vector3(0.5, 0.5, 0.5), phone.position + Vector3(0, 0.1, 0))
 	cemil = Person.new({"coat": Color("7a6a50"), "pants": Color("4a4a52"), "hair": Color("d8d8d8"), "glasses": true,
 		"mustache": true, "apron": Color("2f5fa8"), "skin": Color("d9a07a")})
@@ -305,7 +423,8 @@ func _build_parts() -> void:
 		var n := Node3D.new()
 		n.position = PARTS[id]
 		add_child(n)
-		match id:
+		var kay := Hirdavat.parca(n, id) if Hirdavat.acik() else Vector3.ZERO
+		match ("" if Hirdavat.acik() else id):
 			"capacitor":
 				Props.cyl(n, 0.06, 0.16, Vector3.ZERO, Color("2f5fa8"), Vector3.ZERO, 10)
 				Props.cyl(n, 0.061, 0.02, Vector3(0, 0.07, 0), Color("c9ccd1"), Vector3.ZERO, 10)
@@ -334,7 +453,7 @@ func _build_parts() -> void:
 			"raincoat":
 				Props.cyl(n, 0.015, 0.7, Vector3(0, 0.4, 0), Color("3a3f48"), Vector3(0, 0, 90), 4)
 				Props.box(n, Vector3(0.5, 1.0, 0.18), Vector3(0, -0.15, 0), Color("6a6e76"))
-		var mark := Props.ring(n, 0.12, 0.16, Vector3(0, 0.3, 0), Color("ffd060"), Vector3(90, 0, 0), 1.2)
+		var mark := Props.ring(n, 0.12, 0.16, Vector3(0, 0.3, 0) + kay, Color("ffd060"), Vector3(90, 0, 0), 1.2)
 		mark.name = "Marker"
 		Props.interactable(n, "part:" + id, Vector3(0.8, 0.8, 0.8), Vector3.ZERO)
 		part_nodes[id] = n
