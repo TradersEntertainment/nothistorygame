@@ -620,7 +620,8 @@ class Ortu extends Node3D:
 		# G26b (DÜZELTME 14): et/pembe taş öbeği yerine gri taş grubu; turuncu "mercan" kütük türü çıktı
 		"m_tas1": ["tas_grubu_gri", 0.3, Vector2(0.7, 1.3), 3.0],
 		"m_dal": ["ortu_dal_yigini", 0.3, Vector2(0.8, 1.2), 3.0],
-		"m_mantar": ["ortu_mantar_kumesi", 0.16, Vector2(0.8, 1.2), 1.5],
+		# ASCI 44: mantar kümesi yerde pembe et parçası gibi duruyordu: ot tutamı
+		"m_mantar": ["ortu_ot_tutami_1", 0.26, Vector2(0.8, 1.2), 1.5],
 		"m_sazlik": ["ortu_sazlik_kumesi", 1.3, Vector2(0.8, 1.2), 4.0],
 	}
 	var _mtur: Array = []           # kurulan model türleri
@@ -666,9 +667,24 @@ class Ortu extends Node3D:
 				var e: Array = MODEL[t]
 				if not GModel.var_mi(String(e[0])):
 					continue
-				var ags: Array = GModel.pismis_ag(String(e[0]), {"uyum": "boy", "boy": float(e[1]), "kat": "bitki", "gomme": 0.04}, false)
+				# ASCI 44: çalı ve otların dokusu çok doygundu, geceleri de kendinden ışıyordu (karanlıkta neon yeşil çalı):
+				# zeminin otuna yakın soluk yeşil, gece ışımaz. GDERI_ORTU0=1: eskisi
+				var eski := OS.has_environment("GDERI_ORTU0")
+				var hd := {"uyum": "boy", "boy": float(e[1]), "kat": "bitki", "gomme": 0.04}
+				if not eski and not t.begins_with("m_tas"):
+					hd["doygunluk"] = 0.8 if t in ["m_gelincik", "m_papatya", "m_devedikeni"] else 0.58
+					hd["ton"] = Color(0.82, 0.8, 0.74)
+				elif not eski:
+					hd["ton"] = Color(0.62, 0.57, 0.5)      # kireç beyazı taş (uzaktan sarımsak gibi): toprağın tonunda
+				var ags: Array = GModel.pismis_ag(String(e[0]), hd, false)
 				if ags.is_empty():
 					continue
+				if not eski:
+					for ag: ArrayMesh in ags:
+						for si in ag.get_surface_count():
+							var bm := ag.surface_get_material(si) as BaseMaterial3D
+							if bm:
+								bm.emission_enabled = false
 				var liste: Array = []
 				for ag: ArrayMesh in ags:
 					var mm := MultiMesh.new()

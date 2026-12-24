@@ -23,6 +23,8 @@ var _shapes: Array = []    # [Transform3D, Vector3 boyut]
 var _yalaklar: Array = []  # ASCI 44: hayvan yalakları (Mutfak.yalak)
 var _yalaklar2: Array = [] # [dönüşüm, boyut]: at bağının oyma kütüğü
 var _ocaklar: Array = []
+var _kumeli := {}          # "ad|hücre" → [ad, seçenek, [dönüşüm…]]: eşya modeli toplu çizilir
+var _direk := {}           # hücre → yontma direkler
 var _nodes: Array = []     # hazır modeller (Kit): [tür, Transform3D, veri] — build()'de sahneye eklenir
 static var _prims := {}    # ilkel ağ örgüleri (üçgen listesi): anahtar -> [köşeler, normaller]
 static var _mat: StandardMaterial3D
@@ -122,6 +124,16 @@ func box(size: Vector3, pos: Vector3, color: Color, rot := Vector3.ZERO) -> void
 
 
 func cyl(r: float, h: float, pos: Vector3, color: Color, rot := Vector3.ZERO, seg := 8, top := 1.0) -> void:
+	# ASCI 44: ince ağaç direk ve sırık (beşgen, dümdüz çubuk) yontma direk olur: damarlı, hafif eğri, budaklı (Mutfak.direkler)
+	if seg <= 7 and top == 1.0 and h >= 0.8 and r >= 0.024 and r <= 0.1 and color.h > 0.03 and color.h < 0.13 and color.s > 0.2 and Mutfak.acik():
+		if not _sessiz:
+			var xf := _frame * _xf(pos, Vector3.ONE, rot)
+			var hk := Vector2i(floori(xf.origin.x / 24.0), floori(xf.origin.z / 24.0))
+			if not _direk.has(hk):
+				_direk[hk] = []
+			var alt := 0.12 if absf(xf.basis.y.normalized().y) > 0.95 else 0.0      # dik direğin dibi yere girer
+			_direk[hk].append([xf * Vector3(0, -h * 0.5 - alt, 0), xf * Vector3(0, h * 0.5, 0), r, 0.0, color.lightened(0.08)])
+		return
 	_add("cyl:%d:%.2f" % [seg, top], _xf(pos, Vector3(r, h, r), rot), color)
 
 
@@ -179,6 +191,10 @@ func build(parent: Node3D) -> Node3D:
 			body.add_child(cs)
 	for y: Transform3D in _yalaklar:
 		Mutfak.yalak(root, y, not kagni)
+	for k: String in _kumeli:
+		Mutfak.coklu(root, _kumeli[k][0], _kumeli[k][2], _kumeli[k][1])
+	for hk: Vector2i in _direk:
+		Mutfak.direkler(root, _direk[hk], Color("6e5238"), hash(hk)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	for o: Transform3D in _ocaklar:
 		Mutfak.ocak(root, o)
 	for y: Array in _yalaklar2:
@@ -224,6 +240,20 @@ func gmodel(ad: String, p: Vector3, yaw_deg: float, hedef: Dictionary) -> bool:
 ## Hazır eşya modeli (Kit, Fantasy Props MegaKit): yerel p'ye, dönüş (derece) ve ölçekle. Toplu çizilir.
 func model(name: String, p: Vector3, yaw_deg := 0.0, scl := Vector3.ONE) -> void:
 	_nodes.append(["prop", _frame * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)) * Basis.from_scale(scl), p), name])
+
+
+## Eşya modeli (EsyaModel): tabanın ortası p'de, boy tam ölçü; hücre başına tek çizim. Model yoksa false (ilkel çizilir)
+func esya_c(ad: String, p: Vector3, boy: Vector3, b := Basis.IDENTITY, opts := {}) -> bool:
+	if not Mutfak.acik() or not EsyaModel.var_mi(ad):
+		return false
+	if _sessiz:
+		return true
+	var xf := _frame * Transform3D(b * Basis.from_scale(boy), p + b * Vector3(0, boy.y * 0.5, 0))
+	var k := "%s|%d|%d|%s" % [ad, floori(xf.origin.x / 24.0), floori(xf.origin.z / 24.0), opts]
+	if not _kumeli.has(k):
+		_kumeli[k] = [ad, opts, []]
+	(_kumeli[k][2] as Array).append(xf)
+	return true
 
 
 ## Hazır yiyecek modeli (Kit, yoksa renkli top): yerel p'ye.
@@ -627,11 +657,19 @@ func anchor(p: Vector3) -> void:
 
 func spear_rack(p: Vector3) -> void:
 	var w := _pick(WOOD)
-	for s in [-0.7, 0.7]:
-		box(Vector3(0.08, 1.2, 0.08), p + Vector3(s, 0.6, 0.3), w)
-	box(Vector3(1.5, 0.08, 0.08), p + Vector3(0, 1.1, 0.3), w)
+	if Mutfak.acik():
+		for s: float in [-0.7, 0.7]:
+			cyl(0.045, 1.2, p + Vector3(s, 0.6, 0.3), w, Vector3.ZERO, 5)
+		for y: float in [0.42, 1.1]:
+			cyl(0.036, 1.6, p + Vector3(0, y, 0.3), w, Vector3(0, 0, 90), 5)
+	else:
+		for s in [-0.7, 0.7]:
+			box(Vector3(0.08, 1.2, 0.08), p + Vector3(s, 0.6, 0.3), w)
+		box(Vector3(1.5, 0.08, 0.08), p + Vector3(0, 1.1, 0.3), w)
 	for k in 6:
 		var x := -0.55 + k * 0.22
+		if esya_c("silah_mizrak", p + Vector3(x, 0, 0.4), Vector3(0.075, 2.3 + 0.08 * (k % 3), 0.075), Basis(Vector3.RIGHT, -0.14)):
+			continue
 		cyl(0.02, 2.2, p + Vector3(x, 1.1, 0.22), Color("8a6a40"), Vector3(-8, 0, 0), 4)
 		prism(Vector3(0.06, 0.18, 0.02), p + Vector3(x, 2.25, 0.07), Color("c8c8d0"))
 	solid(Vector3(1.6, 1.2, 0.5), p + Vector3(0, 0.6, 0.3))
@@ -639,6 +677,9 @@ func spear_rack(p: Vector3) -> void:
 
 func shields(p: Vector3) -> void:
 	for k in 4:
+		# ASCI 44: boyalı düz disk yerine yayaya dayalı söğüt örgü, tunç göbekli kalkan
+		if esya_c("silah/silah_kalkan_osm2", p + Vector3(-0.5 + k * 0.42, 0.0, 0.2 + 0.05 * (k % 2)), Vector3(0.15, 0.7, 0.7), Basis(Vector3.RIGHT, -0.28) * Basis(Vector3.UP, -PI * 0.5), {"duz": true, "ton": [Color(0.72, 0.5, 0.46), Color(0.6, 0.56, 0.5)][k % 2]}):
+			continue
 		var c: Color = [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a"), Color("d8b040")][k]
 		cyl(0.36, 0.06, p + Vector3(-0.5 + k * 0.34, 0.38, 0.12), c, Vector3(75, 0, 0), 12)
 		cyl(0.1, 0.08, p + Vector3(-0.5 + k * 0.34, 0.4, 0.16), Color("c8a040"), Vector3(75, 0, 0), 8)
@@ -668,12 +709,15 @@ func chests(p: Vector3) -> void:
 	for i in rng.randi_range(1, 2):
 		var q := p + Vector3(-0.35 + i * 0.8, 0, 0.35)
 		var w: Color = _pick(WOOD).darkened(0.15)
+		if esya_c("esya_ok_sandigi", q, Vector3(0.72, 0.5, 0.47), Basis(Vector3.UP, 0.12 - 0.2 * i), {"duz": true}):
+			continue
 		box(Vector3(0.7, 0.45, 0.45), q + Vector3(0, 0.225, 0), w)
 		box(Vector3(0.72, 0.06, 0.47), q + Vector3(0, 0.47, 0), w.darkened(0.25))
 		for sx in [-0.24, 0.24]:
 			box(Vector3(0.04, 0.47, 0.47), q + Vector3(sx, 0.235, 0), Color("3a3634"))
 	for k in 4:
-		ball(0.12, p + Vector3(-0.8 + (k % 3) * 0.24, 0.12 + (k / 3) * 0.2, 0.9 + (k / 3) * 0.12), Color("3a3a3c"), Vector3.ONE, 6)
+		if not esya_c("esya_gulle", p + Vector3(-0.8 + (k % 3) * 0.24, (k / 3) * 0.2, 0.9 + (k / 3) * 0.12), Vector3.ONE * 0.24, Basis(Vector3.UP, k * 1.3)):
+			ball(0.12, p + Vector3(-0.8 + (k % 3) * 0.24, 0.12 + (k / 3) * 0.2, 0.9 + (k / 3) * 0.12), Color("3a3a3c"), Vector3.ONE, 6)
 	for k in 6:
 		cyl(0.012, 0.8, p + Vector3(1.05 + k * 0.025, 0.4, 0.85), Color("8a6a40"), Vector3(0, 0, 10 - k * 4), 3)
 	solid(Vector3(2.2, 0.6, 1.1), p + Vector3(0.2, 0.3, 0.55))
@@ -713,7 +757,8 @@ func picket(p: Vector3) -> void:
 	else:
 		box(Vector3(span * 0.7, 0.3, 0.4), p + Vector3(0, 0.15, 1.75), Color("6b4a2e"))
 		box(Vector3(span * 0.66, 0.02, 0.32), p + Vector3(0, 0.29, 1.75), Color("4a6a78"))
-	ball(0.35, p + Vector3(x0 - 0.5, 0.1, 1.6), Color("a89050"), Vector3(1.2, 0.35, 1.0), 6)
+	if not Mutfak.acik() or not gmodel("saman_yigini2", p + Vector3(x0 - 0.5, 0, 1.6), 30.0, {"ayak": Vector2(1.0, 0.9), "boy": 0.4, "kat": "saman"}):
+		ball(0.35, p + Vector3(x0 - 0.5, 0.1, 1.6), Color("a89050"), Vector3(1.2, 0.35, 1.0), 6)
 	solid(Vector3(span + 0.4, 1.3, 0.5), p + Vector3(0, 0.65, 1.75))
 
 
@@ -759,6 +804,8 @@ func hearth(p: Vector3) -> void:
 
 
 func banner_pole(p: Vector3, color: Color) -> void:
+	if color.s < 0.35 and Mutfak.acik():      # bej, boş bayrak ("teslim bayrağı"): al ya da yeşil sancak
+		color = Color("8e2a22") if int(absf(_frame.origin.x * 3.0)) % 2 == 0 else Color("3c5a34")
 	cyl(0.05, 4.2, p + Vector3(0, 2.1, 0), Color("5a3a22"), Vector3.ZERO, 5)
 	solid(Vector3(0.12, 4.2, 0.12), p + Vector3(0, 2.1, 0))
 	ball(0.08, p + Vector3(0, 4.25, 0), Color("d8b040"))
@@ -798,7 +845,7 @@ func table_food(p: Vector3) -> void:
 		box(Vector3(1.4, 0.06, 0.8), p + Vector3(0, 0.75, 0), w)
 		for s in [Vector2(-0.6, -0.3), Vector2(0.6, -0.3), Vector2(-0.6, 0.3), Vector2(0.6, 0.3)]:
 			box(Vector3(0.06, 0.75, 0.06), p + Vector3(s.x, 0.37, s.y), w.darkened(0.2))
-	var dishes := ["Bread", "Fish", "ChickenLeg", "Apple", "Eggplant", "Orange", "Bread_Slice"]
+	var dishes := ["Bread", "Fish", "ChickenLeg", "Apple", "Bread", "Apple", "Bread_Slice"]      # patlıcan ve portakal yok (Nisan 1453)
 	for k in 4:
 		if Kit.has_food():
 			food("Plate", p + Vector3(-0.45 + k * 0.3, 0.78, 0.0), Color.WHITE)
@@ -1049,7 +1096,8 @@ func _c_horses() -> void:
 	var cols := [Color("6a4028"), Color("3a2a1e"), Color("c8b8a0"), Color("8a5a38"), Color("2a2622")]
 	for k in rng.randi_range(1, 3):
 		horse(Vector3(k * 1.3, 0, rng.randf_range(-0.3, 0.3)), cols[rng.randi() % cols.size()])
-	box(Vector3(0.4, 0.3, 0.4), Vector3(-1.0, 0.15, 0.6), Color("d8b860"))
+	if not Mutfak.acik() or not gmodel("saman_yigini2", Vector3(-1.0, 0, 0.6), 40.0, {"ayak": Vector2(1.0, 0.9), "boy": 0.4, "kat": "saman"}):      # ASCI 44: saman küpü yerine yem yığını
+		box(Vector3(0.4, 0.3, 0.4), Vector3(-1.0, 0.15, 0.6), Color("d8b860"))
 
 
 func _c_guards() -> void:

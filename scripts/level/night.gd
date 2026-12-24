@@ -119,7 +119,7 @@ static func campfire(parent: Node3D, pos: Vector3, size := 1.0) -> OmniLight3D:
 			var a := TAU * i / 9.0 + 0.13 * (i % 3)
 			var b := 0.24 + 0.05 * ((i * 5) % 4)
 			ts.append(Transform3D(Basis(Vector3.UP, i * 1.9) * Basis.from_scale(Vector3(b, b * 0.72, b * 1.1) * size), Vector3(cos(a) * 0.52, 0.05, sin(a) * 0.52) * size))
-		Mutfak.coklu(f, "esya_tas", ts)
+		Mutfak.coklu(f, "esya_tas", ts, {"doygunluk": 0.25, "ton": Color(0.6, 0.53, 0.46)})
 		var od: Array = []
 		for i in 4:
 			var a := TAU * i / 4.0 + 0.5
@@ -159,8 +159,16 @@ static func campfire(parent: Node3D, pos: Vector3, size := 1.0) -> OmniLight3D:
 
 ## Meşale: direk, alev ve ışık.
 static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := true) -> OmniLight3D:
-	Props.make_solid(Props.cyl(parent, 0.05, height, pos + Vector3(0, height / 2, 0), Color("4a3020"), Vector3.ZERO, 5))      # direğin içinden yürünmesin
-	Props.cyl(parent, 0.09, 0.2, pos + Vector3(0, height, 0), Color("2a2a2a"), Vector3.ZERO, 6)
+	var dr := Props.cyl(parent, 0.05, height, pos + Vector3(0, height / 2, 0), Color("4a3020"), Vector3.ZERO, 5)
+	Props.make_solid(dr)      # direğin içinden yürünmesin
+	var mf: GDScript = load("res://scripts/level/mutfak.gd")
+	if mf.acik() and EsyaModel.var_mi("esya_mesale") and height > 1.2:      # ASCI 44: beşgen çubuk ve siyah kutu yerine yontma direğe bağlı meşale
+		dr.visible = false
+		mf.direkler(parent, [[pos + Vector3(0, -0.12, 0), pos + Vector3(0.012, height - 0.2, 0), 0.046]], Color("6e5238"), int(pos.x * 13.0 + pos.z * 7.0) + 3)
+		mf.esya(parent, "esya_mesale", pos + Vector3(0.0, height - 0.52, 0.07), Vector3(0.15, 0.66, 0.15), pos.x * 90.0)
+		Stage.rope_wrap(parent, pos + Vector3(0.006, height - 0.42, 0.03), 0.075, 0.0, 0.13, 4.0, 0.011, Color("a08256"))
+	else:
+		Props.cyl(parent, 0.09, 0.2, pos + Vector3(0, height, 0), Color("2a2a2a"), Vector3.ZERO, 6)
 	# Kâsedeki zifte sarılı bezden yükselen alev (eskiden tek turuncu koni)
 	Flame.add(parent, pos + Vector3(0, height + 0.06, 0), 0.24, 0.48, 1.0)
 	if not with_light:

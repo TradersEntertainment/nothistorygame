@@ -1,5 +1,6 @@
 class_name Scenery
 
+const AgacKume := preload("res://scripts/level/agac_kume.gd")
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 ## Derin, dolu manzara için yardımcılar: yüzlerce çadır, ağaç, uzak insan, duman sütunu ve ufuk.
 ## Tekrarlayan nesneler MultiMesh ile çizilir (tek çizim çağrısı), yani yüzlerce tane ucuzdur.
@@ -205,17 +206,17 @@ static func pavilion_mesh() -> ArrayMesh:
 
 ## Servi ağacı. BİTKİ (4. tur): ortak kitten (dikey fırça dokulu, tepesi eğik; düz koni değil), boy ~7 m.
 static func cypress_mesh() -> ArrayMesh:
-	return BitkiKit.agac_boy("servi", 1, 7.0)
+	return AgacKume.ag("servi", 7.0) if AgacKume.acik() else BitkiKit.agac_boy("servi", 1, 7.0)
 
 
 ## Sokak servisi: ince, mızrak gibi (Akdeniz servisi), ~6,5 m. BİTKİ: ortak kitten.
 static func cypress_slim_mesh() -> ArrayMesh:
-	return BitkiKit.agac_boy("servi", 1, 6.5)
+	return AgacKume.ag("servi", 6.5) if AgacKume.acik() else BitkiKit.agac_boy("servi", 1, 6.5)
 
 
 ## Yuvarlak ağaç (çınar). BİTKİ: ortak kitten (dallı gövde, birbirine geçen öbekler), boy ~6,5 m.
 static func plane_tree_mesh() -> ArrayMesh:
-	return BitkiKit.agac_boy("cinar", 1, 6.5)
+	return AgacKume.ag("cinar", 6.5) if AgacKume.acik() else BitkiKit.agac_boy("cinar", 1, 6.5)
 
 
 ## Uzak insan silueti (asker ya da ordugâh halkı): gövde, baş, börk.
@@ -369,7 +370,7 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 	for i in 8:
 		var a := TAU * i / 8.0 + 0.3
 		var p := center + Vector3(sin(a) * (r1 * 0.7), 0, cos(a) * (r1 * 0.7))
-		if _blocked(p, avoid):
+		if _blocked(p, avoid) or _blocked(p, gizle):
 			continue
 		p.y = height.call(p.x, p.z) - 0.1
 		pav.append(_t(p, Vector3(0, a, 0)))
@@ -382,7 +383,9 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(r0, r1)
 		var p := center + Vector3(sin(a) * r, 0, cos(a) * r)
-		if _blocked(p, avoid):
+		# ASCI 44: çadırlardaki kural sancak, tuğ, köşk, at ve dumanda yoktu: bölümün düz alanında iki metre toprağa gömülü
+		# tuğun yalnız püskülü yerde duruyordu
+		if _blocked(p, avoid) or _blocked(p, gizle):
 			continue
 		p.y = height.call(p.x, p.z)
 		# G26: sancak ve tuğ G-modeli (dönüşümlü; çarpışmasız, bugünkü gibi)
@@ -410,6 +413,8 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 			q.y = height.call(q.x, q.z)
 			var c: Color = [Color("b3262d"), Color("2f5fa8"), Color("7a5a3a"), Color("3a6b3a"), Color("c98a3a"), Color("8a6a4a")][rng.randi() % 6]
 			kume.append([_t(q, Vector3(0, rng.randf() * TAU, 0)), {"side": "O", "coat": c, "hat": "bork", "arm": ""} if k == 0 else {"side": "C", "coat": c, "hat": "turban"}])
+		if _blocked(p, gizle):
+			continue
 		figs.append_array(kume if HALK0 else _halk_kumesi(p, n, height, seed * 7919 + i))
 	var halk := Crowd.place(parent, figs, true, solid)
 	if not HALK0:
@@ -428,6 +433,9 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 			continue
 		for k in 8:
 			var q := base + Vector3(cos(a) * k * 1.3, 0, -sin(a) * k * 1.3)
+			if _blocked(q, gizle):
+				rng.randi()      # sıra aynı kalsın
+				continue
 			q.y = height.call(q.x, q.z)
 			horses.append(_t(q, Vector3(0, a + PI / 2.0, 0)))
 			hcols.append([Color("6a4a2c"), Color("3a2a1e"), Color("c8b8a0"), Color("8a6a4a")][rng.randi() % 4])
@@ -437,7 +445,7 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(r0, r1 * 0.8)
 		var p := center + Vector3(sin(a) * r, 0, cos(a) * r)
-		if _blocked(p, avoid):
+		if _blocked(p, avoid) or _blocked(p, gizle):
 			continue
 		p.y = height.call(p.x, p.z)
 		smoke_column(parent, p, night)
@@ -816,8 +824,16 @@ static func camp_clutter(parent: Node3D, spots: Array, seed := 5) -> void:
 	# [ağ, örnekler, daraltma, kabuk]: araba, sandık ve kazan kendi biçimiyle katı (kutu tekerleğin ve kasanın
 	# kenarını dışarıda bırakıyordu, içlerine yüründü); ot yığınının yanındaki çuvallar alçak, kutu yeter
 	var sets := [[hay, [], 0.8, false], [crate, [], 0.97, false], [cart, [], 0.97, true], [chest, [], 0.97, true], [kazan, [], 0.97, true]]
-	for p in spots:
+	var konan: Array = []      # ASCI 44: iki eşya üst üste düşmesin (ot yığınının üstüne oturmuş, altı yanan kazan)
+	for p0 in spots:
+		var p: Vector3 = p0
 		var k := rng.randi() % 5
+		for e: Vector3 in konan:
+			var d := Vector2(p.x - e.x, p.z - e.z)
+			if d.length() < 2.3:
+				d = (d.normalized() if d.length() > 0.05 else Vector2(1, 0)) * 2.3
+				p = Vector3(e.x + d.x, p.y, e.z + d.y)
+		konan.append(p)
 		(sets[k][1] as Array).append(_t(p, Vector3(0, rng.randf() * TAU, 0)))
 	# G26b (G26 denetimi "ordugâh: kutu araba, sarı koni ot yığını, kutu sandık"): G-modeller gerçek ölçüde (`saman_yigini2`,
 	# `sandik`, `kagni2` ×0,85, `kazan`); ilkel ağın çarpışması ve yürüyüş kaydı yerinde, görünüşü kapanır (eski ağ yedek)

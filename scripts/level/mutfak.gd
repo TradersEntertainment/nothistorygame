@@ -45,10 +45,17 @@ static func fici(parent: Node3D, pos: Vector3, yaw := 0.0, k := 1.0) -> void:
 
 
 ## Tek ağın çok kopyası. xf: birim kutudan (−0,5…0,5; boyu Y'de) yere
-static func coklu(parent: Node3D, ad: String, xf: Array) -> void:
+static func coklu(parent: Node3D, ad: String, xf: Array, opts := {}) -> void:
 	if xf.is_empty() or not EsyaModel.var_mi(ad):
 		return
-	var n := EsyaModel.kur(ad, AABB(Vector3.ONE * -0.5, Vector3.ONE), {"ana": "y", "k": Vector3(1, 1, 1)})
+	var o := {"k": Vector3(1, 1, 1)}      # opts.duz: modelin eksenleri olduğu gibi; yoksa uzun ekseni Y'ye
+	if opts.get("duz", false):
+		o["e"] = DUZ
+	else:
+		o["ana"] = "y"
+	o.merge(opts)
+	o.erase("duz")
+	var n := EsyaModel.kur(ad, AABB(Vector3.ONE * -0.5, Vector3.ONE), o)
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		var t := Transform3D.IDENTITY
@@ -120,7 +127,8 @@ static func damar_mat() -> StandardMaterial3D:
 	return m
 
 
-## Yontulmuş ağaç direkler, tek ağ. liste: [[a, b, yarıçap], …] (parent'ın yerelinde); hafif eğri, budaklı, uçları kesik
+## Yontulmuş ağaç direkler, tek ağ. liste: [[a, b, yarıçap], …] (parent'ın yerelinde); hafif eğri, budaklı, uçları kesik.
+## Dördüncü değer: b ucunda baltayla yontulmuş sivrinin boyu (kazık çit); beşinci: bu direğin rengi
 static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohum := 1) -> MeshInstance3D:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = tohum
@@ -139,7 +147,7 @@ static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohu
 		var hal := clampi(roundi(uz / 0.35), 3, 20)
 		var egri := (x * rn.randf_range(-1, 1) + z * rn.randf_range(-1, 1)) * r * 0.35
 		var don := rn.randf() * TAU
-		var ton := renk.lightened(rn.randf_range(0.0, 0.12)).darkened(rn.randf_range(0.0, 0.14))
+		var ton: Color = (l[4] if l.size() > 4 else renk).lightened(rn.randf_range(0.0, 0.12)).darkened(rn.randf_range(0.0, 0.14))
 		var budak := rn.randi_range(1, hal - 1)
 		for j in hal + 1:
 			var t := float(j) / hal
@@ -162,16 +170,17 @@ static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohu
 			var m := a if uc == 0 else b
 			var rr := r * (1.06 if uc == 0 else 0.94)
 			var nn := -y if uc == 0 else y
+			var siv: float = l[3] if uc == 1 and l.size() > 3 else 0.0
 			for i in SEG + 1:
 				var an := TAU * i / SEG
-				st.set_color(ton.lightened(0.25))
+				st.set_color(ton.lightened(0.25 if siv == 0.0 else 0.12 + 0.1 * (i % 2)))
 				st.set_uv(Vector2(0.5 + cos(an) * 0.05, 0.5 + sin(an) * 0.05))
-				st.set_normal(nn)
+				st.set_normal(nn if siv == 0.0 else ((x * cos(an + don) + z * sin(an + don)) * siv + y * r).normalized())
 				st.add_vertex(m + (x * cos(an + don) + z * sin(an + don)) * rr)
-			st.set_color(ton.lightened(0.1))
+			st.set_color(ton.lightened(0.1 if siv == 0.0 else 0.22))
 			st.set_uv(Vector2(0.5, 0.5))
 			st.set_normal(nn)
-			st.add_vertex(m)
+			st.add_vertex(m + y * siv + (x * cos(don) + z * sin(don)) * siv * 0.12)
 			for i in SEG:
 				for k: int in ([n + SEG + 1, n + i + 1, n + i] if uc == 0 else [n + SEG + 1, n + i, n + i + 1]):
 					st.add_index(k)
@@ -797,6 +806,54 @@ static func pazar(parent: Node3D, renk: Array, tezgah := false) -> void:
 	Crowd.idle_vary(Crowd.place(parent, kisi, false, false), {"max_mm": 2, "turn": 0.3})
 
 
+## Gece örtülmüş mal: tezgâhın üstünü kaplayan bez, altındaki öbekler belli, kenarları sarkar, iki ip geçirilmiş.
+## o: tezgâh üstünün ortası, size: (x, z)
+static func ortu(parent: Node3D, o: Vector3, size: Vector2, renk := Color("a89a7c"), tohum := 1) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum
+	var tep: Array = []
+	for i in 6:
+		tep.append([Vector2(rn.randf_range(-0.36, 0.36) * size.x, (i + 0.5) / 6.0 * size.y * 0.84 - size.y * 0.42), rn.randf_range(0.12, 0.3), rn.randf_range(0.16, 0.26)])
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.frequency = 1.6
+	var sark := 0.24
+	var hx := size.x * 0.5
+	var hz := size.y * 0.5
+	var N := 26
+	var M := 40
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in M + 1:
+		for i in N + 1:
+			var u := (float(i) / N * 2.0 - 1.0) * (hx + sark)
+			var v := (float(j) / M * 2.0 - 1.0) * (hz + sark)
+			var p := Vector2(clampf(u, -hx - 0.02, hx + 0.02), clampf(v, -hz - 0.02, hz + 0.02))
+			var tas := Vector2(u, v).distance_to(p)
+			var y := 0.0
+			for t: Array in tep:
+				var d := (p - (t[0] as Vector2)).length() / (float(t[2]) * 1.7)
+				y = maxf(y, float(t[1]) * pow(maxf(0.0, 1.0 - d * d * 0.55), 1.4))
+			y = y * smoothstep(0.0, 0.16, minf(hx - absf(p.x), hz - absf(p.y)) + 0.04) + 0.012 + 0.012 * nz.get_noise_2d(p.x * 3.0, p.y * 3.0)
+			var kiv := 0.03 * sin((u if absf(v) > hz else v) * 17.0 + tohum) * clampf(tas / sark, 0.0, 1.0)
+			var q := p + (p.normalized() * 0.0 + Vector2(signf(u) if absf(u) > hx else 0.0, signf(v) if absf(v) > hz else 0.0)) * (0.02 + kiv)
+			st.set_color(renk.lightened(0.06 * nz.get_noise_2d(u, v)).darkened(0.16 * clampf(tas / sark, 0.0, 1.0)))
+			st.set_uv(Vector2(u, v) / 0.9)
+			st.add_vertex(o + Vector3(q.x, y - tas * 0.96, q.y))
+	for j in M:
+		for i in N:
+			var q := j * (N + 1) + i
+			for k: int in [q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1]:
+				st.add_index(k)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Ortu"
+	mi.mesh = st.commit()
+	mi.material_override = bez_mat(false)
+	mi.set_meta("no_bake", true)
+	parent.add_child(mi)
+
+
 ## Ocak: kırık taş halka, kül, çatılmış kütükler, üstünde ayaklı küçük bakır kazan (yarıçap 0,6 m)
 static func ocak(parent: Node3D, xf: Transform3D) -> void:
 	var kok := Node3D.new()
@@ -808,7 +865,7 @@ static func ocak(parent: Node3D, xf: Transform3D) -> void:
 		var a := TAU * i / 10.0 + 0.13 * (i % 3)
 		var k := 0.22 + 0.05 * ((i * 5) % 4)
 		ts.append(Transform3D(Basis(Vector3.UP, i * 1.9) * Basis.from_scale(Vector3(k, k * 0.72, k * 1.1)), Vector3(cos(a) * 0.56, 0.05, sin(a) * 0.56)))
-	coklu(kok, "esya_tas", ts)
+	coklu(kok, "esya_tas", ts, {"doygunluk": 0.25, "ton": Color(0.6, 0.53, 0.46)})
 	var od: Array = []
 	for i in 5:
 		var a := TAU * i / 5.0 + 0.5

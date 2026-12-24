@@ -671,15 +671,21 @@ func _mutfak_erzak(c: Vector3) -> void:
 		Mutfak.sogan(b, o + Vector3(0.95 + (k % 3) * 0.085, 0.0 if k < 3 else 0.055, 0.16 + (k / 3) * 0.05 + (k % 2) * 0.03), k * 1.7, 0.95, Vector3(0.5 * (k % 2), 0, 0.35))
 	Mutfak.esya(self, "esya/el/esya_testi", o + Vector3(-1.1, 0, 0.26), Vector3(0.15, 0.27, 0.15), -30.0)
 	# Direk aralarında asılı soğan hevengi (Kadri'nin ve kazanların önünü kapatmaz)
-	Mutfak.heveng(b, self, c + Vector3(-2.55, 3.02, 2.0), 0.8)
-	Mutfak.heveng(b, self, c + Vector3(-2.3, 3.02, 2.0), 0.62)
-	Mutfak.heveng(b, self, c + Vector3(2.45, 3.02, 2.0), 0.7)
+	# Her heveng, tezgâh, çuvallar ve sepetler ayrı ağ: tek ağın kutusu bütün mutfağı (Kadri'yi de) kaplıyordu
+	for q: Array in [[-2.55, 0.8], [-2.3, 0.62], [2.45, 0.7]]:
+		var hb := Mutfak.Boya.new()
+		Mutfak.heveng(hb, self, c + Vector3(q[0], 3.02, 2.0), q[1])
+		hb.kur(self)
+	b.kur(self)
+	b = Mutfak.Boya.new()
 	# Çuvallar: ağzı açık bez çuvallar; bulgur, nohut, mercimek, un
 	for q: Array in [[2.95, -1.4, 15.0, 1.12, "a8824a", "7a5626"], [2.88, -0.72, 130.0, 1.0, "b8945a", "8a6434"], [3.0, -0.05, 250.0, 1.08, "7a3f1c", "54280f"], [2.42, 0.22, 60.0, 0.86, "c4b494", "a8987a"]]:
 		var ck := float(q[3])
 		var cp := c + Vector3(q[0], -0.03, q[1])
 		Mutfak.esya(self, "esya_barut_torbasi", cp, Vector3(0.54, 0.66, 0.5) * ck, q[2], {"ton": Color(0.86, 0.74, 0.56)})
 		Mutfak.tane(b, cp + Vector3(0, 0.62 * ck, 0), 0.165 * ck, 0.07, Color(q[4]), Color(q[5]))
+	b.kur(self)
+	b = Mutfak.Boya.new()
 	# Sepetler: soğan ve lahana
 	for q: Array in [[-2.45, 0.55, 0], [-2.0, 0.95, 1]]:
 		var sp := c + Vector3(q[0], 0, q[1])

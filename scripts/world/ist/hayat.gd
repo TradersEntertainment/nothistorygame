@@ -69,6 +69,9 @@ func _sh_hayvan(t: String) -> ShaderMaterial:
 	var pl := HayvanModel.post_rengi(ad).srgb_to_linear()
 	m.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
 	m.set_shader_parameter("don_eski", 0.0 if yeni else 1.0)
+	if t == "at" and not HayvanModel.AT0:      # yakın atla aynı kural: gövde boyanır, yele ve koşum kalır
+		m.shader = HayvanModel.at_shader(SH + "ist_hayvan.gdshader")
+		m.set_shader_parameter("post_lum", HayvanModel.AT_POST_LUM)
 	m.set_shader_parameter("don_ac", 1.0)
 	if _yakin_olacak:
 		m.set_shader_parameter("yakin_bos", float(YAKIN_BOS.get(1, 0.0)))

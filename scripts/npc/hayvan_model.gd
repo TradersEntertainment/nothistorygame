@@ -1926,6 +1926,9 @@ func _malzeme() -> void:
 						sm.set_shader_parameter("don_renk", Vector3(bl.r, bl.g, bl.b))
 						sm.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
 						sm.set_shader_parameter("don_eski", 1.0)
+						if tur == "at" and not AT0:
+							sm.shader = at_shader()
+							sm.set_shader_parameter("post_lum", AT_POST_LUM)
 					sm.set_shader_parameter("don_ac", 1.0)
 				sm.set_shader_parameter("ortu_ac", 1.0 if ortu_ac else 0.0)
 				if ortu_ac:
@@ -2082,6 +2085,40 @@ static func _shader() -> Shader:
 	if _sh == null:
 		_sh = load("res://assets/shaders/hayvan_boya.gdshader")
 	return _sh
+
+
+## ASCI 44: atın don boyası tersineydi: doymamış pikselleri (siyah yele, bacak, eyer ve koşum) istenen dona boyuyor, doygun
+## turuncu doru gövdeyi olduğu gibi bırakıyordu; açık donda eyer ve bacaklar bembeyaz, gövde kahve ("yamalı at"), koyu donda
+## at tek ton. Şimdi yalnız doru gövde dona döner; yele, bacak, deri koşum, kırmızı eyer örtüsü ve sarı saçak dokudaki
+## renginde kalır (boz at koyu yeleli, yağız at koyu, doru at siyah yeleli). GDERI_AT0=1: eskisi
+const AT_POST_LUM := 0.25
+const AT_AGIRLIK := """// doru gövde: turuncu-kahve ton (sRGB), doygun, çok koyu olmayan
+float at_agirlik(vec3 c) {
+	vec3 s = c;
+	float mx = max(s.r, max(s.g, s.b));
+	float d = mx - min(s.r, min(s.g, s.b));
+	float ton = s.r >= mx - 0.0001 ? (s.g - s.b) / max(d, 0.0001) / 6.0 : 1.0;
+	return smoothstep(0.02, 0.035, ton) * (1.0 - smoothstep(0.085, 0.105, ton)) * smoothstep(0.45, 0.6, d / max(mx, 0.0001)) * smoothstep(0.18, 0.32, mx);
+}
+
+"""
+static var AT0 := OS.has_environment("GDERI_AT0")
+static var _at_sh := {}
+
+static func at_shader(yol := "res://assets/shaders/hayvan_boya.gdshader") -> Shader:
+	var asil: Shader = load(yol)
+	if AT0:
+		return asil
+	if not _at_sh.has(yol):
+		var sh := Shader.new()
+		sh.code = asil.code.replace("void fragment() {", AT_AGIRLIK + "void fragment() {").replace(
+			"float w_post = (1.0 - smoothstep(0.5, 0.75, h.y)) * don_ac;", "float w_post = at_agirlik(c) * don_ac;").replace(
+			"float w = (1.0 - smoothstep(0.5, 0.75, sat)) * don_ac;", "float w = at_agirlik(c) * don_ac;")
+		if not sh.code.contains("at_agirlik(c) * don_ac"):
+			push_error("at_shader: %s satırı bulunamadı" % yol)
+			return asil
+		_at_sh[yol] = sh
+	return _at_sh[yol]
 
 
 const GECE_ESIK := 0.35

@@ -5,6 +5,7 @@ extends Node3D
 ## olacak sandık ve fıçılar. Tek çıkış, meşaleli nöbet noktası (Hasan ile Hüseyin).
 ## Çitin dışında ordugâh: çadırlar, kamp ateşleri, "OTAĞ" tabelası, ufukta surlar.
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const PEN_X := 10.0
 const PEN_Z0 := -12.0
 const GATE_Z := 6.0
@@ -103,7 +104,22 @@ func _ground_wear(hf: Callable) -> void:
 
 func _stake_line(a: Vector3, b: Vector3) -> void:
 	var n := int(a.distance_to(b) / 0.42)
-	for i in n + 1:
+	var yeni := Mutfak.acik()
+	if yeni:      # ASCI 44: düz silindir ve koni yerine baltayla yontulmuş kazıklar, içeriden iki sıra bağ sırığı
+		var kz: Array = []
+		var yn := (b - a).normalized()
+		var ic := Vector3(-yn.z, 0, yn.x) * (1.0 if Vector3(-yn.z, 0, yn.x).dot(-(a + b)) > 0.0 else -1.0)
+		for i in n + 1:
+			var p := a.lerp(b, float(i) / maxf(1.0, n))
+			var h := 2.36 + sin(i * 1.7) * 0.16
+			kz.append([p + Vector3(0, -0.2, 0), p + Vector3(sin(i * 2.3) * 0.05, h, cos(i * 3.1) * 0.04), 0.15 + 0.022 * sin(i * 5.1), 0.34 + 0.07 * sin(i * 4.3)])
+		for h: float in [0.72, 1.78]:
+			for s in maxi(1, roundi(a.distance_to(b) / 4.5)):
+				var k := float(maxi(1, roundi(a.distance_to(b) / 4.5)))
+				kz.append([a.lerp(b, s / k) + ic * 0.17 - yn * (0.12 if s > 0 else 0.0) + Vector3(0, h + 0.05 * sin(s * 2.0), 0),
+					a.lerp(b, (s + 1) / k) + ic * 0.17 + Vector3(0, h - 0.04, 0), 0.05])
+		Mutfak.direkler(self, kz, Color("6e5238"), int(a.x * 7.0 + b.z * 3.0) + 41)
+	for i in (0 if yeni else n + 1):
 		var p := a.lerp(b, float(i) / maxf(1.0, n))
 		var h := 2.4 + sin(i * 1.7) * 0.15
 		Props.cyl(self, 0.16, h, p + Vector3(0, h / 2, 0), Color("5a4028"), Vector3(0, 0, sin(i * 2.3) * 2.0), 6)
@@ -131,18 +147,36 @@ func _build_pen() -> void:
 	# Esir çadırı (üstünde "Frenk casusu" yazılı bir tahta)
 	var t := Night.tent(self, TENT_SPAWN + Vector3(0, 0, -2.4), 2.0, Color("b8ad94"), Color("4a4038"))
 	t.rotation.y = 0.0
-	Props.box(self, Vector3(1.3, 0.35, 0.05), TENT_SPAWN + Vector3(0, 1.75, -0.35), Color("8a6a44"))
-	Props.label(self, "FRENK CASUSU", TENT_SPAWN + Vector3(0, 1.75, -0.32), 30, Color("2a1a10"), Vector3.ZERO, 1.2)
-	for i in 6:
+	var yeni := Mutfak.acik() and EsyaModel.var_mi("esya_fici")
+	if yeni:
+		Mutfak.esya(self, "esya_kalas", TENT_SPAWN + Vector3(0, 1.6, -0.35), Vector3(1.36, 0.3, 0.045), 0.0, {"ana": "", "ton": Color(1.3, 1.2, 1.05)})
+		for s: float in [-1.0, 1.0]:
+			Stage.rope(self, TENT_SPAWN + Vector3(s * 0.56, 1.86, -0.35), TENT_SPAWN + Vector3(s * 0.04, 2.72, -2.36), 0.03, 0.012, Color("a08256"))
+		GModel.koy(self, "ordugah_kilim_yatak", TENT_SPAWN + Vector3(-0.35, 0, -1.5), 90.0, {"ayak": Vector2(0.9, 1.8), "kat": "kumas"})
+	else:
+		Props.box(self, Vector3(1.3, 0.35, 0.05), TENT_SPAWN + Vector3(0, 1.75, -0.35), Color("8a6a44"))
+	Props.label(self, "FRENK CASUSU", TENT_SPAWN + Vector3(0, 1.75, -0.32), 30, Color("e4d6b0") if yeni else Color("2a1a10"), Vector3.ZERO, 1.2)
+	for i in (0 if yeni else 6):
 		Props.box(self, Vector3(0.5, 0.08, 0.3), TENT_SPAWN + Vector3(-0.8 + (i % 3) * 0.6, 0.04, -1.0 - (i / 3) * 0.4), Color("c8a860"), Vector3(0, i * 25, 0))
 	lights.append(Night.campfire(self, Vector3(-6.0, 0, -1.0), 0.8))
 	# Siper: sandıklar ve fıçılar (nöbetçilerin görüşünü keser)
 	var cover := [Vector3(-2.6, 0, 2.6), Vector3(2.8, 0, 3.4), Vector3(-5.5, 0, 3.0), Vector3(0.4, 0, -1.2), Vector3(4.5, 0, 0.8)]
 	for i in cover.size():
 		var p: Vector3 = cover[i]
-		Props.solid(self, Vector3(1.2, 1.1, 0.9), p + Vector3(0, 0.55, 0), Color("8a6440"), Vector3(0, i * 17, 0))
-		Props.box(self, Vector3(0.9, 0.8, 0.8), p + Vector3(0.2, 1.5, 0.05), Color("9a7448"), Vector3(0, i * 17 + 10, 0))
-		Props.cyl(self, 0.35, 0.9, p + Vector3(-0.9, 0.45, 0.4), Color("6a4a2c"), Vector3.ZERO, 8)
+		var alt := Props.solid(self, Vector3(1.2, 1.1, 0.9), p + Vector3(0, 0.55, 0), Color("8a6440"), Vector3(0, i * 17, 0))
+		if yeni:      # ASCI 44: düz kutu ve silindir yerine çemberli sandıklar, fıçı, üstte çuval ya da küçük sandık
+			alt.get_child(0).visible = false
+			_sandik(p, i * 17.0, Vector3(1.2, 1.1, 0.95))
+			var ust := p + Vector3(0.2, 1.1, 0.05).rotated(Vector3.UP, deg_to_rad(i * 17.0))
+			if i % 2 == 0:
+				_sandik(ust, i * 17.0 + 12.0, Vector3(0.86, 0.72, 0.74))
+			else:
+				for k in 2:
+					Mutfak.esya(self, "esya_barut_torbasi", ust + Vector3(-0.3 + k * 0.5, 0, 0.05 * k), Vector3(0.44, 0.6, 0.4), i * 40.0 + k * 100.0, {"ton": Color(0.86, 0.74, 0.56)})
+			Mutfak.esya(self, "esya_fici", p + Vector3(-0.9, 0, 0.4), Vector3(0.7, 0.92, 0.7), i * 63.0)
+		else:
+			Props.box(self, Vector3(0.9, 0.8, 0.8), p + Vector3(0.2, 1.5, 0.05), Color("9a7448"), Vector3(0, i * 17 + 10, 0))
+			Props.cyl(self, 0.35, 0.9, p + Vector3(-0.9, 0.45, 0.4), Color("6a4a2c"), Vector3.ZERO, 8)
 		var barrel := StaticBody3D.new()
 		barrel.position = p + Vector3(-0.9, 0.45, 0.4)
 		var sh := CollisionShape3D.new()
@@ -154,11 +188,31 @@ func _build_pen() -> void:
 		add_child(barrel)
 
 
+## Kapaklı sandık: taban p'de, tam boyut; boyası soluk (model parlak turuncu ve mor köşeliydi)
+func _sandik(p: Vector3, yaw: float, boyut: Vector3) -> void:
+	var n := GModel.koy(self, "sandik", p, yaw, {"uyum": "ayak", "ayak": Vector2(1.0, 1.0), "kat": "ahsap", "doygunluk": 0.3, "ton": Color(0.8, 0.7, 0.58)})
+	if n:
+		n.scale *= Vector3(boyut.x, boyut.y / 0.94, boyut.z)
+
+
 func _build_market() -> void:
 	var awning := [Color("b3262d"), Color("2f5fa8"), Color("c98a3a"), Color("3a6b3a")]
+	var yeni := Mutfak.acik() and GModel.var_mi("ordugah_tezgah")
+	var mal := Mutfak.Boya.new()
 	for i in 4:
 		var p := Vector3(7.5, 0, -9.0 + i * 3.4)
-		Props.solid(self, Vector3(1.4, 0.9, 2.4), p + Vector3(0, 0.45, 0), Color("7a5a38"))
+		var tz := Props.solid(self, Vector3(1.4, 0.9, 2.4), p + Vector3(0, 0.45, 0), Color("7a5a38"))
+		if yeni:      # ASCI 44: gece kapanmış tezgâh: sehpalı masa, sarkık gölgelik, ipli örtünün altında öbek öbek mal
+			tz.get_child(0).visible = false
+			GModel.koy(self, "ordugah_tezgah", p, 0.0, {"ayak": Vector2(1.3, 2.4), "boy": 0.88, "kat": "ahsap"})
+			var gk := Node3D.new()
+			gk.position = p
+			gk.rotation.y = PI * 0.5
+			add_child(gk)
+			Mutfak.golgelik(gk, Vector3.ZERO, Vector2(2.6, 1.7), awning[i], -1.0, 40 + i)
+			Mutfak.ortu(self, p + Vector3(0, 0.84, 0), Vector2(1.22, 2.3), [Color("a2937a"), Color("8f8468"), Color("ac9c80"), Color("978a72")][i], 11 + i)
+			Mutfak.dip(mal, self, p + Vector3(-0.75, 0, 1.5), ["ekmek", "sebze", "meyve", "kap"][i], 30 + i)
+			continue
 		for k in 4:
 			Props.cyl(self, 0.04, 2.2, p + Vector3(-0.65 + (k % 2) * 1.3, 1.1, -1.1 + (k / 2) * 2.2), Color("4a3020"), Vector3.ZERO, 4)
 		Props.box(self, Vector3(1.8, 0.05, 2.8), p + Vector3(-0.2, 2.2, 0), awning[i], Vector3(0, 0, -10))
@@ -167,8 +221,13 @@ func _build_market() -> void:
 		for k in 3:
 			Props.ball(self, 0.12, p + Vector3(-0.4 + k * 0.3, 1.25, 0.9), [Color("e0a020"), Color("b3262d"), Color("6a8a3a")][k], Vector3.ONE, 6)
 	# Keçi ağılı ve saman
-	Props.solid(self, Vector3(1.6, 0.9, 1.2), Vector3(-7.5, 0.45, -9.5), Color("c8a860"))      # saman yığını katı
-	Props.box(self, Vector3(1.2, 0.6, 1.0), Vector3(-7.2, 1.2, -9.4), Color("d8b870"), Vector3(0, 20, 0))
+	var sm := Props.solid(self, Vector3(1.6, 0.9, 1.2), Vector3(-7.5, 0.45, -9.5), Color("c8a860"))      # saman yığını katı
+	if yeni:
+		mal.kur(self, "PazarMal")
+		sm.get_child(0).visible = false
+		GModel.koy(self, "saman_yigini2", Vector3(-7.5, 0, -9.5), 15.0, {"ayak": Vector2(2.1, 1.8), "boy": 1.35, "kat": "saman"})
+	else:
+		Props.box(self, Vector3(1.2, 0.6, 1.0), Vector3(-7.2, 1.2, -9.4), Color("d8b870"), Vector3(0, 20, 0))
 
 
 func _build_gate() -> void:
@@ -181,7 +240,8 @@ func _build_gate() -> void:
 	lights.append(Night.torch(self, Vector3(-GATE_HALF - 0.3, 0, GATE_Z + 0.2), 2.6))
 	lights.append(Night.torch(self, Vector3(GATE_HALF + 0.3, 0, GATE_Z + 0.2), 2.6))
 	# Mangal
-	Props.cyl(self, 0.35, 0.5, Vector3(0, 0.5, GATE_Z + 2.2), Color("3a3a3a"), Vector3.ZERO, 8, 0.45)
+	if not Mutfak.acik() or GModel.koy(self, "kazan", Vector3(0, 0, GATE_Z + 2.2), 0.0, {"boy": 0.8, "kat": "metal", "doygunluk": 0.4, "ton": Color(0.5, 0.48, 0.46)}) == null:
+		Props.cyl(self, 0.35, 0.5, Vector3(0, 0.5, GATE_Z + 2.2), Color("3a3a3a"), Vector3.ZERO, 8, 0.45)
 	lights.append(Night.campfire(self, Vector3(0, 0.75, GATE_Z + 2.2), 0.4))
 	hasan = Soldier.new(Color("b3262d"), "stand", "bork")
 	hasan.set_meta("spk", "SPK_HASAN")
@@ -195,9 +255,14 @@ func _build_gate() -> void:
 	add_child(huseyin)
 	Props.interactable(self, "guards", Vector3(3.4, 2.0, 1.6), Vector3(0, 1.0, GATE_Z + 0.7))
 	# Tabela: otağa giden yol
-	Props.cyl(self, 0.06, 2.4, Vector3(2.6, 1.2, GATE_Z + 7.0), Color("4a3020"), Vector3.ZERO, 5)
-	Props.box(self, Vector3(1.6, 0.4, 0.06), Vector3(3.2, 2.1, GATE_Z + 7.0), Color("8a6a44"), Vector3(0, 180, -4))
-	Props.label(self, "OTAĞ →", Vector3(3.2, 2.1, GATE_Z + 6.96), 40, Color("2a1a10"), Vector3(0, 180, -4), 1.3)
+	if Mutfak.acik() and EsyaModel.var_mi("esya_kalas"):
+		Mutfak.direkler(self, [[Vector3(2.6, -0.2, GATE_Z + 7.06), Vector3(2.62, 2.42, GATE_Z + 7.06), 0.07]], Color("7a5a3a"), 5)
+		Mutfak.esya(self, "esya_kalas", Vector3(3.2, 1.92, GATE_Z + 7.0), Vector3(1.66, 0.36, 0.05), 180.0, {"ana": "", "ton": Color(1.25, 1.15, 1.0), "egim": Vector3(0, 0, -4)})
+		Props.label(self, "OTAĞ →", Vector3(3.2, 2.075, GATE_Z + 6.955), 34, Color("e4d6b0"), Vector3(0, 180, -4), 1.3)
+	else:
+		Props.cyl(self, 0.06, 2.4, Vector3(2.6, 1.2, GATE_Z + 7.0), Color("4a3020"), Vector3.ZERO, 5)
+		Props.box(self, Vector3(1.6, 0.4, 0.06), Vector3(3.2, 2.1, GATE_Z + 7.0), Color("8a6a44"), Vector3(0, 180, -4))
+		Props.label(self, "OTAĞ →", Vector3(3.2, 2.1, GATE_Z + 6.96), 40, Color("2a1a10"), Vector3(0, 180, -4), 1.3)
 
 
 func _build_camp() -> void:
@@ -237,6 +302,14 @@ func _build_camp() -> void:
 				ps.rotation.y = yaw
 				add_child(ps)
 				ps.set_activity("sit_ground")
+				continue
+			if Mutfak.acik():      # ASCI 44: ayaktaki de boş dikilmez: oturana anlatır, kimi göğe bakar
+				var pa := Person.new({"coat": coat, "pants": Color("3a2a1e"), "hat": "bork", "mustache": true})
+				pa.set_meta("gderi_tip", "osm_yeniceri" if i % 2 else "osm_azap")
+				pa.position = at
+				pa.rotation.y = yaw + 0.35
+				add_child(pa)
+				pa.set_activity(["sohbet_el", "sohbet_iki_el", "goge_bak", "sohbet_gul"][i % 4])
 				continue
 			var s := Soldier.new(coat, "stand", "bork" if k != 1 else "turban")
 			s.position = at
@@ -291,16 +364,28 @@ func _build_camp() -> void:
 			continue
 		p.y = hf.call(p.x, p.z) + 0.3
 		fires.append(Scenery._t(p, Vector3.ZERO, Vector3.ONE * rng.randf_range(0.8, 1.6)))
-	var fm := Scenery._ball(0.35)
-	fm.material = glow
-	var fmi := Scenery.scatter(self, fm, fires, [])
-	fmi.material_override = glow
+	if Mutfak.acik():      # uzak ateşler: turuncu top yerine alev ve sıcak ışıması
+		var fp: Array = []
+		for f: Transform3D in fires:
+			fp.append(Scenery._t(f.origin - Vector3(0, 0.25, 0), Vector3.ZERO, Vector3.ONE * f.basis.get_scale().x * 0.9))
+		Flame.scatter_glows(self, fp, 0.9)
+		Flame.scatter_flames(self, fp, 1.5)
+	else:
+		var fm := Scenery._ball(0.35)
+		fm.material = glow
+		var fmi := Scenery.scatter(self, fm, fires, [])
+		fmi.material_override = glow
 	Scenery.hills(self, Vector3(0, 0, 20), 200.0, 26, Color("1a2418"), 44)
 	# Ufukta surlar: meşale noktalarıyla
 	var wall_z := 150.0
-	Props.box(self, Vector3(420, 16, 6), Vector3(0, 6, wall_z), Color("2a2c34"))
+	var sur := Mutfak.acik()
+	if sur:
+		Scenery.city_walls(self, wall_z, 420.0, 1.0, 1453, false, false)      # kutu siluet yerine mazgallı çift sur
+	else:
+		Props.box(self, Vector3(420, 16, 6), Vector3(0, 6, wall_z), Color("2a2c34"))
 	for i in 18:
 		var x := -200.0 + i * 24.0
-		Props.box(self, Vector3(10, 24, 10), Vector3(x, 10, wall_z - 2), Color("24262e"))
-		var fl := Props.ball(self, 0.6, Vector3(x + 5.5, 16 + (i % 3), wall_z - 7.2), Color("ffb040"), Vector3.ONE, 4, 3.0)
+		if not sur:
+			Props.box(self, Vector3(10, 24, 10), Vector3(x, 10, wall_z - 2), Color("24262e"))
+		var fl := Props.ball(self, 0.45 if sur else 0.6, Vector3(x + 5.5, 14.6 if sur else 16.0 + (i % 3), wall_z + (7.0 if sur else -7.2)), Color("ffb040"), Vector3.ONE, 4, 3.0)
 		fl.material_override = Props.mat(Color("ffb040"), 4.0, false, "", false)
