@@ -85,6 +85,7 @@ const YEARS := ["MÖ 2560", "MÖ 776", "MÖ 44", "1215", "1347", "1453", "1455",
 	"1815", "1903", "1914", "1945", "1969", "1989", "2026", "2150"]
 
 const BuroModel := preload("res://scripts/level/buro_model.gd")
+const Koridor := preload("res://scripts/level/buro_koridor.gd")      # ASCI 44: koridor ve odaların yeni yüzü
 const BuroKisi := preload("res://scripts/level/buro_kisi.gd")
 var mufide: Person
 var riza: Person
@@ -563,12 +564,19 @@ func _ready() -> void:
 	if BuroModel.acik():      # yeni oda: Blender modeli + pişmiş ışık (etkileşimler ve çarpışmalar aynı)
 		BuroModel.ofis(self, get_children().slice(ilk))
 		_ofis_ince_ayar(get_children().slice(ilk))
+	var kor := get_child_count()
 	_build_corridor()
 	_build_depot()
 	_build_desk()
 	_build_lift()
 	_build_rooms()
 	_build_life()
+	if Koridor.acik():
+		Koridor.kirisler(self)
+		for y: Vector3 in [Vector3(-6.5, 3.35, -20.6), Vector3(-6.5, 3.35, -16.2), Vector3(-3.2, 3.35, -29.25), Vector3(2.95, 3.35, -25.4)]:
+			_tube(y)
+		Koridor.lambalar(self, _kor_lamba)
+		Koridor.yuzeyler(self, get_children().slice(kor))
 	_defight()
 	_lod_pass()
 	_attach.call_deferred()
@@ -826,7 +834,13 @@ func _wall(size: Vector3, pos: Vector3, color := C_WALL) -> void:
 	Props.set_pattern(Props.solid(self, size, pos, color), color, "wall")
 
 
+var _kor_lamba: Array = []      # [yer, yanık mı]: küre lambalar en sonda tek seferde kurulur
+
+
 func _tube(pos: Vector3, lit := true) -> void:
+	if Koridor.acik():
+		_kor_lamba.append([pos, lit])
+		return
 	Props.box(self, Vector3(0.18, 0.06, 1.3), pos, Color("e8f4e0"), Vector3.ZERO, 2.2 if lit else 0.2)
 	Props.box(self, Vector3(0.26, 0.04, 1.4), pos + Vector3(0, 0.05, 0), C_METAL)
 
@@ -915,6 +929,8 @@ func _of_shell(w: float, d: float, h: float) -> void:
 
 ## Lambri: petrol yeşili kutu + üstünde pirinç bant (pos: lambrinin merkezi, y 0.5)
 func _of_wain(pos: Vector3, size: Vector3) -> void:
+	if pos.z < -1.0 and Koridor.acik():      # lambriyi duvarın kendi gölgelendiricisi çizer
+		return
 	Props.box(self, size, pos, C_TEAL)
 	var bs := Vector3(size.x + (0.02 if size.x < 0.1 else 0.0), 0.05, size.z + (0.02 if size.z < 0.1 else 0.0))
 	Props.box(self, bs, Vector3(pos.x, 1.015, pos.z), C_BRASS)
@@ -1112,6 +1128,14 @@ func _of_desk() -> void:
 	Props.box(self, Vector3(0.22, 0.004, 0.3), Vector3(0.95, 0.826, 4.4), Color("f4eed8"), Vector3(0, 8, 0))
 	_reg("bur_stamp", Vector3(0.45, 0.3, 0.6), Vector3(0.98, 0.97, 4.15), "UI_BUR_STAMP", _of_stamp_use)
 	_reg("bur_typewriter", Vector3(0.6, 0.4, 0.5), Vector3(0.45, 1.0, 4.25), "UI_BUR_USE", _of_typewriter_use)
+
+
+## Masadaki dosyanın etkileşim katmanı. Yeni oda modeli düğüme kendi ağını eklediği için "son çocuk" artık gövde değildi:
+## dosya alınamıyor, 3. bölüm ilerlemiyordu; gövde türüyle bulunur.
+func dosya_katman(k: int) -> void:
+	for c in file_node.get_children():
+		if c is StaticBody3D:
+			(c as StaticBody3D).collision_layer = k
 
 
 func _of_typewriter_use() -> void:
@@ -1584,7 +1608,7 @@ func _solid_ranges(za: float, zb: float, opens: Array) -> Array:
 ## bant dokunun içinde): iç yüze iki dörtgen (lambri 0–1,1 m dokunun alt dilimi, üstü krem dilim), ton bugünkü krem/petrol
 ## yeşiline çekili; lambri, bant ve süpürgelik kutuları kalkar. Odalar bugünkü desende.
 static func koridor_dokulu() -> bool:
-	return GModel.acik() and MekanDoku.var_mi("buro_duvar_1977") and MekanDoku.var_mi("buro_karo_1977")
+	return not Koridor.acik() and GModel.acik() and MekanDoku.var_mi("buro_duvar_1977") and MekanDoku.var_mi("buro_karo_1977")
 
 
 func _cor_wall(side: int, za: float, zb: float) -> void:
@@ -1601,6 +1625,8 @@ func _cor_wall(side: int, za: float, zb: float) -> void:
 		# dilim C_COR_WALL'a (krem) çekilir. u: −z boyunca kesintisiz (bitişik parçalar aynı desende)
 		MekanDoku.duvar(self, a, b, 0.0, 1.1, "buro_duvar_1977", Color(0.58, 0.86, 0.96), 2.6, 0.0, -za / 2.6, true, 0.545, 1.0)
 		MekanDoku.duvar(self, a, b, 1.1, COR_H, "buro_duvar_1977", Color(1.0, 0.98, 0.93), 2.6, 0.0, -za / 2.6, true, 0.0, 0.53)
+		return
+	if Koridor.acik():
 		return
 	var xi := side * (COR_W / 2 - 0.015)
 	Props.box(self, Vector3(0.03, 1.1, length), Vector3(xi, 0.55, zc), C_COR_LOW)
@@ -1630,7 +1656,10 @@ func _door(side: int, z: float, year: String) -> void:
 	add_child(hinge)
 	Props.box(hinge, Vector3(0.05, 2.2, 1.0), Vector3(0, 1.1, -0.5), Color("5f4630"))
 	Props.box(hinge, Vector3(0.055, 0.5, 0.6), Vector3(0, 1.7, -0.5), col.lerp(Color("dfe8e0"), 0.55), Vector3.ZERO, 0.45)
-	Props.ball(hinge, 0.04, Vector3(-side * 0.04, 1.05, -0.85), C_BRASS, Vector3.ONE, 6)
+	if Koridor.acik():
+		Koridor.kapi(hinge, Color("5f4630"))
+	else:
+		Props.ball(hinge, 0.04, Vector3(-side * 0.04, 1.05, -0.85), C_BRASS, Vector3.ONE, 6)
 	Props.label(hinge, year, Vector3(-side * 0.035, 1.7, -0.5), 48, Color("2a2a2a"), rot, 0.5)
 	# Aralıktan sızan ışık: zeminde yelpaze
 	_glow(self, Vector3(x - side * 0.45, 0.02, z - 0.3), Vector2(1.3, 1.1), col, Vector3(-90, 0, 0), 0.55)
@@ -1725,24 +1754,41 @@ func _build_depot() -> void:
 	# Askılı kostüm rafları: her dönemden
 	var coats := [Color("b3262d"), Color("2f5fa8"), Color("e8d9a8"), Color("3a6b3a"), Color("6a3a7a"),
 		Color("d8d8d0"), Color("1f2a44"), Color("c98a3a"), Color("8a2b22"), Color("4a4038")]
+	var asili: Array = []
 	for r in 2:
 		var rx := x1 - 0.5 - r * 1.3
 		Props.cyl(self, 0.025, dz - 1.0, Vector3(rx, 1.9, zc), C_METAL, Vector3(90, 0, 0), 6)
 		for k in 9:
 			var cz := DEPOT_Z1 + 0.9 + k * (dz - 1.8) / 8.0
 			var c: Color = coats[(k + r * 3) % coats.size()]
+			if Koridor.acik():      # askıda gerçek kıyafet: omuz, kol, kıvrımlı etek, kuşak, yaka
+				var f := k * 2.7 + r * 1.3
+				var g := {"yer": Vector3(rx, 1.90 - 0.065, cz), "yaw": -PI * 0.5 + 0.55 * sin(f * 1.9), "renk": c, "faz": f,
+					"boy": 0.98 + 0.28 * absf(sin(f)), "etek": 0.20 + 0.09 * absf(cos(f * 1.3)), "kol": 0.50 + 0.10 * absf(sin(f * 0.7)),
+					"sus": [Color("c9a24a"), Color("efe6cc"), Color("2a2622"), Color("8a2b22")][(k + r) % 4]}
+				if k % 3 == 1:
+					g["kusak"] = Color("c9a24a") if k % 2 else Color("8a2b22")
+				if k % 5 == 3:
+					g["cizgi"] = c.lightened(0.45)
+				asili.append(g)
+				continue
 			Props.box(self, Vector3(0.12, 0.95, 0.42), Vector3(rx, 1.4, cz), c, Vector3(0, 0, 3 - k % 3 * 3))
+	if not asili.is_empty():
+		Koridor.kiyafetler(self, asili)
 	# Rafta tarihî başlıklar: Roma miğferi, pudralı peruk, astronot kaskı, bir de fes
 	var shelf_x := x1 - 0.25
 	Props.box(self, Vector3(0.45, 0.04, dz - 1.0), Vector3(shelf_x, 2.45, zc), C_WOOD_DARK)
 	var hz := DEPOT_Z1 + 1.0
-	Props.ball(self, 0.15, Vector3(shelf_x, 2.6, hz), Color("c9a24a"), Vector3(1, 0.9, 1.1), 8)
-	Props.box(self, Vector3(0.04, 0.12, 0.3), Vector3(shelf_x, 2.78, hz), Color("b3262d"))
-	for k in 5:
-		Props.ball(self, 0.07, Vector3(shelf_x, 2.55 + (k % 2) * 0.1, hz + 1.2 + (k - 2) * 0.09), Color("f4f1ea"), Vector3.ONE, 6)
-	Props.ball(self, 0.17, Vector3(shelf_x, 2.64, hz + 2.4), Color("f0f0f0"), Vector3.ONE, 10)
-	Props.box(self, Vector3(0.02, 0.12, 0.2), Vector3(shelf_x - 0.16, 2.64, hz + 2.4), Color("d4a020"), Vector3.ZERO, 0.6)
-	Props.cyl(self, 0.1, 0.14, Vector3(shelf_x, 2.54, hz + 3.6), Color("b3262d"), Vector3.ZERO, 8, 0.08)
+	if Koridor.acik():
+		Koridor.basliklar(self, shelf_x, 2.47, hz)
+	else:
+		Props.ball(self, 0.15, Vector3(shelf_x, 2.6, hz), Color("c9a24a"), Vector3(1, 0.9, 1.1), 8)
+		Props.box(self, Vector3(0.04, 0.12, 0.3), Vector3(shelf_x, 2.78, hz), Color("b3262d"))
+		for k in 5:
+			Props.ball(self, 0.07, Vector3(shelf_x, 2.55 + (k % 2) * 0.1, hz + 1.2 + (k - 2) * 0.09), Color("f4f1ea"), Vector3.ONE, 6)
+		Props.ball(self, 0.17, Vector3(shelf_x, 2.64, hz + 2.4), Color("f0f0f0"), Vector3.ONE, 10)
+		Props.box(self, Vector3(0.02, 0.12, 0.2), Vector3(shelf_x - 0.16, 2.64, hz + 2.4), Color("d4a020"), Vector3.ZERO, 0.6)
+		Props.cyl(self, 0.1, 0.14, Vector3(shelf_x, 2.54, hz + 3.6), Color("b3262d"), Vector3.ZERO, 8, 0.08)
 	# Alan tezgâha doğru uzanır: raf tezgâhın ardında, E ışını (2,4 m) tezgâhın önünden fese yetişmiyordu
 	Props.interactable(self, "fezshelf", Vector3(1.4, 0.6, 0.7), Vector3(shelf_x - 0.6, 2.55, hz + 3.6))
 	# Depo memuru Asır
@@ -1779,7 +1825,11 @@ func _build_desk_room() -> void:
 		Props.box(self, Vector3(0.01, 0.6 - (k / 3) * 0.3, 0.012), bx + Vector3(0, 0.25, 0), Color("3a3a3a"))
 	_lbl(self, "?", "?", Vector3(6.32, 2.12, -25.6), 40, Color("a8242a"), Vector3(0, -90, 0))
 	# Dosya dolabı ve ficus
-	Props.set_pattern(Props.solid(self, Vector3(0.6, 1.4, 0.6), Vector3(6.05, 0.7, -28.35), Color("6f7a70")), Color("6f7a70"), "wall")
+	var dlp := Props.solid(self, Vector3(0.6, 1.4, 0.6), Vector3(6.05, 0.7, -28.35), Color("6f7a70"))
+	Props.set_pattern(dlp, Color("6f7a70"), "wall")
+	if Koridor.acik():
+		dlp.get_child(0).visible = false
+		Koridor.evrak_dolabi(self, Vector3(6.05, 0.0, -28.35), 0.0)
 	Props.cyl(self, 0.18, 0.35, Vector3(2.6, 0.17, -28.4), Color("8a5a3a"), Vector3.ZERO, 8, 0.22)
 	Props.ball(self, 0.3, Vector3(2.6, 0.75, -28.4), Color("3a6a34"), Vector3(1, 1.3, 1), 8)
 
@@ -1798,11 +1848,15 @@ func _build_desk() -> void:
 	# Kâğıt dağları: tavana kadar
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
+	var yigin: Array = []
 	for k in 10:
 		var px := -1.0 + (k % 5) * 0.5
 		var pz := z - 0.25 + (k / 5) * 0.4
 		# Ortada alçak (Başdenetçi görünsün), kenarlarda tavana kadar
 		var hgt := rng.randf_range(0.15, 0.3) if absf(px) < 0.3 else rng.randf_range(1.1, 1.9)     # tepe 2.74: 'SIRA' tabelasının altında kalır
+		if Koridor.acik():
+			yigin.append([Vector3(px, 0.84, pz), hgt, 0.33, 0.25, k + 3])
+			continue
 		var layer_cols := [C_PAPER, Color("c9a45a"), Color("e8e0c8"), Color("b89a5a"), Color("efe4c4")]
 		var yy := 0.84
 		var li := k
@@ -1813,6 +1867,8 @@ func _build_desk() -> void:
 			li += 1
 		if hgt > 1.0:
 			Props.box(dr, Vector3(0.05, 0.012, 0.28), Vector3(px, 0.84 + hgt * 0.62, pz), Color("b8323a"))     # kırmızı bant
+	if not yigin.is_empty():
+		Koridor.dosyalar(dr, yigin)
 	Props.box(dr, Vector3(0.3, 0.02, 0.22), Vector3(0.9, 0.85, z + 0.25), Color("b8323a"))
 	# İsim levhası masanın önünde, koyu zeminde (masa üstü kenarına ve kâğıt yığınlarına biniyordu, okunmuyordu)
 	Props.box(dr, Vector3(1.1, 0.3, 0.02), Vector3(0, 0.6, z + 0.565), Color("2a3a2e"))
@@ -2312,9 +2368,15 @@ func _ld_clerks() -> void:
 	Props.box(self, Vector3(0.04, 0.76, 0.96), Vector3(-0.92, 0.38, -2.3), C_WOOD_DARK)
 	for mz: float in [-2.75, -1.85]:
 		Props.box(self, Vector3(0.46, 0.76, 0.04), Vector3(-1.15, 0.38, mz), C_WOOD_DARK)
-	Props.box(self, Vector3(0.3, 0.1, 0.26), Vector3(-1.2, 0.85, -2.25), Color("1f2426"))
-	Props.box(self, Vector3(0.22, 0.2, 0.01), Vector3(-1.2, 0.98, -2.12), C_PAPER, Vector3(-12, 90, 0))
-	Props.box(self, Vector3(0.22, 0.12, 0.2), Vector3(-1.1, 0.86, -2.65), C_PAPER)
+	if Koridor.acik():
+		Koridor.daktilo(self, Vector3(-1.17, 0.80, -2.25), -PI * 0.5)
+	else:
+		Props.box(self, Vector3(0.3, 0.1, 0.26), Vector3(-1.2, 0.85, -2.25), Color("1f2426"))
+		Props.box(self, Vector3(0.22, 0.2, 0.01), Vector3(-1.2, 0.98, -2.12), C_PAPER, Vector3(-12, 90, 0))
+	if Koridor.acik():
+		Koridor.dosyalar(self, [[Vector3(-1.1, 0.80, -2.65), 0.13, 0.22, 0.30, 23]])
+	else:
+		Props.box(self, Vector3(0.22, 0.12, 0.2), Vector3(-1.1, 0.86, -2.65), C_PAPER)
 	_lbl(self, "KAYIT", "REGISTRY", Vector3(-0.895, 0.6, -2.3), 26, Color("e8d8a8"), Vector3(0, 90, 0), 0.8)
 	# Cemal'in sandalyesi (sırtı duvara yakın)
 	Props.box(self, Vector3(0.42, 0.04, 0.42), Vector3(-1.7, 0.45, -2.3), C_WOOD)
@@ -2591,16 +2653,26 @@ func _rb_tea() -> void:
 	var copper := Color("b87333")
 	Props.cyl(self, 0.14, 0.05, tp + Vector3(0, 0.025, 0), Color("2a2a2a"))
 	Props.ball(self, 0.045, tp + Vector3(0, 0.08, 0), Color("2a7bff"), Vector3(1, 1.3, 1), 6, 3.0)
-	Props.cyl(self, 0.15, 0.2, tp + Vector3(0, 0.2, 0), copper, Vector3.ZERO, 10, 0.11, 0.1)
-	Props.cyl(self, 0.09, 0.16, tp + Vector3(0, 0.38, 0), copper, Vector3.ZERO, 10, 0.07, 0.1)
-	Props.ball(self, 0.05, tp + Vector3(0, 0.49, 0), copper, Vector3(1, 0.7, 1), 8)
-	Props.box(self, Vector3(0.04, 0.04, 0.14), tp + Vector3(0, 0.24, 0.17), copper, Vector3(30, 0, 0))
+	if Koridor.acik():
+		Koridor.caydanlik(self, tp + Vector3(0, 0.09, 0))
+	else:
+		Props.cyl(self, 0.15, 0.2, tp + Vector3(0, 0.2, 0), copper, Vector3.ZERO, 10, 0.11, 0.1)
+		Props.cyl(self, 0.09, 0.16, tp + Vector3(0, 0.38, 0), copper, Vector3.ZERO, 10, 0.07, 0.1)
+		Props.ball(self, 0.05, tp + Vector3(0, 0.49, 0), copper, Vector3(1, 0.7, 1), 8)
+		Props.box(self, Vector3(0.04, 0.04, 0.14), tp + Vector3(0, 0.24, 0.17), copper, Vector3(30, 0, 0))
 	# buhar: üç saydam top
 	var steam := Node3D.new()
 	steam.position = tp + Vector3(0, 0.56, 0)
 	add_child(steam)
 	var sm := _rb_mat(Color.WHITE, 0.3, 0.0, true)
-	for i in 3:
+	if Koridor.acik():      # ince tüten buhar (üç sabun köpüğü gibi duruyordu)
+		var bu := Vfx.steam(steam, Vector3(0, -0.10, 0.0))
+		bu.amount = 12
+		bu.initial_velocity_min = 0.12
+		bu.initial_velocity_max = 0.26
+		bu.scale_amount_min = 0.22
+		bu.scale_amount_max = 0.55
+	for i in (0 if Koridor.acik() else 3):
 		var b := Props.ball(steam, 0.04 + 0.01 * i, Vector3(0.02 * (i - 1), 0.1 * i, 0), Color.WHITE, Vector3.ONE, 6)
 		_rb_t(b, sm)
 		_bobbers.append([b, 0.1 * i, 0.05, 1.6 + 0.4 * i, float(i) * 1.7])
@@ -3212,8 +3284,11 @@ func _rc_complaint() -> void:
 	# tezgâh
 	Props.set_pattern(Props.solid(self, Vector3(0.55, 1.05, 3.1), Vector3(-2.75, 0.525, -29.25), C_WOOD), C_WOOD, "wood")
 	Props.box(self, Vector3(0.7, 0.06, 3.3), Vector3(-2.72, 1.08, -29.25), C_WOOD_DARK)
-	Props.box(self, Vector3(0.3, 0.2, 0.22), Vector3(-2.75, 1.24, -28.15), C_PAPER, Vector3(0, 6, 0))
-	Props.box(self, Vector3(0.28, 0.12, 0.2), Vector3(-2.7, 1.2, -28.6), Color("e2dcc8"), Vector3(0, -9, 0))
+	if Koridor.acik():
+		Koridor.dosyalar(self, [[Vector3(-2.75, 1.11, -28.15), 0.26, 0.24, 0.32, 21], [Vector3(-2.7, 1.11, -28.62), 0.12, 0.24, 0.32, 22]])
+	else:
+		Props.box(self, Vector3(0.3, 0.2, 0.22), Vector3(-2.75, 1.24, -28.15), C_PAPER, Vector3(0, 6, 0))
+		Props.box(self, Vector3(0.28, 0.12, 0.2), Vector3(-2.7, 1.2, -28.6), Color("e2dcc8"), Vector3(0, -9, 0))
 	# büyük kırmızı düğme
 	Props.cyl(self, 0.2, 0.05, Vector3(-2.72, 1.135, -29.3), Color("2a2a2e"), Vector3.ZERO, 14)
 	Props.cyl(self, 0.15, 0.07, Vector3(-2.72, 1.195, -29.3), Color("d02a22"), Vector3.ZERO, 14, 0.14, 1.0)

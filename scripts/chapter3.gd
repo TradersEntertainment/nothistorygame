@@ -203,7 +203,7 @@ func _run() -> void:
 	await tw.finished
 	player.shake(0.3)
 	bureau.file_node.visible = true
-	(bureau.file_node.get_child(bureau.file_node.get_child_count() - 1) as StaticBody3D).collision_layer = 2
+	bureau.dosya_katman(2)
 	await _n("D3_N_02")
 	player.frozen = false
 	_objective("UI_OBJ3_FILE", hud.spot("file"), 0.3)
@@ -266,7 +266,7 @@ func _take_file() -> void:
 	_busy = true
 	player.frozen = true
 	bureau.file_node.visible = false
-	(bureau.file_node.get_child(bureau.file_node.get_child_count() - 1) as StaticBody3D).collision_layer = 0
+	bureau.dosya_katman(0)
 	Audio.sfx("newspaper", -12.0, 1.2)
 	player.show_prop("form", 3.0)        # alınan dosya bir süre elde görünür (yalnız masadan kayboluyordu)
 	# Dosya elde: hedef hemen sonraki adıma geçer (alarm ve replikler boyunca "dosyayı al" kalıyordu)
