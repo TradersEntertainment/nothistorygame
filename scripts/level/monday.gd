@@ -6,6 +6,7 @@ extends Node3D
 ##   Ofis (x≈200): açık ofis, masalar, toplantı masası, beyaz tahta, müdür ve iş arkadaşları.
 
 const Ofis := preload("res://scripts/level/ofis.gd")
+const Durak := preload("res://scripts/level/durak26.gd")
 
 const STOP := Vector3(0.0, 0.0, 0.0)
 const OFFICE := Vector3(200.0, 0.0, 0.0)
@@ -67,93 +68,41 @@ func _build_env() -> void:
 	SkyBody.attach(self, sun)
 
 
-## 2026 İstanbul'u: caddenin iki yanı bina dolu, arkada yüksek bloklar, ufukta köprü, kule ve kubbeler.
+## ASCI 44: cadde düz kutulardı (pencere levha, araba kutu, yaya silindir, tarihî yarımadada gökdelen). Eminönü'nde bir cadde:
+## asfalt, kilit taşı kaldırım, apartmanlar, dükkânlar; batı ucunu selâtin camisi kapatır (durak26.gd).
 func _build_city() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2026
-	var cols := [Color("a8745a"), Color("6f8496"), Color("c09a64"), Color("8a6a5e"), Color("b8a890"), Color("7a8a7a"), Color("c8b8a0")]
-	var bx: Array = []
-	var bc: Array = []
-	# Caddenin iki yanı (durağın arkasındaki altı bina hariç), ikinci ve üçüncü sıra
-	for row in [[-9.0, 6.0, 9.0, 16.0], [15.0, 6.0, 8.0, 14.0], [-24.0, 12.0, 16.0, 40.0], [30.0, 12.0, 14.0, 36.0], [-48.0, 20.0, 24.0, 70.0], [52.0, 20.0, 24.0, 60.0]]:
-		var z: float = row[0]
-		var x := -160.0
-		while x < 160.0:
-			var w := rng.randf_range(8.0, 14.0)
-			if not (absf(z + 9.0) < 0.1 and x > -28.0 and x < 32.0):
-				var h := rng.randf_range(row[2], row[3])
-				bx.append(Scenery._t(Vector3(x + w * 0.5, 0, z), Vector3.ZERO, Vector3(w - 0.4, h, row[1])))
-				bc.append(cols[rng.randi() % cols.size()])
-			x += w
-	Scenery.scatter(self, Scenery.merged([[Scenery._boxm(Vector3.ONE), Scenery._t(Vector3(0, 0.5, 0)), Color.WHITE]]), bx, bc)
-	# Pencere şeritleri (yakındaki iki sıraya)
-	var wx: Array = []
-	for i in bx.size():
-		var xf: Transform3D = bx[i]
-		var sc := xf.basis.get_scale()
-		if absf(xf.origin.z) > 20.0:
-			continue
-		var floors := int(sc.y / 3.0)
-		var face := 1.0 if xf.origin.z < 0.0 else -1.0
-		for f in floors:
-			wx.append(Scenery._t(xf.origin + Vector3(0, 1.8 + f * 3.0, face * (sc.z * 0.5 + 0.03)), Vector3.ZERO, Vector3(sc.x * 0.8, 1.1, 0.05)))
-	Scenery.scatter(self, Scenery.merged([[Scenery._boxm(Vector3.ONE), Scenery._t(Vector3.ZERO), Color("3a4a5a")]]), wx, [])
-	# Karşı kaldırım, ağaçlar, sokak lambaları, park etmiş arabalar, yayalar
-	Props.box(self, Vector3(320, 0.15, 4.0), Vector3(0, 0.07, 9.0), Color("9a968c"))
-	Props.box(self, Vector3(320, 0.2, 60), Vector3(0, -0.12, 0), Color("4a4c52"))
-	var tr: Array = []
-	var lamps: Array = []
-	var cars: Array = []
-	var carc: Array = []
-	var ppl: Array = []
-	var pplc: Array = []
-	var x2 := -150.0
-	while x2 < 150.0:
-		for z in [-4.6, 9.6]:
-			if absf(x2) > 12.0 or z > 0.0:
-				tr.append(Scenery._t(Vector3(x2, 0, z), Vector3(0, rng.randf() * TAU, 0), Vector3.ONE * rng.randf_range(0.7, 1.0)))
-			lamps.append(Scenery._t(Vector3(x2 + 6.0, 0, z)))
-		var cz := 7.2 if (rng.randf() < 0.5 or absf(x2) < 24.0) else -1.6
-		if rng.randf() < 0.7:
-			cars.append(Scenery._t(Vector3(x2 + 3.0, 0, cz), Vector3(0, PI / 2.0, 0)))
-			carc.append([Color("c83a3a"), Color("e8e8e8"), Color("2a2a30"), Color("3a5a8a"), Color("c8b040")][rng.randi() % 5])
-		for k in rng.randi_range(0, 2):
-			if absf(x2) < 40.0:
-				continue          # durağın çevresinde gerçek insanlar (_build_commuters)
-			ppl.append(Scenery._t(Vector3(x2 + rng.randf_range(0, 10), 0, rng.randf_range(8.0, 10.6) if rng.randf() < 0.6 else rng.randf_range(-4.8, -3.0)), Vector3(0, rng.randf() * TAU, 0)))
-			pplc.append([Color("3a3a42"), Color("5a7a9a"), Color("9a5a6a"), Color("c8a060"), Color("2a4a3a")][rng.randi() % 5])
-		x2 += 12.0
-	Scenery.scatter(self, Scenery.plane_tree_mesh(), tr, [])
-	Scenery.scatter(self, Scenery.merged([[Scenery._cyl(0.06, 5.0, -1.0, 5), Scenery._t(Vector3(0, 2.5, 0)), Color("4a4e56")],
-		[Scenery._boxm(Vector3(0.9, 0.12, 0.3)), Scenery._t(Vector3(0.4, 5.0, 0)), Color("4a4e56")]]), lamps, [])
-	Scenery.scatter(self, Scenery.merged([[Scenery._boxm(Vector3(1.8, 0.7, 4.2)), Scenery._t(Vector3(0, 0.6, 0)), Color.WHITE],
-		[Scenery._boxm(Vector3(1.6, 0.6, 2.2)), Scenery._t(Vector3(0, 1.2, -0.2)), Color(0.6, 0.7, 0.8)],
-		[Scenery._cyl(0.33, 0.25, -1.0, 8), Scenery._t(Vector3(0.9, 0.33, 1.3), Vector3(0, 0, PI / 2.0)), Color("1a1a1e")],
-		[Scenery._cyl(0.33, 0.25, -1.0, 8), Scenery._t(Vector3(-0.9, 0.33, 1.3), Vector3(0, 0, PI / 2.0)), Color("1a1a1e")],
-		[Scenery._cyl(0.33, 0.25, -1.0, 8), Scenery._t(Vector3(0.9, 0.33, -1.3), Vector3(0, 0, PI / 2.0)), Color("1a1a1e")],
-		[Scenery._cyl(0.33, 0.25, -1.0, 8), Scenery._t(Vector3(-0.9, 0.33, -1.3), Vector3(0, 0, PI / 2.0)), Color("1a1a1e")]]), cars, carc)
-	Scenery.scatter(self, Scenery.merged([[Scenery._cyl(0.22, 1.1, 0.18, 6), Scenery._t(Vector3(0, 0.95, 0)), Color.WHITE],
-		[Scenery._ball(0.14), Scenery._t(Vector3(0, 1.65, 0)), Color("e0b08a")],
-		[Scenery._cyl(0.08, 0.7, -1.0, 4), Scenery._t(Vector3(-0.08, 0.35, 0)), Color("2a2a30")],
-		[Scenery._cyl(0.08, 0.7, -1.0, 4), Scenery._t(Vector3(0.08, 0.35, 0)), Color("2a2a30")]]), ppl, pplc)
-	# Ufuk: tepeler, köprü, Galata Kulesi, cami kubbeleri ve minareler
-	Scenery.hills(self, Vector3(0, 0, 0), 260.0, 26, Color("7a8a6a"), 9)
-	var br := Vector3(-120.0, 0, -210.0)
-	for t in [-70.0, 70.0]:
-		Props.box(self, Vector3(4, 60, 4), br + Vector3(t, 30, 0), Color("c8c8cc"))
-	Props.box(self, Vector3(260, 2.5, 6), br + Vector3(0, 30, 0), Color("b8b8c0"))
-	for k in 12:
-		Props.cyl(self, 0.2, 30.0, br + Vector3(-60 + k * 11.0, 45 - absf(k - 5.5) * 3.0, 0), Color("a8a8b0"), Vector3.ZERO, 4)
-	var tw := Vector3(90.0, 0, -180.0)
-	Props.cyl(self, 5.0, 40.0, tw + Vector3(0, 20, 0), Color("c8b8a0"), Vector3.ZERO, 12)
-	Props.cyl(self, 5.4, 9.0, tw + Vector3(0, 44.5, 0), Color("6a7480"), Vector3.ZERO, 12, 0.2)
-	for m in [Vector3(20.0, 22.0, -230.0), Vector3(-30.0, 20.0, 230.0), Vector3(150.0, 18.0, 210.0)]:
-		Props.box(self, Vector3(34, 18, 34), m + Vector3(0, -9, 0), Color("d8ccb8"))
-		Props.ball(self, 14.0, m + Vector3(0, 4, 0), Color("8a98a8"), Vector3(1, 0.6, 1), 14)
-		for s in [-1, 1]:
-			for q in [-1, 1]:
-				Props.cyl(self, 1.2, 40.0, m + Vector3(s * 20.0, 6.0, q * 20.0), Color("e8e0d0"), Vector3.ZERO, 8)
-				Props.cyl(self, 1.3, 5.0, m + Vector3(s * 20.0, 28.5, q * 20.0), Color("8a98a8"), Vector3.ZERO, 8, 0.05)
+	Durak.zemin(self)
+	Durak.cepheler(self, rng)
+	Durak.cami(self, Vector3(-104.0, 0, 0.0))
+	# Park etmiş ve bekleyen arabalar: sağdan trafik (güney şeridi doğuya, kuzey şeridi batıya bakar)
+	for a: Array in [[Vector3(-17.0, 0, 4.15), 0.0, Color("8f1f1c"), 0, "34 KRN 26"], [Vector3(-23.6, 0, 4.15), 0.0, Color("e6e6e2"), 1, "34 LBL 77"],
+			[Vector3(-31.5, 0, 4.15), 0.0, Color("2f4a63"), 0, "34 SGR 53"], [Vector3(-39.0, 0, 4.15), 0.0, Color("3a3d42"), 1, "34 FES 14"],
+			[Vector3(9.0, 0, 4.15), 0.0, Color("c9c4b6"), 0, "34 TVK 45"], [Vector3(17.6, 0, 4.15), 0.0, Color("2b2f36"), 1, "34 URB 98"],
+			[Vector3(-24.0, 0, 0.1), PI, Color("4a6b52"), 0, "34 DML 29"], [Vector3(24.0, 0, 0.1), PI, Color("a8adb2"), 1, "34 NHT 19"],
+			[Vector3(-46.0, 0, 0.6), PI, Color("d0a02c"), 1, "34 TAK 34"]]:
+		Durak.araba(self, a[0], a[1], a[2], a[3], a[4])
+	# Çınarlar ve lambalar
+	for x: float in [-47.0, -34.0, -21.5, -14.4, 11.8, 23.0, 36.0]:
+		Scenery.BitkiKit.ornek(self, "cinar", Vector3(x, 0.1, -1.95 if absf(x) > 12.0 else -5.0), rng.randf_range(4.6, 5.8), 0, rng.randf() * TAU)
+		_agac_dibi(Vector3(x, 0.135, -1.95 if absf(x) > 12.0 else -5.0))
+	for x: float in [-41.0, -28.0, -15.0, 9.0, 20.0, 34.0]:
+		Scenery.BitkiKit.ornek(self, "cinar", Vector3(x, 0.1, 6.3), rng.randf_range(4.6, 5.8), 0, rng.randf() * TAU)
+		_agac_dibi(Vector3(x, 0.135, 6.3))
+	for q: Array in [[-40.0, -1.5], [-27.0, -1.5], [-15.6, -1.5], [9.6, -1.5], [22.0, -1.5], [-33.0, 5.7], [-20.0, 5.7], [-11.0, 5.7], [12.0, 5.7]]:
+		var l := Durak.Mutfak.esya(self, "istanbul2026/istanbul2026_sokak_lambasi", Vector3(q[0], 0.13, q[1]), Vector3(0.62, 4.6, 0.62), 0.0)
+		if l == null:
+			break
+
+
+func _agac_dibi(p: Vector3) -> void:
+	var o := Ofis.new()
+	for k in 4:
+		var y := Basis(Vector3.UP, k * PI * 0.5)
+		o.kutu(Transform3D(y, p + y * Vector3(0, 0.0, 0.47)), Vector3(1.06, 0.03, 0.12), 0.008, Color("4a4d52"))
+	o.kutu(Transform3D(Basis(), p + Vector3(0, -0.012, 0)), Vector3(0.9, 0.02, 0.9), 0.004, Color("4a3a2a"))
+	o.kur(self)
 
 
 ## Tabelalar: dünya sonucuna göre.
@@ -229,64 +178,40 @@ func _texts() -> Dictionary:
 
 func _build_stop() -> void:
 	var s := STOP
-	Props.solid(self, Vector3(60, 0.2, 30), s + Vector3(0, -0.1, 0), Color("4a4c52"))
-	Props.box(self, Vector3(60, 0.15, 4.0), s + Vector3(0, 0.07, -3.0), Color("9a968c"))
-	for i in 10:
-		Props.box(self, Vector3(1.8, 0.01, 0.15), s + Vector3(-27.0 + i * 6.0, 0.005, 3.0), Color("e8e4d8"))
-	# Arkadaki binalar
-	var cols := [Color("a8745a"), Color("6f8496"), Color("c09a64"), Color("8a6a5e")]
-	for i in 6:
-		var h := 9.0 + (i % 3) * 3.0
-		Props.box(self, Vector3(8.5, h, 6.0), s + Vector3(-22.0 + i * 9.0, h / 2.0, -9.0), cols[i % 4])
-		for k in 6:
-			Props.box(self, Vector3(1.0, 1.2, 0.05), s + Vector3(-24.5 + i * 9.0 + (k % 3) * 2.5, 2.5 + (k / 3) * 3.0, -5.97), Color("3a4a5a"))
+	var tx := _texts()
 	# Durak: sundurma, bank, tabela
 	var st := s + Vector3(-2.0, 0, -2.4)
-	for sx in [-1.4, 1.4]:
-		Props.cyl(self, 0.05, 2.5, st + Vector3(sx, 1.25, -0.4), Color("5a6068"), Vector3.ZERO, 6)
-	Props.box(self, Vector3(3.2, 0.08, 1.4), st + Vector3(0, 2.5, 0), Color("3a5a8a"))
-	var glass := Props.box(self, Vector3(3.0, 2.0, 0.04), st + Vector3(0, 1.3, -0.7), Color("9fc4e0"))
-	glass.material_override = Props.mat(Color(0.6, 0.8, 0.95, 0.25), 0.0, true, "", false)
-	Props.box(self, Vector3(2.4, 0.08, 0.5), st + Vector3(0, 0.5, -0.4), Color("6a4a30"))
-	var tx := _texts()
-	Props.cyl(self, 0.05, 3.0, st + Vector3(2.2, 1.5, 0.11), Color("5a6068"), Vector3.ZERO, 6)   # direk tabelanın arkasında
-	Props.box(self, Vector3(1.8, 0.5, 0.05), st + Vector3(2.2, 2.9, 0.2), Color("f4d040"))
-	stop_sign = Props.label(self, tx["stop"], st + Vector3(2.2, 2.9, 0.23), 30, Color("1d2330"), Vector3.ZERO, 1.6)
-	# Reklam panosu
-	var bp := s + Vector3(6.5, 0, -4.2)
-	for sx in [-1.8, 1.8]:
-		Props.cyl(self, 0.08, 3.0, bp + Vector3(sx, 1.5, 0), Color("5a6068"), Vector3.ZERO, 6)
-	Props.box(self, Vector3(4.6, 2.2, 0.1), bp + Vector3(0, 3.8, 0), Color("f4f1ea"))
+	Durak.durak(self, st)
+	stop_sign = Props.label(self, tx["stop"], st + Vector3(2.75, 2.91, 0.45), 30, Color("1d2330"), Vector3.ZERO, 1.6)
+	# Reklam panosu (iş hanının önünde): zemin ve şerit rengi dünyaya göre
+	var bp := s + Vector3(6.8, 0, -5.2)
+	var bz: Array = {"W2": ["f3e3b4", "a8642c"], "W3": ["f7e9c0", "d08a1c"], "W5": ["efe2d0", "6a1f34"], "W5B": ["e6e2d2", "3f4a3a"], "W6": ["dfe9ec", "1f5a6a"],
+		"W8": ["ece4d0", "5a2a6a"], "W13": ["e4ecf2", "23486e"]}.get("W1" if fixed else world, ["f4f1ea", "23486e"])
+	Durak.pano(self, bp, Color(bz[0]), Color(bz[1]))
 	var btxt := (tx["board"] as String).replace(" · ", "\n")
-	board = Props.label(self, btxt, bp + Vector3(0, 3.8, 0.06), 64, Color("b3262d"))
+	board = Props.label(self, btxt, bp + Vector3(0, 3.98, 0.06), 64, Color("b3262d"))
 	# En uzun satır panoya sığsın (Props.label'ın ölçüsü çok satırı tek satır sayar)
 	var widest := 0.0
 	for ln in btxt.split("\n"):
 		widest = maxf(widest, Props.text_width(ln, board.font_size, board.pixel_size))
-	if widest > 4.3:
-		board.pixel_size *= 4.3 / widest
+	if widest > 4.2:
+		board.pixel_size *= 4.2 / widest
 	if tx["logo"] == "chicken":
 		var c := Chicken.new()
-		c.position = bp + Vector3(-1.6, 4.2, 0.2)
+		c.position = bp + Vector3(-1.9, 5.03, 0.05)      # panonun üst kenarına tünemiş
 		c.scale = Vector3(1.6, 1.6, 1.6)
 		add_child(c)
 	# Büfe
-	var kp := s + Vector3(-9.0, 0, -4.0)
-	Props.solid(self, Vector3(3.0, 2.6, 2.0), kp + Vector3(0, 1.3, 0), Color("c8323a"))
-	Props.box(self, Vector3(3.2, 0.5, 0.1), kp + Vector3(0, 2.9, 1.05), Color("f4f1ea"))
-	Props.label(self, tx["shop"], kp + Vector3(0, 2.9, 1.11), 26, Color("1d2330"), Vector3.ZERO, 3.0)
+	Durak.bufe(self, s + Vector3(-9.0, 0, -4.2), tx["shop"])
 	# W8: durakta fötr şapkalı, takım elbiseli bir adam (Büro'dan). Tolga selamı kendine sanmaz.
 	if world == "W8" and not fixed:
 		var agent := Person.new({"coat": Color("3a3a42"), "pants": Color("3a3a42"), "hat": "fedora", "mustache": true, "skin": Color("e0b08a")})
 		agent.set_meta("gderi_tip", "buro_ajan")      # G25b: kadro modeli tipi
-		agent.position = s + Vector3(-3.6, 0, -2.2)
+		agent.position = s + Vector3(-4.9, 0.13, -2.9)
 		add_child(agent)
 	# Gazete standı: manşet dünyaya göre (EXPANSION §2.4)
 	var np := s + Vector3(-6.2, 0, -3.6)
-	Props.solid(self, Vector3(1.6, 1.1, 0.7), np + Vector3(0, 0.55, 0), Color("2f5fa8"))
-	Props.box(self, Vector3(1.7, 0.08, 0.9), np + Vector3(0, 1.9, 0.1), Color("2f5fa8"))
-	for sx in [-0.78, 0.78]:
-		Props.cyl(self, 0.03, 0.8, np + Vector3(sx, 1.5, 0.45), Color("5a6068"), Vector3.ZERO, 4)
+	Durak.stant(self, np)
 	var paper := news_texture()
 	if paper != null:
 		# Kimi'nin gazete ön sayfası standa asılı
@@ -294,13 +219,13 @@ func _build_stop() -> void:
 		page.texture = paper
 		page.pixel_size = 0.85 / float(paper.get_height())
 		page.shaded = false
-		page.position = np + Vector3(0, 1.45, 0.38)
+		page.position = np + Vector3(0, 1.5, 0.1)
 		page.rotation_degrees = Vector3(-12, 0, 0)
 		add_child(page)
 	else:
-		Props.box(self, Vector3(1.1, 0.7, 0.03), np + Vector3(0, 1.45, 0.37), Color("f4f1ea"), Vector3(-12, 0, 0))
-		Props.label(self, "GÜNDEM", np + Vector3(0, 1.72, 0.4), 22, Color("1d2330"), Vector3(-12, 0, 0), 0.9)
-		headline = Props.label(self, tx["news"], np + Vector3(0, 1.42, 0.41), 16, Color("b3262d"), Vector3(-12, 0, 0), 1.0)
+		Props.box(self, Vector3(0.7, 0.7, 0.01), np + Vector3(0, 1.5, 0.09), Color("f4f1ea"), Vector3(-12, 0, 0))
+		Props.label(self, "GÜNDEM", np + Vector3(0, 1.77, 0.055), 22, Color("1d2330"), Vector3(-12, 0, 0), 0.6)
+		headline = Props.label(self, tx["news"], np + Vector3(0, 1.47, 0.115), 16, Color("b3262d"), Vector3(-12, 0, 0), 0.62)
 		headline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		headline.width = 500.0          # piksel (yazı iki kat çözünürlükte çizilir)
 	# "Düzeltildi ama..." dünyası: tek bir iz kalır
@@ -313,23 +238,14 @@ func _build_stop() -> void:
 		Props.label(self, trace, s + Vector3(-5.0, 2.1, -1.57), 22, Color("f4f1ea"), Vector3.ZERO, 1.5)
 	# Sakabaşı: durağın yanında mermer bir çeşme (1453, Topkapı yolu)
 	if final_id == "water_bearer":
-		var fp := s + Vector3(-12.5, 0, -2.6)
-		Props.solid(self, Vector3(2.2, 2.4, 0.8), fp + Vector3(0, 1.2, 0), Color("d8d2c4"))
-		Props.box(self, Vector3(1.4, 1.2, 0.1), fp + Vector3(0, 1.3, 0.42), Color("c8c0ae"))
-		Props.box(self, Vector3(1.8, 0.35, 0.6), fp + Vector3(0, 0.18, 0.6), Color("b8b0a0"))
-		Props.cyl(self, 0.03, 0.2, fp + Vector3(0, 0.9, 0.52), Color("b89a40"), Vector3(90, 0, 0), 6)
-		Props.label(self, "SAKABAŞI ÇEŞMESİ · 1453", fp + Vector3(0, 2.15, 0.42), 24, Color("5a4a30"), Vector3.ZERO, 1.9)
-	# Servis
+		Durak.cesme(self, s + Vector3(3.2, 0, -5.4), "SAKABAŞI ÇEŞMESİ · 1453")
+	# Servis: caddenin sağından gelir, kapısı kaldırıma bakar (burnu batıya; eskiden sol şeritten gelip geri geri gidiyordu)
 	bus = Node3D.new()
-	bus.position = s + Vector3(-30.0, 0, 1.2)
+	bus.position = s + Vector3(30.0, 0, 0.45)
+	bus.rotation.y = PI
 	add_child(bus)
-	Props.box(bus, Vector3(8.0, 2.8, 2.4), Vector3(0, 1.6, 0), Color("e8e0cc"))
-	Props.box(bus, Vector3(8.02, 0.5, 2.42), Vector3(0, 1.0, 0), Color("2f5fa8"))
-	for k in 5:
-		Props.box(bus, Vector3(1.2, 0.9, 2.44), Vector3(-3.0 + k * 1.5, 2.2, 0), Color("2a3a4a"))
-	for wx in [-2.8, 2.8]:
-		Props.cyl(bus, 0.45, 2.5, Vector3(wx, 0.45, 0), Color("15171c"), Vector3(90, 0, 0), 10)
-	Props.label(bus, "SERVİS 14:53", Vector3(4.02, 2.4, 0), 36, Color("ffd060"), Vector3(0, 90, 0), 2.0)
+	Durak.servis(bus)
+	Props.label(bus, "SERVİS 14:53", Vector3(-2.93, 1.72, 0), 30, Color("b3262d"), Vector3(0, -90, 0), 1.1)
 
 
 ## Ofis dolu görünsün: sandalyeler, klavyeler, kâğıt yığınları, bitkiler, dolaplar, sebil, yazıcı, saat,
@@ -466,6 +382,7 @@ func _build_office() -> void:
 		of.koltuk(sp, -90.0 * signf(seats[k].x), Color("3a4252"), false)
 		var p := Person.new(looks[k])
 		p.set_meta("gderi_tip", "s2026_kadin" if looks[k].get("skirt", false) else "s2026_erkek")      # G25b: kadro modeli tipi
+		p.set_meta("gderi_model", ["s2026_erkek_b", "s2026_kadin", "s2026_erkek", "s2026_kadin_b"][k])
 		p.position = sp
 		p.set_meta("no_talk", true)
 		# Toplantıda konuşan ikisi: tatil fotoğraflarını paylaşan (A) ve gözlüklü yanındaki (B); kartta masadaki kendileri
@@ -485,18 +402,19 @@ func _build_office() -> void:
 func _build_commuters() -> void:
 	var s := STOP
 	var ppl := [
-		[Vector3(-3.2, 0, -2.9), {"coat": Color("3a3a42"), "pants": Color("2a2a30"), "hair": Color("2a1e14"), "skin": Color("e0b08a")}, "phone"],
+		[Vector3(-3.0, 0, -2.35), {"coat": Color("3a3a42"), "pants": Color("2a2a30"), "hair": Color("2a1e14"), "skin": Color("e0b08a")}, "phone"],
 		[Vector3(-1.4, 0, -2.75), {"coat": Color("b3262d"), "pants": Color("2a2a30"), "skirt": true, "hair": Color("5a3a20"), "skin": Color("f0c8a0")}, "sit"],
-		[Vector3(0.6, 0, -1.9), {"coat": Color("2f5fa8"), "pants": Color("4a5a6a"), "hair": Color("1a1410"), "skin": Color("d8a880")}, "bag"],
+		[Vector3(1.7, 0, -1.8), {"coat": Color("2f5fa8"), "pants": Color("4a5a6a"), "hair": Color("1a1410"), "skin": Color("d8a880")}, "bag"],
 		[Vector3(-4.3, 0, -1.7), {"coat": Color("6a5a40"), "pants": Color("3a3a42"), "hair": Color("8a8a8a"), "mustache": true, "skin": Color("e0b08a")}, "paper"],
 	]
 	for e in ppl:
 		var p := Person.new(e[1])
 		p.set_meta("gderi_tip", "s2026_kadin" if e[1].get("skirt", false) else "s2026_erkek")      # G25b: kadro modeli tipi
-		p.position = s + (e[0] as Vector3)
+		p.set_meta("gderi_model", ["s2026_erkek_b", "s2026_kadin", "s2026_erkek", "s2026_erkek_c"][ppl.find(e)])
+		p.position = s + (e[0] as Vector3) + Vector3(0, 0.13, 0)
 		p.set_meta("no_talk", true)
 		add_child(p)
-		p.face_toward(s + Vector3(-12.0, 0, (e[0] as Vector3).z + 0.5))    # servisin geleceği yöne
+		p.face_toward(s + Vector3(14.0, 0, (e[0] as Vector3).z + 1.6))    # servisin geleceği yöne
 		match e[2]:
 			"phone":
 				var ph := Node3D.new()
@@ -520,32 +438,15 @@ func _build_commuters() -> void:
 				Props.box(pp, Vector3(0.36, 0.26, 0.01), Vector3.ZERO, Color("f4f1ea"))
 				EsyaModel.k38(pp, "esya_gazete", EsyaModel.GAZETE_YAN)
 				p.hold_item(pp, true)
-	# Simitçi: camlı kırmızı araba, sırıklı simitler; yanında simitçi
-	var sc := s + Vector3(-11.5, 0, -2.4)
-	Props.solid(self, Vector3(1.3, 0.9, 0.7), sc + Vector3(0, 0.75, 0), Color("b3262d"))
-	for wx in [-0.45, 0.45]:
-		Props.cyl(self, 0.28, 0.08, sc + Vector3(wx, 0.28, 0.38), Color("2a2a30"), Vector3(90, 0, 0), 10)
-	var glass := Props.box(self, Vector3(1.2, 0.6, 0.6), sc + Vector3(0, 1.5, 0), Color("dff0ff"))
-	glass.material_override = Props.mat(Color(0.85, 0.95, 1.0, 0.25), 0.0, true, "", false)
-	Props.box(self, Vector3(1.3, 0.05, 0.7), sc + Vector3(0, 1.82, 0), Color("b3262d"))
-	for k in 12:
-		Props.ring(self, 0.035, 0.1, sc + Vector3(-0.45 + (k % 6) * 0.18, 1.28 + (k / 6) * 0.2, 0.05 * (k % 2)), Color("c07838"), Vector3(90, 0, 0))
-	Props.label(self, "SİMİT", sc + Vector3(0, 1.0, 0.36), 36, Color("f4f1ea"), Vector3.ZERO, 0.9)
+	# Simitçi: camlı arabası, yanında kendisi
+	var sc := s + Vector3(-12.6, 0, -2.3)
+	Durak.simitci(self, sc)
 	var seller := Person.new({"coat": Color("f0ece4"), "pants": Color("3a3a42"), "hair": Color("2a2a2a"), "mustache": true, "skin": Color("d8a070")})
 	seller.set_meta("gderi_tip", "s2026_erkek")      # G25b: kadro modeli tipi
-	seller.position = sc + Vector3(0.9, 0, -0.3)
+	seller.set_meta("gderi_model", "s1977_dayi")
+	seller.position = sc + Vector3(0.95, 0.13, -0.35)
 	seller.set_meta("no_talk", true)
 	add_child(seller)
 	seller.face_toward(s + Vector3(0, 0, 3))
 	# Martılar: durağın üstünde tembel daireler
-	for k in 3:
-		var piv := Node3D.new()
-		piv.position = s + Vector3(-4.0 + k * 5.0, 9.0 + k * 1.5, -3.0)
-		add_child(piv)
-		var g := Node3D.new()
-		g.position = Vector3(4.0 + k, 0, 0)
-		piv.add_child(g)
-		Props.ball(g, 0.14, Vector3.ZERO, Color("f4f4f0"), Vector3(1, 0.7, 2.0), 6)
-		Props.box(g, Vector3(0.9, 0.03, 0.2), Vector3(0, 0.02, 0), Color("e8e8ec"), Vector3(0, 0, 8))
-		var tw := piv.create_tween().set_loops()
-		tw.tween_property(piv, "rotation:y", TAU * (1 if k % 2 == 0 else -1), 9.0 + k * 2.0).from(0.0)
+	Gulls.make(self, s + Vector3(-14.0, 0, -2.0), 6, 16.0, 13.0, 7)

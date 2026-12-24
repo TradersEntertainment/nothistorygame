@@ -524,7 +524,7 @@ func _scene_monday() -> void:
 	_cam(Monday.STOP + Vector3(1.5, 0.0, 6.0), Monday.STOP + Vector3(2.5, 2.4, -4.2))
 	if N == "N3":
 		var old := _nihat_person()
-		old.position = Monday.STOP + Vector3(-2.6, 0, -2.4)
+		old.position = Monday.STOP + Vector3(-4.9, 0.13, -2.9)
 		add_child(old)
 	await hud.fade_to(0.0, 0.8)
 	Audio.voice_space("outdoor")          # durak dışarıda (ofisin oda yankısı vardı)
@@ -532,7 +532,7 @@ func _scene_monday() -> void:
 	var tw := create_tween()
 	# Kamera gelen servise döner (otobüs kadrajın ~70° dışında kalıyordu)
 	player.face(Monday.STOP + Vector3(-6.0, 1.6, 0.6))
-	tw.tween_property(monday.bus, "position", Monday.STOP + Vector3(-9.5, 0, 1.2), 2.5 if not GameState.autotest else 0.05)
+	tw.tween_property(monday.bus, "position", Monday.STOP + Vector3(-9.5, 0, 0.45), 3.4 if not GameState.autotest else 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	await tw.finished
 	if not fixed and W != "W1":
 		# Kamera Tolga'dan önce gazete standının manşetine bakar; Tolga bakmaz
@@ -561,10 +561,10 @@ func _scene_monday() -> void:
 	if N == "N3":
 		# Yeni Nihat durağın önünden geçer, eskisi ona bakar (yalnız kart vardı)
 		var nu := _nihat_person()
-		nu.position = Monday.STOP + Vector3(4.0, 0, -0.8)
+		nu.position = Monday.STOP + Vector3(4.0, 0.13, -1.45)
 		add_child(nu)
-		nu.face_toward(Monday.STOP + Vector3(-8.0, 0, -0.8))
-		create_tween().tween_property(nu, "position", Monday.STOP + Vector3(-8.0, 0, -0.8), 0.05 if (GameState.autotest and not GameState.pace) else 6.0)
+		nu.face_toward(Monday.STOP + Vector3(-8.0, 0.13, -1.45))
+		create_tween().tween_property(nu, "position", Monday.STOP + Vector3(-8.0, 0.13, -1.45), 0.05 if (GameState.autotest and not GameState.pace) else 6.0)
 		await _stage("D15_S_N3")      # betimleme: yeni Nihat'ın adı yok, eski Nihat'ın değil
 	await hud.fade_to(1.0, 0.6)
 	# Ofis

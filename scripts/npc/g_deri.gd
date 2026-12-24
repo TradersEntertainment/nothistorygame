@@ -1489,7 +1489,7 @@ static var YURU_BOY := _yuru_boy()
 static func _yuru_boy() -> Dictionary:
 	var d := {}
 	for a: String in ["biz_kadin", "biz_kadin2", "biz_kadin3", "edirneli_kadin", "saniye", "ece", "deniz", "kleopatra", "curie",
-			"buro_hatice", "buro_memure", "buro_nuran", "s1977_kadin", "s1977_kadin_b", "s1977_teyze", "s1977_kiz", "s1977_gelin", "s2026_kadin"]:
+			"buro_hatice", "buro_memure", "buro_nuran", "s1977_kadin", "s1977_kadin_b", "s1977_teyze", "s1977_kiz", "s1977_gelin", "s2026_kadin", "s2026_kadin_b"]:
 		d[a] = 0.88
 	for a: String in ["hikmet", "aksemseddin", "biz_kesis", "biz_papaz", "dervis", "gurani", "halil", "halil2", "isidoros",
 			"osm_ulema", "theodoros", "sokrates", "galileo", "leonardo", "nasreddin", "evliya"]:

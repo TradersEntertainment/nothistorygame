@@ -100,7 +100,7 @@ const TIP := {
 	# Model yok: rapordaki "model iste" listesi
 	"osm_vezir": ["vezir", "vezir2"], "osm_ulema": ["osm_ulema"], "osm_esnaf": ["osm_sarikli_sivil"], "osm_cocuk": ["osm_cocuk"],
 	"osm_kalpak": ["osm_kalpak"], "biz_saray": ["biz_saray_1", "biz_saray_2"], "latin_kaptan": ["latin_kaptan_c", "latin_kaptan_v"], "kukuletali": ["kukuletali"], "s1977_erkek": ["s1977_erkek", "s1977_genc", "s1977_dayi", "s1977_erkek_b"], "s1977_kadin": ["s1977_kadin", "s1977_teyze", "s1977_kadin_b"], "s1977_cocuk": ["s1977_cocuk"],
-	"s2026_erkek": ["s2026_erkek"], "s2026_kadin": ["s2026_kadin"], "buro_memur": ["buro_memur"], "buro_memure": ["buro_memure"], "latin_halk": ["latin_halk_1", "latin_halk_2"], "osm_esir": ["osm_esir"], "hikmet_genc": ["hikmet_genc"],
+	"s2026_erkek": ["s2026_erkek", "s2026_erkek_b", "s2026_erkek_c"], "s2026_kadin": ["s2026_kadin", "s2026_kadin_b"], "buro_memur": ["buro_memur"], "buro_memure": ["buro_memure"], "latin_halk": ["latin_halk_1", "latin_halk_2"], "osm_esir": ["osm_esir"], "hikmet_genc": ["hikmet_genc"],
 	# Büro'nun çağ hayaletleri (Romalı, lejyoner, 1920 memuru, astronot...): dönemlerinin modeli yok; Bizans miğferi
 	# kuralına düşmesinler (lejyoner "helm" → biz_mizrakci yanlış dönem)
 	"cag_hayaleti": [],

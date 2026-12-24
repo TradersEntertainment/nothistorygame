@@ -4656,5 +4656,83 @@
    "sag": true,
    "sol": true
   }
+ },
+ "s2026_erkek_b": {
+  "dosya": "res://assets/models/g/kadro/s2026_erkek_b.glb",
+  "rol": "modern",
+  "tarif": "an ordinary Istanbul man in 2026: a dark navy puffer jacket, a grey hoodie, slim jeans, white sneakers, a short trimmed beard, short dark hair",
+  "ucgen": 6471,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2523432,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 455,
+   "sol_kose": 453,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s2026_erkek_c": {
+  "dosya": "res://assets/models/g/kadro/s2026_erkek_c.glb",
+  "rol": "modern",
+  "tarif": "an ordinary Istanbul man in 2026: a dark navy puffer jacket, a grey hoodie, slim jeans, white sneakers, a short trimmed beard, short dark hair",
+  "ucgen": 6471,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2593492,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 455,
+   "sol_kose": 453,
+   "sag": true,
+   "sol": true
+  }
+ },
+ "s2026_kadin_b": {
+  "dosya": "res://assets/models/g/kadro/s2026_kadin_b.glb",
+  "rol": "modern",
+  "tarif": "an ordinary Istanbul woman in 2026: a beige trench coat over a black sweater, blue jeans, white sneakers, long dark hair in a ponytail, a canvas tote bag on her shoulder",
+  "ucgen": 6439,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "agree",
+   "laugh_01",
+   "make_a_call_01",
+   "sit",
+   "wait"
+  ],
+  "bayt": 2576340,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 292,
+   "sol_kose": 315,
+   "sag": true,
+   "sol": true
+  }
  }
 }
