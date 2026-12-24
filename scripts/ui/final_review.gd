@@ -427,7 +427,7 @@ func _final_card(grid: GridContainer, it: Dictionary) -> void:
 	cov.custom_minimum_size = Vector2(104, 58)
 	cov.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	cov.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	var cp := "res://assets/art/covers/%s.png" % COVER.get(fid, "ch15")
+	var cp := "res://assets/art/covers/%s.jpg" % COVER.get(fid, "ch15")
 	if ResourceLoader.exists(cp):
 		cov.texture = load(cp)
 	if it["seen"]:

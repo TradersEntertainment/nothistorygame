@@ -1957,7 +1957,7 @@ func shots(h: Node3D, hd: Hud, pl: Player, bu: Bureau, ni: Person, bo: Node3D, s
 	await _wait(0.5)
 	await shot.call("c17e_03_pool.png")
 	await _wait(3.0)
-	# Kapak (assets/art/covers/ch17e.png): üç çocuk çınarın önünde; arkada Dershâne'de Gürânî, surun ardında
+	# Kapak (assets/art/covers/ch17e.jpg): üç çocuk çınarın önünde; arkada Dershâne'de Gürânî, surun ardında
 	# yapımdaki Üç Şerefeli
 	var cam := _p(Vector3(2.6, 0.05, 3.4))
 	var kids: Array[Person] = [vlad, mehmed, radu]

@@ -34,6 +34,8 @@ var _hatch: Node3D
 var _rug: Node3D
 var _beam: SpotLight3D
 var _van_light: SpotLight3D
+var _sokak: Node3D              # yağmurlu sokak (yalnız açılıştaki dış kare)
+const VAN := Vector3(-0.85, -0.185, 6.3)
 var _beam_on := true
 var _t := 0.0
 var _caught_cd := 0.0
@@ -156,6 +158,58 @@ func _build_outside() -> void:
 	var out := Node3D.new()
 	add_child(out)
 	var z0 := Garage.D / 2.0 + 0.2
+	# ASCI 44: garajın önünde artık ıslak, yağmurlu gerçek sokak var (Garage._build_outside); buradaki kutu sokak onun üstünü
+	# örtüyordu. Yalnız CEVRE3D=0'da kurulur.
+	var yeni := preload("res://scripts/level/garaj_model.gd").ACIK
+	if yeni:
+		var S := load("res://scripts/level/sokak_model.gd")
+		_sokak = Node3D.new()
+		_sokak.name = "Sokak5"
+		add_child(_sokak)
+		var kok: Node3D = S.kur(_sokak, {"kepenk": true, "gok": true, "x": 64.0, "oto": Vector4(VAN.x, VAN.z, 2.5, 0.92)})
+		S.yagmur(_sokak, kok, Vector3(0, 7.5, 10.4), Vector3(14, 0.8, 6.9), 540)
+		S.yagmur_isikli(_sokak)
+		S.haleler(_sokak, kok)
+		S._golge(_sokak)
+		(_sokak.get_child(-1) as Node3D).transform = Transform3D(Basis.from_scale(Vector3(1.22, 1, 1.12)), VAN + Vector3(0, 0.02, 0))
+		# Sokağın ışığı pişmiş: minibüse vuran lamba ve gök ışığı ayrıca
+		for q: Array in [[Vector3(-4.6, 4.4, 7.4), Color("ffb060"), 3.2, 9.0], [Vector3(2.5, 3.2, 11.5), Color("9fb0d8"), 1.6, 9.0], [Vector3(3.6, 1.8, 7.6), Color("ffd9a0"), 0.7, 5.0]]:
+			var l := OmniLight3D.new()
+			l.position = q[0]
+			l.light_color = q[1]
+			l.light_energy = q[2]
+			l.omni_range = q[3]
+			l.light_specular = 0.0      # ıslak yolda keskin beyaz leke bırakıyordu
+			_sokak.add_child(l)
+	else:
+		_eski_sokak(out, z0)
+	# Minibüs. G26b (DÜZELTME 22): Bölüm 8'deki modelli minibüsün aynısı (HardwareStore.build_van; kutu minibüs yerine)
+	var van := Vector3(1.8, 0, z0 + 6.5) if not yeni else VAN      # yeni sokakta kepengin önündeki boş park yeri
+	HardwareStore.build_van(out, van, 90.0)
+	_van_light = SpotLight3D.new()
+	_van_light.position = van + Vector3(0, 2.3, -0.7)
+	_van_light.rotation_degrees = Vector3(-8, 0, 0)
+	# ASCI 44: dar ve çok güçlü ışık kepenkte keskin beyaz bir top gibi duruyordu; yumuşak kenarlı, geniş
+	_van_light.spot_angle = 24.0
+	_van_light.spot_angle_attenuation = 1.8
+	_van_light.spot_attenuation = 0.8
+	_van_light.spot_range = 14.0
+	_van_light.light_energy = 2.4
+	_van_light.light_color = Color("dfe8ff")
+	out.add_child(_van_light)
+	# Garajın içine düşen projektör ışığı (gölgesiz: kapıdan "sızar")
+	_beam = SpotLight3D.new()
+	_beam.position = Vector3(0, 1.9, Garage.D / 2.0 + 0.5)
+	_beam.rotation_degrees = Vector3(-12, 0, 0)
+	_beam.spot_angle = BEAM_ANGLE
+	_beam.spot_range = 9.0
+	_beam.light_energy = 5.0
+	_beam.light_color = Color("dfe8ff")
+	_beam.shadow_enabled = false
+	add_child(_beam)
+
+
+func _eski_sokak(out: Node3D, z0: float) -> void:
 	Props.solid(out, Vector3(90, 0.2, 40), Vector3(0, -0.115, z0 + 15.0), Color("2a2c30"))   # garaj zemininin 1,5 cm altında
 	Props.box(out, Vector3(90, 0.12, 2.0), Vector3(0, 0.06, z0 + 1.0), Color("5a5c60"))
 	# Garajın dış cephesi ve dışarıdan kepenk
@@ -193,29 +247,6 @@ func _build_outside() -> void:
 	fill.light_energy = 1.6
 	fill.omni_range = 14.0
 	out.add_child(fill)
-	# Minibüs. G26b (DÜZELTME 22): Bölüm 8'deki modelli minibüsün aynısı (HardwareStore.build_van; kutu minibüs yerine)
-	HardwareStore.build_van(out, Vector3(1.8, 0, z0 + 6.5), 90.0)
-	_van_light = SpotLight3D.new()
-	_van_light.position = Vector3(1.8, 2.3, z0 + 5.8)
-	_van_light.rotation_degrees = Vector3(-8, 0, 0)
-	# ASCI 44: dar ve çok güçlü ışık kepenkte keskin beyaz bir top gibi duruyordu; yumuşak kenarlı, geniş
-	_van_light.spot_angle = 24.0
-	_van_light.spot_angle_attenuation = 1.8
-	_van_light.spot_attenuation = 0.8
-	_van_light.spot_range = 14.0
-	_van_light.light_energy = 2.4
-	_van_light.light_color = Color("dfe8ff")
-	out.add_child(_van_light)
-	# Garajın içine düşen projektör ışığı (gölgesiz: kapıdan "sızar")
-	_beam = SpotLight3D.new()
-	_beam.position = Vector3(0, 1.9, Garage.D / 2.0 + 0.5)
-	_beam.rotation_degrees = Vector3(-12, 0, 0)
-	_beam.spot_angle = BEAM_ANGLE
-	_beam.spot_range = 9.0
-	_beam.light_energy = 5.0
-	_beam.light_color = Color("dfe8ff")
-	_beam.shadow_enabled = false
-	add_child(_beam)
 
 
 # ================================================================ ana akış
@@ -232,6 +263,8 @@ func _run() -> void:
 	await _h("D5_H_01")
 	await _h("D5_H_02")
 	await hud.fade_to(1.0, 0.6)
+	if _sokak:
+		_sokak.visible = false      # kepenk kapalı: içeriden görünmez
 	# İçeride
 	player.gravity_on = true
 	player.global_position = Garage.SPAWN_POS

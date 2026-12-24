@@ -577,6 +577,10 @@ func _church_door() -> void:
 	await hud.say("SPK_CAVUS", "D39O_C_03")
 	if door_broke:
 		await hud.say("SPK_TOLGA", "D39O_T_DOOR_BROKE")
+	# Konuşan denizci çavuşun arkasında kalıyordu: bir adım öne çıkar, Tolga ona döner
+	await Stage.approach(sailors[0], Vector3(-1.5, 0.0, Petrion.CHURCH_Z - 0.7), 0.0, 1.0)
+	sailors[0].face_toward(player.global_position)
+	player.face(sailors[0].global_position + Vector3(0, 1.6, 0))
 	await hud.say("SPK_SAILOR", "D39O_SA_02")
 	for s in sailors:
 		var tw := s.create_tween()

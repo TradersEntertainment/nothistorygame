@@ -76,7 +76,8 @@ void fragment() {
 		// uzakta mip saydamlığı inceltir (ağaç seyrelir): eşik mip düzeyiyle gevşer
 		float d = log2(max(max(length(dFdx(UV)), length(dFdy(UV))) * 256.0, 1.0));
 		if (t.a * (1.0 + d * 0.3) < 0.45) discard;
-		c *= mix(0.35, 1.25, t.r);
+		c *= mix(0.42, 1.4, t.r);
+		BACKLIGHT = c * vec3(0.75, 0.85, 0.4);      // ince yaprak: güneş arkadan geçer (gölge yanı kapkara duruyordu)
 	}
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
@@ -210,7 +211,7 @@ static func ag(tur: String, boy: float) -> ArrayMesh:
 	var alt := Color("24351a") if not cam else Color("1f301c")
 	var ust := Color("7c9048") if not cam else Color("5d7640")
 	var gov := boy * (0.36 if not cam else 0.62)
-	var kabuk := Color("7d705c") if not cam else Color("6b4c38")
+	var kabuk := Color("b0a288") if not cam else Color("6b4c38")
 	g.dal(Vector3(0, -0.3, 0), Vector3(0.06 * boy * 0.3, gov, 0), boy * 0.042, boy * 0.028, kabuk, 8)
 	var tep := Vector3(0.06 * boy * 0.3, gov, 0)
 	# öbekler: [yön açısı, ortadan uzaklık, yükseklik, yarıçap] (boya oranla)

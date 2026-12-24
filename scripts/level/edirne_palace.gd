@@ -1412,7 +1412,12 @@ func _bahce() -> void:
 		# kuzeydekiler (köşklerin yanında) ×0,78–0,82: taç saçak yüksekliğinde köşklerden ≥ 0,1 m uzak (kesit: taç 0,25 boyda
 		# başlar, saçak hizasında yarıçap boyun %40–45'i); güneydekiler ×0,92–1,05
 		var cc := rng.randf_range(0.78, 0.82) if tp.z > 0.0 else rng.randf_range(0.92, 1.05)
-		_koy("edirne_cinar", tp, rng.randf_range(0.0, 360.0), {"kat": "bitki", "gomme": 0.12, "carpan": cc})
+		# ASCI 44: hazır modelin yaprakları top top taş gibi duruyordu; oyunun öbür yerlerindeki yaprak kümeli çınar, aynı boyda
+		var don := rng.randf_range(0.0, 360.0)
+		if Scenery.AgacKume.acik():
+			Scenery.BitkiKit.ornek(self, "cinar", tp - Vector3(0, 0.12, 0), _olcu("edirne_cinar", {"carpan": cc}).y, 0, deg_to_rad(don))
+		else:
+			_koy("edirne_cinar", tp, don, {"kat": "bitki", "gomme": 0.12, "carpan": cc})
 		_kati(Vector3(0.8, 4.0, 0.8), tp + Vector3(0, 2.0, 0))
 		_asin_daire(Vector2(tp.x, tp.z), 1.6, Zemin.TEMAS, 0.7)
 		_asin_daire(Vector2(tp.x, tp.z), 2.6, Zemin.YOL, 0.35)
@@ -1444,7 +1449,11 @@ func _bahce() -> void:
 			[Vector3(-8.6, 0, -16.6), false]]:
 		var tp: Vector3 = tr[0]
 		var c := rng.randf_range(0.8, 0.95) if tr[1] else rng.randf_range(0.92, 1.08)
-		_koy("edirne_elma_agaci", tp, rng.randf_range(0.0, 360.0), {"kat": "bitki", "gomme": 0.08, "carpan": c})
+		var don := rng.randf_range(0.0, 360.0)
+		if Scenery.AgacKume.acik():
+			Scenery.BitkiKit.ornek(self, "cinar", tp - Vector3(0, 0.08, 0), _olcu("edirne_elma_agaci", {"carpan": c}).y, 0, deg_to_rad(don))
+		else:
+			_koy("edirne_elma_agaci", tp, don, {"kat": "bitki", "gomme": 0.08, "carpan": c})
 		_kati(Vector3(0.3, 2.0, 0.3), tp + Vector3(0, 1.0, 0))
 		_asin_daire(Vector2(tp.x, tp.z), 0.9, Zemin.TEMAS, 0.6)
 	# Gül tarhları: güney duvarı boyunca

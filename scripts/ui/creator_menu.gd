@@ -126,12 +126,12 @@ func _ready() -> void:
 		g = _section("siege_" + sd, tr("UI_DEV_SIEGE_" + sd), sub, c)
 		if sd == "B":
 			_card(g, {"scene": Siege.PROLOGUE, "setup": {"siege": "", "bureau": true}, "no": "§", "title": tr("UI_DEV_BUREAU_T"),
-				"sub": tr("UI_DEV_BUREAU_SUB"), "date": "", "cover": "res://assets/art/covers/ch17.png", "color": c,
+				"sub": tr("UI_DEV_BUREAU_SUB"), "date": "", "cover": "res://assets/art/covers/ch17.jpg", "color": c,
 				"section": "siege_B"})
 			# Ara bölüm (v0.99.6): Büro'nun kalibrasyon atlaması arızalanır, Edirne Sarayı 1444. Büro'dan kalibrasyona atlar.
 			_card(g, {"scene": Siege.PROLOGUE, "setup": {"siege": "", "bureau": true, "jump": "edirne"}, "no": "§",
 				"title": tr("UI_DEV_EDIRNE_T"), "sub": tr("UI_DEV_EDIRNE_SUB"), "date": tr("UI_DEV_EDIRNE_DATE"),
-				"cover": "res://assets/art/covers/ch17e.png", "color": c, "section": "siege_B"})
+				"cover": "res://assets/art/covers/ch17e.jpg", "color": c, "section": "siege_B"})
 		for ch: int in list:
 			_siege_card(g, ch, sd, c)
 	var nb := Siege.chapters("B").size()
@@ -146,14 +146,14 @@ func _ready() -> void:
 	for sd: String in ["B", "O"]:
 		_card(g, {"scene": "res://scenes/arena.tscn", "setup": {"arena": sd}, "no": "∞",
 			"title": tr("UI_MENU_ARENA_" + sd), "sub": tr("UI_ARENA_BEST") % int(GameState.stats.get("arena_best_" + sd, 0)),
-			"date": "", "cover": "res://assets/art/covers/%s.png" % ("ch20" if sd == "B" else "ch26o"),
+			"date": "", "cover": "res://assets/art/covers/%s.jpg" % ("ch20" if sd == "B" else "ch26o"),
 			"color": C_ARENA, "section": "arena"})
 	# Kum Havuzu (D0, 0.99.132): yapım aşamasındaki ölçüm ve deneme sahneleri; ana menüye D3'ten sonra çıkar
 	g = _section("kum", tr("UI_KUM_SECTION"), tr("UI_KUM_SECTION_SUB"), C_KUM)
 	_card(g, {"scene": "res://scenes/kum/asker_olcum.tscn", "setup": {}, "no": "K", "title": tr("UI_KUM_OLCUM"),
-		"sub": tr("UI_KUM_OLCUM_SUB"), "date": "", "cover": "res://assets/art/covers/kum_olcum.png", "color": C_KUM, "section": "kum"})
+		"sub": tr("UI_KUM_OLCUM_SUB"), "date": "", "cover": "res://assets/art/covers/kum_olcum.jpg", "color": C_KUM, "section": "kum"})
 	_card(g, {"scene": "res://scenes/kum/editor.tscn", "setup": {}, "no": "K", "title": tr("UI_KUM_ED_KART"),
-		"sub": tr("UI_KUM_ED_KART_SUB"), "date": "", "cover": "res://assets/art/covers/kum_editor.png", "color": C_KUM, "section": "kum"})
+		"sub": tr("UI_KUM_ED_KART_SUB"), "date": "", "cover": "res://assets/art/covers/kum_editor.jpg", "color": C_KUM, "section": "kum"})
 	# Sekmeler: her bölümün başlığına kayar
 	for t: Array in [["act1", "UI_DEV_TAB_ACT1", C_ACT1], ["act2", "UI_DEV_TAB_ACT2", C_ACT2], ["siege_B", "UI_DEV_TAB_B", C_BYZ],
 			["siege_O", "UI_DEV_TAB_O", C_OTT], ["finale", "UI_DEV_TAB_FINALE", C_FIN], ["arena", "UI_MENU_ARENA", C_ARENA],
@@ -405,11 +405,11 @@ func _when(scene_base: String) -> String:
 
 
 func _cover_for(scene_base: String) -> String:
-	var own := "res://assets/art/covers/ch%s.png" % scene_base.trim_prefix("chapter")
+	var own := "res://assets/art/covers/ch%s.jpg" % scene_base.trim_prefix("chapter")
 	if ResourceLoader.exists(own):
 		return own
 	var n := scene_base.trim_prefix("chapter").to_int()
-	var alt := "res://assets/art/covers/%s.png" % GameMenu.COVERS.get(n, "ch%d" % n)
+	var alt := "res://assets/art/covers/%s.jpg" % GameMenu.COVERS.get(n, "ch%d" % n)
 	return alt if ResourceLoader.exists(alt) else ""
 
 

@@ -3900,7 +3900,7 @@ func _show_cover() -> void:
 		var scene := get_tree().current_scene
 		if scene != null:
 			key = COVERS.get(scene.scene_file_path.get_file().get_basename(), "")
-	var path := ART + "covers/" + key + ".png"
+	var path := ART + "covers/" + key + ".jpg"
 	if key == "" or not ResourceLoader.exists(path):
 		return
 	_cover.texture = load(path)

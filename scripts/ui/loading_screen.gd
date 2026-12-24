@@ -33,7 +33,7 @@ func _init(path: String) -> void:
 	root.add_child(bg)
 	# Kapak: tam ekranı doldurur (kırparak), karartılır; _process'te yavaşça yakınlaşır
 	var key: String = Hud.COVERS.get(path.get_file().get_basename(), "")
-	var cp := "res://assets/art/covers/%s.png" % key
+	var cp := "res://assets/art/covers/%s.jpg" % key
 	if key != "" and ResourceLoader.exists(cp):
 		_cover = TextureRect.new()
 		_cover.texture = load(cp)

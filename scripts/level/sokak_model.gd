@@ -1019,6 +1019,8 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 			mz.set_shader_parameter("ayna_guc", _ek("SAYNA", 1.5))
 			mz.set_shader_parameter("gok_pay", 0.5)
 			var ot: Array[Vector4] = []
+			if sec.has("oto"):      # sonradan konan araç (Bölüm 5 minibüsü): altı koyu, yansıması kesik
+				ot.append(sec["oto"])
 			var tm: Array[Vector4] = []
 			var dl: Array[Vector4] = [Vector4(0, 3.33, 2.2, 0.078)]      # tamirhanenin önündeki yağmur oluğu
 			for q: Dictionary in j.yer:
@@ -1065,7 +1067,7 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 		var ym := _mal("yolcu", ort)
 		var yo := _ekle(kok, "yolcu", MM.ag(YER, "kisi"), ym, Transform3D())
 		yo.custom_aabb = AABB(Vector3(-28, -0.3, 14), Vector3(78, 2.8, 3))
-	if sec.is_empty():
+	if sec.is_empty() or sec.get("gok", false):
 		var kb := SphereMesh.new()
 		kb.radius = 240.0
 		kb.height = 480.0

@@ -492,8 +492,8 @@ func show_chapters(data: Dictionary) -> void:
 		pic.custom_minimum_size = Vector2(200, 112)
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		var path := "res://assets/art/covers/%s.png" % COVERS.get(n, "")
-		var own := "res://assets/art/covers/ch%s.png" % _scene_of(data, n).get_file().get_basename().trim_prefix("chapter")
+		var path := "res://assets/art/covers/%s.jpg" % COVERS.get(n, "")
+		var own := "res://assets/art/covers/ch%s.jpg" % _scene_of(data, n).get_file().get_basename().trim_prefix("chapter")
 		if n != Siege.BUREAU and _scene_of(data, n) != "" and ResourceLoader.exists(own):
 			path = own
 		if open and ResourceLoader.exists(path):
