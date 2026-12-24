@@ -2376,7 +2376,16 @@ const EN_MODEL := {"ajan": 1.38, "asir": 1.21, "balikci": 1.35, "baltaoglu": 1.2
 const SIVIL_META := "gderi_sivil"
 
 
+## ORAN 44 (sahibi 24 Aralık: "insanlar çok kötü fark ediyor musun"). Üst üste binen üç düzeltme herkesi gorile çevirmişti: gövde
+## ve omuz eni ×1,15-1,38, baş ×0,86-0,95, kol ×1,12+. Yan yana galeride (arac/galeri.sh) modelin kendi çizilmiş oranı açık ara
+## iyi: genişletmenin beşte biri kalır (askerler yine az iri), baş küçültülmez, kol yalnız gerektiği kadar uzar. GDERI_ORAN44=0: eskisi
+static var ORAN44 := OS.get_environment("GDERI_ORAN44") != "0"
+static var EN_PAY := 0.2 if ORAN44 else 1.0
 func en_carpan() -> float:
+	return 1.0 + (_en_carpan_eski() - 1.0) * EN_PAY
+
+
+func _en_carpan_eski() -> float:
 	if OS.has_environment("GDERI_OLCEK0"):
 		return 1.0
 	if ad in EN_INCE_MODEL:
@@ -5684,7 +5693,8 @@ const KOL_EN_COK := 1.32
 const EL_HEDEF := 0.112
 const EL_EN_AZ := 0.72
 const BAS_HEDEF := 0.145
-const BAS_EN_AZ := 0.86
+static var BAS_EN_AZ := 1.0 if ORAN44 else 0.86
+static var KOL_EN_AZ := 1.06 if ORAN44 else KOL_UZUN
 ## Küçültülen alt ağaçların kökleri (sırası _kucuk_k ile aynı)
 const KUCUK_KOK := ["L_Hand", "R_Hand", "Head"]
 static var _oran := {}
@@ -5730,7 +5740,7 @@ static func oran(sk: Skeleton3D, ad: String) -> Dictionary:
 	if n > 0:
 		o["kol"] = kol / n / H
 		o["el"] = el / n / H
-		o["kol_k"] = clampf(KOL_HEDEF / maxf(o["kol"], 0.01), KOL_UZUN, KOL_EN_COK)
+		o["kol_k"] = clampf(KOL_HEDEF * KOL_EN_AZ / KOL_UZUN / maxf(o["kol"], 0.01), KOL_EN_AZ, KOL_EN_COK)
 		o["el_k"] = clampf(EL_HEDEF / maxf(o["el"], 0.01), EL_EN_AZ, 1.0)
 	# Baş: tepe–çene; çene çene kemiğinin (Jaw: ağız hizası) altında, tepeye uzaklığının %35'i kadar
 	var jaw := sk.find_bone("Jaw")

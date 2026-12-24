@@ -151,6 +151,8 @@ const GRIPS_MODEL := {
 	},
 }
 
+## Kumaş dokusu ve kabartması pişmiş kollar (arac/kol_kumas.py): yün dokuma, kırışık, paça dikişi, düğme
+const KUMAS := {"kol_tolga": ["res://scripts/player/kol_tolga_kumas.res", "res://scripts/player/kol_tolga_kumas_n.res"]}
 var kol := ""                    # kol modeli adı (boş: prosedürel); kol_kur() ile değişir
 var _model: Node3D
 var _iskelet: Skeleton3D
@@ -489,6 +491,10 @@ func _kur_model() -> void:
 		mm.roughness = 0.9
 		mm.metallic = 0.0
 		mm.next_pass = null
+		if KUMAS.has(kol) and OS.get_environment("GDERI_KOL0") != "1":
+			mm.albedo_texture = load(KUMAS[kol][0])
+			mm.normal_enabled = true
+			mm.normal_texture = load(KUMAS[kol][1])
 		m = mm
 		_malz[kol] = m
 	for i in mi.mesh.get_surface_count():
@@ -499,6 +505,8 @@ func _kur_model() -> void:
 		_model.scale = Vector3(-1, 1, 1)     # HandRig'in x aynası ile çarpılınca küresel ölçek +1 (ağ zaten aynalı)
 	_model.add_child(inst)
 	add_child(_model)
+	if KUMAS.has(kol) and OS.get_environment("GDERI_KOL0") != "1":
+		_manset_tak()
 	for n in _prosedurel:
 		if is_instance_valid(n):
 			(n as Node3D).visible = false
@@ -508,6 +516,60 @@ func _kur_model() -> void:
 	process_priority = 100          # oyuncu düğümleri (curl, palm) bu karede yazdıktan sonra kemiklere geçir
 	set_process(true)
 	_senkron()
+
+
+## Ceket kolundan görünen gömlek manşeti (oylama 1: kol düz siyah boru gibiydi). Bilek kesiti kol modelinden ölçüldü
+## (arac/kol_kumas.py): 24 yönde tenin ve ceket ağzının yarıçapı; manşet ikisinin arasında durur. Kol kemiğine bağlıdır.
+const MANSET_TEN := [0.0327, 0.0302, 0.0285, 0.0265, 0.0246, 0.0235, 0.0228, 0.0236, 0.0256, 0.0278, 0.0301, 0.0312, 0.0323, 0.0321, 0.0302, 0.0276, 0.025, 0.0238, 0.0238, 0.025, 0.027, 0.0306, 0.0318, 0.0327]
+static var _manset_ag := {}
+func _manset_tak() -> void:
+	var ag: ArrayMesh = _manset_ag.get(_ayna)
+	if ag == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var ys := -1.0 if _ayna else 1.0
+		# [z, yarıçap payı]: içten dışa kıvrılan ağız, dikiş, ceketin içine giren gövde
+		var pr := [[-0.012, 0.0010], [-0.0235, 0.0016], [-0.0252, 0.0026], [-0.0247, 0.0040], [-0.0225, 0.0046], [-0.0208, 0.0040], [-0.0192, 0.0046], [-0.008, 0.0048], [0.004, 0.0040]]
+		for i in pr.size():
+			for k in 49:
+				var a := TAU * k / 48.0
+				var r0 := lerpf(MANSET_TEN[(k / 2) % 24], MANSET_TEN[((k + 1) / 2) % 24], 0.5)
+				var d := Vector3(cos(a) * ys, sin(a), 0)
+				var r: float = r0 + float(pr[i][1]) + 0.0004 * sin(a * 3.0 + 0.6)
+				st.set_smooth_group(0)
+				st.set_color(Color.WHITE.darkened(0.3 if i == 0 else (0.14 if i == 5 else 0.0)))
+				st.add_vertex(Vector3(-0.0125 * ys, 0.0, float(pr[i][0]) + 0.0008 * sin(a * 2.0 + 1.0)) + d * r)
+		for i in pr.size() - 1:
+			for k in 48:
+				var p := i * 49 + k
+				var u: Array = [p, p + 1, p + 49, p + 1, p + 50, p + 49]
+				if _ayna:
+					u = [p, p + 49, p + 1, p + 1, p + 49, p + 50]
+				for v: int in u:
+					st.add_index(v)
+		st.generate_normals()
+		ag = st.commit()
+		_manset_ag[_ayna] = ag
+	var bag := BoneAttachment3D.new()
+	bag.name = "Manset"
+	_iskelet.add_child(bag)
+	bag.bone_name = "Kol"
+	var mi := MeshInstance3D.new()
+	mi.mesh = ag
+	mi.transform = _iskelet.get_bone_global_rest(_kem["Kol"]).affine_inverse()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("birlik_yok", true)
+	var m: StandardMaterial3D = _malz.get("manset")
+	if m == null:
+		m = StandardMaterial3D.new()
+		m.albedo_color = Color("f1efe9")
+		m.vertex_color_use_as_albedo = true
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+		m.roughness = 0.9
+		_malz["manset"] = m
+	mi.material_override = m
+	bag.add_child(mi)
 
 
 ## Aynalı ağ ve iskelet (bir kez; önbellek): köşe x, normal x, teğet, sargı; bağ pozları ve rest'ler S·M·S.

@@ -1019,8 +1019,11 @@ func _build_mess() -> void:
 		s.rotation.y = atan2(-cos(a), -sin(a))
 		add_child(s)
 		s.set_activity("sit_ground")
-		if k == 0:
+		if k == 0:      # anlatan, kazana değil yanındakine döner (eli kazanın içinden geçiyordu)
+			s.rotation.y += 0.7
 			s.talking = true
+		elif k == 1:
+			s.rotation.y -= 0.35
 
 
 ## Topçu alanının doğusunda okçuluk talim alanı (mini oyun): iki saman hedef, atış çizgisi, yay sehpası.

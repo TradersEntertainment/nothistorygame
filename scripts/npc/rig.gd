@@ -3149,6 +3149,41 @@ func _halk_poz(p: Array, k: float) -> void:
 		head.rotation = head.rotation.lerp(b + Vector3(bas, sin(_t * 0.43) * 0.1, 0), k * 0.6)
 
 
+## OTURUŞ 44 (sahibi 24 Aralık: "insanlar çok kötü", "dimdik duran asker olmasın, doğal olsun"): yerde oturan herkes iki kolunu
+## sopa gibi yere uzatıp dimdik oturuyordu. Dört ayrı oturuş, kişinin yerine göre seçilir: eller dizde, eller kucakta kavuşuk ve öne
+## eğik, bir el dizde öbürü kucakta, bir elin üstüne geriye yaslanmış. Baş arada yanındakine, ateşe, göğe döner. GDERI_OTUR44=0: eskisi
+## [kol_l, kol_r, dirsek (l, r), gövde (öne x, yana z)]
+static var OTUR44 := OS.get_environment("GDERI_OTUR44") != "0"
+const OTUR_CESIT := [
+	[Vector3(-0.44, 0.06, -0.3), Vector3(-0.47, -0.06, 0.3), Vector2(-0.44, -0.4), Vector2(0.07, 0.0)],
+	[Vector3(-0.28, 0.44, -0.02), Vector3(-0.28, -0.44, 0.02), Vector2(-0.92, -0.98), Vector2(0.17, 0.0)],
+	[Vector3(-0.26, 0.46, -0.02), Vector3(-0.5, -0.06, 0.32), Vector2(-0.98, -0.38), Vector2(0.1, 0.05)],
+	[Vector3(-0.5, 0.05, -0.28), Vector3(0.5, 0.0, 0.3), Vector2(-0.42, -0.08), Vector2(-0.16, -0.05)],
+]
+var otur_cesit := -1      # -1: kişinin yerinden seçilir
+
+func _otur_kol(k: float, delta: float) -> void:
+	if otur_cesit < 0:
+		var y: Vector3 = body.global_position if body.is_inside_tree() else Vector3.ZERO
+		otur_cesit = absi(int(floor(y.x * 3.7) * 31 + floor(y.z * 2.9) * 17)) % OTUR_CESIT.size()
+	var o: Array = OTUR_CESIT[otur_cesit]
+	var ev := float(otur_cesit) * 1.7
+	var nef := sin(_t * 1.5 + ev) * 0.012
+	body.rotation.x = lerpf(body.rotation.x, (o[3] as Vector2).x + nef, k)
+	body.rotation.z = lerpf(body.rotation.z, (o[3] as Vector2).y + sin(_t * 0.31 + ev) * 0.02, k)
+	arm_l.rotation = arm_l.rotation.lerp(o[0], k)
+	arm_r.rotation = arm_r.rotation.lerp(o[1], k)
+	_elbow(elbow_l, (o[2] as Vector2).x, k)
+	_elbow(elbow_r, (o[2] as Vector2).y, k)
+	if head:
+		# Bakış birkaç saniyede bir yer değiştirir (sürekli sallanan baş değil)
+		var d := floorf((_t + ev * 3.0) / 4.3)
+		var a := sin(d * 12.9898 + ev * 7.1)
+		var b := sin(d * 78.233 + ev * 3.3)
+		var hed := Vector3(-(o[3] as Vector2).x * 0.7 + (0.2 if b > 0.2 else (-0.1 if b < -0.75 else 0.03)), a * 0.55, a * 0.06)
+		head.rotation = head.rotation.lerp(hed, clampf(delta * 2.4, 0.0, 1.0))
+
+
 func _activity(delta: float, talking: bool, k: float) -> bool:
 	if activity == "ride":
 		# Eyerde: bacaklar iki yana açık ve aşağıda, dizler hafif bükük; atın adımıyla gövde hafifçe sallanır
@@ -3342,6 +3377,9 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			# Eller dizlerde. 0.99.139: bağdaşta dizler dışta ve önde (sit_ground): kol aşağı-öne-dışa, dirsek hafif bükük;
 			# taburede dizler önde (eski poz). Bağdaşta eski poz elleri dizlerin arasında boşlukta öne uzatıyordu (17e ders)
 			var yer := activity == "sit_ground"
+			if yer and OTUR44:
+				_otur_kol(k, delta)
+				return true
 			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.5, 0, 0.22) if yer else Vector3(-0.35, 0, 0.15), k)
 			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.5, 0, -0.22) if yer else Vector3(-0.35, 0, -0.15), k)
 			_elbow(elbow_r, -0.25 if yer else -0.9, k)

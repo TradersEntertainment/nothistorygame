@@ -648,7 +648,7 @@ func _bulasik_dagi(pile: Node3D) -> void:
 	# Yıkanan kâseler sandığın üstünde, ters kapatılmış kuleler (oylama 1: dolu kâseler çıplak toprakta üst üsteydi)
 	GModel.koy(pile, "sandik", Vector3(1.0, 0, 0.75), 6.0, {"ayak": Vector2(1.15, 0.62), "boy": 0.46, "kat": "ahsap", "doygunluk": 0.5})
 	for t in 5:
-		var kp := Vector3([0.62, 0.86, 1.1, 1.33, 0.98][t], 0.46, [0.72, 0.88, 0.7, 0.86, 0.6][t])
+		var kp := Vector3([0.78, 0.99, 1.2, 0.88, 1.1][t], 0.46, [0.66, 0.62, 0.68, 0.86, 0.87][t])
 		for i in [6, 4, 7, 3, 2][t]:
 			Mutfak.esya(pile, "esya/el/esya_corba_kasesi", kp + Vector3(rn.randf_range(-0.01, 0.01), 0.082 + i * 0.03, rn.randf_range(-0.01, 0.01)),
 				Vector3(0.19, 0.082, 0.19), rn.randf() * 360.0, {"egim": Vector3(180.0 + rn.randf_range(-3, 3), 0, rn.randf_range(-3, 3))})

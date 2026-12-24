@@ -980,7 +980,7 @@ static func sepet_ag() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 14
-	var KAZIK := 9
+	var KAZIK := 10      # çift olmalı: örgü dalgası dikişte birleşsin
 	var SEG := KAZIK * 4
 	var SIRA := 17
 	var n := 0
