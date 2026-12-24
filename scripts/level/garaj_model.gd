@@ -391,6 +391,8 @@ static func _ekle(ust: Node3D, ad: String, m: Material, katman := KATMAN) -> Mes
 		return null
 	var mi := MeshInstance3D.new()
 	mi.name = "M_" + ad
+	if ad.begins_with("halka"):      # kutusu boşluğu da sayar: bakış denetimi üçgenlerine baksın
+		mi.set_meta("birlesik", true)
 	mi.mesh = ag
 	mi.material_override = m
 	if ag.get_surface_count() > 1 and m is ShaderMaterial:

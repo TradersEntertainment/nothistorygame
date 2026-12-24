@@ -3949,7 +3949,7 @@ func _title_flow() -> int:
 	l2.queue_free()
 	clear_card()
 	if bd:
-		fade_to(0.3, 1.8)
+		fade_to(0.12, 1.8)      # ASCI 44: hücum karesi görünsün; yazılar gölgeli
 	if not _fast():
 		await get_tree().create_timer(0.4, false).timeout
 	var logo := TextureRect.new()
@@ -3958,9 +3958,16 @@ func _title_flow() -> int:
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_card.add_child(logo)
-	var t := add_card_line(tr("UI_TITLE"), 64, Color("f2e6c9"))
-	var hint := add_card_line(tr("UI_PRESS_ANY"), 20, Color(1, 1, 1, 0.7))
+	var t := add_card_line(tr("UI_TITLE"), 76, Color("f2e6c9"))
+	if _title_font:
+		t.add_theme_font_override("font", _title_font)
+	var hint := add_card_line(tr("UI_PRESS_ANY"), 22, Color(1, 1, 1, 0.88))
 	var lang := add_card_line(tr("UI_LANG_HINT"), 16, C_ACCENT)
+	for l: Label in [t, hint, lang]:      # parlak karenin üstünde okunsun
+		l.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.03, 0.85))
+		l.add_theme_constant_override("shadow_offset_x", 0)
+		l.add_theme_constant_override("shadow_offset_y", 3 if l == t else 2)
+		l.add_theme_constant_override("shadow_outline_size", 14 if l == t else 9)
 	if not is_instance_valid(_ver_label):
 		_ver_label = GameMenu.version_label()      # sağ alt köşede soluk "v…" (VERSION yoksa yok)
 		if _ver_label != null:

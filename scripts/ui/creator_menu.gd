@@ -228,7 +228,12 @@ func _background() -> void:
 	bg.color = Color(0.03, 0.03, 0.05)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
-	if ResourceLoader.exists("res://assets/art/covers/menu_bg.png"):
+	const CanliResim := preload("res://scripts/ui/canli_resim.gd")
+	if CanliResim.var_mi():
+		var cr := CanliResim.new()
+		cr.kur(0.34, false)
+		add_child(cr)
+	elif ResourceLoader.exists("res://assets/art/covers/menu_bg.png"):
 		var pic := TextureRect.new()
 		pic.texture = load("res://assets/art/covers/menu_bg.png")
 		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

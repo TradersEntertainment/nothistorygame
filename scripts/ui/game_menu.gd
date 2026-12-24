@@ -39,7 +39,14 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# Arka plan: ana menüde soldan karartan degrade (garaj sağda görünür), duraklatmada düz karartma
 	if mode == "main":
-		if ResourceLoader.exists("res://assets/art/covers/menu_bg.png"):
+		const CanliResim := preload("res://scripts/ui/canli_resim.gd")
+		if CanliResim.var_mi():      # ASCI 44: yeni 3B garajın derinlikli canlı resmi
+			var cr := CanliResim.new()
+			cr.kur()
+			cr.modulate.a = 0.0
+			add_child(cr)
+			create_tween().tween_property(cr, "modulate:a", 1.0, 0.8)
+		elif ResourceLoader.exists("res://assets/art/covers/menu_bg.png"):
 			var pic := TextureRect.new()
 			pic.texture = load("res://assets/art/covers/menu_bg.png")
 			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
