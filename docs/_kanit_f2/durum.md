@@ -127,3 +127,28 @@ Puanlar B/Y (göz A · göz B). Kabul ölçütü iki gözden de en az 8; ayrınt
 4. s_gece: salon tek düze kahverengi; imparator yandan, perdeye karışıyor; kırmızı cüppe fazla parlak ve kıvrımsız
 5. s_sokak10: sağdaki beyaz kutu ev ve kenarda kesilen yoldan geçen
 6. s_kapidan: iki muhafız modeli aynı duruş ve mızrak açısıyla yineleniyor
+
+## Saray salonu, 8. kör tur (24 Aralık, kayıt 71dbefb5, kareler saray35) - ARA HÂL, KABUL DEĞİL
+Çapa sırası iki gözde de doğru (c5 en altta, c4 onun üstünde). B/Y:
+| Kare | A | B | 7. tura göre |
+|---|---|---|---|
+| sahip | 8,5 / 7,5 | 8 / 7,5 | genel ve ayrıntı +0,5–1 |
+| s_kapidan | 8 / 7,5 | 8 / 7,5 | aynı |
+| s_tahttan | 7,5 / 7 | 8 / 7 | aynı ya da -0,5 |
+| s_gece | 7,5 / 7 | 7,5 / 7 | aynı ya da -0,5 |
+| s_yan | 7 / 7 | 7,5 / 7 | ayrıntı +0,5, genel aynı ya da -0,5 |
+| s_sokak10 | 7 / 7 | 7 / 6,5 | aynı ya da +0,5 |
+
+Ayrıntı puanı (Y) hiçbir karede 8 değil: **salon bitmiş sayılmaz.** 7. turda düzelen: sütun damarının eki, kalkanın eldeki yeri, taht nöbetçilerinin boş eli, gecenin nöbetçisiz oluşu, konuşurken yatan mızrak.
+İki gözün de yazdığı kalanlar:
+1. s_tahttan: elçi (`ismail_hamza`) dönerken eteğinin önü tahta gibi dışarı çıkıyor. Denendi, olmadı: kumaş katmanını kapatmak (`GDERI_KUMAS0`) ve ETEK listesine almak (arkada yeni bozulma çıkardı, geri alındı). Kök bulunmadı; dururken düzgün.
+2. s_gece: tek düze kahverengi ışık; imparator yandan ve karanlık. Işık havuzları ve serin gölge gerekir.
+3. s_kapidan: aynı birkaç asker modeli ve duruşu yineleniyor (üç model var); kalkanda kayış ve kol görünmüyor.
+4. s_sokak10: sağdaki beyaz kutu ev (`byz_city.gd` `_house`, bütün şehir evleri aynı) ve kenarda kesilen yoldan geçen.
+5. s_yan: iri sütun kadrajı kapatıyor; saraylılar işsiz duruyor, kapıdan görünen pembe duvar düz.
+
+Bot (f2r, hepsi PASS, hata=0): 23, 10h, 10h=save, 6=byz, 26o, 36b (f047576d) · 23, 21, 8y, 44b, 32o, 39o, 30o (71dbefb5) · 10h=open, 7=byzcell, 7=byzniko, 13=city, 6=byzfail, 23=osm (7c1c6756). Kalan son denetim: 12b, 24, 43o×2, 25, 3, 41o, 42b, 22o, 26, kapı yürüyüşü, üçgen ve kare süresi.
+
+### Bütün oyunu ilgilendiren iki bulgu
+- **Konuşan silahlı kişi mızrağını savuruyordu:** jest planı kuşanılmış silahı dolu el saymıyordu. Düzeldi (`rig.gd`, `GDERI_JESTDOLU0=1` eskisi). Ayaküstü sohbet bot koşusunda kapalı olduğu için botlar bunu hiç göremez.
+- **Eteği ele bağlı modeller** (`C:\oyun\arac\ele_yapisan.py`, 164 model tarandı): biz_erkek 111 köşe, biz_erkek2 21, bizans_pecheli 15, kolomb 14, biz_erkek3 5, giustiniani2 4. Düzeltilmedi.
