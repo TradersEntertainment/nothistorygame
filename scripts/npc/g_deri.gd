@@ -16608,7 +16608,7 @@ func _halat_tut(z: Dictionary, skel_inv: Transform3D) -> Array:
 		var k := fd.cross(A)
 		if k.length() > 0.05:
 			A = A.rotated(k.normalized(), clampf(PI * 0.5 - fd.angle_to(A), -HALAT_CAPRAZ, HALAT_CAPRAZ))
-	var h := _kavra_son(z, b, Ps, A, fd, HALAT_R / olc, olc, Vector3.ZERO, pole)
+	var h := _kavra_son(z, b, Ps, A, fd, HALAT_R * 0.72 / olc, olc, Vector3.ZERO, pole)      # ipi sıkan el: parmak ucu 1 mm açıkta kalıyordu
 	if govde and GameState.autotest:
 		z["kv_A"] = -u * isaret
 	return [h[0], pole, h[1]]

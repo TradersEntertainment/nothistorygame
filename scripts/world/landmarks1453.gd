@@ -640,7 +640,12 @@ static func _ship(d: Dressing, p: Vector3, flag: Color) -> void:
 ## Blakherna Sarayı: Haliç'e bakan bantlı tuğla saray, köşede kule, şehre bakan sütunlu loca
 static func _blachernae_palace(d: Dressing, p: Vector3) -> void:
 	_frame(d, p, 15.0, 0.0, Vector2(30.0, 22.0))
-	d.box(Vector3(26, 16, 14), Vector3(0, 8, 0), BRICK2)
+	# ASCI 44: gövde ve kule tek düz kızıl kutuydu; Tekfur Sarayı'nın taş-tuğla almaşığı: solgun tuğla, iki sırada bir taş hatıl
+	var tugla := Color("946654")
+	d.box(Vector3(26, 16, 14), Vector3(0, 8, 0), tugla)
+	for k in 9:
+		if k not in [2, 5, 8]:
+			d.box(Vector3(26.12, 0.34, 14.12), Vector3(0, 1.5 + k * 1.75, 0), LIGHT.darkened(0.16))
 	for hh: float in [5.0, 10.5, 15.7]:
 		d.box(Vector3(26.3, 0.5, 14.3), Vector3(0, hh, 0), LIGHT)
 	# G18: pencereler dört cephede (eskiden yalnız +x ve +z: Haliç kıyısındaki bölümlerden — 18b sur yolu, 35 m — görünen
@@ -670,9 +675,18 @@ static func _blachernae_palace(d: Dressing, p: Vector3) -> void:
 	d.box(Vector3(2.8, 0.5, 0.45), Vector3(0.0, 3.45, -7.15), LIGHT)
 	d.box(Vector3(0.25, 3.2, 2.0), Vector3(-13.08, 1.6, 0.0), Color("5a3e26"))
 	d.box(Vector3(0.45, 0.5, 2.8), Vector3(-13.15, 3.45, 0.0), LIGHT)
-	d.box(Vector3(8, 26, 8), Vector3(-9, 13, -9), BRICK2.darkened(0.05))
+	d.box(Vector3(8, 26, 8), Vector3(-9, 13, -9), tugla.darkened(0.05))
+	for k in 14:
+		d.box(Vector3(8.12, 0.42, 8.12), Vector3(-9, 1.4 + k * 1.75, -9), LIGHT.darkened(0.14 + 0.05 * (k % 2)))
+	for ky: float in [9.5, 16.0, 22.4]:
+		var kh := 2.6 if ky > 20.0 else 1.7
+		for a: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			for o: float in ([-1.5, 1.5] if ky > 20.0 else [0.0]):
+				var kp := Vector3(-9.0 + a.x * 4.08 + a.y * o, ky, -9.0 + a.y * 4.08 + a.x * o)
+				d.box(Vector3(0.2 if a.x != 0.0 else 1.1, kh, 1.1 if a.x != 0.0 else 0.2), kp, DARK)
+				d.box(Vector3(0.36 if a.x != 0.0 else 1.5, 0.2, 1.5 if a.x != 0.0 else 0.36), kp - Vector3(0, kh * 0.5 + 0.1, 0), LIGHT)
 	d.box(Vector3(8.6, 0.8, 8.6), Vector3(-9, 26.4, -9), LIGHT.darkened(0.08))
-	d.cyl(6.2, 3.2, Vector3(-9, 28.4, -9), TILE, Vector3(0, 45, 0), 4, 0.04)
+	d.cyl(6.2, 3.2, Vector3(-9, 28.4, -9), TILE.darkened(0.12), Vector3(0, 45, 0), 4, 0.04)
 	d.box(Vector3(4, 0.6, 14), Vector3(15.0, 6.3, 0), LIGHT.darkened(0.06))
 	for k in 4:
 		d.cyl(0.35, 6.0, Vector3(16.5, 3.0, -6.0 + k * 4.0), MARBLE, Vector3.ZERO, 8)

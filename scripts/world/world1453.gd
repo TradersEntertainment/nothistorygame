@@ -489,7 +489,7 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 				if not groups.has("flat"):
 					var fst := SurfaceTool.new()
 					fst.begin(Mesh.PRIMITIVE_TRIANGLES)
-					groups["flat"] = [fst, Dressing._material()]
+					groups["flat"] = [fst, Dressing.duvar_mat()]
 				var pm := PrismMesh.new()
 				pm.size = ab.size
 				var pt := t * Transform3D(Basis.IDENTITY, ab.get_center())
@@ -530,7 +530,7 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 			if not groups.has(key):
 				var nst := SurfaceTool.new()
 				nst.begin(Mesh.PRIMITIVE_TRIANGLES)
-				groups[key] = [nst, gmat if gmat else Dressing._material()]
+				groups[key] = [nst, gmat if gmat else Dressing.duvar_mat()]
 			var st: SurfaceTool = groups[key][0]
 			var arr := n.mesh.surface_get_arrays(si)
 			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)

@@ -188,22 +188,60 @@ static func _grad(colors: Array) -> Gradient:
 	return g
 
 
-## Büyük çizgi film patlaması. size 1 = top patlaması.
+static var _alev_ag := {}
+
+
+## Kare dizisini oynayan alev parçacığı (1 m kare; ömrü boyunca bir kez oynar)
+static func _alev_parcacik(ad: String) -> QuadMesh:
+	if _alev_ag.has(ad):
+		return _alev_ag[ad]
+	var yol := "res://assets/art/vfx/" + ad + ".png"
+	if not GModel.dosya_var(yol):
+		return null
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load(yol)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.particles_anim_h_frames = 8
+	m.particles_anim_v_frames = 8
+	m.particles_anim_loop = false
+	m.billboard_keep_scale = true
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * 1.3
+	q.material = m
+	q.set_meta("puf", true)
+	_alev_ag[ad] = q
+	return q
+
+
+## Patlama. size 1 = top patlaması.
 static func explosion(parent: Node3D, pos: Vector3, size := 1.0) -> void:
-	sheet(parent, pos + Vector3(0, 1.2 * size, 0), "explosion_big" if size >= 1.0 else "explosion_small", 4, 4, 5.0 * size, 1.1)
-	# Ateş topu: yumuşak, parlayan haleler (eskiden köşeli düz renkli küreler)
+	sheet(parent, pos + Vector3(0, 1.2 * size, 0), "patlama_buyuk" if size >= 1.0 else "patlama_kucuk", 8, 8, 6.0 * size, 1.25)      # ASCI 44: siyah çizgili çizgi film yıldızıydı
+	# Ateş topu: kabaran alev öbekleri (her parçacık kare dizisini kendi hızında oynar), altında kısa bir ışıma
 	var fire := Flame.particle_mesh("glow", 2.2)
-	for pal in [[Color("fff6c0"), Color("ffd040")], [Color("ffb040"), Color("ff7a1a")], [Color("ff6a2a"), Color("d8341a")]]:
-		_burst(parent, pos, 10, fire, _grad([pal[0], pal[1], pal[1].darkened(0.5), Color(0.3, 0.12, 0.06, 0.0)]),
-			1.1, Vector2(4.0, 9.0) * size, 180.0, Vector3(0, 2.0, 0), Vector2(2.2, 4.6) * size)
+	_burst(parent, pos, 8, fire, _grad([Color(1.0, 0.9, 0.6, 0.55), Color(1.0, 0.6, 0.2, 0.4), Color(0.7, 0.2, 0.05, 0.15), Color(0.3, 0.1, 0.05, 0.0)]),
+		0.7, Vector2(1.5, 4.0) * size, 180.0, Vector3(0, 1.0, 0), Vector2(2.4, 4.2) * size)
+	var alev := _alev_parcacik("patlama_buyuk" if size >= 1.0 else "patlama_kucuk")
+	if alev:
+		for k: Array in [[7, 0.95, Vector2(2.0, 5.0), Vector2(2.4, 3.6)], [9, 1.35, Vector2(4.5, 8.5), Vector2(1.5, 2.8)]]:
+			var ap := _burst(parent, pos + Vector3(0, 0.4 * size, 0), k[0], alev, _grad([Color.WHITE, Color.WHITE, Color(1, 1, 1, 0.8)]),
+				k[1], (k[2] as Vector2) * size, 120.0, Vector3(0, 1.8, 0), (k[3] as Vector2) * size)
+			ap.anim_speed_min = 0.9
+			ap.anim_speed_max = 1.15
+			ap.damping_min = 4.0
+			ap.damping_max = 7.0
+			ap.explosiveness = 0.86
 	var smoke := puf(0.9 * size, Color(1, 1, 1, 0.92))
 	_burst(parent, pos + Vector3(0, 0.5, 0), 22, smoke, _grad([Color("5a5048"), Color("7a7068"), Color(0.55, 0.52, 0.5, 0.0)]),
 		3.2, Vector2(2.0, 5.0) * size, 70.0, Vector3(0, 1.6, 0), Vector2(1.2, 2.8))
-	var chunk := BoxMesh.new()
-	chunk.size = Vector3(0.25, 0.18, 0.3) * size
-	chunk.material = _mat(Color.WHITE)
-	_burst(parent, pos, 30, chunk, _grad([Color("6a4a2c"), Color("b8863a"), Color("3a2a1e")]),
-		2.2, Vector2(7.0, 15.0) * size, 75.0, Vector3(0, -12.0, 0), Vector2(0.6, 1.4))
+	# savrulan toprak ve taş (kutu değil: kırık kaya ağı)
+	var chunk := (load("res://scripts/level/nature.gd").rock(1) as Mesh).duplicate() as ArrayMesh
+	chunk.surface_set_material(0, _mat(Color.WHITE))
+	_burst(parent, pos, 30, chunk, _grad([Color("6a4a2c"), Color("8a6a40"), Color("3a2a1e")]),
+		2.2, Vector2(7.0, 15.0) * size, 75.0, Vector3(0, -12.0, 0), Vector2(0.09, 0.24) * size)
 	var spark := _sphere(0.07 * size, _mat(Color.WHITE, 1.0))
 	_burst(parent, pos, 40, spark, _grad([Color("fff4c0"), Color("ffb040"), Color(1, 0.4, 0.1, 0.0)]),
 		1.4, Vector2(8.0, 18.0) * size, 180.0, Vector3(0, -6.0, 0), Vector2(0.8, 1.2))
@@ -731,31 +769,23 @@ static func frozen_blast(parent: Node3D, pos: Vector3, size := 1.0, grow := 0.14
 static func gun_blast(parent: Node3D, pos: Vector3, size := 1.0, light_at := Vector3.INF, day := false) -> void:
 	var s := size
 	# Namlu parlaması: beyaz-sarı çekirdek, turuncu hale; bir an büyür ve söner
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color(1.0, 0.92, 0.6, 1.0)
-	fm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var flash := MeshInstance3D.new()
-	flash.mesh = _sphere(1.2 * s, fm, 20)
-	flash.position = pos
-	flash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(flash)
-	var hm := StandardMaterial3D.new()
-	hm.albedo_color = Color(1.0, 0.55, 0.15, 0.55)
-	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	var halo := MeshInstance3D.new()
-	halo.mesh = _sphere(2.0 * s, hm, 20)
-	halo.position = pos + Vector3(0, 0.5 * s, 0)
-	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(halo)
-	var tw := flash.create_tween().set_parallel(true)
-	tw.tween_property(flash, "scale", Vector3.ONE * 1.8, 0.12)
-	tw.tween_property(fm, "albedo_color:a", 0.0, 0.35).set_delay(0.08)
-	tw.tween_property(halo, "scale", Vector3.ONE * 2.2, 0.3)
-	tw.tween_property(hm, "albedo_color:a", 0.0, 0.28)
-	tw.chain().tween_callback(flash.queue_free)
-	tw.chain().tween_callback(halo.queue_free)
+	# ASCI 44: parlama kenarı keskin iki küreydi (cam top gibi, sönerken gri diske dönüyordu): yumuşak, katmanlı ışık lekesi
+	for k: Array in [[2.6, Color(1.0, 0.95, 0.78), 1.7, 0.3], [5.2, Color(1.0, 0.56, 0.16, 0.8), 1.9, 0.26], [1.3, Color(1, 1, 1), 1.5, 0.2]]:
+		var gm := _soft_mat(k[1], true)
+		gm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		gm.billboard_keep_scale = true
+		var gq := QuadMesh.new()
+		gq.size = Vector2.ONE * float(k[0]) * 1.5 * s
+		gq.material = gm
+		var gi := MeshInstance3D.new()
+		gi.mesh = gq
+		gi.position = pos + Vector3(0, 0.2 * s, 0)
+		gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		parent.add_child(gi)
+		var tw := gi.create_tween().set_parallel(true)
+		tw.tween_property(gi, "scale", Vector3.ONE * float(k[2]), 0.12)
+		tw.tween_property(gm, "albedo_color:a", 0.0, float(k[3])).set_delay(0.07)
+		tw.chain().tween_callback(gi.queue_free)
 	for lp: Vector3 in [pos + Vector3(0, 3.0 * s, 0), light_at]:
 		if lp == Vector3.INF:
 			continue

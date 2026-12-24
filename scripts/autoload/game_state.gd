@@ -1371,6 +1371,7 @@ func _apply_quality() -> void:
 		Props.outlines = outline
 		Props._materials.clear()
 		Dressing._mat = null
+		Dressing._duvar = null
 	var root := get_tree().root
 	root.scaling_3d_scale = [0.7, 0.85, 1.0, 1.0][clampi(q, 0, 3)]
 	# Fragman kaydı (ekran kartsız, yazılımla çizim): 4x MSAA kare başına en pahalı adım; FXAA ile değiştirilir,

@@ -1153,6 +1153,28 @@ static func top_bombard(g: Node3D, pv: Node3D) -> void:
 	degistir(pv, "esya_bombard_namlu", {"e": _DUZ_E, "k": Vector3(0, 0, 1), "y": "merkez", "keep": ["Muzzle", "GunMuzzle"]})
 
 
+## Dekor bombard (ASCI 44): ateş edilmeyen, uzakta duran ya da çekilen toplar düz boya silindirdi; 17O'nun kızaklı bombard modeli.
+## Namlu ağzı yerel +Z'de; olcek 1: 2,9 m boy, namlu ekseni 0,85 m yüksekte
+static func bombard(parent: Node3D, pos: Vector3, yaw_deg := 0.0, olcek := 1.0) -> Node3D:
+	var g := Node3D.new()
+	g.position = pos
+	g.rotation_degrees.y = yaw_deg
+	g.scale = Vector3.ONE * olcek
+	parent.add_child(g)
+	Props.box(g, Vector3(1.4, 0.5, 2.6), Vector3(0, 0.3, 0), Color("5a3e26"))
+	var pv := Node3D.new()
+	pv.name = "Pivot"
+	pv.position = Vector3(0, 0.85, 0.2)
+	pv.rotation.x = deg_to_rad(-4)
+	g.add_child(pv)
+	Props.cyl(pv, 0.34, 2.6, Vector3(0, 0, 0.45), Color("7a5a2a"), Vector3(90, 0, 0), 16)
+	Props.cyl(pv, 0.42, 0.3, Vector3(0, 0, 1.62), Color("6a4a20"), Vector3(90, 0, 0), 16)
+	Props.cyl(pv, 0.3, 0.2, Vector3(0, 0, -0.9), Color("6a4a20"), Vector3(90, 0, 0), 16)
+	Props.cyl(pv, 0.2, 0.04, Vector3(0, 0, 1.78), Color("15120f"), Vector3(90, 0, 0), 12)
+	top_bombard(g, pv)
+	return g
+
+
 ## Taş gülle (yerdeki yığın, top yanındaki gülleler): Props.ball ağının yerine.
 static func gulle(mi: MeshInstance3D) -> Node3D:
 	return agi_degistir(mi, "esya_gulle", {"e": _DUZ_E, "k": Vector3(1, 0, 0)})

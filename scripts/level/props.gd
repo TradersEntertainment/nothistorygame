@@ -47,12 +47,15 @@ static func mat(color: Color, emission := 0.0, transparent := false, pattern := 
 	m.rim = 0.2
 	m.rim_tint = 0.6
 	if pattern != "":
-		m.albedo_texture = _pattern_tex(pattern) if pattern in PAINTED else _noise(pattern)
+		m.albedo_texture = _pattern_tex(pattern) if pattern in PAINTED else (kalas_doku() if pattern == "wood" and _agac_acik else _noise(pattern))
 		m.uv1_triplanar = true
 		m.uv1_world_triplanar = true
 		match pattern:
 			"wood":
-				m.uv1_scale = Vector3(0.35, 2.5, 0.35)
+				m.uv1_scale = Vector3.ONE * 0.6 if _agac_acik else Vector3(0.35, 2.5, 0.35)
+				if _agac_acik:
+					m.albedo_color = Color(minf(color.r * 1.12, 1.0), minf(color.g * 1.12, 1.0), minf(color.b * 1.12, 1.0), color.a)
+					m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			"concrete":
 				m.uv1_scale = Vector3(0.3, 0.3, 0.3)
 			"cobble":
@@ -127,6 +130,53 @@ static func agac_doku() -> ImageTexture:
 	return _agac_tex
 
 
+static var _kalas_tex: ImageTexture = null
+
+
+## ASCI 44: "wood" deseni (278 yerde: iskele, döşeme, kapı, tezgâh) neredeyse düz boyaydı. Sekiz kalaslık doku: her kalasın kendi
+## tonu, lif boyunca damar, aralarda ince derz, birkaç ek yeri. Doku karesi 1,67 m (kalas 21 cm), damar u boyunca
+static func kalas_doku() -> ImageTexture:
+	if _kalas_tex:
+		return _kalas_tex
+	var en := 256
+	var boy := 256
+	var dg := agac_doku().get_image()
+	if dg.is_compressed():
+		dg.decompress()
+	dg.clear_mipmaps()
+	dg.convert(Image.FORMAT_L8)
+	var dd := dg.get_data()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 278
+	var ton := PackedFloat32Array()
+	var kay := PackedInt32Array()
+	var ek := PackedInt32Array()
+	for k in 8:
+		ton.append(rng.randf_range(-15.0, 11.0))
+		kay.append(rng.randi() % 256)
+		ek.append(rng.randi() % 256)
+	var d := PackedByteArray()
+	d.resize(en * boy)
+	for y in boy:
+		var k := y / 32
+		var iy := y % 32
+		for x in en:
+			# damar: lif yönünde (u) uzatılmış ağaç dokusu; kalastan kalasa kayık
+			var g := float(dd[((y * 3 + kay[k]) & 255) * 256 + ((x / 2 + kay[k] * 7) & 127) * 2]) - 214.0
+			var v := 216.0 + ton[k] + g * 0.8
+			if iy == 0:
+				v -= 62.0
+			elif iy == 1 or iy == 31:
+				v -= 20.0
+			if x == ek[k]:
+				v -= 44.0
+			d[y * en + x] = clampi(int(v), 70, 255)
+	var img := Image.create_from_data(en, boy, false, Image.FORMAT_L8, d)
+	img.generate_mipmaps()
+	_kalas_tex = ImageTexture.create_from_image(img)
+	return _kalas_tex
+
+
 ## Bu ölçü ve renk ahşap bir parça mı: uzun ekseni (0, 1, 2), değilse -1. Kutu: geniş zemin, toprak; silindir: çanak, küp değil
 static func _agac_eksen(size: Vector3, c: Color, silindir: bool) -> int:
 	if not _agac_acik or share_meshes or c.a < 1.0 or c.s < 0.26 or c.s > 0.7 or c.v < 0.16 or c.v > 0.7:
@@ -136,7 +186,7 @@ static func _agac_eksen(size: Vector3, c: Color, silindir: bool) -> int:
 		return -1
 	var u := size.max_axis_index()
 	var orta := size[size.min_axis_index()] if silindir else size.x + size.y + size.z - size[u] - size[size.min_axis_index()]
-	if size[u] < 0.3 or (silindir and (u != 1 or size.y < size.x * 1.5)) or (not silindir and orta > 2.4 and size[u] < orta * 4.0):
+	if size[u] < 0.3 or (silindir and (u != 1 or size.y < size.x * 1.5)) or (not silindir and orta > 2.4 and (size[u] < orta * 4.0 or size[u] > 20.0)):
 		return -1
 	return u
 
@@ -529,7 +579,105 @@ static func cyl(parent: Node3D, radius: float, height: float, pos: Vector3, colo
 	return _place(parent, m, pos, color, rot_deg, emission)
 
 
+## TOPRAK YIĞINI (ASCI 44): kazılmış toprak, set, gübre öbeği oyunda yassıltılmış pürüzsüz toptu. Toprak renkli, yassı ve büyük
+## toplar aynı ölçüde topaklı, taneli yığın ağıyla çizilir (sınır kutusu aynı ± %6). TOPRAK0=1: eskisi
+static var _toprak_acik := not OS.has_environment("TOPRAK0")
+static var _toprak_tex: ImageTexture = null
+
+
+static func _toprak_mi(radius: float, scl: Vector3, c: Color, emission: float) -> bool:
+	if not _toprak_acik or share_meshes or emission > 0.0 or c.a < 1.0:
+		return false
+	var en := maxf(absf(scl.x), absf(scl.z))
+	var h := c.h * 360.0
+	return radius * en >= 0.55 and absf(scl.y) <= en * 0.62 and h >= 10.0 and h <= 46.0 and c.s >= 0.16 and c.s <= 0.68 and c.v >= 0.14 and c.v <= 0.62
+
+
+static func toprak_mat(color: Color) -> StandardMaterial3D:
+	var key := "toprak|" + color.to_html()
+	if _materials.has(key):
+		return _materials[key]
+	if _toprak_tex == null:
+		var a := FastNoiseLite.new()
+		a.seed = 340
+		a.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		a.frequency = 0.02
+		a.fractal_octaves = 5
+		a.fractal_gain = 0.6
+		var b := FastNoiseLite.new()
+		b.seed = 341
+		b.noise_type = FastNoiseLite.TYPE_CELLULAR
+		b.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_DIV
+		b.frequency = 0.06
+		var ia := a.get_seamless_image(256, 256)
+		var ib := b.get_seamless_image(256, 256)
+		ia.convert(Image.FORMAT_L8)
+		ib.convert(Image.FORMAT_L8)
+		var da := ia.get_data()
+		var db := ib.get_data()
+		for i in da.size():
+			da[i] = clampi(int(196.0 + (float(da[i]) - 128.0) * 0.62 + (float(db[i]) - 128.0) * 0.16), 60, 255)
+		ia = Image.create_from_data(256, 256, false, Image.FORMAT_L8, da)
+		ia.generate_mipmaps()
+		_toprak_tex = ImageTexture.create_from_image(ia)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(minf(color.r * 1.26, 1.0), minf(color.g * 1.26, 1.0), minf(color.b * 1.26, 1.0))
+	m.albedo_texture = _toprak_tex
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * 0.75
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.roughness = 1.0
+	_materials[key] = m
+	return m
+
+
+## Topaklı top ağı: gürültüyle itilmiş küre (dikişsiz: köşe yeri yalnız doğrultudan). tohum: 0..3 çeşit
+static func _toprak_ag(radius: float, tohum: int) -> ArrayMesh:
+	var key := "toprak|%.3f|%d" % [radius, tohum]
+	if _mesh_cache.has(key):
+		return _mesh_cache[key]
+	var nz := FastNoiseLite.new()
+	nz.seed = 900 + tohum
+	nz.frequency = 1.0
+	nz.fractal_octaves = 3
+	nz.fractal_gain = 0.55
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	sm.radial_segments = 30
+	sm.rings = 16
+	var arr := sm.get_mesh_arrays()
+	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var yer := func(d: Vector3) -> Vector3:
+		return d * radius * (0.95 + 0.2 * nz.get_noise_3dv(d * 1.5) + 0.075 * nz.get_noise_3dv(d * 5.0 + Vector3(9, 4, 2)))
+	for i in vs.size():
+		var d := vs[i].normalized()
+		var t := d.cross(Vector3.UP if absf(d.y) < 0.9 else Vector3.RIGHT).normalized()
+		var b := d.cross(t)
+		var p0: Vector3 = yer.call(d)
+		var n: Vector3 = ((yer.call((d + t * 0.06).normalized()) as Vector3) - p0).cross((yer.call((d + b * 0.06).normalized()) as Vector3) - p0).normalized()
+		vs[i] = p0
+		ns[i] = n if n.dot(d) > 0.0 else -n
+	arr[Mesh.ARRAY_VERTEX] = vs
+	arr[Mesh.ARRAY_NORMAL] = ns
+	arr[Mesh.ARRAY_TANGENT] = null
+	arr[Mesh.ARRAY_TEX_UV] = null
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_mesh_cache[key] = am
+	return am
+
+
 static func ball(parent: Node3D, radius: float, pos: Vector3, color: Color, scale := Vector3.ONE, segments := 10, emission := 0.0) -> MeshInstance3D:
+	if _toprak_mi(radius, scale, color, emission):
+		var ty := _place(parent, _toprak_ag(radius, posmod(hash(Vector3i(pos * 10.0)), 4)), pos, color)
+		ty.material_override = toprak_mat(color)
+		ty.scale = scale
+		return ty
 	var m := _shared("s%.4f|%d" % [radius, segments], func():
 		var sm := SphereMesh.new()
 		sm.radius = radius

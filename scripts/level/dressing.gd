@@ -103,9 +103,11 @@ func _add(key: String, local: Transform3D, color: Color, glow := false) -> void:
 	var prim := _prim(key)
 	var xf := _frame * local
 	var nb := Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO)
-	var ck := "%d|%d|%s" % [floori(xf.origin.x / chunk), floori(xf.origin.z / chunk), glow]
+	var bs := xf.basis.get_scale()
+	var duvar := DOKU and not glow and key == "box" and bs.y >= 2.6 and maxf(bs.x, bs.z) >= 3.0 and minf(bs.x, bs.z) >= 0.8
+	var ck := "%d|%d|%s|%s" % [floori(xf.origin.x / chunk), floori(xf.origin.z / chunk), glow, duvar]
 	if not _chunks.has(ck):
-		_chunks[ck] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "glow": glow}
+		_chunks[ck] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "glow": glow, "duvar": duvar}
 	var c: Dictionary = _chunks[ck]
 	var verts: PackedVector3Array = prim[0]
 	c["v"].append_array(xf * verts)
@@ -177,7 +179,7 @@ func build(parent: Node3D) -> Node3D:
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var mi := MeshInstance3D.new()
 		mi.mesh = am
-		mi.material_override = _glow_material() if c["glow"] else _material()
+		mi.material_override = _glow_material() if c["glow"] else (duvar_mat() if c.get("duvar", false) else _material())
 		if c["glow"]:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(mi)
@@ -281,9 +283,100 @@ static func _material() -> StandardMaterial3D:
 		_mat.rim_enabled = true
 		_mat.rim = 0.2
 		_mat.rim_tint = 0.6
+		if DOKU:
+			_dokula(_mat, siva_doku(), 0.4, 1.1)
 		if Props.outlines:
 			_mat.next_pass = Props._outline_mat()
 	return _mat
+
+
+## ASCI 44: küçük süslerin ve uzak şehrin ortak malzemesi dümdüz boyaydı (18'de surun ardındaki kırmızı kule pembe kutu gibi).
+## Ortak malzemeye hafif yıpranma dokusu (leke, akıntı, ince tane), büyük gövdelere ve uzak kabuklara taş-tuğla sırası.
+## Işık ve renk ortalaması aynı kalır. DUZBOYA=1: eskisi
+static var DOKU := not OS.has_environment("DUZBOYA")
+static var _duvar: StandardMaterial3D = null
+static var _siva_tex: ImageTexture = null
+static var _sira_tex: ImageTexture = null
+
+
+static func _dokula(m: StandardMaterial3D, tex: Texture2D, olcek: float, parlak: float) -> void:
+	m.albedo_texture = tex
+	m.albedo_color = Color(parlak, parlak, parlak)
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_triplanar_sharpness = 4.0
+	m.uv1_scale = Vector3.ONE * olcek
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+
+## Büyük gövdeler (ev, kule, sur kütlesi) ve pişmiş uzak kabuklar: aynı malzeme, taş-tuğla sıralı doku (sıra yüksekliği 0,42 m)
+static func duvar_mat() -> StandardMaterial3D:
+	if not DOKU:
+		return _material()
+	if _duvar == null or (_duvar.next_pass != null) != Props.outlines:
+		_duvar = _material().duplicate() as StandardMaterial3D
+		_dokula(_duvar, sira_doku(), 0.3, 1.16)
+	return _duvar
+
+
+static func _gurultu(tohum: int, sik: float, okt: int, boy: int) -> PackedByteArray:
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nz.frequency = sik
+	nz.fractal_octaves = okt
+	nz.fractal_gain = 0.58
+	var g := nz.get_seamless_image(boy, boy)
+	g.convert(Image.FORMAT_L8)
+	return g.get_data()
+
+
+static func siva_doku() -> ImageTexture:
+	if _siva_tex:
+		return _siva_tex
+	var a := _gurultu(701, 0.012, 5, 256)
+	var b := _gurultu(702, 0.09, 3, 256)
+	for i in a.size():
+		a[i] = clampi(int(214.0 + (float(a[i]) - 128.0) * 0.4 + (float(b[i]) - 128.0) * 0.16), 120, 255)
+	_siva_tex = _doku_yap(a, 256)
+	return _siva_tex
+
+
+static func sira_doku() -> ImageTexture:
+	if _sira_tex:
+		return _sira_tex
+	var n := 256
+	var a := _gurultu(703, 0.014, 5, n)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1453
+	# 8 sıra × 6 taş; her taşın kendi tonu, derzler koyu ve hafif oynak
+	var ton := PackedFloat32Array()
+	for i in 48:
+		ton.append(rng.randf_range(-17.0, 13.0))
+	var sh := n / 8
+	for y in n:
+		var r := y / sh
+		var iy := y % sh
+		for x in n:
+			var i := y * n + x
+			var g := float(a[i]) - 128.0
+			var xx := fposmod(float(x) + (0.5 if r % 2 == 1 else 0.0) * 42.67 + g * 0.04, float(n))
+			var tn := int(xx / 42.67) % 6
+			var ix := fmod(xx, 42.67)
+			var v := 212.0 + ton[r * 6 + tn] + g * 0.36
+			if iy < 2 or ix < 1.8:
+				v -= 46.0
+			elif iy == 2 or iy == sh - 1:
+				v += 8.0
+			a[i] = clampi(int(v), 90, 255)
+	_sira_tex = _doku_yap(a, n)
+	return _sira_tex
+
+
+static func _doku_yap(d: PackedByteArray, n: int) -> ImageTexture:
+	var g := Image.create_from_data(n, n, false, Image.FORMAT_L8, d)
+	g.generate_mipmaps()
+	return ImageTexture.create_from_image(g)
 
 
 static func _glow_material() -> StandardMaterial3D:

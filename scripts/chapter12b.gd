@@ -253,8 +253,7 @@ func _build_camp_view() -> void:
 		zp += 0.6
 	for bz: float in [-30.0, -8.0, 16.0]:
 		Props.box(self, Vector3(4.0, 1.4, 8.0), Vector3(66.0, 0.7, bz), Color("7a6440"))
-		Props.cyl(self, 0.55, 5.5, Vector3(66.5, 1.9, bz), Color("8a6a3a"), Vector3(0, 0, 90), 12)
-		Props.cyl(self, 0.35, 0.2, Vector3(63.7, 1.9, bz), Color("1a1410"), Vector3(0, 0, 90), 12)
+		EsyaModel.bombard(self, Vector3(66.3, 1.4, bz), -90.0, 1.7)
 	# Hendek ve dış sur
 	Props.box(self, Vector3(8, 0.3, 120), Vector3(44, -0.25, -10), Color("3a4a3a"))
 	Props.set_pattern(Props.box(self, Vector3(2.0, 7.0, 120.0), Vector3(50, 3.5, -10), Color.WHITE), Color("e8d8c0"), "ashlar")
@@ -316,8 +315,7 @@ func _build_camp_view_yeni() -> void:
 		var by := _oy(66.0 + dx, bz)
 		# toprak tabya (kutu değil: alçak yığın) ve top
 		Props.ball(self, 2.6, Vector3(66.0 + dx, by - 0.4, bz), Color("7a6440"), Vector3(1.0, 0.42, 1.7), 10)
-		Props.cyl(self, 0.55, 5.5, Vector3(66.5 + dx, by + 1.9, bz), Color("8a6a3a"), Vector3(0, 0, 90), 12)
-		Props.cyl(self, 0.35, 0.2, Vector3(63.7 + dx, by + 1.9, bz), Color("1a1410"), Vector3(0, 0, 90), 12)
+		EsyaModel.bombard(self, Vector3(66.3 + dx, by + 0.55, bz), -90.0, 1.7)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1453
 	var colors := [Color("d8cbb0"), Color("c8b894"), Color("e0d4b8"), Color("b8a888")]

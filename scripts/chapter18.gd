@@ -17,6 +17,7 @@ const SECTIONS := 6
 const SEC_LEN := 3.0
 const SHORE_Z := 0.0
 const DECK_Y := 0.7
+const SEV_EGIM := 5.9           # kıyı şevinin eğimi (derece): z 0'da kıyı düzü, z 2,9'da su yüzü
 const GROUND_Y := 0.3          # kıyı zemininin üstü (karakterler ve eşyalar buraya basar, zemine gömülmez)
 const WIN := 0.16
 const WIN_TWINS := 0.23        # ikizler fıçıyı tutar: bağın yeşil bandı genişler
@@ -108,7 +109,9 @@ func _build() -> void:
 	World1453.build(self, "horn_bridge", [Rect2(-Horn.WORLD_E, -Horn.WORLD_E, Horn.WORLD_E * 2.0, Horn.WORLD_E + World1453.BRIDGE_W + 3.0)], false)
 	var ground := Props.solid(self, Vector3(120, 1.0, 40), Vector3(0, -0.2, SHORE_Z - 20.0), Color.WHITE)
 	ground.get_child(0).visible = false
-	Props.box(self, Vector3(120, 0.6, 4.0), Vector3(0, -0.3, SHORE_Z + 1.2), Color("6e5e42"), Vector3(-8, 0, 0))
+	# ASCI 44: şev suya doğru YÜKSELİYORDU (kıyıyla arasında ince bir su şeridi kalıyordu); kıyı düzünden suya iner, 2,9 m'de su altına girer
+	var sev := Props.box(self, Vector3(120, 0.6, 5.0), Vector3(0, -0.279, SHORE_Z + 2.2), Color("6e5e42"), Vector3(SEV_EGIM, 0, 0))
+	sev.material_override = Props.toprak_mat(Color("6e5e42"))
 	# Çalışma alanının iki yanında fıçı istifleri (katı; aralarında geçit: ötesi kıyı ve ordugâh, yürünür); su kenarında
 	# görünmez korkuluk
 	var dd := Dressing.new(1802)
@@ -335,14 +338,10 @@ func _build() -> void:
 	cannon = Node3D.new()
 	cannon.position = Vector3(6.0, GROUND_Y, SHORE_Z - 4.0)
 	add_child(cannon)
-	Props.box(cannon, Vector3(1.4, 0.4, 3.2), Vector3(0, 0.3, 0), Color("5a3e26"))
+	EsyaModel.bombard(cannon, Vector3(0, 0, 0.15), 0.0, 1.08)
 	var cb := Props.solid(cannon, Vector3(1.5, 1.25, 3.4), Vector3(0, 0.62, 0.1), Color.WHITE)
 	cb.get_child(0).visible = false
 	cb.set_meta("no_climb", true)
-	Props.cyl(cannon, 0.35, 3.0, Vector3(0, 0.85, 0.2), Color("8c5e26"), Vector3(90, 0, 0), 12)
-	Props.cyl(cannon, 0.42, 0.3, Vector3(0, 0.85, 1.65), Color("7a4e1e"), Vector3(90, 0, 0), 12)
-	for sx: float in [-0.75, 0.75]:
-		Props.cyl(cannon, 0.35, 0.12, Vector3(sx, 0.35, -0.9), Color("3a2a1c"), Vector3(0, 0, 90), 10)
 	# Kundağın kuyruğunda itme sırığı (yayma P2): işçilerin elleri buna dayanır (havaya itiyorlardı)
 	Props.cyl(cannon, 0.055, 2.2, Vector3(0, 0.98, -1.95), Color("6a4a2c"), Vector3(0, 0, 90), 7)
 	for sx: float in [-0.45, 0.45]:
@@ -359,15 +358,13 @@ func _build() -> void:
 ## yüzünde ıslak koyu bant, yosun ve köpük çizgisi (quay_band: dik kenar); şevin üstünde ıslak leke, kıyıya vurmuş
 ## yosun, çakıl; çalışma alanında çiğnenmiş çamur, ayak izi, talaş, köprü yolunda tekerlek izi. Hepsi çarpışmasız.
 func _build_shore() -> void:
-	var edge := SHORE_Z + 3.2         # şev kutusunun su yüzü (z), su yerelde y 0
 	var keep_path := func(x: float, z: float) -> bool: return absf(x) > 2.8 or z < SHORE_Z - 3.2
-	Nature.quay_band(self, Vector3(-60.0, 0, edge), Vector3(60.0, 0, edge), Vector3(0, 0, 1), 0.0, 1811, 0.3)
-	# Şevin üstü (y ≈ 0,27 su kenarında; içeride kıyı zemininin altına iner): su kenarına yakın ıslak bant
+	# Şevin üstü (kıyı düzünden suya iner): su kenarına yakın ıslak bant, kıyıya vurmuş yosun, çakıl
 	var bank := func(_x: float, z: float) -> float:
-		return -0.3 + 0.297 + (z - (SHORE_Z + 1.2)) * 0.139 + 0.012
+		return 0.023 - (z - (SHORE_Z + 2.2)) * tan(deg_to_rad(SEV_EGIM)) + 0.012
 	var on_bank := func(x: float, z: float) -> bool: return absf(x) > 2.8 and z > SHORE_Z + 1.4
-	Nature.ground_detail(self, Rect2(-58.0, SHORE_Z + 1.4, 116.0, 1.7), "wet", 0.5, 1813, bank, on_bank)
-	Nature.ground_detail(self, Rect2(-58.0, SHORE_Z + 2.3, 116.0, 0.8), "wrack", 0.35, 1814, bank, on_bank)
+	Nature.ground_detail(self, Rect2(-58.0, SHORE_Z + 1.4, 116.0, 1.7), "wet", 0.8, 1813, bank, on_bank)
+	Nature.ground_detail(self, Rect2(-58.0, SHORE_Z + 1.7, 116.0, 0.8), "wrack", 0.35, 1814, bank, on_bank)
 	Nature.ground_detail(self, Rect2(-58.0, SHORE_Z + 1.4, 116.0, 1.7), "pebble", 0.8, 1815, bank, on_bank)
 	# Kıyı zemini (y 0,3): şeve yakın çakıl ve ıslak lekeler, çalışma alanında çamur, iz, talaş
 	var flat := func(_x: float, _z: float) -> float: return GROUND_Y
@@ -892,12 +889,12 @@ func _swim_back() -> void:
 				Vfx.water_ring(self, Vector3(p.x, 0, p.z), 0.0, 0.3, 1.3, 1.1, 0.35)
 				Vfx.water_drops(self, Vector3(p.x, 0, p.z) - player.global_transform.basis.z * 0.5, 0.0, 4))
 		await sw.finished
-	# Şevden tırmanıp kıyıya çıkar (şevin üstü suyun 27 cm üstünde; ötesi kıyı zemini)
+	# Şevden tırmanıp kıyıya çıkar (şev suya iner; ötesi kıyı zemini)
 	player.floating = false
 	var out := Vector3(sx * 3.4, GROUND_Y + 0.05, SHORE_Z - 0.6)
 	player.face(Vector3(out.x, 0.7, out.z - 4.0))
 	var cl := create_tween()
-	cl.tween_property(player, "global_position", Vector3(bank.x, 0.3, SHORE_Z + 2.6), 0.05 if fast else 0.45).set_trans(Tween.TRANS_SINE)
+	cl.tween_property(player, "global_position", Vector3(bank.x, 0.16, SHORE_Z + 1.6), 0.05 if fast else 0.45).set_trans(Tween.TRANS_SINE)
 	cl.tween_property(player, "global_position", out, 0.05 if fast else 0.5).set_trans(Tween.TRANS_SINE)
 	await cl.finished
 	Vfx.water_exit(player, func(_x: float, _z: float) -> float: return GROUND_Y, 6.0, player.camera)

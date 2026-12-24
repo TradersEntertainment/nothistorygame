@@ -114,8 +114,7 @@ func _build() -> void:
 	bridge_gun = Node3D.new()
 	bridge_gun.position = Vector3(0, DECK_Y, BRIDGE_Z0 + SEC_LEN * (SECTIONS - 1))
 	add_child(bridge_gun)
-	Props.box(bridge_gun, Vector3(1.4, 0.4, 3.2), Vector3(0, 0.3, 0), Color("5a3e26"))
-	Props.cyl(bridge_gun, 0.35, 3.0, Vector3(0, 0.85, 0.2), Color("8c5e26"), Vector3(90, 0, 0), 12)
+	EsyaModel.bombard(bridge_gun, Vector3(0, 0, 0.15), 0.0, 1.08)
 	for i in 3:
 		var s := Soldier.new([Color("8a6a4a"), Color("6a4a3a"), Color("b3262d")][i], "stand", "turban")
 		s.position = bridge_gun.position + Vector3(-1.6 + i * 1.6, 0, -2.0)

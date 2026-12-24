@@ -613,6 +613,9 @@ static func _desen(bm: BaseMaterial3D) -> String:
 			if t != null:
 				_desen_ad[(t as Texture2D).get_rid()] = d
 		_desen_ad[Props.agac_doku().get_rid()] = "wood"
+		_desen_ad[Props.kalas_doku().get_rid()] = "wood"
+		for dt: Texture2D in [Dressing.siva_doku(), Dressing.sira_doku()]:      # ortak süs malzemesi: desensiz sayılır (eskisi gibi)
+			_desen_ad[dt.get_rid()] = ""
 	return String(_desen_ad.get(bm.albedo_texture.get_rid(), "doku"))
 
 

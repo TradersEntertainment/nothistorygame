@@ -64,9 +64,22 @@ void fragment() {
 	// İnce kırışıklıklar: dünya koordinatında küçük dalgacıkların eğimi normale eklenir
 	vec2 q = world_pos.xz - flow * TIME;
 	float t = TIME;
-	float gx = cos(q.x * 1.7 + t * 2.0) * 1.7 + cos((q.x + q.y) * 1.1 + t * 1.3) * 1.1 + cos((q.x * 0.6 - q.y) * 2.9 + t * 2.6) * 1.7;
-	float gz = -sin(q.y * 2.3 - t * 1.6) * 2.3 + cos((q.x + q.y) * 1.1 + t * 1.3) * 1.1 - cos((q.x * 0.6 - q.y) * 2.9 + t * 2.6) * 2.9;
-	vec3 rip_w = normalize(vec3(-gx * 0.06, 1.0, -gz * 0.06));
+	// ASCI 44: üç sinüsün eğimi denizi kaplayan düzenli koyu benek (leopar deseni) veriyordu. Yönleri ve boyları ayrı yedi
+	// dalgacık, gürültüyle bükülmüş zeminde; piksele sığmayan dalgacık söner (uzakta kaynama yok), rüzgâr öbek öbek eser
+	vec2 bk = q + (vec2(vnoise(q * 0.13 + t * 0.06), vnoise(q * 0.13 + 19.7 - t * 0.05)) - 0.5) * 7.0;
+	float px = max(length(dFdx(q)), length(dFdy(q)));
+	vec2 egim = vec2(0.0);
+	float kk = 0.75;
+	for (int i = 0; i < 7; i++) {
+		float fi = float(i);
+		float aci = 0.9 + sin(fi * 2.399 + 0.7) * 1.25;
+		vec2 yn = vec2(cos(aci), sin(aci));
+		egim += yn * cos(dot(yn, bk) * kk - t * sqrt(kk) * 1.7 + fi * 1.9) * (1.0 - smoothstep(0.35, 1.4, kk * px));
+		kk *= 1.62;
+	}
+	float ruzgar = 0.45 + 1.1 * vnoise(q * 0.035 + t * 0.02);
+	egim *= 0.075 * ruzgar;
+	vec3 rip_w = normalize(vec3(-egim.x, 1.0, -egim.y));
 	vec3 rip_v = normalize((VIEW_MATRIX * vec4(rip_w, 0.0)).xyz);
 	NORMAL = normalize(mix(NORMAL, rip_v, ripple));
 	if (!FRONT_FACING) {
@@ -92,7 +105,8 @@ void fragment() {
 			col = mix(col, foam_color.rgb, smoothstep(0.66, 0.86, n) * streaks);
 		}
 		// Fresnel: uzağa/yatay bakınca su gökyüzünü yansıtır, ayağımızın dibinde derin rengini gösterir
-		float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+		vec3 fr_n = normalize(mix(up_n, NORMAL, 0.62));      // yatay bakışta yansıma dalga dalga kapkara/bembeyaz atlamasın
+		float fr = pow(1.0 - clamp(dot(fr_n, VIEW), 0.0, 1.0), 3.0);
 		col = mix(col, sky_tint.rgb, fr * fresnel_strength * (1.0 - foam));
 		// Güneş pırıltısı: seyrek, titreşen parlak noktalar (dalga tepelerinde daha çok)
 		vec2 gq = (world_pos.xz - flow * TIME) * 2.5 + vec2(sin(TIME * 0.7), cos(TIME * 0.6)) * 2.0;

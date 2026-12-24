@@ -770,13 +770,68 @@ static func quay_band(parent: Node3D, from: Vector3, to: Vector3, to_water: Vect
 	return out
 
 
+## Tekerlek izi (ASCI 44): eskiden aralıklı koyu yapraklar dizisiydi. İki kesintisiz iz: ortası ezilmiş koyu, kenarları açık toprak
+## sırtı, uçları ve yer yer kendisi silikleşir; zemine oturur (height).
+static func _teker_izi(parent: Node3D, path: Array, height: Callable, seed := 3) -> MeshInstance3D:
+	var eg := Curve3D.new()
+	for i in path.size():
+		var once: Vector3 = path[maxi(i - 1, 0)]
+		var sonra: Vector3 = path[mini(i + 1, path.size() - 1)]
+		var t := (sonra - once) * 0.16
+		eg.add_point(path[i], -t if i > 0 else Vector3.ZERO, t if i < path.size() - 1 else Vector3.ZERO)
+	var boy := eg.get_baked_length()
+	if boy < 0.3:
+		return null
+	var nz := FastNoiseLite.new()
+	nz.seed = seed
+	nz.frequency = 0.35
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := maxi(4, int(boy / 0.35))
+	# enine kesit: [yan (m), renk, saydamlık]
+	var kesit: Array = [[-0.19, Color("9a8464"), 0.0], [-0.12, Color("8e7858"), 0.42], [-0.07, Color("4a3a28"), 0.62], [0.07, Color("43341f"), 0.62],
+		[0.12, Color("8e7858"), 0.42], [0.19, Color("9a8464"), 0.0]]
+	for yan: float in [-0.65, 0.65]:
+		var bas := st.get_meta("n", 0) as int
+		for i in n + 1:
+			var u := boy * i / n
+			var p := eg.sample_baked(u)
+			var q := eg.sample_baked(minf(u + 0.2, boy)) - eg.sample_baked(maxf(u - 0.2, 0.0))
+			var d := Vector3(q.x, 0, q.z).normalized()
+			var s := Vector3(-d.z, 0, d.x)
+			var sal := nz.get_noise_2d(u, yan * 40.0) * 0.09
+			var sil := smoothstep(0.0, 1.2, u) * smoothstep(0.0, 1.2, boy - u) * clampf(0.75 + nz.get_noise_2d(u * 0.6, 90.0 + yan * 9.0) * 1.1, 0.12, 1.0)
+			for k: Array in kesit:
+				var w := p + s * (yan + sal + float(k[0]))
+				st.set_color(Color((k[1] as Color).r, (k[1] as Color).g, (k[1] as Color).b, float(k[2]) * sil))
+				st.set_normal(Vector3.UP)
+				st.add_vertex(Vector3(w.x, float(height.call(w.x, w.z)) + 0.02, w.z))
+		for i in n:
+			for k in kesit.size() - 1:
+				var a := bas + i * kesit.size() + k
+				for ix: int in [a, a + 1, a + kesit.size(), a + 1, a + kesit.size() + 1, a + kesit.size()]:
+					st.add_index(ix)
+		st.set_meta("n", bas + (n + 1) * kesit.size())
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _soft(false)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	mi.set_meta("soft", true)
+	mi.visibility_range_end = 120.0
+	parent.add_child(mi)
+	return mi
+
+
 ## İz çizgisi: bir yol boyunca (path: dünya noktaları) yürüyüş yönüne dönük izler: "footprint", "hoofprint",
 ## "snow_print" ya da "wheel_ruts" (iki paralel tekerlek izi şeridi, aks 1,3 m). spacing: izler arası (m). Tek çoklu ağ.
 ## Örnek: Nature.trail(self, [Vector3(0, 0, 0), Vector3(4, 0, 12), Vector3(5, 0, 30)], "hoofprint", arazi_y, 1.4)
 ## Ordugâh yolu (35o tekerlek izi), at izi, kar izi (34o), çamurlu meydan.
-static func trail(parent: Node3D, path: Array, kind: String, height: Callable, spacing := 1.2, seed := 3, jitter := 0.25) -> MultiMeshInstance3D:
+static func trail(parent: Node3D, path: Array, kind: String, height: Callable, spacing := 1.2, seed := 3, jitter := 0.25) -> GeometryInstance3D:
 	if path.size() < 2:
 		return null
+	if kind == "wheel_ruts":
+		return _teker_izi(parent, path, height, seed)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var xs: Array = []
