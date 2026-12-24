@@ -101,6 +101,8 @@ func _ready() -> void:
 	walls.assault_mode = true
 	add_child(walls)
 	walls.set_repair(LandWalls.STAGES)
+	# HIZ 44: hücumda ve düellolarda ilk kez görünenler
+	preload("res://scripts/npc/g_deri.gd").on_yukle(["asker_yeniceri", "osm_sarikli_er", "azap2", "sipahi", "biz_mizrakci", "biz_muhafiz"], ["sword", "spathion", "bow", "shield_osm", "shield_biz"])
 	_build_walls_scene()
 	if GameState.autotest and GameState.autotest_variant in ["yuru", "kare"]:
 		_t8_yuru()
@@ -246,14 +248,21 @@ func _ic_ice_ayir(kalici := false) -> void:
 			who.append(p)
 	# kalici (sürekli bekçi): yalnız bir önceki bakışta da iç içe olan çift ayrılır
 	var simdi := {}
+	# HIZ A12: yerler bir kez okunur; itilenin yeri itilince tazelenir (çift sırası aynı)
+	var yer := PackedVector3Array()
+	for w in who:
+		yer.append(w.global_position)
 	for i in who.size():
 		for j in range(i + 1, who.size()):
+			var fx := yer[i].x - yer[j].x
+			if fx > 0.41 or fx < -0.41:
+				continue
 			var a := who[i]
 			var b := who[j]
 			if not is_instance_valid(a) or not is_instance_valid(b) or a == b:
 				continue
-			var d := Vector2(a.global_position.x - b.global_position.x, a.global_position.z - b.global_position.z).length()
-			if d >= 0.4 or absf(a.global_position.y - b.global_position.y) > 0.6:
+			var d := Vector2(yer[i].x - yer[j].x, yer[i].z - yer[j].z).length()
+			if d >= 0.4 or absf(yer[i].y - yer[j].y) > 0.6:
 				continue
 			if kalici:
 				var key := "%d_%d" % [mini(a.get_instance_id(), b.get_instance_id()), maxi(a.get_instance_id(), b.get_instance_id())]
@@ -262,6 +271,7 @@ func _ic_ice_ayir(kalici := false) -> void:
 					continue
 			if _eve_dondur(a, b):
 				print("BEKCI26 ayir eve a=%s b=%s d=%.2f" % [a.get_parent().name, b.get_parent().name, d])
+				_yerleri_oku(who, yer)
 				continue
 			var m := _ayrilan(a, b)
 			if m != null:
@@ -269,8 +279,15 @@ func _ic_ice_ayir(kalici := false) -> void:
 				# Düellocu sık nizamdaki bölüğün içinde: Unclip.spread'in 1,4 m'si yetmiyordu, daha geniş arar
 				if not Unclip.spread(m, 0.6) and m is Duelist:
 					_bosa_al(m)
+				_yerleri_oku(who, yer)
 	if kalici:
 		_bekci_onceki = simdi
+
+
+func _yerleri_oku(who: Array[Node3D], yer: PackedVector3Array) -> void:
+	for i in who.size():
+		if is_instance_valid(who[i]):
+			yer[i] = who[i].global_position
 
 
 ## Gizlenip yeniden görünen (Melee.rally: ayaklandırılan asker dövüş boyunca gizli, dönüşte evinde görünür; Duel öldürme
@@ -2711,6 +2728,7 @@ func _process(delta: float) -> void:
 		# Hendekte durdukları yer: eski hendeğin (z 20–36) dörtte biri, z 24; yeni sette aynı oran (parateikhion duvarının
 		# ve hendek iç yüzünün önünde; eşik eski z 24'te kalınca hendek duvarının içine yürüyorlardı: VISAUDIT insolid, WALKTHRU)
 		var dur_z := 24.0 if sur.eski_mi else sur.hendek_z(0.25)
+		var askerler: Array[Node] = []      # HIZ A8: küme kare başına bir kez (ilk yürüyen saldıranda) alınır
 		for a in attackers:
 			if a.position.z > dur_z and a.visible:
 				# Hemen önünde (0,6 m içinde) duran biri varsa bekler (hendekte üst üste birikmesinler)
@@ -2724,14 +2742,20 @@ func _process(delta: float) -> void:
 					continue
 				a.position.z -= delta * 2.2
 				# Başka bir askerle (merdiven bölüğü, düşen, önceki dalgadan kalan) iç içe yürümesin: yana açılır
-				for o in get_tree().get_nodes_in_group("soldiers"):
+				if askerler.is_empty():
+					askerler = get_tree().get_nodes_in_group("soldiers")
+				var ag := a.global_position
+				for o in askerler:
 					var on := o as Node3D
-					if on == a or not on.is_visible_in_tree():
+					if on == a:
 						continue
-					var dx := a.global_position.x - on.global_position.x
-					var dz := a.global_position.z - on.global_position.z
-					if absf(a.global_position.y - on.global_position.y) < 1.0 and dx * dx + dz * dz < 0.25:
+					var og := on.global_position
+					var dx := ag.x - og.x
+					var dz := ag.z - og.z
+					# uzaklık önce, görünürlük sonra; kayma birikir: a'nın yeri her kaymadan sonra yeniden okunur
+					if dx * dx + dz * dz < 0.25 and absf(ag.y - og.y) < 1.0 and on.is_visible_in_tree():
 						a.position.x += (1.0 if dx >= 0.0 else -1.0) * (0.5 - sqrt(dx * dx + dz * dz))
+						ag = a.global_position
 				# Hendeğe iner (eskiden hendeğin üstünde, havada yürüyorlardı)
 				a.position.y = Assault.ground_y(a.position.x, a.position.z)
 				# Görünen zemine basar (karşı duvarın dibinde eğri, görünen zeminin 0,3 m üstünde kalıyordu)

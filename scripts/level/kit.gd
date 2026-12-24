@@ -28,15 +28,15 @@ static var _horse_scale := 0.0
 
 
 static func has_food() -> bool:
-	return ResourceLoader.exists(FOOD_DIR % "Bread")
+	return GModel.dosya_var(FOOD_DIR % "Bread")
 
 
 static func has_horse() -> bool:
-	return ResourceLoader.exists(HORSE_PATH)
+	return GModel.dosya_var(HORSE_PATH)
 
 
 static func has_village() -> bool:
-	return ResourceLoader.exists(VILLAGE_DIR % "Wall_Plaster_Straight")
+	return GModel.dosya_var(VILLAGE_DIR % "Wall_Plaster_Straight")
 
 
 static func _load(path: String) -> Resource:
@@ -86,7 +86,7 @@ const CLOTH_DEFAULT := Color("a8302a")
 
 
 static func has_props() -> bool:
-	return ResourceLoader.exists(PROP_DIR % "Crate_Wooden")
+	return GModel.dosya_var(PROP_DIR % "Crate_Wooden")
 
 
 ## Eşya modeli tek düğüm olarak (etkileşimli ya da tek tük yerler için). Ölçek gerçek boyutta.

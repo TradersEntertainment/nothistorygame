@@ -8,6 +8,14 @@ var _state := "rest"
 var _arrows: Array = []     # [MeshInstance3D, hız, kalan süre, yer yüksekliği]
 ## Okun düştüğü uzaklık (m, önüne). İç surdakiler (Garrison) dış surun üstünden ovaya atar: daha uzak.
 var reach := Vector2(16.0, 32.0)
+var _esya: Node3D             # son bulunan "Bow" (HIZ A12: her karede bütün iskelet aranmasın)
+
+
+## Elindeki eşya: hâlâ bu kişideyse saklanan, değilse yeniden aranır.
+func _esyam(p: Node) -> Node3D:
+	if not is_instance_valid(_esya) or _esya.name != &"Bow" or not p.is_ancestor_of(_esya):
+		_esya = p.find_child("Bow", true, false) as Node3D
+	return _esya
 
 
 func _ready() -> void:
@@ -19,7 +27,7 @@ func _process(delta: float) -> void:
 	if p == null or not p.visible or p.rig == null:
 		return
 	_t += delta
-	var bow := p.find_child("Bow", true, false) as Node3D
+	var bow := _esyam(p)
 	match _state:
 		"rest":
 			if bow:

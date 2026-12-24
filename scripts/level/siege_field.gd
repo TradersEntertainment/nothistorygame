@@ -31,12 +31,27 @@ var open: Array = []
 var fill_center := false
 var wall_x_min := -EXT
 ## Düz tutulacak zemin dikdörtgenleri (bölgenin kendi zemini; tepeler içinden çıkmasın)
-static var flat_rects: Array = []
-static var flat_y := -0.03
+static var flat_rects: Array = []:
+	set(v):
+		flat_rects = v
+		_surf_y = PackedFloat64Array()
+static var flat_y := -0.03:
+	set(v):
+		flat_y = v
+		_surf_y = PackedFloat64Array()
 ## > 0: dünya zemini bölgenin düz alanına bu mesafede yumuşakça iner (tepelerin ortasındaki bölgeler: Petrion, Galata)
-static var flat_blend := 0.0
+static var flat_blend := 0.0:
+	set(v):
+		flat_blend = v
+		_surf_y = PackedFloat64Array()
 ## Boş değilse rampa bu dikdörtgenlerden ölçülür (flat_rects o zaman yalnız bölgenin kendi arazisinin altı: dünya batar)
-static var blend_rects: Array = []
+static var blend_rects: Array = []:
+	set(v):
+		blend_rects = v
+		_surf_y = PackedFloat64Array()
+## HIZ A4: surf()'ün 57 × 37 köşesinin yüksekliği (boş ya da NAN: henüz sorulmadı). Düz alanlar (yukarıdaki dört değer) ya da world_on
+## yeniden atanınca silinir; bu diziler yerinde değiştirilmez, hep bütün olarak atanır
+static var _surf_y := PackedFloat64Array()
 
 
 ## Düz alanların çevresinde rampa: h, kenarda fy'ye iner
@@ -57,7 +72,10 @@ var region_name := ""
 var horn: HornWorld
 var night_build := true
 ## Şehir ve ova zemini kıyılarda suya iner (yalnız tek harita kuruluyken)
-static var world_on := false
+static var world_on := false:
+	set(v):
+		world_on = v
+		_surf_y = PackedFloat64Array()
 var assault := false
 ## Hafif kurulum (ana menünün arkasındaki canlı sahne): ordugâh ve bölükler seyrek, dünyanın uzak kısmı yok
 var lite := false
@@ -241,7 +259,37 @@ static func city_ground(x: float, z: float) -> float:
 static func surf(x: float, z: float) -> float:
 	if z < 36.0:
 		return ground(x, z)
-	return LowPoly.surface_y(x, z, -EXT, EXT, 36.0, 900.0, 56, 36, ground)
+	# LowPoly.surface_y'nin aynısı; köşe yükseklikleri saklı (uzak askerler her kare aynı köşeleri soruyordu)
+	var fx := (x + EXT) / SURF_DX
+	var fz := (z - 36.0) / SURF_DZ
+	if fx < 0.0 or fz < 0.0 or fx > 56 or fz > 36:
+		return ground(x, z)
+	if _surf_y.is_empty():
+		_surf_y.resize(57 * 37)
+		_surf_y.fill(NAN)
+	var i := mini(int(fx), 55)
+	var j := mini(int(fz), 35)
+	var u := fx - i
+	var v := fz - j
+	var hb := _surf_kose(i + 1, j)
+	var hc := _surf_kose(i, j + 1)
+	if u + v <= 1.0:
+		var ha := _surf_kose(i, j)
+		return ha + (hb - ha) * u + (hc - ha) * v
+	var hd := _surf_kose(i + 1, j + 1)
+	return hd + (hc - hd) * (1.0 - u) + (hb - hd) * (1.0 - v)
+
+
+const SURF_DX := (EXT + EXT) / 56      # LowPoly.terrain(-EXT, EXT, 36, 900, 56, 36) ızgarası
+const SURF_DZ := (900.0 - 36.0) / 36
+
+static func _surf_kose(i: int, j: int) -> float:
+	var k := j * 57 + i
+	var h := _surf_y[k]
+	if is_nan(h):
+		h = ground(-EXT + i * SURF_DX, 36.0 + j * SURF_DZ)
+		_surf_y[k] = h
+	return h
 
 
 static func city_surf(x: float, z: float) -> float:

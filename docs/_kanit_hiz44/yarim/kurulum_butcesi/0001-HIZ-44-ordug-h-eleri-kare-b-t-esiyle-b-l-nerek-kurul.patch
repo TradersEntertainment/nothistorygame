@@ -1,0 +1,673 @@
+From 515b061e9f70ae4363850941556e9d3c76db1971 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:21:42 +0000
+Subject: [PATCH 1/5] =?UTF-8?q?HIZ=2044:=20ordug=C3=A2h=20=C3=B6=C4=9Feler?=
+ =?UTF-8?q?i=20kare=20b=C3=BCt=C3=A7esiyle=20b=C3=B6l=C3=BCnerek=20kuruluy?=
+ =?UTF-8?q?or?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Kuyruğun 9 ms bütçesi yalnız öğe aralarına bakıyordu; tek çadır kanadı 50-250 ms sürüyordu. Kurucu dilim.gd ile
+karelere bölünür (4 ms; otomatik oyunda süre yerine parça sayısı). Sonuç aynı: ordu_esit 326 öğe özeti eşit.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RAjzxMxrhwgddYd5pNhAWo
+---
+ scripts/world/ist/dilim.gd            |  35 +++++++++
+ scripts/world/ist/ordugah.gd          |  23 +++++-
+ scripts/world/ist/ordugah_kisi.gd     |  22 +++++-
+ scripts/world/ist/ordugah_oba.gd      |  85 +++++++++++++++++++-
+ scripts/world/ist/ordugah_yonetici.gd | 107 +++++++++++++++++++++-----
+ tests/_hiz44/ordu_esit.gd             |  27 ++++++-
+ 6 files changed, 272 insertions(+), 27 deletions(-)
+ create mode 100644 scripts/world/ist/dilim.gd
+
+diff --git a/scripts/world/ist/dilim.gd b/scripts/world/ist/dilim.gd
+new file mode 100644
+index 000000000..79757e2b5
+--- /dev/null
++++ b/scripts/world/ist/dilim.gd
+@@ -0,0 +1,35 @@
++extends RefCounted
++## HIZ 44: karelere bölünen kurulum. Kurucu işlev son parametre olarak bir Dilim alır (null: hiç durmaz, eskisi gibi tek
++## çağrıda biter) ve parça aralarında sorar:
++##     if ak != null and ak.doldu():
++##         await ak.sur
++##         if ak.iptal: return
++## İşlemler, sıraları ve rasgele dizileri iki yolda aynıdır; yalnız aralarına kare girer. İşi başlatan her karede ac() çağırıp
++## sur.emit() ile sürdürür.
++## Oyuncuda pay süreyledir (µs). Otomatik oyunda SAYIYLA: aynı iş her koşuda ve her makinede aynı karede biter (--fixed-fps
++## koşuları tekrarlanabilir kalır); sayılar oyundaki payın kabaca karşılığıdır.
++
++signal sur
++var iptal := false
++var _bitis := 0
++var _kalan := 0
++var sayili: bool = GameState.autotest
++
++
++## Yeni karenin payı. us < 0: sınırsız (işi hemen bitirir)
++func ac(us: int, adet: int) -> void:
++	_bitis = (Time.get_ticks_usec() + us) if us >= 0 else (1 << 62)
++	_kalan = adet if us >= 0 else (1 << 62)
++
++
++## Parça arası: bu karenin payı bitti mi
++func doldu() -> bool:
++	if sayili:
++		_kalan -= 1
++		return _kalan <= 0
++	return Time.get_ticks_usec() >= _bitis
++
++
++## Bölünmeyen bir işin payı (yalnız sayılı yolda: süre zaten işler)
++func harca(adet: int) -> void:
++	_kalan -= adet
+diff --git a/scripts/world/ist/ordugah.gd b/scripts/world/ist/ordugah.gd
+index 16376434f..6b4e604b2 100644
+--- a/scripts/world/ist/ordugah.gd
++++ b/scripts/world/ist/ordugah.gd
+@@ -514,6 +514,12 @@ static func build_kanat(host: Node3D, alan_cokgen: PackedVector2Array, tur: Stri
+ 
+ ## Öğe (plan satırı) → host'a kur
+ static func uret(it: Dictionary, host: Node3D, lod: int) -> void:
++	uret_dilim.call(it, host, lod, null)
++
++
++## HIZ 44: aynı kurulum, isteğe bağlı olarak karelere bölünür (dilim.gd): çadır kanadı kendi içinde, iki kuruculu öğeler
++## kurucuların arasında. ak null: hiç durmaz
++static func uret_dilim(it: Dictionary, host: Node3D, lod: int, ak: RefCounted) -> void:
+ 	var pos: Vector2 = it["pos"]
+ 	var args: Dictionary = it["args"]
+ 	var seed_: int = it["tohum"]
+@@ -521,9 +527,15 @@ static func uret(it: Dictionary, host: Node3D, lod: int) -> void:
+ 		"otag": OT.build(host, S, lod)
+ 		"sahi_top":
+ 			Y.build_sahi_top(host, S, lod, seed_)
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return
+ 			CE.batarya(host, 1, true, lod, seed_)
+ 		"batarya":
+ 			Y.build_batarya(host, S, lod, seed_, args)
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return
+ 			CE.batarya(host, int(args.get("n", 3)), false, lod, seed_)
+ 		"mancinik": Y.build_mancinik(host, S, lod, seed_)
+ 		"kule":
+@@ -543,10 +555,16 @@ static func uret(it: Dictionary, host: Node3D, lod: int) -> void:
+ 			YR.mescit_kisi(host, lod)
+ 		"pazar":
+ 			Y2.build_pazar(host, S, lod, seed_)
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return
+ 			YR.pazar_kisi(host, S, lod, seed_)
+ 		"mutfak": Y2.build_mutfak(host, S, lod, seed_)
+ 		"ahir":
+ 			Y2.build_ahir(host, S, lod, seed_)
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return
+ 			YR.ahir_kisi(host, lod)
+ 		"diplokionion": DN.build_diplokionion(host, S, lod, seed_)
+ 		"fici_kopru": DN.build_fici_kopru(host, S, lod, seed_, float(args.get("uzunluk", 160.0)))
+@@ -555,6 +573,9 @@ static func uret(it: Dictionary, host: Node3D, lod: int) -> void:
+ 			for p: Vector2 in args["line"]:
+ 				loc.append(p - pos)
+ 			Y2.build_siper(host, S, lod, seed_, loc)
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return
+ 			CE.siper(host, loc, lod, seed_)
+ 		"kizak":
+ 			var loc2 := PackedVector2Array()
+@@ -565,7 +586,7 @@ static func uret(it: Dictionary, host: Node3D, lod: int) -> void:
+ 			var loc3 := PackedVector2Array()
+ 			for p3: Vector2 in args["alan"]:
+ 				loc3.append(p3 - pos)
+-			KN.build_kanat(host, loc3, String(args["tur"]), S, lod, seed_)
++			await IstOrdugahOba.build_dilim(host, loc3, String(args["tur"]), S, lod, seed_, ak)
+ 
+ 
+ # ------------------------------------------------------------------ v2'ye bağlama
+diff --git a/scripts/world/ist/ordugah_kisi.gd b/scripts/world/ist/ordugah_kisi.gd
+index c084ca150..5ff523011 100644
+--- a/scripts/world/ist/ordugah_kisi.gd
++++ b/scripts/world/ist/ordugah_kisi.gd
+@@ -56,13 +56,19 @@ static var _fig := {}
+ ## host'a kişileri kurar. lod 0: gerçek model (Crowd), lod 1: hafif figür. Döner: kurulan kişi sayısı.
+ ## Kişi noktaları host meta "kisiler" (PackedVector3Array, yerel) olarak saklanır (sonda sayar).
+ static func kur(host: Node3D, kisiler: Array, lod: int) -> int:
++	return kur_dilim.call(host, kisiler, lod, null)
++
++
++## HIZ 44: aynı kurulum, isteğe bağlı olarak karelere bölünür (dilim.gd). ak null: hiç durmaz
++static func kur_dilim(host: Node3D, kisiler: Array, lod: int, ak: RefCounted) -> int:
+ 	if kisiler.is_empty() or lod >= 2:
+ 		return 0
+ 	var pts := PackedVector3Array()
+ 	if host.has_meta("kisiler"):
+ 		pts = host.get_meta("kisiler")
+ 	if lod == 0 and kisiler.size() > PARCA_ESIK:
+-		pts = _kur_parcali(host, kisiler, pts)
++		pts = await _kur_parcali(host, kisiler, pts, ak)
++		if ak != null and ak.iptal: return 0
+ 	elif lod == 0:
+ 		var groups := {}
+ 		for k: Array in kisiler:
+@@ -72,6 +78,9 @@ static func kur(host: Node3D, kisiler: Array, lod: int) -> int:
+ 			(groups[t] as Array).append(Transform3D(Basis(Vector3.UP, float(k[1])), k[0]))
+ 			pts.append(k[0])
+ 		for t: String in groups:
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return 0
+ 			var sp: Array = TIP.get(t, TIP["azap"])
+ 			var m: ArrayMesh = Crowd.civilian(sp[0], sp[1], sp[3]) if sp.size() > 4 else Crowd.ottoman(sp[0], sp[1], sp[2], sp[3], str(GMODEL.get(t, "")))
+ 			var mi := Scenery.scatter(host, m, groups[t], [], Crowd.mat_for(m))
+@@ -86,6 +95,9 @@ static func kur(host: Node3D, kisiler: Array, lod: int) -> int:
+ 		var pn := PackedVector3Array()
+ 		var pc := PackedColorArray()
+ 		for k: Array in kisiler:
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return 0
+ 			var t: String = k[2]
+ 			var sp: Array = TIP.get(t, TIP["azap"])
+ 			var fk := fig_tur(String(sp[3]))
+@@ -153,7 +165,7 @@ const PARCA_ESIK := 40
+ const PARCA := 50.0
+ const YAKIN := 45.0
+ 
+-static func _kur_parcali(host: Node3D, kisiler: Array, pts: PackedVector3Array) -> PackedVector3Array:
++static func _kur_parcali(host: Node3D, kisiler: Array, pts: PackedVector3Array, ak: RefCounted) -> PackedVector3Array:
+ 	var karo := {}
+ 	for k: Array in kisiler:
+ 		var p: Vector3 = k[0]
+@@ -163,6 +175,9 @@ static func _kur_parcali(host: Node3D, kisiler: Array, pts: PackedVector3Array)
+ 		(karo[key] as Array).append(k)
+ 		pts.append(p)
+ 	for key: Vector2i in karo:
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return pts
+ 		var liste: Array = karo[key]
+ 		var cen := Vector3.ZERO
+ 		for k: Array in liste:
+@@ -188,6 +203,9 @@ static func _kur_parcali(host: Node3D, kisiler: Array, pts: PackedVector3Array)
+ 			(fg[fk][1] as Array).append(sp[0])
+ 			(fg[fk][2] as Array).append(BASLIK.get(sp[1], BASLIK["azap"]))
+ 		for t: String in groups:
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return pts
+ 			var sp2: Array = TIP.get(t, TIP["azap"])
+ 			var m: ArrayMesh = Crowd.civilian(sp2[0], sp2[1], sp2[3]) if sp2.size() > 4 else Crowd.ottoman(sp2[0], sp2[1], sp2[2], sp2[3], str(GMODEL.get(t, "")))
+ 			var mi := Scenery.scatter(node, m, groups[t], [], Crowd.mat_for(m))
+diff --git a/scripts/world/ist/ordugah_oba.gd b/scripts/world/ist/ordugah_oba.gd
+index cfa62da52..206e8d484 100644
+--- a/scripts/world/ist/ordugah_oba.gd
++++ b/scripts/world/ist/ordugah_oba.gd
+@@ -33,7 +33,7 @@ const GM_CADIR := {
+ 
+ ## G26: bir türün örneklerini G-model çoklu ağıyla çizer. Ağ, grubun ortanca ölçüsünde pişer (dış hat o ölçeğe göre),
+ ## örnek dönüşümü ortancaya bölünür (tekdüze; boy katsayısı ±%10 içinde).
+-static func gm_cadir(host: Node3D, ck: String, xs: Array, lod: int) -> void:
++static func gm_cadir_dilim(host: Node3D, ck: String, xs: Array, lod: int, ak: RefCounted) -> void:
+ 	var e: Array = GM_CADIR[ck]
+ 	var yuv: bool = e[2]
+ 	var ol: Array = []
+@@ -71,6 +71,9 @@ static func gm_cadir(host: Node3D, ck: String, xs: Array, lod: int) -> void:
+ 	GModel.coklu(host, String(e[0]), hedef, out_a, false, lod == 0)
+ 	var hb := hedef.duplicate()
+ 	hb["ton"] = Color(0.9, 0.86, 0.78)
++	if ak != null and ak.doldu():
++		await ak.sur
++		if ak.iptal: return
+ 	GModel.coklu(host, String(e[0]), hb, out_b, false, lod == 0)
+ 
+ 
+@@ -141,6 +144,11 @@ class Yer:
+ 
+ 
+ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float, lod: int, tohum := 1) -> Dictionary:
++	return build_dilim.call(host, alan, tur, k, lod, tohum, null)
++
++
++## HIZ 44: aynı kurulum, isteğe bağlı olarak karelere bölünür (dilim.gd). ak null: hiç durmaz
++static func build_dilim(host: Node3D, alan: PackedVector2Array, tur: String, k: float, lod: int, tohum: int, ak: RefCounted) -> Dictionary:
+ 	var info: Dictionary = TUR.get(tur, TUR["rumeli"])
+ 	var r := K.rr(tohum)
+ 	var r5 := K.rr(tohum * 7919 + 5)      # ORDUGÂH-5: yeni kararlar ayrı dizide (yerleşim ÖNCE ile aynı kalsın)
+@@ -187,6 +195,9 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
+ 				break
+ 		if uzak:
+ 			obalar.append([lpos, R])
++	if ak != null and ak.doldu():
++		await ak.sur
++		if ak.iptal: return {}
+ 	var round_x: Array = []
+ 	var round_c: Array = []
+ 	var cati_x: Array = []
+@@ -225,6 +236,9 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
+ 	if lod <= 1:
+ 		var nl := int(clampf(ic.size.x * ic.size.y / 1100.0, 4.0, 16.0)) if lod == 0 else 4
+ 		for t in nl:
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return {}
+ 			var lp0 := Vector2(r5.randf_range(ic.position.x - 3.0, ic.end.x + 3.0), r5.randf_range(ic.position.y - 3.0, ic.end.y + 3.0))
+ 			if K.filtre.is_valid():
+ 				var lw := rot * lp0
+@@ -234,6 +248,9 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
+ 			# ordugâhta kendisi ezilmiş toprak (zemin_v2 çıplaklık ipucu). Yalnız hafif, koyu-toprak nem lekesi kalır.
+ 			OC.leke(zs, lp0, r5.randf_range(9.0, 15.0), Color("6e5a40").lerp(Color("5c4b38"), r5.randf() * 0.5), r5, rot, 0.22, 12)
+ 	for o: Array in obalar:
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
+ 		var oc: Vector2 = o[0]
+ 		var R: float = o[1]
+ 		# obanın altı: çiğnenmiş toprak/çamur lekesi (düzensiz on dört köşe, arazi izler)
+@@ -292,6 +309,9 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
+ 		ocak3.append(Vector3(ocw.x, oy, ocw.y))
+ 		ana_ocak.append(Vector3(ocw.x, oy, ocw.y))
+ 		yer.ekle(ocl, 2.3)
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
+ 		# ocak başında oturanlar (halka) + aşçı
+ 		var nsit := r.randi_range(4, 7) if tur != "basibozuk" else r.randi_range(3, 5)
+ 		var a0 := r.randf() * TAU
+@@ -331,6 +351,9 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
+ 			var pl := oc + Vector2.from_angle(aa) * dist
+ 			if not bool(ok_at.call(pl, tr + 0.4)) or not yer.bos(pl, tr + 1.0):
+ 				continue
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return {}
+ 			yer.ekle(pl, tr + 0.7)
+ 			placed += 1
+ 			cnt += 1
+@@ -401,6 +424,9 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
+ 			var fp := oc + Vector2.from_angle(fa2) * r5.randf_range(bey_cap * 0.5 + 3.5, R + 2.5)
+ 			if not yer.bos(fp, 2.5) or not bool(ok_at.call(fp, 1.2)):
+ 				continue
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return {}
+ 			yer.ekle(fp, 2.2)
+ 			kon += 1
+ 			var fpw := rot * fp
+@@ -463,6 +489,9 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
+ 				kisi.append([Vector3(bw.x, K.gy(bw.x, bw.y), bw.y), atan2((odw - bw).x, (odw - bw).y), "balta"])
+ 	# --- obalar arası boşluğa tekil/ikili dağınık çadır ve barınak (boş çayır kalmasın; kümeler arası 6–12 m)
+ 	for t in 120:
++		if t % 8 == 0 and ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
+ 		var cap2 := _cap(r) * 0.85
+ 		var lp2 := Vector2(r.randf_range(ic.position.x, ic.end.x), r.randf_range(ic.position.y, ic.end.y))
+ 		if not bool(ok_at.call(lp2, cap2 * 0.5 + 0.4)) or not yer.bos(lp2, cap2 * 0.5 + 3.0):
+@@ -484,11 +513,20 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
+ 	# --- obalar arası: at kazıkları (1–2 sıra), deve çökeği, koyun sürüsü, köpek, saka, yürüyen bölük
+ 	var nat := (1 + int(r.randf() < 0.6)) if lod <= 1 else 0
+ 	for t in nat:
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
+ 		_at_sirasi(an, wd, r, rot, ok_at, yer, ic, kisi, hay, lod)
++	if ak != null and ak.doldu():
++		await ak.sur
++		if ak.iptal: return {}
+ 	if lod <= 1 and r.randf() < 0.45:
+ 		_deve_cokegi(an, r, rot, ok_at, yer, ic, kisi, hay)
+ 	if lod <= 1 and tur in ["basibozuk", "anadolu", "rumeli", "zaganos"] and r.randf() < 0.45:
+ 		_koyun(an, r, rot, ok_at, yer, ic, kisi, hay)
++	if ak != null and ak.doldu():
++		await ak.sur
++		if ak.iptal: return {}
+ 	for t in r.randi_range(1, 2):
+ 		var dl := Vector2(r.randf_range(ic.position.x, ic.end.x), ara_y + r.randf_range(-1.0, 1.0))
+ 		var dw2 := rot * dl
+@@ -516,6 +554,9 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
+ 	# --- çiziciler (ORDUGÂH-5: kumaş çadır ağları, katmana göre; desen yok: bez rengi köşe renginden)
+ 	# G26: lod 0/1'de modeli olan türler G-modelle (kendi türüyle: yakın-orta silüet sıçraması yok); uzak (lod 2) bugünkü
+ 	# pişmiş siluet (KARAR 9). Çarpışma ve leke aynı.
++	if ak != null and ak.doldu():
++		await ak.sur
++		if ak.iptal: return {}
+ 	var gm_cad := {}
+ 	if lod <= 1:
+ 		for ck: String in cad:
+@@ -550,21 +591,37 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
+ 		# üçgen); yerine her çadırın altında yumuşak koyu "temas gölgesi" lekesi (zs)
+ 		if lod == 0 and gm_cad.has(ck):
+ 			continue
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
+ 		K.mm(host, K.tent_lod(ck, lod), xs, cad[ck][1], ck, "", false)
+ 		if lod <= 1:
+ 			for xf3: Transform3D in xs:
++				if ak != null and ak.doldu():
++					await ak.sur
++					if ak.iptal: return {}
+ 				var sx3 := xf3.basis.x.length()
+ 				var sz3 := xf3.basis.z.length()
+ 				var rr3 := maxf(sx3, sz3) * (1.0 if ck in ["koni", "can"] else 0.5)
+ 				OC.leke(zs, Vector2(xf3.origin.x, xf3.origin.z), rr3 * 1.15, Color("3e3428"), r5, Transform2D.IDENTITY, 0.42, 8)
+ 	for ck: String in gm_cad:
+-		gm_cadir(host, ck, gm_cad[ck][0], lod)
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
++		await gm_cadir_dilim(host, ck, gm_cad[ck][0], lod, ak)
++		if ak != null and ak.iptal: return {}
+ 		if lod <= 1:
+ 			for xf3: Transform3D in (gm_cad[ck][0] as Array):
++				if ak != null and ak.doldu():
++					await ak.sur
++					if ak.iptal: return {}
+ 				var sx3 := xf3.basis.x.length()
+ 				var sz3 := xf3.basis.z.length()
+ 				var rr3 := maxf(sx3, sz3) * (1.0 if ck in ["koni", "can"] else 0.5)
+ 				OC.leke(zs, Vector2(xf3.origin.x, xf3.origin.z), rr3 * 1.15, Color("3e3428"), r5, Transform2D.IDENTITY, 0.42, 8)
++	if ak != null and ak.doldu():
++		await ak.sur
++		if ak.iptal: return {}
+ 	if lod == 0:
+ 		var body := StaticBody3D.new()
+ 		body.name = "cadirlar_kati"
+@@ -586,13 +643,25 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
+ 			body.add_child(cs)
+ 		host.add_child(body)
+ 	if lod == 0:
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
+ 		zem.done(host, "zemin")
+ 		det.done(host, "ocak")
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
+ 		met.done(host, "kazan")
+ 		wd.done(host, "odun")
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
+ 		fl.done(host, "bayrak")
+ 		an.done(host, "hayvan")
+ 	elif lod == 1:
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
+ 		det.cast = false
+ 		det.done(host, "gerec")
+ 	var ncad := 0
+@@ -602,11 +671,21 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
+ 		for ck: String in gm_cad:            # G26: birleşimden ayrılan model türleri de sayılır (sayı aynı)
+ 			ncad += (gm_cad[ck][0] as Array).size()
+ 	if lod <= 1:
+-		KS.kur(host, kisi, lod)
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
++		await KS.kur_dilim(host, kisi, lod, ak)
++		if ak != null and ak.iptal: return {}
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
+ 		host.set_meta("hayvanlar", hay)
+ 		# ORDUGÂH-5: alev gündüz de yanar (gerçek alev, Flame), duman sütunu, gece sınırlı gerçek ışık
+ 		K.ateslar(host, fires, lod, 0.2, lod == 0, 0.6, 1.0)      # gündüz alev yakın katmanda; gece her iki katmanda
+ 		OC.duman(host, ocak3, lod, r)
++		if ak != null and ak.doldu():
++			await ak.sur
++			if ak.iptal: return {}
+ 		OC.isik(host, ana_ocak, lod, 2)
+ 		if not mesale.is_empty():
+ 			var mf: Array = []
+diff --git a/scripts/world/ist/ordugah_yonetici.gd b/scripts/world/ist/ordugah_yonetici.gd
+index 99fd7024f..a1908cf2c 100644
+--- a/scripts/world/ist/ordugah_yonetici.gd
++++ b/scripts/world/ist/ordugah_yonetici.gd
+@@ -13,7 +13,11 @@ var _hazir_lod2 := false
+ ## Yakın lod eşikleri (öğe yarıçapına eklenir; dünya metre)
+ var lod0_m := 120.0           # ŞEHİR-3: 230 → 120 (sık çadır denizinde yakın katman 4–5 M üçgen oluyordu)
+ var lod1_m := 450.0           # 800 → 450 (ötesi hücre başına pişmiş uzak ağ)
+-var butce_us := 9000
++## HIZ 44: 9000 → 4000: tek öğe 50-250 ms sürüyordu, bütçe yalnız öğe aralarına bakıyordu. Çadır kanadı artık öğenin içinde
++## bölünür (dilim.gd). adet: otomatik oyunda karede işlenen parça (süre yerine sayı: koşular tekrarlanabilir)
++var butce_us := 4000
++const DILIM := preload("res://scripts/world/ist/dilim.gd")
++var adet := 60
+ var kurulan := 0
+ var kur_ms := {}                  # ORDUGÂH-4: tür_lod → en uzun tek kurulum (ms)
+ var bakan: Node3D                 # yoksa etkin kamera
+@@ -29,6 +33,7 @@ var uzak_ms := 0
+ 
+ func kur(plan: Array) -> void:
+ 	add_to_group("kurulum_akisi")
++	_iptal()
+ 	# yeniden kurulum (IstBaglama._temizle öğe listesini süzüp yeniden çağırır): eski hücre ağları kalkar
+ 	for h: Dictionary in hucreler:
+ 		if is_instance_valid(h["mi"]):
+@@ -85,6 +90,11 @@ func kur(plan: Array) -> void:
+ 		hucreler.append({"c": cen, "r": rmax, "mi": mi, "idx": by[ck], "yakin": false})
+ 	uzak_ms = Time.get_ticks_msec() - t0
+ 	print("ISTORDU uzak_hucre=%d ms=%d" % [hucreler.size(), uzak_ms])
++	# HIZ 44: yakın çadırların modelleri perde altında okunur (oyunda ilk çadır kanadında model başına 25-65 ms takılıyordu)
++	if GModel.acik():
++		for ck: String in IstOrdugahOba.GM_CADIR:
++			if GModel.var_mi(String(IstOrdugahOba.GM_CADIR[ck][0])):
++				GModel._sablon_of(String(IstOrdugahOba.GM_CADIR[ck][0]))
+ 
+ 
+ static var _umat: StandardMaterial3D
+@@ -187,23 +197,66 @@ func _process(delta: float) -> void:
+ 	if _t > 0.4:
+ 		_t = 0.0
+ 		_planla()
+-	var t0 := Time.get_ticks_usec()
+-	while not kuyruk.is_empty() and Time.get_ticks_usec() - t0 < butce_us:
+-		var q: Array = kuyruk.pop_front()
+-		_kur_item(q[0], q[1])
++	_akis(butce_us)
++
++
++## HIZ 44: süren öğe ({} yok): i, host (bitene dek gizli), zemin, filtre (IstOrdugahKit'in ortak işlevleri), us (işlenen
++## sürenin toplamı; kare araları sayılmaz)
++var _is := {}
++var _ak: RefCounted = null
++
++## Kuyruğu ilerletir: yarım kalan öğe önce sürer, sonra sıradakiler; karede en az bir adım. us < 0: hepsi hemen biter
++func _akis(us: int) -> void:
++	if _is.is_empty() and kuyruk.is_empty():
++		return
++	if _ak == null:
++		_ak = DILIM.new()
++	_ak.ac(us, adet)
++	while true:
++		if not _is.is_empty():
++			K.gece = gece
++			K.zemin = _is["zemin"]
++			K.filtre = _is["filtre"]
++			_is["us"] = int(_is["us"]) - Time.get_ticks_usec()
++			_ak.sur.emit()
++		elif kuyruk.is_empty() or _ak.doldu():
++			return
++		else:
++			var q: Array = kuyruk.pop_front()
++			_kur_item(q[0], q[1], _ak)
++		K.zemin = Callable()
++		K.filtre = Callable()
++		if not _is.is_empty():
++			_is["us"] = int(_is["us"]) + Time.get_ticks_usec()
++			return
++
++
++## Süren öğe bırakılır (yarım düğüm gider, öğe eski katmanında kalır: sonraki planda yeniden istenir)
++func _iptal() -> void:
++	if _is.is_empty():
++		return
++	var h = _is["host"]
++	_ak.iptal = true
++	_ak.sur.emit()
++	_ak = null
++	_is = {}
++	if is_instance_valid(h):
++		(h as Node).queue_free()
+ 
+ 
+-## HIZ 44: kameranın şimdiki yerinde gereken bütün yakın katmanlar hemen kurulur (yükleme perdesi kapanmadan). Akışta tek öğe
+-## bölünemez: oyun açıldıktan sonra kare başına bir öğe 0,1-0,9 sn takılıyordu (13 şehir, ~40 öğe arka arkaya)
++func _exit_tree() -> void:
++	_iptal()
++
++
++## HIZ 44: kameranın şimdiki yerinde gereken bütün yakın katmanlar hemen kurulur (yükleme perdesi kapanmadan)
+ func akis_bitir() -> void:
+ 	for tur in 40:
+ 		_planla()
+-		if kuyruk.is_empty():
++		if kuyruk.is_empty() and _is.is_empty():
+ 			return
+-		while not kuyruk.is_empty():
++		while not (kuyruk.is_empty() and _is.is_empty()):
+ 			LoadingScreen.nabiz("ordugah")
+-			var q: Array = kuyruk.pop_front()
+-			_kur_item(q[0], q[1])
++			_akis(-1)
+ 
+ 
+ func _planla() -> void:
+@@ -242,13 +295,15 @@ func _planla() -> void:
+ 
+ 
+ func _kuyrukta(i: int) -> bool:
++	if int(_is.get("i", -1)) == i:
++		return true
+ 	for q in kuyruk:
+ 		if q[0] == i:
+ 			return true
+ 	return false
+ 
+ 
+-func _kur_item(i: int, lod: int) -> void:
++func _kur_item(i: int, lod: int, ak: RefCounted) -> void:
+ 	var it: Dictionary = items[i]
+ 	if it["lod"] == lod:
+ 		return
+@@ -264,7 +319,17 @@ func _kur_item(i: int, lod: int) -> void:
+ 		it["lod"] = 2
+ 		return
+ 	var t0 := Time.get_ticks_usec()
+-	var host := _kur_host(i, lod)
++	var host := _host_ac(i, lod)
++	host.visible = false
++	_is = {"i": i, "host": host, "zemin": K.zemin, "filtre": K.filtre, "us": -t0}
++	if it["kind"] != "kanat":
++		ak.harca(adet / 2)
++	await IstOrdugah.uret_dilim(it, host, lod, ak)
++	if ak.iptal:
++		return
++	t0 = -int(_is["us"])
++	_is = {}
++	host.visible = true
+ 	var dt := (Time.get_ticks_usec() - t0) / 1000.0
+ 	var key := "%s_l%d" % [it["kind"], lod]
+ 	kur_ms[key] = maxf(float(kur_ms.get(key, 0.0)), dt)
+@@ -277,6 +342,17 @@ func _kur_item(i: int, lod: int) -> void:
+ 
+ 
+ func _kur_host(i: int, lod: int) -> Node3D:
++	var host := _host_ac(i, lod)
++	IstOrdugah.uret(items[i], host, lod)
++	K.zemin = Callable()
++	K.filtre = Callable()
++	if lod == 2:
++		remove_child(host)
++	return host
++
++
++## Öğenin boş düğümü ağaçta; IstOrdugahKit'in zemin ve süzgeç işlevleri bu öğeye kurulu (kurucu bitince çağıran boşaltır)
++func _host_ac(i: int, lod: int) -> Node3D:
+ 	var it: Dictionary = items[i]
+ 	var p: Vector2 = it["pos"]
+ 	var host := Node3D.new()
+@@ -321,9 +397,4 @@ func _kur_host(i: int, lod: int) -> Node3D:
+ 			if (o[0] as Vector2).distance_to(wp) < float(o[1]):
+ 				return false
+ 		return true
+-	IstOrdugah.uret(it, host, lod)
+-	K.zemin = Callable()
+-	K.filtre = Callable()
+-	if lod == 2:
+-		remove_child(host)
+ 	return host
+diff --git a/tests/_hiz44/ordu_esit.gd b/tests/_hiz44/ordu_esit.gd
+index 15c0ca074..0cd37a745 100644
+--- a/tests/_hiz44/ordu_esit.gd
++++ b/tests/_hiz44/ordu_esit.gd
+@@ -4,14 +4,19 @@ extends Node3D
+ ## karşılaştırılır (süre alanı hariç).
+ ## kisisiz=1: kişi ağları (kisi_*) özetlenmez. Onlar Crowd önbelleğinden gelir; anahtarı person/rig/g_deri/kavrama özetidir,
+ ## o betiklere dokunulunca (yorum bile) yeniden pişer ve pişen pozun fazı nesne kimliğinden türer.
+-## godot --headless --path . res://tests/_hiz44/ordu_esit.tscn -- [her=3] [kisisiz=1]
++## dilim=N: öğe oyundaki akış yolundan, karede N parçayla kurulur (dilim.gd): özet bölünmeden kurulanla aynı olmalı
++## godot --headless --path . res://tests/_hiz44/ordu_esit.tscn -- [her=3] [kisisiz=1] [dilim=5]
+ var _kisisiz := false
+ 
+ func _ready() -> void:
+ 	var her := 1
++	var dilim := 0
++	var kare := 0
+ 	for a in OS.get_cmdline_user_args():
+ 		if a.begins_with("her="):
+ 			her = int(a.substr(4))
++		elif a.begins_with("dilim="):
++			dilim = int(a.substr(6))
+ 		_kisisiz = _kisisiz or a == "kisisiz=1"
+ 	var y := IstOrdugahYonetici.new()
+ 	add_child(y)
+@@ -29,7 +34,23 @@ func _ready() -> void:
+ 				continue
+ 			seed(i * 7 + lod)
+ 			var t0 := Time.get_ticks_usec()
+-			var h := y._kur_host(i, lod)
++			var h: Node3D
++			if dilim > 0:
++				# oyundaki akış yolu, karede en çok `dilim` parça; aralarda başka işler de genel rasgeleyi ve K'yi kullanabilir
++				y.items[i]["lod"] = 2
++				y.items[i]["host"] = null
++				var yd: Object = y          # türsüz: sınama dilimsiz eski ağaçta da derlensin
++				yd.adet = dilim
++				if yd._ak == null:
++					yd._ak = yd.DILIM.new()
++				yd._ak.sayili = true
++				yd.kuyruk = [[i, lod]]
++				while not (yd.kuyruk.is_empty() and yd._is.is_empty()):
++					yd._akis(4000)
++					kare += 1
++				h = y.items[i]["host"]
++			else:
++				h = y._kur_host(i, lod)
+ 			var ms := (Time.get_ticks_usec() - t0) / 1000.0
+ 			en = maxf(en, ms)
+ 			top += ms
+@@ -38,7 +59,7 @@ func _ready() -> void:
+ 			hepsi = hash([hepsi, oz])
+ 			print("ORDUESIT %s lod=%d ozet=%d ms=%.1f" % [y.items[i]["id"], lod, oz, ms])
+ 			h.free()
+-	print("ORDUESIT TOPLAM oge=%d ozet=%d ms=%.0f en=%.0f" % [n, hepsi, top, en])
++	print("ORDUESIT TOPLAM oge=%d ozet=%d ms=%.0f en=%.0f kare=%d" % [n, hepsi, top, en, kare])
+ 	get_tree().quit()
+ 
+ 
+-- 
+2.43.0
+

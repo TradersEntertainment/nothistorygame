@@ -6,6 +6,7 @@ extends Node3D
 
 signal kick_hit
 
+var _yerel: Object = preload("res://scripts/npc/hiz.gd").al()      # HIZ 44: yerel (C++) yol; null: GDScript aynen
 var coat := Color("3d4a5c")
 var pants := Color("2b2f38")
 var skin := Color("e0a57e")
@@ -1184,6 +1185,9 @@ func _make_rig() -> void:
 
 
 func _process(delta: float) -> void:
+	if _yerel != null:
+		_yerel.call(&"person__process", self, delta)
+		return
 	_t += delta
 	if _carried and is_instance_valid(_carried) and _carried.has_meta("between_hands") and _elbow_l and _elbow_r:
 		var hl := _elbow_l.global_transform * Vector3(0, -0.28, 0.04)
@@ -1222,7 +1226,7 @@ func _process(delta: float) -> void:
 	_clear_way(delta)
 	# "geri_yuru": sahne bilerek geri geri yürütüyor (26: komutanın baş ucundaki taşıyıcı). Yoksa gövde her karede gidiş
 	# yönüne dönmeye çalışıyor, sahne geri çeviriyordu: taşıyıcı ileri geri adım atıyor, komutan elinden kayıyordu
-	if delta > 0.0 and look_target == null and not _busy and activity in ["", "carry"] and not has_meta("geri_yuru"):
+	if delta > 0.0 and look_target == null and not _busy and (activity == "" or activity == "carry") and not has_meta("geri_yuru"):
 		var hv := Vector2(mv.x, mv.z)
 		_walk_face = hv.length() / delta > (0.25 if _walk_face else 0.35) and hv.length() < 2.0
 		if _walk_face:
@@ -1328,10 +1332,12 @@ func _clear_way(delta: float) -> void:
 	var reach := 1.3 if mounted else 0.7
 	for n in get_tree().get_nodes_in_group("persons"):
 		var o := n as Person
-		if o == null or not _cekilir(o):
+		if o == null:
 			continue
-		var rel := Vector3(o.global_position.x - gp.x, 0, o.global_position.z - gp.z)
-		if absf(o.global_position.y - gp.y) > 1.2 or rel.length() > reach + 1.2:
+		# HIZ 44: ucuz uzaklık elemesi önce (_cekilir yan etkisiz; yürüyen kişi başına sahnedeki herkes için çağrılıyordu)
+		var op := o.global_position
+		var rel := Vector3(op.x - gp.x, 0, op.z - gp.z)
+		if absf(op.y - gp.y) > 1.2 or rel.length() > reach + 1.2 or not _cekilir(o):
 			continue
 		var ahead := rel.dot(dir)
 		if ahead < -0.3 or ahead > reach + 1.0:
@@ -1695,8 +1701,13 @@ func _crowd_talk() -> void:
 	if not is_inside_tree() or not visible or face_id != "" or has_meta("spk") or has_meta("no_talk") or get_meta("hologram", false):
 		return
 	var here := global_position
-	for n in get_tree().current_scene.find_children("Interact_*", "StaticBody3D", true, false):
+	# HIZ 44: her kişi bütün sahne ağacını tarıyordu (büyük şehirde kişi başına 13 ms, 16 kişi aynı karede 218 ms):
+	# Props.interactable'ın grubu
+	var sahne := get_tree().current_scene
+	for n in get_tree().get_nodes_in_group("interact_govde"):
 		var b := n as Node3D
+		if not String(b.name).begins_with("Interact_") or not sahne.is_ancestor_of(b):
+			continue
 		if Vector2(b.global_position.x - here.x, b.global_position.z - here.z).length() < 2.2:
 			return
 	Props.interactable(self, "npc:crowd", Vector3(0.9, 1.9, 0.9), Vector3(0, 0.95, 0))

@@ -37,6 +37,9 @@ var _t := 0.0
 var _runners: Array = []          # [[MultiMeshInstance3D (RUN_POSES sırasıyla)], [indeks listesi _run içinde]]
 var _run: Array = []              # [from, to, speed, t]
 var _climb: Array = []            # {node, base, top, t, speed, fall}
+var _es: Array = []               # merdiven başına aynı kayıtlar, _climb sırasıyla (c["m"]: kaçıncı merdiven). HIZ A7: komşu
+                                  # soruları bütün tırmananları değil yalnız aynı merdivendekileri gezer
+static var _fxb0 := OS.has_environment("GDERI_FXB0")
 var _guns: Array = []             # {node, muzzle, timer}
 var _flying: Array = []           # [node, vel, life]
 var _stuck: Array = []            # [node, life]
@@ -340,7 +343,7 @@ func _wave_runners() -> void:
 			from.y = ground_y(from.x, from.z)
 			to.y = ground_y(to.x, to.z)
 			var path: Array = sur.kosu_yolu(from, to)
-			_run.append([from, to, sp, rng.randf(), path, _poly_len(path)])
+			_run.append([from, to, sp, rng.randf(), path, _poly_len(path), _parca_boylari(path)])
 		else:
 			_run.append([from, to, sp, rng.randf()])
 		var key: String = (coats[i % coats.size()] as Color).to_html()
@@ -382,12 +385,11 @@ func _run_pos(r: Array, t: float) -> Vector3:
 		return (r[0] as Vector3).lerp(r[1], t)
 	var path: Array = r[4]
 	var want := clampf(t, 0.0, 1.0) * float(r[5])
+	var boy: PackedFloat64Array = r[6]
 	for k in path.size() - 1:
-		var a: Vector3 = path[k]
-		var b: Vector3 = path[k + 1]
-		var l := a.distance_to(b)
+		var l := boy[k]
 		if want <= l or k == path.size() - 2:
-			return a.lerp(b, clampf(want / maxf(l, 0.001), 0.0, 1.0))
+			return (path[k] as Vector3).lerp(path[k + 1], clampf(want / maxf(l, 0.001), 0.0, 1.0))
 		want -= l
 	return path[path.size() - 1]
 
@@ -395,6 +397,14 @@ func _run_pos(r: Array, t: float) -> Vector3:
 ## Koşanın yolunun boyu
 func _run_len(r: Array) -> float:
 	return (r[0] as Vector3).distance_to(r[1]) if r.size() <= 4 else float(r[5])
+
+
+## HIZ A5: parça boyları kurulumda bir kez (her koşan için karede iki kez yeniden ölçülüyordu)
+static func _parca_boylari(path: Array) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	for k in path.size() - 1:
+		out.append((path[k] as Vector3).distance_to(path[k + 1]))
+	return out
 
 
 static func _poly_len(path: Array) -> float:
@@ -458,19 +468,22 @@ func _update_runners(delta: float) -> void:
 		var mms: Array = []
 		var cnt: Array = []
 		var boxes: Array = []
+		var kutu: Array[AABB] = []      # poz ağının kutusu: koşan başına değil, bir kez sorulur
 		for mi in grp[0]:
-			mms.append((mi as MultiMeshInstance3D).multimesh)
+			var gm := (mi as MultiMeshInstance3D).multimesh
+			mms.append(gm)
 			cnt.append(0)
 			boxes.append(null)
+			kutu.append(gm.mesh.get_aabb())
 		var ids: Array = grp[1]
 		for j in ids.size():
-			_update_runner(mms, cnt, boxes, int(ids[j]), delta)
+			_update_runner(mms, cnt, boxes, int(ids[j]), delta, kutu)
 		for m in mms.size():
 			var mm := mms[m] as MultiMesh
 			var c := int(cnt[m])
 			var box = boxes[m]
 			if c < ids.size():
-				var hb: AABB = _hidden * mm.mesh.get_aabb()
+				var hb: AABB = _hidden * kutu[m]
 				box = hb if box == null else (box as AABB).merge(hb)
 			mm.visible_instance_count = c
 			mm.custom_aabb = box
@@ -488,7 +501,7 @@ var _run_flames: MultiMesh
 
 ## Koşan: adım evresine göre iki koşu pozu arasında gidip gelir; hendeğe inişte, iç yamaçta ve korkulukta sıçrar.
 ## Okla vurulan geriye devrilir, bir süre yerde yatar, sonra arkadan yeniden koşar.
-func _update_runner(mms: Array, cnt: Array, boxes: Array, i: int, delta: float) -> void:
+func _update_runner(mms: Array, cnt: Array, boxes: Array, i: int, delta: float, kutu: Array[AABB]) -> void:
 	var r: Array = _run[i]
 	var from: Vector3 = r[0]
 	var to: Vector3 = r[1]
@@ -535,7 +548,7 @@ func _update_runner(mms: Array, cnt: Array, boxes: Array, i: int, delta: float) 
 	var mm := mms[pose] as MultiMesh
 	mm.set_instance_transform(int(cnt[pose]), xf)
 	cnt[pose] = int(cnt[pose]) + 1
-	var b: AABB = xf * mm.mesh.get_aabb()
+	var b: AABB = xf * kutu[pose]
 	boxes[pose] = b if boxes[pose] == null else (boxes[pose] as AABB).merge(b)
 	if _run_flames and _run_flame.has(i):
 		var up := not _down.has(i)
@@ -577,6 +590,18 @@ func _ladders() -> void:
 			s.rotation.y = PI
 			_climb.append({"node": s, "base": base + Vector3(0, 0, 0.22), "top": top + Vector3(0, 0, 0.3), "t": k * 0.33 + rng.randf() * 0.1,
 				"speed": _tirman_hizi(rng.randf_range(0.14, 0.2), boy), "fall": -1.0, "a": 1.0, "i": _climb.size()})
+			_es_ekle(_climb.back())
+
+
+## Kaydı aynı dipten çıkanların listesine koyar ("base" kurulumdan sonra değişmez).
+func _es_ekle(c: Dictionary) -> void:
+	for m in _es.size():
+		if (_es[m][0]["base"] as Vector3).is_equal_approx(c["base"]):
+			c["m"] = m
+			_es[m].append(c)
+			return
+	c["m"] = _es.size()
+	_es.append([c])
 
 
 ## G43 TIRMANIŞ TEMPOSU: hız merdivenin oranıydı (0,14-0,2 /sn): 12 m'lik merdivende 1,7-2,4 m/sn, saniyede 5 basamak; kol
@@ -608,8 +633,8 @@ func _update_climbers(delta: float) -> void:
 
 
 func _too_close(c: Dictionary, now: Vector3, before: Vector3) -> bool:
-	for o: Dictionary in _climb:
-		if o == c or float(o["fall"]) >= 0.0 or not (o["base"] as Vector3).is_equal_approx(c["base"]):
+	for o: Dictionary in _es[c["m"]]:
+		if is_same(o, c) or float(o["fall"]) >= 0.0:
 			continue
 		var op: Vector3 = o.get("lp", (o["node"] as Node3D).position)
 		if absf(op.y - now.y) > 0.8:
@@ -716,11 +741,11 @@ func _climber_step(c: Dictionary, s: Soldier, delta: float) -> void:
 		# ilerlemeyi (follow_frac(.., true)) kendisi yumuşatır (gövde smoothstep(0, 1, p)); buradaki smoothstep üstüne
 		# binince adım 0,75 evrede sıkışıyor, el iki basamağı (0,9 m) 60 fps'te kare başı 0,16-0,19 m (11 m/sn) ile
 		# geçiyordu (tests/_fxb/tirman, fx/B olc/tr0). İlerleme doğrusal verilir. GDERI_FXB0=1: eskisi
-		var ilr: float = rung if not OS.has_environment("GDERI_FXB0") else floorf(rung) + smoothstep(0.1, 0.85, ph)
+		var ilr: float = rung if not _fxb0 else floorf(rung) + smoothstep(0.1, 0.85, ph)
 		ca.follow_frac(ilr * 0.45 / len, true)
 		# Aynı merdivende üstündekine görünüşte 0,8 m'den çok yaklaşmaz (mantık yeri değişmez; yalnız gövde bekler)
-		for o: Dictionary in _climb:
-			if o == c or float(o["fall"]) >= 0.0 or float(o["t"]) <= t or not (o["base"] as Vector3).is_equal_approx(base):
+		for o: Dictionary in _es[c["m"]]:
+			if is_same(o, c) or float(o["fall"]) >= 0.0 or float(o["t"]) <= t:
 				continue
 			var oca: Node = CLIMB.of(o["node"])
 			if oca and ca.s > oca.s - 0.8 / 0.45:
@@ -746,8 +771,8 @@ func _climb_from(c: Dictionary) -> Vector3:
 func _rung_taken(c: Dictionary, at: float, approach := false) -> bool:
 	var base: Vector3 = c["base"]
 	var len := base.distance_to(c["top"] as Vector3)
-	for o: Dictionary in _climb:
-		if o == c or float(o["fall"]) >= 0.0 or float(o.get("a", 1.0)) < 1.0 or not (o["base"] as Vector3).is_equal_approx(base):
+	for o: Dictionary in _es[c["m"]]:
+		if is_same(o, c) or float(o["fall"]) >= 0.0 or float(o.get("a", 1.0)) < 1.0:
 			continue
 		var d := float(o["t"]) * len - at
 		if d < 0.0 or d >= 1.1:
@@ -762,8 +787,8 @@ func _rung_taken(c: Dictionary, at: float, approach := false) -> bool:
 
 func _queue_blocked(c: Dictionary, to: Vector3) -> bool:
 	var base: Vector3 = c["base"]
-	for o: Dictionary in _climb:
-		if o == c or not (o["base"] as Vector3).is_equal_approx(base):
+	for o: Dictionary in _es[c["m"]]:
+		if is_same(o, c):
 			continue
 		if float(o["fall"]) >= 0.0:
 			# Düşen: yere yatmışsa üstünden geçilir; düşerken (henüz ayakta, dipte) engeldir (içine yürünüyordu)

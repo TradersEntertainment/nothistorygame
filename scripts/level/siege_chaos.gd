@@ -37,7 +37,8 @@ var sur: SurSet = null
 var _rng := RandomNumberGenerator.new()
 var _segs: Array = []        # [a, b, ys (PackedFloat32Array), len]
 var _run: Array = []         # her koşan: {seg, t, dir, speed, pause, side, grp, j, gone}
-var _groups: Array = []      # [[MultiMesh (POSES sırasıyla)], koşan sayısı]
+var _groups: Array = []      # [[MultiMesh (POSES sırasıyla)], koşan sayısı, [ağ düğümü (POSES sırasıyla)]]
+var _dolu: Array = []        # grup başına PackedInt32Array: bu karede her poz ağına yazılan koşan sayısı
 var _people: Array[Vector3] = []
 var _obst: Array = []        # yerinde kalanlar [yer, yarıçap]: koşu yolu bunların üstünden geçmez
 var _lanes: Array = []       # BattleExtras şeritleri [a, b, yarı en]: yerinde kalanlar onların yolunu kesmez
@@ -197,6 +198,7 @@ func _make_runners() -> void:
 	for k in kinds.size():
 		var cnt := (members[k] as Array).size()
 		var mms: Array = []
+		var mis: Array = []
 		if cnt > 0:
 			for pose: String in POSES:
 				var mesh: ArrayMesh = Crowd.byzantine(kinds[k][1], kinds[k][2], pose) if kinds[k][0] == "B" \
@@ -215,7 +217,9 @@ func _make_runners() -> void:
 				mm.custom_aabb = AABB(Vector3(area.position.x - 2.0, -3.0, area.position.y - 2.0), Vector3(area.size.x + 4.0, 8.0, area.size.y + 4.0))
 				add_child(mi)
 				mms.append(mm)
-		_groups.append([mms, cnt])
+				mis.append(mi)
+		_groups.append([mms, cnt, mis])
+		_dolu.append(PackedInt32Array([0, 0, 0]))
 
 
 func _process(delta: float) -> void:
@@ -224,8 +228,20 @@ func _process(delta: float) -> void:
 	if player and is_instance_valid(player):
 		pp = player.global_position
 	var cam := get_viewport().get_camera_3d()
+	# HIZ A6 sıkı yerleşim (Assault._update_runners gibi): her poz ağına yalnız o an o pozda olanlar art arda yazılır, ağ yalnız
+	# onları çizer. Eskiden her koşan üç ağın üçünde de vardı (ikisinde 1 mm'lik gizli kopya): üç kat yazım, üç kat köşe
+	for g in _groups.size():
+		(_dolu[g] as PackedInt32Array).fill(0)
 	for i in _run.size():
 		_step(i, delta, pp, cam)
+	for g in _groups.size():
+		var mms: Array = _groups[g][0]
+		for m in mms.size():
+			var c: int = _dolu[g][m]
+			var mm := mms[m] as MultiMesh
+			if mm.visible_instance_count != c:
+				mm.visible_instance_count = c
+				(_groups[g][2][m] as Node3D).visible = c > 0
 	if _active and not _rout:
 		_sounds(delta)
 
@@ -246,8 +262,6 @@ func _sounds(delta: float) -> void:
 
 func _step(i: int, delta: float, pp: Vector3, cam: Camera3D) -> void:
 	var r: Dictionary = _run[i]
-	var mms: Array = _groups[int(r["grp"])][0]
-	var j: int = r["j"]
 	if r["gone"]:
 		return
 	if bool(r["shown"]) != _active:
@@ -256,8 +270,6 @@ func _step(i: int, delta: float, pp: Vector3, cam: Camera3D) -> void:
 		if cam == null or not cam.is_position_in_frustum(here) or cam.global_position.distance_to(here) > 70.0:
 			r["shown"] = _active
 	if not bool(r["shown"]):
-		for m in mms.size():
-			(mms[m] as MultiMesh).set_instance_transform(j, _hidden)
 		r["t"] = fmod(float(r["t"]) + delta * 0.05, 1.0)
 		return
 	var s: Array = _segs[int(r["seg"])]
@@ -274,8 +286,6 @@ func _step(i: int, delta: float, pp: Vector3, cam: Camera3D) -> void:
 			if _rout and _end_z(s, float(r["t"])) <= area.position.y + 2.5:
 				# Bozgunda iç sura (kapıya) varan gözden kaybolur
 				r["gone"] = true
-				for m in mms.size():
-					(mms[m] as MultiMesh).set_instance_transform(j, _hidden)
 				return
 			r["dir"] = -float(r["dir"])
 			# Kimi ucunda bir an duraksar, etrafına bakınır (kargaşa: nereye koşacağını bilemeyen)
@@ -305,8 +315,10 @@ func _step(i: int, delta: float, pp: Vector3, cam: Camera3D) -> void:
 		# Duraksayan: başını çevirip bakınır
 		yaw += sin(_t * 1.7 + i) * 0.9
 	var xf := Transform3D(Basis(Vector3.UP, yaw), p)
-	for m in mms.size():
-		(mms[m] as MultiMesh).set_instance_transform(j, xf if m == pose else _hidden)
+	var grp := int(r["grp"])
+	var n: int = _dolu[grp][pose]
+	(_groups[grp][0][pose] as MultiMesh).set_instance_transform(n, xf)
+	_dolu[grp][pose] = n + 1
 
 
 func _end_z(s: Array, t: float) -> float:

@@ -308,6 +308,8 @@ static func parmak_olc(sk: Skeleton3D, bilgi: Dictionary) -> void:
 	bilgi["parmak_r_s"] = h[int(h.size() * 0.9)]
 
 
+static var _rahatyan0 := OS.has_environment("KAVRAMA_RAHATYAN0")      # HIZ 44: bir kez okunur
+
 ## Parmak pozunu yazar. tur: "rahat" ya da "guc" (r_s: kabza yarıçapı, iskelet birimi; olc: iskelet birimi başına metre);
 ## "kart" (gösterilen yaprak, kart_poz; "kart_goster": yandan gösterilen, kip "goster"): r_s yaprağın kalınlığı (m);
 ## "kart_oku": iki elle okunan yaprağın kart tutuşu
@@ -344,7 +346,7 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		karsi_aci = cp["karsi"]
 	else:
 		acilar = _acilar(bilgi, tur, r_s, olc)
-		if (tur == "rahat" or tur == "acik") and not OS.has_environment("KAVRAMA_RAHATYAN0"):
+		if (tur == "rahat" or tur == "acik") and not _rahatyan0:
 			yan = rahat_yan(sk, bilgi, olc)
 		elif tur == "jest":
 			yan = _jest_yan(sk, bilgi, olc, clampf(r_s, 0.0, 1.0))
@@ -373,7 +375,7 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 		var q := (e[1] as Quaternion) * Quaternion(e[2], deg_to_rad(acilar[k]))
 		if e[4] == "Thumb" and e[5] == 1 and karsi != Vector3.ZERO:
 			q = (e[1] as Quaternion) * Quaternion(karsi, deg_to_rad(karsi_aci)) * Quaternion(e[2], deg_to_rad(acilar[k]))
-			if (tur == "rahat" or tur == "acik" or tur == "jest") and not OS.has_environment("KAVRAMA_RAHATYAN0"):
+			if (tur == "rahat" or tur == "acik" or tur == "jest") and not _rahatyan0:
 				# Rahat elde başparmak avuç düzleminde işarete yaklaşır (avuç normali çevresinde; W20 FX-D: açık elde de)
 				q = (e[1] as Quaternion) * Quaternion(e[8], deg_to_rad(RAHAT_BAS_YAN * float(bilgi.get("s", 1.0)))) * \
 					Quaternion(karsi, deg_to_rad(karsi_aci)) * Quaternion(e[2], deg_to_rad(acilar[k]))
@@ -670,8 +672,10 @@ static func kart_poz(bilgi: Dictionary, olc: float, kal: float, oku := false, bu
 	var inn: int = bas["Index"][1]
 	var ok: int = bas["Middle"][0]
 	var onn: int = bas["Middle"][1]
+	# HIZ 44: aynı arama, tablolu ve elemeli (kh_ara, dosyanın sonunda; GDERI_HIZ0=1: aşağıdaki)
+	var en: Array = kh_ara(bilgi, bas, olc, kal, oku, bukum, kip) if _kh_acik else []
 	var zin: Array = []
-	for ti in range(-10, 17):
+	for ti in (range(0) if _kh_acik else range(-10, 17)):
 		var ta: Array = GUC_BAS.map(func(a: float) -> float: return a * ti / 10.0)
 		for ka in range(-30, 121, 5):
 			zin.append([ti, float(ka), _parmak_zincir(bilgi, tk, tn, ta, float(ka))])
@@ -689,13 +693,12 @@ static func kart_poz(bilgi: Dictionary, olc: float, kal: float, oku := false, bu
 	for fi in range(0, 360, 10):
 		cs.append(cos(deg_to_rad(fi)))
 		sn.append(sin(deg_to_rad(fi)))
-	var en: Array = []
 	var en_p := INF
 	# Okuma kipinde yaprak parmak köklerinin bükülmesi kadar avuçtan açık (KART_OKU_EGIM: o açının çevresi)
 	var egimler: Array = KART_EGIMLER
 	if oku:
 		egimler = KART_OKU_EGIM.map(func(e: float) -> float: return e - bukum)
-	for pt: Array in (KART_OKU_PARMAK if oku else (GOSTER_PARMAK if goster else KART_PARMAK)):
+	for pt: Array in ([] if _kh_acik else (KART_OKU_PARMAK if oku else (GOSTER_PARMAK if goster else KART_PARMAK))):
 		for E: float in egimler:
 			var n := (n0 * cos(deg_to_rad(E)) + f0 * sin(deg_to_rad(E))).normalized()
 			var ia: Array = (pt[0] as Array).duplicate()
@@ -896,30 +899,35 @@ static func rahat_yan(sk: Skeleton3D, bilgi: Dictionary, olc: float) -> Dictiona
 	return out
 
 
+## Jestte parmak aralama yönü (el başına bir kez; ayrı durması yerel yolda sık çalışan _jest_yan'ı çevrilebilir kılıyor)
+static func _jest_yan_kur(sk: Skeleton3D, bilgi: Dictionary) -> void:
+	parmak_olc(sk, bilgi)
+	var eklem: Array = bilgi["eklem"]
+	var bas := {}
+	for i in eklem.size():
+		var p: String = eklem[i][4]
+		if not bas.has(p):
+			bas[p] = [i, 0]
+		bas[p][1] += 1
+	var yon := {}
+	if bilgi.has("k0") and bas.has("Middle"):
+		var k0: Vector3 = bilgi["k0"]
+		var zin := func(p: String, y: float) -> float:
+			var z := _parmak_zincir(bilgi, int(bas[p][0]), int(bas[p][1]), JEST_PARMAK[p], 0.0, y)
+			return z[z.size() - 1].dot(k0)
+		var om: float = zin.call("Middle", 0.0)
+		for p: String in JEST_YAN:
+			if bas.has(p):
+				yon[p] = signf(absf(float(zin.call(p, 4.0)) - om) - absf(float(zin.call(p, -4.0)) - om)) * float(JEST_YAN[p])
+	bilgi["_jest_yan"] = yon
+
+
 ## W20 FX-A JEST ELİ: parmakların yelpazesi (derece). k 1: rahat elin yanlaması, 0: komşusundan uzağa JEST_YAN. İşaret (+/-) model
 ## ve ele göre: yan uzaklığı büyüten yön
 static func _jest_yan(sk: Skeleton3D, bilgi: Dictionary, olc: float, k: float) -> Dictionary:
-	var rah := {} if OS.has_environment("KAVRAMA_RAHATYAN0") else rahat_yan(sk, bilgi, olc)
+	var rah := {} if _rahatyan0 else rahat_yan(sk, bilgi, olc)
 	if not bilgi.has("_jest_yan"):
-		parmak_olc(sk, bilgi)
-		var eklem: Array = bilgi["eklem"]
-		var bas := {}
-		for i in eklem.size():
-			var p: String = eklem[i][4]
-			if not bas.has(p):
-				bas[p] = [i, 0]
-			bas[p][1] += 1
-		var yon := {}
-		if bilgi.has("k0") and bas.has("Middle"):
-			var k0: Vector3 = bilgi["k0"]
-			var zin := func(p: String, y: float) -> float:
-				var z := _parmak_zincir(bilgi, int(bas[p][0]), int(bas[p][1]), JEST_PARMAK[p], 0.0, y)
-				return z[z.size() - 1].dot(k0)
-			var om: float = zin.call("Middle", 0.0)
-			for p: String in JEST_YAN:
-				if bas.has(p):
-					yon[p] = signf(absf(float(zin.call(p, 4.0)) - om) - absf(float(zin.call(p, -4.0)) - om)) * float(JEST_YAN[p])
-		bilgi["_jest_yan"] = yon
+		_jest_yan_kur(sk, bilgi)
 	var out := {}
 	for p: String in bilgi["_jest_yan"]:
 		out[p] = lerpf(float(bilgi["_jest_yan"][p]), float(rah.get(p, 0.0)), k)
@@ -1435,6 +1443,13 @@ static func _kabza_olc(w: Node3D, zc := 0.0) -> Array:
 	return [Vector3(m.x, m.y, zc), r[int(r.size() * 0.75)]]
 
 
+## HIZ 44: model_tak'ın GLB'si önden (GDeri.on_yukle)
+static func model_yukle(anahtar: String) -> void:
+	var g := str((MODEL.get(anahtar, {}) as Dictionary).get("glb", ""))
+	if g != "" and not _ps.has(g) and ResourceLoader.exists(g):
+		_ps[g] = load(g)
+
+
 ## Tablodaki eşyaya modeli takar; yordamsal ağları gizler. Dönüş: takılan model ya da null.
 static func model_tak(node: Node3D, anahtar: String) -> Node3D:
 	if node.has_meta("gderi_silah"):
@@ -1711,3 +1726,743 @@ static func _malzeme(src: BaseMaterial3D) -> Material:
 	mm.next_pass = null
 	_malz[k] = mm
 	return mm
+
+
+## HIZ 44: kart_poz'un aramasının hızlı yolu (sonuç bit bit aynı). Okunan ya da gösterilen yaprak elden ele geçerken
+## ölçeği her karede değişiyor, kalınlığı 0,1 mm'lik anahtar basamağını aşınca kart tutuşu baştan aranıyordu: Fatih mektubu
+## alırken 10-12 kare arka arkaya ~300 ms (bölüm 12). Burada:
+##  - yaprağın kalınlığına bağlı olmayan her şey (parmak zincirleri, parmak takımlarının normalleri, yüzük ile serçenin
+##    pozu, başparmakların bu normallere izdüşümü) el başına bir kez kurulur (_kh_tablo),
+##  - önce bir önceki kazananın bugünkü puanı ölçülür; ondan kötü olduğu ucun yüksekliğinden belli olan başparmaklar
+##    hiç denenmez (yükseklikte sıralı dizi, ikili arama),
+##  - kalanlar eski sırayla, eski ifadelerle puanlanır: ilk en küçük puanlı aday aynıdır.
+## GDERI_HIZ0=1: eski arama.
+## Aynı sırada elin derisi (GDeri._el_derisi) ile yaprağın kenarına yakın köşeleri (_kart_deri) ve yerleşim araması
+## (_oku_kart_ara) da her basamakta baştan yapılıyordu: el_derisi / kart_deri / oku_ara (aşağıda), aynı kural: sonuç aynı bit.
+static var _kh_acik := not OS.has_environment("GDERI_HIZ0")
+static var _kh_zin := {}          # el kimliği -> [başparmak zincirleri, yüzük-serçe kıvrım zincirleri]
+static var _kh_tablo := {}        # [kimlik, olc, oku, bukum, kip] -> takımlar
+const KH_TABLO_COK := 400
+
+## Döner: kart_poz'un "en" dizisi (kazanan aday; bulunamazsa boş). bas: parmak -> [ilk eklem, eklem sayısı]
+static func kh_ara(bilgi: Dictionary, bas: Dictionary, olc: float, kal: float, oku: bool, bukum: float, kip: String) -> Array:
+	var anahtar := [bilgi["id"], olc, oku, bukum, kip]
+	var t: Dictionary = _kh_tablo.get(anahtar, {})
+	if t.is_empty():
+		if _kh_tablo.size() > KH_TABLO_COK:
+			_kh_tablo.clear()
+		t = _kh_kur(bilgi, bas, olc, oku, bukum, kip)
+		_kh_tablo[anahtar] = t
+	var son: Array = t["son"]
+	var en: Array = []
+	if not son.is_empty():
+		var o := _kh_tara(t, olc, kal, oku, bukum, INF, int(son[0]), int(son[1]))
+		if not o.is_empty():
+			en = _kh_tara(t, olc, kal, oku, bukum, float(o[12]) * (1.0 + 1e-9) + 1e-9, -1, -1)
+	# İlk arama (ya da önceki kazanan artık kurulamıyor): sınır büyütülerek; sınırın altında aday varsa en iyisi odur
+	var sinir := 4.0
+	while en.is_empty():
+		en = _kh_tara(t, olc, kal, oku, bukum, sinir, -1, -1)
+		if sinir == INF:
+			break
+		sinir = sinir * 4.0 if sinir < 200.0 else INF
+	if not en.is_empty():
+		t["son"] = [en[13], en[14]]
+	return en
+
+
+static func _kh_kur(bilgi: Dictionary, bas: Dictionary, olc: float, oku: bool, bukum: float, kip: String) -> Dictionary:
+	var goster := kip == "goster" and not oku
+	var io := 1.0 / maxf(olc, 0.0001)
+	var py: float = kart_parmak_yari(bilgi, olc) * io
+	var f0: Vector3 = bilgi["f0"]
+	var n0: Vector3 = bilgi["n0"]
+	var tk: int = bas["Thumb"][0]
+	var tn: int = bas["Thumb"][1]
+	var ik: int = bas["Index"][0]
+	var inn: int = bas["Index"][1]
+	var ok: int = bas["Middle"][0]
+	var onn: int = bas["Middle"][1]
+	if not _kh_zin.has(bilgi["id"]):
+		var zin: Array = []
+		for ti in range(-10, 17):
+			var ta: Array = GUC_BAS.map(func(a: float) -> float: return a * ti / 10.0)
+			for ka in range(-30, 121, 5):
+				zin.append([ti, float(ka), _parmak_zincir(bilgi, tk, tn, ta, float(ka))])
+		var zk: Array = []
+		for kv: float in KART_KIVIR:
+			var zl: Array = []
+			for pn: String in ["Ring", "Pinky"]:
+				if bas.has(pn):
+					var A: Array = (KART_YUZUK if pn == "Ring" else KART_SERCE).map(func(a: float) -> float: return a * kv)
+					zl.append(_parmak_zincir(bilgi, int(bas[pn][0]), int(bas[pn][1]), A, 0.0))
+			zk.append([kv, zl])
+		_kh_zin[bilgi["id"]] = [zin, zk]
+	var zin2: Array = _kh_zin[bilgi["id"]][0]
+	var uclar := PackedVector3Array()
+	for c: Array in zin2:
+		uclar.append((c[2] as PackedVector3Array)[tn])
+	var egimler: Array = KART_EGIMLER
+	if oku:
+		egimler = KART_OKU_EGIM.map(func(e: float) -> float: return e - bukum)
+	var cs := PackedFloat32Array()
+	var sn := PackedFloat32Array()
+	for fi in range(0, 360, 10):
+		cs.append(cos(deg_to_rad(fi)))
+		sn.append(sin(deg_to_rad(fi)))
+	var aci_h: float = GOSTER_ACI if goster else KART_ACI
+	var tak: Array = []
+	for pt: Array in (KART_OKU_PARMAK if oku else (GOSTER_PARMAK if goster else KART_PARMAK)):
+		for E: float in egimler:
+			var n := (n0 * cos(deg_to_rad(E)) + f0 * sin(deg_to_rad(E))).normalized()
+			var ia: Array = (pt[0] as Array).duplicate()
+			var oa: Array = (pt[1] as Array).duplicate()
+			if oku:
+				for j in 3:
+					ia[j] = float(ia[j]) + bukum * float(KART_OKU_BUKUM_PAY[j])
+					oa[j] = float(oa[j]) + bukum * float(KART_OKU_BUKUM_PAY[j])
+			var hI: float = _parmak_zincir(bilgi, ik, inn, ia, 0.0)[inn].dot(n)
+			var hM: float = _parmak_zincir(bilgi, ok, onn, oa, 0.0)[onn].dot(n)
+			var geri: Array = ia if hI < hM else oa
+			var gk := ik if hI < hM else ok
+			var gn := inn if hI < hM else onn
+			for _x in 31:
+				if _parmak_zincir(bilgi, gk, gn, geri, 0.0)[gn].dot(n) >= maxf(hI, hM) - 0.0003 * io:
+					break
+				geri[0] = float(geri[0]) + 1.0
+			var I: PackedVector3Array = _parmak_zincir(bilgi, ik, inn, ia, 0.0)
+			var Mi: PackedVector3Array = _parmak_zincir(bilgi, ok, onn, oa, 0.0)
+			var hb := -INF
+			for j in range(1, I.size()):
+				hb = maxf(hb, I[j].dot(n))
+			for j in range(1, Mi.size()):
+				hb = maxf(hb, Mi[j].dot(n))
+			var rp: Array = _oku_yuzuk_serce(bilgi, bas, oa, n, hb, io) if oku else []
+			for r: Array in rp:
+				var Z: PackedVector3Array = r[2]
+				for j in range(1, Z.size()):
+					hb = maxf(hb, Z[j].dot(n))
+			hb += py
+			var e1 := (f0 - n * f0.dot(n)).normalized()
+			var e2 := n.cross(e1)
+			# Düzlemdeki yönler (10° adım) ve parmak yönü cezaları: başparmaktan ve kalınlıktan bağımsız
+			var ml := PackedVector3Array()
+			var ca := PackedFloat64Array()
+			var cb := PackedFloat64Array()
+			for i in cs.size():
+				var mm := e1 * cs[i] + e2 * sn[i]
+				var th := rad_to_deg(atan2(e1.dot(mm), e1.dot(mm.cross(n))))
+				ml.append(mm)
+				ca.append(absf(th - aci_h) * 0.1)
+				cb.append(maxf(0.0, aci_h - th) * KART_ACI_CEZA)
+			# Başparmakların uç yüksekliği (n boyunca), sıralı: x yükseklik, y zincirin sırası
+			var h3 := Transform3D(Basis(n, n, n).transposed(), Vector3.ZERO) * uclar
+			var uy := PackedVector2Array()
+			uy.resize(h3.size())
+			for i in h3.size():
+				uy[i] = Vector2(h3[i].x, i)
+			uy.sort()
+			tak.append({"n": n, "ia": ia, "oa": oa, "I": I, "Mi": Mi, "rp": rp, "hb": hb, "E": E, "pt2": float(pt[2]),
+				"yastik": I[inn - 1].lerp(I[inn], 0.6), "ml": ml, "ca": ca, "cb": cb, "uy": uy})
+	return {"tak": tak, "zin": zin2, "zk": _kh_zin[bilgi["id"]][1], "py": py, "tn": tn, "son": []}
+
+
+## Adayları eski sırayla puanlar; puanı sinir'dan küçük en iyi aday. tak_no/z_no >= 0: yalnız o takım ve o başparmak
+static func _kh_tara(t: Dictionary, olc: float, kal: float, oku: bool, bukum: float, sinir: float,
+		tak_no: int, z_no: int) -> Array:
+	var io := 1.0 / maxf(olc, 0.0001)
+	var py: float = t["py"]
+	var kl := kal * io
+	var tn: int = t["tn"]
+	var zin: Array = t["zin"]
+	var zk: Array = t["zk"]
+	var yan: float = (KART_YAN + KART_PAY) * io
+	var derin: float = (KART_DERIN + KART_PAY) * io
+	var uc_k: float = KART_OKU_UC_CEZA if oku else 2.0
+	var en: Array = []
+	var en_p := sinir
+	var tak: Array = t["tak"]
+	for tj in tak.size():
+		if tak_no >= 0 and tj != tak_no:
+			continue
+		var T_: Dictionary = tak[tj]
+		var n: Vector3 = T_["n"]
+		var I: PackedVector3Array = T_["I"]
+		var Mi: PackedVector3Array = T_["Mi"]
+		var hb: float = T_["hb"]
+		var E: float = T_["E"]
+		var pt2: float = T_["pt2"]
+		var yastik: Vector3 = T_["yastik"]
+		var hm := hb + kl * 0.5
+		var hT := hb + kl + py
+		var arka: float = hm - kl * 0.5 - py + 0.001 * io
+		var ml: PackedVector3Array = T_["ml"]
+		var ca: PackedFloat64Array = T_["ca"]
+		var cb: PackedFloat64Array = T_["cb"]
+		# Ucu yaprağın ön yüzünden, tek başına sınırı aşacak kadar uzak olan başparmaklar denenmez
+		var sec := PackedInt32Array()
+		if z_no >= 0:
+			sec.append(z_no)
+		else:
+			var uy: PackedVector2Array = T_["uy"]
+			var i0 := 0
+			var i1 := uy.size()
+			if en_p < INF:
+				var ac := en_p / (uc_k * olc * 1000.0) * 1.0001 + 1e-6
+				i0 = uy.bsearch(Vector2(hT - ac, -1.0))
+				i1 = uy.bsearch(Vector2(hT + ac, 1e9))
+			for i in range(i0, i1):
+				sec.append(int(uy[i].y))
+			sec.sort()
+		for zi in sec:
+			var c: Array = zin[zi]
+			var T: PackedVector3Array = c[2]
+			# Kesişimden önce puanın alt sınırı (kalan terimler eksi olamaz)
+			var uc := absf(T[tn].dot(n) - hT) * olc * 1000.0
+			var duz := (T[tn - 1].dot(n) - hT) * olc * 1000.0
+			var karsi_cm := 0.0
+			var cez: float
+			if oku:
+				var dy := T[tn] - yastik
+				karsi_cm = (dy - n * dy.dot(n)).length() * olc * 100.0
+				cez = (uc * KART_OKU_UC_CEZA + maxf(0.0, -2.0 - duz) * 2.0 + maxf(0.0, duz - 12.0) + 0.02 * absf(float(c[1]))
+					+ KART_OKU_BUKUM_CEZA * absf(float(c[0]) - KART_OKU_BUKUM) + KART_EGIM_CEZA * absf(E + bukum)
+					+ pt2 + KART_OKU_KARSI_CEZA * maxf(0.0, karsi_cm - KART_OKU_KARSI * 100.0))
+			else:
+				cez = (uc * 2.0 + maxf(0.0, -2.0 - duz) * 2.0 + maxf(0.0, duz - 12.0) + 0.02 * absf(float(c[1]))
+					+ 0.05 * absf(float(c[0])) + KART_EGIM_CEZA * (float(KART_EGIMLER[0]) - E) + pt2)
+			if cez >= en_p:
+				continue
+			var X := Vector3.INF
+			for j in tn:
+				var h0 := T[j].dot(n) - hm
+				var h1 := T[j + 1].dot(n) - hm
+				if h0 * h1 < 0.0:
+					X = T[j] + (T[j + 1] - T[j]) * (h0 / (h0 - h1))
+			if X == Vector3.INF:
+				continue
+			for i in ml.size():
+				if (cez + ca[i] + cb[i]) * 0.999999 > en_p:
+					continue
+				var mm := ml[i]
+				var marj := minf((T[tn] - X).dot(mm) - yan, minf((I[I.size() - 1] - X).dot(mm) - derin,
+					(Mi[Mi.size() - 1] - X).dot(mm) - derin)) * olc * 100.0
+				var pp: float = cez + maxf(0.0, -marj) * 20.0 + ca[i] + cb[i]
+				if pp >= en_p:
+					continue
+				var m_k: float = T[tn].dot(mm) - KART_YAN * io
+				var dl: float = _kenar_delme(T, tn, n, mm, hm, m_k, kl * 0.5 + py) * olc * 1000.0
+				pp += maxf(0.0, dl - KART_KENAR_PAY) * KART_KENAR
+				if pp >= en_p:
+					continue
+				var kk := 0.0
+				if not oku:
+					for z: Array in zk:
+						if _kivrik_uygun(z[1], n, mm, m_k - py, arka):
+							kk = z[0]
+							break
+					pp += KART_KIVIR_CEZA * (1.0 if kk <= 0.0 else (0.5 if kk < 1.0 else 0.0))
+				if pp < en_p:
+					en_p = pp
+					en = [c[0], c[1], mm, T, n, hm, (T_["ia"] as Array).duplicate(), (T_["oa"] as Array).duplicate(),
+						I[I.size() - 1], kk, T_["rp"], karsi_cm, pp, tj, zi]
+	return en
+
+
+# ---------------------------------------------------------------- elin derisi
+
+static var _kh_deri_ag := {}      # [kimlik, ağ, kılıf, yüzey] -> elin köşeleri (bir kez taranır)
+static var _kh_yakin := {}        # [kimlik, tur] -> son poz ve o pozda yaprağa yakın köşeler
+
+## Ağın elde kalan köşeleri ve ağırlıkları (poz bağımsız): {"n", "bas": köşe başına ilk ağırlık, "kb": bağ, "w", "V": köşeler,
+## "tur", "tri"}. bel: bağ -> el kemiği türü (_el_derisi'ndeki)
+static func _kh_ag_tara(mi: MeshInstance3D, yuzey: int, bel: PackedByteArray) -> Dictionary:
+	var ar := mi.mesh.surface_get_arrays(yuzey)
+	var V: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+	var B = ar[Mesh.ARRAY_BONES]
+	var W = ar[Mesh.ARRAY_WEIGHTS]
+	var c := {"V": PackedVector3Array()}
+	if V.is_empty() or B == null or W == null:
+		return c
+	var kem: PackedInt32Array = B
+	var ag: PackedFloat32Array = W
+	var bpv: int = kem.size() / V.size()
+	var es := {}
+	var bas := PackedInt32Array()
+	var kb := PackedInt32Array()
+	var ws := PackedFloat32Array()
+	var tur := PackedByteArray()
+	var tri := PackedInt32Array()
+	var V2 := PackedVector3Array()
+	var bag := {}
+	for i in V.size():
+		var ew := 0.0
+		var bw := 0.0
+		var bt := 0
+		for j in bpv:
+			var bj := kem[i * bpv + j]
+			if bj < bel.size() and bel[bj] > 0:
+				var w0 := ag[i * bpv + j]
+				ew += w0
+				if w0 > bw:
+					bw = w0
+					bt = bel[bj]
+		if ew < 0.05:
+			continue
+		es[i] = V2.size()
+		V2.append(V[i])
+		bas.append(kb.size())
+		for j in bpv:
+			var w0 := ag[i * bpv + j]
+			if w0 > 0.0:
+				kb.append(kem[i * bpv + j])
+				ws.append(w0)
+				bag[kem[i * bpv + j]] = true
+		tur.append(1 if bt == 2 else (2 if bt == 3 else 0))
+	bas.append(kb.size())
+	var ix = ar[Mesh.ARRAY_INDEX]
+	var it: PackedInt32Array = ix if ix != null else PackedInt32Array(range(V.size()))
+	for t in range(0, it.size() - 2, 3):
+		if es.has(it[t]) and es.has(it[t + 1]) and es.has(it[t + 2]):
+			tri.append(es[it[t]])
+			tri.append(es[it[t + 1]])
+			tri.append(es[it[t + 2]])
+	return {"V": V2, "bas": bas, "kb": kb, "w": ws, "tur": tur, "tri": tri, "bag": bag.keys()}
+
+
+## GDeri._el_derisi'nin aynısı; ağ bir kez taranır, her çağrıda yalnız elin köşeleri kılıflanır. sec doluysa (birleşik köşe
+## sırası) yalnız o köşeler (öbürleri INF): _kart_deri'nin yakın kümesi
+static func kh_el_derisi(g: Node, b: Dictionary, sec := PackedInt32Array()) -> Dictionary:
+	var skel: Skeleton3D = g.skel
+	var vx := PackedVector3Array()
+	var tur := PackedByteArray()
+	var tri := PackedInt32Array()
+	var y := str(b.get("id", "")).get_slice("|", 1)
+	var hi: int = b.get("hand_i", -1)
+	if hi < 0 or y == "":
+		return {"v": vx, "t": tur, "u": tri}
+	var el := {hi: 1}
+	for i in skel.get_bone_count():
+		var bn := skel.get_bone_name(i)
+		if bn.begins_with(y) and (bn.contains("Thumb") or bn.contains("Index") or bn.contains("Middle") or bn.contains("Ring") \
+				or bn.contains("Pinky") or bn.contains("Avuc")):
+			el[i] = 2 if bn.contains("Thumb") else (3 if bn.contains("Index") else 1)
+	var hbn := skel.get_bone_name(hi)
+	el[hi] = 2 if hbn.contains("Thumb") else (3 if hbn.contains("Index") else 1)
+	var donus: Transform3D = (b["hg"] as Transform3D) * skel.get_bone_global_pose(hi).affine_inverse()
+	var dinlen: Transform3D = (b["hg"] as Transform3D) * skel.get_bone_global_rest(hi).affine_inverse()
+	var sk := 0
+	for mi: MeshInstance3D in skel.find_children("*", "MeshInstance3D", true, false):
+		if mi.skin == null or not mi.mesh is ArrayMesh or not mi.visible:
+			continue
+		var kem := PackedInt32Array()
+		var bel := PackedByteArray()
+		for j in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(j)
+			if bi < 0:
+				bi = skel.find_bone(mi.skin.get_bind_name(j))
+			kem.append(bi)
+			bel.append(el.get(bi, 0))
+		if bel.count(0) == bel.size():
+			continue
+		for s in mi.mesh.get_surface_count():
+			var ak := [b["id"], mi.mesh.get_instance_id(), mi.skin.get_instance_id(), s]
+			if not _kh_deri_ag.has(ak):
+				_kh_deri_ag[ak] = _kh_ag_tara(mi, s, bel)
+			var c: Dictionary = _kh_deri_ag[ak]
+			var V: PackedVector3Array = c["V"]
+			if V.is_empty():
+				continue
+			var bas: PackedInt32Array = c["bas"]
+			var kb: PackedInt32Array = c["kb"]
+			var ws: PackedFloat32Array = c["w"]
+			var yer: Array = []           # bağ -> köşelerin o kemikle yeri (yalnız kullanılan bağlar)
+			yer.resize(kem.size())
+			for j: int in c["bag"]:
+				var bi := kem[j] if j < kem.size() else -1
+				var x := Transform3D()
+				if bi >= 0:
+					x = (donus * skel.get_bone_global_pose(bi) if el.has(bi) else dinlen * skel.get_bone_global_rest(bi)) * mi.skin.get_bind_pose(j)
+				yer[j] = x * V
+			var taban := vx.size()
+			if sec.is_empty():
+				vx.resize(taban + V.size())
+				for i in V.size():
+					var p := Vector3.ZERO
+					for k in range(bas[i], bas[i + 1]):
+						p += (yer[kb[k]] as PackedVector3Array)[i] * ws[k]
+					vx[taban + i] = p
+			else:
+				vx.resize(taban + V.size())
+				while sk < sec.size() and sec[sk] < taban + V.size():
+					var i := sec[sk] - taban
+					var p := Vector3.ZERO
+					for k in range(bas[i], bas[i + 1]):
+						p += (yer[kb[k]] as PackedVector3Array)[i] * ws[k]
+					vx[taban + i] = p
+					sk += 1
+			tur.append_array(c["tur"])
+			if taban == 0:
+				tri = c["tri"]
+			else:
+				for t: int in c["tri"]:
+					tri.append(taban + t)
+	return {"v": vx, "t": tur, "u": tri}
+
+
+## GDeri._kart_deri'nin hesabı (önbelleksiz kısmı). Aynı parmak pozunda (yaprağın kalınlığı 0,1 mm değişti) yalnız bir önceki
+## seferde düzleme yakın çıkan köşeler (payı KH_YAKIN_PAY) kılıflanır: uzak köşe bu kadar yaklaşamaz
+const KH_YAKIN_PAY := 0.003
+static func kh_kart_deri(g: Node, b: Dictionary, kp: Dictionary, olc: float, tur: String, kayma: float, orta_pay: float, uzak_m: float) -> Array:
+	var io := 1.0 / maxf(olc, 0.0001)
+	var kn: Vector3 = kp["n"]
+	var P: Vector3 = kp["nokta"]
+	var sinir := (kayma + orta_pay) * io
+	var uzak := uzak_m * io
+	var pay := KH_YAKIN_PAY * io
+	var ya := [b["id"], tur.get_slice("|", 0), g.skel.get_instance_id()]
+	var y: Dictionary = _kh_yakin.get(ya, {})
+	var ayni: bool = not y.is_empty() and is_equal_approx(float(y["olc"]), olc) and y["acilar"] == kp["acilar"] and y["karsi"] == kp["karsi"] \
+			and y["yan"] == kp["yan"] and (y["n"] as Vector3).distance_to(kn) < 0.0001 and (y["P"] as Vector3).distance_to(P) < pay * 0.5
+	var ki: PackedInt32Array
+	var ti: PackedInt32Array
+	var deri := kh_el_derisi(g, b, y["hep"] if ayni else PackedInt32Array())
+	var dv: PackedVector3Array = deri["v"]
+	var dt: PackedByteArray = deri["t"]
+	var tri: PackedInt32Array = deri["u"]
+	var hz := PackedFloat32Array()
+	hz.resize(dv.size())
+	if ayni and int(y["say"]) == dv.size():
+		ki = y["ki"]
+		ti = y["ti"]
+		for i: int in y["hep"]:
+			hz[i] = (dv[i] - P).dot(kn)
+	else:
+		var hep := {}
+		for i in dv.size():
+			var z := (dv[i] - P).dot(kn)
+			hz[i] = z
+			var bas := dt[i] == 1
+			if absf(z) > uzak + pay or (bas and z > sinir + pay) or (not bas and z < -sinir - pay):
+				continue
+			ki.append(i)
+			hep[i] = true
+		for t in range(0, tri.size(), 3):
+			var z0 := hz[tri[t]]
+			var z1 := hz[tri[t + 1]]
+			var z2 := hz[tri[t + 2]]
+			var mn := minf(z0, minf(z1, z2))
+			var mx := maxf(z0, maxf(z1, z2))
+			if maxf(-mn, mx) > uzak + pay or mn > sinir + pay or mx < -sinir - pay:
+				continue
+			ti.append(t)
+			hep[tri[t]] = true
+			hep[tri[t + 1]] = true
+			hep[tri[t + 2]] = true
+		var hl := PackedInt32Array(hep.keys())
+		hl.sort()
+		_kh_yakin[ya] = {"olc": olc, "acilar": kp["acilar"], "karsi": kp["karsi"], "yan": kp["yan"], "n": kn, "P": P, "ki": ki, "ti": ti,
+			"hep": hl, "say": dv.size()}
+	var r := PackedVector3Array()
+	var zs := PackedFloat32Array()
+	var bs := PackedByteArray()
+	for i in ki:
+		var q := dv[i] - P
+		var z := q.dot(kn)
+		var bas := dt[i] == 1
+		if absf(z) > uzak or (bas and z > sinir) or (not bas and z < -sinir):
+			continue
+		r.append(q)
+		zs.append(z)
+		bs.append(1 if bas else 0)
+	var tr := PackedVector3Array()
+	var tz := PackedFloat32Array()
+	var tmn := PackedFloat32Array()
+	var tmx := PackedFloat32Array()
+	for t in ti:
+		var a0 := tri[t]
+		var a1 := tri[t + 1]
+		var a2 := tri[t + 2]
+		var z0 := hz[a0]
+		var z1 := hz[a1]
+		var z2 := hz[a2]
+		var mn := minf(z0, minf(z1, z2))
+		var mx := maxf(z0, maxf(z1, z2))
+		if maxf(-mn, mx) > uzak or mn > sinir or mx < -sinir:
+			continue
+		tr.append(dv[a0] - P)
+		tr.append(dv[a1] - P)
+		tr.append(dv[a2] - P)
+		tz.append(z0)
+		tz.append(z1)
+		tz.append(z2)
+		tmn.append(mn)
+		tmx.append(mx)
+	return [r, zs, bs, tr, tz, tmn, tmx]
+
+
+# ---------------------------------------------------------------- okunan yaprağın yerleşim araması
+
+static var _kh_son_aday := {}      # el kimliği -> [bükülme, köşe, iniş] sıraları (son kazanan)
+
+## GDeri._oku_kart_ara'nın aday döngüsü. o: el ve yaprak (çağıranın yerelleri). Önce son kazanan puanlanır; puanın eksi
+## olmayan terimlerinin bir kısmı (avucun yukarı bakması, karşıtlık, taşma, uçlar, derinin yanlış yanda kalması) o puanı
+## aşınca adayın gerisi hesaplanmaz. Sıra ve ifadeler eskisi: kazanan ve değerleri bit bit aynı. Döner: "en" (sonda puanı)
+static func kh_oku_ara(g: Node, z: Dictionary, b: Dictionary, o: Dictionary) -> Array:
+	var bk_l: Array = g.OKU_BUKUM_ADAY
+	var olc: float = o["olc"]
+	var kal: float = o["kal"]
+	var veri: Array = []
+	for bk: float in bk_l:
+		var kp := kart_poz(b, olc, kal, true, bk)
+		if kp.is_empty():
+			veri.append({})
+			continue
+		var tur := "kart_oku%.0f|%.4f" % [bk, kal]
+		if not g.kart_deri_var(b, olc, tur):
+			parmak_yaz(g.skel, b, "kart_oku", kal, olc, bk)
+		var kn: Vector3 = kp["n"]
+		var km: Vector3 = kp["m"]
+		veri.append({"kp": kp, "dk": g._kart_deri(b, kp, olc, tur), "Bh": Basis(kn, km, kn.cross(km)).inverse(), "th": {},
+			"avuc": (b["avuc_g"] as Vector3) - (kp["nokta"] as Vector3),
+			"p_karsi": maxf(0.0, float(kp.get("karsi_cm", 0.0)) - g.OKU_KARSI * 100.0) * g.OKU_P_KARSI})
+	var son: Array = _kh_son_aday.get(b["id"], [])
+	var sinir := INF
+	if not son.is_empty() and not (veri[son[0]] as Dictionary).is_empty():
+		var e := _kh_oku_tara(g, z, o, veri, INF, son)
+		if not e.is_empty():
+			sinir = float(e[14]) * (1.0 + 1e-9) + 1e-9
+	var en := _kh_oku_tara(g, z, o, veri, sinir, [])
+	if not en.is_empty():
+		_kh_son_aday[b["id"]] = en[15]
+	return en
+
+
+static func _kh_oku_tara(g: Node, z: Dictionary, o: Dictionary, veri: Array, en_p0: float, tek: Array) -> Array:
+	var bk_l: Array = g.OKU_BUKUM_ADAY
+	var OKU_KART_KAYMA: float = g.OKU_KART_KAYMA
+	var OKU_UC_IC: float = g.OKU_UC_IC
+	var OKU_P_KESIT: float = g.OKU_P_KESIT
+	var OKU_P_UC: float = g.OKU_P_UC
+	var OKU_P_UC_DIS: float = g.OKU_P_UC_DIS
+	var OKU_P_ALT_TASMA: float = g.OKU_P_ALT_TASMA
+	var OKU_P_AVUC: float = g.OKU_P_AVUC
+	var OKU_P_DELME: float = g.OKU_P_DELME
+	var OKU_P_BILEK: float = g.OKU_P_BILEK
+	var OKU_BILEK_AVUC: float = g.OKU_BILEK_AVUC
+	var OKU_BILEK_GERI: float = g.OKU_BILEK_GERI
+	var OKU_BILEK_YAN: float = g.OKU_BILEK_YAN
+	var OKU_P_ERIM: float = g.OKU_P_ERIM
+	var olc: float = o["olc"]
+	var yari_h: float = o["yari_h"]
+	var N: Vector3 = o["N"]
+	var KM: Vector3 = o["KM"]
+	var Us: Vector3 = o["Us"]
+	var s_y: float = o["s_y"]
+	var P0: Vector3 = o["P0"]
+	var dKM: Vector3 = o["dKM"]
+	var dU: Vector3 = o["dU"]
+	var kutup: Vector3 = o["kutup"]
+	var yuk: Vector3 = o["yuk"]
+	var hg: Transform3D = o["hg"]
+	var h0: Vector3 = o["h0"]
+	var y0: Vector3 = o["y0"]
+	var v0: Vector3 = o["v0"]
+	var aw: float = o["aw"]
+	var buk0: float = o["buk0"]
+	var sap0: float = o["sap0"]
+	var erim: float = o["erim"]
+	var s: Vector3 = o["s"]
+	var ayri: float = o["ayri"]
+	var pay: float = o["pay"]
+	var pm: float = o["pm"]
+	var k_cok: float = o["k_cok"]
+	var g_l: float = o["g_l"]
+	var sinir: PackedFloat32Array = o["sinir"]
+	var uzun: bool = o["uzun"]
+	var oran_l: Array = o["oran_l"]
+	var io := 1.0 / maxf(olc, 0.0001)
+	var nb := sinir.size()
+	var ba := PackedFloat32Array()
+	var bb := PackedFloat32Array()
+	ba.resize(nb)
+	bb.resize(nb)
+	var kes_x := PackedFloat32Array()
+	var kes_y := PackedFloat32Array()
+	var en: Array = []
+	var en_p := en_p0
+	for bi in bk_l.size():
+		if not tek.is_empty() and bi != int(tek[0]):
+			continue
+		var v: Dictionary = veri[bi]
+		if v.is_empty():
+			continue
+		var kp: Dictionary = v["kp"]
+		var dk: Array = v["dk"]
+		var dz: PackedFloat32Array = dk[1]
+		var db: PackedByteArray = dk[2]
+		var tz: PackedFloat32Array = dk[4]
+		var tmn: PackedFloat32Array = dk[5]
+		var tmx: PackedFloat32Array = dk[6]
+		var kn: Vector3 = kp["n"]
+		var nokta: Vector3 = kp["nokta"]
+		var uclar: PackedVector3Array = kp.get("uclar", PackedVector3Array())
+		var avuc: Vector3 = v["avuc"]
+		var p_karsi: float = v["p_karsi"]
+		if p_karsi > en_p:
+			continue
+		var tn := -1
+		var th_d: float = g.OKU_KOSE_EN
+		while th_d <= g.OKU_KOSE_COK + 0.001:
+			tn += 1
+			if not tek.is_empty() and tn != int(tek[1]):
+				th_d += g.OKU_KOSE_ADIM
+				continue
+			var th := deg_to_rad(th_d + g.OKU_AYRI_KOSE * ayri)
+			th_d += g.OKU_KOSE_ADIM
+			var KMf := (KM * cos(th) + Us * sin(th)).normalized()
+			var R := (Basis(N, KMf, N.cross(KMf)) * (v["Bh"] as Basis)).orthonormalized()
+			var h := R * h0
+			var nv := R * v0
+			var yv := R * y0
+			var a_yuk := rad_to_deg(asin(clampf(nv.normalized().dot(yuk), -1.0, 1.0)))
+			var p_yuk: float = maxf(0.0, a_yuk - g.OKU_AVUC_YUKARI) * g.OKU_P_AVUC_YUKARI
+			if p_yuk + p_karsi > en_p:
+				continue
+			# Bu bükülme ve köşede deri yaprağın eksenlerinde (yaprağın yerinden bağımsız): kenar basamağı, y, yükseklik
+			if not (v["th"] as Dictionary).has(tn):
+				var eh: Array = g._goster_eksen_el(kp, th, s_y)
+				var M0: Vector3 = eh[0]
+				var U0: Vector3 = eh[1]
+				var X3 := Transform3D(Basis(M0, U0, kn).transposed(), Vector3.ZERO)
+				var dx := X3 * (dk[0] as PackedVector3Array)
+				var kj := PackedInt32Array()
+				var ky := PackedFloat32Array()
+				var kz := PackedFloat32Array()
+				var kd := PackedByteArray()
+				for i in dx.size():
+					if dx[i].x > g_l:
+						continue
+					var x := -dx[i].x - pay
+					if x >= sinir[0]:
+						continue
+					var j := 0
+					while j + 1 < nb and x < sinir[j + 1]:
+						j += 1
+					kj.append(j)
+					ky.append(dx[i].y)
+					kz.append(dz[i])
+					kd.append(db[i])
+				var w_alt := (hg.origin - nokta).dot(U0)
+				if uzun:
+					for q: Vector3 in (kp["parmak"] as PackedVector3Array):
+						w_alt = minf(w_alt, (q - nokta).dot(U0))
+				v["th"][tn] = [M0, U0, X3 * (dk[3] as PackedVector3Array), kj, ky, kz, kd, w_alt]
+			var tv: Array = v["th"][tn]
+			var Mh: Vector3 = tv[0]
+			var Uh: Vector3 = tv[1]
+			var txy: PackedVector3Array = tv[2]
+			var kj_: PackedInt32Array = tv[3]
+			var ky_: PackedFloat32Array = tv[4]
+			var kz_: PackedFloat32Array = tv[5]
+			var kd_: PackedByteArray = tv[6]
+			var w_alt: float = tv[7]
+			for oi in oran_l.size():
+				if not tek.is_empty() and oi != int(tek[2]):
+					continue
+				var oran: float = oran_l[oi]
+				var asa: float = (oran + g.OKU_AYRI_INIS * ayri) * yari_h
+				var a_l := (yari_h - asa) * io
+				var u_l := (yari_h + asa) * io
+				# Alt sınır: kenar içeriliğinden bağımsız terimler (uçların alt/üst kenara yakınlığı, alttan taşma)
+				var tasma := maxf(0.0, w_alt + a_l) if uzun else 0.0
+				var uc_en := 0.0
+				var ud_en := 0.0
+				for u: Vector3 in uclar:
+					var uy := (u - nokta).dot(Uh)
+					var kn_ := minf(uy + a_l, u_l - uy)
+					uc_en += maxf(0.0, OKU_UC_IC * io - kn_)
+					if uzun:
+						ud_en += maxf(0.0, -kn_)
+				var p_en := (uc_en * OKU_P_UC + ud_en * OKU_P_UC_DIS + tasma * OKU_P_ALT_TASMA) * olc * 100.0 + p_yuk + p_karsi
+				if p_en * 0.999999 > en_p:
+					continue
+				for j in nb:
+					ba[j] = INF
+					bb[j] = -INF
+				var y_a := -a_l - pay
+				var y_u := u_l + pay
+				for i in ky_.size():
+					var yy := ky_[i]
+					if yy < y_a or yy > y_u:
+						continue
+					var j := kj_[i]
+					if kd_[i] == 1:
+						ba[j] = minf(ba[j], kz_[i])
+					else:
+						bb[j] = maxf(bb[j], kz_[i])
+				for j in range(nb - 2, -1, -1):
+					ba[j] = minf(ba[j], ba[j + 1])
+					bb[j] = maxf(bb[j], bb[j + 1])
+				var ic := sinir[nb - 1]
+				var dd := 0.0
+				var delme := 0.0
+				for j in nb:
+					var A := ba[j] - pm
+					var Bm := bb[j] + pm
+					if Bm <= A and A >= -k_cok and Bm <= k_cok:
+						ic = sinir[j]
+						dd = clampf(clampf(0.0, Bm, A), -k_cok, k_cok)
+						delme = 0.0
+						break
+					if j == nb - 1:
+						dd = clampf((A + Bm) * 0.5 if Bm > A else clampf(0.0, Bm, A), -k_cok, k_cok)
+						delme = maxf(0.0, Bm - A) + maxf(0.0, -k_cok - A) + maxf(0.0, Bm - k_cok)
+				if (p_en + delme * olc * 1000.0 * OKU_P_DELME) * 0.999999 > en_p:
+					continue
+				var ic_k := ic
+				var kes := 0.0
+				for ti in tmn.size():
+					if tmn[ti] >= dd or tmx[ti] < dd:
+						continue
+					var t := ti * 3
+					for e in 3:
+						var i0 := t + e
+						var i1 := t + (e + 1) % 3
+						if (tz[i0] < dd) == (tz[i1] < dd):
+							continue
+						var f := (tz[i0] - dd) / (tz[i0] - tz[i1])
+						var qx := lerpf(txy[i0].x, txy[i1].x, f)
+						var qy := lerpf(txy[i0].y, txy[i1].y, f)
+						if qy < -a_l - pay or qy > u_l + pay:
+							continue
+						if qx < 0.0:
+							ic_k = minf(ic_k, -qx - pay)
+						kes_x.append(qx)
+						kes_y.append(qy)
+				ic = maxf(ic_k, sinir[nb - 1])
+				for i in kes_x.size():
+					kes = maxf(kes, minf(minf(kes_x[i] + ic, g_l - ic - kes_x[i]), minf(kes_y[i] + a_l, u_l - kes_y[i])) + pay)
+				kes_x.clear()
+				kes_y.clear()
+				var uc := 0.0
+				var uc_dis := 0.0
+				for u: Vector3 in uclar:
+					var ux := (u - nokta).dot(Mh) + ic
+					var uy := (u - nokta).dot(Uh)
+					var kenar := minf(minf(ux, g_l - ux), minf(uy + a_l, u_l - uy))
+					uc += maxf(0.0, OKU_UC_IC * io - kenar)
+					if uzun:
+						uc_dis += maxf(0.0, -kenar)
+				var av := maxf(0.0, minf(avuc.dot(Mh) + ic + aw, avuc.dot(Uh) + a_l + aw))
+				var H := P0 + dU * asa + dKM * (ic * olc) - R * (nokta + kn * dd - hg.origin)
+				var d: Vector3 = (H - g._oku_dirsek(z, H, kutup)).normalized()
+				var buk := rad_to_deg(atan2(-d.dot(nv), d.dot(h))) - buk0
+				var sap := rad_to_deg(atan2(-d.dot(yv), d.dot(h))) - sap0
+				var bil := maxf(0.0, buk - OKU_BILEK_AVUC) + maxf(0.0, -buk - OKU_BILEK_GERI) + maxf(0.0, absf(sap) - OKU_BILEK_YAN)
+				var p := (delme * olc * 1000.0 * OKU_P_DELME + (kes * OKU_P_KESIT + uc * OKU_P_UC + uc_dis * OKU_P_UC_DIS + tasma * OKU_P_ALT_TASMA + av * OKU_P_AVUC) * olc * 100.0 + bil * OKU_P_BILEK
+					+ p_yuk + p_karsi + (OKU_P_ERIM if (H - s).length() > erim else 0.0))
+				if p < en_p:
+					en_p = p
+					en = [float(bk_l[bi]), th, asa, Mh, Uh, delme * olc, uc * olc, av * olc, buk, sap, ic * olc, kp, dd * olc, kes * olc, p, [bi, tn, oi]]
+	return en

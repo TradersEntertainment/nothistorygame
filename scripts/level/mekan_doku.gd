@@ -37,7 +37,7 @@ static func mat(ad: String, ton := Color.WHITE, iki_yuz := false) -> StandardMat
 
 
 static func var_mi(ad: String) -> bool:
-	return ResourceLoader.exists(YOL % ad)
+	return GModel.dosya_var(YOL % ad)
 
 
 static func _mi(parent: Node3D, st: SurfaceTool, m: Material, ad: String) -> MeshInstance3D:

@@ -35,7 +35,10 @@ var _src := {}
 var _cur: Variant = null
 var _sync_keys: Array = []
 var _sync_i := 0
-const SYNC_PER_FRAME := 400
+## HIZ A3: denetimin bir turu bu sürede biter (gizlenen evin çarpışması en geç bu kadar sonra kapanır). Eskiden her fizik adımında
+## 400 şekil: 25 FPS'te karede ~1000 yoklama, bütün tur 0,1 sn'de bir baştan
+const SYNC_TUR := 0.9
+var _sync_pay := 0.0
 var _splash_t := 0.0
 var _wet_t := 0.0
 const WET_WAIT := 0.8
@@ -290,7 +293,6 @@ func _add_faces(faces: PackedVector3Array, xf: Transform3D) -> void:
 # ---------------------------------------------------------------- su
 
 func _physics_process(delta: float) -> void:
-	_sync_step()
 	_splash_t -= delta
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player") as Player
@@ -339,23 +341,43 @@ func _physics_process(delta: float) -> void:
 	print("WORLDWALK_WATER pos=%s" % p)
 
 
-## Oyuncunun bastığı gövde (gemi güvertesi gibi hareket edebilen; dünyanın kendi gövdesi değil)
-## Dolaşan denetim: her karede birkaç yüz şekil; sonradan gizlenen/gösterilen dünya parçaları bir saniye içinde uyar
-func _sync_step() -> void:
+## Dolaşan denetim: tur SYNC_TUR sn'ye yayılır; sonradan gizlenen/gösterilen dünya parçaları bir saniye içinde uyar.
+## Aynı çoklu ağın örnekleri art arda durur: düğümün görünürlüğü dilim başına bir kez sorulur.
+func _process(delta: float) -> void:
 	if not done or _src.is_empty():
 		return
 	if _sync_i >= _sync_keys.size():
 		_sync_keys = _src.keys()
 		_sync_i = 0
-	var end := mini(_sync_i + SYNC_PER_FRAME, _sync_keys.size())
+	_sync_pay = minf(_sync_pay + float(_sync_keys.size()) * delta / SYNC_TUR, float(_sync_keys.size()))
+	var n := int(_sync_pay)
+	if n <= 0:
+		return
+	_sync_pay -= n
+	var end := mini(_sync_i + n, _sync_keys.size())
+	var son: Object = null
+	var son_gizli := false
 	for k in range(_sync_i, end):
 		var own: int = _sync_keys[k]
-		var h := _hidden(_src[own])
+		var src: Variant = _src[own]
+		var h := false
+		if src is Array:
+			var mmi: Variant = src[0]
+			if not is_instance_valid(mmi):
+				h = true
+			else:
+				if mmi != son:
+					son = mmi
+					son_gizli = not (mmi as Node3D).is_visible_in_tree()
+				h = son_gizli or _inst_hidden(mmi, int(src[1]))
+		else:
+			h = _hidden(src)
 		if body.is_shape_owner_disabled(own) != h:
 			body.shape_owner_set_disabled(own, h)
 	_sync_i = end
 
 
+## Oyuncunun bastığı gövde (gemi güvertesi gibi hareket edebilen; dünyanın kendi gövdesi değil)
 func _floor_body() -> Node3D:
 	for i in _player.get_slide_collision_count():
 		var c := _player.get_slide_collision(i)

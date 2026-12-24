@@ -113,6 +113,7 @@ func _init(look: Dictionary, blade := "kilij", p_skill := 0.5, with_shield := fa
 func _ready() -> void:
 	_y = position.y
 	add_to_group("sight_dodgers")       # konuşanın önünden çekilir (dodge)
+	add_to_group("duellolar")           # HIZ 44: ölüler de kalır (SurSetSahne._kutudan_cikar)
 	body.set_meta("no_chat", true)
 	body.set_meta("no_yield", true)
 	if not body.has_meta("gderi_tip"): body.set_meta("gderi_tip", "osm_asker" if String(get_meta("blade")) == "kilij" else "biz_asker")   # G27 KARAR 8: kadro modeli tarafı

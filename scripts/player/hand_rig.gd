@@ -411,7 +411,7 @@ func kol_kur(ad: String) -> void:
 
 
 static func var_mi(ad: String) -> bool:
-	return ad != "" and ResourceLoader.exists(KOL_DIZIN + ad + ".glb")
+	return ad != "" and GModel.dosya_var(KOL_DIZIN + ad + ".glb")
 
 
 ## Bölüm başında kıyafet kollarını önden yükler (iş parçacığında; değişim karesinde takılma olmasın).

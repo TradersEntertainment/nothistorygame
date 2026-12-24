@@ -145,11 +145,13 @@ func _physics_process(delta: float) -> void:
 	var here := person.global_position
 	for n in get_tree().get_nodes_in_group("persons"):
 		var o := n as Node3D
-		if o == person or o == null or not o.is_visible_in_tree():
+		if o == person or o == null:
 			continue
-		var d := Vector3(here.x - o.global_position.x, 0, here.z - o.global_position.z)
+		# HIZ A9: uzaklık önce (ucuz), görünürlük yalnız yakındakine sorulur; toplama sırası aynı
+		var og := o.global_position
+		var d := Vector3(here.x - og.x, 0, here.z - og.z)
 		var dl := d.length()
-		if dl < 1.0 and dl > 0.001 and absf(here.y - o.global_position.y) < 1.0:
+		if dl < 1.0 and dl > 0.001 and absf(here.y - og.y) < 1.0 and o.is_visible_in_tree():
 			push += d / dl * (1.0 - dl) * 1.6
 	# Oyuncu da bir engel: içinden geçilmez (biraz daha geniş pay: kamera onun gözünde)
 	var by_player := false
@@ -214,10 +216,12 @@ func _physics_process(delta: float) -> void:
 	var np := here + dir * step
 	for n in get_tree().get_nodes_in_group("persons"):
 		var o := n as Node3D
-		if o == person or o == null or not o.is_visible_in_tree() or Unclip.lying(o) or absf(o.global_position.y - np.y) > 0.9:
+		if o == person or o == null:
 			continue
-		var dn := Vector2(np.x - o.global_position.x, np.z - o.global_position.z).length()
-		if dn < 0.4 and dn < Vector2(here.x - o.global_position.x, here.z - o.global_position.z).length():
+		var og := o.global_position
+		var dn := Vector2(np.x - og.x, np.z - og.z).length()
+		if dn < 0.4 and dn < Vector2(here.x - og.x, here.z - og.z).length() and absf(og.y - np.y) <= 0.9 \
+				and o.is_visible_in_tree() and not Unclip.lying(o):
 			_wait = 0.25
 			return
 	person.global_position += dir * step

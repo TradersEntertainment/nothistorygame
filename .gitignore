@@ -23,3 +23,6 @@ docs/voice/.peaks_*
 docs/voice/casting/
 docs/voice/try/
 tests/out/
+
+# HIZ 44: yayında üretilen yerel kitaplık (tools/hiz/derle.py)
+/hiz/

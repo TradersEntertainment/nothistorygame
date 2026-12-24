@@ -1,0 +1,171 @@
+From 821090967f17cb8fca8a7aa00de4eafbd27ff17e Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Wed, 23 Dec 2026 19:31:42 +0000
+Subject: [PATCH 5/5] =?UTF-8?q?YARIM:=20HIZ=2044:=20siper,=20batarya=20ve?=
+ =?UTF-8?q?=20=C5=9Fahi=20topu=20da=20b=C3=B6l=C3=BCn=C3=BCyor;=20karartma?=
+ =?UTF-8?q?=20alt=C4=B1nda=20kuyruk=20pay=C4=B1=2015=20ms?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+parse_check geçti, ordu_esit 326 öğe özeti eşit. Bölüm sınamaları ve hiz.tscn kıyası bu dalda HENÜZ koşulmadı.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01RAjzxMxrhwgddYd5pNhAWo
+---
+ scripts/world/ist/dilim.gd            |  6 ++++++
+ scripts/world/ist/ordugah.gd          |  9 +++++----
+ scripts/world/ist/ordugah_cephe.gd    | 14 ++++++++++----
+ scripts/world/ist/ordugah_yapi.gd     |  6 +++++-
+ scripts/world/ist/ordugah_yonetici.gd |  4 +++-
+ 5 files changed, 29 insertions(+), 10 deletions(-)
+
+diff --git a/scripts/world/ist/dilim.gd b/scripts/world/ist/dilim.gd
+index 79757e2b5..544393c57 100644
+--- a/scripts/world/ist/dilim.gd
++++ b/scripts/world/ist/dilim.gd
+@@ -33,3 +33,9 @@ func doldu() -> bool:
+ ## Bölünmeyen bir işin payı (yalnız sayılı yolda: süre zaten işler)
+ func harca(adet: int) -> void:
+ 	_kalan -= adet
++
++
++## Ekran karartmanın ya da başlık kartının altında mı: orada kuyruklar büyük payla ilerler, kart kalkınca az iş kalır
++static func ortulu(n: Node) -> bool:
++	var hud := n.get_tree().get_first_node_in_group("hud")
++	return hud != null and (hud.get("_fade") as ColorRect).color.a >= 0.99
+diff --git a/scripts/world/ist/ordugah.gd b/scripts/world/ist/ordugah.gd
+index 6b4e604b2..092be05f2 100644
+--- a/scripts/world/ist/ordugah.gd
++++ b/scripts/world/ist/ordugah.gd
+@@ -526,17 +526,18 @@ static func uret_dilim(it: Dictionary, host: Node3D, lod: int, ak: RefCounted) -
+ 	match String(it["kind"]):
+ 		"otag": OT.build(host, S, lod)
+ 		"sahi_top":
+-			Y.build_sahi_top(host, S, lod, seed_)
++			await Y.build_sahi_top(host, S, lod, seed_, ak)
++			if ak != null and ak.iptal: return
+ 			if ak != null and ak.doldu():
+ 				await ak.sur
+ 				if ak.iptal: return
+-			CE.batarya(host, 1, true, lod, seed_)
++			await CE.batarya(host, 1, true, lod, seed_, ak)
+ 		"batarya":
+ 			Y.build_batarya(host, S, lod, seed_, args)
+ 			if ak != null and ak.doldu():
+ 				await ak.sur
+ 				if ak.iptal: return
+-			CE.batarya(host, int(args.get("n", 3)), false, lod, seed_)
++			await CE.batarya(host, int(args.get("n", 3)), false, lod, seed_, ak)
+ 		"mancinik": Y.build_mancinik(host, S, lod, seed_)
+ 		"kule":
+ 			if bool(args.get("hazirlik", false)):
+@@ -576,7 +577,7 @@ static func uret_dilim(it: Dictionary, host: Node3D, lod: int, ak: RefCounted) -
+ 			if ak != null and ak.doldu():
+ 				await ak.sur
+ 				if ak.iptal: return
+-			CE.siper(host, loc, lod, seed_)
++			await CE.siper(host, loc, lod, seed_, ak)
+ 		"kizak":
+ 			var loc2 := PackedVector2Array()
+ 			for p2: Vector2 in args["line"]:
+diff --git a/scripts/world/ist/ordugah_cephe.gd b/scripts/world/ist/ordugah_cephe.gd
+index 8569e0454..8f950513b 100644
+--- a/scripts/world/ist/ordugah_cephe.gd
++++ b/scripts/world/ist/ordugah_cephe.gd
+@@ -14,7 +14,7 @@ const KS = preload("res://scripts/world/ist/ordugah_kisi.gd")
+ const Y = preload("res://scripts/world/ist/ordugah_yapi.gd")
+ 
+ 
+-static func siper(host: Node3D, line: PackedVector2Array, lod: int, tohum := 8) -> void:
++static func siper(host: Node3D, line: PackedVector2Array, lod: int, tohum := 8, ak: RefCounted = null) -> void:
+ 	if line.size() < 2 or lod >= 2:
+ 		return
+ 	var r := K.rr(tohum + 77)
+@@ -96,7 +96,8 @@ static func siper(host: Node3D, line: PackedVector2Array, lod: int, tohum := 8)
+ 	if lod == 0:
+ 		e.done(host, "cephe_toprak")
+ 		m.done(host, "cephe_gulle")
+-	KS.kur(host, kisi, lod)
++	await KS.kur_dilim(host, kisi, lod, ak)
++	if ak != null and ak.iptal: return
+ 	K.ateslar(host, fires, lod, 2.75)
+ 
+ 
+@@ -130,7 +131,8 @@ static func _kalas(w: B, p: Vector3, yaw: float) -> void:
+ 
+ ## Bataryanın ekibi: her topun ardında tokmakçı + manivelacı, gülle taşıyan, barut fıçısının yanında nöbetçi; sedde arkasında
+ ## okçu. Şahi'de 14 öküz daha (toplam 20; §4.2: gerçekte 60, gerisi yolda/ağılda).
+-static func batarya(host: Node3D, n: int, buyuk: bool, lod: int, tohum := 7) -> void:
++## ak (HIZ 44): dilim.gd; verilirse iş karelere bölünür, null: hiç durmaz
++static func batarya(host: Node3D, n: int, buyuk: bool, lod: int, tohum := 7, ak: RefCounted = null) -> void:
+ 	if lod >= 2:
+ 		return
+ 	var r := K.rr(tohum + 33)
+@@ -162,6 +164,9 @@ static func batarya(host: Node3D, n: int, buyuk: bool, lod: int, tohum := 7) ->
+ 	if buyuk:
+ 		var w := B.new("wood")
+ 		for i in 14:
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return
+ 			var p := Vector3(-14.0 + (i % 7) * 2.3, 0, -D / 2.0 - 14.0 - (i / 7) * 3.2)
+ 			Y._okuz(w, p, 0.0, r)
+ 			hay.append(p)
+@@ -178,5 +183,6 @@ static func batarya(host: Node3D, n: int, buyuk: bool, lod: int, tohum := 7) ->
+ 		k[0] = p0
+ 	for i in hay.size():
+ 		hay[i] = Vector3(hay[i].x, K.gy(hay[i].x, hay[i].z), hay[i].z)
+-	KS.kur(host, kisi, lod)
++	await KS.kur_dilim(host, kisi, lod, ak)
++	if ak != null and ak.iptal: return
+ 	host.set_meta("hayvanlar", hay)
+diff --git a/scripts/world/ist/ordugah_yapi.gd b/scripts/world/ist/ordugah_yapi.gd
+index 51f209058..e91b92c08 100644
+--- a/scripts/world/ist/ordugah_yapi.gd
++++ b/scripts/world/ist/ordugah_yapi.gd
+@@ -445,7 +445,8 @@ static func _okuz(w: B, p: Vector3, yaw: float, r: RandomNumberGenerator) -> voi
+ 
+ # ------------------------------------------------------------------ Şahi topu bataryası
+ 
+-static func build_sahi_top(host: Node3D, k: float, lod: int, tohum := 11) -> void:
++## ak (HIZ 44): dilim.gd; verilirse iş karelere bölünür, null: hiç durmaz
++static func build_sahi_top(host: Node3D, k: float, lod: int, tohum := 11, ak: RefCounted = null) -> void:
+ 	build_batarya(host, k, lod, tohum, {"n": 1, "buyuk": true})
+ 	var w := B.new("wood")
+ 	var m := B.new("")
+@@ -461,6 +462,9 @@ static func build_sahi_top(host: Node3D, k: float, lod: int, tohum := 11) -> voi
+ 	_gulle_piramit(m, Vector3(-11.5, 0, -D / 2.0 - 3.5), 0.38, 4, K.TAS)
+ 	if lod <= 1:
+ 		for i in 6:
++			if ak != null and ak.doldu():
++				await ak.sur
++				if ak.iptal: return
+ 			_okuz(w, Vector3(-4.0 + i * 2.2, 0, -D / 2.0 - 10.0), 0.0, r)
+ 		w.box(Vector3(-4.0 + 5 * 1.1, 0.1, -D / 2.0 - 10.0), Vector3(12.0, 0.1, 0.1), K.AHSAP2)
+ 	w.done(host, "ahsap2")
+diff --git a/scripts/world/ist/ordugah_yonetici.gd b/scripts/world/ist/ordugah_yonetici.gd
+index a1908cf2c..cb66b1570 100644
+--- a/scripts/world/ist/ordugah_yonetici.gd
++++ b/scripts/world/ist/ordugah_yonetici.gd
+@@ -18,6 +18,7 @@ var lod1_m := 450.0           # 800 → 450 (ötesi hücre başına pişmiş uza
+ var butce_us := 4000
+ const DILIM := preload("res://scripts/world/ist/dilim.gd")
+ var adet := 60
++const ORTULU_US := 15000           # başlık kartı / karartma altında
+ var kurulan := 0
+ var kur_ms := {}                  # ORDUGÂH-4: tür_lod → en uzun tek kurulum (ms)
+ var bakan: Node3D                 # yoksa etkin kamera
+@@ -197,7 +198,8 @@ func _process(delta: float) -> void:
+ 	if _t > 0.4:
+ 		_t = 0.0
+ 		_planla()
+-	_akis(butce_us)
++	if not (_is.is_empty() and kuyruk.is_empty()):
++		_akis(ORTULU_US if DILIM.ortulu(self) else butce_us)
+ 
+ 
+ ## HIZ 44: süren öğe ({} yok): i, host (bitene dek gizli), zemin, filtre (IstOrdugahKit'in ortak işlevleri), us (işlenen
+-- 
+2.43.0
+
