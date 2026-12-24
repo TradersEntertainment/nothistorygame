@@ -510,7 +510,11 @@ func _build_commuters() -> void:
 				p.face_toward(s + Vector3(-2.0, 0, 3.0))
 				p.rig.activity = "sit"
 			"bag":
-				Props.box(p, Vector3(0.34, 0.42, 0.18), Vector3(0, 1.15, 0.2), Color("c8a040"))
+				# Koltuğunun altında dosya (sarı kutu göğsünün önünde havada duruyordu)
+				var ds := Node3D.new()
+				Props.box(ds, Vector3(0.32, 0.03, 0.24), Vector3.ZERO, Color("c8a040"))
+				EsyaModel.k38_el(ds, "dosya")
+				p.tuck(ds)
 			"paper":
 				var pp := Node3D.new()
 				Props.box(pp, Vector3(0.36, 0.26, 0.01), Vector3.ZERO, Color("f4f1ea"))

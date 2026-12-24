@@ -304,9 +304,7 @@ func _send_looter() -> void:
 	lp.set_meta("no_talk", true)
 	add_child(lp)
 	lp.global_position = _looter_home(best)
-	var torch := Props.cyl(lp, 0.04, 0.6, Vector3(0.3, 1.4, 0.2), Color("4a3020"), Vector3.ZERO, 5)
-	Flame.add(lp, Vector3(0.3, 1.68, 0.2), 0.2, 0.36, 0.7)
-	torch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	lp.equip("torch")
 	looters.append(lp)
 	var goal := city.door_pos(best) + Vector3(-signf(city.door_pos(best).x) * 0.6, 0, 0)
 	_looter_runs.append([lp, best, goal, city.street_path(lp.global_position, goal)])
@@ -462,8 +460,7 @@ func _church_door() -> void:
 		s.position = Vector3(-Petrion.HALF + 0.9, 0, Petrion.CHURCH_Z - 0.8 + k * 1.6)
 		s.rotation.y = -PI * 0.5
 		add_child(s)
-		Props.cyl(s, 0.03, 0.9, Vector3(0.3, 1.2, 0.3), Color("6a4a2c"), Vector3(-30, 0, 0), 5)
-		Props.box(s, Vector3(0.05, 0.2, 0.25), Vector3(0.3, 1.6, 0.55), Color("6a6a70"))
+		s.equip("axe")
 		Props.interactable(s, "sailor", Vector3(1.4, 2.0, 1.4), Vector3(0, 1.0, 0))
 		sailors.append(s)
 	await hud.fade_to(0.0, 0.4)
@@ -743,8 +740,9 @@ func _start_rope() -> void:
 	add_child(_holder)
 	_holder.global_position = Vector3(wx * 2.6, 0.0, city.lower_window.z)
 	_holder.face_toward(Vector3(city.lower_window.x, 0.0, city.lower_window.z))
-	_rope_top = Props.cyl(self, 0.03, 1.0, Vector3.ZERO, Color("8a6a40"), Vector3.ZERO, 5)
-	_rope_low = Props.cyl(self, 0.03, 1.0, Vector3.ZERO, Color("8a6a40"), Vector3.ZERO, 5)
+	_holder.set_activity("haul")
+	_rope_top = Props.cyl(self, 0.022, 1.0, Vector3.ZERO, Color("8a6a40"), Vector3.ZERO, 7)
+	_rope_low = Props.cyl(self, 0.022, 1.0, Vector3.ZERO, Color("8a6a40"), Vector3.ZERO, 7)
 
 
 ## İki nokta arasına silindiri yerleştirir (silindir yüksekliği 1: y ekseni boyunca uzatılır).
@@ -840,8 +838,10 @@ func _fire() -> void:
 				if lower_prog >= 1.0:
 					_lowered = true
 		if _holder != null and is_instance_valid(old_man):
-			_rope_between(_rope_top, city.lower_window + Vector3(0, 0.1, 0), old_man.global_position + Vector3(0, 1.5, 0))
-			_rope_between(_rope_low, old_man.global_position + Vector3(0, 1.5, 0), _holder.global_position + Vector3(0, 1.2, 0))
+			# İp gövdelerin içinden geçiyordu: adamın sırtında bağlı, tutanın iki elinin arasında biter
+			var ic := signf(city.lower_window.x)
+			_rope_between(_rope_top, city.lower_window + Vector3(0, 0.1, 0), old_man.global_position + Vector3(ic * 0.2, 1.42, 0))
+			_rope_between(_rope_low, old_man.global_position + Vector3(-ic * 0.2, 1.2, 0), _holder.global_position + Vector3(ic * 0.42, 1.12, 0))
 		# Bot
 		if GameState.autotest:
 			if not inside and not _man_follow:

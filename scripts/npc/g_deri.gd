@@ -2052,7 +2052,7 @@ func _kur() -> void:
 	_yuz = Yuz.new()
 	if not _yuz.kur(self) and not Yuz._olc:
 		_yuz = null
-	var el_yan := str(EL_ESYA.get(str(kisi.get_meta("spk", "")), ""))
+	var el_yan := str(kisi.get_meta("el_esya", EL_ESYA.get(str(kisi.get_meta("spk", "")), "")))
 	if el_yan != "":
 		_kok_esyasi_ele(el_yan)
 	if str(kisi.get_meta("spk", "")) in DIRSEK_ESYA:

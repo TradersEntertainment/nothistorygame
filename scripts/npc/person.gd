@@ -1890,6 +1890,40 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			Props.cyl(rd, 0.012, 1.0, Vector3(0, 0.32, 0), Color("7a5a36"), Vector3.ZERO, 8, 0.007)
 			EsyaModel.k38_el(rd, "hoca_degnegi")
 			Props.strip_outlines(rd)      # 0.99.140: kara kontur yakında değneği altın kenarlı kalın tahta gibi gösteriyordu
+		"staff", "flag":
+			# Asa / sancak gönderi: mızrak gibi elde dik tutulur (gönderler kişinin yanında, elinden kopuk duruyordu)
+			var st := Node3D.new()
+			st.name = "Asa"
+			st.set_meta("esya_tur", "spear")
+			_elbow_r.add_child(st)
+			st.position = Vector3(0, -0.28, 0.06)
+			st.rotation_degrees = Vector3(0, 0, -5)
+			var bayrakli := kind == "flag"
+			var sboy := 2.45 if bayrakli else 1.75
+			var govde := Props.cyl(st, 0.019, sboy, Vector3(0, sboy * 0.5 - 0.72, 0), Color("5a4028"), Vector3.ZERO, 9, 0.016)
+			govde.name = "Sap"
+			Props.ball(st, 0.036, Vector3(0, sboy - 0.71, 0), Color("c9a24a"), Vector3(1, 1.15, 1), 10)
+			Props.cyl(st, 0.022, 0.05, Vector3(0, sboy - 0.76, 0), Color("c9a24a"), Vector3.ZERO, 10)
+			if bayrakli:
+				load("res://scripts/world/ist/kumas.gd").bayrak(st, Vector3(0, sboy - 0.79, 0), Vector3.BACK, 0.8, 0.56, shield_color, [], 8, "Sancak")
+			Props.strip_outlines(st)
+		"torch":
+			var tc := Node3D.new()
+			tc.name = "Torch"
+			tc.set_meta("esya_tur", "torch")
+			_elbow_r.add_child(tc)
+			tc.position = Vector3(0, -0.28, 0.06)
+			Props.cyl(tc, 0.026, 0.95, Vector3(0, 0.33, 0), Color("5a3e26"), Vector3.ZERO, 5)
+			Props.cyl(tc, 0.05, 0.16, Vector3(0, 0.78, 0), Color("2a221c"), Vector3.ZERO, 6)
+			Flame.add(tc, Vector3(0, 0.86, 0), 0.2, 0.38, 0.9)
+		"axe":
+			var ax := Node3D.new()
+			ax.name = "Axe"
+			ax.set_meta("esya_tur", "axe")
+			_elbow_r.add_child(ax)
+			ax.position = Vector3(0, -0.28, 0.04)
+			Props.cyl(ax, 0.025, 0.9, Vector3(0, 0.3, 0), Color("6a4a2c"), Vector3.ZERO, 5)
+			Props.box(ax, Vector3(0.03, 0.2, 0.22), Vector3(0, 0.68, 0.1), Color("9aa0a8"))
 		"spear":
 			var sp := Node3D.new()
 			sp.name = "Spear"

@@ -185,6 +185,7 @@ func _ready() -> void:
 		if sc:
 			var t0 := Time.get_ticks_usec()
 			var c := Props.cull_small(sc, int(GameState.settings.get("quality", 2)))
+			Nature.kisi_bosalt(sc)
 			if OS.get_environment("RINFO") != "":
 				print("CULLSMALL scene=%s changed=%d %.1fms" % [sc.name, c, (Time.get_ticks_usec() - t0) / 1000.0]))
 	GameState.bag_changed.connect(_on_bag_changed)
@@ -195,6 +196,10 @@ func _ready() -> void:
 		at.timeout.connect(_crowd_audit)
 		at.timeout.connect(_ground_audit.bind(40))
 		add_child(at)
+		if OS.get_environment("GIRISIM") != "0":
+			var gi: Node = load("res://scripts/ui/girisim.gd").new()      # kişi–eşya, kişi–kişi iç içe geçme (çizilen ağa bakar)
+			gi.hud = self
+			add_child(gi)
 		_denetim17()
 	# Yeni sahne kuruldu: önceki sahneden kalan duraklatma ya da geçiş durumu taşınmasın
 	if not LoadingScreen.kapsam_acik():       # G19: bölüm ortası kurulum sürerken bayrak inmez

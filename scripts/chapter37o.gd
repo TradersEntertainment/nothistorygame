@@ -199,8 +199,9 @@ func _yeni_yerlesim() -> void:
 	MARCH_FROM = MARCH_FROM_E + O
 	MARCH_TO = MARCH_TO_E + O
 	PLANK_PILE = Vector3(PLANK_X + 1.0, 0.0, PLANK_PILE_E.z) + O
-	DRAG_FROM = DRAG_FROM_E + O + kx
-	DRAG_TO = DRAG_TO_E + O + kx
+	# 4,5 m doğuda: yaralı, kalas yığınının ve kayanın içinden sürükleniyordu
+	DRAG_FROM = DRAG_FROM_E + O + kx + Vector3(4.5, 0, 0)
+	DRAG_TO = DRAG_TO_E + O + kx + Vector3(4.5, 0, 0)
 	EDGE_Z = sur.hendek_z1() + (EDGE_Z_E - 36.0)
 	FAR_Z = sur.hendek_z0() + (FAR_Z_E - 20.0)
 	PLANK_Y = sur.ova_y()
@@ -263,7 +264,8 @@ func _build_field() -> void:
 		# ASCI 44: 16,5 m'lik üç düz kutuydu; ikişer boy kalas, uçları kademeli
 		for s: float in [-1.0, 1.0]:
 			var tahta := Node3D.new()
-			tahta.position = PLANK_PILE + Vector3(k * 0.5 + s * 0.03, 0.06 + k * 0.13, s * (4.2 + 0.18 * (k % 2)))
+			# ikisi yan yana yerde, biri üstlerinde (basamak gibi havada duruyorlardı)
+			tahta.position = PLANK_PILE + Vector3([0.0, 0.47, 0.25][k] + s * 0.03, [0.06, 0.06, 0.165][k], s * (4.2 + 0.18 * (k % 2)))
 			tahta.rotation_degrees.y = s * (1.0 - k) * 0.8
 			add_child(tahta)
 			Props.box(tahta, Vector3(0.4, 0.1, 8.0), Vector3.ZERO, Color("6a4a2c"))

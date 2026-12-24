@@ -49,7 +49,7 @@ func _ready() -> void:
 		world = World1453.build(self, "galata", [Rect2(-46.0, -72.0, 92.0, 73.2)], false)
 	_build_people()
 	Dressing.auto(self, {"style": "galata", "seed": 1267, "rect": Rect2(-43, -69, 86, 69), "y_max": 3.0, "walkers": 9, "edge_gap": 2.4, "edge_chance": 0.9, "open_clear": 3.0, "open_gap": 7.0, "open_chance": 0.8,
-		"reserved": [Rect2(14.0, -2.0, 7.0, 4.0), Rect2(ALLEY_X0, -30.0, ALLEY_X1 - ALLEY_X0, 6.0), Rect2(TOWER.x - 7.0, TOWER.z - 7.0, 20.0, 18.0)],
+		"yaya_yok": [Rect2(-43.0, -69.0, 86.0, 6.5)], "reserved": [Rect2(14.0, -3.0, 10.0, 5.0), Rect2(ALLEY_X0, -30.0, ALLEY_X1 - ALLEY_X0, 6.0), Rect2(TOWER.x - 7.0, TOWER.z - 7.0, 20.0, 18.0)],
 		"people": GAL_PEOPLE})
 
 
@@ -566,7 +566,7 @@ func _build_stalls() -> void:
 		Props.make_solid(b)      # yatık şarap fıçıları: içlerinden yürünmesin
 	# Fıçı yığınları (Kimi modeli): şarapçının yanı ve iskele
 	for bp in [WINE + Vector3(2.4, 0, 0.2), WINE + Vector3(3.2, 0, 0.6), WINE + Vector3(2.8, 0.9, 0.4),
-			GANGWAY + Vector3(-3.0, 0, -2.2), GANGWAY + Vector3(-3.9, 0, -2.0), GANGWAY + Vector3(-3.4, 0, -2.9)]:
+			GANGWAY + Vector3(5.2, 0, -1.0), GANGWAY + Vector3(6.1, 0, -0.8), GANGWAY + Vector3(5.6, 0, -1.7)]:
 		Props.solid_model(Props.model(self, "barrel", bp, randf() * 360.0))
 	# Venedikli çocuk (yan karakter, kedisini arıyor)
 	var kid := Person.new({"coat": Color("c8603a"), "pants": Color("3a3a5a"), "hair": Color("5a3a1e"), "skin": Color("f0c8a0"), "child": true})

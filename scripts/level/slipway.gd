@@ -8,6 +8,7 @@ extends Node3D
 ## Yokuş "track" düğümünün içinde kuruludur: track'in yerel -Z yönü yokuş aşağıdır.
 ## s: yokuş boyunca metre (0 = tepe), x: şerit ekseni.
 
+const MUTFAK := preload("res://scripts/level/mutfak.gd")
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 const SLOPE_DEG := 7.0
 const LENGTH := 130.0
@@ -824,8 +825,8 @@ func _build_sides() -> void:
 					Props.cyl(prop, 0.37, 0.06, Vector3(0, 0.2, 0), Color("4a4d52"), Vector3.ZERO, 8)
 					Props.cyl(prop, 0.37, 0.06, Vector3(0, 0.6, 0), Color("4a4d52"), Vector3.ZERO, 8)
 				1:
-					Props.box(prop, Vector3(0.8, 0.6, 0.6), Vector3(0, 0.3, 0), Color("a57a4e"))
-					Props.box(prop, Vector3(0.6, 0.45, 0.5), Vector3(0.1, 0.82, 0), Color("b88c5c"), Vector3(0, 15, 0))
+					MUTFAK.esya(prop, "seri/sandik", Vector3.ZERO, Vector3(0.84, 0.6, 0.64), 0.0, {"doygunluk": 0.3, "ton": Color(0.8, 0.7, 0.58)})
+					MUTFAK.esya(prop, "seri/sandik", Vector3(0.1, 0.6, 0), Vector3(0.6, 0.45, 0.5), 15.0, {"doygunluk": 0.3, "ton": Color(0.86, 0.76, 0.62)})
 				2:
 					Props.cyl(prop, 0.22, 0.35, Vector3(0, 0.18, 0), Color("2b2622"), Vector3.ZERO, 8)
 					Props.cyl(prop, 0.2, 0.02, Vector3(0, 0.36, 0), Color("141210"), Vector3.ZERO, 8)
@@ -2485,6 +2486,8 @@ func _reserved(s: float, side: int, dist: float, pad: float) -> bool:
 		rects.append(Rect2(os - 1.2, 0.0, 2.4, 4.4))           # halat ekibi
 	for s3: float in [19.0, 58.0, 97.0]:
 		rects.append(Rect2(s3 - 0.6, 1.5, 1.2, 1.1))           # yağcının geri sıçradığı yer
+	for s3: float in [32.0, 71.0, 110.0]:
+		rects.append(Rect2(s3 - 1.1, 0.3, 2.2, 1.9))           # takoz çakan ve kütüğü (sandığın içinde duruyordu)
 	for b: Array in [[47.0, 1], [80.0, -1], [114.0, 1]]:
 		if int(b[1]) == side:
 			rects.append(Rect2(float(b[0]) - 1.2, 0.4, 2.4, 2.4))   # yoldan sıçrayan askerin indiği yer

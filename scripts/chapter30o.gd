@@ -744,13 +744,7 @@ func _tower_fence() -> void:
 ## İmparatorun meşalesi (sağ elde) ve kılıcı (sol kalçada): Tolga'nın "elinde meşale, belinde kılıç" dediği şey. Kök düğüme
 ## bağlı; İmparator sur yolunda hareketsiz poz verir, kol hareketi gerekmez. (Person.equip'te meşale türü yok.)
 func _emperor_gear() -> void:
-	var tc := Node3D.new()
-	tc.name = "EmperorTorch"
-	emperor.add_child(tc)
-	tc.position = Vector3(0.36, 1.05, 0.12)
-	Props.cyl(tc, 0.026, 0.9, Vector3(0, -0.2, 0), Color("5a3e26"), Vector3.ZERO, 5)
-	Props.cyl(tc, 0.05, 0.16, Vector3(0, 0.27, 0), Color("2a221c"), Vector3.ZERO, 6)
-	Flame.add(tc, Vector3(0, 0.38, 0), 0.2, 0.38, 0.9)
+	emperor.equip("torch")
 	Props.box(emperor, Vector3(0.035, 0.7, 0.05), Vector3(-0.3, 0.55, 0.06), Color("9aa0a8"))
 	Props.box(emperor, Vector3(0.12, 0.03, 0.05), Vector3(-0.3, 0.9, 0.06), Color("6a4a2c"))
 

@@ -1322,6 +1322,11 @@ static func interactable(parent: Node3D, id: String, size: Vector3, pos: Vector3
 ## Kimi'nin .glb dekor modeli (assets/models/NAME.glb): malzemeleri oyunun toon + kontur üslubuna çevrilir.
 ## Dosya yoksa null döner; çağıran yine de çalışır.
 static func model(parent: Node3D, name: String, pos: Vector3, rot_y := 0.0, scale := 1.0) -> Node3D:
+	if name == "barrel" and GModel.acik():
+		# Eski fıçı on köşeli, pembe kapaklı bir silindirdi: çemberli ağaç fıçı modeli (aynı ölçü)
+		var f: Node3D = load("res://scripts/level/mutfak.gd").esya(parent, "esya_fici", pos, Vector3(0.82, 0.95, 0.82) * scale, rot_y)
+		if f != null:
+			return f
 	var path := "res://assets/models/%s.glb" % name
 	if not GModel.dosya_var(path):
 		return null

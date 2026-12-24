@@ -32,7 +32,7 @@ const STAGE_YENI := Vector3(-3.0, 0.0, 8.6)
 const GIUST_YENI := Vector3(-4.6, 0.0, 11.0)
 ## Savunucu sırası (6 kişi): işçilerin (barikatın dibi, x ±2,4 z 11,3) önünde ve aralarında, taşıyıcıların varış yerini
 ## (gedik önü, x 0, z 10,4) açık bırakarak; işçilere ≥ 1,1 m (ilk denemede x −2,3: VISAUDIT overlap … WallFight{hammer})
-const SAVUNUCU_YENI := [Vector3(-4.3, 0, 10.8), Vector3(-3.2, 0, 10.4), Vector3(-1.3, 0, 10.8), Vector3(1.3, 0, 10.8),
+const SAVUNUCU_YENI := [Vector3(-5.75, 0, 10.3), Vector3(-3.2, 0, 10.4), Vector3(-1.3, 0, 10.8), Vector3(1.3, 0, 10.8),
 	Vector3(3.3, 0, 10.5), Vector3(2.4, 0, 10.1)]
 ## Bölüm sabiti: true → eski set (geri dönüş; komut satırında --eskisur ile de)
 const ESKI_SUR := false

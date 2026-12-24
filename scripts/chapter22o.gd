@@ -232,9 +232,17 @@ func _build() -> void:
 	for i in 8:
 		var x: float = [-28.0, -25.5, -23.0, -20.5, 17.5, 20.0, 22.5, 25.0][i]
 		var z := 39.4 + (i % 2) * 0.3 + O.z
-		var pv := Props.solid(self, Vector3(1.1, 1.5, 0.12), Vector3(x, 0.75 + O.y, z - 0.9), Color("8a6a40"), Vector3(-8, 0, 0))
-		Props.set_pattern(pv, Color("8a6a40"), "wood")
-		Props.cyl(self, 0.03, 1.1, Vector3(x, 0.5 + O.y, z - 0.4), Color("5a3e26"), Vector3(40, 0, 0), 4)
+		# Pavez: dikey kalaslar, iki kuşak, arkada tek payanda (düz levhaydı; payandası okçunun bacağından geçiyordu)
+		var pv := Props.solid(self, Vector3(1.1, 1.5, 0.12), Vector3(x, 0.75 + O.y, z - 1.15), Color("8a6a40"), Vector3(-8, 0, 0))
+		pv.get_child(0).visible = false
+		var egik := Basis(Vector3.RIGHT, deg_to_rad(-8.0))
+		var kl: Array = []
+		for k in 6:
+			kl.append([Mutfak.kalas_xf(Vector3(0.18, 1.5 + 0.05 * ((k * 3) % 4), 0.05), pv.position + egik * Vector3(-0.46 + k * 0.184, 0.0, 0.0), egik), Color("8a6a40").darkened(0.06 * ((k * 5 + i) % 4))])
+		for ky: float in [-0.42, 0.4]:
+			kl.append([Mutfak.kalas_xf(Vector3(1.06, 0.12, 0.05), pv.position + egik * Vector3(0, ky, 0.05), egik), Color("6a4c2c")])
+		Mutfak.kalaslar(self, kl)
+		Mutfak.direkler(self, [[Vector3(x - 0.3, O.y - 0.04, z - 0.5), pv.position + egik * Vector3(-0.3, 0.45, 0.06), 0.03]], Color("5a3e26"), 30 + i)
 		# Canlı okçu: yayı gerer, nişan alır, oku sura bırakır (eskiden donuk dikiliyordu)
 		var ar := Person.new({"coat": [Color("b3262d"), Color("6a4a3a"), Color("3a6b3a"), Color("8a6a4a")][i % 4], "pants": Color("e8e0d0"),
 			"hat": "bork" if i % 2 == 0 else "turban", "mustache": true, "beard": i % 3 == 1, "skin": Color("d9a07a"), "n": 40 + i})

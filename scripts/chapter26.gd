@@ -1385,7 +1385,10 @@ func _bureau_alarm() -> void:
 	b.add_child(nihat)
 	nihat.position = Vector3(0.3, 0, -6.0)
 	nihat.set_meta("no_chat", true)
-	var file := Props.box(nihat, Vector3(0.32, 0.03, 0.24), Vector3(0.28, 1.1, 0.3), Color("d8b878"), Vector3(-60, 0, 0))
+	var file := Node3D.new()
+	Props.box(file, Vector3(0.32, 0.03, 0.24), Vector3.ZERO, Color("d8b878"))
+	EsyaModel.k38_el(file, "dosya")
+	nihat.tuck(file)      # koltuğunun altında (yanında havada gidiyordu)
 	_alarm_on = true
 	_alarm_loop(b, lights, plates)
 	await hud.fade_to(0.0, 0.25, Color.WHITE)

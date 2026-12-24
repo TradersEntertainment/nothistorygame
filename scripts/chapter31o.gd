@@ -15,6 +15,9 @@ extends Node3D
 ##   (39O.1: sayaca +40 sn); geç kalınan sokağın adamı gelir ama ip vermez (39O.2: yalnız anar).
 ##   --autotest[=late|petrion_ok|petrion_bad]   (varsayılan: 31O.1; petrion_ok: 39O.1, petrion_bad: 39O.2)
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
+const KOMUR := Color("3a2f29")
 const CEPHE := preload("res://scripts/level/cephe.gd")
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 const HOUSE_TIME := 180.0
@@ -471,8 +474,10 @@ func _build_burnt_house() -> void:
 		return Transform3D(cb * Basis.from_scale(Vector3(d * 0.25, 1.8, 1)), Vector3(HX0 - 0.03, top - 0.9, HZ0 + (k + 0.5) * d * 0.25))), 0.9)
 	CEPHE.is_lekeleri(_stage, "is_dil", [Transform3D(cb * Basis.from_scale(Vector3(2.4, 2.6, 1)), Vector3(HX0 - 0.035, 3.7, zc)),
 		Transform3D(cb * Basis.from_scale(Vector3(1.9, 1.5, 1)), Vector3(HX0 - 0.04, ROOM_Y + 2.4, WINDOW.z))], 0.9)
+	var ck: Array = []
 	for k in 4:
-		Props.box(_stage, Vector3(w, 0.22, 0.22), Vector3(HX0 + w * 0.5, top - 0.3, HZ0 + 1.5 + k * 2.0), Color("181412"), Vector3(randf_range(-10, 10), 0, randf_range(-14, 14)))
+		ck.append([Vector3(w, 0.2, 0.22), Vector3(HX0 + w * 0.5, top - 0.3, HZ0 + 1.5 + k * 2.0), KOMUR.darkened(0.1), Vector3(randf_range(-10, 10), 0, randf_range(-14, 14))])
+	Mutfak.kalaslar(_stage, ck)
 	_embers.append(Vfx.smolder(_stage, Vector3(HX0 + w * 0.6, ROOM_Y + 0.4, zc - 1.0), 1.4))
 	_embers.append(Vfx.smolder(_stage, Vector3(HX1 - 1.2, ROOM_Y + 0.2, HZ0 + 1.6), 0.9))
 	Scenery.smoke_column(_stage, Vector3(HX0 + w * 0.5, top, zc), false)
@@ -485,8 +490,9 @@ func _build_burnt_house() -> void:
 	_beam.position = BEAM_A
 	var len := BEAM_A.distance_to(BEAM_B)
 	_beam.look_at_from_position(BEAM_A, BEAM_B, Vector3.UP)
-	Props.box(_beam, Vector3(0.26, 0.24, len), Vector3(0, -0.12, -len * 0.5), Color("221a16"))
-	Props.box(_beam, Vector3(0.2, 0.2, len * 0.6), Vector3(0.45, -0.3, -len * 0.3), Color("1a1412"), Vector3(0, 0, 18))
+	# Kömürleşmiş gerçek kalaslar (düz siyah kutulardı)
+	Mutfak.kalaslar(_beam, [[Vector3(0.26, 0.24, len), Vector3(0, -0.12, -len * 0.5), KOMUR],
+		[Vector3(0.2, 0.2, len * 0.6), Vector3(0.45, -0.3, -len * 0.3), KOMUR.darkened(0.2), Vector3(0, 0, 18)]])
 	# İçeride: devrik kirişin altında azap, köşede çocuk
 	azap = Person.new({"coat": Color("8a3a2e"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "skin": Color("c89070")})
 	azap.set_meta("spk", "SPK_AZAP")
@@ -504,7 +510,18 @@ func _build_burnt_house() -> void:
 	_fallen_beam = Node3D.new()
 	_stage.add_child(_fallen_beam)
 	_fallen_beam.position = Vector3(7.4, ROOM_Y + 0.2, -76.0)
-	Props.box(_fallen_beam, Vector3(0.3, 0.3, 4.6), Vector3(0, 0, -1.2), Color("221a16"), Vector3(0, 30, 0))
+	# Kiriş azabın baldırlarının üstünden geçer, bir ucu yıkıntıya dayalı (bacağın içinden geçen düz siyah kutuydu)
+	Mutfak.kalaslar(_fallen_beam, [[Vector3(0.24, 0.26, 4.6), Vector3(0, 0.12, -1.2), KOMUR, Vector3(4, 30, 0)]])
+	var yk: Array = []
+	for k in 9:
+		var ka := yr.randf() * TAU
+		yk.append([Vector3(0.1 + yr.randf() * 0.08, 0.07, 0.7 + yr.randf() * 1.1), Vector3(HX1 - 1.0 - yr.randf() * 1.3, ROOM_Y + 0.06 + yr.randf() * 0.2, HZ1 - 1.0 - yr.randf() * 1.6),
+			KOMUR.lightened(yr.randf() * 0.12), Vector3(yr.randf_range(-14, 14), rad_to_deg(ka), yr.randf_range(-20, 20))])
+	Mutfak.kalaslar(_stage, yk)
+	var mz: Array = []
+	for k in 46:
+		mz.append([Vector3(yr.randf_range(HX0 + 0.5, HX1 - 0.5), ROOM_Y + 0.02, yr.randf_range(HZ0 + 0.5, HZ1 - 0.5)), 0.05 + yr.randf() * 0.09, k % 3 == 0])
+	Moloz.serp(_stage, mz, yr)
 	Props.interactable(azap, "azap", Vector3(1.6, 1.4, 1.6), Vector3(0, 0, 0))
 	Props.interactable(child, "child", Vector3(1.2, 1.2, 1.2), Vector3(0, 0.6, 0))
 
@@ -512,14 +529,20 @@ func _build_burnt_house() -> void:
 ## Caddede: Kadri kazanının başında (kepçeyle karıştırır, kuyruk), tellal caddenin öbür ucundan yürür, halk
 func _build_street_people() -> void:
 	var pot := Vector3(-2.6, 0.0, -44.0)
-	Props.cyl(_stage, 0.62, 0.8, pot + Vector3(0, 0.6, 0), Color("3a3634"), Vector3.ZERO, 14, 0.7)
-	Props.cyl(_stage, 0.56, 0.04, pot + Vector3(0, 1.0, 0), Color("c89a50"), Vector3.ZERO, 14)
-	Vfx.fire(_stage, pot + Vector3(0, 0.1, 0), 0.5)
+	# Kadri kazanın içinde duruyor, alevler çorbanın üstünde yanıyordu: aşçı sahnesinin kazanı (ateş altında)
+	Mutfak.kazan(_stage, pot, 1.04, 20.0, {"icerik": Color("c89a50")})
+	Mutfak.kati(_stage, Vector3(0.9, 1.0, 0.9), pot + Vector3(0, 0.5, 0))
+	var od_isik := OmniLight3D.new()
+	od_isik.light_color = Color("ff9a4a")
+	od_isik.light_energy = 1.2
+	od_isik.omni_range = 4.0
+	od_isik.position = pot + Vector3(0, 0.35, 0.7)
+	_stage.add_child(od_isik)
 	Scenery.smoke_column(_stage, pot + Vector3(0, 1.2, 0), false)
 	kadri = Person.new({"coat": Color("e8e0d0"), "pants": Color("6a4a3a"), "hat": "cook", "mustache": true, "beard": true, "skin": Color("c89070")})
 	kadri.set_meta("spk", "SPK_KADRI")
 	_stage.add_child(kadri)
-	kadri.position = pot + Vector3(-0.9, 0, 0.2)
+	kadri.position = pot + Vector3(-0.98, 0, 0.1)
 	kadri.rotation.y = PI * 0.5
 	kadri.set_activity("stir")
 	for i in 5:
@@ -1001,7 +1024,7 @@ func _build_eyup() -> void:
 	_stage.add_child(aksem)
 	aksem.position = Vector3(-1.0, 0.29, -12.0)
 	aksem.look_target = player
-	Props.cyl(aksem, 0.025, 1.4, Vector3(0.35, 0.7, 0.2), Color("6a4a2c"), Vector3(0, 0, -6), 5)
+	aksem.equip("staff")
 	dervish = Person.new({"coat": Color("6a5a48"), "pants": Color("4a4038"), "robe": Color("6a5a48"), "hat": "turban", "beard": true, "skin": Color("c89070")})
 	dervish.set_meta("spk", "SPK_DERVISH")
 	_stage.add_child(dervish)

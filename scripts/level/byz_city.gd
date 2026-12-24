@@ -2158,9 +2158,7 @@ func _build_walls_yeni() -> void:
 		guard.position = Vector3(fx - 3.0, 0, g.z + sz * 3.3)
 		guard.rotation.y = -PI / 2.0
 		_k.add_child(guard)
-		Props.cyl(guard, 0.025, 2.3, Vector3(0.35, 1.15, 0.1), Color("5a4028"), Vector3.ZERO, 5)
-		Props.cyl(guard, 0.05, 0.25, Vector3(0.35, 2.35, 0.1), Color("b8bcc4"), Vector3.ZERO, 5, 0.0)
-		Props.cyl(guard, 0.3, 0.05, Vector3(-0.3, 1.0, 0.15), Color("9a1a22"), Vector3(0, 0, 90), 12)
+		guard.equip("spear_shield", Color("9a1a22"))      # mızrak ve kalkan ellerinde (yanlarında havada duruyordu)
 	Props.interactable(_k, "exit", Vector3(1.4, 3.4, hw * 2.0), Vector3(fx - 0.9, 1.7, g.z))
 
 
@@ -2241,9 +2239,7 @@ func _build_gate() -> void:
 		guard.position = Vector3(fx - 2.2, 0, g.z + sz * (hw + 1.0))
 		guard.rotation.y = -PI / 2.0
 		_k.add_child(guard)
-		Props.cyl(guard, 0.025, 2.3, Vector3(0.35, 1.15, 0.1), Color("5a4028"), Vector3.ZERO, 5)
-		Props.cyl(guard, 0.05, 0.25, Vector3(0.35, 2.35, 0.1), Color("b8bcc4"), Vector3.ZERO, 5, 0.0)
-		Props.cyl(guard, 0.3, 0.05, Vector3(-0.3, 1.0, 0.15), Color("9a1a22"), Vector3(0, 0, 90), 12)
+		guard.equip("spear_shield", Color("9a1a22"))      # mızrak ve kalkan ellerinde (yanlarında havada duruyordu)
 	Props.interactable(_k, "exit", Vector3(1.4, 3.4, hw * 2.0), Vector3(fx - 0.9, 1.7, g.z))
 
 

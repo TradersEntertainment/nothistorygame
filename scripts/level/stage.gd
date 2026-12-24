@@ -21,6 +21,8 @@ static func approach(who: Node3D, target: Vector3, stop := 1.3, speed := 1.6, si
 		face(who, target)
 		return
 	var to := from + flat.normalized() * maxf(0.0, d - stop) + side
+	if side == Vector3.ZERO:
+		to = _bos_yer(who, target, to)
 	to.y = float(ground.call(to.x, to.z)) if ground.is_valid() else from.y
 	face(who, to)
 	if fast():
@@ -67,6 +69,33 @@ static func _engel(k: Node) -> bool:
 		return true
 	var o := instance_from_id(i)
 	return o is Node3D and (o as Node3D).is_visible_in_tree()
+
+
+## Durulacak yer bir eşyanın içindeyse (35o: dülger kağnının kasasında duruyordu) hedefin çevresinde, aynı uzaklıkta en
+## yakın boş yere kayar; boş yer yoksa eski yer
+static func _bos_yer(who: Node3D, target: Vector3, to: Vector3) -> Vector3:
+	var sk := PhysicsShapeQueryParameters3D.new()
+	var kap := CapsuleShape3D.new()
+	kap.radius = 0.28
+	kap.height = 1.1
+	sk.shape = kap
+	sk.collision_mask = 1
+	sk.collide_with_areas = false
+	var uzay := who.get_world_3d().direct_space_state
+	var v := Vector3(to.x - target.x, 0, to.z - target.z)
+	for k in 13:
+		var a := deg_to_rad(15.0 * ((k + 1) / 2) * (1 if k % 2 else -1))
+		var q := Vector3(target.x, to.y, target.z) + v.rotated(Vector3.UP, a)
+		sk.transform = Transform3D(Basis(), q + Vector3(0, 0.4 + kap.height * 0.5, 0))
+		var bos := true
+		for h: Dictionary in uzay.intersect_shape(sk, 6):
+			var c := h["collider"] as Node
+			if c is StaticBody3D and not str(c.name).begins_with("Interact") and _engel(c) and not who.is_ancestor_of(c):
+				bos = false
+				break
+		if bos:
+			return q
+	return to
 
 
 static func _dolas(who: Node3D, from: Vector3, to: Vector3, ground: Callable) -> Array[Vector3]:

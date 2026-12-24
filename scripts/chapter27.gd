@@ -14,6 +14,7 @@ extends Node3D
 ## almadıysa (toll_gift "refuse") ahitnameye güvenip kalır (kalanlara sayılır), aldıysa Sakız'a gider.
 ##   --autotest[=leave|isidore|brig|brig_flee|toll|toll_take]   (varsayılan: 27.1)
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const SPEAKERS := {"wine": "SPK_WINE", "notary": "SPK_NOTARY", "fishmonger": "SPK_FISHMONGER", "captain": "SPK_CAPTAIN",
 	"double": "SPK_DOUBLE"}
 const UNDECIDED := ["wine", "notary", "fishmonger"]
@@ -131,11 +132,13 @@ func _dress_galata() -> void:
 			p.set_meta("spk", "SPK_ISIDORE")
 			p.look_target = player
 			Props.interactable(extra, "isidore", Vector3(1.2, 2.0, 1.2), p.position + Vector3(0, 1.0, 0))
-		var sack := Props.ball(extra, 0.28, p.position + Vector3(0.1, 0.25, 0.45), Color("b8a27a"), Vector3(1.0, 0.8, 1.1), 7)
-		sack.rotation.y = i * 0.7
-		Props.make_solid(sack)      # yolcuların yükü: içinden yürünmesin
+		# yolcuların yükü ayaklarının dibinde (bacaklarına girmesin): bohça ya da yol sandığı
+		var yuk: Vector3 = p.position + Vector3(0.1 - (i % 2) * 0.25, 0, 0.66)
 		if i % 3 == 0:
-			Props.make_solid(Props.box(extra, Vector3(0.7, 0.45, 0.45), p.position + Vector3(-0.3, 0.23, 0.55), Color("6a4a2c")))
+			Mutfak.sandik(extra, yuk, Vector3(0.68, 0.42, 0.44), 6.0 - i * 5.0)
+			Mutfak.cuval(extra, yuk + Vector3(0.0, 0.42, 0.0), Vector3(0.36, 0.34, 0.36), i * 50.0)
+		else:
+			Mutfak.cuval(extra, yuk, Vector3(0.48, 0.5, 0.48), i * 40.0, [Color(0.95, 0.88, 0.74), Color(0.78, 0.7, 0.66), Color(0.7, 0.74, 0.7)][i % 3])
 	# Brigantinin kaptanı (Bölüm 19 oynandıysa): iskelenin dibinde, sandıkların sokak tarafında sırasını bekler
 	if GameState.flags.has("brig_vote"):
 		# 19'daki sarık kılıktı; Galata'da Venedikli kaptan başlığıyla (Morosini'nin tüylü şapkasından ayrı)
@@ -159,10 +162,15 @@ func _dress_galata() -> void:
 		genoese.look_target = player
 		Props.interactable(extra, "genoese", Vector3(1.2, 2.0, 1.2), genoese.position + Vector3(0, 1.0, 0))
 	# İskelenin dibinde yüklenmeyi bekleyen sandıklar ve dürülmüş halılar
+	# (kuyruk eskiden sandıkların ve fıçıların içinden geçiyordu: yük iskelenin öbür yanında, kuyruğun yolu açık)
 	for k in 5:
-		Props.make_solid(Props.box(extra, Vector3(0.8, 0.55, 0.55), Galata.GANGWAY + Vector3(-2.2 + (k % 3) * 0.9, 0.28 + (k / 3) * 0.55, -1.8), Color("5a3a22")))
+		Mutfak.sandik(extra, Galata.GANGWAY + Vector3(2.0 + (k % 3) * 0.92 + (k / 3) * 0.42, (k / 3) * 0.55, -0.7), Vector3(0.86, 0.55, 0.6), [3.0, -5.0, 2.0, -4.0, 6.0][k])
+	var hali := preload("res://scripts/level/hasir_model.gd")
 	for k in 3:
-		Props.make_solid(Props.cyl(extra, 0.16, 1.6, Galata.GANGWAY + Vector3(-5.2, 0.16 + k * 0.3, -2.6), [Color("8a2a2a"), Color("2a4a6a"), Color("8a6a2a")][k], Vector3(0, 0, 90), 8))
+		var hr: Node3D = hali.rulo(1.6, 0.16, 61 + k)
+		extra.add_child(hr)
+		hr.position = Galata.GANGWAY + Vector3(3.0, [0.16, 0.16, 0.43][k], -1.75 - [0.0, 0.34, 0.17][k])
+	Mutfak.kati(extra, Vector3(1.6, 0.6, 0.7), Galata.GANGWAY + Vector3(3.0, 0.3, -1.92))
 
 
 ## Kule meydanı: masa, üstünde açılmış ahitname (Rumca metin, üstte tuğra, altta kırmızı mühür), paşa, podesta,
@@ -173,9 +181,24 @@ func _build_ceremony() -> void:
 	var floor := Props.solid(extra, Vector3(24.0, 0.4, 22.0), CER + Vector3(0, -0.2, 4.0), Color(0, 0, 0, 0))
 	floor.get_child(0).visible = false
 	floor.set_meta("ground", true)
+	# Tören masası: çatma ayaklı kalın masa, üstünde yanlardan sarkan kırmızı örtü (içi dolu tahta bloktu)
 	var table := Props.solid(extra, Vector3(1.6, 0.8, 0.8), CER + Vector3(0, 0.4, -0.6), Color("5a3a22"))
 	table.name = "CerTable"
-	Props.box(extra, Vector3(1.7, 0.02, 0.9), CER + Vector3(0, 0.81, -0.6), Color("7a1c22"))
+	table.get_child(0).visible = false
+	var tm: Vector3 = CER + Vector3(0, 0, -0.6)
+	var ay: Array = []
+	for sx: float in [-0.66, 0.66]:
+		for sz: float in [-0.28, 0.28]:
+			ay.append([tm + Vector3(sx, 0, sz), tm + Vector3(sx, 0.74, sz), 0.045])
+		ay.append([tm + Vector3(sx, 0.16, -0.28), tm + Vector3(sx, 0.16, 0.28), 0.028])
+	ay.append([tm + Vector3(-0.66, 0.16, 0), tm + Vector3(0.66, 0.16, 0), 0.028])
+	Mutfak.direkler(extra, ay, Color("5a3a22"), 27)
+	var tk: Array = []
+	for k in 4:
+		tk.append([Vector3(1.6, 0.05, 0.198), tm + Vector3(0, 0.765, -0.3 + k * 0.2), Color("6a4428").darkened(0.05 * (k % 2))])
+	Mutfak.kalaslar(extra, tk)
+	var ort := Mutfak.masa_ortusu(extra, tm + Vector3(0, 0.795, 0), Vector2(1.6, 0.8), 0.34, Color("8a2228"), Color("c9a24a"))
+	ort.name = "CerOrtu"
 	scroll = Node3D.new()
 	scroll.position = CER + Vector3(0, 0.84, -0.6)
 	extra.add_child(scroll)

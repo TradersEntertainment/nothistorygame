@@ -151,8 +151,7 @@ func _build_gate() -> void:
 	aga.scale = Vector3(1.12, 1.12, 1.12)
 	aga.look_target = player
 	add_child(aga)
-	Props.cyl(aga, 0.03, 2.1, Vector3(0.42, 1.05, 0.1), Color("5a4028"), Vector3.ZERO, 5)
-	Props.ball(aga, 0.07, Vector3(0.42, 2.12, 0.1), Color("d8b040"), Vector3.ONE, 6)
+	aga.equip("staff")      # kapıağası asası (yanında, elinden kopuk dikiliyordu)
 	Props.interactable(self, "aga", Vector3(1.4, 2.2, 1.4), _at(AGA_POS) + Vector3(0, 1.1, 0))
 	hasan = Soldier.new(Color("b3262d"), "stand", "bork")
 	hasan.set_meta("spk", "SPK_HASAN")
@@ -181,7 +180,7 @@ func _build_gate() -> void:
 	tailor.rotation.y = PI * 0.4
 	tailor.look_target = player
 	add_child(tailor)
-	Props.box(tailor, Vector3(0.02, 0.02, 0.9), Vector3(0.35, 1.0, 0.3), Color("d8c040"))
+	tailor.equip("rod")      # arşın (sarı çubuk yanında havada duruyordu)
 	Props.interactable(self, "tailor", Vector3(1.2, 2.0, 1.2), tailor.position + Vector3(0, 1.0, 0))
 	# Sıradakiler kıpırdar: ağırlık verir, kol kavuşturur, iç çeker, boynunu uzatıp öne bakar (eskiden kıpırtısız
 	# dikiliyorlardı). Kapıdaki nöbetçiler de.

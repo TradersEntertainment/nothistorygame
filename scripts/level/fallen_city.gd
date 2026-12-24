@@ -283,7 +283,7 @@ func _church() -> void:
 	_d.at(c + Vector3(0, 8.0, 0))
 	Cephe.kubbe(_d, kr, 2.8, false)
 	# Kapı kanatları sökülmüş, basamakta
-	Props.solid(self, Vector3(1.6, 0.3, 4.0), Vector3(fx + 0.8, 0.15, CHURCH.z), Color("b0a48c"))      # basamak: üstüne çıkılır
+	Props.set_pattern(Props.solid(self, Vector3(1.6, 0.3, 4.0), Vector3(fx + 0.8, 0.15, CHURCH.z), Color.WHITE), Color("9a8e78"), "cobble")      # basamak: üstüne çıkılır
 	Props.make_solid(Props.box(self, Vector3(0.1, 2.2, 1.1), Vector3(fx + 1.6, 0.35, CHURCH.z + 1.9), Color("5a3a22"), Vector3(0, 20, 78)))      # sökülmüş kanat: üstüne basılır
 	# Önünde dökülmüş şamdanlar ve kitap sayfaları
 	for k in 5:
@@ -443,18 +443,18 @@ func _people() -> void:
 	var priest := Person.new({"coat": Color("1e1e22"), "robe": Color("1e1e22"), "beard": true, "hat": "kamelaukion", "hair": Color("c8c8c8"),
 		"skin": Color("e0b08a"), "n": 5300})
 	priest.set_meta("no_talk", true)
-	priest.position = Vector3(CHURCH.x + 1.3, 0.3, CHURCH.z + 1.6)
+	priest.position = Vector3(CHURCH.x + 1.15, 0.3, CHURCH.z - 1.0)      # sökülmüş kapı kanadının üstünde oturuyordu
 	priest.rotation.y = PI * 0.5
 	add_child(priest)
 	priest.set_activity("sit_ground")
-	Garrison.man(self, Vector3(CHURCH.x + 1.4, 0, CHURCH.z - 1.9), PI * 0.5, 5301, "spear")
+	Garrison.man(self, Vector3(CHURCH.x + 2.05, 0, CHURCH.z - 1.9), PI * 0.5, 5301, "spear")
 	# Duvar dibinde oturan halk (sağda, sarayın öncesinde)
 	for i in 3:
 		var c := Person.new({"coat": [Color("6a5040"), Color("7a8a5a"), Color("5a6a7a")][i], "pants": Color("3a3028"), "skirt": i != 1,
 			"hair": Color("3a2a1e"), "hat": "bun" if i == 0 else "none", "n": 5310 + i})
 		c.set_meta("gderi_tip", "biz_sivil")      # G25b: kadro modeli tipi
 		c.set_meta("no_talk", true)
-		c.position = Vector3(3.9, 0, -45.0 - i * 0.9)
+		c.position = Vector3(3.55, 0, -44.9 - i * 0.85)
 		c.rotation.y = -PI * 0.5
 		add_child(c)
 		c.set_activity("sit_ground")

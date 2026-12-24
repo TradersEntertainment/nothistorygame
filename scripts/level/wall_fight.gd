@@ -63,8 +63,8 @@ func add_cauldron(pos: Vector3, seed := 0) -> Dictionary:
 	var sb := Props.solid(c, Vector3(1.0, 1.4, 0.9), Vector3(0, 0.7, 0.1), Color.WHITE)
 	sb.get_child(0).visible = false
 	sb.set_meta("no_climb", true)
-	var stir := Garrison.man(c, Vector3(-0.85, 0, -0.3), PI * 0.4, seed + 1, "", "stir")
-	var lever := Garrison.man(c, Vector3(0.8, 0, -0.45), -PI * 0.25, seed + 2, "")
+	var stir := Garrison.man(c, Vector3(-1.02, 0, -0.34), PI * 0.4, seed + 1, "", "stir")
+	var lever := Garrison.man(c, Vector3(0.98, 0, -0.62), -PI * 0.25, seed + 2, "")
 	var d := {"node": c, "pivot": pivot, "pos": pos, "t": -1.0, "light": light, "men": [stir, lever], "steam": steam}
 	cauldrons.append(d)
 	return d

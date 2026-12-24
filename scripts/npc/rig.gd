@@ -3086,6 +3086,38 @@ func _push_arms(k: float) -> void:
 	_elbow(elbow_l, -0.35, k)
 
 
+## Eli kişinin yerelindeki noktaya uzatır (omuz-dirsek-avuç, iki kemik): dirsek aşağıda ve dışarıda kalır.
+func _el_uzan(kol: Node3D, dirsek: Node3D, hedef: Vector3, k: float) -> void:
+	if kol == null or dirsek == null:
+		return
+	var ust: Node3D = kol.get_parent()
+	var s := kol.position
+	# Giyilen modelin kolu bebeğinkinden uzundur: modelin avucu hedeften ne kadar sapıyorsa hedef o kadar kaydırılır
+	var dg := owner.global_transform * hedef
+	var gd := owner.get_node_or_null("GDeri")
+	if gd and gd.has_method("avuc") and bool(gd.get("giyildi") if gd.get("giyildi") != null else true):
+		var av: Array = gd.avuc("r" if kol == arm_r else "l")
+		if (av[1] as Vector3).is_finite():
+			var kay: Vector3 = kol.get_meta("uzan_kay", Vector3.ZERO)
+			kay = (kay + (dg - (av[1] as Vector3)) * 0.06).limit_length(0.35)
+			kol.set_meta("uzan_kay", kay)
+			dg += kay
+	var h: Vector3 = ust.global_transform.affine_inverse() * dg - s
+	var l1 := dirsek.position.length()
+	var l2 := (dirsek.get_meta("hand", Vector3(0, -0.3, 0)) as Vector3).length()
+	var d := clampf(h.length(), absf(l1 - l2) + 0.02, l1 + l2 - 0.005)
+	var e := PI - acos(clampf((l1 * l1 + l2 * l2 - d * d) / (2.0 * l1 * l2), -1.0, 1.0))
+	var bos := Vector3(0, -l1 - l2 * cos(e), l2 * sin(e))          # kol sarkıkken avucun yeri
+	var q := Quaternion(bos.normalized(), h.normalized())
+	var yan := signf(s.x) if absf(s.x) > 0.01 else 1.0
+	q = Quaternion(h.normalized(), yan * DIRSEK_DIS) * q
+	kol.quaternion = kol.quaternion.slerp(q, k)
+	_elbow(dirsek, -e, k)
+
+
+static var DIRSEK_DIS := 0.5
+
+
 func _elbow(n: Node3D, a: float, k := 1.0) -> void:
 	if n:
 		var r := n.rotation.x
@@ -3114,7 +3146,8 @@ const BAGDAS_R := Vector3(-0.310813, 2.38778, -1.465995)
 const BAGDAS_DIZ := 2.629
 ## 0.99.144 inceleme13 (28o Fatih atta konuşurken, iki ajan 4/4): binici konuşma jestine geçip dizgini bırakıyordu (kol
 ## omuz hizasında öne dümdüz, el açık; dizgin avucun altından geçiyordu). Eyerde eller dizginde kalır
-const HOLD_WHILE_TALKING := ["hold_paper", "push", "hands_behind", "doze", "sit_astride", "ride"]
+const NEFES := {"nefesli": [Vector3(0.03, 1.44, 0.27), Vector3(-0.03, 1.33, 0.38)], "kamera": [Vector3(0.095, 1.55, 0.24), Vector3(-0.095, 1.55, 0.24)]}
+const HOLD_WHILE_TALKING := ["hold_paper", "nefesli", "kamera", "push", "hands_behind", "doze", "sit_astride", "ride"]
 
 
 ## ASCI 44: gündelik duruş (HALK_POZ). Canlıda anlatan el söze göre oynar, dinleyenin başı arada sallanır, göğe bakan salınır;
@@ -3395,6 +3428,15 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			_elbow(elbow_l, -0.35, k)
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(-0.35, 0.0, 0.45), k)
+		"nefesli", "kamera":
+			# İki el yüzün önündeki eşyada (NEFES: elin kişinin yerelindeki yeri): zurna/klarnet çalar, makineyi gözüne tutar.
+			# Yer kişiden okunur: set_meta("el_hedef", [sağ, sol])
+			var nf: Array = owner.get_meta("el_hedef", NEFES[activity])
+			var ofk := Vector3(0, sin(t * 5.2) * 0.004, 0) if activity == "nefesli" else Vector3.ZERO
+			_el_uzan(arm_r, elbow_r, (nf[0] as Vector3) + ofk, k)
+			_el_uzan(arm_l, elbow_l, (nf[1] as Vector3) - ofk, k)
+			if head:
+				head.rotation = head.rotation.lerp(Vector3(0.05, 0, sin(t * 0.9) * 0.02) if activity == "nefesli" else Vector3(0.02, 0, 0), k)
 		"hold_paper":
 			# Gazeteyi iki eliyle yüzünün önünde tutar (Kayıp Eşya'nın Sabri'si); konuşurken göğsüne indirir, üstünden bakar
 			# (gazete Bureau'da bu iki yüksekliğe göre iner/kalkar)

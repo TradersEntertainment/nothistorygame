@@ -382,6 +382,48 @@ static func shore_band(parent: Node3D, from: Vector3, to: Vector3, to_water: Vec
 
 
 ## ground_detail'in noktaları verilmiş hâli (kıyı bandı, iz çizgisi).
+## Duran kişinin bacağından çalı ve kütük çıkmasın: kişilerin dibine düşen (0,4 m'den yüksek) süs örnekleri gizlenir.
+## Sahne kurulduktan sonra bir kez çağrılır (hud.gd)
+static func kisi_bosalt(kok: Node) -> int:
+	var kisi: Array[Vector3] = []
+	for k: Node in kok.get_tree().get_nodes_in_group("persons"):
+		if not k.has_meta("walker"):
+			kisi.append((k as Node3D).global_position)
+	if kisi.is_empty():
+		return 0
+	var say := 0
+	for n: Node in kok.find_children("*", "MultiMeshInstance3D", true, false):
+		if not (n.has_meta("soft") and n.has_meta("xforms")):
+			continue
+		var mi := n as MultiMeshInstance3D
+		if mi.multimesh == null or mi.multimesh.mesh == null:
+			continue
+		var ab := mi.multimesh.mesh.get_aabb()
+		var xs: Array = mi.get_meta("xforms")
+		var gx := mi.global_transform
+		var gor := gx * mi.get_aabb() if DisplayServer.get_name() != "headless" else AABB()
+		var yakin: Array[Vector3] = []
+		for p in kisi:
+			if gor.size == Vector3.ZERO or gor.grow(1.0).has_point(p):
+				yakin.append(p)
+		if yakin.is_empty():
+			continue
+		for i in xs.size():
+			var xf: Transform3D = xs[i]
+			var s := xf.basis.get_scale()
+			var h := ab.size.y * s.y
+			if h < 0.4 or h > 2.5:
+				continue
+			var o := gx * xf.origin
+			var r := 0.35 + maxf(ab.size.x * s.x, ab.size.z * s.z) * 0.5
+			for p in yakin:
+				if absf(p.x - o.x) < r and absf(p.z - o.z) < r and absf(p.y - o.y) < 1.2:
+					WorldWalk.hide_inst(mi, i)
+					say += 1
+					break
+	return say
+
+
 static func _scatter_at(parent: Node3D, kind: String, pts: Array, seed: int, height: Callable) -> MultiMeshInstance3D:
 	var spec: Array = DETAIL.get(kind, DETAIL["stone"])
 	var rng := RandomNumberGenerator.new()

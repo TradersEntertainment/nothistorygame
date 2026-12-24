@@ -51,6 +51,44 @@ static func _burst(parent: Node, pos: Vector3, amount: int, mesh: Mesh, color_ra
 	return p
 
 
+## KÖZ / KIVILCIM: kameraya dönen, ortası parlak kenarı sönen küçük ışık noktası; kameranın dibinde söner (köşeli turuncu
+## daireler göz önünden geçince ekranı kaplıyordu: 31o yanan ev). r: parlak çekirdeğin yarıçapı
+static var _koz_doku: GradientTexture2D
+static var _koz_ag := {}
+static func koz(r: float, renk := Color.WHITE, guc := 1.6) -> QuadMesh:
+	var anahtar := "%.4f|%s|%.2f" % [r, renk.to_html(), guc]
+	if _koz_ag.has(anahtar):
+		return _koz_ag[anahtar]
+	if _koz_doku == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.22, 0.45, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.22), Color(1, 1, 1, 0)])
+		_koz_doku = GradientTexture2D.new()
+		_koz_doku.gradient = g
+		_koz_doku.width = 64
+		_koz_doku.height = 64
+		_koz_doku.fill = GradientTexture2D.FILL_RADIAL
+		_koz_doku.fill_from = Vector2(0.5, 0.5)
+		_koz_doku.fill_to = Vector2(1.0, 0.5)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = _koz_doku
+	m.albedo_color = Color(renk.r * guc, renk.g * guc, renk.b * guc, renk.a)
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 0.35
+	m.distance_fade_max_distance = 1.5
+	m.disable_receive_shadows = true
+	var q := QuadMesh.new()
+	q.size = Vector2.ONE * r * 5.0
+	q.material = m
+	_koz_ag[anahtar] = q
+	return q
+
+
 static func _sphere(r: float, mat: Material, seg := 8) -> SphereMesh:
 	var m := SphereMesh.new()
 	m.radius = r
@@ -260,7 +298,7 @@ static func explosion(parent: Node3D, pos: Vector3, size := 1.0) -> void:
 	# savrulan toprak ve taş (kutu değil: kırık kaya ağı)
 	_burst(parent, pos, 30, _kirik(3), _grad([Color("6a4a2c"), Color("8a6a40"), Color("3a2a1e")]),
 		2.2, Vector2(7.0, 15.0) * size, 75.0, Vector3(0, -12.0, 0), Vector2(0.09, 0.24) * size)
-	var spark := _sphere(0.07 * size, _mat(Color.WHITE, 1.0))
+	var spark := koz(0.04 * size)
 	_burst(parent, pos, 40, spark, _grad([Color("fff4c0"), Color("ffb040"), Color(1, 0.4, 0.1, 0.0)]),
 		1.4, Vector2(8.0, 18.0) * size, 180.0, Vector3(0, -6.0, 0), Vector2(0.8, 1.2))
 	var light := OmniLight3D.new()
@@ -290,7 +328,7 @@ static func masonry(parent: Node3D, pos: Vector3, size := 1.0, out := Vector3.BA
 static func sparks(parent: Node, pos: Vector3, size := 1.0) -> void:
 	if parent == null:
 		return
-	var s := _sphere(0.02 * size, _mat(Color.WHITE, 1.0), 6)
+	var s := koz(0.013 * size)
 	var p := _burst(parent, pos, 14, s, _grad([Color("fffbe0"), Color("ffd060"), Color(1.0, 0.5, 0.1, 0.0)]),
 		0.35, Vector2(2.5, 5.5) * size, 70.0, Vector3(0, -9.0, 0), Vector2(0.6, 1.2))
 	# 0.99.141: kıvılcım küçülerek söner (saydam olmayan malzemede alfa işlemez): karede havada asılı disk kalmaz
@@ -486,7 +524,7 @@ static func smolder(parent: Node3D, pos: Vector3, size := 1.0, embers := true) -
 		em.amount = int(10 * size)
 		em.lifetime = 1.6
 		em.preprocess = 2.0
-		em.mesh = _sphere(0.04, _mat(Color("ffb050"), 4.0))
+		em.mesh = koz(0.018, Color("ffb050"))
 		em.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 		em.emission_sphere_radius = 0.9 * size
 		em.direction = Vector3.UP
@@ -545,7 +583,7 @@ static func fire(parent: Node3D, pos: Vector3, size := 1.0, smoke_dir := Vector3
 	em.amount = int(24 * size)
 	em.lifetime = 1.1
 	em.preprocess = 0.8
-	em.mesh = _sphere(0.022, _mat(Color("ffc060"), 4.0), 6)
+	em.mesh = koz(0.013, Color("ffc060"))
 	em.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	em.emission_sphere_radius = 0.45 * size
 	em.direction = Vector3.UP
@@ -838,7 +876,7 @@ static func gun_blast(parent: Node3D, pos: Vector3, size := 1.0, light_at := Vec
 		7.0 if day else 10.0, Vector2(2.0, 5.0) * s, 25.0, Vector3(0, 0.6, 0), Vector2(1.2, 2.6))
 	col.explosiveness = 0.5
 	# Kıvılcımlar
-	var spark := _sphere(0.1 * s, _mat(Color.WHITE, 1.0))
+	var spark := koz(0.055 * s)
 	_burst(parent, pos, 40, spark, _grad([Color("fff4c0"), Color("ffb040"), Color(1, 0.4, 0.1, 0.0)]),
 		1.2, Vector2(12.0, 26.0) * s, 35.0, Vector3(0, -6.0, 0), Vector2(0.8, 1.4), Vector3(0, 0.2, -1).normalized())
 

@@ -508,6 +508,36 @@ func _add_mendil(p: Person) -> void:
 	m.name = "Mendil"
 
 
+## Zurna / klarnet: dudaktan öne aşağı uzanır, iki el borunun üstünde (eskiden boru göğsün önünde havada, kollar yanda).
+func _nefesli(mus: Person, zurna: bool) -> void:
+	mus.set_activity("nefesli")
+	mus.set_meta("el_hedef", [Vector3(0.03, 1.455, 0.25), Vector3(-0.03, 1.4, 0.35)] if zurna
+		else [Vector3(0.03, 1.4, 0.26), Vector3(-0.03, 1.28, 0.38)])
+	var n := Node3D.new()
+	n.name = "Nefesli"
+	mus.add_child(n)
+	n.position = Vector3(0, 1.545, 0.135)
+	n.rotation_degrees = Vector3(118 if zurna else 132, 0, 0)      # yerel +Y borunun ucuna doğru
+	if zurna:
+		Props.cyl(n, 0.004, 0.05, Vector3(0, 0.025, 0), Color("d8c69a"), Vector3.ZERO, 8, 0.007)
+		Props.cyl(n, 0.016, 0.006, Vector3(0, 0.052, 0), Color("c9a24a"), Vector3.ZERO, 14)
+		Props.cyl(n, 0.011, 0.3, Vector3(0, 0.2, 0), Color("6a3a1a"), Vector3.ZERO, 14, 0.015)
+		Props.cyl(n, 0.015, 0.11, Vector3(0, 0.4, 0), Color("6a3a1a"), Vector3.ZERO, 16, 0.05)
+		Props.cyl(n, 0.051, 0.008, Vector3(0, 0.456, 0), Color("c9a24a"), Vector3.ZERO, 16)
+		for k in 6:
+			Props.cyl(n, 0.004, 0.003, Vector3(0, 0.1 + k * 0.034, -0.0135), Color("1a0f08"), Vector3(90, 0, 0), 8)
+	else:
+		Props.cyl(n, 0.007, 0.07, Vector3(0, 0.035, 0), Color("141416"), Vector3.ZERO, 12, 0.014)
+		Props.cyl(n, 0.0145, 0.42, Vector3(0, 0.28, 0), Color("1b1b1e"), Vector3.ZERO, 14)
+		Props.cyl(n, 0.0145, 0.1, Vector3(0, 0.54, 0), Color("1b1b1e"), Vector3.ZERO, 16, 0.036)
+		for yy: float in [0.075, 0.2, 0.34, 0.488]:
+			Props.cyl(n, 0.0165, 0.008, Vector3(0, yy, 0), Color("c8ccd2"), Vector3.ZERO, 14)
+		for k in 7:
+			Props.cyl(n, 0.0075, 0.004, Vector3(0, 0.11 + k * 0.052, -0.0165), Color("d4d8de"), Vector3(90, 0, 0), 10)
+		Props.cyl(n, 0.0025, 0.34, Vector3(0.012, 0.29, -0.012), Color("c8ccd2"), Vector3.ZERO, 6)
+	Props.strip_outlines(n)
+
+
 ## 1977 · mahalle düğünü: apartmanların arasındaki avlu; balkonlardan bakan komşular, ampul dizileri ve bayrak
 ## süsleri, sahnede davul-zurna ve klarnet, gelin ile damadın masası, halay, çay bardakları, koşuşan çocuklar,
 ## fotoğrafçı. Köşede taburesinde oturan genç Hikmet (siyah saç, kalın gözlük) ve ona bakan sarı elbiseli kız.
@@ -606,9 +636,9 @@ func _build_wedding() -> Person:
 			"davul":
 				DrumBeat.attach(mus, Color("d8b070"), false)     # düğün müziği kayıttan çalar: davulcu sessiz vurur
 			"zurna":
-				Props.cyl(mus, 0.05, 0.42, Vector3(0, 1.45, 0.3), Color("6a3a1a"), Vector3(-75, 0, 0), 8, 0.012)
+				_nefesli(mus, true)
 			"klarnet":
-				Props.cyl(mus, 0.03, 0.55, Vector3(0, 1.35, 0.3), Color("1a1a1a"), Vector3(-60, 0, 0), 8, 0.02)
+				_nefesli(mus, false)
 	Props.cyl(wedding, 0.05, 4.2, Vector3(2.6, 2.1, -8.9), Color("5a5a60"), Vector3.ZERO, 6)
 	Props.cyl(wedding, 0.35, 0.5, Vector3(2.6, 4.1, -8.7), Color("8a8a90"), Vector3(-75, 0, 0), 10, 0.08)
 	# Gelin ve damadın masası (çiçekli, beyaz örtü)
@@ -683,7 +713,12 @@ func _build_wedding() -> Person:
 	ph.rotation.y = atan2(HALAY_C.x - 3.6, HALAY_C.z - 3.8)
 	ph.set_meta("no_talk", true)
 	wedding.add_child(ph)
-	Props.box(ph, Vector3(0.22, 0.16, 0.14), Vector3(0, 1.45, 0.28), Color("1a1a1e"))
+	ph.set_activity("kamera")      # makineyi iki eliyle gözüne tutar (kutu yüzünün önünde havadaydı)
+	var mk := Items.bureau_camera()
+	EsyaModel.buro_makinesi(mk)
+	ph.add_child(mk)
+	mk.position = Vector3(0, 1.595, 0.255)
+	mk.rotation.y = PI
 	_flash_light = OmniLight3D.new()
 	_flash_light.position = Vector3(0, 1.7, 0.4)
 	_flash_light.light_color = Color("f0f4ff")

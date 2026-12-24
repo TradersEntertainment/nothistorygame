@@ -118,6 +118,20 @@ static func kati(parent: Node3D, boy: Vector3, merkez: Vector3, yaw := 0.0) -> S
 	return b
 
 
+## Tahta sandık (düz kutu yerine; demir köşebentli model). pos: tabanın ortası, boy: ölçü (m)
+static func sandik(parent: Node3D, pos: Vector3, boy: Vector3, yaw := 0.0, renk := Color(0.8, 0.7, 0.58)) -> void:
+	if esya(parent, "seri/sandik", pos, boy, yaw, {"doygunluk": 0.3, "ton": renk}) == null:
+		Props.box(parent, boy, pos + Vector3(0, boy.y * 0.5, 0), Color("6a4a2c"), Vector3(0, yaw, 0))
+	kati(parent, boy, pos + Vector3(0, boy.y * 0.5, 0), yaw)
+
+
+## Ağzı bağlı çuval / bohça (düz top yerine). pos: taban, boy: ölçü (m)
+static func cuval(parent: Node3D, pos: Vector3, boy: Vector3, yaw := 0.0, renk := Color(0.95, 0.88, 0.74)) -> void:
+	if esya(parent, "esya_barut_torbasi", pos, boy, yaw, {"doygunluk": 0.45, "ton": renk}) == null:
+		Props.ball(parent, boy.x * 0.5, pos + Vector3(0, boy.y * 0.5, 0), Color("b8a27a"), Vector3(1.0, boy.y / boy.x, 1.0), 9)
+	kati(parent, Vector3(boy.x * 0.8, boy.y, boy.z * 0.8), pos + Vector3(0, boy.y * 0.5, 0), yaw)
+
+
 static func fici(parent: Node3D, pos: Vector3, yaw := 0.0, k := 1.0) -> void:
 	esya(parent, "esya_fici", pos, Vector3(0.7, 0.95, 0.7) * k, yaw)
 	kati(parent, Vector3(0.6, 0.95, 0.6) * k, pos + Vector3(0, 0.475 * k, 0), yaw)
@@ -933,6 +947,70 @@ static func ortu(parent: Node3D, o: Vector3, size: Vector2, renk := Color("a89a7
 	mi.material_override = bez_mat(false)
 	mi.set_meta("no_bake", true)
 	parent.add_child(mi)
+
+
+## Masa örtüsü: üstü düz, dört yandan sark metre dökülür, etekleri kıvrımlı, ucunda şerit. o: masa üstünün ortası, size: (x, z)
+static func masa_ortusu(parent: Node3D, o: Vector3, size: Vector2, sark: float, renk: Color, serit: Color) -> MeshInstance3D:
+	var hx := size.x * 0.5 + 0.012
+	var hz := size.y * 0.5 + 0.012
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Çevre noktaları (köşeler yuvarlak), her birinden aşağı dört sıra
+	var cev: Array = []
+	var kose := 0.05
+	for q: Array in [[hx, hz, 0.0], [-hx, hz, PI * 0.5], [-hx, -hz, PI], [hx, -hz, PI * 1.5]]:
+		var m := Vector2(float(q[0]) - signf(q[0]) * kose, float(q[1]) - signf(q[1]) * kose)
+		for k in 5:
+			var a: float = float(q[2]) + PI * 0.5 * k / 4.0
+			cev.append([m + Vector2(cos(a), sin(a)) * kose, Vector2(cos(a), sin(a))])
+	var nok: Array = []
+	for i in cev.size():
+		var a: Array = cev[i]
+		var b: Array = cev[(i + 1) % cev.size()]
+		var uz := (a[0] as Vector2).distance_to(b[0])
+		var n := maxi(1, int(uz / 0.05))
+		for k in n:
+			var t := float(k) / n
+			nok.append([(a[0] as Vector2).lerp(b[0], t), (a[1] as Vector2).slerp(b[1], t) if uz < 0.1 else a[1]])
+	var sat := [0.0, 0.12, 0.45, 0.82, 0.88, 1.0]
+	var yol := 0.0
+	for i in nok.size() + 1:
+		var p: Vector2 = nok[i % nok.size()][0]
+		var d: Vector2 = nok[i % nok.size()][1]
+		if i > 0:
+			yol += p.distance_to(nok[i - 1][0])
+		for j in sat.size():
+			var f: float = sat[j]
+			var kiv := (0.014 + 0.026 * sin(yol * 23.0) + 0.012 * sin(yol * 9.0 + 1.0)) * smoothstep(0.0, 0.7, f)
+			var c := p + d * maxf(0.0, kiv + 0.012 * f)
+			st.set_color((serit if j == 4 else renk).darkened(0.12 * f))
+			st.set_uv(Vector2(yol, f * sark) / 0.9)
+			st.add_vertex(o + Vector3(c.x, -f * sark - 0.006 * (1.0 - cos(minf(1.0, f * 8.0) * PI * 0.5)), c.y))
+	var S := sat.size()
+	for i in nok.size():
+		for j in S - 1:
+			var q := i * S + j
+			for k: int in [q, q + S, q + 1, q + S, q + S + 1, q + 1]:
+				st.add_index(k)
+	var orta := (nok.size() + 1) * S
+	st.set_color(renk)
+	st.set_uv(Vector2.ZERO)
+	st.add_vertex(o + Vector3(0, 0.002, 0))
+	for i in nok.size():
+		var p: Vector2 = nok[i][0]
+		st.set_color(renk)
+		st.set_uv(p / 0.9)
+		st.add_vertex(o + Vector3(p.x, 0.001, p.y))
+	for i in nok.size():
+		for k: int in [orta, orta + 1 + (i + 1) % nok.size(), orta + 1 + i]:
+			st.add_index(k)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = bez_mat(false)
+	mi.set_meta("no_bake", true)
+	parent.add_child(mi)
+	return mi
 
 
 ## Ocak: kırık taş halka, kül, çatılmış kütükler, üstünde ayaklı küçük bakır kazan (yarıçap 0,6 m)

@@ -850,8 +850,21 @@ class Ortu extends Node3D:
 				continue
 			var sr: Vector2 = MODEL[t][2]
 			var s := r.randf_range(sr.x, sr.y)
-			_ekle(out[t], Vector3(x, y, z), r.randf() * TAU, Vector3(s, s * r.randf_range(0.9, 1.1), s), Color.WHITE, r.randf())
+			var yon := r.randf() * TAU
+			var olc := Vector3(s, s * r.randf_range(0.9, 1.1), s)
+			var sira := r.randf()
 			n += 1
+			# Duran kişinin bacağından çalı, diken, gelincik çıkıyordu
+			if float(MODEL[t][1]) >= 0.4 and _kisi_yakin(x, z, 0.35 + float(MODEL[t][1]) * s * 0.75):
+				continue
+			_ekle(out[t], Vector3(x, y, z), yon, olc, Color.WHITE, sira)
+
+	var _kisiler: PackedVector2Array
+	func _kisi_yakin(x: float, z: float, d: float) -> bool:
+		for p in _kisiler:
+			if absf(p.x - x) < d and absf(p.y - z) < d:
+				return true
+		return false
 
 	func _ekle(arr: PackedFloat32Array, p: Vector3, yon: float, s: Vector3, c: Color, sira: float) -> void:
 		var b := Basis(Vector3.UP, yon).scaled(s)
@@ -874,6 +887,11 @@ class Ortu extends Node3D:
 		var out := {}
 		for t: String in TURLER + _mtur:
 			out[t] = PackedFloat32Array()
+		_kisiler.clear()
+		for ki: Node in get_tree().get_nodes_in_group("persons"):
+			var kl := to_local((ki as Node3D).global_position)
+			if Rect2(Vector2(k) * HUCRE, Vector2(HUCRE, HUCRE)).grow(1.5).has_point(Vector2(kl.x, kl.z)):
+				_kisiler.append(Vector2(kl.x, kl.z))
 		var mrng := RandomNumberGenerator.new()
 		mrng.seed = hash(Vector3i(k.x, k.y, 2026))
 		var myog: float = float(ayar.get("model", 1.0)) * float(ayar.get("yogunluk", 1.0))

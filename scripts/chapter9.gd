@@ -163,8 +163,7 @@ func _build_extras() -> void:
 		theodoros.rotation.y = 0.0     # gelen oyuncuya dönük (tezgâhın tentesinin altında, sırtı yola dönüktü)
 		theodoros.look_target = player
 		add_child(theodoros)
-		Props.cyl(theodoros, 0.02, 2.2, Vector3(0.35, 1.1, 0.1), Color("6a5030"), Vector3.ZERO, 5)
-		preload("res://scripts/world/ist/kumas.gd").bayrak(theodoros, Vector3(0.35, 2.18, 0.12), Vector3.BACK, 0.7, 0.5, Color("f4f1ea"), [], 8, "Sancak")
+		theodoros.equip("flag", Color("f4f1ea"))
 		Props.interactable(self, "theodoros", Vector3(1.2, 2.0, 1.2), THEO_POS + Vector3(0, 1.0, 0))
 	# Lağımcı Dragan: toprak içinde, elinde kazma; yanında bir lağım ağzı
 	if "miner" in _offers:
@@ -175,19 +174,26 @@ func _build_extras() -> void:
 		miner.position = MINER_POS + Vector3(0, _ground_y(MINER_POS.z), 0)
 		miner.look_target = player
 		add_child(miner)
-		Props.cyl(miner, 0.025, 1.1, Vector3(0.35, 0.9, 0.2), Color("6a4a2c"), Vector3(0, 0, 20), 5)
-		Props.box(miner, Vector3(0.45, 0.08, 0.06), Vector3(0.52, 1.42, 0.2), Color("5a5a60"), Vector3(0, 0, 20))
+		miner.equip("pick")
 		var mouth := MINER_POS + Vector3(-1.8, _ground_y(MINER_POS.z), -1.2)
 		# Lağım ağzı, dikmeler ve hafriyat yığını katı (içlerinden yürünüyordu)
 		# Ağız bir toprak yamacına açılır: arkada hafriyat tepesi, önde içe doğru kararan oyuk (dikili siyah levha gibiydi)
-		Props.make_solid(Props.ball(self, 1.0, mouth + Vector3(0, 0.2, -1.9), Color("6a5438"), Vector3(2.4, 1.9, 1.8), 8))
+		var tepe := Props.ball(self, 1.0, mouth + Vector3(0, 0.2, -1.9), Color("6a5438"), Vector3(2.4, 1.9, 1.8), 8)
+		tepe.visible = false
+		Props.make_solid(tepe)
+		var tm: Node3D = preload("res://scripts/level/moloz.gd").dolgu(self, mouth + Vector3(0, -0.05, -2.0), 2.75, 2.15, Color("6e5a3e"), 60, 31)
+		tm.scale = Vector3(1.0, 1.0, 0.75)
 		Props.make_solid(Props.box(self, Vector3(1.6, 1.6, 0.4), mouth + Vector3(0, 0.6, -0.05), Color("0c0a08")))
 		Props.box(self, Vector3(1.6, 0.06, 1.0), mouth + Vector3(0, 0.03, 0.3), Color("4a3a28"), Vector3(-8, 0, 0))
 		for sx in [-0.9, 0.9]:
 			Props.make_solid(Props.cyl(self, 0.09, 1.9, mouth + Vector3(sx, 0.95, 0.2), Color("6a4a2c"), Vector3.ZERO, 5))
 		Props.box(self, Vector3(2.0, 0.18, 0.25), mouth + Vector3(0, 1.9, 0.2), Color("6a4a2c"))
-		for i in 6:
-			Props.make_solid(Props.ball(self, 0.5, mouth + Vector3(-1.6 + i * 0.6, 0.2, 1.0 + (i % 2) * 0.4), Color("6a5438"), Vector3(1.3, 0.6, 1.0), 6))
+		# Çıkan toprak ağzın öbür yanında, küfesiyle (yığın lağımcının bacaklarına kadar geliyordu)
+		var moloz := preload("res://scripts/level/moloz.gd")
+		for t: Array in [[Vector3(-1.75, -0.02, 0.9), 0.95, 0.42], [Vector3(-0.95, -0.02, 1.55), 0.7, 0.28]]:
+			moloz.dolgu(self, mouth + (t[0] as Vector3), t[1], t[2], Color("6a5438"), 20, 9)
+		preload("res://scripts/level/mutfak.gd").toprak_kufe(self, mouth + Vector3(-0.35, 0, 0.75), Vector3(0.55, 0.46, 0.55), 20.0)
+		preload("res://scripts/level/mutfak.gd").kati(self, Vector3(2.2, 0.5, 1.4), mouth + Vector3(-1.5, 0.2, 1.1))
 		Props.interactable(self, "miner", Vector3(1.2, 2.0, 1.2), MINER_POS + Vector3(0, _ground_y(MINER_POS.z) + 1.0, 0))
 	# Hikmet (8.4): pijamayla, pazarda, keçiden kaçıyor
 	if GameState.chapter_outcomes.get(8, "") == "8.4":

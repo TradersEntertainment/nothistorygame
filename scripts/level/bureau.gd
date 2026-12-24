@@ -3206,15 +3206,15 @@ func _rc_archive() -> void:
 	for k in 5:
 		var ry := 0.4 + k * 0.5
 		Props.box(rig, Vector3(0.04, 0.04, 0.7), Vector3(-ry * 0.105, ry, 0), C_WOOD)
-	Props.box(rig, Vector3(0.5, 0.05, 0.7), Vector3(-0.134, 1.275, 0), C_WOOD)
+	Props.box(rig, Vector3(0.62, 0.05, 0.7), Vector3(0.03, 1.275, 0), C_WOOD)      # basamak sahanlığı merdivenin bu yanına taşar
 	Props.box(rig, Vector3(0.4, 0.04, 0.06), Vector3(-0.45, 2.72, 0), C_BRASS)
 	_rc_hatice = Person.new({"coat": Color("7a5a6a"), "pants": Color("3a2a30"), "hair": Color("6a5a50"), "hat": "bun", "glasses": true, "skirt": true, "skin": Color("e8b894")})
 	_rc_hatice.set_meta("spk", "SPK_HATICE")
 	_rc_hatice.set_meta("no_talk", true)
 	rig.add_child(_rc_hatice)
-	_rc_hatice.position = Vector3(-0.13, 1.3, 0)
+	_rc_hatice.position = Vector3(0.14, 1.3, 0)      # merdivenin önünde (basamaklar gövdesinden geçiyordu)
 	_rc_hatice.rotation_degrees.y = -90
-	_reg("bur_hatice", Vector3(0.9, 2.0, 0.9), Vector3(-0.13, 2.2, 0), "UI_BUR_TALK", _rc_hatice_talk, rig, false)
+	_reg("bur_hatice", Vector3(0.9, 2.0, 0.9), Vector3(0.14, 2.2, 0), "UI_BUR_TALK", _rc_hatice_talk, rig, false)
 	if not GameState.autotest:
 		var tw := rig.create_tween().set_loops()
 		tw.tween_interval(6.0)
@@ -3908,7 +3908,7 @@ const _FG := [
 	["hit", "SPK_HITLER", Vector3(-8.0, 0, -7.9), -90.0, {"coat": Color("5a5040"), "pants": Color("3a3630"), "hair": Color("2a2018"), "hair_style": "swept", "mustache": true, "face": {"mustache": "toothbrush", "brow_tilt": 10.0}, "skin": Color("e8c0a0")}, "HITLER", "HITLER"],
 	["gen", "SPK_GENGHIS", Vector3(-3.4, 0, -5.45), 41.0, {"coat": Color("223050"), "pants": Color("2a2420"), "hair": Color("1a1410"), "hair_style": "short", "beard": true, "face": {"beard": "goatee", "brow_tilt": 13.0, "chin": 0.45, "lid": 0.35}, "skin": Color("d9a07a")}, "CENGİZ HAN", "GENGHIS KHAN"],
 	["col", "SPK_COLUMBUS", Vector3(5.6, 0, -20.1), -105.0, {"coat": Color("2a4a3a"), "pants": Color("3a3a30"), "hat": "soft_beret", "hair": Color("d8d4c8"), "hair_style": "long", "skin": Color("e8b894")}, "KOLOMB", "COLUMBUS"],
-	["sul", "SPK_SULEYMAN", Vector3(1.62, 0, -33.0), 60.0, {"coat": Color("c9a24a"), "pants": Color("3a2a1a"), "robe": Color("c9a24a"), "hair_style": "short", "beard": true, "mustache": true, "hair": Color("3a2a1e"), "skin": Color("e0b08a"), "face": {"beard": "full", "nose": "hook"}}, "SÜLEYMAN", "SULEIMAN"],
+	["sul", "SPK_SULEYMAN", Vector3(1.0, 0, -32.55), -60.0, {"coat": Color("c9a24a"), "pants": Color("3a2a1a"), "robe": Color("c9a24a"), "hair_style": "short", "beard": true, "mustache": true, "hair": Color("3a2a1e"), "skin": Color("e0b08a"), "face": {"beard": "full", "nose": "hook"}}, "SÜLEYMAN", "SULEIMAN"],
 	["gui", "SPK_GUIDE", Vector3(8.5, 0, -52.3), -30.0, {"coat": Color("c8ccd4"), "pants": Color("2a8a8a"), "skirt": true, "hair": Color("d84a8a"), "hair_style": "short", "skin": Color("e0a882")}, "REHBER", "GUIDE"],
 	["rob", "SPK_ROBOT", Vector3(-7.9, 0, -4.4), 135.0, {"coat": Color("9aa4ae"), "pants": Color("7a848e"), "hat": "robot", "hair": Color("8a949e"), "skin": Color("b8c2cc")}, "STAJYER", "INTERN"],
 	["arc", "SPK_ARCHAEOLOGIST", Vector3(-5.2, 0, -20.6), -100.0, {"coat": Color("b89a6a"), "pants": Color("5a4a3a"), "hat": "fedora", "glasses": true, "hair": Color("3a2a1e"), "skin": Color("c98e6a")}, "ARKEOLOG", "ARCHAEOLOGIST"],
@@ -3925,7 +3925,7 @@ const _FG := [
 	["new", "SPK_NEWTON", Vector3(13.9, 0, -39.6), -98.0, {"coat": Color("5a3a2a"), "pants": Color("3a2a20"), "hair": Color("cfc8bc"), "hair_style": "long", "face": {"nose": "long"}, "skin": Color("ecc8b0")}, "NEWTON", "NEWTON"],
 	["sok", "SPK_SOCRATES", Vector3(-5.0, 0, -22.9), 90.0, {"coat": Color("e8e0cc"), "pants": Color("e8e0cc"), "robe": Color("e8e0cc"), "hair": Color("e0dcd4"), "hair_style": "bald", "beard": true, "mustache": true, "face": {"nose": "potato", "beard": "full"}, "skin": Color("d9a07a")}, "SOKRATES", "SOCRATES"],
 	["dio", "SPK_DIOGENES", Vector3(-3.6, 0, -23.0), -90.0, {"coat": Color("6a5a40"), "pants": Color("6a5a40"), "hair": Color("c8c0b0"), "hair_style": "long", "beard": true, "mustache": true, "face": {"beard": "full"}, "skin": Color("d9a07a")}, "DİYOJEN", "DIOGENES"],
-	["evl", "SPK_EVLIYA", Vector3(6.2, 0, -21.6), -22.0, {"coat": Color("2a5a8a"), "pants": Color("3a2a1a"), "robe": Color("2a5a8a"), "hat": "turban", "beard": true, "mustache": true, "hair": Color("3a2a1e"), "face": {"beard": "full"}, "skin": Color("d9a07a")}, "EVLİYA ÇELEBİ", "EVLIYA CELEBI"],
+	["evl", "SPK_EVLIYA", Vector3(6.95, 0, -21.1), -50.0, {"coat": Color("2a5a8a"), "pants": Color("3a2a1a"), "robe": Color("2a5a8a"), "hat": "turban", "beard": true, "mustache": true, "hair": Color("3a2a1e"), "face": {"beard": "full"}, "skin": Color("d9a07a")}, "EVLİYA ÇELEBİ", "EVLIYA CELEBI"],
 ]
 
 
