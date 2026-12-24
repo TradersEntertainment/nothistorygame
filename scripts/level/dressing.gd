@@ -498,7 +498,7 @@ func _pick(a: Array) -> Color:
 func crate(p: Vector3, s := 0.6, yaw := 0.0) -> void:
 	if Kit.has_props():
 		var k := s / 1.12
-		model("Crate_Wooden", p + Vector3(0, 0.07 * k, 0), yaw + rng.randf_range(-4, 4), Vector3.ONE * k)
+		model("Crate_Wooden", p + Vector3(0, 0.0524 * k, 0), yaw + rng.randf_range(-4, 4), Vector3.ONE * k)
 		EsyaFizik.kaydet_mm("Crate_Wooden", _nodes[-1][1], "sandik")     # uyuyan dekor: tekmede/çarpınca gövdeye döner
 		return
 	var w := _pick(WOOD)
@@ -511,7 +511,7 @@ func crate(p: Vector3, s := 0.6, yaw := 0.0) -> void:
 ## kalıyordu); çarpışma kutusu da sabit 1,4 m değil, yığının kendi kaplamı (küçük yığında görünmez duvar kalmasın).
 func crates(p: Vector3) -> void:
 	var n := rng.randi_range(2, 4)
-	var hk := 1.13 if Kit.has_props() else 1.0      # modelin yüksekliği / s
+	var hk := 0.831 if Kit.has_props() else 1.0      # modelin yüksekliği / s (0,931 m / 1,12; eskiden 1,13: üst sandık havada kalıyordu)
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	var top := 0.0
@@ -924,6 +924,20 @@ func spear_rack(p: Vector3) -> void:
 		cyl(0.02, 2.2, p + Vector3(x, 1.1, 0.22), Color("8a6a40"), Vector3(-8, 0, 0), 4)
 		prism(Vector3(0.06, 0.18, 0.02), p + Vector3(x, 2.25, 0.07), Color("c8c8d0"))
 	solid(Vector3(1.6, 1.2, 0.5), p + Vector3(0, 0.6, 0.3))
+
+
+## Bizans kalkanları (yaprak biçimli, 0,95 m): alçak sırığa yaslanır, uçları yerde. Modelin önü +X. sirik false: duvara yaslı.
+func shields_biz(p: Vector3, n := 4, sirik := true) -> void:
+	if sirik:
+		for sx: float in [-1.0, 1.0]:
+			var x := sx * (0.26 * (n - 1) + 0.42)
+			for sz: float in [-1.0, 1.0]:
+				cyl(0.028, 0.98, p + Vector3(x, 0.44, sz * 0.15), Color("5a4028"), Vector3(-sz * 20.0, 0, 0), 7)
+		cyl(0.026, 0.52 * (n - 1) + 1.05, p + Vector3(0, 0.78, 0), Color("6a4a2e"), Vector3(0, 0, 90), 7)
+	for k in n:
+		var q := p + Vector3((k - (n - 1) * 0.5) * 0.52, 0.0, 0.36 + 0.03 * (k % 2))
+		if not esya_c("silah/silah_bizans_kalkan", q, Vector3(0.32, 0.95, 0.62), Basis(Vector3.UP, 0.12 * sin(k * 2.3)) * Basis(Vector3.RIGHT, -0.3) * Basis(Vector3.UP, -PI * 0.5), {"duz": true}):
+			cyl(0.36, 0.06, q + Vector3(0, 0.38, -0.1), Color("6a2a24"), Vector3(75, 0, 0), 14)
 
 
 func shields(p: Vector3) -> void:

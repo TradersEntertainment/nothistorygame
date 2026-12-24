@@ -556,6 +556,11 @@ func _repairs(p: Vector3) -> bool:
 ## Duvara yaslı kalkanlar (Bizans: koyu kırmızı, kahve, demir grisi; uzaktan renkli top gibi okunmasın)
 func _shields(p: Vector3) -> void:
 	var cols := [Color("6a2a24"), Color("5a4634"), Color("4a4e56"), Color("7a3a2a")]
+	if Dressing.Mutfak.acik():
+		for k in 4:
+			rng.randi()      # tohum sırası eskisiyle aynı kalsın
+		d.shields_biz(p + Vector3(0, 0, -0.1), 4, false)
+		return
 	for k in 4:
 		var c: Color = cols[rng.randi() % cols.size()]
 		d.cyl(0.36, 0.06, p + Vector3(-0.5 + k * 0.34, 0.38, 0.12), c, Vector3(75, 0, 0), 12)

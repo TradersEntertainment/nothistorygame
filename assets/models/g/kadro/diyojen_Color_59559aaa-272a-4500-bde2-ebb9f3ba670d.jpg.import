@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d2m2kd83v1n5p"
-path="res://.godot/imported/diyojen_Color_59559aaa-272a-4500-bde2-ebb9f3ba670d.jpg-47de883e4740449397dc3b136a887a25.ctex"
+path.bptc="res://.godot/imported/diyojen_Color_59559aaa-272a-4500-bde2-ebb9f3ba670d.jpg-47de883e4740449397dc3b136a887a25.bptc.ctex"
+path.astc="res://.godot/imported/diyojen_Color_59559aaa-272a-4500-bde2-ebb9f3ba670d.jpg-47de883e4740449397dc3b136a887a25.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6842fa590129e362b0a9c57a016d239e"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/diyojen_Color_59559aaa-272a-4500-bde2-ebb9f3ba670d.jpg"
-dest_files=["res://.godot/imported/diyojen_Color_59559aaa-272a-4500-bde2-ebb9f3ba670d.jpg-47de883e4740449397dc3b136a887a25.ctex"]
+dest_files=["res://.godot/imported/diyojen_Color_59559aaa-272a-4500-bde2-ebb9f3ba670d.jpg-47de883e4740449397dc3b136a887a25.bptc.ctex", "res://.godot/imported/diyojen_Color_59559aaa-272a-4500-bde2-ebb9f3ba670d.jpg-47de883e4740449397dc3b136a887a25.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

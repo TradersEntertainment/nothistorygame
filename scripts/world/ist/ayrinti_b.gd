@@ -353,19 +353,26 @@ static func build_ordu_cadiri(h: Node3D) -> void:
 
 
 static func build_multeci_cadiri(h: Node3D) -> void:
-	# yamuk eğik örtü: iki dikme + bir mahya direği, üstüne atılmış yamalı bez
-	for sz in [-1.1, 1.1]:
-		L.cb(h, 0.05, 1.7, 0, 0, sz, L.WOOD_D, 6)
+	# İki dikme, mahya, iki yana sarkan dikişli bez (kumas.gd besik). Eskiden iki düz levhaydı ve eğim işareti tersti:
+	# çadır çatı gibi kapanacağına V gibi yukarı açılıyordu (sahibi: "çadırlar neden ters").
+	for sz in [-1.12, 1.12]:
+		L.cb(h, 0.045, 1.86, 0, 0, sz, L.WOOD_D, 6)
 		L.col_box(h, Vector3(0.12, 1.7, 0.12), Vector3(0, 0.85, sz))
-	L.b(h, Vector3(0.07, 0.07, 2.4), Vector3(0, 1.7, 0), L.WOOD)
-	L.b(h, Vector3(1.8, 0.04, 2.5), Vector3(-0.8, 0.85, 0), L.SACK.darkened(0.15), Vector3(0, 0, -55))
-	L.b(h, Vector3(1.8, 0.04, 2.5), Vector3(0.8, 0.85, 0), L.LINEN.darkened(0.2), Vector3(0, 0, 55))
-	L.b(h, Vector3(0.5, 0.04, 0.5), Vector3(-0.85, 0.9, 0.3), L.BLUE.darkened(0.2), Vector3(0, 0, -55))
-	L.b(h, Vector3(0.4, 0.04, 0.4), Vector3(0.85, 0.9, -0.4), L.RED.darkened(0.2), Vector3(0, 0, 55))
-	for sx in [-1, 1]:
-		L.cb(h, 0.07, 0.07, sx * 1.55, 0, 1.0, L.STONE_D, 5)
-		L.cb(h, 0.07, 0.07, sx * 1.55, 0, -1.0, L.STONE_D, 5)
-	L.b(h, Vector3(0.7, 0.12, 1.4), Vector3(0.0, 0.07, 0), L.HAY)
+	L.rod(h, Vector3(0, 1.66, -1.3), Vector3(0, 1.66, 1.3), 0.06, L.WOOD)
+	preload("res://scripts/world/ist/kumas.gd").besik(h, 1.35, 1.7, 2.6, L.SACK.darkened(0.12), L.LINEN.darkened(0.18),
+		[[-1.0, 0.33, 0.55, 0.67, 0.76, L.BLUE.lerp(L.SACK, 0.35)], [1.0, 0.44, 0.18, 0.78, 0.38, L.RED.lerp(L.SACK, 0.35)],
+		[1.0, 0.22, 0.62, 0.45, 0.76, L.SACK.darkened(0.3)]], 5, L.lod >= 1)
+	for sx in [-1.0, 1.0]:
+		for tz in [-1.24, 0.0, 1.24]:
+			L.cb(h, 0.022, 0.2, sx * 1.44, 0, tz, L.WOOD_D, 5, 0.03)              # kazıklar
+			L.rod(h, Vector3(sx * 1.33, 0.05, tz), Vector3(sx * 1.44, 0.14, tz), 0.014, L.ROPE)
+	for sz in [-1.0, 1.0]:
+		L.rod(h, Vector3(0, 1.8, sz * 1.12), Vector3(0, 0.12, sz * 2.1), 0.016, L.ROPE)   # gergi ipleri
+		L.cb(h, 0.022, 0.2, 0, 0, sz * 2.12, L.WOOD_D, 5, 0.03)
+	# yer: ot döşek, atılmış battaniye, çıkın
+	L.b(h, Vector3(0.75, 0.09, 1.7), Vector3(-0.3, 0.05, -0.1), L.HAY.darkened(0.15), Vector3(0, 4, 0))
+	L.b(h, Vector3(0.66, 0.05, 1.0), Vector3(-0.3, 0.11, 0.2), L.BLUE.darkened(0.25), Vector3(0, 7, 0))
+	L.s(h, 0.17, Vector3(0.55, 0.12, -0.55), L.SACK.darkened(0.2), Vector3(1.0, 0.75, 1.0), 8)
 
 
 static func build_yer_yatagi(h: Node3D) -> void:

@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://dwg1ledk01ed0"
+path.bptc="res://.godot/imported/biz_erkek2_Color_258434b8-97ef-4fe9-a548-64e18ce9e105.jpg-5480d36f90e0e2b1cf5b57aac2dc5f65.bptc.ctex"
+path.astc="res://.godot/imported/biz_erkek2_Color_258434b8-97ef-4fe9-a548-64e18ce9e105.jpg-5480d36f90e0e2b1cf5b57aac2dc5f65.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "036c16b6bbc5367122de7de0b34a2f24"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/biz_erkek2_Color_258434b8-97ef-4fe9-a548-64e18ce9e105.jpg"
+dest_files=["res://.godot/imported/biz_erkek2_Color_258434b8-97ef-4fe9-a548-64e18ce9e105.jpg-5480d36f90e0e2b1cf5b57aac2dc5f65.bptc.ctex", "res://.godot/imported/biz_erkek2_Color_258434b8-97ef-4fe9-a548-64e18ce9e105.jpg-5480d36f90e0e2b1cf5b57aac2dc5f65.astc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

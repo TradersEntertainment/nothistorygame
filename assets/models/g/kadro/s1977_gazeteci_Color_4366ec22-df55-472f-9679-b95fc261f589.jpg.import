@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bjogenr6dabal"
-path="res://.godot/imported/s1977_gazeteci_Color_4366ec22-df55-472f-9679-b95fc261f589.jpg-abccf9d992679b553fe5c85c758e27b4.ctex"
+path.bptc="res://.godot/imported/s1977_gazeteci_Color_4366ec22-df55-472f-9679-b95fc261f589.jpg-abccf9d992679b553fe5c85c758e27b4.bptc.ctex"
+path.astc="res://.godot/imported/s1977_gazeteci_Color_4366ec22-df55-472f-9679-b95fc261f589.jpg-abccf9d992679b553fe5c85c758e27b4.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ae815e202af659a373e452825603fe66"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/s1977_gazeteci_Color_4366ec22-df55-472f-9679-b95fc261f589.jpg"
-dest_files=["res://.godot/imported/s1977_gazeteci_Color_4366ec22-df55-472f-9679-b95fc261f589.jpg-abccf9d992679b553fe5c85c758e27b4.ctex"]
+dest_files=["res://.godot/imported/s1977_gazeteci_Color_4366ec22-df55-472f-9679-b95fc261f589.jpg-abccf9d992679b553fe5c85c758e27b4.bptc.ctex", "res://.godot/imported/s1977_gazeteci_Color_4366ec22-df55-472f-9679-b95fc261f589.jpg-abccf9d992679b553fe5c85c758e27b4.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

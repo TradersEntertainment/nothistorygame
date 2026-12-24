@@ -473,6 +473,8 @@ static func house(parent: Node3D, pos: Vector3, yaw: float, bays: int, floors: i
 	var D := depth * 2.0
 	var FH := 3.12
 	var door_bay := rng.randi_range(0, bays - 1) if opts.get("door", true) else -1
+	var yan := RandomNumberGenerator.new()      # yan ve arka pencereler ayrı diziden: cephelerin seçimi değişmez
+	yan.seed = 71 + bays * 13 + floors * 7 + depth
 	# Cephe (+z), arka (-D), yanlar
 	for f in floors:
 		var y := f * FH
@@ -501,11 +503,11 @@ static func house(parent: Node3D, pos: Vector3, yaw: float, bays: int, floors: i
 				piece(root, "Balcony_Simple_Straight" if rng.randf() < 0.6 else "Balcony_Cross_Straight",
 					Transform3D(Basis.IDENTITY, Vector3(x, y, -0.9)))
 			# Arka duvar
-			piece(root, "Wall_%s_Straight" % mat, Transform3D(Basis(Vector3.UP, PI), Vector3(x, y, -D)))
+			_sagir(root, mat, Transform3D(Basis(Vector3.UP, PI), Vector3(x, y, -D)), not ground and yan.randf() < 0.45, yan)
 		for s in [-1, 1]:
 			for d in depth:
 				var z := -1.0 - d * 2.0
-				piece(root, "Wall_%s_Straight" % mat, Transform3D(Basis(Vector3.UP, s * PI * 0.5), Vector3(s * W * 0.5, y, z)))
+				_sagir(root, mat, Transform3D(Basis(Vector3.UP, s * PI * 0.5), Vector3(s * W * 0.5, y, z)), not ground and d % 2 == 1 and yan.randf() < 0.9, yan)
 		# Köşe taşları
 		for c in [Vector3(-W * 0.5, y, 0), Vector3(W * 0.5, y, 0)]:
 			piece(root, "Corner_Exterior_Brick", Transform3D(Basis(Vector3.UP, PI * 0.5 if c.x < 0 else 0.0), c))
@@ -516,6 +518,7 @@ static func house(parent: Node3D, pos: Vector3, yaw: float, bays: int, floors: i
 		piece(root, "Prop_Chimney2", Transform3D(Basis.IDENTITY, Vector3(rng.randf_range(-W * 0.3, W * 0.3), top, -D * 0.7)))
 	if rng.randf() < float(opts.get("vine", 0.3)):
 		piece(root, "Prop_Vine1", Transform3D(Basis.IDENTITY, Vector3(rng.randf_range(-W * 0.4, W * 0.4), FH * 1.4, 0.12)))
+	_sadelestir(root, W, D, floors, FH, 2.2 + depth * 0.3)
 	toon(root, tint, true, "Plaster")
 	# Çarpışma: tek kutu
 	var body := StaticBody3D.new()
@@ -528,3 +531,79 @@ static func house(parent: Node3D, pos: Vector3, yaw: float, bays: int, floors: i
 	body.add_child(cs)
 	root.add_child(body)
 	return root
+
+
+## Yan ya da arka duvar gözü: sağır sıva, kimi üst katta kepenkli küçük pencere
+static func _sagir(root: Node3D, mat: String, xf: Transform3D, pencere: bool, r: RandomNumberGenerator) -> void:
+	if not pencere:
+		piece(root, "Wall_%s_Straight" % mat, xf)
+		return
+	piece(root, "Wall_%s_Window_Thin_Round" % mat, xf)
+	piece(root, "Window_Thin_Round1", xf * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.05)))
+	piece(root, "WindowShutters_Thin_Round_%s" % ("Open" if r.randf() < 0.5 else "Closed"), xf)
+
+
+## ASCI 44: hazır duvar parçalarının çapraz ahşap çatkısı Orta Avrupa evi gibi duruyordu ve bütün yan yüzler aynıydı; çatının
+## alın üçgeni de açıktı (arkasından uzak evin kırmızı çatısı görünüyordu). Çatkı kalkar; kat aralarına iki sıra tuğla
+## kuşak, alınlara sıvalı üçgen duvar gelir.
+static func _sadelestir(root: Node3D, W: float, D: float, floors: int, FH: float, rise: float) -> void:
+	var siva: Material = null
+	for n: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var kok: Node = n
+		while kok.get_parent() != root and kok.get_parent() != null:
+			kok = kok.get_parent()
+		if n.mesh == null or not n.mesh is ArrayMesh or not String(kok.scene_file_path).get_file().begins_with("Wall_"):
+			continue
+		for i in n.mesh.get_surface_count():
+			var m := n.mesh.surface_get_material(i)
+			if m and m.resource_name.contains("Plaster") and siva == null:
+				siva = m
+		n.mesh = _catkisiz(n.mesh)
+	var tugla := Props.mat(Color("a4684c"), 0.0, false, "brick").duplicate() as Material
+	tugla.resource_name = "Kusak"
+	for f in floors:
+		var y := (f + 1) * FH - 0.12
+		for k: Array in [[Vector3(W + 0.1, 0.25, 0.3), Vector3(0, y, -0.1)], [Vector3(W + 0.1, 0.25, 0.3), Vector3(0, y, -D + 0.1)],
+				[Vector3(0.3, 0.25, D + 0.1), Vector3(W * 0.5 - 0.1, y, -D * 0.5)], [Vector3(0.3, 0.25, D + 0.1), Vector3(-W * 0.5 + 0.1, y, -D * 0.5)]]:
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = k[0]
+			bm.material = tugla
+			mi.mesh = bm
+			mi.position = k[1]
+			root.add_child(mi)
+	if siva == null:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var top := floors * FH - 0.02
+	var p: Array = [Vector2(-0.5, 0), Vector2(-0.25, 0.37), Vector2(0, 0.86), Vector2(0.25, 0.37), Vector2(0.5, 0)]
+	for s: float in [-1.0, 1.0]:
+		for i in range(1, 4):
+			for j: int in ([0, i + 1, i] if s < 0.0 else [0, i, i + 1]):
+				var q: Vector2 = p[j]
+				st.set_normal(Vector3(s, 0, 0))
+				st.set_uv(Vector2(q.x * D * 0.5, 0.48 - q.y * rise * 0.17))
+				st.add_vertex(Vector3(s * W * 0.5, top + q.y * rise, -D * 0.5 + q.x * D))
+	st.set_material(siva)
+	var al := MeshInstance3D.new()
+	al.name = "Alin"
+	al.mesh = st.commit()
+	root.add_child(al)
+
+
+static var _catkisiz_ag := {}
+
+static func _catkisiz(m: Mesh) -> Mesh:
+	var id := m.get_instance_id()
+	if _catkisiz_ag.has(id):
+		return _catkisiz_ag[id]
+	var y := ArrayMesh.new()
+	for i in m.get_surface_count():
+		var mt := m.surface_get_material(i)
+		if mt and mt.resource_name.contains("WoodTrim"):
+			continue
+		y.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, m.surface_get_arrays(i))
+		y.surface_set_material(y.get_surface_count() - 1, mt)
+	_catkisiz_ag[id] = y if y.get_surface_count() > 0 else m
+	return _catkisiz_ag[id]

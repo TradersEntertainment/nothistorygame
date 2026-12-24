@@ -1188,7 +1188,7 @@ func _is_yap(job: Array) -> void:
 	holder.name = "Oge_%d_%d" % [ck.x, ck.y]
 	add_child(holder)
 	if not list.is_empty():
-		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ag", 0.03, 0, lod >= 1)
+		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ag", 0.03, 0, lod >= 1, Dressing._material())
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("no_walk", true)
 	# MultiMesh (ot, sürü) olduğu gibi taşınır

@@ -446,9 +446,12 @@ static var _tex_avg := {}
 ## ortalama rengiyle tek yüzeye (uzak sürüm: tek çizim + dış çizgi). Yakından da yerdekiyle aynı doku; çizim sayısı = farklı doku sayısı + 1
 ## (her biri dış çizgiyle iki). Işıklı (ateş, pencere ışığı), saydam, yazı ve 5 cm'den küçük parçalar atılır; Person
 ## altındakiler (insanlar) atılır.
-static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node_name := "Baked", min_size := 0.05, max_tris := 0, flat := false) -> MeshInstance3D:
+static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node_name := "Baked", min_size := 0.05, max_tris := 0, flat := false,
+		duz: Material = null) -> MeshInstance3D:
+	# duz: desensiz parçaların malzemesi (yoksa duvar malzemesi: taş sırası dokulu; ahşap ve beze giydirmeyin)
 	var groups := {}           # anahtar -> [v, n, c, malzeme]
 	var gm_kok := {}           # G26: G-model kökleri (pişirilmez, kopyalanır)
+	var kumas_kop := []        # bayrak düğümleri: [düğüm, dönüşüm]
 	for n: MeshInstance3D in list:
 		LoadingScreen.nabiz("w1453_bake")
 		if n.mesh == null or not n.visible:
@@ -510,6 +513,10 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 			var key := "flat"
 			var gmat: Material = null
 			if m is ShaderMaterial:
+				# Kumaş (kumas.gd: tente, çadır bezi, bayrak) eskiden burada düşüyordu: tentelerin ve çadırların yalnız direği
+				# kalıyordu. Yakında kendi malzemesiyle (bayrak dalgalansın diye düğüm kopyası), uzakta köşe renginde pişer.
+				if (m as ShaderMaterial).shader == KUMAS.SHADER:
+					_kumas_pisir(n, si, t, nb, m as ShaderMaterial, groups, kumas_kop, flat, duz)
 				continue                  # alev, su, gölgelendiricili süs: uzak kabuğa girmez
 			if m is BaseMaterial3D:
 				var bm := m as BaseMaterial3D
@@ -530,7 +537,7 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 			if not groups.has(key):
 				var nst := SurfaceTool.new()
 				nst.begin(Mesh.PRIMITIVE_TRIANGLES)
-				groups[key] = [nst, gmat if gmat else Dressing.duvar_mat()]
+				groups[key] = [nst, gmat if gmat else (duz if duz else Dressing.duvar_mat())]
 			var st: SurfaceTool = groups[key][0]
 			var arr := n.mesh.surface_get_arrays(si)
 			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
@@ -542,11 +549,15 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 			var idx: PackedInt32Array = ia if ia != null else PackedInt32Array()
 			var count := idx.size() if idx.size() > 0 else sv.size()
 			var c3 := Color(col.r, col.g, col.b, 1.0)
+			# köşe renkli ağlar (canli_kit hayvanı, Dressing) eskiden düz beyaz pişiyordu
+			var kc := PackedColorArray()
+			if m is BaseMaterial3D and (m as BaseMaterial3D).vertex_color_use_as_albedo and arr[Mesh.ARRAY_COLOR] is PackedColorArray:
+				kc = arr[Mesh.ARRAY_COLOR]
 			for k in count:
 				if (k & 4095) == 0:
 					LoadingScreen.nabiz("w1453_bake")
 				var i: int = idx[k] if idx.size() > 0 else k
-				st.set_color(c3)
+				st.set_color(c3 if kc.size() <= i else Color(c3.r * kc[i].r, c3.g * kc[i].g, c3.b * kc[i].b, 1.0))
 				st.set_normal((nb * (sn[i] if sn.size() > i else Vector3.UP)).normalized())
 				st.add_vertex(t * sv[i])
 	var mi := MeshInstance3D.new()
@@ -566,6 +577,11 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 	LoadingScreen.nabiz("w1453_lod")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(mi)
+	for kk: Array in kumas_kop:
+		var kd := (kk[0] as MeshInstance3D).duplicate() as MeshInstance3D
+		kd.transform = kk[1]
+		kd.set_meta("no_walk", true)
+		mi.add_child(kd)
 	# G26: G-model kökleri pişmiş ağın yanına kopyalanır (aynı paylaşılan ağ ve malzemeler; çarpışmasız, no_walk)
 	for gk: Node3D in gm_kok:
 		var rel := Transform3D.IDENTITY
@@ -581,6 +597,48 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 			c.set_meta("no_walk", true)
 		mi.add_child(kop)
 	return mi
+
+
+const KUMAS := preload("res://scripts/world/ist/kumas.gd")
+
+## bake(): kumaş yüzeyi. Sarkık/sabit bez (kip 0, 2) yakında kendi malzemesiyle tek yüzeyde toplanır; bayrak (kip 1, ≥ 9,5
+## direk ekseni ağın kökeninde) düğüm olarak kopyalanır; uzakta (flat) çift yüzlü, köşe renkli duvar ağına katılır.
+static func _kumas_pisir(n: MeshInstance3D, si: int, t: Transform3D, nb: Basis, m: ShaderMaterial, groups: Dictionary,
+		kop: Array, flat: bool, duz: Material) -> void:
+	var arr := n.mesh.surface_get_arrays(si)
+	if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+		return
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var cl: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] is PackedColorArray else PackedColorArray()
+	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array else PackedVector2Array()
+	var uv2: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV2] if arr[Mesh.ARRAY_TEX_UV2] is PackedVector2Array else PackedVector2Array()
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] is PackedInt32Array else PackedInt32Array()
+	if not flat:
+		for q in uv:
+			if q.y > 0.5 and (q.y < 1.5 or q.y > 9.5):
+				kop.append([n, t])
+				return
+	var key := "flat" if flat else "kumas|%d" % m.get_instance_id()
+	if not groups.has(key):
+		var nst := SurfaceTool.new()
+		nst.begin(Mesh.PRIMITIVE_TRIANGLES)
+		groups[key] = [nst, (duz if duz else Dressing.duvar_mat()) if flat else m]
+	var st: SurfaceTool = groups[key][0]
+	var say := ix.size() if ix.size() > 0 else v.size()
+	for yuz in (2 if flat else 1):
+		for k in range(0, say - 2, 3):
+			for q in 3:
+				var j: int = k + (q if yuz == 0 else 2 - q)
+				var i: int = ix[j] if ix.size() > 0 else j
+				var c := cl[i] if i < cl.size() else Color.WHITE
+				st.set_color(Color(c.r, c.g, c.b, 1.0))
+				if not flat:
+					st.set_uv(uv[i] if i < uv.size() else Vector2.ZERO)
+					st.set_uv2(uv2[i] if i < uv2.size() else Vector2.ZERO)
+				var nn := (nb * nr[i]).normalized() if i < nr.size() else Vector3.UP
+				st.set_normal(nn if yuz == 0 else -nn)
+				st.add_vertex(t * v[i])
 
 
 ## Desen dokusunun ortalama rengi (yoksa ya da henüz üretilmediyse beyaz)

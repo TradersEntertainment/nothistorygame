@@ -6,6 +6,7 @@ extends Node3D
 ## Doğuda kara surları ve Giustiniani, batıda saray avlusu ve İmparator. Güneydoğuda
 ## beyaz bayrakla çıkılacak kapı.
 
+const OfisKit := preload("res://scripts/level/ofis.gd")
 const GREEK := ["Α", "Β", "Γ", "Δ", "Ε", "Ζ", "Η"]
 const START := Vector3(0.0, 0.0, 12.0)
 const CELL_START := Vector3(-19.4, 0.0, -26.0)     # hücrenin içi (Bölüm 6: zindan)
@@ -350,11 +351,10 @@ func _build_nobet() -> void:
 	d.bench(Vector3.ZERO)
 	d.at(fp + Vector3(1.0, 0, -1.4), 0.0)
 	d.firewood(Vector3.ZERO)
+	# ASCI 44: duvar yokken yere saplanmış üç düz kırmızı diskti
+	d.at(fp + Vector3(7.3, 0, 8.2), PI)
+	d.shields_biz(Vector3.ZERO)
 	d.build(self)
-	for k in 3:
-		var sp := fp + Vector3(6.6 + k * 0.7, 0, 8.2)
-		Props.cyl(self, 0.42, 0.06, sp + Vector3(0, 0.44, 0), Color("9a1a22"), Vector3(78, 0, 0), 12)
-		Props.cyl(self, 0.1, 0.07, sp + Vector3(0, 0.46, -0.03), Color("c8a040"), Vector3(78, 0, 0), 8)
 	# Nöbet yerinin adamları: ocak başında iki nöbetçi, sandık taşıyan bir işçi
 	var guards := [[oc + Vector3(-0.9, 0, 0.7), PI * 0.75], [oc + Vector3(0.95, 0, -0.5), -PI * 0.35]]
 	for gq in guards:
@@ -991,9 +991,7 @@ func _build_street() -> void:
 			Props.cyl(_k, 0.08, 0.25, ap + Vector3(0, 0.85, 0), Color("b8683a"), Vector3.ZERO, 6)
 	# Yönler: tabelalar
 	for d in [[Vector3(-3.0, 0, -20.5), "ΚΑΓΚΕΛΛΑΡΙΑ ↑"], [Vector3(8.5, 0, -18.5), "ΤΕΙΧΗ →"], [Vector3(-8.5, 0, -18.5), "← ΠΑΛΑΤΙΟΝ"]]:
-		Props.cyl(_k, 0.05, 2.0, d[0] + Vector3(0, 1.0, 0), Color("4a3020"), Vector3.ZERO, 5)
-		Props.box(_k, Vector3(2.4, 0.45, 0.06), d[0] + Vector3(0, 1.9, 0), Color("e8e0cc"))
-		Props.label(_k, d[1], d[0] + Vector3(0, 1.9, 0.04), 30, Color("5a2a2a"), Vector3.ZERO, 2.2)
+		_yon_tabelasi(d[0], d[1])
 
 
 ## Şehrin silüeti: Ayasofya (1453'te minaresiz), kubbeli kiliseler, Konstantin Sütunu, serviler.
@@ -1431,13 +1429,9 @@ func _build_ayasofya_climb() -> void:
 	var top := c + Vector3(0, ROOF_Y, -r)
 	Props.solid(_k, Vector3(2.4, 0.2, 2.2), top + Vector3(0, -0.1, -1.9), inner.darkened(0.1))   # rampanın dış kenarından başlar: altından geçilirken baş çarpmaz
 	# Tabela: kapının yanında
-	Props.cyl(_k, 0.05, 2.0, c + Vector3(3.2, 1.0, 6.0), Color("4a3020"), Vector3.ZERO, 5)
-	Props.box(_k, Vector3(2.4, 0.5, 0.06), c + Vector3(3.2, 1.9, 6.0), Color("e8e0cc"))
-	Props.label(_k, "ΑΝΑΒΑΘΡΑ ↑", c + Vector3(3.2, 1.9, 6.04), 30, Color("5a2a2a"), Vector3.ZERO, 2.2)
+	_yon_tabelasi(c + Vector3(3.2, 0, 6.0), "ΑΝΑΒΑΘΡΑ ↑")
 	# Yolun başında yön tabelası (kançılaryanın arkası)
-	Props.cyl(_k, 0.05, 2.0, Vector3(-6.0, 1.0, -44.0), Color("4a3020"), Vector3.ZERO, 5)
-	Props.box(_k, Vector3(2.4, 0.45, 0.06), Vector3(-6.0, 1.9, -44.0), Color("e8e0cc"))
-	Props.label(_k, "ΑΓΙΑ ΣΟΦΙΑ ↑", Vector3(-6.0, 1.9, -43.96), 30, Color("5a2a2a"), Vector3.ZERO, 2.2)
+	_yon_tabelasi(Vector3(-6.0, 0, -44.0), "ΑΓΙΑ ΣΟΦΙΑ ↑")
 	# Konstantin Sütunu'nda dilek (yan görev) ve meydanda ikon ressamı (yan karakter)
 	Props.interactable(_k, "ev:column", Vector3(4.6, 3.0, 4.6), Vector3(-22.0, 1.5, -52.0))
 	var ep := Vector3(-32.0, 0, -61.0)   # rampa kapısının ve narteksin önünü kapatmasın
@@ -2328,3 +2322,29 @@ func _chi_rho(pos: Vector3, yaw_deg: float, col: Color, s: float) -> void:
 	Props.box(g, Vector3(w, s * 1.2, 0.02), Vector3(0, 0.02 * s, 0.005), col)
 	var ring := Props.ring(g, 0.13 * s, 0.13 * s + w, Vector3(0.12 * s, 0.47 * s, 0.005), col, Vector3(90, 0, 0))
 	ring.scale = Vector3(1.0, 1.0, 1.15)
+
+
+## Yol gösteren tahta: iki tahtadan çakılmış, kenarı çıtalı, yüzü badanalı levha; direği köşeli, tepesi pahlı, dibi taşlı
+func _yon_tabelasi(p: Vector3, yazi: String) -> void:
+	var o := OfisKit.new()
+	var ag := Color("6b4a30")
+	var yer := func(v: Vector3) -> Transform3D: return Transform3D(Basis(), p + v)
+	for sx: float in [-0.92, 0.92]:
+		o.kutu(yer.call(Vector3(sx, 1.08, -0.05)), Vector3(0.1, 2.24, 0.09), 0.012, ag.darkened(0.15))
+		o.torna(yer.call(Vector3(sx, 2.2, -0.05)), [[0.075, 0.0], [0.08, 0.025], [0.04, 0.07], [0.0, 0.09]], ag.darkened(0.25), 8)
+		for k in 5:
+			var a := TAU * k / 5.0 + sx
+			o.torna(Transform3D(Basis(Vector3.UP, a), p + Vector3(sx + cos(a) * 0.13, 0.0, -0.05 + sin(a) * 0.13)), [[0.09, -0.02], [0.095, 0.04], [0.06, 0.09], [0.0, 0.1]], Color("8f8672").darkened(0.12 * (k % 3)), 7)
+	for k in 2:
+		o.kutu(yer.call(Vector3(0, 1.79 + k * 0.225, 0)), Vector3(2.34, 0.215, 0.035), 0.008, ag.lightened(0.05 * k))
+		o.kutu(yer.call(Vector3(0, 1.79 + k * 0.225, 0.0185)), Vector3(2.24, 0.19, 0.006), 0.003, Color("d9ccaa").darkened(0.04 * k))
+	for y: float in [1.665, 2.14]:
+		o.kutu(yer.call(Vector3(0, y, 0.008)), Vector3(2.44, 0.05, 0.06), 0.012, ag.darkened(0.2))
+	for sx: float in [-1.19, 1.19]:
+		o.kutu(yer.call(Vector3(sx, 1.9, 0.008)), Vector3(0.05, 0.5, 0.06), 0.012, ag.darkened(0.2))
+	for sx: float in [-0.92, 0.92]:
+		for y: float in [1.79, 2.015]:
+			o.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), p + Vector3(sx, y, 0.021)), [[0.016, 0.0], [0.012, 0.007], [0.0, 0.009]], Color("2e2a26"), 8)
+	o.golge(p, 0.0, 2.0, 0.3, 0.35, 0.2)
+	o.kur(_k)
+	Props.label(_k, yazi, p + Vector3(0, 1.9, 0.028), 30, Color("5a2a2a"), Vector3.ZERO, 2.2)

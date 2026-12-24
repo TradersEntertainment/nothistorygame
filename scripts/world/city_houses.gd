@@ -136,9 +136,12 @@ static func far_mesh() -> ArrayMesh:
 	if _far == null:
 		var roof := PrismMesh.new()
 		roof.size = Vector3(1.0, 0.3, 1.0)
+		var alin := PrismMesh.new()
+		alin.size = Vector3(0.86, 0.256, 0.984)
 		_far = Scenery.merged([
 			[Scenery._boxm(Vector3(0.92, 1.6, 0.92)), Scenery._t(Vector3(0, 0.2, 0)), Color.WHITE],
 			[roof, Scenery._t(Vector3(0, 1.15, 0), Vector3.ZERO, Vector3(0.96, 1, 0.98)), Color(0.72, 0.36, 0.26)],
+			[alin, Scenery._t(Vector3(0, 1.128, 0)), Color(0.96, 0.95, 0.93)],      # alın duvarı sıva renginde
 			[Scenery._boxm(Vector3(1.0, 0.02, 1.0)), Scenery._t(Vector3(0, -0.59, 0)), Color(0.5, 0.45, 0.4)],
 		])
 	return _far
@@ -249,6 +252,7 @@ static func _mid(v: int) -> ArrayMesh:
 	var plaster: Color = Color("e6dcc8") * (d[4] as Color)
 	var brick := Color("a08a78") if d[3] else plaster.darkened(0.06)
 	var wood := Color("6a4a30")
+	var kusak := Color("9c6248")
 	var stone := Color("d8d2c4")
 	var dark := Color("2a2420")
 	var parts: Array = []
@@ -259,7 +263,7 @@ static func _mid(v: int) -> ArrayMesh:
 	if floors > 1:
 		box.call(Vector3(D, H - FH, W), Vector3(0, FH + (H - FH) * 0.5, 0), plaster)
 	for f in floors:
-		box.call(Vector3(D + 0.08, 0.2, W + 0.08), Vector3(0, (f + 1) * FH - 0.1, 0), wood)
+		box.call(Vector3(D + 0.08, 0.2, W + 0.08), Vector3(0, (f + 1) * FH - 0.1, 0), kusak)
 	for cx: float in [-1.0, 1.0]:
 		for cz: float in [-1.0, 1.0]:
 			box.call(Vector3(0.36, H, 0.36), Vector3(cx * (D * 0.5 - 0.1), H * 0.5, cz * (W * 0.5 - 0.1)), stone)
@@ -281,6 +285,9 @@ static func _mid(v: int) -> ArrayMesh:
 	var roof := PrismMesh.new()
 	roof.size = Vector3(D + 0.7, rise, W + 0.7)
 	parts.append([roof, Scenery._t(Vector3(0, H + rise * 0.5, 0)), Color("b05a3c")])
+	var alin := PrismMesh.new()
+	alin.size = Vector3(D - 0.1, rise * 0.86, W + 0.74)
+	parts.append([alin, Scenery._t(Vector3(0, H + rise * 0.43, 0)), plaster])
 	if rng.randf() < 0.6:
 		box.call(Vector3(0.7, 1.6, 0.7), Vector3(D * 0.2, H + rise * 0.6, W * 0.25), Color("9a8070"))
 	return Scenery.merged(parts)

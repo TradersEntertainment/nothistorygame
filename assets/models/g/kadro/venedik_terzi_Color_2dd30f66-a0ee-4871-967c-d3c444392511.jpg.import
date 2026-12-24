@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://bxsea2qvgimql"
+path.bptc="res://.godot/imported/venedik_terzi_Color_2dd30f66-a0ee-4871-967c-d3c444392511.jpg-00174396146e860e9907f1901805a6cc.bptc.ctex"
+path.astc="res://.godot/imported/venedik_terzi_Color_2dd30f66-a0ee-4871-967c-d3c444392511.jpg-00174396146e860e9907f1901805a6cc.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "f959a7eaf996821c0f0c1cbc2b264eff"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/venedik_terzi_Color_2dd30f66-a0ee-4871-967c-d3c444392511.jpg"
+dest_files=["res://.godot/imported/venedik_terzi_Color_2dd30f66-a0ee-4871-967c-d3c444392511.jpg-00174396146e860e9907f1901805a6cc.bptc.ctex", "res://.godot/imported/venedik_terzi_Color_2dd30f66-a0ee-4871-967c-d3c444392511.jpg-00174396146e860e9907f1901805a6cc.astc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
