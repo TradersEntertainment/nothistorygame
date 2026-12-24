@@ -110,9 +110,24 @@ static func _duvar(ata: Node3D, boy: Vector3, p: Vector3, renk: Color) -> void:
 	bm.size = boy
 	mi.mesh = bm
 	mi.position = p
-	mi.material_override = siva_mat(renk, 0.42)
+	mi.material_override = duvar_mat(renk)
 	mi.set_meta("no_bake", true)
 	ata.add_child(mi)
+
+
+static var _siva_m := {}
+
+## Apartman sıvası (cadde77_siva.gdshader): hafif renk dalgası, yağmur isi, yere yakın kir. ic: oda içi (is ve kir yok)
+static func duvar_mat(renk: Color, ic := false) -> ShaderMaterial:
+	var key := "%s|%s" % [renk.to_html(), ic]
+	if not _siva_m.has(key):
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://scripts/level/cadde77_siva.gdshader")
+		m.set_shader_parameter("renk", renk)
+		m.set_shader_parameter("ic", 1.0 if ic else 0.0)
+		m.set_shader_parameter("doku", Dressing.siva_doku())
+		_siva_m[key] = m
+	return _siva_m[key]
 
 
 static func siva_mat(renk: Color, olcek: float) -> StandardMaterial3D:
@@ -136,7 +151,7 @@ static func zemin(ata: Node3D) -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(20, 20)
 	mi.mesh = pm
-	mi.material_override = siva_mat(Color("8f897d"), 0.3)
+	mi.material_override = duvar_mat(Color("8a8478"), true)
 	mi.set_meta("no_bake", true)
 	ata.add_child(mi)
 	var o := Ofis.new()

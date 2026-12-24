@@ -60,24 +60,14 @@ static func zemin(ata: Node3D) -> void:
 
 # ---------------------------------------------------------------- apartman
 
-static var _siva_m := {}
-
 static func _duvar(ata: Node3D, boy: Vector3, p: Vector3, renk: Color, ic := false) -> void:
-	var key := "%s|%s" % [renk.to_html(), ic]
-	if not _siva_m.has(key):
-		var m := ShaderMaterial.new()
-		m.shader = preload("res://scripts/level/cadde77_siva.gdshader")
-		m.set_shader_parameter("renk", renk)
-		m.set_shader_parameter("ic", 1.0 if ic else 0.0)
-		m.set_shader_parameter("doku", Dressing.siva_doku())
-		_siva_m[key] = m
 	var mi := MeshInstance3D.new()
 	mi.name = "Siva"
 	var bm := BoxMesh.new()
 	bm.size = boy
 	mi.mesh = bm
 	mi.position = p
-	mi.material_override = _siva_m[key]
+	mi.material_override = D.duvar_mat(renk, ic)
 	mi.set_meta("no_bake", true)
 	ata.add_child(mi)
 
