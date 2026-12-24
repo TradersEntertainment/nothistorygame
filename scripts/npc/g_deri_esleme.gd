@@ -166,7 +166,7 @@ static func katalog() -> Dictionary:
 
 
 static func var_mi(ad: String) -> bool:
-	return ad != "" and katalog().has(ad) and ResourceLoader.exists("res://assets/models/g/kadro/%s.glb" % ad)
+	return ad != "" and katalog().has(ad) and GModel.dosya_var("res://assets/models/g/kadro/%s.glb" % ad)
 
 
 ## Kişinin modeli ("" yok), gerekçesi ve figüran mı (figürana kod tarafında ton çeşidi verilir): [ad, neden, figuran]

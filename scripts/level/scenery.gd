@@ -84,9 +84,7 @@ static func solidify(mi: MultiMeshInstance3D, ab: AABB, xforms: Array, shrink :=
 	var pts := PackedVector3Array()
 	LoadingScreen.nabiz("solidify")
 	if hull and mi.multimesh and mi.multimesh.mesh:
-		var cvx := mi.multimesh.mesh.create_convex_shape(true, true) as ConvexPolygonShape3D
-		if cvx:
-			pts = cvx.points
+		pts = _kabuk(mi.multimesh.mesh)
 	for xf in xforms:
 		LoadingScreen.nabiz("solidify")
 		var t: Transform3D = xf
@@ -110,6 +108,22 @@ static func solidify(mi: MultiMeshInstance3D, ab: AABB, xforms: Array, shrink :=
 			cs.transform = Transform3D(t.basis.orthonormalized(), t * ab.get_center())
 		body.add_child(cs)
 	return body
+
+
+## Ağın dışbükey kabuğu (sadeleştirilmiş). Hesap ağ başına ~55 ms ve yalnız üçgenlerine bağlı; aynı çadır her alayda,
+## renkte yeniden kuruluyordu (43o'nun açılışında 57 kez, 7 ayrı biçim). Aynı üçgenler: aynı noktalar, bir kez.
+static var _kabuklar := {}
+
+static func _kabuk(mesh: Mesh) -> PackedVector3Array:
+	var f := mesh.get_faces()
+	var k := hash(f)
+	var c: Array = _kabuklar.get(k, [])
+	if not c.is_empty() and (c[0] as PackedVector3Array) == f:
+		return c[1]
+	var cvx := mesh.create_convex_shape(true, true) as ConvexPolygonShape3D
+	var p := cvx.points if cvx else PackedVector3Array()
+	_kabuklar[k] = [f, p]
+	return p
 
 
 static func _cyl(r: float, h: float, top := -1.0, seg := 10) -> CylinderMesh:

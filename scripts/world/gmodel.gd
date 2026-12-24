@@ -88,7 +88,21 @@ static func var_mi(ad: String) -> bool:
 	var d := String(k.get("durum", ""))
 	if k.is_empty() or not (d == "onayli" or (d.contains("kullan") and not d.begins_with("şüpheli") and d != "zayif")):
 		return false
-	return ResourceLoader.exists(String(k.get("dosya", "")))
+	return dosya_var(String(k.get("dosya", "")))
+
+
+## Paketteki dosya oyun boyunca değişmez: varlığı yol başına bir kez sorulur (sorgu Windows'ta ~0,3 ms; ordugâhın zemin
+## lekeleri nokta başına soruyordu, bölüm açılışında 6,7 sn donma). İş parçacığından gelen çağrı sözlüğe dokunmaz.
+static var _dosya_var := {}
+
+static func dosya_var(yol_: String) -> bool:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():
+		return ResourceLoader.exists(yol_)
+	var v: Variant = _dosya_var.get(yol_)
+	if v == null:
+		v = ResourceLoader.exists(yol_)
+		_dosya_var[yol_] = v
+	return v
 
 
 ## G26 (KARAR 14, yükleme bütçesi): sahnenin kullanacağı modellerin GLB'leri iş parçacıklarında önden yüklenir (dört çekirdek

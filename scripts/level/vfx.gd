@@ -454,7 +454,7 @@ static func popcorn(parent: Node3D, pos: Vector3) -> void:
 static func sheet(parent: Node3D, pos: Vector3, file: String, cols: int, rows: int, height: float, seconds: float,
 		loops := 1) -> Sprite3D:
 	var path := "res://assets/art/vfx/" + file + ".png"
-	if not ResourceLoader.exists(path):
+	if not GModel.dosya_var(path):
 		return null
 	var s := Sprite3D.new()
 	s.texture = load(path)

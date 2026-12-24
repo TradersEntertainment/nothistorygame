@@ -57,7 +57,7 @@ static func dosya(ad: String) -> String:
 
 
 static func var_mi(ad: String) -> bool:
-	return ResourceLoader.exists(dosya(ad))
+	return GModel.dosya_var(dosya(ad))
 
 
 ## Çanta/cep eşyasının modeli var mı (anahtar açık, tabloda ve dosya yerinde)

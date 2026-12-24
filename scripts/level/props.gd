@@ -812,7 +812,7 @@ static func interactable(parent: Node3D, id: String, size: Vector3, pos: Vector3
 ## Dosya yoksa null döner; çağıran yine de çalışır.
 static func model(parent: Node3D, name: String, pos: Vector3, rot_y := 0.0, scale := 1.0) -> Node3D:
 	var path := "res://assets/models/%s.glb" % name
-	if not ResourceLoader.exists(path):
+	if not GModel.dosya_var(path):
 		return null
 	var ps: PackedScene = load(path)
 	var inst: Node3D = ps.instantiate()
