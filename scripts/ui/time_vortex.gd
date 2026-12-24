@@ -22,6 +22,18 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform float prog = 0.0;
 uniform float clock = 0.0;
 uniform float glitch = 0.0;
+float kar(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// açı yönünde (x) tur sayısında kapanan değer gürültüsü: tünel duvarında dikiş izi olmaz
+float gur(vec2 p, float tur) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float x0 = mod(i.x, tur), x1 = mod(i.x + 1.0, tur);
+	return mix(mix(kar(vec2(x0, i.y)), kar(vec2(x1, i.y)), f.x), mix(kar(vec2(x0, i.y + 1.0)), kar(vec2(x1, i.y + 1.0)), f.x), f.y);
+}
+float bulut(vec2 p) {
+	return gur(p * vec2(6.0, 1.0), 6.0) * 0.5 + gur(p * vec2(12.0, 2.1) + vec2(0.0, 7.0), 12.0) * 0.27
+		+ gur(p * vec2(24.0, 4.3) + vec2(0.0, 3.0), 24.0) * 0.15 + gur(p * vec2(48.0, 9.0), 48.0) * 0.08;
+}
 void fragment() {
 	vec2 uv = SCREEN_UV - 0.5;
 	float asp = SCREEN_PIXEL_SIZE.y / SCREEN_PIXEL_SIZE.x;
@@ -41,14 +53,38 @@ void fragment() {
 	vec3 scr = vec3(texture(screen_tex, sw + vec2(ch, 0.0)).r, texture(screen_tex, sw).g, texture(screen_tex, sw - vec2(ch, 0.0)).b);
 	// 2) Tünel: derinliğe akan halkalar ve sarmal ışık çizgileri
 	float depth = 0.3 / max(r, 0.015) + clock * (1.5 + prog * 9.0);
-	float rings = pow(0.5 + 0.5 * sin(depth * 5.0), 3.0);
-	float streak = pow(0.5 + 0.5 * sin((a + depth * 0.45) * 9.0), 8.0);
-	vec3 warm = vec3(1.0, 0.62, 0.25);
-	vec3 cold = vec3(0.35, 0.62, 1.0);
+	vec3 warm = vec3(1.0, 0.58, 0.20);
+	vec3 cold = vec3(0.30, 0.58, 1.0);
 	vec3 col = mix(warm, cold, smoothstep(0.2, 0.8, prog));
 	col = mix(col, vec3(1.0, 0.22, 0.16), glitch * 0.85);
-	vec3 tun = col * (rings * 0.55 + streak * 1.3) * smoothstep(0.02, 0.3, r);
-	tun += vec3(1.0, 0.96, 0.88) * smoothstep(0.18, 0.0, r) * (0.6 + prog);
+	// ASCI 44: siyah üstünde dokuz ışındı. Artık dönen bulut duvarlı bir tünel, içinde uçup geçen saat kadranları
+	float ac = a / 6.2831853 + 0.5;                       // 0..1
+	float der = 0.3 / max(r, 0.015);
+	float don = der * 0.10 - clock * 0.05;                // duvar derine doğru burulur
+	float duvar = bulut(vec2(fract(ac + don), depth * 0.55));
+	float damar = pow(1.0 - abs(duvar * 2.0 - 1.0), 6.0);
+	vec3 tun = col * col * (0.05 + 0.55 * smoothstep(0.32, 0.78, duvar)) + col * damar * 0.42;
+	// ince ışık çizgileri: her biri kendi açısında, kendi hızında
+	for (int k = 0; k < 2; k++) {
+		float say = k == 0 ? 70.0 : 150.0;
+		float h = floor(fract(ac + don * 0.35) * say);
+		float q1 = kar(vec2(h, 3.0 + float(k)));
+		float fx = fract(fract(ac + don * 0.35) * say) - 0.5;
+		float bas = fract(depth * (0.16 + 0.12 * q1) + q1 * 9.0);
+		tun += mix(col, vec3(1.0), 0.45) * step(0.62, q1) * smoothstep(0.42, 0.0, abs(fx)) * pow(bas, 5.0) * 1.5;
+	}
+	// saat kadranları: derinde halka halka, altmış çizgili; her beşincisi uzun, birbirine ters döner
+	float kd = depth * 0.42;
+	float kn = floor(kd), kf = fract(kd);
+	float yon = mod(kn, 2.0) * 2.0 - 1.0;
+	float ka = fract(ac + clock * 0.035 * yon + kar(vec2(kn, 1.0)));
+	float dak = abs(fract(ka * 60.0) - 0.5) * 2.0;
+	float bes = step(0.8, 1.0 - fract((floor(ka * 60.0) + 0.5) / 5.0));
+	float cizik = smoothstep(0.62 - 0.18 * bes, 0.80 - 0.18 * bes, dak) * smoothstep(0.30 - 0.14 * bes, 0.32 - 0.14 * bes, kf) * smoothstep(0.56, 0.54, kf);
+	float cember = smoothstep(0.030, 0.0, abs(kf - 0.60)) + 0.6 * smoothstep(0.014, 0.0, abs(kf - 0.12));
+	tun += mix(col, vec3(1.0, 0.92, 0.72), 0.65) * (cizik * 0.8 + cember * 0.75) * smoothstep(0.05, 0.22, r);
+	tun *= smoothstep(0.01, 0.20, r) * (1.0 - 0.35 * smoothstep(0.55, 1.05, r));
+	tun += vec3(1.0, 0.94, 0.82) * pow(smoothstep(0.34, 0.0, r), 2.2) * (0.75 + prog * 0.9);
 	vec3 c = mix(scr, tun, smoothstep(0.1, 0.45, prog));
 	// Arıza: kırmızı ton ve ara sıra sönen satırlar
 	c = mix(c, c * vec3(1.3, 0.5, 0.45), glitch * 0.55);
