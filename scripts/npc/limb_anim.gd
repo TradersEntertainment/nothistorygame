@@ -189,7 +189,7 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 		if absf(lean) > 0.001:
 			tilt = Quaternion(Vector3.RIGHT, lean) * tilt
 		if SIPER_DOLU:                       # siperde ağırlık kalkanın arkasında; koşarken gövde hamleye yatar
-			_on = lerpf(_on, 0.13 if kilic != null and clip == "Shield_OneShot" else (0.05 if kilic != null and clip == "Idle_Shield_Loop" else (0.17 if kilic != null and (clip.begins_with("Jog") or clip.begins_with("Sprint")) else 0.0)), 1.0 - exp(-9.0 * maxf(_dt, 0.0)))
+			_on = lerpf(_on, 0.13 if kilic != null and clip == "Shield_OneShot" else (0.09 if kilic != null and clip == "Idle_Shield_Loop" else (0.17 if kilic != null and (clip.begins_with("Jog") or clip.begins_with("Sprint")) else 0.0)), 1.0 - exp(-9.0 * maxf(_dt, 0.0)))
 			if _on > 0.001:
 				tilt = Quaternion(Vector3.RIGHT, _on) * tilt
 		if _send > 0.01 and rig.arm_r:      # sersemlerken gövde kalkan yanına burulur ve yana yatar
@@ -208,8 +208,8 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 	if HAZIR_KOL and kilic != null and clip in ["Idle_Shield_Loop", "Shield_OneShot"] and rig.arm_r:
 		var yan := signf(rig.arm_r.position.x)
 		var sp1 := 1.0 if SIPER_DOLU and clip == "Shield_OneShot" else 0.0
-		ua = ua.lerp(Vector3(yan * 0.30, -0.90, -0.30).lerp(Vector3(yan * 0.40, -0.86, -0.24), sp1), 0.8).normalized()
-		la = la.lerp(Vector3(yan * 0.12, 0.10, 0.98).lerp(Vector3(yan * 0.04, 0.40, 0.92), sp1), 0.8).normalized()
+		ua = ua.lerp(Vector3(yan * 0.30, -0.90, -0.30).lerp(Vector3(yan * 0.40, -0.84, -0.10), sp1), 0.8).normalized()
+		la = la.lerp(Vector3(yan * 0.12, 0.10, 0.98).lerp(Vector3(yan * 0.05, 0.56, 0.83), sp1), 0.8).normalized()
 	var ual := _dir(r0, r1, 2, f)
 	var lal := _dir(r0, r1, 3, f)
 	var thr := _dir(r0, r1, 4, f)
@@ -236,7 +236,7 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 	if rig.head:
 		var hd := binv * _blend("hd", _dir(r0, r1, 9, f))
 		var pitch := clampf(-atan2(hd.z, hd.y) * 0.6, -0.6, 0.6)
-		rig.head.rotation.x = lerpf(rig.head.rotation.x, pitch + 0.30 * _send, 0.5)
+		rig.head.rotation.x = lerpf(rig.head.rotation.x, pitch + 0.42 * _send, 0.5)
 	if ground_mode > 0 and body:
 		_clamp_to_ground()
 	elif body and Rig.Ayak.etkin and rig.owner != null and rig.owner.is_inside_tree():
@@ -295,11 +295,16 @@ func _kilic_ac() -> void:
 			if YANINDA and (k in ["Jog", "Sprint", "Walk"] or _send > 0.2 or (SIPER_DOLU and k == "Shield")) and ist.x * yan < 0.16:
 				var yz := Vector2(ist.y, ist.z).normalized() * sqrt(1.0 - 0.16 * 0.16)
 				ist = Vector3(yan * 0.16, yz.x, yz.y)
+			if YANINDA and k in ["Shield", "Idle_Shield"] and ist.x * yan < 0.30:      # namlu omza ve yüze yaslanmaz
+				var yo := Vector2(ist.y, ist.z).normalized() * sqrt(1.0 - 0.30 * 0.30)
+				ist = Vector3(yan * 0.30, yo.x, yo.y)
 			if YANINDA and k == "Walk":      # yürürken uç önde ve alçakta (dümdüz ileri uzatmıyor)
 				ist = Vector3(yan * 0.20, -0.52, 0.83).normalized()
 			elif YANINDA and k in ["Jog", "Sprint"]:
 				ist = ist.lerp(Vector3(yan * 0.24, -0.20, 0.95), 0.7).normalized()
 			break
+	if _send > 0.01 and rig.arm_r:      # darbede bilek boşalır: namlu dışa ve öne düşer (dimdik kalmıyordu)
+		ist = ist.lerp(Vector3(signf((inv * rig.arm_r.global_position).x - g.x) * 0.72, 0.02, 0.69), 0.9 * _send).normalized()
 	var kay := ist - b                                         # klibe eklenen sapma yumuşar, klibin kendi hareketi gecikmez
 	_kilic_k = _kilic_k.lerp(kay, 1.0 - exp(-KILIC_HIZ * maxf(_dt, 0.0)))
 	_kilic_b = (b + _kilic_k).normalized()

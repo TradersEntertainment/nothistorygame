@@ -1243,9 +1243,9 @@ static func arac_model(kind: String) -> Array:
 const MODEL := {
 	# Kılıç: ağız yayın dış yanıdır ve düşmana bakar, uç geriye kıvrılır (eskiden ters takılıydı: uç öne, oraklı gibi)
 	"sword": {"glb": "res://assets/models/g/silah/silah_kilic.glb", "uc": Vector3(0, 0, -1), "yan": Vector3(0, -1, 0), "dip": -0.125, "boy": 0.95, "kabza": Vector3.ZERO},
-	"spathion": {"glb": "res://assets/models/g/silah/silah_spathion.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(1, 0, 0), "dip": -0.18, "boy": 1.0, "kabza": Vector3.ZERO},
+	"spathion": {"glb": "res://assets/models/g/silah/silah_spathion.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(1, 0, 0), "dip": -0.135, "boy": 0.955, "kabza": Vector3.ZERO},
 	# "sword" tutan Bizans/Latin askeri (Soldier.equip herkese Osmanlı kılıcı veriyordu): düz kılıç, kabzası aynı yerde
-	"sword_biz": {"glb": "res://assets/models/g/silah/silah_spathion.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(1, 0, 0), "dip": -0.194, "boy": 1.0, "kabza": Vector3.ZERO},
+	"sword_biz": {"glb": "res://assets/models/g/silah/silah_spathion.glb", "uc": Vector3(0, 0, 1), "yan": Vector3(1, 0, 0), "dip": -0.149, "boy": 0.955, "kabza": Vector3.ZERO},
 	# Yan: yayın sırtı (kabzanın kirişten uzak yüzü) düğümün +Z'sine (yordamsal yay: kiriş ve kol uçları -Z, okçu yanı). Eskiden
 	# (0, -1, 0): kollar hedefe doğru kıvrık, yay ters tutuluyordu (sahibi 7 Ara: "herkes oku ters tutuyor"; ölçü: kabza
 	# z −0,07, uçlar +0,11). Modelde kiriş yok: model_tak uçların arasına kiriş gerer (_kiris).

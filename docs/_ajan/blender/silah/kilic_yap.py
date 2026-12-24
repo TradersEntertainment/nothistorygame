@@ -153,6 +153,10 @@ else:
     pr=[(.0,.0250),(.0100,.0240),(.0128,.0205),(.0165,.0205),(.0270,.0195),(.0330,.0160),(.0365,.0100),(.0365,-.0100),(.0330,-.0160),(.0270,-.0195),(.0165,-.0205),(.0128,-.0205),(.0100,-.0240),(.0,-.0250)]
     n=22;H=[[Vector((x,Yc+q*math.sin(2*math.pi*j/n),q*math.cos(2*math.pi*j/n))) for j in range(n)] for q,x in pr]
     halka(H,True,TOP,0,1,[abs(i/(len(pr)-1)*2-1)*.9+.05 for i in range(len(pr))])
+if not kil:                                                  # kabza tek yumrukluk: 4,5 cm kısalır, topuz ona göre kalkar (yumruğun altında uzun kabza kalıyordu)
+    for v in bm.verts:
+        y=v.co.y
+        if y<-.297:v.co.y=-.297+(y+.297)*(.082/.127) if y>-.424 else y+.045
 bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-6)
 bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
 me=bpy.data.meshes.new('agi');bm.to_mesh(me);bm.free()
