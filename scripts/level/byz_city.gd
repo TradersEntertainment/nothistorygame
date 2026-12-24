@@ -1091,6 +1091,8 @@ static func aya_exterior(host: Node3D) -> void:
 		var a := TAU * k / 40.0
 		Props.box(host, Vector3(0.62, 1.5, 0.2), ay + Vector3(sin(a) * 11.02, 17.9, cos(a) * 11.02), Color("2a2a30"), Vector3(0, rad_to_deg(a), 0))
 		var b := a + TAU / 80.0
+		if pow(sin(b) * 11.3 / 8.2, 2.0) + pow((absf(cos(b)) * 11.3 - 9.0) / 7.38, 2.0) < 0.62:
+			continue      # büyük yarım kubbenin içinde kalır: dışarıdan görünmez, içeride altın yarım kubbeden sarkıyordu
 		Props.box(host, Vector3(0.45, 2.8, 0.9), ay + Vector3(sin(b) * 11.3, 17.6, cos(b) * 11.3), brick.darkened(0.12), Vector3(0, rad_to_deg(b), 0))
 	# Kubbe eteği silmesi: kapaksız halka (kapaklı silindir içeriden altın kubbenin ortasını örtüyordu)
 	var skirt := Props.cyl(host, 11.35, 0.35, ay + Vector3(0, 19.45, 0), Color("ecdcc4"), Vector3.ZERO, 40)
@@ -1109,12 +1111,13 @@ static func aya_exterior(host: Node3D) -> void:
 				Vector3(rad_to_deg(atan2(0.42 * cos(el), sin(el))), rad_to_deg(a), 0))
 	# Ana eksende iki büyük yarım kubbe, onlara yaslanan küçük yarım kubbeler (eksedralar); hepsi çatının içinde kalır
 	for s in [-1, 1]:
-		_dome_shell(Props.ball(host, 8.2, ay + Vector3(0, 16.0, s * 9.0), lead, Vector3(1.0, 0.62, 0.9), 28), lead)
+		# İçeri düşen parçalar kesilir (ana kubbenin ve yarım kubbenin içinden gri hilal gibi görünüyorlardı)
+		_dome_shell(Props.ball(host, 8.2, ay + Vector3(0, 16.0, s * 9.0), lead, Vector3(1.0, 0.62, 0.9), 28), lead, [Vector3(0, 10.95, 0)], ay)
 		for k in 9:
 			var a := PI * (k + 0.5) / 9.0 - PI * 0.5
-			Props.box(host, Vector3(0.5, 0.9, 0.15), ay + Vector3(sin(a) * 7.6, 16.4, s * (9.0 + cos(a) * 6.85)), Color("2a2a30"), Vector3(0, rad_to_deg(a) if s > 0 else 180.0 - rad_to_deg(a), 0))
+			Props.box(host, Vector3(0.5, 0.9, 0.15), ay + Vector3(sin(a) * 8.16, 16.5, s * (9.0 + cos(a) * 7.36)), Color("2a2a30"), Vector3(0, rad_to_deg(a) if s > 0 else 180.0 - rad_to_deg(a), 0))
 		for sx in [-1, 1]:
-			_dome_shell(Props.ball(host, 3.8, ay + Vector3(sx * 6.5, 16.0, s * 12.9), lead, Vector3(1.0, 0.62, 0.85), 16), lead)
+			_dome_shell(Props.ball(host, 3.8, ay + Vector3(sx * 6.5, 16.0, s * 12.9), lead, Vector3(1.0, 0.62, 0.85), 16), lead, [Vector3(0, 10.95, 0), Vector3(0, 7.1, s * 9.4)], ay)
 	# Yan duvarlar (timpanon): kasnağın iki yanında, kemerli pencere dizili büyük duvarlar
 	for sx in [-1, 1]:
 		var tpos := ay + Vector3(sx * 11.5, 18.2, 0)
@@ -1253,9 +1256,29 @@ func _build_painter(ep: Vector3) -> void:
 
 
 ## Dış kubbe: yalnız üst yarı ve kontursuz (Ayasofya'nın içinden bakınca altın kubbeyi örtmesin).
-static func _dome_shell(mi: MeshInstance3D, col: Color) -> void:
+## kes: [Vector3(x, yarıçap, z)…] ay'a göre dikey silindirler; bütünüyle içinde kalan üçgenler atılır.
+static func _dome_shell(mi: MeshInstance3D, col: Color, kes: Array = [], ay := Vector3.ZERO) -> void:
 	var sm := mi.mesh as SphereMesh
 	mi.mesh = Ayasofya.shell_mesh(sm.radius, 1.0, 0.0, TAU, 0.0, PI / 2.0, maxi(16, sm.radial_segments), 8, true)
+	if not kes.is_empty():
+		var ar := mi.mesh.surface_get_arrays(0)
+		var v: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = ar[Mesh.ARRAY_NORMAL]
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in range(0, v.size(), 3):
+			var ic := false
+			for k: Vector3 in kes:
+				var hep := true
+				for j in 3:
+					var p := mi.transform * v[i + j] - ay
+					hep = hep and Vector2(p.x - k.x, p.z - k.z).length() < k.y
+				ic = ic or hep
+			if not ic:
+				for j in 3:
+					st.set_normal(n[i + j])
+					st.add_vertex(v[i + j])
+		mi.mesh = st.commit()
 	mi.material_override = Props.mat(col.darkened(0.25), 0.0, false, "", false)
 
 

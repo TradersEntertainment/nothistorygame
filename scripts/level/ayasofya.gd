@@ -10,6 +10,7 @@ extends RefCounted
 ##   kuzey nefte Terleyen Sütun (Aziz Gregorios), dua edenler ve bir papaz.
 ## Koordinatlar Ayasofya merkezine (ByzCity.AYA) göre; +z şehre bakan yüz (narteks), -z apsis.
 
+const Model := preload("res://scripts/level/ayasofya_model.gd")
 const GOLD := Color("d9b24a")
 const GOLD_DARK := Color("a8822e")
 const MARBLE := Color("e8e4da")
@@ -37,14 +38,24 @@ static func build(city: Node3D) -> void:
 	_apse(root)
 	# Fetihten sonra (31o, 1 Haziran ilk Cuma) nef saflara açılmış: templon, ambon ve Bizans cemaati (papaz, muhafız)
 	# yok. Eskiden duruyorlardı; hasır sıraları ambonun merdiveninin üstüne düşüyor, cemaat kürsünün içine yürüyordu.
-	if not CityLife.chapter_of(city) in MOSQUE_CHAPTERS:
+	var cami: bool = CityLife.chapter_of(city) in MOSQUE_CHAPTERS
+	if not cami:
 		_templon_ambo(root)
-		_people(root)
 	_lamps(root)
+	if Model.acik():
+		# Eski iç yüzler gizlenir (çarpışma ve ışık kalır), yerine yeni model kurulur
+		for n in root.find_children("*", "GeometryInstance3D", true, false):
+			if not n.has_meta("exterior"):
+				(n as GeometryInstance3D).visible = false
+		for n in root.find_children("*", "OmniLight3D", true, false):
+			(n as OmniLight3D).light_energy *= 0.55      # yeni taş ve mozaik açık renkli: eski güç kireç gibi parlatıyordu
+		Model.kur(root, cami)
+	if not cami:
+		_people(root)
 	# Uzaktan çizilmesin (içeri girince görünür): kabuk dışındaki her şey iç mekân
 	for n in root.find_children("*", "GeometryInstance3D", true, false):
 		var gi := n as GeometryInstance3D
-		if not gi.has_meta("exterior"):
+		if not gi.has_meta("exterior") and not gi.has_meta("birlesik"):
 			gi.visibility_range_end = 70.0
 	_dim_inside(city, root)
 
@@ -75,6 +86,8 @@ static func _dim_inside(city: Node3D, root: Node3D) -> void:
 		saved["exp"] = e.tonemap_exposure
 		if sun is DirectionalLight3D:
 			saved["sun"] = (sun as DirectionalLight3D).light_energy
+			if Model.acik():
+				Model.gun((sun as DirectionalLight3D).light_color)
 		if tw_ref[0] and (tw_ref[0] as Tween).is_valid():
 			(tw_ref[0] as Tween).kill()
 		var tw := area.create_tween().set_parallel(true)
@@ -573,7 +586,7 @@ static func _apse(root: Node3D) -> void:
 		Props.set_pattern(b, Color("fff0e6"), "brick")
 		(b.get_child(0) as MeshInstance3D).set_meta("exterior", true)
 	var cap := Props.ball(root, r + 1.0, c + Vector3(0, 11.0, 0), Color("8a929c"), Vector3(1, 0.5, 1), 16)
-	cap.mesh = shell_mesh(r + 1.0, 0.8, 0.0, TAU, 0.0, PI / 2.0, 16, 6, true)
+	cap.mesh = shell_mesh(r + 1.0, 0.8, PI * 0.46, PI * 1.54, 0.0, PI / 2.0, 16, 6, true)      # ön yarısı nefin içine taşıyordu
 	cap.scale = Vector3.ONE
 	cap.material_override = Props.mat(Color("8a929c"), 0.0, false, "", false)
 	cap.set_meta("exterior", true)
@@ -620,7 +633,8 @@ static func _apse(root: Node3D) -> void:
 		step.scale.y = 1.0
 		var tier := Props.cyl(root, sr, 0.4, c + Vector3(0, 0.2 + k * 0.4, 0), Color("e4ded2"), Vector3.ZERO, 20)
 		tier.scale = Vector3(1, 1, 0.5)
-		Props.make_solid(tier)      # basamaklar katı: üstüne zıplanır, içinden geçilmez
+		if not Model.acik():
+			Props.make_solid(tier)      # basamaklar katı: üstüne zıplanır, içinden geçilmez
 	Props.box(root, Vector3(0.8, 1.6, 0.6), c + Vector3(0, 1.8, -3.9), Color("d8cfc0"))
 	# Altar ve gümüş kiborion (dört sütun, piramit çatı, haç)
 	var al := Vector3(0, 0, -13.2)

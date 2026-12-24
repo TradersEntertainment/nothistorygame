@@ -2488,9 +2488,13 @@ func _aya_stage() -> void:
 func _candle_stand() -> void:
 	var stand := AYA + Vector3(-5.5, 0, 7.5)
 	_candle_lit_here = true
-	Props.cyl(self, 0.05, 1.0, stand + Vector3(0, 0.5, 0), Color("c8a040"), Vector3.ZERO, 6)
-	Props.cyl(self, 0.5, 0.08, stand + Vector3(0, 1.02, 0), Color("c8a040"), Vector3.ZERO, 16)
-	for k in 9:
+	var yeni: bool = Ayasofya.Model.acik()
+	if yeni:
+		Ayasofya.Model.mumluk(self, stand, 9, 25, false, true)      # dünkü mumlar dibine kadar yanmış
+	else:
+		Props.cyl(self, 0.05, 1.0, stand + Vector3(0, 0.5, 0), Color("c8a040"), Vector3.ZERO, 6)
+		Props.cyl(self, 0.5, 0.08, stand + Vector3(0, 1.02, 0), Color("c8a040"), Vector3.ZERO, 16)
+	for k in (0 if yeni else 9):
 		var a := k * TAU / 9.0
 		Props.cyl(self, 0.014, 0.04, stand + Vector3(sin(a) * 0.35, 1.08, cos(a) * 0.35), Color("e8dcc0"), Vector3.ZERO, 5)
 	Props.cyl(self, 0.012, 0.16, stand + Vector3(0, 1.14, 0), Color("f4ecd0"), Vector3.ZERO, 5)

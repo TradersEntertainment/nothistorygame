@@ -23,6 +23,8 @@ const SUN_TIME := 180.0
 const SCAFF_TIME := 210.0
 const MAT_TIME := 150.0
 const MATS := 8
+const Hasir := preload("res://scripts/level/hasir_model.gd")
+var _rulolar: Array = []      # narteksteki dürülü hasırlar (alındıkça eksilir)
 const QIBLA_DEG := 30.0
 
 # Yanık ev (FallenCity koordinatları; saray cephesinin güneyinde, sağ sıra)
@@ -1263,7 +1265,7 @@ func _mats_phase() -> void:
 	var q := deg_to_rad(QIBLA_DEG)
 	# Kıble ipi: iki çivi arasında kırmızı ip, nef eksenine 30° sağa
 	var rope_c := a + Vector3(0, 0.04, -2.0)
-	var rope := Props.box(_stage, Vector3(0.03, 0.02, 14.0), rope_c, Color("c8262f"), Vector3(0, -QIBLA_DEG, 0))
+	var rope := Props.cyl(_stage, 0.012, 14.0, rope_c + Vector3(0, 0.10, 0), Color("c8262f"), Vector3(90, -QIBLA_DEG, 0), 6)      # iki çivi arasında gergin ip
 	rope.material_override = Props.mat(Color("c8262f"), 0.4, false, "", false)
 	for sgn: float in [-1.0, 1.0]:
 		Props.cyl(_stage, 0.03, 0.2, rope_c + Vector3(sin(-q) * 7.0 * sgn, 0.06, cos(q) * 7.0 * sgn), Color("6a6a6a"), Vector3.ZERO, 6)
@@ -1280,8 +1282,19 @@ func _mats_phase() -> void:
 		Props.interactable(_stage, "slot_%d" % i, Vector3(2.4, 1.0, 1.6), c + Vector3(0, 0.4, 0))
 	# Narteks'te rulolar
 	var pile := a + Vector3(4.0, 0.0, 19.2)
+	_rulolar.clear()
 	for k in MATS:
-		Props.cyl(_stage, 0.18, 1.2, pile + Vector3(0, 0.2 + (k / 4) * 0.36, -0.6 + (k % 4) * 0.4), Color("b8a060"), Vector3(0, 0, 90), 8)
+		if Ayasofya.Model.acik():
+			# Alt sıra dört, üstte üç, en üstte bir: alttakilerin arasına oturur; alınan rulo yığından eksilir
+			var kat := 0 if k < 4 else (1 if k < 7 else 2)
+			var ru: MeshInstance3D = Hasir.rulo(1.2, 0.17, k + 1)
+			_stage.add_child(ru)
+			var sira: float = float(k) if kat == 0 else (k - 4 + 0.5 if kat == 1 else 1.5)
+			ru.position = pile + Vector3(sin(k * 2.4) * 0.05, 0.165 + kat * 0.295, -0.51 + sira * 0.345)
+			ru.rotation = Vector3(k * 1.1, sin(k * 1.9) * 0.05, 0)
+			_rulolar.append(ru)
+		else:
+			Props.cyl(_stage, 0.18, 1.2, pile + Vector3(0, 0.2 + (k / 4) * 0.36, -0.6 + (k % 4) * 0.4), Color("b8a060"), Vector3(0, 0, 90), 8)
 	Props.interactable(_stage, "mats", Vector3(1.6, 1.4, 2.0), pile + Vector3(0, 0.6, 0))
 	dervish = Person.new({"coat": Color("6a5a48"), "pants": Color("4a4038"), "robe": Color("6a5a48"), "hat": "turban", "beard": true, "skin": Color("c89070")})
 	dervish.set_meta("spk", "SPK_DERVISH")
@@ -1585,6 +1598,8 @@ func _on_interact(id: String) -> void:
 				_coil_taken = true
 		"mats":
 			if id == "mats" and not _carry_mat:
+				if not _rulolar.is_empty():
+					(_rulolar.pop_back() as Node3D).visible = false
 				_carry_mat = Node3D.new()
 				player.camera.add_child(_carry_mat)
 				_carry_mat.position = Vector3(-0.1, -0.55, -0.6)
@@ -1609,10 +1624,17 @@ func _on_interact(id: String) -> void:
 				_active_mat.global_position = c + Vector3(0, 0.03, 0)
 				_mat_yaw = randf_range(-25.0, 25.0)
 				_active_mat.rotation.y = deg_to_rad(-QIBLA_DEG + _mat_yaw)
-				var m := Props.box(_active_mat, Vector3(2.6, 0.03, 1.2), Vector3.ZERO, Color("c8b070"))
+				var yeni_hasir: bool = Ayasofya.Model.acik()
+				var m: MeshInstance3D
+				if yeni_hasir:
+					m = Hasir.serili(2.6, 1.2, i + 1)
+					_active_mat.add_child(m)
+					m.position.y = -0.025
+				else:
+					m = Props.box(_active_mat, Vector3(2.6, 0.03, 1.2), Vector3.ZERO, Color("c8b070"))
 				m.scale = Vector3(0.1, 1.0, 1.0)
 				m.create_tween().tween_property(m, "scale", Vector3.ONE, 0.6)      # açılarak yayılır
-				for k in 5:
+				for k in (0 if yeni_hasir else 5):
 					Props.box(_active_mat, Vector3(2.6, 0.035, 0.03), Vector3(0, 0, -0.5 + k * 0.25), Color("a89050"))
 				player.frozen = true
 			elif _active_mat and id.begins_with("slot_"):
