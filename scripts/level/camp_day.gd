@@ -159,6 +159,9 @@ func make_night(festive := false) -> void:
 			lights.append(Night.torch(self, Vector3(sx, 0, z), 2.2))
 	for p in [Vector3(-12.0, 0, -2.0), Vector3(11.0, 0, -3.0), Vector3(-4.0, 0, 9.0)]:
 		lights.append(Night.campfire(self, p, 0.8))
+	# Ateşlerin çevresi: açık yön oyuncunun geldiği taraf (mutfak, yol).
+	for q: Array in [[Vector3(-12.0, 0, -2.0), -PI * 0.5, 2], [Vector3(11.0, 0, -3.0), PI, 5], [Vector3(-4.0, 0, 9.0), -PI * 0.25, 7]]:
+		Mutfak.ates_basi(self, q[0], q[1], q[2], 3, CampDay.height)
 	if festive:
 		_illuminate()
 
@@ -327,6 +330,8 @@ func _illuminate() -> void:
 	# Otağa giden yolun (meşaleli cadde, x ±3,2) dışında: eskiden biri yolun tam ortasında yanıyordu
 	for p4 in [Vector3(-16.0, 0, 6.0), Vector3(17.0, 0, 8.0), Vector3(-10.5, 0, -27.0)]:
 		lights.append(Night.campfire(self, p4, 1.4))
+	for q: Array in [[Vector3(-16.0, 0, 6.0), -0.4, 3], [Vector3(17.0, 0, 8.0), PI + 0.4, 4], [Vector3(-10.5, 0, -27.0), 0.3, 6]]:
+		Mutfak.ates_basi(self, q[0], q[1], q[2], 3, CampDay.height)
 
 
 ## Arazi yüksekliği: oynanan alan (otağ dahil) düzdür; tepeler ve dalgalar yalnızca kenarlarda başlar.
@@ -411,7 +416,10 @@ func _build_ground() -> void:
 	add_child(floor_body)
 	# Kenarda sınır yok: ızgara arazisi katı (LowPoly.solid), ötesi dünyanın ordugâhı ve ovası (WorldWalk)
 	# Meydanın ortasında bayrak direği
-	Props.cyl(self, 0.08, 7.0, Vector3(0, 3.5, -4.0), Color("6a4c30"), Vector3.ZERO, 6)
+	if Mutfak.acik():
+		_bayrak_dibi(Vector3(0, 0, -4.0))
+	else:
+		Props.cyl(self, 0.08, 7.0, Vector3(0, 3.5, -4.0), Color("6a4c30"), Vector3.ZERO, 6)
 	_post(Vector3(0, 0, -4.0), 7.0)
 	var bd := Dressing.new(416)      # meydan sancağı: rüzgârda dalgalanan kumaş (oylama 1: düz levha)
 	bd.sancak(Vector3(0, 0, -4.0), 7.0, 2.3, 1.5, Color("b3262d"))
@@ -429,6 +437,41 @@ func _pavilion(pos: Vector3, size: Vector2, color: Color, band: Color) -> void:
 
 
 ## İnce direk (tabela, bayrak): içinden yürünmesin
+## Bayrak direğinin dibi: yontma direk, çevresinde istiflenmiş taş, bağ halatı; yanında mehter davulu ve çatılmış silahlar
+func _bayrak_dibi(p: Vector3) -> void:
+	Mutfak.direkler(self, [[p + Vector3(0, -0.2, 0), p + Vector3(0, 7.02, 0), 0.085], [p + Vector3(0.26, -0.15, 0.1), p + Vector3(0.05, 1.05, 0.02), 0.055], [p + Vector3(-0.2, -0.15, 0.2), p + Vector3(-0.04, 0.95, 0.03), 0.05], [p + Vector3(-0.05, -0.15, -0.28), p + Vector3(0, 1.0, -0.05), 0.052]], Color("6e5238"), 71)
+	Stage.rope_wrap(self, p + Vector3(0, 0.86, 0), 0.135, 0.0, 0.16, 5.0, 0.014, Color("a08256"))
+	Stage.rope(self, p + Vector3(0.1, 6.8, 0), p + Vector3(0.12, 1.15, 0.02), 0.05, 0.008, Color("a08256"))      # sancağın ipi
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 72
+	var xs: Array = []
+	var cs: Array = []
+	for i in 22:
+		var kat := 0 if i < 14 else 1
+		var u := i * TAU / (14.0 if kat == 0 else 8.0) + rn.randf_range(-0.1, 0.1)
+		var r := (0.52 if kat == 0 else 0.3) + rn.randf_range(-0.05, 0.05)
+		var k := rn.randf_range(0.24, 0.36)
+		xs.append(Transform3D(Basis.from_euler(Vector3(rn.randf_range(-0.3, 0.3), rn.randf() * TAU, 0)) * Basis.from_scale(Vector3(k * 1.2, k * 0.75, k)), p + Vector3(cos(u) * r, 0.07 + kat * 0.15, sin(u) * r)))
+		cs.append(Color("8a8274").darkened(rn.randf_range(0.0, 0.25)))
+	Scenery.scatter(self, Nature.rock(1), xs, cs, Nature.rock_material())
+	Mutfak.kati(self, Vector3(1.1, 0.4, 1.1), p + Vector3(0, 0.2, 0))
+	# Meydan çıplaktı: sancağın dibinde mehter davulları, solda çatılmış mızraklar, sağda zırh askısı (yollar açık:
+	# doğuş yerinden mutfağa, Tercüman'a ve otağa giden çizgiler)
+	for k in 2:
+		var dp := p + Vector3([1.12, 0.98][k], 0, [-0.35, 0.72][k])
+		if GModel.koy(self, "ordugah_mehter_davulu", dp, 200.0 + k * 65.0, {"ayak": Vector2(0.78, 0.78), "kat": "ahsap"}) != null:
+			Mutfak.kati(self, Vector3(0.62, 0.7, 0.62), dp + Vector3(0, 0.35, 0))
+	Mutfak.catma(self, p + Vector3(-3.7, 0, -0.9), 2)
+	Mutfak.catma(self, p + Vector3(-5.1, 0, 0.1), 5)
+	var z := Node3D.new()
+	z.name = "ZirhAskisi"
+	z.position = p + Vector3(3.5, 0, -1.5)
+	z.rotation_degrees.y = -24.0
+	add_child(z)
+	Mutfak.zirh_askisi(z, 2, 3)
+	Mutfak.kati(z, Vector3(1.6, 1.8, 0.7), Vector3(0.47, 0.9, 0.35))
+
+
 func _post(pos: Vector3, h: float) -> void:
 	var b := Props.solid(self, Vector3(0.18, h, 0.18), pos + Vector3(0, h * 0.5, 0), Color.WHITE)
 	b.get_child(0).visible = false
@@ -1008,8 +1051,7 @@ func _build_mess() -> void:
 		d.cyl(0.12, 0.05, Vector3(cos(k * 2.1) * 0.8, 0.03, sin(k * 2.1) * 0.8), Color("d8d0c0"), Vector3.ZERO, 8)
 	# Oylama 1 ("çıplak toprakta tek başına bir ocak"): bölüğün ocak başı; odunu, çatılmış mızrağı, kalkanı, yatağı, testisi
 	if Mutfak.acik():
-		d.at(m + Vector3(-2.7, 0, -0.9), 1.9)
-		d.firewood(Vector3.ZERO)
+		Mutfak.ates_basi(self, m, 2.59 - PI, 1, 0)      # oturma kütükleri, kilimler, istiflenmiş odun
 		d.at(m + Vector3(-0.5, 0, -3.1), 0.12)
 		d.spear_rack(Vector3.ZERO)
 		d.at(m + Vector3(1.75, 0, -2.75), -0.2)
@@ -1044,6 +1086,37 @@ func _build_mess() -> void:
 			s.talking = true
 		elif k == 1:
 			s.rotation.y -= 0.35
+
+
+## Atış yerinin eşyası: iki kazığa gerili atış ipi, ağaç sehpada asılı yaylar, sepette oklar ve sadak (yerde beyaz bir çıta,
+## kahverengi bir kutu ve üstünde üç halka vardı)
+func _ok_takimi(a: Vector3) -> void:
+	Mutfak.direkler(self, [[a + Vector3(-2.5, -0.1, 2.2), a + Vector3(-2.52, 0.2, 2.2), 0.03, true], [a + Vector3(2.5, -0.1, 2.2), a + Vector3(2.52, 0.2, 2.2), 0.03, true]], Color("7a5a3a"), 31)
+	Stage.rope(self, a + Vector3(-2.5, 0.12, 2.2), a + Vector3(2.5, 0.12, 2.2), 0.06, 0.012, Color("cdbb90"))
+	var s := a + Vector3(2.8, 0, 2.6)
+	var l: Array = []
+	for sx: float in [-0.66, 0.66]:
+		for sz: float in [-0.24, 0.24]:
+			l.append([s + Vector3(sx, -0.03, sz), s + Vector3(sx, 1.42, -sz * 0.12), 0.032])
+	l.append([s + Vector3(-0.82, 1.36, 0), s + Vector3(0.82, 1.38, 0), 0.034])
+	l.append([s + Vector3(-0.7, 0.42, 0.17), s + Vector3(0.7, 0.42, 0.17), 0.024])
+	Mutfak.direkler(self, l, Color("6e5238"), 32)
+	var yay: Array = []
+	for i in 4:      # yaylar kirişinden çıtaya asılı
+		var o2 := s + Vector3(-0.48 + i * 0.32, 0.86, 0.1)
+		var b := Basis(Vector3.UP, 0.25 - 0.16 * i)
+		yay.append(Transform3D(b * Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(0.11, 0.29, 1.12)), o2))
+		Stage.rope(self, o2 + b * Vector3(0, 0.55, -0.13), o2 + b * Vector3(0, -0.55, -0.13), 0.0, 0.0035, Color("d8ceb0"))
+	Mutfak.coklu(self, "silah/silah_yay", yay, {"duz": true})
+	var o := a + Vector3(-2.6, 0, 2.6)
+	Mutfak.esya(self, "esya_sepet", o, Vector3(0.4, 0.42, 0.4), 30.0)
+	var ok: Array = []
+	for i in 11:
+		var u := i * 2.4
+		var r := 0.03 * sqrt(float(i))
+		ok.append(Mutfak.direk(o + Vector3(cos(u) * r, 0.05, sin(u) * r), o + Vector3(cos(u) * r * 2.4, 0.84 + 0.02 * (i % 3), sin(u) * r * 2.4), 0.022, u))
+	Mutfak.coklu(self, "esya_ok", ok)
+	Mutfak.esya(self, "silah/silah_sadak", o + Vector3(0.36, 0.0, 0.16), Vector3(0.2, 0.6, 0.16), 20.0, {"ana": "y", "egim": Vector3(-12, 0, 0)})
 
 
 ## Topçu alanının doğusunda okçuluk talim alanı (mini oyun): iki saman hedef, atış çizgisi, yay sehpası.
@@ -1082,18 +1155,31 @@ func _build_archery() -> void:
 			hb.get_child(0).visible = false
 			hb.scale = Vector3(1.0, 0.85, 1.0)
 	# Atış çizgisi, yay sehpası, ok sepeti
-	Props.box(self, Vector3(5.0, 0.03, 0.12), a + Vector3(0, 0.02, 2.2), Color("f2e6c9"))
-	Props.solid(self, Vector3(1.4, 1.0, 0.25), a + Vector3(2.8, 0.5, 2.6), Color("6b4428"))
-	for i in 3:
+	var okm := Mutfak.acik() and EsyaModel.var_mi("silah/silah_yay")
+	if okm:
+		_ok_takimi(a)
+	else:
+		Props.box(self, Vector3(5.0, 0.03, 0.12), a + Vector3(0, 0.02, 2.2), Color("f2e6c9"))
+	var sehpa := Props.solid(self, Vector3(1.4, 1.0, 0.25), a + Vector3(2.8, 0.5, 2.6), Color("6b4428"))
+	sehpa.get_child(0).visible = not okm
+	for i in (0 if okm else 3):
 		Props.ring(self, 0.35, 0.4, a + Vector3(2.4 + i * 0.4, 1.3, 2.6), Color("8a5a2a"), Vector3(0, 0, 90))
-	Props.make_solid(Props.cyl(self, 0.16, 0.6, a + Vector3(-2.6, 0.3, 2.6), Color("6a3a22"), Vector3.ZERO, 8))
-	for i in 5:
+	var okk := Props.cyl(self, 0.16, 0.6, a + Vector3(-2.6, 0.3, 2.6), Color("6a3a22"), Vector3.ZERO, 8)
+	Props.make_solid(okk)
+	okk.visible = not okm
+	for i in (0 if okm else 5):
 		Props.cyl(self, 0.01, 0.5, a + Vector3(-2.66 + i * 0.03, 0.8, 2.6), Color("c8a868"), Vector3(0, 0, -8 + i * 4), 4)
 	var archer := Person.new({"coat": Color("8a2b22"), "pants": Color("3a2a1e"), "hat": "turban", "mustache": true})
 	archer.set_meta("gderi_tip", "osm_azap")      # G25b: kadro modeli tipi
 	archer.position = a + Vector3(-1.2, 0, 2.6)
 	archer.rotation.y = PI
 	add_child(archer)
+	if okm:      # azap talim yapıyor: yayı gerer, nişangâha atar (eli boş, dimdik bekliyordu)
+		archer.position.x = a.x - 1.8
+		archer.equip("bow")
+		var al := preload("res://scripts/npc/archer_loop.gd").new()
+		al.hedef = a + Vector3(-1.8, 1.6, -4.85)
+		archer.add_child(al)
 	Props.interactable(self, "mg:archery", Vector3(1.8, 2.0, 1.4), a + Vector3(2.6, 1.0, 2.6))
 	# Hatıra gülle tezgâhı (Urban)
 	var u := Vector3(-6.8, 0, -17.2)

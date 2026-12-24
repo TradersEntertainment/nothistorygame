@@ -555,7 +555,7 @@ static func smoke_column(parent: Node3D, pos: Vector3, night := false) -> void:
 
 
 ## Ağaç kümeleri (servi ve çınar) bir halka üzerinde.
-static func trees(parent: Node3D, center: Vector3, r0: float, r1: float, count: int, avoid: Array, height: Callable, seed := 7) -> void:
+static func trees(parent: Node3D, center: Vector3, r0: float, r1: float, count: int, avoid: Array, height: Callable, seed := 7, en_alt := -INF) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var cyp: Array = []
@@ -569,6 +569,8 @@ static func trees(parent: Node3D, center: Vector3, r0: float, r1: float, count: 
 		if _blocked(p, avoid):
 			continue
 		p.y = height.call(p.x, p.z) - 0.1
+		if p.y < en_alt:
+			continue      # suyun içi: serviler Haliç'in ortasında duruyordu (38o)
 		var s := rng.randf_range(0.8, 1.4)
 		var xf := _t(p, Vector3(0, rng.randf() * TAU, 0), Vector3(s, s * rng.randf_range(0.9, 1.3), s))
 		if rng.randf() < 0.6:
@@ -866,11 +868,15 @@ static func camp_clutter(parent: Node3D, spots: Array, seed := 5) -> void:
 			continue
 		var g: Array = gm[i]
 		var gx: Array = []
+		var MU = load("res://scripts/level/mutfak.gd")
 		for xf: Transform3D in st[1]:
+			# Yakındaki kazanlar sacayaklı bakır kazan ve gerçek alev: "kazan" modelinin sarı katlanmış kâğıt gibi alevi yakından sırıtıyordu
+			if i == 4 and Vector2(xf.origin.x, xf.origin.z).length() < 34.0 and MU.kazan(parent, xf.origin, 1.0, rad_to_deg(xf.basis.get_euler().y), {"ayak": 0.34}) != null:
+				continue
 			gx.append(xf * Transform3D(Basis.IDENTITY, g[2]))
 		var gh: Dictionary = (g[1] as Dictionary).duplicate()
 		gh["kat"] = g[3]
-		var var_gm := not GModel.coklu(parent, String(g[0]), gh, gx, false).is_empty()
+		var var_gm := gx.is_empty() or not GModel.coklu(parent, String(g[0]), gh, gx, false).is_empty()
 		# ot yığını alçak (0,55 m) ve dar: çarpışma kutusu ona göre daralır
 		var mi := scatter(parent, st[0], st[1], [], null, 0.6 if var_gm and i == 0 else st[2], st[3])
 		if var_gm:

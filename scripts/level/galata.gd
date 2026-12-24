@@ -523,9 +523,10 @@ func _build_tower_climb() -> void:
 	cat.position = t + Vector3(-9.0, 0, 7.5)
 	add_child(cat)
 	# Sokağın başında tabela
-	Props.cyl(self, 0.05, 2.2, Vector3(ALLEY_X0 + 0.6, 1.1, -12.0), Color("4a3020"), Vector3.ZERO, 5)
-	Props.box(self, Vector3(2.6, 0.45, 0.06), Vector3(ALLEY_X0 + 0.6, 2.0, -12.0), Color("e8e0cc"))
-	Props.label(self, "TORRE DI CRISTO ↑", Vector3(ALLEY_X0 + 0.6, 2.0, -11.96), 30, Color("5a2a2a"), Vector3.ZERO, 2.4)
+	var MT := preload("res://scripts/level/mutfak.gd")      # iki direğe çakılı tahta levha (beyaz düz kutuydu)
+	MT.direkler(self, [[Vector3(ALLEY_X0 - 0.45, -0.1, -12.05), Vector3(ALLEY_X0 - 0.45, 2.75, -12.05), 0.055], [Vector3(ALLEY_X0 + 1.65, -0.1, -12.05), Vector3(ALLEY_X0 + 1.65, 2.75, -12.05), 0.055]], Color("6e5238"), 3)
+	MT.kalaslar(self, [[Vector3(2.4, 0.2, 0.04), Vector3(ALLEY_X0 + 0.6, 2.56, -11.98), Color("6a4a30")], [Vector3(2.4, 0.2, 0.04), Vector3(ALLEY_X0 + 0.6, 2.355, -11.98), Color("62442c")]])
+	Props.label(self, "TORRE DI CRISTO ↑", Vector3(ALLEY_X0 + 0.6, 2.455, -11.955), 30, Color("ecdcb4"), Vector3.ZERO, 2.2)
 	# Tepede tetik (gözetleme katı)
 	Props.trigger(self, t + Vector3(0, TW_TOP_Y + 1.0, 0), Vector3(6.6, 1.8, 6.6), func():
 		GameState.flags["climbed_galata"] = true
@@ -541,17 +542,26 @@ func _build_tower_climb() -> void:
 func _build_stalls() -> void:
 	var stalls := [[FISH, Color("2f5fa8"), "PESCE · BALIK"], [WINE, Color("7a2a3a"), "VINO · ŞARAP"],
 		[NOTARY, Color("3a4a3a"), "NOTAIO · NOTER"], [DOUBLE, Color("c98a3a"), "OSMANLI ⟷ BİZANS · TOPTAN"]]
+	var MU := preload("res://scripts/level/mutfak.gd")
+	var yeni: bool = MU.acik() and EsyaModel.var_mi("esya_sepet") and GModel.var_mi("ordugah_tezgah")
+	if yeni:
+		_tezgahlar_yeni(stalls)
 	for s in stalls:
 		var p: Vector3 = s[0]
 		var awn: Color = s[1]
 		var face := 1.0 if p.z < -5.0 else -1.0
-		Props.solid(self, Vector3(2.6, 0.95, 1.0), p + Vector3(0, 0.48, -0.9 * face), Color("8a6440"))
+		var tk := Props.solid(self, Vector3(2.6, 0.95, 1.0), p + Vector3(0, 0.48, -0.9 * face), Color("8a6440"))
+		if yeni:
+			tk.get_child(0).visible = false
+			continue
 		for sx in [-1.2, 1.2]:
 			Props.cyl(self, 0.05, 2.5, p + Vector3(sx, 1.25, -1.4 * face), Color("5a4028"), Vector3.ZERO, 5)
 		Props.box(self, Vector3(2.9, 0.08, 1.6), p + Vector3(0, 2.5, -0.9 * face), awn, Vector3(8 * face, 0, 0))
 		Props.label(self, s[2], p + Vector3(0, 2.2, -0.05 * face), 22, Color("f2e6c9"), Vector3(0, 0 if face > 0 else 180, 0), 2.4)
 	# Tezgâhların üstü
-	if Kit.has_food():
+	if yeni:
+		pass
+	elif Kit.has_food():
 		# Tezgâhta sıra sıra balık (Quaternius Ultimate Food, CC0)
 		for i in 7:
 			Kit.food(self, "Fish", FISH + Vector3(-1.0 + i * 0.33, 0.95, 0.75 + (i % 2) * 0.28), 1.35 + (i % 3) * 0.12, 0.9 + (i % 2) * 0.15)
@@ -564,6 +574,9 @@ func _build_stalls() -> void:
 		var b := Props.cyl(self, 0.38, 0.8, bp, Color("7a5030"), Vector3(0, 0, 90), 10)
 		b.name = "Barrel%d" % i
 		Props.make_solid(b)      # yatık şarap fıçıları: içlerinden yürünmesin
+		if yeni:      # çemberli, karınlı gerçek fıçı yan yatar (on kenarlı düz silindirdi)
+			b.visible = false
+			MU.esya(self, "esya_fici", bp + Vector3(0.42, 0, 0), Vector3(0.76, 0.84, 0.76), 0.0, {"egim": Vector3(i * 70.0, 0, 90)})
 	# Fıçı yığınları (Kimi modeli): şarapçının yanı ve iskele
 	for bp in [WINE + Vector3(2.4, 0, 0.2), WINE + Vector3(3.2, 0, 0.6), WINE + Vector3(2.8, 0.9, 0.4),
 			GANGWAY + Vector3(5.2, 0, -1.0), GANGWAY + Vector3(6.1, 0, -0.8), GANGWAY + Vector3(5.6, 0, -1.7)]:
@@ -579,11 +592,74 @@ func _build_stalls() -> void:
 	Props.interactable(self, "mg:haggle_wine", Vector3(2.0, 1.6, 1.6), WINE + Vector3(2.8, 0.8, 0.4))
 	Props.interactable(self, "mg:haggle_double", Vector3(1.2, 1.4, 1.2), DOUBLE + Vector3(1.9, 0.7, 1.3))
 	for k in 3:
-		Props.make_solid(Props.box(self, Vector3(0.6, 0.5, 0.6), DOUBLE + Vector3(1.6 + k * 0.3, 0.25 + (k % 2) * 0.5, 1.3), Color("6b4a2c")))
-	for i in 4:
+		var kt := Props.box(self, Vector3(0.6, 0.5, 0.6), DOUBLE + Vector3(1.6 + k * 0.3, 0.25 + (k % 2) * 0.5, 1.3), Color("6b4a2c"))
+		Props.make_solid(kt)
+		if yeni:
+			kt.visible = false
+			if k < 2:
+				MU.sandik(self, DOUBLE + Vector3(1.6 + k * 0.62, 0, 1.3), Vector3(0.6, 0.5, 0.56), k * 7.0 - 4.0)
+			else:
+				MU.sandik(self, DOUBLE + Vector3(1.86, 0.5, 1.3), Vector3(0.56, 0.42, 0.5), 11.0)
+	for i in (0 if yeni else 4):
 		Props.box(self, Vector3(0.35, 0.02, 0.5), NOTARY + Vector3(-0.8 + i * 0.5, 0.97, -0.9), Color("efe6cf"), Vector3(0, i * 9, 0))
-	Props.box(self, Vector3(0.5, 0.5, 0.5), DOUBLE + Vector3(-0.6, 1.2, 0.9), Color("4a4a50"))
-	Props.box(self, Vector3(0.5, 0.5, 0.5), DOUBLE + Vector3(0.6, 1.2, 0.9), Color("4a4a50"))
+	if not yeni:
+		Props.box(self, Vector3(0.5, 0.5, 0.5), DOUBLE + Vector3(-0.6, 1.2, 0.9), Color("4a4a50"))
+		Props.box(self, Vector3(0.5, 0.5, 0.5), DOUBLE + Vector3(0.6, 1.2, 0.9), Color("4a4a50"))
+
+
+## Dört tezgâh: sehpalı masa, sarkan yollu gölgelik, ipte asılı tahta levha ve her birinin kendi malı (eskiden düz renkli
+## levha tente ve tek renk kutu tezgâhtı)
+func _tezgahlar_yeni(stalls: Array) -> void:
+	var MU := preload("res://scripts/level/mutfak.gd")
+	var b: RefCounted = MU.Boya.new()
+	for i in stalls.size():
+		var s: Array = stalls[i]
+		var p: Vector3 = s[0]
+		var face := 1.0 if p.z < -5.0 else -1.0
+		var o := p + Vector3(0, 0, -0.9 * face)
+		GModel.koy(self, "ordugah_tezgah", o, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2}))
+		MU.golgelik(self, o, Vector2(2.7, 1.7), (s[1] as Color).lerp(Color("8a7a60"), 0.18), face, 310 + i)
+		var lz := o.z + face * 0.93
+		MU.kalaslar(self, [[Vector3(2.0, 0.27, 0.04), Vector3(p.x, 2.04, lz), Color("6a4a30")]])
+		for sx: float in [-0.85, 0.85]:
+			Stage.rope(self, Vector3(p.x + sx, 2.17, lz), Vector3(p.x + sx, 2.5, lz - face * 0.05), 0.0, 0.01, Color("a08256"))
+		Props.label(self, s[2], Vector3(p.x, 2.04, lz + face * 0.024), 26, Color("ecdcb4"), Vector3(0, 0 if face > 0 else 180, 0), 1.85)
+		var u := o + Vector3(0, 0.9, 0)
+		match i:
+			0:
+				MU.mal(b, self, u, "balik", face, 91)
+				MU.esya(self, "esya_sepet", p + Vector3(-1.55, 0, -0.5 * face), Vector3(0.52, 0.3, 0.52), 20.0)
+				for k in 7:
+					MU.balik(b, p + Vector3(-1.62 + (k % 3) * 0.07, 0.2 + 0.03 * (k / 3), -0.5 * face + (k % 2) * 0.06), 0.4 + k * 0.5, 0.95)
+			1:
+				for k in 4:
+					MU.esya(self, "esya/el/esya_testi", u + Vector3(-1.02 + k * 0.27, 0, -0.18 * face + 0.05 * (k % 2)), Vector3(0.2, 0.36, 0.2) * (1.0 - 0.08 * (k % 2)), k * 70.0)
+				MU.kase_kule(b, u + Vector3(0.12, 0, 0.12 * face), 4, _tohumlu(5), 0.8)
+				MU.kase_kule(b, u + Vector3(0.32, 0, 0.18 * face), 3, _tohumlu(6), 0.8)
+				MU.esya(self, "esya_fici", u + Vector3(0.82, 0, -0.08 * face), Vector3(0.36, 0.46, 0.36), 15.0)
+				MU.esya(self, "esya_toprak_comlek", u + Vector3(0.5, 0, -0.2 * face), Vector3(0.24, 0.24, 0.24), 80.0)
+			2:
+				MU.esya(self, "esya_acik_kitap_kirmizi", u + Vector3(-0.1, 0, 0.0), Vector3(0.44, 0.05, 0.31), 184.0)
+				GModel.koy(self, "edirne_divit_hokka", u + Vector3(0.32, -0.01, -0.1 * face), 200.0, {"boy": 0.12, "kat": "metal"})
+				for k in 5:
+					MU.esya(self, "esya/el/esya_harita_rulosu", u + Vector3(-0.95 + (k % 3) * 0.085, 0.065 * float(k / 3), 0.0), Vector3(0.44, 0.07, 0.07), 86.0 + k * 4.0, {"ana": ""})
+				for k in 3:
+					MU.esya(self, "esya/el/esya_not_yapragi", u + Vector3(0.62 + k * 0.05, 0.003 + 0.003 * k, 0.1 - k * 0.04), Vector3(0.3, 0.006, 0.22), 70.0 + k * 17.0, {"ana": ""})
+			_:
+				var SI := preload("res://scripts/level/siper.gd")
+				SI.migfer(self, u + Vector3(-0.85, 0.075, 0.0), Vector3(0, 30, 0), false)      # iki tarafa da: Osmanlı ve Bizans malı yan yana
+				SI.migfer(self, u + Vector3(-0.48, 0.1, 0.08 * face), Vector3(-28, 200, 0), true)
+				for k in 5:
+					MU.esya(self, "esya_gulle", u + Vector3(0.02 + (k % 3) * 0.17 + 0.08 * float(k / 3), 0.13 * float(k / 3), -0.05), Vector3.ONE * 0.16, k * 50.0)
+				MU.esya(self, "esya/el/esya_testi", u + Vector3(0.72, 0, 0.05), Vector3(0.2, 0.34, 0.2), 10.0)
+				MU.esya(self, "esya_sepet", u + Vector3(1.0, 0, -0.1 * face), Vector3(0.36, 0.2, 0.36), 60.0)
+	b.kur(self, "TezgahMali")
+
+
+func _tohumlu(n: int) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = n
+	return r
 
 
 func _build_ship() -> void:
@@ -680,26 +756,24 @@ func _build_rowboat() -> void:
 	var boat := Node3D.new()
 	boat.position = Vector3(SPAWN.x + 3.0, WATER_Y, 2.8)
 	add_child(boat)
-	Props.box(boat, Vector3(1.3, 0.35, 3.6), Vector3(0, 0.05, 0), Color("6a4a2c"))
-	for side in [-1.0, 1.0]:
-		Props.box(boat, Vector3(0.12, 0.5, 3.7), Vector3(side * 0.65, 0.3, 0), Color("7a5a38"))
-	Props.box(boat, Vector3(1.2, 0.08, 0.4), Vector3(0, 0.3, -0.6), Color("8a6a44"))
-	Props.box(boat, Vector3(1.2, 0.08, 0.4), Vector3(0, 0.3, 0.8), Color("8a6a44"))
+	# Kaplama tahtalı gerçek kayık (dört kutudan bir tekneydi); oturağı kürekçinin altında
+	if ResourceLoader.exists("res://scripts/level/donanma.gd"):
+		load("res://scripts/level/donanma.gd").kayik(boat, Vector3(0, 0.0, 0.17), 0.0, 1.1, Color("6a4a2c"), Color("7a5a38"), {"kurek": false})
 	var kurekci := Person.new({"coat": Color("3a5a6a"), "pants": Color("3a3a3a"), "hat": "none", "mustache": true, "skin": Color("c89070")})
 	kurekci.set_meta("gderi_tip", "venedik_denizci")      # G25b: kadro modeli tipi
-	kurekci.position = Vector3(0.0, 0.2, 0.2)
+	kurekci.position = Vector3(0.0, 0.05, 0.2)
 	kurekci.rotation.y = 0.0          # kıça dönük, kürek başında (yayma P2: yan oturuyordu, küreksizdi)
 	boat.add_child(kurekci)
-	Props.box(boat, Vector3(1.2, 0.07, 0.3), Vector3(0, 0.62, 0.45), Color("8a6a44"))      # oturağı (havada çömeliyordu)
+
 	kurekci.set_activity("row")
 	kurekci.rig.row_phase = Rig.ROW_REST
 	var pair: Array = []
 	for sx: float in [-1.0, 1.0]:
-		pair.append([OarGrip.make_oar(boat, Vector3(sx * 0.66, 0.55, 0.7), sx, 0.6, 1.7, 0.03, Vector2(0.45, 0.16), 0.12), "auto"])
+		pair.append([OarGrip.make_oar(boat, Vector3(sx * 0.8, 0.74, 0.7), sx, 0.68, 1.85, 0.03, Vector2(0.45, 0.16), 0.12), "auto"])
 	OarGrip.attach(kurekci, pair, WATER_Y)
 	# Rıhtıma bağlı: baştan babaya halat (babada sargı); suda durgun kayığın çevresinde seyrek halka
 	var bol := Vector3(-16.0, 0.0, 0.9)
-	var bow := boat.position + Vector3(0, 0.45, -1.75)
+	var bow := boat.position + Vector3(0, 0.95, -2.3)
 	Stage.rope_wrap(self, bol, 0.24, 0.35, 0.6, 3.0)
 	Stage.rope(self, bol + Vector3(0, 0.5, 0.15), bow, 0.35, 0.022)
 	Vfx.wake(boat, WATER_Y, {"stern": Vector3(0, 0, 1.8), "bow": Vector3(0, 0, -1.8), "width": 1.1, "far": 35.0})
@@ -737,7 +811,11 @@ func _fatih_point() -> void:
 			var e := pow((x - c.x) / 1.5, 2.0) + pow(zz - c.z, 2.0)
 			if e < 169.0:
 				y = maxf(y, c.y + sqrt(169.0 - e))
-		return y + 0.12 * sin(x * 0.9) * cos(zz * 0.8) * clampf(y, 0.0, 1.0)
+		y += 0.12 * sin(x * 0.9) * cos(zz * 0.8) * clampf(y, 0.0, 1.0)
+		# Fatih'in durduğu yer tepeye oyulmuş bir düzlük: tümsek dizine, muhafızın beline kadar çıkıyordu (toprağa gömülüydüler)
+		var dx := maxf(0.0, absf(x - FATIH_POINT.x + 0.5) - 4.4)
+		var dz := maxf(0.0, absf(zz - FATIH_POINT.z) - 3.4)
+		return lerpf(0.0, y, smoothstep(0.0, 3.6, sqrt(dx * dx + dz * dz)))
 	var tepe_c := func(x: float, zz: float, y: float, dik: float) -> Color:
 		if y < 0.45:
 			return Color("a08c66")
@@ -749,7 +827,8 @@ func _fatih_point() -> void:
 	for mid: Vector3 in [neck[2], neck[7]]:
 		Scenery.trees(self, mid * Vector3(1, 0, 1), 3.0, 14.0, 7, [Rect2(-64.0, 28.0, 12.0, 14.0)], neck_h, 78)
 	# Fatih'in bastığı düzlük katı (eskiden yalnız görüntüydü: Fatih ve muhafızları çarpışmasız bir kutunun üstünde havadaydı)
-	Props.solid(self, Vector3(8, 0.6, 6), FATIH_POINT + Vector3(0, -0.3, 0), Color("8a8060"))
+	# (2 m kalın: ince kutunun dibine yapı teması kararması çiziliyor, yerde koyu bir dikdörtgen kalıyordu)
+	Props.solid(self, Vector3(8, 2.0, 6), FATIH_POINT + Vector3(0, -1.0, 0), Color("8a8060")).get_child(0).visible = false
 
 
 func _build_people() -> void:

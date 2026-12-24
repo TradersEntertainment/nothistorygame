@@ -245,8 +245,8 @@ func _to_fatih() -> void:
 	# Mektup Tolga'nın elinden Fatih'e geçer; Fatih onu okur gibi tutar ("(Mektubu okur)": elde hiç görünmüyordu)
 	player.show_prop("letter", 1.2)
 	await get_tree().create_timer(0.05 if Handover.instant() else 1.0, false).timeout
-	player.hand_gesture("show")
-	await galata.fatih.receive_item(Handover.letter_model(), player.camera.global_transform * Vector3(0.1, -0.2, -0.6), true)
+	# Elden ele: Fatih uzanır, yaprak Tolga'nın parmaklarındayken tutar (kâğıt havada uçuyordu)
+	await Handover.pass_to(self, player, galata.fatih, Handover.letter_model(), true)
 	galata.fatih.talking = true
 	await hud.say("SPK_FATIH", "D10G_F_LETTER")
 	galata.fatih.talking = false

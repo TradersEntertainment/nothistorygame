@@ -8,6 +8,7 @@ var _state := "rest"
 var _arrows: Array = []     # [MeshInstance3D, hız, kalan süre, yer yüksekliği]
 ## Okun düştüğü uzaklık (m, önüne). İç surdakiler (Garrison) dış surun üstünden ovaya atar: daha uzak.
 var reach := Vector2(16.0, 32.0)
+var hedef := Vector3.INF      # verilirse (talim nişangâhı, dünya noktası) ok düz gider ve hedefe saplanır
 var _esya: Node3D             # son bulunan "Bow" (HIZ A12: her karede bütün iskelet aranmasın)
 
 
@@ -50,6 +51,9 @@ func _process(delta: float) -> void:
 
 ## Ok: nişan yönüne (okçunun önü, ovaya), 1.3–1.9 sn uçuş, hendek ve ötesindeki yere düşer.
 func _loose(p: Person) -> void:
+	if hedef != Vector3.INF:
+		_nisana(p)
+		return
 	var fwd := p.global_basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized() if fwd.length() > 0.1 else Vector3.BACK
@@ -67,6 +71,24 @@ func _loose(p: Person) -> void:
 	_arrows.append([mi, v, 18.0 + t, to.y])
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(from) < 14.0:
+		Audio.sfx("whoosh_fly", -16.0, randf_range(1.2, 1.5))
+
+
+func _nisana(p: Person) -> void:
+	var a := p.global_position + Vector3(0, 1.45, 0) + (hedef - p.global_position).normalized() * 0.5
+	var sac := randf() * TAU
+	var b := hedef + Vector3(cos(sac), sin(sac), 0) * 0.55 * sqrt(randf())
+	var sure := a.distance_to(b) / 32.0
+	var v := (b - a) / sure
+	v.y += 4.9 * sure
+	var mi := MeshInstance3D.new()
+	mi.mesh = Assault.arrow_mesh()
+	mi.material_override = Crowd.material()
+	get_tree().current_scene.add_child(mi)
+	mi.global_position = a
+	_arrows.append([mi, v, 45.0, -INF, sure, b])
+	var cam := get_viewport().get_camera_3d()
+	if cam and cam.global_position.distance_to(a) < 14.0:
 		Audio.sfx("whoosh_fly", -16.0, randf_range(1.2, 1.5))
 
 
@@ -88,7 +110,12 @@ func _fly(delta: float) -> void:
 		n.global_position += v * delta
 		n.look_at(n.global_position + v, Vector3.UP if absf(v.normalized().y) < 0.98 else Vector3.RIGHT)
 		n.rotate_object_local(Vector3.UP, PI)
-		if n.global_position.y <= float(a[3]):
+		if a.size() > 4:
+			a[4] = float(a[4]) - delta
+			if float(a[4]) <= 0.0:      # nişangâha saplandı
+				n.global_position = (a[5] as Vector3) - v.normalized() * 0.25
+				a[1] = Vector3.ZERO
+		elif n.global_position.y <= float(a[3]):
 			n.global_position.y = float(a[3])
 			n.global_position -= v.normalized() * 0.18
 			a[1] = Vector3.ZERO

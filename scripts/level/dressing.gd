@@ -24,6 +24,7 @@ var _chunks := {}          # "x|z|glow" -> {v, n, c}
 var _shapes: Array = []    # [Transform3D, Vector3 boyut]
 var _yalaklar: Array = []  # ASCI 44: hayvan yalakları (Mutfak.yalak)
 var _yalaklar2: Array = [] # [dönüşüm, boyut]: at bağının oyma kütüğü
+var _isler: Array = []      # [dönüşüm, Callable(düğüm)]
 var _ocaklar: Array = []
 var _kalas := {}           # hücre → [[dönüşüm, renk]…]: damarlı kalaslar
 var _sepet := {}           # hücre → [dönüşüm…]: hasır siper sepetleri
@@ -299,6 +300,11 @@ func build(parent: Node3D) -> Node3D:
 		Mutfak.ocak(root, o)
 	for y: Array in _yalaklar2:
 		Mutfak.yalak(root, y[0], false, y[1])
+	for i: Array in _isler:      # Mutfak'ın hazır parçaları (gölgelik, zırh askısı, bileği): kendi düğümünde kurulur
+		var ik := Node3D.new()
+		ik.transform = i[0]
+		root.add_child(ik)
+		(i[1] as Callable).call(ik)
 	var props: Array = []
 	var crowd: Array = []
 	for n in _nodes:
@@ -832,6 +838,12 @@ const STALL_TOP := 0.95   # Stall_Empty tezgâh yüzeyi (m); render ile ayarland
 ## Pazar tezgâhı: masa, mallar, dört direk, tente.
 func stall(p: Vector3, color: Color) -> void:
 	var w := _pick(WOOD)
+	if Mutfak.acik() and GModel.var_mi("ordugah_tezgah") and EsyaModel.var_mi("esya_sepet"):
+		var tur: String = ["meyve", "sebze", "ekmek", "balik", "kap"][rng.randi() % 5]
+		var tohum := rng.randi() % 1000
+		_isler.append([_frame * Transform3D(Basis(), p + Vector3(0, 0, 0.5)), Mutfak.tezgah_kur.bind(color, tur, tohum)])
+		solid(Vector3(2.0, 1.0, 1.0), p + Vector3(0, 0.5, 0.5))
+		return
 	if Kit.has_props():
 		# Hazır tezgâh (tenteli, raflı), üstünde mallar
 		model("Stall_Empty#" + color.to_html(false), p + Vector3(0, 0, 0.5), 0.0, Vector3(1.1, 1.0, 1.05))
@@ -990,6 +1002,10 @@ func chests(p: Vector3) -> void:
 
 ## Zırh sehpası: direk ve omuz çıtası; zincir zırh gömleği, sivri miğfer (tolga); yanında kalkan.
 func armor_stand(p: Vector3) -> void:
+	if Mutfak.acik() and GModel.var_mi("silah_kalkan"):
+		_isler.append([_frame * Transform3D(Basis(), p), Mutfak.zirh_askisi.bind(rng.randi_range(1, 2), rng.randi() % 1000)])
+		solid(Vector3(2.2, 1.8, 0.8), p + Vector3(0.25, 0.9, 0.4))
+		return
 	for k in rng.randi_range(1, 2):
 		var q := p + Vector3(k * 0.9, 0, 0.35)
 		cyl(0.035, 1.55, q + Vector3(0, 0.78, 0), Color("4a3020"), Vector3.ZERO, 5)
@@ -1030,6 +1046,10 @@ func picket(p: Vector3) -> void:
 ## Bileği taşı tezgâhı: tahta çatkıda dönen taş çark, kolu, altında su teknesi; yanında örs ve kılıçlar.
 func grindstone(p: Vector3) -> void:
 	var w: Color = _pick(WOOD)
+	if Mutfak.acik() and GModel.var_mi("silah_kilic"):
+		_isler.append([_frame * Transform3D(Basis(), p), Mutfak.bilegi])
+		solid(Vector3(2.4, 0.9, 0.9), p + Vector3(0.3, 0.45, 0.1))
+		return
 	for sz in [-0.18, 0.18]:
 		box(Vector3(0.9, 0.08, 0.08), p + Vector3(0, 0.55, sz), w)
 		for sx in [-0.38, 0.38]:

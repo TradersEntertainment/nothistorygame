@@ -104,11 +104,16 @@ static func campfire(parent: Node3D, pos: Vector3, size := 1.0) -> OmniLight3D:
 		Props.ball(f, 0.14 * size, Vector3(cos(a), 0.05, sin(a)) * 0.5 * size, Color("5a5a5e"), Vector3(1, 0.7, 1), 6)
 	for i in (0 if yeni else 3):
 		Props.cyl(f, 0.06 * size, 0.8 * size, Vector3(0, 0.12, 0), Color("4a3020"), Vector3(80, i * 60, 0), 5)
-	# Alev: kameraya dönen, titreyen dil dil alev (eskiden iki turuncu koni) ve közün sıcak halesi
-	Props.cyl(f, 0.26 * size, 0.05 * size, Vector3(0, 0.07, 0), Color("7a2a0e"), Vector3.ZERO, 8, -1.0, 0.7)     # kor
-	Flame.add(f, Vector3(0, 0.1 * size, 0), 0.75 * size, 1.15 * size, 3.2 * size)
-	Flame.tongue(f, Vector3(0.16, 0.08, 0.1) * size, 0.38 * size, 0.7 * size)
-	Flame.tongue(f, Vector3(-0.14, 0.08, -0.12) * size, 0.34 * size, 0.6 * size)
+	# Alev: iç içe geçen alev kümesi, köz yatağı ve közün sıcak halesi (tek düz alev levhası ve kırmızı silindirdi)
+	if Mutfak.acik():
+		Mutfak.koz_yatagi(f, 0.0, 0.34 * size, int(absf(pos.x * 5.0 + pos.z * 3.0)) + 1)
+		Mutfak.ates_kume(f, 0.06 * size, 0.36 * size, 1.2 * size, 1.5)
+		Flame.glow(f, Vector3(0, 0.55 * size, 0), 3.0 * size, 0.5, Color("ffd890"), Color("ff7a20"))
+	else:
+		Props.cyl(f, 0.26 * size, 0.05 * size, Vector3(0, 0.07, 0), Color("7a2a0e"), Vector3.ZERO, 8, -1.0, 0.7)     # kor
+		Flame.add(f, Vector3(0, 0.1 * size, 0), 0.75 * size, 1.15 * size, 3.2 * size)
+		Flame.tongue(f, Vector3(0.16, 0.08, 0.1) * size, 0.38 * size, 0.7 * size)
+		Flame.tongue(f, Vector3(-0.14, 0.08, -0.12) * size, 0.34 * size, 0.6 * size)
 	# Ateşin içine yürünmesin: taş halka ve alev boyu kadar silindir
 	var fb := StaticBody3D.new()
 	var fcs := CollisionShape3D.new()

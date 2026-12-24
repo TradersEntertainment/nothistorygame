@@ -117,22 +117,125 @@ func _at(p: Vector3) -> Vector3:
 
 # ================================================================ sahne
 
+## Kapı ve zokak (padişah otağını çeviren bez duvar): baltayla yontulmuş direkler, kuşaklı kalas kanatlar, yaldızlı alemler,
+## kemerli panolu kumaş perde duvar. (Eskiden düz kutu kanatlar ve 1,2 m'lik düz tahta levhaydı.)
+func _kapi_yeni(gz: float, gy: float) -> void:
+	const MK := preload("res://scripts/level/mutfak.gd")
+	var o := Vector3(0, gy, gz)
+	var koyu := Color("6a4028")
+	var d: Array = []
+	for s: float in [-1.0, 1.0]:
+		d.append([o + Vector3(s * 2.2, -0.2, 0), o + Vector3(s * 2.2, 4.62, 0), 0.19])
+		d.append([o + Vector3(s * 2.2, 3.1, 0), o + Vector3(s * 1.25, 3.98, 0), 0.075])
+	d.append([o + Vector3(-2.85, 4.02, 0), o + Vector3(2.85, 4.02, 0), 0.13])
+	d.append([o + Vector3(-2.6, 4.5, 0), o + Vector3(2.6, 4.5, 0), 0.09])
+	MK.direkler(self, d, koyu, 10)
+	for s: float in [-1.0, 1.0]:
+		for y: float in [3.93, 4.42]:
+			Stage.rope_wrap(self, o + Vector3(s * 2.2, y, 0), 0.215, 0.0, 0.18, 4.0, 0.016, Color("a08256"))
+		_alem(o + Vector3(s * 2.2, 4.62, 0), 1.0)
+	# Levha: koyu kırmızı boyalı kalas, yaldız çerçeve
+	MK.kalaslar(self, [[Vector3(3.0, 0.42, 0.07), o + Vector3(0, 4.26, 0.13), Color("6e1f1a")],
+		[Vector3(3.08, 0.05, 0.09), o + Vector3(0, 4.48, 0.135), Color("b8903a")], [Vector3(3.08, 0.05, 0.09), o + Vector3(0, 4.04, 0.135), Color("b8903a")]])
+	Props.label(self, tr("UI_CH10O_GATE_SIGN"), o + Vector3(0, 4.26, 0.172), 34, Color("ecc85a"), Vector3.ZERO, 2.7)
+	# Zokak: kapıdan otağın iki yanına dönen bez duvar
+	for s: float in [-1.0, 1.0]:
+		var kose: Array = [o + Vector3(s * 2.42, 0, 0), o + Vector3(s * 6.75, 0, 0), Vector3(s * 7.0, gy, CampDay.OTAG_POS.z + 1.6)]
+		var u := 0.0
+		var dd: Array = []
+		for k in 2:
+			var a: Vector3 = kose[k]
+			var b: Vector3 = kose[k + 1]
+			var n := maxi(2, roundi(a.distance_to(b) / 2.1))
+			for i in n:
+				var p := a.lerp(b, float(i) / n)
+				var q := a.lerp(b, float(i + 1) / n)
+				OtagHall.pileli(self, p + Vector3(0, 0, 0), q, gy + 0.03, gy + 2.02, "otag_kumas", Color(1.0, 0.93, 0.88),
+					{"karo": 2.4, "u0": u, "pile": 1.4, "derin": 0.035, "sark": 0.05, "aski": 3})
+				u += p.distance_to(q) / 2.4
+				if i > 0 or k > 0:
+					dd.append([p + Vector3(0, -0.2, 0), p + Vector3(0, 2.16, 0), 0.045])
+					_alem(p + Vector3(0, 2.15, 0), 0.42)
+			dd.append([a + Vector3(0, 2.0, 0), b + Vector3(0, 2.0, 0), 0.02])
+		MK.direkler(self, dd, Color("8a2f26"), 20 + int(s))
+		var sb := Props.solid(self, Vector3(0.2, 2.0, 6.9), Vector3(s * 6.9, gy + 1.0, gz - 3.4), Color.WHITE)
+		sb.get_child(0).visible = false
+		sb.set_meta("no_climb", true)
+
+
+## Yaldızlı direk başı: boğum, küre, sivri uç (tek torna ağı)
+func _alem(p: Vector3, k: float) -> void:
+	var b := preload("res://scripts/level/mutfak.gd").Boya.new()
+	b.torna(Transform3D(Basis.from_scale(Vector3.ONE * k), p), [Vector2(0.0, -0.04), Vector2(0.2, -0.03), Vector2(0.21, 0.03), Vector2(0.1, 0.07), Vector2(0.09, 0.11), Vector2(0.2, 0.2),
+		Vector2(0.235, 0.29), Vector2(0.2, 0.38), Vector2(0.08, 0.46), Vector2(0.06, 0.5), Vector2(0.1, 0.55), Vector2(0.06, 0.61), Vector2(0.02, 0.78), Vector2(0.0, 0.8)],
+		func(t: float, _a: float, g: float) -> Color: return Color("d8a83a").lerp(Color("8a6420"), clampf(0.45 * float(t < 0.35) + 0.4 * g, 0.0, 1.0)), 18)
+	b.kur(self, "Alem")
+
+
+## Kapı kanadı: yan yana kalaslar, üç kuşak, çapraz destek, dövme demir menteşe ve iri çiviler. s: -1 sol, 1 sağ
+func _kanat(leaf: Node3D, s: float) -> void:
+	const MK := preload("res://scripts/level/mutfak.gd")
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 40 + int(s)
+	var l: Array = []
+	var n := 6
+	var w := 2.0 / n
+	for i in n:
+		var c := Color("7a5a38").lightened(rn.randf_range(0.0, 0.12)).darkened(rn.randf_range(0.0, 0.16))
+		l.append([Vector3(w - 0.012, 3.4 + rn.randf_range(-0.03, 0.03), 0.07), Vector3(-s * (w * (i + 0.5)), 1.75, rn.randf_range(-0.006, 0.006)), c])
+	var civi: Array = []
+	for y: float in [0.55, 1.75, 2.95]:
+		l.append([Vector3(1.94, 0.17, 0.055), Vector3(-s * 1.0, y, 0.055), Color("5a3c24")])
+		l.append([Vector3(1.05, 0.07, 0.014), Vector3(-s * 0.53, y, 0.089), Color("2e2b2a")])
+		for i in n:
+			civi.append(Vector3(-s * (w * (i + 0.5)), y, 0.1))
+	for q: Array in [[0.55, 1.75], [1.75, 2.95]]:
+		var a := Vector3(-s * 0.12, q[0], 0.05)
+		var b := Vector3(-s * 1.88, q[1], 0.05)
+		l.append([Vector3(a.distance_to(b), 0.13, 0.045), (a + b) * 0.5, Color("5e4028"), Vector3(0, 0, rad_to_deg(atan2(b.y - a.y, b.x - a.x)))])
+	MK.kalaslar(leaf, l)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var sm := SphereMesh.new()
+	sm.radius = 0.026
+	sm.height = 0.036
+	sm.radial_segments = 10
+	sm.rings = 5
+	mm.mesh = sm
+	mm.instance_count = civi.size()
+	for i in civi.size():
+		mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, civi[i]))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = Props.mat(Color("3a3634"), 0.0, false, "", false)
+	leaf.add_child(mi)
+	# Halka tokmak
+	Props.ring(leaf, 0.055, 0.075, Vector3(-s * 1.8, 1.32, 0.105), Color("3a3634"), Vector3(90, 0, 0))
+
+
 func _build_gate() -> void:
 	var gz := GATE_Z - 1.2
 	var gy := _gy(gz)
+	var yeni := MekanDoku.var_mi("otag_kumas") and EsyaModel.var_mi("esya_kalas")
+	if yeni:
+		_kapi_yeni(gz, gy)
 	# Ahşap kapı çerçevesi, sancaklar, kapı kanatları
-	for s in [-1, 1]:
+	for s in ([] if yeni else [-1, 1]):
 		Props.cyl(self, 0.18, 4.4, Vector3(s * 2.2, gy + 2.2, gz), Color("6a4028"), Vector3.ZERO, 8)
 		Props.ball(self, 0.26, Vector3(s * 2.2, gy + 4.5, gz), Color("d8b040"), Vector3.ONE, 8)
 		preload("res://scripts/world/ist/kumas.gd").bayrak(self, Vector3(s * 2.2, gy + 4.05, gz + 0.12), Vector3.BACK, 0.9, 1.5, Color("b3262d"), [], 8, "Sancak", 0.25)
-	Props.box(self, Vector3(4.8, 0.4, 0.3), Vector3(0, gy + 4.2, gz), Color("8a2b22"))
-	Props.label(self, tr("UI_CH10O_GATE_SIGN"), Vector3(0, gy + 4.2, gz + 0.17), 34, Color("d8b040"), Vector3.ZERO, 3.6)
+	if not yeni:
+		Props.box(self, Vector3(4.8, 0.4, 0.3), Vector3(0, gy + 4.2, gz), Color("8a2b22"))
+		Props.label(self, tr("UI_CH10O_GATE_SIGN"), Vector3(0, gy + 4.2, gz + 0.17), 34, Color("d8b040"), Vector3.ZERO, 3.6)
 	for s in [-1, 1]:
 		var leaf := Node3D.new()
 		leaf.position = Vector3(s * 2.05, gy, gz)
 		add_child(leaf)
-		Props.box(leaf, Vector3(1.9, 3.4, 0.1), Vector3(-s * 0.95, 1.7, 0), Color("7a5a38"))
-		for k in 3:
+		if yeni:
+			_kanat(leaf, s)
+		else:
+			Props.box(leaf, Vector3(1.9, 3.4, 0.1), Vector3(-s * 0.95, 1.7, 0), Color("7a5a38"))
+		for k in (0 if yeni else 3):
 			Props.box(leaf, Vector3(1.9, 0.08, 0.12), Vector3(-s * 0.95, 0.6 + k * 1.1, 0), Color("4a3020"))
 		var col := Props.solid(leaf, Vector3(1.9, 3.4, 0.2), Vector3(-s * 0.95, 1.7, 0), Color(0, 0, 0, 0))
 		col.get_child(0).visible = false
@@ -142,7 +245,8 @@ func _build_gate() -> void:
 			_gate_r = leaf
 	# Çitler: kapıdan başka yerden girilemez
 	for s in [-1, 1]:
-		Props.solid(self, Vector3(8.0, 1.2, 0.2), Vector3(s * 6.2, gy + 0.6, gz), Color("7a5a38"))
+		var ct := Props.solid(self, Vector3(8.0, 1.2, 0.2), Vector3(s * 6.2, gy + 0.6, gz), Color("7a5a38"))
+		ct.get_child(0).visible = not yeni
 	# Sorucu Ağa: kocaman bıyık, asa, kırmızı kaftan
 	aga = Person.new({"coat": Color("8a2b22"), "pants": Color("4a2a20"), "hat": "turban", "mustache": true, "robe": Color("8a2b22"),
 		"hair": Color("2a1e14"), "skin": Color("d9a07a")})
@@ -194,8 +298,14 @@ func _build_gate() -> void:
 	add_child(fatih)
 	# Otağın girişinde koyu perde: gölge onun önünde belirir
 	var cp := _at(CampDay.OTAG_POS + Vector3(0, 0, 7.05))
-	Props.box(self, Vector3(2.4, 3.3, 0.06), cp + Vector3(0, 1.65, 0), Color("4a1418"))
-	Props.box(self, Vector3(2.6, 0.2, 0.1), cp + Vector3(0, 3.3, 0.02), Color("d8b040"))
+	if yeni:      # iki kanat, pileli perde (düz kutu levhaydı); kornişi yaldızlı sırık
+		for s: float in [-1.0, 1.0]:
+			OtagHall.pileli(self, cp + Vector3(s * 1.28, 0, 0.02), cp + Vector3(s * 0.02, 0, 0.02), cp.y + 0.03, cp.y + 3.3, "otag_tavan", Color(0.62, 0.42, 0.42),
+				{"karo": 1.5, "dik": 2.2, "pile": 4.5, "derin": 0.06, "sark": 0.02, "aski": 6})
+		preload("res://scripts/level/mutfak.gd").direkler(self, [[cp + Vector3(-1.45, 3.32, 0.03), cp + Vector3(1.45, 3.32, 0.03), 0.045]], Color("b8903a"), 3)
+	else:
+		Props.box(self, Vector3(2.4, 3.3, 0.06), cp + Vector3(0, 1.65, 0), Color("4a1418"))
+		Props.box(self, Vector3(2.6, 0.2, 0.1), cp + Vector3(0, 3.3, 0.02), Color("d8b040"))
 
 
 func _camel(pos: Vector3) -> void:
@@ -594,8 +704,9 @@ func _ceremony() -> void:
 	# Tören: kapının iki yanında sancaklar, davul (replik "davullar, bayraklar" diyor)
 	for s in [-1.0, 1.0]:
 		var sp := _at(Vector3(s * 3.4, 0, GATE_Z + 2.6))
-		Props.cyl(self, 0.05, 3.4, sp + Vector3(0, 1.7, 0), Color("5a4028"), Vector3.ZERO, 6)
-		Props.box(self, Vector3(0.9, 0.6, 0.04), sp + Vector3(0.45 * s, 3.1, 0), Color("b3262d"))
+		var bd := Dressing.new(100 + int(s))      # dalgalanan sancak (düz kutu levhaydı)
+		bd.sancak(sp, 3.6, 1.3, 0.9, Color("b3262d"))
+		bd.build(self)
 	Audio.sfx("drum_boom", -4.0)
 	await _t("D10O_T_ENVOY")
 	_twins_bump()          # "(Hasan ile Hüseyin birbirine çarpar)": ikisi aynı anda selama koşup çarpışır

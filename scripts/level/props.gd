@@ -1141,6 +1141,8 @@ static func bake_static(root: Node3D, nodes: Array) -> int:
 			var m2 := mat.duplicate() as StandardMaterial3D
 			if not kendi:
 				m2.albedo_color = Color.WHITE
+				if mat.albedo_texture != null and not mat.uv1_triplanar:
+					m2.vertex_color_is_srgb = true
 			m2.vertex_color_use_as_albedo = true
 			var s := SurfaceTool.new()
 			s.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1165,6 +1167,9 @@ static func bake_static(root: Node3D, nodes: Array) -> int:
 					s2.set_uv(uvs[i])
 			else:
 				s2.set_color(mat.albedo_color * (cols[i] if cols != null and cols.size() > i else Color.WHITE))
+				# Dokulu model (sandık, kova, testi): UV düşünce bütün yüzey tek pikselin rengini alıyordu (2'de mor sandıklar)
+				if mat.albedo_texture != null and not mat.uv1_triplanar:
+					s2.set_uv(uvs[i] if uvs != null and uvs.size() > i else Vector2.ZERO)
 			if norms != null and norms.size() > i:
 				s2.set_normal((nb * norms[i]).normalized())
 			s2.add_vertex(xf * verts[i])
