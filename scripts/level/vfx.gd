@@ -34,6 +34,11 @@ static func _burst(parent: Node, pos: Vector3, amount: int, mesh: Mesh, color_ra
 	p.scale_amount_max = scale.y
 	p.angular_velocity_min = -180.0
 	p.angular_velocity_max = 180.0
+	if mesh.has_meta("puf"):            # topak fırıldak gibi dönmez: her biri başka açıyla doğar, ağır ağır kıvrılır
+		p.angle_min = -180.0
+		p.angle_max = 180.0
+		p.angular_velocity_min = -22.0
+		p.angular_velocity_max = 22.0
 	p.color_ramp = color_ramp
 	var sc := Curve.new()
 	sc.add_point(Vector2(0.0, 0.4))
@@ -56,6 +61,74 @@ static func _sphere(r: float, mat: Material, seg := 8) -> SphereMesh:
 	return m
 
 
+## TOZ, DUMAN, BUĞU TOPAĞI (Hızır'ın vuruş karesi: kan buğusu "köşeli büyük kırmızı top"). KÖK: bulutlar 8 dilimli yarı saydam
+## kürelerdi; kenarı köşeli, içi düz cam topu gibi duruyordu (17e su sıçramasında 0.99.139'da giderilen kusurun aynısı). Yerine
+## kameraya dönen yumuşak topak: kenarı lobludur, kabartısı (normal) küre gibi ışık alır, renk ve saydamlığı eskisinden gelir.
+## r: eski kürenin yarıçapı. GDERI_PUF0=1: eskisi
+static var _puf_doku: Array = []
+
+
+static func puf(r: float, renk := Color.WHITE, isikli := true) -> Mesh:
+	if OS.has_environment("GDERI_PUF0"):
+		return _sphere(r, _mat(renk))
+	if _puf_doku.is_empty():
+		var n := 96
+		var rn := RandomNumberGenerator.new()
+		rn.seed = 1453
+		var top: Array[Vector3] = [Vector3(0, 0, 0.5), Vector3(-0.2, 0.17, 0.44), Vector3(0.24, 0.1, 0.42), Vector3(0.02, -0.26, 0.43)]    # x, y, yarıçap
+		for i in 9:
+			var a := TAU * i / 9.0 + rn.randf_range(-0.2, 0.2)
+			var u := rn.randf_range(0.42, 0.56)
+			top.append(Vector3(cos(a) * u, sin(a) * u, rn.randf_range(0.27, 0.38)))
+		var ren := Image.create(n, n, true, Image.FORMAT_RGBA8)
+		var nor := Image.create(n, n, true, Image.FORMAT_RGB8)
+		for y in n:
+			for x in n:
+				var q := Vector2(x + 0.5, y + 0.5) / n * 2.0 - Vector2.ONE
+				var h := 0.0
+				var al := 0.0
+				var nn := Vector3(0, 0, 1)
+				for t in top:
+					var d := q - Vector2(t.x, t.y)
+					var k := 1.0 - d.length_squared() / (t.z * t.z)
+					if k <= 0.0:
+						continue
+					al = 1.0 - (1.0 - al) * (1.0 - smoothstep(0.0, 0.75, k))
+					var z := sqrt(k) * t.z
+					if z > h:
+						h = z
+						nn = Vector3(d.x, -d.y, z + 0.08).normalized()
+				nn = (nn + Vector3(q.x, -q.y, 0.35) * 0.9).normalized()     # loblar bütünün yuvarlağına yatar
+				al *= smoothstep(1.0, 0.82, q.length())
+				var g := lerpf(0.55, 0.86, smoothstep(0.05, 0.6, h))       # lob araları koyu: üst üste binince düz lekeye dönmez
+				ren.set_pixel(x, y, Color(g, g, g, al))
+				nor.set_pixel(x, y, Color(nn.x * 0.5 + 0.5, nn.y * 0.5 + 0.5, nn.z * 0.5 + 0.5))
+		ren.generate_mipmaps()
+		nor.generate_mipmaps()
+		_puf_doku = [ImageTexture.create_from_image(ren), ImageTexture.create_from_image(nor)]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = renk
+	m.albedo_texture = _puf_doku[0]
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.billboard_keep_scale = true
+	if isikli:
+		m.normal_enabled = true
+		m.normal_texture = _puf_doku[1]
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+		m.roughness = 1.0
+		m.metallic_specular = 0.0
+	else:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var q2 := QuadMesh.new()
+	q2.size = Vector2.ONE * r * 2.5
+	q2.material = m
+	q2.set_meta("puf", true)
+	return q2
+
+
 static func _grad(colors: Array) -> Gradient:
 	var g := Gradient.new()
 	var offs := PackedFloat32Array()
@@ -76,7 +149,7 @@ static func explosion(parent: Node3D, pos: Vector3, size := 1.0) -> void:
 	for pal in [[Color("fff6c0"), Color("ffd040")], [Color("ffb040"), Color("ff7a1a")], [Color("ff6a2a"), Color("d8341a")]]:
 		_burst(parent, pos, 10, fire, _grad([pal[0], pal[1], pal[1].darkened(0.5), Color(0.3, 0.12, 0.06, 0.0)]),
 			1.1, Vector2(4.0, 9.0) * size, 180.0, Vector3(0, 2.0, 0), Vector2(2.2, 4.6) * size)
-	var smoke := _sphere(0.9 * size, _mat(Color(1, 1, 1, 0.92)))
+	var smoke := puf(0.9 * size, Color(1, 1, 1, 0.92))
 	_burst(parent, pos + Vector3(0, 0.5, 0), 22, smoke, _grad([Color("5a5048"), Color("7a7068"), Color(0.55, 0.52, 0.5, 0.0)]),
 		3.2, Vector2(2.0, 5.0) * size, 70.0, Vector3(0, 1.6, 0), Vector2(1.2, 2.8))
 	var chunk := BoxMesh.new()
@@ -111,7 +184,7 @@ static func masonry(parent: Node3D, pos: Vector3, size := 1.0, out := Vector3.BA
 	grit.material = _mat(Color.WHITE)
 	_burst(parent, pos, 40, grit, _grad([Color("c8bca8"), Color("9a9080")]),
 		1.8, Vector2(8.0, 18.0) * size, 80.0, Vector3(0, -12.0, 0), Vector2(0.6, 1.2), out.normalized())
-	var puff := _sphere(1.1 * size, _mat(Color(1, 1, 1, 0.85)))
+	var puff := puf(1.1 * size, Color(1, 1, 1, 0.85))
 	_burst(parent, pos, 18, puff, _grad([Color("e8e0d0"), Color("c8bca8"), Color(0.75, 0.72, 0.66, 0.0)]),
 		4.0, Vector2(1.5, 4.5) * size, 70.0, Vector3(0, 0.8, 0), Vector2(1.2, 3.0), out.normalized())
 
@@ -165,14 +238,14 @@ static func ledge(parent: Node, pos: Vector3, out := Vector3.BACK, size := 1.0) 
 	grit.material = _mat(Color.WHITE)
 	_burst(parent, pos, 16, grit, _grad([Color("c8bca8"), Color("9a9080")]),
 		1.6, Vector2(1.5, 4.0) * size, 50.0, Vector3(0, -12.0, 0), Vector2(0.7, 1.3), (out.normalized() + Vector3(0, 0.6, 0)).normalized())
-	var puff := _sphere(0.35 * size, _mat(Color(1, 1, 1, 0.8)))
+	var puff := puf(0.35 * size, Color(1, 1, 1, 0.8))
 	_burst(parent, pos, 8, puff, _grad([Color("e0d6c4"), Color("c0b49e"), Color(0.75, 0.72, 0.66, 0.0)]),
 		1.8, Vector2(0.6, 1.8) * size, 70.0, Vector3(0, 0.4, 0), Vector2(0.9, 1.8))
 
 
 ## Yere düşen gülle ya da insan: toz bulutu. parent düz bir Node da olabilir (sahne kökü; konum o zaman dünyada).
 static func dust(parent: Node, pos: Vector3, size := 1.0) -> void:
-	var puff := _sphere(0.5 * size, _mat(Color(1, 1, 1, 0.85)))
+	var puff := puf(0.5 * size, Color(1, 1, 1, 0.85))
 	_burst(parent, pos, 14, puff, _grad([Color("c8b090"), Color("a89070"), Color(0.6, 0.55, 0.45, 0.0)]),
 		1.6, Vector2(1.5, 4.0) * size, 80.0, Vector3(0, 0.6, 0), Vector2(0.8, 1.8))
 
@@ -274,7 +347,7 @@ static func steam(parent: Node3D, pos: Vector3) -> CPUParticles3D:
 	p.position = pos
 	p.amount = 14
 	p.lifetime = 1.8
-	p.mesh = _sphere(0.18, _mat(Color(1, 1, 1, 0.55)))
+	p.mesh = puf(0.18, Color(1, 1, 1, 0.55))
 	p.direction = Vector3.UP
 	p.spread = 18.0
 	p.initial_velocity_min = 0.6
@@ -297,7 +370,7 @@ static func smolder(parent: Node3D, pos: Vector3, size := 1.0, embers := true) -
 	sm.amount = int(18 * size)
 	sm.lifetime = 7.0
 	sm.preprocess = 7.0
-	sm.mesh = _sphere(0.5 * size, _mat(Color(1, 1, 1, 0.5)))
+	sm.mesh = puf(0.5 * size, Color(1, 1, 1, 0.5))
 	sm.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	sm.emission_sphere_radius = 1.2 * size
 	sm.direction = Vector3(0.25, 1, 0)
@@ -651,9 +724,7 @@ static func gun_blast(parent: Node3D, pos: Vector3, size := 1.0, light_at := Vec
 		lt.tween_callback(l.queue_free)
 	# Yere yayılan kara barut bulutu (ovayı kaplar) ve yükselen sütun
 	# Işıktan etkilenmeyen koyu duman: gece gökyüzüne karşı kara bir bulut (ışıkta beyazlaşmasın)
-	var sm := _mat(Color(1, 1, 1, 0.92))
-	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var smoke := _sphere((1.9 if day else 2.6) * s, sm, 18)
+	var smoke := puf((1.9 if day else 2.6) * s, Color(1, 1, 1, 0.92), false)
 	# Gündüz kara barut dumanı kirli beyaz-gri (güneşte koyu kahverengi küreler gibi duruyordu); gece kara bulut
 	var low_g := _grad([Color("f2ede2"), Color("cfc8bc"), Color("aaa49a"), Color(0.62, 0.6, 0.56, 0.0)]) if day else \
 		_grad([Color("5a4030"), Color("1e1c1a"), Color("2a2826"), Color(0.2, 0.19, 0.18, 0.0)])
