@@ -11,6 +11,7 @@ extends Node3D
 ##   10L.2 Geri çekil (sessizce) · 10L.3 Tavan çöktü: Nihat bir formla kazıp çıkarır
 ##   --autotest[=collapse|retreat|leb|next]   (varsayılan: 10L.1)
 
+const Lagim := preload("res://scripts/level/lagim_model.gd")      # ASCI 44: kazılmış tünel, kuyu, karşı lağım odası
 const SEG := 2.0
 const GOAL := 6
 const CANDLE := 14.0
@@ -107,12 +108,19 @@ func _build() -> void:
 	sun.light_energy = 3.0
 	sun.light_color = Color("fff0d0")
 	add_child(sun)
-	Props.box(self, Vector3(1.2, 4.0, 1.2), Vector3(0, 4.5, 2.0), Color("ffe8b0"), Vector3.ZERO, 0.8)
+	if Lagim.acik():
+		_gizle(self)
+		Lagim.kuyu(self)
+	else:
+		Props.box(self, Vector3(1.2, 4.0, 1.2), Vector3(0, 4.5, 2.0), Color("ffe8b0"), Vector3.ZERO, 0.8)
 	# İlk bölüm ve kazı yüzü
 	_add_segment(0, true)
 	_face = Node3D.new()
 	add_child(_face)
 	Props.set_pattern(Props.solid(_face, Vector3(2.4, 2.4, 0.4), Vector3(0, 1.2, 0), Color.WHITE), Color("5a4430"), "plaster")
+	if Lagim.acik():
+		_gizle(_face)
+		Lagim.yuz(_face)
 	Props.interactable(_face, "face", Vector3(2.0, 2.0, 0.8), Vector3(0, 1.1, 0.5))
 	_face.position = Vector3(0, 0, -SEG - 0.2)
 	# Dragan: arkada, sepetle toprak taşıyor; yanında mum
@@ -130,11 +138,17 @@ func _build() -> void:
 	add_child(_lamp)
 	# Karşı lağım (Bizans): kazı bitince açılan oda, mumlar, Grant ve iki kazmacı
 	var ch := Vector3(0, 0, -SEG * GOAL - 3.6)
+	var oda0 := get_child_count()
 	Props.solid(self, Vector3(5.0, 0.2, 5.0), ch + Vector3(0, -0.1, 0), Color("4a3828"))
 	Props.solid(self, Vector3(5.0, 3.0, 0.3), ch + Vector3(0, 1.5, -2.5), Color("3a2a1e"))
 	for sx in [-2.5, 2.5]:
 		Props.solid(self, Vector3(0.3, 3.0, 5.0), ch + Vector3(sx, 1.5, 0), Color("3a2a1e"))
-	Props.box(self, Vector3(5.0, 0.3, 5.0), ch + Vector3(0, 2.8, 0), Color("2a1e14"))
+	if Lagim.acik():
+		for n in range(oda0, get_child_count()):
+			_gizle(get_child(n), true)
+		Lagim.oda(self, ch)
+	else:
+		Props.box(self, Vector3(5.0, 0.3, 5.0), ch + Vector3(0, 2.8, 0), Color("2a1e14"))
 	grant = Person.new({"coat": Color("5a5a62"), "pants": Color("3a3a40"), "hat": "none", "beard": true, "hair": Color("8a5a2a"),
 		"apron": Color("3a3028"), "skin": Color("e8b894")})
 	grant.set_meta("spk", "SPK_GRANT")
@@ -149,13 +163,25 @@ func _build() -> void:
 	cl.light_color = Color("ffc070")
 	cl.light_energy = 2.6
 	cl.omni_range = 6.0
-	add_child(cl)
+	if Lagim.acik():
+		cl.queue_free()      # oda kendi fenerini yakar
+	else:
+		add_child(cl)
 	grant.visible = false
 
 
 ## Bir tünel bölümü: zemin, duvarlar, tavan; destekli ise ahşap çerçeve.
 func _add_segment(i: int, supported: bool) -> void:
 	var z := -i * SEG - SEG * 0.5
+	if Lagim.acik():
+		var son := -SEG * GOAL - 1.10      # son bölüm odanın gediğinde biter
+		var boy := SEG if i < GOAL else -i * SEG - son
+		for b: Array in [[Vector3(2.4, 0.2, SEG), Vector3(0, -0.1, z)], [Vector3(0.3, 2.6, boy), Vector3(-1.3, 1.3, -i * SEG - boy * 0.5)], [Vector3(0.3, 2.6, boy), Vector3(1.3, 1.3, -i * SEG - boy * 0.5)]]:
+			_gizle(Props.solid(_tunnel, b[0], b[1], Color.WHITE), true)
+		Lagim.bolum(_tunnel, i, SEG, INF if i < GOAL else son)
+		if supported:
+			_add_support(i)
+		return
 	Props.solid(_tunnel, Vector3(2.4, 0.2, SEG), Vector3(0, -0.1, z), Color("4a3828"))
 	for sx in [-1.3, 1.3]:
 		Props.set_pattern(Props.solid(_tunnel, Vector3(0.3, 2.6, SEG), Vector3(sx, 1.3, z), Color.WHITE), Color("5a4430"), "plaster")
@@ -164,10 +190,21 @@ func _add_segment(i: int, supported: bool) -> void:
 		_add_support(i)
 
 
+## Katı kutunun görünen ağını gizler, çarpışması kalır (yeni model görünür)
+func _gizle(n: Node, kendisi := false) -> void:
+	for c in ([n] if kendisi else n.get_children()):
+		if c is StaticBody3D:
+			for m in c.find_children("*", "MeshInstance3D", true, false):
+				(m as MeshInstance3D).visible = false
+
+
 func _add_support(i: int) -> Node3D:
 	var z := -i * SEG - SEG * 0.5
 	var s := Node3D.new()
 	_tunnel.add_child(s)
+	if Lagim.acik():
+		Lagim.destek(s, z, i)
+		return s
 	for sx in [-1.05, 1.05]:
 		Props.cyl(s, 0.09, 2.3, Vector3(sx, 1.15, z), Color("7a5a38"), Vector3.ZERO, 6)
 	Props.box(s, Vector3(2.3, 0.16, 0.2), Vector3(0, 2.35, z), Color("7a5a38"))
@@ -193,6 +230,8 @@ func _hammer_support(i: int) -> void:
 
 
 func _process(_delta: float) -> void:
+	if Lagim.acik():
+		Lagim.titret(self)
 	if _lamp and player:
 		_lamp.global_position = player.global_position + Vector3(0.3, 1.5, -0.4)
 		_lamp.light_energy = 0.5 + 1.2 * clampf(_candle / CANDLE, 0.0, 1.0) + sin(Time.get_ticks_msec() * 0.02) * 0.08
@@ -281,6 +320,8 @@ func _dig() -> void:
 	Audio.sfx("kick_metal", -8.0, 0.6)
 	player.shake(0.25)
 	Vfx.dust(self, _face.global_position + Vector3(0, 1.2, 0.2), 0.3)
+	if Lagim.acik():
+		Lagim.kesek(self, _face.global_position + Vector3(0, 1.3, 0.15))
 	await _wait(0.5)
 	_add_segment(_progress + 1, false)
 	_progress += 1
@@ -469,6 +510,9 @@ func _drop_pick() -> void:
 ## Tünel Sulhu sofrası: yere serilmiş bez, ekmek, peynir, zeytin, ortada mum (replik ve kart bunları anıyor).
 func _spread() -> void:
 	var at := Vector3(0.0, 0.02, -SEG * GOAL - 1.5)
+	if Lagim.acik():
+		Lagim.sofra(self, at)
+		return
 	Props.box(self, Vector3(1.1, 0.01, 0.8), at, Color("c8b48a"))
 	Props.cyl(self, 0.12, 0.08, at + Vector3(-0.3, 0.05, 0.1), Color("c89048"), Vector3(0, 0, 90), 10)
 	Props.box(self, Vector3(0.16, 0.08, 0.12), at + Vector3(0.25, 0.04, 0.15), Color("efe6c0"))
