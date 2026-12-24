@@ -108,3 +108,22 @@ docs/_ajan/blender/bizans/arac/denet.sh 10a 6=byz 6=byzfail 6=byzclimb 7=byzcell
 - 18:33 · Denetim (bu hâlin anlık kopyası): PARSECHECK PASS 416; PASS ve hata 0: 23, 23=osm, 6=byz, 6=byzfail, 6=byzclimb, 7=byzcell, 7=byzniko, 9=cell, 10a. Süs eşyasından önceki hâlde PASS: 10h, 12b, 13=city, 24, 25, 44b. **Bu hâlde henüz koşmadı, koşuyor:** 10h, 10h=save, 10h=open, 12b, 13=city, 24, 25, 44b.
 - 18:33 · Kadrajdaki komşu: soldaki evler S1'in. Yürüyen "Kadın" ve konuşma ipucu ayrı ajanda, bitmek üzere. Kançılarya, zindan, konsey masası ve heyet bayrağının betikleri yazıldı, kareleri bekleniyor (modelleri henüz gönderilmedi, oyunda eski hâl kurulur).
 - 19:20 · **DUR** (`DUR.md`): süren denetim ve yaya ajanı durduruldu, bütün iş YARIM olarak gönderildi. Salon betiği, ara ağlar (`docs/_ajan/blender/bizans/ara/`), araçlar (`arac/`) ve kareler dahil.
+
+## Saray salonu, 7. kör tur (24 Aralık, kayıt 7c1c6756, kareler saray31) - ARA HÂL, KABUL DEĞİL
+Puanlar B/Y (göz A · göz B). Kabul ölçütü iki gözden de en az 8; ayrıntı puanı (Y) hiçbir karede 8 değil.
+| Kare | A | B |
+|---|---|---|
+| s_kapidan | 8 / 7,5 | 8,5 / 7 |
+| s_tahttan | 8 / 7 | 8 / 7 |
+| s_gece | 7,5 / 7 | 8 / 7 |
+| sahip | 7,5 / 7 | 7,5 / 7 |
+| s_yan | 7,5 / 6,5 | 7,5 / 6,5 |
+| s_sokak10 | 6,5 / 6,5 | 7 / 6,5 |
+
+6. tura göre yükselme yok; bazı kareler 0,5 düştü. İki gözün de yazdığı kusurlar:
+1. s_yan: gri sütunun gövdesinde dikey sert ışık eki; soldaki muhafızın kalkan yanındaki eli parmaksız düz blok
+2. s_tahttan: mavi-yeşil elçinin eteği dizden kırılıyor, dengesiz duruyor; kapıdan görünen düz pembe duvar
+3. sahip: sarı muhafızın elleri boş, kumaşı lekeli; imparator tahtın önünde küçük ve donuk; sol sütunun ardında yarım görünen saraylı
+4. s_gece: salon tek düze kahverengi; imparator yandan, perdeye karışıyor; kırmızı cüppe fazla parlak ve kıvrımsız
+5. s_sokak10: sağdaki beyaz kutu ev ve kenarda kesilen yoldan geçen
+6. s_kapidan: iki muhafız modeli aynı duruş ve mızrak açısıyla yineleniyor
