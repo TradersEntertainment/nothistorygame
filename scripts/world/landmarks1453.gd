@@ -1726,12 +1726,66 @@ static func _sh_cluster(k: MeshKit, kind: int, p: Vector3, rng: RandomNumberGene
 
 ## Balıkçı barakası: rıhtım yolunun gerisinde, kapısı suya bakar
 static func _sh_hut(k: MeshKit, p: Vector3, rng: RandomNumberGenerator) -> void:
-	var wall := [Color("997a50"), Color("d2c5a7"), Color("a7895f")][rng.randi() % 3] as Color
-	var roof := [Color("995a3c"), Color("897a48")][rng.randi() % 2] as Color
-	k.box(Transform3D(Basis(), p + Vector3(0, 1.1, 0)), Vector3(3.0, 2.2, 3.8), wall)
-	k.gable(Transform3D(Basis(Vector3.UP, PI * 0.5), p + Vector3(0, 2.2, 0)), Vector3(4.4, 1.1, 3.6), roof)
-	var dc := Color("392a1b")
-	_sh_quad(k, p + Vector3(-1.53, 0, 0.55), p + Vector3(-1.53, 0, -0.55), p + Vector3(-1.53, 1.8, -0.55), p + Vector3(-1.53, 1.8, 0.55), dc, dc, dc, dc, Vector3(-1, 0, 0))
+	# Gerçek tahta kulübe (düz kutuydu): bindirme kaplama tahtaları, köşe dikmeleri, çakma kapı, kepenkli pencere,
+	# sıra sıra örtülü beşik çatı, temel taşları; duvara dayalı kürek
+	var ilk := k.c.size()
+	var ahsap := [Color("8f7452"), Color("a08a6c"), Color("7d6448")][rng.randi() % 3] as Color
+	var orto := [Color("6f6250"), Color("8a7648")][rng.randi() % 2] as Color
+	var W := 1.5       # yarı en (x), H duvar, D yarı boy (z)
+	var H := 2.2
+	var D := 1.9
+	var ton := func(c: Color) -> Color: return c.darkened(rng.randf_range(0.0, 0.24)).lightened(rng.randf_range(0.0, 0.08))
+	k.box(Transform3D(Basis(), p + Vector3(0, 1.08, 0)), Vector3(W * 2.0 - 0.1, 2.12, D * 2.0 - 0.1), Color("2e241a"))      # tahta aralarından görünen karanlık
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box(Transform3D(Basis(), p + Vector3(sx * W, 1.08, sz * D)), Vector3(0.15, 2.3, 0.15), ahsap.darkened(0.3))
+			k.dome(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p + Vector3(sx * W, -0.04, sz * D)), 0.24, Color("8d867a"), 0.55, 7, 2)
+	var r := 0
+	while r < 8:
+		var y := 0.17 + r * 0.272
+		for sx: float in [-1.0, 1.0]:
+			var egim := Basis(Vector3.BACK, sx * 0.12)
+			if sx < 0.0 and y < 1.85:      # kapının iki yanı
+				for sz: float in [-1.0, 1.0]:
+					k.box(Transform3D(egim, p + Vector3(sx * W, y, sz * 1.24)), Vector3(0.045, 0.3, 1.2), ton.call(ahsap))
+			else:
+				k.box(Transform3D(egim * Basis(Vector3.RIGHT, rng.randf_range(-0.006, 0.006)), p + Vector3(sx * W, y, 0)), Vector3(0.045, 0.3, D * 2.0 - 0.1), ton.call(ahsap))
+		for sz: float in [-1.0, 1.0]:
+			k.box(Transform3D(Basis(Vector3.RIGHT, -sz * 0.12) * Basis(Vector3.BACK, rng.randf_range(-0.006, 0.006)), p + Vector3(0, y, sz * D)), Vector3(W * 2.0 - 0.1, 0.3, 0.045), ton.call(ahsap))
+		r += 1
+	for q in 4:      # alınlık
+		for sz: float in [-1.0, 1.0]:
+			k.box(Transform3D(Basis(Vector3.RIGHT, -sz * 0.12), p + Vector3(0, H + 0.12 + q * 0.25, sz * D)), Vector3(maxf(W * 2.0 * (1.0 - (q + 0.62) * 0.235), 0.3), 0.27, 0.045), ton.call(ahsap))
+	# kapı: söveler, lento, dört dikey tahta, iki kuşak
+	for sz: float in [-1.0, 1.0]:
+		k.box(Transform3D(Basis(), p + Vector3(-W - 0.02, 0.95, sz * 0.6)), Vector3(0.14, 1.9, 0.11), ahsap.darkened(0.36))
+	k.box(Transform3D(Basis(), p + Vector3(-W - 0.02, 1.9, 0)), Vector3(0.15, 0.13, 1.44), ahsap.darkened(0.36))
+	for q in 4:
+		k.box(Transform3D(Basis(), p + Vector3(-W - 0.02, 0.93, -0.4 + q * 0.268)), Vector3(0.05, 1.78, 0.25), ton.call(ahsap.darkened(0.16)))
+	for y: float in [0.4, 1.45]:
+		k.box(Transform3D(Basis(), p + Vector3(-W - 0.06, y, 0)), Vector3(0.04, 0.13, 1.02), ahsap.darkened(0.32))
+	k.box(Transform3D(Basis(), p + Vector3(-W - 0.25, 0.04, 0)), Vector3(0.5, 0.12, 1.2), Color("8d867a"))
+	# kepenkli pencere (güney alınlığı)
+	k.box(Transform3D(Basis(), p + Vector3(0.1, 1.3, D + 0.03)), Vector3(0.7, 0.62, 0.05), Color("1c1610"))
+	for sx: float in [-1.0, 1.0]:
+		k.box(Transform3D(Basis(Vector3.UP, sx * -0.5), p + Vector3(0.1 + sx * 0.5, 1.3, D + 0.13)), Vector3(0.36, 0.64, 0.035), ton.call(ahsap.darkened(0.2)))
+	k.box(Transform3D(Basis(), p + Vector3(0.1, 0.96, D + 0.06)), Vector3(0.86, 0.07, 0.14), ahsap.darkened(0.34))
+	# çatı: iki yamaç, alttan üste beş sıra bindirme
+	var ac := atan2(1.12, 1.8)
+	for sx: float in [-1.0, 1.0]:
+		for q in 5:
+			var u := 0.2 + q * 0.445           # saçaktan mahyaya, eğim boyunca
+			var c := Vector3(sx * (1.93 - u * cos(ac)), H - 0.1 + u * sin(ac) + 0.035, 0)
+			for g in 3:
+				k.box(Transform3D(Basis(Vector3.BACK, -sx * (ac - 0.07)), p + c + Vector3(0, rng.randf_range(-0.01, 0.012), -1.47 + g * 1.47)), Vector3(0.56, 0.05, 1.45), ton.call(orto))
+	k.box(Transform3D(Basis(), p + Vector3(0, H + 1.13, 0)), Vector3(0.22, 0.09, 4.44), orto.darkened(0.3))
+	# duvara dayalı kürek
+	var kb := Basis(Vector3.BACK, -0.24)
+	var kd := p + Vector3(-W - 0.56, 0.0, 1.35)
+	k.cyl(Transform3D(kb, kd), 0.028, 1.7, Color("a48c66"), 6)
+	k.box(Transform3D(kb, kd + kb * Vector3(0, 1.85, 0)), Vector3(0.03, 0.62, 0.15), Color("9a8260"))
+	for i in range(ilk, k.c.size()):      # köşe alfası 0: kıyı malzemesi buraya taş örgüsü ve ot değil ağaç damarı çizer
+		k.c[i] = Color(k.c[i], 0.0)
 
 
 ## Bir 240 m'lik parçanın rıhtım + yamaç ağı. segs: segment sıraları (i: i. ve i+1. çizgi arası). vis(x, z): görünen arazi yüksekliği.
