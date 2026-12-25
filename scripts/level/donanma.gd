@@ -1482,7 +1482,7 @@ static func _balya(ag: Gemi.Ag, xf: Transform3D, r: Vector3, renk: Color, rn: Ra
 			ag.n.append((xf.basis * nn).normalized())
 			ag.c.append(renk.darkened(0.42 * bog + clampf(-kir * 9.0, 0.0, 0.22) + 0.12 * float(s < -0.5)))
 			ag.u.append(Vector2(t, a))
-	ag.izgara(ilk, su, sv, true)
+	ag.izgara(ilk, su, sv, false)      # yüz yönü tersti: balya ışık görmüyor, gri taş gibi duruyordu
 	for b: float in [-0.52, 0.0, 0.52]:
 		var on := Vector3.INF
 		for k in 21:
@@ -1724,6 +1724,32 @@ static func sepet_toplu(parent: Node3D, l: Array) -> void:
 		mi.name = "OrguSepet" if m == _sepet_ag else "SepetMeyve"
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		mi.visibility_range_end = 110.0
+
+
+## Dövme demir çapa, yere yatık: gövde yerel +z boyunca (1,7 m), kollar +z ucunda x yönünde, ağaç çiposu halka ucunda dik
+static func capa(ag, xf: Transform3D, k := 1.0) -> void:
+	var c := Color("3d3b3a")
+	xf = xf * Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3.ZERO)
+	kutu(ag, xf * Transform3D(Basis(Vector3.RIGHT, -0.055), Vector3(0, 0.11, 0)), Vector3(0.075, 0.075, 1.7), c, 0.014)
+	var on := Vector3.INF
+	for i in 11:      # yay kollar
+		var t := -1.0 + i * 0.2
+		var p := Vector3(t * 0.56, 0.07, 0.85 - 0.3 * t * t)
+		if on != Vector3.INF:
+			var kal := 0.044 - 0.016 * absf(t)
+			silindir(ag, xf * on, xf * p, kal * k, kal * k, c.lightened(0.04 * (i % 2)), 8)
+		on = p
+	for sx: float in [-1.0, 1.0]:      # tırnaklar
+		kutu(ag, xf * Transform3D(Basis(Vector3.UP, sx * 0.75), Vector3(sx * 0.52, 0.07, 0.6)), Vector3(0.2, 0.026, 0.24), c.darkened(0.1), 0.01)
+		silindir(ag, xf * Vector3(0, 0.155, -0.7), xf * Vector3(sx * 0.62, 0.13, -0.7), 0.062 * k, 0.04 * k, Color("6a4c30"), 9)      # çipo
+		silindir(ag, xf * Vector3(sx * 0.2, 0.152, -0.7), xf * Vector3(sx * 0.235, 0.151, -0.7), 0.068 * k, 0.068 * k, c, 9)
+	on = Vector3.INF
+	for i in 13:      # halka
+		var a := TAU * i / 12.0
+		var p := Vector3(0.1 * cos(a), 0.15 + 0.03 * sin(a), -0.93 + 0.1 * sin(a))
+		if on != Vector3.INF:
+			silindir(ag, xf * on, xf * p, 0.014 * k, 0.014 * k, c, 6)
+		on = p
 
 
 ## Dressing'in toplu iskele babaları: yontma taş, boynunda dolanmış halat ve yere sarkan ucu

@@ -486,6 +486,14 @@ func _is_alani(fici: Array, kalas: Array) -> void:
 	for sz: float in [-0.36, 0.36]:
 		kalas.append([tf, Vector3(0.5, 0.1, 0.12), Vector3(0, 0.07, sz), Color("5a4028")])
 	d.at(tf.origin, atan2(5.3, 6.6)).solid(Vector3(1.2, 0.86, 0.84), Vector3(0, 0.43, 0))
+	# Köprü fıçılarının çapaları: üçü yan yana, birine halatını bağlayan işçi (akıntı köprüyü sürüklemesin)
+	var ca: RefCounted = DON.Gemi.Ag.new()
+	for i in 3:
+		DON.capa(ca, Transform3D(Basis(Vector3.UP, 0.5 + 0.12 * sin(i * 2.0)), Vector3(4.6 + i * 1.62, G - 0.035, -16.9 + i * 0.45)), 1.0 - 0.06 * i)
+	DON.Gemi._koy(self, ca, DON.Gemi._iki_yuz(), "Capalar")
+	d.at(Vector3(6.22, G, -16.45), -0.27).solid(Vector3(4.4, 0.3, 1.5), Vector3(0, 0.15, 0))
+	Stage.station(self, "coil_rope", Vector3(4.6, G, -18.9), Vector3(-0.1, 0, 1), {"ground": flat, "coat": Color("7a5a3a"), "hat": "turban", "person": false})
+	Stage.rope(self, Vector3(4.24, G + 0.15, -17.72), Vector3(4.66, G + 0.05, -18.4), 0.05, 0.022)
 	# Çadırların önü: mızraklık, zırh askısı, çamaşır ipi, su fıçısı ve başında içen
 	d.at(Vector3(-9.4, G, -29.4), 0.15).spear_rack(Vector3.ZERO)
 	d.at(Vector3(-6.9, G, -29.2), -0.2).armor_stand(Vector3.ZERO)
