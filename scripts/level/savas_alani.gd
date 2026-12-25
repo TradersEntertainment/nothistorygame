@@ -161,7 +161,10 @@ static func hendek(kok: Node) -> void:
 	var em: Material = load("res://scripts/world/ist/sur_oturtma_ag.gd").etek_malzeme()
 	for m: MeshInstance3D in kok.find_children("*", "MeshInstance3D", true, false):
 		if m.material_override == em:
-			Zemin.kutu_zemin(m, Color("cfc09c"), "kusatma", {"c_kaya": Color("6a5c48")})
+			# Sur dibi eteğinin köşe rengi teras zemininden açık: iki etek arasında kalan zemin düz kenarlı koyu bir yama gibi
+			# duruyordu. Eteğin ipucu aynı tona indirilir
+			var etek := String(m.name).begins_with("SurDibiEtek")
+			Zemin.kutu_zemin(m, Color("aca489") if etek else Color("cfc09c"), "kusatma", {"c_kaya": Color("6a5c48")})
 	# Hendek dibindeki birikintiler düz gri çokgen levhaydı: kenarı çamura karışan, göğü az yansıtan su
 	for m: MultiMeshInstance3D in kok.find_children("*", "MultiMeshInstance3D", true, false):
 		var sm := m.material_override as StandardMaterial3D
