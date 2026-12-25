@@ -728,9 +728,10 @@ static func oda(s: Node3D, ch: Vector3) -> OmniLight3D:
 	# duvara dayalı kazma ve kürekler
 	var hazir := Mutfak.acik() and EsyaModel.var_mi("esya_kazma") and EsyaModel.var_mi("esya_kurek")
 	if hazir:
-		for q in 3:
-			Mutfak.esya(k, "esya_kurek" if q == 1 else "esya_kazma", Vector3(-1.98 + q * 0.06, 0.0, -0.18 - q * 0.3), Vector3.ONE * (1.32 if q == 1 else 1.12 + 0.05 * q), 90.0 + 14.0 * (q - 1),
-				{"k": Vector3(0, 1, 0), "ana": "y", "egim": Vector3(3.0 * (q - 1), 0, 9.5)})
+		preload("res://scripts/level/tahta_kurek.gd").kur(k, Vector3(-1.94, 0.0, -0.48), 90.0, Vector3(-9.5, 0, 0), 1.42)
+		for q: int in [0, 2]:
+			Mutfak.esya(k, "esya_kazma", Vector3(-1.98 + q * 0.06, 0.0, -0.18 - q * 0.3), Vector3.ONE * (1.12 + 0.05 * q), 90.0 + 14.0 * (q - 1),
+				{"k": Vector3(0, 1, 0), "ana": "y", "egim": Vector3(-8.5, 0, 3.0 * (q - 1))})      # duvara yaslanır (yana, boşluğa eğikti)
 	for q in (0 if hazir else 3):
 		var a := Vector3(-2.05 + q * 0.22, 0.02, -0.30 - q * 0.20)
 		var b := Vector3(-2.22 + q * 0.03, 1.12 + 0.06 * q, -0.42 - q * 0.20)

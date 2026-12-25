@@ -712,7 +712,7 @@ static func _kur(id: String, h: Node3D, c: int) -> bool:
 			_e(h, "ortu_dal_yigini", Vector3(0.7, 0.16, 0.5), Vector3(0.45, -0.01, 0.35), 40.0, {"doygunluk": 0.6})
 		"kazma_kurek":
 			_o(h, "esya_kazma", Vector3(0, 1, 0), 1.45, Vector3(-0.22, 0, 0.14), 0.0, {"ana": "y", "egim": Vector3(-7, 0, -3)})
-			_o(h, "esya_kurek", Vector3(0, 1, 0), 1.5, Vector3(0.24, 0, 0.14), 0.0, {"ana": "y", "egim": Vector3(-7, 0, 4)})
+			preload("res://scripts/level/tahta_kurek.gd").kur(h, Vector3(0.24, 0, 0.14), 0.0, Vector3(-7, 0, 4), 1.5)
 		"tugla_yigini":
 			_tugla(h, Vector3(0.3, 0.05, 0.3), 4, 14, 3, [Color("a0644a"), Color("8c5440"), Color("b07a5a")])      # Bizans tuğlası: kare, ince
 		"kiremit_yigini":

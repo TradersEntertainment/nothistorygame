@@ -1003,7 +1003,9 @@ func _build_tunnel_life() -> void:
 		else:
 			Props.cyl(self, 0.22, 0.3, kp + Vector3(-0.08, 0.15, 0), Color("8a6a40"), Vector3.ZERO, 8, 0.26)
 	# Duvara yaslı kürek (düz levhaydı)
-	if Mutfak.esya(self, "esya_kurek", TUN + Vector3(0.82, 0.0, -TUN_LEN + 2.2), Vector3(0.24, 1.35, 0.1), -90.0, {"ana": "y"}) == null:
+	if Mutfak.acik():
+		preload("res://scripts/level/tahta_kurek.gd").kur(self, TUN + Vector3(0.8, 0.0, -TUN_LEN + 2.2), -90.0, Vector3(-8.5, 0, 0), 1.35)
+	else:
 		Props.cyl(self, 0.025, 1.3, TUN + Vector3(0.85, 0.65, -TUN_LEN + 2.2), Color("6a4a2c"), Vector3(0, 0, 12), 5)
 
 
