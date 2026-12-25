@@ -156,7 +156,12 @@ static func gece(tree: SceneTree) -> void:
 static func hendek(kok: Node) -> void:
 	for e: Array in [["HendekToprak", Color("7a6a50")], ["HendekRampa", Color("5f5140")], ["Toprak_HendekKiyi", Color("655a42")]]:
 		for m in kok.find_children(e[0], "MeshInstance3D", true, false):
-			Zemin.kutu_zemin(m, e[1])
+			Zemin.kutu_zemin(m, e[1], "kusatma", {"c_kaya": Color("574a3a")})      # dik yüz açık kaya rengine dönüp beyaz akıntı gibi duruyordu
+	# Surlar arası (peribolos), teras ve sur dibi etekleri: uzak arazi malzemesi yakından bulanık kum lekesiydi
+	var em: Material = load("res://scripts/world/ist/sur_oturtma_ag.gd").etek_malzeme()
+	for m: MeshInstance3D in kok.find_children("*", "MeshInstance3D", true, false):
+		if m.material_override == em:
+			Zemin.kutu_zemin(m, Color("cfc09c"), "kusatma", {"c_kaya": Color("6a5c48")})
 	# Hendek dibindeki birikintiler düz gri çokgen levhaydı: kenarı çamura karışan, göğü az yansıtan su
 	for m: MultiMeshInstance3D in kok.find_children("*", "MultiMeshInstance3D", true, false):
 		var sm := m.material_override as StandardMaterial3D
@@ -171,7 +176,8 @@ static func _birikinti() -> ShaderMaterial:
 		var sh := Shader.new()
 		sh.code = """
 shader_type spatial;
-render_mode cull_disabled, depth_draw_never;
+render_mode depth_draw_never, specular_disabled;
+varying float ust;
 varying vec2 l;
 varying vec2 w;
 float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
@@ -181,6 +187,7 @@ float gn(vec2 p) {
 }
 void vertex() {
 	l = VERTEX.xz;
+	ust = NORMAL.y;      // ağ yassı bir silindir: yalnız üst yüzü su
 	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
@@ -189,12 +196,15 @@ void fragment() {
 	float n = gn(w * 0.9) * 0.6 + gn(w * 2.7) * 0.4;
 	float k = smoothstep(0.92, 0.55, r + (n - 0.5) * 0.6);
 	float ic = smoothstep(0.62, 0.35, r + (n - 0.5) * 0.6);
-	vec3 camur = vec3(0.060, 0.045, 0.030);
-	vec3 su = vec3(0.030, 0.034, 0.036);
+	vec3 camur = vec3(0.085, 0.066, 0.046);
+	vec3 su = vec3(0.046, 0.046, 0.042);
 	ALBEDO = mix(camur, su, ic);
-	ROUGHNESS = mix(0.75, 0.22, ic);
-	SPECULAR = mix(0.2, 0.45, ic);
-	ALPHA = k * mix(0.75, 0.93, ic);
+	// Göğün solgun yansıması elle: motorun yansıması gece bembeyaz bir levha gibi patlıyordu
+	float yat = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	ALBEDO += vec3(0.10, 0.12, 0.15) * yat * ic;
+	ROUGHNESS = 0.9;
+	SPECULAR = 0.0;
+	ALPHA = k * mix(0.75, 0.93, ic) * step(0.5, ust);
 }
 """
 		_su = ShaderMaterial.new()

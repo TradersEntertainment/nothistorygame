@@ -106,6 +106,7 @@ func _ready() -> void:
 		_ayna = -1.0
 	walls.assault_mode = true
 	world.add_child(walls)
+	preload("res://scripts/level/savas_alani.gd").hendek.call_deferred(walls)
 	walls.set_repair(LandWalls.STAGES - 2)
 	walls.auto_cover = false
 	var t_set := Time.get_ticks_usec()

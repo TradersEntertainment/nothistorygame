@@ -165,7 +165,7 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 			var a := j * (nx + 1) + i
 			# Çevre zemin z boyunca bir anda düşünce (hendek dudağı) setin yanında dudaktan dibe dikey gri bir levha geriliyordu:
 			# orada hendeğin kendi duvarı var, levha örülmez (26o, 22o, 20 hendek dolgusu)
-			if absf(ys[a] - ys[a + nx + 1]) > 1.4 or absf(ys[a + 1] - ys[a + nx + 2]) > 1.4:
+			if absf(ys[a] - ys[a + nx + 1]) > 0.8 or absf(ys[a + 1] - ys[a + nx + 2]) > 0.8:
 				continue
 			var b := a + 1
 			var c := a + nx + 1
@@ -177,7 +177,7 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 	mi.name = ad
 	mi.mesh = st.commit()
 	# Ovanın toprak dili (çakıl, çatlak): eski moloz dokusu eğimde mermer damarı gibi uzuyor, gece açık gri örtü okunuyordu
-	preload("res://scripts/level/zemin.gd").kutu_zemin(mi, Color("5f5140") if moloz else Color("54452f"), "kusatma", {"c_kaya": Color("574a3a")})
+	preload("res://scripts/level/zemin.gd").kutu_zemin(mi, Color("52463a") if moloz else Color("54452f"), "kusatma", {"c_kaya": Color("574a3a")})
 	mi.set_meta("no_walk", true)
 	parent.add_child(mi)
 	# taşlar: sırtta küçük kırıklar (yürünen yer), omuz ve eteklerde iri bloklar

@@ -388,7 +388,7 @@ func _debris(at: Vector3) -> void:
 				var p := Vector3(rng.randf_range(-0.7, 0.7), 0.25, rng.randf_range(-0.7, 0.7))
 				mi.position = p
 				mi.rotation = Vector3(-1.1 + rng.randf_range(-0.2, 0.2), rng.randf() * TAU, 0)
-				Props.ball(n, 0.03, p + Vector3(0, 0.36, 0), Color("ffb040"), Vector3(1, 1.6, 1), 6, 3.0)
+				preload("res://scripts/level/flame.gd").tongue(n, p + Vector3(0, 0.3, 0), 0.1, 0.2, 1.8)      # parlak sarı toptu, lamba gibi duruyordu
 		3:
 			# Dağılmış barikat kalasları
 			for k in 3:

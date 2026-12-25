@@ -774,7 +774,7 @@ static func rampa(p: Node3D, xa: float, xb: float, z: float, y0: float, rise: fl
 		var r: Array = []
 		for j in kes.size():
 			var u: Vector3 = rows[nx][j]
-			r.append(Vector3(xb + signf(xb - xa) * 3.6 * ut + (_hash(tohum + 40 + i, j) - 0.5) * 0.25, lerpf(u.y, y0 - 0.09, ut * ut * (3.0 - 2.0 * ut)), u.z))
+			r.append(Vector3(xb + signf(xb - xa) * 2.2 * ut + (_hash(tohum + 40 + i, j) - 0.5) * 0.25, lerpf(u.y, y0 - 0.09, ut * ut * (3.0 - 2.0 * ut)), u.z))
 		rows.append(r)
 		cols.append((cols[nx] as Array).duplicate())
 	nx += 5
