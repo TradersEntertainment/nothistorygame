@@ -108,6 +108,12 @@ func _gec(ad: String, s: Dictionary, bas_yer: Vector3) -> void:
 		await _bek(0.4)
 	_al("%s_01_istem" % ad)
 	p("durakta odak=%s istem=%s yer=%s" % [_pl.focus_id, m.hud.prompt_text(), _pl.global_position])
+	# Gerçek oyuncu bölümü dakikalarca oynamıştır: ordugâhın kurulumu bitmiş, emanete hazırdır (P4_BEKLE=0: beklemeden)
+	if OS.get_environment("P4_BEKLE") != "0":
+		var t0_ := Time.get_ticks_msec()
+		var hz: bool = await _kadar(func() -> bool:
+			return get_tree().get_nodes_in_group("emanet").all(func(n_: Node) -> bool: return not n_.has_method("emanet_olur") or n_.call("emanet_olur")), 150.0)
+		p("ordugâh emanete hazır=%s bekleme_ms=%d" % [hz, Time.get_ticks_msec() - t0_])
 	_t_bas = Time.get_ticks_msec()
 	_evre = -9
 	_son_ciz = 0
@@ -117,7 +123,7 @@ func _gec(ad: String, s: Dictionary, bas_yer: Vector3) -> void:
 	var ok: bool = await _kadar(func() -> bool:
 		var sc := get_tree().current_scene
 		return sc != null and sc != m and sc.is_node_ready() and G.suren() == null, 240.0)
-	p("bitti ok=%s" % ok)
+	p("bitti ok=%s emanet=%s" % [ok, (load("res://scripts/acikdunya/emanet.gd") as GDScript).get("olcum")])
 	_izle = false
 	var n := get_tree().current_scene
 	_pl = n.player

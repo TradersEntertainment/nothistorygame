@@ -112,6 +112,7 @@ vec3 ic_isik(vec3 p, vec3 n) {
 	a += g_renk * acik * 0.05 * max(dot(n, normalize(kd)) * 0.7 + 0.3, 0.0) / (0.6 + dot(kd, kd));
 	vec3 fd = ates_yer - p;
 	a += ates * disi() * 0.34 * max(dot(n, normalize(fd)) * 0.6 + 0.4, 0.0) / (0.35 + dot(fd, fd));
+	a += ates * disi() * 0.17 * (0.55 + 0.45 * dot(n, vec3(-0.84, 0.12, 0.53)));      // ateşle kızaran bezin odaya saçtığı ışık
 	return a;
 }
 

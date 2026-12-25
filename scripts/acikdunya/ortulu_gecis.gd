@@ -470,7 +470,7 @@ func _bekle_adim(d: float) -> void:
 	if _oda:
 		_oda.adim(d)
 	_c.bekleme(sn)
-	_c.ilerleme(0.35 * oran + 0.65 * (1.0 - exp(-sn / 5.0)), sn > 3.0, d)
+	_c.ilerleme(0.35 * oran + 0.65 * sn / (sn + 5.0), sn > 3.0, d)      # hiç durmaz: uzun kurulumda da ağır ağır ilerler
 	_c.ciz(0.0 if _oda else 1.0, d)
 	if sn > _ses_t:
 		_ses_t = sn + randf_range(2.4, 4.6)
