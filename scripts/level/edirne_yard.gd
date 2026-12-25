@@ -4,6 +4,7 @@ const Moloz := preload("res://scripts/level/moloz.gd")
 const Kit := preload("res://scripts/level/karadan_kit.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Ufuk := preload("res://scripts/level/edirne_ufuk.gd")
+const Kumas := preload("res://scripts/world/ist/kumas.gd")
 ## Bölüm 34o (Ocak 1453): Urban'ın Edirne'deki döküm yeri, karlı Tunca kıyısı. docs/OTTOMAN_NEW_A.md §2.2
 ##   Döküm çukuru (4 m), içinde kil gömlekli namlu; üstte A çatısı, iki uçta çıkrık (tambur, el çarkı, mandal).
 ##   Batıda gülle oluğu (taşçı tezgâhı → çember kalıp), dibinden işçilerin ateşine inen karlı yamaç.
@@ -766,33 +767,144 @@ func chute_bot() -> Vector3:
 
 # ---------------------------------------------------------------- kızak yamacı, saha, ip
 
+static var _buz_mat: ShaderMaterial
+
+
+## Donmuş su: koyu mavi gri, parlak; dallanan ak çatlaklar, rüzgârın sürdüğü ince kar; kenarı (köşe saydamlığı) karda erir.
+## Eskiden birikinti kardan ayırt edilmiyordu, oyuncu düz karda sebepsiz kayıyordu.
+static func _buz() -> ShaderMaterial:
+	if _buz_mat:
+		return _buz_mat
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode blend_mix, depth_draw_opaque, cull_back;
+varying vec2 w;
+vec2 h2(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+float gur(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i).x, h2(i + vec2(1.0, 0.0)).x, f.x), mix(h2(i + vec2(0.0, 1.0)).x, h2(i + vec2(1.0, 1.0)).x, f.x), f.y);
+}
+float catlak(vec2 p) {
+	vec2 n = floor(p); vec2 f = fract(p);
+	vec2 mg = vec2(0.0); vec2 mr = vec2(0.0); float md = 8.0;
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+		vec2 g = vec2(float(i), float(j)); vec2 r = g + h2(n + g) - f; float d = dot(r, r);
+		if (d < md) { md = d; mr = r; mg = g; }
+	}
+	md = 8.0;
+	for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+		vec2 g = mg + vec2(float(i), float(j)); vec2 r = g + h2(n + g) - f;
+		if (dot(mr - r, mr - r) > 0.0001) md = min(md, dot(0.5 * (mr + r), normalize(r - mr)));
+	}
+	return md;
+}
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
+void fragment() {
+	vec2 q = w + (vec2(gur(w * 1.7), gur(w * 1.7 + 19.0)) - 0.5) * 0.55;
+	float px = fwidth(w.x) + fwidth(w.y);
+	float kes = smoothstep(0.35, 0.7, gur(w * 0.45 + 7.0));
+	float c1 = 1.0 - smoothstep(0.006, 0.02 + px * 0.5, catlak(q * 0.42));
+	float c2 = (1.0 - smoothstep(0.004, 0.022 + px, catlak(q * 1.25 + 5.0))) * kes * 0.55;
+	float der = gur(w * 0.8) * 0.6 + gur(w * 2.9) * 0.4;
+	vec3 buz = mix(vec3(0.17, 0.27, 0.33), vec3(0.42, 0.55, 0.62), der);
+	float kar = smoothstep(0.56, 0.74, gur(vec2(w.x * 0.55 + w.y * 0.2, w.y * 1.5)) * 0.7 + gur(w * 5.0) * 0.3);
+	float ak = clamp(max(max(c1 * 0.85, c2), kar * 0.8), 0.0, 1.0);
+	ALBEDO = mix(buz, vec3(0.84, 0.88, 0.92), ak);
+	ROUGHNESS = mix(0.14, 0.85, ak);
+	SPECULAR = 0.55;
+	ALPHA = smoothstep(0.05, 0.5, COLOR.a + (gur(w * 3.1) - 0.5) * 0.35 * (1.0 - COLOR.a) * step(0.02, COLOR.a));
+}
+"""
+	_buz_mat = ShaderMaterial.new()
+	_buz_mat.shader = sh
+	return _buz_mat
+
+
+## sutun: [[iç kenar, ..., dış kenar] noktaları], saydam: her sıra için köşe saydamlığı; ardışık sütunlar arası örülür
+func _buz_ag(sutun: Array, saydam: Array) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var m: int = saydam.size()
+	for s: Array in sutun:
+		for r in m:
+			st.set_normal(Vector3.UP)
+			st.set_color(Color(1, 1, 1, float(saydam[r])))
+			st.add_vertex(s[r])
+	for k in sutun.size() - 1:
+		for r in m - 1:
+			var a := k * m + r
+			for i: int in [a, a + 1, a + m, a + 1, a + m + 1, a + m]:
+				st.add_index(i)
+	var mi := MeshInstance3D.new()
+	mi.name = "Buz"
+	mi.mesh = st.commit()
+	mi.material_override = _buz()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	mi.set_meta("no_bake", true)
+	add_child(mi)
+
+
 func _sled_hill() -> void:
+	# Birikinti: zemini izleyen buz tabakası (kayma alanıyla aynı çember), kenarı girintili
+	var bz: Array = []
+	for k in 49:
+		var a := TAU * (k % 48) / 48.0
+		var R := POND_R + 0.35 + 0.35 * sin(a * 3.0 + 0.7) + 0.2 * sin(a * 7.0 + 2.0)
+		var s: Array = []
+		for f: float in [0.0, 0.2, 0.4, 0.6, 0.8, 0.92, 1.0]:
+			var p := POND + Vector3(cos(a), 0, sin(a)) * R * f
+			p.y = ground_y(p.x, p.z) + 0.035
+			s.append(p)
+		bz.append(s)
+	_buz_ag(bz, [1.0, 1.0, 1.0, 1.0, 1.0, 0.7, 0.0])
 	# Birikintinin kenarı: buz kırıkları ve sazlar
-	for k in 10:
-		var a := TAU * k / 10.0
-		var p := POND + Vector3(cos(a) * (POND_R + 0.4), 0, sin(a) * (POND_R + 0.4))
-		Props.cyl(self, 0.03, 0.8, Vector3(p.x, ground_y(p.x, p.z) + 0.4, p.z), Color("8a7a50"), Vector3(randf_range(-10, 10), 0, randf_range(-10, 10)), 4)
+	# Öbek öbek kuru saz: ince saplar, kimi kırılıp eğilmiş, birkaçının ucunda kahverengi başak (on tek kalın çubuktu)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3406
+	var sz: Array = []
+	for k in 13:
+		var a := TAU * (k + rn.randf_range(-0.3, 0.3)) / 13.0
+		var o := POND + Vector3(cos(a), 0, sin(a)) * (POND_R + rn.randf_range(0.15, 0.7))
+		for j in rn.randi_range(4, 9):
+			var p := o + Vector3(rn.randf_range(-0.28, 0.28), 0, rn.randf_range(-0.28, 0.28))
+			p.y = ground_y(p.x, p.z) - 0.04
+			var h := rn.randf_range(0.55, 1.35)
+			var eg := Vector3(rn.randf_range(-0.22, 0.22), 0, rn.randf_range(-0.22, 0.22)) * h * (2.2 if j % 5 == 4 else 1.0)
+			var u := p + eg + Vector3(0, h, 0)
+			sz.append([p, u, rn.randf_range(0.006, 0.011), 0.05, Color("a08c5c").darkened(rn.randf_range(0.0, 0.25))])
+			if j % 3 == 0 and h > 0.9:
+				sz.append([u - (u - p).normalized() * 0.02, u + (u - p).normalized() * 0.15, 0.019, 0.03, Color("5c4028")])
+	Mutfak.direkler(self, sz, Color("a08c5c"), 341)
 
 
 func _range() -> void:
 	post = Node3D.new()
 	add_child(post)
 	post.position = TARGET + Vector3(0, ground_y(TARGET.x, TARGET.z), 0)
-	Props.cyl(post, 0.25, 9.0, Vector3(0, 4.5, 0), C_WOOD, Vector3.ZERO, 8)
-	Props.box(post, Vector3(3.0, 2.0, 0.06), Vector3(1.6, 7.8, 0), Color("c0202a"))
+	# Hedef direği: kabuğu soyulmuş gövde, ucunda rüzgârda dalgalanan kırmızı bez (kaskatı kırmızı kutuydu); dibinde taş yığını
+	Mutfak.direkler(post, [[Vector3(0, -0.4, 0), Vector3(0, 9.1, 0), 0.2]], C_WOOD.lightened(0.1), 342)
+	Kumas.bayrak(post, Vector3(0.18, 8.85, 0), Vector3.RIGHT, 3.1, 2.05, Color("c0202a"), [], 12, "Hedef_Bezi")
+	Kit.yontma(post, [[Vector3(0.5, -0.1, 0.2), Vector3(0.7, 0.45, 0.6), 20.0, Color("8a867c")], [Vector3(-0.45, -0.1, 0.3), Vector3(0.6, 0.4, 0.55), 70.0, Color("7c786e")],
+			[Vector3(0.05, -0.1, -0.5), Vector3(0.75, 0.5, 0.55), -15.0, Color("948f84")]])
 	# Sahada birkaç çit ve kazık
+	var kz: Array = []
 	for k in 8:
 		var p := Vector3(-30.0 + k * 9.0, 0, 90.0 + (k % 3) * 20.0)
-		Props.cyl(self, 0.08, 1.2, Vector3(p.x, ground_y(p.x, p.z) + 0.6, p.z), C_WOOD.darkened(0.2), Vector3.ZERO, 6)
+		p.y = ground_y(p.x, p.z)
+		kz.append([p + Vector3(0, -0.15, 0), p + Vector3(0.05 * (k % 3 - 1), 1.2, 0.03 * (k % 2)), 0.075])
+	Mutfak.direkler(self, kz, C_WOOD, 343)
 
 
 func _rope_line() -> void:
 	var n := 10
+	var dk: Array = []
 	for k in n + 1:
 		var x := lerpf(ROPE_X0, ROPE_X1, float(k) / n)
 		var p := Vector3(x, ground_y(x, ROPE_Z), ROPE_Z)
 		rope_posts.append(p)
-		Props.cyl(self, 0.07, 1.1, p + Vector3(0, 0.55, 0), C_WOOD.darkened(0.15), Vector3.ZERO, 6)
+		dk.append([p + Vector3(0, -0.15, 0), p + Vector3(0, 1.12, 0), 0.062])
+	Mutfak.direkler(self, dk, C_WOOD.lightened(0.04), 344)
 	for k in n:
 		_rope_segs.append(Stage.rope(self, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.02, Color("c8b080")))
 		# Direk dibinde sarılı ip (volta)
@@ -804,14 +916,17 @@ func build_hoist(at: Vector3) -> void:
 	hoist = Node3D.new()
 	add_child(hoist)
 	hoist.position = at
+	var ay: Array = []
 	for k in 3:
 		var a := TAU * k / 3.0 + 0.3
 		var foot := Vector3(cos(a) * 1.8, -at.y + ground_y(at.x + cos(a) * 1.8, at.z + sin(a) * 1.8), sin(a) * 1.8)
-		var top := Vector3(0, 3.4, 0)
-		var leg := Props.cyl(hoist, 0.08, foot.distance_to(top), (foot + top) * 0.5, C_WOOD, Vector3.ZERO, 6)
-		leg.look_at_from_position(at + (foot + top) * 0.5, at + top, Vector3.FORWARD)
-		leg.rotate_object_local(Vector3.RIGHT, PI * 0.5)
-	Props.cyl(hoist, 0.2, 0.12, Vector3(0, 3.3, 0), Color("4a3a2a"), Vector3(0, 0, 90), 10)
+		# ayaklar tepede çatılıp biraz taşar (üçgen piramit gibi tek noktada bitiyordu)
+		var ust := Vector3(0, 3.4, 0) + Vector3(cos(a + 1.7), 0, sin(a + 1.7)) * 0.09
+		ay.append([foot + Vector3(0, -0.05, 0), ust + (ust - foot).normalized() * 0.32, 0.075])
+	Mutfak.direkler(hoist, ay, C_WOOD.lightened(0.05), 345)
+	Stage.rope_wrap(hoist, Vector3.ZERO, 0.16, 3.3, 3.48, 4.0, 0.026, Color("b89a6a"))
+	Props.cyl(hoist, 0.16, 0.09, Vector3(0, 3.02, 0), Color("4a3a2a"), Vector3(0, 0, 90), 14)
+	Stage.rope(hoist, Vector3(0, 3.36, 0), Vector3(0, 3.12, 0), 0.0, 0.022, Color("b89a6a"))
 
 
 # ---------------------------------------------------------------- Edirne, Tunca, ağaçlar, kar
@@ -826,8 +941,13 @@ func _town() -> void:
 	w.material_override = CityPanorama.water_mat()
 	add_child(w)
 	for sz: float in [-1.0, 1.0]:
-		var ice := Props.box(self, Vector3(1200.0, 0.05, 5.0), Vector3(0, -1.95, -96.0 + sz * 15.0), Color("d8e6ee"))
-		ice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# Kıyı buzu: suya doğru girintili çıkıntılı (cetvelle kesilmiş beyaz şeritti)
+		var by: Array = []
+		for k in 241:
+			var x := (-600.0 + k * 5.0) * sz      # iki kıyıda da yüzü yukarı baksın
+			var en := 5.0 + 1.6 * sin(x * 0.11 + sz) + 1.1 * sin(x * 0.37 + 2.0)
+			by.append([Vector3(x, -1.94, -96.0 + sz * 17.5), Vector3(x, -1.94, -96.0 + sz * (17.5 - en * 0.8)), Vector3(x, -1.94, -96.0 + sz * (17.5 - en))])
+		_buz_ag(by, [1.0, 1.0, 0.0])
 	# Tunca kıyısında görünmez sınır: buzlu nehrin içinden (suyun altından) karşıya yürünmez
 	var bank := Props.solid(self, Vector3(1200.0, 8.0, 1.0), Vector3(0, 1.0, -79.5), Color.WHITE)
 	bank.get_child(0).visible = false
