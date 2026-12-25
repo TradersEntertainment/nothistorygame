@@ -3,7 +3,7 @@ extends RefCounted
 ## kalır; ilkel görüntüler gizlenir, pencereden Bölüm 1'in kendi sokağı görünür: Tolga'nın evi tamirhanenin tam karşısında.
 const MM := preload("res://scripts/level/mekan_model.gd")
 const SM := preload("res://scripts/level/sokak_model.gd")
-const ODA_KATMAN := 1 << 18      # odanın pişmiş ışığı: ay lambası yalnız oyuncunun eline vurur
+const ODA_KATMAN := 1 << 12      # odanın pişmiş ışığı: ay lambası yalnız oyuncunun eline vurur. 18 olamaz: Player.VM_LAYER ile aynıydı, başka kamera etkinken oda kayboluyordu
 const SOKAK_Y := -4.72           # ikinci kat
 const TELEFON_ISIK := Vector3(-0.44, 0.690, -1.41)      # telefon ekranının 18 cm üstü (daha alçakta tahtada ekrandan parlak bir leke bırakıyordu)
 const LAMBA := Vector3(-1.10, 1.05, -4.60)      # odaya vuran sokak lambası (isik.py ile aynı)

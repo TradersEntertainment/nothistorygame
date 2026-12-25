@@ -6,7 +6,7 @@ extends Node3D
 ## Yerel +Z aynanın baktığı yöndür; cam yerel XY düzleminde, merkezde.
 
 const REFLECT_LAYER := 1 << 19   # yalnızca aynada görünür (Tolga'nın yansıması)
-const HIDE_LAYER := 1 << 18      # aynanın arkası (duvar, çerçeve): yansımada görünmez
+const HIDE_LAYER := 1 << 13      # aynanın arkası (duvar, çerçeve): yansımada görünmez. 18 olamaz: Player.VM_LAYER ile aynıydı, ara sahne kamerası garajın sağ duvarını çizmiyordu
 const RANGE := 9.0
 
 var size := Vector2(0.66, 1.7)
@@ -45,7 +45,7 @@ func _ready() -> void:
 	_vp.msaa_3d = Viewport.MSAA_2X
 	add_child(_vp)
 	_cam = Camera3D.new()
-	_cam.cull_mask = (0xFFFFF | REFLECT_LAYER) & ~HIDE_LAYER
+	_cam.cull_mask = (0xFFFFF | REFLECT_LAYER) & ~HIDE_LAYER & ~(1 << 18)      # 18: Player.VM_LAYER (oyuncunun elleri)
 	_vp.add_child(_cam)
 
 	_glass = MeshInstance3D.new()
