@@ -169,6 +169,13 @@ func _ready() -> void:
 		# (kare c37o_yeni an_04). Eskide de bu küme ovadan görünmüyordu.
 		var zl := sur.peribolos().end.y - 1.7
 		bx.populate(Vector3(-16.0, 0, zl), Vector3(16.0, 0, zl), 2.2, 8, 0, 0, 3718)
+		_moloz_etek()
+		# Meşalenin dibinden geçenin yüzü ve gömleği yanıp düz kalıyordu: iç meydanın meşaleleri biraz kısık, ışığı daha yaygın
+		for l in walls.lights:
+			if l is OmniLight3D and (l as OmniLight3D).global_position.z < sur.peribolos().end.y + 1.0 and l.has_meta("base"):
+				l.set_meta("base", float(l.get_meta("base")) * 0.62)
+				(l as OmniLight3D).light_energy *= 0.62
+				(l as OmniLight3D).omni_range += 1.5
 	trespass = Trespass.attach(self, player, hud, func(p: Vector3) -> bool: return p.z < (LandWalls.OUTER_Z0 if sur.eski_mi else sur.dis_sur_z0()) - 0.3,
 		_stockade_spot, Vector3(6.0, 0.0, 2.0))
 	if GameState.autotest and GameState.autotest_variant in ["yuru", "kare"]:
@@ -180,6 +187,46 @@ func _ready() -> void:
 		_run_shots()
 	else:
 		_run()
+
+
+## Gedik molozunun eteği iç meydanın toprağına keskin, köşeli bir çizgiyle bitiyordu: çizgi boyunca dökülmüş kırık taş, çakıl ve
+## kenarı eriyen toz lekeleri. Yalnız görünüş.
+func _moloz_etek() -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3737
+	var pb := sur.peribolos()
+	var h := func(x: float, z: float) -> float: return maxf(sur.moloz_y(x, z), 0.0)
+	var kenar: Array = []
+	for iz in int(pb.size.y / 0.3):
+		var z := pb.position.y + iz * 0.3
+		var son := false
+		for ix in 160:
+			var x := -8.0 + ix * 0.1
+			var ic: bool = sur.moloz_y(x, z) > 0.035
+			if ic != son and ix > 0:
+				kenar.append([Vector3(x, 0, z), -1.0 if ic else 1.0])
+			son = ic
+	var tas: Array = []
+	var leke: Array = []
+	var cakil: Array = []
+	for k: Array in kenar:
+		var p: Vector3 = k[0]
+		for i in 2:
+			leke.append(p + Vector3(rn.randf_range(-0.7, 0.7), 0, rn.randf_range(-0.3, 0.3)))
+		for i in 5:
+			cakil.append(p + Vector3(float(k[1]) * (rn.randf_range(-0.5, 0.35) + pow(rn.randf(), 2.0) * 1.3), 0, rn.randf_range(-0.3, 0.3)))
+		if rn.randf() < 0.75:
+			var q := p + Vector3(float(k[1]) * (rn.randf_range(-0.45, 0.2) + pow(rn.randf(), 2.0) * 1.1), 0, rn.randf_range(-0.2, 0.2))
+			q.y = float(h.call(q.x, q.z)) - 0.02
+			tas.append([q, rn.randf_range(0.07, 0.24), rn.randf() < 0.25])
+	if kenar.is_empty():
+		return
+	var kok := Node3D.new()
+	kok.name = "MolozEtek"
+	add_child(kok)
+	Nature._scatter_at(kok, "camp_mud", leke, 3738, h)
+	Nature._scatter_at(kok, "pebble", cakil, 3739, h)
+	Moloz.serp(kok, tas, rn, "MolozEtek_Tas")
 
 
 # ================================================================ yerleşim

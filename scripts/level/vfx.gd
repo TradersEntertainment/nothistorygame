@@ -189,6 +189,7 @@ static func puf(r: float, renk := Color.WHITE, isikli := true) -> Mesh:
 				# kenar gürültüyle dağılır (ASCI 44: keskin loblar sabun köpüğü gibi okunuyordu)
 				var gg := gz.get_noise_2d(x, y)
 				al *= smoothstep(1.0, 0.45, q.length() + gg * 0.5)
+				al *= smoothstep(0.98, 0.66, q.length() + gg * 0.12)      # karenin kenarına varmadan söner (yakındaki bulut düz çizgiyle kesiliyordu)
 				var g := lerpf(0.62, 0.88, smoothstep(0.05, 0.6, h)) + gg * 0.12       # lob araları koyu: üst üste binince düz lekeye dönmez
 				ren.set_pixel(x, y, Color(g, g, g, al))
 				nor.set_pixel(x, y, Color(nn.x * 0.5 + 0.5, nn.y * 0.5 + 0.5, nn.z * 0.5 + 0.5))
@@ -317,6 +318,57 @@ static func explosion(parent: Node3D, pos: Vector3, size := 1.0) -> void:
 	tw.tween_callback(light.queue_free)
 
 
+## Bulut karesi yere girdiği yerde eriyerek biter (zeminle kesiştiği yerde cetvelle çizilmiş gibi kesiliyordu). Zemin, pos'tan
+## aşağı bir ışınla bulunur; d: erime yüksekliği (m). Motorun kendi "proximity fade"i bu çizicide bulutu bütünüyle siliyor.
+static var _puf_yer: Shader
+static func _yere_eri(ag: Mesh, d: float, parent: Node, pos: Vector3) -> void:
+	var m := (ag as QuadMesh).material as StandardMaterial3D if ag is QuadMesh else null
+	var p3 := parent as Node3D
+	if m == null or p3 == null or not p3.is_inside_tree() or _puf_doku.is_empty():
+		return
+	var g := p3.global_transform * pos
+	var q := PhysicsRayQueryParameters3D.create(g + Vector3(0, 0.3, 0), g - Vector3(0, 30.0, 0))
+	var v := p3.get_world_3d().direct_space_state.intersect_ray(q)
+	if v.is_empty():
+		return
+	if _puf_yer == null:
+		_puf_yer = Shader.new()
+		_puf_yer.code = """shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_lambert_wrap, specular_disabled;
+uniform vec4 renk : source_color = vec4(1.0);
+uniform sampler2D doku : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D ndoku : hint_normal, filter_linear_mipmap, repeat_disable;
+uniform float zemin = -100000.0;
+uniform float erime = 0.8;
+varying float wy;
+void vertex() {
+	float a = INSTANCE_CUSTOM.x;
+	mat4 w = mat4(normalize(INV_VIEW_MATRIX[0]), normalize(INV_VIEW_MATRIX[1]), normalize(INV_VIEW_MATRIX[2]), MODEL_MATRIX[3]);
+	w = w * mat4(vec4(cos(a), -sin(a), 0.0, 0.0), vec4(sin(a), cos(a), 0.0, 0.0), vec4(0.0, 0.0, 1.0, 0.0), vec4(0.0, 0.0, 0.0, 1.0));
+	w = w * mat4(vec4(length(MODEL_MATRIX[0].xyz), 0.0, 0.0, 0.0), vec4(0.0, length(MODEL_MATRIX[1].xyz), 0.0, 0.0),
+		vec4(0.0, 0.0, length(MODEL_MATRIX[2].xyz), 0.0), vec4(0.0, 0.0, 0.0, 1.0));
+	MODELVIEW_MATRIX = VIEW_MATRIX * w;
+	MODELVIEW_NORMAL_MATRIX = mat3(MODELVIEW_MATRIX);
+	wy = (w * vec4(VERTEX, 1.0)).y;
+}
+void fragment() {
+	vec4 t = texture(doku, UV) * renk * COLOR;
+	ALBEDO = t.rgb;
+	NORMAL_MAP = texture(ndoku, UV).rgb;
+	ROUGHNESS = 1.0;
+	ALPHA = t.a * smoothstep(zemin, zemin + erime, wy);
+}
+"""
+	var s := ShaderMaterial.new()
+	s.shader = _puf_yer
+	s.set_shader_parameter("renk", m.albedo_color)
+	s.set_shader_parameter("doku", _puf_doku[0])
+	s.set_shader_parameter("ndoku", _puf_doku[1])
+	s.set_shader_parameter("zemin", (v["position"] as Vector3).y + 0.02)
+	s.set_shader_parameter("erime", d)
+	(ag as QuadMesh).material = s
+
+
 ## Gülle surun taşına çarpar: yontulmuş taş parçaları ve harç tozu fışkırır, kireç bulutu yükselir.
 static func masonry(parent: Node3D, pos: Vector3, size := 1.0, out := Vector3.BACK) -> void:
 	var b := _burst(parent, pos, 26, _kirik(0), _grad([Color("b8ac98"), Color("8a8070"), Color("6a6054")]),
@@ -325,6 +377,7 @@ static func masonry(parent: Node3D, pos: Vector3, size := 1.0, out := Vector3.BA
 	_burst(parent, pos, 40, _kirik(1), _grad([Color("c8bca8"), Color("9a9080")]),
 		1.8, Vector2(8.0, 18.0) * size, 80.0, Vector3(0, -12.0, 0), Vector2(0.07, 0.15) * size, out.normalized())
 	var puff := puf(1.1 * size, Color(1, 1, 1, 0.85))
+	_yere_eri(puff, 1.3 * size, parent, pos + out.normalized())
 	_burst(parent, pos, 18, puff, _grad([Color("e8e0d0"), Color("c8bca8"), Color(0.75, 0.72, 0.66, 0.0)]),
 		4.0, Vector2(1.5, 4.5) * size, 70.0, Vector3(0, 0.8, 0), Vector2(1.2, 3.0), out.normalized())
 
@@ -383,6 +436,7 @@ static func ledge(parent: Node, pos: Vector3, out := Vector3.BACK, size := 1.0) 
 ## Yere düşen gülle ya da insan: toz bulutu. parent düz bir Node da olabilir (sahne kökü; konum o zaman dünyada).
 static func dust(parent: Node, pos: Vector3, size := 1.0) -> void:
 	var puff := puf(0.5 * size, Color(1, 1, 1, 0.85))
+	_yere_eri(puff, 0.5 * size, parent, pos)
 	_burst(parent, pos, 14, puff, _grad([Color("c8b090"), Color("a89070"), Color(0.6, 0.55, 0.45, 0.0)]),
 		1.6, Vector2(1.5, 4.0) * size, 80.0, Vector3(0, 0.6, 0), Vector2(0.8, 1.8))
 
@@ -620,8 +674,8 @@ static func fire(parent: Node3D, pos: Vector3, size := 1.0, smoke_dir := Vector3
 	root.add_child(em)
 	em.emitting = true
 	var sm := CPUParticles3D.new()
-	sm.amount = int(26 * size)
-	sm.lifetime = 4.5
+	sm.amount = int(30 * size)
+	sm.lifetime = 5.5
 	sm.preprocess = 2.0
 	# 0.99.141: yumuşak kenarlı billboard (buhurdan dumanı gibi); düşük çokyüzlü küreler yakında köşeli gri toplar gibiydi
 	var smq := QuadMesh.new()
@@ -635,20 +689,24 @@ static func fire(parent: Node3D, pos: Vector3, size := 1.0, smoke_dir := Vector3
 	sm.emission_sphere_radius = 0.5 * size
 	sm.position = Vector3(0, 1.0 * size, 0)
 	sm.direction = (Vector3.UP + smoke_dir).normalized()
-	sm.spread = 20.0
-	sm.initial_velocity_min = 0.8
-	sm.initial_velocity_max = 1.6
+	sm.spread = 9.0
+	sm.initial_velocity_min = 1.1
+	sm.initial_velocity_max = 2.1
 	sm.gravity = Vector3(0, 0.3, 0) + smoke_dir * 0.8
+	sm.angle_min = -180.0
+	sm.angle_max = 180.0
 	sm.damping_min = 0.3
 	sm.damping_max = 0.6
-	sm.scale_amount_min = 1.0 * size
-	sm.scale_amount_max = 2.4 * size
+	sm.scale_amount_min = 0.55 * size
+	sm.scale_amount_max = 1.15 * size
 	var ssc := Curve.new()
-	ssc.add_point(Vector2(0.0, 0.4))
-	ssc.add_point(Vector2(1.0, 2.2))
+	ssc.add_point(Vector2(0.0, 0.35))
+	ssc.add_point(Vector2(0.4, 1.1))
+	ssc.add_point(Vector2(1.0, 2.6))
 	sm.scale_amount_curve = ssc
 	# Yumuşak billboard ışıksız: koyu rampa simsiyah küme gibi duruyordu (0.99.141 Fable) — açık gri, yarı saydam
-	sm.color_ramp = _grad([Color(0.66, 0.64, 0.62, 0.0), Color(0.62, 0.6, 0.58, 0.45), Color(0.75, 0.74, 0.72, 0.0)])
+	# Açık gri de ateşin ve ayın ışığında beyaz-pembe pamuk gibi parlıyordu: odun isi koyu, ince; yükseldikçe seyrelir
+	sm.color_ramp = _grad([Color(0.13, 0.115, 0.1, 0.0), Color(0.15, 0.135, 0.125, 0.42), Color(0.2, 0.19, 0.18, 0.24), Color(0.26, 0.25, 0.245, 0.0)])
 	root.add_child(sm)
 	sm.emitting = true
 	var l := OmniLight3D.new()
