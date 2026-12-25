@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bqlltxc56k2ew"
-path="res://.godot/imported/azap3b_Color.jpg-650d873335b7c3339d3a65bdb4fbbe2f.ctex"
+path.bptc="res://.godot/imported/azap3b_Color.jpg-650d873335b7c3339d3a65bdb4fbbe2f.bptc.ctex"
+path.astc="res://.godot/imported/azap3b_Color.jpg-650d873335b7c3339d3a65bdb4fbbe2f.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "c0f1266bb1eb2b3be06b0403dfc47485"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/azap3b_Color.jpg"
-dest_files=["res://.godot/imported/azap3b_Color.jpg-650d873335b7c3339d3a65bdb4fbbe2f.ctex"]
+dest_files=["res://.godot/imported/azap3b_Color.jpg-650d873335b7c3339d3a65bdb4fbbe2f.bptc.ctex", "res://.godot/imported/azap3b_Color.jpg-650d873335b7c3339d3a65bdb4fbbe2f.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

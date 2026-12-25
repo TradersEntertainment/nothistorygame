@@ -1,0 +1,39 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://di5efbw0c7v87"
+path.bptc="res://.godot/imported/biz_kadin2_Color_7ea4a7d5-a621-4594-bada-56593fd643ff.jpg-04bfe2afc94bad9fdc7b6dfe8decd21d.bptc.ctex"
+path.astc="res://.godot/imported/biz_kadin2_Color_7ea4a7d5-a621-4594-bada-56593fd643ff.jpg-04bfe2afc94bad9fdc7b6dfe8decd21d.astc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
+}
+generator_parameters={
+"md5": "12a5921b90e3c26535b78907f3bef384"
+}
+
+[deps]
+
+source_file="res://assets/models/g/kadro/biz_kadin2_Color_7ea4a7d5-a621-4594-bada-56593fd643ff.jpg"
+dest_files=["res://.godot/imported/biz_kadin2_Color_7ea4a7d5-a621-4594-bada-56593fd643ff.jpg-04bfe2afc94bad9fdc7b6dfe8decd21d.bptc.ctex", "res://.godot/imported/biz_kadin2_Color_7ea4a7d5-a621-4594-bada-56593fd643ff.jpg-04bfe2afc94bad9fdc7b6dfe8decd21d.astc.ctex"]
+
+[params]
+
+compress/mode=2
+compress/high_quality=true
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

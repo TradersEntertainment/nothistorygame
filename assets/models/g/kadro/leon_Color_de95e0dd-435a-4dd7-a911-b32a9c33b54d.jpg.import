@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bow7ul6g8ditq"
-path="res://.godot/imported/leon_Color_de95e0dd-435a-4dd7-a911-b32a9c33b54d.jpg-48fb227f79bd3cb76bdebe50015c6c27.ctex"
+path.bptc="res://.godot/imported/leon_Color_de95e0dd-435a-4dd7-a911-b32a9c33b54d.jpg-48fb227f79bd3cb76bdebe50015c6c27.bptc.ctex"
+path.astc="res://.godot/imported/leon_Color_de95e0dd-435a-4dd7-a911-b32a9c33b54d.jpg-48fb227f79bd3cb76bdebe50015c6c27.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "288e181ec159923589331ff9b7590aa7"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/leon_Color_de95e0dd-435a-4dd7-a911-b32a9c33b54d.jpg"
-dest_files=["res://.godot/imported/leon_Color_de95e0dd-435a-4dd7-a911-b32a9c33b54d.jpg-48fb227f79bd3cb76bdebe50015c6c27.ctex"]
+dest_files=["res://.godot/imported/leon_Color_de95e0dd-435a-4dd7-a911-b32a9c33b54d.jpg-48fb227f79bd3cb76bdebe50015c6c27.bptc.ctex", "res://.godot/imported/leon_Color_de95e0dd-435a-4dd7-a911-b32a9c33b54d.jpg-48fb227f79bd3cb76bdebe50015c6c27.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

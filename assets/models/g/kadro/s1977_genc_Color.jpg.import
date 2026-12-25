@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://47xakqfakwpj"
-path="res://.godot/imported/s1977_genc_Color.jpg-ee0ff7948564f2b3341ec1053c704cea.ctex"
+path.bptc="res://.godot/imported/s1977_genc_Color.jpg-ee0ff7948564f2b3341ec1053c704cea.bptc.ctex"
+path.astc="res://.godot/imported/s1977_genc_Color.jpg-ee0ff7948564f2b3341ec1053c704cea.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5583700adbce03c9168bed983c2cbff6"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/s1977_genc_Color.jpg"
-dest_files=["res://.godot/imported/s1977_genc_Color.jpg-ee0ff7948564f2b3341ec1053c704cea.ctex"]
+dest_files=["res://.godot/imported/s1977_genc_Color.jpg-ee0ff7948564f2b3341ec1053c704cea.bptc.ctex", "res://.godot/imported/s1977_genc_Color.jpg-ee0ff7948564f2b3341ec1053c704cea.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

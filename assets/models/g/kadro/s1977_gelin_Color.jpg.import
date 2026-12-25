@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dr110b2cg381g"
-path="res://.godot/imported/s1977_gelin_Color.jpg-fe1d91111fe7c2ab811b62a1f7e6ae2e.ctex"
+path.bptc="res://.godot/imported/s1977_gelin_Color.jpg-fe1d91111fe7c2ab811b62a1f7e6ae2e.bptc.ctex"
+path.astc="res://.godot/imported/s1977_gelin_Color.jpg-fe1d91111fe7c2ab811b62a1f7e6ae2e.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "01646c32bcb327d3d666832da55dd11e"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/s1977_gelin_Color.jpg"
-dest_files=["res://.godot/imported/s1977_gelin_Color.jpg-fe1d91111fe7c2ab811b62a1f7e6ae2e.ctex"]
+dest_files=["res://.godot/imported/s1977_gelin_Color.jpg-fe1d91111fe7c2ab811b62a1f7e6ae2e.bptc.ctex", "res://.godot/imported/s1977_gelin_Color.jpg-fe1d91111fe7c2ab811b62a1f7e6ae2e.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

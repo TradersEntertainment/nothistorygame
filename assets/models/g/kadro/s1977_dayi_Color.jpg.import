@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c6gctpoq2p3bp"
-path="res://.godot/imported/s1977_dayi_Color.jpg-5c4f5e0ca97e3a8ad1fa16391997e864.ctex"
+path.bptc="res://.godot/imported/s1977_dayi_Color.jpg-5c4f5e0ca97e3a8ad1fa16391997e864.bptc.ctex"
+path.astc="res://.godot/imported/s1977_dayi_Color.jpg-5c4f5e0ca97e3a8ad1fa16391997e864.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a246300a4eaf43869a41a5fd6ce27d51"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/s1977_dayi_Color.jpg"
-dest_files=["res://.godot/imported/s1977_dayi_Color.jpg-5c4f5e0ca97e3a8ad1fa16391997e864.ctex"]
+dest_files=["res://.godot/imported/s1977_dayi_Color.jpg-5c4f5e0ca97e3a8ad1fa16391997e864.bptc.ctex", "res://.godot/imported/s1977_dayi_Color.jpg-5c4f5e0ca97e3a8ad1fa16391997e864.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

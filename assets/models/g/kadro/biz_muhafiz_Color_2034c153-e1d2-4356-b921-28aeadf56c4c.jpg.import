@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://btld84mhtki82"
-path="res://.godot/imported/biz_muhafiz_Color_2034c153-e1d2-4356-b921-28aeadf56c4c.jpg-8250f02ba26924e97f5303f07b5a1b1f.ctex"
+path.bptc="res://.godot/imported/biz_muhafiz_Color_2034c153-e1d2-4356-b921-28aeadf56c4c.jpg-8250f02ba26924e97f5303f07b5a1b1f.bptc.ctex"
+path.astc="res://.godot/imported/biz_muhafiz_Color_2034c153-e1d2-4356-b921-28aeadf56c4c.jpg-8250f02ba26924e97f5303f07b5a1b1f.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "86a505bae9bba8002a5a6bf0cd979e84"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/biz_muhafiz_Color_2034c153-e1d2-4356-b921-28aeadf56c4c.jpg"
-dest_files=["res://.godot/imported/biz_muhafiz_Color_2034c153-e1d2-4356-b921-28aeadf56c4c.jpg-8250f02ba26924e97f5303f07b5a1b1f.ctex"]
+dest_files=["res://.godot/imported/biz_muhafiz_Color_2034c153-e1d2-4356-b921-28aeadf56c4c.jpg-8250f02ba26924e97f5303f07b5a1b1f.bptc.ctex", "res://.godot/imported/biz_muhafiz_Color_2034c153-e1d2-4356-b921-28aeadf56c4c.jpg-8250f02ba26924e97f5303f07b5a1b1f.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

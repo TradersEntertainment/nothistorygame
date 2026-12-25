@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dch1vmdaxaxfr"
-path="res://.godot/imported/napolyon_Color_2c3e2fb1-26df-447b-992f-87fb927f16d9.jpg-78cdf3a72bb7bfa3b7a20af28903eaf0.ctex"
+path.bptc="res://.godot/imported/napolyon_Color_2c3e2fb1-26df-447b-992f-87fb927f16d9.jpg-78cdf3a72bb7bfa3b7a20af28903eaf0.bptc.ctex"
+path.astc="res://.godot/imported/napolyon_Color_2c3e2fb1-26df-447b-992f-87fb927f16d9.jpg-78cdf3a72bb7bfa3b7a20af28903eaf0.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3c4ebb41fc0847d1308fecc0aa8a2da3"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/napolyon_Color_2c3e2fb1-26df-447b-992f-87fb927f16d9.jpg"
-dest_files=["res://.godot/imported/napolyon_Color_2c3e2fb1-26df-447b-992f-87fb927f16d9.jpg-78cdf3a72bb7bfa3b7a20af28903eaf0.ctex"]
+dest_files=["res://.godot/imported/napolyon_Color_2c3e2fb1-26df-447b-992f-87fb927f16d9.jpg-78cdf3a72bb7bfa3b7a20af28903eaf0.bptc.ctex", "res://.godot/imported/napolyon_Color_2c3e2fb1-26df-447b-992f-87fb927f16d9.jpg-78cdf3a72bb7bfa3b7a20af28903eaf0.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

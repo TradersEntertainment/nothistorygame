@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://s2lxtomnaumt"
-path="res://.godot/imported/notaras_Color_12214b5f-fe82-4935-8e51-1da082d9c8fa.jpg-c007ad1895549b37787b82341a2d1807.ctex"
+path.bptc="res://.godot/imported/notaras_Color_12214b5f-fe82-4935-8e51-1da082d9c8fa.jpg-c007ad1895549b37787b82341a2d1807.bptc.ctex"
+path.astc="res://.godot/imported/notaras_Color_12214b5f-fe82-4935-8e51-1da082d9c8fa.jpg-c007ad1895549b37787b82341a2d1807.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d20b4851960ea9844214c5db69f6d8fd"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/notaras_Color_12214b5f-fe82-4935-8e51-1da082d9c8fa.jpg"
-dest_files=["res://.godot/imported/notaras_Color_12214b5f-fe82-4935-8e51-1da082d9c8fa.jpg-c007ad1895549b37787b82341a2d1807.ctex"]
+dest_files=["res://.godot/imported/notaras_Color_12214b5f-fe82-4935-8e51-1da082d9c8fa.jpg-c007ad1895549b37787b82341a2d1807.bptc.ctex", "res://.godot/imported/notaras_Color_12214b5f-fe82-4935-8e51-1da082d9c8fa.jpg-c007ad1895549b37787b82341a2d1807.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

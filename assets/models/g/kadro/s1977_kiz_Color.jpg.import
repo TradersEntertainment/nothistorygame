@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://qk2fcvkjyib"
-path="res://.godot/imported/s1977_kiz_Color.jpg-a5ca5966d3f842ffb33f76fb880f033f.ctex"
+path.bptc="res://.godot/imported/s1977_kiz_Color.jpg-a5ca5966d3f842ffb33f76fb880f033f.bptc.ctex"
+path.astc="res://.godot/imported/s1977_kiz_Color.jpg-a5ca5966d3f842ffb33f76fb880f033f.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "19d9fd68decb5b65fdd25f6e11a72237"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/s1977_kiz_Color.jpg"
-dest_files=["res://.godot/imported/s1977_kiz_Color.jpg-a5ca5966d3f842ffb33f76fb880f033f.ctex"]
+dest_files=["res://.godot/imported/s1977_kiz_Color.jpg-a5ca5966d3f842ffb33f76fb880f033f.bptc.ctex", "res://.godot/imported/s1977_kiz_Color.jpg-a5ca5966d3f842ffb33f76fb880f033f.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

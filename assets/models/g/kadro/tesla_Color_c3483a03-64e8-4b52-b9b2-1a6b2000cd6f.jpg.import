@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c0ek8gkafest0"
-path="res://.godot/imported/tesla_Color_c3483a03-64e8-4b52-b9b2-1a6b2000cd6f.jpg-1fe248690bc09e23d1c58dce911fcb44.ctex"
+path.bptc="res://.godot/imported/tesla_Color_c3483a03-64e8-4b52-b9b2-1a6b2000cd6f.jpg-1fe248690bc09e23d1c58dce911fcb44.bptc.ctex"
+path.astc="res://.godot/imported/tesla_Color_c3483a03-64e8-4b52-b9b2-1a6b2000cd6f.jpg-1fe248690bc09e23d1c58dce911fcb44.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "8f8a2c14826712d0ed883a15f26e99d8"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/tesla_Color_c3483a03-64e8-4b52-b9b2-1a6b2000cd6f.jpg"
-dest_files=["res://.godot/imported/tesla_Color_c3483a03-64e8-4b52-b9b2-1a6b2000cd6f.jpg-1fe248690bc09e23d1c58dce911fcb44.ctex"]
+dest_files=["res://.godot/imported/tesla_Color_c3483a03-64e8-4b52-b9b2-1a6b2000cd6f.jpg-1fe248690bc09e23d1c58dce911fcb44.bptc.ctex", "res://.godot/imported/tesla_Color_c3483a03-64e8-4b52-b9b2-1a6b2000cd6f.jpg-1fe248690bc09e23d1c58dce911fcb44.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

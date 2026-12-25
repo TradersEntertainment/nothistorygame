@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dm4g13g183ig4"
-path="res://.godot/imported/kanuni_Color_2d6be1f6-b3bc-4f2e-9f7b-8764e77f39c1.jpg-2f49411a91343f138b1eb7b77773ebfa.ctex"
+path.bptc="res://.godot/imported/kanuni_Color_2d6be1f6-b3bc-4f2e-9f7b-8764e77f39c1.jpg-2f49411a91343f138b1eb7b77773ebfa.bptc.ctex"
+path.astc="res://.godot/imported/kanuni_Color_2d6be1f6-b3bc-4f2e-9f7b-8764e77f39c1.jpg-2f49411a91343f138b1eb7b77773ebfa.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3be8095d12b3701325d479fd405b667f"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/kanuni_Color_2d6be1f6-b3bc-4f2e-9f7b-8764e77f39c1.jpg"
-dest_files=["res://.godot/imported/kanuni_Color_2d6be1f6-b3bc-4f2e-9f7b-8764e77f39c1.jpg-2f49411a91343f138b1eb7b77773ebfa.ctex"]
+dest_files=["res://.godot/imported/kanuni_Color_2d6be1f6-b3bc-4f2e-9f7b-8764e77f39c1.jpg-2f49411a91343f138b1eb7b77773ebfa.bptc.ctex", "res://.godot/imported/kanuni_Color_2d6be1f6-b3bc-4f2e-9f7b-8764e77f39c1.jpg-2f49411a91343f138b1eb7b77773ebfa.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

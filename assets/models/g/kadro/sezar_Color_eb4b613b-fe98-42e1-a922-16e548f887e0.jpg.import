@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ctuhv4ddys81u"
-path="res://.godot/imported/sezar_Color_eb4b613b-fe98-42e1-a922-16e548f887e0.jpg-86e8b40680d7a5ba659c4e725f0c133d.ctex"
+path.bptc="res://.godot/imported/sezar_Color_eb4b613b-fe98-42e1-a922-16e548f887e0.jpg-86e8b40680d7a5ba659c4e725f0c133d.bptc.ctex"
+path.astc="res://.godot/imported/sezar_Color_eb4b613b-fe98-42e1-a922-16e548f887e0.jpg-86e8b40680d7a5ba659c4e725f0c133d.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "4f02bc0440ca36a08e8707f3c949cfde"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/sezar_Color_eb4b613b-fe98-42e1-a922-16e548f887e0.jpg"
-dest_files=["res://.godot/imported/sezar_Color_eb4b613b-fe98-42e1-a922-16e548f887e0.jpg-86e8b40680d7a5ba659c4e725f0c133d.ctex"]
+dest_files=["res://.godot/imported/sezar_Color_eb4b613b-fe98-42e1-a922-16e548f887e0.jpg-86e8b40680d7a5ba659c4e725f0c133d.bptc.ctex", "res://.godot/imported/sezar_Color_eb4b613b-fe98-42e1-a922-16e548f887e0.jpg-86e8b40680d7a5ba659c4e725f0c133d.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0

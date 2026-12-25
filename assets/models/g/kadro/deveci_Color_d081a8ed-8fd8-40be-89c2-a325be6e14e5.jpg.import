@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://hvka8cyq5pha"
-path="res://.godot/imported/deveci_Color_d081a8ed-8fd8-40be-89c2-a325be6e14e5.jpg-7734a34ca7f85280ebb933a293794b33.ctex"
+path.bptc="res://.godot/imported/deveci_Color_d081a8ed-8fd8-40be-89c2-a325be6e14e5.jpg-7734a34ca7f85280ebb933a293794b33.bptc.ctex"
+path.astc="res://.godot/imported/deveci_Color_d081a8ed-8fd8-40be-89c2-a325be6e14e5.jpg-7734a34ca7f85280ebb933a293794b33.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "642304fdf8b9a2ff7c43369be7b24f4a"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/deveci_Color_d081a8ed-8fd8-40be-89c2-a325be6e14e5.jpg"
-dest_files=["res://.godot/imported/deveci_Color_d081a8ed-8fd8-40be-89c2-a325be6e14e5.jpg-7734a34ca7f85280ebb933a293794b33.ctex"]
+dest_files=["res://.godot/imported/deveci_Color_d081a8ed-8fd8-40be-89c2-a325be6e14e5.jpg-7734a34ca7f85280ebb933a293794b33.bptc.ctex", "res://.godot/imported/deveci_Color_d081a8ed-8fd8-40be-89c2-a325be6e14e5.jpg-7734a34ca7f85280ebb933a293794b33.astc.ctex"]
 
 [params]
 
-compress/mode=1
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.9
 compress/hdr_compression=1
 compress/normal_map=0
