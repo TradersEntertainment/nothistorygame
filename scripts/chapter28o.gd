@@ -1180,6 +1180,8 @@ func _haul_show(on: bool) -> void:
 	_herd_show(on)
 	sled.visible = on
 	_yol_n.visible = on
+	if _haul_ek:
+		_haul_ek.visible = on
 	for t in _teams:
 		t.visible = on
 	for r in _ropes:
@@ -1664,6 +1666,69 @@ func _build_ground() -> void:
 	for rz: float in [-0.55, 0.55]:
 		Nature.trail(self, [Vector3(-70.0, 0, HAUL_Z + rz), Vector3(HAUL_FROM - 4.6, 0, HAUL_Z + rz)], "wheel_ruts", _gyf, 1.0, 2805 + int(rz * 10.0), 0.05)
 	Nature.trail(self, [Vector3(-70.0, 0, HAUL_Z + 4.0), Vector3(-14.0, 0, HAUL_Z + 4.0)], "hoofprint", _gyf, 0.5, 2807, 1.6)
+
+
+	_batarya_cevresi()
+
+
+## Bataryanın çevresi boş, düz bir ovaydı: yedek makaralar, don yağı kazanı (kızak yolu yağlanır), su fıçısı, halat, alet; nöbeti
+## devreden bölük ateş başında; kütük yontanlar. Hepsi kızak yolunun ve oyuncunun yürüdüğü yerin dışında, yalnız görünüş.
+var _haul_ek: Node3D
+func _batarya_cevresi() -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 2828
+	var yer := func(x: float, z: float) -> Vector3: return Vector3(x, gy(x, z + O.z), z + O.z)
+	var kok := Node3D.new()
+	kok.name = "BataryaCevresi"
+	add_child(kok)
+	# Zemin: siper önü ve yol dışında ot, çakıl, çiğnenmiş çamur; öküzlerin yanında saman
+	var bos := func(x: float, z: float) -> bool: return absf(z - HAUL_Z) > 3.4 and not (x > 3.0 and x < 16.0 and z < 121.5 + O.z)
+	Nature.ground_detail(kok, Rect2(-26.0, 114.0 + O.z, 56.0, 26.0), "grass", 0.7, 2811, _gyf, bos)
+	Nature.ground_detail(kok, Rect2(-26.0, 114.0 + O.z, 56.0, 26.0), "tall_grass", 0.06, 2812, _gyf, bos)
+	Nature.ground_detail(kok, Rect2(-26.0, 114.0 + O.z, 56.0, 26.0), "pebble", 0.8, 2813, _gyf)
+	Nature.ground_detail(kok, Rect2(-20.0, 114.0 + O.z, 44.0, 20.0), "camp_mud", 0.09, 2814, _gyf)
+	Nature.ground_detail(kok, Rect2(-14.0, 134.5 + O.z, 18.0, 6.0), "straw", 0.5, 2815, _gyf)
+	Nature.ground_detail(kok, Rect2(24.0, 125.5 + O.z, 5.0, 4.0), "chips", 2.2, 2816, _gyf)
+	# Kütük yontulan yer: iki sehpada yarı yontulmuş makara, balta, istif
+	var s0: Vector3 = yer.call(26.2, 127.2)
+	var kz: Array = []
+	for sx: float in [-0.95, 0.95]:
+		for sz: float in [-1.0, 1.0]:
+			kz.append([s0 + Vector3(sx, -0.05, sz * 0.42), s0 + Vector3(sx, 0.72, -sz * 0.16), 0.045])
+	Mutfak.direkler(kok, kz, Color("6d5438"), 2821)
+	Mutfak.direkler(kok, [[s0 + Vector3(-1.5, 0.78, 0), s0 + Vector3(1.45, 0.78, 0.03), 0.22]], Color("9a7a52"), 2822)
+	var is0: Vector3 = yer.call(29.2, 128.4)
+	var ist: Array = []
+	for i in 6:
+		var kat := 0 if i < 3 else (1 if i < 5 else 2)
+		ist.append([is0 + Vector3(((i - [0, 3, 5][kat]) - (2 - kat) * 0.5) * 0.5, 0.23 + kat * 0.41, -1.45 + rn.randf_range(-0.1, 0.1)),
+				is0 + Vector3(((i - [0, 3, 5][kat]) - (2 - kat) * 0.5) * 0.5 + rn.randf_range(-0.03, 0.03), 0.23 + kat * 0.41, 1.45), 0.235])
+	Mutfak.direkler(kok, ist, Color("7a5f42"), 2823)
+	Mutfak.kati(kok, Vector3(1.5, 1.2, 2.9), is0 + Vector3(0, 0.6, 0))
+	Mutfak.kati(kok, Vector3(2.9, 1.0, 0.7), s0 + Vector3(0, 0.5, 0))
+	Mutfak.esya(kok, "esya/esya_balta", s0 + Vector3(0.5, 1.02, 0.02), Vector3(0.24, 0.1, 0.72), 70.0)
+	# Halatçıların suyu, yedek halat, alet sandığı
+	var f0: Vector3 = yer.call(15.4, 132.6)
+	Mutfak.su_ficisi(kok, f0, 0.42, 0.95)
+	Mutfak.esya(kok, "esya/el/esya_testi", f0 + Vector3(0.75, 0, 0.2), Vector3(0.26, 0.42, 0.26), 40.0)
+	Mutfak.sandik(kok, f0 + Vector3(2.0, 0, 0.3), Vector3(0.95, 0.5, 0.55), 12.0)
+	Stage.rope_coil(kok, f0 + Vector3(-1.3, 0, 0.4), 0.42, 4.0, 0.036)
+	Stage.rope_coil(kok, f0 + Vector3(-1.28, 0.066, 0.42), 0.39, 3.5, 0.036, Color("a8895a"))
+	# Nöbeti devreden bölük (öküzlerin yolunun dışında)
+	Mutfak.ates_basi(kok, yer.call(-17.5, 128.9), -PI * 0.25, 6, 3, _gyf)
+	var at := Node3D.new()
+	kok.add_child(at)
+	at.position = yer.call(-17.5, 128.9)
+	Mutfak.yer_ocagi(at, 0.42, 2831)
+	Mutfak.catma(kok, yer.call(-21.6, 129.6), 4)
+	# Don yağı kazanı, dolu kovalar: yalnız çekme gününde (kızak yolunun kalasları bununla yağlanır)
+	_haul_ek = Node3D.new()
+	add_child(_haul_ek)
+	var y0: Vector3 = yer.call(-8.6, 129.4)
+	Mutfak.kazan(_haul_ek, y0, 0.86, 30.0, {"icerik": Color("d8c48a"), "ton": Color(0.5, 0.47, 0.44), "doygunluk": 0.3})
+	for i in 3:
+		Mutfak.kova(_haul_ek, yer.call(-7.3 + i * 0.46, 129.0 - 0.3 * (i % 2)), 0.17, 0.3, Color("d6c594"))
+	_haul_ek.visible = false
 
 
 # ================================================================ bölüm sonu
