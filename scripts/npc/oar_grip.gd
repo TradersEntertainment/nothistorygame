@@ -18,6 +18,9 @@ const Z_CATCH := 0.85
 const LEAN_FIN := -0.15
 const LEAN_CATCH := 0.38
 const R_REST := 0.3
+const R_BEKLE := 0.56          # kürek başında bekleyen kürekçi: sap göğsüne yapışık değil, kolları önde (eller düğüm gibi okunuyordu)
+const LEAN_BEKLE := 0.17
+const EL_ARA := 0.3            # iki elle tutulan sapta avuçların arası (en az)
 
 var rower: Node3D              # rig'i olan kürekçi (Person, Soldier); null ise hayalet
 var frame: Node3D              # hayaletin yeri ve yönü
@@ -221,13 +224,15 @@ func _process(delta: float) -> void:
 	else:
 		rp = 0.5 - 0.5 * cos(PI * (ph - DRIVE) / (1.0 - DRIVE))
 		depth = smoothstep(0.93, 1.0, ph)
-	var r := lerpf(R_REST, rp, _w)
+	var r := lerpf(R_BEKLE if rig else R_REST, rp, _w)
+	if rig and _w < 1.0:      # beklerken sap dalgayla hafifçe gidip gelir; bütün sıra aynı anda
+		r += (1.0 - _w) * 0.05 * sin(GameState.play_time * 1.15)
 	depth *= _w
 	var blade_y := water_y + lerpf(lerpf(0.12, 0.32, _w), -0.12, depth)
 	var roll := depth * PI * 0.5
 	var sg := _boat.global_transform * _seat
 	var rz := (1.0 - r) if push else r
-	var lean := lerpf(0.05, lerpf(LEAN_FIN, LEAN_CATCH, r), _w)
+	var lean := lerpf(LEAN_BEKLE, lerpf(LEAN_FIN, LEAN_CATCH, r), _w)
 	var body: Node3D = rig.body if rig else null
 	if body:
 		body.rotation.x = lean
@@ -291,13 +296,14 @@ func _process(delta: float) -> void:
 		var u: Vector3 = pz[2]
 		var inboard: float = pz[3]
 		if oars[i]["hand"] == "both":
-			var ds: Array = []
-			for a in arms:
-				ds.append(clampf(((a[0] as Node3D).global_position - t).dot(u), 0.25, inboard - 0.05))
-			if absf(ds[0] - ds[1]) < 0.24:
-				var m := clampf((ds[0] + ds[1]) * 0.5, 0.37, inboard - 0.17)
-				var sgn := 1.0 if ds[0] >= ds[1] else -1.0
-				ds = [m + 0.12 * sgn, m - 0.12 * sgn]
+			# Hangi el sapın ucunda: kürekçinin oturuşundan (omuzların kendi yanı). Omuzların anlık yerinden bulununca gövde
+			# dönükken ya da ikisi de sapın ucunu geçince eller yer değiştiriyor, kollar göğüste çaprazlanıyordu
+			var ara: float = (sg.basis.orthonormalized() * (rig.arm_l.position - rig.arm_r.position)).dot(u)
+			var sgn := 1.0 if ara >= 0.0 else -1.0
+			var yarim := clampf(absf(ara), EL_ARA, 0.42) * 0.5
+			var orta := (((arms[0][0] as Node3D).global_position + (arms[1][0] as Node3D).global_position) * 0.5 - t).dot(u)
+			var m := clampf(orta, 0.25 + yarim, inboard - 0.05 - yarim)
+			var ds: Array = [m + yarim * sgn, m - yarim * sgn]
 			for k in 2:
 				targets[k] = t + u * float(ds[k]) + Vector3.UP * 0.02
 				saplar[k] = [u, float((pz[0] as Node3D).get_meta("sap_r", 0.04))]
@@ -322,6 +328,7 @@ func _process(delta: float) -> void:
 			worst = maxf(worst, ((targets[k] as Vector3) - a.global_position).length() - ln * 0.97)
 		if worst > 0.0:
 			body.rotation.x = clampf(lean + worst / 1.1, -0.3, 0.65)
+	_bakis(rig, delta, lean)
 	reach_miss = 0.0
 	var fb := sg.basis.orthonormalized()
 	for k in 2:
@@ -331,6 +338,40 @@ func _process(delta: float) -> void:
 		var sx := signf(a.position.x) if absf(a.position.x) > 0.01 else (1.0 if k == 1 else -1.0)
 		reach_miss = maxf(reach_miss, Rig.reach(a, arms[k][1], targets[k], fb * Vector3(sx * 0.7, -0.5, -0.6)))
 		rig.temas[k] = [null, (targets[k] as Vector3) - Vector3.UP * 0.02, saplar[k][0], saplar[k][1], Vector3.ZERO, Engine.get_process_frames(), false]
+
+
+## Kürekçinin bakışı: kendi palasına ve suya, sapa, karşı sıradaki komşusuna; birkaç saniyede bir değişir. Herkes kıça dönük
+## oturduğu için oyuncunun gözünün içine kilitlenmiş bakıyorlardı: yakındaki kameraya denk gelen bakış suya kayar
+var _bak := Vector2(9.0, 0.0)
+func _bakis(rig: Rig, delta: float, lean: float) -> void:
+	if rig.head == null or rower.get("talking") == true or rower.get("look_target") != null or oars.is_empty():
+		_bak = Vector2(9.0, 0.0)
+		return
+	var o = oars[0]["node"]
+	if not is_instance_valid(o):
+		return
+	var su := 1.0
+	if oars[0]["hand"] == "both":
+		su = signf(_lateral(rower, o))
+	elif sin(rower.position.z * 7.0 + floorf(GameState.play_time / 5.0) * 2.4) < 0.0:
+		su = -1.0
+	var kim := absf(rower.position.x * 3.7 + rower.position.z * 5.3)
+	var z := GameState.play_time / 4.6 + kim
+	var n := fposmod(floorf(z) * 0.618 + kim * 0.37, 1.0)
+	var h := Vector2(su * 0.46, 0.05)                 # suya, palasına
+	if n > 0.78:
+		h = Vector2(-su * 0.4, 0.0)                   # komşusuna
+	elif n > 0.5:
+		h = Vector2(su * 0.2, 0.2)                    # sapa, ellerine
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		var y := rower.global_transform.affine_inverse() * cam.global_position
+		if y.length() < 9.0 and absf(angle_difference(atan2(y.x, y.z), h.x)) < 0.3:
+			h.x = su * 0.5 if absf(angle_difference(atan2(y.x, y.z), su * 0.5)) > 0.3 else -su * 0.4
+	if _bak.x > 8.0:
+		_bak = h
+	_bak = _bak.lerp(h, 1.0 - exp(-delta * 2.6))
+	rig.head.rotation = Vector3(_bak.y - lean * 0.55, _bak.x, 0.0)
 
 
 ## Palanın ortası (dünya). Kürek düğümünün yerel +x * side yönünde, "blade" m.

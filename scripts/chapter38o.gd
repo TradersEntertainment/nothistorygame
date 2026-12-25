@@ -394,6 +394,21 @@ func _build_boat() -> void:
 		SeaBattle.add_rowers(galley, 1.0, odd, avoid, "turban")
 	SeaBattle.player_oar(galley, Vector3(1.0, DECK, 4.0))
 	SeaBattle.bos_kurekleri_bagla(galley)
+	# Güvertenin ışığı: direğe asılı kafesli fener ve kıçta reisin feneri (yüzler kaynaksız, dümdüz aydınlıktı). Gölgesiz;
+	# gün ağarınca söner (_dawn)
+	const DON := preload("res://scripts/level/donanma.gd")
+	DON.fener(galley, Vector3(0.0, DECK + 1.5, -2.6), 0.1)
+	DON.fener(galley, Vector3(0, 3.35, 6.95), 0.17)
+	for y: Array in [[Vector3(0.0, DECK + 1.6, -2.2), 0.9, 5.5], [Vector3(0.0, 2.9, 6.1), 1.5, 9.0]]:
+		var l := OmniLight3D.new()
+		l.light_color = Color("ffa856")
+		l.light_energy = y[1]
+		l.omni_range = y[2]
+		l.omni_attenuation = 1.3
+		l.shadow_enabled = false
+		l.position = y[0]
+		galley.add_child(l)
+		_fener_isigi.append(l)
 	# Küpeşte kalkanları (siper), direk dibinde kum kovası
 	for z: float in [-4.0, 0.0, 4.0]:
 		# ASCI 44: düz tahta diskti; bordaya asılı gerçek hasır kalkan
@@ -432,6 +447,7 @@ func _build_boat() -> void:
 
 
 var _sand: Node3D
+var _fener_isigi: Array = []
 
 
 func _build_ships() -> void:
@@ -1302,6 +1318,9 @@ func _dawn() -> void:
 	await hud.card([[tr("UI_CH38O_DAWN"), 26, Color("f2e6c9")]], 1.6)
 	hud.clear_card()
 	_daylight(0.01, 0.55)
+	for l: OmniLight3D in _fener_isigi:
+		l.visible = false
+	Night.mesaleler(galley, false)
 	Audio.ambience("amb_shore_day")       # şafak: gece denizinin yerine rıhtım ve uzak şehir
 	Audio.music("conquest_aftermath")     # şafak: şehir düştü
 	# Uzakta batıda kara surlarının burçlarında sancaklar
