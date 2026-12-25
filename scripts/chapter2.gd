@@ -708,13 +708,16 @@ func _place_watchers() -> void:
 			_watch_fire = Node3D.new()
 			level.add_child(_watch_fire)
 			_watch_fire.global_position = f
-			for a in 6:
-				var ang := TAU * a / 6.0
-				Props.ball(_watch_fire, 0.09, Vector3(cos(ang) * 0.28, 0.04, sin(ang) * 0.28), Color("7a766c"), Vector3(1, 0.7, 1), 6)
-			for a in 3:
-				Props.cyl(_watch_fire, 0.04, 0.5, Vector3(0, 0.08, 0), Color("4a3422"), Vector3(80, a * 60.0, 0), 6)
-			Props.bake_static(_watch_fire, _watch_fire.get_children())
-			Flame.add(_watch_fire, Vector3(0, 0.12, 0), 0.28, 0.42)
+			if load("res://scripts/level/mutfak.gd").acik():      # köz, taş halkası, öbek alev (altı küre, üç çapraz çubuk ve düz alev levhasıydı)
+				load("res://scripts/level/mutfak.gd").yer_ocagi(_watch_fire, 0.27, 21)
+			else:
+				for a in 6:
+					var ang := TAU * a / 6.0
+					Props.ball(_watch_fire, 0.09, Vector3(cos(ang) * 0.28, 0.04, sin(ang) * 0.28), Color("7a766c"), Vector3(1, 0.7, 1), 6)
+				for a in 3:
+					Props.cyl(_watch_fire, 0.04, 0.5, Vector3(0, 0.08, 0), Color("4a3422"), Vector3(80, a * 60.0, 0), 6)
+				Props.bake_static(_watch_fire, _watch_fire.get_children())
+				Flame.add(_watch_fire, Vector3(0, 0.12, 0), 0.28, 0.42)
 			Vfx.smoke_wisp(_watch_fire, f + Vector3(0, 0.55, 0), 2.6)
 			# Elinde ateşi karıştırdığı değnek (her karede elden közün içine)
 			_watch_stick = Node3D.new()
