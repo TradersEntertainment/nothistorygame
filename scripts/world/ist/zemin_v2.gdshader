@@ -51,6 +51,7 @@ varying vec3 wnor;
 varying float ly;
 varying vec2 lxz;
 uniform float dik_yan = 0.0;
+uniform vec3 gok = vec3(0.0);     // alacakaranlıkta gökten ek pay (byz_city.zemin_gok)
 
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
 
@@ -192,12 +193,18 @@ void fragment() {
 
 	// ---- mikro (uzakta söner)
 	// ot: açık uçlar ve koyu aralar; çok yönlü tane (damga yok)
-	float ince = texture(gurultu, vec2(p.x * 0.6 - p.y * 0.8, p.x * 0.8 + p.y * 0.6) / 0.41).r - 0.5;
-	float ince2 = texture(gurultu, vec2(p.x * 0.8 + p.y * 0.6, -p.x * 0.6 + p.y * 0.8) / 0.17 + 0.61).g - 0.5;
+	// küçük karolar (0,17–0,73 m) çimende balık pulu gibi sıra sıra okunuyordu: örnek yeri orta gürültüyle bükülür, iki açı
+	// karışır, karo ekranda birkaç on piksele inince söner (yerini büyük ölçekler alır)
+	vec2 pk = p + (W - 0.5) * 1.7 + (T - 0.5) * 0.45;
+	float px = length(fwidth(p));
+	float kucuk = 1.0 - smoothstep(0.012, 0.05, px);
+	float ince = (texture(gurultu, vec2(pk.x * 0.6 - pk.y * 0.8, pk.x * 0.8 + pk.y * 0.6) / 0.41).r
+		+ texture(gurultu, vec2(pk.x * 0.94 + pk.y * 0.34, -pk.x * 0.34 + pk.y * 0.94) / 0.67 + 0.19).g - 1.0) * 0.72 * mix(0.3, 1.0, kucuk);
+	float ince2 = (texture(gurultu, vec2(pk.x * 0.8 + pk.y * 0.6, -pk.x * 0.6 + pk.y * 0.8) / 0.17 + 0.61).g - 0.5) * kucuk;
 	float tane = (T.x - 0.5) * 0.9;
 	c *= 1.0 + mix(tane * 0.55 + ince2 * 0.45 + ince * 0.25, ince * 1.1 + ince2 * 0.85 + tane * 0.4, ot_m) * mikro;
 	// v2: ot tutamı ve toprak kesekleri (0,3–0,8 m öbek): tepesi açık, arası koyu — orta uzaklıkta da doku okunur
-	vec2 tq = n2(p, 0.73, 0.47, 2.9);
+	vec2 tq = mix(vec2(0.5) + (T.yx - 0.5) * 0.8, n2(pk, 0.73, 0.47, 2.9), mix(0.35, 1.0, 1.0 - smoothstep(0.03, 0.1, px)));
 	float tk = (tq.x - 0.5) * 1.6 + (tq.y - 0.5) * 0.8;
 	c *= 1.0 + tk * mix(0.16, 0.30, ot_m) * tutam * tutam_m;
 	// v2: çıplak toprakta orta ölçek (2–6 m) nem/toz alacası: koyu nemli lekeler, açık tozlu sırtlar
@@ -232,5 +239,6 @@ void fragment() {
 
 	//YAMA_KENAR
 	ALBEDO = clamp(c, vec3(0.0), vec3(1.0));
+	EMISSION = ALBEDO * gok;
 	ROUGHNESS = 1.0;
 }

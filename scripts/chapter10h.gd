@@ -142,20 +142,67 @@ func _build() -> void:
 		# "kaya" topları yerine; tek ağ, çarpışmasız: oynanış, barikat ve etkileşim aynı)
 		_moloz_yeni(k)
 	# Yarım kalmış barikat: birkaç dikme ve fıçı
-	for z in [-1.2, 1.2]:
-		Props.cyl(self, 0.08, 3.0, k + Vector3(-0.6, 1.5, z), Color("6a4a2c"), Vector3.ZERO, 5)
-	for z in [-0.9, 0.9]:
-		Props.cyl(self, 0.35, 0.8, k + Vector3(-1.0, 0.4, z), Color("7a5030"), Vector3.ZERO, 10)
+	if Mutfak.acik():
+		_barikat(k)
+	else:
+		for z in [-1.2, 1.2]:
+			Props.cyl(self, 0.08, 3.0, k + Vector3(-0.6, 1.5, z), Color("6a4a2c"), Vector3.ZERO, 5)
+		for z in [-0.9, 0.9]:
+			Props.cyl(self, 0.35, 0.8, k + Vector3(-1.0, 0.4, z), Color("7a5030"), Vector3.ZERO, 10)
+		_stockade = Node3D.new()
+		add_child(_stockade)
+		_stockade.visible = false
+	for y in ([] if Mutfak.acik() else [0.6, 1.2, 1.8, 2.4]):
+		Props.box(_stockade, Vector3(0.12, 0.3, 2.8), k + Vector3(-0.6, y, 0), Color("8a6440"))
+	if not Mutfak.acik():
+		for y in [0.9, 2.1]:
+			Props.box(_stockade, Vector3(0.14, 0.12, 2.9), k + Vector3(-0.68, y, 0), Color("c8a468"))
+		Props.cyl(_stockade, 0.35, 0.8, k + Vector3(-1.0, 1.2, 0), Color("7a5030"), Vector3.ZERO, 10)
+	Props.interactable(self, "gedik", Vector3(1.4, 2.6, 3.0), k + Vector3(-0.9, 1.3, 0))
+	city.lights.append(Night.torch(self, k + Vector3(-1.2, 0, 1.8), 2.4))
+
+
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+
+## Yarım barikat: yontulmuş dikmeler, payandalar, fıçılar, toprak küfesi, yerde bekleyen kalaslar. Kapatılınca (_stockade)
+## aralarına aralıklı kalaslar çakılır, dibine çuval dizilir, üstüne Tolga'nın koli bandı çekilir (kutu levhalardı; ortadaki
+## fıçı iki fıçının arasında havada duruyordu)
+func _barikat(k: Vector3) -> void:
+	Mutfak.direkler(self, [
+		[k + Vector3(-0.56, -0.15, -1.2), k + Vector3(-0.6, 3.0, -1.22), 0.085],
+		[k + Vector3(-0.6, -0.15, 1.2), k + Vector3(-0.57, 2.86, 1.17), 0.08],
+		[k + Vector3(-1.62, -0.05, -1.32), k + Vector3(-0.62, 1.9, -1.24), 0.055],
+		[k + Vector3(-1.6, -0.05, 1.36), k + Vector3(-0.62, 1.8, 1.22), 0.055]], Color("7a5836"), 21)
+	Mutfak.fici(self, k + Vector3(-1.0, 0, -0.92), 20.0)
+	Mutfak.fici(self, k + Vector3(-1.02, 0, 0.9), 140.0)
+	Mutfak.toprak_kufe(self, k + Vector3(-1.75, 0, -0.75), Vector3(0.56, 0.46, 0.56), 40.0)
+	var yer: Array = []
+	for i in 4:
+		yer.append([Vector3(2.5 - 0.15 * (i % 2), 0.05, 0.24), k + Vector3(-2.3 - (i % 2) * 0.27, 0.03 + (i / 2) * 0.052, 0.95 + 0.1 * i), Color("8a6644").darkened(0.08 * (i % 3)), Vector3(0, 84.0 + 5.0 * i, 0)])
+	Mutfak.kalaslar(self, yer)
 	_stockade = Node3D.new()
 	add_child(_stockade)
 	_stockade.visible = false
-	for y in [0.6, 1.2, 1.8, 2.4]:
-		Props.box(_stockade, Vector3(0.12, 0.3, 2.8), k + Vector3(-0.6, y, 0), Color("8a6440"))
-	for y in [0.9, 2.1]:
-		Props.box(_stockade, Vector3(0.14, 0.12, 2.9), k + Vector3(-0.68, y, 0), Color("c8a468"))
-	Props.cyl(_stockade, 0.35, 0.8, k + Vector3(-1.0, 1.2, 0), Color("7a5030"), Vector3.ZERO, 10)
-	Props.interactable(self, "gedik", Vector3(1.4, 2.6, 3.0), k + Vector3(-0.9, 1.3, 0))
-	city.lights.append(Night.torch(self, k + Vector3(-1.2, 0, 1.8), 2.4))
+	var kl: Array = []
+	for i in 8:
+		kl.append([Vector3(2.78 + 0.16 * ((i * 3) % 4), 0.29, 0.055), k + Vector3(-0.7 - 0.012 * (i % 2), 0.24 + i * 0.325, 0.05 * ((i * 5) % 3 - 1)), Color("94704a").darkened(0.07 * ((i * 2) % 4)), Vector3(0, 90, [1.2, -2.0, 0.6, 2.4, -1.0, -2.8, 1.6, -0.6][i])])
+	Mutfak.kalaslar(_stockade, kl)
+	for i in 5:
+		Mutfak.esya(_stockade, "esya_barut_torbasi", k + Vector3(-1.42 - 0.05 * (i % 2), 0.0 if i < 3 else 0.27, [-0.58, 0.0, 0.58, -0.3, 0.3][i]), Vector3(0.4, 0.3, 0.6), 4.0 * (i % 3 - 1), {"doygunluk": 0.45, "ton": Color(0.95, 0.88, 0.74)})      # çarpışmasız: gizliyken yolu kesmesin
+	# koli bandı: iki çapraz, bir yatay şerit; kalasların yüzüne yapışık, hafif parlak
+	var bm := StandardMaterial3D.new()
+	bm.albedo_color = Color("c39a5c")
+	bm.roughness = 0.3
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	for b: Array in [[1.35, 34.0, 3.0], [1.35, -33.0, 3.0], [2.05, 2.0, 2.7], [0.72, -2.5, 2.7]]:
+		var q := QuadMesh.new()
+		q.size = Vector2(b[2], 0.095)
+		q.material = bm
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.transform = Transform3D(Basis(Vector3.UP, -PI * 0.5) * Basis(Vector3.BACK, deg_to_rad(b[1])), k + Vector3(-0.752 - 0.002 * absf(b[1]) * 0.1, b[0], 0.0))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_stockade.add_child(mi)
 
 
 ## TAŞIMA-12: gedik molozu (yeni sur): k surun şehir yüzünün dibi (−x şehir). Yığın sura yaslanır (yüksekliği sura doğru

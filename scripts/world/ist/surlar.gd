@@ -271,7 +271,52 @@ static func _stairs_x(p: Node3D, x0: float, dir: float, zc: float, w: float, y0:
 		var xb := x0 + dir * tread * (i + 1)
 		var lo := Vector3(minf(xa, xb), top - h, zc - w * 0.5)
 		var hi := Vector3(maxf(xa, xb), top, zc + w * 0.5)
-		_s(p, lo, hi, col, "flagstone", lod)
+		_s(p, lo, hi, col.darkened(0.2) if lod <= 1 else col, "flagstone", lod)
+	if lod <= 1 and not carp_only and _ic(cx):
+		_basamak_taslari(p, x0, dir, zc, w, y0, h, n, tread, col)
+
+
+## Basamak taşları (yalnız görünüm, tek ağ): her basamağın üstünde alna 4 cm taşan aşınmış taş. Altındaki rıht koyu kalır;
+## önden bakınca merdiven düz sarı levha gibi okunuyordu.
+static func _basamak_taslari(p: Node3D, x0: float, dir: float, zc: float, w: float, y0: float, h: float, n: int, tread: float, col: Color) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in n:
+		var ust := y0 + h * (i + 1) + 0.004
+		var on := x0 + dir * (tread * i - 0.04)
+		var arka := x0 + dir * (tread * (i + 1) + 0.01)
+		var zb := 6
+		for j in zb:
+			var za := zc - w * 0.5 - 0.02 + (w + 0.04) * j / zb
+			var zz := zc - w * 0.5 - 0.02 + (w + 0.04) * (j + 1) / zb
+			# ayak ortada aşındırır: alın ortada geri ve aşağıda
+			var a1 := 0.022 * sin(PI * float(j) / zb) + 0.006 * sin(i * 5.1 + j * 2.3)
+			var a2 := 0.022 * sin(PI * float(j + 1) / zb) + 0.006 * sin(i * 5.1 + (j + 1) * 2.3)
+			var u1 := Vector3(on + dir * a1, ust - maxf(a1, 0.0) * 0.5, za)
+			var u2 := Vector3(on + dir * a2, ust - maxf(a2, 0.0) * 0.5, zz)
+			var b1 := Vector3(arka, ust, za)
+			var b2 := Vector3(arka, ust, zz)
+			var d1 := Vector3(on + dir * (a1 + 0.008), ust - 0.062, za)
+			var d2 := Vector3(on + dir * (a2 + 0.008), ust - 0.062, zz)
+			_dort(st, u1, u2, b2, b1, Vector3.UP)
+			_dort(st, d1, d2, u2, u1, Vector3(-dir, 0.12, 0).normalized())
+			_dort(st, d1 + Vector3(dir * 0.05, 0, 0), d2 + Vector3(dir * 0.05, 0, 0), d2, d1, Vector3.DOWN)
+		for s: float in [-1.0, 1.0]:
+			var z := zc + s * (w * 0.5 + 0.02)
+			_dort(st, Vector3(on, ust - 0.062, z), Vector3(arka, ust - 0.062, z), Vector3(arka, ust, z), Vector3(on, ust, z), Vector3(0, 0, s))
+	var mi := MeshInstance3D.new()
+	mi.name = "Basamak_Taslari"
+	mi.mesh = st.commit()
+	mi.material_override = Props.mat(col.darkened(0.1), 0.0, false, "flagstone")
+	p.add_child(mi)
+
+
+## Dörtgen: köşe sırası ne olursa olsun yüzü n yönüne bakar
+static func _dort(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> void:
+	var ters := (b - a).cross(c - a).dot(n) > 0.0      # Godot ön yüzü saat yönü
+	for q: Vector3 in ([a, c, b, a, d, c] if ters else [a, b, c, a, c, d]):
+		st.set_normal(n)
+		st.add_vertex(q)
 
 
 static func _segs(x0: float, x1: float, cut: Array) -> Array:
@@ -495,6 +540,10 @@ static func _kesimde(n: Node) -> bool:
 	return false
 
 
+## Şehir önündeki dikiş arkalığının üstü. Bölümün kendi döşemesi olan yerde (hub, 8y) SurHub.kur alçaltır: levha döşemeyle
+## aynı düzlemde titriyor (12b, 10h: kapı önünde çizgi çizgi zemin), 8y'de kenarı yerde bej çizgi oluyordu.
+static var sehir_alt := -0.12
+
 static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Dictionary) -> Node3D:
 	var lay := _layout(L, k, seed, o)
 	var d: Dictionary = lay["d"]
@@ -529,7 +578,7 @@ static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Di
 	# OTURTMA: zemin artık arazinin kendisi (kuşak düzlük kayıtları: arazi dilim tabanında). Şehir önü kaldırımı, peribolos ve
 	# teras levhaları kalktı (düz gri levha / kalınlığı görünen yatay yüzey olmasın); yerlerinde arazinin 0,12 m altında
 	# yalnız dikiş arkalığı. Duvar altları 3 m'lik temel (arazi dilim ucunda komşu tabana geçerken alt kenar görünmesin).
-	_s(root, Vector3(x0, -3.0, zi0 - 4.0), Vector3(x1, -0.12, zi0), Color("7a6650"), "dirt", lod)
+	_s(root, Vector3(x0, -3.0, zi0 - 4.0), Vector3(x1, sehir_alt, zi0), Color("7a6650"), "dirt", lod)
 	# (temel levhaları duvar yüzlerinden 0,15 m içeride: dış kademe uzatmasıyla aynı düzlemde z-çakışması yapıp dış
 	# surun dışında "beyaz/gri levha" bandı çiziyordu)
 	_s(root, Vector3(x0, -3.5, zi0 + 0.15), Vector3(x1, -0.02, zi1 - 0.15), stone.darkened(0.2), "dirt", lod)

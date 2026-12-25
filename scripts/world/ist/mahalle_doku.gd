@@ -24,12 +24,15 @@ const OGE_YAKIN := 110.0
 const CARP_YAKIN := 150.0
 
 ## Zemin renkleri (ISTANBUL_GORUNUS §2: toprak yol kuru #A89677 / çamurlu #7C6B52; kaldırım iri kesme taş #9A9588)
-const R_MESE := Color("6f6656")
-const R_YOL := Color("706a5e")
+# döşeme çevredeki taşla (sur, hub kaldırımı) aynı aydınlıkta: eskiden kömür gibi koyuydu, derzi seçilmiyordu
+const R_MESE := Color("8c8270")
+const R_YOL := Color("8a8372")
+const SOKAK_IZ := preload("res://scripts/world/ist/sokak_iz.gd")
+const MODEL := preload("res://scripts/world/ist/ayrinti_model.gd")
 const R_TOPRAK := Color("8a785c")
-const R_CAMUR := Color("6a5b46")
+const R_CAMUR := Color("75654e")
 const R_AVLU := Color("83775f")
-const R_SAVUNMA := Color("7e725f")
+const R_SAVUNMA := Color("8a7d67")
 
 const SOKAK_ESYA := preload("res://scripts/world/ist/ayrinti_sokak.gd")
 static var aktif: IstMahalleDoku
@@ -91,6 +94,11 @@ func _kur() -> void:
 	sokak_esya = SOKAK_ESYA.new(self, sk)
 	sokak_esya.kur()
 	LoadingScreen.nabiz("doku_esya")
+	if SOKAK_IZ.acik():
+		var iz := SOKAK_IZ.new()
+		add_child(iz)
+		iz.kur(self, _tarh_yer)
+		LoadingScreen.nabiz("doku_iz")
 
 
 # ================================================================ 1. sokak zemini
@@ -132,6 +140,16 @@ func _izgaralar() -> void:
 			6: _yh6 = arr; _gn.x = n_x
 			12: _yh12 = arr; _gn.y = n_x
 			24: _yh24 = arr; _gn.z = n_x
+
+
+var _dolgu_k := {}
+## Zemin ağının hücre köşesindeki yüksekliği (dolgu hücreleri 3,5 cm yukarıda; sokak_iz.gd üstüne iz sürer)
+func zemin_y(k: int, x: float, z: float) -> float:
+	if _dolgu_k.is_empty():
+		_dolgu_k[-1] = true
+		for q: int in (sk.dolgu.get("ek_yok", PackedInt32Array()) as PackedInt32Array):
+			_dolgu_k[q] = true
+	return _zy(x, z) + (0.035 if _dolgu_k.has(k) else 0.0)
 
 
 func _zy(x: float, z: float) -> float:
@@ -253,6 +271,26 @@ func _zemin_hesapla() -> Dictionary:
 			LoadingScreen.nabiz("doku")
 		if sk.occ[k] in [1, 2, 6] or ek[k] != 0:
 			tur[k] = _zt(k, ek)
+	# Yumuşak kenar: hücre türü 3 × 3 (1-2-1) süzülür; w zemin payı, ws taş payı. Taş toprağın üstünde ayrı katmandır, ikisinin
+	# de kıyısı gölgelendiricide gürültüyle erir (eskiden 2 m'lik ızgaranın köşegenlerinde cetvelle kesilmiş çokgendi)
+	var w := PackedFloat32Array()
+	w.resize(nx * nz)
+	var ws := PackedFloat32Array()
+	ws.resize(nx * nz)
+	var cek := [[-nx - 1, 0.0625], [-nx, 0.125], [-nx + 1, 0.0625], [-1, 0.125], [0, 0.25], [1, 0.125], [nx - 1, 0.0625], [nx, 0.125], [nx + 1, 0.0625]]
+	for j in range(1, nz - 1):
+		if (j & 15) == 0:
+			LoadingScreen.nabiz("doku")
+		for i in range(1, nx - 1):
+			var k := j * nx + i
+			var t := tur[k]
+			if t == 0 and sk.occ[k] != 2:
+				continue
+			for e: Array in cek:
+				var q: int = k + int(e[0])
+				w[q] += e[1]
+				if t == 1 or t == 2:
+					ws[q] += e[1]
 	var ys := PackedFloat32Array()
 	ys.resize(nx * nz)
 	var cs := PackedColorArray()
@@ -260,67 +298,65 @@ func _zemin_hesapla() -> Dictionary:
 	for k in nx * nz:
 		if (k & 16383) == 0:
 			LoadingScreen.nabiz("doku")
-		if tur[k] != 0:
+		if w[k] > 0.0:
 			var cc := sk.cell_c(k % nx, k / nx)
 			ys[k] = _zy(cc.x, cc.y)
 			# G22b: dolgu hücreleri (eski hub dairesi): bölümde arazi hub düzleminin 5 cm altında (IstBaglama yaması), uçuşta
 			# 12 cm (IstGeo.duzle); zemin katmanı ikisinin de üstünde kalsın
 			if ek_yok.has(k):
 				ys[k] += 0.035
-			cs[k] = _renk(tur[k], cc)
-	var gruplar := {}                 # Vector2i → [[verts, cols] taş, [verts, cols] toprak]
+			cs[k] = _renk(tur[k], cc) if tur[k] != 0 else R_KIYI
+	var gruplar := {}                 # Vector2i → 4 × [verts, cols]: taş içi, toprak içi, taş kıyısı, toprak kıyısı
 	var n_kare := 0
 	var G := IstSokak.G
 	for j in nz - 1:
 		LoadingScreen.nabiz("doku")
 		for i in nx - 1:
 			var k00 := j * nx + i
-			var t00 := tur[k00]
-			var t10 := tur[k00 + 1]
-			var t01 := tur[k00 + nx]
-			var t11 := tur[k00 + nx + 1]
-			if t00 == 0 and t10 == 0 and t01 == 0 and t11 == 0:
+			var ks := [k00, k00 + 1, k00 + nx + 1, k00 + nx]
+			var w_en := maxf(maxf(w[ks[0]], w[ks[1]]), maxf(w[ks[2]], w[ks[3]]))
+			if w_en < 0.2 or (tur[ks[0]] == 0 and tur[ks[1]] == 0 and tur[ks[2]] == 0 and tur[ks[3]] == 0 and sk.occ[ks[0]] == 2 and sk.occ[ks[2]] == 2):
 				continue
 			var p0 := Vector2(sk.x0 + (i + 0.5) * G, sk.z0 + (j + 0.5) * G)
 			var ck := Vector2i(floori(p0.x / ZEMIN_HUCRE), floori(p0.y / ZEMIN_HUCRE))
 			if not gruplar.has(ck):
-				gruplar[ck] = [[PackedVector3Array(), PackedColorArray()], [PackedVector3Array(), PackedColorArray()]]
+				gruplar[ck] = []
+				for q in 4:
+					(gruplar[ck] as Array).append([PackedVector3Array(), PackedColorArray()])
 			var cen := Vector2((ck.x + 0.5) * ZEMIN_HUCRE, (ck.y + 0.5) * ZEMIN_HUCRE)
 			var q0 := p0 - cen
-			var ks := [k00, k00 + 1, k00 + nx + 1, k00 + nx]
-			var ts := [t00, t10, t11, t01]
-			var tas := 0
-			var cnt := 0
-			for t in ts:
-				if t != 0:
-					cnt += 1
-					if t == 1 or t == 2:
-						tas += 1
-			var g: Array = gruplar[ck][0 if tas * 2 > cnt else 1]
-			var vv: PackedVector3Array = g[0]
-			var cc: PackedColorArray = g[1]
+			var ws_en := maxf(maxf(ws[ks[0]], ws[ks[1]]), maxf(ws[ks[2]], ws[ks[3]]))
+			var ws_az := minf(minf(ws[ks[0]], ws[ks[1]]), minf(ws[ks[2]], ws[ks[3]]))
+			var w_az := minf(minf(w[ks[0]], w[ks[1]]), minf(w[ks[2]], w[ks[3]]))
+			var tas_t := 1 if tur[ks[0]] == 1 or tur[ks[1]] == 1 or tur[ks[2]] == 1 or tur[ks[3]] == 1 else 2
 			var pts := [Vector2(0, 0), Vector2(G, 0), Vector2(G, G), Vector2(0, G)]
-			var pv: Array = []
-			var pc: Array = []
-			for q in 4:
-				var qn := (q + 1) % 4
-				var kq: int = ks[q]
-				if ts[q] != 0:
-					pv.append(Vector3(q0.x + pts[q].x, ys[kq], q0.y + pts[q].y))
-					pc.append(cs[kq])
-				if (ts[q] != 0) != (ts[qn] != 0):
-					var ka: int = ks[q] if ts[q] != 0 else ks[qn]
-					var mid: Vector2 = (pts[q] + pts[qn]) * 0.5
-					pv.append(Vector3(q0.x + mid.x, ys[ka], q0.y + mid.y))
-					pc.append(cs[ka])
-			if pv.size() < 3:
-				continue
-			for f in range(1, pv.size() - 1):
-				vv.append(pv[0]); cc.append(pc[0])
-				vv.append(pv[f]); cc.append(pc[f])
-				vv.append(pv[f + 1]); cc.append(pc[f + 1])
-			g[0] = vv
-			g[1] = cc
+			for kat in 2:      # 0 taş, 1 toprak
+				if kat == 0 and ws_en < 0.2 or kat == 1 and ws_az > 0.93:
+					continue
+				var g: Array = gruplar[ck][kat if (ws_az if kat == 0 else w_az) > 0.93 else kat + 2]
+				var vv: PackedVector3Array = g[0]
+				var cc: PackedColorArray = g[1]
+				var pv: Array = []
+				var pc: Array = []
+				for q in 4:
+					var kq: int = ks[q]
+					var tq := tur[kq]
+					var c := cs[kq]
+					if kat == 0:
+						if tq != 1 and tq != 2:
+							c = _renk(tas_t, p0 + pts[q])
+						c.a = ws[kq]
+					else:
+						if tq == 1 or tq == 2:
+							c = _renk(3, p0 + pts[q])
+						c.a = w[kq]
+					pv.append(Vector3(q0.x + pts[q].x, ys[kq] + (0.012 if kat == 0 else 0.0), q0.y + pts[q].y))
+					pc.append(c)
+				for f: int in [0, 1, 2, 0, 2, 3]:
+					vv.append(pv[f])
+					cc.append(pc[f])
+				g[0] = vv
+				g[1] = cc
 			n_kare += 1
 	stats["zemin_kare"] = n_kare
 	return gruplar
@@ -330,13 +366,11 @@ var _zm: Array = []
 
 func _zemin_kur(gruplar: Dictionary) -> void:
 	if _zm.is_empty():
-		_zm = [_zemin_mat(true), _zemin_mat(false)]
-	var mt: Material = _zm[0]
-	var mt2: Material = _zm[1]
+		_zm = [_zemin_mat(true), _zemin_mat(false), _zemin_mat(true, true), _zemin_mat(false, true)]
 	for ck: Vector2i in gruplar:
 		LoadingScreen.nabiz("doku")
 		var am := ArrayMesh.new()
-		for idx in 2:
+		for idx in 4:
 			var g: Array = gruplar[ck][idx]
 			var vv: PackedVector3Array = g[0]
 			if vv.is_empty():
@@ -350,7 +384,7 @@ func _zemin_kur(gruplar: Dictionary) -> void:
 			arr[Mesh.ARRAY_NORMAL] = nn
 			arr[Mesh.ARRAY_COLOR] = g[1]
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-			am.surface_set_material(am.get_surface_count() - 1, mt if idx == 0 else mt2)
+			am.surface_set_material(am.get_surface_count() - 1, _zm[idx])
 		if am.get_surface_count() == 0:
 			continue
 		var mi := MeshInstance3D.new()
@@ -375,15 +409,67 @@ func _renk(t: int, p: Vector2) -> Color:
 	var tane := _hs(floorf(p.x * 0.5), floorf(p.y * 0.5), t) - 0.5
 	var c: Color
 	match t:
-		1: c = R_MESE.lerp(Color("7b6d5a"), leke * 0.6)
-		2: c = R_YOL.lerp(Color("6b665c"), leke * 0.5)
+		1: c = R_MESE.lerp(Color("978a73"), leke * 0.6)
+		2: c = R_YOL.lerp(Color("7d786b"), leke * 0.5)
 		4: c = R_SAVUNMA.lerp(R_CAMUR, leke * 0.35)
 		5: c = R_AVLU.lerp(Color("7a7653"), leke * 0.45)
 		_: c = R_TOPRAK.lerp(R_CAMUR, clampf(leke * 0.7 - 0.1, 0.0, 1.0))
 	return c.lightened(tane * 0.08) if tane > 0.0 else c.darkened(-tane * 0.08)
 
 
-func _zemin_mat(tas: bool) -> Material:
+## Taş döşeme: iri kesme taş dokusu, derzlerde ve yer yer üstünde toprak; kıyısında (KIYI) taşlar toprağa gömülerek biter.
+const TAS_KOD := """shader_type spatial;
+render_mode diffuse_toon, specular_disabled;
+uniform sampler2D doku : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gurultu : hint_default_white, filter_linear_mipmap, repeat_enable;
+uniform vec3 carpan = vec3(1.0);
+uniform vec3 gok = vec3(0.0);
+uniform vec3 toprak : source_color = vec3(0.52, 0.44, 0.34);
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = wp.xz;
+	vec2 g1 = texture(gurultu, p / 13.0).rg;
+	vec2 g2 = texture(gurultu, vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) / 4.1 + 0.37).rg;
+	float uz = length(wp - CAMERA_POSITION_WORLD);
+	vec3 t = texture(doku, p / 7.2).rgb;
+	float derz = 1.0 - smoothstep(0.16, 0.42, dot(t, vec3(0.3, 0.6, 0.1)));
+	vec3 c = t * carpan * COLOR.rgb;
+	float kiyi = 1.0 - smoothstep(0.42, 0.95, COLOR.a);
+	float kir = smoothstep(0.52, 0.78, g1.x * 0.6 + g2.y * 0.4 + derz * 0.16 + kiyi * 0.34);
+	vec3 tp = toprak * (0.72 + 0.5 * g2.x) * (0.9 + 0.2 * g1.y);
+	c = mix(c, tp, kir * 0.82);
+	c *= 0.88 + 0.26 * g1.y;
+	//KIYI
+	ALBEDO = c;
+	EMISSION = c * gok;
+	ROUGHNESS = 1.0;
+}
+"""
+const TAS_KIYI := "float a = COLOR.a + ((g1.x - 0.5) * 0.45 + (g2.x - 0.5) * 0.4 - derz * 0.08) * (1.0 - 0.7 * smoothstep(60.0, 260.0, uz)); if (a < 0.42) discard;"
+const TOPRAK_KIYI := "{ float ka = COLOR.a + ((W.x - 0.5) * 0.6 + (T.y - 0.5) * 0.35) * (1.0 - 0.7 * smoothstep(60.0, 260.0, dist)); if (ka < 0.38) discard; }"
+const R_KIYI := Color("66703f")      # toprağın dış kıyısı: ota karışır
+
+
+## Döşeme malzemesi (kapi_yolu.gd de kullanır). kiyi: köşe alfasıyla eriyen kenar
+static func tas_malzeme(kiyi := false) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	var ks := Shader.new()
+	ks.code = TAS_KOD.replace("//KIYI", TAS_KIYI if kiyi else "")
+	sm.shader = ks
+	var dt := dosek_tex()
+	var da := World1453._avg(dt)
+	var dl := maxf((da.r + da.g + da.b) / 3.0, 0.3)
+	sm.set_shader_parameter("doku", dt)
+	sm.set_shader_parameter("gurultu", load("res://assets/textures/zemin_gurultu.png"))
+	sm.set_shader_parameter("carpan", Vector3(1.0 / dl, 1.0 / dl, 1.0 / dl))
+	sm.set_shader_parameter("toprak", Color("8a7658"))
+	return sm
+
+
+func _zemin_mat(tas: bool, kiyi := false) -> Material:
+	if tas:
+		return tas_malzeme(kiyi)
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
@@ -405,8 +491,13 @@ func _zemin_mat(tas: bool) -> Material:
 		# ZEMİN (scripts/level/zemin.gd): ara sokak ve avlu toprağı ortak zemin malzemesiyle: sıkışık toprak, çakıl
 		# öbekleri, çamur birikintisi, kenarda seyrek ot; köşe rengi (tür rengi) ipucu, yöre "sehir"
 		var zm: ShaderMaterial = load("res://scripts/level/zemin.gd").kopya("sehir")
-		zm.set_shader_parameter("ot_carpan", 0.3)
-		zm.set_shader_parameter("cignenme", 0.9)
+		zm.set_shader_parameter("ot_carpan", 0.75)
+		zm.set_shader_parameter("cignenme", 0.7)
+		# alçak güneşte taş ve evler gibi aydınlansın (düz Lambert zemini mor-siyah bırakıyordu)
+		var zs := Shader.new()
+		zs.code = (zm.shader as Shader).code.replace("diffuse_lambert", "diffuse_toon").replace("//YAMA_KENAR", (TOPRAK_KIYI if kiyi else "") + "\n\tEMISSION = clamp(c, vec3(0.0), vec3(1.0)) * gok;") \
+			.replace("uniform float kar = 0.0;", "uniform vec3 gok = vec3(0.0);\nuniform float kar = 0.0;")
+		zm.shader = zs
 		return zm
 	return m
 
@@ -515,7 +606,14 @@ static func _tarh_mat() -> StandardMaterial3D:
 		_tmat.vertex_color_is_srgb = true
 		_tmat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		_tmat.roughness = 1.0
+		if SOKAK_IZ.acik():      # yakında kutular silinir: yerlerini sokak_iz.gd'nin gerçek tarhı, çalısı, duvarı alır
+			_tmat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
+			_tmat.distance_fade_min_distance = SOKAK_IZ.UZAK_BAS
+			_tmat.distance_fade_max_distance = SOKAK_IZ.UZAK_BAS + 8.0
 	return _tmat
+
+
+var _tarh_yer := {}      # Vector2i(192) → [[c, hsh]] (sokak_iz.gd)
 
 
 func _tarhlar(tarh: Dictionary) -> void:
@@ -613,6 +711,7 @@ func _avlular() -> void:
 			mi.set_meta("no_walk", true)
 			add_child(mi)
 		_duvar_cells = ob["duvar"]
+		_tarh_yer = ob.get("tarh", {})
 		for o: Dictionary in ob["oge"]:
 			_oge_ekle(o)
 		for k: String in ob["stats"]:
@@ -643,7 +742,7 @@ func _avlular() -> void:
 			mk = "servi"
 		mis.append([mi.position, mi.visibility_range_end, mi.cast_shadow, mk, mi.mesh.surface_get_arrays(0)])
 	LoadingScreen.nabiz("avlu_yaz_once")
-	IstSokak.onbellek_yaz("avlu", imza, {"mi": mis, "duvar": _duvar_cells, "oge": kayit,
+	IstSokak.onbellek_yaz("avlu", imza, {"mi": mis, "duvar": _duvar_cells, "oge": kayit, "tarh": _tarh_yer,
 		"stats": {"avlu": stats.get("avlu", 0), "duvar_hucre": stats.get("duvar_hucre", 0), "bahce_agac": stats.get("bahce_agac", 0)}}, true)
 
 
@@ -768,6 +867,7 @@ func _avlular_hesapla() -> void:
 					tarh[tk] = []
 				tarh[tk].append([c, hsh])
 	stats["bahce_agac"] = nb
+	_tarh_yer = tarh
 	_tarhlar(tarh)
 	# avlu ağaçları: 192 m hücre başına TEK ağ (bütün türler birleşik; IstBitki tek malzeme), 380 m'ye kadar
 	var ag2 := {}
@@ -1193,11 +1293,15 @@ func _is_yap(job: Array) -> void:
 	holder.name = "Oge_%d_%d" % [ck.x, ck.y]
 	add_child(holder)
 	if not list.is_empty():
-		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ag", 0.03, 0, lod >= 1, Dressing._material())
+		var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ag", 0.03, 0, lod >= 1, Dressing._material(), true)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if lod == 0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("no_walk", true)
+	# gerçek modelli eşya (Ayrinti): bake kopyaladı; çizimleri ağ ve malzeme başına toplanır
+	MODEL.topla(holder, holder, lod == 0)
 	# MultiMesh (ot, sürü) olduğu gibi taşınır
 	for mm in tmp.find_children("*", "MultiMeshInstance3D", true, false):
+		if _modelde(mm, tmp):
+			continue
 		var gx := (mm as Node3D).global_transform if (mm as Node3D).is_inside_tree() else _yerel(mm as Node3D, tmp)
 		mm.get_parent().remove_child(mm)
 		holder.add_child(mm)
@@ -1217,6 +1321,15 @@ func _is_yap(job: Array) -> void:
 		cd["body"] = body
 	tmp.free()
 	cd["node"] = holder
+
+
+static func _modelde(n: Node, top: Node) -> bool:
+	var q := n
+	while q != null and q != top:
+		if q.has_meta("gmodel"):
+			return true
+		q = q.get_parent()
+	return false
 
 
 static func _yerel(n: Node3D, top: Node) -> Transform3D:

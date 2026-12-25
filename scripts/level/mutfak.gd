@@ -6,6 +6,7 @@ extends RefCounted
 ## mısır yok). GDERI_MUTFAK0=1: eskisi (CampDay'in kendi yolu).
 
 const DUZ := [Vector3(1, 0, 0), Vector3(0, 1, 0)]
+const YATIK := [Vector3(1, 0, 0), Vector3(0, 0, -1)]      # dik modellenmiş kâğıt, kart: yazısı yukarı yere serilir
 
 static var _bez: Texture2D
 static var _bez_mat := {}
@@ -998,6 +999,19 @@ static func zirh_askisi(k: Node3D, adet := 1, tohum := 1) -> void:
 ## Kabzası a'da (üstte), ucu b'de (yerde) yaslı duran kılıç
 static func _yasli_kilic(a: Vector3, b: Vector3) -> Transform3D:
 	return direk(a, b, 0.5) * Transform3D(Basis.from_scale(Vector3(0.17, 1.0, 0.045)), Vector3.ZERO)
+
+
+## Konmuş modelin en üst noktası, parent'ının yerelinde (masanın üstüne eşya koymak için)
+static func ust_y(g: Node3D) -> float:
+	var h := -INF
+	for n in g.find_children("*", "MeshInstance3D", true, false):
+		var t := Transform3D.IDENTITY
+		var q: Node = n
+		while q != null and q != g:
+			t = (q as Node3D).transform * t
+			q = q.get_parent()
+		h = maxf(h, (g.transform * t * (n as MeshInstance3D).get_aabb()).end.y)
+	return h
 
 
 ## Yere serili halı (otag_ici_buyuk_hali): model yamuk ve kalın (taban eni 5 m'de 1,4 m yüksek duruyordu), 2 cm'ye basılır

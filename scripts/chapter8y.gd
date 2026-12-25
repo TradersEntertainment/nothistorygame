@@ -252,7 +252,7 @@ func _gy(x: float, z: float) -> float:
 func _yeni_yerler() -> void:
 	var a: RefCounted = SurHub.arayuz()
 	var d: Dictionary = a.d
-	sur_hub = SurHub.kur(self, {"cerceve": SurHub.M8(), "kapi_acik": true, "kapi_kopru": "saglam"})
+	sur_hub = SurHub.kur(self, {"cerceve": SurHub.M8(), "kapi_acik": true, "kapi_kopru": "saglam", "sehir_alt": true})
 	var kn = (sur_hub["parca"] as Dictionary).get("kapi_kanat")
 	var gw := float(a.kesim["kapi"]["gw"])
 	HINGE_X = gw * 0.5
@@ -338,7 +338,7 @@ func _build_sky() -> void:
 	e.background_mode = Environment.BG_SKY
 	e.sky = sky
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	e.ambient_light_energy = 0.5
+	e.ambient_light_energy = 0.68      # 0,5: alçak güneşte ova ve hendek üstü kömür gibi kalıyordu
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.fog_enabled = true
 	e.fog_light_color = Color("e2cdb4")
@@ -354,7 +354,7 @@ func _build_sky() -> void:
 	add_child(env)
 	# Güneş şehrin (−z, doğu) üstünden alçaktan vurur: gölgeler ovaya, Tolga'nın önüne uzanır
 	_sun = DirectionalLight3D.new()
-	_sun.rotation_degrees = Vector3(-14, 168, 0)
+	_sun.rotation_degrees = Vector3(-17, 168, 0)
 	_sun.light_color = Color("ffcf98")
 	_sun.light_energy = 1.15
 	_sun.shadow_enabled = true
@@ -414,7 +414,9 @@ func _build_ground() -> void:
 ## TAŞIMA-10: yeni surda döşeme ve zemin ayrıntısı. Koridor, rampa ve köprü kesimin kendi katıları (KapiKopru, rampa
 ## tümseği); bölüm şehir yanına ve ovaya görünmez döşeme koyar (v2 arazisi akışla katılaşır, oyuncu ondan önce de bassın).
 func _build_ground_yeni() -> void:
-	_floor(Vector3(24, 0.6, 40.0), Vector3(0, -0.03, -24.8))      # şehir içi
+	_floor(Vector3(24, 0.6, 42.4), Vector3(0, -0.03, -23.6))      # şehir içi (z −44,8 … −2,4: iç surun dibine kadar)
+	add_child(preload("res://scripts/world/ist/zemin_isik.gd").new())
+	preload("res://scripts/world/ist/kapi_yolu.gd").kur(self, float(SurHub.arayuz().d["zi0"]), 44.0, 14.0, 4.4, -0.03)
 	_ova_zemini()      # ölü bölge ve hatlar: arazinin kendisi (yükseklik haritası; görünen arazi ile aynı)
 	var gy := Callable(self, "_gy")
 	Nature.ground_detail(self, Rect2(-10.0, -40.0, 20.0, 34.0), "straw", 0.03, 8101, gy)
@@ -713,7 +715,7 @@ func _build_people() -> void:
 	if _deported:
 		_seat = Node3D.new()
 		add_child(_seat)
-		Props.box(_seat, Vector3(0.9, 0.42, 0.6), Vector3(START.x, 0.18, START.z - 0.1), Color("b8a888"), Vector3(0, 8, 0))
+		preload("res://scripts/level/moloz.gd").blok(_seat, [[Vector3(START.x, -0.03, START.z - 0.1), Vector3(0.92, 0.42, 0.6), 8.0, Color("a99a7e")]], "Tas_Oturak")
 
 
 ## Ölü bölge: gülle çukurları, saplı oklar, gülleler, devrilmiş merdiven, sahipsiz miğfer ve perde, başıboş keçi.
@@ -728,12 +730,27 @@ func _build_field() -> void:
 		craters.append(Scenery._t(Vector3(c.x, y, c.z), Vector3(0, c.z * 0.37, 0), Vector3(c.y, 1.0, c.y * 0.9)))
 		cols.append(Color("262219").lerp(Color("3a3326"), fmod(c.z * 0.13, 1.0)))
 		rims.append(Scenery._t(Vector3(c.x, y - 0.1, c.z), Vector3(0, c.z * 0.37, 0), Vector3(c.y * 1.15, 1.0, c.y * 1.04)))
-	Scenery.scatter(self, Scenery._cyl(1.0, 0.05, 0.85, 10), craters, cols)
-	Scenery.scatter(self, Scenery._cyl(1.0, 0.16, 0.8, 10), rims, [], Props.mat(Color("4a4230")))
+	if Mutfak.acik():      # (düz koyu diskti) kabarık kenarlı, dibi koyu, kesekli gülle çukuru; çevresine savrulmuş toprak
+		var cx: Array = []
+		for t: Transform3D in craters:
+			var r := t.basis.get_scale().x
+			var e := 0.9 * r      # çukurun kenarı arazinin en yüksek köşesine oturur (yarısı gömülmesin)
+			var y := maxf(maxf(_gy(t.origin.x - e, t.origin.z), _gy(t.origin.x + e, t.origin.z)), maxf(_gy(t.origin.x, t.origin.z - e), _gy(t.origin.x, t.origin.z + e)))
+			cx.append(Transform3D(Basis(Vector3.UP, t.origin.z * 0.37) * Basis.from_scale(Vector3(r, r * 0.75, r * 0.92)), Vector3(t.origin.x, lerpf(t.origin.y, y, 0.6), t.origin.z)))
+			for k in 5:
+				var a := t.origin.z + k * 1.35
+				preload("res://scripts/level/moloz.gd").topak(self, Vector3(t.origin.x + cos(a) * r * 1.5, _gy(t.origin.x + cos(a) * r * 1.5, t.origin.z + sin(a) * r * 1.4), t.origin.z + sin(a) * r * 1.4), 0.16 + 0.05 * (k % 3), Color("5d4c38"), k + 3)
+		var cm := Mutfak.cukur_mat().duplicate() as StandardMaterial3D
+		cm.normal_scale = 0.45      # alçak güneşte çukurun içi siyah beyaz benek oluyordu
+		Scenery.scatter(self, Mutfak.cukur_ag(), cx, [], cm).set_meta("no_walk", true)
+	else:
+		Scenery.scatter(self, Scenery._cyl(1.0, 0.05, 0.85, 10), craters, cols)
+		Scenery.scatter(self, Scenery._cyl(1.0, 0.16, 0.8, 10), rims, [], Props.mat(Color("4a4230")))
 	# Gülleler (yarı gömülü) ve saplı oklar (uç toprakta, sura doğru eğik)
 	for b: Vector3 in [Vector3(-3.2, 0.3, 97.6), Vector3(-7.1, 0.26, 49.5), Vector3(5.5, 0.22, 52.0), Vector3(-3.0, 0.3, 83.0),
 			Vector3(12.0, 0.28, 66.0)]:
-		Props.ball(self, b.y, Vector3(b.x, _gy(b.x, b.z) + b.y * 0.55, b.z), Color("5e5a52"), Vector3.ONE, 8)
+		if Mutfak.esya(self, "esya_gulle", Vector3(b.x, _gy(b.x, b.z) - b.y * 0.45, b.z), Vector3.ONE * b.y * 2.0, b.z * 40.0) == null:
+			Props.ball(self, b.y, Vector3(b.x, _gy(b.x, b.z) + b.y * 0.55, b.z), Color("5e5a52"), Vector3.ONE, 8)
 	_build_arrows()
 	_build_barriers()
 	# Kırık kalkanlar ve miğferler (yerde yatık; kimse ölmedi, kaçarken düşürülmüş)
@@ -757,7 +774,9 @@ func _build_field() -> void:
 	ld.add_child(ldy)
 	Ladder.yatik(ldy, 4.8, Color("5e432a"))
 	Mutfak.direkler(ld, [[Vector3(0.1, 0.06, 2.55), Vector3(0.42, 0.05, 2.85), 0.022]], Color("4a3220"), 8)      # kopmuş basamak
-	Props.ball(self, 0.22, ld.to_global(Vector3(0.0, 0.0, -2.3)) - Vector3(0, 0.08, 0), Color("8a8070"), Vector3(1.3, 0.7, 1.0), 6)
+	var lt := ld.to_global(Vector3(0.0, 0.0, -2.3)) - Vector3(0, 0.2, 0)
+	if Mutfak.esya(self, "esya_tas", lt, Vector3(0.56, 0.3, 0.44), 20.0, {"doygunluk": 0.3, "ton": Color(0.62, 0.56, 0.48)}) == null:
+		Props.ball(self, 0.22, lt + Vector3(0, 0.12, 0), Color("8a8070"), Vector3(1.3, 0.7, 1.0), 6)
 	# Sahipsiz miğfer ve devrilmiş ahşap perde (manto)
 	var hx := 3.6
 	var hz := 66.5
@@ -842,12 +861,19 @@ func _build_barriers() -> void:
 				for gx: float in [-0.7, 0.7]:
 					SiegeField.gabion(d, Vector3(gx, 0, 0), 0.62, 1.5, fmod(absf(x) * 0.05, 0.15))
 			else:
+				if Mutfak.acik():      # (tek levha perde ve kutu çıtaydı) kalas kalas, kuşaklı, kütük tekerli perde
+					var mn := Node3D.new()
+					mn.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, deg_to_rad(-3.0)), p)
+					add_child(mn)
+					Mutfak.manto(mn, 3.2, 2.2, k % 2 == 1, int(z) + k)
+					d._sessiz = true
 				d.box(Vector3(3.2, 2.3, 0.18), Vector3(0, 1.35, 0), SiegeField.WOOD.darkened(0.15), Vector3(-8, 0, 0))
 				for j in 5:
 					d.box(Vector3(0.1, 2.3, 0.22), Vector3(-1.4 + j * 0.7, 1.35, 0.02), SiegeField.WOOD.darkened(0.35), Vector3(-8, 0, 0))
 				for j in 2:
 					d.cyl(0.35, 0.12, Vector3(-1.3 + j * 2.6, 0.35, 0.35), Color("3a2a1e"), Vector3(0, 0, 90), 8)
 				d.box(Vector3(0.1, 0.1, 1.4), Vector3(0, 0.9, 0.9), SiegeField.WOOD, Vector3(-40, 0, 0))
+				d._sessiz = false
 				# Perdenin sura bakan yüzüne saplanmış oklar (uç perdede, tüy sura doğru)
 				for j in 3:
 					var q := p + Basis(Vector3.UP, yaw) * Vector3(-1.0 + j * 0.9, 0.9 + fmod(x * 3.1 + j, 1.1), -0.25)
@@ -877,6 +903,15 @@ func _build_lines() -> void:
 				en_dus = minf(en_dus, _gy(q.x, q.z))
 		p.y = en_dus - 0.03
 	d.at(p, yaw)
+	# Bombard: kalas döşeme, kızaklı tunç namlu modeli, taş gülle yığını, barut fıçıları (kutu, silindir ve toptandı)
+	var top_m := EsyaModel.acik() and EsyaModel.var_mi("esya_bombard_kizak") and EsyaModel.var_mi("esya_bombard_namlu")
+	if top_m:
+		for k in 12:
+			var kk := fposmod(k * 0.37, 1.0)
+			d.kalas(Vector3(3.6 + kk * 0.5, 0.08, 0.56), Vector3((kk - 0.5) * 0.2, 0.05, -2.9 + k * 0.62), SiegeField.WOOD.darkened(0.05 + 0.3 * kk), Vector3(0, (kk - 0.5) * 3.0, 0))
+		d.esya_c("esya_bombard_namlu", Vector3(0, 0.54, -0.3), Vector3(1.34, 1.34, 5.2), Basis(Vector3.UP, PI), {"duz": true})
+		d.esya_c("esya_bombard_kizak", Vector3(0, 0.06, 0.2), Vector3(6.0, 1.35, 2.1), Basis(Vector3.UP, -PI * 0.5), {"duz": true})
+		d._sessiz = true
 	d.box(Vector3(8.0, 0.05, 10.0), Vector3(0, 0.0, 0.5), Color("54462f"))
 	d.box(Vector3(2.4, 0.5, 6.0), Vector3(0, 0.25, 0.2), Color("4e3620"))
 	for k in 3:
@@ -886,14 +921,18 @@ func _build_lines() -> void:
 	d.cyl(0.48, 0.08, Vector3(0, 1.2, -2.81), Color("15120f"), Vector3(90, 0, 0), 12)
 	d.ball(0.36, Vector3(0, 1.2, 2.2), Color("7a5020"))
 	d.box(Vector3(1.0, 0.4, 0.9), Vector3(0, 0.7, 1.6), Color("7a5634"))
+	d._sessiz = false
 	for gx: float in [-4.3, -3.0, -1.7, 1.7, 3.0, 4.3]:
 		SiegeField.gabion(d, Vector3(gx, 0, -3.9), 0.64, 1.6, fmod(absf(gx) * 0.07, 0.15))
 	for k in 10:
 		var lay := 0 if k < 6 else (1 if k < 9 else 2)
 		var idx := k if lay == 0 else (k - 6 if lay == 1 else 0)
-		d.ball(0.3, Vector3(3.0 + (idx % 3) * 0.6 + lay * 0.3, 0.3 + lay * 0.48, 1.4 + (idx / 3) * 0.6 + lay * 0.3), Color("8a8478"))
+		var gp := Vector3(3.0 + (idx % 3) * 0.6 + lay * 0.3, 0.3 + lay * 0.48, 1.4 + (idx / 3) * 0.6 + lay * 0.3)
+		if not d.esya_c("esya_gulle", gp - Vector3(0, 0.3, 0), Vector3.ONE * 0.6, Basis(Vector3.UP, k * 1.1)):
+			d.ball(0.3, gp, Color("8a8478"))
 	for k in 3:
-		d.cyl(0.33, 0.8, Vector3(-3.4 + k * 0.72, 0.4, 2.4), Color("2e2a26"), Vector3.ZERO, 8)
+		if not d.esya_c("esya_barut_fici", Vector3(-3.4 + k * 0.72, 0, 2.4), Vector3(0.68, 0.84, 0.68), Basis(Vector3.UP, k * 2.0)):
+			d.cyl(0.33, 0.8, Vector3(-3.4 + k * 0.72, 0.4, 2.4), Color("2e2a26"), Vector3.ZERO, 8)
 	d.build(self)
 	# Topçu: topun yanında durur, geçen Tolga'ya bakar (elinde kova); halat saran yardımcısı
 	var gunner := Soldier.new(Color("c98a3a"), "stand", "bork")
@@ -931,7 +970,20 @@ func _build_lines() -> void:
 		var z := 128.0 + i * 3.0
 		tx.append(Scenery._t(Vector3(x, _gy(x, z) - 0.1, z), Vector3(0, i * 0.9, 0), Vector3.ONE * (2.0 + fmod(i * 0.37, 0.8))))
 		tc.append([Color("d4c8aa"), Color("cbbd9c"), Color("bcad8c"), Color("ddd1b6")][i % 4])
-	Scenery.scatter(self, Scenery.tent_mesh(Color("7a3a2e")), tx, tc)
+	var cadir := false
+	if GModel.acik() and GModel.var_mi("asker_cadiri2"):      # (sekizgen koniydi) gerçek asker çadırı, iki bez tonu
+		var hd := GModel.gercek_hedef("asker_cadiri2", {"on": "+x", "kat": "kumas"})
+		for k in 2:
+			var xs: Array = []
+			for i in range(k, tx.size(), 2):
+				var u := 0.92 + 0.2 * fposmod(i * 0.37, 1.0)
+				xs.append(Transform3D(Basis(Vector3.UP, i * 0.9 + PI).scaled(Vector3.ONE * u), (tx[i] as Transform3D).origin + Vector3(0, 0.05, 0)))
+			if k == 1:
+				hd = hd.duplicate()
+				hd["ton"] = Color(0.9, 0.86, 0.78)
+			cadir = not GModel.coklu(self, "asker_cadiri2", hd, xs, false).is_empty() or cadir
+	if not cadir:
+		Scenery.scatter(self, Scenery.tent_mesh(Color("7a3a2e")), tx, tc)
 	_build_market()
 
 

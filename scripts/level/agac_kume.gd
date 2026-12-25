@@ -254,8 +254,11 @@ static func asma_cardagi(parent: Node3D, p: Vector3, boy: Vector2, h: float, ahs
 ## Bitki kitinin (bitki_kit.gd TUR) yayvan/oval/şemsiye türleri yaprak kümesiyle: gövde, taç zarfı ve renk TUR'dan gelir (yerleşim,
 ## çarpışma ve boy aynı kalır). lod 0 yakın bahçe ağacı, lod 1 mahalle ağacı (~300 üçgen; hücre ağında binlercesi birleşir).
 ## Şehrin meyve ağaçları köşeli, düz renkli toplardı.
-static func kit_ag(tur: String, d: Dictionary, lod: int) -> ArrayMesh:
-	var k := "kit|%s|%d" % [tur, lod]
+## yakin (yalnız lod 0): çok gövdeli ağaçta gövdeler dal ağzında birleşir, gövde tepesi kapanır, taçta küçük ve sık yaprak
+## (altından bakınca dallar kopuk iki kütüğün üstünde duruyor, taçta kara çekirdek görünüyordu)
+static func kit_ag(tur: String, d: Dictionary, lod: int, yakin := false) -> ArrayMesh:
+	yakin = yakin and lod == 0
+	var k := "kit|%s|%d%s" % [tur, lod, "|y" if yakin else ""]
 	if _ag.has(k):
 		return _ag[k]
 	var g := Ag.new()
@@ -276,7 +279,7 @@ static func kit_ag(tur: String, d: Dictionary, lod: int) -> ArrayMesh:
 	var c1: Color = d.get("ci1", y1)
 	var c2: Color = d.get("ci2", y2)
 	var N := 9 if lod == 0 else 5
-	var kart := 22 if lod == 0 else 12
+	var kart := 38 if yakin else (22 if lod == 0 else 12)
 	# öbek merkezleri: biri tepede, ötekiler zarfın çevresinde iki sıra
 	var ob: Array = [[tc + Vector3(0, tH * 0.42, 0), tR * 0.5]]
 	for i in N - 1:
@@ -289,15 +292,31 @@ static func kit_ag(tur: String, d: Dictionary, lod: int) -> ArrayMesh:
 	var tep := Vector3(0, gh, 0) + egik * (gh / maxf(float(d["tc"]), 0.1))
 	for j in kok:
 		var ay := Vector3.ZERO if kok == 1 else Vector3(cos(j * TAU / kok + ea), 0, sin(j * TAU / kok + ea)) * maxf(0.2, gr * 1.6)
+		if yakin:
+			var bel := ay * 0.75 + (tep * 0.55) + Vector3(sin(j * 2.1 + ea), 0, cos(j * 1.7 + ea)) * gr * 0.35
+			g.dal(ay * 0.9 + Vector3(0, -0.3, 0), bel, gr * (1.25 if kok == 1 else 0.95), gr * 0.78, kb, 9)
+			g.cekirdek(bel, Vector3.ONE * gr * 0.8, kb, 0.0, 8, 4)
+			g.dal(bel, tep + ay * 0.12, gr * 0.78, gr * 0.62, kb.darkened(0.05), 9)
+			if j == 0:
+				g.cekirdek(tep, Vector3(gr * 0.8, gr * 0.7, gr * 0.8), kb.darkened(0.08), 0.0, 8, 4)
+			continue
 		g.dal(ay * 0.6 + Vector3(0, -0.3, 0), tep + ay, gr * (1.25 if kok == 1 else 0.85), gr * 0.7, kb, 7 if lod == 0 else 5)
 	for i in ob.size():
 		var m: Vector3 = ob[i][0]
 		var r: float = ob[i][1]
 		if lod == 0 or i % 2 == 1:
-			g.dal(tep - Vector3(0, gh * 0.1, 0), m, gr * 0.45, gr * 0.16, kb, 4)
+			if yakin:      # dal önce yana, sonra yukarı kıvrılır; ucunda iki ince sürgün
+				var or1 := tep.lerp(m, 0.5) - Vector3(0, (m.y - tep.y) * 0.12, 0) + Vector3(sin(i * 3.1), 0, cos(i * 2.3)) * gr * 0.5
+				g.dal(tep - Vector3(0, gr * 0.3, 0), or1, gr * 0.42, gr * 0.27, kb, 6)
+				g.cekirdek(or1, Vector3.ONE * gr * 0.28, kb, 0.0, 6, 3)
+				g.dal(or1, m, gr * 0.27, gr * 0.1, kb, 5)
+				g.dal(or1, m + Vector3(cos(i * 1.9), -0.15, sin(i * 1.9)) * r * 0.75, gr * 0.17, gr * 0.05, kb, 4)
+			else:
+				g.dal(tep - Vector3(0, gh * 0.1, 0), m, gr * 0.45, gr * 0.16, kb, 4)
 		var cicek := cio > 0.0 and fposmod(i * 0.618 + 0.21, 1.0) < cio
 		var koyu := (c1.lerp(y1, 0.35) if cicek else y1).darkened(0.42)
-		g.cekirdek(m, Vector3(r * 0.74, r * 0.74 * yas, r * 0.74), koyu, 0.5, 6 if lod == 0 else 5, 4 if lod == 0 else 3)
+		var cr := r * (0.56 if yakin else 0.74)
+		g.cekirdek(m, Vector3(cr, cr * yas, cr), y1.darkened(0.3) if yakin else koyu, 0.5, 6 if lod == 0 else 5, 4 if lod == 0 else 3)
 		for q in kart:
 			var y := 1.0 - 2.0 * (q + 0.5) / kart
 			var a: float = q * 2.39996 + i * 1.3 + rn.randf_range(-0.25, 0.25)
@@ -307,7 +326,10 @@ static func kit_ag(tur: String, d: Dictionary, lod: int) -> ArrayMesh:
 			var ck := cicek and rn.randf() > float(d.get("yy", 0.0))
 			var al := (c1 if ck else y1).darkened(0.3)
 			var us := (c2 if ck else y2.lerp(y1, rn.randf() * 0.35)).darkened(0.06)
-			g.kart(m + dd * Vector3(r, r * yas, r) * 0.8, dd, yan, yatik.cross(yan), r * (rn.randf_range(0.5, 0.64) if lod == 0 else rn.randf_range(0.62, 0.78)), al, us, tc, 0.9)
+			if yakin:      # iç ve dış iki sıra: aralardan çekirdek değil arkadaki yaprak görünür
+				g.kart(m + dd * Vector3(r, r * yas, r) * (0.84 if q % 3 != 0 else 0.6), dd, yan, yatik.cross(yan), r * rn.randf_range(0.36, 0.5), al, us, tc, 0.9)
+			else:
+				g.kart(m + dd * Vector3(r, r * yas, r) * 0.8, dd, yan, yatik.cross(yan), r * (rn.randf_range(0.5, 0.64) if lod == 0 else rn.randf_range(0.62, 0.78)), al, us, tc, 0.9)
 	_ag[k] = g.bitir(mat())
 	return _ag[k]
 

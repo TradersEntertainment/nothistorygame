@@ -151,6 +151,9 @@ func gable(x: float, z: float, w: float, d: float, y0: float, rise: float, axis_
 	var mi := MeshInstance3D.new()
 	mi.mesh = pm
 	mi.material_override = Props.mat(col, 0.0, false, pattern if lod < 2 else "")
+	if lod == 0 and pattern == "tiles" and ll < 40.0:      # kiremit sıraları, saçak uçları, mahya (düz prizmaydı)
+		mi.mesh = Props.cati_ag(pm.size, col.lightened(0.06))
+		mi.material_override = Props.cati_mat()
 	mi.position = Vector3(x * k, y0 * k + rs * 0.5, z * k)
 	if not axis_z:
 		mi.rotation_degrees.y = 90.0
@@ -167,7 +170,7 @@ func gable(x: float, z: float, w: float, d: float, y0: float, rise: float, axis_
 		body.add_child(cs)
 		mi.add_child(body)
 	# mahya (sırt) çizgisi
-	if lod == 0:
+	if lod == 0 and mi.mesh == pm:
 		var rl := Props.box(mi, Vector3(0.22, 0.14, ll), Vector3(0, rs * 0.5 + 0.02, 0), TILE_OLD)
 		rl.material_override = Props.mat(TILE_OLD)
 	return mi

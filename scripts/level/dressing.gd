@@ -748,8 +748,13 @@ func trough(p: Vector3) -> void:
 
 func firewood(p: Vector3) -> void:
 	# G26b (G26 denetimi "turuncu mercan kütük"): dokunun turuncusu soldurulur, odun tonuna çekilir
-	_sessiz = gmodel("ordugah_odun_yigini", p + Vector3(0, 0, 0.3), 0.0, {"ayak": Vector2(1.15, 0.95), "boy": 0.75, "kat": "ahsap",
-		"doygunluk": 0.35, "ton": Color(0.78, 0.68, 0.58)})
+	if Mutfak.acik():      # kabuklu, kesik ağızlı gerçek kütük istifi (hazır model kil külçesi gibi okunuyordu)
+		var th := posmod(hash(Vector3i((p * 10.0).round())), 5)
+		_isler.append([_frame * Transform3D(Basis(), p + Vector3(0, 0, 0.3)), func(n: Node3D) -> void: Mutfak.odun_istifi(n, Vector3(1.15, 0.72, 0.95), th)])
+		_sessiz = true
+	else:
+		_sessiz = gmodel("ordugah_odun_yigini", p + Vector3(0, 0, 0.3), 0.0, {"ayak": Vector2(1.15, 0.95), "boy": 0.75, "kat": "ahsap",
+			"doygunluk": 0.35, "ton": Color(0.78, 0.68, 0.58)})
 	for row in 3:
 		for k in 5 - row:
 			cyl(0.1, 1.1, p + Vector3(-0.4 + k * 0.2 + row * 0.1, 0.1 + row * 0.18, 0.3), Color("7a5a3a").darkened(rng.randf() * 0.2), Vector3(90, rng.randf_range(-6, 6), 0), 6)
@@ -760,12 +765,21 @@ func firewood(p: Vector3) -> void:
 
 func pot_plant(p: Vector3, big := false) -> void:
 	var s := 1.6 if big else 1.0
+	# toprak çömlekte gerçek çiçek (yaban gülü, papatya, kekik); model yoksa eski top yığını
+	var onceki := _sessiz
+	var sec := posmod(hash(Vector3i((p * 10.0).round())), 12)
+	var yol: String = GModel.yol(["ortu_yabani_gul", "ortu_papatya_kumesi", "ortu_kekik_calisi"][sec % 3]).trim_prefix("res://assets/models/g/").trim_suffix(".glb")
+	if esya_c("esya_toprak_comlek", p, Vector3(0.4, 0.33, 0.4) * s) and esya_c(yol, p + Vector3(0, 0.26 * s, 0), Vector3(0.52, 0.46, 0.52) * s, Basis(Vector3.UP, sec * 0.52), {"doygunluk": 0.75}):
+		if sec % 3 < 2:      # çiçeklerin altı boş kalmasın: çömleğin ağzını dolduran yaprak
+			esya_c(GModel.yol("ortu_kekik_calisi").trim_prefix("res://assets/models/g/").trim_suffix(".glb"), p + Vector3(0, 0.24 * s, 0), Vector3(0.44, 0.3, 0.44) * s, Basis.IDENTITY, {"doygunluk": 0.75})
+		_sessiz = true
 	cyl(0.16 * s, 0.28 * s, p + Vector3(0, 0.14 * s, 0), _pick(CLAY), Vector3.ZERO, 8, 1.25)
 	ball(0.22 * s, p + Vector3(0, 0.38 * s, 0), Color("4a7a3a").darkened(rng.randf() * 0.2), Vector3(1, 0.9, 1))
 	if rng.randf() < 0.6:
 		var fc: Color = [Color("d83a4a"), Color("f0d040"), Color("f0f0f0"), Color("c86ad8")][rng.randi() % 4]
 		for k in 3:
 			ball(0.05 * s, p + Vector3(-0.1 + k * 0.1, 0.52 * s, 0.1 * s), fc)
+	_sessiz = onceki
 
 
 func pots(p: Vector3) -> void:

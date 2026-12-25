@@ -648,6 +648,12 @@ static func build_cit(host: Node3D, k: float = 0.5, lod: int = 0, boy := 10.0) -
 	var root := Node3D.new()
 	root.name = "cit"
 	host.add_child(root)
+	# yakında örme dal çit (kazık + örgü, damarlı ağaç); eskisi bembeyaz kutu çıtalardı
+	var mdl = load("res://scripts/world/ist/ayrinti_model.gd")
+	if lod == 0 and mdl.acik():
+		mdl.cit(root, boy, 1.15, 1 + posmod(hash(Vector2i(roundi(host.position.x * 10.0), roundi(host.position.z * 10.0))), 3))
+		_cit_govde(root, boy)
+		return
 	var m := IstBitki.new_mesh_data()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 77
@@ -666,6 +672,10 @@ static func build_cit(host: Node3D, k: float = 0.5, lod: int = 0, boy := 10.0) -
 	var mi := MeshInstance3D.new()
 	mi.mesh = IstBitki.finish(m)
 	root.add_child(mi)
+	_cit_govde(root, boy)
+
+
+static func _cit_govde(root: Node3D, boy: float) -> void:
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var bs := BoxShape3D.new()

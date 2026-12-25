@@ -447,8 +447,13 @@ static var _tex_avg := {}
 ## (her biri dış çizgiyle iki). Işıklı (ateş, pencere ışığı), saydam, yazı ve 5 cm'den küçük parçalar atılır; Person
 ## altındakiler (insanlar) atılır.
 static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node_name := "Baked", min_size := 0.05, max_tris := 0, flat := false,
-		duz: Material = null) -> MeshInstance3D:
+		duz: Material = null, srgb := false) -> MeshInstance3D:
 	# duz: desensiz parçaların malzemesi (yoksa duvar malzemesi: taş sırası dokulu; ahşap ve beze giydirmeyin)
+	# srgb: köşe rengi sRGB okunur (albedo_color ile aynı renk). Kapalıyken yakın parçalar kaynağından çok açık çıkıyordu
+	# (bembeyaz çit, sarı saman). `bake_uv` metalı malzeme (damarlı ağaç) kendi doku koordinatıyla pişer.
+	var duz_m: Material = duz if duz else Dressing.duvar_mat()
+	if srgb:
+		duz_m = srgb_mat(duz_m)
 	var groups := {}           # anahtar -> [v, n, c, malzeme]
 	var gm_kok := {}           # G26: G-model kökleri (pişirilmez, kopyalanır)
 	var kumas_kop := []        # bayrak düğümleri: [düğüm, dönüşüm]
@@ -516,7 +521,7 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 				# Kumaş (kumas.gd: tente, çadır bezi, bayrak) eskiden burada düşüyordu: tentelerin ve çadırların yalnız direği
 				# kalıyordu. Yakında kendi malzemesiyle (bayrak dalgalansın diye düğüm kopyası), uzakta köşe renginde pişer.
 				if (m as ShaderMaterial).shader == KUMAS.SHADER:
-					_kumas_pisir(n, si, t, nb, m as ShaderMaterial, groups, kumas_kop, flat, duz)
+					_kumas_pisir(n, si, t, nb, m as ShaderMaterial, groups, kumas_kop, flat, duz_m)
 				continue                  # alev, su, gölgelendiricili süs: uzak kabuğa girmez
 			if m is BaseMaterial3D:
 				var bm := m as BaseMaterial3D
@@ -525,20 +530,26 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 				if bm.emission_enabled and bm.emission_energy_multiplier > 0.5:
 					continue
 				col = bm.albedo_color
-				if bm.albedo_texture and bm.uv1_triplanar and bm.uv1_world_triplanar and not flat:
+				if not flat and bm.albedo_texture and bm.has_meta("bake_uv"):
+					key = "uv|%d" % bm.get_instance_id()
+					gmat = bm
+				elif bm.albedo_texture and bm.uv1_triplanar and bm.uv1_world_triplanar and not flat:
 					key = "%s|%s" % [bm.albedo_texture.get_rid(), bm.uv1_scale]
 					if not groups.has(key):
 						var gm := bm.duplicate() as StandardMaterial3D
 						gm.albedo_color = Color.WHITE
 						gm.vertex_color_use_as_albedo = true
+						if srgb:
+							gm.vertex_color_is_srgb = true
 						gmat = gm
 				elif bm.albedo_texture:
 					col = col * _avg(bm.albedo_texture)
 			if not groups.has(key):
 				var nst := SurfaceTool.new()
 				nst.begin(Mesh.PRIMITIVE_TRIANGLES)
-				groups[key] = [nst, gmat if gmat else (duz if duz else Dressing.duvar_mat())]
+				groups[key] = [nst, gmat if gmat else duz_m]
 			var st: SurfaceTool = groups[key][0]
+			var uvli := key.begins_with("uv|")
 			var arr := n.mesh.surface_get_arrays(si)
 			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
 			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
@@ -553,12 +564,17 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 			var kc := PackedColorArray()
 			if m is BaseMaterial3D and (m as BaseMaterial3D).vertex_color_use_as_albedo and arr[Mesh.ARRAY_COLOR] is PackedColorArray:
 				kc = arr[Mesh.ARRAY_COLOR]
+			var suv := PackedVector2Array()
+			if uvli and arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array:
+				suv = arr[Mesh.ARRAY_TEX_UV]
 			for k in count:
 				if (k & 4095) == 0:
 					LoadingScreen.nabiz("w1453_bake")
 				var i: int = idx[k] if idx.size() > 0 else k
 				st.set_color(c3 if kc.size() <= i else Color(c3.r * kc[i].r, c3.g * kc[i].g, c3.b * kc[i].b, 1.0))
 				st.set_normal((nb * (sn[i] if sn.size() > i else Vector3.UP)).normalized())
+				if uvli:
+					st.set_uv(suv[i] if suv.size() > i else Vector2.ZERO)
 				st.add_vertex(t * sv[i])
 	var mi := MeshInstance3D.new()
 	mi.name = node_name
@@ -600,6 +616,21 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 
 
 const KUMAS := preload("res://scripts/world/ist/kumas.gd")
+
+static var _srgb_mat := {}
+
+## Köşe rengini sRGB okuyan kopya (önbellekli: hücreler aynı malzemeyi paylaşır)
+static func srgb_mat(m: Material) -> Material:
+	var bm := m as BaseMaterial3D
+	if bm == null or bm.vertex_color_is_srgb or not bm.vertex_color_use_as_albedo:
+		return m
+	var k := bm.get_instance_id()
+	if not _srgb_mat.has(k):
+		var d := bm.duplicate() as BaseMaterial3D
+		d.vertex_color_is_srgb = true
+		_srgb_mat[k] = d
+	return _srgb_mat[k]
+
 
 ## bake(): kumaş yüzeyi. Sarkık/sabit bez (kip 0, 2) yakında kendi malzemesiyle tek yüzeyde toplanır; bayrak (kip 1, ≥ 9,5
 ## direk ekseni ağın kökeninde) düğüm olarak kopyalanır; uzakta (flat) çift yüzlü, köşe renkli duvar ağına katılır.

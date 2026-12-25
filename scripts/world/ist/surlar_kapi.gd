@@ -281,6 +281,31 @@ static func build(root: Node3D, lay: Dictionary, lod: int, o: Dictionary) -> voi
 		# lento üstü yazıt şeridi: kesme taş sırası (eski: açık renk e2d6bb tek levha, 5 cm)
 		if IstSurlar._ic(0.0):
 			lento_ag(ag, -r - 1.0, r + 1.0, gh + r + 0.7, gh + r + 1.0, zi1, 1.0)
+		if not closed and IstSurlar._ic(0.0):
+			# eşik: aşınmış mermer bloklar (temel levhasının çizgi çizgi uzayan kenarı görünüyordu)
+			for zk: float in [zi0, zo1]:
+				var ex := -r
+				var ei := 0
+				while ex < r - 0.05:
+					var eb := minf([0.86, 1.12, 0.74, 0.98][(ei + int(zk > zi0)) % 4], r - ex)
+					var ec: Color = Color("b9ae98").darkened(0.05 * ((ei * 3) % 4))
+					ag.kutu(Vector3(ex + eb * 0.5, -0.5, zk - 0.24), Vector3.RIGHT, Vector3.BACK, eb - 0.012, 0.485 + 0.008 * (ei % 2) - 0.012 * sin(PI * (ex + eb * 0.5 + r) / gw), 0.46 + 0.02 * (ei % 3), ec)
+					ex += eb
+					ei += 1
+			# geçidin tavanı: duvarın alt yüzü düz sarı levhaydı; koyu kalas örtü ve ağır kirişler
+			var tv = KEMER_AG.new()
+			for q: Array in [[zi0, zi1], [zo0, zo1]]:
+				var zt: float = q[0] + 0.02
+				var ti := 0
+				while zt < q[1] - 0.05:
+					var tb := minf(0.26 + 0.03 * (ti % 3), q[1] - 0.02 - zt)
+					tv.kutu(Vector3(0, gh - 0.07 - 0.006 * (ti % 2), zt), Vector3.RIGHT, Vector3.BACK, gw - 0.01, 0.06, tb - 0.012, Color(0.36, 0.29, 0.22).darkened(0.08 * ((ti * 5) % 4)), true)
+					zt += tb
+					ti += 1
+				for ki in 3:
+					var zb: float = lerpf(q[0] + 0.25, q[1] - 0.5, ki / 2.0)
+					tv.kutu(Vector3(0, gh - 0.19, zb), Vector3.RIGHT, Vector3.BACK, gw - 0.01, 0.125, 0.24, Color(0.3, 0.235, 0.175).darkened(0.06 * ki), true)
+			tv.mesh_ekle(root, kanat_mat(), "Ahsap_KapiTavan", false)
 		var kmi: MeshInstance3D = ag.mesh_ekle(root, kemer_mat(), "Tas_KapiKemer")
 		if kmi != null:
 			kmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

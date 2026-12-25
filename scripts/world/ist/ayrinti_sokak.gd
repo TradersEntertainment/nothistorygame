@@ -7,6 +7,7 @@ extends RefCounted
 ## 48 m'lik hücrenin bütün öğeleri TEK ağa birleşir (hücre başına bir çizim; çarpışmasız, gölgesiz, görünürlük 125 m), kare
 ## başına bütçeyle akar, 210 m ötesi silinir. (Tür başına MultiMesh denendi: hücre × tür çizimi yerde bütçeyi aşıyordu.)
 
+const MODEL := preload("res://scripts/world/ist/ayrinti_model.gd")
 const HUCRE := 48.0
 const ORTA := 66.0        # hücre merkezine bu uzaklıktan öte öğeler sınır kutusu (ortalama renk; 10 üçgen)
 const UZAK := 125.0       # hücre merkezine uzaklık (hücre yarı köşegeni 34 m: 90 m içindeki öğe hep görünür)
@@ -362,18 +363,68 @@ func akis(cp: Vector3, butce_us: int) -> void:
 			_hucre_kur(k)
 
 
+## Görünürlük uzaklığı düğümün konumundan ölçülür: tek parça model kendi yerinde kalırsa öbürlerinden ayrı uzaklıkta
+## kaybolur, uzak ağ onu iki kez çizer. Konum hücre ortasına alınır.
+static func _ortala(gi: GeometryInstance3D) -> void:
+	if not (gi is MeshInstance3D) or gi.transform == Transform3D.IDENTITY:
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = (gi as MeshInstance3D).mesh
+	mm.instance_count = 1
+	mm.set_instance_transform(0, gi.transform)
+	var yeni := MultiMeshInstance3D.new()
+	yeni.multimesh = mm
+	yeni.material_override = gi.material_override
+	yeni.cast_shadow = gi.cast_shadow
+	yeni.visibility_range_end = gi.visibility_range_end
+	yeni.visibility_range_end_margin = gi.visibility_range_end_margin
+	for a: String in ["no_walk", "soft", "birlik_yok"]:
+		yeni.set_meta(a, true)
+	gi.get_parent().add_child(yeni)
+	gi.free()
+
+
 func _hucre_kur(k: Vector2i) -> void:
 	var cen := Vector3((k.x + 0.5) * HUCRE, 0.0, (k.y + 0.5) * HUCRE)
 	var host := Node3D.new()
 	host.name = "SokakEsya_%d_%d" % [k.x, k.y]
 	host.position = cen
 	doku.add_child(host)
+	# yakın: gerçek modeller (Ayrinti'nin model hâli), hücre başına az çizimle; modeli olmayan öğe köşe renkli ağdan
+	var modelli := {}
+	if MODEL.acik():
+		var tmp := Node3D.new()
+		for i in (_hucre[k] as Array).size():
+			var e: Array = _hucre[k][i]
+			var id := String(e[0])
+			var m := MODEL.ornek(id, i % int(MODEL.CESIT.get(id, 1)))
+			if m == null:
+				continue
+			modelli[i] = true
+			var xf: Transform3D = e[1]
+			xf.origin -= cen
+			m.transform = xf
+			tmp.add_child(m)
+		var yakin := Node3D.new()
+		MODEL.topla(tmp, yakin, true)
+		tmp.free()
+		for g in yakin.get_children():
+			var gi := g as GeometryInstance3D
+			gi.visibility_range_end = ORTA
+			gi.visibility_range_end_margin = 4.0
+			gi.set_meta("soft", true)
+			_ortala(gi)
+		host.add_child(yakin)
 	for uzak in 2:
 		var vv := PackedVector3Array()
 		var nn := PackedVector3Array()
 		var cc := PackedColorArray()
-		var o := 3 if uzak == 1 else 0
-		for e: Array in _hucre[k]:
+		var o := 0      # uzakta da öğenin kendi gövdesi (sınır kutusu değil; hücre başına tek çizim)
+		for i in (_hucre[k] as Array).size():
+			if uzak == 0 and modelli.has(i):
+				continue
+			var e: Array = _hucre[k][i]
 			var t: Array = _ag(String(e[0]))
 			var xf: Transform3D = e[1]
 			xf.origin -= cen

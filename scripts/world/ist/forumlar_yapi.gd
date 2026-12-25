@@ -120,6 +120,9 @@ static func roof(h: Node3D, w: float, d: float, y_base: float, rise: float, pos_
 	mi.mesh = pm
 	mi.position = Vector3(pos_xz.x, y_base + r * 0.5, pos_xz.y)
 	mi.material_override = Props.mat(col.lerp(Color.WHITE, 0.4), 0.0, false, "tiles")
+	if maxf(w, d) < 40.0:      # kiremit sıraları, saçak uçları, mahya (düz prizmaydı)
+		mi.mesh = Props.cati_ag(pm.size, col.lightened(0.06))
+		mi.material_override = Props.cati_mat()
 	h.add_child(mi)
 	if solid:
 		var body := StaticBody3D.new()

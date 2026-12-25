@@ -240,6 +240,11 @@ const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 
 
 static func tree_mesh(tur: String, lod: int) -> ArrayMesh:
+	var kt: String = BitkiKit.tur_ad(tur)
+	if lod == 0 and not kt in ["servi", "cali", "kutuk"] and String(BitkiKit.TUR[kt]["bicim"]) in ["yayvan", "oval", "semsiye"]:
+		var kume := load("res://scripts/level/agac_kume.gd")
+		if kume.acik():      # yanına gidilen bahçe ağacı: gövdesi birleşik, yaprağı sık
+			return kume.kit_ag(kt, BitkiKit.TUR[kt], 0, true)
 	return BitkiKit.agac(tur, lod)
 
 

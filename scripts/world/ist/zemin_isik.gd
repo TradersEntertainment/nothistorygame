@@ -1,0 +1,39 @@
+extends Node
+## Alçak güneşte arazi: yatay toprak düz Lambert'le kömür gibi kalıyor, toon boyalı taş ve kişilerden kopuyordu. Bu düğüm
+## sahnedeyken arazinin ortak malzemeleri aynı toon dağılımını ve gökten küçük bir pay alır; sahneden çıkınca eski hâle döner.
+## class_name YOK: preload ile kullanılır.
+
+var _geri: Array = []        # [malzeme, eski gölgelendirici]
+var k := Color(0.08, 0.075, 0.07)
+
+
+func _init(pay := Color(0.08, 0.075, 0.07)) -> void:
+	name = "ZeminIsik"
+	k = pay
+
+
+func _enter_tree() -> void:
+	uygula([load("res://scripts/level/zemin.gd").v2_malzeme(), load("res://scripts/world/ist/sur_oturtma_ag.gd").etek_malzeme()])
+
+
+func uygula(ms: Array) -> void:
+	var golg := {}
+	for m: Variant in ms:
+		var sm := m as ShaderMaterial
+		if sm == null or sm.shader == null or not sm.shader.code.contains("vec3 gok "):
+			continue
+		_geri.append([sm, sm.shader])
+		if sm.shader.code.contains("diffuse_lambert"):
+			if not golg.has(sm.shader):
+				var ys := Shader.new()
+				ys.code = sm.shader.code.replace("diffuse_lambert", "diffuse_toon")
+				golg[sm.shader] = ys
+			sm.shader = golg[sm.shader]
+		sm.set_shader_parameter("gok", Vector3(k.r, k.g, k.b))
+
+
+func _exit_tree() -> void:
+	for g: Array in _geri:
+		(g[0] as ShaderMaterial).shader = g[1]
+		(g[0] as ShaderMaterial).set_shader_parameter("gok", Vector3.ZERO)
+	_geri.clear()

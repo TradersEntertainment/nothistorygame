@@ -12,6 +12,7 @@ const PARTS := [
 	preload("res://scripts/world/ist/ayrinti_d.gd"),
 ]
 const SETS := preload("res://scripts/world/ist/ayrinti_set.gd")
+const MODEL := preload("res://scripts/world/ist/ayrinti_model.gd")
 
 const GROUP_COLOR := {
 	"carsi": Color("b0432f"), "kap": Color("b9683a"), "liman": Color("8a5a35"), "ev": Color("e6dabd"),
@@ -125,6 +126,8 @@ static func build(id: String, host: Node3D, k: float = 0.5, lod: int = 0) -> Nod
 			Props.box(root, Vector3(r[2], r[3], r[4]), Vector3(0, r[3] * 0.5, 0), col)
 	else:
 		pr[0].call("build_" + id, root)
+		if lod == 0:
+			MODEL.giydir(id, root)      # kutu/silindir gövde yerine dokulu model; çarpışma aynı
 		if r[5] == "kutu" and lod == 0:
 			L.col_box(root, Vector3(r[2], r[3], r[4]), Vector3(0, r[3] * 0.5, 0))
 	L.lod = 0

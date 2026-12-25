@@ -131,9 +131,11 @@ static func kur(host: Node3D, sec := {}) -> Dictionary:
 	tut.name = "SurHub"
 	tut.transform = sec.get("cerceve", M())
 	host.add_child(tut)
+	IstSurlar.sehir_alt = -0.36 if bool(sec.get("sehir_alt", false)) else -0.12
 	var k: Dictionary = SurOyun.kur(KESIM, {"ebeveyn": tut, "dunya": false, "parca": false, "kanca": false, "kapi_parca": true,
 		"kapi_acik": bool(sec.get("kapi_acik", false)), "kapi_kopru": String(sec.get("kapi_kopru", "saglam")),
 		"yan": bool(sec.get("yan", false)), "uzak": bool(sec.get("uzak", false))})
+	IstSurlar.sehir_alt = -0.12
 	if not bool(sec.get("zemin", false)):
 		for ad in ["Toprak_ZeminSehir", "Toprak_ZeminOva"]:
 			var z := (k["kok"] as Node).find_child(ad, false, false)
