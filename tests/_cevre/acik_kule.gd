@@ -76,6 +76,25 @@ func _bekle(n := 4) -> void:
 		await get_tree().physics_frame
 
 
+## Takıldığı yerde önündeki çarpışma şekilleri
+func _engel(h: Vector3) -> void:
+	var y := h - player.global_position
+	y.y = 0.0
+	var q := PhysicsShapeQueryParameters3D.new()
+	var kure := SphereShape3D.new()
+	kure.radius = 0.25
+	q.shape = kure
+	q.collision_mask = 1
+	q.exclude = [player.get_rid()]
+	for yk: float in [0.35, 0.8, 1.2, 1.6]:
+		q.transform = Transform3D(Basis.IDENTITY, player.global_position + y.normalized() * 0.35 + Vector3(0, yk, 0))
+		for c: Dictionary in get_world_3d().direct_space_state.intersect_shape(q, 4):
+			var b := c["collider"] as CollisionObject3D
+			var o := b.shape_find_owner(c["shape"])
+			var sk := b.shape_owner_get_shape(o, 0)
+			_yaz("KULE engel yuk=%.1f %s sekil=%s %s yer=%s" % [yk, b.name, sk.get_class(), sk.get("size") if sk is BoxShape3D else "", b.global_transform * b.shape_owner_get_transform(o).origin])
+
+
 func _yuzey(a: Vector3, b: Vector3) -> Vector3:
 	var n := int(ceil(Vector2(b.x - a.x, b.z - a.z).length()))
 	var y := a.y
@@ -109,6 +128,7 @@ func _yuru(w: Array, sn := 9.0) -> int:
 		var pay := sn + Vector2(h.x - player.global_position.x, h.z - player.global_position.z).length()
 		var en := INF
 		var durgun := 0.0
+		var zipladi := false
 		while true:
 			var d := Vector2(h.x - player.global_position.x, h.z - player.global_position.z)
 			if d.length() < 0.42:
@@ -123,6 +143,14 @@ func _yuru(w: Array, sn := 9.0) -> int:
 				durgun = 0.0
 			else:
 				durgun += dt
+				if durgun > 0.9 and not zipladi:          # oyuncunun yapacağı gibi: alçak eşikte zıplar
+					zipladi = true
+					_yaz("KULE not: esikte ziplandi %s" % player.global_position)
+					_engel(h)
+					Input.action_press("jump")
+					await get_tree().process_frame
+					await get_tree().process_frame
+					Input.action_release("jump")
 			if durgun > 2.5 or t > pay:
 				Input.action_release("move_forward")
 				_yaz("KULE takildi nokta=%d hedef=%s oyuncu=%s" % [i, h, player.global_position])
