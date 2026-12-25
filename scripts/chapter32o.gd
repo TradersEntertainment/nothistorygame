@@ -1527,6 +1527,11 @@ func _arife_kur() -> void:
 		p.face_toward(p.position + (Vector3(0, 0, -5) if a[4] else Vector3(f.x - p.position.x, 0, f.z - p.position.z)))
 		p.set_activity(a[3])
 		_arife.append(p)
+		if a[3] == "whittle":      # yontan er kütüğe oturur (havada oturuyordu)
+			var ark := Vector3(p.position.x - f.x, 0, p.position.z - f.z).normalized()
+			var yan := ark.cross(Vector3.UP)
+			var ot := p.position + ark * 0.04 + Vector3(0, 0.17, 0)
+			Mutfak.direkler(self, [[ot - yan * 0.62, ot + yan * 0.5, 0.2]], Color("5e4a34"), 700 + int(a[0]))
 	for k: Array in [[2, 2.7, 1.9], [4, -2.6, 2.1]]:
 		Mutfak.catma(self, _fire_spots[k[0]].global_position + Vector3(k[1], 0, k[2]), 3 + int(k[0]))
 
