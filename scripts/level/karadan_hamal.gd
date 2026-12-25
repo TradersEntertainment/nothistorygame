@@ -118,15 +118,28 @@ func _goruluyor(p: Vector3) -> bool:
 	return c != null and c.is_position_in_frustum(to_global(p))
 
 
+var _birikim: Array[float] = [0.0, 0.0]
+
 func _process(delta: float) -> void:
 	var c := get_viewport().get_camera_3d()
 	if c == null:
 		return
-	if c.global_position.distance_to(Vector3(-50, Y, -8)) < 95.0:
-		_sirik_yuru(delta)
-		_kum(delta)
-	if c.global_position.distance_to(_kizak.global_position) < 95.0:
-		_kizak_cek(delta)
+	# Uzakta donmaz, seyrek güncellenir (95 m'de birden duruyorlardı): 95 m'ye dek her kare, 240 m'ye dek saniyede on iki
+	for i in 2:
+		var d := c.global_position.distance_to(to_global(Vector3(-50, Y, -8)) if i == 0 else _kizak.global_position)
+		_birikim[i] += delta
+		if d > 240.0:
+			_birikim[i] = 0.0
+			continue
+		if d > 95.0 and _birikim[i] < 0.08:
+			continue
+		var dt := _birikim[i]
+		_birikim[i] = 0.0
+		if i == 0:
+			_sirik_yuru(dt)
+			_kum(dt)
+		else:
+			_kizak_cek(dt)
 
 
 func _sirik_yuru(delta: float) -> void:

@@ -106,9 +106,18 @@ func _env() -> void:
 ## Kasım öğleden sonrası: soğuk, alçak güneş
 ## Ağustosta biten işin iskelesi, çıkrığı, kağnısı, harcı: kasımda kalkar
 var santiye: Array[Node] = []
+var _bitmis: Array[Node3D] = []      # bitmiş sıralar ve mazgallar: gizli kurulur, kasımda açılır (hisar ağustos sonunda bitti)
+
+
+## once'den beri eklenen çocuklar şantiyenindir
+func _santiyeye(once: int) -> void:
+	for i in range(once, get_child_count()):
+		santiye.append(get_child(i))
 
 
 func _santiye_kaldir() -> void:
+	for n in _bitmis:
+		n.visible = true
 	rival_stones.clear()
 	for n in santiye:
 		if not is_instance_valid(n):
@@ -123,9 +132,9 @@ func _santiye_kaldir() -> void:
 			(c as CollisionObject3D).collision_layer = 0
 	# Hisar erleri: ateş başında iki, kulenin dibinde iki, topların ardında bir
 	var er: Array = []
-	for t: Array in [[OCAK + Vector3(-1.42, 0, -0.3), 90.0, "sit_ground", "b3262d", "bork"], [OCAK + Vector3(-0.66, 0, -1.3), 18.0, "sit_ground", "6a4a3a", "azap"],
-			[Vector3(-3.4, QUAY_Y, -14.0), 70.0, "sohbet_el", "2f5fa8", "bork"], [Vector3(-2.2, QUAY_Y, -13.6), 250.0, "dinle", "b3262d", "bork"], [Vector3(24.6, QUAY_Y, -9.4), 20.0, "goge_bak", "6a4a3a", "azap"]]:
-		er.append([Transform3D(Basis(Vector3.UP, deg_to_rad(t[1])), t[0]), {"side": "C", "coat": Color(t[3]), "hat": t[4], "pose": t[2]}])
+	for t: Array in [[OCAK + Vector3(-1.42, 0, -0.3), 90.0, "sit_ground", "b3262d", "bork"], [OCAK + Vector3(-0.66, 0, -1.3), 18.0, "sit_ground", "6a4a3a", "turban"],
+			[Vector3(-3.4, QUAY_Y, -14.0), 70.0, "sohbet_el", "2f5fa8", "bork"], [Vector3(-2.2, QUAY_Y, -13.6), 250.0, "dinle", "b3262d", "bork"], [Vector3(24.6, QUAY_Y, -9.4), 20.0, "goge_bak", "6a4a3a", "turban"]]:
+		er.append([Transform3D(Basis(Vector3.UP, deg_to_rad(t[1])), t[0]), {"side": "O", "coat": Color(t[3]), "hat": t[4], "arm": "", "pose": t[2]}])
 	Crowd.idle_vary(Crowd.place(self, er, false, false), {"max_mm": 2, "turn": 0.25})
 
 
@@ -190,6 +199,7 @@ func _ground() -> void:
 			h.rotation = Vector3(0.05 * (t - 1), 0, 0.06)
 			add_child(h)
 	Mutfak.direkler(self, baba, Color("54422f"), 33)
+	var once_b := get_child_count()
 	var bloklar: Array = []
 	for k in 5:
 		var p := Vector3(-14.0 + k * 3.2, QUAY_Y, -12.0 + (k % 2) * 1.6)
@@ -241,7 +251,9 @@ func _ground() -> void:
 	harc.material_override = Moloz.toprak_mat(Color("b8b0a0"))
 	harc.position = Vector3(-6.0, QUAY_Y + 0.41, -8.0)
 	add_child(harc)
+	_santiyeye(once_b)
 	_rihtim_dolgu()
+	_rihtim_ucu()
 
 
 ## Rıhtımın kenarı ve işi (kör tur: bomboş taş düzlük, düz desenli yüz, çimle taş cetvelle ayrılmış): kapak taşları, suya inen
@@ -327,6 +339,7 @@ func _rihtim_dolgu() -> void:
 				var sz := (q.z + 15.0) / -8.1667
 				q.y = lerpf(ground_y(q.x, minf(-15.0 - floorf(sz) * 8.1667, -16.2)), ground_y(q.x, -15.0 - ceilf(sz) * 8.1667), sz - floorf(sz))
 				dip.append([q - Vector3(0, 0.03, 0), rn.randf_range(0.13, 0.24), false])
+	var once_k := get_child_count()
 	Moloz.serp(self, dip, rn, "DikmeDibi")
 	# Kireç öbeği: harç karanın yanında; küreği saplı, yanında dolu çuval ve kireç fıçıları, su fıçısı
 	var kp := Vector3(1.3, QUAY_Y, -8.6)
@@ -361,6 +374,7 @@ func _rihtim_dolgu() -> void:
 	Mutfak.kati(self, Vector3(3.6, 1.0, 0.7), sh + Vector3(0, 0.5, 0))
 	Mutfak.esya(self, "esya/esya_balta", sh + Vector3(-0.7, 0.92, 0.0), Vector3(0.24, 0.1, 0.72), 75.0)
 	Nature.ground_detail(self, Rect2(sh.x - 2.6, sh.z - 1.5, 5.2, 3.0), "chips", 2.4, 3359, qy)
+	_santiyeye(once_k)
 	# Kayıktan inmiş yük: fıçılar, çuvallar, sandık, halat
 	var yk := Vector3(3.7, QUAY_Y, -3.0)
 	Mutfak.fici(self, yk, 0.0)
@@ -384,8 +398,60 @@ func _rihtim_dolgu() -> void:
 		var a := rn.randf() * TAU
 		var r := sqrt(rn.randf()) * 1.7
 		yer.append([Vector3(20.8 + cos(a) * r * 1.3, QUAY_Y - 0.03 + maxf(0.0, 1.0 - r / 1.5) * 0.42 * rn.randf(), -12.4 + sin(a) * r), rn.randf_range(0.16, 0.42), rn.randf() < 0.4])
+	once_k = get_child_count()
 	Moloz.serp(self, yer, rn, "TasKirigi")
 	Mutfak.kati(self, Vector3(3.0, 0.7, 2.2), Vector3(20.8, QUAY_Y + 0.35, -12.4))
+	_santiyeye(once_k)
+
+
+## Rıhtımın iki ucu (x ±126 ile ±254 arası çıplak kutuydu): iri kapak taşları, yosunlu yüz, toprak dili, ot. Az parçalı.
+func _rihtim_ucu() -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3440
+	var kapak: Array = []
+	var yuz: Array = []
+	for yan: float in [-1.0, 1.0]:
+		var x := 126.0
+		while x < 254.0:
+			var u := rn.randf_range(1.9, 3.2)
+			kapak.append([Vector3(yan * (x + u * 0.5), QUAY_Y - 0.36, -0.84 + rn.randf_range(-0.03, 0.03)), Vector3(u - 0.02, 0.385 + rn.randf() * 0.02, 0.8), rn.randf_range(-0.6, 0.6), C_STONE.darkened(0.2 + rn.randf() * 0.16)])
+			x += u
+		for s in 3:
+			x = 126.0 + s * 0.5
+			while x < 254.0:
+				var u := rn.randf_range(1.5, 2.8)
+				yuz.append([Vector3(yan * (x + u * 0.5), 0.215 - s * 0.42, -0.63 + rn.randf_range(-0.04, 0.04)), Vector3(u - 0.025, 0.41, 0.32), rn.randf_range(-0.8, 0.8),
+						C_STONE.darkened(0.26 + rn.randf() * 0.16).lerp(Color("3f4630"), [0.16, 0.62, 0.86][s])])
+				x += u
+	var once := get_child_count()
+	Kit.yontma(self, kapak, false, "RihtimKapakUc")
+	Kit.yontma(self, yuz, false, "RihtimYuzUc")
+	for i in range(once, get_child_count()):
+		(get_child(i) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var nz := FastNoiseLite.new()
+	nz.seed = 3352
+	nz.frequency = 0.16
+	nz.fractal_octaves = 3
+	var h := func(px: float, pz: float) -> float:
+		var sinir := -14.9 + nz.get_noise_2d(px, 0.0) * 2.6
+		var k := smoothstep(sinir + 0.8, sinir - 0.7, pz)
+		return ground_y(px, minf(pz, -16.2)) - 0.09 + (0.14 + nz.get_noise_2d(px * 6.0, pz * 6.0) * 0.05) * k * smoothstep(-18.9, -17.8, pz)
+	var c := func(px: float, pz: float, _y: float, _s: float) -> Color:
+		var t := Color("7d6a4c").lerp(Color("63523a"), clampf(0.5 + nz.get_noise_2d(px * 4.0, pz * 4.0), 0.0, 1.0))
+		return t.lerp(Color("6a7a44"), smoothstep(-16.0, -18.2, pz + nz.get_noise_2d(px * 3.0 + 50.0, pz * 3.0) * 2.0) * 0.8)
+	var kenar := func(px: float, pz: float) -> float: return maxf(QUAY_Y, float(h.call(px, pz)))
+	for yan: float in [-1.0, 1.0]:
+		var dil := LowPoly.terrain(minf(yan * 126.0, yan * 256.0), maxf(yan * 126.0, yan * 256.0), -19.0, -12.4, 104, 10, h, c, 1.0)
+		var ortu := dil.get_node_or_null("ZeminOrtu")
+		if ortu != null:
+			dil.remove_child(ortu)
+			ortu.free()
+		dil.remove_from_group("lp_terrain")
+		dil.set_meta("no_walk", true)
+		dil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(dil)
+		Nature.ground_detail(self, Rect2(110.0 if yan > 0.0 else -254.0, -18.4, 144.0, 4.2), "grass", 0.55, 3441 + int(yan), kenar, func(px: float, pz: float) -> bool: return pz < -15.0 + nz.get_noise_2d(px, 0.0) * 2.6)
+		Nature.ground_detail(self, Rect2(110.0 if yan > 0.0 else -254.0, -18.4, 144.0, 16.0), "pebble", 0.16, 3444 + int(yan), kenar)
 
 
 func _water() -> void:
@@ -542,9 +608,13 @@ func _uzak_rihtim(izler: Array) -> void:
 	var tas: Array = []
 	var tom: Array = []
 	var kisi: Array = []
+	var yt := Node3D.new()      # hisarın taşları: kasımda kalkar
+	yt.name = "SantiyeTasi"
+	add_child(yt)
+	santiye.append(yt)
 	var koy := func(l: Array, p: Vector3, boy: Vector3, yaw: float) -> void:
 		l.append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(boy), p + Vector3(0, boy.y * 0.5, 0)))
-	var xs := [-29.0, -39.5, -50.0, -62.0, -75.0, -90.0, -107.0, 40.5, 50.0, 61.5, 74.0, 90.0, 108.0]
+	var xs := [-29.0, -39.5, -50.0, -62.0, -75.0, -90.0, -107.0, 40.5, 50.0, 61.5, 74.0, 90.0, 108.0, -131.0, -158.0, -192.0, -226.0, 133.0, 161.0, 194.0, 229.0]
 	for k in xs.size():
 		for sira in 2:
 			var o := Vector3(float(xs[k]) + rn.randf_range(-1.5, 1.5) + sira * 4.6, QUAY_Y, -3.4 - rn.randf() * 1.4 if sira == 0 else -10.6 - rn.randf() * 1.6)
@@ -560,7 +630,7 @@ func _uzak_rihtim(izler: Array) -> void:
 						var kat := 0 if i < 4 else (1 if i < 6 else 2)
 						tas.append([o + Vector3((i % 2 - 0.5) * 1.12 if kat < 2 else 0.1, kat * 0.5, ([-0.4, -0.4, 0.42, 0.42, 0.0, 0.05, 0.02][i])), Vector3(rn.randf_range(0.9, 1.08), 0.5, rn.randf_range(0.66, 0.78)),
 								rn.randf_range(-9.0, 9.0), C_STONE.darkened(0.08 + rn.randf() * 0.2)])
-					Mutfak.kati(self, Vector3(2.2, 1.1, 1.6), o + Vector3(0, 0.55, 0))
+					Mutfak.kati(yt, Vector3(2.2, 1.1, 1.6), o + Vector3(0, 0.55, 0))
 				2:
 					for i in 9:
 						var kat := 0 if i < 4 else (1 if i < 7 else 2)
@@ -590,7 +660,7 @@ func _uzak_rihtim(izler: Array) -> void:
 	Mutfak.coklu(self, "esya_fici", fc)
 	Mutfak.coklu(self, "esya_barut_torbasi", cv, {"duz": true, "doygunluk": 0.45, "ton": Color(0.95, 0.88, 0.74)})
 	Mutfak.coklu(self, "seri/sandik", sn, {"duz": true, "doygunluk": 0.25, "ton": Color(0.74, 0.66, 0.56)})
-	Kit.kaba(self, tas, "UzakTas")
+	Kit.kaba(yt, tas, "UzakTas")
 	Mutfak.direkler(self, tom, Color("7b603f"), 3396)
 	Crowd.idle_vary(Crowd.place(self, kisi, false, false), {"max_mm": 4, "turn": 0.25})
 	# Rıhtıma bağlı yük kayıkları: oturakları, yatık kürekleri, içinde yük; baştan ve kıçtan halatla kazığa
@@ -600,8 +670,8 @@ func _uzak_rihtim(izler: Array) -> void:
 	var kurek: Array = []
 	var kazik: Array = []
 	var yuk: Array = []
-	for i in 8:
-		var bx: float = [-27.0, -37.5, -55.0, -71.0, -99.0, 42.0, 56.0, 84.0][i]
+	for i in 12:
+		var bx: float = [-27.0, -37.5, -55.0, -71.0, -99.0, 42.0, 56.0, 84.0, -138.0, -199.0, 141.0, 188.0][i]
 		var t := Transform3D(Basis(Vector3.UP, PI * 0.5 + rn.randf_range(-0.05, 0.05)), Vector3(bx, -0.15, 1.05 + rn.randf() * 0.2))
 		var g := govde.duplicate() as Node3D
 		add_child(g)
@@ -651,8 +721,10 @@ func _tower() -> void:
 	dis_t = []
 	# Yuvanın altındaki taş sırası (yuvalar bu sıranın üstünde)
 	Props.box(self, Vector3(7.0, 0.3, 1.0), Vector3(0, TOP_Y + 0.0, TOWER.z + TOWER_R - 0.6), C_STONE.darkened(0.15))
-	# Perde duvar: kuleden yamaca
-	for spec in [[Vector3(TOWER_R, 0, -2.0), Vector3(70.0, 0, -60.0)], [Vector3(-TOWER_R, 0, -2.0), Vector3(-70.0, 0, -58.0)]]:
+	# Perde duvar: kuleden yamaca (doğu ucu Zağanos kulesinin içine kadar: arada iki buçuk metre açıklık kalıyordu)
+	var yarim_t: Array = []      # örülmekte olan sıralar
+	var bitmis_t: Array = []     # kasımdaki mazgallar
+	for spec in [[Vector3(TOWER_R, 0, -2.0), Vector3(72.6, 0, -62.0)], [Vector3(-TOWER_R, 0, -2.0), Vector3(-70.0, 0, -58.0)]]:
 		var a: Vector3 = TOWER + (spec[0] as Vector3)
 		var b: Vector3 = spec[1]
 		# Yamaca basamak basamak tırmanan parçalar: her parça kendi en alçak zeminine kadar iner, üstte mazgallar
@@ -679,13 +751,76 @@ func _tower() -> void:
 						continue
 					var mq := p0.lerp(p1, (j + 0.5) / 7.0)
 					for s in 1 + eksik.randi() % 3:
-						dis_t.append([Vector3(mq.x, top - 0.02 + s * 0.42, mq.z), Vector3(eksik.randf_range(1.6, 2.8), 0.42, seg / 7.0 * eksik.randf_range(0.8, 1.0)), yaw + eksik.randf_range(-3.0, 3.0), C_STONE.darkened(0.06 + eksik.randf() * 0.2)])
+						yarim_t.append([Vector3(mq.x, top - 0.02 + s * 0.42, mq.z), Vector3(eksik.randf_range(1.6, 2.8), 0.42, seg / 7.0 * eksik.randf_range(0.8, 1.0)), yaw + eksik.randf_range(-3.0, 3.0), C_STONE.darkened(0.06 + eksik.randf() * 0.2)])
+				for j in 3:
+					var mp := p0.lerp(p1, (j + 0.5) / 3.0)
+					bitmis_t.append([Vector3(mp.x, top - 0.02, mp.z), Vector3(3.2, 1.0 + 0.12 * ((j + k) % 3), 1.0), yaw, C_STONE.darkened(0.06 + 0.05 * ((j * 2 + k) % 3))])
 				continue
 			for j in 3:
 				var mp := p0.lerp(p1, (j + 0.5) / 3.0)
 				dis_t.append([Vector3(mp.x, top - 0.02, mp.z), Vector3(3.2, 1.0 + 0.12 * ((j + k) % 3), 1.0), yaw, C_STONE.darkened(0.1 + 0.05 * ((j * 2 + k) % 3))])
 		Kit.orgu_duvar(self, perde, C_STONE.lightened(0.24), 3373 + int(b.x))
 	Kit.yontma(self, dis_t, false, "SurDis")
+	_iki_hal(yarim_t, bitmis_t, "SurUst")
+	var ka := TOWER + Vector3(-TOWER_R, 0, -2.0)
+	_hisar_kapisi(ka.lerp(Vector3(-70.0, 0, -58.0), 0.25), Vector3(-70.0, 0, -58.0) - ka)
+
+
+## Hisarın rıhtıma bakan kapısı (surda hiç kapı yoktu): kapalı iki kanat, dövme demir kuşak ve kabara, taş söve, üstünde iri atkı
+## ve boşaltma taşları, önünde basamaklı eşik. o: surun ekseninde kapının ortası, yon: surun yönü
+func _hisar_kapisi(o: Vector3, yon: Vector3) -> void:
+	var u := Vector3(yon.x, 0, yon.z).normalized()
+	var n := Vector3(-u.z, 0, u.x)
+	if n.z < 0.0:
+		n = -n
+	u = Vector3.UP.cross(n)
+	var yd := rad_to_deg(atan2(n.x, n.z))
+	var yer := Vector3(o.x, 0, o.z) + n * 1.5
+	var tb := -INF      # eşik: önündeki yamacın en yüksek yeri
+	for s: float in [-1.6, 0.0, 1.6]:
+		var q := yer + u * s + n * 0.5
+		tb = maxf(tb, ground_y(q.x, q.z))
+	yer.y = tb + 0.06
+	var tas: Array = []
+	for s: float in [-1.0, 1.0]:
+		for j in 5:
+			var en := 0.62 if j % 2 == 0 else 0.44
+			tas.append([yer + u * s * (1.25 + en * 0.5) + Vector3(0, j * 0.56, 0) + n * 0.02, Vector3(en, 0.55, 0.66), yd, C_STONE.darkened(0.06 + 0.05 * ((j * 2 + int(s)) % 3))])
+	tas.append([yer + Vector3(0, 2.8, 0) + n * 0.04, Vector3(3.5, 0.5, 0.74), yd, C_STONE.darkened(0.04)])
+	for j in 5:
+		tas.append([yer + u * (j - 2) * 0.62 + Vector3(0, 3.31, 0) + n * 0.02, Vector3(0.6, 0.42 + 0.1 * (2 - absi(j - 2)), 0.6), yd, C_STONE.darkened(0.1 + 0.05 * (j % 2))])
+	for k in 3:      # eşik ve iki basamak
+		tas.append([yer + n * (0.55 + k * 0.42) - Vector3(0, 0.62 + k * 0.2, 0), Vector3(3.3 + k * 0.5, 0.62, 0.5 + (0.5 if k == 0 else 0.0)), yd, C_STONE.darkened(0.16 + 0.04 * k)])
+	Kit.yontma(self, tas, false, "HisarKapi")
+	var tah: Array = []
+	for i in 8:
+		tah.append([Vector3(0.302, 2.8, 0.1), yer + u * (i - 3.5) * 0.312 + Vector3(0, 1.4, 0) + n * (0.09 + 0.006 * (i % 3)), Color("5a4129").darkened(0.05 * ((i * 5) % 4)), Vector3(0, yd, 0)])
+	for y: float in [0.42, 1.4, 2.38]:
+		for s: float in [-1.0, 1.0]:
+			tah.append([Vector3(1.18, 0.11, 0.03), yer + u * s * 0.625 + Vector3(0, y, 0) + n * 0.165, Color("2b2826"), Vector3(0, yd, 0)])
+	tah.append([Vector3(0.05, 2.8, 0.05), yer + Vector3(0, 1.4, 0) + n * 0.16, Color("33241a"), Vector3(0, yd, 0)])
+	Mutfak.kalaslar(self, tah)
+	var kb: Array = []
+	for y: float in [0.42, 1.4, 2.38]:
+		for i in 8:
+			kb.append([yer + u * (i - 3.5) * 0.312 + Vector3(0, y, 0) + n * 0.17, yer + u * (i - 3.5) * 0.312 + Vector3(0, y, 0) + n * 0.205, 0.028])
+	Mutfak.direkler(self, kb, Color("3a3632"), 3450)
+	Mutfak.kati(self, Vector3(3.6, 0.62, 1.4), yer + n * 0.7 - Vector3(0, 0.31, 0), yd)
+
+
+## Ağustosta örülen, kasımda bitmiş taş sıraları: ilki şantiyeyle kalkar, ikincisi o zaman görünür
+func _iki_hal(yarim: Array, bitmis: Array, ad: String) -> void:
+	var y := Node3D.new()
+	y.name = ad + "Yarim"
+	add_child(y)
+	santiye.append(y)
+	Kit.yontma(y, yarim, false, "Sira")
+	var b := Node3D.new()
+	b.name = ad + "Bitmis"
+	add_child(b)
+	b.visible = false
+	_bitmis.append(b)
+	Kit.yontma(b, bitmis, false, "Dis")
 
 
 ## Kulenin ok yarıkları: karanlık yarık, taş söveler, üstte lento (düz silindir gövdede ölçek duygusu yoktu). l: [[açı, y], …]
@@ -884,7 +1019,16 @@ func _rivals() -> void:
 			var a := TAU * i / 26.0
 			for s in clampi(int(4.2 * fposmod(a + 0.9, TAU) / TAU + or_.randf_range(-0.4, 0.6)), 0, 4):
 				sira.append([Vector3(c.x + sin(a) * (r - 0.62), gy + h - 1.02 + s * 0.45, c.z + cos(a) * (r - 0.62)), Vector3(TAU * r / 26.0 * or_.randf_range(0.86, 0.98), 0.45, or_.randf_range(0.95, 1.2)), rad_to_deg(a) + or_.randf_range(-2.0, 2.0), C_STONE.darkened(0.04 + or_.randf() * 0.18)])
-		Kit.yontma(self, sira, false, "KuleSira")
+		var tam: Array = []      # bitince: bir tam sıra, üstünde mazgal dişleri
+		for i in 26:
+			var a := TAU * i / 26.0
+			tam.append([Vector3(c.x + sin(a) * (r - 0.62), gy + h - 1.02, c.z + cos(a) * (r - 0.62)), Vector3(TAU * r / 26.0 * 0.97, 0.45, 1.1), rad_to_deg(a), C_STONE.darkened(0.06 + 0.04 * (i % 4))])
+		var ds := int(TAU * r / 2.5)
+		for i in ds:
+			var a := TAU * (i + 0.5) / ds
+			for s in 2:
+				tam.append([Vector3(c.x + sin(a) * (r - 0.55), gy + h - 0.57 + s * 0.56, c.z + cos(a) * (r - 0.55)), Vector3(1.32 - 0.05 * s, 0.56, 0.85), rad_to_deg(a) + (i % 3 - 1) * 1.1, C_STONE.darkened(0.08 + 0.05 * ((i + s) % 3))])
+		_iki_hal(sira, tam, "KuleUst%d" % int(absf(c.x)))
 		_mazgal_pencere(Vector3(c.x, gy, c.z), r, [[-0.8, h * 0.62], [0.35, h * 0.38], [0.9, h * 0.66]])
 		Props.make_solid(b)
 		var once := get_child_count()
@@ -892,8 +1036,11 @@ func _rivals() -> void:
 			# Dikme yamaçta kendi zeminine iner (kulenin ortasının yüksekliğinden başlıyor, altı metrelerce havada kalıyordu)
 			var alt := ground_y(c.x + x, c.z + r + 1.0) - 0.4
 			d.cyl(0.09, gy + h * 0.8 - alt, Vector3(c.x + x, (gy + h * 0.8 + alt) * 0.5, c.z + r + 1.0), Color("6a4a2c"), Vector3.ZERO, 6)
+			Mutfak.kati(self, Vector3(0.24, 3.2, 0.24), Vector3(c.x + x, alt + 1.6, c.z + r + 1.0))
 		for y in range(3, int(h * 0.8), 3):
 			d.box(Vector3(9.0, 0.12, 1.2), Vector3(c.x, gy + y, c.z + r + 1.0), C_WOOD)
+			if y == 3:
+				Mutfak.kati(self, Vector3(9.0, 0.12, 1.2), Vector3(c.x, gy + y, c.z + r + 1.0))
 		# Vinç kolu: kulenin döşemesine basan iki çatal ayak taşır, arkadan halatla gergilenir (kol tepede havada duruyordu)
 		var ust := gy + h - 1.0
 		var kol := gy + h + 2.5
@@ -1116,7 +1263,7 @@ func _far_shore() -> void:
 				sik = true
 		if sik or ev.size() >= 26:
 			continue
-		ev.append(Transform3D(Basis(Vector3.UP, (rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.35, 0.35)).scaled(Vector3(rng.randf_range(6.0, 9.0), rng.randf_range(4.6, 6.4), rng.randf_range(5.5, 7.5))), Vector3(x, asia_y(x, z) - 0.3, z)))
+		ev.append(Transform3D(Basis(Vector3.UP, (rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.35, 0.35)) * Basis.from_scale(Vector3(rng.randf_range(6.0, 9.0), rng.randf_range(4.6, 6.4), rng.randf_range(5.5, 7.5))), Vector3(x, asia_y(x, z) - 0.3, z)))
 	Scenery.scatter(self, Scenery.house_mesh(), ev, [], Scenery._vc_mat()).set_meta("no_walk", true)
 	# Kıyıda çekili ve bağlı kayıklar, kazıklı küçük iskele
 	var hl := LowPoly.hull([{"z": -2.9, "w": 0.06, "top": 1.0, "bottom": 0.5}, {"z": -1.6, "w": 0.7, "top": 0.7, "bottom": -0.1}, {"z": 0.6, "w": 0.9, "top": 0.62, "bottom": -0.15},
