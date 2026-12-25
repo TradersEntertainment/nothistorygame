@@ -36,7 +36,9 @@ var _env: Environment
 var _fog_air := {}
 var _clouds: Array = []          # [{c, puffs: [[örnek, kayma, ölçek]]}]
 var _cloud_mm: MultiMeshInstance3D
-var _gulls: Array = []          # [{node, center, radius, speed, phase, wings}]
+var _gulls: Array = []          # [{center, radius, speed, phase}]; hepsi iki çoklu ağda (kanatlar, gövdeler)
+var _marti_kanat: MultiMesh
+var _marti_govde: MultiMesh
 var _noise := FastNoiseLite.new()
 var _t := 0.0
 var _tan := tan(deg_to_rad(SLOPE_DEG))
@@ -44,11 +46,13 @@ var _tan := tan(deg_to_rad(SLOPE_DEG))
 var swim_debris: Array[Node3D] = []
 var fez_float: Node3D
 var amphora_spot := Vector3.ZERO
+var wreck_spot := Vector3.ZERO      # batık kadırga ("Dalgıç": üstüne dalan da sayılır)
 var _fish: Array = []           # [{offs: [[örnek, kayma]], center, radius, speed, phase}]
 var _fish_mm: MultiMeshInstance3D
 var _shafts: Array[Node3D] = []
 var _bubble_cols: Array = []
-var _underwater_on := true      # ilk karede balıklar bir kez yerleşsin
+var _underwater_on := true      # ilk dalışa (set_underwater) kadar true
+var _balik_kondu := false      # balıklar ilk karede bir kez yerleşir; sonra yalnız gerçekten sualtındayken sürülür (su yüzeyi opak)
 var _bob_nodes: Array = []      # [{node, base_y, phase}]
 ## Tek harita (World1453, bölge "slipway"): kızak Pınarlar Vadisi'nin ağzında Haliç'e iner; karşı şehir, Galata, Haliç,
 ## zincir ve Osmanlı yakası dünyadan gelir (eskiden sahnenin kendi uydurma karşı kıyısı ve ikinci bir Galata Kulesi vardı)
@@ -111,15 +115,21 @@ func _process(delta: float) -> void:
 			c["c"] = cp
 			for pf: Array in c["puffs"]:
 				mm.set_instance_transform(int(pf[0]), Transform3D(pf[2], cp + (pf[1] as Vector3)))
-	for g in _gulls:
+	if _marti_kanat == null and not _gulls.is_empty():
+		_marti_kur()
+	for i in _gulls.size():
+		var g: Dictionary = _gulls[i]
 		var a: float = g["phase"] + _t * g["speed"]
-		var n: Node3D = g["node"]
-		n.position = g["center"] + Vector3(cos(a), sin(a * 2.0) * 0.08, sin(a)) * g["radius"]
-		n.rotation.y = -a
+		var yon := Basis(Vector3.UP, -a)
+		var yer: Vector3 = g["center"] + Vector3(cos(a), sin(a * 2.0) * 0.08, sin(a)) * g["radius"]
 		var flap := sin(_t * 9.0 + g["phase"] * 3.0) * 0.5
-		(g["wings"][0] as Node3D).rotation.z = 0.25 + flap
-		(g["wings"][1] as Node3D).rotation.z = -0.25 - flap
-	if _fish_mm and _underwater_on:
+		_marti_govde.set_instance_transform(i, Transform3D(yon, yer))
+		for k in 2:
+			var sx := k * 2.0 - 1.0
+			var kb := yon * Basis(Vector3.BACK, -sx * (0.25 + flap))
+			_marti_kanat.set_instance_transform(i * 2 + k, Transform3D(kb, yer + kb * Vector3(sx * 0.45, 0, 0)))
+	if _fish_mm and (not _balik_kondu or (_underwater_on and not _fog_air.is_empty())):
+		_balik_kondu = true
 		var mm := _fish_mm.multimesh
 		for f: Dictionary in _fish:
 			var a: float = f["phase"] + _t * f["speed"]
@@ -175,7 +185,8 @@ func chain_point() -> Vector3:
 func world_chain() -> Vector3:
 	var n: Vector3 = World1453.LANDMARKS["chain_n"]
 	var sd: Vector3 = World1453.LANDMARKS["chain_s"]
-	var p := _region.affine_inverse() * n.lerp(sd, 0.12)
+	# Kuzey uçtan 40 m (7. kütük): 0.12'de dip suyun 24 cm altındaydı, dipteki çarpışma yüzeni suyun altına itiyordu
+	var p := _region.affine_inverse() * n.lerp(sd, 0.1726)
 	return Vector3(p.x, water_y, p.z)
 
 
@@ -289,33 +300,38 @@ func _build_clouds_and_gulls() -> void:
 	# Martılar
 	var end := end_point()
 	for i in 7:
-		var g := Node3D.new()
-		add_child(g)
-		var wings: Array = []
-		for side in [-1, 1]:
-			var pivot := Node3D.new()
-			g.add_child(pivot)
-			var w := MeshInstance3D.new()
-			var bm := BoxMesh.new()
-			bm.size = Vector3(0.9, 0.04, 0.25)
-			w.mesh = bm
-			w.material_override = Props.mat(Color("f4f4f0"), 0.0, false, "", false)
-			w.position = Vector3(side * 0.45, 0, 0)
-			pivot.add_child(w)
-			wings.append(pivot)
-		var body := MeshInstance3D.new()
-		var bb := BoxMesh.new()
-		bb.size = Vector3(0.18, 0.14, 0.5)
-		body.mesh = bb
-		body.material_override = Props.mat(Color("e9e9e4"), 0.0, false, "", false)
-		g.add_child(body)
-		for mi in g.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_gulls.append({
-			"node": g, "wings": wings,
 			"center": end + Vector3(rng.randf_range(-40, 30), rng.randf_range(10, 22), rng.randf_range(-70, -10)),
 			"radius": rng.randf_range(8, 20), "speed": rng.randf_range(0.25, 0.5), "phase": rng.randf() * TAU,
 		})
+
+
+## Bütün martılar iki çizimde (13 martı × 3 parça ayrı ayrı 39 çizimdi); yerlerini ve kanat çırpışını _process yazar
+func _marti_kur() -> void:
+	var kutu := AABB()
+	for i in _gulls.size():
+		var r := float(_gulls[i]["radius"]) + 1.0
+		var b := AABB((_gulls[i]["center"] as Vector3) - Vector3.ONE * r, Vector3.ONE * r * 2.0)
+		kutu = b if i == 0 else kutu.merge(b)
+	_marti_kanat = _marti_ag(Vector3(0.9, 0.04, 0.25), Color("f4f4f0"), _gulls.size() * 2, kutu)
+	_marti_govde = _marti_ag(Vector3(0.18, 0.14, 0.5), Color("e9e9e4"), _gulls.size(), kutu)
+
+
+func _marti_ag(boy: Vector3, renk: Color, n: int, kutu: AABB) -> MultiMesh:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var bm := BoxMesh.new()
+	bm.size = boy
+	mm.mesh = bm
+	mm.instance_count = n
+	mm.custom_aabb = kutu
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Martilar"
+	mi.multimesh = mm
+	mi.material_override = Props.mat(renk, 0.0, false, "", false)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	return mm
 
 
 # ---------------------------------------------------------------- yokuş
@@ -720,14 +736,51 @@ func _place_on_ground(node: Node3D, x: float, z: float) -> void:
 func surface_h(x: float, z: float) -> float:
 	var end_z := end_point().z
 	var edge := WIDTH / 2.0 + 0.3
-	var hf := func(px: float, pz: float) -> float: return ground_h(px, pz)
 	if x >= edge:
-		return LowPoly.surface_y(x, z, edge, 110.0, end_z - 10.0, 160.0, 36, 90, hf)
+		return _yuzey(0, x, z, edge, 110.0, end_z - 10.0, 160.0, 36, 90)
 	if x <= -edge:
-		return LowPoly.surface_y(x, z, -110.0, -edge, end_z - 10.0, 160.0, 36, 90, hf)
+		return _yuzey(1, x, z, -110.0, -edge, end_z - 10.0, 160.0, 36, 90)
 	if z >= 4.0:
-		return LowPoly.surface_y(x, z, -edge, edge, 4.0, 160.0, 4, 30, hf)
+		return _yuzey(2, x, z, -edge, edge, 4.0, 160.0, 4, 30)
 	return ground_h(x, z)
+
+
+## HIZ: LowPoly.surface_y'nin aynısı; duran arazinin köşe yükseklikleri bir kez sorulup saklanır (SiegeField.surf gibi; 64 bit).
+## Yürüyen kızaklar ve öküz takımları her karede aynı köşelerin yüksekliğini baştan hesaplatıyordu
+var _kose_y: Array[PackedFloat64Array] = [PackedFloat64Array(), PackedFloat64Array(), PackedFloat64Array()]
+
+func _yuzey(k: int, x: float, z: float, x0: float, x1: float, z0: float, z1: float, nx: int, nz: int) -> float:
+	var dx := (x1 - x0) / nx
+	var dz := (z1 - z0) / nz
+	var fx := (x - x0) / dx
+	var fz := (z - z0) / dz
+	if fx < 0.0 or fz < 0.0 or fx > nx or fz > nz:
+		return ground_h(x, z)
+	if _kose_y[k].is_empty():
+		var bos := PackedFloat64Array()
+		bos.resize((nx + 1) * (nz + 1))
+		bos.fill(NAN)
+		_kose_y[k] = bos
+	var i := mini(int(fx), nx - 1)
+	var j := mini(int(fz), nz - 1)
+	var u := fx - i
+	var v := fz - j
+	var s := j * (nx + 1) + i
+	var hb := _kose(k, s + 1, x0 + (i + 1) * dx, z0 + j * dz)
+	var hc := _kose(k, s + nx + 1, x0 + i * dx, z0 + (j + 1) * dz)
+	if u + v <= 1.0:
+		var ha := _kose(k, s, x0 + i * dx, z0 + j * dz)
+		return ha + (hb - ha) * u + (hc - ha) * v
+	var hd := _kose(k, s + nx + 2, x0 + (i + 1) * dx, z0 + (j + 1) * dz)
+	return hd + (hc - hd) * (1.0 - u) + (hb - hd) * (1.0 - v)
+
+
+func _kose(k: int, s: int, x: float, z: float) -> float:
+	var y := _kose_y[k][s]
+	if is_nan(y):
+		y = ground_h(x, z)
+		_kose_y[k][s] = y
+	return y
 
 
 ## Yokuş boyunca s, kenardan uzaklık -> dünya x, z
@@ -1548,7 +1601,10 @@ func _capstan(coat: Color) -> Node3D:
 		var d := Vector3(sin(a), 0, cos(a))
 		# G38: askerlerin tuttuğu kollar yontma ağaç (altı köşeli düz silindirdi)
 		var bar_b := Basis(Vector3.UP.cross(d).normalized(), PI / 2.0)
-		if kutuk_xf(turn, 0.045, 1.5, Transform3D(bar_b, d * 0.95 + Vector3(0, 1.0, 0)), Color("8a6440")) == null:
+		kutuk_ertele = k < 3      # HIZ: dört kolun ağı bir kez, sonuncuyla kurulur
+		var kol := kutuk_xf(turn, 0.045, 1.5, Transform3D(bar_b, d * 0.95 + Vector3(0, 1.0, 0)), Color("8a6440"))
+		kutuk_ertele = false
+		if kol == null:
 			var bar := Props.cyl(turn, 0.045, 1.5, d * 0.95 + Vector3(0, 1.0, 0), Color("8a6440"), Vector3.ZERO, 6)
 			bar.basis = bar_b
 		var t := Vector3(cos(a), 0, -sin(a))
@@ -1591,6 +1647,7 @@ const ITME_GERI := 1.32      # kirişten iten askerin köküne (gövde öne yat�
 
 
 func _itme_kirisi(gemi: Node3D) -> void:
+	kutuk_ertele = true      # HIZ: beş parçanın ağı bir kez, sonda
 	kutuk(gemi, ITME_R, 2.7, Vector3(0, ITME_Y, ITME_Z), Vector3(0, 0, 90))
 	for sx: float in [-1.08, 1.08]:
 		# alttan beşiğe inen uzun payanda; üstten kıç bodosuna dayanan kısa takoz (itenlerin arasında)
@@ -1604,6 +1661,7 @@ func _itme_kirisi(gemi: Node3D) -> void:
 		# urgan sargısı: payanda kirişe bağlı
 		for k in 4:
 			Props.ring(gemi, 0.078, 0.098, Vector3(sx + (k - 1.5) * 0.034, ITME_Y, ITME_Z), Color("b89a6a"), Vector3(0, 0, 90))
+	kutuk_bitir(gemi)
 
 
 func _build_ship() -> void:
@@ -2436,6 +2494,7 @@ func _build_swim_scenery() -> void:
 	Scenery.scatter(self, stone, xf, cols)
 	# Batık kadırga: zincir yolunun altında, yan yatmış
 	var wreck_at := start.lerp(chain, 0.62) + Vector3(-4.0, 0, 3.0)
+	wreck_spot = wreck_at
 	var wreck := Props.model(self, "galley", Vector3(wreck_at.x, bed_y + 0.2, wreck_at.z), 35.0, 1.3)
 	if wreck:
 		wreck.rotation_degrees.z = 28.0
@@ -2552,29 +2611,7 @@ func _anchored_galley(pos: Vector3, yaw: float) -> void:
 
 
 func _add_gull(center: Vector3, rng: RandomNumberGenerator) -> void:
-	var g := Node3D.new()
-	add_child(g)
-	var wings: Array = []
-	for side in [-1, 1]:
-		var pivot := Node3D.new()
-		g.add_child(pivot)
-		var w := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.9, 0.04, 0.25)
-		w.mesh = bm
-		w.material_override = Props.mat(Color("f4f4f0"), 0.0, false, "", false)
-		w.position = Vector3(side * 0.45, 0, 0)
-		pivot.add_child(w)
-		wings.append(pivot)
-	var body := MeshInstance3D.new()
-	var bb := BoxMesh.new()
-	bb.size = Vector3(0.18, 0.14, 0.5)
-	body.mesh = bb
-	body.material_override = Props.mat(Color("e9e9e4"), 0.0, false, "", false)
-	g.add_child(body)
-	for mi in g.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_gulls.append({"node": g, "wings": wings, "center": center, "radius": rng.randf_range(5, 12),
+	_gulls.append({"center": center, "radius": rng.randf_range(5, 12),
 		"speed": rng.randf_range(0.3, 0.6), "phase": rng.randf() * TAU})
 
 
@@ -2647,19 +2684,24 @@ func _hide_sunk_world() -> void:
 		return
 	var end_z := end_point().z
 	var n := 0
+	var ters := global_transform.affine_inverse()
 	for c in world.find_children("*", "MultiMeshInstance3D", true, false):
 		var mmi := c as MultiMeshInstance3D
 		if mmi.multimesh == null or not mmi.has_meta("xforms"):
 			continue
 		var h := mmi.multimesh.mesh.get_aabb().size.y if mmi.multimesh.mesh else 0.0
+		# HIZ: yer sınaması önce (dünyadaki örneklerin çoğu burada elenir); dönüşümler ve kayıt ağ başına bir kez okunur
+		var xfs: Array = mmi.get_meta("xforms")
+		var gt := mmi.global_transform
 		for i in mmi.multimesh.instance_count:
-			var xf := WorldWalk.inst_xf(mmi, i)
-			if xf.basis.get_scale().length() < 0.05:
-				continue
-			var o := to_local(mmi.global_transform * xf.origin)
+			var xf: Transform3D = xfs[i] if i < xfs.size() else mmi.multimesh.get_instance_transform(i)
+			var o := ters * (gt * xf.origin)
 			if absf(o.x) > 108.0 or o.z < end_z - 14.0 or o.z > 158.0:
 				continue
-			if o.y < surface_h(o.x, o.z) - 0.6 and o.y + h > minf(surface_h(o.x, o.z), water_y) - 0.2:
+			if xf.basis.get_scale().length() < 0.05:
+				continue
+			var yuz := surface_h(o.x, o.z)
+			if o.y < yuz - 0.6 and o.y + h > minf(yuz, water_y) - 0.2:
 				WorldWalk.hide_inst(mmi, i)
 				n += 1
 	if GameState.autotest and n > 0:
@@ -3110,6 +3152,7 @@ static func kizak_kur(sl: Node3D, kutuk_L := 2.2) -> void:
 			Props.box(sl, Vector3(0.7, 0.04, 0.05), Vector3(0, 0.92, z), Color("b89a6a"))
 		Props.ring(sl, 0.06, 0.1, Vector3(0, 0.3, -1.32), Color("4a4d52"), Vector3(90, 0, 0))
 		return
+	kutuk_ertele = true      # HIZ: on parçanın ağı her parçada baştan kuruluyordu (55 parça işi); bir kez, sonda
 	for sx: float in [-0.45, 0.45]:
 		kalas_xf(sl, Vector3(0.12, 0.16, 2.5), Transform3D(Basis.IDENTITY, Vector3(sx, 0.08, 0.05)), wood.darkened(0.2))
 		kalas_xf(sl, Vector3(0.12, 0.14, 0.45), Transform3D(Basis.from_euler(Vector3(deg_to_rad(35.0), 0, 0)), Vector3(sx, 0.2, -1.3)), wood.darkened(0.2))
@@ -3117,6 +3160,7 @@ static func kizak_kur(sl: Node3D, kutuk_L := 2.2) -> void:
 		kalas_xf(sl, Vector3(1.15, 0.08, 0.16), Transform3D(Basis.IDENTITY, Vector3(0, 0.2, z)), wood)
 	for p: Vector3 in [Vector3(-0.22, 0.42, 0), Vector3(0.22, 0.42, 0), Vector3(0, 0.72, 0)]:
 		kutuk(sl, 0.18, kutuk_L, p, Vector3(90, 0, 0))
+	kutuk_bitir(sl)
 	# bağ ipi: alttaki kalasın ucundan kütüklerin üstünden öbür uca (kütüklerin yüzeyini izler)
 	for z: float in [-0.6, 0.6]:
 		var pts: Array = [Vector3(-0.5, 0.24, z), Vector3(-0.43, 0.42, z), Vector3(-0.34, 0.62, z), Vector3(-0.17, 0.86, z), Vector3(0, 0.92, z),
@@ -3287,6 +3331,13 @@ static func _kutuk_acc(parent: Node3D) -> MeshInstance3D:
 
 ## Çok parçalı bir şey kurulurken (Ladder.agac: ~30 kütük) ağ her parçada değil, sonda bir kez üretilir
 static var kutuk_ertele := false
+
+
+## kutuk_ertele ile kurulan parçaların ağını bir kez üretir
+static func kutuk_bitir(parent: Node3D) -> void:
+	kutuk_ertele = false
+	if GModel.acik():
+		_kutuk_yenile(_kutuk_acc(parent))
 
 
 static func _kutuk_yenile(acc: MeshInstance3D) -> void:

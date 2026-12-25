@@ -72,13 +72,35 @@ func _ready() -> void:
 	hud.set_signal(GameState.telsiz_bag)
 	hud.bag_locked = true
 	hud.update_bag(GameState.bag)
+	hud.line_shown.connect(_on_line)
+	player.outfit_enabled = false      # dış kamera oyuncuyu 2,6-3,2 sn donduruyor, kadırga ve oklar beklemiyordu (bkz. _input)
 	player.show_remote(true)
+	_boat_place()
 	if GameState.autotest:
 		Engine.time_scale = 2.5
 	if GameState.shots_dir != "":
 		_run_shots()
 	else:
 		_run()
+
+
+## Koşarken ve yüzerken "kendine bak" (V, kolda sağ çubuğa basış) ve selfie dış kamera açmaz: oyuncu donuyor, kadırga
+## gelmeye, oklar düşmeye devam ediyordu (koşunun ilk 6 saniyesinde her basış yakalanmaydı). Selfie'nin sesi ve sözü kalır.
+var _selfie_until := 0.0
+
+
+func _input(event: InputEvent) -> void:
+	if player == null or hud == null or player.frozen or hud.is_bag_open():
+		return
+	if event.is_action_pressed("outfit"):
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("use_item") and player.held_item() == "selfie":
+		get_viewport().set_input_as_handled()
+		if _now() >= _selfie_until:
+			_selfie_until = _now() + 3.0
+			Audio.sfx("camera", -8.0)
+			if _now() >= _priority_until:
+				hud.bark("SPK_TOLGA", "ITEM_SELF_SELFIE", 3.0)
 
 
 # ================================================================ ana akış
@@ -89,7 +111,7 @@ func _run() -> void:
 	hud.clear_card()
 
 	# Gökten düşüş
-	ship_s = START_S - START_GAP - BOW
+	ship_s = START_S - START_GAP - BOW - (0.0 if Stage.fast() else CREEP)
 	level.set_ship_s(ship_s)
 	player.global_position = level.s_to_world(START_S, 0.0, 6.0)
 	player.face(level.s_to_world(START_S + 25.0, 0.0, -4.0))
@@ -98,7 +120,7 @@ func _run() -> void:
 	await _wait(0.8)
 	player.shake(1.2)
 	await _wait(0.3)
-	player.face(level.s_to_world(ship_s + BOW, 0.0, 5.6))     # güverte, tayfa ve direk fesin kenarının altında kalsın
+	player.face(level.s_to_world(START_S - START_GAP, 0.0, 5.6))     # güverte, tayfa ve direk fesin kenarının altında kalsın
 	# Göz kadırgaya kilitlenir (dar bakış, kamera yerinde): 13 m yukarıdaki kadırga kadrajın üçte birini doldurur;
 	# eskiden yokuşun tepesinde küçücük görünüyordu, "üstüme geliyor" tehdidi okunmuyordu (tur 3). Kontrol gelmeden
 	# önce bakış olağan genişliğine döner.
@@ -114,6 +136,7 @@ func _run() -> void:
 		await _h("D2_H_RADIO_YES")
 	else:
 		await _h("D2_H_RADIO_NO")
+	_creep_start(["D2_T_03", "D2_H_04", "D2_T_05", "D2_S_06"])
 	await _t("D2_T_03")
 	await _h("D2_H_04")
 	# Hedef ve tuşlar kontrol gelmeden önce görünür (33 sn donuk girişin sonunda, "KOŞ!" ile aynı karede çıkıyordu:
@@ -124,7 +147,10 @@ func _run() -> void:
 	await _say("SPK_SOLDIER", "D2_S_06")
 	hud.bark("SPK_HIKMET", "D2_H_07", 1.5)
 
-	# Kızak kaçışı
+	# Kızak kaçışı: kadırga, replikler geçilmiş olsa da tam 13 m geriden başlar (denge); bakış aynı karede aşağı döner
+	_creep_dur = 0.0
+	ship_s = START_S - START_GAP - BOW
+	level.set_ship_s(ship_s)
 	_intro_zoom(1.0, 0.5)
 	player.face(level.s_to_world(START_S + 40.0, 0.0, 1.0))
 	# Yavaş makinede diyaloglar fizikten önce bitebilir: oyuncu yere inmeden koşu başlamasın
@@ -142,6 +168,38 @@ func _run() -> void:
 		return
 	await _swim()
 	await _end_chapter()
+
+
+## Giriş konuşurken kadırga yerinde durmaz: CREEP metre geriden, asıla asıla (CREEP_PULLS çekiş) sürünerek koşunun
+## başladığı yere iner, her çekişte yer hafifçe titrer. Eskiden "tepeden bir gemi geliyor" denirken 33 sn kıpırdamıyordu.
+const CREEP := 3.4            # itenler kızağın başındaki kazıklara dayanmasın diye en çok bu kadar
+const CREEP_PULLS := 9
+var _creep_t := 0.0
+var _creep_dur := 0.0
+var _creep_n := 0
+
+
+func _creep_start(keys: Array) -> void:
+	if Stage.fast():
+		return
+	_creep_t = 0.0
+	_creep_n = 0
+	var d := 0.8
+	for k: String in keys:
+		d += _voice_len(k, 2.5) + 0.25
+	_creep_dur = d
+
+
+func _creep_step(delta: float) -> void:
+	_creep_t += delta
+	var u := clampf(_creep_t / _creep_dur, 0.0, 1.0) * CREEP_PULLS
+	var n := int(u)
+	ship_s = START_S - START_GAP - BOW - CREEP * (1.0 - (n + smoothstep(0.0, 0.7, u - n)) / CREEP_PULLS)
+	level.set_ship_s(ship_s)
+	level.chase_gap = START_S - ship_s - BOW      # öndeki gölge yaklaştıkça koyulaşır
+	if n != _creep_n:
+		_creep_n = n
+		player.shake(0.05 + 0.012 * n)
 
 
 var _zoom_tw: Tween
@@ -178,6 +236,9 @@ func _process(delta: float) -> void:
 	if phase == "run":
 		_run_step(delta)
 		_red_button(delta)
+	elif phase == "intro" and _creep_dur > 0.0:
+		_creep_step(delta)
+	_boat_tick(delta)
 	_swim_fx(delta)
 	_archers_tick(delta)
 	_watchers_tick(delta)
@@ -299,13 +360,13 @@ func _run_step(delta: float) -> void:
 		hud.bark("SPK_HIKMET", "D2_H_WARRANTY", 3.5)
 		# Hikmet "düğmeyi basılı tut" der ama hangi tuş, ne olur söylemez: süre dolana kadar köşede yazar
 		hud.show_controls(true, "UI_WARRANTY_HINT")
-		_priority_until = _now() + _voice_len("D2_H_WARRANTY", 3.5)
+		_priority_until = _now() + PRIORITY_WAIT + _voice_len("D2_H_WARRANTY", 3.5)
 	if warranty and s > WARRANTY_END_S:
 		warranty = false
 		preload("res://scripts/ui/tutanak.gd").yaz("iade", 1.2)
 		hud.bark("SPK_HIKMET", "D2_H_WARRANTY_END", 3.0)
 		hud.show_controls(true, "UI_RUN_HINT")
-		_priority_until = _now() + _voice_len("D2_H_WARRANTY_END", 3.0)
+		_priority_until = _now() + PRIORITY_WAIT + _voice_len("D2_H_WARRANTY_END", 3.0)
 		# Basılı tutma yarıda kaldıysa çubuk ve tetik görseli sıfırlansın
 		red_hold = 0.0
 		hud.set_red_progress(0.0)
@@ -322,6 +383,17 @@ func _run_step(delta: float) -> void:
 		_caught(s)
 	elif s >= Slipway.LENGTH - 1.0:
 		phase = "swim"
+
+
+## Garanti satırı sırada bekleyebilir (asker bağırıyorsa hud.bark en çok 6 sn bekletir): öncelik beklerken de sürer,
+## bitişi ses gerçekten başlayınca kurulur. Eskiden süre istek anından sayılıyor, uyarı geç başlayınca erken doluyordu.
+const PRIORITY_WAIT := 6.0
+
+
+func _on_line(key: String) -> void:
+	for k: String in ["D2_H_WARRANTY", "D2_H_WARRANTY_END"]:
+		if key == GameState.line_variant(k):
+			_priority_until = _now() + _voice_len(k, 3.0)
 
 
 var _glanced := false
@@ -371,9 +443,19 @@ func _stumble(o: Dictionary) -> void:
 	var shout: String = {"rope": "D2_S_ROPE", "log": "D2_S_LOG", "block": "D2_S_BLOCK"}.get(o["kind"], "")
 	if shout != "" and _stumble_i <= 2:
 		hud.bark("SPK_SOLDIER", shout, 1.4)
-		_delayed_bark(_voice_len(shout, 1.2) + 0.1, "SPK_TOLGA", line, 2.2)
+		_stumble_line(_voice_len(shout, 1.2) + 0.1, line)
 	else:
 		hud.bark("SPK_TOLGA", line, 2.2)
+
+
+## Tökezleme sözü askerin bağırışından sonra gelir; o arada garanti uyarısı başladıysa hiç söylenmez, bir sonraki
+## tökezlemeye kalır (eskiden sıraya girip 5,7 sn sonra çalıyor, "Garanti bitti"yi ve "Yokuş bitiyor"u da itiyordu).
+func _stumble_line(delay: float, line: String) -> void:
+	await _wait(delay)
+	if phase != "run" or _now() < _priority_until:
+		_stumble_i = maxi(0, _stumble_i - 1)
+		return
+	hud.bark("SPK_TOLGA", line, 2.2)
 
 
 func _caught(s: float) -> void:
@@ -381,6 +463,10 @@ func _caught(s: float) -> void:
 	hits += 1
 	player.frozen = true
 	hud.set_qte("")
+	if _edge_said:
+		# "Yokuş bitiyor... Yokuş bitti!" siyah ekranda sürmesin, yeniden denemede kenarda bir daha söylensin
+		_edge_said = false
+		hud.cut_voice()
 	await hud.fade_to(1.0, 0.3)
 	await hud.card([[tr(GameState.line_variant("UI_CAUGHT_SHIP")), 24, Color(1, 1, 1, 0.9)]], 2.4)
 	hud.clear_card()
@@ -453,6 +539,7 @@ func _early_end() -> void:
 
 func _swim() -> void:
 	level.chase_gap = 99.0
+	_boat_on = true
 	player.frozen = true
 	player.move_mode = "walk"
 	player.gravity_on = false
@@ -464,6 +551,7 @@ func _swim() -> void:
 	await _plunge()
 	_place_watchers()
 	await _t("D2_T_08")
+	_show_ways()
 	await _h("D2_H_09")
 	hud.set_objective(tr("UI_OBJ_SWIM"))
 	var pick := 1 if GameState.autotest_variant in ["chain", "chainfail", "swimchain"] else 0
@@ -476,6 +564,97 @@ func _swim() -> void:
 		await _to_shore()
 	else:
 		await _to_chain()
+
+
+## Hikmet anlatırken Tolga başını çevirir: önce kıyıdaki ateş ve askerler, sonra zincirin yönü. Zincir solda, devriye
+## kayığı önünde kalan bu bakışla seçim gelir (eskiden bakış karşıdaki şehirde kalıyor, ikisi de kadraja girmiyordu).
+func _show_ways() -> void:
+	if Stage.fast():
+		return
+	var ln := _voice_len("D2_H_09", 5.0)
+	_turn_to(_watch_fire.global_position if _watch_fire else _shore_landing(), 0.75)
+	await _wait(ln * 0.42)
+	if not player.frozen:
+		return      # replik ve seçim hızla geçildi: oyuncu artık yüzüyor
+	var away := level.world_chain() - player.global_position
+	away.y = 0.0
+	_turn_to(player.global_position + away.rotated(Vector3.UP, -0.33), 1.15)
+
+
+## Bakışı secs saniyede noktaya çevirir. Dönüş eklemelidir (_glance gibi): farenin o sıradaki bakışıyla çekişmez.
+func _turn_to(p: Vector3, secs: float) -> void:
+	var to := p - player.global_position
+	var turn := wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI)
+	var last := {"e": 0.0}
+	var tw := create_tween()
+	tw.tween_method(func(e: float) -> void:
+		if is_instance_valid(player) and player.frozen:
+			player.rotation.y += (e - float(last["e"])) * turn
+		last["e"] = e, 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+
+
+## Devriye kayığı: yüzme boyunca açıkta, kıyıya paralel ağır ağır gidip gelir (kürek çekiyor ama yerinde duruyordu).
+## Noktalar kızağın ucuna göre. Zincir yolundaki geçişte yolu _swim_free verir.
+const BOAT_START := Vector3(14, 0, -26)
+const BOAT_ROUTE := [Vector3(-10, 0, -37), Vector3(-42, 0, -40)]
+const BOAT_SPEED := 1.5
+var _boat_on := false
+var _boat_i := 0
+
+
+func _boat_point(p: Vector3) -> Vector3:
+	var e := level.end_point()
+	return Vector3(e.x + p.x, level.water_y, e.z + p.z)
+
+
+func _boat_place() -> void:
+	level.boat.global_position = _boat_point(BOAT_START)
+	level.boat.look_at(_boat_point(BOAT_ROUTE[0]), Vector3.UP)
+
+
+func _boat_tick(delta: float) -> void:
+	if not _boat_on or level.boat == null:
+		return
+	var b := level.boat
+	var to: Vector3 = _boat_point(BOAT_ROUTE[_boat_i]) - b.global_position
+	to.y = 0.0
+	if to.length() < 5.0:
+		_boat_i = (_boat_i + 1) % BOAT_ROUTE.size()
+		return
+	b.rotation.y = rotate_toward(b.rotation.y, atan2(-to.x, -to.z), delta * 0.4)
+	b.global_position += -b.global_basis.z * BOAT_SPEED * delta
+	_boat_push()
+
+
+## Kayık oyuncunun içinden geçmesin (kamera gövdeye girip kayık "kayboluyordu"): suyun üstündeyken gövdenin (5.6 m boy,
+## küreklerle 3 m en) yanına iter.
+func _boat_push() -> void:
+	if not player.floating or player.frozen or _dive_t > 0.0:
+		return
+	var local := level.boat.global_transform.affine_inverse() * player.global_position
+	if absf(local.z) < 3.2 and absf(local.x) < 1.7:
+		local.x = 1.7 * (1.0 if local.x >= 0.0 else -1.0)
+		var out := level.boat.global_transform * local
+		player.global_position = Vector3(out.x, player.global_position.y, out.z)
+
+
+## Geçişin yolu: kayık bulunduğu yerden (gözden kaybolup başka yerde belirmez) yüzenin önündeki noktaya gelir, sonra
+## kıyıya paralel açılır (düz devam edince karaya çıkıyordu).
+func _boat_path(ahead: Vector3) -> Curve3D:
+	var from := level.boat.global_position
+	from.y = level.water_y
+	var d := from.distance_to(ahead)
+	var dir := (ahead - from).normalized() if d > 0.5 else -level.boat.global_basis.z
+	var end_z := level.end_point().z
+	var away := -1.0 if dir.x < 0.0 else 1.0
+	var bend := 8.0 if dir.z <= 0.0 else clampf(end_z - 6.0 - ahead.z, 2.0, 8.0)
+	var c := Curve3D.new()
+	c.bake_interval = 0.4
+	c.add_point(from, Vector3.ZERO, -level.boat.global_basis.z * minf(6.0, d * 0.3))
+	c.add_point(ahead, -dir * minf(8.0, d * 0.35), dir * bend)
+	c.add_point(Vector3(ahead.x + away * 60.0, level.water_y, minf(ahead.z, end_z - 13.0)), Vector3(-away * 22.0, 0.0, 0.0))
+	return c
 
 
 ## Kızağın ucundan Haliç'e: fırlayış, havada süzülme, suya çarpma, sualtı, yüzeye çıkış.
@@ -580,11 +759,14 @@ func _to_shore() -> void:
 		_outcome = "2.2"
 		GameState.flags["ch2_sneaked"] = true
 		# Hasan ile Hüseyin ilerde kendi aralarında konuşur (yüzerken de oradaydılar); Tolga'yı görmezler
+		_hide_out(landing)
+		await _wait(0.5)      # çömelme kararmada biter
 		await hud.fade_to(0.0, 0.45)
 		await _say("SPK_HASAN", "D2_HA_11")
 		await _say("SPK_HUSEYIN", "D2_HU_12")
 		await _say("SPK_HASAN", "D2_HA_13")
 		await _t("D2_T_10")
+		player.sit_view(false)
 	else:
 		_outcome = "2.1"
 		# Yakalayanlar kameranın önünde, yüzleri görünür: kıyıya çıkan oyuncunun 2-3 m önünde
@@ -607,6 +789,44 @@ func _to_shore() -> void:
 		player.look_lock = false
 		for g in guards:
 			g.queue_free()
+
+
+## Gizlice çıkış (2.2): Tolga kıyıdaki fıçıların ardına çömelir; okçular onu yitirmiş, uzakta suyu arar. Eskiden az önce
+## ok atanlar 9 m ötede yayı gerili ona bakarken ayakta "Kimse görmedi" diyordu.
+func _hide_out(landing: Vector3) -> void:
+	var fwd := _shore_look(landing) - landing
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var side := Vector3(-fwd.z, 0.0, fwd.x)
+	player.sit_view(true)
+	player.camera.rotation.x = deg_to_rad(-2.0)
+	level._shore_barrel(landing + fwd * 1.35 - side * 0.62, false, 20.0)
+	level._shore_barrel(landing + fwd * 1.5 + side * 0.2, false, 75.0)
+	level._shore_barrel(landing + fwd * 2.2 + side * 1.35, true, 100.0)
+	var w := _watchers()
+	if w.size() >= 2:
+		w[0].face_toward(w[1].global_position)
+		w[1].face_toward(w[0].global_position)
+	_archers_lose(landing, fwd)
+
+
+## Okçular yüzeni yitirir: gerili yay iner, kıyının iki ucuna dağılıp suyu tararlar (sırtları çıkış yerine dönük).
+func _archers_lose(landing: Vector3, fwd: Vector3) -> void:
+	var far := [-21.0, -24.0, 12.5, 15.5]
+	for i in _archers.size():
+		var a: Dictionary = _archers[i]
+		var sol: Soldier = a["sol"]
+		if not is_instance_valid(sol):
+			continue
+		_archer_lock(a, false)
+		a["state"] = "lost"
+		var p := _archer_spot(landing, fwd, far[int(a["k"])])
+		if p != Vector3.INF:
+			sol.global_position = p
+		var away := signf((sol.global_position - landing).dot(fwd))
+		a["yaw"] = atan2(fwd.x * away * 0.8, fwd.z * away * 0.8 - 0.75)
+		sol.global_rotation = Vector3(0, a["yaw"], 0)
+		a["t"] = randf() * TAU
 
 
 ## Kıyıya çıkış: oyuncu kuru zemine oturur ve yer çekimi açılır (suda kapalı kalmıştı). Sudan çıkan ıslaktır:
@@ -755,41 +975,12 @@ var _archers: Array = []      # [{sol, bow, bow_xf, string, nock, ropes, state, 
 func _place_archers(landing: Vector3, fwd: Vector3) -> void:
 	if not _archers.is_empty():
 		return
-	var space := get_world_3d().direct_space_state
 	var coats := [Color("b3262d"), Color("3f7a3a"), Color("c98a3a"), Color("2f5fa8")]
 	var k := 0
-	for along: float in [-5.5, -8.5, 7.5, 10.5]:
-		# Kumsalda, suyun 0,8 m gerisinde, görünen kuma basarak (tur 3: eskiden çarpışma yüzeyi görünen yamacın altında
-		# kalıyordu, okçu yamaca gömülüp yalnız fesi görünüyordu); kumsal dar ya da doluysa kıyı boyunca kayar
-		var ok := false
-		var p := Vector3.ZERO
-		for shift: float in [0.0, 1.2, -1.2, 2.4, -2.4, 3.6, -3.6, 4.8, -4.8]:
-			var b0 := landing + fwd * (along + shift)
-			p = Vector3(b0.x, 0.0, landing.z - 7.0)
-			var wet := true
-			for i in 50:
-				if _ground_y(p.x, p.z) > level.water_y + 0.12:
-					wet = false
-					break
-				p.z += 0.3
-			if wet:
-				continue
-			p.z += 0.8
-			p.y = _ground_y(p.x, p.z)
-			var flat := true
-			for o: Vector2 in [Vector2(0.45, 0), Vector2(-0.45, 0), Vector2(0, 0.45), Vector2(0, -0.45)]:
-				if absf(_ground_y(p.x + o.x, p.z + o.y) - p.y) > 0.18:
-					flat = false
-			var sq := PhysicsShapeQueryParameters3D.new()
-			var cap := SphereShape3D.new()
-			cap.radius = 0.45
-			sq.shape = cap
-			sq.transform = Transform3D(Basis(), p + Vector3(0, 1.1, 0))
-			sq.exclude = [player.get_rid()]
-			if flat and space.intersect_shape(sq, 1).is_empty() and p.y - level.water_y < 0.9:
-				ok = true
-				break
-		if not ok:
+	var alongs := [-5.5, -8.5, 7.5, 10.5]
+	for ai in alongs.size():
+		var p := _archer_spot(landing, fwd, alongs[ai])
+		if p == Vector3.INF:
 			continue
 		var sol := Soldier.new(coats[k % coats.size()], "stand", "azap" if k % 2 == 0 else "bork")
 		sol.set_meta("no_talk", true)
@@ -820,13 +1011,46 @@ func _place_archers(landing: Vector3, fwd: Vector3) -> void:
 			ropes.append(rp)
 		sol.face_toward(p + Vector3(0, 0, -10.0))
 		_archers.append({"sol": sol, "bow": bow, "bow_xf": bow.transform if bow else Transform3D(), "string": string, "nock": nock,
-			"ropes": ropes, "qv": qv, "state": "idle", "t": randf_range(1.0, 3.0), "at": Vector3.ZERO, "dur": 0.45, "fetch": 0.2})
+			"ropes": ropes, "qv": qv, "k": ai, "state": "idle", "t": randf_range(1.0, 3.0), "at": Vector3.ZERO, "dur": 0.45, "fetch": 0.2})
 		k += 1
 	if GameState.autotest:
 		var hs: Array = []
 		for a: Dictionary in _archers:
 			hs.append("%.1f" % ((a["sol"] as Node3D).global_position.y - level.water_y))
 		print("ARCHERS n=%d above_water=%s" % [_archers.size(), hs])
+
+
+## Okçunun yeri: kumsalda, suyun 0,8 m gerisinde, görünen kuma basarak (tur 3: eskiden çarpışma yüzeyi görünen yamacın
+## altında kalıyordu, okçu yamaca gömülüp yalnız fesi görünüyordu); kumsal dar ya da doluysa kıyı boyunca kayar.
+## along: çıkış yerinden kıyı boyunca uzaklık. Uygun yer yoksa Vector3.INF.
+func _archer_spot(landing: Vector3, fwd: Vector3, along: float) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	for shift: float in [0.0, 1.2, -1.2, 2.4, -2.4, 3.6, -3.6, 4.8, -4.8]:
+		var b0 := landing + fwd * (along + shift)
+		var p := Vector3(b0.x, 0.0, landing.z - 7.0)
+		var wet := true
+		for i in 50:
+			if _ground_y(p.x, p.z) > level.water_y + 0.12:
+				wet = false
+				break
+			p.z += 0.3
+		if wet:
+			continue
+		p.z += 0.8
+		p.y = _ground_y(p.x, p.z)
+		var flat := true
+		for o: Vector2 in [Vector2(0.45, 0), Vector2(-0.45, 0), Vector2(0, 0.45), Vector2(0, -0.45)]:
+			if absf(_ground_y(p.x + o.x, p.z + o.y) - p.y) > 0.18:
+				flat = false
+		var sq := PhysicsShapeQueryParameters3D.new()
+		var cap := SphereShape3D.new()
+		cap.radius = 0.45
+		sq.shape = cap
+		sq.transform = Transform3D(Basis(), p + Vector3(0, 1.1, 0))
+		sq.exclude = [player.get_rid()]
+		if flat and space.intersect_shape(sq, 1).is_empty() and p.y - level.water_y < 0.9:
+			return p
+	return Vector3.INF
 
 
 ## Ok at: en uygun boştaki okçu hedefe döner, sadaktan ok çeker, kirişe takıp gerer, fire saniye sonra bırakır; ok kavis
@@ -933,6 +1157,9 @@ func _archers_tick(delta: float) -> void:
 			continue
 		a["t"] = float(a["t"]) - delta
 		match a["state"]:
+			"lost":
+				# Yüzeni yitirdi: başını suyun üstünde ağır ağır gezdirir
+				sol.global_rotation.y = float(a["yaw"]) + sin(float(a["t"]) * 0.45) * 0.45
 			"fetch":
 				# Sağ el sırttaki sadağa uzanır, bir ok çeker
 				_archer_pose(a, false)
@@ -1037,8 +1264,9 @@ func _watchers_tick(delta: float) -> void:
 	# Hasan: suya döner, eli alnında siper
 	var to := player.global_position - h.global_position
 	to.y = 0.0
+	# Suyu tarar (bakışı yüzenin iki yanında gezinir): gözünü dikip bakınca ardından "Az önce bir fes kaymadı mı?" tutmuyordu
 	if to.length() > 0.5:
-		h.global_rotation.y = lerp_angle(h.global_rotation.y, atan2(to.x, to.z), clampf(delta * 2.0, 0.0, 1.0))
+		h.global_rotation.y = lerp_angle(h.global_rotation.y, atan2(to.x, to.z) + sin(_watch_t * 0.5) * 0.6, clampf(delta * 2.0, 0.0, 1.0))
 	var hf := h.global_basis.z.normalized()
 	var hr := Vector3.UP.cross(hf).normalized()
 	var head := h.global_position + Vector3(0, 1.62, 0)
@@ -1417,9 +1645,23 @@ func _to_chain() -> void:
 		var side := along.cross(Vector3.UP).normalized()
 		# Tur 4: kütük kadrajı kaplıyordu (2,3 m yanında, sonra %40 yaklaşıp 1,4 m'ye iniyordu): biraz geride ve yanda,
 		# zincire çaprazdan bakar (pull %30 → son uzaklık ≈2,3 m); kütük sol altta, uzakta zincirin devamı kalır
-		player.global_position = _water(cp + side * 2.8 - along * 1.8)
-		player.face(Vector3(cp.x, level.water_y + 0.6, cp.z) + along * 12.0 - side * 1.0)
-		await hud.fade_to(0.0, 0.6)
+		var spot := _water(cp + side * 2.8 - along * 1.8)
+		var aim := Vector3(cp.x, level.water_y + 0.6, cp.z) + along * 12.0 - side * 1.0
+		if Stage.fast():
+			player.global_position = spot
+			player.face(aim)
+			await hud.fade_to(0.0, 0.6)
+		else:
+			# Kararma Haliç'in ağzında, zincire 13 m kala açılır ve Tolga son kulaçları atar: ışınlanmış gibi zincirin
+			# dibinde belirmesin, kıyı boyunca yüzdüğü okunsun
+			player.global_position = _water(cp + side * 13.0 - along * 8.0)
+			player.face(Vector3(cp.x, level.water_y + 0.9, cp.z) + along * 4.0)
+			hud.fade_to(0.0, 0.8)
+			var tw := create_tween()
+			tw.tween_property(player, "global_position", spot, 6.0).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			await _wait(3.4)
+			_turn_to(aim + player.global_position - spot, 2.4)
+			await tw.finished
 	else:
 		player.face(cp + Vector3(20, 1.0, -60))
 	# Zincire uzanıp tutunur: sol el kütüğü kavrar, Tolga kendini ona doğru çeker
@@ -1492,6 +1734,7 @@ func _to_chain() -> void:
 
 ## Otomatik test: eski senaryolu zincir yolu (kayık yandan geçer, zamanında dalış).
 func _chain_scripted(start: Vector3, cp: Vector3) -> bool:
+	_boat_on = false
 	var mid := start.lerp(cp, 0.55)
 	await _swim_to(_water(start.lerp(cp, 0.25)), 2.2)
 	# Kayık yandan geçer: zamanında dal
@@ -1561,6 +1804,8 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 	player.gravity_on = false
 	player.move_mode = "walk"
 	player.speed_mult = SWIM_SPEED
+	if not Stage.fast():
+		await _turn_to(goal, 0.8)      # seçilen yola döner, sonra tuşlar oyuncuya geçer
 	player.frozen = false
 	_breath = 1.0
 	_dive_t = 0.0
@@ -1573,9 +1818,9 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 	var arrow_every := 2.4 if route == "shore" else 4.2
 	var pending: Array = []         # [{pos, t}]
 	var boat_state := "idle"        # idle, crossing, done
-	var boat_t := 0.0
-	var boat_from := Vector3.ZERO
-	var boat_to := Vector3.ZERO
+	var boat_path: Curve3D
+	var boat_s := 0.0               # yolda gidilen (m)
+	var boat_v := 0.0
 	var boat_hit := false
 	var bump_cd := 0.0
 	var elapsed := 0.0
@@ -1684,10 +1929,12 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 				# (4a'da Hüseyin'e verilebilir; docs/BRANCHING_V2.md §4)
 				GameState.pocket_add("spare_fez", "fez_halic_2")
 				hud.bark("SPK_TOLGA", "D2_T_FEZ_SPARE", 3.0)
-		# Amfora: dalınca yakınındaysan
+		# Amfora: dalınca yakınındaysan (yolun altındaki tek amfora ya da batık kadırganın kendisi, çevresi amfora dolu)
 		if _dive_t > 0.0 and not _swim_found.has("amphora"):
 			var am := level.amphora_spot
-			if Vector2(player.global_position.x - am.x, player.global_position.z - am.z).length() < 3.0:
+			var bt := level.wreck_spot
+			if Vector2(player.global_position.x - am.x, player.global_position.z - am.z).length() < 3.0 \
+					or Vector2(player.global_position.x - bt.x, player.global_position.z - bt.z).length() < 7.0:
 				_swim_found["amphora"] = true
 				GameState.flags["amphora_seen"] = true
 				hud.bark("SPK_TOLGA", "D2_T_AMPHORA", 3.5)
@@ -1696,15 +1943,13 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 			var prog := 1.0 - flat_d / maxf(total, 0.1)
 			if boat_state == "idle" and prog > 0.32:
 				boat_state = "crossing"
-				boat_t = 0.0
+				_boat_on = false
+				boat_s = 0.0
 				var to_goal := (Vector3(goal.x, 0, goal.z) - Vector3(pos.x, 0, pos.z)).normalized()
 				var ahead := Vector3(pos.x, level.water_y, pos.z) + to_goal * 7.0
-				var side := to_goal.cross(Vector3.UP).normalized()
-				boat_from = ahead + side * 26.0
-				# Karşı tarafa geçip kürek çekmeye devam eder, sisin içinde kaybolur (yolun ortasında durmaz)
-				boat_to = ahead - side * 60.0
-				level.boat.global_position = boat_from
-				level.boat.look_at(boat_to, Vector3.UP)
+				boat_path = _boat_path(ahead)
+				# Yüzenin önüne en erken 3,5 sn'de varır (eski geçişin süresi: 26 m, 7,4 m/sn)
+				boat_v = minf(7.4, boat_path.get_closest_offset(ahead) / 3.5)
 				hud.bark("SPK_HIKMET", "D2_H_SWIM_BOAT", 2.5)
 				_delayed_bark(_voice_len("D2_H_SWIM_BOAT", 2.5) + 0.2, "SPK_HIKMET", "D2_H_SWIM_BOAT_2", 3.0)
 				# Kayığın üstünde uyarı: binilecek bir kayık değil, altından dalınacak devriye
@@ -1721,8 +1966,12 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 				tag.position = Vector3(0, 2.6, 0)
 				level.boat.add_child(tag)
 			if boat_state == "crossing":
-				boat_t += dt / 11.6
-				level.boat.global_position = boat_from.lerp(boat_to, minf(boat_t, 1.0))
+				boat_s += boat_v * dt
+				var bp := boat_path.sample_baked(boat_s)
+				var bn := boat_path.sample_baked(boat_s + 0.8)
+				level.boat.global_position = bp
+				if bp.distance_to(bn) > 0.3:
+					level.boat.look_at(bn, Vector3.UP)
 				var away := Vector3(player.global_position.x - level.boat.global_position.x, 0.0, player.global_position.z - level.boat.global_position.z)
 				var bd := away.length()
 				hud.set_qte(_dive_prompt() if bd < 7.0 and _dive_t <= 0.0 and not boat_hit else "")
@@ -1733,20 +1982,13 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 					Audio.sfx("splash", -4.0)
 					hud.set_qte("")
 					hud.bark("SPK_ROWER", "D2_R_21", 2.5)
-				# Kayık oyuncunun içinden geçmesin (kamera gövdeye girip kayık "kayboluyordu"): suyun üstündeyken
-				# gövdenin (5.6 m boy, küreklerle 3 m en) yanına it
-				if _dive_t <= 0.0:
-					var local := level.boat.global_transform.affine_inverse() * player.global_position
-					if absf(local.z) < 3.2 and absf(local.x) < 1.7:
-						local.x = 1.7 * (1.0 if local.x >= 0.0 else -1.0)
-						var out := level.boat.global_transform * local
-						player.global_position = Vector3(out.x, player.global_position.y, out.z)
+				_boat_push()
 				var tag_node := level.boat.get_node_or_null("PatrolTag")
 				if tag_node:
 					tag_node.visible = bd < 30.0 and not boat_hit
-				if boat_t >= 1.0:
+				if boat_s >= boat_path.get_baked_length() - 1.0:
 					boat_state = "done"
-					level.boat.visible = false
+					_boat_on = true      # devriyesine döner (görüş alanında birden silinmesin)
 					if tag_node:
 						tag_node.queue_free()
 					hud.set_qte("")
@@ -1754,6 +1996,11 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 	if bot:
 		Input.action_release("move_forward")
 		print("SWIM route=%s hits=%d boat_hit=%s time=%.1f found=%s" % [route, hits, boat_hit, elapsed, _swim_found.keys()])
+	# Hedefe kayık açılmadan varıldıysa: uyarı yazısı (uzaktan, her şeyin önünde görünür) gider, kayık devriyesine döner
+	var tag_left := level.boat.get_node_or_null("PatrolTag")
+	if tag_left:
+		tag_left.queue_free()
+	_boat_on = true
 	player.frozen = true
 	player.speed_mult = 1.0
 	_dive_t = 0.0
@@ -1796,7 +2043,7 @@ func _end_chapter() -> void:
 	player.release_grab()
 	hud.set_objective("")
 	GameState.set_outcome(2, _outcome)
-	GameState.flags["ch2_stumbles"] = hits
+	GameState.flags["ch2_stumbles"] = hits - _arrow_hits      # suda yenen ok tökezleme değildir
 	var chart := _make_chart()
 	var result := await hud.show_flowchart(chart, _outcome != "2.5")
 	Engine.time_scale = 1.0
@@ -1838,7 +2085,7 @@ func _make_chart() -> Flowchart:
 	c.taken["fall"] = true
 	c.taken["radio"] = true
 	if _outcome != "2.5":
-		c.taken["clean" if hits == 0 else "stumble"] = true
+		c.taken["clean" if hits - _arrow_hits == 0 else "stumble"] = true      # alttaki "Tökezleme: N" ile aynı sayı
 		c.taken["horn"] = true
 	c.taken[_outcome] = true
 	for id in ["2.1", "2.2", "2.3", "2.4", "2.5"]:
