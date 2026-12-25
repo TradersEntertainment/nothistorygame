@@ -126,7 +126,7 @@ func _build() -> void:
 	for g: Soldier in [hasan, huseyin]:
 		g.set_meta("shoulder_load", true)
 		g.rig.activity = "carry"
-	tolga_npc = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez", "skin": Color("e6ad88")})
+	tolga_npc = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez" if GameState.flags.get("fez", true) else "none", "skin": Color("e6ad88")})
 	add_child(tolga_npc)
 	# Sırt üstü, kaskatı (hasta sanılıyor): yürümez, kolları yanında
 	tolga_npc.set_activity("lie")

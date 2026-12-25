@@ -1552,7 +1552,7 @@ func _nihat_person() -> Person:
 
 func _tolga_person(pyjama := false) -> Person:
 	return Person.new({"face": "tolga", "coat": Color("7fa7d6") if pyjama else Color("23262d"), "pants": Color("7fa7d6") if pyjama else Color("23262d"),
-		"hat": "fez", "skin": Color("e6ad88")})
+		"hat": "fez" if GameState.flags.get("fez", true) else "none", "skin": Color("e6ad88")})
 
 
 func _wait(s: float) -> void:

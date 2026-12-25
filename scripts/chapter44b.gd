@@ -1066,7 +1066,10 @@ func _sunburst(cbx: int, cbz: int) -> void:
 	tw.parallel().tween_property(card_mat, "albedo_color:a", 0.5, 3.0)
 	tw.parallel().tween_method(_set_ambient, 2.2, 1.0, 3.0)
 	hud.bark("SPK_TOLGA", "D44B_T_SUN", 4.5)
-	hud.bark("SPK_NIHAT", "D44B_N_SUN", 4.0)
+	# Nihat'ın yanıtı Tolga'nınki (7,9 sn) bitince: aynı anda istenince 6 sn'den çok bekleyip atılıyordu
+	get_tree().create_timer(8.0, false).timeout.connect(func():
+		if cis != null and phase == "quake":
+			hud.bark("SPK_NIHAT", "D44B_N_SUN", 4.0))
 	# Yarıktan arada bir parça düşmeye devam eder (geçidin yanında: geçerken de tetikte)
 	for k in 3:
 		get_tree().create_timer(5.0 + k * 6.0, false).timeout.connect(func():

@@ -334,7 +334,7 @@ func _build_field() -> void:
 		g.visible = false
 		add_child(g)
 	# Tolga'nın ikizi: geniş planda uçan Tolga (birinci şahıs kameranın dışından görünür)
-	tolga_double = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez", "skin": Color("e6ad88")})
+	tolga_double = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez" if GameState.flags.get("fez", true) else "none", "skin": Color("e6ad88")})
 	tolga_double.visible = false
 	add_child(tolga_double)
 	# Gülle

@@ -561,6 +561,7 @@ func _epilogue() -> void:
 	await hud.say("SPK_NIHAT", "D26_N_RETURN")
 	await hud.say("SPK_TOLGA", "D26_T_RETURN")
 	GameState.flags["siege_done"] = true
+	Siege.fes_geri()
 	await hud.fade_to(1.0, 1.0)
 	Audio.sfx("machine_jump", -4.0)
 	await hud.card([[tr("UI_ACT4_END"), 34, Color("f2e6c9")], [tr(GameState.line_variant("UI_ACT4_END_SUB")) % [pages, total], 18, Color(1, 1, 1, 0.75)]], 3.5)

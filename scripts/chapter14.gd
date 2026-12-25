@@ -131,7 +131,7 @@ func _waiting_room() -> void:
 	await hud.fade_to(1.0, 0.5)
 	player.global_position = Vector3(-0.3, 0.05, -42.6)
 	player.face(Vector3(1.4, 1.0, -46.0))
-	tolga_npc = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez", "skin": Color("e6ad88")})
+	tolga_npc = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez" if GameState.flags.get("fez", true) else "none", "skin": Color("e6ad88")})
 	tolga_npc.position = Vector3(1.4, 0, -46.0)
 	tolga_npc.rotation.y = -PI / 2.0
 	tolga_npc.look_target = player
@@ -551,7 +551,7 @@ func _run_shots() -> void:
 	hud.set_fade(0.0)
 	# Bekleme Salonu
 	player.global_position = Vector3(-0.3, 0.05, -42.6)
-	tolga_npc = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez", "skin": Color("e6ad88")})
+	tolga_npc = Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez" if GameState.flags.get("fez", true) else "none", "skin": Color("e6ad88")})
 	tolga_npc.position = Vector3(1.4, 0, -46.0)
 	tolga_npc.rotation.y = -PI / 2.0
 	tolga_npc.look_target = player

@@ -938,7 +938,7 @@ func _w4_version() -> void:
 	await _h("D13_W4_2")
 	player.shake(0.6)
 	await hud.fade_to(1.0, 0.5, Color.WHITE)
-	var t := Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez", "skin": Color("e6ad88")})
+	var t := Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez" if GameState.flags.get("fez", true) else "none", "skin": Color("e6ad88")})
 	t.position = _off_ring() - Vector3(0, 0.05, 0)       # halkanın önünde (halkanın içinde, tüp göğsünden geçiyordu)
 	t.look_target = player
 	add_child(t)

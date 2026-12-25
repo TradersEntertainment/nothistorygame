@@ -504,6 +504,33 @@ func _dignitaries() -> void:
 		p.look_target = player
 
 
+## Ayak üstü sözler sırayla: her biri öncekinin sesi bitince istenir (üst üste istenince 6 sn'den çok bekleyen söz
+## sessizce atılıyor, Firuz'un atış emri ve Urban'ın öğüdü duyulmuyordu). Beklenmeden çağrılır: oyun sürer.
+## l: [[kim, anahtar, sn], ...]; fazlar: sözün geçerli olduğu evreler; atis: fitil yanınca kalan sözler susar.
+func _sirayla(l: Array, fazlar: Array, atis := false) -> void:
+	var onceki := crew      # büyük topta küçük topun tayfası hâlâ duruyor: onun "done"u sayılmaz
+	for s: Array in l:
+		await hud._wait_bark_voice(12.0)
+		if not is_inside_tree() or not (phase in fazlar) or (atis and is_instance_valid(crew) and crew != onceki and crew.state in ["fly", "done"]):
+			return
+		hud.bark(s[0], s[1], s[2])
+
+
+var _hits_this := 0            # eldeki taşın çarpma sayısı (üçüncüde kıskaç açılır)
+var _yuz_yil := false          # Tolga "beş yüz yılı geçer" dedi
+
+## Ustanın çarpma sözü; ilkinde Tolga "yüz yıl sonra da biri bakacak" sözünü yanıtlar. Beklerken taş yerine oturduysa,
+## düştüyse ya da yeniden çarptıysa söz bayattır, söylenmez.
+func _carpma_sozu(no: int) -> void:
+	await hud._wait_bark_voice(12.0)
+	if phase != "crane" or crane_hits != no or _hits_this == 0:
+		return
+	hud.bark("SPK_MASON", "D33O_M_STONE_BAD", 2.5)
+	if not _yuz_yil:
+		_yuz_yil = true
+		_sirayla([["SPK_TOLGA", "D33O_T_STONE", 3.0]], ["crane"])
+
+
 func _crane() -> void:
 	phase = "crane"
 	_dignitaries()
@@ -521,7 +548,6 @@ func _crane() -> void:
 	var theta := 0.0
 	var omega := 0.0
 	var lift := 0.0
-	var hits_this := 0
 	var gusts := [70.0, 160.0]
 	var gust_warn := -1.0
 	var gust := 0.0
@@ -530,7 +556,7 @@ func _crane() -> void:
 	_new_stone()
 	player.frozen = true
 	await get_tree().create_timer(0.4, false).timeout
-	hud.bark("SPK_HALIL", "D33O_H_01", 4.0)
+	_sirayla([["SPK_HALIL", "D33O_H_01", 4.0]], ["crane"])
 	while stones_set < STONES and left > 0.0:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
@@ -587,10 +613,12 @@ func _crane() -> void:
 			if ok and not (drop_once and crane_hits == 0):
 				await _set_stone()
 				stones_set += 1
-				hud.bark("SPK_MASON", "D33O_M_STONE_1" if stones_set == 1 else "D33O_M_STONE_1", 2.5)
-				if stones_set == 2:
-					hud.bark("SPK_TOLGA", "D33O_T_STONE", 3.0)
-				hits_this = 0
+				# Atasözü yalnız ilk taşta (dört taşta dört kez söyleniyordu); ikincide Tolga, üçüncü sessiz
+				if stones_set == 1:
+					_sirayla([["SPK_MASON", "D33O_M_STONE_1", 2.5]], ["crane"])
+				elif stones_set == 2:
+					_sirayla([["SPK_TOLGA", "D33O_T_03", 3.0]], ["crane"])
+				_hits_this = 0
 				if stones_set < STONES:
 					_new_stone()
 					lift = 0.0
@@ -598,7 +626,7 @@ func _crane() -> void:
 					omega = 0.0
 			else:
 				crane_hits += 1
-				hits_this += 1
+				_hits_this += 1
 				drop_once = false
 				left -= 6.0
 				omega -= signf(theta) * 2.0
@@ -613,16 +641,17 @@ func _crane() -> void:
 					var ct := ch.create_tween()
 					ct.tween_property(ch, "position", ch.position + Vector3(randf_range(-2, 2), -12.0, randf_range(-1, 2)), 1.2).set_ease(Tween.EASE_IN)
 					ct.tween_callback(ch.queue_free)
-				hud.bark("SPK_MASON", "D33O_M_STONE_BAD", 2.5)
-				if hits_this >= 3:
-					# Kıskaç açılır: taş düşer, yeni taş
-					hud.bark("SPK_MASON", "D33O_M_DROP", 3.0)
+				if _hits_this < 3:
+					_carpma_sozu(crane_hits)
+				else:
+					# Kıskaç açılır: taş düşer, yeni taş. Uyarı düşüşle birlikte: önceki sözü keser
+					hud.bark("SPK_MASON", "D33O_M_DROP", 3.0, true)
 					var st := _stone
 					var ft := st.create_tween()
 					ft.tween_property(st, "global_position:y", Bogaz.QUAY_Y + 0.4, 1.0).set_ease(Tween.EASE_IN)
 					ft.tween_callback(func(): Vfx.dust(self, st.global_position, 1.0))
 					left -= 15.0
-					hits_this = 0
+					_hits_this = 0
 					_new_stone()
 					lift = 0.0
 					theta = 0.0
@@ -1242,12 +1271,9 @@ func _warn_shot() -> void:
 	player.face(rizzo.global_position + Vector3(0, 6.0, 0))
 	firuz.position = Bogaz.SMALL_GUN + Vector3(-2.0, 0, -1.5)
 	await hud.fade_to(0.0, 0.8)
-	hud.bark("SPK_FIRUZ", "D33O_FZ_SHIP", 3.0)
-	await get_tree().create_timer(1.5, false).timeout
-	hud.bark("SPK_RIZZO", "D33O_RZ_01", 3.5)
-	await get_tree().create_timer(2.0, false).timeout
-	hud.bark("SPK_FIRUZ", "D33O_FZ_WARN", 4.0)
-	hud.bark("SPK_TOLGA", "D33O_T_WARN", 4.0)
+	_sirayla([["SPK_FIRUZ", "D33O_FZ_SHIP", 3.0], ["SPK_RIZZO", "D33O_RZ_01", 3.5], ["SPK_FIRUZ", "D33O_FZ_WARN", 4.0],
+		["SPK_TOLGA", "D33O_T_WARN", 4.0]], ["warn"], true)
+	await get_tree().create_timer(3.5, false).timeout
 	_setup_crew(level.small_gun, false)
 	var left := WARN_TIME
 	crew.objective_head = tr("UI_OBJ33O_WARN") % ceili(left)
@@ -1329,7 +1355,7 @@ func _setup_crew(gun: Node3D, is_big: bool) -> void:
 		crew.before_fire = func():
 			# Arkadan çekil: 2 sn içinde topun arkasındaki kırmızı alandan çık
 			hud.set_qte(tr("UI_HINT33O_RECOIL"))
-			hud.bark("SPK_URBAN", "D33O_U_BACK", 2.0)
+			hud.bark("SPK_URBAN", "D33O_U_BACK", 2.0, true)      # tehlike sözü: beklemez
 			player.frozen = false
 			if GameState.autotest:
 				player.global_position = Bogaz.BIG_GUN + Vector3(4.0, 0.1, -2.0)
@@ -1349,7 +1375,6 @@ var _recoil_hit := false
 
 func _big_gun() -> void:
 	phase = "big"
-	hud.bark("SPK_FIRUZ", "D33O_FZ_BIG", 3.0)
 	urban = Person.new({"coat": Color("4a3a2a"), "pants": Color("3a2a22"), "hat": "kalpak", "beard": true, "mustache": true, "hair": Color("6a5040"), "face": "urban"})
 	urban.set_meta("spk", "SPK_URBAN")
 	add_child(urban)
@@ -1357,9 +1382,8 @@ func _big_gun() -> void:
 	urban.look_target = player
 	player.global_position = Bogaz.BIG_GUN + Vector3(2.0, 0.05, -3.0)
 	player.face(urban.global_position + Vector3(0, 1.5, 0))
-	hud.bark("SPK_URBAN", "D33O_U_01", 4.5)
+	_sirayla([["SPK_FIRUZ", "D33O_FZ_BIG", 3.0], ["SPK_URBAN", "D33O_U_01", 4.5], ["SPK_TOLGA", "D33O_T_URBAN", 3.5]], ["big"], true)
 	await get_tree().create_timer(2.5, false).timeout
-	hud.bark("SPK_TOLGA", "D33O_T_URBAN", 3.5)
 	_setup_crew(level.big_gun, true)
 	crew.objective_head = tr("UI_OBJ33O_BIG")
 	drill.start(0.3, 0.16)
@@ -1571,7 +1595,10 @@ func _fish_out() -> void:
 	var gy := player.global_position.y - 0.05
 	Vfx.water_exit(player, func(_x: float, _z: float) -> float: return gy, 6.0, player.camera)      # sırılsıklam çıkar
 	await hud.fade_to(0.0, 0.5)
-	hud.bark("SPK_MASON", "D33O_M_WATER", 3.0)
+	if phase == "scaffold":
+		hud.bark("SPK_MASON", "D33O_M_WATER", 3.0)
+	else:      # kasımda (uyarı atışı, büyük top, kıyı, ambar) Tolga da konuşur: "Haliç'ten de soğuk"
+		_sirayla([["SPK_MASON", "D33O_M_WATER", 3.0], ["SPK_TOLGA", "D33O_T_WATER", 3.0]], ["warn", "big", "coast", "hold"])
 	player.frozen = was_frozen
 	_fishing = false
 

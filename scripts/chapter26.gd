@@ -1569,6 +1569,7 @@ func _hold() -> void:
 	await hud.say("SPK_NIHAT", "D26_N_RETURN")
 	await hud.say("SPK_TOLGA", "D26_T_RETURN")
 	GameState.flags["siege_done"] = true
+	Siege.fes_geri()
 	Audio.sfx("machine_jump", -4.0)
 	await hud.fade_to(1.0, 1.5, Color.WHITE)
 	if phone_back:                       # Büro telefonu atlamada geri alır

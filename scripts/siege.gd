@@ -276,8 +276,18 @@ static func gate(next: String, from := "audience") -> String:
 	GameState.flags["siege_return"] = next
 	# Dönüşte Bölüm 13 Tolga'yı bu sahnenin yerine koyar (last_place): kuşatmanın son sayfası (27 Galata, 26 şehir) değil
 	GameState.flags["pre_siege_scene"] = str(GameState.flags.get("cur_scene", ""))
+	# Kuşatma Tolga'ya fes giydirir (17, 19); dönüşte ayrıldığı andaki hâli geri gelir (fes_geri)
+	GameState.flags["pre_siege_fez"] = GameState.flags.get("fez", true)
 	GameState.flags.erase("siege_bureau_done")
 	return PROLOGUE
+
+
+## Kuşatma bitti (siege_done): Tolga ayrıldığı ana döner, fesini çıkarmışsa yine fessizdir. Yoksa 13 ve 15'in fessiz
+## Tolga'ya yazılmış sözleri hiç çalmıyordu.
+static func fes_geri() -> void:
+	if GameState.flags.has("pre_siege_fez"):
+		GameState.flags["fez"] = GameState.flags["pre_siege_fez"]
+		GameState.flags.erase("pre_siege_fez")
 
 
 ## Akış şemasının "Sıradaki" satırı: Bölüm 13/14'e giden yol kuşatma oynanmadıysa önce Büro'ya uğrar.
