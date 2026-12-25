@@ -962,6 +962,27 @@ func _yamac_etegi(vis: Callable) -> void:
 		var dx := float(vis.call(p.x + 0.8, p.z)) - float(vis.call(p.x - 0.8, p.z))
 		var dz := float(vis.call(p.x, p.z + 0.8)) - float(vis.call(p.x, p.z - 0.8))
 		ag.n[i] = Vector3(-dx / 1.6 + 0.3 * nz.get_noise_2d(p.x * 11.0, p.z * 11.0), 1.0, -dz / 1.6 + 0.3 * nz.get_noise_2d(p.z * 11.0, p.x * 11.0)).normalized()
+	# Eteğin suya değdiği yerde köpük (deniz toprağı düz çizgiyle kesiyordu): eteğin alt beş sütunu, köpük malzemesiyle
+	var kg := DON.Gemi.Ag.new()
+	var son := -99.0
+	for r in int(ag.v.size() / float(S.size())):
+		for k in 5:
+			kg.v.append(ag.v[r * S.size() + k])
+			kg.n.append(Vector3.UP)
+			kg.c.append(Color.WHITE)
+			kg.u.append(Vector2(k, r))
+		var zr: float = (ag.v[r * S.size()] as Vector3).z
+		if absf(zr - son) < 2.0:
+			kg.izgara((r - 1) * 5, 2, 5, true)
+		son = zr
+	var km: ShaderMaterial = DON.kopuk_mat(World1453.SEA_Y, 0.35)
+	var ki: MeshInstance3D = DON.Gemi._koy(self, kg, km, "YamacKopugu")
+	ki.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ki.set_meta("no_walk", true)
+	var su_yeri := func() -> void:
+		if is_instance_valid(self) and is_inside_tree():
+			km.set_shader_parameter("su_y", to_global(Vector3(0, World1453.SEA_Y, 0)).y)
+	su_yeri.call_deferred()
 	var mi: MeshInstance3D = DON.Gemi._koy(self, ag, DON.kiyi_mat(), "YamacEtegi")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("no_walk", true)

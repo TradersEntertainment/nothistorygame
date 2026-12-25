@@ -1434,6 +1434,12 @@ func _daylight(t: float, k: float) -> void:
 	tw.tween_property(env, "ambient_light_energy", lerpf(env.ambient_light_energy, 0.8, k), t)
 	# Sisin rengi de gecenin lacivertinden sabah pusuna döner (yoksa uzaktaki kıyılar gündüz lacivert kütle kalır)
 	tw.tween_property(env, "fog_light_color", Color("1a2240").lerp(Color("d8c8b8") if k < 0.9 else Color("c8d4dc"), k), t)
+	# Gecenin sis yoğunluğu gündüz de kalıyordu: karşı kıyı süt beyazı tek tondu, sur yamaçtan ayrılmıyordu
+	var pus := lerpf(0.0034, 0.0013, clampf((k - 0.4) / 0.6, 0.0, 1.0))
+	for c in get_children():
+		if c is WorldEnvironment:
+			c.set_meta("fog_cap", pus)
+	tw.tween_property(env, "fog_density", minf(env.fog_density, pus), t)
 	tw.tween_property(moon, "light_color", Color("fff4e0"), t)
 	tw.tween_property(moon, "light_energy", lerpf(0.3, 1.2, k), t)
 	tw.tween_property(moon, "rotation_degrees", Vector3(-10.0 - 38.0 * k, 120, 0), t)
