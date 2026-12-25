@@ -7,9 +7,14 @@ var _geri: Array = []        # [malzeme, eski gölgelendirici]
 var k := Color(0.08, 0.075, 0.07)
 
 
-func _init(pay := Color(0.08, 0.075, 0.07)) -> void:
+## ova: açık ovada ot adalarının gücü (0: çıplak toprak)
+var ova := 0.0
+
+
+func _init(pay := Color(0.08, 0.075, 0.07), ova_ot := 0.0) -> void:
 	name = "ZeminIsik"
 	k = pay
+	ova = ova_ot
 
 
 func _enter_tree() -> void:
@@ -48,6 +53,7 @@ func uygula(ms: Array) -> void:
 				golg[sm.shader] = ys
 			sm.shader = golg[sm.shader]
 		sm.set_shader_parameter("gok", Vector3(k.r, k.g, k.b))
+		sm.set_shader_parameter("ova_ot", ova)
 
 
 func _exit_tree() -> void:
@@ -55,4 +61,5 @@ func _exit_tree() -> void:
 	for g: Array in _geri:
 		(g[0] as ShaderMaterial).shader = g[1]
 		(g[0] as ShaderMaterial).set_shader_parameter("gok", Vector3.ZERO)
+		(g[0] as ShaderMaterial).set_shader_parameter("ova_ot", 0.0)
 	_geri.clear()
