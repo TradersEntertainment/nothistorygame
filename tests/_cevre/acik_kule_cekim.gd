@@ -4,7 +4,7 @@ extends Node
 const Gozcu := preload("res://scripts/acikdunya/gozcu_noktasi.gd")
 const GozcuHarita := preload("res://scripts/acikdunya/gozcu_harita.gd")
 const YER := "C:/oyun/kare/ajan/kule/"
-var yerler: Array = ["bozdogan", "ayasofya", "konstantin", "sur_romanos"]
+var yerler: Array = ["sur_kharisios", "bozdogan", "otag", "ayasofya", "galata"]
 var ch: Node3D
 var pl: Player
 var hud: Hud
@@ -40,7 +40,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_t0 = Time.get_ticks_msec()
 	DirAccess.make_dir_recursive_absolute(YER)
-	get_tree().create_timer(640.0).timeout.connect(get_tree().quit)
+	get_tree().create_timer(840.0).timeout.connect(get_tree().quit)
 	get_tree().current_scene = ch
 	GameState.shots_dir = ""
 	GameState.autotest = false
@@ -64,8 +64,10 @@ func _ready() -> void:
 		for v in l:
 			if v.yer == ad:
 				await _nokta(v)
-	await _harita("harita_uzak", 1.0)
-	await _harita("harita_yakin", 2.6)
+				if ad == yerler[0]:
+					await _harita("harita_uzak", 1.0)
+					await _harita("harita_yakin", 2.6)
+	await _harita("harita_son", 1.0)
 	_de("bitti")
 	get_tree().quit()
 
@@ -92,8 +94,8 @@ func _nokta(v) -> void:
 	await kare(y + "_1goz")
 	v.bak()
 	await kosul(func() -> bool: return Gozcu.acik(y), 12.0)
-	for i in 4:
-		await bekle(2.3)
+	for i in 2:
+		await bekle(4.0)
 		if v._busy:
 			await kare("%s_2tur%d" % [y, i])
 	await kosul(func() -> bool: return not v._busy, 30.0)
@@ -103,6 +105,9 @@ func _nokta(v) -> void:
 	var tur := String(v.inis.get("tur", ""))
 	if tur == "":
 		return
+	var tu := Time.get_ticks_usec()
+	var gb: bool = v._gorunen_bos(v.inis["yer"], v.kenar, v.inis["yon"])
+	_de("%s inis=%s gorunen ag denetimi %.1f ms (araba kuruluyken: %s)" % [y, tur, (Time.get_ticks_usec() - tu) / 1000.0, gb])
 	pl.global_position = (v.kenar as Vector3) + Vector3(0, 0.05, 0)
 	pl.face(v.inis["yer"])
 	var d: Vector3 = (v.inis["yer"] as Vector3) - pl.camera.global_position
@@ -115,7 +120,15 @@ func _nokta(v) -> void:
 	await kosul(func() -> bool: return not v._busy, 20.0)
 	# Yerden, oyuncu gözüyle: araba ve yapı
 	var yy: Vector3 = v.inis["yon"]
-	pl.global_position = (v.inis["yer"] as Vector3) + yy * 4.6 + Vector3(yy.z, 0, -yy.x) * 2.6 + Vector3(0, 0.3, 0)
+	var ar: Vector3 = v.inis["yer"]
+	pl.global_position = v.inis["cik"]
+	for a: float in [0.5, -0.5, 1.0, -1.0, 0.0, 1.6, -1.6]:
+		var q := ar + yy.rotated(Vector3.UP, a) * 5.2
+		var h: Dictionary = v._isin(q + Vector3(0, 2.0, 0), q - Vector3(0, 3.0, 0))
+		if h.is_empty() or not v._isin(q + Vector3(0, 1.6, 0), ar + yy.rotated(Vector3.UP, a) * 1.6 + Vector3(0, 1.9, 0)).is_empty():
+			continue
+		pl.global_position = (h["position"] as Vector3) + Vector3(0, 0.1, 0)
+		break
 	pl.velocity = Vector3.ZERO
 	await bekle(0.7)
 	pl.face((v.inis["yer"] as Vector3) + Vector3(0, 1.0, 0))

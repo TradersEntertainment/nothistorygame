@@ -1,12 +1,12 @@
 extends Node3D
 ## Gözcü noktaları mantık denemesi (bassiz.sh). Gerçek Player çıkışı yürür, E ile bakar, iner.
-##   --is=e1,e2,...   sırayla (tek açılışta). Eski setler: e1 Galata, e2 Ayasofya, e3 Konstantin, e4 Boğazkesen, e5 ordugâh.
+##   --is=e1,e2,...   sırayla (tek açılışta). Eski setler: e1 Galata, e2 Ayasofya (rampadan yürüyerek), e3 Ayasofya bakış ve iniş + Konstantin, e4 Boğazkesen, e5 ordugâh.
 ##   v2 yapıları gerçek ölçüsüyle: y1 Bozdoğan, y2-y5 sur kapıları, y6 Galata suru, y7 otağ kulesi. v2: IstDunya + IstSehir bütün
 ## Satırlar: KULE ... ; sonunda KULESONUC PASS/FAIL
 
 const Gozcu := preload("res://scripts/acikdunya/gozcu_noktasi.gd")
 
-const BOLUM := {"e1": ["galata"], "e2": ["ayasofya"], "e3": ["konstantin"], "e4": ["rumeli"], "e5": ["otag"], "y1": ["bozdogan"],
+const BOLUM := {"e1": ["galata"], "e2": ["ayasofya"], "e3": ["ayasofya_tepe", "konstantin"], "e4": ["rumeli"], "e5": ["otag"], "y1": ["bozdogan"],
 	"y2": ["sur_romanos"], "y3": ["sur_kharisios"], "y4": ["sur_rhegion"], "y5": ["sur_altinkapi"], "y6": ["galata"], "y7": ["otag"]}
 
 var player: Player
@@ -211,26 +211,6 @@ func _inis(v: Node3D) -> void:
 		"%s inis=%s istem='%s' dusus %.1f m, %.1f sn, yerde ve serbest" % [y, tur, istem, ust - player.global_position.y, (Time.get_ticks_msec() - t1) / 1000.0 * Engine.time_scale])
 
 
-## İniş neden bulunamıyor: 16 yönde kenar ve ilk engel
-func _inis_tani(v) -> void:
-	player.global_position = (v.kayit["tepe"] as Vector3) + Vector3(0, 0.2, 0)
-	v._player = player
-	await _bekle(6)
-	var t: Vector3 = v.kayit["tepe"]
-	for i in 16:
-		var y := Vector3(sin(TAU * i / 16.0), 0, cos(TAU * i / 16.0))
-		var kn: Vector3 = v._kenar_bul(t, y)
-		var m := "kenar yok"
-		if kn != Vector3.INF:
-			m = "kenar %.1f m" % kn.distance_to(t)
-			for d: float in [2.6, 4.4, 9.0, 13.0, 18.0, 24.0]:
-				var ust := kn + Vector3(0, 1.7, 0)
-				var h1: Dictionary = v._isin(ust, ust + y * d)
-				var h2: Dictionary = v._isin(ust + y * d, ust + y * d - Vector3(0, 47.0, 0))
-				m += " | %.1f: %s" % [d, ("yatay engel %.1f" % ust.distance_to(h1["position"])) if not h1.is_empty() else ("bos" if h2.is_empty() else "dusus %.1f yer=%s bos=%s" % [kn.y - h2["position"].y, v._yer_mi(h2["position"]), v._bos_mu(h2["position"], y)])]
-		_yaz("KULE tani %d %s" % [i, m])
-
-
 func _butce(v: Node3D) -> void:
 	player.global_position = v.global_position + Vector3(200, 0, 0)
 	var t := Time.get_ticks_usec()
@@ -255,7 +235,7 @@ func _sil(n: Node) -> void:
 func _eski() -> void:
 	if _ister("galata"):
 		await _eski_galata()
-	if _ister("ayasofya") or _ister("konstantin"):
+	if _ister("ayasofya") or _ister("ayasofya_tepe"):
 		await _eski_ayasofya()
 	if _ister("rumeli"):
 		await _eski_rumeli()
@@ -305,9 +285,10 @@ func _eski_ayasofya() -> void:
 		w.append(c + Vector3(sin(a) * 2.6, 0, cos(a) * 2.6))
 	w.append(c + Vector3(0, 0, -5.0))
 	for v in l:
+		if not _ister(v.yer) and _ister("ayasofya_tepe"):      # yürüyüş e2'de; burada yalnız bakış ve iniş
+			await _nokta(v)
+			continue
 		if not _ister(v.yer):
-			if v.yer == "ayasofya":
-				await _inis_tani(v)
 			continue
 		if v.yer == "ayasofya":
 			await _dene(v, w)

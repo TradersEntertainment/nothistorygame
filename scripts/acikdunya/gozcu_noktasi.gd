@@ -106,6 +106,10 @@ static func harita_yeri(id_: String) -> Vector2:
 	if MapView.v2:
 		if id_ == "rumeli":
 			return _rumeli_v2()
+		if id_ == "otag":
+			for it: Dictionary in IstOrdugah.plan():
+				if String(it.get("id", "")) == "otag":
+					return it["pos"]
 		if MapView.V2_LL.has(lm):
 			var ll: Vector2 = MapView.V2_LL[lm]
 			var p := IstGeo.ll(ll.x, ll.y)
@@ -562,7 +566,7 @@ func _inis_ara() -> void:
 			var puan: float = d + kn.distance_to(t) * 0.35 - (1.5 if y.dot(tercih.normalized()) > 0.3 else 0.0)
 			if puan >= en:
 				break
-			if _bos_mu(r["p"], y):           # duvara yakın düşen yer dolu olabilir: bir adım ötesine bakılır
+			if _bos_mu(r["p"], y) and _gorunen_bos(r["p"], kn, y):           # duvara yakın düşen yer dolu olabilir: bir adım ötesine bakılır
 				en = puan
 				inis = {"tur": "saman", "yer": r["p"], "kenar": kn, "yon": y}
 				break
@@ -639,6 +643,56 @@ func _bos_mu(p: Vector3, y: Vector3) -> bool:
 	return true
 
 
+## Atlanan boşlukta ve arabanın yerinde GÖRÜNEN yapı da olmasın: bazı v2 yapılarının görünen ağı çarpışmasından taşar
+## (kemer altı, saçak); çarpışma ışını orayı boş sanır. Yalnız o boşluğa değen ağlar üçgen üçgen bakılır, bir kez.
+func _gorunen_bos(p: Vector3, kn: Vector3, y: Vector3) -> bool:
+	var ust := kn.y + 2.2
+	var yan := Vector3(y.z, 0, -y.x)
+	var isin: Array = []
+	for o: Vector3 in [Vector3.ZERO, y * 1.1, -y * 1.1, yan * 1.1, -yan * 1.1]:
+		isin.append([Vector3(p.x + o.x, ust, p.z + o.z), p + o + Vector3(0, 0.7, 0)])
+	isin.append([kn + Vector3(0, 1.6, 0), Vector3(p.x, kn.y + 1.6, p.z)])
+	for o: Vector3 in [y, yan]:
+		isin.append([p + o * 1.9 + Vector3(0, 0.8, 0), p - o * 1.9 + Vector3(0, 0.8, 0)])
+	var kutu := AABB(p + Vector3(0, 0.7, 0), Vector3.ZERO)
+	for s: Array in isin:
+		kutu = kutu.expand(s[0]).expand(s[1])
+	for oid in RenderingServer.instances_cull_aabb(kutu, get_world_3d().scenario):
+		var n := instance_from_id(oid)
+		var parca: Array = []
+		if n is MeshInstance3D and (n as MeshInstance3D).skin == null:
+			parca.append([(n as MeshInstance3D).mesh, (n as Node3D).global_transform])
+		elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh != null:
+			var mm := (n as MultiMeshInstance3D).multimesh
+			if mm.mesh == null or mm.transform_format != MultiMesh.TRANSFORM_3D or mm.instance_count > 4000:
+				continue
+			var mk := mm.mesh.get_aabb()
+			for i in (mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count):
+				var x := (n as Node3D).global_transform * mm.get_instance_transform(i)
+				if (x * mk).intersects(kutu):
+					parca.append([mm.mesh, x])
+		for q: Array in parca:
+			var m: Mesh = q[0]
+			if m == null or _kose(m) > 240000:
+				continue
+			var ag := m.generate_triangle_mesh()
+			if ag == null:
+				continue
+			var ters := (q[1] as Transform3D).affine_inverse()
+			for s: Array in isin:
+				if not ag.intersect_segment(ters * (s[0] as Vector3), ters * (s[1] as Vector3)).is_empty():
+					return false
+	return true
+
+
+static func _kose(m: Mesh) -> int:
+	var n := 0
+	if m is ArrayMesh:
+		for i in m.get_surface_count():
+			n += maxi((m as ArrayMesh).surface_get_array_index_len(i), (m as ArrayMesh).surface_get_array_len(i))
+	return n
+
+
 func _ip_ara(t: Vector3) -> void:
 	for i in 16:
 		var a := TAU * i / 16.0
@@ -654,7 +708,7 @@ func _ip_ara(t: Vector3) -> void:
 			if h.is_empty() or not _yer_mi(h["position"]):
 				continue
 			var p: Vector3 = h["position"]
-			if kn.y - p.y < DUSUS_EN_AZ or kn.y - p.y > d * 1.3 or not _bos_mu(p, y):
+			if kn.y - p.y < DUSUS_EN_AZ or kn.y - p.y > d * 1.3 or not _bos_mu(p, y) or not _gorunen_bos(p, kn, y):
 				continue
 			if _isin(kn + Vector3(0, 0.5, 0) + y * 0.8, p + Vector3(0, 0.8, 0)).is_empty() and _isin(ust + y * 0.4, p + Vector3(0, 1.6, 0)).is_empty():
 				inis = {"tur": "ip", "yer": p, "kenar": kn, "yon": y}
@@ -701,6 +755,8 @@ func bak() -> void:
 		yor = 0.4
 	var a0 := _baslangic(goz.global_position, orta, yor)
 	var bas := goz.global_transform
+	var gorunur := p.visible
+	p.visible = false                    # elleri ve elindeki eşya havada asılı görünmesin
 	var ilk := _tur_yeri(orta, yor, a0)
 	var hizli := GameState.autotest and not GameState.pace
 	var k0 := 0.05 if hizli else 1.0
@@ -744,6 +800,7 @@ func bak() -> void:
 	if not is_inside_tree() or not is_instance_valid(p):
 		return
 	goz.make_current()
+	p.visible = gorunur
 	kam.queue_free()
 	p.frozen = donuk
 	_hud.set_cinematic(false)
@@ -828,7 +885,7 @@ func _etiketler() -> Array:
 	var dd := [[ben, float(YERLER[yer]["r"]), yer]]
 	for m: Dictionary in isaretler(get_tree(), dd):
 		var p: Vector2 = m["p"]
-		if String(m["ad"]) == "" or p.distance_to(ben) < 25.0:
+		if String(m["ad"]) == "" or p.distance_to(ben) < 25.0 or m["anahtar"] == YERLER[yer]["yapi"]:
 			continue
 		out.append({"p": f.global_transform * Vector3(p.x, _yuk(p) + (16.0 if m["tur"] == "yapi" else 3.0), p.y), "ad": m["ad"], "tur": m["tur"], "a": 0.0})
 	for n in get_tree().root.find_children("Gozcu_*", "Node3D", true, false):
