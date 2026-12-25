@@ -10,25 +10,25 @@ uniform bool egri = true;            // dünya FILMIC (değilse düz)
 uniform float guc = 1.0;
 
 vec3 filmik(vec3 c) {
-	const float A = 0.88;
-	const float B = 0.60;
-	const float C = 0.10;
-	const float D = 0.20;
-	const float E = 0.01;
-	const float F = 0.30;
-	return ((c * (A * c + C * B) + D * E) / (c * (A * c + B) + D * F)) - E / F;
+	const float KA = 0.88;
+	const float KB = 0.60;
+	const float KC = 0.10;
+	const float KD = 0.20;
+	const float KE = 0.01;
+	const float KF = 0.30;
+	return ((c * (KA * c + KC * KB) + KD * KE) / (c * (KA * c + KB) + KD * KF)) - KE / KF;
 }
 vec3 filmik_ters(vec3 y, float w) {
-	const float A = 0.88;
-	const float B = 0.60;
-	const float C = 0.10;
-	const float D = 0.20;
-	const float E = 0.01;
-	const float F = 0.30;
-	vec3 k = min(y * filmik(vec3(w)).x + E / F, vec3(0.985));
-	vec3 a = A * (1.0 - k);
-	vec3 b = B * (C - k);
-	vec3 c = D * (E - k * F);
+	const float KA = 0.88;
+	const float KB = 0.60;
+	const float KC = 0.10;
+	const float KD = 0.20;
+	const float KE = 0.01;
+	const float KF = 0.30;
+	vec3 k = min(y * filmik(vec3(w)).x + KE / KF, vec3(0.985));
+	vec3 a = KA * (1.0 - k);
+	vec3 b = KB * (KC - k);
+	vec3 c = KD * (KE - k * KF);
 	return (-b + sqrt(max(b * b - 4.0 * a * c, vec3(0.0)))) / (2.0 * a);
 }
 

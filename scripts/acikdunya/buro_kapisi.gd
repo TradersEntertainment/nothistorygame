@@ -62,6 +62,8 @@ var _bak_t := 0.0
 var _yakin := false
 var _denedi := false
 var _girdi := false
+var _toprak: TriangleMesh
+var _toprak_y := 0.0
 
 
 static func kur(ebeveyn: Node3D, yer: Transform3D, p_hedef: String, p_ek := {}) -> Node3D:
@@ -226,7 +228,9 @@ func _otur() -> void:
 	for m in _kanat_m:
 		m.set_shader_parameter("kapi_ters", ters)
 	if ek.get("toprak") is Color:
-		Iz.itilmis(self, Vector3(0, alt * 0.5, 0), Vector2(0.82, 0.32), 0.62, 0.15, ek["toprak"], 11)
+		var t := Iz.itilmis(self, Vector3(0, alt * 0.5, 0), Vector2(0.82, 0.32), 0.62, 0.15, ek["toprak"], 11)
+		_toprak = t.mesh.generate_triangle_mesh()
+		_toprak_y = alt * 0.5
 	_yer_isigi()
 	_oran_yaz(oran)
 
@@ -249,8 +253,8 @@ func _yer_isigi() -> void:
 	for yon: float in [1.0, -1.0]:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var nx := 10
-		var nz := 10
+		var nx := 24 if _toprak != null else 10
+		var nz := 24 if _toprak != null else 10
 		var en := 3.0
 		var by := 2.8
 		var son := 0.0
@@ -264,6 +268,10 @@ func _yer_isigi() -> void:
 				if y == INF or absf(y) > 0.9:
 					y = son
 				son = y
+				if _toprak != null:      # itilmiş toprağın üstünden geçer, içinden değil
+					var c: Dictionary = _toprak.intersect_ray(Vector3(x, 1.0, z), Vector3.DOWN)
+					if not c.is_empty():
+						y = maxf(y, float((c["position"] as Vector3).y) + _toprak_y)
 				st.set_uv(Vector2(u, v))
 				st.set_normal(Vector3.UP)
 				st.add_vertex(Vector3(x, y + 0.022, z))

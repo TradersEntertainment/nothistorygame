@@ -301,7 +301,9 @@ func _varis(d: float) -> void:
 				# Girdap bitince ekran beyazdır (Hud beyazı tutar): kabin aynı karede kalkar
 				c.tree_exiting.connect(func() -> void: visible = false, CONNECT_ONE_SHOT)
 				return
-	if _t > 1.3:
+	# Bölüm karartmasını koruyorsa başlık kartı (girdapla) az sonra gelir; sahne açıkta ise girdabı burası oynatır
+	var acik: bool = h == null or h._fade.color.a < 0.5
+	if _t > (1.0 if acik else 4.0):
 		_girdap_oynat()
 
 
