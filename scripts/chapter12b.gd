@@ -36,6 +36,7 @@ var _direnc := 1
 var sphrantzes: Person
 var _fires: Array[Node3D] = []
 var _torches: Array[Node3D] = []
+var _sinematik := false      # bölüm akışı sürüyor: HUD baştan sona sinematik
 
 
 func _ready() -> void:
@@ -420,7 +421,17 @@ func _wait(sec: float) -> void:
 
 # ================================================================ ana akış
 
+## Bölüm sinematik HUD'da oynar. Meşale işinde serbest kalan oyuncu V'ye basınca ya da selfie çubuğunu kullanınca, dışarıdan bakış
+## biterken Player HUD'u normale çeviriyor (fesi de unutuyor): çanta şeridi ve nişangâh konuşmanın kalanında ekranda kalıyordu.
+func _process(_delta: float) -> void:
+	if not _sinematik or hud.cinematic or player._outfit_busy:
+		return
+	hud.set_fez(GameState.flags.get("fez", true))
+	hud.set_cinematic(true)
+
+
 func _run() -> void:
+	_sinematik = true
 	hud.set_fade(1.0)
 	Audio.music("byzantium_evening" if ResourceLoader.exists("res://assets/audio/music/byzantium_evening.ogg") else "tender")
 	await hud.card([[tr("UI_CH12B_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH12B_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
@@ -650,7 +661,7 @@ func _light_torches_yourself(tek := false) -> void:
 	var sure := 30.0 if tek else 90.0
 	var with_lighter := "lighter" in GameState.bag
 	if with_lighter:
-		player.hold_now("lighter", 0.0)
+		_cakmak_ele()
 	else:
 		player.show_prop("torch", 120.0)     # nöbetçinin bıraktığı yanan meşale (çakmak 10B'de harcandıysa)
 		if is_instance_valid(player._prop_item):
@@ -677,6 +688,8 @@ func _light_torches_yourself(tek := false) -> void:
 		if GameState.autotest and near == null:
 			player.global_position = Vector3(YOL_X, gp.y, _en_yakin(left).global_position.z)
 			continue
+		if player._outfit_busy:
+			near = null                      # kendine dışarıdan bakarken E meşaleyi yakmaz
 		hud.set_prompt(tr("UI_PROMPT12B_TORCH") if near else "")
 		if near and (Input.is_action_just_pressed("interact") or GameState.autotest):
 			hud.set_prompt("")
@@ -732,6 +745,8 @@ func _mesaleye_uzan(t: Node3D, cakmak: bool) -> void:
 			yer = gp                             # dibinde biri duruyor: içine girmeden olduğu yerden uzanır
 	if yer.distance_to(gp) > 0.3:
 		Audio.sfx("footstep_stone_1", -12.0)
+	if cakmak:
+		_cakmak_ele()                            # yolda telefona, kolonyaya geçtiyse ya da eli boşalttıysa: yaklaşırken çakmağı alır
 	await _yuru_bak(yer, bas, 0.4)
 	Audio.sfx("fuse_burn", -14.0, 1.6)
 	if GameState.autotest and not GameState.pace:
@@ -739,7 +754,7 @@ func _mesaleye_uzan(t: Node3D, cakmak: bool) -> void:
 	# Başın oyuncuya bakan alt yüzü: ateş önünden yalar (tam ortasına uzanan el ve alev başın arkasında kayboluyordu)
 	var hedef := player.camera.to_local(bas) + Vector3(0.05, -0.02, 0.17)
 	if cakmak and is_instance_valid(player._held_model) and player.hand.visible:
-		_cakmak_alevi(1.1)
+		player.cakmak_yak(1.1)
 		var alev := player.camera.to_local(player._held_model.to_global(Vector3(0, 0.2, 0)))
 		if player._hand_tween and player._hand_tween.is_running():
 			player._hand_tween.kill()
@@ -764,20 +779,11 @@ func _mesaleye_uzan(t: Node3D, cakmak: bool) -> void:
 	await _wait(0.6)
 
 
-## Çakmak yanar: alev ve küçük ışık (Player._self_use'daki alevin aynısı).
-func _cakmak_alevi(sn: float) -> void:
-	var m := player._held_model
-	var fl := Flame.tongue(m, Vector3(0, 0.15, 0), 0.07, 0.17, 2.0)
-	var l := OmniLight3D.new()
-	l.light_color = Color("ffb060")
-	l.light_energy = 1.5
-	l.omni_range = 3.0
-	m.add_child(l)
-	Crowd.sonra(m, sn, func():
-		if is_instance_valid(fl):
-			fl.queue_free()
-		if is_instance_valid(l):
-			l.queue_free())
+## Çakmak ele gelir: oyuncu serbestken tekerlekle, 1-5 ile başka eşyaya geçmiş ya da eli boşaltmış olabilir (hold_now boş elde
+## eşyayı yalnız iki saniye gösterir). Oyuncunun seçimi unutulmaz, iş bitince hold_default onu geri verir.
+func _cakmak_ele() -> void:
+	if player.held_item() != "lighter" or not player._hand_shown:
+		player.select_item(GameState.bag.find("lighter") + 1, false)
 
 
 ## Oyuncuyu yere götürürken bakışını noktaya çevirir (anlık sıçrama yok).
@@ -801,9 +807,7 @@ func _imparatora_don() -> void:
 		yol.append(ara)                          # İmparator'un ardındaysa şehir yanından dolaşır, içinden geçmez
 	yol.append(Vector3(WALL_TOP.x, player.global_position.y, WALL_TOP.z))
 	for p in yol:
-		var uz := player.global_position.distance_to(p)
-		if uz < 0.05:
-			continue
+		var uz := player.global_position.distance_to(p)      # hiç yürümediyse de bakışı İmparator'a döner (süreyi etrafa bakarak doldurdu)
 		for k in int(uz / 0.75):
 			get_tree().create_timer(k * 0.34, false).timeout.connect(Audio.sfx.bind("footstep_stone_%d" % (k % 4 + 1), -14.0))
 		await _yuru_bak(p, yuz, maxf(uz / 2.2, 0.35))
