@@ -68,6 +68,12 @@ static func dere_z(x: float) -> float:
 	return signf(x) * 20.0 * smoothstep(40.0, 150.0, ax) + 7.0 * sin(x * 0.03) * smoothstep(60.0, 130.0, ax)
 
 
+## Kıyının karaya girişi (m): küçük koy ve burunlar, iki yakada ayrı; köprü başı düz (kıyı cetvelle çizilmiş gibiydi)
+static func kiyi_gir(x: float, z: float) -> float:
+	var yan := 1.0 if z > dere_z(x) else -1.0
+	return smoothstep(4.6, 9.5, absf(x)) * (0.3 + 0.8 * sin(x * 0.23 + 1.3 * yan + 0.4) + 0.5 * sin(x * 0.51 + 2.0 * yan) + 0.28 * sin(x * 1.13 + yan))
+
+
 static func ground_y(x: float, z: float) -> float:
 	var h := 0.0
 	# Vadi yamaçları
@@ -75,7 +81,7 @@ static func ground_y(x: float, z: float) -> float:
 	# Arkada (Edirne yönü) hafif sırt
 	h += 4.0 * smoothstep(-40.0, -130.0, z)
 	# Dere yatağı: köprüde dar ve dik kıyılı, yamaçlara doğru genişler (tepeyi 2,6 m'de dimdik kesen bir yarıktı)
-	var ch := 1.0 - smoothstep(7.0, 9.6 + 30.0 * smoothstep(24.0, 95.0, absf(x)), absf(z - dere_z(x)))
+	var ch := 1.0 - smoothstep(7.0, 9.6 + 30.0 * smoothstep(24.0, 95.0, absf(x)), absf(z - dere_z(x)) - kiyi_gir(x, z))
 	h = lerpf(h, BED_Y, ch)
 	# Yokuş
 	h -= SLOPE_DROP * smoothstep(SLOPE_Z0, SLOPE_Z1, z)
@@ -311,7 +317,7 @@ func _col(x: float, z: float, y: float, steep: float) -> Color:
 		c = C_ROAD.darkened(0.06 * (0.5 + 0.5 * sin(z * 0.9)))
 		if absf(absf(x) - 1.3) < 0.25:
 			c = c.darkened(0.18)     # teker izleri
-	if absf(z - dere_z(x)) < 9.6:
+	if absf(z - dere_z(x)) - kiyi_gir(x, z) < 9.6 + 0.5 * sin(x * 0.7 + z * 0.4):
 		c = Color("6a5638").lerp(Color("7a6a44"), clampf(0.5 + 0.5 * sin(x * 0.4), 0.0, 1.0) * 0.4)
 		return c.darkened(clampf(steep * 0.2, 0.0, 0.12))
 	if Vector2(x, z - MUD_Z).length() < 9.0:
@@ -325,7 +331,7 @@ func _ground() -> void:
 	var cf := func(x: float, z: float, y: float, steep: float) -> Color:
 		return _col(x, z, y, steep)
 	load("res://scripts/level/zemin.gd").yore("trakya", self, {"su_y": WATER_Y})      # ZEMİN: yöre paleti, dere kıyısı
-	var near := LowPoly.terrain(-40.0, 40.0, -80.0, 180.0, 80, 260, hf, cf)
+	var near := LowPoly.terrain(-40.0, 40.0, -80.0, 180.0, 80, 260, hf, cf, 1.0)      # köşe normali yumuşak: dik kıyı testere dişi gibi üçgenleniyordu
 	# G30d (DÜZELTME 22): yakın arazinin yer örtüsü (zemin.gd ZeminOrtu; turuncu "odun yığını" = `m_dal` türü
 	# `ortu_dal_yigini`) konvoy şeridine (|x| < 1,6: öküzler, oklar, arabalar) ve konak kazık sırasına konmaz (öküz yığının
 	# içinde duruyordu). Süzgeç örtünün rastgele çekimlerinden sonra uygulanır; atlanan örnekten sonraki örnekler kayar
@@ -344,7 +350,7 @@ func _ground() -> void:
 	for r: Array in [[-500.0, -40.0, -400.0, -46.0, 46, 36], [-500.0, -40.0, -46.0, 20.0, 46, 66], [-500.0, -40.0, 20.0, 600.0, 46, 58],
 			[40.0, 500.0, -400.0, -20.0, 46, 38], [40.0, 500.0, -20.0, 46.0, 46, 66], [40.0, 500.0, 46.0, 600.0, 46, 56],
 			[-40.0, 40.0, 180.0, 600.0, 8, 42], [-40.0, 40.0, -400.0, -80.0, 8, 32]]:
-		var far := LowPoly.terrain(r[0], r[1], r[2], r[3], r[4], r[5], hf, cf)
+		var far := LowPoly.terrain(r[0], r[1], r[2], r[3], r[4], r[5], hf, cf, 1.0)
 		add_child(far)
 		LowPoly.solid(far)
 	# Dere yatağı yakın alanın kenarında (x ±40) kaba uzak araziyle birleşmez (uzak ızgara 10 m, yatak inceltilir):
