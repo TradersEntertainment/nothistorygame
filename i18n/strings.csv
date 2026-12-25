@@ -10097,3 +10097,15 @@ UI_TUT_DRON_D,İNANILMADI,NOT BELIEVED
 UI_CH15_HATIRA,Çantanda bir hatıra kalmış. Masana hangisini koyarsın?,A keepsake is still in your bag. Which one goes on your desk?
 UI_CH15_HATIRA_YOK,Hiçbirini. Çantada kalsın,None. Leave them in the bag
 UI_CH15_HATIRA_KART,Masanın üstünde kalan: %s,Left on the desk: %s
+UI_YOL_SLEEP,E: uyu,E: sleep
+UI_YOL_REST,Dinlenecek bir yer bul,Find a place to rest
+UI_YOL_EARLY,Daha vakit var. Gez ya da ateşin başında bekle.,"There is still time. Wander, or wait by the fire."
+UI_YOL_CHART,Son bölümün sonucu,Last chapter's result
+UI_YOL_RESTART,Yolun başına dön,Return to the start of the road
+UI_YOL_SKIP,Yolu geç,Skip the road
+UI_YOL_SAVE_NOTE,Kayıttan dönersen dinlendiğin yerde uyanırsın.,"If you load, you wake where you rested."
+UI_YOL_MOUNT,E: ata bin,E: mount
+UI_YOL_DISMOUNT,E: attan in,E: dismount
+UI_YOL_BOATMAN,E: kayıkçıyla geç,E: cross with the boatman
+UI_YOL_DOOR,Büro kapısına git,Go to the Bureau door
+UI_SET_YOL,Görevler arasında dünyada kal,Stay in the world between missions
