@@ -1,0 +1,384 @@
+extends RefCounted
+## Edirne Sarayı bahçesinin yakından görülen parçaları (edirne_palace.gd): ulu çınar, silmeli mermer havuz kenarı, kıpırdayan
+## havuz suyu, kaideli ve yastıklı köşk dikmesi, perdahlı sıva (altında toz, üstünde kalem işi kuşak), oluklu kiremit.
+## Eskiden: çatalsız çubuk dallı ağaç, dört beyaz kutu, düz mavi levha, düz kare dikme, dökük sıva dokusu, ızgara çizgili dam.
+
+const Gemi := preload("res://scripts/level/gemi.gd")
+const Kume := preload("res://scripts/level/agac_kume.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+
+const GUR := """
+float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float gur(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y);
+}
+"""
+
+static var _m := {}
+
+
+static func _mat(ad: String, kod: String) -> ShaderMaterial:
+	if not _m.has(ad):
+		var sh := Shader.new()
+		sh.code = kod.replace("//GUR", GUR)
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		_m[ad] = m
+	return _m[ad]
+
+
+# ---------------------------------------------------------------- ulu çınar
+
+## Çınar kabuğu: levha levha dökülen, krem, zeytin ve boz lekeli
+const KABUK := """shader_type spatial;
+render_mode diffuse_lambert_wrap, specular_disabled;
+varying vec3 yp;
+//GUR
+void vertex() { yp = VERTEX; }
+void fragment() {
+	float a = atan(yp.z, yp.x);
+	vec2 q = vec2(UV.x * 3.0, yp.y * 1.15);
+	float l = gur(q * vec2(1.6, 1.3) + 3.0) * 0.65 + gur(q * vec2(4.0, 3.2)) * 0.35;
+	vec3 c = mix(vec3(0.135, 0.105, 0.068), vec3(0.245, 0.205, 0.135), smoothstep(0.3, 0.5, l));
+	c = mix(c, vec3(0.42, 0.37, 0.255), smoothstep(0.57, 0.63, l));
+	c = mix(c, vec3(0.20, 0.215, 0.115), 0.6 * smoothstep(0.62, 0.7, gur(q * 1.1 + 17.0)));
+	c *= 0.82 + 0.3 * gur(vec2(UV.x * 26.0, yp.y * 3.2));
+	c *= mix(0.62, 1.0, smoothstep(-0.1, 1.1, yp.y));
+	ALBEDO = c;
+	ROUGHNESS = 1.0;
+}
+"""
+
+static var _cinar_ag := {}
+
+## Ulu çınar: dibi kök kabartmalı kıvrık gövde, dirsekli ana dallar, onlardan ayrılan ince dallar; yapraklar dal uçlarında
+## ayrı öbekler. boy: metre; taç yarıçapı ≈ boy × 0,38. cesit: 0..2
+static func cinar(parent: Node3D, p: Vector3, boy: float, yaw: float, cesit := 0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "UluCinar"
+	mi.mesh = _cinar(cesit % 3)
+	mi.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3.ONE * boy / 10.0), p)
+	mi.set_meta("no_bake", true)
+	parent.add_child(mi)
+	return mi
+
+
+static func _boru(ag: Gemi.Ag, yol: Array, seg: int, kok: float) -> void:
+	# yol: [[Vector3, yarıçap], …]
+	var ilk := ag.v.size()
+	var x := Vector3.RIGHT
+	for j in yol.size():
+		var p: Vector3 = yol[j][0]
+		var r: float = yol[j][1]
+		var y: Vector3 = ((yol[mini(j + 1, yol.size() - 1)][0] as Vector3) - (yol[maxi(j - 1, 0)][0] as Vector3)).normalized()
+		x = (x - y * x.dot(y)).normalized()
+		var z := x.cross(y)
+		for i in seg + 1:
+			var an := TAU * i / seg
+			var d := x * cos(an) + z * sin(an)
+			var kb := 1.0 + 0.05 * sin(an * 3.0 + j * 0.9) + (kok * pow(maxf(0.0, 1.0 - p.y / 1.3), 2.0) * (0.55 + 0.45 * sin(an * 5.0 + 0.7)) if kok > 0.0 else 0.0)
+			ag.v.append(p + d * r * kb)
+			ag.n.append(d)
+			ag.c.append(Color.WHITE)
+			ag.u.append(Vector2(an * maxf(r, 0.12) / 1.2, p.y))
+	ag.izgara(ilk, yol.size(), seg + 1, true)
+
+
+static func _cinar(c: int) -> ArrayMesh:
+	if _cinar_ag.has(c):
+		return _cinar_ag[c]
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 1444 + c * 71
+	var ag := Gemi.Ag.new()
+	var yp := Kume.Ag.new()
+	var eg := Vector3(rn.randf_range(-0.35, 0.35), 0, rn.randf_range(-0.35, 0.35))
+	var tep := Vector3(0, 3.1, 0) + eg
+	_boru(ag, [[Vector3(0, -0.4, 0), 0.66], [Vector3(0, 0.05, 0), 0.6], [Vector3(0, 0.5, 0) + eg * 0.05, 0.5], [Vector3(0, 1.2, 0) + eg * 0.2, 0.44],
+		[Vector3(0, 2.1, 0) + eg * 0.5, 0.42], [tep, 0.4], [tep + Vector3(0, 0.45, 0), 0.24]], 14, 0.55)
+	var uc: Array = []
+	var nd := 6
+	for i in nd:
+		var a := TAU * i / nd + rn.randf_range(-0.25, 0.25) + c
+		var dik := i == nd - 1
+		var yon := Vector3(cos(a), 0, sin(a))
+		var uz := rn.randf_range(0.3, 0.8) if dik else rn.randf_range(1.7, 2.35)
+		var h := rn.randf_range(4.0, 4.6) if dik else rn.randf_range(2.1, 3.4)
+		var p0 := tep + Vector3(0, rn.randf_range(-0.5, 0.2), 0)
+		var p3 := p0 + yon * uz + Vector3(0, h, 0)
+		var p1 := p0 + yon * uz * 0.55 + Vector3(0, h * 0.18, 0) + Vector3(rn.randf_range(-0.15, 0.15), 0, rn.randf_range(-0.15, 0.15))
+		var p2 := p0 + yon * uz * 0.8 + Vector3(0, h * 0.62, 0) + Vector3(rn.randf_range(-0.25, 0.25), 0, rn.randf_range(-0.25, 0.25))
+		var yol: Array = []
+		var r0 := rn.randf_range(0.2, 0.26)
+		for k in 9:
+			var t := k / 8.0
+			yol.append([p0.bezier_interpolate(p1, p2, p3, t), lerpf(r0, 0.05, pow(t, 0.75))])
+		_boru(ag, yol, 9, 0.0)
+		uc.append([p3, rn.randf_range(1.05, 1.3)])
+		for q in 3:
+			var t := 0.42 + q * 0.2
+			var b0 := p0.bezier_interpolate(p1, p2, p3, t)
+			var ya := a + (0.95 if q % 2 == 0 else -0.95) + rn.randf_range(-0.3, 0.3)
+			var by := Vector3(cos(ya), rn.randf_range(0.25, 0.8), sin(ya)).normalized()
+			var bu := rn.randf_range(1.1, 1.7) * (0.8 if dik else 1.0)
+			var b2 := b0 + by * bu + Vector3(0, 0.35, 0)
+			var bk := b0 + by * bu * 0.5 + Vector3(0, -0.05, 0)
+			var rr := lerpf(r0, 0.05, pow(t, 0.75)) * 0.62
+			_boru(ag, [[b0, rr], [b0.lerp(bk, 0.6), rr * 0.8], [bk, rr * 0.66], [bk.lerp(b2, 0.5), rr * 0.45], [b2, rr * 0.25]], 6, 0.0)
+			uc.append([b2, rn.randf_range(0.8, 1.05)])
+	var tm := tep + Vector3(0, 2.7, 0)
+	var y1 := Color("4f6a2c")
+	var y2 := Color("8fa44c")
+	for i in uc.size():
+		var m: Vector3 = uc[i][0]
+		# taç zarfı: köşklerin damına değmesin
+		var yt := Vector2(m.x, m.z)
+		if yt.length() > 2.9:
+			yt = yt.normalized() * 2.9
+			m = Vector3(yt.x, m.y, yt.y)
+		var r: float = uc[i][1]
+		yp.cekirdek(m, Vector3(r * 0.5, r * 0.36, r * 0.5), y1.darkened(0.3), 0.5, 6, 4)
+		for q in 30:
+			var y := 1.0 - 2.0 * (q + 0.5) / 30.0
+			var a := q * 2.39996 + i * 1.3 + rn.randf_range(-0.3, 0.3)
+			var dd := Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
+			var yatik := (dd * 0.8 + Vector3(rn.randf_range(-0.8, 0.8), rn.randf_range(0.0, 1.1), rn.randf_range(-0.8, 0.8))).normalized()
+			var yan := yatik.cross(Vector3.UP if absf(yatik.y) < 0.92 else Vector3.RIGHT).normalized().rotated(yatik, rn.randf() * TAU)
+			var us := y2.lerp(y1, rn.randf() * 0.5)
+			yp.kart(m + dd * Vector3(r, r * 0.72, r) * rn.randf_range(0.6, 0.98), dd, yan, yatik.cross(yan), rn.randf_range(0.36, 0.52), y1.darkened(0.08), us, tm, 0.9)
+	var am := ag.bitir()
+	am.surface_set_material(0, _mat("kabuk", KABUK))
+	var ya := yp.bitir(Kume.mat())
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ya.surface_get_arrays(0))
+	am.surface_set_material(1, Kume.mat())
+	_cinar_ag[c] = am
+	return am
+
+
+# ---------------------------------------------------------------- havuz
+
+const MERMER := """shader_type spatial;
+render_mode diffuse_toon, specular_disabled, cull_disabled;
+varying vec3 wp;
+varying vec3 wn;
+//GUR
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
+void fragment() {
+	// UV.x: kenar boyunca metre, UV.y: profil boyunca metre
+	vec3 c = vec3(0.70, 0.675, 0.615);
+	float t = floor(UV.x / 1.18);
+	c *= 0.9 + 0.13 * h1(vec2(t, 5.0));
+	vec2 q = vec2(UV.x, UV.y) * 2.3 + t * 7.0;
+	float d = abs(gur(q + 1.7 * gur(q * 0.8)) - 0.5);
+	c = mix(c, vec3(0.43, 0.43, 0.42), 0.42 * (1.0 - smoothstep(0.0, 0.055, d)));
+	c *= 0.93 + 0.12 * gur(wp.xz * 9.0 + wp.y * 11.0);
+	float dz = abs(fract(UV.x / 1.18) - 0.5) * 1.18;
+	c *= mix(0.42, 1.0, smoothstep(0.0, 0.011, 0.59 - dz));
+	c = mix(c, vec3(0.27, 0.25, 0.185), 0.65 * (1.0 - smoothstep(0.0, 0.1 + 0.07 * gur(vec2(UV.x * 5.0, 2.0)), COLOR.r)));      // dipte toprak
+	c = mix(c, vec3(0.16, 0.20, 0.13), 0.75 * COLOR.g * (0.6 + 0.4 * gur(vec2(UV.x * 7.0, 9.0))));      // su çizgisinde yosun
+	ALBEDO = c;
+	ROUGHNESS = 1.0;
+}
+"""
+
+## Havuz kenarı: ayaklı kaide, pano yüzü, dışa taşan yuvarlak silmeli bilezik; taş taş derzli, su çizgisinde yosun. Çarpışması yok.
+## merkez: havuzun ortası (zemin), ic: iç ölçü (x, z), h: kenarın üstü, en: kenar kalınlığı, su: su yüzü
+static func havuz_kenari(parent: Node3D, merkez: Vector3, ic: Vector2, h: float, en: float, su: float) -> MeshInstance3D:
+	var pr: Array = [[en + 0.075, -0.02], [en + 0.075, 0.055], [en + 0.05, 0.078], [en, 0.085], [en - 0.015, 0.11], [en - 0.015, h - 0.125], [en + 0.01, h - 0.1],
+		[en + 0.028, h - 0.078], [en + 0.05, h - 0.055], [en + 0.056, h - 0.03], [en + 0.045, h - 0.008], [en + 0.02, h], [0.03, h], [0.006, h - 0.012], [0.0, h - 0.035], [0.0, su + 0.02], [0.0, su - 0.05], [0.0, 0.0]]
+	var ag := Gemi.Ag.new()
+	var hx := ic.x * 0.5
+	var hz := ic.y * 0.5
+	for k in 4:
+		var a := k * PI * 0.5
+		var dis := Vector3(sin(a), 0, cos(a))
+		var boyu := Vector3(cos(a), 0, -sin(a))
+		var uz := hx if k % 2 == 0 else hz      # kenarın yarı boyu
+		var ote := hz if k % 2 == 0 else hx
+		var ilk := ag.v.size()
+		var v := 0.0
+		for j in pr.size():
+			var o: float = pr[j][0]
+			var y: float = pr[j][1]
+			if j > 0:
+				v += Vector2(o - float(pr[j - 1][0]), y - float(pr[j - 1][1])).length()
+			var t := Vector2(float(pr[mini(j + 1, pr.size() - 1)][0]) - float(pr[maxi(j - 1, 0)][0]), float(pr[mini(j + 1, pr.size() - 1)][1]) - float(pr[maxi(j - 1, 0)][1])).normalized()
+			var nn := (dis * t.y - Vector3.UP * t.x).normalized()
+			for s: float in [-1.0, 1.0]:
+				var b := s * (uz + o)
+				ag.v.append(merkez + dis * (ote + o) + boyu * b + Vector3(0, y, 0))
+				ag.n.append(nn)
+				ag.c.append(Color(clampf(y / 0.36, 0.0, 1.0) if j < 14 else 1.0, 1.0 if j >= 16 else 0.0, 0.0))
+				ag.u.append(Vector2(b + 20.0 + k * 13.0, v))
+		ag.izgara(ilk, pr.size(), 2, true)
+	return Gemi._koy(parent, ag, _mat("mermer", MERMER), "HavuzKenari")
+
+
+const SU := """shader_type spatial;
+render_mode blend_mix, cull_disabled, specular_disabled, diffuse_lambert_wrap, shadows_disabled;
+uniform vec2 yari = vec2(3.0, 2.0);
+varying vec3 wp;
+varying vec2 yer;
+//GUR
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; yer = VERTEX.xz; }
+float yuk(vec2 p) {
+	float r = length(p);
+	float h = 0.010 * sin(r * 19.0 - TIME * 6.5) * exp(-r * 0.75);
+	h += 0.006 * sin(dot(p, vec2(5.1, 3.2)) + TIME * 1.7) + 0.005 * sin(dot(p, vec2(-3.7, 6.4)) + TIME * 2.1);
+	h += 0.012 * (gur(p * 3.1 + vec2(TIME * 0.35, -TIME * 0.22)) - 0.5);
+	return h;
+}
+void fragment() {
+	float e = 0.02;
+	float h0 = yuk(yer);
+	vec3 n = normalize(vec3(-(yuk(yer + vec2(e, 0.0)) - h0) / e, 1.0, -(yuk(yer + vec2(0.0, e)) - h0) / e));
+	vec3 v = normalize(CAMERA_POSITION_WORLD - wp);
+	float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0);
+	vec3 y = reflect(-v, n);
+	vec3 gok = mix(vec3(0.60, 0.70, 0.78), vec3(0.18, 0.36, 0.62), clamp(y.y * 1.3, 0.0, 1.0));
+	float parla = pow(clamp(dot(y, normalize(vec3(0.35, 0.78, 0.5))), 0.0, 1.0), 220.0);
+	vec3 dip = vec3(0.035, 0.115, 0.13);
+	// ağ ağ oynaşan ışık (dipteki karolarda)
+	float ag = 1.0 - abs(gur(yer * 3.4 + vec2(TIME * 0.4, TIME * 0.21)) + gur(yer * 3.1 - vec2(TIME * 0.33, -TIME * 0.27)) - 1.0) * 3.2;
+	vec3 c = mix(dip + vec3(0.09, 0.15, 0.14) * pow(clamp(ag, 0.0, 1.0), 4.0), gok, clamp(fr, 0.0, 0.85));
+	float kr = length(yer);
+	float kopuk = (1.0 - smoothstep(0.16, 0.42, kr + 0.12 * gur(yer * 14.0 + TIME))) * smoothstep(0.35, 0.65, gur(yer * 21.0 - TIME * 0.9));
+	c = mix(c, vec3(0.8, 0.86, 0.88), 0.7 * kopuk) + vec3(0.9, 0.85, 0.7) * parla;
+	vec2 kd = yari - abs(yer);
+	c *= mix(0.62, 1.0, smoothstep(0.0, 0.16, min(kd.x, kd.y)));      // kenarın gölgesi
+	ALBEDO = c;
+	ALPHA = clamp(0.58 + 0.4 * fr + kopuk * 0.3 + parla, 0.0, 0.97);
+	ROUGHNESS = 1.0;
+}
+"""
+
+## Havuz suyu: fıskiyeden yayılan halkalar, göğün yansıması, dipte oynaşan ışık
+static func havuz_suyu(parent: Node3D, p: Vector3, boy: Vector2) -> MeshInstance3D:
+	var w := MeshInstance3D.new()
+	w.name = "HavuzSuyu"
+	var pm := PlaneMesh.new()
+	pm.size = boy
+	w.mesh = pm
+	w.position = p
+	var m: ShaderMaterial = _mat("su", SU)
+	m.set_shader_parameter("yari", boy * 0.5)
+	w.material_override = m
+	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(w)
+	return w
+
+
+# ---------------------------------------------------------------- köşk
+
+const SIVA := """shader_type spatial;
+render_mode diffuse_toon, specular_disabled;
+uniform vec3 renk = vec3(0.80, 0.735, 0.61);
+uniform float ust = 3.4;      // kuşağın üst kenarı (dünya y)
+uniform float alt = 0.3;      // döşeme (dünya y)
+varying vec3 wp;
+varying vec3 wn;
+//GUR
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
+void fragment() {
+	float u = abs(wn.x) > 0.5 ? wp.z : wp.x;
+	vec3 c = renk * (0.93 + 0.1 * gur(vec2(u, wp.y) * 0.9) + 0.05 * gur(vec2(u * 2.4, wp.y * 6.0)));
+	c *= 0.985 + 0.03 * gur(vec2(u * 19.0, wp.y * 23.0));
+	c *= mix(0.84, 1.0, smoothstep(0.0, 0.55, wp.y - alt + 0.12 * gur(vec2(u * 3.0, 1.0))));
+	// Kalem işi kuşak: iki ince cetvel arasında sıra lale ve baklava
+	float y = ust - wp.y;
+	if (abs(wn.y) < 0.5 && y > 0.0 && y < 0.36) {
+		float px = max(length(fwidth(vec2(u, wp.y))), 0.0005);
+		vec3 lac = vec3(0.045, 0.075, 0.20), kir = vec3(0.42, 0.055, 0.035), alt_ = vec3(0.62, 0.42, 0.11);
+		float ic = smoothstep(0.03, 0.03 + px, y) * (1.0 - smoothstep(0.33, 0.33 + px, y));
+		vec3 k = mix(kir, lac, ic);
+		vec2 q = vec2(abs(fract(u / 0.36) - 0.5) * 0.36, y - 0.18);
+		float lale = max(q.x * 1.25 + abs(q.y) * 0.8 - 0.088, 0.03 - length(q - vec2(0.0, -0.085)));
+		k = mix(k, alt_, 1.0 - smoothstep(-px, px, lale));
+		k = mix(k, kir, 1.0 - smoothstep(-px, px, q.x * 1.25 + abs(q.y) * 0.8 - 0.045));
+		vec2 r = vec2(0.18 - q.x, q.y);
+		k = mix(k, vec3(0.10, 0.36, 0.35), 1.0 - smoothstep(-px, px, length(r) - 0.036));
+		k = mix(k, alt_, 1.0 - smoothstep(-px, px, length(r) - 0.014));
+		c = mix(c, k * (0.88 + 0.2 * gur(vec2(u, wp.y) * 17.0)), 0.93);
+	}
+	ALBEDO = c;
+	ROUGHNESS = 1.0;
+}
+"""
+
+## Perdahlı saray sıvası; tavan altında kalem işi kuşak (ust: kuşağın üst kenarının dünya y'si, alt: döşeme)
+static func siva(ust: float, alt: float) -> ShaderMaterial:
+	var m: ShaderMaterial = _mat("siva%.2f_%.2f" % [ust, alt], SIVA)
+	m.set_shader_parameter("ust", ust)
+	m.set_shader_parameter("alt", alt)
+	return m
+
+
+const REVZEN := """shader_type spatial;
+render_mode diffuse_lambert_wrap, specular_disabled, cull_disabled, shadows_disabled;
+//GUR
+void fragment() {
+	vec2 p = (UV - 0.5) * 2.0;
+	float r = length(p);
+	if (r > 0.995) discard;
+	float a = atan(p.y, p.x);
+	float px = max(fwidth(r), 0.004);
+	// Alçı şebeke: ortada sekiz kollu yıldız, çevresinde sekiz damla göz, aralarda küçük yuvarlaklar
+	float k8 = mod(a + 0.3927, 0.7854) - 0.3927;
+	vec2 q = vec2(cos(k8), sin(k8)) * r;
+	float yildiz = r * (1.0 + 0.3 * cos(a * 8.0)) - 0.21;
+	float damla = length((q - vec2(0.56, 0.0)) * vec2(1.0, 1.0 + 0.7 * (q.x - 0.35))) - 0.165;
+	float k8b = mod(a, 0.7854) - 0.3927;
+	vec2 q2 = vec2(cos(k8b), sin(k8b)) * r;
+	float yuv = length(q2 - vec2(0.745, 0.0)) - 0.075;
+	float yuv2 = length(q2 - vec2(0.40, 0.0)) - 0.055;
+	vec3 c = vec3(0.71, 0.665, 0.565) * (0.92 + 0.13 * gur(p * 14.0));      // alçı
+	c = mix(c, vec3(0.44, 0.29, 0.09), smoothstep(0.022 + px, 0.022, abs(r - 0.875)));      // yaldız cetvel
+	c *= mix(0.55, 1.0, smoothstep(0.0, 0.05, 0.995 - r));
+	float sek = floor((a + 0.3927) / 0.7854);
+	float tek = mod(sek, 2.0);
+	vec3 cam = vec3(0.0);
+	float g = 0.0;
+	float d;
+	d = smoothstep(px, -px, yildiz); cam = mix(cam, vec3(0.85, 0.50, 0.08), d); g = max(g, d);
+	d = smoothstep(px, -px, damla); cam = mix(cam, mix(vec3(0.60, 0.035, 0.035), vec3(0.03, 0.10, 0.50), tek), d); g = max(g, d);
+	d = smoothstep(px, -px, yuv); cam = mix(cam, vec3(0.02, 0.36, 0.20), d); g = max(g, d);
+	d = smoothstep(px, -px, yuv2); cam = mix(cam, vec3(0.05, 0.40, 0.44), d); g = max(g, d);
+	// gözlerin kenarında alçının kalınlığı
+	float kn = min(min(yildiz, damla), min(yuv, yuv2));
+	c *= mix(0.5, 1.0, smoothstep(0.0, 0.035, kn));
+	float is = 0.75 + 0.45 * gur(p * 6.0 + 4.0) + 0.25 * (1.0 - r);
+	ALBEDO = mix(c, cam * 0.35, g);
+	EMISSION = cam * is * g * 1.15;
+	ROUGHNESS = 1.0;
+}
+"""
+
+## Revzen: alçı şebeke arasında renkli cam (pasta dilimi gibi dört renkli çarktı). duzlem()'e verilir, UV 0..1
+static func revzen() -> ShaderMaterial:
+	return _mat("revzen", REVZEN)
+
+
+## Köşk dikmesi: mermer kaide, pahlı ahşap gövde, bilezikler, üstte yastık ve iki eliböğründe. taban: döşemede orta nokta,
+## h: tavana kadar. ks (kalaslar) ve ts (taşlar) listelerine ekler; çizimi çağıran kurar (dikme_kur). yon: yastığın yönü
+static func dikme(ks: Array, ts: Array, taban: Vector3, h: float, yon: Vector3, renk: Color, sol := true, sag := true) -> void:
+	var yaw := atan2(-yon.z, yon.x)
+	var by := Basis(Vector3.UP, yaw)
+	ts.append([taban, Vector3(0.4, 0.13, 0.4), rad_to_deg(yaw), Color("d6cfbf")])
+	ts.append([taban + Vector3(0, 0.13, 0), Vector3(0.32, 0.1, 0.32), rad_to_deg(yaw), Color("ded8ca")])
+	var y0 := 0.23
+	var ek := func(boy: Vector3, yer: Vector3, c: Color, eg := 0.0) -> void:
+		ks.append([boy, taban + by * yer, c, by * Basis(Vector3.BACK, deg_to_rad(eg))])
+	ek.call(Vector3(0.2, h - y0 - 0.16, 0.2), Vector3(0, y0 + (h - y0 - 0.16) * 0.5, 0), renk)
+	ks.append([Vector3(0.2, h - y0 - 0.2, 0.2) * Vector3(0.985, 1, 0.985), taban + Vector3(0, y0 + (h - y0 - 0.16) * 0.5, 0), renk.darkened(0.08), by * Basis(Vector3.UP, PI * 0.25)])      # pah: 45° dönük eş gövde
+	for b: Array in [[y0 + 0.05, 0.27, 0.07], [y0 + 0.62, 0.262, 0.045], [h - 0.78, 0.27, 0.05], [h - 0.22, 0.3, 0.08]]:
+		ek.call(Vector3(b[1], b[2], b[1]), Vector3(0, b[0], 0), renk.darkened(0.2))
+	ek.call(Vector3(1.0 if sol and sag else 0.62, 0.15, 0.19), Vector3(0.0 if sol == sag else (0.19 if sag else -0.19), h - 0.085, 0), renk.lightened(0.04))
+	for s: float in [-1.0, 1.0]:
+		if (s < 0.0 and sol) or (s > 0.0 and sag):
+			ek.call(Vector3(0.1, 0.74, 0.09), Vector3(s * 0.27, h - 0.42, 0), renk.darkened(0.06), -s * 41.0)
+
+
+static func dikme_kur(parent: Node3D, ks: Array, ts: Array) -> void:
+	Mutfak.kalaslar(parent, ks)
+	preload("res://scripts/level/moloz.gd").blok(parent, ts, "DikmeKaide")

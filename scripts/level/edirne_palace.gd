@@ -31,6 +31,7 @@ const TREES := [Vector3(7.5, 0.0, 6.5), Vector3(-7.5, 0.0, 6.5), Vector3(8.0, 0.
 ## Dershâne: yükseltilmiş döşeme (0,3 m), güneye açık
 const DERS := Vector3(0.0, 0.0, 14.5)
 const DERS_SIZE := Vector2(9.0, 6.0)
+const Kosk := preload("res://scripts/level/saray_kosk.gd")
 const FLOOR_H := 0.3
 const HOCA_SPOT := Vector3(0.0, FLOOR_H, 16.5)
 const MEHMED_DERS := Vector3(0.7, FLOOR_H, 13.6)
@@ -1338,19 +1339,10 @@ func _havuz() -> void:
 			[Vector3(POOL_SIZE.x + 0.7, RIM_H, 0.35), Vector3(0, RIM_H * 0.5, -hz - 0.17)],
 			[Vector3(0.35, RIM_H, POOL_SIZE.y - 0.012), Vector3(hx + 0.17, RIM_H * 0.5, 0)],
 			[Vector3(0.35, RIM_H, POOL_SIZE.y - 0.012), Vector3(-hx - 0.17, RIM_H * 0.5, 0)]]:
-		EdirneDoku.kati(self, s[0], p + (s[1] as Vector3), C_MARBLE, "marble")
-	var water := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = POOL_SIZE
-	water.mesh = pm
-	water.position = p + Vector3(0, WATER_Y, 0)
-	var wm := CityPanorama.water_mat().duplicate() as StandardMaterial3D
-	wm.albedo_color = Color("2e6f88")
-	wm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wm.albedo_color.a = 0.82
-	water.material_override = wm
-	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(water)
+		(EdirneDoku.kati(self, s[0], p + (s[1] as Vector3), C_MARBLE, "marble").get_child(0) as Node3D).visible = false
+	# Silmeli, derzli mermer kenar ve kıpırdayan su (dört beyaz kutu ile düz mavi levhaydı)
+	Kosk.havuz_kenari(self, p, POOL_SIZE, RIM_H, 0.345, WATER_Y)
+	Kosk.havuz_suyu(self, p + Vector3(0, WATER_Y, 0), POOL_SIZE)
 	fountain = Node3D.new()
 	fountain.name = "Fiskiye"
 	fountain.position = p
@@ -1415,7 +1407,7 @@ func _bahce() -> void:
 		# ASCI 44: hazır modelin yaprakları top top taş gibi duruyordu; oyunun öbür yerlerindeki yaprak kümeli çınar, aynı boyda
 		var don := rng.randf_range(0.0, 360.0)
 		if Scenery.AgacKume.acik():
-			Scenery.BitkiKit.ornek(self, "cinar", tp - Vector3(0, 0.12, 0), _olcu("edirne_cinar", {"carpan": cc}).y, 0, deg_to_rad(don))
+			Kosk.cinar(self, tp - Vector3(0, 0.06, 0), _olcu("edirne_cinar", {"carpan": cc}).y, deg_to_rad(don), i)
 		else:
 			_koy("edirne_cinar", tp, don, {"kat": "bitki", "gomme": 0.12, "carpan": cc})
 		_kati(Vector3(0.8, 4.0, 0.8), tp + Vector3(0, 2.0, 0))
@@ -1451,7 +1443,7 @@ func _bahce() -> void:
 		var c := rng.randf_range(0.8, 0.95) if tr[1] else rng.randf_range(0.92, 1.08)
 		var don := rng.randf_range(0.0, 360.0)
 		if Scenery.AgacKume.acik():
-			Scenery.BitkiKit.ornek(self, "cinar", tp - Vector3(0, 0.08, 0), _olcu("edirne_elma_agaci", {"carpan": c}).y, 0, deg_to_rad(don))
+			Kosk.cinar(self, tp - Vector3(0, 0.05, 0), _olcu("edirne_elma_agaci", {"carpan": c}).y * 1.08, deg_to_rad(don), 1 + int(don) % 2)
 		else:
 			_koy("edirne_elma_agaci", tp, don, {"kat": "bitki", "gomme": 0.08, "carpan": c})
 		_kati(Vector3(0.3, 2.0, 0.3), tp + Vector3(0, 1.0, 0))
@@ -1564,7 +1556,7 @@ func _revzen_yeni(p: Vector3, face: Vector3, r: float) -> void:
 	var u := Vector3(face.z, 0, -face.x) * (r * 2.0)
 	if u.cross(Vector3(0, 1, 0)).dot(face) < 0.0:
 		u = -u
-	EdirneDoku.duzlem(self, p + face * 0.006, u, Vector3(0, r * 2.0, 0), EdirneDoku.mat("revzen", Color.WHITE, true, 0.22), Vector2(-1, -1), "Revzen")
+	EdirneDoku.duzlem(self, p + face * 0.006, u, Vector3(0, r * 2.0, 0), Kosk.revzen(), Vector2(-1, -1), "Revzen")
 
 
 ## Duvara düzlem (yüzü out'a): merkez, en (yatay), boy; malzeme ve karo
@@ -1596,13 +1588,21 @@ func _dershane_yeni() -> void:
 	var hx := DERS_SIZE.x * 0.5
 	var hz := DERS_SIZE.y * 0.5
 	_kosk_doseme(c, DERS_SIZE)
-	EdirneDoku.kati(self, Vector3(DERS_SIZE.x, 3.2, 0.3), c + Vector3(0, FLOOR_H + 1.6, hz - 0.15), C_SIVA, "plaster")
+	var sv := Kosk.siva(global_position.y + FLOOR_H + 3.12, global_position.y + FLOOR_H)
+	var ks: Array = []
+	var ts: Array = []
+	var gz := func(b: Node) -> void: (b.get_child(0) as Node3D).visible = false
+	var sr := func(b: Node) -> void: (b.get_child(0) as MeshInstance3D).material_override = sv
+	sr.call(EdirneDoku.kati(self, Vector3(DERS_SIZE.x, 3.2, 0.3), c + Vector3(0, FLOOR_H + 1.6, hz - 0.15), C_SIVA, "plaster"))
 	for s: float in [-1.0, 1.0]:
-		EdirneDoku.kati(self, Vector3(0.3, 3.2, DERS_SIZE.y * 0.55 - 0.3), c + Vector3(s * (hx - 0.15), FLOOR_H + 1.6, hz * 0.45 - 0.15), C_SIVA, "plaster")
-		EdirneDoku.kati(self, Vector3(0.28, 3.2, 0.28), c + Vector3(s * (hx - 0.2), FLOOR_H + 1.6, -hz + 0.2), C_WOOD_DARK, "wood")
-		EdirneDoku.kati(self, Vector3(0.24, 3.2, 0.24), c + Vector3(s * 1.6, FLOOR_H + 1.6, -hz + 0.2), C_WOOD_DARK, "wood")
+		sr.call(EdirneDoku.kati(self, Vector3(0.3, 3.2, DERS_SIZE.y * 0.55 - 0.3), c + Vector3(s * (hx - 0.15), FLOOR_H + 1.6, hz * 0.45 - 0.15), C_SIVA, "plaster"))
+		gz.call(EdirneDoku.kati(self, Vector3(0.28, 3.2, 0.28), c + Vector3(s * (hx - 0.2), FLOOR_H + 1.6, -hz + 0.2), C_WOOD_DARK, "wood"))
+		gz.call(EdirneDoku.kati(self, Vector3(0.24, 3.2, 0.24), c + Vector3(s * 1.6, FLOOR_H + 1.6, -hz + 0.2), C_WOOD_DARK, "wood"))
+		Kosk.dikme(ks, ts, c + Vector3(s * (hx - 0.2), FLOOR_H, -hz + 0.2), 3.15, Vector3.RIGHT, Color("6a4527"), s > 0.0, s < 0.0)
+		Kosk.dikme(ks, ts, c + Vector3(s * 1.6, FLOOR_H, -hz + 0.2), 3.15, Vector3.RIGHT, Color("6a4527"))
 	EdirneDoku.kutu(self, Vector3(DERS_SIZE.x + 1.6, 0.3, DERS_SIZE.y + 1.6), c + Vector3(0, FLOOR_H + 3.3, 0), C_WOOD_DARK, "wood")
-	EdirneDoku.cati(self, Vector3(DERS_SIZE.x + 2.0, 1.4, DERS_SIZE.y + 2.0), c + Vector3(0, FLOOR_H + 4.15, 0))
+	Kosk.dikme_kur(self, ks, ts)
+	EdirneDoku.cati(self, Vector3(DERS_SIZE.x + 2.0, 1.4, DERS_SIZE.y + 2.0), c + Vector3(0, FLOOR_H + 4.15, 0)).material_override = Props.cati_mat()      # oluklu kiremit ağı zaten var; düz boya örtüyordu
 	# Basamak (güney): kesme taş
 	EdirneDoku.kati(self, Vector3(2.4, FLOOR_H * 0.5, 0.5), c + Vector3(0, FLOOR_H * 0.25, -hz - 0.25), C_STONE, "ashlar")
 	_asin_kutu(Vector2(c.x, c.z), Vector2(hx, hz), 0.9)
@@ -1693,12 +1693,17 @@ func _kutuphane() -> void:
 	var fy := FLOOR_H
 	_kosk_doseme(c, LIB_SIZE)
 	EdirneDoku.kati(self, Vector3(0.5, FLOOR_H * 0.5, 3.0), Vector3(x0 - 0.25, FLOOR_H * 0.25, c.z), C_STONE, "ashlar")
-	EdirneDoku.kati(self, Vector3(0.3, LIB_H, LIB_SIZE.y), Vector3(xe + 0.15, fy + LIB_H * 0.5, c.z), C_SIVA, "plaster")
+	var sv := Kosk.siva(global_position.y + fy + LIB_H - 0.07, global_position.y + fy)
+	var ks: Array = []
+	var ts: Array = []
+	(EdirneDoku.kati(self, Vector3(0.3, LIB_H, LIB_SIZE.y), Vector3(xe + 0.15, fy + LIB_H * 0.5, c.z), C_SIVA, "plaster").get_child(0) as MeshInstance3D).material_override = sv
 	for s: float in [-1.0, 1.0]:
-		EdirneDoku.kati(self, Vector3(LIB_SIZE.x - 0.6, LIB_H, 0.3), c + Vector3(0, fy + LIB_H * 0.5, s * (hz - 0.15)), C_SIVA, "plaster")
-		EdirneDoku.kati(self, Vector3(0.3, LIB_H, 0.3), c + Vector3(-hx + 0.15, fy + LIB_H * 0.5, s * (hz - 0.15)), C_WOOD_DARK, "wood")
+		(EdirneDoku.kati(self, Vector3(LIB_SIZE.x - 0.6, LIB_H, 0.3), c + Vector3(0, fy + LIB_H * 0.5, s * (hz - 0.15)), C_SIVA, "plaster").get_child(0) as MeshInstance3D).material_override = sv
+		(EdirneDoku.kati(self, Vector3(0.3, LIB_H, 0.3), c + Vector3(-hx + 0.15, fy + LIB_H * 0.5, s * (hz - 0.15)), C_WOOD_DARK, "wood").get_child(0) as Node3D).visible = false
+		Kosk.dikme(ks, ts, c + Vector3(-hx + 0.15, fy, s * (hz - 0.15)), LIB_H - 0.3, Vector3.BACK, Color("6a4527"), s > 0.0, s < 0.0)
+	Kosk.dikme_kur(self, ks, ts)
 	EdirneDoku.kutu(self, Vector3(LIB_SIZE.x + 1.4, 0.3, LIB_SIZE.y + 1.4), c + Vector3(0, fy + LIB_H + 0.1, 0), C_WOOD_DARK, "wood")
-	EdirneDoku.cati(self, Vector3(LIB_SIZE.x + 1.8, 1.4, LIB_SIZE.y + 1.8), c + Vector3(0, fy + LIB_H + 0.95, 0), Vector3(0, 90, 0))
+	EdirneDoku.cati(self, Vector3(LIB_SIZE.x + 1.8, 1.4, LIB_SIZE.y + 1.8), c + Vector3(0, fy + LIB_H + 0.95, 0), Vector3(0, 90, 0)).material_override = Props.cati_mat()
 	EdirneDoku.kutu(self, Vector3(0.2, 0.3, LIB_SIZE.y - 0.6), Vector3(x0 + 0.1, fy + LIB_H - 0.15, c.z), C_WOOD_DARK, "wood")
 	_asin_kutu(Vector2(c.x, c.z), Vector2(hx, hz), 0.9)
 	# Boyalı tavan ve madalyon
@@ -1727,7 +1732,7 @@ func _kutuphane() -> void:
 		var wz := c.z + s * (hz - 0.3)
 		var spots := [Vector3(x0 + 1.0, fy + 2.75, wz)]
 		for k in 3:
-			spots.append(Vector3(x0 + 2.8 + k * 1.3, fy + 3.12, wz))
+			spots.append(Vector3(x0 + 2.8 + k * 1.3, fy + LIB_H - 0.7, wz))
 		for wp: Vector3 in spots:
 			_revzen_yeni(wp, Vector3(0, 0, -s), 0.2)
 	# Doğu duvarı: kafesli büyük pencere, üstünde revzen, altında sedir
