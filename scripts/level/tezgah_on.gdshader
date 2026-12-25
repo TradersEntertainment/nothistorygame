@@ -23,11 +23,34 @@ void fragment() {
 	float n1 = to_t(vec2((q.x + dal) * 2.6, q.y * 0.16));
 	float n2 = to_t(vec2((q.x + dal) * 11.0, q.y * 0.45));
 	float n3 = to_t(vec2((q.x + dal * 0.6) * 37.0, q.y * 0.9));
-	vec3 r = mix(vec3(0.085, 0.036, 0.016), vec3(0.330, 0.165, 0.074), clamp(0.46 + n1 * 3.0 + n2 * 1.6, 0.0, 1.0));
+	vec3 r = mix(vec3(0.115, 0.050, 0.023), vec3(0.370, 0.190, 0.088), clamp(0.46 + n1 * 3.0 + n2 * 1.6, 0.0, 1.0));
 	r *= 1.0 - 0.55 * smoothstep(0.035, 0.085, n3);      // gözenek
 	r *= mix(0.86, 1.12, to_h(vec2(ayna + par * 10.0, 9.0)));
 	if (par > 0.7) { r = vec3(0.028, 0.022, 0.019) * (1.0 + n2 * 2.0); }
 	float pur = 0.36 + n2 * 0.4;
+	if (par > 0.42 && par < 0.48 && a.y > 0.6) {      // tabla: üç tahta, cila; ortada el ve mal sürtünmesi, çizik, bardak halkası
+		float tx = to_w.x / 0.36 + 0.5;
+		r *= mix(0.88, 1.14, to_h(vec2(floor(tx), 21.0)));
+		r *= 1.0 - 0.75 * (1.0 - smoothstep(0.0022, 0.0045, (0.5 - abs(fract(tx) - 0.5)) * 0.36));
+		float ort = exp(-pow((to_w.x + 0.20) * 3.4, 2.0));
+		float sur = smoothstep(-0.02, 0.10, to_t(p * vec2(1.1, 1.7)) + 0.05 * ort) * ort;
+		r = mix(r, vec3(0.400, 0.235, 0.120) * (1.0 + n2 * 2.0 + n3), sur * 0.42);
+		float cz2 = 0.0;
+		for (int k = 0; k < 2; k++) {
+			vec2 u = vec2(to_w.z + to_w.x * (k == 0 ? 0.35 : -0.5), to_w.x + float(k) * 0.37) / vec2(0.23, 0.031);
+			vec2 cc = floor(u);
+			vec2 ff = fract(u) - 0.5;
+			cz2 = max(cz2, step(0.80, to_h(cc + 9.0 * float(k))) * (1.0 - smoothstep(0.010, 0.035, abs(ff.y + ff.x * 0.3))) * smoothstep(0.5, 0.3, abs(ff.x)));
+		}
+		r = mix(r, vec3(0.43, 0.29, 0.17), cz2 * 0.45);
+		float hl = 0.0;
+		for (int k = 0; k < 4; k++) {
+			vec2 hc = vec2(-0.30 + 0.17 * to_h(vec2(float(k), 3.0)), -1.0 + 0.55 * float(k) + 0.3 * to_h(vec2(float(k), 5.0)));
+			hl = max(hl, (1.0 - smoothstep(0.0012, 0.0032, abs(length(to_w.xz - hc) - 0.028))) * smoothstep(-0.06, 0.04, to_t(to_w.xz * 3.0)));
+		}
+		r = mix(r, vec3(0.52, 0.42, 0.32), hl * 0.35);
+		pur = 0.24 + 0.30 * sur + 0.2 * cz2;
+	}
 	if (a.x > 0.5 && to_w.x < -0.44) {
 		float pz = mod(to_w.z + 1.76, 0.44) - 0.22;
 		float kn = abs(abs(pz) - 0.0425);

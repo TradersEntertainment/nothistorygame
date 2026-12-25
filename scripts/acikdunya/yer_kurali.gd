@@ -2,13 +2,15 @@ extends Trespass
 ## YER KURALI: açık dünyada kim nereye girebilir. Bölge (ordugâh, otağ, kapı, saray, sur üstü, Galata, Haliç kıyısı), Tolga'nın
 ## tarafı, kılığı, cebindeki kâğıt, saat ve davranışı (koşma, çekili kılıç, çalma) şüpheyi (0–100) belirler; şüphe yükseldikçe
 ## bakarlar → "Dur!" derler → dışarı kadar eşlik ederler → kovalarlar → yakalayınca nöbetçi çadırından salarlar. Ölüm, can kaybı,
-## görev kaybı yok. Kalabalığa karışmak, sırada oturmak, saman arabasına girmek göz önünden siler.
+## görev kaybı yok. Kalabalığa karışmak, sırada oturmak, saman arabasına girmek göz önünden siler. Dışarısı uzaksa (ordugâhın,
+## şehrin ortası) eşlik edilmez: uyarıp salarlar, o ziyaret boyunca bir daha durdurmazlar.
 ## Kullanım (Trespass'ın üstüne kurulu; onun yerine de geçer):
 ##   const YerKurali := preload("res://scripts/acikdunya/yer_kurali.gd")
 ##   var yk := YerKurali.kur(self, player, hud)                      # bölgeler kurulu dünyadan (v2 ya da eski) kendiliğinden gelir
 ##   var yk := YerKurali.kur(self, player, hud, {"bolgeler": [...], "saat": func(): return 21.5, "cadir": {"O": Vector3(...)}})
 ##   var yk := YerKurali.trespass_gibi(self, player, hud, içeride_mi, güvenli_yer, muhafız_çıkışı)      # Trespass.attach ile aynı
-##   yk.olay("calma") · yk.gorev_izni(["otag"]) · yk.saman_arabasi(yer, aci) · yk.bank(yer, aci) · yk.enabled = false
+##   yk.olay("calma") · yk.gorev_izni(["otag"]) · yk.saman_arabasi(yer, aci) · yk.bank(yer, aci)
+##   yk.sustur() (ara sahneden ÖNCE) · yk.enabled = false: ikisi de saklananı kaldırır, çubuğu, uyarıyı, istemi ve müziği toplar
 ## ops: bolgeler, saat (func -> 0..24), donem ("once"|"kusatma"|"fetih"), taraf ("O"|"B"|""), cerceve (Transform3D yerel → bölge
 ##   koordinatı), cadir ({sahip: Vector3} yerel), kalabalik (func(p) -> int), sessiz (true: nöbetçi konuşmaz)
 
@@ -41,6 +43,9 @@ const ACIK_M := 0.5              # nöbetçinin bir kerede denediği yol (m); in
 const KOV_HIZ := 4.7            # oyuncunun koşusundan (5.2) az: kaçılabilir
 const NOBET := {"JAN": "O", "OSMSOL": "O", "AZAP": "O", "BYZSOL": "B", "GENMERC": "G"}
 const AF := 12.0                # salındıktan sonra kimse üstüne gelmez (sn)
+const ESLIK_M := 90.0           # çıkış bundan uzaksa nöbetçi götürmez, uyarıp salar (yavaş yürüyüşle bir dakikayı bulur)
+const KACMA_SN := 90.0          # düşman yerinin ortasında salınan (dışarısı uzak): çıkmaya yetecek süre
+const UNUTMA_SN := 60.0         # yerden bu kadar uzak kalınca kâğıdı da salındığını da unuturlar
 ## Olayın şüphesi (yalnız gören varsa)
 const OLAY := {"calma": 60.0, "vurma": 90.0, "itme": 15.0, "kirma": 40.0, "tirmanma": 30.0}
 ## Nöbetçi sözleri: hepsi oyunda seslendirilmiş satırlar. [konuşan, adı, satır]
@@ -71,6 +76,9 @@ var _cerceve_oto := true
 var _kisi := {}
 var _gorevli := {}              # görev boyunca serbest bölge türleri ve kimlikleri
 var _gosterildi := {}           # tür -> gösterildiği an
+var _temiz := {}                # tür -> ne zamana dek (sorgudan geçip salındı: göz üstünde ama durdurulmaz)
+var _temiz_an := {}             # tür -> salındığı ya da oradan çıktığı an
+var _temiz_sayac := false       # süresi işleyen var: duran oyuncuda da bakılır
 var _zaman := 0.0
 var _tik := 0.0
 var _kisi_t := 0.0
@@ -110,6 +118,8 @@ var _ayri_t := 0.0
 var _cagri := 0
 var _soz_t := 0.0
 var _uyari_t := -99.0
+var _is_no := 0                 # toplanınca artar: yarım kalan yakalanma kaldığı yerden sürmez
+var _kapali := false
 var _qte := false
 var _kov_kutu := false
 var _davranis_n := ""
@@ -122,6 +132,7 @@ var _giz_t := 0.0
 var _it_t := 0.0
 var _kalk := false
 var _istem := ""
+var _istem_ekran := ""          # ekrana böyle yazıldı (kolda tuş adı değişir)
 var _sur: RefCounted            # sur önü: uyarı ve ok surun üstünden (sur_onu.gd)
 
 
@@ -148,7 +159,7 @@ static func trespass_gibi(sahne: Node, p_player: Player, p_hud: Hud, p_inside :=
 	var ic: Callable = p_inside if p_inside.is_valid() else Callable(Trespass, "byz_side")
 	var y3 := [Yer.YASAK, Yer.YASAK]
 	var t := kur(sahne, p_player, p_hud, {"bolgeler": [Yer.yap("dusman", "dusman", ic, 100,
-		{"kural": {"sahip": "B", "O": y3, "B": y3, "": y3, "kagit": [], "kilik": false}})]})
+		{"kural": {"sahip": "B", "O": y3, "B": y3, "": y3, "kagit": [], "kilik": false}})], "taraf": "O"})
 	t.inside = ic
 	t.safe = p_safe
 	t.guards_from = from
@@ -159,26 +170,47 @@ func _ready() -> void:      # Trespass'ın üç hazır savunucusu kurulmaz: nöb
 	add_to_group("yer_kurali")
 	_goz = Goz.new()
 	hud.add_child(_goz)
+	hud.move_child(_goz, hud._fade.get_index())      # karartmanın ve kartın altında (siyah ekranda parlak kalıyordu)
 	player.interacted.connect(_etkilesim)
+	player.focus_changed.connect(_odak_degisti)
 	_cerceve_bak(0.0)      # bölgeler yükleme perdesinin altında kurulsun (v2'de bir kez ~100 ms)
 
 
 func _exit_tree() -> void:
+	_topla()
 	for g in _guards:
 		if is_instance_valid(g) and not g.is_queued_for_deletion():
 			g.queue_free()
 	if is_instance_valid(_goz):
 		_goz.queue_free()
-	if not is_instance_valid(player):
-		return
-	if player.zone_focus == ETKILESIM:
-		player.zone_focus = ""
-	# Yakalanırken ya da saklanırken kaldırılırsa oyuncu donuk, ekran karanlık kalmasın
-	if not _gizli.is_empty():
-		_cik(false)
-	if _busy:
-		player.frozen = false
-		if is_instance_valid(hud) and hud.is_inside_tree():
+
+
+## Yarım kalan her şeyi bırakır: kovalama çubuğu (müziğiyle), uyarı, istem, göz, saklanma, süren yakalanmanın kararması.
+## Kural susturulurken, kapatılırken, sahneden kalkarken: oyuncu sabit ya da donuk, ekran karanlık kalmasın.
+func _topla() -> void:
+	_is_no += 1
+	var yarim := _busy
+	_busy = false
+	kusku = 0.0
+	_davranis_n = ""
+	if is_instance_valid(_goz):
+		_goz.visible = false
+	var ekran := is_instance_valid(hud) and hud.is_inside_tree()
+	if ekran:
+		_qte_yaz("")
+		_kov_yaz(0.0, false)
+	if _sur != null:
+		_sur.birak()
+	if is_instance_valid(player) and player.is_inside_tree():
+		_gizliden_al()
+		if player.zone_focus == ETKILESIM:
+			player.zone_focus = ""
+		if yarim:
+			player.frozen = false
+	_yakin = {}
+	if ekran:
+		_istem_yaz("")
+		if yarim:
 			hud.clear_card()
 			hud.fade_to(0.0, 0.3)
 
@@ -187,10 +219,15 @@ func _exit_tree() -> void:
 
 ## Oyuncunun yaptığı bir iş: "calma", "vurma", "itme", "kirma", "tirmanma". Gören yoksa sayılmaz (kesin: true hep sayılır).
 func olay(tur: String, kesin := false) -> bool:
-	if not enabled or _busy or _af > 0.0:
+	if not enabled or _busy or _af > 0.0 or bolge.is_empty() or not is_instance_valid(player) or not player.is_inside_tree():
 		return false
-	if not kesin and _bakan() == null:
-		return false
+	if not kesin:
+		# Serbest yerde kimse taranmıyor (iş yok): gören var mı diye çevreye o anda bakılır
+		_tara_basla()
+		while _li < _liste.size():
+			_tara_adim()
+		if _bakan() == null:
+			return false
 	_davranis_n = tur
 	kusku = minf(100.0, kusku + float(OLAY.get(tur, 20.0)))
 	return true
@@ -249,10 +286,10 @@ func nobetci_cadiri(sahip: String, yer: Vector3, aci := 0.0) -> Node3D:
 	return s["dugum"]
 
 
-## Kovalamayı ve şüpheyi keser (ara sahne, görev başlangıcı)
+## Kovalamayı ve şüpheyi keser, saklananı ayağa kaldırır (ara sahne, görev başlangıcı). Sahne oyuncuyu yerinden oynatmadan önce çağır.
 func sustur() -> void:
+	_topla()
 	_kademe_ol(SAKIN)
-	kusku = 0.0
 	_hepsi_don()
 
 
@@ -269,7 +306,19 @@ func _process(delta: float) -> void:
 
 
 func _kare(delta: float) -> void:
-	if not enabled or _busy or player == null or not is_instance_valid(player) or not player.is_inside_tree():
+	if player == null or not is_instance_valid(player) or not player.is_inside_tree():
+		return
+	if not enabled:      # kapatıldı: bir kez toplanır; görünen nöbetçi olduğu yerde donmaz, yürüyüp gider
+		if not _kapali:
+			_kapali = true
+			sustur()
+		if _acik_kadro:
+			_zaman += delta
+			_kadro_yurut(delta)
+		return
+	_kapali = false
+	if _busy:
+		_goz.visible = false
 		return
 	_zaman += delta
 	if player.frozen or hud.is_faded() or hud.cinematic or player.is_down or player.combat \
@@ -279,12 +328,14 @@ func _kare(delta: float) -> void:
 			_qte_yaz("")
 		if _kov_kutu:
 			_kov_yaz(0.0, false)
-		# Ara sahnenin ve düellonun içinde bizim nöbetçimiz dikilip durmaz; iş baştan başlar
-		if (kademe != SAKIN or _acik_kadro) and (hud.cinematic or player.combat):
+		_goz.visible = false
+		# Ara sahnenin ve düellonun içinde bizim nöbetçimiz dikilip durmaz, Tolga sırada sabit kalmaz; iş baştan başlar
+		if hud.cinematic or player.combat:
 			kusku = 0.0
-			_kademe_ol(SAKIN)
-			_hepsi_sil()
-			_goz.goster(0.0, SAKIN)
+			_gizliden_al()
+			if kademe != SAKIN or _acik_kadro:
+				_kademe_ol(SAKIN)
+				_hepsi_sil()
 		return
 	_af = maxf(0.0, _af - delta)
 	if not _gizli.is_empty():
@@ -307,7 +358,7 @@ func _kare(delta: float) -> void:
 		_kimildadi = 0.0
 	else:
 		_kimildadi += dt
-		if kademe == SAKIN and kusku <= 0.0 and _bos_t <= 0.0 and _kimildadi > 0.5 and not _acik_kadro and _bolge_p != Vector3.INF:
+		if kademe == SAKIN and kusku <= 0.0 and _bos_t <= 0.0 and _kimildadi > 0.5 and not _acik_kadro and not _temiz_sayac and _bolge_p != Vector3.INF:
 			return
 	_dusun(dt, p)
 
@@ -318,6 +369,8 @@ func _dusun(dt: float, p: Vector3) -> void:
 	if _kisi_t <= 0.0:
 		_kisi_t = 0.7
 		_kisi_yenile()
+	if _temiz_sayac:
+		_temiz_bak()
 	if _bolge_p == Vector3.INF or _bolge_p.distance_squared_to(p) > 1.0:
 		_bolge_p = p
 		_bolge_bak(p)
@@ -393,6 +446,8 @@ func _kisi_yenile() -> void:
 				kagit.append(x)
 	var y := {"taraf": taraf, "kilik": kilik, "kagit": kagit, "gece": ctx["night"], "donem": donem}
 	if y != _kisi:
+		if String(_kisi.get("taraf", taraf)) != taraf:
+			_temiz.clear()
 		_kisi = y
 		izin = _izin_of(bolge)
 
@@ -410,7 +465,40 @@ func _izin_of(b: Dictionary) -> Dictionary:
 		return {"kademe": Yer.SERBEST, "neden": "", "kagit": ""}
 	if _kisi.is_empty():
 		_kisi_yenile()
-	return Yer.izin(b, _kisi, _gosterildi.has(String(b["tur"])))
+	var y := Yer.izin(b, _kisi, _gosterildi.has(String(b["tur"])))
+	if int(y["kademe"]) > Yer.GOZ and _zaman < float(_temiz.get(String(b["tur"]), -1.0)):
+		return {"kademe": Yer.GOZ, "neden": "", "kagit": ""}
+	return y
+
+
+## Sorgudan geçip salındı: o türdeki yerde bir daha durdurulmaz. Düşman yerinde yalnız çıkmasına yetecek kadar
+func _temize(tur: String, yasak: bool) -> void:
+	_temiz[tur] = _zaman + KACMA_SN if yasak else INF
+	_temiz_an[tur] = _zaman
+	_temiz_sayac = _temiz_sayac or yasak
+	izin = _izin_of(bolge)
+
+
+func _temiz_bak() -> void:
+	_temiz_sayac = false
+	for t: String in _temiz.keys():
+		if _zaman >= float(_temiz[t]):
+			_temiz.erase(t)
+			izin = _izin_of(bolge)
+		elif _temiz[t] != INF:
+			_temiz_sayac = true
+
+
+## Bölge değişince: gösterilen kâğıt da salınmış olmak da o yerin ziyareti boyunca geçer; bir dakika uzak kalınca yeniden sorarlar
+func _ziyaret(eski_tur: String) -> void:
+	for d: Dictionary in [_gosterildi, _temiz_an]:
+		if d.has(eski_tur):
+			d[eski_tur] = _zaman
+		for t: String in d.keys():
+			if _zaman - float(d[t]) > UNUTMA_SN:
+				d.erase(t)
+				if is_same(d, _temiz_an):
+					_temiz.erase(t)
 
 
 ## Kurallı ama nöbetçisi yalnız surun üstünde olan yer
@@ -432,6 +520,8 @@ func _bolge_bak(p: Vector3) -> void:
 	var y := Yer.bul(bolgeler, _cerceve * p)
 	var eski := String(bolge.get("id", ""))
 	var yeni := String(y.get("id", ""))
+	if yeni != eski:
+		_ziyaret(String(bolge.get("tur", "")))
 	bolge = y
 	izin = _izin_of(y)
 	if int(izin["kademe"]) <= Yer.GOZ and player.is_on_floor():
@@ -446,12 +536,6 @@ func _bolge_bak(p: Vector3) -> void:
 		bolgeden_cikti.emit(eski)
 	if yeni != "":
 		bolgeye_girdi.emit(yeni)
-	# Gösterilen kâğıt o yerin ziyareti boyunca geçer; bir dakika uzak kalınca yeniden sorarlar
-	for t: String in _gosterildi.keys():
-		if t == String(y.get("tur", "")):
-			_gosterildi[t] = _zaman
-		elif _zaman - float(_gosterildi[t]) > 60.0:
-			_gosterildi.erase(t)
 
 
 ## Kötü davranışın şüphe hızı (1/sn): çekili kılıç, koşma, tırmanma
@@ -496,11 +580,10 @@ func _tara_adim() -> void:
 		var d := (n as Node3D).global_position - pp
 		if absf(d.y) > 7.0 or d.x * d.x + d.z * d.z > 484.0 or not (n as Node3D).is_visible_in_tree() or n.has_meta("yer_kurali") or n.has_meta("corpse"):
 			continue
-		if d.x * d.x + d.z * d.z < 7.3:
-			_yeni_kal += 1
-		if n.get("rig") == null or n.has_meta("no_react"):
-			continue
-		if String(NOBET.get(SideEvents.street_role(n, ctx), "")) == sahip:
+		if String(NOBET.get(SideEvents.street_role(n, ctx), "")) != sahip:
+			if d.x * d.x + d.z * d.z < 7.3:
+				_yeni_kal += 1      # yerin kendi askeri kalabalık sayılmaz: nöbetçilerin arasında yürüyen gizlenmiş olmaz
+		elif n.get("rig") != null and not n.has_meta("no_react"):
 			_yeni.append(n)
 	if _li >= _liste.size():
 		_gozcu = _yeni
@@ -762,16 +845,33 @@ func _salver(af_sn: float) -> void:
 # ---------------------------------------------------------------- eşlik
 
 func _eslik_et(g: Node3D) -> void:
+	var id := String(bolge.get("id", ""))
+	var s := "eslik_sehir" if _sahip() == "O" and String(bolge.get("tur", "")) not in ["ordugah", "otag", "halic_osmanli"] else "eslik"
+	_soyle(g, s, true)
 	_cikis = _cikis_bul()
+	if not _yakin_mi(_cikis):
+		# Otağın, sarayın kapısında dışarısı da kâğıt soruyor (gece ordugâh, şehir): oraya kadar götürür, orada karışmazlar
+		var dis := _komsu_tur()
+		if dis != "":
+			_temize(dis, false)
+			_cikis = _cikis_bul()
+	if not _yakin_mi(_cikis):      # yerin ortası: uyarır, salar
+		_temize(String(bolge.get("tur", "")), int(izin["kademe"]) == Yer.YASAK)
+		serbest.emit(id, player.global_position, false)
+		_salver(AF)
+		return
 	_kademe_ol(ESLIK)
 	var k := _kayit_of(g)
 	if k.is_empty():
 		k = _bos_nobetci()
 	if not k.is_empty():
 		k["gorev"] = "eslik"
-	var s := "eslik_sehir" if _sahip() == "O" and String(bolge.get("tur", "")) not in ["ordugah", "otag", "halic_osmanli"] else "eslik"
-	_soyle(g, s, true)
-	eslik_basladi.emit(String(bolge.get("id", "")))
+		k["tak_n"] = 0
+	eslik_basladi.emit(id)
+
+
+func _yakin_mi(c: Vector3) -> bool:
+	return c != Vector3.INF and _yatay_v(c, player.global_position) <= ESLIK_M
 
 
 func _eslik_isle(dt: float, p: Vector3, kk: int) -> void:
@@ -788,6 +888,7 @@ func _eslik_isle(dt: float, p: Vector3, kk: int) -> void:
 		k = _bos_nobetci()
 		if not k.is_empty():
 			k["gorev"] = "eslik"
+			k["tak_n"] = 0
 		elif _k_t > 12.0:      # götürecek kimse gelemedi
 			_salver(AF)
 		return
@@ -801,54 +902,109 @@ func _eslik_isle(dt: float, p: Vector3, kk: int) -> void:
 		kusku = 90.0
 		_kovala()
 		return
-	# Yerinden kıpırdamıyor: üç kez çağırır, sonra tutup götürür
-	if u > 4.5 and _hiz < 0.6:
+	# Yerinden kıpırdamıyor: üç kez çağırır, sonra tutup götürür (nöbetçi 4,2 m'de durup bekler)
+	if u > 3.6 and _hiz < 0.6:
 		_durus += dt
 		if _durus > 9.0:
 			_durus = 0.0
 			_cagri += 1
 			if _cagri >= 3:
-				_catch()
+				_catch(true)
+				return
 			else:
 				_soyle(k["n"], "dur")
 	else:
 		_durus = maxf(0.0, _durus - dt)
 	# Yol kapalıysa (nöbetçi takıldı) kolundan tutup çıkarır
-	if bool(k.get("takildi", false)) and _yatay(k["n"], _cikis) > 3.0 and _k_t > 10.0:
-		_catch()
+	if int(k.get("tak_n", 0)) >= 3 and _yatay(k["n"], _cikis) > 3.0 and _k_t > 10.0:
+		_catch(true)
 
 
-## Dışarısı: bölgenin çıkışı, yoksa oyuncunun girdiği yer, yoksa çevrede kuralsız en yakın nokta. Sınırın birkaç metre ötesi
-## alınır: nöbetçi tam sınırda durursa arkasından gelen Tolga hâlâ içeride kalıyordu
+## Dışarısı: bölgenin çıkışı, yoksa oyuncunun girdiği yer, yoksa çevrede izinli en yakın nokta (hiç yoksa INF). Sınırın birkaç
+## metre ötesi alınır: nöbetçi tam sınırda durursa arkasından gelen Tolga hâlâ içeride kalıyordu
 func _cikis_bul() -> Vector3:
+	if bolge.has("cikis"):
+		return _cerceve.affine_inverse() * (bolge["cikis"] as Vector3)
 	var c := _cikis_ham()
+	if c == Vector3.INF:
+		return c
 	var p := player.global_position
 	var d := Vector3(c.x - p.x, 0, c.z - p.z)
-	if d.length() < 0.5 or bolge.has("cikis"):
+	if d.length() < 0.5:
 		return c
 	for ek: float in [6.0, 4.0, 2.5]:
-		var y := c + d.normalized() * ek
-		var fy := Unclip.floor_y(player, y, 3.0, 4.0)
-		if nokta_izni(y) <= Yer.GOZ and not is_nan(fy) and not Unclip.in_solid(player, Vector3(y.x, fy + 0.9, y.z), 0.3):
-			return Vector3(y.x, fy, y.z)
+		var y := _basilir(c + d.normalized() * ek)
+		if y != Vector3.INF:
+			return y
 	return c
 
 
 func _cikis_ham() -> Vector3:
-	if bolge.has("cikis"):
-		return _cerceve.affine_inverse() * (bolge["cikis"] as Vector3)
 	var p := player.global_position
-	if _last_safe != Vector3.INF and _last_safe.distance_to(p) < 140.0 and nokta_izni(_last_safe) <= Yer.GOZ:
+	var son := _last_safe != Vector3.INF and nokta_izni(_last_safe) <= Yer.GOZ
+	if son and _last_safe.distance_to(p) < 140.0:
 		return _last_safe
-	for r: float in [8.0, 16.0, 30.0, 55.0, 90.0, 140.0]:
-		for i in 12:
-			var c := p + Vector3(sin(TAU * i / 12.0) * r, 0, cos(TAU * i / 12.0) * r)
-			if nokta_izni(c) > Yer.GOZ:
+	var r0 := 0.0
+	for r: float in [8.0, 16.0, 30.0, 55.0, 90.0, 140.0, 220.0, 340.0, 500.0, 750.0, 1100.0]:
+		for i in 16:
+			var y := Vector3(sin(TAU * i / 16.0), 0, cos(TAU * i / 16.0))
+			var c := _basilir(p + y * r)
+			if c == Vector3.INF:
 				continue
-			var fy := Unclip.floor_y(player, c, 6.0, 10.0)
-			if not is_nan(fy) and not Unclip.in_solid(player, Vector3(c.x, fy + 0.9, c.z), 0.3):
-				return Vector3(c.x, fy, c.z)
-	return p
+			# Halkalar seyrek: sınır aynı yönde geriye doğru aranır, eşlik boşuna uzamaz
+			var ic := r0
+			var dis := r
+			for j in 4:
+				var o := (ic + dis) * 0.5
+				var q := _basilir(p + y * o)
+				if q == Vector3.INF:
+					ic = o
+				else:
+					dis = o
+					c = q
+			return c
+		r0 = r
+	return _last_safe if son else Vector3.INF
+
+
+## Bu noktaya bırakılabilir mi: izinli, karada, zemini var, katı değil, surun öte yanı değil. Zemine oturmuş hâli ya da INF
+func _basilir(c: Vector3) -> Vector3:
+	var uzak := _yatay_v(c, player.global_position) > 30.0
+	if _cerceve_oto:
+		var w := _cerceve * c
+		var v2 := IstBaglama.aktif()
+		if IstGeo.su(w.x, w.z) if v2 else World1453.is_water(w.x, w.z):
+			return Vector3.INF
+		if uzak:      # uzaktaki zemin bastığımız yerin yüksekliğinde değil
+			w.y = IstGeo.h(w.x, w.z) if v2 else World1453.surface_h(w.x, w.z)
+			c = _cerceve.affine_inverse() * w
+	if not _birakilir(c):
+		return Vector3.INF
+	var fy := Unclip.floor_y(player, c, 6.0, 10.0)
+	if is_nan(fy) or Unclip.in_solid(player, Vector3(c.x, fy + 0.9, c.z), 0.3):
+		return Vector3.INF
+	var y := Vector3(c.x, fy, c.z)
+	return y if absf(fy - c.y) < 1.5 or _birakilir(y) else Vector3.INF
+
+
+## Nöbetçi kimseyi karşı tarafın surunun, kapısının ardına koyamaz
+func _birakilir(c: Vector3) -> bool:
+	var b := Yer.bul(bolgeler, _cerceve * c)
+	if int(_izin_of(b)["kademe"]) > Yer.GOZ:
+		return false
+	return String(b.get("tur", "")) not in ["sehir", "kapi", "saray", "sur_ustu", "halic_sehir", "galata"] \
+		or String(Yer.satir(b, String(_kisi.get("donem", "kusatma"))).get("sahip", "")) == _son_sahip
+
+
+## Bu yeri saran, kâğıt soran (düşman olmayan) başka tür yer: otağdan ordugâha, saraydan şehre ("": yok)
+func _komsu_tur() -> String:
+	var tur := String(bolge.get("tur", ""))
+	for r: float in [8.0, 16.0, 30.0, 55.0]:
+		for i in 8:
+			var b := Yer.bul(bolgeler, _cerceve * (player.global_position + Vector3(sin(TAU * i / 8.0) * r, 0, cos(TAU * i / 8.0) * r)))
+			if not b.is_empty() and String(b["tur"]) != tur and int(_izin_of(b)["kademe"]) == Yer.IZIN and String(Yer.satir(b, String(_kisi.get("donem", "kusatma"))).get("sahip", "")) == _son_sahip:
+				return String(b["tur"])
+	return ""
 
 
 # ---------------------------------------------------------------- kovalama
@@ -864,7 +1020,7 @@ func _kovala() -> void:
 	if ilk:
 		Audio.sfx("war_cry", -8.0, 1.15)
 		_soyle(_goren, "kova")
-		if _sahip() == "B" and String(bolge.get("tur", "")) != "galata" and int(izin["kademe"]) == Yer.YASAK:
+		if _sahip() == "B" and String(_kisi.get("taraf", "")) == "O" and int(izin["kademe"]) == Yer.YASAK:
 			_qte_yaz(tr("UI_TRESPASS_WARN"))
 		kovalama_basladi.emit(String(bolge.get("id", "")))
 
@@ -921,13 +1077,17 @@ func _ara() -> void:
 
 # ---------------------------------------------------------------- yakalanma (Trespass._catch'in yerine: dayak ve can kaybı yok)
 
-func _catch() -> void:
+## disari: eşlikte yürümedi ya da yol kapalı: kolundan tutulup dışarı bırakılır (nöbetçi çadırı yok, saat geçmez)
+func _catch(disari := false) -> void:
 	if _busy:
 		return
 	_busy = true
 	caught += 1
+	var no := _is_no
 	var id := String(bolge.get("id", ""))
 	var sahip := _son_sahip
+	var yasak := int(izin["kademe"]) == Yer.YASAK
+	_goz.visible = false
 	_qte_yaz("")
 	_kov_yaz(0.0, false)
 	Audio.sfx("cloth", -2.0, 0.8)
@@ -941,14 +1101,14 @@ func _catch() -> void:
 	if GameState.autotest:
 		print("YERKURALI yakalandi=%d bolge=%s" % [caught, id])
 	await hud.fade_to(1.0, 0.35)
-	if not is_inside_tree():
+	if no != _is_no or not is_inside_tree():
 		return
 	if not _gizli.is_empty():
 		_cik(false)
 	_hepsi_sil()
 	var cadirli := false
-	var to: Vector3 = safe.call() if safe.is_valid() else Vector3.INF
-	if to == Vector3.INF:
+	var to := _cikis if disari else (safe.call() as Vector3 if safe.is_valid() else Vector3.INF)
+	if to == Vector3.INF and not disari:
 		var c: Dictionary = _ops.get("cadir", {})
 		if c.has(sahip):
 			to = c[sahip]
@@ -956,17 +1116,21 @@ func _catch() -> void:
 		elif bolge.get("cadir") is Vector3:
 			to = _cerceve.affine_inverse() * (bolge["cadir"] as Vector3)
 			cadirli = true
-		else:
-			to = _cikis_bul()
+	if to == Vector3.INF:
+		to = _cikis_bul()
+	if to == Vector3.INF:      # çevrede izinli yer yok: olduğu yerde salınır (_eslik_et süre tanır)
+		to = player.global_position
 	var fy := Unclip.floor_y(player, to, 2.0, 6.0)
 	if not is_nan(fy):
 		to.y = fy + 0.05
 	player.global_position = to
 	player.velocity = Vector3.ZERO
 	_eski = to
-	var kart := tr("UI_43O_CHAINED") if cadirli else (tr("UI_TRESPASS_CAUGHT") if sahip == "B" else "")
+	var kart := _kart(cadirli, yasak, sahip)
 	if kart != "":
 		await hud.card([[kart, 24, Color("f2e6c9")]], 2.2 if not GameState.autotest else 0.3)
+		if no != _is_no or not is_inside_tree():
+			return
 		hud.clear_card()
 	kusku = 0.0
 	_af = AF
@@ -975,7 +1139,7 @@ func _catch() -> void:
 	_bolge_p = Vector3.INF
 	_bolge_bak(to)
 	await hud.fade_to(0.0, 0.35)
-	if not is_inside_tree():
+	if no != _is_no or not is_inside_tree():
 		return
 	player.frozen = false
 	_busy = false
@@ -983,6 +1147,15 @@ func _catch() -> void:
 	# Çadır hâlâ kurallı bir yerin içindeyse nöbetçi dışarı kadar götürür (kapıda yeniden yakalanıp durmasın)
 	if int(izin["kademe"]) >= Yer.IZIN and String(izin["kagit"]) == "":
 		_eslik_et(null)
+
+
+## Karanlıkta yazan: çadırdan salınan; düşmanın eline düşen; kâğıtsız yakalanıp dışarı bırakılan (yazısı tabloya girene dek kartsız)
+func _kart(cadirli: bool, yasak: bool, sahip: String) -> String:
+	if cadirli:
+		return tr("UI_43O_CHAINED")
+	if yasak and sahip == "B" and String(_kisi.get("taraf", "")) == "O":
+		return tr("UI_TRESPASS_CAUGHT")
+	return _yazi("UI_KURAL_DISARI", "")
 
 
 # ================================================================ nöbetçiler
@@ -1224,6 +1397,7 @@ func _yuru(k: Dictionary, hedef: Vector3, hiz: float, dur: float, delta: float) 
 	var u := to.length()
 	if u <= dur + (0.35 if g.look_target == player else 0.0):
 		_dursun(k)
+		k["tak_n"] = 0
 		k["kon"] = g.global_position
 		k["kon_t"] = 0.0
 		return true
@@ -1234,6 +1408,7 @@ func _yuru(k: Dictionary, hedef: Vector3, hiz: float, dur: float, delta: float) 
 	k["kon_t"] = float(k["kon_t"]) + delta
 	if float(k["kon_t"]) > 1.0:      # bir saniyede yarım metre gidemediyse yanından dolaşır
 		k["takildi"] = _yatay_v(g.global_position, k["kon"]) < 0.5
+		k["tak_n"] = int(k.get("tak_n", 0)) + 1 if bool(k["takildi"]) else 0
 		if bool(k["takildi"]):
 			k["yan"] = (1.5 if randf() < 0.5 else -1.5)
 			k["yan_t"] = 0.9
@@ -1308,13 +1483,15 @@ func _kov_yaz(v: float, ac: bool) -> void:
 func _gizle_bak(p: Vector3) -> void:
 	var en := {}
 	var u0 := 1.9
-	if player.is_on_floor() and player.ladder == null:
+	if _elverir():
 		for s: Dictionary in _yerler:
 			var u: float = minf(_yatay_v(p, s["yer"]), _yatay_v(p, s["giris"]))
 			if u < u0 and absf((s["giris"] as Vector3).y - p.y) < 1.2:
 				u0 = u
 				en = s
 	if en == _yakin and (en.is_empty() or player.zone_focus == ETKILESIM):
+		if not en.is_empty() and hud.prompt_text() == "":      # karartma istemi silmiş olabilir
+			_istem_geri()
 		return
 	_yakin = en
 	if en.is_empty():
@@ -1326,20 +1503,37 @@ func _gizle_bak(p: Vector3) -> void:
 		_istem_yaz(_yazi("UI_KURAL_SAMAN", "E") if String(en["tur"]) == "saman" else tr("UI_PROMPT31O_SIT"))
 
 
+## Atta, kayıkta (pinned), donukken, merdivende, havada saklanılmaz: E o işindir
+func _elverir() -> bool:
+	return not player.pinned and not player.frozen and player.move_mode == "walk" and player.is_on_floor() and player.ladder == null
+
+
+## Bölümün _on_focus'u tanımadığı kimlikte istemi siler (17o, 37o): hepsi yazdıktan sonra bizimki geri konur
+func _odak_degisti(id: String) -> void:
+	if id == ETKILESIM and _istem != "":
+		_istem_geri.call_deferred()
+
+
+func _istem_geri() -> void:
+	if _istem != "" and is_instance_valid(player) and player.focus_id == ETKILESIM:
+		_istem_yaz(_istem)
+
+
 ## Ekrandaki istem (bölüm kendi istemini her kare yazıyorsa bunu da okusun)
 func istem() -> String:
 	return _istem
 
 
 func _istem_yaz(t: String) -> void:
-	if t == "" and hud.prompt_text() != "" and _istem == "":
-		return
+	var benim := _istem != "" and hud.prompt_text() == _istem_ekran
 	_istem = t
-	hud.set_prompt(t)
+	if t != "" or benim:      # başkasının yazdığı istem silinmez
+		hud.set_prompt(t)
+		_istem_ekran = hud.prompt_text()
 
 
 func _etkilesim(id: String) -> void:
-	if id != ETKILESIM or _busy:
+	if id != ETKILESIM or _busy or not enabled:
 		return
 	if not _gizli.is_empty():
 		if _giz_t > 0.4:
@@ -1349,6 +1543,8 @@ func _etkilesim(id: String) -> void:
 
 
 func _gir(s: Dictionary) -> void:
+	if not _elverir():
+		return
 	_gizli_gorundu = kademe >= DUR and _bakan() != null and _goren_u < 9.0
 	_gizli = s
 	_giz_t = 0.0
@@ -1371,6 +1567,9 @@ func _gir(s: Dictionary) -> void:
 
 ## Saklanırken: E ya da zıplama ya da yürüme tuşu çıkarır
 func _gizli_kare(delta: float) -> void:
+	if not player.pinned or not _yerinde():      # sahne onu başka yere aldı: saklanma biter, geri ışınlanmaz
+		_cik(false)
+		return
 	_giz_t += delta
 	var it := Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() if InputMap.has_action("move_left") else 0.0
 	_it_t = _it_t + delta if it > 0.5 else 0.0
@@ -1379,6 +1578,16 @@ func _gizli_kare(delta: float) -> void:
 		_kalk = true
 	if (_kalk and not Input.is_action_pressed("jump")) or (_giz_t > 0.4 and _it_t > 0.35):
 		_cik(true)
+
+
+func _yerinde() -> bool:
+	return player.is_inside_tree() and _yatay_v(player.global_position, _gizli["yer"]) < 0.6
+
+
+## Saklanmayı dışarıdan bitirir: hâlâ yerindeyse yanına çıkar, sahne onu taşımışsa olduğu yerde serbest kalır
+func _gizliden_al() -> void:
+	if not _gizli.is_empty():
+		_cik(_yerinde())
 
 
 func _cik(duzgun: bool) -> void:

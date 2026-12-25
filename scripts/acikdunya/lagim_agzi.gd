@@ -297,12 +297,12 @@ func _cevre() -> void:
 	_yigin(_p(7.0, 0.3), Vector3(3.1, 1.6, 2.7), 31)
 	_yigin(_p(-6.4, -1.9), Vector3(2.3, 0.95, 1.6), 44)
 	_yigin(_p(2.05, -0.5), Vector3(0.8, 0.3, 0.6), 12)
-	# küfeden dökülen toprak: taşıyanın yolu boyunca
-	var ky := RandomNumberGenerator.new()
-	ky.seed = 9
-	for q: Vector3 in [Vector3(0.9, uz + 2.3, 0.95), Vector3(2.6, uz + 1.5, 1.1), Vector3(3.9, 2.9, 1.3), Vector3(-0.8, uz + 1.0, 0.9), Vector3(-1.9, 1.2, 0.8)]:
-		var dg := Moloz.dolgu(self, _p(q.x, q.y, -0.035), q.z, 0.05, Color("6a543a"), 9, ky.randi() % 90)
-		dg.rotation.y = ky.randf() * TAU
+	# küfeden dökülen toprak: taşıyanın yolu boyunca yumuşak kenarlı leke ve ufalanmış kesek
+	var lk: Array = []
+	for q: Vector3 in [Vector3(0.9, uz + 2.5, 0.75), Vector3(1.7, uz + 2.0, 0.55), Vector3(2.7, uz + 1.4, 0.85), Vector3(3.5, uz + 0.3, 0.6), Vector3(4.1, 2.5, 0.95), Vector3(-0.8, uz + 0.9, 0.5), Vector3(-1.9, 1.2, 0.55), Vector3(1.8, 1.5, 0.6)]:
+		lk.append([_p(q.x, q.y), q.z])
+		_kesek(_p(q.x, q.y), q.z * 0.6, int(26 * q.z), int(q.x * 10.0) + 40)
+	preload("res://scripts/level/savas_alani.gd").lekeler(self, lk, Color("5f4c35").srgb_to_linear(), 9)
 	Mutfak.kati(self, Vector3(4.2, 1.5, 3.7), _p(7.0, 0.3, 0.45))
 	Mutfak.kati(self, Vector3(3.0, 0.9, 2.0), _p(-6.4, -1.9, 0.2))
 	# saz çitler: işi surdan gizler
@@ -349,6 +349,20 @@ func _cevre() -> void:
 	GModel.koy(self, "lagim_kazma_kurek", _p(-3.62, 3.9), 90.0, {"uyum": "boy", "boy": 1.0, "kat": "ahsap"})
 	GModel.koy(self, "lagim_su_kovasi", _p(-1.95, uz + 0.28), 40.0, {"uyum": "boy", "boy": 0.42, "kat": "ahsap"})
 	Stage.rope_coil(self, _p(-2.45, uz - 0.35, 0.02), 0.27, 4.0, 0.026, HALAT)
+
+
+## Yere saçılmış ufak kesekler: merkez çevresinde sık, kenarda seyrek
+func _kesek(m: Vector3, r: float, adet: int, tohum: int) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum
+	var xf: Array = []
+	var rk: Array = []
+	for i in adet:
+		var q := _p(m.x + rn.randfn(0.0, r * 0.7), m.z + rn.randfn(0.0, r * 0.7))
+		var b := rn.randf_range(0.010, 0.026) * (1.7 if rn.randf() < 0.1 else 1.0)
+		xf.append(Transform3D(Basis.from_euler(Vector3(rn.randf() * 0.7, rn.randf() * TAU, rn.randf() * 0.7)) * Basis.from_scale(Vector3(b * rn.randf_range(1.0, 1.5), b * 0.7, b)), q + Vector3(0, b * 0.25, 0)))
+		rk.append(Color("5c4a33").lightened(rn.randf() * 0.12).darkened(rn.randf() * 0.25))
+	Scenery.scatter(self, Moloz.taslar()[2], xf, rk, Moloz.tas_mat()).set_meta("no_walk", true)
 
 
 ## Kürekle atılmış toprak (chapter9._hafriyat ile aynı yol): şev açısıyla iner, eteği düzensiz, kesekler dibe yuvarlanmış

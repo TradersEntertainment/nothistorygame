@@ -724,6 +724,16 @@ static func _blachernae_palace(d: Dressing, p: Vector3, yakin := false) -> void:
 		return
 	var CEP := load("res://scripts/level/cephe.gd")
 	var o := Vector3(p.x, y0, p.z)
+	for ky: Array in [[Vector3(-13.21, 0, 0), -PI * 0.5], [Vector3(0, 0, -7.21), PI]]:      # kapı: tahta tahta iki kanat, demir kuşak, iri çivi, halka
+		d.at(o + (ky[0] as Vector3), ky[1])
+		for k in 8:
+			d.box(Vector3(0.235, 3.14, 0.06), Vector3(-0.875 + k * 0.25, 1.6, 0.0), Color("6a4a2e").darkened(0.09 * ((k * 5) % 4)))
+		for yy: float in [0.5, 1.6, 2.7]:
+			d.box(Vector3(1.96, 0.12, 0.04), Vector3(0, yy, 0.045), Color("2e2a28"))
+			for k in 8:
+				d.ball(0.045, Vector3(-0.875 + k * 0.25, yy, 0.07), Color("45403c"), Vector3.ONE, 6)
+		for sx: float in [-1.0, 1.0]:
+			d.cyl(0.1, 0.035, Vector3(sx * 0.2, 1.35, 0.07), Color("45403c"), Vector3(90, 0, 0), 10)
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 1812
 	for q: Array in yp:
@@ -929,7 +939,7 @@ const SK_MAX_FOG := 0.55
 const SK_MON_SCALE := 2.3
 const SK_SHADER := """
 shader_type spatial;
-render_mode unshaded, fog_disabled, cull_back, shadows_disabled, depth_draw_opaque;
+render_mode fog_disabled, cull_back, shadows_disabled, specular_disabled, ambient_light_disabled, depth_draw_opaque;
 uniform vec3 fog_col : source_color = vec3(0.8, 0.82, 0.85);
 uniform float dens = 0.0024;
 uniform float near_d = 650.0;
@@ -944,6 +954,7 @@ uniform float base_haze = 0.95;
 varying float f;
 varying float rel;
 varying float hill;
+varying float gunes;
 void vertex() {
 	vec3 base = vec3(UV.x, UV2.x, UV.y);
 	vec3 cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
@@ -968,8 +979,19 @@ void fragment() {
 	float lo = 1.0 - smoothstep(0.0, base_fade, rel);
 	float ff = clamp(f + (1.0 - f) * lo * base_haze * (0.8 + 0.2 * hill), 0.0, 1.0);
 	vec3 c = COLOR.rgb * tint;
-	c = mix(c, fog_col, 0.35 + 0.1 * hill);
-	ALBEDO = mix(c, fog_col, ff);
+	c = mix(c, fog_col, 0.28 + 0.17 * hill);
+	// Işıksızdı: yapılar ufukta kartondan kesilmiş tek renk leke kalıyordu. Şimdi güneşe dönük yüz aydınlık, ters yüz koyu;
+	// ikisinin ortalaması eski renk.
+	float yuz = mix(0.62, 0.84, hill);
+	ALBEDO = c * (1.0 - ff);
+	EMISSION = c * (1.0 - ff) * yuz + fog_col * ff;
+	ROUGHNESS = 1.0;
+	gunes = mix(0.62, 0.3, hill);
+}
+void light() {
+	if (LIGHT_IS_DIRECTIONAL) {
+		DIFFUSE_LIGHT += vec3(gunes) * clamp(dot(NORMAL, LIGHT) * 1.1, 0.0, 1.0);
+	}
 }
 """
 const SK_BRICK := Color("a2624a")
@@ -1079,15 +1101,7 @@ static func skyline(parent: Node3D, free: Callable, region: String, keep: Array 
 		var rb := World1453.region("byz_aya")
 		var p := rb * ByzCity.AYA
 		var b := Transform3D(rb.basis.scaled(S), p)
-		var pink := Color("c89a7e")
-		k.box(b * _sk_at(0, 8.4, 0), Vector3(35.0, 16.8, 35.0), pink)
-		for sx: float in [-1.0, 1.0]:
-			for sz: float in [-1.0, 1.0]:
-				k.box(b * _sk_at(sx * 19.0, 9.25, sz * 8.0), Vector3(3.4, 18.5, 3.6), pink.darkened(0.08))
-		k.cyl(b * _sk_at(0, 16.0, 0), 11.4, 3.6, pink.lightened(0.06), 20)
-		k.dome(b * _sk_at(0, 19.5, 0), 11.5, SK_LEAD, 0.43, 20, 4)
-		for side: float in [-1.0, 1.0]:
-			k.dome(b * _sk_at(0, 16.0, side * 9.0), 8.4, SK_LEAD, 0.6, 16, 3)
+		_sk_ayasofya(k, b)
 		_sk_mark(k, st, i0, p, _sk_lift(p.x, p.z))
 	# Iustinianus Sütunu (Augustaion; atlı heykelin kaba kütlesi)
 	var au: Vector3 = World1453.LANDMARKS["augustaion"]
@@ -2061,3 +2075,39 @@ static func shore_mesh(segs: Array, z_top: float, sea_y: float, vis: Callable, s
 		k.c[ci] = k.c[ci].srgb_to_linear()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, front_faces(k.arrays()))
 	return am
+
+
+## Ayasofya'nın uzak kütlesi (yerel: apsis −z, narteks +z): iki katlı yan nefler ve kurşun damları, dört büyük payanda kulesi,
+## pencereli kasnak, basık kubbe, eksende iki yarım kubbe, onların köşelerinde dört küçük yarım kubbe (eksedra), apsis, narteks
+static func _sk_ayasofya(k: MeshKit, b: Transform3D) -> void:
+	var tas := Color("bf9078")
+	var koyu := Color("5a4a46")
+	k.box(b * _sk_at(0, 4.6, 0), Vector3(35.5, 9.2, 34.0), tas.darkened(0.04))            # alt kat, yan nefler
+	k.box(b * _sk_at(0, 9.4, 0), Vector3(36.1, 0.5, 34.6), SK_LEAD)
+	k.box(b * _sk_at(0, 7.0, 0), Vector3(29.5, 14.0, 29.0), tas)                             # galeri katı
+	k.box(b * _sk_at(0, 14.1, 0), Vector3(30.1, 0.5, 29.6), SK_LEAD)
+	k.box(b * _sk_at(0, 9.0, 0), Vector3(24.0, 16.6, 21.0), tas.lightened(0.05))             # kubbeyi taşıyan küp
+	k.box(b * _sk_at(0, 17.3, 0), Vector3(24.4, 0.4, 21.4), SK_LEAD)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			k.box(b * _sk_at(sx * 15.4, 9.0, sz * 8.4), Vector3(7.4, 18.0, 4.2), tas.darkened(0.1))      # payanda kulesi
+			k.gable(b * _sk_at(sx * 15.4, 18.0, sz * 8.4) * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO), Vector3(4.8, 1.7, 7.9), SK_LEAD)
+			k.cyl(b * _sk_at(sx * 7.6, 0.0, sz * 15.4), 4.7, 10.2, tas, 14)                       # eksedra
+			k.dome(b * _sk_at(sx * 7.6, 10.2, sz * 15.4), 4.8, SK_LEAD, 0.55, 14, 3)
+		for q in 5:      # kemer altı pencereleri (kalkan duvarı)
+			k.box(b * _sk_at(sx * 12.0, 12.4 + (1.2 if q == 2 else (0.7 if q % 2 else 0.0)), (q - 2) * 2.5), Vector3(0.5, 3.0, 1.2), koyu)
+		for q in 7:
+			k.box(b * _sk_at(sx * 17.8, 5.6, (q - 3) * 4.4), Vector3(0.4, 3.2, 1.6), koyu)
+	for sz: float in [-1.0, 1.0]:      # büyük yarım kubbeler
+		k.cyl(b * _sk_at(0, 0.0, sz * 9.6), 10.0, 12.6, tas, 20)
+		k.dome(b * _sk_at(0, 12.6, sz * 9.6), 10.1, SK_LEAD, 0.52, 20, 4)
+	k.cyl(b * _sk_at(0, 16.4, 0), 11.2, 3.4, tas.lightened(0.08), 24)                          # kasnak
+	for q in 20:
+		var a := TAU * (q + 0.5) / 20.0
+		k.box(b * _sk_at(sin(a) * 11.2, 18.3, cos(a) * 11.2) * Transform3D(Basis(Vector3.UP, a), Vector3.ZERO), Vector3(1.3, 2.0, 0.5), koyu)
+	k.dome(b * _sk_at(0, 19.8, 0), 11.6, SK_LEAD, 0.46, 24, 5)
+	k.cyl(b * _sk_at(0, 25.0, 0), 0.22, 2.6, Color("c8a24a"), 6)
+	k.cyl(b * _sk_at(0, 0.0, -18.6), 4.6, 9.4, tas, 14)                                        # apsis
+	k.dome(b * _sk_at(0, 9.4, -18.6), 4.7, SK_LEAD, 0.5, 14, 3)
+	k.box(b * _sk_at(0, 3.9, 19.4), Vector3(35.0, 7.8, 6.0), tas.darkened(0.06))               # narteks
+	k.gable(b * _sk_at(0, 7.8, 19.4) * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO), Vector3(6.6, 1.6, 35.6), SK_LEAD)

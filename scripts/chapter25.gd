@@ -62,6 +62,7 @@ var sur: SurSet
 ## Bölüm sabiti: true → eski set (geri dönüş; komut satırında --eskisur ile de)
 const ESKI_SUR := false
 const Mutfak = preload("res://scripts/level/mutfak.gd")
+const YOL := preload("res://scripts/acikdunya/yol.gd")
 ## Oyuncunun ve yanındaki nöbetçinin sur yolundaki x'i (gediğin solu; yeni sette gedik boşluğu 4,5 m, yol 1,7 m eninde)
 const YOL_OYUNCU_X := -9.2
 const YOL_NOBETCI_X := -7.4
@@ -111,7 +112,7 @@ func _ready() -> void:
 	else:
 		hud.set_fez(true)
 		day = CampDay.al(self, {"gece": true, "senlik": true})
-		var yol: Dictionary = preload("res://scripts/acikdunya/yol.gd").satir()
+		var yol: Dictionary = YOL.satir()
 		if yol.get("n", "") == "chapter25" and yol.has("karsilasma"):      # çadırdan mutfağa gece yürünür: gündüz karşılaşmaları çıkmasın
 			yol["karsilasma"]["gece"] = true
 		_build_camp()
@@ -899,12 +900,20 @@ func _on_interact(id: String) -> void:
 
 # ================================================================ bölüm sonu
 
+## Görev bitti, oyuncu ordugâhta serbest (açık dünya yolu): yan işler açılır
+func _yolda_serbest(_m: Node) -> void:
+	if day and not (YOL.satir().get("icerik", []) as Array).is_empty():
+		day.serbest_ac(self)
+
+
 func _end_chapter() -> void:
 	player.frozen = true
 	GameState.set_outcome(25, _outcome)
 	await Siege.show_page(hud, 25)
 	await hud.fade_to(1.0, 0.8)
 	var result := await hud.show_flowchart(_make_chart(), true)
+	if YOL.dugum():
+		YOL.dugum().serbest.connect(_yolda_serbest, CONNECT_ONE_SHOT)
 	Engine.time_scale = 1.0
 	if GameState.autotest:
 		_autotest_report()

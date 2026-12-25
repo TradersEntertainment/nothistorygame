@@ -123,7 +123,7 @@ func _build() -> void:
 	var kum := Node3D.new()
 	kum.position.y = 0.27
 	add_child(kum)
-	_kum_h = DON.kumsal(kum, -60.0, 60.0, SHORE_Z - 0.4, SHORE_Z + 2.9, 0.03 - 0.27, Color("6e5e42"), 18)
+	_kum_h = DON.kumsal(kum, -60.0, 60.0, SHORE_Z - 0.4, SHORE_Z + 2.9, 0.03 - 0.27, Color("6e5e42"), 18, Color("3b3226"), Callable(), 0.16)
 	# Çalışma alanının iki yanında fıçı istifleri (katı; aralarında geçit: ötesi kıyı ve ordugâh, yürünür); su kenarında
 	# görünmez korkuluk
 	var dd := Dressing.new(1802)
@@ -287,7 +287,9 @@ func _build() -> void:
 		var t := Night.tent(self, Vector3(-20.0 + i * 8.0, GROUND_Y, SHORE_Z - 34.0 - (i % 2) * 3.0), 2.4)
 		t.rotation.y = i * 1.1
 	# Köprünün kıyı ucu: kazıklar, iskele başı
-	Props.solid(self, Vector3(5.0, 0.4, 3.0), Vector3(0, DECK_Y - 0.2, SHORE_Z + 0.5), Color.WHITE).get_child(0).visible = false
+	var isk := Props.solid(self, Vector3(5.0, 0.4, 3.0), Vector3(0, DECK_Y - 0.2, SHORE_Z + 0.5), Color.WHITE)
+	isk.get_child(0).visible = false
+	isk.set_meta("ground", true)      # duran usta ve ikizler tahtaya basar (altındaki kumsala iniyor, dizlerine dek tahtaya gömülüyorlardı)
 	DON.iskele(self, Vector3(0, DECK_Y, SHORE_Z + 0.5), 5.0, 3.0, [1.3], 18, Color("8a6440"))
 	for sx: float in [-2.2, 2.2]:
 		var kz := Props.cyl(self, 0.18, 3.0, Vector3(sx, 0.2, SHORE_Z + 1.8), Color("5a3e26"), Vector3.ZERO, 6)
@@ -331,6 +333,7 @@ func _build() -> void:
 		var body := Props.solid(s, Vector3(4.2, 0.3, SEC_LEN), Vector3(0, DECK_Y - 0.15, 0), Color.WHITE)
 		body.name = "Solid"
 		body.get_child(0).visible = false
+		body.set_meta("ground", true)
 		body.process_mode = Node.PROCESS_MODE_DISABLED
 		for sx: float in [-2.15, 2.15]:
 			var rail := Props.solid(s, Vector3(0.1, 0.9, SEC_LEN), Vector3(sx, DECK_Y + 0.45, 0), Color("6a4a2c"))
@@ -404,6 +407,7 @@ func _build() -> void:
 	_gauge.add_to_group("is_olcer")      # açıkken E düğümündür: açılış sözleri sürerken bağ atılmıyor, söz kesiliyordu (tus_sahibi.gd)
 	_gauge.draw.connect(_draw_gauge)
 	hud.add_child(_gauge)
+	load("res://scripts/acikdunya/halic_yolu.gd").gerekirse(self, player, "horn_bridge")      # 17o→18 kıyı yolunun köprü ucu; tabloda satırı yoksa kurulmaz
 
 
 ## Çalışma alanının ortası (ikinci tur): bomboş çakıldı. Köprü yolu (|x| < 4) ve topun yolu açık kalır; iki yanda ters
@@ -998,7 +1002,10 @@ func _tie() -> void:
 		Audio.sfx("cloth", -9.0, 0.7)              # halat sürtünür, gerilir
 		Audio.sfx("wood_creak", -14.0, 1.4)
 		for sx: float in [-1.3, 1.3]:
-			Vfx.dust(self, sections[built].global_position + Vector3(sx, 0.4, lash.position.z), 0.45)
+			var su: Vector3 = sections[built].global_position + Vector3(sx, 0, lash.position.z)
+			su.y = 0.0
+			Vfx.water_ring(self, su, 0.0, 0.4, 1.4, 1.1, 0.4)      # fıçı suya bastırılır (suyun üstünde kahverengi toz kalkıyordu)
+			Vfx.water_drops(self, su, 0.0, 5)
 	if not ok and GameState.has_item("tape"):
 		await _offer_tape(ropes[lashes - 1] if lashes - 1 < ropes.size() else null)
 	if lashes >= 2:
@@ -1105,8 +1112,12 @@ func _karsi_atis(yan: float) -> void:
 	var su := Vector3(yan * 6.0, 0.03, SHORE_Z + 11.0 + SEC_LEN * built)
 	Vfx.explosion(self, agiz, 0.45)
 	Audio.sfx("cannon", -11.0, 1.25)
-	var g := Props.ball(self, 0.2, agiz, Color("2a2624"), Vector3.ONE, 8)
-	EsyaModel.gulle(g)
+	var top := Props.ball(self, 0.2, agiz, Color("2a2624"), Vector3.ONE, 8)
+	var g: Node3D = EsyaModel.gulle(top)      # model varsa top kaldırılır, dönen düğüm uçar
+	if g == null:
+		g = top
+	g.name = "KarsiGulle"
+	Vfx.iz(g)
 	var tw := g.create_tween()
 	tw.tween_method(func(t: float) -> void: g.position = agiz.lerp(su, t) + Vector3(0, 9.0 * t * (1.0 - t), 0), 0.0, 1.0, 0.1 if fast else 1.25)
 	await tw.finished
@@ -1204,7 +1215,11 @@ func _finish_bridge() -> void:
 	_ground_pushers(tw)
 	_don(head + Vector3(0, 1.0, 0))        # top köprü başından geçerken kadrajda (işçilerin arkasında kayboluyordu)
 	await hud.say("SPK_TOLGA", "D18_T_CANNON")
-	player.frozen = false      # top köprü boyunca giderken Tolga yanında yürüyebilir
+	while tw.is_running() and cannon.position.z < SHORE_Z + 5.0:      # söz hemen geçildiyse top önünden geçsin
+		await get_tree().process_frame
+	# Top köprü boyunca giderken oyuncu serbest: arkasından yürür. Usta da köprüye çıkar; son sözünü orada söyler
+	player.frozen = false
+	Stage.walk_on_ground(usta, Vector3(-1.5, 0, SHORE_Z + 7.4), func(_x: float, z: float) -> float: return _deck_y(z), 1.6)
 	if tw.is_running():   # replik uzun okunduysa hareket çoktan bitmiştir (bitmiş tweeni beklemek sonsuza dek takılır)
 		await tw.finished
 	for i in _pushers.size():
@@ -1220,7 +1235,7 @@ func _finish_bridge() -> void:
 	hud.set_objective(tr("UI_OBJ18_PHOTO"), cannon.global_position + Vector3(0, 1.2, 0))
 	cam = TespitCam.new(player, hud, target, "siege18")
 	hud.add_child(cam)
-	cam.max_dist = 40.0
+	cam.max_dist = 24.0      # kare kurduğu köprünün üstünden çekilir: kıyıdan top 34 m ötede, korkuluğun arkasında seçilmiyordu
 	cam.cone_deg = 12.0
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
@@ -1292,7 +1307,7 @@ func _ustaya_gel() -> void:
 			return
 	await hud.fade_to(1.0, 0.3)
 	player.velocity = Vector3.ZERO
-	player.global_position = Vector3(-0.5, _deck_y(SHORE_Z - 1.3) + 0.05, SHORE_Z - 1.3)
+	player.global_position = Vector3(u.x + 1.0, _deck_y(u.z - 2.1) + 0.05, u.z - 2.1)      # arkasında köprü, top ve sur
 	player.face(goz)
 	Stage.face(usta, player.global_position)
 	await hud.fade_to(0.0, 0.4)
@@ -1347,6 +1362,15 @@ func _swim_back() -> void:
 		var d := player.global_position.distance_to(q)
 		if d < 0.05:
 			continue
+		if d > 12.0 and not fast:      # köprünün uzak ucundan: yolun ortası kısa perdede geçer (15 m'yi 1,6 sn'de yüzüyordu)
+			var ilk := create_tween()
+			ilk.tween_property(player, "global_position", player.global_position.move_toward(q, 3.0), 1.0)
+			Audio.sfx("splash", -14.0, 1.3)
+			await ilk.finished
+			await hud.fade_to(1.0, 0.3)
+			player.global_position = q.move_toward(player.global_position, 4.0)
+			await hud.fade_to(0.0, 0.4)
+			d = 4.0
 		var sw := create_tween()
 		sw.tween_property(player, "global_position", q, 0.05 if fast else clampf(d / 3.2, 0.3, 1.6)).set_trans(Tween.TRANS_SINE)
 		var strokes := int(d / 1.1)
@@ -1370,6 +1394,11 @@ func _swim_back() -> void:
 	player.stow_hands(false)
 	player.frozen = was
 	_swimming_back = false
+
+
+## Altında kumsal var ve ona yakın (dalınacak derinlik yok)
+func _dipte(p: Vector3) -> bool:
+	return _kum_h.is_valid() and p.z < SHORE_Z + 6.4 and absf(p.x) < 58.0 and p.y > float(_kum_h.call(p.x, p.z)) + 0.27 - 0.35
 
 
 ## Köprünün ucu ilk iki bölümde kıyıya yakındır: oradan inen yüzmez, bileğine dek suda yürür. Su kenarındaki görünmez sınır
@@ -1404,8 +1433,9 @@ func _process(delta: float) -> void:
 	_t += delta
 	if player and not _swimming_back and _kum_h.is_valid():
 		_sig_su(delta)
-	# Suya düşen oyuncu kıyıya döner (boşluğa düşmesin)
-	if player and player.global_position.y < -0.5 and not _swimming_back and not player.is_on_floor():
+	# Suya düşen oyuncu kıyıya döner (boşluğa düşmesin). Altında kumsal varsa dalmaz: ayağı dibe basar, yürür (birinci
+	# bölümün ucunda dibe değmeden önceki karede dalış başlıyor, kamera kumun altına iniyordu)
+	if player and player.global_position.y < -0.5 and not _swimming_back and not player.is_on_floor() and not _dipte(player.global_position):
 		_swim_back()
 	# Yüzen fıçıların çevresinde seyrek halka (su onlara değsin)
 	_ring_t -= delta
@@ -1447,6 +1477,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_focus(id: String) -> void:
+	# Fıçı daha suya düşmeden halata basan oyuncunun E'si açılış sözünü geçmesin (istem yokken E söze gider)
+	hud.konusurken_is = id == "lash" and phase == "build" and step == "lash"
 	if phase != "build":
 		hud.set_prompt("")
 		return

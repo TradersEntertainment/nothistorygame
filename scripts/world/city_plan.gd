@@ -916,7 +916,7 @@ static func _obb_overlap(A: Array, B: Array, grow: float) -> bool:
 ## Döşenen alanın dünya y'si World1453.surface_h'tır (parent dünya çerçevesinde olmalı).
 static func build_paving(parent: Node3D, free: Callable) -> void:
 	_sync()
-	var cols := [Color("d8d4c8"), Color("c4b8a2"), Color("ab9f88")]
+	var cols := [Color("a8a296"), Color("8f8472"), Color("7c715d")]      # doğrusal renk (şeritler ön yüze dönünce eski tonlar ağarıyordu)
 	var offs := [0.09, 0.07, 0.05]
 	var pats := ["flagstone", "cobble", "cobble"]
 	var sts: Array = []
@@ -965,8 +965,11 @@ static func build_paving(parent: Node3D, free: Callable) -> void:
 			var row := PackedVector3Array()
 			for c in offs_x.size():
 				var o: float = offs_x[c]
-				var q := p + dir.orthogonal() * o
 				var skirt := c == 0 or c == offs_x.size() - 1
+				if skirt or c == 1 or c == offs_x.size() - 2:      # kenar cetvelle çizilmiş değil: taşı dökülmüş, toprak girmiş
+					var k0 := p + dir.orthogonal() * o
+					o += signf(o) * _lk().get_noise_2d(k0.x, k0.y) * minf(0.14 * w, 0.8)
+				var q := p + dir.orthogonal() * o
 				row.append(Vector3(q.x, surf(q.x, q.y) + (-0.3 if skirt else offs[kind]), q.y))
 			rows.append(row)
 		for i in n:
@@ -974,9 +977,16 @@ static func build_paving(parent: Node3D, free: Callable) -> void:
 				continue
 			var r0: PackedVector3Array = rows[i]
 			var r1: PackedVector3Array = rows[i + 1]
-			for c in r0.size() - 1:
-				_tri(sts[kind], r0[c], r1[c], r0[c + 1], cols[kind])
-				_tri(sts[kind], r1[c], r1[c + 1], r0[c + 1], cols[kind])
+			var son := r0.size() - 1
+			for c in son:
+				var e0 := c <= 1 or c >= son - 1
+				var e1 := c + 1 <= 1 or c + 1 >= son - 1
+				var ka := _doseme_renk(r0[c], cols[kind], e0)
+				var kb := _doseme_renk(r1[c], cols[kind], e0)
+				var kc := _doseme_renk(r0[c + 1], cols[kind], e1)
+				var kd := _doseme_renk(r1[c + 1], cols[kind], e1)
+				_tri(sts[kind], r0[c], r1[c], r0[c + 1], ka, kb, kc)
+				_tri(sts[kind], r1[c], r1[c + 1], r0[c + 1], kb, kd, kc)
 				counts[kind] += 2
 	# Kavşaklar ve dönemeçler: düğümde en geniş yolun rengiyle yuvarlak
 	for nd in _p.size():
@@ -1021,14 +1031,39 @@ static func _in_plaza(p: Vector2, margin: float) -> bool:
 	return false
 
 
-static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, col: Color) -> void:
+static var _leke: FastNoiseLite = null
+static func _lk() -> FastNoiseLite:
+	if _leke == null:
+		_leke = FastNoiseLite.new()
+		_leke.seed = 1453
+		_leke.frequency = 0.11
+	return _leke
+
+
+## Döşemenin yerine göre tonu: aşınmış, tozlanmış yerler; kenarda toprağa ve ota karışır
+static func _doseme_renk(q: Vector3, col: Color, kenar: bool) -> Color:
+	var n := _lk().get_noise_2d(q.x + 71.0, q.z)
+	var c := col.darkened(0.16 + 0.3 * n)
+	return c.lerp(Color(0.43, 0.41, 0.25), clampf(0.62 + 0.5 * n, 0.25, 0.9)) if kenar else c
+
+
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ka: Color, kb: Color, kc: Color) -> void:
 	var n := (b - a).cross(c - a).normalized()
+	# Ön yüz hep yukarı bakar (Godot'da ön yüz saat yönü). Şeritler tersti: arka yüzü görünen yolun ışığı da ters dönüyor,
+	# koyu kalıyor; kavşak yuvarlakları doğru yönde olduğu için yolda açık renk diskler gibi duruyordu
 	if n.y < 0.0:
 		n = -n
-	for v: Vector3 in [a, b, c]:
-		st.set_color(col)
+	else:
+		var t := b
+		b = c
+		c = t
+		var tk := kb
+		kb = kc
+		kc = tk
+	for v: Array in [[a, ka], [b, kb], [c, kc]]:
+		st.set_color(v[1])
 		st.set_normal(n)
-		st.add_vertex(v)
+		st.add_vertex(v[0])
 
 
 ## Yüzeye oturan yuvarlak (halkalar 8 m'den seyrek değil), kenarı arazinin altına iner. Döner: üçgen sayısı
@@ -1050,12 +1085,16 @@ static func _disc(st: SurfaceTool, c: Vector2, r: float, off: float, col: Color,
 			ring.append(Vector3(q.x, surf(q.x, q.y) + (-0.3 if ri == radii.size() - 1 else off), q.y))
 		for s in seg:
 			var s1 := (s + 1) % seg
+			var ka := _doseme_renk(ring[s], col, ri == radii.size() - 1)
+			var kb := _doseme_renk(ring[s1], col, ri == radii.size() - 1)
 			if ri == 0:
-				_tri(st, center, ring[s], ring[s1], col)
+				_tri(st, center, ring[s], ring[s1], _doseme_renk(center, col, false), ka, kb)
 				tris += 1
 			else:
-				_tri(st, prev[s], ring[s], prev[s1], col)
-				_tri(st, ring[s], ring[s1], prev[s1], col)
+				var kc := _doseme_renk(prev[s], col, false)
+				var kd := _doseme_renk(prev[s1], col, false)
+				_tri(st, prev[s], ring[s], prev[s1], kc, ka, kd)
+				_tri(st, ring[s], ring[s1], prev[s1], ka, kb, kd)
 				tris += 2
 		prev = ring
 	return tris

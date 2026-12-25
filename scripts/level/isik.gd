@@ -417,13 +417,13 @@ static func kod(m: BaseMaterial3D) -> String:
 		s += "uniform vec4 backlight : source_color;\n"
 	if tri:
 		s += "uniform float uv1_blend_sharpness;\nvarying vec3 is_p;\nvarying vec3 is_w;\n"
-		s += KALDIRIM.TRI if KALDIRIM.var_mi(m) or KALDIRIM.siva_mi(m) else "vec4 is_tri(sampler2D d, vec3 w, vec3 p) {\n\tvec4 c = vec4(0.0);\n\tif (w.z > 0.001) { c += texture(d, p.xy) * w.z; }\n\tif (w.y > 0.001) { c += texture(d, p.xz) * w.y; }\n\tif (w.x > 0.001) { c += texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n\treturn c;\n}\n"
+		s += KALDIRIM.TRI if KALDIRIM.var_mi(m) or KALDIRIM.siva_mi(m) else "vec4 is_tri(sampler2D d, vec3 w, vec3 p) { return texture(d, p.xy) * w.z + texture(d, p.xz) * w.y + texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n"
 	# Ayrıntı katmanı (zemin.gd: döşemenin dünya ölçekli kir/ton dalgası): ikinci uv, dünya triplanarı
 	var det := m.detail_enabled and m.detail_albedo != null
 	if det:
 		s += "uniform sampler2D texture_detail_albedo : source_color, %s;\nuniform vec3 uv2_scale;\nuniform vec3 uv2_offset;\nuniform float uv2_blend_sharpness;\nvarying vec3 is_p2;\nvarying vec3 is_w2;\n" % su
 		if not tri:
-			s += "vec4 is_tri(sampler2D d, vec3 w, vec3 p) {\n\tvec4 c = vec4(0.0);\n\tif (w.z > 0.001) { c += texture(d, p.xy) * w.z; }\n\tif (w.y > 0.001) { c += texture(d, p.xz) * w.y; }\n\tif (w.x > 0.001) { c += texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n\treturn c;\n}\n"
+			s += "vec4 is_tri(sampler2D d, vec3 w, vec3 p) { return texture(d, p.xy) * w.z + texture(d, p.xz) * w.y + texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n"
 	var kald: bool = KALDIRIM.var_mi(m)      # taş kaldırım: ton, toprak, ot, saman (kaldirim.gd)
 	if kald:
 		s += KALDIRIM.ISLEV
@@ -569,7 +569,7 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 
 
 static func isik_kodu(kisi: bool, arka: String) -> String:
-	var s := "void light() {\n	if (ATTENUATION > 0.0) {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb; else e = is_lamba(e) * is_havuz(ATTENUATION);\n"
+	var s := "void light() {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb; else e = is_lamba(e) * is_havuz(ATTENUATION);\n"
 	if kisi:
 		# Ten: ışık derinin içinden sızar: kırmızı kanal gölge sınırını daha çok aşar (kulak, burun, parmak kenarında kızıllık)
 		s += "	vec3 sar = mix(vec3(0.16), vec3(0.38, 0.24, 0.19), isg_ten);\n"
@@ -589,7 +589,7 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 		# Kenar ışığı: kumaşın havı ve tenin ince tüyü, arkadan ve yandan gelen güneşi/meşaleyi siluetin kenarında yakalar
 		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), LIGHT_IS_DIRECTIONAL ? 3.0 : 1.7) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * ((LIGHT_IS_DIRECTIONAL ? 0.03 : 0.01) + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (LIGHT_IS_DIRECTIONAL ? 1.0 : 6.5 * (1.0 - 0.75 * dot(dog(ALBEDO), vec3(0.2126, 0.7152, 0.0722)))) * (1.0 - isg_m.x);\n"
 	s += "	if (SPECULAR_LIGHT.x > 0.0) {\n		DIFFUSE_LIGHT += y;\n		SPECULAR_LIGHT += p;\n	} else {\n"
-	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, isg_m.w);\n	}\n	}\n}\n"
+	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, isg_m.w);\n	}\n}\n"
 	return s
 
 

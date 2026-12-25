@@ -108,6 +108,9 @@ var _run_t := 0.0
 var _down_t := 0.0
 var _warn_cd := 0.0
 var _bot_running := false
+var _kosuyor := false
+var _kalkti_t := 0.0          # kol kendiliğinden kalkınca kısa süre: istemi görüp geç basılan E havluyu geri indirmez
+var _dur_bekler := false      # "Dur orada!" süren sözün bitmesini bekliyor: oyuncu serbest yürür, uyarılar işler
 var _t_start := Time.get_ticks_msec()
 var _radio_done := false
 var _prompt := ""
@@ -873,7 +876,12 @@ func _build_barriers() -> void:
 		var x1: float = b[2]
 		var x := x0 + 1.7
 		var k := 0
+		var uc0 := INF           # görünen parçaların uçları
+		var uc1 := -INF
 		while x < x1 - 1.0:
+			var yari := 1.32 if k % 3 == 2 else 1.65
+			uc0 = minf(uc0, x - yari)
+			uc1 = maxf(uc1, x + yari)
 			var yaw := sin(x * 1.3 + z) * 0.12
 			var p := Vector3(x, _gy(x, z), z + sin(x * 0.7) * 0.3)
 			d.at(p, yaw)
@@ -907,7 +915,11 @@ func _build_barriers() -> void:
 		while bx <= x1:
 			alt = minf(alt, minf(_gy(bx, z - 0.65), _gy(bx, z + 0.65)))
 			bx += 1.0
-		_block(Vector3(x1 - x0, 3.2, 1.3), Vector3((x0 + x1) * 0.5, alt - 0.3 + 1.6, z))
+		# Açık uçta kutu son parçayla biter (sabit x1'e kadar uzayınca ikinci sıranın ucunda 1 m görünmez duvar kalıyordu);
+		# kapalı uç alanın kenarına dayanır
+		var k0 := x0 if x0 < -LANE_HALF else uc0
+		var k1 := x1 if x1 > LANE_HALF else uc1
+		_block(Vector3(k1 - k0, 3.2, 1.3), Vector3((k0 + k1) * 0.5, alt - 0.3 + 1.6, z))
 	d.build(self)
 	Scenery.scatter(self, Assault.arrow_mesh(), stuck, [], Scenery._vc_mat())
 
@@ -1178,6 +1190,8 @@ func _towel_tick(delta: float) -> void:
 	# Eşik havlulu yürüyüşe göre (HareketHis'teki koşu ölçüsü): speed_mult 0,66'yken koşu 3,43 m/sn, sabit 3,6'ya hiç varmıyordu
 	var running := _bot_running or (not player.frozen and Input.is_action_pressed("sprint") \
 		and Vector2(v.x, v.z).length() > Player.WALK * player.speed_mult + 0.4)
+	_kosuyor = running
+	_kalkti_t = maxf(0.0, _kalkti_t - delta)
 	if running:
 		_run_t += delta
 		if _towel_up:
@@ -1192,13 +1206,16 @@ func _towel_tick(delta: float) -> void:
 			if _auto_t > 0.6:
 				_auto_down = false
 				_auto_t = 0.0
+				_kalkti_t = 0.8
 				_set_towel(true)
 	# E konuşmayı da ilerletir: söz geçen basış (açık replik, telsiz zinciri, kilitli sahne ve hepsinin kapandığı kare)
 	# havluyu İNDİRMEZ; kaldırma her zaman çalışır. Koşarken E bir şey yapmaz (kol zaten inik).
-	if not player.frozen and not running and Input.is_action_just_pressed("interact") and (not _towel_up or not (_sozde() or _sozdeydi)):
+	if not player.frozen and not running and Input.is_action_just_pressed("interact") \
+			and (not _towel_up or not (_sozde() or _sozdeydi or _kalkti_t > 0.0)):
 		_auto_down = false
 		_set_towel(not _towel_up)
-	var sayilmaz := player.frozen or _busy        # sahne sürerken oyuncu bir şey yapamaz: uyarı işlemez
+	# Sahne sürerken oyuncu bir şey yapamaz: uyarı işlemez ("Dur orada!" sözün bitmesini beklerken yürür: işler)
+	var sayilmaz := player.frozen or (_busy and not _dur_bekler)
 	if sayilmaz:
 		_run_t = 0.0
 	_down_t = _down_t + delta if (not _towel_up and not running and not sayilmaz) else 0.0
@@ -1210,8 +1227,8 @@ func _towel_tick(delta: float) -> void:
 			_warn("down")
 		elif absf(player.global_position.x) > LANE_HALF:
 			_warn("side")
-	# İpucu yalnız havlu inikken (kaldır); yukarıdayken indirmeyi önermez
-	var pr := "" if _towel_up or running else GameState.tr_pad("UI_PROMPT8Y_RAISE")
+	# İpucu yalnız havlu inikken (kaldır); yukarıdayken indirmeyi, koşudan sonra kendiliğinden kalkacakken basmayı önermez
+	var pr := "" if _towel_up or running or _auto_down else GameState.tr_pad("UI_PROMPT8Y_RAISE")
 	if pr != _prompt:
 		_prompt = pr
 		hud.set_prompt(pr)
@@ -1234,7 +1251,7 @@ func _move_lead() -> void:
 	f.y = 0.0
 	f = f.normalized() if f.length() > 0.01 else Vector3.BACK
 	var r := f.cross(Vector3.UP)        # sağ
-	var walking := not _busy and phase in ["peri", "out", "field", "lines"]
+	var walking := (not _busy or _dur_bekler) and phase in ["peri", "out", "field", "lines"]
 	var p := player.global_position + (f * 3.4 + r * 1.3 if walking else f * 1.4 + r * 0.9)
 	_lead.global_transform = Transform3D(Basis(Vector3.UP, atan2(-f.x, -f.z)), Vector3(p.x, player.global_position.y, p.z))
 
@@ -1295,26 +1312,64 @@ func _warn(reason: String) -> void:
 	var src := land + Vector3((1.2 if _warnings % 2 == 0 else -1.2), 10.0, -12.0 * back)
 	_shoot_arrow(src, land)
 	_scare_sinerji()
+	if _dur_bekler:
+		_kurali_goster()      # ardından gelen söz "Dur orada!" (_halt_scene)
+		return
 	if reason == "side":
 		# Kenarda havlu yukarıda: "Havlu yukarı!" yanlış olur (E'ye basan havluyu indiriyordu). Söz yalnız Tolga'nın yansız
 		# şaşkınlığı; hedef işareti kısa süre koridorun içini gösterir
-		_warn_lines([], WARN_TOLGA[1 + _warnings % 2])
+		_warn_lines([], WARN_TOLGA[1 + _warnings % 2], reason)
 		_ortayi_goster(pp)
 		return
 	var line: Array = (WARN_WALL if from_wall else WARN_TRENCH)[1 if reason == "run" else 0]
-	_warn_lines(line, WARN_TOLGA[(_warnings - 1) % WARN_TOLGA.size()])
+	_warn_lines(line, WARN_TOLGA[(_warnings - 1) % WARN_TOLGA.size()], reason)
 
 
-func _warn_lines(line: Array, answer: Array) -> void:
-	# Tolga'nın hikâye yorumu (keçi vb.) sürüyorsa uyarı SÖZÜ bitmesini bekler (ok yine anında saplanır); eskiden
-	# interrupt=true repliği ortasında kesiyordu.
-	while _yorum_left > 0.0 and hud.is_talking() and phase == "field":
+func _warn_lines(line: Array, answer: Array, reason: String) -> void:
+	# Telsiz ya da Tolga'nın hikâye yorumu (keçi vb.) sürüyorsa uyarı SÖZÜ bitmesini bekler (ok yine anında saplanır);
+	# eskiden interrupt=true repliği ortasında kesiyordu. O sırada nedeni soldaki hedef yazısı anlatır (kural orada yazılı).
+	var no := _warnings
+	var bekledi := 0.0
+	if _soz_dolu():
+		_kurali_goster()
+	while _soz_dolu():
 		await get_tree().process_frame
+		if not get_tree().paused:
+			bekledi += get_process_delta_time()
+	# Beklerken yeni ok geldiyse söz onundur; oyuncu çoktan düzeldiyse ("Yavaşla!" yürüyene) bayat uyarı söylenmez
+	if phase != "field" or _busy or no != _warnings or (bekledi > 1.0 and not _bozuyor(reason)):
+		return
 	if not line.is_empty():
 		hud.bark(line[0], line[1], 3.6, true)
 	await _wait(1.6)
-	if phase == "field":
+	if phase == "field" and not _busy and no == _warnings:      # "Dur orada!" sırasındaysa Tolga'nın cevabı onu 8 sn geciktirmesin
 		hud.bark(answer[0], answer[1], 3.6)
+
+
+## Ovada uyarı sözünün kesmemesi gereken bir söz sürüyor: telsiz ya da Tolga'nın hikâye yorumu
+func _soz_dolu() -> bool:
+	return phase == "field" and (hud.chain_busy() or hud.line_open or (_yorum_left > 0.0 and hud.is_talking()))
+
+
+## Uyarının nedeni hâlâ sürüyor mu
+func _bozuyor(reason: String) -> bool:
+	match reason:
+		"run":
+			return _kosuyor
+		"down":
+			return not _towel_up
+	return absf(player.global_position.x) > LANE_HALF
+
+
+## Ok geldi ama söz henüz söylenemiyor: hedef yazısı ("Havlu yukarıda, koşmak yok") iki kez altın rengi parlar
+func _kurali_goster() -> void:
+	var kutu: Control = hud._objective_box
+	var tw := create_tween()
+	for k in 2:
+		tw.tween_property(kutu, "modulate:b", 0.25, 0.18)
+		tw.parallel().tween_property(kutu, "modulate:g", 0.78, 0.18)
+		tw.tween_property(kutu, "modulate:b", 1.0, 0.45).set_delay(0.35)
+		tw.parallel().tween_property(kutu, "modulate:g", 1.0, 0.45).set_delay(0.35)
 
 
 ## Kenar uyarısı: hedef işareti 4 sn oyuncunun biraz ilerisinde, koridorun içinde durur; sonra yine sipere döner
@@ -1793,8 +1848,16 @@ func _lower_bows() -> void:
 func _halt_scene() -> void:
 	_fired["halt"] = true
 	_busy = true
-	while hud.is_talking() or hud.chain_busy():
+	# Süren söz bitene dek oyuncu yürür ve uyarılar işler. O arada kuralı bozarsa ok saplanır, çağrı ayak üstü sözün
+	# bitmesini beklemez; yoksa koşan oyuncu 10 sn oksuz koşup "Dur orada!"yı siperin dibinde duyuyordu.
+	_dur_bekler = true
+	var onceki := _warnings
+	while hud.chain_busy() or (hud.is_talking() and (_warnings == onceki or _yorum_left > 0.0)):
 		await get_tree().process_frame
+	if _warnings != onceki:
+		await _wait(0.5)      # ok saplansın
+		await hud.cut_voice()
+	_dur_bekler = false
 	player.frozen = true
 	_auto_down = false
 	_set_towel(true)
@@ -1896,13 +1959,15 @@ func _trench() -> void:
 	_queue.clear()
 	hud.set_prompt("")
 	_prompt = ""
+	var mid := (HASAN_AT + HUSEYIN_AT) * 0.5
 	while hud.chain_busy() or hud.is_talking():
+		if player.global_position.z > mid.z - 2.8:
+			player.frozen = true      # söz bitene dek nöbetçilerin önünde durur (yanlarından geçip hatlara koşuyordu)
 		await get_tree().process_frame
 	player.frozen = true
 	hud.set_objective("")
 	_auto_down = false
 	_set_towel(true)
-	var mid := (HASAN_AT + HUSEYIN_AT) * 0.5
 	hasan.look_target = player
 	huseyin.look_target = player
 	await Stage.walk_player(player, mid, 2.8, _yer(mid.x, mid.z, 1.5))

@@ -469,7 +469,7 @@ func _build_imza(foot: Array, bands: Array, gates: Array, tohum: int) -> String:
 			if it.has("hat"):
 				continue
 			var dt: Dictionary = it.get("data", {})
-			tab.append([String(it["id"]), it["pos"], float(it["r"]), float(it.get("k", 1.0)), float(it.get("yaw", 0.0)), dt.get("gercek_olcu", Vector3.ZERO), String(dt.get("tur", "")), it.get("damga", [])])
+			tab.append([String(it["id"]), it["pos"], float(it["r"]), float(it.get("k", 1.0)), float(it.get("yaw", 0.0)), dt.get("gercek_olcu", Vector3.ZERO), String(dt.get("tur", "")), it.get("damga", []), it.get("yan_damga", [])])
 		if s.has_method("oyun_alanlari"):
 			tab.append(s.oyun_alanlari())
 	var poly := IstGeo.kiyi("yarimada")
@@ -636,6 +636,7 @@ func _build_hesapla(foot: Array, bands: Array, gates: Array, tohum: int) -> void
 	# 6) G22b: eski hub dairesinin (sur ardı) ve iç mahalle köşelerinin dolgusu: AYRI rng, yalnız listelerin SONUNA ekler
 	_hub_dolgu()
 	LoadingScreen.nabiz("sokak_hesap")
+	_kuyu_duzeni()
 	stats["doku"] = doku.size()
 	stats["oge"] = oge.size()
 	stats["hesap_ms"] = Time.get_ticks_msec() - t0
@@ -750,7 +751,12 @@ func _taban_kayitlardan() -> bool:
 			n += 1
 			continue
 		if id.begins_with("mese_"):
-			_stamp_disc(c, r * 0.3, 3)
+			# iki revak ve dükkân sırası (cadde açık kalır): yalnız ortadaki 12 m damgalanıyor, evler dükkânların içine giriyordu
+			for yd: Array in it.get("yan_damga", []):
+				var my := float(it.get("yaw", 0.0))
+				for kk in _rect_cells(yd[0], Vector2(cos(my), -sin(my)), Vector2(sin(my), cos(my)), yd[1], yd[2], 1.0):
+					if kk >= 0 and occ[kk] != 4:
+						occ[kk] = 3
 			n += 1
 			continue
 		var dt: Dictionary = it.get("data", {})
@@ -2274,6 +2280,10 @@ func _hub_dolgu() -> void:
 		for k in cells:
 			occ[k] = 1
 		oge.append({"tur": String(e[0]), "c": c, "yaw": yaw_nb, "tohum": rng.randi() % 9973, "yer": "nobet"})
+	# açıklığın boş uzayan yerlerinde asker bostanı (şerit boydan boya çıplak topraktı); kendi sayı dizisiyle, kalanı değişmez
+	var rb := RandomNumberGenerator.new()
+	rb.seed = DOLGU_TOHUM + 7
+	dolgu["serit_bostan"] = _dolgu_bostan(xf, hc, Rect2(NOBET_X0 - 1.0, -46.0, KENAR_X1 - NOBET_X0, 92.0), DOLGU_R, 7, rb)
 	var n_toprak := 0
 	for k in hucre:
 		if occ[k] == 0 and _lh(xi, cell_c(k % nx, k / nx)).x >= NOBET_X0:
@@ -2353,6 +2363,7 @@ func _hub_dolgu() -> void:
 	# 7) bostan, bağ, meyve bahçesi yamaları (duvarlı/çitli; kenarında kuyu, bağ kulübesi)
 	var nyama := _dolgu_yamalari(xf, hc, Rect2(-DOLGU_R, -DOLGU_R, DOLGU_R + NOBET_X0, DOLGU_R * 2.0), 16.0, DOLGU_R, rng)
 	dolgu["yama"] = nyama
+	dolgu["bostan"] = _dolgu_bostan(xf, hc, Rect2(-DOLGU_R, -DOLGU_R, DOLGU_R + NOBET_X0, DOLGU_R * 2.0), DOLGU_R, 20, rng)
 	# 8) hâlâ boş 10 m'lik karelere ağaç kümesi / kuyu / çiftlik
 	dolgu["kume"] = _dolgu_kumeler(xf, hucre, rng)
 	# kalan boş hücreler eski değerine (taban)
@@ -2486,6 +2497,100 @@ func _dolgu_yamalari(xf: Transform3D, merkez: Vector2, lr: Rect2, adim: float, r
 	return n
 
 
+## Yamalardan artan yerlere sıra sıra küçük bostan, meyvelik ve bağ (6–10 m), aralarında 2–3 m patika: 1453'te sur içinin
+## çoğu ekiliydi. Eskiden buraya yığın ve kuyu serpiliyor, düzlük çıplak toprak kalıyordu.
+const BOSTAN_BOY := [Vector2(10.0, 8.0), Vector2(8.0, 10.0), Vector2(8.0, 6.5), Vector2(6.5, 8.0), Vector2(6.2, 6.0)]
+const BOSTAN_TUR := ["bostan", "bahce", "bostan", "bag", "bostan", "bahce", "bag"]
+
+func _dolgu_bostan(xf: Transform3D, merkez: Vector2, lr: Rect2, r_en_cok: float, en_cok: int, rng: RandomNumberGenerator,
+		ofs := Vector2.ZERO, ic_rect := Rect2()) -> int:
+	var ux := Vector2(xf.basis.x.x, xf.basis.x.z).normalized()
+	var uz := Vector2(xf.basis.z.x, xf.basis.z.z).normalized()
+	var yaw := -atan2(ux.y, ux.x)
+	var n := 0
+	var z := lr.position.y + 4.0
+	while z < lr.end.y and n < en_cok:
+		var x := lr.position.x + 4.0
+		while x < lr.end.x and n < en_cok:
+			var lc := Vector2(x, z)
+			x += 2.5
+			var c := _hl(xf, lc + ofs)
+			if c.distance_to(merkez) > r_en_cok - 5.0 or cell(c.x, c.y) != 0:
+				continue
+			if ic_rect.size != Vector2.ZERO and ic_rect.grow(11.0).has_point(lc):
+				continue
+			for b in BOSTAN_BOY.size():
+				var alan: Vector2 = BOSTAN_BOY[(b + n % 2) % 4 if b < 4 else 4]
+				if not _hepsi_bos(_rect_cells(c, ux, uz, alan.x * 0.5 + 1.5, alan.y * 0.5 + 1.5)):
+					continue
+				var yk := [IstGeo.h(c.x, c.y)]
+				for k: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+					var q := c + ux * alan.x * 0.5 * k.x + uz * alan.y * 0.5 * k.y
+					yk.append(IstGeo.h(q.x, q.y))
+				if float(yk.max()) - float(yk.min()) > 1.8:
+					break
+				alan -= Vector2(rng.randf_range(0.0, 0.8), rng.randf_range(0.0, 0.8))
+				var tohum := rng.randi() % 9973
+				var pick: String = BOSTAN_TUR[tohum % BOSTAN_TUR.size()]
+				for k in _rect_cells(c, ux, uz, alan.x * 0.5, alan.y * 0.5):
+					occ[k] = 5
+				doku.append({"tur": pick, "c": c, "alan": alan, "yaw": yaw + (PI if tohum % 2 == 0 else 0.0), "tohum": tohum, "mt": "bostan"})
+				oge.append({"tur": "yama_duvar", "c": c, "yaw": yaw + (PI if tohum % 2 == 0 else 0.0), "tohum": tohum, "alan": alan, "yama": pick})
+				n += 1
+				break
+		z += 2.5
+	return n
+
+
+## Kuyu düzeni (bütün kayıtlar kurulduktan sonra): her kuyu bir meydanın, bostanın ya da açık bir kuyu başının parçasıdır ve
+## yakınında ikinci kuyu yoktur. Meydandaki fazlası çeşme, bahçedeki fazlası bağ kulübesi ya da meyve ağacı, yoldaki fazlası
+## ağaç kümesi olur; kalan kuyu yalağı, taş döşemesi ve testisiyle "set_kuyu_basi". Sayı dizisi kullanmaz, liste uzamaz.
+const KUYU_ARA_MEYDAN := 70.0
+const KUYU_ARA_BAHCE := 40.0
+const KUYU_ARA_YOL := 60.0
+
+func _kuyu_duzeni() -> void:
+	var yer := PackedVector2Array()
+	var yakin := func(c: Vector2, d: float) -> bool:
+		for q in yer:
+			if q.distance_to(c) < d:
+				return true
+		return false
+	# dolgunun döşeli meydanı (kuyulu kurulur) önce: çevresindekiler ona göre çekilir
+	for i in range(meydan.size() - 1, -1, -1):
+		var m: Dictionary = meydan[i]
+		if int(m["tohum"]) % 2 != 0:
+			continue
+		if yakin.call(m["c"], KUYU_ARA_MEYDAN):
+			m["tohum"] = int(m["tohum"]) + 1
+		else:
+			yer.append(m["c"])
+	for o: Dictionary in oge:
+		if String(o["tur"]) == "set_bostan_kosesi":
+			yer.append(o["c"])
+	var n := 0
+	var n_eksi := 0
+	for tur_i in 2:                              # önce bahçeninkiler, sonra açıktakiler
+		for i in oge.size():
+			var o: Dictionary = oge[i]
+			if String(o["tur"]) != "kuyu":
+				continue
+			var bahce := i > 0 and String(oge[i - 1]["tur"]) == "yama_duvar" and int(o["tohum"]) == int(oge[i - 1]["tohum"]) + 1
+			if bahce != (tur_i == 0):
+				continue
+			var c: Vector2 = o["c"]
+			var t := int(o["tohum"])
+			if yakin.call(c, KUYU_ARA_BAHCE if bahce else KUYU_ARA_YOL) or not _set_yeri("set_kuyu_basi", c):
+				o["tur"] = (["kulube_bag", "meyve_agaci"][t % 2]) if bahce else "agac_kumesi"
+				n_eksi += 1
+				continue
+			o["tur"] = "set_kuyu_basi"
+			yer.append(c)
+			n += 1
+	stats["kuyu_basi"] = n
+	stats["kuyu_eksi"] = n_eksi
+
+
 ## Dolgu hücrelerinde hâlâ boş kalan 10 m'lik (hub yereli) karelere tek öğe: ilk büyük boşluğa çiftlik (ev + ağıl),
 ## sonra ağaç kümesi, kuyu, bağ kulübesi
 func _dolgu_kumeler(xf: Transform3D, hucre: PackedInt32Array, rng: RandomNumberGenerator, ofs := Vector2.ZERO) -> int:
@@ -2531,7 +2636,7 @@ func _dolgu_kumeler(xf: Transform3D, hucre: PackedInt32Array, rng: RandomNumberG
 			if bul == Vector2.INF:
 				continue
 			c = bul
-			var sec: Array = ["set_bostan_kosesi", "agac_kumesi", "set_bostan_kosesi"] if genis else ["kuyu", "odun_yigini", "saman_yigini", "kulube_bag", "tas_yigini", "el_arabasi"]
+			var sec: Array = ["set_bostan_kosesi", "agac_kumesi", "set_bostan_kosesi"] if genis else ["meyve_agaci", "odun_yigini", "zeytin_agaci", "kulube_bag", "saman_yigini", "meyve_agaci", "el_arabasi", "zeytin_agaci"]
 			tur = sec[rng.randi() % sec.size()]
 			if not genis:
 				tur = _yan_yana_yok(tur, c, sec)
@@ -2548,8 +2653,8 @@ func _dolgu_kumeler(xf: Transform3D, hucre: PackedInt32Array, rng: RandomNumberG
 	return n
 
 
-## Dar yerin eşyası: 40 m içinde ikinci kuyu, 16 m içinde aynı eşya konmaz (kuyular 6 m arayla dip dibeydi); hepsi varsa
-## aynı türün en uzakta kalanı
+## Dar yerin eşyası: 24 m içinde aynı yığın, 7 m içinde aynı ağaç konmaz (kuyular 6 m arayla dip dibeydi); hepsi varsa
+## en uzakta kalanı
 func _yan_yana_yok(tur: String, c: Vector2, sec: Array) -> String:
 	var bas := sec.find(tur)
 	var en := tur
@@ -2560,9 +2665,9 @@ func _yan_yana_yok(tur: String, c: Vector2, sec: Array) -> String:
 		for o: Dictionary in oge:
 			if String(o["tur"]) == t:
 				d = minf(d, (o["c"] as Vector2).distance_to(c))
-		if d >= (40.0 if t == "kuyu" else 16.0):
+		if d >= (7.0 if t.ends_with("_agaci") else 24.0):
 			return t
-		if d > en_d and t != "kuyu":
+		if d > en_d:
 			en_d = d
 			en = t
 	return en
@@ -2612,6 +2717,7 @@ func _saray_dolgu(ar: Array, xf: Transform3D, rng: RandomNumberGenerator) -> voi
 	dolgu["ek_yok"] = ey
 	var lr := Rect2(-80.0, -86.0, 140.0, 146.0)
 	dolgu["saray_yama"] = _dolgu_yamalari(xf, sc, lr, 14.0, 80.0, rng, so, ByzCity.IC_RECT)
+	dolgu["saray_bostan"] = _dolgu_bostan(xf, sc, lr, 80.0, 26, rng, so, ByzCity.IC_RECT)
 	dolgu["saray_kume"] = _dolgu_kumeler(xf, hucre, rng, so)
 	for k in hucre:
 		if occ[k] == 0:

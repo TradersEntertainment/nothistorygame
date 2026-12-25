@@ -282,11 +282,10 @@ static func _cizgi(p: Node3D, boy: Vector3, at: Vector3, c: Color) -> void:
 
 ## Rubik küpü (KARAR 2: prosedürel kalır, katmanları döner): siyah plastik gövde, kenarları yuvarlatılmış renkli
 ## çıkartmalar. Kutu yasağının istisnası (eşyanın kendisi küp). Boyu ve kökü eskisiyle aynı (0,186 m, köken tabanda).
-## bir_yuz: Hüseyin'in çözdüğü yüz (7 ve sonrası: cube_one_face) tek renk; ön yüz (+Z), elde bakana dönük olan.
-static func kup(bir_yuz := false) -> Node3D:
+## hal: KUP_KARISIK, KUP_BIR_YUZ, KUP_COZUK; verilmezse küpün o anki hâli (kup_hali).
+static func kup(hal := -1) -> Node3D:
 	if not acik():
 		return null
-	bir_yuz = bir_yuz or GameState.flags.get("cube_one_face", false)
 	var n := Node3D.new()
 	n.name = "Item_cube"
 	var gov := MeshInstance3D.new()
@@ -296,9 +295,6 @@ static func kup(bir_yuz := false) -> Node3D:
 	gov.material_override = _duz(Color("141416"), 0.55)
 	gov.position = Vector3(0, 0.124, 0)
 	n.add_child(gov)
-	var faces := [Color("f2c230"), Color("2e7d32"), Color("c62828"), Color("1565c0"), Color("f4f2ec"), Color("ef6c00")]
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1453
 	var plate := _yuvarlak_levha(0.05, 0.0085, 0.0024)
 	var c0 := Vector3(0, 0.124, 0)
 	for f in 6:
@@ -307,16 +303,54 @@ static func kup(bir_yuz := false) -> Node3D:
 		for i in 9:
 			var m := MeshInstance3D.new()
 			m.mesh = plate
-			var renk := rng.randi_range(0, 5)
-			if bir_yuz and f == 4:
-				renk = 0
-			elif bir_yuz and renk == 0:
-				renk = 1 + i % 5      # çözülen yüzün rengi öbür yüzlerde kalmaz (dokuz sarı da önde)
-			m.material_override = _duz(faces[renk], 0.75)
+			m.set_meta("kup", f * 9 + i)
 			var lp := Vector3(((i % 3) - 1) * 0.0615, ((i / 3) - 1) * 0.0615, 0.0)
 			m.transform = Transform3D(b, c0 + nrm * 0.0925 + b * lp)
 			n.add_child(m)
+	kup_boya(n, hal)
 	return n
+
+
+const KUP_KARISIK := 0
+const KUP_BIR_YUZ := 1      # Hüseyin'in çözdüğü yüz (7, 9 ve sonrası: cube_one_face)
+const KUP_COZUK := 2        # Şehzade Mehmed (17e), Sultan (12), derviş çözünce
+const KUP_ON := 4           # +Z: karşıdakinin elinde ve show_prop'ta bakana dönük yüz
+const KUP_UST := 2          # +Y: Tolga'nın kendi elinde (HandRig "cube", düz tutuş) bakana dönük yüz
+const KUP_RENK := [Color("f2c230"), Color("2e7d32"), Color("c62828"), Color("1565c0"), Color("f4f2ec"), Color("ef6c00")]
+const KUP_YUZ_RENGI := [4, 1, 2, 3, 0, 5]      # yüz → ortasının (ve çözülünce bütün yüzün) rengi; öndeki sarı
+static var _kup_dag := PackedInt32Array()
+
+
+## Çantadaki küpün o anki hâli. cube_solved_now: Sultan çözdü, küp daha Tolga'nın cebine girmedi (12).
+static func kup_hali() -> int:
+	if GameState.flags.get("cube_solved_now", false):
+		return KUP_COZUK
+	return KUP_BIR_YUZ if GameState.flags.get("cube_one_face", false) else KUP_KARISIK
+
+
+## Kurulmuş küpün levhalarını o hâle boyar (kok: küp ya da onu tutan kişi). yuz: tek renk yüz hangi yana baksın.
+static func kup_boya(kok: Node, hal := -1, yuz := KUP_ON) -> void:
+	if hal < 0:
+		hal = kup_hali()
+	if _kup_dag.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 1453
+		for k in 54:
+			_kup_dag.append(rng.randi_range(0, 5))
+	for m: MeshInstance3D in kok.find_children("*", "MeshInstance3D", true, false):
+		if not m.has_meta("kup"):
+			continue
+		var i: int = int(m.get_meta("kup")) % 9
+		var f: int = int(m.get_meta("kup")) / 9
+		if yuz != KUP_ON and f in [yuz, KUP_ON]:
+			f = KUP_ON if f == yuz else yuz
+		var renk: int = KUP_YUZ_RENGI[f] if hal == KUP_COZUK or i == 4 else _kup_dag[f * 9 + i]
+		if hal == KUP_BIR_YUZ:
+			if f == KUP_ON:
+				renk = KUP_YUZ_RENGI[f]
+			elif renk == KUP_YUZ_RENGI[KUP_ON]:
+				renk = 1 + i % 5      # çözülen yüzün rengi öbür yüzlerde kalmaz
+		m.material_override = _duz(KUP_RENK[renk], 0.75)
 
 
 static func _duz(c: Color, r := 0.8) -> StandardMaterial3D:
@@ -1019,6 +1053,9 @@ static func _malzeme(inst: Node3D, ad: String, opts := {}) -> void:
 			var key := "%s|%s|%d" % [ad, mi.name, i]
 			if dy < 0.999 or ton != Color.WHITE:
 				key += "|%.2f|%s" % [dy, ton.to_html()]
+			var ic: Color = opts.get("ic", Color("c79a55") if ad == "esya_barut_torbasi" and ton != Color.WHITE else Color.BLACK)
+			if ic != Color.BLACK:      # yiyecek/kum çuvalı: içi barut değil (barut olan yer ton vermez)
+				key += "|" + ic.to_html()
 			var m: Material = _malz.get(key)
 			if m == null:
 				var src := mi.get_active_material(i) as BaseMaterial3D
@@ -1032,6 +1069,8 @@ static func _malzeme(inst: Node3D, ad: String, opts := {}) -> void:
 					mm.albedo_color = Color(mm.albedo_color.r * ton.r, mm.albedo_color.g * ton.g, mm.albedo_color.b * ton.b, mm.albedo_color.a)
 				if dy < 0.999 and mm.albedo_texture != null:
 					mm.albedo_texture = GModel._soluk_doku(mm.albedo_texture, dy)
+				if ic != Color.BLACK and mm.albedo_texture != null:
+					mm.albedo_texture = GModel._tahil_doku(mm.albedo_texture, ic)
 				m = mm
 				_malz[key] = m
 			mi.set_surface_override_material(i, m)
@@ -1305,6 +1344,9 @@ static func buro_makinesi(n: Node3D) -> void:
 		return
 	for c in n.get_children():
 		if c is Label3D or c.name == "Flash":
+			if c.name == "Flash":      # flaş camı modelin üst köşedeki yuvasında (levha objektifin önüne taşıyordu)
+				(c as Node3D).position = Vector3(-0.0575, 0.0435, (c as Node3D).position.z)
+				(c as Node3D).scale = Vector3(0.58, 0.72, 1.0)
 			var p := (c as Node3D).position
 			var yon := -1.0 if p.z < 0.0 else 1.0
 			var z := on_yuz(n, p.x, p.y, 0.01, yon)

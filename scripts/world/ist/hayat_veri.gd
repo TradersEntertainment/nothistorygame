@@ -525,6 +525,17 @@ func _meydanlar() -> void:
 				hayvan(p, Vector2.from_angle(rng.randf() * TAU), 0.0, 0.0, 1, rng.randi() % 7, 1.0, true)
 		# güvercin
 		_surut(c, 7.0, 14.0, 5.0, 11.0, 5, true)
+	# kuyu başları (bostan, sokak kenarı): biri kovayı çeker, kimi zaman ikincisi testisiyle sırasını bekler
+	for o: Dictionary in sokak.oge:
+		if String(o["tur"]) != "set_kuyu_basi":
+			continue
+		var c: Vector2 = o["c"]
+		var t := int(o["tohum"])
+		var on := Vector2(0, 1).rotated(-float(o["yaw"]))
+		insan(c + on * 1.05, -on, 0.0, 0.0, 2, R_KADIN if t % 3 != 0 else R_ERKEK)
+		if t % 2 == 0:
+			var bk := on.rotated(0.75 if t % 4 == 0 else -0.75)
+			insan(c + bk * 2.1, -bk, 0.0, 0.0, 1, R_KADIN if t % 3 == 0 else R_HAMAL)
 
 
 # ---------------------------------------------------------------- doku: bostan, bağ, tarla, bahçe

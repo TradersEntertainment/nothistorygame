@@ -102,7 +102,8 @@ func _build_people() -> void:
 	add_child(mason)
 	mason.position = Vector3(-6.0, Bogaz.QUAY_Y, -10.0)
 	mason.look_target = player
-	climber = Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")})
+	climber = Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "skin": Color("c89070")})
+	climber.set_meta("gderi_tip", "osm_isci")      # hisarı ustalar ve ırgatlar yapar (yeniçeri börklüydü)
 	climber.set_meta("no_talk", true)
 	climber.set_meta("climber", true)
 	add_child(climber)
@@ -401,7 +402,8 @@ func _raise_ladder() -> void:
 	pivot.rotation.x = deg_to_rad(84.0)          # yatık: tepesi rıhtıma doğru
 	_ladder3 = Ladder.new(h, 12.0, Color("7a5634"))
 	pivot.add_child(_ladder3)
-	var helper := Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")})
+	var helper := Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "skin": Color("c89070")})
+	helper.set_meta("gderi_tip", "osm_isci")
 	helper.set_meta("no_talk", true)
 	add_child(helper)
 	helper.position = Vector3(Bogaz.CLIMB_X + 1.0, Bogaz.DECK2_Y, base.z + 2.6)
@@ -833,11 +835,10 @@ func _build_boat() -> void:
 		{"z": 3.4, "w": 0.1, "top": 1.0, "bottom": 0.5},
 	], Color("4a3422"), Color("6a4a2c"), 0.6))
 	for k in 2:
-		var r := Person.new({"coat": [Color("8a6a4a"), Color("6a5040")][k], "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")})
+		var r := Person.new({"coat": [Color("8a6a4a"), Color("6a5040")][k], "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "skin": Color("c89070")})
 		r.set_meta("spk", "SPK_ROWER")
 		r.set_meta("no_talk", true)
-		if k == 1:
-			r.set_meta("gderi_tip", "osm_azap")      # iki kürekçi eş yeniçeriydi
+		r.set_meta("gderi_tip", ["osm_isci", "osm_azap"][k])      # kürekçi gemicidir, yeniçeri değil; ikisi eş olmasın
 		boat.add_child(r)
 		# Kıça (Tolga'ya) bakar, her elinde bir kürek; ıskarmozlar küpeştede, yarım metre kıç tarafında (OarGrip:
 		# kürekler kürekçinin gövdesine yapışık değil, ıskarmozda döner, eller sapın ucunda)

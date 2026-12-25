@@ -684,10 +684,7 @@ func _garage_finale() -> void:
 	_wall_gun = garage.add_shotgun()
 	garage.spin = 0.0
 	garage.panel_screen.text = "----"
-	for id in garage.items:
-		(garage.items[id]["body"] as StaticBody3D).collision_layer = 0
-		if id in GameState.bag:
-			garage.set_item_visible(id, false)
+	garage.gidenler_rafta_yok()
 	player.global_position = Garage.SPAWN_POS + Vector3(0, 0.05, 0)
 	player.face(Garage.PLATFORM_POS + Vector3(0, 1.3, 0))
 	await GameState.kurulum_perdesi_kapat()

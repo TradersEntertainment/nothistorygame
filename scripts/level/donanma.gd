@@ -1551,6 +1551,8 @@ static func kumsal(parent: Node3D, x0: float, x1: float, z0: float, z_su: float,
 ## alır; suyun kenarındaki beyaz şerit gelip giden köpüğe döner.
 const KIYI := """shader_type spatial;
 render_mode diffuse_toon, specular_disabled, cull_disabled;
+uniform sampler2DArray zemin_renk : filter_linear_mipmap_anisotropic, repeat_enable;      // zeminin el boyaması dokusu (1 kuru ot, 2 toprak, 4 çakıl)
+uniform float zemin_var = 0.0;
 varying vec3 wp;
 varying vec3 wn;
 float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
@@ -1558,6 +1560,11 @@ float gur(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y);
+}
+vec3 zem(float kat, vec3 ort, float olcek, float k) {      // dokunun rengi değil oranı: boya paletten gelir
+	vec3 a = texture(zemin_renk, vec3(wp.xz / olcek, kat)).rgb;
+	vec3 b = texture(zemin_renk, vec3(vec2(wp.x * 0.8 - wp.z * 0.6, wp.x * 0.6 + wp.z * 0.8) / (olcek * 1.37) + 0.29, kat)).rgb;
+	return pow(clamp(mix(a, b, k) / ort, vec3(0.25), vec3(2.0)), vec3(2.0));
 }
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -1588,6 +1595,8 @@ void fragment() {
 		c *= mix(1.0, 0.74 + 0.42 * t, yakin) * (0.78 + 0.4 * gur(vec2(u, wp.y) * 2.6));
 		c *= mix(0.9, mix(0.45, 1.0, smoothstep(0.008, 0.045, kn + 0.012 * gur(vec2(u, wp.y) * 9.0))), yakin);
 		c = mix(c, vec3(0.055, 0.075, 0.03), 0.6 * smoothstep(0.52, 0.8, gur(vec2(u * 0.8, wp.y * 0.5) + 7.0)));
+		// koyu istinat ve rıhtım taşı gölgede kapkara levha gibi duruyordu (arkasındaki sur açık): koyu renk yukarı çekilir
+		c *= mix(1.75, 1.0, smoothstep(0.12, 0.42, dot(COLOR.rgb, vec3(0.3, 0.59, 0.11))));
 	} else {
 		float iri = gur(wp.xz * 0.16 + 3.0);
 		float orta = gur(wp.xz * 0.75);
@@ -1596,8 +1605,17 @@ void fragment() {
 		vec3 toprak = mix(vec3(0.17, 0.125, 0.075), vec3(0.27, 0.22, 0.145), orta);
 		vec3 cim = mix(vec3(0.085, 0.115, 0.035), vec3(0.20, 0.20, 0.075), ufak);
 		c = mix(c, mix(toprak, cim, ot), 0.62);
-		c *= mix(1.0, 0.62 + 0.72 * ufak, 0.35 + 0.65 * yakin);
-		c = mix(c, vec3(0.36, 0.33, 0.27), yakin * 0.7 * step(0.80, gur(wp.xz * 5.2 + 11.0)) * (1.0 - ot));
+		c *= mix(1.0, mix(0.62 + 0.72 * ufak, 0.86 + 0.28 * ufak, zemin_var), 0.35 + 0.65 * yakin);
+		// yakından kamuflaj lekesi gibi duran gri düz benekler yerine zeminin kendi toprak, kuru ot ve çakıl dokusu
+		if (zemin_var > 0.5) {
+			float kr = smoothstep(0.41, 0.59, gur(wp.xz * 0.23 + 5.0));
+			float ck = smoothstep(0.56, 0.72, gur(wp.xz * 0.42 + 11.0)) * (1.0 - ot);
+			vec3 dt = mix(zem(2.0, vec3(0.532, 0.375, 0.223), 3.5, kr), zem(1.0, vec3(0.643, 0.534, 0.246), 3.0, kr), ot);
+			vec3 dc = zem(4.0, vec3(0.573, 0.533, 0.479), 2.2, kr);
+			c = mix(c, vec3(0.25, 0.225, 0.18), ck * 0.45) * mix(vec3(1.0), mix(dt, dc, ck), 0.8);
+		} else {
+			c = mix(c, vec3(0.36, 0.33, 0.27), yakin * 0.7 * step(0.80, gur(wp.xz * 5.2 + 11.0)) * (1.0 - ot));
+		}
 	}
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
@@ -1611,6 +1629,10 @@ static func kiyi_mat() -> ShaderMaterial:
 		sh.code = KIYI
 		_kiyi_m = ShaderMaterial.new()
 		_kiyi_m.shader = sh
+		const ZR := "res://assets/textures/zemin_el/zemin_renk.jpg"
+		if ResourceLoader.exists(ZR):
+			_kiyi_m.set_shader_parameter("zemin_renk", load(ZR))
+			_kiyi_m.set_shader_parameter("zemin_var", 1.0)
 	return _kiyi_m
 
 

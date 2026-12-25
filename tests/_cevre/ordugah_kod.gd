@@ -6,6 +6,9 @@ func _isin(a: Vector3, b: Vector3) -> Dictionary:
 
 
 func _ready() -> void:
+	if "--yalniz=halic" in OS.get_cmdline_user_args():
+		await _halic()
+		return
 	# 1) kuzey kıyıya çekili kadırgalar: karina-zemin boşluğu
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9
@@ -56,11 +59,15 @@ func _ready() -> void:
 			z -= 0.3
 	print("CADDE acik_isin=%d" % acik)
 	c.free()
+	await _halic()
+
+
+func _halic() -> void:
 	# 3) Haliç kıyısı
 	var g := Node3D.new()
 	g.name = "Chapter38o"
 	add_child(g)
-	Horn.build(g, 62.0, Rect2(-62.0, -44.0, 124.0, 44.5), Vector2(-24.0, 24.0), 1801, true, true)
+	Horn.build(g, 62.0, Rect2(-62.0, -44.0, 124.0, 44.5), Vector2(-24.0, 24.0), 3801, true, false)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var delik := 0

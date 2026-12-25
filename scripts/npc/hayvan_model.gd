@@ -2621,6 +2621,8 @@ func _bacak_evre() -> void:
 	if K.is_empty():
 		return
 	_evre = fposmod((_at / float(O["uzunluk"]) - float(K[4][0])) * float(K[4][1]), 1.0)
+	if _ekran_disi():      # gölgesi de görünmüyor: bacaklar çözülmez (çevrim ve gövde yürür, kadraja girince o anın pozu)
+		return
 	var c: float = O["cidago"]
 	var tb := Vector2(float(O["taban"]), 0.0)
 	var sal := _kosu_sal()

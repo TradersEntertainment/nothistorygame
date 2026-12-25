@@ -1095,6 +1095,13 @@ static func perches_set_pazar_kosesi(k: float = 0.5) -> Array:
 static func climbs_set_pazar_kosesi(k: float = 0.5) -> Array:
 	return Ayrinti.climbs("set_pazar_kosesi", k)
 
+static func build_set_kuyu_basi(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
+	Ayrinti.build("set_kuyu_basi", host, k, lod)
+static func perches_set_kuyu_basi(k: float = 0.5) -> Array:
+	return Ayrinti.perches("set_kuyu_basi", k)
+static func climbs_set_kuyu_basi(k: float = 0.5) -> Array:
+	return Ayrinti.climbs("set_kuyu_basi", k)
+
 static func build_set_firin_onu(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	Ayrinti.build("set_firin_onu", host, k, lod)
 static func perches_set_firin_onu(k: float = 0.5) -> Array:

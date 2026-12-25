@@ -92,7 +92,8 @@ static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector
 		# Kesimin batı ve kuzey kenarı da dünyanın sırtlarına bağlanır (uçurum ve dibinde su vardı). kusak: bolge verilmeyen bölümde bölgenin adı
 		var kb := bolge if bolge != "" else kusak
 		if world and kb != "":
-			for t: MeshInstance3D in load("res://scripts/level/kenar_kusagi.gd").kur(parent, kb, Rect2(-E, -E, E * 2.0, E - 8.0), shore, scf):
+			for t: MeshInstance3D in load("res://scripts/level/kenar_kusagi.gd").kur(parent, kb, Rect2(-E, -E, E * 2.0, E - 8.0), shore, scf, 5.0,
+					{"bati": 8.0, "dogu": 34.0, "arka": 46.0} if kb == "eyup" else {}):      # Eyüp güney kıyıda; batısı surun dibi: dar
 				t.material_override = arazi.material_override
 	var bcf := func(x: float, z: float, y: float, steep: float) -> Color:
 		# Şehir zemini: toprak sokaklar, arada bostan ve bahçe lekeleri
@@ -272,13 +273,14 @@ static func _city(parent: Node3D, wall_z: float, hf: Callable, rng: RandomNumber
 			wd.box(Vector3(1.1, 2.0, 0.08), Vector3(rng.randf_range(-s.x * 0.3, s.x * 0.3), 1.4, -s.z * 0.5 - 0.03), Color("5a3a22"))
 	Scenery.scatter(parent, Scenery.house_mesh(), hx, hc)
 	wd.build(parent)
+	var kd := Dressing.new(563)
+	kd.chunk = 160.0
 	for i in 12:
 		var p := Vector3(rng.randf_range(-560.0, 560.0), 0, wall_z + rng.randf_range(40.0, 380.0))
 		p.y = hf.call(p.x, p.z) - 0.3
 		var r := rng.randf_range(5.0, 8.0)
-		Props.box(parent, Vector3(r * 2.4, r * 1.3, r * 2.0), p + Vector3(0, r * 0.65, 0), Color("b87060"))
-		Props.cyl(parent, r * 0.62, r * 0.55, p + Vector3(0, r * 1.55, 0), Color("c8a890"), Vector3.ZERO, 12)
-		Props.ball(parent, r * 0.64, p + Vector3(0, r * 1.82, 0), Color("8a98a8"), Vector3(1, 0.7, 1), 14)
+		Scenery.UZAK.kilise(kd, p, r, PI * 0.5 + 0.16 * sin(p.x))
+	kd.build(parent)
 	# Blakherna sarayı (Tekfur Sarayı gibi: tuğla-taş bantlı üç katlı cephe, kemerli pencereler) ve Kariye'nin kubbesi
 	var bp := Vector3(-90.0, 0, wall_z + 70.0)
 	bp.y = hf.call(bp.x, bp.z) - 0.5
@@ -401,10 +403,18 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 			continue
 		p.z = kiyida.call(p.x, p.z)
 		if yolda.call(Vector2(p.x, p.z)):
-			p.z += 10.0 if p.x < DOGU_ERIR else -10.0      # kıyı yolunun üstüne düşen çadır yolun kenarına çekilir
+			# Kıyı yolunun üstüne düşen çadır yolun 10 m kenarına çekilir
+			var yz := float(load("res://scripts/acikdunya/halic_yolu.gd").eksen_x(-90.0 - p.x)) + 762.0
+			p.z = yz + (10.0 if p.x < DOGU_ERIR else -10.0)
 		p.y = hf.call(p.x, p.z) - 0.1
-		var t := Night.tent(parent, p, rng.randf_range(2.0, 2.8), Color("e0d4b8"), [Color("8a2b22"), Color("2f5fa8"), Color("3a6b3a")][i % 3])
+		var yc := rng.randf_range(2.0, 2.8)
+		var dik := _cadir_seti(parent, p, yc, hf, i)
+		if dik > 0.0:
+			p.y = dik
+		var t := Night.tent(parent, p, yc, Color("e0d4b8"), [Color("8a2b22"), Color("2f5fa8"), Color("3a6b3a")][i % 3])
 		t.rotation.y = rng.randf() * TAU
+		if dik > 0.0:
+			t.rotation.y = (t.rotation.y - PI) * 0.18      # yamaçta kapı aşağı, denize bakar
 	# Demirli kadırgalar (kıçları kıyıya) ve Haliç'te kayıklar
 	var kad := [[], []]
 	for i in 9:
@@ -429,6 +439,25 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 
 ## Ordugâhın ardındaki yamaç dümdüz, tek renk bir perdeydi: öbek öbek kuru çalı, defne ve yerden çıkan kaya. Kendi rastgele
 ## sırası var (çadırların ve askerlerin yeri değişmez).
+## Yamaçtaki çadırın altına düzlenmiş toprak set (alt ucu havada duruyordu): yamaç yukarı yanda kazılmış, aşağı yanda doldurulmuş.
+## Döner: setin üstü (çadırın tabanı); yer düzse 0 ve set kurulmaz
+static func _cadir_seti(parent: Node3D, p: Vector3, r: float, hf: Callable, tohum: int) -> float:
+	var az := INF
+	var cok := -INF
+	for k in 8:
+		var q := Vector2(p.x, p.z) + Vector2.from_angle(TAU * k / 8.0) * (r + 0.6)
+		var y: float = hf.call(q.x, q.y)
+		az = minf(az, y)
+		cok = maxf(cok, y)
+	if cok - az < 0.45:
+		return 0.0
+	var ust := lerpf(az, cok, 0.62)
+	var s: MeshInstance3D = load("res://scripts/level/moloz.gd").toprak_set(parent, (r + 0.75) * 2.0 / 0.92, ust - az + 0.35, (r + 0.75) * 2.0 / 0.64,
+		Vector3(p.x, az - 0.35, p.z), Color("8a7450"), 1800 + tohum, false)
+	LowPoly.solid(s)
+	return ust - 0.03
+
+
 static func _yamac_ortusu(parent: Node3D, work: Rect2, hf: Callable, E: float, yolda: Callable) -> void:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 1907

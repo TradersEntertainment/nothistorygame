@@ -21,6 +21,7 @@ const GECIS := preload("res://scripts/acikdunya/ortulu_gecis.gd")
 const VM_KATMAN := 1 << 18       # oyuncunun elleri (Player.VM_LAYER)
 const CIKIS := 2.4               # sn (ortulu_gecis HAREKET "sis" kapanması)
 const INIS := 2.6
+const BULUT := [1.35, 0.15, 1.10]      # sn: çıkarken bulut bu anda basar · inerken bu anda çekilir, bu anda bitmiştir
 
 enum Evre { HAZIR, CIKAR, ORTULU, INER, BITTI }
 
@@ -192,6 +193,16 @@ func _yer_ver(e: float, goz: Transform3D) -> void:
 		_govde.visible = _kam.global_position.distance_to(goz.origin) > 0.62
 
 
+## Bulutun yoğunluğu: örtülü geçişin süresi değişmez (oyuncunun serbest kalması ona bağlı), yalnız eğrisi. Bu düğüm sonra
+## çalışır (process_priority 200): aynı karede onun çizdiğinin üstüne yazar. Böylece yükselirken aşağıdaki kişi açık havada görünür
+func _sis(v: float) -> void:
+	if not is_instance_valid(_g) or _g.evre == _g.Evre.ORTULU:
+		return
+	var c: Object = _g.get("_c")
+	if is_instance_valid(c) and c.has_method("ciz"):
+		c.ciz(v, 0.0)
+
+
 static func _bas_bak(u: Vector3, one: Vector3) -> Basis:
 	var z := -u.normalized()
 	var x := one.cross(Vector3.UP).normalized()
@@ -208,6 +219,7 @@ func _process(d: float) -> void:
 			_t += minf(d, 0.1)
 			var k := clampf(_t / CIKIS, 0.0, 1.0)
 			_yer_ver(pow(k, 1.9), _bas)
+			_sis(smoothstep(BULUT[0], CIKIS, _t))
 		Evre.INER:
 			_in(d)
 
@@ -289,7 +301,8 @@ func _in(d: float) -> void:
 	if is_instance_valid(_govde):
 		_govde.global_position = _ayak
 		_govde.rotation.y = _pl.global_rotation.y + PI
-	_yer_ver(pow(1.0 - k, 2.3), _bas)
+	_yer_ver(1.0 - smoothstep(0.0, 1.0, k), _bas)
+	_sis(1.0 - smoothstep(BULUT[1], BULUT[2], _t))
 	if k >= 1.0:
 		_pl.camera.make_current()
 		indi.emit()

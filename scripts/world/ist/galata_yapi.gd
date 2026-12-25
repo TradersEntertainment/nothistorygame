@@ -161,6 +161,9 @@ static func _palazzo(h: Node3D, k: float, lod: int, out: Dictionary) -> void:
 	for i in 3:
 		var x := (i - 1) * W / 3.0
 		Props.box(h, Vector3(2.4, 2.6, 0.3), Vector3(x, 1.3, D * 0.5 + 0.02), O.DARK)
+		if i != 1:          # yan kemerler: kapalı ahşap kepenk (kara levha açık geçit sanılıyordu)
+			for s: float in [-0.59, 0.59]:
+				O.vis(h, Vector3(1.12, 2.5, 0.12), Vector3(x + s, 0, D * 0.5 + 0.15), O.WOOD_D, "wood")
 		Props.prism(h, Vector3(2.4, 1.0, 0.3), Vector3(x, 2.6 + 0.5, D * 0.5 + 0.02), O.DARK)
 		if i != 1:
 			Props.box(h, Vector3(0.9, 1.0, 0.12), Vector3(x, 4.5, D * 0.5 + 0.07), O.WHITE)
@@ -306,9 +309,10 @@ static func _rihtim(h: Node3D, k: float, lod: int, out: Dictionary) -> void:
 	out["perches"].append(Vector3(-W * 0.3, qh + 3.1, -2.0))
 	if lod >= 3:
 		return
-	# deniz yüzeyi (görsel, zemin üstünde 12 cm; yürünür sığ taban)
-	var sea := O.vis(h, Vector3(W + 20.0, 0.1, out_z), Vector3(0, 0.0, out_z * 0.5), O.SEA)
-	sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# deniz yüzeyi: yalnız şehir dışındaki denemede (şehirde gerçek denizin üstünde soluk bir levha duruyordu)
+	if not _yer(h).is_valid():
+		var sea := O.vis(h, Vector3(W + 20.0, 0.1, out_z), Vector3(0, 0.0, out_z * 0.5), O.SEA)
+		sea.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	O.sol(h, Vector3(W, qh, Dq), Vector3(0, 0, -Dq * 0.5), O.STONE_D, "flagstone")
 	if lod == 1 or lod == 2:
 		O.sol(h, Vector3(4.0, qh, 18.0), Vector3(0, 0, 9.0), O.WOOD)
@@ -475,43 +479,60 @@ static func _bag(h: Node3D, k: float, lod: int, out: Dictionary) -> void:
 	out["perches"].append(Vector3(W * 0.32, 5.95, -D * 0.2))
 	if lod >= 3:
 		return
-	# üç kademe sıralı teras: 0,4 m'lik basamaklar, her kademe 6 m derin
-	for t in 3:
-		O.sol(h, Vector3(W, 0.4 * (t + 1), D / 3.0), Vector3(0, 0, D * 0.5 - D / 6.0 - t * D / 3.0), O.GREEN_D.lerp(O.STONE_D, 0.5), "rubble")
+	# asma sıraları ve kuru taş basamaklar yamaca kendi yerinde oturur (0,4 m'lik üç düz levha toprağın altında kalıyordu);
+	# kulübenin yanı boş
+	var yer := _yer(h)
+	var y := func(x: float, z: float) -> float: return float(yer.call(x, z)) if yer.is_valid() else 0.0
+	var baglik := Node3D.new()
+	baglik.name = "Baglik"
+	baglik.position.x = -W * 0.5 + W * 0.32
+	h.add_child(baglik)
+	var bx := baglik.position.x
+	IstBitkiYama.patch(baglik, "bag", Vector2(W * 0.64, D), 1.0, lod, 91, func(x: float, z: float) -> float: return float(y.call(x + bx, z)))
 	if lod == 1 or lod == 2:
 		return
-	var vines: Array = []
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 91
-	for t in 3:
-		var y := 0.4 * (t + 1)
-		var z := D * 0.5 - D / 6.0 - t * D / 3.0
-		for i in int(W / 2.2):
-			var x := -W * 0.5 + 3.0 + i * 2.2
-			if x > W * 0.25 and t == 1:
-				continue
-			vines.append(Transform3D(Basis(Vector3.UP, rng.randf() * 3.0).scaled(Vector3(1.0, 0.8, 1.0)), Vector3(x, y + 0.5, z + 1.8)))
-			vines.append(Transform3D(Basis(Vector3.UP, rng.randf() * 3.0), Vector3(x, y + 0.5, z - 1.8)))
-	O.mm_ball(h, 0.6, vines, Color("4a6e30"))
-	var posts: Array = []
-	for t in 3:
-		var y := 0.4 * (t + 1)
-		var z := D * 0.5 - D / 6.0 - t * D / 3.0
-		for i in int(W / 4.4):
-			posts.append(Transform3D(Basis(), Vector3(-W * 0.5 + 3.0 + i * 4.4, y + 0.9, z + 1.8)))
-	O.mm(h, Vector3(0.1, 1.8, 0.1), posts, O.WOOD_D, "wood")
 	# üzüm ezme kulübesi (taş, kiremitli), kapı, fıçılar
 	var kx := W * 0.32
 	var kz := -D * 0.2
-	O.sol(h, Vector3(5.0, 3.0, 4.0), Vector3(kx, 1.2, kz), O.STONE, "rubble")
+	O.sol(h, Vector3(5.0, 4.2, 4.0), Vector3(kx, 0.0, kz), O.STONE, "rubble")          # temeli yamacın içinde
 	O.gable(h, 5.0, 4.0, Vector3(kx, 4.2, kz), 1.5, O.TILE, false, 0.4, O.STONE)
-	O.vis(h, Vector3(1.2, 2.2, 0.2), Vector3(kx, 1.2, kz + 2.05), O.WOOD_D, "wood")
-	O.cargo(h, Vector3(kx - 3.4, 1.2, kz + 1.5), 66)
-	# sur dışı yamaç: zeytin/selvi ağacı
+	var ke := maxf(float(y.call(kx, kz + 2.4)), 0.0)
+	O.vis(h, Vector3(1.4, 2.25, 0.12), Vector3(kx, ke, kz + 1.99), O.STONE_D, "ashlar")
+	O.vis(h, Vector3(1.1, 2.05, 0.2), Vector3(kx, ke, kz + 2.0), O.WOOD_D, "wood")
+	O.cargo(h, Vector3(kx - 0.6, float(y.call(kx - 0.6, kz + 4.2)), kz + 4.2), 66)
+	# bağın üst kenarında meyve ağaçları
+	var tur := ["incir", "badem", "nar", "incir"]
 	for i in 4:
-		var p := Vector3(-W * 0.4 + i * W * 0.25, 1.2, -D * 0.35 + (i % 2) * 2.0)
-		O.cyl(h, 0.25, 2.2, p, O.WOOD_D, "wood", 6, 0.18)
-		Props.ball(h, 1.4, p + Vector3(0, 3.0, 0), O.GREEN_D, Vector3(1, 0.8, 1))
+		var p := Vector3(-W * 0.4 + i * W * 0.25, 0, -D * 0.5 - 2.0 - (i % 2) * 1.2)
+		p.y = float(y.call(p.x, p.z)) - 0.05
+		var ag := MeshInstance3D.new()
+		ag.mesh = IstBitki.tree_mesh(tur[i], 0)
+		ag.position = p
+		ag.rotation.y = i * 1.7
+		h.add_child(ag)
+		var d: Dictionary = IstBitki.AGAC[tur[i]]
+		var g := StaticBody3D.new()
+		var cs := CollisionShape3D.new()
+		var cy := CylinderShape3D.new()
+		cy.radius = maxf(0.2, float(d["tr"]) * 1.2)
+		cy.height = float(d["th"])
+		cs.shape = cy
+		g.position = p + Vector3(0, cy.height * 0.5, 0)
+		g.add_child(cs)
+		h.add_child(g)
+
+
+## Parçanın yerelinde arazi yüksekliği: şehir kurucusunun koyduğu yerden okunur; şehir dışında (deneme) geçersiz döner
+static func _yer(h: Node) -> Callable:
+	var q := h
+	while q != null and not (q is Node3D and q.has_meta("ist_id")):
+		q = q.get_parent()
+	if q == null:
+		return Callable()
+	var x := (q as Node3D).transform
+	return func(a: float, b: float) -> float:
+		var w := x * Vector3(a, 0, b)
+		return IstGeo.h(w.x, w.z) - x.origin.y
 
 
 # ------------------------------------------------------------------ mezarlık

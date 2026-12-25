@@ -36,6 +36,8 @@ var ofs := Vector3.ZERO:            # SurOyun yereli → bölüm çerçevesi
 		ofs = v
 		_ob_var = false
 var dokuntu_y := Callable()          # hendek iç duvarı dibindeki döküntünün yüksekliği (SavasAlani._dokuntu); yoksa boş
+## Kalas köprü şu an takılı mı (SurSetSahne bağlar; boşsa takılı sayılır): sökükken orada zemin hendeğin dibidir, koşanlar havaya çıkmaz
+var kalas_takili := Callable()
 var _moloz: Array = []              # moloz boy kesiti (çerçeve z, y)
 var _engel: Array = []              # çerçevede Rect2 (x/z)
 ## HIZ A2: donmuş kesitin zemin sorularında her çağrıda yeniden hesaplanan değerleri (hendek yakaları, yükseklikler, geçişler) bir
@@ -379,7 +381,7 @@ func zemin_y(x: float, z: float) -> float:
 			if String(g["tur"]) == "dolgu" and dxg <= hw + 2.0:
 				var top := ova_y() + 0.06
 				yy = maxf(yy, top if dxg <= hw else lerpf(top, hendek_dip_y(), (dxg - hw) / 2.0))
-			elif String(g["tur"]) == "kalas" and dxg <= 0.8:
+			elif String(g["tur"]) == "kalas" and dxg <= 0.8 and (not kalas_takili.is_valid() or bool(kalas_takili.call())):
 				yy = maxf(yy, ova_y() + 0.04)
 	elif z > zm1 and z < zm1 + 0.9:
 		yy = ova_y() + 0.02
@@ -394,6 +396,14 @@ func dis_zemin_y(x: float, z: float) -> float:
 	if eski_mi:
 		return LandWalls.outside_y(x, z)
 	return zemin_y(x, z)
+
+
+## Hendeği katı olan kesimin iki ucu (çerçeve x; oyun dilimi ve yan dilimler): kıyıya konan görünmez engel buradan buraya uzanır,
+## kısa kalırsa yanından dolaşan oyuncu 6 m aşağı düşer. Eski set: ±32
+func kiyi_x() -> Vector2:
+	if eski_mi:
+		return Vector2(-32.0, 32.0)
+	return Vector2(ofs.x - float(a.yan_uc(-1.0)), ofs.x + float(a.yan_uc(1.0)))
 
 
 func _gecis_onunde(x: float, pay: float) -> bool:

@@ -75,7 +75,10 @@ static func build_pasa(host: Node3D, k: float, lod: int, tohum := 1, tug := 2) -
 	if lod > 0:
 		cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	host.add_child(cm)
-	c.solid_box(Vector3(0, y0 + 2.4, 0), Vector3(12.2, 4.8, 8.2))
+	if lod == 0:
+		K.CADIR.carpisma(c, "pasa", cm.transform)          # kapısı açık: içeri girilir
+	else:
+		c.solid_box(Vector3(0, y0 + 2.4, 0), Vector3(12.2, 4.8, 8.2))
 	for i in tug:
 		OB._sancak(w, f, Vector3(-5.5 + i * 1.3, y0, 9.5), 6.0, K.KIRMIZI, lod, true)
 	OB._sancak(w, f, Vector3(5.5, y0, 9.5), 7.0, OB._sec(r, OB.SANCAK), lod, false)
@@ -290,7 +293,7 @@ static func build_agil(host: Node3D, k: float, lod: int, tohum := 1) -> void:
 	w.done(host, "cit")
 	an.done(host, "hayvan")
 	host.set_meta("hayvanlar", hay)
-	var kisi := [[Vector3(W / 2 + 1.0, 0, 5.0), -PI / 2.0, "seyis"], [Vector3(0, 0, D / 2 + 1.5), PI, "saka"], [Vector3(-W / 2 - 1.0, 0, -2.0), PI / 2.0, "seyis"]]
+	var kisi := [[Vector3(W / 2 + 1.0, 0, 5.0), -PI / 2.0, "seyis"], [Vector3(-2.3, 0, D / 2 + 1.3), PI, "saka"], [Vector3(-W / 2 - 1.0, 0, -2.0), PI / 2.0, "seyis"]]
 	KS.kur(host, _zemin(kisi), lod)
 
 

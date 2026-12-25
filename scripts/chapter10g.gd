@@ -222,6 +222,7 @@ func _missed() -> void:
 	player.frozen = true
 	Audio.sfx("church_bell", -2.0)
 	var tw := create_tween()
+	galata.iskele_al(_d(1.8))
 	tw.tween_property(galata.ship, "position", galata.ship.position + Vector3(-20.0, 0, 12.0), _d(6.0))
 	player.face(galata.ship.global_position + Vector3(0, 3.0, 0))
 	await _t("D10G_T_MISSED")
@@ -265,6 +266,7 @@ func _sail() -> void:
 	player.frozen = true
 	await hud.fade_to(1.0, 0.5)
 	player.gravity_on = false
+	galata.iskele_al()
 	player.global_position = galata.ship.global_position + Vector3(-6.5, 2.5, 0.0)
 	player.face(Galata.FATIH_POINT + Vector3(0, 1.5, 0))
 	await hud.fade_to(0.0, 0.8)

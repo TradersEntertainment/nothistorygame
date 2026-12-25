@@ -169,6 +169,8 @@ func serbest_ac(bolum: Node3D) -> void:
 	bolum.add_child(k)
 	var yan := load("res://scripts/acikdunya/yan_is.gd") as GDScript
 	for t: Array in [["kazan", "mg:cauldron", "ordugah_kazan"], ["okculuk", "mg:archery", "ordugah_okculuk"], ["pazarlik", "mg:haggle_urban", "urban_gulle"]]:
+		if gece and t[0] == "okculuk":      # karanlıkta nişan tahtası görünmez
+			continue
 		var p := _nokta_yeri(t[1])
 		if p != Vector3.INF:
 			yan.call("kur", k, t[0], global_transform * Transform3D(Basis(), p), {"ad": t[2], "satici": "urban", "mevcut": true})
@@ -230,6 +232,23 @@ func sabah() -> void:
 	_sun.light_energy = 1.15
 
 
+## Gün batımı (Bölüm 7, 17:00): alçak turuncu güneş batıda, otağın ardında (batı −z). Gündüz göğü boyanır; geri dönüşü gunduz()
+func aksam() -> void:
+	if gece or _sun == null or _env_node == null:
+		return
+	_sun.rotation_degrees = Vector3(-9, 172, 0)
+	_sun.light_color = Color("ff9a5a")
+	_sun.light_energy = 1.55
+	var e := _env_node.environment
+	var sm := e.sky.sky_material as ProceduralSkyMaterial
+	sm.sky_top_color = Color("4a5a8a")
+	sm.sky_horizon_color = Color("f0a878")
+	sm.ground_horizon_color = Color("b08060")
+	sm.ground_bottom_color = Color("7a6450")
+	e.ambient_light_energy = 0.8
+	e.fog_light_color = Color("d8a888")
+
+
 ## Gök (ortam, güneş, ay, yıldız) ve make_night'ın kurduğu her şey. Ağaçtan hemen çıkar: aynı karede iki güneş, iki ortam olmasın
 func _gok_sil() -> void:
 	var sil: Array[Node] = []
@@ -251,7 +270,7 @@ func _gok_sil() -> void:
 func _ready() -> void:
 	add_to_group(Emanet.KUME)
 	set_meta("emanet", "camp")
-	GModel.on_yukle(["otag3", "tug2", "sancak2", "ordugah_mehter_davulu", "esya_nisan_hedefi", "saman_yigini2", "ordugah_odun_yigini", "kazan", "urban_firin", "urban_kalip", "edirne_korukler", "asker_cadiri2", "cadir_koni", "cadir_subay", "ordugah_cadir_buyuk", "ordugah_tezgah", "kagni2", "gulle_yigini2", "esya_bombard_namlu", "esya_bombard_kizak", "tas_grubu_gri", "sandik", "ordugah_at_kazigi2"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
+	GModel.on_yukle(["otag3", "sancak2", "ordugah_mehter_davulu", "esya_nisan_hedefi", "saman_yigini2", "ordugah_odun_yigini", "kazan", "urban_firin", "urban_kalip", "edirne_korukler", "asker_cadiri2", "cadir_koni", "cadir_subay", "ordugah_cadir_buyuk", "ordugah_tezgah", "kagni2", "gulle_yigini2", "esya_bombard_namlu", "esya_bombard_kizak", "tas_grubu_gri", "sandik", "ordugah_at_kazigi2"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("outdoor")
 	_build_sky()
 	if in_world:
@@ -275,9 +294,15 @@ func _ready() -> void:
 		# G26b: mutfaktan (Kadri) pazara (Hikmet, 9 / 8.4) görüş şeridi boş kalır: yeni çarpışma boyları (saman yığını, çadırlar)
 		# otomatik yerleşimi kaydırınca at bağı bu şeride düşüp Hikmet'i saklıyordu (VISAUDIT meshhidden D9_H_HERE, tam koşu 1)
 		"reserved": [Rect2(-3.0, -62.0, 6.0, 34.0), Rect2(-7.0, 8.5, 14.0, 6.5), Rect2(-19.5, -2.5, 7.0, 8.0), Rect2(-4.0, -1.0, 8.0, 7.0),
-			Rect2(-10.5, 1.0, 4.5, 6.0)],
+			Rect2(-10.5, 1.0, 4.5, 6.0)] + _yol_yerleri(),
 		"people": CAMP_PEOPLE})
 	_kisileri_kaydet()
+
+
+## Açık dünyada bu ordugâh sonraki bölümlere de gider: onların oyuncuyu koyduğu yere yığın düşmesin. 24o'nun ordugâhında 25'in
+## son sahnesinin yerinde çuval yığını vardı, oyuncu üstünde duruyor, inince arasında kalıyordu. Yol kapalıysa dizilim eskisi gibi
+func _yol_yerleri() -> Array:
+	return [Rect2(1.5, -42.5, 6.0, 6.0)] if load("res://scripts/acikdunya/yol.gd").acik_mi() else []
 
 
 func _exit_tree() -> void:
@@ -340,12 +365,9 @@ func make_night(festive := false) -> void:
 		if dm and not dm.has_meta("gunduz_renk"):
 			dm.set_meta("gunduz_renk", dm.albedo_color)
 	Scenery.darken_smoke(get_tree())
-	if gece or not _gece_ek.is_empty():
-		_gok_sil()            # ikinci çağrı: gök, meşale, ateş ikilenmesin
-	if _env_node:
-		_env_node.queue_free()
-	if _sun:
-		_sun.queue_free()
+	# Eski gök hemen çıkar (ikinci çağrıda meşale, ateş de ikilenmez). Kare sonuna kadar iki ortam durursa o karede göğü boyayan
+	# bölüm ölmek üzere olanı boyuyordu: gece göğünün altında gündüz ışığı kalıyordu
+	_gok_sil()
 	gece = true
 	senlik = festive
 	var once := get_child_count()
@@ -1784,14 +1806,18 @@ func _build_otag() -> void:
 	# Yol kenarında sancaklar. G26b (DÜZELTME 9-10): sıra kırmızı `sancak2`, `tug2`, yeşil `sancak2`, boş; her sırada yan yana
 	# en çok iki kopya. Bayraklı sancak x ±2,8 hattından ±3,6'ya çekilir (bezin alt ucu 1,6 m: Bölüm 11'de konuşanı
 	# göz hizasında örtmesin, VISAUDIT); hatta yalnız tuğ. Direğin çarpışması sancağın yerinde.
-	var sira := [["sancak2", Color.WHITE, 3.6], ["tug2", Color.WHITE, 2.8], ["sancak2", Color("2f6a3a"), 3.6], ["", Color.WHITE, 2.8]]
+	var sira := [["sancak2", Color.WHITE, 3.6], ["tug", Color.WHITE, 2.8], ["sancak2", Color("2f6a3a"), 3.6], ["", Color.WHITE, 2.8]]
 	for zi in 4:
 		var z: float = [-34.0, -40.0, -46.0, -52.0][zi]
 		var sm: Array = sira[zi]
 		for side in [-1, 1]:
 			var y := 0.0
 			var x: float = side * float(sm[2])
-			if GModel.acik() and GModel.var_mi("sancak2") and GModel.var_mi("tug2"):
+			if String(sm[0]) == "tug":      # at kuyruklu tuğ (hazır model kapalı kara şemsiye gibi duruyordu)
+				preload("res://scripts/level/tug.gd").koy(self, Vector3(x, y, z), 3.1, 0.7 * side, int(side > 0))
+				_post(Vector3(x, y, z), 3.0)
+				continue
+			if GModel.acik() and GModel.var_mi("sancak2"):
 				if String(sm[0]) == "":
 					continue
 				var hd := GModel.gercek_hedef(String(sm[0]), {"kat": "kumas", "yaw": 90.0 * side})
@@ -1824,8 +1850,8 @@ static func otag_alem(host: Node3D, holder: Node3D, hedef: Dictionary, ad: Strin
 func _otag_cevre(base: Vector3) -> void:
 	for sx in [-1.0, 1.0]:
 		var tp := base + Vector3(sx * 3.3, 0, 9.4)
-		if GModel.koy(self, "tug2", tp, 0.0, GModel.gercek_hedef("tug2", {"kat": "kumas"})) != null:
-			_post(tp, 3.0)
+		preload("res://scripts/level/tug.gd").koy(self, tp, 3.3, 0.5 * sx, int(sx > 0.0))
+		_post(tp, 3.0)
 	for k in 2:
 		var dp := base + Vector3(8.6 + k * 1.5, 0, 6.2 - k * 1.1)
 		if GModel.koy(self, "ordugah_mehter_davulu", dp, 20.0 + k * 35.0, {"ayak": Vector2(1.1, 1.1), "kat": "ahsap"}) != null:
@@ -1982,26 +2008,13 @@ func _build_mud() -> void:
 	_build_ruts()
 
 
-## Erzak arabalarının otağ yolundan mutfağa inen iki tekerlek izi: sürekli, kenarı yumuşak koyu şerit (tek ağ, tek
-## çizim; noktalar arazinin kendisinden, 0,4 m'de bir). Eskiden noktalı iki diziydi.
+## Araba izleri (OvaYolu.iz: iki dar oluk, arası çiğnenmiş açık toprak): otağ yolundan mutfağa inen erzak yolu ve pazarın
+## arkasından geçen mal yolu. Noktalar arazinin kendisinden
 func _build_ruts() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var nz := FastNoiseLite.new()
-	nz.seed = 632
-	nz.frequency = 0.05
-	# Tekerlek izleri: otağ yolundan mutfağa
-	var cart := [Vector3(0.2, 0, -59.0), Vector3(0.2, 0, -27.0), Vector3(-1.5, 0, -14.0), Vector3(-6.0, 0, -4.2), Vector3(-10.5, 0, -2.6)]
-	for sx: float in [-0.65, 0.65]:
-		_ribbon(st, cart, 0.32, Color("4a3826"), 0.55, nz, 0.4, Vector3(sx, 0, 0), 700 + int(sx * 10.0))
-	var mi := MeshInstance3D.new()
-	mi.name = "Ruts"
-	mi.mesh = st.commit()
-	mi.material_override = Nature._soft(false)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.set_meta("no_walk", true)
-	mi.set_meta("soft", true)
-	add_child(mi)
+	var oy := load("res://scripts/level/ova_yolu.gd") as GDScript
+	var gy := func(x: float, z: float) -> float: return CampDay.height(x, z)
+	oy.call("iz", self, [Vector2(0.2, -59.0), Vector2(0.2, -43.0), Vector2(0.2, -27.0), Vector2(-1.5, -14.0), Vector2(-6.0, -4.2), Vector2(-10.5, -2.6)], gy, 700)
+	oy.call("iz", self, [Vector2(-27.0, 31.0), Vector2(-16.0, 24.0), Vector2(-4.0, 21.8), Vector2(6.0, 22.2), Vector2(16.0, 24.5), Vector2(28.0, 31.0)], gy, 712)
 
 
 ## Şerit: path (yerel, y yok sayılır) boyunca step m'de bir örnek; genişlik w (gürültüyle 0,6-1,4 kat), yanlara savrulma;

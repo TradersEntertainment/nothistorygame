@@ -151,6 +151,8 @@ func _ready() -> void:
 		_kalas_kopru = (walls as SurSetSahne).kesim["parca"].get("kalas")
 	walls.set_repair(4)                 # erken barikat: fıçı, kalas, toprak
 	gun = walls.build_great_gun()
+	if not sur.eski_mi:      # hendeğin dolgusu ve kıyısı ova toprağıyla (düz gri plaka gibi duruyordu; 22 ve 26 ile aynı)
+		load("res://scripts/level/savas_alani.gd").hendek.call_deferred(walls)
 	_build_field()
 	_build_people()
 	# Barikatın ardı (peribolos) boş değil: taş ve su taşıyan, gedik ağzında kalkan kalkana duran savunucular. Oyuncu

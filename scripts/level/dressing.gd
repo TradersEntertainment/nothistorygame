@@ -528,7 +528,8 @@ static func _glow_material() -> StandardMaterial3D:
 
 const WOOD := [Color("8a6440"), Color("7a5432"), Color("9a7248"), Color("6b4a2e")]
 const CLAY := [Color("b8683a"), Color("c87a4a"), Color("a85a32"), Color("d0905a")]
-const FRUIT := [Color("d83a2a"), Color("e8a020"), Color("f0d040"), Color("6a2a5a"), Color("8ab840"), Color("e86a2a")]
+## Kışlık al elma, ayva, sarı elma, mor havuç, yeşil elma, soğan (portakal turuncusu yok: Nisan 1453)
+const FRUIT := [Color("b03a28"), Color("cda43a"), Color("d0b84c"), Color("5e2a44"), Color("8fae52"), Color("a8662e")]
 ## Kumaşlar bitki boyasıyla boyanır (kök boya, çivit, cehri, ceviz kabuğu): soluk ve organik tonlar
 const CLOTH := [Color("94382c"), Color("3e5478"), Color("b8963e"), Color("55663e"), Color("d8cfb8"), Color("5e3f5a"), Color("a8643e")]
 const STONE := [Color("a8a090"), Color("989080"), Color("b8b0a0"), Color("8a8478")]
@@ -632,9 +633,18 @@ func amphorae(p: Vector3) -> void:
 	solid(Vector3(1.6, 0.9, 0.6), p + Vector3(0.1, 0.45, 0.15))
 
 
+## Hazır sebze kasası düz renkliydi, biri turuncu havuç doluydu (turuncusu 17. yüzyıl işi): yerine elma ya da soğan sepeti
+func _kasa(ad: String, p: Vector3, yaw_deg: float) -> void:
+	if not Mutfak.acik():
+		model(ad, p, yaw_deg)
+	elif not _sessiz:
+		_sepetler.append([_frame * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), p), FRUIT[0] if ad == "FarmCrate_Apple" else FRUIT[5]])
+
+
 func basket(p: Vector3, fill := Color.TRANSPARENT) -> void:
 	if Kit.has_props() and fill.a == 0.0 and rng.randf() < 0.5:
-		model("FarmCrate_Apple" if rng.randf() < 0.6 else "FarmCrate_Carrot", p, rng.randf_range(-20, 20))
+		var elma := rng.randf() < 0.6
+		_kasa("FarmCrate_Apple" if elma else "FarmCrate_Carrot", p, rng.randf_range(-20, 20))
 		return
 	var f := fill if fill.a > 0.0 else _pick(FRUIT)
 	if Mutfak.acik():      # örgü sepet, içinde saplı meyveler (silindir ve toplardı): build()'de toplu çizilir
@@ -684,7 +694,7 @@ func cart(p: Vector3) -> void:
 		# Seyyar satıcı arabası (tenteli), üstünde meyve kasaları
 		model("Stall_Cart_Empty#" + _pick(CLOTH).to_html(false), p, 90.0)
 		for k in 2:
-			model(["FarmCrate_Apple", "FarmCrate_Carrot"][rng.randi() % 2], p + Vector3(0, 0.95, -0.45 + k * 0.8), 90.0 + rng.randf_range(-6, 6))
+			_kasa(["FarmCrate_Apple", "FarmCrate_Carrot"][rng.randi() % 2], p + Vector3(0, 0.95, -0.45 + k * 0.8), 90.0 + rng.randf_range(-6, 6))
 		solid(Vector3(1.2, 1.1, 3.0), p + Vector3(0, 0.55, 0))
 		return
 	var w := _pick(WOOD)

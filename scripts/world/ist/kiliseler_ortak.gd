@@ -34,6 +34,8 @@ var dry := false
 var id := ""
 var rng := RandomNumberGenerator.new()
 var latin := false
+var temel := 0.0             # eğimli yerde yere değen kütlelerin aşağı uzadığı boy (host "temel"): alt köşede havada kalmaz
+var yer := Callable()        # host "yer": arazi (yerel x, z → yerel y); dipteki ağaç ve ot buna basar
 var stone: Color = STONE
 var perches: Array = []
 var climbs: Array = []
@@ -61,6 +63,9 @@ func _init(h: Node3D, k_: float, lod_: int, id_: String, dry_ := false) -> void:
 		sv = int(h.get_meta("tohum"))
 	rng.seed = sv * 7919 + hash(id_)
 	latin = h != null and bool(h.get_meta("latin", false))
+	if h != null:
+		temel = float(h.get_meta("temel", 0.0))
+		yer = h.get_meta("yer", Callable())
 	var t := rng.randf_range(-0.07, 0.07)
 	stone = STONE.lightened(t) if t > 0.0 else STONE.darkened(-t)
 
@@ -100,6 +105,9 @@ func sb(base: Vector3, size: Vector3, color: Color, pat := "", rot_y := 0.0) -> 
 	top_y = maxf(top_y, base.y + size.y)
 	if dry:
 		return null
+	if temel > 0.0 and base.y == 0.0:
+		base.y -= temel
+		size.y += temel
 	var pos := Vector3(base.x, base.y + size.y * 0.5, base.z)
 	if lod == 0:
 		var body := Props.solid(host, size, pos, color, Vector3(0, rot_y, 0))
@@ -187,6 +195,9 @@ func sc(base: Vector3, r: float, h: float, color: Color, pat := "", segs := 10, 
 	top_y = maxf(top_y, base.y + h)
 	if dry:
 		return null
+	if temel > 0.0 and base.y == 0.0 and top_r < 0.0:
+		base.y -= temel
+		h += temel
 	var mi := Props.cyl(host, r, h, Vector3(base.x, base.y + h * 0.5, base.z), color, Vector3.ZERO, segs, top_r)
 	if pat != "":
 		Props.set_pattern(mi, color, pat)
@@ -442,6 +453,8 @@ func stair_run(height: float) -> float:
 func tree_cypress(base: Vector3, h := 6.0) -> void:
 	if dry:
 		return
+	if yer.is_valid() and base.y == 0.0:
+		base.y = float(yer.call(base.x + off.x, base.z + off.z)) - 0.1
 	# BİTKİ: ortak kit servisi (eski: iki koni)
 	BitkiKit.ornek(host, "servi", base, h, mini(lod, 2), fposmod(base.x * 0.7 + base.z * 0.3, TAU))
 	# gövde taban çarpışması: ince katı sütun
@@ -488,7 +501,50 @@ func ivy(pos: Vector3, r: float, scl := Vector3(1, 0.7, 1)) -> void:
 func grass_patch(pos: Vector3, sx: float, sz: float) -> void:
 	if dry or lod > 0:
 		return
+	if yer.is_valid() and pos.y == 0.0:
+		pos.y = float(yer.call(pos.x + off.x, pos.z + off.z)) + 0.01
 	_moss.append(Transform3D(Basis.from_scale(Vector3(sx, 0.05, sz)), pos + Vector3(0, 0.025, 0)))
+
+
+## Sarmaşık kümesi (birim yarıçap; duvara gömülü yarısı görünmez): tek tek sivri yapraklar, uçları aşağı sarkar. Eskisi üç yassı
+## yaprak topağıydı: duvarda havada duran koyu çam dalı gibi okunuyordu.
+static var _sarmasik_m: ArrayMesh
+
+static func _sarmasik_ag() -> ArrayMesh:
+	if _sarmasik_m != null:
+		return _sarmasik_m
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 84:
+		# küre yüzeyine yakın, eşit dağılan yerler (altın açı)
+		var v := 1.0 - 2.0 * (i + 0.5) / 84.0
+		var a := i * 2.39996
+		var q := sqrt(1.0 - v * v)
+		var nn := Vector3(cos(a) * q, v, sin(a) * q)
+		var p := nn * r.randf_range(0.62, 1.05)
+		var yan := Vector3.UP.cross(nn)
+		yan = (yan if yan.length() > 0.2 else Vector3.RIGHT).normalized()
+		var uc := (Vector3.DOWN + nn * r.randf_range(0.1, 0.7) + yan * r.randf_range(-0.6, 0.6)).normalized()
+		yan = uc.cross(nn).normalized() if absf(uc.dot(nn)) < 0.98 else yan
+		var b := r.randf_range(0.24, 0.4)
+		var c0 := Color("2f4a24").lerp(Color("6f8e42"), clampf(0.45 + v * 0.35 + r.randf_range(-0.25, 0.25), 0.0, 1.0))
+		c0.a = 0.97
+		var kok := p - uc * b * 0.4 - nn * 0.03
+		var sag := p + yan * b * 0.48
+		var sol := p - yan * b * 0.48
+		var uclu := p + uc * b * 0.75 - nn * 0.05
+		var orta := p + nn * b * 0.14
+		for t: Array in [[kok, sag, orta], [sag, uclu, orta], [uclu, sol, orta], [sol, kok, orta]]:
+			var ny: Vector3 = (nn + ((t[0] as Vector3) + (t[1] as Vector3) - 2.0 * p) * 0.4 + Vector3.UP * 0.25).normalized()
+			for w: Vector3 in t:
+				st.set_color(c0.lightened(0.06) if w == orta else c0)
+				st.set_normal(ny)
+				st.add_vertex(w)
+	_sarmasik_m = st.commit()
+	_sarmasik_m.set_meta("bitki_kit", "sarmasik")
+	return _sarmasik_m
 
 
 ## Moloz yığını (yürünür, katı): yarıçap r, tepe yüksekliği h. Basamak basamak yükselen kutu kümesi (alt kütle kapalı).
@@ -523,7 +579,7 @@ func rubble_heap(c: Vector3, r: float, h: float, color: Color) -> void:
 	# yüzeyde düşmüş duvar taşları (surun döküntüsüyle aynı kaya)
 	var r2 := RandomNumberGenerator.new()
 	r2.seed = int(absf(c.x * 73.0 + c.z * 31.0 + r * 17.0 + h * 11.0)) + 5
-	for i in int(14.0 + r * 9.0):
+	for i in int(20.0 + r * 16.0):
 		var a := r2.randf() * TAU
 		var ro := sqrt(r2.randf()) * 1.08
 		var s := r2.randf_range(0.22, 0.52)
@@ -660,7 +716,7 @@ func flush() -> void:
 	_mm(host, unit_cyl, Props.mat(DARK, 0.0, false, "", false), _dd, false)
 	_mm(host, unit_box, Props.mat(BRICK, 0.0, false, "brick", false), _band)
 	# BİTKİ: sarmaşık ortak kitten (yaprak kümesi; eski: yassı yeşil top)
-	_mm(host, BitkiKit.sarmasik(), BitkiKit.mat(), _ivy)
+	_mm(host, _sarmasik_ag(), BitkiKit.mat(), _ivy)
 	_mm(host, unit_cyl, Props.mat(GRASS, 0.0, false, "", false), _moss, false)
 	_mm(host, unit_box, Props.mat(Color("9b8c70"), 0.0, false, "rubble", false), _stone_bits)
 	_mm(host, unit_box, Props.mat(TILE_D, 0.0, false, "", false), _tile_rows)

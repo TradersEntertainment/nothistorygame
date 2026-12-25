@@ -324,6 +324,36 @@ static func oturt(p: Node3D, x: float, z: float) -> Node3D:
 	return n
 
 
+## Parçanın yerelinde arazi yüksekliği (teraslanmamış parçalar için): şehir kurucusunun koyduğu yerden okunur; şehir dışında
+## geçersiz döner
+static func arazi(h: Node) -> Callable:
+	var q := h
+	while q != null and not (q is Node3D and q.has_meta("ist_id")):
+		q = q.get_parent()
+	if q == null:
+		return Callable()
+	var x := (q as Node3D).transform
+	return func(a: float, b: float) -> float:
+		var w := x * Vector3(a, 0, b)
+		return IstGeo.h(w.x, w.z) - x.origin.y
+
+
+## Yarım küre kubbe: yalnız üst yarı (sütunlu, altı açık örtüde bütün kürenin alt yarısı tas gibi sarkıyordu)
+static func kubbe(p: Node3D, c: Vector3, r: float, h: float, col: Color, seg := 12) -> MeshInstance3D:
+	var sm := SphereMesh.new()
+	sm.radius = r
+	sm.height = h
+	sm.is_hemisphere = true
+	sm.radial_segments = seg
+	sm.rings = maxi(4, seg / 2)
+	var mi := MeshInstance3D.new()
+	mi.mesh = sm
+	mi.position = c
+	mi.material_override = Props.mat(col)
+	p.add_child(mi)
+	return mi
+
+
 ## Uzak katman: listedeki her yapıya bir gövde ve bir beşik çatı. yapilar: [x, z, en (x), boy (z), saçak, mahya payı, renk, mahya z boyunca]
 static func uzak(p: Node3D, yapilar: Array) -> void:
 	for y: Array in yapilar:
@@ -415,6 +445,7 @@ static func jetty(p: Node3D, z0: float, z1: float, x: float, y: float, w: float,
 	var b := blk(p, Vector3(w, 0.18, absf(z1 - z0)), Vector3(x, y - 0.09, (z0 + z1) * 0.5), col, "wood")
 	b.name = "Jetty"
 	(b.get_child(0) as Node3D).visible = false
+	b.set_meta("ground", true)      # duran kişi tahtaya basar (görünmez katı sayılmıyor, altındaki kıyıya iniyordu)
 	var n := int(absf(z1 - z0) / 2.4) + 1
 	var kz: Array = []
 	for i in n:

@@ -192,7 +192,7 @@ func _wave() -> void:
 ## Şahi dalgası: her 9-13 sn'de uyarı, ağır çekim, gülle oyuncunun 3 m yakınına iner; dibindeysen can gider.
 func _shahi_loop(w: int) -> void:
 	while is_inside_tree() and duel.active and wave == w:
-		await get_tree().create_timer(randf_range(9.0, 13.0)).timeout
+		await get_tree().create_timer(randf_range(9.0, 13.0), false).timeout      # menüde sayılmaz (uyarı ve gülle menü açıkken geliyordu)
 		if not duel.active or wave != w:
 			return
 		hud.bark("SPK_LOOKOUT", "D20_L_WARN_1", 2.0)

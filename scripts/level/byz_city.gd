@@ -803,6 +803,12 @@ func _build_ground() -> void:
 	gmi.material_override = gm
 	if bolunmus and _k == self:
 		_build_kenar()
+	if bolunmus:      # toprakta biten kenarlar: cetvelle kesilmiş gibi durmasın
+		KENAR.kur(_k, Vector3(gx0, 0.0, gz1), Vector3(gx1, 0.0, gz1), Vector3.BACK, 2201)
+		KENAR.kur(_k, Vector3(gx0, 0.0, gz0), Vector3(gx1, 0.0, gz0), Vector3.FORWARD, 2202)
+		if _k == saray_kok:
+			KENAR.kur(_k, Vector3(gx0, 0.0, gz0), Vector3(gx0, 0.0, gz1), Vector3.LEFT, 2203)
+			KENAR.kur(_k, Vector3(gx1, 0.0, gz0), Vector3(gx1, 0.0, gz1), Vector3.RIGHT, 2204)
 	if _ground_mat != null:
 		_ground_ek.append(gm)
 		return
@@ -1126,12 +1132,19 @@ func _build_street() -> void:
 		for sx in [-7.0, 7.0]:
 			_ara_kemer(Vector3(sx, 0, z))
 	# Caddenin üstünde çamaşır ipleri
-	var cloth := [Color("e8e0cc"), Color("b3262d"), Color("3a6a9a"), Color("d8b040"), Color("f4f1ea")]
+	# (her ipte aynı dört parça aynı sırayla, aynı aralıkla asılıydı; kök boyasının solgun tonları, çoğu boyasız keten)
+	var cloth := [Color("e6dcc6"), Color("a8483c"), Color("efe8da"), Color("5c7a94"), Color("cfc2a4"), Color("c9a858"), Color("e6dcc6"), Color("8f7a5c")]
+	var ci := RandomNumberGenerator.new()
+	ci.seed = 2453
 	for k in 3:
-		var z := 8.0 - k * 7.0
+		var z: float = [8.3, 1.7, -5.2][k]
 		Props.cyl(_k, 0.01, 8.2, Vector3(0, 5.2, z), Color("3a3a3a"), Vector3(0, 0, 90), 3)
-		for c in 4:
-			Dressing.CAMASIR.asili(_k, Vector3(-2.5 + c * 1.6, 5.19, z), 0.74, 0.84, cloth[(k + c) % cloth.size()], [0, 1, 2, 3][(k + c) % 4])
+		var cx := ci.randf_range(-3.3, -2.5)
+		var c := k * 3
+		while cx < 3.2:
+			Dressing.CAMASIR.asili(_k, Vector3(cx, 5.19, z), ci.randf_range(0.58, 0.82), ci.randf_range(0.66, 0.96), cloth[c % cloth.size()], [0, 3, 1, 0, 2, 1, 3][(c * 3 + k) % 7])
+			cx += ci.randf_range(0.92, 1.25) if ci.randf() < 0.7 else ci.randf_range(1.7, 2.4)
+			c += 1
 	# Meydan: sekizgen havuzlu çeşme, sütun başlığı
 	var fc := Vector3(0, 0, -16.0)
 	_cesme(fc)
@@ -1543,6 +1556,7 @@ static func _dome_shell(mi: MeshInstance3D, col: Color, kes: Array = [], ay := V
 const KUBBE := preload("res://scripts/level/kursun_kubbe.gd")
 const Cephe := preload("res://scripts/level/cephe.gd")
 const Kaldirim := preload("res://scripts/level/kaldirim.gd")
+const KENAR := preload("res://scripts/level/kaldirim_kenar.gd")
 
 
 ## Aralıklı barikat: size/pos boyunca ~9 m'lik kalas perdeler, aralarında 3,5 m geçit. Perdeler katı (2,6 m),

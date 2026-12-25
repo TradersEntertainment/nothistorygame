@@ -8,6 +8,7 @@ extends RefCounted
 
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 const K := preload("res://scripts/world/ist/guneybati_kit.gd")
+const SIPER := preload("res://scripts/level/siper.gd")
 
 const IDS := ["studios", "peribleptos", "andreas", "mokios", "psamathia", "altinkapi", "diomedes", "degirmen", "kopru", "bag"]
 
@@ -717,14 +718,17 @@ static func _b_psamathia(h: Node3D, k: float, lod: int, out: Dictionary) -> void
 		for sx in [-1.0, 1.0]:
 			K.sb(h, Vector3(0.14, 2.0, 0.14), well_p + Vector3(sx * 0.9, 1.0, 0), K.C_WOOD_D, "wood")
 		K.sb(h, Vector3(2.0, 0.14, 0.14), well_p + Vector3(0, 2.0, 0), K.C_WOOD_D, "wood")
-	# ağ direkleri (güney)
+	# ağ direkleri (güney). Köyün kenarı yamaca iner: direk, çit, amfora ve ağaç kendi yerinin zeminine oturur (havadaydı)
 	var nz := (hd + gap) * 1.5 + hd * 0.5 + 3.0
+	var yer := IstHalicKit.arazi(h)
+	var y := func(x: float, z: float) -> float: return float(yer.call(x, z)) if yer.is_valid() else 0.0
 	if h != null:
+		var ust := maxf(float(y.call(-3.0, nz)), float(y.call(3.0, nz))) + 2.55
 		for sx in [-1.0, 1.0]:
-			K.sb(h, Vector3(0.16, 2.6, 0.16), Vector3(sx * 3.0, 1.3, nz), K.C_WOOD_D, "wood")
-		var net := Props.box(h, Vector3(6.0, 1.7, 0.03), Vector3(0, 1.6, nz), Color(0.35, 0.3, 0.22, 0.75))
-		K.sb(h, Vector3(6.2, 0.14, 0.14), Vector3(0, 2.55, nz), K.C_WOOD_D, "wood")
-		net = net
+			var ay := float(y.call(sx * 3.0, nz)) - 0.5
+			K.sb(h, Vector3(0.16, ust + 0.1 - ay, 0.16), Vector3(sx * 3.0, (ust + 0.1 + ay) * 0.5, nz), K.C_WOOD_D, "wood")
+		Props.box(h, Vector3(6.0, 1.7, 0.03), Vector3(0, ust - 0.95, nz), Color(0.35, 0.3, 0.22, 0.75))
+		K.sb(h, Vector3(6.2, 0.14, 0.14), Vector3(0, ust, nz), K.C_WOOD_D, "wood")
 		# kayık (kızakta): yalnız kıyıda. Mahalle surun ardındaki 18 m'lik düzlükte: oraya kayık çekilmez
 		if IstHalicKit.kot(h) < 5.0:
 			var bz := nz + 3.4
@@ -734,13 +738,26 @@ static func _b_psamathia(h: Node3D, k: float, lod: int, out: Dictionary) -> void
 			K.sb(h, Vector3(5.0, 0.3, 0.9), Vector3(0, 0.15, bz), K.C_WOOD_D, "wood")
 		# amfora
 		for q in 3:
-			K.cy(h, 0.28, 0.9, Vector3(-4.2 + q * 0.7, 0.45, nz + 0.2), Color("b0733f"), 8, 0.18)
-		_tree_round(h, Vector3(-hw - gap - 1.0, 0, nz - 2.0), 3.8, Color("7a8f4a"))
+			K.cy(h, 0.28, 0.9, Vector3(-4.2 + q * 0.7, float(y.call(-4.2 + q * 0.7, nz + 0.2)) + 0.43, nz + 0.2), Color("b0733f"), 8, 0.18)
+		_tree_round(h, Vector3(-hw - gap - 1.0, float(y.call(-hw - gap - 1.0, nz - 2.0)) - 0.05, nz - 2.0), 3.8, Color("7a8f4a"))
 	var rx := (hw + gap) * 1.5 + hw * 0.5 + 2.0
 	# çit (örgü, 1,0 m) kuzey ve doğu kenar
 	if h != null:
-		K.sb(h, Vector3(0.12, 1.0, hd * 1.0), Vector3(rx, 0.5, -((hd + gap) * 0.5) - 0.0), K.C_WOOD, "wood")
-		K.sb(h, Vector3(0.12, 1.0, hd), Vector3(rx, 0.5, (hd + gap) * 0.5), K.C_WOOD, "wood")
+		var pn := maxi(2, int(round(hd / 1.4)))
+		for sz: float in [-1.0, 1.0]:
+			for q in pn:
+				var cz := sz * (hd + gap) * 0.5 + ((q + 0.5) / pn - 0.5) * hd
+				var cy := float(y.call(rx, cz))
+				var pano := SIPER.cit(h, Vector3(rx, cy, cz), hd / pn, 1.0, q % 3 + 1, false)
+				pano.rotation.y = PI * 0.5
+				var gv := StaticBody3D.new()
+				gv.position = Vector3(rx, cy + 0.45, cz)
+				var cs := CollisionShape3D.new()
+				var bs := BoxShape3D.new()
+				bs.size = Vector3(0.14, 1.2, hd / pn)
+				cs.shape = bs
+				gv.add_child(cs)
+				h.add_child(gv)
 	K.out_add(out, "perch", Vector3(0, 2.2, nz))
 
 
@@ -910,45 +927,41 @@ static func _b_bag(h: Node3D, k: float, lod: int, out: Dictionary) -> void:
 	var PL := maxf(36.0 * k, 18.0)
 	var hx := PW * 0.5
 	var hz := PL * 0.5
+	# asmalar, toprak ve otlar araziye oturan ortak bağ yamasından (yeşil parke levhanın üstünde, gövdesiz yaprak topları ve
+	# kazıklar vardı); bekçi kulübesinin çevresi boş
+	var yer := IstHalicKit.arazi(h)
+	var kul := hx - 8.9 - 0.7 * maxi(1, ceili(2.6 / K.CRATE_H))      # kulübenin sandık basamaklarının başladığı x
+	var yama: Array = [[Vector2((kul - hx + 0.6) * 0.5, 0.0), Vector2(kul + hx - 0.6, PL - 1.6)],
+		[Vector2((kul + hx - 0.6) * 0.5, -3.7), Vector2(hx - 0.6 - kul, PL - 9.0)]]
+	if h != null:
+		for p: Array in yama:
+			var nd := Node3D.new()
+			nd.name = "Asmalar"
+			var o2: Vector2 = p[0]
+			nd.position = Vector3(o2.x, 0, o2.y)
+			h.add_child(nd)
+			IstBitkiYama.patch(nd, "bag", p[1], 1.0, lod, 37 + int(o2.x), func(x: float, z: float) -> float:
+				return float(yer.call(x + o2.x, z + o2.y)) if yer.is_valid() else 0.0)
 	if lod == 2:
-		_paving(h, Vector3.ZERO, PW, PL, Color("7e9a4a"), "")
 		K.out_add(out, "perch", Vector3(0, 2.6, 0))
 		return
-	_paving(h, Vector3.ZERO, PW, PL, Color("8f9c58"), "")
-	# kuru taş duvar (1 m), güney kapı 2,4 m
-	K.wall(h, Vector2(-hx, -hz), Vector2(hx, -hz), 1.0, 0.5, Color("a39578"), "rubble")
-	K.wall(h, Vector2(-hx, hz), Vector2(hx, hz), 1.0, 0.5, Color("a39578"), "rubble", [[hx, 2.4]])
-	K.wall(h, Vector2(-hx, -hz), Vector2(-hx, hz), 1.0, 0.5, Color("a39578"), "rubble")
-	K.wall(h, Vector2(hx, -hz), Vector2(hx, hz), 1.0, 0.5, Color("a39578"), "rubble")
-	# omcalar: sıralar x yönünde, aralık 1,7 m; kütük + kazık MultiMesh, her sıra tek katı çubuk (0,5 × 1,1)
-	var pitch := 2.3
-	var nrows := int((PL - 8.0) / pitch)
-	var stems: Array = []
-	var posts: Array = []
-	var leaves: Array = []
-	for j in nrows:
-		var z := -hz + 4.0 + j * pitch
-		var np := int((PW - 8.0) / 3.0)
-		for i in np + 1:
-			var x := -(PW - 8.0) * 0.5 + i * (PW - 8.0) / np
-			# bekçi kulübesi, kapısı ve önündeki sandıklar boş (koşul hiç tutmuyordu: asma kulübenin içinden geçiyordu)
-			if x > hx - 5.0 - 7.0 and z > hz - 5.0 - 2.6:
-				continue
-			# sıra boyunca 22 m'lik dolu yeşil kutu kaldırıldı: omcanın kendisi katı (kütük kadar)
-			if h != null:
-				BitkiKit.govde(h, Vector3(x + 1.5, 0, z), 0.16, 1.1)
-			posts.append(Transform3D(Basis(), Vector3(x, 0.75, z)))
-			stems.append(Transform3D(Basis(), Vector3(x + 1.5, 0.35, z)))
-			leaves.append(Transform3D(Basis().scaled(Vector3(1.6, 0.7, 0.9)), Vector3(x + 0.7, 1.0, z)))
-	if h != null:
-		K.mm(h, K.box_mesh(Vector3(0.1, 1.5, 0.1)), K.C_WOOD_D, posts)
-		var sp := SphereMesh.new()
-		sp.radius = 0.45
-		sp.height = 0.7
-		sp.radial_segments = 6
-		sp.rings = 3
-		K.mm(h, sp, Color("4f7a2a"), leaves)
-		K.mm(h, K.box_mesh(Vector3(0.18, 0.7, 0.18)), Color("5a4630"), stems)
+	# kuru taş duvar (1 m; dibi toprağın içinde), güney kapı 2,4 m
+	K.wall(h, Vector2(-hx, -hz), Vector2(hx, -hz), 2.2, 0.5, Color("a39578"), "rubble", [], 0, -1.2)
+	K.wall(h, Vector2(-hx, hz), Vector2(hx, hz), 2.2, 0.5, Color("a39578"), "rubble", [[hx, 2.4]], 0, -1.2)
+	K.wall(h, Vector2(-hx, -hz), Vector2(-hx, hz), 2.2, 0.5, Color("a39578"), "rubble", [], 0, -1.2)
+	K.wall(h, Vector2(hx, -hz), Vector2(hx, hz), 2.2, 0.5, Color("a39578"), "rubble", [], 0, -1.2)
+	# omcaların kendisi katı (kütük kadar): yamanın asma dizisiyle aynı yerler (IstBitkiYama "bag")
+	if h != null and lod == 0:
+		for p: Array in yama:
+			var o3: Vector2 = p[0]
+			var a3: Vector2 = p[1]
+			for r in int(a3.y / 2.0):
+				var x := -a3.x * 0.5 + 0.8
+				while x < a3.x * 0.5 - 0.5:
+					var q := Vector3(o3.x + x, 0, o3.y - a3.y * 0.5 + 1.0 + 2.0 * r)
+					q.y = float(yer.call(q.x, q.z)) if yer.is_valid() else 0.0
+					BitkiKit.govde(h, q, 0.14, 1.1)
+					x += 1.3
 	# bekçi kulübesi (güney doğu): taş, düz katı çatı 2,6 m
 	var hc := Vector2(hx - 5.0, hz - 5.0)
 	K.wall(h, hc + Vector2(-1.6, -1.6), hc + Vector2(1.6, -1.6), 2.6, 0.45, Color("c9b690"), "rubble")

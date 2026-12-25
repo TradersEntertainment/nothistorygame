@@ -280,7 +280,7 @@ func _env() -> void:
 	for c in get_children():
 		if c is WorldEnvironment:
 			env = c
-		elif c is SkyBody or (c is MultiMeshInstance3D and c.get_script() != null):
+		elif c is MultiMeshInstance3D and c.get_script() != null:      # SkyBody kendisi güneşe döner
 			_night_nodes.append(c)
 	make_day()
 

@@ -1,6 +1,6 @@
 extends Node3D
 ## Yer kuralı (scripts/acikdunya/yer_kurali.gd) mantık denemesi, görüntüsüz: izin tablosu, iki dünyanın bölgeleri, şüphe basamakları
-## (dur → kâğıt, dur → eşlik, kovalama → yakalanma, samanla kurtulma), kare bütçesi.
+## (dur → kâğıt, dur → eşlik, kovalama → yakalanma, samanla kurtulma), dışarısı uzakken salma, kapatınca toplama, kare bütçesi.
 ##   N=80 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/acik_kural.tscn --autotest
 
 const YK := preload("res://scripts/acikdunya/yer_kurali.gd")
@@ -42,6 +42,8 @@ func _ready() -> void:
 	GameState.flags["fez"] = false
 	await _izinli_yer()
 	await _yasak_yer()
+	await _uzak_yer()
+	await _toplama()
 	await _butce()
 	printerr("SONUC gecti=%d kaldi=%d" % [iyi, kotu])
 	get_tree().quit()
@@ -257,10 +259,10 @@ func _yasak_yer() -> void:
 	asker.global_position = Vector3(0, 0, 15)
 	asker.rotation.y = PI
 	await _bekle(0.5, func() -> bool: return false)
-	yk._gozcu = [asker]
+	var bos: bool = yk._gozcu.is_empty()      # serbest yerde tarama yok: olay() kendisi bakmalı
 	var var_: bool = yk.olay("calma")
 	ok = await _bekle(20.0, func() -> bool: return "1>2" in iz or "0>2" in iz)
-	_say("çalma: yalnız gören varsa", not yok and var_ and ok, " ".join(iz))
+	_say("çalma: yalnız gören varsa", not yok and bos and var_ and ok, "liste boştu %s · %s" % [bos, " ".join(iz)])
 	asker.queue_free()
 	# 7) sırada oturma: yanına gelince istem, oturunca göz iner, zıplama tuşu kaldırır
 	await _yeni({"sahip": "O", "O": [Yer.GOZ, Yer.GOZ], "kagit": [], "kilik": true})
@@ -301,6 +303,204 @@ func _yasak_yer() -> void:
 	await _git(Vector3(0, 0, 8), 3.0, 5.0)
 	await _bekle(0.5, func() -> bool: return false)
 	_say("kalabalığa karıştı", yk.karisti)
+
+
+## z > 0 baştan sona kurallı; asıl çevre 1400 m
+func _genis(kural: Dictionary, ops := {}, tur := "ordugah") -> void:
+	await _yeni(kural, ops)
+	yk.bolgeler = [Yer.yap("deneme", tur, func(p: Vector3) -> bool: return absf(p.x) < 1400.0 and absf(p.z) < 1400.0, 10, {"kural": kural})]
+	yk._bolge_p = Vector3.INF
+
+
+func _uzak_yer() -> void:
+	var izinli := {"sahip": "O", "O": [Yer.IZIN, Yer.IZIN], "kagit": ["tezkire"], "kilik": false}
+	# 11) dışarısı çok uzak (ordugâhın ortası): uyarıp salar; ne eşlik ne kovalama yinelenir
+	await _genis(izinli)
+	pl.global_position = Vector3(0, 0.05, 5)
+	await _git(Vector3(0, 0, 14), 3.0, 8.0)
+	var ok := await _bekle(40.0, func() -> bool: return "serbest" in " ".join(iz))
+	await _git(Vector3(12, 0, 14), 3.0, 8.0)
+	await _git(Vector3(-6, 0, 10), 3.0, 8.0)
+	await _bekle(30.0, func() -> bool: return false)
+	var yazi := " ".join(iz)
+	_say("yerin ortasında uyarıp salar, yinelemez", ok and yazi.count("serbest") == 1 and yk.caught == 0 and yk.kademe <= 1 and int(yk.izin["kademe"]) == Yer.GOZ, yazi)
+	# 12) düşman yerinin ortası: yakalanınca çadırdan salınır, çıkacak kadar süre tanınır, sonra yeniden yasak
+	var yasak := {"sahip": "B", "O": [Yer.YASAK, Yer.YASAK], "kagit": [], "kilik": false}
+	await _genis(yasak, {"cadir": {"B": Vector3(30, 0, -12)}})
+	ok = await _bekle(60.0, func() -> bool: return "serbest(cadir)" in " ".join(iz))
+	await _bekle(20.0, func() -> bool: return false)
+	var bir: bool = yk.caught == 1 and int(yk.izin["kademe"]) == Yer.GOZ
+	var bitti := await _bekle(90.0, func() -> bool: return int(yk.izin["kademe"]) == Yer.YASAK)
+	_say("düşman yerinin ortasında süre tanır", ok and bir and bitti, " ".join(iz))
+	# 13) çadır yerin içinde, Tolga kıpırdamıyor: bir kez kolundan tutulup dışarı bırakılır, çadıra dönülmez
+	await _yeni(yasak, {"cadir": {"B": Vector3(0, 0, 25)}})
+	await _git(Vector3(0, 0, 14), 3.0, 8.0)
+	ok = await _bekle(60.0, func() -> bool: return "serbest(cadir)" in " ".join(iz))
+	await _bekle(80.0, func() -> bool: return pl.global_position.z < 0.5 and not yk._busy)
+	await _bekle(15.0, func() -> bool: return false)
+	_say("çadırdan sonra yürümeyeni dışarı çıkarır, döngü yok", ok and pl.global_position.z < 0.5 and yk.caught == 2, "z=%.1f · %s" % [pl.global_position.z, " ".join(iz)])
+	# 14) gerçek ordugâhın ortası (eski dünya): çıkış bulunur, izinli ve karada
+	await _yeni(yasak)
+	yk.bolgeler = Yer.v1()
+	yk._cerceve_oto = true
+	yk._ops["taraf"] = ""
+	yk._ops["saat"] = func() -> float: return 23.0
+	yk._son_sahip = "O"
+	yk._kisi_yenile()
+	yk._last_safe = Vector3.INF
+	Props.solid(self, Vector3(3000, 0.4, 3000), Vector3(0, -0.7, 0), Color("6a6a60"))
+	pl.global_position = Vector3(0, 0.05, 450)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	yk._bolge_bak(pl.global_position)
+	var t0 := Time.get_ticks_usec()
+	var c: Vector3 = yk._cikis_bul()
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	var onc := int(yk.izin["kademe"])
+	var id := String(yk.bolge.get("id", ""))
+	yk._eslik_et(null)
+	_say("ordugâhın ortasından çıkış", onc == Yer.IZIN and c != Vector3.INF and yk.nokta_izni(c) <= Yer.GOZ and not World1453.is_water(c.x, c.z) and yk.kademe == YK.SAKIN and int(yk.izin["kademe"]) == Yer.GOZ,
+		"%s kademe %d → çıkış %s, %.0f m, %.1f ms · %s" % [id, onc, c.snappedf(1.0), c.distance_to(pl.global_position), ms, " ".join(iz)])
+	# 15) otağın önü: gece ordugâhı da kâğıt soruyor, oraya kadar götürür
+	var ot := World1453.to_world("camp", CampDay.OTAG_POS)
+	pl.global_position = Vector3(ot.x, 0.05, ot.z)
+	yk._temiz.clear()
+	yk._bolge_bak(pl.global_position)
+	id = String(yk.bolge.get("id", ""))
+	yk._eslik_et(null)
+	_say("otağdan ordugâha eşlik", id == "otag" and yk.kademe == YK.ESLIK and String(Yer.bul(yk.bolgeler, yk._cikis).get("id", "")) == "ordugah" and int(yk.izin["kademe"]) == Yer.IZIN,
+		"%s → %.0f m ötede %s" % [id, yk._yatay_v(yk._cikis, pl.global_position), Yer.bul(yk.bolgeler, yk._cikis).get("id", "")])
+	pl.global_position = Vector3(0, 0.05, -4)
+
+
+## Ara sahne, kapatma, kaldırma: hiçbir şey asılı kalmaz
+func _toplama() -> void:
+	var goz := {"sahip": "O", "O": [Yer.GOZ, Yer.GOZ], "kagit": [], "kilik": true}
+	var yasak := {"sahip": "B", "O": [Yer.YASAK, Yer.YASAK], "kagit": [], "kilik": false}
+	var otur := func() -> Dictionary:
+		var b: Dictionary = yk.bank(Vector3(3, 0, 8), 0.0)
+		await _git(b["giris"], 3.0, 8.0)
+		await _bekle(1.0, func() -> bool: return pl.zone_focus != "")
+		return b
+	# 16) otururken: ara sahne taşır · sustur · enabled = false
+	var b := ""
+	for nasil: String in ["sahne", "sustur", "kapat"]:
+		await _yeni(goz)
+		var s: Dictionary = await otur.call()
+		pl.interacted.emit(pl.zone_focus)
+		await _bekle(0.8, func() -> bool: return false)
+		if not (pl.pinned and yk.gizli()):
+			b += nasil + ": oturmadı; "
+		var yer := Vector3(-20, 0.05, -20)
+		match nasil:
+			"sahne":
+				hud.cinematic = true
+				pl.frozen = true
+				pl.global_position = yer
+				await _bekle(1.0, func() -> bool: return false)
+				hud.cinematic = false
+				pl.frozen = false
+			"sustur":
+				yk.sustur()
+				if pl.pinned:
+					b += "sustur: hemen bırakmadı; "
+				pl.global_position = yer
+			"kapat":
+				yk.enabled = false
+				await _bekle(0.5, func() -> bool: return false)
+				yer = s["giris"]
+		Input.action_press("move_forward")
+		await _bekle(0.7, func() -> bool: return false)
+		Input.action_release("move_forward")
+		await _bekle(0.5, func() -> bool: return false)
+		if pl.pinned or pl.seated or yk.gizli() or absf(pl.eye_height - pl.eye_rest) > 0.05 or pl.global_position.distance_to(yer) > 9.0 or pl.global_position.distance_to(yer) < 0.3 or hud.prompt_text() != "":
+			b += "%s: sabit %s oturur %s göz %.2f yer %s istem '%s'; " % [nasil, pl.pinned, pl.seated, pl.eye_height, pl.global_position.snappedf(0.1), hud.prompt_text()]
+		(s["dugum"] as Node).queue_free()
+	_say("otururken ara sahne, sustur, kapatma", b == "", b)
+	# 17) bölümün odak işlevi istemi silse de sıranın istemi kalır; kural kaldırılınca gider; atta (pinned) E sıraya gitmez
+	await _yeni(goz)
+	var sil := func(_id: String) -> void: hud.set_prompt("")
+	pl.focus_changed.connect(sil)
+	var s2: Dictionary = await otur.call()
+	await _bekle(0.6, func() -> bool: return false)
+	var kaldi := hud.prompt_text()
+	yk._gizle_bak(Vector3(0, 0, -50))
+	pl.pinned = true
+	yk._gizle_bak(pl.global_position)
+	var bagli: bool = pl.zone_focus == "" and yk._yakin.is_empty()
+	yk._gir(s2)
+	bagli = bagli and not yk.gizli()
+	pl.pinned = false
+	yk._gizle_bak(pl.global_position)
+	await _bekle(0.3, func() -> bool: return false)
+	var once := hud.prompt_text()
+	yk.queue_free()
+	await _bekle(0.3, func() -> bool: return false)
+	_say("istem kalır, kaldırılınca gider, atta sıraya geçmez", kaldi != "" and once != "" and hud.prompt_text() == "" and bagli and pl.zone_focus == "", "'%s' → '%s', atta %s" % [kaldi, hud.prompt_text(), bagli])
+	pl.focus_changed.disconnect(sil)
+	(s2["dugum"] as Node).queue_free()
+	# 18) kovalanırken kaldırılır ve kapatılır: çubuk, uyarı, müzik gider; kapatınca nöbetçi donmaz
+	b = ""
+	for nasil: String in ["kaldir", "kapat"]:
+		Audio.music("camp")
+		var m0 := Audio.current_music()
+		await _yeni(yasak)
+		await _git(Vector3(0, 0, 14), 3.0, 8.0)
+		await _bekle(40.0, func() -> bool: return yk.kademe == YK.KOVALAMA and hud._chase_box.visible)
+		if not hud._chase_box.visible:
+			b += nasil + ": çubuk hiç açılmadı; "
+		if nasil == "kaldir":
+			yk.queue_free()
+		else:
+			yk.enabled = false
+		await _bekle(0.3, func() -> bool: return false)
+		if hud._chase_box.visible or hud._qte.visible or Audio.current_music() != m0:
+			b += "%s: çubuk %s uyarı %s müzik %s; " % [nasil, hud._chase_box.visible, hud._qte.visible, Audio.current_music()]
+		if nasil == "kapat":
+			pl.rotation.y = 0.0
+			var gitti := await _bekle(40.0, func() -> bool: return not yk._acik_kadro)
+			if not gitti or yk._goz.visible:
+				b += "kapat: nöbetçi kaldı; "
+	_say("kovalanırken kaldırma, kapatma", b == "", b)
+	pl.rotation.y = PI
+	# 19) göz karartmanın altında ve karanlıkta kapalı
+	await _yeni(goz)
+	await _git(Vector3(0, 0, 8), 3.0, 5.0)
+	yk.kusku = 15.0
+	yk._goz.goster(0.15, 0)
+	var acik: bool = yk._goz.visible and yk._goz.get_index() < hud._fade.get_index()
+	pl.frozen = true
+	await _bekle(0.2, func() -> bool: return false)
+	_say("göz karartmanın altında, ara sahnede kapalı", acik and not yk._goz.visible)
+	pl.frozen = false
+	# 20) kalabalık: yerin kendi askeri sayılmaz, halk sayılır
+	await _yeni(goz)
+	await _git(Vector3(0, 0, 10), 3.0, 6.0)
+	var sonuc: Array = []
+	for hat: String in ["bork", "scarf"]:
+		var l: Array = []
+		for i in 3:
+			var p := Person.new({"coat": Color("8a5a3a"), "hat": hat})
+			p.set_meta("no_talk", true)
+			if hat == "scarf":
+				p.set_meta("street_role", "WOMB")
+			add_child(p)
+			p.global_position = pl.global_position + Vector3(-1.5 + i * 1.5, 0, 1.6)
+			l.append(p)
+		yk._tara_basla()
+		while yk._li < yk._liste.size():
+			yk._tara_adim()
+		sonuc.append([yk._kalabalik, yk._gozcu.size()])
+		for p: Node in l:
+			p.free()
+	_say("nöbetçiler kalabalık sayılmaz", sonuc == [[0, 3], [3, 0]], str(sonuc))
+	# 21) yazılar: Bizans yanlısına, yan tutmayana 'düşman tarafı', 'kendi tarafına attı' denmez
+	yk._ops["taraf"] = "B"
+	yk._kisi_yenile()
+	var kb: String = yk._kart(false, true, "B")
+	yk._ops["taraf"] = "O"
+	yk._kisi_yenile()
+	_say("yakalanma kartı tarafa göre", kb != tr("UI_TRESPASS_CAUGHT") and yk._kart(false, true, "B") == tr("UI_TRESPASS_CAUGHT") and yk._kart(false, false, "B") != tr("UI_TRESPASS_CAUGHT"), "'%s'" % kb)
 
 
 func _butce() -> void:

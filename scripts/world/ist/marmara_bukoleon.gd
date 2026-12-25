@@ -94,7 +94,7 @@ static func _facade(root: Node3D, dm: Dictionary, k: float, gate_x: float, GW: f
 			continue
 		niches.append(x)
 	for x: float in niches:
-		IstMk.V(root, Vector3(2.6, 3.0, 0.07), Vector3(x, 0.8, zf + 0.02), IstMk.DARK)
+		IstMk.V(root, Vector3(2.6, 3.0, 0.07), Vector3(x, 0.8, zf + 0.02), IstMk.BRICK_DK, "brick")      # kör kemer: tuğla örgü (kara levha açık kapı sanılıyordu)
 		IstMk.ARCH(root, Vector3(x, 3.8, zf + 0.04), 1.3, 0.4, 0.14, IstMk.BRICK, "brick", 11)
 		IstMk.V(root, Vector3(2.6, 0.3, 0.12), Vector3(x, 0.5, zf + 0.04), IstMk.STONE_DK, "ashlar")
 	# --- üç büyük pencere + balkon
@@ -163,7 +163,7 @@ static func _facade(root: Node3D, dm: Dictionary, k: float, gate_x: float, GW: f
 	# batı ve doğu yüzler: kör kemerler
 	for sx: float in [-1.0, 1.0]:
 		for z: float in [-D * 0.25, D * 0.25]:
-			IstMk.V(root, Vector3(0.06, 3.0, 2.2), Vector3(sx * (W * 0.5 + 0.02), 0.8, z), IstMk.DARK)
+			IstMk.V(root, Vector3(0.06, 3.0, 2.2), Vector3(sx * (W * 0.5 + 0.02), 0.8, z), IstMk.BRICK_DK, "brick")
 
 
 static func _gate_tunnel(root: Node3D, dm: Dictionary, gx: float, GW: float, GH: float) -> void:

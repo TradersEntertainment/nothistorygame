@@ -165,6 +165,8 @@ func _ready() -> void:
 	walls.field.bombard = true
 	walls.set_repair(LandWalls.STAGES - 2)       # gedikte gece örülmüş barikat
 	gun = walls.build_great_gun()
+	if not sur.eski_mi:      # hendeğin dolgusu ve kıyısı ova toprağıyla (düz gri plaka gibi duruyordu; 22 ve 26 ile aynı)
+		load("res://scripts/level/savas_alani.gd").hendek.call_deferred(walls)
 	drill = GunDrill.new()
 	hud.add_child(drill)
 	drill.fired.connect(func(a: float): _acc = a)
@@ -259,7 +261,8 @@ func _build_field() -> void:
 	var pad := Props.solid(self, Vector3(84, 1.2, 76), Vector3(0, -0.6, 74.0) + O, Color("3a3e2a"))
 	pad.get_child(0).visible = false
 	# Yalnız hendeğin kenarı; yanlar ve arka açık: ötesi dünyanın ovası (WorldWalk)
-	for spec in [[Vector3(84, 6, 0.4), Vector3(0, 3, 36.4) + O]]:
+	var kiyi := Vector2(-42.0, 42.0) if sur.eski_mi else sur.kiyi_x()      # kesimin iki ucuna dek: yanından dolaşan hendeğe düşüyordu (22o)
+	for spec in [[Vector3(kiyi.y - kiyi.x, 6, 0.4), Vector3((kiyi.x + kiyi.y) * 0.5, 3, 36.4) + O]]:
 		var b := Props.solid(self, spec[0], spec[1], Color.WHITE)
 		b.get_child(0).visible = false
 		b.set_meta("no_climb", true)

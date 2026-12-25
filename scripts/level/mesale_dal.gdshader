@@ -15,16 +15,16 @@ void vertex() {
 }
 void fragment() {
 	vec2 u = vec2(UV.x, md_v);
-	float dal = (texture(doku, vec2(u.x * 0.7 + md_t, u.y * 0.35)).g - 0.816) * 0.20;
+	float dal = (texture(doku, vec2(u.x * 0.7 + md_t, u.y * 0.35)).g - 0.816) * 0.09;
 	float n1 = texture(doku, vec2((u.x + dal) * 5.0 + md_t * 7.0, u.y * 0.35 + md_t)).g - 0.816;
 	float n2 = texture(doku, vec2((u.x + dal) * 21.0, u.y * 1.1 + md_t * 3.0)).g - 0.816;
-	vec3 r = mix(vec3(0.085, 0.052, 0.030), vec3(0.300, 0.200, 0.118), clamp(0.45 + n1 * 2.6 + n2 * 2.2, 0.0, 1.0));
-	float cat = 1.0 - smoothstep(0.0, 0.030, abs(n1 - 0.02));
-	r *= 1.0 - 0.55 * cat;
+	vec3 r = mix(vec3(0.120, 0.082, 0.052), vec3(0.290, 0.212, 0.140), clamp(0.48 + n1 * 2.0 + n2 * 1.7, 0.0, 1.0));
+	float cat = 1.0 - smoothstep(0.0, 0.014, abs(n1 - 0.02));
+	r *= 1.0 - 0.38 * cat;
 	r = mix(r, vec3(0.100, 0.078, 0.055), smoothstep(0.30, 0.0, md_v) * 0.7);      // dipte çamur
 	float sic = 1.9 * exp(-md_alt * 2.3) + 0.55 * exp(-md_alt * 0.55) + 0.10;
 	float pur = 0.85;
-	vec3 e = r * vec3(1.0, 0.56, 0.25) * sic;
+	vec3 e = r * vec3(1.0, 0.66, 0.38) * sic;
 	if (COLOR.r > 0.5) {
 		float bez = 0.5 + 0.5 * sin((UV.y + UV.x * 0.22) * 260.0);
 		r = mix(vec3(0.016, 0.012, 0.010), vec3(0.085, 0.056, 0.036), bez * 0.7 + n2);

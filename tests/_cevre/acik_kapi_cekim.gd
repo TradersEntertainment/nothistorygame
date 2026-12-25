@@ -13,11 +13,18 @@ var yer := Vector3.ZERO          # kapının (ya da kişinin) yeri; y yaklaşık
 var yon := 0.0                   # kapının içeri bakan yönü (derece, 0 = −Z)
 var hedef := "20o"
 var ek := {}
+var serit := false               # kadranın yıl şeridini dosyaya döker (hangi hücre çizilmiş)
+var kareli := true               # false: kare çekilmez, yalnız süre ölçülür (kare çekmek kişi değişimini yavaş gösterir)
 var elbise := ""                 # kişi değişiminde yeni kişinin el kılığı
 var _n := 0
+var _n_c := 0
+var _n_i := 0
 
 
 func kare(k: String) -> void:
+	if not kareli:
+		await get_tree().process_frame
+		return
 	await RenderingServer.frame_post_draw
 	var im := get_viewport().get_texture().get_image()
 	im.resize(1280, 720, Image.INTERPOLATE_LANCZOS)
@@ -55,14 +62,38 @@ func _ready() -> void:
 		await get_tree().process_frame
 	print("KAPICEK basla ad=%s mod=%s" % [ad, mod])
 	yer = zemin(yer)
+	if serit:
+		await serit_dok()
 	for m in mod.split("+"):         # "kisi+yol": ikisi tek açılışta
-		mod = m
+		mod = m.trim_suffix("_olc")
+		kareli = mod == m
 		if mod == "kapi" or mod == "yol":
 			await kapi(hud)
 		else:
 			await kisi(hud)
 	print("KAPICEK bitti kare=%d" % _n)
 	get_tree().quit()
+
+
+func serit_dok() -> void:
+	var kb: Node = load("res://scripts/acikdunya/buro_kabin.gd").new()
+	get_tree().root.add_child(kb)
+	await bekle(0.4)
+	kb.yazilar("9 NİSAN 1453", "7 MAYIS 1453")
+	for t: float in [0.3, 3.0]:
+		await bekle(t)
+		var im: Image = kb._serit.get_texture().get_image()
+		im.save_png(YER + "%s_serit_%d.png" % [ad, int(t)])
+		var dolu := []
+		for i in int(kb._adet):
+			var n := 0
+			for x in range(0, 420, 4):
+				for y in range(8, 64, 6):
+					if im.get_pixel(420 * (i / 6) + x, 72 * (i % 6) + y).r > 0.4:
+						n += 1
+			dolu.append(n)
+		print("KAPICEK serit t=%.1f boy=%s hucre=%s" % [t, im.get_size(), dolu])
+	kb.queue_free()
 
 
 func kapi(hud: Hud) -> void:
@@ -165,16 +196,29 @@ func kisi(hud: Hud) -> void:
 	print("KAPICEK kisi=%s" % g)
 	if g == null:
 		return
+	while is_instance_valid(g) and g._g == null:      # aşağıda kalacak kişi giydirilirken birkaç kare beklenir
+		await get_tree().process_frame
+	print("KAPICEK cikis ms=%d" % (Time.get_ticks_msec() - t0))
+	if ke.has("degistir"):
+		g._g.acildi.connect(func() -> void: print("KAPICEK acildi ms=%d" % (Time.get_ticks_msec() - t0)))
+	else:
+		g._g.acildi.connect(func() -> void: print("KAPICEK acildi ms=%d kapali=%d" % [Time.get_ticks_msec() - t0, g._g.bekledi_ms]))
 	g.ortuldu.connect(func() -> void: print("KAPICEK ortuldu ms=%d" % (Time.get_ticks_msec() - t0)))
 	g.indi.connect(func() -> void: print("KAPICEK indi ms=%d" % (Time.get_ticks_msec() - t0)))
 	g.bitti.connect(func() -> void: print("KAPICEK bitti ms=%d" % (Time.get_ticks_msec() - t0)))
-	for i in 9:
-		await kare("c%d" % i)
-		await bekle(0.26)
+	while kareli and is_instance_valid(g) and g.evre <= g.Evre.CIKAR:      # animasyon anına göre: kare yazmak zamanı kaydırmasın
+		await get_tree().process_frame
+		if is_instance_valid(g) and g._t >= _n_c * 0.27:
+			await kare("c%d" % _n_c)
+			_n_c += 1
 	while is_instance_valid(g) and g.evre < g.Evre.INER and Time.get_ticks_msec() - t0 < 150000:
 		await get_tree().process_frame
-	for i in 11:
-		await kare("i%02d" % i)
-		await bekle(0.24)
+	while kareli and is_instance_valid(g) and g.evre == g.Evre.INER:
+		await get_tree().process_frame
+		if is_instance_valid(g) and g._t >= _n_i * 0.26:
+			await kare("i%02d" % _n_i)
+			_n_i += 1
+	while is_instance_valid(g):
+		await get_tree().process_frame
 	await bekle(1.0)
-	await kare("son")
+	await kare("kson")

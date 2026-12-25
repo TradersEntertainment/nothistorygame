@@ -19,7 +19,7 @@ func sn(s: float) -> void:
 func kaydet(ad: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("C:/oyun/kare/kapak/at_%s.jpg" % ad, 0.92)
-	print("KAPAK at_%s hiz=%.1f %s goz=%.2f fps=%d" % [ad, at.hiz() if at else 0.0, at.yuruyus() if at else "", pl.eye_height, Engine.get_frames_per_second()])
+	print("KAPAK at_%s hiz=%.1f %s goz=%.2f yer=%s fps=%d" % [ad, at.hiz(), at.yuruyus(), pl.eye_height, at.yer(), Engine.get_frames_per_second()])
 
 
 func goz(ad: String, egim := 0.0, yan := 0.0, yazi := false) -> void:
@@ -46,6 +46,22 @@ func dis(ad: String, c: Vector3, b: Vector3, fov := 50.0) -> void:
 	pl.camera.current = true
 
 
+## Gözün ve atın gövdesinin inip kalkması (m): 1,2 sn boyunca en az, en çok
+func salla(ad: String) -> void:
+	var g := Vector2(9, -9)
+	var e := Vector2(9, -9)
+	var b := Time.get_ticks_msec()
+	var n := 0
+	while Time.get_ticks_msec() - b < 1200:
+		await get_tree().process_frame
+		n += 1
+		var y: float = pl.camera.global_position.y - at.at.global_position.y
+		var z: float = (at._gov.transform * at._gov.goz).y
+		g = Vector2(minf(g.x, y), maxf(g.y, y))
+		e = Vector2(minf(e.x, z), maxf(e.y, z))
+	print("KARE sallanti %s: goz %.3f m, eyer %.3f m, %d kare, hiz %.1f, kosu %s" % [ad, g.y - g.x, e.y - e.x, n, at.hiz(), at.at._hm._ks])
+
+
 func tus(e: String, b: bool) -> void:
 	if b:
 		Input.action_press(e)
@@ -58,9 +74,54 @@ func birak() -> void:
 		Input.action_release(a)
 
 
+## Görünen ağlardan doluluk (katısı olmayan levha, direk, davul da sayılır): 0,5 m'lik göz → true; zeminden 0,35–2,8 m arası
+func doluluk(o: Vector3, r: float) -> Dictionary:
+	var D := {}
+	var say := 0
+	for n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		if not (n as Node3D).is_visible_in_tree() or at.at.is_ancestor_of(n) or pl.is_ancestor_of(n):
+			continue
+		var l: Array = []
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+			l = [[(n as MeshInstance3D).mesh, (n as Node3D).global_transform]]
+		elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh and (n as MultiMeshInstance3D).multimesh.mesh:
+			var mm := (n as MultiMeshInstance3D).multimesh
+			for i in mm.instance_count:
+				l.append([mm.mesh, (n as Node3D).global_transform * mm.get_instance_transform(i)])
+		for e: Array in l:
+			var kt: AABB = (e[1] as Transform3D) * (e[0] as Mesh).get_aabb()
+			if kt.end.x < o.x - r or kt.position.x > o.x + r or kt.end.z < o.z - r or kt.position.z > o.z + r or kt.position.y > o.y + 5.0 or kt.end.y < o.y - 3.0:
+				continue
+			if maxf(kt.size.x, kt.size.z) < 3.0 or (n is MultiMeshInstance3D and maxf(kt.size.x, kt.size.z) < 14.0):
+				if kt.end.y - kt.position.y > 0.35 or kt.position.y > o.y + 0.5:
+					for x in range(int(floorf(kt.position.x * 2.0)), int(ceilf(kt.end.x * 2.0)) + 1):
+						for z in range(int(floorf(kt.position.z * 2.0)), int(ceilf(kt.end.z * 2.0)) + 1):
+							D[Vector2i(x, z)] = true
+				continue
+			var f := (e[0] as Mesh).get_faces()
+			say += f.size()
+			for i in range(0, f.size(), 3):
+				var a: Vector3 = e[1] * f[i]
+				var c: Vector3 = e[1] * f[i + 1]
+				var g: Vector3 = e[1] * f[i + 2]
+				var m := (a + c + g) / 3.0
+				if absf(m.x - o.x) > r or absf(m.z - o.z) > r:
+					continue
+				var nr := (c - a).cross(g - a)
+				if absf(nr.y) > nr.length() * 0.9 and maxf(a.distance_to(c), a.distance_to(g)) > 1.2:
+					continue                    # zemin
+				var y := m.y - o.y
+				if y > 0.35 and y < 2.8:
+					for q: Vector3 in [a, c, g, m]:
+						D[Vector2i(roundi(q.x * 2.0), roundi(q.z * 2.0))] = true
+	print("KARE dolu goz %d, kose %d" % [D.size(), say])
+	return D
+
+
 ## Düz, boş bir koşu şeridi: [başlangıç, yön]
 func yer_bul(o: Vector3) -> Array:
-	for r: float in [14.0, 20.0, 28.0, 38.0, 50.0, 65.0, 80.0, 100.0]:
+	var dolu := doluluk(o, 60.0)
+	for r: float in [6.0, 12.0, 18.0, 24.0]:
 		for k in 16:
 			var a := TAU * k / 16.0
 			var p := o + Vector3(sin(a), 0, cos(a)) * r
@@ -69,9 +130,14 @@ func yer_bul(o: Vector3) -> Array:
 				var f := Vector3(sin(y), 0, cos(y))
 				var tamam := true
 				var y0 := NAN
-				for s in 12:
-					for yn: float in [-1.6, 0.0, 1.6]:
-						var q := p + f * (s * 3.0 - 3.0) + Vector3(f.z, 0, -f.x) * yn
+				for s in 72:
+					for yn: float in [-2.0, -1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2.0]:
+						var q := p + f * (s * 0.5 - 3.0) + Vector3(f.z, 0, -f.x) * yn
+						if dolu.has(Vector2i(roundi(q.x * 2.0), roundi(q.z * 2.0))):
+							tamam = false
+							break
+						if s % 6 != 0 or absf(yn) == 0.5 or absf(yn) == 1.5:
+							continue
 						var h := Unclip.floor_hit(ch if ch is Node3D else pl, Vector3(q.x, o.y, q.z), 8.0, 9.0)
 						if h.is_empty() or (h[1] as Vector3).y < 0.94 or (not is_nan(y0) and absf(float(h[0]) - y0) > 1.6) or at_su(Vector3(q.x, h[0], q.z)) \
 								or Unclip.in_solid(pl, Vector3(q.x, h[0], q.z), 0.3):
@@ -140,16 +206,6 @@ func _ready() -> void:
 	await goz("07_asagi", -1.2)
 	await goz("08_yana", -0.6, 1.2)
 	await goz("09_arkaya", -0.5, 2.6)
-	for t: String in ["lighter", "thermos", "remote", "selfie"]:
-		at._gov.tutus = t
-		at._gov._model = ""
-		at._gov.tazele()
-		at._gov.binili(true)
-		await goz("10_tutus_" + t, -0.62)
-	at._gov.tutus = "sap"
-	at._gov._model = ""
-	at._gov.tazele()
-	at._gov.binili(true)
 	var r: float = p.y
 	await dis("11_binili_yandan", p - s * 3.4 + f * 1.8 + Vector3(0, 1.7, 0), p + Vector3(0, 1.35, 0) + f * 0.2, 50.0)
 	await dis("12_binili_onden", p + f * 4.0 - s * 1.2 + Vector3(0, 1.6, 0), p + Vector3(0, 1.4, 0), 45.0)
@@ -159,9 +215,11 @@ func _ready() -> void:
 	await goz("13_adim", -0.12)
 	await sn(1.6)
 	await goz("14_tiris", -0.12)
+	await salla("tiris")
 	tus("sprint", true)
 	await sn(1.4)
 	await goz("15_dortnal", -0.1)
+	await salla("dortnal")
 	birak()
 	tus("move_back", true)
 	await sn(0.35)
@@ -178,7 +236,10 @@ func _ready() -> void:
 	tus("move_forward", true)
 	await sn(2.6)
 	tus("jump", true)
-	await sn(0.42)
+	for i in 60:
+		await get_tree().process_frame
+		if at.yer().y > p.y + 0.55:
+			break
 	tus("jump", false)
 	await kaydet("17_atlama")
 	await sn(0.6)

@@ -117,7 +117,7 @@ func y_al(x: float, z: float) -> float:
 			if h.is_empty():
 				break
 			if h["rid"] in _arazi:
-				return (h["position"] as Vector3).y - global_position.y
+				return maxf((h["position"] as Vector3).y - global_position.y, HornWorld.north_surf(x, z))      # kuşağın dış ucu dünyanın altında biter
 			q.exclude = q.exclude + [h["rid"]]
 	return HornWorld.north_surf(x, z)
 
@@ -173,6 +173,7 @@ func _bir_is() -> void:
 func _bitti() -> void:
 	hazir = true
 	LoadingScreen.is_bitti(self)
+	get_tree().create_timer(1.0).timeout.connect(_dunya_calisi)
 	_uyku()
 	kuruldu.emit()
 
@@ -240,6 +241,7 @@ func _isci(g: Node3D, yl: Callable, tur: String, x: float, z: float, bak: Vector
 	o["ground"] = func(ax: float, az: float) -> float:
 		var p := ters * Vector3(ax, gx.origin.y, az)
 		return (gx * Vector3(p.x, y_al(p.x, p.z), p.z)).y
+	LoadingScreen.nabiz("halic_yolu")      # kişi kişi: yükleme perdesi donmasın
 	return Stage.station(g, tur, g.global_transform * _v(yl, x, z), g.global_transform.basis * bak, o)
 
 
@@ -433,7 +435,7 @@ func _pinar() -> void:
 	Crowd.place(g, [OY._kisi(_v(yl, -5.2, -1.2), 0.9, Scenery._H_AZAP, "sit_ground"), OY._kisi(_v(yl, -5.9, -0.2), 1.3, Scenery._H_KIRMIZI, "sit_ground"),
 		OY._kisi(_v(yl, 6.6, 1.2), -1.4, Scenery._H_ISCI, "goge_siper")], false, true)
 	DON.bitkiler(g, {"cinar": [Transform3D(Basis(Vector3.UP, 0.7).scaled(Vector3.ONE * 9.5), _v(yl, -6.6, -2.6, -0.15))],
-		"cali": [Transform3D(Basis(Vector3.UP, 0.2).scaled(Vector3.ONE * 1.5), _v(yl, 2.2, -2.6)), Transform3D(Basis(Vector3.UP, 1.2).scaled(Vector3.ONE * 1.2), _v(yl, -2.2, -2.2))]}, 260.0, _yaprak())
+		"cali": [Transform3D(Basis(Vector3.UP, 0.2).scaled(Vector3.ONE * 1.5), _v(yl, 2.2, -2.6)), Transform3D(Basis(Vector3.UP, 1.2).scaled(Vector3.ONE * 1.2), _v(yl, -2.2, -2.2))]}, 260.0)
 	Mutfak.kati(g, Vector3(0.9, 3.0, 0.9), _v(yl, -6.6, -2.6, 1.5))
 	Karadan.lekeler(g, [[_v(yl, 0.2, 1.6, 0.04), Vector2(2.6, 3.4), Color(0.2, 0.16, 0.1, 0.6), 0.2], [_v(yl, 3.6, 0.5, 0.045), Vector2(3.6, 2.0), Color(0.22, 0.17, 0.11, 0.55), 0.1]])
 	_bag(_yer(-838.0, -5.0), PI * 0.5, "at_pinar")
@@ -449,7 +451,7 @@ func _otlak() -> void:
 	for h: Array in l:
 		OY._hayvan(g, h[0], h[1], h[2], _v(yl, h[3], h[4]), h[5], Vector3(0.8, 1.4, 2.0) if h[2] != "yat" else Vector3(0.9, 0.9, 2.0))
 	Crowd.place(g, [OY._kisi(_v(yl, 0.2, 5.2), 0.5, Scenery._H_ISCI, "sit_ground"), OY._kisi(_v(yl, 5.0, 4.0), -2.2, Scenery._H_AZAP, "sohbet_el")], false, true)
-	DON.bitkiler(g, {"cinar": [Transform3D(Basis(Vector3.UP, 1.7).scaled(Vector3.ONE * 8.0), _v(yl, 1.4, 3.2, -0.15))]}, 260.0, _yaprak())
+	DON.bitkiler(g, {"cinar": [Transform3D(Basis(Vector3.UP, 1.7).scaled(Vector3.ONE * 8.0), _v(yl, 1.4, 3.2, -0.15))]}, 260.0)
 	Mutfak.kati(g, Vector3(0.8, 3.0, 0.8), _v(yl, 1.4, 3.2, 1.5))
 
 
@@ -522,7 +524,7 @@ func _mezar() -> void:
 	Kir.tumsekler(g, t, 54)
 	Mutfak.direkler(g, tahta, Color("8a7458"), 54)
 	DON.bitkiler(g, {"servi": [Transform3D(Basis(Vector3.UP, 0.4).scaled(Vector3(0.9, 1.0, 0.9) * 8.4), _v(yl, -7.6, -3.4, -0.1)), Transform3D(Basis(Vector3.UP, 2.0).scaled(Vector3(0.85, 1.0, 0.85) * 7.2), _v(yl, 8.2, -2.4, -0.1)),
-		Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3(0.9, 1.0, 0.9) * 9.2), _v(yl, 2.2, -7.4, -0.1))]}, 420.0, _yaprak())
+		Transform3D(Basis(Vector3.UP, 1.0).scaled(Vector3(0.9, 1.0, 0.9) * 9.2), _v(yl, 2.2, -7.4, -0.1))]}, 420.0)
 	Crowd.place(g, [OY._kisi(_v(yl, -1.2, 1.6), PI + 0.1, Scenery._H_KIRMIZI, ""), OY._kisi(_v(yl, 0.1, 1.9), PI - 0.1, Scenery._H_AZAP, ""),
 		OY._kisi(_v(yl, 1.6, 1.5), PI - 0.3, Scenery._H_ISCI, "")], false, true)
 	_isci(g, yl, "dig", 6.4, 0.4, Vector3(-0.5, 0, -1))
@@ -592,7 +594,7 @@ func _kereste() -> void:
 	_isci(g, yl, "chop_log", 5.0, 0.7, Vector3(-0.5, 0, 1), {"live": true})
 	_isci(g, yl, "carry_plank", 0.4, 4.4, Vector3(1, 0, 0.1))
 	Mutfak.odun_istifi(_alt(g, _v(yl, 7.4, -2.4), -0.5), Vector3(2.2, 0.9, 0.8), 318)
-	OY.kume(self, "kagni", Vector2(eksen_x(-300.0) - 8.0, -300.0), PI * 0.5 + 0.35, 58, y_al)
+	OY.kume(self, "kagni", Vector2(eksen_x(-341.0) - 8.0, -341.0), PI * 0.5 + 0.35, 58, y_al)
 	yerler.append({"ad": "kereste_kagni", "dugum": get_child(-1), "r": 5.0})
 
 
@@ -620,7 +622,31 @@ func _bitkiler() -> void:
 			var tur := "cali" if r < 0.7 or yan > -9.0 else ("defne" if r < 0.86 else ("cinar" if r < 0.94 else "servi"))
 			var boy: float = {"cali": rn.randf_range(0.6, 1.7), "defne": rn.randf_range(1.8, 3.4), "cinar": rn.randf_range(6.0, 9.0), "servi": rn.randf_range(6.0, 9.0)}[tur]
 			(yer[tur] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3.ONE * boy), Vector3(x, y - 0.1, z)))
-	DON.bitkiler(self, yer, 320.0, _yaprak())
+	DON.bitkiler(self, {"cinar": yer["cinar"], "servi": yer["servi"]}, 320.0)      # örnek rengi gövdeyi de boyar: ağaçlara verilmez
+	DON.bitkiler(self, {"cali": yer["cali"], "defne": yer["defne"]}, 320.0, _yaprak())
+
+
+## Dünyanın kendi çalıları yolun ve yerlerin önünü kapatmasın; gece kapkara kalan çalılar yolunkilerle aynı aydınlığa gelir.
+## Dünya gece yaprağını açılıştan 0,3 sn sonra boyar (HornWorld._gece_yapragi): ondan sonra çağrılır
+func _dunya_calisi() -> void:
+	var ters := global_transform.affine_inverse()
+	for w: Node in get_parent().find_children("*", "HornWorld", true, false):
+		for c in w.get_children():
+			var mi := c as MultiMeshInstance3D
+			if mi == null or not String(mi.name).begins_with("Kiyi_") or mi.multimesh == null:
+				continue
+			var cali := String(mi.name).begins_with("Kiyi_cali") or String(mi.name).begins_with("Kiyi_defne")
+			var mm := mi.multimesh
+			var xf := ters * mi.global_transform
+			for i in mm.instance_count:
+				var t := mm.get_instance_transform(i)
+				var p := xf * t.origin
+				if p.z < _z0 - 60.0 or p.z > _z1 + 60.0:
+					continue
+				if p.z > _z0 and p.z < _z1 and (absf(p.x - eksen_x(p.z)) < 3.0 or not _bos(p.x, p.z, 2.0)):
+					mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), t.origin - Vector3(0, 4.0, 0)))
+				elif gece and cali and mm.use_colors:
+					mm.set_instance_color(i, mm.get_instance_color(i) * Color(1.75, 1.85, 1.7))
 
 
 func _bos(x: float, z: float, pay: float) -> bool:

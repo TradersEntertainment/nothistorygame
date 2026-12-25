@@ -8,6 +8,7 @@ extends RefCounted
 
 const CADIR := Vector3(-20.043, 0.0, 8.402)
 const CADIR_YON := -2.3772
+## 25 → 32o denendi, konmadı: sur seti örtünün arkasında 33 sn sürüyor (sınır 30), satır P5'in (degisen_imza.md)
 const SATIR := [
 	# 25 Mayıs sabahı (fırtına dindi) → aynı gün öğleden sonra. Ateş başında oturur, telsizle kalkar; bölümün kendi yürüyüşü oynanır
 	{"id": "24o>43o", "m": "chapter24o", "sonuc": [], "n": "chapter43o", "bitis": [25, 5, 7.5],
@@ -24,12 +25,12 @@ const SATIR := [
 		"cikis": {"yer": CADIR, "yon": CADIR_YON},
 		"varis": {"yer": Vector3(-11.0, 0.0, -3.0), "r": 3.0, "kart": "varis"},
 		"kip": "yaya", "icerik": ["yan_is", "karsilasma"], "karsilasma": {"yer": "CAMP", "donem": "siege"},
-		"yazi_m": "UI_YOL_REST", "yazi_n": "UI_YOL_KITCHEN"},
+		"yazi_m": "UI_YOL_REST", "yazi_n": "UI_OBJ6A_GO_A"},
 	# 43O.2: zincirden kaçtı, gece; aranıyor. Çadırına sızar (serbest gezi yok), iki gün saklanır, yamak kılığında mutfağa çıkar
 	{"id": "43o2>25", "m": "chapter43o", "sonuc": ["43O.2"], "n": "chapter25", "bitis": [25, 5, 23.0],
 		"durak": {"tur": "cadir", "yer": CADIR, "yon": CADIR_YON, "r": 2.2, "hazir": true},
 		"emanet": "camp",
 		"cikis": {"yer": CADIR, "yon": CADIR_YON},
 		"varis": {"yer": Vector3(-11.0, 0.0, -3.0), "r": 3.0, "kart": "varis"},
-		"kip": "yaya", "icerik": [], "serbest": false, "yazi_m": "UI_YOL_HIDE", "yazi_n": "UI_YOL_KITCHEN"},
+		"kip": "yaya", "icerik": [], "serbest": false, "yazi_m": "UI_YOL_REST", "yazi_n": "UI_OBJ6A_GO_A"},
 ]

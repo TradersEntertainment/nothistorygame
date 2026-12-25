@@ -494,7 +494,7 @@ static func street_hold(who: Node3D, secs: float) -> void:
 	who.set_meta("street_held", true)
 	who.set_meta("street_turned", turned)
 	var id := who.get_instance_id()
-	who.get_tree().create_timer(secs).timeout.connect(func():
+	who.get_tree().create_timer(secs, false).timeout.connect(func():      # menüde sayılmaz: söz sürerken susup dönüyordu
 		var w := instance_from_id(id) as Node3D          # kişi sahneden kalkmış olabilir: düğümü değil kimliği tut
 		if w != null and int(w.get_meta("street_gen", 0)) == gen:
 			street_release(w))

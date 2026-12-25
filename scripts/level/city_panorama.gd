@@ -383,11 +383,9 @@ static func _parish(root: Node3D, p: Vector3, a: float, rng: RandomNumberGenerat
 	n.position = p
 	n.rotation.y = a
 	root.add_child(n)
-	Props.box(n, Vector3(r * 2.6, r * 1.4 + 2.0, r * 2.2), Vector3(0, r * 0.7 - 1.0, 0), C_BRICK.lightened(0.1))
-	Props.cyl(n, r * 0.62, r * 0.5, Vector3(0, r * 1.65, 0), Color("c8a890"), Vector3.ZERO, 12)
-	Props.ball(n, r * 0.64, Vector3(0, r * 1.9, 0), C_LEAD.lightened(0.2), Vector3(1, 0.7, 1), 12)
-	Props.box(n, Vector3(0.25, 1.6, 0.25), Vector3(0, r * 2.35 + 0.8, 0), Color("d9b24a"))
-	Props.box(n, Vector3(0.9, 0.2, 0.2), Vector3(0, r * 2.35 + 1.1, 0), Color("d9b24a"))
+	var d := Dressing.new(569)
+	Scenery.UZAK.kilise(d, Vector3.ZERO, r * 1.1, 0.0, false)
+	d.build(n)
 	Props.cyl(n, 0.6, 7.5, Vector3(r * 1.7, 3.75, r), Color("2e4a2a"), Vector3.ZERO, 7, 0.05)
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()

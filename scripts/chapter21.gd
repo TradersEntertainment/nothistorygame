@@ -404,7 +404,7 @@ func _place_bowl(at: Vector3) -> void:
 	add_child(b)
 	_canak(b)
 	var water := _canak_su(b)
-	var ripple := Props.ring(b, 0.05, 0.08, Vector3(0, 0.172 if Mutfak.acik() else 0.125, 0), Color("c8e0f8"), Vector3(90, 0, 0))
+	var ripple := Props.ring(b, 0.05, 0.08, Vector3(0, 0.17 if Mutfak.acik() else 0.119, 0), Color("c8e0f8"))      # halka suyun yüzünde yayılır (çanağın üstünde dik duruyordu)
 	var d := Vector2(at.x - MINE.x, at.z - MINE.z).length()
 	var strength := clampf(1.0 - d / 10.0, 0.0, 1.0)
 	bowls.append({"node": b, "water": water, "ripple": ripple, "strength": strength})
@@ -469,7 +469,7 @@ func _found() -> void:
 		add_child(b)
 		_canak(b)
 		var water := _canak_su(b)
-		var ripple := Props.ring(b, 0.05, 0.08, Vector3(0, 0.172 if Mutfak.acik() else 0.125, 0), Color("c8e0f8"), Vector3(90, 0, 0))
+		var ripple := Props.ring(b, 0.05, 0.08, Vector3(0, 0.17 if Mutfak.acik() else 0.119, 0), Color("c8e0f8"))
 		bowls.append({"node": b, "water": water, "ripple": ripple, "strength": 1.0})
 	# Tespit karesi: dalgalanan kap
 	var best: Dictionary = bowls[0]
@@ -1222,7 +1222,8 @@ func _process(delta: float) -> void:
 		var s: float = bw["strength"]
 		var r: MeshInstance3D = bw["ripple"]
 		var k := fmod(_t * (0.8 + s * 2.2), 1.0)
-		r.scale = Vector3.ONE * (0.4 + k * 2.2 * (0.3 + s))
+		var en := minf(0.4 + k * 2.2 * (0.3 + s), 2.95)      # çanağın içinde kalır
+		r.scale = Vector3(en, 0.45, en)
 		(bw["water"] as Node3D).position.y = (0.166 if Mutfak.acik() else 0.115) + sin(_t * 30.0) * 0.004 * s
 	if phase == "bowls":
 		var d := Vector2(player.global_position.x - MINE.x, player.global_position.z - MINE.z).length()

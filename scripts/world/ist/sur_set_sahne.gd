@@ -111,6 +111,7 @@ func _ready() -> void:
 		"ic_poterna": ic_poterna, "ic_gecit": ic_gecit, "romanos_kanat": romanos_kanat, "romanos_kopru": romanos_kopru})
 	ms = (kesim["ms"] as Dictionary).duplicate()
 	gedik_onarim = kesim["parca"].get("gedik")
+	_kalas_bagla()
 	if govde_gorunur:
 		_govde_isaretle()
 	# Kesimin düz ova levhası görünmez (çarpışması kalır): ova görüntüsü SiegeField'in arazisidir (aynı düzlemde iki yüzey
@@ -131,6 +132,13 @@ func _ready() -> void:
 	add_to_group(Emanet.KUME)
 	set_meta("emanet", EMANET_AD)
 	_kendi_kaydet()
+
+
+## Zemin sorusu (SurSet.zemin_y) kalas köprünün o anki hâline baksın: sökükse orası hendeğin dibi
+func _kalas_bagla() -> void:
+	var kp: Node3D = kesim["parca"].get("kalas")
+	if kp != null:
+		sur.kalas_takili = func() -> bool: return is_instance_valid(kp) and kp.visible
 
 
 func _govde_isaretle() -> void:
@@ -267,6 +275,7 @@ func _devral(p_sur: SurSet, ayar: Dictionary) -> void:
 			p["kalas"].tak()
 		else:
 			p["kalas"].sok()
+		_kalas_bagla()
 	if p.has("poterna"):
 		p["poterna"].ac(poterna_acik, false)
 	for ad: String in ["ic_poterna", "yan_kapi_kanat"]:

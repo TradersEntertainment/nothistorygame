@@ -422,6 +422,9 @@ static func on_yukle(adlar: Array) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	for ad0: String in adlar:
+		for y: String in YEN.get(ad0, []):
+			if not _yenler.has(y) and not _istek.has(y) and ResourceLoader.load_threaded_request(y) == OK:
+				_istek[y] = y
 		var ad: String = EL_KOLU.get(ad0, ad0)
 		if _sahneler.has(ad) or _istek.has(ad) or not var_mi(ad):
 			continue
@@ -443,6 +446,14 @@ static func _sahne(ad: String) -> PackedScene:
 		LoadingScreen.nabiz("kol_" + ad)
 	_sahneler[ad] = ps
 	return ps
+
+
+## Kaftan kolunun parçası (önden iş parçacığında yüklendiyse oradan)
+static var _yenler := {}
+static func _yen(p: String) -> Resource:
+	if not _yenler.has(p):
+		_yenler[p] = ResourceLoader.load_threaded_get(p) if _istek.erase(p) else load(p)
+	return _yenler[p]
 
 
 func _kaldir_model() -> void:
@@ -582,7 +593,7 @@ func _yen_tak() -> void:
 	_iskelet.add_child(bag)
 	bag.bone_name = "Kol"
 	var mi := MeshInstance3D.new()
-	mi.mesh = load(y[1] if _ayna else y[0])
+	mi.mesh = _yen(y[1] if _ayna else y[0])
 	mi.transform = _iskelet.get_bone_global_rest(_kem["Kol"]).affine_inverse()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("birlik_yok", true)
@@ -590,7 +601,7 @@ func _yen_tak() -> void:
 	var m: StandardMaterial3D = _malz.get("yen")
 	if m == null:
 		m = StandardMaterial3D.new()
-		m.albedo_texture = load(y[2])
+		m.albedo_texture = _yen(y[2])
 		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 		m.specular_mode = BaseMaterial3D.SPECULAR_TOON
 		m.roughness = 0.9

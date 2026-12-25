@@ -228,17 +228,22 @@ static func tahta_koy(body: StaticBody3D, tip: String, inis_goreli: Vector3, yaw
 	cs.shape = bs
 	cs.transform = Transform3D(basis, mid)
 	body.add_child(cs)
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = bs.size
-	mi.mesh = bm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("7a5a38")
-	mat.roughness = 0.9
-	mi.material_override = mat
-	mi.transform = Transform3D(basis, mid)
-	mi.name = "Tahta"
-	body.add_child(mi)
+	# iki kalas, üstünde ayak kaymasın diye çıtalar, altında kıyı sehpası
+	var kok := Node3D.new()
+	kok.name = "Tahta"
+	kok.transform = Transform3D(basis, mid)
+	body.add_child(kok)
+	for sx: float in [-0.4, 0.4]:
+		Props.box(kok, Vector3(0.76, 0.09, len), Vector3(sx, 0.02, 0), Color("7a5a38")).material_override = Props.mat(Color("8a6a46"), 0.0, false, "wood")
+	var n := int(len / 0.55)
+	for i in n:
+		Props.box(kok, Vector3(1.5, 0.035, 0.07), Vector3(0, 0.08, (float(i) + 0.5) * len / n - len * 0.5), Color("5e4428"))
+	var sehpa := Node3D.new()
+	sehpa.position = b
+	body.add_child(sehpa)
+	for sx: float in [-0.7, 0.7]:
+		Props.cyl(sehpa, 0.07, 1.1, Vector3(sx, -0.35, 0), Color("5a4028"), Vector3.ZERO, 7)
+	Props.cyl(sehpa, 0.06, 1.7, Vector3(0, -0.1, 0), Color("5a4028"), Vector3(0, basis.get_euler().y * 180.0 / PI + 0.0, 90), 7)
 
 
 # ====================================================================== yerleşim yardımcıları
@@ -455,9 +460,12 @@ static func sira_yerlestir(hat: PackedVector2Array, tipler: Array, mesafeler: Ar
 						break
 			var kayit := _kayit(tip, tb[1], p, yaw, tb[2])
 			if hiza == "paralel" and md <= 16.0 and tip in YURUNUR:
-				var hy := IstGeo.h(q.x, q.y)
+				var kq := q - nv * 1.6           # tahtanın ucu kuru toprakta
+				var hy := IstGeo.h(kq.x, kq.y)
 				if hy < 3.0:
-					kayit["rampa"] = Vector3(q.x, maxf(hy, 0.0), q.y)
+					kayit["rampa"] = Vector3(kq.x, maxf(hy, 0.05), kq.y)
+				else:
+					ok = false                    # sarp kıyı: tahta konmaz
 			if ok:
 				for m: Dictionary in mevcut:
 					if _cakisir(kayit["obb"] as Array, m["obb"] as Array, 0.8):
@@ -654,6 +662,28 @@ static func plan_marmara(tohum := 1453) -> Array:
 	return out
 
 
+## 7b) Rıhtıma bağlı tüccar gemileri: Haliç'in iki yakasında 5-7 m açıkta, çıkış tahtasıyla (oyuncu güverteye çıkabilir).
+## Haliç mahallelerinin rıhtımları, deniz kapılarının iskeleleri ve demirli filolar boş bırakılır.
+static func plan_rihtim(tohum := 1453) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum + 8
+	var dis: Array = [[IstGeo.w2(-470.0, 1470.0), 62.0]]
+	for id: String in IstSehir.YER2:
+		var y: Dictionary = IstSehir.YER2[id]
+		if (id.begins_with("halic_") or id == "ayvansaray_iskele") and y.has("e"):
+			dis.append([IstGeo.w2(float(y["e"]), float(y["n"])), 36.0])
+	for y: Dictionary in IstGeo.yerler():
+		if String(y["tur"]) == "kapi":
+			dis.append([Vector2(y["w"].x, y["w"].z), 27.0])
+	var dolu: Array = plan("halic_iskele", tohum) + plan("galata", tohum) + plan("zincir", tohum) + plan("balikci", tohum)
+	var out: Array = []
+	out += sira_yerlestir(kiyi_hatti(IstGeo.kiyi("yarimada"), -2600.0, 700.0, -150.0, 2600.0), _liste("kog", ["venedik", "tuccar"], 2)
+		+ _liste("karaka", "ceneviz", 1) + _liste("kog", "bizans", 1), [5.0, 7.0], "paralel", 70.0, rng, dolu, dis)
+	out += sira_yerlestir(kiyi_hatti(IstGeo.kiyi("galata"), -1400.0, 1360.0, 200.0, 1800.0), _liste("kog", ["ceneviz", "tuccar"], 2)
+		+ _liste("karaka", "ceneviz", 1), [5.0, 7.0], "paralel", 60.0, rng, dolu, dis)
+	return out
+
+
 ## 8) 20 Nisan (isteğe bağlı sahne): dört büyük Ceneviz gemisi, açık yelkenle Marmara'dan Haliç ağzına; çevresinde Osmanlı
 static func plan_nisan20(tohum := 1453) -> Array:
 	var rng := RandomNumberGenerator.new()
@@ -706,6 +736,7 @@ static func plan(ad: String, tohum := 1453) -> Array:
 		"bogaz_agzi": r = plan_bogaz_agzi(tohum)
 		"balikci": r = plan_balikci(tohum)
 		"marmara": r = plan_marmara(tohum)
+		"rihtim": r = plan_rihtim(tohum)
 		"nisan20": r = plan_nisan20(tohum)
 	_plan_onbellek[key] = r
 	return r
@@ -793,6 +824,7 @@ static func build_filo_cifte_sutunlar(host: Node3D, lod := 0, tohum := 1453) -> 
 static func build_filo_bogaz_agzi(host: Node3D, lod := 0, tohum := 1453) -> Node3D: return filo_kur(host, plan("bogaz_agzi", tohum), "bogaz_agzi", lod)
 static func build_filo_balikci(host: Node3D, lod := 0, tohum := 1453) -> Node3D: return filo_kur(host, plan("balikci", tohum), "balikci", lod, false)
 static func build_filo_marmara(host: Node3D, lod := 0, tohum := 1453) -> Node3D: return filo_kur(host, plan("marmara", tohum), "marmara", lod)
+static func build_filo_rihtim(host: Node3D, lod := 0, tohum := 1453) -> Node3D: return filo_kur(host, plan("rihtim", tohum), "rihtim", lod)
 static func build_filo_nisan20(host: Node3D, lod := 0, tohum := 1453) -> Node3D: return filo_kur(host, plan("nisan20", tohum), "nisan20", lod)
 
 
@@ -811,7 +843,7 @@ static func attach(dunya: Node3D, gece := false, nisan20 := false, lod := 0) -> 
 	if ertele and tree != null and IstBaglama.aktif():
 		# DOKU-4 (yükleme): bölümde filolar ilk karelerden sonra, karede bir filo kurulur (bölüm kartı/kararma sırasında)
 		var isler: Array = [build_filo_zincir, build_filo_halic_iskele, build_filo_galata, build_filo_cifte_sutunlar,
-			build_filo_bogaz_agzi, build_filo_balikci, build_filo_marmara]
+			build_filo_bogaz_agzi, build_filo_balikci, build_filo_marmara, build_filo_rihtim]
 		if nisan20:
 			isler.append(build_filo_nisan20)
 		var adim: Array = []
@@ -839,6 +871,7 @@ static func attach(dunya: Node3D, gece := false, nisan20 := false, lod := 0) -> 
 	build_filo_bogaz_agzi(kok, lod)
 	build_filo_balikci(kok, lod)
 	build_filo_marmara(kok, lod)
+	build_filo_rihtim(kok, lod)
 	if nisan20:
 		build_filo_nisan20(kok, lod)
 	var toplam := 0

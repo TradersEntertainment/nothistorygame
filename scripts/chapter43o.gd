@@ -223,9 +223,7 @@ func _radio_yolda() -> void:
 	phase = "radio"
 	player.frozen = false
 	_capture_mouse()
-	var ort: Node = load("res://scripts/acikdunya/ortulu_gecis.gd").suren()
-	if is_instance_valid(ort):
-		await ort.acildi
+	await YOL.ortu_acilsin()      # "acildi" sinyalini kaçırınca sözler hiç başlamıyordu
 	await get_tree().create_timer(1.2, false).timeout
 	Audio.sfx("radio_static", -14.0)
 	hud.say_chain([["SPK_NIHAT", "D43O_N_01"], ["SPK_NIHAT", "D43O_N_02"], ["SPK_TOLGA", "D43O_T_01"], ["SPK_NIHAT", "D43O_N_03"], ["SPK_TOLGA", "D43O_T_02"]])

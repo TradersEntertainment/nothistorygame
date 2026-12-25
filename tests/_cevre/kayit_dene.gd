@@ -71,7 +71,137 @@ func _hafif() -> void:
 	eski.erase("sonraki")
 	acilan = GameState.prepare_load(eski)
 	_bak("eski biçim kayıt açılıyor", acilan.ends_with("chapter9.tscn") and GameState.current_chapter == 9)
+	_hedef()
+	await _sehir_devri()
+	await _sema_menusu(hud)
 	_bitir()
+
+
+## Şemada Esc: menü açılmadan sıradaki bölüm kayda girer; yuvaya kaydetmek ve eski bölüme dönmek biten bölümü kaybettirmez.
+## Bölümün yerine onun "next" dalını yapan küçük bir işlev bekler (yan etkisiyle: bir kez çalışmalı).
+func _sema_menusu(hud: Hud) -> void:
+	const SIRADAKI := "res://scenes/chapter10b.tscn"
+	for f in DirAccess.get_files_at("user://"):
+		if f.begins_with("save_"):
+			DirAccess.remove_absolute("user://" + f)
+	GameState.reset_run()
+	for n in range(2, 10):
+		GameState._snapshots[n] = {"flags": {"iz": n}, "telsiz_bag": 3, "paradox": n, "bag": ["phone"] as Array[String],
+			"outcomes": {n - 1: "%d.1" % (n - 1)}, "scene": "res://scenes/chapter%d.tscn" % n}
+	GameState.current_chapter = 9
+	GameState._write(GameState.AUTO_PATH, GameState.run_data())
+	GameState.flags["iz"] = 99
+	GameState.set_outcome(9, "9.2")
+	var say := [0]
+	var sema := Flowchart.new()
+	var bolum := func() -> void:
+		var r: String = await hud.show_flowchart(sema, true)
+		if r == "next":
+			say[0] += 1
+			GameState.flags["dal"] = say[0]
+			GameState.change_scene(SIRADAKI)
+	bolum.call()
+	await _bekle(1.5)
+	await _tusla(KEY_ESCAPE)
+	await _olana(func() -> bool: return hud._menu != null)
+	var oto := GameState.read_auto()
+	_bak("şemada Esc: menü açık, şema yerinde, sahne değişmedi", hud._menu != null and get_tree().paused and is_instance_valid(sema)
+		and sema.is_inside_tree() and not sema.is_queued_for_deletion() and GameState.sema_bekliyor and not GameState.changing)
+	_bak("şemada Esc: sıradaki bölüm otomatik kayıtta", String(oto.get("sonraki", {}).get("path", "")) == SIRADAKI and oto["sonraki"]["outcomes"].get(9, "") == "9.2")
+	if hud._menu == null:
+		return
+	hud._menu.show_slots(true)
+	await _bekle(0.3)
+	_dugme(hud._menu, tr("UI_MENU_SLOT") % 1).pressed.emit()
+	var yuva := GameState.read_slot(1)
+	_bak("şemada Kaydet: yuvada sıradaki bölüm", String(yuva.get("sonraki", {}).get("path", "")) == SIRADAKI
+		and yuva["sonraki"]["outcomes"].get(9, "") == "9.2" and int(yuva["sonraki"]["flags"].get("iz", 0)) == 99)
+	hud._menu.picked.emit("resume", 0)
+	await _bekle(0.5)
+	_bak("Devam: şema sürüyor", hud._menu == null and not get_tree().paused and GameState.sema_bekliyor and sema.is_inside_tree())
+	await _tusla(KEY_ESCAPE)
+	await _olana(func() -> bool: return hud._menu != null)
+	_bak("ikinci Esc bölümün dalını yeniden çalıştırmaz", hud._menu != null and say[0] == 1, say[0])
+	GameState._pt_survey_busy = true      # sahne değişmesin, yalnız kayıt işi görülsün
+	hud._menu.picked.emit("chapter", 4)
+	await _bekle(0.3)
+	var kopya := GameState.read_slot(GameState.SLOTS + 1)
+	_bak("4'e dönünce ↺ kopyasında biten bölüm de var", int(kopya.get("chapter", 0)) == 9 and String(kopya.get("sonraki", {}).get("path", "")) == SIRADAKI
+		and GameState._snapshots.size() == 3)
+	var acilan := GameState.prepare_load(kopya)
+	_bak("↺ sıradaki bölümü o anki durumla açar", acilan == SIRADAKI and GameState.chapter_outcomes.get(9, "") == "9.2" and GameState.flags["iz"] == 99, acilan)
+	acilan = GameState.prepare_load(yuva)
+	_bak("yuva da öyle", acilan == SIRADAKI and GameState.chapter_outcomes.get(9, "") == "9.2" and GameState.flags["iz"] == 99, acilan)
+	GameState._pt_survey_busy = false
+	# Deneme koşusu otomatik kayda yazmaz ama yuvaya biten bölümle kaydedilir
+	GameState.deneme_kosusu = true
+	GameState._sonraki = {}
+	GameState._write(GameState.AUTO_PATH, {"snapshots": {}, "chapter": 1})
+	GameState._sonraki_yaz(SIRADAKI)
+	GameState.save_slot(2)
+	_bak("deneme koşusu: otomatik kayda dokunmaz, yuvada sıradaki bölüm var", not GameState.read_auto().has("sonraki") and GameState.read_slot(2).has("sonraki"))
+	GameState.deneme_kosusu = false
+	for i in 12:
+		if GameState.gidilen_sahne == SIRADAKI:
+			break
+		await _tusla(KEY_ENTER)
+		await _bekle(0.5)
+	_bak("Enter: sıradaki bölüme geçti", GameState.gidilen_sahne == SIRADAKI and not GameState.sema_bekliyor and say[0] == 1, GameState.gidilen_sahne)
+
+
+## 23'ün şehri yalnız 24'e giderken emanete girer (şemadan ana menüye ya da başka bölüme gidilirse bölümle silinir)
+func _sehir_devri() -> void:
+	var emanet: GDScript = load("res://scripts/acikdunya/emanet.gd")
+	var bos := Node3D.new()
+	get_tree().root.add_child(bos)
+	get_tree().current_scene = bos      # bundan sonra sahne değişse de deneme yaşar
+	var sehir := Node3D.new()
+	sehir.add_to_group("emanet")
+	sehir.set_meta("emanet", "v2")
+	bos.add_child(sehir)
+	var b := IstBaglama.new()
+	bos.add_child(b)
+	b.set_process(false)
+	var perde := LoadingScreen.new("res://scenes/chapter24.tscn")
+	GameState._loader = perde
+	for hedef: String in ["chapter1", "chapter4", "chapter24"]:
+		GameState.changing = true
+		GameState.gidilen_sahne = "res://scenes/%s.tscn" % hedef
+		b._devret_yol = "res://scenes/chapter24.tscn"
+		b._process(0.0)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_bak("şehir devri: hedef " + hedef, emanet.call("var_mi", "v2") == (hedef == "chapter24") and b._devret_yol == "")
+	emanet.call("birak")
+	GameState._loader = null
+	GameState.changing = false
+	perde.free()
+	b.queue_free()
+
+
+## Vaka Dosyası hedefinin adımı: karar verilince bir sonraki bölümde söylenmez, o bölüme (ya da öncesine) dönülünce yine söylenir
+func _hedef() -> void:
+	GameState.review_goal = {"final": "big_bang", "step": "Bölüm 9 · Teklifler", "ch": 9}
+	var hedef := GameState.review_goal
+	GameState.snapshot(9)
+	_bak("hedef: bölümün başında adım var", GameState.hedef_adimi() == "Bölüm 9 · Teklifler")
+	GameState.set_outcome(9, "9.3")
+	GameState.snapshot(9)      # akış şemasındaki "Bölümü yeniden oyna"
+	_bak("hedef: yeniden oynayınca adım var", GameState.hedef_adimi() == "Bölüm 9 · Teklifler")
+	GameState.set_outcome(9, "9.3")
+	GameState.snapshot(10)
+	_bak("hedef: 10'da yalnız final", GameState.hedef_adimi() == "" and GameState.review_goal["final"] == "big_bang")
+	for ch: int in [9, 5]:      # Bölümler'den dönüş: rewind_to'nun durum kısmı
+		GameState.prepare_load(GameState.run_data(), ch)
+		GameState.review_goal = hedef
+		GameState.snapshot(ch)
+		_bak("hedef: %d'e dönünce adım var" % ch, GameState.hedef_adimi() == "Bölüm 9 · Teklifler")
+	GameState.review_goal = {"final": "big_bang", "step": "Kuşatma", "ch": 24}
+	GameState.current_chapter = Siege.BUREAU
+	_bak("hedef: Büro önsözü kuşatma adımından önce", GameState.hedef_adimi() == "Kuşatma")
+	GameState.current_chapter = 13
+	_bak("hedef: 13 kuşatma adımından sonra", GameState.hedef_adimi() == "")
+	GameState.review_goal = {}
 
 
 ## Q: şema ilk 0,4 sn tuş okumaz, yüklü bilgisayarda bu süre uzar; sonuç gelene dek yeniden basılır
@@ -287,6 +417,7 @@ func kos(ch: Node) -> void:
 	# Hedef kutusu: karar verilince yalnız final
 	GameState.review_goal = {"final": "big_bang", "step": "Bölüm 9 · Teklifler", "ch": 9}
 	GameState.set_outcome(9, "9.2")
+	GameState.current_chapter = 10
 	g.hud._show_review_goal()
 	var kutu: Label = null
 	for l: Label in g.hud.find_children("*", "Label", true, false):

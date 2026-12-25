@@ -10,6 +10,7 @@ extends Node3D
 ## Tuşlar (GameState eylemleri): A/D (kolda sol çubuk ya da LT/RT) o yanın küreği. Sırayla ve ritimle = hız; basılı tutmak = kürek
 ## suda durur, burun O YANA döner; ikisi birden = fren. W ağır ağır düz, S geri, Boşluk iki kürek birden. E: yanaş, bağla, çık.
 ## İşlevler: bin_() · in_() · iskeleye_koy(ad) · koy(yer, yaw) · gotur(ad) · cagir(ad) · oto_git(ad) · suya_dus(yan) · durum_al/ver
+## Kayıkçı katıların (gemi, iskele, kaya) çevresinden dolaşır, önü kapanırsa bekler, devriye seslenince durur. Bedel yol açıksa alınır.
 ## Sinyaller: aşağıda. Kimse binmemişken ve oyuncu uzaktayken hiçbir iş yapmaz.
 
 const OGRENME := 8.0          # ilk binişte tuş satırı bu kadar durur
@@ -50,11 +51,12 @@ const VURUS := 1.2            # tam çekişin verdiği hız (m/sn, tek kürek)
 
 ## Ekran yazıları: [istenen anahtar, var olan en yakın anahtar…]; hiçbiri yoksa simge (log/acikdunya/yazi_kayik.csv)
 const YAZI := {
-	"bin": ["UI_KAYIK_BIN", "UI_PROMPT44_BOAT"], "gec": ["UI_KAYIK_GEC", "UI_PROMPT44_BOAT"], "geri_cik": ["UI_PROMPT44_BOAT"],
+	"bin": ["UI_KAYIK_BIN", "UI_PROMPT44_BOAT"], "gec": ["UI_KAYIK_GEC", "UI_YOL_BOATMAN", "UI_PROMPT44_BOAT"], "geri_cik": ["UI_PROMPT44_BOAT"],
 	"bagla": ["UI_KAYIK_BAGLA", "UI_PROMPT35O_LASH"], "yanas": ["UI_KAYIK_YANAS"], "cik": ["UI_KAYIK_CIK"], "kara": ["UI_KAYIK_KARA"],
-	"kalk": ["UI_KAYIK_KALK"], "kurek": ["UI_KAYIK_KUREK"], "zincir": ["UI_KAYIK_ZINCIR"], "sig": ["UI_KAYIK_SIG"], "dur": ["UI_KAYIK_DUR"],
+	"kalk": ["UI_KAYIK_KALK"], "kurek": ["UI_KAYIK_KUREK"], "zincir": ["UI_KAYIK_ZINCIR", "UI_LOADTIP_3"], "sig": ["UI_KAYIK_SIG"],
+	"dur": ["UI_KAYIK_DUR", "D2_S_BLOCK"], "gordu": ["UI_KAYIK_GORDU"], "yolyok": ["UI_KAYIK_YOLYOK"],
 }
-const SIMGE := {"yanas": "[E] · %s", "cik": "[E] · %s", "kara": "[E] ▲", "kalk": "[Space] ▲ ▼", "kurek": "A-D ◀▶ · W ▲ · S ▼"}
+const SIMGE := {"yanas": "[E] · %s", "cik": "[E] · %s", "kara": "[E] ▲", "kalk": "[Space] ▲ ▼", "kurek": "A-D ◀▶ · W ▲ · S ▼", "sig": "S ▼", "gordu": "⚠", "yolyok": "× %s"}
 
 
 ## Suyun kuralları: bütün kayıklar aynı nesneyi paylaşır. Konumların hepsi sahne (global) koordinatında.
@@ -161,6 +163,20 @@ var _yuz_yon := Vector3.FORWARD
 var _dip := 3.0
 var _el_gizli := false
 var _sakli := false                         # eldeki eşya cepte (Player.stow_hands sayacı bir kez artar)
+var _odendi := false                       # bedel alındı, oyuncu daha karşıya geçmedi: yeniden alınmaz
+var _bekleyen := ""                        # seçilen ama yolu kapalı hedef: oyuncu oturdukça ara ara denenir
+var _soruyor := false
+var _donuyor := false                      # devriye geri çevirdi: biniş iskelesine dönülüyor
+var _dene_t := 0.0
+var _bak_t := 0.0
+var _kapali := false                       # önü kapandı, dolaşacak yer yok: kayıkçı bekler
+var _kapali_s := 2.5
+var _durduruldu := false                   # devriye seslendi: kayıkçı kürekleri bıraktı
+var _takil_t := 0.0
+var _takil_u := INF
+var _neden := ""                           # son yol aramasının sonucu: "", "zincir", "dolu", "yol"
+var _q_yol: PhysicsShapeQueryParameters3D
+static var _bilir := {}                    # oyuncunun bir kez kullandığı tuş satırı bir daha çıkmaz
 
 
 ## Kürekleri ve elleri OarGrip'ten (öncelik 100) hemen sonra okur
@@ -247,6 +263,9 @@ func _kur() -> void:
 	_q_yuz = PhysicsShapeQueryParameters3D.new()
 	_q_yuz.shape = kb
 	_q_yuz.collision_mask = ortam.maske
+	_q_yol = PhysicsShapeQueryParameters3D.new()
+	_q_yol.shape = BoxShape3D.new()
+	_q_yol.collision_mask = ortam.maske
 	_kurek_goster(kayikci)
 
 
@@ -392,10 +411,10 @@ func iskeleye_koy(ad: String) -> bool:
 	var y := _bos_yer(ad, _yer_konum)
 	if y.is_empty():
 		return false
+	_birakilan()
 	_yer_tut(y)
 	_yer_konum = y["yer"]
 	_yaw = y["yaw"]
-	hiz = 0.0
 	iskelede = ad
 	karada = false
 	_yerles()
@@ -405,27 +424,51 @@ func iskeleye_koy(ad: String) -> bool:
 
 ## Kayığı su üstünde (ya da kıyıda) serbest bir yere koyar
 func koy(yer: Vector3, yaw := 0.0, kumda := false) -> void:
+	_birakilan()
 	_yer_tut({})
 	_ip_coz()
 	iskelede = ""
 	karada = kumda
 	_yer_konum = Vector3(yer.x, ortam.su_y, yer.z)
 	_yaw = yaw
-	hiz = 0.0
-	_itki = Vector3.ZERO
 	_yerles()
 
 
-## Kaydedilecek küçük sözlük ve geri yükleme (oyuncu içindeyken de olur: yerinde oturur)
+## Kayık elle bir yere konunca yarım kalan her iş (süzülme, yol, bağlama) düşer
+func _birakilan() -> void:
+	_suzme = {}
+	_yol = []
+	_hedef = ""
+	_bekleyen = ""
+	_donuyor = false
+	_kapali = false
+	_oto = ""
+	_oto_yol = []
+	hiz = 0.0
+	_itki = Vector3.ZERO
+	_bag_birak()
+
+
+## Kaydedilecek küçük sözlük ve geri yükleme (oyuncu içindeyken de olur: yerinde oturur; kayıkçı yoldaysa yoluna devam eder).
+## Suya düşmüşken alınan kayıt oyuncuyu kayıkta açar: denizin ortasında uyanmasın.
 func durum_al() -> Dictionary:
-	return {"x": _yer_konum.x, "z": _yer_konum.z, "yaw": _yaw, "iskele": iskelede if bagli else "", "karada": karada, "icinde": durum in ["suruyor", "yolcu"]}
+	return {"x": _yer_konum.x, "z": _yer_konum.z, "yaw": _yaw, "iskele": iskelede if bagli else "", "karada": karada, "icinde": not durum in ["bos", "iniyor"],
+		"hedef": _hedef if _hedef != "" else _bekleyen, "nereden": _nereden, "odendi": _odendi}
 
 
 func durum_ver(d: Dictionary) -> void:
+	var ic := bool(d.get("icinde", false)) and is_instance_valid(oyuncu)
+	if durum != "bos" and not ic:
+		_bosalt()
 	if str(d.get("iskele", "")) == "" or not iskeleye_koy(str(d["iskele"])):
 		koy(Vector3(float(d.get("x", 0.0)), 0, float(d.get("z", 0.0))), float(d.get("yaw", 0.0)), bool(d.get("karada", false)))
-	if bool(d.get("icinde", false)) and oyuncu:
+	_nereden = str(d.get("nereden", ""))
+	_odendi = bool(d.get("odendi", false))
+	if ic:
 		_otur()
+	var h := str(d.get("hedef", ""))
+	if kayikci and h != "" and h != iskelede and not _yola(h, false) and ic:
+		_bekleyen = h          # iskeleler ya da katılar daha kurulmamış olabilir: yolcu oturdukça yeniden denenir
 
 
 func icinde() -> bool:
@@ -434,7 +477,7 @@ func icinde() -> bool:
 
 ## Oyuncu kayığa biner (E ile kendiliğinden; ara sahne de çağırabilir). await edilebilir.
 func bin_() -> void:
-	if oyuncu == null or durum != "bos":
+	if oyuncu == null or durum != "bos" or _baska_kayik() != null:
 		return
 	durum = "biniyor"
 	_uyan()
@@ -491,7 +534,7 @@ func _otur() -> void:
 			karada = false
 			_itki = _ileri() * -2.2
 			Audio.sfx("ship_haul", -12.0, 1.3)
-		if _ogren <= 0.0:
+		if _ogren <= 0.0 and not _bilir.has("kurek"):
 			_ogren = OGRENME
 	_yerles()
 	oyuncu.face(tekne.to_global(Vector3(0, 1.1, -8.0)))
@@ -510,6 +553,10 @@ func in_(nereye := Vector3.INF) -> bool:
 	durum = "iniyor"
 	_istem("")
 	_kavrama_ac(false)
+	_bag_birak()
+	_bekleyen = ""
+	ayakta = false
+	denge = 0.0
 	_denge_goster(false)
 	oyuncu.frozen = true
 	oyuncu.release_both()
@@ -525,6 +572,7 @@ func in_(nereye := Vector3.INF) -> bool:
 	await _sek(func() -> Vector3: return nereye, 0.95 if yukari else 0.7, 0.35)
 	oyuncu.release_grab()
 	_birak()
+	_kara_yaz(nereye)
 	if adam:
 		adam.look_target = null
 	oyuncu.velocity = Vector3.ZERO
@@ -550,22 +598,70 @@ func _birak() -> void:
 	oyuncu.seated = false
 
 
-## Kayıkçı bulunduğu yerden hedef iskeleye gider (oyuncu içindeyse götürür). Yol yoksa (zincir araya giriyorsa) false.
+## Oyuncuyu olduğu yerde kayıktan çözer (kayıt yüklendi, kayık sahneden kalktı)
+func _bosalt() -> void:
+	ayakta = false
+	denge = 0.0
+	_istem("")
+	_bag_birak()
+	_kavrama_ac(false)
+	_denge_goster(false)
+	if _tw and _tw.is_valid():
+		_tw.kill()
+	if is_instance_valid(oyuncu):
+		oyuncu.release_grab()
+		_birak()
+		if oyuncu.is_inside_tree():
+			oyuncu.sit_view(false)
+		_sakla(false)
+		oyuncu.frozen = false
+	durum = "bos"
+	_kurek_goster(kayikci)
+	_govde_ac(true)
+
+
+## Dünyanın su kuralı (WorldWalk) suya gireni son bastığı karaya döndürür. İskele suyun üstünde olduğu için o yer hâlâ karşı kıyıydı:
+## kayıkla geçip iskelenin kenarından düşen oyuncu geri ışınlanıyordu. Kayıktan indiği yer artık son bastığı yerdir.
+func _kara_yaz(p: Vector3) -> void:
+	for ww in get_tree().get_nodes_in_group("world_walk"):
+		if "_land" in ww and "_land_body" in ww:
+			ww.set("_land", p + Vector3(0, 0.1, 0))
+			ww.set("_land_body", null)
+
+
+## Oyuncu başka bir kayıkta mı (binmiş, suya düşmüş ya da iner biner durumda); değilse null
+func _baska_kayik() -> Node:
+	for k in get_tree().get_nodes_in_group("kayik_yol"):
+		if k != self and k.oyuncu == oyuncu and k.durum != "bos":
+			return k
+	return null
+
+
+## Kayıkçı bulunduğu yerden hedef iskeleye gider (oyuncu içindeyse götürür). Yol yoksa (zincir, katı, dolu iskele) false.
 func gotur(hedef: String) -> bool:
-	if not kayikci or not ortam.iskeleler.has(hedef) or not _yol.is_empty():
-		return false
-	if hedef == iskelede:
+	return _yola(hedef)
+
+
+func _yola(hedef: String, haber := true) -> bool:
+	if not kayikci or not ortam.iskeleler.has(hedef) or not _yol.is_empty() or not _suzme.is_empty() or hedef == iskelede:
 		return false
 	var y := _bos_yer(hedef, _yer_konum)
 	if y.is_empty():
+		_neden = "dolu"
 		return false
-	var rota := _rota(_yer_konum, _acik_nokta(y))
+	var cik := _cikis_noktasi()
+	var rota := _rota(cik, _acik_nokta(y))
 	if rota.is_empty():
 		return false
-	_nereden = iskelede
+	if iskelede != "":
+		_nereden = iskelede
 	_hedef = hedef
+	_bekleyen = ""
+	_donuyor = false
+	_kapali = false
+	_kapali_s = 2.5
+	_takil_u = INF
 	_ip_coz()
-	var cik := _acik_nokta(_yer) if not _yer.is_empty() else _yer_konum
 	_yer_tut(y)
 	iskelede = ""
 	karada = false
@@ -573,10 +669,11 @@ func gotur(hedef: String) -> bool:
 	var ilk: Vector3 = rota[1] if rota.size() > 1 else rota[0]
 	_suz(cik, atan2(-(ilk.x - cik.x), -(ilk.z - cik.z)), maxf(2.2, cik.distance_to(_yer_konum) / 1.1), func() -> void: hiz = 0.6)
 	_uyan()
-	if durum == "yolcu":
+	if durum == "yolcu" and not _bilir.has("kalk"):
 		_istem("kalk")
 		_ogren = OGRENME * 0.6
-	yola_cikti.emit(_nereden, hedef)
+	if haber:
+		yola_cikti.emit(_nereden, hedef)
 	return true
 
 
@@ -592,9 +689,12 @@ func oto_git(ad: String) -> bool:
 	var y := _bos_yer(ad, _yer_konum)
 	if y.is_empty():
 		return false
-	_oto_yol = _rota(_yer_konum, _acik_nokta(y))
+	var cik := _cikis_noktasi()
+	_oto_yol = _rota(cik, _acik_nokta(y))
 	if _oto_yol.is_empty():
 		return false
+	if iskelede != "":
+		_oto_yol.push_front(cik)
 	_oto = ad
 	return true
 
@@ -699,7 +799,10 @@ func _bekci() -> void:
 			_bekci_t = 0.0
 	elif u < 400.0 and kayikci and not oyuncu.frozen:
 		_uyu(u > 90.0)
-		var ad := _musteri_iskelesi()
+		# Kendi kayığıyla yanaşan, ata binmiş oyuncu müşteri değildir
+		var ad := _musteri_iskelesi() if not _mesgul() else ""
+		if ad != "" and _kayikci_var(ad):
+			ad = ""
 		_bekci_t = _bekci_t + 0.5 if ad != "" and ad != iskelede else 0.0
 		if _bekci_t >= 2.0:
 			_bekci_t = 0.0
@@ -717,6 +820,19 @@ func _musteri_iskelesi() -> String:
 			if (y["cikis"] as Vector3).distance_squared_to(oyuncu.global_position) < 36.0:
 				return ad
 	return ""
+
+
+## Oyuncu bu kayığa binecek durumda değil (başka kayıkta, atta)
+func _mesgul() -> bool:
+	return oyuncu.pinned or _baska_kayik() != null
+
+
+## O iskelede bekleyen ya da oraya gelen başka bir kayıkçı var mı
+func _kayikci_var(ad: String) -> bool:
+	for k in get_tree().get_nodes_in_group("kayik_yol"):
+		if k != self and k.kayikci and k.ortam == ortam and (k.iskelede == ad or k._hedef == ad):
+			return true
+	return false
 
 
 func _process(d: float) -> void:
@@ -753,9 +869,9 @@ func _process(d: float) -> void:
 
 
 func _physics_process(_d: float) -> void:
-	if durum == "suruyor" and _suzme.is_empty() and not karada:
+	if (durum == "suruyor" or not _yol.is_empty()) and _suzme.is_empty() and not karada:
 		_engel()
-	elif durum == "suda":
+	if durum == "suda":
 		_yuz_engel()
 
 
@@ -772,7 +888,7 @@ func _girdi() -> Dictionary:
 	var lt := false
 	var rt := false
 	if GameState.pad:
-		for p in Input.get_connected_joypads():
+		for p: int in range(4):      # bağlı olmayan kolun ekseni 0 okunur
 			lt = lt or Input.get_joy_axis(p, JOY_AXIS_TRIGGER_LEFT) > 0.5
 			rt = rt or Input.get_joy_axis(p, JOY_AXIS_TRIGGER_RIGHT) > 0.5
 	var sus := hud != null and hud.is_talking()      # E sözü geçer, kayıktan indirmez
@@ -794,6 +910,9 @@ func _surus(d: float, seyrek: bool) -> void:
 	_onceki = g.duplicate()
 	var suzuluyor := not _suzme.is_empty()
 	var kurek_var: bool = yeni["sol"] or yeni["sag"] or yeni["iki"] or yeni["ileri"] or yeni["geri"]
+	if kurek_var and _istem_ad == "kurek":      # tuş satırını okudu ve kullandı: çekilir, bir daha çıkmaz
+		_bilir["kurek"] = true
+		_ogren = minf(_ogren, 1.0)
 	if bagli and kurek_var and not suzuluyor:
 		_coz_ve_acil()
 	elif not bagli and iskelede != "" and kurek_var and not suzuluyor:
@@ -1016,7 +1135,7 @@ func _sig_bak() -> void:
 ## Rıhtım, gemi, kaya: kayığın kapsülü dünyaya değiyorsa dışarı itilir, hız kırılır
 func _engel() -> void:
 	_temas_t = maxf(0.0, _temas_t - get_physics_process_delta_time())
-	_q.exclude = [oyuncu.get_rid(), _govde.get_rid()]
+	_q.exclude = _haric()
 	_q.transform = Transform3D(Basis(Vector3.UP, _yaw) * Basis(Vector3.RIGHT, PI * 0.5), _yer_konum + Vector3(0, 0.5, 0))
 	var r := get_world_3d().direct_space_state.get_rest_info(_q)
 	if r.is_empty() or absf((r["normal"] as Vector3).y) > 0.8:
@@ -1039,18 +1158,35 @@ func _carp(disa: Vector3, nokta: Vector3) -> void:
 	var giris := -v.dot(disa)
 	if giris <= 0.05:
 		return
-	if giris > 0.6 and _temas_t <= 0.0:
+	if giris > 0.6 and _temas_t <= 0.0 and icinde():
 		_temas_t = 0.5
 		Audio.sfx("land_thud", -14.0 + minf(giris, 5.0) * 1.6, 1.25)
 		Fx.trauma(0.05 + giris * 0.05)
 		Vfx.water_ring(self, nokta, ortam.su_y, 0.3, 1.4, 1.0, 0.5)
 		_yalpa_v += 0.25 * signf(disa.cross(_ileri()).y)
 		seri = 0
-		if dusurur and giris > 4.9:
+		if dusurur and not kayikci and giris > 4.9:
 			suya_dus(1.0 if randf() < 0.5 else -1.0)
 			return
 	hiz *= 1.0 - 0.85 * absf(_ileri().dot(disa))
 	_itki = disa * minf(giris * 0.3, 0.9)
+
+
+func _haric() -> Array[RID]:
+	var r: Array[RID] = [_govde.get_rid()]
+	if is_instance_valid(oyuncu):
+		r.append(oyuncu.get_rid())
+	return r
+
+
+## a → b şeridinde suyun üstünde katı (gemi, iskele, kaya, kıyı) var mı. en: yarım genişlik, uzat: iki uçtan taşan pay (m)
+func _kati_var(a: Vector3, b: Vector3, en: float, uzat := 0.6) -> bool:
+	var ab := (b - a) * Vector3(1, 0, 1)
+	var u := ab.length()
+	(_q_yol.shape as BoxShape3D).size = Vector3(en * 2.0, 1.25, u + uzat * 2.0)
+	_q_yol.exclude = _haric()
+	_q_yol.transform = Transform3D(Basis(Vector3.UP, atan2(ab.x, ab.z)) if u > 0.01 else Basis(), Vector3((a.x + b.x) * 0.5, ortam.su_y + 0.8, (a.z + b.z) * 0.5))
+	return not get_world_3d().direct_space_state.intersect_shape(_q_yol, 1).is_empty()
 
 
 ## a → b doğrusu kapalı zinciri kesiyor mu (süzülen kayık çarpışma adımına girmez: yüzene giderken zincirin üstünden geçiyordu)
@@ -1105,10 +1241,19 @@ func _zincir_adim() -> bool:
 
 ## İskelenin açığındaki su noktası (yola buradan girilir, buradan çıkılır)
 func _acik_nokta(y: Dictionary) -> Vector3:
-	var disa := ((y["yer"] as Vector3) - (y["cikis"] as Vector3)) * Vector3(1, 0, 1)
-	disa = disa.normalized()
+	var yer: Vector3 = y["yer"]
+	var disa := ((yer - (y["cikis"] as Vector3)) * Vector3(1, 0, 1)).normalized()
 	var b := -Vector3(sin(float(y["yaw"])), 0, cos(float(y["yaw"])))
-	return (y["yer"] as Vector3) + disa * 1.6 + b * 6.0
+	# Burnu rıhtıma dönük yerde bu nokta rıhtımın içine düşüyordu: ilk açık olanı alınır
+	for q: Vector3 in [yer + disa * 1.6 + b * 6.0, yer + disa * 7.0, yer + disa * 1.6 - b * 6.0]:
+		if ortam.der(q.x, q.z) > 0.6 and not _kati_var(q, q, 1.4, 1.4):
+			return q
+	return yer + disa * 1.6 + b * 6.0
+
+
+## Yolun başladığı su noktası: iskeledeyse önü, açıktaysa olduğu yer
+func _cikis_noktasi() -> Vector3:
+	return _acik_nokta(_yer) if iskelede != "" and not _yer.is_empty() else _yer_konum
 
 
 ## 0,12 sn'de bir: en yakın bağlama yeri ve kıyı; istem satırı
@@ -1180,7 +1325,7 @@ func _kara_ara() -> Vector3:
 func _e_isle(_g: Dictionary, yeni: Dictionary, d: float) -> void:
 	var e := bool(_g.get("e", false))
 	if not _suzme.is_empty():
-		_bag_p = 0.0
+		_bag_birak()
 		return
 	if iskelede != "" and not bagli:
 		# İpi kazığa sar: E basılı
@@ -1192,18 +1337,12 @@ func _e_isle(_g: Dictionary, yeni: Dictionary, d: float) -> void:
 			if hud:
 				hud.set_red_progress(minf(_bag_p, 1.0), tr("UI_LASH35O_BAR"))
 			if _bag_p >= 1.0:
-				_bag_p = 0.0
-				oyuncu.release_grab()
-				if hud:
-					hud.set_red_progress(0.0)
+				_bag_birak()
 				_ip_bagla()
 				Audio.sfx("ship_haul", -12.0, 1.4)
 				baglandi.emit(iskelede)
-		elif _bag_p > 0.0:
-			_bag_p = 0.0
-			oyuncu.release_grab()
-			if hud:
-				hud.set_red_progress(0.0)
+		else:
+			_bag_birak()
 		return
 	if not yeni["e"]:
 		return
@@ -1213,6 +1352,17 @@ func _e_isle(_g: Dictionary, yeni: Dictionary, d: float) -> void:
 		_yanas(_yakin_yer[0], _yakin_yer[1])
 	elif _kara_nokta != Vector3.INF:
 		in_(_kara_nokta)
+
+
+## Yarım kalan bağlama: el iner, çubuk ekrandan kalkar
+func _bag_birak() -> void:
+	if _bag_p <= 0.0:
+		return
+	_bag_p = 0.0
+	if is_instance_valid(oyuncu):
+		oyuncu.release_grab()
+	if is_instance_valid(hud):
+		hud.set_red_progress(0.0)
 
 
 ## Kayık iskeleye süzülür; iki yönden yakın olanıyla (burnu açığa ya da kıyıya) durur
@@ -1230,6 +1380,7 @@ func _yanas(ad: String, y: Dictionary) -> void:
 
 
 func _ayril() -> void:
+	_bag_birak()
 	iskelede = ""
 	if not _yer.is_empty():
 		var disa := ((_yer["yer"] as Vector3) - (_yer["cikis"] as Vector3)) * Vector3(1, 0, 1)
@@ -1282,72 +1433,175 @@ func _ip_coz() -> void:
 
 ## İskeleler birden çoksa sorar; tekse doğrudan yola çıkar. Vazgeçilirse oturulan yerden E ile inilir.
 func _hedef_sor() -> void:
-	var l: Array = []
-	for ad: String in ortam.iskeleler:
-		if ad != iskelede:
-			l.append(ad)
-	if l.is_empty():
+	if _soruyor:
 		return
-	var s := 0
-	if l.size() > 1 and hud:
+	_soruyor = true
+	await _hedef_sec()
+	_soruyor = false
+
+
+## Bedel ancak yol açıksa istenir; kapalı iskele söylenir, kalanlar yeniden sorulur
+func _hedef_sec() -> void:
+	var l: Array = ortam.iskeleler.keys().filter(func(ad: String) -> bool: return ad != iskelede)
+	var sor := l.size() > 1 and hud != null
+	while not l.is_empty():
 		l = l.slice(0, 5)
-		s = await hud.choose(l + ["UI_CH7_LEAVE"], 0.0, 0, "")
-		if durum != "yolcu" or s < 0 or s >= l.size():
+		var s := 0
+		if sor:
+			s = await hud.choose(l + ["UI_CH7_LEAVE"], 0.0, 0, "")
+			if durum != "yolcu" or s < 0 or s >= l.size():
+				return
+		var ad: String = l[s]
+		var y := _bos_yer(ad, _yer_konum)
+		if y.is_empty():
+			_neden = "dolu"
+		elif not _rota(_cikis_noktasi(), _acik_nokta(y)).is_empty():
+			if not _odendi and ucret.is_valid():
+				if not bool(await ucret.call(ad)):
+					return
+				_odendi = true
+			if durum == "yolcu" and not gotur(ad):
+				_bekleyen = ad      # sorulurken yer doldu: bedel durur, yol açılınca çıkılır
 			return
-	if ucret.is_valid():
-		if not bool(await ucret.call(l[s])):
+		_uyari("zincir" if _neden == "zincir" else "yolyok", ad)
+		l.erase(ad)
+		sor = hud != null
+		if not is_inside_tree():
 			return
-	if durum == "yolcu":
-		gotur(l[s])
 
 
-## Su üstünde yol: düz çizgi; karaya giren noktalar dikine açığa kaydırılır. Kapalı zincir araya giriyorsa boş döner.
+## Su üstünde yol: açıksa düz çizgi; araya kara, gemi, iskele giriyorsa çevresinden dolaşır. Yol yoksa (zincir) boş döner.
 func _rota(a: Vector3, b: Vector3) -> Array:
-	var ab := (b - a) * Vector3(1, 0, 1)
-	var n := clampi(int(ab.length() / 18.0), 2, 24)
-	var yan := Vector3(-ab.z, 0, ab.x).normalized()
+	_neden = ""
+	a.y = ortam.su_y
+	b.y = ortam.su_y
+	if _gecer(a, b, a, b):
+		return [b]
+	_neden = "zincir" if _zincir_keser(a, b) else "yol"
+	if _neden == "zincir" and _zincir_kapatir(a, b):
+		return []
+	# A*: a → b doğrultusuna dizili gözler; kapalı gözler ancak sıra gelince ölçülür
+	var ab := b - a
+	var u := ab.length()
+	if u < 1.0:
+		return [b]
+	var gz := u / maxf(1.0, roundf(u / clampf(u / 45.0, 5.0, 10.0)))
+	var ix := ab / u
+	var iz := Vector3(-ix.z, 0, ix.x)
+	var son := Vector2i(roundi(u / gz), 0)
+	var acik: Array[Vector3] = [Vector3(-u, 0, 0)]      # (−tahmin, göz): küçükten büyüğe dizili, sondan alınır
+	var g := {Vector2i.ZERO: 0.0}
+	var gelen := {}
+	var bitti := {}
+	var bos := {Vector2i.ZERO: true, son: true}
+	while not acik.is_empty() and bitti.size() < 2400:
+		var t: Vector3 = acik.pop_back()
+		var k := Vector2i(roundi(t.y), roundi(t.z))
+		if bitti.has(k):
+			continue
+		bitti[k] = true
+		if k == son:
+			break
+		var pk := a + (ix * k.x + iz * k.y) * gz
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				var m := k + Vector2i(dx, dz)
+				if bitti.has(m) or m.x < -8 or m.x > son.x + 8 or absi(m.y) > 26:
+					continue
+				var pm := a + (ix * m.x + iz * m.y) * gz
+				if not bos.has(m):
+					bos[m] = _goz_bos(pm, ix * gz * 0.5, iz * gz * 0.5, minf(pm.distance_to(a), pm.distance_to(b)) < gz * 1.6)
+				if not bos[m] or _zincir_keser(pk, pm):
+					continue
+				var y: float = float(g[k]) + gz * (1.4142 if dx != 0 and dz != 0 else 1.0)
+				if y >= float(g.get(m, INF)):
+					continue
+				g[m] = y
+				gelen[m] = k
+				var e := Vector3(-(y + pm.distance_to(b) * 1.08), m.x, m.y)
+				acik.insert(acik.bsearch(e), e)
+	if not gelen.has(son):
+		return []
+	_neden = ""
+	var p: Array = [b]
+	var kk: Vector2i = gelen[son]
+	while kk != Vector2i.ZERO:
+		p.push_front(a + (ix * kk.x + iz * kk.y) * gz)
+		kk = gelen[kk]
+	p.push_front(a)
+	# Fazla köşeler atılır: açık olan en uzun düzlükler kalır
 	var o: Array = []
-	var onceki := 0.0
-	for i in range(1, n):
-		var p := a.lerp(b, float(i) / n)
-		var kay := INF
-		for k in 26:      # bir önceki kaymaya yakın, en az sapan açık su
-			var s := onceki + (float((k + 1) / 2) * 7.0) * (1.0 if k % 2 == 0 else -1.0)
-			var q := p + yan * s
-			if ortam.der(q.x, q.z) > 0.9 and ortam.der(q.x + ab.normalized().x * 6.0, q.z + ab.normalized().z * 6.0) > 0.9:
-				kay = s
-				break
-		if kay == INF:
-			return []
-		onceki = kay * 0.85
-		o.append(p + yan * kay)
-	o.append(b)
-	# Yumuşat (köşeli dönüş olmasın)
-	for t in 2:
-		for i in range(1, o.size() - 1):
-			var m: Vector3 = ((o[i - 1] as Vector3) + o[i] * 2.0 + o[i + 1]) * 0.25
-			if ortam.der(m.x, m.z) > 0.9:
-				o[i] = m
-	var bas := a
-	for p: Vector3 in o:
-		if _zincir_keser(bas, p):
-			return []
-		bas = p
+	var i := 0
+	while i < p.size() - 1:
+		var j := p.size() - 1
+		while j > i + 1 and not _gecer(p[i], p[j], a, b):
+			j = i + maxi(1, (j - i) / 2)
+		o.append(p[j])
+		i = j
 	return o
+
+
+## p → q düz gidilir mi: derinlik, zincir, katılar. Yolun iki ucunda (iskele dibi) pay dardır.
+func _gecer(p: Vector3, q: Vector3, bas: Vector3, son: Vector3) -> bool:
+	if _zincir_keser(p, q):
+		return false
+	var n := maxi(1, ceili(p.distance_to(q) / 6.0))
+	for i in n:
+		var a := p.lerp(q, float(i) / n)
+		var b := p.lerp(q, float(i + 1) / n)
+		var o := (a + b) * 0.5
+		var dar := minf(o.distance_to(bas), o.distance_to(son)) < 9.0
+		if ortam.der(o.x, o.z) < (0.4 if dar else 0.9) or (i < n - 1 and ortam.der(b.x, b.z) < (0.4 if dar else 0.9)):
+			return false
+		if _kati_var(a, b, 1.1 if dar else 2.6):
+			return false
+	return true
+
+
+## Yol aramasının bir gözü boş mu (x, z: gözün yarı kenarları)
+func _goz_bos(p: Vector3, x: Vector3, z: Vector3, dar: bool) -> bool:
+	if ortam.der(p.x, p.z) < (0.4 if dar else 0.9):
+		return false
+	if dar:
+		return not _kati_var(p - x, p + x, x.length() * 0.8, 0.0)
+	for q: Vector3 in [p + x, p - x, p + z, p - z]:
+		if ortam.der(q.x, q.z) < 0.6:
+			return false
+	return not _kati_var(p - x, p + x, x.length() + 1.2, 1.2)
+
+
+## Zincir iki ucundan karaya bağlı ve a ile b ayrı yanlarında: aramadan "yol yok" denir
+func _zincir_kapatir(a: Vector3, b: Vector3) -> bool:
+	var kez := 0
+	var uc := {}
+	for z: Array in ortam.zincir:
+		if Geometry2D.segment_intersects_segment(Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(z[0].x, z[0].z), Vector2(z[1].x, z[1].z)) != null:
+			kez += 1
+		for p: Vector3 in z:
+			var k := Vector2i(roundi(p.x), roundi(p.z))
+			uc[k] = int(uc.get(k, 0)) + 1
+	for k: Vector2i in uc:
+		if uc[k] == 1 and ortam.der(k.x, k.y) > 1.0:
+			return false
+	return kez % 2 == 1
 
 
 func _yol_adim(d: float, seyrek: bool) -> void:
 	if durum in ["suda", "cikiyor"]:      # yolcu suda: kürekler durur, kayık onu bekler
-		hiz = move_toward(hiz, 0.0, d * 1.4)
-		_yer_konum += _ileri() * hiz * d
-		if adam and adam.rig:
-			adam.rig.row_phase = Rig.ROW_REST
+		_dur_adim(d)
+		return
+	if seyrek:
+		_akis = ortam.akis(_yer_konum)
+		_yol_bak()
+	if _kapali or _durduruldu:
+		_dur_adim(d)
 		return
 	var h: Vector3 = _yol[0]
 	var f := (h - _yer_konum) * Vector3(1, 0, 1)
 	var son := _yol.size() == 1
-	if f.length() < (2.0 if son else 7.0):
+	if f.length() < (2.0 if son else 4.5):
 		_yol.pop_front()
+		_takil_u = INF
 		if _yol.is_empty():
 			_vardi()
 		return
@@ -1356,17 +1610,76 @@ func _yol_adim(d: float, seyrek: bool) -> void:
 	_dondur(_w * d)
 	var hizli := durum == "yolcu" and not oyuncu.frozen and Input.is_action_pressed("sprint")
 	var ust := hiz_kayikci * (1.35 if hizli else 1.0) * (1.0 - 0.6 * clampf(absf(fark) - 0.3, 0.0, 1.0))
-	if son:
-		ust = minf(ust, 0.8 + f.length() * 0.28)
+	ust = minf(ust, 0.8 + f.length() * (0.28 if son else 0.45))      # köşeye yavaş girer
 	hiz = move_toward(hiz, ust, d * 0.8)
 	_evre = fposmod(_evre + d * (0.42 + 0.06 * hiz), 1.0)
 	# Çekişte kayık hafifçe ileri atılır
 	var it := 1.0 + 0.09 * sin(PI * clampf(_evre / OarGrip.DRIVE, 0.0, 1.0)) - 0.04
-	_yer_konum += (_ileri() * hiz * it + _akis * 0.3) * d
-	if seyrek:
-		_akis = ortam.akis(_yer_konum)
+	_yer_konum += (_ileri() * hiz * it + _akis * 0.3 + _itki) * d
+	_itki = _itki.move_toward(Vector3.ZERO, d * 1.6)
 	if adam and adam.rig:
 		adam.rig.row_phase = _evre
+
+
+## Kayıkçı kürekleri bırakır, kayık süzülüp durur
+func _dur_adim(d: float) -> void:
+	hiz = move_toward(hiz, 0.0, d * 1.4)
+	_yer_konum += _ileri() * hiz * d
+	if adam and adam.rig:
+		adam.rig.row_phase = Rig.ROW_REST
+
+
+## Yolda gözcülük: devriye seslendiyse durur; önü kapandıysa (geçen gemi) ya da ilerleyemiyorsa yeni yol arar, yoksa bekler
+func _yol_bak() -> void:
+	_durduruldu = false
+	if durum == "yolcu":
+		for dv: Dictionary in ortam.devriyeler:
+			_durduruldu = _durduruldu or (dv["hal"] == "geliyor" and is_instance_valid(dv["gemi"]))
+	_bak_t -= 0.12
+	if _bak_t > 0.0 or _durduruldu:
+		return
+	_bak_t = 0.48
+	var f := ((_yol[0] as Vector3) - _yer_konum) * Vector3(1, 0, 1)
+	var u := f.length()
+	if not _kapali:
+		if u < _takil_u - 0.3:
+			_takil_u = u
+			_takil_t = 0.0
+		else:
+			_takil_t += 0.48
+	var il := f / maxf(u, 0.01)
+	var onu := _yer_konum.distance_to(_yol[-1]) > 10.0 and _kati_var(_yer_konum + il * 1.5, _yer_konum + il * minf(u, 7.0 + hiz * 3.0), 1.0)
+	if not onu and _takil_t < 6.0 and not _zincir_keser(_yer_konum, _yol[0]):      # zincir yoldayken de gerilebilir
+		_kapali = false
+		_kapali_s = 2.5
+		return
+	_takil_t = 0.0
+	_takil_u = INF
+	var r := _rota(_yer_konum, _acik_nokta(_yer))
+	_kapali = r.is_empty()
+	if _kapali:      # her denemede biraz daha seyrek arar
+		_bak_t = _kapali_s
+		_kapali_s = minf(_kapali_s * 1.6, 15.0)
+	else:
+		_yol = r
+		_bak_t = 1.5
+
+
+## Devriye geri çevirdi: yolcu bindiği iskeleye götürülür (bedel durur)
+func _geri_don() -> void:
+	if _yol.is_empty() or _nereden == "" or _nereden == _hedef:
+		return
+	var y := _bos_yer(_nereden, _yer_konum)
+	if y.is_empty():
+		return
+	var r := _rota(_yer_konum, _acik_nokta(y))
+	if r.is_empty():
+		return
+	_yer_tut(y)
+	_yol = r
+	_hedef = _nereden
+	_donuyor = true
+	_takil_u = INF
 
 
 func _vardi() -> void:
@@ -1376,14 +1689,19 @@ func _vardi() -> void:
 	var yaw: float = y["yaw"]
 	if absf(wrapf(yaw - _yaw, -PI, PI)) > PI * 0.5:
 		yaw = wrapf(yaw + PI, -PI, PI)
+	var ad := _hedef
 	_suz(y["yer"], yaw, maxf(2.6, (y["yer"] as Vector3).distance_to(_yer_konum) / 1.1), func() -> void:
-		iskelede = _hedef
+		iskelede = ad
+		_hedef = ""
+		if not _donuyor and durum != "bos":
+			_odendi = false
+		_donuyor = false
 		hiz = 0.0
 		_ip_bagla()
 		Audio.sfx("land_thud", -18.0, 1.3)
 		Audio.sfx("ship_haul", -16.0, 1.4)
 		_yalpa_v += 0.2
-		vardi.emit(_hedef))
+		vardi.emit(ad))
 
 
 func _yolcu(d: float, seyrek: bool) -> void:
@@ -1393,20 +1711,33 @@ func _yolcu(d: float, seyrek: bool) -> void:
 	_onceki = g.duplicate()
 	if iki:
 		_kalk(not ayakta)
+		_bilir["kalk"] = true
+		_ogren = 0.0
 	if ayakta:
 		_denge_adim(d, float(int(bool(g.get("sag", false))) - int(bool(g.get("sol", false)))))
 		if durum != "yolcu":
 			return
+	var duruyor := _suzme.is_empty() and _yol.is_empty() and not _soruyor
 	if seyrek:
-		if iskelede != "" and _suzme.is_empty() and _yol.is_empty():
+		if duruyor and _bekleyen != "":
+			_dene_t -= 0.12
+			if _dene_t <= 0.0:
+				_dene_t = 3.0
+				gotur(_bekleyen)
+		if duruyor and iskelede != "":
 			_istem("cik")
+		elif duruyor and _bekleyen == "":
+			_istem("gec")      # suyun ortasında hedefsiz kaldı: yeniden sorulur
 		elif _ogren > 0.0 and not (hud and hud.is_choosing()):
 			_ogren -= 0.12
 			_istem("kalk")
 		else:
 			_istem("")
-	if e and iskelede != "" and _suzme.is_empty() and _yol.is_empty():
-		in_()
+	if e and duruyor:
+		if iskelede != "":
+			in_()
+		elif _bekleyen == "":
+			_hedef_sor()
 
 
 func _kalk(on: bool) -> void:
@@ -1447,7 +1778,7 @@ func _denge_goster(on: bool) -> void:
 		var vp := get_viewport().get_visible_rect().size
 		_gosterge.position = Vector2((vp.x - _gosterge.size.x) * 0.5, vp.y * 0.24)      # konuşma kutusunun üstüne binmez (Bölüm 4'teki yeri)
 		_gosterge.value = denge
-	elif _gosterge:
+	elif is_instance_valid(_gosterge):
 		_gosterge.visible = false
 	if not on and is_instance_valid(oyuncu) and not ayakta:
 		oyuncu.balance_arms(INF)
@@ -1461,6 +1792,7 @@ func suya_dus(yan := 1.0) -> void:
 		return
 	durum = "cikiyor"
 	_kavrama_ac(false)
+	_bag_birak()
 	ayakta = false
 	_denge_goster(false)
 	_istem("")
@@ -1514,10 +1846,11 @@ func _yuz(d: float, seyrek: bool) -> void:
 	oyuncu.global_position = Vector3(_yuz_p.x, ortam.su_y - minf(1.25, _dip), _yuz_p.z)
 	if yon.length() > 0.1:
 		_yuz_yon = yon.normalized()
-	# Kayıkçı düşeni bekler; uzaklaşırsa yanına çeker
-	if kayikci and absf(hiz) < 0.2 and _suzme.is_empty() and _yuz_p.distance_to(_yer_konum) > 9.0 and not _zincir_keser(_yer_konum, _yuz_p):
+	# Kayıkçı düşeni bekler; uzaklaşırsa yanına çeker (iskeleye bağlıysa yerinde kalır)
+	if seyrek and kayikci and not bagli and absf(hiz) < 0.2 and _suzme.is_empty() and _yuz_p.distance_to(_yer_konum) > 9.0 and not _zincir_keser(_yer_konum, _yuz_p):
 		var yk := _yuz_p.move_toward(_yer_konum, 2.6)
-		_suz(yk, _yaw, _yuz_p.distance_to(_yer_konum) / 2.0)
+		if ortam.der(yk.x, yk.z) > 0.6 and not _kati_var(_yer_konum, yk, 1.0, 0.0):
+			_suz(yk, _yaw, _yuz_p.distance_to(_yer_konum) / 2.0)
 	if not seyrek:
 		if yeni_e:
 			_yuz_e()
@@ -1571,7 +1904,9 @@ func kayiga_cik() -> void:
 		return
 	durum = "cikiyor"
 	_istem("")
-	_suzme = {}
+	# Düşeni almaya gelen kayık durur; iskeleye yanaşan (sonunda işi olan süzülme) yanaşmasını sürdürür
+	if not _suzme.is_empty() and not (_suzme["sonra"] as Callable).is_valid():
+		_suzme = {}
 	oyuncu.frozen = true
 	var yan := signf((_yuz_p - _yer_konum).dot(Vector3(cos(_yaw), 0, -sin(_yaw))))
 	if yan == 0.0:
@@ -1624,6 +1959,8 @@ func _sudan_cik(p: Vector3, ad: String) -> void:
 		return
 	oyuncu.release_grab()
 	_birak()
+	_kara_yaz(p)
+	_bekleyen = ""
 	_sakla(false)
 	Vfx.water_exit(oyuncu, Callable(), 6.0)
 	durum = "bos"
@@ -1684,28 +2021,28 @@ func _devriye_isi() -> bool:
 	return false
 
 
+## Gemileri karede bir kez tek kayık yürütür: oyuncunun içinde olduğu kayık (yoksa ilk uyanık olan)
 func _devriye_adim(d: float, seyrek: bool) -> void:
+	if ortam.devriyeler.is_empty() or (durum == "bos" and _baskasi_suruyor()):
+		return
+	var kare := Engine.get_process_frames()
 	for dv: Dictionary in ortam.devriyeler:
 		var g: Node3D = dv["gemi"] if is_instance_valid(dv["gemi"]) else null
-		if g == null:
-			continue
-		var kare := Engine.get_process_frames()
-		if dv["kare"] == kare:
-			continue                    # iki kayık aynı ortamı paylaşıyor: gemi karede bir kez yürür
-		if icinde() or durum == "suda":
-			_devriye_bak(dv, g, d, seyrek)
-		elif dv["hal"] != "gezi" and not _baskasi_suruyor():
-			dv["hal"] = "gezi"
-			dv["suphe"] = 0.0
-		if (dv["yol"] as Array).is_empty():
+		if g == null or dv["kare"] == kare:
 			continue
 		dv["kare"] = kare
-		_devriye_yuru(dv, g, d)
+		if icinde() or durum == "suda":
+			_devriye_bak(dv, g, d, seyrek)
+		elif durum == "bos" and dv["hal"] != "gezi":
+			dv["hal"] = "gezi"
+			dv["suphe"] = 0.0
+		if not (dv["yol"] as Array).is_empty():
+			_devriye_yuru(dv, g, d)
 
 
 func _baskasi_suruyor() -> bool:
 	for k in get_tree().get_nodes_in_group("kayik_yol"):
-		if k != self and k.ortam == ortam and k.durum in ["suruyor", "yolcu", "suda"]:
+		if k != self and k.ortam == ortam and k.durum != "bos":
 			return true
 	return false
 
@@ -1713,9 +2050,9 @@ func _baskasi_suruyor() -> bool:
 func _devriye_yuru(dv: Dictionary, g: Node3D, d: float) -> void:
 	var hd: Vector3 = (dv["yol"] as Array)[dv["i"]]
 	var ust: float = dv["hiz"]
-	if dv["hal"] in ["geliyor", "yaninda"] and (icinde() or durum == "suda"):
+	if dv["hal"] in ["geliyor", "yaninda"] and durum != "bos":
 		var yan := (g.global_position - _yer_konum) * Vector3(1, 0, 1)
-		hd = _yer_konum + yan.normalized() * 8.5
+		hd = _yer_konum + yan.normalized() * 20.0      # mahmuzu 15,6 m önünde: kayığa 4 m kala durur
 		ust = clampf(g.global_position.distance_to(hd) * 0.35, 0.0, 4.6)
 		# Kadırga sığlığa giremez: kayık orada güvendedir; bir süre bekler, vazgeçer
 		var on := g.global_position - Vector3(sin(float(dv["yaw"])), 0, cos(float(dv["yaw"]))) * (13.0 + float(dv["v"]) * float(dv["v"]) / 3.0)      # durma yolu payı
@@ -1777,8 +2114,12 @@ func _devriye_bak(dv: Dictionary, g: Node3D, d: float, _seyrek_mi: bool) -> void
 		if float(dv["dalga_t"]) <= 0.0:
 			dv["dalga_t"] = 1.6
 			Vfx.water_ring(self, _yer_konum, ortam.su_y, 0.8, 2.6, 1.6, 0.3)
-	dv["t"] = float(dv["t"]) - d
-	if not ortam.yasak.is_valid() or durum == "suda" or float(dv["t"]) > 0.0 and dv["hal"] == "gezi":
+	if dv["hal"] == "gezi":
+		dv["t"] = float(dv["t"]) - d      # yalnız bekleme süresi; kaçma süresi ayrı sayılır (kac_t)
+	if not ortam.yasak.is_valid():
+		dv["hal"] = "gezi"
+		return
+	if durum == "suda" or float(dv["t"]) > 0.0 and dv["hal"] == "gezi":
 		return
 	var gorus: float = float(dv["gorus"]) * (0.55 if ortam.gece else 1.0)
 	var icerde: bool = ortam.yasak.call(_yer_konum)
@@ -1791,35 +2132,62 @@ func _devriye_bak(dv: Dictionary, g: Node3D, d: float, _seyrek_mi: bool) -> void
 			else:
 				dv["suphe"] = maxf(0.0, once - 0.1 * d)
 			if once < 0.35 and float(dv["suphe"]) >= 0.35:
-				Audio.sfx_at("horn", g, -8.0)
+				_uzak_ses("horn", g, -5.0)
+				_uyari("gordu")
 				devriye.emit("gordu", g)
 			if float(dv["suphe"]) >= 1.0:
 				dv["hal"] = "geliyor"
 				dv["dur"] = 0.0
-				dv["t"] = 0.0
-				Audio.sfx_at("whistle", g, -2.0)
+				dv["kac_t"] = 0.0
+				dv["ses_t"] = 7.0
+				_uzak_ses("whistle", g, 0.0)
 				_uyari("dur")
 				devriye.emit("seslendi", g)
 		"geliyor":
 			if u > gorus * 1.7:
 				_devriye_bitir(dv, g, "kacti", 20.0)
 				return
-			if u < 17.0:
-				# Duran kayık sorgulanır; yanı başında kaçmayı sürdüren yakalanır
-				if absf(hiz) < 0.7:
+			var kaciyor := absf(hiz) >= 0.7
+			# Durmayana yeniden seslenir
+			dv["ses_t"] = float(dv.get("ses_t", 0.0)) - d
+			if kaciyor and float(dv["ses_t"]) <= 0.0:
+				dv["ses_t"] = 7.0
+				_uzak_ses("whistle", g, 0.0)
+				_uyari("dur")
+			if u < 25.0:
+				# Duran kayık sorgulanır; yanı başında kaçmayı sürdüren (toplam 7 sn) yakalanır
+				if not kaciyor:
 					dv["dur"] = float(dv["dur"]) + d
 					if float(dv["dur"]) > 1.6:
 						_devriye_karar(dv, g)
 				else:
-					dv["t"] = float(dv["t"]) + 2.0 * d
-					if float(dv["t"]) > 7.0:
+					dv["dur"] = 0.0
+					dv["kac_t"] = float(dv.get("kac_t", 0.0)) + d
+					if float(dv["kac_t"]) > 7.0:
 						_devriye_bitir(dv, g, "yakaladi", 60.0)
 		"yaninda":      # "don" dendi: yasak sudan çıkana dek yanında gelir
-			dv["t"] = float(dv["t"]) + 2.0 * d
+			dv["don_t"] = float(dv.get("don_t", 0.0)) + d
 			if not icerde:
 				_devriye_bitir(dv, g, "kacti", 30.0)
-			elif float(dv["t"]) > 45.0:
+			elif float(dv["don_t"]) > 45.0:
 				_devriye_bitir(dv, g, "yakaladi", 60.0)
+
+
+## Su üstünde uzaktan duyulan ses. Audio.sfx_at 18 m'de susuyor, devriye ise 55 m'den görüyor: seslenişi oyuncuya ulaşmıyordu
+func _uzak_ses(ad: String, dugum: Node3D, db: float) -> void:
+	var yol := Audio.SFX_DIR + ad + ".ogg"
+	if not dugum.is_inside_tree() or not ResourceLoader.exists(yol):
+		return
+	var p := AudioStreamPlayer3D.new()
+	p.stream = load(yol)
+	p.volume_db = db
+	p.unit_size = 14.0
+	p.max_distance = 160.0
+	p.attenuation_filter_cutoff_hz = 20500.0
+	p.bus = "SFX"
+	dugum.add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
 
 
 func _devriye_karar(dv: Dictionary, g: Node3D) -> void:
@@ -1833,7 +2201,9 @@ func _devriye_karar(dv: Dictionary, g: Node3D) -> void:
 			_devriye_bitir(dv, g, "yakaladi", 60.0)
 		_:
 			dv["hal"] = "yaninda"
-			dv["t"] = 0.0
+			dv["don_t"] = 0.0
+			if kayikci:
+				_geri_don()
 			devriye.emit("don", g)
 
 
@@ -1866,7 +2236,7 @@ func _oto_girdi() -> Dictionary:
 			_yanas(_oto, y)
 		return {"sol": true, "sag": true}
 	var f := ((_oto_yol[0] as Vector3) - _yer_konum) * Vector3(1, 0, 1)
-	if f.length() < (3.0 if _oto_yol.size() == 1 else 7.0):
+	if f.length() < (3.0 if _oto_yol.size() == 1 else 5.0):
 		_oto_yol.pop_front()
 		return {}
 	var a := wrapf(atan2(-f.x, -f.z) - _yaw, -PI, PI)
@@ -1884,7 +2254,7 @@ func _metin(ad: String, ek := "") -> String:
 
 ## İstem satırı: yalnız kendi yazdığını siler, başkasının istemini ezmez
 func _istem(ad: String, ek := "") -> void:
-	if hud == null:
+	if not is_instance_valid(hud):
 		return
 	if ek == "":
 		ek = iskelede
@@ -1902,13 +2272,13 @@ func _istem(ad: String, ek := "") -> void:
 	_istem_son = hud.prompt_text()
 
 
-## Kısa uyarı (anahtarı henüz yoksa yalnız ses ve sarsıntı kalır); 2,6 sn sonra yalnız kendi yazdığını siler
-func _uyari(ad: String) -> void:
-	var t := _metin(ad)
-	if t == "" or hud == null:
+## Kısa uyarı (anahtarı henüz yoksa en yakın yazı ya da simge); uzunluğuna göre durur, sonra yalnız kendi yazdığını siler
+func _uyari(ad: String, ek := "") -> void:
+	var t := _metin(ad, ek)
+	if t == "" or not is_instance_valid(hud):
 		return
 	hud.set_qte(t)
-	get_tree().create_timer(2.6).timeout.connect(func() -> void:
+	get_tree().create_timer(clampf(t.length() * 0.075, 2.6, 6.0)).timeout.connect(func() -> void:
 		if is_instance_valid(hud) and hud._qte_ham == t:
 			hud.set_qte(""))
 
@@ -1916,7 +2286,7 @@ func _uyari(ad: String) -> void:
 func _odak() -> void:
 	if durum != "bos" or not is_instance_valid(oyuncu):
 		return
-	if oyuncu.focus_id == KIMLIK and oyuncu.odak_govde() == _kutu and _yol.is_empty() and _suzme.is_empty():
+	if oyuncu.focus_id == KIMLIK and oyuncu.odak_govde() == _kutu and _yol.is_empty() and _suzme.is_empty() and not _mesgul():
 		_istem_ad = ""
 		_istem("gec" if kayikci else "bin")
 	elif _istem_ad in ["gec", "bin"]:
@@ -1924,15 +2294,13 @@ func _odak() -> void:
 
 
 func _etkilesim(id: String) -> void:
-	if id == KIMLIK and durum == "bos" and oyuncu.odak_govde() == _kutu and _yol.is_empty() and _suzme.is_empty():
+	if id == KIMLIK and durum == "bos" and oyuncu.odak_govde() == _kutu and _yol.is_empty() and _suzme.is_empty() and not _mesgul():
 		bin_()
 
 
 func _exit_tree() -> void:
 	_yer_tut({})
-	if durum != "bos" and is_instance_valid(oyuncu):
-		_birak()
-		oyuncu.release_both()
-		_sakla(false)
+	if durum != "bos":
+		_bosalt()
 	if is_instance_valid(_gosterge):
 		_gosterge.queue_free()

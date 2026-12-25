@@ -11,6 +11,7 @@ var y: Node3D
 var on := "h17"
 var ne := "ust,yol,yer"
 var sur := false
+var kat_ara: Array = []      # [z0, z1, adım]: zemindeki katmanlar yazdırılır
 var kat := 0
 var maske := 0
 var ozel: Array = []      # [[ad, z, yan, goz yüksekliği, bakış z, bakış yan, bakış y, fov], …] yol çerçevesi
@@ -88,6 +89,8 @@ func _ready() -> void:
 				await cek("yer2_" + String(s["ad"]), y._yer(p.z + 4.0) + Vector3(0, 1.62, 0), p + Vector3(0, 0.8, 0), 52.0)
 	for s: Array in ozel:
 		await cek(s[0], y._yer(s[1], s[2]) + Vector3(0, s[3], 0), y._yer(s[4], s[5]) + Vector3(0, s[6], 0), s[7])
+	if kat_ara.size() == 3:
+		_katlar(kat_ara[0], kat_ara[1], kat_ara[2])
 	await _ab()
 	if sur:
 		await _sur()
@@ -108,14 +111,41 @@ func _sur() -> void:
 	pl.frozen = false
 	for i in 20:
 		await get_tree().physics_frame
-	print("SUR bindi=", bin.bin(true), " binili=", bin.binili())
+	# Bölümün kendi açılışı oyuncuyu tutmasın: yalnız yol sınanıyor
+	ch.set_process(false)
+	ch.set_physics_process(false)
+	var tamam := false
+	for i in 120:
+		pl.frozen = false
+		pl.pinned = false
+		pl.seated = false
+		pl.global_position = y.global_transform * y._yer(z0, 1.4)
+		tamam = bin.bin(true)
+		if tamam:
+			break
+		await get_tree().process_frame
 	for i in 90:
 		await get_tree().process_frame
+	print("SUR bindi=", tamam, " binili=", bin.binili(), " hal=", bin._hal)
+	if tamam and bin.binili():
+		pl.camera.rotation.x = -0.5
+		await get_tree().create_timer(0.3).timeout
+		await kaydet("at_el")
+		pl.camera.rotation.x = 0.0
+		var sag: Vector3 = y.global_transform.basis * Vector3(1, 0, 0)
+		kam.global_position = bin.yer() + sag * 3.4 + Vector3(0, 1.9, 0)
+		kam.look_at(bin.yer() + Vector3(0, 1.35, 0))
+		kam.fov = 55.0
+		kam.current = true
+		await get_tree().create_timer(0.3).timeout
+		await kaydet("at_dis")
+		pl.camera.current = true
 	var dt: Array = []
 	var t0 := Time.get_ticks_msec()
 	var son := Time.get_ticks_usec()
 	var foto := 0.0
 	var takil := 0.0
+	var tekrar := 0
 	var z := z0
 	var enk := []
 	while z < z1 and Time.get_ticks_msec() - t0 < 200000:
@@ -130,6 +160,20 @@ func _sur() -> void:
 		z = l.z
 		var hed: Vector3 = y.global_transform * y._yer(z + 9.0) - bin.yer()
 		var fark := wrapf(atan2(hed.x, hed.z) - bin.yon(), -PI, PI)
+		pl.frozen = false      # açılış konuşması araya girip dondurmasın
+		if not bin.binili() and tekrar < 12:      # bölümün hikâyesi oyuncuyu ışınladı, at yerinde kaldı: geri bin
+			tekrar += 1
+			pl.pinned = false
+			pl.seated = false
+			pl.global_position = bin.yer() + Vector3(1.0, 0.1, 0)
+			await get_tree().physics_frame
+			bin.bin(true)
+			for i in 20:
+				await get_tree().process_frame
+			print("SUR yeniden binildi ", bin.binili(), " z=%d" % int(z))
+			takil = 0.0
+			son = Time.get_ticks_usec()
+			continue
 		Input.action_press("move_forward")
 		if absf(z - z0) > 40.0:
 			Input.action_press("sprint")
@@ -190,3 +234,21 @@ func _ab() -> void:
 		z += 105.0
 	y.visible = true
 	y.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## Zeminde üst üste ne var: her noktada yukarıdan aşağı bütün katı yüzeyler (dikiş aramak için)
+func _katlar(z0: float, z1: float, adim: float, yan := 0.0) -> void:
+	var uz := y.get_world_3d().direct_space_state
+	var z := z0
+	while z <= z1:
+		var c: Vector3 = y.global_transform * (Vector3(y.eksen_x(z) + yan, 0, z))
+		var q := PhysicsRayQueryParameters3D.create(c + Vector3(0, 40, 0), c - Vector3(0, 12, 0), 1)
+		var s := ""
+		for i in 6:
+			var h := uz.intersect_ray(q)
+			if h.is_empty():
+				break
+			s += " %s/%s=%.2f" % [h["collider"].get_parent().get_parent().name, h["collider"].get_parent().name, h["position"].y]
+			q.exclude = q.exclude + [h["rid"]]
+		print("KAT z=%d%s | dunya=%.2f" % [int(z), s, HornWorld.north_surf(y.eksen_x(z) + yan, z)])
+		z += adim

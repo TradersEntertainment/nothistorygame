@@ -1,9 +1,10 @@
 shader_type spatial;
 render_mode unshaded, fog_disabled, shadows_disabled;
-// Dönen yıl silindiri: hücreler alt alta (serit). kay: hangi hücre ortada. Kurulumun ortasındaki nabızda da döner
+// Dönen yıl silindiri: hücreler serit dokusunda. kay: hangi hücre ortada. Kurulumun ortasındaki nabızda da döner
 // (yalnız gölgelendirici değeri değişir). 0. hücre kalkış, sonuncu varış; dönerken aradaki yıllar başa sarar.
 uniform sampler2D serit : source_color, filter_linear, repeat_disable;
 uniform float adet = 14.0;
+uniform vec2 izgara = vec2(3.0, 6.0);      // şeritteki sütun ve satır (hücreler yukarıdan aşağı, sonra sağa)
 uniform float kay = 0.0;
 uniform float hiz = 0.0;             // hücre / çizim: hareket bulanıklığı
 uniform bool don = false;
@@ -17,7 +18,7 @@ void fragment() {
 		float i = floor(q);
 		float f = q - i;
 		i = don ? 1.0 + mod(i - 1.0, adet - 2.0) : clamp(i, 0.0, adet - 1.0);
-		c += textureLod(serit, vec2(UV.x, (i + clamp(f, 0.01, 0.99)) / adet), 0.0).rgb;
+		c += textureLod(serit, vec2(floor(i / izgara.y) + clamp(UV.x, 0.003, 0.997), mod(i, izgara.y) + clamp(f, 0.01, 0.99)) / izgara, 0.0).rgb;
 	}
 	float kn = smoothstep(0.0, 0.03, min(UV.x, 1.0 - UV.x));
 	ALBEDO = c / 7.0 * (0.25 + 0.95 * pow(cos(a), 0.8)) * kn * guc;

@@ -448,14 +448,17 @@ static var _tex_avg := {}
 ## (her biri dış çizgiyle iki). Işıklı (ateş, pencere ışığı), saydam, yazı ve 5 cm'den küçük parçalar atılır; Person
 ## altındakiler (insanlar) atılır.
 static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node_name := "Baked", min_size := 0.05, max_tris := 0, flat := false,
-		duz: Material = null, srgb := false) -> MeshInstance3D:
+		duz: Material = null, srgb := false, uzaklik := true, ertele := false) -> MeshInstance3D:
 	# duz: desensiz parçaların malzemesi (yoksa duvar malzemesi: taş sırası dokulu; ahşap ve beze giydirmeyin)
+	# uzaklik: motorun uzaklık ağları da üretilsin (ağ başka ağa katılacaksa gereksiz: dizileri alınır, uzaklık ağları atılır)
+	# ertele: uzaklık ağları iş parçacığında (yalnız dönen düğümün ağını hemen okumayan çağıran; aşağıda ertele_bitir)
 	# srgb: köşe rengi sRGB okunur (albedo_color ile aynı renk). Kapalıyken yakın parçalar kaynağından çok açık çıkıyordu
 	# (bembeyaz çit, sarı saman). `bake_uv` metalı malzeme (damarlı ağaç) kendi doku koordinatıyla pişer.
 	var duz_m: Material = duz if duz else Dressing.duvar_mat()
 	if srgb:
 		duz_m = srgb_mat(duz_m)
-	var groups := {}           # anahtar -> [v, n, c, malzeme]
+	var groups := {}           # anahtar -> hizli_pisir.gd kabı
+	var onb := {}              # ağ → açılmış yüzeyleri (aynı ortak ağ bir kez okunur)
 	var gm_kok := {}           # G26: G-model kökleri (pişirilmez, kopyalanır)
 	var kumas_kop := []        # bayrak düğümleri: [düğüm, dönüşüm]
 	for n: MeshInstance3D in list:
@@ -496,9 +499,7 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 				if m0:
 					rc = m0.albedo_color * _avg(m0.albedo_texture)
 				if not groups.has("flat"):
-					var fst := SurfaceTool.new()
-					fst.begin(Mesh.PRIMITIVE_TRIANGLES)
-					groups["flat"] = [fst, Dressing.duvar_mat()]
+					groups["flat"] = _kap(Dressing.duvar_mat())
 				var pm := PrismMesh.new()
 				pm.size = ab.size
 				var pt := t * Transform3D(Basis.IDENTITY, ab.get_center())
@@ -507,11 +508,9 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 				var pn: PackedVector3Array = pa[Mesh.ARRAY_NORMAL]
 				var pidx: PackedInt32Array = pa[Mesh.ARRAY_INDEX]
 				var pnb := pt.basis.inverse().transposed()
-				var fst2: SurfaceTool = groups["flat"][0]
+				var fst2: HIZLI = groups["flat"]
 				for k in pidx:
-					fst2.set_color(Color(rc.r, rc.g, rc.b, 1.0))
-					fst2.set_normal((pnb * pn[k]).normalized())
-					fst2.add_vertex(pt * pv[k])
+					fst2.kose(pt * pv[k], (pnb * pn[k]).normalized(), Color(rc.r, rc.g, rc.b, 1.0))
 				continue
 		for si in n.mesh.get_surface_count():
 			var m := n.get_active_material(si)
@@ -545,52 +544,26 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 						gmat = gm
 				elif bm.albedo_texture:
 					col = col * _avg(bm.albedo_texture)
-			if not groups.has(key):
-				var nst := SurfaceTool.new()
-				nst.begin(Mesh.PRIMITIVE_TRIANGLES)
-				groups[key] = [nst, gmat if gmat else duz_m]
-			var st: SurfaceTool = groups[key][0]
-			var uvli := key.begins_with("uv|")
-			var arr := n.mesh.surface_get_arrays(si)
-			# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
-			if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
+			var a := HIZLI.acik(n.mesh, si, onb)
+			if a.is_empty():
 				continue
-			var sv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var sn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-			var ia = arr[Mesh.ARRAY_INDEX]
-			var idx: PackedInt32Array = ia if ia != null else PackedInt32Array()
-			var count := idx.size() if idx.size() > 0 else sv.size()
-			var c3 := Color(col.r, col.g, col.b, 1.0)
+			if not groups.has(key):
+				groups[key] = _kap(gmat if gmat else duz_m)
+				(groups[key] as HIZLI).uvli = key.begins_with("uv|")
 			# köşe renkli ağlar (canli_kit hayvanı, Dressing) eskiden düz beyaz pişiyordu
-			var kc := PackedColorArray()
-			if m is BaseMaterial3D and (m as BaseMaterial3D).vertex_color_use_as_albedo and arr[Mesh.ARRAY_COLOR] is PackedColorArray:
-				kc = arr[Mesh.ARRAY_COLOR]
-			var suv := PackedVector2Array()
-			if uvli and arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array:
-				suv = arr[Mesh.ARRAY_TEX_UV]
-			for k in count:
-				if (k & 4095) == 0:
-					LoadingScreen.nabiz("w1453_bake")
-				var i: int = idx[k] if idx.size() > 0 else k
-				st.set_color(c3 if kc.size() <= i else Color(c3.r * kc[i].r, c3.g * kc[i].g, c3.b * kc[i].b, 1.0))
-				st.set_normal((nb * (sn[i] if sn.size() > i else Vector3.UP)).normalized())
-				if uvli:
-					st.set_uv(suv[i] if suv.size() > i else Vector2.ZERO)
-				st.add_vertex(t * sv[i])
+			(groups[key] as HIZLI).ekle(a, t, nb, col, m is BaseMaterial3D and (m as BaseMaterial3D).vertex_color_use_as_albedo)
 	var mi := MeshInstance3D.new()
 	mi.name = node_name
-	# Ayrıntı düzeyleri (ImporterMesh.generate_lods): uzaklaştıkça motor sadeleştirilmiş üçgen dizisini çizer
-	var im := ImporterMesh.new()
+	var dolu: Array = []       # yüzeyler (hizli_pisir.gd kapları)
 	for key: String in groups:
-		var g: Array = groups[key]
-		var st: SurfaceTool = g[0]
-		LoadingScreen.nabiz("w1453_bake")
-		st.index()
-		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, st.commit_to_arrays(), [], {}, g[1])
+		if not (groups[key] as HIZLI).bos():
+			dolu.append(groups[key])
 	LoadingScreen.nabiz("w1453_bake")
-	if im.get_surface_count() > 0:
-		im.generate_lods(25.0, 60.0, [])
-		mi.mesh = im.get_mesh()
+	if not dolu.is_empty():
+		if ertele and uzaklik:
+			_ertele(mi, dolu)
+		else:
+			mi.mesh = _dizinle(dolu, uzaklik).get_mesh()
 	LoadingScreen.nabiz("w1453_lod")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(mi)
@@ -616,7 +589,76 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 	return mi
 
 
+static func _kap(m: Material) -> HIZLI:
+	var g := HIZLI.new()
+	g.mat = m
+	return g
+
+
+## Köşeleri birleştirir ve ayrıntı düzeylerini üretir (ImporterMesh.generate_lods: uzaklaştıkça motor sadeleştirilmiş üçgen
+## dizisini çizer). Yalnız hesap: iş parçacığında da çalışır.
+static func _dizinle(dolu: Array, uzaklik: bool) -> ImporterMesh:
+	var im := ImporterMesh.new()
+	for g: HIZLI in dolu:
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, g.diziler(true), [], {}, g.mat)
+	if uzaklik:
+		im.generate_lods(25.0, 60.0, [])
+	return im
+
+
+## Toplu pişirme (açık dünya P7: şehrin açılıştaki ön pişirmesi). bake(…, ertele = true) hemen döner: ağ önce uzaklık
+## ağları olmadan kurulur, birleştirme ve uzaklık ağları iş parçacığında hazırlanır; ertele_bitir() asıl ağları takar.
+## Çıkan ağ tek tek pişirmeyle birebir aynıdır. Dönen düğümün ağını saklayan (önbellek) ya da okuyan çağıran kullanmaz.
+## erteli: çağıranın kendi işareti (IstSehir._on_pisir açar, ertele_bitir kapatır).
+static var erteli := false
+static var _bekleyen: Array = []             # [MeshInstance3D, görev, [ImporterMesh, süre_us]]
+static var _biten_us := PackedInt64Array()   # sırası gelen işin iş parçacığındaki süresi
+const ERTELE_EN := 96                        # bellekte en çok bu kadar iş bekler
+
+
+static func _ertele(mi: MeshInstance3D, dolu: Array) -> void:
+	var on := ArrayMesh.new()
+	for g: HIZLI in dolu:
+		on.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, g.diziler(false))
+		on.surface_set_material(on.get_surface_count() - 1, g.mat)
+	mi.mesh = on
+	var kutu: Array = [null, 0]
+	var isi := func() -> void:
+		var t := Time.get_ticks_usec()
+		kutu[0] = _dizinle(dolu, true)
+		kutu[1] = Time.get_ticks_usec() - t
+	_bekleyen.append([mi, WorkerThreadPool.add_task(isi, false, "w1453_uzaklik"), kutu])
+	if _bekleyen.size() > ERTELE_EN:
+		_ertelenen_tak()
+
+
+static func _ertelenen_tak() -> void:
+	var e: Array = _bekleyen.pop_front()
+	while not WorkerThreadPool.is_task_completed(e[1]):
+		LoadingScreen.nabiz("w1453_lod")
+		OS.delay_usec(200)
+	WorkerThreadPool.wait_for_task_completion(e[1])
+	if is_instance_valid(e[0]):
+		(e[0] as MeshInstance3D).mesh = (e[2][0] as ImporterMesh).get_mesh()
+	_biten_us.append(e[2][1])
+
+
+## Şimdiye kadar ertelenen iş sayısı: çağıran, kendi işlerinin süresini ertele_bitir()'in dizisinden bununla bulur
+static func ertele_sira() -> int:
+	return _biten_us.size() + _bekleyen.size()
+
+
+static func ertele_bitir() -> PackedInt64Array:
+	while not _bekleyen.is_empty():
+		_ertelenen_tak()
+	erteli = false
+	var r := _biten_us
+	_biten_us = PackedInt64Array()
+	return r
+
+
 const KUMAS := preload("res://scripts/world/ist/kumas.gd")
+const HIZLI := preload("res://scripts/world/ist/hizli_pisir.gd")
 
 static var _srgb_mat := {}
 
@@ -653,10 +695,10 @@ static func _kumas_pisir(n: MeshInstance3D, si: int, t: Transform3D, nb: Basis, 
 				return
 	var key := "flat" if flat else "kumas|%d" % m.get_instance_id()
 	if not groups.has(key):
-		var nst := SurfaceTool.new()
-		nst.begin(Mesh.PRIMITIVE_TRIANGLES)
-		groups[key] = [nst, (duz if duz else Dressing.duvar_mat()) if flat else m]
-	var st: SurfaceTool = groups[key][0]
+		groups[key] = _kap((duz if duz else Dressing.duvar_mat()) if flat else m)
+		(groups[key] as HIZLI).uvli = not flat
+		(groups[key] as HIZLI).uv2li = not flat
+	var st: HIZLI = groups[key]
 	var say := ix.size() if ix.size() > 0 else v.size()
 	for yuz in (2 if flat else 1):
 		for k in range(0, say - 2, 3):
@@ -664,13 +706,11 @@ static func _kumas_pisir(n: MeshInstance3D, si: int, t: Transform3D, nb: Basis, 
 				var j: int = k + (q if yuz == 0 else 2 - q)
 				var i: int = ix[j] if ix.size() > 0 else j
 				var c := cl[i] if i < cl.size() else Color.WHITE
-				st.set_color(Color(c.r, c.g, c.b, 1.0))
 				if not flat:
-					st.set_uv(uv[i] if i < uv.size() else Vector2.ZERO)
-					st.set_uv2(uv2[i] if i < uv2.size() else Vector2.ZERO)
+					st.uv.append(uv[i] if i < uv.size() else Vector2.ZERO)
+					st.uv2.append(uv2[i] if i < uv2.size() else Vector2.ZERO)
 				var nn := (nb * nr[i]).normalized() if i < nr.size() else Vector3.UP
-				st.set_normal(nn if yuz == 0 else -nn)
-				st.add_vertex(t * v[i])
+				st.kose(t * v[i], nn if yuz == 0 else -nn, Color(c.r, c.g, c.b, 1.0))
 
 
 ## Desen dokusunun ortalama rengi (yoksa ya da henüz üretilmediyse beyaz)

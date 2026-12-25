@@ -95,7 +95,7 @@ const LOOKS := {
 	"SPK_AZAPBASI": {"coat": Color("b3262d"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": true, "skin": Color("c89070")},
 	"SPK_JANISSARY": {"coat": Color("b3262d"), "pants": Color("3a3028"), "hat": "bork", "mustache": true},
 	"SPK_PATROL": {"coat": Color("3a5a78"), "pants": Color("e8e0d0"), "hat": "turban", "mustache": true, "beard": true, "skin": Color("c89070")},
-	"SPK_ROWER": {"coat": Color("8a6a4a"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")},
+	"SPK_ROWER": {"coat": Color("8a6a4a"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "skin": Color("c89070")},
 	"SPK_WOMAN": {"coat": Color("6a3a5a"), "pants": Color("3a2a30"), "skirt": true, "hat": "scarf", "scarf": Color("c8a070"), "skin": Color("d9a07a")},
 	"SPK_WORKER": {"coat": Color("7a6040"), "pants": Color("e8e0d0"), "hat": "turban", "mustache": true, "skin": Color("c08868")},
 	"SPK_SUTLER": {"coat": Color("8a6a3a"), "pants": Color("3a2a1e"), "hat": "turban", "beard": true, "apron": Color("e8dcc0"), "hair": Color("a8a49c"), "skin": Color("c89070")},
@@ -151,9 +151,9 @@ const SIDED := {
 	"SPK_SOLDIER": [{"coat": Color("8a2b22"), "pants": Color("4a3a2a"), "hat": "helm", "mustache": true, "beard": true, "skin": Color("d9a07a")},
 		{"coat": Color("b3262d"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")}],
 	"SPK_SAILOR": [{"coat": Color("3a4a6a"), "pants": Color("2a2226"), "hat": "none", "beard": true, "hair": Color("3a2a1e"), "skin": Color("dcae88")},
-		{"coat": Color("7a4a3a"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("d9a07a")}],
+		{"coat": Color("7a4a3a"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "skin": Color("d9a07a")}],
 	"SPK_SAILOR2": [{"coat": Color("4a4a5a"), "pants": Color("2a2226"), "hat": "none", "beard": true, "mustache": true, "hair": Color("b0b0a8"), "skin": Color("dcae88")},
-		{"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": true, "hair": Color("b0b0a8"), "skin": Color("c08868")}],
+		{"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "beard": true, "hair": Color("b0b0a8"), "skin": Color("c08868")}],
 }
 
 ## Kafa yerine konuşan cihaz: telsiz (Büro), radyo (garaj), minibüsün hoparlörü

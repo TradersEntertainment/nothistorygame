@@ -84,6 +84,8 @@ func yurut(akis: Node, hg: int, hs: float, o: Dictionary) -> void:
 		await get_tree().process_frame
 		if not is_inside_tree() or not is_instance_valid(akis):
 			return
+		if get_tree().paused:      # duraklatma menüsü açıkken gök de göz de durur (process_frame duraklamada da gelir)
+			continue
 		var dt := minf(get_process_delta_time(), 0.15)
 		if t > 0.6 and (Input.is_action_pressed("interact") or Input.is_action_pressed("advance") or Input.is_action_pressed("jump")):
 			dt *= 4.0

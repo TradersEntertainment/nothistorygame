@@ -250,7 +250,9 @@ func _build() -> void:
 			Props.cyl(self, 0.18, 0.3, BUCKETS + Vector3(-0.6 + (i % 3) * 0.4, 0.15, (i / 3) * 0.4), Color("8a6440"), Vector3.ZERO, 8, 0.22)
 	Props.interactable(self, "buckets", Vector3(1.8, 1.2, 1.6), BUCKETS + Vector3(0, 0.6, 0))
 	# İskele: kıyıdan yanan kadırganın borda iskelesine
-	Props.solid(self, Vector3(2.2, 0.3, 5.0), Vector3(FIRE_GALLEY.x, 0.35, 2.0), Color.WHITE).get_child(0).visible = false
+	var isk_kati := Props.solid(self, Vector3(2.2, 0.3, 5.0), Vector3(FIRE_GALLEY.x, 0.35, 2.0), Color.WHITE)
+	isk_kati.get_child(0).visible = false
+	isk_kati.set_meta("ground", true)      # duran kişi tahtaya basar (görünmez katı sayılmıyor, altındaki kıyıya iniyordu)
 	DON.iskele(self, Vector3(FIRE_GALLEY.x, 0.5, 2.0), 2.2, 5.0, [-2.1, 0.1, 2.25], 17)
 	Props.interactable(self, "galley_fire", Vector3(3.0, 2.4, 2.0), FIRE_GALLEY + Vector3(0, 1.2, -2.4))
 	if not in_world:
@@ -277,6 +279,8 @@ func _build() -> void:
 	coco_boat = _enemy(Vector3(30.0, 0, 120.0), 9.0)
 	for i in 2:
 		ships.append(_enemy(Vector3(24.0 + i * 16.0, 0, 140.0), 16.0))
+	if in_world:      # 17o→18 kıyı yolu; yol tablosunda satırı yoksa kurulmaz
+		load("res://scripts/acikdunya/halic_yolu.gd").gerekirse(self, player, "springs")
 
 
 ## Tek harita dışı: karşı kıyının surları ve kıyıda Galata tepesi (yerel)

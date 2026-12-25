@@ -1032,9 +1032,8 @@ static func siper_onu(parent: Node3D, o: Vector3) -> void:
 	Mutfak.catma(k, d + Vector3(1.9, 0, -0.9), 3)
 	# Kırık kalkan ve mızrak yığını: onarılacaklar üst üste atılmış; ikisi sandığa dayalı, ikisi ters dönmüş, biri kenarda
 	# (dokuz eş kubbe üst üste, turuncu bir kurabiye yığını gibi okunuyordu)
-	var y := Vector3(10.0, 0, 80.4)
-	Mutfak.esya(k, "esya_sandik", y + Vector3(0.15, 0, -0.35), Vector3(0.95, 0.5, 0.55), 18.0)
-	Mutfak.kati(k, Vector3(0.95, 0.5, 0.55), y + Vector3(0.15, 0.25, -0.35), 18.0)
+	var y := Vector3(10.0, -0.06, 80.4)
+	Mutfak.sandik(k, y + Vector3(0.15, 0, -0.35), Vector3(0.95, 0.5, 0.55), 18.0)
 	var xf: Array = []
 	var duz: Array = [[-0.12, 0.27, 0.06, 1.75, 0.42], [0.42, 0.24, 0.1, 1.35, 0.5], [-0.72, 0.05, 0.42, 0.4, 1.42], [0.62, 0.06, 0.72, 2.4, -1.34], [-0.42, 0.13, 0.62, 2.0, -1.12], [-1.35, 0.05, -0.3, 3.3, 1.46]]
 	for i in duz.size():
@@ -1066,8 +1065,8 @@ static func siper_onu(parent: Node3D, o: Vector3) -> void:
 	Mutfak.direkler(k, cb, Color("6a5138"), 32).set_meta("no_walk", true)
 	for q: Array in [[Vector3(-1.4, 0.24, -1.0), 20.0], [Vector3(-0.7, 0.24, -1.35), 65.0], [Vector3(-1.05, 0.62, -1.15), 40.0]]:
 		Mutfak.esya(k, "esya/el/esya_cali_demeti", c + (q[0] as Vector3) - Vector3(0, 0.07, 0), Vector3(0.55, 1.5, 0.5), float(q[1]), {"egim": Vector3(0, 0, 90)})
-	# Sıra bekleyen saka: iki su fıçısı, yerde kovaları, başını siperliyor
-	var s := Vector3(17.4, 0, 71.4)
+	# Sıra bekleyen saka: iki su fıçısı, elinde kova; topun gerisinde (namlunun önünde, setin dibinde kalıyordu)
+	var s := Vector3(8.2, 0, 86.5)
 	Mutfak.su_ficisi(k, s + Vector3(0.75, 0, -0.3), 0.36, 0.85)
 	Mutfak.su_ficisi(k, s + Vector3(0.95, 0, 0.5), 0.33, 0.78)
 	var su := _er(k, Color("2f5fa8"), "turban", s, -PI * 0.5 + 0.3, "")

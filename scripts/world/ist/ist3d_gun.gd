@@ -120,4 +120,9 @@ static func ortama(kip: String, we: WorldEnvironment, gunes: DirectionalLight3D,
 		# Gece sokağı boydan boya kesen dik kenar evin ay gölgesiydi: yarı saydam, iki kat iri haritayla yumuşak
 		gunes.shadow_opacity = 0.7 if kip == "gece" else 1.0
 		var boy := int(ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/size"))
-		RenderingServer.directional_shadow_atlas_set_size(mini(boy, 1024) if kip == "gece" else boy, ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/16_bits"))
+		var bit16: bool = ProjectSettings.get_setting_with_override("rendering/lights_and_shadows/directional_shadow/16_bits")
+		RenderingServer.directional_shadow_atlas_set_size(mini(boy, 1024) if kip == "gece" else boy, bit16)
+		# ayar bütün oyunun: gece kuran sahne kapanınca proje değeri geri yazılır (sonraki bölümün gölgesi kaba kalıyordu)
+		if kip == "gece" and boy > 1024 and not gunes.has_meta("golge_geri"):
+			gunes.set_meta("golge_geri", true)
+			gunes.tree_exited.connect(func() -> void: RenderingServer.directional_shadow_atlas_set_size(boy, bit16))

@@ -1,6 +1,7 @@
 extends Node
 ## Yol tarifinin kareleri, iki dünyada: 31o'nun caddesi (İstanbul v2), sonra aynı açılışta 9'un ordugâhı (eski dünya).
 ##   ET=yol_kare SURE=700 bash C:/oyun/arac/kapak.sh 31o --bekle=8 --adet=0 --kodbekle=690 --kod='var n = load("res://tests/_cevre/acik_yol_kare.gd").new()|n.ch = ch|ch.get_tree().root.add_child(n)'
+## Dolu makinede 700 sn ikisine yetmez; yalnız eski dünya: `kapak.sh 9 …` ve kodda `|n.eski = true` (ch'den sonra)
 ## Çıktı: C:/oyun/kare/kapak/yol_*.jpg ve günlükte YOLKARE satırları (yol boyu, çizimin süresi)
 const TARIF := preload("res://scripts/acikdunya/yol_tarifi.gd")
 const AG := preload("res://scripts/acikdunya/yol_agi.gd")
@@ -9,6 +10,7 @@ const KAYNAK := preload("res://scripts/acikdunya/yol_kaynak.gd")
 const MINI := "D:/oyun_gecici/mini_yol/veri/"
 
 var ch: Node
+var eski := false               # açık bölüm zaten 9: v2 yarısı atlanır
 var pl: Player
 var hud: Hud
 var kam: Camera3D
@@ -127,6 +129,17 @@ func dunya(ad: String, hedef: Vector2, turler: Array, sokak: PackedVector3Array)
 		var u := pl.global_position - g
 		u.y = 0.0
 		await dis(ad + "_3_isaret", g + u.normalized() * 2.3 + Vector3(0, 1.25, 0), g + Vector3(0, 0.45, 0), 50.0)
+		var tas: Node3D = (t.get("_isaret") as Array)[1]
+		if gor != tas:
+			# Yön taşı da aynı yerde, aynı uzaktan (oyunda sokak dönemecinde çıkar)
+			tas.global_transform = Transform3D(Basis(Vector3.UP, gor.global_rotation.y), g)
+			gor.visible = false
+			tas.visible = true
+			await sn(0.3)
+			await cek(ad + "_6_tas_uzak")
+			await dis(ad + "_7_tas", g + u.normalized() * 2.3 + Vector3(0, 1.25, 0), g + Vector3(0, 0.35, 0), 50.0)
+			tas.visible = false
+			gor.visible = true
 		break
 	# sıradaki dönemecin çıkışı arkada kalsın: ekranın kenarında yön
 	var si: Dictionary = t.siradaki()
@@ -269,13 +282,14 @@ func _ready() -> void:
 	kam.far = 3000.0
 	add_child(kam)
 	await sn(25.0)                               # ev evresi kurulsun, sokaklar yüklensin
-	await dunya("v2", Vector2(-600, -300), [AG.MESE, AG.YOL, AG.SOKAK], PackedVector3Array([Vector3(0, 0, -5), Vector3(0, 0, -50), Vector3(0, 0, -96)]))
-	ch.queue_free()
-	await sn(2.0)
-	yaz("v2 bitti, 9 aciliyor")
-	ch = (load("res://scenes/chapter9.tscn") as PackedScene).instantiate()
-	get_tree().root.add_child(ch)
-	await sn(16.0)
+	if not eski:
+		await dunya("v2", Vector2(-600, -300), [AG.MESE, AG.YOL, AG.SOKAK], PackedVector3Array([Vector3(0, 0, -5), Vector3(0, 0, -50), Vector3(0, 0, -96)]))
+		ch.queue_free()
+		await sn(2.0)
+		yaz("v2 bitti, 9 aciliyor")
+		ch = (load("res://scenes/chapter9.tscn") as PackedScene).instantiate()
+		get_tree().root.add_child(ch)
+		await sn(16.0)
 	await meydan()
 	await dunya("eski", Vector2(-694, 250), [AG.ORDUGAH, AG.PATIKA, AG.YOL], PackedVector3Array())
 	ch.queue_free()

@@ -209,7 +209,7 @@ func _build() -> void:
 	glow.light_color = Color("b8d8ff")
 	glow.light_energy = 1.2
 	glow.omni_range = 4.0
-	glow.light_specular = 0.12      # kanadın üstünde beyaz top gibi parlıyordu
+	glow.light_specular = 0.0      # kanadın üstünde beyaz top gibi parlıyordu
 	door.add_child(glow)
 	_kapi_cevresi()
 
@@ -220,7 +220,7 @@ func _kapi_cevresi() -> void:
 	var Iz := preload("res://scripts/level/zemin_iz.gd")
 	var hf := func(x: float, z: float) -> float: return CampDay.height(x, z)
 	var k: Vector3 = door.position
-	Iz.itilmis(self, k, Vector2(0.82, 0.32), 0.62, 0.15, Color("6b563c"), 11)
+	Iz.itilmis(self, k, Vector2(0.82, 0.32), 0.62, 0.15, Color("3d3226"), 11)
 	Iz.tas(self, [[k + Vector3(-1.1, 0, -0.5), 0.6, 14, 0.02, 0.07], [k + Vector3(1.2, 0, 0.2), 0.6, 14, 0.02, 0.08], [k + Vector3(0, 0, -1.6), 1.7, 34, 0.012, 0.05]], 1101, hf)
 	Iz.saman(self, [[k, 2.3, 760]], 1102, Color("4d5c2e"), Color("8a8650"), Vector2(0.10, 0.26), hf, true, 0.34)
 	Iz.saman(self, [[k + Vector3(0, 0, -1.0), 2.4, 160]], 1103, Color("a58a55"), Color("cbb37c"), Vector2(0.05, 0.14), hf)

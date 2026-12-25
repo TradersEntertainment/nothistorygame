@@ -58,6 +58,10 @@ static func build_aspar(host: Node3D, k: float, lod: int) -> void:
 	if lod < 2:
 		var nx := maxi(2, int(W / 24.0))
 		var nz := maxi(2, int(D / 20.0))
+		# Kulübeler, kuyu ve iç merdiven dış sütunlardaki tarhların dış ucunda: yerleri önce ayrılır, tarh o kadar kısalır
+		var KUL := 7.4
+		var merdiven_x := W * 0.5 - rn * 0.5 - 1.2
+		var bos: Array = [Vector3(W * 0.5 - rn * 0.25, 0, D * 0.25)]
 		for i in nx:
 			for j in nz:
 				if rng.randf() < 0.18:
@@ -66,19 +70,41 @@ static func build_aspar(host: Node3D, k: float, lod: int) -> void:
 				var cz := -D * 0.5 + (j + 0.5) * D / nz
 				if absf(cz) < 3.0 or absf(cx) < 3.0:
 					continue
-				KIT.plot(root, Vector3(cx, 0, cz), W / nx - 3.0, D / nz - 3.0)
-		# kuyu ağzı
-		IstHalicKit.kuyu_bilezigi(root, Vector3(W * 0.12, 0, -D * 0.1), 1.1, 1.0, KIT.STONE)
-		# bostancı kulübeleri
+				var x0 := cx - W / nx * 0.5 + 1.5
+				var x1 := cx + W / nx * 0.5 - 1.5
+				if i == 0:
+					x0 = -W * 0.5 + KUL
+				elif i == nx - 1:
+					x1 = merdiven_x if j == nz - 1 else W * 0.5 - KUL
+				if x1 - x0 > 2.0:
+					KIT.plot(root, Vector3((x0 + x1) * 0.5, 0, cz), x1 - x0, D / nz - 3.0)
+		# bostancı kulübeleri: kapıları yola (ortaya) bakar
 		for i in 3:
-			var hx := rng.randf_range(-W * 0.3, W * 0.3)
-			var hz := rng.randf_range(-D * 0.3, D * 0.3)
-			KIT.blk(root, Vector3(4.0, 2.6, 3.4), Vector3(hx, 0, hz), Color("d8bd8c"), "plaster", rng.randf_range(0, 90))
-			var rf := Props.prism(root, Vector3(4.6, 1.2, 4.0), Vector3(hx, 3.2, hz), KIT.TILE, Vector3(0, 0, 0))
-			rf.material_override = Props.mat(KIT.TILE, 0.0, false, "tiles")
-			Props.make_solid(rf)
-		for i in 12:
-			KIT.tree(root, Vector3(rng.randf_range(-W * 0.45, W * 0.45), 0, rng.randf_range(-D * 0.45, D * 0.45)), rng.randf_range(4.0, 7.0), "incir" if i % 3 else "selvi")
+			var yn: float = [-1.0, -1.0, 1.0][i]
+			var kz: float = [-1.0, 1.0, -1.0][i] * D * 0.27
+			var kn := Node3D.new()
+			kn.name = "BostanciKulubesi%d" % i
+			kn.position = Vector3(yn * (W * 0.5 - 3.9), 0, kz)
+			kn.rotation.y = -yn * PI * 0.5
+			root.add_child(kn)
+			IstEvler.build_kulube(kn, 1.0, lod, 7 + i * 5)
+			bos.append(kn.position)
+		# kuyu ağzı: birinci kulübenin yanında, sedin dibinde
+		var kuyu := Vector3(-W * 0.5 + 3.9, 0, -D * 0.27 + 5.6)
+		IstHalicKit.kuyu_bilezigi(root, kuyu, 1.1, 1.0, KIT.STONE)
+		bos.append(kuyu)
+		var dikilen := 0
+		for i in 60:
+			if dikilen >= 12:
+				break
+			var ap := Vector3(rng.randf_range(-W * 0.45, W * 0.45), 0, rng.randf_range(-D * 0.45, D * 0.45))
+			var ab := rng.randf_range(4.0, 7.0)
+			var uygun := absf(ap.x) > 2.6 and absf(ap.z) > 2.6      # yolların üstünde ağaç yok
+			for bp: Vector3 in bos:
+				uygun = uygun and ap.distance_to(bp) > 5.2
+			if uygun:
+				KIT.tree(root, ap, ab, "incir" if dikilen % 3 else "selvi")
+				dikilen += 1
 
 
 static func perches_aspar(k: float) -> Array:
@@ -214,7 +240,7 @@ static func build_pantokrator_court(host: Node3D, k: float, cx: float, lod: int)
 		for i in 4:
 			var a := TAU * i / 4.0 + TAU / 8.0
 			KIT.cylinder_solid(root, 0.18, 2.6, Vector3(px + sin(a) * 1.5, 0.12, cos(a) * 1.5), Color("e6dcc8"), "marble", 8)
-		Props.ball(root, 1.9, Vector3(px, 2.8, 0), KIT.LEAD, Vector3(1, 0.5, 1), 10)
+		IstHalicKit.kubbe(root, Vector3(px, 2.79, 0), 1.7, 0.95, KIT.LEAD, 14)
 		var dcap := Props.cyl(root, 1.7, 0.2, Vector3(px, 2.7, 0), KIT.STONE_D, Vector3.ZERO, 10)
 		Props.make_solid(dcap)
 	# keşiş hücreleri: avlunun güney kenarında sıra (alçak, kiremit çatılı)

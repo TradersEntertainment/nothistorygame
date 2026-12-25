@@ -1,7 +1,7 @@
 extends Node
 ## AÇIK DÜNYA P7 — v2 şehri iki boş sahne arasında taşınır (kurulum bir kez): süre, düğüm sayısı, bellek, sızıntı.
-## bassiz.sh res://tests/_cevre/v2_tasi.tscn [tur=3] [hafif=1: ön pişirme ve ordugâh/halk yok] [yuru=1]
-##   [basla=camp: ordugâh bölgesiyle başla] [tasi=1: sonunda bölge değişimi, IstBaglama.tasi: şehir → ordugâh → şehir]
+## bassiz.sh res://tests/_cevre/v2_tasi.tscn [gecis=3] [hafif=1: ön pişirme ve ordugâh/halk yok] [yuru=1]
+##   [basla=camp: ordugâh bölgesiyle başla] [tasi=N: sonunda N kez bölge değişimi, IstBaglama.tasi: şehir ↔ ordugâh]
 ## Her kurulumun özeti C:/oyun/log/v2ozet_<ad>.txt'ye yazılır: sıfırdan kurulanla taşınan karşılaştırılır (diff).
 const Emanet := preload("res://scripts/acikdunya/emanet.gd")
 var a := {}
@@ -18,9 +18,50 @@ func _ready() -> void:
 
 
 func _bilgi(ad: String) -> void:
+	print("V2TASI %s nesne=%d vram_mb=%.0f sokak_canli=%s" % [ad, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		_zayif.map(func(w: WeakRef) -> bool: return w.get_ref() != null)])
 	print("V2TASI %s ms=%d dugum=%d yetim=%d kaynak=%d bellek_mb=%.0f fizik=%d" % [ad, Time.get_ticks_msec(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, PhysicsServer3D.get_process_info(PhysicsServer3D.INFO_ACTIVE_OBJECTS)])
+
+
+var _zayif: Array = []          # kurulan her şehrin sokak kaydı (düşen şehirle birlikte silinmeli)
+
+## Şehir düştükten sonra bellekte kalan: betiklerin genel (static) önbellekleri tek tek boşaltılıp ölçülür
+func _sizinti() -> void:
+	var ben := func() -> Vector2: return Vector2(Performance.get_monitor(Performance.MEMORY_STATIC), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / 1048576.0
+	var top := Vector2.ZERO
+	var sat: Array = []
+	for kl: String in ["res://scripts/world/ist/", "res://scripts/world/", "res://scripts/npc/", "res://scripts/level/"]:
+		for ad in DirAccess.get_files_at(kl):
+			if not ad.ends_with(".gd") or not ResourceLoader.has_cached(kl + ad):
+				continue
+			var sc := load(kl + ad) as GDScript
+			for l in sc.source_code.split("\n"):
+				if not l.begins_with("static var "):
+					continue
+				var v := l.trim_prefix("static var ").get_slice(":", 0).get_slice("=", 0).strip_edges()
+				var d: Variant = sc.get(v)
+				var n := 0
+				var o: Vector2 = ben.call()
+				if d is Dictionary and not (d as Dictionary).is_read_only():
+					n = (d as Dictionary).size()
+					(d as Dictionary).clear()
+				elif d is Array and not (d as Array).is_read_only():
+					n = (d as Array).size()
+					(d as Array).clear()
+				elif d is RefCounted and not d is Script:
+					n = 1
+					d = null
+					sc.set(v, null)
+				var f: Vector2 = o - (ben.call() as Vector2)
+				if f.x > 1.0 or f.y > 1.0:
+					sat.append([f.x, f.y, ad + "." + v, n])
+				top += f
+	sat.sort_custom(func(x: Array, y: Array) -> bool: return x[0] + x[1] > y[0] + y[1])
+	for e: Array in sat.slice(0, 30):
+		print("V2TASI SIZINTI bellek_mb=%.1f vram_mb=%.1f %s n=%d" % e)
+	print("V2TASI SIZINTI toplam %s kalan %s nesne=%d" % [top, ben.call(), Performance.get_monitor(Performance.OBJECT_COUNT)])
 
 
 func _sahne(b: String) -> Node3D:
@@ -97,6 +138,7 @@ func _tasi(ad: String, bolge: String, keep: Array, blend: Array) -> void:
 	var t := Time.get_ticks_msec()
 	var f := IstBaglama.tasi(bolge, keep, blend)
 	print("V2TASI TASI %s bolge=%s kok=%s sure_ms=%d" % [ad, bolge, f != null, Time.get_ticks_msec() - t])
+	_zayif.append(weakref(IstSehir.sokak))
 	if a.has("ozet"):
 		_ozet(ad)
 	await _bekle(30)
@@ -120,6 +162,7 @@ func _kos() -> void:
 	var t := Time.get_ticks_msec()
 	var f := _sehir(s)
 	print("V2TASI kurulum_ms=%d bolum=%s aktif=%s" % [Time.get_ticks_msec() - t, IstBaglama.sahne_bolumu(), IstBaglama.aktif_bolge])
+	_zayif.append(weakref(IstSehir.sokak))
 	if a.has("ozet"):
 		_ozet("ilk_" + IstBaglama.aktif_bolge + String(a.get("ek", "")))
 	await _bekle(30)
@@ -128,7 +171,7 @@ func _kos() -> void:
 	_bilgi("oturdu")
 	var n0 := f.find_children("*", "", true, false).size()
 	var h0 := IstGeo.h(IstBaglama.xf.origin.x + 80.0, IstBaglama.xf.origin.z)
-	for i in int(a.get("tur", "3")):
+	for i in int(a.get("gecis", "3")):
 		var b := "24" if i % 2 == 0 else "23"
 		t = Time.get_ticks_usec()
 		var ok := Emanet.tut(s)
@@ -150,9 +193,11 @@ func _kos() -> void:
 	if a.has("yuru"):
 		await _yuru(s)
 	if a.has("tasi"):
-		await _tasi("hub_ordugah", "camp", KEEP_CAMP, BLEND_CAMP)
-		if int(a["tasi"]) > 1:
-			await _tasi("ordugah_hub", "byz_walls", _keep_hub(), [])
+		for i in int(a["tasi"]):
+			if IstBaglama.aktif_bolge == "camp":
+				await _tasi("ordugah_hub", "byz_walls", _keep_hub(), [])
+			else:
+				await _tasi("hub_ordugah", "camp", KEEP_CAMP, BLEND_CAMP)
 	# kimse almazsa: temizlik ve sızıntı
 	Emanet.tut(s)
 	s.queue_free()
@@ -161,6 +206,8 @@ func _kos() -> void:
 	await _bekle(4)
 	print("V2TASI birakildi aktif='%s' harita=%s duz=%d" % [IstBaglama.aktif_bolge, MapView.v2, IstGeo._duz.size()])
 	_bilgi("birakildi")
+	if a.has("sizinti") or a.has("tasi"):
+		_sizinti()
 	print("V2TASI BITTI")
 	get_tree().quit()
 

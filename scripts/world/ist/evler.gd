@@ -346,7 +346,8 @@ static func ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod: int,
 				continue
 			var zz := fz + (over if y > gf else 0.0)
 			var kus := Props.box(host, Vector3(L + 0.04, 0.24, 0.05), Vector3(0, y, zz + 0.002), P_TUGLA)
-			Props.set_pattern(kus, _dk(P_TUGLA, "brick"), "brick")
+			# Dokunun kendisi kızıl: tuğla rengiyle çarpılınca duvarın öbür tuğla sıralarının yanında kıpkırmızı şerit oluyordu
+			Props.set_pattern(kus, Color(0.40, 0.31, 0.28), "brick")
 	# Ahşap çıkma: üst katta dikme ve kuşak (ahşap iskelet)
 	if int(p["bicim"]) == 3 and H > gf + 0.1 and lod == 0:
 		var nd := maxi(2, int(L / 1.6))
@@ -437,8 +438,16 @@ static func ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod: int,
 		Props.box(host, Vector3(0.035, 0.035, 0.48), Vector3(lx, 2.72, fz + 0.24), Color("26221e"))
 		Props.ball(host, 0.1, Vector3(lx, 2.36, fz + 0.46), Color("8a6a3a"), Vector3(1, 0.42, 1), 8)
 	if rng.randf() < 0.3 and tip in ["sira", "konak", "han", "dukkan"]:
+		# Devşirme mermer sütunceler: kaide, incelen gövde, başlık; kemerin ayağı başlığa oturur. (Düz, bembeyaz borulardı;
+		# hanın ve konağın yüksek kapısında kemere de değmiyordu.)
+		var mer := Color("9a9384") if tohum % 2 == 0 else Color("8f8a80")
 		for sd in [-1.0, 1.0]:
-			Props.cyl(host, 0.09, 1.95, Vector3(dx + sd * (kapi_w * 0.5 + 0.17), 0.97, fz + 0.1), Color("d8d6ce"), Vector3.ZERO, 8)
+			var o := Vector3(dx + sd * (kapi_w * 0.5 + 0.15), 0.0, fz + 0.1)
+			Props.box(host, Vector3(0.27, 0.12, 0.25), o + Vector3(0, 0.2, 0), mer.darkened(0.16))
+			Props.cyl(host, 0.115, 0.07, o + Vector3(0, 0.295, 0), mer.darkened(0.06), Vector3.ZERO, 12)
+			Props.cyl(host, 0.092, kapi_h - 0.62, o + Vector3(0, 0.33 + (kapi_h - 0.62) * 0.5, 0), mer, Vector3.ZERO, 12, 0.86)
+			Props.cyl(host, 0.085, 0.2, o + Vector3(0, kapi_h - 0.19, 0), mer.darkened(0.08), Vector3.ZERO, 12, 1.5)
+			Props.box(host, Vector3(0.3, 0.08, 0.27), o + Vector3(0, kapi_h - 0.05, 0), mer.darkened(0.12))
 	# Harap: dökülmüş sıva, ot, moloz
 	if harap:
 		for i in 4:
@@ -774,7 +783,8 @@ static func _window(host: Node3D, p: Vector3, plan_: Dictionary, rng: RandomNumb
 		for sd in [-1, 1]:
 			Props.box(host, Vector3(0.5, 1.0, 0.05), p + Vector3(sd * 0.32, 0, 0), DARK)
 		if lod == 0:
-			Props.cyl(host, 0.09, 1.1, p + Vector3(0, -0.02, 0.06), Color("d8d6ce"), Vector3.ZERO, 6)
+			Props.cyl(host, 0.075, 0.98, p + Vector3(0, -0.05, 0.06), Color("9a9384"), Vector3.ZERO, 10, 0.86)
+			Props.cyl(host, 0.07, 0.12, p + Vector3(0, 0.49, 0.06), Color("8c8576"), Vector3.ZERO, 10, 1.6)
 			for sd in [-1, 1]:
 				Props.cyl(host, 0.25, 0.05, p + Vector3(sd * 0.32, 0.5, 0), DARK, Vector3(90, 0, 0), 8)
 		return
@@ -1187,7 +1197,7 @@ static var _ob_dokundu := false
 static func _ob_yol(v: int, tip: String, lod: int) -> String:
 	if _ob_imza == "":
 		_ob_imza = IstSokak.onbellek_imza(["res://scripts/world/ist/evler.gd", "res://scripts/world/ist/cati.gd", "res://scripts/level/props.gd",
-			"res://scripts/world/world1453.gd", "res://scripts/level/dressing.gd", "res://scripts/level/agac_kume.gd", Props.outlines] + IstEvModel.imza_parcalari())     # G29 (DÜZELTME 3)
+			"res://scripts/world/world1453.gd", "res://scripts/world/ist/hizli_pisir.gd", "res://scripts/level/dressing.gd", "res://scripts/level/agac_kume.gd", Props.outlines] + IstEvModel.imza_parcalari())     # G29 (DÜZELTME 3)
 	return IstSokak.ONBELLEK_DIR + "ev/%s%s_%d_%s_%d.res" % [_ob_imza, "v2" if IstSehir.v2 else "", v, tip, lod]
 
 

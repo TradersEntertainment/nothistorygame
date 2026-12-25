@@ -476,16 +476,26 @@ func _ayar() -> void:
 		await _basla(Vector3(-200, 0, -250))
 		_tus("move_forward", true)
 		await _bekle(5.0)
+		# ölçüm gerçek hızda: sekiz kat hızda kare başına göz birkaç adım atlıyor
+		Engine.physics_ticks_per_second = 60
+		Engine.time_scale = 1.0
 		var lo := 9.0
 		var hi := 0.0
 		var yat := 0.0
+		var ey := Vector2(9, -9)
 		for i in 120:
 			await get_tree().physics_frame
 			lo = minf(lo, pl.eye_height)
 			hi = maxf(hi, pl.eye_height)
 			yat = maxf(yat, absf(pl.camera.rotation.z))
+			var gy: float = (at._gov.transform * at._gov.goz).y
+			ey = Vector2(minf(ey.x, gy), maxf(ey.y, gy))
+		if acik:
+			_yaz("AT   eyer %.3f m iner kalkar, kosu agirligi %s, kare hizi %d" % [ey.y - ey.x, at.at._hm._ks, Engine.get_frames_per_second()])
 		o.append(hi - lo)
 		_birak_tuslar()
+		Engine.physics_ticks_per_second = 480
+		Engine.time_scale = 8.0
 	GameState.settings["sway"] = true
 	_bak("sallanti_ayari", o[0] < 0.09 and o[0] > 0.008 and o[1] < 0.006, "tirista acik %.3f m, kapali %.3f m" % o)
 

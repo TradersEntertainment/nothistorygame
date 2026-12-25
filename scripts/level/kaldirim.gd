@@ -19,18 +19,18 @@ vec3 is_kaldirim(vec3 at, vec3 renk, sampler2D desen, vec2 uv, float olc, float 
 	vec3 t = mix(at, t2, smoothstep(0.485, 0.515, sec));
 	float dikis = 1.0 - smoothstep(0.0, 0.05, abs(sec - 0.5));
 	float l = dot(t, vec3(0.2126, 0.7152, 0.0722));
-	float derz = 1.0 - smoothstep(0.05, 0.17, l);
+	float derz = 1.0 - smoothstep(0.28, 0.42, l);      // değerler sRGB (isik.gd ALBEDO'yu sonda doğrusala çevirir): derz ~0,24, taş ~0,55
 	float yakin = 1.0 - smoothstep(9.0, 26.0, uzak);
 	// taşın tonu: 4-6 m'lik geniş dalga, taş boyunda leke; bir bölüm sıcak, bir bölüm soğuk
 	t *= (0.70 + 0.60 * b.g) * (0.86 + 0.30 * k.g);
 	t *= mix(vec3(1.06, 1.0, 0.90), vec3(0.93, 1.0, 1.07), smoothstep(0.35, 0.65, k.r * 0.5 + b.r * 0.5));
 	// toprak önce derze, sonra taşın üstüne yayılır: yer yer gömülmüş, çökmüş taş
-	vec3 toprak = vec3(0.365, 0.292, 0.205) * (0.74 + 0.52 * k.g);
+	vec3 toprak = vec3(0.500, 0.432, 0.340) * (0.80 + 0.40 * k.g);
 	float ort = smoothstep(0.46, 0.84, (1.0 - b.g) * 0.78 + (k.r - 0.5) * 0.28 + derz * 0.16 + dikis * 0.10 + 0.08);
-	t = mix(t, toprak * mix(1.0, 0.76, derz), max(ort * 0.80, derz * 0.76));
+	t = mix(t, toprak * mix(1.0, 0.76, derz), max(ort * 0.78, derz * 0.88));      // derz kuru toprak dolu (siyah çizgi çatlak çamur gibi okunuyordu)
 	// derzde ot ve yosun, kümeler hâlinde
-	float ot = derz * smoothstep(0.50, 0.64, b.r * 0.55 + k.g * 0.45) * (1.0 - ort * 0.5);
-	t = mix(t, vec3(0.105, 0.135, 0.042) * (0.7 + 0.7 * k.b), ot * 0.85);
+	float ot = derz * smoothstep(0.55, 0.68, b.r * 0.55 + k.g * 0.45) * (1.0 - ort * 0.5);
+	t = mix(t, vec3(0.290, 0.330, 0.170) * (0.8 + 0.5 * k.b), ot * 0.75);
 	// nemli, koyu yama
 	float nem = smoothstep(0.58, 0.76, b.g * 0.75 + (1.0 - k.r) * 0.25);
 	t *= 1.0 - 0.15 * nem;
@@ -38,7 +38,7 @@ vec3 is_kaldirim(vec3 at, vec3 renk, sampler2D desen, vec2 uv, float olc, float 
 	// ince taş: hücre başına rastgele boy ve ton, toprakta sık
 	float r0 = 0.07 + 0.11 * fract(k.a * 7.31);
 	float cak = (1.0 - smoothstep(r0 - 0.04, r0, k.b)) * step(0.90 - 0.22 * ort, k.a) * yakin;
-	t = mix(t, vec3(0.30, 0.27, 0.215) * (0.6 + 0.8 * fract(k.a * 13.7)), cak * 0.8);
+	t = mix(t, vec3(0.52, 0.475, 0.405) * (0.72 + 0.5 * fract(k.a * 13.7)), cak * 0.8);
 	// saman çöpü: 0,45 m'lik hücrede en çok bir ince çizgi, öbek öbek
 	if (uzak < 13.0) {
 		vec2 g = p / 0.45, i = floor(g), f = fract(g) - 0.5;
@@ -47,7 +47,7 @@ vec3 is_kaldirim(vec3 at, vec3 renk, sampler2D desen, vec2 uv, float olc, float 
 		vec2 d = abs(vec2(f.x * cos(a) - f.y * sin(a), f.x * sin(a) + f.y * cos(a)));
 		float px = fwidth(g.x) + fwidth(g.y);
 		float s = (1.0 - smoothstep(0.008, 0.008 + px * 0.7, d.y)) * step(d.x, 0.10 + 0.16 * fract(h * 9.7)) * step(0.70 - 0.5 * smoothstep(0.45, 0.7, 1.0 - b.r), fract(h * 53.3));
-		t = mix(t, vec3(0.46, 0.35, 0.16), s * 0.75 * (1.0 - smoothstep(8.0, 13.0, uzak)));
+		t = mix(t, vec3(0.66, 0.55, 0.33), s * 0.75 * (1.0 - smoothstep(8.0, 13.0, uzak)));
 	}
 	return renk * mix(at, t, ust);
 }
@@ -88,7 +88,7 @@ vec3 is_siva(vec3 c, vec3 yer, vec3 w, float uzak) {
 	float px = fwidth(g.y);
 	float harc = max(smoothstep(0.36 - px, 0.40 + px, f.y), smoothstep(0.455 - px * 0.3, 0.475 + px * 0.3, f.x));
 	float h = is_kh(vec2(floor(g.x), sr));
-	vec3 tug = mix(vec3(0.36, 0.165, 0.10) * (0.75 + 0.6 * h), vec3(0.42, 0.36, 0.28), harc) * (0.85 + 0.3 * k.b);
+	vec3 tug = mix(vec3(0.595, 0.375, 0.285) * (0.84 + 0.32 * h), vec3(0.655, 0.600, 0.515), harc) * (0.85 + 0.3 * k.b);
 	t = mix(t, tug, dok);
 	t *= 1.0 + 0.22 * smoothstep(0.606, 0.622, ds) * (1.0 - smoothstep(0.622, 0.632, ds)) * yakin;
 	t *= 1.0 - 0.40 * smoothstep(0.626, 0.634, ds) * (1.0 - smoothstep(0.640, 0.668, ds));

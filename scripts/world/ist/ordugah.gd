@@ -415,7 +415,7 @@ static func climbs_batarya(k := 0.5, n := 3) -> Array:
 	var fz := d.y / 2.0 - 2.2
 	return [
 		[Vector3(d.x * 0.5 - 3.0, 0, -d.y / 2.0 - 1.5), Vector3(d.x * 0.5 - 3.0, 1.0, -d.y / 2.0 + 3.0), "basamak"],
-		[Vector3(-d.x * 0.5, 1.0, -d.y / 2.0 + 3.2), Vector3(-d.x * 0.5, 2.5, fz - 0.4), "basamak"],
+		[Vector3(-d.x * 0.5 + 1.1, 1.0, -d.y / 2.0 + 3.2), Vector3(-d.x * 0.5 + 1.1, 2.5, fz - 1.0), "basamak"],
 	]
 
 static func build_sahi_top(host: Node3D, k := 0.5, lod := 0) -> void:
@@ -423,24 +423,24 @@ static func build_sahi_top(host: Node3D, k := 0.5, lod := 0) -> void:
 
 static func perches_sahi_top(k := 0.5) -> Array:
 	var d := bat_dims(1, true)
-	return [Vector3(0, 3.7 + 1.0, d.y / 2.0 - 2.2), Vector3(d.x * 0.5 - 1.2, 6.1, 0.5)]
+	return [Vector3(-(d.x + Y.aralik(true)) * 0.25, 3.65, d.y / 2.0 - 2.2 + Y.ileri(true)), Vector3(d.x * 0.5 - 1.2, 6.1, 0.5)]
 
 static func climbs_sahi_top(k := 0.5) -> Array:
 	var d := bat_dims(1, true)
-	var fz := d.y / 2.0 - 2.2
+	var fz := d.y / 2.0 - 2.2 + Y.ileri(true)
 	return [
 		[Vector3(d.x * 0.5 - 3.0, 0, -d.y / 2.0 - 1.5), Vector3(d.x * 0.5 - 3.0, 1.0, -d.y / 2.0 + 3.0), "basamak"],
-		[Vector3(-d.x * 0.5, 1.0, -d.y / 2.0 + 3.2), Vector3(-d.x * 0.5, 3.6, fz - 0.4), "basamak"],
+		[Vector3(-d.x * 0.5 + 1.1, 1.0, -d.y / 2.0 + 3.2), Vector3(-d.x * 0.5 + 1.1, 3.6, fz - 1.0), "basamak"],
 	]
 
 static func build_mancinik(host: Node3D, k := 0.5, lod := 0) -> void:
 	Y.build_mancinik(host, k, lod)
 
 static func perches_mancinik(k := 0.5) -> Array:
-	return [Vector3(1.1, 6.25, 0)]
+	return [Vector3(0.66, 6.33, 0)]
 
 static func climbs_mancinik(k := 0.5) -> Array:
-	return [[Vector3(-3.4, 0, 3.0), Vector3(-2.7, 0.12, -0.2), "sandik"]]
+	return [[Vector3(-3.4, 0, 3.0), Vector3(-3.1, 1.12, -0.6), "sandik"]]
 
 static func build_kule(host: Node3D, k := 0.5, lod := 0) -> void:
 	Y.build_kule(host, k, lod)

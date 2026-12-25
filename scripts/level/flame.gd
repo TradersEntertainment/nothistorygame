@@ -50,7 +50,8 @@ static func update_day(vp: Viewport) -> void:
 	if env and env.background_mode == Environment.BG_SKY and env.sky:
 		var sm := env.sky.sky_material as ProceduralSkyMaterial
 		# Gece lacivert (≈0,18), akşam (≈0,35), şafak ve gündüz mavi (≈0,47–0,5)
-		d = smoothstep(0.3, 0.46, sm.sky_top_color.get_luminance() * sm.sky_energy_multiplier) if sm else 1.0
+		# Açık dünyanın gölgelendirici göğü kendi gündüz payını yazar (gun_akisi: gun_payi)
+		d = smoothstep(0.3, 0.46, sm.sky_top_color.get_luminance() * sm.sky_energy_multiplier) if sm else float(env.get_meta("gun_payi", 1.0))
 	# Sokak kandilleri, kule ateşleri (GECE_ALEV kümesi) gündüz sönük: şafakta söner, akşam yanar
 	for n in vp.get_tree().get_nodes_in_group(GECE_ALEV):
 		if (n as Node3D).visible != (d < 0.5):

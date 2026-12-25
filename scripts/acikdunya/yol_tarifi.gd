@@ -611,21 +611,61 @@ func _isaret_kur(alan: Node3D) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n0 := [0]
-	KIR.kaya(st, n0, Vector3(0, 0.015, 0), Vector3(0.31, 0.15, 0.35), 1453)          # alttaki taş yarısına kadar gömülü
-	KIR.kaya(st, n0, Vector3(0.015, 0.195, 0.01), Vector3(0.2, 0.08, 0.23), 1454)
-	KIR.kaya(st, n0, Vector3(0, 0.305, 0.06), Vector3(0.1, 0.06, 0.23), 1455)        # üstteki uzun taş yönü gösterir
+	KIR.kaya(st, n0, Vector3(0, 0.02, 0), Vector3(0.4, 0.2, 0.44), 1453)             # alttaki taş yarısına kadar gömülü
+	KIR.kaya(st, n0, Vector3(0.02, 0.25, 0.01), Vector3(0.29, 0.1, 0.32), 1454)
+	KIR.kaya(st, n0, Vector3(-0.01, 0.4, 0.0), Vector3(0.21, 0.09, 0.24), 1456)
+	KIR.kaya(st, n0, Vector3(0.01, 0.54, 0.01), Vector3(0.17, 0.08, 0.2), 1457)
+	KIR.kaya(st, n0, Vector3(0, 0.655, 0.06), Vector3(0.1, 0.06, 0.25), 1455)        # üstteki uzun taş yönü gösterir
 	var tm := Nature.rock_material().duplicate() as StandardMaterial3D
 	tm.uv1_scale = Vector3.ONE * 4.5                                                  # el kadar taş: tane sık
 	tm.albedo_color = Color(0.8, 0.78, 0.75)
 	KIR._ag(tas, st, tm, "Tas")
+	_tas_bezi(tas)
 	_dip = Node3D.new()
 	tas.add_child(_dip)
-	KIR.dip_golgesi(_dip, [[Vector3(0, 0.014, 0), 1.0, 1.1, 0.0]])
+	KIR.dip_golgesi(_dip, [[Vector3(0, 0.014, 0), 1.25, 1.35, 0.0]])
 	_isaret = [kir, tas]
 	for n: Node3D in _isaret:
 		n.visible = false
 		for c: Node in n.find_children("*", "CollisionObject3D", true, false):
 			c.queue_free()
+
+
+## Taş yığınına sarılı al bez (yalnız taş, moloz arasında uzaktan seçilmiyordu); iki ucu gidilecek yöne sarkar
+func _tas_bezi(tas: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var al := Color("a83a28")
+	var b0 := 0
+	# [sütun, satır, nokta(u: boy 0..1, v: en 0..1)]
+	var sar := func(u: float, v: float) -> Vector3:
+		var a := u * TAU
+		var r := lerpf(1.06, 0.93, v) + 0.022 * sin(a * 7.0 + v * 3.0) + 0.05 * sin(v * PI)
+		return Vector3(sin(a) * 0.215 * r, 0.375 + v * 0.13 + 0.018 * sin(a * 2.0 + 0.6), cos(a) * 0.245 * r)
+	var uclar: Array = []
+	for uc: Array in [[-0.07, 0.36, 0.4], [0.075, 0.27, 2.1]]:
+		uclar.append(func(u: float, v: float) -> Vector3:
+			var en := lerpf(0.03, 0.075, smoothstep(0.0, 0.5, u))
+			var kv := sin(v * 9.0 + u * 3.0 + float(uc[2]))
+			var boy: float = float(uc[1]) * (1.0 - 0.12 * absf(sin(v * 7.0 + float(uc[2]))))
+			return Vector3(float(uc[0]) * smoothstep(0.0, 0.6, u) * 1.5 + (v - 0.5) * 2.0 * en, 0.455 - u * boy, 0.262 + 0.2 * smoothstep(0.0, 1.0, u) + 0.014 * kv * u))
+	for p: Array in [[36, 5, sar], [10, 7, uclar[0]], [10, 7, uclar[1]]]:
+		var nu: int = p[0]
+		var nv: int = p[1]
+		for j in nv + 1:
+			for i in nu + 1:
+				var u := float(i) / nu
+				var v := float(j) / nv
+				st.set_color(al.darkened(0.16 + 0.12 * sin(u * 40.0 + v * 5.0)))
+				st.set_uv(Vector2(u * (1.6 if nu > 20 else 0.4), v * 0.2))
+				st.add_vertex((p[2] as Callable).call(u, v))
+		for j in nv:
+			for i in nu:
+				var q := b0 + j * (nu + 1) + i
+				for k: int in [q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1]:
+					st.add_index(k)
+		b0 += (nu + 1) * (nv + 1)
+	KIR._ag(tas, st, KIR.Mutfak.bez_mat(true), "Yon_Bezi")
 
 
 func _exit_tree() -> void:

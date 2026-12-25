@@ -33,6 +33,9 @@ const EMAYE := Color("7d9088")
 const PIRINC := Color("b58a3e")
 const YILLAR := ["1215", "1347", "1444", "1455", "1492", "1517", "1687", "1769", "1789", "1815", "1914", "1977", "1989", "2026", "2150"]
 const ISIK := Color("fff0d6")
+const HUCRE := Vector2i(420, 72)      # kadran şeridinin hücresi (piksel)
+const SUTUN := 3
+const SATIR := 6
 
 var vp: SubViewport
 var kam: Camera3D
@@ -308,12 +311,14 @@ func yazilar(kalkis: String, varis: String) -> void:
 	var l: Array = [kalkis]
 	l.append_array(YILLAR)
 	l.append(varis)
-	_adet = l.size()
+	_adet = mini(l.size(), SUTUN * SATIR)
 	if is_instance_valid(_serit):
 		_serit.queue_free()
 	_serit = SubViewport.new()
 	_serit.disable_3d = true
-	_serit.size = Vector2i(512, 80 * l.size())
+	# Üç sütun: bu motor iç görüntülerin 2B içeriğini ana pencerenin temel boyunda (1280×720) keser; tek uzun sütunda 9. yıldan
+	# sonrası (varış tarihi de) çizilmiyordu
+	_serit.size = Vector2i(HUCRE.x * SUTUN, HUCRE.y * SATIR)
 	_serit.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(_serit)
 	var z := ColorRect.new()
@@ -323,22 +328,23 @@ func yazilar(kalkis: String, varis: String) -> void:
 	for i in l.size():
 		var y := Label.new()
 		y.text = String(l[i])
+		var yer := Vector2(HUCRE.x * (i / SATIR), HUCRE.y * (i % SATIR))
 		y.add_theme_font_override("font", Props.sign_font())
 		y.add_theme_color_override("font_color", Color("ffb62e"))
-		var boy := 56
+		var boy := 50
 		y.add_theme_font_size_override("font_size", boy)
-		while boy > 20 and Props.sign_font().get_string_size(y.text, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x > 476.0:
+		while boy > 20 and Props.sign_font().get_string_size(y.text, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x > HUCRE.x * 0.93:
 			boy -= 2
 		y.add_theme_font_size_override("font_size", boy)
 		y.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		y.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		y.position = Vector2(0, 80 * i)
-		y.size = Vector2(512, 80)
+		y.position = yer
+		y.size = Vector2(HUCRE)
 		_serit.add_child(y)
 		var c := ColorRect.new()      # hücrelerin arasındaki ince çizgi
 		c.color = Color("6a4c1c")
-		c.position = Vector2(0, 80 * i - 1)
-		c.size = Vector2(512, 2)
+		c.position = yer
+		c.size = Vector2(HUCRE.x, 2)
 		_serit.add_child(c)
 	_kad.set_shader_parameter("serit", _serit.get_texture())
 	_kad.set_shader_parameter("adet", float(_adet))

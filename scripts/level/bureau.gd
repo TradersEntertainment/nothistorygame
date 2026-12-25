@@ -2499,7 +2499,7 @@ func _ld_talk(p: Person, secs: float) -> void:
 	if not is_instance_valid(p):
 		return
 	p.talking = true
-	get_tree().create_timer(secs).timeout.connect(func():
+	get_tree().create_timer(secs, false).timeout.connect(func():
 		if is_instance_valid(p):
 			p.talking = false)
 
@@ -2803,7 +2803,7 @@ func _rb_talk(p: Person, secs: float) -> void:
 	if p == null:
 		return
 	p.talking = true
-	await get_tree().create_timer(secs).timeout
+	await get_tree().create_timer(secs, false).timeout
 	if is_instance_valid(p):
 		p.talking = false
 
@@ -3404,7 +3404,7 @@ func _rc_talk_pulse(p: Person) -> void:
 	if not is_instance_valid(p):
 		return
 	p.talking = true
-	get_tree().create_timer(3.0).timeout.connect(_rc_untalk.bind(p))
+	get_tree().create_timer(3.0, false).timeout.connect(_rc_untalk.bind(p))
 
 
 func _rc_untalk(p: Person) -> void:
@@ -4554,7 +4554,7 @@ func _fg_face(id: String, secs: float) -> void:
 	if id != "hit":
 		_look(p, player)       # Hitler ceza köşesinde: konuşurken de duvara bakar (omzunun üstünden konuşur)
 	p.talking = true
-	get_tree().create_timer(secs).timeout.connect(_fg_unface.bind(id))
+	get_tree().create_timer(secs, false).timeout.connect(_fg_unface.bind(id))
 
 
 func _fg_unface(id: String) -> void:
@@ -4581,7 +4581,7 @@ func _fg_seq(lines: Array) -> void:
 		_fg_face(id, secs + 0.4)
 		if l.size() > 3 and _fg.has(l[3]) and id != "hit":
 			_look(_fg[id] as Person, _fg[l[3]])       # atışmada karşısındakine döner (Hitler duvara bakmaya devam)
-		await get_tree().create_timer(secs + 0.2).timeout
+		await get_tree().create_timer(secs + 0.2, false).timeout      # menüde sayılmaz: sıradaki söz menü açıkken istenip atılıyordu
 	_fg_busy = false
 
 
@@ -4855,7 +4855,7 @@ func _amb_play(g: String) -> void:
 				if other == null and m >= 0 and m < ex.size() and ex[m][1] != l[1]:
 					other = _amb_person(ex[m][1])
 		var secs := _amb_say(who, l[0], other)
-		await get_tree().create_timer(secs + 0.45).timeout
+		await get_tree().create_timer(secs + 0.45, false).timeout
 	if tok != _amb_tok:
 		return
 	_amb_cool[g] = _fog_t + 4.0      # yakında durdukça konuşma sürer (kullanıcı: "hep devam etmeli"); sıradaki atışmaya geçer

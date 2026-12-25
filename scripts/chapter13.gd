@@ -136,10 +136,7 @@ func _load_garage(spin := 0.0) -> void:
 	if spin > 0.0:
 		_place_audio("garage", "fluorescent")      # garaja dönüş: kendi müziği ve floresan uğultusu
 	garage.panel_screen.text = "----"
-	for id in garage.items:
-		(garage.items[id]["body"] as StaticBody3D).collision_layer = 0
-		if id in GameState.bag:
-			garage.set_item_visible(id, false)
+	garage.gidenler_rafta_yok()
 
 
 func _garage_version() -> void:

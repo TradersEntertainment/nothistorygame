@@ -608,13 +608,13 @@ func _physics_process(d: float) -> void:
 
 func _process(d: float) -> void:
 	if _hal == DUR:
-		# Dizgin ve ip yalnız yakındayken gemi izler
-		var c := get_viewport().get_camera_3d()
+		# Bağlıyken ipin ucu atın başını izler (yalnız yakından bakılırken)
+		var c := get_viewport().get_camera_3d() if _bag != null else null
 		if c != null and c.global_position.distance_squared_to(_p1) < 100.0:
 			_gov.yenile(d)
 		return
 	var f := Engine.get_physics_interpolation_fraction()
-	at.global_position = _p0.lerp(_p1, f) + Vector3(0, _bob.y, 0)
+	at.global_position = _p0.lerp(_p1, f)
 	at.rotation = Vector3(_bob.x, lerp_angle(_a0, _a1, f), _bob.z)
 	if _hal == BINILI:
 		var tas := lerpf(_tas0, _tas1, f)
@@ -657,7 +657,7 @@ func _binis(d: float) -> void:
 	oyuncu.eye_height = lerpf(_bas_goz, goz.y - _y, smoothstep(0.0, 0.85, k)) + sin(k * PI) * 0.05
 	var fark := wrapf(_yaw + PI - _bas_yon, -PI, PI)
 	oyuncu.rotation.y = _bas_yon + fark * smoothstep(0.1, 0.9, k if not _tokez or s > 0.6 else k * 0.4)
-	if k > 0.5:
+	if k > 0.8:
 		_gov.eller(true)
 	if s >= 1.0:
 		_hal = BINILI
@@ -740,7 +740,8 @@ func _sallanir() -> bool:
 
 ## Kameranın yeri (dünya): eyer kemiğindeki göz noktası, atın eğimi ve sallanmasıyla
 func _goz_dunya() -> Vector3:
-	var yer_: Vector3 = _gov.transform * _gov.goz if _sallanir() else _gov.goz      # kapalıyken eyerin oynaması da geçmez
+	# Gövdenin inip kalkması atın kendi yürüyüşünden (HayvanModel) gelir; göze yarıdan çoğu geçer, ayar kapalıyken hiçbiri
+	var yer_: Vector3 = (_gov.goz as Vector3).lerp(_gov.transform * _gov.goz, 0.6) if _sallanir() else _gov.goz
 	var pay := 0.55 if _sallanir() else 0.0
 	return _p1 + Basis.from_euler(Vector3(_bob.x if _hava else _bob.x * pay, _yaw, _bob.z * pay)) * yer_ + Vector3(0, _bob.y * pay, 0)
 
@@ -1428,14 +1429,15 @@ func _gorunus(d: float) -> void:
 			sik = 1.25 + 0.055 * hz
 	var e0 := _evre
 	_evre += sik * d
+	if hm != null and hm._ks.x > 0.5:
+		# koşuda evre atın bacaklarından okunur: nal sesi toynağın bastığı anda
+		var ileri := fposmod(hm._evre - e0, 1.0)
+		_evre = e0 + (ileri if ileri < 0.6 else 0.0)
 	var hed := Vector3.ZERO
 	if _hava:
 		hed = Vector3(clampf(-_vy * 0.055, -0.2, 0.2), 0, 0)
 	elif ad == "tiris":
-		hed.y = (0.5 - 0.5 * cos(_evre * TAU * 2.0)) * 0.045 * (1.0 + 0.8 * _acemi())
-	elif ad == "dortnal":
-		hed.y = (0.5 - 0.5 * cos(_evre * TAU)) * 0.075
-		hed.x = sin(_evre * TAU) * 0.045
+		hed.y = (0.5 - 0.5 * cos(_evre * TAU * 2.0)) * (0.012 + 0.03 * _acemi())      # acemi binici eyerde zıplar (yalnız göz)
 	hed.z = clampf(-_donus * hz * 0.012, -0.09, 0.09)
 	_bob = _bob.lerp(hed, clampf(d * (14.0 if ad != "dur" else 5.0), 0.0, 1.0))
 	if not _hava and sik > 0.0:
@@ -1469,7 +1471,7 @@ func _ay(neden: String) -> void:
 	h.bark("SPK_TOLGA", "D4B_T_HIT_1", 1.2)
 
 
-const VURUS := {"adim": [0.0, 0.25, 0.5, 0.75], "geri": [0.0, 0.5], "tiris": [0.0, 0.5], "dortnal": [0.0, 0.2, 0.42]}
+const VURUS := {"adim": [0.0, 0.25, 0.5, 0.75], "geri": [0.0, 0.5], "tiris": [0.0, 0.5], "dortnal": [0.0, 0.14, 0.49]}      # dörtnal kulağa üç vuruş gelir
 
 func _nal(e0: float, e1: float, ad: String) -> void:
 	for b: float in VURUS[ad]:

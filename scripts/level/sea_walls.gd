@@ -458,13 +458,14 @@ func _build_city() -> void:
 			nd.glow(Vector3(0.6, 0.8, 0.6), Vector3(x + rng.randf_range(-sz.x, sz.x) * 0.3, y + sz.y * rng.randf_range(0.3, 0.7), z + sz.z * 0.5 + 0.05), Color("ffc870"))
 	Scenery.scatter(self, Scenery.house_mesh(), hx, hc)
 	nd.build(self)
+	var kd := Dressing.new(557)
+	kd.chunk = 160.0
 	for i in 10:
 		var p := Vector3(rng.randf_range(-380.0, 380.0), 0, rng.randf_range(-60.0, -380.0))
 		p.y = hf.call(p.x, p.z) - 0.3
 		var r := rng.randf_range(5.0, 8.0)
-		Props.box(self, Vector3(r * 2.4, r * 1.3, r * 2.0), p + Vector3(0, r * 0.65, 0), Color("b87060"))
-		Props.cyl(self, r * 0.62, r * 0.55, p + Vector3(0, r * 1.55, 0), Color("c8a890"), Vector3.ZERO, 12)
-		Props.ball(self, r * 0.64, p + Vector3(0, r * 1.82, 0), Color("8a98a8"), Vector3(1, 0.7, 1), 14)
+		Scenery.UZAK.kilise(kd, p, r, 0.16 * sin(p.x))
+	kd.build(self)
 	Scenery.hagia_sophia(self, Vector3(-140.0, hf.call(-140.0, -420.0) - 1.0, -420.0), 1.0)
 	var cyp: Array = []
 	for i in 260:

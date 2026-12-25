@@ -56,8 +56,9 @@ func isle(dt: float, p: Vector3, kk: int) -> void:
 				_seslen(q)
 				if kk == Yer.YASAK:
 					_ok_at(q, _onune(q, p, 2.6), 0.5)
-				_yazi_t = 3.2
-				y._qte_yaz(y._yazi("UI_KURAL_SUR", "UI_TRESPASS_WARN"))
+				if kk == Yer.YASAK:      # yalnız seslenilen (yan tutmayan, gece şehirli) düşman değildir, ok da atılmaz: yazı yok
+					_yazi_t = 3.2
+					y._qte_yaz(y._yazi("UI_KURAL_SUR", "UI_TRESPASS_WARN" if String(y._kisi.get("taraf", "")) == "O" else ""))
 				y.durduruldu.emit(_adam, String(y.bolge.get("id", "")))
 			elif y.kusku >= y.ESIK_BAK:
 				y._kademe_ol(BAKIS)
@@ -84,6 +85,12 @@ func cik() -> void:
 	if y.kademe == DUR:
 		y.kusku = minf(y.kusku, 30.0)
 		y._kademe_ol(BAKIS)
+
+
+## Kural susturuldu ya da kapatıldı (ekranı yer_kurali.gd toplar)
+func birak() -> void:
+	_z = INF
+	_yazi_t = 0.0
 
 
 func _acik(q: Vector3, p: Vector3) -> bool:
@@ -168,6 +175,7 @@ func _ok_at(q: Vector3, hedef: Vector3, gecik := 0.0) -> void:
 func _yaylim(q: Vector3, p: Vector3) -> void:
 	y._busy = true
 	y.caught += 1
+	var no: int = y._is_no
 	var id := String(y.bolge.get("id", ""))
 	y.player.frozen = true
 	if y.player.zone_focus == y.ETKILESIM:
@@ -181,14 +189,17 @@ func _yaylim(q: Vector3, p: Vector3) -> void:
 	if GameState.autotest:
 		print("YERKURALI surdan yaylim=%d bolge=%s" % [y.caught, id])
 	await y.get_tree().create_timer(1.35, false).timeout
-	if not is_instance_valid(y) or not y.is_inside_tree():
+	if not is_instance_valid(y) or not y.is_inside_tree() or y._is_no != no:
 		return
 	Audio.sfx("cloth", -2.0, 0.8)
 	Fx.trauma(0.3)
 	await y.hud.fade_to(1.0, 0.3)
-	if not is_instance_valid(y) or not y.is_inside_tree():
+	if not is_instance_valid(y) or not y.is_inside_tree() or y._is_no != no:
 		return
-	var to: Vector3 = _yere(y._cikis_bul(), p.y + 1.0) + Vector3(0, 0.05, 0)
+	var c: Vector3 = y._cikis_bul()
+	if not y._yakin_mi(c):      # gece ordugâh da kâğıt soruyor: geldiği yana, okun yetişmediği yere
+		c = p + Vector3(p.x - q.x, 0, p.z - q.z).normalized() * 26.0
+	var to: Vector3 = _yere(c, p.y + 1.0) + Vector3(0, 0.05, 0)
 	y.player.global_position = to
 	y.player.velocity = Vector3.ZERO
 	y.player.face(Vector3(q.x, to.y + 1.6, q.z))
@@ -197,7 +208,7 @@ func _yaylim(q: Vector3, p: Vector3) -> void:
 	if kart != "":
 		await y.hud.card([[kart, 24, Color("f2e6c9")]], 2.0 if not GameState.autotest else 0.3)
 		y.hud.clear_card()
-	if not is_instance_valid(y) or not y.is_inside_tree():
+	if not is_instance_valid(y) or not y.is_inside_tree() or y._is_no != no:
 		return
 	y.kusku = 0.0
 	y._af = y.AF
@@ -206,7 +217,7 @@ func _yaylim(q: Vector3, p: Vector3) -> void:
 	y._bolge_p = Vector3.INF
 	y._bolge_bak(to)
 	await y.hud.fade_to(0.0, 0.35)
-	if not is_instance_valid(y) or not y.is_inside_tree():
+	if not is_instance_valid(y) or not y.is_inside_tree() or y._is_no != no:
 		return
 	y.player.frozen = false
 	y._busy = false

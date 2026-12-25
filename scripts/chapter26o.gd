@@ -138,7 +138,8 @@ func _build_walls_scene() -> void:
 	if sur.eski_mi:
 		Props.solid(self, Vector3(64, 1.2, 42), Vector3(0, -0.6, 57.0), Color("3a3e2a")).get_child(0).visible = false
 	# Yalnız hendeğin kenarı (tırmanışta kalkar); yanlar ve arka açık: ötesi dünyanın ovası (WorldWalk)
-	for spec in [[Vector3(64, 6, 0.4), Vector3(0, 3, 36.4) + OO]]:
+	var kiyi := sur.kiyi_x()      # kesimin iki ucuna dek (x ±32'de bitiyordu: yanından dolaşan hendeğe düşüyordu)
+	for spec in [[Vector3(kiyi.y - kiyi.x, 6, 0.4), Vector3((kiyi.x + kiyi.y) * 0.5, 3, 36.4) + OO]]:
 		var b := Props.solid(self, spec[0], spec[1], Color.WHITE)
 		b.get_child(0).visible = false
 		b.set_meta("no_climb", true)
@@ -918,7 +919,8 @@ func _process(delta: float) -> void:
 					arrows += 1
 					player.stagger(0.8)
 					player.hurt(30.0, Vector3(player.global_position.x, sur.dis_yol_y(), sur.dis_sur_z1()))
-					hud.bark("SPK_TOLGA", "D22O_T_ARROW_%d" % mini(arrows, 3), 3.0)
+					# Fes başta değilken fesi anan söz söylenmez
+					hud.bark("SPK_TOLGA", "D22O_T_ARROW_%d" % (mini(arrows, 3) if hud.tolga_wears_fez() else 3), 3.0)
 		else:
 			_volley -= delta
 			if _volley <= 0.0:

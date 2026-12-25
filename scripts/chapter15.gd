@@ -46,6 +46,7 @@ func _ready() -> void:
 	player.gravity_on = false
 	hud.set_cinematic(true)
 	hud.set_fez(false)
+	hud.kilik_dolapta = true             # 2026, gündelik kılık: fesi 1453'te çıkaran da durakta ve ofiste kaftanla görünmesin
 	if GameState.autotest:
 		Engine.time_scale = 3.0
 	if GameState.shots_dir != "":
@@ -331,11 +332,7 @@ func _scene_garage() -> void:
 	garage = Garage.new()
 	add_child(garage)
 	garage.spin = 0.0
-	for id in garage.items:
-		(garage.items[id]["body"] as StaticBody3D).collision_layer = 0
-		# Çantada taşınan eşya rafta durmaz (Bölüm 13'teki gibi; "Eşyaların Akıbeti" ile çelişiyordu)
-		if id in GameState.bag:
-			garage.set_item_visible(id, false)
+	garage.gidenler_rafta_yok()      # Bölüm 13'teki gibi ("Eşyaların Akıbeti" ile çelişiyordu)
 	var hikmet: Hikmet = null
 	if H != "H3":
 		hikmet = Hikmet.new()
@@ -641,6 +638,7 @@ func _scene_monday() -> void:
 ## Hatıra (ASCI 44, oynanış): finalde oyuncu çoğunlukla izleyiciydi. Tolga çantasında kalan eşyalardan birini masasına koyar (ya da
 ## çantada bırakır); eşya masada durur, final kartında adı geçer. Çanta boşsa atlanır.
 var _hatira_ad := ""
+var _hatira_soruldu := false      # Eşyaların Akıbeti seçime uyar (ItemFates.trace)
 
 const HATIRA_BOY := {"cube": 0.075, "spare_fez": 0.2, "tezkire": 0.24, "thermos": 0.27, "cologne": 0.17, "chickpeas": 0.16, "book": 0.23,
 	"lighter": 0.075, "tape": 0.12, "selfie": 0.3, "powerbank": 0.15, "guest_pass": 0.12}      # eşyanın gerçek uzun kenarı (m)
@@ -661,9 +659,13 @@ func _hatira() -> void:
 		ops.append(Items.name_key(id))
 	ops.append("UI_CH15_HATIRA_YOK")
 	var c := await hud.choose(ops, 0.0, 0, "UI_CH15_HATIRA")
+	_hatira_soruldu = true
 	if c >= 0 and c < l.size():
 		_hatira_ad = l[c]
 		var n := Items.build(_hatira_ad)
+		if _hatira_ad == "cube":
+			# FATE26_CUBE_KEPT: "Tolga'nın masasında. Bir yüzü tamam"; kamera masaya yukarıdan bakar
+			EsyaModel.kup_boya(n, EsyaModel.KUP_BIR_YUZ, EsyaModel.KUP_UST)
 		add_child(n)
 		n.global_position = Vector3.ZERO
 		var kutu := AABB()
@@ -710,13 +712,14 @@ func _item_fates() -> void:
 	# 1453'te, Büro'da ya da 1977'de kalanın eşyası 2026'da elinde görünmez (13'ün bayrağı yetmez: 11.1 burada çözülür)
 	var tolga_burada: bool = T in ["T1", "T4"] or (T == "T3" and recalled)
 	var hikmet_burada: bool = H != "H3"
-	var rows := ItemFates.rows(tolga_burada, hikmet_burada)
+	var masada: String = _hatira_ad if _hatira_soruldu else ItemFates.SORULMADI
+	var rows := ItemFates.rows(tolga_burada, hikmet_burada, masada)
 	if rows.size() <= 2:
 		return
 	if GameState.autotest:
 		for id in ItemFates.items():
 			var j := ItemFates.journey(id)
-			print("FATES %s end=%s steps=%s trace=%s" % [id, j["end"], ",".join(j["steps"]), ItemFates.trace(id, tolga_burada, hikmet_burada) != ""])
+			print("FATES %s end=%s steps=%s trace=%s" % [id, j["end"], ",".join(j["steps"]), ItemFates.trace(id, tolga_burada, hikmet_burada, masada) != ""])
 	await _paper(rows, 9.0, 820.0)
 
 
@@ -908,6 +911,7 @@ func _scene_1977() -> void:
 	street = Street1977.new()
 	add_child(street)
 	hud.set_cinematic(false)
+	hud.kilik_dolapta = false            # 1453'ten doğruca buraya düştü: kaftan da üstünde (geri çağrılınca da öyle)
 	hud.set_fez(GameState.flags.get("fez", true))
 	hud.set_signal(0)
 	player.gravity_on = true
@@ -1105,8 +1109,7 @@ func _recall_ending() -> void:
 	garage = Garage.new()
 	add_child(garage)
 	garage.spin = 2.0
-	for id in garage.items:
-		(garage.items[id]["body"] as StaticBody3D).collision_layer = 0
+	garage.gidenler_rafta_yok()
 	garage.frame_inner.visible = false
 	Props.picture(garage, "res://assets/art/posters/wedding_1977.svg", 0.72, PHOTO)
 	garage.panel_screen.text = "1977"
@@ -1233,8 +1236,7 @@ func _stay_ending(missed: bool) -> void:
 	garage = Garage.new()
 	add_child(garage)
 	garage.spin = 0.0
-	for id in garage.items:
-		(garage.items[id]["body"] as StaticBody3D).collision_layer = 0
+	garage.gidenler_rafta_yok()
 	garage.frame_inner.visible = false
 	Props.picture(garage, "res://assets/art/posters/wedding_1977.svg", 0.72, PHOTO)
 	garage.panel_screen.text = "1977"
@@ -1607,7 +1609,9 @@ func _autotest_report() -> void:
 			and ItemFates.journey("tezkire")["end"] == "kept" and ItemFates.trace("tezkire") == tr("FATE26_TEZKIRE_ISIDORE_26") \
 			and ItemFates.journey("thermos")["end"] == "given" and ItemFates.trace("thermos") == tr("FATE26_THERMOS_KADRI_SOUP_24O") \
 			and ItemFates.trace("lighter", false) == "" and ItemFates.trace("cologne", false) == "" and ItemFates.trace("guest_pass", false) == "" \
-			and ItemFates.trace("tezkire", false, false) == tr("FATE26_TEZKIRE_ISIDORE_26") and ItemFates.trace("tape", false, false) != ""
+			and ItemFates.trace("tezkire", false, false) == tr("FATE26_TEZKIRE_ISIDORE_26") and ItemFates.trace("tape", false, false) != "" \
+			and ItemFates.trace("lighter", true, true, "lighter") == tr("UI_CH15_HATIRA_KART") % tr(Items.name_key("lighter")) \
+			and ItemFates.trace("lighter", true, true, "") == tr("FATE26_LIGHTER_GIUST_BACK_26")
 	# İnsanların Akıbeti: yalnız Tolga'nın dokunduğu kişiler, adımları oynanış sırasıyla; Bizans tarafı iki kâğıt
 	var people := {}
 	for p: Dictionary in PeopleFates.people():

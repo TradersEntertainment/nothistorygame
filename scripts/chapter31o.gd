@@ -1114,7 +1114,7 @@ func _eyup_phase() -> void:
 	# Tek harita: surların dışında güney kıyı; karşıda Haliç'in iç kolu ve kuzey kıyı (şehir suru yok)
 	Horn.is_yeri = Color("6c7340")      # Eyüp yamacı mayıs sonu çayır (çiğnenmiş ordugâh toprağı değil)
 	Horn.yamac_yumusak = 0.88
-	Horn.build(_stage, 150.0, Rect2(-40, -60, 80, 60), Vector2.ZERO, 3101, true, true)
+	Horn.build(_stage, 150.0, Rect2(-40, -60, 80, 60), Vector2.ZERO, 3101, true, true, true, "", "eyup")
 	Horn.is_yeri = Horn.IS_YERI
 	Horn.yamac_yumusak = 0.0
 	World1453.build(_stage, "eyup", [Rect2(-Horn.WORLD_E, -Horn.WORLD_E, Horn.WORLD_E * 2.0, Horn.WORLD_E + 140.0)], false)
@@ -1485,7 +1485,8 @@ func _scaffold_phase() -> void:
 		Props.ring(_coil, 0.18, 0.24, Vector3(0, k * 0.06, 0), Color("b89a6a"))
 	EsyaModel.k38(_coil, "esya_halat", {"e": EsyaModel._DUZ_E, "k": Vector3(1, 0, 1)})      # G38: kendir kangal
 	Props.interactable(_coil, "coil", Vector3(1.0, 1.0, 1.0), Vector3(0, 0.3, 0))
-	carpenter = Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": true, "skin": Color("c89070")})
+	carpenter = Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "beard": true, "skin": Color("c89070")})
+	carpenter.set_meta("gderi_tip", "osm_isci")      # dülger yeniçeri börkü giymez
 	carpenter.set_meta("spk", "SPK_SOLDIER")
 	_stage.add_child(carpenter)
 	carpenter.position = Vector3(sx - 2.0, 0.0, fz + 3.0)

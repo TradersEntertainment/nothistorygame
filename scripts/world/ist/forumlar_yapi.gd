@@ -158,7 +158,15 @@ static func kapi_kemeri(h: Node3D, pos: Vector3, ac: float, yay: float, ust: flo
 	for sd: int in [-1, 1]:
 		var broken: bool = (yikik == sd)
 		var ph := yay if not broken else yay * 0.55
-		box(h, Vector3(ayak_w, ph, derin), pos + Vector3(sd * (ac * 0.5 + ayak_w * 0.5), ph * 0.5, 0), col, "ashlar", solid)
+		if broken:
+			# yıkık ayak: kemerin bastığı iç dilim yaya kadar ayakta (kemer 1,6 m boşlukta kalıyordu), dışa doğru kırık kademe
+			var ic := ayak_w * 0.42
+			box(h, Vector3(ic, yay, derin), pos + Vector3(sd * (ac * 0.5 + ic * 0.5), yay * 0.5, 0), col, "ashlar", solid)
+			box(h, Vector3(ic + 0.2, 0.3, derin + 0.3), pos + Vector3(sd * (ac * 0.5 + ic * 0.5 - 0.05), yay + 0.15, 0), TAS_K, "", solid)
+			box(h, Vector3(ayak_w * 0.2, yay * 0.8, derin * 0.94), pos + Vector3(sd * (ac * 0.5 + ic + ayak_w * 0.1), yay * 0.4, 0.02), col.darkened(0.04), "ashlar", solid)
+			box(h, Vector3(ayak_w - ic, ph, derin), pos + Vector3(sd * (ac * 0.5 + ic + (ayak_w - ic) * 0.5), ph * 0.5, 0), col, "ashlar", solid)
+		else:
+			box(h, Vector3(ayak_w, ph, derin), pos + Vector3(sd * (ac * 0.5 + ayak_w * 0.5), ph * 0.5, 0), col, "ashlar", solid)
 		if not broken:
 			# kemer omuzluğu (kornişin altından taşan)
 			box(h, Vector3(ayak_w + 0.3, 0.3, derin + 0.3), pos + Vector3(sd * (ac * 0.5 + ayak_w * 0.5), yay + 0.15, 0), TAS_K, "", solid)
@@ -170,7 +178,7 @@ static func kapi_kemeri(h: Node3D, pos: Vector3, ac: float, yay: float, ust: flo
 			var xo := sd * (ac * 0.5 + ayak_w)
 			var run := ceili(ph / ADIM_H) * ADIM_D
 			stairs(h, pos + Vector3(xo + sd * run, 0, 0), Vector3(-sd, 0, 0), ph, derin * 0.8, MOLOZ, solid, "rubble")
-			yol = {"alt": pos + Vector3(xo + sd * (run + 0.6), 0.02, 0), "ust": pos + Vector3(xo - sd * 0.5, ph + 0.02, 0)}
+			yol = {"alt": pos + Vector3(xo + sd * (run + 0.6), 0.02, 0), "ust": pos + Vector3(xo - sd * 0.4, ph + 0.02, 0)}
 	# kemer taşları + üst gövde
 	kemer_taslar(h, pos + Vector3(0, yay, 0), r, 0.55, derin, TAS_K, 13)
 	if yikik == 0:
@@ -187,6 +195,16 @@ static func kapi_kemeri(h: Node3D, pos: Vector3, ac: float, yay: float, ust: flo
 		bs.size = Vector3(ac + 0.2, ust - yay, derin)
 		cs.shape = bs
 		bd.position = pos + Vector3(0, yay + (ust - yay) * 0.5, 0)
+		if yikik != 0:
+			# kırık yanda gövde yok: orada yalnız kemerin kendisi katı, tam boy yalnız sağlam yarıda
+			bs.size.x = ac * 0.5 + 0.1
+			bd.position.x -= yikik * bs.size.x * 0.5
+			var cs2 := CollisionShape3D.new()
+			var bs2 := BoxShape3D.new()
+			bs2.size = Vector3(ac * 0.5 + 0.1, r + 0.55, derin)
+			cs2.shape = bs2
+			cs2.position = Vector3(yikik * bs.size.x, (r + 0.55 - (ust - yay)) * 0.5, 0)
+			bd.add_child(cs2)
 		bd.add_child(cs)
 		h.add_child(bd)
 	return yol

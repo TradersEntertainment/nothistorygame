@@ -59,5 +59,5 @@ static func _tas(st: SurfaceTool, host: Node3D, p: Array, yat: Vector2, ton: Col
 	st.set_color(ton)
 	for i in p.size():
 		var j := (i + 1) % p.size()
-		for v: Vector3 in [m, ust[i], ust[j], ust[i], kenar[i], kenar[j], ust[i], kenar[j], ust[j], kenar[i], alt[i], alt[j], kenar[i], alt[j], kenar[j]]:
+		for v: Vector3 in [m, ust[j], ust[i], ust[i], kenar[j], kenar[i], ust[i], ust[j], kenar[j], kenar[i], alt[j], alt[i], kenar[i], kenar[j], alt[j]]:      # köşeler üstten bakınca saat yönünün tersine dizili
 			st.add_vertex(v)

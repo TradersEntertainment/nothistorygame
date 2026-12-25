@@ -499,43 +499,9 @@ func _sancak(bp: Vector3, col: Color) -> void:
 	fl.set_meta("flag", true)
 
 
-## Tuğ: uzun direk, tepede tunç top ve alem, altından sarkan at kılı demetleri (koyu ve kızıl).
+## Tuğ: ordugâhtakiyle aynı ağ (yaldızlı top, tel tel at kuyrukları); ovada uzaktan da seçilsin diye daha uzun gönderli.
 func _tug(bp: Vector3) -> void:
-	var Kumas := preload("res://scripts/world/ist/kumas.gd")
-	Props.cyl(_ova, 0.05, 6.0, bp + Vector3(0, 3.0, 0), Color("4a3420"), Vector3.ZERO, 5)
-	Props.ball(_ova, 0.14, bp + Vector3(0, 6.05, 0), Color("c8a040"), Vector3.ONE, 8)
-	Props.cyl(_ova, 0.02, 0.35, bp + Vector3(0, 6.35, 0), Color("c8a040"), Vector3.ZERO, 4, 0.0)
-	Props.cyl(_ova, 0.16, 0.08, bp + Vector3(0, 5.85, 0), Color("c8a040"), Vector3.ZERO, 10)
-	# TUR-12: at kılı demetleri tek sarkık kumaş ağı: bağ yeri (üst) sabit, alt uçlar rüzgârda hafif salınır
-	var tv := PackedVector3Array()
-	var tn := PackedVector3Array()
-	var tc := PackedColorArray()
-	for k in 5:
-		var a := k * TAU / 5.0
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.07
-		cm.bottom_radius = 0.02
-		cm.height = 1.3
-		cm.radial_segments = 5
-		cm.rings = 2
-		var ar := cm.get_mesh_arrays()
-		var xf := Transform3D(Basis.from_euler(Vector3(deg_to_rad(sin(a) * 6.0), 0, deg_to_rad(cos(a) * 6.0))), Vector3(cos(a) * 0.1, -0.65, sin(a) * 0.1))
-		var iv: PackedInt32Array = ar[Mesh.ARRAY_INDEX]
-		var pv: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
-		var pn: PackedVector3Array = ar[Mesh.ARRAY_NORMAL]
-		for ii in iv:
-			tv.append(xf * pv[ii])
-			tn.append(xf.basis * pn[ii])
-			tc.append([Color("2a1e18"), Color("6a2a1e")][k % 2])
-	var tuv := PackedVector2Array()
-	var tuv2 := PackedVector2Array()
-	Kumas.sarkik_isaretle(tv, tuv, tuv2, 0, func(q: Vector3) -> float: return -q.y / 1.3, bp.x * 0.3, 2.0)
-	var tmi := MeshInstance3D.new()
-	tmi.mesh = Kumas._dizi_ag(tv, tn, tc, tuv, tuv2)
-	tmi.material_override = Kumas.mat(true)
-	tmi.position = bp + Vector3(0, 5.8, 0)
-	tmi.name = "TugPuskul"
-	_ova.add_child(tmi)
+	preload("res://scripts/level/tug.gd").koy(_ova, bp, 4.6, bp.x * 0.7, int(fposmod(bp.x, 2.0)))
 
 
 # ---------------------------------------------------------------- koşan dalgalar

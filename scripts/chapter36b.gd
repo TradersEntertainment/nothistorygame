@@ -66,6 +66,23 @@ var _walks: Array[Tween] = []      # köprü yürüyüşleri (içeri geçerken d
 var _walking := {}                 # köprüden geçmekte olanlar (Person → true): dolanırken duranlardan ayırmak için
 var _taken := false                # Leon'u atlılar aldı (bir kez)
 const CAPTOR := 3                  # riders dizisinde Leon'u alıp götürecek atlı (x'i Leon'a en yakın olan)
+## Atlıların gelişi (eski ova z'si): karanlıkta beklerler, adımla iki kez yaklaşırlar, son düzlüğü dörtnala alıp süre dolarken
+## varırlar. Süre ve varış yeri RIDE_TIME ile aynı; eskiden 34 sn boyunca saniyede 0,75 m kayıyorlardı.
+const AT_Z0 := 93.0
+const AT_Z1 := 86.0
+const AT_Z2 := 76.0
+const AT_ADIM := 1.5
+const AT_KOS := 5.4
+var _sayac := false                # atlıların süresi işliyor (konuşma bitince başlar)
+var _donen := {}                   # geri dönen atlılar: sıra → kalan yol noktaları
+var _esir := false                 # Leon atlının terkisinde
+var _nal_t := 0.0
+var _melee: Melee                  # süren çarpışmanın savaş katmanı
+var _dost_bekle: Array[Person] = []      # çarpışmaya katılacak, henüz ovaya inmemiş adamlar
+var _yer36 := {}                   # kişi → siperin önündeki yeri
+var _leon_ok: Node                 # Leon'un ok atışı (çarpışma boyunca)
+var _leon_tw: Tween                # Leon'un vurulacağı yere yürüyüşü
+var _oku: Node3D                   # Leon'un bacağındaki ok
 
 
 func _ready() -> void:
@@ -416,6 +433,7 @@ func _build_ova(oy: float) -> void:
 	giust.set_meta("no_yield", true)
 	add_child(giust)
 	giust.look_target = player
+	preload("res://scripts/level/battle_extras.gd").kilic_ver(giust)      # baskına çıkan komutan silahlı
 	for i in 5:
 		var d := Person.new({"coat": [Color("8a8e96"), Color("7a2a24"), Color("5a6a7a")][i % 3], "pants": Color("3a2a22"), "hat": "helm",
 			"beard": i % 2 == 0, "mustache": true})
@@ -443,6 +461,7 @@ func _build_ova(oy: float) -> void:
 	# üstünde havada kalıyordu (VISAUDIT float, koşuların ~%15'i)
 	leon.position = RETURN + Vector3(2.3, 0, 1.15) if sur.eski_mi else _yerde(TOPLAN + Vector3(1.9, 0, 1.75))
 	add_child(leon)
+	leon.equip("bow")                         # "okçuyum" diyordu, elinde yay yoktu
 	men.append(leon)
 	# Surda okçular ve nöbetçiler (kapının iki yanında; dönerken örtü ateşi açarlar)
 	# yeni: sur yolunun savunanları ovadan görünür (dense: 22o/37o kalıbı; yeni dış surun dişleri insan boyu)
@@ -485,12 +504,10 @@ func _run() -> void:
 	await hud.fade_to(0.0, 1.2)
 	await hud.say("SPK_NIHAT", "D36_N_01")
 	await hud.say("SPK_GIUST", "D36_G_01")
-	await hud.say("SPK_TOLGA", "D36_T_01")
-	await hud.say("SPK_GIUST", "D36_G_02")
-	# Talim (42b) oynandıysa Leon tercümanı tanır
+	# Kalan üç söz yürürken söylenir (elli saniye boyunca donuk bekleniyordu). Talim (42b) oynandıysa Leon tercümanı tanır
 	var o42 := Siege.outcome(42)
-	player.face(leon.global_position + Vector3(0, 1.2, 0))      # konuşan Leon kadrajda (savunucular arada olmasın)
-	await hud.say("SPK_LEON","D36_L_01_T1" if o42 == "42.1" else ("D36_L_01_T2" if o42 == "42.2" else "D36_L_01"))
+	var sozler: Array = [["SPK_TOLGA", "D36_T_01"], ["SPK_GIUST", "D36_G_02"],
+		["SPK_LEON", "D36_L_01_T1" if o42 == "42.1" else ("D36_L_01_T2" if o42 == "42.2" else "D36_L_01")]]
 	# Çıkış: adamlar köprüden geçip siperin önüne yayılır; Tolga ardından
 	phase = "cross"
 	walls.dawn_to(0.12, 60.0)
@@ -498,9 +515,12 @@ func _run() -> void:
 	Lore.scatter(self, "36b")
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ36_CROSS"), Vector3(LANE_X, O.y + 1.2, CROSS_Z + 1.0))
+	hud.say_chain(sozler)
 	if GameState.autotest:
+		while hud.chain_busy():
+			await get_tree().process_frame
 		player.global_position = Vector3(LANE_X + 1.0, O.y + 0.05, CROSS_Z + 1.5)
-	while player.global_position.z < CROSS_Z or player.global_position.y < O.y - 0.5:
+	while player.global_position.z < CROSS_Z or player.global_position.y < O.y - 0.5 or hud.chain_busy():
 		await get_tree().process_frame
 	await _fight()
 	await _burn_phase()
@@ -515,6 +535,7 @@ func _advance_men() -> void:
 	var spots: Array[Vector3] = []
 	for i in men.size():
 		spots.append(Vector3(LANE_X - 6.0 + i * 2.2, O.y, 42.5 + O.z + (i % 2) * 1.0))
+		_yer36[men[i]] = spots[i]
 	spots.append(Vector3(LANE_X - 2.0, O.y, 41.0 + O.z))     # Giustiniani
 	var all: Array[Person] = men.duplicate()
 	all.append(giust)
@@ -623,7 +644,7 @@ func _walk_bridge(p: Person, to: Vector3, delay: float, back := false, side := 0
 			var hiz := 0.12 if _lane_blocked(p, at, q - from) else 1.0
 			if not sur.eski_mi and _yol_ver(p, at, q):
 				hiz = 0.02
-			tw.set_speed_scale(hiz)
+			tw.set_speed_scale(hiz * (1.6 if phase == "fight" and not back else 1.0))      # çarpışma başladı: geride kalan koşar
 			if (q - from).length() > 0.1:
 				p.look_at(p.global_position + Vector3(q.x - from.x, 0, q.z - from.z), Vector3.UP)
 				p.rotate_y(PI), 0.0, 1.0, d / 2.6)
@@ -775,12 +796,89 @@ func _fight() -> void:
 		dg.queue_free()
 	diggers.clear()
 	player.frozen = false
+	giust.look_target = null
+	# Leon arkadan siperin ötesine ok atar (yerinden kıpırdamadan bakıyordu)
+	_leon_ok = preload("res://scripts/npc/archer_loop.gd").new()
+	_leon_ok.set("reach", Vector2(15.0, 24.0))
+	_leon_ok.set("yan", 2.5)
+	leon.add_child(_leon_ok)
 	var r: Dictionary = await WaveRunner.run(self, hud, player, [
-		{"specs": _foe_specs(6, from), "max_active": 2, "skill": 0.3, "allies": 3, "limit": 75.0, "from": from, "rally": 0.0}], "spathion")
+		{"specs": _foe_specs(6, from), "max_active": 2, "skill": 0.3, "allies": 3, "limit": 75.0, "from": from, "rally": 0.0,
+			"intro": _dostlar}], "spathion")
+	_dost_bekle.clear()
+	giust.look_target = player
+	if is_instance_valid(_leon_ok):
+		_leon_ok.set("sakin", true)
 	_fights_won += int(r["won"])
 	_kills += int(r.get("kills", 0))
 	Audio.intensity(1, "walls_night")
 	walls.dawn_to(0.3, 70.0)
+
+
+## Yardıma koşan üç kişi Giustiniani'nin kendi adamlarıdır: eskiden yoktan üç yabancı geliyor, adamlar kazıcıların
+## arasında dikilip bakıyor, yabancılar da dövüşten sonra ovada unutuluyordu. Sayı ve güç aynı (110 can, 16 hasar).
+func _dostlar() -> void:
+	_melee = get_node_or_null("Melee") as Melee
+	if _melee == null:
+		return
+	_melee.rallied_allies = 3      # WaveRunner taze dost çağırmasın
+	_dost_bekle.assign([men[1], men[3], men[0]])
+
+
+const DOST_CEKIL := 45.0           # bu cana inen dost yerine çekilir ("Kayıp: yok"); payı canına eklenir, dövüşte dayanması aynı
+
+func _dost_yokla(delta: float) -> void:
+	if not is_instance_valid(_melee):
+		return
+	for m: Person in _dost_bekle.duplicate():
+		if not is_instance_valid(m) or (not sur.eski_mi and m.global_position.z < sur.hendek_z1() + 2.0):
+			continue               # köprüde: ovaya inince katılır
+		_dost_bekle.erase(m)
+		_yurume_dur(m)
+		var d := Duelist.new(Melee.look_of(m), "spathion", 0.45, m == men[0])
+		d.name_key = "SPK_DEFENDER"
+		d.max_hp = 110.0 + DOST_CEKIL
+		d.hp = d.max_hp
+		d.damage = 16.0
+		d.team = 0
+		for k: String in ["gderi_tip", "gderi_tohum"]:      # aynı adam: modeli de aynı
+			if m.has_meta(k):
+				d.body.set_meta(k, m.get_meta(k))
+		_melee._raise(m, d)
+		# Dövüşten sonra siperin önündeki yerine döner
+		m.global_position = _yerde(_yer36.get(m, m.global_position))
+		(_melee._risen.back() as Dictionary)["home"] = m.global_position
+	for r: Dictionary in _melee._risen:
+		var d = r["d"]
+		if r["back"] or not is_instance_valid(d) or not d.alive() or d.hp > DOST_CEKIL:
+			continue
+		d.team = 2                 # rakipler onu bırakır
+		_melee.allies.erase(d)
+		if d.state in [Duelist.St.DOWN, Duelist.St.STAGGER]:
+			continue               # önce ayağa kalkar
+		d.target = null
+		d.hold_back = false
+		var ev: Array[Vector3] = [r["home"]]
+		d.path = ev
+		d.run_speed = 2.6
+		r["back"] = true
+		r["t"] = 0.0
+	# Kalanlar kazıcılara döner
+	var bakan: Array[Person] = [giust]
+	bakan.append_array(men)
+	for p in bakan:
+		if not p.visible or _walking.has(p):
+			continue
+		var yakin := INF
+		var yon := Vector3.ZERO
+		for f in _melee.foes:
+			if is_instance_valid(f) and f.alive():
+				var v: Vector3 = f.global_position - p.global_position
+				if v.length() < yakin:
+					yakin = v.length()
+					yon = v
+		if yakin < INF and Vector2(yon.x, yon.z).length() > 0.3:
+			p.rotation.y = lerp_angle(p.rotation.y, atan2(yon.x, yon.z), clampf(delta * 4.0, 0.0, 1.0))
 
 
 func _foe_specs(n: int, spots: Array) -> Array:
@@ -796,6 +894,7 @@ func _foe_specs(n: int, spots: Array) -> Array:
 func _burn_phase() -> void:
 	phase = "burn"
 	player.frozen = true
+	_atlilari_hazirla()
 	# Giustiniani herkes yerine varınca konuşur: hızlandırılmış testte çıkış yürüyüşü sürerken "yakın" repliği başlıyordu,
 	# köprüden yürüyen savunucu oyuncuyla onun arasından geçti (VISAUDIT personhidden D36_G_BURN, sonda t36c). Normal
 	# oyunda dövüş boyunca hepsi çoktan varmış olur: bekleme yok.
@@ -915,6 +1014,11 @@ func _burn_mantlet(i: int) -> void:
 func _photo_phase() -> void:
 	phase = "photo"
 	player.frozen = true
+	if is_instance_valid(_leon_ok):
+		_leon_ok.queue_free()
+		leon.set_activity("")
+	_leon_yerine()
+	_atlilar_belirir()             # "ordugâh uyanıyor": uzakta birer birer meşaleli atlılar
 	await hud.say("SPK_NIHAT", "D36_N_PHOTO")
 	player.frozen = false
 	var target := Node3D.new()
@@ -946,10 +1050,12 @@ func _retreat() -> void:
 	Audio.intensity(2, "walls_night")
 	hud.bark("SPK_DEFENDER", "D36_D_RIDERS", 3.0)
 	_spawn_riders()
-	Garrison.sakin_yap(self, false)
+	_okcular_uyan()
 	walls.dawn_to(0.7, RIDE_TIME + 10.0)
-	# Leon okla vurulmuş, siperin önünde yatıyor
-	_leon_down()
+	if is_instance_valid(_melee):
+		_melee.restore_now()       # dönüşü bitmemiş dost kalmasın: herkes köprüye
+	# Leon okla vurulur, siperin önüne düşer
+	await _leon_down(not Stage.fast())
 	player.frozen = true
 	await hud.say("SPK_GIUST", "D36_G_BACK")
 	await hud.say("SPK_LEON", "D36_L_HELP")
@@ -1002,9 +1108,10 @@ func _retreat() -> void:
 	_walk_bridge(giust, TOPLAN + (Vector3(-2.6, 0, 0.5) if sur.eski_mi else Vector3(-2.4, 0, 0.8)), 4.2, true, -0.45)
 	# Leon bölümün asıl kararı: adıyla işaretlenir (hedef yalnız "Poternaya dön" diyordu; kapıya varınca bölüm bitiyordu)
 	hud.set_objective(tr("UI_OBJ36_BACK"), RETURN + Vector3(0, 1.6, 0), 1.6,
-		[[func(): return leon if not _leon_follow and is_instance_valid(leon) and leon.visible else null, GameState.pad_text(tr("UI_OBJ36_LEON")), 1.0]],
+		[[func(): return leon if not _leon_follow and not _taken and is_instance_valid(leon) and leon.visible else null, GameState.pad_text(tr("UI_OBJ36_LEON")), 1.0]],
 		tr("UI_OBJ36_POSTERN"))
 	_ride_t = 0.0
+	_sayac = true                  # süre ve çubuk konuşma bitince başlar (konuşurken ilerleyip başa sıçrıyordu)
 	if GameState.autotest:
 		if GameState.autotest_variant != "leave":
 			player.global_position = LEON_AT + Vector3(0.8, 0.05, -0.6)
@@ -1026,31 +1133,304 @@ func _retreat() -> void:
 	hud.set_objective("")
 
 
-## Okla vurulmuş Leon yere yatar: battle_extras._lay ile aynı (kök sırtüstü döner, gövde zemine değer). Ok bacağında
-## kalır; kalkınca kök dikleşir (_on_interact).
-func _leon_down() -> void:
-	leon.global_position = Vector3(LEON_AT.x, Assault.ground_y(LEON_AT.x, LEON_AT.z) + 0.13, LEON_AT.z)
-	leon.set_activity("dead")
-	leon.rotation = Vector3(-PI * 0.5, 0.4, 0.0)
-	var arrow := Props.cyl(leon, 0.012, 0.7, Vector3(0.14, 0.5, 0.14), Color("6a5030"), Vector3(70, 0, 0), 4)
-	arrow.set_meta("transient", true)
+## Fotoğraf çekilirken Leon siperin önüne, vurulacağı yere yürür (davul çalınca iki buçuk metre öteye ışınlanıyordu)
+func _leon_yerine() -> void:
+	if Stage.fast() or not leon.visible or _walking.has(leon):
+		return
+	var a := leon.global_position
+	var b := LEON_AT
+	var d := Vector2(b.x - a.x, b.z - a.z).length()
+	if d < 0.4:
+		return
+	var tw := leon.create_tween()
+	_leon_tw = tw
+	tw.tween_method(func(k: float) -> void:
+		var at := a.lerp(b, k)
+		at.y = _walk_y(at)
+		var pp := player.global_position
+		var u := Vector2(at.x - pp.x, at.z - pp.z).length()
+		if u < 0.9 and u < Vector2(leon.global_position.x - pp.x, leon.global_position.z - pp.z).length():
+			tw.set_speed_scale(0.001)      # oyuncunun içinden yürümez, çekilmesini bekler
+			return
+		tw.set_speed_scale(1.0)
+		leon.global_position = at
+		leon.face_toward(Vector3(b.x, at.y, b.z)), 0.0, 1.0, d / 1.8)
+	tw.tween_property(leon, "rotation:y", 0.4, 0.5)
+
+
+## Leon okla vurulup yere düşer. canli: ok gelir, Leon sendeler, sırtüstü yıkılır, yayı elinden düşer; değilse doğrudan yatar.
+## Yatışı battle_extras._lay ile aynı (kök sırtüstü döner, gövde zemine değer). Ok bacağında kalır; kalkınca kök dikleşir
+## (_on_interact).
+const OK_YER := Vector3(0.1, 0.62, 0.1)            # okun girdiği yer (Leon'un yereli: sağ uyluğun önü)
+const OK_YON := Vector3(0.0, -0.2, -1.0)
+
+func _leon_down(canli := false) -> void:
+	if _leon_tw != null and _leon_tw.is_valid():
+		_leon_tw.kill()
+	var p0 := leon.global_position
+	if canli and not _walking.has(leon) and p0.z > sur.hendek_z1() + 1.5 and Vector2(p0.x - LEON_AT.x, p0.z - LEON_AT.z).length() < 4.0:
+		LEON_AT = Vector3(p0.x, LEON_AT.y, p0.z)      # yolu kesildiyse durduğu yerde vurulur
+	else:
+		canli = false
+	var yon := OK_YON.normalized()
+	_oku = MeshInstance3D.new()
+	(_oku as MeshInstance3D).mesh = Assault.arrow_mesh()
+	(_oku as MeshInstance3D).material_override = Crowd.material()
+	_oku.set_meta("transient", true)
+	var takili := Transform3D(Basis.looking_at(-yon, Vector3.UP), OK_YER - yon * 0.4)
+	var zemin := Assault.ground_y(LEON_AT.x, LEON_AT.z)
+	if canli:
+		add_child(_oku)
+		var hedef: Vector3 = leon.global_transform * OK_YER
+		var cikis := hedef + Vector3(-3.0, 6.0, 26.0)
+		Audio.sfx("whoosh_fly", -6.0, 1.2)
+		var ot := _oku.create_tween()
+		ot.tween_method(func(k: float) -> void:
+			var at := cikis.lerp(hedef, k) + Vector3(0, 1.6 * k * (1.0 - k), 0)
+			_oku.global_transform = Transform3D(Basis.looking_at(-(hedef - cikis).normalized(), Vector3.UP), at), 0.0, 1.0, 0.45)
+		await ot.finished
+		remove_child(_oku)
+		leon.add_child(_oku)
+		_oku.transform = takili
+		Audio.sfx_at("land_thud", leon, -4.0, 1.4)
+		Duel.blood(self, hedef, (cikis - hedef).normalized(), 0.45)
+		leon.look_target = null
+		leon.set_meta("no_yield", true)
+		# Sendeler: vurulan bacağının üstüne çöker gibi olur, sonra sırtüstü yıkılır
+		var yaw := leon.rotation.y
+		var st := leon.create_tween()
+		st.tween_property(leon, "rotation", Vector3(0.16, yaw, -0.17), 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		st.tween_property(leon, "rotation", Vector3(-0.12, yaw, 0.06), 0.24).set_trans(Tween.TRANS_SINE)
+		await st.finished
+		_yay_birak()
+		leon.set_activity("dead")
+		var dt := leon.create_tween().set_parallel()
+		dt.tween_property(leon, "rotation", Vector3(-PI * 0.5, yaw, 0.0), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		dt.tween_property(leon, "global_position:y", zemin + 0.13, 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		await dt.finished
+		Audio.sfx_at("land_thud", leon, 0.0, 0.8)
+		Vfx.dust(self, leon.global_position + Vector3(0, 0.1, 0), 0.5)
+	else:
+		leon.global_position = Vector3(LEON_AT.x, zemin + 0.13, LEON_AT.z)
+		_yay_birak()
+		leon.set_activity("dead")
+		leon.rotation = Vector3(-PI * 0.5, 0.4, 0.0)
+		leon.add_child(_oku)
+		_oku.transform = takili
 	Props.interactable(self, "leon", Vector3(1.6, 1.4, 1.6), LEON_AT + Vector3(0, 0.6, 0))
 
 
-func _spawn_riders() -> void:
+## Yay elinden düşer, yanında yerde kalır
+func _yay_birak() -> void:
+	leon.unequip("Bow")
+	var y := Node3D.new()
+	add_child(y)
+	y.global_position = Vector3(LEON_AT.x - 0.75, Assault.ground_y(LEON_AT.x - 0.75, LEON_AT.z + 0.35) + 0.03, LEON_AT.z + 0.35)
+	preload("res://scripts/level/mutfak.gd").coklu(y, "silah/silah_yay", [Transform3D(Basis(Vector3.UP, 0.9) * Basis(Vector3.BACK, PI * 0.5) * Basis.from_scale(Vector3(0.09, 0.26, 0.98)), Vector3.ZERO)], {"duz": true})
+
+
+## Surdaki okçular geri çekilenleri örter: oklar kendi adamlarının yoluna değil, atlıların duracağı yere düşer. Mızraklılar
+## sakin kalır (aşağıda dürtecek kimse yok).
+func _okcular_uyan(hemen := false) -> void:
+	for n in get_tree().get_nodes_in_group("sur_dongu"):
+		if not is_ancestor_of(n) or not "reach" in n:
+			continue
+		var o := n.get_parent() as Node3D
+		if o == null:
+			continue
+		var uz := 60.0 + O.z - o.global_position.z
+		n.set("reach", Vector2(uz - 1.0, uz + 8.0))
+		n.set("sakin", false)
+		if hemen:
+			n.set("_t", 99.0)
+
+
+func _at_ekle(i: int, gorunur := true) -> void:
+	var h := Horse.new([Color("5a3a24"), Color("2a2420"), Color("8a6a4a")][i % 3], [Color("b3262d"), Color("2e4a7a")][i % 2])
+	h.position = Vector3(LANE_X - 9.0 + i * 3.6, O.y, AT_Z0 + O.z + (i % 2) * 2.5)
+	h.rotation.y = PI
+	h.visible = gorunur
+	riders.append(h)
+	add_child(h)
+	var rd := Person.new({"coat": [Color("2e4a7a"), Color("b3262d"), Color("3e4c68")][i % 3], "pants": Color("e8e0d0"), "hat": "helm",
+		"mustache": true, "beard": i % 2 == 0})
+	rd.set_meta("no_talk", true)
+	add_child(rd)
+	h.mount(rd)
+	rd.equip("spear")
+	Night.torch(h, Vector3(0.5, 1.2, 0.2), 1.2, i % 3 == 0)
+
+
+## Altı atlı yakma sırasında, kare kare ve gizli kurulur (hepsi davulla aynı karede kuruluyordu)
+func _atlilari_hazirla() -> void:
+	while riders.size() < 6 and phase in ["burn", "photo"]:
+		_at_ekle(riders.size(), false)
+		await get_tree().process_frame
+
+
+## Karanlıkta, siperin kırk metre gerisinde birer birer görünürler: meşalesini yakan atlı seçilir (ovanın ortasında
+## oyuncunun gözü önünde belirmeleri yerine)
+func _atlilar_belirir() -> void:
 	for i in 6:
-		var h := Horse.new([Color("5a3a24"), Color("2a2420"), Color("8a6a4a")][i % 3], [Color("b3262d"), Color("2e4a7a")][i % 2])
-		h.position = Vector3(LANE_X - 9.0 + i * 3.6, O.y, 84.0 + O.z + (i % 2) * 2.5)
-		h.rotation.y = PI
-		add_child(h)
-		var rd := Person.new({"coat": [Color("2e4a7a"), Color("b3262d"), Color("3e4c68")][i % 3], "pants": Color("e8e0d0"), "hat": "helm",
-			"mustache": true, "beard": i % 2 == 0})
-		rd.set_meta("no_talk", true)
-		add_child(rd)
-		h.mount(rd)
-		rd.equip("spear")
-		Night.torch(h, Vector3(0.5, 1.2, 0.2), 1.2, i % 3 == 0)
-		riders.append(h)
+		if not Stage.fast():
+			await get_tree().create_timer(0.7 if i == 0 else 0.45, false).timeout
+		if phase != "photo":
+			return
+		if i < riders.size() and is_instance_valid(riders[i]):
+			riders[i].visible = true
+
+
+func _spawn_riders() -> void:
+	while riders.size() < 6:
+		_at_ekle(riders.size())
+	for h in riders:
+		h.visible = true
+
+
+## Kazılan siperin önündeki toprak setin üstünden geçen at yükselir (içinden geçiyordu; görünmez çarpışması var)
+func _set_y(z: float) -> float:
+	return 0.52 * (1.0 - smoothstep(0.5, 1.7, absf(z - (TRENCH_Z - 1.2))))
+
+
+## i. atlının t anındaki hedefi ve hızı: [z, m/sn]. Karanlıktan adımla çıkar, bir daha yaklaşır, süre dolarken varacak gibi
+## son düzlüğü dörtnala alır.
+func _at_plan(i: int, t: float) -> Array:
+	var ek := O.z + (i % 2) * 1.5
+	# Okçuların menzili (z 58): atlılar orada durur. Leon yerdeyse onu alacak atlı yanına kadar iner.
+	var son := 58.5 + ek
+	if i == CAPTOR and not _leon_follow:
+		son = LEON_AT.z + 1.2
+		var h := riders[i] as Node3D
+		var pp := player.global_position
+		if absf(pp.x - h.position.x) < 1.4 and pp.z < h.position.z:
+			son = maxf(son, pp.z + 2.2)      # oyuncunun üstüne binmez
+	if t >= RIDE_TIME - (AT_Z2 + ek - son) / AT_KOS:
+		return [son, AT_KOS]
+	if t >= 13.0 + 0.3 * i:
+		return [AT_Z2 + ek, AT_ADIM]
+	if t >= 0.4 * i:
+		return [AT_Z1 + ek, AT_ADIM]
+	return [INF, 0.0]
+
+
+func _atlilar(delta: float) -> void:
+	if riders.is_empty():
+		return
+	if _sayac:
+		_ride_t += delta
+		hud.set_chase(tr("UI_CH36_RIDERS"), clampf(_ride_t / RIDE_TIME, 0.0, 1.0))
+	var kosan := 0
+	var yakin := INF
+	for i in riders.size():
+		var h := riders[i] as Horse
+		if not is_instance_valid(h):
+			continue
+		if _donen.has(i):
+			_at_don(h, _donen[i], delta)
+		elif phase == "retreat":
+			var g := _at_plan(i, _ride_t)
+			var z := h.position.z
+			var yeni := move_toward(z, float(g[0]), float(g[1]) * delta) if float(g[0]) < z and _ride_t > 0.0 else z
+			h.position = Vector3(h.position.x, O.y + _set_y(yeni), yeni)
+			h.speed = float(g[1]) if yeni < z else 0.0
+		if h.speed > 0.1:
+			kosan += 1 + int(h.speed > 3.0)
+			yakin = minf(yakin, h.global_position.distance_to(player.global_position))
+	if _esir and riders.size() > CAPTOR and is_instance_valid(riders[CAPTOR]):
+		leon.global_transform = _terki(riders[CAPTOR] as Horse)
+	# Nal sesi: uzaktan boğuk, yaklaştıkça belirgin
+	_nal_t -= delta
+	if kosan > 0 and _nal_t <= 0.0:
+		_nal_t = randf_range(0.16, 0.3) / (1.0 + kosan * 0.18)
+		Audio.sfx("footstep_soft", lerpf(-11.0, -27.0, clampf((yakin - 6.0) / 44.0, 0.0, 1.0)) + randf_range(-2.0, 1.0), randf_range(0.6, 0.74))
+	if _sayac and _ride_t >= RIDE_TIME:
+		_sure_doldu()
+
+
+## Dönüş: önce yerinde dolanır, sonra yol noktalarını izleyip karanlığa uzaklaşır; varınca durur
+func _at_don(h: Horse, yol: Array, delta: float) -> void:
+	if yol.is_empty():
+		h.speed = 0.0
+		return
+	var d: Vector3 = (yol[0] as Vector3) - h.position
+	d.y = 0.0
+	if d.length() < 1.2:
+		yol.remove_at(0)
+		return
+	var aci := atan2(d.x, d.z)
+	h.rotation.y = rotate_toward(h.rotation.y, aci, 2.6 * delta)
+	var v := AT_KOS if absf(angle_difference(h.rotation.y, aci)) < 0.6 else 2.0
+	var p := h.position + h.basis.z * v * delta
+	p.y = O.y + _set_y(p.z)
+	h.position = p
+	h.speed = v
+
+
+func _geri_don(i: int) -> void:
+	if _donen.has(i) or i >= riders.size() or not is_instance_valid(riders[i]):
+		return
+	var h := riders[i] as Horse
+	var yol: Array = [Vector3(LANE_X - 9.0 + i * 3.6, 0, AT_Z0 + 3.0 + O.z)]
+	if h.position.z < TRENCH_Z:      # siperi geçmiş olan sepetlerin arasından döner
+		yol = [Vector3(LANE_X + 4.5, 0, 50.5 + O.z), Vector3(LANE_X + 4.5, 0, AT_Z0 + 3.0 + O.z)]
+	h.rotation.y = PI - 0.05         # hepsi aynı yana dolanır
+	_donen[i] = yol
+
+
+## Süre doldu: surdaki okçuların yaylımı atlıları durdurur, çubuk kalkar, atlılar döner. Leon hâlâ yerdeyse yanına inen
+## atlı onu alıp götürür.
+func _sure_doldu() -> void:
+	_sayac = false
+	hud.set_chase("", 0.0)
+	if not _leon_follow and leon.visible:
+		_leon_taken()
+	_yaylim()
+	for i in riders.size():
+		if i == CAPTOR and _taken:
+			continue
+		get_tree().create_timer(1.1 + 0.17 * i, false).timeout.connect(_geri_don.bind(i))
+
+
+func _yaylim() -> void:
+	_okcular_uyan(true)
+	var kaynak: Array[Vector3] = []
+	for n in get_tree().get_nodes_in_group("sur_dongu"):
+		if is_ancestor_of(n) and n.get_parent() is Node3D:
+			kaynak.append((n.get_parent() as Node3D).global_position + Vector3(0, 1.5, 0.5))
+	if kaynak.is_empty() or riders.is_empty():
+		return
+	Audio.sfx("war_cry", -12.0, 0.9)
+	for k in 20:
+		var i := k % riders.size()
+		if (i == CAPTOR and _taken) or not is_instance_valid(riders[i]):
+			continue
+		var h := riders[i].global_position + Vector3(randf_range(-1.9, 1.9), 0, randf_range(-3.6, -1.3))
+		h.y = Assault.ground_y(h.x, h.z)
+		_ok_dusur(kaynak[randi() % kaynak.size()], h, 0.05 * k + randf_range(0.0, 0.1))
+
+
+## Surdan yay çizip yere saplanan ok
+func _ok_dusur(q: Vector3, hedef: Vector3, gecik: float) -> void:
+	var a := MeshInstance3D.new()
+	a.mesh = Assault.arrow_mesh()
+	a.material_override = Crowd.material()
+	a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	a.visible = false
+	add_child(a)
+	var u := q.distance_to(hedef)
+	var yer := func(t: float) -> Vector3: return q.lerp(hedef, t) + Vector3(0, u * 0.32 * t * (1.0 - t), 0)
+	var tw := a.create_tween()
+	tw.tween_interval(maxf(0.01, gecik))
+	if randf() < 0.35:
+		tw.tween_callback(func() -> void: Audio.sfx("whoosh_fly", -13.0, randf_range(1.15, 1.45)))
+	tw.tween_method(func(t: float) -> void:
+		a.visible = true
+		var yon: Vector3 = ((yer.call(minf(1.0, t + 0.02)) as Vector3) - (yer.call(maxf(0.0, t - 0.02)) as Vector3)).normalized()
+		a.global_transform = Transform3D(Basis.looking_at(-yon, Vector3.UP if absf(yon.y) < 0.95 else Vector3.RIGHT), (yer.call(t) as Vector3) - yon * 0.39),
+		0.0, 1.0, clampf(u / 38.0, 0.5, 1.5))
+	tw.tween_callback(func() -> void: Vfx.dust(self, hedef, 0.3))
+	tw.tween_interval(20.0)
+	tw.tween_callback(a.queue_free)
 
 
 var _fall_t := 0.0
@@ -1073,6 +1453,11 @@ func _fall_rescue(delta: float) -> void:
 		player.global_position = Vector3(LANE_X, BRIDGE_Y + 0.15, BRIDGE_Z1 - 1.5 if phase == "retreat" else BRIDGE_Z0 + 1.5)
 	else:
 		player.global_position = Vector3(LANE_X, _deck_y() + 0.15, sur.hendek_z1() - 1.0 if phase == "retreat" else sur.hendek_z0() + 1.0)
+	if _leon_follow:
+		# Leon da köprüye alınır: hendekte kalıyor, kapıda "Leon geride" kuralı bölümü bitirmiyordu
+		_trail.clear()
+		leon.global_position = Vector3(LANE_X, _deck_y(), player.global_position.z + 1.2)
+		leon.face_toward(player.global_position)
 	await hud.fade_to(0.0, 0.3)
 	_fall_t = 0.0
 	_fall_busy = false
@@ -1104,22 +1489,11 @@ func _process(delta: float) -> void:
 			for m in men + [giust]:
 				sat += " | %s%s p=%s" % [m.name.right(4), "*" if _walking.has(m) else "", (m.global_position * Vector3(1, 0, 1)).snapped(Vector3.ONE * 0.01)]
 			print(sat)
+	if phase == "fight":
+		_dost_yokla(delta)
+	if phase in ["photo", "retreat", "home"]:
+		_atlilar(delta)
 	if phase == "retreat":
-		_ride_t += delta
-		var k := clampf(_ride_t / RIDE_TIME, 0.0, 1.0)
-		hud.set_chase(tr("UI_CH36_RIDERS"), k)
-		for i in riders.size():
-			var h := riders[i] as Horse
-			if not is_instance_valid(h):
-				continue
-			var z0 := 84.0 + O.z + (i % 2) * 2.5
-			# Okçuların menzili (z 58): atlılar burada durur, siperin gerisinde bekler
-			var z_end := LEON_AT.z + 1.2 if i == CAPTOR else 58.5 + O.z + (i % 2) * 1.5      # Leon'u alacak atlı onun yanına iner
-			var z := lerpf(z0, z_end, k)
-			h.speed = 0.0 if k >= 1.0 else absf(z0 - z_end) / RIDE_TIME      # adım gidilen yolla aynı (4 m/sn yazılıydı, gövde 0,75)
-			h.position = Vector3(h.position.x, O.y, z)
-		if k >= 1.0 and not _leon_follow and leon.visible:
-			_leon_taken()
 		_leon_step(delta)
 		var pp := player.global_position
 		if Vector2(pp.x - RETURN.x, pp.z - RETURN.z).length() < 2.6 and absf(pp.y - RETURN.y) < 1.0:
@@ -1144,51 +1518,92 @@ func _leon_spot() -> Vector3:
 	return q
 
 
-## Leon Tolga'nın izinden yürür (oyuncunun geçtiği yerden: köprünün kenarından düşmesin), bir adım geride
+## Leon Tolga'nın izinden yürür (oyuncunun geçtiği yerden: köprünün kenarından düşmesin), bir adım geride. İz yalnız
+## oyuncu yere basarken yazılır, uzaklık yerde (x, z) ölçülür: oyuncu bir kez zıplayınca Leon havadaki noktanın altında
+## sonsuza dek bekliyor, kapıda "Leon geride" kuralı bölümü bitirmiyordu.
+var _leon_bekle := 0.0
+
 func _leon_step(delta: float) -> void:
 	if not _leon_follow or not is_instance_valid(leon):
 		return
 	var pp := player.global_position
-	if _trail.is_empty() or _trail[_trail.size() - 1].distance_to(pp) > 0.3:
+	if player.is_on_floor() and (_trail.is_empty() or _yatay(_trail[_trail.size() - 1], pp) > 0.3):
 		_trail.append(pp)
 	var lp := leon.global_position
-	while _trail.size() > 1 and lp.distance_to(_trail[0]) < 0.35:
+	while _trail.size() > 1 and _yatay(lp, _trail[0]) < 0.35:
 		_trail.remove_at(0)
-	if _trail.is_empty() or lp.distance_to(pp) < 1.3:
+	# Güvence: iki saniye yerinden kıpırdamayan Leon, oyuncu uzaktaysa izin oyuncuya en yakın noktasına geçer
+	_leon_bekle += delta
+	if _yatay(lp, pp) < 4.0:
+		_leon_bekle = 0.0
+	elif _leon_bekle > 2.0:
+		_leon_bekle = 0.0
+		while _trail.size() > 1 and _yatay(_trail[_trail.size() - 1], pp) < 1.2:
+			_trail.pop_back()
+		if not _trail.is_empty():
+			leon.global_position = _trail[_trail.size() - 1]
+			_trail.clear()
 		return
-	var tgt: Vector3 = _trail[0]
-	var step := (tgt - lp)
-	var d := step.length()
+	if _trail.is_empty() or _yatay(lp, pp) < 1.3:
+		return
+	var adim := Vector3(_trail[0].x - lp.x, 0.0, _trail[0].z - lp.z)
+	var d := adim.length()
 	if d < 0.01:
 		return
-	var mv := step / d * minf(d, 3.0 * delta)
-	var at := lp + mv
+	var at := lp + adim / d * minf(d, 3.0 * delta)
 	# Yükseklik izden değil zeminden: rampadan inip köşeden kesince havada kalıyordu (yükte VISAUDIT float)
 	at.y = _walk_y(at)
 	leon.global_position = at
-	var flat := Vector3(step.x, 0, step.z)
-	if flat.length() > 0.05:
-		leon.look_at(leon.global_position + flat, Vector3.UP)
+	_leon_bekle = 0.0
+	if d > 0.05:
+		leon.look_at(leon.global_position + adim, Vector3.UP)
 		leon.rotate_y(PI)
+
+
+static func _yatay(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 func _leon_taken() -> void:
 	if _taken:
 		return
 	_taken = true
-	# Atlılar siperin önüne varır: Leon'un yanına inen atlı onu yerden sürükleyip götürür (esir). Kapı onsuz kapanacak.
+	# Atlılar siperin önüne varır: Leon'un yanına inen atlı onu terkisine çekip götürür (esir). Kapı onsuz kapanacak.
 	hud.bark("SPK_DEFENDER", "D36_D_LEON_TAKEN", 3.0)
 	var it := get_node_or_null("Interact_leon")
 	if it:
 		it.queue_free()
-	var taker: Node3D = riders[CAPTOR] if riders.size() > CAPTOR and is_instance_valid(riders[CAPTOR]) else null
-	if taker == null:
+	hud.set_prompt("")
+	if phase != "retreat":
+		return                 # kapı kapanıyor: ekran kararır, _back_inside gizler
+	var h: Horse = null
+	if riders.size() > CAPTOR and is_instance_valid(riders[CAPTOR]):
+		h = riders[CAPTOR] as Horse
+	if h == null:
 		leon.visible = false
 		return
-	var to := Vector3(taker.global_position.x, leon.global_position.y, taker.global_position.z)
+	Audio.sfx_at("cloth", leon, -4.0)
+	var a := leon.global_transform
 	var tw := leon.create_tween()
-	tw.tween_property(leon, "global_position", to, 1.2)
-	tw.tween_callback(func() -> void: leon.visible = false)
+	tw.tween_method(func(k: float) -> void:
+		if not is_instance_valid(h):
+			return
+		if k > 0.45 and leon.activity != "ride":
+			leon.set_activity("ride")
+		var b := _terki(h)
+		leon.global_transform = Transform3D(Basis(a.basis.get_rotation_quaternion().slerp(b.basis.get_rotation_quaternion(), k)),
+			a.origin.lerp(b.origin, k) + Vector3(0, 0.35 * sin(k * PI), 0)), 0.0, 1.0, maxf(1.2, _yatay(a.origin, h.global_position) / 2.5)).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+	if phase != "retreat" or not is_instance_valid(h):
+		return
+	_esir = true
+	await get_tree().create_timer(0.35, false).timeout
+	_geri_don(CAPTOR)
+
+
+## Atlının terkisi (binicinin hemen arkası): esir burada götürülür
+func _terki(h: Horse) -> Transform3D:
+	return h.global_transform * h.rider.transform * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.03, -0.44))
 
 
 func _arrived() -> void:
@@ -1198,8 +1613,10 @@ func _arrived() -> void:
 		return       # Leon geride: onu beklemeden kapıdan girilmez (köprünün üstündeyken)
 	phase = "home"
 	_outcome = "36.1" if _leon_follow else "36.2"
+	_sayac = false
+	hud.set_chase("", 0.0)
 	if not _leon_follow and not _taken:
-		_leon_taken()       # kapıya varınca atlılar Leon'a ulaşır (yerde yatarken "götürdüler" deniyordu)
+		_leon_taken()       # kapıya varınca atlılar Leon'a ulaşır; ekran kararınca kalkar (_back_inside)
 	player.speed_mult = 1.0
 
 
@@ -1216,6 +1633,15 @@ func _back_inside() -> void:
 			h.queue_free()
 	riders.clear()
 	_leon_follow = false
+	_esir = false
+	Duelist.dismiss_idle(self)
+	for d in men:
+		if d != leon:              # çarpışmaya katılan herkes içeride
+			d.visible = true
+			d.process_mode = Node.PROCESS_MODE_INHERIT
+	giust.unequip("Kilic")         # içeride kılıç kında
+	if giust.has_meta("armed"):
+		giust.remove_meta("armed")
 	if not sur.eski_mi and walls is SurSetSahne:
 		var po = (walls as SurSetSahne).kesim["parca"].get("poterna")
 		if po != null:
@@ -1279,9 +1705,11 @@ func _on_focus(id: String) -> void:
 func _on_interact(id: String) -> void:
 	if id.begins_with("mantlet_") and phase == "burn":
 		_burn_mantlet(int(id.trim_prefix("mantlet_")))
-	elif id == "leon" and phase == "retreat" and not _leon_follow and leon.visible:
+	elif id == "leon" and phase == "retreat" and not _leon_follow and not _taken and leon.visible:
 		_leon_follow = true
 		_trail.clear()
+		if is_instance_valid(_oku):
+			_oku.scale = Vector3(1.0, 1.0, 0.5)      # kalkarken okun sapı kırılır (yürürken önünde boydan boya duruyordu)
 		leon.set_activity("")
 		# Kalkar: yatık gövde bir saniyede doğrulur, omzuna tutunarak arkana geçer (tek karede ayağa fırlıyordu).
 		# Oyuncunun bir adım arkası; yükseklik zeminden (oyuncu kalas/basamak üstündeyse havada kalıyordu) ve başka bir
@@ -1459,6 +1887,7 @@ func _yerde(p: Vector3) -> Vector3:
 var _yz := {"bacak": 0, "takilma": 0, "dusme": 0, "tus_yok": 0, "sure": 0.0, "yol": 0.0}
 var _kare_n := 0
 var _leon_en := {"alt": 0.0, "ust": 0.0}
+var _dusur36 := OS.get_cmdline_user_args().has("--dusur36")      # =yuru: Leon'a dek ışınlan, dönüşte zıpla ve köprüden düş
 
 
 func _kare_mi() -> bool:
@@ -1492,7 +1921,7 @@ func _yuru() -> void:
 	_advance_men()          # adamlar köprüden geçip siperin önüne yayılır (bölümdeki gibi; meşaleyi biri getirir)
 	# Tolga ardından çıkar: adamlar köprüye girene dek bekler (bot, sırayla rampaya/köprüye çıkanların arasına dalıyordu)
 	# (=kare: adamlar köprüyü geçip siperin önüne yayılana dek: köprü boş görünsün, kamera adamların içine düşmesin)
-	await get_tree().create_timer(30.0 if _kare_mi() else 10.0, false).timeout
+	await get_tree().create_timer(30.0 if _kare_mi() else (0.5 if _dusur36 else 10.0), false).timeout
 	if sur.eski_mi:
 		# eski: rampa sur yüzünden başlar, dibinden yandan girilir (adamların yolu gibi: _walk_bridge)
 		# rampanın ayağı sur yüzüne dayalı (0,2 m): yandan çıkılır (kenarı alçak basamaktan yüksek: bot zıplar, oyuncu da)
@@ -1532,7 +1961,13 @@ func _yuru() -> void:
 		print("TASIMA36BYURU tus_yok leon odak=%s" % player.focus_id)
 		_on_interact("leon")
 	await get_tree().create_timer(1.4, false).timeout
-	await _yb("geri_kopru_ucu", sonra, Vector3(LANE_X, _deck_y() + 1.2, once.z))
+	await _yb("geri_kopru_ucu", sonra, Vector3(LANE_X, _deck_y() + 1.2, once.z), true)      # zıplayarak: Leon izin havadaki noktasında kalıyordu
+	if _dusur36 and not sur.eski_mi:
+		# Leon omuzdayken köprüden düşme: ikisi de köprüye alınmalı
+		player.global_position = Vector3(LANE_X + 2.6, _deck_y() + 0.1, (sur.hendek_z0() + sur.hendek_z1()) * 0.5)
+		for k in 240:
+			await get_tree().physics_frame
+		print("TASIMA36BYURU dustu oyuncu=%s leon=%s" % [player.global_position.snapped(Vector3.ONE * 0.1), leon.global_position.snapped(Vector3.ONE * 0.1)])
 	await _yb("geri_kopru_basi", once, RETURN + Vector3(0, 1.4, 0))
 	if not sur.eski_mi:
 		await _yb("basamak_dibi", TOPLAN + Vector3(0.6, 0, 0.3), RETURN + Vector3(0, 1.4, 0))
@@ -1579,7 +2014,7 @@ func _yb(ad: String, to: Vector3, bak: Vector3, zipla := false) -> void:
 	var dus := 0
 	var best := 1e9
 	var iz := 0.0
-	if _kare_mi():
+	if _kare_mi() or (_dusur36 and not _leon_follow):
 		player.global_position = _yerde(Vector3(to.x, to.y + 0.3, to.z)) + Vector3(0, 0.05, 0)
 		player.velocity = Vector3.ZERO
 		if _leon_follow:

@@ -27,6 +27,10 @@ func _ready() -> void:
 	if a.has("sonuc"):
 		for s: String in (a["sonuc"] as String).split(","):
 			GameState.chapter_outcomes[int(s.get_slice(":", 0))] = s.get_slice(":", 1)
+	if a.has("tur"):
+		await _tur(a["tur"])
+		get_tree().quit()
+		return
 	var ch: Node = (load("res://scenes/chapter%s.tscn" % _b) as PackedScene).instantiate()
 	get_tree().root.add_child.call_deferred(ch)
 	await get_tree().create_timer(float(a.get("bekle", "10"))).timeout
@@ -66,6 +70,61 @@ func _ready() -> void:
 	for i in sec.size():
 		await _cek("a%d" % i, sec[i].c, sec[i].b, sec[i].fov, ch, sec[i])
 	get_tree().quit()
+
+
+## --tur=dosya.json: tek açılışta sırayla birkaç bölüm (kuyruk doluyken). Dosya: [{"ad": "8", "bolum": "8", "bekle": 9, "kod": "", "kodbekle": 3, "hazir": "city", "dur": true,
+## "kok": "", "nokta": "ad,cx,cy,cz,bx,by,bz,fov;…"}]; kareler <ad>_<nokta>.jpg
+func _tur(yol: String) -> void:
+	await get_tree().process_frame      # kök düğüm _ready sırasında meşgul: ilk bölüm hiç eklenmiyor, karesi gri çıkıyordu
+	for s: Dictionary in JSON.parse_string(FileAccess.get_file_as_string(yol)):
+		_b = String(s["ad"])
+		var t0 := Time.get_ticks_msec()
+		var ch: Node = (load("res://scenes/chapter%s.tscn" % s["bolum"]) as PackedScene).instantiate()
+		get_tree().root.add_child(ch)
+		if s.has("hazir"):      # bu alan dolana dek (dünyası uzun kurulan bölümler), en çok 180 sn
+			for k in 360:
+				if ch.get(s["hazir"]) is Node and (ch.get(s["hazir"]) as Node).is_inside_tree():
+					break
+				await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(float(s.get("bekle", 8))).timeout
+		# Dolu makinede kurulum dakikalar sürebilir: oyuncu ve aranan kişi sahneye gelmeden çekme (gri kare çıkıyordu)
+		var son := Time.get_ticks_msec() + 300000
+		var kad := String(s.get("kok", ""))
+		while Time.get_ticks_msec() < son and (not is_instance_valid(ch.get("player")) or (kad != "" and not (ch.get(kad) is Node3D or get_tree().root.find_child(kad, true, false)))):
+			await get_tree().create_timer(1.0).timeout
+		await get_tree().create_timer(2.0).timeout
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		_pl = ch.get("player")
+		if String(s.get("kod", "")) != "":
+			_kos(s["kod"], ch, _pl)
+			await get_tree().create_timer(float(s.get("kodbekle", 3))).timeout
+		get_tree().paused = bool(s.get("dur", false))      # bölüm akmasın (başka sahnesi üstüne kurulmasın)
+		_c = Camera3D.new()
+		_c.far = 3000.0
+		if is_instance_valid(_pl) and _pl.camera:
+			_c.cull_mask = _pl.camera.cull_mask
+			_c.attributes = _pl.camera.attributes
+		get_tree().root.add_child(_c)
+		var kk: Node3D = null
+		if String(s.get("kok", "")) != "":
+			kk = (ch.get(s["kok"]) if ch.get(s["kok"]) is Node3D else get_tree().root.find_child(s["kok"], true, false)) as Node3D
+			if kk == null:
+				print("TUR kok YOK: ", s["kok"])
+		var kx := kk.global_transform if kk else Transform3D.IDENTITY
+		for n: String in String(s["nokta"]).split(";", false):
+			var p := n.split(",")
+			if p[0] == "bas" and is_instance_valid(_pl):
+				var b := _pl.camera.global_transform
+				await _cek("bas", b.origin, b.origin - b.basis.z * 5.0, 70.0, ch)
+				continue
+			await _cek(p[0], kx * Vector3(float(p[1]), float(p[2]), float(p[3])), kx * Vector3(float(p[4]), float(p[5]), float(p[6])), float(p[7]), ch)
+		print("TUR %s bitti %d sn" % [_b, (Time.get_ticks_msec() - t0) / 1000])
+		get_tree().paused = false
+		_c.queue_free()
+		ch.queue_free()
+		_pl = null
+		for k in 4:
+			await get_tree().process_frame
 
 
 func _kisiler() -> Array:

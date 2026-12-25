@@ -18,6 +18,8 @@ const PAGE_AT_TOLGA := Vector3(0.7, 0.0, -2.0)     # Tolga'dan 1,6 m (0,9 m'de u
 ## 1,3 m, eller buluşamıyordu) ve verenin bu kadar önünde durur
 const PAGE_SUN := Vector3(0.25, 0.0, -5.62)
 const DEVIR_ARA := 1.0
+## Sultan eşyaya bakarken iç oğlanının beklediği yer: kürsünün önünde bir adım yanda, Sultan'ı örtmez
+const PAGE_YAN := Vector3(1.2, 0.0, -5.4)
 
 var fatih: Person
 var scribe: Person
@@ -450,7 +452,7 @@ func _build_throne() -> void:
 	# G26: oymalı taht modeli kürsünün üstünde, Fatih'in ayakları minderin hizasında (çarpışma kutuları aynı)
 	# G26b: taht 0,4 m geriye (Fatih tahtın oturağının önünde, minderin üstünde durur; iç içe görünüyordu)
 	# Taht, halı serili alçak bir kürsünün üstünde ve Fatih'in arkasında: Sultan oturağın üstünde ayakta duruyordu
-	var taht := GModel.koy(self, "otag_ici_taht", t + Vector3(0, 0.7, -1.42), 180.0, {"on": "+x", "ayak": Vector2(2.3, 1.42), "boy": 1.62, "kat": "ahsap", "gd": GD_OTAG})
+	var taht := GModel.koy(self, "otag_ici_taht", t + TAHT_YERI, 180.0, _taht_hedef())
 	if taht != null:
 		_taht_kursusu(t)
 		minder.get_child(0).visible = false
@@ -477,9 +479,7 @@ func _build_throne() -> void:
 	else:
 		Props.box(self, Vector3(3.0, 3.0, 0.05), t + Vector3(0, 2.8, -1.9), Color("8a1c24"))
 		_madalyon(t + Vector3(0, 3.0, -1.875))
-	if GModel.koy(self, "tug2", t + Vector3(2.4, 0, -1.6), 0.0, GModel.gercek_hedef("tug2", {"kat": "kumas", "gd": GD_OTAG})) == null:
-		Props.cyl(self, 0.04, 3.4, t + Vector3(2.4, 1.7, -1.6), Color("5a4028"), Vector3.ZERO, 5)
-		Props.ball(self, 0.3, t + Vector3(2.4, 3.5, -1.6), Color("e8e0cc"), Vector3(1, 1.6, 1), 8)
+	preload("res://scripts/level/tug.gd").koy(self, t + Vector3(2.4, 0, -1.6), 3.1, 0.4)
 	# Katip masası (G26: rahle modeli; çarpışma aynı kutu)
 	var d := Vector3(-4.2, 0, -2.5)
 	var km := Props.solid(self, Vector3(1.4, 0.5, 0.8), d + Vector3(0, 0.25, 0), Color("6a4a30"))
@@ -525,6 +525,45 @@ func _esya() -> bool:
 	if sofra_y != -INF:
 		GModel.koy(self, "otag_ici_ibrik_legen", Vector3(6.3, sofra_y - GModel.GOMME + 0.005, 3.2), 30.0, {"uyum": "boy", "boy": 0.3, "gd": GD_OTAG})
 	return true
+
+
+const TAHT_YERI := Vector3(0, 0.7, -1.42)
+var _ayakta := Vector3.INF        # Fatih oturuyorsa kalkınca duracağı yer
+
+
+static func _taht_hedef() -> Dictionary:
+	return {"on": "+x", "ayak": Vector2(2.3, 1.42), "boy": 1.62, "kat": "ahsap", "gd": GD_OTAG}
+
+
+## Fatih tahtta oturur (12, mektubu burunda vermiş olan: "genç adam şimdi tahtında oturuyor"). Taht modeli yoksa ayakta kalır
+func fatih_otur() -> bool:
+	if not GModel.acik() or not GModel.var_mi("otag_ici_taht"):
+		return false
+	var oy := GModel.yuzey_y("otag_ici_taht", _taht_hedef(), 0.0, -0.32, 1.1)      # taht 180° dönük: önü yerelde -z
+	if oy < 0.3 or oy > 0.8:
+		return false
+	_ayakta = fatih.position
+	var yer := THRONE + TAHT_YERI + Vector3(0, oy - 0.44 * fatih.scale.y, 0.32)
+	fatih.discount_move(yer - fatih.position)
+	fatih.position = yer
+	fatih.rotation.y = 0.0
+	fatih.set_activity("sit")
+	return true
+
+
+func fatih_kalk() -> void:
+	if _ayakta == Vector3.INF:
+		return
+	fatih.set_activity("")
+	if GameState.autotest and not GameState.pace:
+		fatih.discount_move(_ayakta - fatih.position)
+		fatih.position = _ayakta
+	else:
+		Audio.sfx_at("cloth", fatih, -10.0)
+		var tw := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(fatih, "position", _ayakta, 1.3)
+		await tw.finished
+	_ayakta = Vector3.INF
 
 
 func _build_people() -> void:
@@ -612,7 +651,19 @@ static var SAYFA_DON := not OS.has_environment("GDERI_PAGEDON0")
 static var FXE_ISIN := not OS.has_environment("GDERI_FXE0") and not OS.has_environment("GDERI_FXEISIN0")
 
 
+## Yürüyüşün sırası ve süren yürüyüş ile dönüş: yeni yürüyüş eskisini keser. Eve dönüş beklenmeden çağrılıyor (12); oyuncu
+## hemen yeni eşya seçince iki yürüyüş çakışıyor, iç oğlanı kayıyor ya da eşyayı uzakta alıyordu
+var _yuru_no := 0
+var _yuru_tw: Tween
+var _don_tw: Tween
+
+
 func page_walk(to_local: Vector3) -> void:
+	_yuru_no += 1
+	var no := _yuru_no
+	for es: Tween in [_yuru_tw, _don_tw]:
+		if es != null and es.is_valid():
+			es.kill()
 	to_local.y = 0.0
 	if GameState.autotest and not GameState.pace:
 		var adim := to_global(to_local) - page.global_position
@@ -620,8 +671,7 @@ func page_walk(to_local: Vector3) -> void:
 			page.discount_move(adim)
 		page.position = to_local
 		return
-	var d := page.position.distance_to(to_local)
-	if d < 0.05:
+	if page.position.distance_to(to_local) < 0.05:
 		return
 	if SAYFA_DON:
 		# W19M onarım: önce yerinde yumuşakça döner (sinüs; tepe hızı SAYFA_DON_HIZ), dönüşün SAYFA_DON_YURU'sünde yürümeye başlar
@@ -630,20 +680,37 @@ func page_walk(to_local: Vector3) -> void:
 		var fark := wrapf(atan2(yon.x, yon.z) - y0, -PI, PI)
 		if absf(fark) > 0.02:
 			var ts := PI / 2.0 * absf(fark) / SAYFA_DON_HIZ
-			var td := create_tween()
-			td.tween_method(func(a: float): page.global_rotation = Vector3(0, y0 + fark * a, 0), 0.0, 1.0, ts) \
+			_don_tw = create_tween()
+			_don_tw.tween_method(func(a: float): page.global_rotation = Vector3(0, y0 + fark * a, 0), 0.0, 1.0, ts) \
 					.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 			await get_tree().create_timer(ts * SAYFA_DON_YURU, false).timeout
-			if not is_instance_valid(page):
+			if not is_instance_valid(page) or no != _yuru_no:
 				return
 	else:
 		page.face_toward(to_global(to_local))
+	var d := page.position.distance_to(to_local)
 	var tw := create_tween()
-	tw.tween_property(page, "position", to_local, d / 1.5)
+	_yuru_tw = tw
+	tw.tween_property(page, "position", to_local, maxf(d / 1.5, 0.05))
 	for k in int(d / 0.55):
 		get_tree().create_timer(k * 0.37, false).timeout.connect(func():
-			Audio.sfx_at("footstep_soft_%d" % (k % 4 + 1), page, -14.0))
-	await tw.finished
+			if no == _yuru_no:
+				Audio.sfx_at("footstep_soft_%d" % (k % 4 + 1), page, -14.0))
+	while is_inside_tree() and no == _yuru_no and tw.is_valid() and tw.is_running():      # kesilen tween "finished" vermez: ona takılmasın
+		await get_tree().process_frame
+
+
+## Yürür, varınca bir noktaya (dünya) döner. Beklenmeden çağrılabilir: araya yeni yürüyüş girerse dönmez
+func page_git(to_local: Vector3, bak: Vector3) -> void:
+	var no := _yuru_no + 1
+	await page_walk(to_local)
+	if no == _yuru_no and is_inside_tree():
+		await page_don(bak)
+
+
+## Yerine döner, yüzü yine huzura (yürüdüğü yöne, çadır duvarına dönük kalıyordu)
+func page_evine() -> void:
+	await page_git(PAGE_HOME, to_global(PAGE_HOME + Vector3(-0.6, 0.0, 6.0)))
 
 
 ## W19M onarım 2 (çürütücü mv2: devirde alan iç oğlanı vereni bırakıp tek karede dönüyordu: 10a 126°, 12 26°): yürüyüş bitince
@@ -665,11 +732,15 @@ func page_don(hedef: Vector3) -> void:
 	var y0 := page.global_rotation.y
 	var fark := wrapf(atan2(yon.x, yon.z) - y0, -PI, PI)
 	var ts := maxf(PI / 2.0 * absf(fark) / SAYFA_DON_HIZ, 0.1)
+	if _don_tw != null and _don_tw.is_valid():
+		_don_tw.kill()
 	var td := create_tween()
+	_don_tw = td
 	td.tween_method(func(a: float):
 		if is_instance_valid(page):
 			page.global_rotation = Vector3(0, y0 + fark * a, 0), 0.0, 1.0, ts).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	await td.finished
+	while is_inside_tree() and td.is_valid() and td.is_running():
+		await get_tree().process_frame
 
 
 ## Sancak bezindeki altın madalyon (p: bezin ön yüzünde merkez; +z odaya doğru). inceleme14 (10a/12 Fatih yakın kareleri):
@@ -743,11 +814,11 @@ func page_present(model: Node3D, from: Vector3, read := false, giver: Node3D = n
 	if el_ele and model != null and is_instance_valid(model) and page.rig._held != null:
 		await fatih.receive_from(page, null, read)
 		page.remove_meta("goster_alici")
-		page_walk(PAGE_HOME)
+		page_evine()
 		return
 	var at := model.global_position if model != null and model.is_inside_tree() else page.global_position + Vector3(0, 1.2, 0)
 	var m2 := model.duplicate() as Node3D if model != null else Handover.form_model()
 	page.release_item()
 	page.remove_meta("goster_alici")
 	await fatih.receive_item(m2, at, read)
-	page_walk(PAGE_HOME)
+	page_evine()

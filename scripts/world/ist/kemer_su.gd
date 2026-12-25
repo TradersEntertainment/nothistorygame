@@ -43,7 +43,7 @@ static func top_at_x(p: Dictionary, x: float) -> float:
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, nrm: Vector3) -> void:
 	var n := (b - a).cross(c - a)
 	var pts := [a, b, c, a, c, d]
-	if n.dot(nrm) < 0.0:
+	if n.dot(nrm) > 0.0:          # Godot'ta ön yüz saat yönünde: tersi yazılmıştı, kemerlerin ön yüzü görünmüyor, içi görünüyordu
 		pts = [a, c, b, a, d, c]
 	for v: Vector3 in pts:
 		st.set_normal(nrm)
@@ -195,7 +195,7 @@ static func build_bozdogan(host: Node3D, k: float = 0.5, lod: int = 0, uzunluk :
 	for key: String in tier2:
 		KIT.multi(root, tier2[key][0], mat_arch2, tier2[key][1])
 	_deck(root, body, p, slab_x, lod)
-	_ends(root, p, lod)
+	_ends(root, p)
 	if lod == 0:
 		_details(root, p)
 
@@ -204,56 +204,125 @@ static func _deck(root: Node3D, body: StaticBody3D, p: Dictionary, slabs: Array,
 	var bay: float = p["bay"]
 	var depth: float = p["depth"]
 	var w := DECK_W
-	var slab_mesh := BoxMesh.new()
-	slab_mesh.size = Vector3(1.0, SLAB_T, w)
-	var xs: Array = []
-	var rail_mesh := BoxMesh.new()
-	rail_mesh.size = Vector3(1.0, 1.1, 0.5)
-	var rails: Array = []
-	var cap_mesh := BoxMesh.new()
-	cap_mesh.size = Vector3(1.0, 0.6, 1.9)
-	var caps: Array = []
-	for s: Array in slabs:
+	for si in slabs.size():
+		var s: Array = slabs[si]
 		var c: Vector3 = s[0]
 		var ang: float = s[1]
 		var ln: float = s[2]
 		var b := Basis.from_euler(Vector3(0, 0, ang))
-		xs.append(Transform3D(b * Basis.from_scale(Vector3(ln, 1, 1)), c))
 		_add_shape(body, _box_shape(Vector3(ln, SLAB_T, w)), c, Vector3(0, 0, ang))
 		var up := b * Vector3(0, SLAB_T * 0.5 + 0.55, 0)
 		for sz in [-1.0, 1.0]:
 			var rp: Vector3 = c + up + Vector3(0, 0, sz * (w * 0.5 - 0.25))
-			rails.append(Transform3D(b * Basis.from_scale(Vector3(ln, 1, 1)), rp))
 			_add_shape(body, _box_shape(Vector3(ln, 1.1, 0.5)), rp, Vector3(0, 0, ang))
-		var cp: Vector3 = c + b * Vector3(0, SLAB_T * 0.5 + 0.3, 0)
-		caps.append(Transform3D(b * Basis.from_scale(Vector3(ln, 1, 1)), cp))
-		_add_shape(body, _box_shape(Vector3(ln, 0.6, 1.9)), cp, Vector3(0, 0, ang))
-	KIT.multi(root, slab_mesh, Props.mat(Color("cbb68c"), 0.0, false, "ashlar", false), xs)
-	KIT.multi(root, rail_mesh, Props.mat(Color("d9c69e"), 0.0, false, "ashlar", false), rails)
-	KIT.multi(root, cap_mesh, Props.mat(Color("bfa982"), 0.0, false, "flagstone", false), caps)
+		# su yolunun kapağı iki uçta 1,4 m içeride başlar: merdivenden çıkan önünde dolaşıp yan yürüme yoluna geçer
+		var ic := 1.4 if si == 0 else (-1.4 if si == slabs.size() - 1 else 0.0)
+		var cl := ln - absf(ic)
+		var cp: Vector3 = c + b * Vector3(ic * 0.5, SLAB_T * 0.5 + 0.3, 0)
+		_add_shape(body, _box_shape(Vector3(cl, 0.6, 1.9)), cp, Vector3(0, 0, ang))
+	# Görünen döşeme, korkuluk ve kapak tek parça şeritlerdir: ayrı eğik kutuların arasında, eğimin değiştiği her ekte
+	# yukarıdan aşağı kama biçiminde yarık kalıyordu
+	for e: Array in [[[[0.0, w, -SLAB_T, 0.0]], 0.0, "cbb68c", "ashlar"],
+			[[[-w * 0.5 + 0.25, 0.5, -0.05, 1.1], [w * 0.5 - 0.25, 0.5, -0.05, 1.1]], 0.0, "d9c69e", "ashlar"],
+			[[[0.0, 1.9, -0.05, 0.6]], 1.4, "bfa982", "flagstone"]]:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for q: Array in e[0]:
+			_serit(st, p, q[0], q[1], q[2], q[3], e[1])
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		mi.material_override = Props.mat(Color(String(e[2])), 0.0, false, e[3], false)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(mi)
 
 
-## Uçlar: kapak duvarı, taş merdiven (zeminden köprü üstüne), kenar duvarları
-static func _ends(root: Node3D, p: Dictionary, lod: int) -> void:
+## Köprü boyunca kesintisiz taş şerit: ekleri dik ve ortak köşeli. zc: ekseni, en: genişliği, alt/ust: döşeme çizgisine göre
+## alt ve üst kotu, ic: iki uçta ne kadar içeride başlar
+static func _serit(st: SurfaceTool, p: Dictionary, zc: float, en: float, alt: float, ust: float, ic: float) -> void:
+	var n: int = p["n"]
+	var bay: float = p["bay"]
+	var u := (ic if ic > 0.0 else -0.1) / bay
+	var nk: Array[Vector3] = []
+	for i in n + 1:
+		var q := Vector3(-float(p["L"]) * 0.5 + bay * i, deck_top(p, float(i) / n), zc)
+		if i == 0 or i == n:
+			var j := 1 if i == 0 else n - 1
+			q = q.lerp(Vector3(-float(p["L"]) * 0.5 + bay * j, deck_top(p, float(j) / n), zc), u)
+		nk.append(q)
+	var h := Vector3(0, 0, en * 0.5)
+	var a0 := Vector3(0, alt, 0)
+	var u0 := Vector3(0, ust, 0)
+	for i in n:
+		var a := nk[i]
+		var b := nk[i + 1]
+		var yuk := Vector3(a.y - b.y, b.x - a.x, 0).normalized()
+		_quad(st, a + u0 - h, b + u0 - h, b + u0 + h, a + u0 + h, yuk)
+		_quad(st, a + a0 - h, b + a0 - h, b + a0 + h, a + a0 + h, -yuk)
+		for sz: float in [-1.0, 1.0]:
+			_quad(st, a + a0 + h * sz, b + a0 + h * sz, b + u0 + h * sz, a + u0 + h * sz, Vector3(0, 0, sz))
+	for e: Array in [[nk[0], Vector3.LEFT], [nk[n], Vector3.RIGHT]]:
+		var c: Vector3 = e[0]
+		_quad(st, c + a0 - h, c + a0 + h, c + u0 + h, c + u0 - h, e[1])
+
+
+## Uçlar: kapak duvarı, taş merdiven (zeminden köprü üstüne), basamakları izleyen dolu taş korkuluk, sahanlığın uç korkuluğu
+static func _ends(root: Node3D, p: Dictionary) -> void:
 	var L: float = p["L"]
-	var depth: float = p["depth"]
 	var topv := deck_top(p, 0.0)
 	var n_steps := int(ceil(topv / 0.28))
 	var rise := topv / n_steps
 	var run := 0.5
 	for e in [-1.0, 1.0]:
 		var xe: float = e * (L * 0.5 + 0.3)
-		var cap := KIT.blk(root, Vector3(0.6, topv + 0.0, DECK_W), Vector3(xe, 0, 0), KIT.STONE, "ashlar")
+		KIT.blk(root, Vector3(0.6, topv, DECK_W), Vector3(xe, 0, 0), KIT.STONE, "ashlar")
 		# merdiven: dıştan kapağa doğru yükselir
 		var base := Vector3(xe + e * (0.3 + run * n_steps), 0, 0)
 		KIT.stairs(root, base, Vector3(-e, 0, 0), n_steps, rise, run, 2.4, Color("cdb88e"))
-		# merdiven korkulukları (alçak yan duvar)
-		for sz in [-1.0, 1.0]:
-			var wall := KIT.blk(root, Vector3(run * n_steps, 0.5, 0.4), Vector3(xe + e * (0.3 + run * n_steps * 0.5), 0, sz * 1.4), KIT.STONE_D, "ashlar")
-			wall.position.y += 0.0
-			# eğimli taş sırt: basamak çizgisini izleyen eğik kiriş (görsel)
-		if lod == 0:
-			pass
+		for sz: float in [-1.0, 1.0]:
+			_yan_duvar(root, xe + e * 0.3, base.x, sz * 1.4, topv)
+			# merdivenin iki yanında sahanlığın ucu açık kalmasın
+			KIT.blk(root, Vector3(0.3, topv + 1.1, 1.35), Vector3(xe + e * 0.45, 0, sz * 2.275), KIT.STONE, "ashlar")
+
+
+## Merdivenin yan duvarı: yerden başlar, üstü basamak çizgisinin KORKULUK kadar yukarısında eğimli; harpuştası taşar. xi: merdivenin
+## üst ucu (köprü yanı), xo: alt ucu (yerde), zc: duvarın ekseni, ust: üst basamağın yüksekliği
+const KORKULUK := 0.95
+
+static func _yan_duvar(root: Node3D, xi: float, xo: float, zc: float, ust: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var egim := Vector3(xo - xi, -ust, 0).normalized()
+	var yuk := Vector3(-egim.y, egim.x, 0) * signf(xo - xi)          # eğime dik, yukarı
+	for g: Array in [[0.2, 0.0, 0.0], [0.27, KORKULUK - 0.14, 0.14]]:          # [yarı kalınlık, alt pay, harpuşta kalınlığı]
+		var hz: float = g[0]
+		var govde: bool = float(g[2]) == 0.0
+		var a := Vector3(xi, 0.0 if govde else ust + KORKULUK - 0.14, zc)
+		var b := Vector3(xo, 0.0 if govde else KORKULUK - 0.14, zc)
+		var a2 := Vector3(xi, ust + KORKULUK, zc) if not govde else Vector3(xi, ust + KORKULUK - 0.1, zc)
+		var b2 := Vector3(xo, KORKULUK, zc) if not govde else Vector3(xo, KORKULUK - 0.1, zc)
+		for sz: float in [-1.0, 1.0]:
+			var f := Vector3(0, 0, hz * sz)
+			_quad(st, a + f, b + f, b2 + f, a2 + f, Vector3(0, 0, sz))
+		var h := Vector3(0, 0, hz)
+		_quad(st, a2 - h, b2 - h, b2 + h, a2 + h, yuk)
+		_quad(st, b - h, b + h, b2 + h, b2 - h, Vector3(signf(xo - xi), 0, 0))
+		if not govde:
+			_quad(st, a - h, b - h, b + h, a + h, -yuk)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = Props.mat(KIT.STONE_D, 0.0, false, "ashlar")
+	root.add_child(mi)
+	var pts := PackedVector3Array()
+	for z: float in [zc - 0.2, zc + 0.2]:
+		for q: Vector2 in [Vector2(xi, 0), Vector2(xo, 0), Vector2(xo, KORKULUK), Vector2(xi, ust + KORKULUK)]:
+			pts.append(Vector3(q.x, q.y, z))
+	var kat := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var cp := ConvexPolygonShape3D.new()
+	cp.points = pts
+	cs.shape = cp
+	kat.add_child(cs)
+	root.add_child(kat)
 
 
 static func _details(root: Node3D, p: Dictionary) -> void:
@@ -271,12 +340,54 @@ static func _details(root: Node3D, p: Dictionary) -> void:
 		Props.make_solid(Props.prism(root, Vector3(1.6, 0.5, 1.6), Vector3(xc, top + 0.6 + 2.25, 0), KIT.TILE))
 		Props.box(root, Vector3(0.3, 0.5, 0.05), Vector3(xc, top + 0.6 + 1.0, 0.61), KIT.DARK)
 		i += 12
-	# Ot ve yosun tutamları, pilye diplerinde; birkaç incir kökü
+	# Yosun: yürüme yolunun kenarında, korkuluğun dibinde ince leke (taşa yatık, kıyısı düzensiz)
+	var ys := SurfaceTool.new()
+	ys.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in range(2, n, 5):
 		var xc := -L * 0.5 + bay * (j + 0.5)
-		var top := top_at_x(p, xc)
 		var side := 1.0 if rng.randf() > 0.5 else -1.0
-		Props.box(root, Vector3(rng.randf_range(0.8, 1.6), 0.12, 0.7), Vector3(xc + rng.randf_range(-1, 1), top + 0.07, side * (DECK_W * 0.5 - 1.0)), KIT.MOSS)
+		var by := rng.randf_range(0.8, 1.6)
+		_yosun(ys, p, xc + rng.randf_range(-1, 1), side, by, rng)
+	var ym := MeshInstance3D.new()
+	ym.name = "yosun"
+	ym.mesh = ys.commit()
+	ym.material_override = Scenery._vc_mat()
+	ym.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(ym)
+
+
+## Bir yosun lekesi: korkuluğun iç yüzüne dayalı yarım yelpaze. Her köşesi o noktadaki döşeme kotunda (eğimde ucu havada ya da
+## taşın içinde kalmaz), kıyısı taşın rengine döner (saydam malzemeyle fosforlu yeşil görünüyordu)
+static func _yosun(st: SurfaceTool, p: Dictionary, x: float, side: float, boy: float, rng: RandomNumberGenerator) -> void:
+	var zd := side * (DECK_W * 0.5 - 0.5)
+	var bay: float = p["bay"]
+	var x0: float = -float(p["L"]) * 0.5
+	var kot := func(xx: float) -> float:          # döşeme levhası iki gözün arasında düz
+		var i := floorf((xx - x0) / bay)
+		return lerpf(top_at_x(p, x0 + i * bay), top_at_x(p, x0 + (i + 1.0) * bay), (xx - x0) / bay - i)
+	var ic := Color("666e50").darkened(rng.randf_range(0.0, 0.2)).srgb_to_linear()      # _vc_mat köşe rengini doğrusal okur
+	var dis := ic.lerp(Color("c0ad82").srgb_to_linear(), 0.8)
+	var on: Array = []
+	for q in 10:
+		var a := PI * q / 9.0
+		var r := rng.randf_range(0.75, 1.15)
+		var xx := x + cos(a) * boy * 0.5 * r
+		on.append(Vector3(xx, float(kot.call(xx)) + 0.012, zd - side * sin(a) * 0.42 * r))
+	var o := Vector3(x, float(kot.call(x)) + 0.014, zd - side * 0.02)
+	for q in 9:
+		var u: Vector3 = on[q]
+		var v: Vector3 = on[q + 1]
+		var um := o.lerp(u, 0.55)
+		var vm := o.lerp(v, 0.55)
+		var uc: Array = [[o, ic], [um, ic], [vm, ic], [um, ic], [u, dis], [v, dis], [um, ic], [v, dis], [vm, ic]]
+		for t in 3:
+			var w: Array = [uc[t * 3], uc[t * 3 + 1], uc[t * 3 + 2]]
+			if ((w[1][0] as Vector3) - w[0][0]).cross((w[2][0] as Vector3) - w[0][0]).y > 0.0:
+				w = [w[0], w[2], w[1]]          # ön yüz yukarı bakar
+			for e: Array in w:
+				st.set_color(e[1])
+				st.set_normal(Vector3.UP)
+				st.add_vertex(e[0])
 
 
 ## Uzak LOD: kalın duvar parçaları + koyu kemer dörtgenleri + eğimli döşeme (çarpışmasız)

@@ -203,6 +203,30 @@ static func _kova(o: Ofis, p: Vector3, r: float, h: float, renk: Color, kulp := 
 
 
 static func _kangal(o: Ofis, xf: Transform3D, r: float, kal: float, renk: Color, tur_say := 3) -> void:
+	if r >= 0.18:      # bahçe hortumu: tek parça, kat kat sarılmış, iki yerinden bağlı, ucunda pirinç başlık (iç içe on dört köşeli halkalardı)
+		var n := 26
+		var son := tur_say * 2 * n
+		var yer := func(i: int) -> Vector3:
+			var a := TAU * i / n
+			var t := float(i) / n
+			var rr := r - 0.004 - kal * 1.75 * absf(fposmod(t, 4.0) - 2.0) + 0.006 * sin(a * 3.0 + t * 2.1)
+			return xf * Vector3(cos(a) * rr, sin(a) * rr, kal * 1.55 * (t * 0.5) + 0.004 * sin(a * 2.0 + t * 1.7))
+		for i in son:
+			o.boru(yer.call(i), yer.call(i + 1), kal, renk.darkened(0.06 * (i / n % 2)), "parlak", 7)
+		var uc: Vector3 = yer.call(son)
+		var yon := (uc - (yer.call(son - 1) as Vector3)).normalized()
+		o.boru(uc, uc + yon * 0.045, kal * 1.35, Color("c49a48"), "metal", 10)
+		o.boru(uc + yon * 0.045, uc + yon * 0.062, kal * 0.95, Color("b08a3c"), "metal", 10)
+		var kat := kal * 1.55 * tur_say
+		for a: float in [0.75, 3.7]:      # bağ
+			var ic := r - kal * 4.8
+			var dis := r + kal * 1.6
+			var k: Array = []
+			for q: Array in [[ic, -kal * 1.3], [dis, -kal * 1.3], [dis, kat + kal * 1.3], [ic, kat + kal * 1.3]]:
+				k.append(xf * Vector3(cos(a) * float(q[0]), sin(a) * float(q[0]), q[1]))
+			for j in 4:
+				o.boru(k[j], k[(j + 1) % 4], 0.0035, Color("e8e4d8"), "mat", 5)
+		return
 	for t in tur_say:
 		for i in 14:
 			var a0 := TAU * i / 14.0
@@ -350,6 +374,8 @@ static func _tezgah_onu(s: Node3D, c: Vector3) -> void:
 	var AYNA := Color(0.6, 0, 0)
 	f.kutu(Transform3D(Basis(), c + Vector3(0.004, 0.50, 0)), Vector3(0.932, 0.92, 3.14), 0.008, DIK)
 	f.kutu(Transform3D(Basis(), c + Vector3(-0.012, 0.05, 0)), Vector3(0.92, 0.10, 3.12), 0.004, Color(0.8, 0, 0))
+	f.kutu(Transform3D(Basis(), c + Vector3(-0.01, 1.00, 0)), Vector3(1.04, 0.055, 3.26), 0.018, YAT)      # tabla ve altındaki silme de aynı ağaç
+	f.kutu(Transform3D(Basis(), c + Vector3(0, 1.080, 0)), Vector3(1.08, 0.050, 3.30), 0.016, Color(0.45, 0, 0))
 	f.kutu(Transform3D(Basis(), c + Vector3(-0.472, 0.898, 0)), Vector3(0.026, 0.112, 3.14), 0.005, YAT)
 	f.kutu(Transform3D(Basis(), c + Vector3(-0.472, 0.150, 0)), Vector3(0.026, 0.100, 3.14), 0.005, YAT)
 	for k in 8:
@@ -414,8 +440,6 @@ static func _tezgah_onu(s: Node3D, c: Vector3) -> void:
 ## Tezgâh: çakma lambrili ahşap ön, camlı üst göz, üstünde kırk yılın eşyası
 static func tezgah(s: Node3D, o: Ofis, c: Vector3, rng: RandomNumberGenerator) -> void:
 	_tezgah_onu(s, c)
-	o.kutu(Transform3D(Basis(), c + Vector3(-0.01, 1.00, 0)), Vector3(1.04, 0.055, 3.26), 0.018, Color("54331c"))
-	o.kutu(Transform3D(Basis(), c + Vector3(0, 1.080, 0)), Vector3(1.08, 0.050, 3.30), 0.016, Color("7a4c2a"), "parlak")
 	var y := c.y + 1.106
 	# yazar kasa: basamaklı gövde, tuş sıraları, yeşil gösterge
 	var K := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(c.x + 0.10, y, c.z - 0.95))

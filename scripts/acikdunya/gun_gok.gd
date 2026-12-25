@@ -2,6 +2,7 @@ extends Node3D
 ## AÇIK DÜNYA · GÖK CİSİMLERİ: gun_akisi.gd kurar ve sürer. Güneş ve ay oyunun SkyBody'sidir; ayın aydınlık yüzü gerçek güneşe bakar
 ## (evre kendiliğinden doğru çıkar), tutulmada yerin gölgesi gerçek yönünden girer. Yıldızlar gök kutbunun çevresinde döner;
 ## alacada ufkun yalnız güneş tarafı kızarır. Arayüz: kur(kubbe) · yaz(gok, yıldız Basis'i, {yildiz, ay, kubbe, hale, renk}) · kamera(far)
+## · yildiz_hazir(): yıldız ağı bir kez, iş parçacığında hesaplanır; gölgelendiriciler de bütün oyunda birer kez derlenir
 
 const Yildiz := preload("res://scripts/level/star_field.gd")
 const Takvim := preload("res://scripts/acikdunya/gok_takvimi.gd")
@@ -53,11 +54,48 @@ var _uzak := 0.0
 var _yg := -1.0
 
 
+static var _sh := {}
+static var _yildiz_mm: MultiMesh
+static var _yildiz_is := -1
+static var _yildiz_buf := PackedFloat32Array()
+
+
 static func _malz(kod: String) -> ShaderMaterial:
+	if not _sh.has(kod):
+		_sh[kod] = Shader.new()
+		_sh[kod].code = kod
 	var m := ShaderMaterial.new()
-	m.shader = Shader.new()
-	m.shader.code = kod
+	m.shader = _sh[kod]
 	return m
+
+
+## Yıldızlar göğe konmaya hazır mı (hesap bittiyse ağı kurar)
+func yildiz_hazir() -> bool:
+	if _yildiz_mm == null:
+		if _yildiz_is >= 0 and WorkerThreadPool.is_task_completed(_yildiz_is):
+			WorkerThreadPool.wait_for_task_completion(_yildiz_is)
+			_yildiz_is = -1
+		if _yildiz_is < 0 and not _yildiz_buf.is_empty():
+			_yildiz_mm = MultiMesh.new()
+			_yildiz_mm.transform_format = MultiMesh.TRANSFORM_3D
+			_yildiz_mm.use_colors = true
+			_yildiz_mm.mesh = QuadMesh.new()
+			@warning_ignore("integer_division")
+			_yildiz_mm.instance_count = _yildiz_buf.size() / 16
+			_yildiz_mm.buffer = _yildiz_buf
+			_yildiz_mm.custom_aabb = AABB(Vector3.ONE * -430.0, Vector3.ONE * 860.0)
+			_yildiz_buf = PackedFloat32Array()
+	if _yildiz_mm == null:
+		return false
+	if _yildiz.multimesh == null:
+		_yildiz.multimesh = _yildiz_mm
+	return true
+
+
+func _exit_tree() -> void:
+	if _yildiz_is >= 0:      # oyun kapanırken yarım iş kalmasın; hesabı sonraki kullanır
+		WorkerThreadPool.wait_for_task_completion(_yildiz_is)
+		_yildiz_is = -1
 
 
 func _tasiyici(ad: String) -> DirectionalLight3D:
@@ -91,7 +129,9 @@ func kur(kubbe: bool) -> void:
 	_yildiz.name = "Yildizlar"
 	_yildiz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_yildiz.ignore_occlusion_culling = true
-	_yildiz.multimesh = _yildiz_ag()
+	if _yildiz_mm == null and _yildiz_is < 0 and _yildiz_buf.is_empty():
+		_yildiz_is = WorkerThreadPool.add_task(_yildiz_hesap)
+	yildiz_hazir()
 	_yildiz_m = _malz(yildiz_kodu())
 	_yildiz_m.render_priority = -100
 	_yildiz.material_override = _yildiz_m
@@ -137,17 +177,15 @@ static func yildiz_kodu() -> String:
 		.replace("v_e = fract(dot(normalize(o - k), vec3(127.1, 311.7, 74.7)));", "v_e = fract(float(INSTANCE_ID) * 0.6180339);\n	v_uf *= guc * (1.0 - smoothstep(0.9984, 0.99905, dot(normalize(o - k), ay)));")
 
 
-## Göz alan gerçek yıldızlar ve aralarında solgun olanlar (bütün küre: gök dönünce yenileri doğar)
-static func _yildiz_ag() -> MultiMesh:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = QuadMesh.new()
+## Göz alan gerçek yıldızlar ve aralarında solgun olanlar (bütün küre: gök dönünce yenileri doğar). İş parçacığında koşar
+static func _yildiz_hesap() -> void:
 	var y := Takvim.yildizlar()
-	mm.instance_count = 2100 + y.size()
+	var n := 2100 + y.size()
+	var o := PackedFloat32Array()
+	o.resize(n * 16)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 53
-	for i in mm.instance_count:
+	for i in n:
 		var d := Vector3.ZERO
 		var c := Color("fffbf0")
 		var b := 1.0
@@ -164,9 +202,18 @@ static func _yildiz_ag() -> MultiMesh:
 			b = lerpf(1.9, 3.9, par)
 			c = c.lerp([Color("b4ccff"), Color("ffd8a8")][i % 2], rng.randf() * 0.6)
 			c.a = lerpf(0.3, 0.9, sqrt(par)) * rng.randf_range(0.7, 1.0)
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * b), d * 420.0))
-		mm.set_instance_color(i, c)
-	return mm
+		var j := i * 16      # üç satır dönüşüm, sonra renk
+		o[j] = b
+		o[j + 3] = d.x * 420.0
+		o[j + 5] = b
+		o[j + 7] = d.y * 420.0
+		o[j + 10] = b
+		o[j + 11] = d.z * 420.0
+		o[j + 12] = c.r
+		o[j + 13] = c.g
+		o[j + 14] = c.b
+		o[j + 15] = c.a
+	_yildiz_buf = o
 
 
 static func yone(l: DirectionalLight3D, d: Vector3) -> void:      # ışık d yönünden gelir

@@ -6,6 +6,7 @@ uniform float energy = 1.15;
 
 varying float v_faz;
 varying float v_oran;
+varying flat float v_titre;      // parlaklık titremesi: alevin her yerinde aynı
 
 float h21(vec2 p) {
 	p = fract(p * vec2(123.34, 456.21));
@@ -33,6 +34,7 @@ void vertex() {
 	if (gezer > 0.5) {
 		v_faz = fract(float(INSTANCE_ID) * 0.37 + 0.13);
 	}
+	v_titre = 0.92 + 0.08 * nz(vec2(TIME * 5.0, v_faz * 31.0));
 	v_oran = sc.y / max(sc.x, 0.01);
 	vec3 kam = normalize(INV_VIEW_MATRIX[3].xyz - o);
 	vec3 sag = vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z);
@@ -57,6 +59,6 @@ void fragment() {
 	vec3 c = mix(vec3(0.72, 0.06, 0.006), vec3(1.0, 0.23, 0.018), smoothstep(0.0, 0.22, isi));
 	c = mix(c, vec3(1.0, 0.50, 0.07), smoothstep(0.2, 0.52, isi));
 	c = mix(c, vec3(1.0, 0.78, 0.30), smoothstep(0.5, 0.9, isi) * 0.8);
-	ALBEDO = c * energy * (0.92 + 0.08 * nz(vec2(t * 5.0, sg)));
+	ALBEDO = c * energy * v_titre;
 	ALPHA = clamp(a * (0.72 + 0.28 * smoothstep(0.05, 0.4, isi)), 0.0, 1.0);
 }

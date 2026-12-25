@@ -14,10 +14,31 @@ const Isik := preload("res://scripts/npc/kisi_isik.gd")
 const GDeri := preload("res://scripts/npc/g_deri.gd")
 const Esleme := preload("res://scripts/npc/g_deri_esleme.gd")
 const Kumas43 := preload("res://scripts/npc/g_deri_kumas.gd")
+const Kucak := preload("res://scripts/npc/g_deri_kucak.gd")
 const DOKU := 1024
 const PAD := 16
 const V_OLCEK := float(DOKU) / float(DOKU + PAD)
 const BEYAZ_UV := Vector2(0.5, (DOKU + 10.0) / float(DOKU + PAD))
+
+## KUCAK ÖRTÜSÜ (g_deri_kucak.gd): bağdaş kuranın kucağındaki kumaşın dokusu ayrı bir resim. Pişmiş kişide tek doku olduğundan
+## örtü modelin dokusunu kendi UV'siyle okuyor, kucakta zikzak renkli lekeler çıkıyordu (ateş başındaki yeşil ve mavi yeniçeri).
+## Örtüsü olan modelde pişmiş dokunun ÜSTÜNE örtünün dokusu eklenir (KUC_UST satır); beyaz şerit yine en altta
+const KUC_UST := 264
+const KUC_EN := 768
+const KUC_BOY := 256
+
+static func _kucak_adi(ad: String) -> String:
+	return ad if Kucak.var_mi(ad) else (ad + "_isk" if Kucak.var_mi(ad + "_isk") else "")
+
+
+static func ust(ad: String) -> int:
+	return KUC_UST if _kucak_adi(ad) != "" else 0
+
+
+static func beyaz_uv(ad: String) -> Vector2:
+	var u := ust(ad)
+	return Vector2(0.5, float(u + DOKU + 10) / float(u + DOKU + PAD))
+
 
 static var _malz := {}
 static var _doku := {}
@@ -34,7 +55,7 @@ static func tuz() -> String:
 		# G27: kavrama (parmak pozu, kalibrasyon, eşya modelleri) ve eşya kataloğu da (DÜZELTME 25)
 		for f in ["res://scripts/npc/g_deri.gd", "res://scripts/npc/g_deri_esleme.gd", "res://scripts/npc/g_deri_pisir.gd",
 				"res://scripts/npc/kavrama.gd", "res://scripts/npc/g_ayak.gd", "res://scripts/npc/g_deri_kumas.gd",
-				"res://scripts/npc/g_deri_durus.gd", "res://scripts/npc/g_deri_durus_veri.gd"]:
+				"res://scripts/npc/g_deri_durus.gd", "res://scripts/npc/g_deri_durus_veri.gd", "res://scripts/npc/g_deri_kucak.gd"]:
 			s += FileAccess.get_md5(f if FileAccess.file_exists(f) else f + "c")      # dağıtılan sürümde betik ikili (.gdc)
 		s += GDeri.g37_anahtar()
 		var ek: Dictionary = {}
@@ -71,9 +92,15 @@ static func deri_ekle(g: Node3D, inv: Transform3D, ton: Color, verts: PackedVect
 	var skel: Skeleton3D = g.skel
 	skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
 	var sk_xf := inv * skel.global_transform
+	var ust_ := float(ust(str(g.ad)))
+	var boy_ := ust_ + float(DOKU + PAD)
+	var byz := beyaz_uv(str(g.ad))
 	for c in g.model.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or mi.skin == null:
+			continue
+		var ortu := mi.has_meta("kucak_ortusu")
+		if ortu and not mi.visible:
 			continue
 		var skin := mi.skin
 		var bx: Array[Transform3D] = []
@@ -118,7 +145,12 @@ static func deri_ekle(g: Node3D, inv: Transform3D, ton: Color, verts: PackedVect
 				norms.append(nn.normalized() if nn.length_squared() > 1e-12 else Vector3.UP)
 				var ka := roundi(kc[k].a * 255.0) if kc.size() > k else 255
 				cols.append(ton if ka < 240 or ka > 254 else Color(ton.r, ton.g, ton.b, ka / 255.0))      # KUMAŞ 43: bacak işareti
-				uvs.append(Vector2(uv[k].x, uv[k].y * V_OLCEK) if uv.size() > k else BEYAZ_UV)
+				if uv.size() <= k:
+					uvs.append(byz)
+				elif ortu:
+					uvs.append(Vector2(uv[k].x * float(KUC_EN) / float(DOKU), (4.0 + uv[k].y * float(KUC_BOY)) / boy_))
+				else:
+					uvs.append(Vector2(uv[k].x, (ust_ + uv[k].y * float(DOKU)) / boy_))
 			if ix.is_empty():
 				for k in v.size():
 					idx.append(base + k)
@@ -184,11 +216,25 @@ static func _doku_al(ad: String) -> Texture2D:
 	im.convert(Image.FORMAT_RGB8)
 	if im.get_width() != DOKU or im.get_height() != DOKU:
 		im.resize(DOKU, DOKU, Image.INTERPOLATE_BILINEAR)
-	var yeni := Image.create(DOKU, DOKU + PAD, false, Image.FORMAT_RGB8)
+	var u := ust(ad)
+	var yeni := Image.create(DOKU, u + DOKU + PAD, false, Image.FORMAT_RGB8)
 	yeni.fill(Color.WHITE)
-	yeni.blit_rect(im, Rect2i(0, 0, DOKU, DOKU), Vector2i.ZERO)
+	yeni.blit_rect(im, Rect2i(0, 0, DOKU, DOKU), Vector2i(0, u))
 	for r in 4:
-		yeni.blit_rect(im, Rect2i(0, DOKU - 1, DOKU, 1), Vector2i(0, DOKU + r))
+		yeni.blit_rect(im, Rect2i(0, DOKU - 1, DOKU, 1), Vector2i(0, u + DOKU + r))
+	if u > 0:
+		var ko := Kucak._resim(str(Kucak._oku(_kucak_adi(ad)).get("doku", "")))
+		if ko != null:
+			ko.clear_mipmaps()
+			ko.convert(Image.FORMAT_RGB8)
+			if ko.get_width() != KUC_EN or ko.get_height() != KUC_BOY:
+				ko.resize(KUC_EN, KUC_BOY, Image.INTERPOLATE_BILINEAR)
+			for r in 4:      # kenar tekrarı: uzak basamakta komşu dokudan renk sızmasın
+				yeni.blit_rect(ko, Rect2i(0, 0, KUC_EN, 1), Vector2i(0, r))
+				yeni.blit_rect(ko, Rect2i(0, KUC_BOY - 1, KUC_EN, 1), Vector2i(0, 4 + KUC_BOY + r))
+			yeni.blit_rect(ko, Rect2i(0, 0, KUC_EN, KUC_BOY), Vector2i(0, 4))
+			for r in 8:
+				yeni.blit_rect(yeni, Rect2i(KUC_EN - 1, 0, 1, KUC_UST), Vector2i(KUC_EN + r, 0))
 	yeni.generate_mipmaps()
 	tex = ImageTexture.create_from_image(yeni)
 	_doku[ad] = tex

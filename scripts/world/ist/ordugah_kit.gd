@@ -262,6 +262,17 @@ class Bld:
 		cs.position = pos
 		_body().add_child(cs)
 
+	## Eğik direğin katısı (rod ile aynı uçlar)
+	func solid_rod(p0: Vector3, p1: Vector3, th: float) -> void:
+		var y := (p1 - p0).normalized()
+		var x := y.cross(Vector3.FORWARD if absf(y.dot(Vector3.UP)) > 0.9 else Vector3.UP).normalized()
+		var z := x.cross(y).normalized()
+		var pts := PackedVector3Array()
+		for p: Vector3 in [p0, p1]:
+			for s: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				pts.append(p + (x * s.x + z * s.y) * th * 0.5)
+		solid_hull(pts)
+
 	## Eğimli katı yüzey (rampa): dışbükey gövde
 	func solid_hull(pts: PackedVector3Array) -> void:
 		var cs := CollisionShape3D.new()

@@ -1,5 +1,6 @@
 extends Node3D
 ## Kayık yolu mantık denemesi: bash C:/oyun/arac/bassiz.sh res://tests/_cevre/acik_kayik.tscn
+## Sonuna "onarim" yazılırsa yalnız ikinci bölüm koşar (kayıt, düşme, iki kayık, bedel, katı, devriye, gerçek tuş)
 ## Kıyı z=0'da, su +z'ye derinleşir; iki iskele (Batı x=-30, Doğu x=60), zincir x=20'de z 60–100 arası.
 const Kayik := preload("res://scripts/acikdunya/kayik_yol.gd")
 
@@ -84,6 +85,11 @@ func _ready() -> void:
 	Kayik.iskele_kur(self, o, "Dogu", Vector3(60, 0.78, -1.5), Vector3(0, 0, 1), 11.0)
 	de("iki iskele, ikişer yer", o.iskeleler["Bati"].size() == 2 and o.iskeleler["Dogu"].size() == 2, str(o.iskeleler["Bati"][0]["yer"]))
 	de("bağlama yeri suda", o.der(o.iskeleler["Bati"][0]["yer"].x, o.iskeleler["Bati"][0]["yer"].z) > 1.0)
+	if "onarim" in OS.get_cmdline_user_args():
+		await onarim()
+		print("SONUC tamam=%d hata=%d" % [ok, kotu])
+		get_tree().quit()
+		return
 
 	var k: Kayik = Kayik.new()
 	k.ortam = o
@@ -358,3 +364,280 @@ func _ready() -> void:
 	de("yeni dünya: zincir suda", v.zincir.size() > 0 and v.der((v.zincir[0][0].x + v.zincir[-1][1].x) * 0.5, (v.zincir[0][0].z + v.zincir[-1][1].z) * 0.5) > 0.5)
 	print("SONUC tamam=%d hata=%d" % [ok, kotu])
 	get_tree().quit()
+
+
+# ================================================================ onarılan kusurlar
+
+## WorldWalk'ın yerine: yalnız son bastığı yer
+class SahteYuru:
+	extends Node
+	var done := true
+	var _land := Vector3(-999, 0, 0)
+	var _land_body: Node3D
+
+
+## Yutulmayan tetik olaylarını sayar (eldeki eşya onlarla kullanılıyor)
+class TetikSay:
+	extends Node
+	var n := 0
+
+	func _unhandled_input(ev: InputEvent) -> void:
+		n += int(ev is InputEventJoypadMotion)
+
+
+func kayik_yap(ad: String, kayikci: bool) -> Kayik:
+	var k: Kayik = Kayik.new()
+	k.ortam = o
+	k.oyuncu = pl
+	k.hud = hud
+	k.kayikci = kayikci
+	k.girdi_disari = {"yok": true}
+	add_child(k)
+	bagla_olay(k, ad)
+	return k
+
+
+func e_bas(k: Kayik) -> void:
+	k.girdi_disari = {"e": true}
+	await sn(0.15)
+	k.girdi_disari = {"yok": true}
+
+
+func duvar(boy: Vector3, yer: Vector3) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	cs.shape = BoxShape3D.new()
+	(cs.shape as BoxShape3D).size = boy
+	b.add_child(cs)
+	add_child(b)
+	b.global_position = yer
+	return b
+
+
+func onarim() -> void:
+	Engine.time_scale = 6.0
+	var ww := SahteYuru.new()
+	add_child(ww)
+	ww.add_to_group("world_walk")
+	var k := kayik_yap("k", false)      # sahneye ÖNCE eklenen kendi kayığı
+	var c := kayik_yap("c", true)
+	k.iskeleye_koy("Bati")
+	c.iskeleye_koy("Bati")
+	await sn(0.4)
+
+	# --- 6: başka kayıktayken binilmez, kendi kayığıyla yanaşan müşteri sayılmaz
+	pl.global_position = k._yer["cikis"]
+	await sn(0.3)
+	await k.bin_()
+	await c.bin_()
+	de("6a kendi kayığındayken kayıkçıya binilmez", k.durum == "suruyor" and c.durum == "bos", "%s %s" % [k.durum, c.durum])
+	k.koy((o.iskeleler["Dogu"][0]["cikis"] as Vector3) + Vector3(3.0, 0, 1.0), PI)
+	olay.clear()
+	await sn(6.0)
+	de("6b yanaşan oyuncuya kayıkçı koşmaz", c._yol.is_empty() and c.iskelede == "Bati", str(olay))
+
+	# --- 9b: bağlarken kürek tuşu
+	k.koy((o.iskeleler["Dogu"][0]["yer"] as Vector3) + Vector3(0.6, 0, 1.0), PI)
+	await kadar(func() -> bool: return not k._yakin_yer.is_empty(), 3.0)
+	await e_bas(k)
+	await kadar(func() -> bool: return k.iskelede == "Dogu", 6.0)
+	k.girdi_disari = {"e": true}
+	await sn(0.4)
+	var yari := k._bag_p
+	k.girdi_disari = {"e": true, "sol": true}
+	await sn(0.3)
+	k.girdi_disari = {"yok": true}
+	await sn(0.3)
+	de("9b yarıda kalan bağlama çubuğu kalkar", yari > 0.2 and k._bag_p == 0.0 and not hud._red_box.visible, "yarı %.2f" % yari)
+	k.iskeleye_koy("Dogu")
+	await k.in_()
+	de("8 indiği iskele son bastığı yer", ww._land.distance_to(o.iskeleler["Dogu"][0]["cikis"]) < 4.0 and ww._land.x > 40.0, str(ww._land.snapped(Vector3.ONE * 0.1)))
+	k.iskeleye_koy("Bati")
+
+	# --- 5: bedel yalnız yol açıkken
+	var bedel := [0]
+	c.ucret = func(_h: String) -> bool:
+		bedel[0] += 1
+		return true
+	o.zincir.append([Vector3(10, 0, -5), Vector3(10, 0, 300)])
+	pl.global_position = c._yer["cikis"]
+	await sn(0.3)
+	hud.set_qte("")
+	await c.bin_()
+	await sn(0.4)
+	de("5a yol kapalıyken bedel alınmaz, söylenir", bedel[0] == 0 and c.iskelede == "Bati" and hud._qte.visible, "bedel %d yazı %s" % [bedel[0], hud._qte_ham])
+	await sn(0.3)
+	await e_bas(c)
+	await kadar(func() -> bool: return c.durum == "bos", 4.0)
+	de("5b oturulan yerden inilir", c.durum == "bos")
+	o.zincir.pop_back()
+
+	# --- 1: yolda kayıt
+	olay.clear()
+	Engine.time_scale = 8.0
+	await c.bin_()
+	de("1a bedel bir kez, yola çıktı", await kadar(func() -> bool: return "c:yola Bati>Dogu" in olay, 3.0) and bedel[0] == 1, "bedel %d" % bedel[0])
+	await kadar(func() -> bool: return c.tekne.global_position.x > 5.0, 60.0)
+	var kayit: Dictionary = JSON.parse_string(JSON.stringify(c.durum_al()))
+	c.koy(Vector3(-50, 0, 40), 0.0)
+	await sn(0.5)
+	olay.clear()
+	c.durum_ver(kayit)
+	de("1b yüklenince yolcu yerinde", c.durum == "yolcu" and c._hedef == "Dogu" and absf(c.tekne.global_position.x - float(kayit["x"])) < 0.2, str(kayit))
+	# --- 2: yanaşırken düşüp geri çıkma
+	c._kalk(true)
+	de("2a yanaşmaya başladı", await kadar(func() -> bool: return c._yol.is_empty() and not c._suzme.is_empty() and c._hedef == "Dogu", 60.0))
+	c.suya_dus(1.0)
+	await kadar(func() -> bool: return c.durum == "suda", 4.0)
+	await c.kayiga_cik()
+	de("2b geri çıkınca yanaşma sürer, vardı", await kadar(func() -> bool: return c.iskelede == "Dogu" and c.bagli and "c:vardi Dogu" in olay, 12.0) and c.durum == "yolcu", str(olay))
+	de("1c yüklemede ikinci bedel yok", bedel[0] == 1 and not c._odendi and not "c:yola Bati>Dogu" in olay)
+
+	# --- 9a: yana yaslanmışken inme
+	c._kalk(true)
+	c.denge = 0.5
+	c.girdi_disari = {"sag": true}
+	await sn(0.3)
+	var on_: float = pl._balance
+	c.girdi_disari = {"yok": true}
+	await c.in_()
+	await sn(0.3)
+	de("9a inince kollar iner", on_ != INF and pl._balance == INF and not c.ayakta, "önce %.2f" % on_)
+
+	# --- 7: katının çevresinden
+	var dv7 := duvar(Vector3(4, 4, 80), Vector3(35, 0, 20))      # z −20…60; zincir x 20'de 60…100: ikisinin arasından
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var t0 := Time.get_ticks_usec()
+	var r: Array = c._rota(c._cikis_noktasi(), c._acik_nokta(o.iskeleler["Bati"][0]))
+	var t1 := Time.get_ticks_usec()
+	print("YOL %d köşe, %.1f ms: %s" % [r.size(), (t1 - t0) / 1000.0, r.map(func(p: Vector3) -> Vector3: return p.round())])
+	pl.global_position = c._yer["cikis"]
+	await sn(0.3)
+	olay.clear()
+	await c.bin_()
+	var icinden := [INF]
+	var vardi := await kadar(func() -> bool:
+		var q: Vector3 = c.tekne.global_position - Vector3(35, 0, 20)
+		icinden[0] = minf(icinden[0], Vector2(maxf(absf(q.x) - 2.0, 0.0), maxf(absf(q.z) - 40.0, 0.0)).length())
+		return c.iskelede == "Bati", 160.0)
+	de("7a kayıkçı katıyı dolaşır", vardi and icinden[0] > 0.8, "en yakın %.1f m, %s" % [icinden[0], olay])
+	# yola çıktıktan sonra önüne gemi girer, sonra çekilir
+	dv7.global_position = Vector3(35, 40, 20)
+	await sn(0.2)
+	c.gotur("Dogu")
+	await kadar(func() -> bool: return c.tekne.global_position.x > 0.0, 60.0)
+	dv7.global_position = Vector3(35, 0, 20)
+	icinden[0] = INF
+	vardi = await kadar(func() -> bool:
+		var q: Vector3 = c.tekne.global_position - Vector3(35, 0, 20)
+		icinden[0] = minf(icinden[0], Vector2(maxf(absf(q.x) - 2.0, 0.0), maxf(absf(q.z) - 40.0, 0.0)).length())
+		return c.iskelede == "Dogu", 160.0)
+	de("7b yolda önüne gireni dolaşır", vardi and icinden[0] > 0.6, "en yakın %.1f m" % icinden[0])
+	dv7.queue_free()
+	t0 = Time.get_ticks_usec()
+	r = c._rota(c._cikis_noktasi(), c._acik_nokta(o.iskeleler["Bati"][0]))
+	t1 = Time.get_ticks_usec()
+	print("YOL düz %d köşe, %.1f ms" % [r.size(), (t1 - t0) / 1000.0])
+	o.zincir.append([Vector3(10, 0, -5), Vector3(10, 0, 300)])
+	t0 = Time.get_ticks_usec()
+	r = c._rota(c._cikis_noktasi(), c._acik_nokta(o.iskeleler["Bati"][0]))
+	t1 = Time.get_ticks_usec()
+	de("7c yol yoksa boş", r.is_empty() and c._neden == "zincir", "%.1f ms" % ((t1 - t0) / 1000.0))
+	o.zincir.pop_back()
+	await sn(0.3)
+
+	# --- 3, 4: iki kayık, devriye; kayıkçı durur, "don" denince geri götürür
+	Engine.time_scale = 6.0
+	var g := Kayik.devriye_kur(self, o, [Vector3(0, 0, 70), Vector3(0, 0, 120)], {"tayfa": false})
+	var dv: Dictionary = o.devriyeler[-1]
+	var cevap := ["don"]
+	o.karar = func(_g: Node3D) -> String: return cevap[0]
+	olay.clear()
+	hud.set_qte("")
+	k._uyan()
+	c.gotur("Bati")
+	await kadar(func() -> bool: return c.tekne.global_position.x < 30.0, 60.0)
+	o.yasak = func(p: Vector3) -> bool: return p.x < 40.0
+	de("3 ikinci kayıktaki oyuncu görülür", await kadar(func() -> bool: return "c:devriye gordu" in olay, 30.0), "şüphe %.2f uzaklık %.0f %s" % [dv["suphe"], g.global_position.distance_to(c.tekne.global_position), olay])
+	de("4a seslendi", await kadar(func() -> bool: return "c:devriye seslendi" in olay, 30.0))
+	var menzil := 0.0
+	for n in g.find_children("*", "AudioStreamPlayer3D", true, false):
+		menzil = maxf(menzil, (n as AudioStreamPlayer3D).max_distance)
+	var uz := g.global_position.distance_to(c.tekne.global_position)
+	de("4b sesi ulaşır, yazısı çıkar", menzil > uz * 1.5 and hud._qte.visible, "menzil %.0f uzaklık %.0f yazı %s" % [menzil, uz, hud._qte_ham])
+	de("kayıkçı kürekleri bırakır", await kadar(func() -> bool: return absf(c.hiz) < 0.1, 12.0))
+	de("don: biniş iskelesine döner", await kadar(func() -> bool: return "c:devriye don" in olay and c._hedef == "Dogu", 40.0), "%s uzaklık %.0f" % [olay, g.global_position.distance_to(c.tekne.global_position)])
+	de("don: vardı, sorgu kapandı", await kadar(func() -> bool: return c.iskelede == "Dogu", 60.0) and "c:devriye kacti" in olay and not "c:devriye yakaladi" in olay, str(olay))
+	await c.in_()
+
+	# --- 10: yanı başında kaçış süresi; "yakala" kararı
+	await k.bin_()
+	k.koy(Vector3(-20, 0, 60), PI)
+	k.girdi_disari = {"ileri": true}
+	o.yasak = func(_p: Vector3) -> bool: return true
+	dv["suphe"] = 1.0
+	dv["hal"] = "gezi"
+	dv["t"] = 0.0
+	g.global_position = Vector3(-20, 0, 105)
+	olay.clear()
+	await kadar(func() -> bool: return "k:devriye seslendi" in olay, 5.0)
+	k.koy(Vector3(-20, 0, 50), PI)
+	var kacis := [0.0]
+	var son_t := [k._t]
+	await kadar(func() -> bool:
+		var uzak := g.global_position.distance_to(k.tekne.global_position)
+		if uzak < 25.0 and absf(k.hiz) >= 0.7:
+			kacis[0] += k._t - son_t[0]
+		son_t[0] = k._t
+		if uzak < 16.0:      # hep yanı başında kalsın
+			g.global_position += (g.global_position - k.tekne.global_position).normalized() * 1.0
+		return "k:devriye yakaladi" in olay, 60.0)
+	de("10 kaçma süresi 7 sn", "k:devriye yakaladi" in olay and absf(kacis[0] - 7.0) < 1.2, "%.1f sn %s" % [kacis[0], olay])
+	cevap[0] = "yakala"
+	k.girdi_disari = {"yok": true}
+	k.hiz = 0.0
+	dv["t"] = 0.0
+	dv["suphe"] = 1.0
+	olay.clear()
+	de("karar yakala", await kadar(func() -> bool: return "k:devriye yakaladi" in olay, 60.0), str(olay))
+	o.yasak = Callable()
+
+	# --- gerçek tuş ve kol
+	Engine.time_scale = 4.0
+	Kayik._bilir.clear()
+	k.koy(Vector3(-20, 0, 60), PI)
+	k._ogren = 8.0
+	k.girdi_disari = {}
+	await sn(0.4)
+	var satir := k._istem_ad
+	Input.action_press("move_forward")
+	await sn(4.0)
+	var duz := k.hiz
+	Input.action_release("move_forward")
+	de("gerçek tuş: W yürütür, satır çekilir", duz > 1.0 and satir == "kurek" and k._istem_ad == "", "hız %.2f satır %s>%s" % [duz, satir, k._istem_ad])
+	var y0: float = k._yaw
+	Input.action_press("move_left")
+	await sn(2.5)
+	Input.action_release("move_left")
+	de("gerçek tuş: A basılı sola", wrapf(k._yaw - y0, -PI, PI) > 0.4, "%.2f" % wrapf(k._yaw - y0, -PI, PI))
+	var say := TetikSay.new()
+	add_child(say)
+	var kol := GameState.pad
+	GameState.pad = true
+	await sn(1.5)
+	y0 = k._yaw
+	var m := InputEventJoypadMotion.new()
+	m.axis = JOY_AXIS_TRIGGER_RIGHT
+	m.axis_value = 1.0
+	Input.parse_input_event(m)
+	await sn(2.5)
+	var don := wrapf(k._yaw - y0, -PI, PI)
+	var yutuldu := say.n == 0
+	m = m.duplicate()
+	m.axis_value = 0.0
+	Input.parse_input_event(m)
+	await sn(0.3)
+	GameState.pad = kol
+	de("kol: RT sağ kürek, eşya kullanılmaz", don < -0.4 and yutuldu, "%.2f rad, kaçan olay %d" % [don, say.n])
+	print("FPS_SURE kapandı")

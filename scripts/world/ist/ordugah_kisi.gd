@@ -196,6 +196,12 @@ static func _kur_parcali(host: Node3D, kisiler: Array, pts: PackedVector3Array) 
 		for k: Array in liste:
 			cen += k[0]
 		cen /= float(liste.size())
+		# Karonun ortak kutusu: motor görünürlük uzaklığını ağın kutusunun ortasından ölçer; türlerin kutuları ayrı olunca
+		# YAKIN sınırında kimi kişi iki kez çiziliyor, kimi hiç çizilmiyordu
+		var kutu := AABB((liste[0][0] as Vector3) - cen, Vector3.ZERO)
+		for k: Array in liste:
+			kutu = kutu.expand((k[0] as Vector3) - cen)
+		kutu = AABB(kutu.position - Vector3(1.6, 0.6, 1.6), kutu.size + Vector3(3.2, 3.4, 3.2))
 		var node := Node3D.new()
 		node.name = "kisi_karo_%d_%d" % [key.x, key.y]
 		node.position = cen
@@ -222,12 +228,14 @@ static func _kur_parcali(host: Node3D, kisiler: Array, pts: PackedVector3Array) 
 			mi.name = "kisi_" + t
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mi.set_meta("no_walk", true)
+			mi.custom_aabb = AABB(kutu.position - mi.position, kutu.size)
 			mi.visibility_range_end = YAKIN
 			mi.visibility_range_end_margin = 3.0
 		for fk: String in fg:
 			var g: Array = fg[fk]
 			for f in [_mm(node, figur("govde" + fk), g[0], g[1], "figur_govde" + fk), _mm(node, figur("bas_baslik" + fk), g[0], g[2], "figur_baslik" + fk)]:
 				if f:
+					(f as MultiMeshInstance3D).custom_aabb = AABB(kutu.position - (f as MultiMeshInstance3D).position, kutu.size)
 					(f as MultiMeshInstance3D).visibility_range_begin = YAKIN
 					(f as MultiMeshInstance3D).visibility_range_begin_margin = 3.0
 	return pts

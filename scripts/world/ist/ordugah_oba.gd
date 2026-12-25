@@ -431,7 +431,7 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 				yer.ekle(np_, 0.4)
 		# ORDUGÂH-5: bey çadırı kapısında meşale (yere çakılı sırık; gerçek alev yalnız gece yanar)
 		if lod <= 1:
-			var mp := oc + fv * (bey_cap * 0.5 + 1.0)
+			var mp := oc + fv * (bey_cap * 0.5 + 0.9) + Vector2(-fv.y, fv.x) * 1.3          # kapının yanında (tam ekseninde, geçişin önündeydi)
 			var mw := rot * mp
 			var my := K.gy(mw.x, mw.y)
 			wd.cylp(Vector3(mw.x, my + 1.05, mw.y), 0.035, 2.1, K.AHSAP2, 5)

@@ -23,6 +23,11 @@ const WALL_PRESSES := 22
 const WALL_SECONDS := 7.0
 const CAMP_LOCS := ["kitchen", "tent", "artillery", "market", "otag"]
 const BYZ_LOCS := ["chancery", "walls", "palace", "cell", "outside"]
+const TERMOS_X := -0.38
+## 7b: iç mahalle ile surların arası 450 m boş yol; Bölüm 6 bu yolu kararmayla geçer, burada geçiş yoktu. Sokağın ağzında E ile
+## geçilir, saat harcanmaz; yürümek ve uçmak serbest. IC: iç mahallenin doğu ucu (iç yerel), SUR: sur parçasının iç kenarı
+const GECIS_IC := Rect2(14.0, -18.5, 4.0, 8.5)
+const GECIS_SUR := Rect2(18.0, -18.5, 2.6, 40.0)
 const ROUTE_LOC := {"A": "kitchen", "B": "tent", "C": "artillery", "Y": "market"}
 const SPEAKERS := {"kadri": "SPK_KADRI", "lutfi": "SPK_LUTFI", "urban": "SPK_URBAN", "guards": "SPK_HASAN",
 	"niko": "SPK_NIKO", "theodoros": "SPK_THEODOROS", "giustiniani": "SPK_GIUST", "emperor": "SPK_EMPEROR"}
@@ -40,6 +45,8 @@ var _busy := false
 var _hour := START_HOUR
 var _truth := ""
 var _route := "A"
+var _takas := false                 # 6a.4'e pazardan değil Kadri'nin termos-kaftan takasıyla varıldı
+var _mahkum: Person                 # 6b.3: hücredeki Tolga
 var _traces: Dictionary = {}        # konum -> {"node", "kind": hot / warm / cold}
 var _scanned: Dictionary = {}
 var _talked: Dictionary = {}
@@ -77,9 +84,11 @@ func _ready() -> void:
 	IstBaglama.hazirla(7)                  # İstanbul v2: uçuş yeni şehirde (anahtar kapalıysa eski dünya)
 	if branch == "7a":
 		_route = {"6a.1": "A", "6a.2": "B", "6a.3": "C", "6a.4": "Y"}.get(ch6, GameState.flags.get("route", "A"))
-		# 6a.4'e pazar yerine Kadri'nin termos-kaftan takasıyla varıldıysa iz mutfaktadır (keçi/sigorta izleri yanlıştı)
+		# 6a.4'e pazar yerine Kadri'nin termos-kaftan takasıyla varıldıysa iz mutfaktadır (keçi/sigorta izleri yanlıştı);
+		# ama Tolga yamak olmadı: önlüklü ve fessiz değil, kaftanlı (kancada fes yok, tezgâhta termosu)
 		if _route == "Y" and GameState.flags.get("kaftan_src", "") == "kadri":
 			_route = "A"
+			_takas = true
 		_truth = ROUTE_LOC[_route]
 		_build_camp()
 		set_meta("ambience", "crowd_camp")      # açık ordugâh (bölüm tablosu Büro'nun floresan uğultusunu veriyordu)
@@ -131,8 +140,11 @@ func _apply_autotest_setup() -> void:
 				GameState.flags["guards_fez"] = true
 				GameState.pocket_add("spare_fez", "fez_halic_2")
 				GameState.pocket_give("spare_fez", "huseyin", "fez_huseyin_4a")
+			else:
+				GameState.flags["guards_break"] = true      # nöbetçiler termosla geçildi
 		"form":
 			GameState.chapter_outcomes[6] = "6a.2"
+			GameState.flags["shown"] = {"lutfi": ["book"]}      # Lütfi'nin yolu yalnız gösterilen eşyayla açılır
 		"wall", "wallkeep":
 			GameState.flags["sadakat"] = 30
 		"byz":
@@ -154,6 +166,7 @@ func _process(_delta: float) -> void:
 		hud.set_chase("", 0.0)
 		player.set_scanner(0.0)
 		return
+	_gecis_yokla()
 	if _busy:
 		return               # tarama sürerken tarayıcı rengini _scan sürer (yakınlık rengi onu eziyordu)
 	var best := 999.0
@@ -165,6 +178,39 @@ func _process(_delta: float) -> void:
 	var v := clampf(1.0 - best / 22.0, 0.0, 1.0)
 	hud.set_chase(tr("UI_SCANNER"), v, true, false)     # tarayıcı göstergesi: kovalamaca müziği açmaz (bütün bölüm çalıyordu)
 	player.set_scanner(v)
+
+
+## Oyuncu geçiş yerinde mi: istem player.zone_focus ile (bakılan yere bağlı değil)
+func _gecis_yokla() -> void:
+	if city == null or city.saray_kok == null:
+		return
+	var g := ""
+	if not _busy and not player.frozen and (player.powers == null or not player.powers.flying):
+		var ic := city.saray_kok.to_local(player.global_position)
+		var su := city.to_local(player.global_position)
+		if GECIS_IC.has_point(Vector2(ic.x, ic.z)):
+			g = "gecis:sur"
+		elif GECIS_SUR.has_point(Vector2(su.x, su.z)):
+			g = "gecis:ic"
+	if g != "" or player.zone_focus.begins_with("gecis:"):
+		player.zone_focus = g
+
+
+## Kararıp öbür parçada açılır (chapter6 _alana_git)
+func _gec(sura: bool) -> void:
+	if _busy:
+		return
+	_busy = true
+	player.zone_focus = ""
+	player.frozen = true
+	hud.set_prompt("")
+	await hud.fade_to(1.0, 0.6)
+	player.global_position = city.sur_global(Vector3(21.9, 0.05, -15.4)) if sura else city.ic_global(Vector3(12.6, 0.05, -14.3))
+	player.face(city.giustiniani.global_position + Vector3(0, 1.4, 0) if sura else city.ic_global(Vector3(0, 1.4, -8.0)))
+	await city.alan_gecis(player.global_position)
+	await hud.fade_to(0.0, 0.6)
+	player.frozen = false
+	_busy = false
 
 
 func _loyalty() -> float:
@@ -188,7 +234,10 @@ func _build_camp() -> void:
 	day.urban.look_target = player
 	if day.ring_node:
 		day.ring_node.queue_free()
-	if _route == "A":
+	if _takas:
+		# "Termosunu bıraktı, kaftanı aldı": Tolga'nın termosu Kadri'nin tezgâhında
+		Mutfak.esya(self, "esya_termos", CampDay.KADRI_POS + Vector3(TERMOS_X, 0.9, 0.98), Vector3(0.1, 0.3, 0.13), 65.0)
+	elif _route == "A":
 		# Kadri'nin arkasında, bir kancada fes (D7_KADRI_PROTECT, D7_N_KADRI_FEZ): mutfakta bir yamak yoktu, fes vardı
 		var hook := CampDay.KADRI_POS + Vector3(1.15, 1.8, -0.5)      # Kadri'nin yanında (arkasında gövdesi örtüyordu)
 		Props.cyl(self, 0.012, 0.3, hook, Color("3a3a3a"), Vector3(90, 0, 0), 8)
@@ -220,7 +269,8 @@ func _build_camp() -> void:
 		for i in 3:
 			Props.cyl(self, 0.03, 0.06, g + Vector3(0.52 + i * 0.16, 0.41, 0.78), Color("c8603a"), Vector3.ZERO, 6, 0.024)
 	Props.interactable(self, "guards", Vector3(3.0, 2.0, 1.6), g + Vector3(0.7, 1.0, 0))
-	# Nöbetçinin arkasında 4a'da yendiği eşya parlar (D7_HUSEYIN_FAN, _CUBE, _TAPE): küp, bantlı kalkan ya da termos
+	# Nöbetçinin arkasında 4a'da yendiği eşya parlar (D7_HUSEYIN_FAN, _CUBE, _TAPE): küp, bantlı kalkan ya da termos.
+	# Yedek fesle geçildiyse yerde bir şey yok: fes Hüseyin'in başında
 	if GameState.chapter_outcomes.get(4, "") == "4a.2":
 		var b := huseyin.position + Vector3(0.45, 0, 0.6)
 		if GameState.flags.get("guards_distracted", false):
@@ -230,7 +280,7 @@ func _build_camp() -> void:
 			Props.box(cube, Vector3(0.09, 0.09, 0.09), Vector3.ZERO, Color("1a1a1a"))
 			for i in 9:
 				Props.box(cube, Vector3(0.026, 0.026, 0.003), Vector3(-0.03 + (i % 3) * 0.03, -0.03 + (i / 3) * 0.03, 0.046), cols[(i * 5) % 6])
-			var kup := EsyaModel.kup(true) if EsyaModel.K38 else null      # "Bir yüzü tamam"
+			var kup := EsyaModel.kup(EsyaModel.KUP_BIR_YUZ) if EsyaModel.K38 else null      # "Bir yüzü tamam"
 			if kup != null:
 				kup.scale = Vector3.ONE * 0.5          # çantadaki küple aynı model, 9 cm
 				kup.position = Vector3(0, -0.062, 0)
@@ -245,7 +295,7 @@ func _build_camp() -> void:
 			sh.rotation.y = huseyin.rotation.y
 			load("res://scripts/npc/kavrama.gd").model_tak(sh, "shield_osm")
 			Props.box(sh, Vector3(0.6, 0.07, 0.02), Vector3(0, 0, 0.075), Color("9a9a9a"), Vector3(0, 0, 35))   # gri bant
-		elif load("res://scripts/level/mutfak.gd").esya(self, "esya_termos", b, Vector3(0.1, 0.3, 0.1), 40.0) == null:
+		elif GameState.flags.get("guards_break", false) and Mutfak.esya(self, "esya_termos", b, Vector3(0.1, 0.3, 0.1), 40.0) == null:
 			Props.cyl(self, 0.07, 0.3, b + Vector3(0, 0.15, 0), Color("c9ccd4"), Vector3.ZERO, 10, -1.0, 0.4)   # termos
 	# İzler
 	# İzin görünüşü okunan metinle aynı (çakmak yolunda kabuk değil kurum, kolonyada sayfa değil leke...)
@@ -253,7 +303,7 @@ func _build_camp() -> void:
 	_trace("tent", CampDay.LUTFI_POS + Vector3(-2.6, 0, 1.8), _trace_look("tent"))
 	_trace("artillery", CampDay.URBAN_POS + Vector3(3.4, 0, 2.2), _trace_look("artillery"))
 	_trace("market", Vector3(1.5, 0, 10.5), "thread")
-	_trace("otag", Vector3(0.0, 0, -36.0), "none")
+	_trace("otag", Vector3(0.0, 0, -36.0), _trace_look("otag"))
 
 
 func _build_city() -> void:
@@ -281,6 +331,16 @@ func _build_city() -> void:
 	_trace("palace", ByzCity.EMPEROR_POS + Vector3(3.2, 0, 2.5), "wax")
 	_trace("cell", cz + Vector3(0.9, 0, 0), _trace_look("cell"))
 	_trace("outside", city.sur_global(ByzCity.EXIT_POS + Vector3(-2.4, 0, 1.4)), "flag")
+	if _truth == "cell":
+		# Tolga bölüm boyunca hücrede (iz repliği "içeriden bir mırıltı" derken içeride kimse yoktu): dipte, sırtı parmaklığa
+		# dönük oturur. Uçan Nihat'a tanık sayılmaz: rapora dek "persons" kümesinin dışında
+		_mahkum = Person.new(_tolga_kilik())
+		_mahkum.position = ByzCity.CELL_START + Vector3(-1.3, 0, 0.3)
+		_mahkum.set_meta("spk", "SPK_TOLGA")
+		add_child(_mahkum)
+		_mahkum.set_activity("sit_ground")
+		_mahkum.rotation.y = -PI * 0.5
+		_mahkum.remove_from_group("persons")
 
 
 ## Kapının görünen hâli: pervazlı kasa, çökertme panolu kanat, pirinç kol ve tabela, memur masası ve daktilo; ilkel
@@ -384,9 +444,31 @@ func _item_suffix(loc: String, trace: bool) -> String:
 	return ""
 
 
+## İz repliğinin ve hologramın anlattığı şey 6'da gerçekten oldu mu? Olmadıysa yalnız izin sıcaklığı söylenir (çakmağı hiç
+## görmeyen Kadri'nin ocağında "çakmak kokusu", keçiyi yakalamayan Tolga'nın pazarında "keçiyle boğuşmuş fes" vardı)
+func _kanit(loc: String) -> bool:
+	match loc:
+		"kitchen":
+			return GameState.flags.get("leblebi_given", false) or GameState.showed("kadri", "lighter")
+		"tent":
+			return GameState.showed_first("lutfi", ["book", "thermos", "cologne"]) != ""
+		"artillery":
+			return GameState.flags.get("cannon_taped", false) or GameState.showed_first("urban", ["lighter", "phone", "cube"]) != ""
+		"market":
+			return GameState.flags.get("goat_caught", false)
+		"cell":
+			return loc == _truth                # "içeriden bir mırıltı": içeride biri varsa
+	return true
+
+
 func _trace_look(loc: String) -> String:
 	var s := _item_suffix(loc, true)
+	if loc in ["kitchen", "tent", "artillery"] and _iz_turu(loc) != "cold" and not _kanit(loc):
+		# Uğradı ama o eşyayı göstermedi: mutfakta ıslak kâse (4'teki bulaşık) ya da çay lekesi (termos), öbürlerinde fes ipliği
+		return "thread" if loc != "kitchen" else ("tea" if _takas else "dish")
 	match loc:
+		"otag":
+			return "button" if GameState.flags.get("has_kaftan", false) else "tassel"
 		"kitchen":
 			return "soot" if s == "_FIRE" else "shells"
 		"tent":
@@ -398,10 +480,17 @@ func _trace_look(loc: String) -> String:
 	return "none"
 
 
+func _iz_turu(loc: String) -> String:
+	return "hot" if loc == _truth else ("warm" if _was_there(loc) else "cold")
+
+
 func _trace(loc: String, pos: Vector3, look: String) -> void:
-	var n := Node3D.new()
-	n.position = pos
-	add_child(n)
+	var kok := Node3D.new()
+	kok.position = pos
+	add_child(kok)
+	var n := Node3D.new()           # yerdeki eşya: soğuk izde tarama bitince söner (_sogut)
+	n.name = "Esya"
+	kok.add_child(n)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(loc)
 	match look:
@@ -448,6 +537,20 @@ func _trace(loc: String, pos: Vector3, look: String) -> void:
 		"tea":
 			Leke.leke(n, Vector3(0, 0.006, 0), Vector2(0.52, 0.42), Color(0.3, 0.13, 0.04, 0.85), 0.5)          # çay lekesi
 			Leke.leke(n, Vector3(0.27, 0.007, 0.1), Vector2(0.15, 0.12), Color(0.3, 0.13, 0.04, 0.85))
+		"dish":
+			# Dünkü bulaşık: ıslak toprak, unutulmuş kâse
+			Leke.leke(n, Vector3(0, 0.006, 0), Vector2(0.8, 0.62), Color(0.13, 0.09, 0.06, 0.8), 0.3)
+			Leke.leke(n, Vector3(0.38, 0.007, 0.16), Vector2(0.26, 0.2), Color(0.13, 0.09, 0.06, 0.7), 1.1)
+			Mutfak.esya(n, "esya/el/esya_corba_kasesi", Vector3(-0.06, 0.0, 0.02), Vector3(0.17, 0.075, 0.17), 20.0)
+		"button":
+			# Kaftanın kubbeli yaldız düğmesi, ucunda kopan mor ipliği
+			Props.ball(n, 0.026, Vector3(0, 0.014, 0), Color("d8a840"), Vector3(1.0, 0.7, 1.0), 14)
+			Props.cyl(n, 0.027, 0.006, Vector3(0, 0.004, 0), Color("a87c28"), Vector3.ZERO, 14)
+			_iplik(n, Vector3(0.03, 0.006, 0.0), 0.3, 6, 0.0022, Color("7a3a8a"), rng, 5)
+		"tassel":
+			# Fesin püskülünden kopmuş birkaç kırmızı iplik
+			for i in 4:
+				_iplik(n, Vector3(-0.05 + i * 0.012, 0.007, 0.0), -0.35 + i * 0.2, 7, 0.0026, Color("b3262d"), rng, 7 + i)
 		"tape":
 			_bez(n, Vector2(0.32, 0.05), 0.012, Color("8f9194"), 30.0, 0.35)      # gri bant parçası
 		"sticker":
@@ -467,15 +570,36 @@ func _trace(loc: String, pos: Vector3, look: String) -> void:
 					Props.cyl(n, 0.05, 0.02, Vector3(0.28 + sx * 0.05, 0.01, 0.12), Color("b3262d"), Vector3(0, sx * 25.0, 0), 8)
 				for k in 5:
 					Props.ball(n, 0.012, Vector3(0.2 + rng.randf_range(-0.1, 0.12), 0.006, 0.05 + rng.randf_range(-0.08, 0.1)), Color("a8182a"), Vector3.ONE, 4)
-	var kind := "cold"
-	if loc == _truth:
-		kind = "hot"
-	elif _was_there(loc):
-		kind = "warm"
-	var marker := Props.ring(n, 0.24, 0.3, Vector3(0, 0.02, 0), Color("6ff2c8"), Vector3.ZERO, 1.5)
+	var marker := Props.ring(kok, 0.24, 0.3, Vector3(0, 0.02, 0), Color("6ff2c8"), Vector3.ZERO, 1.5)
 	marker.name = "Marker"
-	Props.interactable(n, "trace:" + loc, Vector3(1.2, 0.8, 1.2), Vector3(0, 0.4, 0))
-	_traces[loc] = {"node": n, "kind": kind}
+	Props.interactable(kok, "trace:" + loc, Vector3(1.2, 0.8, 1.2), Vector3(0, 0.4, 0))
+	_traces[loc] = {"node": kok, "kind": _iz_turu(loc)}
+
+
+## Yerde kıvrılıp yatan kopuk iplik
+func _iplik(n: Node3D, bas: Vector3, yon: float, adim: int, r: float, renk: Color, rng: RandomNumberGenerator, tohum: int) -> void:
+	var ip: Array = []
+	var a := yon
+	var q := bas
+	for k in adim:
+		a += rng.randf_range(-0.45, 0.45)
+		var q2 := q + Vector3(cos(a), 0, sin(a)) * 0.032
+		q2.y = bas.y + 0.004 * (k % 2)
+		ip.append([q, q2, r])
+		q = q2
+	Mutfak.direkler(n, ip, renk, tohum)
+
+
+## Soğuk iz: tarayıcının gördüğü eşya yanılgıymış, söner; yerinde bir tavuk tüyü kalır (D7_N_COLD). Tüy tarama bitmeden
+## görünmez: oyuncu saat harcamadan soğuk izi seçemesin
+func _sogut(node: Node3D) -> void:
+	var e := node.get_node_or_null("Esya") as Node3D
+	if e:
+		var tw := create_tween()
+		tw.tween_property(e, "scale", Vector3.ONE * 0.02, 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		await tw.finished
+		e.queue_free()
+	Mutfak.esya(node, "esya/el/esya_tuy_kalem", Vector3(0, 0.006, 0), Vector3(0.024, 0.02, 0.17), 35.0, {"e": Mutfak.YATIK})
 
 
 ## Yere düşmüş kumaş ya da bant parçası: kıvrımlı tek ağ, kenarları yere değer
@@ -514,12 +638,22 @@ func _bez(parent: Node3D, boy: Vector2, kabar: float, renk: Color, yaw: float, p
 ## Tolga Bölüm 6'da buradan geçti mi? (Sıcak iz: hâlâ burada. Ilık iz: geçmiş.)
 func _was_there(loc: String) -> bool:
 	if branch == "7a":
-		return loc == "market" or (loc == "otag" and _route != "")
+		# Tanığın dediğiyle aynı: Kadri "geldi, leblebi gösterdi", Urban "geldi" derken iz soğuk çıkıyordu
+		match loc:
+			"kitchen":
+				return _kadri_no_key() != "D7_KADRI_NO_PLAIN"
+			"tent":
+				return GameState.has_met("lutfi") or GameState.showed_first("lutfi", ["book", "thermos", "cologne"]) != ""
+			"artillery":
+				return GameState.showed_first("urban", ["phone", "lighter", "cube", "tape"]) != ""
+		return loc == "market" or loc == "otag"
 	match loc:
 		"chancery":
 			return true
 		"walls", "palace", "outside":
 			return _truth != "cell"
+		"cell":
+			return GameState.chapter_outcomes.get(4, "") == "4b.3"      # dün geceyi burada geçirdi
 	return false
 
 
@@ -574,7 +708,57 @@ func _spend(hours: float) -> void:
 		_busy = true                 # gün batımı anlatılırken yeni tarama/konuşma başlamasın (rapor üstüne biniyordu)
 		player.frozen = true
 		await _n("D7_N_SUNSET")
+		# Daktilonun başına dönülür: rapor pazarda, surda ya da havada yazılıyordu
+		await hud.fade_to(1.0, 0.6)
+		if player.powers:
+			player.powers.set_flying(false)
+			player.powers.set_cloak(false)
+		_daktilo_basina()
+		_aksam_isigi()
+		if city:
+			await city.alan_gecis(player.global_position)
+		await hud.fade_to(0.0, 0.8)
 		await _report()
+	elif _hour < SUNSET:
+		_gunes_ilerlesin()
+
+
+func _daktilo_basina() -> void:
+	player.velocity = Vector3.ZERO
+	player.global_position = door.global_position + Vector3(1.4, 0.05, -1.3)
+	player.face(door.global_position + Vector3(1.4, 0.9, -0.3))
+
+
+## 17:00: "Güneş batıyor". Batı ordugâhta −z, şehirde +x (make_sunset güneşi doğuya koyar, Bölüm 12B gibi düzeltilir)
+func _aksam_isigi() -> void:
+	if day:
+		day.aksam()
+	elif city:
+		city.make_sunset()
+		city._sun.rotation_degrees = Vector3(-9, 80, 0)
+
+
+## Her konuşma ve taramadan sonra güneş biraz alçalır, gölgeler uzar; parlaklık kısılmaz. Adım adım: gök yansıması her
+## güneş değişiminde yeniden kurulur, her karede çevirmek pahalı
+func _gunes_ilerlesin() -> void:
+	var g: DirectionalLight3D = day._sun if day else city._sun
+	if g == null:
+		return
+	if not g.has_meta("ogle"):
+		g.set_meta("ogle", g.rotation_degrees)
+		g.set_meta("ogle_guc", g.light_energy)
+	var ogle: Vector3 = g.get_meta("ogle")
+	var k := clampf((_hour - START_HOUR) / (SUNSET - START_HOUR), 0.0, 1.0)
+	var bas := g.rotation_degrees
+	var son := Vector3(lerpf(ogle.x, -24.0, k), lerpf(ogle.y, 168.0 if day else 96.0, k), 0.0)
+	var guc0 := g.light_energy
+	var guc1 := float(g.get_meta("ogle_guc")) * lerpf(1.0, 1.2, k)
+	for i in 8:
+		await get_tree().create_timer(0.12, false).timeout
+		if not is_instance_valid(g) or _reporting:
+			return
+		g.rotation_degrees = bas.lerp(son, (i + 1) / 8.0)
+		g.light_energy = lerpf(guc0, guc1, (i + 1) / 8.0)
 
 
 func _time_left() -> bool:
@@ -603,7 +787,7 @@ func _scan(loc: String) -> void:
 		marker.queue_free()
 	var kind: String = _traces[loc]["kind"]
 	# Soğuk iz: Tolga buraya hiç gelmedi; ona ait kanıtı anlatan özel replik okunmaz
-	if kind != "cold":
+	if kind != "cold" and _kanit(loc):
 		await _n(_trace_key(loc))
 		if loc == "outside" and GameState.flags.get("letter_opened", false):
 			await _n("D7_N_TRACE_PALACE")   # "Kırık bir mühür. Kırmızı balmumu..."
@@ -614,6 +798,7 @@ func _scan(loc: String) -> void:
 		"warm":
 			await _n("D7_N_WARM")
 		_:
+			await _sogut(node)
 			await _n("D7_N_COLD")
 	Lore.scatter(self, "7")
 	player.frozen = false
@@ -625,6 +810,8 @@ func _scan(loc: String) -> void:
 ## zindanda iç çeker, kapıda bayrak sallar (her izde havaya mühür basıyordu).
 func _holo_act(holo: Person, loc: String) -> void:
 	await _wait(0.4)
+	if loc == "cell" or holo.has_meta("isi_var"):
+		return                  # elindeki işle meşgul (form okur, bulaşık yıkar, termos uzatır)
 	var kind: String = {"kitchen": "stir_cup", "tent": "read", "artillery": "swing", "market": "stamp", "cell": "sigh",
 		"outside": "wave"}.get(loc, "nod")
 	if loc == "tent" and _item_suffix("tent", false) == "_COLOGNE":
@@ -637,6 +824,37 @@ func _holo_act(holo: Person, loc: String) -> void:
 		else:
 			holo.emote(kind)
 			await _wait(1.4)
+
+
+## Tolga'nın bugünkü kılığı (hologram, uzaktaki, zindandaki): fes gerçek durumuyla; mutfakta önlük, kaftan yolunda kaftan
+func _tolga_kilik() -> Dictionary:
+	var p := {"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "skin": Color("e6ad88"),
+		"hat": "fez" if GameState.flags.get("fez", true) else "none"}
+	if branch == "7a":
+		if _route == "Y" or _takas:
+			p["robe"] = Color("7a3a8a")
+		elif _route == "A":
+			p["apron"] = Color("e8e2d4")
+	return p
+
+
+## Hologramın elindeki iş: hücrede form okur, termos takasında termosu uzatır, eşya göstermeden yamak olduysa bulaşık yıkar
+func _holo_eline(holo: Person, loc: String) -> void:
+	if loc == "cell":
+		holo.hold_item(_form_model(), true)
+	elif loc == "kitchen" and _takas:
+		holo.set_meta("isi_var", true)
+		var t := Node3D.new()
+		Mutfak.esya(t, "esya_termos", Vector3(0, -0.12, 0), Vector3(0.1, 0.3, 0.13))
+		holo.hold_item(t, false, false)
+	elif loc == "kitchen" and not _kanit(loc):
+		holo.set_meta("isi_var", true)
+		holo.set_activity("stir")
+		var k := Node3D.new()
+		Mutfak.esya(k, "esya/el/esya_corba_kasesi", Vector3.ZERO, Vector3(0.17, 0.075, 0.17))
+		k.position = Vector3(0, -0.3, 0.09)
+		k.rotation.x = 1.15
+		holo.rig.elbow_l.add_child(k)
 
 
 ## Sıcak izin hologramı: Tolga'nın burada yaptığı son şey.
@@ -658,24 +876,25 @@ func _holo(loc: String) -> void:
 		if not blocked:
 			spot = c
 			break
+	if loc == "cell":
+		spot = ByzCity.CELL_START + Vector3(0.6, 0, 0.3)      # "parmaklıkların arkasında" (dışarıda, Nihat'ın yanında çıkıyordu)
 	# Fes gerçek durumuyla: mutfak yolunda fes kancada asılı (hologram fesli çıkıyordu)
-	var p := {"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "hat": "fez" if GameState.flags.get("fez", true) else "none"}
-	if _route == "A" and branch == "7a":
-		p["apron"] = Color("e8e2d4")
-	elif _route == "Y" and branch == "7a":
-		p["robe"] = Color("7a3a8a")
-	var holo := Person.new(p)
+	var holo := Person.new(_tolga_kilik())
 	holo.position = spot
 	holo.visible = false           # ilk karede renkli Tolga görünüyordu: hologram malzemesi giydirilince açılır
 	add_child(holo)
 	await get_tree().process_frame
+	_holo_eline(holo, loc)
 	Person.make_hologram(holo)
 	holo.visible = true
-	holo.rotation.y = atan2(player.global_position.x - spot.x, player.global_position.z - spot.z) + 0.9
+	holo.rotation.y = PI * 0.5 if loc == "cell" else atan2(player.global_position.x - spot.x, player.global_position.z - spot.z) + 0.9
 	player.face(spot + Vector3(0, 1.0, 0))
 	var holo_key := "D7_N_HOLO_%s" % loc.to_upper() + _item_suffix(loc, false)
 	_holo_act(holo, loc)
-	await _n(holo_key)       # replik olarak: bark'ken sıcak iz repliği uzun İngilizce anlatımı kesiyordu
+	if _kanit(loc) and not _takas:
+		await _n(holo_key)       # replik olarak: bark'ken sıcak iz repliği uzun İngilizce anlatımı kesiyordu
+	else:
+		await _wait(3.2)         # anlatılan eşya gösterilmedi (ya da önlük yok): yalnız görüntü
 	var tw := create_tween()
 	tw.tween_property(holo, "scale", Vector3(1, 0.01, 1), 0.3)
 	await tw.finished
@@ -706,7 +925,7 @@ func _talk(npc: String, auto_pick := -1) -> void:
 		"kadri":
 			await _say("SPK_KADRI", "D7_KADRI_HELLO")
 			await _n("D7_N_KADRI_ASK")
-			if _route == "A":
+			if _route == "A" and not _takas:
 				await _say("SPK_KADRI", "D7_KADRI_PROTECT")
 				await _n("D7_N_KADRI_FEZ")
 			else:
@@ -763,7 +982,7 @@ func _again_key(npc: String) -> String:
 ## Kadri Tolga'yı başka yolda gördüyse "buraya gelmedi" demez: leblebi ya da çakmak göstermiş, ya da Bölüm 4'te
 ## mutfakta bulaşık yıkamış (4a.3).
 func _kadri_no_key() -> String:
-	if GameState.given_to("thermos") == "kadri" and GameState.flags.get("kaftan_src", "") == "kadri":
+	if _takas:
 		return "D7_KADRI_SAW_THERMOS"
 	if GameState.showed("kadri", "chickpeas"):
 		return "D7_KADRI_SAW"
@@ -973,6 +1192,9 @@ func _on_eavesdrop(node: Node3D) -> void:
 			continue
 		if not (_npc_node(npc) == node or (npc == "guards" and node == huseyin and huseyin != null)):
 			continue
+		# "Söylemeyelim" yalnız saklayacak olana: Tolga'nın dostu olmayan doğruyu zaten kendi söylüyor
+		if npc == "guards" and GameState.chapter_outcomes.get(4, "") != "4a.2" or npc == "niko" and not GameState.flags.get("niko_friend", false):
+			return
 		_eaves[npc] = true
 		var loc := _truth.to_upper()
 		match npc:
@@ -1064,13 +1286,10 @@ func _found(loc: String) -> void:
 		return
 	if loc == "cell":
 		player.global_position = (_traces["cell"]["node"] as Node3D).global_position + Vector3(0.8, 0.05, 0.6)
-		# Tolga hücrede, samanın üstünde bağdaş kurmuş (replik "içeriden" geliyordu, içeride kimse yoktu)
-		var prisoner := Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "skin": Color("e6ad88"),
-			"hat": "fez" if GameState.flags.get("fez", true) else "none"})
+		# Tolga hücrede, samanın üstünde bağdaş kurmuş: karanlıkta parmaklığa yaklaşıp dönmüş
+		var prisoner := _mahkum
+		prisoner.add_to_group("persons")
 		prisoner.position = ByzCity.CELL_START + Vector3(-0.6, 0, 0.3)
-		prisoner.set_meta("spk", "SPK_TOLGA")
-		add_child(prisoner)
-		prisoner.set_activity("sit_ground")
 		prisoner.rotation.y = PI * 0.5            # parmaklığa (doğuya) dönük
 		player.face(prisoner.global_position + Vector3(0, 0.8, 0))
 		await hud.fade_to(0.0, 0.6)
@@ -1083,13 +1302,7 @@ func _found(loc: String) -> void:
 	var spot: Vector3 = {"kitchen": CampDay.KADRI_FRONT + Vector3(1.4, 0, 0.6), "tent": CampDay.LUTFI_POS + Vector3(-1.3, 0, 0.5),
 		"artillery": CampDay.URBAN_POS + Vector3(1.3, 0, 0.4), "market": Vector3(-1.5, 0, 12.5), "otag": Vector3(0, 0, -40.0)}.get(loc, Vector3.ZERO)
 	# Uzaktaki Tolga o anki kılığıyla: mutfak yolunda fes kancada asılı (fessiz)
-	var p := {"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "skin": Color("e6ad88"),
-		"hat": "fez" if GameState.flags.get("fez", true) else "none"}
-	if _route == "A":
-		p["apron"] = Color("e8e2d4")
-	elif _route == "Y":
-		p["robe"] = Color("7a3a8a")
-	tolga = Person.new(p)
+	tolga = Person.new(_tolga_kilik())
 	tolga.position = spot
 	add_child(tolga)
 	var view := _clear_view(spot, tolga)      # önünde aşçı ya da çadır olmayan bir açı (aşçı kadrajı kaplıyordu)
@@ -1098,9 +1311,13 @@ func _found(loc: String) -> void:
 	tolga.rotation.y = atan2(view.x - spot.x, view.z - spot.z) + 1.3
 	await hud.fade_to(0.0, 0.6)
 	await _n("D7_N_FOUND")
-	tolga.talking = true
-	await _say("SPK_TOLGA", "D7_T_FAR_" + _route + ("_FIRE" if _route == "A" and not GameState.flags.get("leblebi_given", false) else ""))
-	tolga.talking = false
+	# Mutfakta: leblebi, çakmak ya da (takasta) kaftanlı sigortacı; hiçbiri gösterilmediyse sessizce işini yapar
+	if _takas or _route != "A" or _kanit("kitchen"):
+		tolga.talking = true
+		await _say("SPK_TOLGA", "D7_T_FAR_" + ("Y" if _takas else _route) + ("_FIRE" if _route == "A" and not _takas and not GameState.flags.get("leblebi_given", false) else ""))
+		tolga.talking = false
+	else:
+		await _wait(1.5)
 	await _n("D7_N_FOUND2")
 
 
@@ -1151,6 +1368,7 @@ func _lost(loc: String) -> void:
 		var hen := Chicken.new()
 		hen.position = spot
 		add_child(hen)
+		await city.alan_gecis(spot)      # sur tarafı 450 m ötede: arazi çarpışması orada kurulsun
 	await hud.fade_to(0.0, 0.6)
 	await _n("D7_N_LOST_GOAT" if day else "D7_N_LOST_HEN")
 	await _say("SPK_MUFIDE", "D7_M_LOST" if day else "D7_M_LOST_HEN")
@@ -1161,8 +1379,7 @@ func _lost(loc: String) -> void:
 ## Rapor gönderilsin mi? Bekletmek empatik bir seçim: Sadakat < 35 ise Yönetmelik Duvarı.
 func _file_report() -> void:
 	await hud.fade_to(1.0, 0.5)
-	player.global_position = door.global_position + Vector3(1.4, 0.05, -1.3)
-	player.face(door.global_position + Vector3(1.4, 0.9, -0.3))
+	_daktilo_basina()
 	await hud.fade_to(0.0, 0.5)
 	var loc_name := tr("LOC7_" + _truth.to_upper())
 	await hud.card([[tr("UI_CH7_REPORT_HEAD"), 24, Color("f2e6c9")]], 0.1)
@@ -1488,6 +1705,8 @@ func _on_focus(id: String) -> void:
 			p = tr("UI_PROMPT7_SCAN")
 		elif id == "report":
 			p = tr("UI_PROMPT7_REPORT")
+		elif id.begins_with("gecis:"):
+			p = "E · " + tr("LOC7_WALLS" if id == "gecis:sur" else "LOC7_CHANCERY")
 	hud.set_prompt(p)
 
 
@@ -1502,6 +1721,8 @@ func _on_interact(id: String) -> void:
 		_scan(id.trim_prefix("trace:"))
 	elif id == "report":
 		_report()
+	elif id.begins_with("gecis:"):
+		_gec(id == "gecis:sur")
 	elif id.begins_with("clerk:"):
 		hud.bark("SPK_CLERK", "D7_CLERK_QUEUE", 2.5)
 	else:

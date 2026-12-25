@@ -61,20 +61,19 @@ static func kur(parent: Node3D, K: Dictionary, sokak: IstSokak, gece_kurulu := t
 					xs.append([p, Color(R_ATES.r, R_ATES.g, R_ATES.b, 0.42)])
 					say["hale"] += 1
 				i += kt.stride
-	# 2. şehrin yakın pencereleri (IstSehir._isik, yalnız gece kurulan şehirde vardır): aynı ev, aynı pencere. Eskiden kendi
+	# 2. şehrin yakın pencereleri (IstSehir._isik; her saatte kurulur, akşam yanar): aynı ev, aynı pencere. Eskiden kendi
 	# zarıyla seçiyordu: uzaktan yanan pencere yaklaşınca sönüyordu
-	if sokak != null and gece_kurulu:
+	if sokak != null:
 		var n := -1
 		for h: Dictionary in sokak.houses:
 			n += 1
 			var v := int(h["v"])
-			var dm := IstEvler.dims(v)
-			var wy := IstEvler.pencere_y(IstEvler.GF, dm.y, 0)
-			if (n * 7 + v) % 5 >= 2 or wy <= 0.0:
+			var pn: Array = IstSehir.pencereler(v, String(h["tip"])) if (n * 7 + v) % 5 < 2 else []
+			if pn.is_empty():
 				continue
 			var c: Vector2 = h["c"]
 			var on: Vector2 = h["on"]
-			var q := Vector3(c.x, IstGeo.h(on.x, on.y) - 0.04, c.y) + Basis(Vector3.UP, float(h["yaw"])) * Vector3((float((n * 13) % 3) - 1.0) * dm.x / 3.0, wy, dm.z * 0.5 + IstEvler.OVER + 0.06)
+			var q := Vector3(c.x, IstGeo.h(on.x, on.y) - 0.04, c.y) + Basis(Vector3.UP, float(h["yaw"])) * ((pn[(n * 13) % pn.size()] as Vector3) + Vector3(0, 0, 0.06))
 			xs.append([q, Color(R_PENCERE.r, R_PENCERE.g * (0.92 + 0.08 * float(n % 3)), R_PENCERE.b, 0.24)])
 			say["pencere"] += 1
 	# 3. surlarda nöbet ateşleri (beden üstü, yürüme yolu + 1,2 m)

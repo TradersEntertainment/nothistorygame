@@ -241,6 +241,10 @@ func _kos() -> void:
 		d = CampDay.al(sahne, {"avoid": [Rect2(-40.0, -18.0, 16.0, 25.0)], "gece": true})
 		print("EMANET kurulum %d ms" % (Time.get_ticks_msec() - t0))
 	await _hazir(d)
+	if "--yakinsiz" in OS.get_cmdline_user_args():      # surun yakın dilimi (eski_sur.gd Yakin) kapalı: bellek artışı ondan mı
+		for y in d.find_children("EskiSurYakin", "", true, false):
+			y.set_process(false)
+			print("EMANET yakin dilim kapatildi")
 	_bak("emanet_olur", d.emanet_olur())
 	await _yere_basar("kurulu")
 	_yerler(d)

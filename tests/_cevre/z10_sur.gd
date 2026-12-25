@@ -17,6 +17,18 @@ static func basla(c: Node, s: String) -> void:
 	c.get_tree().root.add_child(n)
 
 
+## Bölümün kendisi yerine girişi atlanmış alt sınıfı kurar ve sürer
+static func tur(eski: Node, s: String) -> void:
+	var a := eski.get_tree()
+	(load("res://tests/_cevre/z10_tur.gd") as GDScript).set("sen", s)
+	eski.queue_free()
+	await a.process_frame
+	await a.process_frame
+	var c: Node = (load("res://tests/_cevre/z10_tur.tscn") as PackedScene).instantiate()
+	a.root.add_child(c)
+	basla(c, s)
+
+
 func _ready() -> void:
 	get_tree().current_scene = ch
 	if sen == "ziyafet":
@@ -26,14 +38,25 @@ func _ready() -> void:
 	ch.hud.line_shown.connect(_satir)
 
 
+static func yaz(m: String) -> void:
+	print(m)
+	var y := "C:/oyun/log/z10_%s.txt" % ("bassiz" if DisplayServer.get_name() == "headless" else "kare")
+	var f := FileAccess.open(y, FileAccess.READ_WRITE if FileAccess.file_exists(y) else FileAccess.WRITE)
+	f.seek_end()
+	f.store_line("%.1f %s" % [Time.get_ticks_msec() / 1000.0, m])
+	f.close()
+
+
 func _yaz(ad: String) -> void:
 	var p: Vector3 = ch.player.global_position
 	var k: Vector3 = ch.kadri.global_position
-	print("Z10 %s t=%.1f tolga=(%.2f, %.2f) kadri=(%.2f, %.2f) fatih=%s" % [ad, Time.get_ticks_msec() / 1000.0, p.x, p.z, k.x, k.z, str(ch.fatih.global_position.snapped(Vector3.ONE * 0.01)) if ch.fatih.visible else "-"])
+	yaz("Z10 %s t=%.1f tolga=(%.2f, %.2f) kadri=(%.2f, %.2f) fatih=%s" % [ad, Time.get_ticks_msec() / 1000.0, p.x, p.z, k.x, k.z, str(ch.fatih.global_position.snapped(Vector3.ONE * 0.01)) if ch.fatih.visible else "-"])
 
 
 func _kare(ad: String) -> void:
 	_yaz(ad)
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg("C:/oyun/kare/kapak/z10_%s_%s.jpg" % [sen, ad], 0.86)
 
@@ -49,23 +72,30 @@ func _satir(k: String) -> void:
 		_bas = -0.4
 	if k in ["D10Z_H_FIRE", "D9_T_RADIO_DEAD", "D10Z_H_RADIO", "D10Z_T_RADIO"]:
 		await get_tree().create_timer(0.4).timeout
-		print("Z10 SON good=%d burnt=%d taste=%s" % [ch._good, ch._burnt, ch._taste_key()])
-		get_tree().quit()
+		yaz("Z10 SON good=%d burnt=%d taste=%s" % [ch._good, ch._burnt, ch._taste_key()])
+		if sen == "yangin":
+			tur(ch, "ziyafet")
+			queue_free()
+		else:
+			get_tree().quit()
 
 
 func _e() -> void:
-	Input.action_press("interact")
 	var ev := InputEventAction.new()
 	ev.action = "interact"
 	ev.pressed = true
 	Input.parse_input_event(ev)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	Input.action_release("interact")
+	ev = InputEventAction.new()
+	ev.action = "interact"
+	ev.pressed = false
+	Input.parse_input_event(ev)
 
 
 var _olcer: Node
 var _kazan := -1
+var _son := 0.0
 var _patladi := false
 var _tasi := false
 
@@ -90,6 +120,8 @@ func _process(dt: float) -> void:
 		for c in ch.hud.get_children():
 			if c is KickMeter:
 				_olcer = c
+				_kazan = 0
+				_t = 0.0
 				_olcer.visibility_changed.connect(func() -> void:
 					if is_instance_valid(_olcer) and _olcer.visible:
 						_kazan += 1
@@ -99,7 +131,10 @@ func _process(dt: float) -> void:
 		var h := 0.72
 		if (sen == "yangin" and _kazan != 1) or (sen == "ziyafet" and _kazan == 0):
 			h = 0.95
-		if absf(_olcer.value - h) < 0.03 and _bas > 0.3:
+		var ileri: float = _olcer.value + (_olcer.value - _son)      # bir kare sonra nerede olacak
+		_son = _olcer.value
+		var iyi := ileri > 0.6 and ileri < 0.8 if h < 0.8 else ileri > 0.9 and ileri < 1.1
+		if iyi and _bas > 0.3:
 			_bas = 0.0
 			_e()
 	if sen == "yangin" and not _patladi and ch.get_children().any(func(n: Node) -> bool: return n is Sprite3D):
@@ -133,7 +168,7 @@ func _yuru(p: Vector3, dur: float) -> void:
 func _tabak() -> void:
 	await get_tree().create_timer(0.8).timeout
 	await _kare("tabak_tezgah")
-	print("Z10 odak=", ch.player.focus_id, " istem=", ch.hud.prompt_text())
+	yaz("Z10 odak=%s istem=%s" % [ch.player.focus_id, ch.hud.prompt_text()])
 	await _e()
 	await get_tree().create_timer(0.9).timeout
 	await _kare("tabak_elde")
@@ -141,15 +176,15 @@ func _tabak() -> void:
 	await _kare("sofra_uzak")
 	await _yuru(ch.SOFRA, 1.9)
 	await get_tree().create_timer(0.3).timeout
-	print("Z10 odak=", ch.player.focus_id, " istem=", ch.hud.prompt_text())
+	yaz("Z10 odak=%s istem=%s" % [ch.player.focus_id, ch.hud.prompt_text()])
 	await _kare("sofra_yakin")
 	await _e()
 	await get_tree().create_timer(0.9).timeout
 	await _kare("sofra_kondu")
-	print("Z10 evre=", ch.phase)
+	yaz("Z10 evre=%s" % ch.phase)
 	await _yuru(Vector3(-9.3, 0, -5.2), 0.4)
 	await _yuru(Vector3(-12.6, 0, -5.4), 0.6)
-	print("Z10 evre=", ch.phase)
+	yaz("Z10 evre=%s" % ch.phase)
 	var i := 0
 	while i < 14:      # Sultan'ın gelişi
 		await get_tree().create_timer(0.6).timeout

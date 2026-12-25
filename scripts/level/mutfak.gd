@@ -140,7 +140,8 @@ static func sandik(parent: Node3D, pos: Vector3, boy: Vector3, yaw := 0.0, renk 
 
 ## Ağzı bağlı çuval / bohça (düz top yerine). pos: taban, boy: ölçü (m)
 static func cuval(parent: Node3D, pos: Vector3, boy: Vector3, yaw := 0.0, renk := Color(0.95, 0.88, 0.74)) -> void:
-	if esya(parent, "esya_barut_torbasi", pos, boy, yaw, {"doygunluk": 0.45, "ton": renk}) == null:
+	var ic: Color = [Color("c79a55"), Color("d8c79c"), Color("a8743a"), Color("c79a55")][_cesit(pos)]      # buğday, pirinç, mercimek
+	if esya(parent, "esya_barut_torbasi", pos, boy, yaw, {"doygunluk": 0.45, "ton": renk, "ic": ic}) == null:
 		Props.ball(parent, boy.x * 0.5, pos + Vector3(0, boy.y * 0.5, 0), Color("b8a27a"), Vector3(1.0, boy.y / boy.x, 1.0), 9)
 	kati(parent, Vector3(boy.x * 0.8, boy.y, boy.z * 0.8), pos + Vector3(0, boy.y * 0.5, 0), yaw)
 
@@ -708,6 +709,29 @@ class Boya:
 		_sade_ekle(xf, profil)
 
 
+	## Eğri yaprak yüzü: f(u −1…1, v 0–1) → yer, renk(u, v, satır, sütun) → Color. İnce ikinci kat iç yüzdür (ışık arkadan da doğru).
+	## Yürüme yüzüne girmez: gövdesi torna ile çizilir
+	func yaprak_yuz(xf: Transform3D, us: Array, nv: int, orta: Vector3, f: Callable, renk: Callable) -> void:
+		var m := us.size()
+		for kat in 2:
+			for j in nv + 1:
+				for i in m:
+					var q: Vector3 = f.call(float(us[i]), float(j) / nv)
+					var c: Color = renk.call(float(us[i]), float(j) / nv, j, i)
+					st.set_color(c.lightened(0.12) if kat == 1 else c)
+					st.add_vertex(xf * (q - (q - orta).normalized() * 0.002 * kat))
+			for j in nv:
+				for i in m - 1:
+					var a := n + j * m + i
+					var uc: Array = [a, a + 1, a + m, a + 1, a + m + 1, a + m]
+					if kat == 1:
+						uc = [a, a + m, a + 1, a + 1, a + m, a + m + 1]
+					for k: int in uc:
+						st.add_index(k)
+			n += m * (nv + 1)
+			_sade_n += m * (nv + 1)
+
+
 	func _sade_ekle(xf: Transform3D, profil: Array) -> void:
 		var m := profil.size()
 		var en := 0
@@ -783,10 +807,31 @@ static func sogan(b: Boya, p: Vector3, yaw := 0.0, k := 1.0, egim := Vector3.ZER
 		return c.lerp(Color("a88a58"), smoothstep(0.68, 0.95, t) * 0.8).darkened(0.3 * smoothstep(0.12, 0.0, t)), 16, 0.02)
 
 
+## Baş lahana: açık yeşil sıkı göbek, çevresine sarılmış ak damarlı dış yapraklar; kenarları dışa kıvrık (eskisi pürtüklü koyu
+## yeşil bir toptu, brokoli sanılıyordu; brokoli 1453'te burada yok)
 static func lahana(b: Boya, p: Vector3, yaw := 0.0, k := 1.0) -> void:
-	b.torna(_xf(p, yaw, k), _yay(0.115, 0.185, 0.85, 17), func(t: float, a: float, g: float) -> Color:
-		var dam := smoothstep(0.8, 1.0, cos(a * 6.0 + sin(t * 9.0) * 0.8)) + 0.5 * smoothstep(0.75, 1.0, cos(a * 24.0 + t * 26.0))
-		return Color("3e5a26").lerp(Color("8fa45e"), clampf(dam * 0.7 + g * 0.7 + 0.3 * t, 0.0, 1.0)).darkened(0.3 * (1.0 - t)), 36, 0.16, 6)
+	var xf := _xf(p, yaw, k)
+	b.torna(xf, _yay(0.104, 0.176, 0.8, 11), func(t: float, a: float, g: float) -> Color:
+		var dam := smoothstep(0.55, 1.0, cos(a * 5.0 + 1.4 * sin(t * 5.0)))
+		return Color("9db56c").lerp(Color("d3dcae"), clampf(0.25 + dam * 0.55 + g * 0.5, 0.0, 1.0)).darkened(0.35 * smoothstep(0.35, 0.0, t)), 20, 0.02)
+	for i in 6:
+		var ya := i * 2.39996 + 0.4
+		var acik_y := 0.05 if i >= 4 else 0.016      # son iki yaprak gevşek, dışa düşük
+		var ust := 0.15 if i >= 4 else 0.62 - 0.09 * i
+		var dal := 0.004 + 0.0035 * (i % 3)
+		b.yaprak_yuz(xf, [-1.0, -0.72, -0.36, -0.07, 0.07, 0.36, 0.72, 1.0], 7, Vector3(0, 0.09, 0), func(u: float, v: float) -> Vector3:
+			var f := lerpf(-1.42, ust - 0.22 * u * u, v)
+			var a := ya + u * 1.02 * (0.42 + 0.58 * sin(minf(v * 1.7, 1.0) * PI * 0.5)) * (1.0 - 0.35 * smoothstep(0.6, 1.0, v))
+			var kiv := maxf(absf(u * u * u) * smoothstep(0.15, 0.6, v), smoothstep(0.62, 1.0, v))
+			var dis := dal + kiv * acik_y + 0.004 * kiv * sin(u * 8.0 + i * 1.7 + v * 5.0) - 0.0025 * float(absf(u) < 0.1)
+			var r := 0.104 * pow(maxf(cos(f), 0.0), 0.8) + dis
+			return Vector3(cos(a) * r, 0.088 + 0.088 * sin(f) + dis * 0.35 * sin(f) - 0.012 * float(i >= 4) * smoothstep(0.6, 1.0, v), sin(a) * r),
+			func(u: float, v: float, j: int, s: int) -> Color:
+			var c := Color("7d9c5c").lerp(Color("5f8450"), clampf(0.25 * i / 5.0 + 0.5 * absf(u) + 0.25 * v, 0.0, 1.0))
+			c = c.lerp(Color("b5c78c"), 0.34 * float((j + mini(s, 7 - s)) % 2))      # yan damarlar: çapraz açık sıralar
+			if absf(u) < 0.1:
+				c = Color("dfe3c6").lerp(c, 0.65 * v)
+			return c.lerp(Color("c9d2a4"), 0.5 * smoothstep(0.3, 0.0, v)).darkened(0.22 * smoothstep(0.4, 0.0, v)))
 
 
 static func salgam(b: Boya, p: Vector3, yaw := 0.0, k := 1.0, egim := Vector3.ZERO) -> void:

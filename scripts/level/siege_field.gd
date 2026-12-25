@@ -1477,7 +1477,7 @@ func _great_gun_works() -> void:
 			z += 1.3
 		if gun_gate:
 			# Sepet sırasının ucunda kalın direk
-			d.cyl(0.16, 2.2, Vector3(sx, 1.1, GUN_GATE_Z - 0.1), WOOD.darkened(0.3), Vector3.ZERO, 6)
+			Mutfak.direkler(self, [[Vector3(sx, -0.2, GUN_GATE_Z - 0.1), Vector3(sx + 0.03, 2.05, GUN_GATE_Z - 0.12), 0.14]], Color("6b543a"), 61 + int(sx)).set_meta("no_walk", true)
 	d.build(self)
 
 

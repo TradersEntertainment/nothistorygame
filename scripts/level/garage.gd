@@ -727,6 +727,16 @@ func _build_items() -> void:
 		items[id] = {"node": node, "body": body}
 
 
+## Tolga'nın garajdan götürdüğü eşya (sonra harcadığı ya da birine verdiği de) rafta durmaz; kalanlar etkileşimsizdir.
+## Yalnız çantadakilere bakılıyordu: Hüseyin'e verilen küp 2026'da hem müzede hem Hikmet'in rafındaydı.
+func gidenler_rafta_yok() -> void:
+	var giden: Array = GameState.flags.get("start_bag", [])
+	for id: String in items:
+		(items[id]["body"] as StaticBody3D).collision_layer = 0
+		if id in GameState.bag or id in giden:
+			set_item_visible(id, false)
+
+
 func set_item_visible(id: String, on: bool, animate := false) -> void:
 	var entry: Dictionary = items[id]
 	var node := entry["node"] as Node3D

@@ -3,6 +3,7 @@ extends RefCounted
 ## Büyük Saray harabeleri, Khalke kalıntısı, Zeuksippos hamamı harabesi, Nea Ekklesia kalıntısı. Bkz. hipodrom.gd.
 
 const K := preload("res://scripts/world/ist/hipodrom_kit.gd")
+const KANAT := preload("res://scripts/world/ist/kapi_kanat.gd")
 
 static func catalog() -> Array:
 	return [
@@ -28,6 +29,13 @@ static func _sz(k: float) -> Vector2:
 	return Vector2(maxf(120.0 * k, 52.0), maxf(150.0 * k, 66.0))
 
 
+const APSIS_K := 0.26            # apsis yarıçapı / salon eni
+
+## Teras merdiveninin yeri: iki salonun arasındaki geçidin başı (bostan sıralarının üstünden geçiyordu)
+static func _teras_x(sz: Vector2) -> float:
+	return sz.x * 0.045
+
+
 ## Salon: dört duvar (kapı boşlukları ≥ 2,4 m), yarı yıkık, içi mozaikli döşeme, tonoz yıkığı (düşmüş kemer parçaları), ot.
 static func _hall(host: Node3D, cx: float, cz: float, w: float, d: float, h: float, rng: RandomNumberGenerator, lod: int, y0 := 0.0, apse := false) -> void:
 	var t := 1.1
@@ -38,9 +46,14 @@ static func _hall(host: Node3D, cx: float, cz: float, w: float, d: float, h: flo
 		var x := cx + sx * (w * 0.5 - t * 0.5)
 		_wall_with_door(host, Vector2(x, cz - d * 0.5), Vector2(x, cz + d * 0.5), h, t, wall, rng, y0, d * (0.5 if sx < 0 else 0.25))
 	_wall_with_door(host, Vector2(cx - w * 0.5, cz + d * 0.5 - t * 0.5), Vector2(cx + w * 0.5, cz + d * 0.5 - t * 0.5), h, t, wall, rng, y0, w * 0.5)
-	_wall_with_door(host, Vector2(cx - w * 0.5, cz - d * 0.5 + t * 0.5), Vector2(cx + w * 0.5, cz - d * 0.5 + t * 0.5), h * 0.7, t, wall, rng, y0, -1.0)
+	_wall_with_door(host, Vector2(cx - w * 0.5, cz - d * 0.5 + t * 0.5), Vector2(cx + w * 0.5, cz - d * 0.5 + t * 0.5), h * 0.7, t, wall, rng, y0, w * 0.5 if apse else -1.0)
 	if apse:
-		K.sc(host, w * 0.3, h * 0.6, Vector3(cx, y0 + h * 0.3, cz - d * 0.5 - w * 0.15), wall.darkened(0.05), 8, w * 0.29)
+		# apsis: salonun kuzey duvarının dışında yarım yuvarlak yıkık duvar (dolu silindir salonun ve terasın içine giriyordu)
+		var r := w * APSIS_K
+		for i in 6:
+			var a := PI + PI * i / 6.0
+			var b := PI + PI * (i + 1) / 6.0
+			K.ruin_wall(host, Vector2(cx + cos(a) * r, cz - d * 0.5 + sin(a) * r), Vector2(cx + cos(b) * r, cz - d * 0.5 + sin(b) * r), h * (0.62 if i % 2 == 0 else 0.5), 0.9, wall.darkened(0.05), rng, "brick", y0)
 	if lod == 0:
 		K.mosaic(host, Vector3(cx, y0 + 0.12, cz), Vector2(minf(w - 4.0, 9.0), minf(d - 4.0, 9.0)), rng, 7)
 		# düşmüş tonoz kemerleri ve sütun gövdeleri
@@ -92,7 +105,14 @@ static func build_buyuk_saray(host: Node3D, k: float = 0.5, lod: int = 0) -> voi
 	K.kemer_dizisi(host, Vector2(sz.x * 0.05, sz.y * 0.47), Vector2(sz.x * 0.42, sz.y * 0.47), 3.8, K.BRICK.lerp(K.STONE, 0.3), rng, 0.1, 0.5)
 	if lod == 0:
 		for i in 7:
-			var fp := Vector3(rng.randf_range(-0.35, 0.35) * sz.x, 0.55, rng.randf_range(-0.1, 0.4) * sz.y)
+			var fp := Vector3.ZERO
+			for dene in 14:      # devrik gövde salon duvarının içinden geçmesin
+				fp = Vector3(rng.randf_range(-0.35, 0.35) * sz.x, 0.55, rng.randf_range(-0.1, 0.4) * sz.y)
+				var ok := true
+				for s: Rect2 in [Rect2(-sz.x * 0.2 - 11.0, -12.0, 22.0, 24.5), Rect2(sz.x * 0.25 - 9.0, sz.y * 0.1 - 10.0, 18.0, 20.0), Rect2(-sz.x * 0.12 - 8.0, sz.y * 0.32 - 7.0, 16.0, 14.0)]:
+					ok = ok and (not s.grow(2.6).has_point(Vector2(fp.x, fp.z)) or s.grow(-4.0).has_point(Vector2(fp.x, fp.z)))
+				if ok:
+					break
 			var fl := rng.randf_range(3.0, 5.5)
 			K.sc(host, 0.45, fl, fp, K.MARBLE.darkened(0.1 + rng.randf() * 0.08) if i % 3 else K.PORPHYRY, 10, 0.42, Vector3(90.0, rng.randf() * 180.0, 0), 1.0)
 			K.vb(host, Vector3(1.2, 0.45, 1.2), fp + Vector3(rng.randf_range(-2, 2), -0.3, rng.randf_range(-2, 2)), K.LIGHT.darkened(0.1), Vector3(rng.randf() * 30.0, rng.randf() * 90.0, rng.randf() * 30.0))
@@ -108,20 +128,21 @@ static func build_buyuk_saray(host: Node3D, k: float = 0.5, lod: int = 0) -> voi
 		K.scatter(host, Rect2(-tw * 0.4, tz - 7.0, tw * 0.8, 10.0), 40, rng, 4.6, "ot")
 	# teras basamakları (doğal çıkış): 0,4 m × 6 + 0,4 × 6
 	for s in 6:
-		K.ground_box(host, 3.0, 0.4 * (s + 1) + 0.1, 1.0, tw * 0.3, tz + 8.0 + (5 - s) * 1.0, K.STONE_D, "ashlar")
-	# salonlar
-	_hall(host, -sz.x * 0.2, -sz.y * 0.05, 22.0, 26.0, 6.0, rng, lod, 0.1, true)
+		K.ground_box(host, 3.0, 0.4 * (s + 1) + 0.1, 1.0, _teras_x(sz), tz + 7.5 + (5 - s) * 1.0, K.STONE_D, "ashlar")
+	# salonlar (batı salonunun apsisi terasın önünde biter)
+	_hall(host, -sz.x * 0.2, tz + 7.5 + 22.0 * APSIS_K + 12.0, 22.0, 24.0, 6.0, rng, lod, 0.1, true)
 	_hall(host, sz.x * 0.25, sz.y * 0.1, 18.0, 20.0, 4.6, rng, lod, 0.1, false)
 	_hall(host, -sz.x * 0.12, sz.y * 0.32, 16.0, 14.0, 3.6, rng, lod, 0.1, false)
-	# bostanlaşmış avlu: sürülmüş sıralar (alçak toprak şeritleri, katı değil ama 12 cm) ve çit
+	# bostanlaşmış avlu: terasla doğu salonunun arasında sürülmüş sıralar (alçak toprak şeritleri, 12 cm) ve çit
 	if lod == 0:
-		for r in 12:
-			K.vb(host, Vector3(10.0, 0.12, 0.7), Vector3(sz.x * 0.25, 0.16, -sz.y * 0.22 + r * 1.5), K.SOIL.darkened(0.15))
+		var bz := tz + 9.2
+		for r in 8:
+			K.vb(host, Vector3(10.0, 0.12, 0.7), Vector3(sz.x * 0.25, 0.16, bz + r * 1.45), K.SOIL.darkened(0.15))
 			for c in 5:
 				if rng.randf() < 0.7:
-					K.vb(host, Vector3(0.35, 0.3, 0.35), Vector3(sz.x * 0.25 - 4.0 + c * 2.0, 0.37, -sz.y * 0.22 + r * 1.5), K.GRASS_D, Vector3(0, rng.randf() * 90.0, 0))
-		K.ruin_wall(host, Vector2(sz.x * 0.1, -sz.y * 0.25), Vector2(sz.x * 0.4, -sz.y * 0.25), 1.1, 0.5, K.STONE_D, rng, "rubble", 0.1)
-		K.ruin_wall(host, Vector2(sz.x * 0.4, -sz.y * 0.25), Vector2(sz.x * 0.4, 0.0), 1.1, 0.5, K.STONE_D, rng, "rubble", 0.1)
+					K.vb(host, Vector3(0.35, 0.3, 0.35), Vector3(sz.x * 0.25 - 4.0 + c * 2.0, 0.37, bz + r * 1.45), K.GRASS_D, Vector3(0, rng.randf() * 90.0, 0))
+		K.ruin_wall(host, Vector2(sz.x * 0.12, bz - 1.0), Vector2(sz.x * 0.4, bz - 1.0), 1.1, 0.5, K.STONE_D, rng, "rubble", 0.1)
+		K.ruin_wall(host, Vector2(sz.x * 0.4, bz - 1.0), Vector2(sz.x * 0.4, sz.y * 0.1 - 10.6), 1.1, 0.5, K.STONE_D, rng, "rubble", 0.1)
 	# ayakta kalmış üç sütun (porfir/mermer) ve düşmüş başlıklar
 	for i in 3:
 		var cx := sz.x * 0.05 + i * 3.4
@@ -147,7 +168,7 @@ static func climbs_buyuk_saray(k: float = 0.5) -> Array:
 	var sz := _sz(k)
 	var tw := sz.x * 0.8
 	var tz := -sz.y * 0.5 + 8.0
-	return [[Vector3(tw * 0.3, 0.1, tz + 15.0), Vector3(tw * 0.3, 2.5, tz + 7.0), "basamak"],
+	return [[Vector3(_teras_x(sz), 0.1, tz + 14.5), Vector3(_teras_x(sz), 2.5, tz + 6.5), "basamak"],
 			[Vector3(sz.x * 0.3 - 1.2, 0, sz.y * 0.45), Vector3(sz.x * 0.3 + 3.5, 1.6, sz.y * 0.45), "sandik"]]
 
 
@@ -174,9 +195,10 @@ static func build_khalke(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	for sx2: float in [-1.0, 1.0]:
 		K.ground_box(host, fw, h * 0.92, 1.6, sx2 * (1.8 + fw * 0.5), d * 0.5 - 0.8, wall, "brick", 0.3)
 	K.ground_box(host, 3.6, h * 0.92 - 4.2, 1.6, 0, d * 0.5 - 0.8, wall, "brick", 4.5)
+	# kapalı iki kanat (içi moloz dolu kalıntı; ağızda düz siyah levha vardı, içinden geçiliyordu)
+	KANAT.kur(host, Vector3(0, 0.3, d * 0.5 - 0.55), PI, 3.6, 4.2, true, lod, 5.0, false)
 	# alınlık ve kemer: kapı üstü boşluk (eski ikon boşluğu), bronz çerçeve izi
 	if lod == 0:
-		K.vb(host, Vector3(3.6, 4.2, 0.08), Vector3(0, 2.4, d * 0.5 + 0.03), K.DARK)
 		K.vb(host, Vector3(4.2, 0.3, 0.14), Vector3(0, 4.55, d * 0.5 + 0.05), K.LIGHT)
 		K.vb(host, Vector3(0.3, 4.4, 0.14), Vector3(-2.1, 2.5, d * 0.5 + 0.05), K.BRONZE)
 		K.vb(host, Vector3(0.3, 4.4, 0.14), Vector3(2.1, 2.5, d * 0.5 + 0.05), K.BRONZE)
@@ -188,10 +210,19 @@ static func build_khalke(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	# üst: yıkık tonoz izleri: yarım kubbe tabanı ve ot, düz üst katı
 	K.ground_box(host, w - 0.2, 0.4, d + 0.2, 0, 0, K.STONE, "ashlar", 0.3 + h)
 	K.sc(host, w * 0.3, 1.6, Vector3(0, 0.3 + h + 0.4 + 0.8, 0), K.BRICK2, 10, w * 0.27)
-	# kapı önünde 5 basamak (yıkık duvar basamağı) ve yan duvar tepesine çıkış (moloz yığını)
-	var steps := int(h / 0.4)
-	for s in steps:
-		K.ground_box(host, 0.9, 0.3 + (s + 1) * 0.4, 3.0, w * 0.5 + 0.5 + (steps - 1 - s) * 0.9, d * 0.1, K.STONE_D, "ashlar")
+	# dama çıkış: arka duvara yapışık dar taş merdiven (yanda 30 m'lik dolu merdiven komşu yapıya giriyordu)
+	var km := _khalke_merdiven(k)
+	var n := int(km["n"])
+	for s in n:
+		K.ground_box(host, float(km["en"]), float(km["y"]) * (s + 1) / n, 1.3, float(km["x0"]) + (s + 0.5) * float(km["en"]), -d * 0.5 - 0.75, K.STONE_D, "ashlar", 0.3)
+
+
+## Arka merdiven: basamak sayısı, basamak derinliği, toplam yükseklik, ilk basamağın x'i (batıdan doğuya çıkar)
+static func _khalke_merdiven(k: float) -> Dictionary:
+	var w := maxf(30.0 * k, 16.0)
+	var y := maxf(18.0 * k, 9.0) + 0.4
+	var n := ceili(y / 0.3)
+	return {"n": n, "en": (w - 0.6) / n, "y": y, "x0": -w * 0.5 + 0.3}
 
 
 static func perches_khalke(k: float = 0.5) -> Array:
@@ -200,11 +231,9 @@ static func perches_khalke(k: float = 0.5) -> Array:
 
 
 static func climbs_khalke(k: float = 0.5) -> Array:
-	var w := maxf(30.0 * k, 16.0)
 	var d := maxf(24.0 * k, 14.0)
-	var h := maxf(18.0 * k, 9.0)
-	var steps := int(h / 0.4)
-	return [[Vector3(w * 0.5 + 0.5 + steps * 0.9 + 0.8, 0, d * 0.1), Vector3(w * 0.5 - 0.3, 0.3 + steps * 0.4, d * 0.1), "basamak"]]
+	var km := _khalke_merdiven(k)
+	return [[Vector3(float(km["x0"]) - 0.8, 0.3, -d * 0.5 - 0.75), Vector3(float(km["x0"]) + float(km["en"]) * (int(km["n"]) - 0.5), 0.3 + float(km["y"]), -d * 0.5 - 0.75), "basamak"]]
 
 
 # ---------------------------------------------------------------------------------------------------------------

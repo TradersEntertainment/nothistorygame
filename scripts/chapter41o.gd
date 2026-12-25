@@ -28,7 +28,7 @@ const TURGUT_LOOK := {"coat": Color("b3262d"), "pants": Color("e8e0d0"), "hat": 
 const AZAPS := [
 	{"coat": Color("6a4a3a"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true},
 	{"coat": Color("3a6b3a"), "pants": Color("d8d0c0"), "hat": "azap", "beard": true},
-	{"coat": Color("c98a3a"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": true},
+	{"coat": Color("c98a3a"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "beard": true},
 	{"coat": Color("8a2b22"), "pants": Color("d8d0c0"), "hat": "azap", "mustache": true},
 	{"coat": Color("2f5fa8"), "pants": Color("e8e0d0"), "hat": "turban", "beard": true},
 	{"coat": Color("6a5a3a"), "pants": Color("d8d0c0"), "hat": "azap"},
@@ -157,7 +157,7 @@ func _build() -> void:
 		s.set_activity("sit")
 	# İskelenin üstünde kum torbası ve su kabıyla bekleyen iki azap
 	# Kulenin üstündekiler talim çiftleri ve okçularla aynı kılıkta olmasın (aynı adam iki yerde görünüyordu)
-	bag_man = _top_man(BAG_AT, AZAPS[0].merged({"coat": Color("8a6a3a"), "hat": "bork"}, true))
+	bag_man = _top_man(BAG_AT, AZAPS[0].merged({"coat": Color("8a6a3a")}, true))
 	pot_man = _top_man(POT_AT, AZAPS[5].merged({"coat": Color("4a5a3a"), "beard": true}, true))
 	_pot = Node3D.new()
 	add_child(_pot)

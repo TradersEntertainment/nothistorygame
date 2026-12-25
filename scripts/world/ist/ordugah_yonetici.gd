@@ -54,18 +54,37 @@ func kur(plan: Array) -> void:
 		by[ck].append(i)
 	var onb := {}            # ortak ağların açılmış yüzeyleri (çadır, kazık, kişi: bütün hücrelerde aynı ağlar)
 	var depodan := 0
+	# Açık dünya P7: pişmiş hücreler diskte de saklanır (aynı bölge ikinci kez açılınca çadırlar yeniden kurulup pişirilmez)
+	var ims := {}
+	var eksik := false
+	for ck: Vector2i in by:
+		LoadingScreen.nabiz("ordugah")
+		ims[ck] = DEPO.ordu_imza(items, by[ck], Vector2((ck.x + 0.5) * HUCRE, (ck.y + 0.5) * HUCRE), HUCRE, gece)
+		eksik = eksik or DEPO.ordu_al(ims[ck]).is_empty()
+	var ob_imza := _ob_imza(ims.values()) if eksik else ""
+	var ob: Variant = IstSokak.onbellek_oku("ordu", ob_imza) if eksik else null
+	var diskten := 0
 	for ck: Vector2i in by:
 		LoadingScreen.nabiz("ordugah")
 		var cen := Vector2((ck.x + 0.5) * HUCRE, (ck.y + 0.5) * HUCRE)
 		var kap := HIZLI.new()
 		var rmax := 0.0
 		var ates_x: Array = []
-		var im := DEPO.ordu_imza(items, by[ck], cen, HUCRE, gece)
+		var im: int = ims[ck]
 		var dp := DEPO.ordu_al(im)            # açık dünya P7: giden şehrin aynı hücresi
+		if not dp.is_empty():
+			depodan += 1
+		elif ob is Dictionary and (ob as Dictionary).has(im):
+			var od: Array = ob[im]
+			var oa: ArrayMesh = null
+			if not (od[0] as Array).is_empty():
+				oa = ArrayMesh.new()
+				oa.set("_surfaces", od[0])
+			dp = [oa, od[1], od[2]]
+			diskten += 1
 		if not dp.is_empty():
 			rmax = dp[1]
 			ates_x = dp[2]
-			depodan += 1
 		for i: int in (by[ck] if dp.is_empty() else []):
 			LoadingScreen.nabiz("ordugah")
 			var it: Dictionary = items[i]
@@ -100,7 +119,29 @@ func kur(plan: Array) -> void:
 			g.visible = gece
 		hucreler.append({"c": cen, "r": rmax, "mi": mi, "idx": by[ck], "yakin": false, "im": im, "ates": ates_x})
 	uzak_ms = Time.get_ticks_msec() - t0
-	print("ISTORDU uzak_hucre=%d ms=%d depodan=%d" % [hucreler.size(), uzak_ms, depodan])
+	print("ISTORDU uzak_hucre=%d ms=%d depodan=%d diskten=%d" % [hucreler.size(), uzak_ms, depodan, diskten])
+	if eksik and not (ob is Dictionary):
+		var veri := {}
+		for hc: Dictionary in hucreler:
+			var hm := (hc["mi"] as MeshInstance3D).mesh
+			veri[hc["im"]] = [hm.get("_surfaces") if hm != null else [], hc["r"], hc["ates"]]
+		IstSokak.onbellek_yaz("ordu", ob_imza, veri, true)
+
+
+## Uzak ağın biçimini belirleyen betikler (kurucular, canlılar, kumaş, renk ortalaması) ve model kataloğu
+const OB_BETIK := ["ordugah", "ordugah_cadir", "ordugah_cephe", "ordugah_donanma", "ordugah_kanat", "ordugah_kisi", "ordugah_kit", "ordugah_oba",
+	"ordugah_ocak", "ordugah_otag", "ordugah_yapi", "ordugah_yapi2", "ordugah_yerleske", "ordugah_yonetici", "canli_kit", "kumas", "hizli_pisir"]
+
+static func _ob_imza(ims: Array) -> String:
+	var p: Array = []
+	for b: String in OB_BETIK:
+		p.append("res://scripts/world/ist/%s.gd" % b)
+	for y: String in ["res://scripts/level/props.gd", "res://scripts/world/world1453.gd", "res://scripts/world/gmodel.gd", "res://scripts/npc/crowd.gd",
+			"res://scripts/npc/hayvan_pisir.gd", "res://scripts/npc/hayvan_model.gd"]:
+		p.append(y)
+	var s := ims.duplicate()
+	s.sort()
+	return IstSokak.onbellek_imza(p + [s, IstOrdugah.tarih, str(GModel.katalog()).hash(), GModel.acik(), HUCRE])
 
 
 static var _umat: StandardMaterial3D

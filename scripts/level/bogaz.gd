@@ -889,7 +889,7 @@ func _hisar_kapisi(o: Vector3, yon: Vector3, dag := false) -> void:
 		n = -n
 	u = Vector3.UP.cross(n)
 	var yd := rad_to_deg(atan2(n.x, n.z))
-	var yer := Vector3(o.x, 0, o.z) + n * 1.5
+	var yer := Vector3(o.x, 0, o.z) + n * 1.74      # sur yüzü dibe doğru dışa eğik: 1,5'te kanatların alt üçte biri duvarın içindeydi
 	var tb := -INF      # eşik: önündeki yamacın en yüksek yeri
 	for s: float in [-1.6, 0.0, 1.6]:
 		var q := yer + u * s + n * 0.5
@@ -899,10 +899,10 @@ func _hisar_kapisi(o: Vector3, yon: Vector3, dag := false) -> void:
 	for s: float in [-1.0, 1.0]:
 		for j in 5:
 			var en := 0.62 if j % 2 == 0 else 0.44
-			tas.append([yer + u * s * (1.25 + en * 0.5) + Vector3(0, j * 0.56, 0) + n * 0.02, Vector3(en, 0.55, 0.66), yd, C_STONE.darkened(0.06 + 0.05 * ((j * 2 + int(s)) % 3))])
-	tas.append([yer + Vector3(0, 2.8, 0) + n * 0.04, Vector3(3.5, 0.5, 0.74), yd, C_STONE.darkened(0.04)])
+			tas.append([yer + u * s * (1.25 + en * 0.5) + Vector3(0, j * 0.56, 0) + n * 0.02, Vector3(en, 0.55, 1.1), yd, C_STONE.darkened(0.1 + 0.09 * ((j * 2 + int(s) + 1) % 3))])
+	tas.append([yer + Vector3(0, 2.8, 0) + n * 0.04, Vector3(3.5, 0.5, 1.18), yd, C_STONE.darkened(0.08)])
 	for j in 5:
-		tas.append([yer + u * (j - 2) * 0.62 + Vector3(0, 3.31, 0) + n * 0.02, Vector3(0.6, 0.42 + 0.1 * (2 - absi(j - 2)), 0.6), yd, C_STONE.darkened(0.1 + 0.05 * (j % 2))])
+		tas.append([yer + u * (j - 2) * 0.62 + Vector3(0, 3.31, 0) + n * 0.02, Vector3(0.6, 0.42 + 0.1 * (2 - absi(j - 2)), 1.04), yd, C_STONE.darkened(0.12 + 0.1 * (j % 2))])
 	for k in 3:      # eşik ve iki basamak
 		tas.append([yer + n * (0.55 + k * 0.42) - Vector3(0, 0.62 + k * 0.2, 0), Vector3(3.3 + k * 0.5, 0.62, 0.5 + (0.5 if k == 0 else 0.0)), yd, C_STONE.darkened(0.16 + 0.04 * k)])
 	Kit.yontma(self, tas, false, "HisarKapi")

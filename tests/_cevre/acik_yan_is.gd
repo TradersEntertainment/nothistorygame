@@ -133,6 +133,8 @@ func _koy(yi: Node3D, p: Vector3, bak: Vector3) -> void:
 
 func _dene(t: String) -> void:
 	son = []
+	for k: String in ["yi_dene_" + t, "yi_yildiz_dene_" + t]:      # deneme profilinde önceki koşunun rekoru kalır
+		GameState.stats.erase(k)
 	player.frozen = false
 	var boy: float = {"okculuk": 11.0, "tufek": 34.0, "top": 58.0}.get(t, 0.0)
 	var yon := 0.6
@@ -166,6 +168,7 @@ func _dene(t: String) -> void:
 	yi.bitti.connect(func(a: String, p: int, k: bool, o: int) -> void: son = [a, p, k, o])
 	await _bekle(0.5)
 	_bak(t + " uzakta kurulmaz", yi._ortam == null and yi._govde == null)
+	_bak(t + " ustune ikinci nokta gelmez", YanIs.bos_yer(ev, merkez, 4.0).distance_to(yi.global_position) > 12.0)
 	var g: Vector3 = yi._t.get("govde", Vector3.UP)
 	_koy(yi, Vector3(2.4, 0, 9.5), Vector3(0, 1.1, -1.0))
 	var kare := Engine.get_process_frames()

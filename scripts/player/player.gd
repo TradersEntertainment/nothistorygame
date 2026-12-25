@@ -1353,10 +1353,13 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		if _both_r == Vector3.INF or _sag_eksen != Vector3.ZERO:
 			sap = free_eksen
 	elif _flail_t <= 0.0 and cam_held:
-		pos = _cam.position + Vector3(-0.075, -0.045, 0.03)
-		roll = 15.0
-		tilt = -5.0
-		curl = -70.0
+		# Makine sol avucun üstünde durur (bilek yanındayken el gövdenin içinde kalıyordu): avuç yukarı, parmaklar önden çıkar
+		var alt := _cam.position + _cam.basis * _cam_taban()
+		roll = 180.0
+		curl = -10.0
+		pos = alt
+		for i in 4:
+			pos = alt - _sol_q(pos, roll, tilt) * CAM_AVUC
 	elif _balance != INF and _flail_t <= 0.0:
 		# Sol kol yana açık: eğim sola gidince iner, sağa gidince kalkar
 		pos = _free_base + Vector3(-0.1, 0.04 + _balance * 0.07, 0.06)
@@ -2949,11 +2952,25 @@ var _cam_tw: Tween
 var _cam_fov_tw: Tween
 var _cam_hand_was := false
 var _cam_keep_ms := 0                       # baskı çıkarken kürekte bile cebe inmesin
+const CAM_AVUC := Vector3(0.0, -0.03, -0.088)      # makinenin tabanının sol elin yerelinde değdiği yer (avucun içi)
 const CAM_LOW := Vector3(0.36, -0.24, -0.46)
 const CAM_UP := Vector3(0.0, -0.205, -0.3)
 ## Deklanşörden sonra makine çevrilir: ön yüzü (yuva) Tolga'ya bakar, baskı ona doğru çıkar
 const CAM_LOOK := Vector3(0.09, -0.095, -0.38)
 const CAM_LOOK_ROT := Vector3(20, 168, 0)
+
+
+## Makinenin tabanının ortası (kendi yerelinde), görünen ağların kutusundan; bir kez ölçülür
+func _cam_taban() -> Vector3:
+	if not _cam.has_meta("taban"):
+		var ab := AABB()
+		var inv := _cam.global_transform.affine_inverse()
+		for m: MeshInstance3D in _cam.find_children("*", "MeshInstance3D", true, false):
+			if m.mesh and m.visible:
+				var k := inv * m.global_transform * m.get_aabb()
+				ab = k if ab.size == Vector3.ZERO else ab.merge(k)
+		_cam.set_meta("taban", Vector3(ab.get_center().x, ab.position.y, ab.get_center().z))
+	return _cam.get_meta("taban")
 
 
 ## model: elden ele geçen makine (Nihat'ın elinden): dünyadaki yerinden ele uçar.
@@ -3216,6 +3233,8 @@ func select_item(i: int, take := true) -> void:
 				GameState.flags["held_item"] = id   # oyuncunun seçimi bu bölümde hatırlanır (sahnenin verdiği değil)
 				GameState.flags["held_item_scene"] = _scene_key()
 			_held_model = Items.build(id)
+			if id == "cube":
+				EsyaModel.kup_boya(_held_model, -1, EsyaModel.KUP_UST)      # düz tutuşta Tolga'ya üst yüz bakar
 			Props.strip_outlines(_held_model)
 			# Elde tutulan eşya gölge atmaz (bazıları atıyor bazıları atmıyordu: telefon, kitap, termos, selfie çubuğu); el ve eşyanın
 			# gölgesi gövdeyle birlikte ShadowBody'den gelir
@@ -3364,6 +3383,9 @@ func _use_held() -> void:
 		if item == "selfie":
 			await selfie_shot(hud, Quests.who(target))
 		hud.quest_update(item, target, qr == "done")
+	if target != "" and item == "cube":
+		_kup_cevrildi(int({"dervish": EsyaModel.KUP_COZUK, "fatih": EsyaModel.KUP_COZUK, "guards": 0, "niko": 0, "kid": 0,
+			"soldier": 0}.get(Quests.who(target), -1)))      # REACT_*_CUBE: derviş çözer, Niko ve çocuk karıştırır
 	var handled := false
 	if target != "" and item_handler.is_valid():
 		handled = await item_handler.call(target, item)
@@ -3613,6 +3635,21 @@ func spill_chickpeas(n: int, to_mouth: bool) -> void:
 			get_tree().create_timer(0.1 + 0.12 * k, false).timeout.connect(Audio.sfx.bind("chop", -24.0, 2.6 + 0.2 * k))
 
 
+## Eldeki küp çevrildi: levhalar dönüşün ortasında yeni hâline geçer (hal < 0: küpe dokunulmadı). Çözülen küp cepte
+## yine çevrilir, bir yüzü kalır.
+func _kup_cevrildi(hal: int) -> void:
+	if hal < 0:
+		return
+	GameState.flags["cube_one_face"] = hal != EsyaModel.KUP_KARISIK
+	get_tree().create_timer(0.3, false).timeout.connect(_kup_boyandi.bind(hal))
+
+
+func _kup_boyandi(hal: int) -> void:
+	if _held_id == "cube" and is_instance_valid(_held_model):
+		EsyaModel.kup_boya(_held_model, hal, EsyaModel.KUP_UST)
+		Audio.sfx("ui_select", -16.0, 2.4)
+
+
 ## Eşyanın kendi eylemi (boşlukta kullanınca): küçük bir görsel ve Tolga'nın bir cümlesi.
 func _self_use(item: String, hud: Hud) -> void:
 	var key := "ITEM_SELF_" + item.to_upper()
@@ -3692,6 +3729,8 @@ func _self_use(item: String, hud: Hud) -> void:
 		n += 1
 	var idx: int = int(GameState.flags.get("self_use_" + item, 0))
 	GameState.flags["self_use_" + item] = idx + 1
+	if item == "cube":      # "Bir yüz tamam" derken bir yüz tek renk, "Şimdi hiçbir yüz tamam değil" derken karışık
+		_kup_cevrildi(EsyaModel.KUP_BIR_YUZ if idx % n == 0 else EsyaModel.KUP_KARISIK)
 	hud.bark("SPK_TOLGA", key if idx % n == 0 else "%s_%d" % [key, idx % n + 1], 3.2)
 
 

@@ -558,6 +558,8 @@ func _yardim_bitti(p: Person) -> void:
 	var t := 0.0
 	while is_instance_valid(p) and not p.visible and t < 9.0:
 		await get_tree().process_frame
+		if get_tree().paused:           # menüde dönüş yolu durur, süre de dursun (taşçı eli boş kalıyordu)
+			continue
 		t += get_process_delta_time()
 	if is_instance_valid(p) and p.visible:
 		p.remove_meta("yardim")
@@ -689,6 +691,8 @@ func _fire_phase() -> void:
 	var bek := 0.0
 	while _yanan > 0 and bek < 6.0:      # söz geçilse de ateş sönmeden kıyıya dönülmez
 		await get_tree().process_frame
+		if get_tree().paused:           # menüde tayfa durur, bekleme de dursun
+			continue
 		bek += get_process_delta_time()
 
 

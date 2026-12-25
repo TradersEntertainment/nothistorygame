@@ -388,7 +388,7 @@ func _thin_fog(delta: float) -> void:
 ## Yapının adı. Bu ikisi haritada ve keşif kartında başka adla geçiyordu ("Pammakaristos Kilisesi" / "… Manastırı"):
 ## seyir defteri haritadaki adı kullanır.
 func _lm_ad(id: String) -> String:
-	return tr("LM_%s_NAME" % id.to_upper() if id in ["khora", "pammakaristos"] else "LM_" + id)
+	return tr("LM_%s_NAME" % id.to_upper() if id.to_upper() in ["KHORA", "PAMMAKARISTOS"] else "LM_" + id)
 
 
 func _check_landmarks() -> void:
@@ -856,7 +856,7 @@ func _process(delta: float) -> void:
 		_update_forms(delta)
 	if flying and not _explore_hint and not _forms.is_empty() and _alt > 12.0:
 		_explore_hint = true
-		get_tree().create_timer(5.0).timeout.connect(func():
+		get_tree().create_timer(5.0, false).timeout.connect(func():      # menüde sayılmaz: söz bir kez istenir, menü açıkken atılıyordu
 			var hh := _hud()
 			if hh and not hh.is_talking():
 				hh.bark("SPK_NIHAT", "D_NIHAT_EXPLORE", 6.0))

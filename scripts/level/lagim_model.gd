@@ -413,13 +413,14 @@ void fragment() {
 	vec2 g2 = texture(gurultu, p.yx / 0.27 + 0.3).rg;
 	float orta = yer.x + yer.y + yer.z - max(yer.x, max(yer.y, yer.z)) - min(yer.x, min(yer.y, yer.z));
 	float kenar = smoothstep(0.72, 1.02, orta);
-	vec3 c = pow(COLOR.rgb, vec3(2.2)) * (0.62 + 0.75 * smoothstep(0.05, 0.4, h)) * (0.84 + 0.32 * g2.x);
+	// değerler sRGB (isik.gd sonda doğrusala çevirir): doğrusal yazılınca taş kapkara lekeli, tuğla kan kırmızı duruyordu
+	vec3 c = COLOR.rgb * (0.80 + 0.30 * smoothstep(0.05, 0.4, h)) * (0.92 + 0.16 * g2.x);
 	float t = smoothstep(0.5, 0.74, g.x * 0.62 + g2.y * 0.3 + kenar * 0.3);
-	vec3 toprak = vec3(0.19, 0.115, 0.062) * (0.6 + 0.8 * g2.x);
-	ALBEDO = mix(c, toprak, t * 0.86);
+	vec3 toprak = vec3(0.47, 0.365, 0.260) * (0.84 + 0.32 * g2.x);
+	ALBEDO = mix(c, toprak, t * 0.80);
 	vec3 ux = a.x > a.z && a.x > a.y ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
 	vec3 uy = a.y > a.x && a.y > a.z ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
-	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(wn - (ux * hx + uy * hy) * 5.0), 0.0)).xyz);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(wn - (ux * hx + uy * hy) * 2.0), 0.0)).xyz);
 	ROUGHNESS = 1.0;
 }
 """
@@ -703,11 +704,12 @@ static func oda(s: Node3D, ch: Vector3) -> OmniLight3D:
 	var r := RandomNumberGenerator.new()
 	r.seed = 447
 	var y := 0.0
+	var uc := 9.0      # alttaki sıranın bittiği yer: üstteki taş onu aşmaz (en üst taş boşlukta asılıydı)
 	for sira in 5:
 		if sira == 2:
 			for tk in 3:      # üç sıra tuğla
 				var x := -2.42
-				while x < -0.62 + r.randf_range(-0.2, 0.1):
+				while x < minf(-0.62 + r.randf_range(-0.2, 0.1), uc - 0.36):
 					bl.append([Vector3(x + 0.17, y, ZA + 0.15 + r.randf_range(-0.015, 0.015)), Vector3(0.335, 0.045, 0.34), 0.0, Color("9a5a42").darkened(r.randf() * 0.25)])
 					x += 0.35
 				y += 0.062
@@ -716,9 +718,12 @@ static func oda(s: Node3D, ch: Vector3) -> OmniLight3D:
 		var xx := -2.50 - (0.28 if sira % 2 == 1 else 0.0)
 		var son := -0.40 - 0.24 * absf(sira - 1.5) + r.randf_range(-0.15, 0.15)
 		while xx < son:
-			var ww := r.randf_range(0.52, 0.78)
+			var ww := minf(r.randf_range(0.52, 0.78), uc - xx - 0.03)
+			if ww < 0.24:
+				break
 			bl.append([Vector3(xx + ww * 0.5, y, ZA + 0.12 + r.randf_range(-0.03, 0.03)), Vector3(ww - 0.018, hh - 0.015, 0.40), r.randf_range(-1.0, 1.0), Color("a89c86").darkened(r.randf() * 0.22)])
 			xx += ww
+		uc = xx
 		y += hh
 	Moloz.blok(k, bl, "SurTemeli")
 	for n in k.get_children():

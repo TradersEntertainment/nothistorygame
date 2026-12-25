@@ -39,6 +39,9 @@ var _sab_on := false                # garajda Hikmet delil karartıyor
 var _sab_tw: Tween
 var _sab_target := ""
 var _sab_cd := 0.0
+var _sab_uyari_t := -1.0            # "Delile gidiyor" bu süpürmede söyleneli geçen süre (sn); -1 henüz söylenmedi
+var _kayip_soz := false             # ipucu gitti, "tertemiz oldu" ve "Delil karartıldı" sözleri sürüyor
+var _perde_soz := 0                 # görünmezliğin sırada bekleyen ya da çalan sözleri (şaşırma, kendi kendine plan, not)
 var _radio: Node3D
 var _hikmet_saw_fly := false        # Hikmet, Nihat'ı uçarken gördü (İkna +10)
 var _garaj_hazir := false           # garaj girişi bitti: Hikmet sorgulanabilir
@@ -88,6 +91,8 @@ func _process(delta: float) -> void:
 			l.light_energy = 6.0 if fmod(Time.get_ticks_msec() / 1000.0 + i * 0.3, 0.9) < 0.45 else 0.6
 	# Delil karartma: Hikmet süpürürken yakalanırsa bırakır
 	_sab_cd = maxf(0.0, _sab_cd - delta)
+	if _sab_uyari_t >= 0.0:
+		_sab_uyari_t += delta
 	# (Zaman Perdesi inikken Hikmet yanındaki Nihat'ı görmez: görünmez oyuncu onu durduramaz)
 	if _sab_on and _sab_target != "" and hikmet and player and not _busy and not _gorunmez():
 		var d := Vector2(player.global_position.x - hikmet.global_position.x, player.global_position.z - hikmet.global_position.z).length()
@@ -602,11 +607,12 @@ static var HIK_ATIL := not OS.has_environment("GDERI_HIKATIL0")
 func _eaves_hint_later() -> void:
 	await _wait(4.6)
 	var t := 0.0
-	while (hud.is_talking() or (_busy and phase == "garage")) and t < 25.0:
+	# (Oyuncu ipucunu beklemeden görünmez olduysa "Q ile görünmez olur" denmez; perde inince hâlâ duymadıysa söylenir)
+	while (hud.is_talking() or (_busy and phase == "garage") or _gorunmez() or _perde_soz > 0) and t < 25.0:
 		await get_tree().process_frame
 		if not get_tree().paused:
 			t += get_process_delta_time()
-	if phase == "garage" and not _eaves and not _busy:
+	if phase == "garage" and not _eaves and not _busy and not _gorunmez() and _perde_soz == 0:
 		_tezgaha_don()
 		hud.bark("SPK_NIHAT", "D3_N_EAVES_HINT", 6.0)
 
@@ -1747,12 +1753,14 @@ func _sabotage() -> void:
 		await get_tree().process_frame
 	await _wait(7.0)
 	for id in ["clue:shells", "clue:fez", "clue:tape"]:
-		# Söz sürerken süpürmeye gitmez (en çok 10 sn): görünmezlik ipucu 13,5. sn'ye kadar çalıyor, 7. sn'de atılan süpürme sözü ile
-		# "Delile gidiyor" uyarısı sırada bayatlayıp siliniyor, ilk ipucu habersiz gidiyordu
+		# Söz sürerken süpürmeye gitmez: görünmezlik ipucu 13,5. sn'ye kadar çalıyor, 7. sn'de atılan süpürme sözü ile
+		# "Delile gidiyor" uyarısı sırada bayatlayıp siliniyor, ilk ipucu habersiz gidiyordu. Oyuncu o ipucuna uyup görünmez olursa
+		# Hikmet'in şaşırması ve kendi kendine planı da (her biri bir kez) biter: 10 sn'lik sınır onların ortasında doluyor,
+		# Hikmet konuşa konuşa süpürüyordu. Sınır yalnız öbür sözleri sayar (art arda atılan sözlerle süpürme ertelenmesin)
 		var soz := 0.0
-		while _sab_on and (_busy or (hud.is_talking() and soz < 10.0)):
+		while _sab_on and (_busy or _perde_soz > 0 or (hud.street_busy() and soz < 20.0)):
 			await get_tree().process_frame
-			if not _busy and not get_tree().paused:
+			if not _busy and _perde_soz == 0 and not get_tree().paused:
 				soz += get_process_delta_time()
 		if not _sab_on:
 			return
@@ -1762,6 +1770,7 @@ func _sabotage() -> void:
 		var to := node.global_position + (hikmet.global_position - node.global_position).normalized() * 0.5
 		to.y = 0.0
 		_sab_target = id
+		_sab_uyari_t = -1.0
 		garage.occupied = id == "clue:fez"
 		var dir := to - hikmet.global_position
 		hud.bark("SPK_HIKMET", "D3_H_SWEEP_" + str(randi() % 3 + 1), 3.0)
@@ -1778,11 +1787,15 @@ func _sabotage() -> void:
 		# Süpürür: ipucuna döner, eğilir, eliyle süpürür; ipucu ayağının dibine kayar
 		hikmet.face_toward(node.global_position)
 		var slide := node.global_position.lerp(Vector3(hikmet.global_position.x, node.global_position.y, hikmet.global_position.z), 0.5)
-		for k in 4:
+		# Dört vuruş; "Delile gidiyor" uyarısı en az bir saniyedir duyulmuyorsa sürer: ipucu habersiz gitmez (İngilizcede süpürme sözü
+		# 3,9 sn, yol ve dört vuruş 3,96 sn: uyarı ancak ipucu giderken başlıyordu)
+		var k := 0
+		while k < 4 or (_sab_uyari_t < 1.0 and not _busy):
 			if not _sab_on or _sab_target != id or _clues.has(id):
 				break
 			hikmet.emote("lean")
-			Audio.sfx("paper_tear", -16.0, 0.6 + k * 0.1)
+			Audio.sfx("paper_tear", -16.0, 0.6 + mini(k, 5) * 0.1)
+			k += 1
 			var st := create_tween()
 			st.tween_property(node, "global_position", node.global_position.lerp(slide, 0.3), 0.5)
 			await _wait(0.6)
@@ -1804,8 +1817,14 @@ func _sabotage() -> void:
 			var yeter := son and _partial_trace()
 			if son:
 				_sab_stop(true)
-			hud.bark("SPK_HIKMET", "D3_H_SWEPT", 3.0)
-			await _n("D3_N_CLUE_LOST")
+			# Uyarının sesi bitsin: o sürerken atılan "tertemiz oldu", ardındaki repliğe yol verip sırada bayatlıyor, hiç duyulmuyordu
+			_kayip_soz = true
+			while phase == "garage" and hud._voice.playing:
+				await get_tree().process_frame
+			if phase == "garage":
+				hud.bark("SPK_HIKMET", "D3_H_SWEPT", 3.0)
+				await _n("D3_N_CLUE_LOST")
+			_kayip_soz = false
 			if phase != "garage" or not (son or _sab_on):
 				return      # bu sırada sorgu başladı ya da oyuncu izi tamamladı
 			_trace_objective()
@@ -1829,9 +1848,10 @@ func _sabotage() -> void:
 ## Nihat'ın uyarısı, Hikmet'in süpürme sözünün sesi bitince. O arada Hikmet yakalandıysa söylenmez ("Ben mi? Süpürmüyordum"un
 ## önünde bayat bir "Delile gidiyor" çalıyordu).
 func _sab_uyar(id: String) -> void:
-	while hud._voice.playing and _sab_target == id:
+	while (hud._voice.playing or hud.line_open) and _sab_target == id:
 		await get_tree().process_frame
 	if _sab_target == id and phase == "garage":
+		_sab_uyari_t = 0.0
 		hud.bark("SPK_NIHAT", "D3_N_SWEEP_WARN", 3.0)
 
 
@@ -2062,14 +2082,35 @@ func _on_veil(on: bool) -> void:
 	_veil_seen = true
 	hikmet.emote("lean")      # (Çaydanlığı bırakır)
 	Audio.sfx("land_pot", -14.0, 0.9)
-	hud.bark("SPK_HIKMET", "D3_H_VANISH", 4.0)
+	_perde_soz += 1
+	if await _perde_sirasi():
+		await hud.bark("SPK_HIKMET", "D3_H_VANISH", 4.0)
+	else:
+		_veil_seen = false      # söylenemeden perde indi: sonraki görünmezlikte şaşırır
+	_perde_soz -= 1
+
+
+## Görünmezliğin sözü sırasını bekler. Hemen atılırsa, görünmezlik ipucu (9 sn) sürerken Q'ya basan oyuncuda sırada bayatlayıp
+## siliniyordu: plan duyulmadan Nihat "Kurutma makinesi. Not ettim." diyor, sorguda da duyulmamış söz kanıt sayılıyordu.
+## Döner: sıra geldi ve Nihat hâlâ görünmez (perde indiyse "Nereye gitti bu adam?" denmez)
+func _perde_sirasi() -> bool:
+	while phase == "garage" and _gorunmez() and (hud.street_busy() or _busy or _sab_target != "" or _kayip_soz):
+		await get_tree().process_frame
+	return phase == "garage" and _gorunmez()
 
 
 func _on_eavesdrop(node: Node3D) -> void:
-	if node == hikmet and phase == "garage" and not _eaves:
+	if node != hikmet or phase != "garage" or _eaves:
+		return
+	_perde_soz += 1
+	if await _perde_sirasi() and hikmet.global_position.distance_to(player.global_position) < 4.5:
 		_eaves = true
-		hud.bark("SPK_HIKMET", "D3_H_EAVES", 6.5)
-		get_tree().create_timer(6.7, false).timeout.connect(func(): hud.bark("SPK_NIHAT", "D3_N_EAVES", 3.5))
+		await hud.bark("SPK_HIKMET", "D3_H_EAVES", 6.5)
+		if phase == "garage":
+			await hud.bark("SPK_NIHAT", "D3_N_EAVES", 3.5)
+	else:
+		player.powers._near.erase(hikmet.get_instance_id())      # duyulmadı: yeniden sokulunca söylenir
+	_perde_soz -= 1
 
 
 ## Hologramın etkileşim alanını kapatır (hologram Hikmet'e "konuş" denmesin).
@@ -2229,6 +2270,10 @@ func _on_focus(id: String) -> void:
 			p = tr("UI_PROMPT3_INTERRO") if left <= 0 else tr("UI_PROMPT3_INTERRO_EARLY") % left
 		elif id in ["formz1", "clock", "window", "plant", "fezshelf", "bchicken"]:
 			p = tr("UI_PROMPT3_LOOK")
+	# Büro'nun kendi nesneleri ve memurları: istemi yalnız bakış değişince yazılıyor; burada boş yazmak Cemal'e, Napolyon'a bakan
+	# oyuncunun istemini iş bitince siliyor, başka yere bakıp dönene dek geri gelmiyordu
+	if p == "" and bureau:
+		p = bureau.prompt_for(id)
 	hud.set_prompt(p)
 
 

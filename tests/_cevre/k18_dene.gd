@@ -6,6 +6,18 @@ var ch: Node3D
 var pl: Player
 var hud: Hud
 var OUT := "C:/oyun/kare/ajan/kod18/"
+var bas := 1      # 2 ve üstü: ilk aşama (söz sürerken iş) atlanır
+
+
+## Koşul gerçekleşene dek bekler; en çok s saniye (gerçek saat), takılırsa yazar ve sürer
+func kosul(ad: String, c: Callable, s := 40.0) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while not c.call():
+		if Time.get_ticks_msec() - t0 > int(s * 1000.0):
+			print("K18 TAKILDI %s" % ad)
+			return false
+		await get_tree().process_frame
+	return true
 
 
 func bekle(s: float) -> void:
@@ -77,6 +89,7 @@ func _ready() -> void:
 	pl = ch.get("player")
 	hud = ch.get("hud")
 	DirAccess.make_dir_recursive_absolute(OUT)
+	GameState.flags["guards_like_tolga"] = true      # --bayrak metin ("1") verir; oyundaki tür bool (quests._dost)
 	for l: String in ["tr", "en"]:
 		var eski := TranslationServer.get_locale()
 		TranslationServer.set_locale(l)
@@ -86,6 +99,18 @@ func _ready() -> void:
 	while ch.phase != "build":
 		await get_tree().process_frame
 	await bekle(2.0)
+	if bas <= 1:
+		await _soz_ve_sig()
+	else:
+		await bolum_hizli()
+		await bekle(1.0)
+		await _sig()
+	await _atis_ve_bitis()
+	print("K18 BITTI")
+	get_tree().quit()
+
+
+func _soz_ve_sig() -> void:
 	# --- 1. söz sürerken iş: E söz kesmesin, fıçı düşmeden halat bağlanmasın
 	await dur(Vector3(0.2, 0.76, -0.6), ch._pile_barrel.global_position + Vector3(0, 0.6, 0))
 	yaz("fici_once")
@@ -122,12 +147,20 @@ func _ready() -> void:
 	yaz("kalas_sonra")
 	await bekle(1.6)
 	yaz("yeni_bolum")
+	await _sig()
+
+
+func _sig() -> void:
 	# --- 2. köprünün ucundan sığ suya: kendi ayağıyla kıyıya dönebiliyor mu
 	await dur(Vector3(0.6, 0.76, 4.2), Vector3(0.6, 1.2, 12.0))
 	await yuru(Vector3(0.6, 0, 5.8), 2.0)
-	print("K18 suda sigda=%s duvar=%d yer=%s" % [ch._sigda, ch._kiyi_duvar[0].collision_layer, pl.global_position.snapped(Vector3.ONE * 0.01)])
 	pl.face(Vector3(4.0, 0.6, -3.0))
+	var ti := 0.0
+	while not pl.is_on_floor() and ti < 3.0:
+		await get_tree().physics_frame
+		ti += get_physics_process_delta_time()
 	await bekle(0.3)
+	print("K18 suda yuzme=%s sigda=%s islandi=%s duvar=%d yer=%s usta=%s" % [ch._swimming_back, ch._sigda, ch._islandi, ch._kiyi_duvar[0].collision_layer, pl.global_position.snapped(Vector3.ONE * 0.01), ch.usta.global_position.snapped(Vector3.ONE * 0.01)])
 	await kare("2_suda")
 	var a := await yuru(Vector3(3.6, 0, 5.4), 4.0)
 	var b := await yuru(Vector3(3.8, 0, -1.2), 6.0)
@@ -135,19 +168,34 @@ func _ready() -> void:
 	pl.face(Vector3(2.0, 0.6, 6.0))
 	await bekle(0.3)
 	await kare("2_kiyida")
+
+
+func _atis_ve_bitis() -> void:
 	# --- 3. açılış sözleri geçilsin, üçüncü bölüme kadar kur
-	while hud.chain_busy():
+	var gt := Time.get_ticks_msec()
+	while hud.chain_busy() and Time.get_ticks_msec() - gt < 40000:
 		await tus(KEY_ENTER)
 		await bekle(0.15)
+	print("K18 acilis gecildi zincir=%s" % hud.chain_busy())
 	await bolum_hizli()
 	await bekle(1.5)
 	await bolum_hizli()
-	pl.face(Vector3(-1.0, 3.0, 40.0))
-	var g0 := Time.get_ticks_msec()
-	for k: Array in [[1.15, "3_top"], [1.9, "3_gulle"], [2.55, "3_sutun"], [3.1, "3_sutun2"]]:
-		while (Time.get_ticks_msec() - g0) / 1000.0 < float(k[0]):
-			await get_tree().process_frame
-		await kare(k[1])
+	pl.face(Vector3(-4.0, 3.5, 40.0))
+	Engine.time_scale = 0.12      # kare hızı düşük: anlar kaçmasın
+	var g: Node3D = null
+	await kosul("gulle", func() -> bool: return ch.get_node_or_null("KarsiGulle") != null, 40.0)
+	g = ch.get_node_or_null("KarsiGulle")
+	await kare("3_top")
+	while is_instance_valid(g) and g.global_position.z > 27.0:
+		await get_tree().process_frame
+	if is_instance_valid(g):
+		print("K18 gulle yer=%s" % g.global_position.snapped(Vector3.ONE * 0.1))
+	await kare("3_gulle")
+	await kosul("sutun", func() -> bool: return ch.get_node_or_null("SuSutunu") != null, 40.0)
+	await bekle(0.35)
+	await kare("3_sutun")
+	Engine.time_scale = 1.0
+	await bekle(0.6)
 	print("K18 calkanti=%.2f" % ch._calkanti)
 	for i in 2:
 		await bekle(1.4)
@@ -156,25 +204,21 @@ func _ready() -> void:
 	await bolum_hizli()
 	await kare("4_son_kalas")
 	# --- 4. bitiş
-	while not ch._tam:
-		await get_tree().process_frame
+	await kosul("tam", func() -> bool: return ch._tam)
 	await bekle(2.2)
 	yaz("bitti")
 	await kare("4_bitti")
 	print("K18 usta=%s hasan=%s huseyin=%s" % [ch.usta.global_position.snapped(Vector3.ONE * 0.1), ch.hasan.global_position.snapped(Vector3.ONE * 0.1), ch.huseyin.global_position.snapped(Vector3.ONE * 0.1)])
-	while hud.line_open and str(hud.simdiki.get("anahtar", "")).begins_with("D18_U_"):
-		await get_tree().process_frame
+	await kosul("usta sozu", func() -> bool: return not (hud.line_open and str(hud.simdiki.get("anahtar", "")).begins_with("D18_U_")))
 	var c0 := Time.get_ticks_msec()
 	await bekle(4.0)
 	await kare("5_top_gecis")
-	while pl.frozen:
-		await get_tree().process_frame
+	await kosul("serbest", func() -> bool: return not pl.frozen)
 	print("K18 serbest %.1f sn, top=%s" % [(Time.get_ticks_msec() - c0) / 1000.0, ch.cannon.global_position.snapped(Vector3.ONE * 0.1)])
 	pl.face(ch.cannon.global_position + Vector3(0, 1.0, 0))
 	await bekle(0.4)
 	await kare("5_top_kopruda")
-	while ch.cam == null:
-		await get_tree().process_frame
+	await kosul("vizor", func() -> bool: return ch.cam != null)
 	print("K18 top durdu %.1f sn, top=%s" % [(Time.get_ticks_msec() - c0) / 1000.0, ch.cannon.global_position.snapped(Vector3.ONE * 0.1)])
 	await bekle(1.2)
 	for w in ch._pushers:
@@ -183,24 +227,50 @@ func _ready() -> void:
 	await bekle(0.6)
 	yaz("vizor")
 	await kare("6_vizor_kiyidan")
-	await dur(Vector3(-0.9, 0.76, 22.0), ch.cannon.global_position + Vector3(0, 1.0, 0))
-	await bekle(0.5)
-	await kare("6_vizor_yakin")
-	await dur(Vector3(-3.0, 0.36, -2.0), ch.cannon.global_position + Vector3(0, 1.0, 0))
-	await bekle(0.3)
 	await tus(KEY_E)
-	while not (hud.line_open and str(hud.simdiki.get("anahtar", "")) == "D18_U_END"):
-		await get_tree().process_frame
+	print("K18 uzaktan cekildi mi=%s" % ch.cam._busy)
+	await dur(Vector3(0.0, 0.76, 0.0), Vector3(0, 1.4, 20.0))
+	var yt := await yuru(Vector3(-0.3, 0, 10.4), 9.0)
+	pl.face(ch.cannon.global_position + Vector3(0, 0.9, 0))
+	await bekle(0.6)
+	print("K18 yurudu sure=%.1f yer=%s usta=%s" % [yt, pl.global_position.snapped(Vector3.ONE * 0.1), ch.usta.global_position.snapped(Vector3.ONE * 0.1)])
+	await kare("6_vizor_yakin")
+	await tus(KEY_E)
+	await kosul("son soz", func() -> bool: return hud.line_open and str(hud.simdiki.get("anahtar", "")) == "D18_U_END", 60.0)
 	await bekle(0.5)
 	print("K18 son soz: oyuncu=%s usta uzak=%.1f" % [pl.global_position.snapped(Vector3.ONE * 0.1), pl.global_position.distance_to(ch.usta.global_position)])
 	await kare("7_son_soz")
 	# --- 5. aynı dönüş uzaktan ve sağ yandan
-	for y: Vector3 in [Vector3(0, 0.76, 28.0), Vector3(5.0, 0.36, -1.0), Vector3(-8.0, 0.36, -0.6), Vector3(0.6, 0.76, 7.5)]:
+	for y: Vector3 in [Vector3(0, 0.76, 28.0), Vector3(3.6, 0.36, -1.0), Vector3(-6.0, 0.36, -0.6), Vector3(0.6, 0.76, 15.0)]:
 		pl.velocity = Vector3.ZERO
 		pl.global_position = y
 		await get_tree().physics_frame
 		var t0 := Time.get_ticks_msec()
 		await ch._ustaya_gel()
 		print("K18 donus %s -> %s usta uzak=%.1f sure=%.1f" % [y, pl.global_position.snapped(Vector3.ONE * 0.1), pl.global_position.distance_to(ch.usta.global_position), (Time.get_ticks_msec() - t0) / 1000.0])
-	print("K18 BITTI")
-	get_tree().quit()
+	# --- 6. köprünün uzak ucundan suya düşen
+	pl.frozen = false
+	await dur(Vector3(0.0, 0.8, 34.2), Vector3(0, 1.2, 60.0))
+	await yuru(Vector3(0, 0, 37.0), 2.5)
+	var s0 := Time.get_ticks_msec()
+	while not ch._swimming_back and Time.get_ticks_msec() - s0 < 6000:
+		await get_tree().process_frame
+	while ch._swimming_back and Time.get_ticks_msec() - s0 < 25000:
+		await get_tree().process_frame
+	print("K18 yuzme sure=%.1f yer=%s" % [(Time.get_ticks_msec() - s0) / 1000.0, pl.global_position.snapped(Vector3.ONE * 0.1)])
+	# --- 7. biten köprü yandan ve yukarıdan
+	var kam := Camera3D.new()
+	kam.far = 3000.0
+	add_child(kam)
+	kam.cull_mask = pl.camera.cull_mask
+	kam.attributes = pl.camera.attributes
+	hud.visible = false
+	for y: Array in [["8_uc_yandan", Vector3(9.5, 2.4, 22.0), Vector3(0, 0.9, 31.0), 58.0], ["8_kopru_genel", Vector3(13.0, 5.5, -7.0), Vector3(-1.0, 0.5, 20.0), 62.0], ["8_uc_koprudan", Vector3(-0.9, 2.3, 24.0), Vector3(0.3, 1.2, 33.0), 60.0]]:
+		pl.global_position = (y[1] as Vector3) - Vector3(0, 1.6, 0)
+		pl.pinned = true
+		kam.global_position = y[1]
+		kam.look_at(y[2])
+		kam.fov = y[3]
+		kam.current = true
+		await bekle(0.4)
+		await kare(y[0])

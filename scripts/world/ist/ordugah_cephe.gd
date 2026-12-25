@@ -66,7 +66,7 @@ static func siper(host: Node3D, line: PackedVector2Array, lod: int, tohum := 8) 
 				match k_ist % 4:
 					0: _merdivenler(wd, Vector3(pi_.x, y, pi_.y), yd, r)
 					1: _cali_tomruk(wd, e, Vector3(pi_.x, y, pi_.y), yd, r)
-					2: Y._gulle_piramit(m, Vector3(pi_.x, y, pi_.y), 0.3, 3, K.TAS)
+					2: Y._gulle_piramit(m, Vector3(pi_.x, y, pi_.y), Y.GULLE_R, 4, Y.TAS_GULLE)
 					3: _kalas(wd, Vector3(pi_.x, y, pi_.y), yd)
 				k_ist += 1
 				# yığının başında iş yapan
@@ -153,8 +153,8 @@ static func batarya(host: Node3D, n: int, buyuk: bool, lod: int, tohum := 7) -> 
 		kisi.append([Vector3(gx + 2.6, TH, fz - 5.6), PI * 0.6, "saka"])
 		x0 += seg_w + 2.6
 	# sedde arkası okçular / mızraklılar
-	for q in maxi(2, n):
-		kisi.append([Vector3(-W * 0.5 + 2.0 + q * (W - 4.0) / maxf(1.0, maxi(2, n) - 1.0), TH, fz - 2.6), r.randf_range(-0.2, 0.2), "okcu"])
+	for q in maxi(2, n):          # batı uçta seddeye çıkan rampa var: ilki onun doğusunda
+		kisi.append([Vector3(-W * 0.5 + 3.4 + q * (W - 5.4) / maxf(1.0, maxi(2, n) - 1.0), TH, fz + Y.ileri(buyuk) - 2.6), r.randf_range(-0.2, 0.2), "okcu"])
 	# arkada: gülle arabası başında ve öküzlerin yanında
 	kisi.append([Vector3(-W * 0.25 + 1.6, 0, -D / 2.0 - 3.4), PI, "kazma"])
 	kisi.append([Vector3(-W * 0.25 + 4.2, 0, -D / 2.0 - 9.5), -PI / 2.0, "seyis"])

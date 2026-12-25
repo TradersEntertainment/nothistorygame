@@ -414,6 +414,7 @@ func _win() -> void:
 	player.face(mid + Vector3(0, 1.5, 0))
 	await hud.say("SPK_HASAN", "D16_H_GONE")
 	if GameState._item_variant("_HUCUBE"):
+		GameState.flags["cube_one_face"] = true         # bir yüzünü 7'den beri çözmüştü (müzedeki küp de öyle)
 		huseyin.rig.hold_item(Handover.item_model("cube"), false, false)    # "Küp bende ama": elinde
 	await hud.say("SPK_HUSEYIN", "D16_HU_GONE")
 	await hud.fade_to(0.9, 0.2, Color.WHITE)
@@ -439,10 +440,7 @@ func _garage_epilogue() -> void:
 	add_child(garage)
 	garage.spin = 1.0
 	garage.panel_screen.text = "----"
-	for id in garage.items:
-		(garage.items[id]["body"] as StaticBody3D).collision_layer = 0
-		if id in GameState.bag:
-			garage.set_item_visible(id, false)
+	garage.gidenler_rafta_yok()
 	Audio.music("garage", 1.0)
 	Audio.ambience("fluorescent")
 	Audio.step_surface = "stone"

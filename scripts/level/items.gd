@@ -138,6 +138,7 @@ static func prosedurel(id: String) -> Node3D:
 		"thermos":
 			Props.cyl(n, 0.08, 0.4, Vector3(0, 0.2, 0), Color("b8322b"), Vector3.ZERO, 10)
 			Props.cyl(n, 0.085, 0.08, Vector3(0, 0.44, 0), Color("9aa0a8"), Vector3.ZERO, 10)
+			n.set_meta("kavra", "termos")      # kişinin elinde gövdesinden sarılır (Kavrama.TABLO)
 		"selfie":
 			Props.cyl(n, 0.015, 0.8, Vector3(0, 0.02, 0), Color("8a8f99"), Vector3(0, 0, 90), 6)
 			Props.box(n, Vector3(0.05, 0.08, 0.1), Vector3(0.42, 0.03, 0), Color("2b2f3a"))
@@ -272,6 +273,7 @@ static func bureau_camera() -> Node3D:
 	Props.label(n, "ZAMAN BÜROSU", Vector3(0.0, -0.016, -0.0436), 18, Color("e9dfc6"), Vector3(0, 180, 0), 0.075)
 	Props.label(n, "Z-0 · TESPİT", Vector3(0.02, 0.031, 0.0436), 18, Color("6a5230"), Vector3.ZERO, 0.06)
 	EsyaModel.buro_makinesi(n)        # G28: yeni modeller açıkken Tripo modeli (Flash, yazılar, eksenler aynı)
+	n.set_meta("dolu_taban", true)    # elde: avuç altından tutar (GDeri._kavrama)
 	return n
 
 

@@ -794,6 +794,7 @@ func open_world_map() -> void:
 	_world_map = null
 	Audio.sfx("menu_close", -10.0)
 	get_tree().paused = false
+	_unpaused_frame = Engine.get_process_frames()      # haritayı kapatan basış (kolda B) bölümde iş yapmasın
 	Audio.hold(false)
 	Input.mouse_mode = before
 
@@ -857,7 +858,7 @@ func _show_review_goal() -> void:
 	box.offset_top = 96
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := Label.new()
-	l.text = (tr("UI_RV_GOAL") % [tr("UI_CH15_FINAL_" + str(g.get("final", "")).to_upper()), str(g.get("step", ""))]).rstrip(" ·")      # adım boşsa yalnız final
+	l.text = (tr("UI_RV_GOAL") % [tr("UI_CH15_FINAL_" + str(g.get("final", "")).to_upper()), GameState.hedef_adimi()]).rstrip(" ·")      # adım boşsa yalnız final
 	l.add_theme_font_size_override("font_size", 20)
 	l.add_theme_color_override("font_color", Color("f2e6c9"))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1206,8 +1207,11 @@ func tolga_wears_fez() -> bool:
 
 ## Kaftan da 1453 kılığının parçası: fes baştayken (ya da Tolga fesi 1453'te kendi çıkardıysa: bayrak da kapalı) üstünde.
 ## 2026 sahnesinde bölüm fesi kaldırır ama "fez" bayrağı açık kalır: kaftan o zaman dolapta (15: "dolapta bir kaftan var").
+## Fesi 1453'te çıkaran Tolga'da bayrak 2026'da da kapalıdır; bölüm bunu kilik_dolapta ile söyler.
+var kilik_dolapta := false      # gündelik kılık: 1453 kıyafeti dolapta (15'in garajı ve pazartesisi)
+
 func tolga_wears_kaftan() -> bool:
-	if not GameState.flags.get("has_kaftan", false):
+	if kilik_dolapta or not GameState.flags.get("has_kaftan", false):
 		return false
 	return tolga_wears_fez() or not bool(GameState.flags.get("fez", true))
 
@@ -1688,7 +1692,7 @@ func _voice_follow(text_key: String) -> void:
 	_voice.volume_db = base + m.x
 	_set_voice_pan(m.y)
 	await get_tree().process_frame
-	while _voice.playing and _voice.stream == stream and is_instance_valid(node) and node.is_inside_tree():
+	while is_inside_tree() and (_voice.playing or get_tree().paused) and _voice.stream == stream and is_instance_valid(node) and node.is_inside_tree():
 		m = _src_mix(node)
 		_voice.volume_db = base + m.x
 		_set_voice_pan(m.y)
@@ -3604,7 +3608,8 @@ func bark(speaker_key: String, text_key: String, seconds := 4.0, interrupt := fa
 	var waited := 0.0
 	while true:
 		var voice_busy := not interrupt and not _fast() and ((_bark_busy and _voice.playing) or _say_waiting > 0) and waited < 8.0
-		if not (voice_busy or ((_chain_running > 0 or line_open) and waited < 20.0)):
+		# Duraklatmada duran sesin playing'i false döner: sıradaki söz onu bitmiş sanıp menünün arkasında çalıyordu
+		if not (voice_busy or get_tree().paused or ((_chain_running > 0 or line_open) and waited < 20.0)):
 			break
 		await get_tree().process_frame
 		if not is_inside_tree():
@@ -3655,13 +3660,17 @@ func bark(speaker_key: String, text_key: String, seconds := 4.0, interrupt := fa
 
 
 ## Ayak üstü sözün sesi çalarken bekler (en çok max_s; menüde sayılmaz). Otomatik testte beklemez.
+## Menü, harita, foto kipi açıkken dönmez: duran sesin playing'i false'tur; söz bitmiş sayılıyor, ardından istenen
+## sözleri de bark menü açık diye atıyordu (33o'nun sıralı sözleri).
 var _bark_busy := false
 var _say_waiting := 0                 # ayak üstü sözün bitmesini bekleyen replik sayısı (bark ona yol verir)
 var _cut_gen := 0
 func _wait_bark_voice(max_s: float) -> void:
 	var w := 0.0
-	while not _fast() and _bark_busy and _voice.playing and w < max_s:
+	while not _fast() and (get_tree().paused or (_bark_busy and _voice.playing and w < max_s)):
 		await get_tree().process_frame
+		if not is_inside_tree():
+			return
 		if not get_tree().paused:
 			w += get_process_delta_time()
 
@@ -4742,12 +4751,39 @@ func show_flowchart(chart: Flowchart, can_continue := false) -> String:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if can_continue:
 		GameState.sema_ac(true)      # buradan çıkan oyuncu bitirdiği bölümü kaybetmez (GameState.cikista_kaydet)
+		_sema = chart
 	await get_tree().create_timer(0.4, false).timeout
+	var ne := await _sema_tus(chart, can_continue)
+	_sema = null
+	return ne
+
+
+## Bölümün kendisi bu şemada bekliyor: sıradaki bölüm daha kayda girmedi
+var _sema: Flowchart
+
+
+## Şemada menü istendi: bölümün "next" dalı sıradaki yolu kurdu, change_scene onu kayda yazdı ama sahneyi açmadı
+## (GameState._semadan_cik). Şema ekranda durur, menü şimdi açılır; bölümün işi bittiği için şemanın tuşlarına buradan bakılır.
+func sema_surdur(path: String, jump: bool) -> void:
+	GameState.sema_ac(true)
+	var chart: Flowchart = null
+	for c in get_children():
+		if c is Flowchart and not c.is_queued_for_deletion():
+			chart = c
+	_set_paused(true)
+	match await _sema_tus(chart, true):
+		"next":
+			GameState.change_scene(path, jump)
+		"replay":
+			GameState.replay_scene()
+
+
+func _sema_tus(chart: Flowchart, can_continue: bool) -> String:
 	while true:
 		await get_tree().process_frame
 		if GameState.cikista_kaydet != "":
-			return "next"        # menüden ya da pencereden çıkılıyor: bölüm sıradaki yolu kurar, change_scene kaydedip çıkar
-		if get_tree().paused:
+			return "next"        # menü açılıyor ya da çıkılıyor: bölüm sıradaki yolu kurar, change_scene kaydeder
+		if get_tree().paused or GameState.changing or GameState._pt_survey_busy:
 			continue        # menü açıkken akış şeması tuşlara tepki vermesin (Devam et/Ayarlar sonraki bölüme atmasın)
 		if can_continue and _pressed("continue"):
 			chart.queue_free()
@@ -4785,6 +4821,7 @@ func open_photo_mode() -> void:
 	_photo = PhotoMode.new(p, self)
 	add_child(_photo)
 	await _photo.closed
+	_unpaused_frame = Engine.get_process_frames()      # kipi kapatan basış (kolda B) bölümde iş yapmasın
 	_photo = null
 
 
@@ -4847,6 +4884,10 @@ func _focus_lost() -> void:
 
 
 func _set_paused(on: bool) -> void:
+	if on and _sema != null:
+		_sema.dondur()
+		GameState.cikista_kaydet = "dur"      # önce sıradaki bölüm kayda girer, sonra menü açılır (sema_surdur)
+		return
 	get_tree().paused = on
 	if on:
 		GameState.playtest_event("pauses")

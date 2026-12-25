@@ -15,9 +15,14 @@ const SET_DEFS := [
 	["dokumaci_boyaci", "Dokumacı ve boyacı köşesi", Vector3(12, 2.4, 8)],
 	["multeci_cadirlari", "Mülteci çadırları", Vector3(16, 2.4, 12)],
 	["ayin_alayi", "Ayin alayı hazırlığı", Vector3(12, 3.2, 8)],
+	["kuyu_basi", "Kuyu başı", Vector3(5, 2.2, 4)],
 ]
 
 const PLACE := {
+	# yalak bileziğin yanında (kova ona boşalır), dolan testiler öbür yanda sırasını bekler
+	"kuyu_basi": [
+		["kuyu", 0, 0, 0, 0], ["yalak", 1.55, 0, -0.35, 90], ["testi", -1.15, 0, 0.75, 40], ["testi", -1.5, 0, -0.55, 200],
+	],
 	"pazar_kosesi": [
 		["tente", -4, 0, -3.4, 0], ["tezgah", -4, 0, -3.4, 0], ["terazi", -3.4, 0.96, -3.4, 0], ["tente", 3.5, 0, -3.4, 0],
 		["tezgah", 2.9, 0, -3.4, 0], ["kase_tezgahi", 4.6, 0, -3.4, 0], ["amfora", -7.6, 0, -3.0, 0], ["amfora", -7.2, 0, -3.1, 0],
@@ -87,7 +92,7 @@ const PERCH := {
 	"pazar_kosesi": [Vector3(3.5, 2.55, -3.4)], "firin_onu": [Vector3(0.0, 2.0, -3.0)], "balikci_iskelesi": [Vector3(0, 0.9, 5.0)],
 	"bostan_kosesi": [Vector3(5.0, 2.0, 1.2)], "sur_onarim_santiyesi": [Vector3(-2.0, 3.4, -2.5)], "manastir_avlusu": [Vector3(-5.0, 2.8, -4.0)],
 	"meyhane_onu": [Vector3(-2.0, 2.65, -4.0)], "demirci": [Vector3(-2.0, 1.5, -2.5)], "dokumaci_boyaci": [Vector3(1.8, 2.3, 1.6)],
-	"multeci_cadirlari": [Vector3(0.0, 1.7, -3.0)], "ayin_alayi": [Vector3(-3.0, 3.0, -2.0)],
+	"multeci_cadirlari": [Vector3(0.0, 1.7, -3.0)], "ayin_alayi": [Vector3(-3.0, 3.0, -2.0)], "kuyu_basi": [Vector3(0, 0.85, 0)],
 }
 
 const CLIMB := {

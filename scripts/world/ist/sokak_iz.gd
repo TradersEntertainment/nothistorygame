@@ -219,6 +219,18 @@ func _hucre(ck: Vector2i) -> Node3D:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("no_walk", true)
 		h.add_child(mi)
+	if xf.has("kati"):
+		var bd := StaticBody3D.new()
+		bd.name = "KuruDuvarKati"
+		for e: Array in xf["kati"]:
+			var cs := CollisionShape3D.new()
+			var bs := BoxShape3D.new()
+			bs.size = e[1]
+			cs.shape = bs
+			cs.transform = e[0]
+			bd.add_child(cs)
+		h.add_child(bd)
+		xf.erase("kati")
 	for s: int in xf:
 		for m: Mesh in _sablon[s]:
 			var mm := MultiMesh.new()
@@ -301,14 +313,48 @@ func _oge(e: Array, o: Vector3, ag: Array, xf: Dictionary) -> void:
 		if t < 0.5:
 			_yama(ag[2], o, c, -bp, Vector2(6.2, 5.8), Color(["7a6248", "82694a", "6e583e", "866e50", "725f42", "7a6a4a"][int(t * 8.0) % 6]), 3)
 		elif t < 0.78:
-			ekle.call(3, Vector2(c.x, c.y + 2.6), bp, Vector3(1, 1, 1))
-			ekle.call(3, Vector2(c.x + 2.6, c.y), bp + PI * 0.5, Vector3(0.9, 0.95, 1))
+			_duvar(Vector2(c.x, c.y + 2.6), bp, Vector3(1, 1, 1), o, xf)
+			_duvar(Vector2(c.x + 2.6, c.y), bp + PI * 0.5, Vector3(0.9, 0.95, 1), o, xf)
 			ekle.call(5, c + Vector2(-1.5, 1.6), hsh * 50.0, Vector3.ONE)
 		else:
 			var d := Vector2(0, 1).rotated(-(bp + 0.6))
 			_serit(ag[1], o, [c - d * 3.2, c + d * 3.2, d, d, 1.4, "sokak", hsh * 90.0], 0.0, 1.9, 0.75, 3.4)
 			for r in 3:
 				ekle.call(5 if r != 1 else 4, c + Vector2((r - 1) * 1.7 + 1.6, (r % 2) * 1.3 - 0.6), hsh * 70.0 + r, Vector3.ONE * (0.8 + 0.2 * r))
+
+
+## Kuru taş duvar dört parçada kurulur: her parça kendi zeminine oturur, eğimi izler (tek parçayken eğimde bir ucu havada,
+## öbürü toprakta kalıyordu). Çarpışması var (içinden geçiliyordu).
+const DUVAR_BOY := 5.8
+const DUVAR_N := 4
+
+static func duvar_parca(p: Vector2, yaw: float, boy: float) -> Array:
+	var out: Array = []
+	var d := Vector2(cos(yaw), -sin(yaw))
+	var L := boy / DUVAR_N
+	for j in DUVAR_N:
+		var a := p + d * (-boy * 0.5 + j * L)
+		var b := a + d * L
+		var ya := IstGeo.h(a.x, a.y)
+		var yb := IstGeo.h(b.x, b.y)
+		var m := (a + b) * 0.5
+		# yamultma: taş yüzleri dik kalır, sıra eğimi izler
+		out.append(Transform3D(Basis(Vector3(d.x, (yb - ya) / L, d.y), Vector3.UP, Vector3(-d.y, 0.0, d.x)), Vector3(m.x, (ya + yb) * 0.5, m.y)))
+	return out
+
+
+func _duvar(p: Vector2, yaw: float, k: Vector3, o: Vector3, xf: Dictionary) -> void:
+	var l := duvar_parca(p, yaw, DUVAR_BOY * k.x)
+	if not xf.has("kati"):
+		xf["kati"] = []
+	for j in l.size():
+		var t: Transform3D = l[j]
+		var s := 3 if j == 0 else 5 + j
+		if not xf.has(s):
+			xf[s] = []
+		xf[s].append(Transform3D(t.basis * Basis.from_scale(k), t.origin - o))
+		var L := DUVAR_BOY * k.x / DUVAR_N
+		xf["kati"].append([Transform3D(Basis(Vector3.UP, yaw), t.origin - o + Vector3(0, 0.34 * k.y, 0)), Vector3(L, 0.7 * k.y, 0.46)])
 
 
 # ---------------------------------------------------------------- malzeme ve şablonlar
@@ -408,25 +454,29 @@ static func _sablonlar() -> void:
 				_sebze(st, t, Vector3(-1.45 + 2.9 * (i + 0.5) / n + (h - 0.5) * 0.08, 0.13, (r - 1) * 1.0 + (h - 0.5) * 0.12), 0.8 + h * 0.4, h * TAU)
 		st.set_material(bm)
 		_sablon.append([st.commit()])
-	var sd := SurfaceTool.new()
-	sd.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rn := RandomNumberGenerator.new()
-	rn.seed = 53
-	for kat in 3:
-		var x := -2.9
-		while x < 2.85:
-			var b := minf(rn.randf_range(0.26, 0.56), 2.95 - x)
-			if kat == 2 and rn.randf() < 0.16:
+	var duvar: Array = []
+	var yari := DUVAR_BOY / DUVAR_N * 0.5
+	for j in DUVAR_N:
+		var sd := SurfaceTool.new()
+		sd.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var rn := RandomNumberGenerator.new()
+		rn.seed = 53 + j * 11
+		for kat in 3:
+			var x := -yari
+			while x < yari - 0.05:
+				var b := minf(rn.randf_range(0.26, 0.56), yari + 0.04 - x)
+				if kat == 2 and rn.randf() < 0.16:
+					x += b
+					continue
+				_tas(sd, Vector3(x + b * 0.5, 0.11 + kat * 0.235, rn.randf_range(-0.04, 0.04)), Vector3(b * 1.06, rn.randf_range(0.25, 0.31), rn.randf_range(0.4, 0.52) - kat * 0.05),
+					Color("847b6b").darkened(rn.randf() * 0.24).lightened(rn.randf() * 0.08), rn)
 				x += b
-				continue
-			_tas(sd, Vector3(x + b * 0.5, 0.11 + kat * 0.235, rn.randf_range(-0.04, 0.04)), Vector3(b * 1.06, rn.randf_range(0.25, 0.31), rn.randf_range(0.4, 0.52) - kat * 0.05),
-				Color("847b6b").darkened(rn.randf() * 0.24).lightened(rn.randf() * 0.08), rn)
-			x += b
-	for i in 9:      # dibine düşmüş taşlar
-		var s := rn.randf_range(0.12, 0.24)
-		_tas(sd, Vector3(rn.randf_range(-2.8, 2.8), s * 0.3, rn.randf_range(0.3, 0.6) * (1 if i % 2 == 0 else -1)), Vector3(s, s * 0.7, s * 1.1), Color("7d7464"), rn)
-	sd.set_material(_bitki_mat())
-	_sablon.append([sd.commit()])
+		for i in 2 + j % 2:      # dibine düşmüş taşlar
+			var s := rn.randf_range(0.12, 0.24)
+			_tas(sd, Vector3(rn.randf_range(-yari, yari), s * 0.3, rn.randf_range(0.3, 0.6) * (1 if i % 2 == 0 else -1)), Vector3(s, s * 0.7, s * 1.1), Color("7d7464"), rn)
+		sd.set_material(_bitki_mat())
+		duvar.append([sd.commit()])
+	_sablon.append(duvar[0])
 	for e: Array in [["ortu_cali_1", 0.95], ["ortu_kuru_ot_tutami", 0.5]]:
 		var ags: Array = []
 		if GModel.acik() and GModel.var_mi(String(e[0])):
@@ -437,6 +487,8 @@ static func _sablonlar() -> void:
 				if m:
 					m.emission_enabled = false
 		_sablon.append(ags)
+	for j in range(1, DUVAR_N):          # 6, 7, 8: duvarın öbür parçaları
+		_sablon.append(duvar[j])
 
 
 static func _uc(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color, n: Vector3) -> void:

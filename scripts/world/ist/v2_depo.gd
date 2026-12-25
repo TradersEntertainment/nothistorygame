@@ -10,6 +10,7 @@ static var _oge := {}                # imza → [L0, L1, L2]
 static var _ordu := {}               # hücre imzası → [ağ, yarıçap, gece ateşleri]
 static var alinan := 0
 static var sokulen := 0
+static var kacan := 0                # depoda karşılığı olmayan (yeri, komşusu ya da zemini değişmiş) katman
 
 
 static func dolu() -> bool:
@@ -74,6 +75,7 @@ static func al(it: Dictionary, lod: int) -> Node3D:
 		return null
 	var ns: Variant = _oge.get(imza(it))
 	if ns == null or not is_instance_valid(ns[lod]):
+		kacan += 1
 		return null
 	var n: Node3D = ns[lod]
 	ns[lod] = null
@@ -90,10 +92,10 @@ static func ordu_imza(items: Array, idx: Array, cen: Vector2, hucre: float, gece
 	for o: Dictionary in items:
 		if o["kind"] != "kanat" and o["kind"] != "siper" and (o["pos"] as Vector2).distance_to(cen) < hucre * 1.4 + float(o["r"]):
 			k.append([o["pos"], o["r"]])
-	for j in 25:
-		for i in 25:
-			var q := cen + Vector2(i - 12, j - 12) * (hucre / 16.0)
-			k.append(snappedf(IstGeo.h(q.x, q.y), 0.02))
+	for j in 33:
+		for i in 33:
+			var q := cen + Vector2(i - 16, j - 16) * (hucre / 16.0)
+			k.append(snappedf(IstGeo.h(q.x, q.y), 0.02) + (1000.0 if IstGeo.su(q.x, q.y) else 0.0))
 	return hash(k)
 
 
@@ -110,3 +112,4 @@ static func bosalt() -> void:
 	_ordu.clear()
 	sokulen = 0
 	alinan = 0
+	kacan = 0

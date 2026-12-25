@@ -80,7 +80,7 @@ func _ready() -> void:
 	# Kapının iki yanında sancak ve tuğ: içeriden bakınca açıklığın kenarlarında
 	for s: float in [-1.0, 1.0]:
 		GModel.koy(self, "sancak2", Vector3(s * 2.9, 0.0, 17.5), 90.0 * s, {"uyum": "boy", "boy": 3.6, "kat": "kumas"})
-		GModel.koy(self, "tug2", Vector3(s * 3.4, 0.0, 20.5), 0.0, {"uyum": "boy", "boy": 2.8})
+		preload("res://scripts/level/tug.gd").koy(self, Vector3(s * 3.4, 0.0, 20.5), 2.9, s * 0.6, int(s > 0.0))
 		golge.append([Vector2(s * 2.9, 17.5), 0.07, 0.3, 3.3 / tan(YUKSEKLIK)])
 		golge.append([Vector2(s * 3.4, 20.5), 0.05, 0.16, 2.6 / tan(YUKSEKLIK)])
 	for o: Array in [["saman_yigini2", Vector3(-9.6, 0, 26.0), 40.0, 1.1], ["ordugah_odun_yigini", Vector3(4.4, 0, 26.5), 65.0, 1.0],

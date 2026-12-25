@@ -7,7 +7,7 @@ extends Node3D
 const EL_ARA := 0.105         # dizgini tutan iki yumruğun orta hattan uzaklığı (m)
 const EL_ASAGI := 0.37        # gözden bu kadar aşağıda
 const EL_ILERI := 0.50        # gözden bu kadar ileride
-const DERI := Color("4a3020")
+const YUMRUK := 0.025         # yumruğun ortasından, kayışın yumruğun içinde bittiği yere (m)
 
 var at: Horse
 var pl: Player
@@ -24,15 +24,13 @@ var _bas_yon: Array = [Vector3.UP, Vector3.UP]      # başparmak yönü
 var _kayis: Array = []        # [sol dizgin, sağ dizgin, iki el arası, bağlama ipi]
 var _ek1: Array = [Vector3.ZERO, Vector3.ZERO]      # boynun yanından geçiren ara noktaların farkı
 var _ek2: Array = [Vector3.ZERO, Vector3.ZERO]
-var _ek1b: Array = [Vector3.ZERO, Vector3.ZERO]     # binici yokken (dizgin eyer kaşında)
+var _ek1b: Array = [Vector3.ZERO, Vector3.ZERO]     # dışarıdan bakılırken (bütün gövdenin yumruklarından)
 var _ek2b: Array = [Vector3.ZERO, Vector3.ZERO]
-var _kas := Vector3(0.0, 1.78, 0.38)
 var _binili := false
 var _halka := Vector3.INF     # bağlama halkası (dünya)
 var _cek := 0.0               # dizgin çekişi (0 gevşek, 1 fren)
 var _uzan := 0.0              # ellerin öne uzanması (dörtnal, atlama)
 var _don := 0.0
-var tutus := "sap"           # HandRig tutuşu
 var _dis := false             # kamera oyuncunun gözü değil (fotoğraf, ara sahne): başlı bütün gövde görünür
 var _el_dis: Array = [Vector3.ZERO, Vector3.ZERO]      # bütün gövdenin yumrukları
 var _model := ""
@@ -46,11 +44,6 @@ func kur(p_at: Horse, p_pl: Player) -> void:
 	pl = p_pl
 	name = "BiniciGovdesi"
 	oturma = Vector3(0, at.eyer, at.eyer_z)
-	var k := at.eyer_kasi()
-	if k != Vector3.INF:
-		_kas = k + Vector3(0, 0.012, 0.0)
-	else:
-		_kas = Vector3(0, at.eyer + 0.3, at.eyer_z + 0.3)
 	for i in 4:
 		_kayis.append(_kayis_kur())
 	_govde_kur()
@@ -73,7 +66,9 @@ func binili(b: bool) -> void:
 		_golge.visible = b
 	for e: Node3D in _el_kok:
 		e.visible = b
-	(_kayis[2] as Node3D).visible = b
+	# Binici yokken atın kendi (modeldeki) dizgini yeter: elden çıkan kayışlar gizli
+	for i in 3:
+		(_kayis[i] as Node3D).visible = b
 	_dis = false
 	_golge_kip(false)
 
@@ -209,9 +204,13 @@ func _kollar(sk: Skeleton3D) -> void:
 	var boyun := sk.find_bone("NeckTwist01")
 	if boyun < 0:
 		boyun = sk.find_bone("Head")
-	if boyun >= 0:
-		sk.set_bone_pose_scale(boyun, Vector3.ONE * 0.001)
 	var inv := (global_transform.affine_inverse() * sk.global_transform).affine_inverse()
+	if boyun >= 0:
+		# baş ve boyun yakanın içine iner: aşağı bakınca kesik boyun görünmez
+		var gb := sk.get_bone_global_pose(boyun)
+		var pb := sk.get_bone_global_pose(sk.get_bone_parent(boyun))
+		sk.set_bone_pose_position(boyun, pb.affine_inverse() * (gb.origin + inv.basis * Vector3(0, -0.10, -0.015)))
+		sk.set_bone_pose_scale(boyun, Vector3.ONE * 0.001)
 	for i in 2:
 		var h := "L_" if i == 0 else "R_"
 		var bu := sk.find_bone(h + "Upperarm")
@@ -247,7 +246,10 @@ func _eller_kur() -> void:
 		if i == 0:
 			r.scale = Vector3(-1, 1, 1)
 		k.add_child(r)
-		r.pose(tutus)
+		# Sıkı yumruk, başparmak işaret parmağının üstünde; kayış avuçla kıvrılan parmakların arasından geçer
+		r.pose("sap")
+		r.curl(-86.0)
+		r.socket.position = Vector3(0, -0.034, -0.068)
 		var omuz := goz + Vector3(sg * 0.22, -0.2, -0.02)
 		var yum: Vector3 = _yum[i]
 		# dirsek: omuzdan yumruğa giden iki kemik (üst kol 0,245, ön kol + yumruk 0,36), dışa ve aşağı bükük
@@ -314,8 +316,8 @@ func _kayis_kur() -> MeshInstance3D:
 		_golgelendirici.code = """shader_type spatial;
 render_mode cull_disabled, diffuse_toon, specular_disabled;
 uniform vec3 p0; uniform vec3 p1; uniform vec3 p2; uniform vec3 p3;
-uniform float en = 0.0105;
-uniform float kal = 0.0026;
+uniform float en = 0.0085;
+uniform float kal = 0.0022;
 uniform vec3 renk : source_color = vec3(0.29, 0.19, 0.13);
 void vertex() {
 	float t = UV.x;
@@ -363,7 +365,7 @@ func _ara_noktalar() -> void:
 		var sg := 1.0 if i == 0 else -1.0
 		var gem := at._hm.gem_konumu(sg)
 		for tur in 2:
-			var bas0: Vector3 = _yum[i] - (_bas_yon[i] as Vector3) * 0.036 if tur == 0 else _kas + Vector3(sg * 0.05, 0, 0)
+			var bas0: Vector3 = _yum[i] - (_bas_yon[i] as Vector3) * YUMRUK if tur == 0 else _el_dis[i]
 			var yol := at._dizgin_yol(gem, global_transform * bas0, sg)
 			var n := yol.size() - 1
 			var P0 := inv * yol[0]
@@ -372,6 +374,8 @@ func _ara_noktalar() -> void:
 			var q2 := inv * yol[int(n * 2.0 / 3.0)]
 			var P1 := (P0 * -5.0 + q1 * 18.0 - q2 * 9.0 + P3 * 2.0) / 6.0
 			var P2 := (P0 * 2.0 - q1 * 9.0 + q2 * 18.0 - P3 * 5.0) / 6.0
+			P1.x += sg * 0.02            # eğri iki noktanın arasında yelenin içine girmesin
+			P2.x += sg * 0.03
 			if tur == 0:
 				_ek1[i] = P1 - P0.lerp(P3, 1.0 / 3.0)
 				_ek2[i] = P2 - P0.lerp(P3, 2.0 / 3.0)
@@ -409,22 +413,21 @@ func yenile(delta: float, cek := 0.0, uzan := 0.0, don := 0.0) -> void:
 	_don = lerpf(_don, don, k)
 	var inv := global_transform.affine_inverse()
 	var g := [inv * at._hm.gem_konumu(1.0), inv * at._hm.gem_konumu(-1.0)]
-	for i in 2:
-		var sg := 1.0 if i == 0 else -1.0
-		var P3: Vector3 = g[i]
-		if _binili:
+	if _binili:
+		for i in 2:
+			var sg := 1.0 if i == 0 else -1.0
+			var P3: Vector3 = g[i]
 			var ofs := Vector3(sg * 0.035 * maxf(0.0, _don * sg), -0.015 * _cek, -0.075 * _cek + 0.06 * _uzan - 0.03 * maxf(0.0, _don * sg))
 			(_el_kok[i] as Node3D).position = ofs
-			var P0: Vector3 = (_yum[i] as Vector3) + ofs - (_bas_yon[i] as Vector3) * 0.036 if not _dis else _el_dis[i]
+			var P0: Vector3 = (_yum[i] as Vector3) + ofs - (_bas_yon[i] as Vector3) * YUMRUK if not _dis else _el_dis[i]
 			var ger := 1.0 - 0.35 * _cek            # çekilince gerilir
-			_egri(i, P0, P0.lerp(P3, 1.0 / 3.0) + (_ek1[i] as Vector3) * ger, P0.lerp(P3, 2.0 / 3.0) + _ek2[i], P3)
-		else:
-			var P0 := _kas + Vector3(sg * 0.05, 0, 0)
-			_egri(i, P0, P0.lerp(P3, 1.0 / 3.0) + _ek1b[i], P0.lerp(P3, 2.0 / 3.0) + _ek2b[i], P3)
-	if _binili:
-		var a: Vector3 = (_yum[0] as Vector3) + (_el_kok[0] as Node3D).position + (_bas_yon[0] as Vector3) * 0.036
-		var b: Vector3 = (_yum[1] as Vector3) + (_el_kok[1] as Node3D).position + (_bas_yon[1] as Vector3) * 0.036
-		_egri(2, a, a + Vector3(-0.03, -0.012, 0.008), b + Vector3(0.03, -0.012, 0.008), b)      # iki yumruk arasında hafif sarkar (yukarı kavis yapıyordu)
+			var e1: Vector3 = _ek1[i] if not _dis else _ek1b[i]
+			var e2: Vector3 = _ek2[i] if not _dis else _ek2b[i]
+			_egri(i, P0, P0.lerp(P3, 1.0 / 3.0) + e1 * Vector3(1.0, ger, ger), P0.lerp(P3, 2.0 / 3.0) + e2, P3)
+		# iki yumruğun arasındaki gevşek kayış: başparmağın üstünden çıkar, Tolga'ya doğru sarkar
+		var a: Vector3 = (_yum[0] as Vector3) + (_el_kok[0] as Node3D).position + (_bas_yon[0] as Vector3) * YUMRUK
+		var b: Vector3 = (_yum[1] as Vector3) + (_el_kok[1] as Node3D).position + (_bas_yon[1] as Vector3) * YUMRUK
+		_egri(2, a, a + Vector3(-0.012, -0.075, -0.06), b + Vector3(0.012, -0.075, -0.06), b)
 	if _halka != Vector3.INF:
 		var h := inv * _halka
 		var u: Vector3 = g[0].lerp(g[1], 0.5) + Vector3(0, -0.05, -0.03)

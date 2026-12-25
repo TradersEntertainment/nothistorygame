@@ -7,6 +7,7 @@ const K = preload("res://scripts/world/ist/ordugah_kit.gd")
 const B = K.Bld
 const Y = preload("res://scripts/world/ist/ordugah_yapi.gd")
 const KS = preload("res://scripts/world/ist/ordugah_kisi.gd")
+const OC = preload("res://scripts/world/ist/ordugah_ocak.gd")
 
 
 # ------------------------------------------------------------------ Mescit çadırı
@@ -107,16 +108,9 @@ static func build_mutfak(host: Node3D, k: float, lod: int, tohum := 4) -> void:
 	var n := 6
 	for i in n:
 		var p := Vector3((i - (n - 1) * 0.5) * 3.4, 0, 0)
-		# taş ocak halkası + kazan + kapak
-		t.cylp(p + Vector3(0, 0.3, 0), 1.2, 0.6, K.TAS.darkened(0.15), 10)
-		t.solid_cyl(p + Vector3(0, 0.3, 0), 1.2, 0.6)
-		m.cylp(p + Vector3(0, 1.05, 0), 0.95, 0.9, K.BRONZ.lightened(0.06), 12, 1.05)
-		m.cylp(p + Vector3(0, 1.52, 0), 1.08, 0.12, K.BRONZ.darkened(0.2), 12)
-		m.solid_cyl(p + Vector3(0, 1.0, 0), 1.0, 2.0)
-		m.sph(p + Vector3(0, 1.58, 0), 0.9, K.BRONZ.darkened(0.1), 8, Vector3(1, 0.1, 1))
+		# ocak, kazan (dolu taş kütlenin önünde boşlukta yanan ateş yerine kazanın altında ateş)
+		OC.buyuk_kazan(t, w, m, p, 0.95, lod)
 		if lod <= 1:
-			m.cylp(p + Vector3(1.0, 0.95, 0.0), 0.06, 0.4, K.DEMIR, 5, -1.0, Vector3(0, 0, 90))      # kulp
-			m.cylp(p + Vector3(-1.0, 0.95, 0.0), 0.06, 0.4, K.DEMIR, 5, -1.0, Vector3(0, 0, 90))
 			# odun yığını
 			for q: Array in [[0.06, 0.1, 1.55], [-0.08, 0.1, 1.8], [0.03, 0.1, 2.05], [-0.04, 0.26, 1.675], [0.09, 0.26, 1.925], [0.0, 0.42, 1.8]]:
 				w.cylp(p + Vector3(q[0], q[1], q[2]), 0.1, 1.7, K.AHSAP_A, 5, -1.0, Vector3(0, 0, 90))
@@ -141,12 +135,12 @@ static func build_mutfak(host: Node3D, k: float, lod: int, tohum := 4) -> void:
 	if lod <= 1:
 		var fp: Array = []
 		for i in n:
-			fp.append(Vector2((i - (n - 1) * 0.5) * 3.4, 1.3))
-		K.ateslar(host, fp, lod, 0.45, true, 0.35, 0.55)
+			fp.append(Vector2((i - (n - 1) * 0.5) * 3.4, 0.0))
+		K.ateslar(host, fp, lod, 0.16, true, 0.9, 0.7)
 		# aşçılar ve odun taşıyan (gerçek model / figür)
 		var kisi: Array = []
 		for i in n:
-			kisi.append([Vector3((i - (n - 1) * 0.5) * 3.4 + 0.2, 0, -1.25), 0.0, "asci"])
+			kisi.append([Vector3((i - (n - 1) * 0.5) * 3.4 + 0.2, 0, -1.7), 0.0, "asci"])
 		kisi.append([Vector3(-10.5, 0, -2.2), PI / 2.0, "saka"])
 		kisi.append([Vector3(9.5, 0, -2.4), -PI / 2.0, "balta"])
 		for q in 6:

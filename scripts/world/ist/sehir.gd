@@ -625,7 +625,7 @@ func _bake_lod(n: Node3D, flat: bool) -> void:
 	if list.size() < 3:
 		return
 	var holder := Node3D.new()
-	var mi := World1453.bake(list, n, Transform3D.IDENTITY, holder, "Pismis", 0.05 if flat else 0.03, 0, flat)
+	var mi := World1453.bake(list, n, Transform3D.IDENTITY, holder, "Pismis", 0.05 if flat else 0.03, 0, flat, null, false, not (flat and v2), World1453.erteli)    # v2 uzak katmanı _yukari_normal'da yeniden dizilir: uzaklık ağı kalmaz
 	holder.remove_child(mi)
 	holder.free()
 	if mi.mesh == null:
@@ -1458,7 +1458,7 @@ static var YER2 := {
 	# marmara: Kadırga (Kontoskalion), Langa, Mermer Kule (kara surunun deniz ucu), Ahırkapı
 	"kontoskalion": {"e": -941.0, "n": -650.0, "kiyi": "marmara_suru", "ic": -31.0},      # kuzey rıhtımı kıyı dolgusuna değer
 	"langa": {"e": -2540.0, "n": -700.0, "kiyi": "marmara_suru"},
-	"mermerkule": {"hat": "kara_suru", "uc": 0},
+	"mermerkule": {"hat": "kara_suru", "uc": 0, "yon": -10.3},      # iki surun kuleye girdiği yönlerin ortası (ilk kenar 6,7 m'lik büküntü)
 	"ahirkapi": {"e": -94.5, "n": -683.6, "hat": "marmara_suru", "glen": 23.6},      # deniz surunun kendi kapısı (surun içinde ikinci bir sur duruyordu)
 	"sophia": {"kiyi": "marmara_suru"},
 	# sarayın deniz cephesi surun üstünde: Aslan Kapısı kendi kapısıdır (cephe surun 24 m içinde, karaya bakıyordu)
@@ -1493,7 +1493,7 @@ static var YER2 := {
 	"galata_loca": {"e": -464.0, "n": 1661.0},     # Palazzo'nun yanındaki düzlük (surun üstünde ve yarısı sudaydı)
 	"galata_ambar": {"e": -397.0, "n": 1686.0},    # surun içi (1 m ötesinde, yarısı sudaydı)
 	"galata_rihtim": {"e": -435.0, "n": 1503.0},   # rıhtım kıyıya değer (arada 20 m su vardı); zincirin Galata ucunun doğusu
-	"galata_tersane": {"e": -840.0, "n": 1901.0, "yon": 90.0},    # surun batısındaki alçak kıyı (sur içinde 7–17 m'lik yamaca gömülüydü)
+	"galata_tersane": {"e": -977.0, "n": 1886.0, "yon": -135.0, "duz": true},    # surun batısındaki alçak kıyı, kıç denize (sur yapım hâlindeki teknenin ortasından geçiyordu)
 }
 
 ## Uzun hatların yapı türleri: kurucu, yürüme yolu yüksekliği, en çok dilim boyu
@@ -1579,6 +1579,8 @@ func _on_pisir() -> void:
 	if not on_pisirme:
 		return
 	var n := 0
+	World1453.erteli = true            # açık dünya P7: köşe birleştirme ve uzaklık ağları iş parçacıklarında
+	var yakinlar: Array = []           # [öğe, yakın katman, kurma ms, ilk iş, son iş]
 	for it: Dictionary in items:
 		LoadingScreen.nabiz("on_pisir")
 		var mod := String(it.get("mod", ""))
@@ -1602,19 +1604,27 @@ func _on_pisir() -> void:
 			_show(it)
 			continue
 		var t0 := Time.get_ticks_usec()
+		var is0 := World1453.ertele_sira()
 		_build(it, 0)
 		var ms := (Time.get_ticks_usec() - t0) / 1000.0
 		var l0: Node3D = it["have"][0]
 		it["have"][0] = null
 		it["pre"] = [null, null, null]
-		if ms > ON_PISIR_MS or l0.has_meta("depo"):
-			h.remove_child(l0)
-			it["pre"][0] = l0
-			n += 1
-		else:
-			l0.free()
+		h.remove_child(l0)
+		it["pre"][0] = l0
+		yakinlar.append([it, l0, ms, is0, World1453.ertele_sira()])
 		it["want"] = 2
 		_show(it)
+	var sure := World1453.ertele_bitir()
+	for y: Array in yakinlar:
+		var ms: float = y[2]
+		for i in range(y[3], y[4]):
+			ms += sure[i] / 1000.0
+		if ms > ON_PISIR_MS or (y[1] as Node).has_meta("depo"):
+			n += 1
+		else:
+			y[0]["pre"][0] = null      # ucuz: yaklaşınca akışta kurulur
+			(y[1] as Node).free()
 	stats["on_pisir_n"] = n
 	# Isınma: ev hücrelerindeki her örneğin yakın ağı (IstEvler.mesh lod 0) açılışta üretilir (ilk hücre 60–90 ms sürüyordu)
 	var anahtar := {}
@@ -1692,7 +1702,8 @@ func _place2_of(e: Dictionary) -> Dictionary:
 			var sn := _snap(pl, w) if not fix.has("uc") else {"p": pl[0], "d": (pl[1] - pl[0]).normalized()}
 			w = sn["p"]
 			var d: Vector2 = sn["d"]
-			yaw = _yaw_x(d, w, String(fix["hat"]))
+			if not fix.has("uc"):
+				yaw = _yaw_x(d, w, String(fix["hat"]))
 			if String(e["mod"]).begins_with("halic") or id == "galata_sur":
 				yaw += PI            # Haliç kapıları: deniz −z; Galata kapısı: hendek ve kır −z
 	elif fix.has("kiyi"):
@@ -2060,6 +2071,7 @@ func _place_v2() -> void:
 	_coz_cakisma(cand)
 	LoadingScreen.nabiz("sehir_cakisma")
 	print("ISTCAKISMA ", " · ".join(cakisma_rapor))
+	var genis_duz: Array = []
 	for pl: Dictionary in cand:
 		LoadingScreen.nabiz("sehir_1937")
 		if not pl.has("e"):
@@ -2070,7 +2082,13 @@ func _place_v2() -> void:
 		var data: Dictionary = e["data"]
 		var tur2 := String(data.get("tur", ""))
 		var wq: Vector2 = pl["w"]
-		if wq.distance_to(pl["w0"]) > 0.5:
+		var genis := Vector2.ZERO
+		if mod == "forumlar":
+			genis = IstForumlar.taban_yari(id, float(pl["k"]))
+		var buyuk := false                     # geniş düzlenen bir meydanın kenarına düşen yapı: tabanı yeni zeminden alınır
+		for bd: Vector3 in genis_duz:
+			buyuk = buyuk or Vector2(bd.x, bd.y).distance_to(wq) < bd.z
+		if wq.distance_to(pl["w0"]) > 0.5 or buyuk:
 			var y := _taban_y(wq, float(pl["yaw"]), data.get("gercek_olcu", Vector3(20, 10, 20)), float(pl["k"]), float(pl["r"]), String(pl["tur"]))
 			pl["pos"] = Vector3(wq.x, y - 0.03, wq.y)
 		var p: Vector3 = pl["pos"]
@@ -2080,9 +2098,12 @@ func _place_v2() -> void:
 		var teras: Array = []
 		if id in ((e["script"] as GDScript).get_script_constant_map().get("TERASLI", []) as Array):
 			teras = _terasla(e["script"], id, float(pl["k"]), Transform3D(Basis(Vector3.UP, float(pl["yaw"])), p))
-		elif float(pl["r"]) <= 130.0 and p.y > 2.0 and tur2 != "liman" and not fx2.has("hat") and (not fx2.has("kiyi") or tur2 in ["ev", "bitki", "ayrinti"]):
+		elif float(pl["r"]) <= 130.0 and (p.y > 2.0 or fx2.get("duz", false)) and tur2 != "liman" and not fx2.has("hat") and (not fx2.has("kiyi") or tur2 in ["ev", "bitki", "ayrinti"]):
 			var dr := float(pl["r"]) * 0.85
-			if not fx2.has("kiyi"):
+			if genis != Vector2.ZERO:
+				IstGeo.duzle(Vector2(p.x, p.z), genis.length() + 0.5, p.y + 0.03, 8.0)
+				genis_duz.append(Vector3(p.x, p.z, genis.length() + 8.5))
+			elif not fx2.has("kiyi"):
 				IstGeo.duzle(Vector2(p.x, p.z), dr, p.y + 0.03)
 			else:
 				# kıyı parçası (Langa bostanları, balıkçı evleri): uzun kenar boyunca üç daire; düzlük ve geçişi deniz surunun dibine değmez
@@ -2106,6 +2127,8 @@ func _place_v2() -> void:
 		if not teras.is_empty():
 			holder.set_meta("ist_teras", true)          # kurucu her yapıyı kendi basamağına oturtur (IstHalicKit.oturt)
 			it["damga"] = teras
+		elif genis != Vector2.ZERO:
+			it["damga"] = [Vector2(p.x, p.z), genis.x + 2.0, genis.y + 2.0]
 		if MANASTIR.has(id):
 			# manastır avlusu evlerin taban damgasına girsin (IstSokak gercek_olcu × k'den damgalar)
 			var mv: Vector2 = MANASTIR[id]
@@ -2257,7 +2280,7 @@ func _hat_far_add(it: Dictionary) -> void:
 		tmp.free()
 		return
 	var holder := Node3D.new()
-	var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "HatUzak", 0.05, 0, true)
+	var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "HatUzak", 0.05, 0, true, null, false, false)
 	var p: Vector3 = it["pos"]
 	# SUR-4: hücre + taş türü (kara / deniz / Galata ayrı malzemeyle)
 	var ck := Vector3i(floori(p.x / HAT_CELL), floori(p.z / HAT_CELL), SURDOKU.tur_of(String(it.get("hat", ""))))
@@ -2444,7 +2467,33 @@ func _gm_etek(n: Node3D, it: Dictionary, lod: int) -> void:
 	var ab := GModel.donusum(ad, it["gm_hedef"]) * GModel.kutu(ad)
 	var hh := 0.55
 	var sz := Vector3(ab.size.x + pay * 2.0, hh, ab.size.z + pay * 2.0)
-	var pos := Vector3(ab.get_center().x, 0.12 - hh * 0.5, ab.get_center().z)
+	# yamaçta kaide en alçak köşede toprağa iner (altı boş bir levha gibi havada duruyordu)
+	var hx := (it["holder"] as Node3D).transform
+	var oc := ab.get_center()
+	var dus := func(x: float, z: float) -> float:
+		var w := hx * Vector3(x, 0, z)
+		return 0.12 - (IstGeo.h(w.x, w.z) - hx.origin.y)
+	for i in 7:
+		for j in 7:
+			if i in [0, 6] or j in [0, 6]:
+				hh = maxf(hh, float(dus.call(oc.x + (i / 6.0 - 0.5) * sz.x, oc.z + (j / 6.0 - 0.5) * sz.z)) + 0.35)
+	hh = minf(hh, 9.0)
+	sz.y = hh
+	var pos := Vector3(oc.x, 0.12 - hh * 0.5, oc.z)
+	if lod == 0:
+		# alçak yanların ortasında taş basamak: kaideye oradan da çıkılır
+		for yn: Vector2 in [Vector2(0, 1), Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0)]:
+			var kx := oc.x + yn.x * sz.x * 0.5
+			var kz := oc.z + yn.y * sz.z * 0.5
+			var d := float(dus.call(kx + yn.x * 0.6, kz + yn.y * 0.6))
+			var bn := ceili(d / 0.28) - 1
+			if d < 0.4 or d > 2.6:
+				continue
+			for i in bn:
+				var bh := 0.12 - (i + 1) * d / (bn + 1)
+				var dp := (i + 1) * 0.36
+				var bb := Vector3(3.0 if yn.x == 0.0 else 0.36, bh + d + 0.4, 3.0 if yn.x != 0.0 else 0.36)
+				Props.set_pattern(Props.solid(n, bb, Vector3(kx + yn.x * (dp - 0.18), bh - bb.y * 0.5, kz + yn.y * (dp - 0.18)), ESER.P_DOSEME), ESER.P_DOSEME.darkened(0.06), "flagstone")
 	if lod == 0:
 		var b := Props.solid(n, sz, pos, ESER.P_DOSEME)
 		b.name = "GModelEtek"
@@ -2939,10 +2988,19 @@ func _hatlar_v2() -> void:
 						hit = true
 				if hit:
 					continue
-				var hl := minf(IstGeo.h(mid.x - d.x * L / n * 0.5, mid.y - d.y * L / n * 0.5), IstGeo.h(mid.x + d.x * L / n * 0.5, mid.y + d.y * L / n * 0.5))
+				# çarşı düz bir döşeme: arazi dilim boyunca ortasının düzeyine getirilir, iki ucu cadde boyunca yumuşar (yokuşta bir
+				# ucu toprağa gömülü, öbürü havadaydı)
+				var hl := IstGeo.h(mid.x, mid.y)
 				var ln := L / n - 2.0
-				var it := _v2_item("mese_%d_%d" % [i, k], Vector3(mid.x, hl - 0.04, mid.y), -atan2(d.x, -d.y), ln * 0.5,
+				var nd2 := maxi(2, ceili(ln / 10.0))
+				for t in nd2 + 1:
+					IstGeo.duzle(mid + d * lerpf(-ln * 0.5 + 8.0, ln * 0.5 - 8.0, float(t) / nd2), 14.0, hl, 7.0)
+				var it := _v2_item("mese_%d_%d" % [i, k], Vector3(mid.x, hl - 0.03, mid.y), -atan2(d.x, -d.y), ln * 0.5,
 					func(nd: Node3D, lod: int) -> void: IstForumlar.build_mese(nd, ln, K2, lod))
+				var mo := IstForumlar.mese_olcu(K2)
+				it["yan_damga"] = []
+				for s: float in [-1.0, 1.0]:
+					(it["yan_damga"] as Array).append([mid + Vector2(-d.y, d.x) * s * (mo.x + (mo.y + mo.z) * 0.5), (mo.y + mo.z) * 0.5 + 0.3, ln * 0.5 + 2.0])
 				hat_items.append(it)
 	# Zincir: Eugenios'tan Galata'ya yüzen kütükler üstünde (halic_eugenios kulesi kıyıda)
 	var zc := IstGeo.yol("zincir")
@@ -3067,8 +3125,10 @@ func _kose_dolgu(ad: String, kur: String) -> void:
 		"blakherna":
 			bands = [[-0.5, 4.6, -3.0, "walk", Color("cdbd9e"), "ashlar"]]
 		_:
+			# iki yarım şerit: aralıksız köşede bütün şeridin kaması papyon biçiminde çapraz çıkıyor, alanı sıfır sayılıp hiç
+			# kurulmuyordu (surda boydan boya yarık, içinden gök görünüyordu)
 			var T := _walk_w(kur) + 0.9
-			bands = [[-T * 0.5, T * 0.5, -3.0, "walk", Color("c8bca4"), "ashlar"]]
+			bands = [[-T * 0.5, 0.0, -3.0, "walk", Color("c8bca4"), "ashlar"], [0.0, T * 0.5, -3.0, "walk", Color("c8bca4"), "ashlar"]]
 	for i in list.size() - 1:
 		var A: Dictionary = list[i]
 		var B: Dictionary = list[i + 1]
@@ -3120,6 +3180,10 @@ func _kose_dolgu(ad: String, kur: String) -> void:
 			var z0 := float(bd[0])
 			var z1 := float(bd[1])
 			var ql: Array = []
+			# aralıksız köşenin iç yanında dilimler iç içe: oradaki yarım şerit duvar üstüyle aynı düzlemde titrerdi
+			if izp.size() == 2 and kur != "kara" and maxf((pb + ob * z0 - pa - oa * z0).dot(da), (pb + ob * z1 - pa - oa * z1).dot(da)) < 0.02:
+				qs.append(ql)
+				continue
 			for k in izp.size() - 1:
 				var P0: Vector2 = izp[k][0]
 				var N0: Vector2 = izp[k][1]
@@ -3868,15 +3932,16 @@ func _sehir_dokusu_v2() -> void:
 		var y := yf - 0.04
 		var xf := Transform3D(bas, Vector3(c.x, y, c.y))
 		_add(g0, g1, g2, "ev|%d|%s" % [v, String(h["tip"])], xf)
-		if (n * 7 + v) % 5 < 2 and IstEvler.pencere_y(IstEvler.GF, dm.y, 0) > 0.0:     # TUR-6: saçak üstünde yanan pencere yok
-			# gece: üst katta yanan bir pencere (cephe +z, cumbanın yüzünde)
-			var wx := (float((n * 13) % 3) - 1.0) * dm.x / 3.0
-			var wp := xf * Vector3(wx, IstEvler.pencere_y(IstEvler.GF, dm.y, 0), dm.z * 0.5 + IstEvler.OVER + 0.06)
+		var pn: Array = pencereler(v, String(h["tip"])) if (n * 7 + v) % 5 < 2 else []
+		if not pn.is_empty():
+			# gece: evin sokak pencerelerinden biri yanar (camın 6 cm önünde)
+			var pw: Vector3 = pn[(n * 13) % pn.size()]
+			var wp := xf * (pw + Vector3(0, 0, 0.06))
 			var ck := Vector2i(floori(wp.x / CELL2), floori(wp.z / CELL2))
 			if not _isik.has(ck):
 				_isik[ck] = []
 			_isik[ck].append(Transform3D(bas, wp))
-			IstEvModel.isik_kaydet(ck, _isik[ck].size() - 1, v, String(h["tip"]), xf, wx, IstEvler.pencere_y(IstEvler.GF, dm.y, 0))
+			IstEvModel.isik_kaydet(ck, _isik[ck].size() - 1, v, String(h["tip"]), xf, pw.x, pw.y)
 		if y - lo > 0.15:
 			var drop := y - lo + 0.3
 			_add(g0, g1, g2, "kaide", Transform3D(bas * Basis.from_scale(Vector3(dm.x, drop, dm.z)), Vector3(c.x, y - drop * 0.5 + 0.02, c.y)))
@@ -3944,8 +4009,18 @@ func _sehir_dokusu_v2() -> void:
 			if tur == "harap_kilise":
 				kk = clampf(minf(alan.x, alan.y) / 22.0, 0.75, 1.0)     # G21: yamaya sığsın (en küçük 9 × 16 m)
 			it["data"] = {"tur": "kilise"}
+			var temel := 0.0
+			var yer := Callable()
+			if KILISE_YARI.has(tur):
+				var o := _kapi_oturt(c, float(dk["yaw"]), (KILISE_YARI[tur] as Vector2) * kk)
+				it["pos"] = Vector3(c.x, o.x, c.y)
+				temel = o.y
+				yer = _yama_yer(it["pos"], float(dk["yaw"]))
 			it["make"] = func(nd: Node3D, lod: int) -> void:
 				nd.set_meta("tohum", tohum)
+				if temel > 0.0:
+					nd.set_meta("temel", temel)
+					nd.set_meta("yer", yer)
 				IstKiliseler.build(tur, nd, kk, lod)
 		else:
 			continue
@@ -3962,7 +4037,7 @@ func _sehir_dokusu_v2() -> void:
 		if not dk_bos:
 			continue                            # çatı mahallesinin evleriyle çakışan doku öğesi kurulmaz
 		_item_lazy(it)
-		far.append([tur, c, alan, float(dk["yaw"]), lo])
+		far.append([tur, c, alan, float(dk["yaw"]), lo, float((it["pos"] as Vector3).y) - lo])
 	# Meydan: kuyu ya da çeşme ve çevresinde pazar köşesi
 	var nm := 0
 	for m: Dictionary in sokak.meydan:
@@ -3971,7 +4046,7 @@ func _sehir_dokusu_v2() -> void:
 		var tohum := int(m["tohum"])
 		var it := {"id": "meydan_%d" % nm, "pos": Vector3(c.x, IstGeo.h(c.x, c.y) - 0.02, c.y), "yaw": float(m["yaw"]), "k": 1.0, "r": 7.0,
 			"have": [null, null, null], "data": {"tur": "ayrinti"}, "mod": "doku"}
-		var which := "kuyu" if tohum % 2 == 0 else "cesme"
+		var which := "set_kuyu_basi" if tohum % 2 == 0 else "cesme"
 		it["make"] = func(nd: Node3D, lod: int) -> void:
 			if lod >= 2:
 				return
@@ -3983,6 +4058,25 @@ func _sehir_dokusu_v2() -> void:
 	_far_doku(far)
 	_isiklar()
 	print("ISTEVLER2 ev=%d doku=%d meydan=%d hucre=%d" % [n, np, nm, _cells0.size()])
+
+
+## Mahalle kiliselerinin tabanı (k = 1): yarı genişlik, ortadan ön yüze
+const KILISE_YARI := {"kilise_kucuk": Vector2(5.0, 7.45), "sapel": Vector2(2.4, 5.5), "kilise_orta": Vector2(7.5, 10.7), "harap_kilise": Vector2(5.5, 9.0)}
+
+## Yapı en alçak köşeye değil kapısının önündeki yere oturur; alçak yanda duvarı aşağı uzar. Eskiden dik sokakta kilisenin
+## kapısı kemerine kadar toprağa gömülüyordu. Döner: (taban y, temel boyu)
+static func _kapi_oturt(c: Vector2, yaw: float, yari: Vector2) -> Vector2:
+	var b := Basis(Vector3.UP, yaw)
+	var kapi := -INF
+	for o: Vector2 in [Vector2(-1.0, 0.4), Vector2(1.0, 0.4), Vector2(0, 1.3), Vector2(0, 0.2)]:
+		var p := b * Vector3(o.x, 0, yari.y + o.y)
+		kapi = maxf(kapi, IstGeo.h(c.x + p.x, c.y + p.z))
+	var lo := INF
+	for i in 5:
+		for j in 5:
+			var p := b * Vector3((i - 2) * 0.5 * (yari.x + 0.3), 0, (j - 2) * 0.5 * (yari.y + 0.3))
+			lo = minf(lo, IstGeo.h(c.x + p.x, c.y + p.z))
+	return Vector2(kapi + 0.02, maxf(kapi - lo, 0.0) + 0.5)
 
 
 ## Dokunun tekil öğesi (v2): uzakta kurulmaz (uzak görünüşü hücre başına birleşik ağda: _far_doku), 310 m'de orta katman
@@ -4068,7 +4162,12 @@ func _far_doku_cells(far: Array, size: float, begin: float, ust: Dictionary) -> 
 					col = Color("c88a6a")
 				elif tur == "harap_kilise":
 					sz = Vector3(11, 3.5, 18)          # G21: harap kilisenin uzak kütlesi (alçak yıkık duvarlar)
-				_box_st(st, Vector3(c.x, lo, c.y) - cen, bas, sz, col)
+				if KILISE_YARI.has(tur) and f.size() > 5:
+					sz.y += maxf(float(f[5]), 0.0)       # taban kapı önünde: uzak kütlenin tepesi de o kadar yukarıda
+				if tur in ["kilise_kucuk", "sapel", "kilise_orta"]:
+					_uzak_kilise(st, Vector3(c.x, lo, c.y) - cen, bas, sz)
+				else:
+					_box_st(st, Vector3(c.x, lo, c.y) - cen, bas, sz, col)
 		var mi := MeshInstance3D.new()
 		mi.mesh = st.commit()
 		mi.material_override = mat
@@ -4083,6 +4182,55 @@ func _far_doku_cells(far: Array, size: float, begin: float, ust: Dictionary) -> 
 		if u != null:
 			mi.visibility_parent = mi.get_path_to(u)
 	return ret
+
+
+## Uzak kilise kütlesi (apsis −z, kapı +z): haç planlı tuğla gövde, kiremit beşik çatılar, sekizgen kasnak, kurşun kubbe, apsis.
+## Gerçek kilisenin içinde kalacak kadar dar: yakın katmanla birlikte çizildiğinde dışarı taşmaz. (Düz somon rengi bir kutuydu:
+## ufukta dev bir karton koli gibi duruyordu.)
+static func _uzak_kilise(st: SurfaceTool, o: Vector3, bas: Basis, sz: Vector3) -> void:
+	var w := sz.x * 0.9
+	var d := sz.z * 0.9
+	var h := sz.y * 0.96
+	var tas := Color("9c7b68")
+	var kir := Color("8f5a46")
+	var kur := Color("6f7880")
+	var dort := func(a: Vector3, b: Vector3, c: Vector3, e: Vector3, col: Color) -> void:      # dışarıdan saat yönü
+		st.set_color(col)
+		st.set_normal(bas * ((b - a).cross(c - a).normalized() * -1.0))
+		for v: Vector3 in [a, b, c, a, c, e]:
+			st.add_vertex(o + bas * v)
+	var besik := func(en: float, boy: float, y0: float, y1: float, yan: bool) -> void:      # yan: mahya x boyunca
+		var p := func(x: float, y: float, z: float) -> Vector3: return Vector3(z, y, -x) if yan else Vector3(x, y, z)
+		var x := en * 0.5 + 0.15
+		var z := boy * 0.5 + 0.15
+		dort.call(p.call(x, y0, -z), p.call(x, y0, z), p.call(0, y1, z), p.call(0, y1, -z), kir)
+		dort.call(p.call(-x, y0, z), p.call(-x, y0, -z), p.call(0, y1, -z), p.call(0, y1, z), kir.lightened(0.05))
+		dort.call(p.call(-x, y0, z), p.call(0, y1, z), p.call(0, y1, z), p.call(x, y0, z), tas)
+		dort.call(p.call(x, y0, -z), p.call(0, y1, -z), p.call(0, y1, -z), p.call(-x, y0, -z), tas)
+	_box_st(st, o - bas.y * 0.4, bas, Vector3(w, h * 0.46 + 0.4, d), tas.darkened(0.05))
+	_box_st(st, o + bas.y * (h * 0.46), bas, Vector3(w + 0.2, 0.18, d + 0.2), kir.darkened(0.08))
+	_box_st(st, o, bas, Vector3(w * 0.46, h * 0.6, d * 0.98), tas)
+	_box_st(st, o, bas, Vector3(w * 0.99, h * 0.6, d * 0.34), tas)
+	besik.call(w * 0.46, d * 0.98, h * 0.6, h * 0.72, false)
+	besik.call(d * 0.34, w * 0.99, h * 0.6, h * 0.72, true)
+	var r := minf(w * 0.24, d * 0.2)
+	var halka := [[h * 0.62, r, tas.lightened(0.04)], [h * 0.84, r, kur], [h * 0.93, r * 0.78, kur], [h, r * 0.08, kur]]
+	for i in 8:
+		var a := TAU * i / 8.0
+		var b := TAU * (i + 1) / 8.0
+		for k in 3:
+			var q0 := Vector3(cos(a), 0, sin(a))
+			var q1 := Vector3(cos(b), 0, sin(b))
+			dort.call(q1 * float(halka[k][1]) + Vector3.UP * float(halka[k][0]), q0 * float(halka[k][1]) + Vector3.UP * float(halka[k][0]),
+				q0 * float(halka[k + 1][1]) + Vector3.UP * float(halka[k + 1][0]), q1 * float(halka[k + 1][1]) + Vector3.UP * float(halka[k + 1][0]), halka[k][2])
+	for i in 5:      # apsis: yarım silindir, koni dam
+		var a := PI + PI * i / 5.0
+		var b := PI + PI * (i + 1) / 5.0
+		var m := Vector3(0, 0, -d * 0.47)
+		var q0 := m + Vector3(cos(a), 0, sin(a)) * w * 0.2
+		var q1 := m + Vector3(cos(b), 0, sin(b)) * w * 0.2
+		dort.call(q1 - Vector3.UP * 0.4, q0 - Vector3.UP * 0.4, q0 + Vector3.UP * h * 0.42, q1 + Vector3.UP * h * 0.42, tas)
+		dort.call(q1 + Vector3.UP * h * 0.42, q0 + Vector3.UP * h * 0.42, m + Vector3.UP * h * 0.54, m + Vector3.UP * h * 0.54, kir)
 
 
 static func _box_st(st: SurfaceTool, base: Vector3, bas: Basis, sz: Vector3, col: Color) -> void:
@@ -4316,6 +4464,17 @@ static func _mat_key(m: Material) -> String:
 
 
 var _isik := {}
+
+## Evin sokak pencereleri (IstEvler.cephe_pencereleri): aynı çeşit ve tür için bir kez hesaplanır. Uzaktan görünen ışıklar da
+## (hayat_uzak_isik.gd) buradan okur: uzakta yanan pencere yaklaşınca aynı yerde yanar
+static var _pencere := {}
+
+static func pencereler(v: int, tip: String) -> Array:
+	var k := "%d|%s" % [v, tip]
+	if not _pencere.has(k):
+		_pencere[k] = IstEvler.cephe_pencereleri(v, tip)
+	return _pencere[k]
+
 
 ## Gece pencere ışıkları: 432 m hücre başına tek MultiMesh (ışıklı, gölgesiz; 900 m'ye kadar). Şehir hangi saatte kurulursa
 ## kurulsun hazırdır; "UzakIsiklar" adlı düğümü günün akışı (acikdunya/gun_cevre.gd) akşam açar, sabah kapar

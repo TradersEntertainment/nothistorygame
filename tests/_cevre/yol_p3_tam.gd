@@ -1,13 +1,22 @@
 extends Node
 ## P3 · ordugâhta üç gün, yolun kendisiyle (yol.gd, yol_satir_p3.gd), oyuncunun gözünden ve gerçek tuşla yürüyerek:
 ##   A) 24o'nun sonu → mutfağın ateşi → 43o; telsizin altı sözü sırayla, altıncıda hedef; otağa yürür, bölümün sahnesi başlar
+##   D) 25 → ordugâhın sur yanındaki çadır → 32o (tam kurulum örtünün arkasında)
 ##   B) 43O.1 → çadır → 25: mutfağa yürür, varınca başlık ve tepsi          C) 43O.2 (gece, aranıyor) → çadır → 25
 ## Koşu: ET=p3tam SURE=700 bash C:/oyun/arac/kapak_once.sh 10l --adet=0 --bekle=1 --kodbekle=690 \
 ##   --kod="pl.get_tree().root.add_child(load('res://tests/_cevre/yol_p3_tam.gd').new())"
 ## Satırlar "YP …"; kareler C:/oyun/kare/p3/tam/
 const DIZ := "C:/oyun/kare/p3/tam/"
 const Emanet := preload("res://scripts/acikdunya/emanet.gd")
-var parca := "ABC"
+var parca := "ABCD"
+## Tabloda yok (örtü 33 sn kapalı kaldı); yolu ve 25'in sonunu denemek için
+const SATIR_32O := {"id": "25>32o", "m": "chapter25", "sonuc": [], "n": "chapter32o", "bitis": [27, 5, 23.5],
+		"durak": {"tur": "cadir", "yer": Vector3(13.979, 0.0, 22.767), "yon": 1.2017, "r": 2.2, "hazir": true},
+		"emanet": "",
+		"cikis": {},
+		"varis": {"kart": "cikis"},
+		"kip": "yaya", "icerik": ["yan_is", "karsilasma"], "karsilasma": {"yer": "CAMP", "donem": "siege", "gece": true},
+		"yazi_m": "UI_YOL_REST", "yazi_n": ""}
 var Y: GDScript
 var t0 := 0
 var hata := 0
@@ -69,21 +78,22 @@ func _yuru(pl: Player, hedef: Vector3, yakin: float, en: float, bitti := Callabl
 	var ok := false
 	var son := pl.global_position
 	var takil := 0
-	var yon := 1.0
+	var kac := 0                # üst üste kaçıncı takılma: yana, öbür yana, geriye doğru, her seferinde daha uzun
 	while is_instance_valid(pl) and pl.is_inside_tree() and Time.get_ticks_msec() - t < en * 1000.0:
 		var d := hedef - pl.global_position
 		d.y = 0
 		if d.length() < yakin or (bitti.is_valid() and bitti.call()):
 			ok = true
 			break
-		pl.rotation.y = lerp_angle(pl.rotation.y, atan2(-d.x, -d.z) + (1.0 * yon if takil > 0 else 0.0), 0.2)
+		pl.rotation.y = lerp_angle(pl.rotation.y, atan2(-d.x, -d.z) + ([1.35, -1.35, 2.3, -2.3][kac % 4] if takil > 0 else 0.0), 0.25)
 		pl.camera.rotation.x = lerpf(pl.camera.rotation.x, 0.0, 0.1)
 		await get_tree().physics_frame
 		takil = maxi(0, takil - 1)
 		if Engine.get_physics_frames() % 40 == 0:
 			if pl.global_position.distance_to(son) < 0.3:
-				takil = 50
-				yon = -yon
+				if takil <= 0 or Engine.get_physics_frames() % 80 == 0:
+					kac += 1
+				takil = 60 + 25 * mini(kac, 8)
 				_yaz("takıldı", pl.global_position)
 			son = pl.global_position
 	Input.action_release("move_forward")
@@ -105,6 +115,34 @@ func _tek(ad: String, sc: Node) -> void:
 	var o: int = say.call("WorldEnvironment")
 	_bak(ad + " tek güneş, tek ortam, tek Kadri, en çok bir Urban", g == 1 and o == 1 and kisi.call("kadri") == 1 and kisi.call("urban") <= 1,
 		[g, o, kisi.call("kadri"), kisi.call("urban")])
+
+
+## Bölümün kendi kişilerinden biri taşınan ordugâhın eşyasının içinde mi duruyor
+func _icice(ad: String, sc: Node) -> void:
+	var sp := get_viewport().world_3d.direct_space_state
+	var out: Array = []
+	for k: Node in sc.find_children("*", "", true, false):
+		if not (k is Person or k is Player) or not (k as Node3D).is_visible_in_tree() or _kamp(k):
+			continue
+		var q := PhysicsShapeQueryParameters3D.new()
+		var c := CapsuleShape3D.new()
+		c.radius = 0.2
+		c.height = 1.1
+		q.shape = c
+		q.transform = Transform3D(Basis(), (k as Node3D).global_position + Vector3(0, 0.85, 0))
+		for r: Dictionary in sp.intersect_shape(q, 8):
+			var g: Node = r["collider"]
+			if g is StaticBody3D and _kamp(g) and not String(g.name).begins_with("Interact"):
+				out.append([k.name if k is Player else k.face_id, (k as Node3D).global_position, str(sc.get_path_to(g)), r["shape"]])
+	_yaz(ad + " eşyanın içindeki kişi", [out.size(), out])
+
+
+func _kamp(n: Node) -> bool:
+	while n:
+		if n is CampDay:
+			return true
+		n = n.get_parent()
+	return false
 
 
 func _icerik(ad: String) -> void:
@@ -182,8 +220,50 @@ func _kos() -> void:
 			var m := await _baslat("chapter43o", "yol_p3_43o.gd")
 			Emanet.birak()
 			n = await _bc(T, m, son)
+	if "D" in parca:
+		if n and is_instance_valid(n):
+			Emanet.tut(n)
+			get_tree().current_scene = null
+			n.queue_free()
+			await _bek(0.3)
+		var m := await _baslat("chapter25", "yol_p3_25.gd")
+		Emanet.birak()
+		await _d(T, m)
 	_yaz("SONUÇ hata=%d" % hata)
 	get_tree().quit()
+
+
+func _d(T: GDScript, m: Node) -> void:
+	T.deneme(T.satirlar() + [SATIR_32O])
+	var s: Dictionary = T.kimlik("25>32o")
+	var pl: Player = m.player
+	_bak("d satır", not s.is_empty() and Y.satir_var(m.scene_file_path, "25.1"), s.get("id", ""))
+	m.bitir()
+	await _bek(1.6)
+	_bak("d serbest", not pl.frozen and get_tree().current_scene == m, [Y.evre(), m.hud._objective.text])
+	await _cek("d_1_serbest")
+	_yaz("d yer", pl.global_position)
+	_icice("25 sonu", m)
+	_icerik("d")
+	await _yollar(pl, [Vector3(12.0, 0, -12.0), Vector3(17.0, 0, 3.0), Vector3(19.4, 0, 12.0), Vector3(18.6, 0, 19.4)])
+	await _cek("d_2_yolda")
+	await _yuru(pl, s["durak"]["yer"], 1.6, 40.0, func() -> bool: return pl.focus_id == Y.ODAK)
+	await _bek(0.4)
+	_bak("d durakta odak", pl.focus_id == Y.ODAK, [pl.focus_id, m.hud.prompt_text(), pl.global_position])
+	await _cek("d_3_durak")
+	if not "E" in parca:      # 32o'nun kurulumu bir kez ölçüldü (33 sn kapalı)
+		return
+	sozler.clear()
+	var n := await _gec(m, "d_32o")
+	pl = n.player
+	_yaz("d uyandı", [pl.global_position, "O", n.O, "hedef", n.hud._objective.text, "donuk", pl.frozen, "perde", n.hud._fade.color.a])
+	await _cek("d_5_uyandi")
+	for i in 3:
+		await _bek(2.5)
+		await _cek("d_6%s" % "abc"[i])
+	_yaz("d oyuncu", [pl.global_position, pl.frozen, n.kadri.global_position])
+	for x: Array in sozler:
+		_yaz("   söz", x)
 
 
 func _a(T: GDScript) -> Node:
@@ -207,6 +287,7 @@ func _a(T: GDScript) -> Node:
 	_bak("A uyandı", pl.global_position.distance_to(s["cikis"]["yer"]) < 0.6 and not pl.frozen, [pl.global_position, "donuk", pl.frozen, "hedef", n.hud._objective.text])
 	await _cek("a_5_uyandi")
 	_tek("43o", n)
+	_icice("43o", n)
 	await _bek(6.0)
 	await _cek("a_6_telsiz")
 	await _yollar(pl, [Vector3(-7.0, 0, 1.0), Vector3(-3.0, 0, -8.0)])
@@ -241,7 +322,7 @@ func _bc(T: GDScript, m: Node, son: String) -> Node:
 	if son == "43O.1":
 		await _yollar(pl, [Vector3(3.0, 0, -30.0), Vector3(-3.0, 0, -10.0), Vector3(-6.0, 0, 4.0), Vector3(-14.0, 0, 9.5)])
 	else:
-		await _yollar(pl, [Vector3(-24.5, 0, -12.0), Vector3(-24.5, 0, -1.0)])
+		await _yollar(pl, [Vector3(-24.5, 0, -12.0), Vector3(-25.5, 0, -1.0), Vector3(-25.5, 0, 9.5)])
 	await _cek(on + "_2_yolda")
 	var d: Vector3 = s["durak"]["yer"]
 	await _yuru(pl, d, 1.6, 40.0, func() -> bool: return pl.focus_id == Y.ODAK)
@@ -251,6 +332,7 @@ func _bc(T: GDScript, m: Node, son: String) -> Node:
 	_bak(on + " uyandı", pl.global_position.distance_to(s["cikis"]["yer"]) < 1.2 and not pl.frozen, [pl.global_position, "hedef", n.hud._objective.text])
 	await _cek(on + "_5_uyandi")
 	_tek("25", n)
+	_icice("25", n)
 	await _bek(1.0)
 	await _yollar(pl, [Vector3(-13.0, 0, 7.0)])
 	await _cek(on + "_6_yolda")

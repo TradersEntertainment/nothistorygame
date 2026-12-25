@@ -14,13 +14,16 @@ const PAGES := {
 const STEP := 1.0
 const UP := 0.55
 const MAX_CELLS := 5000
+const KART_ARA := 12.0        # sırada bekleyen iki kart arasında (sn): ilki okunsun
 
 var key := ""
 var fixed: Array = []
 var yakin: Array = []
-## Sözün neredeyse hiç susmadığı, geri dönülmeyen yolda açılır (4b rıhtımı): sayfa konuşma sürerken de alınır. Kart sağda
-## açılır; konuşanın o yanda durmadığı yerde kullan.
+## Sözün neredeyse hiç susmadığı, geri dönülmeyen yolda açılır (4b rıhtımı): kart konuşma sürerken de açılır. Kart sağda
+## çıkar; konuşanın o yanda durmadığı yerde kullan.
 var sozde_al := false
+var _kartlar: Array[String] = []      # söz sürerken alınan sayfalar: kartları söz bitince açılır
+var _sessiz := 0.0
 var _items: Array[Node3D] = []
 var _hud: Node
 var _player: Node3D
@@ -89,17 +92,21 @@ func _process(delta: float) -> void:
 	if not is_instance_valid(_player):
 		return
 	var p := _player.global_position
+	# Konuşma sürerken kart açılmaz (konuşanın üstüne geliyordu) ama sayfa hemen alınır: yürürken üstünden geçen oyuncu
+	# sözün bitmesini bekleyemiyor, sayfa yerde kalıyordu
+	var soz: bool = not sozde_al and _hud != null and _hud.has_method("is_talking") and _hud.is_talking()
+	_sessiz = 0.0 if soz else _sessiz + delta
+	if _sessiz > 0.5 and not _kartlar.is_empty():
+		_sessiz = -KART_ARA
+		_kart(_kartlar.pop_front())
 	for it in _items.duplicate():
 		if not is_instance_valid(it):
 			_items.erase(it)
 			continue
 		var glint: Node3D = it.get_node("Glint")
 		glint.scale = Vector3.ONE * (0.8 + 0.35 * sin(_t * 3.0 + it.position.x))
-		# Konuşma sürerken toplanmaz: kart konuşanın üstünde açılıyordu (replik bitince, sayfa hâlâ ayak dibindeyse alınır)
-		if not sozde_al and _hud and _hud.has_method("is_talking") and _hud.is_talking():
-			continue
 		if Vector2(p.x - it.global_position.x, p.z - it.global_position.z).length() < 1.1 and absf(p.y - it.global_position.y) < 1.6:
-			_collect(it)
+			_collect(it, soz)
 
 
 ## Bu bölümde alınacak sayfa kalmadı mı
@@ -107,7 +114,7 @@ func bitti() -> bool:
 	return _dagildi and _items.is_empty()
 
 
-func _collect(it: Node3D) -> void:
+func _collect(it: Node3D, sonra := false) -> void:
 	_items.erase(it)
 	var id: String = it.get_meta("lore_id")
 	GameState.find_lore(id)
@@ -115,7 +122,14 @@ func _collect(it: Node3D) -> void:
 	var tw := it.create_tween()
 	tw.tween_property(it, "scale", Vector3.ONE * 0.01, 0.35)
 	tw.tween_callback(it.queue_free)
-	if _hud and _hud.has_method("lore_page"):
+	if sonra:
+		_kartlar.append(id)
+	else:
+		_kart(id)
+
+
+func _kart(id: String) -> void:
+	if is_instance_valid(_hud) and _hud.has_method("lore_page"):
 		_hud.lore_page(id)
 
 

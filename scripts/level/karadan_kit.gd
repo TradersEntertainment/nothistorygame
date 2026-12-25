@@ -306,6 +306,97 @@ static func suruntu(n: Node3D, tomruk: bool, tohum := 1) -> void:
 # ---------------------------------------------------------------- uzak köy evleri
 
 static var _ev_ag := {}
+static var _ev_mat: ShaderMaterial
+
+## Köy evinin yüzeyi: çatıda sıra sıra alaturka kiremit, temelde moloz taş ve harç, duvarda lekeli kerpiç sıva, ahşapta damar,
+## samanlıkta saz (düz boyalı kutular yakından oyuncak gibiydi). Sınıf köşenin UV.x'inde. Desen uzakta kendiliğinden söner
+const EV_SH := "shader_type spatial;
+render_mode diffuse_lambert, specular_disabled;
+varying vec3 lp;
+varying vec3 ln;
+varying vec3 ton;
+varying float evno;
+varying vec3 yatay;      // yüzeyin yatay ekseni (dünya)
+float kh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float gn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(kh(i), kh(i + vec2(1.0, 0.0)), f.x), mix(kh(i + vec2(0.0, 1.0)), kh(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() {
+	lp = VERTEX; ln = NORMAL;
+	yatay = mat3(MODEL_MATRIX) * (cross(vec3(0.0, 1.0, 0.0), NORMAL) + vec3(0.0001));
+	ton = pow(COLOR.rgb, vec3(2.2));
+	evno = fract(dot(MODEL_MATRIX[3].xz, vec2(0.137, 0.219))) * 37.0;
+}
+void fragment() {
+	vec3 c = ton;
+	int s = int(UV.x + 0.5);
+	bool yan = abs(ln.x) > abs(ln.z);
+	float u = yan ? lp.z : lp.x;
+	float egim = sqrt(max(1.0 - ln.y * ln.y, 0.05));
+	float v = lp.y / egim;
+	float px = fwidth(u) + fwidth(v);
+	float kum = gn(vec2(u, v) * 0.9 + evno) * 0.6 + gn(vec2(u, v) * 3.1 + evno) * 0.4;
+	vec3 yt = normalize(yatay);
+	vec3 dn = vec3(0.0);
+	if (s == 1) {      // alaturka kiremit
+		float son = 1.0 - smoothstep(0.09, 0.3, px);
+		float sira = v / 0.3; float si = floor(sira); float sf = fract(sira);
+		float kol = u / 0.21 + 0.5 * mod(si, 2.0) * 0.12; float kf = fract(kol) - 0.5;
+		float h = kh(vec2(floor(kol) + evno, si));
+		c *= mix(1.0, 0.74 + 0.5 * h, son);
+		c *= 1.0 - son * (0.5 * smoothstep(0.3, 0.5, abs(kf)) + 0.38 * smoothstep(0.86, 1.0, sf));
+		dn = yt * kf * 1.5 * son;
+		c = mix(c, vec3(0.13, 0.135, 0.075), smoothstep(0.56, 0.8, kum) * 0.5);      // yosun ve is
+		c *= 0.86 + 0.28 * kum;
+	} else if (s == 2) {      // moloz taş, harç
+		float son = 1.0 - smoothstep(0.1, 0.34, px);
+		float sira = (v + 0.05 * gn(vec2(u * 1.7, 3.0 + evno))) / 0.29; float si = floor(sira);
+		float kol = u / (0.36 + 0.16 * kh(vec2(si, 7.0))) + kh(vec2(si, evno)) * 5.0;
+		vec2 f = vec2(fract(kol), fract(sira)) - 0.5;
+		float h = kh(vec2(floor(kol), si + evno));
+		float d = max(abs(f.x) * 1.05, abs(f.y)) + 0.07 * (gn(vec2(u, v) * 9.0) - 0.5);
+		float harc = smoothstep(0.38, 0.47, d);
+		c *= mix(1.0, 0.66 + 0.62 * h, son);
+		c = mix(c, vec3(0.30, 0.265, 0.205), harc * 0.75 * son);
+		dn = (yt * f.x + vec3(0.0, f.y, 0.0)) * smoothstep(0.2, 0.46, d) * 0.9 * son;
+		c *= 0.8 + 0.4 * kum;
+	} else if (s == 0) {      // kerpiç sıva: su akıntısı, dökülen yerde kerpiç sıraları
+		float son = 1.0 - smoothstep(0.06, 0.2, px);
+		float ak = gn(vec2(u * 3.4 + evno, v * 0.45));
+		c *= 0.80 + 0.26 * kum + 0.14 * ak;
+		float dok = smoothstep(0.70, 0.74, gn(vec2(u, v) * 0.8 + evno * 3.0) * 0.8 + gn(vec2(u, v) * 5.0) * 0.2);
+		vec2 k = vec2(u / 0.32 + 0.5 * mod(floor(v / 0.13), 2.0), v / 0.13);
+		float derz = max(smoothstep(0.40, 0.48, abs(fract(k.x) - 0.5)), smoothstep(0.34, 0.46, abs(fract(k.y) - 0.5)));
+		vec3 ker = vec3(0.30, 0.19, 0.105) * (0.8 + 0.4 * kh(floor(k))) * (1.0 - 0.45 * derz * son);
+		c = mix(c, ker, dok * 0.9);
+		c *= 1.0 - 0.10 * son * step(0.9, kh(floor(vec2(u * 14.0, v * 40.0))));      // sıvadaki saman
+	} else if (s == 4) {      // saz dam
+		float tel = gn(vec2(u * 26.0, v * 1.6 + evno)) * (1.0 - smoothstep(0.02, 0.09, px)) + 0.5 * smoothstep(0.02, 0.09, px);
+		c *= 0.62 + 0.5 * tel + 0.3 * (kum - 0.5);
+		c *= 1.0 - 0.25 * smoothstep(0.8, 1.0, fract(v / 0.55 + 0.12 * gn(vec2(u * 2.0, evno)))) * (1.0 - smoothstep(0.1, 0.4, px));
+	} else {      // ahşap
+		c *= 0.82 + 0.36 * gn(vec2(u * 11.0, v * 1.3) + evno);
+	}
+	ALBEDO = c;
+	NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * dn);
+	ROUGHNESS = 1.0;
+}
+"
+
+
+static func _ev_malzeme() -> ShaderMaterial:
+	if _ev_mat == null:
+		var sh := Shader.new()
+		sh.code = EV_SH
+		_ev_mat = ShaderMaterial.new()
+		_ev_mat.shader = sh
+	return _ev_mat
+
+
+## Köşe renginden yüzey sınıfı: 0 sıva, 2 taş, 3 ahşap (çatı kendi sınıfını verir: 1 kiremit, 4 saz)
+static func _ev_sinif(c: Color) -> Vector2:
+	return Vector2(2, 0) if c.s < 0.24 and c.v > 0.4 else (Vector2(0, 0) if c.v > 0.7 else Vector2(3, 0))
 
 
 ## Rumeli köy evi (m): moloz taş temel, kerpiç sıva, ahşap hatıl, kapı, kepenkli iki pencere, saçaklı kırma çatı, baca. Ön yüz +z.
@@ -322,6 +413,7 @@ static func koy_evi_ag(tip: int) -> ArrayMesh:
 			var k: Array[Vector3] = [u + a + b, u + a - b, u - a - b, u - a + b]
 			for i: int in [0, 1, 2, 0, 2, 3]:
 				st.set_normal(u)
+				st.set_uv(_ev_sinif(c))
 				st.set_color(c.darkened(0.14 if k[i].y < 0.0 and boy.y > 1.0 else 0.0))
 				st.add_vertex(m + k[i] * boy * 0.5)
 	var cati := func(w: float, d: float, y: float, h: float, c: Color, kirma: float) -> void:
@@ -336,6 +428,7 @@ static func koy_evi_ag(tip: int) -> ArrayMesh:
 			var n := ((f[1] as Vector3) - (f[0] as Vector3)).cross((f[2] as Vector3) - (f[0] as Vector3)).normalized()      # dışa (içe bakıyordu: kiremit saçak altında, dam koyuydu)
 			for i: int in [0, 2, 1, 0, 3, 2]:
 				st.set_normal(n)
+				st.set_uv(Vector2(3 if n.y < -0.5 else (4 if c.h > 0.09 else 1), 0))
 				st.set_color(Color("3a2e24") if n.y < -0.5 else c.darkened(0.12 if (f[i] as Vector3).y < y + 0.1 else 0.0))
 				st.add_vertex(f[i])
 	var siva := Color("c9b48e")
@@ -420,10 +513,7 @@ static func koy(parent: Node3D, yerler: Array, tohum := 1) -> Array:
 	var evler: Array = []
 	for i in 3:
 		if not (xf[i] as Array).is_empty():
-			var m := Scenery._vc_mat()
-			m.vertex_color_is_srgb = true
-			m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
-			evler.append(Scenery.scatter(parent, koy_evi_ag(i), xf[i], rk[i], m))
+			evler.append(Scenery.scatter(parent, koy_evi_ag(i), xf[i], rk[i], _ev_malzeme()))
 	return [evler, pen]
 
 
@@ -781,6 +871,13 @@ static func bahar_agaci(v: int) -> ArrayMesh:
 			var d1 := u * cos(TAU * (i + 1) / kenar) + w * sin(TAU * (i + 1) / kenar)
 			var n := (d0 + d1).normalized()
 			var ton := r.darkened(0.16 * (0.5 - 0.5 * n.y) + 0.05 * (i % 2))
+			if kenar >= 5:      # gövde ve kalın dal yuvarlak (yontulmuş direk gibi köşeliydi); kabuk oluk oluk koyulaşır
+				for q: Array in [[a, d0, ra, 0], [b, d0, rb, 0], [b, d1, rb, 1], [a, d0, ra, 0], [b, d1, rb, 1], [a, d1, ra, 1]]:
+					var dn: Vector3 = q[1]
+					st.set_normal(dn)
+					st.set_color(r.darkened(0.1 * (0.5 - 0.5 * dn.y) + 0.17 * (((i + int(q[3])) % kenar * 5) % 3) * 0.5))
+					st.add_vertex((q[0] as Vector3) + dn * float(q[2]))
+				continue
 			ucgen.call(a + d0 * ra, b + d0 * rb, b + d1 * rb, n, ton)
 			ucgen.call(a + d0 * ra, b + d1 * rb, a + d1 * ra, n, ton)
 	var sars := func(g: float) -> Vector3:
@@ -795,7 +892,7 @@ static func bahar_agaci(v: int) -> ArrayMesh:
 		var L: float = d[2]
 		var r: float = d[3]
 		var k: int = d[4]
-		var kenar: int = [7, 5, 4, 3, 2, 2][k]
+		var kenar: int = [10, 7, 5, 3, 2, 2][k]
 		var renk := kabuk.lerp(Color("85705a"), k / 6.0)
 		var m := p + (y + (sars.call(0.09) as Vector3)).normalized() * L * 0.5
 		var e := m + (y + (sars.call(0.17) as Vector3) + Vector3(0, 0.08, 0)).normalized() * L * 0.5
@@ -920,6 +1017,7 @@ static func kum_yigini(parent: Node3D, pos: Vector3, r: float, h: float, col: Co
 		_kum_mat.vertex_color_is_srgb = true
 		_kum_mat.roughness = 1.0
 		_kum_mat.metallic_specular = 0.05
+		_kum_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS      # etek saydamlaşarak taşa karışır
 	var nz := FastNoiseLite.new()
 	nz.seed = tohum
 	nz.frequency = 1.0
@@ -936,11 +1034,12 @@ static func kum_yigini(parent: Node3D, pos: Vector3, r: float, h: float, col: Co
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var H := 18
-	var S := 56
+	var S := 88
 	for i in H + 1:
 		for k in S + 1:
 			var a := TAU * k / S
-			var kf := 1.0 + 0.2 * nz.get_noise_2d(cos(a) * 1.4 + 9.0, sin(a) * 1.4) + 0.07 * nz.get_noise_2d(cos(a) * 5.0, sin(a) * 5.0 + 3.0)
+			# (ince gürültü örgüden sıktı: etek testere dişi gibi kesiliyordu)
+			var kf := 1.0 + 0.24 * nz.get_noise_2d(cos(a) * 0.9 + 9.0, sin(a) * 0.9) + 0.05 * nz.get_noise_2d(cos(a) * 2.4, sin(a) * 2.4 + 3.0)
 			var u := float(i) / H
 			var x := cos(a) * u * r
 			var z := sin(a) * u * r
@@ -948,7 +1047,9 @@ static func kum_yigini(parent: Node3D, pos: Vector3, r: float, h: float, col: Co
 			st.set_normal(Vector3(yuk.call(x - e, z) - yuk.call(x + e, z), 2.0 * e, yuk.call(x, z - e) - yuk.call(x, z + e)).normalized())
 			var o := (Vector2(x, z) - oy).length() / (r * 0.34)
 			var nem := 0.2 * exp(-o * o) + 0.16 * maxf(0.0, nz.get_noise_2d(x * 1.3 + 30.0, z * 1.3))      # kazılan yan nemli, koyu
-			st.set_color(col.darkened(nem).lightened(0.08 * maxf(0.0, nz.get_noise_2d(x * 4.0, z * 4.0 + 50.0))))
+			var rk := col.darkened(nem).lightened(0.08 * maxf(0.0, nz.get_noise_2d(x * 4.0, z * 4.0 + 50.0)))
+			rk.a = 1.0 - smoothstep(0.78, 1.0, u + 0.14 * nz.get_noise_2d(x * 5.0, z * 5.0 + 20.0))
+			st.set_color(rk)
 			st.add_vertex(Vector3(x * kf, (yuk.call(x, z) as float) - (0.012 if i == H else 0.0), z * kf))
 	for i in H:
 		for k in S:

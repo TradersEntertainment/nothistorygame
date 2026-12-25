@@ -3,7 +3,6 @@ extends Node
 ## aynı parçalarda yan yana: süre ve çıktı eşitliği (köşe, dizin, yer, yön, renk, uzaklık ağları).
 ## bassiz.sh res://tests/_cevre/v2_profil.tscn [adim=4] [is=anit|ordu]
 const ESKI := preload("res://tests/_cevre/v2/eski_pisir.gd")
-const YENI := preload("res://tests/_cevre/v2/yeni_pisir.gd")
 const HIZLI := preload("res://scripts/world/ist/hizli_pisir.gd")
 var a := {}
 var ist := {}
@@ -81,9 +80,18 @@ func _anit() -> void:
 			var t1 := Time.get_ticks_usec()
 			if not it.has("hat") and mod != "doku":
 				s._kursun(n)
+			_say(tur + " p_kursun", Time.get_ticks_usec() - t1)
 			if s._paletli(it):
+				var tp := Time.get_ticks_usec()
+				_palet_isit(n, tur)
+				_say(tur + " p_isit", Time.get_ticks_usec() - tp)
 				IstSehir.ESER.palet(n)
 			var t2 := Time.get_ticks_usec()
+			var me: Array = mods.get_or_add(mod if not mod.is_empty() else id, [0, 0, 0, 0])
+			me[0] += 1
+			me[1] += t1 - t
+			me[2] += t2 - t1
+			me[3] += n.find_children("*", "Node3D", true, false).size()
 			_say(tur + " kur", t1 - t)
 			_say(tur + " palet", t2 - t1)
 			var list: Array = []
@@ -97,15 +105,40 @@ func _anit() -> void:
 	enb.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 	for e: Array in enb.slice(0, 12):
 		print("PROFIL enb ", e)
+	for k: String in mods:
+		print("PROFIL mod %s n=%d kur=%.0f palet=%.0f dugum=%d" % [k, mods[k][0], mods[k][1] / 1000.0, mods[k][2] / 1000.0, mods[k][3]])
+	_ertelileri_kiyas()
 	print("PROFIL anit=%d/%d hat=%d/%d bozuk=%d" % [n_a, i_a, n_h, i_h, bozuk])
 	for k: String in ist:
 		print("PROFIL %-22s %.0f %s" % [k, ist[k] / (1.0 if k.ends_with("parca") or k.ends_with("kose") else 1000.0), "" if k.ends_with("parca") or k.ends_with("kose") else "ms"])
 
 
+var mods := {}
+
+## ESER.palet'in içindeki iki ağır iş ayrı ölçülsün: köşe renkli ağların kopyası ve desen dokuları (ikisi de önbelleğe girer)
+func _palet_isit(n: Node3D, tur: String) -> void:
+	for c in n.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var m := mi.material_override if mi.material_override != null else mi.get_active_material(0)
+		if not (m is StandardMaterial3D):
+			continue
+		var t := Time.get_ticks_usec()
+		if (m as StandardMaterial3D).vertex_color_use_as_albedo:
+			IstSehir.ESER._ag_of(mi.mesh)
+			_say(tur + " p_ag", Time.get_ticks_usec() - t)
+			_say(tur + " p_ag_n kose", 1)
+			t = Time.get_ticks_usec()
+		if (m as StandardMaterial3D).albedo_texture != null:
+			IstSehir.ESER._tex_of((m as StandardMaterial3D).albedo_texture)
+			_say(tur + " p_doku", Time.get_ticks_usec() - t)
+
+
 func _kiyas(tur: String, id: String, list: Array, n: Node3D, flat: bool, enb: Array, kur: int) -> int:
 	var tut := Node3D.new()
 	var t := Time.get_ticks_usec()
-	var y: MeshInstance3D = YENI.bake(list, n, Transform3D.IDENTITY, tut, "Yeni", 0.05 if flat else 0.03, 0, flat)
+	var y: MeshInstance3D = World1453.bake(list, n, Transform3D.IDENTITY, tut, "Yeni", 0.05 if flat else 0.03, 0, flat)
 	var t1 := Time.get_ticks_usec()
 	var e: MeshInstance3D = ESKI.bake(list, n, Transform3D.IDENTITY, tut, "Eski", 0.05 if flat else 0.03, 0, flat)
 	var t2 := Time.get_ticks_usec()
@@ -116,12 +149,38 @@ func _kiyas(tur: String, id: String, list: Array, n: Node3D, flat: bool, enb: Ar
 	if e.mesh:
 		for si in e.mesh.get_surface_count():
 			_say(tur + " kose", (e.mesh as ArrayMesh).surface_get_array_len(si))
-	# yalnız uzaklık ağlarının payı
+	# iş parçacıklı yol (World1453.erteli): ana iş parçacığında harcanan süre; çıktı _ertelileri_kiyas'ta karşılaştırılır
+	t = Time.get_ticks_usec()
+	World1453.erteli = true
+	var r: MeshInstance3D = World1453.bake(list, n, Transform3D.IDENTITY, tut, "Erteli", 0.05 if flat else 0.03, 0, flat, null, false, true, true)
+	World1453.erteli = false
+	_say(tur + " erteli", Time.get_ticks_usec() - t)
+	tut.remove_child(r)
+	ert.append([tur + " " + id, r, e.mesh])
 	tut.free()
 	if fark != "":
 		print("PROFIL FARK %s %s %s" % [tur, id, fark])
 		return 1
 	return 0
+
+
+var ert: Array = []
+
+func _ertelileri_kiyas() -> void:
+	var t := Time.get_ticks_usec()
+	var us := World1453.ertele_bitir()
+	var son := Time.get_ticks_usec() - t
+	var top := 0
+	for u in us:
+		top += u
+	var k := 0
+	for x: Array in ert:
+		var f := _fark(x[2], (x[1] as MeshInstance3D).mesh)
+		if f != "":
+			k += 1
+			print("PROFIL FARK ERTELI %s %s" % [x[0], f])
+		(x[1] as Node).free()
+	print("PROFIL erteli is=%d is_parcacigi_ms=%.0f sonda_bekleme_ms=%.0f farkli=%d" % [us.size(), top / 1000.0, son / 1000.0, k])
 
 
 func _fark(e: Mesh, y: Mesh) -> String:
@@ -166,16 +225,24 @@ func _fark(e: Mesh, y: Mesh) -> String:
 			r += "s%d yer=%.5f yon=%.5f renk=%.5f " % [si, dv, dn, dc]
 		var el: Array = RenderingServer.mesh_get_surface(e.get_rid(), si).get("lods", [])
 		var yl: Array = RenderingServer.mesh_get_surface(y.get_rid(), si).get("lods", [])
-		var es := ""
-		var ys := ""
-		for l: Dictionary in el:
-			es += "%d," % (l["index_data"] as PackedByteArray).size()
-		for l: Dictionary in yl:
-			ys += "%d," % (l["index_data"] as PackedByteArray).size()
+		var es := _lodlar(el)
+		var ys := _lodlar(yl)
+		_say("lod_basamak kose", el.size())
 		if es != ys:
 			r += "s%d lod %s / %s " % [si, es, ys]
 			_say("lod_farkli kose", 1.0)
 	return r
+
+
+## Uzaklık ağlarının dizin baytları (bu sürümde [kenar, bayt, kenar, bayt …] ya da sözlük dizisi)
+static func _lodlar(v: Array) -> String:
+	var s := ""
+	for l: Variant in v:
+		if l is Dictionary:
+			s += "%d," % ((l as Dictionary)["index_data"] as PackedByteArray).size()
+		elif l is PackedByteArray:
+			s += "%d," % (l as PackedByteArray).size()
+	return s
 
 
 # ---------------------------------------------------------------- ordugâh

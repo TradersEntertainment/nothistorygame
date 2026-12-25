@@ -744,6 +744,8 @@ static func gun_bak(root: Node3D, gunes: DirectionalLight3D, guc: float) -> void
 	if env and env.sky and env.sky.sky_material is ProceduralSkyMaterial:
 		var sm := env.sky.sky_material as ProceduralSkyMaterial
 		gunduz = smoothstep(0.14, 0.42, sm.sky_top_color.get_luminance() * sm.sky_energy_multiplier)
+	elif env and env.has_meta("gun_payi"):      # açık dünyanın gölgelendirici göğü
+		gunduz = float(env.get_meta("gun_payi"))
 	var yon := (root.global_basis.inverse() * -gunes.global_basis.z).normalized()      # ışığın gidişi (yapının yerelinde)
 	var h := smoothstep(0.35, 1.0, guc) * smoothstep(0.1, 0.35, -yon.x) * smoothstep(sin(deg_to_rad(12.0)), sin(deg_to_rad(24.0)), -yon.y) * gunduz
 	if gunes.light_color.b > gunes.light_color.r or not gunes.visible:
@@ -883,12 +885,12 @@ static func _terleyen_sutun(g: Ag, h: float) -> void:
 	sutun(g, "beyaz", TERLEYEN, r, h, 26)
 	var xf := Transform3D(Basis.IDENTITY, TERLEYEN)
 	var k := r * 1.02 + 0.008
-	g.torna("tunc", xf, [Vector3(r * 0.99, 0.94, 0), Vector3(k, 0.95, 0.1), Vector3(k, 1.62, 1.0), Vector3(k, 2.27, 2.0), Vector3(r * 0.99, 2.28, 2.1)], 26, 2.0, Color("8a6a3c"))
+	g.torna("pirinc", xf, [Vector3(r * 0.99, 0.94, 0), Vector3(k, 0.95, 0.1), Vector3(k, 1.62, 1.0), Vector3(k, 2.27, 2.0), Vector3(r * 0.99, 2.28, 2.1)], 26, 2.0, Color("c08e52"))
 	for y: float in [1.0, 1.6, 2.2]:
-		g.torna("tunc", xf, [Vector3(k, y - 0.05, 0), Vector3(k + 0.02, y - 0.04, 0), Vector3(k + 0.02, y + 0.04, 0), Vector3(k, y + 0.05, 0)], 26, 1.0, Color("a07c42"))
+		g.torna("pirinc", xf, [Vector3(k, y - 0.05, 0), Vector3(k + 0.02, y - 0.04, 0), Vector3(k + 0.02, y + 0.04, 0), Vector3(k, y + 0.05, 0)], 26, 1.0, Color("d0a062"))
 	# başparmak deliği: aşınıp parlamış kenar, karanlık dip (sütunun +z yüzü)
 	var dl := xf.translated(Vector3(0, 1.3, k - 0.005)) * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3.ZERO)
-	g.torna("pirinc", dl, [Vector3(0.082, 0.0, 0), Vector3(0.074, 0.012, 0), Vector3(0.056, 0.016, 0), Vector3(0.042, 0.006, 0)], 20, 1.0, Color("c8a050"))
+	g.torna("pirinc", dl, [Vector3(0.082, 0.0, 0), Vector3(0.074, 0.012, 0), Vector3(0.056, 0.016, 0), Vector3(0.042, 0.006, 0)], 20, 1.0, Color("f0cc80"))
 	g.torna("mat", dl, [Vector3(0.044, 0.0075, 0), Vector3(0.0, 0.0075, 0)], 20, 1.0, Color("0e0b08"))
 
 

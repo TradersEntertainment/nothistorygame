@@ -70,7 +70,7 @@ static func ground_tex(tur: String) -> ImageTexture:
 					if ry2 < 0.42:
 						c = Color("5a4028").lerp(Color("6e5030"), n2)        # kabarık tarla
 						if int(x / 6 + 3) % 5 != 0 and absf(float((y + 32) % 64) - 32.0) < 6.0:
-							c = Color("5c9a3a").lerp(Color("8cc050"), n3)    # sıradaki fide
+							c = Color("566e38").lerp(Color("7a9050"), n3)    # sıradaki fide (yakından fosforlu yeşil şeritti)
 					else:
 						c = Color("3e2c1c").lerp(Color("4a3622"), n1)        # çizi
 				"bugday":

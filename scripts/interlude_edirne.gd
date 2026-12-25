@@ -1113,6 +1113,7 @@ func _library() -> void:
 		solved.queue_free()
 		await hud.say("SPK_TOLGA", "D17E_T_CUBE_2")
 		GameState.note_use("cube", "cube_sehzade")
+		GameState.flags["cube_one_face"] = true      # Tolga cebinde yine çevirir, bir yüzü kalır (2026'daki küp öyle)
 		GameState.flags["edirne_cube"] = true
 	if GameState.has_item("selfie"):
 		await hud.say("SPK_TOLGA", "D17E_T_SELFIE")
@@ -1136,7 +1137,7 @@ func _library() -> void:
 	await hud.say("SPK_SEHZADE", "D17E_M_TO_AVLU")
 	mehmed.look_target = null
 	# Yolda anlatır: "arkadaşları" aslında rehine (eskiden "rehinelerimizi göstereyim" diyordu)
-	get_tree().create_timer(0.3 if GameState.autotest else 2.0).timeout.connect(func():
+	get_tree().create_timer(0.3 if GameState.autotest else 2.0, false).timeout.connect(func():
 		if is_instance_valid(hud) and hud.is_inside_tree():
 			hud.bark("SPK_SEHZADE", "D17E_M_WAY_HOST", 8.0))
 	await _go_together(mehmed, PATH_TO_AVLU, EdirnePalace.TOLGA_AVLU, "UI_OBJ17E_FOLLOW")
@@ -1153,9 +1154,15 @@ func _spin_astro() -> void:
 	Audio.sfx("wood_creak", -16.0, 2.4)
 
 
-## Rubik küpü: karışık ya da çözülmüş (her yüz tek renk).
+## Rubik küpü (7 cm): çantadaki küp o anki hâliyle ya da çözülmüş (her yüz tek renk).
 func _cube(solved: bool) -> Node3D:
 	var n := Node3D.new()
+	var kp := EsyaModel.kup(EsyaModel.KUP_COZUK if solved else EsyaModel.kup_hali()) if EsyaModel.K38 else null
+	if kp != null:
+		kp.scale = Vector3.ONE * 0.38      # Tolga'nın gösterdiğiyle aynı model
+		kp.position = Vector3(0, -0.047, 0)
+		n.add_child(kp)
+		return n
 	var cols := [Color("c8323a"), Color("2f5fa8"), Color("3a8a4a"), Color("f2d040"), Color("f4f1ea"), Color("e8803a")]
 	Props.box(n, Vector3(0.07, 0.07, 0.07), Vector3.ZERO, Color("1a1a1a"))
 	var faces := [[Vector3(0, 0, 1), Vector3.ZERO], [Vector3(0, 0, -1), Vector3(0, 180, 0)], [Vector3(1, 0, 0), Vector3(0, 90, 0)],

@@ -49,6 +49,9 @@ func _ready() -> void:
 	if in_world:
 		world = World1453.build(self, "galata", [Rect2(-46.0, -72.0, 92.0, 73.2)], false)
 		_gece_isiklari()
+	var ad := Dressing.new(1349)
+	_arsalar(ad)
+	ad.build(self)
 	_build_people()
 	Dressing.auto(self, {"style": "galata", "seed": 1267, "rect": Rect2(-43, -69, 86, 69), "y_max": 3.0, "walkers": 9, "edge_gap": 2.4, "edge_chance": 0.9, "open_clear": 3.0, "open_gap": 7.0, "open_chance": 0.8,
 		"yaya_yok": [Rect2(-43.0, -69.0, 86.0, 6.5)], "reserved": [Rect2(14.0, -3.0, 10.0, 5.0), Rect2(ALLEY_X0, -30.0, ALLEY_X1 - ALLEY_X0, 6.0), Rect2(TOWER.x - 7.0, TOWER.z - 7.0, 20.0, 18.0)],
@@ -141,6 +144,11 @@ func _build_end_walls() -> void:
 			Props.set_pattern(wall, stone, "ashlar")
 			wall.set_meta("no_climb", true)
 		Props.set_pattern(Props.solid(self, Vector3(1.2, 2.0, 4.0), Vector3(wx, 5.5, -13.0), Color.WHITE), stone, "ashlar")
+		# Surun ve kulenin temeli: sokağın dışında zemin denize iner, duvarın altından deniz görünüyordu
+		for tm: Array in [[Vector3(1.3, 3.2, 13.1), Vector3(wx, -1.65, -4.7)], [Vector3(1.3, 1.6, 13.3), Vector3(wx, -0.85, -21.6)], [Vector3(3.7, 3.2, 4.1), Vector3(wx - sgn * 1.0, -1.65, -3.5)]]:
+			var tb := Props.solid(self, tm[0], tm[1], Color.WHITE)
+			Props.set_pattern(tb, stone.darkened(0.12), "ashlar")
+			tb.set_meta("no_climb", true)
 		# Mazgallar ve yürüyüş yolu kenarı
 		Props.box(self, Vector3(1.5, 0.25, 30.0), Vector3(wx, 6.55, -13.2), stone.darkened(0.12))
 		var z := -27.9
@@ -297,8 +305,21 @@ func _arka_yuz(fd: Dressing, r: RandomNumberGenerator, w: float, h: float, agac:
 			4: fd.bench(yan)
 
 
+## Evlerin arkasındaki görünen zemin (yerel y): bölgenin kendi döşemesi ya da onun üstüne çıkan dünya arazisi
+func _zemin(x: float, z: float) -> float:
+	if world == null:
+		return 0.0
+	var xf := World1453.region("galata")
+	var w := xf * Vector3(x, 0, z)
+	return maxf(-0.05, (xf.affine_inverse() * Vector3(w.x, HornWorld.north_surf(w.x, w.z), w.z)).y)
+
+
+func _yerde(x: float, z: float) -> Vector3:
+	return Vector3(x, _zemin(x, z), z)
+
+
 ## Evlerin arkasındaki boş arsalar: örme çitli bostanlar, kuru taş duvarlı meyve bahçesi, kuyu, saman, çamaşır. Dünya bu alana
-## ev koymaz; arkaya dolaşan oyuncu taş döşeli bomboş bir düzlük görüyordu
+## ev koymaz; arkaya dolaşan oyuncu taş döşeli bomboş bir düzlük görüyordu. Dünyadan sonra kurulur: hepsi görünen araziye oturur
 func _arsalar(fd: Dressing) -> void:
 	var Yama := load("res://scripts/world/ist/bitki_yama.gd")
 	# [merkez, en-boy, tür, tohum, kapının yanı (0 +z, 1 +x, 2 −z, 3 −x)]
@@ -309,7 +330,8 @@ func _arsalar(fd: Dressing) -> void:
 		k.position = a[0]
 		add_child(k)
 		var al: Vector2 = a[1]
-		Yama.patch(k, a[2], al, 0.5, 0, a[3])
+		var o: Vector3 = a[0]
+		Yama.patch(k, a[2], al, 0.5, 0, a[3], func(x: float, z: float) -> float: return _zemin(o.x + x, o.z + z))
 		for s in 4:
 			var boy := al.x if s % 2 == 0 else al.y
 			var uz := (al.y if s % 2 == 0 else al.x) * 0.5 + 0.12
@@ -317,21 +339,31 @@ func _arsalar(fd: Dressing) -> void:
 			if s == int(a[4]):      # kapı boşluğu: 1,5 m
 				parca = [[-boy * 0.25 - 0.375, boy * 0.5 - 0.75], [boy * 0.25 + 0.375, boy * 0.5 - 0.75]]
 			for q: Array in parca:
-				var c := Node3D.new()
-				c.rotation.y = s * PI * 0.5
-				c.position = Vector3(float(q[0]), 0, uz).rotated(Vector3.UP, s * PI * 0.5)
-				k.add_child(c)
-				Yama.build_cit(c, 0.5, 0, float(q[1]))
+				var n := maxi(1, roundi(float(q[1]) / 2.6))      # kısa parçalar: çit yamacı izler
+				var pb := float(q[1]) / n
+				for i in n:
+					var qx := float(q[0]) - float(q[1]) * 0.5 + pb * (i + 0.5)
+					var c := Node3D.new()
+					c.position = Vector3(qx, 0, uz).rotated(Vector3.UP, s * PI * 0.5)
+					var u := Vector3(pb * 0.5, 0, 0).rotated(Vector3.UP, s * PI * 0.5)
+					var y0 := _zemin(o.x + c.position.x - u.x, o.z + c.position.z - u.z)
+					var y1 := _zemin(o.x + c.position.x + u.x, o.z + c.position.z + u.z)
+					c.position.y = (y0 + y1) * 0.5
+					c.rotation = Vector3(0, s * PI * 0.5, atan2(y1 - y0, pb))
+					k.add_child(c)
+					Yama.build_cit(c, 0.5, 0, pb)
 	fd.at(Vector3.ZERO, 0.0)
-	fd.well(Vector3(-23.6, 0, -43.6))
-	fd.trough(Vector3(-26.4, 0, -43.4))
-	fd.hay(Vector3(27.0, 0, -51.2))
-	fd.cart(Vector3(-24.4, 0, -67.6))
-	fd.firewood(Vector3(24.8, 0, -56.0))
+	fd.well(_yerde(-23.6, -43.6))
+	fd.trough(_yerde(-26.4, -43.4))
+	fd.hay(_yerde(27.0, -51.2))
+	fd.cart(_yerde(-24.4, -67.6))
+	fd.firewood(_yerde(24.8, -56.0))
 	for q: Array in [[Vector3(-29.0, 0, -42.6), Vector3(-34.6, 0, -43.0)], [Vector3(38.0, 0, -42.2), Vector3(41.6, 0, -46.4)]]:
+		var iy := (_zemin(q[0].x, q[0].z) + _zemin(q[1].x, q[1].z)) * 0.5 + 2.2      # ip düz, direkler kendi zemininden
 		for p: Vector3 in q:
-			fd.cyl(0.05, 2.3, p + Vector3(0, 1.15, 0), Color("5f4830"), Vector3.ZERO, 7)
-		fd.laundry((q[0] as Vector3) + Vector3(0, 2.2, 0), (q[1] as Vector3) + Vector3(0, 2.2, 0))
+			var y0 := _zemin(p.x, p.z) - 0.1
+			fd.cyl(0.05, iy + 0.1 - y0, Vector3(p.x, (iy + 0.1 + y0) * 0.5, p.z), Color("5f4830"), Vector3.ZERO, 7)
+		fd.laundry(Vector3(q[0].x, iy, q[0].z), Vector3(q[1].x, iy, q[1].z))
 
 
 ## Saat akşama dönünce ışıyan pencereler: dünyanın gece düğümlerine katılır (SiegeField.set_mode ve açık dünyanın gün akışı yakar)
@@ -512,7 +544,6 @@ func _build_backstreets() -> void:
 				dolu.append(_ev_alani(e))
 				_evler.append(e)
 	_evleri_kur(fd)
-	_arsalar(fd)
 	# Sokak üstünde çamaşır ipleri ve Ceneviz sancakları
 	for k in 3:
 		var lz := -33.0 - k * 5.5
@@ -958,6 +989,22 @@ func _build_far_shore() -> void:
 	Scenery.trees(self, Vector3(-150, 0, -50), 12.0, 150.0, 240, avoid, west_h, 1453)
 	Scenery.ground_detail(self, Rect2(-300.0, -170.0, 240.0, 175.0), 500, west_h, Color("6a7a3a"), 91)
 	_fatih_point()
+
+
+## Gemi kalkarken iskele tahtası gemiye çekilir (yoksa boşta, denize uzanmış kalır). sn 0: perde kapalıyken, hemen
+func iskele_al(sn := 0.0) -> void:
+	var t := get_node_or_null("Iskele") as Node3D
+	if t == null:
+		return
+	for c in t.find_children("*", "CollisionShape3D", true, false):
+		(c as CollisionShape3D).set_deferred("disabled", true)
+	if sn > 0.0:
+		t.reparent(ship)
+		var tw := create_tween().set_parallel()
+		tw.tween_property(t, "position", t.position + Vector3(0, 0.95, 3.4), sn)
+		tw.tween_property(t, "rotation:x", 0.0, sn)
+		await get_tree().create_timer(sn, false).timeout
+	t.visible = false
 
 
 ## Rıhtımın önünde, suda kayık ve içinde kürekçi (yalnız görsel: çarpışma yok).

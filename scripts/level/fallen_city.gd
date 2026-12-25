@@ -785,7 +785,7 @@ func _skyline() -> void:
 	# Koyu (yanan evlerden) ve açık (sönmekte olan) duman sütunları
 	for k in 14:
 		Scenery.smoke_column(self, Vector3(rng.randf_range(-80, 80), rng.randf_range(4, 10), rng.randf_range(-20, -320)), k % 3 != 0)
-	Scenery.hagia_sophia(self, Vector3(-40.0, 0, -520.0), 2.2, false)
+	Scenery.hagia_sophia(self, Vector3(-40.0, 0, -520.0), 2.2, false, false, 34.0)
 
 
 ## Yağmacılar (kapılar arasında sandık, çuval taşır), kilisenin önünde yaşlı papaz, duvar dibinde oturan halk,
@@ -865,6 +865,30 @@ func _zemin(x: float, z: float) -> float:
 	return IstBaglama.yerel(Vector3(g.x, IstGeo.h(g.x, g.z), g.z)).y - position.y
 
 
+## Cadde sonunun dizilişi (bölüme göre). duvar: [baş, son, baştaki ve sondaki boy, kapı boşluğu (0–1)]; bostan: [alan, karık arası];
+## ev: [yer, baktığı yön]; yol: (kıvrım genliği, sıklığı)
+const SONU_31 := {"tohum": 3108, "yol": Vector2(2.6, 0.055), "kilise": Vector2(-13.5, -131.0), "kilise_yaw": 0.42,
+	"bostan": [[Rect2(-20.5, -111.0, 11.4, 13.4), 0.76], [Rect2(10.6, -124.5, 9.0, 11.5), 0.8]],
+	"duvar": [[Vector2(-6.4, -95.2), Vector2(-7.6, -112.0), 0.75, 1.25, Vector2(0.42, 0.56)], [Vector2(-7.6, -112.0), Vector2(-25.0, -113.6), 1.5, 0.9, Vector2(0.55, 0.62)],
+		[Vector2(6.6, -95.4), Vector2(9.6, -111.5), 1.2, 0.7, Vector2(0.6, 0.72)], [Vector2(9.6, -111.5), Vector2(25.0, -108.5), 1.0, 1.6, Vector2(0.3, 0.36)],
+		[Vector2(13.0, -99.0), Vector2(20.5, -98.0), 2.9, 1.3, Vector2(0.4, 0.52)], [Vector2(13.0, -99.0), Vector2(13.9, -105.6), 3.1, 1.0, Vector2(9, 9)],
+		[Vector2(-9.0, -118.0), Vector2(-5.2, -137.0), 1.1, 0.6, Vector2(0.1, 0.25)]],
+	"agac": [["incir", [Vector2(-9.8, -114.8), Vector2(18.6, -103.5), Vector2(8.6, -128.0)]], ["zeytin", [Vector2(16.0, -110.6), Vector2(-15.5, -116.2), Vector2(-21.0, -119.0), Vector2(22.5, -114.0), Vector2(3.8, -143.0)]],
+		["nar", [Vector2(9.0, -99.2), Vector2(-8.6, -97.2), Vector2(-4.4, -127.5)]], ["dut", [Vector2(-18.0, -141.0), Vector2(24.0, -128.0)]]],
+	"ev": [[Vector2(14.5, -130.0), Vector2(-0.6, 1.0)], [Vector2(21.5, -134.5), Vector2(-0.35, 1.0)], [Vector2(7.6, -139.0), Vector2(-0.25, 1.0)], [Vector2(-1.6, -149.0), Vector2(0.1, 1.0)],
+		[Vector2(-23.5, -127.0), Vector2(1.0, 0.8)], [Vector2(15.5, -147.0), Vector2(-0.3, 1.0)], [Vector2(-11.0, -152.0), Vector2(0.3, 1.0)], [Vector2(27.0, -120.0), Vector2(-1.0, 0.4)]]}
+const SONU_26 := {"tohum": 2687, "yol": Vector2(-3.4, 0.042), "kilise": Vector2(15.0, -125.5), "kilise_yaw": -0.58,
+	"bostan": [[Rect2(8.8, -103.4, 10.4, 7.6), 0.8], [Rect2(-17.0, -132.0, 10.6, 10.5), 0.76]],
+	"duvar": [[Vector2(-5.4, -96.6), Vector2(-14.5, -99.0), 0.5, 1.4, Vector2(0.16, 0.3)], [Vector2(-14.5, -99.0), Vector2(-18.5, -116.0), 1.5, 0.8, Vector2(9, 9)],
+		[Vector2(7.6, -94.8), Vector2(6.6, -104.4), 1.7, 0.5, Vector2(0.5, 0.64)], [Vector2(6.6, -104.4), Vector2(21.0, -106.6), 0.6, 1.3, Vector2(0.7, 0.76)],
+		[Vector2(-12.8, -107.0), Vector2(-6.4, -108.8), 2.9, 0.9, Vector2(9, 9)], [Vector2(-12.8, -107.0), Vector2(-11.2, -113.6), 3.0, 1.1, Vector2(0.38, 0.54)],
+		[Vector2(5.2, -120.0), Vector2(8.6, -139.0), 0.9, 0.6, Vector2(0.6, 0.72)], [Vector2(-6.0, -119.5), Vector2(-18.0, -120.6), 1.0, 0.7, Vector2(0.3, 0.42)]],
+	"agac": [["dut", [Vector2(-7.6, -112.6), Vector2(23.5, -136.0)]], ["zeytin", [Vector2(-9.6, -102.4), Vector2(-21.5, -106.0), Vector2(21.5, -111.5), Vector2(-20.5, -124.0), Vector2(4.4, -130.0), Vector2(11.0, -112.8)]],
+		["incir", [Vector2(22.5, -99.0), Vector2(-3.6, -135.5)]], ["nar", [Vector2(-16.8, -96.4), Vector2(6.2, -109.6), Vector2(-4.6, -122.6)]]],
+	"ev": [[Vector2(-13.0, -142.0), Vector2(0.5, 1.0)], [Vector2(-22.5, -137.5), Vector2(0.4, 1.0)], [Vector2(-5.0, -147.0), Vector2(0.1, 1.0)], [Vector2(6.8, -151.0), Vector2(-0.2, 1.0)],
+		[Vector2(27.0, -120.0), Vector2(-1.0, 0.3)], [Vector2(-26.5, -114.0), Vector2(1.0, 0.6)], [Vector2(18.0, -144.0), Vector2(-0.3, 1.0)], [Vector2(-17.0, -153.0), Vector2(0.3, 1.0)]]}
+
+
 ## Caddenin sonu düz çim ovaydı. 1453'te surun içi böyleydi: seyrek evler arasında yıkık bahçe duvarları, bostanlar, zeytin ve
 ## incir ağaçları, küçük bir mahalle kilisesi. v2'de oyuncu buraya yürür: duvar, gövde, ev ve kağnı katı.
 func _sokak_sonu() -> void:
@@ -880,11 +904,16 @@ func _sokak_sonu() -> void:
 		bs.size = boy
 		return bs
 	var rn := RandomNumberGenerator.new()
-	rn.seed = 3108
-	var yol := func(z: float) -> float: return 2.6 * sin((z + 93.0) * 0.055)
+	# İki bölüm aynı semt değil: 31o'da kilise ve bostan solda, 26'da kilise sağda, solda yıkık ev köşesi ve kuyu. (Tohum da
+	# diziliş de birdi: iki caddenin ucunda aynı ağaçlar, aynı duvar, aynı bostan duruyordu.)
+	var D: Dictionary = SONU_31 if v2 else SONU_26
+	var th: int = D["tohum"]
+	rn.seed = th
+	var kiv: Vector2 = D["yol"]
+	var yol := func(z: float) -> float: return kiv.x * sin((z + 93.0) * kiv.y)
 	# Toprak yol: kenarı otların arasına karışır, ortasında ot sırtı
 	var nz := FastNoiseLite.new()
-	nz.seed = 3109
+	nz.seed = th + 1
 	nz.frequency = 0.35
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -906,24 +935,41 @@ func _sokak_sonu() -> void:
 			var p := j * 7 + i
 			for v: int in [p, p + 7, p + 1, p + 1, p + 7, p + 8]:
 				st.add_index(v)
-	# Taş döşemenin bittiği yer: toprak taşların üstüne dalga dalga taşar (cetvelle kesilmiş gibiydi)
+	# Taş döşemenin bittiği yer: taşlar tek tek sökülmüş, toprak ve ot dil dil içeri girmiş; en çok araba izinde ve kenarlarda.
+	# (Bütün cadde boyu aynı hizada biten bir şeritti: cetvelle kesilmiş gibi duruyordu.)
 	var kb0 := (ns + 1) * 7
-	var kn := 72
-	for i in kn + 1:
-		var x := lerpf(-15.6, 15.6, float(i) / kn)
-		var dal := nz.get_noise_2d(x * 1.1, 70.0) * 2.6 + nz.get_noise_2d(x * 4.0, 90.0) * 0.8
-		for q: Array in [[-90.9 + dal, 0.0], [-91.9 + dal * 0.8, 0.8], [-93.4, 1.0], [-94.6, 1.0], [-96.6 + dal * 0.4, 0.0]]:
-			var z: float = q[0]
-			var c := Color("85775a").darkened(0.14 + 0.24 * nz.get_noise_2d(x * 3.0, z * 2.0)).lerp(Color("6f7446"), 0.35 * smoothstep(1.5, 6.0, absf(x)))
-			c.a = q[1]
+	var kn := 104
+	var ks := 44
+	var asin_ := func(x: float, z: float) -> float:      # 0: sağlam döşeme, 1: toprak
+		var iz := exp(-pow((absf(x) - 0.85) / 0.42, 2.0)) * 0.24 + smoothstep(3.4, 5.4, absf(x)) * 0.2
+		var buyuk := nz.get_noise_2d(x * 0.62 + 11.0, z * 0.5) * 1.15
+		var ufak := nz.get_noise_2d(x * 3.4, z * 3.1 + 30.0) * 0.42
+		return smoothstep(-85.6, -93.6, z) * 1.02 + iz * smoothstep(-83.5, -90.0, z) + (buyuk + ufak) * smoothstep(-82.5, -88.0, z)
+	for j in ks + 1:
+		var z := lerpf(-82.6, -97.0, float(j) / ks)
+		for i in kn + 1:
+			var x := lerpf(-15.6, 15.6, float(i) / kn)
+			var as_: float = asin_.call(x, z)
+			var ot := smoothstep(1.3, 5.5, absf(x) + nz.get_noise_2d(x * 1.7, z * 1.7 + 60.0) * 4.0)
+			var c := Color("85775a").darkened(0.14 + 0.24 * nz.get_noise_2d(x * 3.0, z * 2.0)).lerp(Color("6a7044"), 0.5 * ot)
+			c.a = smoothstep(0.60, 0.82, as_) * smoothstep(-97.0, -95.2, z + nz.get_noise_2d(x * 1.4, 9.0) * 1.6)
 			st.set_color(c)
 			st.set_normal(Vector3.UP)
 			st.add_vertex(Vector3(x, maxf(_zemin(x, z), 0.02 if z > -94.05 else -1.0) + 0.028, z))
-	for i in kn:
-		for j in 4:
-			var p := kb0 + i * 5 + j
-			for v: int in [p, p + 5, p + 1, p + 1, p + 5, p + 6]:
+	for j in ks:
+		for i in kn:
+			var p := kb0 + j * (kn + 1) + i
+			for v: int in [p, p + kn + 1, p + 1, p + 1, p + kn + 1, p + kn + 2]:
 				st.add_index(v)
+	# Yerinden oynamış, toprağa gömülmüş kaldırım taşları: seyrekleşerek yola karışır
+	for k in 90:
+		var z := -86.5 - absf(rn.randfn(0.0, 1.0)) * 6.2
+		var x := rn.randf_range(-6.6, 6.6)
+		if z < -101.0 or z > -94.0 and float(asin_.call(x, z)) < 0.7:
+			continue
+		var tb_ := rn.randf_range(0.2, 0.46)
+		_tas.append(Transform3D(Basis.from_euler(Vector3(rn.randf_range(-0.2, 0.2), rn.randf() * TAU, rn.randf_range(-0.2, 0.2))) * Basis.from_scale(Vector3(tb_, tb_ * 0.34, tb_ * rn.randf_range(0.6, 0.95))),
+			Vector3(x, _zemin(x, z) + tb_ * rn.randf_range(-0.04, 0.05), z)))
 	var ym := StandardMaterial3D.new()
 	ym.vertex_color_use_as_albedo = true
 	ym.vertex_color_is_srgb = true
@@ -940,10 +986,7 @@ func _sokak_sonu() -> void:
 	add_child(ymi)
 	# Yıkık bahçe duvarları: [baş, son, baştaki ve sondaki boy, kapı boşluğu (0–1 aralığı)]
 	var dv: Array = []
-	for w: Array in [[Vector2(-6.4, -95.2), Vector2(-7.6, -112.0), 0.75, 1.25, Vector2(0.42, 0.56)], [Vector2(-7.6, -112.0), Vector2(-25.0, -113.6), 1.5, 0.9, Vector2(0.55, 0.62)],
-			[Vector2(6.6, -95.4), Vector2(9.6, -111.5), 1.2, 0.7, Vector2(0.6, 0.72)], [Vector2(9.6, -111.5), Vector2(25.0, -108.5), 1.0, 1.6, Vector2(0.3, 0.36)],
-			[Vector2(13.0, -99.0), Vector2(20.5, -98.0), 2.9, 1.3, Vector2(0.4, 0.52)], [Vector2(13.0, -99.0), Vector2(13.9, -105.6), 3.1, 1.0, Vector2(9, 9)],
-			[Vector2(-9.0, -118.0), Vector2(-5.2, -137.0), 1.1, 0.6, Vector2(0.1, 0.25)]]:
+	for w: Array in D["duvar"]:
 		var a: Vector2 = w[0]
 		var b: Vector2 = w[1]
 		var L := a.distance_to(b)
@@ -971,14 +1014,14 @@ func _sokak_sonu() -> void:
 				var ust := k == 0 and hh > 0.12
 				var p := m + dik * (rn.randf_range(-0.1, 0.1) if ust else (rn.randf_range(0.4, 1.3) * (1.0 if rn.randf() < 0.6 else -1.0)))
 				_tas.append(Transform3D(Basis.from_euler(Vector3(rn.randf_range(-0.25, 0.25), rn.randf() * TAU, rn.randf_range(-0.25, 0.25))) * Basis.from_scale(Vector3(bt, bt * 0.62, bt * 0.85)), Vector3(p.x, y + (hh if ust else 0.0) + bt * 0.2, p.y)))
-	KARADAN.orgu_duvar(self, dv, Color("a2947c"), 3110, 0.0)
+	KARADAN.orgu_duvar(self, dv, Color("a2947c") if v2 else Color("9a8a74"), th + 2, 0.0)
 	# Bostan: karık karık çapalanmış toprak, sıralarında lahana, soğan, bakla
 	var sb := SurfaceTool.new()
 	sb.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var sx := {"lahana": [], "sogan": [], "bakla": []}
 	var sr := {"lahana": [], "sogan": [], "bakla": []}
 	var tb := 0
-	for al: Array in [[Rect2(-20.5, -111.0, 11.4, 13.4), 0.76], [Rect2(10.6, -124.5, 9.0, 11.5), 0.8]]:
+	for al: Array in D["bostan"]:
 		var ar: Rect2 = al[0]
 		var ad: float = al[1]
 		var nx := int(ar.size.x / ad) * 4
@@ -999,7 +1042,7 @@ func _sokak_sonu() -> void:
 					sb.add_index(v)
 		tb += (nx + 1) * (nzz + 1)
 		for i in int(ar.size.x / ad):
-			var tur: String = ["lahana", "sogan", "bakla", "lahana", "sogan"][(i / 2) % 5]
+			var tur: String = ["lahana", "sogan", "bakla", "lahana", "sogan"][(i / (2 if v2 else 3) + (0 if v2 else 2)) % 5]
 			var ara: float = {"lahana": 0.56, "sogan": 0.24, "bakla": 0.42}[tur]
 			var x := ar.position.x + ar.size.x * (i + 0.5) / int(ar.size.x / ad)
 			for k in int((ar.size.y - 1.2) / ara):
@@ -1029,8 +1072,7 @@ func _sokak_sonu() -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Meyve ağaçları
 	var AGAC := load("res://scripts/level/bitki_kit.gd")
-	for t: Array in [["incir", [Vector2(-9.8, -114.8), Vector2(18.6, -103.5), Vector2(8.6, -128.0)]], ["zeytin", [Vector2(16.0, -110.6), Vector2(-15.5, -116.2), Vector2(-21.0, -119.0), Vector2(22.5, -114.0), Vector2(3.8, -143.0)]],
-			["nar", [Vector2(9.0, -99.2), Vector2(-8.6, -97.2), Vector2(-4.4, -127.5)]], ["dut", [Vector2(-18.0, -141.0), Vector2(24.0, -128.0)]]]:
+	for t: Array in D["agac"]:
 		var xf: Array = []
 		var rk: Array = []
 		for p: Vector2 in t[1]:
@@ -1045,9 +1087,9 @@ func _sokak_sonu() -> void:
 		ami.set_meta("no_walk", true)
 		ami.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	# Mahalle kilisesi: tuğla-taş gövde, kiremit çatıdan yükselen pencereli kasnak ve kurşun kubbe
-	var kc := Vector2(-13.5, -131.0)
+	var kc: Vector2 = D["kilise"]
 	var ky := _zemin(kc.x, kc.y)
-	var kyaw := 0.42
+	var kyaw: float = D["kilise_yaw"]
 	var kb := Basis(Vector3.UP, kyaw)
 	var km := Vector3(kc.x, ky, kc.y)
 	var gov := Props.solid(self, Vector3(8.0, 7.2, 10.0), km + Vector3(0, 3.0, 0), Color.WHITE)
@@ -1073,27 +1115,32 @@ func _sokak_sonu() -> void:
 	IstSehir.v2 = true
 	var ev: Array = IstEvler.ornekler(1) + IstEvler.ornekler(2)
 	var i_ev := 0
-	for e: Array in [[Vector2(14.5, -130.0), Vector2(-0.6, 1.0)], [Vector2(21.5, -134.5), Vector2(-0.35, 1.0)], [Vector2(7.6, -139.0), Vector2(-0.25, 1.0)], [Vector2(-1.6, -149.0), Vector2(0.1, 1.0)],
-			[Vector2(-23.5, -127.0), Vector2(1.0, 0.8)], [Vector2(15.5, -147.0), Vector2(-0.3, 1.0)], [Vector2(-11.0, -152.0), Vector2(0.3, 1.0)], [Vector2(27.0, -120.0), Vector2(-1.0, 0.4)]]:
+	for e: Array in D["ev"]:
 		var m := MeshInstance3D.new()
 		m.name = "UzakEv"
-		m.mesh = IstEvler.mesh(ev[(i_ev * 5 + 2) % ev.size()], "sira", 1)
+		m.mesh = IstEvler.mesh(ev[(i_ev * 5 + (2 if v2 else 4)) % ev.size()], "sira", 1)
 		var p: Vector2 = e[0]
 		var y: Vector2 = e[1]
 		m.transform = Transform3D(Basis(Vector3.UP, atan2(y.x, y.y)), Vector3(p.x, _zemin(p.x, p.y) - 0.1, p.y))
 		m.set_meta("no_walk", true)
 		add_child(m)
-		var bo: Vector3 = IstEvler.dims(ev[(i_ev * 5 + 2) % ev.size()])
+		var bo: Vector3 = IstEvler.dims(ev[(i_ev * 5 + (2 if v2 else 4)) % ev.size()])
 		kati.call(kutu.call(Vector3(bo.x, bo.y + 1.0, bo.z)), m.transform * Transform3D(Basis(), Vector3(0, bo.y * 0.5 - 0.5, 0)))
 		i_ev += 1
 	IstSehir.v2 = eski
-	# Bostan kapısında yüklü kağnı
-	if GModel.var_mi("kagni2"):
+	# Bostan kapısında yüklü kağnı (31o); yol kıyısında kuyu ve yalak, dibinde testi (26)
+	if not v2:
+		_d.at(Vector3(-4.4, _zemin(-4.4, -103.6), -103.6), 0.5)
+		_d.well(Vector3.ZERO)
+		_d.trough(Vector3(-1.9, 0, 0.5))
+		_d.at(Vector3.ZERO)
+	elif GModel.var_mi("kagni2"):
 		GModel.koy(self, "kagni2", Vector3(-4.7, _zemin(-4.7, -101.8), -101.8), 14.0, {"uyum": "olcek", "olcek": 3.1 / maxf(0.01, GModel.kutu("kagni2").size.z)})
 		kati.call(kutu.call(Vector3(1.4, 1.5, 3.0)), Transform3D(Basis(Vector3.UP, deg_to_rad(14.0)), Vector3(-4.7, _zemin(-4.7, -101.8) + 0.75, -101.8)))
 	add_child(katilar)
-	Kir.ortu(self, Rect2(-24.0, -112.5, 48.0, 18.0), _zemin(0, -100.0) - 0.01, 3112, func(x: float, z: float) -> bool:
-		return absf(x - float(yol.call(z))) > 2.2 and not Rect2(-20.8, -111.4, 12.0, 14.2).has_point(Vector2(x, z)), 1.6)
+	var ot_yok := (D["bostan"][0][0] as Rect2).grow(0.4)
+	Kir.ortu(self, Rect2(-24.0, -112.5, 48.0, 18.0), _zemin(0, -100.0) - 0.01, th + 4, func(x: float, z: float) -> bool:
+		return absf(x - float(yol.call(z))) > 2.2 and not ot_yok.has_point(Vector2(x, z)), 1.6)
 
 
 ## Bölüm 26'da caddenin ardında yer yoktu: gökyüzünün mor alt yarısı düz bir deniz gibi görünüyor, uzak evler onun üstünde

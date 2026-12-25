@@ -4,7 +4,8 @@ extends RefCounted
 ## vardı. Kuşak, bölgenin kenar yüksekliğinden dünyanın çizilen yüzeyine iner; yürünür.
 ##   load("res://scripts/level/kenar_kusagi.gd").kur(self, "springs", Rect2(x0, z0, en, boy), yükseklik, renk)
 ## alan: bölgenin kendi arazisi (yerel x, z). yükseklik(x, z) -> yerel y, renk(x, z, y, eğim). Bölgenin arazisi kurulurken çağrılır
-## (Zemin yöresi aynı kalsın). Yalnız kuzey kıyıdaki bölgeler; bölgenin yerel +z'si sudur.
+## (Zemin yöresi aynı kalsın). Bölgenin yerel +z'si sudur. guney: Haliç'in güney kıyısındaki bölge (Eyüp) için kuşağın yan yan
+## eni ({"bati", "dogu", "arka"}, metre); boşsa bölge kuzey kıyıdadır, en ızgaradan bulunur
 
 const X0 := -2600.0
 const X1 := -700.0
@@ -22,7 +23,14 @@ static func dunya_y(wx: float, wz: float) -> float:
 	return LowPoly.surface_y(wx, wz, X0, X1, Z0, Z1, NX, NZ, func(px: float, pz: float) -> float: return HornWorld.north_h(px, pz, true))
 
 
-static func kur(parent: Node3D, bolge: String, alan: Rect2, yuk: Callable, renk: Callable, adim := 5.0) -> Array[Node3D]:
+## Güney kıyının (surların dışı) çizilen yüzeyi (dünya y), bölgenin altındaki çukur sayılmadan
+static func guney_y(wx: float, wz: float) -> float:
+	if wz < 36.0:
+		return SiegeField.ground(wx, wz, true)
+	return LowPoly.surface_y(wx, wz, -SiegeField.EXT, SiegeField.EXT, 36.0, 900.0, 56, 36, func(px: float, pz: float) -> float: return SiegeField.ground(px, pz, true))
+
+
+static func kur(parent: Node3D, bolge: String, alan: Rect2, yuk: Callable, renk: Callable, adim := 5.0, guney := {}) -> Array[Node3D]:
 	var out: Array[Node3D] = []
 	var xf := World1453.region(bolge)
 	var ters := xf.affine_inverse()
@@ -36,6 +44,8 @@ static func kur(parent: Node3D, bolge: String, alan: Rect2, yuk: Callable, renk:
 	var p := ters * Vector3(a.x, 0, a.y)
 	var q := ters * Vector3(b.x, 0, b.y)
 	var dis := Rect2(minf(p.x, q.x), minf(p.z, q.z), absf(q.x - p.x), absf(q.z - p.z))
+	if not guney.is_empty():
+		dis = Rect2(alan.position.x - float(guney["bati"]), alan.position.y - float(guney["arka"]), alan.size.x + float(guney["bati"]) + float(guney["dogu"]), 0.0)
 	dis.size.y = alan.end.y - dis.position.y      # yerel +z kıyı ve su: orada kuşak yok
 	HornWorld.kusak = World1453.world_rect(xf, dis)
 	HornWorld.kusak_sahibi = parent.get_instance_id()
@@ -44,7 +54,7 @@ static func kur(parent: Node3D, bolge: String, alan: Rect2, yuk: Callable, renk:
 		var kz := clampf(z, alan.position.y, alan.end.y)
 		var g := maxf(absf(x - kx), absf(z - kz))
 		if g <= 0.01:
-			return float(yuk.call(x, z)) - 0.2      # bölgenin arazisinin altında
+			return float(yuk.call(x, z)) - 0.05      # bölgenin arazisinin altında (0,2 iken kenarda basamak kalıyor, arasından su görünüyordu)
 		# Bu yanda kuşağın eni
 		var en := 1.0
 		if absf(x - kx) >= absf(z - kz):
@@ -52,7 +62,7 @@ static func kur(parent: Node3D, bolge: String, alan: Rect2, yuk: Callable, renk:
 		else:
 			en = alan.position.y - dis.position.y if z < kz else dis.end.y - alan.end.y
 		var wp := xf * Vector3(x, 0, z)
-		var wy := dunya_y(wp.x, wp.z) - xf.origin.y - ALT
+		var wy := (dunya_y(wp.x, wp.z) if guney.is_empty() else guney_y(wp.x, wp.z)) - xf.origin.y - ALT
 		return lerpf(float(yuk.call(kx, kz)) - 0.04, wy, smoothstep(0.0, maxf(en - 1.0, 1.0), g))
 	var c := func(x: float, z: float, y: float, s: float) -> Color:
 		var kx := clampf(x, alan.position.x, alan.end.x)

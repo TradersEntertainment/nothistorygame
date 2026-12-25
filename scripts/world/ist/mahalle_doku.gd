@@ -654,9 +654,10 @@ func _tarhlar(tarh: Dictionary) -> void:
 						_parsel(st, q, bp, Vector2(5.0, 0.35), tc.darkened(0.18), cen, 0.025)
 				elif t < 0.78:
 					# kuru taş bahçe duvarı (diz boyu, parsel kenarı)
-					var cy := IstGeo.h(c.x, c.y)
-					_kutu(st, Transform3D(bp, Vector3(c.x, cy + 0.3, c.y + 2.6)), Vector3(5.8, 0.75, 0.55), Color("7d7466").darkened(t * 0.2), cen)
-					_kutu(st, Transform3D(bp, Vector3(c.x + 2.6, cy + 0.3, c.y)), Vector3(0.55, 0.75, 5.2), Color("756d60"), cen)
+					var by := bp.get_euler().y
+					for w: Array in [[Vector2(c.x, c.y + 2.6), by, 5.8, Color("7d7466").darkened(t * 0.2)], [Vector2(c.x + 2.6, c.y), by + PI * 0.5, 5.2, Color("756d60")]]:
+						for tp: Transform3D in SOKAK_IZ.duvar_parca(w[0], w[1], w[2]):      # yakındaki taş duvarla aynı parçalar
+							_kutu(st, tp.translated(Vector3(0, 0.3, 0)), Vector3(float(w[2]) / SOKAK_IZ.DUVAR_N, 0.75, 0.55), w[3], cen)
 				else:
 					# çiğnenmiş patika + seyrek ot öbeği
 					_parsel(st, c, bp.rotated(Vector3.UP, 0.6), Vector2(1.4, 6.0), Color("8a7a5e"), cen)
@@ -818,7 +819,7 @@ func _avlular_hesapla() -> void:
 		agac[ak][tur].append(Transform3D(Basis(Vector3.UP, tohum * 0.37).scaled(Vector3.ONE * (0.8 + (tohum % 5) * 0.08)), Vector3(ic.x, IstGeo.h(ic.x, ic.y) - 0.05, ic.y)))
 		if hx > 5.0 and hz > 2.5:
 			var ic2 := c - u * (hx * 0.4 * (1.0 if tohum % 2 == 0 else -1.0)) + v * (hz * 0.1)
-			var oz: String = ["kuyu", "asma_cardagi", "kumes", "camasir_ipi", "kuyu", "odun_yigini"][tohum % 6]
+			var oz: String = ["kuyu", "asma_cardagi", "kumes", "camasir_ipi", "tandir", "odun_yigini"][tohum % 6]
 			_oge_ekle({"tur": oz, "c": ic2, "yaw": atan2(-v.x, -v.y), "tohum": tohum, "avlu": true})
 		n += 1
 	for ck: Vector2i in gruplar:
@@ -1184,7 +1185,12 @@ func _oge_uzak() -> void:
 					_kutu(st, Transform3D(bas, p + bas * Vector3((i - 1) * 3.0, 2.5, (i % 2) * 2.0)), Vector3(3.0, 3.6, 3.0), Color("4e6a34"), cen)
 			_:
 				# ayrıntı köşesi / kuyu: tezgâh, çuval, kuyu bileziği boyunda birkaç kütle
-				var n := 1 if tur in ["kuyu", "asma_cardagi", "kumes", "camasir_ipi", "odun_yigini"] else 4
+				if tur in ["meyve_agaci", "zeytin_agaci", "kulube_bag"]:      # tek ağaç, tek kulübe (dört sandık gibi görünüyordu)
+					var kul := tur == "kulube_bag"
+					_kutu(st, Transform3D(bas, p + Vector3(0, 1.4 if kul else 2.3, 0)), Vector3(4.0, 2.8, 4.0) if kul else Vector3(2.4, 2.4, 2.4),
+						IstEvler.P_KERPIC[0] if kul else Color("4e6a34"), cen)
+					continue
+				var n := 1 if tur in ["kuyu", "set_kuyu_basi", "asma_cardagi", "kumes", "camasir_ipi", "tandir", "odun_yigini", "saman_yigini", "tas_yigini", "el_arabasi"] else 4
 				for i in n:
 					var q := p + bas * Vector3((i - 1.5) * 2.2 if n > 1 else 0.0, 0.0, (i % 2) * 1.6)
 					_kutu(st, Transform3D(bas, Vector3(q.x, IstGeo.h(q.x, q.z) + 0.5, q.z)), Vector3(1.6, 1.0, 1.2), Color("8a7458") if i % 2 == 0 else Color("a8553a"), cen)
@@ -1429,6 +1435,8 @@ static func _yerel(n: Node3D, top: Node) -> Transform3D:
 
 const CIFTLIK_AGIL := Vector3(9.0, 0, 2.0)      # çiftlikte ağılın eve göre yeri (uzak ve yakın görünüş)
 
+const KuyuTasi := preload("res://scripts/level/kuyu_tasi.gd")
+
 ## Tek öğe (yerel: taban ortası, zemin 0)
 func _oge_kur(host: Node3D, o: Dictionary, lod: int) -> void:
 	var tur := String(o["tur"])
@@ -1488,6 +1496,8 @@ func _oge_kur(host: Node3D, o: Dictionary, lod: int) -> void:
 				Ayrinti.build(tur, host, 1.0, lod)
 				if tur.begins_with("set_") and not o.has("duz"):
 					_zemine_otur(host)
+				if tur == "set_kuyu_basi" and lod <= 1:
+					KuyuTasi.kur(host, tohum)
 
 
 ## Öğenin yayılan parçasının (ağaç, çit, saman) yeri: ev, avlu, anıt ya da yol üstüne düşüyorsa öğenin ortasına çekilir (en çok

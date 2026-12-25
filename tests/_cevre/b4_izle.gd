@@ -13,6 +13,8 @@ var _son := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	await get_tree().process_frame
+	await get_tree().process_frame
 	var l := "kos,yuru,bot"
 	for s in OS.get_cmdline_user_args():
 		if s.begins_with("--izle="):
@@ -399,6 +401,7 @@ func _yol(kos: bool, tus: bool, gosterim := false) -> void:
 		if gosterim and not son and varis > 0.0 and _satir.has("D4B_N_THROW_CHICKEN_4"):
 			son = true
 			_kare_sonra("kapida_atis", 0.7)
+			_kare_sonra("kapida_indi", 2.2)
 		if gosterim and not adk and _satir.has("D4B_T_SINERJI"):
 			adk = true
 			_kare_sonra("kapida_tavuk", 1.0)

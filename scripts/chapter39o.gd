@@ -758,7 +758,7 @@ var _rope_low: Node3D                # adamın ellerinden tayfanın ellerine
 ## İp: pencerenin kenarından sokaktaki tayfaya uzanır; adam ipin ucunda iner (önceden yalnız adam ışınlanıp düşüyordu).
 func _start_rope() -> void:
 	var wx := signf(city.lower_window.x)
-	_holder = Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")})
+	_holder = Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "skin": Color("c89070")})
 	_holder.set_meta("spk", "SPK_SAILOR")
 	add_child(_holder)
 	_holder.global_position = Vector3(wx * 2.6, 0.0, city.lower_window.z)

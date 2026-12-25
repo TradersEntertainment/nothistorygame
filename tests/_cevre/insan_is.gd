@@ -74,6 +74,8 @@ func _ready() -> void:
 				for k in kl:
 					k[1].rig.emote(e)
 				await _mesale_olc(e, 2.2)
+	if "dok" in ne:
+		await _dok(a)
 	print("INSANIS BITTI %.0f sn" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	get_tree().quit()
 
@@ -262,3 +264,42 @@ func _egim_olc(ne: String, sn: float) -> void:
 		if ac.has(k[0]):
 			s += " %s %.0f(%.0f)/%.0f" % [k[0], ac[k[0]], yaz[k[0]], bz[k[0]]]
 	print(s)
+
+
+## Ağı ve dokuyu dosyaya yazar (arac/kadro/dok_ciz.py çizer): pişmiş oturanın kucağı (--kim=yeniceri,…), giyinmiş kişinin bileği (--spk=SPK_LUTFI)
+func _dok(a: Dictionary) -> void:
+	var yol := str(a.get("yol", "user://"))
+	for ad: String in (str(a["kim"]).split(",") if a.has("kim") else PackedStringArray()):
+		var s := Soldier.new(Color("6a4a3a"), "stand", "bork")
+		s.set_meta("gderi_model", ad)
+		var m: ArrayMesh = Crowd._bake(s, func(): Crowd._pose(s, str(a.get("poz", "sit_ground"))))
+		var gad := str(m.get_meta("gderi", ""))
+		_dok_yaz(yol + "/dok_" + ad, m, 0)
+		if gad != "":
+			((Crowd.mat_for(m) as BaseMaterial3D).albedo_texture as ImageTexture).get_image().save_png(yol + "/dok_" + ad + ".png")
+		print("DOK ", ad, " giyen=", gad, " kose=", m.surface_get_array_len(0))
+	if a.has("spk"):
+		var p := _kisi("spk", {"coat": Color("5a7a9a"), "pants": Color("3a3a4a"), "hat": "turban", "beard": true}, Vector3.ZERO, str(a["spk"]))
+		await _bekle(3.0)
+		var g = p.get_node_or_null("GDeri")
+		for mi: MeshInstance3D in g.model.find_children("*", "MeshInstance3D", true, false):
+			for i in mi.mesh.get_surface_count():
+				var m := mi.get_active_material(i)
+				print("DOK ", g.ad, " ", mi.name, " yuzey=", i, " kose=", mi.mesh.surface_get_arrays(i)[0].size(), " malz=", m.get_class())
+				_dok_yaz(yol + "/dok_%s_%s_%d" % [g.ad, mi.name, i], mi.mesh, i)
+
+
+func _dok_yaz(yol: String, m: Mesh, i: int) -> void:
+	var arr := m.surface_get_arrays(i)
+	var f := FileAccess.open(yol + ".bin", FileAccess.WRITE)
+	f.store_32(arr[Mesh.ARRAY_VERTEX].size())
+	f.store_32(arr[Mesh.ARRAY_INDEX].size())
+	f.store_buffer((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).to_byte_array())
+	f.store_buffer((arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array).to_byte_array())
+	var c := arr[Mesh.ARRAY_COLOR] as PackedColorArray if arr[Mesh.ARRAY_COLOR] is PackedColorArray else PackedColorArray()
+	if c.is_empty():
+		c.resize(arr[Mesh.ARRAY_VERTEX].size())
+		c.fill(Color.WHITE)
+	f.store_buffer(c.to_byte_array())
+	f.store_buffer((arr[Mesh.ARRAY_INDEX] as PackedInt32Array).to_byte_array())
+	f.close()

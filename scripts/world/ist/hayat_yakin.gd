@@ -24,6 +24,11 @@ const SEP_R := 0.6
 const NEAR_BODY := 20.0           # bu uzaklıkta (ve görüşte) gerçek gövde; ötesinde pişmiş ikiz
 const NEAR_HYST := 3.0
 const NEAR_CAP := 4               # aynı anda en çok bu kadar gerçek gövde (çizim bütçesi): en yakın ve görüştekiler
+const MUAF_R := 10.0              # bu uzaklığa kadar herkes gerçek gövdeyle (beşinci kişi 5 m ötede donuk kayıyordu)
+const MUAF_CAP := 11              # yine de üst sınır; dördüncüden sonrakinin iskeleti iki karede bir sürülür
+const ADIM_R := 48.0              # yürüyen ikizin adım pozları bu uzaklığa kadar üretilir
+const ADIM_SAKLA := 22            # bellekte tutulan en çok adım pozlu ikiz
+const GECE_YOK := ["child", "washer", "sitter", "beggar"]      # gece sokakta olmayanlar
 
 ## Mahalle türüne göre hedef kişi sayısı (kalabalık)
 ## DOKU-4 (madde 5, "ek"): üçüncü turun hedefleri korunup artırıldı (çarşı 40→46, sık 22→26, sur dibi 17→22; havuz 49→58)
@@ -82,6 +87,16 @@ class Agent:
 	var arad := 0.0
 	var tgt := Vector2.INF
 	var plaza := false           # meydan hücrelerinde (doluluk 5) yürüyebilir
+	var yer_ver := Vector2.INF   # oyuncuya yol verirken varılacak yanal kayma
+	var itme := Vector2.ZERO     # karşıdan gelenden kaçınma payı (şerit hedefine eklenir)
+	var itme_y := Vector2.ZERO
+	var ara := 0.0               # ayakta sohbette iki söz arası sessizlik
+	var sira := 0                # gerçek gövdeler arasında yakınlık sırası
+	var adim: Array = []         # ikizin iki adım pozu (ArrayMesh)
+	var adim_is: Array = []      # süren hesap
+	var ikiz_ag: ArrayMesh       # ikizin duran ağı
+	var yol := 0.0
+	var gece_kur := false        # gövde hangi saatte kuruldu (fenercinin feneri)
 
 
 class Hayvan extends Agent:
@@ -92,8 +107,11 @@ class Hayvan extends Agent:
 var sokak: IstSokak
 var gece := false:
 	set(v):
+		var degisti := gece != v
 		gece = v
 		night = v
+		if degisti and graph_ready:
+			saat_degisti()
 ## CityLife ile aynı alan (StreetEye.is_night okur: yokken "bool(null)" SCRIPT ERROR veriyordu)
 var night := false
 var oyuncu: Node3D
@@ -447,6 +465,7 @@ func _ensure_body(ag: Agent) -> bool:
 	add_child(pr)
 	pr.set_process(false)             # Rig'i buradan sürülür (yol açma ve ortam sohbeti çalışmaz)
 	IstHayatGovde.dress(pr, ag.prol, ag.idx, gece)
+	ag.gece_kur = gece
 	ag.body = pr
 	ag.rig = pr.get("rig") as Rig
 	ag.mouth = pr.get("_mouth") as MeshInstance3D
@@ -457,10 +476,155 @@ func _ensure_body(ag: Agent) -> bool:
 	tw.material_override = Crowd.mat_for(tw.mesh)
 	tw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	tw.visible = false
+	tw.scale = pr.scale               # çocuğun ikizi yetişkin boyunda pişiyor: yaklaşınca küçülüyordu
+	tw.extra_cull_margin = 0.5
 	add_child(tw)
 	ag.twin = tw
+	ag.ikiz_ag = tw.mesh as ArrayMesh
 	_built += 1
 	return true
+
+
+# ---------------------------------------------------------------- saat (açık dünyada gün yürürken)
+
+var _donusum: Array = []             # [kişi, yeni rol]: gövdesi yeniden kurulacaklar
+var _tezgah_is: Array = []           # feneri takılıp sökülecek tezgâhlar
+var _saat_payi := -1.0               # gün akışının kalabalık payı (−1: saat yürümüyor)
+var _gun = null                      # acikdunya/gun_akisi.gd (elle yüklenir: bölümler onsuz da kurulur)
+
+## Akşam olunca bir kısım kadın ve erkek fener taşır, tezgâhlara fener asılır; sabah tersi. Gövdeler görünmeyen kişilerden
+## başlayarak yeniden kurulur (_donusum_adim).
+func saat_degisti() -> void:
+	IstHayatGovde.gece_mod = gece
+	var hedef := {}
+	for r: String in IstHayatGovde.pool_roles(gece):
+		hedef[r] = int(hedef.get(r, 0)) + 1
+	var var_ := {"man": [], "woman": [], "lantern": []}
+	for ag in agents:
+		if var_.has(ag.prol):
+			(var_[ag.prol] as Array).append(ag)
+	_donusum.clear()
+	for r: String in var_:
+		var l: Array = var_[r]
+		while l.size() > int(hedef.get(r, 0)):
+			var ag: Agent = l.pop_back()
+			for y: String in var_:
+				if y != r and (var_[y] as Array).size() < int(hedef.get(y, 0)):
+					(var_[y] as Array).append(ag)
+					_donusum.append([ag, y])
+					break
+	for ag: Agent in var_["lantern"]:
+		if ag.prol == "lantern" and ag.gece_kur != gece:
+			_donusum.append([ag, "lantern"])
+	_tezgah_is.clear()
+	for ag in agents:
+		if ag.prol == "vendor" and ag.prop != null:
+			_tezgah_is.append(ag)
+
+
+func _donusum_adim(hepsi := false) -> void:
+	var p2 := _flat(_pw)
+	for liste: Array in [_tezgah_is, _donusum]:
+		for i in range(liste.size() - 1, -1, -1):
+			var ag: Agent = liste[i] if liste == _tezgah_is else liste[i][0]
+			if ag.active and not hepsi and (_flat(ag.pos).distance_to(p2) < 25.0 or _seen(ag.pos)) and not (liste == _tezgah_is and _flat(ag.pos).distance_to(p2) > 45.0):
+				continue
+			if liste == _tezgah_is:
+				IstHayatGovde.prop_saat(ag.prop, "stall", ag.idx)
+			else:
+				_yeniden_kur(ag, String(liste[i][1]))
+			liste.remove_at(i)
+			break
+	if not gece:
+		return
+	# gece: çocuk, çamaşırcı, oturan eve girer; satıcı geç saatte toplanır
+	for ag in agents:
+		if ag.active and (ag.prol in GECE_YOK or (ag.prol == "vendor" and not _satis_saati())) and _flat(ag.pos).distance_to(p2) > 25.0 and not _seen(ag.pos):
+			_deactivate(ag)
+			break
+
+
+func _yeniden_kur(ag: Agent, rol: String) -> void:
+	if ag.active:
+		_deactivate(ag)
+	if ag.body != null:
+		ag.body.queue_free()
+		ag.twin.queue_free()
+		_built -= 1
+	_adim_birak(ag)
+	ag.body = null
+	ag.rig = null
+	ag.mouth = null
+	ag.twin = null
+	ag.ikiz_ag = null
+	ag.act = ""
+	ag.prol = rol
+	ag.role = "woman" if rol == "woman" else "man"
+
+
+func _satis_saati() -> bool:
+	return not gece or _saat_payi > 0.35 or _saat_payi < 0.0
+
+
+func _saat_oku() -> void:
+	if _gun == null and ResourceLoader.exists("res://scripts/acikdunya/gun_akisi.gd"):
+		_gun = load("res://scripts/acikdunya/gun_akisi.gd")
+	var ak = _gun.ornek if _gun != null else null
+	_saat_payi = -1.0 if ak == null or not is_instance_valid(ak) else float(load("res://scripts/acikdunya/gun_cevre.gd").pay(ak.saat))
+
+
+# ---------------------------------------------------------------- yürüyen ikizin adım pozları
+
+var _adim_bekle := 0.0
+var _adim_n := 0
+
+func _adim_birak(ag: Agent) -> void:
+	if not ag.adim_is.is_empty():
+		WorkerThreadPool.wait_for_task_completion(int(ag.adim_is[0]))
+		ag.adim_is = []
+	if not ag.adim.is_empty():
+		ag.adim = []
+		_adim_n -= 1
+		if ag.twin:
+			ag.twin.mesh = ag.ikiz_ag
+
+
+## 10 Hz: biten hesabı ağa çevirir, sıradakini başlatır (aynı anda bir hesap)
+func _adim_tik() -> void:
+	for ag in agents:
+		if ag.adim_is.is_empty():
+			continue
+		if WorkerThreadPool.is_task_completed(int(ag.adim_is[0])):
+			ag.adim = IstHayatGovde.adim_bitir(ag.ikiz_ag, ag.adim_is)
+			ag.adim_is = []
+			_adim_n += 1
+		return
+	var p2 := _flat(_pw)
+	var sec: Agent = null
+	var en := ADIM_R
+	for ag in agents:
+		if ag.active and ag.mode != "stand" and not ag.near and ag.adim.is_empty() and ag.ikiz_ag != null:
+			var d := _flat(ag.pos).distance_to(p2)
+			if d < en:
+				en = d
+				sec = ag
+	if sec == null:
+		return
+	if _adim_n >= ADIM_SAKLA:
+		for ag in agents:
+			if not ag.adim.is_empty() and (not ag.active or _flat(ag.pos).distance_to(p2) > ADIM_R + 10.0):
+				_adim_birak(ag)
+				break
+		if _adim_n >= ADIM_SAKLA:
+			return
+	sec.adim_is = IstHayatGovde.adim_baslat(sec.ikiz_ag, not sec.prol in ["porter", "lantern"])
+
+
+func _exit_tree() -> void:
+	for ag in agents:
+		if not ag.adim_is.is_empty():
+			WorkerThreadPool.wait_for_task_completion(int(ag.adim_is[0]))
+			ag.adim_is = []
 
 
 func _prop_for(ag: Agent) -> Node3D:
@@ -582,6 +746,7 @@ func _process(delta: float) -> void:
 	if _tick_t <= 0.0:
 		_tick_t = 0.1
 		_think()
+		_adim_tik()
 	_kesif_kart_t -= delta
 	_kesif_t -= delta
 	if _kesif_t <= 0.0 and oyuncu != null:
@@ -680,12 +845,17 @@ func hedef_sayi() -> int:
 		if _stur[_PS[g]] == "mese" and _P[g].distance_to(p) < 30.0:
 			t = maxf(t, 30.0)         # Mese kıyısında çarşı yoğunluğu
 			break
-	if gece:
+	if _saat_payi >= 0.0:
+		t *= _saat_payi
+	elif gece:
 		t *= 0.55
 	return mini(int(round(t)), MAX_ACTIVE)
 
 
 func _stream(yuksek: bool) -> void:
+	_saat_oku()
+	if gece or not _donusum.is_empty() or not _tezgah_is.is_empty():
+		_donusum_adim(_ilk > 0.0)
 	var cnt := 0
 	var p2 := _flat(_pw)
 	for ag in agents:
@@ -862,7 +1032,7 @@ func _spawn_one() -> int:
 	var wide := w >= 5.5
 	# durarak/iş yapanlar
 	if wide and tur in ["carsi", "liman", "sik"] and r < 0.16:
-		if _spawn_vendor(g):
+		if _satis_saati() and _spawn_vendor(g):
 			return 1
 	elif tur == "liman" and r < 0.14:
 		if _spawn_fisher(g):
@@ -913,7 +1083,10 @@ const WALKERS := ["man", "woman", "child", "porter", "monk", "priest", "lantern"
 
 func _walker_roles() -> Array:
 	var w: Array = ["man", "woman", "child", "porter"]
-	w.append_array(["lantern", "lantern"] if gece else ["man", "woman"])
+	if gece:
+		w = ["man", "woman", "porter", "lantern", "lantern", "lantern"]
+	else:
+		w.append_array(["man", "woman"])
 	if _rng.randf() < 0.12:
 		w.append_array(["monk", "priest"])
 	return w
@@ -952,6 +1125,8 @@ func _spawn_walker(g: int, ref: Agent) -> Agent:
 	ag.wait = _rng.randf_range(0.0, 1.5)
 	ag.face = Vector2.INF
 	ag.bad = 0.0
+	ag.itme = Vector2.ZERO
+	ag.yer_ver = Vector2.INF
 	_activate(ag)
 	return ag
 
@@ -1039,6 +1214,8 @@ func _spawn_vendor(g: int) -> bool:
 
 
 func _spawn_edge(g: int, prol: String) -> bool:
+	if gece and prol in GECE_YOK:
+		return false
 	var ag := _free_agent([prol])
 	if ag == null:
 		return false
@@ -1095,7 +1272,7 @@ func _gossip_at(a: Agent, c: Vector2, tg: Vector2, plaza_: bool) -> int:
 	var pb := c + tg * 0.55
 	if not (_ok_p(pa, plaza_) and _ok_p(pb, plaza_)):
 		return 0
-	var b := _free_agent(["woman", "man", "child"] if a.prol != "child" else ["woman"])
+	var b := _free_agent((["woman", "man", "lantern"] if gece else ["woman", "man", "child"]) if a.prol != "child" else ["woman"])
 	if b == null or b == a:
 		return 0
 	_stand(a, pa, pb, "")
@@ -1106,7 +1283,69 @@ func _gossip_at(a: Agent, c: Vector2, tg: Vector2, plaza_: bool) -> int:
 	b.chat = a.chat
 	a.speaker = true
 	b.speaker = false
+	a.ara = 0.0
+	b.ara = 0.0
 	return 2
+
+
+## Ayakta sohbet biter: 10-20 sn susarlar, sonra ya yeniden konuşur ya da ikisi de yoluna gider (sokak yanındaysa)
+func _sohbet_arasi(a: Agent) -> void:
+	var b := a.mate
+	if a.ara <= 0.0:
+		a.ara = _rng.randf_range(10.0, 20.0)
+		return
+	a.ara -= 0.1
+	if a.ara > 0.0:
+		return
+	if _rng.randf() < 0.4 and _yola_koy(a):
+		a.mate = null
+		b.mate = null
+		b.chat = 0.0
+		if not _yola_koy(b):
+			b.ara = 0.0
+		return
+	a.chat = _rng.randf_range(20.0, 50.0)
+	b.chat = a.chat
+	a.speaker = _rng.randf() < 0.5
+	b.speaker = not a.speaker
+
+
+## Duran kişi en yakın sokak çizgisine bağlanıp yürür; yeri değişmez (fark yanal kaymaya yazılır)
+func _yola_koy(ag: Agent) -> bool:
+	var p := _flat(ag.pos)
+	var en := 5.0
+	var g := -1
+	for k in _cands(p, 5.0):
+		var d := _P[k].distance_to(p)
+		if d < en:
+			en = d
+			g = k
+	if g < 0:
+		return false
+	var s := _PS[g]
+	var i := _PI[g]
+	var yon := 0
+	for dd: int in ([1, -1] if _rng.randf() < 0.5 else [-1, 1]):
+		if not _parca_kapali(s, i, dd):
+			yon = dd
+			break
+	if yon == 0:
+		return false
+	ag.mode = "walk"
+	ag.s = s
+	ag.i = i
+	ag.d = yon
+	ag.base = _P[g]
+	ag.off = p - ag.base
+	ag.dirv = (_P[_s0[s] + i + yon] - ag.base).normalized()
+	ag.prev = ag.base - ag.dirv * 2.0
+	ag.face = Vector2.INF
+	ag.chat = 0.0
+	ag.speaker = false
+	ag.itme = Vector2.ZERO
+	ag.yer_ver = Vector2.INF
+	ag.wait = _rng.randf_range(0.0, 0.8)
+	return true
 
 
 ## Noktadan kıyıya: {sp: kıyıdan 1,4 m içerideki kara noktası, face: su noktası, dv}; yoksa {}
@@ -1215,7 +1454,7 @@ func _spawn_plaza() -> int:
 	var c: Vector2 = opts[_rng.randi() % opts.size()]
 	var n := 0
 	for k in _rng.randi_range(2, 3):
-		var ag := _free_agent(["man", "woman", "child", "porter", "man"])
+		var ag := _free_agent(["man", "woman", "porter", "lantern"] if gece else ["man", "woman", "child", "porter", "man"])
 		if ag == null:
 			break
 		var st: Vector2 = c + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(2.2, 5.0)
@@ -1330,6 +1569,8 @@ func _update_hayvan(h: Hayvan, delta: float) -> void:
 		_walk(h, delta)
 	else:
 		_wander(h, delta)
+	if not h.active:
+		return                       # yolu bitti: havuza döndü (bu karede yeniden açılmasın)
 	var mx := h.pos.x - old.x
 	var mz := h.pos.z - old.z
 	var moved := mx * mx + mz * mz > 0.00000025
@@ -1407,6 +1648,9 @@ func _think() -> void:
 		ag.look = maxf(0.0, ag.look - 0.1)
 		ag.seen_player = maxf(0.0, ag.seen_player - 0.1)
 		ag.customer_cd = maxf(0.0, ag.customer_cd - 0.1)
+		ag.itme_y = Vector2.ZERO
+		if ag.mode == "stand" and ag.mate != null and ag.mate.mode == "stand" and ag.chat <= 0.0 and ag.idx < ag.mate.idx:
+			_sohbet_arasi(ag)
 		if ag.chat > 0.0 and ag.mate != null:
 			ag.chat -= 0.1
 			if ag.mode == "walk" and ag.chat <= 0.0:
@@ -1426,7 +1670,7 @@ func _think() -> void:
 					ag.seen_player = 8.0
 					var perp := Vector2(ag.dirv.y, -ag.dirv.x)
 					var sgn := -signf(perp.dot(to)) if absf(perp.dot(to)) > 0.05 else 1.0
-					ag.off += perp * sgn * 0.5
+					ag.yer_ver = ag.off + perp * sgn * 0.5
 			# tezgâhta müşteri
 			elif ag.wait <= 0.0 and ag.customer_cd <= 0.0 and ag.mate == null and ag.prol != "porter":
 				for v: Agent in act:
@@ -1453,6 +1697,13 @@ func _think() -> void:
 				ag.face = _flat(ag.mate.pos)
 				ag.mate.face = _flat(ag.pos)
 		else:
+			if d < 3.6 and ag.seen_player <= 0.0 and ag.mate != null and ag.mate.mode == "stand":
+				# sohbet eden ikili yanına gelene kısaca bakar
+				ag.look = _rng.randf_range(1.4, 2.4)
+				ag.seen_player = 14.0
+				if ag.mate.seen_player <= 0.0:
+					ag.mate.look = ag.look * 0.8
+					ag.mate.seen_player = 14.0
 			if d < 7.0 and ag.seen_player <= 0.0 and ag.mate == null:
 				ag.look = 3.5
 				ag.seen_player = 12.0
@@ -1476,8 +1727,12 @@ func _think() -> void:
 		if dn < lim * lim and (dn < 25.0 or _seen(ag.pos)):
 			cand.append([dn - (30.0 if ag.near else 0.0), ag])
 	cand.sort_custom(func(a, b): return a[0] < b[0])
-	for k in mini(NEAR_CAP, cand.size()):
-		(cand[k][1] as Agent).allow_near = true
+	for k in mini(MUAF_CAP, cand.size()):
+		var ag := cand[k][1] as Agent
+		if k >= NEAR_CAP and (_flat(ag.pos) - p2).length_squared() > (MUAF_R * MUAF_R if not ag.near else (MUAF_R + 1.5) * (MUAF_R + 1.5)):
+			continue
+		ag.allow_near = true
+		ag.sira = k
 	# kişisel alan
 	for a in act.size():
 		var A: Agent = act[a]
@@ -1489,10 +1744,21 @@ func _think() -> void:
 				continue
 			var dv := _flat(A.pos) - _flat(B.pos)
 			var dl := dv.length()
-			if dl < SEP_R and dl > 0.001:
-				var push := dv / dl * (SEP_R - dl) * 0.5
-				A.off += push
-				B.off -= push
+			if dl > 1.6 or dl < 0.001:
+				continue
+			if dl >= SEP_R and (A.dirv - B.dirv).dot(dv) >= 0.0:
+				continue                     # yaklaşmıyorlar
+			# karşılaşmadan önce ikisi de yana açılır; kayma _off_step'te yürüme hızıyla olur (tek karede itiliyordu)
+			var yan := Vector2(-A.dirv.y, A.dirv.x)
+			var acik := yan.dot(dv)
+			var eksik := SEP_R - absf(acik)
+			if eksik <= 0.0:
+				continue
+			var push := yan * (signf(acik) if absf(acik) > 0.02 else 1.0) * eksik * 0.55
+			A.itme_y += push
+			B.itme_y -= push
+	for ag: Agent in act:
+		ag.itme = ag.itme_y.limit_length(0.6) if ag.itme_y.length() > ag.itme.length() * 0.9 else ag.itme * 0.9
 
 
 func _try_bark(spk: String, key: String) -> void:
@@ -1515,6 +1781,8 @@ func _update(ag: Agent, delta: float) -> void:
 		_walk(ag, delta)
 	elif ag.mode == "wander":
 		_wander(ag, delta)
+	if not ag.active:
+		return                       # yolu bitti: havuza döndü (bu karede yeniden açılmasın)
 	var mx := ag.pos.x - old.x
 	var mz := ag.pos.z - old.z
 	ag.moved = mx * mx + mz * mz > 0.00000025
@@ -1543,16 +1811,26 @@ func _update(ag: Agent, delta: float) -> void:
 			ag.pos.y = IstGeo.h(ag.pos.x, ag.pos.z)
 		if ag.tick and ag.twin:
 			var tp := ag.pos
-			if ag.moved:
-				tp.y += absf(sin(_time * 7.0 + ag.idx)) * 0.035
+			if ag.moved and ag.adim.is_empty():
+				tp.y += absf(sin(_time * 7.0 + ag.idx)) * 0.035      # uzakta (adım pozu yok): yürüme salınımı
 			ag.twin.position = tp
 			ag.twin.rotation.y = ag.yaw
+		if ag.moved:
+			ag.yol += sqrt(mx * mx + mz * mz)
+		if ag.twin and ag.ikiz_ag != null:
+			# adım: sol önde, geçiş, sağ önde, geçiş (yol boyunca; ayak kaymaz)
+			var faz := int(ag.yol / (IstHayatGovde.ADIM_BOY * ag.twin.scale.y)) % 4
+			var ma: ArrayMesh = ag.adim[faz >> 1] if ag.moved and faz % 2 == 0 and not ag.adim.is_empty() else ag.ikiz_ag
+			if ag.twin.mesh != ma:
+				ag.twin.mesh = ma
 		return
 	if ag.tick:
 		_place(ag)
 		var rg := ag.rig
 		if rg and not _seen(ag.pos):
 			return
+		if ag.sira >= NEAR_CAP and (_frame + ag.idx) % 2 == 0:
+			return                   # kalabalıkta beşinciden sonrası: iskelet iki karede bir (süre birikir)
 		if rg:
 			var talk := (ag.mate != null and ag.chat > 0.0 and ag.speaker) or bool(ag.body.get(&"talking"))
 			rg.update(ag.rig_dt, talk, false, near)
@@ -1610,8 +1888,12 @@ func _walk(ag: Agent, delta: float) -> void:
 
 ## Yanal kaymayı hedefe yaklaştır; kaymış konum yol hücresinde değilse sıfırla; yolun kendisi geçersizse sayaç
 func _off_step(ag: Agent, delta: float) -> void:
-	var tgt := _lane_target(ag) if ag.wait <= 0.0 else ag.off
-	ag.off = ag.off.move_toward(tgt, delta * 1.4)
+	var tgt := _lane_target(ag) + ag.itme
+	if ag.wait > 0.0:
+		tgt = ag.yer_ver if ag.yer_ver != Vector2.INF else ag.off
+	else:
+		ag.yer_ver = Vector2.INF
+	ag.off = ag.off.move_toward(tgt, delta * (1.1 if ag.wait > 0.0 else 1.4))
 	var q := ag.base + ag.off
 	if not _ok_cell(q.x, q.y):
 		ag.off = ag.off.move_toward(Vector2.ZERO, delta * 3.0)

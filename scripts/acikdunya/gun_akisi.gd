@@ -2,8 +2,10 @@ extends Node
 ## AÇIK DÜNYA · GÜNÜN AKIŞI: görevler arasında saat yürür; güneş, ay (gerçek evresi, 22 Mayıs tutulması), yıldızlar, pus, gölge, meşaleler,
 ## pencereler ve kalabalık ona uyar. Sahne yeniden kurulmaz: bölümün kendi göğü ve ışığı devralınır, oradan yumuşakça ilerler.
 ## const Akis := preload("res://scripts/acikdunya/gun_akisi.gd")
-##   Akis.kur(bölüm, {bolum: "11", saat, gun: [25, 4], hiz, ak, kuzey, ses: {gunduz, gece}}) → düğüm · Akis.ornek
-##   ak(hiz) saat yürür · dur() · yola_bagla(oyuncu, hedef, gün, saat) gün batımı yolda olur · plan("12") sonraki göreve ne kadar var
+##   Akis.kur(bölüm, {bolum: "11", bas: true, saat, gun: [25, 4], hiz, ak, kuzey, ses: {gunduz, gece}}) → düğüm · Akis.ornek
+##     saat verilmezse bölümün BİTTİĞİ an (bas: true → açıldığı an). Kurulumun ağır yanı sonraki karelere bölünür: hazir_mi() · hazirla() hemen bitirir
+##   ak(hiz) saat yürür · dur() · yola_bagla(oyuncu, hedef, gün, saat) gün batımı yolda olur (yol kısaysa false) · yol_kalan()
+##   plan("12", hedefe kaç metre) sonraki göreve ne kadar var
 ##   await gecir(gün, saat, {saniye}) hızlanan gök · await ates_basi(oyuncu, ateş) · await uyu(oyuncu, yatak) · dinlenme_yeri(...) E ile dinlenme
 ##   kalabalik_ekle(kişiler, {gece, uyur}) · mesale_ekle(ışık, alevler) · gece_dugumu_ekle(n) · gunduz_dugumu_ekle(n)
 ##   esitle(gün, saat) görev kendi vaktini değiştirdiyse · gece_mi() · dilim() · gunduz_payi() · kalabalik_payi() · ay_evresi() · saat_yazi() · vakit() / vakit_yukle(d) (kayıt için)
@@ -14,6 +16,7 @@ signal gun_degisti(gun: int)
 signal tutulma_basladi
 signal gecis_basladi
 signal gecis_bitti
+signal yol_vardi(kalan: float)              # hedefe varıldı; kalan: gök hedef saatin kaç saat gerisinde
 
 const Takvim := preload("res://scripts/acikdunya/gok_takvimi.gd")
 const Palet := preload("res://scripts/acikdunya/gun_palet.gd")
@@ -23,6 +26,10 @@ const Gecis := preload("res://scripts/acikdunya/gun_gecis.gd")
 
 const ADIM := 0.25                 # sn: bundan sık iş yapılmaz
 const HIZ := 0.5                   # oyun dakikası / saniye (bir gün 48 dakika)
+const YOL_HIZ := 6.0               # yolda göğün en hızlı akışı (oyun dakikası / sn); 1 saat ≈ 52 m koşu
+const YOL_HIZ_EN := 12.0           # geride kalınca (at, kayık yayadan hızlı)
+const TARA_US := 220               # kurulumun kare başına payı; oyuncu otururken (gecisde) TARA_US_GECIS
+const TARA_US_GECIS := 2500
 const YILDIZ_ISIGI := 0.24         # aysız gecede yön veren en az ışık (şekiller seçilsin)
 const AY_RENK := Color("9fb4ff")
 const ARA_RENK := Color("b4a6b8")
@@ -85,6 +92,10 @@ var _kam_y := Vector3.FORWARD
 var _dilim := ""
 var _ceyrek := -1
 var _yol := {}
+var _yol_v := 0.0                  # yolda o anki akış (oyun dakikası / sn)
+var _kuyruk: Array = []            # daha gezilmemiş düğümler
+var _su0 := Color.BLACK            # devralınan andaki tablo değerleri: suyun kendi rengi bundan farkıyla saklanır
+var _su0_g := 0.0
 var _tut := false
 var _v1: Node3D                    # eski dünya (World1453 bölgesi) / v2: kuzey bunlardan
 var _v2: Node3D
@@ -110,7 +121,7 @@ func _ready() -> void:
 	var b := str(_o.get("bolum", ""))
 	if b == "" and _sahne.scene_file_path != "":
 		b = _sahne.scene_file_path.get_file().get_basename().trim_prefix("chapter")
-	var v := Takvim.bolum_vakti(b)
+	var v := Takvim.bolum_vakti(b, not bool(_o.get("bas", false)))
 	gun = v[0] if not v.is_empty() else Takvim.gun(24, 4)
 	saat = v[1] if not v.is_empty() else 12.0
 	if _o.get("gun") is Array:
@@ -121,8 +132,56 @@ func _ready() -> void:
 	hiz = float(_o.get("hiz", HIZ))
 	cevre = Cevre.new()
 	_isik_s = load("res://scripts/level/isik.gd")
+	_ara()
+	_hesapla()
+	_kuzey_bul()
+	_hesapla()
+	_devral()
+	gok = Gok.new()
+	gok.name = "GunGok"
+	add_child(gok)
+	gok.kur(_sm != null)
+	cevre.kur(self)
+	_kuyruk = [_sahne]
+	if _o.get("ak", false):
+		kip = "ak"
+	_dilim = Takvim.dilim(saat, y)
+	_ceyrek = int(saat * 4.0)
+	_uygula(ADIM, true, false)
+
+
+## Tek karede yalnız göğü, güneşi ve dünyayı arar (gök üst katlardadır). Ağacın kalanını _topla_adim sonraki karelerde gezer
+func _ara() -> void:
+	ortam = null
+	isik = null
+	_yan.clear()
+	var gezilen := {}
+	var kat: Array = [_sahne]
+	while not kat.is_empty() and ortam == null:
+		var alt: Array = []
+		for n: Node in kat:
+			if n is SubViewport or n == self:
+				continue
+			_gok_dugumu(n, [])
+			if not (n is GeometryInstance3D or n is CollisionObject3D or n is CanvasLayer or n is Light3D or n is Skeleton3D):
+				gezilen[n] = true
+				alt.append_array(n.get_children())
+		kat = alt
 	var isiklar: Array = []
-	_topla(_sahne, isiklar)
+	for l in _sahne.find_children("*", "DirectionalLight3D", true, false):
+		_gok_dugumu(l, isiklar)
+		var ust := l.get_parent()
+		if not gezilen.has(ust) and not (gok != null and gok.is_ancestor_of(l)):      # diski, yıldızları ışığın yanındadır
+			gezilen[ust] = true
+			for c in ust.get_children():
+				_gok_dugumu(c, [])
+	if _v1 == null and _v2 == null and not is_instance_valid(IstBaglama.dunya):      # eski dünya daha derinde olabilir: sahnenin kuzeyi ondan
+		for n in _sahne.find_children("*", "SiegeField", true, false):
+			_v1 = n
+			break
+	_env = null
+	_sm = null
+	_gm = null
 	if ortam:
 		_env = ortam.environment
 		_env.set_meta("kendi_tonu", true)      # Look.apply_env kalite değişince baştan yazmasın
@@ -138,50 +197,70 @@ func _ready() -> void:
 	for l: DirectionalLight3D in isiklar:
 		if l != isik:
 			_yan.append([l, l.light_energy])
-	_hesapla()
-	_kuzey_bul()
-	_hesapla()
-	_devral()
-	gok = Gok.new()
-	gok.name = "GunGok"
-	add_child(gok)
-	gok.kur(_sm != null)
-	cevre.kur(self)
-	if _o.get("ak", false):
-		kip = "ak"
-	_dilim = Takvim.dilim(saat, y)
-	_ceyrek = int(saat * 4.0)
-	_uygula(ADIM, true, false)
 
 
-func _topla(n: Node, isiklar: Array) -> void:
-	if n is SubViewport or n == self:
-		return
+func _gok_dugumu(n: Node, isiklar: Array) -> void:
 	if n is DirectionalLight3D:
 		var l := n as DirectionalLight3D
-		if not l.has_meta("sky_body_only") and l.is_visible_in_tree() and l.sky_mode != DirectionalLight3D.SKY_MODE_SKY_ONLY:
+		if not l.has_meta("sky_body_only") and l.is_visible_in_tree() and l.sky_mode != DirectionalLight3D.SKY_MODE_SKY_ONLY and not l in isiklar:
 			isiklar.append(l)
 	elif n is WorldEnvironment:
 		if ortam == null and (n as WorldEnvironment).environment:
 			ortam = n
+	elif n.get_script() == null:
+		return
 	elif n is SkyBody:
+		if n in _eski_ay:
+			return
 		if n.is_moon and n.visible and bool(_o.get("devir", true)) and Takvim.gunes_y(gun, saat) < -3.0:
 			_eski_ay.append(n)      # bölümün kendi ayı, oyuncu başka yöne bakınca yerini gerçeğine bırakır
 		else:
 			n.visible = false
 			n.set_process(false)
-	elif n is MultiMeshInstance3D and n.get_script() != null and (n.get_script() as Script).resource_path.ends_with("star_field.gd"):
-		n.visible = false
-		n.set_process(false)
+	elif n is MultiMeshInstance3D:
+		if (n.get_script() as Script).resource_path.ends_with("star_field.gd") and not n in _yildiz_eski:
+			_yildiz_eski.append(n)      # yenisi pişince (gun_gok) gizlenir
 	elif n is IstDunya:
 		_v2 = n
 	elif n is SiegeField and _v1 == null:
 		_v1 = n
 	elif n.has_method("stop_dawn"):
 		n.stop_dawn()               # surun kendi ağarma tween'i sürüyorsa gök iki elden boyanmasın
-	cevre.topla(n)
-	for c in n.get_children():
-		_topla(c, isiklar)
+
+
+## Ağacı verilen süre kadar gezer; bitince ışıklar alevleriyle eşlenir (cevre.is_adim)
+func _topla_adim(us: int) -> void:
+	var son := Time.get_ticks_usec() + us
+	var gec: Array = []
+	while not _kuyruk.is_empty() and Time.get_ticks_usec() < son:
+		var n = _kuyruk.pop_back()
+		if not is_instance_valid(n) or not (n as Node).is_inside_tree() or n is SubViewport or n == self:
+			continue
+		_gok_dugumu(n, gec)
+		# Kişinin iskeletinde aranan tek şey elindeki meşale (gece dolgusunu cevre kendi gezer)
+		if not cevre.topla(n) or (n.is_in_group("persons") and (n as Node).find_children("*", "OmniLight3D", true, false).is_empty()):
+			continue
+		_kuyruk.append_array(n.get_children())
+	for l: DirectionalLight3D in gec:      # derindeki dolgu ışığı
+		if l != isik and not _yan.any(func(a: Array) -> bool: return a[0] == l):
+			_yan.append([l, l.light_energy])
+	if _kuyruk.is_empty():
+		cevre.bitir()
+		_py = 999.0      # yeni bulunan su ve ışıklar da boyansın
+
+
+func hazir_mi() -> bool:
+	return cevre != null and cevre.hazir
+
+
+func hazirla() -> void:
+	while not cevre.hazir:
+		if _kuyruk.is_empty():
+			cevre.is_adim(100000)
+		else:
+			_topla_adim(100000)
+	_uygula(ADIM, true, false)
+	cevre.is_adim(1000000)
 
 
 ## Sahnenin kuzeyi: v2 (kuzey −Z), eski dünya (kuzey yerel −X), yoksa bölümün kendi güneşi o saatteki güneş sayılır
@@ -216,7 +295,11 @@ func _devral() -> void:
 	_kd0 = _kd()
 	_kaynak = _kaynak_sec()
 	_kaynak0 = _kaynak
+	_grad_k = -1.0      # renk eğrisinin dokusu yeniden kurulur (eskisi bu Gradient'e bağlı değildir)
+	_gm_ilk.clear()
 	var p := Palet.satir(y, _sabah0)
+	_su0 = p[Palet.AD.SU]
+	_su0_g = p[Palet.AD.SU_G]
 	var b := p.duplicate()
 	var A := Palet.AD
 	if _env:
@@ -243,13 +326,7 @@ func _devral() -> void:
 				var x = _gm.get_shader_parameter(ad)
 				if x != null:
 					_gm_ilk[ad] = x
-	if not cevre.su.is_empty():
-		var st = (cevre.su[0] as ShaderMaterial).get_shader_parameter("sky_tint")
-		var sg = (cevre.su[0] as ShaderMaterial).get_shader_parameter("glint")
-		if st is Color:
-			b[A.SU] = st
-		if sg != null:
-			b[A.SU_G] = float(sg)
+	cevre.su_tazele()
 	if isik:
 		b[A.GUNES] = isik.light_color if (_kaynak == "gunes") == (isik.light_color.r > isik.light_color.b) else p[A.GUNES]
 		isik.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY      # göğün güneş parıltısı artık kubbede; bulut kayınca güneş kaymaz
@@ -282,6 +359,26 @@ func _exit_tree() -> void:
 			_isik_s.denge[t] = (_isik_s.DENGE[t] as Dictionary).duplicate()
 
 
+## Dünya uyutulup (ortulu_gecis: gizli pencerede bekler) geri getirildiyse kaldığı yerden sürer
+func _enter_tree() -> void:
+	if gok != null and (ornek == null or not is_instance_valid(ornek)) and get_viewport() == get_tree().root:
+		ornek = self
+		_uyandi.call_deferred()
+
+
+func _uyandi() -> void:
+	if not is_inside_tree() or not _yerinde():
+		return
+	cevre.uyan(get_tree())
+	_py = 999.0
+	_uygula(ADIM, true, false)
+
+
+## Bölümün göğü ve güneşi ağaçta mı (dünya emanete alınırken bir an değildir)
+func _yerinde() -> bool:
+	return not is_instance_valid(isik) or isik.is_inside_tree()
+
+
 # ------------------------------------------------------------------ saat
 
 func ak(yeni_hiz := -1.0) -> void:
@@ -296,32 +393,47 @@ func dur() -> void:
 
 
 ## Saat, oyuncu hedefe yaklaştıkça ilerler: yolda güneş batar, varınca sonraki görevin saatidir. Duran oyuncuda saat de durur.
-## 9 saatten uzun ara yürüyerek kapanmaz (false döner: ateş başı ya da yatak gerekir)
+## Ara 9 saatten uzunsa ya da yol o kadar saate yetmeyecek kadar kısaysa (yol_yeter) false döner: ateş başı ya da yatak gerekir
 func yola_bagla(oyuncu: Node3D, hedef: Variant, hg: int, hs: float) -> bool:
 	var fark := (hg - gun) * 24.0 + hs - saat
-	if fark < 0.0 or fark > 9.0 or oyuncu == null:
+	if fark < 0.0 or oyuncu == null:
+		return false
+	var yol := {"o": oyuncu, "h": hedef, "p": oyuncu.global_position}
+	if not yol_yeter(fark, _uzaklik(yol)):
 		return false
 	_tazele()
-	_yol = {"o": oyuncu, "h": hedef, "z0": _an(), "z1": _an() + fark, "u0": 0.0, "k": 0.0}
-	_yol["u0"] = maxf(_uzaklik(), 1.0)
+	yol.merge({"z0": _an(), "z1": _an() + fark, "u0": maxf(_uzaklik(yol), 1.0), "k": 0.0})
+	_yol = yol
+	_yol_v = 0.0
 	kip = "yol"
 	return true
 
 
-func _uzaklik() -> float:
-	var h = _yol["h"]
+## Koşan oyuncu bu kadar metrede bu kadar saati göğü sıçratmadan geçirebilir mi (kuş uçuşu ölçülür: gerçek yol daha uzundur)
+static func yol_yeter(fark: float, metre: float) -> bool:
+	return fark <= 9.0 and fark * 60.0 / YOL_HIZ <= maxf(metre - 6.0, 0.0) / Player.RUN + 0.5
+
+
+## Yolda gök hedef saatin kaç saat gerisinde (0: tamam). Varışta büyükse görevden önce await gecir(...) / ates_basi(...)
+func yol_kalan() -> float:
+	return maxf(float(_yol["z1"]) - _an(), 0.0) if _yol.has("z1") else 0.0
+
+
+func _uzaklik(yol: Dictionary) -> float:
+	var h = yol["h"]
 	var p: Vector3 = h if h is Vector3 else ((h as Node3D).global_position if is_instance_valid(h) else Vector3.INF)
-	return (_yol["o"] as Node3D).global_position.distance_to(p) if is_instance_valid(_yol["o"]) and p.is_finite() else 0.0
+	return (yol["o"] as Node3D).global_position.distance_to(p) if is_instance_valid(yol["o"]) and p.is_finite() else 0.0
 
 
 ## Sonraki görevin günü ve saatine göre ne gerekir: {tur: "ayni" | "yol" | "bekle" | "geri", fark: saat, gun, saat}
+## metre: görevin yerine kuş uçuşu uzaklık. Verilmezse yalnız araya bakılır ("yol" sözü yola_bagla'da yeniden sınanır)
 ## "geri": görev takvimde daha erken (dosya sırası): bu Büro'nun girdabıdır, günün akışıyla geçilmez
-func plan(bolum: String) -> Dictionary:
+func plan(bolum: String, metre := INF) -> Dictionary:
 	var v := Takvim.bolum_vakti(bolum)
 	if v.is_empty():
 		return {"tur": "ayni", "fark": 0.0, "gun": gun, "saat": saat}
 	var f := (int(v[0]) - gun) * 24.0 + float(v[1]) - saat
-	return {"tur": "geri" if f < -1.0 else ("ayni" if f < 0.5 else ("yol" if f <= 9.0 else "bekle")), "fark": f, "gun": v[0], "saat": v[1]}
+	return {"tur": "geri" if f < -1.0 else ("ayni" if f < 0.5 else ("yol" if yol_yeter(f, metre) else "bekle")), "fark": f, "gun": v[0], "saat": v[1]}
 
 
 func ayarla(yeni_gun: int, yeni_saat: float) -> void:
@@ -341,14 +453,28 @@ func _an() -> float:
 func _process(dt: float) -> void:
 	if gok == null:
 		return
-	var cam := get_viewport().get_camera_3d()
-	gok.kamera(cam)
+	if not _yerinde():
+		return
+	gok.kamera(get_viewport().get_camera_3d())
+	if not _yildiz_eski.is_empty() and gok.yildiz_hazir():
+		for n in _yildiz_eski:
+			if is_instance_valid(n):
+				n.visible = false
+				n.set_process(false)
+		_yildiz_eski.clear()
+	var us := TARA_US_GECIS if gecisde else TARA_US
+	if _kuyruk.is_empty():
+		cevre.is_adim(us)
+	else:
+		_topla_adim(us)
 	if gecisde:
 		return
 	if _kk < 1.0:
 		_kaynak_adim(dt)
 	_t += dt
-	if _t < ADIM:
+	# Gök hızlı akarken adım sıklaşır: bir adımda yarım oyun dakikasından çok geçmesin, ışık basamaklanmasın
+	var akan := _yol_v if kip == "yol" else (hiz if kip == "ak" else 0.0)
+	if _t < (ADIM if akan < 2.4 else clampf(0.6 / akan, 0.05, ADIM)):
 		return
 	var t0 := Time.get_ticks_usec()
 	if kip == "ak":
@@ -361,13 +487,23 @@ func _process(dt: float) -> void:
 
 
 func _yol_adim(dt: float) -> void:
-	var u := _uzaklik()
-	var k := maxf(_yol["k"], 1.0 - maxf(u - 6.0, 0.0) / maxf(float(_yol["u0"]) - 6.0, 1.0))
-	_yol["k"] = clampf(k, 0.0, 1.0)
-	var h := lerpf(_yol["z0"], _yol["z1"], _yol["k"])
-	var z := _an()
-	ayarla(gun, saat + clampf(h - z, 0.0, dt * 6.0 / 60.0))      # en çok 6 oyun dakikası / sn: gök sıçramaz
-	if _yol["k"] >= 1.0 and h - _an() < 0.01:
+	if not is_instance_valid(_yol["o"]):
+		kip = "dur"
+		return
+	var p := (_yol["o"] as Node3D).global_position
+	var oynadi := p.distance_to(_yol["p"]) > 0.02
+	_yol["p"] = p
+	var k0: float = _yol["k"]
+	var k := clampf(maxf(k0, 1.0 - maxf(_uzaklik(_yol) - 6.0, 0.0) / maxf(float(_yol["u0"]) - 6.0, 1.0)), 0.0, 1.0)
+	_yol["k"] = k
+	var geri := maxf(lerpf(_yol["z0"], _yol["z1"], k) - _an(), 0.0) * 60.0      # oyun dakikası
+	# Gök yalnız oyuncu yürürken akar; durunca yarım saniyede yavaşlayıp durur
+	var v := minf(geri * 2.0, YOL_HIZ if geri < 15.0 else YOL_HIZ_EN) if oynadi else 0.0
+	_yol_v = move_toward(_yol_v, v, 12.0 * dt)
+	ayarla(gun, saat + (geri if k >= 1.0 and geri < 0.6 else minf(_yol_v * dt, geri)) / 60.0)
+	if k >= 1.0 and k0 < 1.0:
+		yol_vardi.emit(yol_kalan())
+	if k >= 1.0 and geri < 0.6:
 		kip = "dur"
 
 
@@ -470,9 +606,7 @@ func _palet_yaz() -> void:
 			d *= 1.0 + 0.9 * (1.0 - kd)      # gündüz kurulan sahnenin kişilerinde gece dolgusu yok: karanlıkta seçilsinler
 		_isik_s.denge["gece"][ad] = d
 		_isik_s.denge["gunduz"][ad] = d
-	for m: ShaderMaterial in cevre.su:
-		m.set_shader_parameter("sky_tint", p[A.SU])
-		m.set_shader_parameter("glint", p[A.SU_G])
+	cevre.su_yaz(p[A.SU], _su0, p[A.SU_G], _su0_g, w)
 	if _env == null:
 		return
 	_env.set_meta("gun_payi", smoothstep(-3.0, 10.0, y))      # Flame.update_day: gölgelendirici gökte alev halesinin gündüz payı
@@ -532,6 +666,8 @@ func _tazele() -> void:
 ## Görevin içinde vakit değiştiyse (bölümün kendi şafağı): saati söyler, görünüşe dokunmaz
 func esitle(yeni_gun: int, yeni_saat: float) -> void:
 	ayarla(yeni_gun, yeni_saat)
+	if not is_instance_valid(isik) or not is_instance_valid(ortam):      # bölüm göğünü baştan kurmuş (CampDay.gunduz)
+		_ara()
 	_hesapla()
 	_bulut0 = Color.TRANSPARENT
 	_devral()
@@ -724,28 +860,41 @@ func uyu(oyuncu: Node3D, yatak: Variant, o := {}) -> void:
 
 
 ## Var olan bir ateşin ya da döşeğin başına "E: otur" yeri koyar. tur: "ates" | "yatak". an: [gün, saat] ya da onu veren Callable (boş: dinlenme_ani)
+## an geçmişte kaldıysa (o vakit geldi) yer kapanır: istemi de çıkmaz, bakışı da tutmaz
 func dinlenme_yeri(ebeveyn: Node3D, yer: Vector3, tur := "ates", an: Variant = null) -> StaticBody3D:
 	var id := "gun_%s_%d" % [tur, ebeveyn.get_child_count()]
 	var b := Props.interactable(ebeveyn, id, Vector3(1.5, 1.2, 1.5) if tur == "ates" else Vector3(1.2, 0.9, 2.0), yer + Vector3(0, 0.6, 0))
 	var pl := get_tree().get_first_node_in_group("player") as Player
 	if pl == null:
 		return b
+	var hedef := func() -> Array:
+		var h: Variant = (an as Callable).call() if an is Callable else an
+		return h if h is Array and (h as Array).size() > 1 else []
+	var acik := func() -> bool:
+		var h: Array = hedef.call()
+		return h.is_empty() or (int(h[0]) - gun) * 24.0 + float(h[1]) - saat >= 0.05
+	var bak := func(_s := 0.0) -> void:
+		if is_instance_valid(b):
+			b.collision_layer = 2 if acik.call() else 0
+	bak.call()
+	saat_degisti.connect(bak)
+	gecis_bitti.connect(bak)
 	pl.focus_changed.connect(func(f: String) -> void:
 		var hud := get_tree().get_first_node_in_group("hud") as Hud
 		if hud == null or not is_instance_valid(b):
 			return
-		if f == id and not gecisde:
-			hud.set_prompt(tr("UI_PROMPT39O_SIT" if tur == "ates" else "UI_PROMPT31O_SIT"))
+		if f == id and not gecisde and acik.call():
+			hud.set_prompt(tr("UI_PROMPT39O_SIT" if tur == "ates" else "UI_YOL_SLEEP"))
 			b.set_meta("istem", hud.prompt_text())
 		elif b.has_meta("istem"):
 			if hud.prompt_text() == str(b.get_meta("istem")):
 				hud.set_prompt("")
 			b.remove_meta("istem"))
 	pl.interacted.connect(func(f: String) -> void:
-		if f != id or gecisde or not is_instance_valid(b):
+		if f != id or gecisde or not is_instance_valid(b) or not acik.call():
 			return
-		var h: Variant = (an as Callable).call() if an is Callable else an
-		var o := {"gun": h[0], "saat": h[1]} if h is Array and (h as Array).size() > 1 else {}
+		var h: Array = hedef.call()
+		var o := {} if h.is_empty() else {"gun": h[0], "saat": h[1]}
 		if tur == "ates":
 			ates_basi(pl, b.global_position - Vector3(0, 0.6, 0), o)
 		else:

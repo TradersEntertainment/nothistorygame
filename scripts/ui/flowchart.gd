@@ -97,6 +97,15 @@ func _state(id: String) -> String:
 const G := preload("res://scripts/ui/gosterge.gd")
 const ACILIS := 1.6
 const KIRMIZI := Color("b3262d")
+## Şema ekrandayken sıradaki bölüm kuruluyor (Hud.sema_surdur): taraf bayrakları değişir, kâğıttaki yazı değişmesin
+func dondur() -> void:
+	if sirada == null:
+		sirada = Siege.recap(get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "NEXT")
+	title_text = Siege.fill_number(title_text)
+	for i in footer_lines.size():
+		footer_lines[i] = Siege.fill_number(footer_lines[i])
+
+
 var _t := 0.0
 var _damga := false
 

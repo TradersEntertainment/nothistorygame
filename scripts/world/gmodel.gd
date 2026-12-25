@@ -510,6 +510,51 @@ static func _boya_doku(t: Texture2D, hedef_renk: Color) -> Texture2D:
 	return it
 
 
+## Ağzı açık çuvalın içi: "esya_barut_torbasi" modelinin içi kara barut; aynı model yiyecek ve kum çuvalı olarak da duruyor
+## (ordugâh, mutfak, rıhtım, boğaz). Dokunun kara pikselleri tahıl rengine boyanır, taneleri kalır (bir kez, önbellekli; 512 px).
+## Yalnız barutun atlastaki yerleri: bezin kıvrım gölgesi de koyu
+const TAHIL_YER: Array[Rect2i] = [Rect2i(138, 368, 210, 140), Rect2i(308, 88, 126, 124), Rect2i(384, 348, 58, 94), Rect2i(0, 143, 90, 42)]
+
+
+static func _tahil_doku(t: Texture2D, renk: Color) -> Texture2D:
+	var key := "tahil|%d|%s" % [t.get_instance_id(), renk.to_html()]
+	if _soluk.has(key):
+		return _soluk[key]
+	var img := t.get_image()
+	if img == null:
+		_soluk[key] = t
+		return t
+	img = img.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGB8)
+	if img.get_width() > 512:
+		img.resize(512, 512 * img.get_height() / img.get_width(), Image.INTERPOLATE_LANCZOS)
+	var d := img.get_data()
+	var r := renk.r * 255.0
+	var g := renk.g * 255.0
+	var b := renk.b * 255.0
+	var en := img.get_width()
+	var ol := en / 512.0
+	for q: Rect2i in TAHIL_YER:
+		for y in range(int(q.position.y * ol), mini(int(q.end.y * ol), img.get_height())):
+			for x in range(int(q.position.x * ol), mini(int(q.end.x * ol), en)):
+				var i := (y * en + x) * 3
+				var p := d[i]
+				if p < 64:
+					var k := 0.66 + p * 0.0085 + ((i * 7919) % 97) * 0.0016      # koyu aralık, açık tane
+					var w := clampf((64 - p) * 0.06, 0.0, 1.0)                 # bez kıvrımına yumuşak geçiş
+					d[i] = int(lerpf(p, minf(r * k, 255.0), w))
+					d[i + 1] = int(lerpf(d[i + 1], minf(g * k, 255.0), w))
+					d[i + 2] = int(lerpf(d[i + 2], minf(b * k, 255.0), w))
+	img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGB8, d)
+	img.generate_mipmaps()
+	var it := ImageTexture.create_from_image(img)
+	_soluk[key] = it
+	return it
+
+
 ## Çarpışma: model noktaları (dönüşüm gömülü) yatayda 2×2 bölünür, her çeyreğin dışbükey kabuğu (iç avlu/geçit
 ## dolmasın diye tek kabuk değil). Model + ölçek + açı başına paylaşılan şekiller.
 static func _sekiller(ad: String, xf: Transform3D) -> Array:

@@ -133,7 +133,7 @@ func _yeni(r: float) -> void:
 
 ## Gece ortamı gündüze çevrilince (ay ışığı sıcak güneş rengine döner) gökte lekeli ay yüzü asılı kalıyordu: disk güneş
 ## olur, ışık yine mavileşince ay geri gelir. is_moon (kurucunun verdiği tür) değişmez.
-var gunduz_cevir := false      # isteyen bölüm açar (31o)
+var gunduz_cevir := true      # gece ortamını gündüze çeviren her yerde (Boğazkesen, Edirne avlusu, Trakya yolu da unutulmuştu)
 var _gunduz := false
 
 

@@ -66,7 +66,7 @@ var combat: Dictionary = {}
 var finals_seen: Dictionary = {}  # görülen final id -> true
 ## Vaka Dosyası'ndan bir finale gitmek için geri dönüldü: {"final": id, "step": "Bölüm 9 · ...", "ch": 9}; bölüm başında
 ## hatırlatılır, o final (ya da başka biri) görülünce silinir. Oyun sıfırlanınca da kalır (geri dönüş sıfırlar); başlık
-## ekranında ve başka kayıt yüklenince silinir. Bölümün (ch) sonucu gelince "step" boşalır.
+## ekranında ve başka kayıt yüklenince silinir. Adım (step) yalnız bölümü (ch) geçilince söylenmez: hedef_adimi().
 var review_goal: Dictionary = {}
 var settings := {"master": 1.0, "music": 0.8, "sfx": 0.9, "voice": 1.0, "mouse": 1.0, "fullscreen": false,
 	# Görüntü: quality 0 düşük (gölge yok, kontur yok, %70 çözünürlük, az kalabalık) · 1 orta · 2 yüksek
@@ -1149,10 +1149,14 @@ func _onceki_yedekle(kalan: Dictionary) -> void:
 ## Sahne değişiyor: yeni bölümün HUD'u kurulana kadar duraklatma menüsü açılmaz (açılırsa yeni bölüm
 ## duraklatılmış başlar ve oyun donmuş görünür). Hud._ready sıfırlar.
 var changing := false
+## Süren (ya da son) sahne değişiminin hedefi
+var gidilen_sahne := ""
 ## Akış şeması ekranda ve sıradaki bölüm açık (Hud.show_flowchart açar, change_scene kapatır)
 var sema_bekliyor := false
 ## Şemadan çıkış isteği: "cik" (Q, duraklatmada Çıkış, pencereyi kapatma) ya da "menu" (Ana menü). Sıradaki sahneyi yalnız
 ## bölümün "next" dalı bilir: şema "next" döner, change_scene o yolu otomatik kayda yazıp sahneyi açmadan çıkar.
+## "dur": şemada duraklatma menüsü istendi. Yol yine önce yazılır, şema ekranda kalır ve menü açılır (Hud.sema_surdur):
+## yuvaya kaydetmek, geri dönmek ve başka kayıt yüklemek de biten bölümü kaybettirmez.
 var cikista_kaydet := ""
 
 
@@ -1166,19 +1170,21 @@ func sema_ac(on: bool) -> void:
 ## sıradakini açar. Eski kayıtlarda bu alan yoktur, eskisi gibi açılırlar.
 func _sonraki_yaz(path: String) -> void:
 	var ad := path.get_file().get_basename()
-	if _saving_disabled() or deneme_kosusu or not ad.begins_with("chapter") or ad in ["chapter0", "chapter1"] \
-			or not ResourceLoader.exists(path):
+	if _saving_disabled() or not ad.begins_with("chapter") or ad in ["chapter0", "chapter1"] or not ResourceLoader.exists(path):
 		return
 	_sonraki = {"path": path, "flags": flags.duplicate(true), "telsiz_bag": telsiz_bag, "paradox": paradox,
 		"bag": bag.duplicate(), "outcomes": chapter_outcomes.duplicate(),
 		"chapter": Siege.BUREAU if path == Siege.PROLOGUE and not flags.get("siege_bureau_done", false) else ad.to_int()}
-	_write(AUTO_PATH, run_data())
+	if not deneme_kosusu:             # deneme koşusu yalnız yuvaya elle kaydedilir
+		_write(AUTO_PATH, run_data())
 
 
 func _semadan_cik(path: String, jump: bool) -> void:
 	var nasil := cikista_kaydet
 	cikista_kaydet = ""
-	if nasil == "menu":
+	if nasil == "dur":
+		get_tree().get_first_node_in_group("hud").sema_surdur(path, jump)
+	elif nasil == "menu":
 		skip_title = false
 		change_scene("res://scenes/chapter1.tscn")
 	elif not await quit_game():
@@ -1194,6 +1200,8 @@ func change_scene(path: String, jump := true) -> void:
 		if jump:                      # "Bölümü yeniden oyna", geri dönüş ve kayıt yükleme jump = false ile gelir
 			_sonraki_yaz(path)
 			_yol_aday = path
+		else:
+			_yol_aday = ""            # şema menü için durdurulmuştu, oyuncu başka yere gidiyor
 	if cikista_kaydet != "":
 		_semadan_cik(path, jump)
 		return
@@ -1222,6 +1230,7 @@ func change_scene(path: String, jump := true) -> void:
 	if get_tree().has_signal("scene_changed") and not get_tree().is_connected("scene_changed", _on_scene_changed):
 		get_tree().connect("scene_changed", _on_scene_changed)
 	changing = true
+	gidilen_sahne = path
 	_yerlesme_bitir()
 	get_tree().paused = false
 	Audio.hold(false)             # menü açıkken sahne değiştiyse müzik ve ortam sesi durdurulmuş kalmasın
@@ -1448,7 +1457,10 @@ func _on_scene_changed() -> void:
 ## snapshot). Eskiden reload_current_scene: eski bölümün bekleyen işleri yeni sahne kurulurken uyanıyordu.
 func replay_scene() -> void:
 	var sc := get_tree().current_scene
-	change_scene(sc.scene_file_path if sc and sc.scene_file_path != "" else "res://scenes/chapter1.tscn", false)
+	var yol := sc.scene_file_path if sc and sc.scene_file_path != "" else "res://scenes/chapter1.tscn"
+	if yol == "res://scenes/chapter1.tscn":
+		skip_title = true             # yoksa başlık ekranı açılır, "Yeni oyun" da Bölüm 0'a gider
+	change_scene(yol, false)
 
 
 ## Kayıttan bir bölümün başına döner (chapter = -1: kayıttaki son bölüm). deneme: Yaratıcı Menüsü'nün denemesi sürüyor
@@ -1508,6 +1520,12 @@ func rewind_to(chapter: int) -> void:
 	var hedef := review_goal          # Vaka Dosyası'ndan seçilen hedef geri dönüşte kalır
 	load_run(run_data(), chapter, deneme_kosusu)
 	review_goal = hedef
+
+
+## Vaka Dosyası hedefinin söylediği karar. O bölüm geçildiyse boş (kutuda yalnız final kalır); bölüme yeniden dönülünce
+## yine söylenir: karar bir daha verilecek.
+func hedef_adimi() -> String:
+	return str(review_goal.get("step", "")) if play_order(current_chapter) <= play_order(int(review_goal.get("ch", 0))) else ""
 
 
 ## Hikâye kaydı tutmayan sahneler: açılıştaki gedik (Bölüm 0) ve Sonsuz Kuşatma. current_chapter orada 1'dir.
@@ -1764,8 +1782,6 @@ func set_outcome(chapter: int, outcome_id: String) -> void:
 	chapter_outcomes[chapter] = outcome_id
 	son_sonuc = {"yol": get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "id": outcome_id}
 	seen_outcomes[outcome_id] = true
-	if int(review_goal.get("ch", -1)) == chapter:
-		review_goal["step"] = ""      # söylediği karar verildi: hatırlatma kutusunda yalnız final kalır
 	_save_meta()
 
 
@@ -1993,7 +2009,7 @@ func _pt_survey_then(path: String, jump: bool) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if sema_bekliyor and cikista_kaydet == "":
+		if sema_bekliyor and cikista_kaydet in ["", "dur"]:
 			cikista_kaydet = "cik"      # şema bir sonraki karede görür; ikinci kapatma beklemeden çıkar
 		elif get_tree().auto_accept_quit:
 			yol_gd().kazanc_yaz()

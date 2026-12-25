@@ -103,7 +103,7 @@ static func _kontoskalion(parent: Node3D, d: Dressing, ag, rn: RandomNumberGener
 	for i in n + 1:
 		var s := -YARI + i * ds
 		var w := ON - 4.0
-		while w > 5.0 and _yer(s, w) < KORDON + 0.35:
+		while w > 5.0 and _yer(s, w) < KORDON + 0.6:
 			w -= 1.0
 		arka.append(w)
 	for i in n:
@@ -118,14 +118,17 @@ static func _kontoskalion(parent: Node3D, d: Dressing, ag, rn: RandomNumberGener
 		for j in nw:
 			var q: Array = []
 			for c: Vector2i in [Vector2i(0, j), Vector2i(1, j), Vector2i(1, j + 1), Vector2i(0, j + 1)]:
-				q.append(_n(s0 + c.x * ds, lerpf(ON, float(arka[i + c.x]) - 0.5, float(c.y) / nw), KORDON))
+				# (döşeme zeminle yükselir: düz kurulunca kapının dibinde ot kamaları taşı deliyordu)
+				var qs := s0 + c.x * ds
+				var qw := lerpf(ON, float(arka[i + c.x]) - 0.5, float(c.y) / nw)
+				q.append(_n(qs, qw, KORDON if c.y == 0 else maxf(KORDON, _yer(qs, qw) + 0.12)))
 			ag.quad(q[0], q[1], q[2], q[3], Vector3.UP, TAS.darkened(0.05 + 0.15 * _h(i, j)))
 	for e: float in [-1.0, 1.0]:
 		var w0: float = arka[0] if e < 0.0 else arka[n]
 		ag.quad(_n(e * YARI, w0, -4.6), _n(e * YARI, ON, -4.6), _n(e * YARI, ON, KORDON), _n(e * YARI, w0, KORDON), _yon(e, 0), TAS.darkened(0.2))
 	# Kapıdan rıhtıma: yamacı çapraz keser (dik inmez)
 	_tas_yol(ag, [Vector2(0, 1.2), Vector2(4, 7), Vector2(12, 14), Vector2(18, 21), Vector2(19, 30)], 2.2,
-		func(s: float, w: float) -> float: return maxf(_yer(s, w), KORDON - 0.06))
+		func(s: float, w: float) -> float: return maxf(_yer(s, w) + 0.06, KORDON - 0.02))
 	# Dalgakıranlar ve ağızdaki taş babalar
 	for e: float in [-1.0, 1.0]:
 		_mendirek(ag, Vector2(e * (YARI + 2.4), ON - 8.0), Vector2(e * (YARI + 2.4), 80.0), 2.4, -0.35, tas, rn, -e)

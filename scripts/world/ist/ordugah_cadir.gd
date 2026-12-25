@@ -665,6 +665,45 @@ static func ekle(host: Node3D, kind: String, xf: Transform3D, renk: Color, lod: 
 	return mi
 
 
+## Kapısı açık çizilen çadırın katısı (lod 0): yalnız duvar bölümleri, çatı ve orta direk; kapı bölümü boş, içeri girilir.
+## xf çadırın kendi dönüşümü (düşey eksende dönük, ölçekli). b'nin gövdesi tırmanılmaz olmalı (b.no_climb).
+static func carpisma(b: B, kind: String, xf: Transform3D) -> void:
+	var o := _tur(kind, 0)
+	var P: int = o["P"]
+	var hw: float = o["hw"]
+	var sy := xf.basis.y.length()
+	var ucgen := PackedVector3Array()
+	for pj in P:
+		var s0 := 0.25 + (pj - 0.5) / P
+		var kapi_p: bool = o["kapi"] and pj == 0
+		var pa := _cevre(o, s0)
+		var pb := _cevre(o, s0 + 1.0 / P)
+		if not kapi_p:
+			var a := xf * Vector3(pa.x, 0.0, pa.y)
+			var c := xf * Vector3(pb.x, 0.0, pb.y)
+			var d := c - a
+			b.solid_box((a + c) * 0.5 + Vector3(0, hw * sy * 0.5, 0), Vector3(Vector2(d.x, d.z).length() + 0.06, hw * sy, 0.1), -rad_to_deg(atan2(d.z, d.x)))
+		# çatı: saçaktan sırta iki kuşak (kapının üstünde alttaki kuşak yok: giren başını çarpmasın)
+		var ts: Array = [0.3, 1.0] if kapi_p else [0.0, 0.3, 1.0]
+		for i in ts.size() - 1:
+			var q: Array = []
+			for u: Array in [[pa, ts[i]], [pb, ts[i]], [pb, ts[i + 1]], [pa, ts[i + 1]]]:
+				var pe: Vector2 = u[0]
+				var t: float = u[1]
+				var sr := _sirt(o, pe)
+				q.append(xf * Vector3(lerpf(pe.x, sr.x, t), hw + (sr.y - hw) * pow(t, float(o["sp"])), lerpf(pe.y, sr.z, t)))
+			ucgen.append_array([q[0], q[1], q[2], q[0], q[2], q[3]])
+	var cs := CollisionShape3D.new()
+	var sh := ConcavePolygonShape3D.new()
+	sh.backface_collision = true
+	sh.set_faces(ucgen)
+	cs.shape = sh
+	b._body().add_child(cs)
+	for dx: float in o["direk"]:
+		var dp := xf * Vector3(dx, 0, 0)
+		b.solid_cyl(dp + Vector3(0, float(o["H"]) * sy * 0.5, 0), 0.08, float(o["H"]) * sy)
+
+
 ## G26: tek çadırın G-modeli (lod 0/1; uzak katman bugünkü ağ). Bugünkü ağ yerinde kalır ama görünmez (adıyla arayan
 ## kod ve pişirme düzeni değişmez). [ad, ön yüz, yuvarlak mı]; kapı +z.
 ## G26b: "otag" → yuvarlak `otag3` (gerçek ölçü, 14 m), "can" → `asker_cadiri2` (sırık demetli `cadir_can` çıktı; gerçek ölçü

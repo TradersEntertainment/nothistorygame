@@ -800,7 +800,7 @@ static func _templon_ambo(root: Node3D) -> void:
 	# Ambon: nefin ortasında oval kürsü, iki yanında merdiven
 	var am := Vector3(0, 0, -1.0)
 	var kh := 1.78 if Model.acik() else 1.7      # kürsünün görünen tabanı (ayaklar taşa batıyordu)
-	var body := Props.solid(root, Vector3(2.4, kh, 1.8), am + Vector3(0, kh * 0.5, 0), Color("e8e0d0"))
+	var body := Props.solid(root, Vector3(2.4, kh, 2.1), am + Vector3(0, kh * 0.5, 0), Color("e8e0d0"))
 	(body.get_child(0) as MeshInstance3D).material_override = Props.mat(Color("ece4d4"), 0.0, false, "marble", false)
 	Props.cyl(root, 1.35, 0.25, am + Vector3(0, 1.8, 0), Color("d8cfc0"), Vector3.ZERO, 16).scale = Vector3(1, 1, 0.8)
 	for sz in [-1.0, 1.0]:

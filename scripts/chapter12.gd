@@ -10,7 +10,7 @@ extends Node3D
 ##   12.1 Tarih Yerinde (W1) · 12.2 Leblebipolis (W2) · 12.3 İki Hükümdar (W3)
 ##   12.4 Sultan'ın Tamiri (W4) · 12.5 Mutfağa gönderildi (bir kez yeniden denenir) · 12.6 Mühendisler Meclisi
 ## Dürüst bir cevap `honest_with_sultan` bayrağını açar (Bölüm 15'teki "Bilmiyorum").
-##   --autotest[=leblebi|twokings|repair|kitchen|retry|hikmet|nihat|urban]   (varsayılan: 12.1)
+##   --autotest[=leblebi|twokings|repair|kitchen|retry|hikmet|nihat|urban|eksi]   (varsayılan: 12.1)
 
 const PERCENT := [10, 40, 70, 100]
 const MAX_ITEMS := 3
@@ -26,6 +26,8 @@ var _shown: Dictionary = {}
 var _letter_delivered := false
 var _key_asked := 0          # kilit sorunun kaç kez sorulduğu (test raporu: kitchen'da iki kez)
 var _envoy := false
+var _geri_yolda := false     # iç oğlanı eşyayı geri getiriyor (oyuncu o sırada sıradakini seçebilir)
+var _ilk_yuzde := -1         # göstergenin ilk değeri (test raporu)
 var hikmet: Hikmet
 var nihat: Person
 
@@ -101,6 +103,9 @@ func _apply_autotest_setup() -> void:
 			GameState.flags["nihat_joined"] = true
 		"urban":
 			GameState.chapter_outcomes[10] = "10B.1"      # Urban'ın çırağı yolu (Usta otağda, giriş repliği farklı)
+		"eksi":
+			GameState.chapter_outcomes[10] = "10H.2"      # heyeti rezil eden: merak eksiyle girer, gösterge %10 olmalı
+			GameState.flags["merak"] = -1
 
 
 # ================================================================ ana akış
@@ -109,14 +114,20 @@ func _run() -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr("UI_CH12_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH12_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
+	_capture_mouse()
+	var tahtta := _route().begins_with("10G") and hall.fatih_otur()
 	player.global_position = OtagHall.ENTRY + Vector3(0, 0.05, 0)
 	player.face(hall.fatih.global_position + Vector3(0, 1.6, 0))
 	Audio.sfx("cloth", -10.0, 0.8)          # otağın perdesi aralanır
 	await hud.fade_to(0.0, 1.0)
 	await _walk_in(OtagHall.TOLGA_SPOT)
 	player.face(hall.fatih.global_position + Vector3(0, 1.7, 0))
-	hall.fatih.look_target = player
+	if not tahtta:
+		hall.fatih.look_target = player
 	await _t(_enter_key())
+	if tahtta:
+		await hall.fatih_kalk()          # söz bitince ayağa kalkar, soruları ayakta sorar
+		hall.fatih.look_target = player
 	if hikmet:
 		# Hikmet sabahtan beri otağda: Tolga onu görür, konuşmadan geçmez (eskiden hiç tepki vermiyordu)
 		await _t("D12_T_SEE_HIKMET")
@@ -179,6 +190,8 @@ func _opening_key() -> String:
 			return "D12_F_01_HONEST"
 		if GameState.flags.get("ch10_envoy", false):
 			return "D12_F_01_ENVOY"      # elçi töreninden: yalnız üçüncü soru soruldu ("üç soruya da" denmez)
+		if GameState.flags.get("ch10_skipped", false):
+			return "D12_F_01_POCKETS"    # bir soru eşyayla ya da kefille atlandı: "üç soruya da" denmez
 		return "D12_F_01_RIGHT"
 	return "D12_F_01_POCKETS"
 
@@ -233,8 +246,8 @@ func _audience() -> void:
 				_add_merak(1)
 			GameState.flags["honest_with_sultan"] = true
 	# 2. Eşyalar (en fazla üç)
-	await _items(c == 1 and not hikmet)
-	if c == 1 and not hikmet:
+	var gosterilen := await _items(c == 1 and not hikmet)
+	if c == 1 and not hikmet and gosterilen > 0:      # "bunların hiçbiri": hiç eşya görmeden de söylüyordu
 		await _f("D12_F_FRANK")         # "Frenk elçisi" cevabından sonra "gelecekten gelen adam" demeden önce
 	# 3. Mühendislik sorusu
 	if not GameState.flags.get("ch12_cannon", false):
@@ -271,7 +284,11 @@ func _audience() -> void:
 	await _key_question()
 
 
-func _items(frank := false) -> void:
+## Dönen: bu turda gösterilen eşya sayısı
+func _items(frank := false) -> int:
+	if GameState.bag.all(func(b: String) -> bool: return _shown.has(b)):
+		return 0          # gösterilmemiş eşya kalmadı: "göster" deyip beklemeden konuyu değiştiriyordu
+	hall.page_git(OtagHall.PAGE_AT_TOLGA, player.global_position)      # iç oğlanı söz sürerken yanaşır, seçimi yanında bekler
 	await _f("D12_F_ITEMS_B" if frank else "D12_F_ITEMS")
 	var n := 0
 	var plan: Array = {"": ["cube", "phone"], "repair": ["tape", "cube", "phone"], "leblebi": ["book", "chickpeas"],
@@ -293,6 +310,7 @@ func _items(frank := false) -> void:
 				auto_i = ids.find(want)
 				break
 		var c := await hud.choose(keys, 0.0, auto_i)
+		await _geri_bekle()
 		if c <= 0:
 			break
 		var id: String = ids[c]
@@ -304,7 +322,7 @@ func _items(frank := false) -> void:
 		Props.strip_outlines(model)
 		player.hold_now(id)     # verilecek eşya önce Tolga'nın elinde (telefon elde kalıyordu)
 		await Handover.wait(self, 0.5)
-		await _give_to_fatih(model, false, id, null, true)  # Fatih'teyken el boş; dönünce yeniden elde
+		await _give_to_fatih(model, false, id, null, true, id in GameState.bag)  # Fatih'teyken el boş; dönünce yeniden elde
 		await _f("D12_F_ITEM_" + id.to_upper())
 		match id:
 			"phone":
@@ -315,6 +333,10 @@ func _items(frank := false) -> void:
 				GameState.paradox += 10
 				_add_merak(1)
 			"cube":
+				# "...İşte": küp Sultan'ın elinde çözülür, iç oğlanı da çözülmüş küpü geri getirir (karışık dönüyordu)
+				GameState.flags["cube_solved_now"] = true
+				EsyaModel.kup_boya(hall.fatih)
+				Audio.sfx("ui_confirm", -10.0, 1.2)
 				await _t("D12_T_CUBE")
 				await _f("D12_F_CUBE_2")
 				GameState.flags["cube_solved_sultan"] = true
@@ -340,12 +362,34 @@ func _items(frank := false) -> void:
 			var back := Items.build(id)
 			back.scale = Vector3.ONE * 0.6
 			Props.strip_outlines(back)
-			await _page_return(back, id)
+			_esya_geri(back, id)          # beklenmez: oyuncu eşyası dönerken sıradakini seçer (her eşyada 11 sn boş bakıyordu)
 		else:
 			hall.fatih.release_item()
-		player._stow(false)
-		player.hold_default()          # gösterilen eşya iş bitince cebe (telefon bölüm boyunca elde kalıyordu)
+			hall.page_git(OtagHall.PAGE_AT_TOLGA, player.global_position)
+			player._stow(false)
+			player.hold_default()
 		Quests.menuden(hud, "fatih", id)      # "İki Tarafa Çay" Sultan'ı hiç saymıyordu, görev bitmiyordu
+	await _geri_bekle()
+	hall.page_evine()
+	return n
+
+
+## İç oğlanı eşyayı Fatih'ten alıp Tolga'ya getirir ve yanında kalır (sıradakini alacak)
+func _esya_geri(back: Node3D, id: String) -> void:
+	_geri_yolda = true
+	await _page_return(back, id, true)
+	if id == "cube":
+		EsyaModel.kup_boya(player, -1, EsyaModel.KUP_UST)
+		GameState.flags.erase("cube_solved_now")      # Tolga cebinde yine çevirir, bir yüzü kalır
+		GameState.flags["cube_one_face"] = true
+	player._stow(false)
+	player.hold_default()          # gösterilen eşya iş bitince cebe (telefon bölüm boyunca elde kalıyordu)
+	_geri_yolda = false
+
+
+func _geri_bekle() -> void:
+	while _geri_yolda and is_inside_tree():
+		await get_tree().process_frame
 
 
 func _letters() -> void:
@@ -370,6 +414,11 @@ func _letters() -> void:
 		if not GameState.flags.get("letter_opened", false):
 			Audio.sfx("paper_tear", -14.0, 1.4)   # Fatih mührü kırar (mühürlü mektubu açmadan okuyordu)
 		await _f("D12_F_LETTER_HEYET" if heyet else "D12_F_LETTER")
+		# "Onu gördün. Nasıl bir adam?": Tolga susar; Fatih bir an yüzüne bakar, cevabını almış gibi başını sallar
+		# (soru havada kalıp hemen başka konuya geçiliyordu)
+		await Handover.wait(self, 1.3)
+		await hall.fatih.emote("nod")
+		await Handover.wait(self, 0.4)
 		_add_merak(1)
 		if GameState.flags.get("letter_opened", false):
 			await _f("D12_F_SEAL")
@@ -426,14 +475,14 @@ func _key_question() -> void:
 				_outcome = "12.2"
 			else:
 				await _f("D12_F_KEY_B_NO")
-				await _kitchen()
+				await _kitchen(true)
 		"c":
 			await _t("D12_T_KEY_C")
 			if _envoy and _letter_delivered and GameState.paradox >= 40:
 				_outcome = "12.3"
 			else:
 				await _f("D12_F_KEY_C_NO")
-				await _kitchen()
+				await _kitchen(true)
 		"d":
 			await _t("D12_T_KEY_D")
 			_outcome = "12.6"
@@ -444,10 +493,15 @@ func _key_question() -> void:
 
 
 ## Kibarca mutfağa: "danışman". Bir kez yeniden denenir; ikincisinde sonuç 12.5.
-func _kitchen() -> void:
-	await _f("D12_F_KITCHEN")
+## soru: kilit sorudan gelindi. O cevabın kendi ret sözü var; "merakımı yeterince uyandırmadın" yalnız merak kapısında
+## söylenir (gösterge %100'ken de söyleniyordu).
+func _kitchen(soru := false) -> void:
+	if not soru:
+		await _f("D12_F_KITCHEN")
 	_tries += 1
 	if _tries >= 2:
+		if hikmet:
+			_hikmet_cikar()      # Fatih birazdan "gecelikli ihtiyarı da getir" der: Hikmet Tolga'nın arkasında duruyordu
 		await _t("D12_T_KITCHEN_END")
 		_outcome = "12.5"
 		return
@@ -459,7 +513,30 @@ func _kitchen() -> void:
 	await _say("SPK_KADRI", "D12_K_03")
 	hud.clear_card()
 	await hud.fade_to(0.0, 0.6)
+	_show_persuade()          # kararma ve kart göstergeyi siliyor: ikinci denemede çubuk yoktu
 	await _f("D12_F_RETRY")
+
+
+## Hikmet girişten çıkar (Person değil: dönüşü ve yürüyüşü tween'le, bacaklar hızdan yürür)
+func _hikmet_cikar() -> void:
+	hikmet.look_target = null
+	if Handover.instant():
+		hikmet.visible = false
+		return
+	for h: Vector3 in [Vector3(-0.7, 0, 3.0), Vector3(0, 0, 12.0)]:
+		var yon := h - hikmet.position
+		var fark := wrapf(atan2(yon.x, yon.z) - hikmet.rotation.y, -PI, PI)
+		var td := create_tween().set_trans(Tween.TRANS_SINE)
+		td.tween_property(hikmet, "rotation:y", hikmet.rotation.y + fark, clampf(absf(fark) / 2.6, 0.15, 1.2))
+		await td.finished
+		var sn := yon.length() / 1.35
+		for k in int(yon.length() / 0.6):
+			get_tree().create_timer(k * 0.44, false).timeout.connect(func():
+				Audio.sfx_at("footstep_soft_%d" % (k % 4 + 1), hikmet, -12.0))
+		var tw := create_tween()
+		tw.tween_property(hikmet, "position", h, sn)
+		await tw.finished
+	hikmet.visible = false
 
 
 func _ending() -> void:
@@ -475,17 +552,22 @@ func _ending() -> void:
 			remote.visible = true
 			remote.scale = Vector3.ONE * 1.6
 			player.set_holding_remote(false)
-			await _give_to_fatih(remote, true, "phone")
+			await _give_to_fatih(remote, true, "phone", null, false, true)
 		elif _outcome == "12.4" and i == 1 and remote:
 			for n in 4:
 				get_tree().create_timer(n * 0.35, false).timeout.connect(Audio.sfx.bind("ui_select", -14.0, 1.6 + n * 0.15))
 			Audio.sfx("paper_tear", -12.0, 0.8)
-		# 12.6: "Hikmet'le yere çömelmiş": Fatih çizimin başında bağdaş kurar (tahtta dik duruyordu)
 		if _outcome == "12.6" and i == 0:
-			hall.fatih.set_activity("sit_ground")
+			await _meclis_kur()
+		elif i == 2 and _outcome in TEZKIRE_OUTCOMES and _outcome != "12.6":
+			_tezkire_al()          # Fatih son sözünü söylerken iç oğlanı tezkireyi çıkarır, kürsünün yanına gelir
 		var spk := _end_speaker(_outcome, i)
 		await _look_at_speaker({"SPK_FATIH": hall.fatih, "SPK_HIKMET": hikmet, "SPK_NIHAT": nihat}.get(spk))
+		if spk == "SPK_HIKMET":
+			hikmet.talking = true
 		await hud.say(spk, _end_variant(k))
+		if spk == "SPK_HIKMET":
+			hikmet.talking = false
 		if _outcome == "12.4" and i == 1 and remote:
 			var fixed := player._remote_model.duplicate() as Node3D
 			fixed.visible = true
@@ -495,8 +577,11 @@ func _ending() -> void:
 			player.set_holding_remote(true)
 			player.hand_gesture("reach")
 			Audio.sfx("radio_beep", -10.0)            # tamir edilen kumanda öter
+	if _outcome == "12.6":
+		await _meclis_bitir()
 	if _outcome in TEZKIRE_OUTCOMES:
 		await _tezkire()
+	player.free_look = false
 	await hud.fade_to(1.0, 0.8)
 	await hud.card([[tr("UI_CH12_END_" + up), 34, Color("f2e6c9")], [tr("UI_CH12_END_" + up + "_SUB"), 20, Color(1, 1, 1, 0.75)]], 3.0)
 	hud.clear_card()
@@ -504,19 +589,148 @@ func _ending() -> void:
 		GameState.flags["has_kaftan"] = true      # "hediyeler, bir kaftan ve iyi dileklerle yolcu edildin"
 
 
-## Sultan'ın tezkiresi (docs/BRANCHING_V2.md §4): gönlünü kazanan tuğralı bir kâğıtla yolcu edilir. Fatih kâtibin
-## uzattığı kâğıdı okur, Tolga'ya verir; cebe girer. Kuşatmada Osmanlı nöbetçisine gösterilir (25: yakalanan yamak
+## 12.6 "Hikmet'le yere çömelmiş, halkaların çizimine bakıyor": ikisi halıda, Tolga'nın önünde karşılıklı bağdaş kurar,
+## çizim aralarında (Fatih kürsüde tek başına oturuyordu, Hikmet 7 m ötede ayaktaydı, çizim yoktu)
+const MECLIS := Vector3(0.0, 0.0, -2.95)
+var _cizim: Node3D
+var _fatih_yeri := Transform3D.IDENTITY
+
+func _meclis_kur() -> void:
+	await hud.fade_to(1.0, 0.5)
+	var f := hall.fatih
+	_fatih_yeri = f.transform
+	f.look_target = null
+	f.discount_move(MECLIS + Vector3(0.82, 0, -0.12) - f.position)
+	f.position = MECLIS + Vector3(0.82, 0, -0.12)
+	f.rotation.y = deg_to_rad(-52.0)          # yüzü Hikmet'e ve çizime, yarı Tolga'ya
+	f.set_activity("sit_ground")
+	hikmet.look_target = null
+	hikmet.position = MECLIS + Vector3(-0.82, 0, -0.12)
+	hikmet.rotation.y = deg_to_rad(52.0)
+	hikmet.rig.activity = "sit_ground"
+	_cizim = _halka_cizimi()
+	add_child(_cizim)
+	_cizim.position = MECLIS + Vector3(0, 0.018, 0.16)
+	player.face(MECLIS + Vector3(0, 0.75, 0))
+	await Handover.wait(self, 0.9)            # oturuş karanlıkta tamamlanır
+	await hud.fade_to(0.0, 0.6)
+
+
+func _meclis_bitir() -> void:
+	await hud.fade_to(1.0, 0.5)
+	var f := hall.fatih
+	f.set_activity("")
+	f.discount_move(_fatih_yeri.origin - f.position)
+	f.transform = _fatih_yeri
+	f.look_target = player
+	hikmet.rig.activity = ""
+	hikmet.position = OtagHall.HIKMET_SPOT
+	hikmet.rotation.y = PI
+	_cizim.queue_free()
+	_tezkire_al()
+	player.face(f.global_position + Vector3(0, 1.7, 0))
+	await Handover.wait(self, 0.9)
+	await hud.fade_to(0.0, 0.6)
+
+
+## Hikmet'in çizimi: yere serili kâğıtta iki halka, ikisini saran kayış, huni ve notlar. Tek ağ, köşe renkli
+static func _halka_cizimi() -> MeshInstance3D:
+	const EN := 0.66
+	const BOY := 0.48
+	var kat := func(p: Vector2, ust: float) -> Vector3:      # köşeleri hafif kıvrık
+		return Vector3(p.x, ust + 0.03 * pow(clampf(absf(p.x) * 2.0 / EN, 0.0, 1.0) * clampf(absf(p.y) * 2.0 / BOY, 0.0, 1.0), 5.0), p.y)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	st.set_color(Color("eadfc2"))
+	for i in 12:
+		for j in 9:
+			var a := Vector2(-EN * 0.5 + EN * i / 12.0, -BOY * 0.5 + BOY * j / 9.0)
+			var u := Vector2(EN / 12.0, 0)
+			var v := Vector2(0, BOY / 9.0)
+			for q: Vector2 in [a, a + u, a + v, a + u, a + u + v, a + v]:
+				st.add_vertex(kat.call(q, 0.0))
+	st.set_color(Color("3b2616"))
+	var cizgi := func(a: Vector2, b: Vector2, kal := 0.0016) -> void:
+		var n := maxi(1, int(a.distance_to(b) / 0.05))
+		var y := (b - a).normalized().orthogonal() * kal
+		for i in n:
+			var p := a.lerp(b, float(i) / n)
+			var r := a.lerp(b, float(i + 1) / n)
+			for q: Vector2 in [p - y, r - y, p + y, r - y, r + y, p + y]:
+				st.add_vertex(kat.call(q, 0.0015))
+	var halka := func(m: Vector2, r: float, kal := 0.0016) -> void:
+		for i in 48:
+			cizgi.call(m + Vector2.from_angle(TAU * i / 48.0) * r, m + Vector2.from_angle(TAU * (i + 1) / 48.0) * r, kal)
+	var h1 := Vector2(-0.17, 0.03)
+	var h2 := Vector2(0.06, 0.03)
+	for m: Vector2 in [h1, h2]:
+		halka.call(m, 0.088, 0.0026)
+		halka.call(m, 0.072)
+		halka.call(m, 0.012, 0.0022)
+		for i in 6:
+			var yon := Vector2.from_angle(TAU * i / 6.0 + 0.3)
+			cizgi.call(m + yon * 0.012, m + yon * 0.072)
+	for s: float in [-1.0, 1.0]:                             # iki halkayı saran kayış
+		cizgi.call(h1 + Vector2(0, s * 0.096), h2 + Vector2(0, s * 0.096), 0.0022)
+	var hu := Vector2(-0.055, -0.115)                        # huni: ağzı yukarıda, borusu halkaların arasına
+	for s: float in [-1.0, 1.0]:
+		cizgi.call(hu + Vector2(s * 0.075, -0.075), hu + Vector2(s * 0.016, 0.0), 0.0024)
+		cizgi.call(hu + Vector2(s * 0.016, 0.0), hu + Vector2(s * 0.016, 0.055), 0.0024)
+	cizgi.call(hu + Vector2(-0.075, -0.075), hu + Vector2(0.075, -0.075), 0.0024)
+	for i in 7:                                              # kenarda el yazısı notlar
+		var y0 := -0.17 + i * 0.03
+		var x0 := 0.19
+		for k in 5 - i % 3:
+			cizgi.call(Vector2(x0, y0), Vector2(x0 + 0.017, y0 + 0.004 * sin(i * 2.0 + k)), 0.0013)
+			x0 += 0.023
+	cizgi.call(Vector2(0.185, 0.075), h2 + Vector2(0.092, 0.01), 0.0012)      # nottan halkaya ok
+	cizgi.call(h2 + Vector2(0.092, 0.01), h2 + Vector2(0.108, 0.0), 0.0012)
+	cizgi.call(h2 + Vector2(0.092, 0.01), h2 + Vector2(0.106, 0.024), 0.0012)
+	var mt := StandardMaterial3D.new()
+	mt.vertex_color_use_as_albedo = true
+	mt.vertex_color_is_srgb = true
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mt.roughness = 0.95
+	var mi := MeshInstance3D.new()
+	mi.name = "HalkaCizimi"
+	mi.mesh = st.commit()
+	mi.material_override = mt
+	return mi
+
+
+## Sultan'ın tezkiresi (docs/BRANCHING_V2.md §4): gönlünü kazanan tuğralı bir kâğıtla yolcu edilir. Fatih iç oğlanının
+## sunduğu kâğıdı okur, Tolga'ya verir; cebe girer. Kuşatmada Osmanlı nöbetçisine gösterilir (25: yakalanan yamak
 ## mutfağa gönderilmez, 39o: baltalılar üçüncü kez bekler), şehir düşünce esir kafilesinden birini çıkarır (26).
 const TEZKIRE_OUTCOMES := ["12.1", "12.2", "12.4", "12.6"]
 
-func _tezkire() -> void:
+## İç oğlanı tezkireyi eline alır, kürsünün yanında bekler (kâğıt Fatih'in yanında, boşlukta beliriyordu)
+func _tezkire_al() -> void:
+	var paper := _tezkire_kagidi()
+	hall.page.set_meta("goster_alici", hall.fatih)
+	hall.page.rig.hold_item(paper, false, false)
+	hall.page_git(OtagHall.PAGE_YAN, hall.fatih.global_position)
+
+
+static func _tezkire_kagidi() -> Node3D:
 	var paper := Node3D.new()
 	var tez := Items.build("tezkire")
 	paper.add_child(tez)
 	tez.rotation_degrees = Vector3(-90, 0, 0)        # mektup gibi yatık: Fatih okur gibi tutar
 	tez.scale = Vector3.ONE * 0.8            # elinde okunan kâğıt (1,5 katı yanında dik bir levha gibiydi)
 	Props.strip_outlines(paper)
-	await hall.fatih.receive_item(paper, hall.fatih.global_position + hall.fatih.global_transform.basis.x * 0.9 + Vector3(0, 1.1, 0), true)
+	return paper
+
+
+func _tezkire() -> void:
+	var page := hall.page
+	await _page_walk(hall.sun_yeri())
+	await hall.page_don(hall.fatih.global_position)
+	page.emote("nod")                     # eğilerek sunar
+	await Handover.wait(self, 0.4)
+	await hall.fatih.receive_from(page, _tezkire_kagidi(), true)
+	page.remove_meta("goster_alici")
+	hall.page_git(OtagHall.PAGE_YAN, hall.fatih.global_position)
 	await _f("D12_F_TEZKIRE_HIKMET" if hikmet else "D12_F_TEZKIRE")
 	var tz := Items.build("tezkire")
 	tz.scale = Vector3.ONE * 0.6
@@ -556,7 +770,9 @@ func _add_merak(d: int) -> void:
 
 
 func _show_persuade() -> void:
-	var p: int = PERCENT[mini(_merak, 3)]
+	var p: int = PERCENT[clampi(_merak, 0, 3)]      # heyeti rezil eden eksiyle gelir: dizinin sonundan %100 okunuyordu
+	if _ilk_yuzde < 0:
+		_ilk_yuzde = p
 	hud.set_chase(tr("UI_CH12_PERSUADE") % p, p / 100.0, true, false)      # divan sahnesi: kovalamaca müziği çalmaz
 
 
@@ -607,14 +823,14 @@ func _make_chart() -> Flowchart:
 		["key", "12.3"], ["key", "12.4"], ["key", "12.6"], ["key", "12.5"]]
 	c.taken["enter"] = true
 	c.taken["merak"] = true
-	if _outcome != "12.5" or _tries > 0:
+	if _key_asked > 0:          # iki turda da merak kapısından dönen, kilit soruyu hiç duymadı
 		c.taken["key"] = true
 	c.taken[_outcome] = true
 	for n in c.nodes:
 		if n.get("outcome", false) and GameState.has_seen(n["id"]):
 			c.seen[n["id"]] = true
 	c.footer_lines = [
-		tr("UI_CH12_STATS") % [_merak, GameState.paradox, "✓" if GameState.flags.get("honest_with_sultan", false) else "✗"],
+		tr("UI_CH12_STATS") % [maxi(_merak, 0), GameState.paradox, "✓" if GameState.flags.get("honest_with_sultan", false) else "✗"],
 		tr("UI_FLOW_LEGEND"),
 		Siege.next_line("UI_FLOW12_NEXT"),
 		GameState.tr_pad("UI_FLOW_CONTINUE"),
@@ -625,7 +841,8 @@ func _make_chart() -> Flowchart:
 # ================================================================ yardımcılar
 
 ## Tolga eşyayı uzatır (birinci şahıs el), eşya Fatih'in eline geçer.
-func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null, keep_stowed := false) -> void:
+## geri: eşya az sonra geri verilecek, iç oğlanı kürsünün yanında bekler (yoksa yerine döner)
+func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null, keep_stowed := false, geri := false) -> void:
 	# İç oğlanı gelir, eşyayı Tolga'nın (ya da yanındakinin) elinden alır, tahtın önüne götürüp eğilerek sunar
 	# (eşya 6 m havada uçuyordu). İç oğlanı yanındayken oyuncunun eli ve eşyası kadrajdan iner (iç oğlanı ve tuttuğu
 	# kâğıt Rubik küplü kolun arkasında kalıyordu); tahtın önüne varınca geri gelir
@@ -648,6 +865,7 @@ func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null
 	page.set_meta("goster_alici", hall.fatih)
 	if giver == null:
 		await hall.page_don(player.global_position)
+		await _ogla_bak()
 		# Elde gösterilen kâğıt (mektup) iç oğlanına geçer: elde bir kopyası kalmaz
 		if is_instance_valid(player._prop_item):
 			player._prop_item.queue_free()
@@ -666,6 +884,7 @@ func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null
 			if g_rig:
 				g_rig.release_item()
 			await page.receive_item(model, gfrom, false, false)
+	player.free_look = true          # eşya gitti: oyuncu taşınırken etrafına bakabilir
 	var sun := Person.DEVIR and model != null and is_instance_valid(model)
 	await _page_walk(hall.sun_yeri() if sun else OtagHall.PAGE_AT_THRONE)
 	player.tuck_hand(false)
@@ -675,7 +894,7 @@ func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null
 	if sun and page.rig._held != null:
 		await hall.fatih.receive_from(page, null, read)
 		page.remove_meta("goster_alici")
-		_page_walk(OtagHall.PAGE_HOME)
+		_sunduktan_sonra(geri)
 		return
 	if model == null:
 		model = Handover.form_model()
@@ -684,7 +903,20 @@ func _give_to_fatih(model: Node3D, read := false, id := "", giver: Node3D = null
 	page.release_item()
 	page.remove_meta("goster_alici")
 	await hall.fatih.receive_item(m2, from, read)
-	_page_walk(OtagHall.PAGE_HOME)         # yerine döner (beklenmez)
+	_sunduktan_sonra(geri)
+
+
+func _sunduktan_sonra(geri: bool) -> void:      # beklenmez
+	if geri:
+		hall.page_git(OtagHall.PAGE_YAN, hall.fatih.global_position)
+	else:
+		hall.page_evine()
+
+
+## Eşya kameraya göre el değiştirir: oyuncu o an iç oğlanına bakar (başka yere bakarken eşya boşluğa uçardı)
+func _ogla_bak() -> void:
+	player.free_look = false
+	await _look_at_speaker(hall.page)
 
 
 ## İç oğlanının yürüyüşü (otağ başlangıçta: yerel = dünya koordinatı).
@@ -701,8 +933,10 @@ static var GERI_AL := not OS.has_environment("GDERI_GERIAL0")
 
 ## Fatih eşyayı iç oğlanına verir, o Tolga'ya getirir. kind: Tolga'nın elinde gösterilecek şey (show_prop); boşsa
 ## yalnız getirir (kumanda gibi el modeli olan şey: çağıran geri koyar).
-func _page_return(model: Node3D, kind: String) -> void:
+## kal: sonra Tolga'nın yanında bekler (sıradaki eşyayı alacak), yoksa yerine döner
+func _page_return(model: Node3D, kind: String, kal := false) -> void:
 	var page := hall.page
+	player.free_look = true
 	var f_rig := Handover.rig_of(hall.fatih)
 	var el_ele := GERI_AL and Person.DEVIR and f_rig != null and f_rig._held != null
 	await _page_walk(hall.sun_yeri() if el_ele else OtagHall.PAGE_AT_THRONE)
@@ -725,6 +959,7 @@ func _page_return(model: Node3D, kind: String) -> void:
 		await hall.page_don(player.global_position)
 	else:
 		page.face_toward(player.global_position)
+	await _ogla_bak()
 	if kind != "":
 		var m: Node3D = null
 		if el_ele and is_instance_valid(model) and page.rig._held != null and model.get_parent() == page.rig._held:
@@ -738,7 +973,8 @@ func _page_return(model: Node3D, kind: String) -> void:
 		page.release_item()
 		Audio.sfx("cloth", -14.0, 1.3)
 	player.tuck_hand(false)
-	_page_walk(OtagHall.PAGE_HOME)
+	if not kal:
+		hall.page_evine()
 
 
 ## Bizans mührüyle kapatılmış mektup; açıldıysa mühür ikiye kırık.
@@ -802,6 +1038,12 @@ func _t(key: String) -> void:
 	await hud.say("SPK_TOLGA", key)
 
 
+## Akış şeması ve menü imleci açık bırakıyor: kilitlenmeyince konuşurken fareyle bakılamıyordu
+func _capture_mouse() -> void:
+	if not GameState.autotest and GameState.shots_dir == "":
+		preload("res://scripts/autoload/fare.gd").kilitle()
+
+
 ## Konuşan kadrajda değilse başını ona çevirir (Hikmet ve Nihat Tolga'nın yanında, arkada kalıyordu; ani dönüş yerine
 ## kısa bir dönüş).
 func _look_at_speaker(n: Node3D) -> void:
@@ -856,7 +1098,7 @@ func _say(speaker: String, key: String) -> void:
 
 func _autotest_report() -> void:
 	var expected: String = {"": "12.1", "leblebi": "12.2", "twokings": "12.3", "repair": "12.4", "kitchen": "12.5",
-		"retry": "12.1", "hikmet": "12.6", "nihat": "12.1", "urban": "12.1", "next": "12.1"}[GameState.autotest_variant]
+		"retry": "12.1", "hikmet": "12.6", "nihat": "12.1", "urban": "12.1", "next": "12.1", "eksi": "12.1"}[GameState.autotest_variant]
 	var ok := _outcome == expected
 	match GameState.autotest_variant:
 		"retry":
@@ -865,6 +1107,10 @@ func _autotest_report() -> void:
 			# 12.5 "kilit soru yeniden": iki turda da kilit soruya ulaşıldı (merak kapısında kalmadı)
 			if _key_asked < 2:
 				printerr("AUTOTEST: kitchen kilit soruya %d kez ulaştı (beklenen 2)" % _key_asked)
+				ok = false
+		"eksi":
+			if _ilk_yuzde != PERCENT[0]:
+				printerr("AUTOTEST: eksi merakla gösterge %%%d (beklenen %%%d)" % [_ilk_yuzde, PERCENT[0]])
 				ok = false
 		"", "nihat":
 			ok = ok and GameState.flags.get("honest_with_sultan", false)

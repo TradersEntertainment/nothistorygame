@@ -106,9 +106,9 @@ func _build() -> void:
 	var kum := Node3D.new()
 	kum.position.y = 0.33
 	add_child(kum)
-	_kum_h = DON.kumsal(kum, -34.0, 34.0, -9.5, 2.4, 0.03 - 0.33, Color("6e5e42"), 18, Color("3b3226"), func(x: float) -> float: return -7.0 * smoothstep(10.0, 30.0, absf(x)))
+	_kum_h = DON.kumsal(kum, -34.0, 34.0, -9.5, 2.4, 0.03 - 0.33, Color("6e5e42"), 18, Color("3b3226"), func(x: float) -> float: return -7.0 * smoothstep(10.0, 30.0, absf(x)), 0.16)
 	for s: float in [-1.0, 1.0]:      # iki yanda kumsalın devamı (koyları izler), kıyısında köpük
-		DON.kumsal(kum, minf(s * 33.0, s * 170.0), maxf(s * 33.0, s * 170.0), -15.5, -4.6, 0.03 - 0.33, Color("6e5e42"), 18, Color("3b3226"), koy)
+		DON.kumsal(kum, minf(s * 33.0, s * 170.0), maxf(s * 33.0, s * 170.0), -15.5, -4.6, 0.03 - 0.33, Color("6e5e42"), 18, Color("3b3226"), koy, 0.16)
 	DON.iskele(self, Vector3(0, DECK_Y, 0.5), 5.0, 3.0, [1.3], 18, Color("8a6440"))
 	Props.set_pattern(Props.ramp(self, Vector3(0, kum_y(0.0, -3.4), -3.4), Vector3(0, DECK_Y, -1.0), 4.6, Color.WHITE), Color("8a6440"), "wood")
 	# Çalışan ve bekleyen askerler, fıçı yığını

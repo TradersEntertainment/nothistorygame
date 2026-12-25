@@ -416,14 +416,15 @@ func _build_boat() -> void:
 	reis.position = Vector3(0.9, DECK, 7.4)
 	galley.add_child(reis)
 	reis.look_target = player
-	old_sailor = Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": true,
+	old_sailor = Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "beard": true,
 		"hair": Color("b0b0a8"), "skin": Color("c08868")})
 	old_sailor.set_meta("spk", "SPK_SAILOR2")
+	old_sailor.set_meta("gderi_tip", "osm_deveci")      # yıpranmış, kaytan sarıklı ihtiyar (genç tayfanın ikizi olmasın)
 	# Direğin (z −3) sancak önünde: oturulan yerden (x 1, z 4) bakınca direğin arkasında kalmasın; iskele küreğinin
 	# sapından (x −0,8, z −5) da uzak
 	old_sailor.position = OLD_POST + Vector3(0, DECK, 0)
 	galley.add_child(old_sailor)
-	sailor = Person.new({"coat": Color("7a4a3a"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("d9a07a")})
+	sailor = Person.new({"coat": Color("7a4a3a"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "skin": Color("d9a07a")})
 	sailor.set_meta("spk", "SPK_SAILOR")
 	sailor.position = Vector3(1.4, DECK, -5.6)        # oyuncunun arkasında, sancakta (merdivene de kovaya da bakarken görüşü kapatmasın)
 	galley.add_child(sailor)
@@ -855,7 +856,7 @@ func _ladder_phase() -> void:
 	# Merdivende iki tayfa tırmanıyor
 	var climbers: Array[Person] = []
 	for k in 2:
-		var cl := Person.new({"coat": [Color("7a4a3a"), Color("5a6a7a")][k], "pants": Color("e8e0d0"), "hat": "bork", "mustache": true})
+		var cl := Person.new({"coat": [Color("7a4a3a"), Color("5a6a7a")][k], "pants": Color("e8e0d0"), "hat": "azap", "mustache": true})
 		cl.set_meta("climber", true)
 		cl.set_meta("no_talk", true)
 		add_child(cl)
@@ -1538,7 +1539,8 @@ func _rope_phase() -> void:
 		if prog >= 1.0:
 			prog = 0.0
 			_wraps += 1
-			Props.ring(self, 0.2, 0.25, BOLLARD + Vector3(0, 0.15 + _wraps * 0.12, 0), Color("b89a6a"), Vector3(90, 0, 0))
+			# Halat babanın beline sarılır (dik duran üç halkaydı: babanın içinden geçiyorlardı)
+			Stage.rope_wrap(self, BOLLARD, 0.2, 0.24 + _wraps * 0.066, 0.24 + (_wraps + 1) * 0.066, 1.15, 0.026, Color("b89a6a"), _wraps * 0.9)
 			Audio.sfx("cloth", -6.0, 0.8)
 			if _wraps < 3:
 				hud.bark("SPK_SAILOR2", "D38O_S2_WRAP", 1.8)
@@ -1599,7 +1601,7 @@ func _rescue() -> void:
 	phase = "rescue"
 	# Suya düşen tayfa: tekne ile rıhtım arasında
 	# Düşen, teknedeki tayfanın kendisi (aynı kılık, aynı SPK_SAILOR): teknedeki bedeni gizlenir, iki bedende aynı ses olmasın
-	swimmer = Person.new({"coat": Color("7a4a3a"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("d9a07a")})
+	swimmer = Person.new({"coat": Color("7a4a3a"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "skin": Color("d9a07a")})
 	swimmer.set_meta("spk", "SPK_SAILOR")
 	if is_instance_valid(sailor):
 		sailor.visible = false

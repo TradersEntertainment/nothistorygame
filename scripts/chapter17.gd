@@ -1019,7 +1019,7 @@ func _net_boat(at: Vector3, to: Vector3) -> Person:
 	# Dip tahtaları, kayıkçının ve kıçta Tolga'nın oturağı
 	DON.kayik_ici_ks(g, [{"z": -2.9, "w": 0.05, "top": 1.0, "bottom": 0.45}, {"z": -1.4, "w": 0.75, "top": 0.8, "bottom": -0.2},
 		{"z": 0.6, "w": 0.82, "top": 0.75, "bottom": -0.22}, {"z": 2.4, "w": 0.5, "top": 0.95, "bottom": 0.2}], deck, [[-0.2, deck + 0.415], [1.75, deck + 0.335]], Color("8a6a4a"), 18)
-	var k := Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": true,
+	var k := Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "beard": true,
 		"hair": Color("4a3a2a"), "skin": Color("c89070")})
 	k.set_meta("spk", "SPK_ROWER")
 	k.position = Vector3(0, deck, -0.45)

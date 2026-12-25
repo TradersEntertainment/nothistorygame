@@ -166,6 +166,21 @@ static func _zemin_serpinti(n: Node3D, rng: RandomNumberGenerator, rx: float, rz
 		Y.ot(n, Vector3(cos(a) * rx * d, 0.1, sin(a) * rz * d), rng.randf_range(0.3, 0.7), rng)
 
 
+## Meydanın kurucudaki gerçek yarı boyu (Vector2.ZERO: katalog ölçüsü doğru). Şehir kurucusu araziyi ve ev damgasını buna göre
+## alır: katalog ölçüsü × k daha küçüktü, dükkânlar ve sütunlar yamaca gömülüyordu.
+static func taban_yari(id: String, k: float) -> Vector2:
+	match id:
+		"amastrianon": return Vector2(26.0 * k + 8.0, 21.0 * k + 8.0)
+		"bovis": return Vector2(30.0 * k + 8.0, 25.0 * k + 8.0)
+		"tauri": return Vector2(60.0 * k, 45.0 * k)
+	return Vector2.ZERO
+
+
+## Mese diliminin kesiti: (yol yarı eni, revak derinliği, dükkân derinliği)
+static func mese_olcu(k: float) -> Vector3:
+	return Vector3(maxf(11.0 * k, 9.0) * 0.5, maxf(4.5 * k, 3.2), maxf(4.0 * k, 3.2))
+
+
 # ---------------------------------------------------------------------------------------------------------
 # MESE: revaklı cadde dilimi (uzunluk z boyunca). Sol/sağ revak + dükkân sırası; yer yer yıkık.
 # ---------------------------------------------------------------------------------------------------------
@@ -173,9 +188,10 @@ static func _mese(n: Node3D, k: float, lod: int, uzunluk: float) -> void:
 	var col := lod == 0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1453
-	var rw := maxf(11.0 * k, 9.0) * 0.5          # yol yarı genişliği (araba + yaya)
-	var pd := maxf(4.5 * k, 3.2)                  # revak derinliği
-	var sd := maxf(4.0 * k, 3.2)                  # dükkân derinliği
+	var mo := mese_olcu(k)
+	var rw := mo.x                                # yol yarı genişliği (araba + yaya)
+	var pd := mo.y                                # revak derinliği
+	var sd := mo.z                                # dükkân derinliği
 	var sp := maxf(5.0 * k, 3.6)                  # sütun aralığı
 	var ph := maxf(5.0 * k, 3.4)                  # revak serbest yüksekliği
 	var wh := ph + maxf(2.4 * k, 1.8)             # dükkân sırası duvar yüksekliği
@@ -366,16 +382,20 @@ static func _forum_dolgu(n: Node3D, rng: RandomNumberGenerator, rx: float, rz: f
 	Y.cyl(n, 2.8, 0.08, cp + Vector3(0, 0.66, 0), Color("4f6670"), 2.8, 8, false, "")
 	Y.cyl(n, 0.7, 2.4, cp + Vector3(0, 1.2, 0), Y.MERMER, 0.55, 8, col, "marble")
 	Y.cyl(n, 1.2, 0.3, cp + Vector3(0, 2.4, 0), Y.MERMER, 1.0, 8, false, "marble")
-	# heykel kaideleri: iki yanda ikişer (biri kırık, figürsüz)
+	# heykel kaideleri: iki yanda ikişer, BOŞ. Bronz heykeller 1204'te Latinlerce eritildi; üstte ayakların oturduğu oyuklar ve
+	# kenet delikleri kaldı
 	for i in 4:
 		var sx := -1.0 if i < 2 else 1.0
 		var sz := -1.0 if i % 2 == 0 else 1.0
 		var p := Vector3(sx * rx * 0.62, 0.1, sz * rz * 0.5)
 		Y.box(n, Vector3(1.8, 2.4, 1.8), p + Vector3(0, 1.2, 0), Y.MERMER, "marble", col)
 		Y.box(n, Vector3(2.1, 0.3, 2.1), p + Vector3(0, 2.5, 0), Y.TAS_K, "", false)
-		if i != 2:
-			Y.box(n, Vector3(0.8, 2.2, 0.6), p + Vector3(0, 3.75, 0), Y.BRONZ, "", false, Vector3(0, rng.randf() * 90.0, 0))
-			Y.box(n, Vector3(0.45, 0.5, 0.45), p + Vector3(0, 5.1, 0), Y.BRONZ, "", false)
+		if i != 2 and lod == 0:
+			for s: float in [-1.0, 1.0]:
+				Y.cyl(n, 0.17, 0.02, p + Vector3(s * 0.28, 2.655, s * 0.16), Color("3c372e"), 0.17, 10, false, "")
+				Y.cyl(n, 0.045, 0.025, p + Vector3(s * 0.28, 2.66, s * 0.16 + 0.3), Color("1f2a24"), 0.045, 6, false, "")
+			# yeşil pas akıntısı (bronzun izi)
+			Y.box(n, Vector3(0.34, 0.9, 0.012), p + Vector3(0.2, 1.95, 0.902), Color("8d9a86"), "", false)
 	if lod == 1:
 		return
 	# taş sekiler
@@ -480,16 +500,24 @@ static func _amastrianon(n: Node3D, k: float, lod: int) -> void:
 		d += 1
 	Y.box(n, Vector3(0.6, 0.45, wz * 0.7), Vector3(wx - 2.0, 0.12 + 3.85, -wz * 0.55), Y.TAS, "", col)
 	Y.box(n, Vector3(3.2, 0.3, wz * 0.7), Vector3(wx - 0.4, 0.12 + 4.2, -wz * 0.55), Y.KIREMIT, "tiles", col)
+	# çatının dış kenarı: arka duvar (kiremit 3,2 m boşa uzanıyordu)
+	Y.box(n, Vector3(0.5, 4.05 + 0.6, wz * 0.7), Vector3(wx + 0.95, 0.12 + 2.025 - 0.3, -wz * 0.55), Y.TAS, "ashlar", col)
 	if lod == 0:
 		# tezgâhlar ve sepetler
 		for i in 7:
 			var p2 := Vector3(rng.randf_range(-wx * 0.8, wx * 0.5), 0, rng.randf_range(-wz * 0.8, wz * 0.8))
 			if p2.length() < 5.0:
 				continue
-			Y.box(n, Vector3(2.0, 0.9, 0.9), p2 + Vector3(0, 0.12 + 0.45, 0), Y.AHSAP, "wood", col, Vector3(0, rng.randf() * 90, 0))
-			Y.box(n, Vector3(2.4, 0.06, 1.6), p2 + Vector3(0, 0.12 + 2.5, 0), [Color("b8452f"), Color("e0b24a"), Color("3f6f8c")][i % 3], "", false)
-			for st in [-1, 1]:
-				Y.cyl(n, 0.04, 2.5, p2 + Vector3(st * 1.1, 0.12 + 1.25, 0.7), Y.AHSAP, -1.0, 5, false)
+			# tezgâh, tente ve dört direği tek düğümde: birlikte döner
+			var tz := Node3D.new()
+			tz.position = p2 + Vector3(0, 0.12, 0)
+			tz.rotation_degrees.y = rng.randf() * 90.0
+			n.add_child(tz)
+			Y.box(tz, Vector3(2.0, 0.9, 0.9), Vector3(0, 0.45, 0), Y.AHSAP, "wood", col)
+			Y.box(tz, Vector3(2.5, 0.05, 1.75), Vector3(0, 2.42, 0), [Color("a8553a"), Color("b09a6a"), Color("6e6a4e")][i % 3], "", false, Vector3(6, 0, 0))
+			for st: float in [-1.0, 1.0]:
+				for sz: float in [-1.0, 1.0]:
+					Y.cyl(tz, 0.04, 2.42 - sz * 0.08, Vector3(st * 1.12, (2.42 - sz * 0.08) * 0.5, sz * 0.74), Y.AHSAP, -1.0, 6, false)
 	_climb(n, Vector3(wx - 6.0, 0.12, -wz * 0.55 - 1.0), Vector3(wx - 2.0, 0.12 + 0.5, -wz * 0.55 + 0.0), "basamak")
 
 

@@ -367,7 +367,7 @@ static func build_sophia(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 		IstMk.S(root, Vector3(seg + 0.02, h, 1.8), Vector3(xs + seg * (i + 0.5), 0.0, zN), IstMk.STONE_DK, "ashlar")
 		if lod == 0 and i % 2 == 0 and h > 2.6:
 			IstMk.ARCH(root, Vector3(xs + seg * (i + 0.5), 1.9, zN + 0.93), 0.9, 0.35, 0.1, IstMk.BRICK_DK, "brick", 9)
-			IstMk.V(root, Vector3(1.8, 1.9, 0.05), Vector3(xs + seg * (i + 0.5), 0.0, zN + 0.91), IstMk.DARK)
+			IstMk.V(root, Vector3(1.8, 1.9, 0.05), Vector3(xs + seg * (i + 0.5), 0.0, zN + 0.91), IstMk.STONE_DK.darkened(0.12), "rubble")      # moloz taşla örülmüş kemer
 	# yıkık deniz kapısı: iki ayak + lento (kapalı katı), geçit 3,6 m
 	var gx := W * 0.12
 	IstMk.S(root, Vector3(2.4, 5.0, 2.4), Vector3(gx - 3.0, 0.0, L * 0.25), IstMk.STONE, "ashlar")

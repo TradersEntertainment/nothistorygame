@@ -158,6 +158,10 @@ static func _halkalar(merkez: Vector3, uzak: float) -> Array[Vector3]:
 
 ## p'nin altındaki zemin, r metre çevresi düz ve boşsa; değilse INF
 static func _bos_zemin(kok: Node3D, p: Vector3, r: float) -> Vector3:
+	for n in kok.get_tree().get_nodes_in_group(GRUP):      # uzaktayken dekoru kurulu değildir: üstüne ikinci nokta gelmesin
+		var f: Vector3 = n.global_position - p
+		if Vector2(f.x, f.z).length() < r + 9.0:
+			return Vector3.INF
 	var uzay := kok.get_world_3d().direct_space_state
 	var z := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 30, 0), p - Vector3(0, 30, 0), 1))
 	if z.is_empty():

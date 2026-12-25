@@ -190,6 +190,7 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 	var uvs := PackedVector2Array()
 	var idx := PackedInt32Array()
 	var inv := n.global_transform.affine_inverse()
+	var byz := GDeriPisir.beyaz_uv(str(g.ad)) if g else Vector2.ZERO
 	for c in n.find_children("*", "MeshInstance3D", true, false):
 		var mi := c as MeshInstance3D
 		if mi.mesh == null or not mi.visible or (g and g.model.is_ancestor_of(mi)):
@@ -224,7 +225,7 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 				var col := vc[k] if vc.size() > k else Color.WHITE
 				cols.append(Color(col.r * st.r, col.g * st.g, col.b * st.b, 1.0))
 				if g:
-					uvs.append(GDeriPisir.BEYAZ_UV)
+					uvs.append(byz)
 			if ix.is_empty():
 				for k in v.size():
 					idx.append(base + k)

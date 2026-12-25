@@ -1,5 +1,6 @@
 class_name Scenery
 
+const UZAK := preload("res://scripts/level/uzak_anit.gd")
 const AgacKume := preload("res://scripts/level/agac_kume.gd")
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 ## Derin, dolu manzara için yardımcılar: yüzlerce çadır, ağaç, uzak insan, duman sütunu ve ufuk.
@@ -582,8 +583,11 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 			continue
 		p.y = height.call(p.x, p.z)
 		# G26: sancak ve tuğ G-modeli (dönüşümlü; çarpışmasız, bugünkü gibi)
-		# G26b: `sancak2` (kırmızı / yeşil) ve `tug2`, gerçek ölçüde; sıra kırmızı, tuğ, yeşil (yan yana iki özdeş yok)
-		var smod := "sancak2" if i % 3 != 1 else "tug2"
+		# G26b: `sancak2` (kırmızı / yeşil) ve at kuyruklu tuğ, gerçek ölçüde; sıra kırmızı, tuğ, yeşil (yan yana iki özdeş yok)
+		if i % 3 == 1:
+			preload("res://scripts/level/tug.gd").koy(parent, p, 3.1, float(i) * 0.8, i / 3 % 2)
+			continue
+		var smod := "sancak2"
 		var shd := GModel.gercek_hedef(smod, {"kat": "kumas", "golge": false})
 		if i % 3 == 2:
 			shd["kirmizi"] = Color("2f6a3a")
@@ -888,6 +892,8 @@ static func city_walls(parent: Node3D, line_z: float, length: float, facing := 1
 		hx.append(Transform3D(Basis(Vector3.UP, rng.randf() * 0.4) * Basis.from_scale(s), p))
 		hc.append([Color("e8d8c0"), Color("d8c0a0"), Color("c8a888"), Color("e0ccb0")][i % 4])
 	scatter(parent, house_mesh(), hx, hc)
+	var kd := Dressing.new(541)
+	kd.chunk = 160.0
 	for i in 5:
 		var p := Vector3(-length * 0.35 + i * length * 0.18, 0, line_z + facing * rng.randf_range(35.0, 70.0))
 		if i == 2:
@@ -896,9 +902,8 @@ static func city_walls(parent: Node3D, line_z: float, length: float, facing := 1
 			continue
 		# Kilise: gövde, pencereli kasnak, kurşun kubbe
 		var r := rng.randf_range(5.0, 8.0)
-		Props.box(parent, Vector3(r * 2.4, r * 1.3, r * 2.0), p + Vector3(0, r * 0.65, 0), Color("c08068"))  # tuğla
-		Props.cyl(parent, r * 0.62, r * 0.55, p + Vector3(0, r * 1.55, 0), Color("c8a890"), Vector3.ZERO, 12)
-		Props.ball(parent, r * 0.64, p + Vector3(0, r * 1.82, 0), Color("8a98a8"), Vector3(1, 0.7, 1), 14)
+		UZAK.kilise(kd, p, r, 0.06 * i)
+	kd.build(parent)
 	var cyp: Array = []
 	for i in 120:
 		var p := Vector3(rng.randf_range(-length * 0.5, length * 0.5), 0, line_z + facing * rng.randf_range(16.0, 95.0))
@@ -911,7 +916,10 @@ static func city_walls(parent: Node3D, line_z: float, length: float, facing := 1
 ## doğu-batıda iki yarım kubbe ve onların eteğinde küçük yarım kubbeler. s: ölçek (1 = gerçek boyutun kabası).
 ## cross: kubbede haç (1453 fethine kadar). detail: yakından bakılacaksa (Nihat uçarak gelir) kasnak pencereleri,
 ## payanda kemerleri, batıda avlu (atrium) ve üstüne konulabilen çarpışmalı gövde/kubbe.
-static func hagia_sophia(parent: Node3D, p: Vector3, s := 1.0, cross := true, detail := false) -> void:
+## Uzak siluette (detail kapalı) kurşun kubbeli gerçek model kurulur (UzakAnit); model yoksa eski kütle.
+static func hagia_sophia(parent: Node3D, p: Vector3, s := 1.0, cross := true, detail := false, yaw := 0.0) -> void:
+	if not detail and UZAK.ayasofya(parent, p, s, cross, yaw) != null:
+		return
 	var wall := Color("9a3e2a")  # Ayasofya'nın kızıl tuğlası (uzakta pusla açılır, koyu seçildi)
 	var lead := Color("4a5a70")
 	if detail:

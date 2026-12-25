@@ -100,10 +100,7 @@ func _setup_garage() -> void:
 	if GameState.flags.get("panel_cracked", false):
 		garage.panel_screen.modulate = Color("ff5a4a")
 	# Tolga'nın götürdüğü eşyalar yok; kalanlar etkileşimsiz
-	for id in garage.items:
-		(garage.items[id]["body"] as StaticBody3D).collision_layer = 0
-		if id in GameState.bag:
-			garage.set_item_visible(id, false)
+	garage.gidenler_rafta_yok()
 	var m := garage.get_node("Zamanator") as Node3D
 	if machine == "confiscated":
 		m.visible = false

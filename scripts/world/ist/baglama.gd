@@ -533,9 +533,11 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, _night
 	f.add_child(b)
 	son = b
 	b._sehir = IstSehir.active
-	dunya.hemen(merkez)            # oyuncunun bastığı arazi ince ağla (kaba üçgen sokağın döşemesini kesiyordu)
+	# oyuncunun bastığı arazi ince ağla (kaba üçgen sokağın döşemesini kesiyordu). İç merkezli bölümde (24, 23, 13…) kök sonra
+	# kayar, oyuncu sarayın sokağında başlar: orası inceltilir
+	dunya.hemen(SurHub.saray_v2() if bol_v2 and region_name == "byz_walls" and sahne_bolumu() in ByzCity.IC_MERKEZ else merkez)
 	if DEPO.dolu():
-		print("V2DEPO alinan=%d" % DEPO.alinan)
+		print("V2DEPO alinan=%d kacan=%d" % [DEPO.alinan, DEPO.kacan])
 	DEPO.bosalt()
 	kurulum_ms = Time.get_ticks_msec() - t0
 	var yaw := rad_to_deg(xf.basis.get_euler().y)
@@ -808,8 +810,9 @@ var _bul_n := 0
 
 func _process(dt: float) -> void:
 	if _devret_yol != "" and GameState.changing:
+		if GameState.gidilen_sahne == _devret_yol:      # şemadan ana menüye ya da başka bölüme gidiliyorsa şehir bölümle silinir
+			_devret.call_deferred()
 		_devret_yol = ""
-		_devret.call_deferred()
 	if aktif_bolge in KENDI_SIS:
 		return
 	_sis_t -= dt

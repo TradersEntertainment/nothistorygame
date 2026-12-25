@@ -243,6 +243,21 @@ static func kule_merdiven_ucu(p: Vector3, h: float) -> Array:
 
 # ------------------------------------------------------------------ Toprak tabya (batarya)
 
+## Namlu deliği ve gülle yarıçapı (gülle delikten 2,5 cm dar): sıradan top 27,5 / 25 cm, Şahi 74 / 71,5 cm
+const DELIK := 0.1375
+const DELIK_SAHI := 0.37
+const GULLE_R := 0.125
+const GULLE_SAHI_R := 0.3575
+const TAS_GULLE := Color("a59c8a")
+
+## Seddedeki top aralığı ve Şahi terasının öne uzaması (kızak kirişleri 2,6 m boşlukta kalıyordu)
+static func aralik(buyuk: bool) -> float:
+	return 3.2 if buyuk else 2.6
+
+static func ileri(buyuk: bool) -> float:
+	return 3.0 if buyuk else 0.0
+
+
 ## opt: {"n": top sayısı (1–4), "buyuk": Şahi topu mu}
 static func build_batarya(host: Node3D, k: float, lod: int, tohum := 7, opt := {}) -> void:
 	var r := K.rr(tohum)
@@ -258,43 +273,52 @@ static func build_batarya(host: Node3D, k: float, lod: int, tohum := 7, opt := {
 	var D := 15.0 if buyuk else 11.0
 	var TH := 1.0            # teras
 	var PH := 2.6 if buyuk else 1.5   # sedde (parapet) üstü
+	var IL := ileri(buyuk)
+	var GAP := aralik(buyuk)
 	# Teras
-	yamuk(earth, 0, 0, 0, TH, W + 3.0, D + 3.0, W, D, K.TOPRAK)
-	# Sedde (ön) — top boşlukları 2,6 m
+	yamuk(earth, 0, IL * 0.5, 0, TH, W + 3.0, D + IL + 3.0, W, D + IL, K.TOPRAK)
+	# Sedde (ön) — top aralıklarının yanı dik, kereste kaplı (toprak aralığa akıp kundağı gömüyordu)
 	var fz := D / 2.0 - 2.2
-	var seg_w := (W - n * 2.6) / (n + 1.0)
+	var fs := fz + IL
+	var seg_w := (W - n * GAP) / (n + 1.0)
 	var x0 := -W / 2.0
 	for i in n + 1:
 		var cx := x0 + seg_w * 0.5
-		yamuk(earth, cx, fz, TH, PH, seg_w + 1.4, 4.4, seg_w, 2.4, K.TOPRAK2, true, 0.0)
-		x0 += seg_w + 2.6
+		yamuk(earth, cx, fs, TH, PH, seg_w, 4.4, seg_w, 2.4, K.TOPRAK2, true, 0.0)
+		x0 += seg_w + GAP
 	# Top boşluğu önünde ahşap kaplamalı yanaklar (kereste)
 	x0 = -W / 2.0 + seg_w
 	var gun_x: Array = []
 	for i in n:
-		var gx := x0 + 1.3
+		var gx := x0 + GAP * 0.5
 		gun_x.append(gx)
 		for sd in [-1, 1]:
-			wood.box(Vector3(gx + sd * 1.42, TH + PH * 0.5, fz), Vector3(0.2, PH, 2.6), K.AHSAP)
-		wood.box(Vector3(gx, TH + 0.05, fz + 0.9), Vector3(2.4, 0.1, 1.5), K.AHSAP2)
-		x0 += seg_w + 2.6
+			wood.box(Vector3(gx + sd * (GAP * 0.5 - 0.04), TH + PH * 0.5, fs), Vector3(0.2, PH, 2.6), K.AHSAP)
+		wood.box(Vector3(gx, TH + 0.05, fs + 0.9), Vector3(GAP - 0.3, 0.1, 1.5), K.AHSAP2)
+		x0 += seg_w + GAP
 	# Gabyon (sepet siper) sırası, sedde önünde (zemin üstü)
-	var gz := D / 2.0 + 1.7
+	var gz := D / 2.0 + IL + 1.7
 	var gcount := int((W + 2.0) / 0.95)
 	for i in gcount:
 		var gx2 := -W / 2.0 - 1.0 + (i + 0.5) * ((W + 2.0) / gcount)
+		if gun_x.any(func(g: float) -> bool: return absf(gx2 - g) < GAP * 0.5 + 0.2):
+			continue                # namlunun önü açık
 		earth.cylp(Vector3(gx2, 0.62, gz), 0.46, 1.24, K.SEPET.darkened(0.04 * (i % 3)), 8)
 		if lod == 0:
 			earth.cylp(Vector3(gx2, 1.27, gz), 0.5, 0.07, K.SEPET.darkened(0.25), 8)
 			earth.cylp(Vector3(gx2, 0.62, gz), 0.485, 0.05, K.AHSAP2, 8)
 			earth.sph(Vector3(gx2, 1.32, gz), 0.36, K.TOPRAK2, 5, Vector3(1, 0.4, 1))
-	earth.solid_box(Vector3(0, 0.62, gz), Vector3(W + 2.0, 1.24, 1.0))
+	var gs := -W / 2.0 - 1.0
+	for g in n + 1:
+		var ge: float = (float(gun_x[g]) - GAP * 0.5) if g < n else W / 2.0 + 1.0
+		earth.solid_box(Vector3((gs + ge) * 0.5, 0.62, gz), Vector3(ge - gs, 1.24, 1.0))
+		gs = ge + GAP
 	# Gabyon sırası ile teras arasındaki toprak dolgu
-	yamuk(earth, 0, D / 2.0 + 0.55, 0, 0.9, W + 1.0, 1.6, W + 0.4, 0.9, K.TOPRAK2, false)
+	yamuk(earth, 0, D / 2.0 + IL + 0.55, 0, 0.9, W + 1.0, 1.6, W + 0.4, 0.9, K.TOPRAK2, false)
 	# Arka rampa (zemin → teras, 2,8 m geniş, 5 m, eğim ≈ 11°) ve yan rampa
 	earth_rampa(earth, Vector3(W * 0.5 - 3.0, 0, -D / 2.0 - 1.5), Vector3(W * 0.5 - 3.0, TH, -D / 2.0 + 3.0), 3.0, K.TOPRAK)
-	# Sedde üstüne çıkış: terasın yan ucundan bir kademeli rampa (yan taraf)
-	earth_rampa(earth, Vector3(-W * 0.5 + 0.0, TH, -D / 2.0 + 3.2), Vector3(-W * 0.5 + 0.0, TH + PH, fz - 0.4), 2.2, K.TOPRAK2, true)
+	# Sedde üstüne çıkış: terasın batı ucunda, terasın üstünde toprak rampa (eninin yarısı terastan taşıyordu)
+	earth_rampa(earth, Vector3(-W * 0.5 + 1.1, TH, -D / 2.0 + 3.2), Vector3(-W * 0.5 + 1.1, TH + PH, fs - 1.0), 2.2, K.TOPRAK2, true)
 	# Toplar
 	for gx3 in gun_x:
 		_top(metal, wood, Vector3(gx3, TH, fz - 3.2), buyuk, lod, r)
@@ -302,7 +326,7 @@ static func build_batarya(host: Node3D, k: float, lod: int, tohum := 7, opt := {
 	if lod == 0:
 		for gx4 in gun_x:
 			for sd in [-1, 1]:
-				wood.box(Vector3(gx4 + sd * 1.8, TH + PH + 0.55, fz), Vector3(1.4, 1.1, 0.12), K.AHSAP_A, 0.0, Vector3(-18, 0, 0))
+				wood.box(Vector3(gx4 + sd * (GAP * 0.5 + 0.72), TH + PH + 0.5, fs), Vector3(1.4, 1.1, 0.12), K.AHSAP_A, 0.0, Vector3(-18, 0, 0))
 	# Gülle yığınları (piramit) ve barut fıçıları
 	var spc: Array = []
 	for i in n:
@@ -311,7 +335,7 @@ static func build_batarya(host: Node3D, k: float, lod: int, tohum := 7, opt := {
 			gx5 = (gun_x[i] as float) - 3.2
 		spc.append(gx5)
 	for gx6 in spc:
-		_gulle_piramit(metal, Vector3(gx6, TH, fz - 4.6), 0.32 if not buyuk else 0.4, 4 if lod == 0 else 3, K.TAS if buyuk else K.DEMIR)
+		_gulle_piramit(metal, Vector3(gx6, TH, fz - 4.6), GULLE_SAHI_R if buyuk else GULLE_R, 3 if buyuk or lod > 0 else 4, TAS_GULLE)
 		for q in 5 if lod == 0 else 2:
 			var bx: float = gx6 + 1.2 + (q % 3) * 0.85
 			var bz := fz - 6.4 - (q / 3) * 0.9
@@ -321,15 +345,22 @@ static func build_batarya(host: Node3D, k: float, lod: int, tohum := 7, opt := {
 			wood.solid_cyl(Vector3(bx, TH + 0.45, bz), 0.4, 0.9)
 	# Top arabası ve öküzler (arkada)
 	if lod <= 1:
-		_araba(wood, Vector3(-W * 0.25, 0, -D / 2.0 - 5.5), 15.0, r)
+		var ar := Vector3(-W * 0.25, 0, -D / 2.0 - 5.5)
+		ar.y = K.gy(ar.x, ar.z)
+		_araba(wood, ar, 15.0, r, buyuk)
 		_okuz_cift(wood, Vector3(-W * 0.25 + 2.7, 0, -D / 2.0 - 9.5), 90.0, r)
 	# Çadır (top ustaları) arkada
 	var tr: Array = []
 	var tc: Array = []
-	tr.append(Transform3D(Basis.from_euler(Vector3(0, 0.3, 0)).scaled(Vector3(2.2, 1.2, 2.2)), Vector3(W * 0.5 - 6.0, 0, -D / 2.0 - 8.0)))
+	var cp := Vector3(W * 0.5 - 6.0, 0, -D / 2.0 - 8.0)
+	cp.y = K.gy(cp.x, cp.z) - 0.1          # çadır ağının tabanı 0,1'de
+	var ct := Transform3D(Basis(Vector3.UP, 0.3) * Basis.from_scale(Vector3(2.4, 1.2, 2.4)), cp)
+	tr.append(ct)
 	tc.append(K.BEZ)
-	cl.solid_cyl(Vector3(W * 0.5 - 6.0, 1.4, -D / 2.0 - 8.0), 2.15, 2.8)
-	K.mm(host, K.tent_mesh("koni"), tr, tc, "usta_cadiri", "", true)
+	cl.no_climb = true
+	if lod == 0:
+		preload("res://scripts/world/ist/ordugah_cadir.gd").carpisma(cl, "can", ct)          # kapısı açık: içeri girilir
+	K.mm(host, K.tent_lod("can", lod), tr, tc, "usta_cadiri", "", true)
 	# Sancak
 	var sf := B.new()
 	sancak(wood, sf, Vector3(W * 0.5 - 1.2, TH, 0.5), 5.0, K.KIRMIZI)
@@ -343,7 +374,7 @@ static func build_batarya(host: Node3D, k: float, lod: int, tohum := 7, opt := {
 	var fx: Array = []
 	var md := B.new("wood")
 	for sx in [-1, 1]:
-		var mp := Vector3(sx * (W * 0.5 - 0.6), TH + 2.2, fz - 3.0)
+		var mp := Vector3(W * 0.5 - 0.6 if sx > 0 else -W * 0.5 + 2.7, TH + 2.2, fz - 3.0)          # batı uçta rampa var
 		fx.append(Transform3D(Basis().scaled(Vector3(0.3, 0.5, 0.3)), mp))
 		md.cylp(mp - Vector3(0, 1.15, 0), 0.04, 2.1, K.AHSAP2, 6)
 		md.cylp(mp - Vector3(0, 0.07, 0), 0.07, 0.16, K.DEMIR, 7, 0.12)
@@ -395,7 +426,7 @@ static func _top(m: B, w: B, p: Vector3, buyuk: bool, lod: int, r: RandomNumberG
 	# p: top yatağının arka ucu kaide üstü; namlu +z yönüne. Uzunluk 4 m (Şahi: 8 m), çap 0,6 (1,3)
 	var L := 8.2 if buyuk else 3.8
 	var R0 := 0.62 if buyuk else 0.3
-	var R1 := 0.5 if buyuk else 0.25
+	var R1 := 0.56 if buyuk else 0.25
 	var cy := R0 + 0.55 if not buyuk else R0 + 0.9
 	# yatak: iki boyuna kiriş + kayma kirişleri
 	var bw := 2.0 if buyuk else 1.3
@@ -415,7 +446,7 @@ static func _top(m: B, w: B, p: Vector3, buyuk: bool, lod: int, r: RandomNumberG
 		var rad := lerpf(R0 * 0.82, R1 * 0.95, zz2 / L) + 0.04
 		m.cyl(B.xf(p + Vector3(0, cy, zz2), 0.0, Vector3(90, 0, 0)), rad, 0.2, K.BRONZ.darkened(0.25), 12)
 	m.cyl(B.xf(p + Vector3(0, cy, L - 0.05), 0.0, Vector3(90, 0, 0)), R1 + 0.07, 0.22, K.BRONZ.lightened(0.1), 12)
-	m.cyl(B.xf(p + Vector3(0, cy, L + 0.065), 0.0, Vector3(90, 0, 0)), R1 * 0.55, 0.03, K.KOYU, 10)
+	m.cyl(B.xf(p + Vector3(0, cy, L + 0.065), 0.0, Vector3(90, 0, 0)), DELIK_SAHI if buyuk else DELIK, 0.03, K.KOYU, 12)
 	m.cyl(B.xf(p + Vector3(0, cy, -0.18), 0.0, Vector3(90, 0, 0)), R0 * 0.7, 0.34, K.BRONZ.darkened(0.15), 12)
 	m.sph(p + Vector3(0, cy, -0.35), R0 * 0.55, K.BRONZ, 6)
 	m.solid_box(p + Vector3(0, cy * 0.75, L * 0.5), Vector3(bw + 0.3, cy * 1.5, L + 0.8))
@@ -424,7 +455,7 @@ static func _top(m: B, w: B, p: Vector3, buyuk: bool, lod: int, r: RandomNumberG
 		w.cylp(p + Vector3(bw / 2 + 0.1, 0.35, 0.8), 0.45, 0.14, K.AHSAP, 8, -1.0, Vector3(0, 0, 90))
 
 
-static func _araba(w: B, p: Vector3, yaw: float, r: RandomNumberGenerator) -> void:
+static func _araba(w: B, p: Vector3, yaw: float, r: RandomNumberGenerator, buyuk := false) -> void:
 	w.box(p + Vector3(0, 0.9, 0), Vector3(1.9, 0.25, 4.2), K.AHSAP, yaw)
 	for sd in [-1, 1]:
 		var wp := p + Vector3(sd * 1.1, 0.7, 0.6).rotated(Vector3.UP, deg_to_rad(yaw))
@@ -433,9 +464,17 @@ static func _araba(w: B, p: Vector3, yaw: float, r: RandomNumberGenerator) -> vo
 		w.cyl(B.xf(wp2, yaw, Vector3(0, 0, 90)), 0.7, 0.14, K.AHSAP2, 10)
 	w.rod(p + Vector3(0, 0.9, -2.0).rotated(Vector3.UP, deg_to_rad(yaw)), p + Vector3(0, 0.9, -5.0).rotated(Vector3.UP, deg_to_rad(yaw)), 0.14, K.AHSAP2)
 	w.solid_box(p + Vector3(0, 0.7, -0.3).rotated(Vector3.UP, deg_to_rad(yaw)), Vector3(2.6, 1.4, 4.4), yaw)
-	# yük: taş gülleler kasada
-	for i in 3:
-		w.sph(p + Vector3(0, 1.3, -1.3 + i * 1.1).rotated(Vector3.UP, deg_to_rad(yaw)), 0.4, K.TAS, 6)
+	# kasa kenarı (gülleler yuvarlanmasın) ve yük: topun kendi çapında taş gülleler
+	for sd in [-1, 1]:
+		w.box(p + Vector3(sd * 0.91, 1.17, 0).rotated(Vector3.UP, deg_to_rad(yaw)), Vector3(0.07, 0.32, 4.2), K.AHSAP_A, yaw)
+		w.box(p + Vector3(0, 1.17, sd * 2.06).rotated(Vector3.UP, deg_to_rad(yaw)), Vector3(1.9, 0.32, 0.07), K.AHSAP_A, yaw)
+	if buyuk:
+		for i in 4:
+			w.sph(p + Vector3(0, 1.025 + GULLE_SAHI_R, -1.5 + i * 0.98).rotated(Vector3.UP, deg_to_rad(yaw)), GULLE_SAHI_R, TAS_GULLE, 6)
+	else:
+		for ix in 6:
+			for iz in 9:
+				w.sph(p + Vector3((ix - 2.5) * 0.27, 1.025 + GULLE_R, (iz - 4) * 0.42).rotated(Vector3.UP, deg_to_rad(yaw)), GULLE_R, TAS_GULLE.darkened(0.05 * ((ix + iz) % 3)), 5)
 
 
 ## Boyunduruğa koşulu öküz çifti: m çiftin ortası, 1,5 m arayla yan yana. Boyunduruk iki boyna oturur (model; yoksa yuvarlak kiriş).
@@ -489,13 +528,21 @@ static func build_sahi_top(host: Node3D, k: float, lod: int, tohum := 11) -> voi
 	w.box(Vector3(12.8, 2.0, -D / 2.0 - 4.0), Vector3(0.35, 4.0, 0.35), K.AHSAP2)
 	w.rod(Vector3(11.0, 4.0, -D / 2.0 - 4.0), Vector3(15.5, 3.2, -D / 2.0 - 4.0), 0.3, K.AHSAP)
 	w.rod(Vector3(15.5, 3.2, -D / 2.0 - 4.0), Vector3(15.5, 0.9, -D / 2.0 - 4.0), 0.04, K.DEMIR)
-	w.box(Vector3(15.5, 0.8, -D / 2.0 - 4.0), Vector3(0.7, 0.4, 0.7), K.TAS)
+	w.sph(Vector3(15.5, 0.62, -D / 2.0 - 4.0), GULLE_SAHI_R, TAS_GULLE, 6)          # vinçte gülle: iki halat kuşakla
+	for sx: float in [-1.0, 1.0]:
+		w.rod(Vector3(15.5, 1.1, -D / 2.0 - 4.0), Vector3(15.5 + sx * 0.36, 0.62, -D / 2.0 - 4.0), 0.04, K.DERI)
 	w.solid_box(Vector3(11.9, 2.0, -D / 2.0 - 4.0), Vector3(2.2, 4.0, 0.5))
-	_gulle_piramit(m, Vector3(-11.5, 0, -D / 2.0 - 3.5), 0.38, 4, K.TAS)
+	_gulle_piramit(m, Vector3(-11.5, K.gy(-11.5, -D / 2.0 - 3.5), -D / 2.0 - 3.5), GULLE_SAHI_R, 4, TAS_GULLE)
 	if lod <= 1:
 		for i in 3:
-			_okuz_cift(w, Vector3(-2.9 + i * 4.4, 0, -D / 2.0 - 10.0), 0.0, r)
-		w.box(Vector3(-4.0 + 5 * 1.1, 0.1, -D / 2.0 - 10.0), Vector3(12.0, 0.1, 0.1), K.AHSAP2)
+			# bataryanın çiftinden (x −2,3) ve usta çadırından uzakta, batıda
+			_okuz_cift(w, Vector3(-18.2 + i * 4.4, 0, -D / 2.0 - 10.0), 0.0, r)
+		for i in 2:          # çiftlerin arasında yerde yatan çeki zinciri
+			var za := Vector3(-16.8 + i * 4.4, 0, -D / 2.0 - 10.6)
+			var zb := za + Vector3(1.6, 0, 0.5)
+			za.y = K.gy(za.x, za.z) + 0.03
+			zb.y = K.gy(zb.x, zb.z) + 0.03
+			w.rod(za, zb, 0.05, K.DEMIR)
 	w.done(host, "ahsap2")
 	m.done(host, "tas")
 
@@ -511,36 +558,63 @@ static func build_mancinik(host: Node3D, k: float, lod: int, tohum := 5) -> void
 	for sd in [-1, 1]:
 		w.box(Vector3(sd * 1.9, 0.3, 0), Vector3(0.45, 0.6, 12.0), K.AHSAP2)
 		w.solid_box(Vector3(sd * 1.9, 0.3, 0), Vector3(0.45, 0.6, 12.0))
-	w.box(Vector3(0, 0.3, -5.8), Vector3(4.2, 0.5, 0.5), K.AHSAP2)
-	w.box(Vector3(0, 0.3, 5.8), Vector3(4.2, 0.5, 0.5), K.AHSAP2)
+	for z: float in [-5.8, 5.8]:
+		w.box(Vector3(0, 0.3, z), Vector3(4.2, 0.5, 0.5), K.AHSAP2)
+		w.solid_box(Vector3(0, 0.3, z), Vector3(4.2, 0.5, 0.5))
 	for sd in [-1, 1]:
 		for fz in [-1.0, 1.0]:
-			w.rod(Vector3(sd * 1.9, 0.5, fz * 2.2), Vector3(sd * 0.3, H, 0.0), 0.34, K.AHSAP)
+			var ayak := Vector3(sd * 1.9, 0.5, fz * 2.2)
+			var bas := Vector3(sd * 0.66, H - 0.05, 0.0)
+			w.rod(ayak, bas, 0.34, K.AHSAP)
+			w.solid_rod(ayak, bas, 0.34)          # katı ayağın kendisi (ayakların arası görünen gibi açık)
+		w.rod(Vector3(sd * 1.33, 3.0, -1.2), Vector3(sd * 1.33, 3.0, 1.2), 0.2, K.AHSAP2)          # ayakları bağlayan kuşak
+		w.box(Vector3(sd * 0.66, H, 0), Vector3(0.42, 0.62, 0.8), K.AHSAP2)          # mil yatağı
+		w.solid_box(Vector3(sd * 0.66, H, 0), Vector3(0.42, 0.62, 0.8))
+	w.cylp(Vector3(0, H, 0), 0.2, 2.1, K.DEMIR, 8, -1.0, Vector3(0, 0, 90))   # eksen (iki yatağa oturur)
+	# kol: kurulu hâl. Uzun uç bocurgatla yere çekilmiş, mil kolun içinden geçer; kısa uçta karşı ağırlık yukarıda asılı
+	var yon := Vector3(0, -4.9, 5.2).normalized()
+	var uc := Vector3(0, H, 0) + yon * 7.15
+	var kisa := Vector3(0, H, 0) - yon * 2.5
+	w.rod(kisa, uc, 0.36, K.AHSAP_A)
+	for q: float in [-0.35, 0.35]:
+		w.box(Vector3(0, H, 0) + yon * q, Vector3(0.42, 0.12, 0.42), K.DEMIR, 0.0, Vector3(133.3, 0, 0))          # demir kuşak
+	# karşı ağırlık sandığı (kısa uçtaki mile asılı), taş dolu
+	var sn := kisa + Vector3(0, -2.4, 0)
+	w.cylp(kisa, 0.09, 1.5, K.DEMIR, 6, -1.0, Vector3(0, 0, 90))
 	for sd in [-1, 1]:
-		w.solid_box(Vector3(sd * 1.1, 3.2, 0), Vector3(0.9, 6.0, 4.8))
-		w.box(Vector3(sd * 0.3, H, 0), Vector3(0.5, 0.5, 0.7), K.AHSAP2)
-	w.cylp(Vector3(0, H, 0), 0.22, 3.2, K.DEMIR, 8, -1.0, Vector3(0, 0, 90))   # eksen
-	# kol: eksenin önünde uzun (7,5 m), arkada kısa (2,5)
-	var a0 := Vector3(0, H, -2.6)
-	var a1 := Vector3(0, H + 0.0, 7.4)
-	w.rod(Vector3(0, H + 0.25, -2.5), Vector3(0, H + 2.0, 7.0), 0.36, K.AHSAP_A)       # uzun kol yukarı kalkmış (fırlatma anı)
-	# karşı ağırlık sandığı (kısa kolda asılı), taş dolu
-	w.box(Vector3(0, H - 2.0, -3.1), Vector3(2.1, 2.1, 2.1), K.AHSAP)
-	t.box(Vector3(0, H - 1.9, -3.1), Vector3(1.7, 1.7, 1.7), K.TAS)
-	w.rod(Vector3(0, H + 0.1, -2.5), Vector3(-0.8, H - 1.0, -3.1), 0.1, K.DEMIR)
-	w.rod(Vector3(0, H + 0.1, -2.5), Vector3(0.8, H - 1.0, -3.1), 0.1, K.DEMIR)
-	w.solid_box(Vector3(0, H - 2.0, -3.1), Vector3(2.1, 2.1, 2.1))
-	# sapan ve kese
-	w.rod(Vector3(0, H + 2.0, 7.0), Vector3(0, H + 0.8, 8.4), 0.04, K.DERI)
-	t.sph(Vector3(0, H + 0.6, 8.5), 0.34, K.TAS, 5)
-	# vinç (windlass) arkada ve sandık merdiveni
-	w.cylp(Vector3(0, 0.9, 6.9), 0.3, 3.0, K.AHSAP2, 8, -1.0, Vector3(0, 0, 90))
-	# sandık yığını: sokaktan çalışma platformuna (1,1 m) basamak
+		w.rod(kisa + Vector3(sd * 0.66, 0.05, 0), sn + Vector3(sd * 0.66, 1.0, 0), 0.1, K.DEMIR)
+	w.box(sn, Vector3(1.5, 2.1, 2.1), K.AHSAP)
+	for hy: float in [-0.75, 0.0, 0.75]:
+		w.box(sn + Vector3(0, hy, 0), Vector3(1.56, 0.12, 2.16), K.DEMIR)
+	for q in 6:
+		t.sph(sn + Vector3(-0.42 + (q % 2) * 0.84, 1.05, -0.65 + (q / 2) * 0.65), 0.34, K.TAS.darkened(0.06 * (q % 3)), 5, Vector3(1.0, 0.6, 1.0))
+	w.solid_box(sn, Vector3(1.5, 2.1, 2.1))
+	# sapan: uçtan iner, yerdeki oluğun içinden geriye uzanır, kesesinde taş
+	w.box(Vector3(0, 0.06, 3.6), Vector3(0.95, 0.12, 3.5), K.AHSAP_A)
+	for sd in [-1, 1]:
+		w.rod(uc, Vector3(sd * 0.24, 0.2, 5.2), 0.04, K.DERI)
+		w.rod(Vector3(sd * 0.24, 0.2, 5.2), Vector3(sd * 0.26, 0.32, 2.7), 0.04, K.DERI)
+	t.sph(Vector3(0, 0.44, 2.45), 0.32, TAS_GULLE, 6)
+	w.solid_box(Vector3(0, 0.3, 2.45), Vector3(0.7, 0.6, 0.7))
+	# bocurgat: taban kirişlerindeki iki babaya oturur, halatı kolun ucunu tutar
+	for sd in [-1, 1]:
+		w.box(Vector3(sd * 1.9, 0.92, 4.4), Vector3(0.3, 0.66, 0.44), K.AHSAP)
+		w.solid_box(Vector3(sd * 1.9, 0.92, 4.4), Vector3(0.3, 0.66, 0.44))
+		w.rod(Vector3(sd * 2.16, 1.0, 3.9), Vector3(sd * 2.16, 1.0, 4.9), 0.07, K.AHSAP_A)          # kollar
+		w.rod(Vector3(sd * 2.16, 0.5, 4.4), Vector3(sd * 2.16, 1.5, 4.4), 0.07, K.AHSAP_A)
+	w.cylp(Vector3(0, 1.0, 4.4), 0.2, 4.4, K.AHSAP2, 8, -1.0, Vector3(0, 0, 90))
+	w.solid_box(Vector3(0, 1.0, 4.4), Vector3(4.4, 0.4, 0.4))
+	w.rod(Vector3(0, 1.0, 4.4), Vector3(0, H, 0) + yon * 6.05, 0.05, K.DERI)
+	# çalışma sekisi (1,12 m): iki sandık basamakla çıkılır, dört ayağı var
 	w.box(Vector3(-3.4, 0.28, 2.0), Vector3(1.0, 0.56, 1.0), K.AHSAP_A)
 	w.solid_box(Vector3(-3.4, 0.28, 2.0), Vector3(1.0, 0.56, 1.0))
 	w.box(Vector3(-3.4, 0.56, 1.0), Vector3(1.0, 1.12, 1.0), K.AHSAP)
 	w.solid_box(Vector3(-3.4, 0.56, 1.0), Vector3(1.0, 1.12, 1.0))
-	w.box(Vector3(-2.7, 0.56, -0.2), Vector3(1.2, 0.12, 4.4), K.AHSAP_A)
+	w.box(Vector3(-3.1, 1.06, -1.7), Vector3(1.3, 0.12, 4.4), K.AHSAP_A)
+	w.solid_box(Vector3(-3.1, 1.06, -1.7), Vector3(1.3, 0.12, 4.4))
+	for sx2: float in [-3.65, -2.55]:
+		for sz2: float in [-3.75, -1.7, 0.35]:
+			w.box(Vector3(sx2, 0.5, sz2), Vector3(0.14, 1.0, 0.14), K.AHSAP2)
 	# Gülle yığını
 	_gulle_piramit(t, Vector3(4.0, 0, 3.0), 0.3, 3, K.TAS)
 	w.done(host, "mancinik")

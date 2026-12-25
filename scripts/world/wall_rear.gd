@@ -7,11 +7,10 @@ extends RefCounted
 ## Evler bu şeridin ötesinde başlar (CityPlan.depth ile aynı çizgi).
 
 const MUTFAK := preload("res://scripts/level/mutfak.gd")
+const DON := preload("res://scripts/level/donanma.gd")
 const LYKOS_X := 10.0                       # gedik (büyük topun nişanı; Giustiniani'nin barikatı)
 const STOCKADE := Vector2(1.0, 19.0)         # dış surun yıkılıp barikatla kapatılan kesimi (x aralığı)
 const TENT := [Color("d8ccb0"), Color("c8b898"), Color("b8a888"), Color("9a8a70")]
-const SOIL := [Color("5a4430"), Color("4e3a28"), Color("6a5038")]
-const CROP := [Color("5a7a3a"), Color("6a8a40"), Color("4a6a32"), Color("7a8a4a")]
 const RUIN := [Color("8a5a48"), Color("7a5244"), Color("946a56"), Color("6e5a4e")]
 
 
@@ -85,6 +84,7 @@ var horses := 0
 var crew: PoseCrew          # talim eden, ok atan, yük kaldıran askerler (poz döngüsü; donuk dikilmesinler)
 var _group := 0
 var oil_xs: Array = []      # kızgın yağ yerleri (x): sur ayrıntıları ve savunanlar oradan çekilir
+var bahce: Node3D           # bostan, bağ, örme çit ve yıkıntı ağları
 var _gone := {}             # surdan kaldırılan figürler (kazanın, rampanın yerinde duranlar)
 var oil_nodes: Array = []   # canlı kazanlar (surda): {"node", "pivot", "lip"}
 var spots: Array = []       # RearLife: kameraya yakınken gerçek askere dönüşenler ({xf, spec, do, crew|still, ...})
@@ -107,6 +107,10 @@ static func build(field: SiegeField) -> Node3D:
 	w.night.chunk = 160.0
 	w.crew = PoseCrew.new(531)
 	field.add_child(w.crew)
+	w.bahce = Node3D.new()
+	w.bahce.name = "SurArkasiBahce"
+	w.bahce.set_meta("no_walk", true)
+	field.add_child(w.bahce)
 	w._fill()
 	if stockade_on(field):
 		w._stockade()
@@ -605,28 +609,28 @@ func _plot(c: Vector3) -> float:
 	c.y = _y(c.x, c.z - h * 0.5)
 	var mid := c + Vector3(0, 0, -h * 0.5)
 	# Toprak, ekin sırası ve çit parça parça yere oturur (tek düz levha yamaçta bir yanda havada, öbür yanda gömülüydü)
-	_yaygi(mid, w, h, SOIL[rng.randi() % SOIL.size()])
-	var crop: Color = CROP[rng.randi() % CROP.size()]
-	var rows := int(h / 1.2)
-	var along_x := rng.randf() < 0.5
-	if along_x:
-		for k in rows:
-			var zk := mid.z - h * 0.5 + 0.8 + k * 1.2
-			_serme(Vector2(mid.x - w * 0.5 + 0.6, zk), Vector2(mid.x + w * 0.5 - 0.6, zk), rng.randf_range(0.25, 0.5), 0.45, 0.2, crop.lightened(rng.randf() * 0.08))
-	else:
-		for k in int(w / 1.2):
-			var xk := mid.x - w * 0.5 + 0.8 + k * 1.2
-			_serme(Vector2(xk, mid.z - h * 0.5 + 0.6), Vector2(xk, mid.z + h * 0.5 - 0.6), rng.randf_range(0.25, 0.5), 0.45, 0.2, crop.lightened(rng.randf() * 0.08))
+	var tohum := rng.randi() % 9973
+	rng.randi()
+	# Ekin gerçek bitki sıraları (bakla, soğan, marul); eskiden yeşil düz kutu şeritlerdi, içine girilince belli oluyordu
+	_yama("bostan", mid, w, h, tohum)
+	for k in (int(h / 1.2) if rng.randf() < 0.5 else int(w / 1.2)):      # (rastgele sıranın geri kalanı kaymasın)
+		rng.randf()
+		rng.randf()
 	# Çit (dal örgü) üç yanda, sokağa bakan yan açık
-	var wc := Color("6a5236")
+	var cag := DON.Gemi.Ag.new()
 	var ka := Vector2(mid.x - w * 0.5, mid.z - h * 0.5)
 	var kb := Vector2(mid.x + w * 0.5, mid.z - h * 0.5)
 	for kn: Array in [[ka, kb], [ka, Vector2(ka.x, mid.z + h * 0.5)], [kb, Vector2(kb.x, mid.z + h * 0.5)]]:
-		_serme(kn[0], kn[1], 0.8, 0.08, 0.3, wc, true)
+		_serme_kati(kn[0], kn[1], 1.0, 0.08, 0.45)
+		_orgu(cag, kn[0], kn[1], tohum)
+	_ag_koy(cag, "OrguCit", 260.0)
 	if rng.randf() < 0.35:
 		var kw := mid + Vector3(w * 0.5 + 1.6, 0, -h * 0.3)
 		kw.y = _y(kw.x, kw.z)
-		d.well(kw)
+		if _kuyu_uzak(kw, 45.0):              # her bostanın başında ayrı kuyu olmaz: komşu bostanlar aynı kuyudan sulanır
+			_kuyular.append(kw)
+			d.well(kw)
+			d.trough(Vector3(kw.x, _y(kw.x, kw.z + 1.6), kw.z + 1.6))
 	elif rng.randf() < 0.3:
 		var s := mid + Vector3(-w * 0.5 + 1.6, 0, -h * 0.5 + 1.5)
 		var st := LowPoly.seat(s.x, s.z, 1.2, 1.0, _y)
@@ -637,9 +641,8 @@ func _plot(c: Vector3) -> float:
 	return h
 
 
-## a'dan b'ye uzanan ince şerit (ekin sırası, çit, asma): en çok 3 m'lik parçalar, her biri kendi yerinde yere yatar.
-## yuk: boy, en: kalınlık, orta: ortasının yerden yüksekliği; kati: çarpışma da kurulur
-func _serme(a: Vector2, b: Vector2, yuk: float, en: float, orta: float, renk: Color, kati := false) -> void:
+## a'dan b'ye uzanan çitin çarpışması: en çok 3 m'lik parçalar, her biri kendi yerinde
+func _serme_kati(a: Vector2, b: Vector2, yuk: float, en: float, orta: float) -> void:
 	var boy := a.distance_to(b)
 	var n := maxi(1, ceili(boy / 3.0))
 	var yaw := atan2(-(b.y - a.y), b.x - a.x)
@@ -648,30 +651,118 @@ func _serme(a: Vector2, b: Vector2, yuk: float, en: float, orta: float, renk: Co
 		var q := a.lerp(b, float(k + 1) / n)
 		var yp := _y(p.x, p.y)
 		var yq := _y(q.x, q.y)
-		var m := Vector3((p.x + q.x) * 0.5, (yp + yq) * 0.5 + orta, (p.y + q.y) * 0.5)
-		var l := boy / n
-		var bas := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, atan2(yq - yp, l))
-		d.box(Vector3(Vector2(l, yq - yp).length() + 0.02, yuk, en), m, renk, bas.get_euler() * 180.0 / PI)
-		if kati:
-			d.solid(Vector3(l, yuk + absf(yq - yp) * 0.5, en + 0.04), m, rad_to_deg(yaw))
+		d.solid(Vector3(boy / n, yuk + absf(yq - yp) * 0.5, en + 0.04), Vector3((p.x + q.x) * 0.5, (yp + yq) * 0.5 + orta, (p.y + q.y) * 0.5), rad_to_deg(yaw))
 
 
-## Yere serili toprak: 3 m'lik levhalar, her biri zeminin eğiminde
-func _yaygi(mid: Vector3, w: float, h: float, renk: Color) -> void:
-	var nx := maxi(1, ceili(w / 3.0))
-	var nz := maxi(1, ceili(h / 3.0))
-	var lx := w / nx
-	var lz := h / nz
-	for i in nx:
-		for j in nz:
-			var x := mid.x - w * 0.5 + (i + 0.5) * lx
-			var z := mid.z - h * 0.5 + (j + 0.5) * lz
-			var ex := Vector3(lx, _y(x + lx * 0.5, z) - _y(x - lx * 0.5, z), 0)
-			var ez := Vector3(0, _y(x, z + lz * 0.5) - _y(x, z - lz * 0.5), lz)
-			var up := ez.cross(ex).normalized()
-			var bx := ex.normalized()
-			var bas := Basis(bx, up, bx.cross(up))
-			d.box(Vector3(ex.length() + 0.06, 0.1, ez.length() + 0.06), Vector3(x, _y(x, z) + 0.02, z), renk, bas.get_euler() * 180.0 / PI)
+## Bostan ya da bağ yaması üç katmanda: yakında tek tek bitki, ortada seyrek ve iri, uzakta yalnız renkli yer. Hepsi araziye yatar
+func _yama(tur: String, mid: Vector3, w: float, h: float, tohum: int) -> void:
+	var o := Vector3(mid.x, _y(mid.x, mid.z), mid.z)
+	var yer := func(a: float, b: float) -> float: return _y(o.x + a, o.z + b) - o.y
+	var kat := [Vector2(0.0, 72.0), Vector2(72.0, 260.0), Vector2(260.0, 900.0)]
+	for l in 3:
+		var kok := IstBitkiYama.patch(bahce, tur, Vector2(w, h), 1.0, l, tohum, yer)
+		kok.position = o
+		for g: GeometryInstance3D in kok.find_children("*", "GeometryInstance3D", true, false):
+			g.visibility_range_begin = (kat[l] as Vector2).x
+			g.visibility_range_end = (kat[l] as Vector2).y
+
+
+func _ag_koy(ag, ad: String, uzak: float) -> void:
+	if ag.v.is_empty():
+		return
+	var mi: MeshInstance3D = DON.Gemi._koy(bahce, ag, DON.kiyi_mat(), ad)
+	mi.visibility_range_end = uzak
+
+
+## Dal örgü çit: dik kazıklar ve aralarından bir önden bir arkadan geçen dallar (kıyı malzemesinin ahşabı: köşe alfası 0,3)
+func _orgu(ag, a: Vector2, b: Vector2, tohum: int) -> void:
+	var rr := RandomNumberGenerator.new()
+	rr.seed = tohum * 31 + int(a.x * 7.0 + b.y * 13.0)
+	var boy := a.distance_to(b)
+	var n := maxi(2, roundi(boy / 0.85))
+	var u := (b - a) / boy
+	var yan := Vector3(-u.y, 0, u.x)
+	var ux := Vector3(u.x, 0, u.y)
+	var tep: Array = []
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		var y := _y(p.x, p.y)
+		var alt := Vector3(p.x, y - 0.25, p.y)
+		var ust := Vector3(p.x, y + rr.randf_range(1.02, 1.3), p.y) + ux * rr.randf_range(-0.05, 0.05) + yan * rr.randf_range(-0.04, 0.04)
+		var renk := Color("5a4632").darkened(rr.randf() * 0.25)
+		renk.a = 0.3
+		for e: Array in [[ux, yan], [yan, -ux], [-ux, -yan], [-yan, ux]]:
+			var nn: Vector3 = e[0]
+			var t: Vector3 = e[1]
+			ag.dort(alt + (nn + t) * 0.032, alt + (nn - t) * 0.032, ust + (nn - t) * 0.026, ust + (nn + t) * 0.026, nn, renk)
+		tep.append(Vector3(p.x, y, p.y))
+	for k in 8:
+		var h0 := 0.1 + k * 0.118
+		var renk := Color("7a5f42").lerp(Color("4c3a28"), rr.randf())
+		renk.a = 0.3
+		var kal := rr.randf_range(0.026, 0.042)
+		for i in n:
+			var s0 := 0.05 if (i + k) % 2 == 0 else -0.05
+			var p: Vector3 = tep[i] + Vector3(0, h0 + rr.randf_range(-0.02, 0.02), 0) + yan * s0
+			var q: Vector3 = tep[i + 1] + Vector3(0, h0 + rr.randf_range(-0.02, 0.02), 0) - yan * s0
+			ag.dort(p - Vector3(0, kal, 0), q - Vector3(0, kal, 0), q + Vector3(0, kal, 0), p + Vector3(0, kal, 0), yan, renk)
+
+
+## Yıkık duvar: a'dan b'ye, tepesi taş sırası basamaklarıyla dökülmüş; taş gövdede her 2,1 m'de tuğla kuşağı.
+## boyler: [a'dan uzaklık, yerden yükseklik] noktaları (arası doğrusal; 0: boşluk). yb: temelin indiği pay
+func _yikik(ag, a: Vector2, b: Vector2, kal: float, boyler: Array, tugla: Color, tohum: int) -> void:
+	var rr := RandomNumberGenerator.new()
+	rr.seed = tohum
+	var L := a.distance_to(b)
+	var n := maxi(2, roundi(L / 0.55))
+	var u := (b - a) / L
+	var ux := Vector3(u.x, 0, u.y)
+	var yan := Vector3(-u.y, 0, u.x) * (kal * 0.5)
+	var tas := Color("a89c84").lerp(Color("8c8272"), rr.randf())
+	var tg := tugla.lightened(0.12)
+	var ust: Array = []      # sütunun tepesi (dünya y) ve temeli
+	for i in n:
+		var t := (i + 0.5) / n * L
+		var h := 0.0
+		for k in boyler.size() - 1:
+			var p: Vector2 = boyler[k]
+			var q: Vector2 = boyler[k + 1]
+			if t >= p.x and t <= q.x:
+				h = lerpf(p.y, q.y, (t - p.x) / maxf(q.x - p.x, 0.01))
+		var m := a + u * t
+		var y := _y(m.x, m.y)
+		if h < 0.3:
+			ust.append(Vector2(-INF, y))
+			continue
+		h += rr.randf_range(-0.55, 0.25) * minf(h * 0.35, 1.0)
+		ust.append(Vector2(ceilf((y + maxf(h, 0.35)) / 0.42) * 0.42 - rr.randf_range(0.0, 0.12), y - 1.2))
+	for i in n:
+		var c: Vector2 = ust[i]
+		if c.x == -INF:
+			continue
+		var p0 := a + u * (L * i / n)
+		var p1 := a + u * (L * (i + 1) / n)
+		var A := Vector3(p0.x, 0, p0.y)
+		var B := Vector3(p1.x, 0, p1.y)
+		var y0 := c.y
+		while y0 < c.x - 0.01:      # taş gövde ve tuğla kuşağı: dünya yüksekliğine göre, sütunlar arasında sürer
+			var kt := floorf((y0 + 0.001) / 2.1)
+			var tg_bas := kt * 2.1 + 1.68
+			var bant := y0 >= tg_bas - 0.002
+			var y1 := minf(c.x, (kt + 1.0) * 2.1 if bant else tg_bas)
+			var rk := (tg if bant else tas).darkened(0.05 * rr.randf())
+			for e: float in [1.0, -1.0]:
+				ag.dort(A + yan * e + Vector3(0, y0, 0), B + yan * e + Vector3(0, y0, 0), B + yan * e + Vector3(0, y1, 0), A + yan * e + Vector3(0, y1, 0), (yan * e).normalized(), rk)
+			y0 = y1
+		ag.dort(A + yan + Vector3(0, c.x, 0), B + yan + Vector3(0, c.x, 0), B - yan + Vector3(0, c.x, 0), A - yan + Vector3(0, c.x, 0), Vector3.UP, tas.darkened(0.1))
+		for e in 2:      # komşudan yüksek kalan yan yüz
+			var kom: float = c.y
+			var j := i - 1 if e == 0 else i + 1
+			if j >= 0 and j < n and (ust[j] as Vector2).x > -INF:
+				kom = (ust[j] as Vector2).x
+			if kom < c.x - 0.01:
+				var P := A if e == 0 else B
+				ag.dort(P + yan + Vector3(0, kom, 0), P - yan + Vector3(0, kom, 0), P - yan + Vector3(0, c.x, 0), P + yan + Vector3(0, c.x, 0), ux * (-1.0 if e == 0 else 1.0), tas.darkened(0.12))
 
 
 ## Meyve bahçesi ya da bağ: seyrek ağaçlar / asma sıraları
@@ -682,12 +773,10 @@ func _orchard(c: Vector3) -> float:
 		return 4.0
 	var vine := rng.randf() < 0.45
 	if vine:
+		# gerçek asma kütükleri (eskiden kazıklar üstünde yeşil düz kutulardı)
+		_yama("bag", Vector3(c.x, 0, c.z - h * 0.5), w, h, int(absf(c.x) * 7.0 + absf(c.z) * 13.0) % 9973)
 		for k in int(h / 1.8):
-			var z := c.z - 1.0 - k * 1.8
-			for s in int(w / 2.5):
-				var px := c.x - w * 0.5 + 1.0 + s * 2.5
-				d.cyl(0.04, 1.3, Vector3(px, _y(px, z) + 0.65, z), Color("5a4028"), Vector3.ZERO, 4)
-			_serme(Vector2(c.x - w * 0.5 + 0.8, z), Vector2(c.x + w * 0.5 - 0.8, z), 0.55, 0.5, 1.0, Color("4e6a30").lightened(rng.randf() * 0.1))
+			rng.randf()
 	else:
 		for k in rng.randi_range(5, 9):
 			var q := Vector3(c.x + rng.randf_range(-w * 0.5 + 1.5, w * 0.5 - 1.5), 0, c.z - rng.randf_range(1.5, h - 1.5))
@@ -712,10 +801,20 @@ func _ruin(c: Vector3) -> float:
 	# yükselir, 1,2 m temeli var (hepsi ortanın yüksekliğinde kurulunca yamaçta altları boş kalıyordu)
 	var fus := mid.y + 0.25
 	var fal := minf(fus - 0.3, LowPoly.seat(mid.x, mid.z, w * 0.5, h * 0.5, _y).x - 0.3)
-	d.box(Vector3(w, fus - fal, h), Vector3(mid.x, (fus + fal) * 0.5, mid.z), col.darkened(0.35))
+	var ag := DON.Gemi.Ag.new()
+	var doseme := Color("9a8e78")
+	var kose := [Vector3(mid.x - w * 0.5, 0, mid.z - h * 0.5), Vector3(mid.x + w * 0.5, 0, mid.z - h * 0.5), Vector3(mid.x + w * 0.5, 0, mid.z + h * 0.5), Vector3(mid.x - w * 0.5, 0, mid.z + h * 0.5)]
+	ag.dort(kose[0] + Vector3(0, fus, 0), kose[1] + Vector3(0, fus, 0), kose[2] + Vector3(0, fus, 0), kose[3] + Vector3(0, fus, 0), Vector3.UP, doseme)
+	for k in 4:
+		var p: Vector3 = kose[k]
+		var q: Vector3 = kose[(k + 1) % 4]
+		var nn: Vector3 = [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT][k]
+		ag.dort(p + Vector3(0, fal, 0), q + Vector3(0, fal, 0), q + Vector3(0, fus, 0), p + Vector3(0, fus, 0), nn, doseme.darkened(0.15))
+	var tohum := int(absf(c.x) * 11.0 + absf(c.z) * 17.0)
 	# Uzun duvarlar parça parça (yükseklikleri değişen kesimler)
 	for sx in [-0.5, 0.5]:
 		var z := -h * 0.5
+		var boyler: Array = []
 		while z < h * 0.5 - 1.0:
 			var seg := rng.randf_range(2.0, 4.5)
 			if rng.randf() < 0.72:
@@ -724,18 +823,33 @@ func _ruin(c: Vector3) -> float:
 				var yb := minf(_y(p.x, p.z - seg * 0.5), _y(p.x, p.z + seg * 0.5)) - 1.2
 				var yt := _y(p.x, p.z) - 0.1 + wh
 				p.y = (yb + yt) * 0.5
-				d.box(Vector3(0.9, yt - yb, seg), p, col.darkened(rng.randf() * 0.15))
+				rng.randf()
 				d.solid(Vector3(0.9, yt - yb, seg), p)
+				# kesim ortada tam boyda, uçlarında dökülmüş
+				var t0 := z + h * 0.5
+				boyler.append_array([Vector2(t0, wh * 0.45), Vector2(t0 + seg * 0.3, wh * 1.06), Vector2(t0 + seg * 0.7, wh), Vector2(t0 + seg, wh * 0.5)])
+			else:
+				boyler.append_array([Vector2(z + h * 0.5, 0.0), Vector2(z + h * 0.5 + seg, 0.0)])
 			z += seg
+		_yikik(ag, Vector2(mid.x + sx * w, mid.z - h * 0.5), Vector2(mid.x + sx * w, mid.z + h * 0.5), 0.9, boyler, col, tohum + int(sx * 10.0))
 	# Yarım apsis (doğuda: şehre bakan uç) ve devrik sütunlar
 	var ap := mid + Vector3(0, 0, -h * 0.5)
+	var apn: Array = []
 	for k in 5:
 		var a := PI + k * PI / 4.0
 		var q := ap + Vector3(cos(a) * w * 0.4, 0, sin(a) * w * 0.4 * 0.6)
 		q.y = _y(q.x, q.z) - 0.1
 		var hh := rng.randf_range(2.0, 6.5)
-		d.box(Vector3(2.4, hh + 1.2, 0.9), q + Vector3(0, hh * 0.5 - 0.6, 0), col, Vector3(0, -rad_to_deg(a) + 90.0, 0))
+		apn.append([a, hh])
 		d.solid(Vector3(2.4, hh + 1.2, 0.9), q + Vector3(0, hh * 0.5 - 0.6, 0), -rad_to_deg(a) + 90.0)
+	for k in 12:      # apsisin yarım yuvarlağı: 12 kısa parça, boyu ölçülen yerlerin arasında yumuşak
+		var uc: Array = []
+		for e in 2:
+			var a := PI + (k + e) * PI / 12.0
+			var fi := clampf((a - PI) / (PI / 4.0), 0.0, 3.999)
+			uc.append([Vector2(ap.x + cos(a) * w * 0.4, ap.z + sin(a) * w * 0.24), lerpf(apn[int(fi)][1], apn[int(fi) + 1][1], fi - int(fi))])
+		_yikik(ag, uc[0][0], uc[1][0], 0.9, [Vector2(0, uc[0][1]), Vector2(20.0, uc[1][1])], col, tohum + 40 + k)
+	_ag_koy(ag, "Yikinti", 1200.0)
 	for k in rng.randi_range(2, 4):
 		var q := mid + Vector3(rng.randf_range(-w * 0.3, w * 0.3), 0, rng.randf_range(-h * 0.3, h * 0.3))
 		q.y = maxf(fus, _y(q.x, q.z)) + 0.1
@@ -850,6 +964,15 @@ func _yolda(x: float) -> bool:
 	return x > maxf(World1453.WALL_N_X, f.wall_x_min) + 12.0 and x < World1453.marmara_x(-10.0) - 14.0
 
 
+var _kuyular: Array = []
+
+func _kuyu_uzak(p: Vector3, ara: float) -> bool:
+	for q: Vector3 in _kuyular:
+		if Vector2(q.x - p.x, q.z - p.z).length() < ara:
+			return false
+	return true
+
+
 func _meydan_uzak(ms: Array, x: float, z: float) -> bool:
 	for m: Vector2 in ms:
 		if m.distance_to(Vector2(x, z)) < 85.0:
@@ -869,6 +992,7 @@ func _serit_meydan(c: Vector3) -> float:
 	d.cyl(R, 0.12, mid + Vector3(0, 0.03, 0), Color("a89a80"), Vector3.ZERO, 18)
 	d.cyl(R - 0.5, 0.13, mid + Vector3(0, 0.035, 0), Color("b8aa8e"), Vector3.ZERO, 18)
 	d.well(mid)
+	_kuyular.append(mid)
 	for k in 2:
 		var a := rng.randf() * TAU
 		var q := mid + Vector3(cos(a), 0, sin(a)) * (R - 1.2)
@@ -885,11 +1009,16 @@ func _serit_meydan(c: Vector3) -> float:
 	var col: Color = RUIN[rng.randi() % RUIN.size()]
 	var yaw := -rad_to_deg(a2) + 90.0
 	var bas := Basis(Vector3.UP, deg_to_rad(yaw))
+	var wag := DON.Gemi.Ag.new()
+	var w0 := wq + bas * Vector3(-3.6, 0, 0)
+	var w1 := wq + bas * Vector3(3.6, 0, 0)
+	_yikik(wag, Vector2(w0.x, w0.z), Vector2(w1.x, w1.z), 0.7, [Vector2(0, 2.3), Vector2(1.0, 2.9), Vector2(3.0, 3.5), Vector2(4.2, 1.9), Vector2(7.3, 0.7)], col, int(absf(mid.x) * 5.0))
+	_ag_koy(wag, "YikikDuvar", 700.0)
 	for k in 4:
 		var hh: float = [2.8, 3.4, 1.6, 0.9][k]
 		var q := wq + bas * Vector3(-2.7 + k * 1.8, 0, 0)
 		q.y = _y(q.x, q.z) - 0.05 + hh * 0.5 - 0.4               # 0,8 m temel (yamaçta altı boş kalmasın)
-		d.box(Vector3(1.7, hh + 0.8, 0.7), q, col.darkened(rng.randf() * 0.12), Vector3(0, yaw, 0))
+		rng.randf()
 		d.solid(Vector3(1.7, hh + 0.8, 0.7), q, yaw)
 	var mq := wq + bas * Vector3(2.5, 0, 1.0)
 	mq.y = _y(mq.x, mq.z) - 0.05
