@@ -39,7 +39,7 @@ const YARI_EN := 0.84
 const TABAN_Y := 0.1          # dip tahtaları
 const SUR_KOLTUK := Vector3(0.0, 0.1, 1.34)
 const YOLCU_KOLTUK := Vector3(0.0, 0.1, 1.55)
-const KAYIKCI_YERI := Vector3(0.0, 0.05, 0.2)
+const KAYIKCI_YERI := Vector3(0.0, 0.115, 0.185)      # oturağın üstü tabanından 0,32 m yukarıda, kalçanın altında (ölçüldü)
 const ISKARMOZ := Vector3(0.8, 0.74, 0.735)      # bir dikmesi gövdenin kendi ıskarmozuyla üst üste gelir
 const IP_BAS := Vector3(0.0, 0.92, -2.3)
 const IP_KIC := Vector3(0.0, 0.86, 2.2)
@@ -220,7 +220,7 @@ func _ready() -> void:
 
 
 func _kur() -> void:
-	tekne = DON.kayik(self, Vector3.ZERO, 0.0, 1.0, renk, bant, {"kurek": false, "tohum": 3 if kayikci else 6})
+	tekne = DON.kayik(self, Vector3.ZERO, 0.0, 1.0, renk, bant, {"kurek": false, "oturak_y": 0.374, "tohum": 3 if kayikci else 6})
 	tekne.name = "KayikTekne"
 	tekne.top_level = true
 	# Gövde OLCEK kadar büyük; kök ölçeksiz kalır (kürekler, kişi ve çarpışma gerçek ölçüde)

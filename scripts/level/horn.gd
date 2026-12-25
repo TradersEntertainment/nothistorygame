@@ -707,5 +707,5 @@ static func kayiklar(parent: Node3D, yerler: Array) -> void:
 static func _kurekci(parent: Node3D, yerler: Array) -> void:
 	var items: Array = []
 	for i in yerler.size():
-		items.append([(yerler[i] as Transform3D) * Transform3D(Basis(), Vector3(0, 0.03, 0.02)), {"side": "O", "coat": COATS[i % COATS.size()], "hat": "turban", "arm": "", "pose": "row", "model": ["azap3a", "azap3c"][i % 2]}])
+		items.append([(yerler[i] as Transform3D) * Transform3D(Basis(), Vector3(0, 0.105, 0.16)), {"side": "O", "coat": COATS[i % COATS.size()], "hat": "turban", "arm": "", "pose": "row", "model": ["azap3a", "azap3c"][i % 2]}])
 	Crowd.place(parent, items, true)

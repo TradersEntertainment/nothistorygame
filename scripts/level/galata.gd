@@ -1017,10 +1017,10 @@ func _build_rowboat() -> void:
 	add_child(boat)
 	# Kaplama tahtalı gerçek kayık (dört kutudan bir tekneydi); oturağı kürekçinin altında
 	if ResourceLoader.exists("res://scripts/level/donanma.gd"):
-		load("res://scripts/level/donanma.gd").kayik(boat, Vector3(0, 0.0, 0.17), 0.0, 1.1, Color("6a4a2c"), Color("7a5a38"), {"kurek": false})
+		load("res://scripts/level/donanma.gd").kayik(boat, Vector3(0, 0.0, 0.17), 0.0, 1.1, Color("6a4a2c"), Color("7a5a38"), {"kurek": false, "oturak_y": 0.374})
 	var kurekci := Person.new({"coat": Color("3a5a6a"), "pants": Color("3a3a3a"), "hat": "none", "mustache": true, "skin": Color("c89070")})
 	kurekci.set_meta("gderi_tip", "venedik_denizci")      # G25b: kadro modeli tipi
-	kurekci.position = Vector3(0.0, 0.05, 0.2)
+	kurekci.position = Vector3(0.0, 0.115, 0.355)
 	kurekci.rotation.y = 0.0          # kıça dönük, kürek başında (yayma P2: yan oturuyordu, küreksizdi)
 	boat.add_child(kurekci)
 
@@ -1029,7 +1029,7 @@ func _build_rowboat() -> void:
 	kurekci.rig.row_phase = Rig.ROW_REST
 	var pair: Array = []
 	for sx: float in [-1.0, 1.0]:
-		pair.append([OarGrip.make_oar(boat, Vector3(sx * 0.8, 0.74, 0.7), sx, 0.68, 1.85, 0.03, Vector2(0.45, 0.16), 0.12), "auto"])
+		pair.append([OarGrip.make_oar(boat, Vector3(sx * 0.8, 0.78, 0.845), sx, 0.68, 1.85, 0.03, Vector2(0.45, 0.16), 0.12), "auto"])
 	OarGrip.attach(kurekci, pair, WATER_Y)
 	# Rıhtıma bağlı: baştan babaya halat (babada sargı); suda durgun kayığın çevresinde seyrek halka
 	var bol := Vector3(-16.0, 0.0, 0.9)
