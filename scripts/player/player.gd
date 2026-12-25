@@ -174,6 +174,7 @@ func _ready() -> void:
 			gz.name = "HareketGez"
 			get_tree().root.add_child.call_deferred(gz)
 	GameState.combat = {}
+	GameState.en_dusuk_zorluk = int(GameState.settings.get("difficulty", 1))
 	add_to_group("player")      # yürüyen halk (Walker) oyuncunun içinden geçmesin diye onu bulur
 	GameState.bag_changed.connect(_on_bag_changed)
 	var shape := CollisionShape3D.new()

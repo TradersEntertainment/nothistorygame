@@ -626,6 +626,7 @@ func _tolga_arrested() -> void:
 				_add_persuade(15.0 if pick == "chickpeas" else 5.0)
 				if pick in ["chickpeas", "thermos", "cologne"]:
 					GameState.spend(pick, {"chickpeas": "nihat_leb_11", "thermos": "nihat_tea_11", "cologne": "nihat_cologne_11"}[pick])
+				Quests.menuden(hud, "nihat", pick)
 		if _persuade >= 70.0:
 			await _say("SPK_NIHAT", "D11_N_GIVE_UP")
 			GameState.flags["buro_baskisi"] = int(GameState.flags.get("buro_baskisi", 0)) + 1

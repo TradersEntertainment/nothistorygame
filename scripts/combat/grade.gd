@@ -39,7 +39,11 @@ static func finish(chapter_id: String) -> String:
 	var pts := score(c)
 	var r := rank(pts)
 	var key := "grade_" + chapter_id
-	if r > int(GameState.stats.get(key, -1)):
+	# Hiç dövüş geçmeyen bölümde karne yok: puan 100'den başladığı için "A · 0 karşılama" çıkıyordu
+	var savas := false
+	for k: String in ["hits_taken", "parries", "kills", "gun_shots", "gunner_shots"]:
+		savas = savas or int(c.get(k, 0)) > 0
+	if savas and r > int(GameState.stats.get(key, -1)):
 		GameState.bump_stat(key, r, true)
 	if r == 3:
 		GameState.bump_stat("grade_s", 1, true)
@@ -47,7 +51,7 @@ static func finish(chapter_id: String) -> String:
 		GameState.bump_stat("unbroken", 1, true)
 	if int(c.get("downs", 0)) >= 4:
 		GameState.bump_stat("stubborn_win", 1, true)     # dört kez düştü, yine de bitirdi (Stubborn)
-	if int(GameState.settings.get("difficulty", 1)) == 2 and chapter_id.begins_with("26"):
+	if GameState.en_dusuk_zorluk == 2 and chapter_id.begins_with("26"):      # sonda Zor'a geçmek yetmez
 		GameState.bump_stat("hard_finish", 1, true)
 	var shots := int(c.get("gun_shots", 0))
 	var parts: Array[String] = [TranslationServer.translate("UI_GRADE_PARRIES") % int(c.get("parries", 0))]
@@ -57,5 +61,7 @@ static func finish(chapter_id: String) -> String:
 		parts.append(TranslationServer.translate("UI_GRADE_DODGED") % [int(c.get("dodged", 0)), int(c.get("gunner_shots", 0))])
 	parts.append(TranslationServer.translate("UI_GRADE_NODOWN") if int(c.get("downs", 0)) == 0 else TranslationServer.translate("UI_GRADE_DOWNS") % int(c.get("downs", 0)))
 	if GameState.autotest:
-		print("GRADE chapter=%s letter=%s points=%d %s" % [chapter_id, LETTERS[r], pts, str(c)])
+		print("GRADE chapter=%s letter=%s points=%d %s" % [chapter_id, LETTERS[r] if savas else "-", pts, str(c)])
+	if not savas:
+		return ""      # akış şeması boş satırı atlar
 	return TranslationServer.translate("UI_GRADE_LINE") % [LETTERS[r], " · ".join(parts)]

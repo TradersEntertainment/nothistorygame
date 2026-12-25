@@ -27,7 +27,9 @@ const LIST := {
 	"galata": {"need": 1, "flags": ["climbed_galata"]},
 	"bigbang": {"need": 1, "flags": ["big_bang"]},
 	"engineer": {"need": 1, "flags": ["cannon_taped", "breach_taped"]},
-	"friends": {"need": 2, "flags": ["urban_friend", "niko_friend", "guards_like_tolga"]},
+	# İki TARAFTAN dost ister, ama 6. bölümün tarafını 4'ün sonucu seçer: tek oyunda iki taraf çoğu yolda dolmaz.
+	# Dost edinilen taraf kalıcı sayaçta tutulur (DOST), görev ikinci oyunda öbür taraftan dostla biter.
+	"friends": {"need": 2, "flags": ["urban_friend", "niko_friend", "guards_like_tolga"], "taraf": true},
 	"kitchen": {"need": 1, "flags": ["kitchen_fire"]},
 	"diver": {"need": 1, "flags": ["amphora_seen"]},
 	"goatherd": {"need": 1, "flags": ["goat_caught"]},
@@ -43,6 +45,7 @@ const LIST := {
 	"perch": {"need": 3, "flags": ["perch_aya", "perch_galata", "perch_column"]},
 }
 const ALBUM_DIR := "user://album/"
+const DOST := {"friend_O": ["urban_friend", "guards_like_tolga"], "friend_B": ["niko_friend"]}      # sayaç → bu oyunun bayrakları
 
 
 static func title_key(id: String) -> String:
@@ -75,6 +78,12 @@ static func state() -> Dictionary:
 
 
 static func progress_of(id: String) -> int:
+	if LIST[id].get("taraf", false):
+		var t := 0
+		for k: String in DOST:
+			if _dost(k):
+				t += 1
+		return t
 	if is_event(id):
 		var n := 0
 		for f in LIST[id]["flags"]:
@@ -84,14 +93,30 @@ static func progress_of(id: String) -> int:
 	return (state().get(id, []) as Array).size()
 
 
+## Bu taraftan dost edinildi mi (bu oyunda ya da daha önce)
+static func _dost(k: String) -> bool:
+	return int(GameState.stats.get(k, 0)) > 0 or (DOST[k] as Array).any(func(f: String) -> bool: return GameState.flags.get(f, false))
+
+
+## Bu oyunda edinilen dostun tarafı kalıcı sayaca (her taraf bir kez yazılır)
+static func _dost_yaz() -> void:
+	for k: String in DOST:
+		if int(GameState.stats.get(k, 0)) <= 0 and _dost(k):
+			GameState.bump_stat(k, 1, true)
+
+
 ## Yeni tamamlanan olay görevleri (bir kez döner; bu oyunda hatırlanır).
 static func check_events() -> Array[String]:
 	var out: Array[String] = []
 	var st := state()
 	var seen: Array = st.get("_events", [])
+	_dost_yaz()
 	for id in LIST:
 		if is_event(id) and not id in seen and is_done(id):
 			seen.append(id)
+			# Sayacı oyunlar arası kalan görev yalnız bir kez kutlanır (yoksa her yeni oyunun ilk saniyesinde yeniden)
+			if LIST[id].get("taraf", false) and GameState.quests_ever.has(id):
+				continue
 			GameState.mark_quest_ever(id)
 			out.append(id)
 	st["_events"] = seen
@@ -129,6 +154,14 @@ static func progress(target: String, item: String) -> String:
 		GameState.mark_quest_ever(item)
 		return "done"
 	return "progress"
+
+
+## Eşya konuşma menüsünden gösterildi ya da ikram edildi: Player._use_held bunu görmez, aynı sayım ve rozet buradan.
+## Eşya konuşması bitince çağrılır. Selfie sayılmaz: menüden uzatılan çubukla albüme fotoğraf çekilmez.
+static func menuden(hud: Hud, target: String, item: String) -> void:
+	var r := "" if item == "selfie" else progress(target, item)
+	if r != "":
+		hud.quest_update(item, target, r == "done")
 
 
 ## Albümdeki fotoğrafların yolları (en yeni önce).

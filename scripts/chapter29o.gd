@@ -514,13 +514,16 @@ func _sultan() -> void:
 	cam.max_dist = 80.0
 	cam.cone_deg = 12.0
 	cam.taken.connect(func(path: String): _photo = path)
-	cam.start()
-	while (not cam.done or t < 6.0) and t < (9.0 if GameState.autotest else 40.0):
+	var suda := -1.0           # makinenin açıldığı an: at suya girince (29'daki gibi; kumsaldaki kare de başarımı açıyordu)
+	while (not cam.done or t < suda + 2.0) and t < (14.0 if GameState.autotest else 40.0):
 		await get_tree().process_frame
 		if get_tree().paused:
 			continue
 		t += get_process_delta_time()
 		SeaBattle.ride_in(horse, t / 6.0)
+		if suda < 0.0 and (horse.position.y < -0.6 or t > 8.0):      # suya inemezse 8. saniyede yine açılır
+			suda = t
+			cam.start()
 		if t > 3.0 and not said:
 			said = true
 			hud.bark("SPK_FATIH", "D29O_F_SEA", 4.0)

@@ -54,7 +54,8 @@ func _physics_process(delta: float) -> void:
 	# Hızlı ve alçalıp yükselen kuş zor vurulur
 	var sp := Vector3(drone.vel.x, drone.vel.y * 1.5, drone.vel.z).length()
 	crowd.hit_mult = clampf(1.6 - sp / Drone.FAST * 1.4, 0.15, 1.6)
-	_low_t += delta
+	if crowd != null and not crowd.men.is_empty():
+		_low_t += delta             # atacak kimse yoksa (bostan, harabe) süre işlemez
 	if _low_t >= DODGE_S and not dodged:
 		dodged = true
 		GameState.bump_stat("drone_dodge")
@@ -119,6 +120,7 @@ func _hit(_from: Vector3) -> void:
 	if _lifting or drone.dead:
 		return
 	hits += 1
+	_low_t = 0.0                    # "15 sn oklara yakalanma": isabet sayacı baştan başlatır
 	Audio.sfx("kick_metal", -6.0, 1.6)
 	drone.vel += Vector3(randf_range(-3, 3), -1.5, randf_range(-3, 3))
 	drone.battery = maxf(26.0, drone.battery - 6.0)

@@ -1219,7 +1219,7 @@ func prepare_load(data: Dictionary, chapter := -1) -> String:
 	var snaps: Dictionary = data["snapshots"]
 	if chapter < 0:
 		chapter = int(data["chapter"])
-	elif play_order(chapter) < play_order(int(data.get("chapter", 0))):
+	elif play_order(chapter) <= play_order(int(data.get("chapter", 0))):
 		stats["rewinds"] = int(stats.get("rewinds", 0)) + 1
 	reset_run()
 	for k in snaps.keys():
@@ -1314,8 +1314,14 @@ func _load_settings() -> void:
 	apply_settings.call_deferred()
 
 
+## Bölüm içinde seçilen en düşük zorluk (Player._ready başlatır): "Zor Pazartesi" bölümün sonundaki ayara bakmasın
+var en_dusuk_zorluk := 1
+
+
 func set_setting(key: String, value: Variant) -> void:
 	settings[key] = value
+	if key == "difficulty":
+		en_dusuk_zorluk = mini(en_dusuk_zorluk, int(value))
 	apply_settings()
 	if _saving_disabled():
 		return

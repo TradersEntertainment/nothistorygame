@@ -393,6 +393,7 @@ func _confront() -> void:
 		await _guard_reaction(item)
 		_item_cost(item)
 		_hand_over(item)
+		Quests.menuden(hud, "guards", item)
 	if item in WORKING_ITEMS:
 		GameState.flags["guards_" + {"thermos": "break", "cube": "distracted", "tape": "taped"}[item]] = true
 		_outcome = "4a.2"
@@ -934,6 +935,7 @@ func _gate() -> void:
 		if item == "chickpeas":
 			GameState.flags["niko_friend"] = true
 			GameState.spend("chickpeas", "niko_leb_4b")
+		Quests.menuden(hud, "niko", item)
 	# ⏱ Fes kararı Niko'nun önünde
 	await _say("SPK_NIKO", "D4B_N_HAT")
 	var fez_pick := 1 if GameState.autotest_variant == "nofez" else 0

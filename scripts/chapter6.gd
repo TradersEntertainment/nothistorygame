@@ -463,6 +463,7 @@ func _give(npc: String, item: String) -> void:
 		holder.release_item()
 		if lent:
 			player.show_prop(item, 1.2)      # ödünç: İmparator içer/okur, sonra geri verir
+	Quests.menuden(hud, npc, item)      # menüden ikram görevlere sayılmıyordu (sağ tıkta zaten sayılmıştır, ikinci kez sayılmaz)
 	if first:
 		_item_cost(npc, item)
 	match npc:

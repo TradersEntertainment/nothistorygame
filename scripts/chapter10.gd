@@ -404,6 +404,7 @@ func _show_item(item: String) -> void:
 	if item in ["chickpeas", "thermos"]:
 		await Handover.wait(self, 0.8)
 		Handover.release(aga)
+	Quests.menuden(hud, "aga", item)
 
 
 func _queue_talk(who: String) -> void:

@@ -142,6 +142,13 @@ var _hay_near := 0
 var _bark_t := 14.0
 var _ilk := 6.0                   # ilk akış adımları (kare sayılır): görüş içinde de, yakında da doğabilir (açılış karesi boş olmasın)
 var _kapali := false
+## Keşif ("Şehrin Gezgini"; CityLife._discover'ın yeni şehirdeki karşılığı): [{"key", "p": Vector2, "r"}]
+const KESIF_R := 35.0
+const KESIF_KART := 8.5          # kartın ekranda kaldığı süre: yan yana yapıların kartı birbirini silmesin
+var _kesif: Array = []
+var _kesif_sira: Array[String] = []
+var _kesif_t := 0.0
+var _kesif_kart_t := 0.0
 var _meydan_c := PackedVector2Array()
 var sayac := {"deneme": 0, "nokta_yok": 0, "yurur_yok": 0, "kondu": 0, "hucre_yok": 0, "agirlik": 0, "gorus": 0, "kalabalik": 0, "su": 0, "uzak": 0}
 
@@ -575,6 +582,11 @@ func _process(delta: float) -> void:
 	if _tick_t <= 0.0:
 		_tick_t = 0.1
 		_think()
+	_kesif_kart_t -= delta
+	_kesif_t -= delta
+	if _kesif_t <= 0.0 and oyuncu != null:
+		_kesif_t = 0.5
+		_kesfet()
 	for ag in agents:
 		if ag.active:
 			_update(ag, delta)
@@ -587,6 +599,29 @@ func _process(delta: float) -> void:
 	prof_sum_us += us
 	prof_n += 1
 	prof_max_us = maxf(prof_max_us, us)
+
+
+## Tarihî yapının yanına varınca (haritadaki yerleri: MapView.V2_LL) kalıcı keşif ve kartı; anahtarlar eski şehirle aynı
+func _kesfet() -> void:
+	if _kesif.is_empty():
+		for d: Array in Landmarks1453.DATA:
+			if MapView.V2_LL.has(d[0]):
+				var ll: Vector2 = MapView.V2_LL[d[0]]
+				var w := IstGeo.ll(ll.x, ll.y)
+				_kesif.append({"key": d[0], "p": Vector2(w.x, w.z), "r": float(d[2])})
+	for l: Dictionary in _kesif:
+		if (l["p"] as Vector2).distance_to(Vector2(_pw.x, _pw.z)) < KESIF_R + float(l["r"]) and GameState.discover(l["key"]):
+			_kesif_sira.append(l["key"])
+	if GameState.autotest:
+		_kesif_sira.clear()
+	if _kesif_sira.is_empty() or _kesif_kart_t > 0.0 or _hud == null or not _hud.has_method("discovery_card"):
+		return
+	if bool(_hud.get("cinematic")) or _hud.call("is_talking"):
+		return
+	_kesif_kart_t = KESIF_KART
+	var k: String = _kesif_sira.pop_front()
+	k = k.to_upper()
+	_hud.call("discovery_card", "LM_%s_NAME" % k, "LM_%s_INFO" % k, GameState.discovered.size(), Landmarks1453.DATA.size())
 
 
 func _view_cone(cam: Camera3D) -> void:

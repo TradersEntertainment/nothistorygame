@@ -207,6 +207,8 @@ func _draw() -> void:
 	# Alt bilgiler
 	var fy := size.y - 116.0
 	for line in footer_lines:
+		if line == "":
+			continue      # dövüşsüz bölümün karnesi (Grade.finish)
 		var ft := Siege.fill_number(line)
 		draw_string(font, Vector2(24, fy), ft, HORIZONTAL_ALIGNMENT_CENTER, size.x - 48.0, G.sigan(font, ft, 18, size.x - 60.0), C_INK)
 		fy += 26.0

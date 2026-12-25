@@ -345,6 +345,7 @@ func _items(frank := false) -> void:
 			hall.fatih.release_item()
 		player._stow(false)
 		player.hold_default()          # gösterilen eşya iş bitince cebe (telefon bölüm boyunca elde kalıyordu)
+		Quests.menuden(hud, "fatih", id)      # "İki Tarafa Çay" Sultan'ı hiç saymıyordu, görev bitmiyordu
 
 
 func _letters() -> void:

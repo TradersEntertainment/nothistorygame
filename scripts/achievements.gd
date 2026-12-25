@@ -110,7 +110,7 @@ static func met(id: String) -> bool:
 		"ACH_ACT1": return _seen_prefix("4a.") or _seen_prefix("4b.")
 		"ACH_AUDIENCE": return _seen_prefix("12.")
 		"ACH_LAST_EVENING": return _seen_prefix("12B.")
-		"ACH_TUNNEL": return _seen_prefix("10L.")
+		"ACH_TUNNEL": return _stat("tunnel_met") >= 1      # tünel çökünce ya da mum bitince kimseyle karşılaşılmaz
 		"ACH_CLUCK": return _seen_prefix("16.")
 		"ACH_MONDAY": return finals >= 1
 		"ACH_FINALS_5": return finals >= 5

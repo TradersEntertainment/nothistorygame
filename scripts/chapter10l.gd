@@ -400,6 +400,7 @@ func _candle_out() -> void:
 
 ## Tünel, karşı lağıma açılır.
 func _breakthrough() -> void:
+	GameState.bump_stat("tunnel_met", 1, true)      # "Yeraltı Diplomasisi": karşı kazıcıyla gerçekten karşılaştı
 	player.shake(0.6)
 	Vfx.dust(self, _face.global_position + Vector3(0, 1.2, -0.6), 0.5)      # toz duvarın ötesinde (kamerayı kapatıyordu)
 	_drop_pick()

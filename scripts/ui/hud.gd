@@ -1715,7 +1715,25 @@ func quest_update(item: String, _target: String, done: bool) -> void:
 	_toast(text, Color("ffd24a") if done else C_ACCENT, 4.5 if done else 2.8)
 	Audio.sfx("stamp" if done else "ui_confirm", -6.0 if done else -10.0)
 	if done and tr("QUEST_%s_DONE" % item.to_upper()) != "QUEST_%s_DONE" % item.to_upper():
-		get_tree().create_timer(1.2, false).timeout.connect(func(): bark("SPK_NIHAT" if nihat_mode else "SPK_TOLGA", "QUEST_%s_DONE" % item.to_upper(), 3.5))
+		_gorev_sozu("QUEST_%s_DONE" % item.to_upper())
+
+
+## Görevin bitiş sözü o ana bağlı değildir: konuşmanın ortasında biten görevde bark onu 6 sn bekletip atıyordu.
+## Bir saniyelik ilk sessizlikte söylenir (konuşmanın iki satırı arasına da girmez).
+func _gorev_sozu(key: String) -> void:
+	await get_tree().create_timer(1.2, false).timeout
+	var sessiz := 0.0
+	var w := 0.0
+	while not _fast() and sessiz < 1.0 and w < 120.0:
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		w += dt
+		sessiz = 0.0 if yabanci_susar() or _voice.playing else sessiz + dt
+	bark("SPK_NIHAT" if nihat_mode else "SPK_TOLGA", key, 3.5)
 
 
 ## Tarih Defteri sayfası: sol altta parşömen panel (akış durmaz), birkaç saniye sonra söner.
@@ -4321,6 +4339,9 @@ func _title_flow() -> int:
 
 
 ## Yeni oyunun başında: kaç karar, kaç son; birkaç örnek. Tuşa basınca ya da 14 sn sonra geçer.
+## Farklı bölüm sonucu: bölüm betiklerinin akış kartlarında "outcome": true olan birbirinden farklı kimlik sayısı
+## (25 Aralık 2026: 169). Say: grep -ho '"id": "[^"]*"[^}]*"outcome": true' scripts/chapter*.gd | sort -u
+const SONUC_N := 169
 const INTRO_EXAMPLES := ["UI_INTRO_EX_1", "UI_INTRO_EX_2", "UI_INTRO_EX_3", "UI_INTRO_EX_4", "UI_INTRO_EX_5"]
 
 
@@ -4340,7 +4361,7 @@ func intro_notice() -> void:
 	var head := add_card_line(tr("UI_INTRO_HEAD"), 34, Color("ffd24a"))
 	if _title_font:
 		head.add_theme_font_override("font", _title_font)
-	add_card_line(tr("UI_INTRO_COUNTS") % [_chapters_in_run(), 80, 91, Achievements.FINALS_TOTAL], 22, Color("f2e6c9"))
+	add_card_line(tr("UI_INTRO_COUNTS") % [_chapters_in_run(), 80, SONUC_N, Achievements.FINALS_TOTAL], 22, Color("f2e6c9"))
 	add_card_line("", 8)
 	for k in INTRO_EXAMPLES:
 		add_card_line("· " + tr(k), 18, Color(1, 1, 1, 0.85))
