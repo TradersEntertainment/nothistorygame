@@ -670,6 +670,10 @@ class Boya:
 	var st := SurfaceTool.new()
 	var n := 0
 	var nz := FastNoiseLite.new()
+	## Yürüme yüzü (WorldWalk): aynı gövdelerin 8 kenarlı, en çok 5 sıralı kaba biçimi. Tek tezgâhın malı 42 bin üçgen çarpışmaydı,
+	## 43o'da otuz kadar tezgâh 1,2 milyon ediyordu; somunun kabarcığına kadar çarpışmaya gerek yok
+	var sade := PackedVector3Array()
+	var _sade_n := 0
 
 	func _init() -> void:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -695,6 +699,33 @@ class Boya:
 				for k: int in [a, a + 1, a + seg + 1, a + 1, a + seg + 2, a + seg + 1]:
 					st.add_index(k)
 		n += m * (seg + 1)
+		_sade_n += m * (seg + 1)
+		_sade_ekle(xf, profil)
+
+
+	func _sade_ekle(xf: Transform3D, profil: Array) -> void:
+		var m := profil.size()
+		var en := 0
+		for j in m:
+			if (profil[j] as Vector2).x > (profil[en] as Vector2).x:
+				en = j
+		var onceki := -1
+		for j: int in [0, en / 2, en, (en + m - 1) / 2, m - 1]:
+			if j == onceki:
+				continue
+			if onceki >= 0:
+				var p: Vector2 = profil[onceki]
+				var q: Vector2 = profil[j]
+				for i in 8:
+					var a := Vector2.from_angle(TAU * i / 8.0) * 1.04      # sekizgen dairenin ortalamasında
+					var b := Vector2.from_angle(TAU * (i + 1) / 8.0) * 1.04
+					var pa := xf * Vector3(a.x * p.x, p.y, a.y * p.x)
+					var qb := xf * Vector3(b.x * q.x, q.y, b.y * q.x)
+					if p.x > 0.0:
+						sade.append_array([pa, xf * Vector3(b.x * p.x, p.y, b.y * p.x), qb])
+					if q.x > 0.0:
+						sade.append_array([pa, qb, xf * Vector3(a.x * q.x, q.y, a.y * q.x)])
+			onceki = j
 
 	func kur(parent: Node3D, ad := "Erzak") -> MeshInstance3D:
 		st.generate_normals()
@@ -703,6 +734,8 @@ class Boya:
 		mi.mesh = st.commit()
 		mi.material_override = erzak_mat()
 		mi.set_meta("no_bake", true)
+		if n > 0 and _sade_n == n and mi.mesh != null:
+			mi.mesh.set_meta("yuru_yuz", sade)
 		parent.add_child(mi)
 		return mi
 

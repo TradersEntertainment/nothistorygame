@@ -72,13 +72,20 @@ static func dawn(root: Node) -> void:
 				sm.sky_top_color = Color("4a5a8a")
 				sm.sky_horizon_color = Color("f0a878")
 				sm.ground_horizon_color = Color("a07868")
-			e.ambient_light_color = Color("c8a8a0")
-			e.ambient_light_energy = 0.8
-			e.fog_light_color = Color("c89880")
+			# Gölge serin, güneş sıcak: ikisi de aynı pembeyken sur, gök ve deniz tek renge karışıyordu
+			e.ambient_light_color = Color("7e86b0")
+			e.ambient_light_energy = 0.5
+			e.fog_light_color = Color("a88890")
+			e.fog_density *= 0.64
 		elif c is DirectionalLight3D:
-			(c as DirectionalLight3D).light_color = Color("ffc890")
-			(c as DirectionalLight3D).light_energy = 0.9
-			(c as DirectionalLight3D).rotation_degrees = Vector3(-12, -70, 0)
+			(c as DirectionalLight3D).light_color = Color("ff9e58")
+			(c as DirectionalLight3D).light_energy = 1.7
+			(c as DirectionalLight3D).rotation_degrees = Vector3(-10, -50, 0)
+	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var su := m.material_override as ShaderMaterial
+		if su and su.shader and su.shader.resource_path.ends_with("water.gdshader"):
+			su.set_shader_parameter("sky_tint", Color(0.5, 0.47, 0.6))
+			su.set_shader_parameter("glint", 0.35)
 
 
 ## tas: false ise taş halkası kurulmaz (yeri önceden taşlı ocak)
