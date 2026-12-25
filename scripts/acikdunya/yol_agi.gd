@@ -60,6 +60,10 @@ var kapilar: Array = []               # [{ad, sinif, p: Vector2, yok: bool (dün
 var yerler := {}                      # ad → Vector2 (iskeleler, kapıların dışı, otağ kapısı …)
 var engel := PackedVector2Array()     # sur, kıyı, siper çizgileri: a, b çiftleri (kapı ağızları açık)
 
+var meydan := {}                       # ordugâh meydanının dolu yerleri {x0, z0, n, dolu (1 m)}: ağa çıkan düz parça tezgâhı dolanır
+var _my_yol: AStarGrid2D
+var _my_kilit := Mutex.new()           # arama iş parçacığında da koşar
+
 var _bas := PackedInt32Array()        # düğüm → komşu dizisinin başı
 var _kom := PackedInt32Array()
 var _kke := PackedInt32Array()
@@ -90,6 +94,8 @@ func kur(veri: Dictionary) -> void:
 	kapilar = (veri["kapilar"] as Array).duplicate(true)
 	engel = veri.get("engel", PackedVector2Array())
 	yerler = veri.get("yer", {})
+	meydan = veri.get("meydan", {})
+	_my_yol = null
 	dunya = str(veri.get("dunya", ""))
 	imza = str(veri.get("imza", ""))
 	var der := PackedInt32Array()
@@ -432,7 +438,122 @@ func _ara(a: Vector2, b: Vector2, kip: String, kapi_yok: bool) -> Dictionary:
 
 
 func _dogrudan(a: Vector2, b: Vector2, sure: float) -> Dictionary:
-	return {"tam": true, "nokta": PackedVector2Array([a, b]), "tur": PackedByteArray([DOGRUDAN]), "boy": a.distance_to(b), "sure": sure, "kapali": ""}
+	var n := _dolan(a, b)
+	var t := PackedByteArray()
+	t.resize(n.size() - 1)
+	t.fill(DOGRUDAN)
+	var boy := 0.0
+	for i in t.size():
+		boy += n[i].distance_to(n[i + 1])
+	return {"tam": true, "nokta": n, "tur": t, "boy": boy, "sure": sure * maxf(1.0, boy / maxf(a.distance_to(b), 0.1)), "kapali": ""}
+
+
+# ---------------------------------------------------------------- ordugâh meydanı (1 m'lik doluluk)
+
+const MEYDAN_PAY := 24                 # m: çevresinde boş sayılan şerit
+
+## Ağın dışındaki düz parça meydanda bir şeyin içinden geçiyorsa çevresinden dolanır. Döner: [a … b]
+func _dolan(a: Vector2, b: Vector2) -> PackedVector2Array:
+	var duz := PackedVector2Array([a, b])
+	if meydan.is_empty() or meydan_bos(meydan, a, b):
+		return duz
+	_my_kilit.lock()
+	if _my_yol == null:
+		_my_yol = meydan_agi(meydan)
+	var h := meydan_yolu(meydan, _my_yol, a, b)
+	_my_kilit.unlock()
+	return h if not h.is_empty() else duz
+
+
+static func meydan_dolu_mu(my: Dictionary, q: Vector2) -> bool:
+	var n := int(my["n"])
+	var x := floori(q.x - float(my["x0"]))
+	var y := floori(q.y - float(my["z0"]))
+	return x >= 0 and y >= 0 and x < n and y < n and (my["dolu"] as PackedByteArray)[y * n + x] == 1
+
+
+static func meydan_bos(my: Dictionary, a: Vector2, b: Vector2) -> bool:
+	var r := Rect2(my["x0"], my["z0"], my["n"], my["n"])
+	if not r.has_point(a) and not r.has_point(b) and not _kutu_keser(r, a, b):
+		return true
+	var k := maxi(1, ceili(a.distance_to(b) / 0.25))
+	for j in k + 1:
+		if meydan_dolu_mu(my, a.lerp(b, float(j) / k)):
+			return false
+	return true
+
+
+static func meydan_agi(my: Dictionary) -> AStarGrid2D:
+	var n := int(my["n"])
+	var dolu: PackedByteArray = my["dolu"]
+	var y := AStarGrid2D.new()
+	y.region = Rect2i(-MEYDAN_PAY, -MEYDAN_PAY, n + MEYDAN_PAY * 2, n + MEYDAN_PAY * 2)
+	y.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	y.update()
+	for c in n * n:
+		if dolu[c] == 0:
+			continue
+		var q := Vector2i(c % n, c / n)
+		y.set_point_solid(q)
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				y.set_point_weight_scale(q + Vector2i(dx, dz), 2.5)          # eşyaya sürtünmeden
+	return y
+
+
+## a'dan b'ye, dolu yerlerin çevresinden; dolanacak yer yoksa boş. Dolu yerdeki uç (tezgâha yaslanmış oyuncu, tezgâhın
+## ardındaki kişi) önce en yakın boş hücreye çıkar.
+static func meydan_yolu(my: Dictionary, yol: AStarGrid2D, a: Vector2, b: Vector2) -> PackedVector2Array:
+	var o := Vector2(my["x0"], my["z0"])
+	var kutu := Rect2(o, Vector2(my["n"], my["n"])).grow(MEYDAN_PAY - 1.0)
+	var uc := [a, b]
+	for i in 2:
+		var q: Vector2 = uc[i]
+		if not kutu.has_point(q):                            # çok uzaktaki uç: çizginin kutuya girdiği yerden
+			var yak := INF
+			for k in 4:
+				var k0 := kutu.position + kutu.size * Vector2(1 if k in [1, 2] else 0, 1 if k > 1 else 0)
+				var k1 := kutu.position + kutu.size * Vector2(1 if k in [0, 1] else 0, 1 if k in [1, 2] else 0)
+				var v: Variant = Geometry2D.segment_intersects_segment(a, b, k0, k1)
+				if v != null and (v as Vector2).distance_to(uc[i]) < yak:
+					yak = (v as Vector2).distance_to(uc[i])
+					q = (v as Vector2).lerp(uc[1 - i], 0.001)
+			if yak == INF:
+				return PackedVector2Array()
+		elif meydan_dolu_mu(my, q):
+			var c := Vector2i((q - o).floor())
+			var yak := INF
+			for y in range(c.y - 5, c.y + 6):
+				for x in range(c.x - 5, c.x + 6):
+					var m := o + Vector2(x + 0.5, y + 0.5)
+					if m.distance_to(uc[i]) < yak and not meydan_dolu_mu(my, m):
+						yak = m.distance_to(uc[i])
+						q = m
+		uc[i] = q
+	var ca := Vector2i(((uc[0] as Vector2) - o).floor())
+	var cb := Vector2i(((uc[1] as Vector2) - o).floor())
+	if not yol.region.has_point(ca) or not yol.region.has_point(cb):
+		return PackedVector2Array()
+	var ids := yol.get_id_path(ca, cb)
+	if ids.is_empty():
+		return PackedVector2Array()
+	var h := PackedVector2Array([uc[0]])
+	for i in range(1, ids.size() - 1):
+		h.append(o + Vector2(ids[i]) + Vector2(0.5, 0.5))
+	h.append(uc[1])
+	var out := PackedVector2Array([a])
+	if a.distance_to(h[0]) > 0.05:
+		out.append(h[0])
+	var i := 0
+	while i < h.size() - 1:
+		var j := h.size() - 1
+		while j > i + 1 and not meydan_bos(my, h[i], h[j]):
+			j -= 1
+		out.append(h[j])
+		i = j
+	if b.distance_to(out[out.size() - 1]) > 0.05:
+		out.append(b)
+	return out
 
 
 ## Üst üste düşen noktaları ayıklar; kapalı kapıda keser
@@ -452,6 +573,15 @@ func _topla(ns: Array, ts: Array, ks: Array, sure: float) -> Dictionary:
 		if u < 0.35:
 			if i == ns.size() - 1 and t.size() > 0:
 				n[n.size() - 1] = q
+			continue
+		if ts[i - 1] == DOGRUDAN and not meydan.is_empty():
+			var h := _dolan(n[n.size() - 1], q)
+			var eski := boy
+			for j in range(1, h.size()):
+				boy += h[j - 1].distance_to(h[j])
+				n.append(h[j])
+				t.append(DOGRUDAN)
+			sure += (boy - eski - u) / 2.7
 			continue
 		n.append(q)
 		t.append(ts[i - 1])

@@ -498,7 +498,7 @@ static func eski(ham: Dictionary) -> Dictionary:
 					w = 1.1
 		ag[c] = w
 	# Ordugâh meydanı (CampDay): tezgâh, çadır ve ocaklar oyunun kendi çarpışmasından (tests/_cevre/acik_yol_kare.gd döker)
-	var my: Dictionary = e.get("meydan", {})
+	var my := cepsiz(e.get("meydan", {}))
 	var mr := Rect2(my["x0"], my["z0"], my["n"], my["n"]) if not my.is_empty() else Rect2()
 	for t: Vector3 in e["cadir"]:
 		if not mr.has_point(Vector2(t.x, t.y)):
@@ -669,34 +669,51 @@ static func eski(ham: Dictionary) -> Dictionary:
 	var za := Vector2(yl["chain_s"].x, yl["chain_s"].z)
 	var zb := Vector2(yl["chain_n"].x, yl["chain_n"].z)
 	_su_yolu(depo, kl, suz, suk, suc, za, zb)
-	return _bitir(depo, kl, en, yer, "eski", func(a: Vector2, b: Vector2) -> bool:
+	var son := _bitir(depo, kl, en, yer, "eski", func(a: Vector2, b: Vector2) -> bool:
 		return absf(a.x) < 690.0 and a.y < -14.0 and b.y < -14.0 and AG._temiz(ev, a, b))
+	son["meydan"] = my
+	return son
+
+
+## Çadırların arasında dışarıya kapalı kalan cepler de dolu sayılır (oradan yol başlamaz, oraya yol bitmez)
+static func cepsiz(my: Dictionary) -> Dictionary:
+	if my.is_empty():
+		return my
+	var n := int(my["n"])
+	var dolu: PackedByteArray = my["dolu"]
+	var gor := PackedByteArray()
+	gor.resize(n * n)
+	var kuy := PackedInt32Array()
+	for i in n:
+		for c: int in [i, (n - 1) * n + i, i * n, i * n + n - 1]:
+			if dolu[c] == 0 and gor[c] == 0:
+				gor[c] = 1
+				kuy.append(c)
+	var k := 0
+	while k < kuy.size():
+		var c := kuy[k]
+		k += 1
+		for y: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var x := c % n + y.x
+			var z := c / n + y.y
+			if x >= 0 and z >= 0 and x < n and z < n and dolu[z * n + x] == 0 and gor[z * n + x] == 0:
+				gor[z * n + x] = 1
+				kuy.append(z * n + x)
+	var yeni := dolu.duplicate()
+	for c in n * n:
+		if gor[c] == 0:
+			yeni[c] = 1
+	var o := my.duplicate()
+	o["dolu"] = yeni
+	return o
 
 
 ## Meydandan geçen kenarlar 1 m'lik ızgarada tezgâhın, ocağın çevresinden dolanır (ağ 4 m'lik hücreyle kurulur, onları göremez)
 static func _meydanda(l: Array, my: Dictionary) -> Array:
 	if my.is_empty():
 		return l
-	const PAY := 24                                          # çevresinde boş sayılan şerit: meydana giren kenarlar da dolansın
-	var n := int(my["n"])
 	var o := Vector2(my["x0"], my["z0"])
-	var dolu: PackedByteArray = my["dolu"]
-	var yol := AStarGrid2D.new()
-	yol.region = Rect2i(-PAY, -PAY, n + PAY * 2, n + PAY * 2)
-	yol.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	yol.update()
-	for y in n:
-		for x in n:
-			if dolu[y * n + x] == 1:
-				yol.set_point_solid(Vector2i(x, y))
-			elif meydan_dolu(my, o + Vector2(x + 0.5, y + 0.5), 1.0) > 0.0:
-				yol.set_point_weight_scale(Vector2i(x, y), 2.5)
-	var bos := func(a: Vector2, b: Vector2) -> bool:
-		var k := maxi(1, ceili(a.distance_to(b) / 0.25))
-		for j in k + 1:
-			if meydan_dolu(my, a.lerp(b, float(j) / k), 0.0) > 0.5:
-				return false
-		return true
+	var yol := AG.meydan_agi(my)
 	# Dolu yere düşen uç en yakın boş hücreye kayar (yere bağlı: aynı uç her kenarda aynı yere gider)
 	var tasi := func(p: Vector2) -> Vector2:
 		if meydan_dolu(my, p, 0.0) < 0.5:
@@ -715,28 +732,16 @@ static func _meydanda(l: Array, my: Dictionary) -> Array:
 	for s: Array in l:
 		var a: Vector2 = tasi.call(s[0])
 		var b: Vector2 = tasi.call(s[1])
-		var ca := Vector2i((a - o).floor())
-		var cb := Vector2i((b - o).floor())
 		if a.distance_to(b) < 0.5:
 			continue
-		if bos.call(a, b) or not yol.region.has_point(ca) or not yol.region.has_point(cb):
-			out.append([a, b, s[2]])
-			continue
-		var h := PackedVector2Array([a])
-		var ids := yol.get_id_path(ca, cb)
-		if ids.is_empty():
-			print("  meydanda dolanacak yer yok: ", a, " ", b)
-			continue
-		for i in range(1, ids.size() - 1):
-			h.append(o + Vector2(ids[i]) + Vector2(0.5, 0.5))
-		h.append(b)
-		var i := 0
-		while i < h.size() - 1:
-			var j := h.size() - 1
-			while j > i + 1 and not bos.call(h[i], h[j]):
-				j -= 1
-			out.append([h[i], h[j], s[2]])
-			i = j
+		var h := PackedVector2Array([a, b])
+		if not AG.meydan_bos(my, a, b):
+			h = AG.meydan_yolu(my, yol, a, b)
+			if h.is_empty():
+				print("  meydanda dolanacak yer yok: ", a, " ", b)
+				continue
+		for i in h.size() - 1:
+			out.append([h[i], h[i + 1], s[2]])
 	return out
 
 

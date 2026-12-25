@@ -1,7 +1,7 @@
 extends Node
 ## Yol tarifinin kareleri, iki dünyada: 31o'nun caddesi (İstanbul v2), sonra aynı açılışta 9'un ordugâhı (eski dünya).
 ##   ET=yol_kare SURE=700 bash C:/oyun/arac/kapak.sh 31o --bekle=8 --adet=0 --kodbekle=690 --kod='var n = load("res://tests/_cevre/acik_yol_kare.gd").new()|n.ch = ch|ch.get_tree().root.add_child(n)'
-## Dolu makinede 700 sn ikisine yetmez; yalnız eski dünya: `kapak.sh 9 …` ve kodda `|n.eski = true` (ch'den sonra)
+## Dolu makinede 700 sn ikisine yetmez; yalnız eski dünya: `kapak.sh 9 …` ve kodda `|n.eski = true` (ch'den sonra); meydan dökümü için `|n.dok = true` da
 ## Çıktı: C:/oyun/kare/kapak/yol_*.jpg ve günlükte YOLKARE satırları (yol boyu, çizimin süresi)
 const TARIF := preload("res://scripts/acikdunya/yol_tarifi.gd")
 const AG := preload("res://scripts/acikdunya/yol_agi.gd")
@@ -10,6 +10,7 @@ const KAYNAK := preload("res://scripts/acikdunya/yol_kaynak.gd")
 const MINI := "D:/oyun_gecici/mini_yol/veri/"
 
 var ch: Node
+var dok := false                # meydanın dolu yerleri yeniden dökülür, ağ bu koşuda onunla pişer (yoksa oyundaki veri)
 var eski := false               # açık bölüm zaten 9: v2 yarısı atlanır
 var pl: Player
 var hud: Hud
@@ -290,7 +291,8 @@ func _ready() -> void:
 		ch = (load("res://scenes/chapter9.tscn") as PackedScene).instantiate()
 		get_tree().root.add_child(ch)
 		await sn(16.0)
-	await meydan()
+	if dok:
+		await meydan()
 	await dunya("eski", Vector2(-694, 250), [AG.ORDUGAH, AG.PATIKA, AG.YOL], PackedVector3Array())
 	ch.queue_free()
 	await sn(2.0)

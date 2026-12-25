@@ -546,7 +546,7 @@ func _isaret_koy(d: Dictionary) -> void:
 		return
 	var i: int = d["i"]
 	var tur := _tur[mini(i, _tur.size() - 1)]
-	if tur in [AG.SU, AG.ISKELE, AG.KOPRU]:
+	if tur in [AG.SU, AG.ISKELE, AG.KOPRU, AG.DOGRUDAN]:          # DOGRUDAN: tezgâh dolanan ilk/son metreler dönemeç değil
 		return
 	var sokakta := tur in [AG.MESE, AG.YOL, AG.SOKAK, AG.BASAMAK, AG.KAPI]
 	if _isaret.is_empty():
