@@ -32,8 +32,8 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.09, 0.94)
-	sb.border_color = Color("8ecbff")
+	sb.bg_color = Color(0.065, 0.052, 0.042, 0.94)
+	sb.border_color = Color("c9a24a")      # menüyle aynı çerçeve
 	sb.set_border_width_all(2)
 	sb.set_corner_radius_all(12)
 	sb.set_content_margin_all(12)
@@ -46,6 +46,7 @@ func _ready() -> void:
 	_pic.custom_minimum_size = Vector2(PIC, PIC)
 	_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_pic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN      # uzun lafta resim boyuna uzayıp yüzü yarım kesiyordu
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(_pic)
 	var col := VBoxContainer.new()

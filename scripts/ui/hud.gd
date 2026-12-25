@@ -947,14 +947,33 @@ func _istem_ciz() -> void:
 	var orta := _prompt.position.x + _prompt.size.x * 0.5
 	var sh := float(_prompt.get_line_height()) + _prompt.get_theme_constant("line_spacing")
 	var a := _istem_t * _prompt.modulate.a
-	var r := Rect2(orta - en * 0.5 - 16.0, _prompt.position.y - 5.0, en + 32.0, sh * satir + 10.0)
-	_istem_zemin.draw_style_box(G.kutu(Color(0.05, 0.04, 0.035, 0.62 * a), Color(G.PIRINC, 0.5 * a), 10, 1), r)
 	var i := t.find(" · ")
+	var ara := 3
 	if i <= 0 or i > 9:
 		i = t.find(": ")      # iki yazım da var: "E · Konuş", "E: Kapıyı aç"
-	if satir == 1 and i > 0 and i <= 9:
-		var tw := f.get_string_size(t.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
-		_istem_zemin.draw_style_box(G.kutu(Color(0.42, 0.31, 0.12, 0.95 * a), Color(G.PIRINC.lightened(0.15), a), 6, 2), Rect2(orta - en * 0.5 - 7.0, _prompt.position.y + 0.5, tw + 14.0, sh - 1.0))
+		ara = 2
+	# Tuşlu tek satır: kapak ve yazı burada çizilir (nokta kapağın kenarına yapışıyordu); yazının kendisi saklanır
+	_istem_tuslu = satir == 1 and i > 0 and i <= 9
+	_prompt.self_modulate.a = 0.0 if _istem_tuslu else _istem_t
+	if not _istem_tuslu:
+		_istem_zemin.draw_style_box(G.kutu(Color(0.05, 0.04, 0.035, 0.62 * a), Color(G.PIRINC, 0.5 * a), 10, 1),
+			Rect2(orta - en * 0.5 - 16.0, _prompt.position.y - 5.0, en + 32.0, sh * satir + 10.0))
+		return
+	var tk := t.substr(0, i)
+	var kalan := t.substr(i + ara)
+	var tw := maxf(sh - 1.0, f.get_string_size(tk, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x + 14.0)
+	var kw := f.get_string_size(kalan, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+	var x := orta - (tw + 11.0 + kw) * 0.5
+	var y := _prompt.position.y
+	var taban := y + f.get_ascent(boy)
+	_istem_zemin.draw_style_box(G.kutu(Color(0.05, 0.04, 0.035, 0.62 * a), Color(G.PIRINC, 0.5 * a), 10, 1), Rect2(x - 8.0, y - 5.0, tw + 11.0 + kw + 24.0, sh + 10.0))
+	_istem_zemin.draw_style_box(G.kutu(Color(0.42, 0.31, 0.12, 0.95 * a), Color(G.PIRINC.lightened(0.15), a), 6, 2), Rect2(x, y + 0.5, tw, sh - 1.0))
+	_istem_zemin.draw_string(f, Vector2(x, taban), tk, HORIZONTAL_ALIGNMENT_CENTER, tw, boy, Color(1, 1, 1, a))
+	_istem_zemin.draw_string_outline(f, Vector2(x + tw + 11.0, taban), kalan, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, 5, Color(0, 0, 0, 0.75 * a))
+	_istem_zemin.draw_string(f, Vector2(x + tw + 11.0, taban), kalan, HORIZONTAL_ALIGNMENT_LEFT, -1, boy, Color(1, 1, 1, a))
+
+
+var _istem_tuslu := false
 
 
 func _istem_tick(delta: float) -> void:
@@ -964,7 +983,7 @@ func _istem_tick(delta: float) -> void:
 		_istem_son = _prompt.text
 	var var_mi := _prompt.text != ""
 	_istem_t = move_toward(_istem_t, 1.0 if var_mi else 0.0, delta * 9.0)
-	_prompt.self_modulate.a = _istem_t
+	_prompt.self_modulate.a = 0.0 if _istem_tuslu and var_mi else _istem_t
 	_istem_zemin.visible = var_mi and _prompt.visible
 	if _istem_zemin.visible:
 		_istem_zemin.queue_redraw()

@@ -214,14 +214,14 @@ func _draw() -> void:
 	# Damga (eğik): sağ altta, düğümlerin ve alt bilgilerin dışında
 	var v := 1.0 if GameState.autotest else clampf((_t - ACILIS + 0.12) / 0.16, 0.0, 1.0)
 	if v > 0.0:
-		var en := 280.0
+		var en := 340.0
 		var olc := lerpf(1.7, 1.0, v * v)
 		draw_set_transform(Vector2(size.x - en * 0.5 - 34.0, size.y - 66.0 - 116.0 * float(_sigmaz(en))), -0.12, Vector2.ONE * olc)
 		var mur := Color(KIRMIZI, 0.8 * v)
 		draw_style_box(G.kutu(Color(KIRMIZI, 0.05 * v), mur, 6, 3), Rect2(Vector2(-en * 0.5, -29), Vector2(en, 58)))
 		draw_string(bfont, Vector2(-en * 0.5 + 8.0, -3), "ZAMAN BÜROSU", HORIZONTAL_ALIGNMENT_CENTER, en - 16.0, 19, mur)
 		var alt := tr("UI_FLOW_STAMP")
-		draw_string(font, Vector2(-en * 0.5 + 8.0, 17), alt, HORIZONTAL_ALIGNMENT_CENTER, en - 16.0, G.sigan(font, alt, 13, en - 18.0), mur)
+		draw_string(font, Vector2(-en * 0.5 + 8.0, 17), alt, HORIZONTAL_ALIGNMENT_CENTER, en - 16.0, G.sigan(font, alt, 13, en - 26.0), mur)
 		draw_set_transform(Vector2.ZERO)
 
 
