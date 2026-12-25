@@ -61,7 +61,8 @@ func _ready() -> void:
 	fatih.scale = Vector3(1.06, 1.06, 1.06)
 	fatih.visible = false
 	add_child(fatih)
-	Props.box(fatih, Vector3(0.06, 1.1, 0.02), Vector3(0, 0.95, 0.25), Color("d8b040"))
+	if not GModel.acik():      # kaftan modelinin kendi şeridi var; bu çıta önünde boyalı levha gibi duruyordu
+		Props.box(fatih, Vector3(0.06, 1.1, 0.02), Vector3(0, 0.95, 0.25), Color("d8b040"))
 	if GameState.autotest:
 		Engine.time_scale = 2.5
 	if GameState.shots_dir != "":
@@ -333,10 +334,83 @@ func _fire() -> void:
 	_outcome = "10Z.2"
 
 
+## Ziyafet yeri: halının üstünde ayaklı sofra ve üstünde sini, çevresinde minderler; davetliler bağdaş kurmuş bekler, baş
+## minder Sultan'ın. İki yanda ayaklı fenerler, ibrikle leğen, ekmek sepeti (akşam yalnız mutfak vardı, sofra yoktu)
+const SOFRA := Vector3(-5.6, 0.0, -6.9)
+func _ziyafet_yeri() -> void:
+	var MU := preload("res://scripts/level/mutfak.gd")
+	if not MU.acik() or not GModel.var_mi("otag_ici_sofra"):
+		return
+	var k := Node3D.new()
+	k.name = "Ziyafet"
+	k.position = Vector3(SOFRA.x, CampDay.height(SOFRA.x, SOFRA.z), SOFRA.z)
+	k.rotation.y = 0.3
+	add_child(k)
+	MU.hali(k, Vector3(0, 0.018, 0), 0.0, Vector2(4.6, 3.6))
+	# Sofra için meydandaki çatılmış mızraklar kaldırıldı (halıya giriyordu)
+	for c in day.find_children("*Catma*", "Node3D", false, false):
+		c.queue_free()
+	var hs := {"uyum": "boy", "boy": 0.36}
+	GModel.koy(k, "otag_ici_sofra", Vector3(0, 0.03, 0), 0.0, hs)
+	var y := GModel.yuzey_y("otag_ici_sofra", hs, 0.0, 0.0, 3.0)
+	y = 0.36 if y == -INF else y + 0.035
+	var b: RefCounted = MU.Boya.new()
+	# Sofranın üstü: ortada iki sahan, çevrede kâseler, pide destesi, somun, elma ve ayva
+	for i in 2:
+		var s := _plate_model()
+		s.position = Vector3(-0.13 + i * 0.27, y + 0.012, -0.03 + i * 0.05)
+		s.rotation.y = i * 1.9
+		k.add_child(s)
+	for i in 5:
+		var a := i * TAU / 5.0 + 0.6
+		MU.esya(k, "esya/el/esya_corba_kasesi", Vector3(cos(a) * 0.36, y, sin(a) * 0.36), Vector3(0.15, 0.065, 0.15), i * 71.0)
+		MU.esya(k, "esya/el/esya_tahta_kasik", Vector3(cos(a + 0.28) * 0.4, y, sin(a + 0.28) * 0.4), Vector3(0.2, 0.024, 0.044), -rad_to_deg(a) + 8.0, {"ana": ""})
+	for i in 4:
+		MU.pide(b, Vector3(-0.02, y + i * 0.024, 0.27), i * 1.7, 0.72)
+	for i in 6:
+		MU.elma(b, Vector3(0.03 + (i % 3) * 0.075, y + 0.05 * float(i / 3), -0.27 + 0.04 * float(i / 3)), i * 1.1, 0.95, i % 3)
+	# Minderler ve davetliler (paşa, molla, yeniçeri ağası): baş minder (−z, büyük) boş
+	GModel.koy(k, "edirne_minder", Vector3(0, 0.02, -1.22), 0.0, {"ayak": Vector2(1.25, 0.95), "kat": "kumas", "gomme": 0.0})
+	var konuk := [[2.7, "osm_vezir", "vizier", Color("3a6b3a")], [0.35, "osm_ulema", "turban", Color("3a4a5a")], [1.5, "osm_vezir", "vizier", Color("6a4a2c")]]
+	for i in konuk.size():
+		var q: Array = konuk[i]
+		var a: float = q[0]
+		var yer := Vector3(cos(a) * 1.22, 0.0, sin(a) * 1.05)
+		var kisi := Person.new({"coat": q[3], "robe": q[3], "pants": Color("2a2a30"), "hat": q[2], "beard": true, "mustache": true, "hair": Color("4a4038"), "skin": Color("d9a07a"), "n": i + 3})
+		kisi.set_meta("gderi_tip", q[1])
+		kisi.set_meta("no_talk", true)
+		kisi.set_meta("no_chat", true)
+		kisi.position = yer + Vector3(0, 0.03, 0)
+		kisi.rotation.y = atan2(-yer.x, -yer.z) + [0.5, -0.3, 0.0][i]
+		k.add_child(kisi)
+		kisi.set_activity("sit_ground")
+	# Sofranın çevresi: ibrik ve leğen, ekmek sepeti, testi
+	GModel.koy(k, "otag_ici_ibrik_legen", Vector3(1.75, 0.02, -0.95), 30.0, {"uyum": "boy", "boy": 0.34, "kat": "metal"})
+	MU.esya(k, "esya_sepet", Vector3(-1.7, 0.02, -0.85), Vector3(0.5, 0.24, 0.5), 20.0)
+	for i in 5:
+		MU.somun(b, Vector3(-1.7 + cos(i * 1.26) * 0.11, 0.15, -0.85 + sin(i * 1.26) * 0.11), i * 1.3, 0.62)
+	MU.esya(k, "esya/el/esya_testi", Vector3(-1.95, 0.02, -0.35), Vector3(0.22, 0.38, 0.22), 70.0)
+	b.kur(k, "ZiyafetSofrasi")
+	# Ayaklı fenerler: sofraya sıcak ışık (gölgesiz)
+	for sx: float in [-1.0, 1.0]:
+		var f := Vector3(sx * 1.95, 0.0, -1.45)
+		MU.direkler(k, [[f, f + Vector3(0, 1.75, 0), 0.035], [f + Vector3(0, 1.7, 0), f + Vector3(-sx * 0.34, 1.7, 0), 0.02]], Color("6a4a30"), 5)
+		GModel.koy(k, "otag_ici_fener", f + Vector3(-sx * 0.3, 1.24, 0), 0.0, {"uyum": "boy", "boy": 0.44, "kat": "metal", "gomme": 0.0})
+		Flame.glow(k, f + Vector3(-sx * 0.3, 1.45, 0), 0.9, 0.5, Color("ffe0a0"), Color("ff9a3a"))
+	var l := OmniLight3D.new()
+	l.position = Vector3(0, 1.7, -0.7)
+	l.light_color = Color("ffb868")
+	l.light_energy = 1.5
+	l.omni_range = 5.5
+	l.shadow_enabled = false
+	k.add_child(l)
+
+
 ## 10Z.1: akşam, ziyafet. Fatih mutfağa gelir.
 func _feast() -> void:
 	await hud.fade_to(1.0, 0.8)
 	day.make_night()
+	_ziyafet_yeri()
 	await hud.card([[tr("UI_CH10Z_EVENING"), 30, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
 	player.global_position = TOLGA_AT + Vector3(0.6, 0.1, 0.4)
