@@ -93,13 +93,15 @@ func _build() -> void:
 		SeaBattle.war_galley(self, carrack.to_global(Vector3(-(SeaBattle.RAIL_X + SeaBattle.GALLEY_RAIL_X + 0.7), 0, z)), yaw, true, true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2004
+	var cevre: Array = []
 	for i in 10:
 		var a := rng.randf_range(0.0, TAU)
 		var r := rng.randf_range(26.0, 46.0)
 		var p := SeaBattle.BATTLE + Vector3(cos(a) * r, 0, sin(a) * r)
 		if p.z > SeaBattle.BATTLE.z + 8.0 and absf(p.x - SeaBattle.SULTAN_TO.x) < 30.0:
 			continue
-		SeaBattle.war_galley(self, p, atan2(SeaBattle.BATTLE.x - p.x, SeaBattle.BATTLE.z - p.z) + PI, false, i % 2 == 0)
+		cevre.append(SeaBattle.war_galley(self, p, atan2(SeaBattle.BATTLE.x - p.x, SeaBattle.BATTLE.z - p.z) + PI, false, i % 2 == 0))
+	SeaBattle.tayfa_kalabalik(self, cevre)
 	# Küpeştenin üstü görünmez duvar (güverteden denize atlanmasın)
 	for sx: float in [-1.0, 1.0]:
 		var w := Props.solid(carrack, Vector3(0.2, 2.4, 15.2), Vector3(sx * SeaBattle.RAIL_X, SeaBattle.RAIL_TOP + 1.2, -0.3), Color.WHITE)
@@ -113,8 +115,7 @@ func _build() -> void:
 	carrack.add_child(captain)
 	captain.look_target = player
 	# Su fıçısı (ana direğin dibinde)
-	Props.cyl(carrack, 0.45, 1.0, Vector3(1.2, DECK + 0.5, 2.6), Color("6a4a2c"), Vector3.ZERO, 10)
-	Props.cyl(carrack, 0.42, 0.04, Vector3(1.2, DECK + 1.02, 2.6), Color("4a7aa8"), Vector3.ZERO, 10)
+	preload("res://scripts/level/mutfak.gd").su_ficisi(carrack, Vector3(1.2, DECK, 2.6), 0.45, 1.0)
 	Props.interactable(carrack, "barrel", Vector3(1.2, 1.4, 1.2), Vector3(1.2, DECK + 0.7, 2.6))
 	var sh := SeaBattle.shore(self)
 	horse = sh["horse"]
@@ -132,7 +133,8 @@ func _deck(local: Vector3) -> Vector3:
 ## bağlanmıştı), ikisi elinde kova bekler.
 func _crew_jobs() -> void:
 	var ship2: Node3D = ships[1] if ships.size() > 1 else null
-	var piles := Dressing.new(2929)          # taş yığınları tek ağda (çizim çağrısı artmasın)
+	var piles := Dressing.new(2929)          # babalar tek ağda (çizim çağrısı artmasın)
+	var tas: Array = []      # atılacak safra taşları: kırık, köşeli (yan yana üç düzgün küreydi, biri ayağın içindeydi)
 	for c: Node in carrack.get_meta("crew"):
 		var p := c as Person
 		if p == null:
@@ -140,9 +142,10 @@ func _crew_jobs() -> void:
 		var sx := signf(p.position.x)
 		var z := p.position.z
 		if sx < 0.0:
-			# Ayağının dibinde (basamakta, içeride) üç taşlık yığın
-			for k in 3:
-				piles.ball(0.12, Vector3(p.position.x + 0.28, p.position.y + 0.08, z + 0.3 + (k - 1) * 0.22), Color("4a4640").lerp(Color("5a544a"), k * 0.5), Vector3(1.1 - k * 0.1, 0.7, 0.9 + k * 0.1), 8)
+			# Ayağının yanında (basamakta) küçük yığın: altta beş, üstte iki taş
+			for k in 7:
+				var ust := k >= 5
+				tas.append([Vector3(p.position.x + (0.1 if ust else 0.0) + 0.21 * (k % 2), p.position.y + (0.13 if ust else 0.0), z + 0.52 + (0.12 + 0.2 * (k - 5) if ust else 0.19 * (k / 2)) + 0.03 * sin(k * 2.7)), 0.19 - 0.012 * (k % 3), false])
 			_stone_loop(p)
 		elif ship2 and int(round((z + 5.6) / 2.9)) % 2 == 1:
 			# Halat: yandaki geminin iskele küpeştesinden bizim küpeştenin üstünden ellere, oradan güvertedeki babaya
@@ -176,6 +179,9 @@ func _crew_jobs() -> void:
 		else:
 			p.give_tool("bucket")
 	piles.build(carrack)
+	var tr2 := RandomNumberGenerator.new()
+	tr2.seed = 2930
+	preload("res://scripts/level/moloz.gd").serp(carrack, tas, tr2, "AtmaTasi")
 
 
 ## Taş atan: taşı göğsünde iki eliyle tutar; 4-7 sn'de bir küpeşteden aşağıdaki kadırganın güvertesine atar (toz, gümbürtü),
