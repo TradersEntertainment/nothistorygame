@@ -15,6 +15,7 @@ extends Node3D
 ##   indirir, kapı yalnız bir baltayla iner (yarı hızda); çekmediyse (38O.2) hatırlatır, ikisi de vurur.
 ##   --autotest[=late|tezkire|pass|sailor_ok|sailor_bad]   (varsayılan: 39O.1; sailor_ok: 38O.1, sailor_bad: 38O.2)
 
+const Kir := preload("res://scripts/level/kir_esya.gd")
 const FLAG_TIME := 180.0
 const DOOR_RATE := 2.0
 ## 38o'nun izi: kapıyı kaç balta indiriyor (38O.1'de yalnız biri)
@@ -613,6 +614,10 @@ func _sailor_memory() -> void:
 		s.look_target = null
 
 
+var _yonga: CPUParticles3D
+var _yongalar: MultiMeshInstance3D
+
+
 func _axe_swing() -> void:
 	if _axes.is_empty():
 		return
@@ -628,8 +633,13 @@ func _axe_swing() -> void:
 			if is_instance_valid(s) and s.rig:
 				s.rig.lock = maxi(s.rig.lock - 1, 0))
 	Audio.sfx("chop", -6.0, randf_range(0.9, 1.1))
-	# Kıymık
-	Props.ball(self, 0.05, Vector3(-Petrion.HALF + 0.1, randf_range(1.0, 2.2), Petrion.CHURCH_Z + randf_range(-0.6, 0.6)), Color("8a6a4a"), Vector3(1, 0.4, 2), 4)
+	# Sıçrayan yongalar; dibinde birikir (her vuruşta kapının önünde havada asılı bir top kalıyordu)
+	if _yonga == null:
+		_yonga = Kir.yonga_sicrat(self, Vector3(1.0, 0.7, 0.0))
+		_yongalar = Kir.yongalar(self, Vector3(-Petrion.HALF + 0.75, 0.0, Petrion.CHURCH_Z), Vector2(0.9, 1.7), 90, 3947)
+	_yonga.position = Vector3(-Petrion.HALF + 0.22, randf_range(1.2, 1.7), s.global_position.z + randf_range(-0.2, 0.2))
+	_yonga.restart()
+	_yongalar.multimesh.visible_instance_count = mini(_yongalar.multimesh.visible_instance_count + 6, 90)
 
 
 ## Kaç kez gösterilebilir: Davud'un emri iki kez; Sultan'ın Tolga'ya kendi eliyle verdiği tezkire (Bölüm 12) cepteyse üç.
@@ -766,9 +776,7 @@ func _fire() -> void:
 	await hud.say("SPK_PRIEST", "D39O_PR_FIRE")
 	var fh := Petrion.FIRE_HOUSE
 	var flames: Array = []
-	for k in 3:
-		flames.append(Vfx.fire(city, Vector3(fh.x - 3.0, 6.6, fh.z - 2.4 + k * 2.4), 1.2))
-	flames.append(Vfx.fire(city, Vector3(fh.x + 0.4, 0.2, fh.z), 0.8))       # kapı alevli
+	flames.append(city.yangin())      # damda, pencerede, kapıda iç içe alevler (dört düz alev levhasıydı)
 	old_man = Person.new({"coat": Color("6a5a48"), "pants": Color("3a3028"), "beard": true, "hair": Color("e0e0d8"), "skin": Color("d8b090")})
 	old_man.set_meta("spk", "SPK_TOWNSMAN")
 	old_man.set_meta("climber", true)
@@ -785,6 +793,7 @@ func _fire() -> void:
 	var late := GameState.autotest_variant == "late"
 	var e := _env()
 	var fog0 := e.fog_density if e else 0.0
+	var fogc := e.fog_light_color if e else Color.BLACK
 	while roof_left > 0.0 and not _lowered:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
@@ -795,13 +804,17 @@ func _fire() -> void:
 		var inside := p.y > Petrion.ROOM_Y - 0.3 and absf(p.x) > Petrion.HALF + 0.2 and absf(p.z - fh.z) < 3.8
 		if inside != smoke_in:
 			smoke_in = inside
-			if e:
-				create_tween().tween_property(e, "fog_density", 0.07 if inside else fog0, 0.6)
+			if e and not inside:
+				create_tween().set_parallel().tween_property(e, "fog_density", fog0, 0.6)
+				e.fog_light_color = fogc
 			if inside:
 				hud.bark("SPK_TOLGA", "D39O_T_SMOKE", 3.0)
 		if inside:
 			var stoop := Input.is_action_pressed("dive") or GameState.autotest
 			player.eye_height = lerpf(player.eye_height, 0.9 if stoop else Player.EYE, dt * 8.0)
+			if e:      # duman tavanda toplanır: ayakta göz gözü görmez, eğilince önü açılır
+				e.fog_density = lerpf(e.fog_density, 0.05 if stoop else 0.24, minf(1.0, dt * 5.0))
+				e.fog_light_color = e.fog_light_color.lerp(Color("4a3428"), minf(1.0, dt * 5.0))
 			player.hurt((1.0 if stoop else 2.0) * dt * (0.5 if late else 1.0), Vector3.INF, true)
 			if fmod(roof_left, 2.0) < dt:
 				Audio.sfx("cough", -10.0, 0.8)
@@ -864,6 +877,7 @@ func _fire() -> void:
 	balance.visible = false
 	if e:
 		create_tween().tween_property(e, "fog_density", fog0, 0.6)
+		e.fog_light_color = fogc
 	player.eye_height = Player.EYE
 	hud.set_objective("")
 	player.frozen = true
@@ -914,11 +928,22 @@ func _fire() -> void:
 
 func _drop_tile(at: Vector3) -> void:
 	hud.bark("SPK_SAILOR", "D39O_S_TILE", 1.4)
-	var g := Props.cyl(self, 0.6, 0.02, Vector3(at.x, 0.03, at.z), Color(0, 0, 0), Vector3.ZERO, 12)
-	g.material_override = Props.mat(Color(0.05, 0.05, 0.05), 0.0, false, "", false)
-	var tile := Props.box(self, Vector3(0.4, 0.06, 0.3), Vector3(at.x, 7.0, at.z), Color("9a4a32"))
+	# Düşeceği yerde yumuşak gölge (kapkara diskti)
+	var g := MeshInstance3D.new()
+	g.mesh = Nature.detail_mesh("ash")
+	var gm := (Nature._soft(false) as StandardMaterial3D).duplicate() as StandardMaterial3D
+	gm.albedo_color = Color(0.03, 0.02, 0.02, 0.8)
+	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	g.material_override = gm
+	g.position = Vector3(at.x, 0.035, at.z)
+	g.scale = Vector3(1.7, 1.0, 1.7)
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(g)
+	var tile := Kir.kiremit(self)
+	tile.position = Vector3(at.x, 7.0, at.z)
 	var tw := tile.create_tween()
 	tw.tween_property(tile, "position:y", 0.1, 1.0).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(tile, "rotation", Vector3(5.0, 1.0, 3.0), 1.0)
 	await tw.finished
 	if is_instance_valid(g):
 		g.queue_free()
