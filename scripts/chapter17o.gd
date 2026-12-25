@@ -464,15 +464,21 @@ func _enemy(p: Vector3, length: float) -> Node3D:
 	var bk: Array = []
 	var kisi: Array = []
 	var say := int(length * 0.55)
+	var Don := preload("res://scripts/level/donanma.gd")
+	var ot := Gemi.Ag.new()      # oturaklar (kürekçiler havada çömeliyordu): üstü kalçanın altında
 	for k in say:
 		var z := lerpf(-h * 0.55, h * 0.6, float(k) / maxf(1.0, say - 1))
 		for sx: float in [-1.0, 1.0]:
 			var e: float = Gemi.en(ks, 1.2, z)
-			bk.append([Vector3(sx * e * 0.45, 1.5, z - 0.3), Vector3(sx * (e + 2.3), -0.05, z - 0.5 + 0.1 * sin(k * 2.0))])
+			bk.append([Vector3(sx * e * 0.45, 1.58, z + 0.55), Vector3(sx * (e + 2.3), -0.05, z + 0.3 + 0.1 * sin(k * 2.0))])      # sap ellerde (sırtındaydı)
+			Don.kutu(ot, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(sx * e * 0.52, 1.04, z + 0.09)), Vector3(0.3, 0.06, e * 0.84), Color("5e4a34").darkened(0.05 * (k % 3)), 0.01)
+			for ax: float in [0.2, 0.84]:
+				Don.kutu(ot, Transform3D(Basis(), Vector3(sx * e * ax, 0.88, z + 0.09)), Vector3(0.05, 0.27, 0.24), Color("46361f"), 0.01)
 			# Kürek başında, ayrı ayrı gemiciler (hepsi elleri boş oturan aynı kırmızı takkeliydi)
 			kisi.append([Transform3D(Basis(), Vector3(sx * e * 0.45, 0.75, z)),
 				{"side": "C", "coat": [Color("4a4038"), Color("3a4250")][(k + int(sx > 0.0)) % 2], "hat": "none", "pose": "row", "tip": ["venedik_denizci", "latin_halk"][(k + int(sx > 0.0)) % 2]}])
 	Gemi.kurekler(g, bk)
+	Gemi._koy(g, ot, Gemi._iki_yuz(), "Oturaklar")
 	Crowd.place(g, kisi, true)
 	return g
 
