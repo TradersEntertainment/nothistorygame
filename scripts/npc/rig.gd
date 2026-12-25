@@ -1405,6 +1405,10 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 			var jw: float = maxf(_jy[10], _jy[11]) if jel == "iki" else (_jy[10] if jel == "r" else _jy[11])
 			if float(j[1]) - lt < 0.6 and jw < 0.3:
 				continue
+			# Ortam sohbetinde (figüran) eli dolu kol jest yapmaz: mızraklı nöbetçi arkadaşıyla konuşurken iki kolunu kaldırıp
+			# mızrağı yatırıyordu (36b poterna). Baş ve gövde konuşmayı sürdürür
+			if ((_holding[1] and jel != "l") or (_holding[0] and jel != "r")) and owner != null and owner.get("chatting") == true and owner.get("talking") != true:
+				continue
 			gi = int(j[2])
 			var bc := int(j[4]) if j.size() > 4 else 0
 			if (jel == "r" or jel == "iki"):
@@ -1855,8 +1859,9 @@ const HALK_POZ := {
 		Vector2(-0.25, -1.55), Vector2(-0.05, 0.05), Vector2(0.06, 0.12)],
 	"goge_bak": [Vector3(-0.1, 0.0, 0.0), Vector3(-0.55, 0.06, 0.0), Vector3(0.38, -0.5, 0.12), Vector3(0.38, 0.5, -0.12),
 		Vector2(-0.55, -0.55), Vector2(-0.05, 0.05), Vector2(0.04, 0.08)],
-	"goge_siper": [Vector3(-0.09, 0.0, 0.02), Vector3(-0.45, 0.0, 0.04), Vector3(-0.42, 0.3, -0.05), Vector3(-1.3, -0.95, 0.35),
-		Vector2(-0.95, -2.25), Vector2(-0.04, 0.06), Vector2(0.04, 0.1)],
+	# Sağ el kaşın üstünde siper: dirsek omuz hizasında yanda (eskiden el yüzü kapatıyor, boş el öne uzanıp açık duruyordu)
+	"goge_siper": [Vector3(-0.09, 0.0, 0.02), Vector3(-0.4, 0.0, 0.04), Vector3(-0.08, 0.0, -0.1), Vector3(-0.79, -0.82, 2.01),
+		Vector2(-0.35, -2.25), Vector2(-0.04, 0.06), Vector2(0.04, 0.1)],
 	"goge_isaret": [Vector3(-0.07, 0.0, -0.02), Vector3(-0.45, 0.05, 0.0), Vector3(-0.08, 0.0, -0.12), Vector3(-2.3, 0.0, 0.12),
 		Vector2(-0.3, -0.12), Vector2(-0.1, 0.1), Vector2(0.04, 0.1)],
 }
@@ -3477,11 +3482,12 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			body.position.y = lerpf(body.position.y, sin(t * 1.6) * 0.008, k)
 			return false if head == null else _idle_head(delta)
 		"hand_in_coat":
-			# Napolyon'un meşhur duruşu: sağ el yeleğin içinde göğüste, sol kol arkada
-			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.38, -0.5, -0.22), k)
-			_elbow(elbow_r, -1.9, k)
-			arm_l.rotation = arm_l.rotation.lerp(Vector3(0.35, 0, -0.18), k)
-			_elbow(elbow_l, -0.5, k)
+			# Napolyon'un meşhur duruşu: sağ el yeleğin içinde göğüste, sol kol arkada. Kişinin sağı arm_l (kadro modelinde
+			# yelekteki eli GDeri "koyun" tutar; arm_r'de kalan eski açı öbür eli yüzünün önünde açık havada tutuyordu)
+			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.38, 0.5, 0.22), k)
+			_elbow(elbow_l, -1.9, k)
+			arm_r.rotation = arm_r.rotation.lerp(Vector3(0.35, 0, 0.18), k)
+			_elbow(elbow_r, -0.5, k)
 			body.position.y = lerpf(body.position.y, sin(t * 1.6) * 0.008, k)
 			return false if head == null else _idle_head(delta)
 		"push":
@@ -3498,8 +3504,8 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 		"stir":
 			arm_r.rotation = Vector3(-0.8 + sin(t * 3.0) * 0.22, 0, 0.3 + cos(t * 3.0) * 0.22)
 			_elbow(elbow_r, -0.7 + cos(t * 3.0) * 0.2, k)
-			_elbow(elbow_l, -0.8, k)
-			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.75, 0, -0.2), k)
+			_elbow(elbow_l, -1.15, k)      # boş el karnın önünde (yana uzanıp havada açık duruyordu)
+			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.3, 0.5, 0), k)
 			body.rotation.x = lerpf(body.rotation.x, 0.14, k)
 			body.position.y = lerpf(body.position.y, sin(t * 3.0) * 0.01, k)
 			if head:

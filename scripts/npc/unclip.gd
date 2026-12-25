@@ -537,6 +537,10 @@ static func settle_y(ch: Node3D) -> float:
 		return NAN
 	if y > p.y and under(ch, p, y):
 		return NAN
+	# "no_unclip" ile bilerek yüksek bir yere konmuş kişi (14: sandalyenin üstündeki Napolyon) yere indirilmez: kökü zemine
+	# iniyor, ayakları oturağa çekilip bacakları çaprazlanıyordu
+	if y < p.y - 0.3 and ch.has_meta("no_unclip"):
+		return NAN
 	if y < p.y and on_mesh(ch, p):
 		return NAN
 	return y

@@ -104,6 +104,8 @@ const SALIM := 0.14
 ## Işın: kameraya uzaklık sınırı (G34b: denetimin 25 m'sinden biraz geniş: sınırda kamera kıpırdayınca ayak ışınsız kalıp
 ## denetimde gömük görünüyordu); kökün üstünden/altından aranan zemin
 const ISIN_LOD := 27.0
+const DUZ_TABAN := ["hand_in_coat"]
+const DIK_SICRA := 0.25      # m: tek karede bu kadar alçalıp yükselen kişi yerine konmuştur, ayak kilidi eski yükseklikte kalmaz
 const ISIN_UST := 0.5
 const ISIN_ALT := 0.9
 ## Leğenin inişi/çıkışı sınırı (m)
@@ -715,13 +717,14 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 			_burun = clampf(float(o[0]) * float(g.olcek), 0.08, 0.3)
 			_topuk = clampf(float(o[1]) * float(g.olcek), 0.03, 0.14)
 	_root = g.govde_kok()      # G37: görünen gövdenin yeri (gövde eylemsizliği; bayrak kapalıyken kök)
-	isin = isin_acik
+	# Sandalyenin üstünde duran (14 Napolyon): dar oturağın kenar kuralı iki ayağı ortaya toplayıp bacakları çaprazlıyordu
+	isin = isin_acik and not String(g.rig.activity) in DUZ_TABAN
 	var bb: Basis = g.rig.body.global_basis
 	_fwd = _pi.basis * bb.z
 	_fwd.y = 0.0
 	_fwd = _fwd.normalized() if _fwd.length() > 0.001 else Vector3.BACK
 	var par_id := par.get_instance_id() if par else 0
-	if _lp.x == INF or _root.distance_to(_lp) > 1.0 or par_id != _par_id:
+	if _lp.x == INF or _root.distance_to(_lp) > 1.0 or par_id != _par_id or absf(_root.y - _lp.y) > DIK_SICRA * _ks:
 		# Işınlanma ya da G34b: kişi başka bir düğüme taşındı (kilitli yerler eski ebeveynin uzayındaydı: ayak bir
 		# karede metrelerce sıçrıyordu, 26'da yük taşıyan kafile)
 		sifirla()

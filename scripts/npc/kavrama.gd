@@ -396,14 +396,17 @@ static func parmak_yaz(sk: Skeleton3D, bilgi: Dictionary, tur: String, r_s := 0.
 static var _bas_rahat_acik := not OS.has_environment("GDERI_BASRAHAT0")
 ## Derece. Rahat elde başparmak işaret parmağının yanında, el eksenine 30-45°; 38 ile on modelde uç-işaret 3-6 cm
 ## (w18 AV k/t2, k/t3)
-const BAS_RAHAT_ACI := 38.0
+## İNSAN: 38°'de sarkan elde başparmak hâlâ "C" gibi ayrıktı (stüdyo durus/s1); 27°'de işaretin yanına yatar. KAVRAMA_BASACI0=1: eskisi
+static var BAS_RAHAT_ACI := 38.0 if OS.has_environment("KAVRAMA_BASACI0") else 27.0
 ## Derece / m: açı uyarlaması. 38°'de uç-işaret (Thumb4 - Index2) azap R 6,2 cm (ev2: plan 3-6 cm): uç işaretin orta
 ## boğumundan BAS_UI_ARA dışındaysa açı BAS_RAHAT_PAY içinde (35-41°) aralığa çekilir (iki açıdaki uzaklıktan doğrusal; elin
 ## pozuna sürekli bağlı, kare başı sıçramaz). Öbür dokuz modelde 3,2-5,8 cm: değişmez
 const BAS_RAHAT_PAY := 3.0
-const BAS_UI_ARA := Vector2(0.033, 0.058)
+static var BAS_UI_ARA := Vector2(0.033, 0.058) if OS.has_environment("KAVRAMA_BASACI0") else Vector2(0.022, 0.044)
 
-static func _bas_rahat(sk: Skeleton3D, bilgi: Dictionary, aci := BAS_RAHAT_ACI) -> void:
+static func _bas_rahat(sk: Skeleton3D, bilgi: Dictionary, aci := 0.0) -> void:
+	if aci <= 0.0:
+		aci = BAS_RAHAT_ACI
 	# Kemik dizinleri el bilgisinde (model ve yan başına; her kare dize birleştirmesi ve arama olmasın)
 	var kem: Array = bilgi.get("bas_kem", [])
 	if kem.is_empty():

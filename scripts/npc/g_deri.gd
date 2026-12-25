@@ -5188,11 +5188,14 @@ static func _etek_astar(arr: Array, malz: Material, grup: Dictionary, bpv: int, 
 	var koyu := {}
 	var renkli := 0
 	var ton_kapisi := not OS.has_environment("GDERI_ASTARTON0")
+	# Beyaz togada mor bant (doygunluk 0,2-0,45) kara iç yüz sayılıp beyaza boyanıyor, bant paramparça görünüyordu (14 Sezar):
+	# renksiz kumaşta daha az doygun renk de başka kumaştır
+	var doygun := 0.18 if bas_renk.s < 0.2 and not OS.has_environment("GDERI_ASTARBEYAZ0") else ASTAR_DOYGUN
 	for i in aday.size():
 		if lum[i] < esik:
 			var c := aday_c[i]
 			var mx := maxf(c.r, maxf(c.g, c.b))
-			if ton_kapisi and mx > ASTAR_KARA and (mx - minf(c.r, minf(c.g, c.b))) / mx > ASTAR_DOYGUN:
+			if ton_kapisi and mx > ASTAR_KARA and (mx - minf(c.r, minf(c.g, c.b))) / mx > doygun:
 				var dh := absf(c.h - bas_renk.h)
 				if minf(dh, 1.0 - dh) > ASTAR_TON_FARK:
 					renkli += 1
@@ -9423,6 +9426,11 @@ const ACIK_DON_T := 0.5
 ## on34 #6-#11, 3 D3_R_13 tam34; çürütücü 2 ve 3: "yarı yumruk"). Anlatan insanın eli açıktır: parmaklar jest ağırlığıyla
 ## Kavrama "jest" pozuna (kademeli kıvrım, yelpaze, ayrık başparmak) geçer, jest bitince ACIK_DON_T'de rahata döner. GDERI_FX3A0=1: eskisi
 var _fxd_parmak_k := -1
+## İNSAN: ayakta sohbet duruşunda (Rig.HALK_POZ) anlatan el yumruktu, boksör gibi okunuyordu. Bu etkinliklerde el jest eli gibi
+## açılır; göğü gösteren elde işaret parmağı uzanır. {etkinlik: [anlatan yanlar, biçim]}. GDERI_SOHBETEL0=1: eskisi
+const SOHBET_EL := {"sohbet_el": ["r", Vector3.ZERO], "sohbet_iki_el": ["lr", Vector3.ZERO], "goge_isaret": ["r", Vector3(0, 0, 1)]}
+var _t_sohbet := 0.0
+static var _sohbetel0 := OS.has_environment("GDERI_SOHBETEL0")
 
 
 func _fxd_parmak() -> void:
@@ -9432,6 +9440,7 @@ func _fxd_parmak() -> void:
 	var dt := clampf(float(kare - _fxd_parmak_k) * get_process_delta_time(), 0.0, 0.25) if _fxd_parmak_k >= 0 else 0.0
 	_fxd_parmak_k = kare
 	var irk: bool = rig.irk_acik > 0
+	_t_sohbet += dt * 1.7
 	for z: Dictionary in _zincir:
 		if z["tur"] != "kol":
 			continue
@@ -9454,6 +9463,9 @@ func _fxd_parmak() -> void:
 					bh[bc - 1] = 1.0
 				var bs: Vector3 = z.get("jbic", Vector3.ZERO)
 				z["jbic"] = bs.move_toward(bh, dt / 0.2)
+		if not _sohbetel0 and SOHBET_EL.has(rig.activity) and (SOHBET_EL[rig.activity][0] as String).contains(z["yan"]):
+			h = 0.2 + 0.18 * (0.5 + 0.5 * sin(_t_sohbet + float(get_instance_id() % 63) * 0.1))      # söze göre biraz açılıp gevşer
+			z["jbic"] = (z.get("jbic", Vector3.ZERO) as Vector3).move_toward(SOHBET_EL[rig.activity][1], dt / 0.2)
 		var kos := 0.0 if irk or not KOSU_EL else float(z.get("sl_w", 0.0)) * smoothstep(0.0, 1.0, _sl_k)      # G43 KOŞU ELİ
 		h = lerpf(h, KOS_KAT, kos)
 		k = move_toward(k, h, dt * (1.0 - ACIK_KAT if irk or _fx3a0 else 1.0) / (ACIK_T if h < k else ACIK_DON_T) * (2.0 if h > 1.0 or k > 1.0 else 1.0))
@@ -9505,8 +9517,8 @@ var _fxd_onde_d := INF
 ## boşta akar. Konuşurken (talking/chatting) bırakılır: jest yapmayan kol da sarkıp salınır; susunca ONDE_SUS sn sonra
 ## (satır arası kısa duraklarda inip kalkmasın) yeniden kavuşabilir. Kavuşukken bilekler nefesle ONDE_NEFES (yukarı, öne
 ## m; dönem sn) oynar. GDERI_FXDONDEC0=1: eski tek kalıcı poz
-const ONDE_SURE := Vector2(7.0, 14.0)
-const ONDE_BOS := Vector2(4.0, 9.0)
+const ONDE_SURE := Vector2(9.0, 18.0)
+const ONDE_BOS := Vector2(2.0, 4.5)      # iki kol da sarkık kaldığı süre (4-9 iken her dört kişiden biri dümdüz duruyordu)
 const ONDE_SUS := 1.5
 const ONDE_NEFES := Vector3(0.007, 0.006, 4.3)
 ## G38 (kör tur, 10a/43o Fatih boşta: "bilekler kırık, eller birbirini kavramıyor, iç içe"): yalnız bilekler hedefleniyor, eller klibin
@@ -9536,6 +9548,8 @@ const EL_PAY := [0.25, 0.18, 0.15, 0.13, 0.1, 0.07, 0.12]
 const EL_AKT := {"arms_folded": 6, "hands_behind": 0, "hand_in_coat": 7, "goge_bak": 5}
 const GOG_YUK := 0.31
 const EL_YOK := ["robot"]
+## Bol yenli abada dirsek yana çıkınca yen şiş bir boru gibi okunuyor (10 derviş): bu modellerde bel/kuşak duruşu yok, eller önde
+const EL_BOLYEN := ["dervis"]
 const BEL_ACI := 0.66          # rad
 const BEL_YUK := 0.13          # m, kalça ekleminin üstünde
 const KUSAK_YUK := 0.1
@@ -9552,7 +9566,7 @@ func _el_tur_sec() -> void:
 	for i in EL_PAY.size():
 		x -= float(EL_PAY[i])
 		if x <= 0.0:
-			_el_tur = i
+			_el_tur = i if i in [0, 6] or not ad in EL_BOLYEN else 0
 			return
 
 
@@ -9602,7 +9616,7 @@ func _fxd_onde(katman1: bool) -> void:
 			if _fxd_onde_durum < 0:
 				_fxd_onde_rng = RandomNumberGenerator.new()
 				_fxd_onde_rng.seed = hash(str(kisi.name) + ad)
-				_fxd_onde_durum = 1 if _fxd_onde_rng.randf() < (0.78 if _dogal44 else 0.5) else 0
+				_fxd_onde_durum = 1 if _fxd_onde_rng.randf() < (0.88 if _dogal44 else 0.5) else 0
 				_el_tur_sec()
 				if akt >= 0:
 					_fxd_onde_durum = 1
@@ -9710,12 +9724,13 @@ func _fxd_onde(katman1: bool) -> void:
 				c2 = hip + up * (BEL_YUK / ws) + dis * (yn * cos(BEL_ACI)) + fwd * (ony * sin(BEL_ACI)) + nr * (pay / ws)
 				ic = (-nr - up * 0.15).normalized()
 				parmak = up.cross(nr) * (-1.0 if up.cross(nr).dot(dis) > 0.0 else 1.0) - up * 0.75
-				kutup = dis - fwd * 0.6
+				kutup = dis * 0.75 - fwd * 0.85      # dirsek yana değil geriye (12b yazıcı: iki kol kanat gibi açıktı)
 			elif yer_ == "gog":
 				# Kollar göğüste kavuşuk: ön kollar göğsün önünde çapraz, el öbür kolun dirsek üstünde; sağ kol üstte
 				var sag: bool = z["yan"] == "r"
 				var gy := GOG_YUK + (0.035 if sag else -0.015)
-				c2 = hip + up * (gy / ws) + fwd * (_el_on_d(GOG_YUK) + (pay + (0.075 if sag else 0.02)) / ws) - dis * (0.115 / ws)
+				# Alttaki el öbür kolun altına sokulu (parmak uçları kalın yenin içinden kırpık kırpık çıkıyordu: azap3a, 10a)
+				c2 = hip + up * ((gy - (0.0 if sag else 0.02)) / ws) + fwd * (_el_on_d(GOG_YUK) + (pay + (0.075 if sag else -0.02)) / ws) - dis * ((0.115 if sag else 0.085) / ws)
 				parmak = -dis + up * (0.18 if sag else 0.05) - fwd * 0.25
 				kutup = dis * 0.9 - up * 0.8 + fwd * 0.25
 			elif yer_ == "koyun":
@@ -9726,7 +9741,7 @@ func _fxd_onde(katman1: bool) -> void:
 				# El kuşakta: avuç karnın önünde, başparmak kuşağa takılı gibi; öbür kol salık
 				c2 = hip + up * (KUSAK_YUK / ws) + fwd * (_el_on_d(KUSAK_YUK) + pay / ws) + dis * (0.075 / ws)
 				parmak = -dis * 0.86 - up * 0.42
-				kutup = dis - fwd * 0.25
+				kutup = dis * 0.6 - fwd * 0.8      # dirsek yana değil geriye, gövdenin yanına (yana açık dirsek raf gibi duruyordu)
 			c2 += up * (ONDE_NEFES.x * 0.6 * sin(TAU * _fxd_onde_t / ONDE_NEFES.z) / ws)
 			var fy2 := (parmak - ic * parmak.dot(ic)).normalized()
 			var ky2 := ic.cross(fy2) * float(kb["s"])
@@ -16496,7 +16511,7 @@ static var HALAT_ARA2 := 0.26
 ## altında, kalçanın önünde (HALAT_KALCA); dirsekler gövdeye yakın: öndeki aşağıda, arkadaki geride. Eller arası 45–60 cm
 static var HALAT_DUZ := 0.97
 static var HALAT_KALCA := 0.2
-static var HALAT_CAPRAZ := 0.3      # halatın avuçta çaprazlığı en çok (rad)
+static var HALAT_CAPRAZ := 0.22      # halatın avuçta çaprazlığı en çok (rad); 0,3 iken yeniçerinin sol serçe ucu halattan 1,2 cm açıktı (28o, 37o, 2)
 static var HALAT_KUTUP4 := [Vector3(0.1, 1.0, 0.0), Vector3(-0.4, 0.75, 1.0)]      # arkadaki dirsek gövdenin yanında: halat ön kolun dışından geçer
 
 ## Çekişte halat gövdenin önünden geçer: modelin göbeğinin gövde ekseninden önü (m, gövde uzayı), halatın yükseklik bandında. Model
