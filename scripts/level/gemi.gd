@@ -528,7 +528,7 @@ static func latin_takim(g: Node3D, ks: Array, dip: Vector3, h: float, opt := {})
 	var mer := dip + Vector3(0.0, h * 0.7, 0.2)
 	var a := mer - sd * h * 0.55 + Vector3(0.1, 0, 0)
 	var b := mer + sd * h * 0.55 + Vector3(0.1, 0, 0)
-	Mutfak.direkler(g, [[dip - Vector3(0, 0.2, 0), dip + Vector3(0, h, 0), 0.03 + h * 0.011], [a, b, 0.035 + h * 0.0045]], Color("5f442c"), int(h * 7.0))
+	Mutfak.direkler(g, [[dip - Vector3(0, 0.2, 0), dip + Vector3(0, h, 0), 0.03 + h * 0.011, 0.0, null, h > 5.0], [a, b, 0.035 + h * 0.0045]], Color("5f442c"), int(h * 7.0))
 	if opt.get("acik", true):
 		var c := Vector3(0.1, dip.y + float(opt.get("alt", 2.65)), b.z + 0.02 * h)
 		latin(g, a.lerp(b, 0.03) - Vector3(0, 0.05, 0), a.lerp(b, 0.97) - Vector3(0, 0.05, 0), c, Vector3(h * 0.09, 0, 0))
@@ -573,6 +573,38 @@ static func kurekler(parent: Node3D, l: Array, r := 0.035, renk := Color("8a6c48
 		for s: float in [-1.0, 1.0]:
 			ag.dort(b - y * 0.72 - en2 * 0.35 + yz * s * 0.012, b - y * 0.72 + en2 * 0.35 + yz * s * 0.012, b + en2 + yz * s * 0.008, b - en2 + yz * s * 0.008, yz * s, cc.lightened(0.05), Vector2(0.2, 0.5))
 	return _koy(parent, ag, _iki_yuz(), "BosKurekler")
+
+
+## Kürekçisi olmayan kürekler içeri çekilir: bordanın dibinde üst üste, sapları bir o yana bir bu yana yatar; her istif iki yerinden
+## iple bağlı. yer: [[a, b, kaç kürek], …]; a ile b istifin güvertedeki iki ucu
+static func kurek_istifi(parent: Node3D, yer: Array, r := 0.04, renk := Color("a98556")) -> void:
+	var l: Array = []
+	var ag := Ag.new()
+	for q: Array in yer:
+		var a: Vector3 = q[0]
+		var b: Vector3 = q[1]
+		var n: int = q[2]
+		if n < 1:
+			continue
+		var d := (b - a).normalized()
+		var yan := d.cross(Vector3.UP).normalized()
+		for j in n:
+			var o := Vector3.UP * (r + 0.012 + j * r * 2.05) + yan * 0.012 * sin(j * 2.6) + d * 0.09 * sin(j * 1.9 + 0.4)
+			l.append([a + o, b + o] if j % 2 == 0 else [b + o, a + o])
+		var h := r * 2.05 * n * 0.5
+		for t: float in [0.3, 0.66]:
+			for tur in 3:
+				var once := Vector3.INF
+				for m in 13:
+					var e := TAU * m / 12.0
+					var p := a.lerp(b, t) + d * (tur * 0.024 + 0.012 * m / 12.0) + Vector3.UP * (r * 0.4 + h + (h + 0.014) * cos(e)) + yan * (r * 1.12 + 0.018) * sin(e)
+					if once != Vector3.INF:
+						preload("res://scripts/level/donanma.gd").silindir(ag, once, p, 0.0105, 0.0105, Color("75654a").darkened(0.08 * tur), 5)
+					once = p
+	if l.is_empty():
+		return
+	kurekler(parent, l, r, renk)
+	_koy(parent, ag, _iki_yuz(), "KurekBagi")
 
 
 static var _pavez: Array = []

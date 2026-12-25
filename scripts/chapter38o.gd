@@ -393,6 +393,7 @@ func _build_boat() -> void:
 	for odd in [true, false]:
 		SeaBattle.add_rowers(galley, 1.0, odd, avoid, "turban")
 	SeaBattle.player_oar(galley, Vector3(1.0, DECK, 4.0))
+	SeaBattle.bos_kurekleri_bagla(galley)
 	# Küpeşte kalkanları (siper), direk dibinde kum kovası
 	for z: float in [-4.0, 0.0, 4.0]:
 		# ASCI 44: düz tahta diskti; bordaya asılı gerçek hasır kalkan

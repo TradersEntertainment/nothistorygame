@@ -199,29 +199,81 @@ static var _damar: Texture2D
 static var _damar_mat: StandardMaterial3D
 
 
-## Ağaç damarı (boyuna çizgiler): küçük gürültü boyuna uzatılır
+## Boyuna lifli ağaç: lifler, uçlara doğru kaybolan çatlaklar, lifin çevresinden dolandığı budaklar. (Çatlaklar gürültünün eş yükselti
+## çizgisiydi: direkte harita kıyısı gibi dolanan ince siyah çizgiler ve bulutlu lekeler görünüyordu)
+static func _damar_doku() -> Image:
+	const W := 256
+	const H := 512
+	var nz := FastNoiseLite.new()
+	nz.seed = 88
+	nz.fractal_octaves = 4
+	nz.frequency = 0.03
+	var kaba := nz.get_seamless_image(W, 8)       # geniş kuşaklar
+	nz.seed = 31
+	nz.frequency = 0.16
+	var lif := nz.get_seamless_image(W, 16)       # ince lifler
+	var veri: Array = []
+	for im: Image in [kaba, lif]:      # boyuna uzat; üstüne ve altına karşı uçtan birer satır eklenir (dikişte yatay çizgi olmasın)
+		im.convert(Image.FORMAT_L8)
+		var s := im.get_height()
+		var g := Image.create(W, s + 2, false, Image.FORMAT_L8)
+		g.blit_rect(im, Rect2i(0, s - 1, W, 1), Vector2i(0, 0))
+		g.blit_rect(im, Rect2i(0, 0, W, s), Vector2i(0, 1))
+		g.blit_rect(im, Rect2i(0, 0, W, 1), Vector2i(0, s + 1))
+		g.resize(W, H / s * (s + 2), Image.INTERPOLATE_CUBIC)
+		veri.append(g.get_region(Rect2i(0, H / s, W, H)).get_data())
+	var a: PackedByteArray = veri[0]
+	var b: PackedByteArray = veri[1]
+	for i in a.size():
+		a[i] = 184 + ((int(a[i]) - 128) * 3 + (int(b[i]) - 128) * 4) / 11
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 1453
+	# Çatlaklar: boyuna, incecik, uçlara doğru kaybolur
+	for k in 30:
+		var u0 := rn.randf() * W
+		var v0 := rn.randi() % H
+		var boy := rn.randi_range(40, 230)
+		var koyu := rn.randf_range(22.0, 62.0)
+		var f := rn.randf() * TAU
+		for j in boy:
+			var t := float(j) / boy
+			var u := u0 + 1.6 * sin(t * 4.0 + f) + 0.7 * sin(t * 13.0 + f * 2.0)
+			var y := ((v0 + j) % H) * W
+			var d := koyu * sin(t * PI)
+			var ui := floori(u)
+			var fr := u - ui
+			var p := y + posmod(ui, W)
+			var q := y + posmod(ui + 1, W)
+			a[p] = maxi(int(a[p]) - int(d * (1.0 - fr)), 0)
+			a[q] = maxi(int(a[q]) - int(d * fr), 0)
+			var r := y + posmod(ui + 2, W)
+			a[r] = mini(int(a[r]) + int(d * 0.22), 255)      # çatlağın aydınlık dudağı
+	# Budaklar: lif çevresinden dolanır, ortası halkalı koyu göz
+	var asil := a.duplicate()
+	for bd: Array in [[38, 70, 7.0], [150, 205, 9.0], [92, 330, 6.0], [214, 440, 8.0]]:
+		var R: float = bd[2]
+		for dv in range(-64, 65):
+			for du in range(-34, 35):
+				var e := sqrt(du * du + dv * dv * 0.3)
+				var g := exp(-(du * du) / (R * R * 3.2) - (dv * dv) / (R * R * 13.0))
+				var y := posmod(int(bd[1]) + dv, H) * W
+				var kay := du * (1.0 - 0.78 * g)
+				var ki := floori(kay)
+				var fr := kay - ki
+				var v := lerpf(asil[y + posmod(int(bd[0]) + ki, W)], asil[y + posmod(int(bd[0]) + ki + 1, W)], fr) - 16.0 * g
+				if e < R:
+					var ic := 128.0 + 13.0 * cos(e * 2.1) - 34.0 * (1.0 - e / R)
+					v = lerpf(ic, v, smoothstep(R * 0.72, R, e))
+					v -= 22.0 * exp(-pow(e - R * 0.86, 2.0) * 0.9)
+				a[y + posmod(int(bd[0]) + du, W)] = clampi(int(v), 0, 255)
+	return Image.create_from_data(W, H, false, Image.FORMAT_L8, a)
+
+
+## Ağaç damarı (boyuna çizgiler)
 static func damar_mat() -> StandardMaterial3D:
 	if _damar_mat:
 		return _damar_mat
-	var nz := FastNoiseLite.new()
-	nz.seed = 88
-	nz.frequency = 0.035
-	nz.fractal_octaves = 4
-	var im := nz.get_seamless_image(256, 32)
-	im.resize(256, 512, Image.INTERPOLATE_CUBIC)
-	var ince := nz.get_seamless_image(256, 128)
-	ince.resize(256, 512, Image.INTERPOLATE_CUBIC)
-	im.convert(Image.FORMAT_L8)
-	ince.convert(Image.FORMAT_L8)
-	var a := im.get_data()
-	var b := ince.get_data()
-	for i in a.size():
-		var v := (int(a[i]) * 3 + int(b[i]) * 2) / 5
-		v = 150 + (v - 128) * 5 / 6
-		if absi(int(b[i]) - 140) < 5:
-			v -= 34                                  # çatlak
-		a[i] = clampi(v + 40, 0, 255)
-	im = Image.create_from_data(256, 512, false, Image.FORMAT_L8, a)
+	var im := _damar_doku()
 	im.generate_mipmaps()
 	_damar = ImageTexture.create_from_image(im)
 	var m := StandardMaterial3D.new()
@@ -237,7 +289,8 @@ static func damar_mat() -> StandardMaterial3D:
 
 
 ## Yontulmuş ağaç direkler, tek ağ. liste: [[a, b, yarıçap], …] (parent'ın yerelinde); hafif eğri, budaklı, uçları kesik.
-## Dördüncü değer: b ucunda baltayla yontulmuş sivrinin boyu (kazık çit); beşinci: bu direğin rengi
+## Dördüncü değer: b ucunda baltayla yontulmuş sivrinin boyu (kazık çit); beşinci: bu direğin rengi (null: renk); altıncı true:
+## gemi direği (a güvertede: ziftli dip, ip sargıları, ip aşınması, koçboynuzu)
 static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohum := 1) -> MeshInstance3D:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = tohum
@@ -256,7 +309,10 @@ static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohu
 		var hal := clampi(roundi(uz / 0.35), 3, 20)
 		var egri := (x * rn.randf_range(-1, 1) + z * rn.randf_range(-1, 1)) * r * 0.35
 		var don := rn.randf() * TAU
-		var ton: Color = (l[4] if l.size() > 4 else renk).lightened(rn.randf_range(0.0, 0.12)).darkened(rn.randf_range(0.0, 0.14))
+		var ton: Color = (l[4] if l.size() > 4 and l[4] != null else renk).lightened(rn.randf_range(0.0, 0.12)).darkened(rn.randf_range(0.0, 0.14))
+		if l.size() > 5 and l[5]:
+			n = _gemi_diregi(st, n, a, b, r, ton, rn.randf() * TAU)
+			continue
 		var budak := rn.randi_range(1, hal - 1)
 		var kazik: bool = l.size() > 3 and float(l[3]) > 0.0
 		for j in hal + 1:
@@ -309,6 +365,136 @@ static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohu
 	mi.set_meta("no_bake", true)
 	parent.add_child(mi)
 	return mi
+
+
+## Gemi direği: tek kütük. Dibi ve ip sargılarının çevresi ziftli, güvertede elin ve ipin değdiği kuşak aşınıp açılmış, boyunca ip
+## sargıları, dipte ahşap yaka, kıç yanında koçboynuzuna sarılı çeki ipi. Döner: toplam köşe sayısı
+static func _gemi_diregi(st: SurfaceTool, n: int, a: Vector3, b: Vector3, r: float, ton: Color, don: float) -> int:
+	const SEG := 14
+	var y := (b - a).normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.UP).normalized()
+	var z := x.cross(y)
+	var uz := a.distance_to(b)
+	var sargi: Array = [0.66, 2.2]
+	var q := 4.2
+	while q < uz * 0.86:
+		sargi.append(q)
+		q += 1.9
+	var cap := func(s: float) -> float: return r * (1.06 - 0.12 * s / uz)
+	var halka := func(m: Vector3, rr: float, nr: float, ny: float, renk: Color, uv: Callable, kay := 0.0) -> void:
+		for i in SEG + 1:
+			var an := TAU * i / SEG
+			var v := x * cos(an) + z * sin(an)
+			st.set_color(renk)
+			st.set_uv(uv.call(i))
+			st.set_normal((v * nr + y * ny).normalized())
+			st.add_vertex(m + v * rr + y * (kay * i / SEG))
+	var orgu := func(ilk: int, sira: int) -> void:
+		for j in sira - 1:
+			for i in SEG:
+				var p := ilk + j * (SEG + 1) + i
+				for k: int in [p, p + 1, p + SEG + 1, p + 1, p + SEG + 2, p + SEG + 1]:
+					st.add_index(k)
+	# Gövde: insan boyuna dek sık halka (zift ve aşınma lekesi köşe renginde)
+	var ilk := n
+	var sira := 0
+	var s := 0.0
+	var zift := Color("1b1511")
+	var acik := ton.lightened(0.24)
+	while true:
+		var rr: float = cap.call(s) * (1.0 + 0.012 * sin(s * 3.1 + don) + 0.05 * exp(-s * 5.0))
+		for i in SEG + 1:
+			var an := TAU * (i % SEG) / SEG
+			var v := x * cos(an) + z * sin(an)
+			var zf := 1.0 - smoothstep(0.42, 0.56, s - 0.08 * sin(an * 3.0 + don) - 0.06 * sin(an * 7.0 + don * 3.0))
+			for w: float in sargi:
+				zf = maxf(zf, 0.9 * (1.0 - smoothstep(0.08, 0.24 + 0.06 * sin(an * 5.0 + w * 7.0), absf(s - w))))
+				if s < w and sin(an * 5.0 + w * 3.0 + don) > 0.35:      # aşağı akmış zift
+					zf = maxf(zf, 0.72 * (1.0 - smoothstep(0.1, 0.5 + 0.18 * sin(an * 4.0 + w), w - s)))
+			var asinma := smoothstep(0.8, 1.05, s) * (1.0 - smoothstep(1.55, 1.95, s)) * (0.62 + 0.38 * sin(an * 2.0 + don))
+			var c := ton.darkened(0.07 + 0.07 * sin(s * 1.7 + an + don)).lerp(acik, asinma * 0.75).lerp(zift, zf * 0.9)
+			st.set_color(c)
+			st.set_uv(Vector2(float(i) / SEG + don + s * 0.05, s / 1.3 + don))
+			st.set_normal(v)
+			st.add_vertex(a + y * s + v * rr)
+		sira += 1
+		if s >= uz:
+			break
+		s = minf(s + (0.09 if s < 3.4 else 0.4), uz)
+	orgu.call(ilk, sira)
+	n += sira * (SEG + 1)
+	# Tepe kesiği
+	halka.call(b, cap.call(uz), 0.0, 1.0, ton.lightened(0.15), func(i: int) -> Vector2: return Vector2(0.5 + cos(TAU * i / SEG) * 0.05, 0.5 + sin(TAU * i / SEG) * 0.05))
+	st.set_color(ton)
+	st.set_uv(Vector2(0.5, 0.5))
+	st.set_normal(y)
+	st.add_vertex(b)
+	for i in SEG:
+		for k: int in [n + SEG + 1, n + i, n + i + 1]:
+			st.add_index(k)
+	n += SEG + 2
+	# Dipteki yaka: güverteye oturan tahta bilezik
+	ilk = n
+	for p: Array in [[0.0, 1.62, 1.0, 0.0], [0.29, 1.56, 1.0, 0.25], [0.31, 1.46, 0.3, 1.0], [0.315, 1.02, 0.1, 1.0]]:
+		halka.call(a + y * float(p[0]), r * float(p[1]), p[2], p[3], ton.darkened(0.38), func(i: int) -> Vector2: return Vector2(float(p[0]) + float(p[1]) * 0.1, float(i) / SEG))
+	orgu.call(ilk, 4)
+	n += 4 * (SEG + 1)
+	# İp sargıları: sarmal, tur tur kabarık
+	var ip := Color("75654a")
+	for w: float in sargi:
+		var tur := 7 if w < 3.4 else 4
+		var ri := clampf(r * 0.1, 0.007, 0.02)
+		ilk = n
+		for j in tur * 4 + 1:
+			var kb := sin(PI * j / 4.0)
+			kb *= kb
+			var h := w + (j / 4.0 - tur * 0.5) * 2.0 * ri
+			halka.call(a + y * h, cap.call(h) + ri * (0.1 + 1.8 * kb), 0.35 + kb, cos(PI * 0.5 * j) * 0.0 + sin(PI * j / 2.0) * -0.8, ip.darkened(0.5 - 0.42 * kb),
+				func(i: int) -> Vector2: return Vector2(j * 0.035 + i * 0.02, TAU * r * i / SEG / 0.5), 2.0 * ri)
+		orgu.call(ilk, tur * 4 + 1)
+		n += (tur * 4 + 1) * (SEG + 1)
+	# Koçboynuzu (kıç yanında) ve ona sekiz çizerek sarılmış çeki ipi; ipin öbür ucu direk boyunca yukarı çıkar
+	var k := clampf(r / 0.14, 0.5, 1.5)
+	var dis := -z      # y yukarıysa +z (kıç)
+	var yan := x
+	var kr: float = cap.call(1.22)
+	var o := a + y * 1.22 + dis * (kr + 0.035 * k)
+	var hl: Array = []
+	for sx: float in [-1.0, 1.0]:
+		hl.append([o, o + yan * sx * 0.09 * k + dis * 0.012 * k, 0.026 * k, 0.022 * k, ton.darkened(0.3)])
+		hl.append([o + yan * sx * 0.09 * k + dis * 0.012 * k, o + yan * sx * 0.17 * k + dis * 0.035 * k, 0.022 * k, 0.009 * k, ton.darkened(0.25)])
+	hl.append([o - dis * 0.05 * k, o + dis * 0.012 * k, 0.034 * k, 0.03 * k, ton.darkened(0.34)])
+	var ri2 := 0.008 * maxf(k, 0.8)
+	for t in 3:
+		var onc := Vector3.INF
+		for m in 13:
+			var e := TAU * m / 12.0
+			var pt := o + dis * (0.03 * k + t * ri2 * 1.3 + 0.006 * absf(cos(e))) + yan * sin(e) * (0.075 + 0.006 * t) * k + y * sin(e * 2.0) * (0.045 + 0.005 * t) * k
+			if onc != Vector3.INF:
+				hl.append([onc, pt, ri2, ri2, ip.darkened(0.06 * t)])
+			onc = pt
+	var ust: float = minf(uz * 0.93, uz - 0.2)
+	hl.append([o + dis * 0.03 * k, a + y * 2.0 + dis * (cap.call(2.0) + 0.03 * k), ri2, ri2, ip.darkened(0.1)])
+	hl.append([a + y * 2.0 + dis * (cap.call(2.0) + 0.03 * k), a + y * ust + dis * (cap.call(ust) + 0.01), ri2, ri2, ip.darkened(0.14)])
+	hl.append([o + yan * 0.057 * k + dis * 0.04 * k - y * 0.045 * k, o + yan * 0.06 * k - y * 0.42 + dis * 0.012, ri2, ri2 * 0.9, ip])      # sarkan uç
+	for g: Array in hl:
+		var ga: Vector3 = g[0]
+		var gb: Vector3 = g[1]
+		var gy := (gb - ga).normalized()
+		var gx := gy.cross(Vector3.FORWARD if absf(gy.z) < 0.9 else Vector3.UP).normalized()
+		var gz := gx.cross(gy)
+		for u in 2:
+			for i in 7:
+				var v := gx * cos(TAU * i / 6.0) + gz * sin(TAU * i / 6.0)
+				st.set_color(g[4])
+				st.set_uv(Vector2(i / 12.0, u * ga.distance_to(gb) / 0.6))
+				st.set_normal(v)
+				st.add_vertex((ga if u == 0 else gb) + v * float(g[2 + u]))
+		for i in 6:
+			for t: int in [n + i, n + i + 1, n + i + 7, n + i + 1, n + i + 8, n + i + 7]:
+				st.add_index(t)
+		n += 14
+	return n
 
 
 ## Baltayla yontulmuş kazık ucu (oylama 3: "çizgi film kalemi gibi düz ve parlak"): her biri ayrı yükseklikte başlayan 5-6 düz balta

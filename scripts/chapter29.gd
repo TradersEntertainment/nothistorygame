@@ -128,7 +128,8 @@ func _build() -> void:
 	# İskele bordasında (kıyı tarafı) bir kadırga yanaşmış, ikincisi mahmuzunu baş omuzluğa dayamış (ikisi aynı hatta,
 	# 11 m iç içeydi); çevrede daha fazlası
 	var borda := SeaBattle.war_galley(filo, carrack.to_global(BORDA), yaw, true, true)
-	SeaBattle.war_galley(filo, carrack.to_global(Vector3(-10.2, 0, -26.7)), yaw - 2.583, true, true)
+	SeaBattle.bos_kurekleri_bagla(borda)
+	SeaBattle.bos_kurekleri_bagla(SeaBattle.war_galley(filo, carrack.to_global(Vector3(-10.2, 0, -26.7)), yaw - 2.583, true, true))
 	# Ateş çömleklerini atan azap: yanaşmış kadırganın orta yolunda, yüzü karakaya
 	_atan = Person.new({"coat": Color("8a6a4a"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true})
 	_atan.set_meta("no_talk", true)

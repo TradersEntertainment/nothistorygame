@@ -909,7 +909,7 @@ func _build_ship() -> void:
 	Props.solid(ship, Vector3(3.4, 0.12, 16.0), Vector3(0, 2.35, -0.6), Color("b08a5c")).get_child(0).visible = false
 	Gemi.guverte(ship, ks, 2.41, -9.6, 9.2, Color("a08058"), 0.1, 10)
 	Mut.tente(ship, Vector3(0, 2.41, 7.0), Vector2(2.3, 2.5), Color("8a2b26"), Color("c9a24a"), [], false)
-	Mut.direkler(ship, [[Vector3(0, 2.3, -1.0), Vector3(0, 14.3, -1.0), 0.17], [Vector3(-4.5, 11.0, -0.78), Vector3(4.5, 11.0, -0.78), 0.09]], Color("5a4028"), 10)
+	Mut.direkler(ship, [[Vector3(0, 2.3, -1.0), Vector3(0, 14.3, -1.0), 0.17, 0.0, null, true], [Vector3(-4.5, 11.0, -0.78), Vector3(4.5, 11.0, -0.78), 0.09]], Color("5a4028"), 10)
 	var yl := Node3D.new()
 	yl.position = Vector3(0, 7.9, -0.74)
 	yl.scale.z = 1.3
@@ -919,11 +919,14 @@ func _build_ship() -> void:
 	# Venedik sancağı: kırmızı zemin, altın aslan (uzaktan altın leke), altın şerit
 	preload("res://scripts/world/ist/kumas.gd").bayrak(ship, Vector3(0, 14.2, -1.0), Vector3.BACK, 1.8, 1.2, Color("9a2228"),
 		[[0.0, 0.0, 1.0, 0.1, Color("c79a3a")], [0.0, 0.9, 1.0, 1.0, Color("c79a3a")], [0.25, 0.4, 0.75, 0.7, Color("d0a540")], [0.6, 0.22, 0.78, 0.5, Color("d0a540")]], 20)
+	# Bağlı gemide kürekçi yok: kürekler içeri çekilmiş, bordanın dibinde istifli ve bağlı (başında kimse yokken suya uzanıyor,
+	# rıhtım tarafındakiler rıhtımın içine giriyordu); iskelenin indiği yer boş
 	var kr: Array = []
-	for side in [-1, 1]:
-		for k in 9:
-			kr.append([Vector3(side * 1.3, 3.1, -7.0 + k * 1.7 if k > 0 else -6.6), Vector3(side * 5.0, 0.7, -7.0 + k * 1.7)])
-	Gemi.kurekler(ship, kr)
+	for q: Array in [[-1.0, -7.3, -2.1, 5], [-1.0, -1.3, 3.9, 5], [1.0, 0.2, 5.4, 4]]:
+		var a := Vector3(q[0] * (Gemi.en(ks, 2.55, q[1]) - 0.13), 2.41, q[1])
+		var b := Vector3(q[0] * (Gemi.en(ks, 2.55, q[2]) - 0.13), 2.41, q[2])
+		kr.append([a, b, q[3]])
+	Gemi.kurek_istifi(ship, kr, 0.035)
 	# İskele: rıhtımdan küpeştenin üstüne çıkar, ucu güvertenin üstünde biter (eskiden bordanın içinden giriyordu)
 	var i0 := Vector3(GANGWAY.x, 0.05, 0.25)
 	var i1 := Vector3(GANGWAY.x, 1.84, 5.45)

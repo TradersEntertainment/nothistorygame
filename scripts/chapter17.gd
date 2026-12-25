@@ -242,7 +242,7 @@ func _merchant() -> Node3D:
 	]
 	g.add_child(LowPoly.hull(KS, Color("4a3322"), Color("5a2a22"), 2.6))
 	var Mut := preload("res://scripts/level/mutfak.gd")
-	Mut.direkler(g, [[Vector3(0, 2.6, -1.0), Vector3(0, 19.0, -1.0), 0.24], [Vector3(-3.2, 15.0, -0.75), Vector3(3.2, 15.0, -0.75), 0.1]], Color("5a3e26"), 17)
+	Mut.direkler(g, [[Vector3(0, 2.6, -1.0), Vector3(0, 19.0, -1.0), 0.24, 0.0, null, true], [Vector3(-3.2, 15.0, -0.75), Vector3(3.2, 15.0, -0.75), 0.1]], Color("5a3e26"), 17)
 	preload("res://scripts/level/gemi.gd").sarili(g, Vector3(-3.0, 14.8, -0.7), Vector3(3.0, 14.8, -0.7), 0.3, Color("b3a583"), 3)
 	preload("res://scripts/level/gemi.gd").carmih(g, [[Vector3(0, 16.6, -1.0), [Vector3(-3.15, 3.3, -0.6), Vector3(-3.15, 3.3, 0.2), Vector3(-3.12, 3.35, 1.0)]],
 		[Vector3(0, 16.6, -1.0), [Vector3(3.15, 3.3, -0.6), Vector3(3.15, 3.3, 0.2), Vector3(3.12, 3.35, 1.0)]]])

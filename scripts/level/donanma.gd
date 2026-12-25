@@ -266,18 +266,27 @@ static func kadirga(g: Node3D, opt := {}) -> void:
 	for k in 4:
 		torna(ag, Transform3D(Basis(), Vector3(-0.55, dy + 0.02 + k * 0.05, -6.2)), [Vector2(0.2, 0.0), Vector2(0.26, 0.01), Vector2(0.27, 0.04), Vector2(0.2, 0.05)], Color("9a8a68").darkened(k * 0.04), 12)
 	Gemi._koy(g, ag, Gemi._iki_yuz(), "Donanim")
-	# İçeri alınmış kürekler: sapı geçide dayalı, palası küpeştenin dışında yukarıda
+	# İçeri alınmış kürekler: sapı orta geçidin üstünde, boyuna gerili halata bağlı, palası küpeştenin dışında yukarıda
 	if opt.get("kurek", true):
 		var l: Array = []
 		for i in 10:
 			var z := -5.1 + i * 0.95
 			var k3 := Gemi.kesit_al(ks, z)
 			for sx: float in [-1.0, 1.0]:
-				var ic := Vector3(sx * 0.42, dy + 0.62, z - 0.25)
+				var ic := Vector3(sx * 0.2, dy + 0.335, z + 0.05)
 				var el := Vector3(sx * k3.x, k3.y + 0.1, z + 0.02)
 				var yon := (el - ic).normalized()
 				l.append([ic, el + yon * rn.randf_range(1.75, 2.0) + Vector3(0, 0.12 + 0.1 * sin(i * 2.1 + sx), 0.2)])
 		Gemi.kurekler(g, l)
+		var bag := Gemi.Ag.new()
+		for sx: float in [-1.0, 1.0]:
+			halat(bag, Vector3(sx * 0.225, dy + 0.385, -5.45), Vector3(sx * 0.225, dy + 0.385, 3.6), 0.0, 0.013, Color("75654a"), 3)
+			for q: Array in l:
+				if signf((q[0] as Vector3).x) == sx:
+					var yon := ((q[1] as Vector3) - (q[0] as Vector3)).normalized()
+					var bx := yon.cross(Vector3.BACK).normalized()
+					torna(bag, Transform3D(Basis(bx, yon, bx.cross(yon)), (q[0] as Vector3) + yon * 0.03), [Vector2(0.036, -0.03), Vector2(0.052, -0.022), Vector2(0.044, 0.0), Vector2(0.052, 0.022), Vector2(0.036, 0.03)], Color("75654a"), 7)
+		Gemi._koy(g, bag, Gemi._iki_yuz(), "KurekHalati")
 	Gemi.latin_takim(g, ks, Vector3(0, dy, -1.5), float(opt.get("direk", 9.0)), {"acik": opt.get("acik", false), "bayrak": opt.get("bayrak"), "hilal": opt.get("hilal", true)})
 	# Kıç tentesi: kasnaklı, çizgili bez tonoz, saçakları sarkar
 	var bez: Color = opt.get("tente", Color("8c2a28"))
@@ -1190,7 +1199,7 @@ static func nao(g: Node3D, ks: Array, dy: float, opt := {}) -> void:
 	var bz := z0 + L * 0.45
 	var kz := z0 + L * 0.8
 	var h := L * float(opt.get("direk", 0.72))
-	Mutfak.direkler(g, [[Vector3(0, dy - 0.2, bz), Vector3(0, dy + h, bz), 0.03 + h * 0.013], [Vector3(-h * 0.3, dy + h * 0.72, bz - 0.25), Vector3(0.02, dy + h * 0.72, bz - 0.25), 0.075], [Vector3(h * 0.3, dy + h * 0.72, bz - 0.25), Vector3(-0.02, dy + h * 0.72, bz - 0.25), 0.075]], Color("5f442c"), int(L))
+	Mutfak.direkler(g, [[Vector3(0, dy - 0.2, bz), Vector3(0, dy + h, bz), 0.03 + h * 0.013, 0.0, null, true], [Vector3(-h * 0.3, dy + h * 0.72, bz - 0.25), Vector3(0.02, dy + h * 0.72, bz - 0.25), 0.075], [Vector3(h * 0.3, dy + h * 0.72, bz - 0.25), Vector3(-0.02, dy + h * 0.72, bz - 0.25), 0.075]], Color("5f442c"), int(L))
 	if opt.get("acik", false):
 		var yl := Gemi.yelken(g, h * 0.54, h * 0.52, Color("a8302a"), Color("e2d8bc"), int(L))      # haçlı kare yelken, karnı rüzgârla başa doğru
 		yl.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3(1, 1, h * 0.12)), Vector3(0, dy + h * 0.45, bz - 0.32))

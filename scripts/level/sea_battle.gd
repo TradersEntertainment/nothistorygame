@@ -197,7 +197,7 @@ static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed 
 		var h: float = spec[1]
 		var w: float = spec[2]
 		var dip := CARRACK_DECK if w == 7.0 else (6.4 if w > 0.0 else 7.1)
-		dir.append([Vector3(0, CARRACK_DECK - 0.2, mz), Vector3(0, CARRACK_DECK + h, mz), 0.26 if w == 7.0 else 0.19])
+		dir.append([Vector3(0, CARRACK_DECK - 0.2, mz), Vector3(0, CARRACK_DECK + h, mz), 0.26 if w == 7.0 else 0.19, 0.0, null, true])
 		var tep := Vector3(0, CARRACK_DECK + h * (0.86 if w > 0.0 else 0.92), mz)
 		for sx: float in [-1.0, 1.0]:
 			var alt: Array = []
@@ -294,6 +294,15 @@ static func fill_sails(ship: Node3D, k: float) -> void:
 
 # ================================================================ kadırga
 
+const GALLEY_KS := [
+	{"z": -12.0, "w": 0.1, "top": 1.75, "bottom": 0.8},
+	{"z": -8.0, "w": 1.62, "top": 1.46, "bottom": -0.3},
+	{"z": 0.0, "w": 1.92, "top": 1.42, "bottom": -0.45},
+	{"z": 7.0, "w": 1.74, "top": 1.47, "bottom": -0.3},
+	{"z": 10.0, "w": 1.0, "top": 2.1, "bottom": 0.5},
+]
+
+
 ## Osmanlı savaş kadırgası: uzun, alçak; yürünür güverte, alçak katı küpeşte, iki yanda kürekler ve kürekçiler.
 ## Döner: düğüm; meta "rowers", "oars", "captain" (kıçtaki reis yerinin yerel konumu).
 static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true, flag := true) -> Node3D:
@@ -302,20 +311,14 @@ static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true,
 	g.position = pos
 	g.rotation.y = yaw
 	# ASCI 44: üçgen gövde, kutu tente ve oturak, beş kenarlı direk → Gemi (çarpışma kutuları aynı)
-	var ks := [
-		{"z": -12.0, "w": 0.1, "top": 1.75, "bottom": 0.8},
-		{"z": -8.0, "w": 1.62, "top": 1.46, "bottom": -0.3},
-		{"z": 0.0, "w": 1.92, "top": 1.42, "bottom": -0.45},
-		{"z": 7.0, "w": 1.74, "top": 1.47, "bottom": -0.3},
-		{"z": 10.0, "w": 1.0, "top": 2.1, "bottom": 0.5},
-	]
+	var ks := GALLEY_KS
 	g.add_child(LowPoly.hull(ks, Color("3a2a1c"), Color("7e2420"), 0.95))
 	_doseme(g, Vector3(3.4, 0.2, 18.0), Vector3(0, GALLEY_DECK - 0.1, -0.5))
 	Gemi.guverte(g, ks, GALLEY_DECK, -10.6, 9.6, Color("8a6a4a"), 0.1, 5)
 	for sx: float in [-1.0, 1.0]:
 		Mutfak.kati(g, Vector3(0.16, 0.55, 17.0), Vector3(sx * GALLEY_RAIL_X, GALLEY_DECK + 0.27, -0.5))
 	# Mahmuz (baş uzantısı), kıçta reisin tentesi, direk ve seren
-	Mutfak.direkler(g, [[Vector3(0, 1.15, -11.6), Vector3(0, 1.85, -15.6), 0.13, 0.3], [Vector3(0, GALLEY_DECK - 0.1, -3.0), Vector3(0, GALLEY_DECK + 9.9, -3.0), 0.14],
+	Mutfak.direkler(g, [[Vector3(0, 1.15, -11.6), Vector3(0, 1.85, -15.6), 0.13, 0.3], [Vector3(0, GALLEY_DECK - 0.1, -3.0), Vector3(0, GALLEY_DECK + 9.9, -3.0), 0.14, 0.0, null, true],
 		[Vector3(0.12, GALLEY_DECK + 8.0 - 3.0, -3.0 - 5.2), Vector3(0.12, GALLEY_DECK + 8.0 + 3.0, -3.0 + 5.2), 0.085]], Color("5f442c"), 12)
 	Mutfak.tente(g, Vector3(0, GALLEY_DECK, 7.4), Vector2(2.5, 2.9), Color("8e2a26"), Color("c9a24a"), [], false)
 	# Seren boyunca sarılı yelken; çarmıh ve ıstralya
@@ -345,6 +348,29 @@ static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true,
 		for sx: float in [-1.0, 1.0]:
 			add_rowers(g, sx, false)
 	return g
+
+
+## Kürekçiler oturduktan sonra çağrılır: başında kimse olmayan kürekler küpeşteden içeri uzanıp durmaz; içeri çekilir, bordanın
+## dibinde istiflenip bağlanır
+static func bos_kurekleri_bagla(g: Node3D) -> void:
+	var kalan: Array = []
+	var bos := {-1.0: 0, 1.0: 0}
+	for o: Node3D in g.get_meta("oars", []):
+		if o.has_meta("manned"):
+			kalan.append(o)
+		else:
+			bos[signf(float(o.get_meta("side")))] += 1
+			o.queue_free()
+	g.set_meta("oars", kalan)
+	var yer: Array = []
+	for sx: float in [-1.0, 1.0]:
+		var n: int = bos[sx]
+		for q: Array in [[-6.1, -0.85, (n + 1) / 2], [-0.35, 4.9, n / 2]]:
+			var u: Array = []
+			for z: float in [q[0], q[1]]:
+				u.append(Vector3(sx * (Gemi.en(GALLEY_KS, GALLEY_DECK + 0.12, z) - 0.13), GALLEY_DECK, z))
+			yer.append([u[0], u[1], q[2]])
+	Gemi.kurek_istifi(g, yer)
 
 
 static func _kurek_topla(g: Node3D, oars: Array) -> void:
@@ -390,7 +416,11 @@ static func tayfa_kalabalik(parent: Node3D, kadirgalar: Array, latin := false) -
 				var z := -6.5 + i * 1.5
 				Don.kutu(ag, t * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(sx * 1.1, GALLEY_DECK + 0.42, z - 0.25)), Vector3(0.3, 0.06, 1.12), Color("7a5a3a").darkened(0.05 * (i % 3)), 0.01)
 				Don.kutu(ag, t * Transform3D(Basis(), Vector3(sx * 1.1, GALLEY_DECK + 0.2, z - 0.25)), Vector3(0.7, 0.4, 0.06), Color("5a3e26"), 0.01)
-				if (i * 3 + n + int(sx > 0.0) * 2) % 5 != 0:
+				if kadirgalar.size() > 1 and (i * 3 + n + int(sx > 0.0) * 2) % 5 == 0:      # boş oturağın küreği de yok
+					var km := (kadirgalar[n] as Node3D).get_node_or_null("Kurekler") as MultiMeshInstance3D
+					if km and km.multimesh.instance_count == 18:
+						km.multimesh.set_instance_transform(i * 2 + int(sx > 0.0), Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, GALLEY_DECK - 0.3, z)))
+				else:
 					items.append([t * Transform3D(Basis(), Vector3(sx * 1.0, GALLEY_DECK, z - 0.5)), kur[(i + n + int(sx > 0.0)) % kur.size()]])
 		for k: Array in [[Vector3(-0.35, GALLEY_DECK, -8.4), PI + 0.3, 0], [Vector3(0.45, GALLEY_DECK, -7.6), PI - 0.35, 1], [Vector3(0.0, GALLEY_DECK, -4.4), PI + 0.8, 2], [Vector3(0.0, GALLEY_DECK, 6.4), PI, 0]]:
 			items.append([t * Transform3D(Basis(Vector3.UP, k[1]), k[0]), sav[(int(k[2]) + n) % sav.size()]])
@@ -426,7 +456,7 @@ static func add_rowers(g: Node3D, side: float, odd: bool, avoid: Array = [], hat
 		OarGrip.attach(r, [[o, "both"]])
 		var oz := o.position.z - 0.25
 		otu.append([Vector3(1.12, 0.06, 0.3), Vector3(side * 1.1, GALLEY_DECK + 0.425, oz), Color("7a5a3a").darkened(0.05 * (i % 3))])
-		for ax: float in [0.62, 1.5]:
+		for ax: float in [0.62, 1.34]:
 			otu.append([Vector3(0.24, 0.4, 0.06), Vector3(side * ax, GALLEY_DECK + 0.2, oz), Color("5a3e26"), Vector3(0, 90, 0)])
 		o.set_meta("manned", true)
 		rws.append(r)
