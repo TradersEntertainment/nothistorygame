@@ -257,6 +257,7 @@ func _props() -> void:
 		Talim.hedef(self, Vector3(-8.75, 0, -4.0), 1)
 		Talim.hedef(self, Vector3(-7.05, 0, -4.3), 2)
 		Talim.yigin(self, Vector3(-7.9, 0, -6.4), 2.5, 0.85, 1.15, 12)
+		_silah_bakim()
 		return
 	for k in 3:
 		_bale(RING + Vector3(-RING_R - 1.6, 0.35 + (0.7 if k == 2 else 0.0), -1.0 + (k % 2) * 1.0 if k < 2 else -0.5), k * 0.4)
@@ -271,6 +272,26 @@ func _props() -> void:
 		Props.cyl(self, 0.6, 0.25, tp + Vector3(0, 1.1, 0), HAY, Vector3(80, 90, 0), 16)
 		Props.cyl(self, 0.4, 0.26, tp + Vector3(0, 1.1, 0), Color("f2ede0"), Vector3(80, 90, 0), 16)
 		Props.cyl(self, 0.18, 0.27, tp + Vector3(0, 1.1, 0), Color("b3262d"), Vector3(80, 90, 0), 12)
+
+
+## Girişin sağı (boş topraktı): zırh askıları, bileği çarkı, çatılmış mızraklar; yolun ve halkanın dışında, gövdeleri katı
+func _silah_bakim() -> void:
+	var ask := Node3D.new()
+	ask.name = "ZirhAskisi"
+	add_child(ask)
+	ask.position = Vector3(5.3, 0.024, 6.3)
+	ask.rotation.y = deg_to_rad(-38.0)
+	Mutfak.zirh_askisi(ask, 2, 41 if side == "O" else 42)
+	Mutfak.kati(ask, Vector3(1.9, 1.7, 0.7), Vector3(0.35, 0.85, 0.35))
+	var bil := Node3D.new()
+	bil.name = "Bilegi"
+	add_child(bil)
+	bil.position = Vector3(8.6, 0.024, 6.0)
+	bil.rotation.y = deg_to_rad(-62.0)
+	Mutfak.bilegi(bil)
+	Mutfak.kati(bil, Vector3(2.4, 1.0, 0.8), Vector3(0.2, 0.5, 0.1))
+	Mutfak.catma(self, Vector3(7.4, 0.024, 8.6), 6)
+	Mutfak.sepetler(self, [Transform3D(Basis(Vector3.UP, 0.7).scaled(Vector3(0.28, 0.34, 0.28)), Vector3(6.9, 0.024, 5.1))])
 
 
 # ================================================================ saman kukla
