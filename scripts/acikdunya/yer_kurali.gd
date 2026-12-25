@@ -996,13 +996,13 @@ func _birakilir(c: Vector3) -> bool:
 		or String(Yer.satir(b, String(_kisi.get("donem", "kusatma"))).get("sahip", "")) == _son_sahip
 
 
-## Bu yeri saran, kâğıt soran (düşman olmayan) başka tür yer: otağdan ordugâha, saraydan şehre ("": yok)
+## Bu yeri saran (önceliği düşük), kâğıt soran ama düşman olmayan yer: otağdan ordugâha, saraydan şehre; tersi olmaz ("": yok)
 func _komsu_tur() -> String:
 	var tur := String(bolge.get("tur", ""))
 	for r: float in [8.0, 16.0, 30.0, 55.0]:
 		for i in 8:
 			var b := Yer.bul(bolgeler, _cerceve * (player.global_position + Vector3(sin(TAU * i / 8.0) * r, 0, cos(TAU * i / 8.0) * r)))
-			if not b.is_empty() and String(b["tur"]) != tur and int(_izin_of(b)["kademe"]) == Yer.IZIN and String(Yer.satir(b, String(_kisi.get("donem", "kusatma"))).get("sahip", "")) == _son_sahip:
+			if not b.is_empty() and String(b["tur"]) != tur and int(b["onc"]) < int(bolge.get("onc", 0)) and int(_izin_of(b)["kademe"]) == Yer.IZIN and String(Yer.satir(b, String(_kisi.get("donem", "kusatma"))).get("sahip", "")) == _son_sahip:
 				return String(b["tur"])
 	return ""
 

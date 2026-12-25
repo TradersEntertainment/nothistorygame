@@ -1,7 +1,8 @@
 extends Node3D
 ## Yer kuralı (scripts/acikdunya/yer_kurali.gd) mantık denemesi, görüntüsüz: izin tablosu, iki dünyanın bölgeleri, şüphe basamakları
 ## (dur → kâğıt, dur → eşlik, kovalama → yakalanma, samanla kurtulma), dışarısı uzakken salma, kapatınca toplama, kare bütçesi.
-##   N=80 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/acik_kural.tscn --autotest
+##   SURE=240 N=80 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/acik_kural.tscn --autotest [--yalniz=izinli,yasak,uzak,toplama,butce]
+##   (makine doluyken hepsi 240 sn'ye sığmıyor: --yalniz ile iki koşuda)
 
 const YK := preload("res://scripts/acikdunya/yer_kurali.gd")
 const Yer := preload("res://scripts/acikdunya/yer_bolgeleri.gd")
@@ -24,8 +25,13 @@ func _say(ad: String, ok: bool, ek := "") -> void:
 
 func _ready() -> void:
 	printerr("BASLA %d ms" % Time.get_ticks_msec())
-	_tablo()
-	_dunyalar()
+	var yalniz: PackedStringArray = ["tablo", "izinli", "yasak", "uzak", "toplama", "butce"]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--yalniz="):
+			yalniz = a.get_slice("=", 1).split(",")
+	if "tablo" in yalniz:
+		_tablo()
+		_dunyalar()
 	Props.solid(self, Vector3(160, 0.4, 160), Vector3(0, -0.2, 0), Color("6a6a60"))
 	Props.solid(self, Vector3(14, 4, 0.5), Vector3(0, 2, 30), Color("8a8a80"))      # görüşü kesen duvar
 	hud = Hud.new()
@@ -40,11 +46,10 @@ func _ready() -> void:
 	Engine.time_scale = 4.0
 	GameState.flags["siege_side"] = "O"
 	GameState.flags["fez"] = false
-	await _izinli_yer()
-	await _yasak_yer()
-	await _uzak_yer()
-	await _toplama()
-	await _butce()
+	var isler := {"izinli": _izinli_yer, "yasak": _yasak_yer, "uzak": _uzak_yer, "toplama": _toplama, "butce": _butce}
+	for ad: String in isler:
+		if ad in yalniz:
+			await (isler[ad] as Callable).call()
 	printerr("SONUC gecti=%d kaldi=%d" % [iyi, kotu])
 	get_tree().quit()
 
@@ -568,6 +573,7 @@ func _dokum() -> void:
 		"görüş": func() -> void: yk._bakan(), "tara": func() -> void:
 			yk._tara_basla()
 			yk._tara_adim(), "düşün": func() -> void: yk._dusun(0.0, pl.global_position), "kadro": func() -> void: yk._kadro_yurut(0.0),
+		"kadro yürür": func() -> void: yk._kadro_yurut(0.016), "bütün kare": func() -> void: yk._kare(0.016), "düello grubu": func() -> void: get_tree().get_nodes_in_group("active_duel").is_empty(),
 		"göz çiz": func() -> void: yk._goz.goster(0.8, 4, false), "sayaç": func() -> void: yk._kov_yaz(0.5, true)}
 	var yz := ""
 	for ad: String in l:
