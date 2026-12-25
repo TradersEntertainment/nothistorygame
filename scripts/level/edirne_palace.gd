@@ -2034,7 +2034,9 @@ const KOZ_R := 0.26
 func _ufuk() -> void:
 	var u := Vector3(-55.0, 0.0, 150.0)
 	var e := Vector3(70.0, 0.0, 120.0)
-	GModel.koy(self, "edirne_uc_serefeli_insaat", u, 15.0, GModel.gercek_hedef("edirne_uc_serefeli_insaat", {"kat": "tas", "gomme": 0.3}), 1)
+	var uc := GModel.koy(self, "edirne_uc_serefeli_insaat", u, 15.0, GModel.gercek_hedef("edirne_uc_serefeli_insaat", {"kat": "tas", "gomme": 0.3}), 1)
+	if uc:
+		_minare_iskelesi(uc)
 	GModel.koy(self, "edirne_eski_cami", e, -10.0, GModel.gercek_hedef("edirne_eski_cami", {"kat": "tas", "gomme": 0.3}), 1)
 	# Muradiye (1436): tepede, iki kubbe ve minare (uzak siluet; kesme taş ve kurşun dokulu, kontursuz). Taban, tepenin
 	# yapının köşelerindeki yüksekliğinde (ortası 25,0, köşeleri 23,55): altında boşluk kalmaz
@@ -2079,6 +2081,83 @@ func _ufuk() -> void:
 	GModel.coklu(self, "edirne_servi", GModel.gercek_hedef("edirne_servi", {"kat": "bitki", "gomme": 0.2}), cys, false, false, "bitki")
 	for k in 4:
 		Scenery.smoke_column(self, Vector3(rng.randf_range(-260.0, 260.0), 4.0, rng.randf_range(80.0, 280.0)))
+
+
+## Modelin minaresi delik deşik bir kabuktu, bahçeden bakınca içinden gök görünüyordu. İçine örülmüş taş gövde (kabuğun
+## açıkları kaplaması henüz konmamış yer gibi okunur), çevresine ahşap iskele: sekiz direk, kuşaklar, çapraz payandalar,
+## kalas katlar, merdivenler, tepede çıkrık ve taş sepeti, üç duvarcı.
+func _minare_iskelesi(h: Node3D) -> void:
+	const DON := preload("res://scripts/level/donanma.gd")
+	var c := Vector3(24.03, 0.0, -20.82)      # modelin (en 60 m) minare ekseni; gövdenin dışı 3,0–3,8 m
+	const DIP := 15.0
+	const UST := 63.4
+	const ADIM := 4.3
+	var g := EdirneDoku.silindir(h, 2.9, UST - DIP, c + Vector3(0, (UST + DIP) * 0.5, 0), Color("cdbf9f"), "ashlar", 16, 2.86)
+	g.name = "MinareGovdesi"
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 1438
+	var ag := DON.Gemi.Ag.new()
+	var ah := Color("8a6a42")
+	var uc := func(k: int, r: float, y: float) -> Vector3:
+		var a := TAU * k / 8.0 + 0.39
+		return c + Vector3(cos(a) * r, y, sin(a) * r)
+	for k in 8:      # direkler: ek yerlerinde üst üste binen kütükler
+		var y0 := DIP
+		while y0 < UST + 1.0:
+			var y1 := minf(y0 + 9.0, UST + 2.6)
+			var ote := 0.1 * (int(y0) % 2)
+			DON.silindir(ag, (uc.call(k, 4.75 + ote, y0 - 0.6) as Vector3), (uc.call(k, 4.7 + ote, y1) as Vector3), 0.15, 0.12, ah.darkened(rn.randf_range(0.1, 0.35)), 6)
+			y0 = y1
+	var kat := 0
+	var y := DIP + 4.4
+	while y < UST + 1.2:
+		for k in 8:
+			DON.silindir(ag, uc.call(k, 4.85, y) as Vector3, uc.call(k + 1, 4.85, y + rn.randf_range(-0.08, 0.08)) as Vector3, 0.1, 0.09, ah.darkened(rn.randf_range(0.05, 0.3)), 5)
+			if (k + kat) % 2 == 0:      # çapraz payanda, kattan kata yön değiştirir
+				DON.silindir(ag, uc.call(k, 4.9, y - ADIM + 0.3) as Vector3, uc.call(k + 1, 4.9, y - 0.2) as Vector3, 0.08, 0.07, ah.darkened(rn.randf_range(0.15, 0.4)), 5)
+			# kalas döşeme: her direk aralığında üç uzun tahta (bir aralık merdivene açık)
+			if k != kat % 8:
+				for t in 3:
+					var p0: Vector3 = uc.call(k, 3.75 + 0.42 * t, y + 0.13)
+					var p1: Vector3 = uc.call(k + 1, 3.75 + 0.42 * t, y + 0.13)
+					var yon := (p1 - p0).normalized()
+					DON.kutu(ag, Transform3D(Basis(yon.cross(Vector3.UP) * -1.0, Vector3.UP, yon), (p0 + p1) * 0.5), Vector3(0.38, 0.07, p0.distance_to(p1) + 0.3), ah.lightened(rn.randf_range(0.0, 0.22)))
+		# merdiven
+		var m0: Vector3 = (uc.call(kat % 8, 4.2, y - ADIM + 0.2) as Vector3).lerp(uc.call(kat % 8 + 1, 4.2, y - ADIM + 0.2) as Vector3, 0.25)
+		var m1: Vector3 = (uc.call(kat % 8, 4.2, y + 0.9) as Vector3).lerp(uc.call(kat % 8 + 1, 4.2, y + 0.9) as Vector3, 0.7)
+		var en := (Vector3(m1.x - m0.x, 0, m1.z - m0.z)).normalized().cross(Vector3.UP) * 0.26
+		for s: float in [-1.0, 1.0]:
+			DON.silindir(ag, m0 + en * s, m1 + en * s, 0.06, 0.05, ah.darkened(0.1), 5)
+		for b in 14:
+			var o := m0.lerp(m1, (b + 0.7) / 14.5)
+			DON.silindir(ag, o - en * 1.1, o + en * 1.1, 0.035, 0.035, ah.lightened(0.1), 4)
+		y += ADIM
+		kat += 1
+	# Çıkrık: bahçeye bakan yanda iki sereni, makarası, ipin ucunda taş dolu sepet
+	var sy: float = UST + 1.4
+	var dis := Vector3(-0.615, 0, -0.789)
+	var yan := dis.cross(Vector3.UP)
+	for s: float in [-1.0, 1.0]:
+		DON.silindir(ag, c + dis * 3.6 + yan * s * 0.9 + Vector3(0, sy, 0), c + dis * 6.2 + Vector3(0, sy + 3.4, 0), 0.14, 0.11, ah.darkened(0.25), 6)
+	DON.silindir(ag, c + dis * 1.2 + Vector3(0, sy + 0.4, 0), c + dis * 6.2 + Vector3(0, sy + 3.4, 0), 0.1, 0.09, ah.darkened(0.3), 6)
+	DON.silindir(ag, c + dis * 6.2 + yan * -0.22 + Vector3(0, sy + 3.1, 0), c + dis * 6.2 + yan * 0.22 + Vector3(0, sy + 3.1, 0), 0.24, 0.24, ah.darkened(0.4), 10)
+	DON.silindir(ag, c + dis * 6.4 + Vector3(0, sy + 3.1, 0), c + dis * 6.4 + Vector3(0, sy - 7.2, 0), 0.04, 0.04, Color("a89468"), 5)
+	DON.silindir(ag, c + dis * 6.4 + Vector3(0, sy - 8.0, 0), c + dis * 6.4 + Vector3(0, sy - 7.3, 0), 0.42, 0.55, Color("7d6036"), 9)
+	var mi: MeshInstance3D = DON.Gemi._koy(h, ag, DON.Gemi._iki_yuz(), "MinareIskelesi")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Duvarcılar: üst iki katta, yüzleri minareye dönük
+	for w: Array in [[5.45, 9, Color("b09a72"), "turban"], [6.5, 10, Color("6a4a34"), "turban"], [4.6, 10, Color("5a6a4a"), "turban"]]:
+		var py := DIP + 4.4 + ADIM * float(w[1]) + 0.17
+		var a := TAU * float(w[0]) / 8.0 + 0.39
+		var p := Person.new({"coat": w[2], "pants": Color("4a3f30"), "hat": w[3], "hair": Color("2a1e14"), "mustache": true, "skin": Color("c89468")})
+		p.set_meta("no_talk", true)
+		p.position = c + Vector3(cos(a) * 4.0, py, sin(a) * 4.0)
+		p.rotation.y = atan2(-cos(a), -sin(a))
+		h.add_child(p)
+		p.set_activity("hammer")
+		p.give_tool("hammer")
+		p.add_child(SeaBattle.EkranUykusu.new())
 
 
 const EV_BOY := 7.0
