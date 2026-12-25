@@ -1409,28 +1409,24 @@ static func kesit(w: Node3D, anahtar: String, zc: float) -> Array:
 ## [kesitin merkezi (aletin yereli), yarıçap]: sap yerel +Z, tutuş noktası z 0
 static func _kabza_olc(w: Node3D, zc := 0.0) -> Array:
 	var ps := PackedVector2Array()
-	for c in w.find_children("*", "MeshInstance3D", true, false):
-		var mi := c as MeshInstance3D
-		if mi.mesh == null:
+	var f := _kabza_ucgen(w)
+	# Beş düzlemin hepsi zc ± KABZA_YARI arasında: bütünüyle dışındaki üçgen hiçbirini kesmez
+	var alt := zc + KABZA_YARI * -2.0 * 0.5
+	var ust := zc + KABZA_YARI * 2.0 * 0.5
+	for i in range(0, f.size(), 3):
+		var az := f[i].z
+		var bz := f[i + 1].z
+		var cz := f[i + 2].z
+		if (az < alt and bz < alt and cz < alt) or (az > ust and bz > ust and cz > ust):
 			continue
-		var xf := mi.transform
-		var pp: Node = mi.get_parent()
-		while pp != w and pp is Node3D:
-			xf = (pp as Node3D).transform * xf
-			pp = pp.get_parent()
-		xf = w.transform * xf
-		var f := mi.mesh.get_faces()
-		for i in f.size():
-			f[i] = xf * f[i]
-		for i in range(0, f.size(), 3):
-			for d in 5:
-				var z0 := zc + KABZA_YARI * (d - 2) * 0.5
-				for j in 3:
-					var a := f[i + j]
-					var b := f[i + (j + 1) % 3]
-					if (a.z - z0) * (b.z - z0) < 0.0:
-						var q := a.lerp(b, (z0 - a.z) / (b.z - a.z))
-						ps.append(Vector2(q.x, q.y))
+		for d in 5:
+			var z0 := zc + KABZA_YARI * (d - 2) * 0.5
+			for j in 3:
+				var a := f[i + j]
+				var b := f[i + (j + 1) % 3]
+				if (a.z - z0) * (b.z - z0) < 0.0:
+					var q := a.lerp(b, (z0 - a.z) / (b.z - a.z))
+					ps.append(Vector2(q.x, q.y))
 	if ps.size() < 12:
 		return []
 	var lo := ps[0]
@@ -1444,6 +1440,35 @@ static func _kabza_olc(w: Node3D, zc := 0.0) -> Array:
 		r.append(q.distance_to(m))
 	r.sort()
 	return [Vector3(m.x, m.y, zc), r[int(r.size() * 0.75)]]
+
+
+## HIZ: aletin bütün üçgenleri (w'nin ata uzayında). El sapta kaydıkça aynı alet 2 cm'de bir yeniden ölçülüyor, her
+## seferinde bütün üçgenleri baştan çevriliyordu. Bir kez toplanır, aletin üstünde durur (onunla silinir); parçası ya da
+## duruşu değişirse yeniden toplanır.
+static func _kabza_ucgen(w: Node3D) -> PackedVector3Array:
+	var aglar: Array[Mesh] = []
+	var imza: Array = []
+	for c in w.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var xf := mi.transform
+		var pp: Node = mi.get_parent()
+		while pp != w and pp is Node3D:
+			xf = (pp as Node3D).transform * xf
+			pp = pp.get_parent()
+		aglar.append(mi.mesh)
+		imza.append(mi.mesh.get_instance_id())
+		imza.append(w.transform * xf)
+	if w.has_meta(&"kabza_ucgen"):
+		var o: Array = w.get_meta(&"kabza_ucgen")
+		if o[0] == imza:
+			return o[1]
+	var tum := PackedVector3Array()
+	for k in aglar.size():
+		tum.append_array((imza[k * 2 + 1] as Transform3D) * aglar[k].get_faces())
+	w.set_meta(&"kabza_ucgen", [imza, tum])
+	return tum
 
 
 ## HIZ 44: model_tak'ın GLB'si önden (GDeri.on_yukle)

@@ -211,6 +211,7 @@ static var _hepsi: Array = []
 static var _bagli := false
 static var _bassiz := DisplayServer.get_name() == "headless"
 static var _sahne: Dictionary = {}
+static var _onden: Dictionary = {}      # on_yukle(cesitte=false): _kur'un load()'u diske gitmesin diye tutulan modeller
 static var _hiz: Dictionary = {}
 static var _malz: Dictionary = {}
 static var _uyarildi: Dictionary = {}
@@ -1944,16 +1945,19 @@ func _dis_yazar() -> bool:
 ## HIZ 44: oyun sırasında doğacak kişilerin modelleri sahne kurulurken (yükleme perdesi altında) hazırlanır: GLB, boy ve oran
 ## ölçüleri, ağ imzası; silahlar Kavrama.MODEL anahtarı. Yoksa hepsi ilk göründükleri karede yüklenir (20: hücumun ilk
 ## karesi 0,7 sn, ilk Osmanlı kalkanı 0,5 sn). Kişi kurulmaz, rastgele sayı çekilmez.
-static func on_yukle(adlar: Array, silahlar := []) -> void:
+## cesitte=false: model yalnız bellekte tutulur, _sahne'ye (oyunda doğan figüranın çeşit havuzu, g_deri_cesit.gd) ilk giyilişinde
+## girer: önden yüklemek kimin neyi giyeceğini değiştirmez.
+static func on_yukle(adlar: Array, silahlar := [], cesitte := true) -> void:
 	if not acik():
 		return
-	for a: String in adlar:
-		if _sahne.has(a):
+	for a0: String in adlar:
+		var a := Esleme.guncel(a0)      # takma ad (tolga → tolga2) değil, giyilecek dosya
+		if a == "" or _sahne.has(a) or (not cesitte and _onden.has(a)):
 			continue
 		var ps := load("res://assets/models/g/kadro/%s.glb" % a) as PackedScene
 		if ps == null:
 			continue
-		_sahne[a] = ps
+		(_sahne if cesitte else _onden)[a] = ps
 		var n := ps.instantiate()
 		oran(n.find_children("*", "Skeleton3D", true, false)[0], a)
 		n.free()
@@ -1962,6 +1966,19 @@ static func on_yukle(adlar: Array, silahlar := []) -> void:
 	for k: String in silahlar:
 		Kavrama.model_yukle(k)
 		LoadingScreen.nabiz("gderi_on")
+
+
+static func onden_bosalt() -> void:
+	_onden.clear()
+
+
+## Ağaçta olup modeli daha kurulmamış kişi var mı (ilk _process'ini bekleyen). Kapalı bekletilen (yanına gidilince açılan
+## şehir halkı) sayılmaz. GameState'in bölüm ortası perdesi bunun bitmesini bekler.
+static func giyinen_var() -> bool:
+	for g in _kayit:
+		if is_instance_valid(g) and not g._hazir and g.is_inside_tree() and g.can_process() and not g.is_queued_for_deletion():
+			return true
+	return false
 
 
 func _kur() -> void:
