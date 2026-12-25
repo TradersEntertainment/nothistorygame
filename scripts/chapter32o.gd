@@ -2,6 +2,7 @@ extends Node3D
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
+const Kit := preload("res://scripts/level/karadan_kit.gd")
 ## Bölüm 32 (yalnız Osmanlı tarafı) — Son Gün (Tolga · 28 Mayıs 1453, Lykos vadisi, hendeğin önü). docs/OTTOMAN_STORY.md §4.
 ##
 ## Meclisten (25) sonraki gün: Sultan 28 Mayıs'ı oruç ve dinlenme günü ilan etti, ama ordu bütün gün hücuma hazırlandı.
@@ -308,6 +309,20 @@ func _build_field() -> void:
 		kl.append([Mutfak.kalas_xf(Vector3(rng.randf_range(4.6, 5.8), 0.055, 0.21), BENCH + Vector3(-4.7 + rng.randf_range(-0.2, 0.2), 0.05 + (i / 4) * 0.062, -0.42 + (i % 4) * 0.25 + (i / 4) * 0.05),
 			Vector3(0, rng.randf_range(-3.5, 3.5), 0)), Color("7a5a3a").darkened(rng.randf() * 0.2)])
 	Mutfak.kalaslar(self, kl)
+	# Tezgâhın çevresi: talaş ve yonga, bitmiş iki merdiven, çivi küfesi, su testisi
+	Kit.leke(self, BENCH + Vector3(0.1, 0.012, 0.1), Vector2(6.4, 3.6), Color(0.70, 0.56, 0.36, 0.5), 8.0)
+	Nature.ground_detail(self, Rect2(BENCH.x - 2.9, BENCH.z - 1.5, 5.8, 3.0), "chips", 2.4, 3207, func(_x: float, _z: float) -> float: return O.y)
+	var bm: Array = []
+	for k in 2:
+		var mo := BENCH + Vector3(3.75 + k * 0.16, 0.05 + k * 0.1, 0.3 + k * 0.24)
+		for sx: float in [-0.35, 0.35]:
+			bm.append([mo + Vector3(sx, 0, -2.6), mo + Vector3(sx * 0.94, 0.01, 2.6), 0.048])
+		for j in 12:
+			bm.append([mo + Vector3(-0.43, 0.015, -2.35 + j * 0.425), mo + Vector3(0.43, 0.02, -2.34 + j * 0.425), 0.026])
+	Mutfak.direkler(self, bm, Color("76552f"), 49)
+	Mutfak.esya(self, "esya_sepet", BENCH + Vector3(2.35, 0, 0.75), Vector3(0.42, 0.36, 0.42), 20.0)
+	Moloz.dolgu(self, BENCH + Vector3(2.35, 0.17, 0.75), 0.17, 0.04, Color("3c3a38"), 14, 5)
+	Mutfak.esya(self, "esya/el/esya_testi", BENCH + Vector3(-2.3, 0, 1.0), Vector3(0.26, 0.42, 0.26), 60.0)
 	# Hendekte daha önce atılmış demetler (görüntü): az ve dağınık
 	for i in 10:
 		_demet(self, _hendek_p(rng.randf_range(-24, 24), rng.randf_range(22.0, 34.0), 0.25), Vector3(0, rng.randf_range(-40, 40), 90), 0.3, 1.8, Color("5a4630"))
@@ -404,6 +419,9 @@ func _mantlet(at: Vector3) -> Node3D:
 	return m
 
 
+var _marangoz: Array[Soldier] = []
+
+
 func _build_people() -> void:
 	herald = Person.new({"coat": Color("b3262d"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": true, "skin": Color("d9a07a")})
 	herald.set_meta("spk", "SPK_HERALD")
@@ -442,11 +460,13 @@ func _build_people() -> void:
 		_pushers.append(ps)
 	for i in 3:
 		var s := Soldier.new([Color("8a6a4a"), Color("6a4a3a"), Color("2f5fa8")][i], "stand", ["turban", "bork", "turban"][i])
-		s.position = BENCH + Vector3(-1.4 + i * 1.4, 0, -1.4)
+		s.position = BENCH + Vector3(-1.35 + i * 1.4, 0, -1.08 - 0.05 * (i % 2))
 		if i == 1:
 			s.set_meta("spk", "SPK_SOLDIER")      # "Kâtip! Kule gecesinde merdiveni tutan sendin" diyen marangoz
 		add_child(s)
-		s.set_activity("hammer") if s.has_method("set_activity") else null
+		# Ellerinde çekiç, tezgâhtaki sırığa vururlar (Soldier'da set_activity yok: elleri belinde dikiliyorlardı)
+		s.give_tool("hammer", {"aim": Vector3(0.0, 0.92, 0.72)})
+		_marangoz.append(s)
 
 
 func _build_camp() -> void:
@@ -1021,7 +1041,13 @@ func _greek_fire() -> void:
 	_fire_t = 0.0
 	_fire_at = _hendek_p(clampf(player.global_position.x, -10.0, 10.0), 31.0, 0.5)
 	# Çömlek surdan yay çizerek gelir
-	var pot := Props.ball(self, 0.22, Vector3(_fire_at.x, _sur_ust_y() + 1.5, _sur_dis_z()), Color("6a4a2a"), Vector3.ONE, 8)
+	var pot := Node3D.new()      # ağzı alevli testi, dönerek düşer (düz küreydi; 37o'daki gibi)
+	add_child(pot)
+	pot.position = Vector3(_fire_at.x, _sur_ust_y() + 1.5, _sur_dis_z())
+	if Mutfak.esya(pot, "esya/el/esya_testi", Vector3(0, -0.22, 0), Vector3(0.36, 0.46, 0.36), 0.0) == null:
+		Props.ball(pot, 0.2, Vector3.ZERO, Color("6a4a2a"), Vector3.ONE, 8)
+	Flame.add(pot, Vector3(0, 0.22, 0), 0.18, 0.38, 0.7)
+	pot.create_tween().tween_property(pot, "rotation", Vector3(4.2, 0, 0.8), 0.9)
 	var tw := pot.create_tween()
 	tw.tween_property(pot, "position", _fire_at, 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
@@ -1363,6 +1389,10 @@ func _evening() -> void:
 	# Önce gündüzü bitirip (make_day ağarmayı iptal eder) sonra geceye geçilir.
 	walls.make_day()
 	_make_night(0.01)
+	for s in _marangoz:      # akşam iş biter: çekiçler bırakılır
+		if is_instance_valid(s):
+			s.drop_tools()
+			s.rig.activity = ""
 	player.global_position = KADRI_POT + Vector3(0, 0.05, -3.0)
 	player.face(kadri.global_position + Vector3(0, 1.5, 0))
 	await hud.fade_to(0.0, 0.8)
