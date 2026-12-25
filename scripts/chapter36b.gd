@@ -195,14 +195,24 @@ func _sur_dibi() -> void:
 	for c: Array in [[1.5, 1.9, 4, 5], [6.6, 0.8, 5, 4], [-7.4, 1.2, 4, 5], [10.6, 2.6, 3, 4]]:
 		var y := TOPLAN.y + float(c[1])
 		for s in int(c[2]):
-			var h := rn.randf_range(0.2, 0.36)
-			var x := TOPLAN.x + float(c[0]) + rn.randf_range(-0.55, 0.55)
+			var h := rn.randf_range(0.17, 0.4)
+			var x := TOPLAN.x + float(c[0]) + rn.randf_range(-0.85, 0.7)
+			var bas := x
 			for k in int(c[3]) - rn.randi_range(0, 2):
-				var w := rn.randf_range(0.3, 0.78)
-				bl.append([Vector3(x + w * 0.5, y, yz - 0.06 + rn.randf_range(-0.015, 0.012)), Vector3(w - 0.025, h - 0.022, 0.2), rn.randf_range(-1.2, 1.2),
-						[Color("6b6254"), Color("585044"), Color("64523f"), Color("7a705e"), Color("4e483c")][rn.randi() % 5]])
+				var w := rn.randf_range(0.2, 0.86)
+				# boyu, taşkınlığı ve tonu ayrı; kimi yer boş (düzgün dikdörtgen bir yamaydı)
+				if rn.randf() > 0.14:
+					var hk := h * rn.randf_range(0.8, 1.0)
+					bl.append([Vector3(x + w * 0.5, y + (hk - h) * 0.5, yz - 0.078 + rn.randf_range(-0.016, 0.03)), Vector3(w - 0.03, hk - 0.022, 0.2), rn.randf_range(-2.6, 2.6),
+							[Color("574a3a"), Color("4b4134"), Color("5e4c39"), Color("665946"), Color("443b30"), Color("4f3a2c")][rn.randi() % 6]])
 				x += w
 			y += h
+			if s % 2 == 0:      # iki sırada bir tuğla dizisi (devşirme onarımın düzeltme sırası)
+				for k in int((x - bas) / 0.3):
+					if rn.randf() > 0.2:
+						bl.append([Vector3(bas + 0.15 + k * 0.3 + rn.randf_range(-0.02, 0.02), y - h * 0.5 + 0.035, yz - 0.08 + rn.randf_range(-0.012, 0.014)),
+								Vector3(0.275, 0.05, 0.2), rn.randf_range(-2.0, 2.0), [Color("5e3426"), Color("6c3f2c"), Color("4c2c22")][rn.randi() % 3]])
+				y += 0.07
 	Kit.yontma(kok, bl, false, "Devsirme")
 	# Su ve is izleri, dipte nem: kenarı saydam ince şeritler (tek ağ)
 	var st := SurfaceTool.new()
@@ -249,13 +259,18 @@ func _sur_dibi() -> void:
 	if Kume.acik():
 		var xs: Array = []
 		var cs: Array = []
-		for i in 15:
-			var o := Vector3(TOPLAN.x + rn.randf_range(-10.0, 12.0), TOPLAN.y + rn.randf_range(1.5, 5.5), yz + 0.02)
-			for k in rn.randi_range(1, 3):
-				var s := rn.randf_range(0.28, 0.62)
-				xs.append(Transform3D(Basis(Vector3.RIGHT, rn.randf_range(1.5, 2.1)) * Basis(Vector3.UP, rn.randf() * TAU) * Basis.from_scale(Vector3(s, s * 0.6, s)),
-						o + Vector3(rn.randf_range(-0.3, 0.3), -0.22 * k, 0)))
-				cs.append(Color(0.7, 0.78, 0.62).lerp(Color(0.95, 0.95, 0.8), rn.randf()))
+		for i in 13:
+			var o := Vector3(TOPLAN.x + rn.randf_range(-10.0, 12.0), TOPLAN.y + rn.randf_range(1.9, 5.6), yz + 0.02)
+			# kökü çatlakta, dalları aşağı sarkar: üstte sık, uca doğru küçülen, iki yana dağılan yaprak (yapıştırılmış yeşil toptu)
+			for kol in rn.randi_range(2, 4):
+				var yon := rn.randf_range(-0.55, 0.55)
+				var boy := rn.randi_range(3, 7)
+				for k in boy:
+					var u := float(k) / boy
+					var s := lerpf(0.27, 0.11, u) * rn.randf_range(0.8, 1.2)
+					xs.append(Transform3D(Basis(Vector3.BACK, yon * 0.6) * Basis(Vector3.RIGHT, rn.randf_range(1.9, 2.7)) * Basis(Vector3.UP, rn.randf() * TAU)
+							* Basis.from_scale(Vector3(s * 0.8, s * 1.1, s * 0.8)), o + Vector3(yon * (0.1 + 0.17 * k) + rn.randf_range(-0.03, 0.03), -0.135 * k + 0.05 * absf(yon), 0.05 * sin(u * PI))))
+					cs.append(Color(0.6, 0.64, 0.55).lerp(Color(0.86, 0.84, 0.68), rn.randf()))
 		Scenery.scatter(kok, Kume.ag("cali", 0.8), xs, cs, Nature._detail()).set_meta("no_walk", true)
 	# Dibinde düşmüş taş ve tuğla (çoğu duvara yaslanık), ot
 	var ts: Array = []
@@ -274,15 +289,40 @@ func _sur_dibi() -> void:
 	# Adamların duvara dayalı silahı ve baskın eşyası
 	for k: Array in [[1.75, 0.2], [4.75, 0.26], [5.3, 0.16]]:
 		Mut.kalkan(kok, yer.call(k[0], 0.36), Vector3(0.12, 0, 1), k[1], 0.66)
+	# Mızrak askısı: iki çatal ayak, iki yatay kuşak; mızraklar kuşağa yaslanır, dipleri yayılır (hiçbir yere dayanmadan dimdiktiler)
+	var a0: Vector3 = yer.call(4.4, 0.42)
+	var a1: Vector3 = yer.call(5.86, 0.42)
+	var ay: Array = []
+	for a: Vector3 in [a0, a1]:
+		ay.append([a + Vector3(0, -0.08, 0.34), a + Vector3(0, 1.5, -0.04), 0.036])
+		ay.append([a + Vector3(0, -0.08, -0.3), a + Vector3(0, 1.5, 0.04), 0.036])
+	ay.append([a0 + Vector3(-0.16, 1.36, 0.02), a1 + Vector3(0.16, 1.38, 0.02), 0.034])
+	ay.append([a0 + Vector3(-0.1, 0.42, 0.24), a1 + Vector3(0.1, 0.4, 0.24), 0.026])
+	Mut.direkler(kok, ay, Color("5f4730"), 3611)
 	var mz: Array = []
-	for dx: float in [4.95, 5.12, 5.7]:
-		mz.append(Mut.direk(yer.call(dx, 0.62), yer.call(dx + 0.12, 0.07) + Vector3(0, 2.3, 0), 0.045, dx))
+	for q: Array in [[4.62, 0.13], [4.84, -0.05], [5.2, 0.16], [5.44, 0.07], [5.7, -0.12]]:
+		var dipte: Vector3 = yer.call(float(q[0]), 0.92)
+		var kusak := Vector3(dipte.x + float(q[1]), a0.y + 1.41, a0.z + 0.06)
+		mz.append(Mut.direk(dipte, dipte + (kusak - dipte) * 1.62, 0.045, float(q[0]) * 3.0))
 	Mut.coklu(kok, "silah/silah_mizrak", mz)
-	Mut.esya(kok, "esya_ok_sandigi", yer.call(6.35, 0.5), Vector3(0.85, 0.34, 0.4), 6.0)
+	Mut.esya(kok, "esya_ok_sandigi", yer.call(6.62, 0.5), Vector3(0.8, 0.34, 0.4), 6.0)
 	Mut.fici(kok, yer.call(7.5, 0.55), 20.0)
 	Mut.fici(kok, yer.call(8.2, 0.7), 75.0, 0.86)
 	Mut.esya(kok, "esya/el/esya_testi", yer.call(6.95, 0.86), Vector3(0.24, 0.36, 0.24), 40.0)
-	Mut.esya(kok, "esya/el/esya_halat_kangali", yer.call(5.95, 1.05), Vector3(0.52, 0.14, 0.52), 0.0)
+	# halat kangalı: üst üste binen turlar, ucu yerde (yassı levha gibiydi)
+	var kp: Vector3 = yer.call(5.95, 1.05)
+	var kn: Array = [kp + Vector3(0.62, 0.028, 0.2), kp + Vector3(0.5, 0.028, 0.26), kp + Vector3(0.36, 0.028, 0.2)]
+	for i in 9 * 18:
+		var tr := i / 18.0
+		var kt := floorf(tr) + smoothstep(0.72, 1.0, fposmod(tr, 1.0))      # turdan tura geçiş yumuşak
+		var kr := 0.265 - 0.052 * (1.0 - absf(fposmod(kt, 4.0) / 2.0 - 1.0)) + 0.008 * sin(tr * 9.1)
+		kn.append(kp + Vector3(cos(tr * TAU) * kr, 0.028 + kt * 0.031, sin(tr * TAU) * kr))
+	var km := MeshInstance3D.new()
+	km.name = "HalatKangali"
+	km.set_meta("no_walk", true)
+	km.mesh = Stage.rope_mesh(kn, 0.026, Color("a8895a"))
+	km.material_override = Stage.rope_material()
+	kok.add_child(km)
 
 
 ## Yere konmuş gemici feneri: model, içinde küçük alev, gölgesiz sıcak ışık
@@ -379,12 +419,18 @@ func _build_ova(oy: float) -> void:
 			"beard": i % 2 == 0, "mustache": true})
 		d.set_meta("no_talk", true)
 		d.set_meta("spk", "SPK_DEFENDER")
+		# Giustiniani'nin adamları karışık: Cenevizli ve Rum, zırhı ayrı (beşi de aynı pelerinli mızrakçıydı)
+		d.set_meta("gderi_tip", ["ceneviz_asker", "biz_muhafiz", "biz_mizrakci", "ceneviz_asker", "biz_mizrakci"][i])
+		d.set_meta("gderi_tohum", i / 2)
 		# Rampanın (x LANE_X ± 1) yanında, kenarından uzak: dibindeki adam rampanın kenarına itilip havada kalıyordu
 		d.position = TOPLAN + Vector3(2.4 + (i % 3) * 1.0, 0, -0.3 + (i / 3) * 0.8)
 		if not sur.eski_mi:
 			d.position = _yerde(TOPLAN + Vector3(2.0 + (i % 3) * 1.0, 0, 0.2 + (i / 3) * 0.8))
 		add_child(d)
-		d.equip("spear_shield" if i % 2 == 0 else "sword", Color("5a2a24"))
+		if i % 2 == 0:
+			d.equip("spear_shield", Color("5a2a24"))
+		else:
+			preload("res://scripts/level/battle_extras.gd").kilic_ver(d)
 		men.append(d)
 	# Leon: Rum okçu, Giustiniani'nin bölüğünde. Baskının sonunda okla vurulup siperin önüne düşer.
 	leon = Person.new({"coat": Color("5a6a7a"), "pants": Color("3a2a22"), "hat": "helm", "mustache": true, "beard": false})

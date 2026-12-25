@@ -484,13 +484,13 @@ static func cali_mesh() -> ArrayMesh:
 	var g := KUME.Ag.new()
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 77
-	var y1 := Color("4d5232")
-	var y2 := Color("7f7c50")
-	var dal := Color("5d4c39")
+	var y1 := Color("6c7146")      # gölgelendirici rengi 2,2 üsle koyultur: gece yerde kapkara delik gibi okunuyordu
+	var y2 := Color("a5a26c")
+	var dal := Color("7a664e")
 	for b in 3:
 		var m := Vector3((b - 1) * 0.33, 0.27 - b * 0.03, (_h(b, 2) - 0.5) * 0.45)
 		var r := 0.36 - b * 0.05
-		g.cekirdek(m, Vector3(r * 0.6, r * 0.5, r * 0.6), y1.darkened(0.45), 0.1, 6, 4)
+		g.cekirdek(m, Vector3(r * 0.6, r * 0.5, r * 0.6), y1.darkened(0.35), 0.1, 6, 4)
 		for d in 3:
 			var an := d * 2.1 + b
 			g.dal(Vector3(m.x * 0.6 + cos(an) * 0.05, -0.06, m.z * 0.6 + sin(an) * 0.05), m + Vector3(cos(an) * r * 0.6, r * 0.45, sin(an) * r * 0.6), 0.016, 0.006, dal, 4)

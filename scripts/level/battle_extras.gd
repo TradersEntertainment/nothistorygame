@@ -164,6 +164,23 @@ const SIPER_SN := 2.2              # ok yağmurunda çömelme süresi (sn)
 const SIPER_R := 2.6               # yaylımın düştüğü yere bu kadar yakın koşanlar siner (m)
 
 
+## Sağ ele düz kılıç (Person.equip'te "sword" yok: sessizce boş dönüyor, eli boş yumruk kalıyordu)
+static func kilic_ver(p: Person) -> void:
+	var er: Node3D = p.rig.elbow_r if p.rig else null
+	if er == null:
+		if not p.is_node_ready():
+			p.ready.connect(func(): kilic_ver(p), CONNECT_ONE_SHOT)
+		return
+	p.set_meta("armed", true)
+	var m := Node3D.new()
+	m.name = "Kilic"
+	m.set_meta("esya_tur", "spathion")
+	er.add_child(m)
+	m.position = Vector3(0, -0.28, 0.02)
+	m.rotation_degrees = Vector3(60, 0, 0)
+	Blades.spathion(m)
+
+
 static func arm_shield(p: Person, color: Color, wicker := false) -> Node3D:
 	var n := overhead_shield(p, color, false, wicker)
 	if KOL_KALKANI:
@@ -279,6 +296,7 @@ func populate(a: Vector3, b: Vector3, width: float, n_run: int, n_dead: int, n_w
 					p.equip("spear")
 		elif kind <= 2:
 			arm_shield(p, [Color("7a2a24"), Color("3a4a6a"), Color("6a5a3a")][i % 3])
+			kilic_ver(p)      # kalkanlı koşan savunucunun sağ eli boş yumruktu
 		elif kind == 3:
 			p.carry("barrel" if i % 10 == 3 else "earth")      # G38: elde dokusuz sekizgen prizma kova vardı (KUTU), kollar da onu tutmuyordu
 		else:
