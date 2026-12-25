@@ -5,7 +5,10 @@ extends RefCounted
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Tel := preload("res://scripts/level/talim_model.gd")
-const SAMAN_UST := 1.58          # kağnıdaki samanın tepesi (m, yerden)
+const SAMAN_UST := 1.39          # kağnıdaki samanın tepesi (m, yerden)
+const YUK := [[Vector3(0.03, 0.7, -0.34), 6.0, Vector2(1.42, 1.5)], [Vector3(-0.03, 0.7, 0.42), 174.0, Vector2(1.4, 1.48)],
+	[Vector3(-0.02, 0.87, -0.42), 95.0, Vector2(1.3, 1.22)], [Vector3(0.03, 0.88, 0.47), 262.0, Vector2(1.28, 1.2)],
+	[Vector3(0.0, 1.05, -0.45), 30.0, Vector2(0.92, 0.95)], [Vector3(0.0, 1.05, 0.5), 200.0, Vector2(0.9, 0.93)]]
 
 
 static func _kok(ust: Node3D, ad: String, yer: Vector3, aci: float) -> Node3D:
@@ -33,22 +36,23 @@ static func saman_arabasi(ust: Node3D, yer: Vector3, aci := 0.0) -> Dictionary:
 		Props.model(k, "cart", Vector3.ZERO, 0.0, 1.0)
 	var r := RandomNumberGenerator.new()
 	r.seed = int(absf(yer.x * 31.0 + yer.z * 17.0)) + 11
-	# Yük: ortası çukur iki küme (Tolga aralarına girer), kasanın dışına az taşar
-	for s: Array in [[Vector3(0.05, 0.62, -0.42), 8.0, Vector2(1.75, 1.35), 0.92], [Vector3(-0.06, 0.6, 0.5), 172.0, Vector2(1.7, 1.3), 0.86]]:
-		GModel.koy(k, "saman_yigini2", s[0], s[1], {"ayak": s[2], "boy": s[3], "kat": "saman"})
+	# Yük: kasayı dolduran iki alt küme, üstünde ortası çukur iki küme (Tolga aralarında, yalnız gözleri samanın üstünde).
+	# Eskiden iki küçük tümsekti: arkasına kimse saklanamazdı
+	for s: Array in YUK:
+		GModel.koy(k, "saman_yigini2", s[0], s[1], {"ayak": s[2], "boy": 2.0, "kat": "bitki"})
 	var l: Array = []
-	for i in 90:
+	for i in 150:      # iki kümenin yüzünden çıkan saplar (kökleri samanın içinde: YUK'un ağından ölçüldü)
 		var a := r.randf() * TAU
-		var u := r.randf_range(0.55, 0.95)
-		var y := r.randf_range(0.82, 1.42)
-		l.append([Vector3(cos(a) * u * 0.8, y, sin(a) * u), Vector3(cos(a), r.randf_range(-0.1, 1.1), sin(a)), r.randf_range(0.14, 0.34)])
+		var e := r.randf_range(0.05, 1.15)
+		var n := Vector3(cos(a) * cos(e), sin(e), sin(a) * cos(e))
+		l.append([Vector3(n.x * 0.42, 0.68 + n.y * 0.62, (0.5 if i % 2 else -0.46) + n.z * 0.42), n + Vector3(r.randf_range(-0.5, 0.5), r.randf_range(0.0, 0.5), r.randf_range(-0.5, 0.5)), r.randf_range(0.12, 0.26)])
 	for i in 26:      # yere dökülenler
 		l.append([Vector3(r.randf_range(-1.2, 1.2), 0.012, r.randf_range(-1.5, 1.4)), Vector3(r.randf_range(-1, 1), 0.06, r.randf_range(-1, 1)), r.randf_range(0.12, 0.26)])
 	Tel.teller(k, l, r, "SamanTel")
-	Mutfak.kati(k, Vector3(1.75, 1.35, 2.1), Vector3(0, 0.675, 0))
+	Mutfak.kati(k, Vector3(1.75, 1.5, 2.1), Vector3(0, 0.75, 0))
 	Mutfak.kati(k, Vector3(0.3, 0.8, 1.7), Vector3(0, 0.4, 1.85))
 	var b := k.global_transform
-	return {"tur": "saman", "yer": b * Vector3(0, 0.5, 0.05), "yon": -b.basis.z.normalized(), "goz": SAMAN_UST + 0.1 - 0.5, "giris": b * Vector3(1.55, 0, 0), "dugum": k}
+	return {"tur": "saman", "yer": b * Vector3(0, 0.5, 0.05), "yon": -b.basis.z.normalized(), "goz": SAMAN_UST + 0.08 - 0.5, "giris": b * Vector3(1.55, 0, 0), "dugum": k}
 
 
 static func nobetci_cadiri(ust: Node3D, yer: Vector3, aci := 0.0) -> Dictionary:
