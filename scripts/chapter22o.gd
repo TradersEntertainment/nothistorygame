@@ -1,5 +1,6 @@
 extends Node3D
 
+const SavasAlani := preload("res://scripts/level/savas_alani.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 ## Bölüm 22 (Osmanlı tarafı) — Kule (Tolga · 17–19 Mayıs 1453, hendeğin önü).
 ##
@@ -141,6 +142,7 @@ func _ready() -> void:
 		WATER = WATER_E + O
 		COVERS = COVERS_E.map(func(c: Vector3) -> Vector3: return c + O)
 	add_child(walls)
+	SavasAlani.hendek.call_deferred(walls)
 	# Kuşatma sürerken şehir ve surlar arası Bizans'ın: oyuncu gedikten ya da açık bir kapıdan içeri girerse savunucular
 	# yakalayıp dışarı atar (Trespass)
 	Trespass.attach(self, player, hud)
@@ -780,8 +782,10 @@ func _build_tower() -> void:
 		kt.get_child(0).visible = false
 		SiegeTower.kat(lv, y, wood)
 		if li < 3:
+			var cp: Array = []      # çapraz kirişler damarlı, tek çizim
 			for d: float in [-35.0, 35.0]:
-				Props.box(lv, Vector3(0.18, 5.2, 0.14), Vector3(0, y + 2.2, -2.5), wood.lightened(0.1), Vector3(0, 0, d))
+				cp.append([SavasAlani.Mutfak.kalas_xf(Vector3(0.18, 5.2, 0.14), Vector3(0, y + 2.2, -2.5 - 0.02 * signf(d)), Vector3(0, 0, d)), wood.lightened(0.14)])
+			SavasAlani.Mutfak.kalaslar(lv, cp)
 		_levels.append(lv)
 	# Merdiven (arka yüz, ordugâh tarafı)
 	var ld := Ladder.new(9.3, 6.0)
@@ -796,7 +800,7 @@ func _build_tower() -> void:
 	# Deri çakma/çekme yeri bakmadan bulunur (_zone_tick): kulenin önü ya da sağ köşesi
 	Props.solid(tower, Vector3(4.8, 1.6, 4.8), Vector3(0, 0.8, 0), Color("4a3220")).get_child(0).visible = false
 	preload("res://scripts/world/ist/kumas.gd").bayrak(tower, Vector3(0.6, 16.25, -0.86), Vector3.BACK, 1.8, 1.1, Color("b3262d"), [], 8, "Sancak")
-	Props.cyl(tower, 0.04, 2.6, Vector3(0.6, 15.0, -0.9), wood, Vector3.ZERO, 4)
+	preload("res://scripts/level/mutfak.gd").direkler(tower, [[Vector3(0.6, 13.6, -0.9), Vector3(0.6, 16.4, -0.9), 0.05]], wood.lightened(0.2), 15)
 	_fire_light = OmniLight3D.new()
 	_fire_light.position = Vector3(0, 4.0, -2.8)
 	_fire_light.light_color = Color("ff8a3a")
@@ -1043,7 +1047,7 @@ func _tip_earth() -> void:
 	# Kıyıdan dibe (ya da dolgunun şevine) düşüş: eski hendek 2,9 m (toprak 3,2 m düşer), yeni 6 m
 	var dus := 3.2 if sur.eski_mi else edge.y - sur.hendek_dip_y() - _dolgu_f * 4.0
 	for k in 6:
-		var clod := Props.ball(self, randf_range(0.08, 0.14), Vector3.ZERO, Color("5a4630"), Vector3.ONE, 5)
+		var clod := SavasAlani.kesek(self, randf_range(0.08, 0.14))
 		clod.global_position = at + Vector3(randf_range(-0.2, 0.2), 0, 0)
 		var land := edge + Vector3(randf_range(-0.6, 0.6), -dus, randf_range(-1.8, -0.8))
 		var tw := clod.create_tween()
@@ -1089,7 +1093,13 @@ func _volley_tick(delta: float) -> void:
 			_update_objective()
 			Audio.sfx("whoosh_fly", -4.0)
 			for i in 10:
-				var a := Props.cyl(self, 0.015, 0.8, Vector3(randf_range(-14, 12), 0.35, randf_range(38, 58)) + O, Color("5a4a30"), Vector3(randf_range(-30, 30), 0, randf_range(-30, 30)), 4)
+				var a := MeshInstance3D.new()      # tüylü ok, yere saplı (çıplak ince silindirdi)
+				a.mesh = Assault.arrow_mesh()
+				a.material_override = Crowd.material()
+				a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(a)
+				a.position = Vector3(randf_range(-14, 12), 0.25, randf_range(38, 58)) + O
+				a.rotation = Vector3(-1.15 + randf_range(-0.2, 0.2), randf_range(-0.5, 0.5), 0)
 				get_tree().create_timer(12.0, false).timeout.connect(a.queue_free)
 			if not _covered():
 				arrows += 1
