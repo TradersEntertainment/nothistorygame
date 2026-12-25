@@ -329,8 +329,8 @@ void vertex() {
 	evno = fract(dot(MODEL_MATRIX[3].xz, vec2(0.137, 0.219))) * 37.0;
 }
 void fragment() {
-	vec3 c = ton;
 	int s = int(UV.x + 0.5);
+	vec3 c = ton * (s == 1 ? 1.75 : (s == 2 ? 1.3 : (s == 0 ? 1.08 : (s == 4 ? 1.55 : 1.9))));
 	bool yan = abs(ln.x) > abs(ln.z);
 	float u = yan ? lp.z : lp.x;
 	float egim = sqrt(max(1.0 - ln.y * ln.y, 0.05));
@@ -861,6 +861,7 @@ static func bahar_agaci(v: int) -> ArrayMesh:
 		var y := (b - a).normalized()
 		var u := y.cross(Vector3(0.31, 0.2, 0.93)).normalized()
 		var w := y.cross(u)
+		a -= y * ra * 0.35      # ekler birbirine girer (gövde dirseklerinde halka gibi yarık görünüyordu)
 		if kenar <= 2:      # ince dal: tek şerit
 			var n := (Vector3.UP + w).normalized()
 			ucgen.call(a - u * ra, a + u * ra, b + u * rb, n, r)
