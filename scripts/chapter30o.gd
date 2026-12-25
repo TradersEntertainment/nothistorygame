@@ -18,6 +18,7 @@ extends Node3D
 const Ofis := preload("res://scripts/level/ofis.gd")
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
+const SavasAlani := preload("res://scripts/level/savas_alani.gd")
 const CLIMB_X := 10.0
 const TILT := 16.0
 const START := Vector3(10.0, 0.0, 40.0)
@@ -119,6 +120,9 @@ func _build() -> void:
 	add_child(tower_ladder)
 	_tower_fence()
 	# Sur dibinde çalı (sur yolundan ya da kuleden düşen buraya düşer)
+	# Hücumun geçtiği toprak: çamur yollar, çukurlar, kırık kalaslar (merdivenin yolu, çalı ve başlangıç boş)
+	SavasAlani.hucum.call_deferred(self, 0.0, Rect2(-40.0, 9.0, 80.0, 44.0), 30, func(p: Vector3) -> bool:
+		return absf(p.x - CLIMB_X) < 2.4 or (p.z > 36.0 and absf(p.x - CLIMB_X) < 6.0) or Vector2(p.x - BUSH.x, p.z - BUSH.z).length() < 2.5)
 	_bush(BUSH)
 	_bush(Vector3(TOWER_X + 1.0, 0.0, Blachernae.WALL_Z1 + 7.4))
 	zaganos = Person.new({"coat": Color("2e6a3a"), "pants": Color("e8e0d0"), "hat": "turban", "beard": true, "mustache": true,
@@ -302,8 +306,7 @@ var arrow_hits := 0
 ## Ok yağmuru: hedef yer 0,8 sn kırmızı yanar, sonra oklar saplanır. 1,1 m içindeki oyuncu sendeler, merdiven ekibi
 ## 1,3 sn yavaşlar.
 func _arrow_volley(at: Vector3) -> void:
-	var mark := Props.cyl(self, 0.75, 0.02, at + Vector3(0, 0.03, 0), Color(0.85, 0.15, 0.1, 0.55), Vector3.ZERO, 16, -1.0, 0.8)
-	mark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mark := SavasAlani.isaret(self, at, 0.8)
 	Audio.sfx("whoosh_fly", -12.0, 1.3)
 	await get_tree().create_timer(0.8, false).timeout
 	if not is_instance_valid(mark):
@@ -312,8 +315,11 @@ func _arrow_volley(at: Vector3) -> void:
 	Vfx.dust(self, at, 0.4)
 	Audio.sfx("pick_tap", -6.0, 1.8)
 	for i in 3:
-		var a := Props.cyl(self, 0.012, 0.7, at + Vector3(randf_range(-0.5, 0.5), 0.3, randf_range(-0.5, 0.5)), Color("6a4a2c"),
-			Vector3(randf_range(-20, 20), 0, randf_range(-20, 20)), 4)
+		var a := MeshInstance3D.new()      # tüylü ok, toprağa saplı (çıplak ince silindirdi)
+		a.mesh = Assault.arrow_mesh()
+		add_child(a)
+		a.position = at + Vector3(randf_range(-0.5, 0.5), 0.25, randf_range(-0.5, 0.5))
+		a.rotation = Vector3(-1.15 + randf_range(-0.2, 0.2), randf_range(-0.5, 0.5), 0)
 		get_tree().create_timer(6.0, false).timeout.connect(a.queue_free)
 	var d := Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length()
 	if d < 1.1 and (phase == "carry" or (phase == "retreat" and carried)):
@@ -380,7 +386,8 @@ func _climb() -> void:
 	_top_man.set_meta("no_talk", true)
 	_top_man.set_meta("climber", true)
 	add_child(_top_man)
-	_top_man.global_position = Vector3(CLIMB_X + 0.75, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.55)
+	# Mazgal aralığının (x 9,95…10,75) içinde, korkuluğun ardında: dişin kenarında duruyordu, taş gövdesini kesiyordu
+	_top_man.global_position = Vector3(CLIMB_X + 0.45, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.85)
 	_top_man.rotation.y = 0.0
 	if _top_man.rig:
 		_top_man.rig.activity = "lean_down"
@@ -714,13 +721,14 @@ func _bush(at: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()
 	at.y += Blachernae.zemin_y(at.x, at.z)
 	rng.seed = int(at.x * 13.0 + at.z * 7.0)
-	for k in 7:
-		var off := Vector3(rng.randf_range(-0.8, 0.8), rng.randf_range(0.3, 0.7), rng.randf_range(-0.7, 0.7))
-		Props.ball(self, rng.randf_range(0.45, 0.7), at + off, Color("2e4a24").lightened(rng.randf_range(0.0, 0.2)),
-			Vector3(1.2, 0.8, 1.1), 8)
-	for k in 4:
-		Props.cyl(self, 0.03, 0.9, at + Vector3(rng.randf_range(-0.5, 0.5), 0.45, rng.randf_range(-0.5, 0.5)), Color("4a3420"),
-			Vector3(rng.randf_range(-30, 30), 0, rng.randf_range(-30, 30)), 4)
+	# ASCI 44: yedi yeşil top ve dört çubuk yerine yaprak kartlı çalı (tek çizim)
+	var xf: Array = []
+	var rk: Array = []
+	for k in 3:
+		var o := Vector3([0.0, 0.85, -0.7][k], 0, [0.0, 0.35, 0.45][k])
+		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * [1.0, 0.72, 0.8][k]), at + o))
+		rk.append(Color(0.86, 0.9, 0.8).darkened(rng.randf() * 0.15))
+	Scenery.scatter(self, Scenery.AgacKume.ag("cali", 1.3), xf, rk).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
 ## Kulenin tepesinde görünmez korkuluk (düello kuleden düşmekle bitmesin; batı yüzü merdiven tarafı açık)
@@ -931,13 +939,16 @@ func _retreat_fade() -> void:
 		var nd := n as Node3D
 		if nd and nd.is_visible_in_tree() and not (nd is Soldier and nd in reinforcements) and absf(nd.global_position.y - Blachernae.WALK_Y) < 2.0:
 			busy.append(nd.global_position)
-	var mx := CLIMB_X - 16.0
+	# Dişlerin arasındaki açıklıklar (adım 1,9 m), korkuluğun ardı: 1,4 m'lik adımla yarısı dişin içinde duruyordu
+	var mx := -58.05 + 1.9 * ceilf((CLIMB_X - 25.0 + 58.05) / 1.9)
 	for i in reinforcements.size():
 		var s := reinforcements[i]
 		var spot := Vector3.INF
 		while mx < 14.6 and spot == Vector3.INF:
-			var c := Vector3(mx, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.45)
-			mx += 1.4
+			var c := Vector3(mx, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 0.85)
+			mx += 1.9
+			if Blachernae.TOWERS.any(func(tx: float) -> bool: return absf(tx - c.x) < 4.7):
+				continue
 			if busy.all(func(b: Vector3): return Vector2(b.x - c.x, b.z - c.z).length() > 1.0):
 				spot = c
 		if spot == Vector3.INF:

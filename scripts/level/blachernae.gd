@@ -177,6 +177,13 @@ func _korkuluk() -> void:
 		load("res://scripts/world/ist/gorsel_dil.gd").uyumla(saray)
 	var ns: int = BLAK.birlestir(saray, "BlakSarayBirlesik", 2.0) if saray else 0
 	print("BLAKSET birlestir sur=%d saray=%d" % [nb, ns])
+	# Yakından bulanık leke gibi duran zemin ovanın kendi toprağı olur (çakıl, çatlak, çamur maskesi); sarayın düz beyaz
+	# parlayan pencerelerine kafesli cam
+	for m: MeshInstance3D in _gor.find_children("BlakBirlesik*", "MeshInstance3D", true, false):
+		if m.get_aabb().size.y < 0.2 and m.get_aabb().size.x > 100.0:
+			preload("res://scripts/level/zemin.gd").kutu_zemin(m, Color("9a8c70"))
+	if saray:
+		preload("res://scripts/level/savas_alani.gd").pencereler(saray)
 
 ## Yürüyüş yolunun korkulukları: dış kenarda (merdiven açıklıkları hariç) ve iç kenarda (merdiven başı hariç)
 func build_guards(gaps: Array, inner_open := true) -> void:
@@ -235,12 +242,21 @@ func _palace() -> void:
 func _outside() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1205
-	var d := Dressing.new(1205)
+	# (beş köşeli gri toplardı: kırık taş ağları, dört çizim, yarısı toprağa gömülü)
+	var MOL := preload("res://scripts/level/moloz.gd")
+	var tas: Array = [[], [], [], []]
 	for i in 50:
 		var p := Vector3(rng.randf_range(-58.0, 58.0), 0, rng.randf_range(WALL_Z1 + 1.5, 50.0))
-		p.y = slope_y(p.z) + 0.1
-		d.ball(rng.randf_range(0.25, 0.7), p, C_STONE.darkened(rng.randf_range(0.2, 0.5)), Vector3(1.2, 0.6, 1.0), 5)
-	d.build(self)
+		var r := rng.randf_range(0.2, 0.55)
+		p.y = slope_y(p.z) + r * 0.18
+		var b := Basis.from_euler(Vector3(rng.randf_range(-0.3, 0.3), i * 2.4, rng.randf_range(-0.3, 0.3))).scaled(Vector3(1.2, 0.75, 1.0) * r * 1.7)
+		(tas[i % 4] as Array).append(Transform3D(b, p))
+	for i in 4:
+		# Topraklanmış taş rengi: renksiz verilince ay ışığında kar topağı gibi bembeyaz parlıyordu
+		var rk: Array = []
+		for t in (tas[i] as Array).size():
+			rk.append([Color("5e564a"), Color("6b6254"), Color("4f493f")][(t * 7 + i) % 3])
+		Scenery.scatter(self, MOL.taslar()[i], tas[i], rk, MOL.tas_mat())
 	if in_world:
 		return
 	# Uzakta ordu ateşleri
@@ -416,7 +432,10 @@ func night_assault(skip: Array, ottoman_side := true) -> void:
 					{"side": "O", "coat": [Color("2e4a7a"), Color("7a2a24"), Color("6a4a2a")][k + int(gx) % 2], "hat": "bork", "arm": "bow", "pose": "aim"}])
 			for r in 3:
 				for k in 3:
-					items.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.15, 0.15)), Vector3(gx - 1.0 + k * 1.0 + rng.randf_range(-0.2, 0.2), 0, mz + 18.0 + r * 1.3)),
+					# Bekleyen bölük cetvelle dizilmiş durmaz: her er biraz başka yere bakar, boyu ve yeri oynar (yeni rastgele sayı çekilmez, düzen aynı kalır)
+					var oy := Vector2(sin(gx * 3.1 + r * 5.7 + k * 2.3), sin(gx * 1.7 + r * 2.9 + k * 7.1))
+					items.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.15, 0.15) + oy.x * 0.4).scaled(Vector3.ONE * (1.0 + oy.y * 0.045)),
+						Vector3(gx - 1.15 + k * 1.15 + rng.randf_range(-0.2, 0.2) + oy.y * 0.18, 0, mz + 18.0 + r * 1.45 + oy.x * 0.38)),
 						Crowd.ott(int(gx) + r * 3 + k, "spear")])
 			if int(gx) % 3 == 0:
 				lights.append(Night.torch(self, Vector3(gx + 1.6, 0, mz + 17.0), 1.2))
@@ -515,8 +534,7 @@ func _wall_works(skip: Array, rng: RandomNumberGenerator) -> void:
 				1:      # mangalda kaynayan yağ kazanı
 					d.cyl(0.32, 0.25, Vector3(x, y + 0.13, zi), Color("2a2622"), Vector3.ZERO, 8)
 					d.cyl(0.42, 0.5, Vector3(x, y + 0.5, zi), Color("3a3430"), Vector3.ZERO, 10, 0.85)
-					nd.glow(Vector3(0.5, 0.18, 0.5), Vector3(x, y + 0.22, zi), Color("ff8a30"))
-					nd.glow(Vector3(0.6, 0.6, 0.6), Vector3(x, y + 1.0, zi), Color(1.0, 0.75, 0.4, 0.35))
+					nd.glow(Vector3(0.5, 0.4, 0.5), Vector3(x, y + 0.3, zi), Color("ffa030"))      # FIRE_COLS rengi: alev olur (iki turuncu kutu kalıyordu)
 				2:      # ok demetleri ve dayalı kalkanlar
 					for i in 3:
 						d.cyl(0.12, 0.9, Vector3(x - 0.4 + i * 0.4, y + 0.45, zi), Color("8a6a40"), Vector3(rng.randf_range(-8, 8), 0, rng.randf_range(-8, 8)), 6)

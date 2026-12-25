@@ -170,7 +170,7 @@ func _shoot(from: Vector3, to: Vector3, stone: bool) -> void:
 	v.y = (to.y - from.y + 0.5 * 9.8 * t * t) / t
 	var mi: Node3D
 	if stone:
-		mi = Props.ball(self, _rng.randf_range(0.14, 0.24), Vector3.ZERO, Color("8a8278"), Vector3(1.0, 0.8, 0.9), 6)
+		mi = preload("res://scripts/level/savas_alani.gd").kesek(self, _rng.randf_range(0.14, 0.24), Color("8a8278"))
 	else:
 		var m := MeshInstance3D.new()
 		m.mesh = Assault.arrow_mesh()

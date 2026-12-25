@@ -154,7 +154,7 @@ func _unload(m: Dictionary) -> void:
 		(ld as Node).queue_free()
 	var at := p.global_position + Vector3(0, 0.9, -0.5)
 	for k in 4:
-		var clod := Props.ball(self, _rng.randf_range(0.08, 0.14), Vector3.ZERO, Color("5a4630"), Vector3.ONE, 5)
+		var clod := preload("res://scripts/level/savas_alani.gd").kesek(self, _rng.randf_range(0.08, 0.14))
 		clod.global_position = at + Vector3(_rng.randf_range(-0.2, 0.2), 0, 0)
 		var land := at + Vector3(_rng.randf_range(-0.5, 0.5), -3.4, _rng.randf_range(-1.6, -0.8))
 		var tw := clod.create_tween()

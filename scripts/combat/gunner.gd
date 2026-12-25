@@ -267,7 +267,7 @@ func _build_fuse() -> void:
 	_fuse.light_energy = 0.0
 	add_child(_fuse)
 	_fuse.position = Vector3(0.15, 1.45, 0.6)
-	_spark = Props.ball(self, 0.05, _fuse.position, Color("ffb040"), Vector3.ONE, 6, 4.0)
+	_spark = preload("res://scripts/level/flame.gd").tongue(self, _fuse.position - Vector3(0, 0.03, 0), 0.09, 0.16, 2.2)      # fitil alevi (turuncu toptu)
 	_spark.visible = false
 
 
