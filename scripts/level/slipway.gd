@@ -2541,7 +2541,7 @@ func _build_chain_and_boat() -> void:
 		{"z": 2.6, "w": 0.35, "top": 0.7, "bottom": 0.2},
 	]
 	boat.add_child(LowPoly.hull(ks, Color("6b4428"), Color("2f5fa8"), 0.4))
-	MUTFAK.kalaslar(boat, Kit.kayik_tahta(ks, 0.14, [[0.55, 0.42], [-1.1, 0.42]]))      # döşemesi yoktu: içinden deniz görünüyordu
+	MUTFAK.kalaslar(boat, Kit.kayik_tahta(ks, 0.14, [[0.68, 0.4], [-1.1, 0.42]]))      # döşemesi yoktu: içinden deniz görünüyordu
 	# Omurga: sualtından bakınca kayığın altı düz koyu bir yamuk levha gibi görünüyordu (tur 3)
 	Props.box(boat, Vector3(0.09, 0.12, 4.4), Vector3(0, -0.14, -0.05), Color("3e2614"))
 	var rower := Soldier.new(Color("c98a3a"), "stand", "turban")

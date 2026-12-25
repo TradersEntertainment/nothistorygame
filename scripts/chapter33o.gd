@@ -834,7 +834,7 @@ func _build_boat() -> void:
 		{"z": 3.4, "w": 0.1, "top": 1.0, "bottom": 0.5},
 	]
 	boat.add_child(LowPoly.hull(ks, Color("4a3422"), Color("6a4a2c"), 0.6))
-	Mutfak.kalaslar(boat, Kit.kayik_tahta(ks, 0.35, [[-1.68, 0.6], [-0.28, 0.6], [2.35, 0.62]]))      # içinden deniz görünüyordu
+	Mutfak.kalaslar(boat, Kit.kayik_tahta(ks, 0.35, [[-1.51, 0.67], [-0.1, 0.67], [2.35, 0.62]]))      # içinden deniz görünüyordu. Oturak kürekçinin kalçasının altında (ölçüldü)
 	for k in 2:
 		var r := Person.new({"coat": [Color("8a6a4a"), Color("6a5040")][k], "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "skin": Color("c89070")})
 		r.set_meta("spk", "SPK_ROWER")
