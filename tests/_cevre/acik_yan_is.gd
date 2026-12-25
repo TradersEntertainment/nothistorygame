@@ -3,10 +3,11 @@ extends Node3D
 ## E istemi → gerçek E ile oyun → ödül, rekor, yıldız → E'ye basılan yere dönüş → uzaklaşınca silinir.
 ## İki kullanım:
 ##   1) düz zeminde, görüntüsüz:   SURE=240 N=200 bash C:/oyun/arac/bassiz.sh res://tests/_cevre/acik_yan_is.tscn tur=mantik [kayit=D:/…/k.txt]
-##      tur=mantik: iptal, kapalı nokta, ip halka, geri sarılan ödül, ikiz nokta, tek dekor, yan görev, yer arama; ya da tur=okculuk,kazan …
+##      tur=mantik: iptal, kapalı nokta, ip halka, geri sarılan ödül, ikiz nokta, tek dekor, yan görev, yer arama, kol; ya da tur=okculuk,kazan …
+##      Tek parça: tur=mantik:kol (süre 240 sn'yi aşarsa böl)
 ##   2) Bölüm 9'un ordugâhında, oyuncunun gözünden kareleriyle (C:/oyun/kare/ajan/yan_is/<tür>_<an>.jpg):
 ##      ET=yan_is SURE=700 bash C:/oyun/arac/kapak.sh 9 --bekle=10 --adet=0 --kodbekle=690 --kod='var t = load("res://tests/_cevre/acik_yan_is.gd").new()|t.kapak = true|ch.get_tree().root.add_child(t)|t.kos(ch, "kilic,okculuk")'
-##      "hazir": seviyede duranlar (Kadri'nin kazanı, Hasan'ın okçuluğu, Urban'ın tezgâhı) kendi yerinde; "kilic:B" gibi Bizans tarafı,
+##      "hazir": seviyede duranlar (Kadri'nin kazanı, Hasan'ın okçuluğu, Urban'ın tezgâhı) kendi yerinde, sonra mangala penceresi; "kilic:B" gibi Bizans tarafı,
 ##      "pazarlik:wine" gibi öbür satıcılar yalnız kurulup çekilir
 ## kilic, tufek, top'u oyunun kendi test botu oynar; okçulukta gerçek ok atılır; pazarlık teklif teklif oynanır; kazan ve mangala
 ## açılıp kapatılır (kuralları bu blokta değişmedi). Satırlar "YANIS ok|HATA …", sonda YANIS PASS/FAIL.
@@ -270,7 +271,7 @@ func _yer(t: String) -> Transform3D:
 		return yr
 	var t0 := Time.get_ticks_msec()
 	var k0 := Engine.get_process_frames()
-	var b: Variant = await YanIs.yer_bul(ev, t, bas_yer, 240.0 if t == "top" else 130.0)
+	var b: Variant = await YanIs.yer_bul(ev, "kazan" if t == "mangala" else t, bas_yer, 240.0 if t == "top" else 130.0)
 	_bak(t + " yer_bul", b != null, "%s  %d ms, %d kare" % [b.origin if b != null else "yok", Time.get_ticks_msec() - t0, Engine.get_process_frames() - k0])
 	if b == null:
 		return Transform3D()
@@ -326,6 +327,9 @@ func _hazir() -> void:
 		_bak("hazir %s bitti" % yi.tur, await _bekle_ki(func() -> bool: return not son.is_empty(), 10.0), son)
 		await _bekle(1.0)
 		await _cek("hazir_%s_3sonra" % yi.tur)
+	for yi in l:
+		yi.queue_free()
+	await _dene("mangala")      # masası sarayda ve Galata'da: burada boş E alanıyla yalnız oyun penceresi görülür
 
 
 func _oyun_kareleri(t: String) -> void:
@@ -398,7 +402,7 @@ func _mantik(yalniz := "") -> void:
 	for a in GameState.stats.keys():
 		if str(a).begins_with("yi_"):
 			GameState.stats.erase(a)
-	for m: String in ["yer", "iptal", "kilic", "kapali", "ikiz", "gorev"]:
+	for m: String in ["yer", "iptal", "kilic", "kapali", "ikiz", "gorev", "kol"]:
 		if yalniz in ["", m]:
 			await call("_m_" + m)
 
@@ -614,3 +618,80 @@ func _m_gorev() -> void:
 	_bak("gorev bitti", son == ["gorev", 100, true, 4], son)
 	l[0].queue_free()
 	await _bekle(0.2)
+
+
+## Kol: gerçek düğme ve eksen olaylarıyla başlat, vur, ateş et (Xbox düzeni: X etkileşim, RT vur/ateş, LT nişan)
+func _dugme(b: JoyButton) -> void:
+	for bas: bool in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b
+		e.pressed = bas
+		Input.parse_input_event(e)
+		await _bekle(0.1)
+
+
+func _eksen(a: JoyAxis, v: float) -> void:
+	var e := InputEventJoypadMotion.new()
+	e.axis = a
+	e.axis_value = v
+	Input.parse_input_event(e)
+
+
+func _m_kol() -> void:
+	var yi := await _kur_bekle("kilic", Transform3D(Basis(), Vector3(0, 0, 60)), {"ad": "kol_kilic"})
+	await _dugme(JOY_BUTTON_DPAD_UP)
+	await _bekle_ki(func() -> bool: return player.focus_id == yi._kimlik, 4.0)
+	yi._istem_yaz()
+	_bak("kol istemi", GameState.pad and hud.prompt_text().begins_with("X · "), hud.prompt_text())
+	await _dugme(JOY_BUTTON_X)
+	await _bekle(1.5)
+	_bak("kol: kilic basladi", yi._hal == YanIs.Hal.OYUN and player.combat)
+	var vur := [0]
+	for d in hud.get_children():
+		if d is Duel:
+			d.bot_idle = true
+			d.swung.connect(func(_y, _s, _e) -> void: vur[0] += 1)
+	for i in 5:
+		_eksen(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+		await _bekle(0.15)
+		_eksen(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+		await _bekle(0.7)
+	_bak("kol: kilic vurur", vur[0] > 0, "%d vurus" % vur[0])
+	yi.iptal()
+	yi.queue_free()
+	await _bekle(0.5)
+	yi = await _kur_bekle("tufek", Transform3D(Basis(), Vector3(0, 0, 60)), {"ad": "kol_tufek"})
+	await _bekle_ki(func() -> bool: return player.focus_id == yi._kimlik, 4.0)
+	await _dugme(JOY_BUTTON_X)
+	await _bekle(2.5)
+	_bak("kol: tufek basladi", yi._hal == YanIs.Hal.OYUN and yi.has_node("TufekAtisi"))
+	var ates := [0]
+	for h in yi.find_children("*", "Handgun", true, false):
+		h.fired.connect(func(_x) -> void: ates[0] += 1)
+	_eksen(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await _bekle(1.5)
+	_eksen(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	await _bekle(1.5)
+	_eksen(JOY_AXIS_TRIGGER_RIGHT, 0.0)
+	_eksen(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	_bak("kol: tufek ates eder", ates[0] == 1, "%d atis" % ates[0])
+	yi.iptal()
+	yi.queue_free()
+	await _bekle(0.5)
+	yi = await _kur_bekle("top", Transform3D(Basis(), Vector3(0, 0, 60)), {"ad": "kol_top"})
+	await _bekle_ki(func() -> bool: return player.focus_id == yi._kimlik, 4.0)
+	await _dugme(JOY_BUTTON_X)
+	await _bekle(1.0)
+	var c := yi.find_children("*", "CannonCrew", true, false)
+	_bak("kol: top basladi", yi._hal == YanIs.Hal.OYUN and c.size() == 1)
+	if c.size() == 1:
+		var ilk: String = c[0].state
+		player.global_position = c[0].supplies["powder"] + Vector3(0, 0.05, 0.8)
+		player.face(c[0].supplies["powder"])
+		await _bekle(1.2)
+		await _dugme(JOY_BUTTON_X)
+		await _bekle(1.0)
+		_bak("kol: barut alindi", c[0].state != ilk or c[0].get("carrying") not in [null, ""], "%s -> %s" % [ilk, c[0].state])
+	yi.iptal()
+	yi.queue_free()
+	await _bekle(0.3)
