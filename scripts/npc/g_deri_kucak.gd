@@ -5,12 +5,14 @@ extends RefCounted
 ## Biçim modelin KENDİ oturuşundaki kalça, diz, bilek, ayak ve el kemiklerinden, doku kişinin ayaktaki eteğinin çevresinden bir kez
 ## çıkarılır (C:/oyun/arac/kadro/kucak_ortu.py) ve modelin yanına yazılır: assets/models/g/kadro/kumas/<ad>_kucak.json.
 ## Verisi olmayan model eskisi gibi oturur. Kırpılmış ağ, örtü ve malzeme model başına bir kez kurulur, saklanır.
+## İskemlede oturan uzun cüppeli (Galileo, Marco Polo) ayrı veri kullanır: <ad>_isk_kucak.json (kucak_iskemle.py); orada atılacak
+## üçgenlerin listesi ("atma") de verinin içindedir, çünkü cüppenin arkası ve ayaklar kalır.
 ## GDERI_KUCAK=1: açık, 0: kapalı.
 
 const Kumas43 = preload("res://scripts/npc/g_deri_kumas.gd")
 const Isik = preload("res://scripts/npc/kisi_isik.gd")
 const SURUM := 1
-const VARSAYILAN := false      # oyun içinde görülüp botlanınca açılır
+const VARSAYILAN := true
 static var ACIK := (OS.get_environment("GDERI_KUCAK") != "0") if OS.has_environment("GDERI_KUCAK") else VARSAYILAN
 
 static var _veri := {}         # ad → Dictionary (yoksa boş)
@@ -44,8 +46,8 @@ static func uygula(model: Node3D, ad: String, otur: bool, gece: bool, ton: Color
 	model.set_meta("kucak_acik", otur)
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
-		if mi.name == "KucakOrtusu":
-			mi.visible = otur
+		if mi.has_meta("kucak_ortusu"):
+			mi.visible = otur and str(mi.get_meta("kucak_ortusu")) == ad
 			continue
 		if not otur:
 			if mi.has_meta("kucak_asil"):
@@ -64,11 +66,12 @@ static func uygula(model: Node3D, ad: String, otur: bool, gece: bool, ton: Color
 		mi.mesh = kirp
 		for si in ust.size():
 			mi.set_surface_override_material(si, ust[si])
-		if mi.get_parent().get_node_or_null("KucakOrtusu") == null:
+		if mi.get_parent().get_node_or_null("Kucak_" + ad) == null:
 			var o := _ortu_ag(mi, ad)
 			if o:
 				var om := MeshInstance3D.new()
-				om.name = "KucakOrtusu"
+				om.name = "Kucak_" + ad
+				om.set_meta("kucak_ortusu", ad)
 				om.mesh = o
 				om.skin = mi.skin
 				om.transform = mi.transform
@@ -76,7 +79,7 @@ static func uygula(model: Node3D, ad: String, otur: bool, gece: bool, ton: Color
 				om.cast_shadow = mi.cast_shadow
 				om.visibility_range_end = mi.visibility_range_end
 				om.set_meta("birlik_yok", true)
-				om.set_meta("gderi", ad)
+				om.set_meta("gderi", ad.trim_suffix("_isk"))
 				om.material_override = _malzeme(mi, ad, gece, ton)
 				mi.get_parent().add_child(om)
 				om.skeleton = mi.skeleton
@@ -100,6 +103,14 @@ static func _kirp(mi: MeshInstance3D, ad: String) -> Mesh:
 		return _ag[key]
 	_ag[key] = null
 	var bel := float(_oku(ad)["bel"]) - 0.004
+	var atma := Marshalls.base64_to_raw(str(_oku(ad).get("atma", "")))      # üçgen başına bir bit
+	if not atma.is_empty():
+		var say := 0
+		for si in mi.mesh.get_surface_count():
+			say += mi.mesh.surface_get_array_index_len(si) / 3
+		if say != int(_oku(ad)["ucgen"]):
+			return null
+	var sira := -1
 	var bag := _bag_adlari(mi)
 	var kol := PackedByteArray()
 	var bacak := PackedByteArray()
@@ -133,7 +144,8 @@ static func _kirp(mi: MeshInstance3D, ad: String) -> Mesh:
 			var a := ix[t]
 			var b := ix[t + 1]
 			var c := ix[t + 2]
-			if kl[a] + kl[b] + kl[c] == 0 and (v[a].y + v[b].y + v[c].y) / 3.0 < bel:
+			sira += 1
+			if (kl[a] + kl[b] + kl[c] == 0 and (v[a].y + v[b].y + v[c].y) / 3.0 < bel) if atma.is_empty() else atma[sira >> 3] & (1 << (sira & 7)) != 0:
 				atilan += 1
 				continue
 			yx.append(a)

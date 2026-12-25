@@ -9563,6 +9563,9 @@ func _el_tur_sec() -> void:
 	if OS.has_environment("GDERI_ELTUR"):      # deneme: herkes aynı el duruşunda
 		_el_tur = int(OS.get_environment("GDERI_ELTUR"))
 		return
+	if kisi.has_meta("el_tur"):      # sahne belirler (otağda yan yana duran devlet adamları aynı duruşta olmasın)
+		_el_tur = int(kisi.get_meta("el_tur"))
+		return
 	var x := _fxd_onde_rng.randf()
 	for i in EL_PAY.size():
 		x -= float(EL_PAY[i])
@@ -13173,14 +13176,22 @@ func _etek43_atla() -> void:
 		skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
 
 
-## KUCAK ÖRTÜSÜ (g_deri_kucak.gd): bağdaşa yerleşince konur, kalkmaya başlayınca kaldırılır
-var _kucak_on := false
+## KUCAK ÖRTÜSÜ (g_deri_kucak.gd): bağdaşa ya da iskemleye yerleşince konur, kalkmaya başlayınca kaldırılır
+var _kucak_on := ""
 
 func _kucak_sina() -> void:
-	var otur := rig.activity in Rig.BAGDAS and _og_t < 0.0 and rig.body.position.y < -0.187
+	var otur := ""
+	if _og_t < 0.0:
+		if rig.activity == "sit":
+			otur = ad + "_isk"
+		elif rig.activity in Rig.BAGDAS and rig.body.position.y < -0.187:
+			otur = ad
 	if otur != _kucak_on:
+		if _kucak_on != "":
+			Kucak.uygula(model, _kucak_on, false, false, Color.WHITE)
 		_kucak_on = otur
-		Kucak.uygula(model, ad, otur, _gece(), (Esleme.TONLAR[_ton] as Color) if _ton > 0 else Color.WHITE)
+		if otur != "":
+			Kucak.uygula(model, otur, true, _gece(), (Esleme.TONLAR[_ton] as Color) if _ton > 0 else Color.WHITE)
 
 
 func _guncelle() -> void:
