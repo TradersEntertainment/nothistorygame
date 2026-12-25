@@ -246,9 +246,15 @@ func _eller_kur() -> void:
 		if i == 0:
 			r.scale = Vector3(-1, 1, 1)
 		k.add_child(r)
-		# Sıkı yumruk, başparmak işaret parmağının üstünde; kayış avuçla kıvrılan parmakların arasından geçer
+		# Dizgin tutuşu: kapalı yumruk, başparmak düz ve işaret parmağının üstünde; kayış yumruğun içinden geçer. Açılar kol
+		# modellerinin dördünde de denendi (HandRig.curl'ün yumruğunda başparmak avucun içinden serçe parmağa iniyor)
 		r.pose("sap")
-		r.curl(-86.0)
+		for f in 4:
+			(r.fingers[f][0] as Node3D).rotation_degrees = Vector3([-80, -83, -85, -86][f], 0, 0)
+			(r.fingers[f][1] as Node3D).rotation_degrees = Vector3([-100, -102, -104, -106][f], 0, 0)
+		(r.thumb[0] as Node3D).rotation_degrees = Vector3(-46, 2, -33)
+		(r.thumb[1] as Node3D).rotation_degrees = Vector3.ZERO
+		(r.thumb[2] as Node3D).rotation_degrees = Vector3(-8, 0, 0)
 		r.socket.position = Vector3(0, -0.034, -0.068)
 		var omuz := goz + Vector3(sg * 0.22, -0.2, -0.02)
 		var yum: Vector3 = _yum[i]
@@ -265,7 +271,7 @@ func _eller_kur() -> void:
 		# avuç çerçevesi: başparmak yukarı ve hafif içe, avuç içe, parmaklar ileri (kolun doğrultusunda)
 		var on := (-kol).normalized()
 		on = (on + Vector3(-sg * 0.25, -0.05, 0.35)).normalized()
-		var bas := Vector3(-sg * 0.28, 0.95, -0.12)
+		var bas := Vector3(-sg * 0.45, 0.88, -0.1)
 		bas = (bas - on * bas.dot(on)).normalized()
 		_bas_yon[i] = bas
 		var ic := bas.cross(on) if i == 0 else on.cross(bas)      # avucun baktığı yön (içe)

@@ -47,12 +47,12 @@ func dis(ad: String, c: Vector3, b: Vector3, fov := 50.0) -> void:
 
 
 ## Gözün ve atın gövdesinin inip kalkması (m): 1,2 sn boyunca en az, en çok
-func salla(ad: String) -> void:
+func salla(ad: String, ms := 1200) -> void:
 	var g := Vector2(9, -9)
 	var e := Vector2(9, -9)
 	var b := Time.get_ticks_msec()
 	var n := 0
-	while Time.get_ticks_msec() - b < 1200:
+	while Time.get_ticks_msec() - b < ms:
 		await get_tree().process_frame
 		n += 1
 		var y: float = pl.camera.global_position.y - at.at.global_position.y
@@ -242,10 +242,21 @@ func _ready() -> void:
 	await sn(1.6)
 	await goz("14_tiris", -0.12)
 	await salla("tiris")
+	birak()
+	# dörtnal şeridin başından: yoksa hızlanmadan şeridin sonuna varıyor
+	at.birak()
+	at._yerles(p, a)
+	pl.global_position = p - s * 1.4
+	await sn(0.2)
+	at.bin(true)
+	await sn(0.4)
 	tus("sprint", true)
-	await sn(1.4)
+	tus("move_forward", true)
+	var ts := Time.get_ticks_msec()
+	while at.yuruyus() != "dortnal" and Time.get_ticks_msec() - ts < 6000:
+		await get_tree().process_frame
 	await goz("15_dortnal", -0.1)
-	await salla("dortnal")
+	await salla("dortnal", 700)
 	birak()
 	tus("move_back", true)
 	await sn(0.35)
