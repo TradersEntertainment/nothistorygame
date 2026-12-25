@@ -8,6 +8,7 @@ extends Node3D
 ##   --autotest[=red|kick]  Bölümü kendi kendine oynatır, sonucu yazdırır ve çıkar.
 ##   --shots=KLASÖR         Tanıtım ekran görüntülerini alır ve çıkar.
 
+const Esya := preload("res://scripts/level/buro_esya.gd")
 const RED_HOLD_SECONDS := 3.0
 
 var garage: Garage
@@ -562,7 +563,11 @@ func _suck_papers() -> void:
 	for k in 14:
 		var pp := Node3D.new()
 		garage.add_child(pp)
-		Props.box(pp, Vector3(0.18, 0.005, 0.14), Vector3.ZERO, [Color("f2ecd8"), Color("f6e27a"), Color("bfe0f0")][k % 3])
+		var kr: Color = [Color("f2ecd8"), Color("f6e27a"), Color("bfe0f0")][k % 3]
+		if Esya.acik():
+			Esya.ucan_kagit(pp, kr, k)
+		else:
+			Props.box(pp, Vector3(0.18, 0.005, 0.14), Vector3.ZERO, kr)
 		pp.global_position = Vector3(randf_range(-3.6, 3.6), randf_range(0.4, 2.8), randf_range(-1.0, 2.6))
 		things.append(pp)
 	if slipper and slipper.visible:

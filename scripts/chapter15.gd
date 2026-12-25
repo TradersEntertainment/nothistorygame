@@ -14,6 +14,7 @@ extends Node3D
 ##   --autotest=people|people_osm   (İnsanların Akıbeti: Bizans tarafında on kişi iki kâğıtta, Osmanlı tarafında beş kişi)
 ##   (wrong = wrong_recall: T3, geri çağrılır)
 
+const Esya := preload("res://scripts/level/buro_esya.gd")
 var garage: Garage
 var bureau: Bureau
 var monday: Monday
@@ -340,7 +341,7 @@ func _scene_garage() -> void:
 		hikmet.position = Garage.HIKMET_POS
 		add_child(hikmet)
 		# Garajda taburesinde oturur (çay, radyo); "(Kalkar)" deyince ayağa kalkar
-		Props.cyl(garage, 0.2, 0.42, Garage.HIKMET_POS + Vector3(0, 0.21, -0.2), Color("6b4428"), Vector3.ZERO, 10)
+		Esya.tabure(garage, Garage.HIKMET_POS + Vector3(0, 0, -0.2))
 		hikmet.rig.activity = "sit"
 	_tea_table()          # H3: garaj boş, çay soğumuş (buharsız)
 	_cam(Garage.SPAWN_POS + Vector3(0.4, 0.0, 0.4), Garage.PLATFORM_POS + Vector3(-0.6, 1.2, 0))
@@ -358,7 +359,10 @@ func _scene_garage() -> void:
 			add_child(nihat)
 			_rep_nihat = nihat
 			# Tabela kameranın baktığı arka duvarda (kapının üstünde, kameranın arkasında kalıyordu)
-			Props.box(garage, Vector3(2.2, 0.35, 0.05), Vector3(0, 2.75, -Garage.D / 2.0 + 0.05), Color("20252e"))
+			if Esya.acik():
+				Esya.levha(garage, Vector3(0, 2.75, -Garage.D / 2.0 + 0.053), 0.0, 2.3, 0.36, Color("20252e"))
+			else:
+				Props.box(garage, Vector3(2.2, 0.35, 0.05), Vector3(0, 2.75, -Garage.D / 2.0 + 0.05), Color("20252e"))
 			Props.label(garage, "HİKMET & NİHAT · ZAMAN TAMİR SERVİSİ", Vector3(0, 2.75, -Garage.D / 2.0 + 0.08), 30, Color("ffc98a"), Vector3.ZERO, 2.1)
 			key = "D15_G_N4"
 		"pyjama_rescue":
@@ -388,10 +392,16 @@ func _scene_garage() -> void:
 	if W == "W4" and not fixed:
 		# Duvarda: Fatih'in, makineyi elinde tutarken yapılmış portresi
 		var fp := Vector3(-Garage.W / 2.0 + 0.06, 1.8, -1.0)
-		Props.box(garage, Vector3(0.05, 1.1, 0.85), fp, Color("d8b040"))
-		Props.box(garage, Vector3(0.06, 0.95, 0.7), fp + Vector3(0.01, 0, 0), Color("6a1418"))
-		Props.ball(garage, 0.16, fp + Vector3(0.05, 0.25, 0), Color("f4f1ea"), Vector3(0.3, 1, 1), 8)
-		Props.box(garage, Vector3(0.02, 0.35, 0.3), fp + Vector3(0.05, -0.15, 0), Color("c8323a"))
+		const FATIH_TABLO := "res://assets/art/desen/fatih_portre.webp"
+		if Esya.acik() and ResourceLoader.exists(FATIH_TABLO):
+			# Elinde makinenin çarkı, yağlıboya; arka duvarda boş çerçevenin solunda (alet panosunun içine asılıydı)
+			fp = Vector3(-3.42, 1.86, -Garage.D / 2.0 + 0.012)
+			Esya.portre(garage, fp, 0.0, 0, FATIH_TABLO, 1.35)
+		else:
+			Props.box(garage, Vector3(0.05, 1.1, 0.85), fp, Color("d8b040"))
+			Props.box(garage, Vector3(0.06, 0.95, 0.7), fp + Vector3(0.01, 0, 0), Color("6a1418"))
+			Props.ball(garage, 0.16, fp + Vector3(0.05, 0.25, 0), Color("f4f1ea"), Vector3(0.3, 1, 1), 8)
+			Props.box(garage, Vector3(0.02, 0.35, 0.3), fp + Vector3(0.05, -0.15, 0), Color("c8323a"))
 		if key == "D15_G_H1":
 			key = _peas_key("D15_G_W4")
 			if hikmet:
@@ -406,7 +416,11 @@ func _scene_garage() -> void:
 		ch.position = Garage.HIKMET_POS + Vector3(0.9, 0, 0.9)
 		add_child(ch)
 	if key == "D15_G_H1" and W == "W1":
-		Props.box(garage, Vector3(0.05, 1.3, 0.5), Vector3(Garage.W / 2.0 - 0.3, 1.2, 1.4), Color("7a3a8a"))
+		if Esya.acik():      # 1453'ten kalan mor kaftan, rafın ön direğindeki çivide asılı (rafın içine gömülü mor levhaydı)
+			Esya.Koridor.kiyafetler(garage, [{"yer": Vector3(3.27, 1.93, 1.70), "yaw": -PI * 0.5 + 0.12, "renk": Color("6a2f78"), "faz": 1.4,
+				"boy": 1.22, "etek": 0.24, "sus": Color("c9a24a"), "kusak": Color("c9a24a")}])
+		else:
+			Props.box(garage, Vector3(0.05, 1.3, 0.5), Vector3(Garage.W / 2.0 - 0.3, 1.2, 1.4), Color("7a3a8a"))
 	# Tutuklu Tolga (11.1) Bekleme Salonu'ndan Büro'ya alındı (T4): pencere hiç açılmadı, "servise yetişti" denmez
 	if key == "D15_G_H1" and T == "T4" and GameState.flags.get("tolga_arrested", false):
 		key = "D15_G_T4_ARREST"
@@ -497,7 +511,7 @@ func _scene_nihat() -> void:
 	if T == "T3" and nihat:
 		# Masaya yeni bir dosya düşer: aynı fes, başka bir yıl
 		var fp := Vector3(0.05, 0.83, 3.98)
-		Props.box(bureau, Vector3(0.36, 0.02, 0.26), fp, Color("c8b07a"), Vector3(0, -8, 0))
+		Esya.dosya(bureau, fp + Vector3(0, -0.008, 0), -8.0)
 		Props.label(bureau, "VAKA 1977-T", fp + Vector3(0, 0.012, 0.04), 30, Color("3a2a18"), Vector3(-90, 180 - 8, 0), 0.3)
 		Props.label(bureau, "HALAY", fp + Vector3(0, 0.013, -0.06), 34, Color("c8262f"), Vector3(-90, 180 + 10, 0), 0.2)
 		Audio.sfx("paper_tear", -16.0, 1.6)
@@ -1208,8 +1222,11 @@ func _stay_ending(missed: bool) -> void:
 	garage.panel_screen.text = "1977"
 	# Tezgâhın altında açık çekmece, içinde sararmış bir zarf
 	var dr := Vector3(-2.95, 0.66, 0.35)
-	Props.box(garage, Vector3(0.5, 0.14, 0.5), dr, Color("6b4428"))
-	Props.box(garage, Vector3(0.42, 0.02, 0.3), dr + Vector3(0.0, 0.08, 0.0), Color("e8d8a8"), Vector3(0, 8, 0))
+	if Esya.acik():
+		Esya.cekmece(garage, dr)
+	else:
+		Props.box(garage, Vector3(0.5, 0.14, 0.5), dr, Color("6b4428"))
+		Props.box(garage, Vector3(0.42, 0.02, 0.3), dr + Vector3(0.0, 0.08, 0.0), Color("e8d8a8"), Vector3(0, 8, 0))
 	var hikmet := Hikmet.new()
 	hikmet.position = Vector3(-2.3, 0, 0.35)
 	add_child(hikmet)
@@ -1244,8 +1261,13 @@ func _young_hikmet() -> Person:
 		_young_hair(y)
 	# Elinde iki ince belli çay
 	var tea := Node3D.new()
-	Props.cyl(tea, 0.05, 0.01, Vector3.ZERO, Color("f0ece4"), Vector3.ZERO, 10)
-	Props.cyl(tea, 0.028, 0.08, Vector3(0, 0.045, 0), Color("a0301a"), Vector3.ZERO, 8, 0.022)
+	if Esya.acik():
+		var co := Esya.Ofis.new()
+		co.cay(Vector3.ZERO, 40.0)
+		co.kur(tea)
+	else:
+		Props.cyl(tea, 0.05, 0.01, Vector3.ZERO, Color("f0ece4"), Vector3.ZERO, 10)
+		Props.cyl(tea, 0.028, 0.08, Vector3(0, 0.045, 0), Color("a0301a"), Vector3.ZERO, 8, 0.022)
 	y.ready.connect(func(): y.hold_item(tea), CONNECT_ONE_SHOT)
 	return y
 
@@ -1445,20 +1467,31 @@ func _say(speaker: String, key: String, who: Node3D = null) -> void:
 func _tea_table() -> void:
 	# Taburenin yanında küçük sehpa: ince belli çay bardağı, tabağı, buharı
 	var tp := Garage.HIKMET_POS + Vector3(0.55, 0, 0.1)
-	Props.cyl(garage, 0.2, 0.03, tp + Vector3(0, 0.55, 0), Color("6b4428"), Vector3.ZERO, 12)
-	Props.cyl(garage, 0.03, 0.54, tp + Vector3(0, 0.27, 0), Color("4a3020"), Vector3.ZERO, 6)
-	Props.cyl(garage, 0.055, 0.01, tp + Vector3(0, 0.57, 0), Color("f0ece4"), Vector3.ZERO, 10)
-	Props.cyl(garage, 0.03, 0.085, tp + Vector3(0, 0.62, 0), Color("a0301a"), Vector3.ZERO, 8, 0.024)
-	if final_id == "two_neighbours":
+	if Esya.acik():
+		Esya.cay_sehpasi(garage, tp, final_id == "two_neighbours")
+	else:
+		Props.cyl(garage, 0.2, 0.03, tp + Vector3(0, 0.55, 0), Color("6b4428"), Vector3.ZERO, 12)
+		Props.cyl(garage, 0.03, 0.54, tp + Vector3(0, 0.27, 0), Color("4a3020"), Vector3.ZERO, 6)
+		Props.cyl(garage, 0.055, 0.01, tp + Vector3(0, 0.57, 0), Color("f0ece4"), Vector3.ZERO, 10)
+		Props.cyl(garage, 0.03, 0.085, tp + Vector3(0, 0.62, 0), Color("a0301a"), Vector3.ZERO, 8, 0.024)
+	if final_id == "two_neighbours" and not Esya.acik():
 		# "Masada iki boş çay bardağı"
 		Props.cyl(garage, 0.055, 0.01, tp + Vector3(0.1, 0.57, 0.07), Color("f0ece4"), Vector3.ZERO, 10)
 		Props.cyl(garage, 0.03, 0.085, tp + Vector3(0.1, 0.62, 0.07), Color("e8d8c0"), Vector3.ZERO, 8, 0.024)
 	# Soğumuş çay buhar çıkarmaz: Hikmet 1453'te (H3) ya da Tolga dönmedi, çay bekliyor (T2)
 	if H != "H3" and T != "T2":
-		var steam := Props.ball(garage, 0.04, tp + Vector3(0, 0.74, 0), Color(1, 1, 1, 0.35), Vector3(1, 2.2, 1), 6)
-		steam.material_override = Props.mat(Color(1, 1, 1, 0.3), 0.0, true, "", false)
-		var stw := steam.create_tween().set_loops()
-		stw.tween_property(steam, "position:y", tp.y + 0.86, 1.6).from(tp.y + 0.7)
+		if Esya.acik():      # ince tüten buhar (yukarı çıkan yumurta gibi duruyordu)
+			var bu := Vfx.steam(garage, tp + Vector3(0, 0.66, 0))
+			bu.amount = 8
+			bu.initial_velocity_min = 0.08
+			bu.initial_velocity_max = 0.18
+			bu.scale_amount_min = 0.10
+			bu.scale_amount_max = 0.26
+		else:
+			var steam := Props.ball(garage, 0.04, tp + Vector3(0, 0.74, 0), Color(1, 1, 1, 0.35), Vector3(1, 2.2, 1), 6)
+			steam.material_override = Props.mat(Color(1, 1, 1, 0.3), 0.0, true, "", false)
+			var stw := steam.create_tween().set_loops()
+			stw.tween_property(steam, "position:y", tp.y + 0.86, 1.6).from(tp.y + 0.7)
 
 
 ## Nihat'ın masası: kapanan vaka (1453-T, kırmızı KAPANDI mührü) ve sıradaki vaka yığını
@@ -1466,7 +1499,7 @@ func _tea_table() -> void:
 func _desk_files() -> void:
 	var dz := 4.3
 	var fz := Vector3(-0.35, 0.83, dz - 0.1)
-	Props.box(bureau, Vector3(0.36, 0.02, 0.26), fz, Color("d8b878"), Vector3(0, 6, 0))
+	Esya.dosya(bureau, fz + Vector3(0, -0.008, 0), 6.0, 0.36, 0.26, Color("d8b878"))
 	Props.label(bureau, "VAKA 1453-T", fz + Vector3(0, 0.012, 0.05), 30, Color("3a2a18"), Vector3(-90, 180 + 6, 0), 0.3)
 	if N != "N4":
 		Props.label(bureau, "KAPANDI", fz + Vector3(0.02, 0.013, -0.05), 40, Color("c8262f"), Vector3(-90, 180 - 14, 0), 0.26)
@@ -1488,8 +1521,11 @@ func _desk_files() -> void:
 			Props.cyl(bureau, 0.03, 0.014, bp + Vector3(0, 0.002, 0), Color("8a6a2a"), Vector3.ZERO, 12)
 	if N == "N1":
 		var sp := Vector3(-0.85, 0.82, dz + 0.1)
-		for k in 9:
-			Props.box(bureau, Vector3(0.34, 0.035, 0.25), sp + Vector3(randf_range(-0.02, 0.02), 0.02 + k * 0.037, 0), [Color("c8a868"), Color("b89858"), Color("d8c088")][k % 3], Vector3(0, randf_range(-6, 6), 0))
+		if Esya.acik():
+			Esya.Koridor.dosyalar(bureau, [[sp, 0.34, 0.34, 0.25, 12]])
+		else:
+			for k in 9:
+				Props.box(bureau, Vector3(0.34, 0.035, 0.25), sp + Vector3(randf_range(-0.02, 0.02), 0.02 + k * 0.037, 0), [Color("c8a868"), Color("b89858"), Color("d8c088")][k % 3], Vector3(0, randf_range(-6, 6), 0))
 		Props.box(bureau, Vector3(0.2, 0.08, 0.005), sp + Vector3(0, 0.2, -0.13), Color("f4f1ea"))
 		Props.label(bureau, "1204-K\nHAÇLILAR", sp + Vector3(0, 0.2, -0.134), 24, Color("2a4a8a"), Vector3(0, 180, 0), 0.18)
 
@@ -1596,7 +1632,7 @@ func _run_shots() -> void:
 	hk.position = Garage.HIKMET_POS
 	add_child(hk)
 	hk.rig.activity = "sit"
-	Props.cyl(garage, 0.2, 0.42, Garage.HIKMET_POS + Vector3(0, 0.21, -0.2), Color("6b4428"), Vector3.ZERO, 10)
+	Esya.tabure(garage, Garage.HIKMET_POS + Vector3(0, 0, -0.2))
 	_tea_table()
 	_cam(Garage.SPAWN_POS + Vector3(0.4, 0.0, 0.4), Garage.PLATFORM_POS + Vector3(-0.6, 1.2, 0))
 	await get_tree().create_timer(0.8, false).timeout

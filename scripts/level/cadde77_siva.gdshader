@@ -15,8 +15,11 @@ void fragment() {
 	float inc = texture(doku, p * 5.0).g - 0.68;
 	vec3 r = renk * (1.0 + l * 0.42 + k * 0.16 + inc * 0.12);
 	if (ic < 0.5 && a.y < 0.6) {
-		float is = texture(doku, vec2(p.x * 0.55, p.y * 0.035 + 0.3)).g - 0.7;
-		r *= 1.0 - clamp(is * 1.5, 0.0, 0.26) * smoothstep(1.0, 4.0, p.y);
+		// yağmur isi: geniş, seyrek, dalgalı akıntı (sık dikey çizgiler duvarı ahşap kaplama gibi gösteriyordu)
+		float sal = (texture(doku, p * 0.11).g - 0.68) * 0.9;
+		float is = texture(doku, vec2(p.x * 0.17 + sal * 0.12, p.y * 0.022 + 0.3)).g - 0.70;
+		float yer_ = smoothstep(-0.06, 0.10, texture(doku, p * vec2(0.061, 0.047) + 0.37).g - 0.68);
+		r *= 1.0 - clamp(is * 1.7, 0.0, 0.24) * yer_ * smoothstep(1.0, 4.0, p.y);
 		float kir = smoothstep(1.5 + l * 3.0, 0.1, p.y);
 		r = mix(r, r * vec3(0.72, 0.66, 0.58), kir * 0.75);
 	}

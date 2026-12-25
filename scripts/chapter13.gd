@@ -616,7 +616,7 @@ func _build_wedding() -> Person:
 	Dugun.camasir(wedding, Vector3(-9.0, 7.6, 3.4), Vector3(-9.0, 7.6, 9.0), rng)
 	Dugun.camasir(wedding, Vector3(9.0, 7.4, 2.6), Vector3(9.0, 7.4, 8.6), rng)
 	# Avlunun köşesinde çınar
-	BitkiKit.ornek(wedding, "cinar", Vector3(-7.4, 0, 7.0), 6.0, 0, 0.7)
+	Dugun.cinar(wedding, Vector3(-7.4, 0, 7.0), 6.2)
 	BitkiKit.govde(wedding, Vector3(-7.4, 0, 7.0), 0.3, 2.6)
 	Dugun.agac_dibi(wedding, Vector3(-7.4, 0, 7.0))
 	# Sahne: tahta kürsü, davulcu, zurnacı, klarnetçi; direkte hoparlör

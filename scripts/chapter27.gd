@@ -14,6 +14,7 @@ extends Node3D
 ## almadıysa (toll_gift "refuse") ahitnameye güvenip kalır (kalanlara sayılır), aldıysa Sakız'a gider.
 ##   --autotest[=leave|isidore|brig|brig_flee|toll|toll_take]   (varsayılan: 27.1)
 
+const Esya := preload("res://scripts/level/buro_esya.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const SPEAKERS := {"wine": "SPK_WINE", "notary": "SPK_NOTARY", "fishmonger": "SPK_FISHMONGER", "captain": "SPK_CAPTAIN",
 	"double": "SPK_DOUBLE"}
@@ -93,10 +94,34 @@ func _known_galata() -> bool:
 	return str(GameState.chapter_outcomes.get(10, "")).begins_with("10G")
 
 
+## Kuyrukta ve meydanda aynı adam yan yana duruyordu (üç tek modelden seçiliyordu). [model tipi, kaçıncı çeşit, renk tonu]
+const KUYRUK := [["ceneviz_tuccar", 0, 0], ["biz_kadin", 0, 0], ["latin_halk", 0, 0], ["biz_erkek", 1, 0], ["biz_kadin", 1, 2],
+	["latin_halk", 1, 3], ["biz_erkek", 2, 1], ["biz_kadin", 2, 0]]
+const HALK := [["latin_halk", 0, 0], ["biz_kadin", 0, 3], ["biz_erkek", 0, 0], ["venedik_denizci", 0, 0], ["hamal", 0, 0],
+	["biz_kadin", 1, 0], ["ceneviz_tuccar", 0, 2], ["biz_erkek", 1, 5], ["latin_halk", 1, 2], ["biz_kadin", 2, 2]]
+
+
+static func _cesit(p: Node3D, q: Array) -> void:
+	p.set_meta("gderi_tip", q[0])
+	var t: int = int(q[2]) * 7
+	while t % 6 != int(q[1]):      # tiplerde 1, 2 ya da 3 aday var: 6'ya kalan hepsinde istenen adayı verir; t / 7 renk tonudur
+		t += 1
+	p.set_meta("gderi_tohum", t)
+
+
 ## 10G'nin Galata'sı, üç gün sonrası: Sultan'ın burundaki görüntüsü, çocuk ve pazarlık yok; rıhtımda gemiye
 ## sıra bekleyenler, bohçalar, sandıklar.
 func _dress_galata() -> void:
 	galata.fatih.visible = false
+	# Öğle vakti iskele meşalesi yanmaz: direk ve bez kalır, alev ile ışığı söner
+	for l: Variant in galata.lights:
+		if l is Light3D:
+			(l as Light3D).visible = false
+	galata.lights.clear()
+	var ms: Vector3 = Galata.GANGWAY + Vector3(-2.2, 0, -0.4)
+	for m: MeshInstance3D in galata.find_children("*", "MeshInstance3D", true, false):
+		if (m.mesh == Flame.flame_mesh() or m.mesh == Flame.glow_mesh()) and Vector2(m.global_position.x - ms.x, m.global_position.z - ms.z).length() < 0.6:
+			m.visible = false
 	for n in galata.get_children():
 		if n is Soldier and (n as Node3D).global_position.distance_to(Galata.FATIH_POINT) < 4.0:
 			n.visible = false
@@ -121,6 +146,8 @@ func _dress_galata() -> void:
 		var p := Person.new(spec)
 		p.set_meta("gderi_tip", "" if isi else ("biz_kadin" if spec.get("skirt", false) else ("ceneviz_tuccar" if spec["hat"] == "plume" else "latin_halk")))      # G25b: kadro modeli tipi
 		if not isi:
+			if Esya.acik():
+				_cesit(p, KUYRUK[i])
 			p.set_meta("no_talk", true)
 			p.set_meta("no_chat", true)
 		p.position = Vector3(6.5 + i * 1.25, 0, -1.4 + (i % 2) * 0.35)
@@ -202,14 +229,17 @@ func _build_ceremony() -> void:
 	scroll = Node3D.new()
 	scroll.position = CER + Vector3(0, 0.84, -0.6)
 	extra.add_child(scroll)
-	Props.box(scroll, Vector3(0.62, 0.012, 0.86), Vector3.ZERO, Color("efe3c2"), Vector3(0, 8, 0))
-	Props.cyl(scroll, 0.035, 0.66, Vector3(0, 0.03, -0.44), Color("e0d2ae"), Vector3(0, 0, 90), 8)
-	Props.cyl(scroll, 0.035, 0.66, Vector3(0, 0.03, 0.44), Color("e0d2ae"), Vector3(0, 0, 90), 8)
-	for k in 9:
-		Props.box(scroll, Vector3(0.44 - (k % 3) * 0.05, 0.002, 0.018), Vector3(0.0, 0.008, -0.22 + k * 0.055), Color("3a3028"), Vector3(0, 8, 0))
-	Props.ball(scroll, 0.07, Vector3(0.0, 0.01, -0.33), Color("c9a24a"), Vector3(1.6, 0.1, 1.0), 8)      # tuğra
-	var seal := Props.cyl(scroll, 0.05, 0.02, Vector3(0.12, 0.012, 0.36), Color("a8201a"), Vector3.ZERO, 10)
-	seal.material_override = Props.mat(Color("a8201a"), 0.2, false, "", false)
+	if Esya.acik():
+		Esya.ahidname(scroll, 0.52, 0.72)
+	else:
+		Props.box(scroll, Vector3(0.62, 0.012, 0.86), Vector3.ZERO, Color("efe3c2"), Vector3(0, 8, 0))
+		Props.cyl(scroll, 0.035, 0.66, Vector3(0, 0.03, -0.44), Color("e0d2ae"), Vector3(0, 0, 90), 8)
+		Props.cyl(scroll, 0.035, 0.66, Vector3(0, 0.03, 0.44), Color("e0d2ae"), Vector3(0, 0, 90), 8)
+		for k in 9:
+			Props.box(scroll, Vector3(0.44 - (k % 3) * 0.05, 0.002, 0.018), Vector3(0.0, 0.008, -0.22 + k * 0.055), Color("3a3028"), Vector3(0, 8, 0))
+		Props.ball(scroll, 0.07, Vector3(0.0, 0.01, -0.33), Color("c9a24a"), Vector3(1.6, 0.1, 1.0), 8)      # tuğra
+		var seal := Props.cyl(scroll, 0.05, 0.02, Vector3(0.12, 0.012, 0.36), Color("a8201a"), Vector3.ZERO, 10)
+		seal.material_override = Props.mat(Color("a8201a"), 0.2, false, "", false)
 	zaganos = Person.new({"coat": Color("2f4a6a"), "pants": Color("2a2a30"), "hat": "turban", "beard": true, "mustache": true, "robe": Color("2f4a6a"),
 		"skin": Color("d9a07a"), "face": {"nose": "hook", "brow": 1.3, "brow_tilt": 8.0, "beard": "short", "head": Vector3(0.98, 1.08, 0.98)}})
 	zaganos.set_meta("spk", "SPK_ZAGANOS")
@@ -237,6 +267,8 @@ func _build_ceremony() -> void:
 		var e := Person.new({"coat": [Color("3a3a5a"), Color("5a4a2a"), Color("2a4a3a")][i], "pants": Color("2a2a30"), "hat": "plume",
 			"beard": i != 1, "hair": Color("6a6a6a"), "robe": [Color("3a3a5a"), Color("5a4a2a"), Color("2a4a3a")][i], "n": 95 + i})
 		e.set_meta("gderi_tip", "ceneviz_tuccar")      # G25b: kadro modeli tipi
+		if Esya.acik():
+			_cesit(e, [["ceneviz_tuccar", 0, 0], ["latin_kaptan", 0, 1], ["ceneviz_tuccar", 0, 5]][i])
 		e.set_meta("no_talk", true)
 		e.set_meta("no_chat", true)
 		e.position = CER + Vector3(2.4 + i * 0.8, 0, 0.8 + (i % 2) * 0.5)
@@ -248,6 +280,8 @@ func _build_ceremony() -> void:
 		var c := Person.new({"coat": Galata.GAL_PEOPLE[i % 6]["coat"], "pants": Color("3a3a3a"), "skirt": i % 4 == 1,
 			"mustache": i % 2 == 0, "hat": ["none", "plume", "none", "none", "plume"][i % 5], "n": 120 + i})
 		c.set_meta("gderi_tip", "biz_kadin" if i % 4 == 1 else ("ceneviz_tuccar" if i % 5 in [1, 4] else "latin_halk"))      # G25b: kadro modeli tipi
+		if Esya.acik():
+			_cesit(c, HALK[i])
 		c.set_meta("no_talk", true)
 		c.set_meta("no_chat", true)
 		# İki yanda toplanır, ortada oyuncunun durduğu yere doğru bir koridor kalır
@@ -494,7 +528,10 @@ func _epilogue() -> void:
 	board.position = Vector3(-2.9, 1.65, 1.0)
 	board.rotation.y = PI / 2.0
 	bureau.add_child(board)
-	Props.box(board, Vector3(1.7, 1.2, 0.06), Vector3.ZERO, Color("f4f4f0"))
+	if Esya.acik():
+		Esya.beyaz_pano(board, 1.7, 1.2)
+	else:
+		Props.box(board, Vector3(1.7, 1.2, 0.06), Vector3.ZERO, Color("f4f4f0"))
 	Props.label(board, tr("PROP17_WIKI_TITLE"), Vector3(-0.35, 0.44, 0.035), 28, Color("202122"), Vector3.ZERO)
 	var left := total - pages
 	for i in 5:

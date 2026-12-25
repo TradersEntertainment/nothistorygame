@@ -539,7 +539,7 @@ static func kahve(ata: Node3D, c: Vector3, r: RandomNumberGenerator) -> void:
 	Mutfak.kati(n, Vector3(2.0, 0.95, 0.6), Vector3(1.6, 0.475, -3.2))
 	Mutfak.esya(n, "mekan2/semaver_1977", Vector3(1.05, 0.945, -3.25), Vector3(0.44, 0.72, 0.44), 160.0)
 	for k in 8:
-		o.cay(Vector3(1.55 + (k % 4) * 0.14, 0.945, -3.12 - (k / 4) * 0.16), k * 0.9)
+		o.cay(Vector3(1.55 + (k % 4) * 0.14, 0.945, -3.12 - (k / 4) * 0.16), k * 52.0)
 	o.torna(_t(Vector3(2.35, 0.945, -3.2)), [[0.0, 0.0], [0.09, 0.0], [0.11, 0.1], [0.1, 0.16], [0.045, 0.19], [0.02, 0.215], [0.0, 0.22]], Color("e9e4d8"), 18, "parlak")
 	for yy: float in [1.55, 1.95]:
 		o.kutu(_t(Vector3(1.6, yy, -3.46)), Vector3(1.8, 0.03, 0.22), 0.008, CEVIZ)
@@ -556,14 +556,34 @@ static func kahve(ata: Node3D, c: Vector3, r: RandomNumberGenerator) -> void:
 	for k in 28:
 		o.kutu(_t(Vector3(-0.5 + (k % 7) * 0.05, 1.85 - (k / 7) * 0.055, -3.552)), Vector3(0.026, 0.026, 0.002), 0.001, Color("b3262d") if k % 7 == 6 else Color("3a3a40"))
 	o.saat(Vector3(0.35, 2.3, -3.59), 0.0, 0.17, 9, 25)
-	o.cerceve(Vector3(-2.84, 1.8, -2.4), PI * 0.5, 0.7, 0.5, Color("8fb2b8"), Color("8a6a34"))
-	o.cerceve(Vector3(-2.84, 1.8, -1.3), PI * 0.5, 0.5, 0.62, Color("c9a86a"), Color("8a6a34"))
+	o.cerceve(Vector3(-2.84, 1.8, -2.4), 90.0, 0.7, 0.5, Color("8fb2b8"), Color("8a6a34"))
+	o.cerceve(Vector3(-2.84, 1.8, -1.3), 90.0, 0.5, 0.62, Color("e8d2a0"), Color("8a6a34"))
+	var r1 := _t(Vector3(-2.832, 1.8, -2.4), PI * 0.5)
+	o.kutu(r1 * _t(Vector3(0, -0.11, 0)), Vector3(0.64, 0.22, 0.004), 0.001, Color("3f7f92"))
+	for k in 5:
+		o.kutu(r1 * _t(Vector3(-0.22 + k * 0.11, -0.06 - 0.032 * (k % 3), 0.0022)), Vector3(0.10, 0.006, 0.002), 0.001, Color("a8d0d6"))
+	o.torna(r1 * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.19, 0.12, 0.0)), [[0.045, 0.0], [0.045, 0.003], [0.0, 0.003]], Color("f2c868"), 24)
+	o.kutu(r1 * _t(Vector3(-0.08, -0.030, 0.003)), Vector3(0.17, 0.034, 0.004), 0.002, Color("7a3a28"))
+	o.kutu(r1 * _t(Vector3(-0.08, 0.075, 0.003)), Vector3(0.008, 0.18, 0.004), 0.002, Color("5a4030"))
+	for k in 8:
+		o.kutu(r1 * _t(Vector3(-0.068 + (0.075 - k * 0.0094) * 0.5, 0.004 + k * 0.019, 0.003)), Vector3(0.075 - k * 0.0094, 0.0195, 0.003), 0.001, Color("f4efe2"))
+	var r2 := _t(Vector3(-2.832, 1.8, -1.3), PI * 0.5)
+	o.kutu(r2 * _t(Vector3(0, -0.18, 0)), Vector3(0.44, 0.20, 0.004), 0.001, Color("7f9a52"))
+	o.kutu(r2 * _t(Vector3(0.05, -0.045, 0.002)), Vector3(0.20, 0.13, 0.004), 0.002, Color("f2e8d4"))
+	for k in 5:
+		o.kutu(r2 * _t(Vector3(0.05, 0.026 + k * 0.014, 0.003)), Vector3(0.24 - k * 0.045, 0.0145, 0.004), 0.001, Color("a8502e"))
+	o.kutu(r2 * _t(Vector3(0.05, -0.075, 0.005)), Vector3(0.036, 0.070, 0.003), 0.001, Color("5a3a26"))
+	for k: float in [-0.012, 0.112]:
+		o.kutu(r2 * _t(Vector3(k, -0.040, 0.005)), Vector3(0.030, 0.034, 0.003), 0.001, Color("5a7a92"))
+	o.kutu(r2 * _t(Vector3(-0.14, -0.075, 0.002)), Vector3(0.012, 0.18, 0.004), 0.002, Color("5a4030"))
+	for k in 6:
+		o.torna(r2 * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(-0.14 + 0.030 * cos(k * 1.1), 0.045 + 0.034 * sin(k * 1.7), 0.002 + k * 0.0004)), [[0.036, 0.0], [0.034, 0.002], [0.0, 0.002]], Color("4f7a3e").lightened(0.05 * (k % 3)), 12)
 	# masalar, sandalyeler
 	for tp: Vector3 in [Vector3(-1.6, 0, -1.8), Vector3(0.6, 0, -1.6), Vector3(-1.8, 0, 0.9), Vector3(1.4, 0, 0.9)]:
 		kahve_masasi(o, tp)
 		Mutfak.kati(n, Vector3(0.6, 0.74, 0.6), tp + Vector3(0, 0.37, 0))
 		for k in 2:
-			o.cay(tp + Vector3(-0.2 + k * 0.42, 0.742, 0.2 - k * 0.38), k * 2.2)
+			o.cay(tp + Vector3(-0.2 + k * 0.42, 0.742, 0.2 - k * 0.38), k * 126.0)
 	for q: Array in [[Vector3(-2.25, 0, -1.85), PI * 0.5], [Vector3(-1.0, 0, -1.9), -PI * 0.55], [Vector3(2.15, 0, 0.95), -PI * 0.5], [Vector3(1.3, 0, -1.5), -PI * 0.5]]:
 		sandalye(n, q[0], q[1])
 	tavla(o, Vector3(-1.8, 0.743, 0.9))
@@ -651,7 +671,7 @@ static func acente(ata: Node3D, ferit: Vector3, ziyaret: Vector3, masa_t: Vector
 	makam_masasi(o, fd, PI, 1.9)
 	Mutfak.kati(ata, Vector3(1.9, 0.8, 0.85), fd + Vector3(0, 0.4, 0))
 	o.kutu(_t(fd + Vector3(0, 0.803, -0.08)), Vector3(0.62, 0.008, 0.42), 0.003, Color("3a5a44"))
-	o.kagit(fd + Vector3(0.02, 0.81, -0.06), PI + 0.06)
+	o.kagit(fd + Vector3(0.02, 0.81, -0.06), 183.0)
 	telefon(o, fd + Vector3(0.66, 0.8, -0.05), PI - 0.3)
 	o.torna(_t(fd + Vector3(-0.52, 0.8, 0.12)), [[0.0, 0.004], [0.05, 0.004], [0.075, 0.03], [0.07, 0.034], [0.046, 0.012], [0.0, 0.01]], Color("7fa8bc"), 20, "parlak")
 	Mutfak.esya(ata, "buro/buro_evrak_yigini", fd + Vector3(-0.72, 0.8, -0.14), Vector3(0.3, 0.2, 0.24), 12.0)
@@ -669,11 +689,11 @@ static func acente(ata: Node3D, ferit: Vector3, ziyaret: Vector3, masa_t: Vector
 		Mutfak.kati(ata, Vector3(0.8, 0.8, 1.35), (q[0] as Vector3) + Vector3(0, 0.4, 0))
 	Koridor.daktilo(ata, masa_t + Vector3(0.04, 0.8, 0.1), PI * 0.5)
 	Koridor.daktilo(ata, cd + Vector3(-0.04, 0.8, 0.0), -PI * 0.5)
-	o.kagit(masa_t + Vector3(0.06, 0.803, -0.38), PI * 0.5 + 0.1)
-	o.kagit(cd + Vector3(-0.05, 0.803, 0.42), -PI * 0.5 - 0.15)
+	o.kagit(masa_t + Vector3(0.06, 0.803, -0.38), 96.0)
+	o.kagit(cd + Vector3(-0.05, 0.803, 0.42), -98.0)
 	Mutfak.esya(ata, "buro/buro_evrak_yigini", cd + Vector3(0.1, 0.8, -0.46), Vector3(0.24, 0.18, 0.3), 80.0)
 	sandalye(ata, Vector3(sand_t.x + 0.15, 0, sand_t.z), -PI * 0.5)
-	sandalye(ata, Vector3(cd.x - 1.0, 0, cd.z), PI * 0.5)
+	sandalye(ata, Vector3(cd.x - 0.72, 0, cd.z), PI * 0.5)
 	# çelik dosya dolapları (hazır model), üstünde tozlu klasörler; saksı, portmanto, sıra
 	for k in 3:
 		if Mutfak.esya(ata, "buro/buro_dosya_dolabi", c + Vector3(-3.4 + k * 0.66, 0, -2.66), Vector3(0.62, 1.42, 0.58)) == null:
@@ -703,8 +723,8 @@ static func acente(ata: Node3D, ferit: Vector3, ziyaret: Vector3, masa_t: Vector
 	o.cerceve(c + Vector3(-1.35, 2.0, -2.985), 0.0, 0.5, 0.38, Color("efe6cc"), CEVIZ_K)
 	for k in 5:
 		o.kutu(_t(c + Vector3(-1.35, 2.09 - k * 0.04, -2.952)), Vector3(0.34 - 0.08 * (k % 2), 0.012, 0.002), 0.001, Color("6a5a40"))
-	o.saat(c + Vector3(-3.965, 2.3, -1.0), PI * 0.5, 0.2, 9, 40)
-	o.cerceve(c + Vector3(3.965, 1.95, 0.9), -PI * 0.5, 0.62, 0.86, Color("c8d4c0"), CEVIZ_K)
+	o.saat(c + Vector3(-3.965, 2.3, -1.0), 90.0, 0.2, 9, 40)
+	o.cerceve(c + Vector3(3.965, 1.95, 0.9), -90.0, 0.62, 0.86, Color("c8d4c0"), CEVIZ_K)
 	Props.label(ata, "YANGINA\nKARŞI\nTEDBİR", c + Vector3(3.93, 1.98, 0.9), 26, Color("b3262d"), Vector3(0, -90, 0), 0.5)
 	# tavan lambası: opal küre
 	o.boru(c + Vector3(1.6, 2.94, -0.4), c + Vector3(1.6, 2.66, -0.4), 0.01, Color("c49a45"), "parlak", 6)
@@ -712,7 +732,13 @@ static func acente(ata: Node3D, ferit: Vector3, ziyaret: Vector3, masa_t: Vector
 	for k in 13:
 		var a := -PI * 0.5 + PI * k / 12.0
 		kure.append([cos(a) * 0.15, sin(a) * 0.15])
-	o.torna(_t(c + Vector3(1.6, 2.52, -0.4)), kure, Color("fff6e0"), 28, "parlak")
+	var kb := Node3D.new()      # içinden ışık çıkan küre gölge atmaz
+	ata.add_child(kb)
+	var ko := Ofis.new()
+	ko.torna(_t(c + Vector3(1.6, 2.52, -0.4)), kure, Color("fff6e0"), 28, "parlak")
+	ko.kur(kb)
+	for q in kb.find_children("*", "MeshInstance3D", true, false):
+		(q as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	o.torna(_t(c + Vector3(1.6, 2.64, -0.4)), [[0.0, 0.0], [0.07, 0.0], [0.07, 0.03], [0.02, 0.05], [0.0, 0.05]], Color("c49a45"), 18, "parlak")
 	o.kur(ata)
 
@@ -720,7 +746,7 @@ static func acente(ata: Node3D, ferit: Vector3, ziyaret: Vector3, masa_t: Vector
 ## Ceviz makam masası. yaw: ön yüzün (ziyaretçiye bakan) yönü −z
 static func makam_masasi(o: Ofis, p: Vector3, yaw: float, w: float) -> void:
 	var t := _t(p, yaw)
-	o.golge(p + Vector3(0, 0.012, 0), yaw, w, 0.8, 0.45, 0.2)
+	o.golge(p + Vector3(0, 0.012, 0), rad_to_deg(yaw), w, 0.8, 0.45, 0.2)
 	o.kutu(t * _t(Vector3(0, 0.775, 0)), Vector3(w, 0.05, 0.84), 0.016, CEVIZ, "parlak")
 	o.kutu(t * _t(Vector3(0, 0.735, 0)), Vector3(w - 0.06, 0.04, 0.78), 0.01, CEVIZ_K)
 	for e: float in [-1.0, 1.0]:

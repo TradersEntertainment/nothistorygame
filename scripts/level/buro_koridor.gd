@@ -354,7 +354,7 @@ static func kiyafetler(b: Node3D, liste: Array) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var o := Ofis.new()
 	for g: Dictionary in liste:
-		_giysi(st, g)
+		_giysi(st, g, o)
 		var p: Vector3 = g.yer
 		var yon := Basis(Vector3.UP, g.yaw)
 		var ah := Color("7a5a38")
@@ -366,18 +366,44 @@ static func kiyafetler(b: Node3D, liste: Array) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "Kiyafetler"
 	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.95
-	m.metallic_specular = 0.2
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	mi.material_override = _kumas_mal()
 	b.add_child(mi)
 	o.kur(b)
 
 
-static func _giysi(st: SurfaceTool, g: Dictionary) -> void:
+## Askıdaki kumaş: dimi dokuma, iplik oynaması, kenarda hafif hav (düz renk plastik gibi duruyordu)
+static var _kumas: ShaderMaterial
+static func _kumas_mal() -> ShaderMaterial:
+	if _kumas != null:
+		return _kumas
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode cull_disabled;
+varying vec3 op; varying vec3 on;
+float h3(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float g3(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h3(i), h3(i + vec2(1, 0)), f.x), mix(h3(i + vec2(0, 1)), h3(i + vec2(1, 1)), f.x), f.y); }
+void vertex() { op = VERTEX; on = NORMAL; }
+void fragment() {
+	vec2 q = abs(on.x) > abs(on.z) ? op.zy : op.xy;
+	float uz = clamp(1.0 - length(fwidth(q)) * 260.0, 0.0, 1.0);      // uzakta iplik titremesin
+	float dimi = sin((q.x + q.y) * 1500.0) * 0.5 + 0.5;
+	float ip = g3(q * vec2(420.0, 60.0)) * 0.5 + g3(q * vec2(60.0, 420.0)) * 0.5;
+	float leke = g3(q * 9.0) * 0.6 + g3(q * 23.0) * 0.4;
+	vec3 c = pow(COLOR.rgb, vec3(1.22));      // sRGB çevrimi bu çizicide fazlaydı: renkler kararıyordu
+	c *= mix(1.0, 0.80 + 0.26 * dimi, uz) * (0.84 + 0.30 * ip) * (0.90 + 0.18 * leke);
+	float ken = pow(1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0), 3.0);
+	c = mix(c, c * 1.5 + 0.02, ken * 0.55);
+	if (!FRONT_FACING) c *= 0.35;
+	ALBEDO = c; ROUGHNESS = 0.96; SPECULAR = 0.16;
+}
+"""
+	_kumas = ShaderMaterial.new()
+	_kumas.shader = sh
+	return _kumas
+
+
+static func _giysi(st: SurfaceTool, g: Dictionary, o: Ofis = null) -> void:
 	var renk: Color = g.renk
 	var sus: Color = g.get("sus", renk.darkened(0.35))
 	var boy: float = g.get("boy", 1.05)
@@ -385,8 +411,8 @@ static func _giysi(st: SurfaceTool, g: Dictionary) -> void:
 	var xf := Transform3D(Basis(Vector3.UP, g.yaw), g.yer)
 	var kusak: bool = g.has("kusak")
 	var etek: float = g.get("etek", 0.25)
-	var N := 40
-	var M := 26
+	var N := 48
+	var M := 32
 	var hal := func(t: float, a: float) -> Vector3:
 		var y := -t * boy
 		var om := smoothstep(0.0, 0.10, t)
@@ -404,8 +430,8 @@ static func _giysi(st: SurfaceTool, g: Dictionary) -> void:
 		for j in N:
 			var q := [[i, j], [i, j + 1], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i + 1, j]]
 			for r: Array in q:
-				var t := pow(float(r[0]) / M, 1.25)
-				var a := TAU * float(r[1]) / N
+				var t := pow((float(i) + 0.5) / M, 1.25)      # renk yüzün ortasından: şerit ve kuşak kenarı keskin (köşe rengi yayılıyordu)
+				var a := TAU * (float(j) + 0.5) / N
 				var c := renk
 				var on := absf(wrapf(a - PI * 0.5, -PI, PI))      # +z ön
 				if t > 0.965 or (on < 0.10 and g.get("on", true)) or (t < 0.05):
@@ -414,9 +440,19 @@ static func _giysi(st: SurfaceTool, g: Dictionary) -> void:
 					c = g.kusak
 				if g.has("cizgi") and int(floor(a / TAU * 20.0)) % 4 == 0:
 					c = g.cizgi
-				c = c.darkened(0.30 * smoothstep(0.3, 1.0, t) * (0.5 - 0.5 * sin(a * 7.0 + faz)))      # kıvrım dibi
+				t = pow(float(r[0]) / M, 1.25)
+				a = TAU * float(r[1]) / N
+				c = c.darkened(0.42 * smoothstep(0.3, 1.0, t) * (0.5 - 0.5 * sin(a * 7.0 + faz)))      # kıvrım dibi
 				st.set_color(c)
 				st.add_vertex(xf * (hal.call(t, a) as Vector3))
+	if o != null and g.get("on", true):      # önde bir sıra düğme; yakada dikişli iki kapak
+		for k in 6:
+			var dt := 0.075 + k * 0.058
+			var dp: Vector3 = hal.call(dt, PI * 0.5)
+			o.torna(xf * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), dp + Vector3(0, 0, -0.001)), [[0.0085, 0.0], [0.0090, 0.003], [0.0060, 0.0055], [0.0, 0.0050]], Color("c9a24a") if sus.get_luminance() > 0.35 else sus.lightened(0.45), 12, "parlak")
+		for sx: float in [-1.0, 1.0]:
+			var yk: Vector3 = hal.call(0.045, PI * 0.5 - sx * 0.55)
+			o.kutu(xf * Transform3D(Basis.from_euler(Vector3(0.55, sx * 0.5, sx * 0.55)), yk + Vector3(0, -0.012, 0.010)), Vector3(0.062, 0.050, 0.005), 0.0022, sus)
 	for sx: float in [-1.0, 1.0]:      # kollar
 		var kb: float = g.get("kol", 0.56)
 		var K := 12
@@ -428,7 +464,7 @@ static func _giysi(st: SurfaceTool, g: Dictionary) -> void:
 					var bas := smoothstep(0.0, 0.16, t)      # omuzda dikişe daralır: kol ağzı açık boru gibi durmasın
 					var rr := lerpf(0.052, float(g.get("agiz", 0.062)), t) * (1.0 + 0.10 * sin(t * 17.0 + a * 2.0 + faz)) * lerpf(0.10, 1.0, sqrt(bas))
 					var orta := Vector3(sx * lerpf(0.150, 0.190 + 0.045 * sin(t * 1.6), sqrt(bas)), -0.062 - t * kb, 0.012 * sin(t * 4.0 + faz) + 0.03 * t)
-					st.set_color(sus if t > 0.90 else renk.darkened(0.10 + 0.12 * t))
+					st.set_color(sus if i >= K - 1 else renk.darkened(0.10 + 0.12 * t))
 					st.add_vertex(xf * (orta + Vector3(cos(a) * rr * 0.9, sin(a) * rr * 0.25 * (1.0 - t), sin(a) * rr)))
 
 
@@ -515,26 +551,40 @@ static func evrak_dolabi(b: Node3D, p: Vector3, yaw: float, renk := Color("5f6d6
 	o.kur(b)
 
 
+## Çevirme kesitini yumuşatır (Catmull-Rom, aralık başına 3 ara nokta)
+static func _yumusak(l: Array) -> Array:
+	var c: Array = [l[0]]
+	for i in l.size() - 1:
+		var q: Array = []
+		for k in [i - 1, i, i + 1, i + 2]:
+			var e: Array = l[clampi(k, 0, l.size() - 1)]
+			q.append(Vector2(e[0], e[1]))
+		for a in range(1, 5):
+			var v := (q[1] as Vector2).cubic_interpolate(q[2], q[0], q[3], a / 4.0)
+			c.append([maxf(v.x, 0.0), v.y])
+	return c
+
+
 ## Bakır çaydanlık + üstünde demlik (eskiden iki koniydi)
 static func caydanlik(b: Node3D, p: Vector3) -> void:
 	var o := Ofis.new()
 	var x := Transform3D(Basis(), p)
-	var bk := Color("b8743a")
+	var bk := Color("c0703c")
 	var kl := Color("2b2320")
-	o.torna(x, [[0.0, 0.0], [0.125, 0.002], [0.150, 0.03], [0.156, 0.075], [0.140, 0.125], [0.100, 0.165], [0.074, 0.176], [0.074, 0.186], [0.0, 0.187]], bk, 26, "parlak")
-	o.torna(x, [[0.0, 0.186], [0.060, 0.188], [0.088, 0.215], [0.092, 0.250], [0.078, 0.290], [0.050, 0.316], [0.052, 0.322], [0.030, 0.336], [0.009, 0.342], [0.008, 0.352], [0.015, 0.362], [0.010, 0.374], [0.0, 0.376]], bk.lightened(0.08), 24, "parlak")
+	o.torna(x, _yumusak([[0.0, 0.0], [0.125, 0.002], [0.150, 0.03], [0.156, 0.075], [0.140, 0.125], [0.100, 0.165], [0.074, 0.176], [0.074, 0.186], [0.0, 0.187]]), bk, 40, "metal")
+	o.torna(x, [[0.0, 0.186], [0.060, 0.188], [0.088, 0.215], [0.092, 0.250], [0.078, 0.290], [0.050, 0.316], [0.052, 0.322], [0.030, 0.336], [0.009, 0.342], [0.008, 0.352], [0.015, 0.362], [0.010, 0.374], [0.0, 0.376]], bk.lightened(0.08), 24, "metal")
 	for q: Array in [[0.135, 0.085, 0.235, 0.185, 0.020], [0.080, 0.235, 0.150, 0.305, 0.012]]:      # ağızlar
 		var a := x * Vector3(0, q[1], q[0])
 		var c := x * Vector3(0, q[3], q[2])
-		o.boru(a, a.lerp(c, 0.55) + Vector3(0, -0.012, 0.012), q[4], bk, "parlak", 10)
-		o.boru(a.lerp(c, 0.55) + Vector3(0, -0.012, 0.012), c, float(q[4]) * 0.72, bk, "parlak", 10)
+		o.boru(a, a.lerp(c, 0.55) + Vector3(0, -0.012, 0.012), q[4], bk, "metal", 10)
+		o.boru(a.lerp(c, 0.55) + Vector3(0, -0.012, 0.012), c, float(q[4]) * 0.72, bk, "metal", 10)
 	for q: Array in [[0.105, 0.072, 0.075, 0.0], [0.078, 0.255, 0.050, 0.0]]:      # kulplar: yay
 		var once := Vector3.ZERO
 		for i in 9:
 			var t := -1.15 + 2.3 * i / 8.0
 			var n := x * Vector3(0, float(q[1]) + sin(t) * float(q[2]), -float(q[0]) - cos(t) * float(q[2]) * 0.95)
 			if i > 0:
-				o.boru(once, n, 0.0085, kl if i > 2 and i < 7 else bk, "parlak", 8)
+				o.boru(once, n, 0.0085, kl if i > 2 and i < 7 else bk, "parlak" if i > 2 and i < 7 else "metal", 8)
 			once = n
 	o.kur(b)
 

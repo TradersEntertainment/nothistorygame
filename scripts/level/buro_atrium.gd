@@ -80,15 +80,15 @@ static func sutun(b: Node3D, o: Ofis, p: Vector3) -> void:
 	b.add_child(mi)
 	o.kutu(_t(p + Vector3(0, 0.07, 0)), Vector3(0.78, 0.14, 0.78), 0.015, Color("27304c"), "parlak")
 	o.torna(_t(p), [[0.36, 0.14], [0.385, 0.17], [0.36, 0.21], [0.31, 0.225], [0.3, 0.25], [0.33, 0.275], [0.325, 0.31], [0.275, 0.33], [0.265, 0.38]], MERMER, 32, "parlak")
-	o.torna(_t(p), [[0.36, 0.205], [0.366, 0.215], [0.36, 0.225]], PIRINC, 32, "parlak")
+	o.torna(_t(p), [[0.36, 0.205], [0.366, 0.215], [0.36, 0.225]], PIRINC, 32, "metal")
 	# başlık: boyun halkası, akantus dilimleri, tabla
-	o.torna(_t(p), [[0.25, 2.93], [0.285, 2.95], [0.285, 2.985], [0.25, 3.0]], PIRINC, 32, "parlak")
+	o.torna(_t(p), [[0.25, 2.93], [0.285, 2.95], [0.285, 2.985], [0.25, 3.0]], PIRINC, 32, "metal")
 	o.torna(_t(p), [[0.24, 3.0], [0.25, 3.12], [0.31, 3.25], [0.35, 3.3]], MERMER, 32, "parlak")
 	for k in 12:
 		var a := TAU * k / 12.0
 		var y := Basis(Vector3.UP, -a)
-		o.kutu(Transform3D(y * Basis(Vector3.BACK, -0.32), p + y * Vector3(0.285, 3.12, 0)), Vector3(0.045, 0.24, 0.1), 0.02, PIRINC, "parlak")
-		o.kutu(Transform3D(y * Basis(Vector3.BACK, -1.1), p + y * Vector3(0.345, 3.235, 0)), Vector3(0.035, 0.07, 0.08), 0.015, PIRINC, "parlak")
+		o.kutu(Transform3D(y * Basis(Vector3.BACK, -0.32), p + y * Vector3(0.285, 3.12, 0)), Vector3(0.045, 0.24, 0.1), 0.02, PIRINC, "metal")
+		o.kutu(Transform3D(y * Basis(Vector3.BACK, -1.1), p + y * Vector3(0.345, 3.235, 0)), Vector3(0.035, 0.07, 0.08), 0.015, PIRINC, "metal")
 	o.kutu(_t(p + Vector3(0, 3.35, 0)), Vector3(0.76, 0.1, 0.76), 0.02, MERMER, "parlak")
 
 
@@ -100,14 +100,14 @@ static func kabuk(b: Node3D) -> void:
 	# lento: üç kademe, altın çizgi
 	o.kutu(_t(Vector3(2.0, 3.52, -46.0)), Vector3(0.7, 0.24, 19.0), 0.02, CEVIZ)
 	o.kutu(_t(Vector3(2.03, 3.7, -46.0)), Vector3(0.84, 0.14, 19.0), 0.03, CEVIZ_K)
-	o.kutu(_t(Vector3(2.36, 3.52, -46.0)), Vector3(0.03, 0.05, 18.9), 0.01, PIRINC, "parlak")
+	o.kutu(_t(Vector3(2.36, 3.52, -46.0)), Vector3(0.03, 0.05, 18.9), 0.01, PIRINC, "metal")
 	# korniş: dört duvar boyunca iki kademe ve diş sırası
 	for w: Array in [[Vector3(9.1, 0, -36.62), Vector3(13.8, 0, 0.24), 0], [Vector3(9.1, 0, -55.38), Vector3(13.8, 0, 0.24), 0], [Vector3(15.88, 0, -46.0), Vector3(0.24, 0, 18.8), 1], [Vector3(2.32, 0, -46.0), Vector3(0.24, 0, 18.8), 1]]:
 		var c: Vector3 = w[0]
 		var s: Vector3 = w[1]
 		o.kutu(_t(c + Vector3(0, 6.98, 0)), s + Vector3(0, 0.2, 0), 0.03, CEVIZ)
 		o.kutu(_t(c + Vector3(0, 7.14, 0)), s * Vector3(1.0 if s.x > 1.0 else 1.7, 1, 1.0 if s.z > 1.0 else 1.7) + Vector3(0, 0.14, 0), 0.04, CEVIZ_K)
-		o.kutu(_t(c + Vector3(0, 6.86, 0)), s * Vector3(1.0 if s.x > 1.0 else 1.12, 1, 1.0 if s.z > 1.0 else 1.12) + Vector3(0, 0.03, 0), 0.01, PIRINC, "parlak")
+		o.kutu(_t(c + Vector3(0, 6.86, 0)), s * Vector3(1.0 if s.x > 1.0 else 1.12, 1, 1.0 if s.z > 1.0 else 1.12) + Vector3(0, 0.03, 0), 0.01, PIRINC, "metal")
 		var boy := maxf(s.x, s.z)
 		for k in int(boy / 0.3):
 			var kay := -boy * 0.5 + 0.15 + k * 0.3
@@ -124,13 +124,13 @@ static func kabuk(b: Node3D) -> void:
 	for bx: float in [5.5, 9.0, 12.5]:
 		o.kutu(_t(Vector3(bx, 7.27, -46.0)), Vector3(0.34, 0.42, 19.0), 0.03, CEVIZ)
 		for e: float in [-1.0, 1.0]:
-			o.kutu(_t(Vector3(bx + e * 0.175, 7.1, -46.0)), Vector3(0.02, 0.035, 18.9), 0.006, PIRINC, "parlak")
+			o.kutu(_t(Vector3(bx + e * 0.175, 7.1, -46.0)), Vector3(0.02, 0.035, 18.9), 0.006, PIRINC, "metal")
 	for bz: float in [-39.5, -44.0, -48.5, -53.0]:
 		o.kutu(_t(Vector3(9.0, 7.29, bz)), Vector3(14.0, 0.38, 0.34), 0.03, CEVIZ)
 		for e: float in [-1.0, 1.0]:
-			o.kutu(_t(Vector3(9.0, 7.13, bz + e * 0.175)), Vector3(13.8, 0.035, 0.02), 0.006, PIRINC, "parlak")
+			o.kutu(_t(Vector3(9.0, 7.13, bz + e * 0.175)), Vector3(13.8, 0.035, 0.02), 0.006, PIRINC, "metal")
 		for bx: float in [5.5, 9.0, 12.5]:
-			o.torna(Transform3D(Basis(Vector3.RIGHT, PI), Vector3(bx, 7.07, bz)), [[0.15, -0.01], [0.15, 0.02], [0.1, 0.04], [0.06, 0.05], [0.05, 0.1], [0.02, 0.13], [0.0, 0.135]], PIRINC, 18, "parlak")
+			o.torna(Transform3D(Basis(Vector3.RIGHT, PI), Vector3(bx, 7.07, bz)), [[0.15, -0.01], [0.15, 0.02], [0.1, 0.04], [0.06, 0.05], [0.05, 0.1], [0.02, 0.13], [0.0, 0.135]], PIRINC, 18, "metal")
 	_pencere(o)
 	# bankolar: döküm ayaklı, çıtalı
 	for bz: float in [-43.2, -48.8]:
@@ -159,14 +159,14 @@ static func kabuk(b: Node3D) -> void:
 	for ap: Array in [[9.2, -36.5, -1.0], [5.0, -36.5, -1.0], [13.0, -36.5, -1.0], [9.2, -55.5, 1.0], [5.0, -55.5, 1.0], [13.0, -55.5, 1.0]]:
 		var c := Vector3(ap[0], 2.9, ap[1])
 		var ic: float = ap[2]
-		a.torna(Transform3D(Basis(Vector3.RIGHT, ic * PI * 0.5), c + Vector3(0, 0, ic * 0.0)), [[0.11, 0.0], [0.11, 0.02], [0.07, 0.035], [0.04, 0.05], [0.0, 0.055]], PIRINC, 20, "parlak")
+		a.torna(Transform3D(Basis(Vector3.RIGHT, ic * PI * 0.5), c + Vector3(0, 0, ic * 0.0)), [[0.11, 0.0], [0.11, 0.02], [0.07, 0.035], [0.04, 0.05], [0.0, 0.055]], PIRINC, 20, "metal")
 		var once := c + Vector3(0, 0, ic * 0.05)
 		for k in range(1, 9):
 			var t := k / 8.0
 			var q := c + Vector3(0, -0.12 * sin(t * PI) + 0.06 * t, ic * (0.05 + 0.2 * t))
-			a.boru(once, q, 0.013, PIRINC, "parlak", 8)
+			a.boru(once, q, 0.013, PIRINC, "metal", 8)
 			once = q
-		a.torna(_t(c + Vector3(0, 0.06, ic * 0.25)), [[0.0, 0.0], [0.05, 0.01], [0.075, 0.05], [0.07, 0.06], [0.0, 0.06]], PIRINC, 18, "parlak")
+		a.torna(_t(c + Vector3(0, 0.06, ic * 0.25)), [[0.0, 0.0], [0.05, 0.01], [0.075, 0.05], [0.07, 0.06], [0.0, 0.06]], PIRINC, 18, "metal")
 		var mi := MeshInstance3D.new()
 		var sm := SphereMesh.new()
 		sm.radius = 0.115
@@ -185,25 +185,25 @@ static func _pencere(o: Ofis) -> void:
 	var z0 := -51.5
 	for e: Array in [[Vector3(x, 0.98, -46.0), Vector3(0.3, 0.16, 11.5)], [Vector3(x, 5.86, -46.0), Vector3(0.3, 0.2, 11.5)], [Vector3(x, 3.42, -40.42), Vector3(0.3, 5.1, 0.24)], [Vector3(x, 3.42, -51.58), Vector3(0.3, 5.1, 0.24)]]:
 		o.kutu(_t(e[0]), e[1], 0.035, CEVIZ)
-		o.kutu(_t((e[0] as Vector3) + Vector3(-0.15, 0, 0)), (e[1] as Vector3) * Vector3(0.15, 0.35 if (e[1] as Vector3).y < 1.0 else 0.985, 0.35 if (e[1] as Vector3).z < 1.0 else 0.99), 0.012, PIRINC, "parlak")
+		o.kutu(_t((e[0] as Vector3) + Vector3(-0.15, 0, 0)), (e[1] as Vector3) * Vector3(0.15, 0.35 if (e[1] as Vector3).y < 1.0 else 0.985, 0.35 if (e[1] as Vector3).z < 1.0 else 0.99), 0.012, PIRINC, "metal")
 	for i in 5:
 		var zc := z0 + 1.1 + i * 2.2
 		if i > 0:
-			o.boru(Vector3(x, 1.05, zc - 1.1), Vector3(x, 5.78, zc - 1.1), 0.05, PIRINC, "parlak", 12)
-			o.torna(_t(Vector3(x, 1.05, zc - 1.1)), [[0.1, 0.0], [0.1, 0.05], [0.06, 0.09], [0.05, 0.14]], PIRINC, 16, "parlak")
-			o.torna(_t(Vector3(x, 4.56, zc - 1.1)), [[0.05, 0.0], [0.085, 0.03], [0.085, 0.07], [0.05, 0.1]], PIRINC, 16, "parlak")
-		o.boru(Vector3(x, 1.05, zc), Vector3(x, 4.6, zc), 0.018, PIRINC, "parlak", 8)
+			o.boru(Vector3(x, 1.05, zc - 1.1), Vector3(x, 5.78, zc - 1.1), 0.05, PIRINC, "metal", 12)
+			o.torna(_t(Vector3(x, 1.05, zc - 1.1)), [[0.1, 0.0], [0.1, 0.05], [0.06, 0.09], [0.05, 0.14]], PIRINC, 16, "metal")
+			o.torna(_t(Vector3(x, 4.56, zc - 1.1)), [[0.05, 0.0], [0.085, 0.03], [0.085, 0.07], [0.05, 0.1]], PIRINC, 16, "metal")
+		o.boru(Vector3(x, 1.05, zc), Vector3(x, 4.6, zc), 0.018, PIRINC, "metal", 8)
 		for y: float in [2.25, 3.42, 4.6]:
-			o.boru(Vector3(x, y, zc - 1.08), Vector3(x, y, zc + 1.08), 0.022 if y > 4.0 else 0.016, PIRINC, "parlak", 8)
+			o.boru(Vector3(x, y, zc - 1.08), Vector3(x, y, zc + 1.08), 0.022 if y > 4.0 else 0.016, PIRINC, "metal", 8)
 		# kemer: iki yay ve ışın kayıtları
 		for r: float in [1.06, 0.5]:
 			for k in 18:
 				var a0 := PI * k / 18.0
 				var a1 := PI * (k + 1) / 18.0
-				o.boru(Vector3(x, 4.6 + sin(a0) * r, zc - cos(a0) * r), Vector3(x, 4.6 + sin(a1) * r, zc - cos(a1) * r), 0.028 if r > 1.0 else 0.016, PIRINC, "parlak", 8)
+				o.boru(Vector3(x, 4.6 + sin(a0) * r, zc - cos(a0) * r), Vector3(x, 4.6 + sin(a1) * r, zc - cos(a1) * r), 0.028 if r > 1.0 else 0.016, PIRINC, "metal", 8)
 		for k in range(1, 6):
 			var a := PI * k / 6.0
-			o.boru(Vector3(x, 4.6 + sin(a) * 0.5, zc - cos(a) * 0.5), Vector3(x, 4.6 + sin(a) * 1.06, zc - cos(a) * 1.06), 0.013, PIRINC, "parlak", 7)
+			o.boru(Vector3(x, 4.6 + sin(a) * 0.5, zc - cos(a) * 0.5), Vector3(x, 4.6 + sin(a) * 1.06, zc - cos(a) * 1.06), 0.013, PIRINC, "metal", 7)
 		# kemer köşelikleri
 		for s: float in [-1.0, 1.0]:
 			for k in 6:
@@ -251,8 +251,8 @@ static func gezegenler(n: Node3D) -> void:
 		var y := Basis(Vector3.UP, q[3])
 		var p: Vector3 = y * Vector3(q[0], 0, 0)
 		var r: float = q[1]
-		o.boru(Vector3(0, -0.02, 0), p + Vector3(0, -0.02 - r, 0), 0.012, PIRINC, "parlak", 7)
-		o.boru(p + Vector3(0, -0.03 - r, 0), p, 0.01, PIRINC, "parlak", 7)
+		o.boru(Vector3(0, -0.02, 0), p + Vector3(0, -0.02 - r, 0), 0.012, PIRINC, "metal", 7)
+		o.boru(p + Vector3(0, -0.03 - r, 0), p, 0.01, PIRINC, "metal", 7)
 		var pr: Array = []
 		for k in 13:
 			var a := -PI * 0.5 + PI * k / 12.0
@@ -266,11 +266,11 @@ static func gezegenler(n: Node3D) -> void:
 
 static func sarkac(n: Node3D) -> void:
 	var o := Ofis.new()
-	o.torna(Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, 0.06, 0)), [[0.3, 0.0], [0.3, 0.05], [0.18, 0.1], [0.07, 0.16], [0.05, 0.24], [0.0, 0.24]], PIRINC, 24, "parlak")
-	o.boru(Vector3.ZERO, Vector3(0, -6.0, 0), 0.02, PIRINC_K, "parlak", 10)
-	o.torna(_t(Vector3(0, -6.45, 0)), [[0.0, -0.78], [0.02, -0.7], [0.05, -0.55], [0.12, -0.47], [0.21, -0.42], [0.3, -0.36], [0.37, -0.29], [0.43, -0.2], [0.465, -0.11], [0.48, -0.03]], PIRINC, 64, "parlak")
-	o.torna(_t(Vector3(0, -6.45, 0)), [[0.48, -0.03], [0.505, -0.02], [0.505, 0.02], [0.48, 0.03]], PIRINC_K, 40, "parlak")
-	o.torna(_t(Vector3(0, -6.45, 0)), [[0.48, 0.03], [0.43, 0.2], [0.37, 0.29], [0.3, 0.36], [0.21, 0.42], [0.12, 0.46], [0.05, 0.52], [0.035, 0.6], [0.0, 0.6]], PIRINC, 40, "parlak")
+	o.torna(Transform3D(Basis(Vector3.RIGHT, PI), Vector3(0, 0.06, 0)), [[0.3, 0.0], [0.3, 0.05], [0.18, 0.1], [0.07, 0.16], [0.05, 0.24], [0.0, 0.24]], PIRINC, 24, "metal")
+	o.boru(Vector3.ZERO, Vector3(0, -6.0, 0), 0.02, PIRINC_K, "metal", 10)
+	o.torna(_t(Vector3(0, -6.45, 0)), [[0.0, -0.78], [0.02, -0.7], [0.05, -0.55], [0.12, -0.47], [0.21, -0.42], [0.3, -0.36], [0.37, -0.29], [0.43, -0.2], [0.465, -0.11], [0.48, -0.03]], PIRINC, 64, "metal")
+	o.torna(_t(Vector3(0, -6.45, 0)), [[0.48, -0.03], [0.505, -0.02], [0.505, 0.02], [0.48, 0.03]], PIRINC_K, 40, "metal")
+	o.torna(_t(Vector3(0, -6.45, 0)), [[0.48, 0.03], [0.43, 0.2], [0.37, 0.29], [0.3, 0.36], [0.21, 0.42], [0.12, 0.46], [0.05, 0.52], [0.035, 0.6], [0.0, 0.6]], PIRINC, 40, "metal")
 	o.kur(n)
 
 
@@ -294,7 +294,7 @@ static func ucan(n: Node3D) -> void:
 	for z: float in [-0.25, 0.35]:
 		o.boru(Vector3(-0.1, -0.12, z), Vector3(-0.1, 0.12, z), 0.006, Color("3a2a1c"), "mat", 5)
 		o.boru(Vector3(0.1, -0.12, z), Vector3(0.1, 0.12, z), 0.006, Color("3a2a1c"), "mat", 5)
-	o.torna(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0.04, -0.02, 0.62)), [[0.12, 0.0], [0.14, 0.0], [0.14, 0.02], [0.12, 0.02], [0.12, 0.0]], PIRINC, 20, "parlak")
+	o.torna(Transform3D(Basis(Vector3.BACK, PI * 0.5), Vector3(0.04, -0.02, 0.62)), [[0.12, 0.0], [0.14, 0.0], [0.14, 0.02], [0.12, 0.02], [0.12, 0.0]], PIRINC, 20, "metal")
 	o.kur(n)
 	n.add_child(_bez(Vector3(0, 0, -0.95), Vector3(0, 0, -1), 0.62, -0.62, 0.62, 4))
 
@@ -369,7 +369,7 @@ static func _bez(kok: Vector3, d: Vector3, r: float, a0: float, a1: float, n: in
 static func bobin(b: Node3D, cp: Vector3) -> void:
 	var o := Ofis.new()
 	o.torna(_t(cp), [[0.52, 0.0], [0.54, 0.05], [0.5, 0.09], [0.48, 0.22], [0.52, 0.26], [0.52, 0.3], [0.0, 0.3]], CEVIZ, 36)
-	o.torna(_t(cp), [[0.505, 0.1], [0.51, 0.115], [0.5, 0.13]], PIRINC, 36, "parlak")
+	o.torna(_t(cp), [[0.505, 0.1], [0.51, 0.115], [0.5, 0.13]], PIRINC, 36, "metal")
 	for k in 7:      # birincil sarım: huni gibi açılan bakır boru
 		var r := 0.24 + k * 0.033
 		o.torna(_t(cp + Vector3(0, 0.34 + k * 0.035, 0)), [[r, -0.012], [r + 0.012, 0.0], [r, 0.012], [r - 0.012, 0.0], [r, -0.012]], Color("c4753a"), 36, "parlak")
@@ -389,7 +389,7 @@ static func bobin(b: Node3D, cp: Vector3) -> void:
 	o.torna(_t(cp), hal, Color("c4c9d0"), 40, "parlak")
 	o.torna(_t(cp), [[0.19, 1.77], [0.0, 1.76]], Color("9aa0a8"), 24, "parlak")
 	o.torna(_t(cp), [[0.19, 1.79], [0.0, 1.8]], Color("9aa0a8"), 24, "parlak")
-	o.torna(_t(cp), [[0.03, 1.79], [0.03, 1.87], [0.06, 1.885], [0.08, 1.91], [0.092, 1.945], [0.092, 1.98], [0.08, 2.012], [0.055, 2.037], [0.025, 2.05], [0.0, 2.052]], PIRINC, 32, "parlak")
+	o.torna(_t(cp), [[0.03, 1.79], [0.03, 1.87], [0.06, 1.885], [0.08, 1.91], [0.092, 1.945], [0.092, 1.98], [0.08, 2.012], [0.055, 2.037], [0.025, 2.05], [0.0, 2.052]], PIRINC, 32, "metal")
 	_levha(o, cp + Vector3(0.0, 0, 0.75), 0.0)
 	o.golge(cp, 0.0, 0.9, 0.9, 0.5, 0.2)
 	o.kur(b)
@@ -397,7 +397,7 @@ static func bobin(b: Node3D, cp: Vector3) -> void:
 
 ## Ayaklı küçük levha (yüzü yaw yönüne): yazıyı Bureau koyar
 static func _levha(o: Ofis, p: Vector3, yaw: float) -> void:
-	o.torna(_t(p), [[0.13, 0.0], [0.13, 0.015], [0.05, 0.03], [0.018, 0.06], [0.014, 0.85]], PIRINC, 20, "parlak")
+	o.torna(_t(p), [[0.13, 0.0], [0.13, 0.015], [0.05, 0.03], [0.018, 0.06], [0.014, 0.85]], PIRINC, 20, "metal")
 	o.kutu(_t(p + Vector3(0, 1.0, 0), yaw), Vector3(0.44, 0.32, 0.035), 0.012, CEVIZ_K)
 	o.kutu(_t(p + Vector3(0, 1.0, 0), yaw) * _t(Vector3(0, 0, 0.018)), Vector3(0.39, 0.27, 0.006), 0.002, Color("1c2030"))
 
@@ -412,14 +412,14 @@ static func gramofon(b: Node3D, gp: Vector3, disk: Node3D) -> void:
 	o.kutu(_t(gp + Vector3(0, 0.775, 0)), Vector3(0.44, 0.045, 0.44), 0.015, CEVIZ_K)
 	o.kutu(_t(gp + Vector3(0, 0.85, 0)), Vector3(0.38, 0.12, 0.38), 0.012, CEVIZ, "parlak")
 	o.kutu(_t(gp + Vector3(0, 0.905, 0)), Vector3(0.42, 0.02, 0.42), 0.008, CEVIZ_K, "parlak")
-	o.boru(gp + Vector3(0.19, 0.84, 0.05), gp + Vector3(0.27, 0.84, 0.05), 0.008, PIRINC, "parlak", 7)
-	o.boru(gp + Vector3(0.27, 0.84, 0.05), gp + Vector3(0.27, 0.76, 0.05), 0.007, PIRINC, "parlak", 7)
+	o.boru(gp + Vector3(0.19, 0.84, 0.05), gp + Vector3(0.27, 0.84, 0.05), 0.008, PIRINC, "metal", 7)
+	o.boru(gp + Vector3(0.27, 0.84, 0.05), gp + Vector3(0.27, 0.76, 0.05), 0.007, PIRINC, "metal", 7)
 	o.boru(gp + Vector3(0.27, 0.76, 0.05), gp + Vector3(0.32, 0.76, 0.05), 0.012, CEVIZ_K, "mat", 8)
 	# kol ve borazan: boynu kıvrık, ağzı lale
 	var ag := gp + Vector3(0.12, 1.0, -0.13)
-	o.boru(gp + Vector3(0.15, 0.91, -0.15), ag, 0.012, PIRINC, "parlak", 8)
-	o.boru(ag, gp + Vector3(0.03, 0.945, 0.03), 0.009, PIRINC, "parlak", 8)
-	o.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), gp + Vector3(0.03, 0.945, 0.03)), [[0.03, -0.01], [0.03, 0.01], [0.0, 0.012]], PIRINC, 14, "parlak")
+	o.boru(gp + Vector3(0.15, 0.91, -0.15), ag, 0.012, PIRINC, "metal", 8)
+	o.boru(ag, gp + Vector3(0.03, 0.945, 0.03), 0.009, PIRINC, "metal", 8)
+	o.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), gp + Vector3(0.03, 0.945, 0.03)), [[0.03, -0.01], [0.03, 0.01], [0.0, 0.012]], PIRINC, 14, "metal")
 	var yon := Basis(Vector3.UP, -0.9) * Basis(Vector3.RIGHT, 1.05)
 	var pr: Array = []
 	for k in 15:
@@ -459,8 +459,8 @@ static func kum_kasa(b: Node3D, hp: Vector3) -> void:
 	var o := Ofis.new()
 	for y: float in [0.0, 2.2]:
 		o.torna(_t(hp + Vector3(0, y, 0)), [[0.52, 0.0], [0.56, 0.03], [0.56, 0.06], [0.5, 0.09], [0.48, 0.11], [0.0, 0.11]], CEVIZ, 36)
-		o.torna(_t(hp + Vector3(0, y + 0.045, 0)), [[0.558, -0.012], [0.57, 0.0], [0.558, 0.012]], PIRINC, 36, "parlak")
-	o.torna(_t(hp + Vector3(0, 2.31, 0)), [[0.2, 0.0], [0.14, 0.05], [0.05, 0.08], [0.06, 0.13], [0.0, 0.17]], PIRINC, 24, "parlak")
+		o.torna(_t(hp + Vector3(0, y + 0.045, 0)), [[0.558, -0.012], [0.57, 0.0], [0.558, 0.012]], PIRINC, 36, "metal")
+	o.torna(_t(hp + Vector3(0, 2.31, 0)), [[0.2, 0.0], [0.14, 0.05], [0.05, 0.08], [0.06, 0.13], [0.0, 0.17]], PIRINC, 24, "metal")
 	for k in 4:
 		var a := TAU * k / 4.0 + 0.4
 		o.torna(_t(hp + Vector3(cos(a) * 0.43, 0.1, sin(a) * 0.43)), [[0.035, 0.0], [0.045, 0.05], [0.025, 0.12], [0.03, 0.5], [0.045, 0.85], [0.028, 0.92], [0.055, 1.05], [0.028, 1.18], [0.045, 1.25], [0.03, 1.6], [0.025, 1.98], [0.045, 2.05], [0.035, 2.1]], CEVIZ_K, 18)
@@ -476,7 +476,7 @@ static func kum_cam(n: Node3D) -> void:
 		var t := absf(y) / 0.98
 		pr.append([0.028 + 0.33 * pow(sin(PI * clampf(t * 0.74, 0.0, 1.0)), 1.25) if t > 0.03 else 0.028, y])
 	o.torna(_t(Vector3.ZERO), pr, Color(0.82, 0.93, 1.0, 0.2), 32, "cam")
-	o.torna(_t(Vector3.ZERO), [[0.05, -0.02], [0.055, 0.0], [0.05, 0.02]], PIRINC, 20, "parlak")
+	o.torna(_t(Vector3.ZERO), [[0.05, -0.02], [0.055, 0.0], [0.05, 0.02]], PIRINC, 20, "metal")
 	o.kur(n)
 
 
@@ -504,7 +504,7 @@ static func duvar_saati(b: Node3D, c: Vector3, kol: Node3D, i: int) -> void:
 	h.kutu(_t(Vector3(0, 0.15, -0.012)), Vector3(0.026, 0.42, 0.006), 0.002, Color("1a1a1a"))
 	h.kutu(_t(Vector3(0, 0.33, -0.012)), Vector3(0.05, 0.05, 0.006), 0.002, Color("1a1a1a"))
 	h.kutu(Transform3D(Basis(Vector3.BACK, 2.1), Vector3(0, 0, -0.006)) * _t(Vector3(0, 0.1, 0)), Vector3(0.036, 0.3, 0.006), 0.002, Color("1a1a1a"))
-	h.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -0.01)), [[0.035, 0.0], [0.03, 0.012], [0.0, 0.016]], PIRINC, 16, "parlak")
+	h.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, -0.01)), [[0.035, 0.0], [0.03, 0.012], [0.0, 0.016]], PIRINC, 16, "metal")
 	h.kur(kol)
 
 
@@ -512,7 +512,7 @@ static func duvar_saati(b: Node3D, c: Vector3, kol: Node3D, i: int) -> void:
 static func ip(b: Node3D, p: Array) -> void:
 	var o := Ofis.new()
 	for q: Vector3 in p:
-		o.torna(_t(q), [[0.17, 0.0], [0.175, 0.02], [0.13, 0.04], [0.04, 0.06], [0.022, 0.1], [0.022, 0.9], [0.035, 0.92], [0.035, 0.96], [0.022, 0.98], [0.045, 1.01], [0.045, 1.05], [0.02, 1.08], [0.0, 1.085]], PIRINC, 22, "parlak")
+		o.torna(_t(q), [[0.17, 0.0], [0.175, 0.02], [0.13, 0.04], [0.04, 0.06], [0.022, 0.1], [0.022, 0.9], [0.035, 0.92], [0.035, 0.96], [0.022, 0.98], [0.045, 1.01], [0.045, 1.05], [0.02, 1.08], [0.0, 1.085]], PIRINC, 22, "metal")
 		o.golge(q, 0.0, 0.26, 0.26, 0.4, 0.1)
 	for k in range(1, p.size()):
 		D.tel(o, (p[k - 1] as Vector3) + Vector3(0, 0.94, 0), (p[k] as Vector3) + Vector3(0, 0.94, 0), 0.2, 0, 0.022, Color("8a1826"))
@@ -530,18 +530,18 @@ static func maket_masasi(b: Node3D, c: Vector3) -> void:
 		var z := Basis(Vector3.UP, TAU * k / 16.0)
 		o.torna(_t(c + z * Vector3(1.13, 0.16, 0)), [[0.035, 0.0], [0.028, 0.05], [0.032, 0.3], [0.028, 0.52], [0.038, 0.57]], CEVIZ, 12)
 	o.torna(_t(c), [[1.3, 0.9], [1.6, 0.9], [1.64, 0.93], [1.63, 0.965], [1.6, 0.975], [1.52, 0.977]], CEVIZ, 64, "parlak")
-	o.torna(_t(c), [[1.53, 0.976], [1.515, 0.984], [1.5, 0.976]], PIRINC, 64, "parlak")
+	o.torna(_t(c), [[1.53, 0.976], [1.515, 0.984], [1.5, 0.976]], PIRINC, 64, "metal")
 	o.torna(_t(c), [[1.505, 0.976], [0.0, 0.976]], Color("26304e"), 48)
-	o.torna(_t(c), [[0.16, 0.976], [0.13, 1.02], [0.06, 1.06], [0.05, 1.3], [0.075, 1.33], [0.05, 1.36], [0.045, 2.0], [0.08, 2.05], [0.03, 2.12], [0.03, 2.16]], PIRINC, 24, "parlak")
+	o.torna(_t(c), [[0.16, 0.976], [0.13, 1.02], [0.06, 1.06], [0.05, 1.3], [0.075, 1.33], [0.05, 1.36], [0.045, 2.0], [0.08, 2.05], [0.03, 2.12], [0.03, 2.16]], PIRINC, 24, "metal")
 	o.golge(c, 0.0, 2.3, 2.3, 0.5, 0.5)
 	o.kur(b)
 
 
-## Eğik müze levhası (yüzü 45° köşeye), yazıyı Bureau koyar
+## Eğik müze levhası (yüzü ipin dışındaki okuyana, −45°), yazıyı Bureau koyar
 static func egik_levha(b: Node3D, sp: Vector3) -> void:
 	var o := Ofis.new()
-	o.torna(_t(sp), [[0.17, 0.0], [0.17, 0.02], [0.06, 0.04], [0.022, 0.08], [0.018, 1.02]], PIRINC, 20, "parlak")
-	var y := Basis.from_euler(Vector3(deg_to_rad(-15.0), deg_to_rad(45.0), 0))
+	o.torna(_t(sp), [[0.17, 0.0], [0.17, 0.02], [0.06, 0.04], [0.022, 0.08], [0.018, 1.02]], PIRINC, 20, "metal")
+	var y := Basis.from_euler(Vector3(deg_to_rad(-15.0), deg_to_rad(-45.0), 0))
 	o.kutu(Transform3D(y, sp + Vector3(0, 1.1, 0) - y.z * 0.02), Vector3(0.56, 0.38, 0.04), 0.014, CEVIZ_K)
 	o.kutu(Transform3D(y, sp + Vector3(0, 1.1, 0) - y.z * 0.002), Vector3(0.5, 0.32, 0.01), 0.003, Color("1d2f52"))
 	o.kur(b)
@@ -551,10 +551,10 @@ static func halka(n: Node3D, r: float, egim: Vector3) -> void:
 	var o := Ofis.new()
 	var pr: Array = [[r - 0.035, -0.02], [r + 0.035, -0.02], [r + 0.035, 0.02], [r - 0.035, 0.02], [r - 0.035, -0.02]]
 	var y := Transform3D(Basis.from_euler(egim * PI / 180.0), Vector3.ZERO)
-	o.torna(y, pr, PIRINC, 72, "parlak")
+	o.torna(y, pr, PIRINC, 72, "metal")
 	for k in 36:
 		var z := y * Transform3D(Basis(Vector3.UP, TAU * k / 36.0), Vector3.ZERO)
-		o.kutu(z * _t(Vector3(r + 0.045, 0, 0)), Vector3(0.03 if k % 3 else 0.07, 0.02, 0.012), 0.003, PIRINC_K, "parlak")
+		o.kutu(z * _t(Vector3(r + 0.045, 0, 0)), Vector3(0.03 if k % 3 else 0.07, 0.02, 0.012), 0.003, PIRINC_K, "metal")
 	o.kur(n)
 
 
@@ -578,8 +578,8 @@ static func yerkure(n: Node3D, r: float) -> void:
 	mi.set_meta("birlesik", true)
 	n.add_child(mi)
 	var o := Ofis.new()
-	o.torna(_t(Vector3.ZERO), [[0.012, -r - 0.05], [0.012, -r + 0.01]], PIRINC, 10, "parlak")
-	o.torna(_t(Vector3.ZERO), [[0.012, r - 0.01], [0.012, r + 0.04], [0.02, r + 0.05], [0.0, r + 0.07]], PIRINC, 10, "parlak")
+	o.torna(_t(Vector3.ZERO), [[0.012, -r - 0.05], [0.012, -r + 0.01]], PIRINC, 10, "metal")
+	o.torna(_t(Vector3.ZERO), [[0.012, r - 0.01], [0.012, r + 0.04], [0.02, r + 0.05], [0.0, r + 0.07]], PIRINC, 10, "metal")
 	o.kur(n)
 
 

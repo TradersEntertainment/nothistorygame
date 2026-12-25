@@ -17,13 +17,44 @@ func _al(tur: String) -> SurfaceTool:
 	return _st[tur]
 
 
-static func malzeme(tur: String) -> StandardMaterial3D:
+## Cilalı pirinç, bakır, krom: koyu döşeme, açık tavan ve lamba şeridi yüzeyde bakışla döner. Kendi ışımaz: ton renge
+## çarpılır, odanın ışığı neyse o kadar parlar (metalik malzemenin yansıtacağı ortam yok, düz sarı boya gibi duruyordu)
+const METAL_KOD := """shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+void fragment() {
+	vec3 mt = pow(COLOR.rgb, vec3(1.18));      // Compatibility çizicide köşe rengi olduğu gibi kullanılır (sRGB çevrimi pirinci kahverengi yapıyordu)
+	vec3 mn = normalize(NORMAL);
+	vec3 mr = normalize((INV_VIEW_MATRIX * vec4(reflect(-VIEW, mn), 0.0)).xyz);
+	float mk = mix(0.34, 0.74, smoothstep(-0.80, -0.04, mr.y));
+	mk *= 1.0 - 0.45 * smoothstep(0.10, 0.01, abs(mr.y + 0.10));
+	mk += (0.62 + 0.30 * sin(atan(mr.x, mr.z) * 2.0 + 0.6)) * smoothstep(0.26, 0.40, mr.y) * smoothstep(0.74, 0.54, mr.y);
+	mk += 0.30 * smoothstep(0.72, 1.0, mr.y);
+	float mf = pow(1.0 - clamp(dot(mn, VIEW), 0.0, 1.0), 4.0);
+	ALBEDO = min(mix(mt * mk, vec3(dot(mt, vec3(0.35))) + mt * 0.4, mf * 0.45), vec3(0.95));
+	ROUGHNESS = 0.26;
+	SPECULAR = 0.72;
+}
+"""
+
+
+static func malzeme(tur: String) -> Material:
+	if tur == "metal" and not _mal.has(tur):
+		var sm := ShaderMaterial.new()
+		sm.shader = Shader.new()
+		sm.shader.code = METAL_KOD
+		_mal[tur] = sm
 	if not _mal.has(tur):
 		var m := StandardMaterial3D.new()
 		m.vertex_color_use_as_albedo = true
 		m.vertex_color_is_srgb = true
-		m.roughness = {"mat": 0.82, "parlak": 0.32, "cam": 0.08, "golge": 1.0}[tur]
-		m.metallic_specular = {"mat": 0.35, "parlak": 0.6, "cam": 0.7, "golge": 0.0}[tur]
+		m.roughness = {"mat": 0.82, "parlak": 0.32, "cam": 0.08, "golge": 1.0, "ahsap": 0.42}[tur]
+		m.metallic_specular = {"mat": 0.35, "parlak": 0.6, "cam": 0.7, "golge": 0.0, "ahsap": 0.45}[tur]
+		if tur == "ahsap":      # cilalı ağaç: damar dokusu köşe rengiyle çarpılır (yerel üç düzlem izdüşümü, damar dikey)
+			m.albedo_texture = Props.agac_doku()
+			m.albedo_color = Color(1.12, 1.12, 1.12)
+			m.uv1_triplanar = true
+			m.uv1_scale = Props.AGAC_OLCEK[1]
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		if tur == "cam":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -104,26 +135,37 @@ func kutu(xf: Transform3D, boy: Vector3, r: float, renk: Color, tur := "mat", bu
 func torna(xf: Transform3D, prof: Array, renk: Color, n := 14, tur := "mat") -> void:
 	var s := _al(tur)
 	var nb := xf.basis.orthonormalized()
+	# Kesitin yön vektörleri: 40 dereceden az kırılan komşu dilimler yumuşak geçer (bardak, çan, çaydanlık kuşak kuşaktı)
+	var yon: Array = []
+	for k in prof.size() - 1:
+		yon.append(Vector2(float(prof[k + 1][1]) - float(prof[k][1]), float(prof[k][0]) - float(prof[k + 1][0])).normalized())
 	for k in prof.size() - 1:
 		var a: Array = prof[k]
 		var b: Array = prof[k + 1]
-		var eg := Vector2(float(b[1]) - float(a[1]), float(a[0]) - float(b[0]))
-		if eg.length() < 1e-6:
+		var eg: Vector2 = yon[k]
+		if eg.length() < 0.5:
 			continue
-		eg = eg.normalized()
+		var ea := eg
+		var eb := eg
+		if k > 0 and eg.dot(yon[k - 1]) > 0.766:
+			ea = (eg + (yon[k - 1] as Vector2)).normalized()
+		if k < yon.size() - 1 and eg.dot(yon[k + 1]) > 0.766:
+			eb = (eg + (yon[k + 1] as Vector2)).normalized()
 		for i in n:
 			var t0 := TAU * i / n
 			var t1 := TAU * (i + 1) / n
 			var d0 := Vector3(cos(t0), 0, sin(t0))
 			var d1 := Vector3(cos(t1), 0, sin(t1))
-			var n0 := nb * (d0 * eg.x + Vector3.UP * eg.y)
-			var n1 := nb * (d1 * eg.x + Vector3.UP * eg.y)
+			var n0 := nb * (d0 * ea.x + Vector3.UP * ea.y)
+			var n1 := nb * (d1 * ea.x + Vector3.UP * ea.y)
+			var n2 := nb * (d1 * eb.x + Vector3.UP * eb.y)
+			var n3 := nb * (d0 * eb.x + Vector3.UP * eb.y)
 			var p0 := xf * (d0 * float(a[0]) + Vector3.UP * float(a[1]))
 			var p1 := xf * (d1 * float(a[0]) + Vector3.UP * float(a[1]))
 			var p2 := xf * (d1 * float(b[0]) + Vector3.UP * float(b[1]))
 			var p3 := xf * (d0 * float(b[0]) + Vector3.UP * float(b[1]))
-			_ucgen(s, [p0, p1, p2], [n0, n1, n1], renk)
-			_ucgen(s, [p0, p2, p3], [n0, n1, n0], renk)
+			_ucgen(s, [p0, p1, p2], [n0, n1, n2], renk)
+			_ucgen(s, [p0, p2, p3], [n0, n2, n3], renk)
 
 
 ## İki nokta arası boru
@@ -156,6 +198,27 @@ func golge(p: Vector3, yaw: float, en: float, boy: float, koyu := 0.42, yumusak 
 					var ic: bool = c[m][0] in [1, 2] and c[m][1] in [1, 2]
 					s.set_color(Color(0.02, 0.025, 0.04, koyu if ic else 0.0))
 					s.set_normal(Vector3.UP)
+					s.add_vertex(v[m])
+
+
+## Aynı yumuşak koyuluk herhangi bir yüzde (duvardaki pano, kâğıt): xf yerelinde yüzey XZ düzlemi, normal +Y
+func golge_x(xf: Transform3D, en: float, boy: float, koyu := 0.42, yumusak := 0.05) -> void:
+	var s := _al("golge")
+	var ic := minf(yumusak * 0.4, minf(en, boy) * 0.45)
+	var xs := [-en * 0.5 - yumusak, -en * 0.5 + ic, en * 0.5 - ic, en * 0.5 + yumusak]
+	var zs := [-boy * 0.5 - yumusak, -boy * 0.5 + ic, boy * 0.5 - ic, boy * 0.5 + yumusak]
+	var n := xf.basis.y.normalized()
+	for i in 3:
+		for j in 3:
+			var q := [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]
+			var sr: Array = [0, 1, 2, 0, 2, 3] if (i == j or i == 1 or j == 1) else [1, 2, 3, 1, 3, 0]
+			for k in 2:
+				var c: Array = [q[sr[k * 3]], q[sr[k * 3 + 1]], q[sr[k * 3 + 2]]]
+				var v: Array = c.map(func(o: Array) -> Vector3: return xf * Vector3(xs[o[0]], 0, zs[o[1]]))
+				var ters: bool = ((v[1] as Vector3) - v[0]).cross((v[2] as Vector3) - v[0]).dot(n) > 0.0
+				for m: int in ([0, 2, 1] if ters else [0, 1, 2]):
+					s.set_color(Color(0.02, 0.025, 0.04, koyu if (c[m][0] in [1, 2] and c[m][1] in [1, 2]) else 0.0))
+					s.set_normal(n)
 					s.add_vertex(v[m])
 
 
@@ -298,8 +361,12 @@ func kupa(p: Vector3, yaw: float, renk: Color) -> void:
 func cay(p: Vector3, yaw := 0.0) -> void:
 	var t := _yer(p, yaw)
 	torna(t, [[0.0, 0.001], [0.03, 0.001], [0.052, 0.009], [0.054, 0.012], [0.03, 0.006], [0.0, 0.006]], Color("f2eee6"), 20, "parlak")
-	torna(t, [[0.0, 0.009], [0.02, 0.009], [0.0235, 0.024], [0.0165, 0.045], [0.0215, 0.07], [0.022, 0.072], [0.0, 0.072]], Color("9c2c12"), 16, "parlak")
-	torna(t, [[0.0225, 0.007], [0.0255, 0.024], [0.0185, 0.045], [0.025, 0.074], [0.0275, 0.088]], Color(0.9, 0.95, 1.0, 0.24), 16, "cam")
+	# Çay camın içini doldurur: üstüne beyazımsı cam kabuk konunca pembe plastik gibi duruyordu. Kabuk yalnız çayın üstünde ve dipte
+	torna(t, [[0.0, 0.0125], [0.0205, 0.0125], [0.0248, 0.024], [0.0225, 0.034]], Color("6e1a08"), 20, "parlak")
+	torna(t, [[0.0225, 0.034], [0.0178, 0.045], [0.0198, 0.056]], Color("8a260c"), 20, "parlak")
+	torna(t, [[0.0198, 0.056], [0.0238, 0.071], [0.0236, 0.072], [0.0, 0.0715]], Color("a8380f"), 20, "parlak")
+	torna(t, [[0.0, 0.0065], [0.0215, 0.0065], [0.0225, 0.009], [0.0208, 0.0125]], Color("e6e2dc"), 20, "parlak")
+	torna(t, [[0.0240, 0.071], [0.0272, 0.0885], [0.0266, 0.0892], [0.0232, 0.072]], Color(0.94, 0.97, 1.0, 0.34), 20, "cam")
 	boru(t * Vector3(0.036, 0.013, -0.045), t * Vector3(0.036, 0.016, 0.03), 0.0022, METAL, "parlak", 6)
 	torna(t * Transform3D(Basis.from_scale(Vector3(0.009, 0.003, 0.014)), Vector3(0.036, 0.012, -0.052)), [[0.0, -1.0], [0.8, -0.5], [1.0, 0.0], [0.8, 0.5], [0.0, 1.0]], METAL, 10, "parlak")
 
@@ -490,4 +557,5 @@ static func tavan(ebeveyn: Node3D, o: Vector3, en: float, boy: float) -> void:
 
 
 static func manzara(ebeveyn: Node3D, p: Vector3, en: float, boy: float) -> void:
-	_levha(ebeveyn, "Ofis_manzara", en, boy, Transform3D(Basis.IDENTITY, p), _doku("ofis_manzara.png", Vector2.ONE, true))
+	var ad := "ofis_bogaz.webp" if ResourceLoader.exists(D + "ofis_bogaz.webp") else "ofis_manzara.png"
+	_levha(ebeveyn, "Ofis_manzara", en, boy, Transform3D(Basis.IDENTITY, p), _doku(ad, Vector2.ONE, true))

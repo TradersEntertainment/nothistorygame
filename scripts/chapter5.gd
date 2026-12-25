@@ -12,6 +12,7 @@ extends Node3D
 ## Frekans bulunamazsa 5.4 (Telsiz Bağı −2).
 ##   --autotest[=call|confiscated|sealed|noradio]   (varsayılan: 5.1)
 
+const Esya := preload("res://scripts/level/buro_esya.gd")
 const TUNE_TIME := 20.0   # +5 sn: frekans ayarı zor
 const BEAM_ANGLE := 12.5      # eskiden 16: garajın yarısını tarıyordu, ışıktan kaçmak çok zordu
 const SEEN_TIME := 0.9        # ışıkta bu kadar kalınca yakalanır (anında değil)
@@ -122,32 +123,47 @@ func _setup_garage() -> void:
 	_hatch = Node3D.new()
 	_hatch.position = Vector3(-2.1, 0.0, 2.0)
 	garage.add_child(_hatch)
-	Props.box(_hatch, Vector3(1.0, 0.02, 0.8), Vector3(0, 0.01, 0), Color("1a1a1e"))
-	Props.box(_hatch, Vector3(1.1, 0.03, 0.08), Vector3(0, 0.015, -0.42), Garage.C_WOOD_DARK)
-	Props.box(_hatch, Vector3(1.1, 0.03, 0.08), Vector3(0, 0.015, 0.42), Garage.C_WOOD_DARK)
-	Props.ring(_hatch, 0.04, 0.07, Vector3(0.35, 0.03, 0), Color("8d949e"))
+	if Esya.acik():
+		Esya.bodrum_kapagi(_hatch)
+	else:
+		Props.box(_hatch, Vector3(1.0, 0.02, 0.8), Vector3(0, 0.01, 0), Color("1a1a1e"))
+		Props.box(_hatch, Vector3(1.1, 0.03, 0.08), Vector3(0, 0.015, -0.42), Garage.C_WOOD_DARK)
+		Props.box(_hatch, Vector3(1.1, 0.03, 0.08), Vector3(0, 0.015, 0.42), Garage.C_WOOD_DARK)
+		Props.ring(_hatch, 0.04, 0.07, Vector3(0.35, 0.03, 0), Color("8d949e"))
 	_rug = Node3D.new()
 	_rug.position = _hatch.position + Vector3(0, 0.02, 0)
 	garage.add_child(_rug)
-	Props.box(_rug, Vector3(1.3, 0.02, 1.0), Vector3.ZERO, Color("8a2b22"))
-	Props.box(_rug, Vector3(1.1, 0.02, 0.8), Vector3(0, 0.004, 0), Color("c98a3a"))     # katlar üst üste titreşmesin
-	Props.box(_rug, Vector3(0.9, 0.02, 0.6), Vector3(0, 0.008, 0), Color("8a2b22"))
+	if Esya.acik():
+		Esya.kilim(_rug, 1.62, 1.10)
+	else:
+		Props.box(_rug, Vector3(1.3, 0.02, 1.0), Vector3.ZERO, Color("8a2b22"))
+		Props.box(_rug, Vector3(1.1, 0.02, 0.8), Vector3(0, 0.004, 0), Color("c98a3a"))     # katlar üst üste titreşmesin
+		Props.box(_rug, Vector3(0.9, 0.02, 0.6), Vector3(0, 0.008, 0), Color("8a2b22"))
 	# Tezgâhta telsiz (Tolga'nınkinin eşi) ve kurabiye kutusu
 	var radio := Node3D.new()
 	radio.position = Vector3(-3.35, 0.9, -0.35)
 	radio.rotation_degrees.y = 90
 	garage.add_child(radio)
-	Props.box(radio, Vector3(0.12, 0.2, 0.06), Vector3(0, 0.1, 0), Color("7d8794"))
-	Props.cyl(radio, 0.008, 0.2, Vector3(0.04, 0.3, 0), Color("2b2f3a"), Vector3.ZERO, 4)
-	Props.box(radio, Vector3(0.05, 0.04, 0.005), Vector3(0, 0.15, 0.031), Color("6ff2c8"), Vector3.ZERO, 1.2)
+	if Esya.acik():
+		Esya.telsiz(radio)
+	else:
+		Props.box(radio, Vector3(0.12, 0.2, 0.06), Vector3(0, 0.1, 0), Color("7d8794"))
+		Props.cyl(radio, 0.008, 0.2, Vector3(0.04, 0.3, 0), Color("2b2f3a"), Vector3.ZERO, 4)
+		Props.box(radio, Vector3(0.05, 0.04, 0.005), Vector3(0, 0.15, 0.031), Color("6ff2c8"), Vector3.ZERO, 1.2)
 	Props.interactable(garage, "radio_set", Vector3(0.6, 0.6, 0.8), Vector3(-3.35, 1.1, -0.35))
 	if machine == "confiscated":
-		Props.cyl(garage, 0.12, 0.1, Vector3(-3.4, 0.95, 0.5), Color("2f5fa8"), Vector3.ZERO, 12)
-		Props.cyl(garage, 0.125, 0.02, Vector3(-3.4, 1.01, 0.5), Color("c49a45"), Vector3.ZERO, 12)
+		if Esya.acik():
+			Esya.kurabiye(garage, Vector3(-3.4, 0.90, 0.5))
+		else:
+			Props.cyl(garage, 0.12, 0.1, Vector3(-3.4, 0.95, 0.5), Color("2f5fa8"), Vector3.ZERO, 12)
+			Props.cyl(garage, 0.125, 0.02, Vector3(-3.4, 1.01, 0.5), Color("c49a45"), Vector3.ZERO, 12)
 		Props.interactable(garage, "spot:tin", Vector3(0.4, 0.4, 0.4), Vector3(-3.4, 1.0, 0.5))
 		Props.interactable(garage, "spot:calendar", Vector3(0.3, 0.8, 0.7), Vector3(-3.85, 1.75, 2.2))
 		Props.interactable(garage, "spot:tv", Vector3(0.6, 0.5, 0.6), Vector3(3.6, 2.29, -1.0))
-		Props.box(garage, Vector3(0.12, 0.05, 0.26), Vector3(-1.75, 0.03, -0.4), Color("6b4a3a"), Vector3(0, 30, 0))
+		if Esya.acik():
+			Esya.terlik(garage, Vector3(-1.75, 0.005, -0.4), 30.0)
+		else:
+			Props.box(garage, Vector3(0.12, 0.05, 0.26), Vector3(-1.75, 0.03, -0.4), Color("6b4a3a"), Vector3(0, 30, 0))
 		Props.interactable(garage, "spot:slipper", Vector3(0.4, 0.3, 0.4), Vector3(-1.75, 0.1, -0.4))
 	# Eski radyo (rafta): dünya değişiyor
 	Props.interactable(garage, "radio_old", Vector3(0.5, 0.4, 0.6), Vector3(3.6, 2.19, 0.8))

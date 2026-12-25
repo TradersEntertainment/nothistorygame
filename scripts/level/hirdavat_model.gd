@@ -545,7 +545,8 @@ static func gondol(o: Ofis, boy: float, rng: RandomNumberGenerator) -> void:
 	var gz := boy / n
 	for t: float in [-1.0, 1.0]:      # uç pervazı: kırmızı çerçeveli sac levha, delik sıraları
 		var z := t * (boy * 0.5 - 0.012)
-		o.kutu(Transform3D(Basis(), Vector3(0, 1.0, z)), Vector3(0.96, 1.90, 0.018), 0.006, Color("b9b6aa"))
+		o.kutu(Transform3D(Basis(), Vector3(0, 1.0, z)), Vector3(0.96, 1.90, 0.018), 0.006, Color("8b8778"))
+		_reyon_basi(o, Transform3D(Basis(Vector3.UP, 0.0 if t > 0.0 else PI), Vector3(0, 0, z + t * 0.009)), rng)
 		for s: float in [-1.0, 1.0]:
 			o.kutu(Transform3D(Basis(), Vector3(s * 0.485, 1.0, z)), Vector3(0.045, 1.98, 0.040), 0.010, Color("9a3026"), "parlak")
 		for y: float in [0.05, 1.95]:
@@ -564,6 +565,84 @@ static func gondol(o: Ofis, boy: float, rng: RandomNumberGenerator) -> void:
 				for e in 3:      # fiyat etiketleri
 					if rng.randf() < 0.75:
 						o.kutu(Transform3D(Basis(Vector3.BACK, s * 0.18), Vector3(s * 0.499, y - 0.014, z0 + (e + 0.5 + rng.randf_range(-0.2, 0.2)) * gz / 3.4)), Vector3(0.004, 0.032, 0.062), 0.001, [Color("fbf6e2"), Color("f4cc3c"), Color("fbf6e2")][rng.randi() % 3])
+
+
+## Reyon başı: girişe bakan boş sac levhaydı. Delikli pano, kancalarda kart ambalajlı mallar, altta sepet, üstte fiyat kartı.
+## t: levhanın yüzü (+z öne, y 0 zemin)
+static func _reyon_basi(o: Ofis, t: Transform3D, rng: RandomNumberGenerator) -> void:
+	var s := o._al("mat")
+	for i in 14:      # delikler
+		for j in 25:
+			var c := t * Vector3(-0.416 + i * 0.064, 0.32 + j * 0.064, 0.0012)
+			var g: Array = []
+			for k in 6:
+				g.append(c + t.basis * Vector3(cos(k * TAU / 6.0) * 0.0055, sin(k * TAU / 6.0) * 0.0055, 0))
+			var n := t.basis.z
+			for k in range(1, 5):
+				o._ucgen(s, [g[0], g[k], g[k + 1]], [n, n, n], Color("3b392f"))
+	# üstte kampanya kartı (yazısız: iri renk şeritleri, yuvarlak fiyat pulu)
+	o.kutu(t * Transform3D(Basis(), Vector3(0, 1.80, 0.012)), Vector3(0.80, 0.20, 0.010), 0.004, Color("e8b52c"))
+	o.kutu(t * Transform3D(Basis(), Vector3(-0.07, 1.835, 0.018)), Vector3(0.56, 0.050, 0.003), 0.001, Color("a02a20"))
+	o.kutu(t * Transform3D(Basis(), Vector3(-0.13, 1.765, 0.018)), Vector3(0.44, 0.026, 0.003), 0.001, Color("3a2a20"))
+	o.torna(t * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.31, 1.80, 0.018)), [[0.074, 0.0], [0.072, 0.005], [0.0, 0.006]], Color("b8281e"), 24)
+	o.torna(t * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.31, 1.80, 0.024)), [[0.058, 0.0], [0.057, 0.001], [0.0, 0.0012]], Color("f8efd8"), 24)
+	var kr := [Color("c8322a"), Color("2f66a8"), Color("dcae38"), Color("3a7a4a"), Color("d86a2a"), Color("e8e2d0")]
+	for sira in 4:
+		var y := 1.60 - sira * 0.300
+		var adet: int = [6, 5, 7, 5][sira]
+		var tur: int = (sira + rng.randi() % 3) % 5
+		var zem: Color = kr[rng.randi() % 5]
+		for i in adet:
+			if rng.randf() < 0.08:
+				continue
+			var x := -0.40 + 0.80 * (i + 0.5) / adet
+			o.boru(t * Vector3(x, y, 0.0), t * Vector3(x, y, 0.105), 0.0032, Color("b9bdc2"), "parlak", 6)
+			o.boru(t * Vector3(x, y, 0.105), t * Vector3(x, y + 0.014, 0.113), 0.0032, Color("b9bdc2"), "parlak", 6)
+			var kat := rng.randi_range(2, 5)
+			var en := 0.80 / adet - 0.022
+			for k in kat:      # kancada arka arkaya kartlar
+				var zz := 0.018 + k * 0.018
+				var kt := t * Transform3D(Basis(Vector3.BACK, rng.randf_range(-0.04, 0.04)), Vector3(x, y - 0.118, zz))
+				o.kutu(kt, Vector3(en, 0.235, 0.0022), 0.0008, zem)
+				if k < kat - 1:
+					continue
+				o.kutu(kt * Transform3D(Basis(), Vector3(0, 0.082, 0.0016)), Vector3(en, 0.052, 0.0012), 0.0004, Color("f4ecd4"))
+				o.kutu(kt * Transform3D(Basis(), Vector3(0, 0.082, 0.0024)), Vector3(en * 0.66, 0.016, 0.0010), 0.0003, zem.darkened(0.45))
+				var u := kt * Transform3D(Basis(), Vector3(0, -0.030, 0.004))
+				match tur:
+					0:      # asma kilit
+						o.kutu(u * Transform3D(Basis(), Vector3(0, -0.018, 0.008)), Vector3(0.050, 0.042, 0.018), 0.007, Color("c79a3c"), "parlak")
+						for e: float in [-1.0, 1.0]:
+							o.boru(u * Vector3(e * 0.015, 0.0, 0.008), u * Vector3(e * 0.015, 0.024, 0.008), 0.0040, Color("c4c8cc"), "parlak", 7)
+						o.boru(u * Vector3(-0.015, 0.024, 0.008), u * Vector3(0, 0.036, 0.008), 0.0040, Color("c4c8cc"), "parlak", 7)
+						o.boru(u * Vector3(0.015, 0.024, 0.008), u * Vector3(0, 0.036, 0.008), 0.0040, Color("c4c8cc"), "parlak", 7)
+					1:      # bant makarası
+						o.torna(u * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3.ZERO), [[0.020, 0.0], [0.044, 0.0], [0.046, 0.006], [0.046, 0.016], [0.044, 0.020], [0.020, 0.020], [0.019, 0.0]], kr[(i + 1) % 5].darkened(0.1), 20, "parlak")
+					2:      # tornavida
+						o.boru(u * Vector3(0, -0.055, 0.010), u * Vector3(0, 0.005, 0.010), 0.0036, Color("c4c8cc"), "parlak", 7)
+						o.boru(u * Vector3(0, 0.005, 0.010), u * Vector3(0, 0.052, 0.010), 0.0100, kr[(i + sira) % 5], "parlak", 9)
+					3:      # fırça
+						o.kutu(u * Transform3D(Basis(), Vector3(0, -0.045, 0.008)), Vector3(0.046, 0.040, 0.010), 0.003, Color("2a2420"))
+						o.kutu(u * Transform3D(Basis(), Vector3(0, -0.016, 0.008)), Vector3(0.050, 0.020, 0.013), 0.003, Color("c4c8cc"), "parlak")
+						o.kutu(u * Transform3D(Basis(), Vector3(0, 0.022, 0.008)), Vector3(0.018, 0.060, 0.010), 0.005, Color("b8743a"), "parlak")
+					_:      # iş eldiveni
+						o.kutu(u * Transform3D(Basis(), Vector3(0, -0.012, 0.007)), Vector3(0.050, 0.050, 0.014), 0.007, Color("d8b46a"))
+						for e in 4:
+							o.boru(u * Vector3(-0.019 + e * 0.0127, 0.008, 0.007), u * Vector3(-0.022 + e * 0.0147, 0.046 - absf(e - 1.5) * 0.007, 0.007), 0.0062, Color("d8b46a"), "mat", 7)
+						o.boru(u * Vector3(0.024, -0.018, 0.007), u * Vector3(0.040, 0.008, 0.007), 0.0062, Color("d8b46a"), "mat", 7)
+						o.kutu(u * Transform3D(Basis(), Vector3(0, -0.048, 0.007)), Vector3(0.056, 0.024, 0.017), 0.006, Color("a02a20"))
+	# altta tel sepet: rulo zımpara ve küçük fırçalar
+	for y: float in [0.16, 0.25, 0.34]:
+		for q: Array in [[Vector3(-0.38, y, 0.004), Vector3(-0.38, y, 0.20)], [Vector3(-0.38, y, 0.20), Vector3(0.38, y, 0.20)], [Vector3(0.38, y, 0.20), Vector3(0.38, y, 0.004)]]:
+			o.boru(t * (q[0] as Vector3), t * (q[1] as Vector3), 0.0040, Color("b9bdc2"), "parlak", 6)
+	for i in 17:
+		var x := -0.38 + i * 0.0475
+		o.boru(t * Vector3(x, 0.16, 0.20), t * Vector3(x, 0.34, 0.20), 0.0026, Color("b9bdc2"), "parlak", 5)
+	o.kutu(t * Transform3D(Basis(), Vector3(0, 0.162, 0.10)), Vector3(0.76, 0.006, 0.19), 0.002, Color("6c6f6c"))
+	for i in 9:
+		var c: Color = [Color("8a4a30"), Color("6a6e72"), Color("b08a50")][i % 3]
+		var b := t * Transform3D(Basis(Vector3.RIGHT, rng.randf_range(-0.16, 0.10)) * Basis(Vector3.BACK, rng.randf_range(-0.10, 0.10)), Vector3(-0.33 + i * 0.082, 0.168, 0.095 + 0.035 * (i % 2)))
+		o.torna(b, [[0.0, 0.0], [0.033, 0.0], [0.034, 0.004], [0.034, 0.26 + 0.03 * (i % 3)], [0.030, 0.262 + 0.03 * (i % 3)], [0.018, 0.25 + 0.03 * (i % 3)], [0.0, 0.24]], c, 14)
 
 
 ## Bir göz mal: tür seçilir, boydan boya dizilir; kasten eksik ve hafif eğri (dükkân, müze değil)
@@ -761,3 +840,91 @@ static func parca(n: Node3D, id: String) -> Vector3:
 			kay = Vector3(-0.28, 0.25, 0)
 	o.kur(n)
 	return kay
+
+
+# ---------------------------------------------------------------- masalar
+
+## Arka çalışma tezgâhı (1,8 x 0,9 x 0,8 dolu bloktu): kalın kalas tabla, çekmeceler, alt rafta teneke ve takım çantası, mengene
+static func is_tezgahi(s: Node3D, c: Vector3) -> void:
+	var o := Ofis.new()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1960
+	var ah := Color("7a5634")
+	var ko := Color("4c3420")
+	o.golge(c, 0.0, 1.76, 0.74, 0.6, 0.22)
+	for k in 5:      # tabla kalasları: aşınmış, aralıklı
+		o.kutu(Transform3D(Basis(), c + Vector3(0, 0.868, -0.32 + k * 0.16)), Vector3(1.84, 0.064, 0.154), 0.008, ah.darkened(0.06 * ((k * 2) % 3)))
+	for x: float in [-0.82, 0.82]:
+		for z: float in [-0.33, 0.33]:
+			o.kutu(Transform3D(Basis(), c + Vector3(x, 0.418, z)), Vector3(0.095, 0.836, 0.095), 0.010, ko)
+		o.kutu(Transform3D(Basis(), c + Vector3(x, 0.16, 0)), Vector3(0.05, 0.08, 0.60), 0.008, ko)
+	for z: float in [-0.335, 0.335]:
+		o.kutu(Transform3D(Basis(), c + Vector3(0, 0.765, z)), Vector3(1.58, 0.14, 0.036), 0.007, ko.lightened(0.05))
+	for k in 5:
+		o.kutu(Transform3D(Basis(), c + Vector3(0, 0.205, -0.26 + k * 0.13)), Vector3(1.60, 0.024, 0.120), 0.005, ah.darkened(0.22))
+	for k in 3:      # çekmeceler (öne, +z)
+		var p := c + Vector3(-0.50 + k * 0.50, 0.765, 0.352)
+		o.kutu(Transform3D(Basis(), p), Vector3(0.46, 0.118, 0.022), 0.008, ah.lightened(0.04))
+		o.kutu(Transform3D(Basis(), p + Vector3(0, 0.012, 0.012)), Vector3(0.11, 0.040, 0.006), 0.002, Color("b99a4c"), "parlak")
+		o.boru(p + Vector3(-0.036, -0.018, 0.022), p + Vector3(0.036, -0.018, 0.022), 0.0065, Color("b99a4c"), "parlak", 8)
+	# alt raf: boya tenekeleri, takım çantası, kablo kangalı
+	for k in 4:
+		var p := c + Vector3(-0.62 + k * 0.205, 0.217, -0.02 + 0.06 * (k % 2))
+		var rk: Color = RENK[rng.randi() % 8]
+		o.torna(Transform3D(Basis(), p), [[0.0, 0.0], [0.088, 0.0], [0.088, 0.19], [0.092, 0.194], [0.092, 0.206], [0.080, 0.202], [0.0, 0.202]], Color("b9bdc2"), 20, "parlak")
+		o.torna(Transform3D(Basis(), p), [[0.0886, 0.030], [0.0890, 0.034], [0.0890, 0.158], [0.0886, 0.162]], rk, 20, "parlak")
+	var tk := c + Vector3(0.40, 0.217, 0.04)
+	o.kutu(Transform3D(Basis(Vector3.UP, 0.12), tk + Vector3(0, 0.088, 0)), Vector3(0.44, 0.176, 0.22), 0.012, Color("a83228"), "parlak")
+	o.kutu(Transform3D(Basis(Vector3.UP, 0.12), tk + Vector3(0, 0.205, 0)), Vector3(0.44, 0.058, 0.20), 0.022, Color("8e281f"), "parlak")
+	o.boru(tk + Vector3(-0.10, 0.262, 0.012), tk + Vector3(0.10, 0.262, -0.012), 0.012, Color("26282c"), "parlak", 9)
+	for x: float in [-0.10, 0.10]:
+		o.boru(tk + Vector3(x, 0.228, -x * 0.12), tk + Vector3(x, 0.262, -x * 0.12), 0.007, Color("c4c8cc"), "parlak", 7)
+	# mengene: sol önde, tablaya cıvatalı
+	var m := c + Vector3(-0.66, 0.900, 0.24)
+	var dk := Color("2f5a78")
+	o.kutu(Transform3D(Basis(), m + Vector3(0, 0.014, 0)), Vector3(0.17, 0.028, 0.18), 0.008, dk, "parlak")
+	o.kutu(Transform3D(Basis(), m + Vector3(0, 0.065, -0.030)), Vector3(0.10, 0.090, 0.10), 0.016, dk, "parlak")
+	o.kutu(Transform3D(Basis(), m + Vector3(0, 0.128, -0.020)), Vector3(0.150, 0.052, 0.050), 0.010, dk, "parlak")
+	o.kutu(Transform3D(Basis(), m + Vector3(0, 0.128, 0.068)), Vector3(0.150, 0.052, 0.044), 0.010, dk, "parlak")
+	o.kutu(Transform3D(Basis(), m + Vector3(0, 0.080, 0.060)), Vector3(0.060, 0.060, 0.16), 0.010, dk.darkened(0.2), "parlak")
+	for z: float in [0.010, 0.042]:
+		o.kutu(Transform3D(Basis(), m + Vector3(0, 0.142, z)), Vector3(0.140, 0.030, 0.010), 0.002, Color("b4b8bc"), "parlak")
+	o.boru(m + Vector3(0, 0.080, 0.13), m + Vector3(0, 0.080, 0.185), 0.013, Color("c4c8cc"), "parlak", 12)
+	o.boru(m + Vector3(-0.085, 0.118, 0.178), m + Vector3(0.085, 0.042, 0.178), 0.0065, Color("c4c8cc"), "parlak", 9)
+	for e: float in [-1.0, 1.0]:
+		o.torna(Transform3D(Basis(), m + Vector3(e * 0.085, 0.080 - e * 0.038 - 0.011, 0.178)), [[0.0, 0.0], [0.010, 0.004], [0.011, 0.012], [0.0, 0.022]], Color("c4c8cc"), 10, "parlak")
+	# tablada çekiç, talaş, cam kavanozda çiviler
+	var ck := Transform3D(Basis(Vector3.UP, 0.5), c + Vector3(-0.28, 0.915, 0.20))
+	o.boru(ck * Vector3(-0.15, 0, 0), ck * Vector3(0.13, 0, 0), 0.0125, Color("b8824c"), "mat", 10)
+	o.kutu(ck * Transform3D(Basis(), Vector3(0.142, 0.002, -0.004)), Vector3(0.030, 0.030, 0.112), 0.008, Color("6a6e72"), "parlak")
+	for k in 2:
+		var kv := c + Vector3(0.72, 0.900, -0.22 + k * 0.13)
+		for q in 16:
+			var a := rng.randf() * TAU
+			var u := Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.006, 0.030)
+			o.boru(kv + u + Vector3(0, 0.008, 0), kv + u * 0.4 + Vector3(rng.randf_range(-0.012, 0.012), rng.randf_range(0.045, 0.072), rng.randf_range(-0.012, 0.012)), 0.0022, Color("8f9498") if k == 0 else Color("b8923c"), "parlak", 5)
+		o.torna(Transform3D(Basis(), kv), [[0.0, 0.002], [0.040, 0.002], [0.042, 0.010], [0.042, 0.086], [0.034, 0.098], [0.034, 0.108]], Color(0.90, 0.96, 1.0, 0.22), 20, "cam")
+		o.torna(Transform3D(Basis(), kv + Vector3(0, 0.104, 0)), [[0.036, 0.0], [0.037, 0.018], [0.0, 0.020]], Color("a83228"), 18, "parlak")
+	o.kur(s)
+
+
+## Girişin solundaki teşhir masası (0,8 x 0,6): tornalı ayaklar, etek tahtası, fiyat ayağı, elektrik fişi
+static func teshir_masasi(s: Node3D, c: Vector3) -> void:
+	var o := Ofis.new()
+	var ah := Color("82592f")
+	o.golge(c, 0.0, 0.74, 0.54, 0.55, 0.18)
+	o.kutu(Transform3D(Basis(), c + Vector3(0, 0.872, 0)), Vector3(0.84, 0.036, 0.64), 0.014, ah, "parlak")
+	o.kutu(Transform3D(Basis(), c + Vector3(0, 0.846, 0)), Vector3(0.79, 0.018, 0.59), 0.006, ah.darkened(0.2))
+	for z: float in [-1.0, 1.0]:
+		o.kutu(Transform3D(Basis(), c + Vector3(0, 0.785, z * 0.255)), Vector3(0.68, 0.105, 0.022), 0.006, ah.darkened(0.08))
+	for x: float in [-1.0, 1.0]:
+		o.kutu(Transform3D(Basis(), c + Vector3(x * 0.350, 0.785, 0)), Vector3(0.022, 0.105, 0.48), 0.006, ah.darkened(0.12))
+		for z: float in [-1.0, 1.0]:
+			var p := c + Vector3(x * 0.345, 0, z * 0.250)
+			o.kutu(Transform3D(Basis(), p + Vector3(0, 0.77, 0)), Vector3(0.058, 0.142, 0.058), 0.006, ah.darkened(0.1))
+			o.torna(Transform3D(Basis(), p), [[0.0, 0.0], [0.017, 0.0], [0.021, 0.018], [0.015, 0.050], [0.020, 0.120], [0.026, 0.330], [0.024, 0.520], [0.017, 0.580], [0.029, 0.606], [0.029, 0.622], [0.018, 0.644], [0.026, 0.700]], ah.darkened(0.1), 14, "parlak")
+	o.kutu(Transform3D(Basis(), c + Vector3(0.0, 0.250, 0)), Vector3(0.66, 0.020, 0.47), 0.006, ah.darkened(0.18))
+	for k in 3:      # alt rafta laminasyon film kutuları
+		o.kutu(Transform3D(Basis(Vector3.UP, 0.08 * (k - 1)), c + Vector3(-0.08, 0.294 + k * 0.068, 0.0)), Vector3(0.36, 0.064, 0.26), 0.004, [Color("dcd4bc"), Color("c8d0d4"), Color("dcd4bc")][k])
+		o.kutu(Transform3D(Basis(Vector3.UP, 0.08 * (k - 1)), c + Vector3(-0.08, 0.294 + k * 0.068, 0.0)), Vector3(0.362, 0.022, 0.262), 0.002, Color("2f66a8"))
+	o.kur(s)

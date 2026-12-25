@@ -217,7 +217,7 @@ func _build_agency() -> void:
 	var c := Vector3(10.0, 0, -8.0)
 	Cadde.acente(self, FERIT_POS, VISITOR, TOLGA_DESK, TOLGA_CHAIR, _rng)
 	var lamp := OmniLight3D.new()
-	lamp.position = c + Vector3(0.6, 2.45, 0.2)
+	lamp.position = c + Vector3(1.6, 2.52, -0.4)      # opal kürenin içinde (ayrı yerdeyken küre duvara koca bir gölge düşürüyordu)
 	lamp.light_color = Color("fff0d0")
 	lamp.light_energy = 1.2
 	lamp.omni_range = 7.0
@@ -272,6 +272,7 @@ func _build_people() -> void:
 	for e in sitters:
 		var p := Person.new(e[2])
 		p.set_meta("gderi_tip", "s1977_erkek")      # G25b: kadro modeli tipi
+		p.set_meta("gderi_model", ["s1977_erkek", "s1977_dayi", "s1977_genc", "s1977_erkek_b"][sitters.find(e)])      # dört ayrı yüz (tohumla ikisi aynı düşebiliyordu)
 		p.position = e[0]
 		p.rotation.y = e[1]
 		p.set_meta("no_talk", true)
@@ -284,7 +285,13 @@ func _build_people() -> void:
 			var pp := Node3D.new()
 			Props.box(pp, Vector3(0.42, 0.3, 0.01), Vector3.ZERO, Color("f0ead8"))
 			EsyaModel.k38(pp, "esya_gazete", EsyaModel.GAZETE_YAN)
-			p.hold_item(pp, true)
+			# Gazete, kişi yerine oturunca eline geçer: eşya gövdeyi kilitliyor, oturuş yarım kalıp adam sandalyenin içinde ayakta duruyordu
+			pp.visible = false
+			p.add_child(pp)
+			get_tree().create_timer(1.4).timeout.connect(func() -> void:
+				if is_instance_valid(p) and is_instance_valid(pp):
+					pp.visible = true
+					p.hold_item(pp, true))
 	# Acente: Ferit Bey (oturur, yüzü kapıya) ve kâtip (daktilonun başında)
 	ferit = Person.new({"face": CharKit.random_face(hash(str(MANAGER_LOOK))), "coat": Color("4a4038"), "pants": Color("2a2a30"), "glasses": true,
 		"hair": Color("1a1410"), "mustache": true, "skin": Color("e0b08a")})
@@ -295,12 +302,13 @@ func _build_people() -> void:
 	ferit.set_activity("sit")
 	clerk = Person.new({"coat": Color("c87a4a"), "pants": Color("6a4a3a"), "skirt": true, "hat": "bun", "glasses": true, "hair": Color("4a2a18"), "skin": Color("ecc0a0")})
 	clerk.set_meta("gderi_tip", "s1977_kadin")      # G25b: kadro modeli tipi
-	clerk.position = Vector3(12.4, 0, -7.6)
+	clerk.set_meta("gderi_model", "s1977_kadin_b")
+	clerk.position = Vector3(12.68, 0, -7.6)
 	clerk.rotation.y = PI / 2.0
 	clerk.set_meta("no_unclip", true)
 	clerk.set_meta("no_talk", true)
 	add_child(clerk)
-	clerk.set_activity("sit")
+	clerk.set_activity("write_desk")      # elleri daktiloda (masadan uzakta, elleri kucağında oturuyordu)
 	# Yayalar: çarşı filesiyle bir teyze, okul önlüklü iki çocuk, sohbet eden iki adam (kaldırımda, oyuncunun yolunda değil)
 	var walkers := [
 		[Vector3(-8.0, 0, -4.4), {"coat": Color("6a7a4a"), "skirt": true, "hat": "scarf", "scarf": Color("e8e0c8"), "pants": Color("4a4038")}, "basket"],
@@ -312,8 +320,7 @@ func _build_people() -> void:
 	for i in walkers.size():
 		var w := Person.new(walkers[i][1])
 		w.set_meta("gderi_tip", "s1977_cocuk" if walkers[i][1].get("child", false) else ("s1977_kadin" if walkers[i][1].get("skirt", false) else "s1977_erkek"))      # G25b: kadro modeli tipi
-		if i == 2:
-			w.set_meta("gderi_model", "s1977_cocuk_b")
+		w.set_meta("gderi_model", ["s1977_teyze", "s1977_cocuk", "s1977_cocuk_b", "s1977_erkek_b", "s1977_genc"][i])
 		w.position = walkers[i][0]
 		w.set_meta("no_talk", true)
 		add_child(w)

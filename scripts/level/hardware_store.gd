@@ -341,10 +341,16 @@ func _build_shelves() -> void:
 		Props.cyl(self, 0.01, 0.6, Vector3(-5.6 + k * 0.5, 1.9, BACK_Z + 0.35), Color("c9ccd1"), Vector3.ZERO, 4)
 	for k in (0 if Hirdavat.acik() else 4):
 		Props.cyl(self, 0.3, 0.25, Vector3(0.5 + k * 0.7, 0.4, BACK_Z + 0.4), Color("d8b070"), Vector3(90, 0, 0), 10)
-	Props.solid(self, Vector3(1.8, 0.9, 0.8), Vector3(4.6, 0.45, BACK_Z + 1.2), Color("6a4a30"))
+	var arka := Props.solid(self, Vector3(1.8, 0.9, 0.8), Vector3(4.6, 0.45, BACK_Z + 1.2), Color("6a4a30"))
+	if Hirdavat.acik():
+		arka.get_child(0).visible = false
+		Hirdavat.is_tezgahi(self, Vector3(4.6, 0, BACK_Z + 1.2))
 	# Sol önde teşhir masası (laminasyon makinesi bunun üstünde durur; eskiden havadaydı)
-	Props.solid(self, Vector3(0.8, 0.06, 0.6), Vector3(-5.9, 0.86, -2.2), Color("7a5a3a"))
-	for s in [-1, 1]:
+	var tsh := Props.solid(self, Vector3(0.8, 0.06, 0.6), Vector3(-5.9, 0.86, -2.2), Color("7a5a3a"))
+	if Hirdavat.acik():
+		tsh.get_child(0).visible = false
+		Hirdavat.teshir_masasi(self, Vector3(-5.9, 0, -2.2))
+	for s in ([] if Hirdavat.acik() else [-1, 1]):
 		for t in [-1, 1]:
 			Props.box(self, Vector3(0.05, 0.83, 0.05), Vector3(-5.9 + s * 0.34, 0.415, -2.2 + t * 0.24), Color("4a3a2a"))
 	if not Hirdavat.acik():

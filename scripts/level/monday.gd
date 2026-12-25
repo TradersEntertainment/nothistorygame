@@ -233,9 +233,16 @@ func _build_stop() -> void:
 		var trace: String = {"W2": "LEBLEBİPOLİS ← 3 km", "W3": "Tavuk Sigorta · Şube", "W4": "Fatih Tamir Atölyesi · 1453'ten beri",
 			"W5": "Galata Şarapçılık · Şube", "W5B": "Askerî Müze ← 800 m", "W7": "Leblebili Pilav · Günün Menüsü", "W6": "Venedik → Kırmızı Şapkalı Türk Sokağı", "W13": "Kazı Alanı · Tünel Turu",
 			"W10": "Fetih 1454 Sokağı", "W11": "Bekleme Salonu Kafe", "W12": "Evrak Müzesi ← 500 m"}.get(world, "")      # "şu tabela hariç": düzeltilmiş W10-12'de tabela yoktu
-		Props.cyl(self, 0.04, 2.2, s + Vector3(-5.0, 1.1, -1.6), Color("5a6068"), Vector3.ZERO, 5)
-		Props.box(self, Vector3(1.6, 0.35, 0.04), s + Vector3(-5.0, 2.1, -1.6), Color("2a6a3a"))
-		Props.label(self, trace, s + Vector3(-5.0, 2.1, -1.57), 22, Color("f4f1ea"), Vector3.ZERO, 1.5)
+		var tb := Ofis.new()      # sokak tabelası: galvaniz direk, kelepçe, beyaz kenarlı bükme sac
+		var tp := s + Vector3(-5.0, 0, -1.6)
+		tb.golge(tp, 0.0, 0.16, 0.16, 0.5, 0.08)
+		tb.torna(Transform3D(Basis.IDENTITY, tp), [[0.0, 0.0], [0.075, 0.0], [0.075, 0.012], [0.036, 0.020], [0.030, 0.05], [0.030, 2.32], [0.026, 2.335], [0.0, 2.34]], Color("8e949a"), 18, "parlak")
+		tb.kutu(Transform3D(Basis.IDENTITY, tp + Vector3(0, 2.1, 0.028)), Vector3(1.62, 0.37, 0.012), 0.005, Color("f4f1ea"), "parlak")
+		tb.kutu(Transform3D(Basis.IDENTITY, tp + Vector3(0, 2.1, 0.0305)), Vector3(1.58, 0.33, 0.012), 0.004, Color("2a6a3a"), "parlak")
+		for ky: float in [1.99, 2.21]:
+			tb.kutu(Transform3D(Basis.IDENTITY, tp + Vector3(0, ky, 0.004)), Vector3(0.085, 0.03, 0.07), 0.006, Color("7a8086"), "parlak")
+		tb.kur(self)
+		Props.label(self, trace, s + Vector3(-5.0, 2.1, -1.561), 22, Color("f4f1ea"), Vector3.ZERO, 1.5)
 	# Sakabaşı: durağın yanında mermer bir çeşme (1453, Topkapı yolu)
 	if final_id == "water_bearer":
 		Durak.cesme(self, s + Vector3(3.2, 0, -5.4), "SAKABAŞI ÇEŞMESİ · 1453")
@@ -259,20 +266,40 @@ func _office_decor(o: Vector3) -> void:
 			[Vector3(-9.885, 0.05, 0), Vector3(0.03, 0.1, 15.8)], [Vector3(9.885, 0.05, 0), Vector3(0.03, 0.1, 15.8)]]:
 		of.kutu(Transform3D(Basis.IDENTITY, o + w[0]), w[1], 0.008, Color("70757e"))
 	# Pencere: alüminyum doğrama, denizlik, yarı inik stor perdeler; dışarıda şehir
-	Ofis.manzara(self, o + Vector3(0, 1.9, -7.89), 18.0, 1.4)
-	of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(0, 1.17, -7.78)), Vector3(18.3, 0.05, 0.26), 0.016, Color("e6e4de"))
-	of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(0, 2.63, -7.85)), Vector3(18.2, 0.08, 0.1), 0.012, Color("b8bcc2"), "parlak")
+	Ofis.manzara(self, o + Vector3(0, 1.80, -7.89), 18.0, 2.02)      # geniş pencere: göz hizası Boğaz'da (bant dar ve yüksekteydi)
+	of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(0, 0.77, -7.78)), Vector3(18.3, 0.05, 0.26), 0.016, Color("e6e4de"))
+	of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(0, 2.83, -7.85)), Vector3(18.2, 0.08, 0.1), 0.012, Color("b8bcc2"), "parlak")
 	for k in 11:
-		of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(-9.0 + k * 1.8, 1.9, -7.85)), Vector3(0.07 if k % 2 == 0 else 0.045, 1.42, 0.09), 0.012, Color("b8bcc2"), "parlak")
+		of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(-9.0 + k * 1.8, 1.80, -7.85)), Vector3(0.07 if k % 2 == 0 else 0.045, 2.04, 0.09), 0.012, Color("b8bcc2"), "parlak")
+		if k % 2 == 1:      # açılır kanadın kolu
+			of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(-9.0 + k * 1.8, 1.45, -7.798)), Vector3(0.022, 0.11, 0.016), 0.006, Color("8a8e94"), "parlak")
+	of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(0, 0.82, -7.85)), Vector3(18.2, 0.06, 0.09), 0.012, Color("b8bcc2"), "parlak")
+	# Pencere altında panel radyatörler (denizlikle süpürgelik arası boş duvardı)
+	for k in 5:
+		var rx := o + Vector3(-7.2 + k * 3.6, 0.43, -7.82)
+		of.kutu(Transform3D(Basis.IDENTITY, rx), Vector3(1.9, 0.48, 0.05), 0.012, Color("eceae4"), "parlak")
+		for q in 23:
+			of.kutu(Transform3D(Basis.IDENTITY, rx + Vector3(-0.88 + q * 0.08, 0, 0.027)), Vector3(0.05, 0.42, 0.014), 0.006, Color("f4f2ec"))
+		of.kutu(Transform3D(Basis.IDENTITY, rx + Vector3(0, 0.245, 0.0)), Vector3(1.92, 0.02, 0.08), 0.006, Color("e0ded8"))
+		of.boru(rx + Vector3(0.93, -0.18, 0.02), rx + Vector3(1.02, -0.18, 0.02), 0.012, Color("b8bcc2"), "parlak")
+		of.boru(rx + Vector3(1.02, -0.18, 0.02), rx + Vector3(1.02, -0.43, 0.02), 0.012, Color("b8bcc2"), "parlak")
+		of.torna(Transform3D(Basis(Vector3.FORWARD, PI * 0.5), rx + Vector3(0.96, 0.18, 0.02)), [[0.0, 0.0], [0.022, 0.0], [0.024, 0.05], [0.0, 0.055]], Color("f4f2ec"), 14)
 	for k in 5:
 		var bo: float = [0.32, 0.5, 0.18, 0.42, 0.26][k]
-		of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(-7.2 + k * 3.6, 2.6 - bo * 0.5, -7.79)), Vector3(3.44, bo, 0.008), 0.003, Color("e9e4d8"))
-		of.boru(o + Vector3(-8.92 + k * 3.6, 2.6 - bo, -7.79), o + Vector3(-5.48 + k * 3.6, 2.6 - bo, -7.79), 0.013, Color("c4c8cc"), "parlak")
+		of.kutu(Transform3D(Basis.IDENTITY, o + Vector3(-7.2 + k * 3.6, 2.80 - bo * 0.5, -7.79)), Vector3(3.44, bo, 0.008), 0.003, Color("e9e4d8"))
+		of.boru(o + Vector3(-8.92 + k * 3.6, 2.80 - bo, -7.79), o + Vector3(-5.48 + k * 3.6, 2.80 - bo, -7.79), 0.013, Color("c4c8cc"), "parlak")
 	# Denizlikte küçük saksılar
 	for k in 4:
 		var sx: float = [-7.4, -2.6, 2.3, 6.9][k]
-		of.torna(Transform3D(Basis.IDENTITY, o + Vector3(sx, 1.195, -7.76)), [[0.0, 0.0], [0.05, 0.0], [0.065, 0.1], [0.07, 0.11], [0.058, 0.11], [0.0, 0.1]], [Color("b0623c"), Color("d9d4ca"), Color("5a7a8a"), Color("b0623c")][k], 16)
-		Props.ball(self, 0.13, o + Vector3(sx, 1.4, -7.75), Color("4f8a46").lerp(Color("7aa85a"), rng.randf()))
+		of.torna(Transform3D(Basis.IDENTITY, o + Vector3(sx, 0.795, -7.76)), [[0.0, 0.0], [0.05, 0.0], [0.065, 0.1], [0.07, 0.11], [0.058, 0.11], [0.0, 0.1]], [Color("b0623c"), Color("d9d4ca"), Color("5a7a8a"), Color("b0623c")][k], 16)
+		var yk := Color("4f8a46").lerp(Color("7aa85a"), rng.randf())      # yaprak kümesi (düz bir toptu)
+		for y in 26:
+			var ya := y * 2.4
+			var yu := 0.35 + 0.65 * fmod(y * 0.618, 1.0)
+			var yd := Vector3(cos(ya) * (1.15 - yu * 0.6), yu, sin(ya) * (1.15 - yu * 0.6) * 0.8).normalized() * (0.10 + 0.075 * yu)
+			var yp := o + Vector3(sx, 0.89, -7.76)
+			of.boru(yp, yp + yd, 0.0022, yk.darkened(0.25), "mat", 5)
+			of.kutu(Transform3D(Basis.looking_at(yd.normalized(), Vector3(0.1, 1, 0.05)) * Basis(Vector3.RIGHT, 0.35), yp + yd), Vector3(0.036, 0.004, 0.066), 0.002, yk.darkened(0.12 * (y % 3)))
 	# Masaların üstü: klavye, evrak, kupa, kalemlik
 	for i in 6:
 		var dp := o + Vector3(-6.0 + (i % 3) * 4.5, 0, -2.0 + (i / 3) * 4.0)
@@ -295,7 +322,8 @@ func _office_decor(o: Vector3) -> void:
 	of.sebil(o + Vector3(9.66, 0, -5.0), -90.0)
 	Props.solid(self, Vector3(0.62, 1.05, 0.62), o + Vector3(9.55, 0.52, -1.5), Color.WHITE).get_child(0).visible = false
 	of.yazici(o + Vector3(9.55, 0, -1.5), -90.0)
-	of.saat(o + Vector3(-3.0, 2.95, -7.89), 0.0, 0.17)
+	of.saat(o + Vector3(-9.89, 2.55, 0.6), 90.0, 0.19)      # pencere büyüdü: saat batı duvarında
+	_office_life(of, o)
 	# Panolar
 	for pp: Array in [[Vector3(-9.88, 1.9, 3.0), "RİSK = FIRSAT", Color("2f5fa8")], [Vector3(-9.88, 1.9, 6.0), "SİNERJİ", Color("b3262d")],
 			[Vector3(9.88, 1.9, 2.5), "HER PAZARTESİ YENİ BİR BAŞLANGIÇTIR", Color("3a6b3a")]]:
@@ -305,6 +333,65 @@ func _office_decor(o: Vector3) -> void:
 		of.kutu(bt * Transform3D(Basis.IDENTITY, Vector3(0, -0.32, 0.008)), Vector3(1.4, 0.24, 0.004), 0.001, pp[2])
 		Props.label(self, pp[1], o + pp[0] + Vector3(0.03 if face > 0.0 else -0.03, 0.08, 0), 20, pp[2], Vector3(0, face, 0), 1.3)
 	of.kur(self)
+
+
+## Masalarda çalışanların izi: yapışkan notlar, fotoğraf, su şişesi, sırt çantası, koltukta ceket; toplantı köşesinde portmanto,
+## bitki ve çerçeveli belgeler. Oyuncu bu odaya üç açıdan bakar (masa, toplantı, kupa)
+func _office_life(of: Ofis, o: Vector3) -> void:
+	var notlar := [Color("f6e27a"), Color("f2a7b8"), Color("a8dca0"), Color("9fd0ee")]
+	for i in 6:
+		var dp := o + Vector3(-6.0 + (i % 3) * 4.5, 0, -2.0 + (i / 3) * 4.0)
+		# Bölmenin iç yüzünde notlar (alt ucu hafif kalkık)
+		for k in 3 + i % 3:
+			var nx := -0.70 + 0.095 * k + (0.98 if (k + i) % 4 == 3 else 0.0)
+			var t := Transform3D(Basis(Vector3.BACK, 0.09 * sin(k * 2.3 + i)) * Basis(Vector3.RIGHT, -0.10), dp + Vector3(nx, 1.075 - 0.085 * ((k * 2 + i) % 3), -0.402))
+			of.kutu(t, Vector3(0.074, 0.074, 0.0012), 0.0005, notlar[(k + i) % 4])
+			for q in 3:
+				of.kutu(t * Transform3D(Basis.IDENTITY, Vector3(-0.006 * (q % 2), 0.018 - q * 0.016, 0.0009)), Vector3(0.050 - 0.012 * (q % 2), 0.0035, 0.0006), 0.0002, Color("4a5060"))
+		if i % 2 == 0:      # çerçeveli fotoğraf: sahil, güneş
+			var f := Transform3D(Basis(Vector3.UP, 0.42) * Basis(Vector3.RIGHT, -0.20), dp + Vector3(-0.42, 0.822, -0.24))
+			of.kutu(f, Vector3(0.120, 0.150, 0.010), 0.004, Color("6a4a30"))
+			of.kutu(f * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.0048)), Vector3(0.098, 0.128, 0.003), 0.001, Color("f4efe2"))
+			of.kutu(f * Transform3D(Basis.IDENTITY, Vector3(0, 0.012, 0.0062)), Vector3(0.080, 0.076, 0.002), 0.0005, Color("8fc4e0"))
+			of.kutu(f * Transform3D(Basis.IDENTITY, Vector3(0, -0.036, 0.0062)), Vector3(0.080, 0.022, 0.002), 0.0005, Color("e2c890"))
+			of.torna(f * Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.018, 0.030, 0.0070)), [[0.010, 0.0], [0.0, 0.0006]], Color("f6d060"), 14)
+			of.boru(f * Vector3(0, -0.01, -0.004), dp + Vector3(-0.42, 0.751, -0.30), 0.003, Color("3a2a20"))
+		else:      # su şişesi
+			var s := dp + Vector3(0.40, 0.749, -0.10)
+			of.torna(Transform3D(Basis.IDENTITY, s), [[0.0, 0.0], [0.034, 0.0], [0.036, 0.008], [0.036, 0.135], [0.030, 0.160], [0.016, 0.180], [0.016, 0.190]], Color("a8cfe0"), 20, "parlak")
+			of.torna(Transform3D(Basis.IDENTITY, s + Vector3(0, 0.188, 0)), [[0.018, 0.0], [0.019, 0.018], [0.0, 0.021]], Color("2f5fa8"), 16)
+			of.torna(Transform3D(Basis.IDENTITY, s + Vector3(0, 0.060, 0)), [[0.0366, 0.0], [0.0366, 0.045]], Color("f0f2f4"), 20)
+		if i % 3 != 1:      # masanın yanına yaslı sırt çantası
+			var c := Transform3D(Basis(Vector3.UP, 0.5 - i * 0.4) * Basis(Vector3.RIGHT, -0.14), dp + Vector3(1.02, 0.205, -0.10))
+			var cr: Color = [Color("3f5f4c"), Color("6a3f3a"), Color("34465e")][i % 3]
+			of.golge(dp + Vector3(1.02, 0.004, -0.08), 0.0, 0.36, 0.26, 0.55, 0.10)
+			of.kutu(c, Vector3(0.31, 0.41, 0.165), 0.070, cr)
+			of.kutu(c * Transform3D(Basis.IDENTITY, Vector3(0, -0.065, 0.088)), Vector3(0.245, 0.200, 0.075), 0.034, cr.lightened(0.07))
+			of.kutu(c * Transform3D(Basis.IDENTITY, Vector3(0, 0.022, 0.127)), Vector3(0.200, 0.008, 0.006), 0.002, Color("c8b070"), "parlak")
+			of.kutu(c * Transform3D(Basis.IDENTITY, Vector3(0, 0.125, 0.0815)), Vector3(0.255, 0.008, 0.008), 0.002, Color("c8b070"), "parlak")
+			var on := c * Vector3(-0.045, 0.200, -0.02)
+			for q in 6:
+				var g := PI * (q + 1) / 6.0
+				var u := c * Vector3(-0.045 * cos(g), 0.200 + 0.045 * sin(g), -0.02)
+				of.boru(on, u, 0.007, cr.darkened(0.35))
+				on = u
+	# Toplantı köşesi: portmanto (iki mont), büyük bitki, çerçeveli belgeler
+	var pm := o + Vector3(8.95, 0, 7.30)
+	of.golge(pm, 0.0, 0.45, 0.45, 0.5, 0.12)
+	of.torna(Transform3D(Basis.IDENTITY, pm), [[0.0, 0.0], [0.19, 0.0], [0.20, 0.014], [0.06, 0.030], [0.020, 0.050], [0.018, 1.70], [0.030, 1.74], [0.0, 1.77]], Color("2f3238"), 22, "parlak")
+	for k in 6:
+		var a := TAU * k / 6.0 + 0.3
+		var v := Vector3(cos(a), 0, sin(a))
+		of.boru(pm + Vector3(0, 1.60, 0), pm + v * 0.13 + Vector3(0, 1.63, 0), 0.008, Color("2f3238"), "parlak")
+		of.boru(pm + v * 0.13 + Vector3(0, 1.63, 0), pm + v * 0.15 + Vector3(0, 1.70, 0), 0.008, Color("2f3238"), "parlak")
+	for k in 3:
+		var bx := o + Vector3(2.95, 2.15 - k * 0.52, 7.88)
+		of.cerceve(bx, 180.0, 0.56, 0.42, Color("f6f1e2"), Color("7a5a3a"))
+		of.kutu(Transform3D(Basis.IDENTITY, bx + Vector3(0, 0.125, -0.0075)), Vector3(0.30, 0.030, 0.003), 0.001, [Color("2a4a8a"), Color("8a2a2c"), Color("3a6b3a")][k])
+		for q in 4:
+			of.kutu(Transform3D(Basis.IDENTITY, bx + Vector3(0, 0.060 - q * 0.032, -0.0075)), Vector3(0.40 - 0.09 * (q % 2), 0.009, 0.003), 0.001, Color("8a8676"))
+		of.torna(Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), bx + Vector3(-0.17, -0.125, -0.0065)), [[0.030, 0.0], [0.026, 0.004], [0.0, 0.005]], Color("c49a3a"), 18, "parlak")
+	of.bitki(o + Vector3(8.0, 0, 7.25), 1.15, 41)
 
 
 func _build_office() -> void:
@@ -323,7 +410,7 @@ func _build_office() -> void:
 			var l := Props.box(self, Vector3(1.18, 0.012, 0.58), o + Vector3(x, 3.186, z), Color("f4f8ff"))
 			l.material_override = Props.mat(Color("f4f8ff"), 0.8, false, "", false)
 	var ol := OmniLight3D.new()
-	ol.position = o + Vector3(0, 2.8, 0)
+	ol.position = o + Vector3(0, 1.75, 0)      # tavana yakınken ortada parlak leke yapıyordu
 	ol.light_energy = 0.6
 	ol.omni_range = 14.0
 	add_child(ol)
@@ -382,7 +469,7 @@ func _build_office() -> void:
 		of.koltuk(sp, -90.0 * signf(seats[k].x), Color("3a4252"), false)
 		var p := Person.new(looks[k])
 		p.set_meta("gderi_tip", "s2026_kadin" if looks[k].get("skirt", false) else "s2026_erkek")      # G25b: kadro modeli tipi
-		p.set_meta("gderi_model", ["s2026_erkek_b", "s2026_kadin", "s2026_erkek", "s2026_kadin_b"][k])
+		p.set_meta("gderi_model", ["s2026_erkek_c", "s2026_kadin", "s2026_erkek", "s2026_kadin_b"][k])
 		p.position = sp
 		p.set_meta("no_talk", true)
 		# Toplantıda konuşan ikisi: tatil fotoğraflarını paylaşan (A) ve gözlüklü yanındaki (B); kartta masadaki kendileri

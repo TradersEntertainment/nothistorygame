@@ -9,6 +9,7 @@ extends Node3D
 ##   16.1 Düğme gagalandı → 13.6 (T1, Sinerji 2026'ya gelir) · 16.2 Leblebiye yenik düştü / süre bitti → 13.2
 ##   --autotest[=leb|late]   (varsayılan: 16.1)
 
+const Esya := preload("res://scripts/level/buro_esya.gd")
 const TIME := 90.0
 const START := Vector3(-11.0, 0.0, 10.0)
 const REMOTE := Vector3(11.0, 0.0, -7.0)
@@ -81,8 +82,12 @@ func _build() -> void:
 	remote = Node3D.new()
 	remote.position = REMOTE
 	add_child(remote)
-	Props.box(remote, Vector3(0.16, 0.06, 0.3), Vector3(0, 0.03, 0), Color("2a2d34"))
-	Props.cyl(remote, 0.01, 0.2, Vector3(0.05, 0.08, -0.14), Color("1a1a1e"), Vector3(70, 0, 0), 4)
+	var rg := Node3D.new()      # gövde: onaylı telsiz-kumanda modeli, sırtüstü yatar (düz kutuydu)
+	remote.add_child(rg)
+	Props.box(rg, Vector3(0.16, 0.06, 0.3), Vector3(0, 0.03, 0), Color("2a2d34"))
+	Props.cyl(rg, 0.01, 0.2, Vector3(0.05, 0.08, -0.14), Color("1a1a1e"), Vector3(70, 0, 0), 4)
+	EsyaModel.degistir(rg, "esya_telsiz_kumanda2", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1),
+		"kutu": AABB(Vector3(-0.08, 0.0, -0.24), Vector3(0.16, 0.06, 0.39))})
 	_red = Props.cyl(remote, 0.04, 0.03, Vector3(0, 0.075, 0.05), Color("ff3030"), Vector3.ZERO, 8, -1.0, 2.0)
 	_red.material_override = Props.mat(Color("ff3030"), 2.5, false, "", false)
 	var glow := OmniLight3D.new()
@@ -93,18 +98,23 @@ func _build() -> void:
 	remote.add_child(glow)
 	# Leblebi çuvalı (ağzı açık, etrafa dökülmüş)
 	# Çul çuval: aşağıda geniş, ağzı açık ve kıvrık, içi tepeleme leblebi
-	var sk := Props.cyl(self, 0.42, 0.7, SACK + Vector3(0, 0.35, 0), Color.WHITE, Vector3.ZERO, 10, 0.34)
-	Props.set_pattern(sk, Color("b89868"), "wood")
-	Props.cyl(self, 0.37, 0.1, SACK + Vector3(0, 0.72, 0), Color("a88858"), Vector3.ZERO, 10, 0.4)
-	Props.ball(self, 0.33, SACK + Vector3(0, 0.74, 0), Color("e8d0a0"), Vector3(1, 0.45, 1), 10)
-	for i in 10:
-		var ta := i * TAU / 10.0
-		Props.ball(self, 0.045, SACK + Vector3(cos(ta) * 0.22, 0.86, sin(ta) * 0.22), Color("f0dcae"), Vector3.ONE, 5)
-	for i in 14:
-		var a := i * 0.9
-		Props.ball(self, 0.05, SACK + Vector3(cos(a) * (0.6 + i * 0.04), 0.05, sin(a) * (0.6 + i * 0.04)), Color("e8d8a8"), Vector3.ONE, 5)
-	Props.label(self, "LEBLEBİ", SACK + Vector3(0, 0.4, 0.43), 26, Color("5a3a24"), Vector3(-6, 0, 0), 0.6)
-	Props.label(self, "LEBLEBİ", SACK + Vector3(0, 0.4, -0.43), 26, Color("5a3a24"), Vector3(6, 180, 0), 0.6)
+	if Esya.acik():
+		Esya.leblebi_cuvali(self, SACK)
+		for e: float in [0.0, 180.0]:      # boyayla basılmış yazı: çuvalın karnına yatık
+			Props.label(self, "LEBLEBİ", SACK + Vector3(0, 0.36, 0.462 if e == 0.0 else -0.462), 26, Color("5a3a24"), Vector3(-5.0 if e == 0.0 else 5.0, e, 0), 0.42)
+	else:
+		var sk := Props.cyl(self, 0.42, 0.7, SACK + Vector3(0, 0.35, 0), Color.WHITE, Vector3.ZERO, 10, 0.34)
+		Props.set_pattern(sk, Color("b89868"), "wood")
+		Props.cyl(self, 0.37, 0.1, SACK + Vector3(0, 0.72, 0), Color("a88858"), Vector3.ZERO, 10, 0.4)
+		Props.ball(self, 0.33, SACK + Vector3(0, 0.74, 0), Color("e8d0a0"), Vector3(1, 0.45, 1), 10)
+		for i in 10:
+			var ta := i * TAU / 10.0
+			Props.ball(self, 0.045, SACK + Vector3(cos(ta) * 0.22, 0.86, sin(ta) * 0.22), Color("f0dcae"), Vector3.ONE, 5)
+		for i in 14:
+			var a := i * 0.9
+			Props.ball(self, 0.05, SACK + Vector3(cos(a) * (0.6 + i * 0.04), 0.05, sin(a) * (0.6 + i * 0.04)), Color("e8d8a8"), Vector3.ONE, 5)
+		Props.label(self, "LEBLEBİ", SACK + Vector3(0, 0.4, 0.43), 26, Color("5a3a24"), Vector3(-6, 0, 0), 0.6)
+		Props.label(self, "LEBLEBİ", SACK + Vector3(0, 0.4, -0.43), 26, Color("5a3a24"), Vector3(6, 180, 0), 0.6)
 	# Hasan ile Hüseyin: Tolga'yı omuzlarında taşıyorlar (yanlış anlamış, "hasta" sanıyorlar)
 	hasan = Soldier.new(Color("b3262d"), "stand", "bork")
 	hasan.set_meta("spk", "SPK_HASAN")

@@ -14,6 +14,7 @@ extends Node3D
 ##   11.1 tutuklandı · 11.2 serbest/kaçtı · 11.3 Nihat katıldı · 11.4 iz kaybedildi · 11.5 · 11.6
 ##   --autotest[=arrest|escape|persuade|help|helpwall|lost|fired|hikmet|niko]   (varsayılan: 11.2)
 
+const Esya := preload("res://scripts/level/buro_esya.gd")
 const TOLGA_POS := Vector3(-4.0, 0.0, -43.0)
 const FIRE_POS := Vector3(-4.6, 0.0, -41.6)
 const KITCHEN_TOLGA := Vector3(-11.4, 0.0, -5.2)
@@ -192,10 +193,13 @@ func _build() -> void:
 	door = Node3D.new()
 	door.position = CampDay.SPAWN + Vector3(0, 0, 2.6)
 	add_child(door)
-	for s in [-1, 1]:
-		Props.box(door, Vector3(0.14, 2.4, 0.2), Vector3(s * 0.62, 1.2, 0), Color("8a8f98"))
-	Props.box(door, Vector3(1.38, 0.14, 0.2), Vector3(0, 2.4, 0), Color("8a8f98"))
-	Props.box(door, Vector3(1.1, 2.3, 0.06), Vector3(0, 1.15, 0.02), Color("5a6470"))
+	if Esya.acik():
+		Esya.saha_kapisi(door)
+	else:
+		for s in [-1, 1]:
+			Props.box(door, Vector3(0.14, 2.4, 0.2), Vector3(s * 0.62, 1.2, 0), Color("8a8f98"))
+		Props.box(door, Vector3(1.38, 0.14, 0.2), Vector3(0, 2.4, 0), Color("8a8f98"))
+		Props.box(door, Vector3(1.1, 2.3, 0.06), Vector3(0, 1.15, 0.02), Color("5a6470"))
 	var glow := OmniLight3D.new()
 	glow.position = Vector3(0, 1.8, -0.8)
 	glow.light_color = Color("b8d8ff")
