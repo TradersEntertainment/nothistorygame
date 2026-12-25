@@ -112,6 +112,7 @@ func _ready() -> void:
 		day = CampDay.new()
 		day.with_merchant = true      # pazar tüccarı (Y yolu: keçi, yüzük, mektup → kaftan)
 		add_child(day)
+		day.meydan_doldur()
 		day.goat.chase = player
 	else:
 		city = ByzCity.new()
