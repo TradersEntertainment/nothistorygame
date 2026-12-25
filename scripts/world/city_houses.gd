@@ -151,6 +151,22 @@ static func height(v: int) -> float:
 	return int(d[2]) * FH + 2.2 + int(d[1]) * 0.3
 
 
+## Evden eve değişen pay (0…1): evin yerinden, her açılışta aynı
+static func pay(c: Vector2, k: float) -> float:
+	return fposmod(sin(c.x * 12.9898 + c.y * 78.233 + k * 37.719) * 43758.5453, 1.0)
+
+
+## Evin boy çarpanı (sokaklar aynı boyda, aynı kalıptan evlerin dizisiydi) ve damın yönü: tabanı kare olan örneklerin yarısı
+## yan döner, alınlığı sokağa bakar
+static func boy(c: Vector2) -> float:
+	return lerpf(0.8, 1.24, pay(c, 1.0))
+
+
+static func yonu(h: Dictionary) -> float:
+	var s := size(int(h.get("v", 0)))
+	return float(h["yaw"]) + (PI * 0.5 if absf(s.x - s.z) < 0.1 and pay(h["c"], 2.0) < 0.5 else 0.0)
+
+
 ## Evler: list CityPlan.houses_in kayıtları. surf: görünen yüzey (x, z → y). free(x, z, pay): bölümün alanı dışı mı.
 ## nd: gece ışıkları (cephede fener).
 static func build(parent: Node3D, list: Array, surf: Callable, free: Callable, nd: Dressing) -> void:
@@ -171,23 +187,24 @@ static func build(parent: Node3D, list: Array, surf: Callable, free: Callable, n
 		var r := maxf(s.x, s.z) * 0.5
 		if not free.call(c.x, c.y, r + 2.0):
 			continue
-		var yaw: float = h["yaw"]
+		var yaw := yonu(h)
+		var by := boy(c)
 		var st := LowPoly.seat(c.x, c.y, r * 0.85, r * 0.85, surf)
 		var floor_y := st.x + 0.35 + st.y - 0.12          # döşeme: en yüksek köşenin hemen altı (kaide aşağıda)
 		var b := Basis(Vector3.UP, yaw)
 		var nk := Vector3i(floori(c.x / CELL), floori(c.y / CELL), v)
 		if not near.has(nk):
 			near[nk] = []
-		near[nk].append(Transform3D(b, Vector3(c.x, floor_y, c.y)))
+		near[nk].append(Transform3D(b * Basis.from_scale(Vector3(1.0, by, 1.0)), Vector3(c.x, floor_y, c.y)))
 		var fk := Vector2i(floori(c.x / CELL_FAR), floori(c.y / CELL_FAR))
 		if not far.has(fk):
 			far[fk] = [[], []]
-		far[fk][0].append(Transform3D(b * Basis.from_scale(Vector3(s.x, s.y, s.z)), Vector3(c.x, floor_y, c.y)))
+		far[fk][0].append(Transform3D(b * Basis.from_scale(Vector3(s.x, s.y * by, s.z)), Vector3(c.x, floor_y, c.y)))
 		far[fk][1].append(FAR_COLS[v % FAR_COLS.size()])
 		if i % 4 == 0:
 			var away: Vector2 = h["away"]
 			var f := c - away * (s.x * 0.5 + 0.08)
-			nd.at(Vector3(f.x, floor_y + 2.3, f.y), yaw).glow(Vector3(0.1, 0.45, 0.32), Vector3.ZERO, Color("ffc870"))
+			nd.at(Vector3(f.x, floor_y + 2.3 * by, f.y), float(h["yaw"])).glow(Vector3(0.1, 0.45, 0.32), Vector3.ZERO, Color("ffc870"))
 		i += 1
 	nd.at(Vector3.ZERO)
 	for fk: Vector2i in far:

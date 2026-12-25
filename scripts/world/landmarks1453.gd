@@ -1964,7 +1964,14 @@ static func shore_mesh(segs: Array, z_top: float, sea_y: float, vis: Callable, s
 			var uu := rng.randf_range(0.12, 0.95)
 			if rng.randf() < 0.55:
 				var pr := _sh_rib_at(L0, L1, rng.randf(), uu)
-				_sh_rock(k, pr, rng.randf_range(1.5, 3.6), rng.randf_range(1.2, 3.0), SH_ROCK.darkened(rng.randf_range(0.0, 0.2)), rng)
+				if boats.has("kaya"):      # kırık kaya kümesi (çağıran kurar): beş köşeli kaya, kıyı malzemesinde tuğla örülü kutuya benziyordu
+					var kb := rng.randf_range(0.7, 1.6)
+					for q in 4:
+						var kx := pr.x + (0.0 if q == 0 else rng.randf_range(-1.8, 1.8))
+						var kz := pr.z + (0.0 if q == 0 else rng.randf_range(-2.2, 2.2))
+						(boats["kaya"] as Array).append([Vector3(kx, float(vis.call(kx, kz)) + SH_OFF - 0.25 * kb, kz), kb * (1.0 if q == 0 else rng.randf_range(0.3, 0.6)), false])
+				else:
+					_sh_rock(k, pr, rng.randf_range(1.5, 3.6), rng.randf_range(1.2, 3.0), SH_ROCK.darkened(rng.randf_range(0.0, 0.2)), rng)
 			for q in 2 + rng.randi() % 3:
 				var pr2 := _sh_rib_at(L0, L1, rng.randf(), rng.randf_range(0.1, 0.95))
 				var bcol := [Color("557039"), Color("697a3c"), Color("7a8948"), Color("5f7039"), Color("898450")][rng.randi() % 5] as Color
