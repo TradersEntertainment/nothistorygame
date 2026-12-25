@@ -358,6 +358,49 @@ static func _kabartma(n: Node3D, W: float, H: float, z0: float, z1: float, zc: f
 				halka.call(Vector3(sx * W * 0.5, 6.4 + row * 5.2, zc - 2.4 + k * 4.8), 0.7, 2.6, Vector3(sx, 0, 0), 0.28, 0.2)
 			halka.call(Vector3(sx * (W * 0.5 + 2.4), 6.0 + k * 6.0, zc + 1.0 + 2.7), 0.5, 2.0, Vector3(0, 0, 1), 0.26, 0.2)
 			halka.call(Vector3(sx * (W * 0.5 + 2.4) + sx * 2.7, 6.0 + k * 6.0, zc + 1.0), 0.5, 2.0, Vector3(sx, 0, 0), 0.26, 0.2)
+	# Tuğla hatıllar: taş sıraların arasında üçer ince tuğla sırası (duvardan 2,5 cm taşar); pencere kemerlerinin üstünde tuğla-taş
+	# baklava friz. Eskiden bütün yüz tek bir baklava dokusuyla kaplıydı: yakından düz duvar kâğıdı.
+	var yuzler: Array = []      # [sol alt köşe, yatay yön, en, dış normal, yükseklik]
+	var kut := func(cx: float, cz: float, w: float, d: float, h: float) -> void:
+		yuzler.append([Vector3(cx - w * 0.5, 0, cz + d * 0.5), Vector3.RIGHT, w, Vector3.BACK, h])
+		yuzler.append([Vector3(cx - w * 0.5, 0, cz - d * 0.5), Vector3.RIGHT, w, Vector3.FORWARD, h])
+		yuzler.append([Vector3(cx + w * 0.5, 0, cz - d * 0.5), Vector3.BACK, d, Vector3.RIGHT, h])
+		yuzler.append([Vector3(cx - w * 0.5, 0, cz - d * 0.5), Vector3.BACK, d, Vector3.LEFT, h])
+	kut.call(0.0, zc, W, z1 - z0, H)
+	kut.call(-(W * 0.5 + 2.4), zc + 1.0, 5.4, 5.4, 20.0)
+	kut.call(W * 0.5 + 2.4, zc + 1.0, 5.4, 5.4, 20.0)
+	for yz: Array in yuzler:
+		var o: Vector3 = yz[0]
+		var t: Vector3 = yz[1]
+		var w: float = yz[2]
+		var nrm: Vector3 = yz[3]
+		var y := 0.95
+		var sira := 0
+		while y < float(yz[4]) - 0.6:
+			for q in 3:
+				var yy := y + q * 0.115
+				var a := o + Vector3(0, yy, 0) + nrm * 0.025
+				var u := Vector3(0, 0.075, 0)
+				var renk := tugla.darkened(0.05 * ((q + sira) % 4))
+				ag.quad(a, a + t * w, a + t * w + u, a + u, nrm, renk)
+				ag.quad(a + u, a + t * w + u, a + t * w + u - nrm * 0.03, a + u - nrm * 0.03, Vector3.UP, renk.lightened(0.1))
+			y += 1.3
+			sira += 1
+		for fy: float in ([9.98, 15.12] if w > 6.0 else [10.3, 16.6]):
+			if fy > float(yz[4]) - 0.5:
+				continue
+			var adet := maxi(3, int((w - 1.1) / 0.62))
+			var adim := (w - 1.1) / adet
+			for q in adet:
+				var m := o + t * (0.55 + (q + 0.5) * adim) + Vector3(0, fy, 0) + nrm * 0.03
+				var tepe := m + nrm * 0.075
+				var ks := [m - t * adim * 0.46, m + Vector3(0, 0.27, 0), m + t * adim * 0.46, m - Vector3(0, 0.27, 0)]
+				for e in 4:
+					var p0: Vector3 = ks[e]
+					var p1: Vector3 = ks[(e + 1) % 4]
+					ag.tri(p0, p1, tepe, nrm + ((p0 + p1) * 0.5 - m) * 1.6, (tugla if q % 2 == 0 else tas.lightened(0.08)).darkened(0.07 * e))
+			for s: float in [-0.36, 0.3]:      # frizi çerçeveleyen iki silme
+				ag.kutu(o + t * w * 0.5 + Vector3(0, fy + s, 0), t, nrm, w + 0.1, 0.075, 0.09, tas.darkened(0.06))
 	ag.mesh_ekle(n, load("res://scripts/level/moloz.gd").tas_mat(), "SarayKabartma")
 
 
@@ -368,7 +411,7 @@ static func palace(n: Node3D, lod: int, gece: bool) -> void:
 	var H := 16.0
 	var zc := (z0 + z1) * 0.5
 	# Gövde (üç kat) ve kat şeritleri (tuğla), saçak silmesi
-	_sol(n, Vector3(W, H, z1 - z0), Vector3(0, H * 0.5, zc), STONE, "tekfur", lod)
+	_sol(n, Vector3(W, H, z1 - z0), Vector3(0, H * 0.5, zc), STONE, "ashlar", lod)
 	for y: float in [5.2, 10.4]:
 		Props.box(n, Vector3(W + 0.12, 0.45, z1 - z0 + 0.12), Vector3(0, y, zc), BRICK)
 	Props.box(n, Vector3(W + 0.6, 0.5, z1 - z0 + 0.6), Vector3(0, H - 0.1, zc), STONE.darkened(0.08))
@@ -424,7 +467,7 @@ static func palace(n: Node3D, lod: int, gece: bool) -> void:
 	# Yan kuleler: şeritli gövde, mazgallı teras, piramit külah
 	for sx: float in [-1.0, 1.0]:
 		var ox := sx * (W * 0.5 + 2.4)
-		_sol(n, Vector3(5.4, 20.0, 5.4), Vector3(ox, 10.0, zc + 1.0), STONE.darkened(0.03), "tekfur", lod)
+		_sol(n, Vector3(5.4, 20.0, 5.4), Vector3(ox, 10.0, zc + 1.0), STONE.darkened(0.03), "ashlar", lod)
 		for y: float in [4.0, 9.0, 14.0, 19.0]:
 			Props.box(n, Vector3(5.52, 0.45, 5.52), Vector3(ox, y, zc + 1.0), BRICK)
 		Props.box(n, Vector3(6.0, 0.4, 6.0), Vector3(ox, 20.2, zc + 1.0), STONE.darkened(0.1))
