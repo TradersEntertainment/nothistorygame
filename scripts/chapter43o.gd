@@ -22,6 +22,7 @@ extends Node3D
 ## içinde (Bizans yarısı ve Ayasofya'daki ışık).
 ##   --autotest[=bad|miss]   (varsayılan: 43O.1; bad: bahanelerin hepsi kötü → 43O.2; miss: kazana yetişilmez, kuş "uçar")
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const OTAG := CampDay.OTAG_POS
 const STAGE := Vector3(0.0, 0.0, -47.0)            # halının ortası (sayebanın önü)
 const FATIH_AT := Vector3(-1.4, 0.0, -50.6)
@@ -111,24 +112,14 @@ func _build() -> void:
 	for p: Person in [fatih, zaganos, urban]:
 		p.face_toward(_gy(PLAYER_AT))
 	# Otağın önüne serilmiş halı ve dronun Büro kutusu
-	var rug := Props.box(self, Vector3(3.2, 0.02, 2.2), _gy(STAGE) + Vector3(0, 0.01, 0), Color("8a2a2a"))
-	rug.set_meta("no_audit", true)
-	Props.box(self, Vector3(2.8, 0.028, 1.8), _gy(STAGE) + Vector3(0, 0.016, 0), Color("c89a48"))
-	Props.box(self, Vector3(2.5, 0.036, 1.5), _gy(STAGE) + Vector3(0, 0.02, 0), Color("6a1e22"))   # halı katmanları 8 mm basamakla yükselir (üst yüzler çakışmasın)
-	var box := Props.box(self, Vector3(0.62, 0.22, 0.46), _gy(STAGE) + Vector3(0.9, 0.12, 0.3), Color("d8d4c8"))
-	var tag := Label3D.new()
-	tag.text = "ZAMAN BÜROSU\nZ-DR1 · 1453/7"
-	tag.font_size = 22
-	tag.pixel_size = 0.0022
-	tag.modulate = Color("2a2a30")
-	tag.outline_size = 0
-	tag.position = Vector3(0, 0.111, 0)
-	tag.rotation_degrees = Vector3(-90, 0, 0)
-	box.add_child(tag)
+	var hl := Mutfak.hali(self, _gy(STAGE), 0.0, Vector2(3.4, 2.3))      # üç düz renk levhaydı
+	if hl:
+		hl.scale.y *= 1.9      # yerdeki nal izleri (2,5 cm) halının üstüne çıkmasın
+	Drone.canta(self, Transform3D(Basis(Vector3.UP, -0.16), _gy(STAGE) + Vector3(0.95, 0.036, 0.1)), "ZAMAN BÜROSU\nZ-DR1 · 1453/7")
 	drone = Drone.new()
 	drone.ground_fn = func(x: float, z: float) -> float: return CampDay.height(x, z)
 	add_child(drone)
-	drone.global_position = _gy(STAGE) + Vector3(-0.3, 0.12, 0.0)
+	drone.global_position = _gy(STAGE) + Vector3(-0.3, 0.165, 0.0)      # kızak halıya değer
 	drone.yaw = PI                       # burnu otağa değil ordugâha (+z): kamera yerel -z'ye bakar
 	drone.fence = FENCE
 	# Kuş surların/şehrin üstünde alçalırsa Bizans savunucuları ateş eder (DroneDefense)
@@ -247,7 +238,7 @@ func _box_scene() -> void:
 	urban.talking = false
 	await hud.say("SPK_ZAGANOS", "D43O_Z_01")
 	await hud.say("SPK_FATIH", "D43O_F_01")
-	player.face(_gy(STAGE) + Vector3(0.9, 0.2, 0.3))
+	player.face(_gy(STAGE) + Vector3(0.95, 0.42, -0.2))
 	await hud.say("SPK_TOLGA", "D43O_T_READ")
 	player.face(fatih.global_position + Vector3(0, 1.5, 0))
 	await hud.say("SPK_FATIH", "D43O_F_02")

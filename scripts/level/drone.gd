@@ -12,6 +12,7 @@ extends Node3D
 ##
 ## Otomatik uçuş: fly_to(hedef) dronu hedefe götürür (Fatih'in elindeyken ve otomatik testte oyuncunun yerine).
 
+const Ofis := preload("res://scripts/level/ofis.gd")
 signal crashed(at: Vector3)
 
 const SPEED := 8.0
@@ -65,38 +66,55 @@ var _shape: SphereShape3D
 func _ready() -> void:
 	body = Node3D.new()
 	add_child(body)
-	var dark := Color("2a2c30")
-	var grey := Color("6a6e74")
-	Props.box(body, Vector3(0.26, 0.09, 0.34), Vector3.ZERO, dark)
-	Props.box(body, Vector3(0.2, 0.05, 0.22), Vector3(0, 0.065, -0.02), grey)
-	Props.box(body, Vector3(0.12, 0.03, 0.01), Vector3(0, 0.04, -0.175), Color("c8a030"), Vector3.ZERO, 0.4)   # Büro şeridi
+	# Tek ağda gövde: kabuk, kollar, motorlar, kızak (yirmi ayrı köşeli kutuydu, üstüne pahalı çiziyordu)
+	var koyu := Color("2a2c30")
+	var gri := Color("7c8086")
+	var o := Ofis.new()
+	o.kutu(_yer(Vector3(0, 0.0, 0.0)), Vector3(0.17, 0.075, 0.30), 0.034, koyu, "parlak")
+	o.kutu(_yer(Vector3(0, 0.040, -0.015), Vector3(-3, 0, 0)), Vector3(0.135, 0.050, 0.235), 0.024, gri, "parlak")
+	o.kutu(_yer(Vector3(0, 0.052, 0.085), Vector3(-6, 0, 0)), Vector3(0.095, 0.034, 0.10), 0.010, koyu.lightened(0.08), "parlak")      # pil
+	o.kutu(_yer(Vector3(0, 0.0655, -0.060), Vector3(-3, 0, 0)), Vector3(0.118, 0.003, 0.018), 0.001, Color("c8a030"), "parlak")      # Büro şeridi
+	for sx: float in [-1.0, 1.0]:
+		o.kutu(_yer(Vector3(sx * 0.038, 0.006, -0.149)), Vector3(0.026, 0.017, 0.008), 0.004, Color("0c0e12"), "parlak")      # ön algılayıcılar
+		o.boru(Vector3(sx * 0.105, -0.122, -0.115), Vector3(sx * 0.105, -0.122, 0.125), 0.0055, koyu, "mat", 8)      # kızak
+		for sz: float in [-0.075, 0.085]:
+			o.boru(Vector3(sx * 0.062, -0.026, sz), Vector3(sx * 0.105, -0.120, sz * 1.12), 0.0055, gri, "mat", 8)
 	for i in 4:
 		var sx := -1.0 if i % 2 == 0 else 1.0
 		var sz := -1.0 if i < 2 else 1.0
-		var arm_to := Vector3(sx * 0.27, 0.02, sz * 0.27)
-		var arm := Props.box(body, Vector3(0.04, 0.03, 0.36), arm_to * 0.5, dark)
-		arm.rotation.y = atan2(arm_to.x, arm_to.z)
-		Props.cyl(body, 0.035, 0.06, arm_to + Vector3(0, 0.02, 0), grey, Vector3.ZERO, 8)
+		var uc := Vector3(sx * 0.27, 0.02, sz * 0.27)
+		var kok := Vector3(sx * 0.055, 0.004, sz * 0.085)
+		var y := (uc - kok).normalized()
+		var x := y.cross(Vector3.UP).normalized()
+		o.torna(Transform3D(Basis(x, y, x.cross(y)), kok), [[0.021, 0.0], [0.013, 0.10], [0.012, kok.distance_to(uc)]], koyu, 12, "parlak")
+		o.torna(_yer(uc - Vector3(0, 0.020, 0)), [[0.0, 0.0], [0.019, 0.002], [0.024, 0.010], [0.024, 0.030], [0.021, 0.034]], koyu, 16, "parlak")
+		o.torna(_yer(uc + Vector3(0, 0.014, 0)), [[0.021, 0.0], [0.021, 0.024], [0.015, 0.031], [0.0, 0.032]], gri.lightened(0.1), 16, "parlak")
 		var rotor := Node3D.new()
-		rotor.position = arm_to + Vector3(0, 0.06, 0)
+		rotor.position = uc + Vector3(0, 0.050, 0)
 		body.add_child(rotor)
-		var blade := Props.box(rotor, Vector3(0.3, 0.006, 0.03), Vector3.ZERO, Color("1e2024"))
-		blade.rotation.y = 0.3 * i
+		var pal := MeshInstance3D.new()
+		pal.mesh = _pal()
+		pal.material_override = Ofis.malzeme("parlak")
+		pal.rotation.y = 0.35 + 0.8 * i
+		pal.scale.x = 1.0 if i in [0, 3] else -1.0      # karşılıklı pervaneler ters burulur
+		rotor.add_child(pal)
 		var disc := Props.cyl(rotor, 0.15, 0.004, Vector3.ZERO, Color(0.8, 0.8, 0.85, 0.12), Vector3.ZERO, 16)
 		disc.material_override = Props.mat(Color(0.8, 0.8, 0.85, 0.12), 0.0, true)
 		disc.set_meta("disc", true)
 		disc.visible = false
 		_rotors.append(rotor)
-		# Ayaklar
-		Props.cyl(body, 0.008, 0.12, Vector3(sx * 0.1, -0.09, sz * 0.12), grey, Vector3.ZERO, 4)
+	o.kur(body)
 	for c in [Color("ff2a1a"), Color("2aff5a")]:
-		var led := Props.ball(body, 0.018, Vector3(-0.1 if c.r > 0.5 else 0.1, 0.0, -0.17), c, Vector3.ONE, 6, 2.0)
+		var led := Props.ball(body, 0.009, Vector3(-0.27 if c.r > 0.5 else 0.27, -0.004, -0.27), c, Vector3.ONE, 8, 2.0)
 		_leds.append(led)
 	gimbal = Node3D.new()
 	gimbal.position = Vector3(0, -0.07, -0.12)
 	body.add_child(gimbal)
-	Props.ball(gimbal, 0.045, Vector3.ZERO, dark, Vector3.ONE, 8)
-	Props.cyl(gimbal, 0.02, 0.02, Vector3(0, 0, -0.04), Color("101418"), Vector3(90, 0, 0), 10)
+	var g := Ofis.new()
+	g.kutu(_yer(Vector3(0, 0, 0.002)), Vector3(0.044, 0.040, 0.048), 0.012, koyu, "parlak")
+	g.torna(_yer(Vector3(0, 0, -0.020), Vector3(-90, 0, 0)), [[0.017, 0.0], [0.017, 0.012], [0.014, 0.014], [0.012, 0.010], [0.0, 0.009]], Color("14181e"), 18, "parlak")
+	g.boru(Vector3(0, 0.018, 0.012), Vector3(0, 0.045, 0.020), 0.008, gri, "parlak", 10)
+	g.kur(gimbal)
 	cam = Camera3D.new()
 	cam.position = Vector3(0, 0, -0.06)
 	cam.fov = 78.0
@@ -470,3 +488,85 @@ func _update_ui() -> void:
 			_warn.visible = true
 		else:
 			_warn.visible = false
+
+
+static func _yer(p: Vector3, egim := Vector3.ZERO) -> Transform3D:
+	return Transform3D(Basis.from_euler(egim * PI / 180.0), p)
+
+
+static var _pal_ag: ArrayMesh
+## İki kanatlı pervane: kök geniş, uç ince; kanat yukarı bükülü ve burulu (düz çubuktu)
+static func _pal() -> ArrayMesh:
+	if _pal_ag:
+		return _pal_ag
+	var o := Ofis.new()
+	o.torna(_yer(Vector3(0, -0.004, 0)), [[0.0, 0.0], [0.010, 0.0], [0.010, 0.008], [0.006, 0.013], [0.0, 0.014]], Color("c8a030"), 12, "parlak")
+	const EN := [0.014, 0.026, 0.024, 0.019, 0.010]
+	for e: float in [0.0, PI]:
+		var kesit: Array = []
+		for i in EN.size():
+			var t := float(i) / (EN.size() - 1)
+			var b := Basis(Vector3.UP, e) * Basis(Vector3.RIGHT, lerpf(0.42, 0.14, t))
+			var m: Vector3 = Basis(Vector3.UP, e) * Vector3(lerpf(0.008, 0.150, t), 0.004 + 0.006 * t * t, 0.004 * sin(t * PI))
+			kesit.append([m - b * Vector3(0, 0, EN[i] * 0.5), m + b * Vector3(0, 0, EN[i] * 0.5), b * Vector3.UP])
+		var s: SurfaceTool = o._al("parlak")
+		for i in kesit.size() - 1:
+			var p: Array = kesit[i]
+			var q: Array = kesit[i + 1]
+			for yz: float in [1.0, -1.0]:
+				var d: Vector3 = Vector3.UP * 0.0009 * yz
+				var c := Color("c8a030") if i == EN.size() - 2 else Color("1e2024")
+				o._ucgen(s, [p[0] + d, p[1] + d, q[1] + d], [p[2] * yz, p[2] * yz, q[2] * yz], c)
+				o._ucgen(s, [p[0] + d, q[1] + d, q[0] + d], [p[2] * yz, q[2] * yz, q[2] * yz], c)
+	_pal_ag = (o._st["parlak"] as SurfaceTool).commit()
+	return _pal_ag
+
+
+## Büro'nun dron çantası: kapağı açık sert plastik kutu, içi oyulmuş sünger, mandallar, kulp, önünde etiket
+static func canta(parent: Node3D, xf: Transform3D, yazi: String) -> Node3D:
+	var k := Node3D.new()
+	parent.add_child(k)
+	k.transform = xf
+	const B := Vector3(0.66, 0.17, 0.62)
+	var renk := Color("c9c6ba")
+	var sunger := Color("26272b")
+	var o := Ofis.new()
+	o.kutu(_yer(Vector3(0, 0.010, 0)), Vector3(B.x - 0.01, 0.020, B.z - 0.01), 0.008, renk.darkened(0.1), "parlak")
+	for e: float in [-1.0, 1.0]:
+		o.kutu(_yer(Vector3(0, B.y * 0.5, e * (B.z * 0.5 - 0.010))), Vector3(B.x, B.y, 0.020), 0.008, renk, "parlak")
+		o.kutu(_yer(Vector3(e * (B.x * 0.5 - 0.010), B.y * 0.5, 0)), Vector3(0.020, B.y, B.z), 0.008, renk, "parlak")
+		for z: float in [-0.17, 0.17]:      # yan dikme nervürleri
+			o.kutu(_yer(Vector3(e * (B.x * 0.5 + 0.002), B.y * 0.5, z)), Vector3(0.010, B.y - 0.03, 0.030), 0.004, renk.darkened(0.06), "parlak")
+		o.kutu(_yer(Vector3(e * 0.21, B.y - 0.022, B.z * 0.5 + 0.004)), Vector3(0.045, 0.050, 0.012), 0.004, Color("3a3c42"), "parlak")      # mandallar
+		o.boru(Vector3(e * 0.20 - 0.03, B.y + 0.004, -B.z * 0.5), Vector3(e * 0.20 + 0.03, B.y + 0.004, -B.z * 0.5), 0.008, Color("3a3c42"), "parlak", 10)      # menteşe
+	o.kutu(_yer(Vector3(0, 0.075, 0)), Vector3(B.x - 0.036, 0.13, B.z - 0.036), 0.004, sunger)
+	# süngerin oyuğu: kuşun gövdesi ve dört kolu, köşede kumanda yuvası
+	var oy := Color("0d0d0f")
+	o.kutu(_yer(Vector3(-0.03, 0.1402, 0)), Vector3(0.19, 0.002, 0.33), 0.0009, oy)
+	for e: float in [-1.0, 1.0]:
+		o.kutu(_yer(Vector3(-0.03, 0.1404, 0), Vector3(0, e * 45.0, 0)), Vector3(0.70 * 0.74, 0.002, 0.050), 0.0009, oy)
+		for z: float in [-1.0, 1.0]:
+			o.torna(_yer(Vector3(-0.03 + e * 0.185, 0.1396, z * 0.185)), [[0.052, 0.0], [0.052, 0.0022], [0.0, 0.0022]], oy, 18)
+	o.boru(Vector3(-0.075, B.y * 0.62, B.z * 0.5 + 0.030), Vector3(0.075, B.y * 0.62, B.z * 0.5 + 0.030), 0.009, Color("3a3c42"), "parlak", 10)      # kulp
+	for e: float in [-1.0, 1.0]:
+		o.boru(Vector3(e * 0.072, B.y * 0.62, B.z * 0.5 - 0.002), Vector3(e * 0.072, B.y * 0.62, B.z * 0.5 + 0.032), 0.007, Color("3a3c42"), "parlak", 8)
+	# kapak: arkadan menteşeli, geriye yaslı; iç yüzü yumurta karton biçimli sünger
+	var kp := Transform3D(Basis(Vector3.RIGHT, deg_to_rad(-14.0)), Vector3(0, B.y + 0.006, -B.z * 0.5 - 0.006))
+	o.kutu(kp * _yer(Vector3(0, B.z * 0.5, -0.022)), Vector3(B.x, B.z, 0.044), 0.012, renk, "parlak")
+	o.kutu(kp * _yer(Vector3(0, B.z * 0.5, 0.004)), Vector3(B.x - 0.05, B.z - 0.05, 0.016), 0.003, sunger)
+	for i in 9:
+		for j in 8:
+			o.torna(kp * _yer(Vector3((i - 4) * 0.066, B.z * 0.5 + (j - 3.5) * 0.068, 0.011), Vector3(90, 0, 0)), [[0.031, 0.0], [0.020, 0.012], [0.0, 0.017]], sunger.lightened(0.05), 8)
+	o.kutu(kp * _yer(Vector3(0, B.z * 0.5, 0.030)), Vector3(0.40, 0.15, 0.004), 0.0015, Color("e9e6da"))
+	o.kutu(kp * _yer(Vector3(0, B.z * 0.5 + 0.062, 0.0325)), Vector3(0.40, 0.018, 0.002), 0.0008, Color("c8a030"))
+	o.kur(k)
+	var t := Label3D.new()
+	t.text = yazi
+	t.font_size = 44
+	t.pixel_size = 0.00098
+	t.modulate = Color("2a2a30")
+	t.outline_size = 0
+	t.transform = kp * _yer(Vector3(0, B.z * 0.5 - 0.010, 0.0335))
+	k.add_child(t)
+	Props.strip_outlines(k)
+	return k

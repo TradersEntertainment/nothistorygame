@@ -30,7 +30,7 @@ const YORELER := {
 		"kuruluk": 0.5, "cignenme": 0.4},
 	"kusatma": {"c_ot": Color("5a6831"), "c_ot2": Color("495628"), "c_kuru": Color("867c51"), "c_toprak": Color("6e533a"),
 		"c_camur": Color("3d3027"), "c_cakil": Color("847c70"), "c_kum": Color("ac9a7c"), "c_kaya": Color("767066"),
-		"kuruluk": 0.5, "cignenme": 0.45},
+		"kuruluk": 0.5, "cignenme": 0.45, "cakil_carpan": 0.3},      # çiğnenmiş çayır (arnavut kaldırımı gibi okunuyordu)
 	"kiyi": {"c_ot": Color("596d32"), "c_ot2": Color("465d29"), "c_kuru": Color("8e8355"), "c_toprak": Color("786148"),
 		"c_camur": Color("42352a"), "c_cakil": Color("8e877a"), "c_kum": Color("b8a684"), "c_kaya": Color("7e786e"),
 		"kuruluk": 0.3, "cignenme": 0.1},
@@ -82,6 +82,7 @@ static func _yore_uygula(ad: String) -> void:
 	for k: String in ["kuruluk", "cignenme", "kar", "yol_camur"]:
 		m.set_shader_parameter(k, 0.0)
 	m.set_shader_parameter("su_y", -10000.0)
+	m.set_shader_parameter("cakil_carpan", 1.0)
 	ayarla(y)
 
 
@@ -676,7 +677,11 @@ class Ortu extends Node3D:
 					hd["ton"] = Color(0.82, 0.8, 0.74)
 				elif not eski:
 					hd["ton"] = Color(0.62, 0.57, 0.5)      # kireç beyazı taş (uzaktan sarımsak gibi): toprağın tonunda
-				var ags: Array = GModel.pismis_ag(String(e[0]), hd, false)
+				# Hazır gelincik ve papatyanın sapı parmak, çiçeği tabak kadardı; kekik ve ot tutamı iri köşeli yapraklı marul gibiydi:
+				# ince saplı, gerçek ölçülü ağ (kir_esya; üçgeni de hazır modelden az)
+				var cicek: String = {"m_papatya": "papatya", "m_gelincik": "gelincik", "m_kekik": "kekik", "m_ot1": "yonca", "m_mantar": "yonca", "m_ot2": "ot"}.get(t, "")
+				var kir: GDScript = load("res://scripts/level/kir_esya.gd") if cicek != "" else null
+				var ags: Array = [kir.cicek_ag(cicek)] if kir else GModel.pismis_ag(String(e[0]), hd, false)
 				if ags.is_empty():
 					continue
 				if not eski:
@@ -695,6 +700,8 @@ class Ortu extends Node3D:
 					mi.name = "Ortu_" + t
 					mi.multimesh = mm
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					if kir:
+						mi.material_override = kir.cicek_mat()
 					mi.set_meta("gmodel", String(e[0]))
 					mi.set_meta("gmodel_kat", "tas" if t.begins_with("m_tas") else ("ahsap" if t in ["m_kutuk", "m_dal"] else "bitki"))
 					mi.set_meta("no_walk", true)
@@ -816,7 +823,7 @@ class Ortu extends Node3D:
 		if cig > 0.25:
 			return                      # çiğnenmiş yol / oyuncu yolu: açık kalır
 		var aday: Array = []            # [tur, olasılık]
-		var su_yakin := gy < su_y + 1.4
+		var su_yakin := gy < su_y + 1.4 and (not ayar.has("saz") or bool((ayar["saz"] as Callable).call(cx, cz)))      # ayar.saz: (x, z) → kıyı mı
 		if kar:
 			aday = [["m_tas1", 0.05], ["m_kutuk", 0.012]]
 		else:
@@ -825,8 +832,8 @@ class Ortu extends Node3D:
 				["m_cali", 0.05 * otp * (0.4 + calilik)], ["m_kekik", 0.04 * otp * (1.0 - obek.x * 0.5)],
 				["m_devedikeni", 0.03 * (0.3 + obek.x) * otp], ["m_kuru_ot", 0.09 * otp * (0.3 + obek.x)],
 				["m_ot1", 0.10 * otp], ["m_ot2", 0.06 * otp * (0.4 + calilik)],
-				["m_papatya", 0.05 if otp > 0.55 and obk2.x > 0.6 and obk2.y <= 0.55 else 0.0],
-				["m_gelincik", 0.05 if otp > 0.55 and obk2.x > 0.6 and obk2.y > 0.55 else 0.0],
+				["m_papatya", 0.09 if otp > 0.55 and obk2.x > 0.6 and obk2.y <= 0.55 else 0.0],
+				["m_gelincik", 0.09 if otp > 0.55 and obk2.x > 0.6 and obk2.y > 0.55 else 0.0],
 				["m_tas1", 0.016 * (1.25 - otp) * float(ayar.get("tas", 1.0))],
 				["m_kutuk", 0.006 * float(ayar.get("dal", 1.0))], ["m_dal", 0.012 * float(ayar.get("dal", 1.0))],
 				["m_mantar", 0.006 * otp * calilik], ["m_sazlik", 0.22 if su_yakin else 0.0],

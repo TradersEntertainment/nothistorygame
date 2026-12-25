@@ -206,15 +206,15 @@ static func item(key: String) -> ArrayMesh:
 				var h := rng.randf_range(0.3, 0.5)
 				_blade(m, b, h, 0.008, Vector3(0.02, 0, 0.02), Color("3e6a24"), Color("5e8a34"))
 				var c := b + Vector3(0, h, 0)
-				IstBitki.add_blob(m, c, Vector3(0.07, 0.035, 0.07), i, Color("d62c1c"), Color("f05a30"), 5, 2, 0.8, 0.1)
-				IstBitki.add_blob(m, c + Vector3(0, 0.03, 0), Vector3(0.02, 0.015, 0.02), i, Color("181010"), Color("181010"), 4, 2, 1.0, 0.0)
+				IstBitki.add_blob(m, c, Vector3(0.042, 0.024, 0.042), i, Color("d62c1c"), Color("f05a30"), 5, 2, 0.8, 0.1)
+				IstBitki.add_blob(m, c + Vector3(0, 0.02, 0), Vector3(0.012, 0.01, 0.012), i, Color("181010"), Color("181010"), 4, 2, 1.0, 0.0)
 		"papatya":
 			for i in 3:
 				var b := Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
-				var h := rng.randf_range(0.25, 0.4)
+				var h := rng.randf_range(0.17, 0.32)
 				_blade(m, b, h, 0.008, Vector3(0.0, 0, 0.03), Color("3e6a24"), Color("5e8a34"))
-				IstBitki.add_blob(m, b + Vector3(0, h, 0.03), Vector3(0.07, 0.02, 0.07), i, Color("f8f6ea"), Color("ffffff"), 6, 2, 1.0, 0.05)
-				IstBitki.add_blob(m, b + Vector3(0, h + 0.015, 0.03), Vector3(0.025, 0.015, 0.025), i, Color("f0c820"), Color("f0c820"), 4, 2, 1.0, 0.0)
+				IstBitki.add_blob(m, b + Vector3(0, h, 0.03), Vector3(0.027, 0.008, 0.027), i, Color("f8f6ea"), Color("ffffff"), 6, 2, 1.0, 0.05)
+				IstBitki.add_blob(m, b + Vector3(0, h + 0.006, 0.03), Vector3(0.011, 0.008, 0.011), i, Color("f0c820"), Color("f0c820"), 4, 2, 1.0, 0.0)
 		"bakla":
 			for i in 3:
 				var b := Vector3(rng.randf_range(-0.1, 0.1), 0, rng.randf_range(-0.1, 0.1))
@@ -385,8 +385,8 @@ static func patch(host: Node3D, tur: String, alan: Vector2, k: float, lod: int, 
 			var gl := Acc.new()
 			var pa := Acc.new()
 			_scatter(o, rng, alan, 1.8, f, 0.9, 1.5, 0.14)
-			_scatter(gl, rng, alan, 0.7, f, 0.9, 1.3, 0.1)
-			_scatter(pa, rng, alan, 0.6, f, 0.9, 1.3, 0.05)
+			_scatter(gl, rng, alan, 1.0, f, 0.9, 1.3, 0.1)
+			_scatter(pa, rng, alan, 1.1, f, 0.9, 1.3, 0.05)
 			_mm(root, item("ot"), o.xf, o.cols, "cayir_ot")
 			_mm(root, item("gelincik"), gl.xf, gl.cols, "cayir_gelincik")
 			_mm(root, item("papatya"), pa.xf, pa.cols, "cayir_papatya")
