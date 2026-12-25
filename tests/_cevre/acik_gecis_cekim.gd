@@ -6,6 +6,7 @@ const CIZIM := preload("res://scripts/acikdunya/ortu_cizim.gd")
 const YER := "C:/oyun/kare/ajan/gecis/"
 var ch: Node
 var pl: Player
+var kisa := false        # yalnız örtüler ve oyalanma (bölüm değiştirmeden)
 var _n := 0
 
 
@@ -40,6 +41,7 @@ func _ready() -> void:
 	GameState.shots_dir = ""
 	GameState.autotest = false
 	var hud: Hud = ch.get("hud")
+	hud.offset.y = 4000.0      # bölümün açılış konuşması örtünün altında kalmasın: oyunda kapıda kimse konuşmuyor
 	pl.frozen = false
 	var t0 := Time.get_ticks_msec()
 	while hud._fade.color.a > 0.02 and Time.get_ticks_msec() - t0 < 30000:
@@ -69,8 +71,8 @@ func _ready() -> void:
 	g.global_position = pl.global_position - pl.global_transform.basis.z * 3.0 + pl.global_transform.basis.x * 0.6
 	await get_tree().create_timer(1.5).timeout
 	oy.basla(pl, "nobetci", g)
-	for i in 4:
-		await get_tree().create_timer(1.1).timeout
+	for i in 8:
+		await get_tree().create_timer(0.75).timeout
 		await kare("nobet%d" % i)
 	oy.dur()
 	t0 = Time.get_ticks_msec()
@@ -78,13 +80,17 @@ func _ready() -> void:
 		await get_tree().process_frame
 	oy.basla(pl, "silkele")
 	oy.dur()
-	await get_tree().create_timer(0.75).timeout
-	for i in 3:
+	await get_tree().create_timer(0.85).timeout
+	for i in 4:
 		await kare("silk%d" % i)
 		await get_tree().create_timer(0.22).timeout
 	t0 = Time.get_ticks_msec()
 	while not oy.bitti and Time.get_ticks_msec() - t0 < 8000:
 		await get_tree().process_frame
+	if kisa:
+		print("GECISCEK bitti kare=%d" % _n)
+		get_tree().quit()
+		return
 	# 3: asıl geçiş: ordugâhtan otağa (12), oyundaki gibi yükleme perdesinin yolundan
 	var z := Izle.new()
 	z.cek = self

@@ -31,13 +31,16 @@ func dur() -> void:
 	_dur = true
 
 
-## Kameranın yerelinde yoklanan yerler: iki omuz, iki bel (üst üste aynı yere dokunmaz)
-const YOKLA := [[Vector3(0.24, -0.40, -0.26), false], [Vector3(-0.24, -0.40, -0.26), true],
-	[Vector3(0.20, -0.78, -0.24), false], [Vector3(-0.20, -0.78, -0.24), true]]
+## Göze göre yoklanan yerler: iki omuz, iki bel (üst üste aynı yere dokunmaz). Gövdenin önünde: el görüşe girsin
+const YOKLA := [[Vector3(0.22, -0.25, -0.32), false], [Vector3(-0.22, -0.25, -0.32), true],
+	[Vector3(0.19, -0.58, -0.34), false], [Vector3(-0.19, -0.58, -0.34), true]]
+const BAK := -0.36               # rad: üstü aranan önüne bakar (yalnız başta; sonra bakış oyuncunun)
 
 func _ara(pl: Player, g: Node3D) -> void:
 	var ev := g.global_transform
 	await Stage.approach(g, pl.global_position, 0.78, 1.5)
+	if is_instance_valid(pl) and pl.camera.rotation.x > BAK:
+		pl.create_tween().tween_property(pl.camera, "rotation:x", BAK, 0.05 if Stage.fast() else 0.6).set_trans(Tween.TRANS_SINE)
 	while is_instance_valid(g) and is_instance_valid(pl):
 		for y: Array in YOKLA:
 			if not is_instance_valid(g) or not is_instance_valid(pl):
@@ -81,16 +84,19 @@ func _silk(pl: Player) -> void:
 	while is_instance_valid(pl) and pl.leg != null:
 		var b := pl.leg
 		b.visible = true
-		b.position = Vector3(0.13, -0.46, 0.05)
-		b.rotation_degrees = Vector3(40.0, 0.0, 0.0)
+		# Aşağı bakan gözün önüne kalkar (tekmedeki bacak): başta kadrajın altında, kalkınca ayak bakışın 18° altında
+		b.position = Vector3(0.13, -0.66, -0.06)
+		b.rotation_degrees = Vector3(62.0, 0.0, 0.0)
 		var t2 := pl.create_tween()
-		t2.tween_property(b, "rotation_degrees:x", 70.0, 0.38 * h).set_trans(Tween.TRANS_SINE)
+		t2.tween_property(b, "rotation_degrees:x", 88.0, 0.42 * h).set_trans(Tween.TRANS_SINE)
+		t2.parallel().tween_property(b, "position", Vector3(0.13, -0.36, -0.24), 0.42 * h).set_trans(Tween.TRANS_SINE)
 		for k in 4:
 			t2.tween_property(b, "rotation_degrees:z", 6.0 if k % 2 == 0 else -5.0, 0.09 * h).set_trans(Tween.TRANS_SINE)
 			if k % 2 == 0:
 				t2.tween_callback(Audio.sfx.bind("footstep_slipper", -24.0, 1.25))
 		t2.tween_property(b, "rotation_degrees:z", 0.0, 0.10 * h)
-		t2.tween_property(b, "rotation_degrees:x", 38.0, 0.34 * h).set_trans(Tween.TRANS_SINE)
+		t2.tween_property(b, "rotation_degrees:x", 62.0, 0.36 * h).set_trans(Tween.TRANS_SINE)
+		t2.parallel().tween_property(b, "position", Vector3(0.13, -0.66, -0.06), 0.36 * h).set_trans(Tween.TRANS_SINE)
 		await t2.finished
 		if not is_instance_valid(pl):
 			return

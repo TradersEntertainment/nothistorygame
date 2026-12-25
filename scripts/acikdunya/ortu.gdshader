@@ -60,13 +60,14 @@ float nobetci(vec2 q) {
 // Altta kalan görüntü: örtü yaklaştıkça göz yakına uyar, arkası bulanır
 vec3 arka(vec2 suv, float ac) {
 	if (p >= 0.999) return vec3(0.0);
-	float l = ac * p;
-	vec2 r = vec2(0.0022, 0.0039) * l * 2.2;
-	vec3 c = textureLod(ekran, suv, l).rgb * 0.28;
-	c += textureLod(ekran, suv + vec2(r.x, r.y * 0.4), l).rgb * 0.18;
-	c += textureLod(ekran, suv + vec2(-r.x, -r.y * 0.4), l).rgb * 0.18;
-	c += textureLod(ekran, suv + vec2(r.x * 0.4, -r.y), l).rgb * 0.18;
-	c += textureLod(ekran, suv + vec2(-r.x * 0.4, r.y), l).rgb * 0.18;
+	// 16 örnek, altın açıyla dağılmış: az örnekte yazılar ve direkler çift görünüyordu (bu çizicide ekranın küçük kopyaları yok)
+	vec2 r = vec2(0.0048, 0.0085) * ac * p;
+	vec3 c = vec3(0.0);
+	for (int k = 0; k < 16; k++) {
+		float g = float(k) * 2.39996;
+		c += textureLod(ekran, suv + r * sqrt((float(k) + 0.5) / 16.0) * vec2(cos(g), sin(g)), 0.0).rgb;
+	}
+	c /= 16.0;
 	return c * goz;
 }
 
@@ -118,7 +119,7 @@ vec3 cadir(vec2 u, float en, vec3 alt) {
 		vec3 ar = isik * (0.17 + 0.55 * cuk) * (1.05 - 0.55 * Y) * (0.86 + 0.20 * (1.0 - dok)) * (1.0 - 0.35 * bs);
 		if (golge > 0.001) {
 			float g = nobetci(vec2(X + 0.012 * hh - golge_x * en, Y - 0.10) / 0.92);
-			ar *= 1.0 - golge * 0.80 * (1.0 - ss(-0.030, 0.035, g));
+			ar *= 1.0 - golge * 0.80 * (1.0 - ss(-0.020, 0.024, g));
 		}
 		vec3 on = ic * isik * (0.25 + 0.95 * dif) * (0.45 + 0.55 * cuk) * 2.6;
 		vec3 c = tb * (ar + on + 0.004) + isik * tb * 0.35 * exp(-kar(d / 0.005)) * (1.0 - p * 0.6);
@@ -146,8 +147,7 @@ vec3 kapi(vec2 u, float en, vec3 alt) {
 	float f = k * 6.0 - i + 0.020 * sin(v * 3.0 + i * 2.1) + 0.012 * sin(v * 7.1 + i);
 	vec3 al = dog(texture(doku, vec2(i * 0.371 + clamp(f, 0.0, 1.0) * 0.135, v * 0.62 + r.r * 0.9)).rgb) * 2.3 * (0.80 + 0.45 * r.g);
 	float kn = min(f, 1.0 - f);
-	float pah = ss(0.0, 0.035, kn);
-	float ara = (1.0 - ss(0.0015, 0.0045 + 0.0075 * r.b * r.b * kolon, kn)) * kolon;
+	float ara = (1.0 - ss(0.0010, 0.0035 + 0.0055 * r.b * r.b * kolon, kn)) * kolon;
 	float kus = 0.0;
 	float kg = 0.0;
 	float kv = 0.0;
@@ -172,12 +172,13 @@ vec3 kapi(vec2 u, float en, vec3 alt) {
 	al *= 1.0 - 0.55 * kg * (1.0 - kus);
 	al = mix(al, vec3(0.045, 0.042, 0.040) * (1.0 + 1.3 * clamp(cn, -0.6, 1.2)), cv);
 	ara *= 1.0 - kus;
+	float pah = mix(ss(0.0, 0.035, kn), 1.0, kus);
 	float lg = 1.0;
 	if (golge > 0.001) lg = 1.0 - golge * 0.92 * (1.0 - ss(-0.02, 0.03, nobetci(vec2(X - golge_x * en, Y - 0.06) / 0.95)));
 	float par = (0.55 + 0.45 * sin(v * 2.2 + i * 1.7 + t * 0.25)) * (0.7 + 0.6 * gn(vec2(i * 0.21 + 0.1, v * 0.12 + t * 0.006)).r);
 	float hale = exp(-kn / 0.10) * (1.0 - kus) * par * lg;
 	vec3 on = isik * ic * 1.5 * (1.9 - 1.1 * Y) * (0.55 + 0.45 * pah) * (0.7 + 0.5 * sin(ac * 0.8 + 0.5));
-	vec3 c = al * (on + isik * 0.16 * hale * kolon) * pah + isik * (ara * par * lg * 0.62 + 0.014 * hale * kolon);
+	vec3 c = al * (on + isik * 0.16 * hale * kolon) * pah + isik * (ara * par * lg * 0.42 + 0.014 * hale * kolon);
 	c += isik * exp(-kar(d / 0.012)) * 0.10 * (1.0 - ss(0.92, 1.0, p));
 	return mix(o, ekr(c), a);
 }
@@ -211,7 +212,7 @@ vec3 egil(vec2 u, float en, vec3 alt) {
 	float a = ss(-0.004, 0.004, d);
 	vec3 o = alt * (1.0 - 0.5 * ss(0.2, 1.0, p)) * mix(1.0 - 0.65 * ss(0.22, 0.0, -d) * ss(0.0, 0.2, p), 1.0, a);
 	if (d < -0.005) return o;
-	float z = 1.0 / (0.75 + 0.55 * clamp(d, 0.0, 1.2));
+	float z = 1.0 / (0.92 + 0.12 * clamp(d, 0.0, 1.2));
 	vec2 q = vec2((X - en * 0.5) * z * 0.62 + 0.31, -d * 0.62 * z + 0.4);
 	vec3 al = dog(texture(doku, q).rgb);
 	float ex = 0.0022;
