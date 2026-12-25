@@ -360,8 +360,7 @@ static func shore_band(parent: Node3D, from: Vector3, to: Vector3, to_water: Vec
 	for e: Vector3 in edge:
 		if keep.is_valid() and not bool(keep.call(e.x, e.z)):
 			continue
-		for k in 3:
-			pick["wet"].append(e - tw * rng.randf_range(0.75, 1.75) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))      # lekenin ucu suyun üstüne taşmasın
+
 		for k in 3:
 			pick["foam"].append(e + tw * rng.randf_range(0.05, 0.5) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))
 		for k in 2:
@@ -371,6 +370,39 @@ static func shore_band(parent: Node3D, from: Vector3, to: Vector3, to_water: Vec
 		if rng.randf() < 0.05:
 			pick["plank"].append(e - tw * rng.randf_range(0.3, 1.2))
 	var hf := func(x: float, z: float) -> float: return maxf(float(height.call(x, z)), water_y - 0.01)
+	# Islak kum: su çizgisini izleyen, karaya doğru eriyen tek bant (kıyıya dağılmış koyu lekeler gölge gibi okunuyordu)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sira: Array = []
+	for i in edge.size():
+		var e: Vector3 = edge[i]
+		var g := 1.25 + 0.35 * sin(i * 0.9 + seed) + 0.25 * sin(i * 2.3)
+		var s: Array = []
+		for r: Array in [[-0.12, 0.62], [0.3, 0.55], [0.65, 0.26], [1.0, 0.0]]:
+			var q := e - tw * (float(r[0]) * g)
+			s.append([Vector3(q.x, float(hf.call(q.x, q.z)) + 0.03, q.z), float(r[1])])
+		sira.append(s)
+	var var_mi := false
+	for i in edge.size() - 1:
+		var e0: Vector3 = edge[i]
+		var e1: Vector3 = edge[i + 1]
+		if e0.distance_to(e1) > 2.0 or (keep.is_valid() and not (bool(keep.call(e0.x, e0.z)) and bool(keep.call(e1.x, e1.z)))):
+			continue
+		var_mi = true
+		for r in 3:
+			for q: Array in [sira[i][r], sira[i + 1][r], sira[i + 1][r + 1], sira[i][r], sira[i + 1][r + 1], sira[i][r + 1]]:
+				st.set_normal(Vector3.UP)
+				st.set_color(Color(0.34, 0.28, 0.19, q[1]))
+				st.add_vertex(q[0])
+	if var_mi:
+		var bant := MeshInstance3D.new()
+		bant.name = "IslakBant"
+		bant.mesh = st.commit()
+		bant.material_override = _soft()
+		bant.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bant.set_meta("no_walk", true)
+		parent.add_child(bant)
+		out.append(bant)
 	for kind: String in pick:
 		var pts: Array = pick[kind]
 		if pts.is_empty():

@@ -786,8 +786,7 @@ func _build_sides() -> void:
 					_place_on_ground(gr, xz4.x, xz4.y)
 					gr.face_toward(s_to_world(s3 + 1.0, 0.0))
 					var pail := Node3D.new()
-					Props.cyl(pail, 0.22, 0.35, Vector3(0, 0.18, 0), Color("6b4a2e"), Vector3.ZERO, 8)
-					Props.cyl(pail, 0.2, 0.02, Vector3(0, 0.36, 0), Color("f0dc9a"), Vector3.ZERO, 8)
+					MUTFAK.esya(pail, "esya/el/esya_yag_kovasi", Vector3.ZERO, Vector3(0.42, 0.42, 0.42), i * 67.0)
 					var pxz := _side_xz(s3 - 0.8, side, 1.4)
 					_place_on_ground(pail, pxz.x, pxz.y)
 					# Kadırga geçerken kovasıyla geri sıçrar (_work_tick)
@@ -838,15 +837,17 @@ func _build_sides() -> void:
 			var prop := Node3D.new()
 			match i % 4:
 				0:
-					Props.cyl(prop, 0.35, 0.8, Vector3(0, 0.4, 0), Color("7a5232"), Vector3.ZERO, 8)
-					Props.cyl(prop, 0.37, 0.06, Vector3(0, 0.2, 0), Color("4a4d52"), Vector3.ZERO, 8)
-					Props.cyl(prop, 0.37, 0.06, Vector3(0, 0.6, 0), Color("4a4d52"), Vector3.ZERO, 8)
+					var fc := MeshInstance3D.new()      # sekizgen düz silindirdi: çemberli, karınlı fıçı
+					fc.mesh = Props.fici_ag(0.36, 0.82, Color("6f5034"))
+					fc.material_override = Props.fici_mat()
+					fc.position.y = 0.41
+					prop.add_child(fc)
 				1:
 					MUTFAK.esya(prop, "seri/sandik", Vector3.ZERO, Vector3(0.84, 0.6, 0.64), 0.0, {"doygunluk": 0.3, "ton": Color(0.8, 0.7, 0.58)})
 					MUTFAK.esya(prop, "seri/sandik", Vector3(0.1, 0.6, 0), Vector3(0.6, 0.45, 0.5), 15.0, {"doygunluk": 0.3, "ton": Color(0.86, 0.76, 0.62)})
 				2:
-					Props.cyl(prop, 0.22, 0.35, Vector3(0, 0.18, 0), Color("2b2622"), Vector3.ZERO, 8)
-					Props.cyl(prop, 0.2, 0.02, Vector3(0, 0.36, 0), Color("141210"), Vector3.ZERO, 8)
+					# Düz siyah silindirdi: kızağa sürülen iç yağının kovası
+					MUTFAK.esya(prop, "esya/el/esya_yag_kovasi", Vector3.ZERO, Vector3(0.42, 0.42, 0.42), 0.0)
 				3:
 					for r in 3:
 						for c in 3 - r:
@@ -1159,8 +1160,9 @@ func _job_grease(jobs: Array, props: Node3D, at: Vector3, face: Vector3, rng: Ra
 	Props.box(props, Vector3(0.09, 0.06, 0.05), top, Color("d8c090"))
 	var bk := at - fwd * 0.1 + side * 0.55
 	bk.y = surface_h(bk.x, bk.z)
-	Props.cyl(props, 0.16, 0.3, bk + Vector3(0, 0.15, 0), Color("6b4a2e"), Vector3.ZERO, 8)
-	Props.cyl(props, 0.145, 0.02, bk + Vector3(0, 0.29, 0), Color("e0c878"), Vector3.ZERO, 8)
+	if not _is_koy("esya/el/esya_yag_kovasi", Transform3D(Basis(Vector3.UP, bk.x), bk)):
+		Props.cyl(props, 0.16, 0.3, bk + Vector3(0, 0.15, 0), Color("6b4a2e"), Vector3.ZERO, 8)
+		Props.cyl(props, 0.145, 0.02, bk + Vector3(0, 0.29, 0), Color("e0c878"), Vector3.ZERO, 8)
 
 
 ## Ocağı / kazanı değnekle karıştırır (değnek elden közün içine).
@@ -2003,10 +2005,27 @@ func _build_bottom() -> void:
 		var rock := Props.ball(self, r.randf_range(0.4, 1.3), rp, Color("5d6a55"), Vector3(1.0, 0.6, 1.2), 6)
 		rock.material_override = Props.mat(Color("5d6a55"), 0.0, false, "", false)
 	# İskele
-	Props.box(self, Vector3(2.0, 0.15, 8.0), Vector3(end.x + 22, water_y + 0.35, end.z - 5), Color("8a6440"))
-	for zz in [-8.0, -5.0, -2.0]:
-		for xx in [-0.9, 0.9]:
-			Props.cyl(self, 0.12, 2.0, Vector3(end.x + 22 + xx, water_y - 0.4, end.z + zz), Color("5f4329"), Vector3.ZERO, 6)
+	# (tek dokulu düz levhaydı, kıyıya değmeden suyun üstünde duruyordu): kirişler, aralıklı döşeme, dibe inen kazıklar; başı kumda
+	var isk := Vector3(end.x + 22.0, water_y, end.z)
+	var ir := RandomNumberGenerator.new()
+	ir.seed = 2208
+	var tah: Array = []
+	var iz := -9.0
+	while iz < 0.9:
+		var en := ir.randf_range(0.19, 0.27)
+		tah.append([Vector3(2.0 + ir.randf_range(-0.12, 0.16), 0.05, en), isk + Vector3(ir.randf_range(-0.05, 0.05), 0.42 + ir.randf_range(-0.008, 0.008), iz + en * 0.5),
+				Color("8a6c4a").darkened(ir.randf_range(0.0, 0.3)), Vector3(0, ir.randf_range(-1.6, 1.6), 0)])
+		iz += en + 0.022
+	for sx: float in [-0.72, 0.72]:
+		tah.append([Vector3(0.14, 0.17, 9.9), isk + Vector3(sx, 0.31, -4.05), Color("5f4730"), Vector3.ZERO])
+	MUTFAK.kalaslar(self, tah)
+	var kzk: Array = []
+	for zz: float in [-8.7, -5.9, -3.1, -0.6]:
+		for sx: float in [-0.98, 0.98]:
+			kzk.append([isk + Vector3(sx * 1.04, -2.6, zz), isk + Vector3(sx, 0.78 + ir.randf_range(-0.1, 0.16), zz + ir.randf_range(-0.05, 0.05)), 0.105])
+		kzk.append([isk + Vector3(-1.05, 0.2, zz + 0.12), isk + Vector3(1.05, 0.2, zz + 0.12), 0.06])
+	MUTFAK.direkler(self, kzk, Color("5a4430"), 229)
+	Stage.rope_wrap(self, isk + Vector3(-0.98, 0, -8.7), 0.115, 0.5, 0.62, 3.0, 0.018, Color("b89a6a"))
 	# Kıyıda fıçılar (tur 4): suyun hemen üstündeki kuma oturur (eskiden düz kapaklı üç silindir suyun üstünde havada
 	# duruyordu); çıkış yerinin gerisinde kalır (iniş seçimi _spot_clear önündeki kutuya bakar)
 	var sp := shore_point()
@@ -2018,7 +2037,9 @@ func _build_bottom() -> void:
 		# "Islak bir Frenk casusu!" diyen asker de onlardan biri (kartta en yakını)
 		sol.set_meta("spk", "SPK_HASAN" if i == 0 else "SPK_HUSEYIN")
 		sol.set_meta("speaker", "SPK_SOLDIER")
-		sol.position = sp + Vector3(1.5 + i * 1.2, water_y - sp.y + 0.2, 1.0)
+		# (denizin üstünde duruyorlardı; çıkışta _place_watchers yanına getirir)
+		var sx := sp.x - 5.6 + i * 1.2
+		sol.position = Vector3(sx, surface_h(sx, end.z + 2.4), end.z + 2.4)
 		sol.rotation_degrees.y = 150
 		add_child(sol)
 
