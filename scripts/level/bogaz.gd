@@ -1466,10 +1466,11 @@ func _yamac_yuzu() -> void:
 				rk.append(_koru_ton("cali", rn.randf_range(0.82, 1.0), rn.randf(), 0.1))
 				continue
 			var r := lerpf(rn.randf_range(0.7, 1.5), rn.randf_range(0.16, 0.45), clampf(absf(u) + rn.randf_range(-0.25, 0.35), 0.0, 1.0))
-			tas.append([Vector3(q.x, y - r * 0.24, q.y), r, false])
+			r *= 1.25
+			tas.append([Vector3(q.x, y - r * 0.05, q.y), r, false])
 			if r > 0.75:
-				Mutfak.kati(self, Vector3(r * 1.0, r * 0.7, r * 0.8), Vector3(q.x, y + r * 0.05, q.y))
-	Moloz.serp(self, tas, rn, "YamacKaya", Color(0.92, 0.89, 0.82))
+				Mutfak.kati(self, Vector3(r * 1.0, r * 0.8, r * 0.8), Vector3(q.x, y + r * 0.12, q.y))
+	Moloz.serp(self, tas, rn, "YamacKaya", Color(1.12, 1.1, 1.06))
 	if not xf.is_empty():
 		Scenery.scatter(self, _koru_agaci("cali"), xf, rk).set_meta("no_walk", true)
 

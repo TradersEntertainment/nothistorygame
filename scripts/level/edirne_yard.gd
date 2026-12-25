@@ -254,14 +254,24 @@ func _tracks() -> void:
 	Nature.ground_detail(self, Rect2(FURNACE.x - 3.0, FURNACE.z + 1.0, 14.0, 2.5), "ash", 0.5, 3403, hf)
 	# İz yolları kalas çerçevenin (kenarı 1 m) dışında biter ve çamurlu çizme izidir: çamurun ve kalasın üstünde beyaz yassı
 	# lekeler duruyordu
-	Nature.trail(self, [FURNACE + Vector3(-3.0, 0, 3.0), Vector3(3.4, 0, -7.4), Vector3(0, 0, -7.4)], "footprint", hf, 0.6, 3404, 0.5)
-	Nature.trail(self, [CHUTE_BOT + Vector3(2.0, 0, 0), Vector3(-7.0, 0, -1.0)], "footprint", hf, 0.6, 3405, 0.6)
-	Nature.trail(self, [WIND_REAR + Vector3(1.6, 0, 0), WIND_FRONT + Vector3(1.6, 0, 0)], "footprint", hf, 0.6, 3406, 0.4)
+	var izler: Array = [Nature.trail(self, [FURNACE + Vector3(-3.0, 0, 3.0), Vector3(3.4, 0, -7.4), Vector3(0, 0, -7.4)], "footprint", hf, 0.6, 3404, 0.5),
+		Nature.trail(self, [CHUTE_BOT + Vector3(2.0, 0, 0), Vector3(-7.0, 0, -1.0)], "footprint", hf, 0.6, 3405, 0.6),
+		Nature.trail(self, [WIND_REAR + Vector3(1.6, 0, 0), WIND_FRONT + Vector3(1.6, 0, 0)], "footprint", hf, 0.6, 3406, 0.4)]
 	# Avlunun geri kalanı: ip hattı boyunca, oluğun dibinde ve gülle ölçülen yerde seyrek iz ve çiğnenmiş kar
 	Nature.ground_detail(self, Rect2(-34.0, -24.0, 62.0, 52.0), "snow_print", 0.16, 3407, hf, out_pit)
 	Nature.ground_detail(self, Rect2(CHUTE_BOT.x - 6.0, CHUTE_BOT.z - 4.0, 12.0, 12.0), "snow_print", 0.8, 3408, hf)
-	Nature.trail(self, [Vector3(ROPE_X0, 0, ROPE_Z + 1.2), Vector3(ROPE_X1, 0, ROPE_Z + 1.2)], "footprint", hf, 0.55, 3409, 0.5)
-	Nature.trail(self, [CHUTE_TOP + Vector3(2.0, 0, 0), CHUTE_BOT + Vector3(2.0, 0, 0), Vector3(-PIT_HX - 4.6, 0, 0)], "footprint", hf, 0.6, 3410, 0.4)
+	izler.append(Nature.trail(self, [Vector3(ROPE_X0, 0, ROPE_Z + 1.2), Vector3(ROPE_X1, 0, ROPE_Z + 1.2)], "footprint", hf, 0.55, 3409, 0.5))
+	izler.append(Nature.trail(self, [CHUTE_TOP + Vector3(2.0, 0, 0), CHUTE_BOT + Vector3(2.0, 0, 0), Vector3(-PIT_HX - 4.6, 0, 0)], "footprint", hf, 0.6, 3410, 0.4))
+	# Çizme izi altındakini koyultur: karda mavimsi çukur, çamurda koyu iz (karın üstünde kahverengi düz lekeydi)
+	var im := StandardMaterial3D.new()
+	im.albedo_color = Color(0.26, 0.31, 0.40, 0.42)
+	im.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	im.roughness = 1.0
+	im.metallic_specular = 0.1
+	for iz: GeometryInstance3D in izler:
+		if iz != null:
+			iz.material_override = im
+			iz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _height_body(x0: float, x1: float, z0: float, z1: float, step: float) -> void:
