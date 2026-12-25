@@ -225,6 +225,8 @@ func _build() -> void:
 			chaos.avoid.append([m + Vector3(0, 0, 0.6), 2.0])
 		chaos.avoid_lines.append([sur.depo(), sur.gedik_onu(), 1.6])        # taşıyıcı şeridi
 		chaos.avoid.append([stage_p + Vector3(-5.8, 0, 1.3), 2.4])           # donan karenin patlama yeri
+		chaos.avoid.append([Vector3(-3.6, 0, 5.0), 3.2])
+		preload("res://scripts/level/savas_alani.gd").yakin_artik(world, Vector3(-3.6, 0, 5.0), 0.0, 31)      # açılışta oyuncunun önü bomboştu
 	world.add_child(chaos)
 	if GameState.autotest and not sur.eski_mi:
 		# yerleşim denetimi: set noktaları SurOyun.engeller()'in (kule + etek, merdiven, sur gövdesi, poterna…) dışında mı
