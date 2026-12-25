@@ -653,6 +653,18 @@ static func yangin(kok: Node3D, y: float, r: float, h: float, energy := 1.15) ->
 	return mi
 
 
+## Kişinin elindeki meşaleyi yakar. Ayrıntılı meşale modeli takılınca (Kavrama.model_tak) eşyanın kendi alevi de
+## gizleniyor, meşale gece yarısı sönük duruyordu; bu alev çoklu ağ olduğu için gizlenmez.
+static func mesale(kisi: Node3D) -> void:
+	var t := kisi.find_child("Torch", true, false) as Node3D
+	if t == null:
+		return
+	var mi := yangin(t, 0.8, 0.055, 0.34)
+	var m := (mi.material_override as ShaderMaterial).duplicate() as ShaderMaterial
+	m.set_shader_parameter("gezer", 1.0)
+	mi.material_override = m
+
+
 ## Hazır kurulmuş ateşin (Night.campfire) dar dillerini yakın aleve çevirir
 static func alev_yenile(kok: Node, energy := 1.15) -> void:
 	for n in kok.find_children("*", "MultiMeshInstance3D", true, false):

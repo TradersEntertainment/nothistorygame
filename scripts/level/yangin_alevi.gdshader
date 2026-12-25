@@ -24,10 +24,15 @@ float fbm(vec2 p) {
 	return nz(p) * 0.55 + nz(p * 2.03 + vec2(7.1, 3.3)) * 0.3 + nz(p * 4.1 + vec2(1.7, 9.2)) * 0.15;
 }
 
+uniform float gezer = 0.0;      // 1: elde taşınan alev (meşale); evre yerden değil dilin sırasından, koşarken titremez
+
 void vertex() {
 	vec2 sc = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[1].xyz));
 	vec3 o = MODEL_MATRIX[3].xyz;
 	v_faz = fract(sin(dot(o.xz, vec2(12.71, 31.17)) + o.y * 3.1) * 437.58);
+	if (gezer > 0.5) {
+		v_faz = fract(float(INSTANCE_ID) * 0.37 + 0.13);
+	}
 	v_oran = sc.y / max(sc.x, 0.01);
 	vec3 kam = normalize(INV_VIEW_MATRIX[3].xyz - o);
 	vec3 sag = vec3(INV_VIEW_MATRIX[0].x, 0.0, INV_VIEW_MATRIX[0].z);

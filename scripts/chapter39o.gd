@@ -221,6 +221,7 @@ func _flags() -> void:
 				_flagged[run[1]] = "theirs"
 				flags_lost += 1
 				_plant_flag(run[1], Color("6a6a6a"))
+				lp.face_toward(player.global_position)      # "Bu kapı benim!" derken yan duruyordu
 				hud.bark("SPK_SAILOR", "D39O_SA_FLAG", 3.0)
 				hud.bark("SPK_CAVUS", "D39O_C_LATE", 4.0)
 				_looter_runs.erase(run)
@@ -301,7 +302,7 @@ func _send_looter() -> void:
 		if dd > bd:
 			bd = dd
 			best = idx
-	var lp := Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")})
+	var lp := Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "skin": Color("c89070")})      # gemi tayfası: yeniçeri börkü giymez
 	lp.set_meta("no_talk", true)
 	for o in looters:      # "Bu kapı benim!" diyen, son koşandır (kartta sahnede olmayan bebek yüz çıkıyordu)
 		if is_instance_valid(o) and o.has_meta("spk"):
@@ -310,6 +311,7 @@ func _send_looter() -> void:
 	add_child(lp)
 	lp.global_position = _looter_home(best)
 	lp.equip("torch")
+	Kir.mesale(lp)
 	looters.append(lp)
 	var goal := city.door_pos(best) + Vector3(-signf(city.door_pos(best).x) * 0.6, 0, 0)
 	_looter_runs.append([lp, best, goal, city.street_path(lp.global_position, goal)])
@@ -462,7 +464,7 @@ func _church_door() -> void:
 	player.global_position = Vector3(-1.0, 0.05, Petrion.CHURCH_Z + 6.0)
 	player.face(Vector3(-Petrion.HALF, 1.5, Petrion.CHURCH_Z))
 	for k in 2:
-		var s := Person.new({"coat": [Color("6a5040"), Color("5a6a7a")][k], "pants": Color("e8e0d0"), "hat": "bork", "mustache": true,
+		var s := Person.new({"coat": [Color("6a5040"), Color("5a6a7a")][k], "pants": Color("e8e0d0"), "hat": "azap", "mustache": true,
 			"beard": k == 1, "skin": Color("c89070")})
 		s.set_meta("spk", "SPK_SAILOR")
 		s.position = Vector3(-Petrion.HALF + 0.9, 0, Petrion.CHURCH_Z - 0.8 + k * 1.6)
