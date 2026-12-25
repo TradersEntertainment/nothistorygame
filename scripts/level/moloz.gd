@@ -70,6 +70,53 @@ static func taslar(kesme := false) -> Array:
 	return hazir
 
 
+static var _kiriklar: Array = []
+
+## Çekiçle, gülleyle parçalanmış taş: rastgele noktaların dışbükey kabuğu (yassı yüzlü, köşeli, küpe benzemez). Birim boy, üç çeşit.
+static func kiriklar() -> Array:
+	if not _kiriklar.is_empty():
+		return _kiriklar
+	for v in 3:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 2900 + v * 31
+		var p: Array[Vector3] = []
+		for i in 14:
+			# noktalar küreye eşit dağılır, yarı küp yarı küre bir yüzeye oturtulup sarsılır
+			var h := 1.0 - 2.0 * (i + 0.5) / 14.0
+			var a := i * 2.39996 + rng.randf_range(-0.35, 0.35)
+			var y := Vector3(cos(a) * sqrt(1.0 - h * h), h, sin(a) * sqrt(1.0 - h * h))
+			var kup := pow(pow(absf(y.x), 4.0) + pow(absf(y.y), 4.0) + pow(absf(y.z), 4.0), 0.25)
+			p.append(y / kup * 0.52 * rng.randf_range(0.76, 1.06))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for a in 14:
+			for b in range(a + 1, 14):
+				for c in range(b + 1, 14):
+					var n := (p[b] - p[a]).cross(p[c] - p[a]).normalized()
+					var d := n.dot(p[a])
+					if d < 0.0:
+						n = -n
+						d = -d
+					var kabuk := true
+					for q in 14:
+						if q != a and q != b and q != c and n.dot(p[q]) > d + 1e-5:
+							kabuk = false
+							break
+					if not kabuk:
+						continue
+					var ters := (p[b] - p[a]).cross(p[c] - p[a]).dot(n) > 0.0      # Godot ön yüzü saat yönü
+					for k: int in ([a, c, b] if ters else [a, b, c]):
+						st.set_normal(n)
+						st.add_vertex(p[k])
+		_kiriklar.append(st.commit())
+	return _kiriklar
+
+
+## Molozun taş dokusu (gözenek, kalem izi, leke); doku taşın kendisine bağlı, taşınan yığında kaymaz
+static func kirik_mat() -> Material:
+	return load("res://scripts/level/karadan_kit.gd").yontma_mat(true)
+
+
 static func tas_mat() -> StandardMaterial3D:
 	if _tas_mat == null or (_tas_mat.next_pass != null) != Props.outlines:
 		_tas_mat = Dressing._material().duplicate() as StandardMaterial3D
@@ -92,13 +139,15 @@ static func serp(parent: Node3D, yerler: Array, rng: RandomNumberGenerator, ad :
 		var olc := Vector3(b * 1.5, b * 0.24, b * 1.0) if tugla else Vector3(b * rng.randf_range(1.0, 1.5), b * rng.randf_range(0.6, 0.85), b * rng.randf_range(0.75, 1.05))
 		var eg := 0.9 if tugla else 0.42
 		var ba := Basis.from_euler(Vector3(rng.randf_range(-eg, eg), rng.randf() * TAU, rng.randf_range(-eg, eg))) * Basis.from_scale(olc)
+		if tugla:
+			i = 0      # tuğla ve taşların dörtte biri yontulmuş parça, gerisi biçimsiz kırık (hepsi küptü)
 		(xf[i] as Array).append(Transform3D(ba, (y[0] as Vector3) + Vector3(0, olc.y * rng.randf_range(0.12, 0.42), 0)))
 		var pal: Array = TUGLA_RENK if tugla else TAS_RENK
-		(rk[i] as Array).append((pal[rng.randi() % pal.size()] as Color).darkened(rng.randf() * 0.22))
+		(rk[i] as Array).append((pal[rng.randi() % pal.size()] as Color).darkened(rng.randf() * 0.22).lightened(0.08))
 	for i in 4:
 		if (xf[i] as Array).is_empty():
 			continue
-		var mi: MultiMeshInstance3D = Scenery.scatter(parent, taslar()[i], xf[i], rk[i], tas_mat())
+		var mi: MultiMeshInstance3D = Scenery.scatter(parent, taslar()[0] if i == 0 else kiriklar()[i - 1], xf[i], rk[i], kirik_mat())
 		mi.name = "%s%d" % [ad, i]
 		mi.set_meta("no_walk", true)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -152,14 +201,26 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 		var kk := clampf((y - tb) / 0.5, 0.0, 1.0)             # eteklerde engebe söner, zemine oturur
 		var u := absf(xl) / W
 		return y + (nz.get_noise_2d(xl * 2.2, z * 2.2) * 0.1 + 0.015) * kk + (ny.get_noise_2d(xl * 2.0, z * 2.0) * 0.16 * smoothstep(0.35, 0.7, u)) * kk \
-				- 0.09 * (1.0 - kk) * smoothstep(0.8, 1.0, u)
+				- 0.09 * (1.0 - kk) * smoothstep(0.8, 1.0, u) + ny.get_noise_2d(xl * 7.0, z * 7.0) * 0.09 * (1.0 - kk)      # kenarı girintili (pergelle çizilmiş gibiydi)
 	var ys := PackedFloat32Array()
 	for j in nz_ + 1:
 		var z := lerpf(z0, z1, float(j) / nz_)
 		for i in nx + 1:
-			var xl := lerpf(-W, W, float(i) / nx)
-			ys.append(yy.call(xl, z))
-			st.add_vertex(Vector3(x + xl, ys[-1], z))
+			ys.append(yy.call(lerpf(-W, W, float(i) / nx), z))
+	# Hendek dudağında yan yüz duvarın içine girer: dudağın hemen ardındaki sıra komşusunun alçak yüksekliğini alır
+	# (levhalar atlanınca dolgunun ucunda tırtıklı, havada duran parçalar kalıyordu)
+	var ham := ys.duplicate()
+	for j in nz_:
+		for i in nx + 1:
+			var p0 := j * (nx + 1) + i
+			var p1 := p0 + nx + 1
+			if ham[p0] - ham[p1] > 0.8:
+				ys[p0] = ham[p1]
+			elif ham[p1] - ham[p0] > 0.8:
+				ys[p1] = ham[p0]
+	for j in nz_ + 1:
+		for i in nx + 1:
+			st.add_vertex(Vector3(x + lerpf(-W, W, float(i) / nx), ys[j * (nx + 1) + i], lerpf(z0, z1, float(j) / nz_)))
 	for j in nz_:
 		for i in nx:
 			var a := j * (nx + 1) + i
@@ -255,7 +316,7 @@ static func dolgu(parent: Node3D, pos: Vector3, r: float, bombe: float, col: Col
 	var nz := _nz(tohum, 1.0)
 	var y := func(x: float, z: float) -> float:
 		var u := minf(Vector2(x, z).length() / r, 1.0)
-		return bombe * (1.0 - u * u) + nz.get_noise_2d(x * 9.0 / r, z * 9.0 / r) * r * 0.07 + nz.get_noise_2d(x * 34.0 / r, z * 34.0 / r) * r * 0.035
+		return bombe * _kabarti(u, r) + nz.get_noise_2d(x * 9.0 / r, z * 9.0 / r) * r * 0.07 + nz.get_noise_2d(x * 34.0 / r, z * 34.0 / r) * r * 0.035
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var H := 9
@@ -266,6 +327,10 @@ static func dolgu(parent: Node3D, pos: Vector3, r: float, bombe: float, col: Col
 			var a := TAU * k / S
 			var v := Vector3(cos(a) * u * r, 0, sin(a) * u * r)
 			v.y = y.call(v.x, v.z) - (r * 0.12 if h == H else 0.0)
+			if r >= 0.5:      # yere dökülmüş yığının eteği girintili
+				var kf := 1.0 + 0.3 * u * u * nz.get_noise_2d(cos(a) * 2.6 + 9.0, sin(a) * 2.6)
+				v.x *= kf
+				v.z *= kf
 			var e := r * 0.03
 			st.set_normal(Vector3(y.call(v.x - e, v.z) - y.call(v.x + e, v.z), 2.0 * e, y.call(v.x, v.z - e) - y.call(v.x, v.z + e)).normalized())
 			st.set_color(col.lightened(0.10 * maxf(0.0, nz.get_noise_2d(v.x * 60.0 / r, v.z * 60.0 / r))).darkened(0.16 * maxf(0.0, nz.get_noise_2d(v.z * 22.0 / r, v.x * 22.0 / r)) + 0.22 * pow(u, 6.0)))
@@ -278,7 +343,7 @@ static func dolgu(parent: Node3D, pos: Vector3, r: float, bombe: float, col: Col
 				st.add_index(q)
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
-	mi.material_override = tas_mat()
+	mi.material_override = tas_mat() if r < 0.9 else toprak_mat(col)      # büyük yığın çevresindeki toprakla aynı dokuda (düz boyalı tepeydi)
 	mi.set_meta("no_walk", true)
 	n.add_child(mi)
 	if kesek > 0:
@@ -294,8 +359,13 @@ static func dolgu(parent: Node3D, pos: Vector3, r: float, bombe: float, col: Col
 			q.y = y.call(q.x, q.z) + b * 0.12
 			xf.append(Transform3D(Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, 0)) * Basis.from_scale(Vector3(b, b * 0.7, b * 0.85)), q))
 			rk.append(col.lightened(rng.randf() * 0.12).darkened(rng.randf() * 0.18))
-		Scenery.scatter(n, taslar()[1], xf, rk, tas_mat()).set_meta("no_walk", true)
+		Scenery.scatter(n, kiriklar()[1], xf, rk, tas_mat()).set_meta("no_walk", true)
 	return n
+
+
+## Yığının kesiti (u: 0 tepe, 1 kenar): kapta bombe; yere dökülmüşse (r ≥ 0,5) eteği yayılır
+static func _kabarti(u: float, r: float) -> float:
+	return 1.0 - u * u if r < 0.5 else 0.4 * (1.0 - u * u) + 0.6 * (1.0 - smoothstep(0.0, 1.0, u))
 
 
 ## Savrulan ya da dökülmüş bir yığın toprak: kesek kesek, r yarıçaplı yassı öbek. Konumu taşınabilir (kök düğüm).
@@ -313,8 +383,8 @@ static func topak(parent: Node3D, pos: Vector3, r: float, col: Color, tohum := 3
 		var u := sqrt(rng.randf())
 		var b := lerpf(0.26, 0.13, u) * r * rng.randf_range(0.6, 1.2)      # iri küp topaklar değil, ufalanmış kesek
 		var ba := Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, 0)) * Basis.from_scale(Vector3(b, b * 0.8, b * 0.9))
-		(xf[i % 2] as Array).append(Transform3D(ba, Vector3(cos(a) * u * r, maxf(0.0, 1.0 - u * u) * r * 0.42, sin(a) * u * r)))
+		(xf[i % 2] as Array).append(Transform3D(ba, Vector3(cos(a) * u * r, _kabarti(u, r * 0.86) * r * 0.42, sin(a) * u * r)))
 		(rk[i % 2] as Array).append(col.lightened(rng.randf() * 0.1).darkened(rng.randf() * 0.25))
 	for i in 2:
-		Scenery.scatter(n, taslar()[i + 1], xf[i], rk[i], tas_mat()).set_meta("no_walk", true)
+		Scenery.scatter(n, kiriklar()[i], xf[i], rk[i], tas_mat()).set_meta("no_walk", true)
 	return n
