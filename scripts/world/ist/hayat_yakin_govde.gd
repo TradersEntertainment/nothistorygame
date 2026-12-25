@@ -401,7 +401,7 @@ static func _adim_kose(v: PackedVector3Array, uv: PackedVector2Array, boy: float
 		var yan := clampf(p.x / 0.1, -1.0, 1.0) * yon
 		var y := p.y
 		var z := p.z
-		if p.y < kal and not (esyali and uv[i].y > 0.985):
+		if p.y < kal and not (esyali and uv[i].y > 0.9915):
 			var a := yan * ADIM_ACI
 			if a < 0.0 and p.y < diz:
 				var ab := a * 1.1                   # arkada kalan bacağın topuğu kalkar

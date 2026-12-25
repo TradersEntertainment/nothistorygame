@@ -37,7 +37,7 @@ static func ottoman(coat: Color, hat := "bork", arm := "spear", pose := "", mode
 		_meshes[key] = _bake(s, func():
 			if arm != "" and not arm.begins_with("tool:"):
 				s.equip(arm)
-			_pose(s, pose)
+			_pose(s, pose, hash(key))
 			if arm.begins_with("tool:"):
 				var t := s.give_tool(arm.substr(5), {"activity": pose, "phase": 0.3, "frozen": true})
 				if t:
@@ -47,13 +47,15 @@ static func ottoman(coat: Color, hat := "bork", arm := "spear", pose := "", mode
 
 
 ## Rig'in işini (oturuş vb.) donmuş modele uygular: iş hareketi birkaç adımda yerine oturur.
-static func _pose(n: Node3D, pose: String) -> void:
+## tohum: oturuş çeşidi (Rig.otur_cesit) bundan seçilir; hepsi başlangıç noktasında piştiği için ateş başındaki herkes aynı oturuyordu
+static func _pose(n: Node3D, pose: String, tohum := 0) -> void:
 	if pose == "":
 		return
 	var rg = n.get("rig")
 	if not (rg is Rig):
 		return
 	(rg as Rig).activity = pose
+	(rg as Rig).otur_cesit = posmod(tohum, Rig.OTUR_CESIT.size())
 	for i in 60:
 		(rg as Rig).update(0.1, false, false)
 
@@ -73,7 +75,7 @@ static func byzantine(coat: Color, arm := "spear", pose := "") -> ArrayMesh:
 		_meshes[key] = _bake(p, func():
 			if arm != "":
 				p.equip(arm, BYZ_COATS[(maxi(i, 0) + 2) % BYZ_COATS.size()])
-			_pose(p, pose)
+			_pose(p, pose, hash(key))
 			if pose == "aim":
 				# Yay dirseğe bağlı: kol öne kalkınca yay da yatar; dik tutulsun
 				var bw := p.find_child("Bow", true, false) as Node3D
@@ -97,7 +99,7 @@ static func civilian(coat: Color, hat := "turban", pose := "", tip := "") -> Arr
 			p.set_meta("gderi_tohum", hash(coat.to_html()))
 		else:
 			p.set_meta("gderi_yok", true)
-		_meshes[key] = _bake(p, func(): _pose(p, pose))
+		_meshes[key] = _bake(p, func(): _pose(p, pose, hash(key)))
 		_to_disk(key)
 	return _meshes[key]
 
