@@ -422,7 +422,9 @@ func _pay0() -> float:
 	var a := clampf(y, Palet.GECE_Y, Palet.OGLE_Y)
 	var b := clampf(_y0, Palet.GECE_Y, Palet.OGLE_Y)
 	var w := 1.0 - smoothstep(1.0, 11.0, absf(a - b))
-	return w if (saat < 12.0) == _sabah0 or absf(a - 11.0) > 22.0 else w * 0.3
+	if (saat < 12.0) == _sabah0:
+		return w
+	return w * lerpf(0.3, 1.0, smoothstep(15.0, 23.0, absf(a - 11.0)))      # öbür yarının alacasında pay az; derin gecede ve öğlede tam
 
 
 func _uygula(dt: float, hizli: bool, hareket: bool) -> void:
@@ -501,8 +503,8 @@ func _palet_yaz() -> void:
 		_sm.sky_curve = p[A.EGRI]
 		_sm.ground_curve = p[A.YER_EGRI]
 		if _sm.sky_cover != null:
-			if _bulut0 == Color.TRANSPARENT:
-				_bulut0 = _sm.sky_cover_modulate
+			if _bulut0 == Color.TRANSPARENT:      # bulut dokusu kurulumdan sonra piştiyse o anki renk bölümünki sayılmaz
+				_bulut0 = _sm.sky_cover_modulate if w > 0.9 else Palet.bulut(_y0, Palet.satir(_y0, _sabah0)[A.UFUK])
 			_sm.set_meta("bulutsuz", true)      # Gok.guncelle'nin iki basamaklı bulut rengi yerine güneşe göre sürekli renk
 			_sm.sky_cover_modulate = Palet.bulut(y, p[A.UFUK]).lerp(_bulut0, w)
 	elif _gm:

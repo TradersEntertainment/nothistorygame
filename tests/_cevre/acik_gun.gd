@@ -47,6 +47,8 @@ func _kuresel() -> Array:
 		for i in 4:
 			var d: float = (x[1] as Vector4)[i]
 			o.append(d * c[i] if x[0] == "is_gun" and i < 3 else d)      # güneşin çarpanı değil, yere düşen ışığı
+	var b := (e.sky.sky_material as ProceduralSkyMaterial).sky_cover_modulate
+	o.append_array([b.r, b.g, b.b, b.a])
 	return o
 
 
@@ -64,6 +66,10 @@ func _ready() -> void:
 		if c is WorldEnvironment:
 			we = c
 	Look.refresh(we)
+	# Başsız sunucuda bulut pişmez: renginin saate uyması denensin diye boş doku
+	var gm := we.environment.sky.sky_material as ProceduralSkyMaterial
+	gm.sky_cover = ImageTexture.create_from_image(Image.create_empty(4, 4, false, Image.FORMAT_RGBA8))
+	gm.sky_cover_modulate = Color(0.12, 0.16, 0.34, 0.16)
 	var yer := StaticBody3D.new()
 	var s := CollisionShape3D.new()
 	s.shape = WorldBoundaryShape3D.new()
@@ -206,6 +212,8 @@ func _ikinci(kisiler: Array) -> void:
 	for m: Array in a.cevre.mesaleler:
 		yan += 1 if m[0] != null and m[0].visible else 0
 	_de("oglen mesale sonuk, yer ocagi yanik", yan == 1, "yanan isik %d" % yan)
+	var bo := (we.environment.sky.sky_material as ProceduralSkyMaterial).sky_cover_modulate
+	_de("oglen bulut ak", bo.a > 0.68 and bo.get_luminance() > 0.6, str(bo))
 	_de("oglen ipteki kandiller ve fener sonuk, ordugah atesi yanik", _say(0) == 0 and _say(1) == 0 and _say(2) != 0 and fener.emission_energy_multiplier < 0.1, "%d %d %d fener %.2f" % [_say(0), _say(1), _say(2), fener.emission_energy_multiplier])
 	var gorunen := 0
 	for p: Node3D in kisiler:
@@ -220,6 +228,8 @@ func _ikinci(kisiler: Array) -> void:
 	for p: Node3D in kisiler:
 		gece_g += 1 if p.visible else 0
 	_de("gece hepsi yanik", yan == 7, str(yan))
+	var bg := (we.environment.sky.sky_material as ProceduralSkyMaterial).sky_cover_modulate
+	_de("gece bulut soluk", bg.a < 0.25, str(bg))
 	_de("gece kandiller ve fener yanik", _say(0) == -1 and _say(1) == -1 and fener.emission_energy_multiplier > 1.2, "%d %d fener %.2f" % [_say(0), _say(1), fener.emission_energy_multiplier])
 	_de("gece kalabalik azalir", gece_g < gorunen, "%d > %d" % [gorunen, gece_g])
 
