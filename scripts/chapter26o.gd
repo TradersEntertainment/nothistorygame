@@ -88,8 +88,15 @@ func _ready() -> void:
 		_yeni_yerler_o()
 	walls.assault_mode = true
 	add_child(walls)
+	SavasAlani.hendek.call_deferred(walls)
 	walls.set_repair(LandWalls.STAGES - 3)
 	_build_walls_scene()
+	# Hücum ovası temiz çayır gibiydi: çamur yollar, çukurlar, kırık kalaslar (bölüklerin, siperlerin ve yolun üstü boş)
+	SavasAlani.hucum.call_deferred(self, _ova(Vector3.ZERO).y, Rect2(-30.0, 38.2 + OO.z, 60.0, 34.0), 26, func(p: Vector3) -> bool:
+		for q: Vector3 in SQUADS + O_COVERS + [O_WATER, O_LADDERS]:
+			if Vector2(q.x - p.x, q.z - p.z).length() < 3.4:
+				return true
+		return false)
 	if GameState.autotest and GameState.autotest_variant in ["yuru", "kare"]:
 		_t8o_yuru()
 		return
