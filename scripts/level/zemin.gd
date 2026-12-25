@@ -93,6 +93,7 @@ static func _yore_uygula(ad: String) -> void:
 	for k: String in ["kuruluk", "cignenme", "kar", "yol_camur"]:
 		m.set_shader_parameter(k, 0.0)
 	m.set_shader_parameter("su_y", -10000.0)
+	m.set_shader_parameter("su_z", Vector2(-1000000.0, 1000000.0))
 	m.set_shader_parameter("cakil_carpan", 1.0)
 	ayarla(y)
 

@@ -307,6 +307,8 @@ static func _sivil_tip(spec: Dictionary) -> String:
 	var t := str(spec.get("tip", ""))
 	if t != "" or OS.has_environment("GDERI_SIVIL0"):
 		return t
+	if str(spec.get("hat", "")) == "azap" or (str(spec.get("hat", "")) == "bork" and not spec.has("tip")):
+		push_warning("Crowd: asker başlıklı sivil (%s); asker ise side \"O\" olmalı" % spec.get("hat"))
 	match str(spec.get("hat", "turban")):
 		"kamelaukion":
 			return "biz_papaz"
@@ -330,16 +332,78 @@ static func _near_mesh(spec: Dictionary) -> ArrayMesh:
 			return ottoman(spec.get("coat", OTT_COATS[0]), str(spec.get("hat", "bork")), str(spec.get("arm", "spear")), str(spec.get("pose", "")), str(spec.get("model", "")))
 
 
-static func _far_mesh(spec: Dictionary) -> ArrayMesh:
-	match str(spec.get("side", "O")):
-		"B":
-			return Assault.defender_mesh(spec.get("coat", BYZ_COATS[0]))
-		_:
-			return Assault.soldier_mesh(spec.get("coat", OTT_COATS[0]))
+## Mızraklı asker Assault'un siluetleri; öbürleri (sivil, eli boş asker, oturan, kürekçi) boyu yakın ağdan alınan yalın siluet:
+## 150 m'den ötede herkes ayakta, börklü ve mızraklı yeniçeri oluyordu
+static func _far_mesh(spec: Dictionary, yakin: ArrayMesh = null) -> ArrayMesh:
+	var yan := str(spec.get("side", "O"))
+	var kaftan: Color = spec.get("coat", BYZ_COATS[0] if yan == "B" else OTT_COATS[0])
+	var boy := yakin.get_aabb().end.y if yakin != null else 1.9
+	var mizrak := str(spec.get("arm", "spear")).begins_with("spear")
+	if boy >= 1.5 and yan != "C" and mizrak:
+		return Assault.defender_mesh(kaftan) if yan == "B" else Assault.soldier_mesh(kaftan)
+	var hat := str(spec.get("hat", "turban" if yan == "C" else "bork"))
+	var bas := Color("8e949c") if yan == "B" else Color("3a2a1e")
+	if yan != "B" and hat in ["bork", "turban"]:
+		bas = Color("f3efe4")
+	elif hat == "azap":
+		bas = Color("a8281f")
+	return _yalin_siluet(kaftan, bas, yan != "B" and hat == "bork", 0.0 if boy >= 1.5 else snappedf(boy, 0.1))
+
+
+static var _siluet := {}
+
+## alcak 0: ayakta; yoksa oturan, çömelen, yatan kişinin tepe yüksekliği (m)
+static func _yalin_siluet(kaftan: Color, bas: Color, bork: bool, alcak: float) -> ArrayMesh:
+	var k := "%s|%s|%s|%.1f" % [kaftan.to_html(), bas.to_html(), bork, alcak]
+	if _siluet.has(k):
+		return _siluet[k]
+	var ten := Color("e0b08a")
+	var p: Array = []
+	if alcak > 0.0 and alcak < 0.6:                # uzanmış
+		p = [[Scenery._ball(0.2), Scenery._t(Vector3(0, 0.17, 0), Vector3.ZERO, Vector3(1.1, 0.8, 3.6)), kaftan],
+			[Scenery._ball(0.13), Scenery._t(Vector3(0, 0.2, 0.82)), ten]]
+	elif alcak > 0.0:                              # oturan: önde bükülü bacaklar, alçak gövde
+		var g := maxf(alcak - 0.62, 0.25)
+		p = [[Scenery._ball(0.34), Scenery._t(Vector3(0, 0.14, 0.1), Vector3.ZERO, Vector3(1.05, 0.4, 0.95)), kaftan.darkened(0.12)],
+			[Scenery._cyl(0.23, g, 0.18, 7), Scenery._t(Vector3(0, 0.2 + g * 0.5, 0)), kaftan],
+			[Scenery._ball(0.15), Scenery._t(Vector3(0, 0.2 + g + 0.17, 0.01)), ten],
+			[Scenery._ball(0.17), Scenery._t(Vector3(0, 0.2 + g + 0.27, 0), Vector3.ZERO, Vector3(1.1, 0.7, 1.1)), bas]]
+	else:
+		p = [[Scenery._cyl(0.17, 0.5, 0.2, 6), Scenery._t(Vector3(0, 0.25, 0)), kaftan.darkened(0.3)],
+			[Scenery._cyl(0.27, 0.5, 0.21, 7), Scenery._t(Vector3(0, 0.72, 0)), kaftan.darkened(0.08)],
+			[Scenery._cyl(0.2, 0.55, 0.19, 7), Scenery._t(Vector3(0, 1.18, 0)), kaftan],
+			[Scenery._cyl(0.06, 0.5, 0.05, 4), Scenery._t(Vector3(-0.25, 1.12, 0.04), Vector3(0.2, 0, 0.12)), kaftan],
+			[Scenery._cyl(0.06, 0.5, 0.05, 4), Scenery._t(Vector3(0.25, 1.12, 0.08), Vector3(-0.5, 0, -0.12)), kaftan],
+			[Scenery._ball(0.15), Scenery._t(Vector3(0, 1.6, 0)), ten]]
+		if bork:
+			p.append([Scenery._cyl(0.14, 0.42, 0.09, 6), Scenery._t(Vector3(0, 1.88, -0.04), Vector3(-0.2, 0, 0)), bas])
+		else:
+			p.append([Scenery._ball(0.175), Scenery._t(Vector3(0, 1.7, 0), Vector3.ZERO, Vector3(1.05, 0.7, 1.05)), bas])
+	_siluet[k] = Scenery.merged(p)
+	return _siluet[k]
+
+
+## Katı kutusu olmayan donmuş kişilerin yumuşak engeli: oyuncu içlerinden geçmez (Player._separate_from_persons).
+## Yalnız oyuncunun yanına gidebildiği kalabalıkta. items: place'e verilen liste
+const Engel := preload("res://scripts/npc/kalabalik_engel.gd")
+
+static func yumusak(parent: Node3D, items: Array) -> void:
+	if items.is_empty():
+		return
+	var e := parent.get_node_or_null("KalabalikEngel")
+	if e == null:
+		e = Engel.new()
+		e.name = "KalabalikEngel"
+		parent.add_child(e)
+	var l := PackedVector3Array()
+	for it: Array in items:
+		l.append((it[0] as Transform3D).origin)
+	e.ekle(l)
 
 
 ## items: [[Transform3D, spec], ...]. Hücre ve ağ türüne göre gruplar; her grup için yakın (gerçek model) ve uzak
 ## (siluet) MultiMesh kurar. far := false ise uzak katman kurulmaz (hep gerçek model). Kurulan düğümleri döndürür.
+## solid = false iken oyuncunun yanına gidebildiği kalabalık için place'ten sonra yumusak(parent, items) çağrılır.
 ## havuz: verilirse siluetler kurulmaz, bu sözlükte toplanır; aynı parent'a yapılan bütün çağrılardan sonra uzak_kur çağrılır
 ## (üst üste binen iki ordugâh katmanı tek siluet kümesi olur).
 static func place(parent: Node3D, items: Array, far := true, solid := false, havuz = null) -> Array:
@@ -375,7 +439,7 @@ static func place(parent: Node3D, items: Array, far := true, solid := false, hav
 	return out
 
 
-## HIZ (43o denetimi): siluet yalnız tarafa ve kaftana bakar (_far_mesh), ama başlık, silah ve duruş başına ayrı küme
+## HIZ (43o denetimi): siluet az sayıda biçime (_far_mesh) bakar, ama başlık, silah ve duruş başına ayrı küme
 ## kuruluyordu: aynı görünen siluetler 2-3 kat çizimdi. Siluet hücre|taraf|kaftan başına tek küme; yakın kümeler onun
 ## görünürlük çocuğu (visibility_parent): siluet yakın diye gizliyken (kutu ortasına NEAR) çizilirler, geçişte kimse iki kez ya da
 ## hiç çizilmez. Yakın kümenin kendi kutusu kadraj ayıklamasında kullanılmaya devam eder.
@@ -384,7 +448,7 @@ static var _uzak_mal: StandardMaterial3D
 ## havuz: hücre|taraf|kaftan → [siluet ağı, [dönüşümler], [[yakın küme, ilk sırası]…]]
 static func _uzak_ekle(havuz: Dictionary, near: MultiMeshInstance3D, spec: Dictionary, xs: Array) -> void:
 	var o: Vector3 = (xs[0] as Transform3D).origin
-	var fm := _far_mesh(spec)
+	var fm := _far_mesh(spec, near.multimesh.mesh as ArrayMesh)
 	var k := "%d|%d|%d" % [floori(o.x / CELL), floori(o.z / CELL), fm.get_instance_id()]
 	if not havuz.has(k):
 		havuz[k] = [fm, [], []]
@@ -471,6 +535,13 @@ static func sonra(n: Node, s: float, f: Callable) -> void:
 	tw.tween_callback(f)
 
 
+const HRISTIYAN := ["biz", "bizans", "latin", "ceneviz", "galata", "roma", "macar"]
+
+static func _hristiyan(w: Node3D) -> bool:
+	var g = w.get_node_or_null("GDeri")
+	return str(g.ad if g != null and g.get("ad") != null else w.get_meta("gderi_model", "")).get_slice("_", 0) in HRISTIYAN
+
+
 static func _vary_next(w: Node3D, opts: Dictionary, first := false) -> void:
 	if not is_instance_valid(w) or not w.is_inside_tree():
 		return
@@ -483,7 +554,9 @@ static func _vary_next(w: Node3D, opts: Dictionary, first := false) -> void:
 		var talking: bool = w.get("talking") == true
 		if rg and rg.lock == 0 and rg.speed < 0.2 and rg.activity == "" and not talking and not w.has_meta("no_vary") \
 				and w.is_visible_in_tree():
-			var em: Array = opts.get("emotes", ["nod", "cross_self", "whisper", "shrug", "arms_cross", "nod"])
+			# Haç çıkarma yalnız Hristiyan figüranda: varsayılan listede Osmanlı eri ve aşçısı da haç çıkarabiliyordu (31o, 32o, 34o, ordugâh)
+			var em: Array = opts.get("emotes", ["nod", "cross_self" if _hristiyan(w) else "nod",
+					"whisper", "shrug", "arms_cross", "nod"])
 			rg.emote(em[randi() % em.size()])
 		_vary_next(w, opts))
 

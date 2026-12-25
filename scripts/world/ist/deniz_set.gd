@@ -475,10 +475,14 @@ static func uzak_parca(ag, a: Vector3, b: Vector3, kal: float, hh: float, dip: f
 	var fo := sd * kal * 0.5
 	var bo := -sd * kal * 0.5
 	var kd := sd * 0.35
-	# deniz yüzü: kaide (dip → +0,9) ve gövde
-	ag.quad(a + fo + kd + Vector3(0, dip, 0), b + fo + kd + Vector3(0, dip, 0), b + fo + kd + Vector3(0, 0.6, 0), a + fo + kd + Vector3(0, 0.6, 0), sd)
-	ag.quad(a + fo + kd + Vector3(0, 0.6, 0), b + fo + kd + Vector3(0, 0.6, 0), b + fo + Vector3(0, 0.9, 0), a + fo + Vector3(0, 0.9, 0), (sd + Vector3.UP).normalized())
-	ag.quad(a + fo + Vector3(0, 0.9, 0), b + fo + Vector3(0, 0.9, 0), b + fo + Vector3(0, hh + 1.0, 0), a + fo + Vector3(0, hh + 1.0, 0), sd)
+	# deniz yüzü: kaide (dip → +0,9) ve gövde; dip yukarıdaysa (kemer üstü) kaide yok, gövde dip'ten başlar
+	if dip < 0.9:
+		ag.quad(a + fo + kd + Vector3(0, dip, 0), b + fo + kd + Vector3(0, dip, 0), b + fo + kd + Vector3(0, 0.6, 0), a + fo + kd + Vector3(0, 0.6, 0), sd)
+		ag.quad(a + fo + kd + Vector3(0, 0.6, 0), b + fo + kd + Vector3(0, 0.6, 0), b + fo + Vector3(0, 0.9, 0), a + fo + Vector3(0, 0.9, 0), (sd + Vector3.UP).normalized())
+	else:
+		ag.quad(a + fo + Vector3(0, dip, 0), b + fo + Vector3(0, dip, 0), b + bo + Vector3(0, dip, 0), a + bo + Vector3(0, dip, 0), Vector3.DOWN)
+	var alt := Vector3(0, maxf(dip, 0.9), 0)
+	ag.quad(a + fo + alt, b + fo + alt, b + fo + Vector3(0, hh + 1.0, 0), a + fo + Vector3(0, hh + 1.0, 0), sd)
 	ag.quad(a + bo + Vector3(0, dip, 0), b + bo + Vector3(0, dip, 0), b + bo + Vector3(0, hh, 0), a + bo + Vector3(0, hh, 0), -sd)
 	ag.quad(a + bo + Vector3(0, hh, 0), b + bo + Vector3(0, hh, 0), b + fo - sd * 0.5 + Vector3(0, hh, 0), a + fo - sd * 0.5 + Vector3(0, hh, 0), Vector3.UP)
 	# korkuluk (0,5 m) ve dişler (2,5 m adım; deniz yüzüyle aynı düzlem)

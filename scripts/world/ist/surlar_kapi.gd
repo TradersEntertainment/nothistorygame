@@ -268,16 +268,19 @@ static func build(root: Node3D, lay: Dictionary, lod: int, o: Dictionary) -> voi
 	if o.get("mermer", false):
 		_facade(root, lay, zi1, HW, gh, lod)
 		_facade(root, lay, zo1, OH, minf(gh, OH - 1.4), lod)
+		# iki surun da iç yüzü (şehre bakan): aynı üç kemer, mermer halka, içi tuğlayla örülü (eskiden düz duvardı)
+		_ic_cephe(root, lay, zi0, gh)
+		_ic_cephe(root, lay, zo0, minf(gh, OH - 1.4))
 		return
 	# ---- kemer süsü iki yüzde
 	if gw > 0.0:
 		var r := gw * 0.5
 		# TUR-14: dört kemer + lento üstü taş sırası tek ağ (sur taşı gölgelendiricisi; eski 4 × 11 kutu + açık levha)
 		var ag = KEMER_AG.new()
-		arch_ag(ag, 0.0, gh, r, zi0 - 0.12, -1.0, C_BRICK)
+		arch_ag(ag, 0.0, gh, r, zi0 + 0.02, -1.0, C_BRICK)
 		arch_ag(ag, 0.0, gh, r, zi1 - 0.02, 1.0, C_BRICK)
 		arch_ag(ag, 0.0, gh, r, zo1 - 0.02, 1.0, C_BRICK.darkened(0.05))
-		arch_ag(ag, 0.0, gh, r, zo0 - 0.12, -1.0, C_BRICK.darkened(0.05))
+		arch_ag(ag, 0.0, gh, r, zo0 + 0.02, -1.0, C_BRICK.darkened(0.05))
 		# lento üstü yazıt şeridi: kesme taş sırası (eski: açık renk e2d6bb tek levha, 5 cm)
 		if IstSurlar._ic(0.0):
 			lento_ag(ag, -r - 1.0, r + 1.0, gh + r + 0.7, gh + r + 1.0, zi1, 1.0)
@@ -330,10 +333,10 @@ static func build(root: Node3D, lay: Dictionary, lod: int, o: Dictionary) -> voi
 			IstSurlar._s(root, lo, hi, C_WOOD, "wood", 0)
 			IstSurlar.carp_only = eski_c
 			if IstSurlar._ic((lo.x + hi.x) * 0.5):
-				kanat_ag(tahta, demir, lo.x, hi.x, hk, zk, 0.28, zk * 3.0 + sx * 7.0)
+				kanat_ag(tahta, demir, lo.x, hi.x, hk, zk, 0.28, zk * 3.0 + sx * 7.0, true, 1.0)
 		# sürgü kirişi (şehir yanında)
 		if IstSurlar._ic(0.0):
-			tahta.kutu(Vector3(0.0, hk * 0.45, zk + 0.28), Vector3.RIGHT, Vector3.BACK, gw + 0.6, 0.28, 0.22, Color(0.33, 0.26, 0.2), true)
+			tahta.kutu(Vector3(0.0, hk * 0.45, zk - 0.23), Vector3.RIGHT, Vector3.BACK, gw + 0.6, 0.28, 0.22, Color(0.33, 0.26, 0.2), true)
 		tahta.mesh_ekle(root, kanat_mat(), "Ahsap_KanatTahta")
 		demir.mesh_ekle(root, Props.mat(C_IRON, 0.0, false, ""), "Demir_KanatKusak", false)
 	# ---- Romanos koridoru: iki yan duvar iç surdan dış sura (kapı yapısı)
@@ -353,6 +356,20 @@ static func build(root: Node3D, lay: Dictionary, lod: int, o: Dictionary) -> voi
 			Scenery.scatter(root, Scenery._boxm(Vector3.ONE), mer, [], Props.mat(stone.darkened(0.08), 0.0, false, "ashlar"))
 
 
+## Mermer kapının şehre bakan yüzü: üç örülü kemer (ortası kapı genişliğinde), düz mermer söve
+static func _ic_cephe(root: Node3D, lay: Dictionary, z0: float, gh: float) -> void:
+	var gw: float = lay["gw"]
+	for i in 3:
+		var ax: float = [-gw * 0.95, 0.0, gw * 0.95][i]
+		var aw: float = gw if i == 1 else gw * 0.62
+		var ah: float = gh if i == 1 else gh * 0.8
+		IstSurlar._d(root, Vector3(ax - aw * 0.5, 0, z0 - 0.05), Vector3(ax + aw * 0.5, ah, z0), Color("8a4a35"), "brick")
+		for s: float in [-1.0, 1.0]:
+			var xs := ax + s * (aw * 0.5 + 0.17)
+			IstSurlar._d(root, Vector3(xs - 0.17, 0, z0 - 0.09), Vector3(xs + 0.17, ah, z0), Color("d9d0bb"), "marble")
+		arch(root, ax, ah, aw * 0.5, z0 + 0.02, -1.0, Color("c8b99c"))
+
+
 ## Mermer cephe: z0 duvarın dış yüzü; üç kemer (ortası kapı genişliğinde, kör ve tuğla ile örülü), sütun çiftleri, silme
 static func _facade(root: Node3D, lay: Dictionary, z0: float, H: float, gh: float, lod: int) -> void:
 	var gw: float = lay["gw"]
@@ -367,7 +384,6 @@ static func _facade(root: Node3D, lay: Dictionary, z0: float, H: float, gh: floa
 		var ah: float = gh if i == 1 else gh * 0.8
 		IstSurlar._d(root, Vector3(ax - aw * 0.5, 0, zf), Vector3(ax + aw * 0.5, ah, zf + 0.05), Color("5e4a3a"), "brick")
 		arch(root, ax, ah, aw * 0.5, zf, 1.0, Color("c8b99c"))
-		IstSurlar._d(root, Vector3(ax - 0.9, 0, zf + 0.05), Vector3(ax + 0.9, 2.3, zf + 0.09), C_DARK)
 	var colh := H * 0.62
 	for i in 4:
 		var sx: float = [-gw * 1.3, -gw * 0.65, gw * 0.65, gw * 1.3][i]
@@ -448,7 +464,8 @@ static func kanat_mat() -> StandardMaterial3D:
 ## aralık, arkada koyu dolgu), tahtadan tahtaya ton (yıpranmış meşe: gri-kahve; eski tek ton turuncu 7a5634: Props.mat köşe
 ## rengini okumuyordu, tahta ayrımı görünmüyordu) ve 0–8 mm çıkıntı; üç demir kuşak (yer ve ölçü eskisi) + kuşakta tahta
 ## başına iki çivi başı, kuşak aralarında perçin çivileri. tahta/demir: sur_kule Ag. sd: tohum.
-static func kanat_ag(tahta, demir, x0: float, x1: float, hk: float, zf: float, dp: float, sd: float, kusak := true) -> void:
+## yuz: demir kuşaklı, çivili yüzün yönü (−1: −z, +1: +z). Sur kapısında çivili yüz ovaya, sürgü şehre bakar.
+static func kanat_ag(tahta, demir, x0: float, x1: float, hk: float, zf: float, dp: float, sd: float, kusak := true, yuz := -1.0) -> void:
 	var w := x1 - x0
 	var n := maxi(2, int(round(w / 0.27)))
 	var pw := w / n
@@ -471,30 +488,32 @@ static func kanat_ag(tahta, demir, x0: float, x1: float, hk: float, zf: float, d
 	if not kusak:
 		return
 	var ys: Array = [0.7, hk * 0.5, hk - 0.7]
+	var zd := zf - 0.03 if yuz < 0.0 else zf + dp + 0.008          # kuşağın dış/ön z'si
+	var zc := zd if yuz < 0.0 else zd + 0.03
 	for yy: float in ys:
-		demir.kutu(Vector3((x0 + x1) * 0.5, yy, zf - 0.03), Vector3.RIGHT, Vector3.BACK, w - 0.2, 0.14, 0.03)
+		demir.kutu(Vector3((x0 + x1) * 0.5, yy, zd), Vector3.RIGHT, Vector3.BACK, w - 0.2, 0.14, 0.03)
 		for i in n:
 			var cx := x0 + pw * (float(i) + 0.5)
 			if cx < x0 + 0.12 or cx > x1 - 0.12:
 				continue
 			for dy: float in [0.035, 0.105]:
-				_civi(demir, Vector3(cx + (dy - 0.07) * 0.6, yy + dy, zf - 0.03), 0.019, 0.016)
+				_civi(demir, Vector3(cx + (dy - 0.07) * 0.6, yy + dy, zc), 0.019, 0.016, yuz)
 	# kuşak aralarında perçin çivileri (tahta başına bir, iki yükseklikte)
 	for k in 2:
 		var ya: float = lerpf(float(ys[k]) + 0.14, float(ys[k + 1]), 0.5)
 		for i in n:
 			var cx2 := x0 + pw * (float(i) + 0.5)
-			_civi(demir, Vector3(cx2, ya, zf - 0.008 * _h(sd + float(i) * 1.9, 8.8)), 0.017, 0.014)
+			_civi(demir, Vector3(cx2, ya, zf - 0.008 * _h(sd + float(i) * 1.9, 8.8) if yuz < 0.0 else zf + dp), 0.017, 0.014, yuz)
 
 
 ## Dövme çivi başı: −z yüzüne oturan dört yüzlü piramit (yarı en hw, çıkıntı h); 4 üçgen
-static func _civi(demir, c: Vector3, hw: float, h: float) -> void:
+static func _civi(demir, c: Vector3, hw: float, h: float, yuz := -1.0) -> void:
 	var a := c + Vector3(-hw, -hw, 0)
 	var b := c + Vector3(hw, -hw, 0)
 	var d := c + Vector3(hw, hw, 0)
 	var e := c + Vector3(-hw, hw, 0)
-	var t := c + Vector3(0, 0, -h)
-	demir.tri(a, b, t, Vector3(0, -1, -1))
-	demir.tri(b, d, t, Vector3(1, 0, -1))
-	demir.tri(d, e, t, Vector3(0, 1, -1))
-	demir.tri(e, a, t, Vector3(-1, 0, -1))
+	var t := c + Vector3(0, 0, h * yuz)
+	demir.tri(a, b, t, Vector3(0, -1, yuz))
+	demir.tri(b, d, t, Vector3(1, 0, yuz))
+	demir.tri(d, e, t, Vector3(0, 1, yuz))
+	demir.tri(e, a, t, Vector3(-1, 0, yuz))

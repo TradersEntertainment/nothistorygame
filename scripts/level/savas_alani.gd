@@ -220,7 +220,7 @@ static func sur_yolu(parent: Node3D, y: float, z0: float, z1: float, orta := 0.0
 			var a := rng.randf() * TAU
 			ts.append([Vector3(float(o[0]) + cos(a) * r * 1.2, 0.3 * maxf(0.0, 1.0 - r / 0.55) * rng.randf_range(0.6, 1.0), z1 - 0.42 + sin(a) * r * 0.55), rng.randf_range(0.13, 0.26), false])
 		Mutfak.kati(k, Vector3(1.1, 0.5, 0.6), Vector3(float(o[0]), 0.25, z1 - 0.4), 0.0)
-	Moloz.serp(k, ts, rng, "Tas_Atma")
+	Moloz.serp(k, ts, rng, "Tas_Atma", Color(0.62, 0.54, 0.45))      # tozlu taş: ay ışığında buz gibi mavi beyaz parlıyordu
 	Mutfak.sepetler(k, [Transform3D(Basis.from_scale(Vector3(0.27, 0.42, 0.27)), Vector3(2.75, 0.21, z1 - 0.36)),
 		Transform3D(Basis(Vector3.UP, 1.0) * Basis.from_scale(Vector3(0.25, 0.38, 0.25)), Vector3(3.35, 0.19, z1 - 0.3)),
 		Transform3D(Basis.from_scale(Vector3(0.27, 0.42, 0.27)), Vector3(-6.6, 0.21, z1 - 0.34)),
@@ -261,19 +261,14 @@ static func yakin_artik(parent: Node3D, o: Vector3, yaw := 0.0, tohum := 20) -> 
 	for i in 26:
 		ts.append([Vector3(rng.randf_range(-3.4, 4.6), 0, -1.1 + 1.0 * pow(rng.randf(), 1.6)), 0.1 + 0.34 * pow(rng.randf(), 1.8), rng.randf() < 0.3])
 	Moloz.serp(k, ts, rng, "Tas_Yakin")
-	saplanmis(k, [Vector3(-0.7, 0, 0.6), Vector3(-1.9, 0, -0.3), Vector3(0.1, 0, 1.0), Vector3(3.0, 0, 0.7), Vector3(3.3, 0, 0.5), Vector3(-2.7, 0, 0.7)], Vector3(0.1, 0, -0.75), tohum)
+	Mutfak.kalkan(k, Vector3(-0.95, 0.0, 0.75), Vector3(0.2, 0, -1), 1.42)      # düşmüş kalkan, içine iki ok saplı
+	saplanmis(k, [Vector3(3.0, 0, 0.7), Vector3(3.3, 0, 0.45), Vector3(3.12, 0, 0.98), Vector3(3.55, 0, 0.8), Vector3(-2.7, 0, 0.7), Vector3(-2.45, 0, 0.4), Vector3(0.2, 0, 1.05)], Vector3(0.1, 0, -0.75), tohum)
+	load("res://scripts/level/assault.gd").ok_tarlasi(k, [Vector3(-1.06, 0.075, 1.0), Vector3(-0.9, 0.07, 1.16)], Vector3(0.1, 0, -0.75), tohum + 3, 0.0, 0.0, Vector2(0.05, 0.09))
 
 
-## Yere saplanmış oklar: noktalar (zemin), yel: geldikleri yatay yön. Tek çizim
+## Yere saplanmış oklar: noktalar (zemin), yel: uçuşun yatay yönü (duruş ve kırıklar assault.gd ok_tarlasi)
 static func saplanmis(parent: Node3D, noktalar: Array, yel: Vector3, tohum := 5) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = tohum
-	var ok: Array = []
-	for p: Vector3 in noktalar:
-		var yon := (yel + Vector3(rng.randf_range(-0.3, 0.3), -1.0, rng.randf_range(-0.3, 0.3))).normalized()
-		ok.append(Transform3D(Basis.looking_at(-yon, Vector3.RIGHT), p - yon * 0.34))
-	if not ok.is_empty():
-		Scenery.scatter(parent, load("res://scripts/level/assault.gd").arrow_mesh(), ok, [], Scenery._vc_mat()).set_meta("no_walk", true)
+	load("res://scripts/level/assault.gd").ok_tarlasi(parent, noktalar, yel, tohum)
 
 
 ## Kuşatılan surun dibi (dış yüz z1, zemin y): itilip düşmüş, kırılmış merdivenler, surdan atılmış taş öbekleri, örme siperler,
@@ -320,10 +315,9 @@ static func sur_dibi(parent: Node3D, y: float, z1: float, x0: float, x1: float, 
 		s.rotation.y += PI + float(c[2])
 		Mutfak.kati(k, Vector3(2.2, 1.7, 0.4), Vector3(float(c[0]), 0.85, z1 + float(c[1])), rad_to_deg(float(c[2])))
 	var np: Array = []
-	for i in 34:
-		var x := rng.randf_range(x0, x1)
-		if acik.call(x):
-			np.append(Vector3(x, 0, z1 + rng.randf_range(2.0, 15.0)))
+	for q: Vector2 in load("res://scripts/level/assault.gd").kumele(Rect2(x0, z1 + 2.0, x1 - x0, 13.0), 46, rng, 7):
+		if acik.call(q.x):
+			np.append(Vector3(q.x, 0, q.y))
 	saplanmis(k, np, Vector3(0, 0, 0.55), tohum)
 	enkaz(k, [[Vector3(-8, 0, z1 + 4.0), 2.4, 8, 14], [Vector3(1.5, 0, z1 + 6.0), 2.2, 7, 12], [Vector3(10, 0, z1 + 5.0), 2.4, 8, 14]], tohum)
 	# Yanan yığın: yerdeki tek sıcak odak
@@ -573,6 +567,10 @@ static func _yikinti(kok: Node3D, sur, yy: Callable, dolu: bool, rng: RandomNumb
 	if not dolu:
 		pr.append_array([[-3.2, 7.6, 1.0, 0.35, -1.1, 0.15, 0.06], [3.7, 5.2, 0.85, -0.6, -0.75, 0.3, 0.08], [2.6, 12.0, 1.2, 0.8, -1.15, -0.2, 0.0],
 			[-5.4, 13.2, 1.05, -0.3, -0.85, -0.35, 0.05], [6.6, 14.6, 1.1, 0.5, -1.3, 0.2, 0.02], [-9.6, 15.4, 0.9, 1.3, -0.95, 0.3, 0.05]])
+	# Rampanın ön yüzünü bölen iri sur parçaları: yüzü ovaya dönük, çoğu gömülü (yolun iki yanında, aynı üç ağdan)
+	pr.append_array([[-3.7, 1.6, 1.45, 0.14, -0.62, 0.1, -0.12], [3.9, -2.6, 1.35, -0.22, -0.5, -0.16, -0.16]])
+	if not dolu:
+		pr.append_array([[4.3, 8.6, 1.55, -0.16, -0.66, 0.12, -0.14], [-4.0, 5.0, 1.3, 0.3, -0.72, -0.2, -0.1], [-3.3, 10.6, 1.2, -0.25, -0.8, 0.24, -0.08]])
 	var xf: Array = []
 	for d: Array in pr:
 		var p := Vector3(float(d[0]), 0, zh + float(d[1]))
@@ -690,11 +688,14 @@ static func rampa(walls: Node3D, ates := false, tohum := 22) -> void:
 		sp.append(Transform3D(b * Basis.from_scale(Vector3(0.3, 0.52, 0.3)), p + Vector3(0, 0.2, 0)))
 	Mutfak.sepetler(kok, sp)
 	var ok: Array = []
-	for i in 16:
-		var p: Vector3 = yer.call(zs + 1.5, zh + 9.0, 0.3, 4.4)
-		var yon := Vector3(rng.randf_range(-0.35, 0.35), -1.0, rng.randf_range(0.25, 0.9)).normalized()      # surdan ovaya
-		ok.append(Transform3D(Basis.looking_at(-yon, Vector3.RIGHT), p - yon * 0.34))
-	Scenery.scatter(kok, load("res://scripts/level/assault.gd").arrow_mesh(), ok, [], Scenery._vc_mat()).set_meta("no_walk", true)
+	for i in 7:      # surdan ovaya: birkaç öbek, birkaçı tek
+		var o: Vector3 = yer.call(zs + 1.5, zh + 9.0, 0.3, 4.4)
+		for j in [6, 1, 4, 2, 7, 1, 3][i]:
+			var q := o + Vector3(rng.randfn(0.0, 0.34), 0, rng.randfn(0.0, 0.6)) * float(j > 0)
+			if absf(q.z - zh) > 0.8 and q.z > zs + 0.8:
+				q.y = yy.call(q.x, q.z)
+				ok.append(q)
+	saplanmis(kok, ok, Vector3(0, 0, 1), 16)
 	if ates:
 		var o := Vector3(-3.1, 0, zs + 1.1)
 		o.y = yy.call(o.x, o.z)
@@ -1010,6 +1011,77 @@ static func isaret(parent: Node3D, pos: Vector3, r: float) -> MeshInstance3D:
 	return mi
 
 
+## Siperle hendek arasındaki yürüyüşün iki yanı (32o'da Hasan'ın ateşinden 26o'nun hendek kıyısına, eski (20, 101) → (6, 52)):
+## dinlenen iki azap, kırık kalkan ve mızrak yığını, sıra bekleyen saka, çalı demeti ile kırık merdiven. Yol ortası boş kalır.
+## o: ova kaydırması
+static func siper_onu(parent: Node3D, o: Vector3) -> void:
+	var k := Node3D.new()
+	k.name = "SiperOnu"
+	k.set_meta("no_bake", true)
+	k.position = o
+	parent.add_child(k)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 326
+	# Dinlenen iki azap: kalkanları yanlarında, ortada testi ve ekmek torbası
+	var d := Vector3(21.6, 0, 82.6)
+	_er(k, Color("3a6b3a"), "azap", d + Vector3(0.1, 0, -0.75), -PI * 0.5 + 0.35, "sit_ground")
+	_er(k, Color("8a6a4a"), "azap", d + Vector3(0.35, 0, 0.7), -PI * 0.5 - 0.45, "sit_ground")
+	Mutfak.esya(k, "esya/el/esya_testi", d + Vector3(-0.5, 0, 0.05), Vector3(0.22, 0.38, 0.22), 30.0)
+	Mutfak.cuval(k, d + Vector3(1.05, 0, 0.0), Vector3(0.5, 0.42, 0.44), 25.0)
+	Mutfak.kalkan(k, d + Vector3(1.0, 0.0, 0.32), Vector3(-0.4, 0, 1.0), 0.5)
+	Mutfak.catma(k, d + Vector3(1.9, 0, -0.9), 3)
+	# Kırık kalkan ve mızrak yığını: onarılacaklar üst üste atılmış; ikisi sandığa dayalı, ikisi ters dönmüş, biri kenarda
+	# (dokuz eş kubbe üst üste, turuncu bir kurabiye yığını gibi okunuyordu)
+	var y := Vector3(10.0, 0, 80.4)
+	Mutfak.esya(k, "esya_sandik", y + Vector3(0.15, 0, -0.35), Vector3(0.95, 0.5, 0.55), 18.0)
+	Mutfak.kati(k, Vector3(0.95, 0.5, 0.55), y + Vector3(0.15, 0.25, -0.35), 18.0)
+	var xf: Array = []
+	var duz: Array = [[-0.12, 0.27, 0.06, 1.75, 0.42], [0.42, 0.24, 0.1, 1.35, 0.5], [-0.72, 0.05, 0.42, 0.4, 1.42], [0.62, 0.06, 0.72, 2.4, -1.34], [-0.42, 0.13, 0.62, 2.0, -1.12], [-1.35, 0.05, -0.3, 3.3, 1.46]]
+	for i in duz.size():
+		var q: Array = duz[i]
+		var a := float(q[3])
+		var eg := float(q[4])
+		var dis := Vector3(cos(a), 0, sin(a))
+		var n := dis * cos(eg) + Vector3.UP * sin(eg)
+		var yn := (Vector3.UP * cos(eg) - dis * sin(eg)).normalized()
+		xf.append(Transform3D(Basis(n, yn, n.cross(yn)) * Basis(Vector3.RIGHT, i * 1.1) * Basis.from_scale(Vector3(0.2, 0.62, 0.62)), y + Vector3(q[0], q[1], q[2])))
+	Mutfak.coklu(k, "silah/silah_kalkan", xf.slice(0, 3), {"duz": true, "ton": Color(0.62, 0.56, 0.5), "doygunluk": 0.55})
+	Mutfak.coklu(k, "silah/silah_kalkan", xf.slice(3), {"duz": true, "ton": Color(0.5, 0.42, 0.36), "doygunluk": 0.8})
+	var cb: Array = []
+	for i in 7:
+		var a := rng.randf_range(-0.5, 0.5) + (0.3 if i % 2 else 2.4)
+		var yon := Vector3(cos(a), 0, sin(a))
+		var m := y + Vector3(rng.randf_range(-0.7, 0.7), 0.05 + 0.055 * i, rng.randf_range(-0.6, 0.6))
+		cb.append([m - yon * rng.randf_range(0.5, 1.2), m + yon * rng.randf_range(0.5, 1.1) + Vector3(0, rng.randf_range(-0.03, 0.08), 0), 0.019, 0.0, Color("7a5c3c").darkened(rng.randf() * 0.3)])
+	# Kırık merdiven: iki dikme, basamaklarının yarısı kopuk; üstünde çalı demetleri
+	var c := Vector3(3.6, 0.07, 68.0)
+	var yon := Vector3(cos(0.45), 0, sin(0.45))
+	var yan := yon.cross(Vector3.UP) * 0.26
+	cb.append([c - yan - yon * 2.2, c - yan + yon * 2.3, 0.045])
+	cb.append([c + yan - yon * 2.2, c + yan + yon * 0.7 + Vector3(0, 0.05, 0), 0.045])
+	for i in 9:
+		if i not in [3, 6, 8]:
+			var s := -1.95 + i * 0.4
+			cb.append([c - yan * 1.12 + yon * s + Vector3(0, 0.05, 0), c + yan * 1.12 + yon * (s + rng.randf_range(-0.05, 0.05)) + Vector3(0, 0.05, 0), 0.024])
+	Mutfak.direkler(k, cb, Color("6a5138"), 32).set_meta("no_walk", true)
+	for q: Array in [[Vector3(-1.4, 0.24, -1.0), 20.0], [Vector3(-0.7, 0.24, -1.35), 65.0], [Vector3(-1.05, 0.62, -1.15), 40.0]]:
+		Mutfak.esya(k, "esya/el/esya_cali_demeti", c + (q[0] as Vector3) - Vector3(0, 0.07, 0), Vector3(0.55, 1.5, 0.5), float(q[1]), {"egim": Vector3(0, 0, 90)})
+	# Sıra bekleyen saka: iki su fıçısı, yerde kovaları, başını siperliyor
+	var s := Vector3(17.4, 0, 71.4)
+	Mutfak.su_ficisi(k, s + Vector3(0.75, 0, -0.3), 0.36, 0.85)
+	Mutfak.su_ficisi(k, s + Vector3(0.95, 0, 0.5), 0.33, 0.78)
+	var su := _er(k, Color("2f5fa8"), "turban", s, -PI * 0.5 + 0.3, "")
+	su.give_tool("bucket")
+	lekeler(k, [[s + Vector3(0.5, 0, 0.1), 0.8], [s + Vector3(-0.3, 0, -0.5), 0.4]], Color(0.1, 0.075, 0.05, 0.6), 9)
+	enkaz(k, [[Vector3(10.0, 0, 80.4), 1.5, 3, 8], [Vector3(3.6, 0, 68.0), 1.8, 3, 9], [Vector3(14.0, 0, 90.0), 1.6, 2, 8], [Vector3(19.0, 0, 76.6), 1.7, 3, 10], [Vector3(6.6, 0, 74.6), 1.8, 3, 9]], 32)
+	var ok: Array = []
+	for q: Vector2 in load("res://scripts/level/assault.gd").kumele(Rect2(2.0, 54.0, 20.0, 24.0), 26, rng, 6):
+		var yx := lerpf(6.0, 20.0, (q.y - 52.0) / 49.0)      # yolun ekseni
+		if absf(q.x - yx) > 1.3 and Vector2(q.x - s.x, q.y - s.z).length() > 1.6:
+			ok.append(Vector3(q.x, 0, q.y))
+	saplanmis(k, ok, Vector3(0, 0, 1), 326)
+
+
 ## Hücumun geçtiği ova: binlerce ayağın çiğnediği çamur yollar (sıralardan hendeğe), gülle çukurları, kırık kalas ve taş.
 ## y: ova düzeyi; alan: Rect2 (x, z), hendek -z yanında; kac: Callable(Vector3) -> bool (true: oraya bir şey koyma)
 static func hucum(parent: Node3D, y: float, alan: Rect2, tohum := 9, kac := Callable()) -> void:
@@ -1070,15 +1142,10 @@ static func yuruyus_izi(parent: Node3D, y: float, x0: float, x1: float, z0: floa
 				yigin.append(Vector3(x, y + 0.125, z1 - 0.32) + q)
 		for k in rng.randi_range(0, 2):      # ovadan dik inen oklar: temren taş arasına girmiş, ya da yerde yatan
 			var p := Vector3(x + rng.randf_range(-1.2, 1.2), y, rng.randf_range(z0 + 0.4, z1 - 0.5))
-			if rng.randf() < 0.4:
-				var yon := Vector3(rng.randf_range(-0.35, 0.35), -1.0, -rng.randf_range(0.35, 0.9)).normalized()
-				ok.append(Transform3D(Basis.looking_at(-yon, Vector3.RIGHT), p - yon * 0.44))
-			else:
-				ok.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p + Vector3(0, 0.022, 0)))
+			ok.append(p + Vector3(0, 0.012, 0))
 	lekeler(parent, leke, Color(0.1, 0.075, 0.06, 0.6), tohum)
 	enkaz(parent, en, tohum)
 	if not ok.is_empty():
-		var m := Scenery.scatter(parent, Assault.arrow_mesh(), ok, [], Scenery._vc_mat())
-		m.set_meta("no_walk", true)
+		Assault.ok_tarlasi(parent, ok, Vector3(0, 0, -1), tohum, 0.14, 0.6, Vector2(0.03, 0.07))
 	if not yigin.is_empty():
 		load("res://scripts/world/ist/surlar_ayrinti.gd")._gulleler(parent, yigin, 0.13)

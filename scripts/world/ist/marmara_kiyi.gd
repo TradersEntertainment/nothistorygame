@@ -120,68 +120,47 @@ static func climbs_mermerkule(k: float = 0.5) -> Array:
 
 
 # ============================================================= AHIRKAPI ==========================================
-static func _ahir_opts(k: float) -> Dictionary:
-	var sd := SUR.dims(k)
-	var S: float = sd["S"]
-	var n := int(ceil(float(sd["H"]) / SUR.RISE))
-	var l := n * SUR.RUN
-	var mid := -S * 0.5 - float(sd["TW"]) * 0.5 - float(sd["NST"]) * 0.5 - l * 0.5 - 0.6
-	return {"kapi": [0.0], "stair_mid": mid}
+## Deniz surunun kendi kapısı (şehir kurucusu parçayı hatta oturtur, sur iki yanda sürer): kulesiz, kapılı kısa gövde.
+## (Eskiden 87 m'lik ikinci bir sur, rıhtımı ve kayıklarıyla surun 34-53 m içinde, karada duruyordu.)
+const AHIR_L := 24.0
+
+static func _ahir_opts(_k: float) -> Dictionary:
+	return {"kapi": [0.0], "kuleler": [], "merdiven": false, "sandik": false, "kapali": IstSehir.kapilar_kapali(), "tohum": 40}
 
 
 static func build_ahirkapi(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	var sd := SUR.dims(k)
-	var S: float = sd["S"]
 	var T: float = sd["T"]
 	var root := IstMk.root(host, "Ahirkapi")
-	SUR.build_run(root, 2.0 * S, k, lod, _ahir_opts(k))
+	SUR.build_run(root, AHIR_L, k, lod, _ahir_opts(k))
 	if lod >= 2:
 		return
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 1500
-	var prj: float = sd["PROJ"]
-	IstMk.S(root, Vector3(S * 0.9, 0.08, 6.0), Vector3(0, 0.0, T * 0.5 + 3.0 + 0.5), IstMk.STONE_DK, "flagstone")
-	IstMk.S(root, Vector3(S * 0.9, 2.0, 0.8), Vector3(0, -2.0, T * 0.5 + 6.9), IstMk.STONE_DK, "ashlar")
-	IstMk.S(root, Vector3(S * 0.9, 0.3, 0.8), Vector3(0, 0.0, T * 0.5 + 6.9), IstMk.STONE, "ashlar")
+	SUR.kapi_onu(root, T, lod, 40)
 	if lod >= 1:
 		return
-	for i in 4:
-		IstMk.CY(root, 0.17, 0.6, Vector3(-S * 0.4 + i * (S * 0.8 / 3.0), 0.08, T * 0.5 + 6.2), IstMk.STONE_DK, "marble", 8, true)
-	var fx := 5.0
-	var fz := -T * 0.5 - 0.2
-	IstMk.S(root, Vector3(3.2, 3.0, 0.7), Vector3(fx, 0.0, fz - 0.35), IstMk.MARBLE, "marble")
-	IstMk.V(root, Vector3(1.6, 1.8, 0.06), Vector3(fx, 0.5, fz - 0.7 - 0.03), IstMk.DARK)
-	IstMk.ARCH(root, Vector3(fx, 2.3, fz - 0.74), 0.8, 0.3, 0.1, IstMk.MARBLE_GREY, "marble", 9)
-	IstMk.CYR(root, 0.06, 0.4, Vector3(fx, 1.1, fz - 0.9), IstMk.STONE_DK, Vector3(90, 0, 0), "", 6)
-	IstMk.S(root, Vector3(2.4, 0.5, 1.2), Vector3(fx, 0.0, fz - 1.5), IstMk.MARBLE_GREY, "marble")
-	IstMk.V(root, Vector3(2.0, 0.04, 0.8), Vector3(fx, 0.5, fz - 1.5), Color("4a86a0"))
-	for i in 2:
-		_boat(root, Vector3(-S * 0.3 + i * 5.0, 0.0, T * 0.5 + 4.0), 8.0 + i * 25.0, 1.0)
-	IstMk.CY(root, 0.09, 3.2, Vector3(-3.4, 0.0, T * 0.5 + 1.0), IstMk.WOOD_DK, "wood", 6, true)
-	IstMk.V(root, Vector3(0.35, 0.35, 0.35), Vector3(-3.4, 3.1, T * 0.5 + 1.0), IstMk.DARK)
-	Flame.add(root, Vector3(-3.4, 3.25, T * 0.5 + 1.0), 0.3, 0.45)
+	# çeşme: şehir yüzünde, kapının yanında (yamaçta dibi 0,35 m yukarıda: zemin sur çizgisinden içeri doğru yükselir)
+	var fx := 6.4
+	var fz := -T * 0.5 - 0.02
+	var fy := 0.35
+	IstMk.S(root, Vector3(3.2, 3.4, 0.7), Vector3(fx, fy - 0.4, fz - 0.35), IstMk.MARBLE, "marble")
+	IstMk.V(root, Vector3(1.6, 1.8, 0.06), Vector3(fx, fy + 0.5, fz - 0.7 - 0.03), IstMk.DARK)
+	IstMk.ARCH(root, Vector3(fx, fy + 2.3, fz - 0.74), 0.8, 0.3, 0.1, IstMk.MARBLE_GREY, "marble", 9)
+	IstMk.CYR(root, 0.06, 0.4, Vector3(fx, fy + 1.1, fz - 0.9), IstMk.STONE_DK, Vector3(90, 0, 0), "", 6)
+	IstMk.S(root, Vector3(2.4, 0.9, 1.2), Vector3(fx, fy - 0.4, fz - 1.3), IstMk.MARBLE_GREY, "marble")
+	IstMk.V(root, Vector3(2.0, 0.04, 0.8), Vector3(fx, fy + 0.5, fz - 1.3), Color("4a86a0"))
+	# rıhtımda fener direği
+	IstMk.CY(root, 0.09, 3.2, Vector3(-4.6, 0.0, T * 0.5 + 1.2), IstMk.WOOD_DK, "wood", 6, true)
+	IstMk.V(root, Vector3(0.35, 0.35, 0.35), Vector3(-4.6, 3.1, T * 0.5 + 1.2), IstMk.DARK)
+	Flame.add(root, Vector3(-4.6, 3.25, T * 0.5 + 1.2), 0.3, 0.45)
 
 
 static func perches_ahirkapi(k: float = 0.5) -> Array:
 	var sd := SUR.dims(k)
-	var S: float = sd["S"]
-	var out: Array = []
-	for x: float in SUR.tower_xs(2.0 * S, k):
-		out.append(Vector3(x, float(sd["TH"]), float(sd["PROJ"]) * 0.5))
-	return out
+	return [Vector3(0.0, float(sd["H"]), 0.0)]      # kapının üstü, yürüme yolu
 
 
-static func climbs_ahirkapi(k: float = 0.5) -> Array:
-	var sd := SUR.dims(k)
-	var S: float = sd["S"]
-	var T: float = sd["T"]
-	var st := SUR.stair_pos(2.0 * S, k, _ahir_opts(k))
-	var zc := -T * 0.5 - 0.85
-	var xt: float = st["x_top"]
-	return [
-		[Vector3(float(st["x_foot"]) - 0.4, 0.0, zc), Vector3(xt - 0.25, float(sd["H"]), zc), "merdiven"],
-		[Vector3(xt - 0.2, float(sd["H"]), zc), Vector3(xt - 0.2, float(sd["H"]), -T * 0.5 + 0.9), "basamak"],
-	]
+static func climbs_ahirkapi(_k: float = 0.5) -> Array:
+	return []                # surun merdivenleri komşu dilimlerde
 
 
 # ============================================================ BALIKÇI BARINAKLARI ================================
@@ -298,6 +277,8 @@ static func build_kayikhane(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	var OH := 3.2
 	# arka duvar, iki yan duvar, ön duvar iki parça (ortada açıklık), tavan levhası
 	var t := 0.6
+	# taş set: surun dışında, kıyıda; temeli deniz tabanına iner, bir ucu yandaki kapının rıhtımına değer
+	IstMk.S(root, Vector3(W + 5.4, 3.6, D + 1.4), Vector3(1.7, -3.6, -0.2), IstMk.STONE_DK, "ashlar")
 	IstMk.S(root, Vector3(W, H, t), Vector3(0, 0, -D * 0.5 + t * 0.5), IstMk.STONE_DK, "rubble")
 	IstMk.S(root, Vector3(t, H, D), Vector3(-W * 0.5 + t * 0.5, 0, 0), IstMk.STONE_DK, "rubble")
 	IstMk.S(root, Vector3(t, H, D), Vector3(W * 0.5 - t * 0.5, 0, 0), IstMk.STONE_DK, "rubble")
@@ -336,9 +317,14 @@ static func build_kayikhane(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 		IstMk.V(root, Vector3(0.12, 0.3, 0.12), Vector3(sx * (OW * 0.5 + 0.5), 2.4, D * 0.5 + 0.1), IstMk.DARK)
 		Flame.add(root, Vector3(sx * (OW * 0.5 + 0.5), 2.7, D * 0.5 + 0.1), 0.2, 0.32)
 	# önde kızak: taş levha zemin + ahşap kızak rayları (denize doğru)
-	IstMk.V(root, Vector3(OW + 1.0, 0.04, 8.0), Vector3(0, 0.0, D * 0.5 + 4.0), IstMk.STONE_DK, "flagstone")
-	IstMk.V(root, Vector3(0.2, 0.1, 8.0), Vector3(-0.8, 0.0, D * 0.5 + 4.0), IstMk.WOOD_DK, "wood")
-	IstMk.V(root, Vector3(0.2, 0.1, 8.0), Vector3(0.8, 0.0, D * 0.5 + 4.0), IstMk.WOOD_DK, "wood")
+	var kiz := Node3D.new()
+	kiz.name = "Kizak"
+	kiz.position = Vector3(0, 0.0, D * 0.5 + 0.4)
+	kiz.rotation.x = deg_to_rad(11.0)               # rampa suya iner
+	root.add_child(kiz)
+	IstMk.S(kiz, Vector3(OW + 1.0, 0.5, 8.0), Vector3(0, -0.5, 4.0), IstMk.STONE_DK, "flagstone")
+	for sx: float in [-0.8, 0.8]:
+		IstMk.V(kiz, Vector3(0.2, 0.12, 8.0), Vector3(sx, 0.0, 4.0), IstMk.WOOD_DK, "wood")
 	# mahya kiremiti ve baca yok; yan merdiven (dama) doğu yüzünde
 	IstMk.FLIGHT(root, Vector3(W * 0.5 + 0.86, 0.0, D * 0.5 - 0.4), Vector3(0, 0, -1), H + 0.4, 1.6, [1.0, -1.0], IstMk.STONE, "ashlar")
 	IstMk.V(root, Vector3(W + 1.2, 0.2, 0.3), Vector3(0, H + 0.4 + D * 0.3 - 0.05, 0), IstMk.BRICK_DK, "brick")

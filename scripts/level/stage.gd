@@ -26,27 +26,139 @@ static func approach(who: Node3D, target: Vector3, stop := 1.3, speed := 1.6, si
 	to.y = float(ground.call(to.x, to.z)) if ground.is_valid() else from.y
 	face(who, to)
 	if fast():
+		if not ground.is_valid():
+			var pay := _basik(who, _haric(who))
+			if not is_nan(pay):
+				to.y = _zemin_y(who, to, _haric(who), pay)
 		var jump := to - who.global_position
 		if who is Person:
 			(who as Person).discount_move(jump)      # ışınlama yürüme değil: gövde kayma yönüne dönmesin
 		who.global_position = to      # otomatik testte doğrudan: kısa tween'in ara karesinde havada sayılıyordu (CI VISAUDIT float)
 		face(who, target)
 		return
-	var tw := who.create_tween()
-	var yol := _dolas(who, from, to, ground)
-	if yol.size() > 1:
-		var bas := from
-		for p: Vector3 in yol:
-			tw.tween_callback(face.bind(who, p))
-			tw.tween_property(who, "global_position", p, maxf(bas.distance_to(p) / maxf(speed, 0.1), 0.05))
-			bas = p
-	else:
-		tw.tween_property(who, "global_position", to, clampf(from.distance_to(to) / maxf(speed, 0.1), 0.25, 6.0))
-	who.set_meta("stage_walk", true)
-	await tw.finished
+	await _git(who, to, speed, ground, 6.0)
 	if is_instance_valid(who):
 		who.remove_meta("stage_walk")
 		face(who, target)
+
+
+## Yürüyenin en yüksek hızı: uzak yol `sinir` saniyeye sıkıştırılırken bundan hızlı gidilmez (60 m'yi 6 sn'de alan koşardı)
+const HIZ_EN := 3.4
+
+## approach ve walk_on_ground'un ortak yürüyüşü: katının çevresinden dolaşır, 25 m'den uzun yol 20 m'lik duraklarla yürünür (her
+## parçanın yolu varınca aranır: hesap karelere yayılır), her adımda ayak zemine basar. "stage_walk" bitince çağıran kaldırır
+static func _git(who: Node3D, to: Vector3, speed: float, ground: Callable, sinir: float) -> void:
+	who.set_meta("stage_walk", true)
+	var from := who.global_position
+	var uz := Vector2(to.x - from.x, to.z - from.z).length()
+	var hiz := clampf(uz / sinir, maxf(speed, 0.1), maxf(speed, HIZ_EN))
+	var haric := _haric(who)
+	var pay := NAN if ground.is_valid() else _basik(who, haric)
+	for q: Vector3 in _duraklar(who, from, to, ground):
+		var bas := who.global_position
+		var yol := _dolas(who, bas, q, ground)
+		var tw := who.create_tween()
+		for p: Vector3 in yol:
+			tw.tween_callback(face.bind(who, p))
+			tw.tween_method(_adim.bind(who, bas, p, ground, haric, pay), 0.0, 1.0, maxf(bas.distance_to(p) / (speed if yol.size() > 1 and uz <= 25.0 else hiz), 0.05 if yol.size() > 1 else 0.25))
+			bas = p
+		await _bitene(tw, who)
+		if not is_instance_valid(who) or not who.is_inside_tree():
+			return
+
+
+static func _adim(k: float, who: Node3D, a: Vector3, b: Vector3, ground: Callable, haric: Array[RID], pay: float) -> void:
+	if not is_instance_valid(who):
+		return
+	var q := a.lerp(b, k)
+	if ground.is_valid():
+		q.y = float(ground.call(q.x, q.z))
+	elif not is_nan(pay):
+		q.y = _zemin_y(who, Vector3(q.x, who.global_position.y, q.z), haric, pay)
+	who.global_position = q
+
+
+## Tween bitene kadar bekler; yürüyen silinirse ya da tween öldürülürse de döner (`await tw.finished` o zaman hiç dönmez,
+## bekleyen sahne sonsuza dek takılırdı)
+static func _bitene(tw: Tween, who: Node) -> void:
+	while tw and tw.is_valid() and tw.is_running() and is_instance_valid(who):
+		await (Engine.get_main_loop() as SceneTree).process_frame
+
+
+static func _haric(who: Node3D) -> Array[RID]:
+	var ex: Array[RID] = []
+	if who is CollisionObject3D:
+		ex.append((who as CollisionObject3D).get_rid())
+	for c in who.find_children("*", "CollisionObject3D", true, false):
+		ex.append((c as CollisionObject3D).get_rid())
+	return ex
+
+
+## Kişi görünen bir zemine basıyorsa ayağının ondan yüksekliği (birkaç cm); basmıyorsa NAN: yürüyüş boyunca zemin aranmaz
+static func _basik(who: Node3D, haric: Array[RID]) -> float:
+	var p := who.global_position
+	var h := _isin(who, p, haric)
+	if h.is_empty() or absf(p.y - (h["position"] as Vector3).y) > 0.12:
+		return NAN
+	return p.y - (h["position"] as Vector3).y
+
+
+static func _zemin_y(who: Node3D, p: Vector3, haric: Array[RID], pay: float) -> float:
+	var h := _isin(who, p, haric)
+	if h.is_empty() or absf((h["position"] as Vector3).y + pay - p.y) > 0.5:
+		return p.y      # basamaktan yüksek (tezgâh, sandık) ya da çukur: eski yükseklik
+	return (h["position"] as Vector3).y + pay
+
+
+static func _isin(who: Node3D, p: Vector3, haric: Array[RID]) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.7, 0), p + Vector3(0, -1.2, 0), 1, haric)
+	q.hit_from_inside = false
+	var h := who.get_world_3d().direct_space_state.intersect_ray(q)
+	if h.is_empty() or not Unclip.standable(h["collider"], int(h["shape"])):
+		return {}
+	return h
+
+
+## Uzun yolun ara durakları (20 m arayla; bir evin içine düşen durak yana kayar), sonuncusu hedef
+static func _duraklar(who: Node3D, from: Vector3, to: Vector3, ground: Callable) -> Array[Vector3]:
+	var son: Array[Vector3] = [to]
+	var d := Vector3(to.x - from.x, 0, to.z - from.z)
+	if not _dolas43 or d.length() <= 25.0:
+		return son
+	var n := ceili(d.length() / 20.0)
+	var yan := d.normalized().cross(Vector3.UP)
+	var out: Array[Vector3] = []
+	for i in range(1, n):
+		var q := from.lerp(to, float(i) / n)
+		for o: float in [0.0, 1.5, -1.5, 3.0, -3.0, 5.0, -5.0, 8.0, -8.0]:
+			var p := q + yan * o
+			if ground.is_valid():
+				p.y = float(ground.call(p.x, p.z))
+			if _acik_mi(who, p):
+				q = p
+				break
+		out.append(q)
+	out.append(to)
+	return out
+
+
+static func _acik_mi(who: Node3D, p: Vector3) -> bool:
+	var sk := PhysicsShapeQueryParameters3D.new()
+	var kap := CapsuleShape3D.new()
+	kap.radius = 0.3
+	kap.height = 1.1
+	sk.shape = kap
+	sk.collision_mask = 1
+	sk.collide_with_areas = false
+	var uzay := who.get_world_3d().direct_space_state
+	var y := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 2.0, 0), p + Vector3(0, -6.0, 0), 1))
+	var q := p if y.is_empty() else Vector3(p.x, (y["position"] as Vector3).y, p.z)
+	sk.transform = Transform3D(Basis(), q + Vector3(0, 0.45 + kap.height * 0.5, 0))
+	for h: Dictionary in uzay.intersect_shape(sk, 6):
+		var k: Object = h["collider"]
+		if k is StaticBody3D and not str((k as Node).name).begins_with("Interact") and not who.is_ancestor_of(k as Node) and (_engel(k as Node) or _dunya_kati(k as Node, int(h["shape"]))):
+			return false
+	return true
 
 
 ## G43 DOLAŞMA: approach düz çizgide yürütüyordu; aradaki katının (35o kalas yığını, tezgâh, sandık) içinden geçiliyordu. Düz yol
@@ -56,6 +168,26 @@ static var _dolas43 := not OS.has_environment("STAGE_DOLAS0")
 const D_HUCRE := 0.4
 const D_PAY := 3.2           # ızgaranın iki ucun dışına taşan payı (m)
 const D_DUGUM := 900
+
+## Dünyanın evi, suru (WorldWalk'un "WalkSolids"ı: bütün dünya tek gövde, görünür çocuğu yok; İstanbul v2'nin gövdeleri):
+## yürüyenler içinden geçiyordu. Arazi yüzleri engel değildir
+static func _dunya_kati(k: Node, sekil: int) -> bool:
+	if not k is CollisionObject3D:
+		return false
+	var co := k as CollisionObject3D
+	var own := co.shape_find_owner(sekil)
+	if k.name == "WalkSolids":
+		var ww := k.get_parent().get_node_or_null("WorldWalk") as WorldWalk
+		return ww != null and ww._src.has(own)
+	if co.shape_owner_get_shape_count(own) == 0 or co.shape_owner_get_shape(own, 0) is HeightMapShape3D:
+		return false
+	var q := k.get_parent()
+	while q != null:
+		if q is IstSehir:
+			return true
+		q = q.get_parent()
+	return false
+
 
 ## Çarpışan gövde görünen bir şey mi: kendi görünür ağı olan katı (Unclip.visible_body) ya da ağı yanında duran eşya ("esya":
 ## Props.make_solid / solid_model, 35o kalas yığını; 0 = her zaman). Yalnız oyuncuyu durduran görünmez sınır engel sayılmaz
@@ -73,11 +205,12 @@ static func _engel(k: Node) -> bool:
 
 ## Kendi kutusu gizli, yerinde gerçek modeli duran katı (Props.solid + `get_child(0).visible = false`: 8'in rafları, masalar,
 ## varil yığınları): ajan rafların içinden dümdüz geçiyordu. Çok yüksek ya da çok uzun gizli kutu alan sınırıdır, sayılmaz
+## Kutunun biçimi bir kez bakılıp saklanır; görünürlüğü her seferinde sorulur (sahne içinde açılıp kapanan eşya)
 static func _gizli_kati(k: Node) -> bool:
 	if k.has_meta("gizli_kati"):
-		return k.get_meta("gizli_kati")
+		return k.get_meta("gizli_kati") and (k as Node3D).is_visible_in_tree()
 	var ok := false
-	if k is StaticBody3D and (k as Node3D).is_visible_in_tree():
+	if k is StaticBody3D:
 		var gizli := false
 		var kutu := Vector3.ZERO
 		for c in k.get_children():
@@ -87,7 +220,7 @@ static func _gizli_kati(k: Node) -> bool:
 				kutu = ((c as CollisionShape3D).shape as BoxShape3D).size
 		ok = gizli and kutu.y > 0.45 and kutu.y <= 3.0 and maxf(kutu.x, kutu.z) <= 12.0
 	k.set_meta("gizli_kati", ok)
-	return ok
+	return ok and (k as Node3D).is_visible_in_tree()
 
 
 ## Durulacak yer bir eşyanın içindeyse (35o: dülger kağnının kasasında duruyordu) hedefin çevresinde, aynı uzaklıkta en
@@ -109,7 +242,7 @@ static func _bos_yer(who: Node3D, target: Vector3, to: Vector3, hepsi := false) 
 		var bos := true
 		for h: Dictionary in uzay.intersect_shape(sk, 6):
 			var c := h["collider"] as Node
-			if c is StaticBody3D and not str(c.name).begins_with("Interact") and (hepsi or _engel(c)) and not who.is_ancestor_of(c):
+			if c is StaticBody3D and not str(c.name).begins_with("Interact") and (hepsi or _engel(c) or _dunya_kati(c, int(h["shape"]))) and not who.is_ancestor_of(c):
 				bos = false
 				break
 		if bos:
@@ -152,11 +285,25 @@ static func _dolas_ara(who: Node3D, from: Vector3, to: Vector3, ground: Callable
 			var yr := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, y + 0.6, z), Vector3(x, y - 1.4, z), 1, haric))
 			if not yr.is_empty():
 				y = (yr["position"] as Vector3).y
-		sk.transform = Transform3D(Basis(), Vector3(x, y + 0.45 + kap.height * 0.5, z))
-		for h: Dictionary in uzay.intersect_shape(sk, 6):
-			var k: Object = h["collider"]
-			if k is StaticBody3D and not str((k as Node).name).begins_with("Interact") and (hepsi or _engel(k as Node)) and not who.is_ancestor_of(k as Node):
+		for tur in 2:
+			sk.transform = Transform3D(Basis(), Vector3(x, y + 0.45 + kap.height * 0.5, z))
+			var dunya := false
+			for h: Dictionary in uzay.intersect_shape(sk, 6):
+				var k: Object = h["collider"]
+				if not k is StaticBody3D or str((k as Node).name).begins_with("Interact") or who.is_ancestor_of(k as Node):
+					continue
+				if hepsi or _engel(k as Node):
+					return false
+				dunya = dunya or _dunya_kati(k as Node, int(h["shape"]))
+			if not dunya:
+				return true
+			if tur == 1:
 				return false
+			# Dünyanın yapısına değdi: yükseklik tahminse (eğim, köprü) gerçek zeminden bir daha bakılır
+			var yz := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, y + 0.9, z), Vector3(x, y - 2.0, z), 1, haric))
+			if yz.is_empty() or absf((yz["position"] as Vector3).y - y) < 0.05:
+				return false
+			y = (yz["position"] as Vector3).y
 		return true
 	var gor := func(p: Vector3, q: Vector3) -> bool:      # p'den q'ya düz yol açık mı
 		var n := maxi(1, ceili(Vector2(q.x - p.x, q.z - p.z).length() / 0.25))
@@ -282,7 +429,9 @@ static func reach(who: Node3D, target: Vector3, hold := 0.5, left := false) -> v
 	tw.tween_interval(0.05 if f else hold)
 	tw.tween_property(arm, "rotation", r0, 0.05 if f else 0.3).set_trans(Tween.TRANS_SINE)
 	tw.parallel().tween_property(el, "rotation", e0, 0.05 if f else 0.3)
-	await tw.finished
+	await _bitene(tw, who)
+	if not is_instance_valid(who):
+		return
 	if rg:
 		rg.lock = maxi(0, rg.lock - 1)
 	if turned:
@@ -391,7 +540,7 @@ static func hammer_swings(player: Player, n := 3, on_hit := Callable()) -> void:
 		tw.parallel().tween_method(tut, 0.0, 1.0, 0.03 if f else 0.16)
 		tw.tween_property(hm, "rotation_degrees", Vector3(-40, 0, -10), 0.03 if f else 0.09).set_ease(Tween.EASE_IN)
 		tw.parallel().tween_method(tut, 0.0, 1.0, 0.03 if f else 0.09)
-		await tw.finished
+		await _bitene(tw, hm)
 		if on_hit.is_valid():
 			on_hit.call(k)
 		if is_instance_valid(player):
@@ -995,14 +1144,7 @@ static func walk_on_ground(who: Node3D, target: Vector3, ground: Callable, speed
 		if face_at != Vector3.INF:
 			face(who, face_at)
 		return
-	var t := clampf(Vector2(to.x - from.x, to.z - from.z).length() / maxf(speed, 0.1), 0.25, 8.0)
-	who.set_meta("stage_walk", true)
-	var tw := who.create_tween()
-	tw.tween_method(func(k: float) -> void:
-		if is_instance_valid(who):
-			var q := from.lerp(to, k)
-			who.global_position = Vector3(q.x, float(ground.call(q.x, q.z)), q.z), 0.0, 1.0, t)
-	await tw.finished
+	await _git(who, to, speed, ground, 8.0)
 	if is_instance_valid(who):
 		who.remove_meta("stage_walk")
 		if face_at != Vector3.INF:

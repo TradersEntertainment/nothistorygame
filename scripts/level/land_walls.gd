@@ -7,6 +7,7 @@ extends Node3D
 ## x sur boyunca, +z dışarıya (ordugâha) doğrudur. Bölüm 20 (Gedik), 22 (Kule) ve 26 (Şafak) kullanır.
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Yildiz := preload("res://scripts/level/star_field.gd")
 const INNER_Z0 := -4.0
 const INNER_Z1 := -0.6
 const INNER_H := 12.0
@@ -68,11 +69,7 @@ var _t := 0.0
 
 func _ready() -> void:
 	Audio.voice_space("outdoor")
-	moon = Night.environment(self, 0.006)
-	moon.rotation_degrees = Vector3(-34, 160, 0)
-	for c in get_children():
-		if c is WorldEnvironment:
-			env = c
+	_gok_kur()
 	_build_ground()
 	_build_inner()
 	_build_outer()
@@ -85,6 +82,15 @@ func _ready() -> void:
 	if not intact:
 		_battle_damage()
 	_ground_wear()
+
+
+## Kuşatma gecesinin göğü: ortam, ay, yıldızlar (kuruluşta ve make_night'ta)
+func _gok_kur() -> void:
+	moon = Night.environment(self, 0.006)
+	moon.rotation_degrees = Vector3(-34, 160, 0)
+	for c in get_children():
+		if c is WorldEnvironment:
+			env = c
 
 
 ## Gediğin yerinde bütün dış sur (Bölüm 28o): iki yandaki sur parçasının arasını kapatan aynı taş gövde ve mazgallar
@@ -138,10 +144,10 @@ func _battle_damage() -> void:
 			d.ball(rng.randf_range(0.18, 0.4), Vector3(x + rng.randf_range(-1.4, 1.4), 0.1, OUTER_Z1 + rng.randf_range(0.3, 1.8)),
 				chip.darkened(rng.randf_range(0.1, 0.4)), Vector3(1.2, 0.7, 1.0), 5)
 		placed += 1
-	# Dış sur kulelerinin ön yüzü (z = OUTER_Z1 + 3.5)
+	# Dış sur kulelerinin ön yüzü (z = OUTER_Z1 + 5.1)
 	for sx: float in [-1.0, 1.0]:
 		for k in 2:
-			hit.call(Vector3(sx * 16.0 + rng.randf_range(-1.6, 1.6), rng.randf_range(3.0, OUTER_H + 1.5), OUTER_Z1 + 3.5), 1.0, rng.randf_range(0.5, 0.8))
+			hit.call(Vector3(sx * 16.0 + rng.randf_range(-1.6, 1.6), rng.randf_range(3.0, OUTER_H + 1.5), OUTER_Z1 + 5.1), 1.0, rng.randf_range(0.5, 0.8))
 	# İç sur (dış yüzü z = INNER_Z1): üst yarı (gülleler dış surun üstünden aşar), kapının dışında
 	placed = 0
 	while placed < 12:
@@ -200,8 +206,10 @@ func _build_ground() -> void:
 				seg.set_meta("no_climb", true)
 				x0 += len + 2.4
 	else:
+		# Set ile hendek yüzü arasında 0,7 m'lik yarık vardı, alçak duvar da katı değildi: hendeğe düşülüyordu
+		Props.solid(self, Vector3(100, 1.2, 0.75), Vector3(0, -0.62, 19.35), Color("6e6452"))
 		for sx: float in [-1.0, 1.0]:
-			Props.box(self, Vector3(bw, 1.6, 0.8), Vector3(sx * (TONGUE_W * 0.5 + bw * 0.5), 0.6, 19.2), C_STONE.darkened(0.1))
+			Props.solid(self, Vector3(bw, 1.6, 0.8), Vector3(sx * (TONGUE_W * 0.5 + bw * 0.5), 0.6, 19.2), C_STONE.darkened(0.1))
 	# Hendek dibi kalın (üstü -2,9): merdivenden 11 m düşen oyuncu 20 cm'lik dibin içinden geçip haritanın altına
 	# düşüyordu (Bölüm 26o)
 	load("res://scripts/level/zemin.gd").kutu_zemin(Props.solid(self, Vector3(100, 1.2, 17.0), Vector3(0, -3.5, 27.5), Color.WHITE), Color("4a4234"), "kusatma",
@@ -294,7 +302,7 @@ func _build_inner() -> void:
 		_wall(Vector3(9.0, INNER_H + 6.0, 8.2), Vector3(tx, (INNER_H + 6.0) * 0.5, INNER_Z0 + 4.0), C_STONE.darkened(0.03))   # arka yüzü surunkiyle aynı düzlemde değil
 		for i in 3:
 			Props.box(self, Vector3(0.8, 1.4, 0.1), Vector3(tx - 2.5 + i * 2.5, INNER_H + 2.0, INNER_Z0 + 8.03), Color("1c1814"))
-		lights.append(Night.torch(self, Vector3(tx + 5.0, INNER_H, INNER_Z1 + 0.2), 1.2))
+		lights.append(Night.torch(self, Vector3(tx + 5.0, INNER_H, INNER_Z1 - 0.8), 1.2))      # sur yolunda (yüzün önünde, havadaydı)
 	# Arka kapı (poterna): peribolosa açılan küçük kapı; depo yanında
 	Props.box(self, Vector3(2.0, 3.2, 0.1), Vector3(DEPOT.x + 3.5, 1.6, INNER_Z1 + 0.03), Color("15120f"))
 	Props.cyl(self, 1.0, 0.1, Vector3(DEPOT.x + 3.5, 3.2, INNER_Z1 + 0.03), Color("15120f"), Vector3(90, 0, 0), 12)
@@ -376,12 +384,15 @@ func _build_outer() -> void:
 		var tx := sx * 16.0
 		# Kule surun dışına taşar: yürüyüş yolu (z 14..16) arkasından geçer
 		_wall(Vector3(5.0, OUTER_H + 3.0, 5.0), Vector3(tx, (OUTER_H + 3.0) * 0.5, OUTER_Z1 + 2.6), C_STONE.darkened(0.08))
+		# Hendeğe inen temel: kulenin önü 0,8 m boşluğa sarkıyordu
+		_wall(Vector3(5.3, 3.04, 1.6), Vector3(tx, -1.53, OUTER_Z1 + 4.4), C_STONE.darkened(0.16))
 		lights.append(Night.torch(self, Vector3(tx - sx * 3.0, 0, OUTER_Z0 - 0.4), 2.2))
 	# Surun iç yüzüne yaslı merdiven iskeleler (savunucular çıkar); görüntü
 	for sx: float in [-1.0, 1.0]:
 		var ld := Ladder.new(OUTER_H + 0.6, 12.0, C_WOOD)
 		ld.position = Vector3(sx * 8.0, 0.0, OUTER_Z0 - (OUTER_H + 0.6) * sin(deg_to_rad(12.0)) - 0.12)
 		ld.rotation.y = PI
+		ld.inilir = true      # sur yolundan aynı merdivenle inilir (tepesinde E)
 		add_child(ld)
 
 
@@ -1217,12 +1228,10 @@ func make_day() -> void:
 	sm.sky_top_color = Color("4a86c8")
 	sm.sky_horizon_color = Color("c8dcec")
 	sm.ground_horizon_color = Color("a89878")
-	Look.refresh(env)          # gece görünümü (lacivert pus, gece ton eğrisi) kalmasın
-	e.tonemap_exposure = 0.92  # gündüz bölümlerinin pozlaması (gece ortamınınki 1.1)
+	# Pozlama, ortam ve pus ortak görünümden (Look, gündüz). Burada ayrıca yazılınca gündüz başlayan bölümlerde Look bir kare
+	# sonra eziyordu, geceden dönende ezmiyordu: aynı gündüz bölümden bölüme ayrı aydınlanıyordu
+	Look.refresh(env)
 	e.ambient_light_color = Color("c8ccd4")
-	e.ambient_light_energy = 0.8
-	e.fog_light_color = Color("c8d4e0")
-	e.fog_density = 0.003
 	moon.light_color = Color("fff4e0")
 	moon.light_energy = 1.2
 	moon.rotation_degrees = Vector3(-48, 150, 0)
@@ -1237,10 +1246,29 @@ func make_day() -> void:
 	Night.mesaleler(self, false)
 
 
+## Gündüzden ya da ağarmadan, kurulduğu geceye döner (make_day'in tersi): eski gök kalkar, gece göğü yeniden kurulur, ateşler ve
+## meşaleler yanar. Sur seti kurulmadan sıradaki bölüme geçince gerekir (SurSetSahne.al: 41o gündüz biter, 37o gece başlar).
+func make_night() -> void:
+	stop_dawn()
+	_night_vals = {}
+	is_day = false
+	for c in get_children():      # ağaçtan hemen çıkar: aynı karede iki gök olmasın
+		if c is WorldEnvironment or c is SkyBody or c == moon or c.get_script() == Yildiz:
+			remove_child(c)
+			c.queue_free()
+	_gok_kur()
+	if field:
+		field.set_mode("night")
+	Night.mesaleler(self, true)
+
+
 ## Urban'ın büyük topu yakından oynanacaksa (Bölüm 20o): döşemenin kenarlarına görünmez duvar, arkaya ip çit.
 ## Top her bölümde aynı modeldir (uzaktan da görünür); oyuncu bu alanda kalır, ovaya yürüyüp düşmez.
 func build_great_gun() -> Node3D:
 	var g := far_gun
+	if g.has_meta("yakin_top"):      # set önceki bölümden ayakta geldi: çit ve sınır ikilenmesin
+		return g
+	g.set_meta("yakin_top", true)
 	for spec in [[Vector3(0.3, 4.0, 20.0), Vector3(-12.0, 2.0, 2.0)], [Vector3(0.3, 4.0, 20.0), Vector3(12.0, 2.0, 2.0)],
 			[Vector3(24.0, 4.0, 0.3), Vector3(0, 2.0, -6.0)], [Vector3(24.0, 4.0, 0.3), Vector3(0, 2.0, 11.8)]]:
 		var b := Props.solid(g, spec[0], spec[1], Color.WHITE)
@@ -1505,6 +1533,7 @@ func dawn_to(k: float, t: float) -> void:
 	tw.tween_property(e, "ambient_light_energy", lerpf(float(n["ambe"]), 0.7, k), t)
 	tw.tween_property(e, "fog_light_color", (n["fogc"] as Color).lerp(Color("d0a888"), k), t)
 	tw.tween_property(e, "fog_density", lerpf(float(n["fogd"]), 0.0032, k), t)          # şafakta ordu ve ordugâh seçilsin
+	tw.finished.connect(Look.sabitle.bind(e))
 	tw.tween_property(moon, "light_color", (n["mc"] as Color).lerp(Color("ffc890"), k), t)
 	tw.tween_property(moon, "light_energy", lerpf(float(n["me"]), 0.9, k), t)
 	tw.tween_property(moon, "rotation_degrees", (n["mr"] as Vector3).lerp(Vector3(-8, 180, 0), k), t)

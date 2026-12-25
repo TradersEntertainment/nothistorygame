@@ -578,9 +578,10 @@ func _stones(p: Vector3) -> void:
 
 
 ## Ceneviz sancağı: beyaz zemin, kırmızı haç (Giustiniani'nin adamları)
-func _genoese(fp: Vector3) -> void:
-	d.cyl(0.05, 4.4, fp + Vector3(0, 2.2, 0), Color("5a3a22"), Vector3.ZERO, 5)
-	d.solid(Vector3(0.12, 4.4, 0.12), fp + Vector3(0, 2.2, 0))
+## alt: direğin fp'nin altına uzayan payı (barikatın toprağına gömülür)
+func _genoese(fp: Vector3, alt := 0.0) -> void:
+	d.cyl(0.05, 4.4 + alt, fp + Vector3(0, 2.2 - alt * 0.5, 0), Color("5a3a22"), Vector3.ZERO, 5)
+	d.solid(Vector3(0.12, 4.4 + alt, 0.12), fp + Vector3(0, 2.2 - alt * 0.5, 0))
 	d.box(Vector3(1.2, 0.85, 0.03), fp + Vector3(0.62, 3.8, 0), Color("f0ece4"))
 	d.box(Vector3(1.2, 0.17, 0.035), fp + Vector3(0.62, 3.8, 0), Color("b3262d"))
 	d.box(Vector3(0.17, 0.85, 0.035), fp + Vector3(0.62, 3.8, 0), Color("b3262d"))
@@ -603,32 +604,74 @@ func _plot(c: Vector3) -> float:
 		return 4.0
 	c.y = _y(c.x, c.z - h * 0.5)
 	var mid := c + Vector3(0, 0, -h * 0.5)
-	d.box(Vector3(w, 0.1, h), mid + Vector3(0, 0.02, 0), SOIL[rng.randi() % SOIL.size()])
+	# Toprak, ekin sırası ve çit parça parça yere oturur (tek düz levha yamaçta bir yanda havada, öbür yanda gömülüydü)
+	_yaygi(mid, w, h, SOIL[rng.randi() % SOIL.size()])
 	var crop: Color = CROP[rng.randi() % CROP.size()]
 	var rows := int(h / 1.2)
 	var along_x := rng.randf() < 0.5
 	if along_x:
 		for k in rows:
-			d.box(Vector3(w - 1.2, rng.randf_range(0.25, 0.5), 0.45), mid + Vector3(0, 0.2, -h * 0.5 + 0.8 + k * 1.2), crop.lightened(rng.randf() * 0.08))
+			var zk := mid.z - h * 0.5 + 0.8 + k * 1.2
+			_serme(Vector2(mid.x - w * 0.5 + 0.6, zk), Vector2(mid.x + w * 0.5 - 0.6, zk), rng.randf_range(0.25, 0.5), 0.45, 0.2, crop.lightened(rng.randf() * 0.08))
 	else:
 		for k in int(w / 1.2):
-			d.box(Vector3(0.45, rng.randf_range(0.25, 0.5), h - 1.2), mid + Vector3(-w * 0.5 + 0.8 + k * 1.2, 0.2, 0), crop.lightened(rng.randf() * 0.08))
+			var xk := mid.x - w * 0.5 + 0.8 + k * 1.2
+			_serme(Vector2(xk, mid.z - h * 0.5 + 0.6), Vector2(xk, mid.z + h * 0.5 - 0.6), rng.randf_range(0.25, 0.5), 0.45, 0.2, crop.lightened(rng.randf() * 0.08))
 	# Çit (dal örgü) üç yanda, sokağa bakan yan açık
 	var wc := Color("6a5236")
-	d.box(Vector3(w, 0.7, 0.08), mid + Vector3(0, 0.35, -h * 0.5), wc)
-	d.box(Vector3(0.08, 0.7, h), mid + Vector3(-w * 0.5, 0.35, 0), wc)
-	d.box(Vector3(0.08, 0.7, h), mid + Vector3(w * 0.5, 0.35, 0), wc)
-	d.solid(Vector3(w, 0.7, 0.1), mid + Vector3(0, 0.35, -h * 0.5))
-	d.solid(Vector3(0.1, 0.7, h), mid + Vector3(-w * 0.5, 0.35, 0))
-	d.solid(Vector3(0.1, 0.7, h), mid + Vector3(w * 0.5, 0.35, 0))
+	var ka := Vector2(mid.x - w * 0.5, mid.z - h * 0.5)
+	var kb := Vector2(mid.x + w * 0.5, mid.z - h * 0.5)
+	for kn: Array in [[ka, kb], [ka, Vector2(ka.x, mid.z + h * 0.5)], [kb, Vector2(kb.x, mid.z + h * 0.5)]]:
+		_serme(kn[0], kn[1], 0.8, 0.08, 0.3, wc, true)
 	if rng.randf() < 0.35:
-		d.well(mid + Vector3(w * 0.5 + 1.6, 0, -h * 0.3))
+		var kw := mid + Vector3(w * 0.5 + 1.6, 0, -h * 0.3)
+		kw.y = _y(kw.x, kw.z)
+		d.well(kw)
 	elif rng.randf() < 0.3:
 		var s := mid + Vector3(-w * 0.5 + 1.6, 0, -h * 0.5 + 1.5)
-		d.box(Vector3(2.4, 2.0, 2.0), s + Vector3(0, 1.0, 0), Color("8a7458"))
+		var st := LowPoly.seat(s.x, s.z, 1.2, 1.0, _y)
+		s.y = st.x + 0.35 + st.y                      # taban en yüksek köşede; duvar aşağı köşeye iner
+		d.box(Vector3(2.4, 2.3 + st.y, 2.0), s + Vector3(0, 0.85 - st.y * 0.5, 0), Color("8a7458"))
 		d.prism(Vector3(2.8, 0.8, 2.4), s + Vector3(0, 2.4, 0), Color("6a5236"))
 		d.solid(Vector3(2.4, 2.0, 2.0), s + Vector3(0, 1.0, 0))
 	return h
+
+
+## a'dan b'ye uzanan ince şerit (ekin sırası, çit, asma): en çok 3 m'lik parçalar, her biri kendi yerinde yere yatar.
+## yuk: boy, en: kalınlık, orta: ortasının yerden yüksekliği; kati: çarpışma da kurulur
+func _serme(a: Vector2, b: Vector2, yuk: float, en: float, orta: float, renk: Color, kati := false) -> void:
+	var boy := a.distance_to(b)
+	var n := maxi(1, ceili(boy / 3.0))
+	var yaw := atan2(-(b.y - a.y), b.x - a.x)
+	for k in n:
+		var p := a.lerp(b, float(k) / n)
+		var q := a.lerp(b, float(k + 1) / n)
+		var yp := _y(p.x, p.y)
+		var yq := _y(q.x, q.y)
+		var m := Vector3((p.x + q.x) * 0.5, (yp + yq) * 0.5 + orta, (p.y + q.y) * 0.5)
+		var l := boy / n
+		var bas := Basis(Vector3.UP, yaw) * Basis(Vector3.BACK, atan2(yq - yp, l))
+		d.box(Vector3(Vector2(l, yq - yp).length() + 0.02, yuk, en), m, renk, bas.get_euler() * 180.0 / PI)
+		if kati:
+			d.solid(Vector3(l, yuk + absf(yq - yp) * 0.5, en + 0.04), m, rad_to_deg(yaw))
+
+
+## Yere serili toprak: 3 m'lik levhalar, her biri zeminin eğiminde
+func _yaygi(mid: Vector3, w: float, h: float, renk: Color) -> void:
+	var nx := maxi(1, ceili(w / 3.0))
+	var nz := maxi(1, ceili(h / 3.0))
+	var lx := w / nx
+	var lz := h / nz
+	for i in nx:
+		for j in nz:
+			var x := mid.x - w * 0.5 + (i + 0.5) * lx
+			var z := mid.z - h * 0.5 + (j + 0.5) * lz
+			var ex := Vector3(lx, _y(x + lx * 0.5, z) - _y(x - lx * 0.5, z), 0)
+			var ez := Vector3(0, _y(x, z + lz * 0.5) - _y(x, z - lz * 0.5), lz)
+			var up := ez.cross(ex).normalized()
+			var bx := ex.normalized()
+			var bas := Basis(bx, up, bx.cross(up))
+			d.box(Vector3(ex.length() + 0.06, 0.1, ez.length() + 0.06), Vector3(x, _y(x, z) + 0.02, z), renk, bas.get_euler() * 180.0 / PI)
 
 
 ## Meyve bahçesi ya da bağ: seyrek ağaçlar / asma sıraları
@@ -641,11 +684,10 @@ func _orchard(c: Vector3) -> float:
 	if vine:
 		for k in int(h / 1.8):
 			var z := c.z - 1.0 - k * 1.8
-			var y := _y(c.x, z)
 			for s in int(w / 2.5):
 				var px := c.x - w * 0.5 + 1.0 + s * 2.5
-				d.cyl(0.04, 1.3, Vector3(px, y + 0.65, z), Color("5a4028"), Vector3.ZERO, 4)
-			d.box(Vector3(w - 1.6, 0.55, 0.5), Vector3(c.x, y + 1.0, z), Color("4e6a30").lightened(rng.randf() * 0.1))
+				d.cyl(0.04, 1.3, Vector3(px, _y(px, z) + 0.65, z), Color("5a4028"), Vector3.ZERO, 4)
+			_serme(Vector2(c.x - w * 0.5 + 0.8, z), Vector2(c.x + w * 0.5 - 0.8, z), 0.55, 0.5, 1.0, Color("4e6a30").lightened(rng.randf() * 0.1))
 	else:
 		for k in rng.randi_range(5, 9):
 			var q := Vector3(c.x + rng.randf_range(-w * 0.5 + 1.5, w * 0.5 - 1.5), 0, c.z - rng.randf_range(1.5, h - 1.5))
@@ -666,7 +708,11 @@ func _ruin(c: Vector3) -> float:
 	var mid := c + Vector3(0, 0, -h * 0.5)
 	mid.y = _y(mid.x, mid.z) - 0.1
 	var col: Color = RUIN[rng.randi() % RUIN.size()]
-	d.box(Vector3(w, 0.3, h), mid + Vector3(0, 0.1, 0), col.darkened(0.35))
+	# Döşeme düz, taş temeli en alçak köşeye kadar iner; yüksek yanı toprağın altında kalır. Duvarlar kendi yerinden
+	# yükselir, 1,2 m temeli var (hepsi ortanın yüksekliğinde kurulunca yamaçta altları boş kalıyordu)
+	var fus := mid.y + 0.25
+	var fal := minf(fus - 0.3, LowPoly.seat(mid.x, mid.z, w * 0.5, h * 0.5, _y).x - 0.3)
+	d.box(Vector3(w, fus - fal, h), Vector3(mid.x, (fus + fal) * 0.5, mid.z), col.darkened(0.35))
 	# Uzun duvarlar parça parça (yükseklikleri değişen kesimler)
 	for sx in [-0.5, 0.5]:
 		var z := -h * 0.5
@@ -674,23 +720,30 @@ func _ruin(c: Vector3) -> float:
 			var seg := rng.randf_range(2.0, 4.5)
 			if rng.randf() < 0.72:
 				var wh := rng.randf_range(1.0, 5.5)
-				var p := mid + Vector3(sx * w, wh * 0.5, z + seg * 0.5)
-				d.box(Vector3(0.9, wh, seg), p, col.darkened(rng.randf() * 0.15))
-				d.solid(Vector3(0.9, wh, seg), p)
+				var p := mid + Vector3(sx * w, 0, z + seg * 0.5)
+				var yb := minf(_y(p.x, p.z - seg * 0.5), _y(p.x, p.z + seg * 0.5)) - 1.2
+				var yt := _y(p.x, p.z) - 0.1 + wh
+				p.y = (yb + yt) * 0.5
+				d.box(Vector3(0.9, yt - yb, seg), p, col.darkened(rng.randf() * 0.15))
+				d.solid(Vector3(0.9, yt - yb, seg), p)
 			z += seg
 	# Yarım apsis (doğuda: şehre bakan uç) ve devrik sütunlar
 	var ap := mid + Vector3(0, 0, -h * 0.5)
 	for k in 5:
 		var a := PI + k * PI / 4.0
 		var q := ap + Vector3(cos(a) * w * 0.4, 0, sin(a) * w * 0.4 * 0.6)
+		q.y = _y(q.x, q.z) - 0.1
 		var hh := rng.randf_range(2.0, 6.5)
-		d.box(Vector3(2.4, hh, 0.9), q + Vector3(0, hh * 0.5, 0), col, Vector3(0, -rad_to_deg(a) + 90.0, 0))
-		d.solid(Vector3(2.4, hh, 0.9), q + Vector3(0, hh * 0.5, 0), -rad_to_deg(a) + 90.0)
+		d.box(Vector3(2.4, hh + 1.2, 0.9), q + Vector3(0, hh * 0.5 - 0.6, 0), col, Vector3(0, -rad_to_deg(a) + 90.0, 0))
+		d.solid(Vector3(2.4, hh + 1.2, 0.9), q + Vector3(0, hh * 0.5 - 0.6, 0), -rad_to_deg(a) + 90.0)
 	for k in rng.randi_range(2, 4):
-		var q := mid + Vector3(rng.randf_range(-w * 0.3, w * 0.3), 0.35, rng.randf_range(-h * 0.3, h * 0.3))
+		var q := mid + Vector3(rng.randf_range(-w * 0.3, w * 0.3), 0, rng.randf_range(-h * 0.3, h * 0.3))
+		q.y = maxf(fus, _y(q.x, q.z)) + 0.1
 		d.cyl(0.35, 1.0, q, Color("d8d0c0"), Vector3(90, rng.randf_range(0, 180), 0), 10)
 	for k in 3:
-		d.rubble(mid + Vector3(rng.randf_range(-w * 0.4, w * 0.4), 0, rng.randf_range(-h * 0.4, h * 0.4)))
+		var q := mid + Vector3(rng.randf_range(-w * 0.4, w * 0.4), 0, rng.randf_range(-h * 0.4, h * 0.4))
+		q.y = maxf(fus, _y(q.x, q.z)) - 0.05
+		d.rubble(q)
 	return h
 
 
@@ -834,10 +887,13 @@ func _serit_meydan(c: Vector3) -> float:
 	var bas := Basis(Vector3.UP, deg_to_rad(yaw))
 	for k in 4:
 		var hh: float = [2.8, 3.4, 1.6, 0.9][k]
-		var q := wq + bas * Vector3(-2.7 + k * 1.8, hh * 0.5, 0)
-		d.box(Vector3(1.7, hh, 0.7), q, col.darkened(rng.randf() * 0.12), Vector3(0, yaw, 0))
-		d.solid(Vector3(1.7, hh, 0.7), q, yaw)
-	d.rubble(wq + bas * Vector3(2.5, 0, 1.0))
+		var q := wq + bas * Vector3(-2.7 + k * 1.8, 0, 0)
+		q.y = _y(q.x, q.z) - 0.05 + hh * 0.5 - 0.4               # 0,8 m temel (yamaçta altı boş kalmasın)
+		d.box(Vector3(1.7, hh + 0.8, 0.7), q, col.darkened(rng.randf() * 0.12), Vector3(0, yaw, 0))
+		d.solid(Vector3(1.7, hh + 0.8, 0.7), q, yaw)
+	var mq := wq + bas * Vector3(2.5, 0, 1.0)
+	mq.y = _y(mq.x, mq.z) - 0.05
+	d.rubble(mq)
 	return R * 2.0
 
 
@@ -1000,7 +1056,7 @@ func _oil_post(x0: float, dir: float) -> void:
 	Props.solid(c, Vector3(1.2, 1.5, 0.9), Vector3(0, 0.75, 0.05), Color(0, 0, 0, 0)).visible = false
 	# Kazanın ve rampanın üst ucunun yerinde duran savunanlar oradan çekilir
 	_clear_wall(x0, 2.6)
-	_clear_wall(x0 + dir * 14.0, 1.8)
+	_clear_wall(x0 + dir * 14.2, 2.5 if YK else 1.8)
 	# Başında: karıştıran (yakında kepçeyle karıştırır) ve devirme kolunu tutan
 	var stir := _man(Vector3(x0 - 1.05, WALK_Y, 14.85 + DZW), PI * 0.5 - 0.2, "stir", "", true)
 	men.append(stir)
@@ -1042,7 +1098,8 @@ func _oil_post(x0: float, dir: float) -> void:
 	var zr := 13.35 + DZP
 	var a := Vector3(x0 + dir * 1.8, SiegeField.city_surf(x0 + dir * 1.8, zr), zr)
 	# yeni kalemde dış surun peribolos yanında korkuluk var: rampa korkuluğun tepesine çıkar (oradan sur yoluna inilir)
-	var b := Vector3(x0 + dir * 14.6, WALK_Y + (IstSurlar.PARAPET_H if YK else 0.0), zr)
+	# (dişlerin de üstüne: 1,8 m; korkuluğun üstündeki taş eşik dişleri içine alır)
+	var b := Vector3(x0 + dir * 14.6, WALK_Y + (ESIK if YK else 0.0), zr)
 	# Yürünen yüzey (eğik, katı) görünmez; görünen: dış surun iç yüzüne yaslı dolu taş merdiven (her basamak yere kadar
 	# örülü, kenarında koyu harç çizgisi) ve tepede küçük sahanlık
 	var r := Props.ramp(f, a, b, 1.3, Color.WHITE)
@@ -1057,6 +1114,8 @@ func _oil_post(x0: float, dir: float) -> void:
 		d.box(Vector3(absf(run) + 0.01, top - a.y + 0.04, 1.3), q, sc.darkened(0.06 if k % 2 == 0 else 0.0))
 		d.box(Vector3(absf(run) * 0.35, 0.03, 1.32), Vector3(a.x + run * (k + 0.85), top + 0.005, zr), sc.darkened(0.35))
 	d.box(Vector3(1.4, 0.3, 1.3), Vector3(b.x + run * 2.0, b.y - 0.15, zr), sc)
+	if YK:
+		_oil_esik(b, dir, sc)
 	# Korkuluksuz dış kenarda (iki sur arası tarafı) dikili birkaç kazık ve ip: düşülmesin
 	for k in 5:
 		var t := (k + 0.5) / 5.0
@@ -1065,13 +1124,41 @@ func _oil_post(x0: float, dir: float) -> void:
 	d.cyl(0.012, a.distance_to(b), (a + b) * 0.5 + Vector3(0, 0.95, -0.6), Color("8a7a5a"), Vector3(0, 0, -rad_to_deg(atan2(b.y - a.y, b.x - a.x)) + 90.0), 3)
 	# Taşıyan: küpü ocaktan alır, rampadan çıkar, kazana boşaltır, döner (uzakta: küpün yanında bekleyen figür)
 	var pick := h + Vector3(-dir * 1.6, 0, 1.0)
-	var path := [pick, a + Vector3(-dir * 0.6, 0, -0.2), a, b, Vector3(x0 + dir * 1.3, WALK_Y, WALK_Z - 0.6)]
+	# Rampanın başından önce sur yoluna geçilir, sonra yol boyunca kazana (çapraz gidince rampanın üstünden havaya çıkıyordu)
+	var path := [pick, a + Vector3(-dir * 0.6, 0, -0.2), a, b]
+	if YK:
+		path.append(Vector3(b.x, b.y, WALK_Z - 0.5))
+		path.append(Vector3(b.x - dir * ESIK_BOY, WALK_Y, WALK_Z - 0.5))
+	else:
+		path.append(Vector3(b.x, WALK_Y, WALK_Z - 0.6))
+	path.append(Vector3(x0 + dir * 1.3, WALK_Y, WALK_Z - 0.6))
 	var car := _man(pick, PI, "", "")
 	(car[1] as Dictionary)["role"] = "oil_carrier"
 	(car[1] as Dictionary)["path"] = path
 	(car[1] as Dictionary)["cauldron"] = cauldron
 	men.append(car)
 	_claim(Vector3(x0, 0, 8.0 + DZP), 4.0)
+
+
+const ESIK := 1.8                # eşiğin sur yolundan yüksekliği (korkuluk 1,2 + diş 0,6)
+const ESIK_BOY := 2.1            # eşikten yola inen basamakların boyu
+
+
+## Yeni sur kaleminde rampanın başı: dış surun arka korkuluğunu aşan taş eşik (z 16,2–17,3) ve sur yoluna inen altı
+## basamak (kazana doğru, −dir). Basamaklar yolun arka yarısında; yanından 0,95 m geçilir.
+func _oil_esik(b: Vector3, dir: float, sc: Color) -> void:
+	var z0 := 16.0
+	var z1 := 17.3
+	var zc := (z0 + z1) * 0.5
+	d.box(Vector3(1.5, ESIK + 0.02, z1 - z0), Vector3(b.x + dir * 0.75, WALK_Y + ESIK * 0.5 - 0.01, zc), sc.lightened(0.04))
+	d.solid(Vector3(1.5, ESIK, z1 - z0), Vector3(b.x + dir * 0.75, WALK_Y + ESIK * 0.5, zc))
+	var n := 6
+	var kos := ESIK_BOY / n
+	for k in n:
+		var top := ESIK * (1.0 - float(k + 1) / (n + 1))
+		d.box(Vector3(kos + 0.01, top, 0.65), Vector3(b.x - dir * (k + 0.5) * kos, WALK_Y + top * 0.5, z1 - 0.325), sc.darkened(0.05 if k % 2 == 0 else 0.0))
+	var r := Props.ramp(f, Vector3(b.x - dir * ESIK_BOY, WALK_Y, z1 - 0.325), Vector3(b.x, WALK_Y + ESIK, z1 - 0.325), 0.65, Color.WHITE)
+	(r.get_child(0) as Node3D).visible = false
 
 
 ## Dış surun yolunda x'in r yakınındaki figürleri (savunan ve okçu) kalıcı olarak kaldırır
@@ -1145,7 +1232,7 @@ func _stockade() -> void:
 		d.box(Vector3(0.24, 6.6, 0.24), Vector3(x, 3.3, 16.5 + DZB), Color("5a3a22"))
 		x += 2.4
 	d.box(Vector3(len, 0.22, 0.2), Vector3(mid, 5.6, 16.55 + DZB), Color("6a4a2c"))
-	_genoese(Vector3(mid + 2.0, 5.3, 15.0 + DZB))
+	_genoese(Vector3(mid + 2.0, 5.3, 15.0 + DZB), 1.3)      # toprak gövdenin üstü y 4,2: direk 1,1 m havada duruyordu
 	# Barikatın arkasında (peribolos) Giustiniani'nin bölüğü
 	for k in 7:
 		men.append(_man(Vector3(a + 1.5 + k * 2.4, 0, 12.0 + DZB + rng.randf_range(-0.6, 0.6)), 0.0, "", ["spear_shield", "spear", "bow"][k % 3]))

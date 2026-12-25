@@ -40,7 +40,10 @@ static func dims(k: float) -> Dictionary:
 
 
 ## Kule merkezlerinin x konumu (sur parçası -L/2…+L/2)
-static func tower_xs(length: float, k: float) -> Array:
+## opts "kuleler": yerler hazır verilir (şehir kurucusu kuleleri dilim başına değil hat boyunca dizer; boş dizi: kulesiz dilim)
+static func tower_xs(length: float, k: float, opts := {}) -> Array:
+	if opts.has("kuleler"):
+		return opts["kuleler"]
 	var d := dims(k)
 	var xs: Array = []
 	var s: float = d["S"]
@@ -54,26 +57,27 @@ static func tower_xs(length: float, k: float) -> Array:
 ## Merdivenin alt ucu (x) ve üst ucu: ilk iki kule arasındaki aralığın ortasında; tek kuleli parçada kulenin doğusunda.
 static func stair_pos(length: float, k: float, opts := {}) -> Dictionary:
 	var d := dims(k)
-	var xs := tower_xs(length, k)
-	var h: float = d["H"]
+	var xs := tower_xs(length, k, opts)
+	var y0: float = opts.get("stair_y", 0.0)          # merdiven dibinin zemini (sur tabanına göre)
+	var h: float = float(d["H"]) - y0
 	var n := int(ceil(h / RISE))
 	var l := n * RUN
-	var mid: float
+	var mid := 0.0
 	if xs.size() >= 2:
 		mid = (float(xs[0]) + float(xs[1])) * 0.5
-	else:
+	elif xs.size() == 1:
 		mid = float(xs[0]) + float(d["S"]) * 0.5
 	if opts.has("stair_mid"):
 		mid = float(opts["stair_mid"])
 	mid = clampf(mid, -length * 0.5 + l * 0.5 + 1.0, length * 0.5 - l * 0.5 - 1.0)
-	return {"n": n, "x_top": mid + l * 0.5, "x_foot": mid - l * 0.5, "len": l}
+	return {"n": n, "x_top": mid + l * 0.5, "x_foot": mid - l * 0.5, "len": l, "y": y0, "temel": opts.get("temel", 0.0)}
 
 
 ## Kapı konumları (varsayılan: ikinci aralığın ortası; yalnız 3+ kuleli parçada).
 static func gate_xs(length: float, k: float, opts: Dictionary) -> Array:
 	if opts.has("kapi"):
 		return opts["kapi"]
-	var xs := tower_xs(length, k)
+	var xs := tower_xs(length, k, opts)
 	if xs.size() >= 3:
 		return [(float(xs[1]) + float(xs[2])) * 0.5]
 	return []
@@ -89,7 +93,7 @@ static func build_run(host: Node3D, length: float, k: float, lod: int, opts := {
 	var DH: float = d["DH"]
 	var NST: int = d["NST"]
 	var root := IstMk.root(host, "MarmaraSur")
-	var xs := tower_xs(length, k)
+	var xs := tower_xs(length, k, opts)
 	var gates := gate_xs(length, k, opts)
 	var x0 := -length * 0.5
 	var x1 := length * 0.5
@@ -125,10 +129,10 @@ static func build_run(host: Node3D, length: float, k: float, lod: int, opts := {
 			_S(root, Vector3(b - a, H, T), Vector3((a + b) * 0.5, 0, 0), IstMk.STONE, "ashlar")
 		i += 2
 	for gx: float in gates:
-		_gate(root, gx, H, T, lod)
+		_gate(root, gx, H, T, lod, opts.get("kapali", false), float(opts.get("tohum", 0)))
 	# --- kuleler
-	for x: float in xs:
-		_tower(root, x, d, lod)
+	for i2 in xs.size():
+		_tower(root, xs[i2], d, lod, int(opts.get("tohum", 0)) + i2)
 	# --- yürüme yolu: parapetler, mazgallar
 	var gap_x0 := -1e9
 	var gap_x1 := -1e9
@@ -155,6 +159,8 @@ static func build_run(host: Node3D, length: float, k: float, lod: int, opts := {
 
 
 const DENIZ := preload("res://scripts/world/ist/deniz_set.gd")
+const KANAT := preload("res://scripts/world/ist/kapi_kanat.gd")
+const MU := preload("res://scripts/level/mutfak.gd")
 const SurKit := preload("res://scripts/world/ist/sur_kit.gd")
 
 ## Kurulan parçanın k'si (alt sınırlar oranı bozar: model yalnız k = 1'de; DÜZELTME 3)
@@ -328,39 +334,18 @@ static func _plinth(root: Node3D, length: float, d: Dictionary) -> void:
 	_S(root, Vector3(length, 1.2, 0.55), Vector3(0, 0, T * 0.5 + 0.275), IstMk.ROCK, "rubble")
 
 
-static func _gate(root: Node3D, gx: float, H: float, T: float, lod: int) -> void:
+static func _gate(root: Node3D, gx: float, H: float, T: float, lod: int, kapali := false, tohum := 0.0) -> void:
 	var gh := minf(GATE_H, H - 1.3)
 	# lento (kapı üstü sur gövdesi)
 	_S(root, Vector3(GATE_W + 0.02, H - gh, T), Vector3(gx, gh, 0), IstMk.STONE, "ashlar")
+	if _yeni and IstMk._ic(gx):
+		# kanatlar: kapalıysa ortada birleşir (birinde küçük kapı aralık), açıksa geçidin duvarlarına yaslı
+		KANAT.kur(root, Vector3(gx, 0.0, T * 0.5 - 0.9), PI, GATE_W, gh, kapali, lod, gx * 1.7 + 5.0 + tohum)
 	if lod >= 1:
 		return
 	if _yeni:
-		# kapı süsü deniz kaleminden (kapi_kemer); açık kanatlar tahta tahta (IstSurlarKapi.kanat_ag), eşik taşı aynı
+		# kapı süsü deniz kaleminden (kapi_kemer); eşik taşı
 		IstMk.V(root, Vector3(GATE_W + 0.6, 0.04, T + 1.2), Vector3(gx, 0.0, 0), IstMk.STONE_DK, "flagstone")
-		if IstMk._ic(gx):
-			var tahta = DENIZ.SURKULE.Ag.new()
-			var demir = DENIZ.SURKULE.Ag.new()
-			for sx: float in [-1.0, 1.0]:
-				# kanat yerel x boyunca (−0,625 … 0,625), kalınlık z (−0,09 … 0,09); dünyada z boyunca, iç yüzü geçide
-				var b := Basis(Vector3.UP, deg_to_rad(90.0 * sx))
-				var o := Vector3(gx + sx * (GATE_W * 0.5 - 0.09), 0.0, T * 0.5 - 0.7)
-				var ta = DENIZ.SURKULE.Ag.new()
-				var de = DENIZ.SURKULE.Ag.new()
-				IstSurlarKapi.kanat_ag(ta, de, -0.625, 0.625, gh - 0.3, -0.09, 0.18, gx * 1.7 + sx * 5.0)
-				for pair: Array in [[ta, tahta], [de, demir]]:
-					var src: Mesh = (pair[0] as RefCounted).st.commit()
-					if src.get_surface_count() > 0:
-						var arr := src.surface_get_arrays(0)
-						var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-						var ns: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-						var cs: PackedColorArray = arr[Mesh.ARRAY_COLOR]
-						for vi in vs.size():
-							(pair[1] as RefCounted).st.set_color(cs[vi])
-							(pair[1] as RefCounted).st.set_normal(b * ns[vi])
-							(pair[1] as RefCounted).st.add_vertex(o + b * vs[vi])
-						(pair[1] as RefCounted).n += vs.size() / 3
-			tahta.mesh_ekle(root, IstSurlarKapi.kanat_mat(), "Ahsap_KanatTahta")
-			demir.mesh_ekle(root, Props.mat(IstMk.DARK, 0.0, false, ""), "Demir_KanatKusak", false)
 		return
 	# mermer lento kirişi + boşaltma kemeri + dolgu (tympanum)
 	IstMk.V(root, Vector3(GATE_W + 0.7, 0.4, 0.14), Vector3(gx, gh - 0.4, T * 0.5 + 0.07), IstMk.MARBLE, "marble")
@@ -385,7 +370,7 @@ static func _gate(root: Node3D, gx: float, H: float, T: float, lod: int) -> void
 	IstMk.V(root, Vector3(0.6, 0.16, 0.08), Vector3(gx, gh + ar + 1.25, T * 0.5 + 0.04), IstMk.MARBLE)
 
 
-static func _tower(root: Node3D, x: float, d: Dictionary, lod: int) -> void:
+static func _tower(root: Node3D, x: float, d: Dictionary, lod: int, sira := 0) -> void:
 	var H: float = d["H"]
 	var T: float = d["T"]
 	var TW: float = d["TW"]
@@ -442,12 +427,35 @@ static func _tower(root: Node3D, x: float, d: Dictionary, lod: int) -> void:
 		if IstMk._ic(foot.x):
 			rampa(root, foot + Vector3(0, rise * 0.5, 0), foot + dir * (0.5 * NST - 0.25) + Vector3(0, rise * NST, 0), wwid)
 	if _yeni:
-		# ok yarıkları, kornişler, dişler deniz kaleminin kulesinde; bayrak direği teras döşemesinden (eskisi korkuluk
-		# boyu kadar havadaydı), kazan aynı
-		IstMk.CY(root, 0.05, 4.4, Vector3(x - TW * 0.5 + 0.9, TH, zc), IstMk.WOOD_DK, "", 5)
-		IstMk.V(root, Vector3(0.04, 0.7, 1.2), Vector3(x - TW * 0.5 + 0.9, TH + 1.6 + 1.9, zc + 0.65), IstMk.GOLD)
-		IstMk.V(root, Vector3(0.05, 0.7, 0.35), Vector3(x - TW * 0.5 + 0.9, TH + 1.6 + 1.9, zc + 0.2), IstMk.RED)
-		IstMk.CY(root, 0.3, 0.45, Vector3(x + TW * 0.25, TH, zc + 0.2), IstMk.DARK, "", 8, true)
+		# ok yarıkları, kornişler, dişler deniz kaleminin kulesinde. Her kulede başka eşya (hepsinde aynı bayrak ve ocaksız
+		# kazan vardı): dört kuleden birinde bayrak, birinde ocağı ve odunuyla kazan, birinde taş yığını; birinde boş
+		if not IstMk._ic(x):
+			return
+		match posmod(sira, 4):
+			0:
+				var ds := 1.0 if sira % 8 < 4 else -1.0
+				IstMk.CY(root, 0.05, 4.4, Vector3(x - ds * (TW * 0.5 - 0.9), TH, zc), IstMk.WOOD_DK, "", 6)
+				_bayrak(root, Vector3(x - ds * (TW * 0.5 - 0.9), TH + 4.2, zc), float(sira))
+			1:
+				var oc := Node3D.new()
+				oc.name = "KuleOcagi"
+				oc.position = Vector3(x + TW * 0.2, TH, zc + 0.3)
+				root.add_child(oc)
+				MU.ocak_taslari(oc, 0.42, 9, sira)
+				MU.kazan(oc, Vector3.ZERO, 0.62, float(sira * 37 % 360), {"ates": false, "icerik": Color(0, 0, 0, 0)})
+				var od: MeshInstance3D = MU.odun_istifi(root, Vector3(1.2, 0.5, 0.5), sira)
+				if od != null:
+					od.position += Vector3(x - TW * 0.22, TH, -T * 0.5 + 0.75)
+			2:
+				# aşağı atılacak taşlar korkuluğun dibinde
+				var tx: Array = []
+				var tr: Array = []
+				for i in 11:
+					var kat := i / 6
+					var by := Vector3(0.23, 0.16, 0.19) * (1.0 + 0.14 * ((i * 7) % 3 - 1))
+					tx.append(Transform3D(Basis(Vector3.UP, i * 2.1) * Basis.from_scale(by), Vector3(x - 1.4 + (i % 6) * 0.47 + 0.23 * kat, TH + 0.1 + 0.24 * kat, zs - 0.58 - 0.12 * (i % 2))))
+					tr.append(Color("9a8f7c").darkened(0.05 * ((i * 5) % 4)))
+				Scenery.scatter(root, Nature.rock(sira % 4), tx, tr, Nature.rock_material())
 		return
 	# ok yarıkları ve pencere: deniz yüzünde iki sıra
 	var slit: Array = []
@@ -467,6 +475,97 @@ static func _tower(root: Node3D, x: float, d: Dictionary, lod: int) -> void:
 	IstMk.V(root, Vector3(0.1, 0.18, 0.1), Vector3(x, TH + 1.15, zs - 0.28), IstMk.DARK)
 	# sur yüzünde devşirme: kule köşesinde mermer sütun kütüğü
 	IstMk.CYR(root, 0.28, 1.0, Vector3(x - TW * 0.5 + 0.7, TH * 0.4, T * 0.5 + PROJ + 0.1), IstMk.MARBLE, Vector3(90, 0, 0), "marble", 8)
+
+
+## Kule bayrağı: rüzgârda dalgalanmış duran bez (kırmızı alan, altın haç); iki yüzlü, direğe üst köşesinden bağlı
+static func _bayrak(root: Node3D, ust: Vector3, faz: float) -> void:
+	var ag = DENIZ.SURKULE.Ag.new()
+	var en := 1.5
+	var boy := 0.95
+	var n := 12
+	for i in n:
+		for j in 6:
+			var p: Array = []
+			for q: Vector2 in [Vector2(i, j), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]:
+				var u := q.x / n
+				var v := q.y / 6.0
+				p.append(ust + Vector3(0.13 * u * sin(u * 7.0 + faz + v * 0.8), -v * boy - 0.16 * u * u, 0.05 + u * en))
+			var u0 := (i + 0.5) / n
+			var v0 := (j + 0.5) / 6.0
+			var col := Color("c9a640") if absf(u0 - 0.45) < 0.07 or absf(v0 - 0.5) < 0.1 else Color("8c2a26")
+			for s: float in [1.0, -1.0]:
+				ag.quad_auto(p[0], p[1], p[2], p[3], Vector3(s, 0, 0), col)
+	ag.mesh_ekle(root, _bez_mat(), "Bez_KuleBayragi", false)
+
+
+static var _bez: StandardMaterial3D
+static func _bez_mat() -> StandardMaterial3D:
+	if _bez == null:
+		_bez = StandardMaterial3D.new()
+		_bez.vertex_color_use_as_albedo = true
+		_bez.vertex_color_is_srgb = true
+		_bez.roughness = 0.95
+	return _bez
+
+
+## Deniz kapısının önü (sur dibi suda biter): taş rıhtım, suya inen basamaklar, ahşap iskele ve bağlı kayık. Rıhtımın üstü
+## eşikle bir. liman: kapı kurulu bir limana açılıyor, yalnız kısa taş eşik. Yerel +z deniz; y 0 = sur tabanı (deniz ≈ −0,55).
+static func kapi_onu(root: Node3D, T: float, lod: int, tohum: int, liman := false) -> void:
+	if not IstMk._ic(0.0):
+		return
+	var z0 := T * 0.5 - 0.1
+	var der := 2.4 if liman else 5.4
+	var hw := 3.2 if liman else 6.0
+	IstMk.S(root, Vector3(hw * 2.0, 3.6, der), Vector3(0, -3.58, z0 + der * 0.5), IstMk.STONE_DK, "ashlar")
+	if liman:
+		return
+	var ix := 2.2 if tohum % 2 == 0 else -2.2
+	var bz := z0 + der
+	var L := 9.6
+	if lod >= 1:
+		IstMk.V(root, Vector3(2.2, 0.14, L), Vector3(ix, -0.12, bz + L * 0.5), IstMk.WOOD, "wood")
+		return
+	# rıhtım kaplaması ve kenar taşı
+	IstMk.V(root, Vector3(hw * 2.0 - 0.9, 0.03, der - 0.5), Vector3(0, 0.02, z0 + der * 0.5 - 0.2), IstMk.STONE, "flagstone")
+	IstMk.V(root, Vector3(hw * 2.0 + 0.1, 0.1, 0.42), Vector3(0, -0.02, bz - 0.2), IstMk.STONE, "ashlar")
+	# suya inen dört basamak (iskelenin öbür yanında)
+	for i in 4:
+		IstMk.S(root, Vector3(2.4, 3.2 - i * 0.3, 0.42), Vector3(-ix * 1.3, -3.5, bz + 0.21 + i * 0.42), IstMk.STONE_DK, "ashlar")
+	# iskele: kazıklar, kirişler, tahta tahta güverte
+	var dr: Array = []
+	for i in 5:
+		for s: float in [-1.0, 1.0]:
+			var ust := 0.62 if i % 2 == 1 else -0.02
+			dr.append([Vector3(ix + s * 1.02, -4.6, bz + 0.5 + i * 2.2), Vector3(ix + s * 1.0, ust, bz + 0.5 + i * 2.2), 0.1])
+	for s: float in [-1.0, 1.0]:
+		dr.append([Vector3(ix + s * 0.95, -0.16, bz - 0.1), Vector3(ix + s * 0.95, -0.16, bz + L), 0.075])
+	MU.direkler(root, dr, Color("5e4a36"), tohum)
+	var tk: Array = []
+	var nt := int(L / 0.24)
+	for i in nt:
+		var q := (i * 7 + tohum) % 5
+		tk.append([Vector3(2.3 + 0.05 * q, 0.05, 0.215), Vector3(ix + 0.03 * (q - 2), -0.045, bz + 0.12 + i * 0.24), Color("7d6a50").darkened(0.05 * q)])
+	MU.kalaslar(root, tk)
+	var kat := StaticBody3D.new()
+	kat.name = "IskeleKati"
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(2.35, 0.24, L + 0.3)
+	cs.shape = bs
+	kat.add_child(cs)
+	kat.position = Vector3(ix, -0.14, bz + L * 0.5 - 0.1)
+	root.add_child(kat)
+	# palamar babaları ve halat
+	for s: float in [-1.0, 1.0]:
+		IstMk.CY(root, 0.17, 0.62, Vector3(s * (hw - 0.9), 0.0, bz - 0.75), IstMk.STONE_DK, "marble", 9, true)
+	Stage.rope_coil(root, Vector3(-signf(ix) * (hw - 1.5), 0.05, bz - 1.3), 0.26, 3.0, 0.03)
+	# bağlı kayık (iskelenin yanında, suda): küreği içinde
+	var ky := Node3D.new()
+	ky.name = "BagliKayik"
+	ky.position = Vector3(ix + signf(ix) * 2.15, -0.55, bz + 4.6)
+	ky.rotation.y = 0.06 * (tohum % 3 - 1)
+	root.add_child(ky)
+	IstGemiler.build_gemi(ky, "sandal", "balik", 1.0, 0)
 
 
 static func _parapets(root: Node3D, d: Dictionary, x0: float, x1: float, xs: Array, gap_x0: float, gap_x1: float, lod: int) -> void:
@@ -525,17 +624,17 @@ static func _stair(root: Node3D, d: Dictionary, st: Dictionary, lod: int) -> voi
 	var n: int = st["n"]
 	var xf: float = st["x_foot"]
 	var zc := -T * 0.5 - 0.85
-	var foot := Vector3(xf, 0.0, zc)
-	var dir := Vector3(1, 0, 0)
-	# n basamak, rise = H / n (sürekli artan); üst basamak üstü tam H
-	var rise := H / n
+	# n basamak, zeminden (y0) sürekli artan; üst basamak üstü tam H. Dolgu en alçak zeminin altına iner (yamaçta altı boş kalmaz)
+	var y0: float = st.get("y", 0.0)
+	var tem := minf(minf(y0, float(st.get("temel", 0.0))), 0.0)
+	var rise := (H - y0) / n
 	for i in n:
-		var top := rise * (i + 1)
-		IstMk.S(root, Vector3(RUN + 0.02, top, 1.7), Vector3(xf + RUN * (i + 0.5), 0, zc), IstMk.STONE, "ashlar")
+		var top := y0 + rise * (i + 1)
+		IstMk.S(root, Vector3(RUN + 0.02, top - tem, 1.7), Vector3(xf + RUN * (i + 0.5), tem, zc), IstMk.STONE, "ashlar")
 	# dış korkuluk: eğimli katı şerit
 	var total := Vector3(RUN * n, rise * n, 0)
 	var length := total.length()
-	var mid := Vector3(xf, 0, zc - 0.85 - 0.11) + total * 0.5 + Vector3(0, 0.55, 0)
+	var mid := Vector3(xf, y0, zc - 0.85 - 0.11) + total * 0.5 + Vector3(0, 0.55, 0)
 	if not IstMk._ic(mid.x):
 		return
 	var b := Props.solid(root, Vector3(length, 1.1, 0.22), mid, IstMk.STONE_DK)
@@ -581,9 +680,10 @@ static func _details(root: Node3D, length: float, d: Dictionary, xs: Array, gate
 		# su hattında yosun bandı ve midye taşı (yeni görünüşte gövdenin kaidesi)
 		IstMk.V(root, Vector3(length, 0.5, 0.58), Vector3(0, 0.0, T * 0.5 + 0.28), IstMk.MOSS, "rubble")
 	# şehir yüzünde: sur dibinde istif (sandık yığını) — alçak ahşap yığın, tırmanma yardımcısı
-	var cx: float = opts.get("sandik_x", -length * 0.5 + 5.0)
-	IstMk.S(root, Vector3(1.0, 0.5, 1.0), Vector3(cx, 0, -T * 0.5 - 0.8), IstMk.WOOD, "wood")
-	IstMk.S(root, Vector3(0.9, 0.4, 0.9), Vector3(cx + 0.9, 0, -T * 0.5 - 0.8), IstMk.WOOD_LT, "wood")
+	if opts.get("sandik", true):
+		var cx: float = opts.get("sandik_x", -length * 0.5 + 5.0)
+		IstMk.S(root, Vector3(1.0, 0.5, 1.0), Vector3(cx, 0, -T * 0.5 - 0.8), IstMk.WOOD, "wood")
+		IstMk.S(root, Vector3(0.9, 0.4, 0.9), Vector3(cx + 0.9, 0, -T * 0.5 - 0.8), IstMk.WOOD_LT, "wood")
 	# şehir yüzünde kapı fenerleri
 	for gx: float in gates:
 		IstMk.V(root, Vector3(0.12, 0.3, 0.12), Vector3(gx - GATE_W * 0.5 - 0.5, 3.0, -T * 0.5 - 0.1), IstMk.DARK)

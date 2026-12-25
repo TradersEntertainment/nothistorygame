@@ -67,6 +67,7 @@ func _ready() -> void:
 	player.show_remote(true)
 	day = CampDay.new()
 	add_child(day)
+	day.meydan_doldur()
 	if day.ring_node:
 		day.ring_node.queue_free()
 	# Sahadaki Urban sahnenin Urban'ı olur
@@ -319,6 +320,8 @@ func _build_field() -> void:
 	# Sinerji: sahanın kenarında dolaşır
 	chicken = Chicken.new()
 	chicken.position = CANNON + Vector3(4.0, 0, 3.0)
+	chicken.yard = Rect2(CANNON.x + 2.2, CANNON.z + 1.7, 4.0, 3.0)      # gezinir (yalnız yeri veriliyordu: olduğu yerde duruyordu)
+	chicken._catch_cd = 1.0e9      # ordugâhın yakalama sayacına karışmaz
 	add_child(chicken)
 	# Fatih ve muhafızları (sonradan gelir)
 	fatih = Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true, "robe": Color("c8323a"),
@@ -908,6 +911,7 @@ func _explosion() -> void:
 	_ear_ring(true)
 	# Herkes uçar: nereden, nereye, ne kadar yükseğe, ne kadar döner
 	var kitchen := Vector3(-13.0, 0, -8.8)
+	chicken.yard = Rect2()      # havaya uçar: gezinme uçuşla çekişmesin
 	var flights: Array = [
 		[tolga_double, FATIH_AT + Vector3(-1.4, 0, -0.8), 9.0, 2.0],
 		[hasan, kitchen + Vector3(-1.8, 0.45, 0), 12.0, 3.0],
@@ -1274,6 +1278,7 @@ func _run_shots() -> void:
 		[hasan, CANNON + Vector3(-2.5, 7.0, 2.0), Vector3(1.4, 0.2, 0.6)], [huseyin, CANNON + Vector3(-3.6, 6.4, 2.6), Vector3(-1.0, 1.0, -0.8)],
 		[urban, CANNON + Vector3(2.4, 4.2, -1.5), Vector3(0.3, 2.0, 1.6)], [day.goat, CANNON + Vector3(5.0, 6.5, 4.0), Vector3(1.2, 0.4, 2.2)],
 		[chicken, CANNON + Vector3(-1.0, 9.0, 5.0), Vector3(0.4, 2.0, 0.3)]]
+	chicken.yard = Rect2()
 	for i in gunners.size():
 		poses.append([gunners[i], CANNON + Vector3(-5.0 + i * 3.0, 4.0 + i * 1.2, -2.0 + i * 2.0), Vector3(i * 0.9, i * 1.3, 1.0)])
 	for p in poses:

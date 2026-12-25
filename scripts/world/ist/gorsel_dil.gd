@@ -108,6 +108,7 @@ static func kur(dunya: Node3D) -> Node:
 		load("res://scripts/world/ist/sur_gorunus.gd").kesim_zemin(n)
 	var g = load("res://scripts/world/ist/gorsel_dil.gd").new()
 	gece_mod = bool(dunya.get("gece"))
+	gece_yaz(1.0 if gece_mod else 0.0)
 	g.name = "GorselDil"
 	g.kok = dunya
 	dunya.add_child(g)
@@ -121,19 +122,26 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if Emanet.tasinir(self):
+		return            # şehir sıradaki bölüme taşınıyor: kural onunla gider
 	if get_tree().node_added.is_connected(_eklendi):
 		get_tree().node_added.disconnect(_eklendi)
 	if aktif == self:
 		aktif = null
+		gece_mod = false
+		gece_yaz(0.0)          # sıradaki eski dünya bölümü gündüzse ortak sur taşı parlak kalmasın
 
 
+const Emanet := preload("res://scripts/acikdunya/emanet.gd")
 func _eklendi(n: Node) -> void:
-	if n is GeometryInstance3D and kok != null and kok.is_ancestor_of(n):
+	if n is GeometryInstance3D and kok != null and kok.is_ancestor_of(n) and not Emanet.tasinir(kok):
 		_kuyruk.append([n, _kare])
 
 
 func _process(_dt: float) -> void:
 	_kare += 1
+	if _kare % 15 == 0:
+		gece_yaz(clampf(SURDOKU.gece_payi(get_viewport()) * 1.6, 0.0, 1.0))      # gökten: açık dünyanın gün akışında da izler
 	if not _ilk:
 		_ilk = true
 		for c in kok.find_children("*", "GeometryInstance3D", true, false):
@@ -342,6 +350,7 @@ func _isik() -> bool:
 
 ## Düğüm ağacının tamamı
 static func uyumla(n: Node) -> int:
+	_gece_izle(n)
 	var say := 0
 	if n is GeometryInstance3D:
 		say += uyumla_tek(n as GeometryInstance3D)
@@ -521,6 +530,20 @@ static func _gmodel_kat(gi: Node) -> String:
 	return ""
 
 
+## Başka sözcüklerin içinde de geçen kısa adlar: yalnız "_" ile ayrılmış tam parça olarak ve yerleştirenin tutucusunda
+## ("doku_kilise_kucuk", "ist_buyuk_saray", "ist_kapitolion") hiç eşleşmez. "kil" (kıl çadır) mahalle kiliselerinin kubbesini
+## kumaş yapıyor, gece kubbenin dibinden çadır ışığı sızıyordu
+const AD_TAM := ["kil", "can", "buyuk", "bez", "koni", "esir", "kap"]
+
+static func _tam_ad(ad: String, t: String) -> bool:
+	if ad.begins_with("doku_") or ad.begins_with("ist_"):
+		return false
+	for p: String in ad.split("_", false):
+		if p.rstrip("0123456789@") == t:
+			return true
+	return false
+
+
 static func _ad_kat(ad: String) -> String:
 	for t: String in AD_EFEKT:
 		if ad.contains(t):
@@ -529,9 +552,17 @@ static func _ad_kat(ad: String) -> String:
 		if ad.begins_with(t) or ad.contains("_" + t) or ad.contains(t + "_"):
 			return "kisi"
 	for t: String in AD_KUMAS:
+		if t in AD_TAM:
+			if _tam_ad(ad, t):
+				return "kumas"
+			continue
 		if ad == t or ad.begins_with(t) or ad.contains("_" + t) or ad.contains(t + "_"):
 			return "kumas"
 	for t: String in AD_METAL:
+		if t in AD_TAM:
+			if _tam_ad(ad, t):
+				return "metal"
+			continue
 		if ad == t or ad.begins_with(t) or ad.contains("_" + t):
 			return "metal"
 	for t: String in AD_AHSAP:
@@ -625,7 +656,7 @@ static func _uyumlu_malzeme(gi: GeometryInstance3D, m: Material, kir: bool) -> M
 	if _uyumlu.has(m.get_instance_id()):
 		return m
 	var kat := kategori(gi, m)
-	var key := "%d|%s|%s|%s" % [m.get_instance_id(), kat, kir, gece_mod]     # G26: gece payı anahtarda (aynı koşuda gündüz/gece)
+	var key := "%d|%s|%s" % [m.get_instance_id(), kat, kir]     # gece payı malzemede değil: genel değişken b9_gk
 	if _cache.has(key):
 		return _cache[key]
 	_say("kaynak", 1)
@@ -661,10 +692,64 @@ static var gece_mod := false
 const GECE := {"kumas": 0.16, "zemin": 0.42, "tas": 0.16, "siva": 0.14, "kiremit": 0.12, "ahsap": 0.14, "bitki": 0.12,
 	"kisi": 0.14, "metal": 0.1, "yapi": 0.14}
 
+## Sahnenin gece payı (0 gündüz … 1 gece): bütün uyumlu malzemelerin ortak çarpanı. Malzemeler bölümler arasında yaşıyor
+## (zemin, sur taşı): pay malzemeye yazılıyken ilk kurulan bölümde donuyordu — geceden sonraki gündüz bölümünde zemin ve sur
+## fazladan aydınlık, gündüzden sonraki gecede ay ışığı yok; açık dünyada akşam olunca da değişmiyordu.
+static var _gk := 0.0
+static var _gk_var := false
+
+static func _gk_hazir() -> void:
+	if not _gk_var:
+		_gk_var = true
+		RenderingServer.global_shader_parameter_add("b9_gk", RenderingServer.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+
+
+static func gece_yaz(g: float) -> void:
+	_gk_hazir()
+	if absf(g - _gk) > 0.004:
+		_gk = g
+		RenderingServer.global_shader_parameter_set("b9_gk", g)
+
+
+## v2 dünyası olmayan sahnede (uyumla ile kurala çekilen modeller) gece payını izleyen düğüm
+class GeceIzci extends Node:
+	var _t := 1.0
+
+	func _process(dt: float) -> void:
+		_t += dt
+		if _t >= 0.25:
+			_t = 0.0
+			var GD = load("res://scripts/world/ist/gorsel_dil.gd")
+			if not is_instance_valid(GD.aktif):
+				GD.gece_yaz(clampf(GD.SURDOKU.gece_payi(get_viewport()) * 1.6, 0.0, 1.0))
+
+	func _exit_tree() -> void:
+		var GD = load("res://scripts/world/ist/gorsel_dil.gd")
+		if GD._izci == self and not is_instance_valid(GD.aktif):
+			GD.gece_yaz(0.0)
+
+
+static var _izci: Node
+
+static func _gece_izle(n: Node) -> void:
+	if is_instance_valid(aktif) or n == null:
+		return
+	if not gece_mod:
+		if not is_instance_valid(_izci):
+			gece_yaz(0.0)
+		return
+	if is_instance_valid(_izci) and _izci.is_inside_tree():
+		return
+	gece_yaz(1.0)
+	_izci = GeceIzci.new()
+	_izci.name = "BirlikGece"
+	n.add_child(_izci)
+
+
 static func _kural_ver(sm: ShaderMaterial, kat: String, kir: bool, dokulu := true) -> void:
 	var r: Dictionary = KURAL[kat]
-	sm.set_shader_parameter("b9_gece", float(GECE.get(kat, 0.12)) if gece_mod else 0.0)
-	sm.set_shader_parameter("b9_sizma", 0.3 if gece_mod and kat == "kumas" else 0.0)
+	sm.set_shader_parameter("b9_gece", float(GECE.get(kat, 0.12)))
+	sm.set_shader_parameter("b9_sizma", 0.3 if kat == "kumas" else 0.0)
 	sm.set_shader_parameter("b9_sat", r["sat"])
 	sm.set_shader_parameter("b9_vmin", r["v0"])
 	sm.set_shader_parameter("b9_vmax", r["v1"])
@@ -795,7 +880,8 @@ uniform float b9_kir_h = 0.7;
 uniform vec4 b9_kir_renk : source_color = vec4(0.36, 0.29, 0.23, 1.0);
 uniform float b9_gunes = 0.0;
 uniform vec4 b9_ton : source_color = vec4(1.0);
-uniform float b9_gece = 0.0;      // TUR-6: gece ay ışığı tabanı (öz-ışık payı; gündüz 0)
+uniform float b9_gece = 0.0;      // TUR-6: gece ay ışığı tabanı (öz-ışık payı); sahnenin payı b9_gk ile çarpılır
+global uniform float b9_gk;
 uniform float b9_sizma = 0.0;     // TUR-6: gece çadır içinden sızan sıcak ışık (kumaş)
 varying float b9_ly;
 
@@ -851,7 +937,7 @@ vec3 b9_uygula(vec3 c, vec3 vtx, vec3 nrm, mat4 ivm, float ly) {
 // TUR-6: gece okunurluğu — ay ışığı tabanı (soğuk, düşük) + kumaşta alt kısımdan sızan ocak/kandil ışığı (çadır başına
 // rastgele: her çadır yanmaz)
 vec3 b9_gece_isik(vec3 alb, vec3 vtx, mat4 ivm, float ly) {
-	if (b9_gece <= 0.0) { return vec3(0.0); }
+	if (b9_gece * b9_gk <= 0.0) { return vec3(0.0); }
 	vec3 wp = (ivm * vec4(vtx, 1.0)).xyz;
 	vec3 e = alb * vec3(0.62, 0.7, 0.95) * b9_gece;
 	if (b9_sizma > 0.0) {
@@ -860,7 +946,7 @@ vec3 b9_gece_isik(vec3 alb, vec3 vtx, mat4 ivm, float ly) {
 		float alt = 1.0 - smoothstep(0.1, 1.5, ly);
 		e += vec3(1.0, 0.56, 0.24) * step(0.68, hs) * alt * b9_sizma * (0.55 + 0.45 * alb.r);
 	}
-	return e;
+	return e * b9_gk;
 }
 // ---- BİRLİK sonu ----
 """
@@ -868,6 +954,7 @@ vec3 b9_gece_isik(vec3 alb, vec3 vtx, mat4 ivm, float ly) {
 
 ## StandardMaterial3D'nin yerine geçen ortak toon gölgelendirici (bayrak başına bir Shader)
 static func std_shader(bay: Dictionary) -> Shader:
+	_gk_hazir()
 	var key := str(bay)
 	if _shaders.has(key):
 		return _shaders[key]
@@ -932,6 +1019,7 @@ static func std_shader(bay: Dictionary) -> Shader:
 ## Var olan gölgelendiricinin kopyası: ORTAK eklenir, vertex() başında model y saklanır, fragment() sonunda
 ## ALBEDO = b9_uygula(...). fragment içinde erken dönüş (return) varsa ya da ALBEDO yazılmıyorsa null.
 static func enjekte(src: Shader, toon := false) -> Shader:
+	_gk_hazir()
 	var key := "%d|%s" % [src.get_rid().get_id(), toon]
 	if _enj.has(key):
 		return _enj[key]
@@ -1108,7 +1196,7 @@ func _hayat_duzen() -> bool:
 	var kaldir := 0
 	var boya := 0
 	var topuz := 0
-	for ad: String in ["cadir", "bez", "kutu"]:
+	for ad: String in ["cadir", "bez", "bez_g", "kutu"]:
 		if not K.has(ad):
 			continue
 		var kt = K[ad]
@@ -1125,7 +1213,8 @@ func _hayat_duzen() -> bool:
 				var z := a[o + 11]
 				# TUR-6: hendekte ve sur dibinden 15 m'lik kuşakta çadır/tezgâh/sancak yok; çadır ve sancak ateş alanında da yok
 				# (hendek dış kıyısından 60 m: top menzili, ordugâh oradan başlar)
-				if OTURTMA.kusakta(x, z, 15.0, OTURTMA.ATES if ad != "kutu" else 15.0):
+				# Sur üstündeki kayıt kalır (nöbet ateşinin mangalı, onarım kasası): silinince alev yolun 0,6 m üstünde boşlukta yanıyordu
+				if not (ad == "kutu" and a[o + 7] > IstGeo.h(x, z) + 3.0) and OTURTMA.kusakta(x, z, 15.0, OTURTMA.ATES if ad != "kutu" else 15.0):
 					kaldir += 1
 					continue
 				var rec := a.slice(o, o + stride)
@@ -1166,8 +1255,10 @@ func _hayat_duzen() -> bool:
 				(vk["mm"] as MultiMesh).mesh = vk["mesh"]
 	# KUTU YASAĞI: insan katmanının kutu gövdeli ağları (hayat_mesh.gd insan / insan_uzak) yuvarlak gövdeyle değişir
 	# (aynı bölge ve renk kodu düzeni: ist_insan gölgelendiricisi bacağı y < 0,8, kolu |x| > 0,215 bandında sallar)
-	if K.has("insan"):
-		var vs: Array = K["insan"].views
+	for ki: String in ["insan", "insan_g"]:
+		if not K.has(ki):
+			continue
+		var vs: Array = K[ki].views
 		for j in vs.size():
 			var v: Dictionary = vs[j]
 			v["mesh"] = insan_yuvarlak(j > 0)

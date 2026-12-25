@@ -141,6 +141,56 @@ static func sokak(s: Node3D) -> Node3D:
 	return g
 
 
+## Sokaktaki araba, direk, ağaç, motor ve çöp kovalarının görünmez katı gövdesi (sokak2.json yerleri; bu kipte kurulmayanlar
+## atlanır). s: HardwareStore, sokak kökü z −3,2'de
+static func sokak_katilari(s: Node3D, x_son := 15.5) -> void:
+	var MMd := preload("res://scripts/level/mekan_model.gd")
+	var Mutfak := preload("res://scripts/level/mutfak.gd")
+	var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MMd.KOK + "sokak/sokak2.json"))
+	var kutu := {}
+	for y: Dictionary in j.yer:
+		var ad: String = y.ad
+		var ince := ad == "lamba" or ad.begins_with("agac")
+		if not (ince or ad.begins_with("araba") or ad in ["cop", "bisiklet", "moped", "skuter"]) or absf(y.p[0]) > x_son or y.p[2] > 17.0:
+			continue
+		if y.p[2] < 6.5 and ad in ["araba", "moped"] and absf(y.p[0]) < 9.0:
+			continue
+		if not kutu.has(ad):
+			var ag: Mesh = MMd.ag("sokak", ad)
+			kutu[ad] = AABB(Vector3(-0.16, 0, -0.16), Vector3(0.32, 3.0, 0.32)) if ince or ag == null else ag.get_aabb()
+		var ab: AABB = kutu[ad]
+		var o := Vector3(y.p[0], y.p[1], y.p[2] - 3.2) + Basis(Vector3.UP, deg_to_rad(y.yaw)) * ab.get_center()
+		Mutfak.kati(s, ab.size * Vector3(0.94, 1.0, 0.94), o, float(y.yaw))
+
+
+## Belediyenin yol kapatma bariyeri (boru çerçeve, ince çubuklar, iki ayak; levha: kırmızı beyaz ok şeritli). p: ortasının yeri,
+## yaw: borunun uzandığı yön (0: x boyunca). Çarpışması çağıranda.
+static func bariyer(o: Ofis, p: Vector3, yaw := 0.0, en := 2.1, levha := false) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), p)
+	var cel := Color("8f959b")
+	var h := 1.06
+	var w := en * 0.5
+	var dis := [Vector3(-w, 0.20, 0), Vector3(-w, h - 0.12, 0), Vector3(-w + 0.04, h - 0.035, 0), Vector3(-w + 0.13, h, 0), Vector3(w - 0.13, h, 0), Vector3(w - 0.04, h - 0.035, 0), Vector3(w, h - 0.12, 0), Vector3(w, 0.20, 0)]
+	for i in dis.size() - 1:
+		o.boru(xf * (dis[i] as Vector3), xf * (dis[i + 1] as Vector3), 0.019, cel, "parlak", 8)
+	o.boru(xf * Vector3(-w, 0.20, 0), xf * Vector3(w, 0.20, 0), 0.015, cel, "parlak", 7)
+	var n := int(en / 0.15)
+	for i in range(1, n):
+		var x := -w + en * i / n
+		o.boru(xf * Vector3(x, 0.20, 0), xf * Vector3(x, h, 0), 0.0065, cel.darkened(0.08 * (i % 2)), "parlak", 5)
+	for s: float in [-1.0, 1.0]:      # yassı demirden ayak: yerden kalkık ortası, iki ucu yerde
+		var fx := s * (w - 0.18)
+		o.boru(xf * Vector3(fx, 0.012, -0.30), xf * Vector3(fx, 0.10, 0), 0.012, cel, "parlak", 6)
+		o.boru(xf * Vector3(fx, 0.012, 0.30), xf * Vector3(fx, 0.10, 0), 0.012, cel, "parlak", 6)
+		o.boru(xf * Vector3(fx, 0.08, 0), xf * Vector3(fx, 0.22, 0), 0.014, cel, "parlak", 6)
+	if levha:
+		for yz: float in [1.0, -1.0]:
+			o.kutu(xf * Transform3D(Basis(), Vector3(0, 0.72, yz * 0.026)), Vector3(0.96, 0.26, 0.006), 0.002, Color("e6e4de"))
+			for k in 4:      # sağa bakan kırmızı oklar
+				for u: float in [1.0, -1.0]:
+					o.kutu(xf * Transform3D(Basis(Vector3.BACK, u * -0.75), Vector3(-0.34 + k * 0.23, 0.72 + u * 0.057, yz * 0.030)), Vector3(0.155, 0.062, 0.004), 0.001, Color("b32a20"))
+
+
 # ---------------------------------------------------------------- eşya parçaları
 
 static func _kova(o: Ofis, p: Vector3, r: float, h: float, renk: Color, kulp := true, tur := "parlak") -> void:
@@ -262,7 +312,7 @@ static func asili(o: Ofis, rng: RandomNumberGenerator) -> void:
 			var p := Vector3(x + rng.randf_range(-0.05, 0.05), 3.20 - u, z)
 			o.boru(Vector3(p.x, 3.22, z), p, 0.003, Color("c8b48c"), "mat", 4)
 			match i % 7:
-				0: _kova(o, p - Vector3(0, 0.47, 0), 0.15, 0.27, [Color("c83a2c"), Color("2f66a8"), Color("e0b030")][rng.randi() % 3])
+				0: _kova(o, p - Vector3(0, 0.3975, 0), 0.15, 0.27, [Color("c83a2c"), Color("2f66a8"), Color("e0b030")][rng.randi() % 3])
 				1: _kangal(o, Transform3D(Basis(Vector3.UP, rng.randf() * 3.0), p - Vector3(0, 0.22, 0)), 0.21, 0.013, [Color("3f8a45"), Color("d8b030"), Color("b8342c")][rng.randi() % 3], 4)
 				2:
 					for k in 5:      # süpürge demeti (ters asılı)
@@ -273,8 +323,8 @@ static func asili(o: Ofis, rng: RandomNumberGenerator) -> void:
 					var g := Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, PI * 0.5), p - Vector3(0, 0.27, 0))
 					o.torna(g, [[0.0, 0.0], [0.20, 0.0], [0.26, 0.10], [0.275, 0.105], [0.255, 0.10], [0.195, 0.012], [0.0, 0.012]], [Color("4a9ac0"), Color("d86a8a"), Color("6aa84a")][rng.randi() % 3], 20, "parlak")
 				4:
-					_kova(o, p - Vector3(0, 0.40, 0), 0.12, 0.20, Color("9aa0a6"))
-					_kova(o, p - Vector3(0.0, 0.52, 0), 0.11, 0.20, Color("9aa0a6"), false)
+					_kova(o, p - Vector3(0, 0.302, 0), 0.12, 0.20, Color("9aa0a6"))      # kulbun tepesi ipin ucunda (10 cm havadaydı)
+					_kova(o, p - Vector3(0.0, 0.422, 0), 0.11, 0.20, Color("9aa0a6"), false)
 				5:      # çaydanlık
 					o.torna(Transform3D(Basis(), p - Vector3(0, 0.34, 0)), [[0.0, 0.0], [0.085, 0.0], [0.115, 0.05], [0.100, 0.115], [0.055, 0.145], [0.012, 0.150], [0.012, 0.172], [0.0, 0.175]], [Color("b8322a"), Color("2f66a8"), Color("c4c8cc")][rng.randi() % 3], 18, "parlak")
 					o.boru(p + Vector3(0.09, -0.27, 0), p + Vector3(0.18, -0.20, 0), 0.014, Color("c4c8cc"), "parlak", 7)

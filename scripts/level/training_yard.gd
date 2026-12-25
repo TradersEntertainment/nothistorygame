@@ -244,10 +244,12 @@ func _props() -> void:
 		kn.position = Vector3(0.31, 0.3, -0.62 + k * 0.62)
 		kn.rotation_degrees = Vector3(-15, 90, 0)
 		EsyaModel.Kavrama.model_tak(kn, "shield_osm" if side == "O" else "shield_biz")
+	Mutfak.kati(rk, Vector3(0.7, 1.4, 2.0), Vector3(0, 0.7, 0))      # içinden geçiliyordu
 	# Saman balyaları ve su fıçısı (halkanın solunda); oturup bekleyenler için
 	if Talim.acik():
 		Talim.sira(self, RING + Vector3(-RING_R - 1.6, 0, -0.5), 2.3)
 		Talim.yigin(self, RING + Vector3(-RING_R - 3.5, 0, -1.9), 1.15, 0.95, 0.85, 4)
+		Mutfak.kati(self, Vector3(1.9, 0.7, 1.6), RING + Vector3(-RING_R - 3.5, 0.35, -1.9))
 		Talim.demet(self, RING + Vector3(-RING_R - 2.7, 0.17, 0.1), RING + Vector3(-RING_R - 2.5, 0.17, 1.05), 0.17, 5)
 		Talim.demet(self, RING + Vector3(-RING_R - 3.05, 0.16, 0.0), RING + Vector3(-RING_R - 2.95, 0.16, 1.0), 0.16, 6)
 		Talim.demet(self, RING + Vector3(-RING_R - 2.9, 0.43, 0.05), RING + Vector3(-RING_R - 2.72, 0.43, 0.98), 0.16, 7)
@@ -257,6 +259,9 @@ func _props() -> void:
 		Talim.hedef(self, Vector3(-8.75, 0, -4.0), 1)
 		Talim.hedef(self, Vector3(-7.05, 0, -4.3), 2)
 		Talim.yigin(self, Vector3(-7.9, 0, -6.4), 2.5, 0.85, 1.15, 12)
+		Mutfak.kati(self, Vector3(4.2, 0.9, 1.4), Vector3(-7.9, 0.45, -6.4))
+		for hp: Vector3 in [Vector3(-8.75, 0, -4.0), Vector3(-7.05, 0, -4.3)]:
+			Mutfak.kati(self, Vector3(1.1, 1.7, 0.6), hp + Vector3(0, 0.85, -0.1))
 		_silah_bakim()
 		return
 	for k in 3:

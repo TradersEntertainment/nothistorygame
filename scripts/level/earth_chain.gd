@@ -12,6 +12,8 @@ const LANE := 0.55
 
 var active := true
 var duck := false
+## Kıyıdan aşağı düşüş (m), her döküşte sorulur: hendek doldukça azalır. Boşsa eski setin sığ hendeği (2,5 m)
+var derinlik: Callable
 var _ducked := false
 var pile := Vector3.ZERO
 var drops: Array[Vector3] = []
@@ -153,14 +155,16 @@ func _unload(m: Dictionary) -> void:
 	if ld != null and is_instance_valid(ld):
 		(ld as Node).queue_free()
 	var at := p.global_position + Vector3(0, 0.9, -0.5)
+	var dus := maxf(float(derinlik.call()), 0.6) if derinlik.is_valid() else 2.5
+	var sure := sqrt((dus + 0.9) / 3.4)
 	for k in 4:
 		var clod := preload("res://scripts/level/savas_alani.gd").kesek(self, _rng.randf_range(0.08, 0.14))
 		clod.global_position = at + Vector3(_rng.randf_range(-0.2, 0.2), 0, 0)
-		var land := at + Vector3(_rng.randf_range(-0.5, 0.5), -3.4, _rng.randf_range(-1.6, -0.8))
+		var land := at + Vector3(_rng.randf_range(-0.5, 0.5), -0.9 - dus, _rng.randf_range(-1.6, -0.8))
 		var tw := clod.create_tween()
-		tw.tween_property(clod, "global_position", land, _rng.randf_range(0.5, 0.7)).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+		tw.tween_property(clod, "global_position", land, _rng.randf_range(0.5, 0.7) * sure).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 		tw.tween_callback(clod.queue_free)
-	Vfx.dust(self, p.global_position + Vector3(0, -1.6, -1.4), 0.45)
+	Vfx.dust(self, p.global_position + Vector3(0, -dus * 0.7, -1.4), 0.45)
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(p.global_position) < 14.0 and _rng.randf() < 0.5:
 		Audio.sfx("land_thud", -16.0, _rng.randf_range(0.8, 1.0))

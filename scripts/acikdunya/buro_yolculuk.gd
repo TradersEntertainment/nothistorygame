@@ -12,7 +12,8 @@ signal bitti
 const PERDE := preload("res://scripts/acikdunya/ortu_perde.gd")
 const EKRAN := preload("res://scripts/acikdunya/buro_ekran.gdshader")
 const VM_KATMAN := 1 << 18       # oyuncunun elleri (Player.VM_LAYER)
-const KABIN_ORTA := Vector3(0, 1.66, -1.06)
+const KABIN_ORTA := Vector3(0, 1.66, -1.18)
+const KABIN_ARKA := Vector3(0, 1.66, -1.62)      # dönünce bir adım geri: kapı ve üstündeki kadran birlikte görünsün
 const CAMGOBEGI := Color("7ff2ff")
 
 enum Evre { GIRIS, YOLDA, VARIS, BITTI }
@@ -94,7 +95,6 @@ func _basla(kapi: Node3D, pl: Player) -> void:
 	_mat = ShaderMaterial.new()
 	_mat.shader = EKRAN
 	_yuz.material = _mat
-	_yuz.modulate.a = 0.0
 	add_child(_yuz)
 	_ip = Label.new()                # uzun yüklemede yükleme ekranının ipuçlarından biri; baştan kurulur, saydam bekler
 	_ip.text = TranslationServer.translate("UI_LOADTIP_%d" % (1 + randi() % LoadingScreen.TIPS))
@@ -169,15 +169,14 @@ func _process(d: float) -> void:
 func _giris(d: float) -> void:
 	var on := _t
 	_t += d
-	_yuz.modulate.a = clampf(_t / 0.12, 0.0, 1.0)
 	var y := smoothstep(0.0, 0.95, _t)
-	var p := _yer0.origin.lerp(KABIN_ORTA, y)
+	var p := _yer0.origin.lerp(KABIN_ORTA, y).lerp(KABIN_ARKA, smoothstep(0.95, 1.75, _t))
 	p.y += sin(_t * 11.0) * 0.018 * (1.0 - y)
 	var e0 := _yer0.basis.get_euler()
 	var duz := smoothstep(0.0, 0.45, _t)
 	var don := smoothstep(0.72, 1.50, _t)
 	var yaw := lerp_angle(e0.y, 0.0, duz) + PI * don
-	var eg := lerpf(e0.x, 0.0, duz) + 0.13 * smoothstep(1.35, 1.95, _t)      # kapanan kapıdan üstteki kadrana kalkar
+	var eg := lerpf(e0.x, 0.0, duz) + 0.20 * smoothstep(1.35, 1.95, _t)      # kapanan kapıdan üstteki kadrana kalkar
 	_kabin.dolu(Transform3D(Basis.from_euler(Vector3(eg, yaw, 0)), p), _fov)
 	for a: float in [0.22, 0.62, 1.05]:
 		if on < a and _t >= a:

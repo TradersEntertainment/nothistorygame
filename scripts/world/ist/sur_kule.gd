@@ -419,18 +419,21 @@ static func _yarik(tas: Ag, koyu: Ag, o: Vector3, t: Vector3, nrm: Vector3, h: f
 
 
 ## Çatlak: yüzde kırık çizgi (zikzak, koyu ince şerit)
-static func _catlak(koyu: Ag, o: Vector3, t: Vector3, nrm: Vector3, boy: float, seed: int) -> void:
-	var f := nrm * 0.035
-	var p := o
+## o: çizginin dibi, DUVAR ÇİZGİSİNDE (şevsiz plan kenarı); sev(y): duvar yüzünün o yükseklikte plandan ne kadar dışarıda
+## olduğu; u0, u1: kenar boyunca (t) çizginin kalabileceği aralık (kenarın dışına, boşluğa çıkmasın)
+static func _catlak(koyu: Ag, o: Vector3, t: Vector3, nrm: Vector3, boy: float, seed: int, sev: Callable, u0: float, u1: float) -> void:
+	var u := clampf(0.0, u0, u1)
 	var y := 0.0
+	var p := o + t * u + nrm * (float(sev.call(o.y)) + 0.035)
 	var k := 0
 	while y < boy:
 		var dx := (fposmod(sin(float(k + seed) * 4.1) * 731.7, 1.0) - 0.5) * 1.1
 		var dy := 0.8 + fposmod(sin(float(k * 3 + seed) * 2.3) * 113.1, 1.0) * 0.9
-		var q := p + t * dx + Vector3.UP * dy
+		u = clampf(u + dx, u0, u1)
+		var q := o + t * u + Vector3.UP * (y + dy) + nrm * (float(sev.call(o.y + y + dy)) + 0.035)
 		var wd := 0.07 * (1.0 - y / boy) + 0.025
 		var s := ((q - p).cross(nrm)).normalized() * wd
-		koyu.quad(p - s + f, p + s + f, q + s + f, q - s + f, nrm)
+		koyu.quad(p - s, p + s, q + s, q - s, nrm)
 		p = q
 		y += dy
 		k += 1
@@ -594,12 +597,15 @@ static func ic_kule(p: Node3D, g: Dictionary, lod: int) -> void:
 		# çatlak ve eksik blok (bazı kulelerde)
 		if seed % 3 == 1 or hasar > 1.5:
 			var ei2 := 2 + seed % maxi(1, n - 3)
+			if poly[ei2].distance_to(poly[(ei2 + 1) % n]) < 1.4:
+				ei2 = 3                                    # yarım metrelik köşe pahı değil, ön yüz
 			var a := poly[ei2]
 			var b := poly[(ei2 + 1) % n]
 			var nn := _dis_normal(a, b, c2)
 			var te := (b - a).normalized()
-			var po := a.lerp(b, 0.35) + nn * 0.2
-			_catlak(koyu, _v3(po, 1.3), Vector3(te.x, 0, te.y), Vector3(nn.x, 0, nn.y), yf + 2.0, seed)
+			var kl := a.distance_to(b)
+			_catlak(koyu, _v3(a.lerp(b, 0.35), 1.3), Vector3(te.x, 0, te.y), Vector3(nn.x, 0, nn.y), yf - 2.2, seed,
+				func(yy: float) -> float: return _sev(bat, yf, yy), -kl * 0.35 + 0.2, kl * 0.65 - 0.2)
 		for i in 2 + int(hasar):
 			var ei3 := rng.randi_range(1, n - 1)
 			var a := poly[ei3]
@@ -892,12 +898,18 @@ static func dis_kule(p: Node3D, g: Dictionary, lod: int) -> void:
 			var a := poly[ei]
 			var b := poly[(ei + 1) % poly.size()]
 			var nn := _dis_normal(a, b, c2)
-			_moloz_tas(tas, _v3(a.lerp(b, rng.randf_range(0.1, 0.9)) + nn * rng.randf_range(0.7, 1.8), 0.0), rng)
+			_moloz_tas(tas, _v3(a.lerp(b, rng.randf_range(0.1, 0.9)) + nn * rng.randf_range(0.7, 1.8), y0 + 2.0), rng)      # kulenin önündeki yer dis_dy'de (y0 = dis_dy − 2)
 		if seed % 4 == 2:
-			var a := poly[2]
-			var b := poly[3]
+			# ön yüz: kare planda 3–4 (2–3 yarım metrelik köşe pahı), yuvarlakta yayın ortası
+			var ci := 3 if tur == 0 else poly.size() / 2
+			var a := poly[ci]
+			var b := poly[ci + 1]
 			var nn := _dis_normal(a, b, c2)
-			_catlak(koyu, _v3(a.lerp(b, 0.5) + nn * 0.25, 1.0), Vector3((b - a).normalized().x, 0, (b - a).normalized().y), Vector3(nn.x, 0, nn.y), OH, seed)
+			var te := (b - a).normalized()
+			var kl := a.distance_to(b)
+			var pay := minf(0.2, kl * 0.2)
+			_catlak(koyu, _v3(a.lerp(b, 0.5), 1.0), Vector3(te.x, 0, te.y), Vector3(nn.x, 0, nn.y), OTH - 3.2, seed,
+				func(yy: float) -> float: return _sev2(bat, OTH, yy), -kl * 0.5 + pay, kl * 0.5 - pay)
 	elif lod == 1:
 		var prof1: Array = [[y0, bat + 0.2], [0.85, bat], [OTH - 0.4, 0.0], [OTH - 0.4, 0.3], [OTH + PARAPET_H, 0.3]]
 		_or(tas, poly, prof1, {}, Callable(), 0.0, seed, 1, false)

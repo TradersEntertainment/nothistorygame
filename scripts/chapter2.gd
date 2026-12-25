@@ -63,6 +63,7 @@ func _ready() -> void:
 	GameState.snapshot(2)
 	level = Slipway.new()
 	add_child(level)
+	level.yol_kapat(true)      # kovalamacada yolun iki yanı kapalı; suya düşünce açılır
 	player = Player.new()
 	add_child(player)
 	hud = Hud.new()
@@ -518,6 +519,7 @@ func _red_button(delta: float) -> void:
 
 func _early_end() -> void:
 	phase = "done"
+	level.yol_kapat(false)
 	hud.show_controls(false)
 	player.frozen = true
 	hud.set_red_progress(0.0)
@@ -539,6 +541,7 @@ func _early_end() -> void:
 
 func _swim() -> void:
 	level.chase_gap = 99.0
+	level.yol_kapat(false)
 	_boat_on = true
 	player.frozen = true
 	player.move_mode = "walk"
@@ -556,6 +559,7 @@ func _swim() -> void:
 	hud.set_objective(tr("UI_OBJ_SWIM"))
 	var pick := 1 if GameState.autotest_variant in ["chain", "chainfail", "swimchain"] else 0
 	var c := await hud.choose(["UI_CHOICE_SHORE", "UI_CHOICE_CHAIN"], 8.0, pick)
+	_ways_on = false      # yol seçildi: zincire dönüş artık başlamaz (seçilen yola dönüşe ekleniyordu)
 	hud.set_objective("")
 	if c == -1:
 		await _t("D2_T_CURRENT")
@@ -566,29 +570,37 @@ func _swim() -> void:
 		await _to_chain()
 
 
+var _ways_on := false       # başını çevirme sürüyor; seçim yapılınca biter
+
 ## Hikmet anlatırken Tolga başını çevirir: önce kıyıdaki ateş ve askerler, sonra zincirin yönü. Zincir solda, devriye
 ## kayığı önünde kalan bu bakışla seçim gelir (eskiden bakış karşıdaki şehirde kalıyor, ikisi de kadraja girmiyordu).
 func _show_ways() -> void:
 	if Stage.fast():
 		return
+	_ways_on = true
 	var ln := _voice_len("D2_H_09", 5.0)
 	_turn_to(_watch_fire.global_position if _watch_fire else _shore_landing(), 0.75)
 	await _wait(ln * 0.42)
-	if not player.frozen:
-		return      # replik ve seçim hızla geçildi: oyuncu artık yüzüyor
+	if not _ways_on:
+		return      # replik ve seçim hızla geçildi: oyuncu seçtiği yola dönüyor ya da yüzüyor
 	var away := level.world_chain() - player.global_position
 	away.y = 0.0
 	_turn_to(player.global_position + away.rotated(Vector3.UP, -0.33), 1.15)
 
 
+var _turn_no := 0
+
 ## Bakışı secs saniyede noktaya çevirir. Dönüş eklemelidir (_glance gibi): farenin o sıradaki bakışıyla çekişmez.
+## Yeni dönüş süren dönüşü bırakır: ikisi üst üste binince yüzme, hedeften 136 dereceye kadar sapmış bakışla başlıyordu.
 func _turn_to(p: Vector3, secs: float) -> void:
+	_turn_no += 1
+	var no := _turn_no
 	var to := p - player.global_position
 	var turn := wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI)
 	var last := {"e": 0.0}
 	var tw := create_tween()
 	tw.tween_method(func(e: float) -> void:
-		if is_instance_valid(player) and player.frozen:
+		if is_instance_valid(player) and player.frozen and no == _turn_no:
 			player.rotation.y += (e - float(last["e"])) * turn
 		last["e"] = e, 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
@@ -639,22 +651,46 @@ func _boat_push() -> void:
 		player.global_position = Vector3(out.x, player.global_position.y, out.z)
 
 
-## Geçişin yolu: kayık bulunduğu yerden (gözden kaybolup başka yerde belirmez) yüzenin önündeki noktaya gelir, sonra
-## kıyıya paralel açılır (düz devam edince karaya çıkıyordu).
-func _boat_path(ahead: Vector3) -> Curve3D:
+## Geçişin yolu: kayık bulunduğu yerden (gözden kaybolup başka yerde belirmez) yüzenin önündeki noktaya gelir, önünden
+## dik geçip geldiği tarafın karşısına açılır, sonra kıyıyla demirli kadırgaların arasından uzaklaşır (düz devam edince karaya çıkıyordu).
+## Eskiden noktadan sonra yüzenin üstüne kıvrılıyordu: uyarıyı duyup duran oyuncuya da çarpıyordu. go: yüzenin yönü
+func _boat_path(go: Vector3, ahead: Vector3) -> Curve3D:
 	var from := level.boat.global_position
 	from.y = level.water_y
 	var d := from.distance_to(ahead)
-	var dir := (ahead - from).normalized() if d > 0.5 else -level.boat.global_basis.z
 	var end_z := level.end_point().z
-	var away := -1.0 if dir.x < 0.0 else 1.0
-	var bend := 8.0 if dir.z <= 0.0 else clampf(end_z - 6.0 - ahead.z, 2.0, 8.0)
+	var out := Vector3(-go.z, 0.0, go.x)
+	if (from - ahead).dot(out) > 0.0:
+		out = -out
+	var bend := 8.0 if out.z <= 0.0 else clampf((end_z - 6.0 - ahead.z) / maxf(out.z, 0.2), 2.0, 8.0)
+	var away := -1.0 if out.x + go.x * 0.8 < 0.0 else 1.0
 	var c := Curve3D.new()
 	c.bake_interval = 0.4
 	c.add_point(from, Vector3.ZERO, -level.boat.global_basis.z * minf(6.0, d * 0.3))
-	c.add_point(ahead, -dir * minf(8.0, d * 0.35), dir * bend)
-	c.add_point(Vector3(ahead.x + away * 60.0, level.water_y, minf(ahead.z, end_z - 13.0)), Vector3(-away * 22.0, 0.0, 0.0))
+	c.add_point(ahead, -out * minf(20.0, d * 0.75), out * bend)
+	c.add_point(Vector3(ahead.x + away * 60.0, level.water_y, clampf(ahead.z + out.z * bend * 0.7, end_z - 32.0, end_z - 13.0)), Vector3(-away * 30.0, 0.0, 0.0))
 	return c
+
+
+## Geçiş: yol ve yüzenin önündeki noktaya kadar uzunluğu. Nokta yüzenin 7 m önünde; 26 m'den uzaktan gelen kayık 3,5
+## sn'de yetişemez, nokta yüzenin o sürede varacağı yere kayar.
+func _boat_cross(pos: Vector3, goal: Vector3) -> Dictionary:
+	var at := Vector3(pos.x, level.water_y, pos.z)
+	var go := Vector3(goal.x - pos.x, 0.0, goal.z - pos.z).normalized()
+	var ahead := at + go * 7.0
+	var path := _boat_path(go, ahead)
+	var ln := path.get_closest_offset(ahead)
+	if ln > 26.0:
+		ahead = at + go * minf(7.0 + (ln - 26.0) * 0.22, 12.0)
+		path = _boat_path(go, ahead)
+		ln = path.get_closest_offset(ahead)
+	return {"path": path, "len": ln}
+
+
+## Devriyenin dibinde yüzene uyarıyla aynı anda çarpmasın: yol yüzenin üstünden geçiyorsa kayık açılana dek beklenir.
+func _boat_clear(pos: Vector3, goal: Vector3) -> bool:
+	var at := Vector3(pos.x, level.water_y, pos.z)
+	return (_boat_cross(pos, goal)["path"] as Curve3D).get_closest_point(at).distance_to(at) > 5.5
 
 
 ## Kızağın ucundan Haliç'e: fırlayış, havada süzülme, suya çarpma, sualtı, yüzeye çıkış.
@@ -1821,6 +1857,7 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 	var boat_path: Curve3D
 	var boat_s := 0.0               # yolda gidilen (m)
 	var boat_v := 0.0
+	var boat_acc := 0.0
 	var boat_hit := false
 	var bump_cd := 0.0
 	var elapsed := 0.0
@@ -1941,21 +1978,22 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 		# Zincir yolu: yolun yarısına gelince devriye kayığı önünden geçer
 		if route == "chain":
 			var prog := 1.0 - flat_d / maxf(total, 0.1)
-			if boat_state == "idle" and prog > 0.32:
+			if boat_state == "idle" and prog > 0.32 and (prog > 0.6 or _boat_clear(pos, goal)):
 				boat_state = "crossing"
 				_boat_on = false
 				boat_s = 0.0
-				var to_goal := (Vector3(goal.x, 0, goal.z) - Vector3(pos.x, 0, pos.z)).normalized()
-				var ahead := Vector3(pos.x, level.water_y, pos.z) + to_goal * 7.0
-				boat_path = _boat_path(ahead)
-				# Yüzenin önüne en erken 3,5 sn'de varır (eski geçişin süresi: 26 m, 7,4 m/sn)
-				boat_v = minf(7.4, boat_path.get_closest_offset(ahead) / 3.5)
+				var cross := _boat_cross(pos, goal)
+				boat_path = cross["path"]
+				# Yüzenin önüne en erken 3,5 sn'de, eski geçişin hızıyla (7,4 m/sn) varır; yakındaysa ağırdan hızlanır
+				var cl: float = cross["len"]
+				boat_v = clampf(cl / 1.75 - 7.4, minf(1.5, cl / 3.5), 7.4)
+				boat_acc = (minf(7.4, cl / 1.75 - boat_v) - boat_v) / 3.5
 				hud.bark("SPK_HIKMET", "D2_H_SWIM_BOAT", 2.5)
 				_delayed_bark(_voice_len("D2_H_SWIM_BOAT", 2.5) + 0.2, "SPK_HIKMET", "D2_H_SWIM_BOAT_2", 3.0)
 				# Kayığın üstünde uyarı: binilecek bir kayık değil, altından dalınacak devriye
 				var tag := Label3D.new()
 				tag.name = "PatrolTag"
-				tag.text = tr("UI_BOAT_PATROL") % GameState.key_hint("CTRL")
+				tag.text = GameState.pad_text(tr("UI_BOAT_PATROL") % GameState.key_hint("CTRL"))
 				tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 				tag.no_depth_test = true
 				tag.fixed_size = true
@@ -1966,6 +2004,7 @@ func _swim_free(goal: Vector3, route: String) -> bool:
 				tag.position = Vector3(0, 2.6, 0)
 				level.boat.add_child(tag)
 			if boat_state == "crossing":
+				boat_v = minf(7.4, boat_v + boat_acc * dt)
 				boat_s += boat_v * dt
 				var bp := boat_path.sample_baked(boat_s)
 				var bn := boat_path.sample_baked(boat_s + 0.8)

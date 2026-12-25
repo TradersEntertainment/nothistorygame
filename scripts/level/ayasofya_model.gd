@@ -564,7 +564,7 @@ static func levha(g: Ag, a: Vector3, b: Vector3, h: float, kal := 0.12) -> void:
 # ---------------------------------------------------------------- kuruluş
 
 static func kur(root: Node3D, cami: bool) -> void:
-	_zemin(root)
+	_zemin(root, cami)
 	for sx: float in [-1.0, 1.0]:
 		_yan(root, sx)
 		LoadingScreen.nabiz("ayasofya_model")
@@ -587,7 +587,7 @@ static func kur(root: Node3D, cami: bool) -> void:
 	_huzmeler(root)
 
 
-static func _zemin(root: Node3D) -> void:
+static func _zemin(root: Node3D, cami: bool) -> void:
 	var g := Ag.new()
 	g.yuz("doseme", 44, 44, func(u: float, v: float) -> Vector3: return Vector3(lerpf(-15.97, 15.97, u), 0.03, lerpf(15.97, -15.97, v)),
 		func(_u: float, _v: float, p: Vector3) -> Vector2: return Vector2(p.x, p.z) / 4.0, Vector3(0, 9, 0), false,
@@ -609,7 +609,9 @@ static func _zemin(root: Node3D) -> void:
 			if sx > 0.0 or sz < 0.0:
 				gl.append(Transform3D(Basis.IDENTITY.scaled(Vector3(2.3, 1, 2.3)), Vector3(sx * 7.7, 0.040, sz * 12.6)))
 				gl.append(Transform3D(Basis.IDENTITY.scaled(Vector3(6.4, 1, 7.2)), Vector3(sx * 11.5, 0.039, sz * 9.5)))
-	gl.append(Transform3D(Basis.IDENTITY.scaled(Vector3(17.0, 1, 2.2)), Vector3(0, 0.041, -10.6)))
+	gl.append(Transform3D(Basis.IDENTITY.scaled(Vector3(2.7, 1, 2.7)), Vector3(TERLEYEN.x, 0.040, TERLEYEN.z)))
+	if not cami:      # ikona duvarının dibi
+		gl.append(Transform3D(Basis.IDENTITY.scaled(Vector3(17.0, 1, 2.2)), Vector3(0, 0.041, -10.6)))
 	_golge(root, gl)
 
 
@@ -734,10 +736,27 @@ static func _huzmeler(root: Node3D) -> void:
 	_cok(root, "AyaIsikYer", PlaneMesh.new(), yf, _yer, 60.0, 0.5)
 
 
-## Günün rengi: pencereler, huzmeler (oyuncu içeri girince güneşin renginden)
-static func gun(renk: Color, guc := 1.0) -> void:
+## Günün ışığı (saniyede bir): huzmeler ve yerdeki lekeler yalnız güneş güney (+x) pencerelerinden, yeterince yüksekten
+## gelirken; siste, akşamda ve ay ışığında yok. guc: güneşin dışarıdaki gücü (içerideki loşluktan önce).
+static func gun_bak(root: Node3D, gunes: DirectionalLight3D, guc: float) -> void:
+	var gunduz := 1.0
+	var env := root.get_viewport().world_3d.environment if root.get_viewport() and root.get_viewport().world_3d else null
+	if env and env.sky and env.sky.sky_material is ProceduralSkyMaterial:
+		var sm := env.sky.sky_material as ProceduralSkyMaterial
+		gunduz = smoothstep(0.14, 0.42, sm.sky_top_color.get_luminance() * sm.sky_energy_multiplier)
+	var yon := (root.global_basis.inverse() * -gunes.global_basis.z).normalized()      # ışığın gidişi (yapının yerelinde)
+	var h := smoothstep(0.35, 1.0, guc) * smoothstep(0.1, 0.35, -yon.x) * smoothstep(sin(deg_to_rad(12.0)), sin(deg_to_rad(24.0)), -yon.y) * gunduz
+	if gunes.light_color.b > gunes.light_color.r or not gunes.visible:
+		h = 0.0      # ay
+	gun(gunes.light_color, h, lerpf(0.05, lerpf(0.62, 1.0, h), gunduz))
+
+
+## Pencerelerin ve huzmelerin rengi, gücü
+static func gun(renk: Color, guc := 1.0, cam := 1.0) -> void:
 	var p := mal("pencere") as StandardMaterial3D
 	p.emission = Color.WHITE.lerp(renk, 0.75)
+	p.emission_energy_multiplier = 1.35 * cam
+	p.albedo_color = Color(0.25, 0.25, 0.25) * lerpf(0.4, 1.0, cam)
 	if _huz:
 		var v := Vector3(renk.r, renk.g, renk.b)
 		_huz.set_shader_parameter("renk", v)
@@ -821,6 +840,8 @@ static func _yan(root: Node3D, sx: float) -> void:
 			g.kutu("oyma", Transform3D(Basis.IDENTITY, Vector3(xw - sx * 0.14, ay - 0.10, e)), Vector3(0.32, 0.22, 0.74), 0.03, 0.4, Color("f1e8d6"))
 	tonoz(g, minf(sx * 11.3, xw), maxf(sx * 11.3, xw), -15.95, -11.3, ay, 1.32)
 	tonoz(g, minf(sx * 13.0, xw), maxf(sx * 13.0, xw), -11.3, -7.7, ay, 1.32)
+	if sx < 0.0:
+		_terleyen_sutun(g, ay + 1.32)
 	if sx > 0.0:
 		tonoz(g, 11.3, xw, 11.3, 15.95, ay, 1.32)
 		tonoz(g, 13.0, xw, 7.7, 11.3, ay, 1.32)
@@ -851,6 +872,24 @@ static func _yan(root: Node3D, sx: float) -> void:
 		for p: Vector3 in hat:
 			g.torna("beyaz", Transform3D(Basis.IDENTITY, p), [Vector3(0.055, 0.42, 0), Vector3(0.055, Y1, 5)], 8, 0.3, TAS)
 	g.kur(root, "AyaYan%s" % ("B" if sx < 0.0 else "D"))
+
+
+## Terleyen Sütun (Aziz Gregorios): kuzey yan nefte tonozu taşıyan mermer sütun; alt yarısı dövme tunç levhayla kaplı, üç
+## kuşaklı, yüzünde başparmakla aşınmış delik. Çarpışması ve etkileşimi ayasofya.gd _piers_and_arcades'te (aynı yer).
+const TERLEYEN := Vector3(-13.6, 0, 3.0)
+
+static func _terleyen_sutun(g: Ag, h: float) -> void:
+	var r := 0.42
+	sutun(g, "beyaz", TERLEYEN, r, h, 26)
+	var xf := Transform3D(Basis.IDENTITY, TERLEYEN)
+	var k := r * 1.02 + 0.008
+	g.torna("tunc", xf, [Vector3(r * 0.99, 0.94, 0), Vector3(k, 0.95, 0.1), Vector3(k, 1.62, 1.0), Vector3(k, 2.27, 2.0), Vector3(r * 0.99, 2.28, 2.1)], 26, 2.0, Color("8a6a3c"))
+	for y: float in [1.0, 1.6, 2.2]:
+		g.torna("tunc", xf, [Vector3(k, y - 0.05, 0), Vector3(k + 0.02, y - 0.04, 0), Vector3(k + 0.02, y + 0.04, 0), Vector3(k, y + 0.05, 0)], 26, 1.0, Color("a07c42"))
+	# başparmak deliği: aşınıp parlamış kenar, karanlık dip (sütunun +z yüzü)
+	var dl := xf.translated(Vector3(0, 1.3, k - 0.005)) * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3.ZERO)
+	g.torna("pirinc", dl, [Vector3(0.082, 0.0, 0), Vector3(0.074, 0.012, 0), Vector3(0.056, 0.016, 0), Vector3(0.042, 0.006, 0)], 20, 1.0, Color("c8a050"))
+	g.torna("mat", dl, [Vector3(0.044, 0.0075, 0), Vector3(0.0, 0.0075, 0)], 20, 1.0, Color("0e0b08"))
 
 
 ## Mermer kaplı dolu blok (saat yönünün tersine dört köşe, dışa bakar)
@@ -1216,11 +1255,19 @@ static func _apsis(root: Node3D, cami: bool) -> void:
 	g.kutu("beyaz", tx.translated(Vector3(0, 1.0, 0.0)), Vector3(1.1, 1.0, 0.9), 0.04, 0.5, TAS)
 	g.kutu("beyaz", tx.translated(Vector3(0, 1.95, -0.42)), Vector3(1.1, 1.5, 0.16), 0.05, 0.5, TAS)
 	g.torna("beyaz", tx.translated(Vector3(0, 2.68, -0.50)) * Transform3D(Basis(Vector3.RIGHT, PI / 2.0), Vector3.ZERO), [Vector3(0.55, 0.0, 0), Vector3(0.55, 0.14, 0.1), Vector3(0.52, 0.16, 0.12), Vector3(0, 0.16, 0.4)], 20, 1.0, TAS)
-	g.kutu("pirinc", tx.translated(Vector3(0, 2.62, -0.33)), Vector3(0.07, 0.62, 0.03), 0.01, 0.5, Color("c9982f"))
-	g.kutu("pirinc", tx.translated(Vector3(0, 2.74, -0.33)), Vector3(0.40, 0.07, 0.03), 0.01, 0.5, Color("c9982f"))
+	if not cami:      # tahtın arkalığındaki haç camide kalmaz
+		g.kutu("pirinc", tx.translated(Vector3(0, 2.62, -0.33)), Vector3(0.07, 0.62, 0.03), 0.01, 0.5, Color("c9982f"))
+		g.kutu("pirinc", tx.translated(Vector3(0, 2.74, -0.33)), Vector3(0.40, 0.07, 0.03), 0.01, 0.5, Color("c9982f"))
 	g.kutu("mat", tx.translated(Vector3(0, 1.55, 0.02)), Vector3(0.92, 0.12, 0.74), 0.05, 0.5, Color("7a1f26"))
 	for sx: float in [-1.0, 1.0]:
 		g.kutu("beyaz", tx.translated(Vector3(sx * 0.52, 1.75, 0.0)), Vector3(0.14, 0.5, 0.86), 0.05, 0.5, TAS)
+	for q: Array in [[Vector3(1.18, 1.62, 0.9), Vector3(0, 0.81, 0)], [Vector3(1.1, 1.3, 0.2), Vector3(0, 2.25, -0.44)]]:      # taht katı
+		var ts := CollisionShape3D.new()
+		var tb := BoxShape3D.new()
+		tb.size = q[0]
+		ts.shape = tb
+		ts.position = tx * (q[1] as Vector3)
+		body.add_child(ts)
 	var al := Vector3(0, 0, -13.2)
 	if not cami:
 		_altar(g, al)
@@ -1381,6 +1428,26 @@ static func _ambon(root: Node3D) -> void:
 		var zo := (-10.6 + am.z - 2.6) / 2.0 - 0.2
 		levha(g, Vector3(sx * 0.9, 0, zo - 3.0), Vector3(sx * 0.9, 0, zo + 3.0), 0.86, 0.16)
 	g.kur(root, "AyaAmbon")
+	# Kürsünün korkuluğu ve merdivenin yan levhaları katı (gövde ve basamaklar ayasofya.gd _templon_ambo'da)
+	var kb := StaticBody3D.new()
+	kb.name = "AmbonKorkuluk"
+	root.add_child(kb)
+	var kati := func(b: Vector3, t: Transform3D) -> void:
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = b
+		cs.shape = bs
+		cs.transform = xf * t
+		kb.add_child(cs)
+	for sx: float in [-1.0, 1.0]:
+		for j in 5:
+			var a := deg_to_rad(48.0 + j * 21.0)
+			kati.call(Vector3(0.46, 0.92, 0.16), Transform3D(Basis(Vector3.UP, a * sx), Vector3(sx * sin(a) * 1.14 * 1.12, 2.2, cos(a) * 1.14)))
+		for sz: float in [-1.0, 1.0]:
+			for j in 4:
+				var z := 1.2 + j * 0.405
+				var bh := lerpf(2.5, 0.92, (z - 1.0) / 1.62)
+				kati.call(Vector3(0.12, bh, 0.41), Transform3D(Basis.IDENTITY, Vector3(sx * 0.59, bh * 0.5, sz * z)))
 
 
 ## İkonluk (proskynetarion): oymalı ahşap ayak, eğik tabla, örtü ve ikona

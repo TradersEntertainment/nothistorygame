@@ -172,8 +172,7 @@ static func build_augustaion(host: Node3D, k: float = 0.5, lod: int = 0) -> void
 			K.ground_box(host, 1.1, 0.3, 1.1, -W * 0.5 + 3.0, sz, K.STONE_D, "ashlar", 0.18)
 	K.ruin_wall(host, Vector2(-W * 0.5 + 0.5, -D * 0.5 + 2.0), Vector2(-W * 0.5 + 0.5, D * 0.5 - 2.0), 3.0, 1.0, K.BRICK2, rng, "brick", 0.18, 1.0)
 	K.ruin_wall(host, Vector2(W * 0.5 - 0.5, -D * 0.5 + 8.0), Vector2(W * 0.5 - 0.5, D * 0.5 - 12.0), 2.4, 1.0, K.BRICK2, rng, "brick", 0.18, 0.8)
-	K.sc(host, 0.9, 0.9, Vector3(W * 0.5 - 6.0, 0.18 + 0.45, D * 0.5 - 8.0), K.STONE, 10, 0.9)
-	K.sc(host, 0.6, 0.12, Vector3(W * 0.5 - 6.0, 0.18 + 0.96, D * 0.5 - 8.0), Color("4a6a7a"), 10)
+	IstHalicKit.kuyu_bilezigi(host, Vector3(W * 0.5 - 6.0, 0.18, D * 0.5 - 8.0), 0.9, 0.9, K.STONE)
 	# taş arabası ve sandık yığını (sokaktan alçak taşlara)
 	for i in 3:
 		K.ground_box(host, 1.0, 0.4 * (i + 1), 1.2, W * 0.25 + i * 1.1, D * 0.25, K.WOOD, "wood", 0.18)

@@ -37,10 +37,10 @@ static func gm_cadir(host: Node3D, ck: String, xs: Array, lod: int) -> void:
 	var e: Array = GM_CADIR[ck]
 	var yuv: bool = e[2]
 	var ol: Array = []
-	# örnekler Basis(UP, yaw).scaled(ölçü): satır ölçeği (dünya ekseni) → ölçü = satır boyları, yaw = S⁻¹M'nin x sütunu
+	# örnekler Basis(UP, yaw) * ölçü (çadırın kendi ekseninde) → ölçü = sütun boyları, yaw = x sütununun yönü
 	for xf: Transform3D in xs:
 		var b := xf.basis
-		ol.append(Vector2(Vector3(b.x.x, b.y.x, b.z.x).length(), Vector3(b.x.z, b.y.z, b.z.z).length()))
+		ol.append(Vector2(b.x.length(), b.z.length()))
 	var ox: Array = ol.map(func(v: Vector2) -> float: return v.x)
 	var oz: Array = ol.map(func(v: Vector2) -> float: return v.y)
 	ox.sort()
@@ -61,7 +61,7 @@ static func gm_cadir(host: Node3D, ck: String, xs: Array, lod: int) -> void:
 		if gercek:
 			u = clampf(u, 0.9, 1.1)
 		var hy := clampf(xf.basis.y.length(), 0.9, 1.1)
-		var yaw := atan2(-xf.basis.x.z / maxf(v.y, 1e-4), xf.basis.x.x / maxf(v.x, 1e-4))
+		var yaw := atan2(-xf.basis.x.z, xf.basis.x.x)
 		out.append(Transform3D(Basis(Vector3.UP, yaw + PI).scaled(Vector3(u, u * hy, u)), xf.origin + Vector3(0, 0.1, 0)))
 	# G26b (DÜZELTME 9): yan yana çok çadır → iki bez tonu (yarısı hafif koyu)
 	var out_a: Array = []
@@ -262,13 +262,13 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 			var bk := "kil" if tur == "basibozuk" else "buyuk"
 			var ln := bey_cap * (1.15 if bk == "buyuk" else 1.3)
 			var wi := bey_cap * (0.78 if bk == "buyuk" else 0.7)
-			(cad[bk][0] as Array).append(Transform3D(Basis(Vector3.UP, kyaw).scaled(Vector3(ln, r5.randf_range(0.95, 1.12), wi)), Vector3(w0.x, K.gy(w0.x, w0.y) - 0.1, w0.y)))
+			(cad[bk][0] as Array).append(Transform3D(Basis(Vector3.UP, kyaw) * Basis.from_scale(Vector3(ln, r5.randf_range(0.95, 1.12), wi)), Vector3(w0.x, K.gy(w0.x, w0.y) - 0.1, w0.y)))
 			(cad[bk][1] as Array).append(bc if bk == "buyuk" else K.ton(Color(0.95, 0.93, 0.9), r5, 0.05))
-			shapes.append([Vector3(w0.x, K.gy(w0.x, w0.y) + 1.5, w0.y), maxf(ln, wi) * 0.5, -kyaw, ln, wi])
+			shapes.append([Vector3(w0.x, K.gy(w0.x, w0.y) + 1.5, w0.y), maxf(ln, wi) * 0.5, kyaw, ln, wi])
 			yer.ekle(oc, maxf(ln, wi) * 0.5 + 0.8)      # ORDUGÂH-5: uzun çadırın uçları da dolu sayılsın (kişi içine düşmesin)
 		else:
 			var rr := bey_cap * 0.5
-			(cad["can"][0] as Array).append(Transform3D(Basis(Vector3.UP, kyaw).scaled(Vector3(rr, r5.randf_range(1.05, 1.2), rr)), Vector3(w0.x, K.gy(w0.x, w0.y) - 0.1, w0.y)))
+			(cad["can"][0] as Array).append(Transform3D(Basis(Vector3.UP, kyaw) * Basis.from_scale(Vector3(rr, r5.randf_range(1.05, 1.2), rr)), Vector3(w0.x, K.gy(w0.x, w0.y) - 0.1, w0.y)))
 			(cad["can"][1] as Array).append(bc)
 			shapes.append([Vector3(w0.x, K.gy(w0.x, w0.y) + 1.6, w0.y), rr, 0.0, 0.0, 0.0])
 		yer.ekle(oc, bey_cap * 0.5 + 0.8)
@@ -342,7 +342,7 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 				var ln2 := r.randf_range(2.6, 4.0)
 				var wi2 := r.randf_range(2.2, 3.0)
 				var yaw2 := ang + r.randf() * TAU
-				bark_x.append(Transform3D(Basis.from_euler(Vector3(0, -yaw2, 0)).scaled(Vector3(ln2, r.randf_range(1.0, 1.4), wi2)), Vector3(pw.x, yg - 0.05, pw.y)))
+				bark_x.append(Transform3D(Basis.from_euler(Vector3(0, -yaw2, 0)) * Basis.from_scale(Vector3(ln2, r.randf_range(1.0, 1.4), wi2)), Vector3(pw.x, yg - 0.05, pw.y)))
 				bark_c.append(c2.darkened(0.1))
 				shapes.append([Vector3(pw.x, yg + 0.7, pw.y), maxf(ln2, wi2) * 0.5, -yaw2, ln2, wi2])
 			elif u < float(info["bark"]) + float(info["cati"]):
@@ -350,8 +350,8 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 				var wi3 := cap * r.randf_range(0.7, 0.85)
 				# kapı obanın ortasına bakar
 				var to_c := oc - pl
-				var yaw3 := ang + atan2(to_c.y, to_c.x) + PI / 2.0 + r.randf_range(-0.2, 0.2)
-				cati_x.append(Transform3D(Basis.from_euler(Vector3(0, -yaw3, 0)).scaled(Vector3(ln3, r.randf_range(1.0, 1.35), wi3)), Vector3(pw.x, yg - 0.1, pw.y)))
+				var yaw3 := ang + atan2(to_c.y, to_c.x) - PI / 2.0 + r.randf_range(-0.2, 0.2)
+				cati_x.append(Transform3D(Basis.from_euler(Vector3(0, -yaw3, 0)) * Basis.from_scale(Vector3(ln3, r.randf_range(1.0, 1.35), wi3)), Vector3(pw.x, yg - 0.1, pw.y)))
 				yer.ekle(pl, maxf(ln3, wi3) * 0.5 + 0.5)    # ORDUGÂH-5: çatma uçları
 				cati_c.append(c2)
 				shapes.append([Vector3(pw.x, yg + 1.2, pw.y), maxf(ln3, wi3) * 0.5, -yaw3, ln3, wi3])
@@ -369,11 +369,11 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 				if ck == "kil":
 					var ln4 := cap * 1.02          # yer dairesine sığsın (kişi/ocak çadırın içine düşmesin)
 					var wi4 := cap * 0.66
-					(cad["kil"][0] as Array).append(Transform3D(Basis(Vector3.UP, yaw4).scaled(Vector3(ln4, r5.randf_range(0.9, 1.1), wi4)), Vector3(pw.x, yg - 0.1, pw.y)))
+					(cad["kil"][0] as Array).append(Transform3D(Basis(Vector3.UP, yaw4) * Basis.from_scale(Vector3(ln4, r5.randf_range(0.9, 1.1), wi4)), Vector3(pw.x, yg - 0.1, pw.y)))
 					(cad["kil"][1] as Array).append(K.ton(Color(0.95, 0.93, 0.9), r5, 0.06))
-					shapes.append([Vector3(pw.x, yg + 0.9, pw.y), maxf(ln4, wi4) * 0.5, -yaw4, ln4, wi4])
+					shapes.append([Vector3(pw.x, yg + 0.9, pw.y), maxf(ln4, wi4) * 0.5, yaw4, ln4, wi4])
 				else:
-					(cad[ck][0] as Array).append(Transform3D(Basis(Vector3.UP, yaw4).scaled(Vector3(tr, hs, tr)), Vector3(pw.x, yg - 0.1, pw.y)))
+					(cad[ck][0] as Array).append(Transform3D(Basis(Vector3.UP, yaw4) * Basis.from_scale(Vector3(tr, hs, tr)), Vector3(pw.x, yg - 0.1, pw.y)))
 					(cad[ck][1] as Array).append(c2)
 					shapes.append([Vector3(pw.x, yg + 1.35 * hs, pw.y), tr, 0.0, 0.0, 0.0])
 					if lod == 0:
@@ -429,8 +429,8 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 				var fwv := rot.basis_xform(fv)
 				kisi.append([Vector3(nw.x, K.gy(nw.x, nw.y), nw.y), atan2(fwv.x, fwv.y), "nobet" if tur == "yeniceri" else ("sipahi" if r.randf() < float(info["sipahi"]) else "azap")])
 				yer.ekle(np_, 0.4)
-		# ORDUGÂH-5: gece bey çadırı kapısında meşale (yere çakılı sırık + gerçek alev)
-		if K.gece and lod <= 1:
+		# ORDUGÂH-5: bey çadırı kapısında meşale (yere çakılı sırık; gerçek alev yalnız gece yanar)
+		if lod <= 1:
 			var mp := oc + fv * (bey_cap * 0.5 + 1.0)
 			var mw := rot * mp
 			var my := K.gy(mw.x, mw.y)
@@ -454,8 +454,11 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 		if yer.bos(odl, 1.2) and bool(ok_at.call(odl, 1.0)):
 			var odw := rot * odl
 			var oyy := K.gy(odw.x, odw.y)
+			# üç alttaki yan yana (0,2 m), iki üstteki tam aralarına oturur
 			for q in 5:
-				wd.cylp(Vector3(odw.x, oyy + 0.12 + (q % 2) * 0.2, odw.y - 0.5 + q * 0.25), 0.1, 1.3, K.AHSAP_A, 5, -1.0, Vector3(0, 0, 90), rad_to_deg(-ang))
+				var qz := (-0.2 + q * 0.2) if q < 3 else (-0.1 + (q - 3) * 0.2)
+				var qp := rot * (odl + Vector2(0, qz))
+				wd.cylp(Vector3(qp.x, oyy + (0.1 if q < 3 else 0.273), qp.y), 0.1, 1.3, K.AHSAP_A, 7, -1.0, Vector3(0, 0, 90), rad_to_deg(-ang))
 			yer.ekle(odl, 1.0)
 			if r.randf() < 0.5:
 				var bl := odl + fv * 1.3
@@ -473,11 +476,11 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 		var c3 := K.ton(_sec(r, palet), r, 0.05)
 		if r.randf() < 0.4:
 			var yaw5 := ang + r.randf() * TAU
-			bark_x.append(Transform3D(Basis.from_euler(Vector3(0, -yaw5, 0)).scaled(Vector3(cap2, r.randf_range(1.0, 1.3), cap2 * 0.75)), Vector3(pw3.x, yg3 - 0.05, pw3.y)))
+			bark_x.append(Transform3D(Basis.from_euler(Vector3(0, -yaw5, 0)) * Basis.from_scale(Vector3(cap2, r.randf_range(1.0, 1.3), cap2 * 0.75)), Vector3(pw3.x, yg3 - 0.05, pw3.y)))
 			bark_c.append(c3.darkened(0.08))
 			shapes.append([Vector3(pw3.x, yg3 + 0.7, pw3.y), cap2 * 0.5, -yaw5, cap2, cap2 * 0.75])
 		else:
-			round_x.append(Transform3D(Basis.from_euler(Vector3(0, r.randf() * TAU, 0)).scaled(Vector3(cap2 * 0.5, r.randf_range(0.85, 1.1), cap2 * 0.5)), Vector3(pw3.x, yg3 - 0.1, pw3.y)))
+			round_x.append(Transform3D(Basis.from_euler(Vector3(0, r.randf() * TAU, 0)) * Basis.from_scale(Vector3(cap2 * 0.5, r.randf_range(0.85, 1.1), cap2 * 0.5)), Vector3(pw3.x, yg3 - 0.1, pw3.y)))
 			round_c.append(c3)
 			shapes.append([Vector3(pw3.x, yg3 + 1.3, pw3.y), cap2 * 0.5, 0.0, 0.0, 0.0])
 		cnt += 1
@@ -494,14 +497,15 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 		var dw2 := rot * dl
 		_kopek(an, Vector3(dw2.x, K.gy(dw2.x, dw2.y), dw2.y), r.randf() * 360.0, r)
 		hay.append(Vector3(dw2.x, K.gy(dw2.x, dw2.y), dw2.y))
-	# ara yolda yürüyen bölük (yeniçeri/azap kolu) ve sakalar
+	# ara yolun kıyısında yoklamaya dizilmiş bölük (yeniçeri/azap; yolu açık bırakır, yüzü yola) ve sakalar. Donmuş kopya
+	# yürüyemez: eskiden "yürüyen kol" yolun ortasında ayakta dikiliyordu
 	if r.randf() < 0.6:
 		var x0 := r.randf_range(ic.position.x + 6.0, ic.end.x - 20.0)
 		var tp2 := "yuruyen" if tur == "yeniceri" else "azap"
-		var dirv := rot.basis_xform(Vector2(1, 0))
+		var dirv := rot.basis_xform(Vector2(0, 1))
 		var yw := atan2(dirv.x, dirv.y)
 		for i in r.randi_range(6, 10):
-			var pl2 := Vector2(x0 + (i / 2) * 1.4, ara_y + (-0.55 if i % 2 == 0 else 0.55))
+			var pl2 := Vector2(x0 + i * 0.95, ara_y - 1.6)
 			var pw2 := rot * pl2
 			if K.filtre.is_valid() and not bool(K.filtre.call(pw2.x, pw2.y)):
 				continue
@@ -614,6 +618,7 @@ static func build(host: Node3D, alan: PackedVector2Array, tur: String, k: float,
 				mf.append(Transform3D(Basis().scaled(Vector3(0.28, 0.5, 0.28)), Vector3(q.x, K.gy(q.x, q.y) + 2.18, q.y)))
 			var mfl := Flame.scatter_flames(host, mf)
 			mfl.name = "mesaleler"
+			K.gece_dugum(mfl)
 		OC.zemin_bitir(zs, host)
 	else:
 		det.cast = false
@@ -722,7 +727,7 @@ static func _at_sirasi(an: B, wd: B, r: RandomNumberGenerator, rot: Transform2D,
 	for i in n + 1:
 		var q := rot * (x0 + dirl * (i - 0.5) * span)
 		wd.cylp(Vector3(q.x, K.gy(q.x, q.y) + 0.7, q.y), 0.07, 1.4, K.AHSAP2, 5)
-	var dv := rot.basis_xform(Vector2(0, 1))
+	var dv := rot.basis_xform(Vector2(0, -1))          # başları ipe ve samana (yerel −z)
 	var yaw := rad_to_deg(atan2(dv.x, dv.y))
 	var renk := [Color("6a4a30"), Color("8a6a46"), Color("3a2e26"), Color("a88a62"), Color("c9b080"), Color("5a4434")]
 	for i in n:
@@ -772,6 +777,7 @@ static func _deve_yatan(b: B, p: Vector3, yaw: float, col: Color) -> void:
 	# 0.99.141: deve ayakta dinlenir. Yatan devenin katlanmış ağı (HayvanPisir._cok_yay) yakında buruşuk kâğıt gibi kırık
 	# yüzeyli, kara üçgenliydi (G30d Fable: AĞIR); düzgün yatan deve modeli gelene dek yatmaz
 	CK.bld_ekle(b, "deve", p, yaw, {"renk": col, "poz": "dur", "bas_yaw": float(hs % 5 - 2) * 14.0, "tohum": hs})
+	b.solid_box(p + Vector3(0, 1.0, 0.1).rotated(Vector3.UP, deg_to_rad(yaw)), Vector3(0.8, 2.0, 2.4), yaw)      # içinden yürünüyordu
 
 
 ## Koyun sürüsü (12–24) + çoban + köpek
@@ -791,6 +797,7 @@ static func _koyun(an: B, r: RandomNumberGenerator, rot: Transform2D, ok_at: Cal
 		var hs := absi(int(w.x * 17.0 + w.y * 7.0))
 		const CK = preload("res://scripts/world/ist/canli_kit.gd")
 		CK.bld_ekle(an, "koyun", Vector3(w.x, y, w.y), yaw, {"renk": c, "poz": ["otla", "otla", "dur", "yat", "otla", "dur"][hs % 6], "bas_yaw": float(hs % 5 - 2) * 15.0, "tohum": hs})
+		an.solid_box(Vector3(w.x, y + 0.4, w.y), Vector3(0.45, 0.8, 1.0), yaw)
 		hay.append(Vector3(w.x, y, w.y))
 	var cw := rot * (lp + Vector2(4.5, 0))
 	kisi.append([Vector3(cw.x, K.gy(cw.x, cw.y), cw.y), r.randf() * TAU, "seyis"])
@@ -805,6 +812,7 @@ static func _kopek(b: B, p: Vector3, yaw: float, r: RandomNumberGenerator) -> vo
 	var c: Color = [Color("8a6a46"), Color("a89a80"), Color("5a4a3a"), Color("c8a468")][r.randi() % 4]
 	var hs := absi(int(p.x * 7.0 + p.z * 3.0))
 	CK.bld_ekle(b, "kopek", p, yaw, {"renk": c, "poz": "dur", "bas_yaw": float(hs % 5 - 2) * 18.0, "tohum": hs})
+	b.solid_box(p + Vector3(0, 0.32, 0), Vector3(0.32, 0.64, 0.9), yaw)
 
 ## ORDUGÂH-5: çadır önü (kapı yönünde): kilim/hasır, mızrak çatkısı, yaslı kalkan, eyer, torba, su kırbası (hepsi yuvarlak
 ## ya da düz örtü; kutu yok). p: çadır merkezi (yerel), d: kapı yönü, tr: yarıçap.

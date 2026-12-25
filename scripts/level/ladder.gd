@@ -16,6 +16,7 @@ var height := 6.0
 var tilt := 15.0
 var color := Color("6a4a2c")
 var aralik := RUNG          # basamak aralığı (30o: basamakları sayan replik tutsun); çarpışma ve tırmanma hızı değişmez
+var inilir := false         # tepede E ile yeniden tutunup inilir (Player.merdiven_inis); "yukarı çıktı mı" bekleyen sahneler açmaz
 var zone: Area3D
 
 
@@ -85,6 +86,9 @@ func _ready() -> void:
 	cs.position = Vector3(0, height * 0.5, 0.45)
 	zone.add_child(cs)
 	frame.add_child(zone)
+	# Baştan gizli kurulan merdivene görünürlük bildirimi gelmez: gövdesi görünmez engel olarak açık kalıyordu
+	if not is_visible_in_tree():
+		_notification(NOTIFICATION_VISIBILITY_CHANGED)
 
 
 ## Dünya uzayında: merdivenin yüzeyinde, y yüksekliğindeki nokta (oyuncunun gövdesi bu noktanın önünde durur).

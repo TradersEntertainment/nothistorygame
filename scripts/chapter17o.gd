@@ -22,6 +22,8 @@ var world: SiegeField
 var galata_light := GALATA_LIGHT
 const WALK := Rect2(-40.0, -38.0, 100.0, 38.7)   # oyuncunun dolaşabildiği kıyı alanı (x, z)
 const FIRE_GALLEY := Vector3(18.0, 0.0, 7.0)
+const GEMI_Y := -0.95           # kadırganın karinası yerelde 0,2: 0,4 m su çeker (-0,3 iken gövde suyun üstünde asılıydı)
+const YANGIN_Y := 1.35          # güvertenin bir metre üstü: ateş, duman ve kova suyunun hedefi
 const BUCKETS := Vector3(11.0, 0.0, -0.6)
 const FIRE_TIME := 40.0
 const KADRI_AT := Vector3(13.0, 0.0, 0.5)        # kıyının kenarında, zincirin deniz tarafında
@@ -140,6 +142,8 @@ func _build() -> void:
 		return Color("26301f").lerp(Color("3a4228"), clampf(noise.get_noise_2d(x * 2.0, z * 2.0) * 0.5 + 0.5, 0.0, 1.0))
 	var tx1 := 120.0 if in_world else 200.0
 	add_child(LowPoly.solid(LowPoly.terrain(-170.0, tx1, -190.0, 8.0, 74, 50, lf, lcf)))      # vadi yürünür
+	if in_world:      # vadinin yanları ve ardı dünyanın sırtlarına bağlanır (kenarda uçurum vardı)
+		load("res://scripts/level/kenar_kusagi.gd").kur(self, "springs", Rect2(-170.0, -190.0, tx1 + 170.0, 190.0), lf, lcf)
 	if in_world:
 		world = World1453.build(self, "springs", [Rect2(-168.0, -188.0, tx1 + 166.0, 194.0)], true)
 	# Suya inen ıslak kum ve kıyıda köpük (düz, boyasız bir levhaydı)
@@ -208,10 +212,10 @@ func _build() -> void:
 	var yer: Array = [[], []]      # iki ayrı kadırga örneği, her biri tek çizimde çoğalır (güvertesiz boş gövdelerdi)
 	for i in 9:
 		var p := Vector3(30.0 + i * 8.5, 0, 11.0 + rng.randf_range(-0.8, 0.8))
-		yer[i % 2].append(Transform3D(Basis(Vector3.UP, PI + deg_to_rad(rng.randf_range(-5, 5))), p + Vector3(0, -0.3, 0)))
+		yer[i % 2].append(Transform3D(Basis(Vector3.UP, PI + deg_to_rad(rng.randf_range(-5, 5))), p + Vector3(0, GEMI_Y, 0)))
 	for i in 7:
 		var p := Vector3(55.0 + i * 13.0, 0, 34.0 + rng.randf_range(-4, 4))
-		yer[i % 2].append(Transform3D(Basis(Vector3.UP, PI + deg_to_rad(rng.randf_range(-20, 20))), p + Vector3(0, -0.3, 0)))
+		yer[i % 2].append(Transform3D(Basis(Vector3.UP, PI + deg_to_rad(rng.randf_range(-20, 20))), p + Vector3(0, GEMI_Y, 0)))
 	DON.filo(self, yer[0], func(o: Node3D) -> void: DON.kadirga(o, {"tohum": 1}), "Donanma0")
 	DON.filo(self, yer[1], func(o: Node3D) -> void: DON.kadirga(o,
 		{"tohum": 2, "tente": Color("4a5a3a"), "serit": Color("cfc09a"), "renk": Color("46321f"), "bant": Color("8a6a2a")}), "Donanma1")
@@ -416,7 +420,7 @@ func _barrier(size: Vector3, pos: Vector3) -> void:
 
 func _galley(p: Vector3, yaw: float) -> Node3D:
 	var g := Node3D.new()
-	g.position = p + Vector3(0, -0.3, 0)
+	g.position = p + Vector3(0, GEMI_Y, 0)
 	g.rotation.y = yaw
 	add_child(g)
 	DON.kadirga(g, {"tohum": 3})
@@ -641,7 +645,7 @@ func _wreck_swimmers() -> void:
 func _fire_step() -> void:
 	# Ateş çömleği demirli bir kadırgaya düşer
 	var g := get_node_or_null("FireGalley") as Node3D
-	var fp := FIRE_GALLEY + Vector3(0, 2.0, 0)
+	var fp := FIRE_GALLEY + Vector3(0, YANGIN_Y, 0)
 	Vfx.explosion(self, fp, 0.8)
 	Audio.sfx("explosion_small", -2.0)
 	_fire_light = OmniLight3D.new()
@@ -836,7 +840,7 @@ func _npc_throw(b: Node3D) -> void:
 		return
 	var last: Soldier = _chain[_chain.size() - 1]
 	last.rig.egil(-0.18, 0.15, 0.3)
-	var aim := FIRE_GALLEY + Vector3(randf_range(-2.5, 2.5), 2.0, randf_range(-0.8, 0.6))
+	var aim := FIRE_GALLEY + Vector3(randf_range(-2.5, 2.5), YANGIN_Y, randf_range(-0.8, 0.6))
 	_water_arc(b.global_position + Vector3(0, 0.2, 0), aim)
 	b.queue_free()
 	await get_tree().create_timer(0.45, false).timeout
@@ -852,7 +856,7 @@ func _water_arc(from: Vector3, to: Vector3) -> void:
 func _extinguish(amount: float, at: Vector3) -> void:
 	var before := int(_pours)
 	_pours += amount
-	Vfx.steam(self, at, true)
+	Vfx.steam(self, at, true, 3.0)
 	Audio.sfx("splash", -8.0, randf_range(0.8, 1.1))
 	if int(_pours) > before:
 		var remove := int(_pours) - before
@@ -987,7 +991,7 @@ func _on_interact(id: String) -> void:
 			var fill := _carry_c.fill if is_instance_valid(_carry_c) else 1.0     # yolda dökülen su söndürmez
 			_drop()
 			_water += 1
-			var aim := FIRE_GALLEY + Vector3(randf_range(-1.5, 1.5), 2.0, -0.4)
+			var aim := FIRE_GALLEY + Vector3(randf_range(-1.5, 1.5), YANGIN_Y, -0.4)
 			_water_arc(player.camera.global_position + Vector3(0, -0.3, 0) - player.camera.global_basis.z * 0.6, aim)
 			Audio.sfx("splash", -2.0, 0.9)
 			_extinguish(fill, aim)
@@ -1147,7 +1151,7 @@ func _run_shots() -> void:
 
 
 func _fire_step_visual() -> void:
-	var fp := FIRE_GALLEY + Vector3(0, 2.0, 0)
+	var fp := FIRE_GALLEY + Vector3(0, YANGIN_Y, 0)
 	var l := OmniLight3D.new()
 	l.position = fp + Vector3(0, 1.0, 0)
 	l.light_color = Color("ff8a3a")

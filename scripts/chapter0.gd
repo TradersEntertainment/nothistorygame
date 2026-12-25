@@ -49,7 +49,8 @@ const SERIT_YENI_EK := [[Vector3(-10.2, 0, 11.2), Vector3(-6.9, 0, 11.4), 0.8, 2
 ## Yeni sette donma karesinde kameradan bu uzaklığın (m) ötesindeki figüranlar gizlenir (bütçe; bkz. _freeze)
 const DONMA_UZAK_YENI := 22.0
 ## Yeni sette donma kadrajının sağındaki iç kulenin batı yüzüne (x −2,8) dayalı merdiven: ayak, tepe (oyuncu yolundan ≥ 2 m)
-const MERDIVEN_KULE_YENI := [Vector3(-4.1, 0.0, 4.7), Vector3(-2.95, 5.6, 4.7)]
+## Kulenin köşesinden içeride ve yatık: köşeden taşıp boşlukta dimdik duruyor gibi okunuyordu
+const MERDIVEN_KULE_YENI := [Vector3(-4.95, 0.0, 3.95), Vector3(-3.05, 4.9, 3.95)]
 
 ## Bölüm bağdaştırıcısı: sette yer soran her şey buradan (eski: LandWalls sabitleri; yeni: SurOyun sorguları)
 var sur: SurSet
@@ -164,6 +165,7 @@ func _build() -> void:
 		for tx: float in [-9.4, 9.4]:          # kazanların yanında (Garrison bu aralıklara adam koymaz)
 			Night.torch(world, Vector3(sur.dis_yol_x(tx), sur.dis_yol_y(), sur.dis_yol_ic_z()), 1.6)
 		_dekor_merdiven(world, MERDIVEN_KULE_YENI[0], MERDIVEN_KULE_YENI[1])
+		load("res://scripts/level/savas_alani.gd").hendek.call_deferred(world)      # peribolos çiğnenmiş toprak (baştan başa yuvarlak çakıldı)
 		for dm: Vector3 in [Vector3(-9.0, sur.teras_y(), sur.dis_sur_z1() + 4.0), Vector3(-2.5, sur.teras_y(), sur.hendek_z0() + 3.0),
 				Vector3(-16.0, sur.teras_y(), sur.dis_sur_z1() + 6.0)]:
 			Vfx.smoke_wisp(world, dm, 14.0, Vector3(0.6, 0, -0.25))

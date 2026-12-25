@@ -29,10 +29,13 @@ static func _kur() -> void:
 	alaca_s[AD.UFUK] = Color("b48a8c")
 	alaca_s[AD.SIS] = Color("625e78")
 	var a: Array = k["aksam"]
-	var aksam := [a[0], 1.3, a[2], 0.66, a[4], a[5], a[6], a[7], Color("3a2c2a"), 0.98, 0.0024, 0.14, 0.04, 1.08, 1.0, Color(0.56, 0.46, 0.5), 0.5]
+	# Ortam gücü: isik.gd güneş 0,95'in üstündeyken ortamı 0,135'e çeker (ORTAM_GUC). Güneş batarken çekiş kalkınca ortam birden
+	# parlamasın diye akşam ve şafak satırı zaten o parlaklıktadır (0,36 × rengin parlaklığı 0,43 ≈ 0,15)
+	var aksam := [a[0], 1.3, a[2], 0.36, a[4], a[5], a[6], a[7], Color("3a2c2a"), 0.98, 0.0024, 0.14, 0.04, 1.08, 1.0, Color(0.56, 0.46, 0.5), 0.5]
 	var safak: Array = aksam.duplicate()
 	safak[AD.GUNES] = Color("ffa868")
 	safak[AD.ORTAM] = Color("a49cae")
+	safak[AD.ORTAM_G] = 0.42
 	safak[AD.SIS] = Color("b09490")
 	safak[AD.SU] = Color(0.5, 0.47, 0.6)
 	safak[AD.SU_G] = 0.35
@@ -72,6 +75,14 @@ static func satir(y: float, sabah: bool) -> Array:
 			var k := (y - float(t[i - 1][0])) / (float(t[i][0]) - float(t[i - 1][0]))
 			return karistir(t[i - 1][1], t[i][1], lerpf(k, smoothstep(0.0, 1.0, k), 0.5))
 	return (t[t.size() - 1][1] as Array).duplicate()
+
+
+## Bulut örtüsünün rengi (göğe EKLENİR): gece soluk, alacada koyu mor, güneş ufuktayken pembe turuncu, gündüz ak
+static func bulut(y: float, ufuk: Color) -> Color:
+	var c := ufuk.lerp(Color.WHITE, 0.35 * smoothstep(1.0, 14.0, y))
+	c = c.lerp(Color("ffa078"), 0.45 * smoothstep(-5.0, 0.0, y) * (1.0 - smoothstep(3.0, 12.0, y)))
+	c.a = lerpf(0.18, 0.72, pow(smoothstep(-12.0, 6.0, y), 1.6))
+	return c
 
 
 static func fark(a: Array, b: Array) -> Array:      # a − b (pus: oran)

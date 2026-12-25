@@ -16,7 +16,7 @@ const ITEMS := [
 	["terazi", "Kefeli terazi", 0.6, 1.0, 0.3, "yok", "carsi"],
 	["balik_agi", "Balık ağı", 2.4, 0.9, 1.0, "yok", "liman"],
 	["ag_sehpasi", "Ağ sehpası", 2.2, 1.6, 0.6, "ozel", "liman"],
-	["kayik", "Çekilmiş kayık", 4.2, 1.1, 1.6, "kutu", "liman"],
+	["kayik", "Çekilmiş kayık", 1.6, 1.1, 4.2, "kutu", "liman"],
 	["kurek", "Kürek", 0.15, 2.0, 0.15, "yok", "liman"],
 	["capa", "Çapa", 0.9, 1.2, 0.3, "yok", "liman"],
 	["camasir_ipi", "Çamaşır ipi", 3.4, 2.2, 0.2, "ozel", "ev"],
@@ -580,8 +580,8 @@ static func build_bahce_kapisi(h: Node3D) -> void:
 
 
 static func build_asma_cardagi(h: Node3D) -> void:
-	for sx in [-1.4, 1.4]:
-		for sz in [-1.4, 1.4]:
+	for sx in [-1.2, 1.2]:                       # modelin direkleri merkezden 1,1–1,3 m'de
+		for sz in [-1.2, 1.2]:
 			L.cb(h, 0.07, 2.4, sx, 0, sz, L.WOOD_D, 6)
 			L.col_box(h, Vector3(0.16, 2.4, 0.16), Vector3(sx, 1.2, sz))
 	# ASCI 44: kirişler, çıtalar ve tek tek yapraklar (yeşil yassı toplardı)
@@ -594,8 +594,6 @@ static func build_asma_cardagi(h: Node3D) -> void:
 		L.s(h, 0.06, Vector3(gx, 2.3, gz), L.PURPLE.lightened(0.1), Vector3(1, 1.3, 1), 5)
 		L.b(h, Vector3(0.02, 0.14, 0.02), Vector3(gx, 2.4, gz), L.GREEN_D)
 	L.col_box(h, Vector3(3.1, 0.1, 3.1), Vector3(0, 2.6, 0))
-	L.bb(h, Vector3(2.0, 0.45, 0.5), 0, 0, -1.0, L.PLANK, 0, "wood")
-	L.col_box(h, Vector3(2.0, 0.45, 0.5), Vector3(0, 0.22, -1.0))
 
 
 static func build_saksi(h: Node3D) -> void:

@@ -12,7 +12,8 @@ static func house(p: Node3D, cx: float, cz: float, w: float, d: float, h: float,
 	var pl: Color = K.PLASTER[ci % K.PLASTER.size()]
 	var sh: Color = K.SHUTTER[(ci * 3) % K.SHUTTER.size()]
 	var gf := minf(3.0, h * 0.45)
-	var g := K.blk(p, Vector3(w, gf, d), Vector3(cx, gf * 0.5, cz), Color("e9dcc2"), "ashlar")
+	p = K.oturt(p, cx, cz)
+	var g := K.blk(p, Vector3(w, gf + K.TEMEL, d), Vector3(cx, (gf - K.TEMEL) * 0.5, cz), Color("e9dcc2"), "ashlar")
 	g.name = "EvAlt"
 	var up_h := h - gf
 	var over := 0.0 if stone_all else 0.5
@@ -73,24 +74,30 @@ static func house(p: Node3D, cx: float, cz: float, w: float, d: float, h: float,
 		Props.box(p, Vector3(w * 0.4, 0.8, 0.06), Vector3(cx, gf + 1.5, uz_face + face * 0.38), K.TIMBER_D)
 	# Çatı
 	var rise := minf(2.2, ud * 0.22)
-	K.gable_roof(p, cx, h, uz, w + 0.8, ud + 0.8, rise, K.TILE, false)
+	K.gable_roof(p, cx, h, uz, w + 0.8, ud + 0.8, rise, K.TILE, false, pl)
 	# Baca
 	Props.box(p, Vector3(0.6, 1.4, 0.6), Vector3(cx + w * 0.3, h + rise + 0.2, uz), Color("8a5a40"))
 	Props.box(p, Vector3(0.75, 0.12, 0.75), Vector3(cx + w * 0.3, h + rise + 0.95, uz), Color("a98a70"))
 	# Çatı merdiveni: sokak tarafında (cephenin çevresinde) cumbaya kadar çıkan dış merdiven yan duvardan yapılır
-	return {"roof_y": h, "x": cx, "z_edge": uz + face * (ud * 0.5 + 0.4), "face": face, "w": w, "z": cz, "z_wall": cz + face * d * 0.5}
+	return {"p": p, "roof_y": h, "x": cx, "z_edge": uz + face * (ud * 0.5 + 0.4), "face": face, "w": w, "z": cz, "z_wall": cz + face * d * 0.5}
 
 
 ## Çatıya dış merdiven: cephenin önünden başlayıp çatı saçağına biter. Döner: climbs girdisi.
 static func roof_stair(p: Node3D, info: Dictionary, xoff: float) -> Array:
 	var face: float = info["face"]
 	var h: float = info["roof_y"]
+	p = info.get("p", p)                       # merdiven evin zemininde durur
 	var n := int(ceil(h / K.STEP_RISE))
 	var x: float = info["x"] + xoff
 	var ze: float = info["z_edge"] + face * 0.0
 	var dir := Vector3(0, 0, -face)
-	var base := Vector3(x, 0, ze + face * 0.34 * n)
-	K.stair(p, base, dir, h, 1.8, Color("b8a688"))
+	# Yamaçta merdivenin ayağı evin zemininden alçakta: basamaklar ayağın bastığı toprağa kadar iner
+	var y0 := 0.0
+	for i in 4:
+		n = int(ceil((h - y0) / K.STEP_RISE))
+		y0 = minf(0.0, K.zem(p, x, ze + face * 0.34 * n) - K.zem(p, info["x"], info["z"]))
+	var base := Vector3(x, y0, ze + face * 0.34 * n)
+	K.stair(p, base, dir, h - y0, 1.8, Color("b8a688"))
 	# Merdiven başı ile alt cephe arasında kalan dar yarık: çatı seviyesinde dolu sahanlık
 	var zw: float = info["z_wall"]
 	var gap := absf(ze - zw)
@@ -108,8 +115,8 @@ static func _banner(p: Node3D, pos: Vector3, red := true) -> void:
 
 
 static func _well(p: Node3D, pos: Vector3) -> void:
-	var w := Props.cyl(p, 0.8, 0.9, pos + Vector3(0, 0.45, 0), Color("b4a384"), Vector3.ZERO, 10)
-	Props.make_solid(w)
+	p = K.oturt(p, pos.x, pos.z)
+	K.kuyu_bilezigi(p, pos, 0.8, 0.9, Color("b4a384"))
 	for s in [-1.0, 1.0]:
 		Props.box(p, Vector3(0.12, 1.8, 0.12), pos + Vector3(s * 0.7, 1.8, 0), K.TIMBER_D)
 	Props.box(p, Vector3(1.6, 0.12, 0.12), pos + Vector3(0, 2.7, 0), K.TIMBER_D)
@@ -118,7 +125,8 @@ static func _well(p: Node3D, pos: Vector3) -> void:
 
 ## Ambar: taş tabanlı, geniş yük kapılı, çatı kirişli vinç. info döner.
 static func warehouse(p: Node3D, cx: float, cz: float, w: float, d: float, h: float, face: float) -> Dictionary:
-	var g := K.blk(p, Vector3(w, h, d), Vector3(cx, h * 0.5, cz), Color("c9b89a"), "ashlar")
+	p = K.oturt(p, cx, cz)
+	var g := K.blk(p, Vector3(w, h + K.TEMEL, d), Vector3(cx, (h - K.TEMEL) * 0.5, cz), Color("c9b89a"), "ashlar")
 	g.name = "Ambar"
 	var fz := cz + face * d * 0.5
 	for i in 2:
@@ -132,7 +140,7 @@ static func warehouse(p: Node3D, cx: float, cz: float, w: float, d: float, h: fl
 			K.window(p, Vector3(cx - w * 0.375 + i * w * 0.25, yy, fz), 0.5, 0.7, K.SHUTTER[i % 4], face)
 	K.band(p, cx - w * 0.5, cx + w * 0.5, 2.4, fz + face * 0.02, 0.3)
 	var rise := minf(2.4, d * 0.24)
-	K.gable_roof(p, cx, h, cz, w + 0.6, d + 0.8, rise, K.TILE, false)
+	K.gable_roof(p, cx, h, cz, w + 0.6, d + 0.8, rise, K.TILE, false, Color("c9b89a"), "ashlar", 0.3)
 	# Kiriş + makara (yük çekme): çatıdan taşan ahşap kol, katı değil
 	var arm_z := fz + face * 1.4
 	Props.box(p, Vector3(0.18, 0.18, 2.4), Vector3(cx, h + 0.25, fz + face * 0.7), K.TIMBER_D)
@@ -149,35 +157,35 @@ static func build_venedik(host: Node3D, k: float, lod: int) -> void:
 	var ks := clampf(k, 0.3, 1.0)
 	var span := 44.0 + 36.0 * ks            # yarım genişlik
 	if lod >= 2:
-		K.slab(root, -span, span, 6.0, 32.0, 0, 8.0, Color("d8c8a8"))
+		K.uzak(root, yapilar_venedik(k))
 		return
 	var zrow := 30.0
 	# Bailo evi: 3 kat, çıkmalı, pazar meydanına bakar (cephe -z)
 	var bailo := house(root, -span * 0.55, zrow, 14.0, 12.0, 11.0, 0, -1.0, false, false)
+	var br: Node3D = bailo["p"]
 	# bailo balkonu (taş korkuluklu), sancak ve aslan levhası
 	var bx: float = -span * 0.55
-	K.blk(root, Vector3(6.0, 0.3, 1.4), Vector3(bx, 5.6, zrow - 6.0 - 1.1), Color("d8c8a8"), "ashlar")
-	Props.box(root, Vector3(6.0, 1.05, 0.15), Vector3(bx, 6.4, zrow - 6.0 - 1.7), Color("d8c8a8"))
+	K.blk(br, Vector3(6.0, 0.3, 1.4), Vector3(bx, 5.6, zrow - 6.0 - 1.1), Color("d8c8a8"), "ashlar")
+	Props.box(br, Vector3(6.0, 1.05, 0.15), Vector3(bx, 6.4, zrow - 6.0 - 1.7), Color("d8c8a8"))
 	for s in [-1.0, 1.0]:
-		Props.cyl(root, 0.15, 1.0, Vector3(bx + s * 2.6, 5.2, zrow - 6.0 - 1.2), Color("b6a583"), Vector3.ZERO, 8)
-	Props.box(root, Vector3(1.2, 1.2, 0.1), Vector3(bx, 8.4, zrow - 6.0 - 0.55), Color("a82a2a"))
-	Props.box(root, Vector3(0.8, 0.7, 0.12), Vector3(bx, 8.4, zrow - 6.0 - 0.6), Color("d9b43a"))
-	_banner(root, Vector3(bx + 5.0, 11.0, zrow), true)
+		Props.cyl(br, 0.15, 1.0, Vector3(bx + s * 2.6, 5.2, zrow - 6.0 - 1.2), Color("b6a583"), Vector3.ZERO, 8)
+	Props.box(br, Vector3(1.2, 1.2, 0.1), Vector3(bx, 8.4, zrow - 6.0 - 0.55), Color("a82a2a"))
+	Props.box(br, Vector3(0.8, 0.7, 0.12), Vector3(bx, 8.4, zrow - 6.0 - 0.6), Color("d9b43a"))
+	_banner(br, Vector3(bx + 5.0, 11.0, zrow), true)
 	# Bailo avlusu: bahçe duvarı yok (açık); meydan: kuyu + taş döşeme
-	var plaza := K.slab(root, -span * 0.3, span * 0.15, 6.0, 24.0, -0.02, 0.06, Color("a89878"), "flagstone")
-	plaza.name = "Meydan"
+	_meydan_dose(root, -span * 0.3, span * 0.15, 6.0, 24.0)
 	_well(root, Vector3(-span * 0.07, 0.06, 15.0))
 	# San Marco kilisesi: haç planlı, kubbe + çan kulesi
-	_san_marco(root, span * 0.5, zrow - 3.0)
+	_san_marco(K.oturt(root, span * 0.5, zrow - 3.0), span * 0.5, zrow - 3.0)
 	# Loca: sütunlu açık sundurma, bailo evinin yanında
-	var loc := _loca(root, -span * 0.2, 11.0)
+	var loc := _loca(K.oturt(root, -span * 0.2, 11.0), -span * 0.2, 11.0)
 	# Ambarlar (surun arkası, iki sıra)
 	var wh1 := warehouse(root, -span * 0.85, 12.0, 22.0, 9.0, 6.4, -1.0)
 	var wh2 := warehouse(root, span * 0.1, zrow + 14.0, 24.0, 9.0, 6.4, -1.0)
 	# Sandık-fıçı yığınları meydanda, balya
-	K.barrel_stack(root, Vector3(-span * 0.35, 0.06, 8.0), 2, 2, 2)
-	K.bale_stack(root, Vector3(span * 0.05, 0.06, 8.0), 2, 2, 2)
-	K.crate_steps(root, Vector3(-span * 0.62, 0.0, 6.5), Vector3(0, 0, 1), 3)
+	K.barrel_stack(K.oturt(root, -span * 0.35, 8.0), Vector3(-span * 0.35, 0.06, 8.0), 2, 2, 2)
+	K.bale_stack(K.oturt(root, span * 0.05, 8.0), Vector3(span * 0.05, 0.06, 8.0), 2, 2, 2)
+	K.crate_steps(K.oturt(root, -span * 0.62, 6.5), Vector3(-span * 0.62, 0.0, 6.5), Vector3(0, 0, 1), 3)
 	# Sıra evler (iki yan sokak): Venedikli tüccar evleri
 	var cx2 := -span * 0.85
 	for i in 3:
@@ -186,8 +194,105 @@ static func build_venedik(host: Node3D, k: float, lod: int) -> void:
 	house(root, span * 0.85, 22.0, 9.0, 8.0, 8.0, 3, -1.0)
 	# Sokak lambaları
 	for lx in [-span * 0.3, span * 0.15]:
-		Props.cyl(root, 0.06, 2.8, Vector3(lx, 1.4, 6.5), K.TIMBER_D, Vector3.ZERO, 6)
-		Flame.add(root, Vector3(lx, 2.8, 6.5), 0.18, 0.3)
+		K.sokak_mesalesi(K.oturt(root, lx, 6.5), Vector3(lx, 0, 6.5))
+
+
+## Mahallelerin yapıları [x, z, en, boy, saçak, mahya payı, renk, mahya z boyunca]: uzak katman ve arazi basamakları (teras_<id>)
+## bundan kurulur; sayılar build_* içindekilerle aynı olmalı
+static func yapilar_venedik(k: float) -> Array:
+	var span := 44.0 + 36.0 * clampf(k, 0.3, 1.0)
+	var am := Color("c9b89a")
+	return [
+		[-span * 0.55, 30.0, 14.0, 12.5, 11.0, 2.2, K.PLASTER[0]],
+		[span * 0.5, 27.0, 11.0, 20.0, 9.0, 2.4, Color("dccfb0"), true], [span * 0.5, 27.0, 5.2, 5.2, 15.0, 1.6, Color("d3c4a2")],
+		[span * 0.5 - 7.5, 19.5, 4.0, 4.0, 21.4, 2.6, Color("d3c4a2")],
+		[-span * 0.2, 11.0, 18.0, 6.0, 4.8, 0.0, Color("d8c8a8")],
+		[-span * 0.85, 12.0, 22.0, 9.0, 6.4, 2.16, am], [span * 0.1, 44.0, 24.0, 9.0, 6.4, 2.16, am],
+		[span * 0.7, 14.0, 12.0, 8.5, 7.5, 1.87, K.PLASTER[1]], [span * 0.85, 22.0, 9.0, 8.5, 8.0, 1.87, K.PLASTER[3]]]
+
+
+static func yapilar_pisa_amalfi(k: float) -> Array:
+	var span := 38.0 + 30.0 * clampf(k, 0.3, 1.0)
+	var out: Array = [
+		[-span * 0.5, 20.0, 8.0, 14.0, 7.0, 2.0, Color("ece6d6"), true], [-span * 0.5 + 5.6, 15.0, 3.2, 3.2, 12.0, 2.2, Color("d8d2c4")],
+		[span * 0.5, 20.0, 8.0, 10.0, 6.4, 0.0, Color("f0e8d8")], [span * 0.5, 20.0, 3.6, 3.6, 9.4, 1.2, Color("c8b050")],
+		[-span * 0.2, 28.0, 18.0, 8.0, 6.0, 1.92, Color("c9b89a")]]
+	for i in 4:
+		var e := _pisa_ev(span, i)
+		out.append([e[0], e[1], e[2], 8.5, e[3], 1.87, K.PLASTER[(i + 2) % K.PLASTER.size()]])
+	return out
+
+
+static func yapilar_ceneviz(k: float) -> Array:
+	var span := 24.0 + 20.0 * clampf(k, 0.3, 1.0)
+	var out: Array = []
+	for i in 2:
+		var cx := -span * 0.5 + i * span
+		var cz := 16.0 + i * 3.0
+		out.append([cx, cz + 4.15, 18.0, 0.7, 5.0, 0.0, Color("b0a080")])       # çatısız harabe: dört duvar
+		out.append([cx - 8.65, cz, 0.7, 9.0, 3.6, 0.0, Color("a89878")])
+		out.append([cx + 8.65, cz, 0.7, 9.0, 4.4, 0.0, Color("a89878")])
+		out.append([cx - 5.5, cz - 4.15, 7.0, 0.7, 4.6, 0.0, Color("b0a080")])
+	return out
+
+
+static func yapilar_yahudi(k: float) -> Array:
+	var span := 26.0 + 16.0 * clampf(k, 0.3, 1.0)
+	return [[-span * 0.7, 20.0, 9.0, 7.5, 6.2, 1.65, K.PLASTER[4]], [span * 0.7, 21.0, 9.0, 7.5, 6.6, 1.65, K.PLASTER[1]],
+		[0.0, 22.0, 10.0, 7.5, 6.4, 1.65, K.PLASTER[5]], [span * 0.35, 28.0, 10.0, 8.0, 6.0, 1.6, Color("ece2c8")]]
+
+
+## Arazi basamakları (yalnız şehir v2; IstSehir._place_v2 okur): [x, z, yarıçap]. Her yapının altı kendi doğal yüksekliğinde düzlenir,
+## mahalle yamaca basamak basamak çıkar (eskiden hepsi kıyı düzeyindeydi: kapılar ve zemin katlar toprağın altındaydı)
+static func _teras(yapilar: Array) -> Array:
+	var out: Array = []
+	for y: Array in yapilar:
+		if maxf(y[2], y[3]) > 5.5:
+			out.append([y[0], y[1], maxf(y[2], y[3]) * 0.5 + 1.2])
+	return out
+
+
+static func teras_halic_venedik(k: float) -> Array:
+	return _teras(yapilar_venedik(k))
+
+
+static func teras_halic_pisa_amalfi(k: float) -> Array:
+	return _teras(yapilar_pisa_amalfi(k))
+
+
+static func teras_halic_ceneviz(k: float) -> Array:
+	var span := 24.0 + 20.0 * clampf(k, 0.3, 1.0)
+	return [[-span * 0.5, 16.0, 11.0], [span * 0.5, 19.0, 11.0]]
+
+
+static func teras_halic_yahudi(k: float) -> Array:
+	var span := 26.0 + 16.0 * clampf(k, 0.3, 1.0)
+	return _teras(yapilar_yahudi(k)) + [[-span * 0.6 + 6.0, 10.1, 9.0], [span * 0.15 + 6.75, 16.0, 9.0]]       # debbağ küvetleri, kurutma yeri
+
+
+## Taş döşeli meydan: yamaçta 6 m'lik parçalar kendi yerinin zemininde, araları basamak (tek levha yamaca gömülüyordu)
+static func _meydan_dose(p: Node3D, x0: float, x1: float, z0: float, z1: float) -> void:
+	var nx := maxi(1, roundi((x1 - x0) / 6.0))
+	var nz := maxi(1, roundi((z1 - z0) / 6.0))
+	if K.oturt(p, (x0 + x1) * 0.5, (z0 + z1) * 0.5) == p:
+		nx = 1
+		nz = 1
+	for i in nx:
+		for j in nz:
+			var a := lerpf(x0, x1, float(i) / nx)
+			var b := lerpf(x0, x1, float(i + 1) / nx)
+			var c := lerpf(z0, z1, float(j) / nz)
+			var d := lerpf(z0, z1, float(j + 1) / nz)
+			var o := p
+			if nx * nz > 1:
+				# parçanın köşe ve ortasındaki en yüksek zemin: ot taşın üstüne çıkmaz, kenar taşı boşluğu örter
+				var y := -INF
+				for q: Vector2 in [Vector2(a, c), Vector2(b, c), Vector2(a, d), Vector2(b, d), Vector2((a + b) * 0.5, (c + d) * 0.5)]:
+					y = maxf(y, K.zem(p, q.x, q.y))
+				o = Node3D.new()
+				o.position.y = y
+				p.add_child(o)
+			K.slab(o, a, b, c, d, -K.TEMEL if nx * nz > 1 else -0.02, 0.06, Color("a89878"), "flagstone").name = "Meydan"
 
 
 static func _san_marco(root: Node3D, cx: float, cz: float) -> void:
@@ -196,7 +301,7 @@ static func _san_marco(root: Node3D, cx: float, cz: float) -> void:
 	var D := 20.0
 	var H := 9.0
 	# Nef (z yönünde uzun), apsis doğu ucunda; haç kolları
-	var nave := K.blk(root, Vector3(W, H, D), Vector3(cx, H * 0.5, cz), col, "ashlar")
+	var nave := K.blk(root, Vector3(W, H + K.TEMEL, D), Vector3(cx, (H - K.TEMEL) * 0.5, cz), col, "ashlar")
 	nave.name = "Nef"
 	K.blk(root, Vector3(D - 2.0, H - 1.0, 6.0), Vector3(cx, (H - 1.0) * 0.5, cz), Color("d3c4a2"), "ashlar")   # transept
 	for s in [-1.0, 1.0]:
@@ -215,7 +320,7 @@ static func _san_marco(root: Node3D, cx: float, cz: float) -> void:
 		for i in 5:
 			Props.box(root, Vector3(0.06, 1.6, 0.6), Vector3(cx + s * (W * 0.5 + 0.03), 4.8, cz - D * 0.5 + 2.5 + i * 3.8), Color("2a3a5a"))
 	# Çatı: beşik (nef) + haç kolu
-	K.gable_roof(root, cx, H, cz, W + 0.7, D + 0.8, 2.4, Color("a8503a"), true)
+	K.gable_roof(root, cx, H, cz, W + 0.7, D + 0.8, 2.4, Color("a8503a"), true, col, "ashlar", 0.35)
 	# Kubbe: kasnak (sekizgen) + kurşun kaplama kubbe + haç. Kasnak çatı sırtının üstünde değil, haç kesişiminde: nef çatısının
 	# üstüne oturan tabla (düz katı) taşır.
 	var drum_y := H + 2.4 * 0.5
@@ -248,8 +353,7 @@ static func _san_marco(root: Node3D, cx: float, cz: float) -> void:
 		Props.box(root, Vector3(0.9, 2.2, 0.08), Vector3(tx + s * 1.0, th + 1.2, tz - 2.04), Color("1c1814"))
 		Props.box(root, Vector3(0.08, 2.2, 0.9), Vector3(tx + s * 2.04, th + 1.2, tz + s * 1.0), Color("1c1814"))
 	K.blk(root, Vector3(4.0, 2.4, 4.0), Vector3(tx, th + 1.2, tz), Color("d3c4a2"), "ashlar")
-	var pyr := Props.prism(root, Vector3(4.6, 3.6, 4.6), Vector3(tx, th + 2.4 + 1.8, tz), Color("a8503a"), Vector3(0, 45, 0))
-	Props.make_solid(pyr, 0.9)
+	K.kulah(root, 4.6, 3.6, Vector3(tx, th + 2.4, tz), Color("a8503a"))
 	Props.cyl(root, 0.06, 1.4, Vector3(tx, th + 5.8, tz), Color("b8932f"), Vector3.ZERO, 6)
 	# Kule merdiveni (dış, kilise duvarına yaslı, kule tabanından kilise çatısına) -> climbs
 	# Ön avlu: sütun + aslan sütunu (San Marco simgesi)
@@ -277,7 +381,10 @@ static func _loca(root: Node3D, cx: float, cz: float) -> Dictionary:
 	K.blk(root, Vector3(w, 0.6, d), Vector3(cx, h + 0.3, cz), Color("d8c8a8"), "ashlar").name = "LocaTeras"
 	K.blk(root, Vector3(w, 1.05, 0.3), Vector3(cx, h + 0.6 + 0.52, cz - d * 0.5 + 0.15), Color("cdbd9f"), "ashlar")
 	K.blk(root, Vector3(0.3, 1.05, d - 0.3), Vector3(cx - w * 0.5 + 0.15, h + 0.6 + 0.52, cz + 0.15), Color("cdbd9f"), "ashlar")
-	K.blk(root, Vector3(0.3, 1.05, d - 0.3), Vector3(cx + w * 0.5 - 0.15, h + 0.6 + 0.52, cz + 0.15), Color("cdbd9f"), "ashlar")
+	# doğu parapeti: merdiven başında (z = cz) 2 m boşluk
+	for s: float in [-1.0, 1.0]:
+		var pb := d * 0.5 - 1.0
+		K.blk(root, Vector3(0.3, 1.05, pb), Vector3(cx + w * 0.5 - 0.15, h + 0.6 + 0.52, cz + s * (1.0 + pb * 0.5)), Color("cdbd9f"), "ashlar")
 	K.blk(root, Vector3(w, 1.05, 0.3), Vector3(cx, h + 0.6 + 0.52, cz + d * 0.5 - 0.15), Color("cdbd9f"), "ashlar")
 	# Taban zemini içinde yürünür (sütunlar arası 2,6 m); içte bank
 	K.blk(root, Vector3(w - 2.0, 0.5, 0.7), Vector3(cx, 0.25, cz + 0.6), Color("8a6a40"), "wood")
@@ -310,29 +417,35 @@ static func build_pisa_amalfi(host: Node3D, k: float, lod: int) -> void:
 	var ks := clampf(k, 0.3, 1.0)
 	var span := 38.0 + 30.0 * ks
 	if lod >= 2:
-		K.slab(root, -span, span, 6.0, 30.0, 0, 8.0, Color("d8c8a8"))
+		K.uzak(root, yapilar_pisa_amalfi(k))
 		return
 	# Pisa tarafı (batı): siyah-beyaz bantlı küçük San Pietro kilisesi + kule ev; Amalfi (doğu): beyaz kubbeli kapelle
-	var info := _pisa_church(root, -span * 0.5, 20.0)
-	_amalfi_chapel(root, span * 0.5, 20.0)
+	var pr := K.oturt(root, -span * 0.5, 20.0)
+	var info := _pisa_church(pr, -span * 0.5, 20.0)
+	_amalfi_chapel(K.oturt(root, span * 0.5, 20.0), span * 0.5, 20.0)
 	# Sıra evler iki yanda + ortada iskeleye inen sokak (x=0, genişlik 4)
 	var hs: Array = []
-	var xs := [-span * 0.95, -span * 0.2, span * 0.15, span * 0.85]
-	for i in xs.size():
-		var hh := house(root, xs[i], 14.0 + (i % 2) * 8.0, 9.0 + (i % 3) * 1.5, 8.0, 7.0 + (i % 3), i + 2, -1.0)
+	for i in 4:
+		var ev := _pisa_ev(span, i)
+		var hh := house(root, ev[0], ev[1], ev[2], 8.0, ev[3], i + 2, -1.0)
 		hs.append(hh)
 	warehouse(root, -span * 0.2, 28.0, 18.0, 8.0, 6.0, -1.0)
-	K.barrel_stack(root, Vector3(0.0, 0.0, 8.0), 2, 1, 2)
-	K.bale_stack(root, Vector3(-span * 0.45, 0, 8.0), 2, 1, 2, Color("cfc09a"))
+	K.barrel_stack(K.oturt(root, 0.0, 8.0), Vector3(0.0, 0.0, 8.0), 2, 1, 2)
+	K.bale_stack(K.oturt(root, -span * 0.45, 8.0), Vector3(-span * 0.45, 0, 8.0), 2, 1, 2, Color("cfc09a"))
 	_well(root, Vector3(span * 0.35, 0, 9.0))
-	_banner(root, Vector3(-span * 0.5 + 6.0, 9.0, 20.0), false)
+	_banner(pr, Vector3(-span * 0.5 + 5.6, 14.0, 15.0), false)      # çan kulesinin külahında (boşlukta duruyordu)
+
+
+## Pisa–Amalfi sıra evleri: [x, z, en, yükseklik]. İkincisi 3 m önde: arkasındaki ambarın içine giriyordu
+static func _pisa_ev(span: float, i: int) -> Array:
+	return [[-span * 0.95, -span * 0.2, span * 0.15, span * 0.85][i], [14.0, 19.0, 14.0, 22.0][i], 9.0 + (i % 3) * 1.5, 7.0 + (i % 3)]
 
 
 static func _pisa_church(root: Node3D, cx: float, cz: float) -> Dictionary:
 	var W := 8.0
 	var D := 14.0
 	var H := 7.0
-	var b := K.blk(root, Vector3(W, H, D), Vector3(cx, H * 0.5, cz), Color("ece6d6"), "ashlar")
+	var b := K.blk(root, Vector3(W, H + K.TEMEL, D), Vector3(cx, (H - K.TEMEL) * 0.5, cz), Color("ece6d6"), "ashlar")
 	b.name = "PisaKilise"
 	# Siyah-beyaz yatay bantlar (Pisa mermer işi), dört yüzde
 	for i in 5:
@@ -345,15 +458,13 @@ static func _pisa_church(root: Node3D, cx: float, cz: float) -> Dictionary:
 	# Cephede kör kemer galerisi
 	for i in 5:
 		Props.box(root, Vector3(0.5, 0.9, 0.06), Vector3(cx - 2.8 + i * 1.4, 5.4, cz - D * 0.5 - 0.05), Color("3a3a42"))
-	K.gable_roof(root, cx, H, cz, W + 0.6, D + 0.8, 2.0, Color("a8503a"), true)
+	K.gable_roof(root, cx, H, cz, W + 0.6, D + 0.8, 2.0, Color("a8503a"), true, Color("ece6d6"), "ashlar", 0.3)
 	# Çan kulesi (eğik değil)
 	var tx := cx + W * 0.5 + 1.6
-	K.blk(root, Vector3(3.2, 12.0, 3.2), Vector3(tx, 6.0, cz - D * 0.5 + 2.0), Color("e6dfd0"), "ashlar")
+	K.blk(root, Vector3(3.2, 12.0 + K.TEMEL, 3.2), Vector3(tx, 6.0 - K.TEMEL * 0.5, cz - D * 0.5 + 2.0), Color("e6dfd0"), "ashlar")
 	for i in 5:
 		Props.box(root, Vector3(3.26, 0.35, 3.26), Vector3(tx, 1.6 + i * 2.2, cz - D * 0.5 + 2.0), Color("2a2a2e"))
-	var pr := Props.prism(root, Vector3(3.8, 2.6, 3.8), Vector3(tx, 13.3, cz - D * 0.5 + 2.0), Color("a8503a"), Vector3(0, 45, 0))
-	Props.make_solid(pr, 0.9)
-	Props.box(root, Vector3(0.1, 1.0, 0.1), Vector3(tx, 15.0, cz - D * 0.5 + 2.0), Color("b8932f"))
+	K.kulah(root, 3.8, 2.6, Vector3(tx, 12.0, cz - D * 0.5 + 2.0), Color("a8503a"))
 	var n := int(ceil(H / K.STEP_RISE))
 	K.stair(root, Vector3(cx - W * 0.5 - 0.34 * n, 0, cz + 2.0), Vector3(1, 0, 0), H, 1.8, Color("b8a688"))
 	return {"cx": cx}
@@ -363,7 +474,7 @@ static func _amalfi_chapel(root: Node3D, cx: float, cz: float) -> void:
 	var W := 8.0
 	var D := 10.0
 	var H := 6.0
-	var b := K.blk(root, Vector3(W, H, D), Vector3(cx, H * 0.5, cz), Color("f0e8d8"), "plaster")
+	var b := K.blk(root, Vector3(W, H + K.TEMEL, D), Vector3(cx, (H - K.TEMEL) * 0.5, cz), Color("f0e8d8"), "plaster")
 	b.name = "AmalfiSapel"
 	K.arch_front(root, cx, 0.0, cz - D * 0.5 - 0.04, 1.8, 2.8, Color("c4b494"))
 	Props.box(root, Vector3(1.5, 2.6, 0.08), Vector3(cx, 1.3, cz - D * 0.5 - 0.04), Color("5a3a22"))
@@ -411,15 +522,17 @@ static func build_ceneviz(host: Node3D, k: float, lod: int) -> void:
 	host.add_child(root)
 	var span := 24.0 + 20.0 * clampf(k, 0.3, 1.0)
 	if lod >= 2:
-		K.slab(root, -span, span, 6.0, 28.0, 0, 5.0, Color("b0a080"))
+		K.uzak(root, yapilar_ceneviz(k))
 		return
 	# Terk edilmiş, çatısı çökmüş iki ambar; duvarlar 3-5 m'de kırık, içi moloz yığınlı (basamaklı), ot tutmuş
 	var cdn := Color("b0a080")
+	var kok := root
 	for i in 2:
 		var cx := -span * 0.5 + i * span
 		var w := 18.0
 		var d := 9.0
 		var cz := 16.0 + i * 3.0
+		root = K.oturt(kok, cx, cz)
 		# Zemin: tabanı doldurulmuş iç döşeme + dört duvar (kapı açıklığı 3 m ön yüzde)
 		K.slab(root, cx - w * 0.5, cx + w * 0.5, cz - d * 0.5, cz + d * 0.5, -0.02, 0.2, Color("8f8468"), "flagstone").name = "ZeminIc"
 		var wh := [5.0, 3.6, 4.4, 2.8]
@@ -449,12 +562,15 @@ static func build_ceneviz(host: Node3D, k: float, lod: int) -> void:
 		# Girişe taş basamak (eşik 0,2 yüksek)
 		# Dış duvarın kırık üstüne tırmanış: sandık basamakları dış arka duvar yanına
 		K.stair(root, Vector3(cx - w * 0.5 - 0.34 * 14, 0, cz - 1.0), Vector3(1, 0, 0), 3.4, 1.8, Color("9a8c70"), "rubble")
+	root = kok
 	# İskele ve kıyıdaki yıkık rıhtım: eski Ceneviz iskelesi kazık dizisi (ahşap kazıklar)
 	# Terk edilmiş bayrak direği (bayrak yok)
-	Props.cyl(root, 0.07, 6.0, Vector3(0, 3.0, 8.0), Color("3a2a1a"), Vector3(0, 0, 6), 6)
+	Props.cyl(K.oturt(root, 0.0, 8.0), 0.07, 6.0, Vector3(0, 2.9, 8.0), Color("3a2a1a"), Vector3(0, 0, 6), 6)
 	# Sarmaşık/ot saçakları
 	for j in 8:
-		Props.ball(root, 0.8 + (j % 3) * 0.2, Vector3(-span + j * span * 0.28, 0.3, 7.0 + (j % 4) * 3.0), Color("4f7f33"), Vector3(1.4, 0.5, 1.2), 7)
+		var ox := -span + j * span * 0.28
+		var oz := 7.0 + (j % 4) * 3.0
+		Props.ball(K.oturt(root, ox, oz), 0.8 + (j % 3) * 0.2, Vector3(ox, 0.3, oz), Color("4f7f33"), Vector3(1.4, 0.5, 1.2), 7)
 
 
 static func perches_ceneviz(k: float) -> Array:
@@ -474,40 +590,43 @@ static func build_yahudi(host: Node3D, k: float, lod: int) -> void:
 	host.add_child(root)
 	var span := 26.0 + 16.0 * clampf(k, 0.3, 1.0)
 	if lod >= 2:
-		K.slab(root, -span, span, 4.0, 22.0, 0, 6.0, Color("d8c8a8"))
+		K.uzak(root, yapilar_yahudi(k))
 		return
 	# Debbağ avlusu: taş küvetler (yükseltilmiş, üstü renkli sıvı), kurutma çerçeveleri, kireç çukuru kenarlıkları
 	var vats := [Color("8a5a2a"), Color("a8402a"), Color("d0a830"), Color("5a7a3a")]
 	for i in 8:
 		var vx := -span * 0.6 + (i % 4) * 4.0
 		var vz := 8.0 + (i / 4) * 4.2
-		var v := Props.cyl(root, 1.4, 0.9, Vector3(vx, 0.45, vz), Color("a89a80"), Vector3.ZERO, 12)
+		var vr := K.oturt(root, vx, vz)
+		var v := Props.cyl(vr, 1.4, 0.9, Vector3(vx, 0.45, vz), Color("a89a80"), Vector3.ZERO, 12)
 		Props.make_solid(v, 0.97)
-		Props.cyl(root, 1.15, 0.04, Vector3(vx, 0.93, vz), vats[i % 4], Vector3.ZERO, 12)
+		Props.cyl(vr, 1.15, 0.04, Vector3(vx, 0.93, vz), vats[i % 4], Vector3.ZERO, 12)
 	# Kurutma çerçeveleri: iki direk + üst kiriş + sarkan deri (çarpışmasız deriler; direkler katı değil ama ince)
 	for i in 4:
 		var fx := span * 0.15 + i * 4.5
+		var kr := K.oturt(root, fx, 16.0)
 		for s in [-1.0, 1.0]:
-			Props.cyl(root, 0.1, 3.2, Vector3(fx + s * 1.8, 1.6, 16.0), K.TIMBER_D, Vector3.ZERO, 6)
-		Props.box(root, Vector3(3.8, 0.12, 0.12), Vector3(fx, 3.15, 16.0), K.TIMBER_D)
+			Props.cyl(kr, 0.1, 3.8, Vector3(fx + s * 1.8, 1.3, 16.0), K.TIMBER_D, Vector3.ZERO, 6)
+		Props.box(kr, Vector3(3.8, 0.12, 0.12), Vector3(fx, 3.15, 16.0), K.TIMBER_D)
 		for j in 3:
-			Props.box(root, Vector3(0.9, 1.6, 0.04), Vector3(fx - 1.2 + j * 1.2, 2.3, 16.0), Color("a8704a") if j % 2 == 0 else Color("8a5a38"))
+			Props.box(kr, Vector3(0.9, 1.6, 0.04), Vector3(fx - 1.2 + j * 1.2, 2.3, 16.0), Color("a8704a") if j % 2 == 0 else Color("8a5a38"))
 	# Küçük evler (alçak, tek-iki kat) ve Yahudi iskelesine inen sokak
 	house(root, -span * 0.7, 20.0, 9.0, 7.0, 6.2, 4, -1.0)
 	house(root, span * 0.7, 21.0, 9.0, 7.0, 6.6, 1, -1.0)
 	var hi := house(root, 0.0, 22.0, 10.0, 7.0, 6.4, 5, -1.0)
 	roof_stair(root, hi, 2.0)
 	# Havra (sinagog) küçük, sade, doğuya bakan
-	K.blk(root, Vector3(10.0, 6.0, 8.0), Vector3(span * 0.35, 3.0, 28.0), Color("ece2c8"), "plaster").name = "Havra"
-	K.gable_roof(root, span * 0.35, 6.0, 28.0, 10.8, 8.8, 1.6, K.TILE, false)
+	var hr := K.oturt(root, span * 0.35, 28.0)
+	K.blk(hr, Vector3(10.0, 6.0 + K.TEMEL, 8.0), Vector3(span * 0.35, 3.0 - K.TEMEL * 0.5, 28.0), Color("ece2c8"), "plaster").name = "Havra"
+	K.gable_roof(hr, span * 0.35, 6.0, 28.0, 10.8, 8.8, 1.6, K.TILE, false, Color("ece2c8"))
 	for i in 3:
-		Props.box(root, Vector3(0.6, 1.8, 0.06), Vector3(span * 0.35 - 2.4 + i * 2.4, 3.6, 28.0 - 4.04), Color("20283a"))
-	K.door(root, Vector3(span * 0.35, 0, 28.0 - 4.0), -1.0, 1.4, 2.4)
+		Props.box(hr, Vector3(0.6, 1.8, 0.06), Vector3(span * 0.35 - 2.4 + i * 2.4, 3.6, 28.0 - 4.04), Color("20283a"))
+	K.door(hr, Vector3(span * 0.35, 0, 28.0 - 4.0), -1.0, 1.4, 2.4)
 	# Sandık-fıçı yığını (deri balyaları, tuz) ve çatıya çıkış
-	K.bale_stack(root, Vector3(-span * 0.2, 0, 6.5), 2, 1, 2, Color("b08a5a"))
-	K.crate_steps(root, Vector3(span * 0.7 - 6.0, 0, 15.0), Vector3(0, 0, 1), 3)
+	K.bale_stack(K.oturt(root, -span * 0.2, 6.5), Vector3(-span * 0.2, 0, 6.5), 2, 1, 2, Color("b08a5a"))
+	K.crate_steps(K.oturt(root, span * 0.7 - 6.0, 15.0), Vector3(span * 0.7 - 6.0, 0, 15.0), Vector3(0, 0, 1), 3)
 	var n := int(ceil(6.0 / K.STEP_RISE))
-	K.stair(root, Vector3(span * 0.35 - 5.2 - 0.34 * n, 0, 29.0), Vector3(1, 0, 0), 6.0, 1.8, Color("b8a688"))
+	K.stair(hr, Vector3(span * 0.35 - 5.2 - 0.34 * n, 0, 29.0), Vector3(1, 0, 0), 6.0, 1.8, Color("b8a688"))
 	# Kısa iskele: sur dışı (-z) için uç; kayıkla geçiş yeri
 	K.jetty(root, 0.0, -9.0, -span * 0.3, 0.4, 2.2)
 

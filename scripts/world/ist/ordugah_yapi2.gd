@@ -39,7 +39,7 @@ static func build_mescit(host: Node3D, k: float, lod: int, tohum := 3) -> void:
 	# yan perdeler yarım (rüzgâr)
 	for sd in [-1, 1]:
 		c.box(Vector3(sd * (L / 2 - 0.08), 0.9, 0), Vector3(0.08, 1.8, Wd - 0.6), K.KREM.darkened(0.04))
-		c.solid_box(Vector3(sd * (L / 2 - 0.08), 0.9, 0), Vector3(0.12, 1.8, Wd - 3.0))
+		c.solid_box(Vector3(sd * (L / 2 - 0.08), 0.9, 0), Vector3(0.12, 1.8, Wd - 0.6))
 	# sancak + alem
 	var sf := B.new()
 	Y.sancak(w, sf, Vector3(L / 2 + 0.6, 0, -Wd / 2 - 0.4), 6.0, K.YESIL)
@@ -76,9 +76,9 @@ static func build_pazar(host: Node3D, k: float, lod: int, tohum := 21) -> void:
 			for sx in [-1.7, 1.7]:
 				w.cylp(p + Vector3(sx, 1.25, -0.5).rotated(Vector3.UP, deg_to_rad(yaw)), 0.06, 2.5, K.AHSAP2, 5)
 				w.cylp(p + Vector3(sx, 1.1, 0.7).rotated(Vector3.UP, deg_to_rad(yaw)), 0.06, 2.2, K.AHSAP2, 5)
-			c.box(p + Vector3(0, 2.38, 0.1).rotated(Vector3.UP, deg_to_rad(yaw)), Vector3(3.8, 0.07, 2.4), col, yaw, Vector3(-12, 0, 0))
+			c.box(p + Vector3(0, 2.37, 0.1).rotated(Vector3.UP, deg_to_rad(yaw)), Vector3(3.8, 0.07, 2.4), col, yaw, Vector3(14, 0, 0))      # öne iner: direk tepelerinden geçer
 			for q in 6:
-				c.box(p + Vector3(-1.5 + q * 0.6, 2.4, 1.05).rotated(Vector3.UP, deg_to_rad(yaw)), Vector3(0.3, 0.06, 0.25), K.KREM, yaw, Vector3(-12, 0, 0))
+				c.box(p + Vector3(-1.5 + q * 0.6, 2.13, 1.05).rotated(Vector3.UP, deg_to_rad(yaw)), Vector3(0.3, 0.085, 0.25), K.KREM, yaw, Vector3(14, 0, 0))
 			# mal: çuvallar, küpler, kumaş balyaları
 			if lod <= 1:
 				for q in 4:
@@ -118,8 +118,8 @@ static func build_mutfak(host: Node3D, k: float, lod: int, tohum := 4) -> void:
 			m.cylp(p + Vector3(1.0, 0.95, 0.0), 0.06, 0.4, K.DEMIR, 5, -1.0, Vector3(0, 0, 90))      # kulp
 			m.cylp(p + Vector3(-1.0, 0.95, 0.0), 0.06, 0.4, K.DEMIR, 5, -1.0, Vector3(0, 0, 90))
 			# odun yığını
-			for q in 6:
-				w.cylp(p + Vector3(-0.7 + q * 0.28, 0.12 + (q % 2) * 0.2, 1.8), 0.1, 1.0, K.AHSAP_A, 5, -1.0, Vector3(0, 0, 90))
+			for q: Array in [[0.06, 0.1, 1.55], [-0.08, 0.1, 1.8], [0.03, 0.1, 2.05], [-0.04, 0.26, 1.675], [0.09, 0.26, 1.925], [0.0, 0.42, 1.8]]:
+				w.cylp(p + Vector3(q[0], q[1], q[2]), 0.1, 1.7, K.AHSAP_A, 5, -1.0, Vector3(0, 0, 90))
 			w.solid_box(p + Vector3(0, 0.25, 1.8), Vector3(1.9, 0.5, 0.8))
 	if lod <= 1:
 		# su fıçıları, un çuvalları, uzun masa
@@ -196,9 +196,9 @@ static func build_ahir(host: Node3D, k: float, lod: int, tohum := 6) -> void:
 		var col: Color = [Color("6a4a30"), Color("8a6a46"), Color("3a2e26"), Color("a88a62"), Color("c9b080")][r.randi() % 5]
 		if deve:
 			col = Color("b49a6c")
-		_at(a, Vector3(x2, 0, 1.6), 90.0 + r.randf_range(-6, 6), col, deve)
+		_at(a, Vector3(x2, 0, 1.9), 180.0 + r.randf_range(-6, 6), col, deve)      # başı ipe dönük
 		# yem
-		s.cylp(Vector3(x2 + 0.0, 0.3, -1.0), 0.8, 0.6, K.SAMAN, 8, 0.1)
+		s.cylp(Vector3(x2 + 0.0, 0.2, 0.1), 0.6, 0.4, K.SAMAN, 8, 0.1)
 	# su tekneleri
 	w.box(Vector3(-6.0, 0.35, -3.6), Vector3(4.0, 0.7, 0.9), K.AHSAP)
 	w.solid_box(Vector3(-6.0, 0.35, -3.6), Vector3(4.0, 0.7, 0.9))

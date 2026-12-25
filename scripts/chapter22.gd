@@ -347,6 +347,7 @@ func _run() -> void:
 	if GameState.has_item("cologne"):
 		await _kolonya()
 	_anlatim = false
+	_update_objective()                # "Dinle" biter, hedef oluğa geçer
 	_on_focus(player.focus_id)         # oluğun başında bekleyene istem şimdi çıkar
 	while phase == "barrels":
 		await get_tree().process_frame
@@ -439,6 +440,9 @@ func _make_night() -> void:
 func _update_objective() -> void:
 	if phase != "barrels":
 		hud.set_objective("")
+	elif carrying and _anlatim:
+		# Fitil daha yakılamaz: hedef oluğu gösterirken istem çıkmıyor, basılan E tarifi kesiyordu (komutan oluğun dibinde)
+		hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_GIUST"), giust, 1.9)
 	elif carrying:
 		hud.set_objective(tr("UI_OBJ22_CHUTE") % [hits, 3 - barrels_left], CHUTE + Vector3(0, 0.8, 0))
 	else:
@@ -643,13 +647,13 @@ func _roll(result: String) -> void:
 	if result == "men":
 		_burn(1)
 		for k in 2:
-			fight.burn(TOWER + Vector3(randf_range(-2.0, 2.0), 0, randf_range(2.6, 3.6)))
+			fight.burn(TOWER + Vector3(randf_range(0.8, 2.1) * (1.0 if randf() < 0.5 else -1.0), 0, randf_range(2.6, 3.6)))
 		return
 	hits += 1
 	_burn(hits)
 	# Kulenin içindekiler alevler içinde dışarı (ordugâha doğru) kaçar
 	for k in 2 + hits:
-		fight.burn(TOWER + Vector3(randf_range(-2.0, 2.0), 0, randf_range(2.6, 3.6)))
+		fight.burn(TOWER + Vector3(randf_range(0.8, 2.1) * (1.0 if randf() < 0.5 else -1.0), 0, randf_range(2.6, 3.6)))
 	await hud.say("SPK_GIUST", "D22_G_SOAKED" if result == "soaked" and hits < 2 else "D22_G_HIT_%d" % mini(hits, 2))
 
 
@@ -818,6 +822,8 @@ func _finale() -> void:
 
 
 func _on_focus(id: String) -> void:
+	# Fıçıyla oluğun başında basılan E "koy" demektir: fitil sırası gelmese de tarifi kesmesin (söz tık ve Enter ile geçilir)
+	hud.konusurken_is = id == "chute" and carrying and _anlatim
 	match id:
 		"powder":
 			hud.set_prompt(tr("UI_PROMPT22_TAKE") if not carrying and barrels_left > 0 and phase == "barrels" else "")

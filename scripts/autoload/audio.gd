@@ -336,7 +336,7 @@ func loop_at(name: String, at: Node3D, volume_db := -8.0) -> AudioStreamPlayer3D
 
 
 ## Konumlu efekt: uzaktaki karakterin çay karıştırması kulağa dibimizde gibi gelmesin.
-func sfx_at(name: String, at: Node3D, volume_db := -6.0) -> void:
+func sfx_at(name: String, at: Node3D, volume_db := -6.0, pitch := 1.0) -> void:
 	if at == null or not at.is_inside_tree():
 		return
 	var s := _load(SFX_DIR + name + ".ogg", false)
@@ -345,6 +345,7 @@ func sfx_at(name: String, at: Node3D, volume_db := -6.0) -> void:
 	var p := AudioStreamPlayer3D.new()
 	p.stream = s
 	p.volume_db = volume_db
+	p.pitch_scale = pitch
 	p.unit_size = 2.5
 	p.max_distance = 18.0
 	p.bus = "SFX"

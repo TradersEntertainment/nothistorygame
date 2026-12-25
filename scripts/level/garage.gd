@@ -736,6 +736,7 @@ func set_item_visible(id: String, on: bool, animate := false) -> void:
 		return
 	# Alınan eşya çantaya süzülür: kalkar, küçülür, kaybolur (sonra yerine döner, görünmez kalır)
 	var p0 := node.position
+	var r0 := node.rotation
 	var s0 := node.scale
 	var tw := node.create_tween()
 	tw.tween_property(node, "position", p0 + Vector3(0, 0.3, 0), 0.18).set_ease(Tween.EASE_OUT)
@@ -744,6 +745,7 @@ func set_item_visible(id: String, on: bool, animate := false) -> void:
 	tw.tween_callback(func():
 		node.visible = false
 		node.position = p0
+		node.rotation = r0      # geri konan eşya tezgâhta ters dönmüş duruyordu
 		node.scale = s0)
 
 

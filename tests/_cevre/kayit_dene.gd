@@ -3,7 +3,8 @@ extends Node
 ##   ET=kayit SURE=700 bash kapak.sh 8y --bekle=6 --adet=0 --kodbekle=650 --kod='var t = load("res://tests/_cevre/kayit_dene.gd").new()|ch.get_tree().root.add_child(t)|t.kos(ch)'
 ## Akış şemasından çıkış → sıradaki bölüm kaydı → "Devam Et"; eski bölüme dönmeden önceki oyunun kopyası; hedef kutusu;
 ## Sonsuz Kuşatma'nın bitiş kartı. Satırlar "KAYIT ok|HATA …", sonda KAYITDENE PASS/FAIL.
-## Görüntüsüz: SURE=240 bash bassiz.sh res://tests/_cevre/kayit_dene.tscn --kisim=1 (kayıt) ya da --kisim=2 (Kuşatma)
+## Arenanın yalnızı: aynı komuta --kisim=2 eklenir. Görüntüsüz, bölüm yüklemeden (yalnız şema, tuşlar ve kayıt dosyası):
+##   bash bassiz.sh res://tests/_cevre/kayit_dene.tscn
 
 var iyi := true
 var dizin := "C:/oyun/kare/kapak/"
@@ -12,10 +13,85 @@ var dizin := "C:/oyun/kare/kapak/"
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if get_tree().current_scene == self:
-		var ch: Node = (load("res://scenes/chapter8y.tscn") as PackedScene).instantiate()
-		get_tree().root.add_child.call_deferred(ch)
-		await _bekle(2.0)
-		kos(ch)
+		_hafif()
+
+
+## Bölüm yüklemeden: şemada Q ve pencereyi kapatma, sıradaki bölüm kaydı, ondan devam, geri dönüş kopyası, eski biçim kayıt
+func _hafif() -> void:
+	if not _temizle():
+		return
+	var hud := Hud.new()
+	add_child(hud)
+	await get_tree().process_frame
+	GameState.reset_run()
+	for n in range(2, 10):
+		GameState.current_chapter = n
+		GameState._snapshots[n] = {"flags": {"iz": n, "o": 0.1234567890123 * n}, "telsiz_bag": 3, "paradox": n,
+			"bag": ["phone"] as Array[String], "outcomes": {n - 1: "%d.1" % (n - 1)}, "scene": "res://scenes/chapter%d.tscn" % n}
+	GameState._write(GameState.AUTO_PATH, GameState.run_data())
+	GameState.flags["iz"] = 99
+	GameState.bag.assign(["cube", "phone"])
+	GameState.set_outcome(9, "9.2")
+	for yol: String in ["q", "pencere"]:
+		var sonuc := [""]
+		var dinle := func() -> void: sonuc[0] = await hud.show_flowchart(Flowchart.new(), true)
+		dinle.call()
+		await _olana(func() -> bool: return GameState.sema_bekliyor)
+		await _bekle(1.2)
+		_bak(yol + ": şema bekliyor", sonuc[0] == "" and not get_tree().auto_accept_quit)
+		if yol == "q":
+			await _q_bas(sonuc)
+		else:
+			GameState.notification(NOTIFICATION_WM_CLOSE_REQUEST)
+		await _olana(func() -> bool: return sonuc[0] != "")
+		_bak(yol + ": bölümün next dalına gider", sonuc[0] == "next" and GameState.cikista_kaydet == "cik", sonuc[0])
+		GameState.cikista_kaydet = ""
+		GameState.sema_ac(false)
+	var r2 := [""]
+	var dinle2 := func() -> void: r2[0] = await hud.show_flowchart(Flowchart.new(), false)
+	dinle2.call()
+	await _bekle(1.5)
+	await _tusla(KEY_Q)
+	await _olana(func() -> bool: return r2[0] != "")
+	_bak("sıradaki bölümü olmayan sonda Q eskisi gibi", r2[0] == "quit" and GameState.cikista_kaydet == "" and not GameState.sema_bekliyor, r2[0])
+	GameState._sonraki_yaz("res://scenes/chapter10b.tscn")
+	var d := GameState.read_auto()
+	_bak("sıradaki bölüm dosyada", int(d["chapter"]) == 9 and String(d["sonraki"]["path"]).ends_with("chapter10b.tscn") and int(d["sonraki"]["chapter"]) == 10)
+	var acilan := GameState.prepare_load(GameState.read_auto())
+	_bak("devam: o anki durum", acilan.ends_with("chapter10b.tscn") and GameState.flags["iz"] == 99 and GameState.bag == (["cube", "phone"] as Array[String])
+		and GameState.chapter_outcomes[9] == "9.2" and GameState.current_chapter == 9, acilan)
+	GameState._onceki_yedekle({"snapshots": GameState._snapshots, "sonraki": d["sonraki"]})
+	_bak("devamda kopya yok", GameState.read_slot(4).is_empty())
+	acilan = GameState.prepare_load(d, 4)
+	GameState._onceki_yedekle({"snapshots": GameState._snapshots, "sonraki": {}})
+	var y := GameState.read_slot(4)
+	_bak("4'e dönmeden önce tam kopya", acilan.ends_with("chapter4.tscn") and int(y.get("chapter", 0)) == 9 and y.has("sonraki") and GameState._snapshots.size() == 3)
+	# Eski sürümün kaydı: "sonraki" alanı yok
+	var eski := d.duplicate(true)
+	eski.erase("sonraki")
+	acilan = GameState.prepare_load(eski)
+	_bak("eski biçim kayıt açılıyor", acilan.ends_with("chapter9.tscn") and GameState.current_chapter == 9)
+	_bitir()
+
+
+## Q: şema ilk 0,4 sn tuş okumaz, yüklü bilgisayarda bu süre uzar; sonuç gelene dek yeniden basılır
+func _q_bas(sonuc: Array) -> void:
+	for i in 12:
+		await _tusla(KEY_Q)
+		if sonuc[0] != "":
+			return
+		await _bekle(0.8)
+
+
+func _temizle() -> bool:
+	if not "oyun_gecici" in ProjectSettings.globalize_path("user://"):
+		print("KAYIT HATA geçici kullanıcı klasörü değil, durdu")
+		get_tree().quit(1)
+		return false
+	for f in DirAccess.get_files_at("user://"):
+		if f.begins_with("save_"):
+			DirAccess.remove_absolute("user://" + f)
+	return true
 
 
 func _bak(ad: String, kosul: bool, ek: Variant = "") -> void:
@@ -83,17 +159,22 @@ func _dugme(m: Node, yazi: String) -> Button:
 
 
 func kos(ch: Node) -> void:
-	if not "oyun_gecici" in ProjectSettings.globalize_path("user://"):
-		print("KAYIT HATA geçici kullanıcı klasörü değil, durdu")
-		get_tree().quit(1)
+	if not _temizle():
 		return
-	for f in DirAccess.get_files_at("user://"):
-		if f.begins_with("save_"):
-			DirAccess.remove_absolute("user://" + f)
 	# 8y'yi asıl sahne yap: müzik ve ortam sesi tablodan seçilsin
 	get_tree().current_scene = ch
 	await _bekle(0.5)
 	if "--kisim=2" in OS.get_cmdline_user_args():
+		var sn := [""]
+		var dn := func() -> void: sn[0] = await ch.hud.show_flowchart(ch._make_chart(), true)
+		dn.call()
+		await _olana(func() -> bool: return GameState.sema_bekliyor, 40.0)
+		await _bekle(1.0)
+		await _cek("sema")
+		await _q_bas(sn)
+		_bak("Q: bölümün next dalına gider", sn[0] == "next" and GameState.cikista_kaydet == "cik", sn[0])
+		GameState.cikista_kaydet = ""
+		GameState.sema_ac(false)
 		await _kusatma()
 		return
 	_bak("8y müzik/ortam/adım (sahne dosyasından)", Audio.current_music() == "tension" and Audio._ambience_name == "amb_wall_day" and Audio.step_surface == "grass")
@@ -212,10 +293,7 @@ func kos(ch: Node) -> void:
 		if l.text == (tr("UI_RV_GOAL") % [tr("UI_CH15_FINAL_BIG_BANG"), ""]).rstrip(" ·"):
 			kutu = l
 	_bak("hedef kutusunda yalnız final", kutu != null, kutu.text if kutu else "")
-	if "--kisim=1" in OS.get_cmdline_user_args():
-		_bitir()
-	else:
-		await _kusatma()
+	await _kusatma()
 
 
 func _bitir() -> void:

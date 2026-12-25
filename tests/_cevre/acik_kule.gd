@@ -1,15 +1,18 @@
 extends Node3D
 ## Gözcü noktaları mantık denemesi (bassiz.sh). Gerçek Player çıkışı yürür, E ile bakar, iner.
-##   --is=eski   ByzCity (aya), Galata, CampDay, Bogaz: eski dünya setleri
-##   --is=yeni   v2 yapıları tek tek (kemer, surlar, Galata suru, otağ kulesi, dam köşkü) gerçek ölçekleriyle
-##   --is=v2     IstDunya + IstSehir bütün: hangi noktalar çıkıyor, harita yerleri
+##   --is=e1,e2,...   sırayla (tek açılışta). Eski setler: e1 Galata, e2 Ayasofya, e3 Konstantin, e4 Boğazkesen, e5 ordugâh.
+##   v2 yapıları gerçek ölçüsüyle: y1 Bozdoğan, y2-y5 sur kapıları, y6 Galata suru, y7 otağ kulesi. v2: IstDunya + IstSehir bütün
 ## Satırlar: KULE ... ; sonunda KULESONUC PASS/FAIL
 
 const Gozcu := preload("res://scripts/acikdunya/gozcu_noktasi.gd")
 
+const BOLUM := {"e1": ["galata"], "e2": ["ayasofya"], "e3": ["konstantin"], "e4": ["rumeli"], "e5": ["otag"], "y1": ["bozdogan"],
+	"y2": ["sur_romanos"], "y3": ["sur_kharisios"], "y4": ["sur_rhegion"], "y5": ["sur_altinkapi"], "y6": ["galata"], "y7": ["otag"]}
+
 var player: Player
 var hud: Hud
 var hata := 0
+var _kap: Node3D
 var _t0 := 0
 var yalniz: PackedStringArray = []
 var dosya: FileAccess          # her satir aninda yazilir (sure dolup oldurulse de sonuc kalir)
@@ -17,12 +20,10 @@ var dosya: FileAccess          # her satir aninda yazilir (sure dolup oldurulse 
 
 func _ready() -> void:
 	_t0 = Time.get_ticks_msec()
-	var isi := "eski"
+	var isi := "e1,e2,e3,e4,e5,y1,y2,y3,y4,y5,y6,y7,v2"
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--is="):
 			isi = a.trim_prefix("--is=")
-		elif a.begins_with("--yalniz="):
-			yalniz = a.trim_prefix("--yalniz=").split(",")
 		elif a.begins_with("--kayit="):
 			dosya = FileAccess.open(a.trim_prefix("--kayit="), FileAccess.WRITE)
 	_yaz("KULE basla is=%s acilis %d ms" % [isi, _t0])
@@ -36,10 +37,19 @@ func _ready() -> void:
 	Engine.physics_ticks_per_second = 240
 	Engine.max_physics_steps_per_frame = 32
 	Engine.time_scale = 4.0
-	match isi:
-		"eski": await _eski()
-		"yeni": await _yeni()
-		"v2": await _v2()
+	for p: String in isi.split(","):
+		GameState.flags.clear()
+		GameState.discovered.clear()
+		yalniz = PackedStringArray(BOLUM.get(p, []))
+		var h0 := hata
+		var t0 := Time.get_ticks_msec()
+		if p.begins_with("e"):
+			await _eski()
+		elif p.begins_with("y"):
+			await _yeni()
+		else:
+			await _v2()
+		_yaz("BOLUM %s %s %.0f sn" % [p, "PASS" if hata == h0 else "FAIL", (Time.get_ticks_msec() - t0) / 1000.0])
 	_yaz("KULESONUC %s hata=%d is=%s sure=%.0f sn" % ["PASS" if hata == 0 else "FAIL", hata, isi, (Time.get_ticks_msec() - _t0) / 1000.0])
 	get_tree().quit()
 
@@ -66,11 +76,35 @@ func _bekle(n := 4) -> void:
 		await get_tree().physics_frame
 
 
+func _yuzey(a: Vector3, b: Vector3) -> Vector3:
+	var n := int(ceil(Vector2(b.x - a.x, b.z - a.z).length()))
+	var y := a.y
+	for i in range(1, n + 1):
+		var p := a.lerp(b, float(i) / n)
+		var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, y + 1.5, p.z), Vector3(p.x, y - 1.0, p.z), 1)
+		q.exclude = [player.get_rid()]
+		var h := get_world_3d().direct_space_state.intersect_ray(q)
+		if h.is_empty() or absf((h["position"] as Vector3).y - y) > 0.75:
+			return p
+		y = (h["position"] as Vector3).y
+	return Vector3.INF
+
+
 ## Yol noktalarını gerçek Player ile yürür. Dönen: takıldığı nokta (-1: hepsi)
 func _yuru(w: Array, sn := 9.0) -> int:
 	player.frozen = false
 	for i in w.size():
 		var h: Vector3 = w[i]
+		if Vector2(h.x - player.global_position.x, h.z - player.global_position.z).length() > maxf(14.0, 4.0 * absf(h.y - player.global_position.y)):
+			# Uzun düz yol: yüzey metre metre ışınla sınanır, sonra oraya konur
+			var kopuk := _yuzey(player.global_position, h)
+			if kopuk != Vector3.INF:
+				_yaz("KULE kopuk yuzey nokta=%d %s" % [i, kopuk])
+				return i
+			player.global_position = h + Vector3(0, 0.2, 0)
+			player.velocity = Vector3.ZERO
+			await _bekle(20)
+			continue
 		var t := 0.0
 		var en := INF
 		var durgun := 0.0
@@ -131,7 +165,8 @@ func _nokta(v: Node3D) -> void:
 	e.action = "interact"
 	e.pressed = true
 	Input.parse_input_event(e)
-	await _bekle(8)
+	for i in 4:
+		await get_tree().process_frame
 	if not v._busy:
 		player.interacted.emit("gozcu:" + y)
 		_yaz("KULE not: E olayi bassizda ulasmadi, sinyal elle verildi")
@@ -199,7 +234,7 @@ func _sil(n: Node) -> void:
 func _eski() -> void:
 	if _ister("galata"):
 		await _eski_galata()
-	if _ister("ayasofya"):
+	if _ister("ayasofya") or _ister("konstantin"):
 		await _eski_ayasofya()
 	if _ister("rumeli"):
 		await _eski_rumeli()
@@ -249,6 +284,8 @@ func _eski_ayasofya() -> void:
 		w.append(c + Vector3(sin(a) * 2.6, 0, cos(a) * 2.6))
 	w.append(c + Vector3(0, 0, -5.0))
 	for v in l:
+		if not _ister(v.yer):
+			continue
 		if v.yer == "ayasofya":
 			await _dene(v, w)
 			_bak(bool(GameState.flags.get("climbed_ayasofya", false)), "climbed_ayasofya bayragi")
@@ -283,7 +320,10 @@ func _eski_otag() -> void:
 # ---------------------------------------------------------------- v2 yapıları tek tek
 
 func _yeni() -> void:
-	Props.solid(self, Vector3(900, 1.0, 900), Vector3(0, -0.5, 0), Color("6a6a60"))
+	var kap := Node3D.new()
+	add_child(kap)
+	_kap = kap
+	Props.solid(kap, Vector3(1400, 1.0, 1400), Vector3(0, -0.5, 0), Color("6a6a60"))
 	var bz := IstGeo.yol("bozdogan")
 	var L := bz[0].distance_to(bz[bz.size() - 1])
 	var uz := L / IstSehir.K_UNLU
@@ -337,12 +377,13 @@ func _yeni() -> void:
 		v.global_position = k["tepe"]
 		v._basla()
 		await _dene(v, [k["dip"]] + k["yol"])
+	await _sil(kap)
 
 
 func _tut(ad: String, p: Vector3) -> Node3D:
 	var h := Node3D.new()
 	h.name = "T_" + ad
-	add_child(h)
+	_kap.add_child(h)
 	h.global_position = p
 	return h
 

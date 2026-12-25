@@ -126,7 +126,9 @@ static func ag(b: int) -> ArrayMesh:
 
 static func mat() -> StandardMaterial3D:
 	if _mat == null:
-		_mat = Props.mat(Color.WHITE).duplicate() as StandardMaterial3D
+		_mat = Props.mat(Color.WHITE, 0.0, false, "concrete", false).duplicate() as StandardMaterial3D
+		_mat.uv1_scale = Vector3.ONE * 1.7      # pişmiş toprağın alacası (düz renk plastik gibi parlıyordu)
+		_mat.rim_enabled = false
 		_mat.vertex_color_use_as_albedo = true
 		_mat.vertex_color_is_srgb = true
 		_mat.roughness = 0.85
@@ -140,7 +142,8 @@ static func toplu(parent: Node3D, l: Array) -> void:
 		var o: Vector3 = (e[0] as Transform3D).origin
 		var b := posmod(int(floor(o.x * 7.3) + floor(o.z * 5.1)), 3)
 		ks[b][0].append(e[0])
-		ks[b][1].append(e[1])
+		# her çömlekçinin kili başka: kızıldan boza
+		ks[b][1].append((e[1] as Color).lerp(Color("a8917a"), 0.18 + 0.50 * fposmod(o.x * 2.7 + o.z * 4.3, 1.0)))
 	for b in 3:
 		if (ks[b][0] as Array).is_empty():
 			continue

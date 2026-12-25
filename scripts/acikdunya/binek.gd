@@ -228,6 +228,7 @@ func _yerles(yer: Vector3, yon: float) -> void:
 	_a0 = yon
 	_a1 = yon
 	_saglam = _p1
+	_zk = 0
 	v = 0.0
 	at.global_position = _p1
 	at.rotation = Vector3(0, yon, 0)
@@ -300,7 +301,8 @@ func bin(hemen := false) -> bool:
 	son_at = self
 	_hal = BINIYOR
 	_t = 0.0
-	at._hm.otla = 0.0 if at._hm != null else 0.0
+	if at._hm != null:
+		at._hm.otla = 0.0
 	_tokez = usta_yol < 1.0 and not _tokez_oldu and not hemen
 	_sure = 0.05 if hemen or oyuncu._instant() else (2.7 if _tokez else 1.05)
 	var ic := at.to_local(oyuncu.global_position)
@@ -587,7 +589,7 @@ func _physics_process(d: float) -> void:
 			var kos := false
 			var zip := false
 			if girdi and not oyuncu.frozen:
-				g = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+				g = Vector2(Input.get_axis("move_left", "move_right"), Input.get_axis("move_forward", "move_back"))      # get_vector değil: W+A birlikte ikisini de 0,7'ye bölüyor
 				kos = Input.is_action_pressed("sprint")
 				zip = Input.is_action_just_pressed("jump")
 			if _in_istek:
@@ -683,7 +685,7 @@ func _inis(d: float) -> void:
 		_dur_kal()
 		inildi.emit()
 		# Bağlama yerinin dibinde inildiyse at oraya bağlanır
-		var b := yakin_bag(get_tree(), _p1, 4.5)
+		var b := yakin_bag(get_tree(), _p1, 6.0)
 		if b != null and bool(_opt.get("kendi_bagla", true)):
 			bagla(b)
 
@@ -738,7 +740,7 @@ func _sallanir() -> bool:
 
 ## Kameranın yeri (dünya): eyer kemiğindeki göz noktası, atın eğimi ve sallanmasıyla
 func _goz_dunya() -> Vector3:
-	var yer_: Vector3 = _gov.transform * _gov.goz
+	var yer_: Vector3 = _gov.transform * _gov.goz if _sallanir() else _gov.goz      # kapalıyken eyerin oynaması da geçmez
 	var pay := 0.55 if _sallanir() else 0.0
 	return _p1 + Basis.from_euler(Vector3(_bob.x if _hava else _bob.x * pay, _yaw, _bob.z * pay)) * yer_ + Vector3(0, _bob.y * pay, 0)
 
@@ -777,7 +779,7 @@ func _dongu(d: float, ileri: float, yan: float, kos: bool, zip: bool, bakisla: b
 	_zemin(d)
 	_kisiler(d)
 	var hareketli := absf(v) > 0.05 or absf(ileri) > 0.1
-	if hareketli and _kare % 3 == 0 and not _hava:
+	if hareketli and _kare % (3 if v < 4.0 and _engel_m < 4.0 else 5) == 0 and not _hava:
 		_engel_bak()
 	elif _engel_m < INF:
 		_engel_m -= v * d
@@ -918,11 +920,21 @@ func _zipla() -> void:
 
 # ---------------------------------------------------------------- zemin
 
+var _zk := 0
+var _zo: Array = []
+var _za: Array = []
+
 func _zemin(d: float) -> void:
 	var f := _on()
 	var p := global_position
-	var o := Unclip.floor_hit(at, Vector3(p.x, _y, p.z) + f * 0.62, 1.0, 2.2)
-	var a := Unclip.floor_hit(at, Vector3(p.x, _y, p.z) - f * 0.62, 1.0, 2.2) if not _hava else []
+	# Ön ve arka ayağın zemini sırayla: her adımda biri (ilk adımda ve havada ikisi / önü)
+	_zk += 1
+	if _zk % 2 == 1 or _hava:
+		_zo = Unclip.floor_hit(at, Vector3(p.x, _y, p.z) + f * 0.62, 1.0, 2.2)
+	if (_zk % 2 == 0 or _zk == 1) and not _hava:
+		_za = Unclip.floor_hit(at, Vector3(p.x, _y, p.z) - f * 0.62, 1.0, 2.2)
+	var o := _zo
+	var a := _za if not _hava else []
 	var oy := NAN if o.is_empty() else float(o[0])
 	var ay := NAN if a.is_empty() else float(a[0])
 	if _hava:
@@ -934,6 +946,7 @@ func _zemin(d: float) -> void:
 		if (_vy < 0.0 and _y <= _hy) or _hava_t > 1.8:
 			_y = _hy
 			_hava = false
+			_zk = 0
 			_sagri.disabled = false
 			_dalis_v = 0.42 + 0.3 * _acemi()
 			_vurus_ses(-6.0, 0.62)
@@ -1110,6 +1123,8 @@ func _kenar(p: Vector3, f: Vector3, a: float, b: float, yo: float, neden: String
 	return a
 
 
+var _har: Array[RID] = []
+
 ## Kutuyu süpürür; dik bir yüze değdiyse yolun oranı (0..1), değilse INF (yokuşun kendisi engel sayılmaz)
 func _supur(k: Shape3D, bas: Vector3, yol: Vector3) -> float:
 	var q := PhysicsShapeQueryParameters3D.new()
@@ -1117,7 +1132,9 @@ func _supur(k: Shape3D, bas: Vector3, yol: Vector3) -> float:
 	q.transform = Transform3D(Basis(Vector3.UP, _yaw), bas)
 	q.motion = yol
 	q.collision_mask = 1
-	q.exclude = _haric()
+	if _har.is_empty():
+		_har = _haric()
+	q.exclude = _har
 	var uzay := get_world_3d().direct_space_state
 	var r := uzay.cast_motion(q)
 	if r.is_empty() or r[1] >= 1.0:

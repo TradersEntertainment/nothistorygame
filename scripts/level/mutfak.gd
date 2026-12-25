@@ -124,13 +124,18 @@ static func _cesit(p: Vector3) -> int:
 	return absi(roundi(p.x * 7.0) * 3 + roundi(p.z * 5.0)) % 4
 
 
-## Tahta sandık (düz kutu yerine; demir köşebentli model). pos: tabanın ortası, boy: ölçü (m)
-static func sandik(parent: Node3D, pos: Vector3, boy: Vector3, yaw := 0.0, renk := Color(0.8, 0.7, 0.58)) -> void:
+## Tahta sandık (düz kutu yerine; demir köşebentli model). pos: tabanın ortası, boy: ölçü (m). Döner: kapağının yüksekliği (üstüne
+## konacak eşya buradan başlar). yigin: üstüne sandık binecek sıra; boyları oynamaz, hepsi tam boy.y (üstteki havada ya da
+## alttakine gömülü kalıyordu)
+static func sandik(parent: Node3D, pos: Vector3, boy: Vector3, yaw := 0.0, renk := Color(0.8, 0.7, 0.58), yigin := false) -> float:
 	var c := _cesit(pos)
-	if esya(parent, "seri/sandik", pos, boy * Vector3(1.0, [1.0, 0.9, 1.08, 0.95][c], [1.0, 1.06, 0.94, 0.9][c]), yaw, {"doygunluk": [0.3, 0.12, 0.42, 0.2][c],
+	var h := boy.y * (1.0 if yigin else ([1.0, 0.9, 1.08, 0.95][c] as float))
+	if esya(parent, "seri/sandik", pos, Vector3(boy.x, h, boy.z * ([1.0, 1.06, 0.94, 0.9][c] as float)), yaw, {"doygunluk": [0.3, 0.12, 0.42, 0.2][c],
 			"ton": renk * ([Color(1, 1, 1), Color(0.78, 0.8, 0.8), Color(1.08, 0.94, 0.8), Color(0.66, 0.6, 0.55)][c] as Color)}) == null:
+		h = boy.y
 		Props.box(parent, boy, pos + Vector3(0, boy.y * 0.5, 0), Color("6a4a2c"), Vector3(0, yaw, 0))
-	kati(parent, boy, pos + Vector3(0, boy.y * 0.5, 0), yaw)
+	kati(parent, Vector3(boy.x, h, boy.z), pos + Vector3(0, h * 0.5, 0), yaw)
+	return pos.y + h
 
 
 ## Ağzı bağlı çuval / bohça (düz top yerine). pos: taban, boy: ölçü (m)
@@ -919,6 +924,8 @@ static func golgelik(parent: Node3D, pos: Vector3, size: Vector2, renk: Color, o
 		ag.append([Vector3(s * hx, ON - 0.02, on * (hz + 0.14)), Vector3(s * hx, ARKA - 0.02, -on * (hz + 0.14)), 0.03])
 		ag.append([Vector3(-hx - 0.16, ON if s > 0.0 else ARKA, s * on * hz), Vector3(hx + 0.16, ON if s > 0.0 else ARKA, s * on * hz), 0.034])
 		Stage.rope_wrap(kok, Vector3(s * hx, ON - 0.02, on * hz), 0.054, 0.0, 0.09, 3.0, 0.011, Color("a08256"))
+		for z: float in [-hz, hz]:      # direklerin içinden yürünmez
+			kati(kok, Vector3(0.12, 2.4, 0.12), Vector3(s * hx, 1.2, z))
 	direkler(kok, ag, Color("7d5f40"), tohum)
 	var nz := FastNoiseLite.new()
 	nz.seed = tohum
@@ -1271,6 +1278,7 @@ static func pazar(parent: Node3D, renk: Array, tezgah := false) -> void:
 		kisi.append([Transform3D(Basis(Vector3.UP, q[1]), Vector3(q[0], 0, 15.95)), sp])
 	b.kur(parent, "PazarMal")
 	Crowd.idle_vary(Crowd.place(parent, kisi, false, false), {"max_mm": 2, "turn": 0.3})
+	Crowd.yumusak(parent, kisi)
 
 
 ## Gece örtülmüş mal: tezgâhın üstünü kaplayan bez, altındaki öbekler belli, kenarları sarkar, iki ip geçirilmiş.
@@ -1510,6 +1518,7 @@ static func ates_basi(parent: Node3D, p: Vector3, acik_yon: float, tohum := 1, k
 		sp["pose"] = "sit_ground" if i < 2 else ["sohbet_iki_el", "goge_bak", "sohbet_el", "goge_isaret"][tohum % 4]
 		l.append([Transform3D(Basis(Vector3.UP, atan2(p.x - q.x, p.z - q.z) + [0.4, -0.4, 0.2][i]), q), sp])
 	Crowd.idle_vary(Crowd.place(parent, l, false, false), {"max_mm": 2, "turn": 0.25})
+	Crowd.yumusak(parent, l)
 
 
 ## Silah çatması: altı mızrak tepede bağlı, dibinde dayalı kalkanlar ve bir bohça (bölüğün dinlenirken çattığı silah)

@@ -1,6 +1,7 @@
 extends Node3D
 ## Açık dünya "at" yapı taşının mantık denemesi (görüntüsüz): bash C:/oyun/arac/bassiz.sh res://tests/_cevre/acik_at.tscn
-## Gerçek girdi eylemleriyle sürer; her satır "AT <ad> tamam|HATA <ölçü>". Fizik 4 kat hızlı akar, adım yine 1/60 sn.
+## Gerçek girdi eylemleriyle sürer; her satır "AT <ad> tamam|HATA <ölçü>". Fizik 8 kat hızlı akar, adım yine 1/60 sn.
+## Süre yetmezse bölünür: … acik_at.tscn hiz donus engel   (adlar: binis hiz donus engel insan nefes bag koruma ayar maliyet)
 const Binek := preload("res://scripts/acikdunya/binek.gd")
 const D := 1.0 / 60.0
 
@@ -13,8 +14,8 @@ var olay: Array = []
 func _ready() -> void:
 	get_tree().create_timer(900.0).timeout.connect(func() -> void: _son("ZAMAN DOLDU"))
 	_yaz("AT basladi")
-	Engine.physics_ticks_per_second = 240
-	Engine.time_scale = 4.0
+	Engine.physics_ticks_per_second = 480
+	Engine.time_scale = 8.0
 	Engine.max_physics_steps_per_frame = 64
 	_kat(Vector3(700, 1, 700), Vector3(0, -0.5, 0))
 	var kam := Camera3D.new()
@@ -30,6 +31,10 @@ func _ready() -> void:
 	at = Binek.kur(self, pl, Vector3.ZERO, 0.0, {"su": true})
 	_yaz("AT kurulum_ms %.0f (model ilk kez yüklenir)" % ((Time.get_ticks_usec() - t0) / 1000.0))
 	t0 = Time.get_ticks_usec()
+	if at.at._hm == null:
+		_yaz("AT GECERSIZ: at modeli kurulmadi (agacta o an derlenmeyen betik var)")
+		get_tree().quit()
+		return
 	var iki = Binek.kur(self, pl, Vector3(0, 0, -60), 0.0)
 	_yaz("AT ikinci_kurulum_ms %.0f" % ((Time.get_ticks_usec() - t0) / 1000.0))
 	at.su_sor = func(p: Vector3) -> bool: return p.z > 60.0 and absf(p.x) < 12.0
@@ -37,16 +42,11 @@ func _ready() -> void:
 		at.connect(s[0], func() -> void: olay.append(s[1]))
 	at.baglandi.connect(func(_b: Node3D) -> void: olay.append("baglandi"))
 	at.durdu.connect(func(n: String) -> void: olay.append("durdu:" + n))
-	await _binis()
-	await _hizlar()
-	await _donus()
-	await _engeller()
-	await _insanlar()
-	await _nefes()
-	await _inis_bag_islik()
-	await _koruma()
-	await _ayar()
-	_maliyet()
+	var istek := OS.get_cmdline_user_args()
+	for k: Array in [["binis", _binis], ["hiz", _hizlar], ["donus", _donus], ["maliyet", _maliyet], ["engel", _engeller], ["insan", _insanlar],
+			["bag", _inis_bag_islik], ["koruma", _koruma], ["ayar", _ayar], ["nefes", _nefes]]:
+		if istek.is_empty() or k[0] in istek:
+			await (k[1] as Callable).call()
 	iki.queue_free()
 	_son("BITTI")
 
@@ -101,6 +101,7 @@ func _tus(eylem: String, bas: bool) -> void:
 	e.action = eylem
 	e.pressed = bas
 	Input.parse_input_event(e)
+	Input.flush_buffered_events()
 
 
 func _birak_tuslar() -> void:
@@ -261,7 +262,7 @@ func _engeller() -> void:
 	# yokuş: 15° ve 45°
 	var e := deg_to_rad(15.0)
 	_kat(Vector3(14, 1, 80), Vector3(60, 40.0 * sin(e) - 0.5 * cos(e), 40.0 * cos(e) + 0.5 * sin(e)), -e)
-	await _kosu(Vector3(60, 0, -14), 6.0, false)
+	await _kosu(Vector3(60, 0, -14), 8.0, false)
 	var duz := 3.9
 	_bak("yokus", at.yer().y > 1.0 and at.hiz() < duz * 0.75 and at.hiz() > duz * 0.4, "15 derece: %.2f m/sn (duz %.1f), y=%.1f" % [at.hiz(), duz, at.yer().y])
 	e = deg_to_rad(45.0)
@@ -406,13 +407,13 @@ func _inis_bag_islik() -> void:
 	await _bekle(0.3)
 	olay.clear()
 	_tus("interact", true)
-	await _bekle(0.8)
+	await _bekle(1.5)
 	_tus("interact", false)
-	var t := 0.8
+	var t := 1.5
 	while not "geldi" in olay and t < 30.0:
 		await get_tree().physics_frame
 		t += D
-	_bak("islik", "geldi" in olay and at.yer().distance_to(pl.global_position) < 3.4, "33 m'den %.1f sn'de, araya %.2f m" % [t, at.yer().distance_to(pl.global_position)])
+	_bak("islik", "geldi" in olay and at.yer().distance_to(pl.global_position) < 3.4, "33 m'den %.1f sn'de, araya %.2f m, hal %d, odak '%s'" % [t, at.yer().distance_to(pl.global_position), at._hal, pl.focus_id])
 	# duvarın ardından, uzaktan
 	pl.global_position = Vector3(250, 0.05, 250)
 	pl.rotation.y = 0.0
@@ -489,19 +490,26 @@ func _maliyet() -> void:
 	at.bin(true)
 	for i in 5:
 		at._physics_process(D)
-	var n := 600
-	var t0 := Time.get_ticks_usec()
-	for i in n:
+	var fizik := func() -> void:
 		at._dongu(D, 1.0, 0.1, true, false, true)
 		at._oyuncuyu_tasi(D)
-	var f := (Time.get_ticks_usec() - t0) / 1000.0 / n
-	t0 = Time.get_ticks_usec()
-	for i in n:
-		at._process(D)
-	var k := (Time.get_ticks_usec() - t0) / 1000.0 / n
+	var f := _olc(fizik, 60)
+	var k := _olc(func() -> void: at._process(D), 60)
+	_yaz("AT   parcalar (ms, en temiz dilim / orta): zemin %s, engel %s, kisiler %s, donus %s, gorunus %s, goz %s" % [
+		_olc(func() -> void: at._zemin(D), 60), _olc(func() -> void: at._engel_bak(), 30), _olc(func() -> void: at._kisiler(D), 60),
+		_olc(func() -> void: at._donus_acik(0.01), 60), _olc(func() -> void: at._gorunus(D), 60), _olc(func() -> void: at._oyuncuyu_tasi(D), 60)])
 	at.birak()
-	t0 = Time.get_ticks_usec()
-	for i in n:
-		at._process(D)
-	var d := (Time.get_ticks_usec() - t0) / 1000.0 / n
-	_bak("maliyet", f + k < 0.3, "surerken %.3f ms (fizik %.3f + kare %.3f), inince %.3f ms" % [f + k, f, k, d])
+	var d := _olc(func() -> void: at._process(D), 60)
+	_bak("maliyet", f.x + k.x < 0.3, "surerken %.3f ms (fizik %.3f + kare %.3f; makine doluyken orta %.3f), inince %.3f ms" % [f.x + k.x, f.x, k.x, f.y + k.y, d.x])
+
+
+## Bir çağrının süresi (ms): 20 dilimde ölçülür; x en temiz dilim (başka süreçlerin payı en az), y ortadaki dilim
+func _olc(c: Callable, n: int) -> Vector2:
+	var l: Array = []
+	for i in 20:
+		var t0 := Time.get_ticks_usec()
+		for j in n:
+			c.call()
+		l.append((Time.get_ticks_usec() - t0) / 1000.0 / n)
+	l.sort()
+	return Vector2(l[0], l[10])

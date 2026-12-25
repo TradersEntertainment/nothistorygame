@@ -103,8 +103,12 @@ static var govdesiz := {}
 
 
 static func build_hipodrom(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
+	# Duvarın ve basamakların zarı ayrı: yalnız yakında çizilen süsler (yama, moloz) çekince duvar yaklaşınca biçim değiştiriyor,
+	# hayvanlar başka yere sıçrıyordu
+	var yapi := RandomNumberGenerator.new()
+	yapi.seed = 1453
 	var rng := RandomNumberGenerator.new()
-	rng.seed = 1453
+	rng.seed = 1454
 	var L := _len(k)
 	var A := _arena_half(k)
 	var n := _n_tiers(k)
@@ -134,12 +138,12 @@ static func build_hipodrom(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 		var z := z_n + 14.0 * k          # carceres'ten sonra
 		var idx := 0
 		while z < cz - 2.0:
-			var len := minf(seg * rng.randf_range(0.7, 1.4), cz - z)
+			var len := minf(seg * yapi.randf_range(0.7, 1.4), cz - z)
 			# orta kesim (z ≈ 0 çevresi) her iki kenarda sağlam: tırmanma yolu
 			var near_mid: bool = absf(z + len * 0.5 - L * 0.04) < seg * 0.9
 			# 1453: oturma sıralarının çoğu sökülmüş (taşı yapılara gitmiş); orta kesim tırmanma yolu için sağlam
-			var keep: float = 1.0 if near_mid else rng.randf_range(0.15, 0.7)
-			var gap := (not near_mid) and rng.randf() < 0.45
+			var keep: float = 1.0 if near_mid else yapi.randf_range(0.15, 0.7)
+			var gap := (not near_mid) and yapi.randf() < 0.45
 			if gap:
 				keep = 0.3
 			var nr := _fix_nr(maxi(2, roundi(n * keep)), n)
@@ -160,7 +164,9 @@ static func build_hipodrom(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	# ---- ot, moloz, hayvan ----
 	K.scatter(host, Rect2(-A + 1.0, z_n + 6.0, A * 2.0 - 2.0, cz - z_n - 10.0), int(300 * k + 60), rng, 0.06, "ot")
 	K.scatter(host, Rect2(-A, z_n + 4.0, A * 2.0, cz - z_n), int(80 * k + 20), rng, 0.06, "moloz")
-	_hayvanlar(host, A, cz, z_n, rng)
+	var rh := RandomNumberGenerator.new()
+	rh.seed = 1455
+	_hayvanlar(host, A, cz, z_n, rh)
 
 
 ## Kırık basamak ile arkadaki duvar arası ya 0 ya ≥ 1,4 m olsun (dar aralık yok)
@@ -248,19 +254,42 @@ static func _sphendone(host: Node3D, A: float, band: float, wt: float, cz: float
 			K.vb(host, Vector3(wt + 0.3, 0.22, chord2), pos2 + Vector3(0, hh * 0.5 + 0.11, 0), K.STONE_D, rot)
 
 
+const GECIT := [3, 8]          # carceres'in açık kapıları (soldan sıra)
+
 static func _carceres(host: Node3D, A: float, z_n: float, k: float, rng: RandomNumberGenerator, lod: int) -> void:
 	# kuzey ucu: iki kule arasında on iki kapılı başlangıç binası, tepesi düz (tonoz sırtı, ot), kapı boşlukları koyu
 	var w := (A + _band(k) + _wall_t(k)) * 2.0
 	var depth := 12.0
 	var h := maxf(9.0 * k + 3.0, 7.0)
 	var cz := z_n + depth * 0.5 - 0.0
-	K.ground_box(host, w, h, depth, 0, cz, K.BRICK.lerp(K.STONE, 0.4), "brick")
+	# on iki kapıdan ikisinin arkası çökmüş dolgudan temizlenmiş: binanın içinden geçilir (1453'te burası yıkık, açık bir alandı;
+	# meydana yer hizasından hiç giriş yoktu)
+	var nn := 12
+	var ara := 2.0 * A / nn
+	var ge := maxf(ara - 1.0, 1.9)
+	var tas := K.BRICK.lerp(K.STONE, 0.4)
+	var x0 := -w * 0.5
+	for i: int in GECIT:
+		var gx := (i + 0.5 - nn * 0.5) * ara
+		K.ground_box(host, gx - ge * 0.5 - x0, h, depth, (gx - ge * 0.5 + x0) * 0.5, cz, tas, "brick")
+		K.ground_box(host, ge, h - 3.4, depth, gx, cz, tas, "brick", 3.4)
+		x0 = gx + ge * 0.5
+	K.ground_box(host, w * 0.5 - x0, h, depth, (w * 0.5 + x0) * 0.5, cz, tas, "brick")
 	if lod == 0:
 		# 12 kapı: pist yüzüne (+z) bakan koyu kemerli girintiler
 		var face_z := z_n + depth + 0.02
-		var nn := 12
 		for i in nn:
 			var x := (i + 0.5 - nn * 0.5) * (2.0 * A / nn)
+			if i in GECIT:
+				for fz: float in [face_z, z_n - 0.02]:
+					K.vb(host, Vector3(ge + 0.5, 0.3, 0.2), Vector3(x, 3.5, fz), K.LIGHT)
+					for s: float in [-1.0, 1.0]:
+						K.vb(host, Vector3(0.24, 3.4, 0.16), Vector3(x + s * (ge * 0.5 + 0.1), 1.7, fz), K.LIGHT.darkened(0.08))
+				# geçidin dibinde dökülmüş taşlar
+				for j in 5:
+					var by := Vector3(rng.randf_range(0.3, 0.6), rng.randf_range(0.16, 0.3), rng.randf_range(0.3, 0.55))
+					K.vb(host, by, Vector3(x + (ge * 0.5 - 0.25) * (1.0 if j % 2 == 0 else -1.0), by.y * 0.4, z_n + 1.5 + j * 2.2), K.STONE_D, Vector3(rng.randf() * 12.0, rng.randf() * 90.0, 0))
+				continue
 			K.vb(host, Vector3(2.0 * A / nn - 1.0, 3.4, 0.08), Vector3(x, 1.7, face_z), K.DARK)
 			K.vb(host, Vector3(2.0 * A / nn - 0.8, 0.2, 0.12), Vector3(x, 3.5, face_z + 0.02), K.LIGHT)
 		K.vb(host, Vector3(w, 0.3, depth + 0.4), Vector3(0, h + 0.15, cz), K.STONE_D)
@@ -387,7 +416,7 @@ static func _outer_stairs(host: Node3D, k: float) -> void:
 	# batı kenar dışından yıkık duvar boyunca moloz basamakları → son oturma basamağının üstü
 	var A := _arena_half(k)
 	var x_out := A + _band(k) + _wall_t(k)
-	var z := _len(k) * -0.12
+	var z := _len(k) * 0.04          # duvarın sağlam orta kesimi (−0,12 L'de duvar 2,8 m'ye yıkık: merdiven boşlukta bitiyordu)
 	var wall_h := _n_tiers(k) * TIER_RISE + 1.6
 	# rampa değil: 0,4 m'lik taş basamaklar, duvar yüksekliğine kadar (geniş 2 m)
 	var steps := int(wall_h / 0.4) + 1
@@ -400,14 +429,15 @@ static func _hayvanlar(host: Node3D, A: float, cz: float, z_n: float, rng: Rando
 	# kutuları, yerleri, RNG tüketimi ve sayısı eskisi gibi (görünmez katı).
 	const CK = preload("res://scripts/world/ist/canli_kit.gd")
 	for i in 18:
-		var p := Vector3(rng.randf_range(-A * 0.8, A * 0.8), 0.0, rng.randf_range(z_n + 20.0, cz - 10.0))
+		# ortadaki taş setin (yarı eni 3,8 m) dışında
+		var p := Vector3(rng.randf_range(5.2, A * 0.8) * (1.0 if rng.randf() < 0.5 else -1.0), 0.0, rng.randf_range(z_n + 20.0, cz - 10.0))
 		var horse := (i % 3) == 0
 		var bc := Color("8a6a4a") if horse else Color("ece4d2")
 		var sz := Vector3(0.5, 0.7, 1.4) if horse else Vector3(0.45, 0.5, 0.8)
 		var body := _gorunmez_kati(host, sz, Vector3(p.x, sz.y * 0.5 + (0.45 if horse else 0.0), p.z))
-		if horse:
-			_gorunmez_kati(host, Vector3(0.4, 0.45, 1.0), Vector3(p.x, 0.225, p.z)).rotation.y = rng.randf() * TAU
 		body.rotation.y = rng.randf() * TAU
+		if horse:
+			_gorunmez_kati(host, Vector3(0.4, 0.45, 1.0), Vector3(p.x, 0.225, p.z)).rotation.y = body.rotation.y
 		var mi := MeshInstance3D.new()
 		mi.mesh = CK.mesh("at" if horse else "koyun", 1, {"renk": bc, "poz": "otla" if i % 2 == 0 else "dur"})
 		mi.material_override = CK.mat()
@@ -456,7 +486,7 @@ static func climbs_hipodrom(k: float = 0.5) -> Array:
 		out.append([Vector3(sx * (A - 0.8), 0, _len(k) * 0.04), Vector3(sx * (A + (n - 1) * TIER_RUN + 0.45), n * TIER_RISE, _len(k) * 0.04), "basamak"])
 	# sokak → dış taş basamak → duvar tepesi
 	var ws := int(wall_h / 0.4) + 1
-	out.append([Vector3(-(x_out + 0.3 + (ws - 1) * 0.6 + 1.4), 0, -_len(k) * 0.12), Vector3(-(x_out + 0.3), ws * 0.4, -_len(k) * 0.12), "basamak"])
+	out.append([Vector3(-(x_out + 0.3 + (ws - 1) * 0.6 + 1.4), 0, _len(k) * 0.04), Vector3(-(x_out + 0.3), ws * 0.4, _len(k) * 0.04), "basamak"])
 	# kathisma basamakları
 	var hh := n * TIER_RISE + 5.0
 	var steps := int(hh / 0.4)

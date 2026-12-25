@@ -74,6 +74,8 @@ var _explore_hint := false
 ## Ayağın altındaki Kaldırma Formu Z-9 (uçarken görünür; aşağı bakınca)
 var _board: HoverRig
 var _fog0 := -1.0
+var _sis_ham := -1.0          # uçuşun istediği sis (Isik'in gündüz inceltmesinden önce)
+const SIS_AC := 0.17
 
 
 func _ready() -> void:
@@ -157,6 +159,7 @@ func _build_ui() -> void:
 	_toast.modulate.a = 0.0
 	_layer.add_child(_toast)
 	_refresh_ui()
+	GameState.pad_changed.connect(_refresh_ui.unbind(1))      # tuş ya da aygıt değişince yazı da değişsin
 
 
 ## Uçuşan formlar: [[numara, dünya konumu], ...]; toplananlar (form_N bayrağı) yeniden çıkmaz.
@@ -369,8 +372,17 @@ func _thin_fog(delta: float) -> void:
 			return
 		_env = (we[0] as WorldEnvironment).environment
 		_fog0 = _env.fog_density
+		_sis_ham = _fog0
 	var k := clampf((_alt - 8.0) / 30.0, 0.0, 1.0) if flying else 0.0
-	_env.fog_density = lerpf(_env.fog_density, lerpf(_fog0, minf(_fog0, ucus_sis), k), clampf(delta * 1.5, 0.0, 1.0))
+	_sis_ham = lerpf(_sis_ham, lerpf(_fog0, minf(_fog0, ucus_sis), k), clampf(delta * 1.5, 0.0, 1.0))
+	# Gündüz sisi Isik (isik.gd) da inceltiyor; ikisi birbirinin üstüne yazınca değer dört karede bir titriyor ve kare hızına
+	# göre değişiyordu. Hesaplanmış hâli verilir (iki elemanlı is_pus: Isik dokunmaz). SIS_AC: o çekişmenin 60 karedeki berraklığı.
+	if (_env.sky and _env.sky.sky_material is ProceduralSkyMaterial
+			and (_env.sky.sky_material as ProceduralSkyMaterial).sky_top_color.get_luminance() >= 0.25):
+		_env.fog_density = _sis_ham * SIS_AC
+		_env.set_meta("is_pus", [_sis_ham, _env.fog_density])
+	else:
+		_env.fog_density = _sis_ham
 
 
 ## Yapının adı. Bu ikisi haritada ve keşif kartında başka adla geçiyordu ("Pammakaristos Kilisesi" / "… Manastırı"):
@@ -411,9 +423,9 @@ func _check_landmarks() -> void:
 func _refresh_ui() -> void:
 	var parts: PackedStringArray = []
 	if can_fly:
-		parts.append(("✈ " if flying else "") + GameState.tr_pad("UI_POW_FLY"))
+		parts.append(("✈ " if flying else "") + GameState.tus_satiri("UI_POW_FLY"))
 	if can_cloak:
-		parts.append(("◌ " if cloaked else "") + GameState.tr_pad("UI_POW_CLOAK"))
+		parts.append(("◌ " if cloaked else "") + GameState.tus_satiri("UI_POW_CLOAK"))
 	_state.text = "   ".join(parts)
 	_bar.visible = can_cloak
 	_bar.value = energy

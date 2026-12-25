@@ -25,10 +25,25 @@ const YR = preload("res://scripts/world/ist/ordugah_yerleske.gd")
 const S := 0.5
 
 ## ORDUGÂH-4: görünümün tarihi (ay × 100 + gün). Varsayılan Nisan sonu (28 Nisan): kuşatma kuleleri (18 Mayıs) ve
-## lağımlar (16–25 Mayıs) YOK, yerlerinde kereste/hazırlık. Bölüm isterse plan()'dan önce değiştirir (önbellek: _plan = []).
+## lağımlar (16–25 Mayıs) YOK, yerlerinde kereste/hazırlık. plan() kurulan bölümün gününü gök takviminden alır (_bolum_gunu);
+## bölüm dışı sahnede (deneme) varsayılan kalır.
 static var tarih := 428
 
 static var _plan: Array = []
+
+
+## Kurulan (ağaca en son giren) bölümün açılış günü (ay × 100 + gün); bölüm değilse 0
+static func _bolum_gunu() -> int:
+	var t := Engine.get_main_loop() as SceneTree
+	if t == null:
+		return 0
+	for i in range(t.root.get_child_count() - 1, -1, -1):
+		var f := t.root.get_child(i).scene_file_path
+		if f.begins_with("res://scenes/chapter"):
+			var v: Array = load("res://scripts/acikdunya/gok_takvimi.gd").BOLUM.get(f.get_file().get_basename().trim_prefix("chapter"), [])
+			return int(v[1]) * 100 + int(v[0]) if v.size() >= 2 else 0
+	return 0
+
 static var _arcs := PackedFloat32Array()
 static var _wall := PackedVector2Array()
 static var _len := 0.0
@@ -119,6 +134,9 @@ static func _cells(out: Array, u0: float, u1: float, d0: float, d1: float, du: f
 static func plan() -> Array:
 	if not _plan.is_empty():
 		return _plan
+	var bg := _bolum_gunu()
+	if bg > 0:
+		tarih = bg
 	_wall_init()
 	var o: Array = []
 	# --- Sultan'ın otağı (Maltepe): Mesoteikhion karşısı, surdan ~330 m (dünya)
@@ -226,7 +244,7 @@ static func plan() -> Array:
 	var kzp: Array = []
 	for v in kz_pts:
 		kzp.append(Vector2(v.x, v.z))
-	for i in kzp.size() - 1:
+	for i in (kzp.size() - 1 if tarih >= 422 else 0):      # kızak yolu ve köprü: 22 Nisan'dan önce yok
 		var a2: Vector2 = kzp[i]
 		var b2: Vector2 = kzp[i + 1]
 		var ln := a2.distance_to(b2)
@@ -238,7 +256,8 @@ static func plan() -> Array:
 			o.append(_item("kizak", "kizak_%d_%d" % [i, j], "Gemilerin karadan yürütüldüğü yol (22 Nisan)", pa.lerp(pb, 0.5), 0.0, 45.0,
 				Vector3(80, 1, 6), "ordugah", "iz", {"line": pls, "gemi": (i == 2 and j == 0)}))
 	var fb := _fici_yeri()
-	o.append(_item("fici_kopru", "fici_kopru", "Haliç fıçı köprüsü", fb[0], fb[1], fb[2] * 0.5 + 12.0, Vector3(fb[2], 3, 6), "liman", "ordugah", {"uzunluk": fb[2]}))
+	if tarih >= 501:          # köprü 1 Mayıs'ta kurulur (18. bölüm)
+		o.append(_item("fici_kopru", "fici_kopru", "Haliç fıçı köprüsü", fb[0], fb[1], fb[2] * 0.5 + 12.0, Vector3(fb[2], 3, 6), "liman", "ordugah", {"uzunluk": fb[2]}))
 	_plan = o
 	return o
 

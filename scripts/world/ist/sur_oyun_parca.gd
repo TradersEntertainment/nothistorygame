@@ -616,7 +616,7 @@ class KapiKanat extends Node3D:
 				var w := gw * 0.5
 				# TUR-14: tahta tahta (≈ 27 cm, ton, damar), kuşaklarda çivi başı (IstSurlarKapi.kanat_ag; kaplama aynı)
 				var dg = KULE.Ag.new()
-				IstSurlarKapi.kanat_ag(ag, dg, minf(0.0, -sx * w), maxf(0.0, -sx * w), hk, -0.14, 0.28, zk * 3.0 + sx * 7.0)
+				IstSurlarKapi.kanat_ag(ag, dg, minf(0.0, -sx * w), maxf(0.0, -sx * w), hk, -0.14, 0.28, zk * 3.0 + sx * 7.0, true, 1.0)
 				ag.mesh_ekle(mente, IstSurlarKapi.kanat_mat(), "Ahsap_KanatTahta")
 				dg.mesh_ekle(mente, Props.mat(IstSurlarKapi.C_IRON, 0.0, false, ""), "Demir_KanatKusak", false)
 				var b := StaticBody3D.new()
@@ -632,7 +632,8 @@ class KapiKanat extends Node3D:
 	func ac(p_acik: bool, anim := true) -> void:
 		acik = p_acik
 		for m: Node3D in kanatlar:
-			var hedef := deg_to_rad(95.0) * float(m.get_meta("yon")) if acik else 0.0
+			# şehre doğru açılır (95° ile ovaya dönüyordu: ucu surdan dışarı taşıyor, yan duvara giriyordu)
+			var hedef := deg_to_rad(-88.0) * float(m.get_meta("yon")) if acik else 0.0
 			if anim and is_inside_tree():
 				create_tween().tween_property(m, "rotation:y", hedef, 1.6).set_trans(Tween.TRANS_SINE)
 			else:
@@ -833,6 +834,18 @@ class GedikOnarim extends Node3D:
 			b.set_meta("wall", true)
 			_katman.add_child(b)
 			_katilar.append(b)
+			# Yığının ovaya bakan yarısı da katı (içine 1,6 m giriliyordu). Tepesi ötekiyle aynı: geçit yine kapalı. `wall`
+			# işareti ve _katilar kaydı yok: düellocuların giriş yeri eski kutuya göre seçilir.
+			var alt := PARCA_._profil_y(pr["pts"], zs + 1.85) - 0.1
+			var b3 := StaticBody3D.new()
+			b3.name = "Toprak_GedikSet_OnCarp"
+			var cs3 := CollisionShape3D.new()
+			var bs3 := BoxShape3D.new()
+			bs3.size = Vector3(IstSurlar.GEDIK_W + 0.2, ys + 1.3 - alt, 1.25)
+			cs3.shape = bs3
+			b3.add_child(cs3)
+			b3.position = Vector3(gx, (ys + 1.3 + alt) * 0.5, zs + 1.225)
+			_katman.add_child(b3)
 		if asama_n >= 4:
 			# sur yolu tahtası: iki kırık sur ucuna gömülü iki boyuna kiriş (köprü gibi), üstte enine tahtalar; kirişleri sur
 			# uçlarından çıkan kısa payandalar taşır. Eskiden molozdan sur

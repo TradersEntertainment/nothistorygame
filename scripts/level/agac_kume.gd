@@ -258,7 +258,7 @@ static func asma_cardagi(parent: Node3D, p: Vector3, boy: Vector2, h: float, ahs
 ## (altından bakınca dallar kopuk iki kütüğün üstünde duruyor, taçta kara çekirdek görünüyordu)
 static func kit_ag(tur: String, d: Dictionary, lod: int, yakin := false) -> ArrayMesh:
 	yakin = yakin and lod == 0
-	var k := "kit|%s|%d%s" % [tur, lod, "|y" if yakin else ""]
+	var k := "kit|%s|%d%s|%.2f" % [tur, lod, "|y" if yakin else "", d.get("cio", 0.0)]
 	if _ag.has(k):
 		return _ag[k]
 	var g := Ag.new()
@@ -335,7 +335,27 @@ static func kit_ag(tur: String, d: Dictionary, lod: int, yakin := false) -> Arra
 
 
 ## tur: "cinar" | "servi" | "cam" | "cali"; boy: metre (taban y = 0)
+## Gövde ölçüsü (yarıçap, boy; m): Scenery.scatter ağacı bununla katı yapar. Servinin yaprağı yere kadar iner: gövdeden geniş
+static func govde_olcu(tur: String, boy: float) -> Vector2:
+	match tur:
+		"servi":
+			return Vector2(boy * 0.05, boy * 0.45)
+		"cinar":
+			return Vector2(boy * 0.042, boy * 0.36)
+		"cam":
+			return Vector2(boy * 0.042, boy * 0.6)
+	return Vector2.ZERO
+
+
 static func ag(tur: String, boy: float) -> ArrayMesh:
+	var yeni := not _ag.has("%s|%.1f" % [tur, boy])
+	var m := _ag_kur(tur, boy)
+	if yeni and govde_olcu(tur, boy) != Vector2.ZERO:
+		m.set_meta("govde", govde_olcu(tur, boy))
+	return m
+
+
+static func _ag_kur(tur: String, boy: float) -> ArrayMesh:
 	var k := "%s|%.1f" % [tur, boy]
 	if _ag.has(k):
 		return _ag[k]

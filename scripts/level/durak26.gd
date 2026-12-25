@@ -27,12 +27,40 @@ static func _yer(ata: Node3D, c: Vector3, s: Vector2, tur: int) -> void:
 	C._duzlem(ata, c, s, m)
 
 
+## Cadde x -70..70; batıda caminin önündeki yaya meydanı (x -91..-70), doğuda enine sokak (x 70..74). İki uç da evlerle kapanır
+## (cepheler). Kaldırım ve meydan 0,13 yüksek ve öyle basılır; bordür boyunca görünmez alçak eğim oyuncuyu takılmadan çıkarır.
 static func zemin(ata: Node3D) -> void:
-	Mutfak.kati(ata, Vector3(140, 0.2, 40), Vector3(0, -0.1, 0))
+	Mutfak.kati(ata, Vector3(167, 0.2, 40), Vector3(-7.5, -0.1, 0))
 	_yer(ata, Vector3(0, 0, 2.1), Vector2(140, 6.2), 0)
 	_yer(ata, Vector3(0, 0.13, -3.55), Vector2(140, 5.0), 1)
 	_yer(ata, Vector3(0, 0.13, 7.25), Vector2(140, 4.0), 1)
+	_yer(ata, Vector3(-80.6, 0.13, 1.6), Vector2(21.2, 29.4), 1)
+	_yer(ata, Vector3(72.05, 0.0, 1.6), Vector2(4.1, 29.4), 0)
+	Mutfak.kati(ata, Vector3(140, 0.13, 5.4), Vector3(0, 0.065, -3.75))
+	Mutfak.kati(ata, Vector3(140, 0.13, 4.4), Vector3(0, 0.065, 7.45))
+	Mutfak.kati(ata, Vector3(22.0, 0.13, 31.0), Vector3(-81.0, 0.065, 1.6))
+	var bx := func(c: Vector3, uz: float, yaw: float) -> void:      # eğim: c bordürün üst kenarı, yaw yolun yönü (yerel +z'ye iner)
+		var b := Props.solid(ata, Vector3(uz, 0.1, 0.52), Vector3.ZERO, Color.WHITE)
+		b.get_child(0).visible = false
+		b.set_meta("no_climb", true)
+		var e := asin(0.13 / 0.5)
+		b.transform = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, e), c) * Transform3D(Basis(), Vector3(0, -0.05, 0.25))
+	bx.call(Vector3(0, 0.13, -1.05), 140.0, 0.0)
+	bx.call(Vector3(0, 0.13, 5.25), 140.0, PI)
+	bx.call(Vector3(-70.0, 0.13, 2.1), 6.2, PI * 0.5)
+	for z: float in [-3.75, 7.45]:
+		bx.call(Vector3(70.0, 0.13, z), 5.4, PI * 0.5)
 	var o := Ofis.new()
+	for i in 6:      # meydanın bordürü ve arabayı durduran demir babalar
+		o.kutu(_t(Vector3(-70.0, 0.05, -0.45 + i * 1.03), PI * 0.5), Vector3(1.015, 0.18, 0.16), 0.025, Color("9a978f").darkened(0.05 * ((i * 7) % 4)))
+	for i in 5:
+		var bp := Vector3(-70.55, 0.13, -0.5 + i * 1.3)
+		o.torna(_t(bp), [[0.0, 0.0], [0.13, 0.0], [0.13, 0.025], [0.075, 0.05], [0.07, 0.72], [0.085, 0.75], [0.085, 0.8], [0.06, 0.86], [0.0, 0.89]], Color("2f3338"), 18, "parlak")
+		o.torna(_t(bp), [[0.0735, 0.5], [0.0735, 0.6]], Color("d8d4c8"), 18)
+		Mutfak.kati(ata, Vector3(0.16, 0.9, 0.16), bp + Vector3(0, 0.45, 0))
+	for e: float in [-1.0, 1.0]:      # enine sokağın köşesinde kaldırımın yan bordürü
+		for i in 5 if e < 0.0 else 4:
+			o.kutu(_t(Vector3(70.0, 0.05, -1.5 - i if e < 0.0 else 5.75 + i), PI * 0.5), Vector3(0.985, 0.18, 0.16), 0.025, Color("9a978f").darkened(0.05 * ((i * 7) % 4)))
 	for z: float in [-1.0, 5.2]:
 		for i in 140:
 			var x := -69.5 + i
@@ -103,6 +131,7 @@ static func is_hani(yan: Node3D, x0: float, x1: float, kat: int, kusak: Color, r
 	o.kutu(_t(Vector3(xc, h, 0.0)), Vector3(w + 0.1, 0.5, 0.5), 0.03, Color("b4b8bc"))
 	o.kutu(_t(Vector3(xc, 3.32, 0.12)), Vector3(w + 0.1, 0.34, 0.5), 0.03, Color("b4b8bc"))
 	o.kur(yan)
+	Mutfak.kati(yan, Vector3(w, 3.3, 7.0), Vector3(xc, 1.65, -3.5))
 	var mi := MeshInstance3D.new()
 	mi.name = "Camlar"
 	mi.mesh = st.commit()
@@ -211,6 +240,9 @@ static func dukkan(yan: Node3D, lx: float, w: float, yazi: String, renk: Color, 
 	l.light_energy = 1.1
 	l.omni_range = 3.0
 	yan.add_child(l)
+	Mutfak.kati(yan, Vector3(w, 3.0, 0.14), Vector3(lx, 1.5, -0.02))      # camın ve kapalı kapının hattı
+	if tur == "market":      # kaldırımdaki meyve kasaları
+		Mutfak.kati(yan, Vector3(2.5, 0.5, 0.5), Vector3(lx - w * 0.5 + 1.38, 0.25, 0.5))
 
 
 ## Caddenin iki yakası. sus: durağın arkasındaki dükkânların yazısı dünya sonucundan bağımsızdır (tabelalar monday.gd'de)
@@ -242,7 +274,7 @@ static func cepheler(ata: Node3D, r: RandomNumberGenerator) -> void:
 	guney.rotation.y = PI
 	ata.add_child(guney)
 	var gd := [[-13.0, 4.6, "TAZE MARKET", Color("2f7a3e"), Color("fff8e0"), "market"]]
-	var gs := [[-70.0, -60.0, 5], [-60.0, -51.0, 4], [-51.0, -42.0, 5], [-42.0, -33.0, 4], [-33.0, -25.0, 5], [-25.0, -17.0, 4], [-17.0, -8.5, 5], [-8.5, 0.0, 4], [0.0, 9.0, 5], [9.0, 18.0, 4], [18.0, 28.0, 5], [28.0, 38.0, 4], [38.0, 48.0, 5], [48.0, 60.0, 4]]
+	var gs := [[-70.0, -60.0, 5], [-60.0, -51.0, 4], [-51.0, -42.0, 5], [-42.0, -33.0, 4], [-33.0, -25.0, 5], [-25.0, -17.0, 4], [-17.0, -8.5, 5], [-8.5, 0.0, 4], [0.0, 9.0, 5], [9.0, 18.0, 4], [18.0, 28.0, 5], [28.0, 38.0, 4], [38.0, 48.0, 5], [48.0, 60.0, 4], [60.0, 70.0, 5]]
 	for i in gs.size():
 		var a: Array = gs[i]
 		var acik: Array = []
@@ -258,7 +290,16 @@ static func cepheler(ata: Node3D, r: RandomNumberGenerator) -> void:
 	dogu.rotation.y = -PI * 0.5
 	ata.add_child(dogu)
 	for i in 3:
-		C.apartman(dogu, -13.5 + i * 9.0, -4.5 + i * 9.0, 4 + i % 2, boya[i], dg[i], r, [], [], true)
+		C.apartman(dogu, [-15.4, -4.5, 4.5][i], [-4.5, 4.5, 14.6][i], 4 + i % 2, boya[i], dg[i], r, [], [], true)
+	# enine sokağın ve cami meydanının iki yanı (köşe evlerin arkasıyla aynı hizada; eskiden buralar boşluktu)
+	for q: Array in [[Vector3(0, 0, -12.9), 0.0, [[-91.6, -80.5, 4], [-80.5, -70.0, 5], [70.0, 74.2, 4]]], [Vector3(0, 0, 16.1), PI, [[70.0, 80.5, 5], [80.5, 91.6, 4], [-74.2, -70.0, 5]]]]:
+		var y := Node3D.new()
+		y.position = q[0]
+		y.rotation.y = q[1]
+		ata.add_child(y)
+		for i in 3:
+			var a: Array = q[2][i]
+			C.apartman(y, a[0], a[1], a[2], boya[(i * 2 + (3 if q[1] > 0.0 else 1)) % boya.size()], dg[(i + 1) % 4], r, [], [], true)
 	D.gunduz = false
 
 
@@ -402,6 +443,7 @@ static func araba(ata: Node3D, p: Vector3, yaw: float, renk: Color, tip := 0, pl
 		Props.label(n, plaka, Vector3(q[0] + 0.009 * signf(q[2]), q[1], -0.02), 20, Color("15171c"), Vector3(0, q[2], 0), 0.42)
 	o.golge(Vector3(0, 0.002, 0), 0.0, 3.7, 1.45, 0.62, 0.3)
 	o.kur(n)
+	Mutfak.kati(n, Vector3(2.08 - ar, 1.45, 1.76), Vector3((2.08 + ar) * 0.5, 0.725, 0))
 	return n
 
 
@@ -425,6 +467,7 @@ static func servis(ata: Node3D) -> void:
 	var o := Ofis.new()
 	o.golge(Vector3(0, 0.002, 0), 0.0, 5.2, 1.8, 0.62, 0.32)
 	o.kur(ata)
+	Mutfak.kati(ata, Vector3(5.2, 2.3, 1.9), Vector3(0, 1.15, 0))
 
 
 # ---------------------------------------------------------------- durak, pano, büfe, gazete standı
@@ -482,6 +525,9 @@ static func durak(ata: Node3D, st: Vector3) -> void:
 	o.golge(st + Vector3(0.35, 0.13, -0.4), 0.0, 2.0, 0.3, 0.35, 0.2)
 	o.golge(ck, 0.0, 0.4, 0.4, 0.4, 0.15)
 	o.kur(ata)
+	for k: Array in [[Vector3(3.6, 2.4, 0.1), Vector3(0, 1.2, -0.72)], [Vector3(0.16, 2.4, 1.14), Vector3(-1.75, 1.2, -0.14)], [Vector3(2.1, 0.46, 0.42), Vector3(0.35, 0.23, -0.39)],
+			[Vector3(0.12, 3.0, 0.12), Vector3(2.75, 1.5, 0.35)], [Vector3(0.48, 0.8, 0.48), Vector3(2.1, 0.4, -0.75)], [Vector3(0.12, 2.4, 0.12), Vector3(1.75, 1.2, -0.72)]]:
+		Mutfak.kati(ata, k[0], st + g + (k[1] as Vector3))
 
 
 ## Reklam panosu: iki çelik ayak, derin kasa, üstte üç ışık kolu. bp: yer ortası; yüz 4,6 × 2,2 m, ortası 3,8 m
@@ -500,6 +546,8 @@ static func pano(ata: Node3D, bp: Vector3, zemin_: Color, serit: Color) -> void:
 		o.boru(bp + Vector3(x, 5.0, -0.05), bp + Vector3(x, 5.28, 0.5), 0.02, ALU, "mat", 6)
 		o.kutu(_t(bp + Vector3(x, 5.27, 0.56), 0.0, Vector3(0.7, 0, 0)), Vector3(0.34, 0.07, 0.2), 0.02, KOYU)
 	o.kur(ata)
+	for x: float in [-1.5, 1.5]:
+		Mutfak.kati(ata, Vector3(0.24, 2.6, 0.28), bp + Vector3(x, 1.43, -0.1))
 
 
 ## Büfe: yuvarlak köşeli sac kulübe; önde tezgâh boşluğu, arkada cips ve bisküvi rafı, tost makinesi, yanda içecek dolabı
@@ -555,6 +603,8 @@ static func bufe(ata: Node3D, p: Vector3, yazi: String) -> void:
 	l.omni_range = 2.4
 	n.add_child(l)
 	Mutfak.kati(n, Vector3(3.0, 2.6, 2.0), Vector3(0, 1.3, 0))
+	Mutfak.kati(n, Vector3(0.7, 1.9, 0.6), Vector3(1.92, 0.95, 0.57))      # içecek dolabı
+	Mutfak.kati(n, Vector3(0.55, 0.76, 0.4), Vector3(-1.95, 0.38, 0.55))      # su kolileri
 
 
 static func _simit(o: Ofis, t: Transform3D, r: float) -> void:
@@ -603,6 +653,7 @@ static func stant(ata: Node3D, np: Vector3) -> void:
 		o.kutu(_t(Vector3(e, 1.77, -0.02), 0.0, eg), Vector3(0.03, 0.07, 0.03), 0.006, Color("c89a60"))
 	o.golge(Vector3.ZERO, 0.0, 1.8, 0.7, 0.45, 0.2)
 	o.kur(n)
+	Mutfak.kati(n, Vector3(1.95, 2.0, 0.78), Vector3(0, 1.0, -0.04))
 
 
 ## Simitçi arabası (hazır model) ve üstünde yazı
@@ -613,6 +664,7 @@ static func simitci(ata: Node3D, p: Vector3) -> void:
 	o.golge(p + Vector3(0, 0.13, 0), 0.0, 0.7, 1.1, 0.45, 0.2)
 	o.kur(ata)
 	Props.label(ata, "SİMİT 20 TL", p + Vector3(0, 0.69, 0.67), 26, Color("a8262a"), Vector3.ZERO, 0.55)
+	Mutfak.kati(ata, Vector3(0.82, 1.7, 1.3), p + Vector3(0, 0.98, 0))
 
 
 ## Sakabaşı çeşmesi: mermer ayna taşı, sivri kemer, kurna, pirinç musluk. p: yer ortası (yüzü +z)
@@ -683,5 +735,7 @@ static func cami(ata: Node3D, p: Vector3) -> void:
 	for z: float in [-21.0, 21.0]:
 		var c := p + Vector3(8.0, 0, z)
 		o.torna(_t(c), [[2.1, 0.0], [2.1, 13.0], [1.5, 15.0], [1.5, 27.0], [1.9, 27.8], [2.1, 28.2], [2.1, 29.2], [1.35, 29.2], [1.35, 37.0], [1.75, 37.8], [1.95, 38.2], [1.95, 39.2], [1.2, 39.2], [1.2, 45.0], [1.45, 45.2]], tas.lightened(0.06), 14)
+		Mutfak.kati(ata, Vector3(3.8, 12.0, 3.8), c + Vector3(0, 6.0, 0))
 		o.torna(_t(c), [[1.5, 45.2], [0.1, 54.0], [0.05, 55.2], [0.0, 55.4]], kur, 14)
 	o.kur(ata)
+	Mutfak.kati(ata, Vector3(26, 12, 38), p + Vector3(0, 6.0, 0))

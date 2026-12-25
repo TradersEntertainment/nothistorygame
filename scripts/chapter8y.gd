@@ -992,7 +992,7 @@ func _build_lines() -> void:
 	Stage.station(self, "stir_pot", Vector3(9.0, 0, 133.0), Vector3(-1, 0, 0), {"ground": gy, "fire": true})
 	Stage.station(self, "drink", Vector3(-9.0, 0, 136.0), Vector3(1, 0, 0.2), {"ground": gy})
 	Stage.station(self, "carry_sack", Vector3(-10.5, 0, 128.0), Vector3(0.3, 0, 1), {"ground": gy})
-	# Çadırlar: koridorun iki yanında, ordugâhın ilk sıraları (çarpışmasız; koridorun dışında)
+	# Çadırlar: koridorun iki yanında, ordugâhın ilk sıraları
 	var tx: Array = []
 	var tc: Array = []
 	for i in 8:
@@ -1015,6 +1015,7 @@ func _build_lines() -> void:
 			cadir = not GModel.coklu(self, "asker_cadiri2", hd, xs, false).is_empty() or cadir
 	if not cadir:
 		Scenery.scatter(self, Scenery.tent_mesh(Color("7a3a2e")), tx, tc)
+	preload("res://scripts/level/ordugah_onu.gd").cadir_katisi(self, tx, 0.8)
 	preload("res://scripts/level/ordugah_onu.gd").kur(self, gy)      # siperle pazar arası: ateş başları, çatmalar, erzak
 	_build_market()
 
@@ -1359,6 +1360,7 @@ func _dust(at: Vector3) -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2(0.16, 0.16)
 	q.material = Vfx._soft_mat(Color(0.74, 0.64, 0.5, 0.42))
+	q.material.billboard_keep_scale = true      # doğmamış parçacık görünmez (_soft_mat)
 	p.mesh = q
 	p.one_shot = true
 	p.amount = 10
@@ -1369,8 +1371,6 @@ func _dust(at: Vector3) -> void:
 	p.initial_velocity_min = 0.4
 	p.initial_velocity_max = 1.0
 	p.gravity = Vector3(0, -1.2, 0)
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.3
 	add_child(p)
 	p.global_position = at + Vector3(0, 0.05, 0)
 	p.emitting = true

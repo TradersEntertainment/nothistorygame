@@ -128,11 +128,13 @@ static func toprak_mat(c: Color) -> Material:
 	return load("res://scripts/world/ist/sur_gorunus.gd")._moloz_mat(c)
 
 
-## Taş serpmesi: yerler [Vector3 konum, boy, tuğla mı] listesi. Dört ağ, dört çizim.
-static func serp(parent: Node3D, yerler: Array, rng: RandomNumberGenerator, ad := "Tas_Moloz") -> void:
+## Taş serpmesi: yerler [Vector3 konum, boy, tuğla mı] listesi (Transform3D de olur: yeri ve boyu alınır, taş sayılır; hipodrom ve
+## liman taşları böyle geliyor, tür uyuşmazlığından hiç çizilmiyordu). Dört ağ, dört çizim.
+static func serp(parent: Node3D, yerler: Array, rng: RandomNumberGenerator, ad := "Tas_Moloz", ton := Color.WHITE) -> void:
 	var xf := [[], [], [], []]
 	var rk := [[], [], [], []]
-	for y: Array in yerler:
+	for yer in yerler:
+		var y: Array = [(yer as Transform3D).origin, (yer as Transform3D).basis.get_scale().x, false] if yer is Transform3D else yer
 		var i := rng.randi() % 4
 		var b: float = y[1]
 		var tugla: bool = y[2]
@@ -143,7 +145,7 @@ static func serp(parent: Node3D, yerler: Array, rng: RandomNumberGenerator, ad :
 			i = 0      # tuğla ve taşların dörtte biri yontulmuş parça, gerisi biçimsiz kırık (hepsi küptü)
 		(xf[i] as Array).append(Transform3D(ba, (y[0] as Vector3) + Vector3(0, olc.y * rng.randf_range(0.12, 0.42), 0)))
 		var pal: Array = TUGLA_RENK if tugla else TAS_RENK
-		(rk[i] as Array).append((pal[rng.randi() % pal.size()] as Color).darkened(rng.randf() * 0.22).lightened(0.08))
+		(rk[i] as Array).append((pal[rng.randi() % pal.size()] as Color).darkened(rng.randf() * 0.22).lightened(0.08) * ton)
 	for i in 4:
 		if (xf[i] as Array).is_empty():
 			continue
@@ -252,6 +254,84 @@ static func _nz(tohum: int, sik: float) -> FastNoiseLite:
 	return n
 
 
+static var RAMPA_IPUCU := Color("a89a84").srgb_to_linear()
+
+
+## Rampada çıkıp inenlerin çamurdaki ayak izleri: iki üç sıra, topuk ve taban ayrı, yokuş yönünde. Tek çizim
+static var _iz_mat: StandardMaterial3D
+static func _ayak_izi(parent: Node3D, x: float, z0: float, z1: float, yol: Callable, yy: Callable, taban: Callable, tohum: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum + 77
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 0
+	for sira in 5:
+		var z := z0 + rng.randf_range(0.2, 1.0)
+		var kay := rng.randf_range(-0.75, 0.75)
+		var sol := 1.0
+		while z < z1 - 0.3:
+			z += rng.randf_range(0.5, 0.68)
+			sol = -sol
+			# eksen: yol uzaklığının en küçük olduğu x
+			var xm := 0.0
+			var en := INF
+			for k in 13:
+				var q: float = yol.call(-1.8 + k * 0.3, z)
+				if q < en:
+					en = q
+					xm = -1.8 + k * 0.3
+			var xl := xm + kay + sol * 0.11 + rng.randf_range(-0.05, 0.05)
+			if rng.randf() < 0.22 or float(yy.call(xl, z)) - float(taban.call(z)) < 0.2:
+				continue
+			var ya: float = yy.call(xl, z - 0.13)
+			var yb: float = yy.call(xl, z + 0.13)
+			if absf(ya - yb) > 0.3:
+				continue
+			var ileri := Vector3(sol * 0.12 + rng.randf_range(-0.1, 0.1), (yb - ya) / 0.26, 1.0).normalized() * (1.0 if sira % 2 else -1.0)
+			var yan := Vector3(1.0, (float(yy.call(xl + 0.1, z)) - float(yy.call(xl - 0.1, z))) / 0.2, 0.0).normalized()
+			var nr := ileri.cross(yan).normalized()
+			if nr.y < 0.0:
+				nr = -nr
+			var o := Vector3(x + xl, (ya + yb) * 0.5, z) + nr * 0.018
+			var koyu := rng.randf_range(0.3, 0.55)
+			for p: Array in [[0.055, 0.052, 0.09], [-0.085, 0.036, 0.045]]:      # taban, topuk: [ileri, yarı en, yarı boy]
+				for k in 9:
+					var a := TAU * k / 8.0
+					st.set_normal(nr)
+					st.set_color(Color(0.09, 0.07, 0.055, 0.0))
+					st.add_vertex(o + ileri * (float(p[0]) + sin(a) * float(p[2]) * 1.35) + yan * cos(a) * float(p[1]) * 1.35)
+				for k in 9:
+					var a := TAU * k / 8.0
+					st.set_normal(nr)
+					st.set_color(Color(0.09, 0.07, 0.055, koyu))
+					st.add_vertex(o + ileri * (float(p[0]) + sin(a) * float(p[2])) + yan * cos(a) * float(p[1]))
+				st.set_normal(nr)
+				st.set_color(Color(0.12, 0.095, 0.075, koyu))
+				st.add_vertex(o + ileri * float(p[0]))
+				for k in 8:
+					for t: int in [n + k, n + k + 1, n + 9 + k, n + k + 1, n + 10 + k, n + 9 + k, n + 9 + k, n + 10 + k, n + 18]:
+						st.add_index(t)
+				n += 19
+	if n == 0:
+		return
+	if _iz_mat == null:
+		_iz_mat = StandardMaterial3D.new()
+		_iz_mat.vertex_color_use_as_albedo = true
+		_iz_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_iz_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_iz_mat.roughness = 1.0
+		_iz_mat.metallic_specular = 0.0
+	var mi := MeshInstance3D.new()
+	mi.name = "Iz_Rampa"
+	mi.mesh = st.commit()
+	mi.material_override = _iz_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 45.0
+	mi.set_meta("no_walk", true)
+	mi.set_meta("no_bake", true)
+	parent.add_child(mi)
+
+
 ## Boy kesitli tümseğin görünen yüzü. y_al(x yerel, z) → çarpışma yüzünün yüksekliği; taban(z) → çevre zemin; hw + omuz: yarı en.
 ## moloz: kırık sur taşı bol; değilse döküm toprak (az taş, birkaç dal).
 static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, omuz: float, y_al: Callable, taban: Callable, col: Color,
@@ -261,17 +341,27 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 	var ny := _nz(tohum + 3, 0.16)
 	var W0 := hw + omuz + 0.7
 	var W := W0 + yelpaze
-	var nx := maxi(8, int(W * 2.0 / 0.42))
-	var nz_ := maxi(6, int((z1 - z0) / 0.42))
+	var adim := 0.3 if moloz else 0.42
+	var nx := maxi(8, int(W * 2.0 / adim))
+	var nz_ := maxi(6, int((z1 - z0) / adim))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Çiğnenen yolun ekseninden uzaklık (0 orta … 1+ dışarısı): kıvrılır, eni değişir
+	var yol := func(xl: float, z: float) -> float:
+		return absf(xl + ny.get_noise_2d(z * 1.6, 40.0) * 2.6) / (0.75 + 0.7 * absf(ny.get_noise_2d(z * 3.0, 90.0)))
+	# Yağmur yarığı (0…1): yamaç aşağı (z boyunca) kıvrılarak inen dar oluklar; yolun üstünde yok
+	var yarik := func(xl: float, z: float) -> float:
+		var s := xl + ny.get_noise_2d(z * 2.6, 140.0) * 1.7
+		var o := 1.0 - minf(1.0, absf(nz.get_noise_2d(s * 1.25, z * 0.16 + 200.0)) * 7.0)
+		return o * smoothstep(0.9, 2.0, float(yol.call(xl, z))) * smoothstep(-0.25, 0.1, ny.get_noise_2d(xl * 1.5 + 60.0, z * 1.5))
 	var yy := func(xl: float, z: float) -> float:
 		var tb: float = taban.call(z)
 		var y: float = y_al.call(xl, z)
 		var kk := clampf((y - tb) / 0.5, 0.0, 1.0)             # eteklerde engebe söner, zemine oturur
 		var u := absf(xl) / W
 		return y + (nz.get_noise_2d(xl * 2.2, z * 2.2) * 0.1 + 0.015) * kk + (ny.get_noise_2d(xl * 2.0, z * 2.0) * 0.16 * smoothstep(0.35, 0.7, u)) * kk \
-				- (0.09 * smoothstep(W0 * 0.8, W0, absf(xl)) + 0.2 * smoothstep(W0, W0 + 0.5, absf(xl))) * (1.0 - kk) + ny.get_noise_2d(xl * 7.0, z * 7.0) * 0.09 * (1.0 - kk)      # kenarı girintili (pergelle çizilmiş gibiydi)
+				- (0.09 * smoothstep(W0 * 0.8, W0, absf(xl)) + 0.2 * smoothstep(W0, W0 + 0.5, absf(xl))) * (1.0 - kk) + ny.get_noise_2d(xl * 7.0, z * 7.0) * 0.09 * (1.0 - kk) \
+				- (float(yarik.call(xl, z)) * 0.17 * kk if moloz else 0.0)      # kenarı girintili (pergelle çizilmiş gibiydi)
 	var ys := PackedFloat32Array()
 	for j in nz_ + 1:
 		var z := lerpf(z0, z1, float(j) / nz_)
@@ -293,9 +383,18 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 			var xl := lerpf(-W, W, float(i) / nx)
 			var z := lerpf(z0, z1, float(j) / nz_)
 			# Sırtta çiğnenmiş, çamurlu bir iz: kıvrılır, eni değişir (tek ton gri şerit gibi duruyordu); köşe rengi ipucuyla çarpılır
-			var iz := absf(xl + ny.get_noise_2d(z * 1.6, 40.0) * 2.6) / (0.75 + 0.7 * absf(ny.get_noise_2d(z * 3.0, 90.0)))
-			var ton := lerpf(0.72, 1.0, smoothstep(0.3, 2.2, iz + nz.get_noise_2d(xl * 3.0, z * 3.0) * 0.5)) * (1.0 + ny.get_noise_2d(xl * 4.0, z * 4.0) * 0.35)
-			st.set_color(Color(ton, ton, ton) if moloz else Color.WHITE)
+			var renk := Color.WHITE
+			if moloz:      # üç ayrı toprak: kahve yamaç, akmış kireç harcı ve taş unu, çiğnenmiş koyu çamur; yarığın dibi nemli
+				var iz: float = float(yol.call(xl, z)) + nz.get_noise_2d(xl * 3.0, z * 3.0) * 0.5
+				var harc := smoothstep(0.0, 0.2, nz.get_noise_2d(xl * 0.62 + 70.0, z * 0.34) + nz.get_noise_2d(xl * 3.4, z * 2.0) * 0.22)
+				var tug := smoothstep(0.16, 0.34, nz.get_noise_2d(xl * 0.8 - 90.0, z * 0.6)) * (1.0 - harc)
+				renk = Color("68533c").lerp(Color("877c69"), harc * 0.8).lerp(Color("75543f"), tug * 0.4)
+				renk = renk.lerp(Color("55463a"), 0.85 * (1.0 - smoothstep(0.35, 1.5, iz)))
+				renk = renk.darkened(0.34 * float(yarik.call(xl, z)))
+				var ton := 0.94 + ny.get_noise_2d(xl * 4.0, z * 4.0) * 0.4
+				renk = Color(renk.r * ton, renk.g * ton, renk.b * ton).srgb_to_linear()
+				renk = Color(minf(renk.r / RAMPA_IPUCU.r, 1.0), minf(renk.g / RAMPA_IPUCU.g, 1.0), minf(renk.b / RAMPA_IPUCU.b, 1.0))
+			st.set_color(renk)
 			st.add_vertex(Vector3(x + xl, ys[j * (nx + 1) + i], z))
 	for j in nz_:
 		for i in nx:
@@ -314,9 +413,15 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 	mi.name = ad
 	mi.mesh = st.commit()
 	# Ovanın toprak dili (çakıl, çatlak): eski moloz dokusu eğimde mermer damarı gibi uzuyor, gece açık gri örtü okunuyordu
-	preload("res://scripts/level/zemin.gd").kutu_zemin(mi, Color("6d5439") if moloz else Color("54452f"), "kusatma", {"c_kaya": Color("574a3a")})
+	# Moloz rampada ton köşe renginden gelir (ipucu yalnız üst sınır); yuvarlak çakıl dokusu kısılı: her yer aynı çakıl okunuyordu
+	if moloz:
+		preload("res://scripts/level/zemin.gd").kutu_zemin(mi, RAMPA_IPUCU.linear_to_srgb(), "kusatma", {"c_kaya": Color("574a3a"), "c_cakil": Color("7d705d"), "cakil_carpan": 0.1})
+	else:
+		preload("res://scripts/level/zemin.gd").kutu_zemin(mi, Color("54452f"), "kusatma", {"c_kaya": Color("574a3a")})
 	mi.set_meta("no_walk", true)
 	parent.add_child(mi)
+	if moloz:
+		_ayak_izi(parent, x, z0, z1, yol, yy, taban, tohum)
 	# taşlar: sırtta küçük kırıklar (yürünen yer), omuz ve eteklerde iri bloklar
 	var rng := RandomNumberGenerator.new()
 	rng.seed = tohum + 11

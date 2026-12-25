@@ -422,6 +422,7 @@ static func far_hub(parent: Node3D, xf: Transform3D) -> MeshInstance3D:
 		hi.set_meta("no_walk", true)
 		if mi == null:
 			mi = hi
+	_coklu_tasi(c, xf, parent, 300.0)
 	# Çarpışma: bölümün kendi gövdeleri (evler, duvarlar, kuleler, çeşme) aynı yerde; yürüyen ve uçan içinden geçmez
 	var body := StaticBody3D.new()
 	body.name = "FarHubBody"
@@ -447,6 +448,56 @@ static func far_hub(parent: Node3D, xf: Transform3D) -> MeshInstance3D:
 	mi.add_child(body)
 	c.queue_free()
 	return mi
+
+
+## bake yalnız MeshInstance3D pişirir: çoklu örgüler (Giustiniani'nin kalas iskelesi ve masası, kaldırım kenar taşları,
+## kilise pencereleri) düşüyor, çarpışmaları kalıyordu (görünmez engel). Aynı ağ + malzeme tek düğümde toplanıp taşınır.
+static func _coklu_tasi(kok: Node3D, xf: Transform3D, parent: Node3D, uzak: float) -> void:
+	var grup := {}
+	for n: MultiMeshInstance3D in kok.find_children("*", "MultiMeshInstance3D", true, false):
+		var mm := n.multimesh
+		if mm == null or mm.mesh == null or mm.transform_format != MultiMesh.TRANSFORM_3D or mm.use_custom_data:
+			continue
+		var rel := Transform3D.IDENTITY
+		var cur: Node = n
+		var atla := false
+		while cur != null and cur != kok:
+			if cur is Person or (cur is Node3D and not (cur as Node3D).visible):
+				atla = true
+				break
+			if cur is Node3D:
+				rel = (cur as Node3D).transform * rel
+			cur = cur.get_parent()
+		if atla:
+			continue
+		var key := "%d|%d|%s" % [mm.mesh.get_instance_id(), n.material_override.get_instance_id() if n.material_override else 0, mm.use_colors]
+		if not grup.has(key):
+			grup[key] = [n, [], []]
+		var say := mm.visible_instance_count if mm.visible_instance_count >= 0 else mm.instance_count
+		for i in say:
+			grup[key][1].append(xf * rel * mm.get_instance_transform(i))
+			if mm.use_colors:
+				grup[key][2].append(mm.get_instance_color(i))
+	for key: String in grup:
+		var g: Array = grup[key]
+		var src: MultiMeshInstance3D = g[0]
+		var ym := MultiMesh.new()
+		ym.transform_format = MultiMesh.TRANSFORM_3D
+		ym.use_colors = src.multimesh.use_colors
+		ym.mesh = src.multimesh.mesh
+		ym.instance_count = g[1].size()
+		for i in g[1].size():
+			ym.set_instance_transform(i, g[1][i])
+			if ym.use_colors:
+				ym.set_instance_color(i, g[2][i])
+		var yn := MultiMeshInstance3D.new()
+		yn.name = "FarHubCoklu"
+		yn.multimesh = ym
+		yn.material_override = src.material_override
+		yn.cast_shadow = src.cast_shadow
+		yn.visibility_range_end = uzak
+		yn.set_meta("no_walk", true)            # çarpışma FarHubBody'de
+		parent.add_child(yn)
 
 
 ## Tek harita, sur parçası: kuzeyde (Ayasofya yolunun yerinde) kuşatma barikatı; aralarından geçilir (her yer yürünür:
@@ -927,38 +978,63 @@ func _house(pos: Vector3, length: float, depth: float, height: float, front: int
 			var a := k * TAU / 3.0
 			Props.cyl(h, 0.005, 0.3, Vector3(lx + cos(a) * 0.045, 2.54, lz + sin(a) * 0.045), Color("26221e"), Vector3(sin(a) * -10, 0, cos(a) * 10), 3)
 		Props.ball(h, 0.1, Vector3(lx, 2.36, lz), Color("a8783a"), Vector3(1, 0.42, 1), 8)
-		Props.ball(h, 0.025, Vector3(lx, 2.44, lz), Color("ffc060"), Vector3(1, 2.2, 1), 5, 1.2)
+		# Alev gündüz sönük (Night.mesaleler yakar); iki kandilin küçük ışığı var ki gece sokağın dibi görünsün
+		var alev := Node3D.new()
+		alev.name = "KandilAlevi"
+		alev.visible = false
+		h.add_child(alev)
+		Props.ball(alev, 0.025, Vector3(lx, 2.44, lz), Color("ffc060"), Vector3(1, 2.2, 1), 5, 1.2)
+		var isik: OmniLight3D = null
+		if idx == 2 or idx == 6:
+			isik = OmniLight3D.new()
+			isik.position = Vector3(lx + front * 0.15, 2.5, lz)
+			isik.light_color = Color("ffb060")
+			isik.light_energy = 0.9
+			isik.omni_range = 5.0
+			isik.set_meta("base", 0.9)
+			isik.visible = false
+			h.add_child(isik)
+		Night._mesaleler.append([alev, isik, null])
 	# Devşirme mermer (spolia): kapının iki yanında antik sütun parçaları ve mermer lento
 	if rng.randf() < 0.45:
 		# (soluk kutu lento kemerli kapının önünde kapı çerçevesi gibi duruyordu: kalktı; sütunlar gerçek antik gövde)
 		for sd in [-0.98, 0.98]:
-			Cephe.sutun(h, Vector3(fx + front * 0.16, 0.0, dz + sd), 0.1, 1.95 if sd < 0.0 else 1.3, sd > 0.0)
+			load("res://scripts/level/mekan_doku.gd").eskit(Cephe.sutun(h, Vector3(fx + front * 0.16, 0.0, dz + sd), 0.1, 1.95 if sd < 0.0 else 1.3, sd > 0.0))
 
 
-## İki evin arasındaki dar sokağın üstünde taş-tuğla payanda kemeri (kutu ve silindirdi)
+## İki evin arasındaki dar sokağın (z'de ARA_BOSLUK) üstünde taş-tuğla payanda kemeri: basık yay, iki ucu evlerin
+## duvarına oturur. (Sokak boyunca açılıyordu: ayakları 3,5 m yukarıda boşlukta bitiyordu.) Yerel x = dünyanın z'si.
+const ARA_BOSLUK := 1.5
 func _ara_kemer(p: Vector3) -> void:
 	var h := Node3D.new()
 	h.position = p
+	h.rotation.y = PI * 0.5
 	_k.add_child(h)
-	for i in 23:
-		var a := PI * (i + 0.5) / 23.0
+	var yc := ARA_BOSLUK * 0.5
+	var ri := 0.98                                  # yayın iç yarıçapı; tepesi 3,95 m
+	var oy := 3.95 - ri
+	var a0 := acos((yc + 0.04) / ri)
+	var n := 13
+	var r := ri + 0.17
+	for i in n:
+		var a := lerpf(a0, PI - a0, (i + 0.5) / n)
 		var tugla := i % 2 == 1
-		IstEvler._tas(h, Vector3(0.42, 2.0 * 0.95 * PI / 46.0 * 1.12, 1.5 if tugla else 1.54), Vector3(cos(a) * 0.96, 3.55 + sin(a) * 0.96, 0),
+		IstEvler._tas(h, Vector3(0.34, r * (PI - 2.0 * a0) / n * 1.1, 1.5 if tugla else 1.54), Vector3(cos(a) * r, oy + sin(a) * r, 0),
 			IstEvler.P_TUGLA if tugla else IstEvler.P_TAS[i % 4], Vector3(0, 0, rad_to_deg(a)))
 	var rn := RandomNumberGenerator.new()
 	rn.seed = int(p.z * 10.0) + 77
-	for kat in 3:      # kemerin üstünde ve yanında örme taş, harpuşta
-		var x := -2.3
-		while x < 2.25:
-			var w := minf(rn.randf_range(0.34, 0.62), 2.3 - x)
-			var y0 := 4.62 + kat * 0.2
-			var ic := absf(x + w * 0.5)
-			if ic > 1.05:
-				y0 = 4.22 + kat * 0.33
-			IstEvler._tas(h, Vector3(w - 0.015, 0.19 if ic <= 1.05 else 0.32, 1.44), Vector3(x + w * 0.5, y0, 0), IstEvler.P_TAS[rn.randi() % 4])
+	var uc := yc + 0.06                             # taşlar duvarın 6 cm içinde biter
+	for kat in 4:      # kemerin omuzları ve üstünde örme taş, harpuşta
+		var x := -uc
+		while x < uc - 0.02:
+			var w := minf(rn.randf_range(0.3, 0.52), uc - x)
+			if uc - x - w < 0.14:
+				w = uc - x
+			if kat > 0 or absf(x + w * 0.5) > 0.3:
+				IstEvler._tas(h, Vector3(w - 0.015, 0.2, 1.44), Vector3(x + w * 0.5, 4.18 + kat * 0.21, 0), IstEvler.P_TAS[rn.randi() % 4])
 			x += w
-	for i in 6:
-		IstEvler._tas(h, Vector3(0.75, 0.09, 1.66), Vector3(-1.93 + i * 0.772, 5.19, 0), IstEvler.P_TAS[2])
+	for i in 2:
+		IstEvler._tas(h, Vector3(uc - 0.01, 0.09, 1.66), Vector3((i - 0.5) * uc, 4.96, 0), IstEvler.P_TAS[2])
 	IstEvler.topla(h)
 
 
@@ -1246,30 +1322,72 @@ func _build_small_skyline() -> void:
 	if bolunmus:
 		_k = saray_kok
 	# Kubbeli küçük kiliseler
-	for c in [[Vector3(-17.0, 0, 6.0), Color("d8b89a")], [Vector3(17.5, 0, 8.0), Color("e0c8a8")], [Vector3(14.0, 0, -48.0), Color("d8a488")]]:
-		var p: Vector3 = c[0]
-		if not _in_part(p.z):
-			continue
-		# G22: bölünmüşte doğu kilisesi (x 13,5…21,5) bölme çizgisinin üstünde: kurulmaz (sur dibinde yapı yok)
-		if bolunmus and p.x + 4.0 > BOLME_X:
-			continue
-		var body := Props.solid(_k, Vector3(8, 7, 10), p + Vector3(0, 3.5, 0), Color.WHITE)
-		# Bizans kilisesi (Pantokrator, Pammakaristos): tuğla-taş bantlı gövde, pencereli kasnak, kurşun kubbe
-		Props.set_pattern(body, Color("fff0e6"), "brick")
-		Props.set_pattern(Props.cyl(_k, 2.4, 2.2, p + Vector3(0, 8.1, 0), c[1], Vector3.ZERO, 12), Color("fff0e6"), "brick")
-		for k in 8:
-			var a := TAU * k / 8.0
-			Props.box(_k, Vector3(0.4, 1.0, 0.1), p + Vector3(sin(a) * 2.42, 8.2, cos(a) * 2.42), Color("2a2a30"), Vector3(0, rad_to_deg(a), 0))
-		KUBBE.giydir(Props.ball(_k, 2.5, p + Vector3(0, 9.2, 0), Color("7a8594"), Vector3(1, 0.7, 1), 24), 2.5)
-		Props.box(_k, Vector3(0.12, 1.0, 0.12), p + Vector3(0, 11.3, 0), Color("d8b040"))
-		Props.box(_k, Vector3(0.6, 0.12, 0.12), p + Vector3(0, 11.5, 0), Color("d8b040"))
-		Props.prism(_k, Vector3(8.6, 1.6, 10.6), p + Vector3(0, 7.8, 0), Color("b0603c"))      # ASCI 44: düz üçgendi
+	for c: Vector3 in KILISELER:
+		if _kilise_var(c):
+			_mahalle_kilisesi(c)
 	# Konstantin Sütunu (porfir, halkalı)
 	var cp := Vector3(-22.0, 0, -52.0)
 	if part != "walls":
 		_column(cp)
 	_cypress_list()
 	_k = k0
+
+
+const KILISELER := [Vector3(-17.0, 0, 6.0), Vector3(17.5, 0, 8.0), Vector3(14.0, 0, -48.0)]
+const KILISE_YARI := Vector2(4.75, 3.35)      # yerdeki yarı boyu (x, z)
+
+
+func _kilise_var(p: Vector3) -> bool:
+	# G22: bölünmüşte doğu kilisesi (x 13,5…21,5) bölme çizgisinin üstünde: kurulmaz (sur dibinde yapı yok)
+	return _in_part(p.z) and not (bolunmus and p.x + 4.0 > BOLME_X)
+
+
+## Kubbeli küçük mahalle kilisesi, dünyanın kilise kitiyle (IstKB). Hub'da +x batıdır: apsis doğuda (−x), kapı batıda
+## (+x). Kapısız, penceresiz, apsissiz ve kuzey-güney uzanan dolu bir tuğla kutuydu.
+func _mahalle_kilisesi(p: Vector3) -> void:
+	var h := Node3D.new()
+	h.position = p + Vector3(0.7, 0, 0)
+	h.rotation.y = PI * 0.5                        # kit: apsis −z, kapı +z
+	h.set_meta("tohum", int(absf(p.x) * 7.0 + absf(p.z)))
+	_k.add_child(h)
+	var b := IstKB.new(h, 1.0, 0, "mahalle_kilisesi")
+	var st := b.stone
+	var hb := 5.4
+	var yx := 3.15                                 # gövdenin yarı eni ve yarı boyu
+	var yz := 3.7
+	b.sb(Vector3.ZERO, Vector3(yx * 2.0, hb, yz * 2.0), st, "ashlar").set_meta("facade", true)
+	b.sb(Vector3(0, hb, 0), Vector3(yx * 2.0 + 0.3, 0.14, yz * 2.0 + 0.3), IstKB.TILE, "tiles")
+	b.gable(Vector3(0, hb + 0.1, 0), 3.5, 1.5, yz * 2.0 + 0.35, IstKB.TILE, true)
+	b.gable(Vector3(0, hb + 0.1, 0), 3.5, 1.5, yx * 2.0 + 0.35, IstKB.TILE, false)
+	b.ridge(Vector3(0, hb + 1.6, 0), yz * 2.0 + 0.35)
+	b.ridge(Vector3(0, hb + 1.6, 0), yx * 2.0 + 0.35, false)
+	# kasnak, saçak halkası, kubbe ve haç
+	var ky := hb + 1.0
+	var kr := 1.72
+	b.sc(Vector3(0, ky, 0), kr, 2.3, st, "ashlar", 12)
+	b.sc(Vector3(0, ky + 2.25, 0), kr * 1.09, 0.18, IstKB.STONE_D, "", 12)
+	b.dome(Vector3(0, ky + 2.42, 0), kr * 1.06, 1.25, 12, 1.1)
+	for i in 12:
+		if i % 3 != 1:
+			var a := (i + 0.5) * TAU / 12.0
+			var yon := Vector3(sin(a), 0, cos(a))
+			b.win(Vector3(0, ky + 0.85, 0) + yon * (kr * cos(PI / 12.0)), yon, 0.34, 0.95)
+	# apsis: dokuz kenarlı yarım silindir, koni çatı, üç pencere
+	b.sc(Vector3(0, 0, -yz), 1.55, 4.1, st, "ashlar", 9)
+	b.sc(Vector3(0, 4.1, -yz), 1.68, 0.95, IstKB.TILE, "tiles", 9, 0.05)
+	for ad: float in [140.0, 180.0, 220.0]:
+		var d2 := Vector3(sin(deg_to_rad(ad)), 0, cos(deg_to_rad(ad)))
+		b.win(Vector3(0, 1.5, -yz) + d2 * (1.55 * cos(PI / 9.0)), d2, 0.4, 1.4)
+	# batı yüzü: kemerli kapı, üstünde ikiz pencere; yanlarda kemerli pencereler
+	b.door(Vector3(0, 0, yz), Vector3(0, 0, 1), 1.4, 2.2)
+	for s: float in [-1.0, 1.0]:
+		b.win(Vector3(s * 0.36, 3.5, yz), Vector3(0, 0, 1), 0.42, 1.0)
+		for wz: float in [-2.3, 0.0, 2.3]:
+			b.win(Vector3(s * yx, 2.3, wz), Vector3(s, 0, 0), 0.5, 1.5)
+	b.band_ring(Vector3.ZERO, yx, yz, 1.35, 0.14, true)
+	b.band_ring(Vector3.ZERO, yx, yz, hb - 0.4)
+	b.semantron(Vector3(2.2, 3.1, yz), Vector3(0, 0, 1))
+	b.flush()
 
 
 func _column(cp: Vector3) -> void:
@@ -1715,6 +1833,46 @@ func _trunk(p: Vector3, r: float, h: float) -> void:
 	_k.add_child(body)
 
 
+## İki dönük dikdörtgen ([orta, yarı en, yarı boy, dönüş]; en yerel x) birbirine değiyor mu
+static func _ev_degiyor(a: Array, b: Array, pay: float) -> bool:
+	for k: Array in [[a, b], [b, a]]:
+		var p: Array = k[0]
+		var q: Array = k[1]
+		var px := Vector2(cos(p[3]), -sin(p[3]))
+		var pz := Vector2(sin(p[3]), cos(p[3]))
+		var qx := Vector2(cos(q[3]), -sin(q[3])) * (float(q[1]) + pay)
+		var qz := Vector2(sin(q[3]), cos(q[3])) * (float(q[2]) + pay)
+		var ara: Vector2 = q[0] - p[0]
+		if absf(ara.dot(px)) >= float(p[1]) + pay + absf(qx.dot(px)) + absf(qz.dot(px)):
+			return false
+		if absf(ara.dot(pz)) >= float(p[2]) + pay + absf(qx.dot(pz)) + absf(qz.dot(pz)):
+			return false
+	return true
+
+
+## Kurulmuş evlere değen evin değdiği yüzü geri çekilir, öbür yüzü yerinde kalır (eskiden 1,5 m'ye kadar iç içeydiler).
+## pay: üst katın 25 cm taşması ve iki cm aralık. Döner: [orta, en, boy]
+static func _ev_sigdir(c: Vector2, w: float, d: float, rot: float, evler: Array) -> Array:
+	const PAY := 0.27
+	var ux := Vector2(cos(rot), -sin(rot))
+	var uz := Vector2(sin(rot), cos(rot))
+	for q: Array in evler:
+		var ara: Vector2 = q[0] - c
+		# hangi yüz: iki yönde de araya göre en az giren
+		var gx: float = w * 0.5 + float(q[1]) - absf(ara.dot(ux))
+		var gz: float = d * 0.5 + float(q[2]) - absf(ara.dot(uz))
+		var adim := 0
+		while adim < 24 and _ev_degiyor([c, w * 0.5, d * 0.5, rot], q, PAY):
+			adim += 1
+			if gx < gz:
+				w -= 0.1
+				c -= ux * (0.05 * signf(ara.dot(ux)))
+			else:
+				d -= 0.1
+				c -= uz * (0.05 * signf(ara.dot(uz)))
+	return [c, w, d]
+
+
 func _build_fill() -> void:
 	# Uzak zemin: oyun alanının ötesine uzanan kaldırım ve toprak
 	# Yalnız karada (şehir x -84..36, Haliç kıyısı z 21): 400×400 m'lik levha denizin 18 cm üstünde kalıp suyu
@@ -1740,7 +1898,6 @@ func _build_fill() -> void:
 		var sx0 := BOLME_X + 0.3
 		_fbox(Vector3(sx1 - sx0, 0.1, ir.size.y - 0.6), Vector3((sx1 + sx0) * 0.5, -0.07, ir.get_center().y), _fill_mat(Color("b8ad96"), "concrete"))
 		_k = saray_kok
-		atik = Node3D.new()
 	else:
 		_fbox(Vector3(fr.size.x, 0.1, fr.size.y), Vector3(fr.get_center().x, -0.07, fr.get_center().y), _fill_mat(Color("b8ad96"), "concrete"))
 	var rng := RandomNumberGenerator.new()
@@ -1752,9 +1909,15 @@ func _build_fill() -> void:
 	var stone_m := _fill_mat(Color("fff4e4"), "ashlar")
 	var cell := 6.6
 	var face_dress := Dressing.new(1204)
-	if bolunmus:
+	if bolunmus or with_cell:
+		atik = Node3D.new()
 		atik_dress = Dressing.new(1204)
 		atik_dress.rng = face_dress.rng        # aynı sayı dizisi: atılan evin cephesi de diziyi tüketir
+	# Kurulmuş yapıların yerdeki dönük dikdörtgenleri [orta, yarı en, yarı boy, dönüş]: yeni ev değerse geri çekilir
+	var evler: Array = []
+	for ki: Vector3 in KILISELER:
+		if _kilise_var(ki):
+			evler.append([Vector2(ki.x, ki.z), KILISE_YARI.x, KILISE_YARI.y, 0.0])
 	var z := 17.0
 	while z > -125.0:
 		var x := -74.0
@@ -1762,7 +1925,9 @@ func _build_fill() -> void:
 			var cx := x + rng.randf_range(-0.8, 0.8)
 			var cz := z + rng.randf_range(-0.8, 0.8)
 			if not _reserved(cx, cz, 2.2) and (part == "all" or fr.grow(-3.0).has_point(Vector2(cx, cz))):
-				var at_ev := bolunmus and cx > BOLME_X - 3.0
+				# Zindan hücresine (Bölüm 6) giren ev de sayıları çekildikten sonra atılır: tabanının üçte biri evin içindeydi
+				var hucrede := with_cell and Rect2(CELL_START.x - 3.0, CELL_START.z - 4.0, 7.5, 8.0).grow(3.0).has_point(Vector2(cx, cz))
+				var at_ev := hucrede or (bolunmus and cx > BOLME_X - 3.0)
 				_k = atik if at_ev else (saray_kok if bolunmus else k0)
 				var fd := atik_dress if at_ev else face_dress
 				var w := rng.randf_range(4.6, 6.2)
@@ -1775,13 +1940,20 @@ func _build_fill() -> void:
 					cz += kes * 0.5
 				# G18: tek haritanın parçaları ("walls", "aya") oyuncunun yürüdüğü alan: dolgu evlerinin hepsi tam model (taş zemin
 				# kat, pencereli cephe, kapı, kiremit). Ölçü hub'ın ortasındaydı (0, −10): "aya" parçasının (24, 25, 26, 31o, 44b)
-				# bütün evleri, hub'ın köşeleri penceresiz pastel kutu kalıyordu (KUTU YASAĞI). Uzak hub (far_hub: sahne dışında,
-				# pişirilir) eskisi gibi.
+				# bütün evleri, hub'ın köşeleri penceresiz pastel kutu kalıyordu (KUTU YASAĞI). Uzak hub (far_hub: sahne dışında
+				# kurulur, pişirilir) da öyle: açık dünyada yanına yürünüyor; 300 m ötesinde zaten sade kopyası çizilir.
 				# Ek evlerin kapı/kepenk seçimi ayrı sayı dizisinden (ana dizi aynı kalır: evlerin yeri, boyu, rengi değişmez).
 				var near0 := Vector2(cx, cz).distance_to(Vector2(0, -10)) < 45.0
-				var near := near0 or (part != "all" and is_inside_tree())
+				var near := near0 or part != "all"
 				var rot := deg_to_rad(rng.randf_range(-6, 6))
 				var pm: Color = plasters[rng.randi() % plasters.size()]
+				if not at_ev:
+					var yer := _ev_sigdir(Vector2(cx, cz), w, d, rot, evler)
+					cx = yer[0].x
+					cz = yer[0].y
+					w = yer[1]
+					d = yer[2]
+					evler.append([yer[0], w * 0.5, d * 0.5, rot])
 				# Gövde: yakındakiler taş zemin kat + sıvalı üst kat, uzaktakiler tek parça
 				if near:
 					var body := StaticBody3D.new()
@@ -1823,41 +1995,38 @@ func _build_fill() -> void:
 					fcs.position = Vector3(0, h / 2.0, 0)
 					fb.add_child(fcs)
 					fb.set_meta("facade", true)
-				# Kiremit çatı (dörtte biri düz dam, bazılarında küçük kubbe)
+				# Kiremit çatı (onda biri düz dam). Kimi evde kasnaksız, düz kırmızı bir yarım küre vardı: o evler de kiremitli
 				var roll := rng.randf()
 				var rise := rng.randf_range(1.2, 1.8)
 				var turn := rng.randf() < 0.5
-				if roll < 0.78 and near and Kit.has_village():
+				if roll < 0.9:
+					var ck := StaticBody3D.new()      # çatının katısı: dama çıkan kiremidin içine gömülmesin
+					ck.position = Vector3(cx, h, cz)
+					ck.rotation.y = rot + (PI / 2.0 if turn else 0.0)
+					ck.set_meta("facade", true)
+					_k.add_child(ck)
+					Kit.cati_katisi(ck, Vector3.ZERO, 0.0, (d if turn else w) + 0.9, (w if turn else d) + 0.9, rise + (0.4 if near and Kit.has_village() else 0.0), 0.45)
+				if roll < 0.9 and near and Kit.has_village():
 					# Yakındakiler: oluklu kiremit (dönükse boyları takas et ki saçak gövdeyi örtsün)
 					Kit.roof(_k, Vector3(cx, h, cz), rot + (PI / 2.0 if turn else 0.0), (d if turn else w) + 0.9, (w if turn else d) + 0.9, rise + 0.4)
-				elif roll < 0.78:
+				elif roll < 0.9:
 					var roof := MeshInstance3D.new()
 					var prm := PrismMesh.new()
-					prm.size = Vector3(w + 0.9, rise, d + 0.9)
+					prm.size = Vector3((d if turn else w) + 0.9, rise, (w if turn else d) + 0.9)      # dönükse boylar takas (saçak gövdeyi örtsün)
 					roof.mesh = prm
 					roof.position = Vector3(cx, h + prm.size.y / 2.0, cz)
 					roof.rotation.y = rot + (PI / 2.0 if turn else 0.0)
 					roof.material_override = roof_m
 					_k.add_child(roof)
-				elif roll < 0.9:
-					var dome := MeshInstance3D.new()
-					var sm := SphereMesh.new()
-					sm.radius = minf(w, d) * 0.35
-					sm.height = sm.radius * 1.4
-					sm.radial_segments = 10
-					sm.rings = 5
-					dome.mesh = sm
-					dome.position = Vector3(cx, h, cz)
-					dome.material_override = _fill_mat(Color("b5533a"), "")
-					_k.add_child(dome)
 				if rng.randf() < 0.35:
-					_fbox(Vector3(0.5, 1.3, 0.5), Vector3(cx + w * 0.25, h + 1.0, cz), _fill_mat(Color("a8674a"), ""), rot)
+					# düz damda baca dama oturur (çatıya göre konunca 35 cm havada duruyordu)
+					_fbox(Vector3(0.5, 1.3, 0.5), Vector3(cx + w * 0.25, h + (1.0 if roll < 0.9 else 0.6), cz), _fill_mat(Color("a8674a"), "brick"), rot)
 				# Arada bir servi (yeri şimdilik not edilir; bütün yapılar kurulunca boş olanlara dikilir)
 				if rng.randf() < 0.12:
 					var tp := Vector3(cx + w / 2.0 + 1.2, 0.8, cz)
 					if not _reserved(tp.x, tp.z, 0.5):
 						var cv := Vector4(tp.x, tp.y, tp.z, rng.randf_range(0.85, 1.15))
-						if not bolunmus:
+						if not bolunmus and not at_ev:
 							_cypress_spots.append(cv)
 						elif not at_ev and tp.x < BOLME_X - 1.0:
 							_cypress_ic.append(cv)
@@ -1865,6 +2034,7 @@ func _build_fill() -> void:
 		z -= cell
 	if bolunmus:
 		_k = saray_kok
+	if atik != null:
 		atik.free()
 	face_dress.build(_k)
 	_k = k0
@@ -1907,6 +2077,7 @@ func _build_fill() -> void:
 
 ## Haliç'in karşısı (uçarak gidilir): Galata ve kulesi, Haliç ağzında zincir, içeride Hristiyan gemileri,
 ## dışarıda Osmanlı donanması; seyir noktaları.
+## ÇALIŞMIYOR (part == "all" artık kurulmuyor): _build_north, _chora ve _build_fill'deki çevre surları da yalnız buradan.
 func _build_far_view() -> void:
 	var tower := CityPanorama.galata_view(self, Vector3(0, 0, 228.0), PI * 0.5)
 	_build_north()
@@ -2139,7 +2310,7 @@ func _build_chancery() -> void:
 	arch.position = Vector3(0, 5.05, HALL_Z0 + 0.8)
 	arch.material_override = Props.mat(Color.WHITE, 0.0, false, "marble")
 	_k.add_child(arch)
-	Props.prism(_k, Vector3(29.4, 2.2, HALL_Z0 - ROOM_Z1 + 3.0), Vector3(0, 6.4, (HALL_Z0 + ROOM_Z1) / 2.0 + 1.0), Color("b0603c"))      # ASCI 44: düz üçgendi
+	Props.make_solid(Props.prism(_k, Vector3(29.4, 2.2, HALL_Z0 - ROOM_Z1 + 3.0), Vector3(0, 6.4, (HALL_Z0 + ROOM_Z1) / 2.0 + 1.0), Color("b0603c")))      # ASCI 44: düz üçgendi; dama çıkan içine gömülmesin
 	Props.ball(_k, 0.5, Vector3(0, 6.4, HALL_Z0 + 2.5), Color("d8b040"), Vector3(1, 1, 0.3), 10)
 	_chi_rho(Vector3(0, 6.4, HALL_Z0 + 2.66), 0.0, Color("8a2b22"), 0.7)
 	# Odalar: koridorun kuzeyinde, aralarında bölmeler
@@ -2296,8 +2467,9 @@ func _build_giust_yeri(x: float) -> void:
 	Props.label(_k, "CONTRATTO", GIUST_POS + Vector3(-1.4, 0.83, 1.6), 24, Color("5a2a2a"), Vector3(-90, 8, 0), 0.9)
 	for k in 3:
 		Props.solid(_k, Vector3(0.6, 1.0, 0.4), Vector3(x - 3.0, 0.5, GIUST_POS.z + 5.0 + k * 0.9), Color("8a6440")).get_child(0).visible = false      # sandıklar katı
+		var ust := 0.0
 		for q in 2:
-			MUTFAK.sandik(_k, Vector3(x - 3.0, q * 0.5, GIUST_POS.z + 5.0 + k * 0.9), Vector3(0.62, 0.5, 0.44), 90.0 * 0.0 + (q * 6.0 - 3.0))
+			ust = MUTFAK.sandik(_k, Vector3(x - 3.0, ust, GIUST_POS.z + 5.0 + k * 0.9), Vector3(0.62, 0.5, 0.44), q * 6.0 - 3.0)
 	giustiniani = Person.new({"coat": Color("a8aeb6"), "pants": Color("6a2a2a"), "hat": "condottiero", "face": "giustiniani", "beard": true, "mustache": true, "hair": Color("5a3a1e"), "skin": Color("e8b894")})
 	giustiniani.position = GIUST_POS
 	giustiniani.rotation.y = -PI / 2.0

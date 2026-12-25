@@ -28,6 +28,8 @@ var _low_t := 0.0
 var _spotted := 0
 var _lifting := false
 var _seed := 0
+var _takviye_t := 0.0           # yer bulunamayan okçular için yeniden deneme
+const TAKVIYE := 4
 
 
 func _init(s: Node3D, d: Drone, h: Hud, p: Player) -> void:
@@ -53,6 +55,10 @@ func _physics_process(delta: float) -> void:
 		_arm(p)
 	# Hızlı ve alçalıp yükselen kuş zor vurulur
 	var sp := Vector3(drone.vel.x, drone.vel.y * 1.5, drone.vel.z).length()
+	_takviye_t -= delta
+	if _takviye_t <= 0.0:
+		_reinforce(p)
+		_fark_et()
 	crowd.hit_mult = clampf(1.6 - sp / Drone.FAST * 1.4, 0.15, 1.6)
 	if crowd != null and not crowd.men.is_empty():
 		_low_t += delta             # atacak kimse yoksa (bostan, harabe) süre işlemez
@@ -71,8 +77,14 @@ func _arm(p: Vector3) -> void:
 	crowd = WallCrowd.make(scene, player, box, "B", 10, _seed, [], drone)
 	crowd.on_hit = _hit
 	_reinforce(p)
-	if crowd.men.is_empty():
+	_fark_et()
+
+
+## Dronu gören ilk savunucu bağırır (bu sur parçasında bir kez)
+func _fark_et() -> void:
+	if crowd.men.is_empty() or crowd.has_meta("bagirdi"):
 		return               # bu parçada kimse yok (bostan, harabe): sessiz
+	crowd.set_meta("bagirdi", true)
 	_spotted += 1
 	hud.bark("SPK_DEFENDER", "D43O_B_SPOT" if _spotted == 1 else ("D43O_B_SHOOT" if _spotted == 2 else "D43O_B_AGAIN"), 2.5)
 	Audio.sfx("war_cry", -14.0, 1.1)
@@ -80,12 +92,19 @@ func _arm(p: Vector3) -> void:
 
 ## Surlar seyrek (her burçta iki üç adam): kuş alçalınca yakındaki okçular koşup gelir. Kuşun arkasına ve yanlarına
 ## (kameranın görmediği yöne) konurlar: gözün önünde birden belirmesinler. Surun yakınında burçların ve surun üstüne,
-## şehrin içinde sokağa.
+## şehrin içinde sokağa. Sur hizası kuşun önünde kaldığında aday kadrajın dışına kaydırılır; bulunmazsa yarım saniye
+## sonra (kuş dönünce) yeniden denenir.
 func _reinforce(p: Vector3) -> void:
-	var want := 4 - crowd.men.filter(func(m: Soldier): return m.get_meta("role", "") != "spear").size()
+	_takviye_t = 0.5
+	if crowd.has_meta("takviye_tamam"):
+		return
+	var want := TAKVIYE - crowd.men.filter(func(m: Soldier): return m.get_meta("role", "") != "spear").size()
 	var space := drone.get_world_3d().direct_space_state
 	var back := Basis(Vector3.UP, drone.yaw) * Vector3(0, 0, 1)        # kameranın arkası
 	var n := 0
+	if want <= 0:
+		crowd.set_meta("takviye_tamam", true)
+		return
 	for k in 8:
 		if n >= want:
 			break
@@ -96,9 +115,16 @@ func _reinforce(p: Vector3) -> void:
 			q.z = 420.0 if k % 2 == 0 else 401.0            # iç sur ya da dış sur hizası
 			if SiegeField.yeni_kalem_on:
 				q.z = 419.3 if k % 2 == 0 else 400.5        # G23: yeni kalemin iç ve dış sur yolunun ortası
+			var yan := -1.0 if q.x < p.x else 1.0
+			for t in 8:
+				if not crowd._gorunur(Vector3(q.x, p.y - 6.0, q.z)):
+					break
+				q.x += yan * 5.0
 		var ray := PhysicsRayQueryParameters3D.create(Vector3(q.x, p.y + 40.0, q.z), Vector3(q.x, p.y - 80.0, q.z), 1)
 		var hitr := space.intersect_ray(ray)
 		if hitr.is_empty() or (hitr["position"] as Vector3).y > p.y - 3.0:
+			continue
+		if crowd._gorunur(hitr["position"]):
 			continue
 		# Aynı sur hizasında iki açı aynı yere düşebiliyor (43O dive: iki okçu iç içe)
 		var spot: Vector3 = hitr["position"]
@@ -107,6 +133,8 @@ func _reinforce(p: Vector3) -> void:
 			continue
 		crowd.add_archer(hitr["position"], Garrison.COATS[(n + _seed) % Garrison.COATS.size()], p, "SPK_DEFENDER")
 		n += 1
+	if n >= want:
+		crowd.set_meta("takviye_tamam", true)
 
 
 func _stand_down() -> void:
@@ -123,7 +151,7 @@ func _hit(_from: Vector3) -> void:
 	_low_t = 0.0                    # "15 sn oklara yakalanma": isabet sayacı baştan başlatır
 	Audio.sfx("kick_metal", -6.0, 1.6)
 	drone.vel += Vector3(randf_range(-3, 3), -1.5, randf_range(-3, 3))
-	drone.battery = maxf(26.0, drone.battery - 6.0)
+	drone.battery = maxf(minf(26.0, drone.battery), drone.battery - 6.0)      # 26'nın altına indirmez ama azalmış pili de doldurmaz
 	drone.set_static(0.85)
 	get_tree().create_timer(0.5, false).timeout.connect(func():
 		if is_instance_valid(drone) and not drone.lens_covered:

@@ -19,7 +19,7 @@ static func _aralik(tur: int, t: float) -> Array:
 			if t < 0.42:
 				return [[-0.3 - t * 0.28, 0.3 + t * 0.28]]
 			var s := (t - 0.42) / 0.58
-			return [[-0.42 + s * 0.06, -0.02 - s * 0.14], [0.02 + s * 0.14, 0.42 - s * 0.06]]
+			return [[-0.42 - s * 0.03, -0.02 - s * 0.05], [0.02 + s * 0.05, 0.42 + s * 0.03]]      # bol paça (dar paça kot gibi duruyordu)
 	return [[-0.5, 0.5]]
 
 
@@ -61,6 +61,9 @@ static func dizi(tur: int, cesit: int) -> Array:
 		var t1 := float(j + 1) / R
 		var a0 := _aralik(tur, t0 + 0.0001)
 		var a1 := _aralik(tur, t1 - 0.0001)
+		if a1.size() > a0.size():                             # belden iki paçaya geçen sıra: üstteki tek aralık ikiye bölünür (sağ paça kopuktu)
+			var orta := (float(a0[0][0]) + float(a0[0][1])) * 0.5
+			a0 = [[a0[0][0], orta], [orta, a0[0][1]]]
 		for p in mini(a0.size(), a1.size()):
 			var C := 18 if a0.size() == 1 else 7
 			for i in C:
@@ -129,7 +132,7 @@ static func asili(parent: Node3D, pos: Vector3, en: float, boy: float, c: Color,
 	var mi := MeshInstance3D.new()
 	mi.name = "Camasir"
 	mi.mesh = _ag[key]
-	mi.material_override = bez(c)
+	mi.material_override = bez(c if tur != 2 else Color("9a8a6e").lerp(c, 0.18))      # şalvar ve iç donu boyasız keten
 	parent.add_child(mi)
 	mi.position = pos
 	mi.rotation_degrees.y = yaw

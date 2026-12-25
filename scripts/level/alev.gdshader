@@ -27,6 +27,7 @@ varying float v_top;
 varying float v_oran;      // boy / en
 varying float v_buyuk;     // 0 mum, 1 kamp ateşi: büyük alev çalkalanır, kopar, kıvılcım ve is atar; mum alevi durgun damladır
 varying vec2 v_pay;        // dörtgenin alevden taşan payı (kopan parçalar, kıvılcım ve is için yer)
+varying flat float v_glow; // titreme: alevin her yerinde aynı, köşede hesaplanır
 
 float hash(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -48,6 +49,8 @@ void vertex() {
 	vec3 o = MODEL_MATRIX[3].xyz;
 	// Evre: iki metrelik göze + örnek sırası + en. Yerin kendisinden gelince elde taşınan alev her karede biçim atlıyordu.
 	v_phase = fract(hash(floor(o.xz * 0.5) + vec2(floor(o.y * 0.5) * 3.7)) + float(INSTANCE_ID) * 0.381 + floor(sc.x * 20.0) * 0.27);
+	float t = TIME * speed + v_phase * 17.0;
+	v_glow = 1.0 - flicker + flicker * (0.6 * noise(vec2(t * 3.1, v_phase * 9.0)) + 0.4 * noise(vec2(t * 7.3, 2.0)));
 	v_oran = clamp(sc.y / max(sc.x, 0.001), 0.7, 4.0);
 	v_buyuk = smoothstep(0.1, 0.27, sc.y);
 	v_pay = vec2(1.0);
@@ -82,7 +85,7 @@ void vertex() {
 
 void fragment() {
 	float t = TIME * speed + v_phase * 17.0;
-	float glow = 1.0 - flicker + flicker * (0.6 * noise(vec2(t * 3.1, v_phase * 9.0)) + 0.4 * noise(vec2(t * 7.3, 2.0)));
+	float glow = v_glow;
 	vec2 uv = UV;
 	if (mode == 0) {
 		// Tek akan gövde (oylama 2: üç ayrı dil "düz, sivri sarı şeritler" gibiydi). Gürültü yukarı akar: gövdeyi salındırır,
@@ -128,8 +131,8 @@ void fragment() {
 			b = b * 2.0 - 1.0;
 			// İnce is: alevin üstünde dağılan saydam duman (parçacıkta yok)
 			if (!use_color) {
-				float du = smoothstep(0.42, 0.8, fbm(vec2(xx * 2.2 + sg, yl * 0.9 - t * 0.85))) * smoothstep(0.62, 1.0, y) * smoothstep(1.49, 1.12, y)
-					* smoothstep(0.5, 0.12, abs(x)) * 0.26 * b;
+				float du = smoothstep(0.62, 1.0, y) * smoothstep(1.49, 1.12, y) * smoothstep(0.5, 0.12, abs(x)) * 0.26 * b;
+				if (du > 0.0) { du *= smoothstep(0.42, 0.8, fbm(vec2(xx * 2.2 + sg, yl * 0.9 - t * 0.85))); }
 				float top_a = a + du * (1.0 - a);
 				col = mix(vec3(0.075, 0.066, 0.06) * (1.0 + 2.0 * day), col, a / max(top_a, 0.001));
 				a = top_a;
@@ -146,19 +149,21 @@ void fragment() {
 				a = max(a, kb);
 			}
 		}
-		// Yukarıdan: yuvarlak ateş, çevresinde dönen kızıl diller, ortada sarı kor
-		vec2 p = (UV - vec2(0.5)) * 2.0;
-		float r = length(p);
-		float ang = atan(p.y, p.x);
-		vec2 cs = vec2(cos(ang), sin(ang));
-		float tn = noise(cs * 2.2 + vec2(t * 1.3, v_phase * 7.0)) * 0.65 + noise(cs * 4.5 + vec2(-t * 2.1, 3.0)) * 0.35;
-		float rr = r * (0.8 + 0.55 * tn) * (0.92 + 0.08 * glow);
-		float a_top = smoothstep(0.95, 0.45, rr);
-		float core_top = smoothstep(0.6, 0.0, r * (0.9 + 0.3 * tn));
-		vec3 col_top = mix(edge_color.rgb * vec3(0.95, 0.6, 0.45), edge_color.rgb, smoothstep(0.95, 0.55, rr));
-		col_top = mix(col_top, core_color.rgb, core_top);
-		col = mix(col, col_top, v_top);
-		a = mix(a, a_top * (0.8 + 0.2 * core_top), v_top);
+		// Yukarıdan: yuvarlak ateş, çevresinde dönen kızıl diller, ortada sarı kor (yandan bakılan alevde karışmaz)
+		if (v_top > 0.0) {
+			vec2 p = (UV - vec2(0.5)) * 2.0;
+			float r = length(p);
+			float ang = atan(p.y, p.x);
+			vec2 cs = vec2(cos(ang), sin(ang));
+			float tn = noise(cs * 2.2 + vec2(t * 1.3, v_phase * 7.0)) * 0.65 + noise(cs * 4.5 + vec2(-t * 2.1, 3.0)) * 0.35;
+			float rr = r * (0.8 + 0.55 * tn) * (0.92 + 0.08 * glow);
+			float a_top = smoothstep(0.95, 0.45, rr);
+			float core_top = smoothstep(0.6, 0.0, r * (0.9 + 0.3 * tn));
+			vec3 col_top = mix(edge_color.rgb * vec3(0.95, 0.6, 0.45), edge_color.rgb, smoothstep(0.95, 0.55, rr));
+			col_top = mix(col_top, core_color.rgb, core_top);
+			col = mix(col, col_top, v_top);
+			a = mix(a, a_top * (0.8 + 0.2 * core_top), v_top);
+		}
 		ALBEDO = col * energy * glow;
 		ALPHA = clamp(a, 0.0, 1.0);
 		if (use_color) {

@@ -7,7 +7,8 @@ extends RefCounted
 ## Eski dünyanın sur hattı DÜZ: x sur boyunca (−578 Blakherna köşe kulesi … 700 Marmara), +z ova. Kalemin yereli dönüşsüz
 ## oturur: kesim z 0 → dünya z ZC (iç surun şehir yüzü −3,8 = SurHub hizası, K1), y 0 → dünya y 0 (dy 0).
 ## Kesit: iç sur, peribolos, dış sur sözleşme ölçüsünde; teras ve hendek seçmeli enle (hendeğin uzak yakası z 36: ova
-## ve ölü bölge oradan başlar). Kapılar (LAND_GATES) kalemin kapı dilimleri, AÇIK (K2: ≥ 7 m, hendekte dolgu geçit).
+## ve ölü bölge oradan başlar). Kapılar (LAND_GATES) kalemin kapı dilimleri (K2: ≥ 7 m); kanatları, arkalarındaki örgü ve hâlleri
+## eski_kapi.gd: kuşatmada kapalı ve köprüsü yıkık, önce ve sonra açık ve hendeği dolgu geçitli.
 ## Ayrıntı düzeyi: bölümün kendi oynanış alanına (keep_own) 300 m'ye kadar lod 0, ötesi lod 1 (pişmiş, kutu değil; K4).
 ## Çarpışma: kalemin gövdeleri (her dilimde, lod'dan bağımsız); görünen ağ `no_walk` (WorldWalk ikinci kez katılaştırmaz).
 
@@ -15,6 +16,7 @@ const SurDoku := preload("res://scripts/world/ist/sur_doku.gd")
 const OTURTMA := preload("res://scripts/world/ist/sur_oturtma.gd")
 const ZEMIN := preload("res://scripts/world/ist/sur_zemin.gd")
 const EskiSurS := preload("res://scripts/world/ist/eski_sur.gd")
+const EskiKapi := preload("res://scripts/world/ist/eski_kapi.gd")
 
 const K := 1.0
 ## Kesim z 0'ın dünya z'si (iç surun şehir yüzü zi0 = −2,5 → −3,8)
@@ -80,13 +82,15 @@ static func dilimler(lykos: bool) -> Array:
 			o = {"ad": "SurDilimi"}
 		else:
 			o = (IstSurlar.OPTS[String(dl["id"])] as Dictionary).duplicate()
-			# K2: yedi kapı açık ve yürünür; açıklık ≥ 7 m; kanatlar kurulmaz (geçit açık); hendekte dolgu geçit
+			# K2: açıklık ≥ 7 m; kanatları kalem değil EskiKapi kurar (bölümün gününe göre kapalı ya da açık). Açık kapının önünde
+			# hendek dolgu geçitle geçilir, kapalının köprüsü yıkıktır
 			o["kapali"] = false
 			o["mermer"] = false
 			o["gw"] = maxf(float(o.get("gw", 0.0)), 7.0)
 			o["gh"] = maxf(float(o.get("gh", 3.6)), 4.4)
 			o["kanat_disarida"] = true
-			o["kapi_dolgu"] = true
+			o["kapi_dolgu"] = EskiKapi.acik_kurulsun(String(dl["id"]))
+			o["kopru_ayak"] = 2.4
 			o["hendek"] = true
 		o["ptw"] = PTW
 		o["mw"] = MW
@@ -137,6 +141,7 @@ static func kur(f: SiegeField) -> Node3D:
 	kok.set_meta("no_walk", true)        # görünen ağ katılaştırılmaz: çarpışma kalemin gövdeleri
 	f.add_child(kok)
 	var lykos := WallRear.stockade_on(f)
+	EskiKapi.hazirla(f.region_name)
 	var dl := dilimler(lykos)
 	var say := [0, 0]
 	var kuyruk: Array = []
@@ -146,6 +151,8 @@ static func kur(f: SiegeField) -> Node3D:
 		d["lod"] = lod_sec(f, float(d["x0"]), float(d["x1"]))
 		say[int(d["lod"])] += 1
 		_kayit(d, int(d["lod"]))        # sur yolu ve kule sorguları kurulumdan bağımsız (yerleşimden)
+		if String(d["id"]) != "":
+			_kapi(kok, d)
 		if int(d["lod"]) == 0:
 			dilim_kur(kok, d)
 		else:
@@ -162,10 +169,26 @@ static func kur(f: SiegeField) -> Node3D:
 		ak.kok = kok
 		ak.kuyruk = kuyruk
 		kok.add_child(ak)
+		var yk := Yakin.new()
+		yk.name = "EskiSurYakin"
+		yk.kok = kok
+		yk.liste = kuyruk.duplicate()
+		kok.add_child(yk)
 	olcum = {"dilim": dl.size(), "lod0": say[0], "lod1": say[1], "ms": (Time.get_ticks_usec() - t0) / 1000.0}
 	print("ESKISUR region=%s bolum=%s dilim=%d lod0=%d lod1=%d akis=%d lykos=%s ms=%.0f" % [f.region_name, IstBaglama.sahne_bolumu(),
 		dl.size(), say[0], say[1], kuyruk.size(), str(lykos), olcum["ms"]])
 	return kok
+
+
+## Kapının kanatları (dilim sonradan aksa da kapı baştan yerinde ve katı)
+static func _kapi(kok: Node3D, d: Dictionary) -> void:
+	var m := IstSurlar.dims(K)
+	var o: Dictionary = d["o"]
+	var gi := float(o["gh"])
+	EskiKapi.kur(kok, String(d["id"]), float(d["xc"]), {"gw": float(o["gw"]), "zi0": float(m["zi0"]) + ZC, "zi1": float(m["zi1"]) + ZC,
+		"zo0": float(m["zo0"]) + ZC, "zo1": float(m["zo1"]) + ZC, "hi": float(m["HW"]), "ho": float(m["OH"]), "sade": int(d["lod"]) >= 1,
+		"gi": gi, "gd": gi, "dar": bool(o.get("koridor", false)), "zm0": float(m["zo1"]) + PTW + ZC, "zm1": float(m["zo1"]) + PTW + MW + ZC,
+		"md": float(m["MD"])})
 
 
 ## Oynanış alanının ortası (x): akış sırası
@@ -224,6 +247,7 @@ static func _dilim_ic(kok: Node3D, d: Dictionary) -> void:
 	host.name = "Dilim_%02d" % i
 	host.position = Vector3(float(d["xc"]), 0.0, ZC)
 	kok.add_child(host)
+	d["host"] = host
 	var g := host.global_position
 	OTURTMA.dy_kayit.append([Vector2(g.x, g.z), 0.0])
 	var ta := Time.get_ticks_usec()
@@ -244,6 +268,98 @@ static func _dilim_ic(kok: Node3D, d: Dictionary) -> void:
 	if OS.get_environment("ESKISUR_PROF") != "":
 		print("ESKISUR_D %d lod=%d L=%.0f run=%.0f bake=%.0f son=%.0f geo=%d" % [i, lod, float(d["L"]), (tb - ta) / 1000.0,
 			(tc - tb) / 1000.0, (Time.get_ticks_usec() - tc) / 1000.0, r.find_children("*", "GeometryInstance3D", true, false).size()])
+
+
+## Kaba dilim, oyuncu dibine gelince ayrıntılı kurulur (oyuncu sur boyunca yürüyebilir; düzey eskiden yüklemede bir kez, bölümün
+## kendi alanına göre seçiliyordu). Kurulum 7 m'lik pencerelerle kare kare; bitene dek kaba dilim yerinde durur. Oyuncu
+## uzaklaşınca kaba dilim geri gelir.
+class Yakin extends Node:
+	const YAKIN_M := 90.0
+	const UZAK_M := 150.0
+	const PENCERE_M := 7.0
+	var kok: Node3D
+	var liste: Array = []
+	var _is: Dictionary = {}
+	var _t := 0.0
+
+	func _process(dt: float) -> void:
+		if not _is.is_empty():
+			_adim()
+			return
+		_t += dt
+		if _t < 0.4:
+			return
+		_t = 0.0
+		var pl := get_tree().get_first_node_in_group("player") as Node3D
+		if pl == null:
+			return
+		var p := Vector2(pl.global_position.x, pl.global_position.z)
+		var en := YAKIN_M
+		for d: Dictionary in liste:
+			if not d.has("host"):
+				continue                     # kaba dilim daha akışta
+			var u := EskiSurS._rect_mesafe(Rect2(p, Vector2.ZERO), Rect2(float(d["x0"]), -6.0, float(d["x1"]) - float(d["x0"]), 42.0))
+			if d.has("kaba"):
+				if u > UZAK_M:
+					(d["host"] as Node).queue_free()
+					d["host"] = d["kaba"]
+					d.erase("kaba")
+					kok.add_child(d["host"])
+			elif u < en:
+				en = u
+				_is = {"d": d, "i": 0}
+
+	func _adim() -> void:
+		var d: Dictionary = _is["d"]
+		var L := float(d["L"])
+		var n := maxi(1, ceili(L / PENCERE_M))
+		var i := int(_is["i"])
+		if i == 0:
+			var h := Node3D.new()
+			h.name = "DilimYakin_%02d" % int(d["i"])
+			h.position = Vector3(float(d["xc"]), 0.0, EskiSurS.ZC)
+			h.visible = false
+			kok.add_child(h)
+			_is["h"] = h
+		var pen := Vector2(-1e9 if i == 0 else -L * 0.5 + L * i / n, 1e9 if i == n - 1 else -L * 0.5 + L * (i + 1) / n)
+		EskiSurS.pencere_kur(_is["h"], d, pen)
+		_is["i"] = i + 1
+		if i + 1 < n:
+			return
+		var eski: Node = d["host"]
+		kok.remove_child(eski)
+		d["kaba"] = eski
+		d["host"] = _is["h"]
+		(_is["h"] as Node3D).visible = true
+		_is = {}
+
+	func _exit_tree() -> void:
+		for d: Dictionary in liste:
+			if d.has("kaba") and is_instance_valid(d["kaba"]):
+				(d["kaba"] as Node).queue_free()
+				d.erase("kaba")
+
+
+## Dilimin [pen.x, pen.y) aralığı, ayrıntılı (lod 0)
+static func pencere_kur(host: Node3D, d: Dictionary, pen: Vector2) -> void:
+	_izole(func() -> void:
+		var w := Node3D.new()
+		host.add_child(w)
+		OTURTMA.dy_kayit.append([Vector2(host.global_position.x, host.global_position.z), 0.0])
+		IstSurlar.pencere = pen
+		IstMk.pencere = pen
+		var s_v2 := IstSehir.v2
+		IstSehir.v2 = true
+		var r := IstSurlar._run_ic(w, float(d["L"]), K, 0, int(d["tohum"]), d["o"])
+		IstSehir.v2 = s_v2
+		IstMk.pencere = Vector2(-1e9, 1e9)
+		if r == null:
+			return
+		Props.bake_static(r, [r])
+		SurDoku.uygula(r, 0)
+		IstSurlar._levha_zemin_v2(r)
+		for c in r.find_children("*", "GeometryInstance3D", true, false):
+			(c as Node).set_meta("no_walk", true))
 
 
 ## Akış: kare başına bir dilim

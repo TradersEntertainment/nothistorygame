@@ -36,17 +36,16 @@ void fragment() {
 }
 """
 
-const ORAN := {"carsi": 0.42, "liman": 0.38, "sik": 0.34, "sur_dibi": 0.3}
 const R_PENCERE := Color(1.0, 0.72, 0.34)
 const R_ATES := Color(1.0, 0.52, 0.16)
 
 
-static func kur(parent: Node3D, K: Dictionary, sokak: IstSokak) -> Dictionary:
+static func kur(parent: Node3D, K: Dictionary, sokak: IstSokak, gece_kurulu := true) -> Dictionary:
 	var t0 := Time.get_ticks_msec()
 	var xs: Array = []          # [Vector3, Color(rgb, boy/8)]
 	var say := {"pencere": 0, "hale": 0, "sur": 0, "ordu": 0}
 	# 1. yaşam katmanının gece kayıtları
-	for ad: String in ["pencere", "parilti"]:
+	for ad: String in ["pencere", "parilti", "parilti_n"]:
 		var kt: IstHayatKatman = K.get(ad)
 		if kt == null:
 			continue
@@ -62,22 +61,21 @@ static func kur(parent: Node3D, K: Dictionary, sokak: IstSokak) -> Dictionary:
 					xs.append([p, Color(R_ATES.r, R_ATES.g, R_ATES.b, 0.42)])
 					say["hale"] += 1
 				i += kt.stride
-	# 2. evlerin bir kısmında yanan pencere (yakın katmanın pencere kaydı olmayanlar da uzaktan seçilsin)
-	if sokak != null:
-		var n := 0
+	# 2. şehrin yakın pencereleri (IstSehir._isik, yalnız gece kurulan şehirde vardır): aynı ev, aynı pencere. Eskiden kendi
+	# zarıyla seçiyordu: uzaktan yanan pencere yaklaşınca sönüyordu
+	if sokak != null and gece_kurulu:
+		var n := -1
 		for h: Dictionary in sokak.houses:
 			n += 1
+			var v := int(h["v"])
+			var dm := IstEvler.dims(v)
+			var wy := IstEvler.pencere_y(IstEvler.GF, dm.y, 0)
+			if (n * 7 + v) % 5 >= 2 or wy <= 0.0:
+				continue
 			var c: Vector2 = h["c"]
 			var on: Vector2 = h["on"]
-			var oran := float(ORAN.get(String(sokak._mah(c).get("tur", "")), 0.18))
-			if float((n * 7919 + 13) % 1000) / 1000.0 > oran:
-				continue
-			var dm := IstEvler.dims(int(h["v"]))
-			var dis := (on - c).normalized()
-			var yan := Vector2(-dis.y, dis.x) * (float((n * 31) % 5) - 2.0) / 5.0 * dm.x * 0.6
-			var q := on + dis * 0.8 + yan
-			var y := IstGeo.h(on.x, on.y) + clampf(dm.y - 1.6, 1.6, 7.0)
-			xs.append([Vector3(q.x, y, q.y), Color(R_PENCERE.r, R_PENCERE.g * (0.92 + 0.08 * float(n % 3)), R_PENCERE.b, 0.24)])
+			var q := Vector3(c.x, IstGeo.h(on.x, on.y) - 0.04, c.y) + Basis(Vector3.UP, float(h["yaw"])) * Vector3((float((n * 13) % 3) - 1.0) * dm.x / 3.0, wy, dm.z * 0.5 + IstEvler.OVER + 0.06)
+			xs.append([q, Color(R_PENCERE.r, R_PENCERE.g * (0.92 + 0.08 * float(n % 3)), R_PENCERE.b, 0.24)])
 			say["pencere"] += 1
 	# 3. surlarda nöbet ateşleri (beden üstü, yürüme yolu + 1,2 m)
 	for hat: Array in [["kara_suru", "kara", 45.0], ["blakherna_suru", "blakherna", 45.0], ["marmara_suru", "marmara", 70.0],
@@ -85,21 +83,21 @@ static func kur(parent: Node3D, K: Dictionary, sokak: IstSokak) -> Dictionary:
 		var pl := IstGeo.yol(String(hat[0]))
 		if pl.size() < 2:
 			continue
-		var hy := IstSehir._walk_h(String(hat[1])) if String(hat[1]) != "galata" else 10.0
+		var hy := IstSehir._walk_h(String(hat[1]))          # Galata suru Marmara kurucusuyla çizilir (SUR_HAT): yürüme yolu da onun
 		for p: Vector2 in nokta_dizisi(pl, float(hat[2])):
 			xs.append([Vector3(p.x, IstGeo.h(p.x, p.y) + hy + 1.2, p.y), Color(R_ATES.r, R_ATES.g, R_ATES.b, 0.5)])
 			say["sur"] += 1
-	# 4. ordugâh: kamp ateşleri (yerin çevresinde dağınık)
+	# 4. ordugâh: kamp ateşleri kurulu çadır alanlarının içinde (eskiden yer noktalarının çevresine zarla: sur dibinde, boş tarlada).
+	# Gece kurulan ordugâhın kendi ocakları ufka kadar ışır (IstOrduYonetici "uzak_ateş"): orada ikinci kez konmaz.
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 14530529
-	for y: Dictionary in IstGeo.yerler():
-		if String(y["tur"]) != "ordugah":
+	for it: Dictionary in ([] if gece_kurulu else IstOrdugah.plan()):
+		var alan: PackedVector2Array = (it["args"] as Dictionary).get("alan", PackedVector2Array())
+		if alan.size() < 3:
 			continue
-		var w: Vector3 = y["w"]
-		var c := Vector2(w.x, w.z)
-		var buyuk := String(y["ad"]).contains("otağı")
-		for i in (60 if buyuk else 34):
-			var p := c + Vector2.from_angle(rng.randf() * TAU) * (8.0 + sqrt(rng.randf()) * (190.0 if buyuk else 130.0))
+		for i in 4:
+			var u := rng.randi() % alan.size()
+			var p: Vector2 = (it["pos"] as Vector2).lerp(alan[u].lerp(alan[(u + 1) % alan.size()], rng.randf()), sqrt(rng.randf()) * 0.85)
 			if IstGeo.su(p.x, p.y) or IstGeo.sehir_ici(p.x, p.y) or IstGeo.galata_ici(p.x, p.y):
 				continue
 			xs.append([Vector3(p.x, IstGeo.h(p.x, p.y) + 1.0, p.y), Color(R_ATES.r, R_ATES.g * rng.randf_range(0.85, 1.1), R_ATES.b, rng.randf_range(0.38, 0.55))])
@@ -121,7 +119,7 @@ static func kur(parent: Node3D, K: Dictionary, sokak: IstSokak) -> Dictionary:
 	sh.code = SHADER
 	mat.shader = sh
 	var mi := MultiMeshInstance3D.new()
-	mi.name = "UzakIsiklar"
+	mi.name = "UzakNoktalar"
 	mi.multimesh = mm
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -993,7 +993,7 @@ static func _ship(root: Node3D, p: Vector3, yaw: float, sail: Color, flag: Color
 	n.rotation.y = yaw
 	root.add_child(n)
 	# Yelkeni açık gerçek kadırga (kutu gövde, çubuk kürek ve düz prizma yelkendi); ağlar bütün gemilerde ortak
-	DON.gemiler(n, [Transform3D(Basis.from_scale(Vector3.ONE * 1.35), Vector3(0, -0.35, 0))], "osm_yelken" if flag.is_equal_approx(Color("c8262f")) else "venedik_yelken")
+	DON.gemiler(n, [Transform3D(Basis.from_scale(Vector3.ONE * 1.35), Vector3(0, -0.8, 0))], "osm_yelken" if flag.is_equal_approx(Color("c8262f")) else "venedik_yelken")
 
 
 ## Boğaz: şehrin burnunun önünde Osmanlı donanması (kırmızı sancaklı kadırgalar), karşıda Asya kıyısı.

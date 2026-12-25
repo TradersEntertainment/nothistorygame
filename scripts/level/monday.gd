@@ -82,18 +82,21 @@ func _build_city() -> void:
 	for a: Array in [[Vector3(-17.0, 0, 4.15), 0.0, Color("8f1f1c"), 0, "34 KRN 26"], [Vector3(-23.6, 0, 4.15), 0.0, Color("e6e6e2"), 1, "34 LBL 77"],
 			[Vector3(-31.5, 0, 4.15), 0.0, Color("2f4a63"), 0, "34 SGR 53"], [Vector3(-39.0, 0, 4.15), 0.0, Color("3a3d42"), 1, "34 FES 14"],
 			[Vector3(9.0, 0, 4.15), 0.0, Color("c9c4b6"), 0, "34 TVK 45"], [Vector3(17.6, 0, 4.15), 0.0, Color("2b2f36"), 1, "34 URB 98"],
-			[Vector3(-24.0, 0, 0.1), PI, Color("4a6b52"), 0, "34 DML 29"], [Vector3(24.0, 0, 0.1), PI, Color("a8adb2"), 1, "34 NHT 19"],
+			[Vector3(-46.2, 0, 4.15), 0.0, Color("4a6b52"), 0, "34 DML 29"], [Vector3(25.6, 0, 4.15), 0.0, Color("a8adb2"), 1, "34 NHT 19"],      # park sırası: servisin yolundaydılar
 			[Vector3(-46.0, 0, 0.6), PI, Color("d0a02c"), 1, "34 TAK 34"]]:
 		Durak.araba(self, a[0], a[1], a[2], a[3], a[4])
 	# Çınarlar ve lambalar
 	for x: float in [-47.0, -34.0, -21.5, -14.4, 11.8, 23.0, 36.0]:
 		Scenery.BitkiKit.ornek(self, "cinar", Vector3(x, 0.1, -1.95 if absf(x) > 12.0 else -5.0), rng.randf_range(4.6, 5.8), 0, rng.randf() * TAU)
 		_agac_dibi(Vector3(x, 0.135, -1.95 if absf(x) > 12.0 else -5.0))
+		Durak.Mutfak.kati(self, Vector3(0.28, 3.0, 0.28), Vector3(x, 1.6, -1.95 if absf(x) > 12.0 else -5.0))
 	for x: float in [-41.0, -28.0, -15.0, 9.0, 20.0, 34.0]:
 		Scenery.BitkiKit.ornek(self, "cinar", Vector3(x, 0.1, 6.3), rng.randf_range(4.6, 5.8), 0, rng.randf() * TAU)
 		_agac_dibi(Vector3(x, 0.135, 6.3))
+		Durak.Mutfak.kati(self, Vector3(0.28, 3.0, 0.28), Vector3(x, 1.6, 6.3))
 	for q: Array in [[-40.0, -1.5], [-27.0, -1.5], [-15.6, -1.5], [9.6, -1.5], [22.0, -1.5], [-33.0, 5.7], [-20.0, 5.7], [-11.0, 5.7], [12.0, 5.7]]:
 		var l := Durak.Mutfak.esya(self, "istanbul2026/istanbul2026_sokak_lambasi", Vector3(q[0], 0.13, q[1]), Vector3(0.62, 4.6, 0.62), 0.0)
+		Durak.Mutfak.kati(self, Vector3(0.18, 3.0, 0.18), Vector3(q[0], 1.6, q[1]))
 		if l == null:
 			break
 

@@ -125,6 +125,7 @@ func _wake(i: int) -> void:
 				st["saved"] = []
 			(st["saved"] as Array).append([mmi, int(ref[1]), mmi.multimesh.get_instance_transform(int(ref[1]))])
 			mmi.multimesh.set_instance_transform(int(ref[1]), HIDDEN)
+			_kutu(mmi, int(ref[1]), false)
 			# Uzak kıpırtı (FarSway) gizleneni yeniden yerine koymasın
 			var hid: Dictionary = mmi.get_meta("hidden", {})
 			hid[int(ref[1])] = true
@@ -138,6 +139,13 @@ func _wake(i: int) -> void:
 		"lean_down":
 			p.set_activity("")
 	_live[i] = st
+
+
+## Donuk kopyanın katı kutusu (Scenery.solidify, örnekle aynı sırada): canlanıp yürüyenin ardında görünmez kutu kalmasın
+func _kutu(mmi: MultiMeshInstance3D, i: int, acik: bool) -> void:
+	var k := mmi.get_node_or_null("Solid")
+	if k != null and i < k.get_child_count():
+		(k.get_child(i) as CollisionShape3D).set_deferred("disabled", not acik)
 
 
 func _release(i: int) -> void:
@@ -164,6 +172,7 @@ func _release(i: int) -> void:
 		var mmi := ref[0] as MultiMeshInstance3D
 		if is_instance_valid(mmi):
 			mmi.multimesh.set_instance_transform(int(ref[1]), ref[2])
+			_kutu(mmi, int(ref[1]), true)
 			var hid: Dictionary = mmi.get_meta("hidden", {})
 			hid.erase(int(ref[1]))
 	_live.erase(i)
@@ -283,12 +292,10 @@ func _archer(i: int, p: Person, st: Dictionary, delta: float) -> void:
 
 ## Yük taşıyan: yerinden yükü al (eğil, kaldır), omzunda sur dibine yürü, bırak, boş dön, biraz soluklan
 func _hauler(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> void:
+	# yük her karede omuzda: yalnız yürürken yazılınca kaldırma pozunda yarım saniye haritanın (0,0,0) noktasında duruyordu
+	_yuk_omuzda(p, st)
 	var walk = st.get("walk")
 	if walk != null and is_instance_valid(walk):
-		if st.has("load") and is_instance_valid(st["load"]):
-			var ld := st["load"] as Node3D
-			ld.global_position = p.global_position + Vector3(0, 1.62, 0) + p.global_basis.z * 0.05
-			ld.global_rotation = p.global_rotation
 		return
 	st["t"] = float(st["t"]) - delta
 	if float(st["t"]) > 0.0:
@@ -303,6 +310,7 @@ func _hauler(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> void:
 			p.rig.activity = "throw_up"            # omuza
 			if not is_instance_valid(st.get("load")):
 				st["load"] = _load_mesh()
+				_yuk_omuzda(p, st)
 			st["phase"] = "go"
 			st["t"] = 0.5
 		"go":
@@ -332,6 +340,13 @@ func _hauler(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> void:
 			p.rotation.y = float(st["yaw"])
 			st["phase"] = ""
 			st["t"] = _rng.randf_range(1.5, 4.0)
+
+
+func _yuk_omuzda(p: Person, st: Dictionary) -> void:
+	if st.has("load") and is_instance_valid(st["load"]):
+		var ld := st["load"] as Node3D
+		ld.global_position = p.global_position + Vector3(0, 1.62, 0) + p.global_basis.z * 0.05
+		ld.global_rotation = p.global_rotation
 
 
 func _go(p: Person, to: Vector3, speed: float) -> Walker:
@@ -523,10 +538,14 @@ func _volley(delta: float) -> void:
 		var tx := c.x + _rng.randf_range(-26.0, 26.0)
 		var r := _rng.randf()
 		var to: Vector3
+		# Yeni sur kaleminde (WallRear.YK) yol 8,5 m'de, korkulukların arası z 16,65–18,25, ön yüz z 18,7
+		if WallRear.YK and r < 0.75 and not SiegeField.EskiSur.dis_yol_bos(tx, 0.3):
+			r = 1.0                                       # kule, kapı, gedik: ok boşlukta asılı kalmasın
 		if r < 0.45:
-			to = Vector3(tx, 8.0 + _rng.randf_range(0.0, 0.05), _rng.randf_range(14.3, 15.5))       # yürüyüş yolu
+			to = Vector3(tx, WallRear.WALK_Y + _rng.randf_range(0.0, 0.05),
+					_rng.randf_range(16.8, 18.1) if WallRear.YK else _rng.randf_range(14.3, 15.5))       # yürüyüş yolu
 		elif r < 0.75:
-			to = Vector3(tx, 8.3 + _rng.randf_range(0.0, 0.7), 15.42)                            # mazgal taşının yüzü
+			to = Vector3(tx, WallRear.WALK_Y + 0.3 + _rng.randf_range(0.0, 0.7), 18.72 if WallRear.YK else 15.42)      # mazgal taşının yüzü
 		else:
 			to = Vector3(tx, -0.02, _rng.randf_range(3.0, 12.5))                                  # iki sur arası
 		var from := Vector3(tx + _rng.randf_range(-12.0, 12.0), 1.6, _rng.randf_range(80.0, 105.0))
@@ -638,7 +657,8 @@ func _pour(lever: Person, c: Dictionary) -> void:
 				lever.rig.lock = maxi(lever.rig.lock - 1, 0))
 	# Yağ şeridi: kazanın ağzından mazgalın üstünden sur dibine (dış surun önü, set)
 	var from := node.to_global(Vector3(0, 1.25, 0.95))
-	var to := node.to_global(Vector3(0, -8.0 + 1.5, 3.4))
+	# (yeni kalemde sur 8,5 m, önündeki teras y 0: şerit yerden 2 m yukarıda bitiyordu)
+	var to := node.to_global(Vector3(0, -WallRear.WALK_Y - 0.1 if WallRear.YK else -8.0 + 1.5, 3.4))
 	var stream := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.08
@@ -680,10 +700,7 @@ func _oil_carrier(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> vo
 	var path: Array = sp.get("path", [])
 	if path.size() < 2:
 		return
-	if st.has("load") and is_instance_valid(st["load"]):
-		var ld := st["load"] as Node3D
-		ld.global_position = p.global_position + Vector3(0, 1.62, 0) + p.global_basis.z * 0.05
-		ld.global_rotation = p.global_rotation
+	_yuk_omuzda(p, st)
 	st["t"] = float(st["t"]) - delta
 	match str(st["phase"]):
 		"pick":
@@ -695,6 +712,7 @@ func _oil_carrier(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> vo
 				return
 			p.rig.activity = "carry"
 			st["load"] = _jar_mesh()
+			_yuk_omuzda(p, st)
 			st["phase"] = "up"
 			st["leg"] = 1
 		"up", "down":

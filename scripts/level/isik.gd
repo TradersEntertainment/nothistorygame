@@ -52,6 +52,15 @@ var _temas: Node = null     # ayak altı temas gölgesi (temas_golge.gd)
 var _gderi: Script = null   # load: GameState bu dosyayı önden yükler, g_deri de GameState'i kullanır (preload döngü olurdu)
 var _kare := 0
 var _env_iz := ""
+var _ort_dt := 0.0           # son ortam güncellemesinden bu yana geçen süre
+## Ortamın gündüz payı (0 gece, 1 gündüz): gök eşiği geçilince denge bir karede atlamaz, GECIS_SN'de yayılır
+var _gk := 1.0
+var _gk_env: Environment = null
+var _gk_gok := 0.0           # son bakışta göğün parlaklığı (perde arkasında tek karede değişen ortam beklemeden geçer)
+var _gk_ani := true
+var _pus_son := -1.0
+var _pus_ez := 0             # art arda kaç bakışta sisi başkası (dawn_to'nun tween'i) yazmış
+const GECIS_SN := 3.5
 var _ortam: Environment = null
 var _gunesler: Array = []
 var _kapali: Array = []     # lambalar'ın kapalı salondakileri (_kapali_lambalar)
@@ -95,9 +104,11 @@ func _eklendi(n: Node) -> void:
 		_bekleyen.append(n)
 		_hepsi[n.get_instance_id()] = true
 	elif n is DirectionalLight3D:
-		_gunesler.append(n)
+		if not n in _gunesler:      # emanetteki dünya ağaca ikinci kez girer: aynı ışık listede bir kez dursun
+			_gunesler.append(n)
 	elif n is OmniLight3D or n is SpotLight3D:
-		lambalar.append(n)
+		if not n in lambalar:
+			lambalar.append(n)
 	elif _temas != null and n.get_script() == _gderi:
 		_temas.ekle(n)
 
@@ -136,8 +147,10 @@ func _cizimden_once() -> void:
 
 func _process(dt: float) -> void:
 	_kare += 1
+	_ort_dt += dt
 	if _kare % 4 == 1:
 		_ortam_guncelle()
+		_ort_dt = 0.0
 	var t0 := Time.get_ticks_usec()
 	_kam = get_viewport().get_camera_3d()
 	if _kam != null:
@@ -404,13 +417,13 @@ static func kod(m: BaseMaterial3D) -> String:
 		s += "uniform vec4 backlight : source_color;\n"
 	if tri:
 		s += "uniform float uv1_blend_sharpness;\nvarying vec3 is_p;\nvarying vec3 is_w;\n"
-		s += KALDIRIM.TRI if KALDIRIM.var_mi(m) or KALDIRIM.siva_mi(m) else "vec4 is_tri(sampler2D d, vec3 w, vec3 p) { return texture(d, p.xy) * w.z + texture(d, p.xz) * w.y + texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n"
+		s += KALDIRIM.TRI if KALDIRIM.var_mi(m) or KALDIRIM.siva_mi(m) else "vec4 is_tri(sampler2D d, vec3 w, vec3 p) {\n\tvec4 c = vec4(0.0);\n\tif (w.z > 0.001) { c += texture(d, p.xy) * w.z; }\n\tif (w.y > 0.001) { c += texture(d, p.xz) * w.y; }\n\tif (w.x > 0.001) { c += texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n\treturn c;\n}\n"
 	# Ayrıntı katmanı (zemin.gd: döşemenin dünya ölçekli kir/ton dalgası): ikinci uv, dünya triplanarı
 	var det := m.detail_enabled and m.detail_albedo != null
 	if det:
 		s += "uniform sampler2D texture_detail_albedo : source_color, %s;\nuniform vec3 uv2_scale;\nuniform vec3 uv2_offset;\nuniform float uv2_blend_sharpness;\nvarying vec3 is_p2;\nvarying vec3 is_w2;\n" % su
 		if not tri:
-			s += "vec4 is_tri(sampler2D d, vec3 w, vec3 p) { return texture(d, p.xy) * w.z + texture(d, p.xz) * w.y + texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n"
+			s += "vec4 is_tri(sampler2D d, vec3 w, vec3 p) {\n\tvec4 c = vec4(0.0);\n\tif (w.z > 0.001) { c += texture(d, p.xy) * w.z; }\n\tif (w.y > 0.001) { c += texture(d, p.xz) * w.y; }\n\tif (w.x > 0.001) { c += texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n\treturn c;\n}\n"
 	var kald: bool = KALDIRIM.var_mi(m)      # taş kaldırım: ton, toprak, ot, saman (kaldirim.gd)
 	if kald:
 		s += KALDIRIM.ISLEV
@@ -556,7 +569,7 @@ static func son(kisi: bool, ao: bool, isima: bool, sissiz: bool, su := false) ->
 
 
 static func isik_kodu(kisi: bool, arka: String) -> String:
-	var s := "void light() {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb; else e = is_lamba(e) * is_havuz(ATTENUATION);\n"
+	var s := "void light() {\n	if (ATTENUATION > 0.0) {\n	vec3 e = LIGHT_COLOR * (ATTENUATION / IS_PI);\n	if (LIGHT_IS_DIRECTIONAL) e *= is_gun.rgb; else e = is_lamba(e) * is_havuz(ATTENUATION);\n"
 	if kisi:
 		# Ten: ışık derinin içinden sızar: kırmızı kanal gölge sınırını daha çok aşar (kulak, burun, parmak kenarında kızıllık)
 		s += "	vec3 sar = mix(vec3(0.16), vec3(0.38, 0.24, 0.19), isg_ten);\n"
@@ -576,7 +589,7 @@ static func isik_kodu(kisi: bool, arka: String) -> String:
 		# Kenar ışığı: kumaşın havı ve tenin ince tüyü, arkadan ve yandan gelen güneşi/meşaleyi siluetin kenarında yakalar
 		s += "	p += e * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), LIGHT_IS_DIRECTIONAL ? 3.0 : 1.7) * clamp(dot(NORMAL, LIGHT) * 0.7 + 0.3, 0.0, 1.0) * ((LIGHT_IS_DIRECTIONAL ? 0.03 : 0.01) + 0.5 * ALBEDO) * mix(1.0, 0.5, isg_ten) * (LIGHT_IS_DIRECTIONAL ? 1.0 : 6.5 * (1.0 - 0.75 * dot(dog(ALBEDO), vec3(0.2126, 0.7152, 0.0722)))) * (1.0 - isg_m.x);\n"
 	s += "	if (SPECULAR_LIGHT.x > 0.0) {\n		DIFFUSE_LIGHT += y;\n		SPECULAR_LIGHT += p;\n	} else {\n"
-	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, isg_m.w);\n	}\n}\n"
+	s += "		vec3 g = ALBEDO * y + p;\n		if (g.r + g.g + g.b > 1e-5) SPECULAR_LIGHT += is_ekle(is_l, g, isg_m.w);\n	}\n	}\n}\n"
 	return s
 
 
@@ -735,6 +748,7 @@ func _ortam_guncelle() -> void:
 		e = kam.environment
 	var iz := "-"
 	_ortam = e
+	_gunduz_payi(e)
 	_renk_ayari(e)
 	if e:
 		var sm := e.sky.sky_material as ProceduralSkyMaterial if e.sky else null
@@ -745,11 +759,12 @@ func _ortam_guncelle() -> void:
 	_golge_payi()
 	_menzil(e != null and ornek_tur(e) == "ic", w)
 	# Güneşin yönü ve gücü kaba adımlarla: şafak gibi yavaş geçişlerde küresel değer her kare yazılmaz
+	iz += "|%.2f" % _gk
 	iz += "|%d %d %s" % [roundi(g[0] * 20.0), roundi(g[1] * 20.0), (g[2] as Color).to_html(false)] if not g.is_empty() else "|0"
 	if iz == _env_iz:
 		return
 	_env_iz = iz
-	for a: Array in kuresel(e, ornek_tur(e), g):
+	for a: Array in kuresel(e, ornek_tur(e), g, _gk):
 		RenderingServer.global_shader_parameter_set(a[0], a[1])
 
 
@@ -760,31 +775,79 @@ const KARSIT := 1.0
 ## Gündüz pusu: eski toplamada yanan renkleri uzaklaştırıyordu; doğru toplamada orta planı griye boyuyor
 const PUS := 0.62
 
+func _gunduz_payi(e: Environment) -> void:
+	var tur := ornek_tur(e)
+	if tur == "ic":
+		_gk_env = null
+		return
+	var sm := e.sky.sky_material as ProceduralSkyMaterial if e.sky else null
+	var p := sm.sky_top_color.get_luminance() if sm else 1.0
+	var hedef := 1.0 if tur == "gunduz" else 0.0
+	_gk_ani = e != _gk_env or absf(p - _gk_gok) > 0.05
+	_gk = hedef if _gk_ani else move_toward(_gk, hedef, _ort_dt / GECIS_SN)
+	if e != _gk_env:
+		_pus_ez = 0
+		_pus_son = -1.0
+	_gk_env = e
+	_gk_gok = p
+
+
+## Ortama son yazdığımız değer mi (32 bitlik saklama payıyla; is_equal_approx'un 1e-5'i yavaş ağarmada sisin adımını yutuyor)
+static func _ayni(a: float, b: float) -> bool:
+	return absf(a - b) <= absf(a) * 2e-6
+
+
+## is_pus: [ham sis, yazılan sis, çarpan]. İki elemanlıysa sisi hesaplanmış veren başka bir koddur (gün akışı, uçuş pusu):
+## yazdığı değer durdukça dokunulmaz. Ağarma tween'i sisi her karede ham yazar, çarpan ekrana hiç yansımaz; bitince çarpan
+## 1'den başlayıp GECIS_SN'de iner (eskiden tek karede %38 açılıyordu).
 func _renk_ayari(e: Environment, geri := false) -> void:
 	if e == null:
 		return
+	var tur := ornek_tur(e)
+	var pu: Array = e.get_meta("is_pus", [])
+	var yazili := not pu.is_empty() and _ayni(e.fog_density, pu[1])
 	if geri:
-		if e.has_meta("is_pus"):
-			e.fog_density = (e.get_meta("is_pus") as Array)[0]
+		if not pu.is_empty():
+			e.fog_density = pu[0]
 			e.remove_meta("is_pus")
-	elif e.fog_enabled and e.fog_density < 0.03 and ornek_tur(e) == "gunduz":      # üstü: sahnenin kendi dumanı
-		var pu: Array = e.get_meta("is_pus", [-1.0, -1.0])
-		if not is_equal_approx(e.fog_density, pu[1]):        # bölüm kodu yoğunluğu değiştirdiyse yenisinden
-			e.set_meta("is_pus", [e.fog_density, e.fog_density * PUS])
-			e.fog_density *= PUS
-			(e.get_meta("is_pus") as Array)[1] = e.fog_density
+	elif e.fog_enabled and tur != "ic" and not (yazili and pu.size() < 3):
+		var ham: float = pu[0] if yazili else e.fog_density
+		var hedef := PUS if tur == "gunduz" and ham < 0.03 else 1.0      # üstü: sahnenin kendi dumanı
+		_pus_ez = 0 if yazili or _ayni(ham, _pus_son) else _pus_ez + 1
+		_pus_son = ham
+		var c := hedef
+		if yazili and not _gk_ani:
+			c = move_toward(float(pu[2]), hedef, _ort_dt * (1.0 - PUS) / GECIS_SN)
+		elif not yazili and _pus_ez >= 2:
+			c = 1.0
+		if c >= 1.0 and hedef >= 1.0:
+			if yazili:
+				e.fog_density = ham
+			if not pu.is_empty():
+				e.remove_meta("is_pus")
+		elif not yazili or c != float(pu[2]):
+			e.fog_density = ham * c
+			e.set_meta("is_pus", [ham, e.fog_density, c])
 	if not e.adjustment_enabled:
 		return
+	# Doygunluk ve karşıtlık: gündüz payı kadar kısılır, geceye dönünce eski hâline gelir
 	var a: Array = e.get_meta("is_ayar", [])
-	if geri:
+	var ay := not a.is_empty() and _ayni(e.adjustment_saturation, a[2]) and _ayni(e.adjustment_contrast, a[3])
+	var k := _gk if tur != "ic" and not geri else 0.0
+	var d0: float = a[0] if ay else e.adjustment_saturation
+	var k0: float = a[1] if ay else e.adjustment_contrast
+	var d1 := lerpf(d0, minf(DOYGUN, d0), k)
+	var k1 := lerpf(k0, minf(KARSIT, k0), k)
+	if is_equal_approx(d1, d0) and is_equal_approx(k1, k0):
+		if ay:
+			e.adjustment_saturation = d0
+			e.adjustment_contrast = k0
 		if not a.is_empty():
-			e.adjustment_saturation = a[0]
-			e.adjustment_contrast = a[1]
 			e.remove_meta("is_ayar")
-	elif ornek_tur(e) == "gunduz" and (not is_equal_approx(e.adjustment_saturation, minf(DOYGUN, e.adjustment_saturation)) or not is_equal_approx(e.adjustment_contrast, minf(KARSIT, e.adjustment_contrast))):
-		e.set_meta("is_ayar", [e.adjustment_saturation, e.adjustment_contrast])
-		e.adjustment_saturation = minf(DOYGUN, e.adjustment_saturation)
-		e.adjustment_contrast = minf(KARSIT, e.adjustment_contrast)
+	elif not ay or not is_equal_approx(e.adjustment_saturation, d1) or not is_equal_approx(e.adjustment_contrast, k1):
+		e.adjustment_saturation = d1
+		e.adjustment_contrast = k1
+		e.set_meta("is_ayar", [d0, k0, e.adjustment_saturation, e.adjustment_contrast])
 
 
 ## Gölge payı: doğru toplamada gölge haritasının kendi üstüne düşen ince taraması (düz zeminde kumaş dokusu gibi) görünür oldu;
@@ -837,7 +900,7 @@ var _alev_s := 0.0
 var _alev_h: Node3D = null
 
 func _alev_isigi(dt: float) -> void:
-	if _alevler.is_empty() or _kam == null:
+	if _kam == null or (_alevler.is_empty() and _alev_g <= 0.0):
 		return
 	_alev_t -= dt
 	if _alev_t <= 0.0:
@@ -871,16 +934,17 @@ func _alev_isigi(dt: float) -> void:
 		_alev_l.shadow_enabled = false
 		_alev_l.light_energy = 0.0
 		add_child(_alev_l)
-	if _alev != _alev_h:
+	if _alev != _alev_h or _alev == null:      # alev silindiyse ışığı da söner (eski yerinde yanık kalıyordu)
 		_alev_g = maxf(_alev_g - dt * 3.0, 0.0)
 		if _alev_g <= 0.0:
 			_alev = _alev_h
 	elif _alev != null:
 		_alev_g = minf(_alev_g + dt * 2.0, 1.0)
 	_alev_l.visible = _alev_g > 0.01
-	if _alev != null and _alev_l.visible:
+	if _alev_l.visible:
 		_alev_s += dt
-		_alev_l.global_position = _alev.global_position + Vector3(0, 0.25, 0)
+		if _alev != null:
+			_alev_l.global_position = _alev.global_position + Vector3(0, 0.25, 0)
 		_alev_l.light_energy = _alev_g * (1.15 + 0.12 * sin(_alev_s * 9.0) + 0.07 * sin(_alev_s * 17.3))
 
 
@@ -923,8 +987,15 @@ const YER := Vector3(0.36, 0.29, 0.21)
 
 ## Ortamın küresel değerleri: [[ad, değer], …]. Ortalama parlaklık sahnenin bugünkü ortamıyla aynı; yalnız üst (gök/tavan)
 ## ile alta (yerin sektirdiği) bölünür ve rengi ayrılır: düz ortamda gölgedeki yüzey maviye boyanmış levha gibi duruyordu.
-static func kuresel(e: Environment, tur: String, gunes: Array = []) -> Array:
+## gk: gündüz payı (0–1): gece ile gündüz arasındayken denge ikisinin arasıdır; -1: yalnız türe bakar
+static func kuresel(e: Environment, tur: String, gunes: Array = [], gk := -1.0) -> Array:
 	var d: Dictionary = denge[tur]
+	var gz := 1.0 if tur == "gunduz" else 0.0
+	if gk >= 0.0 and tur != "ic" and not is_equal_approx(gk, gz):
+		gz = gk
+		d = {}
+		for ad: String in denge["gece"]:
+			d[ad] = lerpf(denge["gece"][ad], denge["gunduz"][ad], gk)
 	var ust := Vector3.ZERO
 	var alt := Vector3.ZERO
 	var sis := Vector4(0, 0, 0, 0)
@@ -950,8 +1021,8 @@ static func kuresel(e: Environment, tur: String, gunes: Array = []) -> Array:
 	# Gündüz güneşinin gücü bölümden bölüme 0,9–1,35 oynuyor (yanan toplamada fark edilmiyordu): ortak güce yaklaştırılır;
 	# şafak ve gün batımı (0,7 altı) olduğu gibi
 	var guc := 1.0
-	if tur == "gunduz" and not gunes.is_empty() and gunes[0] > 0.7:
-		var pay := 0.7 * smoothstep(0.7, 0.95, gunes[0])
+	if gz > 0.0 and not gunes.is_empty() and gunes[0] > 0.7:
+		var pay := 0.7 * smoothstep(0.7, 0.95, gunes[0]) * gz
 		guc = lerpf(gunes[0], GUNES_GUC, pay) / float(gunes[0])
 		# Ortam da öyle (43o 0,081, 18b 0,057: güneş gölgenin 10 katıydı; açık havada 5-7 katıdır)
 		# 17'nin ortamı 0,48: %70 yaklaştırmada gölge hâlâ düz ve kişi gölgede parlaktı; ortam güneşten daha sıkı çekilir

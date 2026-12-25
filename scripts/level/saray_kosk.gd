@@ -261,7 +261,9 @@ static func havuz_suyu(parent: Node3D, p: Vector3, boy: Vector2) -> MeshInstance
 	pm.size = boy
 	w.mesh = pm
 	w.position = p
-	var m: ShaderMaterial = _mat("su", SU)
+	# Ölçüye göre ayrı malzeme: tek malzemede son kurulan suyun ölçüsü ötekine de geçiyordu (duvar çeşmesinin yalağı büyük havuzu
+	# ortasında açık bir dikdörtgen kalan koyu levhaya çeviriyordu)
+	var m: ShaderMaterial = _mat("su%.2f_%.2f" % [boy.x, boy.y], SU)
 	m.set_shader_parameter("yari", boy * 0.5)
 	w.material_override = m
 	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -357,6 +359,12 @@ void fragment() {
 ## Revzen: alçı şebeke arasında renkli cam (pasta dilimi gibi dört renkli çarktı). duzlem()'e verilir, UV 0..1
 static func revzen() -> ShaderMaterial:
 	return _mat("revzen", REVZEN)
+
+
+## Aynı revzenin dış yüzü: içerisi loş olduğundan cam dışarıdan koyu ve sönük görünür, ışımaz
+static func revzen_dis() -> ShaderMaterial:
+	return _mat("revzen_dis", REVZEN.replace("ALBEDO = mix(c, cam * 0.35, g);", "ALBEDO = mix(c, vec3(0.020, 0.026, 0.034) + cam * 0.06, g);")
+		.replace("EMISSION = cam * is * g * 1.15;", ""))
 
 
 ## Köşk dikmesi: mermer kaide, pahlı ahşap gövde, bilezikler, üstte yastık ve iki eliböğründe. taban: döşemede orta nokta,
@@ -532,9 +540,9 @@ static func cit(parent: Node3D, c: Vector3, boy: Vector3, tohum := 1) -> void:
 		var s := L * i / ns
 		var ks: Array = kesit.call(s)
 		for q: Vector2 in ks:
-			ag.v.append(bas + u * s + v * q.x * 0.86 + Vector3(0, q.y * 0.94, 0))
+			ag.v.append(bas + u * s + v * q.x * 0.66 + Vector3(0, q.y * 0.84, 0))      # yaprak katlarının ardında kalır
 			ag.n.append((v * q.x * 3.0 + Vector3(0, q.y - boy.y * 0.4, 0)).normalized())
-			ag.c.append(Color("0c1408").lightened(0.03 * rn.randf()))      # yaprakların arası: gölge (açıkken pürüzsüz boru görünüyordu)
+			ag.c.append(Color("1d3a10").darkened(0.2 * rn.randf()))      # yaprakların arası: koyu yeşil gölge
 			ag.u.append(Vector2(s, q.y))
 	ag.izgara(0, ns + 1, 8, false)
 	for uc in 2:      # uçların kapağı
@@ -542,7 +550,7 @@ static func cit(parent: Node3D, c: Vector3, boy: Vector3, tohum := 1) -> void:
 		var o: int = ag.v.size()
 		ag.v.append(bas + u * (0.0 if uc == 0 else L) + Vector3(0, boy.y * 0.45, 0))
 		ag.n.append(-u if uc == 0 else u)
-		ag.c.append(Color("0c1408"))
+		ag.c.append(Color("1d3a10"))
 		ag.u.append(Vector2.ZERO)
 		for k in 8:
 			ag.i.append_array(PackedInt32Array([o, i0 + k, i0 + (k + 1) % 8]))
@@ -555,10 +563,12 @@ static func cit(parent: Node3D, c: Vector3, boy: Vector3, tohum := 1) -> void:
 	gv.set_meta("no_walk", true)
 	var xf: Array = []
 	var rk: Array = []
-	var say := int(L * 300.0)
+	var say := int(L * 340.0)
+	var ic := int(L * 130.0)      # iç kat: iri, koyu, sık yaprak; dıştakilerin arasından düz gövde değil bunlar görünür
 	var yeni := Color("7d9a45")
-	for k in say + 60:
-		var uca: bool = k >= say
+	for k in say + 60 + ic:
+		var icte: bool = k >= say + 60
+		var uca: bool = k >= say and not icte
 		var s := rn.randf() * L if not uca else (0.0 if k % 2 == 0 else L)
 		var d: float = doluluk.call(s)
 		if not uca and rn.randf() > lerpf(0.4, 1.0, d):
@@ -572,24 +582,25 @@ static func cit(parent: Node3D, c: Vector3, boy: Vector3, tohum := 1) -> void:
 			n = -u if s == 0.0 else u
 		else:
 			var t := rn.randf()      # yanlar ve tepe, boylarıyla orantılı
-			if t < 0.42:
+			if t < 0.38:
 				var y := rn.randf_range(0.06, (ks[2] as Vector2).y)
 				p = Vector2((ks[2] as Vector2).x * lerpf(0.8, 1.0, smoothstep(0.05, 0.2, y)), y)
 				n = -v
-			elif t < 0.84:
+			elif t < 0.76:
 				var y := rn.randf_range(0.06, (ks[5] as Vector2).y)
 				p = Vector2((ks[5] as Vector2).x * lerpf(0.8, 1.0, smoothstep(0.05, 0.2, y)), y)
 				n = v
 			else:
 				p = Vector2(lerpf((ks[2] as Vector2).x, (ks[5] as Vector2).x, rn.randf()), (ks[3] as Vector2).y)
 				n = Vector3.UP
-		var yon := (n + Vector3(rn.randfn(0.0, 0.42), rn.randfn(0.12, 0.38), rn.randfn(0.0, 0.42))).normalized()
+		var sap := 0.18 if icte else 0.42
+		var yon := (n + Vector3(rn.randfn(0.0, sap), rn.randfn(0.0 if icte else 0.12, sap * 0.9), rn.randfn(0.0, sap))).normalized()
 		var yk := yon.cross(Vector3.UP if absf(yon.y) < 0.9 else Vector3.RIGHT).normalized()
-		var o := rn.randf_range(0.85, 1.5)
+		var o := rn.randf_range(1.7, 2.3) if icte else rn.randf_range(0.85, 1.5)
 		var bs := Basis(yk, yon.cross(yk), yon).rotated(yon, rn.randf() * TAU).scaled(Vector3.ONE * o)
-		xf.append(Transform3D(bs, bas + u * s + v * p.x * rn.randf_range(0.93, 1.02) + Vector3(0, p.y - 0.012, 0)))
-		var r := Color("36561f").lerp(Color("5a7a30"), rn.randf()).lerp(yeni, 0.55 * rn.randf() * smoothstep(0.25, 0.5, p.y))
-		rk.append((Color("8a7a3a") if rn.randf() < 0.025 else r).darkened(0.32 * (1.0 - smoothstep(0.05, 0.35, p.y))))
+		xf.append(Transform3D(bs, bas + u * s + v * p.x * (0.8 if icte else rn.randf_range(0.93, 1.02)) + Vector3(0, p.y * (0.92 if icte else 1.0) - 0.012, 0)))
+		var r := Color("2f5a1a").lerp(Color("3f7024"), rn.randf()) if icte else Color("36561f").lerp(Color("5a7a30"), rn.randf()).lerp(yeni, 0.55 * rn.randf() * smoothstep(0.25, 0.5, p.y))
+		rk.append((Color("8a7a3a") if rn.randf() < 0.025 and not icte else r).darkened(0.32 * (1.0 - smoothstep(0.05, 0.35, p.y))))
 	_yaprak_kumesi(parent, 0, xf, rk, "CitYaprak")
 
 
@@ -887,7 +898,7 @@ static func _kiremit() -> ArrayMesh:
 
 ## Kırma çatı, tek tek kiremitle: dört eğim, her birinde üst üste binen kiremit sıraları, sırtlarda ve tepede mahya, saçakta tahta
 ## alın. Üçgen çatının alnına da kiremit dokusu basılıydı. olcu: (x, yükseklik, z); yer: ortası (prizma gibi)
-static func kirma_cati(parent: Node3D, olcu: Vector3, yer: Vector3, renk := Color("bd7a58"), tohum := 5) -> Node3D:
+static func kirma_cati(parent: Node3D, olcu: Vector3, yer: Vector3, renk := Color("bd7a58"), tohum := 5, kb := 1.0) -> Node3D:      # kb: kiremit boyu (saray damında iri)
 	var g := Node3D.new()
 	g.name = "KirmaCati"
 	g.position = yer
@@ -917,7 +928,7 @@ static func kirma_cati(parent: Node3D, olcu: Vector3, yer: Vector3, renk := Colo
 	var koy := func(o: Vector3, asagi: Vector3, n: Vector3, olc: float) -> void:
 		var z := asagi.normalized()
 		var x := n.cross(z).normalized()
-		yerler.append(Transform3D(Basis(x * olc, z.cross(x).normalized() * olc, z), o))
+		yerler.append(Transform3D(Basis(x * olc * kb, z.cross(x).normalized() * olc * kb, z * kb), o))
 		var t := rng.randf()
 		tonlar.append(renk.darkened(0.3 * rng.randf()) if t < 0.7 else (renk.lightened(0.14) if t < 0.9 else renk.lerp(Color("6e6a58"), 0.55)))
 	var alt := renk.darkened(0.62)
@@ -934,19 +945,18 @@ static func kirma_cati(parent: Node3D, olcu: Vector3, yer: Vector3, renk := Colo
 		yuz.call([sac - yan * uz, sac + yan * uz, tepe + yan * tp, tepe - yan * tp], n, alt)
 		# saçak alnı ve altı
 		yuz.call([sac - yan * uz, sac + yan * uz, sac + yan * uz - Vector3(0, 0.1, 0), sac - yan * uz - Vector3(0, 0.1, 0)], d, Color("4e321e"))
-		var ns := int(uz * 2.0 / 0.205)
+		var ns := int(uz * 2.0 / (0.205 * kb))
 		var ar := uz * 2.0 / ns
 		for i in ns:
 			var u := -uz + (i + 0.5) * ar
 			var tam := clampf((uz - absf(u)) / k, 0.0, 1.0)      # bu sütunun boyu / eğimin boyu
 			var bs := LL * tam
-			var m := int(ceil(bs / 0.34))
+			var m := int(ceil(bs / (0.34 * kb)))
 			for j in m:
-				var ust := bs - (j + 1) * 0.34 - 0.0      # saçaktan yukarı ölçülür
-				var s := j * 0.34 + 0.4                    # kiremidin üst ucunun saçağa uzaklığı
-				if s > bs + 0.26:
+				var s := (j * 0.34 + 0.4) * kb                    # kiremidin üst ucunun saçağa uzaklığı
+				if s > bs + 0.26 * kb:
 					continue
-				var o := sac + yan * (u + rng.randf_range(-0.008, 0.008)) - asagi.normalized() * (s - 0.07) + n * (0.012 + rng.randf() * 0.006)
+				var o := sac + yan * (u + rng.randf_range(-0.008, 0.008)) - asagi.normalized() * (s - 0.07 * kb) + n * (0.012 + rng.randf() * 0.006)
 				koy.call(o, asagi.rotated(n, rng.randf_range(-0.03, 0.03)), n, 1.0)
 	# Mahyalar: dört sırt ve tepe
 	for sx: float in [-1.0, 1.0]:
@@ -957,7 +967,7 @@ static func kirma_cati(parent: Node3D, olcu: Vector3, yer: Vector3, renk := Colo
 			var n := v.cross(Vector3(-sz * sx * v.z * sx, 0, v.x * sz * sx)).normalized()
 			n = (Vector3.UP - v.normalized() * v.normalized().dot(Vector3.UP)).normalized()
 			var boyu := v.length() - 0.38      # son mahya saçak köşesinde biter (havada dışarı taşıyordu)
-			var m := int(boyu / 0.33)
+			var m := int(boyu / (0.33 * kb))
 			for j in m + 1:
 				koy.call(a + v.normalized() * (boyu * j / m) + n * 0.055, v, n, 1.4)
 			# Mahyanın altındaki harç: saçak köşesinde altı boş kalıp havada duruyordu
@@ -968,7 +978,7 @@ static func kirma_cati(parent: Node3D, olcu: Vector3, yer: Vector3, renk := Colo
 				yuz.call([a + yd * yy * 0.15 - n * 0.06, son + yd * yy * 0.15 - n * 0.06, son + yd * yy * 0.075 + n * 0.1, a + yd * yy * 0.075 + n * 0.1], (yd * yy + n * 0.4).normalized(), harc)
 			yuz.call([son - yd * 0.15 - n * 0.06, son + yd * 0.15 - n * 0.06, son + yd * 0.075 + n * 0.1, son - yd * 0.075 + n * 0.1], v.normalized(), harc)
 	var tv := Vector3(0, 0, tz * 2.0) if tz > tx else Vector3(tx * 2.0, 0, 0)
-	var tm := int(tv.length() / 0.33)
+	var tm := int(tv.length() / (0.33 * kb))
 	for j in tm:
 		koy.call(Vector3(0, hy + 0.05, 0) - tv * 0.5 + tv * (float(j) / tm), tv, Vector3.UP, 1.45)
 	yuz.call([Vector3(-hx, -hy - 0.1, -hz), Vector3(hx, -hy - 0.1, -hz), Vector3(hx, -hy - 0.1, hz), Vector3(-hx, -hy - 0.1, hz)], Vector3.DOWN, Color("5a3c24"))

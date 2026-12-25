@@ -1954,7 +1954,7 @@ func playtest_clip_text() -> Array:
 ## Oyundan çıkış (menüdeki "Çık" ve pencereyi kapatma). Oyun testi açıksa ve gönderilmemiş cevap varsa önce "Kopyala /
 ## Çık / Geri" kartı. true: çıkılıyor; false: oyuncu "Geri" dedi (menü yeniden açılır).
 func quit_game() -> bool:
-	yol_gd().kaydet()             # yolda çıkılıyorsa sıradaki bölümün başı son eşyalarla yazılır
+	yol_gd().kazanc_yaz()         # yolda çıkılıyorsa sıradaki bölümün başı son eşyalarla yazılır
 	if playtest_pending() and not _pt_send_open:
 		_pt_send_open = true
 		var was_paused := get_tree().paused
@@ -1996,7 +1996,7 @@ func _notification(what: int) -> void:
 		if sema_bekliyor and cikista_kaydet == "":
 			cikista_kaydet = "cik"      # şema bir sonraki karede görür; ikinci kapatma beklemeden çıkar
 		elif get_tree().auto_accept_quit:
-			yol_gd().kaydet()
+			yol_gd().kazanc_yaz()
 			_pt_close("quit")           # motor kendisi kapatır
 		elif _pt_send_open:
 			_pt_close("quit")           # kart açıkken ikinci kapatma: beklemeden çık
@@ -2315,11 +2315,13 @@ const _TUS_KALIP := [
 	["bag", "Tab", r"(?<![^\s(\[·:,/])Tab(?=$|[\s)\]·:,!.])"],
 	["red_button", "R", r"(?<=\[)R(?=\] (?:basılı|hold))|(?<!\S)R(?= \((?:basılı|3 sn|hold))"],
 	["fez", "H", r"(?<=\[)H(?=\])|(?<!\S)H(?=: fe[sz])"],
-	["kick", "F", r"(?<=\[)F(?=\])|(?<=· )F(?=:? (?:geri|reject))"],
+	["kick", "F", r"(?<=\[)F(?=\])|(?<=· )F(?=:? (?:geri|reject))|(?<!\S)F(?= / (?:SOL TIK|LEFT CLICK))"],
 	["outfit", "V", r"(?<!\S)V(?=: (?:kendine|look))"],
 	["map", "M", r"(?<!\S)M(?=: (?:harita|map|kapat|close))"],
 	["use_item", "G", r"(?<=/)G(?=: | ile at)|(?<=\()G(?= ya da sağ tık| or right click)"],
 	["gun_reload", "R", r"(?:(?<=Doldur: )|(?<=Reload: )|(?<=ortadayken )|(?<=press ))R(?=$|\s)"],
+	["fly", "F", r"^F(?= · (?:Uç|Fly))"],
+	["cloak", "Q", r"^Q(?= · (?:Zaman|Time))"],
 ]
 var _tus_res: Array = []
 

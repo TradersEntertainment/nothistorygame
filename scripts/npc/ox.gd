@@ -62,6 +62,9 @@ func _ready() -> void:
 	bs.size = Vector3(1.0, 1.1, 2.5)
 	cs.shape = bs
 	cs.position = Vector3(0, 1.1, 0.05)
+	_kutu = cs
+	if lying:
+		lie(true)
 	col.add_child(cs)
 	add_child(col)
 	_ah = AyakHayvan.kur(self, [_body], (to_local(_legs[0].global_position).z + to_local(_legs[1].global_position).z) * 0.5,
@@ -89,6 +92,9 @@ func _govde_carpisma() -> void:
 	bs.size = Vector3(1.0, 1.1, 2.5)
 	cs.shape = bs
 	cs.position = Vector3(0, 1.1, 0.05)
+	_kutu = cs
+	if lying:
+		lie(true)
 	col.add_child(cs)
 	add_child(col)
 
@@ -99,6 +105,25 @@ func bellow() -> void:
 
 func lie(on: bool) -> void:
 	lying = on
+	# Yatan hayvanın sırtı 1 m dolayında: kutu ayaktaki yerinde (0,55-1,65 m) kalırsa üstüne çıkan havada durur
+	if _kutu:
+		(_kutu.shape as BoxShape3D).size.y = 1.0 if on else 1.1
+		_kutu.position.y = 0.5 if on else 1.1
+
+
+## Bir karede 1 m'den uzun yer değişimi yürüyüş değil taşımadır (bölüm geçişi): adım atılmaz
+const TASIMA := 1.0
+var _kutu: CollisionShape3D
+
+
+func _kare_hizi(p: Vector3, delta: float) -> float:
+	var yol := Vector2(p.x - _last.x, p.z - _last.z).length() if _last != Vector3.INF else 0.0
+	_last = p
+	if yol > maxf(TASIMA, delta * 8.0):
+		if _hm:
+			_hm.hiz = 0.0
+		return 0.0
+	return yol / delta if delta > 0.0 else 0.0
 
 
 func _process(delta: float) -> void:
@@ -110,11 +135,7 @@ func _process(delta: float) -> void:
 	if _ah and not lying:
 		_ah.guncelle(delta)
 		eg = _ah.egim
-	var p := global_position
-	var spd := 0.0
-	if _last != Vector3.INF and delta > 0.0:
-		spd = Vector2(p.x - _last.x, p.z - _last.z).length() / delta
-	_last = p
+	var spd := _kare_hizi(global_position, delta)
 	if lying:
 		_body.position.y = lerpf(_body.position.y, -0.62, minf(1.0, delta * 3.0))
 		for i in 4:
@@ -158,11 +179,7 @@ func _process(delta: float) -> void:
 func _model_process(delta: float) -> void:
 	if _ah and not lying:
 		_ah.guncelle(delta)
-	var p := global_position
-	var spd := 0.0
-	if _last != Vector3.INF and delta > 0.0:
-		spd = Vector2(p.x - _last.x, p.z - _last.z).length() / delta
-	_last = p
+	var spd := _kare_hizi(global_position, delta)
 	# konum farkı titrek: hız yumuşatılır (adım temposu sıçramasın)
 	_hm.hiz = lerpf(_hm.hiz, spd if spd > 0.15 else 0.0, clampf(delta * 6.0, 0.0, 1.0))
 	_hm.yat = lying

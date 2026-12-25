@@ -114,19 +114,32 @@ static func build_neorion(host: Node3D, k: float, lod: int) -> void:
 	var w := 22.0 + 18.0 * clampf(k, 0.3, 1.0)
 	var d := 20.0 + 12.0 * clampf(k, 0.3, 1.0)
 	# Limanın çevresi: taş rıhtım halkası (3 m genişlik, 0,4 yüksek); havuz içi: yarısı kumla dolmuş (zeminle aynı), yarısı sığ su
-	if lod >= 2:
-		K.slab(root, -w, w, -d, d, -1.0, 0.4, Color("a89a80"))
-		return
 	var ring_w := 3.0
+	# Denize açılan ağız: kuzey rıhtımında, doğu (sulu) havuzun önünde 10 m; üçüncü tersane girişinin batısında
+	var ag1 := w * 0.7 - 3.2
+	var ag0 := ag1 - 10.0
+	if lod >= 2:
+		# uzakta da havuz: rıhtım kolları, batıda kum, doğuda su (eskiden dolu taş platformdu)
+		var rk := Color("a89a80")
+		K.slab(root, -w - ring_w, ag0, -d - ring_w, -d, -1.6, QY, rk)
+		K.slab(root, ag1, w + ring_w, -d - ring_w, -d, -1.6, QY, rk)
+		for s: float in [-1.0, 1.0]:
+			K.slab(root, minf(s * w, s * (w + ring_w)), maxf(s * w, s * (w + ring_w)), -d, d, -1.6, QY, rk)
+		K.slab(root, -w, 0.0, -d, d, -1.6, -0.02, Color("c9b88a"))
+		K.slab(root, 0.0, w, -d, d, -1.7, -0.3, K.WATER)
+		K.slab(root, ag0, ag1, -d - ring_w, -d, -1.7, -0.3, K.WATER)
+		return
 	# kuzey (deniz) ve iki yan rıhtım; güney şehir tarafı açık
-	K.slab(root, -w - ring_w, w + ring_w, -d - ring_w, -d, -1.6, QY, Color("a89a80"), "flagstone").name = "RihtimKuzey"
+	K.slab(root, -w - ring_w, ag0, -d - ring_w, -d, -1.6, QY, Color("a89a80"), "flagstone").name = "RihtimKuzey"
+	K.slab(root, ag1, w + ring_w, -d - ring_w, -d, -1.6, QY, Color("a89a80"), "flagstone").name = "RihtimKuzeyDogu"
+	K.slab(root, ag0, ag1, -d - ring_w, -d, -1.7, -0.9, Color("6a6a5a"), "cobble").name = "TabanAgiz"
+	DON.liman_suyu(root, Vector2(ag1 - ag0, ring_w), Vector3((ag0 + ag1) * 0.5, -0.32, -d - ring_w * 0.5))
 	K.slab(root, -w - ring_w, -w, -d, d, -1.6, QY, Color("a89a80"), "flagstone").name = "RihtimBati"
 	K.slab(root, w, w + ring_w, -d, d, -1.6, QY, Color("a89a80"), "flagstone").name = "RihtimDogu"
 	# Havuz tabanı: batı yarı kumla dolu (y -0,05, yürünür), doğu yarı sığ su (-0,9)
 	K.slab(root, -w, 0.0, -d, d, -1.6, -0.02, Color("c9b88a"), "rubble").name = "KumBati"
 	K.slab(root, 0.0, w, -d, d, -1.7, -0.9, Color("6a6a5a"), "cobble").name = "TabanDogu"
 	DON.liman_suyu(root, Vector2(w, d * 2.0), Vector3(w * 0.5, -0.3, 0))
-	# Denize açılan ağız: kuzeyde 10 m; deniz
 	K.sea(root, -w - ring_w, w + ring_w, -d - ring_w - 40.0, -d - ring_w, 1.6)
 	# Rıhtım uçlarından basamaklar: şehir yüzünden sığ kumsala çıkış
 	# Kum üzerinde çekilmiş kayıklar ve yarı gömülü bir eski teknenin iskeleti
@@ -134,11 +147,13 @@ static func build_neorion(host: Node3D, k: float, lod: int) -> void:
 	_boat(root, Vector3(-w * 0.25, 0.0, d * 0.2), 2.4, 1.1, Color("6a4a2c"))
 	_boat(root, Vector3(w * 0.45, -0.2, -d * 0.3), 1.6, 1.4, Color("5a3a22"))
 	# Eski tonoz kalıntısı: kuzey rıhtımda kırık kemerli tersane girişleri (3 kemer, alçak katı duvar)
+	# (ayaklar rıhtımın deniz yanında: havuz yanında 1,4 m'lik yürüme payı kalır)
+	var az := -d - ring_w + 0.8
 	for i in 3:
 		var ax := -w * 0.7 + i * w * 0.7
-		K.blk(root, Vector3(1.2, 4.0 - i * 0.6, 3.0), Vector3(ax - 2.0, 2.0 - i * 0.3, -d - ring_w * 0.5), Color("b8a888"), "ashlar").name = "TersaneAyak"
-		K.blk(root, Vector3(1.2, 4.0 - i * 0.6, 3.0), Vector3(ax + 2.0, 2.0 - i * 0.3, -d - ring_w * 0.5), Color("b8a888"), "ashlar").name = "TersaneAyak"
-		Props.box(root, Vector3(4.8, 0.5, 3.1), Vector3(ax, 3.8 - i * 0.6 + 0.0, -d - ring_w * 0.5), Color("a99a7c"))
+		K.blk(root, Vector3(1.2, 4.0 - i * 0.6, 1.6), Vector3(ax - 2.0, 2.0 - i * 0.3, az), Color("b8a888"), "ashlar").name = "TersaneAyak"
+		K.blk(root, Vector3(1.2, 4.0 - i * 0.6, 1.6), Vector3(ax + 2.0, 2.0 - i * 0.3, az), Color("b8a888"), "ashlar").name = "TersaneAyak"
+		Props.box(root, Vector3(5.3, 0.5, 1.7), Vector3(ax, 4.25 - i * 0.6, az), Color("a99a7c"))
 	# Yığılmış tomruk ve tahta (tersane malzemesi): iki katı yığın, ağ ve halat kangalları
 	var tk: Array = []      # istif edilmiş kalaslar (üç düz kutuydu; çarpışmaları aynen)
 	for t: Array in [[Vector3(5.0, 0.7, 1.6), Vector3(-w * 0.2, 0.35, d * 0.7)], [Vector3(4.0, 0.7, 1.4), Vector3(-w * 0.2, 1.05, d * 0.7)], [Vector3(2.0, 0.5, 1.2), Vector3(-w * 0.2 - 3.2, 0.25, d * 0.7)]]:
@@ -170,14 +185,16 @@ static func build_neorion(host: Node3D, k: float, lod: int) -> void:
 	# Bağlama babaları
 	var xf: Array = []
 	for i in 8:
-		xf.append(Transform3D(Basis.IDENTITY, Vector3(-w + i * (2.0 * w) / 7.0, QY + 0.22, -d - 0.4)))
+		var bx := -w + i * (2.0 * w) / 7.0
+		if bx < ag0 - 0.3 or bx > ag1 + 0.3:
+			xf.append(Transform3D(Basis.IDENTITY, Vector3(bx, QY + 0.22, -d - 0.4)))
 	K.multi(root, K.cyl_mesh(0.12, 0.44, 6), xf, K.TIMBER_D, "wood")
 
 
 static func perches_neorion(k: float) -> Array:
 	var w := 22.0 + 18.0 * clampf(k, 0.3, 1.0)
 	var d := 20.0 + 12.0 * clampf(k, 0.3, 1.0)
-	return [Vector3(-w + 1.0, 4.0 + 0.1, -d - 1.5)]
+	return [Vector3(-w * 0.7, 4.5, -d - 2.2)]      # ilk tersane girişinin üst taşı
 
 
 static func climbs_neorion(k: float) -> Array:
@@ -187,17 +204,34 @@ static func climbs_neorion(k: float) -> Array:
 
 
 # =========================== BALIK PAZARI ===========================
+## Balık pazarının düzlüğü: 48 × 16 m tek düzey (yamaca gömülüydü); yükseklik meydanın ortasından
+static func teras_balik(k: float) -> Array:
+	var w := 16.0 + 6.0 * clampf(k, 0.3, 1.0)
+	var out: Array = []
+	for i in 7:
+		out.append([lerpf(-w + 4.0, w - 4.0, i / 6.0), 7.0, 9.0, 0.0, 7.0])
+	return out
+
+
 static func build_balik(host: Node3D, k: float, lod: int) -> void:
 	var root := Node3D.new()
 	root.name = "HalicBalik"
 	host.add_child(root)
+	root.position.y = K.zem(host, 0.0, 7.0)
 	var w := 16.0 + 6.0 * clampf(k, 0.3, 1.0)
+	var tcols := [Color("a8402a"), Color("3a5a8a"), Color("c8a030"), Color("5a7a3a"), Color("c8a0a0")]
 	if lod >= 2:
-		K.slab(root, -w, w, 0.0, 14.0, 0, 3.0, Color("b08a5a"))
+		# uzakta da açık pazar: taş zemin, altı tezgâh ve gölgelik, ortada balık havuzu (eskiden 3 m'lik dolu blok)
+		K.slab(root, -w - 2.0, w + 2.0, -1.0, 15.0, -K.TEMEL, 0.06, Color("8f8e84"))
+		K.slab(root, -2.0, 2.0, 6.0, 8.0, 0.0, 0.96, Color("b4a384"))
+		for i in 6:
+			var ux := -w + 3.0 + (i % 3) * (w * 2.0 - 6.0) / 2.0
+			var uz := 3.0 + (i / 3) * 7.0
+			K.slab(root, ux - 1.5, ux + 1.5, uz - 0.55, uz + 0.55, 0.0, 0.95, Color("8a6a40"))
+			K.slab(root, ux - 1.55, ux + 1.55, uz - 0.95, uz + 0.95, 2.45, 2.6, tcols[i % 5].lerp(Color("8a7a60"), 0.2))
 		return
 	# Islak taş meydan
-	K.slab(root, -w - 2.0, w + 2.0, -1.0, 15.0, -0.02, 0.06, Color("8f8e84"), "flagstone").name = "PazarZemin"
-	var tcols := [Color("a8402a"), Color("3a5a8a"), Color("c8a030"), Color("5a7a3a"), Color("c8a0a0")]
+	K.slab(root, -w - 2.0, w + 2.0, -1.0, 15.0, -K.TEMEL, 0.06, Color("8f8e84"), "flagstone").name = "PazarZemin"      # yamaç yanında altı görünüyordu
 	for i in 6:
 		var sx := -w + 3.0 + (i % 3) * (w * 2.0 - 6.0) / 2.0
 		var sz := 3.0 + (i / 3) * 7.0

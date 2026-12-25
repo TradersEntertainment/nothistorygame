@@ -91,7 +91,9 @@ const M_KUTUP := ["edirne_kitaplik", "edirne_yazi_masasi", "edirne_gok_kuresi", 
 	"edirne_harita_levhasi", "edirne_kursu_mushaf", "edirne_divit_hokka", "otag_ici_sedir", "otag_ici_buyuk_hali"]
 const M_AVLU := ["edirne_kutuk_tabure", "edirne_yontma_kutugu", "edirne_sopa_demeti", "edirne_ok_sadagi", "esya_nisan_hedefi",
 	"otag_ici_mangal", "edirne_rehine_odalari"]
-const M_UFUK := ["edirne_eski_cami", "edirne_uc_serefeli_insaat", "edirne_edirne_evi", "edirne_servi"]
+const M_UFUK := ["edirne_eski_cami", "edirne_uc_serefeli_insaat", "ev2_orta_ahsap", "ev2_kisa_ahsap", "ev2_genis_balkon", "edirne_servi"]
+## Şehrin evleri: karsız, ahşap ve sıvalı iki katlılar (edirne_edirne_evi 1453 kışı için: damı karlı; burası yaz 1444)
+const UFUK_EV := ["ev2_orta_ahsap", "ev2_kisa_ahsap", "ev2_genis_balkon"]
 
 var sun: DirectionalLight3D
 var rod: Node3D                 # hocanın değneği (duvarda asılı; derste Gürânî'nin elinde)
@@ -1082,7 +1084,7 @@ func _skyline() -> void:
 	d.cyl(1.4, 5.0, e + Vector3(21.0, 42.5, -21.0), Color("5a6470"), Vector3.ZERO, 10, 0.05)
 	d.cyl(2.0, 0.7, e + Vector3(21.0, 31.0, -21.0), Color("d8d0c0"), Vector3.ZERO, 10)
 	# Muradiye (1436): doğuda tepede, iki kubbe ve minare
-	var mu := Vector3(230.0, 26.0, -30.0)
+	var mu := Vector3(230.0, 23.4, -30.0)
 	d.box(Vector3(28.0, 10.0, 18.0), mu + Vector3(0, 5.0, 0), Color("e0d4bc"))
 	d.ball(6.0, mu + Vector3(-6.0, 10.0, 0), C_LEAD, Vector3(1.0, 0.65, 1.0), 10)
 	d.ball(6.0, mu + Vector3(6.0, 10.0, 0), C_LEAD, Vector3(1.0, 0.65, 1.0), 10)
@@ -1446,6 +1448,7 @@ func _bahce() -> void:
 		cy.append(Vector3(-WALL_X + 1.6, 0, z))
 		z += rng.randf_range(2.4, 3.2)
 	for cp: Vector3 in cy:
+		_silindir_kati(0.45, 3.0, cp)      # gövde ve alt dallar; duvarla arası açık (arkasında oyuncu sıkışmaz)
 		_koy("edirne_servi", cp, rng.randf_range(0.0, 360.0), {"kat": "bitki", "gomme": 0.1, "carpan": rng.randf_range(0.85, 1.1)})
 		_asin_daire(Vector2(cp.x, cp.z), 0.9, Zemin.TEMAS, 0.6)
 	LoadingScreen.nabiz("edirne_servi")
@@ -1480,6 +1483,10 @@ func _bahce() -> void:
 	_koy("edirne_sedir_yastikli", pg + Vector3(0, 0, 0.75), SEDIR_YAW, {"kat": "ahsap", "gomme": 0.04})
 	_koy("edirne_bakir_sini", pg + Vector3(0, 0, -0.45), 0.0, {"kat": "metal", "gomme": 0.0})
 	_kati(Vector3(2.4, 0.6, 0.85), pg + Vector3(0, 0.3, 0.75))
+	_kati(Vector3(0.5, 0.6, 0.5), pg + Vector3(0, 0.3, -0.45))      # sini
+	var cd := _olcu("edirne_asma_cardagi")
+	for k in 4:      # çardağın dört direği (model kesiti: direk ekseni enin %40,4'ünde)
+		_kati(Vector3(0.2, 2.2, 0.2), pg + Vector3((-1.0 if k % 2 == 0 else 1.0) * cd.x * 0.404, 1.1, (-1.0 if k < 2 else 1.0) * cd.z * 0.404))
 	_asin_daire(Vector2(pg.x, pg.z), 1.9, Zemin.YOL, 0.55)
 	# Süs havuzu (fıskiyeli sekizgen mermer havuz, eni 3 m): batı yarıda, yürüme çizgilerinin dışında, büyük havuzdan
 	# ≥ 6 m. Çarpışma havuzun ayak izi (alçak).
@@ -1511,13 +1518,29 @@ func _bahce() -> void:
 			kl.scale = Vector3(1.0, 0.02 / maxf(_olcu("otag_ici_hali2", {"carpan": 1.8 / 6.0}).y, 0.001), 1.0)
 		_koy("otag_ici_rahle", Vector3(-5.2, 0.02, 4.45), 90.0, {"uyum": "boy", "boy": 0.35, "kat": "ahsap", "gomme": 0.0})
 		var dt := Dressing.new(1444)
-		dt.at(Vector3(7.1, 0, -4.75), 0.3).amphora(Vector3.ZERO)
-		dt.at(Vector3(7.6, 0, -4.6), 1.2).amphora(Vector3.ZERO)
-		dt.at(Vector3(11.0, 0, -8.2), 0.7).amphora(Vector3.ZERO)
+		for tk: Array in [[Vector3(9.05, 0, -4.95), 0.3], [Vector3(9.5, 0, -4.65), 1.2], [Vector3(11.0, 0, -8.2), 0.7]]:
+			dt.at(tk[0], tk[1]).amphora(Vector3.ZERO)
+			_silindir_kati(0.18, 0.7, tk[0])
 		dt.build(self)
-	# Taş sekiler: havuza bakan iki seki
-	for bx: float in [-7.8, 7.8]:
-		_koy("edirne_tas_seki", Vector3(bx, 0, -5.6), SEKI_YAW, {"kat": "tas", "gomme": 0.04})
+	# Taş sekiler: havuza bakan iki seki, çınarların önünde (gövde z -5,2'ye kadar geliyor; yürüyüş çizgisi z -3,8)
+	for bx: float in [-7.6, 7.6]:
+		_koy("edirne_tas_seki", Vector3(bx, 0, -4.75), SEKI_YAW, {"kat": "tas", "gomme": 0.04})
+		_kati(Vector3(2.0, 0.5, 0.6), Vector3(bx, 0.25, -4.75))
+
+
+## Ayakta duran ince şeylerin (servi, testi) görünmez katısı
+func _silindir_kati(r: float, h: float, p: Vector3) -> void:
+	var b := StaticBody3D.new()
+	b.set_meta("no_climb", true)
+	var c := CollisionShape3D.new()
+	var s := CylinderShape3D.new()
+	s.radius = r
+	s.height = h
+	c.shape = s
+	c.position = Vector3(0, h * 0.5, 0)
+	b.add_child(c)
+	b.position = p
+	add_child(b)
 
 
 ## Süs havuzunun yeri (bahçenin batı yarısı, Dershâne'nin batısı; çınar ve çardağın arasında)
@@ -1556,13 +1579,13 @@ func _tavan(c: Vector3, sz: Vector2, y: float) -> void:
 
 
 ## Kafesli pencere (duvar iç yüzünde): açık cam (hafif ışıyan), önünde alfa dokulu kafes, ahşap çerçeve.
-##   at: pencerenin ortası (iç yüz), out: odaya bakan yön, w × h: açıklık
-func _kafesli_pencere(at: Vector3, out: Vector3, w: float, h: float) -> void:
+##   at: pencerenin ortası (iç yüz), out: odaya bakan yön, w × h: açıklık. dis: duvarın dış yüzü (cam koyu, ışımaz)
+func _kafesli_pencere(at: Vector3, out: Vector3, w: float, h: float, dis := false) -> void:
 	var yan := Vector3(-out.z, 0, out.x)        # out × up'ın tersi: düzlemin u yönü (yüz out'a bakar)
 	var u := Vector3(out.z, 0, -out.x) * w
 	if u.cross(Vector3(0, h, 0)).dot(out) < 0.0:
 		u = -u
-	EdirneDoku.duzlem(self, at + out * 0.004, u, Vector3(0, h, 0), EdirneDoku.mat("cam", Color.WHITE, false, 0.35), Vector2(w, h), "PencereCam")
+	EdirneDoku.duzlem(self, at + out * 0.004, u, Vector3(0, h, 0), EdirneDoku.mat("cam", Color("2c333c")) if dis else EdirneDoku.mat("cam", Color.WHITE, false, 0.35), Vector2(w, h), "PencereCam")
 	EdirneDoku.duzlem(self, at + out * 0.022, u, Vector3(0, h, 0), EdirneDoku.mat("kafes", Color.WHITE, true, 0.0, true), Vector2(0.24, 0.24), "Kafes")
 	var ax := yan.abs()
 	var ox := out.abs()
@@ -1572,12 +1595,12 @@ func _kafesli_pencere(at: Vector3, out: Vector3, w: float, h: float) -> void:
 		EdirneDoku.kutu(self, ax * 0.07 + ox * 0.07 + Vector3(0, h, 0), at + out * 0.035 + yan * s * (w * 0.5 + 0.035), C_WOOD_DARK, "wood")
 
 
-## Revzen: renkli camlı yuvarlak pencere (alfa dokulu, ışıyan tek düzlem); face: odaya bakan yön
-func _revzen_yeni(p: Vector3, face: Vector3, r: float) -> void:
+## Revzen: renkli camlı yuvarlak pencere (alfa dokulu, ışıyan tek düzlem); face: odaya bakan yön (dis: dışarıya, sönük)
+func _revzen_yeni(p: Vector3, face: Vector3, r: float, dis := false) -> void:
 	var u := Vector3(face.z, 0, -face.x) * (r * 2.0)
 	if u.cross(Vector3(0, 1, 0)).dot(face) < 0.0:
 		u = -u
-	EdirneDoku.duzlem(self, p + face * 0.006, u, Vector3(0, r * 2.0, 0), Kosk.revzen(), Vector2(-1, -1), "Revzen")
+	EdirneDoku.duzlem(self, p + face * 0.006, u, Vector3(0, r * 2.0, 0), Kosk.revzen_dis() if dis else Kosk.revzen(), Vector2(-1, -1), "Revzen")
 
 
 ## Duvara düzlem (yüzü out'a): merkez, en (yatay), boy; malzeme ve karo
@@ -1641,6 +1664,7 @@ func _dershane_yeni() -> void:
 		_duvar_duzlem(Vector3(c.x + s * (hx - 0.31), FLOOR_H + 1.24, zc), Vector3(-s, 0, 0), DERS_SIZE.y * 0.55 - 0.5, 0.08, bordur, Vector2(0.32, 0.08), "CiniBordur")
 		# Kafesli pencere (yan duvarlarda)
 		_kafesli_pencere(Vector3(c.x + s * (hx - 0.3), FLOOR_H + 2.0, c.z + hz * 0.45), Vector3(-s, 0, 0), 0.8, 0.9)
+		_kafesli_pencere(Vector3(c.x + s * hx, FLOOR_H + 2.0, c.z + hz * 0.45), Vector3(s, 0, 0), 0.8, 0.9, true)
 	# Halı, hocanın postu, minderler
 	_hali("otag_ici_buyuk_hali", c + Vector3(0, FLOOR_H, 0.2), HALI_YAW, {"uyum": "ayak", "ayak": Vector2(6.6, 4.2), "kat": "kumas", "gomme": -0.004, "doygunluk": 0.72})
 	_minder(HOCA_SPOT + Vector3(0, 0, 0.1), 1.25, 0.05, 0.0)
@@ -1753,9 +1777,12 @@ func _kutuphane() -> void:
 			spots.append(Vector3(x0 + 2.8 + k * 1.3, fy + LIB_H - 0.7, wz))
 		for wp: Vector3 in spots:
 			_revzen_yeni(wp, Vector3(0, 0, -s), 0.2)
+			_revzen_yeni(wp + Vector3(0, 0, s * 0.3), Vector3(0, 0, s), 0.2, true)      # aynı duvarın dışı
 	# Doğu duvarı: kafesli büyük pencere, üstünde revzen, altında sedir
 	_kafesli_pencere(Vector3(xe, fy + 1.65, c.z), Vector3(-1, 0, 0), 1.5, 1.4)
 	_revzen_yeni(Vector3(xe, fy + 2.85, c.z), Vector3(-1, 0, 0), 0.22)
+	_kafesli_pencere(Vector3(xe + 0.3, fy + 1.65, c.z), Vector3(1, 0, 0), 1.5, 1.4, true)
+	_revzen_yeni(Vector3(xe + 0.3, fy + 2.85, c.z), Vector3(1, 0, 0), 0.22, true)
 	var sd := _olcu("otag_ici_sedir")
 	var sk := 0.55 / maxf(minf(sd.x, sd.z), 0.01)
 	var sg := _koy("otag_ici_sedir", Vector3(xe - 0.285, fy, c.z), SEDIR_KUT_YAW, {"kat": "ahsap", "gomme": 0.0, "carpan": sk})
@@ -1900,13 +1927,20 @@ const USTURLAP_R := 0.3
 func _avlu() -> void:
 	# Rehine odaları: sırtı batı duvarına; önü doğuya
 	# Model 5,4 m derin (sundurma ve saçak dahil): ön duvarı ODALAR_ON'da; sırtı avlu duvarının içine ve ardına gömülü
-	# (bina 3,6 m, duvar 4,6 m: dışarıdan görünen yok). Çarpışma avlu duvarından ön duvara.
+	# (bina 3,6 m, duvar 4,6 m: dışarıdan görünen yok). Çarpışma avlu duvarından ön duvara; sundurmanın altına girilir:
+	# direkler ve korkuluk ayrı ince kutular, güney kapının önü açık (model kesiti, derinlik ve boy oranlarıyla).
 	var od := _olcu("edirne_rehine_odalari")
 	var uz := maxf(od.x, od.z)
 	var ox := ODALAR_ON - ODALAR_GOVDE * od.x
 	var oyaw := (90.0 if od.x >= od.z else 0.0) + ODALAR_YAW
 	wall_shadow = _koy("edirne_rehine_odalari", Vector3(ox, 0, ODALAR_Z), oyaw, {"kat": "tas", "gomme": 0.06})
-	_kati(Vector3(ODALAR_ON + WALL_X - 0.4, 3.4, uz * 0.93), Vector3((ODALAR_ON - WALL_X + 0.4) * 0.5, 1.7, ODALAR_Z))
+	var on_duvar := ODALAR_ON - 1.2
+	_kati(Vector3(on_duvar + WALL_X - 0.4, 3.4, uz * 0.93), Vector3((on_duvar - WALL_X + 0.4) * 0.5, 1.7, ODALAR_Z))
+	var ktx := ODALAR_ON - 0.12
+	for dz: float in [-0.466, -0.231, 0.0, 0.231, 0.466]:
+		_kati(Vector3(0.2, 2.5, 0.2), Vector3(ktx, 1.25, ODALAR_Z + dz * uz))
+	for kz: Vector2 in [Vector2(-0.466, -0.231), Vector2(0.0, 0.466)]:
+		_kati(Vector3(0.12, 0.85, (kz.y - kz.x) * uz), Vector3(ktx, 0.425, ODALAR_Z + (kz.x + kz.y) * 0.5 * uz))
 	_asin_cizgi(Vector2(ODALAR_ON + 0.3, ODALAR_Z - uz * 0.5), Vector2(ODALAR_ON + 0.3, ODALAR_Z + uz * 0.5), 1.6, Zemin.TEMAS, 0.8)
 	# Çiğnenmiş avlu, Radu'nun atış yolu, mangal isi
 	_asin_daire(Vector2(LOG.x, LOG.z), 2.8, Zemin.YOL, 0.85)
@@ -1996,14 +2030,15 @@ const KOZ_R := 0.26
 
 ## Ufuk: yapımdaki Üç Şerefeli (iskeleli) ve Eski Cami modelleri (uzak katman: dış hatsız, gölgesiz), Muradiye uzak siluet
 ## (dokulu kesme taş ve kurşun, kontursuz) dokulu tepede; ufuktaki tepeler ortak zemin malzemesiyle (kuru ot); şehir damları
-## edirne_edirne_evi ve serviler edirne_servi (seyrek, uzak; MultiMesh); duman sütunları.
+## UFUK_EV evleri (karsız) ve serviler edirne_servi (seyrek, uzak; MultiMesh); duman sütunları.
 func _ufuk() -> void:
 	var u := Vector3(-55.0, 0.0, 150.0)
 	var e := Vector3(70.0, 0.0, 120.0)
 	GModel.koy(self, "edirne_uc_serefeli_insaat", u, 15.0, GModel.gercek_hedef("edirne_uc_serefeli_insaat", {"kat": "tas", "gomme": 0.3}), 1)
 	GModel.koy(self, "edirne_eski_cami", e, -10.0, GModel.gercek_hedef("edirne_eski_cami", {"kat": "tas", "gomme": 0.3}), 1)
-	# Muradiye (1436): tepede, iki kubbe ve minare (uzak siluet; kesme taş ve kurşun dokulu, kontursuz)
-	var mu := Vector3(230.0, 26.0, -30.0)
+	# Muradiye (1436): tepede, iki kubbe ve minare (uzak siluet; kesme taş ve kurşun dokulu, kontursuz). Taban, tepenin
+	# yapının köşelerindeki yüksekliğinde (ortası 25,0, köşeleri 23,55): altında boşluk kalmaz
+	var mu := Vector3(230.0, 23.4, -30.0)
 	_uzak_kutu(Vector3(28.0, 10.0, 18.0), mu + Vector3(0, 5.0, 0), Color("e0d4bc"), "ashlar")
 	for dx: float in [-6.0, 6.0]:
 		_uzak_kure(6.0, mu + Vector3(dx, 10.0, 0), Color("7a8490"), Vector3(1.0, 0.65, 1.0))
@@ -2020,10 +2055,13 @@ func _ufuk() -> void:
 	for i in 14:
 		var a := TAU * i / 14 + rng.randf_range(-0.1, 0.1)
 		var r := 520.0 + rng.randf_range(-20.0, 30.0)
+		# Yer 700 m'ye dümdüz uzanıyor; bahçe duvarının (4,6 m) üstünden görünmesi için sırt 38 m'yi geçmeli: geniş, yayvan
+		# ve yarıdan çoğu toprağın içinde. Her üçüncüsü alçak (ufuk testere gibi dizilmesin).
 		var size := rng.randf_range(40.0, 75.0)
-		_tepe(Vector3(sin(a) * r, -size * 0.55, cos(a) * r), size, Vector3(1.5, 0.5, 1.1), tm)
+		var ust := size * (0.45 if i % 3 == 1 else 0.85)
+		_tepe(Vector3(sin(a) * r, -ust * 0.6, cos(a) * r), size * 2.6, Vector3(1.25, ust * 1.6 / (size * 2.6), 0.8), tm)
 	# Şehir: damlar ve serviler (saray duvarlarının dışında)
-	var xs: Array = []
+	var xs: Array = [[], [], []]
 	var cys: Array = []
 	rng.seed = 1432
 	for i in 260:
@@ -2035,8 +2073,9 @@ func _ufuk() -> void:
 		if rng.randf() < 0.18:
 			cys.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.85, 1.15)), p))
 		elif rng.randf() < 0.6:
-			xs.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.85, 1.2)), p))
-	GModel.coklu(self, "edirne_edirne_evi", {"uyum": "boy", "boy": EV_BOY, "kat": "tas", "gomme": 0.2}, xs, false, false, "tas")
+			(xs[i % 3] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.85, 1.2)), p))
+	for k in 3:
+		GModel.coklu(self, UFUK_EV[k], {"uyum": "boy", "boy": EV_BOY, "kat": "tas", "gomme": 0.2}, xs[k], false, false, "tas")
 	GModel.coklu(self, "edirne_servi", GModel.gercek_hedef("edirne_servi", {"kat": "bitki", "gomme": 0.2}), cys, false, false, "bitki")
 	for k in 4:
 		Scenery.smoke_column(self, Vector3(rng.randf_range(-260.0, 260.0), 4.0, rng.randf_range(80.0, 280.0)))
@@ -2059,7 +2098,7 @@ func _uzak_kure(r: float, pos: Vector3, col: Color, scl: Vector3) -> void:
 	var mi := MeshInstance3D.new()
 	var sm := SphereMesh.new()
 	sm.radius = r
-	sm.height = r * 2.0
+	sm.height = r      # is_hemisphere açıkken boy yarım kürenin kendi boyu
 	sm.radial_segments = 16
 	sm.rings = 8
 	sm.is_hemisphere = true
@@ -2077,8 +2116,8 @@ func _tepe(pos: Vector3, r: float, scl: Vector3, m: Material) -> void:
 	var sm := SphereMesh.new()
 	sm.radius = r
 	sm.height = r * 2.0
-	sm.radial_segments = 20
-	sm.rings = 10
+	sm.radial_segments = 32
+	sm.rings = 14
 	mi.mesh = sm
 	mi.position = pos
 	mi.scale = scl

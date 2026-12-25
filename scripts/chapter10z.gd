@@ -15,6 +15,12 @@ const STOVES := [Vector3(-14.8, 0.0, -8.8), Vector3(-13.0, 0.0, -8.8), Vector3(-
 const TOLGA_AT := Vector3(-13.0, 0.0, -5.6)
 const KADRI_AT := Vector3(-15.6, 0.0, -6.6)
 const DOOR := Vector3(-8.0, 0.0, -4.0)
+## Kazan başında duruş: tezgâhla kazanlar arasındaki koridor (z -7,0..-8,25). Tolga kazanın önünde, Kadri bir adım solunda
+const OCAK_TOLGA := [Vector3(-14.4, 0.0, -7.65), Vector3(-12.65, 0.0, -7.65), Vector3(-11.0, 0.0, -7.65)]
+const OCAK_KADRI := [Vector3(-15.65, 0.0, -8.05), Vector3(-13.95, 0.0, -7.95), Vector3(-12.3, 0.0, -7.95)]
+const GECIT := Vector3(-14.48, 0.0, -6.7)      # tezgâhın sol ucuyla sepetlerin arası: Kadri koridora buradan girer çıkar
+const TABAK_YERI := Vector3(-13.05, 0.9, -6.42)      # tezgâhın ön kenarı, kesme tahtasının önü
+const YEMEK := ["SOUP", "MAIN", "SWEET"]
 
 var _ladle: Node3D
 var _made_up := 0
@@ -29,6 +35,12 @@ var _thermos_saved := false     # Kadri'deki termos (6a takası) ilk taşan taba
 var _leblebi := false
 var _leblebi_at := -1           # leblebinin girdiği tabak: 0 çorba, 1 ana yemek, 2 tatlı
 var _main_good := false         # ana yemek (yahni/pilav) tam pişti mi
+var _yanik: Array[int] = []     # yanan kazanlar (sırayla): son yanan patlar
+var _kasikta := false           # Kadri'nin elinde tadım kaşığı
+var _termos: Node3D             # Kadri'ye verilen termos: tezgâhta durur
+var _sofra: Node3D              # akşamki ziyafet sofrası
+var _sofra_y := 0.4             # sofranın üstü (yerelde)
+var _tabak: Node3D              # oyuncunun sofraya götürdüğü son tabak
 var _menu: Array[int] = []
 var kadri: Person
 var fatih: Person
@@ -63,6 +75,9 @@ func _ready() -> void:
 	add_child(fatih)
 	if not GModel.acik():      # kaftan modelinin kendi şeridi var; bu çıta önünde boyalı levha gibi duruyordu
 		Props.box(fatih, Vector3(0.06, 1.1, 0.02), Vector3(0, 0.95, 0.25), Color("d8b040"))
+	_tezgah_cevresi()
+	player.interacted.connect(_on_interact)
+	player.focus_changed.connect(_on_focus)
 	if GameState.autotest:
 		Engine.time_scale = 2.5
 	if GameState.shots_dir != "":
@@ -116,6 +131,7 @@ func _run() -> void:
 
 ## Bir avuç leblebi kazana: el atar, taneler kameradan ocağa uçar.
 func _toss_leblebi(stove: Vector3) -> void:
+	player.face(stove + Vector3(0, 1.1, 0))      # kamera tadan Kadri'de kalıyor, taneler kadrajın dışına uçuyordu
 	player.hand_gesture("throw")
 	Audio.sfx("paper_tear", -18.0, 2.0)
 	if Handover.instant():
@@ -164,13 +180,100 @@ func _spoon_model() -> Node3D:
 	return n
 
 
-func _plate_model() -> Node3D:
+## Pişen yemeğin tabağı. yemek: 0 çorba, 1 ana yemek, 2 tatlı; içi menüdeki seçime göre (hep yahni görünüyordu)
+func _plate_model(yemek := 1) -> Node3D:
 	var n := Node3D.new()
+	var secim: int = _menu[yemek] if yemek < _menu.size() else 1
+	if yemek == 0:
+		Props.cyl(n, 0.08, 0.06, Vector3.ZERO, Color("e8e2d4"), Vector3.ZERO, 14)
+		Props.cyl(n, 0.07, 0.01, Vector3(0, 0.03, 0), Color("d8a04a"), Vector3.ZERO, 12)
+		EsyaModel.k38_el(n, "corba_kasesi")
+		Props.strip_outlines(n)
+		return n
 	Props.cyl(n, 0.13, 0.02, Vector3.ZERO, Color("e8e2d4"), Vector3.ZERO, 14)
 	Props.cyl(n, 0.08, 0.03, Vector3(0, 0.02, 0), Color("a0582a"), Vector3.ZERO, 12)
 	EsyaModel.k38_el(n, "yahni_tabagi")
 	Props.strip_outlines(n)
+	if yemek == 1 and secim == 1:
+		return n
+	# Pilav, zerde, helva: aynı sahanın içi başka dolu
+	var MU := preload("res://scripts/level/mutfak.gd")
+	var b: RefCounted = MU.Boya.new()
+	if yemek == 1:
+		MU.tane(b, Vector3(0, 0.014, 0), 0.098, 0.05, Color("f4ecd8"), Color("d9c79c"))
+		for i in 9:      # pilavın üstünde kuşbaşı et
+			var a := i * 2.4
+			var u := 0.075 * sqrt((i + 0.5) / 9.0)
+			MU.tane(b, Vector3(cos(a) * u, 0.062 - u * u * 5.5, sin(a) * u), 0.014, 0.013, Color("7a4426"), Color("55301c"))
+	elif secim == 1:
+		MU.tane(b, Vector3(0, 0.018, 0), 0.1, 0.018, Color("eab53c"), Color("d2952a"))
+		for i in 7:      # zerdenin üstünde nar taneleri
+			var a := i * 2.4
+			var u := 0.06 * sqrt((i + 0.5) / 7.0)
+			MU.tane(b, Vector3(cos(a) * u, 0.034 - u * u, sin(a) * u), 0.006, 0.007, Color("a8202a"), Color("7a1420"))
+	else:
+		MU.tane(b, Vector3(0, 0.014, 0), 0.094, 0.056, Color("cfa066"), Color("a87840"))
+	b.kur(n, "Dolgu")
 	return n
+
+
+## Tezgâhın çevresi: ocağın yanında ağzı açık pirinç çuvalı (pilav yağmuru oradan), Kadri'deki termos tezgâhta. Yerdeki testi ve
+## çömlek Tolga'nın kazanlara geçtiği yoldan direğin dibine alınır (içlerinden yürünüyordu)
+func _tezgah_cevresi() -> void:
+	var MU := preload("res://scripts/level/mutfak.gd")
+	if MU.acik():
+		var yer := Vector3(-12.1, -0.03, -9.1)
+		MU.esya(self, "esya_barut_torbasi", yer, Vector3(0.5, 0.6, 0.46), 20.0, {"ton": Color(0.92, 0.84, 0.7)})
+		var b: RefCounted = MU.Boya.new()
+		MU.tane(b, yer + Vector3(0, 0.565, 0), 0.152, 0.07, Color("f6f0e0"), Color("dccfae"))
+		b.kur(self, "Pirinc")
+		for q: Array in [[Vector3(-11.45, 0, -7.25), Vector3(-10.33, 0, -6.45)], [Vector3(-11.75, 0, -7.55), Vector3(-10.28, 0, -6.95)]]:
+			for n in day.get_children():
+				if n is Node3D and (n as Node3D).position.distance_to(q[0]) < 0.03:
+					(n as Node3D).position = q[1]
+	if GameState.given_to("thermos") == "kadri":
+		_termos = Handover.item_model("thermos")
+		add_child(_termos)
+		_termos.position = Vector3(-13.3, 0.9, -6.6)
+
+
+## Tolga i. kazanın başına geçer, Kadri de solunda yerini alır (Kadri bölüm boyunca tezgâhın ucundan "tadıyordu")
+func _ocaga(i: int) -> void:
+	var geldi := [false]
+	_kadri_yuru(geldi, [GECIT, GECIT + Vector3(0, 0, -1.0), OCAK_KADRI[i]] if i == 0 else [OCAK_KADRI[i]])
+	await Stage.walk_player(player, OCAK_TOLGA[i], 0.1, STOVES[i] + Vector3(0, 1.1, 0), 4.0)
+	await _bekle_kadri(geldi)
+
+
+func _kadri_yuru(geldi: Array, yol: Array, hiz := 2.2) -> void:
+	_kasik(false)
+	for p: Vector3 in yol:
+		await Stage.approach(kadri, p, 0.0, hiz)
+	geldi[0] = true
+
+
+func _bekle_kadri(geldi: Array) -> void:
+	var t := 0.0
+	while not geldi[0] and t < 4.0:
+		await get_tree().process_frame
+		if not get_tree().paused:
+			t += get_process_delta_time()
+
+
+## Kadri'nin eline tadım kaşığı: kazana uzanıp alır, sonra ağzına götürür
+func _kasik(on: bool, stove := Vector3.INF) -> void:
+	if not on:
+		if _kasikta:
+			_kasikta = false
+			kadri.release_item()
+		return
+	if not _kasikta:
+		_kasikta = true
+		kadri.hold_item(_spoon_model(), false, false)
+	if stove != Vector3.INF and not Stage.fast():
+		await get_tree().create_timer(0.36, false).timeout
+		var d := kadri.global_position - stove
+		await Stage.reach(kadri, stove + Vector3(d.x, 0, d.z).normalized() * 0.34 + Vector3(0, 1.2, 0), 0.2)
 
 
 # ---------------------------------------------------------------- menü: tarih dersi
@@ -211,8 +314,8 @@ func _cooking() -> void:
 	var v := GameState.autotest_variant
 	for i in 3:
 		var stove: Vector3 = STOVES[i]
-		# Tolga ocağın başına yürür (3 m öteden karıştırıp tadıyordu)
-		await Stage.walk_player(player, stove, 1.0, stove + Vector3(0, 1.1, 0), 3.0)
+		# Tolga ocağın başına yürür: tezgâhın ucundan dolaşıp kazanla arasına girer
+		await _ocaga(i)
 		Audio.sfx("fire_crackle", -10.0)          # ocak harlanır, kazan karıştırılır
 		Audio.sfx("tea_stir", -12.0, 0.6)
 		player.face(stove + Vector3(0, 1.1, 0))
@@ -253,6 +356,7 @@ func _cooking() -> void:
 				_good += 1
 				if i == 1:
 					_main_good = true
+				await _kasik(true, stove)      # lokmayla değil kaşıkla tadar
 				await _k("D10Z_K_TASTE_OK_%d" % (i + 1))
 			"weak":
 				await _k("D10Z_K_TASTE_RAW")
@@ -264,13 +368,19 @@ func _cooking() -> void:
 					GameState.note_use("thermos", "kadri_dish_10z")
 					var puff := Vfx.steam(self, stove + Vector3(0, 1.2, 0))
 					get_tree().create_timer(1.5, false).timeout.connect(puff.queue_free)
+					if is_instance_valid(_termos):
+						_termos.visible = false      # tezgâhtan kapar
 					kadri.hold_item(Handover.item_model("thermos"), false, false)     # termosu kapar, sosa boşaltır
 					Audio.sfx("splash", -10.0, 1.4)
 					await _k("D10Z_K_THERMOS_SAVE")
 					kadri.release_item()
+					if is_instance_valid(_termos):
+						_termos.visible = true
 				else:
 					_burnt += 1
+					_yanik.append(i)
 					if _burnt >= 2:
+						_tutus(stove)
 						preload("res://scripts/ui/tutanak.gd").yaz("mutfak", 1.0)
 					Audio.sfx("fire_crackle", -3.0, 1.3)
 					Vfx.dust(self, stove + Vector3(0, 1.3, 0), 0.5)
@@ -279,10 +389,11 @@ func _cooking() -> void:
 			break
 		# Kadri'nin denetimi: her tadımda fikir değiştirir. Tadar: tahta kaşık elinde, ağzına götürür (eskiden
 		# eli boş "tadıyordu")
-		kadri.hold_item(_spoon_model(), false, false)
+		if not _kasikta:
+			await _kasik(true, stove)
 		kadri.emote("eat")
 		await _k("D10Z_K_CRIT_%d" % (i + 1))
-		kadri.release_item()
+		_kasik(false)
 		var keys := ["UI_CH10Z_CRIT_YES", "UI_CH10Z_CRIT_FUSION"]
 		if "chickpeas" in GameState.bag and not _leblebi:
 			keys.append("UI_CH10Z_CRIT_LEBLEBI")
@@ -295,7 +406,9 @@ func _cooking() -> void:
 				GameState.spend("chickpeas", "feast_10z")
 				_toss_leblebi(STOVES[i])            # avuçtan kazana: el savrulur, taneler kazana düşer
 				await _t("D10Z_T_LEBLEBI")
+				await _kasik(true, stove)
 				await _k("D10Z_K_LEBLEBI")
+				_kasik(false)
 			"UI_CH10Z_CRIT_FUSION":
 				await _t("D10Z_T_FUSION")
 				await _k("D10Z_K_FUSION")
@@ -308,30 +421,72 @@ func _cooking() -> void:
 
 # ---------------------------------------------------------------- sonuçlar
 
+## Taşan kazanın alevi tenteye sıçrar: kazanda ateş, arka saçakta tutuşan bez (bölüm sonuna dek yanar). "Ateş çadıra
+## gidiyor" derken ortada yangın yoktu
+func _tutus(stove: Vector3) -> void:
+	var k := Node3D.new()
+	k.name = "Yangin"
+	add_child(k)
+	Vfx.fire(k, stove + Vector3(0, 1.0, 0), 0.62)
+	for i in 6:
+		var x := clampf(stove.x + (i - 2.5) * 0.42, -16.1, -9.9)
+		var f := Flame.add(k, Vector3(x, 2.74 + 0.05 * (i % 2), -10.33), 0.5, [0.55, 0.8, 1.0, 0.95, 0.7, 0.5][i], 1.3)
+		f.scale = Vector3.ONE * 0.1
+		var tw := f.create_tween()
+		tw.tween_property(f, "scale", Vector3.ONE, 1.2 + absf(i - 2.5) * 0.9).set_trans(Tween.TRANS_SINE)
+	Vfx.smolder(k, Vector3(stove.x, 3.1, -10.4), 0.55, true, true)
+
+
 ## 10Z.2: kazan alev alır, patlamış leblebi yağar. Nihat'ın paradoks göstergesi zıplar.
 func _fire() -> void:
-	var stove: Vector3 = STOVES[1]
+	# Son yanan kazan patlar (hangisi yanarsa yansın ortadaki, iyi pişen patlıyordu)
+	var son: int = _yanik.back() if not _yanik.is_empty() else 1
+	var stove: Vector3 = STOVES[son]
+	# İkisi de tentenin önüne kaçar: patlama, alevler ve Kadri aynı kadrajda
+	var geldi := [false]
+	_kadri_yuru(geldi, [GECIT + Vector3(0, 0, -1.0), GECIT, Vector3(stove.x - 0.9, 0, -5.55)], 3.0)
+	await Stage.walk_player(player, Vector3(stove.x + 0.6, 0, -3.6), 0.1, stove + Vector3(0, 1.4, 0), 5.0)
+	await _bekle_kadri(geldi)
 	player.face(stove + Vector3(0, 1.4, 0))
 	await _k("D10Z_K_FIRE_1")
+	player.face(stove + Vector3(0, 1.4, 0))      # kamera soruyu soran Kadri'deydi: patlama kadraj dışında kalıyordu
+	await _wait(0.4)
 	if ResourceLoader.exists("res://assets/audio/sfx/explosion_small.ogg"):
 		Audio.sfx("explosion_small", 0.0)
 	else:
 		Audio.sfx("cannon", -4.0, 1.4)
 	Vfx.explosion(self, stove + Vector3(0, 1.2, 0), 0.4)
-	Vfx.popcorn(self, stove + Vector3(0, 1.5, 0))
+	if _peas() == "":
+		Vfx.popcorn(self, stove + Vector3(0, 1.5, 0))
+	else:
+		_pirinc_yagmuru(stove + Vector3(0, 1.5, 0))
 	player.shake(0.5)
 	await _t("D10Z_T_FIRE_2" + _peas())
 	kadri.emote("facepalm")
 	await _k("D10Z_K_FIRE_3" + _peas())
-	for i in 3:
-		Vfx.dust(self, STOVES[i] + Vector3(0, 1.0, 0), 0.9)
-	await _wait(0.8)
+	player.face(stove + Vector3(0, 1.8, 0))
+	for i in _yanik:
+		if i != son:
+			Vfx.smolder(self, STOVES[i] + Vector3(0, 1.1, 0), 0.35, false, true)
+	await _wait(1.6)
 	if await _radio_ok():
 		await hud.say("SPK_HIKMET", "D10Z_H_FIRE")
 		await _t("D10Z_T_FIRE_4" + _peas())
 	GameState.paradox += 30
 	GameState.flags["kitchen_fire"] = true
 	_outcome = "10Z.2"
+
+
+## Leblebisiz yolda havaya pirinç savrulur: ince uzun beyaz taneler (leblebi resmi ve iri bej toplar değil)
+func _pirinc_yagmuru(pos: Vector3) -> void:
+	var m := SphereMesh.new()
+	m.radius = 0.016
+	m.height = 0.062
+	m.radial_segments = 6
+	m.rings = 3
+	m.material = Vfx._mat(Color.WHITE)
+	Vfx._burst(self, pos, 220, m, Vfx._grad([Color("fbf7ea"), Color("f0e8d2"), Color("e2d6b8")]),
+		3.0, Vector2(3.0, 9.0), 62.0, Vector3(0, -9.8, 0), Vector2(0.8, 1.3))
 
 
 ## Ziyafet yeri: halının üstünde ayaklı sofra ve üstünde sini, çevresinde minderler; davetliler bağdaş kurmuş bekler, baş
@@ -346,6 +501,7 @@ func _ziyafet_yeri() -> void:
 	k.position = Vector3(SOFRA.x, CampDay.height(SOFRA.x, SOFRA.z), SOFRA.z)
 	k.rotation.y = 0.3
 	add_child(k)
+	_sofra = k
 	MU.hali(k, Vector3(0, 0.018, 0), 0.0, Vector2(4.6, 3.6), {"doygunluk": 0.5, "ton": Color(0.82, 0.76, 0.7)})      # fener ışığında şeker kırmızısı parlıyordu
 	# Sofra için meydandaki çatılmış mızraklar kaldırıldı (halıya giriyordu)
 	for c in day.find_children("*Catma*", "Node3D", false, false):
@@ -360,10 +516,12 @@ func _ziyafet_yeri() -> void:
 		sini.position = Vector3(0, y, 0)
 		k.add_child(sini)
 		y += 0.012
+	_sofra_y = y
+	MU.kati(k, Vector3(0.95, 0.4, 0.95), Vector3(0, 0.2, 0))      # oyuncu sofranın üstünden yürümesin
 	var b: RefCounted = MU.Boya.new()
 	# Sofranın üstü: ortada iki sahan, her oturanın önünde bir kâse ve kaşık, pide destesi, somun, yemiş
 	for i in 2:
-		var s := _plate_model()
+		var s := _plate_model(1)
 		s.position = Vector3(-0.13 + i * 0.27, y + 0.012, -0.03 + i * 0.05)
 		s.rotation.y = i * 1.9
 		k.add_child(s)
@@ -398,6 +556,13 @@ func _ziyafet_yeri() -> void:
 		kisi.rotation.y = atan2(-yer.x, -yer.z) + [0.5, -0.3, 0.0][i]
 		k.add_child(kisi)
 		kisi.set_activity("sit_ground")
+	# Sultan baş minderde: tadacağı tabakla sofrasından kalkıp gelir (minder boştu, Sultan yoktan beliriyordu)
+	var mo := {"ayak": Vector2(1.25, 0.95), "kat": "kumas", "gomme": 0.0}
+	var my := GModel.yuzey_y("edirne_minder", mo, 0.0, 0.0, 3.0)
+	fatih.position = k.position + Vector3(0, 0.02 + (0.12 if my == -INF else maxf(0.0, my - 0.05)), -1.2).rotated(Vector3.UP, k.rotation.y)
+	fatih.rotation.y = k.rotation.y
+	fatih.visible = true
+	fatih.set_activity("sit_ground")
 	# Sofranın çevresi: ibrik ve leğen, ekmek sepeti, testi
 	GModel.koy(k, "otag_ici_ibrik_legen", Vector3(1.75, 0.02, -0.95), 30.0, {"uyum": "boy", "boy": 0.34, "kat": "metal"})
 	MU.esya(k, "esya_sepet", Vector3(-1.7, 0.02, -0.85), Vector3(0.5, 0.24, 0.5), 20.0)
@@ -423,39 +588,55 @@ func _ziyafet_yeri() -> void:
 ## 10Z.1: akşam, ziyafet. Fatih mutfağa gelir.
 func _feast() -> void:
 	await hud.fade_to(1.0, 0.8)
+	_kasik(false)
+	kadri.global_position = KADRI_AT
+	kadri.look_target = player
 	day.make_night()
 	_ziyafet_yeri()
 	await hud.card([[tr("UI_CH10Z_EVENING"), 30, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
 	player.global_position = TOLGA_AT + Vector3(0.6, 0.1, 0.4)
-	player.face(DOOR + Vector3(0, 1.6, 0))
+	player.face(TABAK_YERI + Vector3(0, 0.25, 0))
+	_tabak_hazirla()
 	await hud.fade_to(0.0, 0.8)
+	await _son_tabak()
 	await _k("D10Z_K_WAIT")
+	# Sultan sofradan tabağıyla kalkar (kamera Kadri'de), mutfağa kendi adımıyla gelir
+	var yemek := _leblebi_at if _leblebi else 1
+	if _sofra:
+		fatih.set_activity("")
+	else:
+		fatih.position = DOOR + Vector3(4.0, 0, 1.5)
+		fatih.visible = true
+	fatih.position.y = CampDay.height(fatih.position.x, fatih.position.z)
+	fatih.hold_item(_plate_model(yemek), false, false)
 	await _t("D10Z_T_WAIT")
-	fatih.visible = true
-	Audio.sfx("door_open", -6.0)
-	fatih.position = DOOR + Vector3(4.0, 0, 1.5)
-	var tw := create_tween()
-	tw.tween_property(fatih, "position", DOOR + Vector3(-1.2, 0, -0.6), _d(2.0))
-	await tw.finished
+	player.face(DOOR + Vector3(0.6, 1.5, -0.6))      # kamera Kadri'de kalıyor, Sultan arkadan giriyordu
+	await _sultan_gelir(DOOR + Vector3(-1.2, 0, -0.6))
 	fatih.look_target = player
 	player.face(fatih.global_position + Vector3(0, 1.6, 0))
 	_hold_ladle()                 # "Kaşık elinde"
 	await _t("D10Z_T_ENTER")
 	await _f("D10Z_F_01")
-	# Üçüncü tabağı gerçekten tadar: tabak elinde
-	fatih.hold_item(_plate_model(), false, false)
-	await _wait(0.6)
+	# Tabağı gerçekten tadar
+	await _wait(0.4)
 	fatih.emote("eat")
 	await _wait(1.2)
 	await _f(_taste_key())
-	fatih.release_item()
 	await _f("D10Z_F_WHO")
 	await hud.say("SPK_KADRI", "D10Z_BOTH")
 	await _f("D10Z_F_STAY")
 	await _t("D10Z_T_TITLE")
 	await _k("D10Z_K_TITLE" if _leblebi else "D10Z_K_TITLE_PLAIN")      # "Gelecek" unvanı yalnız leblebi tadı varsa
-	await _t("D10Z_T_TITLE_2")
+	if GameState.telsiz_bag > 0:
+		if _leblebi:
+			await _t("D10Z_T_TITLE_2")      # "Gelecek... Müş... (Telsiz cızırdar)"
+		else:
+			# Unvanda "Gelecek" yok: Tolga onu tekrarlamaz, telsiz kendisi açılır
+			Audio.sfx("radio_beep", -12.0, 1.2)
+			player.radio_listen(5.0)
+			Audio.sfx("radio_static", -16.0)
+			await _wait(0.7)
 	if await _radio_ok():
 		await hud.say("SPK_HIKMET", "D10Z_H_RADIO")
 		await _t("D10Z_T_RADIO")
@@ -463,6 +644,133 @@ func _feast() -> void:
 	GameState.flags["merak"] = int(GameState.flags.get("merak", 0)) + 1
 	GameState.paradox += 10
 	_outcome = "10Z.1"
+
+
+## Sultan sofradan mutfağa yürür: kapı yok, açık tente (kapı sesi çalıyordu); toprakta adım, kaftan hışırtısı
+func _sultan_gelir(yer: Vector3) -> void:
+	Audio.sfx("cloth", -14.0, 0.8)
+	var vardi := [false]
+	_sultan_yuru(yer, vardi)
+	var t := 0.0
+	var ses := 0.0
+	while not vardi[0] and t < 9.0:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		var dt := get_process_delta_time()
+		t += dt
+		ses -= dt
+		if ses <= 0.0:
+			ses = 0.55
+			Audio.sfx_at("footstep_grass_%d" % randi_range(1, 4), fatih, -8.0, 0.9)
+
+
+func _sultan_yuru(yer: Vector3, vardi: Array) -> void:
+	await Stage.approach(fatih, yer, 0.0, 1.6, Vector3.ZERO, CampDay.height)
+	vardi[0] = true
+
+
+# ---------------------------------------------------------------- son tabak: oyuncu kendi eliyle sofraya götürür
+
+func _tabak_hazirla() -> void:
+	if _sofra == null:
+		return
+	var i := 2
+	while i > 0 and i in _yanik:      # yanan tabak Sultan'a gitmez
+		i -= 1
+	_tabak = _plate_model(i)
+	_tabak.set_meta("yemek", i)
+	add_child(_tabak)
+	_tabak.position = TABAK_YERI + Vector3(0, 0.036 if i == 0 else 0.012, 0)
+
+
+## Akşam açılınca oyuncu serbest: tezgâhtaki son tabağı alır, sofraya bırakır, Kadri'nin yanına döner. Bölümün sonu bir dakika
+## yalnız izleniyordu, kurulan sofraya da hiç gidilemiyordu
+func _son_tabak() -> void:
+	if _tabak == null:
+		return
+	phase = "tabak"
+	if GameState.autotest:
+		_tabak_al()
+		_tabak_koy()
+		await _wait(0.5)
+	else:
+		for id in ["mg:cauldron", "mg:archery", "mg:haggle_urban"]:      # Sultan sofradayken oyuna dalınmaz
+			day.nokta_ac(id, false)
+		Props.interactable(self, "son_tabak", Vector3(0.6, 0.5, 0.5), TABAK_YERI + Vector3(0, 0.12, 0))
+		hud.set_objective(tr("UI_CH10Z_EVENING"), _tabak, 0.3)
+		player.frozen = false
+		while phase != "don" or minf(_uzak(TOLGA_AT) - 0.6, _uzak(KADRI_AT) - 1.2) > 1.8:
+			await get_tree().process_frame
+			if _uzak(Vector3(-9.5, 0, -6.0)) > 19.0:      # ziyafetten uzaklaşan geri döner
+				player.frozen = true
+				await hud.fade_to(1.0, 0.35)
+				player.global_position = TOLGA_AT + Vector3(0.6, 0.1, 0.4)
+				player.face(SOFRA + Vector3(0, 1.0, 0))
+				await hud.fade_to(0.0, 0.35)
+				player.frozen = false
+		player.frozen = true
+	phase = "sofra"
+	hud.set_prompt("")
+	hud.set_objective("")
+	await Stage.walk_player(player, TOLGA_AT + Vector3(0.6, 0, 0.4), 0.1, kadri.global_position + Vector3(0, 1.5, 0), 3.0)
+
+
+func _uzak(p: Vector3) -> float:
+	return Vector2(player.global_position.x - p.x, player.global_position.z - p.z).length()
+
+
+func _nokta_sil(id: String) -> void:
+	var n := get_node_or_null("Interact_" + id)
+	if n:
+		n.queue_free()
+
+
+func _tabak_al() -> void:
+	phase = "tasi"
+	_nokta_sil("son_tabak")
+	hud.set_prompt("")
+	_tabak.get_parent().remove_child(_tabak)
+	player.camera.add_child(_tabak)
+	_tabak.position = Vector3(0.0, -0.33, -0.6)
+	player.hold_both(Vector3(-0.15, -0.35, -0.58), Vector3(0.15, -0.35, -0.58))
+	Audio.sfx("cloth", -16.0, 1.2)
+	Props.interactable(self, "sofra", Vector3(1.5, 0.9, 1.5), _sofra.position + Vector3(0, 0.45, 0))
+	hud.set_objective(tr("UI_CH10Z_EVENING"), _sofra, 0.9)
+
+
+func _tabak_koy() -> void:
+	phase = "don"
+	_nokta_sil("sofra")
+	hud.set_prompt("")
+	var x := _tabak.global_transform
+	_tabak.get_parent().remove_child(_tabak)
+	_sofra.add_child(_tabak)
+	_tabak.global_transform = x
+	player.release_both()
+	var tw := _tabak.create_tween().set_parallel(true)
+	tw.tween_property(_tabak, "position", Vector3(0.21, _sofra_y + (0.036 if int(_tabak.get_meta("yemek")) == 0 else 0.012), 0.26), _d(0.45)).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(_tabak, "rotation", Vector3(0, 0.6, 0), _d(0.45))
+	tw.tween_property(_tabak, "scale", Vector3.ONE * 0.85, _d(0.45))
+	Audio.sfx("tea_stir", -20.0, 0.7)
+	hud.set_objective(tr("UI_CH10Z_EVENING"), kadri, 2.0)
+
+
+func _on_focus(id: String) -> void:
+	if id == "son_tabak" and phase == "tabak":
+		var i := int(_tabak.get_meta("yemek"))
+		hud.set_prompt(tr("UI_PROMPT_TAKE") % tr("UI_CH10Z_%s_OLD_%d" % [YEMEK[i], _menu[i] if i < _menu.size() else 1]))
+	elif id == "sofra" and phase == "tasi":
+		hud.set_prompt(tr("UI_PROMPT26_GIVE"))
+	elif phase in ["tabak", "tasi", "don"] and not (id.begins_with("npc:") or id.begins_with("ev:")):
+		hud.set_prompt("")
+
+
+func _on_interact(id: String) -> void:
+	if id == "son_tabak" and phase == "tabak":
+		_tabak_al()
+	elif id == "sofra" and phase == "tasi":
+		_tabak_koy()
 
 
 # ================================================================ bölüm sonu
@@ -615,7 +923,7 @@ func _taste_key() -> String:
 		if _leblebi_at == 1:
 			return "D10Z_F_TASTE_LEB_MAIN"
 		return "D10Z_F_TASTE_LEB_SWEET"
-	if _main_good:
+	if _main_good and _good >= 3:      # yanan ya da çiğ tabak varken "kendini aşmış" denmez
 		if _menu.size() > 1 and _menu[1] == 2:
 			return "D10Z_F_TASTE_PILAF"
 		return "D10Z_F_TASTE_GOOD"

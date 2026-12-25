@@ -11,18 +11,21 @@ const BOYLAM := 28.97
 const DT_SN := 250.0            # 1453'te yer saati ile düzgün saat arasındaki fark (sn)
 const AY_AD := ["", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"]
 
-## Bölümlerin kendi kartında yazan gün ve saat (UI_CH*_SUB; "sabah" gibi sözler saate çevrildi). [gün, ay, saat]; 1453
+## Bölümün AÇILIŞ günü ve saati: kartında yazan (UI_CH*_SUB) ve kurduğu ışık. Söz saate, güneşin yüksekliğiyle çevrildi: 29 (güneş 34°,
+## öğleden sonra) 15.30, 32o ve 31o (güneş 48°, sabah) 9.00. 38o gece 1.30'da açılır, öğlen biter (SON). [gün, ay, saat]; 1453
 const BOLUM := {
 	"2": [22, 4, 8.5], "4": [22, 4, 23.5], "6": [23, 4, 8.5], "7": [24, 4, 12.0], "8y": [25, 4, 5.0], "9": [25, 4, 8.0],
 	"10b": [25, 4, 11.0], "10a": [25, 4, 13.0], "10g": [25, 4, 13.0], "10l": [25, 4, 13.0], "10h": [25, 4, 14.0], "10z": [25, 4, 14.0],
 	"10": [25, 4, 15.5], "11": [25, 4, 22.0], "12": [26, 4, 8.0], "12b": [26, 4, 18.4], "13": [26, 4, 12.5], "16": [26, 4, 13.0],
-	"28o": [6, 4, 10.0], "42b": [7, 4, 8.0], "36b": [9, 4, 4.2], "41o": [17, 4, 15.0], "37o": [18, 4, 22.0], "29": [20, 4, 12.0],
+	"28o": [6, 4, 10.0], "42b": [7, 4, 8.0], "36b": [9, 4, 4.2], "41o": [17, 4, 15.0], "37o": [18, 4, 22.0], "29": [20, 4, 15.5],
 	"29o": [20, 4, 14.5], "17": [28, 4, 2.8], "17o": [28, 4, 2.8], "18": [1, 5, 10.0], "18b": [2, 5, 12.0], "19": [3, 5, 23.9],
 	"19o": [3, 5, 23.0], "20": [7, 5, 22.5], "20o": [7, 5, 13.0], "30": [12, 5, 23.9], "30o": [12, 5, 23.9], "21": [16, 5, 23.0],
 	"21o": [16, 5, 23.0], "22o": [17, 5, 22.0], "22": [18, 5, 4.6], "23": [21, 5, 11.0], "24o": [22, 5, 20.0], "24": [24, 5, 11.0],
-	"43o": [25, 5, 15.0], "44b": [26, 5, 10.0], "25": [27, 5, 21.5], "32o": [28, 5, 14.0], "26": [29, 5, 1.5], "26o": [29, 5, 1.5],
-	"38o": [29, 5, 1.5], "39o": [29, 5, 19.0], "31o": [30, 5, 16.0], "27": [1, 6, 15.0],
+	"43o": [25, 5, 15.0], "44b": [26, 5, 10.0], "25": [27, 5, 21.5], "32o": [28, 5, 9.0], "26": [29, 5, 1.5], "26o": [29, 5, 1.5],
+	"38o": [29, 5, 1.5], "39o": [29, 5, 19.0], "31o": [30, 5, 9.0], "27": [1, 6, 15.0],
 }
+## Açılışından çok sonra biten bölümlerin SON günü ve saati (oyuncu serbest kaldığında gök budur); yazmayan bölüm açıldığı saatte biter
+const SON := {"24o": [25, 5, 8.0], "38o": [29, 5, 12.0], "32o": [28, 5, 21.0], "31o": [1, 6, 13.0], "43o": [25, 5, 17.0]}
 
 # Ay dizileri: D, M, M', F çarpanları, boylam (1e-6°), uzaklık (m)
 const _LR := [
@@ -66,11 +69,11 @@ static func tarih_yazi(j: int) -> String:
 	return "%d %s %d" % [t[0], AY_AD[t[1]], t[2]]
 
 
-## Bölümün [takvim günü, saati]; bilinmiyorsa []
-static func bolum_vakti(b: String) -> Array:
+## Bölümün [takvim günü, saati]; bilinmiyorsa []. son: bölümün bittiği an
+static func bolum_vakti(b: String, son := false) -> Array:
 	if not BOLUM.has(b):
 		return []
-	var v: Array = BOLUM[b]
+	var v: Array = SON.get(b, BOLUM[b]) if son else BOLUM[b]
 	return [gun(v[0], v[1]), float(v[2])]
 
 

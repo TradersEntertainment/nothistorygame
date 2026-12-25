@@ -110,9 +110,10 @@ func _ready() -> void:
 		_build_walls_night()
 	else:
 		hud.set_fez(true)
-		day = CampDay.new()
-		add_child(day)
-		day.make_night(true)
+		day = CampDay.al(self, {"gece": true, "senlik": true})
+		var yol: Dictionary = preload("res://scripts/acikdunya/yol.gd").satir()
+		if yol.get("n", "") == "chapter25" and yol.has("karsilasma"):      # çadırdan mutfağa gece yürünür: gündüz karşılaşmaları çıkmasın
+			yol["karsilasma"]["gece"] = true
 		_build_camp()
 	if GameState.autotest and byz and v in ["yuru", "kare"]:
 		_yuru25()
@@ -835,7 +836,7 @@ func _cistern_neighbor() -> void:
 ## Mumluğun kumu: tepsi düz altın bir tabak gibi okunuyordu, mumlar üstünde havada duruyor sanılıyordu. Engebeli kum, her
 ## mumun dibinde erimiş mum birikintisi ve kumdan çıkan bitmiş mum dipleri (sıra ve tohum mumluk() ile aynı).
 func _mumluk_kumu(p: Vector3) -> void:
-	preload("res://scripts/level/moloz.gd").dolgu(self, p + Vector3(0, 1.052, 0), 0.478, 0.014, Color("8f7a58"), 0, 25)
+	preload("res://scripts/level/moloz.gd").dolgu(self, p + Vector3(0, 1.073, 0), 0.478, 0.014, Color("8f7a58"), 0, 25)      # altındaki düz kum tabağı yer yer içinden çıkıyordu
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 25 * 7919
 	var g = Ayasofya.Model.Ag.new()
@@ -844,12 +845,12 @@ func _mumluk_kumu(p: Vector3) -> void:
 		var a := TAU * (k + rn.randf_range(-0.2, 0.2)) / 9
 		var u := 0.35 * (1.0 if k % 3 else 0.62)
 		rn.randf_range(0.14, 0.26)
-		var xf := Transform3D(Basis(Vector3.UP, a * 3.0) * Basis.from_scale(Vector3(1.0, 1.0, 0.72 + 0.09 * (k % 4))), p + Vector3(sin(a) * u, 1.054, cos(a) * u))
+		var xf := Transform3D(Basis(Vector3.UP, a * 3.0) * Basis.from_scale(Vector3(1.0, 1.0, 0.72 + 0.09 * (k % 4))), p + Vector3(sin(a) * u, 1.072, cos(a) * u))
 		g.torna("mum", xf, [Vector3(0.044, 0.0, 0), Vector3(0.040, 0.013, 0), Vector3(0.026, 0.021, 0), Vector3(0.0155, 0.034, 0), Vector3(0.012, 0.055, 0)], 12, 1.0, mum.darkened(0.06 * (k % 3)))
 	for k in 7:
 		var a := TAU * (k + 0.5) / 7.0 + 0.3
 		var u := 0.2 + 0.2 * fposmod(k * 0.37, 1.0)
-		var q := p + Vector3(sin(a) * u, 1.05, cos(a) * u)
+		var q := p + Vector3(sin(a) * u, 1.071, cos(a) * u)
 		Ayasofya.Model.mum(g, q, 0.013, 0.028 + 0.012 * (k % 3), false)
 		g.torna("mum", Transform3D(Basis.IDENTITY, q + Vector3(0, 0.004, 0)), [Vector3(0.032, 0.0, 0), Vector3(0.028, 0.012, 0), Vector3(0.0135, 0.021, 0)], 10, 1.0, mum.darkened(0.16))
 	g.kur(self, "MumlukKumu", 14.0)

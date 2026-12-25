@@ -44,6 +44,7 @@ var _gunes: SkyBody
 var _ay: SkyBody
 var _ay_m: ShaderMaterial
 var _gunes_m: ShaderMaterial
+var _hale_m: ShaderMaterial
 var _yildiz: MultiMeshInstance3D
 var _yildiz_m: ShaderMaterial
 var _kubbe: MeshInstance3D
@@ -82,6 +83,10 @@ func kur(kubbe: bool) -> void:
 		_ay_m.render_priority = -99
 		_ay._ay_mat = _ay_m
 		_ay._core.material_override = _ay_m
+		_hale_m = _malz(hale_kodu())
+		_hale_m.set_shader_parameter("oran", SkyBody.HALE)
+		_ay._hale_mat = _hale_m
+		(_ay.get_child(1) as MeshInstance3D).material_override = _hale_m
 	_yildiz = MultiMeshInstance3D.new()
 	_yildiz.name = "Yildizlar"
 	_yildiz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -118,7 +123,13 @@ static func ay_kodu() -> String:
 		.replace("	ALBEDO = c;", "	float ls = smoothstep(-0.06, 0.16, dot(normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), gunes));
 	vec3 yonu = normalize((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - CAMERA_POSITION_WORLD);
 	ALBEDO = mix(vec3(0.30, 0.34, 0.44), c, ls);
-	ALPHA = clamp(mix(0.035, 1.0, ls) * guc, 0.0, 1.0) * smoothstep(-0.006, 0.006, yonu.y);")
+	ALPHA = clamp(mix(0.02, 1.0, ls) * guc, 0.0, 1.0) * smoothstep(-0.006, 0.006, yonu.y);")
+
+
+## SkyBody'nin halesi: diskin içine binmez (hilalin karanlık yüzü gökten açık duruyordu), aydınlık yüzün tarafında güçlü
+static func hale_kodu() -> String:
+	return SkyBody.HALE_KOD.replace("uniform float oran = 7.0;", "uniform float oran = 7.0;\nuniform float pay = 1.0;\nuniform vec2 yan = vec2(0.0);\nuniform float evre = 1.0;") \
+		.replace("	float n = fract(", "	a *= pay * smoothstep(0.92, 1.06, d) * mix(clamp(0.5 + 0.7 * dot(normalize(UV * 2.0 - 1.0 + vec2(1e-5)), yan), 0.0, 1.0), 1.0, evre);\n	float n = fract(")
 
 
 static func yildiz_kodu() -> String:
@@ -143,16 +154,16 @@ static func _yildiz_ag() -> MultiMesh:
 		if i < y.size():
 			var par := clampf((4.2 - float(y[i][1])) / 5.0, 0.0, 1.0)
 			d = y[i][0]
-			b = lerpf(2.6, 5.6, par)
-			c.a = lerpf(0.55, 1.0, sqrt(par))
+			b = lerpf(3.0, 6.4, par)
+			c.a = lerpf(0.7, 1.0, sqrt(par))
 		else:
 			var z := rng.randf_range(-1.0, 1.0)
 			var a := rng.randf() * TAU
 			d = Vector3(cos(a) * sqrt(1.0 - z * z), sin(a) * sqrt(1.0 - z * z), z)
 			var par := pow(rng.randf(), 5.0)
-			b = lerpf(1.8, 3.0, par)
+			b = lerpf(1.9, 3.9, par)
 			c = c.lerp([Color("b4ccff"), Color("ffd8a8")][i % 2], rng.randf() * 0.6)
-			c.a = lerpf(0.26, 0.62, sqrt(par)) * rng.randf_range(0.7, 1.0)
+			c.a = lerpf(0.3, 0.9, sqrt(par)) * rng.randf_range(0.7, 1.0)
 		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * b), d * 420.0))
 		mm.set_instance_color(i, c)
 	return mm
@@ -186,8 +197,13 @@ func yaz(g: Dictionary, yildiz_don: Basis, o: Dictionary) -> void:
 			var s: Vector3 = g["golge"]
 			_ay_m.set_shader_parameter("golge_yer", Vector2(s.dot(-b.x), s.dot(b.y)) if s.length() < 6.0 else Vector2(9.0, 0.0))
 		_ay._eclipse = clampf(float(g["tutulma"]), 0.0, 1.0) * 0.8
-		if _ay._hale_mat:      # hale ayın ışığı kadar: ince hilalin çevresi parlamaz
-			_ay.get_child(1).visible = float(g["evre"]) * ag > 0.25
+		if _hale_m:      # hale ayın ışığı kadar: ince hilalin çevresi parlamaz, gündüz ayının halesi yok
+			var e: float = g["evre"]
+			var hb := _ay.global_basis.orthonormalized()
+			var gd: Vector3 = g["gunes"]
+			_hale_m.set_shader_parameter("pay", lerpf(0.25, 1.0, e) * smoothstep(0.45, 1.0, ag))
+			_hale_m.set_shader_parameter("evre", smoothstep(0.35, 0.95, e))
+			_hale_m.set_shader_parameter("yan", Vector2(gd.dot(hb.x), -gd.dot(hb.y)).normalized())
 	var yg: float = o["yildiz"]
 	_yildiz.visible = yg > 0.01
 	if _yildiz.visible:

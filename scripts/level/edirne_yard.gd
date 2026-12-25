@@ -66,7 +66,13 @@ var hoist: Node3D
 var post: Node3D
 var rope_posts: Array[Vector3] = []
 var _rope_segs: Array[MeshInstance3D] = []
-var deck := false                    # namlu kızağa inince çukurun üstü kalaslarla kapanır
+var deck := false:                   # namlu kızağa inince çukurun üstü kalaslarla kapanır (merdiven kalkar)
+	set(v):
+		deck = v
+		if v and is_instance_valid(_merdiven):
+			_merdiven.queue_free()
+			_merdiven = null
+var _merdiven: Ladder
 var _snow: GPUParticles3D
 var _t := 0.0
 
@@ -97,6 +103,9 @@ static func ground_y(x: float, z: float) -> float:
 	var far := smoothstep(60.0, 140.0, Vector2(x, z * 0.6).length())
 	# Atış hattında dalga yok (gülle hedef tepesinin düz sırtına düşsün)
 	far *= 1.0 - smoothstep(180.0, 240.0, z) * (1.0 - smoothstep(40.0, 90.0, absf(x)))
+	# Tunca şeridinde de yok: suyun ve buzun kenarı karın yarım metre üstünde, havada bitiyordu; karşı kıyı buzdan yukarıda
+	far *= 1.0 - smoothstep(-58.0, -68.0, z) * (1.0 - smoothstep(-126.0, -142.0, z))
+	h += 0.32 * smoothstep(-109.0, -113.0, z)
 	h += far * 2.2 * sin(x * 0.021 + 1.3) * cos(z * 0.017)
 	return h
 
@@ -311,6 +320,11 @@ func _pit() -> void:
 			kd.append([pos + Vector3(0, PIT_Y - 0.1, 0), pos + Vector3(kr.randf_range(-0.03, 0.03), kr.randf_range(0.02, 0.2), kr.randf_range(-0.03, 0.03)), kr.randf_range(0.095, 0.13)])
 	Mutfak.kalaslar(self, kl)
 	Mutfak.direkler(self, kd, C_WOOD.darkened(0.12), 343)
+	# Dökümcülerin çukura inip çıktığı merdiven: 3,6 m'lik çukura düşen de buradan çıkar (dik duvardan çıkılamıyordu)
+	_merdiven = Ladder.new((-PIT_Y + 0.95) / cos(deg_to_rad(12.0)), 12.0, C_WOOD.lightened(0.06))
+	_merdiven.position = Vector3(-1.4, PIT_Y + 0.05, -PIT_HZ + 0.36 - PIT_Y * tan(deg_to_rad(12.0)))
+	_merdiven.inilir = true
+	add_child(_merdiven)
 	# Çukurun ağzında kalas çerçeve (katı, üstü zemin hizasında): arazi 1 m'lik ızgarada çukura doğru eğimleniyordu,
 	# kenarda duran oyuncu ve işçiler yarı boşlukta kalıyordu
 	var rim := 1.0
@@ -631,6 +645,11 @@ func _gun() -> void:
 	Props.cyl(pivot, 0.05, 0.04, touch_hole.position, Color("1a1410"), Vector3.ZERO, 8)
 	nicks = Node3D.new()
 	pivot.add_child(nicks)
+	# Namlu katı (içinden yürünüyordu); gülle yolu kendi topuna takılmaz
+	var nk := CapsuleShape3D.new()
+	nk.radius = BARREL_R + 0.04
+	nk.height = BARREL_LEN + 0.7
+	_kati(pivot, [[nk, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0, 0.1))]])
 	gun.rotation.y = PI
 	# Kil gömlek: 12 parça (üst yarı ve yanlar), altında tunç
 	for i in 12:
@@ -644,11 +663,28 @@ func _gun() -> void:
 	sled = Node3D.new()
 	add_child(sled)
 	sled.position = Vector3(-6.5, 0, 0)
+	var kk: Array = []
 	for sx: float in [-0.75, 0.75]:
 		Props.box(sled, Vector3(0.34, 0.32, 9.2), Vector3(sx, SLED_Y - 0.16, 0), C_WOOD.darkened(0.1))
+		var ks := BoxShape3D.new()
+		ks.size = Vector3(0.34, 0.32, 9.2)
+		kk.append([ks, Transform3D(Basis.IDENTITY, Vector3(sx, SLED_Y - 0.16, 0))])
+	_kati(sled, kk)
 	for k in 5:
 		Props.cyl(sled, 0.16, 2.2, Vector3(0, 0.1, -3.6 + k * 1.8), C_WOOD.lightened(0.05), Vector3(0, 0, 90), 8)
 	update_chains()
+
+
+func _kati(p: Node3D, l: Array) -> void:
+	var b := StaticBody3D.new()
+	b.set_meta("ball_through", true)
+	b.set_meta("no_climb", true)
+	p.add_child(b)
+	for s: Array in l:
+		var cs := CollisionShape3D.new()
+		cs.shape = s[0]
+		cs.transform = s[1]
+		b.add_child(cs)
 
 
 ## Kil kalıbın bir parçası: namluyu saran kavisli, kalın, pütürlü kabuk; yüzünde ateşte açılmış çatlaklar ve saman kırığı izleri,
@@ -732,7 +768,7 @@ func break_clay(i: int) -> void:
 		_aski_boy(a.get_parent(), a)
 	update_chains()
 	Vfx.dust(self, gp, 0.35)
-	Vfx.steam(self, gp + Vector3(0, 0.1, 0))
+	Vfx.steam(self, gp + Vector3(0, 0.1, 0), false, 3.0)
 	Audio.sfx("land_pot", -6.0, 0.7)
 
 
@@ -1107,15 +1143,15 @@ func _rope_line() -> void:
 		Stage.rope_wrap(self, rope_posts[k], 0.08, 0.86, 0.98, 2.0, 0.02, Color("c8b080"))
 
 
-## Makara: üç ayaklı kaldıraç (namlu ağzının üstünde; kızakta duran topa göre)
+## Makara: dört ayaklı çatkı (namlu ağzının üstünde; kızakta duran topa göre). Üç ayaklıydı: ikisi kapalı çukurun dibine
+## iniyor, biri namlunun tam önünden, güllenin yolundan geçiyordu
 func build_hoist(at: Vector3) -> void:
 	hoist = Node3D.new()
 	add_child(hoist)
 	hoist.position = at
 	var ay: Array = []
-	for k in 3:
-		var a := TAU * k / 3.0 + 0.3
-		var foot := Vector3(cos(a) * 1.8, -at.y + ground_y(at.x + cos(a) * 1.8, at.z + sin(a) * 1.8), sin(a) * 1.8)
+	for a: float in [0.61, PI - 0.61, PI + 0.61, TAU - 0.61]:
+		var foot := Vector3(cos(a) * 1.8, -at.y + floor_y(at.x + cos(a) * 1.8, at.z + sin(a) * 1.8), sin(a) * 1.8)
 		# ayaklar tepede çatılıp biraz taşar (üçgen piramit gibi tek noktada bitiyordu)
 		var ust := Vector3(0, 3.4, 0) + Vector3(cos(a + 1.7), 0, sin(a + 1.7)) * 0.09
 		ay.append([foot + Vector3(0, -0.05, 0), ust + (ust - foot).normalized() * 0.32, 0.075])
@@ -1183,7 +1219,14 @@ func _town() -> void:
 			q.y = ground_y(q.x, q.z)
 			ev.append(Transform3D(Basis(Vector3.UP, (rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * rng.randf_range(0.85, 1.2)), q))
 	for x: Transform3D in xs:
-		ev.append(Transform3D(x.basis.orthonormalized().scaled(Vector3.ONE * rng.randf_range(0.9, 1.25)), x.origin))
+		var ol := rng.randf_range(0.9, 1.25)
+		var sik := true      # evler iç içe girmesin
+		for o: Transform3D in ev:
+			if Vector2(o.origin.x - x.origin.x, o.origin.z - x.origin.z).length() < 8.5:
+				sik = false
+				break
+		if sik:
+			ev.append(Transform3D(x.basis.orthonormalized().scaled(Vector3.ONE * ol), x.origin))
 	if GModel.coklu(self, "edirne_edirne_evi", {"uyum": "boy", "boy": 7.0, "kat": "tas", "gomme": 0.2}, ev, false, false, "tas").is_empty():
 		Scenery.scatter(self, Scenery.house_mesh(), xs, [], Scenery._vc_mat())
 	for k in 8:

@@ -83,9 +83,7 @@ static func build_tekfur(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 		c.olive(-10.0, 15.0, 0.0, 1.0)
 		c.ground_patch(0, 13.0, 36.0, 16.0, Color("b8a888"), "flagstone", 0.06)
 		# ön avlu kuyusu ve çamaşır/çuval ayrıntısı
-		var well := Props.cyl(c.root, 0.9, 0.9, Vector3(-8.0 * k, 0.45, 13.0 * k), IstKbCtx.STONE_D, Vector3.ZERO, 10)
-		Props.make_solid(well)
-		Props.cyl(c.root, 0.7, 0.04, Vector3(-8.0 * k, 0.92, 13.0 * k), Color("2a3a46"), Vector3.ZERO, 10)
+		IstHalicKit.kuyu_bilezigi(c.root, Vector3(-8.0 * k, 0, 13.0 * k), 0.9, 0.9, IstKbCtx.STONE_D)
 	# tırmanış: yerden sur yürüme yoluna dış merdiven (batıdan), sonra kuleye ve saray çatısına sandık basamakları
 	var hw := 13.0 * k
 	c.stair(19.8, -5.5, Vector2(0, -1), hw, 1.6, IstKbCtx.STONE_D, 0.34, 0.0)
@@ -124,7 +122,8 @@ static func build_anemas(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 		c.parapet(2.25 + gh, 5.5, 16.5, 5.5, 5.2 * c.k)
 	if lod == 0:
 		# zindan kemerleri: yedi koyu açıklık + demir parmaklık
-		var offs := [-13.5, -9.0, -4.5, 0.0, 4.5, 9.0, 13.5]
+		# (−4,5'teki kemerin yerinde kapı var: eskiden kapı 2,2'deydi, bütünüyle dış merdivenin içinde kalıyordu)
+		var offs := [-13.5, -9.0, 0.0, 4.5, 9.0, 13.5]
 		c.windows_on(0, 0, 0, 6.5, offs, 1.3 / c.k, 1.5, 1.9, true, false, true)
 		c.windows_on(-12.0, -3.0, 0, 5.0, [0.0], 14.0, 0.8, 1.6)
 		c.windows_on(-12.0, -3.0, 90, 5.0, [0.0], 18.0, 0.8, 1.6)
@@ -133,7 +132,7 @@ static func build_anemas(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 		c.windows_on(11.5, -2.0, 90, 3.5, [-1.5, 1.5], 11.0, 0.7, 1.4)
 		c.band(0, 0, 0, 6.5, 34, 5.0, 0.3)
 		c.band(11.5, -2.0, 0, 3.5, 7, 9.0, 0.3)
-		c.door_on(0, 0, 0, 6.5, 2.2, 5.2)
+		c.door_on(0, 0, 0, 6.5, -4.5, 5.2)
 	c.cypress(-22.0, 6.0, 8.0)
 	c.olive(20.0, 8.0, 0.0, 0.9)
 	# tırmanış: batı uçtan taraça üstüne dış merdiven, taraçadan kareli kule tepesine ikinci merdiven (yan boyda)

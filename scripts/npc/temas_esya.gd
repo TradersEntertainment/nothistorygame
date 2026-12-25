@@ -11,11 +11,12 @@ const UZAK := 14.0
 const GUC := 0.78
 const EN := 96
 
-var _red := {}                  # ağ kimliği → eşya olamaz (biçimi, malzemesi, kişinin parçası)
+var _red := {}                  # ağ kimliği → eşya olamaz: true (biçimi, malzemesi), elinde/üstünde olduğu kişinin kimliği ya da eğik durduğu yer
 var _var := {}                  # ağ kimliği → {n, o (dünya yeri), p, nr, il, b (yarım boy), f (altta kalan pay), a}
 var _sec: Array = []            # çizilenler
 var _t := 0.0
 var _taban := {}                # ağ + dik eksen → [en az, en çok (yatay iki eksen, ağın yerelinde), doluluk, yuvarlak]
+var _lv := {}                   # 5 m'lik hücre → çevresine eklenen levha sayısı (yeri bulunamayan eşya ancak o zaman yeniden denenir)
 var _levha: Array = []          # ince yatay levhalar (tezgâh üstü, raf tahtası): [ağ, üst yüz y, dünya yeri]; çarpışma kutusu olmaz
 var _butce := 1                 # kare başına en çok bir ağın üçgenleri okunur
 var dizi := PackedFloat32Array()        # çizilenlerin çoklu ağ satırları
@@ -27,12 +28,24 @@ var lambali := false            # temas_golge.gd yazar: içeride/gecede; gündü
 ## isik.gd taraması her ağı sürekli yeniden getirir
 func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 	var id := mi.get_instance_id()
-	if _red.has(id) or not mi.is_inside_tree() or mi.get_world_3d() == null:
+	if not mi.is_inside_tree() or mi.get_world_3d() == null:
 		return
 	var o := mi.global_position
+	if _red.has(id):
+		var rd = _red[id]
+		if rd is bool:
+			return
+		if rd is int:                               # biri tutuyordu: hâlâ onun üstünde mi
+			var tu := instance_from_id(rd) as Node
+			if tu != null and tu.is_ancestor_of(mi):
+				return
+		elif (rd as Vector3).distance_squared_to(_egik(mi)) < 1e-6:
+			return
+		_red.erase(id)
 	var v: Dictionary = _var.get(id, {})
+	var ls: int = _lv.get(_lv_hucre(o), 0)
 	if not v.is_empty():
-		if (v["o"] as Vector3).distance_squared_to(o) < 1e-6 and v.get("ls", _levha.size()) == _levha.size():
+		if (v["o"] as Vector3).distance_squared_to(o) < 1e-6 and v.get("ls", ls) == ls:
 			return
 		_var.erase(id)
 	if not mi.is_visible_in_tree() or o.distance_squared_to(kp) > UZAK * UZAK * 1.3:
@@ -42,14 +55,14 @@ func aday(mi: MeshInstance3D, kp: Vector3) -> void:
 		return                                      # taban ölçümü sıraya kaldı: sonraki turda
 	if yk.is_empty():
 		if not _asili(mi, id):
-			_red[id] = true
+			_red[id] = _neden(mi)
 			_levha_al(mi)
 		return
 	var uz := mi.get_world_3d().direct_space_state
 	var c: Vector3 = yk[0]                          # altın ortası
 	var boy: float = yk[4]
 	var h := uz.intersect_ray(PhysicsRayQueryParameters3D.create(c + Vector3(0, minf(boy * 0.4, 0.25), 0), c - Vector3(0, 0.03, 0), 1))
-	_var[id] = {"n": mi, "o": o, "a": -1.0, "ls": _levha.size()}         # yeri bulunamayan, yeni levha görülünce bir daha denenir
+	_var[id] = {"n": mi, "o": o, "a": -1.0, "ls": ls}         # yeri bulunamayan, yeni levha görülünce bir daha denenir
 	var le: MeshInstance3D = null
 	if h.is_empty() or (h["normal"] as Vector3).y < 0.97 or absf((h["position"] as Vector3).y - c.y) > 0.025 + minf(boy * 0.25, 0.12):
 		for l: Array in _levha:
@@ -138,12 +151,51 @@ static func _yasak(mi: MeshInstance3D) -> bool:
 		return true
 	if m is ShaderMaterial and ((m as ShaderMaterial).shader == null or (m as ShaderMaterial).shader.code.contains("unshaded")):
 		return true
+	return _tasiyan(mi) != null
+
+
+## Parçası olduğu ya da elinde durduğu kişi, hayvan (yoksa null)
+static func _tasiyan(mi: MeshInstance3D) -> Node:
 	var a: Node = mi.get_parent()
-	while a != null:                                                       # kişinin, hayvanın, elin parçası
+	while a != null:
 		if a is Skeleton3D or a is Camera3D or a is BoneAttachment3D or a is CharacterBody3D or a.has_node("GDeri") or "rig" in a:
-			return true
+			return a
 		a = a.get_parent()
-	return false
+	return null
+
+
+## Eğik duranın yeri ve yönü tek sayıda: değişince (devrilip durunca, düzeltilince) yeniden denenir
+static func _egik(mi: MeshInstance3D) -> Vector3:
+	return mi.global_position + mi.global_basis.x * 3.0 + mi.global_basis.y * 7.0
+
+
+## Neden eşya sayılmadı: elde ya da eğik duran sonra yere konabilir, biçimi ya da malzemesi uymayan kalıcıdır
+static func _neden(mi: MeshInstance3D) -> Variant:
+	var tu := _tasiyan(mi)
+	if tu != null:
+		return tu.get_instance_id()
+	if mi.mesh == null:
+		return true
+	var b := mi.global_basis
+	for i in 3:
+		var u: float = b[i].length()
+		if u > 1e-5 and absf(b[i].y) / u > 0.985:
+			return true
+	return _egik(mi)
+
+
+static func _lv_hucre(p: Vector3) -> Vector2i:
+	return Vector2i(floori(p.x / 5.0), floori(p.z / 5.0))
+
+
+## Sahne değişti: eski sahnenin kayıtları
+func bosalt() -> void:
+	_red.clear()
+	_var.clear()
+	_taban.clear()
+	_levha.clear()
+	_lv.clear()
+	_sec.clear()
 
 
 ## Tezgâhın üst tablası, raf tahtası: görünür ama çarpışma kutusu olmayan ince yatay levha. Üstündeki eşya onun üst yüzüne basar
@@ -161,6 +213,11 @@ func _levha_al(mi: MeshInstance3D) -> void:
 	if maxf(u.x, maxf(u.y, u.z)) < 0.999 or kut[u.max_axis_index()] * mi.global_basis[u.max_axis_index()].length() > 0.1:
 		return
 	_levha.append([mi, a.end.y, mi.global_position])
+	var h := _lv_hucre(mi.global_position)
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			var k := h + Vector2i(x, z)
+			_lv[k] = int(_lv.get(k, 0)) + 1
 
 
 static func _ustunde(le: MeshInstance3D, p: Vector3) -> bool:
@@ -313,6 +370,13 @@ func guncelle(kp: Vector3, dt: float) -> bool:
 	var yeni := false
 	if _t <= 0.0:
 		_t = 0.3
+		for i in range(_levha.size() - 1, -1, -1):      # silinen ve uzakta kalan levha listeden düşer; dönülünce yeniden alınır
+			var le = _levha[i][0]
+			if not is_instance_valid(le):
+				_levha.remove_at(i)
+			elif (_levha[i][2] as Vector3).distance_squared_to(kp) > 1600.0:
+				_red.erase((le as Object).get_instance_id())
+				_levha.remove_at(i)
 		var l: Array = []
 		for id in _var.keys():
 			var v: Dictionary = _var[id]

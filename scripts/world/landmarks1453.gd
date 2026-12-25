@@ -92,9 +92,9 @@ static func footprints() -> Array:
 			"ayasofya":
 				f["box"] = [c, Vector2.RIGHT, 40.0, 44.0]
 			"hippodrome":
-				f["box"] = [c + Vector2(0, -14.0), Vector2.RIGHT, 48.0, 134.0]
+				f["box"] = HornWorld._hipo().taban()
 			"great_palace":
-				f["box"] = [Vector2(-548.0, -1611.0), Vector2.RIGHT, 32.0, 46.0]
+				f["box"] = HornWorld._hipo().saray_taban()
 			"apostles":
 				f["box"] = [c, Vector2.RIGHT, 26.0, 26.0]
 			"aqueduct":
@@ -106,6 +106,8 @@ static func footprints() -> Array:
 				f["box"] = [c, SHORE_DIR, 32.0, 15.0]
 			"golden_gate":
 				f["box"] = [c + Vector2(0, -2.0), Vector2.RIGHT, 24.0, 10.0]
+			"aya_irini":
+				f["box"] = [c + Vector2(0, 5.0), Vector2.RIGHT, 19.0, 35.0]      # avlusu dahil (26 m'lik daire avluyu dışarıda bırakıyordu)
 		out.append(f)
 	return out
 
@@ -132,7 +134,7 @@ static func build(parent: Node3D, free: Callable, region := "") -> Array[String]
 		if existing:
 			if key != "tekfur" or region != "blachernae":
 				built.append(key)
-			if not (key in ["hippodrome", "great_palace", "forum_constantine"]):
+			if key != "forum_constantine":
 				continue
 		# Büyük tabanlarda keep'e uzaklık yapının kendi genişliğiyle ölçülür (Hipodrom'un duvarları ±44 m)
 		if not free.call(p.x, p.z, minf(float(e["r"]), 40.0)):
@@ -145,10 +147,6 @@ static func build(parent: Node3D, free: Callable, region := "") -> Array[String]
 				_augustaion(d, p)
 			"cistern":
 				_cistern(d, p)
-			"hippodrome":
-				_hippodrome(d, p)
-			"great_palace":
-				_palace_ruins(d, p, free)
 			"forum_constantine":
 				_forum_constantine(d, p)
 			"forum_tauri":
@@ -164,7 +162,12 @@ static func build(parent: Node3D, free: Callable, region := "") -> Array[String]
 			"golden_gate":
 				_golden_gate(d, p)
 			"harbor_theodosius", "harbor_kontoskalion":
-				_harbor(d, p, key == "harbor_kontoskalion")
+				load("res://scripts/world/liman1453.gd").kur(parent, d, p, key == "harbor_kontoskalion")
+				if key == "harbor_kontoskalion":      # ambar (surun içi)
+					var wp := Vector2(p.x, p.z) - SEA_N * 4.0 - SHORE_DIR * 28.0
+					_frame(d, Vector3(wp.x, 0, wp.y), 12.0, atan2(SHORE_DIR.x, SHORE_DIR.y), Vector2(12.0, 26.0))
+					_warehouse(d, Vector3.ZERO, 24.0, 10.0, 8.0)
+					d.at(Vector3.ZERO)
 			"quay_venice":
 				_quay(d, p, "venice")
 			"quay_amalfi":
@@ -172,10 +175,10 @@ static func build(parent: Node3D, free: Callable, region := "") -> Array[String]
 			"quay_genoa":
 				_quay(d, p, "genoa")
 			"blachernae_palace":
-				_blachernae_palace(d, p)
+				_blachernae_palace(d, p, region == "horn_bridge")      # 18b surundan 30 m: sura bakan yüzleri yakın ayrıntılı
 		if ok:
 			built.append(key)
-	_furnish(d, free, parent)
+	_furnish(d, free, parent, "forum_arcadii" in IstSehir.replaced(region))
 	d.build(parent)
 	_place_quay_ships(parent)
 	parent.set_meta("landmarks1453", built)
@@ -195,15 +198,95 @@ static func _ground(c: Vector3, r: float) -> Vector2:
 
 
 ## Yapının çerçevesi: taban yüksekliği (yamaçta en yüksek köşe ile en alçak arası) ve gerekiyorsa taş kaide
-static func _frame(d: Dressing, c: Vector3, r: float, yaw := 0.0, size := Vector2.ZERO) -> float:
+## oz: kaidenin ortası (yerel z); yapı merkezine göre bir yana uzuyorsa
+static func _frame(d: Dressing, c: Vector3, r: float, yaw := 0.0, size := Vector2.ZERO, oz := 0.0) -> float:
 	var g := _ground(c, r)
 	var y0 := lerpf(g.x, g.y, 0.6)
 	d.at(Vector3(c.x, y0, c.z), yaw)
 	if g.y - g.x > 0.6:
 		var s := size if size != Vector2.ZERO else Vector2(r * 1.6, r * 1.6)
 		var bot := g.x - 1.0 - y0
-		d.box(Vector3(s.x, 0.25 - bot, s.y), Vector3(0, (0.25 + bot) * 0.5, 0), STONE.darkened(0.12))
+		d.box(Vector3(s.x, 0.25 - bot, s.y), Vector3(0, (0.25 + bot) * 0.5, oz), STONE.darkened(0.12))
 	return y0
+
+
+## p'de (yerel) duran, yaw_deg'e bakan alt çerçevede çizer; bitince eski çerçeveye dönülür
+static func _alt(d: Dressing, p: Vector3, yaw_deg: float, ciz: Callable) -> void:
+	var f := d._frame
+	d._frame = f * Transform3D(Basis(Vector3.UP, deg_to_rad(yaw_deg)), p)
+	ciz.call()
+	d._frame = f
+
+
+## Kemer halkası: bir taş, bir tuğla; duvarı boydan boya geçer. r: iç yarıçap, uz: üzengi yüksekliği, kal: derinlik (z ortası oz)
+static func _kemer(d: Dressing, r: float, uz: float, kal: float, oz: float, en := 0.42) -> void:
+	var n := maxi(9, int(r * 7.0) | 1)
+	for i in n:
+		var a := PI * (i + 0.5) / n
+		d.box(Vector3(PI * (r + en) / n + 0.01, en, kal), Vector3(cos(a) * (r + en * 0.5), uz + sin(a) * (r + en * 0.5), oz),
+			LIGHT.darkened(0.04) if i % 2 == 0 else BRICK.darkened(0.08), Vector3(0, 0, rad_to_deg(a) - 90.0))
+
+
+## Kapalı kilise kapısı: iki basamak, mermer söve, taş-tuğla kemer, alınlık, demir kuşaklı çift kanat. p: duvar yüzünde
+## eşiğin ortası (yerel), kapı yaw_deg yönüne (0: +z) bakar. Eskiden büyük kiliselerin hiçbirinde kapı yoktu
+static func _kapi(d: Dressing, p: Vector3, yaw_deg: float, w: float, h: float) -> void:
+	_alt(d, p, yaw_deg, func() -> void:
+		var e := 0.36
+		d.box(Vector3(w + 2.0, 0.18, 1.3), Vector3(0, 0.09, 0.65), LIGHT.darkened(0.12))
+		d.box(Vector3(w + 1.2, 0.18, 0.8), Vector3(0, 0.27, 0.4), LIGHT.darkened(0.06))
+		for s: float in [-1.0, 1.0]:
+			d.box(Vector3(0.38, h, 0.34), Vector3(s * (w * 0.5 + 0.19), e + h * 0.5, 0.15), MARBLE.darkened(0.05))
+			d.box(Vector3(0.5, 0.2, 0.42), Vector3(s * (w * 0.5 + 0.19), e + h, 0.17), MARBLE)
+		_kemer(d, w * 0.5, e + h + 0.1, 0.34, 0.15)
+		d.cyl(w * 0.5 + 0.03, 0.12, Vector3(0, e + h + 0.1, 0.06), BRICK2.darkened(0.18), Vector3(90, 0, 0), 24)      # alınlık (alt yarısı kanatların ardında)
+		d.box(Vector3(w, 0.2, 0.3), Vector3(0, e + h - 0.1, 0.13), MARBLE.darkened(0.08))
+		var n := maxi(3, roundi(w * 0.5 / 0.24))
+		var en := w * 0.5 / n
+		for s: float in [-1.0, 1.0]:
+			for k in n:
+				d.kalas(Vector3(en - 0.015, h - 0.2, 0.08), Vector3(s * (k + 0.5) * en, e + (h - 0.2) * 0.5, 0.14), WOOD.darkened(0.08 + 0.06 * ((k * 2 + int(s)) % 3)))
+			for f: float in [0.12, 0.48, 0.84]:
+				d.box(Vector3(w * 0.5 - 0.06, 0.11, 0.03), Vector3(s * w * 0.25, e + h * f, 0.195), DARK.lightened(0.05))
+			d.cyl(0.085, 0.05, Vector3(s * 0.16, e + h * 0.42, 0.22), BRONZE.darkened(0.25), Vector3(90, 0, 0), 12))
+
+
+## Avlu duvarındaki açık kemerli kapı (içinden yürünür): iki ayak, taş-tuğla kemer, üstünde duvar ve kiremit harpuşta.
+## p: geçidin ortası, duvarın orta çizgisi, döşeme düzeyi; kal: duvar kalınlığı. Toplam eni w + 1,6
+static func _avlu_kapisi(d: Dressing, p: Vector3, yaw_deg: float, w: float, uz: float, kal: float, col: Color) -> void:
+	_alt(d, p, yaw_deg, func() -> void:
+		var r := w * 0.5
+		var tepe := uz + r + 0.9
+		for s: float in [-1.0, 1.0]:
+			d.box(Vector3(0.8, tepe + 0.6, kal + 0.2), Vector3(s * (r + 0.4), tepe * 0.5 - 0.3, 0), col)
+			d.box(Vector3(0.95, 0.18, kal + 0.4), Vector3(s * (r + 0.36), uz - 0.09, 0), LIGHT.darkened(0.08))
+		_kemer(d, r, uz, kal + 0.3, 0.0)
+		const N := 12
+		for i in N:      # kemerin üstündeki dolgu: halkanın dış yüzünden harpuştaya
+			var x := lerpf(-r, r, (i + 0.5) / N)
+			var y := uz + sqrt(maxf((r + 0.25) * (r + 0.25) - x * x, 0.0))
+			d.box(Vector3(w / N + 0.01, tepe - y, kal + 0.16), Vector3(x, (tepe + y) * 0.5, 0), col)
+		d.prism(Vector3(w + 2.0, 0.6, kal + 0.7), Vector3(0, tepe + 0.3, 0), TILE.darkened(0.05)))
+
+
+## Kaidenin kenarından zemine inen taş basamaklar: p üst kenarın ortası (yerel), yaw_deg yönüne iner; zemin yüksekse kurulmaz
+static func _merdiven(d: Dressing, p: Vector3, yaw_deg: float, w: float) -> void:
+	_alt(d, p, yaw_deg, func() -> void:
+		for k in 24:
+			var y := -0.19 * (k + 1)
+			var z := 0.36 * k
+			var g := INF
+			var gu := -INF
+			for q: Vector2 in [Vector2(-w * 0.5, z), Vector2(w * 0.5, z), Vector2(-w * 0.5, z + 0.36), Vector2(w * 0.5, z + 0.36)]:
+				var v := d._frame * Vector3(q.x, 0, q.y)
+				var gy := World1453.surface_h(v.x, v.z) - v.y
+				g = minf(g, gy)
+				gu = maxf(gu, gy)
+			if g > y:
+				break
+			var alt := minf(g - 0.4, y - 0.5)
+			d.box(Vector3(w, y - alt, 0.36), Vector3(0, (y + alt) * 0.5, z + 0.18), LIGHT.darkened(0.1 + 0.05 * (k % 2)))
+			for s: float in [-1.0, 1.0]:      # yan bordür
+				d.box(Vector3(0.3, y - alt + 0.3, 0.36), Vector3(s * (w * 0.5 + 0.15), (y + 0.3 + alt) * 0.5, z + 0.18), STONE.darkened(0.12)))
 
 
 ## Kasnaklı kubbe: kasnak, kurşun kubbe, tepe haçı (yerel çerçevede)
@@ -226,7 +309,7 @@ static func _apse(d: Dressing, p: Vector3, r: float, h: float, col: Color) -> vo
 
 ## Aya İrini: bazilika gövdesi, büyük kubbe ve onun batısında basık ikinci kubbe, apsis, avlu
 static func _aya_irini(d: Dressing, p: Vector3) -> void:
-	_frame(d, p, 24.0, 0.0, Vector2(30.0, 54.0))
+	_frame(d, p, 24.0, 0.0, Vector2(34.0, 63.0), 4.0)      # avluyu da taşır (batı duvarı yamaçta havada kalıyordu)
 	d.box(Vector3(22, 13, 40), Vector3(0, 6.5, 0), BRICK)
 	d.box(Vector3(22.4, 0.5, 40.4), Vector3(0, 13.2, 0), TILE)
 	for sx: float in [-1.0, 1.0]:
@@ -236,10 +319,13 @@ static func _aya_irini(d: Dressing, p: Vector3) -> void:
 	_apse(d, Vector3(0, 0, -20), 7.0, 11.0, BRICK.darkened(0.03))
 	_dome(d, Vector3(0, 13.4, -6), 7.5, 4.0)
 	_dome(d, Vector3(0, 13.4, 10), 6.0, 1.6, 0.45, false)
-	# Avlu (atrium)
-	d.box(Vector3(24, 5, 1.2), Vector3(0, 2.5, 34), BRICK.lightened(0.06))
+	_kapi(d, Vector3(0, 0.25, 20), 0.0, 2.6, 3.2)
+	# Avlu (atrium): ortasından geçilen kemerli kapı
 	for sx: float in [-1.0, 1.0]:
+		d.box(Vector3(9.4, 5, 1.2), Vector3(sx * 7.3, 2.5, 34), BRICK.lightened(0.06))
 		d.box(Vector3(1.2, 5, 14), Vector3(sx * 11.4, 2.5, 27), BRICK.lightened(0.06))
+	_avlu_kapisi(d, Vector3(0, 0.25, 34), 0.0, 3.6, 2.6, 1.2, BRICK.lightened(0.06))
+	_merdiven(d, Vector3(0, 0.25, 35.5), 0.0, 4.6)
 
 
 ## Augustaion: Justinianus Sütunu (bronz kaplı gövde, tepesinde doğuya bakan atlı imparator)
@@ -280,68 +366,6 @@ static func _cistern(d: Dressing, p: Vector3) -> void:
 	d.box(Vector3(2.4, 0.05, 4.0), Vector3(0, 0.83, 0.8), Color("141014"))
 	for sx: float in [-1.0, 1.0]:
 		d.box(Vector3(0.3, 0.9, 4.0), Vector3(sx * 1.35, 1.25, 0.8), MARBLE.darkened(0.08))
-
-
-## Hipodrom'a eklenenler: Örme Dikilitaş, Yılanlı Sütun'un başları, yıkık oturma basamakları, güney ucunda sphendone
-static func _hippodrome(d: Dressing, p: Vector3) -> void:
-	var hy := HornWorld.east_surf(p.x, p.z)
-	d.at(Vector3.ZERO)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3301
-	# Örme Dikilitaş (kaba taş, bronz levhaları sökülmüş)
-	d.box(Vector3(3.4, 1.6, 3.4), Vector3(p.x, hy + 0.8, p.z - 70.0), STONE.darkened(0.1))
-	d.cyl(1.6, 22.0, Vector3(p.x, hy + 12.6, p.z - 70.0), Color("9a8a70"), Vector3(0, 45, 0), 4, 0.3)
-	# Yılanlı Sütun'un üç yılan başı
-	for k in 3:
-		var a := TAU * k / 3.0
-		d.ball(0.45, Vector3(p.x + cos(a) * 0.9, hy + 18.3, p.z + 20.0 + sin(a) * 0.9), BRONZE.darkened(0.1), Vector3(1.3, 0.7, 1.3), 6)
-	# Oturma basamakları: duvarların iç yüzüne yaslı, yer yer yıkık
-	for sx: float in [-1.0, 1.0]:
-		var z := p.z - 104.0
-		while z < p.z + 100.0:
-			var L := rng.randf_range(10.0, 22.0)
-			L = minf(L, p.z + 104.0 - z)
-			if rng.randf() < 0.3:
-				z += L
-				continue
-			var broken := rng.randf_range(0.45, 1.0)
-			for k in 3:
-				var hh := (4.2 - k * 1.3) * broken
-				d.box(Vector3(2.4, hh + 0.5, L), Vector3(p.x + sx * (34.7 - k * 2.4), hy + hh * 0.5 - 0.25, z + L * 0.5), STONE.darkened(0.06 + 0.04 * k))
-			z += L + rng.randf_range(0.5, 3.0)
-	# Sphendone: güney ucun yarım elips biçimli yüksek duvarı
-	var n := 12
-	for s in n:
-		var a0 := PI * s / n
-		var a1 := PI * (s + 1) / n
-		var q0 := Vector2(p.x + 40.0 * cos(a0), p.z - 110.0 - 24.0 * sin(a0))
-		var q1 := Vector2(p.x + 40.0 * cos(a1), p.z - 110.0 - 24.0 * sin(a1))
-		var m := (q0 + q1) * 0.5
-		var h := 9.6 if rng.randf() > 0.25 else rng.randf_range(3.0, 6.0)
-		var yaw := rad_to_deg(atan2(q1.x - q0.x, q1.y - q0.y))
-		d.box(Vector3(8.0, h + 1.0, q0.distance_to(q1) + 0.6), Vector3(m.x, hy + h * 0.5 - 0.5, m.y), STONE.darkened(0.16), Vector3(0, yaw, 0))
-
-
-## Büyük Saray: terasların üstünde yıkık duvarlar ve ayakta kalmış sütunlar
-static func _palace_ruins(d: Dressing, p: Vector3, free: Callable) -> void:
-	d.at(Vector3.ZERO)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3302
-	for k: int in [0, 2]:
-		var q := p + Vector3(k * 8.0, 0, -k * 14.0)
-		if not free.call(q.x, q.z, 20.0):
-			continue
-		var top := HornWorld.east_surf(q.x, q.z) + 8.0 + k
-		var h1 := rng.randf_range(4.0, 7.0)
-		d.box(Vector3(1.4, h1, 16), Vector3(q.x - 10.0, top + h1 * 0.5 - 0.3, q.z + 4.0), BRICK2)
-		for w in 3:
-			d.box(Vector3(1.6, 2.2, 1.4), Vector3(q.x - 10.0, top + h1 - 2.4, q.z - 1.0 + w * 5.0), DARK)
-		var h2 := rng.randf_range(3.0, 6.0)
-		d.box(Vector3(12, h2, 1.4), Vector3(q.x - 3.0, top + h2 * 0.5 - 0.3, q.z - 12.0), BRICK2.darkened(0.05))
-		for i in 5:
-			var ch := rng.randf_range(2.5, 6.0)
-			d.cyl(0.45, ch, Vector3(q.x + 5.0, top + ch * 0.5 - 0.2, q.z - 12.0 + i * 5.0), MARBLE, Vector3.ZERO, 8)
-		d.cyl(0.45, 0.9, Vector3(q.x + 8.0, top + 0.25, q.z + 6.0), MARBLE.darkened(0.1), Vector3(0, 0, 90), 8)   # devrik sütun
 
 
 ## Konstantin Forumu: sütunun çevresinde yuvarlak revak (sütun dizisi, üstünde arşitrav), Mese'nin girdiği iki kapı
@@ -409,8 +433,12 @@ static func _forum_tauri(d: Dressing, p: Vector3) -> void:
 	var dir := nx.normalized()
 	var c := Vector2(p.x, p.z) + dir * 22.0
 	var ac := Vector3(c.x, 0, c.y)
-	_frame(d, ac, 11.0, atan2(dir.x, dir.y), Vector2(25.0, 7.0))
+	var ag := _ground(ac, 11.0)
+	var ay := lerpf(ag.x, ag.y, 0.6)
+	d.at(Vector3(ac.x, ay, ac.z), atan2(dir.x, dir.y))
 	for px: float in [-10.5, -4.5, 4.5, 10.5]:
+		# kaide yalnız ayakların altında: boydan boya levha Mese'yi yarım metrelik basamakla kesiyordu
+		d.box(Vector3(3.2, 0.35 - (ag.x - 1.0 - ay), 7.4), Vector3(px, (0.35 + ag.x - 1.0 - ay) * 0.5, 0), STONE.darkened(0.12))
 		d.box(Vector3(2.6, 13.0, 5.0), Vector3(px, 6.5, 0), MARBLE)
 		for sz: float in [-1.0, 1.0]:
 			d.cyl(0.5, 12.0, Vector3(px, 6.0, sz * 3.0), MARBLE.darkened(0.06), Vector3.ZERO, 8)
@@ -423,7 +451,7 @@ static func _forum_tauri(d: Dressing, p: Vector3) -> void:
 
 ## Pantokrator Manastırı (Zeyrek): yan yana üç kilise (kuzey, ortada şapel, güney), ortak narteks
 static func _pantokrator(d: Dressing, p: Vector3) -> void:
-	_frame(d, p, 26.0, 0.0, Vector2(52.0, 44.0))
+	_frame(d, p, 26.0, 0.0, Vector2(54.0, 50.0), 2.0)      # narteks (z 23,9) ve önündeki basamak kaidenin üstünde
 	for ch: Array in [[-17.5, 30.0, [-3.0], 12.0], [0.0, 26.0, [-5.0, 5.0], 10.0], [17.5, 34.0, [-5.0], 13.0]]:
 		var ox: float = ch[0]
 		var L: float = ch[1]
@@ -441,14 +469,16 @@ static func _pantokrator(d: Dressing, p: Vector3) -> void:
 			for k in 4:
 				d.box(Vector3(0.2, 2.6, 1.3), Vector3(ox + sx * 6.55, h * 0.6, cz - L * 0.3 + k * L * 0.2), DARK)
 		for k in 3:
-			d.box(Vector3(1.4, 2.4, 0.2), Vector3(ox - 3.0 + k * 3.0, 4.0, 23.95), DARK)
+			d.box(Vector3(1.4, 2.4, 0.2), Vector3(ox - 3.0 + k * 3.0, 4.0 if k != 1 else 6.7, 23.95), DARK)      # ortadaki kapının üstünde
+		_kapi(d, Vector3(ox, 0.25, 23.9), 0.0, 2.2, 2.7)
+		_merdiven(d, Vector3(ox, 0.25, 27.0), 0.0, 3.6)
 	d.box(Vector3(49, 8.5, 8), Vector3(0, 4.25, 19.9), BRICK.lightened(0.05))
 	d.prism(Vector3(8.4, 2.0, 49.4), Vector3(0, 9.5, 19.9), TILE, Vector3(0, 90, 0))
 
 
 ## Khora (Kariye): kubbeli naos, iç ve dış narteks (küçük kubbeler), güneyde uzun parekklesion
 static func _khora(d: Dressing, p: Vector3) -> void:
-	_frame(d, p, 14.0, 0.0, Vector2(24.0, 30.0))
+	_frame(d, p, 14.0, 0.0, Vector2(26.0, 31.0), 1.0)
 	d.box(Vector3(12, 11, 12), Vector3(0, 5.5, 0), WARM)
 	_dome(d, Vector3(0, 11, 0), 3.8, 4.5)
 	_apse(d, Vector3(0, 0, -6), 3.6, 9.0, WARM.darkened(0.05))
@@ -459,12 +489,15 @@ static func _khora(d: Dressing, p: Vector3) -> void:
 	d.box(Vector3(5.5, 8.5, 20), Vector3(9.1, 4.25, 1), WARM.darkened(0.03))
 	_dome(d, Vector3(9.1, 8.5, -2), 2.2, 2.0, 0.6, false)
 	for k in 5:
-		d.box(Vector3(1.2, 2.0, 0.2), Vector3(-6.0 + k * 3.0, 3.0, 14.5), DARK)
+		if k != 2:
+			d.box(Vector3(1.2, 2.0, 0.2), Vector3(-6.0 + k * 3.0, 3.0, 14.5), DARK)
+	_kapi(d, Vector3(0, 0.25, 14.45), 0.0, 2.0, 2.6)
+	_merdiven(d, Vector3(0, 0.25, 16.5), 0.0, 3.4)
 
 
 ## Pammakaristos (Fethiye): bantlı tuğla duvarlar, ana kubbe, güneyde kubbeli parekklesion, kuzeyde dehliz
 static func _pammakaristos(d: Dressing, p: Vector3) -> void:
-	_frame(d, p, 14.0, 0.0, Vector2(30.0, 30.0))
+	_frame(d, p, 14.0, 0.0, Vector2(31.0, 32.0))
 	d.box(Vector3(14, 11, 18), Vector3(0, 5.5, 0), BRICK2)
 	for hh: float in [3.0, 6.5, 9.5]:
 		d.box(Vector3(14.3, 0.45, 18.3), Vector3(0, hh, 0), LIGHT)
@@ -479,13 +512,17 @@ static func _pammakaristos(d: Dressing, p: Vector3) -> void:
 	d.box(Vector3(26, 7.5, 5), Vector3(2.0, 3.75, 11.4), BRICK2.lightened(0.02))
 	for sx: float in [-3.0, 7.0]:
 		_dome(d, Vector3(sx, 7.5, 11.4), 1.7, 1.2, 0.6, false)
+	_kapi(d, Vector3(2.0, 0.25, 13.9), 0.0, 2.0, 2.6)
+	for sx: float in [-1.0, 1.0]:
+		d.box(Vector3(1.2, 2.0, 0.2), Vector3(2.0 + sx * 5.0, 3.4, 13.95), DARK)
+	_merdiven(d, Vector3(2.0, 0.25, 16.0), 0.0, 3.4)
 
 
 ## Studios Manastırı: şehrin en eski bazilikası; beşik çatılı orta nef, yan nefler, apsis, revaklı avlu
 static func _studios(d: Dressing, p: Vector3) -> void:
 	# Uzun ekseni kıyı boyunca: apsis (yerel −z) burna, avlu (yerel +z) kara surlarına bakar
 	var yaw := atan2(-SHORE_DIR.x, -SHORE_DIR.y)
-	_frame(d, p, 22.0, yaw, Vector2(30.0, 66.0))
+	_frame(d, p, 22.0, yaw, Vector2(30.0, 66.0), 2.0)
 	d.box(Vector3(14, 15, 36), Vector3(0, 7.5, -4), BRICK)
 	d.prism(Vector3(14.6, 4.5, 36.6), Vector3(0, 17.25, -4), TILE)
 	for sx: float in [-1.0, 1.0]:
@@ -495,13 +532,16 @@ static func _studios(d: Dressing, p: Vector3) -> void:
 			d.box(Vector3(0.2, 3.0, 1.6), Vector3(sx * 7.05, 12.0, -19 + k * 5.0), DARK)
 	_apse(d, Vector3(0, 0, -22), 6.5, 12.0, BRICK.darkened(0.04))
 	d.box(Vector3(26, 9, 4), Vector3(0, 4.5, 16), BRICK.lightened(0.04))
-	# Avlu: üç yanda duvar, iki sıra sütun, ortada kuyu
-	d.box(Vector3(26, 5, 1), Vector3(0, 2.5, 33), BRICK.lightened(0.08))
+	_kapi(d, Vector3(0, 0.25, 18), 0.0, 2.6, 3.2)
+	# Avlu: üç yanda duvar (önünde içinden geçilen kemerli kapı), iki sıra sütun, ortada kuyu
+	_avlu_kapisi(d, Vector3(0, 0.25, 33), 0.0, 3.4, 2.5, 1.0, BRICK.lightened(0.08))
+	_merdiven(d, Vector3(0, 0.25, 35.0), 0.0, 4.4)
 	for sx: float in [-1.0, 1.0]:
+		d.box(Vector3(10.5, 5, 1), Vector3(sx * 7.75, 2.5, 33), BRICK.lightened(0.08))
 		d.box(Vector3(1, 5, 16), Vector3(sx * 12.5, 2.5, 25.5), BRICK.lightened(0.08))
 		for i in 5:
 			d.cyl(0.4, 4.4, Vector3(sx * 9.5, 2.2, 19.5 + i * 3.2), MARBLE, Vector3.ZERO, 8)
-	d.well(Vector3(0, 0, 26))
+	d.well(Vector3(3.6, 0.25, 26))      # kapıdan kiliseye giden yolun kıyısında, döşemenin üstünde
 
 
 ## Altınkapı: iç surun önünde iki mermer kule ve üç gözlü zafer takı (yaldızlı kapı)
@@ -526,46 +566,6 @@ static func _golden_gate(d: Dressing, p: Vector3) -> void:
 	# Yaldızlı kapı kanatları (açık, iki yana yaslı)
 	for sx: float in [-1.0, 1.0]:
 		d.box(Vector3(0.25, 9.0, 3.2), Vector3(sx * 3.7, 4.5, -13.0), GOLD.darkened(0.25))
-
-
-## Marmara limanı: surun dışında rıhtım, iki mendirek ve dalgakıran, demirli kayıklar; surun içinde ambar
-static func _harbor(d: Dressing, p: Vector3, small: bool) -> void:
-	var g := Vector2(p.x, p.z) + SEA_N * 22.0                       # surdaki kapı
-	var yaw := atan2(SHORE_DIR.x, SHORE_DIR.y)                     # yerel z kıyı boyunca, yerel −x deniz
-	var half := 36.0 if small else 45.0
-	var out := 46.0 if small else 55.0
-	d.at(Vector3(g.x, 0.0, g.y), yaw)
-	d.box(Vector3(10.4, 4.3, half * 2.0), Vector3(-6.8, -1.85, 0), STONE.darkened(0.2))
-	for sz: float in [-1.0, 1.0]:
-		d.box(Vector3(out - 3.0, 3.6, 6), Vector3(-(out + 3.0) * 0.5, -1.0, sz * half), STONE.darkened(0.28))
-		d.box(Vector3(6, 3.6, half - 13.0), Vector3(-out, -1.0, sz * (half + 13.0) * 0.5), STONE.darkened(0.3))
-		d.cyl(1.4, 4.0, Vector3(-out, 1.2, sz * 13.5), STONE.darkened(0.12), Vector3.ZERO, 8)      # fener ayağı
-	for k in int(half * 2.0 / 10.0):
-		d.bollard(Vector3(-11.0, 0.45, -half + 5.0 + k * 10.0))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 3310 + int(small)
-	for k in 7:
-		var bp := Vector3(rng.randf_range(-out + 10.0, -16.0), -1.35, rng.randf_range(-half + 8.0, half - 8.0))
-		_boat(d, bp, rng.randf_range(-20.0, 20.0), rng.randf() < 0.5, CLOTHS[k % CLOTHS.size()])
-	# Ambar (surun içi)
-	var wp := Vector2(p.x, p.z) - SEA_N * 4.0 + SHORE_DIR * 28.0
-	_frame(d, Vector3(wp.x, 0, wp.y), 12.0, yaw, Vector2(12.0, 26.0))
-	_warehouse(d, Vector3.ZERO, 24.0, 10.0, 8.0)
-	d.at(Vector3.ZERO)
-
-
-const CLOTHS := [Color("e8e0d0"), Color("c8a868"), Color("a8483a"), Color("d8cfb8")]
-
-
-## Kayık: gövde, burun, oturaklar; mast: direk ve latin yelkeni (yerel çerçevede, gövde yerel z boyunca)
-static func _boat(d: Dressing, p: Vector3, yaw_deg: float, mast: bool, sail: Color) -> void:
-	var r := Basis(Vector3.UP, deg_to_rad(yaw_deg))
-	d.box(Vector3(2.4, 1.1, 7.0), p + r * Vector3(0, 0.3, 0), Color("5a3e26"), Vector3(0, yaw_deg, 0))
-	d.prism(Vector3(2.4, 1.1, 1.8), p + r * Vector3(0, 0.3, 4.3), Color("5a3e26"), Vector3(90, yaw_deg, 0))
-	d.box(Vector3(2.0, 0.12, 6.4), p + r * Vector3(0, 0.82, 0), Color("8a6a40"), Vector3(0, yaw_deg, 0))
-	if mast:
-		d.cyl(0.12, 7.0, p + r * Vector3(0, 4.2, 0.6), Color("4a3220"), Vector3.ZERO, 5)
-		d.prism(Vector3(0.06, 5.0, 4.0), p + r * Vector3(0, 4.8, 0.9), sail, Vector3(0, yaw_deg, 0))
 
 
 ## Ambar: uzun, iki katlı, kiremit çatılı; uzun kenarında kemerli kapılar (yerel z boyunca uzun)
@@ -603,7 +603,7 @@ static func _quay(d: Dressing, p: Vector3, who: String) -> void:
 	for k in 2:
 		# Nefler 24 m: ikisi iç içe binmesin (eskiden 14 m arayla); biri iskelenin bir yanında, öteki öbür yanında
 		_quay_ships.append([who, Transform3D(Basis(Vector3.UP, -PI * 0.5 + (k - 0.5) * 0.12),
-			Vector3(px - 28.0 - k * 44.0, World1453.SEA_Y, p.z + 16.0 + (9.0 if k == 0 else -11.0)))])
+			Vector3(shore_xw(p.z + 25.0, World1453.SEA_Y, HornWorld.kiyi_surf) - 14.0 if k == 0 else px - 72.0, World1453.SEA_Y, p.z + 16.0 + (9.0 if k == 0 else -11.0)))])
 	d.at(Vector3.ZERO)
 
 
@@ -636,8 +636,11 @@ static func _ship(d: Dressing, p: Vector3, flag: Color) -> void:
 
 
 ## Blakherna Sarayı: Haliç'e bakan bantlı tuğla saray, köşede kule, şehre bakan sütunlu loca
-static func _blachernae_palace(d: Dressing, p: Vector3) -> void:
-	_frame(d, p, 15.0, 0.0, Vector2(30.0, 22.0))
+## yakin: −x ve −z cepheleri ile kulede örgülü söveli, mermer kafesli kemer pencereler, köşe taşları, subasman, payeler ve
+## testere dişi saçak; damları (sıra sıra kiremit) ve bahçeyi HornWorld._vlaherna kurar
+static func _blachernae_palace(d: Dressing, p: Vector3, yakin := false) -> void:
+	var y0 := _frame(d, p, 15.0, 0.0, Vector2(30.0, 22.0))
+	var yp: Array = []      # yakın pencereler: [cephenin ortası, yaw, x, y, en, boy]
 	# ASCI 44: gövde ve kule tek düz kızıl kutuydu; Tekfur Sarayı'nın taş-tuğla almaşığı: solgun tuğla, iki sırada bir taş hatıl
 	var tugla := Color("946654")
 	d.box(Vector3(26, 16, 14), Vector3(0, 8, 0), tugla)
@@ -662,7 +665,8 @@ static func _blachernae_palace(d: Dressing, p: Vector3) -> void:
 				d.box(Vector3(en, 0.34, 0.3), o + Vector3(cos(a), sin(a), 0) * (r + 0.17), c, Vector3(0, 0, rad_to_deg(a) - 90.0))
 	# Kiremit kırma dam ve saçak silmesi
 	d.box(Vector3(26.9, 0.35, 14.9), Vector3(0, 16.1, 0), LIGHT.darkened(0.1))
-	d.prism(Vector3(15.0, 3.3, 27.0), Vector3(0, 17.9, 0), TILE.darkened(0.08), Vector3(0, 90, 0))
+	if not yakin:
+		d.prism(Vector3(15.0, 3.3, 27.0), Vector3(0, 17.9, 0), TILE.darkened(0.08), Vector3(0, 90, 0))
 	for row: float in [2.6, 7.6, 13.0]:
 		var wh := 1.6 if row < 5.0 else 2.4
 		for k in 5:
@@ -672,6 +676,9 @@ static func _blachernae_palace(d: Dressing, p: Vector3) -> void:
 					continue
 				if row < 5.0 and sx < 0.0 and k == 2:
 					continue
+				if yakin and sx < 0.0:
+					yp.append([Vector3(-13.07, 0, 0), -PI * 0.5, wz, row - wh * 0.5, 1.5, wh])
+					continue
 				d.box(Vector3(0.2, wh, 1.6), Vector3(sx * 13.05, row, wz), DARK)
 				kemer.call(Vector3(sx * 13.03, row + wh * 0.5, wz), true, 0.8)
 				d.box(Vector3(0.35, 0.18, 1.9), Vector3(sx * 13.12, row - wh * 0.5 - 0.09, wz), LIGHT)
@@ -680,6 +687,9 @@ static func _blachernae_palace(d: Dressing, p: Vector3) -> void:
 				if sz < 0.0 and wx < -4.0:
 					continue
 				if row < 5.0 and sz < 0.0 and k == 2:
+					continue
+				if yakin and sz < 0.0:
+					yp.append([Vector3(0, 0, -7.07), PI, -wx, row - wh * 0.5, 1.5, wh])
 					continue
 				d.box(Vector3(1.6, wh, 0.2), Vector3(wx, row, sz * 7.05), DARK)
 				kemer.call(Vector3(wx, row + wh * 0.5, sz * 7.03), false, 0.8)
@@ -697,14 +707,47 @@ static func _blachernae_palace(d: Dressing, p: Vector3) -> void:
 		for a: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			for o: float in ([-1.5, 1.5] if ky > 20.0 else [0.0]):
 				var kp := Vector3(-9.0 + a.x * 4.08 + a.y * o, ky, -9.0 + a.y * 4.08 + a.x * o)
+				if yakin:
+					var yy := atan2(a.x, a.y)
+					yp.append([Vector3(-9.0 + a.x * 4.07, 0, -9.0 + a.y * 4.07), yy, (kp - Vector3(-9.0, ky, -9.0)).dot(Vector3(cos(yy), 0, -sin(yy))), ky - kh * 0.5, 1.05, kh])
+					continue
 				d.box(Vector3(0.2 if a.x != 0.0 else 1.1, kh, 1.1 if a.x != 0.0 else 0.2), kp, DARK)
 				kemer.call(kp + Vector3(0, kh * 0.5, 0), a.x != 0.0, 0.55)
 				d.box(Vector3(0.36 if a.x != 0.0 else 1.5, 0.2, 1.5 if a.x != 0.0 else 0.36), kp - Vector3(0, kh * 0.5 + 0.1, 0), LIGHT)
 	d.box(Vector3(8.6, 0.8, 8.6), Vector3(-9, 26.4, -9), LIGHT.darkened(0.08))
-	d.cyl(6.2, 3.2, Vector3(-9, 28.4, -9), TILE.darkened(0.12), Vector3(0, 45, 0), 4, 0.04)
+	if not yakin:
+		d.cyl(6.2, 3.2, Vector3(-9, 28.4, -9), TILE.darkened(0.12), Vector3(0, 45, 0), 4, 0.04)
 	d.box(Vector3(4, 0.6, 14), Vector3(15.0, 6.3, 0), LIGHT.darkened(0.06))
 	for k in 4:
 		d.cyl(0.35, 6.0, Vector3(16.5, 3.0, -6.0 + k * 4.0), MARBLE, Vector3.ZERO, 8)
+	if not yakin:
+		return
+	var CEP := load("res://scripts/level/cephe.gd")
+	var o := Vector3(p.x, y0, p.z)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 1812
+	for q: Array in yp:
+		d.at(o + (q[0] as Vector3), q[1])
+		CEP.kemerli(d, rn, q[2], q[3], q[4], q[5], LIGHT.darkened(0.06))
+	# Cephe: [ortası, yaw, yarı en, boy, payelerin yeri, testere dişinin yüksekliği]
+	for c: Array in [[Vector3(-13.03, 0, 0), -PI * 0.5, 7.0, 15.4, [-3.75, -1.25, 1.25, 3.75], 15.0], [Vector3(0, 0, -7.03), PI, 13.0, 15.4, [-11.2, -6.75, -2.25, 2.25], 15.0],
+			[Vector3(-13.03, 0, -9.0), -PI * 0.5, 4.0, 26.0, [], 25.7], [Vector3(-9.0, 0, -13.03), PI, 4.0, 26.0, [], 25.7], [Vector3(-4.97, 0, -9.0), PI * 0.5, 4.0, 26.0, [], 25.7]]:
+		d.at(o + (c[0] as Vector3), c[1])
+		var ye: float = c[2]
+		CEP.koseler(d, rn, ye, 0.6, c[3], LIGHT.darkened(0.12))
+		CEP.subasman(d, rn, -ye, ye, 0.75, STONE.darkened(0.16), Vector2(-1.4, 1.4) if (c[4] as Array).size() > 0 else Vector2(99, 99))
+		for px: float in c[4]:      # payeler: pencere aralarında yere inen yassı destekler, taş-tuğla almaşık
+			var yk := 0.75
+			var s := 0
+			while yk < 14.6:
+				var hh := 0.36 if s % 3 == 0 else 0.3
+				d.box(Vector3(0.5, hh - 0.02, 0.2), Vector3(px, yk + hh * 0.5, 0.06), (LIGHT.darkened(0.1) if s % 3 == 0 else tugla).darkened(rn.randf() * 0.12))
+				yk += hh
+				s += 1
+			d.box(Vector3(0.7, 0.2, 0.34), Vector3(px, yk + 0.08, 0.1), LIGHT)
+		var nt := int(ye * 2.0 / 0.3)
+		for k in nt:      # testere dişi saçak: köşesi dışarı bakan tuğlalar
+			d.box(Vector3(0.2, 0.15, 0.2), Vector3(-ye + (k + 0.5) * ye * 2.0 / nt, float(c[5]), 0.05), tugla.darkened(rn.randf() * 0.18), Vector3(0, 45, 0))
 
 
 # ---------------------------------------------------------------- meydanların donanımı
@@ -776,7 +819,7 @@ static func havuz_suyu(parent: Node3D, p: Vector3) -> void:
 
 
 ## Forumlarda çeşme ve tezgâhlar, pazarlarda tezgâh halkası, limanlarda sandık, fıçı, ağ; Arkadios Forumu'nda sütun
-static func _furnish(d: Dressing, free: Callable, parent: Node3D) -> void:
+static func _furnish(d: Dressing, free: Callable, parent: Node3D, yeni_arkadius := false) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3320
 	for pl: Dictionary in CityPlan.plazas():
@@ -788,7 +831,7 @@ static func _furnish(d: Dressing, free: Callable, parent: Node3D) -> void:
 		var name: String = pl["name"]
 		# Philadelphion'un porfir Tetrarkları ve Bovis'in tunç öküz başı 1204'te (Haçlılar) götürüldü/eritildi: 1453'te yok
 		match name:
-			"Forum Arcadii":
+			"Forum Arcadii" when not yeni_arkadius:
 				d.at(Vector3(c.x, World1453.surface_h(c.x, c.z) - 0.2, c.z))
 				d.box(Vector3(6.0, 4.0, 6.0), Vector3(0, 2.0, 0), MARBLE)
 				d.cyl(1.7, 24.0, Vector3(0, 16.0, 0), MARBLE.darkened(0.03), Vector3.ZERO, 12)
@@ -1801,6 +1844,10 @@ static func shore_mesh(segs: Array, z_top: float, sea_y: float, vis: Callable, s
 		okc[j] = v
 		return v
 	var row_bb := Landmarks1453.ship_mesh("row").get_aabb()
+	# Yürünen yüzlerin üçgenleri (çağıran isterse: boats["yuz"]) ve barakaların, yük öbeklerinin kutuları (boats["kutu"])
+	var kati := func(ilk: int) -> void:
+		if boats.has("yuz"):
+			(boats["yuz"] as Array).append_array(Array(k.v.slice(ilk)))
 	for j: int in segs:
 		if not seg_ok.call(j):
 			continue
@@ -1829,6 +1876,7 @@ static func shore_mesh(segs: Array, z_top: float, sea_y: float, vis: Callable, s
 					return lerpf(sea_y + 1.1, yq, float(r - 2) / float(st))
 		var stone_rows := 2 if (yq0 + yq1) * 0.5 - sea_y - 1.1 > 1.0 else 1
 		var row_cnt := 2 + stone_rows
+		var ilk_yuz := k.v.size()
 		for r in row_cnt:
 			var f := 0.0
 			var nb := 2 if r == 0 else (3 if r == 1 else 4)
@@ -1854,10 +1902,12 @@ static func shore_mesh(segs: Array, z_top: float, sea_y: float, vis: Callable, s
 				var zb := lerpf(z0, z1, f2)
 				_sh_quad(k, Vector3(xa, ya0, za), Vector3(xbb, yb0, zb), Vector3(xbb, yb1, zb), Vector3(xa, ya1, za), col, col, col, col, NX)
 				f = f2
+		kati.call(ilk_yuz)
 		# köpük çizgisi (su kenarı)
 		var foam := Color("eef2f2").darkened(0.03 * (j % 3))
 		var fw := 1.2 + 0.5 * (j % 2)
 		_sh_quad(k, Vector3(xf0 - fw, sea_y + 0.06, z0), Vector3(xf1 - fw, sea_y + 0.06, z1), Vector3(xf1 - 0.05, sea_y + 0.06, z1), Vector3(xf0 - 0.05, sea_y + 0.06, z0), foam, foam, foam, foam, Vector3.UP)
+		ilk_yuz = k.v.size()
 		# --- rıhtım yolu: kenar taşı (açık) ve toprak-taş yol
 		var cp := Color("aaa087").darkened(0.04 * (j % 3))
 		_sh_quad(k, Vector3(xf0, yq0, z0), Vector3(xf1, yq1, z1), Vector3(xf1 + 0.55, yq1, z1), Vector3(xf0 + 0.55, yq0, z0), cp, cp, cp, cp, Vector3.UP)
@@ -1919,9 +1969,16 @@ static func shore_mesh(segs: Array, z_top: float, sea_y: float, vis: Callable, s
 				var dy := float(vis.call(SH_WALL_X, zc)) + SH_OFF
 				var dx := SH_WALL_X - 0.12
 				var fr := Color("8c826b")
-				_sh_quad(k, Vector3(dx, dy, zc + 1.4), Vector3(dx, dy, zc - 1.4), Vector3(dx, dy + 3.0, zc - 1.4), Vector3(dx, dy + 3.0, zc + 1.4), fr, fr, fr, fr, NX)
-				var dk := Color("25201b")
-				_sh_quad(k, Vector3(dx - 0.05, dy, zc + 0.95), Vector3(dx - 0.05, dy, zc - 0.95), Vector3(dx - 0.05, dy + 2.4, zc - 0.95), Vector3(dx - 0.05, dy + 2.4, zc + 0.95), dk, dk, dk, dk, NX)
+				# Kapalı kapı: taş söve, lento, eşik, dik kalaslı ve demir kuşaklı kanat (boyalı iki levhaydı, açık geçit gibi duruyordu)
+				for sg: float in [-1.0, 1.0]:
+					for q in 5:
+						k.box(Transform3D(Basis(), Vector3(dx - 0.08, dy + 0.25 + q * 0.5, zc + sg * (1.16 + 0.05 * (q % 2)))), Vector3(0.4, 0.48, 0.42 + 0.1 * (q % 2)), fr.darkened(0.05 * ((q * 3) % 4)))
+				k.box(Transform3D(Basis(), Vector3(dx - 0.1, dy + 2.72, zc)), Vector3(0.46, 0.46, 3.0), fr.lightened(0.05))
+				k.box(Transform3D(Basis(), Vector3(dx - 0.3, dy - 0.1, zc)), Vector3(1.0, 0.34, 2.6), fr.darkened(0.1))
+				for q in 6:
+					k.box(Transform3D(Basis(), Vector3(dx - 0.04, dy + 1.28, zc - 0.79 + q * 0.316)), Vector3(0.1, 2.42, 0.305), Color(Color("5d4228").darkened(0.06 * ((q * 2) % 5)), 0.0))
+				for yk: float in [0.45, 1.3, 2.15]:
+					k.box(Transform3D(Basis(), Vector3(dx - 0.1, dy + yk, zc)), Vector3(0.05, 0.13, 1.86), Color("2c2825"))
 		# --- suya inen basamaklar (rıhtım yüzünde, öne doğru)
 		var pier_near := false
 		for ppz: float in piers:
@@ -1938,6 +1995,7 @@ static func shore_mesh(segs: Array, z_top: float, sea_y: float, vis: Callable, s
 				var tc := Color("a29982") if si % 2 == 0 else Color("89806b")
 				_sh_quad(k, Vector3(xa, ya, sz + 1.2), Vector3(xa - 0.55, ya, sz + 1.2), Vector3(xa - 0.55, ya, sz - 1.2), Vector3(xa, ya, sz - 1.2), tc, tc, tc, tc, Vector3.UP)
 				_sh_quad(k, Vector3(xa - 0.55, ya, sz + 1.2), Vector3(xa - 0.55, yb, sz + 1.2), Vector3(xa - 0.55, yb, sz - 1.2), Vector3(xa - 0.55, ya, sz - 1.2), Color("4e483c"), Color("4e483c"), Color("4e483c"), Color("4e483c"), NX)
+		kati.call(ilk_yuz)
 		# --- rıhtım yolundaki eşyalar
 		var quay_ok: bool = bool(qfree.call(xf0, zc)) and not pier_near and not path_here and xb0 - xf0 > 4.2 and xb1 - xf1 > 4.2
 		if quay_ok:
@@ -1949,8 +2007,12 @@ static func shore_mesh(segs: Array, z_top: float, sea_y: float, vis: Callable, s
 				k.cyl(Transform3D(Basis(), pb), 0.2, 0.55, Color("3c342b"), 5, 0.3)
 			if roll < 0.22:
 				_sh_hut(k, Vector3(xb0 - 1.7, lerpf(yq0, yq1, 0.5), zc), rng)
+				if boats.has("kutu"):
+					(boats["kutu"] as Array).append([Transform3D(Basis(), Vector3(xb0 - 1.7, lerpf(yq0, yq1, 0.5) + 1.4, zc)), Vector3(3.1, 2.8, 3.9)])
 			elif roll < 0.7:
 				_sh_cluster(k, int(roll * 7.0) % 4, Vector3(pq.x + 1.8, pq.y, pq.z), rng)
+				if boats.has("kutu"):
+					(boats["kutu"] as Array).append([Transform3D(Basis(), Vector3(pq.x + 1.8, pq.y + 0.35, pq.z)), Vector3(1.7, 0.7, 1.7)])
 			elif roll < 0.84:
 				var bt := Transform3D(Basis(Vector3.UP, (0.0 if rng.randf() < 0.5 else PI) + rng.randf_range(-0.15, 0.15)).rotated(Vector3.FORWARD, rng.randf_range(-0.08, 0.08)), Vector3(pq.x + 2.1, pq.y - row_bb.position.y + 0.05, pq.z))
 				(boats["row" if rng.randf() < 0.6 else "fisher"] as Array).append(bt)

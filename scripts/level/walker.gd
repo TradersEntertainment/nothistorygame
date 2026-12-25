@@ -27,6 +27,31 @@ var _goal_t := 0.0
 ## yürüyordu (CI'de, kare hızı sınırsızken).
 var ground := false
 const STEP_UP := 0.22
+## ground kapalı uzun yolda (UZUN_YOL'dan uzak hedef) da arazi izlenir, ama seyrek: yüksekliği hedefe çekilen kişi yamacın
+## ortasında havada ya da toprağın içinde kalıyordu. Yalnız yola zemine basarak çıkan için (sandalda, döşemede eski davranış)
+const UZUN_YOL := 6.0
+var _uzun := false
+var _uzun_t := 0.0
+var _uzun_y := NAN
+var _uzun_hedef := Vector3.INF
+
+
+func _uzun_yol(delta: float) -> float:
+	if _target != _uzun_hedef:
+		_uzun_hedef = _target
+		var here := person.global_position
+		var y0 := Unclip.floor_y(person, here, STEP_UP, 0.6) if Vector2(_target.x - here.x, _target.z - here.z).length() > UZUN_YOL else NAN
+		_uzun = not is_nan(y0) and absf(y0 - here.y) < 0.15
+		_uzun_y = y0
+		_uzun_t = 0.0
+	if not _uzun:
+		return NAN
+	_uzun_t -= delta
+	if _uzun_t <= 0.0:
+		var kam := person.get_viewport().get_camera_3d()
+		_uzun_t = 0.1 if kam and kam.global_position.distance_squared_to(person.global_position) < 900.0 else 0.4
+		_uzun_y = Unclip.floor_y(person, person.global_position, 0.5, 1.2)
+	return _uzun_y
 
 
 func _ready() -> void:
@@ -102,7 +127,7 @@ func _physics_process(delta: float) -> void:
 			_sidestep(yp.normalized(), minf(yp.length(), 1.0) * 1.8 * delta)
 		# Beklerken biri tam üstündeyse (aynı noktada başlayan iki yürüyen) hemen yürüyüp ayrılır
 		if _wait > 0.3 and Engine.get_physics_frames() % 20 == seed_value % 20:
-			for n in get_tree().get_nodes_in_group("persons"):
+			for n in get_tree().get_nodes_in_group("persons") + Unclip.askerler(get_tree()):
 				var o := n as Node3D
 				if o != person and o != null and o.is_visible_in_tree() and o.global_position.distance_to(person.global_position) < 0.5:
 					_wait = 0.0
@@ -146,7 +171,7 @@ func _physics_process(delta: float) -> void:
 	# Yakındaki insanlardan kaçın (birbirinin içinden geçilmesin): 1 m içindekiler yana iter; önü tamamen kapalıysa bekler
 	var push := Vector3.ZERO
 	var here := person.global_position
-	for n in get_tree().get_nodes_in_group("persons"):
+	for n in get_tree().get_nodes_in_group("persons") + Unclip.askerler(get_tree()):
 		var o := n as Node3D
 		if o == person or o == null:
 			continue
@@ -223,7 +248,7 @@ func _physics_process(delta: float) -> void:
 		_dodging = false
 		_wait = 0.3
 		return
-	for n in get_tree().get_nodes_in_group("persons"):
+	for n in get_tree().get_nodes_in_group("persons") + Unclip.askerler(get_tree()):
 		var o := n as Node3D
 		if o == person or o == null:
 			continue
@@ -238,7 +263,8 @@ func _physics_process(delta: float) -> void:
 	if not is_nan(fy):
 		person.global_position.y = fy
 	else:
-		person.global_position.y = lerpf(person.global_position.y, _target.y, clampf(delta * 4.0, 0.0, 1.0))
+		var uy := NAN if ground else _uzun_yol(delta)
+		person.global_position.y = lerpf(person.global_position.y, _target.y if is_nan(uy) else uy, clampf(delta * (4.0 if is_nan(uy) else 10.0), 0.0, 1.0))
 	person.rotation.y = lerp_angle(person.rotation.y, atan2(to.x, to.z), clampf(delta * 6.0, 0.0, 1.0))
 
 
@@ -370,7 +396,7 @@ func _pick() -> void:
 func _crosses_person(a: Vector3, b: Vector3) -> bool:
 	var s := Vector2(a.x, a.z)
 	var e := Vector2(b.x, b.z)
-	for n in get_tree().get_nodes_in_group("persons"):
+	for n in get_tree().get_nodes_in_group("persons") + Unclip.askerler(get_tree()):
 		var o := n as Node3D
 		if o == person or o == null or not o.is_visible_in_tree():
 			continue

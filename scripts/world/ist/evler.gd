@@ -228,7 +228,8 @@ static func plan(L: float, D: float, H: float, tohum: int, tip: String) -> Dicti
 	var rng := RandomNumberGenerator.new()
 	rng.seed = tohum * 7919 + hash(tip)
 	var p := {"L": L, "D": D, "H": H, "tip": tip, "tohum": tohum}
-	var gf := minf(GF, H)
+	# tek katlı evde (saçak 3,4) gövde bir bütün: 3,0'dan sonraki 0,4 m "üst kat" sayılıyor, evde hiç pencere olmuyordu
+	var gf := GF if H >= GF + 1.0 else H
 	p["gf"] = gf
 	# Duvar biçimi: 0 taş-tuğla şeritli, 1 kireç badana, 2 açık sıva, 3 ahşap çıkmalı, 4 sıvasız moloz/kerpiç
 	var bicim := tohum % 5
@@ -371,6 +372,8 @@ static func ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod: int,
 			Props.box(host, Vector3(L + 0.1, 0.2, 0.18), Vector3(0, gf + 0.05, fz + over), p["ahsap"])
 	# Pencereler
 	var harap := tip == "harap"
+	var kapi_w := kapi_en(tip)
+	var dx := kapi_x(p)
 	var floors := maxi(1, int(round((H - gf) / UF)))
 	var wn := 1 if L < 5.0 else (2 if L < 7.0 else 3)
 	if tip in ["han", "konak"]:
@@ -383,18 +386,16 @@ static func ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod: int,
 			for i in wn:
 				var x := -L * 0.5 + (i + 0.5) * L / wn
 				_window(host, Vector3(x, wy, fz + over + 0.03), p, rng, lod, tip == "konak" and fl == 0)
-	elif tip != "demirci":
-		_window(host, Vector3(L * 0.25, 1.9 if H > 3.0 else 1.2, fz + 0.03), p, rng, lod, false)
+	else:
+		for x: float in tek_kat_pencere(p):
+			_window(host, Vector3(x, tek_kat_y(H), fz + 0.03), p, rng, lod, false)
+	_arka_yan(host, p, lod)
 	# Kapı
-	var dx := rng.randf_range(-L * 0.2, L * 0.2)
-	if tip == "dukkan":
-		dx = -L * 0.5 + 1.1
-	var kapi_w := 1.1
 	var kapi_h := 1.9
 	match tip:
-		"kulube": kapi_w = 0.9; kapi_h = 1.65
-		"han", "ambar": kapi_w = 2.4; kapi_h = 2.6; dx = 0.0
-		"konak": kapi_w = 1.6; kapi_h = 2.4
+		"kulube": kapi_h = 1.65
+		"han", "ambar": kapi_h = 2.6
+		"konak": kapi_h = 2.4
 	if tip != "demirci":
 		if lod == 0:
 			_kapi(host, dx, kapi_w, kapi_h, fz, p, harap, tip in ["han", "ambar", "konak"])
@@ -405,13 +406,17 @@ static func ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod: int,
 		else:
 			Props.box(host, Vector3(kapi_w, kapi_h, 0.06), Vector3(dx, kapi_h * 0.5, fz + 0.02), Color("3e3022") if not harap else Color("1e1a18"))
 	match tip:
-		"dukkan": _shop(host, L, fz, rng, lod)
+		"dukkan":
+			var rs := RandomNumberGenerator.new()      # tentenin rengi katmana göre değişmesin
+			rs.seed = tohum * 71 + 3
+			_shop(host, L, fz, rs, lod)
 		"han": _han(host, p, lod)
 		"firin": _firin(host, p, lod)
 		"demirci": _demirci(host, p, lod)
 		"latin", "ambar": _depo_kapilari(host, p, lod)
 	if bool(p["sundurma"]):
-		_sundurma(host, dx + (1.6 if dx < 0 else -1.6), 2.6, 1.3, fz, lod)
+		var sy := sundurma_yer(p)
+		_sundurma(host, sy.x, SUNDURMA_W, 1.3, fz, lod, sy.y)
 	if bool(p["merdiven"]):
 		_dis_merdiven(host, p, lod)
 	if lod != 0:
@@ -563,6 +568,190 @@ static func _roof(host: Node3D, w: float, d: float, base: Vector3, col: Color, l
 	if kendi:
 		_th.bitir(host)
 		_th = null
+
+
+# --- cephe düzeni: kapı, sundurma, pencere yerleri TEK yerden (ev, shapes ve climbs aynı sayıları kullanır; kapı yeri
+# pencerelerden sonra aynı üreteçten çekiliyordu: görünen sundurma ile çarpışması ayrı yerdeydi, kapı katman değişince zıplıyordu)
+const SUNDURMA_W := 2.4
+
+static func kapi_en(tip: String) -> float:
+	return float({"kulube": 0.9, "han": 2.4, "ambar": 2.4, "konak": 1.6}.get(tip, 1.1))
+
+
+## Kapının x'i (yerel, cephe +z)
+static func kapi_x(p: Dictionary) -> float:
+	var L: float = p["L"]
+	var tip := String(p["tip"])
+	if tip in ["han", "ambar"]:
+		return 0.0
+	if tip == "latin" and not bool(p["sundurma"]):
+		return 0.0 if L >= 5.4 else -L * 0.5 + 0.95
+	if tip == "dukkan":
+		return -L * 0.5 + 1.1
+	var t := int(p["tohum"])
+	if bool(p["sundurma"]) and L < 9.0:
+		return (L * 0.5 - kapi_en(tip) * 0.5 - 0.35) * (1.0 if (t / 4) % 2 == 0 else -1.0)      # kapı bir uçta, sundurma öbür yanda
+	var rng := RandomNumberGenerator.new()
+	rng.seed = t * 131 + 41
+	return rng.randf_range(-L * 0.2, L * 0.2)
+
+
+## Sundurma: (ortasının x'i, sandığın x'i). Kapıya bitişik değil, yanında; sandık kapıdan uzak ucunda (kapının önünü kapatıyordu)
+static func sundurma_yer(p: Dictionary) -> Vector2:
+	var dx := kapi_x(p)
+	var s := -1.0 if dx > 0.0 else 1.0
+	var x := dx + s * (kapi_en(String(p["tip"])) * 0.5 + 0.22 + SUNDURMA_W * 0.5)
+	return Vector2(x, x + s * (SUNDURMA_W * 0.5 + 0.52))
+
+
+static func tek_kat_y(H: float) -> float:
+	return 1.75 if H > 3.0 else 1.2
+
+
+## Tek katlı evin sokak penceresi yerleri: kapının, sundurmanın, tezgâhın ve depo kapılarının önüne gelmeyenler
+static func tek_kat_pencere(p: Dictionary) -> Array:
+	var L: float = p["L"]
+	var tip := String(p["tip"])
+	if tip in ["demirci", "dukkan", "ambar", "firin"]:
+		return []
+	var dolu: Array = [[kapi_x(p), kapi_en(tip) * 0.5 + 0.2]]
+	if bool(p["sundurma"]):
+		var sy := sundurma_yer(p)
+		dolu.append([(sy.x + sy.y) * 0.5, (SUNDURMA_W + 1.1) * 0.5])
+	for x: float in depo_x(p):
+		dolu.append([x, 0.95])
+	var out: Array = []
+	var n := 2 if L < 7.0 else 3
+	for i in n * 2:
+		var x := -L * 0.5 + 0.75 + (L - 1.5) * i / (n * 2 - 1.0)
+		var bos := true
+		for q: Array in dolu:
+			if absf(x - float(q[0])) < float(q[1]) + 0.5:
+				bos = false
+		if bos:
+			out.append(x)
+			dolu.append([x, 0.9])
+			if out.size() >= n - 1:
+				break
+	return out
+
+
+## Evin sokak pencereleri (yerel; z = duvar yüzü): gece ışığı bunlardan birine konur. ev() ile aynı düzen, saçak üstünde
+## ya da çıkması olmayan evin 0,7 m önünde boşlukta yanan pencere olmaz
+static func cephe_pencereleri(v: int, tip: String) -> Array:
+	var d := dims(v)
+	var p := plan(d.x, d.z, d.y, _tohum(v, tip), tip)
+	tip = String(p["tip"])
+	var out: Array = []
+	var gf: float = p["gf"]
+	if d.y > gf + 0.1:
+		var wn := 1 if d.x < 5.0 else (2 if d.x < 7.0 else 3)
+		if tip in ["han", "konak"]:
+			wn = int(d.x / 2.6)
+		for fl in maxi(1, int(round((d.y - gf) / UF))):
+			var wy := pencere_y(gf, d.y, fl)
+			if wy > 0.0:
+				for i in wn:
+					out.append(Vector3(-d.x * 0.5 + (i + 0.5) * d.x / wn, wy, d.z * 0.5 + float(p["over"])))
+	else:
+		for x: float in tek_kat_pencere(p):
+			out.append(Vector3(x, tek_kat_y(d.y), d.z * 0.5))
+	return out
+
+
+## Latin evi ve ambarın depo kapıları (x): ana kapıya değmeyenler
+static func depo_x(p: Dictionary) -> Array:
+	var tip := String(p["tip"])
+	if not tip in ["latin", "ambar"] or (bool(p["sundurma"])):
+		return []
+	var L: float = p["L"]
+	var dx := kapi_x(p)
+	var out: Array = []
+	for sd: float in [-1.0, 1.0]:
+		var x := dx + sd * maxf(L * 0.3, kapi_en(tip) * 0.5 + 1.1)
+		if absf(x) + 0.95 <= L * 0.5:
+			out.append(x)
+	return out
+
+
+## Arka ve yan duvarlar (dümdüz boş duvardı): zemin katta avlu kapısı ve ufak parmaklıklı ışıklık, üst katta kepenkli küçük
+## pencere. Orta katmanda yalnız koyu boşluklar.
+static func _arka_yan(host: Node3D, p: Dictionary, lod: int) -> void:
+	var tip := String(p["tip"])
+	if tip in ["demirci", "firin"]:
+		return
+	var L: float = p["L"]
+	var D: float = p["D"]
+	var H: float = p["H"]
+	var gf: float = p["gf"]
+	var t := int(p["tohum"])
+	var rn := RandomNumberGenerator.new()
+	rn.seed = t * 53 + 19
+	var yer: Array = []                 # [konum, dışa yön, en, boy, kepenk]
+	var ax := (L * 0.5 - 1.0) * (1.0 if t % 2 == 0 else -1.0)
+	if tip != "kulube":
+		_delik(host, Vector3(ax, 0.92, -D * 0.5), Vector3.FORWARD, 0.86, 1.84, 2, p, lod)
+	if L >= 5.0 or tip == "kulube":
+		yer.append([Vector3(-ax * 0.7, 1.75 if gf > 2.5 else 1.3, -D * 0.5), Vector3.FORWARD, 0.42, 0.5, 0])
+	var katlar := maxi(0, roundi((H - gf) / UF))
+	for fl in katlar:
+		var wy := pencere_y(gf, H, fl)
+		if wy < 0.0:
+			continue
+		var n := 1 if L < 6.0 else 2
+		for i in n:
+			yer.append([Vector3(-L * 0.5 + (i + 0.5) * L / n + rn.randf_range(-0.35, 0.35), wy, -D * 0.5), Vector3.FORWARD, 0.6, 0.85, 1])
+	for s: float in [-1.0, 1.0]:
+		if s > 0.0 and bool(p["merdiven"]):
+			continue
+		var z := rn.randf_range(-D * 0.28, D * 0.1)
+		if tip != "kulube":
+			yer.append([Vector3(s * L * 0.5, 2.05 if gf > 2.5 else 1.4, z), Vector3(s, 0, 0), 0.4, 0.42, 0])
+		for fl in katlar:
+			var wy := pencere_y(gf, H, fl)
+			if wy > 0.0:
+				yer.append([Vector3(s * L * 0.5, wy, z + (0.9 if fl % 2 == 0 else -0.5)), Vector3(s, 0, 0), 0.55, 0.8, 1])
+	for y: Array in yer:
+		_delik(host, y[0], y[1], y[2], y[3], y[4], p, lod)
+
+
+## Duvarda açıklık. tur 0: parmaklıklı ışıklık, 1: kepenkli pencere, 2: kapalı tahta kapı
+static func _delik(host: Node3D, o: Vector3, n: Vector3, w: float, h: float, tur: int, p: Dictionary, lod: int) -> void:
+	var yan := absf(n.x) > 0.5
+	var b := func(en: float, boy: float, der: float) -> Vector3: return Vector3(der, boy, en) if yan else Vector3(en, boy, der)
+	var r := Vector3(0, 0, 1) if yan else Vector3(1, 0, 0)
+	var ah: Color = p["ahsap"]
+	var harap := String(p["tip"]) == "harap"
+	Props.box(host, b.call(w, h, 0.05), o + n * 0.005, DARK if tur != 2 or harap else ah.darkened(0.35))
+	if lod != 0:
+		return
+	var tas: Color = P_TAS[2]
+	_th.k(b.call(w + 0.3, 0.13, 0.12), o + n * 0.03 + Vector3(0, h * 0.5 + 0.06, 0), ah.darkened(0.12))
+	if tur != 2:
+		_tas(host, b.call(w + 0.26, 0.08, 0.16), o + n * 0.04 - Vector3(0, h * 0.5 + 0.04, 0), tas)
+	for s: float in [-1.0, 1.0]:
+		_th.k(b.call(0.09, h + 0.04, 0.1), o + n * 0.03 + r * s * (w * 0.5 + 0.03), ah)
+	match tur:
+		0:
+			for i in 2:
+				Props.box(host, b.call(0.02, h, 0.02), o + n * 0.045 + r * (i - 0.5) * w * 0.4, Color("2c2a28"))
+			Props.box(host, b.call(w, 0.02, 0.02), o + n * 0.05, Color("2c2a28"))
+		1:
+			if not harap:
+				var sh: Color = p["kepenk"]
+				var acik := absi(int(o.z * 31.0 + o.x * 17.0 + o.y * 7.0)) % 3 == 0
+				for s: float in [-1.0, 1.0]:
+					var kx := s * (w * 0.76 if acik else w * 0.25)
+					for i in 2:
+						_th.k(b.call(w * 0.24, h, 0.03), o + n * (0.05 + (0.03 if acik else 0.0)) + r * (kx + (i - 0.5) * w * 0.25), sh.darkened(0.1 * i))
+					for yy: float in [-0.32, 0.32]:
+						_th.k(b.call(w * 0.47, 0.06, 0.025), o + n * (0.075 + (0.03 if acik else 0.0)) + r * kx + Vector3(0, yy * h, 0), sh.darkened(0.25))
+		2:
+			if not harap:
+				for i in 4:
+					_th.k(b.call(w * 0.24, h - 0.02, 0.035), o + n * 0.035 + r * (i - 1.5) * w * 0.25, ah.darkened(0.14 + 0.06 * (i % 2)))
+				for yy: float in [-0.34, 0.3]:
+					_th.k(b.call(w * 0.94, 0.1, 0.03), o + n * 0.06 + Vector3(0, yy * h, 0), ah.darkened(0.3))
 
 
 ## Üst kat penceresinin orta yüksekliği (fl: kat sırası). TUR-6 (v2): üst bant bir kattan alçaksa pencere bandın ortasına
@@ -857,17 +1046,17 @@ static func _demirci(host: Node3D, p: Dictionary, lod: int) -> void:
 
 ## Latin evi ve ambar: zeminde kemerli büyük depo kapıları
 static func _depo_kapilari(host: Node3D, p: Dictionary, lod: int) -> void:
-	var L: float = p["L"]
 	var fz: float = float(p["D"]) * 0.5
-	for sd in [-1, 1]:
-		var x: float = sd * L * 0.3
+	for x: float in depo_x(p):
 		Props.box(host, Vector3(1.6, 2.3, 0.05), Vector3(x, 1.15, fz + 0.03), Color("4a3a2a"))
 		if lod == 0:
 			_kapi(host, x, 1.6, 2.3, fz + 0.03, p, false, true)
 
 
 ## Cephede sundurma (2,2 m düz katı üst) ve yanında 1,0 m'lik sıra (sokaktan sundurmaya, sundurmadan saçağa)
-static func _sundurma(host: Node3D, x: float, w: float, d: float, fz: float, lod: int) -> void:
+static func _sundurma(host: Node3D, x: float, w: float, d: float, fz: float, lod: int, sandik := INF) -> void:
+	if is_inf(sandik):
+		sandik = x + w * 0.5 + 0.55
 	var kendi := lod == 0 and _th == null
 	if kendi:
 		_th = Tahta.new()
@@ -879,7 +1068,7 @@ static func _sundurma(host: Node3D, x: float, w: float, d: float, fz: float, lod
 			Props.box(host, Vector3(0.16, SHED, 0.16), Vector3(x + sx * (w * 0.5 - 0.1), SHED * 0.5, fz + d - 0.1), WOOD)
 	var roof := _block(host, Vector3(w, 0.16, d), Vector3(x, SHED - 0.08, fz + d * 0.5), Color("7a644c"), "", lod)
 	roof.set_meta("climb_top", true)
-	var sn := _block(host, Vector3(1.0, CRATE, 0.7), Vector3(x + w * 0.5 + 0.55, CRATE * 0.5, fz + 0.35), Color("8a6f4f"), "", lod)
+	var sn := _block(host, Vector3(1.0, CRATE, 0.7), Vector3(sandik, CRATE * 0.5, fz + 0.35), Color("8a6f4f"), "", lod)
 	if lod == 0:
 		# örtü: kiriş üstünde aralıklı kalaslar; yanında üst üste iki tahta sandık (düz kutulardı)
 		_gizli(roof)
@@ -890,7 +1079,7 @@ static func _sundurma(host: Node3D, x: float, w: float, d: float, fz: float, lod
 		for i in nk:
 			_th.k(Vector3(w / nk * 0.96, 0.045, d + 0.14 + 0.05 * (i % 3)), Vector3(x - w * 0.5 + (i + 0.5) * w / nk, SHED - 0.022 - 0.004 * (i % 2), fz + d * 0.5 + 0.04), Color("6e5c46"))
 		for kt in 2:
-			var o := Vector3(x + w * 0.5 + 0.55, kt * CRATE * 0.5, fz + 0.35)
+			var o := Vector3(sandik, kt * CRATE * 0.5, fz + 0.35)
 			for i in 3:
 				for sz: float in [-1.0, 1.0]:
 					_th.k(Vector3(0.98 - kt * 0.05, 0.15, 0.025), o + Vector3(0, 0.09 + i * 0.158, sz * 0.335), Color("7a6248"))
@@ -1182,8 +1371,8 @@ static func _ktas(host: Node3D, boy: Vector3, yer: Vector3, renk: Color, der := 
 	var m := MeshInstance3D.new()
 	m.mesh = load("res://scripts/level/moloz.gd").taslar(true)[int(fposmod(h * 24.0 + yer.y * 3.0, 4.0))]
 	m.transform = Transform3D(Basis.from_euler(der * PI / 180.0) * Basis.from_scale(boy * 1.03), yer)
-	var c := Color(renk.r * 1.19, renk.g * 1.04, renk.b * 0.93).darkened(h * 0.2)      # duvarın sıcak taşına yakın
-	m.material_override = Props.mat(c, 0.0, false, "plaster", false)
+	var c := Color(renk.r * 1.30, renk.g * 1.22, renk.b * 1.08).darkened(h * 0.24)      # duvarın sıcak taşına yakın
+	m.material_override = load("res://scripts/level/mekan_doku.gd").tas_mat(c)
 	host.add_child(m)
 
 
@@ -1302,9 +1491,9 @@ static func shapes(v: int, tip: String) -> Array:
 		out.append([_bs(Vector3(w + 0.4, 0.12, 1.4)), Transform3D(Basis.IDENTITY, Vector3(cx, SHED - 0.06, D * 0.5 + 0.7))])
 		out.append([_bs(Vector3(w, CRATE, 0.7)), Transform3D(Basis.IDENTITY, Vector3(cx, CRATE * 0.5, D * 0.5 + 0.35))])
 	if bool(p["sundurma"]):
-		var sx := _sundurma_x(v, tip)
-		out.append([_bs(Vector3(2.6, 0.16, 1.3)), Transform3D(Basis.IDENTITY, Vector3(sx, SHED - 0.08, D * 0.5 + 0.65))])
-		out.append([_bs(Vector3(1.0, CRATE, 0.7)), Transform3D(Basis.IDENTITY, Vector3(sx + 1.85, CRATE * 0.5, D * 0.5 + 0.35))])
+		var sy := sundurma_yer(p)
+		out.append([_bs(Vector3(SUNDURMA_W, 0.16, 1.3)), Transform3D(Basis.IDENTITY, Vector3(sy.x, SHED - 0.08, D * 0.5 + 0.65))])
+		out.append([_bs(Vector3(1.0, CRATE, 0.7)), Transform3D(Basis.IDENTITY, Vector3(sy.y, CRATE * 0.5, D * 0.5 + 0.35))])
 	if bool(p["merdiven"]):
 		var top: float = H + (0.18 if String(p["cati"]) == "teras" else 0.2)
 		var n := int(ceil(top / 0.30))
@@ -1327,15 +1516,6 @@ static func _bs(s: Vector3) -> BoxShape3D:
 	return b
 
 
-## Sundurmanın x'i (ev() içindeki kapı yerinden; aynı rng sırası)
-static func _sundurma_x(v: int, tip: String) -> float:
-	var d := dims(v)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = _tohum(v, tip) * 97 + 13
-	var dx := rng.randf_range(-d.x * 0.2, d.x * 0.2)
-	return dx + (1.6 if dx < 0 else -1.6)
-
-
 ## Ek yer kaplaması (yerel, cephenin önünde): sundurma ve dış merdiven taban dışına taşar (sokak dizicisi hesaba katar)
 static func tasma(v: int, tip: String) -> Dictionary:
 	var d := dims(v)
@@ -1356,8 +1536,8 @@ static func climbs(v: int, tip: String) -> Array:
 		var cx := d.x * 0.5 - 0.6 - w * 0.5
 		out.append([Vector3(cx, 0, d.z * 0.5 + 1.2), Vector3(0, d.y + RISE * 0.5, OVER * 0.5), "sandik"])
 	if bool(p["sundurma"]):
-		var sx := _sundurma_x(v, tip)
-		out.append([Vector3(sx + 1.85, 0, d.z * 0.5 + 1.0), Vector3(sx, d.y + RISE * 0.5, 0), "sandik"])
+		var sy := sundurma_yer(p)
+		out.append([Vector3(sy.y, 0, d.z * 0.5 + 1.0), Vector3(sy.x, d.y + RISE * 0.5, 0), "sandik"])
 	if bool(p["merdiven"]):
 		out.append([Vector3(d.x * 0.5 + 0.5, 0, d.z * 0.5 + 0.5), Vector3(d.x * 0.5 - 0.6, d.y + 0.2, -d.z * 0.5 + 0.8), "merdiven"])
 	if tip == "kulube":

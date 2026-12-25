@@ -121,9 +121,9 @@ const FAR_REGIONS := {"byz_walls": [Rect2(18.0, -48.0, 20.0, 70.0), Rect2(-446.0
 
 
 ## Tepelerin arasındaki bölgeler: dünya zemini düz alana rampayla iner
-## Kara surlarının kapıları (dünya x'i; iç sur, dış sur, korkuluk ve hendek kesilir, hendeğin üstünde geçit):
-## Harisios (Edirnekapı), Pempton, Romanos (Bizans şehri bölgesinin iç surundaki kapıyla aynı hizada), Rhegion,
-## Pege (Silivrikapı), Altınkapı
+## Kara surlarının kapıları (dünya x'i): Harisios (Edirnekapı), Pempton, Romanos (Bizans şehri bölgesinin iç surundaki kapıyla aynı
+## hizada), Rhegion, Pege (Silivrikapı), Ksylokerkos, Altınkapı. Kanatları ve hâli world/ist/eski_kapi.gd'de, bölümün gününden:
+## 6 Nisan – 29 Mayıs 1453 kapalı, arkası örülü, köprüsü yıkık; önce ve sonra açık, hendekte geçit.
 const LAND_GATES := [-460.0, -230.0, 37.0, 170.0, 340.0, 520.0, 650.0]
 ## Kıyı surlarının kapıları: Haliç kıyısında (z) ve Marmara kıyısında (0..1 kesir) Petrion'a ek olarak
 const HORN_GATE_Z := [-260.0, -520.0, -900.0, -1180.0, -1450.0]
@@ -244,6 +244,7 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, night 
 	# İstanbul v2 bağlaması (Bölüm 7, 11; güvenlik anahtarı IstBaglama.acik / --eski-dunya): bölümün çevresi v2 dünyası
 	if IstBaglama.istek(region_name):
 		return IstBaglama.build(parent, region_name, keep_local, night, blend_local)
+	IstBaglama.emanet_dusur()
 	var xf := region(region_name)
 	var f := SiegeField.new()
 	f.transform = xf.affine_inverse()

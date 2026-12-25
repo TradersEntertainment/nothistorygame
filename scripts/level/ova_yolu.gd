@@ -70,7 +70,7 @@ static func kume(p: Node3D, tur: String, q: Vector2, yon: float, tohum: int, gy:
 	g.set_meta("no_walk", true)
 	g.set_meta("ova_r", float(YER[tur]))
 	g.add_to_group(GRUP)
-	p.add_child(g)
+	p.add_child(g, true)
 	var c := cos(yon)
 	var s := sin(yon)
 	var yl := func(x: float, z: float) -> float: return float(gy.call(q.x + x * c + z * s, q.y - x * s + z * c)) - y0
@@ -98,14 +98,65 @@ static func _v(yl: Callable, x: float, z: float, h := 0.0) -> Vector3:
 	return Vector3(x, float(yl.call(x, z)) + h, z)
 
 
+## Yakından bakılan hayvan: sadeleşmemiş ağ (1.500 üçgenlik sürü ağında katırın dokusu yamuluyordu). Diskte saklanır.
+static func _tam_ag(tur: String, H: float, poz: String) -> ArrayMesh:
+	var key := "HVTAM|%s|%d|%s|%s" % [tur, roundi(H * 100.0), poz, Pisir.tuz()]
+	if Crowd._meshes.has(key) or Crowd._from_disk(key):
+		return Crowd._meshes[key]
+	var arr: Array = Pisir._derile(tur, H, poz).slice(0, Mesh.ARRAY_MAX)
+	var c := PackedColorArray()
+	c.resize((arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+	c.fill(Color.WHITE)
+	arr[Mesh.ARRAY_COLOR] = c
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	Crowd._meshes[key] = m
+	Crowd._to_disk(key)
+	return m
+
+
+static var _agizlar := {}
+
+## Hayvanın ağzının yeri (kendi yerelinde): ayakta duranın en ileri noktası, otlayanın öne uzanan başının en altı
+static func _agiz(tur: String, H: float, poz: String) -> Vector3:
+	var key := "%s|%d|%s" % [tur, roundi(H * 100.0), poz]
+	if _agizlar.has(key):
+		return _agizlar[key]
+	var v: PackedVector3Array = _tam_ag(tur, H, poz).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var on := -INF
+	for q in v:
+		on = maxf(on, q.z)
+	var en := Vector3(0, INF, 0)
+	var top := Vector3.ZERO
+	var n := 0
+	for q in v:
+		if poz == "otla":
+			if q.z > on - 0.4 and q.y < en.y:
+				en = q
+		elif q.z > on - 0.05:
+			top += q
+			n += 1
+	var o := en if poz == "otla" else top / maxf(1.0, n)
+	_agizlar[key] = Vector3(0.0, o.y + 0.07, o.z - 0.1)
+	return _agizlar[key]
+
+
 static func _hayvan(g: Node3D, tur: String, H: float, poz: String, yer: Vector3, yaw: float, kutu := Vector3(0.8, 1.4, 2.0)) -> void:
 	var o := MeshInstance3D.new()
 	o.name = "Hayvan_" + tur
-	o.mesh = Pisir.ag(tur, H, poz, 0)
+	o.mesh = _tam_ag(tur, H, poz)
 	o.material_override = Pisir.malzeme(tur)
 	o.position = yer
 	o.rotation.y = yaw
+	o.visibility_range_end = 38.0
 	g.add_child(o)
+	var u := MeshInstance3D.new()
+	u.name = "HayvanUzak_" + tur
+	u.mesh = Pisir.ag(tur, H, poz, 0)
+	u.material_override = o.material_override
+	u.transform = o.transform
+	u.visibility_range_begin = 38.0
+	g.add_child(u)
 	Mutfak.kati(g, kutu, yer + Vector3(0, kutu.y * 0.5, 0), rad_to_deg(yaw))
 
 
@@ -144,7 +195,7 @@ static func _at_yeri(g: Node3D, yl: Callable, tohum: int) -> void:
 		var yaw: float = [0.12, -0.1, 0.16][(tohum + i) % 3]
 		_hayvan(g, h[0], h[1], h[2], _v(yl, x, -0.95), yaw)
 		# Yular: ipten hayvanın önüne sarkar (ot yiyende yere kadar)
-		var uc := _v(yl, x + sin(yaw) * 1.3, -0.95 + cos(yaw) * 1.3, float(h[1]) * 0.98 if h[2] == "dur" else 0.42)
+		var uc := _v(yl, x, -0.95) + Basis(Vector3.UP, yaw) * _agiz(h[0], h[1], h[2])
 		var ip: Vector3 = (tepe[0] as Vector3).lerp(tepe[2], (x + 3.1) / 6.2) - Vector3(0, 0.05, 0)
 		Stage.rope(g, ip, uc, 0.12, 0.011)
 	for i in 2:
@@ -438,6 +489,13 @@ static func ova(f: Node3D, dolu: Array) -> void:
 		# Geçitten ordugâha ve setin ardındaki yoldan topçu çadırlarına sapan izler
 		iz(kok, [Vector2(g, 101), Vector2(g + sx * 0.6, 117), Vector2(g - sx * 0.8, 133), Vector2(g + sx * 2.0, 150), Vector2(g + sx * 5.0, 172)], gy, 11 + int(sx), izbos)
 		iz(kok, [Vector2(g - sx * 26.0, 117.2), Vector2(g - sx * 21.0, 125), Vector2(g - sx * 9.0, 131.5), Vector2(g + sx * 12.0, 134), Vector2(g + sx * 60.0, 135)], gy, 21 + int(sx), izbos)
+	# Topun arkasından topçu çadırlarına giden yol: barut, gülle ve kereste buradan taşınır (iz yassı: kızak yolunu kesmez)
+	iz(kok, [Vector2(9.5, 122), Vector2(10.5, 128), Vector2(15, 134), Vector2(18, 141), Vector2(15, 150), Vector2(14, 166)], gy, 41)
+	iz(kok, [Vector2(10.5, 127), Vector2(2, 131.5), Vector2(-10, 133), Vector2(-26, 134.5), Vector2(-46, 135), Vector2(-62, 133)], gy, 43)
+	# Topçu ordugâhının önü: elle seçilmiş dört küme (yığınların ve çadırların arası)
+	for e: Array in [["dinlenen", 21.5, 132.0, PI, 52], ["odun", 36.0, 130.6, PI, 57], ["katir", -30.0, 130.8, 0.2, 60], ["erzak", -40.5, 130.9, PI, 63]]:
+		if bos.call(e[1], e[2], float(YER[e[0]]) - 0.4):
+			ekle.call([kume(kok, e[0], Vector2(e[1], e[2]), e[3], e[4], gy)])
 	for a: Array in [[Vector2(-58, 124), Vector2(-52, 129), Vector2(-45, 131.5), Vector2(-37, 133), 31], [Vector2(80, 122), Vector2(87, 126), Vector2(95, 127.5), Vector2(104, 131), 33]]:
 		if bos.call((a[1] as Vector2).x, (a[1] as Vector2).y, 2.0) and bos.call((a[2] as Vector2).x, (a[2] as Vector2).y, 2.0):
 			ark(kok, a.slice(0, 4), gy, a[4])

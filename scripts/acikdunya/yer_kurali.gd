@@ -28,12 +28,14 @@ signal ortaya_cikti
 const Yer := preload("res://scripts/acikdunya/yer_bolgeleri.gd")
 const Goz := preload("res://scripts/acikdunya/kusku_gozu.gd")
 const Sakla := preload("res://scripts/acikdunya/saklanma.gd")
+const SurOnu := preload("res://scripts/acikdunya/sur_onu.gd")
 
 enum {SAKIN, BAKIS, DUR, ESLIK, KOVALAMA, ARAMA}
 
 const ESIK_BAK := 20.0
 const ESIK_DUR := 45.0
 const ESIK_KOV := 80.0
+const UYARI_SN := 3.0           # yasak yerde "Dur!"dan kovalamaya kadar en az bu kadar (koşan beklemez): geri dönmeye vakit kalır
 const ETKILESIM := "yer_kurali:gizle"
 const KOV_HIZ := 4.7            # oyuncunun koşusundan (5.2) az: kaçılabilir
 const NOBET := {"JAN": "O", "OSMSOL": "O", "AZAP": "O", "BYZSOL": "B", "GENMERC": "G"}
@@ -118,6 +120,7 @@ var _gizli_gorundu := false
 var _giz_t := 0.0
 var _it_t := 0.0
 var _istem := ""
+var _sur: RefCounted            # sur önü: uyarı ve ok surun üstünden (sur_onu.gd)
 
 
 # ================================================================ kurulum
@@ -317,6 +320,15 @@ func _dusun(dt: float, p: Vector3) -> void:
 		_bolge_p = p
 		_bolge_bak(p)
 	var kk := int(izin["kademe"])
+	if _uzaktan():
+		if kademe < ESLIK:      # kapalı kapının önü: nöbetçi surdan inmez
+			if _sur == null:
+				_sur = SurOnu.new(self)
+			_sur.isle(dt, p, kk)
+			_goz.goster(kusku / 100.0, kademe, false)
+			_soz_t -= dt
+			return
+		kk = Yer.SERBEST        # kovalayan ordugâh nöbetçisi için burası dışarısıdır
 	var kizgin := _davranis(kk)
 	if kk > Yer.SERBEST or kizgin > 0.0 or kusku > 0.0 or kademe != SAKIN:
 		_tarama_t -= dt
@@ -399,7 +411,14 @@ func _izin_of(b: Dictionary) -> Dictionary:
 	return Yer.izin(b, _kisi, _gosterildi.has(String(b["tur"])))
 
 
+## Kurallı ama nöbetçisi yalnız surun üstünde olan yer
+func _uzaktan() -> bool:
+	return bool(bolge.get("uzaktan", false)) and int(izin["kademe"]) > Yer.SERBEST
+
+
 func _sahip() -> String:
+	if _uzaktan():
+		return _son_sahip
 	return String(Yer.satir(bolge, String(_kisi.get("donem", "kusatma"))).get("sahip", _son_sahip))
 
 
@@ -417,6 +436,8 @@ func _bolge_bak(p: Vector3) -> void:
 		_last_safe = p + Vector3(0, 0.05, 0)
 	if yeni == eski:
 		return
+	if _sur != null and not _uzaktan():
+		_sur.cik()
 	if not y.is_empty():
 		_son_sahip = _sahip()
 	if eski != "":
@@ -555,6 +576,8 @@ func _supheyi_isle(dt: float, kk: int, kizgin: float) -> void:
 			tavan = [0.0, 32.0, 74.0, 100.0][kk]
 			if kademe == DUR and _hiz < 0.6 and kk < Yer.YASAK:
 				art = 0.0
+			elif kademe == DUR and kk == Yer.YASAK and _k_t < UYARI_SN:
+				tavan = ESIK_KOV - 1.0
 		elif kk == Yer.SERBEST:
 			tavan = 60.0
 		if karisti:
@@ -1063,7 +1086,7 @@ func _gorunmez_yer() -> Vector3:
 		if is_nan(fy):
 			continue
 		c.y = fy
-		if Unclip.in_solid(player, c + Vector3(0, 0.9, 0), 0.32):
+		if Unclip.in_solid(player, c + Vector3(0, 0.9, 0), 0.32) or (_cerceve_oto and not _sahibinin_yeri(c)):
 			continue
 		if cam.is_position_in_frustum(c + Vector3(0, 1.0, 0)) or cam.is_position_in_frustum(c + Vector3(0, 1.9, 0)):
 			var q := PhysicsRayQueryParameters3D.create(cam.global_position, c + Vector3(0, 1.7, 0), 1)
@@ -1072,6 +1095,13 @@ func _gorunmez_yer() -> Vector3:
 				continue
 		return c
 	return Vector3.INF
+
+
+## Nöbetçi kendi tarafının yerinden çıkar: kapalı kapının önünde, hendekte, düşman ovasında bitmez
+func _sahibinin_yeri(c: Vector3) -> bool:
+	var b := Yer.bul(bolgeler, _cerceve * c)
+	return not b.is_empty() and not bool(b.get("uzaktan", false)) \
+		and String(Yer.satir(b, String(_kisi.get("donem", "kusatma"))).get("sahip", "")) == _son_sahip
 
 
 ## Kurallı ama nöbetçisi görünmeyen yere devriye yollar

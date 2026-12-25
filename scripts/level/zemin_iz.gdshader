@@ -55,7 +55,7 @@ void fragment() {
 		float kop = smoothstep(-0.075, 0.03, texture(doku, vec2(UV.y * 0.09, 0.37)).g - 0.816 + g1 * 0.4);
 		float ez = (1.0 - smoothstep(0.03, 0.13, abs(x))) * 0.16;
 		float a = COLOR.a * kop;
-		r = mix(vec3(1.0), vec3(0.70, 0.66, 0.61) * (1.0 + g2 * 0.8), clamp(ic * mix(0.62, 1.0, ok) + ez, 0.0, 1.0) * a);
+		r = mix(vec3(1.0), vec3(0.62, 0.58, 0.53) * (1.0 + g2 * 0.8), clamp(ic * mix(0.62, 1.0, ok) + ez, 0.0, 1.0) * a);
 	} else {
 		vec2 p = (UV - 0.5) * vec2(0.36, -0.36);
 		vec2 pb = p + vec2(g1, g2) * (zi_c.x > 1.5 ? 0.006 : 0.030);
@@ -65,7 +65,7 @@ void fragment() {
 		float d2 = zi_sekil(pb + vec2(zi_l.x, -zi_l.y) * yum * 1.6, zi_c.x);      // ışığın geldiği kenar gölgede
 		float gol = ic * smoothstep(-yum, yum, d2);
 		float ez = (1.0 - smoothstep(0.0, yum * 4.0, d)) * 0.14;
-		r = mix(vec3(1.0), vec3(0.76, 0.72, 0.66) * (1.0 + g2 * 0.8), clamp(ic + ez, 0.0, 1.0) * zi_c.y);
+		r = mix(vec3(1.0), vec3(0.64, 0.60, 0.55) * (1.0 + g2 * 0.8), clamp(ic + ez, 0.0, 1.0) * zi_c.y);
 		r *= 1.0 - 0.42 * gol * zi_c.y;
 	}
 	// çarpma karışımı gece ton eşlemesinden geçince bütün kareyi karartıyordu: siyahın saydamlığı

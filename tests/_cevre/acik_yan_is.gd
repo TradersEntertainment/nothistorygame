@@ -53,7 +53,9 @@ func kos(ch: Node, turler: String) -> void:
 	hud = ch.get("hud")
 	_yaz("YANIS acildi")
 	var t0 := Time.get_ticks_msec()
-	while ch.get("phase") != "free" and Time.get_ticks_msec() - t0 < 150000:      # açılış konuşmasını geç
+	while ch.get("phase") != "free" and Time.get_ticks_msec() - t0 < 200000:      # açılış konuşmasını geç
+		if hud.is_choosing():
+			hud._choice_made.emit(1)
 		for b: bool in [true, false]:
 			var e := InputEventAction.new()
 			e.action = "advance"

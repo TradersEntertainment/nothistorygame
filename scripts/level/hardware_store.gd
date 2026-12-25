@@ -35,6 +35,7 @@ var part_nodes: Dictionary = {}
 var lights: Array[OmniLight3D] = []
 var tubes: Array[MeshInstance3D] = []
 var _t := 0.0
+var _kirpan := -1.0          # göz kırpan floresanın kuruluştaki gücü
 
 
 func _ready() -> void:
@@ -56,7 +57,14 @@ func _process(delta: float) -> void:
 	# Floresanlardan biri arada bir göz kırpar
 	if lights.size() > 2:
 		var on := fmod(_t, 5.3) > 0.18 and fmod(_t, 5.3) < 5.0 or fmod(_t, 5.3) > 5.12
-		lights[2].light_energy = 0.9 if on else 0.1
+		if _kirpan < 0.0:
+			_kirpan = lights[2].light_energy
+		lights[2].light_energy = _kirpan * (1.0 if on else 0.11)
+		for i: int in [4, 5]:      # o sıranın iki tüpü de birlikte kısılır
+			if i < tubes.size():
+				if not tubes[i].has_meta("yanik"):
+					tubes[i].set_meta("yanik", tubes[i].material_override)
+				tubes[i].material_override = tubes[i].get_meta("yanik") if on else Props.mat(Color("8b93a0"), 0.12, false, "", false)
 
 
 func _build_env() -> void:
@@ -79,11 +87,29 @@ func _build_env() -> void:
 
 # ---------------------------------------------------------------- sokak
 
-## 5. bölümün yağmurlu sokağı; yürünen zemin ve sınırlar eskisi gibi (görünmez)
+## Minibüsün yeri (yeni ve eski sokakta ayrı)
+static func van_yeri() -> Vector3:
+	return VAN_YENI if Hirdavat.acik() else VAN_POS
+
+
+## 5. bölümün yağmurlu sokağı. Kaldırım y 0, yol 15 cm aşağıda (bordürde görünmez alçak eğim); arabalar, direkler, ağaçlar katı;
+## iki uç belediyenin bariyerleriyle kapalı (eskiden boş sokakta görünmez duvara çarpılıyordu)
 func _sokak_yeni() -> void:
 	Hirdavat.sokak(self)
-	for b: Array in [[Vector3(60, 0.2, 30), Vector3(0, -0.1, 12.0)], [Vector3(41.0, 4.0, 0.4), Vector3(0, 2.0, 13.4)], [Vector3(0.4, 4.0, 19.6), Vector3(-15.0, 2.0, 9.7)],
-			[Vector3(0.4, 4.0, 19.6), Vector3(15.0, 2.0, 9.7)], [Vector3(8.0, 4.0, 0.4), Vector3(-11.0, 2.0, 0.0)], [Vector3(8.0, 4.0, 0.4), Vector3(11.0, 2.0, 0.0)],
+	Hirdavat.sokak_katilari(self)
+	for b: Array in [[Vector3(60, 0.2, 4.7), Vector3(0, -0.1, -0.65)], [Vector3(60, 0.2, 10.2), Vector3(0, -0.25, 6.75)], [Vector3(60, 0.2, 15.2), Vector3(0, -0.1, 19.4)]]:
+		Props.solid(self, b[0], b[1], Color.WHITE).get_child(0).visible = false
+	for yz: float in [1.0, -1.0]:      # bordür eğimi: 40 cm'de 15 cm
+		Props.solid(self, Vector3(60, 0.2, 0.43), Vector3(0, -0.1686, 6.75 - yz * 4.8848), Color.WHITE, Vector3(yz * 20.56, 0, 0)).get_child(0).visible = false
+	var bo := Hirdavat.Ofis.new()
+	for sx: float in [-1.0, 1.0]:
+		for k in 7:      # kaldırımda birer kısa, yolda beş
+			var z: float = [0.88, 2.80, 4.78, 6.76, 8.74, 10.72, 12.55][k]
+			Hirdavat.bariyer(bo, Vector3(sx * (14.58 + 0.04 * (k % 2)), -0.15 if k > 0 and k < 6 else 0.0, z), 90.0 + [1.0, -1.5, 1.0, 2.0, -1.0, 1.5, -1.0][k],
+				[1.55, 1.9, 1.9, 1.9, 1.9, 1.9, 1.35][k], k == 2 or k == 4)
+	bo.kur(self)
+	for b: Array in [[Vector3(41.0, 4.0, 0.4), Vector3(0, 2.0, 13.4)], [Vector3(0.6, 4.0, 19.6), Vector3(-14.7, 2.0, 9.7)],
+			[Vector3(0.6, 4.0, 19.6), Vector3(14.7, 2.0, 9.7)], [Vector3(8.0, 4.0, 0.4), Vector3(-11.0, 2.0, 0.0)], [Vector3(8.0, 4.0, 0.4), Vector3(11.0, 2.0, 0.0)],
 			[Vector3(1.6, 1.2, 0.5), Vector3(-2.4, 0.6, 0.4)], [Vector3(1.3, 1.2, 0.5), Vector3(2.1, 0.6, 0.4)]]:
 		Props.solid(self, b[0], b[1], Color.WHITE).get_child(0).visible = false
 	for x: float in [-7.12, 7.12]:      # komşu binaların açıkta kalan yan duvarı

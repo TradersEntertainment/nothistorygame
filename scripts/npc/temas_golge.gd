@@ -81,6 +81,8 @@ const YUZ_PIKSEL := """if (dot(dik, dik) > 0.5) {
 	}"""
 
 var _kisi: Array = []           # GDeri düğümleri
+var _kisi_id: Array[int] = []   # aynı sırada kimlikleri: silinenin kayıtları da silinir
+var _sahne_id := 0
 var _z := {}                    # GDeri kimliği → [sol [p, y, n, t], sağ […]]
 var _dizi := PackedFloat32Array()
 var lambalar: Array = []        # isik.gd verir (gündüz boş)
@@ -122,6 +124,7 @@ func _init() -> void:
 func ekle(g: Node) -> void:
 	if not g in _kisi:
 		_kisi.append(g)
+		_kisi_id.append(g.get_instance_id())
 
 
 ## Çizimden hemen önce (iskeletler bu karenin pozunu aldıktan sonra)
@@ -131,11 +134,23 @@ func guncelle(dt: float) -> void:
 		multimesh.visible_instance_count = 0
 		return
 	var kp := kam.global_position
+	var sc := get_tree().current_scene
+	var sid := sc.get_instance_id() if sc else 0
+	if sid != _sahne_id or _aday.size() + _duvar_ag.size() + _renk.size() > 6000:      # eski sahnenin (ya da çok uzun gezinin) zeminleri
+		if sid != _sahne_id:
+			esya.bosalt()
+		_sahne_id = sid
+		_aday.clear()
+		_duvar_ag.clear()
+		_renk.clear()
 	var l: Array = []
 	for i in range(_kisi.size() - 1, -1, -1):
 		var g = _kisi[i]
 		if not is_instance_valid(g):
+			for s: Dictionary in [_z, _yon, _duvar, _yer]:
+				s.erase(_kisi_id[i])
 			_kisi.remove_at(i)
+			_kisi_id.remove_at(i)
 			continue
 		if g.model == null or g.skel == null or not is_instance_valid(g.kisi) or not g.skel.is_inside_tree() or not g.skel.is_visible_in_tree():
 			continue
@@ -297,6 +312,8 @@ func _yone(g: Node, id: int, o: Vector3, sc: float, dt: float, oturan := false) 
 			var z := uz.intersect_ray(PhysicsRayQueryParameters3D.create(a + Vector3(0, 0.1, 0), a - Vector3(0, 0.1, 0), 1))
 			if boy < 0.3 or z.is_empty() or absf((z["position"] as Vector3).y - o.y) > 0.02:
 				guc = 0.0
+		elif _duvar.has(id):
+			_duvar[id][4] = 0.0      # ışık söndü: duvardaki gölge solar (eski yerinde kalıyordu)
 		y[2] = [yon, boy, guc]
 		if ilk:
 			y[3] = [yon, boy, guc]

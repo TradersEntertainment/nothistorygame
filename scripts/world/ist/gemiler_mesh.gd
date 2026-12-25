@@ -235,10 +235,45 @@ static func _guverte_yuku(k: MeshKit, tip: String) -> void:
 	elif tip in ["kadirga", "kalyata", "fusta"]:
 		for q in 3:
 			k.cyl(Transform3D(Basis(), Vector3(0.0, yd, L * 0.28 - q * 1.0)), 0.3, 0.7, Color("8a6a40"), 8)
-		_kutu(k, Vector3(0.0, yd + 0.3, L * 0.1), Vector3(0.9, 0.6, 0.7), Color("7a5a38"))
+		_kutu(k, Vector3(0.0, yd + 0.3, float(_direkler(tip)[0][0]) - 1.0), Vector3(0.9, 0.6, 0.7), Color("7a5a38"))      # direğin 1 m gerisinde
 
-## Güverte yükünün çarpışma kutuları (_guverte_yuku ile aynı yerler)
+## Güverteye çakılı direkler [z, yarıçap] (gövdeyi kuran işlevlerdeki yerler)
+static func _direkler(tip: String) -> Array:
+	var L: float = (TIPLER[tip] as Dictionary)["L"]
+	match tip:
+		"karaka":
+			return [[0.6, 0.3], [L * 0.3, 0.22], [-L * 0.3, 0.2]]
+		"kog":
+			return [[1.0, 0.26]]
+		"kadirga":
+			return [[L * 0.1, 0.22], [L * 0.38, 0.14]]
+		"kalyata":
+			return [[L * 0.08, 0.17]]
+		"fusta":
+			return [[L * 0.05, 0.14]]
+		"parandarya":
+			return [[L * 0.16, 0.2], [-L * 0.14, 0.17]]
+	return []
+
+
+## Güverte yükünün çarpışma kutuları (_guverte_yuku ile aynı yerler), direkler ve ambar kapakları
 static func _yuk_kutular(tip: String) -> Array:
+	var out := _yuk_kutu(tip)
+	var yd: float = (TIPLER[tip] as Dictionary)["D"]
+	for q: Array in _direkler(tip):
+		out.append({"c": Vector3(0, yd + 1.5, q[0]), "s": Vector3(float(q[1]) * 1.8, 3.0, float(q[1]) * 1.8)})
+	match tip:
+		"karaka":
+			out.append({"c": Vector3(0, yd + 0.12, 3.2), "s": Vector3(2.4, 0.24, 3.0)})
+			out.append({"c": Vector3(0, yd + 0.12, -2.2), "s": Vector3(2.0, 0.24, 2.2)})
+		"kog":
+			out.append({"c": Vector3(0, yd + 0.12, 2.8), "s": Vector3(2.2, 0.24, 2.6)})
+		"parandarya":
+			out.append({"c": Vector3(0, yd + 0.14, 1.0), "s": Vector3(3.6, 0.28, 6.2)})
+	return out
+
+
+static func _yuk_kutu(tip: String) -> Array:
 	var d: Dictionary = TIPLER[tip]
 	var yd: float = d["D"]
 	var L: float = d["L"]
@@ -257,7 +292,7 @@ static func _yuk_kutular(tip: String) -> Array:
 			{"c": Vector3(kx + 0.05, yd + 1.0, 1.4), "s": Vector3(0.7, 0.6, 0.6)}]
 	if tip in ["kadirga", "kalyata", "fusta"]:
 		return bas + [{"c": Vector3(0, yd + 0.35, L * 0.28 - 1.0), "s": Vector3(0.6, 0.7, 2.6)},
-			{"c": Vector3(0, yd + 0.3, L * 0.1), "s": Vector3(0.9, 0.6, 0.7)}]
+			{"c": Vector3(0, yd + 0.3, float(_direkler(tip)[0][0]) - 1.0), "s": Vector3(0.9, 0.6, 0.7)}]
 	if tip == "parandarya":
 		return bas + [{"c": Vector3(0, yd + 0.4, 5.6), "s": Vector3(3.8, 0.8, 1.0)}]
 	return []
@@ -443,7 +478,7 @@ static func _karaka(k: MeshKit, tip: String, bay: String, lod: int, acik: bool) 
 	_bayrak(k, main + Vector3(0.0, hm + 0.2, 0.0), bay, 3.4 * sc, 2.0 * sc, det)
 	_bayrak(k, Vector3(0, yd + 6.6 * sc, -L * 0.46), bay, 2.4 * sc, 1.5 * sc, det)
 	_flama(k, fore + Vector3(0, 13.0 * sc, 0), 3.5, trim)
-	_sil(k, Vector3(0, yd + 4.2 * sc, -L * 0.46), Vector3(0, yd + 6.8 * sc, -L * 0.46), 0.05, SH_WOOD, 5)
+	_sil(k, Vector3(0, yd + 2.4 * sc, -L * 0.46), Vector3(0, yd + 6.8 * sc, -L * 0.46), 0.05, SH_WOOD, 5)
 
 
 ## İstasyon z'sinde yarı genişlik (doğrusal)
@@ -517,7 +552,7 @@ static func _kog(k: MeshKit, bay: String, lod: int, acik: bool) -> void:
 		_kutu(k, Vector3(0.9, yd + 0.4, -1.0), Vector3(0.8, 0.8, 0.8), Color("7a6a50"))
 	_bayrak(k, main + Vector3(0, 15.2, 0), bay, 2.8, 1.6, det)
 	_bayrak(k, Vector3(0, yd + 4.8, -L * 0.46), bay, 2.0, 1.3, det)
-	_sil(k, Vector3(0, yd + 3.2, -L * 0.46), Vector3(0, yd + 5.0, -L * 0.46), 0.05, SH_WOOD, 5)
+	_sil(k, Vector3(0, yd + 2.0, -L * 0.46), Vector3(0, yd + 5.0, -L * 0.46), 0.05, SH_WOOD, 5)
 
 
 # ------------------------------------------------------------------ kürekli gemiler
@@ -615,7 +650,7 @@ static func _kadirga(k: MeshKit, tip: String, bay: String, lod: int, acik: bool)
 	var mz := {"kadirga": L * 0.1, "kalyata": L * 0.08, "fusta": L * 0.05, "parandarya": L * 0.16}[tip] as float
 	_flama(k, Vector3(0, yd + ust, mz), 4.0 if tip == "kadirga" else 3.0, trim if not osm else Color("c8262f"))
 	var kz := -L * 0.46
-	_sil(k, Vector3(0, yd + 0.8, kz), Vector3(0, yd + 3.6, kz), 0.05, SH_WOOD, 4)
+	_sil(k, Vector3(0, yd, kz), Vector3(0, yd + 3.6, kz), 0.05, SH_WOOD, 4)
 	_bayrak(k, Vector3(0, yd + 3.6, kz), bay, 2.4 if tip == "kadirga" else 1.8, 1.5 if tip == "kadirga" else 1.1, det)
 	if tip == "parandarya":
 		# Ortada geniş ambar kapağı ve kıçta at yükleme kapısı
@@ -637,6 +672,41 @@ static func _kadirga(k: MeshKit, tip: String, bay: String, lod: int, acik: bool)
 
 # ------------------------------------------------------------------ küçük tekneler
 
+## Teknede oturan kişi (yakın ağ): yuvarlak kesitli gövde, kollar ve bacaklar. p: oturağın üstü, yon: baktığı yön (z), el_a / el_b:
+## −x ve +x yanındaki elin yeri
+static func _oturan(k: MeshKit, p: Vector3, yon: float, giysi: Color, el_a: Vector3, el_b: Vector3) -> void:
+	var ten := Color("c99a78")
+	var koyu := giysi.darkened(0.3)
+	var ileri := Vector3(0, 0, yon)
+	var bel := p + Vector3(0, 0.1, 0)
+	var omuz := p + Vector3(0, 0.55, 0) + ileri * 0.05
+	k.cyl(Transform3D(Basis(), p + Vector3(0, 0.0, 0)), 0.18, 0.2, koyu, 9, 0.17)
+	_sil(k, bel, omuz, 0.165, giysi, 9)
+	k.cyl(Transform3D(Basis(), omuz - Vector3(0, 0.08, 0)), 0.19, 0.13, giysi, 9, 0.09)
+	_sil(k, bel + Vector3(0, 0.02, 0), bel + Vector3(0, 0.1, 0), 0.18, Color("c8b890"), 9)          # kuşak
+	for s: float in [-1.0, 1.0]:
+		var kalca := p + Vector3(s * 0.1, 0.07, 0)
+		var diz := p + Vector3(s * 0.15, 0.17, 0) + ileri * 0.42
+		var ayak := p + Vector3(s * 0.14, -0.18, 0) + ileri * 0.66
+		_sil(k, kalca, diz, 0.085, koyu, 7)
+		_sil(k, diz, ayak, 0.065, koyu.darkened(0.15), 7)
+		_sil(k, ayak + Vector3(0, 0.02, 0) - ileri * 0.05, ayak + Vector3(0, 0.02, 0) + ileri * 0.16, 0.045, Color("4a3424"), 6)
+		var kol := omuz + Vector3(s * 0.2, -0.03, 0)
+		var el := el_a if s < 0.0 else el_b
+		var dirsek := (kol + el) * 0.5 + Vector3(s * 0.07, -0.09, 0)
+		_sil(k, kol, dirsek, 0.055, giysi, 7)
+		_sil(k, dirsek, el, 0.045, giysi.lightened(0.06), 7)
+		k.cyl(Transform3D(Basis(), el - Vector3(0, 0.045, 0)), 0.05, 0.09, ten, 7)
+	_sil(k, omuz, omuz + Vector3(0, 0.12, 0), 0.055, ten, 7)
+	# baş: üst üste üç kesik koni (yuvarlak), keçe takke
+	var bas := omuz + Vector3(0, 0.1, 0) + ileri * 0.02
+	k.cyl(Transform3D(Basis(), bas), 0.06, 0.07, ten, 9, 0.1)
+	k.cyl(Transform3D(Basis(), bas + Vector3(0, 0.07, 0)), 0.1, 0.08, ten, 9, 0.1)
+	k.cyl(Transform3D(Basis(), bas + Vector3(0, 0.15, 0)), 0.108, 0.07, Color("8a7a60"), 9, 0.09)
+	k.cyl(Transform3D(Basis(), bas + Vector3(0, 0.22, 0)), 0.09, 0.04, Color("8a7a60"), 9, 0.03)
+	k.cyl(Transform3D(Basis(), bas + Vector3(0, -0.01, 0) + ileri * 0.055), 0.03, 0.07, Color("5a4030"), 7, 0.055)          # sakal
+
+
 static func _balikci(k: MeshKit, bay: String, lod: int, acik: bool) -> void:
 	var L := 8.0
 	_govde(k, "balikci", bay)
@@ -644,14 +714,33 @@ static func _balikci(k: MeshKit, bay: String, lod: int, acik: bool) -> void:
 	var m := Vector3(0, yd, 1.2)
 	_sil(k, m, m + Vector3(0, 6.2, 0), 0.08, SH_WOOD.lightened(0.05), 5)
 	_latin(k, m, 6.4, 7.0, SH_SAIL.darkened(0.06), acik, 0.07)
-	_kutu(k, Vector3(0, yd + 0.45, -2.2), Vector3(0.45, 0.9, 0.35), Color("94382c"))
-	_kutu(k, Vector3(0, yd + 1.05, -2.2), Vector3(0.3, 0.3, 0.3), Color("d8b090"))
+	if lod == 0:
+		# dümende oturan balıkçı: sağ eli dümen yekesinde, sol eli dizinde
+		_kutu(k, Vector3(0, yd + 0.25, -2.35), Vector3(1.3, 0.06, 0.34), SH_DECK.darkened(0.1))
+		_rod(k, Vector3(0.06, yd + 0.5, -3.75), Vector3(0.24, yd + 0.62, -2.35), 0.03, SH_WOOD)
+		_oturan(k, Vector3(0, yd + 0.28, -2.35), 1.0, Color("94382c"), Vector3(-0.24, yd + 0.5, -1.92), Vector3(0.24, yd + 0.64, -2.38))
+	else:
+		_kutu(k, Vector3(0, yd + 0.45, -2.2), Vector3(0.45, 0.9, 0.35), Color("94382c"))
+		_kutu(k, Vector3(0, yd + 1.05, -2.2), Vector3(0.3, 0.3, 0.3), Color("d8b090"))
 	_kutu(k, Vector3(0.4, yd + 0.2, -0.6), Vector3(0.9, 0.3, 0.9), Color("7a6a50"))        # ağ yığını
 
 
 static func _sandal(k: MeshKit, bay: String, lod: int) -> void:
 	_govde(k, "sandal", bay)
 	var yd := deck_y("sandal")
+	if lod == 0:
+		# iki kürekçi: oturakta, kıça dönük, ayakları önünde; her elde bir kürek topacı, kürek borda üstünden suya iner
+		for z: float in [-0.9, 0.9]:
+			var g := Vector3(0.74, yd + 0.42, z)
+			var b := Vector3(2.4, -0.25, z - 0.3)
+			var t := g + (g - b) * 0.2
+			for s: float in [-1.0, 1.0]:
+				var m := Vector3(s, 1, 1)
+				_rod(k, t * m, b * m, 0.035, SH_DECK.darkened(0.2))
+				_kutu(k, b * m + Vector3(s * -0.12, 0.03, 0.02), Vector3(0.5, 0.05, 0.16), SH_DECK.darkened(0.12))
+			_kutu(k, Vector3(0, yd + 0.27, z + 0.46), Vector3(1.4, 0.06, 0.28), SH_DECK.darkened(0.1))
+			_oturan(k, Vector3(0, yd + 0.3, z + 0.46), -1.0, Color("7a4a32") if z < 0.0 else Color("3e5478"), t * Vector3(-1, 1, 1), t)
+		return
 	for z: float in [-0.9, 0.9]:
 		_kutu(k, Vector3(0, yd + 0.45, z), Vector3(0.45, 0.9, 0.35), Color("7a4a32") if z < 0.0 else Color("3e5478"))
 		_kutu(k, Vector3(0, yd + 1.05, z), Vector3(0.3, 0.3, 0.3), Color("d8b090"))

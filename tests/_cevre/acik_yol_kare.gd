@@ -29,14 +29,22 @@ func cek(ad: String) -> void:
 	print("KAPAK yol_%s" % ad)
 
 
+## Dünyanın (x, z)'si sahnede, görünen zeminin üstünde (ordugâhta CampDay'in arazisi; SiegeField.surf orada bilerek batık)
+func yerde(alan: Node3D, q: Vector2) -> Vector3:
+	if MapView.v2:
+		return alan.to_global(Vector3(q.x, IstGeo.h(q.x, q.y), q.y))
+	var g := alan.to_global(Vector3(q.x, 0.0, q.y))
+	return Vector3(g.x, CampDay.height(g.x, g.z), g.z)
+
+
 ## Oyuncuyu dünyanın (x, z) noktasına koyar, bakılan noktaya çevirir; zemin akışla gelene kadar tutar
 func koy(q: Vector2, bak: Vector2) -> void:
 	var alan := MapView.field(get_tree())
-	var h := IstGeo.h(q.x, q.y) if MapView.v2 else SiegeField.surf(q.x, q.y)
+	var g := yerde(alan, q)
 	pl.frozen = false
 	pl.pinned = true
-	pl.global_position = alan.to_global(Vector3(q.x, h + 0.3, q.y))
-	pl.face(alan.to_global(Vector3(bak.x, h + 1.45, bak.y)))
+	pl.global_position = g + Vector3(0, 0.3, 0)
+	pl.face(yerde(alan, bak) * Vector3(1, 0, 1) + Vector3(0, g.y + 1.45, 0))
 	await sn(5.0)
 	var r := PhysicsRayQueryParameters3D.create(pl.global_position + Vector3(0, 3, 0), pl.global_position - Vector3(0, 12, 0))
 	r.exclude = [pl.get_rid()]
@@ -150,6 +158,7 @@ func ustten(ad: String, alan: Node3D) -> void:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = Color(1, 0.1, 0.1)
 	m.no_depth_test = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP, m)
 	var y := alan.to_local(pl.global_position).y + 0.4
 	var s := 0.0
@@ -212,10 +221,7 @@ func meydan() -> void:
 		for i in 180:
 			var x: float = my["x0"] + i + 0.5
 			var z: float = my["z0"] + j + 0.5
-			var ust := PhysicsRayQueryParameters3D.create(alan.to_global(Vector3(x, SiegeField.surf(x, z) + 1.0, z)), alan.to_global(Vector3(x, SiegeField.surf(x, z) - 6.0, z)))
-			var v := uzay.intersect_ray(ust)
-			var g: Vector3 = v["position"] if not v.is_empty() else alan.to_global(Vector3(x, SiegeField.surf(x, z), z))
-			pr.transform = Transform3D(Basis(), alan.to_global(Vector3(x, 0, z)) * Vector3(1, 0, 1) + Vector3(0, minf(g.y, alan.to_global(Vector3(x, SiegeField.surf(x, z), z)).y + 0.35) + 0.95, 0))
+			pr.transform = Transform3D(Basis(), yerde(alan, Vector2(x, z)) + Vector3(0, 0.95, 0))
 			for k: Dictionary in uzay.intersect_shape(pr, 4):
 				var c: Node = k["collider"]
 				if c is StaticBody3D and not _kisi_mi(c):

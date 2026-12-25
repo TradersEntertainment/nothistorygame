@@ -85,7 +85,7 @@ static func build_kanat_izgara(host: Node3D, alan: PackedVector2Array, tur: Stri
 				var wid := r.randf_range(3.2, 3.9) if tipi != "bark" else r.randf_range(2.4, 3.2)
 				var yaw := ang + (0.0 if r.randf() < 0.5 else PI / 2.0) + r.randf_range(-0.1, 0.1)
 				var sy := 1.5 if tipi != "bark" else 1.2
-				var b := Basis.from_euler(Vector3(0, -yaw, 0)).scaled(Vector3(len, sy, wid))
+				var b := Basis.from_euler(Vector3(0, -yaw, 0)) * Basis.from_scale(Vector3(len, sy, wid))
 				cati_x.append(Transform3D(b, Vector3(wpos.x, yg - 0.1, wpos.y)))
 				cati_c.append(c2)
 				shapes.append([Vector3(wpos.x, yg + 1.2, wpos.y), maxf(len, wid) * 0.5, -yaw, len, wid])
@@ -141,14 +141,16 @@ static func build_kanat_izgara(host: Node3D, alan: PackedVector2Array, tur: Stri
 				for q in 3:
 					wd.cylp(Vector3(fp2.x + cos(q * 2.1) * 0.9, fy + 0.15, fp2.y + sin(q * 2.1) * 0.9), 0.08, 0.7, K.AHSAP_A, 5, -1.0, Vector3(90, q * 60.0, 0))
 				det.solid_cyl(Vector3(fp2.x, fy + 0.1, fp2.y), 0.6, 0.2)
-	if K.gece and lod == 0:
+	if lod == 0:
 		# alev yalnız yakın katmanda ve üç ocaktan birinde (ŞEHİR-3: sık çadır denizinde gece 5–10 bin çizim oluyordu;
 		# uzak ordu ateşleri IstHayat'ın "ordu_ates" katmanında)
 		var fi := 0
+		var yanan: Array = []
 		for fp3 in fire_pts:
 			fi += 1
 			if fi % 3 == 0:
-				Flame.add(host, Vector3(fp3.x, K.gy(fp3.x, fp3.y) + 0.22, fp3.y), 0.4, 0.6)
+				yanan.append(Vector2(fp3.x, fp3.y))
+		K.ateslar(host, yanan, lod, 0.22, false, 0.4, 0.6)
 	for bp in flag_pts:
 		var by := K.gy(bp.x, bp.y)
 		var col: Color = info["bant"]

@@ -183,6 +183,10 @@ func _build() -> void:
 		CANNON_TOLGA: CANNON_TOLGA + Vector3(-2.0, 0.0, 1.4)}.get(_tolga_at, Vector3.INF)
 	if fire_here != Vector3.INF:
 		_hearth(fire_here)
+	# 10Z.2: mutfak bugün yandı; tentenin arkası ve kazanların başı hâlâ tütüyor (aynı gece sapasağlamdı)
+	if str(GameState.chapter_outcomes.get(10, "")) == "10Z.2":
+		Vfx.smolder(self, Vector3(-12.0, 0.9, -9.3), 0.5, true, true)
+		Vfx.smolder(self, Vector3(-13.9, 0.5, -10.7), 0.7, true, true)
 	Props.interactable(self, "tolga", Vector3(1.4, 2.0, 1.4), _tolga_at + Vector3(0, 1.0, 0))
 	tolga_npc.set_activity("sit_ground")       # ateşin başında oturur, yarını bekler (ayakta duruyordu)
 	# Ordugâh yolunda (6a) keçi Tolga'nın peşinde: yanında yatar ("beni kendisi takip ediyordu"; 55 m ötedeydi)

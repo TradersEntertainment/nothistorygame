@@ -833,6 +833,17 @@ static func _model_birikim(tur: String, lod: int, opt: Dictionary) -> Acc:
 	var acc := Acc.new()
 	acc.v = src.v.duplicate()
 	acc.n = src.n.duplicate()
+	# baş yönü: boynun önü dikey eksende yumuşak bükülür (sıradaki bütün hayvanların başı aynı yöne bakıyordu)
+	var by := deg_to_rad(clampf(float(opt.get("bas_yaw", 0.0)), -28.0, 28.0))
+	if absf(by) > 0.02 and poz != "yat":
+		var bz := HayvanModel.boyun_noktasi_tur(tur, H).z
+		for i in acc.v.size():
+			var w0 := smoothstep(bz - 0.04 * H, bz + 0.34 * H, acc.v[i].z)
+			if w0 <= 0.0:
+				continue
+			var q := acc.v[i] - Vector3(0, 0, bz)
+			acc.v[i] = q.rotated(Vector3.UP, by * w0) + Vector3(0, 0, bz)
+			acc.n[i] = acc.n[i].rotated(Vector3.UP, by * w0)
 	var c := PackedColorArray()
 	c.resize(src.c.size())
 	var boya := opt.has("renk") and not (tur in HayvanModel.BOYASIZ)
@@ -1061,7 +1072,7 @@ static func bld_ekle(b: Object, tur: String, pos: Vector3, yaw_deg: float, opt :
 	if pattern != "wood":
 		# "rubble" deseni ordugâhın orta katman (lod ≥ 1, ≥ 120 m) tek ağıdır: orada uzak siluet yeter (bütçe)
 		var L0 := lod if lod >= 0 else (2 if pattern == "rubble" else 1)
-		var acc := birikim_ob(tur, L0, opt)
+		var acc: Acc = opt["hazir"] if opt.has("hazir") else birikim_ob(tur, L0, opt)          # hazir: boyunduruk gibi eklenecek ağ
 		var bv: PackedVector3Array = b.get("v")
 		var bn: PackedVector3Array = b.get("n")
 		var bc: PackedColorArray = b.get("c")
@@ -1099,5 +1110,5 @@ static func bld_ekle(b: Object, tur: String, pos: Vector3, yaw_deg: float, opt :
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			body.add_child(mi)
 		var a: Acc = mi.get_meta("canli_acc")
-		a.add(birikim_ob(tur, L, opt), xf)
+		a.add(opt["hazir"] if opt.has("hazir") else birikim_ob(tur, L, opt), xf)
 		mi.mesh = a.mesh()

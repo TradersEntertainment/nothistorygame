@@ -13,6 +13,9 @@ var _kam: Camera3D
 var _pl: Player
 var _donuk := false
 var _sinema := false
+var _gosterge: CanvasLayer
+var _gosterge_vardi := false
+static var kare := 0      # son geçişin kare sayısı (deneme okur)
 
 
 ## {saat: toplam saat (gün atlaması hariç), c: birikimli pay, atla: [saat, gün]}
@@ -30,7 +33,7 @@ static func egri(gun: int, saat: float, hg: int, hs: float) -> Dictionary:
 			enaz = i
 	for i in N:
 		var h := (ys[i] + ys[i + 1]) * 0.5
-		c.append(c[i] + (0.42 if h < -16.0 else 1.0) + 2.4 * exp(-h * h / 60.0))
+		c.append(c[i] + (0.42 if h < -18.0 else 1.0) + 2.6 * exp(-(h + 4.0) * (h + 4.0) / 80.0))
 	return {"t": t, "c": c, "atla": t * enaz / N, "gun": j, "y": ys}
 
 
@@ -66,18 +69,22 @@ func yurut(akis: Node, hg: int, hs: float, o: Dictionary) -> void:
 		add_child(_kam)
 		_kam.global_transform = _pl.camera.global_transform
 		_kam.current = true
+	if _pl and _pl.powers and _pl.powers.get("_layer") is CanvasLayer:      # Nihat'ın güç göstergesi
+		_gosterge = _pl.powers.get("_layer")
+		_gosterge_vardi = _gosterge.visible
+		_gosterge.visible = false
 	if hud:
 		_sinema = hud.cinematic
 		hud.set_cinematic(true)
 	var golge: float = akis.isik.shadow_opacity if akis.isik else 1.0
 	var t := 0.0
 	var son := 0.0
-	var ortada := false
+	kare = 0
 	while t < sure:
 		await get_tree().process_frame
 		if not is_inside_tree() or not is_instance_valid(akis):
 			return
-		var dt := minf(get_process_delta_time(), 0.1)
+		var dt := minf(get_process_delta_time(), 0.15)
 		if t > 0.6 and (Input.is_action_pressed("interact") or Input.is_action_pressed("advance") or Input.is_action_pressed("jump")):
 			dt *= 4.0
 		t += dt
@@ -93,10 +100,9 @@ func yurut(akis: Node, hg: int, hs: float, o: Dictionary) -> void:
 			akis._uygula(dt, true, false)
 		if akis.isik:      # hızlı dönen gölge yere sert çizgiler süpürmesin
 			akis.isik.shadow_opacity = golge * lerpf(1.0, 0.55, smoothstep(0.0, 0.15, k) * (1.0 - smoothstep(0.88, 1.0, k)))
-		if not ortada and k > 0.5:
-			ortada = true
+		kare += 1
 		if _kam:
-			_kamera(bas, t, sure, k, h / maxf(float(e["t"]), 0.01))
+			_kamera(bas, t, sure, h / maxf(float(e["t"]), 0.01), akis.y)
 	akis.ayarla(hg, hs)
 	if akis.isik:
 		akis.isik.shadow_opacity = golge
@@ -110,6 +116,9 @@ func _exit_tree() -> void:
 
 
 func _geri_ver() -> void:
+	if is_instance_valid(_gosterge):
+		_gosterge.visible = _gosterge_vardi
+	_gosterge = null
 	if _kam and is_instance_valid(_pl):
 		if _pl.is_inside_tree():
 			_pl.camera.current = true
@@ -191,7 +200,7 @@ func _acik(goz: Vector3, yaw: float) -> Vector2:
 	return en
 
 
-func _kamera(b: Dictionary, t: float, sure: float, k: float, h: float) -> void:
+func _kamera(b: Dictionary, t: float, sure: float, h: float, y: float) -> void:
 	var otur := smoothstep(0.0, GIRIS, t) * (1.0 - smoothstep(sure - CIKIS, sure, t))
 	var gok := smoothstep(GIRIS * 0.55, GIRIS + 1.5, t) * (1.0 - smoothstep(sure - CIKIS - 0.9, sure - 0.25, t))
 	# Batıdan doğuya dönüş gecenin en karanlık yerinde, güneyden (ayın yolundan)
@@ -201,7 +210,7 @@ func _kamera(b: Dictionary, t: float, sure: float, k: float, h: float) -> void:
 	var a: Vector2 = b["a"]
 	var z: Vector2 = b["b"]
 	var fark := wrapf(z.x - a.x, -PI, PI)
-	var bak := Vector2(a.x + fark * d, lerpf(a.y, z.y, d) + 0.28 * sin(d * PI))
+	var bak := Vector2(a.x + fark * d, lerpf(a.y, z.y, d) + 0.3 * smoothstep(-5.0, -15.0, y))      # karanlıkta baş yıldızlara kalkar
 	var once: Vector2 = b["once"]
 	var ilk: Vector2 = b["bas0"]
 	var yer := Vector2(lerp_angle(ilk.x, once.x, otur), lerpf(ilk.y, once.y, otur))

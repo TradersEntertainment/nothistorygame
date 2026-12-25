@@ -70,7 +70,29 @@ static func scatter(parent: Node3D, mesh: Mesh, xforms: Array, colors: Array = [
 	parent.add_child(mi)
 	if solid > 0.0:
 		solidify(mi, mesh.get_aabb(), xforms, solid, hull)
+	elif mesh != null and mesh.has_meta("govde"):
+		_govde_katisi(mi, mesh.get_meta("govde"), xforms)
 	return mi
+
+
+## Ağaç gövdeleri katı (içlerinden yürünüyordu; WorldWalk gölgelendiricili ağacı atlar): hepsi tek gövdede, düğümsüz şekiller
+static func _govde_katisi(mi: MultiMeshInstance3D, olcu: Vector2, xforms: Array) -> void:
+	var body := StaticBody3D.new()
+	body.name = "Govde"
+	body.set_meta("proxy", true)
+	var sekil := {}
+	for xf: Transform3D in xforms:
+		var s := xf.basis.get_scale()
+		var k := Vector2i(maxi(roundi(s.x * 10.0), 1), maxi(roundi(s.y * 10.0), 1))
+		if not sekil.has(k):
+			var cy := CylinderShape3D.new()
+			cy.radius = olcu.x * k.x * 0.1
+			cy.height = olcu.y * k.y * 0.1
+			sekil[k] = cy
+		var o := body.create_shape_owner(body)
+		body.shape_owner_add_shape(o, sekil[k])
+		body.shape_owner_set_transform(o, Transform3D(Basis.IDENTITY, xf.origin + Vector3(0, olcu.y * s.y * 0.5, 0)))
+	mi.add_child(body)
 
 
 ## Çoğaltılmış nesnelerin (çadır, köşk, araba, sandık, at) her birine ağın kutusu kadar çarpışma kutusu: içinden
@@ -337,21 +359,29 @@ static func _camp_model(parent: Node3D, eski: MultiMeshInstance3D, spec: Array, 
 		hedef = GModel.gercek_hedef(String(spec[0]), {"on": String(spec[1]), "kat": "kumas"})
 	var xs: Array = []
 	var uzak: Array = []
+	var uzak_m: Array = []       # uzaktakilerin model dönüşümü (oyuncu yaklaşınca: cadir_yakin.gd)
 	var uzak_c: Array = []
+	var hepsi: Array = []
 	for i in xforms.size():
 		var xf: Transform3D = xforms[i]
-		if not _yakin(xf.origin, avoid):
-			uzak.append(xf)
-			if not cols.is_empty():
-				uzak_c.append(cols[i])
-			continue
 		var sc := xf.basis.get_scale()
 		var u := (sc.x + sc.z) * 0.5 / s0
 		# G26b (G26 denetimi "meydan: diz boyu minyatür çadır"): örnek ölçeği 1,5–3 → tipik ölçeğe göre 0,67…1,33; küçük uçta
 		# koni ve subay çadırı da diz boyuna iniyordu. Her türde çeşit çarpanı [0,85; 1,15] (yerleşim ve rng aynı)
 		u = clampf(u, 0.85, 1.15)
-		xs.append(Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y + PI).scaled(Vector3(u, u * clampf(sc.y / maxf(sc.x, 1e-3), 0.9, 1.1), u)), xf.origin + Vector3(0, 0.1, 0)))
+		var mxf := Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y + PI).scaled(Vector3(u, u * clampf(sc.y / maxf(sc.x, 1e-3), 0.9, 1.1), u)), xf.origin + Vector3(0, 0.1, 0))
+		hepsi.append(mxf)
+		if _yakin(xf.origin, avoid):
+			xs.append(mxf)
+			continue
+		uzak_m.append([mxf, uzak.size(), xf])
+		uzak.append(xf)
+		if not cols.is_empty():
+			uzak_c.append(cols[i])
+	_model_katisi(eski, GModel.pismis_ag(String(spec[0]), hedef), hepsi)
 	if xs.is_empty():
+		if not uzak_m.is_empty() and cadir_yakin_kur(parent):
+			load("res://scripts/level/cadir_yakin.gd").al(parent).ekle(String(spec[0]), hedef, eski, uzak_m)
 		return
 	# G26b (DÜZELTME 9): aynı türden yan yana çok çadır → iki bez tonu (dönüş zaten rastgele)
 	var xs_a: Array = []
@@ -370,6 +400,39 @@ static func _camp_model(parent: Node3D, eski: MultiMeshInstance3D, spec: Array, 
 		var umi := scatter(parent, mesh, uzak, uzak_c, eski.material_override if cols.is_empty() else null)
 		umi.set_meta("no_walk", true)
 		umi.remove_meta("xforms")
+		if cadir_yakin_kur(parent):
+			load("res://scripts/level/cadir_yakin.gd").al(parent).ekle(String(spec[0]), hedef, umi, uzak_m)
+
+
+static func cadir_yakin_kur(parent: Node3D) -> bool:
+	return parent != null and DisplayServer.get_name() != "headless"
+
+
+## Modele çevrilen çadırların çarpışması görünen modelin kabuğundan, görünen ölçekte: eski ağın kabuğu (yarıçap 3 m'ye
+## varıyor) kırpılmış modelden (en çok 2,3 m) büyüktü, büyük çadırların çevresinde görünmez duvar kalıyordu.
+static func _model_katisi(eski: MultiMeshInstance3D, aglar: Array, xfs: Array) -> void:
+	var body := eski.get_node_or_null("Solid") as StaticBody3D
+	if body == null or aglar.is_empty() or body.get_child_count() != xfs.size():
+		return
+	var pts := PackedVector3Array()
+	for m: Mesh in aglar:
+		pts.append_array(_kabuk(m))
+	if pts.size() < 4:
+		return
+	for i in xfs.size():
+		LoadingScreen.nabiz("solidify")
+		var t: Transform3D = xfs[i]
+		var k := t.basis.get_scale() * Vector3(0.97, 1.0, 0.97)
+		var sp := PackedVector3Array()
+		sp.resize(pts.size())
+		for j in pts.size():
+			sp[j] = pts[j] * k
+		var cps := ConvexPolygonShape3D.new()
+		cps.points = sp
+		var cs := body.get_child(i) as CollisionShape3D
+		cs.shape = cps
+		cs.transform = Transform3D(t.basis.orthonormalized(), t.origin)
+	eski.set_meta("no_walk", true)      # her çadırın kendi katısı var: WorldWalk eski ağın ölçüsünde ikinci kutu koymasın
 
 
 static func _yakin(p: Vector3, avoid: Array) -> bool:
@@ -378,6 +441,46 @@ static func _yakin(p: Vector3, avoid: Array) -> bool:
 		if q.distance_to(Vector2(p.x, p.z)) < YAKIN_M:
 			return true
 	return false
+
+
+## Çadırların kapladığı yerler: parent başına hücre sözlüğü. Aynı parent'a kurulan katmanlar birbirini görür; başka bir
+## kurucu kendi çadırını önceden cadir_kaydet ile yazarsa dolgu ordugâhı onun üstüne gelmez.
+const CADIR_HUCRE := 8.0
+
+static func cadir_kaydet(parent: Node, p: Vector3, r: float) -> void:
+	if not parent.has_meta("cadir_defteri"):
+		parent.set_meta("cadir_defteri", {})
+	var df: Dictionary = parent.get_meta("cadir_defteri")
+	var k := Vector2i(floori(p.x / CADIR_HUCRE), floori(p.z / CADIR_HUCRE))
+	if not df.has(k):
+		df[k] = []
+	(df[k] as Array).append(Vector3(p.x, p.z, r))
+
+
+## p'deki r yarıçaplı şey kayıtlı bir çadıra değiyor mu
+static func cadir_degiyor(parent: Node, p: Vector3, r: float, pay := 0.4) -> bool:
+	if not parent.has_meta("cadir_defteri"):
+		return false
+	var df: Dictionary = parent.get_meta("cadir_defteri")
+	var k := Vector2i(floori(p.x / CADIR_HUCRE), floori(p.z / CADIR_HUCRE))
+	for i in range(-1, 2):
+		for j in range(-1, 2):
+			for c: Vector3 in df.get(k + Vector2i(i, j), []):
+				if Vector2(c.x - p.x, c.y - p.z).length() < c.z + r + pay:
+					return true
+	return false
+
+
+## Çadıra değiyorsa yakınında boş yer arar (yasak: avoid ve gizle dikdörtgenleri). Yer yoksa Vector3.INF
+static func cadir_disina(parent: Node, p: Vector3, r: float, yasak: Array, rn: RandomNumberGenerator, pay := 0.4) -> Vector3:
+	if not cadir_degiyor(parent, p, r, pay):
+		return p
+	for k in 14:
+		var a := rn.randf() * TAU
+		var q := p + Vector3(sin(a), 0, cos(a)) * (r + rn.randf_range(1.0, 3.0) + k * 0.6)
+		if not _blocked(q, yasak) and not cadir_degiyor(parent, q, r, pay):
+			return q
+	return Vector3.INF
 
 
 ## Ordugâh: halka biçiminde yüzlerce çadır, köşkler, ağaçlar, uzak askerler, atlar ve duman sütunları.
@@ -394,6 +497,21 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 	var bands := [Color("7a3a2e"), Color("3e4c68"), Color("56603e"), Color("9a7442")]
 	var groups: Array = [[], [], [], []]
 	var gcols: Array = [[], [], [], []]
+	# Yer değiştirme zarı ayrı: asıl sıra (çadırların eski yerleri, renkleri, boyları) aynı kalır
+	var rk := RandomNumberGenerator.new()
+	rk.seed = seed * 31 + 7
+	var yasak: Array = avoid + gizle
+	# Paşa köşkleri zar kullanmaz: yerleri önce deftere girer ki çadırlar onların içine düşmesin
+	var kosk: Array = []
+	for i in 8:
+		var ka := TAU * i / 8.0 + 0.3
+		var kp := center + Vector3(sin(ka) * (r1 * 0.7), 0, cos(ka) * (r1 * 0.7))
+		if _blocked(kp, avoid) or _blocked(kp, gizle):
+			continue
+		kp = cadir_disina(parent, kp, 3.8, yasak, rk)
+		if kp != Vector3.INF:
+			cadir_kaydet(parent, kp, 3.8)
+			kosk.append([kp, ka])
 	var tries := 0
 	var placed := 0
 	while placed < count and tries < count * 8:
@@ -413,6 +531,16 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		# "diz boyu minyatür çadır", G26 denetimi). Rastgele sayılar çekildikten sonra: rng ve öteki çadırlar aynı
 		if _blocked(p, gizle):
 			continue
+		# Birbirine bakılmadan saçılınca çift çadırlar oluyordu (biri ötekinin içinde): değen çadır yakındaki boş yere geçer
+		var tur: int = (groups[g].size() * 7 + g) % 5
+		var cr: float = maxf(s * (1.05 if tur < 3 else (0.92 if tur == 3 else 1.45)), 2.1)
+		var yer := cadir_disina(parent, p, cr, yasak, rk)
+		if yer == Vector3.INF:
+			continue
+		if yer != p:
+			yer.y = height.call(yer.x, yer.z) - 0.1
+			xf.origin = yer
+		cadir_kaydet(parent, xf.origin, cr)
 		groups[g].append(xf)
 		gcols[g].append(col)
 	for g in 4:
@@ -432,13 +560,10 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 				_camp_model(parent, smi, CAMP_MODEL[k], by_kind[k][0], by_kind[k][1], avoid, meshes[k])
 	# Paşa köşkleri
 	var pav: Array = []
-	for i in 8:
-		var a := TAU * i / 8.0 + 0.3
-		var p := center + Vector3(sin(a) * (r1 * 0.7), 0, cos(a) * (r1 * 0.7))
-		if _blocked(p, avoid) or _blocked(p, gizle):
-			continue
+	for kk: Array in kosk:
+		var p: Vector3 = kk[0]
 		p.y = height.call(p.x, p.z) - 0.1
-		pav.append(_t(p, Vector3(0, a, 0)))
+		pav.append(_t(p, Vector3(0, float(kk[1]), 0)))
 	if not pav.is_empty():
 		var pmesh := pavilion_mesh()
 		var pmi := scatter(parent, pmesh, pav, [], null, 0.85)
@@ -451,6 +576,9 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		# ASCI 44: çadırlardaki kural sancak, tuğ, köşk, at ve dumanda yoktu: bölümün düz alanında iki metre toprağa gömülü
 		# tuğun yalnız püskülü yerde duruyordu
 		if _blocked(p, avoid) or _blocked(p, gizle):
+			continue
+		p = cadir_disina(parent, p, 0.3, yasak, rk, 0.2)      # direk çadırın içinden çıkmasın
+		if p == Vector3.INF:
 			continue
 		p.y = height.call(p.x, p.z)
 		# G26: sancak ve tuğ G-modeli (dönüşümlü; çarpışmasız, bugünkü gibi)
@@ -480,7 +608,10 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 			kume.append([_t(q, Vector3(0, rng.randf() * TAU, 0)), {"side": "O", "coat": c, "hat": "bork", "arm": ""} if k == 0 else {"side": "C", "coat": c, "hat": "turban"}])
 		if _blocked(p, gizle):
 			continue
-		figs.append_array(kume if HALK0 else _halk_kumesi(p, n, height, seed * 7919 + i))
+		var hp := cadir_disina(parent, p, 1.2, yasak, rk, 0.1)      # küme çadırın içinde oturmasın
+		if hp == Vector3.INF:
+			continue
+		figs.append_array(kume if HALK0 else _halk_kumesi(hp, n, height, seed * 7919 + i))
 	var halk := Crowd.place(parent, figs, true, solid, havuz)
 	if not HALK0:
 		# Oyuncunun gezdiği yere yakın kümeler arada bir döner, birbirine bakar (uzaktakinin dönüşü görünmez)
@@ -496,13 +627,25 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		var base := center + Vector3(sin(a) * r, 0, cos(a) * r)
 		if _blocked(base, avoid):
 			continue
+		# At sırası çadırların içinden geçiyorsa sıra bütünüyle yana kayar
+		for t in 24:
+			var aday := base + Vector3(sin(a), 0, cos(a)) * (1.5 * ceilf(t * 0.5) * (1.0 if t % 2 == 0 else -1.0))
+			var bos := true
+			for k in 8:
+				var q := aday + Vector3(cos(a) * k * 1.3, 0, -sin(a) * k * 1.3)
+				if _blocked(q, avoid) or cadir_degiyor(parent, q, 1.2, 0.1):
+					bos = false
+					break
+			if bos:
+				base = aday
+				break
 		for k in 8:
 			var q := base + Vector3(cos(a) * k * 1.3, 0, -sin(a) * k * 1.3)
 			if _blocked(q, gizle):
 				rng.randi()      # sıra aynı kalsın
 				continue
 			q.y = height.call(q.x, q.z)
-			horses.append(_t(q, Vector3(0, a + PI / 2.0, 0)))
+			horses.append(_t(q, Vector3(0, a, 0)))      # sıraya dik, yan yana (burun kuyruğa diziliyor, iç içe giriyorlardı)
 			hcols.append([Color("6a4a2c"), Color("3a2a1e"), Color("c8b8a0"), Color("8a6a4a")][rng.randi() % 4])
 	scatter(parent, horse_mesh(), horses, hcols, null, 0.8 if solid else 0.0)
 	# Duman sütunları (ocaklar)
@@ -742,7 +885,7 @@ static func city_walls(parent: Node3D, line_z: float, length: float, facing := 1
 	for i in 160:
 		var p := Vector3(rng.randf_range(-length * 0.5, length * 0.5), 0, line_z + facing * rng.randf_range(18.0, 90.0))
 		var s := Vector3(rng.randf_range(5.0, 10.0), rng.randf_range(5.0, 12.0) + absf(p.z - line_z) * 0.08, rng.randf_range(5.0, 10.0))
-		hx.append(_t(p, Vector3(0, rng.randf() * 0.4, 0), s))
+		hx.append(Transform3D(Basis(Vector3.UP, rng.randf() * 0.4) * Basis.from_scale(s), p))
 		hc.append([Color("e8d8c0"), Color("d8c0a0"), Color("c8a888"), Color("e0ccb0")][i % 4])
 	scatter(parent, house_mesh(), hx, hc)
 	for i in 5:
@@ -895,9 +1038,20 @@ static func ground_detail(parent: Node3D, area: Rect2, count: int, height: Calla
 			var v := rng.randi() % 3
 			(rocks[v] as Array).append([_t(p + Vector3(0, -0.06 * s, 0), Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.2, 0.2)), Vector3(s * rng.randf_range(0.9, 1.5), s, s * rng.randf_range(0.9, 1.4))),
 				Color("8e8878").lerp(Color("b4aa98"), rng.randf())])
-	var gi := scatter(parent, Nature.tuft(), tx, tc, Nature.grass_material())
-	gi.visibility_range_end = 70.0
-	gi.set_meta("soft", true)      # çimen: içinden yürünür
+	# 32 m'lik karelere bölünür: Godot görünme uzaklığını düğümün ortasından ölçer; tek parçayken geniş alanların kenarında
+	# ayağın dibinde bile çimen yoktu, ortadan 70 m uzaklaşınca da hepsi birden siliniyordu
+	var kare := {}
+	for i in tx.size():
+		var o: Vector3 = (tx[i] as Transform3D).origin
+		var h := Vector2i(floori(o.x / 32.0), floori(o.z / 32.0))
+		if not kare.has(h):
+			kare[h] = [[], []]
+		kare[h][0].append(tx[i])
+		kare[h][1].append(tc[i])
+	for h: Vector2i in kare:
+		var gi := scatter(parent, Nature.tuft(), kare[h][0], kare[h][1], Nature.grass_material())
+		gi.visibility_range_end = 70.0
+		gi.set_meta("soft", true)      # çimen: içinden yürünür
 	for v in 3:
 		var xs: Array = []
 		var cs: Array = []

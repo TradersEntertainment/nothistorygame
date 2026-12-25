@@ -16,11 +16,11 @@ const AGAC := {
 		"taclar": [[Vector3(0, 1.2, 0), Vector3(2.0, 1.4, 2.0), Color("8c3a74"), Color("b05c98")],
 			[Vector3(1.1, 0.5, 0.4), Vector3(1.3, 1.0, 1.3), Color("843068"), Color("a85490")],
 			[Vector3(-1.0, 0.7, -0.5), Vector3(1.4, 1.0, 1.3), Color("943e7c"), Color("b86ca0")]]},
-	"badem": {"ad": "Badem (çiçekte)", "th": 1.8, "tr": 0.15, "tc": Color("4e3a2c"), "boy": 4.6,
+	"badem": {"ad": "Badem", "th": 1.8, "tr": 0.15, "tc": Color("4e3a2c"), "boy": 4.6,
 		"cicek": Color("fbe6ec"), "cicek2": Color("f4b8c8"),
 		"taclar": [[Vector3(0, 1.1, 0), Vector3(1.7, 1.3, 1.7), Color("f4d4de"), Color("fff0f4")],
 			[Vector3(0.9, 0.4, -0.4), Vector3(1.1, 0.9, 1.1), Color("eec4d2"), Color("fce4ec")]]},
-	"kiraz": {"ad": "Kiraz (çiçekte)", "th": 2.2, "tr": 0.18, "tc": Color("5a3e30"), "boy": 6.0,
+	"kiraz": {"ad": "Kiraz", "th": 2.2, "tr": 0.18, "tc": Color("5a3e30"), "boy": 6.0,
 		"cicek": Color("fffafa"), "cicek2": Color("f8d8e0"),
 		"taclar": [[Vector3(0, 1.6, 0), Vector3(2.2, 1.8, 2.2), Color("f6e4ea"), Color("ffffff")],
 			[Vector3(-1.2, 0.6, 0.6), Vector3(1.3, 1.1, 1.3), Color("f0dae2"), Color("fdf0f4")]]},
@@ -244,7 +244,7 @@ static func tree_mesh(tur: String, lod: int) -> ArrayMesh:
 	if lod == 0 and not kt in ["servi", "cali", "kutuk"] and String(BitkiKit.TUR[kt]["bicim"]) in ["yayvan", "oval", "semsiye"]:
 		var kume := load("res://scripts/level/agac_kume.gd")
 		if kume.acik():      # yanına gidilen bahçe ağacı: gövdesi birleşik, yaprağı sık
-			return kume.kit_ag(kt, BitkiKit.TUR[kt], 0, true)
+			return kume.kit_ag(kt, BitkiKit.tanim(kt), 0, true)
 	return BitkiKit.agac(tur, lod)
 
 

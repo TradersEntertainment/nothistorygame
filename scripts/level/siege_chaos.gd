@@ -223,11 +223,18 @@ func _make_runners() -> void:
 
 
 func _process(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	# Oyuncu uzaktayken (açık dünya) koşanlar 4 karede bir ilerler; sesleri de yalnız yakından duyulur
+	_uzak = cam != null and _uzaklik(cam.global_position) > UZAK
+	_birik += delta
+	if _uzak and Engine.get_process_frames() % 4 != 0:
+		return
+	delta = _birik
+	_birik = 0.0
 	_t += delta
 	var pp := Vector3.INF
 	if player and is_instance_valid(player):
 		pp = player.global_position
-	var cam := get_viewport().get_camera_3d()
 	# HIZ A6 sıkı yerleşim (Assault._update_runners gibi): her poz ağına yalnız o an o pozda olanlar art arda yazılır, ağ yalnız
 	# onları çizer. Eskiden her koşan üç ağın üçünde de vardı (ikisinde 1 mm'lik gizli kopya): üç kat yazım, üç kat köşe
 	for g in _groups.size():
@@ -242,8 +249,56 @@ func _process(delta: float) -> void:
 			if mm.visible_instance_count != c:
 				mm.visible_instance_count = c
 				(_groups[g][2][m] as Node3D).visible = c > 0
-	if _active and not _rout:
+	if _active and not _rout and not _uzak:
 		_sounds(delta)
+
+
+const UZAK := 150.0
+var _uzak := false
+var _birik := 0.0
+
+## Kuşağa (area) yatay uzaklık
+func _uzaklik(p: Vector3) -> float:
+	return Vector2(p.x, p.z).distance_to(Vector2(p.x, p.z).clamp(area.position, area.end))
+
+
+## Oyuncu bu noktadaki kişiyi görmüyor mu: kadraj dışı, çok uzak ya da önünde duvar/kule var
+func _gorulmez(cam: Camera3D, p: Vector3) -> bool:
+	if cam == null:
+		return true
+	var h := p + Vector3(0, 1.0, 0)
+	if cam.global_position.distance_to(h) > 70.0 or not (cam.is_position_in_frustum(h) or cam.is_position_in_frustum(h + Vector3(0, 0.8, 0))):
+		return true
+	for y: float in [0.6, 1.65]:
+		if get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(cam.global_position, p + Vector3(0, y, 0), 1)).is_empty():
+			return false
+	return true
+
+
+## Bozgunda yolunun ucuna varana yeni parça: önce iç sura (alçak z), oradan surun dibi boyunca oyuncudan uzağa.
+## Boş yer bulunamazsa false (aynı yolda koşmayı sürdürür, sonraki uçta yeniden denenir).
+func _kac(r: Dictionary, p: Vector3, pp: Vector3) -> bool:
+	var ic := p.z <= area.position.y + 2.5
+	var kac := 1.0 if pp.x == INF or p.x >= pp.x else -1.0
+	for i in 5:
+		var b: Vector3
+		if ic:
+			b = Vector3(p.x + kac * _rng.randf_range(7.0, 18.0) * (1.0 if i < 4 else -1.0), 0, area.position.y + _rng.randf_range(0.0, 2.2))
+		else:
+			b = Vector3(p.x + _rng.randf_range(-3.0, 9.0) * kac, 0, area.position.y + _rng.randf_range(0.0, 1.8))
+		b.x = clampf(b.x, area.position.x, area.end.x)
+		var a := Vector3(p.x, 0, p.z)
+		if a.distance_to(b) < 2.0:
+			continue
+		var ys := _clear_line(a, b)
+		if ys.is_empty():
+			continue
+		_segs.append([a, b, ys, a.distance_to(b)])
+		r["seg"] = _segs.size() - 1
+		r["t"] = 0.0
+		r["dir"] = 1.0
+		return true
+	return false
 
 
 ## Kargaşanın sesi: uzaktan narası, kılıç şakırtısı, bağırış, düşenin çığlığı; şehrin çanları
@@ -283,10 +338,14 @@ func _step(i: int, delta: float, pp: Vector3, cam: Camera3D) -> void:
 		r["t"] = float(r["t"]) + float(r["dir"]) * float(r["speed"]) * delta / len
 		if float(r["t"]) >= 1.0 or float(r["t"]) <= 0.0:
 			r["t"] = clampf(float(r["t"]), 0.0, 1.0)
-			if _rout and _end_z(s, float(r["t"])) <= area.position.y + 2.5:
-				# Bozgunda iç sura (kapıya) varan gözden kaybolur
-				r["gone"] = true
-				return
+			if _rout:
+				# Bozgun: iç sura varan, oyuncu görmüyorsa kapıdan çıkmış sayılır; görüyorsa sur dibinden koşmayı sürdürür
+				var uc := _seg_point(s, float(r["t"]))
+				if uc.z <= area.position.y + 2.5 and _gorulmez(cam, uc):
+					r["gone"] = true
+					return
+				if _kac(r, uc, pp):
+					return      # yeni parçanın başı aynı nokta: sonraki karede oradan sürer
 			r["dir"] = -float(r["dir"])
 			# Kimi ucunda bir an duraksar, etrafına bakınır (kargaşa: nereye koşacağını bilemeyen)
 			if _rng.randf() < 0.45 and not _rout:
@@ -321,16 +380,12 @@ func _step(i: int, delta: float, pp: Vector3, cam: Camera3D) -> void:
 	_dolu[grp][pose] = n + 1
 
 
-func _end_z(s: Array, t: float) -> float:
-	return (s[1] as Vector3).z if t >= 0.5 else (s[0] as Vector3).z
-
-
 ## Koşanlar sahneye katılır (true) ya da çekilir (false): oyuncunun görmediği yerde, birer birer.
 func set_active(on: bool) -> void:
 	_active = on
 
 
-## Bozgun: herkes iç sura (alçak z) doğru, daha hızlı koşar; ucuna varan kapıdan çıkmış sayılır.
+## Bozgun: herkes iç sura (alçak z) doğru, daha hızlı koşar; yolu iç sura varmayan ucunda yeni yol bulur (_kac).
 func rout() -> void:
 	_rout = true
 	for r: Dictionary in _run:
@@ -426,8 +481,9 @@ func _vignette(kind: int, c: Vector3) -> Array:
 					{"side": "B", "coat": Crowd.BYZ_COATS[(i + k) % 6], "arm": "" if carry else "spear_shield", "pose": "", "cycle": "pass" if carry else "cover"}, 0.45])
 			return out
 		_:
-			# Yerde yatan ölü (üstü örtülmemiş), yanında devrik kalkanlı biri
-			var lie := Transform3D(b * Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.13, 0))
+			# Yerde yatan ölü (üstü örtülmemiş). Kökü ayağında: 0,85 m geri alınır ki beden denenen yerin (c, 1 m) ortasında
+			# kalsın; eskiden başı duvarın, yığının içine girebiliyor, koşanlar üstünden geçiyordu
+			var lie := Transform3D(b * Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.13, 0) + b * Vector3(0, 0, -0.85))
 			return [[c, lie, {"side": "B", "coat": Crowd.BYZ_COATS[(i + 4) % 6], "arm": "", "pose": "dead"}, 1.0]]
 
 

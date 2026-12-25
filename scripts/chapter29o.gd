@@ -409,7 +409,7 @@ func _climb() -> void:
 			if is_instance_valid(n):
 				n.queue_free())
 	Audio.sfx("splash", -2.0, 0.9)
-	Vfx.steam(self, up + Vector3(0, 1.6, 0))
+	Vfx.steam(self, up + Vector3(0, 1.6, 0), false, 2.0)
 	Fx.trauma(0.5)
 	climbed = true
 	await get_tree().create_timer(0.5, false).timeout

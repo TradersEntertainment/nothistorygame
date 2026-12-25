@@ -69,7 +69,25 @@ static func kur(p: Node3D, gy: Callable) -> void:
 			var q: Vector3 = yer.call(sx * (18.6 + 1.7 * fposmod(i * 0.43, 1.0)), 108.0 + (i / 2) * 7.2 + (1.6 if i % 2 else 0.0), -0.05)
 			xs.append(Transform3D(Basis(Vector3.UP, (0.0 if sx < 0.0 else PI) + 0.35 * sin(i * 2.1)).scaled(Vector3.ONE * (0.94 + 0.14 * fposmod(i * 0.37, 1.0))), q))
 		GModel.coklu(kok, "asker_cadiri2", hd, xs, false)
+		cadir_katisi(kok, xs)
 	_yolu_ac()
+
+
+## GModel.coklu ile kurulan asker çadırlarının çarpışması (Night.tent'in silindiri): ilk sıraların içinden yürünüyordu
+static func cadir_katisi(kok: Node3D, xs: Array, r := 1.8) -> void:
+	var b := StaticBody3D.new()
+	b.name = "CadirKati"
+	b.set_meta("no_climb", true)
+	for xf: Transform3D in xs:
+		var u := xf.basis.get_scale().x
+		var sh := CylinderShape3D.new()
+		sh.radius = r * u
+		sh.height = 2.7
+		var cs := CollisionShape3D.new()
+		cs.shape = sh
+		cs.position = xf.origin + Vector3(0, 1.35, 0)
+		b.add_child(cs)
+	kok.add_child(b)
 
 
 ## Uzak yaşam katmanının çadırları yolun ortasına düşmesin (biri tam yolun üstündeydi)

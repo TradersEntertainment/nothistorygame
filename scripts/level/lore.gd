@@ -25,6 +25,7 @@ var _items: Array[Node3D] = []
 var _hud: Node
 var _player: Node3D
 var _t := 0.0
+var _dagildi := false      # sayfalar yerlerine kondu (yer araması karelere yayılır)
 
 
 static func total() -> int:
@@ -66,7 +67,12 @@ func _place() -> void:
 	var spots: Array[Vector3] = []
 	for f: Vector3 in fixed:
 		spots.append(_yere(f))
-	spots.append_array(_pick_spots(maxi(int(PAGES[key]) - fixed.size(), 0)))
+	var kalan := maxi(int(PAGES[key]) - fixed.size(), 0)
+	if kalan > 0 or not yakin.is_empty():      # yerlerin hepsi verildiyse aranmaz
+		spots.append_array(await _pick_spots(kalan))
+		if not is_inside_tree() or not is_instance_valid(_player):
+			return
+	_dagildi = true
 	for i in spots.size():
 		var id := "%s_%d" % [key, i + 1]
 		if GameState.lore.has(id) and not GameState.autotest:
@@ -98,7 +104,7 @@ func _process(delta: float) -> void:
 
 ## Bu bölümde alınacak sayfa kalmadı mı
 func bitti() -> bool:
-	return _items.is_empty()
+	return _dagildi and _items.is_empty()
 
 
 func _collect(it: Node3D) -> void:
@@ -149,6 +155,7 @@ func _yere(p: Vector3) -> Vector3:
 	return p if h.is_empty() else (h.position as Vector3) + Vector3(0, 0.01, 0)
 
 
+## Arama bir kerede 40 bin ışın demekti (oyun takılıyordu): kare başına 150 hücre
 func _pick_spots(count: int) -> Array[Vector3]:
 	var space := _player.get_world_3d().direct_space_state
 	var ex: Array[RID] = [(_player as CollisionObject3D).get_rid()]
@@ -162,6 +169,11 @@ func _pick_spots(count: int) -> Array[Vector3]:
 	while head < queue.size() and floor_y.size() < MAX_CELLS:
 		var c: Vector2i = queue[head]
 		head += 1
+		if head % 150 == 0:
+			await get_tree().physics_frame
+			if not is_inside_tree() or not is_instance_valid(_player) or not _player.is_inside_tree():
+				return []
+			space = _player.get_world_3d().direct_space_state
 		var fy: float = floor_y[c]
 		var blocked := 0
 		for d: Vector2i in dirs:

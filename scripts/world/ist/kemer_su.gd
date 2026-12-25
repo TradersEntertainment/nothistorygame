@@ -218,15 +218,15 @@ static func _deck(root: Node3D, body: StaticBody3D, p: Dictionary, slabs: Array,
 		var ang: float = s[1]
 		var ln: float = s[2]
 		var b := Basis.from_euler(Vector3(0, 0, ang))
-		xs.append(Transform3D(b.scaled(Vector3(ln, 1, 1)), c))
+		xs.append(Transform3D(b * Basis.from_scale(Vector3(ln, 1, 1)), c))
 		_add_shape(body, _box_shape(Vector3(ln, SLAB_T, w)), c, Vector3(0, 0, ang))
 		var up := b * Vector3(0, SLAB_T * 0.5 + 0.55, 0)
 		for sz in [-1.0, 1.0]:
 			var rp: Vector3 = c + up + Vector3(0, 0, sz * (w * 0.5 - 0.25))
-			rails.append(Transform3D(b.scaled(Vector3(ln, 1, 1)), rp))
+			rails.append(Transform3D(b * Basis.from_scale(Vector3(ln, 1, 1)), rp))
 			_add_shape(body, _box_shape(Vector3(ln, 1.1, 0.5)), rp, Vector3(0, 0, ang))
 		var cp: Vector3 = c + b * Vector3(0, SLAB_T * 0.5 + 0.3, 0)
-		caps.append(Transform3D(b.scaled(Vector3(ln, 1, 1)), cp))
+		caps.append(Transform3D(b * Basis.from_scale(Vector3(ln, 1, 1)), cp))
 		_add_shape(body, _box_shape(Vector3(ln, 0.6, 1.9)), cp, Vector3(0, 0, ang))
 	KIT.multi(root, slab_mesh, Props.mat(Color("cbb68c"), 0.0, false, "ashlar", false), xs)
 	KIT.multi(root, rail_mesh, Props.mat(Color("d9c69e"), 0.0, false, "ashlar", false), rails)
@@ -303,7 +303,7 @@ static func _build_far(root: Node3D, p: Dictionary, lod: int) -> void:
 		var yb := deck_top(p, float(i + m) / n)
 		var ang := atan2(yb - ya, x1 - x0)
 		var ln := (x1 - x0) / cos(ang) + 0.2
-		decks.append(Transform3D(Basis.from_euler(Vector3(0, 0, ang)).scaled(Vector3(ln, SLAB_T + 1.1, DECK_W)), Vector3((x0 + x1) * 0.5, (ya + yb) * 0.5 - (SLAB_T - 1.1) * 0.5 - 0.3, 0)))
+		decks.append(Transform3D(Basis.from_euler(Vector3(0, 0, ang)) * Basis.from_scale(Vector3(ln, SLAB_T + 1.1, DECK_W)), Vector3((x0 + x1) * 0.5, (ya + yb) * 0.5 - (SLAB_T - 1.1) * 0.5 - 0.3, 0)))
 		i += m
 	var unit := BoxMesh.new()
 	unit.size = Vector3.ONE

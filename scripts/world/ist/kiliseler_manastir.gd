@@ -131,11 +131,18 @@ static func manastir(b: IstKB) -> void:
 	# ---- ayrıntılar
 	# kapı geçidi kemeri (dış ve iç yüzde), kule penceresi, taş çerçeve
 	for zz in [E + td * 0.5 + 0.03, E - td * 0.5 - 0.03]:
-		var nrm := Vector3(0, 0, 1.0 if zz > E else -1.0)
-		b.vc(Vector3(0, arch_h - 0.05, zz), gate_w * 0.5 + 0.2, 0.06, IstKB.MARBLE, 14, Vector3(90, 0, 0), -1.0, true)
-		b.vc(Vector3(0, arch_h - 0.05, zz + nrm.z * 0.03), gate_w * 0.5, 0.06, IstKB.DARK, 14, Vector3(90, 0, 0), -1.0, true)
-		b.vb(Vector3(0, 0, zz + nrm.z * 0.015), Vector3(gate_w + 0.4, arch_h - 0.05, 0.03), IstKB.MARBLE, "")
-		b.vb(Vector3(0, 0, zz + nrm.z * 0.03), Vector3(gate_w, arch_h - 0.05, 0.03), IstKB.DARK, "")
+		# Geçit açık: yalnız mermer çerçeve (söveler, lento, üstünde sağır kemer). Eskiden boşluğun iki yüzüne koyu levha
+		# konmuştu: avlu görünmüyor, siyah perdenin içinden yürünüyordu
+		for sg in [-1.0, 1.0]:
+			b.vb(Vector3(sg * (gate_w * 0.5 + 0.12), 0, zz), Vector3(0.24, arch_h, 0.09), IstKB.MARBLE, "marble")
+		b.vb(Vector3(0, arch_h, zz), Vector3(gate_w + 0.72, 0.3, 0.13), IstKB.MARBLE, "marble")
+		var kr := gate_w * 0.5 + 0.06
+		var ky := minf(1.0, (th - arch_h - 0.62) / (kr + 0.13))       # kule alçaksa kemer basık
+		for i in 11:
+			var ka := PI * (i + 0.5) / 11.0
+			b.vb(Vector3(cos(ka) * kr, arch_h + 0.3 + sin(ka) * kr * ky, zz), Vector3(0.26, PI * kr / 11.0 - 0.02, 0.09), IstKB.MARBLE if i % 2 == 0 else IstKB.BRICK, "", Vector3(0, 0, rad_to_deg(ka)), true)
+		b.vb(Vector3(0, arch_h + 0.42, zz), Vector3(0.12, 0.72 * ky, 0.07), IstKB.MARBLE)
+		b.vb(Vector3(0, arch_h + 0.3 + 0.5 * ky, zz), Vector3(0.44, 0.12, 0.07), IstKB.MARBLE)
 	for sgn in [-1.0, 1.0]:
 		b.win(Vector3(sgn * (gate_w * 0.5 + jamb * 0.5), arch_h + 0.5, E + td * 0.5), Vector3(0, 0, 1), 0.5, 1.2)
 		b.win(Vector3(sgn * (gate_w * 0.5 + jamb * 0.5), arch_h + 0.5, E - td * 0.5), Vector3(0, 0, -1), 0.5, 1.2)
@@ -144,7 +151,7 @@ static func manastir(b: IstKB) -> void:
 	b.band_ring(Vector3(0, 0, E), tw * 0.5, td * 0.5, th - 0.6, 0.16)
 	b.band_ring(Vector3(0, 0, E), tw * 0.5, td * 0.5, arch_h + 0.2, 0.14)
 	b.cross(Vector3(0, th + 0.3, E), 1.0)
-	b.lamp(Vector3(gate_w * 0.5 + 0.2, 2.4, E + td * 0.5 + 0.07), 0.9)
+	b.lamp(Vector3(gate_w * 0.5 + 0.5, 2.2, E + td * 0.5), 1.1, Vector3(0, 0, 1))
 	# duvar bantları ve payandalar (dışta)
 	b.band_ring(Vector3(0, 0, 0), E + 0.7, E + 0.7, wh * 0.5, 0.18, true)
 	# hücre cephesi: kapılar ve pencereler (revağın arkasında)
@@ -161,8 +168,8 @@ static func manastir(b: IstKB) -> void:
 	b.ridge(Vector3(rx, rh + clampf(b.S(2.4), 1.2, 2.4), rz), rl + 0.5)
 	b.band_ring(Vector3(rx, 0, rz), rw * 0.5, rl * 0.5, rh - 0.5, 0.16)
 	# kuyu başı vb.: avluda taş ağızlıklı kuyu + gülle yığını yerine küp (testi) dizisi
-	b.sc(Vector3(-E * 0.32, 0, E * 0.62), 0.8, 0.9, IstKB.STONE_D, "ashlar", 10)
-	b.sc(Vector3(-E * 0.32, 0.9, E * 0.62), 0.6, 0.05, IstKB.DARK, "", 10)
+	if not b.dry:
+		IstHalicKit.kuyu_bilezigi(b.host, Vector3(-E * 0.32, 0, E * 0.62), 0.8, 0.9, IstKB.STONE_D)
 	b.grass_patch(Vector3(E * 0.8, 0, E * 0.5), 3.0, 2.0)
 	b.grass_patch(Vector3(-E * 0.75, 0, -E * 0.3), 2.0, 2.6)
 	b.flush()
@@ -221,8 +228,8 @@ static func ayazma(b: IstKB) -> void:
 	b.vb(Vector3(0, 1.1, -l * 0.5 + wt + 0.08), Vector3(0.7, 1.0, 0.04), Color("5f3a22"))              # ikona tahtası
 	b.vc(Vector3(0, 1.9, -l * 0.5 + wt + 0.1), 0.22, 0.03, IstKB.GOLD, 10, Vector3(90, 0, 0), -1.0, true) # hale
 	b.vb(Vector3(0, 0.95, -l * 0.5 + wt + 0.12), Vector3(0.06, 0.3, 0.05), IstKB.GOLD)
-	b.lamp(Vector3(-0.8, 1.2, -l * 0.5 + wt + 0.35), 0.9)
-	b.lamp(Vector3(0.8, 1.2, -l * 0.5 + wt + 0.35), 0.9)
+	b.lamp(Vector3(-0.8, 1.2, -l * 0.5 + wt), 0.9, Vector3(0, 0, 1), true)
+	b.lamp(Vector3(0.8, 1.2, -l * 0.5 + wt), 0.9, Vector3(0, 0, 1), true)
 	b.win(Vector3(0, 2.2, 0.0) + Vector3(w * 0.5, 0, 0), Vector3(1, 0, 0), 0.5, 1.0)
 	b.band_ring(Vector3(0, 0, 0), w * 0.5, l * 0.5, h - 0.7, 0.16, true)
 	# dama haç ve çarşaf (adak bezleri) ağacı: çınarın dallarına bağlı kırmızı-beyaz şeritler
@@ -328,6 +335,6 @@ static func nisi(b: IstKB) -> void:
 		b.vb(Vector3(0, 0.82, 0.07), Vector3(0.8, 0.08, 0.14), IstKB.MARBLE)                              # adak rafı
 		b.vb(Vector3(0, 2.62, 0.0), Vector3(0.06, 0.5, 0.06), IstKB.GOLD)
 		b.vb(Vector3(0, 2.8, 0.0), Vector3(0.3, 0.06, 0.06), IstKB.GOLD)
-		b.lamp(Vector3(0.32, 0.9, 0.17), 0.7)
+		b.lamp(Vector3(0.28, 0.9, 0.075), 0.8, Vector3.ZERO, true)
 		b.vc(Vector3(-0.9, 0.8, 0.5), 0.12, 0.22, IstKB.TILE_D, 8, Vector3.ZERO, 0.08)                   # adak küpü
 	b.flush()

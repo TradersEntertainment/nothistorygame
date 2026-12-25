@@ -27,6 +27,11 @@ static func wait(n: Node, s: float) -> void:
 	await n.get_tree().create_timer(s, false).timeout      # duraklatmada beklemez
 
 
+## Bölüm beklerken kapandıysa (menüye dönüş, bölüm değişimi) sahne ya da oyuncu silinmiştir: sonrası yapılmaz
+static func _gitti(scene, player) -> bool:
+	return not is_instance_valid(scene) or not is_instance_valid(player) or not (scene as Node).is_inside_tree()
+
+
 static func rig_of(node: Node) -> Rig:
 	if node == null:
 		return null
@@ -53,8 +58,12 @@ static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D
 		if not (ELLE and is_instance_valid(rg._held) and model.get_parent() == rg._held):
 			rg.hold_item(model, false, false)
 		await wait(scene, 0.9)
+		if _gitti(scene, player):
+			return
 		player.tuck_hand(false)
-		if is_instance_valid(model) and model.get_parent():
+		if not is_instance_valid(rg):
+			rg = null
+		if rg != null and is_instance_valid(model) and model.get_parent():
 			var dest := player.camera.global_transform * Vector3(0.0, -0.25, -0.8)
 			var gp := node as Person
 			var elle := ELLE and gp != null and gp.is_inside_tree() and Person.DEVIR
@@ -64,6 +73,8 @@ static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D
 				# gibi), eşya kalan kısa yolu gider. Eskiden eşya verenin göğsünden kameranın önüne 0,4 sn uçuyordu
 				gp._uzat(dest, Person.DEVIR_UZAN)
 				await wait(scene, Person.DEVIR_UZAN)
+				if _gitti(scene, player):
+					return
 				if not is_instance_valid(model) or not model.get_parent():
 					elle = false
 				dest = player.camera.global_transform * Vector3(0.0, -0.25, -0.8)
@@ -72,8 +83,9 @@ static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D
 				model.get_parent().remove_child(model)
 				scene.add_child(model)
 				model.global_transform = gt
-				rg.release_item()
-				if elle and is_instance_valid(gp):
+				if is_instance_valid(rg):
+					rg.release_item()
+				if elle and is_instance_valid(rg) and is_instance_valid(gp):
 					rg._hold_check = 1
 					gp._el_karis_bas(Person.DEVIR_BIRAK)
 					gp._uzat_birak(Person.DEVIR_BIRAK, true)
@@ -82,6 +94,8 @@ static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D
 				audit_distance(node, gt.origin, dest)
 				tw.tween_property(model, "global_position", dest, ELLE_SN if elle else 0.4).set_trans(Tween.TRANS_SINE)
 				await tw.finished
+				if _gitti(scene, player):
+					return
 			if uzatti and is_instance_valid(gp) and gp._devir_veren:
 				gp._el_karis_bas(Person.DEVIR_BIRAK)
 				gp._uzat_birak(Person.DEVIR_BIRAK, true)
@@ -92,6 +106,8 @@ static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D
 	Audio.sfx("cloth" if kind in ["kaftan", "apron"] else "newspaper", -12.0, 1.3)
 	player.show_prop(kind, hold)
 	# Eşya geri çekilmeden sonraki iş başlamasın (kaftan: giyinme görüntüsünde kutu yüzün önünde kalıyordu)
+	if _gitti(scene, player):
+		return
 	await wait(scene, maxf(1.0, hold + 0.7) if kind == "kaftan" else 1.0)
 
 
@@ -115,9 +131,12 @@ static func pass_to(scene: Node3D, player: Player, node: Node3D, model: Node3D, 
 		# W20 FX-E (3. tur, #3d): yaprak oyuncunun iki parmağının arasında gelir, karşıdaki tutunca oyuncu bırakır (elin
 		# eşyası ve tarayıcısı el_ver_birak'ta geri çıkar)
 		await (node as Person).receive_item(model, model.global_position, read, true, player)
-		player.el_ver_birak(0.0)
+		if is_instance_valid(player):
+			player.el_ver_birak(0.0)
 		return
 	var geri := func():
+		if not is_instance_valid(player):
+			return
 		player._stow(false)
 		player.tarayici_gizle(false)
 	scene.get_tree().create_timer(0.05 if instant() else 0.85, false).timeout.connect(geri)
@@ -137,6 +156,8 @@ static func pass_to(scene: Node3D, player: Player, node: Node3D, model: Node3D, 
 	tw.tween_property(model, "global_position", node.global_position + Vector3(0, 1.25, 0) + node.global_transform.basis.z * 0.35,
 			0.05 if instant() else 0.45).set_trans(Tween.TRANS_SINE)
 	await tw.finished
+	if _gitti(scene, player) or not is_instance_valid(rg) or not is_instance_valid(model):
+		return
 	rg.hold_item(model, read)
 
 
@@ -227,6 +248,8 @@ static func hand_rifle(scene: Node3D, player: Player, giver: Node3D) -> void:
 		var tw := scene.create_tween()
 		tw.tween_property(giver, "global_position", giver.global_position.move_toward(to, gap - 1.1), 0.05 if instant() else minf(1.6, (gap - 1.1) / 1.4))
 		await tw.finished
+		if _gitti(scene, player) or not is_instance_valid(giver):
+			return
 	player.face(giver.global_position + Vector3(0, 1.4, 0))
 	await take_from(scene, player, giver, rifle_model(), "rifle", 0.6)
 

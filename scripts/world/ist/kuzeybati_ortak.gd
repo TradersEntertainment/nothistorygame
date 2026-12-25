@@ -40,6 +40,8 @@ static func create(host: Node3D, name: String, k_: float, lod_: int, yon_deg: fl
 	var c := IstKbCtx.new()
 	c.k = k_
 	c.lod = lod_
+	if IstSehir.v2:
+		yon_deg = 0.0          # yeni şehirde yapıyı yerleştirici döndürür (IstSehir._place2_of): burada ikinci kez dönüyordu
 	c.yon = yon_deg
 	c.rng.seed = seed_
 	c.root = Node3D.new()
@@ -52,7 +54,7 @@ static func create(host: Node3D, name: String, k_: float, lod_: int, yon_deg: fl
 
 ## Kurucuyu geçici bir düğümde çalıştırıp tırmanış/konma listelerini toplar (önbellekli). builder(host, k, lod).
 static func harvest(key: String, builder: Callable, k_: float) -> Array:
-	var ck := "%s|%.3f" % [key, k_]
+	var ck := "%s|%.3f|%s" % [key, k_, IstSehir.v2]
 	if _harvest_cache.has(ck):
 		return _harvest_cache[ck]
 	var h := Node3D.new()

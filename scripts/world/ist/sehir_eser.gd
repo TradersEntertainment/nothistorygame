@@ -238,6 +238,47 @@ static func _sol(n: Node3D, size: Vector3, pos: Vector3, col: Color, pat: String
 		Props.box(n, size, pos, col)
 
 
+## Görünmez çarpışma kutusu (yalnız yakın katman): v2 şehrinde eserin ağını katılaştıran başka bir şey yok. Hepsi tek gövdede.
+static func _kat(n: Node3D, lod: int, boy: Vector3, yer: Vector3, yaw := 0.0) -> void:
+	if lod != 0:
+		return
+	var b := n.get_node_or_null("EserCarp") as StaticBody3D
+	if b == null:
+		b = StaticBody3D.new()
+		b.name = "EserCarp"
+		n.add_child(b)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = boy
+	cs.shape = bs
+	cs.position = yer
+	cs.rotation_degrees.y = yaw
+	b.add_child(cs)
+
+
+## Geçidin kemeri: iki ayağın arasında, üzengi noktasından (c) yukarı r yarıçaplı gerçek yay; önü arkası dolu, altı açık.
+## ust: dolgunun bittiği yükseklik (c'den), d: kalınlık (z boyunca). Kilit taşlı tuğla kaş iki yüzde de var.
+static func _gecit_kemeri(n: Node3D, lod: int, c: Vector3, r: float, ust: float, d: float, renk: Color) -> void:
+	var ag := IstSurlar.KULE.Ag.new()
+	var N := 14 if lod == 0 else 8
+	for i in N:
+		var a0 := PI * i / N
+		var a1 := PI * (i + 1) / N
+		var p0 := Vector3(cos(a0) * r, sin(a0) * r, 0)
+		var p1 := Vector3(cos(a1) * r, sin(a1) * r, 0)
+		for s: float in [-1.0, 1.0]:
+			var f := Vector3(0, 0, s * d * 0.5)
+			ag.quad(c + p0 + f, c + p1 + f, c + Vector3(p1.x, ust, 0) + f, c + Vector3(p0.x, ust, 0) + f, Vector3(0, 0, s), renk)
+			var k := 1.0 + 0.36 / r          # kaş taşları
+			var g := Vector3(0, 0, s * (d * 0.5 + 0.05))
+			var kas := (P_TUGLA_K if i % 2 == 0 else renk.darkened(0.08))
+			ag.quad(c + p0 + g, c + p1 + g, c + p1 * k + g, c + p0 * k + g, Vector3(0, 0, s), kas)
+			ag.quad(c + p0 * k + g, c + p1 * k + g, c + p1 * k + f, c + p0 * k + f, p0 + p1, kas.darkened(0.15))
+		var h := Vector3(0, 0, d * 0.5 + 0.05)
+		ag.quad(c + p0 - h, c + p1 - h, c + p1 + h, c + p0 + h, -(p0 + p1), renk.darkened(0.22))
+	ag.mesh_ekle(n, load("res://scripts/level/moloz.gd").tas_mat(), "GecitKemeri")
+
+
 ## Kemerli açıklık (cephede): koyu dikdörtgen + yarım daire tepe + tuğla kemer çerçevesi. nz: cephenin dış normali (±x ya da ±z)
 static func _arch(n: Node3D, c: Vector3, w: float, h: float, nrm: Vector3, lit: bool, gece: bool, lod: int) -> void:
 	var along_x := absf(nrm.z) > 0.5
@@ -266,6 +307,96 @@ static func _arch(n: Node3D, c: Vector3, w: float, h: float, nrm: Vector3, lit: 
 ## Sarayın kabartması (yalnız lod 0, tek ağ): köşelerde iki yöne dönüşümlü taşan yontma taş, pencerelerin çevresinde duvardan
 ## taşan taş-tuğla dönüşümlü kemer ve söve, zemin katta sütun başlıklarından kalkan kemerli revak. Eskiden desen düz duvar
 ## kâğıdı gibi, sütunlar kemersiz ve başlıksız duvarın önünde boşta duruyordu.
+static func _zemin_kat(n: Node3D, z0: float, z1: float, gece: bool) -> void:
+	var ag := IstSurlar.KULE.Ag.new()
+	var ic := SurfaceTool.new()
+	ic.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var demir := Color("35332f")
+	var tas := Color("b3a58a")
+	var R := 1.2
+	var Y0 := 1.0
+	var ym := Y0 + 3.4 - R
+	var ust := func(dx: float) -> float: return ym + sqrt(maxf(R * R - dx * dx, 0.0))
+	for side: float in [1.0, -1.0]:
+		var zf := z1 if side > 0.0 else z0
+		var nrm := Vector3(0, 0, side)
+		var tur: Array = ["izgara", "izgara", "aralik", "izgara", "kapi", "izgara"] if side > 0.0 else ["izgara", "kapi", "izgara", "aralik", "izgara", "izgara"]
+		for k in 6:
+			var x := -10.0 + k * 4.0
+			var t: String = tur[k]
+			var guc: float = ([0.45, 0.9, 1.0, 0.3, 0.0, 0.65][k] if side > 0.0 else [0.3, 0.0, 0.7, 1.0, 0.4, 0.8][k]) * (1.0 if gece else 0.16)
+			if t != "kapi":      # içerinin ışığı: kandilin çevresi sıcak, kemerin kıyısı karanlık; altta döşeme çizgisi
+				var o := Vector3(x + [0.35, -0.3, 0.15, -0.4, 0.0, 0.25][k], Y0 + 1.75, zf + side * 0.066)
+				var cev: Array = [Vector3(x - R, Y0, o.z), Vector3(x, Y0, o.z), Vector3(x + R, Y0, o.z), Vector3(x + R, Y0 + 1.2, o.z)]
+				for q in 9:
+					cev.append(Vector3(x + cos(PI * q / 8.0) * R, ym + sin(PI * q / 8.0) * R, o.z))
+				cev.append(Vector3(x - R, Y0 + 1.2, o.z))
+				var hal: Array = [[0.0, Color(0.95, 0.62, 0.26)], [0.16, Color(0.72, 0.38, 0.13)], [0.5, Color(0.3, 0.14, 0.055)], [1.0, Color(0.055, 0.032, 0.026)]]
+				for h in 3:
+					for q in cev.size():
+						var a: Vector3 = cev[q]
+						var b: Vector3 = cev[(q + 1) % cev.size()]
+						var ca := (hal[3][1] as Color).lerp(hal[h][1], guc if h < 3 else 0.0)
+						var cb := (hal[3][1] as Color).lerp(hal[h + 1][1], guc)
+						var p := [o.lerp(a, hal[h][0]), o.lerp(b, hal[h][0]), o.lerp(b, hal[h + 1][0]), o.lerp(a, hal[h + 1][0])]
+						var c := [ca, ca, cb, cb]
+						for i: int in [0, 1, 2, 0, 2, 3]:
+							ic.set_color(c[i])
+							ic.set_normal(nrm)
+							ic.add_vertex(p[i])
+			if t == "izgara":      # dövme demir parmaklık: dik çubuklar, üç yatay kuşak
+				for q in 7:
+					var dx := -0.99 + q * 0.33
+					ag.kutu(Vector3(x + dx, Y0, zf + side * 0.12), Vector3.RIGHT, nrm, 0.042, float(ust.call(dx)) - Y0, 0.034, demir.lightened(0.05 * (q % 2)))
+				for y: float in [Y0 + 0.5, Y0 + 1.35, Y0 + 2.2]:
+					ag.kutu(Vector3(x, y, zf + side * 0.11), Vector3.RIGHT, nrm, R * 2.0, 0.055, 0.05, demir.darkened(0.15))
+				continue
+			for s: float in [-1.0, 1.0]:      # iki kanat: dörder kalas, iki demir kuşak, halka; "aralik"ta sol kanat dışa açık
+				var acik := t == "aralik" and s < 0.0
+				var mente := Vector3(x + s * R, 0, zf + side * 0.09)
+				var ey := Vector3(-s, 0, 0).rotated(Vector3.UP, s * side * 1.18) if acik else Vector3(-s, 0, 0)      # menteşeden kanadın ucuna
+				var yz := ey.cross(Vector3.UP).normalized()
+				if yz.z * side < 0.0:
+					yz = -yz
+				for q in 4:
+					var d0 := q * 0.295 + 0.012
+					var d1 := (q + 1) * 0.295 - 0.006
+					var h0: float = ust.call(R - d0)
+					var h1: float = ust.call(R - d1)
+					var renk := Color("5a4029").darkened([0.0, 0.16, 0.06, 0.22][(q + k) % 4])
+					var a0 := mente + ey * d0 + Vector3(0, Y0 + 0.02, 0)
+					var a1 := mente + ey * d1 + Vector3(0, Y0 + 0.02, 0)
+					var u0 := mente + ey * d0 + Vector3(0, h0 - 0.02, 0)
+					var u1 := mente + ey * d1 + Vector3(0, h1 - 0.02, 0)
+					var f := yz * 0.06
+					ag.quad(a0 + f, a1 + f, u1 + f, u0 + f, yz, renk)
+					ag.quad(a0, a1, u1, u0, -yz, renk.darkened(0.3))
+					ag.quad(a0, u0, u0 + f, a0 + f, -ey, renk.darkened(0.35))
+					ag.quad(a1, u1, u1 + f, a1 + f, ey, renk.darkened(0.25))
+					ag.quad(u0, u1, u1 + f, u0 + f, Vector3.UP, renk.darkened(0.2))
+				for y: float in [Y0 + 0.45, Y0 + 1.95]:
+					ag.kutu(mente + ey * 0.55 + Vector3(0, y, 0) + yz * 0.06, ey, yz, 1.06, 0.085, 0.022, demir)
+					for q in 4:
+						ag.kutu(mente + ey * (0.14 + q * 0.27) + Vector3(0, y + 0.022, 0) + yz * 0.08, ey, yz, 0.045, 0.045, 0.018, demir.lightened(0.14))
+				ag.kutu(mente + ey * 1.03 + Vector3(0, Y0 + 1.12, 0) + yz * 0.06, ey, yz, 0.1, 0.16, 0.03, demir.lightened(0.1))
+			for j in 5:      # eşiğe çıkan basamaklar (kemerin tabanı yerden 1 m yukarıda)
+				var d0 := 0.0 if j == 0 else 0.36 + (j - 1) * 0.29
+				ag.kutu(Vector3(x, 0, zf + side * d0), Vector3.RIGHT, nrm, 2.3, 0.98 - j * 0.2, 0.36 if j == 0 else 0.29, tas.darkened(0.06 + 0.07 * (j % 3)))
+	ag.mesh_ekle(n, load("res://scripts/level/moloz.gd").tas_mat(), "SarayZeminKat")
+	var mi := MeshInstance3D.new()
+	mi.name = "SarayIcIsik"
+	mi.mesh = ic.commit()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	n.add_child(mi)
+
+
 static func _kabartma(n: Node3D, W: float, H: float, z0: float, z1: float, zc: float) -> void:
 	var ag := IstSurlar.KULE.Ag.new()
 	var tas := Color("b3a58a")
@@ -481,6 +612,7 @@ static func palace(n: Node3D, lod: int, gece: bool) -> void:
 					Props.box(n, Vector3(0.7, 0.8, 0.5), Vector3(ox - 1.9 + k * 1.27, 20.8, zc + 1.0 + sd * 2.75), STONE.darkened(0.06))
 	if lod == 0:
 		_kabartma(n, W, H, z0, z1, zc)
+		_zemin_kat(n, z0, z1, gece)
 	# Altın haç (çatı ortası) ve imparatorluk sancağı
 	if lod <= 1:
 		Props.cyl(n, 0.12, 2.2, Vector3(0, H + 4.9, zc), Color("d8b040"), Vector3.ZERO, 6)
@@ -496,7 +628,8 @@ static func palace(n: Node3D, lod: int, gece: bool) -> void:
 		Props.set_pattern(fl, Color("c8bba0"), "flagstone")
 	var aw := 3.4
 	for sx: float in [-1.0, 1.0]:
-		_sol(n, Vector3(0.8, 4.0, z0 - a0), Vector3(sx * (W * 0.5 + 3.0), 2.0, (z0 + a0) * 0.5), STONE.darkened(0.06), "ashlar", lod)
+		# yan duvar kulenin arka yüzüne (z −22,7) dayanır; gövdenin hizasında bitince kuleyle arasında 3,3 m açıklık kalıyordu
+		_sol(n, Vector3(0.8, 4.0, -22.6 - a0), Vector3(sx * (W * 0.5 + 3.0), 2.0, (-22.6 + a0) * 0.5), STONE.darkened(0.06), "ashlar", lod)
 		var seg := (W + 6.0) * 0.5 - aw * 0.5
 		_sol(n, Vector3(seg, 4.0, 0.8), Vector3(sx * (aw * 0.5 + seg * 0.5), 2.0, a0), STONE.darkened(0.06), "ashlar", lod)
 		Props.box(n, Vector3(seg + 0.2, 0.3, 1.0), Vector3(sx * (aw * 0.5 + seg * 0.5), 4.15, a0), BRICK)
@@ -504,7 +637,10 @@ static func palace(n: Node3D, lod: int, gece: bool) -> void:
 	Props.box(n, Vector3(aw + 1.6, 1.0, 1.0), Vector3(0, 4.9, a0), STONE.darkened(0.1))
 	for sx: float in [-1.0, 1.0]:
 		_sol(n, Vector3(0.8, 4.4, 1.0), Vector3(sx * (aw * 0.5 + 0.4), 2.2, a0), STONE.darkened(0.1), "ashlar", lod)
-	Props.cyl(n, 1.0, 0.9, Vector3(-6.0, 0.45, -35.0), STONE.darkened(0.15), Vector3.ZERO, 10)
+	if lod == 0:
+		IstHalicKit.kuyu_bilezigi(n, Vector3(-6.0, 0.05, -35.0), 1.0, 0.85, STONE.darkened(0.15))
+	else:
+		Props.cyl(n, 1.0, 0.9, Vector3(-6.0, 0.45, -35.0), STONE.darkened(0.15), Vector3.ZERO, 10)
 	if lod <= 1:
 		Props.box(n, Vector3(0.12, 1.6, 0.12), Vector3(-6.8, 1.2, -35.0), Color("5a3a20"))
 		Props.box(n, Vector3(0.12, 1.6, 0.12), Vector3(-5.2, 1.2, -35.0), Color("5a3a20"))
@@ -512,10 +648,7 @@ static func palace(n: Node3D, lod: int, gece: bool) -> void:
 		for p: Vector3 in [Vector3(9.0, 0, -31.0), Vector3(-10.0, 0, -40.5), Vector3(10.0, 0, -40.5)]:
 			Props.cyl(n, 0.18, 1.6, p + Vector3(0, 0.8, 0), Color("5a3a20"), Vector3.ZERO, 5)
 			Props.cyl(n, 0.9, 6.0, p + Vector3(0, 4.4, 0), Color("2f4a2a"), Vector3.ZERO, 7, 0.05)
-	if lod == 0:
-		# kapılar: sur yanı ve avlu yanı (orta kemerin altı, koyu kanat)
-		for side: float in [1.0, -1.0]:
-			Props.box(n, Vector3(2.0, 2.6, 0.12), Vector3(0, 1.3, (z1 if side > 0 else z0) + side * 0.07), Color("4a3020"))
+	# (kapılar _zemin_kat'ta, kemerlerin içinde: eskiden ortadaki sütunun tam arkasında düz bir levhaydı)
 
 
 # ---------------------------------------------------------------- uzak sur katmanı (kalite notu 11)
@@ -607,21 +740,24 @@ static func manastir(n: Node3D, lod: int, hx: float, hz: float, seed: int) -> vo
 	if lod == 0:
 		Props.set_pattern(zem, Color("bfb194"), "cobble")
 	Props.box(n, Vector3(3.0, 0.1, hz - 6.0), Vector3(0, 0.2, hz * 0.5 + 3.0), Color("cfc2a8")).set_meta("no_walk", true)
-	# duvarlar (kapı +z ortada, arka kapı −z)
+	# duvarlar (kapı +z ortada)
 	for sx: float in [-1.0, 1.0]:
 		_sol(n, Vector3(t, wh, hz * 2.0), Vector3(sx * hx, wh * 0.5, 0), wall, "ashlar", lod)
 		Props.box(n, Vector3(t + 0.3, 0.3, hz * 2.0 + 0.3), Vector3(sx * hx, wh + 0.15, 0), TILE)
-		for sz: float in [-1.0, 1.0]:
-			var seg := hx - gate * 0.5
-			_sol(n, Vector3(seg, wh, t), Vector3(sx * (gate * 0.5 + seg * 0.5), wh * 0.5, sz * hz), wall, "ashlar", lod)
-			Props.box(n, Vector3(seg + 0.3, 0.3, t + 0.3), Vector3(sx * (gate * 0.5 + seg * 0.5), wh + 0.15, sz * hz), TILE)
+		var seg := hx - gate * 0.5
+		_sol(n, Vector3(seg, wh, t), Vector3(sx * (gate * 0.5 + seg * 0.5), wh * 0.5, hz), wall, "ashlar", lod)
+		Props.box(n, Vector3(seg + 0.3, 0.3, t + 0.3), Vector3(sx * (gate * 0.5 + seg * 0.5), wh + 0.15, hz), TILE)
+	# arka duvar bütün: yemekhane ona yaslı (eskiden ortada, yemekhanenin sırtına açılan bir kapı boşluğu vardı)
+	_sol(n, Vector3(hx * 2.0, wh, t), Vector3(0, wh * 0.5, -hz), wall, "ashlar", lod)
+	Props.box(n, Vector3(hx * 2.0 + 0.3, 0.3, t + 0.3), Vector3(0, wh + 0.15, -hz), TILE)
+	_kat(n, lod, Vector3(hx * 2.0, 0.9, hz * 2.0), Vector3(0, 0.17 - 0.45, 0))          # avlu döşemesi (üstü 0,17)
 	# ana kapı: kemerli kapı yapısı, üstte küçük kiremit çatı
 	for sx: float in [-1.0, 1.0]:
 		_sol(n, Vector3(1.0, 5.0, 1.6), Vector3(sx * (gate * 0.5 + 0.5), 2.5, hz), wall.darkened(0.05), "ashlar", lod)
 	Props.box(n, Vector3(gate + 2.0, 1.0, 1.6), Vector3(0, 5.0, hz), wall.darkened(0.05))
 	Props.prism(n, Vector3(gate + 2.6, 1.3, 2.2), Vector3(0, 6.15, hz), TILE)
 	if lod <= 1:
-		Props.cyl(n, gate * 0.5, 1.62, Vector3(0, 4.5, hz), Color("2a2420"), Vector3(90, 0, 0), 10)
+		_gecit_kemeri(n, lod, Vector3(0, 2.7, hz), gate * 0.5, 1.85, 1.6, wall.darkened(0.05))      # (geçidi dolduran koyu disk yerine)
 		Props.box(n, Vector3(0.1, 1.2, 0.1), Vector3(0, 7.3, hz), Color("d8b040"))
 		Props.box(n, Vector3(0.7, 0.1, 0.1), Vector3(0, 7.55, hz), Color("d8b040"))
 	# keşiş hücreleri: iki yan duvar boyunca revaklı sıra (iç yüz), kiremit eğik çatı
@@ -652,11 +788,14 @@ static func manastir(n: Node3D, lod: int, hx: float, hz: float, seed: int) -> vo
 		Props.box(n, Vector3(0.22, 3.2, 0.22), Vector3(sx2 + dx, 1.6, sz2), Color("5a3a20"))
 	Props.box(n, Vector3(2.2, 0.22, 0.22), Vector3(sx2, 3.2, sz2), Color("5a3a20"))
 	Props.box(n, Vector3(1.5, 0.3, 0.12), Vector3(sx2, 2.5, sz2), Color("8a6a40"))
-	Props.cyl(n, 1.1, 0.8, Vector3(-sx2, 0.4, sz2), STONE.darkened(0.12), Vector3.ZERO, 10)
+	for dx: float in [-0.9, 0.9]:
+		_kat(n, lod, Vector3(0.24, 3.2, 0.24), Vector3(sx2 + dx, 1.6, sz2))
+		Props.box(n, Vector3(0.05, 0.62, 0.05), Vector3(sx2 + dx * 0.72, 2.88, sz2), Color("8a7a5a"))      # tahtayı taşıyan ipler
+	IstHalicKit.kuyu_bilezigi(n, Vector3(-sx2, 0, sz2), 1.1, 0.8, STONE.darkened(0.12))
 	Props.cyl(n, 1.3, 0.25, Vector3(-sx2, 3.0, sz2), TILE, Vector3.ZERO, 8, 0.2)
 	for dx: float in [-1.0, 1.0]:
 		Props.box(n, Vector3(0.14, 2.6, 0.14), Vector3(-sx2 + dx, 1.7, sz2), Color("5a3a20"))
-	# ağaçlar: serviler duvar boyu, meyve ağaçları (erik/badem çiçekte) bahçede
+	# ağaçlar: serviler duvar boyu, meyve ağaçları (badem, dut) bahçede
 	for k in 8:
 		var a := rng.randf() * TAU
 		var p := Vector3(cos(a) * hx * 0.7, 0, sin(a) * hz * 0.7)
@@ -665,7 +804,7 @@ static func manastir(n: Node3D, lod: int, hx: float, hz: float, seed: int) -> vo
 		if absf(p.x) > hx - t - cw - 1.2:
 			continue
 		var cyp := k % 2 == 0
-		# BİTKİ: ortak kit (servi; çiçekte badem ya da dut); eski: silindir + koni/top
+		# BİTKİ: ortak kit (servi; badem ya da dut); eski: silindir + koni/top
 		if cyp:
 			BitkiKit.ornek(n, "servi", p, 7.9, mini(lod, 2), a)
 		else:
@@ -686,28 +825,37 @@ static func meydan(n: Node3D, lod: int, sx: float, sz: float) -> void:
 		Props.set_pattern(f, tas, "flagstone")
 	if lod >= 2:
 		return
+	var g := 0.17          # döşemenin üstü: eşyalar ona basar (arazinin değil)
+	_kat(n, lod, Vector3(sx, 0.9, sz), Vector3(0, g - 0.45, 0))
 	for s: float in [-1.0, 1.0]:
 		Props.box(n, Vector3(sx + 0.4, 0.22, 0.4), Vector3(0, 0.11, s * (sz * 0.5 + 0.2)), tas.darkened(0.15))
 		Props.box(n, Vector3(0.4, 0.22, sz), Vector3(s * (sx * 0.5 + 0.2), 0.11, 0), tas.darkened(0.15))
 	# köşe çınarları (gövde + iri taç)
 	for c: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		var p := Vector3(c.x * (sx * 0.5 - 3.0), 0, c.y * (sz * 0.5 - 3.0))
+		var p := Vector3(c.x * (sx * 0.5 - 3.0), g, c.y * (sz * 0.5 - 3.0))
 		Props.cyl(n, 1.3, 0.5, p + Vector3(0, 0.25, 0), tas.darkened(0.2), Vector3.ZERO, 10)
-		# BİTKİ: ortak kit çınarı (eski: silindir + iri top); çarpışma eskisi gibi yok (oyun alanı)
+		for q in 2:
+			_kat(n, lod, Vector3(2.2, 0.5, 2.2), p + Vector3(0, 0.25, 0), q * 45.0)
+		_kat(n, lod, Vector3(0.7, 3.0, 0.7), p + Vector3(0, 1.9, 0))
+		# BİTKİ: ortak kit çınarı (eski: silindir + iri top); kaidesi ve gövdesi katı, tacı değil
 		BitkiKit.ornek(n, "cinar", p + Vector3(0, 0.45, 0), 10.0, lod, c.x * 1.3 + c.y * 0.7)
 	# çeşme (kuzeybatı köşesine yakın): kemerli taş gövde, kurna
-	var cp := Vector3(-sx * 0.5 + 9.0, 0, -sz * 0.5 + 2.2)
+	var cp := Vector3(-sx * 0.5 + 9.0, g, -sz * 0.5 + 2.2)
+	_kat(n, lod, Vector3(4.0, 3.2, 1.6), cp + Vector3(0, 1.6, 0))
+	_kat(n, lod, Vector3(2.4, 0.6, 1.0), cp + Vector3(0, 0.3, 1.2))
 	Props.box(n, Vector3(4.0, 3.2, 1.6), cp + Vector3(0, 1.6, 0), Color("ddd2bc"))
 	Props.prism(n, Vector3(4.4, 1.0, 2.0), cp + Vector3(0, 3.7, 0), TILE)
-	Props.cyl(n, 0.9, 0.18, cp + Vector3(0, 2.2, 0.82), Color("8a7a66"), Vector3(90, 0, 0), 10)
+	_arch(n, cp + Vector3(0, 0.6, 0.8), 1.6, 2.1, Vector3(0, 0, 1), false, false, lod)      # nişi (eskiden tam bir tekerlekti)
+	Props.cyl(n, 0.05, 0.3, cp + Vector3(0, 1.15, 0.95), Color("6a5a3a"), Vector3(90, 0, 0), 8)      # tunç lüle
 	Props.box(n, Vector3(2.4, 0.6, 1.0), cp + Vector3(0, 0.3, 1.2), Color("bdb19a"))
 	# mumcu ve ikona tezgâhları (güney kenarı): tezgâh, tente, mal
 	for k in 4:
-		var tp := Vector3(-sx * 0.5 + 8.0 + k * 9.0, 0, sz * 0.5 - 2.0)
+		var tp := Vector3(-sx * 0.5 + 8.0 + k * 9.0, g, sz * 0.5 - 2.0)
+		_kat(n, lod, Vector3(3.0, 0.9, 1.2), tp + Vector3(0, 0.45, 0))
 		Props.box(n, Vector3(3.0, 0.9, 1.2), tp + Vector3(0, 0.45, 0), Color("8a6244"))
 		Props.box(n, Vector3(3.4, 0.08, 2.2), tp + Vector3(0, 2.5, -0.3), [Color("b84a3a"), Color("e8d8a8"), Color("3a6a8a"), Color("c89a3a")][k], Vector3(-12, 0, 0))
 		for sx2: float in [-1.6, 1.6]:
-			Props.box(n, Vector3(0.1, 2.5, 0.1), tp + Vector3(sx2, 1.25, 0.5), Color("5a4030"))
+			Props.box(n, Vector3(0.1, 2.64, 0.1), tp + Vector3(sx2, 1.32, 0.5), Color("5a4030"))
 			Props.box(n, Vector3(0.1, 2.3, 0.1), tp + Vector3(sx2, 1.15, -1.3), Color("5a4030"))
 		for j in 5:
 			if k % 2 == 0:
@@ -716,7 +864,8 @@ static func meydan(n: Node3D, lod: int, sx: float, sz: float) -> void:
 				Props.box(n, Vector3(0.4, 0.5, 0.05), tp + Vector3(-1.2 + j * 0.6, 1.15, 0.2), Color("c8a040"), Vector3(-15, 0, 0))
 	# taş sekiler (kuzey kenarı)
 	for k in 3:
-		Props.box(n, Vector3(3.0, 0.45, 0.6), Vector3(-6.0 + k * 9.0, 0.22, -sz * 0.5 + 1.2), Color("d4c9b2"))
+		Props.box(n, Vector3(3.0, 0.45, 0.6), Vector3(-6.0 + k * 9.0, g + 0.225, -sz * 0.5 + 1.2), Color("d4c9b2"))
+		_kat(n, lod, Vector3(3.0, 0.45, 0.6), Vector3(-6.0 + k * 9.0, g + 0.225, -sz * 0.5 + 1.2))
 
 
 # ---------------------------------------------------------------- Ayasofya'nın dört yanı (ÇEVRE-4; kalite notu 13, 20)
@@ -737,6 +886,18 @@ static func aya_cevre(n: Node3D, lod: int, yh: Callable, bos: Array) -> void:
 	var T := 6.0 if lod == 0 else (12.0 if lod == 1 else 24.0)
 	var R := 66.0
 	var i0 := int(-R / T)
+	# (x, z)'de basılan yer: döşeli hücrede levhanın üstü, döşenmeyen yerde arazi
+	var taban := func(x: float, z: float) -> float:
+		var h := Vector2(roundf(x / 6.0), roundf(z / 6.0)) * 6.0
+		if h.length() > R:
+			return float(yh.call(x, z)) + 0.02
+		for b: Array in bos:
+			if h.distance_to(b[0]) < float(b[1]):
+				return float(yh.call(x, z)) + 0.02
+		var y := float(yh.call(h.x, h.y))
+		for o: Vector2 in [Vector2(-3, -3), Vector2(3, -3), Vector2(-3, 3), Vector2(3, 3)]:
+			y = maxf(y, float(yh.call(h.x + o.x, h.y + o.y)))
+		return y + 0.17
 	for i in range(i0, -i0 + 1):
 		for j in range(i0, -i0 + 1):
 			var c := Vector2(i * T, j * T)
@@ -761,6 +922,7 @@ static func aya_cevre(n: Node3D, lod: int, yh: Callable, bos: Array) -> void:
 			f.set_meta("no_walk", true)
 			if lod == 0:
 				Props.set_pattern(f, P_DOSEME, "flagstone")
+				_kat(n, lod, Vector3(T, 1.2, T), Vector3(c.x, y + 0.17 - 0.6, c.y))
 	if lod >= 2:
 		# uzak: atrium ve ek yapılar kütle olarak
 		Props.box(n, Vector3(46.0, 6.0, 4.0), Vector3(0, 3.0, 63.0), P_TAS)
@@ -785,16 +947,17 @@ static func aya_cevre(n: Node3D, lod: int, yh: Callable, bos: Array) -> void:
 	Props.box(n, Vector3(9.0, 1.6, 3.2), Vector3(0, y0 + 8.3, az1 + 0.4), P_TAS_K)
 	Props.prism(n, Vector3(9.6, 2.2, 3.6), Vector3(0, y0 + 10.2, az1 + 0.4), P_KIREMIT)
 	if lod == 0:
-		Props.cyl(n, 2.5, 3.1, Vector3(0, y0 + 7.4, az1 + 0.4), DARK.lightened(0.1), Vector3(90, 0, 0), 12)
-		Props.cyl(n, 2.9, 3.0, Vector3(0, y0 + 7.4, az1 + 0.45), P_TUGLA_K, Vector3(90, 0, 0), 12)
-		Props.cyl(n, 2.5, 3.2, Vector3(0, y0 + 7.4, az1 + 0.4), DARK.lightened(0.1), Vector3(90, 0, 0), 12)
+		_gecit_kemeri(n, lod, Vector3(0, y0 + 4.9, az1 + 0.4), 2.5, 2.62, 3.0, P_TAS)      # (geçidin üst yarısını dolduran diskler yerine)
 	# phiale: sekizgen havuz + baldaken (dört sütun, kurşun kubbecik)
 	var pc := Vector3(0, y0, (az0 + az1) * 0.5 + 1.0)
-	Props.cyl(n, 3.2, 0.8, pc + Vector3(0, 0.4, 0), P_MERMER.darkened(0.06), Vector3.ZERO, 8)
+	var havuz := Props.cyl(n, 3.2, 0.8, pc + Vector3(0, 0.4, 0), P_MERMER.darkened(0.06), Vector3.ZERO, 8)
+	if lod == 0:
+		Props.make_solid(havuz, 0.97)
 	Props.cyl(n, 2.7, 0.1, pc + Vector3(0, 0.78, 0), Color("4f6670"), Vector3.ZERO, 8)
 	for k in 4:
 		var a := TAU * (k + 0.5) / 4.0
 		Props.cyl(n, 0.22, 4.2, pc + Vector3(cos(a) * 2.6, 2.1, sin(a) * 2.6), P_MERMER, Vector3.ZERO, 8)
+		_kat(n, lod, Vector3(0.38, 4.2, 0.38), pc + Vector3(cos(a) * 2.6, 2.1, sin(a) * 2.6))
 	Props.cyl(n, 3.0, 0.45, pc + Vector3(0, 4.42, 0), P_MERMER.darkened(0.04), Vector3.ZERO, 8)
 	Props.ball(n, 2.6, pc + Vector3(0, 4.6, 0), P_KURSUN, Vector3(1.0, 0.7, 1.0), 10)
 	Props.cyl(n, 0.6, 1.4, pc + Vector3(0, 1.5, 0), P_MERMER, Vector3.ZERO, 8)
@@ -824,7 +987,7 @@ static func aya_cevre(n: Node3D, lod: int, yh: Callable, bos: Array) -> void:
 	var py := float(yh.call(px, (pz0 + pz1) * 0.5)) + 0.13
 	_sol(n, Vector3(9.0, 9.0, pz1 - pz0), Vector3(px + 1.5, py + 4.5, (pz0 + pz1) * 0.5), P_TAS, "plaster", lod)
 	Props.box(n, Vector3(9.2, 0.35, pz1 - pz0 + 0.2), Vector3(px + 1.5, py + 4.6, (pz0 + pz1) * 0.5), P_TUGLA)
-	Props.prism(n, Vector3(pz1 - pz0 + 1.0, 2.6, 10.2), Vector3(px + 1.5, py + 10.3, (pz0 + pz1) * 0.5), P_KIREMIT, Vector3(0, 90, 0))
+	Props.prism(n, Vector3(10.2, 2.6, pz1 - pz0 + 1.0), Vector3(px + 1.5, py + 10.3, (pz0 + pz1) * 0.5), P_KIREMIT)      # mahya uzun kenar boyunca
 	for k in 9:
 		var z := pz0 + 2.0 + k * (pz1 - pz0 - 4.0) / 8.0
 		_arch(n, Vector3(px - 3.0, py + 0.6, z), 2.2, 3.4, Vector3(-1, 0, 0), false, false, lod)
@@ -846,7 +1009,8 @@ static func aya_cevre(n: Node3D, lod: int, yh: Callable, bos: Array) -> void:
 		Vector2(26, 50), Vector2(-30, 55), Vector2(52, -14), Vector2(-56, -38)]
 	for k in agac.size():
 		var p2: Vector2 = agac[k]
-		var gy2 := float(yh.call(p2.x, p2.y)) + 0.13
+		var gy2 := float(taban.call(p2.x, p2.y)) - 0.04
+		_kat(n, lod, Vector3(0.5, 3.0, 0.5) if k % 3 == 0 else Vector3(0.75, 3.0, 0.75), Vector3(p2.x, gy2 + 1.5, p2.y))
 		if k % 3 == 0:
 			_servi(n, Vector3(p2.x, gy2, p2.y), 8.0)
 		else:
@@ -855,16 +1019,21 @@ static func aya_cevre(n: Node3D, lod: int, yh: Callable, bos: Array) -> void:
 		var tz := [Vector2(-30, 42), Vector2(-34, 47), Vector2(-26, 70), Vector2(30, 70), Vector2(44, 40), Vector2(20, -48)]
 		for k in tz.size():
 			var q: Vector2 = tz[k]
-			_tezgah(n, Vector3(q.x, float(yh.call(q.x, q.y)) + 0.13, q.y), k)
+			_tezgah(n, Vector3(q.x, float(taban.call(q.x, q.y)), q.y), k)
+			_kat(n, lod, Vector3(3.0, 0.9, 1.2), Vector3(q.x, float(taban.call(q.x, q.y)) + 0.45, q.y))
 		for q2: Vector2 in [Vector2(-34, 20), Vector2(-34, -2), Vector2(30, -40), Vector2(0, -46)]:
-			Props.box(n, Vector3(3.0, 0.45, 0.6), Vector3(q2.x, float(yh.call(q2.x, q2.y)) + 0.35, q2.y), P_TAS.lightened(0.05))
+			var sy := Vector3(q2.x, float(taban.call(q2.x, q2.y)) + 0.225, q2.y)
+			Props.box(n, Vector3(3.0, 0.45, 0.6), sy, P_TAS.lightened(0.05))
+			_kat(n, lod, Vector3(3.0, 0.45, 0.6), sy)
 		# kuşatma: sura taşınacak taş ve kereste yığınları, fıçılar (güneydoğu köşesi)
 		for k in 3:
-			var sp := Vector3(14.0 + k * 3.2, float(yh.call(14.0, -48.0)) + 0.13, -48.0)
+			var sp := Vector3(14.0 + k * 3.2, float(taban.call(14.0 + k * 3.2, -48.0)), -48.0)
+			_kat(n, lod, Vector3(1.4, 1.35, 1.0), sp + Vector3(0, 0.67, 0))
 			for j in 3:
 				Props.box(n, Vector3(1.2 - j * 0.25, 0.45, 0.8), sp + Vector3(rng.randf_range(-0.3, 0.3), 0.22 + j * 0.45, rng.randf_range(-0.2, 0.2)), Color("857a66").darkened(j * 0.05), Vector3(0, rng.randf_range(-25, 25), 0))
 		for k in 4:
-			Props.cyl(n, 0.4, 1.0, Vector3(-8.0 + k * 0.9, float(yh.call(-8.0, -46.0)) + 0.63, -46.0), P_AHSAP, Vector3.ZERO, 8)
+			var fv := Props.cyl(n, 0.4, 1.0, Vector3(-8.0 + k * 0.9, float(taban.call(-8.0 + k * 0.9, -46.0)) + 0.5, -46.0), P_AHSAP, Vector3.ZERO, 8)
+			Props.make_solid(fv, 0.95)
 
 
 ## Revak: a→b boyunca mermer sütun dizisi (3,2 m'de bir), arşitrav, arka duvar ve kiremit sundurma. ic: revakın içe
@@ -882,8 +1051,8 @@ static func _revak(n: Node3D, lod: int, a: Vector3, b: Vector3, ic: float, rng: 
 	var hh := 4.6
 	var m := (a + b) * 0.5
 	# arka duvar (dış yüz): taş, tepede tuğla şerit
-	_sol_rot(n, Vector3(0.8, hh + 1.0, L), m + Vector3(0, (hh + 1.0) * 0.5, 0) - yan * 0.4, yd, lod)
-	Props.box(n, Vector3(0.82, 0.4, L + 0.1), m + Vector3(0, hh + 0.6, 0) - yan * 0.4, P_TUGLA, Vector3(0, yd, 0))
+	_sol_rot(n, Vector3(0.8, hh + 1.45, L), m + Vector3(0, (hh + 1.45) * 0.5, 0) - yan * 0.4, yd, lod)      # sundurmanın altına değer (30–47 cm ışık sızıyordu)
+	Props.box(n, Vector3(0.82, 0.4, L + 0.1), m + Vector3(0, hh + 0.9, 0) - yan * 0.4, P_TUGLA, Vector3(0, yd, 0))
 	# sütunlar + arşitrav
 	var k := maxi(2, int(L / 3.2))
 	for i in k + 1:
@@ -891,6 +1060,7 @@ static func _revak(n: Node3D, lod: int, a: Vector3, b: Vector3, ic: float, rng: 
 		if lod == 0 or i % 2 == 0:
 			Props.cyl(n, 0.28, hh - 0.4, p + Vector3(0, (hh - 0.4) * 0.5 + 0.2, 0), P_MERMER.darkened(0.1 + rng.randf() * 0.06), Vector3.ZERO, 8)
 			if lod == 0:
+				_kat(n, lod, Vector3(0.5, hh, 0.5), p + Vector3(0, hh * 0.5, 0), yd)
 				Props.box(n, Vector3(0.75, 0.3, 0.75), p + Vector3(0, hh - 0.05, 0), P_MERMER)
 				Props.box(n, Vector3(0.7, 0.25, 0.7), p + Vector3(0, 0.12, 0), P_TAS_K)
 	Props.box(n, Vector3(0.6, 0.5, L + 0.4), m + yan * dz + Vector3(0, hh + 0.35, 0), P_MERMER.darkened(0.05), Vector3(0, yd, 0))
@@ -902,6 +1072,7 @@ static func _revak(n: Node3D, lod: int, a: Vector3, b: Vector3, ic: float, rng: 
 		# revak tabanı (bir basamak yüksek döşeme)
 		var tb := Props.box(n, Vector3(dz + 0.6, 0.25, L), m + yan * (dz * 0.5) + Vector3(0, 0.12, 0), P_MERMER.darkened(0.12), Vector3(0, yd, 0))
 		tb.set_meta("no_walk", true)
+		_kat(n, lod, Vector3(dz + 0.6, 0.25, L), m + yan * (dz * 0.5) + Vector3(0, 0.12, 0), yd)
 
 
 ## Sekizgen kubbeli yapı (vaftizhane): gövde, kasnak, kurşun kubbe, kapı ve pencereler
@@ -958,7 +1129,7 @@ static func _tezgah(n: Node3D, p: Vector3, k: int) -> void:
 	Props.box(n, Vector3(3.0, 0.9, 1.2), p + Vector3(0, 0.45, 0), P_AHSAP)
 	Props.box(n, Vector3(3.4, 0.08, 2.2), p + Vector3(0, 2.5, -0.3), tente, Vector3(-12, 0, 0))
 	for sx: float in [-1.6, 1.6]:
-		Props.box(n, Vector3(0.1, 2.5, 0.1), p + Vector3(sx, 1.25, 0.5), Color("5a4030"))
+		Props.box(n, Vector3(0.1, 2.64, 0.1), p + Vector3(sx, 1.32, 0.5), Color("5a4030"))
 		Props.box(n, Vector3(0.1, 2.3, 0.1), p + Vector3(sx, 1.15, -1.3), Color("5a4030"))
 	for j in 5:
 		if k % 2 == 0:

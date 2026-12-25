@@ -203,11 +203,18 @@ static func build(host: Node3D, k: float, lod: int) -> void:
 	for f2: Vector2 in fires:
 		duman_pts.append(Vector3(f2.x, K.gy(f2.x, f2.y), f2.y))
 	OC.duman(host, duman_pts, lod, r)
-	if K.gece and lod <= 1:
+	if lod <= 1:
+		# çevre meşaleleri: yere çakılı sırık ve demir tas her saatte durur, alev yalnız gece
 		var fx: Array = []
+		var dk := B.new("wood")
 		for i in 8:
 			var a3 := TAU * i / 8.0
-			fx.append(Vector2(cos(a3) * (ZX - 2.0), sin(a3) * (ZZ - 2.0)))
+			var mq := Vector2(cos(a3) * (ZX - 2.0), sin(a3) * (ZZ - 2.0))
+			var my := K.gy(mq.x, mq.y)
+			fx.append(mq)
+			dk.cylp(Vector3(mq.x, my + 0.9, mq.y), 0.04, 1.8, K.AHSAP2, 6)
+			dk.cylp(Vector3(mq.x, my + 1.83, mq.y), 0.08, 0.18, K.DEMIR, 7, 0.14)
+		dk.done(host, "mesale_diregi")
 		K.ateslar(host, fx, lod, 1.9)
 
 

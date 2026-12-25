@@ -20,13 +20,17 @@ func add(mmi: MultiMeshInstance3D) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	var cam := get_viewport().get_camera_3d()
+	# Kümesi silinen kayıt düşer: silinmiş düğümü türe çevirmek döngüyü kesiyor, sonraki kümeler donup kalıyordu
+	for i in range(_sets.size() - 1, -1, -1):
+		if not is_instance_valid(_sets[i][0]):
+			_sets.remove_at(i)
 	for s: Array in _sets:
 		s[3] = float(s[3]) + delta
 		if float(s[3]) < 0.1:
 			continue
 		s[3] = 0.0
 		var mmi := s[0] as MultiMeshInstance3D
-		if not is_instance_valid(mmi) or not mmi.is_visible_in_tree():
+		if not mmi.is_visible_in_tree():
 			continue
 		# Uzaklık kümenin dünyadaki yerinden: ebeveynin dönüşü sayılmıyordu, 180° dönük dünyada (43o) yakındaki savunanlar donuktu
 		if cam and cam.global_position.distance_to(mmi.global_transform * (s[1][0] as Transform3D).origin) > 140.0:

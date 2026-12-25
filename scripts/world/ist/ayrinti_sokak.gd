@@ -4,7 +4,7 @@ extends RefCounted
 ## fıçı, sepet, amfora, çuval, odun yığını, el arabası, saksı, tabure, sandık, testi, kütük, kedi, tavuk…; iskelede ağ, halat,
 ## balık kasası, yelken bezi, balya; sur dibinde taş/tuğla yığını, harç teknesi, gülle, ok sandığı.
 ## Çizim: her öğe türü Ayrinti kurucusundan BİR KEZ tek ağa pişirilir (Crowd._bake, köşe renkli); oyuncunun çevresinde (140 m)
-## 48 m'lik hücrenin bütün öğeleri TEK ağa birleşir (hücre başına bir çizim; çarpışmasız, gölgesiz, görünürlük 125 m), kare
+## 48 m'lik hücrenin bütün öğeleri TEK ağa birleşir (hücre başına bir çizim; çarpışması yalnız büyük eşyada ve yakında, gölgesiz, görünürlük 125 m), kare
 ## başına bütçeyle akar, 210 m ötesi silinir. (Tür başına MultiMesh denendi: hücre × tür çizimi yerde bütçeyi aşıyordu.)
 
 const MODEL := preload("res://scripts/world/ist/ayrinti_model.gd")
@@ -40,6 +40,12 @@ var stats := {}
 var _mesh := {}
 var noktalar := {}          # Vector2i(8 m) → PackedVector2Array (denetim: kişi eşyanın içinde mi)
 var _hucre := {}            # Vector2i(48 m) → [[öğe, Transform3D]]
+## Büyük eşyanın çarpışması (fıçının, odun yığınının içinden geçiliyordu): yalnız oyuncunun hücresi ve sekiz komşusunda
+const BUYUK := ["fici", "sandik", "odun_yigini", "tas_yigini", "tugla_yigini", "el_arabasi", "kutuk_kutugu", "tezgah", "kase_tezgahi",
+	"masa", "bank", "yalak", "pithos", "saman_balyasi", "yun_balyasi", "gabyon", "gulle_yigini", "ok_sandigi", "harc_teknesi",
+	"balik_kasasi", "balik_kurutma", "mizraklik", "ari_kovani"]
+var _kati := {}             # Vector2i(48 m) → StaticBody3D
+var _sekil := {}            # öğe → BoxShape3D
 
 
 func _init(doku_: Node3D, sk_: IstSokak) -> void:
@@ -356,11 +362,43 @@ func akis(cp: Vector3, butce_us: int) -> void:
 			if d > SIL:
 				(_kurulu[k] as Node).queue_free()
 				_kurulu.erase(k)
+		_kati_adim(c0)
 	var t0 := Time.get_ticks_usec()
 	while not _kuyruk.is_empty() and Time.get_ticks_usec() - t0 < butce_us:
 		var k: Vector2i = _kuyruk.pop_front()
 		if not _kurulu.has(k):
 			_hucre_kur(k)
+
+
+func _kati_adim(c0: Vector2i) -> void:
+	for k: Vector2i in _kati.keys():
+		if maxi(absi(k.x - c0.x), absi(k.y - c0.y)) > 1:
+			(_kati[k] as Node).queue_free()
+			_kati.erase(k)
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var k := c0 + Vector2i(dx, dz)
+			if _kati.has(k) or not _hucre.has(k):
+				continue
+			var g := StaticBody3D.new()
+			g.name = "EsyaKati_%d_%d" % [k.x, k.y]
+			g.set_meta("soft", true)
+			for e: Array in _hucre[k]:
+				var id := String(e[0])
+				if not id in BUYUK:
+					continue
+				var bo := _boy(id)
+				if not _sekil.has(id):
+					var bs := BoxShape3D.new()
+					bs.size = Vector3(bo.x * 0.9, bo.y, bo.z * 0.9)
+					_sekil[id] = bs
+				var cs := CollisionShape3D.new()
+				cs.shape = _sekil[id]
+				var xf: Transform3D = e[1]
+				cs.transform = Transform3D(xf.basis.orthonormalized(), xf * Vector3(0, bo.y * 0.5, 0))
+				g.add_child(cs)
+			doku.add_child(g)
+			_kati[k] = g
 
 
 ## Görünürlük uzaklığı düğümün konumundan ölçülür: tek parça model kendi yerinde kalırsa öbürlerinden ayrı uzaklıkta

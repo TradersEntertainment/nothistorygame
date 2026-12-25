@@ -269,6 +269,8 @@ func _kur() -> void:
 	_ortam = o
 	if _sec.has("hedef"):
 		top_hedef = to_local(_sec["hedef"])
+	var g: Vector3 = _t.get("govde", Vector3(0, 1, 0))
+	g = Ortam.yer(self, g.x, g.z, g.y)      # dekordan ÖNCE: sonra sorulursa zemin yerine kazanın ağzı bulunuyor
 	if _ozgun:
 		var adimlar: Array = _t["kur"].call(self, o) if _t.has("kur") else Ortam.adimlar(self, tur, o)
 		for is_: Callable in adimlar:
@@ -281,8 +283,7 @@ func _kur() -> void:
 	else:
 		_kimlik = "yi:%s:%d" % [tur, get_instance_id()]
 	if _ozgun:
-		var g: Vector3 = _t.get("govde", Vector3(0, 1, 0))
-		_govde = Props.interactable(self, _kimlik, _t.get("boy", Vector3(1.6, 1.8, 1.6)), Ortam.yer(self, g.x, g.z, g.y))
+		_govde = Props.interactable(self, _kimlik, _t.get("boy", Vector3(1.6, 1.8, 1.6)), g)
 	else:
 		_govde = _en_yakin(global_position)
 
@@ -354,7 +355,7 @@ func _yazi(anahtar: String) -> String:
 
 func _etkilesim(id: String) -> void:
 	if id == _kimlik and _hal == Hal.KURULU and not _t.has("mg") and not _pl.frozen and not _pl.combat \
-			and not _hud.line_open and not _hud.chain_busy():
+			and not _hud.line_open and not _hud.chain_busy() and not _hud.is_choosing():
 		_baslat()
 
 
@@ -374,7 +375,7 @@ func _hud_cocuk(n: Node) -> void:
 			_adsiz.append([b, _kimlik])
 			b.set_meta("interact_id", "")
 	if n is MiniGameCauldron and _ozgun:      # kazanın yeri: oyun kendi bulunca zemini yarım metreye yuvarlıyor
-		(n as MiniGameCauldron).merkez = to_global(Ortam.yer(self, 0, 0))
+		(n as MiniGameCauldron).merkez = global_position
 	_yer_ac(true)
 	_istem_sil()
 	(n as MiniGame).finished.connect(_mg_bitti, CONNECT_ONE_SHOT)

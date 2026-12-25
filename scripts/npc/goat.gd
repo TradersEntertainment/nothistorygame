@@ -57,7 +57,72 @@ func _ready() -> void:
 
 
 func _pick_target() -> void:
-	_target = Vector3(randf_range(bounds.position.x, bounds.end.x), 0, randf_range(bounds.position.y, bounds.end.y))
+	for i in 6:      # insanın, taburenin üstüne hedef seçmez
+		_target = Vector3(randf_range(bounds.position.x, bounds.end.x), 0, randf_range(bounds.position.y, bounds.end.y))
+		if not _dolu(_target):
+			return
+
+
+# Engeller: aynı sahnedeki kişiler (çarpışmaları yok) ve katı eşya. Keçi dümdüz hedefe gidip oturan askerin, taburenin
+# içinden geçiyordu.
+const KISI_PAY := 0.85
+var _kisiler: Array[Node3D] = []
+var _kisi_t := 0.0
+var _yan := 1.0      # en son dolandığı yan (önünde sağa sola titremesin)
+
+func _dolu(p: Vector3) -> bool:
+	for k in _kisiler:
+		if is_instance_valid(k) and k.is_visible_in_tree() and Vector2(k.global_position.x - p.x, k.global_position.z - p.z).length() < KISI_PAY:
+			return true
+	if not is_inside_tree():
+		return false
+	var q := PhysicsShapeQueryParameters3D.new()
+	var s := SphereShape3D.new()
+	s.radius = 0.26
+	q.shape = s
+	q.transform.origin = Vector3(p.x, global_position.y - position.y + _taban() + 0.42, p.z)
+	q.collision_mask = 1
+	for n: Node3D in [chase, follow]:
+		if n is CollisionObject3D:
+			q.exclude = q.exclude + [(n as CollisionObject3D).get_rid()]
+	for h: Dictionary in get_world_3d().direct_space_state.intersect_shape(q, 4):
+		var c := h["collider"] as Node
+		if c and not is_ancestor_of(c):
+			return true
+	return false
+
+
+## Önündeki yarım metre boş mu (köşeden de kesmesin diye iki noktada)
+func _acik(gp: Vector3, e: Vector3) -> bool:
+	return not _dolu(gp + e * 0.5) and not _dolu(gp + e * 0.2)
+
+
+## Gidilecek yön: önü doluysa engelin çevresinden (önce son dolandığı yandan). Bir engele değiyorsa en yakın boş yana çıkar.
+func _yon(d: Vector3, delta: float) -> Vector3:
+	_kisi_t -= delta
+	if _kisi_t <= 0.0:
+		_kisi_t = 1.0
+		_kisiler.clear()
+		for n in get_parent().get_children():
+			if (n is Person or n is Soldier) and n != chase and n != follow:
+				_kisiler.append(n)
+	var gp := global_position
+	if _dolu(gp):
+		for u: float in [0.3, 0.6, 1.0]:
+			for a: float in [0.0, 0.6, 1.2, 1.8, 2.4, PI]:
+				for y: float in [_yan, -_yan]:
+					if not _dolu(gp + d.rotated(Vector3.UP, a * y) * u):
+						return d.rotated(Vector3.UP, a * y)
+		return d
+	if _acik(gp, d):
+		return d
+	for a: float in [0.45, 0.9, 1.35, 1.8]:
+		for y: float in [_yan, -_yan]:
+			var e := d.rotated(Vector3.UP, a * y)
+			if _acik(gp, e):
+				_yan = y
+				return e
+	return Vector3.ZERO
 
 
 ## Götürülürken: zemine iner, bacaklar gerçek yatay hıza göre salınır
@@ -78,6 +143,15 @@ func _goturulur(delta: float) -> void:
 	for i in _legs.size():
 		var a := sin(_t * 14.0 + i * PI) * 0.5 * clampf(hiz / 1.6, 0.0, 1.0) + eg
 		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, a, clampf(delta * 14.0, 0.0, 1.0))
+
+
+## Durur: zemine iner, bacaklar dinlenmeye döner
+func _yerinde(delta: float, eg: float) -> void:
+	position.y = lerpf(position.y, _taban(), clampf(delta * 8.0, 0.0, 1.0))
+	for leg in _legs:
+		leg.rotation.x = lerpf(leg.rotation.x, eg, clampf(delta * 8.0, 0.0, 1.0))
+	if _hm:
+		_hm.hiz = 0.0
 
 
 var _bleat_t := randf_range(6.0, 14.0)
@@ -101,6 +175,7 @@ func _process(delta: float) -> void:
 		_bleat_t = randf_range(7.0, 16.0)
 		Audio.sfx_at("goat", self, -10.0)
 	var speed := 1.2
+	var kacar := false
 	if follow and is_instance_valid(follow):
 		# Peşinden gelir: yanına kadar sokulur, orada durup ona bakar, ara sıra dürtmek için bir adım daha atar
 		var to_f := follow.global_position - global_position
@@ -111,11 +186,7 @@ func _process(delta: float) -> void:
 		else:
 			_target = global_position
 			rotation.y = lerp_angle(rotation.y, atan2(to_f.x, to_f.z), clampf(delta * 4.0, 0.0, 1.0))
-			position.y = lerpf(position.y, _taban(), clampf(delta * 8.0, 0.0, 1.0))
-			for leg in _legs:
-				leg.rotation.x = lerpf(leg.rotation.x, eg, clampf(delta * 8.0, 0.0, 1.0))
-			if _hm:
-				_hm.hiz = 0.0
+			_yerinde(delta, eg)
 			return
 	elif chase:
 		var away := global_position - chase.global_position
@@ -126,14 +197,27 @@ func _process(delta: float) -> void:
 			_target.x = clampf(_target.x, bounds.position.x, bounds.end.x)
 			_target.z = clampf(_target.z, bounds.position.y, bounds.end.y)
 			speed = 2.6
+			kacar = true
 			_bleat_t = minf(_bleat_t, randf_range(0.5, 2.5))
 	var to := _target - global_position
 	to.y = 0.0
 	if to.length() < 0.3:
-		_pick_target()
+		# Köşeye sıkıştı: yere iner, durur, kovalayana döner (sekmenin ortasında havada kalıp olduğu yerde koşuyordu)
+		_yerinde(delta, eg)
+		if kacar:
+			var bak := chase.global_position - global_position
+			rotation.y = lerp_angle(rotation.y, atan2(bak.x, bak.z), clampf(delta * 5.0, 0.0, 1.0))
+		else:
+			_pick_target()
 		return
-	global_position += to.normalized() * minf(to.length(), delta * speed)
-	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 6.0, 0.0, 1.0))
+	var yon := _yon(to.normalized(), delta)
+	if yon == Vector3.ZERO:      # dört yanı dolu: durur, başka yere bakar
+		_yerinde(delta, eg)
+		if not kacar:
+			_pick_target()
+		return
+	global_position += yon * minf(to.length(), delta * speed)
+	rotation.y = lerp_angle(rotation.y, atan2(yon.x, yon.z), clampf(delta * 6.0, 0.0, 1.0))
 	var fleeing := speed > 2.0
 	if _hm:
 		_hm.hiz = speed

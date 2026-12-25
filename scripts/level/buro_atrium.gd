@@ -275,6 +275,25 @@ static func sarkac(n: Node3D) -> void:
 	o.kur(n)
 
 
+## Sarkacın salınım alanını çeviren alçak pirinç korkuluk (iki ucu yuvarlak): c zeminde orta, x yarım boy, r uç yarıçapı
+static func sarkac_korkuluk(b: Node3D, c: Vector3, x: float, r: float) -> void:
+	var o := Ofis.new()
+	var iz := PackedVector3Array()
+	for s: float in [1.0, -1.0]:
+		for k in 13:
+			var a := -PI * 0.5 + PI * k / 12.0
+			iz.append(c + Vector3(s * (x + cos(a) * r), 0, s * sin(a) * r))
+	for i in iz.size():
+		var p := iz[i]
+		var q := iz[(i + 1) % iz.size()]
+		o.boru(p + Vector3(0, 0.62, 0), q + Vector3(0, 0.62, 0), 0.020, PIRINC, "metal", 12)
+		o.boru(p + Vector3(0, 0.34, 0), q + Vector3(0, 0.34, 0), 0.011, PIRINC_K, "metal", 8)
+	for i: int in [0, 4, 8, 12, 13, 17, 21, 25]:
+		o.torna(_t(iz[i]), [[0.055, 0.0], [0.055, 0.012], [0.030, 0.030], [0.016, 0.050], [0.016, 0.585], [0.026, 0.600], [0.026, 0.640], [0.012, 0.655], [0.0, 0.660]], PIRINC, 16, "metal")
+	o.golge(c, 0.0, x * 2.0 + r, r * 2.0, 0.3, 0.12)
+	o.kur(b)
+
+
 # ---------------------------------------------------------------- uçan makine
 
 ## Gövde: ağaç kaburgalı iğ, pilot askısı, kuyruk yelpazesi. Kanatlar kanat() ile menteşelere

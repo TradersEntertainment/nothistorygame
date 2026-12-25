@@ -327,7 +327,7 @@ static func _tufek(yi: Node3D, o: Node3D) -> Array[Callable]:
 		func() -> void:
 			GModel.koy(o, "ordugah_tezgah", yer(o, 3.9, 2.6), 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 0.9}))
 			Mutfak.fici(o, yer(o, 5.3, 2.5), 60.0)
-			adam(yi, o, _halk(yi, 2), yer(o, 3.9, 3.7), Vector3(0, 0, -10)),
+			adam(yi, o, _halk(yi, 2), yer(o, 2.1, 2.9), Vector3(3.9, 0, 4.6)),      # usta: tezgâhın solunda, atıcıya dönük, hattın dışında
 		func() -> void: _oturan(yi, o, -4.9, 3.6, Vector3(0, 0, -18), 0),
 		func() -> void: _davulcu(yi, o, -2.9, 5.6, Vector3(0, 0, -10)),
 	]

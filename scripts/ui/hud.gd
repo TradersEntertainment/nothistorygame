@@ -1561,11 +1561,11 @@ func set_held(i: int, item: String) -> void:
 			move_child(_held_label, _fade.get_index())      # karartmanın altında: siyah karede parlak kalıyordu
 		_relayout()
 	if i < 0:
-		_held_label.text = GameState.tr_pad("UI_HELD") % tr("UI_HELD_EMPTY")
+		_held_label.text = GameState.tus_satiri("UI_HELD") % tr("UI_HELD_EMPTY")
 	else:
 		var pl = get_tree().current_scene.get("player") if get_tree().current_scene else null
 		var pocket: bool = item == "" and pl is Player and not (pl as Player).remote_out()
-		_held_label.text = GameState.tr_pad("UI_HELD") % (tr(Items.name_key(item)) if item != "" else tr("UI_HELD_POCKET" if pocket else "UI_HELD_REMOTE"))
+		_held_label.text = GameState.tus_satiri("UI_HELD") % (tr(Items.name_key(item)) if item != "" else tr("UI_HELD_POCKET" if pocket else "UI_HELD_REMOTE"))
 		if not GameState.pad:       # kolda "eli boşalt" klavye tuşunu (X) göstermesin; kol düğmesi bağlanınca eklenecek
 			_held_label.text += "   " + tr("UI_HELD_FREE_HINT") % GameState.key_name("hands_free")
 	_held_label.visible = _bag_strip.visible
@@ -3698,8 +3698,8 @@ static func _audit(speaker_key: String, text_key: String) -> void:
 
 
 func _show_line(speaker_key: String, text: String, blocking: bool) -> void:
-	if GameState.pad:
-		text = text.replace("(H)", "(%s)" % GameState.key_hint("H"))     # replikteki fes tuşu: kolda Select
+	if text.contains("(H)"):      # replikteki fes tuşu: kolda Select, klavyede atanmış tuş
+		text = text.replace("(H)", "(%s)" % (GameState.key_hint("H") if GameState.pad else GameState.key_name("fez")))
 	var street: bool = _street_who != null and is_instance_valid(_street_who) and text == tr(_street_tk)
 	var st_who: Node3D = _street_who if street else null
 	if _street_held != null and _street_held != st_who:

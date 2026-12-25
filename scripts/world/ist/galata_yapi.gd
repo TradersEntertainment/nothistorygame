@@ -123,8 +123,8 @@ static func _church(h: Node3D, k: float, lod: int, out: Dictionary, p: Dictionar
 	O.stair(h, Vector3(sx, 0, sz0 + 0.0 + 0.0), Vector3(0, 0, -1), E, 1.5, O.STONE_D, "ashlar")
 	O.cargo(h, Vector3(sx + 1.8, 0, sz0 + 1.2), 3)
 	# bahçe duvarı ve mum
-	Flame.add(h, Vector3(-1.5, 1.8, fz + 0.6), 0.25, 0.4)
-	Flame.add(h, Vector3(1.5, 1.8, fz + 0.6), 0.25, 0.4)
+	O.mesale(h, Vector3(-1.5, 1.8, fz + 0.6), 0.25, 0.4, 1.64)
+	O.mesale(h, Vector3(1.5, 1.8, fz + 0.6), 0.25, 0.4, 1.64)
 
 
 # ------------------------------------------------------------------ Palazzo del Comune
@@ -189,8 +189,8 @@ static func _palazzo(h: Node3D, k: float, lod: int, out: Dictionary) -> void:
 	O.flag(h, Vector3(-W * 0.5 + 1.2, H, D * 0.5 - 1.0), 5.0, 2.2, 1.4)
 	O.stair(h, Vector3(sx, 0, sz0), Vector3(0, 0, -1), H, 1.5, O.STONE_D, "ashlar")
 	O.cargo(h, Vector3(sx + 2.0, 0, sz0 + 1.5), 9)
-	Flame.add(h, Vector3(-2.6, 3.2, D * 0.5 + 0.5), 0.3, 0.5)
-	Flame.add(h, Vector3(2.6, 3.2, D * 0.5 + 0.5), 0.3, 0.5)
+	O.mesale(h, Vector3(-2.6, 3.2, D * 0.5 + 0.5), 0.3, 0.5, 0.0, Vector3(0, 0, -0.5))
+	O.mesale(h, Vector3(2.6, 3.2, D * 0.5 + 0.5), 0.3, 0.5, 0.0, Vector3(0, 0, -0.5))
 
 
 # ------------------------------------------------------------------ loca (açık revak)
@@ -291,7 +291,7 @@ static func _ev(h: Node3D, k: float, lod: int, out: Dictionary) -> void:
 	O.sol(h, Vector3(0.7, 1.6, 0.7), Vector3(W * 0.22, E + rise * 0.45, -D * 0.2), O.STONE, "ashlar")
 	if nf >= 2:
 		O.sol(h, Vector3(1.6, 0.25, 0.8), Vector3(0, fh, D * 0.5 + 0.7), O.WOOD, "wood")
-	Flame.add(h, Vector3(1.4, 2.2, D * 0.5 + 0.35), 0.25, 0.4)
+	O.mesale(h, Vector3(1.4, 2.2, D * 0.5 + 0.35), 0.25, 0.4, 0.0, Vector3(0, 0, -0.35))
 	O.stair(h, Vector3(sx, 0, sz0), Vector3(0, 0, -1), E, 1.4, O.WOOD, "wood")
 	O.cargo(h, Vector3(-W * 0.5 - 0.72, 0, D * 0.5 - 1.0), 21)
 
@@ -353,7 +353,7 @@ static func _rihtim(h: Node3D, k: float, lod: int, out: Dictionary) -> void:
 		O.cargo(h, Vector3(-W * 0.15 + i * 2.2, qh, -2.0 - (i % 2) * 1.5), 30 + i)
 	# basamaklı iniş: sahile taş basamaklar
 	O.stair(h, Vector3(-W * 0.25, 0, ceili(qh / 0.3) * 0.36), Vector3(0, 0, -1), qh, 2.0, O.STONE, "ashlar")
-	Flame.add(h, Vector3(W * 0.38 + 3.3, qh + 2.0, -Dq * 0.5 + 2.0), 0.3, 0.5)
+	O.mesale(h, Vector3(W * 0.38 + 3.3, qh + 2.0, -Dq * 0.5 + 2.3), 0.3, 0.5, 1.84)
 
 
 # ------------------------------------------------------------------ ambar
@@ -445,8 +445,16 @@ static func _tersane(h: Node3D, k: float, lod: int, out: Dictionary) -> void:
 	for i in 3:
 		O.sol(h, Vector3(5.0, 0.4 * (i + 1), 1.0), Vector3(-W * 0.3, 0.15, D * 0.3 - i * 1.0), O.WOOD, "wood")
 	O.sol(h, Vector3(4.0, 0.9, 1.0), Vector3(-W * 0.3 + 6.6, 0.15, D * 0.3), O.WOOD_D, "wood")
-	O.cyl(h, 0.8, 1.0, Vector3(-W * 0.3 + 10.5, 0.15, D * 0.3), Color("2a2228"), "", 10)
-	Flame.add(h, Vector3(-W * 0.3 + 10.5, 1.4, D * 0.3), 0.5, 0.8)
+	# zift kazanı: taş ocağın üstünde; ateş ocağın ağzında (kazanın üstünde havada değil), kalafat sürdükçe yanar
+	var kz := Vector3(-W * 0.3 + 10.5, 0.15, D * 0.3)
+	for q: Vector2 in [Vector2(-0.75, 0), Vector2(0.75, 0), Vector2(0, -0.75)]:
+		O.sol(h, Vector3(0.45, 0.5, 0.9) if q.x != 0.0 else Vector3(1.1, 0.5, 0.45), kz + Vector3(q.x, 0, q.y), O.STONE_D, "rubble")
+	O.cyl(h, 0.72, 0.8, kz + Vector3(0, 0.5, 0), Color("2a2228"), "", 12, 0.85)
+	O.cyl(h, 0.78, 0.04, kz + Vector3(0, 1.27, 0), Color("120f12"), "", 12, -1.0, false)
+	for i in 3:
+		var od := O.vis(h, Vector3(0.12, 0.12, 0.95), kz + Vector3(-0.22 + i * 0.22, 0.02, 0.3), O.WOOD_D, "wood")
+		od.rotation_degrees.y = -14.0 + i * 14.0
+	Flame.add(h, kz + Vector3(0, 0.12, 0.35), 0.5, 0.42)
 	# hangar: açık, direkli çatı (altı geçit, ≥ 2,6 m), tahta tavan
 	var hx := -W * 0.3
 	var hz := -D * 0.3

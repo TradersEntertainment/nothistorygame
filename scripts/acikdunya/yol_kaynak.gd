@@ -70,7 +70,8 @@ static func yol_ekle(noktalar: PackedVector2Array, en := 6.0) -> void:
 	_ag.erase("v2")
 
 
-## Bölümün sokakları, iki ucundan en yakın şehir sokağına uzatılmış (evden geçmeden); ızgarada yerleri açılır
+## Bölümün sokakları, iki ucundan en yakın şehir sokağına uzatılmış; ızgarada yerleri açılır. Uç önce kendi doğrultusunda oyun
+## alanından çıkar (oradaki evler ızgarada yazılı değildir, yana sapan yol içlerinden geçerdi); önü sur ya da evse kapalı uçtur.
 static func _ekler(st: Array, ek: Array, iz: Dictionary) -> Array:
 	if ek.is_empty():
 		return []
@@ -81,9 +82,16 @@ static func _ekler(st: Array, ek: Array, iz: Dictionary) -> Array:
 	for e: Dictionary in ek:
 		var pl := (e["pts"] as PackedVector2Array).duplicate()
 		for uc in 2:
-			var yl := AG._kapi_yolu(iz, pl[pl.size() - 1], sp, true)
-			if not yl.is_empty():
-				pl.append_array((yl[1] as PackedVector2Array).slice(1))
+			var q := pl[pl.size() - 1]
+			var yon := (q - pl[pl.size() - 2]).normalized() * 2.0
+			for k in 30:
+				if AG.hucre(iz, q) != 3:
+					break
+				q += yon
+			if not AG.hucre(iz, q) in [2, 3, 4]:
+				var yl := AG._kapi_yolu(iz, q, sp, false)
+				if not yl.is_empty():
+					pl.append_array(yl[1])
 			pl.reverse()
 		_yolu_ac(iz, pl, float(e["w"]) * 0.5 + 2.0)
 		out.append({"pts": pl, "w": e["w"], "tur": e["tur"]})

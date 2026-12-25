@@ -32,6 +32,7 @@ uniform sampler2D yn_oto : hint_default_transparent, filter_linear_mipmap, repea
 uniform sampler2D yn_uc : hint_default_black, filter_linear_mipmap, repeat_disable;              // sokağın iki ucu (sol yarı +x, sağ yarı -x)
 uniform float gok_pay = 1.0;                // yansıyan göğün payı (zeminde 1/isik_guc: su, göğün kendisinden parlak olmaz)
 uniform float yn_m = 10.0;
+uniform float yolcu_sure = 0.0;             // sokak kurulalı geçen süre (sn): Yurutucu yazar
 uniform vec4 yolcu = vec4(0.0);             // x başlangıç payı (m), y yürüdüğü z, z hız (m/sn), w turun boyu (m); w 0: kimse yok
 varying vec3 dn;                            // sokağın kendi koordinatı
 uniform vec3 ofs = vec3(0.0);               // sokak kökünün dünyadaki yeri (yatak odasından görünen sokak kaydırılmış durur)
@@ -122,9 +123,9 @@ vec3 cevre(vec3 p, vec3 r, float yay) {
 	}
 	return c;
 }
-/// yolcu: karşı kaldırımın kenarından sokağın sonuna yürüyen şemsiyeli biri (hepsi TIME'dan; ağ, gölge ve sudaki yansıma aynı yeri okur)
+/// yolcu: karşı kaldırımın kenarından sokağın sonuna yürüyen şemsiyeli biri (hepsi yolcu_sure'den; ağ, gölge ve sudaki yansıma aynı yeri okur)
 vec3 yolcu_yer() {
-	float s = mod(TIME * yolcu.z + yolcu.x, yolcu.w);
+	float s = mod(yolcu_sure * yolcu.z + yolcu.x, yolcu.w);
 	return vec3(s - 26.0, s < 74.0 ? 0.0 : -60.0, yolcu.y);
 }
 /// yolcunun yandan görünüşü: işaretli uzaklık (e: yana kaçış, h: yükseklik)
@@ -928,6 +929,19 @@ static func _mal(tur: String, ort: Dictionary) -> ShaderMaterial:
 	return s
 
 
+## Şemsiyeli yolcunun saati. Eskiden yeri gölgelendiricinin TIME'ı ile, başlangıcı bilgisayarın saatiyle hesaplanıyordu; TIME
+## saatte bir başa döndüğü için bir saatten uzun oyunda yolcu yolun ortasında birden kayboluyordu
+class Yurutucu extends Node:
+	var mal: Array[ShaderMaterial] = []
+	var tur := 1.0
+	var t := 0.0
+
+	func _process(delta: float) -> void:
+		t = fmod(t + delta, tur)
+		for m in mal:
+			m.set_shader_parameter("yolcu_sure", t)
+
+
 static func _ortam(j: Dictionary, sec: Dictionary) -> Dictionary:
 	var lb: Array[Vector4] = []
 	for p in j.lamba:
@@ -937,7 +951,7 @@ static func _ortam(j: Dictionary, sec: Dictionary) -> Dictionary:
 	var kapali: bool = sec.get("kepenk", false)
 	var g := (Vector4(0.95, 0.74, 0.56, 0.0) if dukkan_kipi else Vector4(0.44, 0.92, 0.88, 0.0)) * _ek("SGARAJ", 0.85)
 	return {"lmb": lb, "isik_guc": _ek("SISIK", 2.6), "yn_cephe": _yol("yn_cephe.webp"), "yn_esya": _yol("yn_esya.webp"), "yn_dukkan": _yol("yn_dukkan.webp"), "yn_garaj": _yol("yn_hirdavat.webp" if dukkan_kipi else "yn_garaj.webp"), "yn_uc": _yol("yn_uc.webp"), "yn_ic": _yol("yn_ic.webp"), "yn_yolcu": _yol("yn_yolcu.webp"), "yn_oto": _yol("yn_oto.webp"), "yn_m": j.yn, "garaj": Vector4(g.x, g.y, g.z, 2.0 if dukkan_kipi else (0.0 if kapali else 1.0)),
-		"yolcu": Vector4(_ek("SYOLCU", 20.0 - fmod(Time.get_ticks_msec() * 0.001 * 0.88, 140.0) + 140.0), 15.42, _ek("SYHIZ", 0.88), 140.0) if sec.is_empty() else Vector4.ZERO}
+		"yolcu": Vector4(_ek("SYOLCU", 20.0), 15.42, _ek("SYHIZ", 0.88), 140.0) if sec.is_empty() else Vector4.ZERO}
 
 
 static func _ek(ad: String, v: float) -> float:      # deneme: ortam değişkeniyle ayar
@@ -1097,6 +1111,11 @@ static func kur(root: Node3D, sec := {}) -> Node3D:
 			tum.append(q.material_override)
 	if ag.get("araba2") != null:
 		tum.append(kok.get_meta("araba")[1])
+	if sec.is_empty():
+		var yu := Yurutucu.new()
+		yu.mal = tum
+		yu.tur = (ort["yolcu"] as Vector4).w / maxf((ort["yolcu"] as Vector4).z, 0.01)
+		kok.add_child(yu)
 	var yer := func() -> void:
 		if is_instance_valid(kok) and kok.is_inside_tree():
 			for m in tum:

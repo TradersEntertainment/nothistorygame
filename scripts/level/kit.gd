@@ -445,6 +445,27 @@ static func roof(parent: Node3D, pos: Vector3, yaw: float, span_x: float, len_z:
 	return inst
 
 
+## Beşik çatının katısı: dama çıkan kiremidin üstünde durur, çatının içine gömülmez. Ölçüler roof() ile aynı; sacak: duvardan
+## taşan pay (çarpışma duvar hizasında kalır, duvara tırmanan saçağa takılmaz). body: evin gövdesi; yer: gövdeye göre saçak ortası
+static func cati_katisi(body: Node3D, yer: Vector3, yaw: float, span_x: float, len_z: float, rise: float, sacak := 0.3) -> void:
+	var hx := span_x * 0.5
+	var y0 := rise * sacak / hx      # duvar hizasında kiremidin yüksekliği
+	var pts := PackedVector3Array()
+	for sz: float in [-1.0, 1.0]:
+		var z := sz * (len_z * 0.5 - sacak)
+		for sx: float in [-1.0, 1.0]:
+			pts.append(Vector3(sx * (hx - sacak), 0.0, z))
+			pts.append(Vector3(sx * (hx - sacak), y0, z))
+		pts.append(Vector3(0, rise, z))
+	var cp := ConvexPolygonShape3D.new()
+	cp.points = pts
+	var cs := CollisionShape3D.new()
+	cs.name = "CatiKati"
+	cs.shape = cp
+	cs.transform = Transform3D(Basis(Vector3.UP, yaw), yer)
+	body.add_child(cs)
+
+
 static func piece(parent: Node3D, name: String, xf: Transform3D) -> Node3D:
 	var ps := _load(VILLAGE_DIR % name) as PackedScene
 	if ps == null:
@@ -521,7 +542,7 @@ static func house(parent: Node3D, pos: Vector3, yaw: float, bays: int, floors: i
 		piece(root, "Prop_Vine1", Transform3D(Basis.IDENTITY, Vector3(rng.randf_range(-W * 0.4, W * 0.4), FH * 1.4, 0.12)))
 	_sadelestir(root, W, D, floors, FH, 2.2 + depth * 0.3)
 	toon(root, tint, true, "Plaster")
-	# Çarpışma: tek kutu
+	# Çarpışma: gövde kutusu ve çatı prizması
 	var body := StaticBody3D.new()
 	body.set_meta("facade", true)
 	var cs := CollisionShape3D.new()
@@ -530,6 +551,7 @@ static func house(parent: Node3D, pos: Vector3, yaw: float, bays: int, floors: i
 	cs.shape = bs
 	cs.position = Vector3(0, top * 0.5, -D * 0.5)
 	body.add_child(cs)
+	cati_katisi(body, Vector3(0, top, -D * 0.5), PI * 0.5, D + 0.6, W + 0.6, 2.2 + depth * 0.3)
 	root.add_child(body)
 	return root
 

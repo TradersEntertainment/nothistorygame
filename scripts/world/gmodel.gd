@@ -676,6 +676,7 @@ static func koy(parent: Node3D, ad: String, pos: Vector3, yaw_deg: float, hedef:
 		return null
 	var h := Node3D.new()
 	h.name = "GM_" + ad
+	h.set_meta("gm_ad", ad)      # aynı adlı ikinci düğümü Godot yeniden adlandırıyor: aramalar ada değil buna bakar
 	h.position = pos
 	h.rotation.y = deg_to_rad(yaw_deg)
 	parent.add_child(h)

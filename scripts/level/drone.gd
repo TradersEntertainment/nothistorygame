@@ -48,6 +48,9 @@ var fenced := false                 # bu karede Büro kilidine dayandı (bölüm
 var traveled := 0.0
 var _auto_best := INF
 var _auto_stall := 0.0
+## Otomatik uçuşta önüne duvar çıkınca: kalan tırmanma süresi ve bu uçuşta tırmanarak geçen toplam süre
+var _asma := 0.0
+var _asma_top := 0.0
 var _rotors: Array[Node3D] = []
 var _hum: AudioStreamPlayer3D
 var _leds: Array[MeshInstance3D] = []
@@ -204,6 +207,8 @@ func fly_to(target: Vector3, speed := 7.0, face := Vector3.INF) -> void:
 	auto_face = face
 	_auto_best = INF
 	_auto_stall = 0.0
+	_asma = 0.0
+	_asma_top = 0.0
 	while is_inside_tree() and auto_target != Vector3.INF and not dead:
 		await get_tree().process_frame
 
@@ -273,10 +278,16 @@ func _physics_process(delta: float) -> void:
 				_auto_stall = 0.0
 			else:
 				_auto_stall += delta
+			if _asma > 0.0:
+				_asma -= delta
+				_asma_top += delta
+				_auto_stall = 0.0
 			if to.length() < 0.6 or _auto_stall > 1.0:
 				auto_target = Vector3.INF
 			else:
 				want = to.limit_length(auto_speed)
+				if _asma > 0.0:      # önünde duvar ya da kule: ilerlemeyi kısıp üstünden aşar
+					want = Vector3(want.x * 0.35, CLIMB, want.z * 0.35)
 				if Vector2(to.x, to.z).length() > 1.0:
 					var face_to := (auto_face - global_position) if auto_face != Vector3.INF else to
 					yaw = lerp_angle(yaw, atan2(-face_to.x, -face_to.z), clampf(delta * 2.0, 0.0, 1.0))
@@ -312,21 +323,41 @@ func _move(d: Vector3) -> void:
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = _shape
-	q.transform = Transform3D(Basis(), from)
-	q.motion = d
 	q.collision_mask = 1
-	var r := space.cast_motion(q)
-	var f := r[0] if r.size() > 0 else 1.0
-	var to := from + d * f
-	if f < 1.0:
-		# Çarptı: kayarak sürer (yüzeye paralel kalan kısım), hız söner
-		var rest := d * (1.0 - f)
-		var slide := Vector3(rest.x, 0.0, rest.z) * 0.3 + Vector3(0, maxf(rest.y, 0.0), 0)
-		to += slide
-		vel *= 0.3
-		if dead:
+	# cast_motion başta içinde olduğu cismi saymaz: duvara değen küre önce dışarı itilir, yere yakınken (gövde yerden
+	# 0,1 m, küre 0,32 m) sorgu yerin üstünden yapılır, yoksa duvarla aynı ağdaki zemin duvarı da yok sayardı
+	var to := _disari(space, q, from)
+	var kalan := d
+	var pay := clampf(_ground(from.x, from.z) + RADIUS + 0.02 - to.y, 0.0, RADIUS)
+	if pay > 0.0 and d.y < 0.0:
+		to.y += d.y
+		pay = clampf(pay - d.y, 0.0, RADIUS)
+		kalan.y = 0.0
+	for k in 3:
+		if kalan.length() < 0.0001:
+			break
+		q.transform = Transform3D(Basis(), to + Vector3(0, pay, 0))
+		q.motion = kalan
+		var r := space.cast_motion(q)
+		if r.is_empty() or r[0] >= 1.0:
+			to += kalan
+			break
+		to += kalan * r[0]
+		# Çarptı: yüzeye paralel kalan kısımla kayar (yeniden sorgulanarak), yüzeye doğru olan hız söner
+		q.transform.origin = to + Vector3(0, pay, 0) + kalan * (r[1] - r[0]) + kalan.normalized() * 0.01
+		q.motion = Vector3.ZERO
+		var ri := space.get_rest_info(q)
+		var n: Vector3 = ri["normal"] if not ri.is_empty() else -kalan.normalized()
+		if n.dot(kalan) > 0.0:
+			n = -n
+		if dead and n.y > 0.5:
 			_land(to)
 			return
+		kalan = (kalan * (1.0 - r[0])).slide(n)
+		to += n * 0.004
+		vel = vel.slide(n) * 0.85
+		if auto_target != Vector3.INF and absf(n.y) < 0.5 and _asma_top < 8.0:
+			_asma = 0.35
 	fenced = false
 	if to.x < fence.position.x or to.x > fence.end.x or to.z < fence.position.y or to.z > fence.end.y:
 		fenced = true
@@ -345,6 +376,26 @@ func _move(d: Vector3) -> void:
 			return
 	traveled += Vector2(to.x - from.x, to.z - from.z).length()
 	global_position = to
+
+
+## Küre bir duvarın ya da tavanın içindeyse yüzeyin yönünde dışarı iter (zemin ve dam üstü sayılmaz: orada arazi
+## yüksekliği karar verir)
+func _disari(space: PhysicsDirectSpaceState3D, q: PhysicsShapeQueryParameters3D, p: Vector3) -> Vector3:
+	var haric: Array[RID] = []
+	q.motion = Vector3.ZERO
+	for k in 6:
+		q.transform = Transform3D(Basis(), p)
+		q.exclude = haric
+		var ri := space.get_rest_info(q)
+		if ri.is_empty():
+			break
+		var n: Vector3 = ri["normal"]
+		if n.y > 0.5:
+			haric.append(ri["rid"])
+			continue
+		p += n * 0.06
+	q.exclude = [] as Array[RID]
+	return p
 
 
 func _land(at: Vector3) -> void:

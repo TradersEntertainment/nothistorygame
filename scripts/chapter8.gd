@@ -152,7 +152,7 @@ func _run() -> void:
 	await _h("D8_H_PAJAMA")
 	if "tape" in GameState.bag:
 		await _h("D8_H_TAPE")
-	player.face(HardwareStore.VAN_POS + Vector3(0, 1.4, 0))
+	player.face(HardwareStore.van_yeri() + Vector3(0, 1.4, 0))
 	Audio.sfx("rumble", -16.0, 0.6)      # "motoru çalışıyor": minibüs rölantide
 	await _h("D8_H_VAN")
 	await _say("SPK_VAN", "D8_V_01")
@@ -601,7 +601,7 @@ func _phone(auto_pick := -1) -> void:
 				continue
 			var tw := a.create_tween()
 			var at := a.position
-			for p: Vector3 in HardwareStore.path(at, Vector3(-0.3 + k * 0.6, 0, 3.0)):
+			for p: Vector3 in HardwareStore.path(at, Vector3(-0.3 + k * 0.6, 0, 1.25)) + [Vector3(-4.0 + k * 0.6, 0, 1.45)]:      # minibüse biner
 				tw.tween_property(a, "position", p, at.distance_to(p) / 1.8)
 				at = p
 			tw.tween_callback(a.queue_free)

@@ -218,6 +218,7 @@ func _tolga_moment() -> void:
 	if place == "camp" and not kitchen:      # mutfak (12.5, 10Z) ordugâhın içinde: önce o (bu dal mutfağı hiç bırakmıyordu)
 		camp = CampDay.new()
 		add_child(camp)
+		camp.meydan_doldur()
 		camp.goat.chase = null
 		_place_audio("camp_day", "crowd_camp")
 		player.global_position = CampDay.URBAN_POS + Vector3(3.6, 0.05, 0.4)
@@ -241,6 +242,7 @@ func _tolga_moment() -> void:
 	elif kitchen:
 		camp = CampDay.new()
 		add_child(camp)
+		camp.meydan_doldur()
 		camp.goat.chase = null
 		_place_audio("kitchen", "crowd_camp")
 		player.global_position = CampDay.KITCHEN_SPAWN + Vector3(0, 0.05, 0)
@@ -808,6 +810,7 @@ func _h3_version() -> void:
 	await GameState.kurulum_perdesi_bekle(scene_file_path, "h3_ordugah", player)      # G19: başlık kartından sonra, siyahta
 	camp = CampDay.new()
 	add_child(camp)
+	camp.meydan_doldur()
 	camp.goat.chase = null
 	_place_audio("camp_day", "crowd_camp")
 	if GameState.flags.get("big_bang", false) and camp.cannon:

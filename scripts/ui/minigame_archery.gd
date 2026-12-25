@@ -150,7 +150,7 @@ func _sahne_kur() -> void:
 	# Alandaki öbür hedefler ve çizgideki okçu bu atışta yer açar
 	if alan:
 		for n in alan.get_parent().get_children():
-			if n is Node3D and (String(n.name).begins_with("GM_esya_nisan_hedefi") or (n is Person or n is Soldier) and (n as Node3D).global_position.distance_to(_d(0, 0, DURUS_Z)) < 2.4):
+			if n is Node3D and (String(n.get_meta("gm_ad", "")).begins_with("esya_nisan_hedefi") or (n is Person or n is Soldier) and (n as Node3D).global_position.distance_to(_d(0, 0, DURUS_Z)) < 2.4):
 				_gizle(n)
 	_hud_sus(get_tree().get_first_node_in_group("hud"))
 	_pl.global_position = _yere(0.0, DURUS_Z)

@@ -1076,7 +1076,8 @@ func _send_behind(f: Dictionary) -> void:
 	var d := p.global_position.distance_to(to)
 	p.look_at(Vector3(to.x, p.global_position.y, to.z), Vector3.UP, true)
 	var tw := p.create_tween()
-	tw.tween_method(func(k: float): p.global_position = _gy(p.global_position.lerp(to, k)), 0.0, 1.0, maxf(2.0, d / 3.0))
+	var bas := p.global_position      # o anki yerden değil başlangıçtan: yoksa etki birikiyor, kişi fırlıyordu
+	tw.tween_method(func(k: float): p.global_position = _gy(bas.lerp(to, k)), 0.0, 1.0, maxf(2.0, d / 3.0))
 	tw.tween_callback(func(): p.rotation.y = 0.0)
 
 
@@ -1161,10 +1162,12 @@ func _test_shot() -> void:
 			r.set_meta("no_talk", true)
 			h.mount(r)
 		var to := _gy(EdirneYard.SULTAN_SPOT + Vector3(-k * 2.6, 0, -k * 1.8))
+		var bas := _gy(h.position.lerp(to, 0.35))      # 6 sn'de tırısla (4 m/sn) gelir; adım gidilen yolla aynı
+		h.position = bas
 		h.look_at(Vector3(to.x, h.position.y, to.z), Vector3.UP, true)
-		h.speed = 1.4
+		h.speed = bas.distance_to(to) / 6.0
 		var tw := h.create_tween()
-		tw.tween_method(func(t: float): h.position = _gy(h.position.lerp(to, t)), 0.0, 1.0, 6.0)
+		tw.tween_method(func(t: float): h.position = _gy(bas.lerp(to, t)), 0.0, 1.0, 6.0)
 		tw.tween_callback(func():
 			h.speed = 0.0
 			h.rotation.y = 0.0)

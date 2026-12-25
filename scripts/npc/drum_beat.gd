@@ -35,6 +35,7 @@ var _t := 0.0
 var _c := DRUM_C                      # davulun ortası: kasnak giyenin karnına değer, içine girmez
 var _karin := false
 var _dum_done := -1
+var _tek_done := -1
 var _drum: Node3D
 
 
@@ -148,6 +149,16 @@ func _process(delta: float) -> void:
 			Audio.sfx_at("drum_boom", who, -12.0)
 	elif beat < 0 and _dum_done >= 0 and fmod(_t - float(DUM[_dum_done]) + CYCLE, CYCLE) > 0.3:
 		_dum_done = -1
+	# TEK: ince çubuk, kısık ve tiz
+	var tek := -1
+	for i in TEK.size():
+		if fmod(_t - float(TEK[i]) + CYCLE, CYCLE) < 0.05:
+			tek = i
+	if tek >= 0 and tek != _tek_done and sound:
+		var kam := get_viewport().get_camera_3d()
+		if kam and kam.global_position.distance_to(who.global_position) < 22.0:
+			Audio.sfx_at("drum_boom", who, -21.0, 2.3)
+	_tek_done = tek
 
 
 func _karna_daya() -> void:

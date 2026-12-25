@@ -168,9 +168,11 @@ static func tac_kapi(d: Dressing, r: RandomNumberGenerator, x: float, w: float, 
 
 ## Mahalle kilisesi: cepheye subasman, tuğla kuşaklar, payeler, kademeli kapı kemeri ve alınlık, kemerli pencereler, testere dişi saçak.
 ## Çerçeve (d.at) çağırandan önce kurulu olmalı. W, H: cephe eni ve boyu; kw, kh: kapı boşluğu
-static func kilise(d: Dressing, r: RandomNumberGenerator, W: float, H: float, kw: float, kh: float, tas := TAS) -> void:
+## ic: kapının ardı gerçek boşluk (narteks), karanlık levha konmaz
+static func kilise(d: Dressing, r: RandomNumberGenerator, W: float, H: float, kw: float, kh: float, tas := TAS, ic := false) -> void:
 	var y2 := W * 0.5
-	d.box(Vector3(kw, kh, 0.03), Vector3(0, kh * 0.5, 0.0), Color("0d0a09"))
+	if not ic:
+		d.box(Vector3(kw, kh, 0.03), Vector3(0, kh * 0.5, 0.0), Color("0d0a09"))
 	d.box(Vector3(kw + 0.8, 0.16, 0.5), Vector3(0, 0.05, 0.2), tas.darkened(0.12))
 	subasman(d, r, -y2, -kw * 0.5 - 0.45, 0.6, tas.darkened(0.08))
 	subasman(d, r, kw * 0.5 + 0.45, y2, 0.6, tas.darkened(0.08))
@@ -266,6 +268,32 @@ static func kubbe(d: Dressing, r: RandomNumberGenerator, R: float, hac := true, 
 
 
 ## Yıkık duvarın üst dişleri: taş sıralarıyla, komşuları birbirini izleyen kırık çizgi (tek tek kutu gibi durmaz)
+## Bütün bir mahalle kilisesi (kır ve kasaba; kutu + silindir + yassı küreydi): tuğla-taş gövde, kapılı ön yüz, kemerli yan
+## pencereler, yuvarlak apsis, kiremit çatı, pencereli kasnaklı kurşun kubbe. p: tabanın ortası, yön yaw (kapı +z)
+static func mahalle_kilisesi(d: Dressing, r: RandomNumberGenerator, p: Vector3, yaw: float, W := 8.0, D := 10.0) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	d.at(p, yaw)
+	d.box(Vector3(W, 7.6, D), Vector3(0, 2.8, 0), TUGLA.lerp(Color("c9a184"), 0.45))
+	d.solid(Vector3(W, 7.6, D), Vector3(0, 2.8, 0))
+	d.cyl(W * 0.2, 5.6, Vector3(0, 1.8, -D * 0.5), TUGLA.lerp(Color("c9a184"), 0.35), Vector3.ZERO, 14)
+	d.cyl(W * 0.23, 0.18, Vector3(0, 4.62, -D * 0.5), TAS, Vector3.ZERO, 14)
+	d.cyl(W * 0.23, 0.9, Vector3(0, 5.15, -D * 0.5), Color("a8583a"), Vector3.ZERO, 14, 0.05)
+	d.at(p + b * Vector3(0, 0, D * 0.5), yaw)
+	kilise(d, r, W, 6.6, 1.5, 2.4)
+	for s: float in [-1.0, 1.0]:
+		d.at(p + b * Vector3(s * W * 0.5, 0, 0), yaw + s * PI * 0.5)
+		for y: float in [1.35, 2.75, 4.15, 5.55]:
+			kusak(d, r, -D * 0.5 + 0.05, D * 0.5 - 0.05, y, 4)
+		for x: float in [-D * 0.26, 0.0, D * 0.26]:
+			kemerli(d, r, x, 3.0, 0.62, 1.2)
+		d.box(Vector3(D + 0.2, 0.2, 0.36), Vector3(0, 6.5, 0.1), TAS)
+	d.at(p, yaw)
+	d.prism(Vector3(W + 0.7, 1.25, D + 0.7), Vector3(0, 7.2, 0), Color("a8583a"))
+	d.at(p + Vector3(0, 6.7, 0), yaw)
+	kubbe(d, r, W * 0.28)
+	d.at(Vector3.ZERO)
+
+
 static func dis(d: Dressing, r: RandomNumberGenerator, x0: float, x1: float, y: float, en_cok: float, kalin: float, renk: Color, is_renk := Color("2a2420"), z := 0.0) -> void:
 	var x := x0
 	var h := r.randf() * en_cok
@@ -303,8 +331,8 @@ static func sutun(parent: Node3D, dip: Vector3, r: float, h: float, kirik := fal
 					return Vector3(cos(a) / c, 0, sin(a) / c) * yr * 0.92 + Vector3(0, y, 0)
 				return Vector3(cos(a) * yr, y, sin(a) * yr)
 			var p := [kose.call(k, i), kose.call(k + 1, i), kose.call(k + 1, i + 1), kose.call(k, i + 1)]
-			for t: Array in [[0, 1, 2], [0, 2, 3]]:
-				if (p[t[1]] as Vector3).distance_to(p[t[2]]) < 0.0005 and t[0] == 0 and t[1] == 1:
+			for t: Array in [[0, 2, 1], [0, 3, 2]]:      # dışarıdan bakınca saat yönü (tersti: yakın yüz çizilmiyor, içi görünüyordu)
+				if t[2] == 1 and (p[1] as Vector3).distance_to(p[2]) < 0.0005:
 					continue
 				for q: int in t:
 					st.add_vertex(p[q])

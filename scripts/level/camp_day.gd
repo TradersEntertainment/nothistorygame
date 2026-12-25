@@ -62,10 +62,12 @@ var gece := false
 var senlik := false
 var _gece_ek: Array[Node] = []       # make_night'ın kurduğu düğümler (gök, meşale, ateş, fener)
 var _ilk_kisi: Array = []            # ordugâhın kendi kişilerinin ilk hâli: [kişi, yeri, görünür, işleme kipi, işi]
+var cadirlar: Array[Node3D] = []     # ordugâhın tek tek kurulan çadırları (kapı +z; meta "yaricap")
 
 
 ## Bölüm ordugâhı bununla ister. Emanette ordugâh varsa (oyuncu önceki bölümden yürüyerek geldi) o verilir: kurulum yok, bölümün
-## izi silinmiş, vakti bu bölümünki. Yoksa bugünkü gibi kurulur. ayar: "avoid" (extra_avoid) · "gece" · "senlik"
+## izi silinmiş, vakti bu bölümünki. Yoksa bugünkü gibi kurulur.
+## ayar: "avoid" (extra_avoid) · "gece" · "senlik" · "ates" (gündüz de ateş başları yanar: oyuncu orada dinlenip kalktı)
 static func al(bolum: Node, ayar := {}) -> CampDay:
 	var d := Emanet.iste("camp", bolum, ayar) as CampDay
 	if d == null:
@@ -74,12 +76,14 @@ static func al(bolum: Node, ayar := {}) -> CampDay:
 		bolum.add_child(d)
 		if ayar.get("gece", false):
 			d.make_night(ayar.get("senlik", false))
+		elif ayar.get("ates", false):
+			d.gunduz(true)
 		return d
 	d.sifirla()
 	if ayar.get("gece", false):
 		d.make_night(ayar.get("senlik", false))
 	else:
-		d.gunduz()
+		d.gunduz(ayar.get("ates", false))
 	for a: Rect2 in d.extra_avoid:
 		if not a in (ayar.get("avoid", []) as Array):
 			d._bosluk_doldur(a)
@@ -126,6 +130,49 @@ func sifirla() -> void:
 		p.release_item()
 		if p.activity != String(k[4]):
 			p.set_activity(k[4])
+	for b: Node in get_tree().get_nodes_in_group("interact_govde"):
+		if b.has_meta("nokta_kati") and is_ancestor_of(b):
+			(b as StaticBody3D).collision_layer = b.get_meta("nokta_kati")
+			b.remove_meta("nokta_kati")
+
+
+## Ordugâhın E noktasını kapatır ya da açar (Urban otağdayken dökümhanesinde onunla pazarlık edilmez). sifirla() hepsini açar
+func nokta_ac(kimlik: String, on: bool) -> void:
+	for b: Node in get_tree().get_nodes_in_group("interact_govde"):
+		if b.get_meta("interact_id", "") != kimlik or not is_ancestor_of(b):
+			continue
+		var s := b as StaticBody3D
+		if not on and not s.has_meta("nokta_kati"):
+			s.set_meta("nokta_kati", s.collision_layer)
+			s.collision_layer = 0
+		elif on and s.has_meta("nokta_kati"):
+			s.collision_layer = s.get_meta("nokta_kati")
+			s.remove_meta("nokta_kati")
+
+
+func _nokta_yeri(kimlik: String) -> Vector3:
+	for b: Node in get_tree().get_nodes_in_group("interact_govde"):
+		if b.get_meta("interact_id", "") == kimlik and is_ancestor_of(b) and (b as StaticBody3D).collision_layer != 0:
+			var p := (b as Node3D).position
+			return Vector3(p.x, CampDay.height(p.x, p.z), p.z)
+	return Vector3.INF
+
+
+## Görev bitti, sıradakine kadar oyuncu serbest (açık dünya yolu): ordugâhın yan işleri (ok, kazan, gülle pazarlığı)
+## ve otağın gözcü noktası açılır; yol karşılaşmalarını yol.gd açar. Hepsi BÖLÜMÜN çocuğudur: sahne değişince onunla gider,
+## emanetle taşınmaz. Kapatılmış E noktasının (nokta_ac) yan işi de açılmaz.
+func serbest_ac(bolum: Node3D) -> void:
+	if bolum.has_node("SerbestOrdugah"):
+		return
+	var k := Node3D.new()
+	k.name = "SerbestOrdugah"
+	bolum.add_child(k)
+	var yan := load("res://scripts/acikdunya/yan_is.gd") as GDScript
+	for t: Array in [["kazan", "mg:cauldron", "ordugah_kazan"], ["okculuk", "mg:archery", "ordugah_okculuk"], ["pazarlik", "mg:haggle_urban", "urban_gulle"]]:
+		var p := _nokta_yeri(t[1])
+		if p != Vector3.INF:
+			yan.call("kur", k, t[0], global_transform * Transform3D(Basis(), p), {"ad": t[2], "satici": "urban", "mevcut": true})
+	(load("res://scripts/acikdunya/gozcu_noktasi.gd") as GDScript).call("kur", k, {"donem": "kusatma", "gece": gece})
 
 
 func _kisileri_kaydet() -> void:
@@ -135,31 +182,36 @@ func _kisileri_kaydet() -> void:
 			_ilk_kisi.append([c, (c as Person).transform, (c as Person).visible, c.process_mode, (c as Person).activity])
 
 
-## Önceki bölümün boş bıraktığı alana (24o'nun fırtına çadırları orada dururdu) ordugâhın kendi çadırları kurulur: iki sıra,
-## kapıları aradaki yola bakar. Sıra oyun alanının dışındaki çadırlarla aynı elden (Night.tent)
+## Önceki bölümün boş istediği alan çıplak kalmasın: 24o'nun fırtınada bağlanan üç çadırı bölümle birlikte gider, aynı yerde,
+## aynı biçimde ordugâhın kendi çadırları durur (çevrelerindeki sabit çadırlara 4 m'den yakın değiller)
+func _bosluk_yerleri(a: Rect2) -> Array:
+	return [0.2, 0.5, 0.8].map(func(k: float) -> Vector3:
+		var x := a.position.x + a.size.x * 0.4375
+		var z := a.position.y + a.size.y * k
+		return Vector3(x, CampDay.height(x, z), z))
+
+
 func _bosluk_doldur(a: Rect2) -> void:
 	extra_avoid = extra_avoid.filter(func(r: Rect2) -> bool: return r != a)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 24
-	var renk := [Color("d8cbb0"), Color("c8b894"), Color("e0d4b8")]
-	var bant := [Color("8a2b22"), Color("2f5fa8"), Color("3a6b3a"), Color("c98a3a")]
-	var i := 0
-	for sx: float in [0.24, 0.78]:
-		for sz: float in [0.16, 0.5, 0.84]:
-			var p := Vector3(a.position.x + a.size.x * sx + rng.randf_range(-0.6, 0.6), 0, a.position.y + a.size.y * sz + rng.randf_range(-1.0, 1.0))
-			p.y = CampDay.height(p.x, p.z) - 0.15
-			var t := Night.tent(self, p, rng.randf_range(1.7, 2.1), renk[i % 3], bant[(i * 3 + 1) % 4])
-			t.name = "BoslukCadiri%d" % i
-			t.rotation.y = (PI * 0.5 if sx < 0.5 else -PI * 0.5) + rng.randf_range(-0.25, 0.25)
-			i += 1
+	for p: Vector3 in _bosluk_yerleri(a):
+		if cadirlar.any(func(c: Node3D) -> bool: return Vector2(c.position.x - p.x, c.position.z - p.z).length() < float(c.get_meta("yaricap")) + 1.8):
+			continue
+		var t := Night.tent(self, p, 1.7, Color("d8cbb0"), Color("8a2b22"))
+		t.set_meta("yaricap", 1.7)
+		cadirlar.append(t)
 
 
-## Geceden gündüze: meşale, ateş ve fenerler kalkar, gündüz göğü kurulur (gündüzken de çağrılır: bölümün boyadığı gök yenilenir)
-func gunduz() -> void:
+## Geceden gündüze: meşale ve fenerler kalkar, gündüz göğü kurulur (gündüzken de çağrılır: bölümün boyadığı gök yenilenir).
+## ates: üç ateş başı gündüz de yanar (yemek ateşi)
+func gunduz(ates := false) -> void:
 	_gok_sil()
 	gece = false
 	senlik = false
 	_build_sky()
+	if ates:
+		var once := get_child_count()
+		_ates_baslari(0.2)            # gün ışığında ateş yeri turuncuya boyamaz
+		_gece_ek.assign(get_children().slice(once))
 	if world:
 		world.set_mode("day")
 	if city_night:
@@ -169,6 +221,13 @@ func gunduz() -> void:
 		var m := ((n as CPUParticles3D).mesh as PrimitiveMesh).material as StandardMaterial3D
 		if m and m.has_meta("gunduz_renk"):
 			m.albedo_color = m.get_meta("gunduz_renk")
+
+
+## Sabah: güneş doğuda, surların üstünde (ordugâh şehrin batısında; ordugâhın gündüz güneşi ikindi güneşidir, batıdan gelir)
+func sabah() -> void:
+	_sun.rotation_degrees = Vector3(-32, -18, 0)
+	_sun.light_color = Color("fff0dc")
+	_sun.light_energy = 1.15
 
 
 ## Gök (ortam, güneş, ay, yıldız) ve make_night'ın kurduğu her şey. Ağaçtan hemen çıkar: aynı karede iki güneş, iki ortam olmasın
@@ -299,14 +358,20 @@ func make_night(festive := false) -> void:
 	for z in [-10.0, -22.0, -34.0, -46.0]:
 		for sx in [-3.2, 3.2]:
 			lights.append(Night.torch(self, Vector3(sx, 0, z), 2.2))
-	for p in [Vector3(-12.0, 0, -2.0), Vector3(11.0, 0, -3.0), Vector3(-4.0, 0, 9.0)]:
-		lights.append(Night.campfire(self, p, 0.8))
-	# Ateşlerin çevresi: açık yön oyuncunun geldiği taraf (mutfak, yol).
-	for q: Array in [[Vector3(-12.0, 0, -2.0), -PI * 0.5, 2], [Vector3(11.0, 0, -3.0), PI, 5], [Vector3(-4.0, 0, 9.0), -PI * 0.25, 7]]:
-		Mutfak.ates_basi(self, q[0], q[1], q[2], 3, CampDay.height)
+	_ates_baslari()
 	if festive:
 		_illuminate()
 	_gece_ek.assign(get_children().slice(once))
+
+
+func _ates_baslari(guc := 1.0) -> void:
+	for p in [Vector3(-12.0, 0, -2.0), Vector3(11.0, 0, -3.0), Vector3(-4.0, 0, 9.0)]:
+		var l := Night.campfire(self, p, 0.8)
+		l.set_meta("base", float(l.get_meta("base")) * guc)
+		lights.append(l)
+	# Ateşlerin çevresi: açık yön oyuncunun geldiği taraf (mutfak, yol).
+	for q: Array in [[Vector3(-12.0, 0, -2.0), -PI * 0.5, 2], [Vector3(11.0, 0, -3.0), PI, 5], [Vector3(-4.0, 0, 9.0), -PI * 0.25, 7]]:
+		Mutfak.ates_basi(self, q[0], q[1], q[2], 3, CampDay.height)
 
 
 ## Küçük meşalenin ağı. bas: zifte batmış bez sarılı uç (metre); değilse sırık (boyu 1, ölçekle uzar; hafif eğri, kesiti düzensiz)
@@ -909,7 +974,7 @@ func _build_calligrapher() -> void:
 
 
 func _build_chicken_yard() -> void:
-	var yard := Rect2(-19.0, -2.0, 6.0, 7.0)
+	var yard := Rect2(-20.2, -2.0, 6.0, 7.0)      # doğu kenarı mutfak ateşinden 2,2 m: çit ateş başında oturanların içinden geçiyordu
 	var wood := Color("8a6440")
 	var c := Vector3(yard.get_center().x, 0, yard.get_center().y)
 	var yeni := Mutfak.acik()
@@ -1857,6 +1922,10 @@ func _clutter() -> void:
 		var p := Vector3(sin(a) * r, 0, cos(a) * r - 6.0)
 		if absf(p.x) < 8.0 and p.z < -18.0:
 			continue
+		for a2: Rect2 in extra_avoid:      # bölümün çadırlarının içine düşen kağnı çadırın arkasına (24o'da üçüncü çadırın içindeydi)
+			for c: Vector3 in _bosluk_yerleri(a2):
+				if Vector2(p.x - c.x, p.z - c.z).length() < 2.2:
+					p = c + Vector3(-3.9, 0, 1.6)
 		p.y = CampDay.height(p.x, p.z)
 		spots.append(p)
 	Scenery.camp_clutter(self, spots)
@@ -2058,6 +2127,9 @@ func _build_tents() -> void:
 		if absf(p.x) < 11.5 and p.z > 13.0 and p.z < 23.5:
 			p.z = 24.5      # ASCI 44: sebze tezgâhının içinden geçen çadır pazarın arkasına alındı
 		p.y = CampDay.height(p.x, p.z) - 0.15
-		var t := Night.tent(self, p, rng.randf_range(1.6, 2.6), colors[i % 3], bands[i % 4])
+		var yc := rng.randf_range(1.6, 2.6)
+		var t := Night.tent(self, p, yc, colors[i % 3], bands[i % 4])
 		t.rotation.y = rng.randf() * TAU
+		t.set_meta("yaricap", yc)
+		cadirlar.append(t)
 	_build_scenery()

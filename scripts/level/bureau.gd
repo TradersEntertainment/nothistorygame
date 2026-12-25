@@ -550,6 +550,7 @@ func _process(delta: float) -> void:
 			n.position.y = float(b[1]) + sin(_fog_t * float(b[3]) + float(b[4])) * float(b[2])
 	_amb_tick(delta)
 	_coil_tick(delta)
+	_ld_zeki_dur()
 	# Sabri konuşurken gazeteyi göğsüne indirir, susunca yine yüzünün önüne kaldırır (eller "hold_paper" duruşunda)
 	if is_instance_valid(_rb_paper) and is_instance_valid(_rb_sabri_p):
 		var py := 1.1 if _rb_sabri_p.talking else 1.42
@@ -784,6 +785,7 @@ func _build_rooms() -> void:
 	_fg_build()
 	_wait_sign()
 	_amb_setup()
+	_esya_govdeleri()
 
 
 ## Canlılık (v0.99.96): memurlar, kapsüller, saatler, sesler
@@ -838,6 +840,71 @@ func _floor(size: Vector2, pos: Vector3, c1: Color, c2: Color, tiles: float) -> 
 
 func _wall(size: Vector3, pos: Vector3, color := C_WALL) -> void:
 	Props.set_pattern(Props.solid(self, size, pos, color), color, "wall")
+
+
+## Görünmez katı (görüntüsü başka yerde kurulan eşyanın ayak izi): içinden geçilmez, üstüne tırmanılmaz
+func _govde(ust: Node3D, boy: Vector3, merkez: Vector3, yaw := 0.0) -> StaticBody3D:
+	var bs := BoxShape3D.new()
+	bs.size = boy
+	return _govde_sekil(ust, bs, merkez, yaw)
+
+
+## Aynısı, ayakta silindir (yuvarlak masa, saksı, bobin); merkez: tabanın ortası
+func _govde_sil(ust: Node3D, r: float, boy: float, taban: Vector3) -> StaticBody3D:
+	var cy := CylinderShape3D.new()
+	cy.radius = r
+	cy.height = boy
+	return _govde_sekil(ust, cy, taban + Vector3(0, boy * 0.5, 0))
+
+
+func _govde_sekil(ust: Node3D, sekil: Shape3D, merkez: Vector3, yaw := 0.0) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	b.position = merkez
+	b.rotation_degrees.y = yaw
+	b.set_meta("no_climb", true)
+	var cs := CollisionShape3D.new()
+	cs.shape = sekil
+	b.add_child(cs)
+	ust.add_child(b)
+	return b
+
+
+func _govde_ac(b: StaticBody3D, acik: bool) -> void:
+	if is_instance_valid(b):
+		(b.get_child(0) as CollisionShape3D).set_deferred("disabled", not acik)
+
+
+## Odalardaki büyük eşyanın ayak izleri: hepsi yalnız görüntüydü, oyuncu içlerinden yürüyordu (kayıp saniyelerin üçü
+## tam bu eşyalarda: Nokia, arşiv kürsüsü, sarkaç)
+func _esya_govdeleri() -> void:
+	# [boy, merkez]
+	for e: Array in [
+		[Vector3(0.56, 0.80, 1.06), Vector3(-1.15, 0.40, -2.3)],          # Cemal'in kayıt masası
+		[Vector3(0.56, 0.86, 2.95), Vector3(-4.6, 0.43, -7.9)],           # bekleme salonunun üç sırası
+		[Vector3(0.56, 0.86, 2.95), Vector3(-5.9, 0.43, -7.9)],
+		[Vector3(0.56, 0.86, 2.95), Vector3(-7.2, 0.43, -7.9)],
+		[Vector3(0.46, 1.60, 0.46), Vector3(-2.7, 0.80, -4.6)],           # sıra makinesi
+		[Vector3(0.62, 1.40, 0.62), Vector3(6.2, 0.70, -21.8)],           # Nokia fanusunun kaidesi
+		[Vector3(0.70, 0.60, 0.50), Vector3(3.3, 0.30, -23.8)],           # sandalet sandığı
+		[Vector3(0.90, 1.05, 0.62), Vector3(7.6, 0.525, -18.5)],          # tavuk kafesi
+		[Vector3(0.46, 2.06, 6.20), Vector3(8.775, 1.03, -21.2)],         # kayıp zaman rafları
+		[Vector3(0.62, 1.30, 0.52), Vector3(-9.3, 0.65, -19.8)],          # arşivin dosya kürsüsü
+		[Vector3(0.66, 1.20, 0.56), Vector3(14.8, 0.60, -54.4)],          # gramofon masası
+		[Vector3(0.40, 1.40, 0.40), Vector3(1.62, 0.70, -24.5)],          # su sebili
+		[Vector3(0.42, 0.85, 0.42), Vector3(-1.70, 0.425, -20.5)],        # koridorun iki sandalyesi
+		[Vector3(0.42, 0.85, 0.42), Vector3(-1.70, 0.425, -21.7)],
+	]:
+		_govde(self, e[0], e[1])
+	# [yarıçap, boy, tabanın ortası]
+	for s: Array in [
+		[0.54, 2.05, Vector3(12.2, 0, -53.0)], [0.13, 1.15, Vector3(12.2, 0, -52.25)],      # Tesla bobini, AC levhası
+		[0.13, 1.15, Vector3(14.18, 0, -54.1)],                                             # DC levhası
+		[0.46, 2.40, Vector3(15.05, 0, -37.45)],                                            # elma ağacının saksısı
+		[0.55, 2.45, Vector3(4.0, 0, -53.6)],                                               # dev kum saati
+		[0.18, 1.20, Vector3(-3.0, 0, -10.8)], [0.18, 1.20, Vector3(2.85, 0, -27.75)],      # saksılar
+		[0.20, 1.30, Vector3(1.60, 0, -0.50)], [0.14, 1.20, Vector3(5.0, 0, -18.25)],       # palmiye, şemsiyelik
+	]:
+		_govde_sil(self, s[0], s[1], s[2])
 
 
 var _kor_lamba: Array = []      # [yer, yanık mı]: küre lambalar en sonda tek seferde kurulur
@@ -1064,7 +1131,7 @@ func _ofis_ince_ayar(yeni: Array) -> void:
 					yt = (lb.font as FontFile).duplicate()
 					yt.generate_mipmaps = true
 				lb.font = yt
-	get_viewport().positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
+	preload("res://scripts/level/garaj_model.gd").tek_golge(self)
 	if is_instance_valid(capsule):
 		capsule.position.y = OF_CAM_UST
 	# Tek ana ışık sarkıttır: masada ve halının ortasında belirgin havuz (dolgular pişmede kısık)
@@ -1592,8 +1659,9 @@ func _build_corridor() -> void:
 	# Kapılar: her birinde bir yıl, kanat aralık, ardından çağının ışığı sızar
 	for d in DOORS:
 		_door(int(d[0]), float(d[1]), String(d[2]))
-	# 1453 kapılarının önünde gerçek, titrek turuncu ışık (kuşatma ateşi)
-	var fire := _bulb(Vector3(1.2, 1.4, -67.5), Color("ff7a30"), 0.9, 7.0)
+	# 1453 kapısının önünde gerçek, titrek turuncu ışık (kuşatma ateşi); yeri kapı listesinden (1815'in önünde kalmıştı)
+	var k53: Array = DOORS.filter(func(d): return String(d[2]) == "1453")[0]
+	var fire := _bulb(Vector3(float(k53[0]) * 1.2, 1.4, float(k53[1])), Color("ff7a30"), 0.9, 7.0)
 	var ft := fire.create_tween().set_loops()
 	ft.tween_property(fire, "light_energy", 1.3, 0.35).set_trans(Tween.TRANS_SINE)
 	ft.tween_property(fire, "light_energy", 0.7, 0.5).set_trans(Tween.TRANS_SINE)
@@ -1670,6 +1738,9 @@ func _door(side: int, z: float, year: String) -> void:
 	else:
 		Props.ball(hinge, 0.04, Vector3(-side * 0.04, 1.05, -0.85), C_BRASS, Vector3.ONE, 6)
 	Props.label(hinge, year, Vector3(-side * 0.035, 1.7, -0.5), 48, Color("2a2a2a"), rot, 0.5)
+	# Kanat ve açıklık katı: minyatüre bakmaya giden kapının içinden geçip boşluğa düşüyordu
+	_govde(self, Vector3(0.2, 2.34, 1.04), Vector3(side * (COR_W / 2 + 0.1), 1.17, z))
+	_govde(hinge, Vector3(0.06, 2.2, 1.0), Vector3(0, 1.1, -0.5))
 	# Aralıktan sızan ışık: zeminde yelpaze
 	_glow(self, Vector3(x - side * 0.45, 0.02, z - 0.3), Vector2(1.3, 1.1), col, Vector3(-90, 0, 0), 0.55)
 	Props.interactable(self, "door:" + year, Vector3(0.4, 2.0, 1.0), Vector3(x - side * 0.2, 1.1, z))
@@ -1929,6 +2000,8 @@ func _build_desk() -> void:
 
 # ---------------------------------------------------------------- saha asansörü
 
+var _lift_engel: StaticBody3D      # kapalı asansör kapısının katısı
+
 func _build_lift() -> void:
 	var z := LIFT_Z
 	var x0 := -COR_W / 2
@@ -1950,6 +2023,7 @@ func _build_lift() -> void:
 		Esya.asansor_kanadi(lift_door.get_child(0), -1.0)
 		Esya.asansor_kanadi(lift_door.get_child(1), 1.0)
 	# Kat göstergesi: yıllar dönüyor (Nihat'ın kadranı); kabinin içinde de bir tane, kapının üstünde
+	_lift_engel = _govde(self, Vector3(0.1, 2.6, 1.9), Vector3(x0 - 0.05, 1.3, z))      # kapalı kapının içinden kabine giriliyordu
 	lift_dial = Props.label(self, "◀ 1453 ▶", Vector3(x0 + 0.06, COR_H - 0.7, z), 28, Color("ffb020"), Vector3(0, 90, 0), 0.8)
 	lift_dial_in = Props.label(self, "◀ 1453 ▶", Vector3(x0 - 0.12, 2.76, z), 22, Color("ffb020"), Vector3(0, -90, 0), 0.8)
 	var l := OmniLight3D.new()
@@ -1986,6 +2060,7 @@ func open_lift() -> void:
 	tw.tween_property(lift_door.get_child(0), "position:z", -1.3, 0.8)
 	tw.tween_property(lift_door.get_child(1), "position:z", 1.3, 0.8)
 	await tw.finished
+	_govde_ac(_lift_engel, false)
 
 
 # ---------------------------------------------------------------- asansörle gönderiş (v0.99.6)
@@ -2059,6 +2134,7 @@ func lift_spin(to: String, secs := 1.4, nihat: Person = null) -> void:
 ## Kapı kapanır; kabin camgöbeği yanar, sarsılır, makine döner.
 func lift_close(pl: Player) -> void:
 	lift_open = false
+	_govde_ac(_lift_engel, true)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(lift_door.get_child(0), "position:z", -0.48, 0.7)
 	tw.tween_property(lift_door.get_child(1), "position:z", 0.48, 0.7)
@@ -2494,15 +2570,35 @@ func _ld_clerks() -> void:
 	if GameState.autotest:
 		_ld_zeki.position = Vector3(1.0, 0.0, -40.0)
 		return
-	_ld_zeki.position = Vector3(1.0, 0.0, -4.0)
-	# ~45 sn: -z yönünde iterek yürür; uçta arabayla birlikte koridorun ortasına doğru döner (duvara sürtmesin), geri gelir
+	_ld_zeki.position = Vector3(0.96, 0.0, -4.0)
+	# ~27 sn: -z yönünde iterek yürür; uçta arabayla birlikte koridorun ortasına doğru döner (duvara sürtmesin), geri gelir.
+	# Dönüş müdür kapısından önce: araba kapının kordonunun içinden geçiyor, yolda duran Süleyman'ı duvara itiyordu
 	var tw := create_tween().set_loops()
-	tw.tween_property(_ld_zeki, "position:z", -44.0, 20.0).from(-4.0)
+	_ld_zeki_tw = tw
+	tw.tween_property(_ld_zeki, "position:z", -26.0, 11.0).from(-4.0)
 	tw.tween_property(_ld_zeki, "rotation_degrees:y", 360.0, 1.8).from(180.0).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(0.8)
-	tw.tween_property(_ld_zeki, "position:z", -4.0, 20.0)
+	tw.tween_property(_ld_zeki, "position:z", -4.0, 11.0)
 	tw.tween_property(_ld_zeki, "rotation_degrees:y", 180.0, 1.8).set_trans(Tween.TRANS_SINE)
 	tw.tween_interval(0.4)
+
+
+var _ld_zeki_tw: Tween
+
+## Oyuncu arabanın önündeyse Zeki durur, çekilince sürer (araba oyuncunun içinden geçiyordu)
+func _ld_zeki_dur() -> void:
+	if _ld_zeki_tw == null or not _ld_zeki_tw.is_valid() or not is_instance_valid(player) or not is_instance_valid(_ld_zeki):
+		return
+	var q := _ld_zeki.to_local(player.global_position)
+	var sapma := absf(wrapf(_ld_zeki.rotation_degrees.y, -90.0, 90.0))      # uçta döner: araba yandan süpürür
+	var yolda := absf(q.y) < 2.0 and q.z > 0.0 and q.z < 3.2 and absf(q.x) < 0.65
+	if sapma > 1.0:
+		yolda = yolda or (absf(q.y) < 2.0 and Vector2(q.x, q.z).length() < 1.95 and q.x > -0.6 and q.z > -0.8)
+	if yolda == _ld_zeki_tw.is_running():
+		if yolda:
+			_ld_zeki_tw.pause()
+		else:
+			_ld_zeki_tw.play()
 
 
 func _ld_build_cart(c: Node3D) -> void:
@@ -3857,6 +3953,10 @@ func _rc_atrium_fun() -> void:
 		var mid := (p0 + p1) * 0.5 + Vector3(0, 0.82, 0)
 		var d := p1 - p0
 		Props.cyl(self, 0.02, d.length(), mid, Color("9a1a2a"), Vector3(90, rad_to_deg(atan2(d.x, d.z)), 0), 6)
+	for k in range(1, posts.size()):      # ip aralıkları kapalı; doğu aralığında Leonardo durur
+		var a0: Vector3 = posts[k - 1]
+		var a1: Vector3 = posts[k]
+		_govde(self, Vector3(0.08, 1.0, a0.distance_to(a1)), (a0 + a1) * 0.5 + Vector3(0, 0.5, 0), rad_to_deg(atan2(a1.x - a0.x, a1.z - a0.z)))
 	var sp := c + Vector3(cos(deg_to_rad(135.0)) * 2.6, 0, sin(deg_to_rad(135.0)) * 2.6)
 	if yeni:
 		Atrium.egik_levha(self, sp)
@@ -3891,8 +3991,9 @@ func _sp_out(u: float) -> Vector3:
 func _rc_spiral() -> void:
 	var c := SPIRAL_C
 	var yeni := Atrium.acik()
-	# Yuvarlak ayak (çarpışma: içinde kalan kare), ceviz tabla, lacivert çuha, pirinç kenar halkası
-	(Props.solid(self, Vector3(1.6, 0.9, 1.6), c + Vector3(0, 0.45, 0), C_WOOD_DARK).get_child(0) as Node3D).visible = not yeni
+	# Yuvarlak ayak, ceviz tabla, lacivert çuha, pirinç kenar halkası. Katısı tablanın kendisi kadar: eskiden içinde kalan
+	# 1,6 m'lik kareydi, oyuncu tablanın yarım metre içine giriyor, kamera minyatürlerin üstüne biniyordu
+	_govde_sil(self, 1.6, 1.0, c)
 	if yeni:
 		Atrium.maket_masasi(self, c)
 	else:
@@ -4119,6 +4220,13 @@ func _rc_atrium() -> void:
 	if not yeni:
 		Props.ring(self, 0.62, 0.68, Vector3(12.0, 0.02, -38.5), gold, Vector3.ZERO, 0.4)
 	_lbl(self, "±0 sn", "±0 s", Vector3(12.0, 0.03, -37.6), 26, Color("e8d8a8"), Vector3(-90, 0, 0), 1.0)
+	# Salınım alanı: alçak pirinç korkuluk ve katı (1 m'lik top oyuncunun içinden sallanıyordu)
+	var skx := 6.45 * sin(gen) + 0.12
+	if yeni:
+		Atrium.sarkac_korkuluk(self, Vector3(12.0, 0, -38.5), skx, 0.70)
+	_govde(self, Vector3(skx * 2.0, 1.2, 1.44), Vector3(12.0, 0.6, -38.5))
+	for ux: float in [-1.0, 1.0]:
+		_govde_sil(self, 0.72, 1.2, Vector3(12.0 + ux * skx, 0, -38.5))
 	_reg("bur_pendulum", Vector3(3.0, 2.0, 1.4), Vector3(12.0, 1.2, -38.5), "UI_BUR_LOOK", _rc_pendulum)
 	_rc_spiral()
 	_rc_atrium_fun()
@@ -4415,13 +4523,15 @@ func _fg_build() -> void:
 			p.set_activity(_FG_POSE[id])   # imza duruşu: Cengiz Han kollar kavuşuk, Napolyon eli yeleğinde
 		_reg("bur_fg_" + id, Vector3(0.5, 1.4, 0.5) if sits else Vector3(0.7, 1.8, 0.7), f[2] + Vector3(0, 0.7 if sits else 0.9, 0), "UI_PROMPT3_TALK", _fg_talk.bind(id), null, false)
 		_prompt_args["bur_fg_" + id] = f[1]
-		# Uzaktan çizilmez: yalnız bekleme salonundan ve koridorun başından görünürler
+		# Uzaktan çizilmez: yalnız bekleme salonundan ve koridorun başından görünürler. Süleyman düz koridorda durur, önünü
+		# örten yok: 24 m'de bir karede beliriyordu
+		var gor := 60.0 if id == "sul" else 24.0
 		var st: Array = [p]
 		while st.size() > 0:
 			var n: Node = st.pop_back()
 			st.append_array(n.get_children())
 			if n is GeometryInstance3D:
-				(n as GeometryInstance3D).visibility_range_end = 24.0
+				(n as GeometryInstance3D).visibility_range_end = gor
 	# Hitler sıranın sonunda, herkesten bir adım uzakta; arkasındaki duvarda kırmızı "RED" damgalı başvurusu asılı
 	var form := Props.box(self, Vector3(0.006, 0.3, 0.22), Vector3(-8.47, 1.5, -4.2), C_PAPER, Vector3(0, 0, 4))
 	_lbl(form, "RED", "REJECTED", Vector3(0.006, 0.0, 0.0), 22, Color("b8323a"), Vector3(0, 90, 10), 0.2)

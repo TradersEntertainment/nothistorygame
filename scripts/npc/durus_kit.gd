@@ -44,6 +44,7 @@ const ADLAR := {
 
 const _ETEK_KEY := "durus_etek0"
 static var _etek_cache := {}
+static var _etek_sahne := 0
 
 
 static func var_mi(ad: String) -> bool:
@@ -66,7 +67,7 @@ static func uygula(rg: Rig, delta: float, talking: bool) -> void:
 		st["t"] = 0.0
 		st["denet"] = false
 	st["t"] = float(st["t"]) + delta
-	var h := _hedef(rg, ad, rg._t, talking)
+	var h := _hedef(rg, ad, rg._t, talking, delta)
 	var kb := clampf(1.0 - exp(-delta * 4.6), 0.0, 1.0)
 	if float(st["t"]) > 3.0:
 		kb = clampf(1.0 - exp(-delta * 14.0), 0.0, 1.0)       # oturduktan sonra canlılık hareketi geç kalmasın
@@ -133,16 +134,16 @@ static func _s(v: Vector3) -> Array:
 	return [Vector3(-v.x, v.y, v.z), v]
 
 
-static func _hedef(rg: Rig, ad: String, t: float, talking: bool) -> Dictionary:
+static func _hedef(rg: Rig, ad: String, t: float, talking: bool, delta := 0.016) -> Dictionary:
 	var br := sin(t * 1.55)                         # nefes
 	var sh := sin(t * 0.43) + 0.35 * sin(t * 0.17 + 1.3)   # ağırlık değiştirme
-	var look := _bakis(rg, t, talking)
+	var look := _bakis(rg, t, talking, delta)
 	var h := {"P": Vector3(0, 0.2, 0), "bel": 0.0, "yan": 0.0, "don": 0.0,
 		"ayak": _s(Vector3(0.16, 0.077, 0.1)), "diz": _s(Vector3(0.3, 0.2, 1.0)),
 		"taban": [[Vector3(0, 0, 1), Vector3.UP], [Vector3(0, 0, 1), Vector3.UP]],
 		"el": [null, null], "dirsek": _s(Vector3(0.7, -0.4, -0.6)), "bas": look, "etek": true}
 	match ad:
-		"bagdas", "bagdas_ye", "bagdas_bile", "bagdas_ok", "bagdas_yaz", "bagdas_ekmek":
+		"bagdas", "bagdas_ye", "bagdas_bile", "bagdas_ok", "bagdas_yaz", "bagdas_ekmek", "bagdas_olta":
 			h["P"] = Vector3(0, 0.2, -0.04 + br * 0.003)
 			h["bel"] = 0.08 + br * 0.018
 			h["ayak"] = [Vector3(-0.07, 0.085, 0.2), Vector3(0.07, 0.075, 0.12)]
@@ -363,10 +364,10 @@ static func _hedef(rg: Rig, ad: String, t: float, talking: bool) -> Dictionary:
 
 
 ## Baş: ara sıra çevresine bakar (Rig'in bakınma zamanlayıcısıyla); konuşurken hafif başını sallar
-static func _bakis(rg: Rig, t: float, talking: bool) -> Vector3:
+static func _bakis(rg: Rig, t: float, talking: bool, delta := 0.016) -> Vector3:
 	if talking:
 		return Vector3(sin(t * 5.2) * 0.06, sin(t * 1.3) * 0.12, 0)
-	rg._look_t -= 0.016
+	rg._look_t -= delta
 	if rg._look_t <= 0.0:
 		rg._look_t = randf_range(2.5, 6.0)
 		rg._look_yaw = randf_range(-0.5, 0.5) if randf() < 0.6 else 0.0
@@ -498,13 +499,17 @@ static func _etek(rg: Rig, on: bool, delta := 0.016) -> void:
 			mi.mesh = mi.get_meta(_ETEK_KEY)
 			mi.remove_meta(_ETEK_KEY)
 		return
-	if rg.leg_l == null or rg.leg_r == null or rg.knee_l == null:
+	if rg.leg_l == null or rg.leg_r == null or rg.knee_l == null or not mi.visible:      # kadro modeli giymiş: eski bebeğin eteği görünmüyor
 		return
 	var src: ArrayMesh = mi.get_meta(_ETEK_KEY) if mi.has_meta(_ETEK_KEY) else mi.mesh as ArrayMesh
 	if src == null:
 		return
 	if bool(st.get("etek_son", false)):
 		return
+	var sahne := mi.get_tree().current_scene if mi.is_inside_tree() else null
+	if sahne != null and sahne.get_instance_id() != _etek_sahne:
+		_etek_sahne = sahne.get_instance_id()
+		_etek_cache.clear()
 	var key := "%d|%s" % [src.get_instance_id(), String(st.get("ad", ""))]
 	var t := float(st.get("t", 0.0))
 	if _etek_cache.has(key) and t < 1.3 and not st.has("etek_t"):
@@ -586,7 +591,7 @@ static func _etek_mesh(src: ArrayMesh, rg: Rig) -> ArrayMesh:
 				q = bi * g
 			v[i] = q
 			if has_n and nb.length() > 0.0001:
-				(nr as PackedVector3Array)[i] = nb.normalized()
+				nr[i] = nb.normalized()          # (`as` kopyaya yazıyordu: bükülen eteğe ışık bükülmemiş gibi düşüyordu)
 		arr[Mesh.ARRAY_VERTEX] = v
 		if has_n:
 			arr[Mesh.ARRAY_NORMAL] = nr

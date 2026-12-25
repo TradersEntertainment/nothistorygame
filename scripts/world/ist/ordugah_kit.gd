@@ -400,9 +400,10 @@ static func centroid(poly_: PackedVector2Array) -> Vector2:
 
 
 ## Ateşler TOPLU (ORDUGÂH-4: Flame.add ateş başına 3 çizimdi; gece 8 956 çizimin kaynağı): host başına tek çoklu ağ alev,
-## yakın katmanda (lod 0) bir de tek çoklu ağ hale. pts: yerel (x, z); yuk: zeminden alev dibi. Gündüz yalnız gunduz ise.
+## yakın katmanda (lod 0) bir de tek çoklu ağ hale. pts: yerel (x, z); yuk: zeminden alev dibi. Her saatte kurulur: haleler, gunduz
+## değilse alevler de gündüz gizli durur (gece_dugum).
 static func ateslar(host: Node3D, pts: Array, lod: int, yuk := 0.22, gunduz := false, w := 0.5, h := 0.8) -> void:
-	if pts.is_empty() or lod >= 2 or not (gece or gunduz):
+	if pts.is_empty() or lod >= 2:
 		return
 	var fx: Array = []
 	var gx: Array = []
@@ -412,9 +413,19 @@ static func ateslar(host: Node3D, pts: Array, lod: int, yuk := 0.22, gunduz := f
 		gx.append(Transform3D(Basis().scaled(Vector3.ONE * maxf(w, h) * (2.6 if lod == 0 else 4.5)), Vector3(p.x, y + h * 0.4, p.y)))
 	var f := Flame.scatter_flames(host, fx)
 	f.name = "atesler"
-	if lod <= 1 and gece:          # ORDUGÂH-5: orta katmanda da hale (70 m'den gece ateş noktaları seçilsin)
-		var g := Flame.scatter_glows(host, gx, 0.55)
-		g.name = "haleler"
+	if not gunduz:
+		gece_dugum(f)
+	# ORDUGÂH-5: orta katmanda da hale (70 m'den gece ateş noktaları seçilsin)
+	var g := Flame.scatter_glows(host, gx, 0.55)
+	g.name = "haleler"
+	gece_dugum(g)
+
+
+## Yalnız gece görünen düğüm (meşale alevi, hale, ocak ışığı): dünya hangi saatte kurulursa kurulsun hazırdır, gündüz gizli durur.
+## "gece_alevi" imini gün akışı (acikdunya/gun_cevre.gd) tanır, akşam açar, sabah kapar
+static func gece_dugum(n: Node3D) -> void:
+	n.set_meta("gece_alevi", true)
+	n.visible = gece
 
 
 ## Ateş: yalnız gece ya da istenirse (Flame ile)

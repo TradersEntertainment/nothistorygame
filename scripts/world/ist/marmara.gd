@@ -33,7 +33,7 @@ static func catalog() -> Array:
 	out.append({
 		"id": "kontoskalion", "ad": "Kontoskalion limanı (Kadırga): kapalı havuz, mendirek, kadırga tezgâhları", "dogu_m": -1150.0, "kuzey_m": -1220.0,
 		"gercek_olcu": Vector3(260.0, 14.0, 220.0), "yon_derece": 0.0, "durum": "saglam", "tur": "liman",
-		"bakis": Vector3(0, 16.0, 0), "bakis_r": 70.0, "gorev": false, "kapi_onu": Vector3(0, 0, 60.0), "cukur": true,
+		"bakis": Vector3(0, 16.0, 0), "bakis_r": 70.0, "gorev": false, "kapi_onu": Vector3(0, 0, 60.0),
 	})
 	out.append({
 		"id": "langa", "ad": "Langa bostanları (dolmuş Eleutherios/Theodosius limanı)", "dogu_m": -2540.0, "kuzey_m": -1125.0,
@@ -52,7 +52,7 @@ static func catalog() -> Array:
 	})
 	out.append({
 		"id": "ahirkapi", "ad": "Ahırkapı çevresi: küçük deniz kapısı, çeşme, kıyı", "dogu_m": 80.0, "kuzey_m": -880.0,
-		"gercek_olcu": Vector3(116.0, 14.0, 14.0), "yon_derece": 90.0, "durum": "saglam", "tur": "kapi",
+		"gercek_olcu": Vector3(24.0, 14.0, 14.0), "yon_derece": 90.0, "durum": "saglam", "tur": "kapi",
 		"bakis": Vector3(0, 22.0, 0), "bakis_r": 50.0, "gorev": false, "kapi_onu": Vector3(0.0, 0.0, 12.0),
 	})
 	out.append({
@@ -93,13 +93,6 @@ static func bukoleon_entry() -> Dictionary:
 		"bakis": Vector3(0, 24.0, 0), "bakis_r": 60.0, "gorev": false,
 		"kapi_onu": Vector3(-19.0, 0.0, 14.0),
 	}
-
-
-## Çukur dikdörtgenleri (yerel x, z): şehir kurucusu zemini bu alanlardan keser (havuz tabanı y = -2,4 yerel).
-static func pits(id: String, k: float) -> Array:
-	if id == "kontoskalion":
-		return LIM.pits_kontoskalion(k)
-	return []
 
 
 static func build(id: String, host: Node3D, k: float, lod: int) -> void:

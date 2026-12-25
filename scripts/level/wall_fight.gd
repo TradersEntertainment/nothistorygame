@@ -318,6 +318,8 @@ func _slide(s: Node3D, b: Dictionary, step: Vector3) -> Vector3:
 	return along
 
 
+const CESET := 7
+
 func _update_burning(delta: float) -> void:
 	for b: Dictionary in burning.duplicate():
 		var s: Soldier = b["node"]
@@ -382,8 +384,18 @@ func _update_burning(delta: float) -> void:
 			# Yüksekteki zemine (korkuluk, basamak) hemen basar, alçaktakine yavaşça iner (yere gömülmesin)
 			s.global_position.y = gy if gy > s.global_position.y else lerpf(s.global_position.y, gy, clampf(delta * 6.0, 0.0, 1.0))
 		elif t > 9.0:
-			burning.erase(b)
-			s.queue_free()
+			# Yatan ceset göz önünde yok olmaz: oyuncu görmüyorsa ya da uzaksa kalkar. En çok CESET tanesi kalır; fazlasında en
+			# eskisi yavaşça toprağa gömülür.
+			(b["light"] as OmniLight3D).visible = false
+			var kam := get_viewport().get_camera_3d()
+			var gor := kam != null and kam.global_position.distance_to(s.global_position) < 60.0 \
+					and (_is_kadrajda(kam, s.global_position) or _is_kadrajda(kam, s.global_transform * Vector3(0, 1.7, 0)))
+			if gor and (b.has("batma") or burning.size() > CESET and burning[0] == b):
+				b["batma"] = float(b.get("batma", 0.0)) + delta
+				s.global_position.y -= delta * 0.12
+			if not gor or float(b.get("batma", 0.0)) > 4.0:
+				burning.erase(b)
+				s.queue_free()
 
 
 # ---------------------------------------------------------------- onarım ekibi
@@ -1083,7 +1095,20 @@ func _dodge_builders(hud: Node) -> void:
 			break
 
 
+const EKIP_UZAK := 150.0
+var _ekip_dt := 0.0
+
 func _update_crew(delta: float) -> void:
+	if crew.is_empty():
+		return
+	# Oyuncu uzaktayken (açık dünya) taşıyıcılar 4 karede bir ilerler
+	var kam := get_viewport().get_camera_3d()
+	_ekip_dt += delta
+	if kam and Engine.get_process_frames() % 4 != 0 and is_instance_valid(crew[0]["node"]) \
+			and kam.global_position.distance_to((crew[0]["node"] as Node3D).global_position) > EKIP_UZAK:
+		return
+	delta = _ekip_dt
+	_ekip_dt = 0.0
 	var hud := get_tree().get_first_node_in_group("hud")
 	for c: Dictionary in crew:
 		var p: Person = c["node"]
@@ -1174,7 +1199,8 @@ func _process(delta: float) -> void:
 		_is_izle(delta)
 	for d: Dictionary in cauldrons:
 		var l: OmniLight3D = d["light"]
-		l.light_energy = 1.4 + sin(_t * 9.0 + l.position.x) * 0.25 + randf() * 0.15
+		var fz := float((d["pos"] as Vector3).x) * 1.7      # her ateş kendi fazında (ışığın yerel konumu hep aynı)
+		l.light_energy = 1.475 + sin(_t * 9.0 + fz) * 0.25 + sin(_t * 23.0 + fz * 2.3) * 0.075
 
 
 ## Önizleme / test: bütün kazanlar birlikte döker.

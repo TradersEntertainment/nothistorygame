@@ -350,7 +350,7 @@ static func _araba_kur(m: Node3D, o: Olay) -> void:
 	GModel.koy(a, "el_arabasi", Vector3.ZERO, 0.0, {"uyum": "boy", "boy": 1.1, "gomme": 0.0, "kat": "ahsap", "doygunluk": 0.5, "ton": Color(0.9, 0.84, 0.76)})
 	MU.kati(a, Vector3(1.25, 0.95, 1.05), Vector3(-0.32, 0.55, 0))
 	MU.esya(o.kok, "esya_barut_torbasi", Vector3(-0.15, m.yerel_y(o.kok, -0.15, 1.12) - 0.02, 1.12), Vector3(0.52, 0.4, 0.44), 35.0, {"doygunluk": 0.45, "ton": Color(0.95, 0.88, 0.74)})
-	MU.esya(o.kok, "esya_tas", Vector3(-0.86, m.yerel_y(o.kok, -0.86, 0.5) - 0.05, 0.5), Vector3(0.26, 0.2, 0.24), 20.0, {})
+	o.v["tas"] = MU.esya(o.kok, "esya_tas", Vector3(-0.86, m.yerel_y(o.kok, -0.86, 0.5) - 0.05, 0.5), Vector3(0.26, 0.2, 0.24), 20.0, {})
 	_alan(o, a, "araba", Vector3(2.2, 1.6, 1.6), Vector3(-0.1, 0.7, 0.1))
 
 
@@ -528,6 +528,11 @@ static func _t_araba(m: Node3D, o: Olay, dt: float) -> void:
 				Audio.sfx_at("land_thud", a, -2.0)
 				Vfx.dust(m, o.kok.to_global(Vector3(-0.4, 0.1, 0.45)), 0.4)
 				o.v["son"] = m.yerel_y(o.kok, -1.5, 0.0)
+				var tas := o.v["tas"] as Node3D
+				if tas:      # tekerlek önündeki taşı yana savurur (içinden geçmesin)
+					var yan := Vector3(-1.15, 0, 1.0)
+					yan.y = m.yerel_y(o.kok, yan.x, yan.z) + tas.position.y - m.yerel_y(o.kok, tas.position.x, tas.position.z)
+					tas.create_tween().tween_property(tas, "position", yan, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 				o.gec("cikti")
 		"cikti":
 			var k := smoothstep(0.0, 1.8, o.ft)

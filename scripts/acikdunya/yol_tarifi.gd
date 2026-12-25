@@ -88,6 +88,8 @@ var _mini_im := Vector4.INF
 var _yon_im := 0.0
 var _isaret: Array = []          # [kırdaki kazık, sokaktaki taşlar]
 var _isaret_i := -1
+var _dip: Node3D                 # taşın dip gölgesi: yerin eğimine yatar
+var _egim := Vector3.UP          # son bakılan zeminin dikmesi
 
 
 func baslat(h: Hud) -> void:
@@ -578,6 +580,8 @@ func _isaret_koy(d: Dictionary) -> void:
 		var cik := alan.global_transform.basis * Vector3((d["cikis"] as Vector2).x, 0, (d["cikis"] as Vector2).y)
 		n.global_position = g
 		n.global_rotation = Vector3(0, atan2(cik.x, cik.z), 0)
+		if is_instance_valid(_dip):
+			_dip.global_basis = Basis(Quaternion(Vector3.UP, _egim))
 		n.visible = true
 		return
 
@@ -590,6 +594,7 @@ func _zemin(uzay: PhysicsDirectSpaceState3D, p: Vector3, pl: Node3D) -> Variant:
 	var v := uzay.intersect_ray(q)
 	if v.is_empty() or (v["normal"] as Vector3).y < 0.75 or v["collider"] is CharacterBody3D:
 		return null
+	_egim = v["normal"]
 	return v["position"]
 
 
@@ -613,8 +618,9 @@ func _isaret_kur(alan: Node3D) -> void:
 	tm.uv1_scale = Vector3.ONE * 4.5                                                  # el kadar taş: tane sık
 	tm.albedo_color = Color(0.8, 0.78, 0.75)
 	KIR._ag(tas, st, tm, "Tas")
-	KIR.dip_golgesi(tas, [[Vector3(0, 0.014, 0), 1.0, 1.1, 0.0]])
-	KIR.dip_golgesi(kir, [[Vector3(0, 0.014, 0), 0.34, 0.34, 0.0]])
+	_dip = Node3D.new()
+	tas.add_child(_dip)
+	KIR.dip_golgesi(_dip, [[Vector3(0, 0.014, 0), 1.0, 1.1, 0.0]])
 	_isaret = [kir, tas]
 	for n: Node3D in _isaret:
 		n.visible = false

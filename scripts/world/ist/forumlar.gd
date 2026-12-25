@@ -387,7 +387,7 @@ static func _forum_dolgu(n: Node3D, rng: RandomNumberGenerator, rx: float, rz: f
 		Y.box(n, Vector3(3.0, 0.45, 0.7), q + Vector3(0, 0.22, 0), Y.TAS, "", col, Vector3(0, -rad_to_deg(t) + 90.0, 0))
 	# kuyu bileziği ve tambur yığını
 	var kq := Vector3(rx * 0.4, 0.1, -rz * 0.55)
-	Y.cyl(n, 0.9, 0.8, kq + Vector3(0, 0.4, 0), Y.TAS_K, 0.9, 10, col, "")
+	IstHalicKit.kuyu_bilezigi(n, kq, 0.9, 0.8, Y.TAS_K)
 	for i in 4:
 		Y.cyl(n, 0.6, 0.9, Vector3(rx * 0.55 + i * 1.3, 0.55, rz * 0.25), Y.MERMER, 0.6, 10, col, "marble")
 

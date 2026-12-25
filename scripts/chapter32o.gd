@@ -203,6 +203,8 @@ func _make_night(t: float) -> void:
 		return
 	var e := walls.env.environment
 	var sm := e.sky.sky_material as ProceduralSkyMaterial
+	sm.sky_top_color = _night_env["top"]
+	Look.refresh(walls.env)      # gündüzün pozlaması, doygunluğu ve ton eğrisi gecede kalmasın (sonra bölümün gece değerleri)
 	var tw := create_tween().set_parallel()
 	tw.tween_property(sm, "sky_top_color", _night_env["top"], t)
 	tw.tween_property(sm, "sky_horizon_color", _night_env["hor"], t)
@@ -252,6 +254,7 @@ func _sur_dis_z() -> float:
 
 
 func _build_field() -> void:
+	load("res://scripts/level/savas_alani.gd").siper_onu.call_deferred(self, O)      # Hasan'ın ateşinden hendeğe giden yolun iki yanı
 	# Ova (hendekten ordugâha) yürünür; sınırlar görünmez
 	var pad := Props.solid(self, Vector3(84, 1.2, 76), Vector3(0, -0.6, 74.0) + O, Color("3a3e2a"))
 	pad.get_child(0).visible = false
@@ -714,23 +717,31 @@ func _azap_carry() -> void:
 	_tasiniyor = true
 	player.frozen = true
 	if not player.is_down:
-		player.down()
+		player.down(false)
 	var pl := player.global_position
 	var cov := _nearest_cover(pl)
 	var rest := Vector3(cov.x, O.y, cov.z + 1.4)        # mantonun arkası: oklar orada değmez
-	var yon := Vector3(rest.x - pl.x, 0, rest.z - pl.z)
-	yon = yon.normalized() if yon.length() > 0.5 else Vector3(0, 0, -1)
+	# Mantonun önündeyse yanından dolaşır (perde 1,2, itme sırığı 2,1 m yana taşar), içinden geçmez
+	var yan := cov.x + (2.8 if pl.x >= cov.x else -2.8)
+	var kose: Array[Vector3] = [rest]
+	if pl.z < cov.z:
+		kose = [Vector3(yan, O.y, minf(cov.z - 0.5, pl.z)), Vector3(yan, O.y, cov.z + 0.8), rest]
+	var yon := Vector3(kose[0].x - pl.x, 0, kose[0].z - pl.z)
+	yon = yon.normalized() if yon.length() > 0.5 else Vector3(0, 0, 1)
 	var mid := Vector3(pl.x, O.y, pl.z) + yon * 0.9     # azap önce kâtibin yanına çöker
 	var yer := azap.global_position
 	await get_tree().create_timer(0.5, false).timeout    # ekran kararırken: uzaktaki azap yakına gelmiş olur
 	if yer.distance_to(mid) > 4.0:
 		azap.global_position = mid + (yer - mid).normalized() * 3.0
 	await Stage.approach(azap, mid, 0.0, 3.4)
-	Stage.face(azap, rest)
-	player.face(rest + yon * 6.0 + Vector3(0, 1.3, 0))
-	var from := azap.global_position
+	player.face(player.global_position + yon * 6.0 + Vector3(0, 1.3, 0))
+	var yol := PackedVector3Array([azap.global_position])
+	yol.append_array(PackedVector3Array(kose))
+	var uz := 0.0
+	for i in yol.size() - 1:
+		uz += yol[i].distance_to(yol[i + 1])
 	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void: _carry_to(from.lerp(rest, k), yon), 0.0, 1.0, clampf(from.distance_to(rest) / 4.0, 1.8, 5.0))
+	tw.tween_method(_carry_to.bind(yol), 0.0, uz, clampf(uz / 4.0, 1.8, 5.0))
 	await tw.finished
 	while player.is_down:
 		await get_tree().process_frame
@@ -739,10 +750,23 @@ func _azap_carry() -> void:
 	Stage.approach(azap, yer, 0.0, 2.0)                  # yerine döner
 
 
-## Azap yürürken kâtip sırtında: göz azabın omzunun üstünde
-func _carry_to(at: Vector3, yon: Vector3) -> void:
+## Azap yolun s'inci metresinde, kâtip sırtında: göz azabın omzunun üstünde, bakış yavaşça yola döner
+func _carry_to(s: float, yol: PackedVector3Array) -> void:
+	var at := _yolda(yol, s)
+	var geri := _yolda(yol, s - 0.7)
+	var yon := Vector3(at.x - geri.x, 0, at.z - geri.z).normalized()
 	azap.global_position = at
-	player.global_position = at - yon * 0.7 + Vector3(yon.z, 0, -yon.x) * 0.24 + Vector3(0, 0.12, 0)
+	Stage.face(azap, at + yon)
+	player.global_position = geri + Vector3(yon.z, 0, -yon.x) * 0.24 + Vector3(0, 0.12, 0)
+	player.rotation.y = lerp_angle(player.rotation.y, atan2(-yon.x, -yon.z), minf(get_process_delta_time() * 5.0, 1.0))
+
+
+static func _yolda(yol: PackedVector3Array, s: float) -> Vector3:
+	var i := 0
+	while i < yol.size() - 2 and s > yol[i].distance_to(yol[i + 1]):
+		s -= yol[i].distance_to(yol[i + 1])
+		i += 1
+	return yol[i] + (yol[i + 1] - yol[i]).normalized() * s
 
 
 func _nearest_cover(p: Vector3) -> Vector3:
@@ -1099,7 +1123,7 @@ func _greek_fire_end(out: bool) -> void:
 	hud.set_qte("")
 	if is_instance_valid(_fire_node):
 		if out:
-			Vfx.steam(self, _fire_at + Vector3(0, 0.6, 0))
+			Vfx.steam(self, _fire_at + Vector3(0, 0.6, 0), false, 3.0)
 			Vfx.dust(self, _fire_at, 1.2)
 			_fire_node.queue_free()
 		else:
@@ -1464,7 +1488,7 @@ func _cool_step() -> void:
 		if (near and Input.is_action_pressed("interact")) or GameState.autotest:
 			_cool += dt
 			if fmod(_cool, 0.4) < dt:
-				Vfx.steam(self, gun.global_position + Vector3(randf_range(-0.6, 0.6), 2.6, randf_range(-3.0, 1.0)))
+				Vfx.steam(self, gun.global_position + Vector3(randf_range(-0.6, 0.6), 2.6, randf_range(-3.0, 1.0)), false, 1.5)
 		hud.set_chase(tr("UI_CH20O_COOL"), _cool / COOL_TIME)
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
@@ -1578,9 +1602,9 @@ func _sultan() -> void:
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
 	var dur := 26.0
+	horse.speed = from.distance_to(to) / dur      # adım boyu gidilen yolla aynı (1,4 idi, at 2,6 ile kayıyordu)
 	var t := 0.0
 	var said := 0
-	horse.speed = 1.4
 	while t < dur:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
@@ -1689,6 +1713,7 @@ func _ates_esya() -> void:
 			ayakta.append([Transform3D(Basis(Vector3.UP, atan2(o.x - q.x, o.z - q.z)), q), sp])
 	Mutfak.coklu(kok, "esya/el/esya_kutuk", kut)
 	Crowd.idle_vary(Crowd.place(kok, ayakta, false, false), {"max_mm": 2, "turn": 0.25})
+	Crowd.yumusak(kok, ayakta)
 	var h := func(_x: float, _z: float) -> float: return O.y
 	var orta := (_fire_spots[0].global_position + _fire_spots[-1].global_position) * 0.5
 	var kutu := Rect2(orta.x - 30.0, orta.z - 5.0, 60.0, 14.0)

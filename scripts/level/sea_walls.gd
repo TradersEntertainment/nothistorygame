@@ -127,14 +127,15 @@ func _build_quay() -> void:
 		fc.material_override = Props.fici_mat()
 		fc.transform = Transform3D(Basis(Vector3.UP, x * 1.7), Vector3(x, QUAY_Y + 0.45, -2.4))
 		add_child(fc)
+		_silindir_kati(Vector3(x, QUAY_Y, -2.4), 0.36, 0.9)
 	DON.ag_yigini(self, Vector3(6.0, QUAY_Y, -2.35), Vector3(1.35, 0.34, 0.95), 6)      # ağ yığını (boz kutuydu)
 	Stage.rope_coil(self, Vector3(10.0, QUAY_Y, -1.0), 0.32, 4.0, 0.026)
 	# Sur dibinde sığ, çarpışmasız eşyalar (rıhtım dar: yol açık kalır), surda fenerler, suda bağlı kayıklar
 	var d := Dressing.new(422)
 	d.chunk = 160.0
 	var am := preload("res://scripts/level/gemi.gd").Ag.new()
-	var x := -4.0
-	var k := 0
+	var x := -2.1          # x −4 kulenin içinde kalıyordu
+	var k := 1
 	while x < GATE_X - 2.0:
 		if absf(x - 3.0) > 0.8 and absf(x - 8.5) > 0.8 and absf(x - 12.0) > 0.8 and absf(x - 6.0) > 1.0:
 			d.at(Vector3(x, QUAY_Y, WALL_Z + 0.05), 0.0)
@@ -154,6 +155,7 @@ func _build_quay() -> void:
 		x += 1.9
 	for bx in [1.0, 6.0, 11.0, 15.5]:
 		DON.baba(self, Vector3(bx, QUAY_Y, -0.35))
+		_silindir_kati(Vector3(bx, QUAY_Y, -0.35), 0.24, 0.74)
 	d.build(self)
 	if not am.v.is_empty():
 		preload("res://scripts/level/gemi.gd")._koy(self, am, preload("res://scripts/level/gemi.gd")._iki_yuz(), "RihtimAmfora")
@@ -161,14 +163,29 @@ func _build_quay() -> void:
 		DON.kayik(self, bp, PI / 2.0 + randf_range(-0.2, 0.2), 0.82, Color("5a3a22"), Color("3a5a8a"), {"tohum": int(bp.x)})
 
 
+func _silindir_kati(dip: Vector3, r: float, h: float) -> void:
+	var b := StaticBody3D.new()
+	b.position = dip + Vector3(0, h * 0.5, 0)
+	b.set_meta("wall", true)
+	b.set_meta("no_climb", true)
+	var cs := CollisionShape3D.new()
+	var sil := CylinderShape3D.new()
+	sil.radius = r
+	sil.height = h
+	cs.shape = sil
+	b.add_child(cs)
+	add_child(b)
+
+
 func _build_wall() -> void:
 	var x0 := -60.0
 	var x1 := 80.0
 	var top := QUAY_Y + WALL_H
-	# Rıhtımın üstünde deniz kapısı (x 12, 3,6 m genişlik, 5 m yükseklik): rıhtımdan şehre yürünür
-	var gx := 12.0
-	var gw := 1.8
-	var gh := 5.0
+	# Deniz kapısının geçidi (_build_gate'in kanatlarının ardı): rıhtımdan şehre yürünür. Eskiden geçit 5 m yandaydı (x 12,
+	# kapısız bir delik), Niko'nun açtığı kapının ardı ise dolu duvardı
+	var gx := GATE_X
+	var gw := KAPI_HW
+	var gh := KAPI_H + 2.0
 	var gizli: Array = []
 	for seg: Vector2 in [Vector2(x0, gx - gw), Vector2(gx + gw, x1)]:
 		var body := Props.solid(self, Vector3(seg.y - seg.x, WALL_H + 2.0, 4.0), Vector3((seg.x + seg.y) / 2.0, top - (WALL_H + 2.0) / 2.0, WALL_Z - 2.0), Color("c9b89a"))
@@ -181,8 +198,6 @@ func _build_wall() -> void:
 	# Kapının altında eşik (rıhtım yüksekliğinde) ve arkasında şehre inen rampa
 	var esik := Props.solid(self, Vector3(gw * 2.0, 0.4, 4.4), Vector3(gx, QUAY_Y - 0.22, WALL_Z - 2.0), Color.WHITE)
 	Props.set_pattern(esik, Color("a89878"), "cobble")
-	if bolum == "4":
-		_gecidi_kapat(gx, gw, esik.position.y + 0.2, top - over)
 	if not eski:
 		for b: StaticBody3D in gizli:
 			load(DENIZ_YOL).gizle(b)
@@ -236,20 +251,6 @@ func _build_wall() -> void:
 	_build_gate()
 
 
-## Bölüm 4: kuşatma gecesi rıhtımdaki geçit (x 12) kapalı. Kanatsız ve nöbetçisizdi: oyuncu Niko'nun kapısından önce
-## şehre girebiliyordu. Öbür bölümler geçidi açık kullanır.
-func _gecidi_kapat(gx: float, gw: float, y0: float, y1: float) -> void:
-	var h := y1 - y0
-	var z := WALL_Z - 0.5
-	for sx: float in [-1.0, 1.0]:
-		var k := Node3D.new()
-		k.position = Vector3(gx + sx * gw, y0, z)
-		k.rotation.y = PI
-		add_child(k)
-		DON.kapi_kanadi(k, gw, h - 0.02, sx, Color("4e3520"), 1.25)
-	preload("res://scripts/level/mutfak.gd").kati(self, Vector3(gw * 2.0, h + 0.3, 0.3), Vector3(gx, y0 + h * 0.5, z))
-
-
 const PENCERE_SH := """
 shader_type spatial;
 render_mode unshaded, shadows_disabled;
@@ -300,7 +301,7 @@ func _kesit(lod := 0) -> Dictionary:
 		"kz": WALL_Z - 0.55, "PT": 0.6, "PH": 0.45, "yol": QUAY_Y + WALL_H}
 
 
-## Yakın kesit (x0…x1) yeni kalemle: gövde (x 12 geçidi açık: eşik … lento altı), korkuluk ve dişler (eski diş dizisi:
+## Yakın kesit (x0…x1) yeni kalemle: gövde (kapının geçidi açık: eşik … lento altı), korkuluk ve dişler (eski diş dizisi:
 ## x0'dan 1,6 m adım, yüzden 0,85 m geride; önünde Niko'nun durduğu 0,55 m'lik kenar), kuleler, geçidin süsü.
 func _yeni_sur(x0: float, x1: float, gx: float, gw: float, lento_y: float, esik_y: float) -> void:
 	var D := load(DENIZ_YOL)
@@ -316,8 +317,6 @@ func _yeni_sur(x0: float, x1: float, gx: float, gw: float, lento_y: float, esik_
 		# x −6 kulesi rıhtımın batı ucunu kapatır (oyuncu dibinde yürür): pahsız, şevsiz (ayak izi = kutu)
 		D.kule(_gor, {"cx": tx, "w": 6.0, "zi": WALL_Z - 1.2 - 3.25, "zo": WALL_Z - 1.2 + 3.25, "HT": QUAY_Y + WALL_H + 5.0,
 			"yb": QUAY_Y + WALL_H, "pah": 0.0 if tx == -6.0 else 0.45, "bat": 0.0 if tx == -6.0 else 0.2, "tohum": 4300 + i * 17}, g)
-	# geçit (x 12): mermer lento ve boşaltma kemeri (deniz yüzü)
-	D.kapi_kemer(_gor, gx, gw, esik_y, lento_y - esik_y, g, {"soveler": false})
 
 
 ## Surun iki yana devamı (-420..420): sudan yükselen gövde, tuğla bantlar, mazgallar, 42 m arayla kuleler,
@@ -453,7 +452,7 @@ func _build_city() -> void:
 		var z := WALL_Z - 9.0 - pow(rng.randf(), 1.4) * 480.0
 		var sz := Vector3(rng.randf_range(5.0, 10.0), rng.randf_range(5.0, 11.0), rng.randf_range(5.0, 9.0))
 		var y: float = hf.call(x, z)
-		hx.append(Scenery._t(Vector3(x, y - 0.4, z), Vector3(0, rng.randf_range(-0.3, 0.3), 0), sz))
+		hx.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)) * Basis.from_scale(sz), Vector3(x, y - 0.4, z)))
 		hc.append([Color("e8d8c0"), Color("d8c0a0"), Color("c8a888"), Color("e0ccb0"), Color("b89a80")][i % 5])
 		if rng.randf() < 0.35:
 			nd.glow(Vector3(0.6, 0.8, 0.6), Vector3(x + rng.randf_range(-sz.x, sz.x) * 0.3, y + sz.y * rng.randf_range(0.3, 0.7), z + sz.z * 0.5 + 0.05), Color("ffc870"))
@@ -478,23 +477,29 @@ func _build_city() -> void:
 
 ## Deniz kapısı (rıhtımın ucunda): surun içine gömülü taş çerçeve, tuğla ve mermer sıralı kemer, kemer içinde
 ## mozaik haç, demir çivili çift kanat ve kuşakları, kapı tokmakları, kemer üstünde kitabe ve iki fener; önünde
-## eşik taşı ve iki basamak. Kanatlar kapalıdır (open_gate ile açılır).
+## eşik taşı ve iki basamak. Bölüm 4'te kanatlar kapalıdır (open_gate ile açılır), ardındaki geçidi gövde kapatır; tek
+## haritalı bölümlerde kanatlar açık durur, rıhtımdan şehre yürünür.
+const KAPI_HW := 1.15
+const KAPI_H := 2.7
 var gate_leaves: Array[Node3D] = []
+var _kapi_kati: StaticBody3D
 
 
 func _build_gate() -> void:
 	var g := Vector3(GATE_X, QUAY_Y, WALL_Z)
-	var hw := 1.15
-	var spring := 2.7
+	var hw := KAPI_HW
+	var spring := KAPI_H
 	var marble := Color("e8e0d0")
 	if not eski:
 		_yeni_kapi(g, hw, spring)
 	else:
 		_eski_kapi_cerceve(g, hw, spring, marble)
-	# Kanatların ardındaki karanlık geçit (kapı açılınca görünür)
-	var dark := Props.box(self, Vector3(hw * 2.0, spring, 0.02), g + Vector3(0, spring / 2.0, 0.03), Color("120e0b"))
-	dark.material_override = Props.mat(Color("120e0b"), 0.0, false, "", false)
 	_kapi_kanatlar(g, hw, spring)
+	if in_world:
+		for i in gate_leaves.size():
+			gate_leaves[i].rotation.y = (-1.0 if i == 0 else 1.0) * deg_to_rad(-80.0)
+	else:
+		_kapi_kati = preload("res://scripts/level/mutfak.gd").kati(self, Vector3(hw * 2.0, spring + 0.3, 0.16), g + Vector3(0, spring * 0.5, 0.1))
 	# Eşik ve basamaklar
 	if eski:
 		Props.box(self, Vector3(hw * 2.0 + 1.2, 0.12, 0.7), g + Vector3(0, 0.06, 0.45), Color("a8a090"))
@@ -509,7 +514,7 @@ func _build_gate() -> void:
 		DON.silindir(kol, lp + Vector3(0, 0.29, 0.0), lp + Vector3(0, 0.22, 0.0), 0.007, 0.007, dm, 5)
 		preload("res://scripts/level/gemi.gd")._koy(self, kol, DON.demir_mat(), "FenerKolu")
 		DON.fener(self, lp + Vector3(0, -0.24, 0), 0.105, true, 0.6)
-	lights.append(Night.torch(self, g + Vector3(hw + 2.2, 0, 0.5), 2.2))
+	lights.append(Night.torch(self, g + Vector3(hw + 1.5, 0, 0.5), 2.2))      # rıhtım x 20'de biter
 	Props.interactable(self, "gate", Vector3(2.4, 3.0, 1.2), g + Vector3(0, 1.5, 0.6))
 
 
@@ -584,6 +589,8 @@ func open_gate(secs := 1.0) -> void:
 		var sx := -1.0 if i == 0 else 1.0
 		tw.tween_property(gate_leaves[i], "rotation:y", sx * deg_to_rad(-80.0), secs)
 	await tw.finished
+	if is_instance_valid(_kapi_kati):
+		_kapi_kati.queue_free()
 
 
 ## Karşı kıyı: Galata tarafında karanlık tepeler; tepede surlu Ceneviz kasabası ve Galata Kulesi (GalataView),

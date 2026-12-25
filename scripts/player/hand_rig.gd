@@ -73,7 +73,7 @@ const UC_ORAN := 0.67
 const KOL_OLCU := {
 	"kol_tolga": {"ic": -0.0284, "boy": 0.189},
 	"kol_tolga_pijama": {"ic": -0.0219, "boy": 0.144},
-	"kol_tolga_kaftan": {"ic": -0.028, "boy": 0.159},
+	"kol_tolga_kaftan": {"ic": -0.0284, "boy": 0.189},      # eli kol_tolga'nın (EL_KOLU)
 	"kol_hikmet": {"ic": -0.0351, "boy": 0.18},
 	"kol_nihat": {"ic": -0.0282, "boy": 0.179},
 }
@@ -111,20 +111,6 @@ const GRIPS_MODEL := {
 		"cologne": {"at": Vector3(0, -0.075, -0.058), "fingers": [[-44, -41], [-37, -34], [-38, -34], [-103, -90]], "thumb": [-30, -25, 0, 0]},
 		"cube": {"at": Vector3(0, -0.01, -0.05), "fingers": [[-49, -63], [-35, -42], [-42, -49], [-62, -70]], "thumb": [-60, 25, -28, -21]},
 	},
-	"kol_tolga_kaftan": {
-		"sap": {"at": Vector3(0, -0.043, -0.066), "fingers": [[-24, -6], [-20, -75], [-20, -96], [-20, -96]], "thumb": [-15, 40, 0, -50]},
-		"remote": {"at": Vector3(0, -0.044, -0.06), "fingers": [[-36, -37], [-46, -46], [-45, -43], [-49, -46]], "thumb": [-75, -25, -38, -33]},
-		"phone": {"at": Vector3(0, -0.038, -0.11), "fingers": [[-9, -18], [-2, -4], [-1, -1], [-15, -23]], "thumb": [-40, 10, -11, -11]},
-		"lighter": {"at": Vector3(0, -0.052, -0.058), "fingers": [[-62, -60], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -30, -42, -35]},
-		"book": {"at": Vector3(0.008, -0.036, -0.095), "fingers": [[-6, -13], [-3, -6], [-1, -1], [-6, -8]], "thumb": [-40, 10, 0, 0]},
-		"chickpeas": {"at": Vector3(0, -0.032, -0.065), "fingers": [[-28, -28], [-28, -28], [-22, -22], [-28, -28]], "thumb": [-40, 10, 0, 0]},
-		"powerbank": {"at": Vector3(0, -0.033, -0.088), "fingers": [[-14, -50], [-9, -28], [-5, -15], [-24, -62]], "thumb": [-40, 10, 0, 0]},
-		"tape": {"at": Vector3(0, -0.028, -0.07), "fingers": [[-16, -24], [-17, -24], [-11, -15], [-9, -12]], "thumb": [-40, 10, 0, 0]},
-		"thermos": {"at": Vector3(0, -0.051, -0.058), "fingers": [[-44, -41], [-49, -45], [-42, -37], [-34, -30]], "thumb": [-30, 5, 0, 0]},
-		"selfie": {"at": Vector3(0, -0.047, -0.058), "fingers": [[-16, -16], [-34, -31], [-103, -94], [-101, -90]], "thumb": [-45, -28, 0, 0]},
-		"cologne": {"at": Vector3(0, -0.056, -0.058), "fingers": [[-36, -34], [-37, -34], [-34, -30], [-26, -23]], "thumb": [-30, 20, -35, -30]},
-		"cube": {"at": Vector3(0, -0.024, -0.05), "fingers": [[-44, -56], [-43, -52], [-39, -45], [-68, -77]], "thumb": [-60, 10, -12, -9]},
-	},
 	"kol_hikmet": {
 		"remote": {"at": Vector3(0, -0.056, -0.06), "fingers": [[-48, -50], [-50, -50], [-61, -59], [-49, -46]], "thumb": [-30, 5, -21, -18]},
 		"phone": {"at": Vector3(0, -0.034, -0.11), "fingers": [[-18, -36], [-4, -8], [0, -1], [-2, -3]], "thumb": [-40, 10, 0, 0]},
@@ -158,10 +144,13 @@ const GRIPS_MODEL := {
 }
 
 ## Kumaş dokusu ve kabartması pişmiş kollar (arac/kol_kumas.py): yün dokuma, kırışık, paça dikişi, düğme
-const KUMAS := {"kol_tolga": ["res://scripts/player/kol_tolga_kumas.res", "res://scripts/player/kol_tolga_kumas_n.res"],
-	# Kaftanlı kolun yanına çıkarılmış doku eski bir modelin: yamalar yanlış yere düşüyor, kolda ten parçaları görünüyordu.
-	# Doğru doku modelin içindeydi, oradan alındı (normal haritası yok)
-	"kol_tolga_kaftan": ["res://scripts/player/kol_kaftan_doku.res"]}
+const KUMAS := {"kol_tolga": ["res://scripts/player/kol_tolga_kumas.res", "res://scripts/player/kol_tolga_kumas_n.res"]}
+## Kaftanlı kol: eli, tutuşları ve alttaki ceket kolu kol_tolga'nın, üstüne kaftanın kolu giyilir [sağ, sol, doku]. Kaftanlı
+## kolun kendi modelinde bilek avucun ortasındaydı (parmak kökü bilekten 2 cm): eşya açık elin üstünde havada duruyordu.
+## Kumaş o modelden ayrıldı; dokusu da onun içinden (yanına çıkarılmış jpg eski bir modelindi, kolda ten yamaları vardı).
+const EL_KOLU := {"kol_tolga_kaftan": "kol_tolga"}
+const YEN := {"kol_tolga_kaftan": ["res://scripts/player/kol_kaftan_yen.res", "res://scripts/player/kol_kaftan_yen_sol.res",
+	"res://scripts/player/kol_kaftan_doku.res"]}
 var kol := ""                    # kol modeli adı (boş: prosedürel); kol_kur() ile değişir
 var _model: Node3D
 var _iskelet: Skeleton3D
@@ -387,7 +376,7 @@ func tutus(g: String) -> Dictionary:
 	if _model == null:
 		return d
 	d = d.duplicate()
-	var f: Dictionary = (GRIPS_MODEL.get(kol, {}) as Dictionary).get(g, {})
+	var f: Dictionary = (GRIPS_MODEL.get(EL_KOLU.get(kol, kol), {}) as Dictionary).get(g, {})
 	for k: String in f:
 		if k != "s" and k != "grip":
 			d[k] = f[k]
@@ -422,7 +411,7 @@ func kol_kur(ad: String) -> void:
 
 
 static func var_mi(ad: String) -> bool:
-	return ad != "" and GModel.dosya_var(KOL_DIZIN + ad + ".glb")
+	return ad != "" and GModel.dosya_var(KOL_DIZIN + String(EL_KOLU.get(ad, ad)) + ".glb")
 
 
 ## Bölüm başında kıyafet kollarını önden yükler (iş parçacığında; değişim karesinde takılma olmasın).
@@ -432,7 +421,8 @@ static func on_yukle(adlar: Array) -> void:
 	# "Attempting to initialize the wrong RID"). Gerçek çizicide kayıt korumalı; oyunda önden yükleme sürer.
 	if DisplayServer.get_name() == "headless":
 		return
-	for ad: String in adlar:
+	for ad0: String in adlar:
+		var ad: String = EL_KOLU.get(ad0, ad0)
 		if _sahneler.has(ad) or _istek.has(ad) or not var_mi(ad):
 			continue
 		var p := KOL_DIZIN + ad + ".glb"
@@ -468,7 +458,8 @@ func _kaldir_model() -> void:
 
 
 func _kur_model() -> void:
-	var ps := _sahne(kol)
+	var el: String = EL_KOLU.get(kol, kol)
+	var ps := _sahne(el)
 	if ps == null:
 		return
 	var inst := ps.instantiate() as Node3D
@@ -491,7 +482,7 @@ func _kur_model() -> void:
 	mi.extra_cull_margin = 0.6                                            # kemikler ağı rest kutusunun dışına taşır
 	mi.set_meta("birlik_yok", true)                                       # eşyalar gibi dokulu toon (tek görsel dil)
 	mi.set_meta("kol_model", kol)
-	var m: Material = _malz.get(kol)
+	var m: Material = _malz.get(el)
 	if m == null:
 		var src := mi.get_active_material(0) as BaseMaterial3D
 		var mm: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
@@ -500,13 +491,12 @@ func _kur_model() -> void:
 		mm.roughness = 0.9
 		mm.metallic = 0.0
 		mm.next_pass = null
-		if KUMAS.has(kol) and OS.get_environment("GDERI_KOL0") != "1":
-			mm.albedo_texture = load(KUMAS[kol][0])
-			if KUMAS[kol].size() > 1:
-				mm.normal_enabled = true
-				mm.normal_texture = load(KUMAS[kol][1])
+		if KUMAS.has(el) and OS.get_environment("GDERI_KOL0") != "1":
+			mm.albedo_texture = load(KUMAS[el][0])
+			mm.normal_enabled = true
+			mm.normal_texture = load(KUMAS[el][1])
 		m = mm
-		_malz[kol] = m
+		_malz[el] = m
 	for i in mi.mesh.get_surface_count():
 		mi.set_surface_override_material(i, m)
 	_model = Node3D.new()
@@ -515,8 +505,10 @@ func _kur_model() -> void:
 		_model.scale = Vector3(-1, 1, 1)     # HandRig'in x aynası ile çarpılınca küresel ölçek +1 (ağ zaten aynalı)
 	_model.add_child(inst)
 	add_child(_model)
-	if kol == "kol_tolga" and OS.get_environment("GDERI_KOL0") != "1":
+	if el == "kol_tolga" and OS.get_environment("GDERI_KOL0") != "1":
 		_manset_tak()
+	if YEN.has(kol):
+		_yen_tak()
 	for n in _prosedurel:
 		if is_instance_valid(n):
 			(n as Node3D).visible = false
@@ -582,9 +574,35 @@ func _manset_tak() -> void:
 	bag.add_child(mi)
 
 
+## Kaftanın kolu: ceket kolunun üstünde, kol kemiğine bağlı (bilek bükülünce kumaş bükülmez, ön kolla döner)
+func _yen_tak() -> void:
+	var y: Array = YEN[kol]
+	var bag := BoneAttachment3D.new()
+	bag.name = "Yen"
+	_iskelet.add_child(bag)
+	bag.bone_name = "Kol"
+	var mi := MeshInstance3D.new()
+	mi.mesh = load(y[1] if _ayna else y[0])
+	mi.transform = _iskelet.get_bone_global_rest(_kem["Kol"]).affine_inverse()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("birlik_yok", true)
+	mi.set_meta("kol_model", kol)
+	var m: StandardMaterial3D = _malz.get("yen")
+	if m == null:
+		m = StandardMaterial3D.new()
+		m.albedo_texture = load(y[2])
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+		m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+		m.roughness = 0.9
+		_malz["yen"] = m
+	mi.set_surface_override_material(0, m)
+	bag.add_child(mi)
+
+
 ## Aynalı ağ ve iskelet (bir kez; önbellek): köşe x, normal x, teğet, sargı; bağ pozları ve rest'ler S·M·S.
 func _aynala(mi: MeshInstance3D) -> void:
-	var c: Array = _ayna_onbellek.get(kol, [])
+	var el: String = EL_KOLU.get(kol, kol)
+	var c: Array = _ayna_onbellek.get(el, [])
 	if c.is_empty():
 		var src := mi.mesh as ArrayMesh
 		var am := ArrayMesh.new()
@@ -620,7 +638,7 @@ func _aynala(mi: MeshInstance3D) -> void:
 		for i in _iskelet.get_bone_count():
 			rests.append(_ayna_t(_iskelet.get_bone_rest(i)))
 		c = [am, sk, rests]
-		_ayna_onbellek[kol] = c
+		_ayna_onbellek[el] = c
 	mi.mesh = c[0]
 	mi.skin = c[1]
 	for i in _iskelet.get_bone_count():

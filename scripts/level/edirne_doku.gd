@@ -179,9 +179,12 @@ static func _kafes() -> Image:
 			var kenar := smoothstep(w * 0.55, w, d)
 			var dam := fn.get_noise_2d(x * 1.0, y * 4.0) * 0.5 + 0.5
 			var col := Color("5a3a22").lerp(Color("744c2e"), dam * 0.7).darkened(kenar * 0.45)
-			# kesişmelerde göbek (küçük pirinç çivi gibi açık nokta)
-			if a < 0.02 and b < 0.02:
-				col = Color("b89050")
+			# kesişmelerde küçük pirinç çivi, altında koyu halkası (a ve b çıtanın ortasında 0,25'tir)
+			var civi := Vector2(0.25 - a, 0.25 - b).length()
+			if civi < 0.021:
+				col = Color("b89050").lightened(0.25 * (1.0 - civi / 0.021))
+			elif civi < 0.03:
+				col = Color("2e1c10")
 			img.set_pixel(x, y, Color(col.r, col.g, col.b, 1.0))
 	return img
 
@@ -231,7 +234,8 @@ static func _revzen() -> Image:
 	return img
 
 
-## İznik çini kuşağı: bir çini (0,3 m) beyaz sırlı zeminde lacivert baklava, içinde firuze, ortada mercan kırmızısı göbek;
+## Çini kuşağı (1444, Edirne işi: mavi-beyaz ve firuze; mercan kırmızısı çinide yüz yıl sonra çıkar): bir çini (0,3 m) beyaz
+## sırlı zeminde lacivert baklava, içinde firuze, ortada beyaz göbek ve lacivert benek;
 ## köşelerde çeyrek lale motifi (yan yana gelince dört yapraklı çiçek). Üstte firuze bordür payı yok (ayrı şerit).
 static func _cini() -> Image:
 	var n := 128
@@ -249,11 +253,11 @@ static func _cini() -> Image:
 			elif d <= 0.17 and d > 0.12:
 				col = Color("1f3e8e")
 			elif d <= 0.12:
-				col = Color("c43a32")
+				col = Color("1f3e8e") if p.length() < 0.036 else Color("eef0ec")
 			# köşe çeyrek motifleri (lacivert yaprak)
 			var q := Vector2(0.5 - absf(p.x), 0.5 - absf(p.y))
 			if q.length() < 0.13:
-				col = Color("1f3e8e") if q.length() > 0.06 else Color("c43a32")
+				col = Color("1f3e8e") if q.length() > 0.06 else Color("35aaa6")
 			# derz
 			if absf(p.x) > 0.485 or absf(p.y) > 0.485:
 				col = Color("c8c8c0")
@@ -280,7 +284,7 @@ static func _cini_bordur() -> Image:
 				if dy < 0.07:
 					col = Color("f2f3ee")
 				elif Vector2((fposmod(u, 0.25) - 0.125) * 4.0, (v - 0.5) * 1.0).length() < 0.11:
-					col = Color("c43a32")
+					col = Color("1f3e8e")
 			img.set_pixel(x, y, col)
 	return img
 

@@ -131,13 +131,13 @@ func kapi(hud: Hud) -> void:
 	for i in 11:
 		await kare("y%02d" % i)
 		await bekle(0.2)
-	for i in 3:
-		if is_instance_valid(y) and y.evre == y.Evre.YOLDA:
-			await kare("yolda%d" % i)
-			await bekle(0.8)
 	t0 = Time.get_ticks_msec()
-	while is_instance_valid(y) and y.evre == y.Evre.YOLDA and Time.get_ticks_msec() - t0 < 120000:
+	var yk := 0
+	while is_instance_valid(y) and y.evre <= y.Evre.YOLDA and Time.get_ticks_msec() - t0 < 120000:
 		await get_tree().process_frame
+		if y.evre == y.Evre.YOLDA and yk < 6 and y._t > yk * 0.7:
+			await kare("yolda%d" % yk)
+			yk += 1
 	for i in 12:
 		await kare("v%02d" % i)
 		await bekle(0.3)

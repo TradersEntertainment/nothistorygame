@@ -37,11 +37,11 @@ static func build(city: Node3D) -> void:
 	_piers_and_arcades(root)
 	LoadingScreen.nabiz("ayasofya")
 	_domes(root)
-	_apse(root)
-	LoadingScreen.nabiz("ayasofya")
 	# Fetihten sonra (31o, 1 Haziran ilk Cuma) nef saflara açılmış: templon, ambon ve Bizans cemaati (papaz, muhafız)
 	# yok. Eskiden duruyorlardı; hasır sıraları ambonun merdiveninin üstüne düşüyor, cemaat kürsünün içine yürüyordu.
 	var cami: bool = CityLife.chapter_of(city) in MOSQUE_CHAPTERS
+	_apse(root, cami)
+	LoadingScreen.nabiz("ayasofya")
 	if not cami:
 		_templon_ambo(root)
 	_lamps(root)
@@ -73,47 +73,51 @@ static func _dim_inside(city: Node3D, root: Node3D) -> void:
 	if not (env is Environment):
 		return
 	var area := Area3D.new()
+	area.name = "IcAlan"
 	area.collision_mask = 1
-	var cs := CollisionShape3D.new()
-	var bs := BoxShape3D.new()
-	bs.size = Vector3(32.0, 14.0, 44.0)
-	cs.shape = bs
-	area.position = Vector3(0, 7.0, 0.0)
-	area.add_child(cs)
+	# Yalnız dört duvarın içi: nef, narteks (tavanının altı) ve apsis. Tek kutuydu; narteksin damında (31o şerefe işi),
+	# kapıların önünde ve apsisin iki yanında, açık havada güneş sönüyordu. Şekiller tek alanın: aralarında geçişte çıkış olmaz.
+	for q: Array in [[Vector3(32.0, 14.0, 33.4), Vector3(0, 7.0, 0.3)], [Vector3(23.0, 9.4, 4.4), Vector3(4.0, 4.7, 18.7)]]:
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = q[0]
+		cs.shape = bs
+		cs.position = q[1]
+		area.add_child(cs)
+	var acs := CollisionShape3D.new()
+	var ay := CylinderShape3D.new()
+	ay.radius = 4.8
+	ay.height = 10.5
+	acs.shape = ay
+	acs.position = Vector3(0, 5.25, -17.0)
+	area.add_child(acs)
 	root.add_child(area)
-	var saved := {}
-	var tw_ref := [null]
+	var los: Node = preload("res://scripts/level/ic_los.gd").new()
+	los.name = "IcLos"
+	los.ortam = env
+	los.gunes = sun as DirectionalLight3D
+	root.add_child(los)
 	area.body_entered.connect(func(b: Node3D):
 		if not (b is Player):
 			return
-		var e := env as Environment
-		saved["amb"] = e.ambient_light_energy
-		saved["exp"] = e.tonemap_exposure
-		if sun is DirectionalLight3D:
-			saved["sun"] = (sun as DirectionalLight3D).light_energy
-			if Model.acik():
-				Model.gun((sun as DirectionalLight3D).light_color)
-		if tw_ref[0] and (tw_ref[0] as Tween).is_valid():
-			(tw_ref[0] as Tween).kill()
-		var tw := area.create_tween().set_parallel(true)
-		tw.tween_property(e, "ambient_light_energy", 0.12, 1.2)
-		tw.tween_property(e, "tonemap_exposure", 0.6, 1.2)
-		if sun is DirectionalLight3D:
-			tw.tween_property(sun, "light_energy", float(saved["sun"]) * 0.15, 1.2)
-		tw_ref[0] = tw
+		los.icerde = true
 		Audio.voice_space("hall"))
+	if sun is DirectionalLight3D and Model.acik():      # huzmeler ve pencereler saate, havaya uyar (kapıdan da görünür)
+		var zt := Timer.new()
+		zt.wait_time = 1.0
+		zt.autostart = true
+		zt.timeout.connect(func():
+			var kam := root.get_viewport().get_camera_3d()
+			if is_instance_valid(sun) and kam and kam.global_position.distance_to(root.global_position) < 120.0:
+				Model.gun_bak(root, sun, float(los._dis.get("light_energy", (sun as DirectionalLight3D).light_energy))))
+		root.add_child(zt)
+		(func():
+			if is_instance_valid(sun) and root.is_inside_tree():
+				Model.gun_bak(root, sun, (sun as DirectionalLight3D).light_energy)).call_deferred()
 	area.body_exited.connect(func(b: Node3D):
-		if not (b is Player) or saved.is_empty():
+		if not (b is Player) or not los.icerde:
 			return
-		var e := env as Environment
-		if tw_ref[0] and (tw_ref[0] as Tween).is_valid():
-			(tw_ref[0] as Tween).kill()
-		var tw := area.create_tween().set_parallel(true)
-		tw.tween_property(e, "ambient_light_energy", float(saved["amb"]), 1.0)
-		tw.tween_property(e, "tonemap_exposure", float(saved["exp"]), 1.0)
-		if sun is DirectionalLight3D and saved.has("sun"):
-			tw.tween_property(sun, "light_energy", float(saved["sun"]), 1.0)
-		tw_ref[0] = tw
+		los.icerde = false
 		Audio.voice_space("outdoor"))
 
 
@@ -681,7 +685,8 @@ static func _seraph(root: Node3D, at: Vector3, yaw: float) -> void:
 
 ## Apsis: nefin kuzey ucunda dışarı taşan yarım silindir, altın yarım kubbe, Meryem ve Çocuk mozaiği, üç pencere,
 ## sentronon (basamaklı papaz sırası), altar ve gümüş kiborion.
-static func _apse(root: Node3D) -> void:
+## cami: altar ve kiborion kurulmaz (31o; yeni model bunları çizmiyordu ama çarpışmaları duruyordu: apsiste görünmez engel)
+static func _apse(root: Node3D, cami := false) -> void:
 	var c := Vector3(0, 0, -17.0)
 	var r := 5.0
 	# Dış yarım silindir duvarı (çarpışmalı dilimler)
@@ -742,6 +747,14 @@ static func _apse(root: Node3D) -> void:
 		if not Model.acik():
 			Props.make_solid(tier)      # basamaklar katı: üstüne zıplanır, içinden geçilmez
 	Props.box(root, Vector3(0.8, 1.6, 0.6), c + Vector3(0, 1.8, -3.9), Color("d8cfc0"))
+	var al_light := OmniLight3D.new()
+	al_light.position = c + Vector3(0, 6.0, 1.5)
+	al_light.light_color = Color("ffd89a")
+	al_light.light_energy = 1.6
+	al_light.omni_range = 12.0
+	root.add_child(al_light)
+	if cami:
+		return
 	# Altar ve gümüş kiborion (dört sütun, piramit çatı, haç)
 	var al := Vector3(0, 0, -13.2)
 	Props.solid(root, Vector3(1.8, 1.0, 1.1), al + Vector3(0, 0.5, 0), Color("e8e0d0"))
@@ -756,12 +769,6 @@ static func _apse(root: Node3D) -> void:
 	Props.prism(root, Vector3(3.2, 1.4, 2.8), al + Vector3(0, 5.0, 0), SILVER)
 	Props.box(root, Vector3(0.08, 0.7, 0.08), al + Vector3(0, 6.0, 0), GOLD)
 	Props.box(root, Vector3(0.4, 0.08, 0.08), al + Vector3(0, 6.15, 0), GOLD)
-	var al_light := OmniLight3D.new()
-	al_light.position = c + Vector3(0, 6.0, 1.5)
-	al_light.light_color = Color("ffd89a")
-	al_light.light_energy = 1.6
-	al_light.omni_range = 12.0
-	root.add_child(al_light)
 
 
 ## Gümüş kaplı templon (ikonlu), nefin ortasında ambon ve templona uzanan solea.
@@ -792,7 +799,8 @@ static func _templon_ambo(root: Node3D) -> void:
 	Props.box(root, Vector3(0.5, 0.1, 0.1), Vector3(0, 5.05, tz), GOLD)
 	# Ambon: nefin ortasında oval kürsü, iki yanında merdiven
 	var am := Vector3(0, 0, -1.0)
-	var body := Props.solid(root, Vector3(2.4, 1.7, 1.8), am + Vector3(0, 0.85, 0), Color("e8e0d0"))
+	var kh := 1.78 if Model.acik() else 1.7      # kürsünün görünen tabanı (ayaklar taşa batıyordu)
+	var body := Props.solid(root, Vector3(2.4, kh, 1.8), am + Vector3(0, kh * 0.5, 0), Color("e8e0d0"))
 	(body.get_child(0) as MeshInstance3D).material_override = Props.mat(Color("ece4d4"), 0.0, false, "marble", false)
 	Props.cyl(root, 1.35, 0.25, am + Vector3(0, 1.8, 0), Color("d8cfc0"), Vector3.ZERO, 16).scale = Vector3(1, 1, 0.8)
 	for sz in [-1.0, 1.0]:
@@ -809,13 +817,16 @@ static func _templon_ambo(root: Node3D) -> void:
 	Props.make_solid(Props.box(root, Vector3(0.7, 1.2, 0.5), pk + Vector3(0, 0.6, 0), Color("6b4428"), Vector3(-15, 0, 0)))
 	Props.box(root, Vector3(0.5, 0.65, 0.04), pk + Vector3(0, 1.3, 0.1), GOLD, Vector3(-15, 0, 0))
 	Props.box(root, Vector3(0.4, 0.5, 0.05), pk + Vector3(0, 1.3, 0.12), Color("2a3a6a"), Vector3(-15, 0, 0))
-	Props.make_solid(Props.cyl(root, 0.35, 0.9, pk + Vector3(1.0, 0.45, 0), Color("a8883a"), Vector3.ZERO, 12))
+	# Yeni modelin mumluğu ikonun yanında (−3,5; 13,75): katısı ve ışığı da orada (içinden geçiliyor, eski yerinde görünmez
+	# direğe çarpılıyordu)
+	var mk := Vector3(-3.5, 0, 13.75) if Model.acik() else pk + Vector3(1.0, 0, 0)
+	Props.make_solid(Props.cyl(root, 0.42 if Model.acik() else 0.35, 0.9, mk + Vector3(0, 0.45, 0), Color("a8883a"), Vector3.ZERO, 12))
 	for k in 9:
 		var mp := pk + Vector3(1.0 + (k % 3 - 1) * 0.18, 1.0, (k / 3 - 1) * 0.18)
 		Props.cyl(root, 0.015, 0.2, mp, Color("f4ecd8"), Vector3.ZERO, 5)
 		Props.ball(root, 0.025, mp + Vector3(0, 0.13, 0), Color("ffb040"), Vector3(1, 1.8, 1), 5).material_override = Props.mat(Color("ffb040"), 4.0, false, "", false)
 	var cl := OmniLight3D.new()
-	cl.position = pk + Vector3(1.0, 1.6, 0)
+	cl.position = mk + Vector3(0, 1.6, 0)
 	cl.light_color = Color("ffb060")
 	cl.light_energy = 1.0
 	cl.omni_range = 4.0

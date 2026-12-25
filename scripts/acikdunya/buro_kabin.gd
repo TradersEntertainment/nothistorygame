@@ -130,6 +130,13 @@ func _kabin() -> void:
 		o.kutu(_t(Vector3(0, 2.555, z)), Vector3(1.90, 0.43, 0.04), 0.004, EMAYE)
 		o.kutu(_t(Vector3(0, 2.365, z + y * 0.026)), Vector3(1.17, 0.050, 0.030), 0.008, PIRINC, "metal")
 		o.kutu(_t(Vector3(0, 0.064, z)), Vector3(1.10, 0.014, 0.16), 0.004, PIRINC.darkened(0.1), "metal")
+	# Kanat yuvaları: kanat duvarın gerisinde kayar; yandan bakınca duvarla kanat arasından dışarısı görünmesin
+	for q: Array in [[Z0 - 0.04, 0.045], [Z1 - 0.04, KOR_Z - 0.03]]:
+		var a := minf(q[0], q[1])
+		var b := maxf(q[0], q[1])
+		for s: float in [-1.0, 1.0]:
+			o.kutu(_t(Vector3(s * 0.562, 1.205, (a + b) * 0.5)), Vector3(0.022, 2.33, b - a), 0.004, CEVIZ_K, "parlak")
+		o.kutu(_t(Vector3(0, 2.352, (a + b) * 0.5)), Vector3(1.14, 0.022, b - a), 0.004, CEVIZ_K, "parlak")
 	# Kadran: dünya yanındaki açıklığın üstünde, içeri bakar (kapı kapanınca yolcunun karşısında)
 	var kz := Z0 - 0.052
 	o.kutu(_t(Vector3(0, 2.55, kz - 0.006)), Vector3(0.90, 0.215, 0.030), 0.012, PIRINC, "metal")
@@ -167,11 +174,11 @@ func _kabin() -> void:
 	kok.add_child(_lamba)
 	# Tarih paneli (çark ve kırmızı topuzlu kol) sol duvarda, tablo sağ duvarda; koridor kapısının üstünde tabela
 	var cark := Node3D.new()
-	cark.position = Vector3(-EN + 0.115, 1.66, zo - 0.06)
+	cark.position = Vector3(-EN + 0.123, 1.66, zo - 0.06)
 	kok.add_child(cark)
-	Esya.tarih_paneli(kok, cark, Vector3(-EN + 0.005, 1.71, zo))
-	Props.label(kok, "TARİH", Vector3(-EN + 0.117, 1.94, zo), 16, Color("ffb020"), Vector3(0, 90, 0), 0.34)
-	Esya.portre(kok, Vector3(EN - 0.012, 1.78, zo), -90.0, 1, Esya.PORTRE, 0.9)
+	Esya.tarih_paneli(kok, cark, Vector3(-EN + 0.013, 1.71, zo))
+	Props.label(kok, "TARİH", Vector3(-EN + 0.125, 1.94, zo), 16, Color("ffb020"), Vector3(0, 90, 0), 0.34)
+	Esya.portre(kok, Vector3(EN - 0.030, 1.78, zo), -90.0, 1, Esya.PORTRE, 0.9)
 	Esya.levha(kok, Vector3(0, 2.555, Z1 + 0.014), 0.0, 0.92, 0.17)
 	Props.label(kok, "ZAMAN BÜROSU", Vector3(0, 2.555, Z1 + 0.040), 24, Color("e9d9a8"), Vector3.ZERO, 0.80)
 	_on = kanatlar(kok, 0.0)

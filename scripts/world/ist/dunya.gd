@@ -257,7 +257,7 @@ func _ag_ilerle(st: Dictionary, bitis: int) -> Variant:
 			var z := z0 + j * cell
 			var base := j * W
 			for i in W:
-				hs[base + i] = IstGeo.h(x0 + i * cell, z)
+				hs[base + i] = IstGeo.h(x0 + i * cell, z) if cell < 6.5 else IstGeo.h_kaba(x0 + i * cell, z, cell)      # kaba ağ sokağın döşemesini delmesin
 			if not OTURTMA.bantlar.is_empty():
 				# OTURTMA: hendek bandının içindeki köşeler (normal hesabında komşu sayılmaz; üçgenler kırpılır)
 				if not st.has("bant"):
@@ -1256,6 +1256,21 @@ func _carpisma_ilerle(bitis: int) -> void:
 func carpisma_yenile(p: Vector3) -> void:
 	_col_job = _col_is(Vector2(p.x, p.z))
 	_carpisma_ilerle(1 << 62)
+
+
+## Açılışta (yükleme ekranı sürerken) oyuncunun bastığı arazi parçasını ince ağla hemen kurar. Kaba ağ şehrin düzlükleri
+## kaydedilmeden örülüyor, ince ağ kare başına küçük bütçeyle gelene dek sokağın döşemesini dev bir üçgen kesiyordu.
+func hemen(p: Vector3, pay := 60.0) -> void:
+	var t0 := Time.get_ticks_msec()
+	var n := 0
+	for k: Vector2i in _chunks:
+		if not _rect(k).grow(pay).has_point(Vector2(p.x, p.z)):
+			continue
+		var job := _is_baslat(k, _istenen_lod(k, p, -1))
+		while not _is_ilerle(job, Time.get_ticks_usec() + 30000):
+			LoadingScreen.nabiz("dunya_ince")
+		n += 1
+	print("ISTDUNYA hemen parca=%d ms=%d" % [n, Time.get_ticks_msec() - t0])
 
 
 ## Düzleme kaydından (IstGeo.duzle) sonra etkilenen parçaları yeniden kurdurur.

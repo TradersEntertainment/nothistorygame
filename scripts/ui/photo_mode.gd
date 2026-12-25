@@ -93,6 +93,8 @@ func _ready() -> void:
 	# Yardım ve durum
 	_help = Label.new()
 	_help.text = tr("UI_PHOTO_HELP_PAD" if GameState.pad else "UI_PHOTO_HELP")
+	if not GameState.pad:      # yalnız kamerayı yürüten WASD atanabilir; Q/E, F, C, P, H ve Boşluk burada sabit
+		_help.text = _help.text.replace("WASD", GameState.pad_text("WASD"))
 	_help.add_theme_font_size_override("font_size", 16)
 	_help.add_theme_color_override("font_color", Color("f2e6c9"))
 	_help.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))

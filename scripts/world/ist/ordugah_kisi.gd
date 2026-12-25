@@ -110,7 +110,35 @@ static func kur(host: Node3D, kisiler: Array, lod: int) -> int:
 		mi.set_meta("no_walk", true)
 		host.add_child(mi)
 	host.set_meta("kisiler", pts)
+	if lod == 0:
+		_carpisma(host, kisiler)
 	return kisiler.size()
+
+
+## Yakındaki kurulu kişiler katı: içlerinden yürünüp geçilmez. Bütün kişiler tek gövdede, duruşa göre paylaşılan şekil.
+static var _sekil := {}
+
+static func _carpisma(host: Node3D, kisiler: Array) -> void:
+	if _sekil.is_empty():
+		for e: Array in [["", 0.26, 1.7], ["_egil", 0.34, 1.35], ["_diz", 0.32, 1.15], ["_otur", 0.38, 0.95]]:
+			var c := CylinderShape3D.new()
+			c.radius = e[1]
+			c.height = e[2]
+			_sekil[e[0]] = c
+		var y := BoxShape3D.new()
+		y.size = Vector3(0.5, 0.36, 1.7)
+		_sekil["_yat"] = y
+	var b := StaticBody3D.new()
+	b.name = "KisiCarp"
+	for k: Array in kisiler:
+		var sp: Array = TIP.get(k[2], TIP["azap"])
+		var s: Shape3D = _sekil[fig_tur(String(sp[3]))]
+		var cs := CollisionShape3D.new()
+		cs.shape = s
+		cs.position = (k[0] as Vector3) + Vector3(0, ((s as CylinderShape3D).height if s is CylinderShape3D else 0.36) * 0.5, 0)
+		cs.rotation.y = float(k[1])
+		b.add_child(cs)
+	host.add_child(b)
 
 
 ## Duruşun hafif figür türü: "" ayakta, "_otur" (bağdaş/çömelme/kütük), "_diz" (diz üstü), "_yat" (uzanan),

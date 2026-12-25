@@ -1,7 +1,7 @@
 class_name Street1977
 extends Node3D
 ## Bölüm 15, T3: 1977 İstanbul'unda bir mahalle caddesi, düğünün ertesi sabahı (Kurtuluş).
-## Cadde x boyunca uzanır (oynanan kısım x ∈ [-20, 20]); kuzey kaldırımında kahvehane ve Emniyet Sigorta acentesi,
+## Cadde x boyunca uzanır (iş x ∈ [-20, 20] arasında; iki uçta karşısı apartmanlı enine sokak); kuzey kaldırımında kahvehane ve Emniyet Sigorta acentesi,
 ## güney kaldırımında gazete kulübesi ve simitçi. Yolda park etmiş yetmişler arabaları, gidip gelen sarı bir dolmuş.
 ## Acentenin içi: müdür Ferit Bey'in masası (kapıya dönük), ziyaretçi sandalyesi, daktilolu kâtip, boş bir masa.
 
@@ -17,7 +17,6 @@ const FERIT_DESK := Vector3(10.0, 0.0, -9.2)
 const VISITOR := Vector3(10.0, 0.05, -8.05)           # ziyaretçi sandalyesi (Tolga burada oturur)
 const TOLGA_DESK := Vector3(6.75, 0.0, -7.6)          # boş masa: batı duvarında, daktilolu
 const TOLGA_CHAIR := Vector3(7.55, 0.05, -7.6)
-const HALF := 20.5                                    # oynanan caddenin yarı uzunluğu (görünmez duvarlar)
 
 const C_ROAD := Color("4e4c48")
 const C_WALK := Color("a8a294")
@@ -68,7 +67,7 @@ func _build_env() -> void:
 	env.environment = e
 	add_child(env)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-32, -60, 0)       # sabah güneşi: doğudan, alçak, sıcak
+	sun.rotation_degrees = Vector3(-32, 60, 0)        # sabah güneşi: doğudan (+x), alçak, sıcak
 	sun.light_color = Color("ffe2b8")
 	sun.light_energy = 1.0
 	sun.shadow_enabled = true
@@ -77,17 +76,37 @@ func _build_env() -> void:
 
 func _build_ground() -> void:
 	Cadde.zemin(self)
-	# Oynanan caddenin uçları: görünmez duvar (cadde gözle devam eder)
+	_build_uclar()
+
+
+## Caddenin iki ucu: enine sokak, karşısında apartmanlar; sokak iki yanda da eve dayanır. Eskiden yol ±45'te boşluğa açılıyordu,
+## oyuncu ondan önce x ±20,5'te görünmez duvara çarpıyordu.
+func _build_uclar() -> void:
+	Cadde.D.gunduz = true
+	var dg := [Color("ece4d2"), Color("7a5236"), Color("5f7466"), Color("e2dcc8")]
+	var r := RandomNumberGenerator.new()
+	r.seed = 4519
 	for sx: float in [-1.0, 1.0]:
-		var b := StaticBody3D.new()
-		var cs := CollisionShape3D.new()
-		var bs := BoxShape3D.new()
-		bs.size = Vector3(0.4, 4.0, 12.0)
-		cs.shape = bs
-		b.position = Vector3(sx * HALF, 2.0, 0)
-		b.add_child(cs)
-		b.set_meta("no_climb", true)
-		add_child(b)
+		Cadde.Mutfak.kati(self, Vector3(9.0, 0.2, 30.0), Vector3(sx * 49.4, -0.1, 0))
+		Cadde._duzlem(self, Vector3(sx * 47.5, -0.002, 0), Vector2(5.2, 25.0), Cadde.yol_mat(0))
+		Cadde._duzlem(self, Vector3(sx * 50.6, 0.012, 0), Vector2(1.2, 25.0), Cadde.yol_mat(1))
+		var o := Cadde.Ofis.new()
+		for i in 21:
+			o.kutu(Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(sx * 50.0, 0.02, -12.0 + i * 1.2)), Vector3(1.185, 0.1, 0.17), 0.022, Color("a39c8e").darkened(0.05 * ((i * 7) % 4)))
+		o.kur(self)
+		var kar := Node3D.new()
+		kar.position = Vector3(sx * 51.2, 0, 0)
+		kar.rotation.y = -sx * PI * 0.5
+		add_child(kar)
+		for i in 3:
+			Cadde.apartman(kar, [-13.2, -4.6, 4.2][i], [-4.6, 4.2, 13.2][i], [3, 4, 3][i] + int(sx > 0.0 and i == 0), FACADES[(i * 2 + int(sx > 0.0)) % FACADES.size()], dg[(i + int(sx > 0.0)) % 4], r, [], [], i != 1)
+		for sz: float in [-1.0, 1.0]:      # sokağın iki yanındaki evler
+			var son := Node3D.new()
+			son.position = Vector3(sx * 47.8, 0, sz * 12.4)
+			son.rotation.y = PI if sz > 0.0 else 0.0
+			add_child(son)
+			Cadde.apartman(son, -4.0, 4.0, 3, FACADES[(int(sz) + 3 + int(sx > 0.0)) % FACADES.size()], dg[int(sz > 0.0)], r, [], [], true)
+	Cadde.D.gunduz = false
 
 
 ## Kuzey yaka (z = -5): kahvehane (x -4..2) ve acentenin (x 6..14) zemin katı açık; güney yaka (z = +5): üç dükkân.
@@ -162,10 +181,8 @@ func _build_street_props() -> void:
 	dolmus = Node3D.new()
 	add_child(dolmus)
 	_dolmus_body(dolmus)
-	dolmus.position = Vector3(-42.0, 0, 0.3)
-	var tw := dolmus.create_tween().set_loops()
-	tw.tween_property(dolmus, "position:x", 42.0, 16.0).from(-42.0)
-	tw.tween_interval(6.0)
+	Cadde.Mutfak.kati(dolmus, Vector3(4.3, 1.45, 1.66), Vector3(0, 0.75, 0))
+	_dolmus_yeri(0.0)
 	# Simit arabası ve simitçi (güney kaldırımı)
 	var sc := Vector3(-4.7, 0, 3.8)
 	Cadde.Mutfak.esya(self, "istanbul2026/istanbul2026_simit_tezgahi", sc, Vector3(1.3, 1.75, 0.85), 90.0)
@@ -175,6 +192,58 @@ func _build_street_props() -> void:
 	# Sokak tabelası: emaye levha
 	Cadde.tabela(self, o, Vector3(-15.0, 2.6, -4.95), Vector2(1.4, 0.32), Color("2f5fa8"), Color("f0ead8"), "KURTULUŞ CAD.", 26, Color("f4f1ea"))
 	o.kur(self)
+
+
+## Dolmuşun yolu: batıdaki enine sokaktan çıkar, köşeyi döner, caddeyi boydan boya geçer, doğudaki sokağa sapıp durur.
+## m: yol başından metre. Yeri ve burnunun yönünü verir
+const DOLMUS_YOL := [6.8, 4.712, 88.8, 4.712, 6.2]
+var _dol_m := 0.0
+var _dol_bekle := 4.0
+
+func _dolmus_yeri(m: float) -> void:
+	var p: Vector3
+	var yon: Vector3
+	var y: Array = DOLMUS_YOL
+	if m < y[0]:
+		p = Vector3(-47.4, 0, -9.5 + m)
+		yon = Vector3.BACK
+	elif m < y[0] + y[1]:
+		var a: float = (m - y[0]) / 3.0
+		p = Vector3(-44.4 - cos(a) * 3.0, 0, -2.7 + sin(a) * 3.0)
+		yon = Vector3(sin(a), 0, cos(a))
+	elif m < y[0] + y[1] + y[2]:
+		p = Vector3(-44.4 + (m - y[0] - y[1]), 0, 0.3)
+		yon = Vector3.RIGHT
+	elif m < y[0] + y[1] + y[2] + y[3]:
+		var a: float = (m - y[0] - y[1] - y[2]) / 3.0
+		p = Vector3(44.4 + sin(a) * 3.0, 0, 3.3 - cos(a) * 3.0)
+		yon = Vector3(cos(a), 0, sin(a))
+	else:
+		p = Vector3(47.4, 0, 3.3 + m - y[0] - y[1] - y[2] - y[3])
+		yon = Vector3.BACK
+	dolmus.position = p
+	dolmus.rotation.y = atan2(-yon.z, yon.x)
+
+
+func _process(delta: float) -> void:
+	if dolmus == null or not is_visible_in_tree():
+		return
+	var kam := get_viewport().get_camera_3d()
+	var k := to_local(kam.global_position) if kam else Vector3(INF, 0, 0)
+	if _dol_m >= 111.2:
+		# Yolun sonunda durur; iki uç da gözden uzakken batıdan yeniden gelir (oyuncunun önünde belirip kaybolmaz)
+		_dol_bekle -= delta
+		if _dol_bekle <= 0.0 and absf(k.x) < 30.0:
+			_dol_m = 0.0
+			_dol_bekle = 6.0
+			_dolmus_yeri(0.0)
+		return
+	var on := dolmus.transform.affine_inverse() * k
+	if on.x > 1.2 and on.x < 6.0 and absf(on.z) < 1.5 and absf(on.y) < 3.0:
+		return      # önünde biri var: durur
+	var viraj := _dol_m < 12.0 or _dol_m > 99.0
+	_dol_m = minf(_dol_m + delta * (3.2 if viraj else 5.25), 111.2)
+	_dolmus_yeri(_dol_m)
 
 
 ## Yetmişlerin yerli sedanı. yaw 0: burnu +x.

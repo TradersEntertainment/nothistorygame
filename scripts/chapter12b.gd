@@ -175,6 +175,7 @@ func _build_wall_walk() -> void:
 	Garrison.man(self, Vector3(33.9, 12.0, -14.2), PI * 0.5, 1210, "spear")
 	Garrison.man(self, Vector3(34.6, 16.0, -18.0), PI * 0.5, 1211, "bow")
 	Garrison.man(self, Vector3(34.6, 16.0, -1.2), PI * 0.5, 1212, "spear")
+	Garrison.sakin_yap(self)      # akşam sakin: gözcüler boşluğa dürtmez, ok atmaz
 	# Sfrancis: koyu mavi kaftan, sakallı; elinde sayım listesi (rulo)
 	sphrantzes = Person.new({"coat": Color("2a3a5a"), "robe": Color("2a3a5a"), "pants": Color("2a2a30"), "beard": true, "mustache": true,
 		"hair": Color("5a4a3a"), "hat": "skiadion", "skin": Color("e0b894")})
@@ -241,6 +242,7 @@ func _build_wall_walk_yeni() -> void:
 	for t2: Dictionary in SurHub.ic_kuleler():
 		Garrison.man(self, Vector3(SurHub.ic_sur_dis_x() + 2.0, ht, float(t2["z"]) + 1.5), PI * 0.5, 1211 if float(t2["z"]) < SurHub.KAPI_Z else 1212,
 			"bow" if float(t2["z"]) < SurHub.KAPI_Z else "spear")
+	Garrison.sakin_yap(self)      # akşam sakin: gözcüler boşluğa dürtmez, ok atmaz
 	sphrantzes = Person.new({"coat": Color("2a3a5a"), "robe": Color("2a3a5a"), "pants": Color("2a2a30"), "beard": true, "mustache": true,
 		"hair": Color("5a4a3a"), "hat": "skiadion", "skin": Color("e0b894")})
 	sphrantzes.position = SPH_AT

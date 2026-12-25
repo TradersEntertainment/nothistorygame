@@ -6,7 +6,7 @@ extends Node
 ##   ak(hiz) saat yürür · dur() · yola_bagla(oyuncu, hedef, gün, saat) gün batımı yolda olur · plan("12") sonraki göreve ne kadar var
 ##   await gecir(gün, saat, {saniye}) hızlanan gök · await ates_basi(oyuncu, ateş) · await uyu(oyuncu, yatak) · dinlenme_yeri(...) E ile dinlenme
 ##   kalabalik_ekle(kişiler, {gece, uyur}) · mesale_ekle(ışık, alevler) · gece_dugumu_ekle(n) · gunduz_dugumu_ekle(n)
-##   gece_mi() · dilim() · gunduz_payi() · kalabalik_payi() · ay_evresi() · saat_yazi() · vakit() / vakit_yukle(d) (kayıt için)
+##   esitle(gün, saat) görev kendi vaktini değiştirdiyse · gece_mi() · dilim() · gunduz_payi() · kalabalik_payi() · ay_evresi() · saat_yazi() · vakit() / vakit_yukle(d) (kayıt için)
 
 signal saat_degisti(saat: float)            # oyun saatiyle her çeyrekte
 signal dilim_degisti(dilim: String)         # gece safak sabah ogle ikindi aksam alaca
@@ -53,7 +53,10 @@ var _gm: ShaderMaterial
 var _gm_ilk := {}
 var _isik_s: GDScript
 var _fark: Array = []
+var _bulut0 := Color.TRANSPARENT   # bölümün kendi bulut rengi
+var _iz: Array = []                # son yazılan görünüş (bölüm sonradan değiştirdiyse yeniden devralınır)
 var _guc_fark := 0.0
+var _guc0 := 0.0                   # bölümün kendi ışık gücü
 var _y0 := 0.0
 var _sabah0 := false
 var _z0 := 0.0                     # başlangıç anı (saat, sürekli)
@@ -255,11 +258,14 @@ func _devral() -> void:
 		if _kaynak == "gunes":
 			_golge_g = clampf(isik.directional_shadow_max_distance, 30.0, 120.0)
 		_yon = _yon0
+	if _sm and _sm.sky_cover != null and _bulut0 == Color.TRANSPARENT:
+		_bulut0 = _sm.sky_cover_modulate
 	_fark = Palet.fark(b, p)
 	_fark[A.GUC] = 0.0
 	_yan0 = _parlak(p)
 	if isik:
-		_guc_fark = isik.light_energy - _guc_hesap(p)
+		_guc0 = isik.light_energy
+		_guc_fark = _guc0 - _guc_hesap(p)
 		var a := _kaynak_yon()
 		_q = Quaternion(a, _yon0) if bool(_o.get("devir", true)) and a.dot(_yon0) > -0.98 else Quaternion.IDENTITY
 
@@ -269,6 +275,8 @@ func _exit_tree() -> void:
 		ornek = null
 	if cevre:
 		cevre.birak(get_tree())
+	if _sm:
+		_sm.remove_meta("bulutsuz")
 	if _isik_s:      # ortak denge tablosu bütün oyunun: kendi değerlerine döner
 		for t in ["gunduz", "gece"]:
 			_isik_s.denge[t] = (_isik_s.DENGE[t] as Dictionary).duplicate()
@@ -277,6 +285,7 @@ func _exit_tree() -> void:
 # ------------------------------------------------------------------ saat
 
 func ak(yeni_hiz := -1.0) -> void:
+	_tazele()
 	if yeni_hiz >= 0.0:
 		hiz = yeni_hiz
 	kip = "ak"
@@ -292,6 +301,7 @@ func yola_bagla(oyuncu: Node3D, hedef: Variant, hg: int, hs: float) -> bool:
 	var fark := (hg - gun) * 24.0 + hs - saat
 	if fark < 0.0 or fark > 9.0 or oyuncu == null:
 		return false
+	_tazele()
 	_yol = {"o": oyuncu, "h": hedef, "z0": _an(), "z1": _an() + fark, "u0": 0.0, "k": 0.0}
 	_yol["u0"] = maxf(_uzaklik(), 1.0)
 	kip = "yol"
@@ -383,15 +393,20 @@ func _parlak(p: Array) -> float:
 func _kaynak_sec() -> String:
 	if y > (-1.5 if _kaynak == "gunes" else -0.9):
 		return "gunes"
-	return "ay" if float(g["ay_y"]) > (1.0 if _kaynak == "ay" else 3.0) and float(g["evre"]) > 0.08 else "yildiz"
+	return "ay" if float(g["ay_y"]) > (-0.5 if _kaynak == "ay" else 0.5) and float(g["evre"]) > 0.08 else "yildiz"
 
 
 func _guc_hesap(p: Array) -> float:
 	if _kaynak == "gunes":
-		return float(p[Palet.AD.GUC]) * smoothstep(-1.2, 3.0, y)
+		return float(p[Palet.AD.GUC]) * smoothstep(-1.2, 5.0, y)
 	if _kaynak == "ay":
-		return maxf(0.55 * smoothstep(0.0, 9.0, g["ay_y"]) * lerpf(0.4, 1.0, g["evre"]) * (1.0 - 0.7 * minf(g["tutulma"], 1.0)), YILDIZ_ISIGI)
-	return YILDIZ_ISIGI
+		return maxf(0.55 * smoothstep(0.0, 9.0, g["ay_y"]) * lerpf(0.4, 1.0, g["evre"]) * (1.0 - 0.7 * minf(g["tutulma"], 1.0)), YILDIZ_ISIGI) * _alaca_pay()
+	return YILDIZ_ISIGI * _alaca_pay()
+
+
+## Alacada ayın ve yıldızların ışığı göğün yanında solar: kaynak değişirken sönecek az ışık kalır
+func _alaca_pay() -> float:
+	return lerpf(1.0, 0.3, smoothstep(-10.0, -2.5, y))
 
 
 func _kaynak_yon() -> Vector3:
@@ -412,14 +427,14 @@ func _pay0() -> float:
 
 func _uygula(dt: float, hizli: bool, hareket: bool) -> void:
 	var z := _an()
-	if hizli or absf(z - _hz) > (0.0028 if y < -4.0 else 0.008):
+	if hizli or absf(z - _hz) > (0.0028 if y < 10.0 else 0.008):
 		var dh := z - _hz if _hz > 0.0 else 0.0
 		_hz = z
 		_hesapla()
 		var k := _kaynak_sec()
 		if k != _kaynak and _kk >= 1.0:
 			_kk = 0.999
-		if hizli or absf(y - _py) > 0.1:
+		if hizli or absf(y - _py) > (0.04 if absf(y) < 10.0 else 0.1):      # güneş ufuktayken ışık çabuk değişir: ince adım
 			_palet_yaz()
 		_gok_yaz(dh)
 		_bildir()
@@ -438,7 +453,7 @@ func _palet_yaz() -> void:
 	if isik:
 		var gu := _guc_hesap(p)
 		if (_kaynak == "gunes") == (_kaynak0 == "gunes"):
-			gu += _guc_fark * w
+			gu = minf(gu + _guc_fark * w, maxf(gu, _guc0)) if _guc_fark > 0.0 else gu + _guc_fark * w
 		_guc = maxf(gu, 0.0)
 		_renk = p[A.GUNES] if _kaynak == "gunes" else AY_RENK.lerp(Color("c86a4a"), 0.5 * minf(g["tutulma"], 1.0))
 		_isik_yaz()
@@ -485,8 +500,39 @@ func _palet_yaz() -> void:
 		_sm.ground_bottom_color = p[A.YER_DIP]
 		_sm.sky_curve = p[A.EGRI]
 		_sm.ground_curve = p[A.YER_EGRI]
+		if _sm.sky_cover != null:
+			if _bulut0 == Color.TRANSPARENT:
+				_bulut0 = _sm.sky_cover_modulate
+			_sm.set_meta("bulutsuz", true)      # Gok.guncelle'nin iki basamaklı bulut rengi yerine güneşe göre sürekli renk
+			_sm.sky_cover_modulate = Palet.bulut(y, p[A.UFUK]).lerp(_bulut0, w)
 	elif _gm:
 		_shader_gok(w)
+	_iz = _gorunus()
+
+
+func _gorunus() -> Array:
+	return [_env.ambient_light_color if _env else null, _env.tonemap_exposure if _env else 0.0, _sm.sky_top_color if _sm else null, isik.global_basis.z if isik and kip == "dur" else null]
+
+
+## Bölüm, kurulumdan sonra kendi ışığını değiştirmişse (görevin içindeki şafak, fırtına) akış oradan sürer
+func _tazele() -> void:
+	if _env == null or _iz.is_empty():
+		return
+	var s := _gorunus()
+	for i in s.size():
+		if s[i] is Color and not (s[i] as Color).is_equal_approx(_iz[i]) or s[i] is float and absf(s[i] - _iz[i]) > 0.005 or s[i] is Vector3 and _iz[i] is Vector3 and (s[i] as Vector3).angle_to(_iz[i]) > 0.01:
+			_hesapla()
+			_bulut0 = Color.TRANSPARENT
+			_devral()
+			return
+
+
+## Görevin içinde vakit değiştiyse (bölümün kendi şafağı): saati söyler, görünüşe dokunmaz
+func esitle(yeni_gun: int, yeni_saat: float) -> void:
+	ayarla(yeni_gun, yeni_saat)
+	_hesapla()
+	_bulut0 = Color.TRANSPARENT
+	_devral()
 
 
 const IstGok := preload("res://assets/models/g/halic/gok/ist_gok.gd")
@@ -530,7 +576,7 @@ func _gok_yaz(dh: float) -> void:
 		"renk": isik.light_color if isik and _kaynak == "gunes" else Color("ff9a5a"),
 		"ay": lerpf(1.0, 0.42, smoothstep(-6.0, 6.0, y)) * ay_perde if _eski_ay.is_empty() else 0.0,
 		"yildiz": (1.0 - smoothstep(-13.0, -5.0, y)) * (1.0 - 0.35 * float(g["evre"]) * smoothstep(0.0, 20.0, g["ay_y"])),
-		"kubbe": 0.5 * smoothstep(-13.0, -2.5, y) * (1.0 - smoothstep(1.0, 12.0, y)),
+		"kubbe": 0.62 * smoothstep(-13.0, -2.5, y) * (1.0 - smoothstep(1.0, 12.0, y)),
 		"kubbe_renk": sicak.lerp(Color("c06a86"), smoothstep(-1.0, -10.0, y)),
 		"hale": lerpf(0.55, 0.3, smoothstep(2.0, 25.0, y))})
 	if dh > 0.0 and dh < 3.0:
@@ -548,7 +594,7 @@ func _sapma(d: Vector3, sure: float) -> Vector3:
 
 func _kaynak_adim(dt: float) -> void:
 	var h := _kaynak_sec()
-	var v := dt / (0.25 if gecisde else 2.5)
+	var v := dt / (0.25 if gecisde else 4.0)
 	if h != _kaynak:
 		_kk = maxf(_kk - v, 0.0)
 		if _kk <= 0.0:      # ışık sıfırken yön ve gölge menzili değişir: gölge zıplamaz
@@ -592,15 +638,13 @@ func _yon_adim(hizli: bool, hareket: bool) -> void:
 			_yon = _yon_hedef
 			Gok.yone(isik, _yon)
 		return
-	if s < 0.3:
-		return
 	var oynadi := false
 	var cam := get_viewport().get_camera_3d()
 	if cam:
 		oynadi = cam.global_position.distance_to(_kam_p) > 0.06 or cam.global_basis.z.angle_to(_kam_y) > 0.02
 		_kam_p = cam.global_position
 		_kam_y = cam.global_basis.z
-	if not hareket or (not oynadi and s < 8.0):
+	if s < 0.3 or not hareket or (not oynadi and s < 8.0):
 		return
 	_yon = _yon.slerp(_yon_hedef, minf((0.35 if oynadi else 0.06) / s, 1.0)).normalized()
 	Gok.yone(isik, _yon)
@@ -632,6 +676,7 @@ func _bildir() -> void:
 func gecir(hg: int, hs: float, o := {}) -> void:
 	if gecisde or (hg - gun) * 24.0 + hs - saat < 0.05:
 		return
+	_tazele()
 	gecisde = true
 	gecis_basladi.emit()
 	var n: Node = Gecis.new()
@@ -754,4 +799,9 @@ func vakit() -> Dictionary:
 
 func vakit_yukle(d: Dictionary) -> void:
 	ayarla(int(d.get("gun", gun)), float(d.get("saat", saat)))
+	_hesapla()
+	if _kaynak_sec() != _kaynak:      # yüklenen anda ışık hemen yerinde: sönüp yanmaz
+		_kk = 0.0
+		_kaynak_adim(0.0)
+	_kk = 1.0
 	_uygula(ADIM, true, false)

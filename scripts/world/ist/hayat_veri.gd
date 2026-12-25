@@ -21,16 +21,27 @@ const R_PAPAZ := [[13, 11, 6], [3, 2]]
 const R_CIFTCI := [[0, 14, 4, 5], [3, 6, 0]]
 
 var sokak: IstSokak
+const OTURTMA := preload("res://scripts/world/ist/sur_oturtma.gd")
+
 var gece := false
 var rng := RandomNumberGenerator.new()
 var K := {}                              # ad → IstHayatKatman
 var ist := {}                            # istatistik
 var _mc := {}
+var _gun := false                        # üretilen kişi yalnız gündüz katmanına
+var _sus := false                        # zar çekilir, kayıt yazılmaz (öteki yerler kaymasın)
 
 
 func _init() -> void:
 	rng.seed = 1453
 	K["insan"] = IstHayatKatman.new("insan", true, true)
+	# Saate göre katmanlar (IstHayat açıp kapar): _g yalnız gündüz (işinde gücünde halk, çocuk, tarla, ayin alayı, çamaşır),
+	# _n yalnız gece (sokak kandili, sur nöbet ateşi), pencere de gece. Kayıtlar her zaman üretilir: açık dünyada saat ilerler.
+	K["insan_g"] = IstHayatKatman.new("insan_g", true, true)
+	K["bez_g"] = IstHayatKatman.new("bez_g", true, true)
+	K["alev_n"] = IstHayatKatman.new("alev_n", false, false)
+	K["parilti_n"] = IstHayatKatman.new("parilti_n", false, false)
+	K["kandil"] = IstHayatKatman.new("kandil", false, false)
 	K["hayvan"] = IstHayatKatman.new("hayvan", true, true)
 	K["yuklu"] = IstHayatKatman.new("yuklu", true, true)
 	# G30: gerçek modele geçen türün kendi katmanı (IstHayat: ist_hayvan gölgelendiricisi, iki kareli pişmiş ağ)
@@ -85,10 +96,12 @@ func insan(p0: Vector2, d: Vector2, L: float, spd: float, beh: int, rol: Array, 
 	if L > 0.05:
 		slope = clampf((_h(p0 + d * L) - ya) / L, -0.44, 0.44) if y0 < -999.0 else 0.0
 	var phase := rng.randf() * 0.99 if ph < 0.0 else ph
+	if _sus:
+		return
 	var b := Basis(Vector3.UP, _yaw(d)).scaled(Vector3.ONE * olcek)
 	var cx := float(pk[0]) + 16.0 * float(pk[1]) + phase
 	var cw := float(beh + 8 * alet) + 0.5 + slope
-	K["insan"].add(Transform3D(b, Vector3(p0.x, ya + 0.02, p0.y)), Color.WHITE, Color(cx, L, spd, cw))
+	K["insan_g" if _gun else "insan"].add(Transform3D(b, Vector3(p0.x, ya + 0.02, p0.y)), Color.WHITE, Color(cx, L, spd, cw))
 
 
 ## G30: katmanın türleri ve eski eşek ağındaki ölçekleri (tür = ölçekten: yüklü eşek, at 1,12, köpek < 0,45, otlayan
@@ -129,7 +142,8 @@ func tavuk(p0: Vector2, d: Vector2, renk: int) -> void:
 
 
 func kutu(pos: Vector3, boyut: Vector3, yaw: float, renk: Color, egim := Vector3.ZERO) -> void:
-	var b := Basis.from_euler(Vector3(egim.x, yaw, egim.z)).scaled(boyut)
+	# ölçek kutunun kendi eksenlerinde (scaled() dünya eksenindeydi: dönük ip, direk, tezgâh hep kuzey-güney uzuyordu)
+	var b := Basis.from_euler(Vector3(egim.x, yaw, egim.z)) * Basis.from_scale(boyut)
 	K["kutu"].add(Transform3D(b, pos), renk)
 
 
@@ -142,10 +156,10 @@ func duman(pos: Vector3, tur: int, boy := 1.0) -> void:
 		K["duman"].add(Transform3D(Basis.from_scale(Vector3(sz, sz, 1)), pos), Color.WHITE, Color(fposmod(ph0 + i * 0.25, 1.0), rise, per, float(tur)))
 
 
-func alev(pos: Vector3, w: float, h: float, hale := 0.0) -> void:
-	K["alev"].add(Transform3D(Basis.from_scale(Vector3(w, h, w)), pos))
+func alev(pos: Vector3, w: float, h: float, hale := 0.0, yalniz_gece := false) -> void:
+	K["alev_n" if yalniz_gece else "alev"].add(Transform3D(Basis.from_scale(Vector3(w, h, w)), pos))
 	if hale > 0.0:
-		K["parilti"].add(Transform3D(Basis.from_scale(Vector3.ONE * hale), pos + Vector3(0, h * 0.4, 0)))
+		K["parilti_n" if yalniz_gece else "parilti"].add(Transform3D(Basis.from_scale(Vector3.ONE * hale), pos + Vector3(0, h * 0.4, 0)))
 
 
 ## Sancak: direk (kutu) + bez. yer: direk dibi, boy: direk boyu
@@ -153,7 +167,7 @@ func sancak(yer: Vector3, yaw: float, boy: float, a: int, b: int, desen: int, en
 	kutu(yer + Vector3(0, boy * 0.5, 0), Vector3(0.14, boy, 0.14), 0.0, Color(0.34, 0.26, 0.18))
 	kutu(yer + Vector3(0, boy + 0.1, 0), Vector3(0.24, 0.24, 0.24), 0.0, Color(0.85, 0.7, 0.25))
 	var r := Vector3(cos(yaw), 0, -sin(yaw))
-	var bs := Basis(Vector3.UP, yaw).scaled(Vector3(en, yuk, 1.0))
+	var bs := Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(en, yuk, 1.0))
 	K["bez"].add(Transform3D(bs, yer + Vector3(0, boy - 0.05, 0) + r * (en * 0.5 + 0.07)), Color.WHITE, Color(a, b, desen, 0))
 
 
@@ -167,7 +181,7 @@ func uret(sokak_: IstSokak, gece_: bool) -> void:
 	var imza := ""
 	if sokak != null and sokak.ob_imza != "":
 		imza = IstSokak.onbellek_imza(["res://scripts/world/ist/hayat_veri.gd", "res://scripts/world/ist/hayat_katman.gd",
-			"res://scripts/world/ist/hayat_uzak_isik.gd", sokak.ob_imza, gece, IstGeo.yerler().size(),
+			"res://scripts/world/ist/hayat_uzak_isik.gd", sokak.ob_imza, gece, IstGeo.yerler().size(), OTURTMA.kusak.size(),
 			IstSokak.arazi_ozeti(Rect2(-4500, -4500, 9000, 9000), 40), IstEvModel.etkin] + IstEvModel.imza_parcalari())
 		var ob = IstSokak.onbellek_oku("hayat", imza)
 		if ob is Dictionary and ob.has("K"):
@@ -191,17 +205,23 @@ func uret(sokak_: IstSokak, gece_: bool) -> void:
 func _uret_hesapla() -> void:
 	var t0 := Time.get_ticks_msec()
 	if sokak != null:
+		_gun = true
 		_sokak_yuruyusu()
 		_evler()
 		_meydanlar()
 		_doku()
 		_alay()
+		_gun = false
 	_surlar()
 	_ordugah()
 	_siginmacilar()
+	_gun = true
 	_manastirlar()
-	_kusatma()
+	_gun = false
+	_kusatma()                 # taş taşıyanlar ve dua edenler gece de sürer; çocuklar kendi içinde gündüze ayrılır
+	_gun = true
 	_limanlar()
+	_gun = false
 	_kuslar()
 	for k: String in K:
 		ist[k] = (K[k] as IstHayatKatman).n
@@ -283,6 +303,7 @@ func _sokak_yuruyusu() -> void:
 				if rng.randf() < 0.1:
 					olcek = rng.randf_range(0.6, 0.78)
 					rol = R_ERKEK
+				_gun = n_y % 6 != 0 or olcek < 0.85          # gece sokakta her altı yetişkinden biri kalır, çocuk kalmaz
 				var spd := rng.randf_range(0.9, 1.5)
 				if stur == "mese" and rng.randf() < 0.06 and (tur == "carsi" or tur == "sik"):
 					# Mese'de eşek kervanı / at
@@ -310,6 +331,7 @@ func _sokak_yuruyusu() -> void:
 				else:
 					insan(p0, dd, L, spd, 0, rol, 0, olcek)
 				n_y += 1
+	_gun = true
 	ist["yuruyen"] = n_y
 
 
@@ -320,6 +342,8 @@ func _evler() -> void:
 	var nd := 0
 	var rr := RandomNumberGenerator.new()
 	rr.seed = 77
+	var rg := RandomNumberGenerator.new()          # gece kayıtlarının zarı ayrı: gündüz yerleşimi kaymaz
+	rg.seed = 78
 	for h: Dictionary in sokak.houses:
 		var v := int(h["v"])
 		var dm := IstEvler.dims(v)
@@ -358,27 +382,25 @@ func _evler() -> void:
 				nb += 1
 				duman(cp + Vector3(0, 0.95, 0), 0, db)
 				nd += 1
-		# fırın (çarşı)
-		if tur == "carsi" and rr.randf() < 0.035:
+		# Fırın ve demirci: baca ve duman yalnız gerçek "firin" / "demirci" evinde (zarla seçilen evlerin önünde, boşlukta alev yanıyordu)
+		var tip := String(h["tip"])
+		if tip == "firin":
 			var cp := o3 + bas * Vector3(0, H + RISE * 0.6 + 0.9, -D * 0.1)
 			if ad != "":
 				cp = o3 + bas * Vector3(0, IstEvModel.ust_y_v(ad, 0.0, -D * 0.1, H + RISE * 0.6 - 0.1) + 1.0 - 0.2, -D * 0.1)       # G29: model çatısına
 			kutu(cp, Vector3(0.9, 2.0, 0.9), yaw, Color(0.7, 0.52, 0.4))
 			duman(cp + Vector3(0, 1.3, 0), 1, 1.0)
-			var fp := o3 + bas * Vector3(L * 0.3, 1.0, D * 0.5 + 0.5)
-			alev(fp, 0.5, 0.8, 2.2)
-		elif (tur == "carsi" or tur == "liman") and rr.randf() < 0.02:
-			# demirci: ocak ateşi + kapı önünde çekiçleyen usta
+		elif tip == "demirci":
+			# demirci: ocakta kor alevi (IstEvler._demirci: x −0,2 L, kor 0,53 m) ve örsün başında usta
 			var cp := o3 + bas * Vector3(-L * 0.3, H + RISE * 0.5 + 0.8, -D * 0.2)
 			if ad != "":
 				cp = o3 + bas * Vector3(-L * 0.3, IstEvModel.ust_y_v(ad, -L * 0.3, -D * 0.2, H + RISE * 0.5 - 0.1) + 0.9 - 0.2, -D * 0.2)
 			kutu(cp, Vector3(0.8, 1.8, 0.8), yaw, Color(0.32, 0.28, 0.26))
 			duman(cp + Vector3(0, 1.1, 0), 2, 1.0)
-			var fw := o3 + bas * Vector3(-L * 0.3, 0.9, D * 0.5 + 0.7)
-			alev(fw, 0.55, 0.85, 2.4)
-			# usta ocağın yanında, sokağa dönük değil ocağa dönük
-			var pu := Vector2(fw.x, fw.z) + Vector2(cos(yaw), -sin(yaw)) * 1.0 + Vector2(sin(yaw), cos(yaw)) * 0.6
-			insan(pu, Vector2(-cos(yaw), sin(yaw)), 0.0, 0.0, 2, R_HAMAL, 0, 1.0, -1.0, y + 0.0)
+			if ad == "":
+				alev(o3 + bas * Vector3(-L * 0.2, 0.55, D * 0.5 + 0.15), 0.42, 0.4, 1.2)
+			var us := o3 + bas * Vector3(L * 0.15, 0, D * 0.5 + 1.15)
+			insan(Vector2(us.x, us.z), Vector2(-sin(yaw), -cos(yaw)), 0.0, 0.0, 2, R_HAMAL, 0, 1.0, -1.0, y + 0.0)
 		# ev önünde insan: sokağa çıkan, kapıda duran ya da kısa yürüyen
 		var pp := 0.0
 		match tur:
@@ -410,42 +432,30 @@ func _evler() -> void:
 					if _cell(qq) == 1 or _cell(qq) == 0:
 						tavuk(qq, Vector2.from_angle(rng.randf() * TAU), rng.randi() % 8)
 		# gece: pencere ışıkları, kandil
-		if gece:
-			var floors := maxi(1, int(round((H - GF) / UF)))
-			var wn := 2 if L < 6.0 else 3
+		if true:
 			var pl := 0.7 if tur == "carsi" else (0.6 if tur == "sik" or tur == "liman" else 0.42)
 			var fz := D * 0.5
-			if H > GF + 0.1:
-				for fl in floors:
-					var wy := GF + UF * (fl + 0.5)
-					for i in wn:
-						if rr.randf() > pl:
-							continue
-						var x := -L * 0.5 + (i + 0.5) * L / wn
-						var wz := fz + OVER + 0.06
-						if ad != "":
-							wz = IstEvModel.cephe_z(ad, x, wy) + 0.03       # G29: modelin cephe yüzü (değmezse NAN: kurulmaz)
-							if is_nan(wz):
-								continue
-						var wp := o3 + bas * Vector3(x, wy, wz)
-						K["pencere"].add(Transform3D(bas, wp), Color(rr.randf_range(0.85, 1.0), rr.randf_range(0.55, 0.72), rr.randf_range(0.2, 0.34)))
-			else:
-				if rr.randf() < pl:
-					var wz := fz + 0.06
-					if ad != "":
-						wz = IstEvModel.cephe_z(ad, L * 0.25, 1.9) + 0.03
-					if not is_nan(wz):
-						var wp := o3 + bas * Vector3(L * 0.25, 1.9, wz)
-						K["pencere"].add(Transform3D(bas, wp), Color(1.0, 0.65, 0.28))
+			# ışık evin gerçek penceresinde (yerleri IstEvler bilir; tek katlı evin ışığı saçağın 1 m üstünde, çıkmasız evinki
+			# duvarın 0,7 m önünde, boşlukta yanıyordu)
+			for pn: Vector3 in IstEvler.cephe_pencereleri(v, tip):
+				if rg.randf() > pl:
+					continue
+				var wz := pn.z + 0.06
+				if ad != "":
+					wz = IstEvModel.cephe_z(ad, pn.x, pn.y) + 0.03       # G29: modelin cephe yüzü (değmezse NAN: kurulmaz)
+					if is_nan(wz):
+						continue
+				K["pencere"].add(Transform3D(bas, o3 + bas * Vector3(pn.x, pn.y, wz)), Color(rg.randf_range(0.85, 1.0), rg.randf_range(0.55, 0.72), rg.randf_range(0.2, 0.34)))
 			# DOKU-3: gece sokaklar kandil ve meşaleyle (çarşı/liman sık, mahallede seyrek, sur dibinde nöbet meşalesi)
 			var kp_o: float = {"carsi": 0.34, "liman": 0.3, "sik": 0.22, "sur_dibi": 0.2, "seyrek": 0.1}.get(tur, 0.06)
-			if rr.randf() < kp_o:
+			if rg.randf() < kp_o:
 				var kz := fz + 0.45
 				if ad != "":
 					kz = IstEvModel.cephe_z(ad, -L * 0.35, 2.5) + 0.4          # G29: kandil modelin duvarından 0,4 m önde
 				if not is_nan(kz):
 					var kp := o3 + bas * Vector3(-L * 0.35, 2.5, kz)
-					alev(kp, 0.16, 0.26, 1.7)
+					K["kandil"].add(Transform3D(bas, kp))            # duvardan kol, asılı kap (alev boşlukta yanıyordu)
+					alev(kp, 0.1, 0.17, 1.7, true)
 	ist["baca"] = nb
 	ist["duman_sutun"] = nd
 	# çamaşır ipi: dar sokakta iki cephe arasında
@@ -474,13 +484,12 @@ func _evler() -> void:
 			var p1 := Vector3(q.x + perp.x * half, yy, q.y + perp.y * half)
 			var p2 := Vector3(q.x - perp.x * half, yy, q.y - perp.y * half)
 			kutu((p1 + p2) * 0.5, Vector3(0.025, 0.025, p1.distance_to(p2)), atan2(perp.x, perp.y), Color(0.3, 0.25, 0.2))
-			var yaw_c := atan2(-d.x, -d.y) + PI * 0.5
 			var cnt := rng.randi_range(2, 4)
 			for k in cnt:
 				var t := (k + 0.5) / cnt - 0.5
 				var cp := (p1 + p2) * 0.5 + (p1 - p2) * t * 0.8
-				var bs := Basis(Vector3.UP, atan2(d.x, d.y) + PI * 0.5).scaled(Vector3(0.55, rng.randf_range(0.6, 0.95), 1.0))
-				K["bez"].add(Transform3D(bs, cp - Vector3(0, 0.05, 0)), Color.WHITE, Color(rng.randi() % 12, rng.randi() % 12, 4, 1))
+				var bs := Basis(Vector3.UP, atan2(d.x, d.y)) * Basis.from_scale(Vector3(0.55, rng.randf_range(0.6, 0.95), 1.0))      # bez ip boyunca asılı
+				K["bez_g"].add(Transform3D(bs, cp - Vector3(0, 0.05, 0)), Color.WHITE, Color(rng.randi() % 12, rng.randi() % 12, 4, 1))
 			n_c += 1
 	ist["camasir"] = n_c
 
@@ -502,7 +511,12 @@ func _meydanlar() -> void:
 			if r < 0.25:
 				insan(p, face, 0.0, 0.0, 1, R_KADIN)                 # çeşme başında kadınlar
 			elif r < 0.5:
-				insan(p, Vector2.from_angle(rng.randf() * TAU), rng.randf_range(4.0, 9.0), 1.1, 0, R_ERKEK)
+				var yn := Vector2.from_angle(rng.randf() * TAU)
+				var yl := rng.randf_range(4.0, 9.0)
+				if _cell(p + yn * yl) in [0, 1] and _cell(p + yn * yl * 0.5) in [0, 1]:
+					insan(p, yn, yl, 1.1, 0, R_ERKEK)
+				else:
+					insan(p, yn, 0.0, 0.0, 1, R_ERKEK)              # yolu evin, çeşmenin içinden geçecekse yerinde durur
 			elif r < 0.7:
 				insan(p, face, 0.0, 0.0, 1, R_ERKEK)
 			elif r < 0.85:
@@ -634,9 +648,9 @@ func _surlar() -> void:
 	ist["nobetci"] = n_n
 	ist["isci"] = n_f
 	# DOKU-4 (gece): surların üstünde nöbet ateşleri (mangal + alev + hale); uzak görünüşü IstHayat'ın uzak ışık katmanında
-	if gece:
+	if true:
 		var n_a := 0
-		for h: Array in hatlar:
+		for h: Array in hatlar + [["galata_suru", "marmara"]]:
 			var pl := IstGeo.yol(String(h[0]))
 			if pl.size() < 2:
 				continue
@@ -645,12 +659,17 @@ func _surlar() -> void:
 			for p: Vector2 in preload("res://scripts/world/ist/hayat_uzak_isik.gd").nokta_dizisi(pl, 45.0 if h[1] in ["kara", "blakherna"] else 70.0):
 				var ya := _h(p) + hy
 				kutu(Vector3(p.x, ya + 0.3, p.y), Vector3(0.7, 0.6, 0.7), 0.0, Color(0.32, 0.26, 0.2))
-				alev(Vector3(p.x, ya + 0.6, p.y), 0.55, 0.9, 2.4)
+				alev(Vector3(p.x, ya + 0.6, p.y), 0.55, 0.9, 2.4, true)
 				n_a += 1
 		ist["sur_ates"] = n_a
 
 
 # ---------------------------------------------------------------- ordugâh
+
+## Kara suru kuşağı ve önündeki ateş alanı (çadır, ateş, asker konmaz)
+static func _kusak(p: Vector2) -> bool:
+	return OTURTMA.kusakta(p.x, p.y, 15.0, OTURTMA.ATES)
+
 
 func _ordugah() -> void:
 	var tents := 0
@@ -665,12 +684,13 @@ func _ordugah() -> void:
 		var big := nm.contains("otağı")
 		var cnt := 60 if big else 42
 		# Padişah otağı: iri kırmızı-altın çadır + sancaklar
-		if big:
+		if big and not _kusak(c):
 			var yy := _h(c)
 			K["cadir"].add(Transform3D(Basis.from_scale(Vector3(2.4, 2.2, 2.4)), Vector3(c.x, yy, c.y)), Color(0.78, 0.2, 0.16))
 			sancak(Vector3(c.x + 7.0, yy, c.y), 0.0, 9.0, 0, 1, 3, 4.5, 3.0)
 			sancak(Vector3(c.x - 7.0, yy, c.y + 2.0), 0.4, 8.0, 0, 1, 3, 4.0, 2.7)
 			tents += 1
+		if big:
 			cnt = 70
 		for i in cnt:
 			var rad := (14.0 if big else 4.0) + sqrt(rng.randf()) * (150.0 if big else 110.0)
@@ -687,31 +707,43 @@ func _ordugah() -> void:
 			var rc := rng.randf()
 			var col := Color(0.92, 0.9, 0.82) if rc < 0.45 else (Color(0.78, 0.3, 0.22) if rc < 0.7 else (Color(0.82, 0.68, 0.42) if rc < 0.88 else Color(0.35, 0.45, 0.62)))
 			var yaw := rng.randf_range(-0.3, 0.3) + float(i % 4) * 0.0
-			K["cadir"].add(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(s, s, s)), Vector3(p.x, hp - 0.05, p.y)), col)
-			tents += 1
+			# iki sur arası, teras, hendek ve ateş alanı boş: çadır kurulmaz, başında asker ve ateş de olmaz (zar yine çekilir)
+			var yasak := _kusak(p)
+			if not yasak:
+				K["cadir"].add(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3(s, s, s)), Vector3(p.x, hp - 0.05, p.y)), col)
+				tents += 1
 			# her ikinci-üçüncü çadırın yanında ateş ve askerler
 			if i % 3 == 0:
 				var fp := p + Vector2.from_angle(rng.randf() * TAU) * 5.5
 				if not IstGeo.su(fp.x, fp.y):
 					var fh := _h(fp)
-					alev(Vector3(fp.x, fh, fp.y), 0.55, 0.85, 4.0)
-					fires += 1
+					yasak = yasak or _kusak(fp)
+					if not yasak:
+						alev(Vector3(fp.x, fh, fp.y), 0.55, 0.85, 4.0)
+						fires += 1
 					for k in rng.randi_range(2, 5):
 						var sp := fp + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(1.2, 2.6)
 						var beh := 5 if rng.randf() < 0.35 else 1
+						_sus = yasak or _kusak(sp)
 						insan(sp, (fp - sp).normalized(), 0.0, 0.0, beh, R_OSM_ASKER, 1 if beh == 1 and rng.randf() < 0.3 else 0)
-						sold += 1
+						sold += 0 if _sus else 1
+						_sus = false
 			elif i % 5 == 1:
 				# devriye
 				var dd := Vector2.from_angle(rng.randf() * TAU)
-				insan(p + Vector2(5, 0), dd, rng.randf_range(15.0, 40.0), 1.3, 0, R_OSM_ASKER, 1)
-				sold += 1
+				var dl := rng.randf_range(15.0, 40.0)
+				_sus = yasak or _kusak(p + Vector2(5, 0)) or _kusak(p + Vector2(5, 0) + dd * dl)
+				insan(p + Vector2(5, 0), dd, dl, 1.3, 0, R_OSM_ASKER, 1)
+				sold += 0 if _sus else 1
+				_sus = false
 		# sancak
 		for k in 3:
 			var p := c + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(30.0, 110.0)
 			if IstGeo.su(p.x, p.y) or IstGeo.sehir_ici(p.x, p.y):
 				continue
-			sancak(Vector3(p.x, _h(p), p.y), rng.randf() * TAU, 6.0, 0, 1, 3, 3.0, 2.0)
+			var sy := rng.randf() * TAU
+			if not _kusak(p):
+				sancak(Vector3(p.x, _h(p), p.y), sy, 6.0, 0, 1, 3, 3.0, 2.0)
 	ist["cadir"] = tents
 	ist["ordu_ates"] = fires
 	ist["ordu_asker"] = sold
@@ -893,9 +925,11 @@ func _kusatma() -> void:
 		if not mt in ["sik", "carsi", "liman", "sur_dibi"]:
 			continue
 		var d := (b - a) / seg
+		_gun = true
 		for k in rng.randi_range(2, 4):
 			insan(a + d * rng.randf_range(0.0, seg * 0.4) + Vector2(-d.y, d.x) * rng.randf_range(-1.2, 1.2), d, seg * 0.5, 1.7, 0, R_ERKEK if k % 2 == 0 else R_KADIN, 0, 0.68)
 			n_cocuk += 1
+	_gun = false
 	ist["tas_su_tasiyan"] = n_tas
 	ist["dua"] = n_dua
 	ist["cocuk"] = n_cocuk

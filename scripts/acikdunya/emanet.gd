@@ -53,6 +53,9 @@ static func tut(sahne: Node) -> bool:
 		else:
 			_esya = null
 		tasiyor = true
+		# Süren gölgelendirici ısıtması (ShaderWarmup) ağaçtan çıkınca yarım kalır, gizli çizim yüzeyi açık durur: bırakılır
+		for w in n.find_children("ShaderWarmup*", "", true, false):
+			w.free()
 		n.process_mode = Node.PROCESS_MODE_DISABLED
 		n.get_parent().remove_child(n)
 		olcum = {"cikis_ms": (Time.get_ticks_usec() - t) / 1000.0}

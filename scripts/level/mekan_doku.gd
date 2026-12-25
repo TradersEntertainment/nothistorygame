@@ -258,3 +258,60 @@ static func gizle(n: Node) -> void:
 	for c in n.get_children():
 		if c is GeometryInstance3D:
 			(c as GeometryInstance3D).visible = false
+
+
+## Yontma taşın gözenekli yüzü (sıva deseni taşa giyilince dökük sıva lekeleri taşı karton gibi gösteriyordu)
+static var _tas_doku: NoiseTexture2D
+static var _tas_mat := {}
+
+static func tas_mat(c: Color, kose := false) -> StandardMaterial3D:
+	var key := "%s|%s" % [c.to_html(), kose]
+	if _tas_mat.has(key):
+		return _tas_mat[key]
+	if _tas_doku == null:
+		var fn := FastNoiseLite.new()
+		fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+		fn.frequency = 0.016
+		fn.fractal_octaves = 6
+		fn.fractal_gain = 0.62
+		var g := Gradient.new()
+		g.set_color(0, Color(0.66, 0.63, 0.60))
+		g.set_color(1, Color(1, 1, 1))
+		g.add_point(0.34, Color(0.83, 0.81, 0.78))
+		g.add_point(0.52, Color(0.92, 0.91, 0.89))
+		_tas_doku = NoiseTexture2D.new()
+		_tas_doku.width = 512
+		_tas_doku.height = 512
+		_tas_doku.seamless = true
+		_tas_doku.generate_mipmaps = true
+		_tas_doku.noise = fn
+		_tas_doku.color_ramp = g
+	var m := Props.mat(c, 0.0, false, "concrete", false).duplicate() as StandardMaterial3D
+	m.albedo_texture = _tas_doku
+	m.uv1_scale = Vector3.ONE * 1.15
+	m.vertex_color_use_as_albedo = kose
+	m.vertex_color_is_srgb = kose
+	_tas_mat[key] = m
+	return m
+
+
+## Devşirme mermeri eskitir: dibi topraklı, başlığın altı kirli, yağmur izli; rengi bin yıllık mermer (gölgede kâğıt gibi parlıyordu)
+static func eskit(mi: MeshInstance3D) -> void:
+	var a := mi.mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var ust := mi.mesh.get_aabb().end.y
+	var k := mi.position.x * 3.1 + mi.position.z * 5.3
+	var c := PackedColorArray()
+	c.resize(v.size())
+	for i in v.size():
+		var an := atan2(v[i].z, v[i].x)
+		var d := lerpf(0.52, 1.0, smoothstep(0.0, 0.55, v[i].y + 0.06 * sin(an * 3.0 + k)))
+		d *= 1.0 - 0.20 * smoothstep(0.25, 0.9, sin(an * 4.0 + k) * 0.6 + sin(an * 9.0 + k * 2.0) * 0.4)
+		if ust > 1.5:
+			d *= lerpf(1.0, 0.78, smoothstep(0.50, 0.20, ust - v[i].y) * smoothstep(0.10, 0.18, ust - v[i].y))
+		c[i] = Color(d, d * 0.985, d * 0.95)
+	a[Mesh.ARRAY_COLOR] = c
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	mi.mesh = m
+	mi.material_override = tas_mat(Color("b3a792"), true)

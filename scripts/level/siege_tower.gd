@@ -54,7 +54,28 @@ static func kat(parent: Node3D, y: float, wood: Color) -> void:
 	_SIPER.tahta_kapak(parent, Vector3(0, y + 0.1, 0), 4.7, 4.7, 0.1, wood.lightened(0.05), Vector3.ZERO, int(y * 17.0))
 
 
-## Kuşatma kulesi: üç katlı tahta iskelet, ıslak deri kaplama, tepede asma köprü, altında tekerlekler.
+## Bir katın döşemesinin katısı (22o kat kat kurar)
+static func kat_katisi(parent: Node3D, y: float) -> StaticBody3D:
+	return _MUTFAK.kati(parent, Vector3(4.8, 0.3, 4.8), Vector3(0, y, 0))
+
+
+## Dip gövdesi: tekerlekler ve dingillerin arasından yürünmez
+static func dip_katisi(tower: Node3D) -> StaticBody3D:
+	var b := Props.solid(tower, Vector3(4.8, 1.6, 4.8), Vector3(0, 0.8, 0), Color("4a3220"))
+	b.get_child(0).visible = false
+	return b
+
+
+## Arka yüze (ordugâh tarafı) dayalı merdiven, ikinci kata çıkar
+static func arka_merdiven(tower: Node3D) -> Ladder:
+	var ld := Ladder.new(9.3, 6.0)
+	ld.position = Vector3(0, 0, 2.5 + 9.3 * sin(deg_to_rad(6.0)) - 0.1)
+	tower.add_child(ld)
+	return ld
+
+
+## Kuşatma kulesi: üç katlı tahta iskelet, ıslak deri kaplama, tepede asma köprü, altında tekerlekler. Dibi, katları, ön ve
+## iki yan yüzü katı; arkası merdivene açık.
 static func build(parent: Node3D, pos: Vector3) -> Node3D:
 	var tower := Node3D.new()
 	tower.position = pos
@@ -63,6 +84,12 @@ static func build(parent: Node3D, pos: Vector3) -> Node3D:
 	iskelet(tower, wood)
 	for y: float in [0.8, 5.0, 9.2, 13.4]:
 		kat(tower, y, wood)
+		kat_katisi(tower, y)
+	dip_katisi(tower)
+	arka_merdiven(tower)
+	_MUTFAK.kati(tower, Vector3(4.7, 13.0, 0.14), Vector3(0, 7.2, -2.35))
+	for sx: float in [-2.35, 2.35]:
+		_MUTFAK.kati(tower, Vector3(0.14, 13.0, 4.7), Vector3(sx, 7.2, 0))
 	for li in 3:
 		var y: float = [3.0, 7.2, 11.4][li]
 		# Islak deri kaplama: üst üste binen parçalar (düz levha değil); ön yüzde okçu mazgalları
@@ -77,11 +104,16 @@ static func build(parent: Node3D, pos: Vector3) -> Node3D:
 			cp.append([_MUTFAK.kalas_xf(Vector3(0.18, 5.2, 0.14), Vector3(0, y, -2.45 - 0.02 * signf(d)), Vector3(0, 0, d)), wood.lightened(0.14)])
 	_MUTFAK.kalaslar(tower, cp)
 	const SIPER := _SIPER      # ASCI 44: asma köprü ve hasır korkuluk düz levhaydı
-	SIPER.tahta_kapak(tower, Vector3(0, 14.2, -3.4), 3.0, 3.4, 0.15, wood.lightened(0.06), Vector3(-70, 0, 0), 22)
+	# Asma köprü kaldırılmış durur: alt kenarı tepe döşemesinin ön kenarına menteşeli (y 13,5; z −2,5), üstü hafif öne yatık. Eskiden
+	# 1,3 m önde boşlukta, ters eğik asılıydı; zincirin iki ucu da bir şeye bağlı değildi
+	SIPER.tahta_kapak(tower, Vector3(0, 15.1, -3.08), 3.0, 3.4, 0.15, wood.lightened(0.06), Vector3(-110, 0, 0), 22)
+	var demir := Color("33323a")
+	_MUTFAK.direkler(tower, [[Vector3(-1.62, 13.5, -2.52), Vector3(1.62, 13.5, -2.52), 0.05, false, demir],
+		[Vector3(-1.72, 13.3, -2.3), Vector3(-1.72, 16.9, -2.3), 0.08], [Vector3(1.72, 13.3, -2.3), Vector3(1.72, 16.9, -2.3), 0.08]], wood.lightened(0.1), 23)
 	# Tepede hasır korkuluk (okçuların siperi) ve asma köprünün zincirleri
 	for sx: float in [-1.0, 1.0]:
 		SIPER.cit(tower, Vector3(sx * 2.3, 13.6, 0), 4.6, 1.2, 5, false).rotation.y = PI * 0.5
-		Props.cyl(tower, 0.025, 3.6, Vector3(sx * 1.3, 15.4, -1.9), Color("3a3a40"), Vector3(-40, 0, 0), 4)
+		Stage.rope(tower, Vector3(sx * 1.42, 16.55, -3.62), Vector3(sx * 1.7, 16.72, -2.36), 0.12, 0.028, demir)
 	SIPER.cit(tower, Vector3(0, 13.6, 2.3), 4.6, 1.2, 6, false)
 	preload("res://scripts/world/ist/kumas.gd").bayrak(tower, Vector3(0.6, 16.25, -0.86), Vector3.BACK, 1.8, 1.1, Color("b3262d"), [], 8, "Sancak")
 	_MUTFAK.direkler(tower, [[Vector3(0.6, 13.6, -0.9), Vector3(0.6, 16.4, -0.9), 0.05]], wood.lightened(0.2), 15)

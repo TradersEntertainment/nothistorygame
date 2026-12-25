@@ -176,6 +176,7 @@ func _build() -> void:
 	# Garnizon: dış surda ve kule tepelerinde nöbetçiler, iç surda sıra; peribolosun iki ucunda ateş başında
 	# dinlenen yedekler (gediğin iş alanından uzak)
 	Garrison.land_walls(self, [Vector2(-10.4, -6.8), Vector2(6.8, 10.4)], [Vector2(-32.0, 32.0)], [Vector2(-14.0, 14.0)], 20, 47.0, true, false, false, sur)
+	Garrison.sakin_yap(self)      # hücum başlayana dek boşluğa mızrak, taş ve ok atılmaz
 	# Gediğin iki yanında, dış surun yürüyüş yolunda kaynar yağ kazanları (hücumda sur dibine dökülür); peribolosta
 	# Tolga'yla birlikte gediği onaran ekip: depodan toprak, fıçı, kalas taşıyanlar ve gedikte kazık çakanlar
 	fight = WallFight.new()
@@ -474,6 +475,7 @@ func _start_assault() -> void:
 	# Ordu görünür: ovadan koşanlar, merdivenler, arkada ateş eden bataryalar
 	assault.visible = true
 	assault.process_mode = Node.PROCESS_MODE_INHERIT
+	Garrison.sakin_yap(self, false)
 	chaos.set_active(true)
 	var t := 0.0
 	var limit := 30.0
@@ -518,6 +520,7 @@ func _start_assault() -> void:
 	# Püskürtüldüler: ordu geri çekilir (ova yine sessiz)
 	assault.visible = false
 	assault.process_mode = Node.PROCESS_MODE_DISABLED
+	Garrison.sakin_yap(self)
 	chaos.set_active(false)
 	phase = "work"
 	_gun_t = 14.0

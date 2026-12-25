@@ -68,8 +68,7 @@ static func build_aspar(host: Node3D, k: float, lod: int) -> void:
 					continue
 				KIT.plot(root, Vector3(cx, 0, cz), W / nx - 3.0, D / nz - 3.0)
 		# kuyu ağzı
-		var well := KIT.cylinder_solid(root, 1.1, 1.0, Vector3(W * 0.12, 0, -D * 0.1), KIT.STONE, "ashlar", 10)
-		Props.cyl(root, 0.8, 0.05, Vector3(W * 0.12, 1.02, -D * 0.1), Color("2c4a6a"), Vector3.ZERO, 10)
+		IstHalicKit.kuyu_bilezigi(root, Vector3(W * 0.12, 0, -D * 0.1), 1.1, 1.0, KIT.STONE)
 		# bostancı kulübeleri
 		for i in 3:
 			var hx := rng.randf_range(-W * 0.3, W * 0.3)

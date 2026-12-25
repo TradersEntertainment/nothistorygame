@@ -182,13 +182,16 @@ static func build_otag(host: Node3D, k: float, lod: int) -> void:
 	earth.done(host, "zemin")
 	sb.done(host, "dir")
 	sf.done(host, "flama")
-	if K.gece:
-		for i in 6:
-			var a3 := TAU * i / 6.0
-			var tpos := Vector3(cos(a3) * (fence_r - 2.0), 1.9, sin(a3) * (fence_r - 2.0))
-			if absf(wrapf(a3 - PI / 2.0, -PI, PI)) < 0.2:
-				continue
-			Flame.add(host, tpos, 0.35, 0.6)
+	var md := B.new("wood")
+	for i in 6:
+		var a3 := TAU * i / 6.0
+		var tpos := Vector3(cos(a3) * (fence_r - 2.0), 1.9, sin(a3) * (fence_r - 2.0))
+		if absf(wrapf(a3 - PI / 2.0, -PI, PI)) < 0.2:
+			continue
+		md.cylp(tpos - Vector3(0, 1.0, 0), 0.04, 1.8, K.AHSAP2, 6)
+		md.cylp(tpos - Vector3(0, 0.07, 0), 0.08, 0.18, K.DEMIR, 7, 0.14)
+		K.gece_dugum(Flame.add(host, tpos, 0.35, 0.6))
+	md.done(host, "mesale_diregi")
 
 
 ## Basit ahşap gözcü kulesi + yan merdiven (basamak ≤ 0,28 m). Tepe zemini h; platform üstü katı.
@@ -319,8 +322,7 @@ static func build_batarya(host: Node3D, k: float, lod: int, tohum := 7, opt := {
 	# Top arabası ve öküzler (arkada)
 	if lod <= 1:
 		_araba(wood, Vector3(-W * 0.25, 0, -D / 2.0 - 5.5), 15.0, r)
-		_okuz(wood, Vector3(-W * 0.25 + 2.7, 0, -D / 2.0 - 8.5), 90.0, r)
-		_okuz(wood, Vector3(-W * 0.25 + 2.7, 0, -D / 2.0 - 10.5), 90.0, r)
+		_okuz_cift(wood, Vector3(-W * 0.25 + 2.7, 0, -D / 2.0 - 9.5), 90.0, r)
 	# Çadır (top ustaları) arkada
 	var tr: Array = []
 	var tc: Array = []
@@ -337,12 +339,18 @@ static func build_batarya(host: Node3D, k: float, lod: int, tohum := 7, opt := {
 	metal.done(host, "demir")
 	cl.done(host, "bez")
 	sf.done(host, "bayrak")
-	if K.gece:
-		# ORDUGÂH-4: tek çoklu ağ (yerel y; K.gy yerine teras üstü)
-		var fx: Array = []
-		for sx in [-1, 1]:
-			fx.append(Transform3D(Basis().scaled(Vector3(0.3, 0.5, 0.3)), Vector3(sx * (W * 0.5 - 0.6), TH + 2.2, fz - 3.0)))
-		Flame.scatter_flames(host, fx).name = "atesler"
+	# ORDUGÂH-4: tek çoklu ağ (yerel y; K.gy yerine teras üstü); sırıklar her saatte, alev yalnız gece
+	var fx: Array = []
+	var md := B.new("wood")
+	for sx in [-1, 1]:
+		var mp := Vector3(sx * (W * 0.5 - 0.6), TH + 2.2, fz - 3.0)
+		fx.append(Transform3D(Basis().scaled(Vector3(0.3, 0.5, 0.3)), mp))
+		md.cylp(mp - Vector3(0, 1.15, 0), 0.04, 2.1, K.AHSAP2, 6)
+		md.cylp(mp - Vector3(0, 0.07, 0), 0.07, 0.16, K.DEMIR, 7, 0.12)
+	md.done(host, "mesale_diregi")
+	var mf := Flame.scatter_flames(host, fx)
+	mf.name = "atesler"
+	K.gece_dugum(mf)
 
 
 static func earth_rampa(b: B, a: Vector3, c: Vector3, w: float, col: Color, tirmanis := false) -> void:
@@ -430,7 +438,32 @@ static func _araba(w: B, p: Vector3, yaw: float, r: RandomNumberGenerator) -> vo
 		w.sph(p + Vector3(0, 1.3, -1.3 + i * 1.1).rotated(Vector3.UP, deg_to_rad(yaw)), 0.4, K.TAS, 6)
 
 
-static func _okuz(w: B, p: Vector3, yaw: float, r: RandomNumberGenerator) -> void:
+## Boyunduruğa koşulu öküz çifti: m çiftin ortası, 1,5 m arayla yan yana. Boyunduruk iki boyna oturur (model; yoksa yuvarlak kiriş).
+const CIFT := 1.5
+static var _boyun_acc = null
+
+static func _okuz_cift(w: B, m: Vector3, yaw: float, r: RandomNumberGenerator) -> void:
+	const CK = preload("res://scripts/world/ist/canli_kit.gd")
+	var yan := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(yaw)) * CIFT * 0.5
+	var a := m - yan
+	var b := m + yan
+	_okuz(w, a, yaw, r, true)
+	_okuz(w, b, yaw, r, true)
+	if String(w.pattern) == "rubble":
+		return                      # orta katman (≥ 120 m): boyunduruk görünmez
+	a.y = K.gy(a.x, a.z)
+	b.y = K.gy(b.x, b.z)
+	var H := float(CK.tanim("okuz")["H"])
+	if _boyun_acc == null:
+		_boyun_acc = HayvanModel.boyunduruk_acc(CIFT, HayvanModel.boyun_noktasi_tur("okuz", H)) if HayvanModel.var_mi("okuz") else null
+		if _boyun_acc == null:
+			_boyun_acc = CK.Acc.new()
+			CK._tube(_boyun_acc, [[Vector3(-1.05, H * 1.08, 0.95), 0.06, 0.065, 0.065, Color(0.55, 0.38, 0.24)], [Vector3(0, H * 1.1, 0.95), 0.075, 0.08, 0.08, Color(0.6, 0.42, 0.26)],
+				[Vector3(1.05, H * 1.08, 0.95), 0.06, 0.065, 0.065, Color(0.55, 0.38, 0.24)]], 5, true, true, 0.5, [], 0.0, Vector3.BACK)
+	CK.bld_ekle(w, "okuz", (a + b) * 0.5, yaw, {"hazir": _boyun_acc})
+
+
+static func _okuz(w: B, p: Vector3, yaw: float, r: RandomNumberGenerator, kosulu := false) -> void:
 	# G17: toynaklar zeminde (çağıranlar çoğu y 0 verir; batarya/şahi topunun öküzleri düzlenmiş alanın dışında, eğimli
 	# arazide 0,2-0,4 m gömülüyordu). Zemin işlevi yoksa (K.gy → 0) eskisi gibi.
 	p.y = K.gy(p.x, p.z)
@@ -438,8 +471,8 @@ static func _okuz(w: B, p: Vector3, yaw: float, r: RandomNumberGenerator) -> voi
 	const CK = preload("res://scripts/world/ist/canli_kit.gd")
 	var col := Color("6e5238").lerp(Color("a08462"), r.randf())
 	var hs := absi(int(p.x * 13.0 + p.z * 7.0))
-	var pz := "dur" if hs % 4 != 3 else "otla"
-	CK.bld_ekle(w, "okuz", p, yaw, {"renk": col, "poz": pz, "bas_yaw": float(hs % 5 - 2) * 12.0, "takim": ["boyunduruk"], "tohum": hs})
+	var pz := "dur" if hs % 4 != 3 or kosulu else "otla"
+	CK.bld_ekle(w, "okuz", p, yaw, {"renk": col, "poz": pz, "bas_yaw": 0.0 if kosulu else float(hs % 5 - 2) * 12.0, "tohum": hs})
 	w.solid_box(p + Vector3(0, 0.95, 0.2).rotated(Vector3.UP, deg_to_rad(yaw)), Vector3(1.0, 1.9, 2.6), yaw)
 
 
@@ -460,8 +493,8 @@ static func build_sahi_top(host: Node3D, k: float, lod: int, tohum := 11) -> voi
 	w.solid_box(Vector3(11.9, 2.0, -D / 2.0 - 4.0), Vector3(2.2, 4.0, 0.5))
 	_gulle_piramit(m, Vector3(-11.5, 0, -D / 2.0 - 3.5), 0.38, 4, K.TAS)
 	if lod <= 1:
-		for i in 6:
-			_okuz(w, Vector3(-4.0 + i * 2.2, 0, -D / 2.0 - 10.0), 0.0, r)
+		for i in 3:
+			_okuz_cift(w, Vector3(-2.9 + i * 4.4, 0, -D / 2.0 - 10.0), 0.0, r)
 		w.box(Vector3(-4.0 + 5 * 1.1, 0.1, -D / 2.0 - 10.0), Vector3(12.0, 0.1, 0.1), K.AHSAP2)
 	w.done(host, "ahsap2")
 	m.done(host, "tas")

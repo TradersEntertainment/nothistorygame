@@ -564,7 +564,8 @@ func _build_walls_scene() -> void:
 			assault.sur = sur
 			# dekor merdivenleri bölümün beş merdiveninin üstüne düşmesin (11,79 ↔ 12,0 gibi iki merdiven iç içeydi)
 			assault.merdiven_kacin = ladders.map(func(l): return l.position.x)
-		assault.keep = Rect2(-40.0, -10.0, 80.0, 36.0)
+		# yeni sette ordu ova kaydırmasıyla aynı yerde dursun (Bölüm 0 ve 20 gibi): ilk saf hendeğin kıyısında duruyordu
+		assault.keep = Rect2(-40.0, -10.0, 80.0, 36.0) if sur.eski_mi else Rect2(-40.0, -10.0, 80.0, 36.0 + sur.ova_ofs().z)
 		assault.live_span = 30.0
 		assault.intensity = 1.5        # son hücum: ova baştan başa koşan asker (eskiden çevre boş görünüyordu)
 		add_child(assault)
@@ -1415,6 +1416,8 @@ func _bureau_alarm() -> void:
 	if b.mufide:
 		b.mufide.position = Vector3(1.3, 0.0, -25.7)
 		b.mufide.face_toward(player.global_position)
+	if is_instance_valid(b._ld_zeki):
+		b._ld_zeki.visible = false      # çay arabasının yolu Müfide'nin durduğu yerden geçiyor
 	# Kırmızı çakarlar; tavan lambaları söner
 	var lights: Array[OmniLight3D] = []
 	for z in [-2.0, -8.0, -14.0, -20.0, -26.0, -32.0]:
@@ -2048,6 +2051,8 @@ func _entry() -> void:
 		city.yer = sur.sehir_ofs(float(sur.romanos()["x"]))
 	add_child(city)
 	FallenCity.mood(walls.env.environment, walls.moon)
+	walls.env.environment.tonemap_exposure = 0.92
+	Look.sabitle(walls.env.environment)      # kalite değişince fethin dumanlı ışığı kararmasın
 	# Oyuncu yolun sağ kenarında, safların bittiği açıklıkta (arada yeniçeri yok): atı gedikten inerken önden görür
 	if sur.eski_mi:
 		player.global_position = Vector3(2.4, 0.05, 0.8)

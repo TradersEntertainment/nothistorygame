@@ -76,6 +76,21 @@ func _build_env() -> void:
 	odak.look_at_from_position(odak.position, Vector3(0, 1.7, -RADIUS + 1.9), Vector3.UP)
 
 
+## Kumaşın çarpışması: çadırı izleyen on iki düz parça, giriş aralığı (+Z) boş. Eskiden üç düz duvardı: önde kumaşın içinden
+## geçiliyor, arka köşelerde kumaşın 2,4 m dışında görünmez duvar kalıyordu.
+func _kumas_katisi() -> void:
+	const MUTFAK_K := preload("res://scripts/level/mutfak.gd")
+	const N := 12
+	const BAS := 0.2
+	var da := (TAU - 2.0 * BAS) / N
+	for i in N:
+		var a := BAS + da * (i + 0.5)
+		var r := RADIUS * cos(da * 0.5) + 0.12
+		MUTFAK_K.kati(self, Vector3(2.0 * RADIUS * sin(da * 0.5) + 0.1, 5.0, 0.3), Vector3(sin(a) * r, 2.5, cos(a) * r), rad_to_deg(a))
+	# Kapının önündeki yer (OtagDisi'nin görünen zemini) de basılır
+	MUTFAK_K.kati(self, Vector3(60.0, 0.6, 40.0), Vector3(0, -0.3, RADIUS + 23.0))
+
+
 ## Girişten görünen dışarısı: ordugâh (OtagDisi); kapalıysa eski parlak levha
 func _disarisi() -> void:
 	if OtagDisi.acik():
@@ -151,10 +166,7 @@ func _build_tent() -> void:
 		else:  # lale
 			Props.ball(self, 0.16, mp + Vector3(0, 2.4, 0), Color("d84040"), Vector3(1, 1.4, 1), 8)
 			Props.cyl(self, 0.03, 0.7, mp + Vector3(0, 1.9, 0), Color("4a8a4a"), Vector3.ZERO, 4)
-	# Çarpışma: yuvarlak duvar yerine dört düz kutu yeter (oyuncu dışarı çıkmasın)
-	for s in [-1, 1]:
-		Props.solid(self, Vector3(0.3, 5, RADIUS * 2), Vector3(s * RADIUS * 0.9, 2.5, 0), Color(0, 0, 0, 0)).get_child(0).visible = false
-	Props.solid(self, Vector3(RADIUS * 2, 5, 0.3), Vector3(0, 2.5, -RADIUS * 0.9), Color(0, 0, 0, 0)).get_child(0).visible = false
+	_kumas_katisi()
 	# Tavan: koni, altından görünür
 	var roof := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
@@ -198,10 +210,7 @@ func _build_tent() -> void:
 func _tent_dokulu() -> void:
 	var ton := Color(1.0, 0.94, 0.9)
 	MekanDoku.halka(self, RADIUS, 0.0, 5.0, 48, "otag_kumas", ton, 0.2, TAU - 0.2)
-	# Çarpışma: yuvarlak duvar yerine dört düz kutu (bugünkü gibi)
-	for s in [-1, 1]:
-		Props.solid(self, Vector3(0.3, 5, RADIUS * 2), Vector3(s * RADIUS * 0.9, 2.5, 0), Color(0, 0, 0, 0)).get_child(0).visible = false
-	Props.solid(self, Vector3(RADIUS * 2, 5, 0.3), Vector3(0, 2.5, -RADIUS * 0.9), Color(0, 0, 0, 0)).get_child(0).visible = false
+	_kumas_katisi()
 	# Tavan: koni (duvarın üst ucundan tepe açıklığına), altından görünür
 	_dilimli_tavan()
 	# İki taşıyıcı direk: ahşap (dokulu silindir), tepede yaldızlı topuz (koninin yüzeyine değer)

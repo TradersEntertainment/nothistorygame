@@ -1,4 +1,4 @@
-extends "res://tests/_cevre/b2s_eski.gd"
+extends "res://scripts/chapter2.gd"
 ## b2s denemesi için bölüm: giriş ve düşüş atlanır, yüzme gerçek kodla koşar.
 var deneme_yol := ""
 

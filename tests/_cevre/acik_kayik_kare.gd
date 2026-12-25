@@ -50,6 +50,11 @@ func dis(ad: String, c: Vector3, b: Vector3, fov := 50.0) -> void:
 	pl.camera.current = true
 
 
+## Bölümün açılış konuşması bakışı rıhtıma çeviriyor: çekimden önce yeniden pruvaya
+func one(k: Kayik) -> void:
+	pl.face(k.tekne.to_global(Vector3(0, 1.1, -8)))
+
+
 func _ready() -> void:
 	ch.set_process(false)
 	ch.set_physics_process(false)
@@ -100,7 +105,9 @@ func _ready() -> void:
 	await kadar(func() -> bool: return kn._f[0] > 0.05 and kn._f[0] < 0.2, 3.0)
 	await goz("6_cekis")
 	await kadar(func() -> bool: return kn._f[0] > 0.55 and kn._f[0] < 0.7, 3.0)
+	one(kn)
 	await goz("7_geri_alis")
+	one(kn)
 	pl.camera.rotation.x = -0.55
 	await goz("8_eller")
 	var p: Vector3 = kn.tekne.global_position
@@ -110,12 +117,12 @@ func _ready() -> void:
 	Engine.time_scale = 1.0
 	# sol kürek suda tutuluyor
 	kn.girdi_disari = {"sol": true}
-	pl.camera.rotation.x = -0.25
 	await sn(1.0)
+	one(kn)
 	await goz("10_donus")
 	kn.girdi_disari = {"yok": true}
 	# devriye
-	var g := Kayik.devriye_kur(ch, o, [p + Vector3(-38, 0, 22), p + Vector3(30, 0, 22), p + Vector3(30, 0, 60)], {"hiz": 3.0})
+	var g := Kayik.devriye_kur(ch, o, [p + Vector3(45, 0, 16), p + Vector3(8, 0, 20), p + Vector3(45, 0, 60)], {"hiz": 3.0})
 	await sn(4.0)
 	pl.face(g.global_position + Vector3(0, 1.5, 0))
 	await sn(0.4)

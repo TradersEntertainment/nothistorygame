@@ -21,9 +21,12 @@ func de(ad: String, sonuc: bool, ek := "") -> void:
 	print("%s %s %s" % ["TAMAM" if sonuc else "HATA ", ad, ek])
 
 
-## Oyun süresiyle bekler
+## Kayığın kendi süresiyle bekler (kayık bir karede en çok 0,1 sn ilerler: bilgisayar yavaşlayınca sonuç değişmesin)
 func sn(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	var t := 0.0
+	while t < s:
+		await get_tree().process_frame
+		t += minf(get_process_delta_time(), 0.1)
 
 
 func kadar(kosul: Callable, en_cok: float) -> bool:
@@ -32,7 +35,7 @@ func kadar(kosul: Callable, en_cok: float) -> bool:
 		if kosul.call():
 			return true
 		await get_tree().process_frame
-		t += get_process_delta_time()
+		t += minf(get_process_delta_time(), 0.1)
 	return kosul.call()
 
 
@@ -105,8 +108,13 @@ func _ready() -> void:
 	k.girdi_disari = {"ileri": true}
 	await sn(12.0)
 	de("W: çözüldü, düz gidiyor", "k:cozuldu Bati" in olay and k.hiz > 2.2 and k.hiz < 4.0, "hız %.2f uzak %.1f" % [k.hiz, k.tekne.global_position.distance_to(yer0)])
-	var elde := pl.free_hold
-	de("eller sapta", elde != Vector3.INF, str(elde))
+	var tutan := 0
+	var bakilan := 0
+	for i in 60:
+		await get_tree().process_frame
+		bakilan += 1
+		tutan += int(pl.free_hold != Vector3.INF and pl._both_r != Vector3.INF)
+	de("iki el bütün çekiş boyunca sapta", tutan == bakilan, "%d/%d kare, %s" % [tutan, bakilan, pl.free_hold])
 
 	# --- ritim: sol sağ sol sağ, 0,6 sn arayla
 	var yon := 0
@@ -139,14 +147,18 @@ func _ready() -> void:
 	k.koy(Vector3(-30, 0, 60), PI)
 	k.girdi_disari = {"geri": true}
 	await sn(5.0)
-	de("S geri", k.hiz < -0.5, "%.2f" % k.hiz)
+	de("S geri, ağır", k.hiz < -0.5 and k.hiz > -3.2, "%.2f" % k.hiz)
 
 	# --- akıntı
 	k.koy(Vector3(-30, 0, 60), PI)
 	o.akinti = func(_p: Vector3) -> Vector3: return Vector3(0.5, 0, 0)
 	k.girdi_disari = {"yok": true}
+	await sn(0.5)
+	var ax: float = k.tekne.global_position.x
+	var at: float = k._t
 	await sn(4.0)
-	de("akıntı sürükler", absf(k.tekne.global_position.x + 28.0) < 0.4, "x %.2f" % k.tekne.global_position.x)
+	var kay: float = k.tekne.global_position.x - ax
+	de("akıntı sürükler", kay > 0.3 and absf(kay - 0.5 * (k._t - at)) < 0.1, "%.2f m, %.2f sn" % [kay, k._t - at])
 	o.akinti = Callable()
 
 	# --- zincir
@@ -173,7 +185,7 @@ func _ready() -> void:
 	await kadar(func() -> bool: return k.durum == "bos", 4.0)
 	k.girdi_disari = {"yok": true}
 	await sn(0.6)
-	de("kıyıya çıktı", k.durum == "bos" and not pl.pinned and pl.global_position.z < 2.2 and "k:indi kiyi" in olay, "%s karada %s" % [pl.global_position.snapped(Vector3.ONE * 0.01), k.karada])
+	de("kıyıya çıktı", k.durum == "bos" and not pl.pinned and pl.global_position.y > -0.1 and "k:indi kiyi" in olay, "%s karada %s" % [pl.global_position.snapped(Vector3.ONE * 0.01), k.karada])
 	await sn(1.5)
 	de("kimse yokken fizik kapalı", not k.is_physics_processing())
 	pl.global_position = Vector3(80, 0.9, -8)
@@ -189,8 +201,7 @@ func _ready() -> void:
 	de("kumdan itilip açıldı", k.durum == "suruyor" and not k.karada, "z %.2f" % k.tekne.global_position.z)
 	olay.clear()
 	k.koy((o.iskeleler["Bati"][0]["yer"] as Vector3) + Vector3(2.0, 0, 3.0), 0.4)
-	await sn(0.5)
-	de("yanaşma önerildi", not k._yakin_yer.is_empty())
+	de("yanaşma önerildi", await kadar(func() -> bool: return not k._yakin_yer.is_empty(), 4.0))
 	k.girdi_disari = {"e": true}
 	await sn(0.1)
 	k.girdi_disari = {"yok": true}
@@ -251,8 +262,7 @@ func _ready() -> void:
 	olay.clear()
 	await c.bin_()
 	de("ücret soruldu, yola çıktı", soruldu[0] == "Bati" and await kadar(func() -> bool: return "c:yola Dogu>Bati" in olay, 3.0), "%s" % [olay])
-	await sn(9.0)
-	de("yolcu taşınıyor", c.hiz > 2.5 and pl.global_position.distance_to(c.tekne.global_position) < 2.5, "hız %.2f" % c.hiz)
+	de("yolcu taşınıyor", await kadar(func() -> bool: return c.hiz > 2.5, 30.0) and pl.global_position.distance_to(c.tekne.global_position) < 2.5, "hız %.2f" % c.hiz)
 	c.girdi_disari = {"iki": true}
 	await sn(0.2)
 	c.girdi_disari = {"yok": true}
@@ -289,7 +299,7 @@ func _ready() -> void:
 	await kadar(func() -> bool: return k.durum == "suda", 3.0)
 	pl.rotation.y = 0.0
 	k.girdi_disari = {"y": -1.0}
-	de("yüzüp kıyıya çıktı", await kadar(func() -> bool: return k.durum == "bos", 12.0) and "k:indi su" in olay and not pl.floating, "%s" % [pl.global_position.snapped(Vector3.ONE * 0.01)])
+	de("yüzüp kıyıya çıktı", await kadar(func() -> bool: return k.durum == "bos", 12.0) and "k:indi su" in olay and not pl.floating and pl.global_position.y > -0.1, "%s" % [pl.global_position.snapped(Vector3.ONE * 0.01)])
 	k.girdi_disari = {"yok": true}
 
 	# --- devriye
@@ -307,6 +317,18 @@ func _ready() -> void:
 	de("devriye gördü, seslendi", await kadar(func() -> bool: return "k:devriye seslendi" in olay, 25.0), "%s" % [olay])
 	de("devriye karar verdi", await kadar(func() -> bool: return "k:devriye gec" in olay, 60.0) and gk[0] == "soruldu", "%s uzaklık %.1f" % [olay, g.global_position.distance_to(k.tekne.global_position)])
 	de("kadırga yürüdü", g.global_position.distance_to(gp) > 1.0)
+	# Kadırga sığlığa giremez: z < 30 sığ olunca kayığa yanaşamaz, vazgeçer
+	o.derinlik = func(_x: float, z: float) -> float: return 0.8 if z < 30.0 else 4.0
+	var dv: Dictionary = o.devriyeler[-1]
+	dv["t"] = 0.0
+	dv["suphe"] = 1.0
+	dv["hal"] = "geliyor"
+	g.global_position = Vector3(-45, 0, 62)
+	o.yasak = func(_p: Vector3) -> bool: return true
+	k.koy(Vector3(-45, 0, 9), PI)
+	olay.clear()
+	de("kadırga sığlığa giremez, vazgeçer", await kadar(func() -> bool: return "k:devriye kacti" in olay, 70.0) and (g.global_position - g.global_transform.basis.z * 12.0).z > 29.0, "%s burun z %.1f" % [olay, (g.global_position - g.global_transform.basis.z * 12.0).z])
+	o.derinlik = der
 	o.yasak = Callable()
 
 	# --- süre

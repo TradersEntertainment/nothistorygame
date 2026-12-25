@@ -321,7 +321,7 @@ func _process(delta: float) -> void:
 	# Ucuz sürüm: kök, gövde ve baş her kare (sahne betiği kökü mantık yerine koymuş olabilir), uzuv IK'si üç karede bir
 	var limbs := full or _tick % 3 == 0
 	_pose(limbs)
-	if limbs:
+	if limbs and GameState.autotest:      # ölçüm yalnız testte (oyuncunun oyununda her kare ölçülüyordu)
 		_audit()
 
 

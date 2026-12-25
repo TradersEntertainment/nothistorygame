@@ -14,6 +14,7 @@ const GANGWAY := Vector3(17.0, 0.0, 0.6)
 const SHIP_START := Vector3(19.0, WATER_Y, 7.0)
 const FATIH_POINT := Vector3(-60.0, 0.0, 34.0)
 const TOWER := Vector3(8.0, 0.0, -58.0)
+const Cephe := preload("res://scripts/level/cephe.gd")
 const ALLEY_X0 := 4.0
 const ALLEY_X1 := 12.0
 
@@ -47,6 +48,7 @@ func _ready() -> void:
 	_build_end_walls()
 	if in_world:
 		world = World1453.build(self, "galata", [Rect2(-46.0, -72.0, 92.0, 73.2)], false)
+		_gece_isiklari()
 	_build_people()
 	Dressing.auto(self, {"style": "galata", "seed": 1267, "rect": Rect2(-43, -69, 86, 69), "y_max": 3.0, "walkers": 9, "edge_gap": 2.4, "edge_chance": 0.9, "open_clear": 3.0, "open_gap": 7.0, "open_chance": 0.8,
 		"yaya_yok": [Rect2(-43.0, -69.0, 86.0, 6.5)], "reserved": [Rect2(14.0, -3.0, 10.0, 5.0), Rect2(ALLEY_X0, -30.0, ALLEY_X1 - ALLEY_X0, 6.0), Rect2(TOWER.x - 7.0, TOWER.z - 7.0, 20.0, 18.0)],
@@ -117,10 +119,8 @@ func _build_ground() -> void:
 		babalar.append(Transform3D(Basis(Vector3.UP, 2.2 + sin(x * 1.7) * 0.6), Vector3(x, 0, 0.9)))
 	if baba_yeni:      # düz kısa silindirdi: devşirme sütundan yontma taş baba, boynunda halat
 		load("res://scripts/level/donanma.gd").baba_toplu(self, babalar)
-	# Rıhtımın su kenarı (düşülmesin); sokağın uçları Ceneviz surlarının kapılarından dünyanın Galata'sına açılır
-	for spec in [[Vector3(90, 3, 0.3), Vector3(0, 1.5, 1.3)]]:
-		var w := Props.solid(self, spec[0], spec[1], Color(0, 0, 0, 0))
-		w.get_child(0).visible = false
+	# Rıhtımın su kenarı açık (eskiden boydan boya görünmez duvar: iskeleye, kayığa, gemiye geçilemiyordu). Suya düşeni
+	# WorldWalk kıyıya çıkarır; sokağın uçları Ceneviz surlarının kapılarından dünyanın Galata'sına açılır
 	# Arka sıra evlerin arasındaki aralıklar (sur dibinde, ara sokağın iki yanında) zeminin bittiği yere açılıyordu:
 	# oradan dolgusuz boşluğa düşülürdü. Kaldırımın arka kenarı boyunca bahçe duvarı; ara sokak (kule yolu) açık kalır.
 	for seg in [[-44.0, ALLEY_X0], [ALLEY_X1, 44.0]]:
@@ -203,6 +203,164 @@ func _build_water() -> void:
 	add_child(w)
 
 
+const KEPENK := [Color("3a6a5a"), Color("3a5a8a"), Color("6a3a2a"), Color("5a6a3a")]
+
+## Rıhtım evlerinin arkasında kurulacak evler: {c, w (cephe eni), d (derinlik), yaw (cephenin yönü), h, renk, kepenk}. Hepsi
+## tek yerde kurulur (_evleri_kur): dört yüzü de süslü, komşuya değen yüz boş geçilir
+var _evler: Array = []
+var _gece_pencere: Array = []      # gece ışıyan pencereler: Transform3D (camın ortası, dışarı +z)
+
+
+static func _ev_alani(e: Dictionary) -> Rect2:
+	var y: float = e["yaw"]
+	var yari := Vector2(e["d"], e["w"]) * 0.5 if absf(sin(y)) > 0.7 else Vector2(e["w"], e["d"]) * 0.5
+	return Rect2(Vector2(e["c"].x, e["c"].z) - yari, yari * 2.0)
+
+
+## _evler'deki evler: gövde, kiremit çatı, önde kapı ve kepenkli pencereler, arkada küçük pencere ve arka kapı, yanlarda kat
+## kirişi, pencere ve ışık deliği. Oyuncu artık evlerin arkasına da dolaşır (eskiden üç yanı penceresiz düz kutuydu)
+func _evleri_kur(fd: Dressing) -> void:
+	var alan: Array = []
+	for e: Dictionary in _evler:
+		alan.append(_ev_alani(e))
+	for i in _evler.size():
+		var e: Dictionary = _evler[i]
+		var c: Vector3 = e["c"]
+		var w: float = e["w"]
+		var dep: float = e["d"]
+		var h: float = e["h"]
+		var yaw: float = e["yaw"]
+		var body := Props.solid(self, Vector3(w, h, dep), c + Vector3(0, h * 0.5, 0), Color.WHITE, Vector3(0, rad_to_deg(yaw), 0))
+		body.set_meta("facade", true)
+		Props.set_pattern(body, e["renk"], "plaster")
+		var kucuk := w < 4.0      # yamaç evi: alçak, dar saçaklı çatı
+		var roof := Props.prism(self, Vector3(w + (0.3 if kucuk else 0.5), 1.2 if kucuk else 1.5, dep + (0.3 if kucuk else 0.6)), c + Vector3(0, h + (0.6 if kucuk else 0.75), 0), Color("a8483a"), Vector3(0, rad_to_deg(yaw), 0))
+		Props.set_pattern(roof, Color("b85a44"), "tiles")
+		var cati_g := StaticBody3D.new()      # çatının katısı: dama çıkan kiremidin içine gömülmesin
+		cati_g.position = c
+		cati_g.rotation.y = yaw
+		cati_g.set_meta("facade", true)
+		add_child(cati_g)
+		Kit.cati_katisi(cati_g, Vector3(0, h, 0), 0.0, w + (0.3 if kucuk else 0.5), dep + (0.3 if kucuk else 0.6), 1.2 if kucuk else 1.5, 0.15 if kucuk else 0.25)
+		var r := RandomNumberGenerator.new()
+		r.seed = hash(Vector2i(roundi(c.x * 10.0), roundi(c.z * 10.0)))
+		var agac := Color("5e422a").lerp(Color("6e5236"), r.randf())
+		var kep: Color = e["kepenk"]
+		for s in 4:      # 0 ön, 1 sağ yan, 2 arka, 3 sol yan
+			var en := w if s % 2 == 0 else dep
+			var ya := yaw + s * PI * 0.5
+			var yuz := c + Vector3(0, 0, (dep if s % 2 == 0 else w) * 0.5 + 0.01).rotated(Vector3.UP, ya)
+			var dis := yuz + Vector3(0, 0, 0.55).rotated(Vector3.UP, ya)
+			var kapali := false
+			for k in alan.size():
+				kapali = kapali or (k != i and (alan[k] as Rect2).has_point(Vector2(dis.x, dis.z)))
+			if kapali and s != 0:
+				continue
+			fd.at(yuz, ya)
+			if s == 0:
+				fd.house_face(en - 0.3, h, true, kep)
+				var n := maxi(1, int((en - 0.3) / 1.7))      # house_face'in pencere dizisi
+				for f in maxi(1, int((h - 3.0) / 2.6)):
+					for q in n:
+						if r.randf() < 0.42 and 4.3 + f * 2.6 + 0.6 <= h:
+							_gece_pencere.append(Transform3D(Basis(Vector3.UP, ya), yuz + Vector3(-(en - 0.3) * 0.5 + (q + 0.5) * (en - 0.3) / n, 4.3 + f * 2.6, 0.03).rotated(Vector3.UP, ya)))
+				if e.has("tente") and not kapali:
+					fd.at(yuz, ya)
+					fd.awning(minf(w - 0.8, 2.6), 2.5, e["tente"])
+			elif s == 2:
+				_arka_yuz(fd, r, en, h, agac, kep)
+			else:
+				Cephe.yan_duvar(fd, r, en - 0.3, h, minf(3.0, h * 0.5), agac, kep.lerp(Color("6a5a46"), 0.35), (e["renk"] as Color).darkened(0.3))
+
+
+## Evin arka yüzü: alçak subasman, dar arka kapı, üst katta iki küçük pencere (biri kapalı), köşede dökülmüş sıva
+func _arka_yuz(fd: Dressing, r: RandomNumberGenerator, w: float, h: float, agac: Color, kep: Color) -> void:
+	var kr := kep.lerp(Color("6a5a46"), 0.45)
+	var kx := (w * 0.5 - 1.15) * (1.0 if r.randf() < 0.5 else -1.0)
+	Cephe.kapi(fd, r, kx, 0.86, 1.8, Color("4e3420"))
+	Cephe.subasman(fd, r, -w * 0.5 + 0.05, w * 0.5 - 0.05, 0.4, Cephe.TAS, Vector2(kx - 0.7, kx + 0.7))
+	fd.box(Vector3(w - 0.1, 0.13, 0.09), Vector3(0, minf(3.0, h * 0.55), 0.03), agac)
+	Cephe.pencere(fd, r, -kx * 0.7, 1.75, 0.46, 0.5, agac, kr, -1.0)
+	for f in maxi(1, int((h - 3.0) / 2.6)):
+		var y := minf(3.0, h * 0.55) + 1.15 + f * 2.6
+		if y + 0.5 > h:
+			break
+		for sx: float in [-1.0, 1.0]:
+			Cephe.pencere(fd, r, sx * w * 0.26 + r.randf_range(-0.25, 0.25), y, 0.5, 0.72, agac, kr, 0.0 if r.randf() < 0.5 else r.randf_range(15.0, 55.0))
+	Cephe.dokuk(fd, r, -signf(kx) * (w * 0.5 - 0.7), 2.4, 0.7, 0.5)
+	if w > 4.6:      # duvar dibinde odun, fıçı, saksı, sıra
+		var yan := Vector3(-signf(kx) * (w * 0.5 - 1.25), 0, 0.45)
+		match r.randi() % 5:
+			0, 1: fd.firewood(yan)
+			2: fd.barrels(yan)
+			3: fd.pots(yan * Vector3(1, 0, 0.3))
+			4: fd.bench(yan)
+
+
+## Evlerin arkasındaki boş arsalar: örme çitli bostanlar, kuru taş duvarlı meyve bahçesi, kuyu, saman, çamaşır. Dünya bu alana
+## ev koymaz; arkaya dolaşan oyuncu taş döşeli bomboş bir düzlük görüyordu
+func _arsalar(fd: Dressing) -> void:
+	var Yama := load("res://scripts/world/ist/bitki_yama.gd")
+	# [merkez, en-boy, tür, tohum, kapının yanı (0 +z, 1 +x, 2 −z, 3 −x)]
+	for a: Array in [[Vector3(-33.0, 0, -36.2), Vector2(17.0, 8.0), "bostan", 3, 2], [Vector3(-33.5, 0, -57.0), Vector2(15.0, 17.0), "bahce", 5, 1],
+			[Vector3(-17.6, 0, -58.5), Vector2(9.0, 12.0), "bostan", 4, 0], [Vector3(33.5, 0, -36.0), Vector2(16.0, 7.0), "bostan", 6, 2],
+			[Vector3(35.3, 0, -60.0), Vector2(12.0, 16.0), "bahce", 8, 3]]:
+		var k := Node3D.new()
+		k.position = a[0]
+		add_child(k)
+		var al: Vector2 = a[1]
+		Yama.patch(k, a[2], al, 0.5, 0, a[3])
+		for s in 4:
+			var boy := al.x if s % 2 == 0 else al.y
+			var uz := (al.y if s % 2 == 0 else al.x) * 0.5 + 0.12
+			var parca: Array = [[0.0, boy]]
+			if s == int(a[4]):      # kapı boşluğu: 1,5 m
+				parca = [[-boy * 0.25 - 0.375, boy * 0.5 - 0.75], [boy * 0.25 + 0.375, boy * 0.5 - 0.75]]
+			for q: Array in parca:
+				var c := Node3D.new()
+				c.rotation.y = s * PI * 0.5
+				c.position = Vector3(float(q[0]), 0, uz).rotated(Vector3.UP, s * PI * 0.5)
+				k.add_child(c)
+				Yama.build_cit(c, 0.5, 0, float(q[1]))
+	fd.at(Vector3.ZERO, 0.0)
+	fd.well(Vector3(-23.6, 0, -43.6))
+	fd.trough(Vector3(-26.4, 0, -43.4))
+	fd.hay(Vector3(27.0, 0, -51.2))
+	fd.cart(Vector3(-24.4, 0, -67.6))
+	fd.firewood(Vector3(24.8, 0, -56.0))
+	for q: Array in [[Vector3(-29.0, 0, -42.6), Vector3(-34.6, 0, -43.0)], [Vector3(38.0, 0, -42.2), Vector3(41.6, 0, -46.4)]]:
+		for p: Vector3 in q:
+			fd.cyl(0.05, 2.3, p + Vector3(0, 1.15, 0), Color("5f4830"), Vector3.ZERO, 7)
+		fd.laundry((q[0] as Vector3) + Vector3(0, 2.2, 0), (q[1] as Vector3) + Vector3(0, 2.2, 0))
+
+
+## Saat akşama dönünce ışıyan pencereler: dünyanın gece düğümlerine katılır (SiegeField.set_mode ve açık dünyanın gün akışı yakar)
+func _gece_isiklari() -> void:
+	if world == null or _gece_pencere.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var q := QuadMesh.new()
+	q.size = Vector2(0.56, 0.88)
+	mm.mesh = q
+	mm.instance_count = _gece_pencere.size()
+	for i in _gece_pencere.size():
+		mm.set_instance_transform(i, _gece_pencere[i])
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = Color("e8a850")
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var k := Node3D.new()
+	k.name = "GalataGece"
+	k.visible = false
+	k.add_child(mi)
+	add_child(k)
+	world._night.append(k)
+
+
 ## Ceneviz evleri: sıvalı, ahşap cumbalı, kiremit çatılı; iki sıra (sokağın iki yanı).
 func _build_houses() -> void:
 	var cols := [Color("e8d8b8"), Color("d8b890"), Color("c8a888"), Color("e0c8a8"), Color("d0b8a0")]
@@ -235,20 +393,9 @@ func _build_houses() -> void:
 				x += w
 				i += 1
 				continue
-			# Arka sıra 1.2 m yüksekte başlar ama gövde zemine kadar iner (altında boşluk kalmasın)
-			var p := Vector3(x + w * 0.5, h * 0.5 + row * 1.2, z - 3.0)
-			var hb := Props.solid(self, Vector3(w - 0.2, h + row * 1.2, 6.0), p - Vector3(0, row * 0.6, 0), Color.WHITE)
-			hb.set_meta("facade", true)
-			Props.set_pattern(hb, c, "plaster")
-			var roof := Props.prism(self, Vector3(w + 0.3, 1.6, 6.6), p + Vector3(0, h * 0.5 + 0.8, 0), Color("a8483a"))
-			Props.set_pattern(roof, Color("b85a44"), "tiles")
-			for k in int(w / 1.8):
-				for fl in int(h / 3.2):
-					Props.box(self, Vector3(0.8, 1.1, 0.06), Vector3(x + 1.2 + k * 1.8, 2.0 + fl * 3.1 + row * 1.2, z + 0.02), Color("3a4a5a"))
-					Props.box(self, Vector3(0.95, 0.08, 0.1), Vector3(x + 1.2 + k * 1.8, 1.4 + fl * 3.1 + row * 1.2, z + 0.06), Color("8a6a4a"))
-			if row == 0 and i % 3 == 1:
-				# Cumba
-				Props.box(self, Vector3(2.4, 2.2, 1.0), Vector3(x + w * 0.5, 5.2, z + 0.5), c.darkened(0.1))
+			# Arka sıra: dört yüzü de ev (eskiden yalnız sokağa bakan yüzünde düz levha pencere vardı, kapısı yoktu)
+			_evler.append({"c": Vector3(x + w * 0.5, 0, z - 3.0), "w": w - 0.2, "d": 6.0, "yaw": 0.0, "h": h + row * 1.2, "renk": c,
+				"kepenk": KEPENK[i % KEPENK.size()]})
 			x += w
 			i += 1
 	# Ceneviz bayrakları (beyaz üstüne kırmızı haç)
@@ -284,15 +431,7 @@ func _build_tower() -> void:
 	Props.box(self, Vector3(0.8, 0.12, 0.12), t + Vector3(0, 38.9, 0), Color("d8b040"))
 	# Tepe (kulenin dibi meydan seviyesinde), yamaçtaki evler (kule tek başına kalmasın; sokak açık)
 	Props.ball(self, 30.0, t + Vector3(0, -30.2, 6.0), Color("8a8a6a"), Vector3(1.6, 1.0, 1.0), 12)
-	for k in 14:
-		if k in [6, 7]:
-			continue
-		var p := t + Vector3(-25.93 + k * 4.0, 2.5, 12.07 + (k % 3) * 2.0)
-		# Yamaç evleri katı (eskiden içlerinden yürünüyordu)
-		var hb := Props.box(self, Vector3(3.6, 5.0, 3.6), p, Color.WHITE)
-		Props.make_solid(hb)
-		Props.set_pattern(hb, Color("e0ccb0"), "plaster")
-		Props.set_pattern(Props.prism(self, Vector3(3.9, 1.2, 3.9), p + Vector3(0, 3.1, 0), Color("a8483a")), Color("b85a44"), "tiles")
+	# Yamaç evleri: _build_backstreets (sokak ve meydan evleriyle birlikte, çakışan kurulmaz)
 
 
 ## Kule sokağının iki yanı ve kule meydanının çevresi: Ceneviz evleri (kepenkli pencereler, kapılar, kiremit çatılar),
@@ -306,7 +445,7 @@ func _build_backstreets() -> void:
 	under.material_override = Props.mat(Color("a8987e"), 0.0, false, "cobble", false)
 	add_child(under)
 	var cols := [Color("e8d8b8"), Color("d8b890"), Color("c8a888"), Color("e0c8a8"), Color("d0b8a0"), Color("c8b8a8")]
-	var shutters := [Color("3a6a5a"), Color("3a5a8a"), Color("6a3a2a"), Color("5a6a3a")]
+	var shutters := KEPENK
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1348
 	var fd := Dressing.new(1348)
@@ -331,27 +470,49 @@ func _build_backstreets() -> void:
 	specs.append([Vector3(t.x + 8.5, 0, t.z + 14.2), 7.0, 6.0, PI])
 	# Sur merdiveninin ayağı ve meydandan oraya varılan yer boş kalır: sokağın doğu sırasının son evi meydanın köşesine
 	# taşıp merdivenin dibini kapatıyordu (iki yanı ev, önü ev: merdivene çıkılamıyordu)
-	var keep_out := Rect2(t.x + 4.0, t.z + 6.0, 8.0, 5.0)
-	for sp in specs:
-		var c: Vector3 = sp[0]
-		var w: float = sp[1]
-		var dep: float = sp[2]
-		var yaw: float = sp[3]
+	var dolu: Array = [Rect2(t.x + 4.0, t.z + 6.0, 8.0, 5.0)]
+	for e: Dictionary in _evler:      # rıhtımın ikinci sırası
+		dolu.append(_ev_alani(e))
+	# Köşe evleri sokağın son evleriyle iç içeydi: meydanın evleri (son 15) önce yer alır, sokak sırası köşe evinde biter
+	var yeni: Array = []
+	for i in specs.size():
+		var sp: Array = specs[i]
 		var h := rng.randf_range(6.5, 10.5)
-		var half := Vector2(dep, w) * 0.5 if absf(sin(yaw)) > 0.7 else Vector2(w, dep) * 0.5
-		if Rect2(Vector2(c.x, c.z) - half, half * 2.0).intersects(keep_out):
-			continue
-		var body := Props.solid(self, Vector3(w, h, dep), c + Vector3(0, h * 0.5, 0), Color.WHITE, Vector3(0, rad_to_deg(yaw), 0))
-		body.set_meta("facade", true)
-		Props.set_pattern(body, cols[rng.randi() % cols.size()], "plaster")
-		var roof := Props.prism(self, Vector3(w + 0.5, 1.5, dep + 0.6), c + Vector3(0, h + 0.75, 0), Color("a8483a"), Vector3(0, rad_to_deg(yaw), 0))
-		Props.set_pattern(roof, Color("b85a44"), "tiles")
-		# Cephe (sokağa bakan yüz): arkasına bakan yüz görünmez, süslenmez
-		fd.at(c + Vector3(0, 0, dep * 0.5 + 0.01).rotated(Vector3.UP, yaw), yaw)
-		fd.house_face(w - 0.3, h, true, shutters[rng.randi() % shutters.size()])
-		if rng.randf() < 0.5:
-			fd.at(c + Vector3(0, 0, dep * 0.5 + 0.01).rotated(Vector3.UP, yaw), yaw)
-			fd.awning(minf(w - 0.8, 2.6), 2.5, [Color("b3262d"), Color("2f5fa8"), Color("d8b040"), Color("3a6b3a")][rng.randi() % 4])
+		var e := {"c": sp[0], "w": sp[1], "d": sp[2], "yaw": sp[3], "h": h, "sokak": i < specs.size() - 15}
+		if not _ev_alani(e).intersects(dolu[0]):      # rastgele sıra eskisi gibi aksın (meydan aynı kalsın)
+			e["renk"] = cols[rng.randi() % cols.size()]
+			e["kepenk"] = shutters[rng.randi() % shutters.size()]
+			if rng.randf() < 0.5:
+				e["tente"] = [Color("b3262d"), Color("2f5fa8"), Color("d8b040"), Color("3a6b3a")][rng.randi() % 4]
+			yeni.append(e)
+	for k in 14:      # yamaç evleri (kulenin güneyi): denize bakar
+		yeni.append({"c": t + Vector3(-25.93 + k * 4.0, 0, 12.07 + (k % 3) * 2.0), "w": 3.6, "d": 3.6, "yaw": 0.0, "h": 5.0, "renk": Color("e0ccb0"), "kepenk": KEPENK[k % 4], "yamac": true})
+	for tur in 3:
+		for e: Dictionary in yeni:
+			if tur != (2 if e.get("yamac", false) else (1 if e.get("sokak", false) else 0)):
+				continue
+			var al := _ev_alani(e).grow(-0.02)
+			var bos := true
+			for d: Rect2 in dolu:
+				bos = bos and not d.intersects(al)
+			if bos and tur == 2 and e["c"].x > ALLEY_X0 - 2.0 and e["c"].x < ALLEY_X1 + 2.0:
+				bos = false      # sokağın ağzı ve üstü açık
+			for w2: float in ([4.8, 4.2, 3.6, 3.2] if tur == 1 and not bos else []):      # sıranın son evi köşe evine kadar daralır
+				if bos or w2 >= float(e["w"]):
+					continue
+				var dar := e.duplicate()
+				dar["w"] = w2
+				dar["c"] = (e["c"] as Vector3) + Vector3(0, 0, (float(e["w"]) - w2) * 0.5)
+				bos = true
+				for d: Rect2 in dolu:
+					bos = bos and not d.intersects(_ev_alani(dar).grow(-0.02))
+				if bos:
+					e = dar
+			if bos:
+				dolu.append(_ev_alani(e))
+				_evler.append(e)
+	_evleri_kur(fd)
+	_arsalar(fd)
 	# Sokak üstünde çamaşır ipleri ve Ceneviz sancakları
 	for k in 3:
 		var lz := -33.0 - k * 5.5
@@ -487,6 +648,10 @@ func _build_tower_climb() -> void:
 	var n2 := 36
 	var turns2 := 1.5
 	var r2 := 3.15
+	var korkuluk: Array = []
+	var kork_kati := StaticBody3D.new()
+	kork_kati.set_meta("no_climb", true)
+	add_child(kork_kati)
 	for k in n2:
 		var a := up0 + TAU * turns2 * k / n2
 		var b := up0 + TAU * turns2 * (k + 1) / n2
@@ -497,12 +662,31 @@ func _build_tower_climb() -> void:
 		var mid := (pa + pb) * 0.5
 		var inward := Vector3(t.x - mid.x, 0, t.z - mid.z).normalized()
 		if k % 2 == 0:
-			Props.cyl(self, 0.04, 1.0, mid + inward * 0.5 + Vector3(0, 0.5, 0), Color("5a4028"), Vector3.ZERO, 4)
 			Props.box(self, Vector3(0.12, 0.5, 0.12), mid - inward * 0.45 + Vector3(0, -0.35, 0), Color("5a4028"))
-	for fy in [19.8, 23.5]:
-		for k in 4:
-			var ka := TAU * k / 4.0 + 0.2
-			Props.box(self, Vector3(0.2, 0.2, 7.4), t + Vector3(0, fy + 1.8, 0), Color("6b4a2c"), Vector3(0, rad_to_deg(ka), 0))
+		# Korkuluk: dikme, küpeşte ve katısı (iç kenar açıktı, 11 m aşağı düşülüyordu). İlk ve son basamaklarda döşemeye geçiş açık
+		if k >= 3 and k < n2 - 2:
+			var ia := pa + Vector3(t.x - pa.x, 0, t.z - pa.z).normalized() * 0.5
+			var ib := pb + Vector3(t.x - pb.x, 0, t.z - pb.z).normalized() * 0.5
+			korkuluk.append([ia, ia + Vector3(0, 1.0, 0), 0.03])
+			korkuluk.append([ia + Vector3(0, 0.98, 0), ib + Vector3(0, 0.98, 0), 0.035])
+			korkuluk.append([ia + Vector3(0, 0.5, 0), ib + Vector3(0, 0.5, 0), 0.022])
+			var cp := ConvexPolygonShape3D.new()
+			var kn := PackedVector3Array()
+			for u: Vector3 in [ia, ib]:
+				for dy: float in [0.0, 1.05]:
+					kn.append(u + Vector3(0, dy, 0))
+					kn.append(u + Vector3(0, dy, 0) + inward * 0.06)
+			cp.points = kn
+			var cs := CollisionShape3D.new()
+			cs.shape = cp
+			kork_kati.add_child(cs)
+	# Kat kirişleri çeperden çepere: basamağın 2,3–3,1 m üstünden geçer (eskiden iki kiriş merdiveni bilek hizasında kesiyordu)
+	var egim2 := (TW_TOP_Y - TW_ROOM_Y) / (TAU * turns2)
+	for by: float in [21.6, 25.3]:
+		for bas in [2.3, 3.1]:
+			var ka := up0 + (by - float(bas) - TW_ROOM_Y) / egim2
+			Props.box(self, Vector3(0.2, 0.2, 7.4), t + Vector3(0, by, 0), Color("6b4a2c"), Vector3(0, rad_to_deg(ka), 0))
+	preload("res://scripts/level/mutfak.gd").direkler(self, korkuluk, Color("6a4c30"), 48)
 	for k in 3:
 		var l := OmniLight3D.new()
 		l.position = t + Vector3(0, TW_ROOM_Y + 2.5 + k * 3.8, 0)
@@ -608,7 +792,7 @@ func _build_stalls() -> void:
 		if yeni:
 			kt.visible = false
 			if k < 2:
-				MU.sandik(self, DOUBLE + Vector3(1.6 + k * 0.62, 0, 1.3), Vector3(0.6, 0.5, 0.56), k * 7.0 - 4.0)
+				MU.sandik(self, DOUBLE + Vector3(1.6 + k * 0.62, 0, 1.3), Vector3(0.6, 0.5, 0.56), k * 7.0 - 4.0, Color(0.8, 0.7, 0.58), true)
 			else:
 				MU.sandik(self, DOUBLE + Vector3(1.86, 0.5, 1.3), Vector3(0.56, 0.42, 0.5), 11.0)
 	for i in (0 if yeni else 4):
@@ -709,8 +893,22 @@ func _build_ship() -> void:
 		for k in 9:
 			kr.append([Vector3(side * 1.3, 3.1, -7.0 + k * 1.7 if k > 0 else -6.6), Vector3(side * 5.0, 0.7, -7.0 + k * 1.7)])
 	Gemi.kurekler(ship, kr)
-	# İskele
-	Props.solid(self, Vector3(1.2, 0.12, 5.2), Vector3(GANGWAY.x, 0.7, 3.4), Color("8a6a44"), Vector3(-14, 0, 0))
+	# İskele: rıhtımdan küpeştenin üstüne çıkar, ucu güvertenin üstünde biter (eskiden bordanın içinden giriyordu)
+	var i0 := Vector3(GANGWAY.x, 0.05, 0.25)
+	var i1 := Vector3(GANGWAY.x, 1.84, 5.45)
+	var egim := rad_to_deg(atan2(i1.y - i0.y, i1.z - i0.z))
+	var bo := i0.distance_to(i1)
+	var tahta := Props.solid(self, Vector3(1.2, 0.1, bo), (i0 + i1) * 0.5 - Vector3(0, 0.05, 0), Color.WHITE, Vector3(-egim, 0, 0))
+	tahta.get_child(0).visible = false
+	tahta.name = "Iskele"
+	var kl: Array = []
+	for k in 4:
+		kl.append([Vector3(0.292, 0.07, bo - 0.05 * (k % 2)), Vector3(-0.45 + k * 0.3, 0.01, 0), Color("8a6a44").darkened(0.05 * (k % 3))])
+	for k in 9:      # ayak çıtaları
+		kl.append([Vector3(1.1, 0.035, 0.06), Vector3(0, 0.055, -bo * 0.5 + 0.45 + k * (bo - 0.8) / 8.0), Color("6a4c30")])
+	for sx: float in [-0.42, 0.42]:
+		kl.append([Vector3(0.09, 0.08, bo - 0.3), Vector3(sx, -0.06, 0), Color("6a4c30")])
+	Mut.kalaslar(tahta, kl)
 
 
 ## Haliç'in karşısı: surlar, kuleler, kubbeler, tepeler.
@@ -776,6 +974,7 @@ func _build_rowboat() -> void:
 	kurekci.rotation.y = 0.0          # kıça dönük, kürek başında (yayma P2: yan oturuyordu, küreksizdi)
 	boat.add_child(kurekci)
 
+	preload("res://scripts/level/mutfak.gd").kati(boat, Vector3(1.25, 0.45, 3.9), Vector3(0, 0.08, 0.1))      # içine inilir (rıhtım kenarı artık açık)
 	kurekci.set_activity("row")
 	kurekci.rig.row_phase = Rig.ROW_REST
 	var pair: Array = []
@@ -834,17 +1033,15 @@ func _fatih_point() -> void:
 	var x0 := minf(-120.0, hc.x - 40.0)
 	var arz := LowPoly.terrain(x0, hc.x + 26.0, -18.0, hc.z + 17.0, 72, 40, tepe_h, tepe_c)
 	arz.set_meta("no_walk", true)
-	add_child(arz)
+	add_child(LowPoly.solid(arz))      # burun yürünür (yalnız görüntüydü: oyuncu toprağın içinden denize batıyordu)
 	for mid: Vector3 in [neck[2], neck[7]]:
 		Scenery.trees(self, mid * Vector3(1, 0, 1), 3.0, 14.0, 7, [Rect2(-64.0, 28.0, 12.0, 14.0)], neck_h, 78)
-	# Fatih'in bastığı düzlük katı (eskiden yalnız görüntüydü: Fatih ve muhafızları çarpışmasız bir kutunun üstünde havadaydı)
-	# (2 m kalın: ince kutunun dibine yapı teması kararması çiziliyor, yerde koyu bir dikdörtgen kalıyordu)
-	Props.solid(self, Vector3(8, 2.0, 6), FATIH_POINT + Vector3(0, -1.0, 0), Color("8a8060")).get_child(0).visible = false
 
 
 func _build_people() -> void:
 	var defs := {
-		"fishmonger": [FISH + Vector3(0, 0, -0.3), {"coat": Color("5a6a7a"), "pants": Color("3a3a3a"), "apron": Color("d8d0c0"), "mustache": true, "hat": "none"}],
+		"fishmonger": [FISH + Vector3(0, 0, 1.75),      # tezgâhının arkasında (önünde, balıklara sırtı dönük duruyordu)
+			 {"coat": Color("5a6a7a"), "pants": Color("3a3a3a"), "apron": Color("d8d0c0"), "mustache": true, "hat": "none"}],
 		"wine": [WINE + Vector3(0, 0, -1.75), {"coat": Color("7a2a3a"), "pants": Color("3a2a2a"), "hat": "plume", "beard": true, "skin": Color("e8b894")}],
 		"notary": [NOTARY + Vector3(0, 0, -1.75), {"coat": Color("2a2a3a"), "pants": Color("2a2a30"), "glasses": true, "hat": "none", "hair": Color("6a6a6a")}],
 		"double": [DOUBLE + Vector3(0, 0, 1.75), {"coat": Color("c98a3a"), "pants": Color("4a3a2a"), "hat": "turban", "mustache": true}],
@@ -885,5 +1082,7 @@ func _build_people() -> void:
 		g.position = FATIH_POINT + Vector3(s * 1.6, 0, -0.8)
 		add_child(g)
 		fatih_guards.append(g)
-	lights.append(Night.torch(self, GANGWAY + Vector3(-2.2, 0, -0.4), 2.2))
-	Night.mesaleler(self, false)      # Galata hep gündüz: iskele meşalesi sönük durur
+	# İskele başı, rıhtımın batısı, kule sokağının ağzı, meydanın köşesi
+	for tp: Vector3 in [GANGWAY + Vector3(-2.2, 0, -0.4), Vector3(-27.0, 0, -0.5), Vector3(12.3, 0, -12.2), Vector3(-3.6, 0, -47.7)]:
+		lights.append(Night.torch(self, tp, 2.2))
+	Night.mesaleler(self, false)      # Galata gündüz kurulur: meşaleler sönük durur

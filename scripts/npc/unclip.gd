@@ -174,14 +174,39 @@ static func lying(p: Node3D) -> bool:
 	return act in ["lie", "sleep", "dead"] or absf(p.global_rotation.x) > 0.4 or absf(p.global_rotation.z) > 0.4
 
 
-## Karede bir kez kurulan ızgara: görünen, ayaktaki kişiler (Person), 1 m'lik hücrelerde.
+## Yürüyenin içinden geçmemesi gereken askerler: Soldier "persons" grubunda değil. Yalnız boşta ayakta duran (nöbetçi, konuşan)
+## sayılır; halat çeken, iten, taşıyan, iş gören ya da savaşan birbirine değerek durur. Karede bir kez süzülür.
+static var _asker_kare := -1
+static var _asker_l: Array = []
+
+static func askerler(tree: SceneTree) -> Array:
+	var f := Engine.get_process_frames()
+	if f != _asker_kare:
+		_asker_kare = f
+		_asker_l = []
+		for n in tree.get_nodes_in_group("soldiers"):
+			var s := n as Soldier
+			if s == null or not s.pose in ["stand", "point"] or s.rig == null or not s.is_visible_in_tree() or s.has_meta("no_block") \
+					or s.has_meta("corpse") or s.has_meta("yigilma") or s.has_meta("airborne") or absf(s.global_rotation.x) > 0.4 or absf(s.global_rotation.z) > 0.4:
+				continue
+			var i := s.rig.activity
+			if i == "" or i.begins_with("sohbet") or i.begins_with("goge"):
+				_asker_l.append(s)
+	else:
+		for i in range(_asker_l.size() - 1, -1, -1):
+			if not is_instance_valid(_asker_l[i]):
+				_asker_l.remove_at(i)
+	return _asker_l
+
+
+## Karede bir kez kurulan ızgara: görünen, ayaktaki kişiler (Person) ve boşta duran askerler, 1 m'lik hücrelerde.
 static func _crowd(tree: SceneTree) -> Dictionary:
 	var f := Engine.get_process_frames()
 	if f == _crowd_frame:
 		return _crowd_grid
 	_crowd_frame = f
 	_crowd_grid = {}
-	for n in tree.get_nodes_in_group("persons"):
+	for n in tree.get_nodes_in_group("persons") + askerler(tree):
 		var p := n as Node3D
 		if p == null or not p.is_visible_in_tree() or lying(p):
 			continue
@@ -235,7 +260,7 @@ static func push(who: Node3D, p: Vector3, r := 0.7, skip: Array = []) -> Vector3
 static func steps_into(who: Node3D, from: Vector3, to: Vector3, r := 0.45, skip: Array = []) -> bool:
 	if who == null or not who.is_inside_tree():
 		return false
-	for n in who.get_tree().get_nodes_in_group("persons"):
+	for n in who.get_tree().get_nodes_in_group("persons") + askerler(who.get_tree()):
 		var o := n as Node3D
 		if o == null or o == who or o in skip or not o.is_visible_in_tree() or who.is_ancestor_of(o) or o.is_ancestor_of(who) or lying(o):
 			continue
@@ -253,7 +278,7 @@ static func steps_into(who: Node3D, from: Vector3, to: Vector3, r := 0.45, skip:
 static func crowded(who: Node3D, p: Vector3, r := 0.6, skip: Array = []) -> bool:
 	if who == null or not who.is_inside_tree():
 		return false
-	for n in who.get_tree().get_nodes_in_group("persons"):
+	for n in who.get_tree().get_nodes_in_group("persons") + askerler(who.get_tree()):
 		var o := n as Node3D
 		if o == null or o == who or o in skip or not o.is_visible_in_tree() or who.is_ancestor_of(o) or o.is_ancestor_of(who) or lying(o):
 			continue
@@ -858,6 +883,7 @@ static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> flo
 	var now := Time.get_ticks_msec()
 	if sc != _mz_sc:
 		_mz_sc = sc
+		_mz_grid.clear()
 		_mz_list.clear()
 		_mz_ids.clear()
 		_mz_idx.clear()

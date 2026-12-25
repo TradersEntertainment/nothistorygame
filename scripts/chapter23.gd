@@ -414,6 +414,7 @@ func _end_chapter() -> void:
 		"next":
 			var nxt := Siege.next_path(23)
 			if nxt != "":
+				IstBaglama.ayakta_kal(nxt)      # aynı şehir: 24 onu yeniden kurmaz (açık dünya P7)
 				GameState.change_scene(nxt)
 			else:
 				hud.set_fade(1.0)

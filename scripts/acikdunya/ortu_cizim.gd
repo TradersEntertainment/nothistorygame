@@ -1,18 +1,20 @@
 extends CanvasLayer
 ## Örtülü geçişin görünen örtüsü: çadır bezi, tahta kapı, sis, sudaki pus ya da eğilip geçilen taş söve. Siyah ekran yok.
 ## Arayüz: kur(tur, ek) · ciz(p, dt) p 0 açık … 1 kapalı · isik_ver(renk, hemen) · bekleme(sn) uzayan beklemede nöbetçinin
-## gölgesi ve ipucu · huda_tak(hud) / sok(): bölümün karartmasının yerine geçer · temizle().
+## gölgesi ve ipucu · huda_tak(hud) / sok(): bölümün karartmasının yerine geçer · temizle() · oda_ver(görüntü) / oda_kaldir()
+## örtünün hemen altına çadırın içi (yol_oda.gd) girer · ilerleme(0–1): 3 sn'den uzayan beklemede altta ince çizgi.
 ## Kurulumun ortasındaki nabızda da canlıdır: yalnız gölgelendirici değeri ve modulate değişir (ikisi de doğrudan çiziciye
 ## yazılır; ertelenmiş kuyruk beklemez).
 
 const SHADER := preload("res://scripts/acikdunya/ortu.gdshader")
-const TURLER := {"cadir": 0, "kapi": 1, "sis": 2, "tekne": 3, "egil": 4}
+const TURLER := {"cadir": 0, "kapi": 1, "sis": 2, "tekne": 3, "egil": 4, "duman": 5}
 const GURULTU := "res://assets/textures/zemin_gurultu.png"
 const LEKE := "res://assets/textures/desen/plaster.png"
 const OTAG := "res://assets/models/g/mekan2/doku/otag_tavan.jpg"
 const TAHTA := "res://assets/models/g/mekan2/doku/ahsap_doseme.jpg"
 const TAS := "res://assets/textures/zemin_el/doseme.jpg"
 const KETEN := Color(0.62, 0.52, 0.38)
+const CIZGI := "shader_type canvas_item;\nrender_mode unshaded;\nuniform float v = 0.0;\nuniform float a = 0.0;\nvoid fragment() {\n	float x = UV.x;\n	float uc = smoothstep(0.0, 0.06, x) * smoothstep(1.0, 0.94, x);\n	float dolu = smoothstep(v + 0.004, v - 0.004, x);\n	float bas = exp(-pow((x - v) * 26.0, 2.0)) * dolu;\n	float dik = 1.0 - pow(abs(UV.y * 2.0 - 1.0), 3.0);\n	COLOR = vec4(mix(vec3(0.10, 0.075, 0.05), vec3(0.86, 0.68, 0.36) + 0.35 * bas, dolu), a * uc * dik * mix(0.42, 0.95, dolu));\n}\n"
 
 var tur := "cadir"
 var kok: Control
@@ -28,10 +30,15 @@ var _golge_hedef := 0.0
 var _golgeli := true
 var _bek := 0.0
 var _hud: CanvasLayer
+var _hiz := 1.0                  # bezin kıpırtısı: uzun aradan sonra durgundan başlar, beklerken yavaşlar
+var _oda: TextureRect
+var _cizgi: ShaderMaterial
+var _cizgi_v := 0.0
+var _cizgi_a := 0.0
 
 
 ## ek: ton (bezin rengi), doku (bez ya da tahta/taş dokusunun yolu), desenli (otağ kumaşı), baslik (1 sarık, 2 miğfer),
-## golge (false: arkada kimse yok), aralik (0–1: kapının tahta araları), ipucu (false: yazı çıkmaz)
+## kor (dumanın dibindeki ateş ışığı), golge (false: arkada kimse yok), aralik (0–1: kapının tahta araları), ipucu (false: yazı çıkmaz)
 func kur(p_tur: String, ek := {}) -> void:
 	tur = p_tur if TURLER.has(p_tur) else "cadir"
 	layer = 119
@@ -57,12 +64,14 @@ func kur(p_tur: String, ek := {}) -> void:
 	_mat.set_shader_parameter("ton", Vector3(c.r, c.g, c.b))
 	_mat.set_shader_parameter("baslik", int(ek.get("baslik", 1)))
 	_mat.set_shader_parameter("kolon", clampf(float(ek.get("aralik", 1.0)), 0.0, 1.0))
+	_mat.set_shader_parameter("kor", clampf(float(ek.get("kor", 0.35)), 0.0, 1.5))
 	_golgeli = bool(ek.get("golge", true)) and tur in ["cadir", "kapi"]
 	_yuz = ColorRect.new()
 	_yuz.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_yuz.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_yuz.material = _mat
 	kok.add_child(_yuz)
+	_cizgi_kur()
 	if bool(ek.get("ipucu", true)):
 		_ipucu_kur()
 	ciz(0.0, 0.0)
@@ -90,11 +99,60 @@ func _ipucu_kur() -> void:
 	kok.add_child(_ipucu)
 
 
+## İnce altın çizgi: kurulum uzarsa ne kadar kaldığı görünsün. Nabızda da yürür (yalnız gölgelendirici değeri)
+func _cizgi_kur() -> void:
+	var c := ColorRect.new()
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.anchor_left = 0.36
+	c.anchor_right = 0.64
+	c.anchor_top = 1.0
+	c.anchor_bottom = 1.0
+	c.offset_top = -32.0
+	c.offset_bottom = -28.0
+	_cizgi = ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = CIZGI
+	_cizgi.shader = sh
+	c.material = _cizgi
+	kok.add_child(c)
+
+
+## v: ne kadarı bitti (geri gitmez). gorun: beklemenin 3. saniyesinden sonra
+func ilerleme(v: float, gorun: bool, dt: float) -> void:
+	if _cizgi == null:
+		return
+	_cizgi_v = maxf(_cizgi_v, lerpf(_cizgi_v, clampf(v, 0.0, 1.0), clampf(dt * 4.0, 0.0, 1.0)))
+	_cizgi_a = move_toward(_cizgi_a, 1.0 if gorun else 0.0, minf(dt, 0.25) * (1.6 if gorun else 3.2))
+	_cizgi.set_shader_parameter("v", _cizgi_v)
+	_cizgi.set_shader_parameter("a", _cizgi_a)
+
+
+func oda_ver(doku: Texture2D) -> void:
+	_oda = TextureRect.new()
+	_oda.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_oda.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_oda.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_oda.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	_oda.texture = doku
+	kok.add_child(_oda)
+	kok.move_child(_oda, 0)
+
+
+func oda_kaldir() -> void:
+	if is_instance_valid(_oda):
+		_oda.queue_free()
+	_oda = null
+
+
 func ciz(p: float, dt: float) -> void:
 	if _mat == null:
 		return
-	# Nabız seyrek gelir (150 ms ve üstü): uzun aralıkta zaman kısılır, bez sıçramaz
-	_t += minf(dt, 0.12)
+	# Nabız seyrek gelir (150 ms ve üstü): uzun aralıkta zaman kısılır, bez sıçramaz. Kurulum bir an durursa bez de durgundan
+	# yeniden kıpırdar; beklerken esinti iyice hafifler: kısa duraklama göze batmaz
+	if dt > 0.35:
+		_hiz = 0.15
+	_hiz = move_toward(_hiz, lerpf(1.0, 0.45, smoothstep(0.4, 2.2, _bek)) if p > 0.99 else 1.0, minf(dt, 0.12) * 1.3)
+	_t += minf(dt, 0.12) * _hiz
 	_isik = _isik.lerp(_isik_hedef, clampf(dt * 1.6, 0.0, 1.0))
 	_golge = move_toward(_golge, _golge_hedef if p > 0.99 else 0.0, dt * 0.55)
 	_mat.set_shader_parameter("p", clampf(p, 0.0, 1.0))

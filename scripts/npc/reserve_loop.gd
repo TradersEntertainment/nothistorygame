@@ -67,7 +67,8 @@ func _process(delta: float) -> void:
 		_seen = float(group.get("at", 0.0))
 		p.emote("cheer" if not officer else "wave")
 	# Bakınma: önüne (gediğe) dönük kalır, ara ara başını çevirir gibi gövdesiyle yana bakar
-	p.rotation.y = lerp_angle(p.rotation.y, _yaw + _look, clampf(delta * 3.0, 0.0, 1.0))
+	if not p.talking and p.look_target == null:      # konuşurken yönünü kişi kendisi verir
+		p.rotation.y = lerp_angle(p.rotation.y, _yaw + _look, clampf(delta * 3.0, 0.0, 1.0))
 	_t += delta
 	if _t < _dur:
 		return

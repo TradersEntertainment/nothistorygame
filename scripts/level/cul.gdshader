@@ -39,7 +39,7 @@ void fragment() {
 	float cam = smoothstep(0.30 + cl_n(u * 0.9) * 1.6, 0.10, u.y - 0.33);
 	r = mix(r, r * vec3(0.62, 0.55, 0.46), clamp(cam, 0.0, 1.0) * 0.85);
 	float lk = cl_n(u * 0.42 + 0.23);
-	r *= 1.0 - 0.24 * smoothstep(0.035, 0.075, lk) - 0.16 * (1.0 - smoothstep(0.0, 0.010, abs(lk - 0.036)));
+	r *= 1.0 - 0.15 * smoothstep(0.035, 0.095, lk) - 0.16 * (1.0 - smoothstep(0.0, 0.010, abs(lk - 0.036)));
 	ALBEDO = clamp(r * COLOR.rgb, vec3(0.0), vec3(1.0));
 	ROUGHNESS = 1.0;
 	SPECULAR = 0.08;

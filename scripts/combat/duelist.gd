@@ -1059,6 +1059,7 @@ func _process(delta: float) -> void:
 				_kick_land()
 			if _t >= LimbAnim.length("Kick_Front"):
 				state = St.RECOVER
+				_tekmeden = true
 				_t = 0.25
 		St.WINDUP:
 			if _feint and _t > windup_time * 0.55:
@@ -1080,6 +1081,7 @@ func _process(delta: float) -> void:
 		St.STRIKE:
 			if _t >= 0.18:
 				state = St.RECOVER
+				_tekmeden = false
 				_t = 0.0
 		St.RECOVER:
 			if _t >= lerpf(0.7, 0.4, skill):
@@ -1825,6 +1827,8 @@ func _start_attack() -> void:
 	windup_time = lerpf(0.95, 0.5, skill) * randf_range(0.9, 1.15)
 
 
+var _tekmeden := false
+
 ## Animasyon seçimi: saldırı darbe anı oyun mantığındaki STRIKE anına denk getirilir.
 func _anim_tick(delta: float) -> void:
 	var v := body.rig.speed if body.rig else 0.0
@@ -1834,6 +1838,9 @@ func _anim_tick(delta: float) -> void:
 			var c: String = ATTACK_CLIP[dir]
 			anim.fade = 0.08
 			anim.scrub(c, LimbAnim.hit_time(c) * clampf(_t / windup_time, 0.0, 1.0))
+		St.RECOVER when _tekmeden:      # tekmeden toparlanıyor: savrulmamış kılıcın klibi değil, duruş
+			anim.fade = 0.15
+			anim.play("Idle_Shield_Loop" if shield else "Sword_Idle")
 		St.STRIKE, St.RECOVER:
 			var c2: String = ATTACK_CLIP[dir]
 			var tt := LimbAnim.hit_time(c2) + (_t if state == St.STRIKE else 0.18 + _t)

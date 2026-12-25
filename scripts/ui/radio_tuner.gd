@@ -87,4 +87,5 @@ func _draw() -> void:
 	var az := time_left < 0.25
 	draw_rect(Rect2(10, size.y - 7, (w - 20) * clampf(time_left, 0.0, 1.0), 4), Color("ff5a4a") if not az or fmod(_t, 0.4) < 0.2 else G.ALTIN)
 	if hint_text != "":
-		draw_string(font, Vector2(16, size.y - 16), hint_text, HORIZONTAL_ALIGNMENT_LEFT, w - 32.0, G.sigan(font, hint_text, 16, w - 32.0), Color(1, 1, 1, 0.85))
+		var ipucu := GameState.pad_text(hint_text)      # halkadaki harfle aynı: atanmış tuş
+		draw_string(font, Vector2(16, size.y - 16), ipucu, HORIZONTAL_ALIGNMENT_LEFT, w - 32.0, G.sigan(font, ipucu, 16, w - 32.0), Color(1, 1, 1, 0.85))

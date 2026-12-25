@@ -149,6 +149,16 @@ static func duman_mesh() -> ArrayMesh:
 	return _dmesh
 
 
+## Duman gece koyu ve seyrek: gün akışı gece payını (0 gündüz – 1 gece) buradan yazar; kurulmuş bütün dumanlar birlikte geçer
+static var _duman_gk := -1.0
+
+static func duman_saati(gk: float) -> void:
+	_duman_gk = gk
+	for m: ShaderMaterial in _dmat.values():
+		m.set_shader_parameter("renk", Color(0.83, 0.82, 0.8).lerp(Color(0.2, 0.19, 0.2), gk))
+		m.set_shader_parameter("yogun", lerpf(0.26, 0.14, gk))
+
+
 static func duman_mat(gece: bool) -> ShaderMaterial:
 	var key := "g" if gece else "d"
 	if _dmat.has(key):
@@ -160,6 +170,8 @@ static func duman_mat(gece: bool) -> ShaderMaterial:
 	m.set_shader_parameter("renk", Color(0.2, 0.19, 0.2) if gece else Color(0.83, 0.82, 0.8))
 	m.set_shader_parameter("yogun", 0.14 if gece else 0.26)      # TUR-6: 0,4 → 0,26 (seyrek, ince)
 	_dmat[key] = m
+	if _duman_gk >= 0.0:
+		duman_saati(_duman_gk)
 	return m
 
 
@@ -199,7 +211,7 @@ static func duman(host: Node3D, pts: Array, lod: int, r: RandomNumberGenerator) 
 
 ## Gece: en çok n gerçek ışık (gölgesiz, kısa menzil); yalnız yakın katman
 static func isik(host: Node3D, pts: Array, lod: int, n := 2) -> void:
-	if not K.gece or lod != 0:
+	if lod != 0:
 		return
 	for i in mini(n, pts.size()):
 		var p: Vector3 = pts[i]
@@ -211,6 +223,8 @@ static func isik(host: Node3D, pts: Array, lod: int, n := 2) -> void:
 		l.shadow_enabled = false
 		l.position = p + Vector3(0, 0.9, 0)
 		l.name = "ocak_isigi"
+		l.set_meta("gun_disi", true)          # gün akışı bunu ışık olarak değil gece düğümü olarak açıp kapar
+		K.gece_dugum(l)
 		host.add_child(l)
 
 

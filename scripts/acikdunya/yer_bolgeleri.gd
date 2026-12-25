@@ -7,6 +7,8 @@ extends RefCounted
 ##   izin(bolge, kisi, gosterildi) -> {"kademe", "neden", "kagit"}
 ##     kisi: {"taraf": "O"|"B"|"", "kilik": "osmanli"|"fesli"|"bizans"|"sade", "kagit": [..], "gece": bool, "donem": "once"|"kusatma"|"fetih"}
 
+const EskiKapi := preload("res://scripts/world/ist/eski_kapi.gd")
+
 const SERBEST := 0     # dolaşır, kimse bakmaz (yalnız kötü davranış sayılır)
 const GOZ := 1         # girebilir ama göz üstünde
 const IZIN := 2        # kâğıt ister: durdurur, kâğıdı yoksa dışarı kadar eşlik eder
@@ -22,6 +24,7 @@ const KURAL := {
 		"otag": {"sahip": "O", "O": [IZIN, IZIN], "B": [YASAK, YASAK], "": [IZIN, IZIN], "kagit": ["tezkire"], "kilik": false},
 		"sehir": {"sahip": "B", "O": [YASAK, YASAK], "B": [SERBEST, GOZ], "": [GOZ, IZIN], "kagit": ["guest_pass"], "kilik": true},
 		"kapi": {"sahip": "B", "O": [YASAK, YASAK], "B": [GOZ, IZIN], "": [IZIN, IZIN], "kagit": ["guest_pass"], "kilik": false},
+		"sur_onu": {"sahip": "B", "O": [YASAK, YASAK], "B": [GOZ, IZIN], "": [IZIN, YASAK], "kagit": [], "kilik": false},
 		"saray": {"sahip": "B", "O": [YASAK, YASAK], "B": [IZIN, IZIN], "": [IZIN, IZIN], "kagit": ["guest_pass"], "kilik": false},
 		"sur_ustu": {"sahip": "B", "O": [YASAK, YASAK], "B": [GOZ, IZIN], "": [IZIN, YASAK], "kagit": ["guest_pass"], "kilik": false},
 		"galata": {"sahip": "G", "O": [GOZ, IZIN], "B": [GOZ, IZIN], "": [SERBEST, IZIN], "kagit": ["tezkire", "guest_pass"], "kilik": false},
@@ -47,7 +50,7 @@ const KURAL := {
 		"halic_sehir": {"sahip": "O", "O": [SERBEST, GOZ], "B": [GOZ, IZIN], "": [SERBEST, GOZ], "kagit": ["tezkire"], "kilik": true},
 		"halic_osmanli": {"sahip": "O", "O": [SERBEST, SERBEST], "B": [GOZ, IZIN], "": [SERBEST, GOZ], "kagit": ["tezkire"], "kilik": true}}}
 
-const ONCELIK := {"otag": 90, "saray": 80, "kapi": 70, "sur_ustu": 60, "halic_sehir": 40, "halic_osmanli": 40, "galata": 30,
+const ONCELIK := {"otag": 90, "saray": 80, "kapi": 70, "sur_onu": 65, "sur_ustu": 60, "halic_sehir": 40, "halic_osmanli": 40, "galata": 30,
 	"ordugah": 20, "sehir": 10}
 
 
@@ -132,10 +135,17 @@ static func v1() -> Array:
 	# Ordugâh: hendeğin 28 m önünden ovanın içine (iki ordu arasındaki şerit kuralsızdır: orası savaş alanı)
 	o.append(yap("ordugah", "ordugah", func(p: Vector3) -> bool: return p.z > 44.0 and not World1453.is_water(p.x, p.z), -1,
 		{"kutu": Rect2(-600.0, 44.0, 1300.0, 620.0)}))
+	# Kara kapısı: açıkken iki yanı da kapının yeridir; kuşatmada kapalı ve örülüyken dışı sur önüdür (bekçi dışarıda durmaz)
 	for i in World1453.LAND_GATES.size():
 		var gx: float = World1453.LAND_GATES[i]
-		o.append(yap("kapi_kara_%d" % i, "kapi", func(p: Vector3) -> bool: return absf(p.x - gx) < 9.0 and p.z > -14.0 and p.z < 34.0, -1,
+		var kad: String = EskiKapi.AD[i]
+		o.append(yap("kapi_kara_%d" % i, "kapi", func(p: Vector3) -> bool:
+			return absf(p.x - gx) < 9.0 and p.z > -14.0 and p.z < (34.0 if EskiKapi.acik_kurulsun(kad) else 16.7), -1,
 			{"kutu": Rect2(gx - 9.0, -14.0, 18.0, 48.0)}))
+	# Sur önü (yalnız kuşatmada): dış surun dibinden hendeğin ova yakasına. Uyarı da ok da surun üstünden gelir (sur_onu.gd)
+	o.append(yap("sur_onu", "sur_onu", func(p: Vector3) -> bool: return EskiKapi.kusatma and p.y < 6.0 and p.z > 16.7 and p.z < 38.0, -1,
+		{"kutu": Rect2(World1453.WALL_N_X, 16.7, 700.0 - World1453.WALL_N_X, 21.3), "uzaktan": true,
+			"gozcu": func(p: Vector3) -> Vector3: return Vector3(p.x, 10.0, 19.0)}))
 	for i in World1453.HORN_GATE_Z.size():
 		var hm := Vector2(World1453.HORN_S_X, float(World1453.HORN_GATE_Z[i]))
 		o.append(yap("kapi_halic_%d" % i, "kapi", daire(hm, 11.0), -1, {"kutu": daire_kutu(hm, 11.0)}))

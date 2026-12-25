@@ -326,12 +326,15 @@ func _arrow_volley(at: Vector3) -> void:
 	mark.queue_free()
 	Vfx.dust(self, at, 0.4)
 	Audio.sfx("pick_tap", -6.0, 1.8)
+	var ok_rn := RandomNumberGenerator.new()
+	ok_rn.randomize()
 	for i in 3:
 		var a := MeshInstance3D.new()      # tüylü ok, toprağa saplı (çıplak ince silindirdi)
 		a.mesh = Assault.arrow_mesh()
 		add_child(a)
-		a.position = at + Vector3(randf_range(-0.5, 0.5), 0.25, randf_range(-0.5, 0.5))
-		a.rotation = Vector3(-1.15 + randf_range(-0.2, 0.2), randf_range(-0.5, 0.5), 0)
+		var q := at + Vector3(randf_range(-0.5, 0.5), 0, randf_range(-0.5, 0.5))
+		q.y = Blachernae.zemin_y(q.x, q.z)
+		a.transform = Assault.sapli(q, Vector3(0, 0, 1), ok_rn, 0.0)      # surdan gelir, ucu toprakta (temreni havaya bakıyordu)
 		get_tree().create_timer(6.0, false).timeout.connect(a.queue_free)
 	var d := Vector2(player.global_position.x - at.x, player.global_position.z - at.z).length()
 	if d < 1.1 and (phase == "carry" or (phase == "retreat" and carried)):
@@ -591,11 +594,7 @@ func _wall_fight() -> void:
 		tower_won = gn.duelist == null or not is_instance_valid(gn.duelist) or not gn.duelist.alive()
 		if tower_won:
 			await hud.say("SPK_TOLGA", "D30O_T_TOWER_WON")
-		if player.global_position.y > Blachernae.WALK_Y + 3.0:
-			await hud.fade_to(1.0, 0.4)
-			player.ladder = null
-			player.global_position = tower_ladder.global_position + Vector3(-1.2, 0.05, 0.0)
-			await hud.fade_to(0.0, 0.4)
+		await _kuleden_in()
 	elif _duel_won:
 		await hud.say("SPK_TOLGA", "D30O_T_DUEL")
 		await _tower_assault(gn)
@@ -644,6 +643,8 @@ func _wall_fight() -> void:
 	for g in guards:          # kaçış başlayana dek nöbetçiler bakar, dürtmez (_flee_loop yeniden açar)
 		g.active = false
 	hud.set_objective("")
+	if _yol_disi():      # kareyi kulenin ardındaki geçitten çektiyse: muhafızlar tam oradan çıkacak
+		await _kuleden_in()
 	await hud.say("SPK_EMPEROR", "D30O_E_01")
 	# İmparator'un sözüyle muhafızlar kapılardan dökülür; Tolga konuşurken oyuncu serbesttir (kaçıştan önce 39 sn
 	# kıpırdayamıyordu)
@@ -728,11 +729,37 @@ func _tower_assault(gn: Gunner) -> void:
 		# Kuleden sur yoluna doğru bakar (yana atlayıp dövüşünce mazgala dönük kalabiliyordu: VISAUDIT wall)
 		player.face(player.global_position + Vector3(-10.0, 1.9, 0.0))
 		await hud.say("SPK_TOLGA", "D30O_T_TOWER_WON")
-		# Merdivenden sur yoluna iner: İmparator sur yolunda görünür
-		await hud.fade_to(1.0, 0.4)
-		player.ladder = null
-		player.global_position = tower_ladder.global_position + Vector3(-1.2, 0.05, 0.0)
-		await hud.fade_to(0.0, 0.4)
+		await _kuleden_in()
+
+
+## Sur yolunun oynanan parçası: iki kulenin kapıları arası. Kule alınınca Tolga SUR_INIS'e iner
+const YOL_UC := 13.6
+const SUR_INIS := Vector3(13.32, Blachernae.WALK_Y + 0.05, Blachernae.WALL_Z1 - 1.3)
+
+
+## Kulenin tepesinde ya da merdiveninde, yahut kapıların ardındaki geçitte
+func _yol_disi() -> bool:
+	var p := player.global_position
+	return p.y > Blachernae.WALK_Y + 1.5 or (p.y > Blachernae.WALK_Y - 1.5 and absf(p.x) > YOL_UC)
+
+
+## Kararmada sur yoluna iner: İmparator orada görünür. Kulenin kısa merdiveni o sırada devrilmiş, yolun iç kenarında yerde
+## yatar: kuleye bir daha çıkılmaz. Takviye gelirken yeniden kuleye çıkan oyuncunun yerini kaçış hesaba katmıyor, 5 m altta
+## taşın içinden yürüyen muhafız onu kuleden atıyordu.
+func _kuleden_in() -> void:
+	await hud.fade_to(1.0, 0.4)
+	player.ladder = null
+	if _yol_disi():
+		player.global_position = SUR_INIS
+		player.face(SUR_INIS + Vector3(-10.0, 1.6, -1.0))
+	if tower_ladder.is_in_group("ladder"):
+		tower_ladder.remove_from_group("ladder")
+		for cs in tower_ladder.find_children("*", "CollisionShape3D", true, false):
+			(cs as CollisionShape3D).set_deferred("disabled", true)
+		# Yerel +Y yol boyunca doğuya, ön yüzü yukarı
+		tower_ladder.global_transform = Transform3D(Basis(Vector3.UP, 0.035) * Basis(Vector3.BACK, Vector3.RIGHT, Vector3.UP)
+			* Basis(Vector3.RIGHT, deg_to_rad(tower_ladder.tilt)), Vector3(9.3, Blachernae.WALK_Y + 0.05, Blachernae.WALL_Z0 + 0.8))
+	await hud.fade_to(0.0, 0.4)
 
 
 ## Kaybedilen dövüş: oyuncu dış kenardan aşağı, sur dibindeki çalıya düşer (sur yolundan ya da kuleden).
@@ -844,7 +871,15 @@ func _emperor_gear() -> void:
 ## çevresinde toplanırlar, öbür yandan da kuleden çıkarlar), mızraklar hücum edenlere doğrulur. Paşa boruyu bunun için
 ## çaldırır. Eskiden kazanılmış sur yolundan sebepsiz "geri!" deniyordu.
 ## _takviye İmparator'un sözünden sonra arka planda başlar; _reinforce yerleşmelerini bekler, Tolga gördüğünü söyler.
-var _takviye_hal := 0          # 0 başlamadı, 1 kapılardan çıkıyorlar, 2 yerlerindeler
+## Oyuncu bu sırada serbest dolaşır: bölükler yerini her karede ona göre alır (_boluk_adim).
+var _takviye_hal := 0          # 0 başlamadı, 1 kapılardan çıkıyorlar, 2 yerlerindeler, 3 başka iş devraldı (kaçış, yenilgi)
+## Kapıdan çıkan her asker: {s, yon (+1 batı bölüğü doğuya yürür, −1 doğu bölüğü), z (şeridi), x (batının yeri), sira,
+## bekle (çıkış ânı), onde (şeridinde önündeki), yol (yürüdüğü), yurur, dik (mızrağı dik)}
+var _boluk: Array[Dictionary] = []
+const KAPI_X := 15.5           # kulelerin sur yoluna açılan kapıları (doğuda +, batıda −)
+const ILK_SIRA := 14.7         # kapıdan çıkanın duracağı ilk yer
+const SIRA_ARA := 1.1          # aynı şeritte arka arkaya duranların arası
+const BOLUK_PAY := 1.35        # bölük oyuncuya bundan çok sokulmaz, oyuncu da hattını yarıp geçemez
 
 
 func _reinforce(flood_line := true) -> void:
@@ -860,81 +895,116 @@ func _takviye() -> void:
 	_takviye_hal = 1
 	var y := Blachernae.WALK_Y
 	var zc := (Blachernae.WALL_Z0 + Blachernae.WALL_Z1) * 0.5
-	var on_wall := absf(player.global_position.y - y) < 1.5
-	var px := player.global_position.x if on_wall else CLIMB_X
-	var taken: Array = [emperor.global_position, player.global_position]
+	var taken: Array = [emperor.global_position]
 	for g in guards:
 		if is_instance_valid(g) and is_instance_valid(g.soldier) and g.soldier.visible:
 			taken.append(g.soldier.global_position)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3031
 	var coats := [Color("7a2a24"), Color("5a6a7a"), Color("8a8e96"), Color("6a5a3a"), Color("5a2a6a")]
-	# Batı kulesinden (x -20, doğu yüzü x -16) İmparator'un ardına; tüfekçinin kulesinden (x 20, batı yüzü x 16) oyuncuya
-	# doğru. Kapıdan birer birer çıkarlar (sırayla, birbirinin içinden geçmeden), şeritlerine dağılırlar.
-	var groups := [[Vector3(-15.5, y, zc), -5.6, -1.0, 9], [Vector3(15.5, y, zc), minf(14.2, maxf(px + 3.0, 11.0)), -1.0, 6]]
-	var moves: Array = []
-	for gr: Array in groups:
-		var x0: float = gr[1]
-		if float(gr[2]) < 0.0 and (gr[0] as Vector3).x > 0.0:
-			x0 = minf(x0 + 1.1, 14.6)        # doğu bölüğü kapıdan geriye doğru dizilir (kuleye girmeden)
-		var start_x := (gr[0] as Vector3).x
-		for i in int(gr[3]):
-			var to := Vector3.INF
-			for k in 9:
-				var row := i / 3 + k / 3
-				var c := Vector3(x0 - float(row) * 1.1, y, zc + float((i + k) % 3 - 1) * 1.0)
-				var clash := false
-				for t: Vector3 in taken:
-					if Vector2(t.x - c.x, t.z - c.z).length() < 0.9:
-						clash = true
-				# Sur yolundaysa doğu bölüğü oyuncunun doğusuna dizilir: kaçarken arkadan gelirler, merdivenle arasına girmezler
-				var behind := not on_wall or start_x < 0.0 or c.x > px + 0.9
-				if not clash and absf(c.x) < 15.0 and behind:
-					to = c
-					break
-			if to == Vector3.INF:
-				continue
-			taken.append(to)
-			var s := Soldier.new(coats[(i + reinforcements.size()) % coats.size()], "stand", "helm")
-			s.set_meta("no_talk", true)
-			s.set_meta("climber", true)
-			add_child(s)
-			s.equip("spear" if i % 3 != 2 else "sword_shield", Color("7a2a24"))
-			var start: Vector3 = gr[0]
-			s.global_position = start
-			s.visible = false
-			reinforcements.append(s)
-			moves.append([s, start, to, float(i) * 0.38 + rng.randf_range(0.0, 0.08)])
+	# Batı kulesinden (x -20, doğu yüzü x -16) İmparator'un ardına dokuz, tüfekçinin kulesinden (x 20, batı yüzü x 16)
+	# oyuncunun arkasına altı muhafız. Önce çıkan en öne gider: arkadan gelen öndekinin içinden geçmez. Batının şeritleri
+	# mazgal önündeki nöbetçilerin (z 3,6 ve 2,4) arasından geçer.
+	var yerler: Array[Vector3] = []
+	for sira in 8:
+		for serit in 3:
+			var c := Vector3(-5.6 - float(sira) * SIRA_ARA, y, zc + [-1.3, -0.4, 0.6][serit])
+			if yerler.size() < 9 and taken.all(func(q: Vector3) -> bool: return Vector2(q.x - c.x, q.z - c.z).length() >= 0.9):
+				yerler.append(c)
+	for i in yerler.size():
+		_boluk_ekle(coats, i, 1, yerler[i].z, yerler[i].x, 0, float(i) * 0.38 + rng.randf_range(0.0, 0.08))
+	for i in 6:
+		_boluk_ekle(coats, i, -1, zc + [-0.8, 0.15, 1.1][i % 3], 0.0, i / 3, float(i) * 0.38 + rng.randf_range(0.0, 0.08))
 	Audio.sfx("war_cry", -7.0, 0.9)       # Tolga'nın sözünün altında
 	Audio.stinger("warn", -10.0)
 	var t := 0.0
-	var all_in := false
-	while not all_in and t < 7.0:
+	while _takviye_hal < 3:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
+		if _takviye_hal >= 3:
+			break
 		var dt := get_process_delta_time()
 		t += dt
-		all_in = true
-		for mv: Array in moves:
-			var s := mv[0] as Soldier
-			var a: Vector3 = mv[1]
-			var b: Vector3 = mv[2]
-			var k := clampf((t - float(mv[3])) * 4.2 / maxf(a.distance_to(b), 0.5), 0.0, 1.0)
-			if k < 1.0:
-				all_in = false
-			if k <= 0.0:
+		if not _boluk_adim(dt, t) or t > 7.0:
+			_takviye_hal = 2
+
+
+func _boluk_ekle(coats: Array, i: int, yon: int, z: float, x: float, sira: int, bekle: float) -> void:
+	var s := Soldier.new(coats[reinforcements.size() % coats.size()], "stand", "helm")
+	s.set_meta("no_talk", true)
+	s.set_meta("climber", true)
+	add_child(s)
+	s.equip("spear" if i % 3 != 2 else "sword_shield", Color("7a2a24"))
+	s.global_position = Vector3(-KAPI_X * yon, Blachernae.WALK_Y, (Blachernae.WALL_Z0 + Blachernae.WALL_Z1) * 0.5)
+	s.visible = false
+	reinforcements.append(s)
+	var onde: Soldier = null
+	for b in _boluk:
+		if b.yon == yon and absf(b.z - z) < 0.5:
+			onde = b.s
+	_boluk.append({"s": s, "yon": yon, "z": z, "x": x, "sira": sira, "bekle": bekle, "onde": onde, "yol": 0.0, "yurur": true, "dik": false})
+
+
+## Bölüklerin bir karesi. Batı bölüğü yerine yürür. Doğu bölüğü oyuncunun 3 m ardına sokulur, geri gitmez: kaçarken hep
+## arkadadır, merdivenle arasına girmez. Yer hesabı başta bir kez yapılıyordu: serbest dolaşan oyuncunun içinden geçiyor,
+## ya da o dönüp gelince merdivenin tarafında kalıyorlardı. Oyuncu da iki hattı yarıp geçemez. Dönen: hâlâ yürüyen var mı
+func _boluk_adim(dt: float, t: float) -> bool:
+	var p := player.global_position
+	var yolda := absf(p.y - Blachernae.WALK_Y) < 1.5
+	var on := clampf((p.x if yolda else CLIMB_X) + 3.0, 11.0, ILK_SIRA)
+	var engel: Array = _wall_allies().map(func(d: Duelist) -> Vector3: return d.global_position)
+	var hareket := false
+	var hat := {1: -ILK_SIRA, -1: -ILK_SIRA}      # her bölüğün en öndeki adamı (kendi yönünde)
+	for b in _boluk:
+		var s: Soldier = b.s
+		if not is_instance_valid(s):
+			continue
+		var yon: float = b.yon
+		var u := s.global_position.x * yon
+		var hedef: float = b.x if yon > 0.0 else -(on + float(b.sira) * SIRA_ARA)
+		if is_instance_valid(b.onde):
+			var o: Soldier = b.onde
+			hedef = minf(hedef, (o.global_position.x * yon if o.visible else -KAPI_X) - SIRA_ARA)
+		if yolda and p.x * yon > u:
+			hedef = minf(hedef, maxf(p.x * yon - BOLUK_PAY, -ILK_SIRA))      # kapının ağzında dikileni önüne katar
+		for q: Vector3 in engel:
+			if q.x * yon > u and absf(q.z - float(b.z)) < 0.7:
+				hedef = minf(hedef, q.x * yon - 0.9)
+		if not s.visible:
+			if t < float(b.bekle):
+				hareket = true
+				continue
+			if hedef < -KAPI_X + 0.75:      # önü dolu: kapının içinde bekler
 				continue
 			s.visible = true
-			# Kapıdan önce düz çıkar, sonra şeridine kayar (yan yana koşanlar birbirinin içinden geçmesin)
-			var p := Vector3(lerpf(a.x, b.x, k), y, lerpf(a.z, b.z, clampf(k * 3.0, 0.0, 1.0)))
-			s.global_position = p
-			s.face_toward(Vector3(b.x, y, b.z) + Vector3(signf(b.x - a.x), 0, 0))
-			if s.rig:
-				s.rig.activity = ("run_a" if fmod(t * 2.6 + float(mv[3]), 1.0) < 0.5 else "run_b") if k < 1.0 else "thrust_a"
-			if k >= 1.0:
-				s.face_toward(player.global_position if on_wall else Vector3(CLIMB_X, y, 40.0))
-	_takviye_hal = 2
+		var kalan := hedef - u
+		b.yurur = kalan > (0.01 if b.yurur else 0.35)      # yürüyen oyuncunun ardında kıpır kıpır etmez
+		if b.yurur:
+			hareket = true
+			var adim := minf(4.2 * dt, kalan)
+			u += adim
+			b.yol = float(b.yol) + adim
+			# Kapıdan önce ortadan çıkar, sonra şeridine kayar (yan yana koşanlar birbirinin içinden geçmesin)
+			var zc := (Blachernae.WALL_Z0 + Blachernae.WALL_Z1) * 0.5
+			s.global_position = Vector3(u * yon, Blachernae.WALK_Y, lerpf(zc, b.z, clampf((u + KAPI_X) / 0.9, 0.0, 1.0)))
+			s.face_toward(s.global_position + Vector3(yon, 0, 0))
+		else:
+			s.face_toward(p if yolda else Vector3(CLIMB_X, p.y, 40.0))
+		if s.rig:
+			if b.yurur:
+				s.rig.activity = "run_a" if fmod(float(b.yol) * 0.62, 1.0) < 0.5 else "run_b"
+			else:
+				# Dibindekine mızrak uzatılmaz (kameranın içinden geçiyordu): dik tutar, yolu keser
+				b.dik = yolda and s.global_position.distance_to(p) < (2.5 if b.dik else 2.2)
+				s.rig.activity = "" if b.dik else "thrust_a"
+		hat[int(b.yon)] = maxf(hat[int(b.yon)], u)
+	if yolda:
+		var x := clampf(p.x, hat[1] + BOLUK_PAY, -hat[-1] - BOLUK_PAY)
+		if absf(x - p.x) > 0.001:
+			player.velocity.x = 0.0
+			player.move_and_collide(Vector3(clampf(x - p.x, -7.0 * dt, 7.0 * dt), 0, 0))
+	return hareket
 
 
 ## Geri çekilme borusu: Paşa'nın "Boru çaldı, geri!" sözünden önce duyulur (davul ve tıkırtı çalıyordu; 38o'daki boru)
@@ -1063,6 +1133,7 @@ func _retreat_fade() -> void:
 	await hud.say("SPK_ZAGANOS", "D30O_Z_RETREAT")
 	await hud.fade_to(1.0, 0.5)
 	emperor.visible = false
+	_takviye_hal = 3
 	_clear_field()
 	# Sur yolundaki herkes (yatan cesetler, nöbetçiler) dolu sayılır: muhafız boş mazgala geçer
 	var busy: Array = []
@@ -1108,7 +1179,6 @@ func _retreat_fade() -> void:
 func _flee_down() -> void:
 	_late = _late_azap()
 	wounded.visible = true
-	tower_ladder.remove_from_group("ladder")          # kuleye geri çıkılmaz
 	var allies := _wall_allies()
 	var crenels := _crenels(allies)
 	# Kaçanların ordugâhta durduğu yerler (bozgundakiler buralara varmaz: iç içe durmasınlar)
@@ -1289,24 +1359,21 @@ func _chase_step(c: Array, want: Vector3, dt: float, near: Array[Node3D], at_pla
 			s.rig.activity = "thrust_a"
 
 
-## Kovalayanlar: doğu bölüğü (kulenin kapısından gelip oyuncunun arkasında dizilmişler); azsa kapıdan iki muhafız daha
-## çıkar. Her biri: [asker, öndekine göre x farkı, şeridi (z), yürüdüğü yol]
+## Kovalayanlar: doğu bölüğü (kulenin kapısından gelip oyuncunun arkasında dizilmişler); azsa kapının içinde sırasını
+## bekleyenler de çıkar. Her biri: [asker, öndekine göre x farkı, şeridi (z), yürüdüğü yol]
 func _chasers() -> Array:
+	_takviye_hal = 3
 	var px := player.global_position.x
 	var list: Array[Soldier] = []
 	for s in reinforcements:
 		if is_instance_valid(s) and s.visible and s.global_position.x > maxf(px, CLIMB_X) + 0.4:
 			list.append(s)
-	var zc := (Blachernae.WALL_Z0 + Blachernae.WALL_Z1) * 0.5
-	for k in maxi(0, 2 - list.size()):
-		var s := Soldier.new([Color("8a8e96"), Color("7a2a24")][k], "stand", "helm")
-		s.set_meta("no_talk", true)
-		s.set_meta("climber", true)
-		add_child(s)
-		s.equip("spear", Color("7a2a24"))
-		s.global_position = Vector3(15.4, Blachernae.WALK_Y, zc + (float(k) - 0.5) * 1.3)
-		reinforcements.append(s)
-		list.append(s)
+	for b in _boluk:
+		if list.size() < 2 and b.yon < 0 and not b.s in list:
+			if not (b.s as Soldier).visible:
+				(b.s as Soldier).visible = true
+				(b.s as Soldier).global_position = Vector3(KAPI_X, Blachernae.WALK_Y, b.z)
+			list.append(b.s)
 	# Öndeki: merdivenin başına en yakın olan (iterken ötekilerin önünden geçmez); ötekiler en az 0,9 m arkasında yürür
 	var spot := Vector3(CLIMB_X, Blachernae.WALK_Y, Blachernae.WALL_Z1 - 1.0)
 	list.sort_custom(func(a: Soldier, b: Soldier) -> bool: return a.global_position.distance_to(spot) < b.global_position.distance_to(spot))
@@ -1688,6 +1755,7 @@ func _lie_injured() -> void:
 ## Boru çalar, bölük çekilir; yerdeki kâtibi kimse görmez. Kalkmayı dener, bacak tutmaz.
 func _left_behind() -> void:
 	await _reinforce(false)
+	_takviye_hal = 3
 	_start_rout(false, [player.global_position])
 	await _boru()
 	hud.bark("SPK_ZAGANOS", "D30O_Z_RETREAT", 4.5)
@@ -1723,9 +1791,10 @@ func _captured() -> void:
 	await hud.card([[tr("UI_CH30O_CAPTIVE"), 24, Color("f2e6c9")]], 2.4)
 	hud.clear_card()
 	emperor.visible = false      # kararmada (oyuncu ona bakarken bir karede siliniyordu)
-	for r in _routs:
+	for r in _routs:      # gizlenince taşı ve oku düşmeyi sürdürüyordu
 		if is_instance_valid(r):
-			r.visible = false
+			r.queue_free()
+	_routs.clear()
 	var grant := _captors(player.global_position)
 	player.face(grant.global_position + Vector3(0, 1.5, 0))
 	await hud.fade_to(0.0, 0.8)

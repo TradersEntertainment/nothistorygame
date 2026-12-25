@@ -12,6 +12,13 @@ const UZAK_ISIK := preload("res://scripts/world/ist/hayat_uzak_isik.gd")
 const YAKIN := 170.0
 const UZAK := 720.0
 const KAYMA := 25.0
+const GECE_KAT := ["pencere", "alev_n", "parilti_n"]
+const GUNDUZ_KAT := ["insan_g", "bez_g"]
+const KATI_R := 40.0
+const KATI_CAP := 96
+var gece_kok: Node3D = null
+var _kati: StaticBody3D = null
+var _kati_son := Vector3(1e9, 0, 1e9)
 
 var dunya: Node3D
 var gece := false
@@ -135,10 +142,22 @@ func _kur() -> void:
 	(K["kutu"] as IstHayatKatman).gorunum(IstHayatMesh.kutu(), _std(false), 0.0, 420.0, 3500)
 	(K["cadir"] as IstHayatKatman).gorunum(IstHayatMesh.cadir(), _std(false), 0.0, 120.0, 60)["yakin"] = true      # gölgeli bez çadır
 	(K["cadir"] as IstHayatKatman).gorunum(IstHayatMesh.cadir(), _std(false), 120.0, 1800.0, 1200)
-	if gece:
-		var qm := QuadMesh.new()
-		qm.size = Vector2(0.5, 0.8)
-		(K["pencere"] as IstHayatKatman).gorunum(qm, _std(true), 0.0, 450.0, 5000)
+	(K["insan_g"] as IstHayatKatman).gorunum(IstHayatMesh.insan(), mi, 0.0, YAKIN, 1100)
+	(K["insan_g"] as IstHayatKatman).gorunum(IstHayatMesh.insan_uzak(), mi, YAKIN, UZAK, 3200)
+	(K["bez_g"] as IstHayatKatman).gorunum(IstHayatMesh.bez(), _sh("ist_bez"), 0.0, 900.0, 300)
+	(K["kandil"] as IstHayatKatman).gorunum(IstHayatMesh.kandil(), _std(false), 0.0, 110.0, 400)
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.5, 0.8)
+	(K["pencere"] as IstHayatKatman).gorunum(qm, _std(true), 0.0, 450.0, 5000)
+	(K["alev_n"] as IstHayatKatman).gorunum(Flame.flame_mesh(), Flame.mat("flame", 1.5), 0.0, 800.0, 900)
+	(K["parilti_n"] as IstHayatKatman).gorunum(Flame.glow_mesh(), Flame.mat("glow", 0.55, Color("ffd890"), Color("ff7a20")), 0.0, 1000.0, 1500)
+	# Gece katmanları tek düğümün altında. Adı "UzakIsiklar": günün akışı (acikdunya/gun_cevre.gd) bu düğümü akşam açar,
+	# sabah kapar; gündüz katmanları da onun görünürlüğünü izler
+	gece_kok = Node3D.new()
+	gece_kok.name = "UzakIsiklar"
+	gece_kok.visible = gece
+	add_child(gece_kok)
+	gece_kok.visibility_changed.connect(_gece_degisti)
 	(K["alev"] as IstHayatKatman).gorunum(Flame.flame_mesh(), Flame.mat("flame", 1.5), 0.0, 800.0, 900)
 	(K["parilti"] as IstHayatKatman).gorunum(Flame.glow_mesh(), Flame.mat("glow", 0.55, Color("ffd890"), Color("ff7a20")), 0.0, 1000.0, 1500)
 	for k: String in K:
@@ -146,10 +165,10 @@ func _kur() -> void:
 		if kt.views.is_empty():
 			continue
 		LoadingScreen.nabiz("hayat_katman")
-		kt.kur(self)
+		kt.kur(gece_kok if k in GECE_KAT else self)
 	LoadingScreen.nabiz("hayat_katman")
-	if gece:
-		print("ISTUZAKISIK ", UZAK_ISIK.kur(self, K, IstSehir.sokak))
+	print("ISTUZAKISIK ", UZAK_ISIK.kur(gece_kok, K, IstSehir.sokak, gece))
+	_gunduz_goster(not gece)
 	kur_ms = Time.get_ticks_msec() - t0
 	print("ISTHAYAT kur_ms=%d %s" % [kur_ms, veri.ist])
 	print("ISTEVONBELLEK ", IstEvler.ob_say)
@@ -159,6 +178,68 @@ func _kur() -> void:
 		LoadingScreen.nabiz("hayat_yakin")
 		print("ISTHAYAT yakin_kur_ms=%d" % (Time.get_ticks_msec() - t1))
 	yenile_hepsi()
+
+
+func _gece_degisti() -> void:
+	if gece_kok != null and is_instance_valid(gece_kok) and is_inside_tree():
+		_gunduz_goster(not gece_kok.visible)
+		for k: String in GECE_KAT + GUNDUZ_KAT:
+			(K[k] as IstHayatKatman).yenile(_son)          # kapalıyken yenilenmedi
+
+
+func _gunduz_goster(acik: bool) -> void:
+	for k: String in GUNDUZ_KAT:
+		for v: Dictionary in (K[k] as IstHayatKatman).views:
+			if v.has("mmi"):
+				(v["mmi"] as Node3D).visible = acik
+
+
+func _acik(k: String) -> bool:
+	if gece_kok == null:
+		return true
+	return gece_kok.visible if k in GECE_KAT else (not gece_kok.visible if k in GUNDUZ_KAT else true)
+
+
+## Oyuncunun yanındaki çadırların, kasaların ve yüklerin çarpışması (kayıtlar yalnız çizimdi: içlerinden yürünüyordu)
+func _kati_adim(p: Vector3) -> void:
+	if Vector2(p.x - _kati_son.x, p.z - _kati_son.z).length() < 8.0:
+		return
+	_kati_son = p
+	if _kati == null:
+		_kati = StaticBody3D.new()
+		_kati.name = "HayatKati"
+		_kati.set_meta("soft", true)
+		add_child(_kati)
+	var i := 0
+	for ad: String in ["cadir", "kutu"]:
+		var kt: IstHayatKatman = K[ad]
+		var c0 := Vector2i(floori(p.x / IstHayatKatman.CELL), floori(p.z / IstHayatKatman.CELL))
+		for dx in range(-1, 2):
+			for dz in range(-1, 2):
+				var a: PackedFloat32Array = kt.cells.get(c0 + Vector2i(dx, dz), PackedFloat32Array())
+				for j in a.size() / kt.stride:
+					var o := j * kt.stride
+					if i >= KATI_CAP or Vector2(a[o + 3] - p.x, a[o + 11] - p.z).length() > KATI_R:
+						continue
+					var b := Basis(Vector3(a[o], a[o + 4], a[o + 8]), Vector3(a[o + 1], a[o + 5], a[o + 9]), Vector3(a[o + 2], a[o + 6], a[o + 10]))
+					var s := b.get_scale().abs()
+					var m := Vector3(a[o + 3], a[o + 7], a[o + 11])
+					if ad == "cadir":
+						m.y += 1.2 * s.y
+						s = Vector3(3.7, 2.4, 3.7) * s
+					elif minf(s.x, s.z) < 0.4 or s.y < 0.4 or m.y - s.y * 0.5 > IstGeo.h(m.x, m.z) + 0.6:
+						continue                # ip, direk, baca, sur üstündeki kasa
+					if i >= _kati.get_child_count():
+						var y := CollisionShape3D.new()
+						y.shape = BoxShape3D.new()
+						_kati.add_child(y)
+					var cs := _kati.get_child(i) as CollisionShape3D
+					(cs.shape as BoxShape3D).size = s
+					cs.transform = Transform3D(b.orthonormalized(), m)
+					cs.disabled = false
+					i += 1
+	for j in range(i, _kati.get_child_count()):
+		(_kati.get_child(j) as CollisionShape3D).disabled = true
 
 
 func _bakan() -> Vector3:
@@ -174,7 +255,8 @@ func yenile_hepsi() -> void:
 	var p := _bakan()
 	_son = p
 	for k: String in K:
-		(K[k] as IstHayatKatman).yenile(p)
+		if _acik(k):
+			(K[k] as IstHayatKatman).yenile(p)
 	_kuyruk.clear()
 
 
@@ -200,6 +282,7 @@ func _process(dt: float) -> void:
 
 func _process_ic(dt: float) -> void:
 	var p := _bakan()
+	_kati_adim(p)
 	if Vector2(p.x - _son.x, p.z - _son.z).length() > KAYMA and _kuyruk.is_empty():
 		_son = p
 		_kuyruk = K.keys()
@@ -209,7 +292,8 @@ func _process_ic(dt: float) -> void:
 			if _kuyruk.is_empty():
 				break
 			var k: String = _kuyruk.pop_back()
-			(K[k] as IstHayatKatman).yenile(_son)
+			if _acik(k):
+				(K[k] as IstHayatKatman).yenile(_son)
 	_day_t += dt
 	if _day_t > 0.6:
 		_day_t = 0.0

@@ -35,8 +35,8 @@ const PLACE := {
 	"balikci_iskelesi": [
 		["iskele", 0, 0, 2.0, 90], ["kayik", -5.0, 0, -3.0, 20], ["kayik", 5.0, 0, -3.5, -15], ["ag_sehpasi", -1.0, 0, -4.2, 0],
 		["balik_agi", 2.0, 0, -2.0, 0], ["balik_kasasi", -2.8, 0, -0.6, 0], ["balik_kasasi", -2.2, 0, -0.6, 0], ["balik_kurutma", 3.0, 0, -5.2, 0],
-		["capa", 0.5, 0, -0.5, 0], ["kurek", -3.4, 0, -1.4, 0], ["halat_rulo", 1.0, 0, 0.0, 0], ["palamar_babasi", 1.0, 0, 4.4, 0],
-		["marti", 2.0, 0.78, 0.0, 0], ["kedi", -3.5, 0, 1.2, 80], ["fici", 6.0, 0, 0.8, 0],
+		["capa", 0.5, 0, -0.5, 0], ["kurek", -3.4, 0, -1.4, 0], ["halat_rulo", 1.0, 0, 0.0, 0], ["palamar_babasi", 1.7, 0, -0.4, 0],
+		["marti", 0.4, 0.84, 3.4, 0], ["kedi", -3.5, 0, 1.2, 80], ["fici", 6.0, 0, 0.8, 0],
 	],
 	"bostan_kosesi": [
 		["bostan_sirasi", -3.0, 0, -1.0, 0], ["bostan_sirasi", 1.0, 0, -1.0, 0], ["bostan_sirasi", -3.0, 0, 1.2, 0], ["bostan_sirasi", 1.0, 0, 1.2, 0],
@@ -101,6 +101,16 @@ static func _sp(k: float) -> float:
 	return clampf(0.9 + k * 0.3, 1.0, 1.3)
 
 
+## Birbirine dayanan ya da üst üste duran çiftler: [öğe, taşıyanı]. Aralık çarpanı yalnız taşıyana uygulanır; öğe ona göre
+## durur (merdiven yapı iskelesine değmeden boşluğa yaslanıyor, terazi tezgâhtan kayıyordu)
+const DAYANAN := {"sur_onarim_santiyesi": {"merdiven": "yapi_iskelesi"}, "pazar_kosesi": {"terazi": "tezgah"},
+	"balikci_iskelesi": {"marti": "iskele", "palamar_babasi": "iskele"}}
+## Tohumlu kurulumda (şehirdeki köşeler) kimi zaman konmayan, yeri ve yönü biraz oynayan küçük eşya
+const KUCUK := ["amfora", "sepet", "cuval", "kedi", "kopek", "tavuk", "tabure", "testi", "saksi", "kutuk", "su_birikintisi", "cop", "sandik",
+	"balik_kasasi", "kurek", "esek_semeri", "kumas_topu", "buhurdan", "yer_yatagi", "fici"]
+
+
+## host'ta "tohum" metası varsa köşe o tohumla biraz değişir: aynalanır, küçük eşyanın kimi eksik, kimi kaymış durur
 static func build_set(name: String, host: Node3D, k: float, lod: int) -> Node3D:
 	if not PLACE.has(name):
 		return null
@@ -108,10 +118,31 @@ static func build_set(name: String, host: Node3D, k: float, lod: int) -> Node3D:
 	root.name = "set_" + name
 	host.add_child(root)
 	var sp := _sp(k)
+	var rng := RandomNumberGenerator.new()
+	var cesitli := host.has_meta("tohum")
+	rng.seed = hash([name, int(host.get_meta("tohum", 0))])
+	var ayna := -1.0 if cesitli and rng.randf() < 0.5 and name != "balikci_iskelesi" else 1.0
+	var tasiyan := {}
 	for r in PLACE[name]:
 		var it := Node3D.new()
 		it.position = Vector3(r[1] * sp, r[2], r[3] * sp)
 		it.rotation_degrees.y = r[4]
+		var dy: Dictionary = DAYANAN.get(name, {})
+		if dy.has(r[0]) and tasiyan.has(dy[r[0]]):
+			var t: Array = tasiyan[dy[r[0]]]
+			it.position = Vector3(t[1] * sp + r[1] - t[1], r[2], t[3] * sp + r[3] - t[3])
+		if not tasiyan.has(r[0]):
+			tasiyan[r[0]] = r
+		if cesitli:
+			var z := [rng.randf(), rng.randf_range(-0.22, 0.22), rng.randf_range(-0.22, 0.22), rng.randf_range(-35.0, 35.0)]
+			if r[0] in KUCUK:
+				if float(z[0]) < 0.24:
+					it.free()
+					continue
+				it.position += Vector3(z[1], 0, z[2])
+				it.rotation_degrees.y += float(z[3])
+			it.position.x *= ayna
+			it.rotation_degrees.y *= ayna
 		root.add_child(it)
 		Ayrinti.build(r[0], it, k, lod)
 	return root

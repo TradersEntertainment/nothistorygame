@@ -153,6 +153,8 @@ func _ready() -> void:
 		"knee_l": knees[0], "knee_r": knees[1], "elbow_l": elbow_l, "elbow_r": elbow_r})
 	preload("res://scripts/npc/g_deri.gd").giydir(self, rig)      # G25: kadro modeli
 	Props.share_meshes = false
+	if hat == "fez":
+		_fes_tak()
 
 
 ## "haul": iki el halatın üstünde. Halata uzak omuzdaki el öne (yüke doğru) uzanır, yakındaki el kalçanın yanında kalır;
@@ -207,11 +209,47 @@ func _yuk_acisi() -> float:
 	return atan2(d.x, d.z) if Vector2(d.x, d.z).length() > 0.01 else 0.0
 
 
-## Başlığı çıkar (Hüseyin fesi arkasına saklar): başta beyaz takke kalır
+## Kadro modelinin başlığı modele pişik (Hüseyin: sarıklı kırmızı takke), bebeğin fesi de giyinmede gizleniyor: fes hiç
+## görünmüyordu. Fes modelin baş kemiğine, takkenin üstüne geçer; çıkarınca altından takke ve sarık görünür.
+var _fes: Node3D
+
+## Takkenin yeri, modelin dinlenme uzayında (model +x'e bakar, boyu 1,0; ölçüm: tests/_cevre/kh_dene.gd "fes")
+const FES_YERI := {"huseyin": AABB(Vector3(-0.0855, 0.942, -0.0665), Vector3(0.115, 0.098, 0.115))}
+
+func _fes_tak() -> void:
+	var gd := get_node_or_null("GDeri")
+	while gd != null and not gd.giyili():
+		await get_tree().process_frame
+		if not is_inside_tree() or not is_instance_valid(gd) or gd.is_queued_for_deletion():
+			return
+	if gd == null or _fes != null or not FES_YERI.has(String(gd.ad)) or not has_hat_on():
+		return
+	var sk: Skeleton3D = gd.skel
+	var b := sk.find_bone("Head")
+	var f := EsyaModel.kur("esya_yedek_fes", FES_YERI[String(gd.ad)], {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0)})
+	if b < 0 or f == null:
+		return
+	_fes = BoneAttachment3D.new()
+	_fes.name = "Fes"
+	(_fes as BoneAttachment3D).bone_name = "Head"
+	sk.add_child(_fes)
+	var ic := Node3D.new()
+	ic.transform = sk.get_bone_global_rest(b).affine_inverse()
+	_fes.add_child(ic)
+	# Sarık arkada aşağı iner: fes de onunla birlikte 8° geriye yatar (düzken takke arkadan fesin içinden çıkıyordu)
+	var orta := (FES_YERI[String(gd.ad)] as AABB).get_center()
+	f.transform = Transform3D(Basis.IDENTITY, orta) * Transform3D(Basis(Vector3.BACK, deg_to_rad(8.0)), Vector3.ZERO) * Transform3D(Basis.IDENTITY, -orta) * f.transform
+	ic.add_child(f)
+
+
+## Başlığı çıkar (Hüseyin fesi arkasına saklar): modelde takke ve sarık, bebekte beyaz takke kalır
 func take_off_hat() -> void:
 	if _hat_node == null or not _hat_node.visible:
 		return
 	_hat_node.visible = false
+	if _fes != null:
+		_fes.visible = false
+		return
 	Props.ball(_head, 0.24, Vector3(0, 0.16, 0), Color("f3efe4"), Vector3(1.1, 0.7, 1.1), 8)
 
 

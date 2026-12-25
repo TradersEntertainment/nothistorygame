@@ -122,6 +122,7 @@ func scrub(name: String, time: float) -> void:
 		clip = name
 		_k = 0.0
 	t = time
+	loop = false          # son karede durur (döngülü klipten kalan "loop" klibi başa sarıyordu)
 	_playing = false
 
 

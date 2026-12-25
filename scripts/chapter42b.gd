@@ -76,6 +76,8 @@ func _ready() -> void:
 	else:
 		var ss := SurSetSahne.new()
 		ss.sur = sur
+		ss.dolgu = 0.0           # 7 Nisan: hendek boş, köprü yok (iki gün sonra 36b'de adamlar sokar); dolu hendekle kuruluyordu
+		ss.kalas = false
 		walls = ss
 		S = sur.sehir_ofs(0.0)
 	walls.intact = true                 # 7 Nisan: bombardıman başlamadı
@@ -130,10 +132,13 @@ func _build() -> void:
 		a.set_meta("no_talk", true)
 		add_child(a)
 		a.global_position = yard.at(Vector3(-8.5 + k * 1.2, 0, 4.5 + k * 0.6))
-		a.face_toward(yard.at(Vector3(-8.5, 0, -3.5)))
+		var hf: Vector3 = [Vector3(-8.75, 1.1, -3.8), Vector3(-7.05, 1.1, -4.1)][k]      # karşısındaki saman hedefin yüzü
+		a.face_toward(yard.at(Vector3(hf.x, 0, hf.z)))
 		a.equip("bow")
 		var loop := preload("res://scripts/npc/archer_loop.gd").new()
 		loop.reach = Vector2(7.0, 9.5)
+		if TrainingYard.Talim.acik():
+			loop.hedef = yard.at(hf)      # hedefe atar (oklar iki yana saçılıp toprağa düşüyordu)
 		a.add_child(loop)
 	for k in 2:
 		var s := Person.new(MEN[(k + 2) % MEN.size()])

@@ -68,6 +68,12 @@ func cell(x: float, z: float) -> int:
 	return 4 if k < 0 else occ[k]
 
 
+## Eşya konabilir zemin: boş hücre, doku yaması ya da yolu olmayan sıkışık toprak (_toprak_disc)
+func bos_toprak(x: float, z: float) -> bool:
+	var k := _ix(x, z)
+	return k >= 0 and (occ[k] in [0, 5] or (occ[k] == 1 and rid[k] < 0))
+
+
 ## G22b: dolgudan önceki hücre değeri (eski kayıtların çizim anı denetimleri için; dolgu yoksa cell ile aynı)
 var _taban_deg := {}
 func cell_taban(x: float, z: float) -> int:
@@ -463,7 +469,7 @@ func _build_imza(foot: Array, bands: Array, gates: Array, tohum: int) -> String:
 			if it.has("hat"):
 				continue
 			var dt: Dictionary = it.get("data", {})
-			tab.append([String(it["id"]), it["pos"], float(it["r"]), float(it.get("k", 1.0)), float(it.get("yaw", 0.0)), dt.get("gercek_olcu", Vector3.ZERO), String(dt.get("tur", ""))])
+			tab.append([String(it["id"]), it["pos"], float(it["r"]), float(it.get("k", 1.0)), float(it.get("yaw", 0.0)), dt.get("gercek_olcu", Vector3.ZERO), String(dt.get("tur", "")), it.get("damga", [])])
 		if s.has_method("oyun_alanlari"):
 			tab.append(s.oyun_alanlari())
 	var poly := IstGeo.kiyi("yarimada")
@@ -614,6 +620,7 @@ func _build_hesapla(foot: Array, bands: Array, gates: Array, tohum: int) -> void
 	for sb: Array in _sira_bilgi:
 		LoadingScreen.nabiz("sokak_hesap")
 		_avlu_ekle(sb[0], sb[1], sb[2], sb[3], sb[4], sb[5], sb[6], rng)
+	_avlu_kapilari()
 	stats["ev"] = houses.size()
 	stats["sira"] = rows
 	stats["avlu"] = avlu.size()
@@ -758,6 +765,11 @@ func _taban_kayitlardan() -> bool:
 		var v := Vector2(sin(yaw), cos(yaw))
 		var hx := minf(go.x * k * 0.5 + 6.0, r + 4.0)
 		var hz := minf(go.z * k * 0.5 + 6.0, r + 4.0)
+		var dg: Array = it.get("damga", [])           # yapıları merkezinden kaçık duran mahalle: gerçek dikdörtgeni [merkez, yarı en, yarı boy]
+		if not dg.is_empty():
+			c = dg[0]
+			hx = dg[1]
+			hz = dg[2]
 		for kk in _rect_cells(c, u, v, hx, hz, 1.0):
 			if kk >= 0 and occ[kk] != 4:
 				occ[kk] = 3
@@ -1057,8 +1069,38 @@ func _gate_road(g: Vector2, tur: String, rng: RandomNumberGenerator) -> void:
 		_add_street(pts, w, "yol", "kapi_" + tur)
 		# kapı önü: döşeli meydan ve ayrıntı köşesi
 		zemin_ek.append({"c": pts[0], "r": 9.0, "tur": "yol"})
-		oge.append({"tur": "set_sur_onarim_santiyesi" if tur == "kara" else ("set_balikci_iskelesi" if tur in ["halic", "marmara"] else "set_pazar_kosesi"),
-			"c": pts[0], "yaw": (pts[1] - pts[0]).angle(), "tohum": rng.randi() % 9973, "yer": "kapi"})
+		var tohum := rng.randi() % 9973
+		if tur in ["halic", "marmara"]:
+			# Balıkçı iskelesi kapının DENİZ yanında, suyun kıyısında (surun içinde, kuru yolun başındaydı); kıyı yakın değilse kurulmaz
+			var disa := _deniz_yonu(g, tur)
+			var q := g
+			var kuru := 0.0
+			while kuru < 45.0 and not IstGeo.su(q.x, q.y):
+				kuru += 1.0
+				q = g + disa * kuru
+			if disa != Vector2.ZERO and kuru > 6.0 and kuru < 45.0:
+				q = g + disa * (kuru - 1.5)
+				# setin iskelesi yerel +z'ye uzanır: +z denize; tahtalar kıyı düzeyinde, parçalar tek düzlemde
+				oge.append({"tur": "set_balikci_iskelesi", "c": q, "yaw": atan2(disa.x, disa.y), "tohum": tohum, "yer": "kapi", "dis": true})
+		else:
+			oge.append({"tur": "set_sur_onarim_santiyesi" if tur == "kara" else "set_pazar_kosesi",
+				"c": pts[0], "yaw": -(pts[1] - pts[0]).angle(), "tohum": tohum, "yer": "kapi"})
+
+
+## Kapının önündeki deniz yönü: kapıya en yakın deniz suru parçasının dışarı bakan dikmesi
+func _deniz_yonu(g: Vector2, tur: String) -> Vector2:
+	var pl := IstGeo.yol("halic_suru" if tur == "halic" else "marmara_suru")
+	var bd := INF
+	var o := Vector2.ZERO
+	for i in pl.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(g, pl[i], pl[i + 1])
+		if q.distance_to(g) < bd and pl[i].distance_to(pl[i + 1]) > 0.5:
+			bd = q.distance_to(g)
+			var d := (pl[i + 1] - pl[i]).normalized()
+			o = Vector2(-d.y, d.x)
+			if IstGeo.sehir_ici(q.x + o.x * 20.0, q.y + o.y * 20.0):
+				o = -o
+	return o
 
 
 ## Sokak aralığı (m): yoğunluğa göre (ada derinliği ≈ aralık: iki sıra + avlu)
@@ -1543,6 +1585,50 @@ func _avlu_ekle(c: Vector2, d: Vector2, nrm: Vector2, total: float, dep: float, 
 		return
 
 
+## Avlunun tek kapısı komşunun duvarına açılmasın (rng kullanmaz): ağzın 1,5 m önü doluysa öbür iki yönden açık olanı seçilir;
+## hiçbiri açık değilse duvar bel boyuna iner (damdan inen oyuncu içeride kalmaz)
+func _avlu_kapilari() -> void:
+	var n := 0
+	for a: Dictionary in avlu:
+		var c: Vector2 = a["c"]
+		var u: Vector2 = a["u"]
+		var v: Vector2 = a["v"]
+		var hx := float(a["hx"])
+		var hz := float(a["hz"])
+		var agiz := [[c - u * hx + v * hz * 0.2, -u], [c + u * hx + v * hz * 0.2, u], [c + v * hz, v]]      # IstMahalleDoku._avlular_hesapla ile aynı
+		var ilk := int(a["kapi"])
+		var sec := -1
+		for k in 3:
+			var e: Array = agiz[(ilk + k) % 3]
+			var yan := Vector2(-(e[1] as Vector2).y, (e[1] as Vector2).x)
+			var acik := true
+			for t: float in [0.5, 1.5]:
+				for s: float in [-0.5, 0.0, 0.5]:
+					if _yapi_var((e[0] as Vector2) + (e[1] as Vector2) * t + yan * s):
+						acik = false
+			if acik:
+				sec = (ilk + k) % 3
+				break
+		if sec == ilk:
+			continue
+		n += 1
+		if sec >= 0:
+			a["kapi"] = sec
+		else:
+			a["h"] = minf(float(a["h"]), 1.0)
+	stats["avlu_kapi"] = n
+
+
+## Nokta bir ev sırasının ya da avlunun dikdörtgeninde mi
+func _yapi_var(p: Vector2) -> bool:
+	for r: Array in _rects.get(Vector2i(floori(p.x / 16.0), floori(p.y / 16.0)), []):
+		var lo: Vector2 = r[2]
+		var hi: Vector2 = r[3]
+		if p.x >= lo.x and p.x <= hi.x and p.y >= lo.y and p.y <= hi.y and Geometry2D.is_point_in_polygon(p, r[0]):
+			return true
+	return false
+
+
 # ---------------------------------------------------------------- meydanlar, doku, öğeler
 
 ## Anıt çevresi döşeme ve ayrıntı (kalite notu 6, 7): Ayasofya (Augustaion, patrikhane ek yapıları, mumcular), forumlar
@@ -1567,12 +1653,31 @@ func _meydanlar(foot: Array) -> void:
 			_kare_doldur(w, maxf(fr - 2.0, 0.0), rad, ad, n * 101)
 		var sets := ["set_pazar_kosesi", "set_ayin_alayi", "set_meyhane_onu"] if ad != "ayasofya" else ["set_ayin_alayi", "set_pazar_kosesi", "mumcu", "set_manastir_avlusu", "mumcu"]
 		for k in sets.size():
-			var ang := k * TAU / sets.size() + 0.4
-			var p := w + Vector2.from_angle(ang) * (fr + 10.0)
-			if cell(p.x, p.y) in [0, 1]:
-				oge.append({"tur": String(sets[k]), "c": p, "yaw": ang + PI, "tohum": n * 37 + k, "yer": ad})
+			var p := Vector2.INF
+			for da: float in [0.0, 0.2, -0.2, 0.4, -0.4]:          # dik yamaca set kurulmaz: yakında düz yer yoksa vazgeçilir
+				var q := w + Vector2.from_angle(k * TAU / sets.size() + 0.4 + da) * (fr + 10.0)
+				if cell(q.x, q.y) in [0, 1] and _set_yeri(String(sets[k]), q):
+					p = q
+					break
+			if p != Vector2.INF:
+				oge.append({"tur": String(sets[k]), "c": p, "yaw": _bak(p, w), "tohum": n * 37 + k, "yer": ad})
 				_stamp_disc(p, 5.0, 5)
 		n += 1
+
+
+## Hazır köşe (set_*) buraya kurulur mu: 4,5 m çevresinde zemin en çok 1,2 m oynuyorsa (parçaları kendi zeminine oturur; daha
+## dikte tezgâhın bir ayağı yamaçta, sıra basamak basamak kalıyordu). Küçük öğeler (mumcu, kuyu, ağaç) her yere.
+static func _set_yeri(tur: String, p: Vector2) -> bool:
+	if not tur.begins_with("set_"):
+		return true
+	var a := IstGeo.h(p.x, p.y)
+	var b := a
+	for i in 8:
+		var q := p + Vector2.from_angle(i * TAU / 8.0) * 4.5
+		var y := IstGeo.h(q.x, q.y)
+		a = minf(a, y)
+		b = maxf(b, y)
+	return b - a <= 1.2
 
 
 ## DOKU-3: ünlü eserlerin (yan görev eserleri, UNLU listesi, k ≥ 0,6 kiliseler/anıtlar) çevresinde evden ÖNCE meydan halkası
@@ -1680,9 +1785,9 @@ func _eser_meydan_doldur() -> void:
 					if not cell(qq.x, qq.y) in [0, 1, 5]:
 						ok = false
 						break
-				if not ok:
+				if not ok or not _set_yeri(String(sets[k]), q):
 					continue
-				oge.append({"tur": String(sets[k]), "c": q, "yaw": ang + PI, "tohum": h0 * 13 + k, "yer": String(e["id"])})
+				oge.append({"tur": String(sets[k]), "c": q, "yaw": _bak(q, c), "tohum": h0 * 13 + k, "yer": String(e["id"])})
 				_stamp_disc(q, 4.0, 5)
 				nset += 1
 				break
@@ -1693,7 +1798,7 @@ func _eser_meydan_doldur() -> void:
 			var ang := (k + 0.5) * TAU / nm + 0.3
 			var q := c + Vector2.from_angle(ang) * (r0 + 5.0)
 			if cell(q.x, q.y) in [0, 1, 5]:
-				meydan.append({"c": q, "yaw": ang + PI, "tohum": h0 * 7 + k})
+				meydan.append({"c": q, "yaw": _bak(q, c), "tohum": h0 * 7 + k})
 	stats["eser_oge"] = nset
 
 
@@ -1737,6 +1842,8 @@ func _kare_doldur(c: Vector2, r0: float, R: float, yer: String, h0: int) -> int:
 			if best == Vector2.INF:
 				continue
 			var dl: Array = ["set_pazar_kosesi", "mumcu", "kuyu", "set_pazar_kosesi"] if yer in FORUM_IDS else ["agac_kumesi", "mumcu", "kuyu", "agac_kumesi"]
+			if not _set_yeri(dl[(i + j * 3) & 3], best):
+				dl = ["agac_kumesi", "mumcu", "kuyu", "agac_kumesi"]
 			oge.append({"tur": dl[(i + j * 3) & 3], "c": best, "yaw": float(i * 1.7 + j), "tohum": h0 * 11 + i * 31 + j, "yer": yer})
 			_stamp_disc(best, 3.5, 5)
 			dolu[Vector2i(i, j)] = true
@@ -2039,14 +2146,19 @@ func _serit_meydan(c: Vector2, rng: RandomNumberGenerator) -> bool:
 		var tohum := rng.randi() % 9973
 		if r < 0.4:
 			_stamp_disc(q, 6.0, 5)
-			oge.append({"tur": "ciftlik", "c": q, "yaw": a + PI, "tohum": tohum, "yer": "serit_meydan"})
+			oge.append({"tur": "ciftlik", "c": q, "yaw": _bak(q, mc), "tohum": tohum, "yer": "serit_meydan"})
 		elif r < 0.65:
 			_stamp_disc(q, 4.0, 5)
-			oge.append({"tur": "kulube_bag", "c": q, "yaw": a + PI, "tohum": tohum, "yer": "serit_meydan"})
+			oge.append({"tur": "kulube_bag", "c": q, "yaw": _bak(q, mc), "tohum": tohum, "yer": "serit_meydan"})
 		else:
 			_stamp_disc(q, 6.0, 5)
-			doku.append({"tur": "harabe_sarmasik", "c": q, "alan": Vector2(12.0, 6.0), "yaw": a + PI * 0.5, "tohum": tohum, "mt": "harabe"})
+			doku.append({"tur": "harabe_sarmasik", "c": q, "alan": Vector2(12.0, 6.0), "yaw": -(a + PI * 0.5), "tohum": tohum, "mt": "harabe"})
 	return true
+
+
+## Yerel +z'si (cephe) hedefe bakan dönüş: rotation.y = θ iken +z yönü (sin θ, cos θ)
+static func _bak(yer: Vector2, hedef: Vector2) -> float:
+	return atan2(hedef.x - yer.x, hedef.y - yer.y)
 
 
 func _manastir_var(c: Vector2) -> bool:
@@ -2421,6 +2533,8 @@ func _dolgu_kumeler(xf: Transform3D, hucre: PackedInt32Array, rng: RandomNumberG
 			c = bul
 			var sec: Array = ["set_bostan_kosesi", "agac_kumesi", "set_bostan_kosesi"] if genis else ["kuyu", "odun_yigini", "saman_yigini", "kulube_bag", "tas_yigini", "el_arabasi"]
 			tur = sec[rng.randi() % sec.size()]
+			if not genis:
+				tur = _yan_yana_yok(tur, c, sec)
 			if tur == "agac_kumesi" and not _bos_mu(c, 9.0):
 				tur = "set_bostan_kosesi"
 			r = 9.0 if tur == "agac_kumesi" else (8.6 if tur == "set_bostan_kosesi" else 3.2)
@@ -2432,6 +2546,26 @@ func _dolgu_kumeler(xf: Transform3D, hucre: PackedInt32Array, rng: RandomNumberG
 		oge.append({"tur": tur, "c": c, "yaw": yw, "tohum": rng.randi() % 9973, "yer": "hub_dolgu"})
 		n += 1
 	return n
+
+
+## Dar yerin eşyası: 40 m içinde ikinci kuyu, 16 m içinde aynı eşya konmaz (kuyular 6 m arayla dip dibeydi); hepsi varsa
+## aynı türün en uzakta kalanı
+func _yan_yana_yok(tur: String, c: Vector2, sec: Array) -> String:
+	var bas := sec.find(tur)
+	var en := tur
+	var en_d := -1.0
+	for k in sec.size():
+		var t := String(sec[(bas + k) % sec.size()])
+		var d := INF
+		for o: Dictionary in oge:
+			if String(o["tur"]) == t:
+				d = minf(d, (o["c"] as Vector2).distance_to(c))
+		if d >= (40.0 if t == "kuyu" else 16.0):
+			return t
+		if d > en_d and t != "kuyu":
+			en_d = d
+			en = t
+	return en
 
 
 ## G22b madde 3: iç mahallenin oyun alanı eksen hizalı (IstBaglama._rect_xf) ve hub_saray'ın taban dairesi: dönük
@@ -2473,7 +2607,9 @@ func _saray_dolgu(ar: Array, xf: Transform3D, rng: RandomNumberGenerator) -> voi
 			hucre.append(k)
 			_izin[k] = true
 	dolgu["saray_hucre"] = hucre.size()
-	(dolgu["ek_yok"] as PackedInt32Array).append_array(hucre)
+	var ey: PackedInt32Array = dolgu["ek_yok"]      # `as` kopya döndürür: ekleme asıl diziye ulaşmıyordu
+	ey.append_array(hucre)
+	dolgu["ek_yok"] = ey
 	var lr := Rect2(-80.0, -86.0, 140.0, 146.0)
 	dolgu["saray_yama"] = _dolgu_yamalari(xf, sc, lr, 14.0, 80.0, rng, so, ByzCity.IC_RECT)
 	dolgu["saray_kume"] = _dolgu_kumeler(xf, hucre, rng, so)

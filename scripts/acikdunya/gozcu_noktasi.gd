@@ -51,7 +51,7 @@ const SOZ := {
 	"sur_rhegion": [["D6B_T_VISTA_3", "once", "gun", ""], ["D38O_T_TOP", "", "gece", "ust"], ["D30O_T_DONTLOOK", "", "", "ust"]],
 	"sur_altinkapi": [["D6B_T_VISTA_3", "once", "gun", ""], ["D38O_T_TOP", "", "gece", "ust"], ["D30O_T_DONTLOOK", "", "", "ust"]],
 	"sur_kharisios": [["D6B_T_VISTA_1", "", "", ""], ["D6B_T_VISTA_3", "once", "gun", ""], ["D38O_T_TOP", "", "gece", "ust"]],
-	"otag": [["D24O_T_MOON", "kusatma", "gece", ""]],
+	"otag": [["D24O_T_MOON", "kusatma", "gece", ""], ["D30O_T_DONTLOOK", "", "", "ust"]],
 	"rumeli": [["D33O_T_04", "", "", "bogaz"], ["D6B_T_VISTA_1", "", "", ""]],
 }
 ## Bölümün kendi tetiği sözü söyledi mi (ByzCity çatı tetiği, Galata gözetleme katı): aynı söz üst üste gelmesin
@@ -216,7 +216,7 @@ static func _v1_ayasofya(b: ByzCity, out: Array) -> void:
 	var c := a + Vector3(-12.5, 0, 12.5)
 	var r := ByzCity.ROOF_Y
 	_satir(out, {"id": "ayasofya", "tur": "cati", "cikis": "rampa", "dip": c + Vector3(0, 0, 7.0),
-		"yol": [c + Vector3(0, 0, 3.4), c + Vector3(0, r, -2.6), a + Vector3(-12.5, r, 6.0)], "tepe": a + Vector3(-14.4, r, 1.5),
+		"yol": [c + Vector3(0, 0, 3.4), c + Vector3(0, r, -2.6), a + Vector3(-12.5, r, 6.0)], "tepe": a + Vector3(-14.0, r, 5.3),
 		"orta": a + Vector3(0, 30.0, 0), "yor": 15.0, "bak": a + Vector3(-90, 8, 20)}, b.global_transform)
 	var s := Vector3(-22, 0, -52)
 	_satir(out, {"id": "konstantin", "tur": "dip", "cikis": "dip", "dip": s + Vector3(-4.4, 0, -5.2), "tepe": s + Vector3(-4.4, 0, -5.2),
@@ -229,7 +229,7 @@ static func _v1_galata(g: Node3D, out: Array) -> void:
 	var a := 1.9
 	_satir(out, {"id": "galata", "tur": "kule", "cikis": "rampa", "dip": Vector3(t.x + 10.8, 0.0, t.z + 11.0),
 		"yol": [Vector3(t.x + 10.8, Galata.TW_DOOR_Y, t.z), t + Vector3(Galata.TW_R, Galata.TW_DOOR_Y, 0)],
-		"tepe": t + Vector3(0, Galata.TW_TOP_Y, 0), "orta": t + Vector3(0, Galata.TW_TOP_Y + 2.6, 0), "yor": 9.0,
+		"tepe": t + Vector3(0, Galata.TW_TOP_Y, 0), "orta": t + Vector3(0, Galata.TW_TOP_Y + 1.6, 0), "yor": 9.0,
 		"bak": t + Vector3(sin(a) * 90.0, 6.0, cos(a) * 90.0)}, g.global_transform)
 
 
@@ -666,7 +666,7 @@ func _ip_ara(t: Vector3) -> void:
 # ------------------------------------------------------------------ bakış
 
 ## Ufuk turu: kamera oyuncunun gözünden yükselip yapının çevresinde bir tam tur atar; geçtiği yapıların adı belirir.
-## E, zıpla ya da vazgeç turu kısaltır. "Kamera hareketi" ayarı kapalıysa yükselmeden yarım dönüş.
+## E ya da zıpla turu kısaltır. "Kamera hareketi" ayarı kapalıysa yükselmeden yarım dönüş.
 func bak() -> void:
 	if _busy or done or not _oyuncu():
 		return
@@ -729,8 +729,7 @@ func bak() -> void:
 	var t0 := Time.get_ticks_msec()
 	while tt.is_running() and is_inside_tree():
 		await get_tree().process_frame
-		if Time.get_ticks_msec() - t0 > 900 and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump")
-				or Input.is_action_just_pressed("ui_cancel")):
+		if Time.get_ticks_msec() - t0 > 900 and not get_tree().paused and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("jump")):
 			tt.kill()
 			break
 	if not is_inside_tree():
@@ -778,6 +777,8 @@ func _baslangic(goz: Vector3, orta: Vector3, yor: float) -> float:
 		var g := goz - orta
 		if Vector2(g.x, g.z).length() > 1.0:
 			ist = atan2(g.x, g.z)
+	if String(kayit["tur"]) == "kule":           # gözetleme katının 12 kemerinden birinin ortasından çıkar (Galata: çift dilimler)
+		return (roundf(ist / (TAU / 12.0) - 0.25) + 0.25) * TAU / 12.0
 	for s: float in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3, 1.9, -1.9, 2.5, -2.5, PI]:
 		if _isin(goz, _tur_yeri(orta, yor, ist + s).origin).is_empty():
 			return ist + s

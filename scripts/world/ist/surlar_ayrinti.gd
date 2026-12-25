@@ -130,6 +130,7 @@ static func build(root: Node3D, lay: Dictionary, o: Dictionary) -> void:
 	# ---- sarmaşık YOK (TUR-7 ikinci geçiş): duvar yüzüne yapışık yaprak örtüsü uzaktan yeşil dama/kutu okunuyordu ("havada
 	# duran kare yeşillikler"). Sur yüzünde bitki yalnız dipte (oturtma eteğinin ot / çalı öbekleri) kalır.
 	_beden(root, lay, sd, stone)
+	payandalar(root, lay, stone, 0)
 	# ---- teras bitkisi (TUR-7): ince yapraklı ot tutamı ve seyrek alçak çalı (oturtma kitinin ağları; yuvarlak/altıgen
 	# küre "nilüfer yaprağı" değil). Tozlu, solgun: sur ve zeminle aynı palet.
 	var otlar: Array = []
@@ -425,6 +426,15 @@ static func _stauroma(root: Node3D, x: float, z: float, y: float, rng: RandomNum
 
 
 static func _scaffold(root: Node3D, x: float, z: float, h: float, dy := 0.0) -> void:
+	# direkler ve döşeme katı (içinden geçiliyordu); merdivenden döşemeye çıkılır
+	for sx: float in [-1.0, 1.0]:
+		for dz: float in [0.1, 1.3]:
+			_kati(root, Vector3(0.14, h + 1.4 - dy, 0.14), Vector3(x + sx, (h + 1.3 + dy) * 0.5, z + dz))
+	_kati(root, Vector3(2.5, 0.12, 1.24), Vector3(x, h * 0.8 + 0.035, z + 0.7))
+	if dy >= -0.5:
+		var lm := Ladder.new(h * 0.86 + 0.1, rad_to_deg(atan2(0.9, h * 0.86)), C_WOOD)
+		lm.position = Vector3(x, -0.1, z + 2.35)
+		root.add_child(lm)
 	if AYR.acik():
 		# yuvarlak direkler, çapraz bağlar, aralıklı kalas döşeme, sağlam merdiven (kutu direk ve çıtaydı)
 		var ds: Array = []
@@ -439,12 +449,6 @@ static func _scaffold(root: Node3D, x: float, z: float, h: float, dy := 0.0) -> 
 				ds.append([Vector3(x - 1.18, h * lvl - 0.07, z + dz + 0.06), Vector3(x + 1.18, h * lvl - 0.07, z + dz + 0.06), 0.045])
 		ds.append([Vector3(x - 1.0, dy + 0.4, z + 1.38), Vector3(x + 1.0, h * 0.78, z + 1.38), 0.035])
 		ds.append([Vector3(x - 1.0, h + 1.05, z + 1.36), Vector3(x + 1.0, h + 1.05, z + 1.36), 0.035])
-		if dy >= -0.5:
-			for sx: float in [-0.28, 0.28]:
-				ds.append([Vector3(x + sx, -0.1, z + 2.35), Vector3(x + sx, h * 0.86, z + 1.45), 0.035])
-			for r in int(h * 0.8 / 0.32):
-				var t := (r + 0.8) * 0.32 / (h * 0.86)
-				ds.append([Vector3(x - 0.31, h * 0.86 * t, lerpf(z + 2.32, z + 1.45, t)), Vector3(x + 0.31, h * 0.86 * t, lerpf(z + 2.32, z + 1.45, t)), 0.02])
 		var g := Node3D.new()
 		g.name = "Iskele"
 		g.set_meta("no_walk", true)
@@ -464,13 +468,6 @@ static func _scaffold(root: Node3D, x: float, z: float, h: float, dy := 0.0) -> 
 		Props.box(root, Vector3(2.2, 0.08, 0.1), Vector3(x, h * lvl, z + 1.3), C_WOOD.darkened(0.1))
 	for pz in 5:
 		Props.box(root, Vector3(2.2, 0.06, 0.22), Vector3(x, h * 0.8 + 0.08, z + 0.2 + pz * 0.24), C_WOOD.lightened(0.05))
-	# merdiven (iskeleye dayalı; terasa inemeyen kademede kurulmaz)
-	if dy < -0.5:
-		return
-	Props.box(root, Vector3(0.06, h * 0.9, 0.06), Vector3(x - 0.3, h * 0.4, z + 1.6), C_WOOD, Vector3(-18, 0, 0))
-	Props.box(root, Vector3(0.06, h * 0.9, 0.06), Vector3(x + 0.3, h * 0.4, z + 1.6), C_WOOD, Vector3(-18, 0, 0))
-	for r in 8:
-		Props.box(root, Vector3(0.62, 0.04, 0.05), Vector3(x, 0.4 + r * h * 0.1, z + 1.9 - r * h * 0.032), C_WOOD)
 
 
 const AYR := preload("res://scripts/world/ist/ayrinti_model.gd")      # gerçek modelli eşya (altıgen gülle, kutu mancınık yerine)
@@ -573,6 +570,7 @@ static func _flag(root: Node3D, x: float, y: float, z: float, c1: Color, c2: Col
 
 static func _mangonel(root: Node3D, x: float, y: float, z: float) -> void:
 	# Alçak, gerili mancınık: iki ayak, eksen, uzun kol ve ağırlık sandığı (çatı üstü)
+	_kati(root, Vector3(1.6, 1.7, 3.3), Vector3(x, y + 0.85, z))
 	if AYR.acik():
 		var mk := Node3D.new()
 		mk.position = Vector3(x, y, z)
@@ -597,6 +595,64 @@ static func _mangonel(root: Node3D, x: float, y: float, z: float) -> void:
 ##   destek), ova yüzünde örülmüş eski kapı izi (tuğla kemer + farklı tonda dolgu taşı);
 ##   yürüme yolunda korkuluğa yaslı ok sepetleri, taş yığınları (düzensiz kaya), kazanlar (yuvarlak; zift/su), kalas
 ##   istifi. Görünüm yalnız (çarpışmasız: yürüme yolunu kesmez).
+## Payandalar (şehir yüzü): şevli taş destekler. Yakın ve orta katmanda aynı; katı (içinden yürünüyor, yaklaşınca birden
+## beliriyorlardı).
+static func payandalar(root: Node3D, lay: Dictionary, stone: Color, lod: int) -> void:
+	var KULE = IstSurlar.KULE
+	var d: Dictionary = lay["d"]
+	var itx: Array = lay["itx"]
+	var gw: float = lay["gw"]
+	var zi0: float = d["zi0"]
+	var tas = KULE.Ag.new()
+	var var_mi := false
+	for i in range(0, itx.size() - 1, 2):
+		var xa: float = float(itx[i]["x"]) + float(itx[i]["w"]) * 0.5
+		var xb: float = float(itx[i + 1]["x"]) - float(itx[i + 1]["w"]) * 0.5
+		var xm := (xa + xb) * 0.5
+		if xb - xa < 10.0 or (gw > 0.0 and absf(xm) < gw * 0.5 + 6.0) or not IstSurlar._ic(xm):
+			continue
+		if lay.has("in_x0") and xm > float(lay["in_x0"]) - 1.2 and xm < float(lay["in_x1"]) + 2.6:
+			xm = float(lay["in_x1"]) + 2.8 if float(lay["in_x1"]) + 3.9 < xb else float(lay["in_x0"]) - 1.4      # merdivenin içinde kalmasın
+		var pb := 1.6
+		var ph := float(d["HW"]) * 0.72
+		var dip := -0.8                       # yamaçta altı boş kalmasın
+		var a0 := Vector3(xm - 0.9, dip, zi0)
+		var a1 := Vector3(xm + 0.9, dip, zi0)
+		var f0 := Vector3(xm - 0.9, dip, zi0 - pb)
+		var f1 := Vector3(xm + 0.9, dip, zi0 - pb)
+		var t0 := Vector3(xm - 0.8, ph, zi0 - 0.25)
+		var t1 := Vector3(xm + 0.8, ph, zi0 - 0.25)
+		var u0 := Vector3(xm - 0.8, ph, zi0)
+		var u1 := Vector3(xm + 0.8, ph, zi0)
+		tas.quad_auto(f0, f1, t1, t0, Vector3(0, 0.3, -1))
+		tas.quad_auto(a0, f0, t0, u0, Vector3.LEFT)
+		tas.quad_auto(a1, f1, t1, u1, Vector3.RIGHT)
+		tas.quad(t0, t1, u1, u0, Vector3.UP)
+		var_mi = true
+		var body := StaticBody3D.new()
+		body.name = "PayandaKati"
+		var cs := CollisionShape3D.new()
+		var hull := ConvexPolygonShape3D.new()
+		hull.points = PackedVector3Array([a0, a1, f0, f1, t0, t1, u0, u1])
+		cs.shape = hull
+		body.add_child(cs)
+		body.set_meta("no_climb", true)
+		root.add_child(body)
+	if var_mi:
+		tas.mesh_ekle(root, KULE._tas_mat(stone, lod), "Payanda")
+
+
+static func _kati(root: Node3D, boy: Vector3, yer: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = boy
+	cs.shape = bs
+	body.add_child(cs)
+	body.position = yer
+	root.add_child(body)
+
+
 static func _beden(root: Node3D, lay: Dictionary, sd: int, stone: Color) -> void:
 	var KULE = IstSurlar.KULE
 	var d: Dictionary = lay["d"]
@@ -634,22 +690,6 @@ static func _beden(root: Node3D, lay: Dictionary, sd: int, stone: Color) -> void
 					koyu.quad(Vector3(ox - w, y - 1.2, zi1 + 0.012), Vector3(ox + w, y - 1.2, zi1 + 0.012), Vector3(ox + w * 1.1, y, zi1 + 0.012), Vector3(ox - w * 1.1, y, zi1 + 0.012), Vector3.BACK)
 					y -= 1.2
 					w *= 0.78
-		# payanda (şehir yüzü): şevli taş destek
-		if i % 2 == 0 and IstSurlar._ic(xm):
-			var pb := 1.6
-			var ph := HW * 0.72
-			var a0 := Vector3(xm - 0.9, 0.0, zi0)
-			var a1 := Vector3(xm + 0.9, 0.0, zi0)
-			var f0 := Vector3(xm - 0.9, 0.0, zi0 - pb)
-			var f1 := Vector3(xm + 0.9, 0.0, zi0 - pb)
-			var t0 := Vector3(xm - 0.8, ph, zi0 - 0.25)
-			var t1 := Vector3(xm + 0.8, ph, zi0 - 0.25)
-			var u0 := Vector3(xm - 0.8, ph, zi0)
-			var u1 := Vector3(xm + 0.8, ph, zi0)
-			tas.quad_auto(f0, f1, t1, t0, Vector3(0, 0.3, -1))
-			tas.quad_auto(a0, f0, t0, u0, Vector3.LEFT)
-			tas.quad_auto(a1, f1, t1, u1, Vector3.RIGHT)
-			tas.quad(t0, t1, u1, u0, Vector3.UP)
 		# örülmüş eski kapı izi (ova yüzü, dipte)
 		if i % 3 == 1 and IstSurlar._ic(xm):
 			var bx := xm + rng.randf_range(-3.0, 3.0)

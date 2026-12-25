@@ -146,6 +146,7 @@ func _build() -> void:
 	_build_tunnel()
 	# Garnizon: surlarda nöbetçiler; peribolosun uçlarında ateş başında yedekler (lağım dinlenen yerden uzak)
 	Garrison.land_walls(self, [], [Vector2(-32.0, 32.0)], [], 21, 47.0, true, false, false, null if sur.eski_mi else sur)
+	Garrison.sakin_yap(self)      # bugün hücum yok
 	for spec in [[Vector3(-23.0, 0, 9.0), 5], [Vector3(22.0, 0, 8.0), 4]]:
 		walls.lights.append(Garrison.fire_ring(self, spec[0], spec[1], 2100 + int(spec[0].x)))
 	if GameState.autotest and not sur.eski_mi:
@@ -180,9 +181,10 @@ func _grant_yeri(o: Vector3) -> void:
 		var s := 0 if i < 4 else (1 if i < 6 else 2)
 		var j: int = i - [0, 4, 6][s]
 		var z := 0.28 - j * 0.19 - s * 0.095
-		od.append([Vector3(2.2 + 0.06 * (i % 3), 0.085 + s * 0.16, z), Vector3(4.35 + 0.08 * (i % 2), 0.085 + s * 0.16, z + 0.02), 0.085])
+		# kapların solundaki düz yerde (sağda kulenin dibindeki toprak yamacın içine giriyordu)
+		od.append([Vector3(-6.35 + 0.06 * (i % 3), 0.085 + s * 0.16, z), Vector3(-4.2 + 0.08 * (i % 2), 0.085 + s * 0.16, z + 0.02), 0.085])
 	Mutfak.direkler(y, od, Color("7a5836"), 211)
-	Mutfak.toprak_kufe(y, Vector3(4.95, 0, 0.1), Vector3(0.56, 0.48, 0.56), 20.0)
+	Mutfak.toprak_kufe(y, Vector3(-2.75, 0, 0.55), Vector3(0.56, 0.48, 0.56), 20.0)
 	Mutfak.toprak_kufe(y, Vector3(-2.35, 0, -0.1), Vector3(0.52, 0.46, 0.52), 75.0, Color("5a4630"), 8)
 	Moloz.topak(y, Vector3(-3.1, 0, -0.05), 0.55, Color("56442f"), 5)
 	# Gece çalışılan yerin ışığı: kapların başında dikili meşale (Grant ve ardındaki sur kapkara duruyordu)

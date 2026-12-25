@@ -277,7 +277,7 @@ static func dukkan(yan: Node3D, lx: float, w: float, yazi: String, renk: Color, 
 	o.kutu(_t(Vector3(vm, 0.67, 0.02)), Vector3(vw, 0.05, 0.2), 0.014, MERMER)
 	o.kutu(_t(Vector3(vm, 1.55, 0.0)), Vector3(0.05, 1.75, 0.07), 0.01, dk)
 	o.kutu(_t(Vector3(vm, 1.57, 0.0)), Vector3(vw, 1.78, 0.008), 0.002, Color(0.8, 0.9, 0.94, 0.13), "cam")
-	# kapı: alt panel, cam, kol, "AÇIK" kartı
+	# kapı: alt panel, cam, kol; kapı açılmaz, kartı da öyle der
 	for e: float in [-1.0, 1.0]:
 		o.kutu(_t(Vector3(kx + e * 0.42, 1.22, -0.02)), Vector3(0.09, 2.4, 0.055), 0.012, renk)
 	for q: Array in [[0.22, 0.42], [2.38, 0.1], [1.0, 0.08]]:
@@ -285,7 +285,7 @@ static func dukkan(yan: Node3D, lx: float, w: float, yazi: String, renk: Color, 
 	o.kutu(_t(Vector3(kx, 1.4, -0.02)), Vector3(0.76, 1.9, 0.008), 0.002, Color(0.8, 0.9, 0.94, 0.15), "cam")
 	o.boru(Vector3(kx - 0.36, 1.0, 0.05), Vector3(kx - 0.36, 1.26, 0.05), 0.011, Color("c8a24a"), "parlak", 8)
 	o.kutu(_t(Vector3(kx + 0.05, 1.62, 0.0)), Vector3(0.24, 0.13, 0.006), 0.002, Color("f2ead2"))
-	Props.label(yan, "AÇIK", Vector3(kx + 0.05, 1.62, 0.006), 18, Color("a8262a"), Vector3.ZERO, 0.2)
+	Props.label(yan, {"bakkal": "HEMEN DÖNERİM", "berber": "YEMEKTEYİM"}.get(tur, "KAPALI"), Vector3(kx + 0.05, 1.62, 0.006), 18, Color("a8262a"), Vector3.ZERO, 0.21)
 	tabela(yan, o, Vector3(lx, 2.86, 0.1), Vector2(w + 0.1, 0.5), renk, Color("e8d9b0"), yazi, 26, Color("f8f1dc"))
 	match tur:
 		"bakkal":
@@ -556,8 +556,10 @@ static func kahve(ata: Node3D, c: Vector3, r: RandomNumberGenerator) -> void:
 	# duvar takvimi, resimler, ayna, saat
 	o.cerceve(Vector3(-0.35, 1.85, -3.585), 0.0, 0.46, 0.62, Color("f4f0e4"), CEVIZ_K)
 	Props.label(n, "1977", Vector3(-0.35, 2.02, -3.55), 40, Color("b3262d"), Vector3.ZERO, 0.38)
-	for k in 28:
-		o.kutu(_t(Vector3(-0.5 + (k % 7) * 0.05, 1.85 - (k / 7) * 0.055, -3.552)), Vector3(0.026, 0.026, 0.002), 0.001, Color("b3262d") if k % 7 == 6 else Color("3a3a40"))
+	Props.label(n, "TEMMUZ", Vector3(-0.35, 1.925, -3.55), 16, Color("2a2a2a"), Vector3.ZERO, 0.3)
+	for k in 31:      # Temmuz 1977: ayın biri cuma; hafta pazartesi başlar, pazarlar kırmızı
+		var g := k + 4
+		o.kutu(_t(Vector3(-0.5 + (g % 7) * 0.05, 1.86 - (g / 7) * 0.055, -3.552)), Vector3(0.026, 0.026, 0.002), 0.001, Color("b3262d") if g % 7 == 6 else Color("3a3a40"))
 	o.saat(Vector3(0.35, 2.3, -3.59), 0.0, 0.17, 9, 25)
 	o.cerceve(Vector3(-2.84, 1.8, -2.4), 90.0, 0.7, 0.5, Color("8fb2b8"), Color("8a6a34"))
 	o.cerceve(Vector3(-2.84, 1.8, -1.3), 90.0, 0.5, 0.62, Color("e8d2a0"), Color("8a6a34"))
@@ -719,8 +721,9 @@ static func acente(ata: Node3D, ferit: Vector3, ziyaret: Vector3, masa_t: Vector
 	o.cerceve(c + Vector3(1.75, 1.95, -2.985), 0.0, 0.52, 0.7, Color("f6f1e4"), Color("8a6a34"))
 	Props.label(ata, "1977", c + Vector3(1.75, 2.18, -2.95), 40, Color("b3262d"), Vector3.ZERO, 0.4)
 	Props.label(ata, "TEMMUZ", c + Vector3(1.75, 2.02, -2.95), 18, Color("2a2a2a"), Vector3.ZERO, 0.32)
-	for k in 31:
-		o.kutu(_t(c + Vector3(1.57 + (k % 7) * 0.06, 1.92 - (k / 7) * 0.055, -2.952)), Vector3(0.03, 0.03, 0.002), 0.001, Color("b3262d") if k % 7 == 6 else Color("3a3a40"))
+	for k in 31:      # Temmuz 1977: ayın biri cuma; hafta pazartesi başlar, pazarlar kırmızı
+		var g := k + 4
+		o.kutu(_t(c + Vector3(1.57 + (g % 7) * 0.06, 1.92 - (g / 7) * 0.055, -2.952)), Vector3(0.03, 0.03, 0.002), 0.001, Color("b3262d") if g % 7 == 6 else Color("3a3a40"))
 	o.cerceve(c + Vector3(0, 2.15, -2.985), 0.0, 1.15, 0.86, Color("1d2a4a"), Color("c49a45"))
 	Props.label(ata, "EMNİYET\nSİGORTA", c + Vector3(0, 2.25, -2.95), 30, Color("ffd060"), Vector3.ZERO, 0.9)
 	Props.label(ata, "Yarınınız emniyette", c + Vector3(0, 1.86, -2.95), 16, Color("f4f1ea"), Vector3.ZERO, 0.9)

@@ -22,6 +22,10 @@ static var lod := 0
 
 ## Katı kutu + doku. pos kutunun ORTASI.
 static func blk(p: Node3D, size: Vector3, pos: Vector3, col: Color, pat := "", rot := Vector3.ZERO) -> StaticBody3D:
+	if size.y >= 2.5 and rot == Vector3.ZERO and p.has_meta("oturt") and absf(pos.y - size.y * 0.5) < 0.03:
+		# yamaca oturan yapının yan kütlesi (çan kulesi, haç kolu): ana gövde gibi toprağın altına iner, alt kenarı havada kalmaz
+		size.y += TEMEL
+		pos.y -= TEMEL * 0.5
 	var b := Props.solid(p, size, pos, col, rot)
 	if pat != "":
 		Props.set_pattern(b, col, pat)
@@ -169,11 +173,178 @@ static func arch_front(p: Node3D, cx: float, y0: float, z: float, w: float, h: f
 	Props.box(p, Vector3(0.35, h, 0.1), Vector3(cx - w * 0.5 - 0.17, y0 + h * 0.5, z), col)
 	Props.box(p, Vector3(0.35, h, 0.1), Vector3(cx + w * 0.5 + 0.17, y0 + h * 0.5, z), col)
 	Props.box(p, Vector3(w + 0.7, 0.4, 0.1), Vector3(cx, y0 + h + 0.2, z), col)
-	Props.cyl(p, w * 0.5 + 0.1, 0.1, Vector3(cx, y0 + h + 0.45, z), col, Vector3(90, 0, 0), 10)
+	# Lentonun üstünde hafifletme kemeri: dokuz kama taşı, içi geride koyu dolgu (tam bir teker levhaydı)
+	var a := w * 0.5 + 0.05
+	var b := w * 0.28
+	var yk := y0 + h + 0.4
+	var xf: Array = []
+	for i in 9:
+		var t := PI * (i + 0.5) / 9.0
+		var nrm := Vector2(cos(t) * b, sin(t) * a).normalized()
+		var en := Vector2(sin(t) * a, cos(t) * b).length() * PI / 9.0
+		xf.append(Transform3D(Basis(Vector3(-nrm.y, nrm.x, 0) * (en + 0.03), Vector3(nrm.x, nrm.y, 0) * 0.28, Vector3(0, 0, -0.12)), Vector3(cx + cos(t) * a, yk + sin(t) * b, z)))
+	multi(p, box_mesh(Vector3.ONE), xf, col)
+	var ic := PackedVector2Array([Vector2(-a, 0)])
+	for i in 9:
+		var t := PI - PI * i / 8.0
+		ic.append(Vector2(cos(t) * a, sin(t) * b))
+	for yon: float in [-1.0, 1.0]:
+		levha(p, ic, Vector3(cx, yk, z + yon * 0.025), yon, col.darkened(0.22))
+
+
+## Düz çokgen levha (xy düzleminde, dışbükey, köşeler saat yönünde ya da tersi), yalnız yon·z yüzü görünür; çarpışmasız
+static func levha(p: Node3D, kose: PackedVector2Array, yer: Vector3, yon: float, col: Color, pat := "") -> MeshInstance3D:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3(0, 0, yon))
+	for i in range(1, kose.size() - 1):
+		var u := [kose[0], kose[i], kose[i + 1]]
+		var saat: bool = ((u[1] as Vector2) - u[0]).cross((u[2] as Vector2) - u[0]) < 0.0       # +z'den bakınca saat yönü = ön yüz
+		if saat != (yon > 0.0):
+			u = [u[0], u[2], u[1]]
+		for q: Vector2 in u:
+			st.set_uv(q * 0.5)
+			st.add_vertex(Vector3(q.x, q.y, 0))
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.position = yer
+	mi.material_override = Props.mat(col, 0.0, false, pat)
+	p.add_child(mi)
+	return mi
+
+
+## Kare kule külahı: dört yüzlü piramit, tabanı kulenin kenarlarına koşut (Props.prism beşik çatıydı, 45° dönüktü). yer: taban ortası
+static func kulah(p: Node3D, en: float, h: float, yer: Vector3, col: Color) -> MeshInstance3D:
+	var m := Props.cyl(p, en * 0.5 * sqrt(2.0), h, yer + Vector3(0, h * 0.5, 0), col, Vector3(0, 45, 0), 4, 0.0)
+	Props.make_solid(m, 0.9)
+	return m
+
+
+## Zeminin (karada toprak, denizde dip) p'nin tabanına göre yüksekliği; sahneye bağlı olmayan parçada 0
+static func dip(p: Node3D, x: float, z: float) -> float:
+	var t := Transform3D.IDENTITY
+	var q: Node = p
+	while q is Node3D:
+		t = (q as Node3D).transform * t
+		if q.has_meta("ist_id"):
+			var w := t * Vector3(x, 0, z)
+			return IstGeo.h(w.x, w.z) - w.y
+		q = q.get_parent()
+	return 0.0
+
+
+## p'nin tabanının dünya yüksekliği (sahneye bağlı olmayan parçada kendi içindeki yüksekliği)
+static func kot(p: Node3D) -> float:
+	var y := 0.0
+	var q: Node = p
+	while q is Node3D:
+		y += (q as Node3D).position.y
+		if q.has_meta("ist_id"):
+			break
+		q = q.get_parent()
+	return y
+
+
+## Kuyu bileziği: içi boş taş halka, dibinde koyu su (dolu silindirdi: kuyunun ağzı yoktu). yer: zemin; r dış yarıçap, h yükseklik
+static func kuyu_bilezigi(p: Node3D, yer: Vector3, r: float, h: float, col: Color, pat := "ashlar") -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ri := r * 0.7
+	var n := 20
+	for i in n:
+		var a := Vector2.from_angle(i * TAU / n)
+		var b := Vector2.from_angle((i + 1) * TAU / n)
+		var u0 := i * TAU / n * r * 0.5
+		var u1 := (i + 1) * TAU / n * r * 0.5
+		for q: Array in [
+				[Vector3(a.x * r, 0, a.y * r), Vector3(b.x * r, 0, b.y * r), Vector3(b.x * r, h, b.y * r), Vector3(a.x * r, h, a.y * r), 1.0],
+				[Vector3(a.x * r, h, a.y * r), Vector3(b.x * r, h, b.y * r), Vector3(b.x * ri, h, b.y * ri), Vector3(a.x * ri, h, a.y * ri), 0.0],
+				[Vector3(a.x * ri, h, a.y * ri), Vector3(b.x * ri, h, b.y * ri), Vector3(b.x * ri, 0.06, b.y * ri), Vector3(a.x * ri, 0.06, a.y * ri), -1.0]]:
+			var m := (a + b).normalized() * float(q[4])
+			var nr := Vector3(m.x, 0, m.y) if float(q[4]) != 0.0 else Vector3.UP
+			for e: Array in [[0, u0, 0.0], [1, u1, 0.0], [2, u1, 0.45], [0, u0, 0.0], [2, u1, 0.45], [3, u0, 0.45]]:
+				st.set_normal(nr)
+				st.set_uv(Vector2(e[1], e[2]))
+				st.add_vertex(q[e[0]])
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.position = yer
+	mi.material_override = Props.mat(col, 0.0, false, pat)
+	p.add_child(mi)
+	Props.cyl(p, ri, 0.05, yer + Vector3(0, 0.06, 0), Color("141a1c"), Vector3.ZERO, 20)
+	# çarpışma: dolu silindir (ağza girilmez)
+	var body := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var sh := CylinderShape3D.new()
+	sh.radius = r
+	sh.height = h
+	cs.shape = sh
+	body.position = yer + Vector3(0, h * 0.5, 0)
+	body.add_child(cs)
+	p.add_child(body)
+
+
+## Sokak meşalesi: direk, demir sepet; alev yalnız gece (gündüz kurulan sahnede sönük durur, açık dünyanın gün akışı yakar)
+static func sokak_mesalesi(p: Node3D, yer: Vector3, h := 2.8) -> void:
+	Props.cyl(p, 0.06, h, yer + Vector3(0, h * 0.5, 0), TIMBER_D, Vector3.ZERO, 6)
+	Props.cyl(p, 0.09, 0.22, yer + Vector3(0, h + 0.06, 0), IRON, Vector3.ZERO, 8, 0.17)
+	gece_alevi(p, yer + Vector3(0, h + 0.12, 0), 0.18, 0.3)
+
+
+## Gece yanan alev: gündüz kurulursa gizli kurulur
+static func gece_alevi(p: Node3D, yer: Vector3, w: float, h: float) -> void:
+	var f := Flame.add(p, yer, w, h)
+	f.set_meta("gece_alevi", true)
+	f.visible = GModel.gece
+
+
+## Yamaçtaki mahalle (şehir v2): bu noktadaki arazinin, mahalle tabanına göre yüksekliği. Yalnız yerleştirenin "ist_teras" imi koyduğu
+## tutucunun altında; eski dünyada ve tek başına kurulan parçada zemin düzdür: 0
+static func zem(n: Node, x: float, z: float) -> float:
+	var q := n
+	while q != null:
+		if q is Node3D and q.has_meta("ist_teras"):
+			var h := q as Node3D
+			var w := h.transform * Vector3(x, 0, z)
+			return IstGeo.h(w.x, w.z) - h.position.y
+		q = q.get_parent()
+	return 0.0
+
+
+## (x, z) noktasındaki arazinin üstünde duran alt düğüm: içine konan yapı kendi yerinin zeminine oturur (yatay yerler değişmez)
+static func oturt(p: Node3D, x: float, z: float) -> Node3D:
+	var y := zem(p, x, z)
+	if absf(y) < 0.005:
+		return p
+	var n := Node3D.new()
+	n.name = "Oturt"
+	n.set_meta("oturt", true)
+	n.position.y = y
+	p.add_child(n)
+	return n
+
+
+## Uzak katman: listedeki her yapıya bir gövde ve bir beşik çatı. yapilar: [x, z, en (x), boy (z), saçak, mahya payı, renk, mahya z boyunca]
+static func uzak(p: Node3D, yapilar: Array) -> void:
+	for y: Array in yapilar:
+		var o := oturt(p, y[0], y[1])
+		var h: float = y[4]
+		Props.box(o, Vector3(y[2], h + TEMEL, y[3]), Vector3(y[0], (h - TEMEL) * 0.5, y[1]), y[6])
+		if float(y[5]) <= 0.0:
+			continue
+		var boyuna: bool = y[7] if y.size() > 7 else false
+		var c := Props.prism(o, Vector3((float(y[2]) if boyuna else float(y[3])) + 0.8, y[5], (float(y[3]) if boyuna else float(y[2])) + 0.8),
+			Vector3(y[0], h + float(y[5]) * 0.5, y[1]), TILE, Vector3(0, 0 if boyuna else 90, 0))
+		c.set_meta("cati", true)
+
+
+## Yapının altına inen temel (m): yamaçta kenarı boşta kalmasın
+const TEMEL := 1.6
 
 
 ## Beşik çatı: katı üçgen prizma (çatıda durulur, içine düşülmez) + üstünde kiremit görseli (2 cm pay).
-static func gable_roof(p: Node3D, cx: float, y: float, cz: float, w: float, l: float, rise: float, col := TILE, along_z := true) -> void:
+static func gable_roof(p: Node3D, cx: float, y: float, cz: float, w: float, l: float, rise: float, col := TILE, along_z := true,
+		duvar := Color("dccfb0"), doku := "plaster", sacak := 0.4) -> void:
 	var holder := StaticBody3D.new()
 	holder.position = Vector3(cx, y, cz)
 	p.add_child(holder)
@@ -195,6 +366,7 @@ static func gable_roof(p: Node3D, cx: float, y: float, cz: float, w: float, l: f
 		var c := Vector3(s * w * 0.25, rise * 0.5, 0) + nrm * 0.08
 		var pl := Props.box(holder, Vector3(slope + 0.3, 0.12, l + 0.5), c, col, Vector3(0, 0, -s * rad_to_deg(ang)))
 		pl.name = "Tile"
+		pl.set_meta("cati", true)      # orta katman ayıklaması çatıyı bundan tanır (ikinci eğimin adı "Tile2" oluyor)
 	var rows := int(slope / 0.55)
 	var xf: Array = []
 	for s in [-1.0, 1.0]:
@@ -204,7 +376,13 @@ static func gable_roof(p: Node3D, cx: float, y: float, cz: float, w: float, l: f
 			var pos := Vector3(s * w * 0.5 * (1.0 - t2), rise * t2, 0) + nrm2 * 0.16
 			xf.append(Transform3D(Basis.from_euler(Vector3(0, 0, -s * ang)), pos))
 	multi(holder, box_mesh(Vector3(0.1, 0.05, l + 0.55)), xf, TILE_D)
-	Props.box(holder, Vector3(0.3, 0.16, l + 0.6), Vector3(0, rise + 0.06, 0), TILE_D)
+	Props.box(holder, Vector3(0.3, 0.16, l + 0.6), Vector3(0, rise + 0.06, 0), TILE_D).set_meta("cati", true)
+	# Alınlık: iki uçta duvarın üçgeni (açıktı, çatının içi görünüyordu); duvar yüzü saçaktan `sacak` kadar içeride
+	var yb := w * 0.5 - sacak
+	var ya := rise * sacak / (w * 0.5)
+	for s: float in [-1.0, 1.0]:
+		levha(holder, PackedVector2Array([Vector2(-yb, 0), Vector2(-yb, ya), Vector2(0, rise), Vector2(yb, ya), Vector2(yb, 0)]),
+			Vector3(0, 0, s * (l * 0.5 - sacak + 0.01)), s, duvar, doku).set_meta("cati", true)
 
 
 ## Pencere: cephede koyu pano + çerçeve + kepenk (+z yüzüne bakar). Çarpışmasız.

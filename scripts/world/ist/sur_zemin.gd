@@ -181,7 +181,7 @@ static func hendek_dibi(p: Node3D, x0: float, x1: float, z0: float, z1: float, y
 		# TUR-6 (v2): kuru hendek — birikinti seyrek (üçte bir), çamurlu koyu; saz öbekleri kalır
 		var kuru := IstSehir.v2 and rng.randf() > 0.33
 		if xc >= pencere.x and xc < pencere.y and xc + l * 0.5 < x1 - 2.0 and not kuru:
-			su.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf_range(-0.2, 0.2), 0)).scaled(Vector3(l, 0.04, w)), Vector3(xc, y + 0.03, zc)))
+			su.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf_range(-0.2, 0.2), 0)) * Basis.from_scale(Vector3(l, 0.04, w)), Vector3(xc, y + 0.03, zc)))
 			for k in rng.randi_range(2, 6):
 				var a := rng.randf() * TAU
 				var r := Vector2(l * 0.5, w * 0.5) * rng.randf_range(0.8, 1.1)
@@ -189,7 +189,7 @@ static func hendek_dibi(p: Node3D, x0: float, x1: float, z0: float, z1: float, y
 				for m in rng.randi_range(3, 6):
 					var h := rng.randf_range(0.6, 1.4)
 					var q := sp + Vector3(rng.randf_range(-0.5, 0.5), h * 0.5, rng.randf_range(-0.5, 0.5))
-					saz.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, rng.randf_range(-0.25, 0.25))).scaled(Vector3(0.05, h, 0.05)), q))
+					saz.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.25, 0.25), rng.randf() * TAU, rng.randf_range(-0.25, 0.25))) * Basis.from_scale(Vector3(0.05, h, 0.05)), q))
 		x += l + rng.randf_range(4.0, 16.0)
 	if su.size() > 0:
 		Scenery.scatter(p, _disk(), su, [], Props.mat(Color("4a4a3e") if not IstSehir.v2 else Color("4e4a3c"), 0.0, false, "", false))
@@ -276,8 +276,8 @@ static func ates_alani(parent: Node3D, pl: PackedVector2Array, dis: Callable, ba
 			# (k09: hendek duvarı önünde uçan beyaz gülleler): sur kuşağında (hendek dış kıyısı + 5 m) döküntü yok
 			if load("res://scripts/world/ist/sur_oturtma.gd").kusakta(w2.x, w2.y, 12.0, 5.0 + rr):
 				continue
-			cukur.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(rr * 2.0, 0.06, rr * 1.7)), Vector3(w2.x, y2, w2.y)))
-			cukur_c.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)).scaled(Vector3(rr * 2.6, 0.35, rr * 2.3)), Vector3(w2.x, y2 - 0.12, w2.y)))
+			cukur.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)) * Basis.from_scale(Vector3(rr * 2.0, 0.06, rr * 1.7)), Vector3(w2.x, y2, w2.y)))
+			cukur_c.append(Transform3D(Basis.from_euler(Vector3(0, rng.randf() * TAU, 0)) * Basis.from_scale(Vector3(rr * 2.6, 0.35, rr * 2.3)), Vector3(w2.x, y2 - 0.12, w2.y)))
 			if rng.randf() < 0.5:
 				var gp := w2 + Vector2(rng.randf_range(-1, 1), rng.randf_range(-1, 1))
 				var gr := rng.randf_range(0.25, 0.45)
@@ -293,18 +293,18 @@ static func ates_alani(parent: Node3D, pl: PackedVector2Array, dis: Callable, ba
 			if kind < 0.5:
 				# ok/kazık: yere saplı eğik çubuk
 				var h := rng.randf_range(0.7, 1.6)
-				cubuk.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(0.3, 0.7), yaw, 0)).scaled(Vector3(0.04, h, 0.04)), Vector3(w3.x, y3 + h * 0.35, w3.y)))
+				cubuk.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(0.3, 0.7), yaw, 0)) * Basis.from_scale(Vector3(0.04, h, 0.04)), Vector3(w3.x, y3 + h * 0.35, w3.y)))
 			elif kind < 0.75:
-				kalkan.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), yaw, PI * 0.5 + rng.randf_range(-0.15, 0.15))).scaled(Vector3(0.9, 0.08, 0.9)), Vector3(w3.x, y3 + 0.05, w3.y)))
+				kalkan.append(Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.2, 0.2), yaw, rng.randf_range(-0.15, 0.15))) * Basis.from_scale(Vector3(0.9, 0.08, 0.9)), Vector3(w3.x, y3 + 0.05, w3.y)))
 			elif kind < 0.9:
 				# kırık merdiven: iki ray + basamaklar (yerde yatık)
 				var bb := Basis.from_euler(Vector3(0, yaw, 0))
 				var ln := rng.randf_range(2.5, 5.0)
 				for sd: float in [-0.3, 0.3]:
-					merdiven.append(Transform3D(bb.scaled(Vector3(0.09, 0.09, ln)), Vector3(w3.x, y3 + 0.05, w3.y) + bb * Vector3(sd, 0, 0)))
+					merdiven.append(Transform3D(bb * Basis.from_scale(Vector3(0.09, 0.09, ln)), Vector3(w3.x, y3 + 0.05, w3.y) + bb * Vector3(sd, 0, 0)))
 				for r2 in int(ln / 0.45):
 					if rng.randf() < 0.75:
-						merdiven.append(Transform3D(bb.scaled(Vector3(0.6, 0.06, 0.07)), Vector3(w3.x, y3 + 0.09, w3.y) + bb * Vector3(0, 0, -ln * 0.5 + 0.3 + r2 * 0.45)))
+						merdiven.append(Transform3D(bb * Basis.from_scale(Vector3(0.6, 0.06, 0.07)), Vector3(w3.x, y3 + 0.09, w3.y) + bb * Vector3(0, 0, -ln * 0.5 + 0.3 + r2 * 0.45)))
 			else:
 				var gr2 := rng.randf_range(0.3, 0.5)
 				tas.append(Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * gr2 * 2.0), Vector3(w3.x, y3 + gr2 * 0.6, w3.y)))
@@ -319,7 +319,7 @@ static func ates_alani(parent: Node3D, pl: PackedVector2Array, dis: Callable, ba
 		var cx: Array = []
 		for t: Transform3D in cukur:
 			var sc := t.basis.get_scale()
-			cx.append(Transform3D(t.basis.orthonormalized().scaled(Vector3(sc.x * 0.62, 1.0, sc.z * 0.62)), t.origin - Vector3(0, 0.03, 0)))
+			cx.append(Transform3D(t.basis.orthonormalized() * Basis.from_scale(Vector3(sc.x * 0.62, 1.0, sc.z * 0.62)), t.origin - Vector3(0, 0.03, 0)))
 		mm.append(Scenery.scatter(root, _cukur_ag(), cx, [], _mat()))
 	elif cukur_c.size() > 0:
 		mm.append(Scenery.scatter(root, _kure(), cukur_c, [], Props.mat(TOPRAK2.darkened(0.1), 0.0, false, "", false)))

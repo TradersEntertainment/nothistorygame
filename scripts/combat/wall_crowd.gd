@@ -118,6 +118,7 @@ func add_archer(at: Vector3, coat: Color, face: Vector3, spk := "") -> Soldier:
 	if spk != "":
 		s.set_meta("spk", spk)      # bağıran asker: konuşma kartı onun yüzünü gösterir
 	s.set_meta("climber", true)
+	s.set_meta("takviye", true)
 	add_child(s)
 	s.global_position = at
 	s.face_toward(face)
@@ -152,7 +153,30 @@ func finish() -> void:
 		if is_instance_valid(a[0]):
 			(a[0] as Node).queue_free()
 	_flying.clear()
+	# Eklenen okçular (add_archer) gözün önünde bir anda yok olmaz: kadrajdaysa yerinde kalır, bakış ayrılınca kalkar
+	for s in men:
+		if is_instance_valid(s) and s.has_meta("takviye") and not s.has_meta("gun_down") and _gorunur(s.global_position):
+			_sonra_kaldir(s)
 	queue_free()
+
+
+## p'deki asker şimdi kadrajda mı (90 m'den uzaktaki seçilmez)
+func _gorunur(p: Vector3) -> bool:
+	var kam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return kam != null and kam.global_position.distance_to(p) < 90.0 \
+			and (kam.is_position_in_frustum(p + Vector3(0, 0.9, 0)) or kam.is_position_in_frustum(p + Vector3(0, 1.8, 0)))
+
+
+func _sonra_kaldir(s: Soldier) -> void:
+	s.reparent(get_parent())
+	var z := Timer.new()
+	z.wait_time = 0.5
+	z.autostart = true
+	z.timeout.connect(func() -> void:
+		var kam := s.get_viewport().get_camera_3d()
+		if kam == null or kam.global_position.distance_to(s.global_position) > 90.0 or not kam.is_position_in_frustum(s.global_position + Vector3(0, 0.9, 0)):
+			s.queue_free())
+	s.add_child(z)
 
 
 func _alive() -> Array[Soldier]:

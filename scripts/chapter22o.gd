@@ -257,6 +257,11 @@ func _build() -> void:
 		ar.equip("bow")
 		var al := preload("res://scripts/npc/archer_loop.gd").new()
 		al.reach = Vector2(22.0, 30.0)
+		if not sur.eski_mi:      # yeni set: dış surun yüzü ~33 m ötede; oklar hendeğin kenarına düşüyordu
+			var yuz := z - sur.dis_sur_z1()
+			al.reach = Vector2(yuz - 0.05, yuz + 0.05)
+			al.inis = Vector2(sur.teras_y() + 3.0, sur.dis_yol_y() + 1.0)
+			al.yan = 3.0
 		ar.add_child(al)
 	# Bölükler canlı: bakınır, yerinde kımıldar, ok yağınca çöker, çavuş bağırınca mızraklar kalkar (reserve_loop).
 	# Eskiden donmuş kalabalık figürleriydi ("burada askerler hiç kıpırdamıyor").
@@ -330,6 +335,8 @@ func _build() -> void:
 	# tek sepetle dolduruyor gibiydi. Yollar siperlerin, meşalelerin ve Hasan'ın dışından geçer.
 	for side: Array in [[Vector3(12.5, 0, 53.0) + O, [2.6, 3.7, 4.8, 5.9, 7.0], 2251], [Vector3(-18.5, 0, 51.5) + O, [-7.6, -8.7, -9.8, -10.9, -12.0], 2252]]:
 		var ch := EarthChain.new()
+		if not sur.eski_mi:      # toprak hendeğin dibine (ya da yükselen dolgunun şevine) iner, havada yok olmaz: _tip_earth ile aynı hesap
+			ch.derinlik = func() -> float: return O.y - sur.hendek_dip_y() - _dolgu_f * 4.0
 		add_child(ch)
 		var ds: Array[Vector3] = []
 		for x: float in side[1]:
@@ -781,9 +788,7 @@ func _build_tower() -> void:
 		var lv := Node3D.new()
 		tower.add_child(lv)
 		var y: float = [0.8, 5.0, 9.2, 13.4][li]
-		var kt := Props.solid(lv, Vector3(4.8, 0.3, 4.8), Vector3(0, y, 0), wood.darkened(0.1))
-		kt.set_meta("no_climb", true)
-		kt.get_child(0).visible = false
+		SiegeTower.kat_katisi(lv, y)
 		SiegeTower.kat(lv, y, wood)
 		if li < 3:
 			var cp: Array = []      # çapraz kirişler damarlı, tek çizim
@@ -792,9 +797,7 @@ func _build_tower() -> void:
 			SavasAlani.Mutfak.kalaslar(lv, cp)
 		_levels.append(lv)
 	# Merdiven (arka yüz, ordugâh tarafı)
-	var ld := Ladder.new(9.3, 6.0)
-	ld.position = Vector3(0, 0, 2.5 + 9.3 * sin(deg_to_rad(6.0)) - 0.1)
-	tower.add_child(ld)
+	SiegeTower.arka_merdiven(tower)
 	Props.interactable(tower, "ladder", Vector3(1.6, 2.2, 1.2), Vector3(0, 1.1, 3.0))
 	# Ön yüzün deri panelleri (surlara bakan yüz): başta yok, Tolga çakar
 	for i in 3:
@@ -802,7 +805,7 @@ func _build_tower() -> void:
 		h.visible = false
 		_hides.append(h)
 	# Deri çakma/çekme yeri bakmadan bulunur (_zone_tick): kulenin önü ya da sağ köşesi
-	Props.solid(tower, Vector3(4.8, 1.6, 4.8), Vector3(0, 0.8, 0), Color("4a3220")).get_child(0).visible = false
+	SiegeTower.dip_katisi(tower)
 	preload("res://scripts/world/ist/kumas.gd").bayrak(tower, Vector3(0.6, 16.25, -0.86), Vector3.BACK, 1.8, 1.1, Color("b3262d"), [], 8, "Sancak")
 	preload("res://scripts/level/mutfak.gd").direkler(tower, [[Vector3(0.6, 13.6, -0.9), Vector3(0.6, 16.4, -0.9), 0.05]], wood.lightened(0.2), 15)
 	_fire_light = OmniLight3D.new()
@@ -1065,7 +1068,7 @@ func _wet() -> void:
 	_drop_carry()
 	wet = true
 	for i in 4:
-		Vfx.steam(self, TOWER + Vector3(randf_range(-2.0, 2.0), randf_range(1.5, 9.0), -2.6))
+		Vfx.steam(self, TOWER + Vector3(randf_range(-2.0, 2.0), randf_range(1.5, 9.0), -2.6), false, 3.0)
 	Audio.sfx("splash", -8.0)
 	hud.bark("SPK_HASAN", "D22O_H_WET", 3.0)
 	_update_objective()
@@ -1097,14 +1100,21 @@ func _volley_tick(delta: float) -> void:
 			_volley = VOLLEY_EVERY
 			_update_objective()
 			Audio.sfx("whoosh_fly", -4.0)
+			var ok_rn := RandomNumberGenerator.new()
+			ok_rn.randomize()
+			var obek: Array = [Vector3(player.global_position.x + randf_range(-3.0, 3.0), 0, player.global_position.z - randf_range(1.6, 3.0))]
+			for i in 2:
+				obek.append(Vector3(randf_range(-14, 12), 0, randf_range(38, 58)) + O)
 			for i in 10:
 				var a := MeshInstance3D.new()      # tüylü ok, yere saplı (çıplak ince silindirdi)
 				a.mesh = Assault.arrow_mesh()
 				a.material_override = Crowd.material()
 				a.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(a)
-				a.position = Vector3(randf_range(-14, 12), 0.25, randf_range(38, 58)) + O
-				a.rotation = Vector3(-1.15 + randf_range(-0.2, 0.2), randf_range(-0.5, 0.5), 0)
+				# Surdan gelir: üç öbek, ucu gerçek zeminde (temreni havaya bakıyor, hendeğin üstünde boşlukta kalabiliyordu)
+				var q: Vector3 = (obek[mini(i / 4, 2)] as Vector3) + Vector3(ok_rn.randfn(0.0, 0.6), 0, ok_rn.randfn(0.0, 0.9))
+				q.y = O.y if sur.eski_mi else sur.zemin_y(q.x, q.z)
+				a.transform = Assault.sapli(q, Vector3(0, 0, 1), ok_rn, 0.0)
 				get_tree().create_timer(12.0, false).timeout.connect(a.queue_free)
 			if not _covered():
 				arrows += 1

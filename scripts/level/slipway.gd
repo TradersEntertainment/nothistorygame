@@ -36,9 +36,6 @@ var _env: Environment
 var _fog_air := {}
 var _clouds: Array = []          # [{c, puffs: [[örnek, kayma, ölçek]]}]
 var _cloud_mm: MultiMeshInstance3D
-var _gulls: Array = []          # [{center, radius, speed, phase}]; hepsi iki çoklu ağda (kanatlar, gövdeler)
-var _marti_kanat: MultiMesh
-var _marti_govde: MultiMesh
 var _noise := FastNoiseLite.new()
 var _t := 0.0
 var _tan := tan(deg_to_rad(SLOPE_DEG))
@@ -80,6 +77,7 @@ func _ready() -> void:
 	_build_sides()
 	Props.bake_static(self, get_children().slice(first))
 	_build_ground_detail()
+	_build_asirma_yolu()
 	# İş ekipleri (ırgatın çektiği kütük kızağı, koşumlu öküzler, fren halatları): hareket eder, birleşmez
 	process_priority = 50        # askerlerin kendi pozundan sonra: eller halata, ırgat koluna, kadırganın kıçına
 	_build_ship()
@@ -115,26 +113,13 @@ func _process(delta: float) -> void:
 			c["c"] = cp
 			for pf: Array in c["puffs"]:
 				mm.set_instance_transform(int(pf[0]), Transform3D(pf[2], cp + (pf[1] as Vector3)))
-	if _marti_kanat == null and not _gulls.is_empty():
-		_marti_kur()
-	for i in _gulls.size():
-		var g: Dictionary = _gulls[i]
-		var a: float = g["phase"] + _t * g["speed"]
-		var yon := Basis(Vector3.UP, -a)
-		var yer: Vector3 = g["center"] + Vector3(cos(a), sin(a * 2.0) * 0.08, sin(a)) * g["radius"]
-		var flap := sin(_t * 9.0 + g["phase"] * 3.0) * 0.5
-		_marti_govde.set_instance_transform(i, Transform3D(yon, yer))
-		for k in 2:
-			var sx := k * 2.0 - 1.0
-			var kb := yon * Basis(Vector3.BACK, -sx * (0.25 + flap))
-			_marti_kanat.set_instance_transform(i * 2 + k, Transform3D(kb, yer + kb * Vector3(sx * 0.45, 0, 0)))
 	if _fish_mm and (not _balik_kondu or (_underwater_on and not _fog_air.is_empty())):
 		_balik_kondu = true
 		var mm := _fish_mm.multimesh
 		for f: Dictionary in _fish:
 			var a: float = f["phase"] + _t * f["speed"]
 			var c: Vector3 = f["center"] + Vector3(cos(a) * f["radius"], sin(a * 3.0) * 0.25, sin(a) * f["radius"] * 0.6)
-			var b := Basis(Vector3.UP, -a + (PI if f["speed"] < 0.0 else 0.0))
+			var b := Basis(Vector3.UP, -a + (PI if f["speed"] > 0.0 else 0.0))      # baş −z: gidiş yönüne (kuyruk önde yüzüyorlardı)
 			for o: Array in f["offs"]:
 				var wig := sin(_t * 9.0 + float(o[0])) * 0.15
 				mm.set_instance_transform(int(o[0]), Transform3D(b * Basis(Vector3.UP, wig), c + b * (o[1] as Vector3)))
@@ -244,7 +229,32 @@ func ground_h(x: float, z: float) -> float:
 			return beach
 		var w := (1.0 - smoothstep(40.0, 46.0, bx)) * (1.0 - smoothstep(end_z + 7.0, end_z + 10.0, z))
 		h = maxf(h, lerpf(h, beach, w))
+	# Kıyı nöbet yeri (_build_guard_post): yamaca kesilmiş düz set. Dik yamaca tek yükseklikle konunca kayıklar ve çardağın
+	# ön direkleri havada, sedir ile ağ toprağın içindeydi
+	var nu := x - end_point().x
+	if nu > 21.0 and nu < 56.0 and z > end_z - 1.0 and z < end_z + 24.0:
+		var nz := z - end_z - kiyi_kay(x)
+		var kt := smoothstep(21.0, 25.5, nu) * (1.0 - smoothstep(45.5, 56.0, nu)) * (1.0 - smoothstep(8.5, 24.0, z - end_z)) * smoothstep(-0.6, 0.4, nz)
+		h = lerpf(h, minf(h, water_y + 0.32 + 0.05 * maxf(nz, 0.0)), kt)
+	# Geçiş kuşağı (yamacın yanları ve ardı): dünyanın 40 m'lik ızgarası bölgenin altında çukura iner, ancak bir sonraki köşede
+	# normale döner. Kenarda 5-12 m'lik uçurum vardı; kuşak dünyanın çizilen yüzeyine iner
+	if in_world and (absf(x) > KENAR or z > KENAR_ARKA):
+		var kk := maxf(smoothstep(KENAR, KUSAK_D if x > 0.0 else KUSAK_B, absf(x)), smoothstep(KENAR_ARKA, KUSAK_ARKA, z))
+		h = lerpf(h, _dunya_yuzu(x, z) - 0.12, kk)
 	return h
+
+
+const KENAR := 110.0            # yamacın kendi arazisinin yarı eni
+const KENAR_ARKA := 160.0
+const KUSAK_D := 154.0          # geçiş kuşağının dış kenarı: dünya ızgarasının ilk çukursuz köşesinin ötesi
+const KUSAK_B := 134.0
+const KUSAK_ARKA := 165.0
+
+
+## Dünyanın kuzey kıyı arazisinin çizilen yüzeyi (yerel y), bölgenin altındaki çukur sayılmadan
+func _dunya_yuzu(x: float, z: float) -> float:
+	var w := _region * Vector3(x, 0.0, z)
+	return LowPoly.surface_y(w.x, w.z, -2600.0, -700.0, -2100.0, 900.0, 48, 75, func(px: float, pz: float) -> float: return HornWorld.north_h(px, pz, true)) - _region.origin.y
 
 
 # ---------------------------------------------------------------- gökyüzü
@@ -294,44 +304,11 @@ func _build_sky() -> void:
 
 
 func _build_clouds_and_gulls() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 2204
 	# ASCI 44: küreden yapılma pamuk bulutlar kalktı; gökyüzünün kendi bulutları var
-	# Martılar
+	# Martılar: dünyanın sürüleriyle aynı kuş (üç düz kutuydu; hiç süzülmeden aynı tempoda çırpıyorlardı)
 	var end := end_point()
-	for i in 7:
-		_gulls.append({
-			"center": end + Vector3(rng.randf_range(-40, 30), rng.randf_range(10, 22), rng.randf_range(-70, -10)),
-			"radius": rng.randf_range(8, 20), "speed": rng.randf_range(0.25, 0.5), "phase": rng.randf() * TAU,
-		})
-
-
-## Bütün martılar iki çizimde (13 martı × 3 parça ayrı ayrı 39 çizimdi); yerlerini ve kanat çırpışını _process yazar
-func _marti_kur() -> void:
-	var kutu := AABB()
-	for i in _gulls.size():
-		var r := float(_gulls[i]["radius"]) + 1.0
-		var b := AABB((_gulls[i]["center"] as Vector3) - Vector3.ONE * r, Vector3.ONE * r * 2.0)
-		kutu = b if i == 0 else kutu.merge(b)
-	_marti_kanat = _marti_ag(Vector3(0.9, 0.04, 0.25), Color("f4f4f0"), _gulls.size() * 2, kutu)
-	_marti_govde = _marti_ag(Vector3(0.18, 0.14, 0.5), Color("e9e9e4"), _gulls.size(), kutu)
-
-
-func _marti_ag(boy: Vector3, renk: Color, n: int, kutu: AABB) -> MultiMesh:
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	var bm := BoxMesh.new()
-	bm.size = boy
-	mm.mesh = bm
-	mm.instance_count = n
-	mm.custom_aabb = kutu
-	var mi := MultiMeshInstance3D.new()
-	mi.name = "Martilar"
-	mi.multimesh = mm
-	mi.material_override = Props.mat(renk, 0.0, false, "", false)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	return mm
+	Gulls.make(self, Vector3(end.x - 5.0, water_y, end.z - 40.0), 7, 26.0, 17.0, 2204)
+	Gulls.make(self, Vector3(end.x - 10.0, water_y, end.z - 32.0), 6, 15.0, 13.0, 1204)      # yüzenin üstünde alçaktan
 
 
 # ---------------------------------------------------------------- yokuş
@@ -348,10 +325,12 @@ func _build_slope() -> void:
 		for c in b.get_children():
 			if c is MeshInstance3D:
 				c.set_meta("no_bake", true)
-	# Yanlarda görünmez duvarlar: oyuncu yoldan çıkamaz
+	# Yanlarda görünmez duvarlar: yalnız kovalamaca sürerken (yol_kapat); sonra yoldan yamaca, yamaçtan yola yürünür
 	for side in [-1, 1]:
 		var wall := Props.solid(track, Vector3(0.4, 3.0, LENGTH + 6), Vector3(side * (WIDTH / 2.0 + 0.2), 1.5, -LENGTH / 2.0 + 2), Color(0, 0, 0, 0))
 		wall.get_child(0).visible = false
+		_yan_duvar.append(wall)
+	yol_kapat(false)
 	# Süs: iki gruba toplanır ve tek ağa pişirilir (_bake_track). _track_gloss: yağdan parlayan kütükler ve yağ izi
 	# şeritleri; _track_deco: kirişler, takozlar, kazıklar, yeni/kırık kalaslar, rampa. Eskiden ~120 ayrı mesh (her biri
 	# dış çizgisiyle iki çizim) ve ince, yarı gömülü kütükler: yol uzaktan düz bir tahta gibi okunuyordu.
@@ -432,6 +411,7 @@ func _build_slope() -> void:
 	var ang := deg_to_rad(16.0)
 	var rc := Vector3(0, -sin(ang) * ramp_len * 0.5 - 0.1, -LENGTH - 1.0 - cos(ang) * ramp_len * 0.5)
 	Props.box(_track_deco, Vector3(WIDTH - 1.0, 0.18, ramp_len), rc, C_TRACK.darkened(0.08), Vector3(-rad_to_deg(ang), 0, 0))
+	Props.solid(track, Vector3(WIDTH - 1.0, 0.18, ramp_len), rc, C_TRACK, Vector3(-rad_to_deg(ang), 0, 0)).get_child(0).visible = false
 	for rx: float in [-2.3, 2.3]:
 		Props.box(_track_deco, Vector3(0.34, 0.22, ramp_len), rc + Vector3(rx, -0.12, 0), beam_c.darkened(0.2), Vector3(-rad_to_deg(ang), 0, 0))
 	for i in 3:
@@ -445,6 +425,13 @@ func _build_slope() -> void:
 
 var _track_gloss: Node3D
 var _track_deco: Node3D
+var _yan_duvar: Array[StaticBody3D] = []
+
+
+## Kovalamacada yolun iki yanı kapalıdır (Bölüm 2 açar, kapatır)
+func yol_kapat(kapali: bool) -> void:
+	for w in _yan_duvar:
+		w.collision_layer = 1 if kapali else 0
 
 
 ## Tahtaya sinmiş iç yağı: kenarı girintili, genişliği değişen koyu ıslak iz (düz kenarlı levhaydı)
@@ -482,9 +469,12 @@ func _bake_track() -> void:
 	Props.bake_static(_track_deco, _track_deco.get_children())
 
 
+const YOL_KENARI := WIDTH / 2.0 - 0.2      # yan arazi yolun altından başlar (yolla toprak arasında 30 cm'lik açık yarık vardı)
+
 func _build_terrain() -> void:
 	var end_z := end_point().z
-	var edge := WIDTH / 2.0 + 0.3
+	var edge := YOL_KENARI
+	_asirma_noktalari()
 	var colf := func(x: float, z: float, y: float, steep: float) -> Color:
 		var ax := absf(x) - WIDTH / 2.0
 		if y < water_y - 0.45:
@@ -499,11 +489,18 @@ func _build_terrain() -> void:
 				c = c.darkened(0.12)
 			if y - z * _tan > 5.0:
 				c = c.lerp(Color("5f6238"), 0.35)
+			if z > 30.0:      # aşırma yolunun çiğnenmiş toprağı
+				c = c.lerp(Color("8f6f4a"), 0.85 * (1.0 - smoothstep(2.2, 5.4, _asirma_uzak(x, z))))
+			if in_world and (absf(x) > KENAR or z > KENAR_ARKA):      # kuşak dünyanın çimen rengine döner
+				var w := _region * Vector3(x, 0.0, z)
+				var wc := Color("5e6a3e").lerp(Color("7a7048"), (0.5 + 0.5 * sin(w.x * 0.011 + w.z * 0.007)) * 0.5)
+				c = c.lerp(wc, maxf(smoothstep(KENAR, KUSAK_D if x > 0.0 else KUSAK_B, absf(x)), smoothstep(KENAR_ARKA, KUSAK_ARKA, z)))
 		if k > 0.0:
 			return c.lerp(_sand_color(x, z), k)
 		return c
 	var hf := func(x: float, z: float) -> float: return ground_h(x, z)
 	load("res://scripts/level/zemin.gd").yore("kiyi", self, {"su_y": water_y})      # ZEMİN: yöre paleti, kıyı bantları
+	var ilk_arazi := get_child_count()
 	# köşe normali yumuşak: 3 m'lik üçgenler yamaçta keskin kenarlı açık-koyu üçgenler çiziyordu (renk de eğime bakar)
 	add_child(LowPoly.terrain(edge, 110.0, end_z - 10.0, 160.0, 36, 90, hf, colf, 1.0))
 	add_child(LowPoly.terrain(-110.0, -edge, end_z - 10.0, 160.0, 36, 90, hf, colf, 1.0))
@@ -512,6 +509,81 @@ func _build_terrain() -> void:
 	# Rampanın altı ve önü (kızak yolunun iki arazi şeridi arasındaki boşluk): kumsalın su altı yüzü burada da sürer.
 	# Eskiden kum kutusu örtüyordu; kutu gizlenince sudan bakınca keskin kenarlı derin bir oluk görünüyordu (tur 3)
 	add_child(LowPoly.terrain(-edge, edge, end_z - 5.0, end_z - 0.5, 4, 2, hf, colf))
+	if in_world:
+		add_child(LowPoly.terrain(KENAR, KUSAK_D, end_z - 10.0, KENAR_ARKA, 15, 90, hf, colf, 1.0))
+		add_child(LowPoly.terrain(-KUSAK_B, -KENAR, end_z - 10.0, KENAR_ARKA, 8, 90, hf, colf, 1.0))
+		# Arka kenar: köşeleri öndeki şeritlerle aynı x'te (ek yerinde çatlak olmasın)
+		for a: Array in [[-KUSAK_B, -KENAR, 8], [-KENAR, -edge, 36], [-edge, edge, 4], [edge, KENAR, 36], [KENAR, KUSAK_D, 15]]:
+			add_child(LowPoly.terrain(a[0], a[1], KENAR_ARKA, KUSAK_ARKA + 1.0, a[2], 2, hf, colf, 1.0))
+		# Ardından kurulan dünya ortak malzemenin kıyı bandını siler: vadinin zemini kendi kopyasıyla
+		var kz: ShaderMaterial = load("res://scripts/level/kiyi_zemin.gd").kur(self, {"su_y": water_y})
+		for c: Node in get_children().slice(ilk_arazi):
+			if c is MeshInstance3D:
+				(c as MeshInstance3D).material_override = kz
+
+
+## AŞIRMA YOLU: gemilerin Boğaz'dan sırtı aşırıldığı kütüklü yol (dünya: HornWorld._north_shore) vadinin yanında bitiyor, kızağın
+## başı 130 m ötede başlıyordu. Son dünya kütüğünden kızağın başına, sırtın ardındaki çukurdan dolaşan yumuşak eğimli kavis.
+const ASIRMA := [Vector2(-149.0, 84.6), Vector2(-137.0, 78.0), Vector2(-119.0, 77.0), Vector2(-105.0, 92.0), Vector2(-98.0, 116.0), Vector2(-84.0, 137.0),
+	Vector2(-62.0, 133.0), Vector2(-44.0, 116.0), Vector2(-27.0, 96.0), Vector2(-10.0, 75.0), Vector2(-1.0, 54.0), Vector2(0.0, 34.0), Vector2(0.0, 20.0)]
+var _asirma := PackedVector2Array()
+
+
+func _asirma_noktalari() -> void:
+	if not in_world or not Landmarks1453.fleet_in_horn(self):
+		return
+	for i in range(1, ASIRMA.size() - 2):
+		for j in 6:
+			_asirma.append((ASIRMA[i] as Vector2).cubic_interpolate(ASIRMA[i + 1], ASIRMA[i - 1], ASIRMA[i + 2], j / 6.0))
+	_asirma.append(ASIRMA[ASIRMA.size() - 2])
+
+
+func _asirma_uzak(x: float, z: float) -> float:
+	var d := INF
+	var p := Vector2(x, z)
+	for i in _asirma.size() - 1:
+		if absf(_asirma[i].x - x) < 14.0 and absf(_asirma[i].y - z) < 14.0:
+			d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, _asirma[i], _asirma[i + 1])))
+	return d
+
+
+func _build_asirma_yolu() -> void:
+	if _asirma.is_empty():
+		return
+	var kut: Array = []
+	var cam: Array = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2209
+	var top := 0.0
+	for i in _asirma.size() - 1:
+		top += _asirma[i].distance_to(_asirma[i + 1])
+	var ada := 1.6
+	var s := 0.0
+	var tane := 0
+	for i in _asirma.size() - 1:
+		var a := _asirma[i]
+		var b := _asirma[i + 1]
+		var boy := a.distance_to(b)
+		var t := (b - a) / boy
+		while ada < s + boy:
+			var p := a + t * (ada - s)
+			var yr := lerpf(2.6, 4.0, ada / top)      # dünyanın 5 m'lik kütüklerinden kızağın 8 m'liklerine
+			var n := Vector2(-t.y, t.x).rotated(rng.randf_range(-0.04, 0.04))
+			var u := p - n * yr
+			var v := p + n * yr
+			var yu := surface_h(u.x, u.y) + 0.1
+			var yv := surface_h(v.x, v.y) + 0.1
+			var kalk := maxf(0.0, surface_h(p.x, p.y) + 0.06 - (yu + yv) * 0.5)      # tümsekte ortası gömülmesin
+			kut.append([Vector3(u.x, yu + kalk, u.y), Vector3(v.x, yv + kalk, v.y), 0.2 + 0.012 * sin(ada * 1.7), false, C_LOG.darkened(0.12 + 0.14 * absf(sin(ada * 2.1)))])
+			for k in 3:
+				cam.append(Vector3(p.x + rng.randf_range(-3.4, 3.4), 0, p.y + rng.randf_range(-3.4, 3.4)))
+			ada += lerpf(4.2, 2.6, ada / top)
+			tane += 1
+		s += boy
+	MUTFAK.direkler(self, kut, C_LOG, 1454).name = "AsirmaYolu"
+	var hf := func(x: float, z: float) -> float: return surface_h(x, z)
+	Nature._scatter_at(self, "mud", cam, 1455, hf)
+	Nature._scatter_at(self, "chips", cam.slice(0, cam.size() / 2), 1456, hf)
 
 
 ## Kumsalın kum oranı (1: kum, 0: çim): kıyıdan uzaklaştıkça ve kumsalın doğu-batı uçlarında, gürültüyle oynayan bir sınır
@@ -627,17 +699,19 @@ func _build_guard_post(end: Vector3) -> void:
 	var post := Node3D.new()
 	add_child(post)
 	var base := Vector3(end.x + 33.0, water_y + 0.2, end.z + 3.5)
-	base.y = maxf(water_y + 0.2, surface_h(base.x, base.z))      # görünen zemine (kumsal ya da yamaç eteği)
+	base.y = surface_h(base.x, base.z)      # yamaca kesilmiş set (ground_h); her parça kendi yerinin zeminine oturur
+	var otur := func(p: Vector3, ek := 0.0) -> Vector3: return Vector3(p.x, surface_h(p.x, p.z) + ek, p.z)
 	# Çardak: dört direk, hasır dam
 	# Kutu dam ve kutu sedirdi: kazıklara gerili branda, altında kalas sedir, testi ve kâse
 	var ek := Node3D.new()
 	add_child(ek)
 	MUTFAK.tente(ek, base, Vector2(2.8, 2.2), Color("c2ae84"), Color("7a3a28"))
-	var sd := base + Vector3(0.3, 0, 0.6)
+	var sd: Vector3 = otur.call(base + Vector3(0.3, 0, 0.6))
 	MUTFAK.kalaslar(ek, [[Vector3(1.7, 0.045, 0.17), sd + Vector3(0, 0.42, -0.18), Color("7a5a3a")], [Vector3(1.66, 0.045, 0.17), sd + Vector3(0.01, 0.42, 0.0), Color("85633f")],
 		[Vector3(1.7, 0.045, 0.17), sd + Vector3(0, 0.42, 0.18), Color("6e5033")]])
-	MUTFAK.direkler(ek, [[sd + Vector3(-0.7, -0.05, -0.2), sd + Vector3(-0.66, 0.41, -0.14), 0.035], [sd + Vector3(-0.7, -0.05, 0.2), sd + Vector3(-0.66, 0.41, 0.14), 0.035],
-		[sd + Vector3(0.7, -0.05, -0.2), sd + Vector3(0.66, 0.41, -0.14), 0.035], [sd + Vector3(0.7, -0.05, 0.2), sd + Vector3(0.66, 0.41, 0.14), 0.035]], Color("5f4329"), 51)
+	MUTFAK.direkler(ek, [[sd + Vector3(-0.7, -0.12, -0.2), sd + Vector3(-0.66, 0.41, -0.14), 0.035], [sd + Vector3(-0.7, -0.12, 0.2), sd + Vector3(-0.66, 0.41, 0.14), 0.035],
+		[sd + Vector3(0.7, -0.12, -0.2), sd + Vector3(0.66, 0.41, -0.14), 0.035], [sd + Vector3(0.7, -0.12, 0.2), sd + Vector3(0.66, 0.41, 0.14), 0.035]], Color("5f4329"), 51)
+	MUTFAK.kati(ek, Vector3(1.7, 0.45, 0.54), sd + Vector3(0, 0.22, 0))
 	MUTFAK.esya(ek, "esya/el/esya_testi", sd + Vector3(0.62, 0.44, 0.02), Vector3(0.2, 0.34, 0.2), 30.0)
 	MUTFAK.esya(ek, "esya/el/esya_corba_kasesi", sd + Vector3(0.3, 0.44, 0.06), Vector3(0.17, 0.075, 0.17), 0.0)
 	# Nöbet ateşi: taş halkası, kütükler, kor; üstünde ince duman
@@ -662,7 +736,7 @@ func _build_guard_post(end: Vector3) -> void:
 	MUTFAK.koz_yatagi(kor, 0.0, 0.3, 53)
 	# Çekili kayıklar (biri ters, biri yan yatık) ve kuruyan ağ
 	for k in 2:
-		var bp := base + Vector3(4.0 + k * 3.2, -0.05, -1.4 + k * 0.6)
+		var bp: Vector3 = otur.call(base + Vector3(4.0 + k * 3.2, 0, -1.4 + k * 0.6), -0.05)
 		var hull := LowPoly.hull([
 			{"z": -2.6, "w": 0.05, "top": 0.75, "bottom": 0.35},
 			{"z": -1.6, "w": 0.6, "top": 0.55, "bottom": -0.05},
@@ -670,11 +744,18 @@ func _build_guard_post(end: Vector3) -> void:
 			{"z": 2.0, "w": 0.6, "top": 0.55, "bottom": -0.05},
 			{"z": 2.5, "w": 0.35, "top": 0.7, "bottom": 0.2},
 		], Color("6b4428"), Color("3f6f8a") if k == 0 else Color("8a3a2a"), 0.4)
-		hull.position = bp + Vector3(0, 0.12, 0)
-		hull.rotation = Vector3(0, 0.6 + k * 0.5, 0.0 if k == 0 else 0.35)
+		# Zeminin eğimine yatar: burnu ve kıçı aynı anda yere yakın
+		var by := 0.6 + k * 0.5
+		var yon := Vector3(sin(by), 0, cos(by))
+		var on: Vector3 = otur.call(bp - yon * 1.6)
+		var art: Vector3 = otur.call(bp + yon * 1.6)
+		hull.position = Vector3(bp.x, (on.y + art.y) * 0.5 + 0.09, bp.z)
+		hull.basis = Basis.looking_at((on - art).normalized(), Vector3.UP) * Basis(Vector3.BACK, 0.0 if k == 0 else 0.35)
 		post.add_child(hull)
-		Props.cyl(post, 0.025, 2.2, bp + Vector3(0.9, 0.12, 0.2), Color("c9a878"), Vector3(0, 30.0 + k * 40.0, 88), 4)
-	MUTFAK.direkler(ek, [[base + Vector3(-1.03, -0.2, 2.6), base + Vector3(-1.0, 1.95, 2.6), 0.05], [base + Vector3(1.43, -0.2, 2.62), base + Vector3(1.4, 1.95, 2.6), 0.05]], Color("6b4a2e"), 54)
+		var kb := MUTFAK.kati(ek, Vector3(1.35, 0.72, 4.4), hull.position + Vector3(0, 0.24, 0))
+		kb.basis = hull.basis
+		Props.cyl(post, 0.025, 2.2, otur.call(bp + Vector3(0.9, 0, 0.2), 0.12), Color("c9a878"), Vector3(0, 30.0 + k * 40.0, 88), 4)
+	MUTFAK.direkler(ek, [[otur.call(base + Vector3(-1.03, 0, 2.6), -0.25), base + Vector3(-1.0, 1.95, 2.6), 0.05], [otur.call(base + Vector3(1.43, 0, 2.62), -0.25), base + Vector3(1.4, 1.95, 2.6), 0.05]], Color("6b4a2e"), 54)
 	Kit.balik_agi(ek, base + Vector3(-1.0, 1.82, 2.6), base + Vector3(1.4, 1.82, 2.6), 1.3, Color("8a7f5c"), 55)      # düz levhaydı
 	Stage.rope(post, base + Vector3(-1.0, 1.85, 2.6), base + Vector3(1.4, 1.85, 2.6), 0.08, 0.018)
 	Props.bake_static(post, post.get_children().filter(func(c): return not (c is MeshInstance3D and (c as MeshInstance3D).has_meta("rope"))))
@@ -705,15 +786,18 @@ func _build_mist() -> void:
 	sh.code = """shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform vec4 tint : source_color = vec4(0.93, 0.9, 0.86, 1.0);
+uniform float gece = 0.0;
+uniform float yogun = 1.0;
 void fragment() {
 	vec2 d = (UV - 0.5) * 2.0;
 	float r = clamp(1.0 - dot(d, d), 0.0, 1.0);
 	float drift = 0.85 + 0.15 * sin(TIME * 0.1 + UV.x * 6.0);
-	ALBEDO = tint.rgb;
-	ALPHA = r * r * 0.32 * drift;
+	ALBEDO = tint.rgb * mix(vec3(1.0), vec3(0.07, 0.09, 0.14), gece);      // ışıksız gölgelendirici: gece beyaz parlamasın
+	ALPHA = r * r * 0.32 * drift * yogun;
 }"""
 	var m := ShaderMaterial.new()
 	m.shader = sh
+	_sis_mat = m
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2204
 	var xs: Array = []
@@ -735,7 +819,11 @@ func _place_on_ground(node: Node3D, x: float, z: float) -> void:
 ## sapar; ırgat askerleri, çadırlar, ağaçlar yamaçta havada kalıyor ya da toprağa gömülüyordu.
 func surface_h(x: float, z: float) -> float:
 	var end_z := end_point().z
-	var edge := WIDTH / 2.0 + 0.3
+	var edge := YOL_KENARI
+	if in_world and absf(x) > KENAR:
+		if x > 0.0:
+			return _yuzey(3, x, z, KENAR, KUSAK_D, end_z - 10.0, KENAR_ARKA, 15, 90)
+		return _yuzey(4, x, z, -KUSAK_B, -KENAR, end_z - 10.0, KENAR_ARKA, 8, 90)
 	if x >= edge:
 		return _yuzey(0, x, z, edge, 110.0, end_z - 10.0, 160.0, 36, 90)
 	if x <= -edge:
@@ -747,7 +835,7 @@ func surface_h(x: float, z: float) -> float:
 
 ## HIZ: LowPoly.surface_y'nin aynısı; duran arazinin köşe yükseklikleri bir kez sorulup saklanır (SiegeField.surf gibi; 64 bit).
 ## Yürüyen kızaklar ve öküz takımları her karede aynı köşelerin yüksekliğini baştan hesaplatıyordu
-var _kose_y: Array[PackedFloat64Array] = [PackedFloat64Array(), PackedFloat64Array(), PackedFloat64Array()]
+var _kose_y: Array[PackedFloat64Array] = [PackedFloat64Array(), PackedFloat64Array(), PackedFloat64Array(), PackedFloat64Array(), PackedFloat64Array()]
 
 func _yuzey(k: int, x: float, z: float, x0: float, x1: float, z0: float, z1: float, nx: int, nz: int) -> float:
 	var dx := (x1 - x0) / nx
@@ -798,6 +886,9 @@ func _build_sides() -> void:
 			var xz := _side_xz(rng.randf_range(-5, LENGTH - 4), side, rng.randf_range(5, 40))
 			var tree := Node3D.new()
 			_cypress(tree, rng.randf_range(4.0, 8.0))
+			if xz.x > end_point().x + 23.0 and xz.x < end_point().x + 47.0 and xz.y < end_point().z + 13.0:
+				tree.free()      # kıyı nöbet yerinin seti
+				continue
 			_place_on_ground(tree, xz.x, xz.y)
 		# Çadırlar
 		for i in 6:
@@ -822,9 +913,10 @@ func _build_sides() -> void:
 				for a in 8:
 					hi = maxf(hi, surface_h(xz2.x + cos(a * TAU / 8.0) * 1.9, xz2.y + sin(a * TAU / 8.0) * 1.9))
 				tent.position.y = lerpf(low - 0.05, hi, 0.35)
-				Props.cyl(tent, 4.3, 1.7, Vector3(0, -0.83, 0), Color("55592f"), Vector3.ZERO, 26, 2.2)      # otlu, yatık etek
+				Props.make_solid(Props.cyl(tent, 4.3, 1.7, Vector3(0, -0.83, 0), Color("55592f"), Vector3.ZERO, 26, 2.2))      # otlu, yatık etek
 			else:
-				Props.cyl(tent, 1.75, 0.9, Vector3(0, -0.38, 0), Color("6e5638"), Vector3.ZERO, 9, 1.95)
+				Props.make_solid(Props.cyl(tent, 1.75, 0.9, Vector3(0, -0.38, 0), Color("6e5638"), Vector3.ZERO, 9, 1.95))
+			BitkiKit.govde(tent, Vector3.ZERO, 1.7, 2.4)      # içinden yürünmesin (night.gd _tent_body gibi)
 		# Kızak ekipleri (ne yaptıkları uzaktan anlaşılsın):
 		#   ırgat: dört asker kolları iterek dönen makarayı çevirir, halat kızağa iner
 		#   yağcı: kovadan kızak kütüklerine iç yağı atar ("yağlı kızak")
@@ -973,6 +1065,7 @@ func _build_sides() -> void:
 								Props.cyl(prop, 0.2, 2.4, Vector3(-0.4 + c * 0.42 + r * 0.21, 0.2 + r * 0.36, 0), C_LOG, Vector3(90, 0, 0), 8)
 			prop.rotation_degrees.y = rng.randf_range(0, 360)
 			_place_on_ground(prop, xz5.x, xz5.y)
+			_kenar_dolu.append(Vector3(ps, side, 1.5))
 			Props.solid_model(prop, 0.9)      # fıçı, sandık, kova, kütük yığını: içinden yürünmesin
 	# Irgat platformlarının çevresinde çiğnenmiş toprak halkası
 	if not _deck_mud.is_empty():
@@ -980,6 +1073,75 @@ func _build_sides() -> void:
 		Nature._scatter_at(self, "footprint", _deck_mud.slice(0, _deck_mud.size() / 2), 78, func(x: float, z: float) -> float: return surface_h(x, z))
 	_build_side_dressing()
 	_build_work_stations()
+	_build_mesaleler()
+
+
+var _kenar_dolu: Array[Vector3] = []      # yol kenarında eşya ve iş yeri: [s, yan, yarı boy]
+var _mesale: Array = []                   # Night kaydı [alev, ışık, sırık]: gündüz sönük; gün akışı gelince gece yanar (_gece_bagla)
+
+
+## Yol kenarı meşaleleri: ırgatların başında ve aralarında. Bölüm 2'de (sabah) sönük durur
+func _build_mesaleler() -> void:
+	for m: Array in [[4.2, -1], [4.2, 1], [43.2, -1], [43.2, 1], [82.2, -1], [82.2, 1], [23.0, 1], [64.0, -1], [100.5, 1], [121.0, -1]]:
+		var s := 0.0
+		var enb := -INF
+		for k in 13:      # yakındaki en boş yer
+			var d: float = float(m[0]) + (k / 2 + k % 2) * 0.5 * (1.0 if k % 2 == 0 else -1.0)
+			var bos := 3.0
+			for q: Vector3 in _kenar_dolu:
+				if int(q.y) == int(m[1]):
+					bos = minf(bos, absf(q.x - d) - q.z)
+			if _reserved(d, int(m[1]), 0.35, 0.2):
+				bos -= 2.0
+			if bos > enb + 0.05:
+				enb = bos
+				s = d
+		var xz := _side_xz(s, int(m[1]), 0.35)
+		Night.torch(self, Vector3(xz.x, surface_h(xz.x, xz.y), xz.y), 2.2)
+		_mesale.append(Night._mesaleler.back())
+	Night.mesaleler(self, false)
+
+
+## Gün akışı (acikdunya/gun_akisi.gd) kuruluysa: meşaleler ve nöbet ateşi saatle yanar, sabah sisi saate göre incelir ve kararır.
+## Bölüm 2'nin kendisi 22 Nisan sabahıdır; akış yokken hiçbir şey değişmez.
+var _akis: Node
+var _akis_t := 0.0
+var _sis_mat: ShaderMaterial
+var _sirik_yanik := false
+
+
+func _gece_bagla(delta: float) -> void:
+	_akis_t -= delta
+	if _akis_t > 0.0:
+		return
+	_akis_t = 0.5
+	var ak = load("res://scripts/acikdunya/gun_akisi.gd").ornek
+	if not is_instance_valid(ak) or not (ak as Node).is_node_ready():
+		return
+	if _akis != ak:
+		_akis = ak
+		for m: Array in _mesale:
+			ak.mesale_ekle(m[1], [m[0]])
+		if _post_fire:
+			var l := OmniLight3D.new()
+			l.light_color = Color("ff9a40")
+			l.light_energy = 1.3
+			l.omni_range = 7.0
+			l.set_meta("base", 1.3)
+			l.set_meta("gun_disi", true)      # aşağıda elle eklenir (iki kez eşlenmesin)
+			l.visible = false
+			_post_fire.add_child(l)
+			l.position = Vector3(0, 0.9, 0)
+			ak.mesale_ekle(l, [], true)
+	var gece := 1.0 - smoothstep(-7.0, 0.5, float(ak.y))
+	if (gece > 0.5) != _sirik_yanik:
+		_sirik_yanik = gece > 0.5
+		for m: Array in _mesale:
+			if is_instance_valid(m[2]):
+				(m[2] as MeshInstance3D).material_override = Night._sirik_mat if _sirik_yanik else MUTFAK.damar_mat()
+	if _sis_mat:
+		_sis_mat.set_shader_parameter("gece", gece)
+		_sis_mat.set_shader_parameter("yogun", 1.0 - 0.75 * smoothstep(9.0, 11.5, float(ak.saat)) * (1.0 - smoothstep(20.0, 22.0, float(ak.saat))))
 
 
 ## G30d: bağlı atların dünya noktaları (yamaç süsü; zemin ayrıntısı bunların çevresini boş bırakır)
@@ -1079,6 +1241,7 @@ func _build_side_dressing() -> void:
 			s += rng.randf_range(5.0, 9.0)
 	_is_bitir()
 	_seat_instances(d.build(self))
+	Crowd.yumusak(self, jobs)
 	for c in Crowd.place(self, jobs, true, false):
 		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Props.bake_static(props, props.get_children())
@@ -1475,6 +1638,7 @@ func _build_work_stations() -> void:
 		var to_track := Vector3(-side, 0, 0)
 		var along := Vector3(0, 0, -1)
 		var kind := k % 4
+		_kenar_dolu.append(Vector3(s, side, 2.2))
 		match kind:
 			0:
 				# Yağ kazanı: üç taşın üstünde kara kazan, içi sarı iç yağı, altında kor; iki kova
@@ -1493,6 +1657,7 @@ func _build_work_stations() -> void:
 				add_child(kor)
 				kor.position = kz
 				MUTFAK.koz_yatagi(kor, 0.0, 0.27, 60 + k)
+				MUTFAK.kati(self, Vector3(0.74, 0.62, 0.74), kz + Vector3(0, 0.31, 0))
 				for b in 2:
 					var bp := gp + along * (-0.5 - b * 0.45) + to_track * 0.3
 					if _is_koy("esya/el/esya_yag_kovasi", Transform3D(Basis(Vector3.UP, b * 1.7), bp)):
@@ -1509,6 +1674,7 @@ func _build_work_stations() -> void:
 						var kp := gp + along * 0.2 + to_track * (-0.3 + cc * 0.37 + r * 0.18) + Vector3(0, 0.18 + r * 0.32, 0)
 						if kutuk(props, 0.18, 2.2, kp, Vector3(90, 0, 0)) == null:
 							Props.cyl(props, 0.18, 2.2, kp, C_LOG, Vector3(90, 0, 0), 8)
+				MUTFAK.kati(self, Vector3(0.75, 0.66, 2.2), gp + along * 0.2 - to_track * 0.115 + Vector3(0, 0.33, 0))
 				_job_log_pair(items, props, gp - along * 1.6 - to_track * 0.9, along, rng)
 				_job_chop(items, props, gp + along * 1.7 - to_track * 0.7, to_track, rng)
 			2:
@@ -1519,6 +1685,7 @@ func _build_work_stations() -> void:
 						Props.box(props, Vector3(0.08, 0.6, 0.5), sp + Vector3(0, 0.3, 0), Color("5f4329"), Vector3(0, 0, 12))
 				if not _is_model or kalas_xf(props, Vector3(0.4, 0.08, 1.5), Transform3D(Basis.IDENTITY, gp - to_track * 0.3 + Vector3(0, 0.64, 0)), Color("b08a5c")) == null:
 					Props.box(props, Vector3(0.4, 0.08, 1.5), gp - to_track * 0.3 + Vector3(0, 0.64, 0), Color("b08a5c"))
+				MUTFAK.kati(self, Vector3(0.45, 0.68, 1.5), gp - to_track * 0.3 + Vector3(0, 0.34, 0))
 				for t in 4:
 					Props.prism(props, Vector3(0.26, 0.14, 0.22), gp + along * 0.9 + Vector3(t * 0.12, 0.07 + (t % 2) * 0.14, 0), Color("8a6440"), Vector3(0, 90, 0))
 				_job_hammer(items, props, gp - to_track * 1.6 + along * 1.2, to_track, rng)
@@ -1533,6 +1700,7 @@ func _build_work_stations() -> void:
 		s += rng.randf_range(6.0, 9.0)
 		k += 1
 	_is_bitir()
+	Crowd.yumusak(self, items)
 	for c in Crowd.place(self, items, true, false):
 		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # gölge geçişi bütçesi
 	Props.bake_static(props, props.get_children())
@@ -1560,6 +1728,7 @@ func _mallet(sol: Soldier) -> Node3D:
 func _cypress(parent: Node3D, h: float) -> void:
 	# BİTKİ (4. tur): ortak kit servisi (eski: üç koni)
 	BitkiKit.ornek(parent, "servi", Vector3.ZERO, 0.8 + h, 0, h * 1.7)
+	BitkiKit.govde(parent, Vector3.ZERO, 0.22, 2.2)      # gövdesinden geçilmez
 
 
 ## Ordu çadırı: yuvarlak gövde, renkli kuşak, sivri dam, kapı (Scenery.tent_mesh). Eskiden düz beyaz prizma: yamaçta
@@ -1567,7 +1736,9 @@ func _cypress(parent: Node3D, h: float) -> void:
 func _tent(parent: Node3D, red: bool) -> void:
 	# Düz beyaz koni ve simsiyah kapı yerine ordugâhtaki gerçek asker çadırları (4, 6, 7'dekiyle aynı)
 	var ad := "asker_cadiri2" if red else "cadir_koni"
-	if MUTFAK.acik() and GModel.koy(parent, ad, Vector3.ZERO, 0.0, GModel.gercek_hedef(ad, {"on": "+x" if red else "-z", "kat": "kumas"})) != null:
+	# cadir_koni'nin katalogda gerçek ölçüsü yok (gercek_hedef 90 cm'lik oyuncak çadır koyuyordu): 4 m'lik taban
+	var hedef := GModel.gercek_hedef(ad, {"on": "+x", "kat": "kumas"}) if red else {"ayak": Vector2(4, 4), "on": "-z", "kat": "kumas"}
+	if MUTFAK.acik() and GModel.koy(parent, ad, Vector3.ZERO, 0.0, hedef) != null:
 		parent.set_meta("model", true)
 		return
 	var mi := MeshInstance3D.new()
@@ -2090,6 +2261,18 @@ func reset_obstacles_after(s: float) -> void:
 			sol.position = b["home"]
 			sol.rotation = Vector3.ZERO
 			sol.remove_meta("airborne")
+	# Kenara sıçramış yağcılar da işlerinin başına döner (yoksa gemi ikinci gelişinde kıpırdamadan dikiliyorlardı)
+	for g: Dictionary in _greasers:
+		if float(g["s"]) > s and g["away"]:
+			var tw = g.get("tw")
+			if tw is Tween and (tw as Tween).is_valid():
+				(tw as Tween).kill()
+			var ys: Soldier = g["sol"]
+			ys.global_position = g["home"]
+			ys.face_toward(s_to_world(float(g["s"]) + 1.0, 0.0))
+			_relax(ys)
+			ys.pose = "grease"
+			g["away"] = false
 
 
 # ---------------------------------------------------------------- Haliç
@@ -2122,17 +2305,16 @@ func _build_bottom() -> void:
 		_water = null
 	else:
 		add_child(_water)
-	# Deniz tabanı: dalışta aşağıda boşluk değil kum görünür (tek haritada yalnız yüzme alanının altında)
-	var bed_size := Vector3(300, 1.0, 300) if in_world else Vector3(900, 1.0, 900)
-	var bed_z := end.z - 140.0 if in_world else end.z - 380.0
-	var bed := Props.box(self, bed_size, Vector3(end.x, water_y - 7.5, bed_z), Color("6f7f62"))
-	bed.material_override = Props.mat(Color("6f7f62"), 0.0, false, "", false)
-	for i in 40:
-		var r := RandomNumberGenerator.new()
-		r.seed = 90 + i
-		var rp := Vector3(end.x + r.randf_range(-45, 45), water_y - 7.0, end.z - r.randf_range(4, 80))
-		var rock := Props.ball(self, r.randf_range(0.4, 1.3), rp, Color("5d6a55"), Vector3(1.0, 0.6, 1.2), 6)
-		rock.material_override = Props.mat(Color("5d6a55"), 0.0, false, "", false)
+	# Deniz tabanı: dalışta aşağıda boşluk değil kum görünür. Tek haritada sığlık (_build_swim_scenery) hepsini örter: kurulmaz
+	if not in_world:
+		var bed := Props.box(self, Vector3(900, 1.0, 900), Vector3(end.x, water_y - 7.5, end.z - 380.0), Color("6f7f62"))
+		bed.material_override = Props.mat(Color("6f7f62"), 0.0, false, "", false)
+		for i in 40:
+			var r := RandomNumberGenerator.new()
+			r.seed = 90 + i
+			var rp := Vector3(end.x + r.randf_range(-45, 45), water_y - 7.0, end.z - r.randf_range(4, 80))
+			var rock := Props.ball(self, r.randf_range(0.4, 1.3), rp, Color("5d6a55"), Vector3(1.0, 0.6, 1.2), 6)
+			rock.material_override = Props.mat(Color("5d6a55"), 0.0, false, "", false)
 	# İskele
 	# (tek dokulu düz levhaydı, kıyıya değmeden suyun üstünde duruyordu): kirişler, aralıklı döşeme, dibe inen kazıklar; başı kumda
 	var isk := Vector3(end.x + 22.0, water_y, end.z)
@@ -2154,6 +2336,22 @@ func _build_bottom() -> void:
 			kzk.append([isk + Vector3(sx * 1.04, -2.6, zz), isk + Vector3(sx, 0.78 + ir.randf_range(-0.1, 0.16), zz + ir.randf_range(-0.05, 0.05)), 0.105])
 		kzk.append([isk + Vector3(-1.05, 0.2, zz + 0.12), isk + Vector3(1.05, 0.2, zz + 0.12), 0.06])
 	MUTFAK.direkler(self, kzk, Color("5a4430"), 229)
+	# Üstünde yürünür: döşemenin altında görünmez katı, kazıklara ince silindir; kıyı ucunda kuma inen iki kalaslık rampa
+	Props.solid(self, Vector3(2.04, 0.1, 9.95), isk + Vector3(0, 0.395, -4.03), Color.WHITE).get_child(0).visible = false
+	for k: Array in kzk:
+		if float(k[2]) > 0.1:
+			var ku: Vector3 = k[1]
+			BitkiKit.govde(self, Vector3(ku.x, water_y - 2.6, ku.z), 0.11, ku.y - water_y + 2.6)
+	var r0 := isk + Vector3(0, 0.43, 0.8)
+	var r1 := Vector3(isk.x, surface_h(isk.x, end.z + 2.7) + 0.02, end.z + 2.7)
+	var rv := r1 - r0
+	var ryaw := rad_to_deg(atan2(rv.y, rv.z))
+	var rmp: Array = []
+	for sx: float in [-0.52, 0.0, 0.52]:
+		rmp.append([Vector3(0.48, 0.05, rv.length()), (r0 + r1) * 0.5 + Vector3(sx, 0, 0), Color("7d6040").darkened(0.12 * absf(sx)), Vector3(-ryaw, 0, 0)])
+	MUTFAK.kalaslar(self, rmp)
+	var rk := Props.solid(self, Vector3(1.56, 0.06, rv.length()), (r0 + r1) * 0.5, Color.WHITE, Vector3(-ryaw, 0, 0))
+	rk.get_child(0).visible = false
 	Stage.rope_wrap(self, isk + Vector3(-0.98, 0, -8.7), 0.115, 0.5, 0.62, 3.0, 0.018, Color("b89a6a"))
 	# Kıyıda fıçılar (tur 4): suyun hemen üstündeki kuma oturur (eskiden düz kapaklı üç silindir suyun üstünde havada
 	# duruyordu); çıkış yerinin gerisinde kalır (iniş seçimi _spot_clear önündeki kutuya bakar)
@@ -2584,9 +2782,6 @@ func _build_swim_scenery() -> void:
 	Props.cyl(fez_float, 0.16, 0.24, Vector3(0, 0.05, 0), Color("b3262d"), Vector3(0, 0, 70), 10, 0.13)
 	Props.cyl(fez_float, 0.012, 0.18, Vector3(0.05, 0.14, 0), Color("1a1a1a"), Vector3(0, 0, 20), 4)
 	_bob_nodes.append({"node": fez_float, "base_y": fez_float.position.y, "phase": 1.3})
-	# Suya yakın uçan birkaç martı daha
-	for i in 6:
-		_add_gull(start + Vector3(rng.randf_range(-40, 20), rng.randf_range(4, 9), rng.randf_range(-50, -5)), rng)
 
 
 func _anchored_galley(pos: Vector3, yaw: float) -> void:
@@ -2607,12 +2802,8 @@ func _anchored_galley(pos: Vector3, yaw: float) -> void:
 			Props.cyl(g, 0.04, 3.0, Vector3(side * 2.2, 1.0, -4.0 + i * 1.1), Color("c9a878"), Vector3(0, 0, side * 70), 4)
 	Props.bake_static(g, g.get_children())      # tek ağ (inip kalkarken birlikte): eskiden ~21 parça, her biri çizim
 	preload("res://scripts/level/gemi.gd").latin_takim(g, [], Vector3(0, 1.85, -1.5), 9.0, {"acik": false, "carmih": false, "bayrak": Color("b3262d")})      # ASCI 44
+	MUTFAK.kati(g, Vector3(3.1, 2.4, 14.6), Vector3(0, 0.9, -1.0))
 	_bob_nodes.append({"node": g, "base_y": g.position.y, "phase": pos.x * 0.1})
-
-
-func _add_gull(center: Vector3, rng: RandomNumberGenerator) -> void:
-	_gulls.append({"center": center, "radius": rng.randf_range(5, 12),
-		"speed": rng.randf_range(0.3, 0.6), "phase": rng.randf() * TAU})
 
 
 ## Ok uyarısı: suda kırmızımsı, büyüyen bir halka. Düşüş anında Chapter2 arrow_fall çağırır.
@@ -2693,15 +2884,24 @@ func _hide_sunk_world() -> void:
 		# HIZ: yer sınaması önce (dünyadaki örneklerin çoğu burada elenir); dönüşümler ve kayıt ağ başına bir kez okunur
 		var xfs: Array = mmi.get_meta("xforms")
 		var gt := mmi.global_transform
+		var bitki := mmi.multimesh.mesh != null and mmi.multimesh.mesh.has_meta("bitki_kit")
 		for i in mmi.multimesh.instance_count:
 			var xf: Transform3D = xfs[i] if i < xfs.size() else mmi.multimesh.get_instance_transform(i)
 			var o := ters * (gt * xf.origin)
-			if absf(o.x) > 108.0 or o.z < end_z - 14.0 or o.z > 158.0:
+			if o.x > KUSAK_D or o.x < -KUSAK_B or o.z < end_z - 14.0 or o.z > KUSAK_ARKA:
 				continue
 			if xf.basis.get_scale().length() < 0.05:
 				continue
 			var yuz := surface_h(o.x, o.z)
 			if o.y < yuz - 0.6 and o.y + h > minf(yuz, water_y) - 0.2:
+				# Geçiş kuşağındaki ağaç kaybolmaz, kuşağın yüzeyine çıkar (aşırma yolunun üstünde değilse)
+				if bitki and (absf(o.x) > KENAR or o.z > KENAR_ARKA) and yuz > water_y + 0.6 and _asirma_uzak(o.x, o.z) > 4.5:
+					var yeni := Transform3D(xf.basis, gt.affine_inverse() * (global_transform * Vector3(o.x, yuz - 0.08, o.z)))
+					mmi.multimesh.set_instance_transform(i, yeni)
+					if i < xfs.size():
+						xfs[i] = yeni
+						mmi.set_meta("xforms", xfs)
+					continue
 				WorldWalk.hide_inst(mmi, i)
 				n += 1
 	if GameState.autotest and n > 0:
@@ -3491,19 +3691,29 @@ func _work_tick(delta: float) -> void:
 		v = 0.0      # yakalanınca geri sarılan kadırga ışınlanır
 	_ship_v = lerpf(_ship_v, v, clampf(delta * 6.0, 0.0, 1.0))
 	_ship_prev = ship_s
-	_tick_sleds(delta)
-	_tick_oxen(delta, cam_s)
+	_gece_bagla(delta)
+	_tick_sleds(delta, cam)
+	_tick_oxen(delta, cam)
 	_tick_ship(delta, ship_s)
 	_tick_track(delta, cam, cam_s, ship_s)
 	_tick_water(delta, cam)
 	_apply_grips(cam)
 
 
-## Öküz takımları kızağı yokuş yukarı ağır ağır çeker (0,7 m/sn): oyuncu yaklaşınca yürümeye başlar, yolunun
-## sonunda durur (soluklanır); oyuncu çok uzaktayken (geri sarma, başka yer) başa döner.
+## Oyuncu o yere bakmıyor (ya da çok uzak): işini bitiren kızak ve öküz takımı ancak o zaman başa alınır
+func _gozden_uzak(cam: Camera3D, p: Vector3) -> bool:
+	if cam == null:
+		return true
+	var v := p - cam.global_position
+	var d := v.length()
+	return d > 160.0 or (d > 35.0 and -cam.global_basis.z.dot(v / d) < 0.2)
+
+
+## Öküz takımları kızağı yokuş yukarı ağır ağır çeker (0,7 m/sn): oyuncu 45 m'ye yaklaşınca yürümeye başlar (hangi yandan
+## gelirse gelsin), yolunun sonunda soluklanır; oyuncu bakmıyorken başa döner.
 const KIZAK_IP_SARK := 0.13
 
-func _tick_oxen(delta: float, cam_s: float) -> void:
+func _tick_oxen(delta: float, cam: Camera3D) -> void:
 	for t: Dictionary in _teams:
 		# G30d: kızak ipinin üst ucu boyunduruğun halkasında (kök boynu izler)
 		var kk = (t["team"] as Node3D).get_meta("boyunduruk_kok", null)
@@ -3512,17 +3722,21 @@ func _tick_oxen(delta: float, cam_s: float) -> void:
 			var b: Vector3 = t["ip_b"]
 			Stage.rope_to(t["ip"], Stage.sag_points(a, b, a.distance_to(b) * KIZAK_IP_SARK, 8))
 		var s: float = t["s"]
-		var near := cam_s > s - 45.0 and cam_s < s + 6.0
+		var yer := (t["team"] as Node3D).global_position
+		var near := cam != null and cam.global_position.distance_to(yer) < 45.0
 		t["moving"] = near and s > float(t["end"])
 		if near and s > float(t["end"]):
 			t["s"] = maxf(float(t["end"]), s - delta * 0.7)
 			_place_team(t)
-		elif not near and (cam_s < s - 70.0 or cam_s > s + 30.0) and s != float(t["start"]) and cam_s < float(t["start"]) - 60.0:
-			t["s"] = t["start"]
-			_place_team(t)
+		elif s <= float(t["end"]):
+			t["dur"] = float(t.get("dur", 0.0)) + delta
+			if float(t["dur"]) > 25.0 and _gozden_uzak(cam, yer):
+				t["dur"] = 0.0
+				t["s"] = t["start"]
+				_place_team(t)
 
 
-func _tick_sleds(delta: float) -> void:
+func _tick_sleds(delta: float, cam: Camera3D) -> void:
 	for sd: Dictionary in _sleds:
 		var moving := false
 		if sd["wait"] > 0.0:
@@ -3535,7 +3749,13 @@ func _tick_sleds(delta: float) -> void:
 			_place_sled(sd)
 			moving = true
 		else:
-			# Kızak ırgata vardı: soluklanırlar, ara sıra biri alnının terini siler
+			# Kızak ırgata vardı: soluklanırlar, ara sıra biri alnının terini siler. Oyuncu bakmıyorken yeni kızak bağlanır
+			sd["dur"] = float(sd.get("dur", 0.0)) + delta
+			if float(sd["dur"]) > 25.0 and _gozden_uzak(cam, (sd["sled"] as Node3D).global_position):
+				sd["dur"] = 0.0
+				sd["s"] = float(sd["s3"]) + randf_range(7.0, 9.6)
+				sd["wait"] = randf_range(0.0, 2.0)
+				_place_sled(sd)
 			sd["rest"] = float(sd["rest"]) - delta
 			if float(sd["rest"]) <= 0.0:
 				sd["rest"] = randf_range(5.0, 11.0)
@@ -3709,6 +3929,7 @@ func _tick_track(delta: float, cam: Camera3D, cam_s: float, ship_s: float) -> vo
 			sol.pose = "stand"
 			_relax(sol)
 			var tw2 := sol.create_tween()
+			g["tw"] = tw2
 			tw2.tween_property(sol, "global_position", g["out"], 0.45).set_trans(Tween.TRANS_SINE)
 			tw2.tween_callback(func():
 				sol.face_toward(ship.global_position)
@@ -3717,6 +3938,7 @@ func _tick_track(delta: float, cam: Camera3D, cam_s: float, ship_s: float) -> vo
 		elif not covered and g["away"] and stern > gs + 2.0:
 			g["away"] = false
 			var tw3 := sol.create_tween()
+			g["tw"] = tw3
 			tw3.tween_property(sol, "global_position", g["home"], 0.8).set_trans(Tween.TRANS_SINE)
 			tw3.tween_callback(func():
 				sol.face_toward(s_to_world(gs + 1.0, 0.0))

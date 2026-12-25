@@ -14,6 +14,7 @@ const WOOD := Color("7a5634")
 const STONE := Color("cdbd9e")
 const COATS := [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a"), Color("8a6a4a"), Color("6a4a3a"), Color("c98a3a")]
 const WORLD_E := 220.0
+const DOGU_ERIR := 120.0      # Horn.build(…, bolge): arazi bu x'ten kenara dek dünyanın kuzey kıyısına döner
 const DON := preload("res://scripts/level/donanma.gd")
 
 
@@ -23,8 +24,10 @@ static var is_yeri := IS_YERI
 static var kiyi_egri := Callable()      # x → su çizgisinin karaya kayması (≤ 0): koylar. Verilmezse kıyı düz (bölüm kendi kumsalını örter)
 static var yamac_yumusak := 0.0      # kıyı arazisinin köşe yumuşaklığı (LowPoly.terrain yumusak)
 
-static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector2.ZERO, seed := 18, world := false, no_city := false, with_shore := true) -> void:
+static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector2.ZERO, seed := 18, world := false, no_city := false, with_shore := true, bolge := "", kusak := "") -> void:
 	var E := WORLD_E if world else 700.0
+	var dunya_xf := World1453.region(bolge)
+	var kusak_kit: GDScript = load("res://scripts/level/kenar_kusagi.gd")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	var koy := kiyi_egri
@@ -34,6 +37,10 @@ static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector
 		var hills := 0.35 + smoothstep(-8.0, -120.0, z) * (12.0 + 7.0 * sin(x * 0.012 + 0.4) + 4.0 * cos(x * 0.027 + z * 0.013))
 		hills += smoothstep(-160.0, -460.0, z) * 24.0
 		hills = lerpf(hills, -1.2, clampf((z + 6.0 - (minf(float(koy.call(x)), 0.0) if koy.is_valid() else 0.0)) / 6.0, 0.0, 1.0))      # kumsal suya iner
+		# Doğu kenarı dünyanın gerçek kıyısına erir: kesimin ucu denizde 12 m'lik bir yardı, kıyı yolu 7 m'lik duvara dayanıyordu
+		if bolge != "" and x > DOGU_ERIR:
+			var wp := dunya_xf * Vector3(x, 0, z)
+			hills = lerpf(hills, float(kusak_kit.dunya_y(wp.x, wp.z)) - dunya_xf.origin.y, smoothstep(DOGU_ERIR, E - 8.0, x))
 		if work.size == Vector2.ZERO:
 			return hills
 		var d := maxf(maxf(work.position.x - x, x - work.end.x), maxf(work.position.y - z, z - work.end.y))
@@ -59,6 +66,8 @@ static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector
 		w.free()
 		if with_shore:
 			HornWorld.kuru = Rect2(-E + 6.0, -E + 6.0, E * 2.0 - 12.0, E - 16.0)      # kıyının altında su yok (z −10'a dek)
+			if bolge != "":
+				HornWorld.kuru.size.x = DOGU_ERIR + E - 6.0      # doğuda kıyı içeri çekilir: orası su
 			HornWorld.kuru_sahibi = parent.get_instance_id()
 	# --- Arazi: Osmanlı kıyısı ve karşı yamaç
 	var scf := func(x: float, z: float, y: float, steep: float) -> Color:
@@ -73,8 +82,18 @@ static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector
 		return g.lerp(Color("8a9a98"), smoothstep(-240.0, -520.0, z) * 0.5)    # uzak tepeler havaya karışır
 	var shore_side := not world or with_shore
 	load("res://scripts/level/zemin.gd").yore("kiyi", parent, {"su_y": 0.0, "ipucu_guc": 0.35})      # ZEMİN: yöre paleti, kıyı bantları
+	var zm: GDScript = load("res://scripts/level/zemin.gd")
+	zm._cikista(parent, func() -> void: zm.ayarla({"ipucu_guc": 1.0}))      # yöre değişince sıfırlanmıyor: sıradaki bölüme kalıyordu
 	if shore_side:
-		parent.add_child(LowPoly.solid(LowPoly.terrain(-E, E, -E if world else -520.0, 0.5, kx, kn, shore, scf, yamac_yumusak)))
+		var arazi := LowPoly.terrain(-E, E, -E if world else -520.0, 0.5, kx, kn, shore, scf, yamac_yumusak)
+		if world:      # dünya ortak malzemenin kıyı bandını siler
+			arazi.material_override = load("res://scripts/level/kiyi_zemin.gd").kur(parent, {"su_y": 0.0, "ipucu_guc": 0.35})
+		parent.add_child(LowPoly.solid(arazi))
+		# Kesimin batı ve kuzey kenarı da dünyanın sırtlarına bağlanır (uçurum ve dibinde su vardı). kusak: bolge verilmeyen bölümde bölgenin adı
+		var kb := bolge if bolge != "" else kusak
+		if world and kb != "":
+			for t: MeshInstance3D in load("res://scripts/level/kenar_kusagi.gd").kur(parent, kb, Rect2(-E, -E, E * 2.0, E - 8.0), shore, scf):
+				t.material_override = arazi.material_override
 	var bcf := func(x: float, z: float, y: float, steep: float) -> Color:
 		# Şehir zemini: toprak sokaklar, arada bostan ve bahçe lekeleri
 		return Color("8e7c5c").lerp(Color("6a7446"), clampf(0.5 + 0.5 * sin(x * 0.05 - z * 0.04), 0.0, 1.0) * 0.4).darkened(clampf(steep * 0.5, 0.0, 0.25))
@@ -91,7 +110,7 @@ static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector
 		var snz := kn
 		var surf := func(x: float, z: float) -> float:
 			return LowPoly.surface_y(x, z, -E, E, sz0, 0.5, snx, snz, shore)
-		_ottoman_shore(parent, work, surf, rng, world)
+		_ottoman_shore(parent, work, surf, rng, world, bolge)
 
 
 ## Haliç surları: su kenarından yükselen tek sur, mazgallar, 45 m arayla kuleler.
@@ -146,7 +165,8 @@ static func _sea_wall(parent: Node3D, wall_z: float, gap: Vector2, rng: RandomNu
 
 ## TAŞIMA 11: Haliç surunun devamı deniz suru kalemiyle (scripts/world/ist/deniz_set.gd): gövde (su altına inen yosunlu kaide),
 ## korkuluk + harpuştalı dişler (eski dizi: a + 1, 2,5 m adım), kuleler eskisinin yerinde ve boyunda (aynı rng dizisi; teras
-## mazgallı, ok yarıklı), sancak kumaş. Görünüş çarpışmasız (eskisi de çarpışmasızdı: Props.box). Deniz −z, gövde wall_z…+3.
+## mazgallı, ok yarıklı), sancak kumaş. Katı: parça başına bir kutu, kuleye birer kutu (WorldWalk bölümün parçasına bakmaz; 38o'da
+## surun içinden suya çıkılıyordu). Deniz −z, gövde wall_z…+3.
 static func _sea_wall_yeni(parent: Node3D, wall_z: float, gap: Vector2, rng: RandomNumberGenerator, E: float, h: float) -> void:
 	var DZ := load("res://scripts/world/ist/deniz_set.gd")
 	var gor := Node3D.new()
@@ -186,6 +206,7 @@ static func _sea_wall_yeni(parent: Node3D, wall_z: float, gap: Vector2, rng: Ran
 			DZ.govde(gor, a, yk1, g, [], "HornSurYakin")
 			if yk1 < b:
 				DZ.govde(gor, yk1, b, gl, [], "HornSurOrta")
+		DON.Mutfak.kati(gor, Vector3(b - a, h + 3.0, 3.0), Vector3((a + b) * 0.5, (h - 3.0) * 0.5, wall_z + 1.5))
 		DZ.korkuluk(gor, a, b, g, bos)
 		DZ.disler(gor, DZ.dis_dizisi(a + 1.0, 2.5, b - 0.5, 1.2, bos), 1.2, 0.6, g, 1811 + int(a))
 	for i in kuleler.size():
@@ -193,6 +214,7 @@ static func _sea_wall_yeni(parent: Node3D, wall_z: float, gap: Vector2, rng: Ran
 		var kx: float = kt[0]
 		var th2: float = kt[1]
 		var yakin := absf(kx - (gap.x + gap.y) * 0.5) < 90.0
+		DON.Mutfak.kati(gor, Vector3(7.0, th2 + 3.0, 7.0), Vector3(kx, (th2 - 3.0) * 0.5, wall_z + 1.2))
 		DZ.kule(gor, {"cx": kx, "w": 7.0, "zi": wall_z + 1.2 + 3.5, "zo": wall_z + 1.2 - 3.5, "HT": th2, "yb": h, "pah": 0.45,
 			"bat": 0.2, "tohum": 1830 + i * 7, "yarik": 2}, g if yakin else gl_of(g))
 		if kt[2]:
@@ -238,7 +260,7 @@ static func _city(parent: Node3D, wall_z: float, hf: Callable, rng: RandomNumber
 		var s := Vector3(rng.randf_range(5.0, 10.0), rng.randf_range(4.5, 7.5) if near else rng.randf_range(4.5, 10.0), rng.randf_range(5.0, 9.0))
 		var yaw := rng.randf_range(-0.2, 0.2)
 		var y: float = hf.call(x, z)
-		hx.append(Scenery._t(Vector3(x, y - 0.4, z), Vector3(0, yaw, 0), s))
+		hx.append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(s), Vector3(x, y - 0.4, z)))      # önce ölçek sonra dönüş: köşe dik kalır, pencere yüzeyde
 		hc.append([Color("d8c4a4"), Color("c8a888"), Color("b89a80"), Color("d0b890"), Color("c89a78"), Color("b8b0a0")][i % 6])
 		if near:
 			# Suya bakan cephede pencereler ve kapı
@@ -282,11 +304,24 @@ static func _city(parent: Node3D, wall_z: float, hf: Callable, rng: RandomNumber
 
 
 ## Osmanlı kıyısı: ordugâh tepelerde, kıyı boyunca köprü malzemesi ve çalışanlar, demirli kadırgalar ve kayıklar.
-static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: RandomNumberGenerator, world := false) -> void:
+static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: RandomNumberGenerator, world := false, bolge := "") -> void:
 	var avoid := [Rect2(-800.0, -70.0, 1600.0, 1200.0)]      # kıyı şeridi ve su: çadır da ağaç da yok
 	if work.size != Vector2.ZERO:
 		avoid.append(work.grow(26.0))
 	var E := WORLD_E if world else 700.0
+	# Kıyı yolu (acikdunya/halic_yolu.gd) ve doğuda suya dönen yer: çadır, ağaç, çalı, eşya konmaz
+	var yolda := func(_q: Vector2) -> bool: return false
+	if bolge == "horn_bridge":
+		var Yol = load("res://scripts/acikdunya/halic_yolu.gd")
+		yolda = func(q: Vector2) -> bool: return q.x > 40.0 and absf(q.y - (float(Yol.eksen_x(-90.0 - q.x)) + 762.0)) < 6.5
+		for lx in range(60, int(E) + 8, 8):
+			avoid.append(Rect2(lx - 5.0, float(Yol.eksen_x(-90.0 - lx)) + 762.0 - 6.0, 10.0, 12.0))
+		avoid.append_array([Rect2(180.0, -105.0, 60.0, 60.0), Rect2(196.0, -150.0, 60.0, 60.0)])
+	var kiyida := func(x_: float, z_: float) -> float:
+		if bolge != "" and x_ > DOGU_ERIR:
+			while z_ > -200.0 and float(hf.call(x_, z_)) < 0.75:
+				z_ -= 3.0
+		return z_
 	if world:
 		# Bölümün çevresi: yakın ordugâh ve ağaçlar (ötesi dünyanın kuzey kıyısı)
 		Scenery.camp(parent, Vector3(0, 0, -150), 0.0, 150.0, 260, avoid, hf, 18301, false)
@@ -300,7 +335,7 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 		Scenery.trees(parent, Vector3(0, 0, -260), 40.0, 300.0, 260, avoid, hf, 18305)
 		for sx: float in [-1.0, 1.0]:
 			Scenery.trees(parent, Vector3(sx * 470.0, 0, -200), 20.0, 220.0, 150, avoid, hf, 18306 + int(sx))
-	_yamac_ortusu(parent, work, hf, E)
+	_yamac_ortusu(parent, work, hf, E, yolda)
 	# Kıyı boyunca: fıçı dağları, kalas istifleri, halat, tezgâh, araba, çadır; askerler ve işçiler
 	var d := Dressing.new(183)
 	d.chunk = 160.0
@@ -311,6 +346,7 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 	while x < minf(420.0, E - 10.0):
 		x += rng.randf_range(9.0, 18.0)
 		var z := rng.randf_range(-40.0, -12.0)
+		z = kiyida.call(x, z)
 		if work.size != Vector2.ZERO and work.grow(6.0).has_point(Vector2(x, z)):
 			continue
 		var p := Vector3(x, hf.call(x, z), z)
@@ -323,11 +359,13 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 				# Fıçı dağı: yatık fıçılar, üç kat
 				for k in 12:
 					rng.randf()      # rastgele sıra eskisi gibi kalsın
-				fici_dagi(fici, yer, [4, 1, 3, 0, 2, 5][int(absf(x) * 0.7) % 6], int(absf(x)))
+				for eng: Array in fici_dagi(fici, yer, [4, 1, 3, 0, 2, 5][int(absf(x) * 0.7) % 6], int(absf(x))):
+					d.solid(eng[0], eng[1])      # içinden yürünüyordu (18 kendi istiflerini katılaştırıyor)
 			2:
 				for i in 7:
 					for m in 2:
 						kalas.append([yer, Vector3(3.6 - 0.15 * ((i + m) % 3), 0.08, 0.25), Vector3(-0.14 + m * 0.28, 0.1 + i * 0.11, 0.06 * sin(i * 2.0 + m)), Color("9a7248").darkened(((i + m) % 3) * 0.07), Vector3(0, 90, 0)])
+				d.solid(Vector3(0.56, 0.84, 3.6), Vector3(0, 0.42, 0))
 				Stage.rope_coil(parent, yer * Vector3(1.2, 0, 0.8), 0.28, 3.0, 0.03)
 			3:
 				# Fıçı arabası: iki tekerlek, üstünde dikili fıçılar, oku yerde
@@ -339,6 +377,7 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 					fici.append(yer * Transform3D(Basis(Vector3.UP, k * 2.0), Vector3(1.75 - k * 0.12, 0.6, -1.0 + k * 0.95)))
 			4:
 				# Marangoz tezgâhı: üç kalas tabla, dört eğik ayak, üstünde yontulan tahta
+				d.solid(Vector3(2.3, 0.86, 0.9), Vector3(0, 0.43, 0))
 				for m in 3:
 					kalas.append([yer, Vector3(2.3, 0.07, 0.28), Vector3(0.02 * m, 0.8, -0.3 + m * 0.3), WOOD.darkened(0.06 * m)])
 				for k in 4:
@@ -360,6 +399,9 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 		var p := Vector3(rng.randf_range(-minf(360.0, E - 10.0), minf(360.0, E - 10.0)), 0, rng.randf_range(-60.0, -44.0))
 		if work.size != Vector2.ZERO and work.grow(10.0).has_point(Vector2(p.x, p.z)):
 			continue
+		p.z = kiyida.call(p.x, p.z)
+		if yolda.call(Vector2(p.x, p.z)):
+			p.z += 10.0 if p.x < DOGU_ERIR else -10.0      # kıyı yolunun üstüne düşen çadır yolun kenarına çekilir
 		p.y = hf.call(p.x, p.z) - 0.1
 		var t := Night.tent(parent, p, rng.randf_range(2.0, 2.8), Color("e0d4b8"), [Color("8a2b22"), Color("2f5fa8"), Color("3a6b3a")][i % 3])
 		t.rotation.y = rng.randf() * TAU
@@ -387,7 +429,7 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 
 ## Ordugâhın ardındaki yamaç dümdüz, tek renk bir perdeydi: öbek öbek kuru çalı, defne ve yerden çıkan kaya. Kendi rastgele
 ## sırası var (çadırların ve askerlerin yeri değişmez).
-static func _yamac_ortusu(parent: Node3D, work: Rect2, hf: Callable, E: float) -> void:
+static func _yamac_ortusu(parent: Node3D, work: Rect2, hf: Callable, E: float, yolda: Callable) -> void:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 1907
 	var bitki := {"cali": [], "defne": []}
@@ -407,6 +449,10 @@ static func _yamac_ortusu(parent: Node3D, work: Rect2, hf: Callable, E: float) -
 				(bitki["defne"] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3.ONE * rn.randf_range(1.5, 2.6)), Vector3(q.x, y - 0.1, q.y)))
 			else:
 				tas.append([Vector3(q.x, y - 0.12, q.y), rn.randf_range(0.3, 0.95), false])
+	var uygun := func(o: Vector3) -> bool: return o.y > 0.35 and not yolda.call(Vector2(o.x, o.z))      # rastgele sıra bozulmadan sonradan elenir
+	for k: String in bitki:
+		bitki[k] = (bitki[k] as Array).filter(func(t: Transform3D) -> bool: return uygun.call(t.origin))
+	tas = tas.filter(func(t: Array) -> bool: return uygun.call(t[0]))
 	DON.bitkiler(parent, bitki, 520.0, [Color(1.2, 1.1, 0.72), Color(1.05, 1.05, 0.78), Color(1.32, 1.12, 0.66), Color(0.95, 1.05, 0.8)])
 	preload("res://scripts/level/moloz.gd").serp(parent, tas, rn, "YamacKayasi")
 
@@ -504,7 +550,7 @@ static func demirli_filo(parent: Node3D, kad: Array, kay: Array) -> void:
 
 ## Kadırganın yeri: başı suya (+z), kıçı kıyıya
 static func _kadirga_xf(p: Vector3, yaw: float) -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, yaw + PI).scaled(Vector3.ONE * 1.22), p + Vector3(0, -0.3, 0))
+	return Transform3D(Basis(Vector3.UP, yaw + PI).scaled(Vector3.ONE * 1.22), p + Vector3(0, -0.65, 0))      # karina yerelde 0,2: 0,4 m su çeker (6 cm çekiyordu)
 
 
 ## Bir fıçı istifi (yer: tabanı; fıçılar yerel z boyunca yatar, x boyunca dizilir). Her yığın aynı üç kattı. tur:

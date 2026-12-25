@@ -168,6 +168,7 @@ func _build_yeni_gecit() -> void:
 	for sx: float in [-2.3, 2.3]:
 		var lad := Ladder.new(boy, 15.0, Color("6a4a2c"))
 		lad.position = Vector3(LANE_X + sx, dip, sur.hendek_z0() + (boy - 0.7) * sin(deg_to_rad(15.0)) + 0.1)
+		lad.inilir = true
 		add_child(lad)
 	# Gecenin ışık odağı: adamların arasında yere konmuş örtülü fener (yüzler alttan sıcak, sur dibi okunur) ve kapının içinde
 	# asılı kandil. Baskın sessiz: meşale yok. (Giustiniani lacivert karanlıkta tek başına dikiliyordu.)
@@ -447,6 +448,7 @@ func _build_ova(oy: float) -> void:
 	# yeni: sur yolunun savunanları ovadan görünür (dense: 22o/37o kalıbı; yeni dış surun dişleri insan boyu)
 	Garrison.land_walls(self, [Vector2(LANE_X - 2.5, LANE_X + 2.5)], [Vector2(LANE_X - 12.0, LANE_X + 12.0)], [], 36, 47.0, true,
 		not sur.eski_mi, false, null if sur.eski_mi else sur)
+	Garrison.sakin_yap(self)      # huruç boyunca oklar kendi adamlarının yoluna iniyordu: atlılar çıkınca başlar
 
 
 func _bridge_y(z: float) -> float:
@@ -944,6 +946,7 @@ func _retreat() -> void:
 	Audio.intensity(2, "walls_night")
 	hud.bark("SPK_DEFENDER", "D36_D_RIDERS", 3.0)
 	_spawn_riders()
+	Garrison.sakin_yap(self, false)
 	walls.dawn_to(0.7, RIDE_TIME + 10.0)
 	# Leon okla vurulmuş, siperin önünde yatıyor
 	_leon_down()
@@ -1113,7 +1116,7 @@ func _process(delta: float) -> void:
 			# Okçuların menzili (z 58): atlılar burada durur, siperin gerisinde bekler
 			var z_end := LEON_AT.z + 1.2 if i == CAPTOR else 58.5 + O.z + (i % 2) * 1.5      # Leon'u alacak atlı onun yanına iner
 			var z := lerpf(z0, z_end, k)
-			h.speed = 0.0 if k >= 1.0 else 4.0
+			h.speed = 0.0 if k >= 1.0 else absf(z0 - z_end) / RIDE_TIME      # adım gidilen yolla aynı (4 m/sn yazılıydı, gövde 0,75)
 			h.position = Vector3(h.position.x, O.y, z)
 		if k >= 1.0 and not _leon_follow and leon.visible:
 			_leon_taken()

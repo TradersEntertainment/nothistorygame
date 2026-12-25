@@ -172,6 +172,22 @@ static func kur(s: Node, ad: String) -> Rect2:
 	for g: Dictionary in ogeler:
 		if g["hendek"] and float(g["L"]) > 25.0:
 			n_duz += int(ekle.call(g, (zm0 + zm1) * 0.5, 8.6, float(g["y"]) + float(g["dy"]) - MD - 0.3, 0.3, 5.0, 12.0, float(g["L"]) - 12.0, false))
+	# rampaların boyunca oyma yaka duvarına kadar sürer (rampa görünmez arazinin altında kalıyordu); görünen kesimin içinde kalır
+	for g: Dictionary in ogeler:
+		var git: Dictionary = g["it"]
+		var Lr := float(git.get("len", git.get("glen", 0.0)))
+		if not g["hendek"] or float(g["L"]) <= 25.0:
+			continue
+		var ry: Dictionary = IstSurlar.rampa_yer(Lr, MD)
+		var gxf := Transform3D(Basis(Vector3.UP, float(git["yaw"])), git["pos"])
+		var rl := float(ry["ramp_len"])
+		for r: Array in [[float(ry["ramp_a_x"]) - rl - 1.5, float(ry["ramp_a_x"]) + 0.5, zm0 + float(ry["ramp_z"])],
+				[float(ry["ramp_b_x"]) - 0.5, float(ry["ramp_b_x"]) + rl + 1.5, zm1 - float(ry["ramp_z"])]]:
+			var nr := ceili((float(r[1]) - float(r[0])) / 2.2)
+			for j in nr + 1:
+				var w := gxf * Vector3(lerpf(r[0], r[1], float(j) / nr), 0.0, r[2])
+				IstGeo.duzle(Vector2(w.x, w.z), 2.4, float(g["y"]) + float(g["dy"]) - MD - 0.3, 0.2)
+				n_duz += 1
 	# 3) hendek bandı (görünen arazinin kesildiği yer): hendekli öğelerin yay aralıkları birleşir (≤ 30 m'lik köşe aralığı dahil)
 	var ara: Array = []
 	for g: Dictionary in ogeler:

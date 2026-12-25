@@ -55,6 +55,8 @@ func _enter_tree() -> void:
 		ic_poterna = true
 		sur.a.gecit = true
 	SurSet.etkin = sur
+	if _harita_v2:      # ağaca ikinci giriş (emanet)
+		MapView.v2 = true
 	# Bu setin zemin ve duvar gövdelerinin görünen ağı pişirilmiş kardeş düğümde (gövdenin çocuğu değil): Duelist'in düşüşü
 	# (_fall_tick) onları görünmez sayıp içinden geçiyordu (atılan düellocu y −128'e; tasima4 §3). Bölüm düğümü bu metayı
 	# taşıyınca düşen gövdeyi her StaticBody3D durdurur (Duelist._fall_solid; varsayılan davranış başka sahnede aynı).
@@ -63,6 +65,12 @@ func _enter_tree() -> void:
 
 
 func _exit_tree() -> void:
+	if Emanet.tasinir(self):
+		return            # set sıradaki bölüme taşınıyor: genel ayarlar kalır
+	_genel_birak()
+
+
+func _genel_birak() -> void:
 	super._exit_tree()
 	if SurSet.etkin == sur:
 		SurSet.etkin = null
@@ -93,11 +101,7 @@ func _harita() -> void:
 func _ready() -> void:
 	var t0 := Time.get_ticks_usec()
 	Audio.voice_space("outdoor")
-	moon = Night.environment(self, 0.006)
-	moon.rotation_degrees = Vector3(-34, 160, 0)
-	for c in get_children():
-		if c is WorldEnvironment:
-			env = c
+	_gok_kur()
 	var cer := Node3D.new()
 	cer.name = "SurCerceve"
 	cer.transform = sur.cerceve()
@@ -108,31 +112,7 @@ func _ready() -> void:
 	ms = (kesim["ms"] as Dictionary).duplicate()
 	gedik_onarim = kesim["parca"].get("gedik")
 	if govde_gorunur:
-		# yalnız sur yolu düzeyine (ve üstüne) çıkan kutu gövdeler: sur gövdeleri (yolun kendisi), korkuluk, diş, kuleler.
-		# Etek (üçgen ağ), hendek duvarları, gedik molozu, teras gibi alçak gövdeler eskisi gibi kalır.
-		var n_g := 0
-		var yy := sur.dis_yol_y() - 0.3
-		for b in (kesim["kok"] as Node).find_children("*", "StaticBody3D", true, false):
-			if Unclip.visible_body(b) or b.has_meta("wall") or b.has_meta("ground"):
-				continue
-			var ust := true
-			var var_kutu := false
-			for c in b.get_children():
-				var cs := c as CollisionShape3D
-				if cs == null:
-					continue
-				var bx := cs.shape as BoxShape3D
-				if bx == null:
-					ust = false
-					break
-				var_kutu = true
-				if (cs.global_transform.origin.y + bx.size.y * 0.5) < yy:
-					ust = false
-			if ust and var_kutu:
-				b.set_meta("wall", true)
-				n_g += 1
-		if GameState.autotest:
-			print("SURSET govde_gorunur=%d" % n_g)
+		_govde_isaretle()
 	# Kesimin düz ova levhası görünmez (çarpışması kalır): ova görüntüsü SiegeField'in arazisidir (aynı düzlemde iki yüzey
 	# titreşirdi)
 	var ovl := (kesim["kok"] as Node).find_child("Toprak_ZeminOva", true, false)
@@ -148,6 +128,189 @@ func _ready() -> void:
 	ms["set_ms"] = (Time.get_ticks_usec() - t1) / 1000.0
 	ms["sahne_ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	print("SURSET kesim=%s kurulum_ms=%.0f sur_ms=%.0f set_ms=%.0f" % [kesim_id, float(ms["sahne_ms"]), float(ms["toplam_ms"]), float(ms["set_ms"])])
+	add_to_group(Emanet.KUME)
+	set_meta("emanet", EMANET_AD)
+	_kendi_kaydet()
+
+
+func _govde_isaretle() -> void:
+	# yalnız sur yolu düzeyine (ve üstüne) çıkan kutu gövdeler: sur gövdeleri (yolun kendisi), korkuluk, diş, kuleler.
+	# Etek (üçgen ağ), hendek duvarları, gedik molozu, teras gibi alçak gövdeler eskisi gibi kalır.
+	var yy := sur.dis_yol_y() - 0.3
+	for b in (kesim["kok"] as Node).find_children("*", "StaticBody3D", true, false):
+		if Unclip.visible_body(b) or b.has_meta("wall") or b.has_meta("ground"):
+			continue
+		var ust := true
+		var var_kutu := false
+		for c in b.get_children():
+			var cs := c as CollisionShape3D
+			if cs == null:
+				continue
+			var bx := cs.shape as BoxShape3D
+			if bx == null:
+				ust = false
+				break
+			var_kutu = true
+			if (cs.global_transform.origin.y + bx.size.y * 0.5) < yy:
+				ust = false
+		if ust and var_kutu:
+			b.set_meta("wall", true)
+			_govdeler.append(b)
+	if GameState.autotest:
+		print("SURSET govde_gorunur=%d" % _govdeler.size())
+
+
+# ================================================================ AÇIK DÜNYA: set sıradaki bölüme KURULMADAN geçer
+## Bölüm seti bununla isterse (SurSetSahne.new() + ayarlar + add_child yerine) emanetteki set verilir; ayarları uymuyorsa ya da
+## emanet boşsa bugünkü gibi kurulur. ayar: bu sınıfın kuruluş değişkenleri ("dolgu", "kalas", "poterna_acik", "intact", …).
+##   walls = SurSetSahne.al(self, sur, {"dolgu": 0.0, "kalas": false})      # sonra bugünkü gibi set_repair, make_day, …
+## Set her zaman kurulduğu hâliyle verilir: gece, top mevzide, kapılar ayarın dediği gibi, önceki bölümün eklediği her şey silinmiş.
+const Emanet := preload("res://scripts/acikdunya/emanet.gd")
+const EMANET_AD := "sur"
+## Kuruluşta işlenip sonradan değişmeyenler: sıradaki bölüm başkasını isterse set yeniden kurulur (saglam: SurSet'te)
+const KURULUS := ["near_works", "assault_mode", "lite", "gun_gate", "depo_kaydir"]
+## Kuruluşta eklenen kapalı kapılar: sette fazlası varsa istemeyen bölüme de uyar, eksiği uymaz
+const EK_PARCA := ["romanos_kanat", "romanos_kopru", "ic_poterna", "ic_gecit"]
+
+var _govdeler: Array = []
+var _kendi := {}                      # setin kendi çocukları: örnek kimliği → [görünür, işleme kipi]
+var _lamba := {}                      # setin kendi lambaları: örnek kimliği → titreme tabanı
+
+
+static func al(bolum: Node, p_sur: SurSet, ayar := {}) -> SurSetSahne:
+	var istek := ayar.duplicate()
+	istek["sur"] = p_sur
+	var ss := Emanet.iste(EMANET_AD, bolum, istek) as SurSetSahne
+	if ss != null:
+		ss._devral(p_sur, ayar)
+		return ss
+	ss = SurSetSahne.new()
+	ss.sur = p_sur
+	for k: String in ayar:
+		ss.set(k, ayar[k])
+	bolum.add_child(ss)
+	return ss
+
+
+## Emanet sorar: kapı ve eşik kuruluştan birkaç kare sonra ışınla oturur, o bitmeden taşınmaz
+func emanet_olur() -> bool:
+	return _t > 0.5 and not sur.eski_mi
+
+
+func emanet_uyar(ayar: Dictionary) -> bool:
+	return uymayan(ayar) == ""
+
+
+## Sıradaki bölümün istediği set bu setten neyle ayrılıyor ("" = kurulmadan verilebilir)
+func uymayan(ayar: Dictionary) -> String:
+	var s: SurSet = ayar.get("sur")
+	if s != null and (s.eski_mi or s.ad != kesim_id or s.saglam != sur.saglam):
+		return "saglam"
+	var ilk := _varsayilan()
+	for k: String in KURULUS:
+		if get(k) != ayar.get(k, ilk[k]):
+			return k
+	for k: String in EK_PARCA:
+		if bool(ayar.get(k, false)) and not bool(get(k)):
+			return k
+	for r: Rect2 in ayar.get("field_keep", []):
+		if not (field.keep as Array).any(func(v: Rect2) -> bool: return v.encloses(r)):
+			return "field_keep"
+	return ""
+
+
+static var _ilk_ayar := {}
+
+static func _varsayilan() -> Dictionary:
+	if _ilk_ayar.is_empty():
+		var g := SurSetSahne.new()
+		for k: String in KURULUS:
+			_ilk_ayar[k] = g.get(k)
+		g.free()
+	return _ilk_ayar
+
+
+## Kimse istemedi (Emanet.birak): çıkışta yapılacak genel temizlik. Yerine yenisi kurulmuşsa genel ayarlar onundur
+func emanet_temizle() -> void:
+	for n in (Engine.get_main_loop() as SceneTree).get_nodes_in_group(Emanet.KUME):
+		if n is SurSetSahne and n != self and not n.is_queued_for_deletion():
+			return
+	_genel_birak()
+	SiegeField.genel_sifirla()
+	load("res://scripts/level/zemin.gd").yore("trakya")
+
+
+## Bölümün eklediklerini ayırmak için: setin, ova düğümünün, ovanın ve büyük topun kendi çocukları
+func _kendi_kaydet() -> void:
+	for k: Node in [self, ova, field, far_gun]:
+		for c in k.get_children():
+			_kendi[c.get_instance_id()] = [c.get("visible"), c.process_mode]
+	for l in lights:
+		_lamba[l.get_instance_id()] = l.get_meta("base", 1.5)
+
+
+func _devral(p_sur: SurSet, ayar: Dictionary) -> void:
+	sur = p_sur
+	sur.a.gecit = ic_gecit
+	intact = bool(ayar.get("intact", false))
+	SurSet.etkin = sur
+	Audio.voice_space("outdoor")
+	sifirla()
+	dolgu = float(ayar.get("dolgu", 1.0))
+	kalas = bool(ayar.get("kalas", true))
+	poterna_acik = bool(ayar.get("poterna_acik", false))
+	var p: Dictionary = kesim["parca"]
+	if p.has("dolgu") and floorf(float(p["dolgu"].f) * 12.0 + 0.001) != floorf(dolgu * 12.0 + 0.001):
+		p["dolgu"].doluluk(dolgu)
+	if p.has("kalas"):
+		if kalas:
+			p["kalas"].tak()
+		else:
+			p["kalas"].sok()
+	if p.has("poterna"):
+		p["poterna"].ac(poterna_acik, false)
+	for ad: String in ["ic_poterna", "yan_kapi_kanat"]:
+		if p.has(ad):
+			p[ad].ac(false, false)
+	govde_gorunur = bool(ayar.get("govde_gorunur", false))
+	if not govde_gorunur:
+		for b in _govdeler:
+			b.remove_meta("wall")
+		_govdeler.clear()
+	elif _govdeler.is_empty():
+		_govde_isaretle()
+
+
+## Önceki bölümün izi silinir: eklediği düğümler, söndürdüğü ya da eklediği lambalar, gizlediği parçalar, vakit, onarım, top
+func sifirla() -> void:
+	for k: Node in [self, ova, field, far_gun]:
+		for c in k.get_children():
+			var ilk: Array = _kendi.get(c.get_instance_id(), [])
+			if ilk.is_empty():
+				# setin kendi geçicileri (gök make_night'ta yenilenir; uçan gülle, duman) da burada biter
+				if not (c is WorldEnvironment or c is SkyBody or c == moon or c.get_script() == Yildiz):
+					k.remove_child(c)
+					c.queue_free()
+				continue
+			if ilk[0] != null and c.get("visible") != ilk[0]:
+				c.set("visible", ilk[0])
+			c.process_mode = ilk[1]
+	lights = lights.filter(func(l) -> bool: return is_instance_valid(l) and _lamba.has(l.get_instance_id()))
+	for l in lights:
+		l.set_meta("base", _lamba[l.get_instance_id()])
+	field.bombard = false
+	field._flying.clear()      # havadaki gülleler yukarıda silindi
+	far_gun.remove_meta("yakin_top")
+	_flash.light_energy = 0.0
+	auto_cover = true
+	gun_present(true)
+	var perde := far_gun.get_node_or_null("Screen") as Node3D
+	if perde:
+		perde.rotation.x = 0.0
+	if gedik_onarim:
+		onarim = 0
+		gedik_onarim.call("asama", 1)      # kuruluş aşaması
+	make_night()
 
 
 ## Görünmez örtücüler (eski setin `_wall` örtücüsünün karşılığı): iç ve dış surun gövdesi. İçeriden bakınca ovadaki ordugâh,

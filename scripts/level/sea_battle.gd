@@ -73,6 +73,11 @@ static func make_day(walls: SeaWalls) -> void:
 		if l is OmniLight3D:
 			(l as OmniLight3D).light_energy = 0.0
 	Night.mesaleler(walls, false)
+	# Surun duvar fenerleri ve Aya İrini'nin ayin ışığı da gündüz söner
+	load("res://scripts/level/donanma.gd").isik_gucu(0.0)
+	var ayin := walls.get_node_or_null("AyaIriniIsigi") as Node3D
+	if ayin:
+		ayin.visible = false
 	walls.niko.visible = false
 	if walls.world:
 		walls.world.set_mode("day")

@@ -946,6 +946,8 @@ func _fire() -> void:
 		if is_instance_valid(f):
 			(f as Node3D).queue_free()
 	Vfx.smolder(city, Vector3(fh.x - 3.0, 6.4, fh.z), 1.4, false)
+	if not door_broke:
+		city.kapi_arala()      # nöbet gecesi: kapı bir karış aralık, içeride mumlar (kare çekilirken Nihat onları söylüyor)
 	old_man.rig.poz_ek = []
 	old_man.set_activity("sit_ground")
 	old_man.global_position = Vector3(-1.5, 0.0, fh.z + 3.0)

@@ -29,6 +29,7 @@ var _ocaklar: Array = []
 var _babalar: Array = []    # [dönüşüm]: taş iskele babaları
 var _sepetler: Array = []   # [dönüşüm, meyve rengi]
 var _amforalar: Array = []  # [dönüşüm, kil rengi]
+var _kandiller: Array = []  # duvar kandillerinin fitil uçları [yer, hep yanık mı]: gece alev, gündüz sönük (Flame.GECE_ALEV)
 var _kalas := {}           # hücre → [[dönüşüm, renk]…]: damarlı kalaslar
 var _sepet := {}           # hücre → [dönüşüm…]: hasır siper sepetleri
 var _kumeli := {}          # "ad|hücre" → [ad, seçenek, [dönüşüm…]]: eşya modeli toplu çizilir
@@ -225,6 +226,29 @@ func glow(size: Vector3, pos: Vector3, color: Color) -> void:
 	_add("box", _xf(pos, size), color, true)
 
 
+## Kandil alevleri: ışıklı kutucuk değil fitilde küçük alev ve halesi. Sokaktakiler gün doğunca söner (gündüz yanan sokak
+## kandili olmaz); ikonun önündeki gece gündüz yanar.
+func _kandil_yak(root: Node3D) -> void:
+	for hep: bool in [false, true]:
+		var al: Array = []
+		var ha: Array = []
+		for k: Array in _kandiller:
+			if k[1] == hep:
+				var p: Vector3 = k[0]
+				al.append(Transform3D(Basis.from_scale(Vector3(0.055, 0.12, 0.055)), p))
+				ha.append(Transform3D(Basis.from_scale(Vector3.ONE * 0.55), p + Vector3(0, 0.05, 0)))
+		if al.is_empty():
+			continue
+		var n := Node3D.new()
+		n.name = "KandilAlevi"
+		root.add_child(n)
+		if not hep:
+			n.add_to_group(Flame.GECE_ALEV)
+			n.visible = Flame._day < 0.5
+		Flame.scatter_flames(n, al, 1.5)
+		Flame.scatter_glows(n, ha, 0.5)
+
+
 ## Çarpışma kutusu (yerel çerçevede). Eşya işlevleri p'yi kendileri ekler: eskiden p'siz veriliyordu; kaydırılarak
 ## konan eşyanın (at sırası, güvercinli bank, mızrak sehpası, saman, kızak yolundaki sandıklar) kutusu başka yerde
 ## kalıyor, eşyanın içinden yürünüyordu.
@@ -236,6 +260,7 @@ func solid(size: Vector3, pos: Vector3, yaw_deg := 0.0) -> void:
 func build(parent: Node3D) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Dressing"
+	root.set_meta("yigin", get_instance_id())     # EsyaFizik: bu yığının kayıtları
 	root.set_meta("dressing", true)     # aynı ebeveynde ikinci Dressing'in adı "@Node3D@…" olur: tanıma işaretle
 	parent.add_child(root)
 	for k in _chunks:
@@ -312,6 +337,7 @@ func build(parent: Node3D) -> Node3D:
 		kiyi.sepet_toplu(root, _sepetler)
 	if not _amforalar.is_empty():
 		load("res://scripts/level/amfora.gd").toplu(root, _amforalar)
+	_kandil_yak(root)
 	for i: Array in _isler:      # Mutfak'ın hazır parçaları (gölgelik, zırh askısı, bileği): kendi düğümünde kurulur
 		var ik := Node3D.new()
 		ik.transform = i[0]
@@ -518,7 +544,7 @@ func crate(p: Vector3, s := 0.6, yaw := 0.0) -> void:
 	if Kit.has_props():
 		var k := s / 1.12
 		model("Crate_Wooden", p + Vector3(0, 0.0524 * k, 0), yaw + rng.randf_range(-4, 4), Vector3.ONE * k)
-		EsyaFizik.kaydet_mm("Crate_Wooden", _nodes[-1][1], "sandik")     # uyuyan dekor: tekmede/çarpınca gövdeye döner
+		EsyaFizik.kaydet_mm("Crate_Wooden", _nodes[-1][1], "sandik", get_instance_id())     # uyuyan dekor: tekmede/çarpınca gövdeye döner
 		return
 	var w := _pick(WOOD)
 	box(Vector3(s, s, s), p + Vector3(0, s / 2.0, 0), w, Vector3(0, yaw, 0))
@@ -528,6 +554,7 @@ func crate(p: Vector3, s := 0.6, yaw := 0.0) -> void:
 
 ## Üstteki sandık ilk (ortadaki) sandığın tam üstüne oturur (eskiden sabit 0,62 m'deydi; alttakiler kayınca havada
 ## kalıyordu); çarpışma kutusu da sabit 1,4 m değil, yığının kendi kaplamı (küçük yığında görünmez duvar kalmasın).
+## Yerdekiler ilkinin sağına ve soluna, değmeden dizilir (rastgele konunca ortalama 25 cm iç içe giriyorlardı).
 func crates(p: Vector3) -> void:
 	var n := rng.randi_range(2, 4)
 	var hk := 0.831 if Kit.has_props() else 1.0      # modelin yüksekliği / s (0,931 m / 1,12; eskiden 1,13: üst sandık havada kalıyordu)
@@ -535,6 +562,8 @@ func crates(p: Vector3) -> void:
 	var hi := Vector2(-INF, -INF)
 	var top := 0.0
 	var s0 := 0.0
+	var en := 0.82 if Kit.has_props() else 1.0      # modelin eni / s
+	var taraf := 0.0
 	for i in n:
 		var s := rng.randf_range(0.45, 0.7)
 		var q := p + Vector3(rng.randf_range(-0.5, 0.5), 0, rng.randf_range(0.0, 0.4))
@@ -544,6 +573,10 @@ func crates(p: Vector3) -> void:
 		elif i == n - 1 and n > 2:
 			s = minf(s, s0)
 			q = p + Vector3(0, s0 * hk, 0.2)
+		else:
+			taraf = -taraf if taraf != 0.0 else (1.0 if q.x >= p.x else -1.0)
+			q.x = p.x + taraf * ((s0 + s) * 0.5 * en * 1.12 + 0.03)
+			q.z = p.z + 0.2 + (q.z - p.z - 0.2) * 0.5
 		crate(q, s, rng.randf_range(-15, 15))
 		var r := s * 0.5
 		lo = Vector2(minf(lo.x, q.x - r), minf(lo.y, q.z - r))
@@ -556,7 +589,7 @@ func crates(p: Vector3) -> void:
 func barrel(p: Vector3, tip := false) -> void:
 	if Kit.has_props() and not tip:
 		model("Barrel_Apples" if rng.randf() < 0.25 else "Barrel", p, rng.randf_range(0, 360), Vector3.ONE * 0.92)
-		EsyaFizik.kaydet_mm(_nodes[-1][2], _nodes[-1][1], "fici")     # uyuyan dekor: tekmede/çarpınca gövdeye döner
+		EsyaFizik.kaydet_mm(_nodes[-1][2], _nodes[-1][1], "fici", get_instance_id())     # uyuyan dekor: tekmede/çarpınca gövdeye döner
 		return
 	var w := _pick(WOOD)
 	var rot := Vector3(90, rng.randf_range(0, 180), 0) if tip else Vector3.ZERO
@@ -565,7 +598,7 @@ func barrel(p: Vector3, tip := false) -> void:
 	for k in [-0.26, 0.26]:
 		var off := Basis.from_euler(rot * (PI / 180.0)) * Vector3(0, k, 0)
 		cyl(0.315, 0.06, c + off, Color("3a3634"), rot, 10, 1.0)
-	EsyaFizik.kaydet_engel(_frame * Transform3D(Basis.from_euler(rot * (PI / 180.0)), c), Vector3(0.6, 0.84, 0.6))     # yığın açılınca kendi kutusu
+	EsyaFizik.kaydet_engel(_frame * Transform3D(Basis.from_euler(rot * (PI / 180.0)), c), Vector3(0.6, 0.84, 0.6), get_instance_id())     # yığın açılınca kendi kutusu
 
 
 func barrels(p: Vector3) -> void:
@@ -573,6 +606,7 @@ func barrels(p: Vector3) -> void:
 		barrel(p + Vector3(-0.4 + i * 0.66, 0, rng.randf_range(0.0, 0.3)))
 	if rng.randf() < 0.4:
 		barrel(p + Vector3(0.2, 0, 1.0), true)
+		solid(Vector3(0.85, 0.6, 0.85), p + Vector3(0.2, 0.3, 1.0))
 	solid(Vector3(1.8, 0.9, 0.9), p + Vector3(0.2, 0.45, 0.35))
 
 
@@ -582,7 +616,7 @@ func amphora(p: Vector3, tilt := 0.0) -> void:
 	if Mutfak.acik():      # (toplar ve çubuklardı) çarktan çıkma, kulplu, ayağı üstünde duran amfora
 		if not _sessiz:
 			var kk := 0.94 + 0.14 * fposmod(p.x * 3.7 + p.z * 1.9, 1.0)
-			_amforalar.append([_frame * Transform3D(Basis(Vector3.UP, p.x * 5.0 + p.z * 3.0) * Basis(Vector3.RIGHT, deg_to_rad(tilt)) * Basis.from_scale(Vector3(kk, kk * 1.04, kk)), p), c])
+			_amforalar.append([_frame * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(tilt)) * Basis(Vector3.UP, p.x * 5.0 + p.z * 3.0) * Basis.from_scale(Vector3(kk, kk * 1.04, kk)), p), c])
 		return
 	ball(0.22, p + Vector3(0, 0.42, 0), c, Vector3(1, 1.5, 1))
 	cyl(0.08, 0.26, p + Vector3(0, 0.86, 0), c, rot, 7, 0.8)
@@ -593,7 +627,8 @@ func amphora(p: Vector3, tilt := 0.0) -> void:
 
 func amphorae(p: Vector3) -> void:
 	for i in rng.randi_range(2, 4):
-		amphora(p + Vector3(-0.5 + i * 0.42, 0, rng.randf_range(0.0, 0.25)))
+		var dz := rng.randf_range(0.0, 0.25)
+		amphora(p + Vector3(-0.5 + i * 0.42, 0, dz), -11.0 - dz * 26.0)      # sivri dip kendi başına durmaz: duvara (−z) yaslı
 	solid(Vector3(1.6, 0.9, 0.6), p + Vector3(0.1, 0.45, 0.15))
 
 
@@ -712,6 +747,11 @@ func cart(p: Vector3) -> void:
 				cyl(0.12, 1.0, p + Vector3(-0.3 + k * 0.3, 0.9, 0), Color("8a6440"), Vector3(90, 0, 0), 6)
 	_sessiz = false
 	solid(Vector3(2.0 if gk else 1.4, 1.1, 2.2), p + Vector3(0, 0.55, 0))
+	# Öne uzanıp yere inen ok ve ucundaki boyunduruk (kağnı modelinde boyunduruk yok): içlerinden yürünmesin
+	solid(Vector3(0.24, 0.66, 0.85), p + Vector3(0, 0.33, 1.52))
+	solid(Vector3(0.24, 0.36, 0.8), p + Vector3(0, 0.18, 2.34))
+	if not gk:
+		solid(Vector3(1.35, 0.26, 0.28), p + Vector3(0, 0.13, 2.83))
 
 
 func well(p: Vector3) -> void:
@@ -868,7 +908,9 @@ func wall_lantern(h := 2.5) -> void:
 	ball(0.1, Vector3(0, h - 0.04, 0.52), Color("a8783a"), Vector3(1, 0.42, 1), 8)
 	cyl(0.1, 0.02, Vector3(0, h - 0.015, 0.52), Color("8a5e2a"), Vector3.ZERO, 8)
 	ball(0.025, Vector3(0, h - 0.1, 0.52), Color("8a5e2a"), Vector3.ONE, 5)
-	glow(Vector3(0.035, 0.08, 0.035), Vector3(0, h + 0.03, 0.52), Color("ffc060"))
+	cyl(0.012, 0.03, Vector3(0, h + 0.005, 0.52), Color("3a3028"), Vector3.ZERO, 5)      # fitil
+	if not _sessiz:
+		_kandiller.append([_frame * Vector3(0, h + 0.01, 0.52), false])
 
 
 const STALL_TOP := 0.95   # Stall_Empty tezgâh yüzeyi (m); render ile ayarlandı
@@ -1025,7 +1067,14 @@ func shields_biz(p: Vector3, n := 4, sirik := true) -> void:
 			cyl(0.36, 0.06, q + Vector3(0, 0.38, -0.1), Color("6a2a24"), Vector3(75, 0, 0), 14)
 
 
-func shields(p: Vector3) -> void:
+## Osmanlı kalkanları: sirik true ise arkalarında çatal ayaklı sırık (kalkan tek başına eğik durmaz); false: duvara yaslı
+func shields(p: Vector3, sirik := true) -> void:
+	if sirik:
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-1.0, 1.0]:
+				cyl(0.028, 0.74, p + Vector3(0.13 + sx * 1.0, 0.33, -0.03 + sz * 0.12), Color("5a4028"), Vector3(-sz * 20.0, 0, 0), 7)
+		cyl(0.026, 2.2, p + Vector3(0.13, 0.58, -0.03), Color("6a4a2e"), Vector3(0, 0, 90), 7)
+		solid(Vector3(2.15, 0.75, 0.55), p + Vector3(0.13, 0.375, 0.1))
 	for k in 4:
 		# ASCI 44: boyalı düz disk yerine yayaya dayalı söğüt örgü, tunç göbekli kalkan
 		if esya_c("silah/silah_kalkan_osm2", p + Vector3(-0.5 + k * 0.42, 0.0, 0.2 + 0.05 * (k % 2)), Vector3(0.15, 0.7, 0.7), Basis(Vector3.RIGHT, -0.28) * Basis(Vector3.UP, -PI * 0.5), {"duz": true, "ton": [Color(0.72, 0.5, 0.46), Color(0.6, 0.56, 0.5)][k % 2]}):
@@ -1113,7 +1162,7 @@ func picket(p: Vector3) -> void:
 		box(Vector3(span * 0.66, 0.02, 0.32), p + Vector3(0, 0.29, 1.75), Color("4a6a78"))
 	if not Mutfak.acik() or not gmodel("saman_yigini2", p + Vector3(x0 - 0.5, 0, 1.6), 30.0, {"ayak": Vector2(1.0, 0.9), "boy": 0.4, "kat": "saman"}):
 		ball(0.35, p + Vector3(x0 - 0.5, 0.1, 1.6), Color("a89050"), Vector3(1.2, 0.35, 1.0), 6)
-	solid(Vector3(span + 0.4, 1.3, 0.5), p + Vector3(0, 0.65, 1.75))
+	solid(Vector3(span + 0.4, 1.3, 0.9), p + Vector3(0, 0.65, 1.55))      # yalak, ip ve kazıklar
 
 
 ## Bileği taşı tezgâhı: tahta çatkıda dönen taş çark, kolu, altında su teknesi; yanında örs ve kılıçlar.
@@ -1371,7 +1420,9 @@ func wall_decor(style: String) -> void:
 		cyl(0.35, 0.08, Vector3(0, 2.65, 0.02), Color("5a4a3a"), Vector3(90, 0, 0), 10)
 		box(Vector3(0.5, 0.6, 0.04), Vector3(0, 2.2, 0.07), Color("d8b040"))
 		ball(0.12, Vector3(0, 2.3, 0.1), Color("e0b08a"))
-		glow(Vector3(0.08, 0.1, 0.08), Vector3(0, 1.7, 0.2), Color("ffc860"))
+		cyl(0.05, 0.05, Vector3(0, 1.72, 0.15), Color("a8783a"), Vector3.ZERO, 8, 1.3)
+		box(Vector3(0.02, 0.02, 0.14), Vector3(0, 1.69, 0.08), Color("26221e"))
+		_kandiller.append([_frame * Vector3(0, 1.74, 0.15), true])
 	else:
 		wall_lantern(rng.randf_range(2.6, 3.0))
 
@@ -1449,7 +1500,7 @@ func _c_pigeons() -> void: pigeons(Vector3.ZERO)
 func _c_baskets() -> void:
 	basket(Vector3(-0.3, 0, 0.3))
 	basket(Vector3(0.35, 0, 0.35))
-	amphora(Vector3(0.9, 0, 0.15))
+	amphora(Vector3(0.9, 0, 0.15), -14.0)
 	solid(Vector3(1.8, 0.8, 0.7), Vector3(0.2, 0.4, 0.3))
 
 
@@ -1465,8 +1516,8 @@ func _c_awning_crates() -> void:
 
 
 func _c_shields() -> void:
-	shields(Vector3.ZERO)
-	solid(Vector3(1.4, 0.8, 0.4), Vector3(0, 0.4, 0.15))
+	shields(Vector3.ZERO, false)
+	solid(Vector3(1.95, 0.8, 0.4), Vector3(0.13, 0.4, 0.15))
 
 
 func _c_pigeons_bench() -> void:

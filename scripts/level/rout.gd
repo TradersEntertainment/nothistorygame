@@ -140,19 +140,32 @@ func _process(delta: float) -> void:
 
 
 ## Surdan oklar (kaçanların ve oyuncunun çevresine) ve sur dibine düşen taşlar
+## Atış, kaçanların hepsi yerine varınca durur; oyuncuya da yalnız surun ATIS_MENZIL yakınındayken nişan alınır (eskiden
+## hiç bitmiyor, oklar güvenli yerde de oyuncunun çevresine iniyordu).
+const ATIS_MENZIL := 30.0
+
+func _sura_uzak(p: Vector3) -> float:
+	var a := Vector2(wall_top[0].x, wall_top[0].z)
+	var b := Vector2(wall_top[1].x, wall_top[1].z)
+	var q := Vector2(p.x, p.z)
+	return q.distance_to(Geometry2D.get_closest_point_to_segment(q, a, b))
+
+
 func _arrows(delta: float) -> void:
 	if wall_top.size() < 2:
+		return
+	var kacan := _men.filter(func(m): return not m.has("pair") and is_instance_valid(m["p"]) and not bool(m["done"]))
+	if kacan.is_empty():
 		return
 	_arrow_t -= delta
 	if _arrow_t <= 0.0:
 		_arrow_t = _rng.randf_range(0.25, 0.6)
 		var from := wall_top[0].lerp(wall_top[1], _rng.randf()) + Vector3(0, 1.4, 0)
 		var near: Vector3
-		if player and _rng.randf() < 0.35:
+		if is_instance_valid(player) and _sura_uzak(player.global_position) < ATIS_MENZIL and _rng.randf() < 0.35:
 			near = player.global_position
 		else:
-			var live := _men.filter(func(m): return not m.has("pair") and is_instance_valid(m["p"]))
-			near = (live[_rng.randi() % live.size()]["p"] as Node3D).global_position if not live.is_empty() else from + Vector3(0, -10, 12)
+			near = (kacan[_rng.randi() % kacan.size()]["p"] as Node3D).global_position
 		var to := _on_ground(near + Vector3(_rng.randf_range(-2.5, 2.5), 0, _rng.randf_range(-2.5, 2.5)))
 		_shoot(from, to, false)
 	_stone_t -= delta

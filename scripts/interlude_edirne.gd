@@ -955,7 +955,10 @@ func _rod_qte() -> bool:
 	else:
 		Audio.sfx("chop", -4.0, 1.4)
 		player.shake(0.6)
-		Vfx.stars(palace, palace.to_local(player.global_position) + Vector3(0, 1.2, 0))
+		# Sersemleyen oyuncunun kendisi: yıldızlar gözünün önünde döner (ayağından 1,2 m yukarısı görüşün altında kalıyordu)
+		var goz := get_viewport().get_camera_3d()
+		if goz:
+			Vfx.stars(palace, palace.to_local(goz.global_position - goz.global_basis.z * 1.5 + Vector3(0, 0.25, 0)))
 	mehmed.emote("laugh")
 	await _beat(0.6)
 	return ok

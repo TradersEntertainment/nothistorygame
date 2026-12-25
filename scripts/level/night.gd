@@ -283,6 +283,8 @@ static func _tent_body(t: Node3D, radius: float) -> void:
 ## Titreyen ışıklar: ateş ve meşale ışıklarını hafifçe oynatır (her karede çağrılır).
 static func flicker(lights: Array, t: float) -> void:
 	for i in lights.size():
+		if not is_instance_valid(lights[i]):      # ateş başı garnizonla birlikte silinmiş olabilir
+			continue
 		var l: OmniLight3D = lights[i]
 		if l == null:
 			continue

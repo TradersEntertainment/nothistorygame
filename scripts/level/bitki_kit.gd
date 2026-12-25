@@ -26,6 +26,8 @@ static var _mat: ShaderMaterial
 ##  on: öbek sayısı (lod 0); orr: öbek yarıçapı; yas: öbek basıklığı (y/x); bicim: yayvan|oval|sutun|semsiye|calimsi
 ##  y1/y2: yaprak (alt-gölge / üst-güneş); kb: kabuk; ci1/ci2: çiçek (alt/üst); cio: çiçekli öbek oranı (0..1)
 ##  yy: yeni yaprak serpintisi (çiçekli ağaçta yeşil benek oranı)
+## Mevsim: sahneler 22 Nisan – 1 Haziran 1453 (bugünkü takvimle dokuz gün sonrası). İstanbul'da badem martta, erik ve kiraz
+## nisan başında çiçeğini döker: bu tarihlerde yapraklıdırlar (cio 0). Erguvan mayıs ortasına kadar açar, sonra solar (tanim).
 const TUR := {
 	"cinar": {"tc": 12.0, "tR": 7.0, "tH": 4.8, "ad": "Çınar", "boy": 18.0, "gh": 5.5, "gr": 0.62, "egik": 0.5, "dal": 5, "aci": 38.0, "du": 6.5,
 		"kok": 1, "on": 11, "orr": 3.1, "yas": 0.72, "bicim": "yayvan",
@@ -60,18 +62,18 @@ const TUR := {
 		"kok": 2, "on": 9, "orr": 1.25, "yas": 0.72, "bicim": "yayvan",
 		"y1": Color("5a5a34"), "y2": Color("86964c"), "kb": Color("4a3428"), "ci1": Color("70445e"),
 		"ci2": Color("a8789a"), "cio": 0.85, "yy": 0.15},
-	"badem": {"tc": 3.4, "tR": 2.5, "tH": 1.6, "ad": "Badem (çiçekte)", "boy": 5.0, "gh": 1.4, "gr": 0.15, "egik": 0.5, "dal": 5, "aci": 42.0,
+	"badem": {"tc": 3.4, "tR": 2.5, "tH": 1.6, "ad": "Badem", "boy": 5.0, "gh": 1.4, "gr": 0.15, "egik": 0.5, "dal": 5, "aci": 42.0,
 		"du": 2.1, "kok": 1, "on": 9, "orr": 0.95, "yas": 0.68, "bicim": "yayvan",
 		"y1": Color("4e6a30"), "y2": Color("8aa456"), "kb": Color("4e3a2c"), "ci1": Color("9c8a8c"),
-		"ci2": Color("dcc4ca"), "cio": 0.75, "yy": 0.3},
-	"erik": {"tc": 3.1, "tR": 2.2, "tH": 1.5, "ad": "Erik (çiçekte)", "boy": 4.6, "gh": 1.3, "gr": 0.14, "egik": 0.4, "dal": 5, "aci": 40.0, "du": 1.9,
+		"ci2": Color("dcc4ca"), "cio": 0.0, "yy": 0.3},
+	"erik": {"tc": 3.1, "tR": 2.2, "tH": 1.5, "ad": "Erik", "boy": 4.6, "gh": 1.3, "gr": 0.14, "egik": 0.4, "dal": 5, "aci": 40.0, "du": 1.9,
 		"kok": 1, "on": 9, "orr": 0.9, "yas": 0.72, "bicim": "oval",
 		"y1": Color("4e6a30"), "y2": Color("8aa456"), "kb": Color("4a3a30"), "ci1": Color("9a9490"),
-		"ci2": Color("d8d0c8"), "cio": 0.7, "yy": 0.35},
-	"kiraz": {"tc": 4.4, "tR": 2.8, "tH": 2.1, "ad": "Kiraz (çiçekte)", "boy": 6.5, "gh": 2.0, "gr": 0.18, "egik": 0.3, "dal": 5, "aci": 36.0,
+		"ci2": Color("d8d0c8"), "cio": 0.0, "yy": 0.35},
+	"kiraz": {"tc": 4.4, "tR": 2.8, "tH": 2.1, "ad": "Kiraz", "boy": 6.5, "gh": 2.0, "gr": 0.18, "egik": 0.3, "dal": 5, "aci": 36.0,
 		"du": 2.6, "kok": 1, "on": 10, "orr": 1.1, "yas": 0.7, "bicim": "oval",
 		"y1": Color("4e6a30"), "y2": Color("8aa456"), "kb": Color("5a3e30"), "ci1": Color("a09090"),
-		"ci2": Color("dccacc"), "cio": 0.7, "yy": 0.35},
+		"ci2": Color("dccacc"), "cio": 0.0, "yy": 0.35},
 	"defne": {"tc": 2.3, "tR": 1.6, "tH": 1.9, "ad": "Defne", "boy": 4.2, "gh": 0.4, "gr": 0.1, "egik": 0.2, "dal": 4, "aci": 22.0, "du": 1.8,
 		"kok": 3, "on": 8, "orr": 0.95, "yas": 1.05, "bicim": "oval",
 		"y1": Color("2a4626"), "y2": Color("5a7c42"), "kb": Color("4a3a2c")},
@@ -86,6 +88,27 @@ const TUR := {
 ## Eski adlar → kit türü
 const ESLEME := {"cypress": "servi", "selvi": "servi", "plane": "cinar", "olive": "zeytin", "fig": "incir",
 	"pine": "fistik_cami", "cam": "fistik_cami", "meyve": "badem", "bush": "cali", "laurel": "defne"}
+
+
+## 22 Mayıs ve sonrasının bölümleri (Siege.ORDER'da 23'ten sonrası)
+const MAYIS_SONU := [23, 24, 43, 44, 25, 32, 26, 38, 39, 31, 27]
+
+static func gec_bahar() -> bool:
+	var t := Engine.get_main_loop() as SceneTree
+	var gs := t.root.get_node_or_null("GameState") if t else null
+	return gs != null and int(gs.get("current_chapter")) in MAYIS_SONU
+
+
+## Türün o günkü tanımı: mayıs sonunda erguvanın çiçeği dökülmüş, tek tük solgun küme kalmıştır
+static func tanim(tur: String) -> Dictionary:
+	var d: Dictionary = TUR[tur]
+	if tur == "erguvan" and gec_bahar():
+		d = d.duplicate()
+		d["cio"] = 0.2
+		d["yy"] = 0.6
+		d["ci1"] = Color("6e5a58")
+		d["ci2"] = Color("9c8480")
+	return d
 
 
 static func tur_ad(tur: String) -> String:
@@ -291,14 +314,17 @@ static func _egri(a: Vector3, b: Vector3, bukum: Vector3, n: int) -> Array:
 static func agac(tur: String, lod: int) -> ArrayMesh:
 	tur = tur_ad(tur)
 	lod = clampi(lod, 0, 2)
-	var key := "%s|%d" % [tur, lod]
+	var d := tanim(tur)
+	var key := "%s|%d|%.2f" % [tur, lod, d.get("cio", 0.0)]
 	if _cache.has(key):
 		return _cache[key]
-	var d: Dictionary = TUR[tur]
 	# ASCI 44: yakın ve mahalle ağaçları yaprak kümeli (agac_kume.gd); köşeli öbekler yalnız uzakta (lod 2)
 	var Kume := load("res://scripts/level/agac_kume.gd")
 	if lod < 2 and tur != "kutuk" and Kume.acik():
 		var ka: ArrayMesh = Kume.ag(tur, float(d["boy"])) if tur in ["servi", "cali"] else Kume.kit_ag(tur, d, lod)
+		# Scenery.scatter gövdeyi bununla katı yapar (çalı, defne, nar: içinden geçilir)
+		if not ka.has_meta("govde") and not tur in ["cali", "defne", "nar"]:
+			ka.set_meta("govde", Vector2(maxf(0.18, float(d["gr"]) * 1.15), maxf(1.2, float(d["gh"]))))
 		_cache[key] = ka
 		return ka
 	var m := Ag.new()
@@ -673,7 +699,7 @@ static func beyaz_say(am: Mesh) -> int:
 ## Toplam boyu `boy` metre olacak biçimde ölçeklenmiş ağ (eski kurucuların boyunu korumak için; önbellekli).
 static func agac_boy(tur: String, lod: int, boy: float) -> ArrayMesh:
 	tur = tur_ad(tur)
-	var key := "%s|%d|%.1f" % [tur, lod, snappedf(boy, 0.5)]
+	var key := "%s|%d|%.1f|%.2f" % [tur, lod, snappedf(boy, 0.5), tanim(tur).get("cio", 0.0)]
 	if _cache.has(key):
 		return _cache[key]
 	var src := agac(tur, lod)

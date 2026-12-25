@@ -341,6 +341,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			_etk_kare = Engine.get_process_frames()
 			interacted.emit(focus_id)
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("interact") and focus_id == "" and merdiven_inis():
+		get_viewport().set_input_as_handled()
 
 
 ## Etkileşimi başlatan basış aynı karede, onun açtığı işin tuşu da sayılmasın (31o: hasırı seren E hasırı hemen sabitliyordu).
@@ -784,7 +786,7 @@ const PERSON_R := 0.62
 func _separate_from_persons() -> void:
 	var here := global_position
 	var push := Vector3.ZERO
-	for n in get_tree().get_nodes_in_group("persons"):
+	for n in get_tree().get_nodes_in_group("persons") + Unclip.askerler(get_tree()):      # Soldier ayrı grupta: içinden geçiliyordu
 		var o := n as Node3D
 		if o == null:
 			continue
@@ -868,6 +870,39 @@ func _ladder_hands_off() -> void:
 	if _ladder_stowed:
 		_ladder_stowed = false
 		stow_hands(false)
+
+
+## Merdivenin tepesinde E: yüzü merdivene döner, son basamaklara tutunur; geri tuşu indirir (kendiliğinden tutunmaz).
+## Yalnız Ladder.inilir olan merdivende.
+func merdiven_inis() -> bool:
+	if ladder != null or is_down or frozen or pinned or floating or not is_on_floor():
+		return false
+	var hk := get_tree().get_first_node_in_group("hud") as Hud
+	if hk and (hk.line_open or hk.chain_busy()):
+		return false      # E sözü geçiyor
+	for n in get_tree().get_nodes_in_group("ladder"):
+		var l := n as Ladder
+		if l == null or not l.inilir or not l.is_visible_in_tree():
+			continue
+		var ust := l.top_exit()
+		if absf(global_position.y - ust.y) > 1.0 or Vector2(global_position.x - ust.x, global_position.z - ust.z).length() > 1.2:
+			continue
+		var eski_goz := camera.global_position
+		var on := -l.front_dir()
+		var a0 := rotation.y
+		var a1 := atan2(-on.x, -on.z)
+		ladder = l
+		ladder_side = 0.0
+		_ladder_t = l.height - 0.6
+		velocity = Vector3.ZERO
+		global_position = l.point_at(_ladder_t) + l.front_dir() * 0.42
+		his.kamera_yetis(eski_goz)
+		if _instant():
+			rotation.y = a1
+		else:
+			create_tween().tween_method(func(k: float): rotation.y = lerp_angle(a0, a1, k), 0.0, 1.0, 0.3).set_trans(Tween.TRANS_SINE)
+		return true
+	return false
 
 
 func _ladder_physics(delta: float) -> bool:
@@ -2054,7 +2089,8 @@ func hurt(amount: float, from := Vector3.INF, no_down := false) -> void:
 
 
 ## Yere düşme: ölüm yok. Kamera yere iner, ekran kararır, kalp atışı; 40 canla kalkılır. Bölüm `downed` ile ceza verir.
-func down() -> void:
+## telsiz=false: kaldıran biri var, Nihat "Kalkın Tolga Bey!" demez (32o azap)
+func down(telsiz := true) -> void:
 	if is_down:
 		return
 	is_down = true
@@ -2072,7 +2108,7 @@ func down() -> void:
 		tw.tween_property(self, "eye_height", 0.45 if ladder == null else EYE - 0.4, 0.35).set_ease(Tween.EASE_IN)
 	if hud and hud.has_method("fade_to"):
 		await hud.fade_to(0.85, 0.5, Color(0.25, 0.0, 0.0))
-	if hud and hud.has_method("bark"):
+	if telsiz and hud and hud.has_method("bark"):
 		hud.bark("SPK_NIHAT", "D_DOWNED_N_%d" % (1 + (downs - 1) % 3), 3.0)
 	await get_tree().create_timer(1.2 if not GameState.autotest else 0.3).timeout
 	if not is_inside_tree():

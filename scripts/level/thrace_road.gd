@@ -368,7 +368,8 @@ func _ground() -> void:
 		return ground_y(x, z)
 	var cf := func(x: float, z: float, y: float, steep: float) -> Color:
 		return _col(x, z, y, steep)
-	load("res://scripts/level/zemin.gd").yore("trakya", self, {"su_y": WATER_Y, "cakil_carpan": 0.3, "yol_camur": 0.7})      # ZEMİN: yöre paleti, dere kıyısı
+	# ZEMİN: yöre paleti, dere kıyısı (su_z: yokuş da suyun yüksekliğinden geçer; orada yamaç boyu köpüklü bir şerit çiziliyordu)
+	load("res://scripts/level/zemin.gd").yore("trakya", self, {"su_y": WATER_Y, "su_z": Vector2(-1000000.0, 50.0), "cakil_carpan": 0.3, "yol_camur": 0.7})
 	var near := LowPoly.terrain(-40.0, 40.0, -80.0, 180.0, 80, 260, hf, cf, 1.0)      # köşe normali yumuşak: dik kıyı testere dişi gibi üçgenleniyordu
 	# G30d (DÜZELTME 22): yakın arazinin yer örtüsü (zemin.gd ZeminOrtu; turuncu "odun yığını" = `m_dal` türü
 	# `ortu_dal_yigini`) konvoy şeridine (|x| < 1,6: öküzler, oklar, arabalar) ve konak kazık sırasına konmaz (öküz yığının

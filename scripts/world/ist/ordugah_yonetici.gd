@@ -4,6 +4,9 @@ extends Node3D
 ## Kameradan uzaklaşınca bir alt ayrıntıya döner (bellek). v2 dünyasında IstOrdugah.attach() bunu ekler.
 
 const K = preload("res://scripts/world/ist/ordugah_kit.gd")
+const HIZLI := preload("res://scripts/world/ist/hizli_pisir.gd")
+const DEPO := preload("res://scripts/world/ist/v2_depo.gd")
+const OCAK := preload("res://scripts/world/ist/ordugah_ocak.gd")
 
 var gece := false
 var items: Array = []
@@ -36,6 +39,7 @@ func kur(plan: Array) -> void:
 	hucreler.clear()
 	items = plan
 	var t0 := Time.get_ticks_msec()
+	OCAK.duman_saati(1.0 if gece else 0.0)
 	var by := {}
 	for i in items.size():
 		LoadingScreen.nabiz("ordugah")
@@ -48,22 +52,28 @@ func kur(plan: Array) -> void:
 		if not by.has(ck):
 			by[ck] = []
 		by[ck].append(i)
+	var onb := {}            # ortak ağların açılmış yüzeyleri (çadır, kazık, kişi: bütün hücrelerde aynı ağlar)
+	var depodan := 0
 	for ck: Vector2i in by:
 		LoadingScreen.nabiz("ordugah")
 		var cen := Vector2((ck.x + 0.5) * HUCRE, (ck.y + 0.5) * HUCRE)
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var kap := HIZLI.new()
 		var rmax := 0.0
-		var n := 0
 		var ates_x: Array = []
-		for i: int in by[ck]:
+		var im := DEPO.ordu_imza(items, by[ck], cen, HUCRE, gece)
+		var dp := DEPO.ordu_al(im)            # açık dünya P7: giden şehrin aynı hücresi
+		if not dp.is_empty():
+			rmax = dp[1]
+			ates_x = dp[2]
+			depodan += 1
+		for i: int in (by[ck] if dp.is_empty() else []):
 			LoadingScreen.nabiz("ordugah")
 			var it: Dictionary = items[i]
 			var host := _kur_host(i, 2)
 			var base := Transform3D(Basis(Vector3.UP, float(it["yaw"])), Vector3((it["pos"] as Vector2).x - cen.x, float(it["y"]), (it["pos"] as Vector2).y - cen.y))
-			n += _pisir(host, host, base, st)
+			_pisir(host, base, kap, onb)
 			# ORDUGÂH-5: gece uzak katmanda ocaklar ışıyan nokta (hücre başına tek çoklu ağ hale; ufka kadar ateş)
-			if gece and host.has_meta("ates"):
+			if host.has_meta("ates"):
 				for fp: Vector2 in host.get_meta("ates"):
 					var wp := base * Vector3(fp.x, 0.0, fp.y)
 					var gy := IstGeo.h(cen.x + wp.x, cen.y + wp.z)
@@ -72,8 +82,12 @@ func kur(plan: Array) -> void:
 			rmax = maxf(rmax, (it["pos"] as Vector2).distance_to(cen) + float(it["r"]))
 		var mi := MeshInstance3D.new()
 		mi.name = "OrduUzak_%d_%d" % [ck.x, ck.y]
-		if n > 0:
-			mi.mesh = st.commit()
+		if not dp.is_empty():
+			mi.mesh = dp[0]
+		elif not kap.bos():
+			var am := ArrayMesh.new()
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, kap.diziler(false))
+			mi.mesh = am
 		mi.material_override = _uzak_mat()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = Vector3(cen.x, 0, cen.y)
@@ -82,9 +96,11 @@ func kur(plan: Array) -> void:
 		if not ates_x.is_empty():
 			var g := Flame.scatter_glows(mi, ates_x, 1.25)
 			g.name = "uzak_ateş"
-		hucreler.append({"c": cen, "r": rmax, "mi": mi, "idx": by[ck], "yakin": false})
+			K.gece_dugum(g)
+			g.visible = gece
+		hucreler.append({"c": cen, "r": rmax, "mi": mi, "idx": by[ck], "yakin": false, "im": im, "ates": ates_x})
 	uzak_ms = Time.get_ticks_msec() - t0
-	print("ISTORDU uzak_hucre=%d ms=%d" % [hucreler.size(), uzak_ms])
+	print("ISTORDU uzak_hucre=%d ms=%d depodan=%d" % [hucreler.size(), uzak_ms, depodan])
 
 
 static var _umat: StandardMaterial3D
@@ -100,8 +116,8 @@ static func _uzak_mat() -> StandardMaterial3D:
 	return _umat
 
 
-## host altındaki görünür ağları (MeshInstance3D ve MultiMesh örnekleri) st'ye köşe renkli üçgen olarak ekler
-func _pisir(top: Node, n: Node, xf: Transform3D, st: SurfaceTool) -> int:
+## n altındaki görünür ağları (MeshInstance3D ve MultiMesh örnekleri) kaba köşe renkli üçgen olarak ekler (hizli_pisir.gd)
+static func _pisir(n: Node, xf: Transform3D, kap: HIZLI, onb: Dictionary) -> int:
 	var cnt := 0
 	for c in n.get_children():
 		LoadingScreen.nabiz("ordugah")
@@ -114,8 +130,9 @@ func _pisir(top: Node, n: Node, xf: Transform3D, st: SurfaceTool) -> int:
 			var mi := c as MeshInstance3D
 			if _parlak(mi.get_active_material(0)):
 				continue
+			var nb := cx.basis.inverse().transposed()
 			for si in mi.mesh.get_surface_count():
-				cnt += _ekle(st, mi.mesh, si, cx, _renk(mi.get_active_material(si)), false)
+				cnt += kap.ekle(HIZLI.acik(mi.mesh, si, onb), cx, nb, _renk(mi.get_active_material(si)), true) / 3
 		elif c is MultiMeshInstance3D and (c as MultiMeshInstance3D).multimesh != null:
 			var mm := (c as MultiMeshInstance3D).multimesh
 			if mm.mesh == null:
@@ -123,10 +140,12 @@ func _pisir(top: Node, n: Node, xf: Transform3D, st: SurfaceTool) -> int:
 			var mcol := _renk((c as MultiMeshInstance3D).material_override if (c as MultiMeshInstance3D).material_override else mm.mesh.surface_get_material(0))
 			for k in mm.instance_count:
 				var ic := mm.get_instance_color(k) if mm.use_colors else Color.WHITE
+				var ox := cx * mm.get_instance_transform(k)
+				var nb := ox.basis.inverse().transposed()
 				for si in mm.mesh.get_surface_count():
-					cnt += _ekle(st, mm.mesh, si, cx * mm.get_instance_transform(k), mcol * ic, true)
+					cnt += kap.ekle(HIZLI.acik(mm.mesh, si, onb), ox, nb, mcol * ic, true) / 3
 		if c is Node3D and not (c is GeometryInstance3D):
-			cnt += _pisir(top, c, cx, st)
+			cnt += _pisir(c, cx, kap, onb)
 	return cnt
 
 
@@ -147,30 +166,6 @@ static func _renk(m: Material) -> Color:
 			return Color.WHITE
 		return bm.albedo_color * World1453._avg(bm.albedo_texture)
 	return Color(0.8, 0.75, 0.65)
-
-
-static func _ekle(st: SurfaceTool, m: Mesh, si: int, xf: Transform3D, col: Color, _mm: bool) -> int:
-	var arr := m.surface_get_arrays(si)
-	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var ns = arr[Mesh.ARRAY_NORMAL]
-	var cs = arr[Mesh.ARRAY_COLOR]
-	var ia = arr[Mesh.ARRAY_INDEX]
-	var idx: PackedInt32Array = ia if ia is PackedInt32Array else PackedInt32Array()
-	var cnt := idx.size() if idx.size() > 0 else vs.size()
-	var nb := xf.basis.inverse().transposed()
-	var hasn: bool = ns is PackedVector3Array and (ns as PackedVector3Array).size() == vs.size()
-	var hasc: bool = cs is PackedColorArray and (cs as PackedColorArray).size() == vs.size()
-	for k in cnt:
-		if (k & 4095) == 0:
-			LoadingScreen.nabiz("ordugah_ekle")
-		var i: int = idx[k] if idx.size() > 0 else k
-		var c := col
-		if hasc:
-			c = col * (cs as PackedColorArray)[i]
-		st.set_color(Color(c.r, c.g, c.b, 1.0))
-		st.set_normal((nb * ((ns as PackedVector3Array)[i] if hasn else Vector3.UP)).normalized())
-		st.add_vertex(xf * vs[i])
-	return cnt / 3
 
 
 func _cam_pos() -> Vector3:

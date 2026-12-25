@@ -406,6 +406,30 @@ static func filo(parent: Node3D, yerler: Array, yap: Callable, ad := "Filo", kal
 	return kok
 
 
+## Gemi gövdelerinin görünmez katısı (filo ve gemi_kume'nin ağları no_walk: içlerinden yürünüyordu). Gemi başına gövdeyi
+## izleyen üç kutu [boy, orta] (geminin yerelinde); direk ve kürekler yok. yer'lerin ölçeği boya işlenir (gövde ölçeklenmez).
+const KATI := {
+	"kadirga": [[Vector3(3.2, 1.5, 11.0), Vector3(0, 0.95, -0.5)], [Vector3(1.5, 1.5, 3.4), Vector3(0, 1.35, -7.5)], [Vector3(2.2, 2.1, 2.4), Vector3(0, 1.45, 6.1)]],
+	"kayik": [[Vector3(1.35, 0.8, 2.9), Vector3(0, 0.3, 0.1)], [Vector3(0.7, 0.75, 0.9), Vector3(0, 0.45, -1.75)], [Vector3(0.9, 0.6, 0.5), Vector3(0, 0.5, 1.8)]],
+}
+
+static func gemi_katisi(parent: Node3D, yerler: Array, tur: String) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	b.name = "GemiKati"
+	for y: Transform3D in yerler:
+		var k := y.basis.get_scale()
+		var d := y.basis.orthonormalized()
+		for q: Array in KATI[tur]:
+			var sh := BoxShape3D.new()
+			sh.size = (q[0] as Vector3) * k
+			var cs := CollisionShape3D.new()
+			cs.shape = sh
+			cs.transform = Transform3D(d, y * (q[1] as Vector3))
+			b.add_child(cs)
+	parent.add_child(b)
+	return b
+
+
 ## Örneği kurup parçalarına ayırır: [ağ, malzeme, [Transform3D], [Color], ad, gölge]
 static func _parcala(kok: Node3D, yap: Callable) -> Array:
 	var son: Array = []
@@ -839,8 +863,24 @@ static func _isik_mat(su: float) -> ShaderMaterial:
 	return _isik_m[su]
 
 
-## Sur fenerlerinin taşa ve suya düşen ışığının gücü (1 gece; şafakta azalır)
+## Sur fenerlerinin taşa ve suya düşen ışığının gücü (1 gece; şafakta azalır). Ortak malzemede durur: sonradan kurulan fenerler
+## (açık dünyada gündüz yüklenen parça) son değeri kullanır, sönmüş ışıkları yeniden yakmaz. sahne: değer bu sahneye ait;
+## sahne ağaçtan çıkınca geceye (1) döner
+static var _isik_guc := 1.0
+static var _isik_sahne := 0
+
 static func isik_gucu(v: float) -> void:
+	_isik_guc = v
+	# Kısan bölüm kapanınca sıradaki geceye kısık ışık kalmasın
+	var ag := Engine.get_main_loop() as SceneTree
+	var s := ag.current_scene if ag else null
+	if s and s.get_instance_id() != _isik_sahne:
+		_isik_sahne = s.get_instance_id()
+		s.tree_exiting.connect(func() -> void: _isik_guc = 1.0, CONNECT_ONE_SHOT)
+	_isik_yaz(v)
+
+
+static func _isik_yaz(v: float) -> void:
 	for su: float in [0.0, 1.0]:
 		_isik_mat(su)
 	for m: ShaderMaterial in _isik_m.values():
@@ -851,7 +891,7 @@ static func isik_gucu(v: float) -> void:
 ## yok). yerler: [[duvar yüzündeki nokta, dışarı yön, havuz yarıçapı, (yarı en), (yüzün şevi: metrede dışa kaçış)]…];
 ## su_y: suyun yüzü (yansıma istenmezse NAN)
 static func sur_fenerleri(parent: Node3D, yerler: Array, su_y := NAN) -> void:
-	isik_gucu(1.0)
+	_isik_yaz(_isik_guc)
 	var kol = Gemi.Ag.new()
 	var dm := Color("35322f")
 	var hv: Array = []
@@ -882,7 +922,7 @@ static func fener_yansimasi(parent: Node3D, yerler: Array, su_y: float, kara := 
 		var km := _isik_mat(1.0).duplicate() as ShaderMaterial
 		km.set_shader_parameter("kara", kara)
 		_isik_m[kara] = km
-	isik_gucu(1.0)
+	_isik_yaz(_isik_guc)
 	var ys: Array = []
 	for p: Vector3 in yerler:
 		ys.append(Transform3D(Basis(Vector3.RIGHT, Vector3.UP * maxf(0.4, p.y - su_y), Vector3.BACK), Vector3(p.x, su_y + 0.16, p.z)))

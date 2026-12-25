@@ -848,15 +848,18 @@ func _no_mans_land() -> void:
 		balls.append(Scenery._t(Vector3(x, r * 0.6, z), Vector3.ZERO, Vector3.ONE * r))
 	Scenery.scatter(self, Scenery._ball(1.0), balls, [], Props.mat(Color("5e5a52")))
 	var arrows: Array = []
-	for i in 360:
+	for i in 360:      # ana rastgele sırası eskisi gibi ilerler (sonrakilerin yeri değişmesin)
 		var x := rng.randf_range(-260.0, 260.0)
 		var z := rng.randf_range(37.0, 72.0)
-		if not _free(x, z, 0.5, true):
-			continue
-		# Uç aşağıda, sura doğru eğik (surdan atılmış)
-		var b := Basis(Vector3.UP, rng.randf_range(-0.4, 0.4)) * Basis(Vector3.RIGHT, deg_to_rad(rng.randf_range(50.0, 75.0)))
-		arrows.append(Transform3D(b, Vector3(x, 0.22, z)))
-	Scenery.scatter(self, Assault.arrow_mesh(), arrows, [], Scenery._vc_mat())
+		if _free(x, z, 0.5, true):
+			rng.randf()
+			rng.randf()
+	var ok_rn := RandomNumberGenerator.new()
+	ok_rn.seed = 1453
+	for q: Vector2 in Assault.kumele(Rect2(-260.0, 37.0, 520.0, 35.0), 460, ok_rn, 9):
+		if _free(q.x, q.y, 0.5, true):
+			arrows.append(Vector3(q.x, 0.0, q.y))
+	Assault.ok_tarlasi(self, arrows, Vector3(0, 0, 1), 9)      # surdan atılmış
 	Scenery.ground_detail(self, Rect2(-300.0, 37.0, 600.0, 80.0), 1800, func(_x: float, _z: float) -> float: return 0.0, Color("7a7448"), 1453)
 	if not near_works:
 		return
@@ -975,7 +978,7 @@ func _trench() -> void:
 	var d := Dressing.new(75)
 	d.chunk = 160.0
 	var stakes: Array = []
-	var set_l := {"kesek": [], "tas": [], "kok": [], "ot": [], "ot_r": [], "iz": [], "sepet": []}
+	var set_l := {"kesek": [], "tas": [], "kok": [], "ot": [], "ot_r": [], "iz": [], "sepet": [], "cit": [], "torba": []}
 	var x := -EXT + 10.0
 	var seg_start := x
 	var in_seg := false
@@ -1092,6 +1095,9 @@ static func _ince_set(kaba: ArrayMesh, tohum: int) -> ArrayMesh:
 			var obek := nz.get_noise_2d(p.x * 1.3, p.z * 1.6)
 			var ufak := nz.get_noise_2d(p.x * 5.5 + 90.0, p.z * 5.5)
 			var sirt := smoothstep(1.1, 1.7, p.y)
+			# Sırt düz çizgi değil: gülle ve yağmurun indirdiği alçaklar, yeni toprak atılmış yüksekçe yerler
+			var bas := smoothstep(0.5, 1.6, p.y)
+			p.y += bas * (0.34 * smoothstep(0.1, 0.42, nz.get_noise_2d(p.x * 0.8, 900.0)) - 0.62 * smoothstep(0.08, 0.34, nz.get_noise_2d(p.x * 0.5, 700.0)))
 			p.y += kenar * (0.3 * obek + 0.1 * ufak + sirt * 0.2 * nz.get_noise_2d(p.x * 3.2, 400.0))
 			p.x += kenar * 0.12 * ufak
 			p.z += kenar * 0.16 * nz.get_noise_2d(p.x * 3.0, p.z * 3.0 + 200.0)
@@ -1172,6 +1178,87 @@ func _set_ayrinti(sm: MeshInstance3D, l: Dictionary) -> void:
 		var p: Vector3 = nokta.call(rn.randf() * nx, rn.randf_range(3.0, 9.8))
 		if p.x > -40.0 and p.x < 20.0:
 			l["kesek"].append([p, 0.025 + 0.085 * pow(rn.randf(), 2.0)])
+	# Yüzü tutan çit örgüsü: kazıklara dayalı panolar, eteğe basar, yokuşa yatar. Oyuncunun gezdiği arka yüzde sık, sura bakan
+	# yüzde seyrek; kimi kaymış. Aralarda toprağa yarı gömülü torbalar, sırtta torba ve sepet kümeleri (siluet kırılır)
+	var arka_ilk := float((nokta.call(nx * 0.5, 1.0) as Vector3).z) > RAMPART_Z
+	for yuz in 2:
+		var arka := (yuz == 0) == arka_ilk
+		var u := rn.randf_range(0.3, 1.5)
+		while u < nx - 0.3:
+			var alt := INF
+			var qa := 0.0
+			var qu := 0.0
+			for k in 26:      # yüzün dik kesimi: y 0,42 ile 1,4 arası (eteğe konunca yere serili hasır gibi yatıyordu)
+				var q := k * 0.2 if yuz == 0 else 10.0 - k * 0.2
+				var py: float = (nokta.call(u, q) as Vector3).y
+				if alt == INF and py > 0.42:
+					alt = py
+					qa = q
+				if py < 1.4:
+					qu = q
+				elif alt < INF:
+					break
+			var a: Vector3 = nokta.call(u, qa)
+			var b: Vector3 = nokta.call(u, qu)
+			var kucuk := rn.randf() < 0.4
+			var en := 1.7 if kucuk else 2.3
+			var du := 0.45
+			var sg := (nokta.call(minf(u + du, nx), qa) as Vector3) - (nokta.call(maxf(u - du, 0.0), qa) as Vector3)
+			var metre := maxf(sg.length() / (2.0 * du), 0.2)      # u birimi kaç metre
+			if a.x > -60.0 and a.x < 36.0 and b.y - a.y > 0.45 and rn.randf() < (0.86 if arka else 0.4):
+				sg.y *= 0.5
+				sg = sg.normalized()
+				var dk := (b - a).normalized()
+				var dis := sg.cross(dk).normalized()
+				if dis.y < 0.0:
+					dis = -dis
+				dk = dis.cross(sg).normalized()
+				if dk.y < 0.0:
+					dk = -dk
+				var kay := rn.randf_range(-0.06, 0.06) if rn.randf() < 0.75 else rn.randf_range(-0.3, 0.3)
+				var bs := Basis(sg.rotated(dis, kay), dk.rotated(dis, kay), sg.cross(dk).normalized())
+				l["cit"].append([Transform3D(bs, a + dis * 0.09 - dk * 0.12), kucuk])
+				for e: float in [-0.46, 0.02, 0.45]:
+					if rn.randf() < 0.85:
+						var o := a + bs.x * en * e + dis * 0.14
+						l["kok"].append([o - bs.y * 0.3, o + bs.y * rn.randf_range(1.25, 2.0) + dis * rn.randf_range(-0.05, 0.12), rn.randf_range(0.034, 0.05), 0.2, Color("6b543a").lerp(Color("57493a"), rn.randf())])
+			elif a.x > -60.0 and a.x < 36.0 and rn.randf() < 0.6:
+				for k in rn.randi_range(1, 3):
+					var p: Vector3 = nokta.call(clampf(u + rn.randf_range(-0.8, 0.8) / metre, 0.0, nx), lerpf(qa, qu, rn.randf()))
+					l["torba"].append([p + Vector3(0, 0.04, 0), rn.randf_range(-0.5, 0.5) + (PI * 0.5 if rn.randf() < 0.3 else 0.0), rn.randf_range(-0.35, 0.35), rn.randf_range(0.8, 1.05)])
+			u += (en + (rn.randf_range(0.05, 0.5) if rn.randf() < 0.65 else rn.randf_range(0.8, 1.9))) / metre
+	for n in maxi(1, int(nx / 7.0)):      # sırtta: iki kat torba, yanında toprak dolu sepet
+		var u := (n + rn.randf_range(0.15, 0.85)) * nx / maxf(1.0, int(nx / 7.0))
+		var tepe := Vector3.ZERO
+		var qt := 5.0
+		for k in 13:
+			var q := 3.5 + k * 0.25
+			var c: Vector3 = nokta.call(u, q)
+			if c.y > tepe.y:
+				tepe = c
+				qt = q
+		if tepe.x < -60.0 or tepe.x > 36.0:
+			continue
+		var adet := rn.randi_range(3, 5)
+		var mt := maxf(0.3, absf((nokta.call(minf(u + 0.5, nx), qt) as Vector3).x - (nokta.call(maxf(u - 0.5, 0.0), qt) as Vector3).x))      # u birimi kaç metre
+		var sirt_y := func(x: float) -> float:      # o x'te sırtın en yüksek yeri
+			var e := -INF
+			for k in 13:
+				e = maxf(e, (nokta.call(clampf(u + (x - tepe.x) / mt, 0.0, nx), 3.5 + k * 0.25) as Vector3).y)
+			return e
+		for k in adet:
+			var yer := tepe + Vector3((k - adet * 0.5) * 0.58, 0, 0)
+			yer.y = sirt_y.call(yer.x)
+			l["torba"].append([yer + Vector3(0, 0.08, rn.randf_range(-0.06, 0.06)), PI * 0.5 + rn.randf_range(-0.2, 0.2), rn.randf_range(-0.1, 0.1), 1.0])
+			if k > 0 and rn.randf() < 0.7:
+				l["torba"].append([yer + Vector3(-0.29, 0.27, 0), PI * 0.5 + rn.randf_range(-0.25, 0.25), rn.randf_range(-0.12, 0.12), 0.95])
+		for k in rn.randi_range(1, 2):
+			var g := tepe + Vector3((adet * 0.5 + 0.35 + k * 0.72) * (1.0 if n % 2 else -1.0), 0, 0)
+			g.y = minf(sirt_y.call(g.x), minf(sirt_y.call(g.x - 0.3), sirt_y.call(g.x + 0.3)))      # dibi hiçbir yanda açıkta kalmaz
+			if absf(g.y - tepe.y) < 0.45:
+				l["sepet"].append(Transform3D(Basis.from_euler(Vector3(rn.randf_range(-0.12, 0.12), rn.randf() * TAU, rn.randf_range(-0.12, 0.12))) * Basis.from_scale(Vector3(0.31, 0.78, 0.31)), g + Vector3(0, 0.1, 0)))
+				l["tas"].append([g + Vector3(0.04, 0.44, 0.02), 0.27])
+				l["tas"].append([g + Vector3(-0.1, 0.43, -0.08), 0.21])
 	for n in maxi(1, nx / 9):
 		var p: Vector3 = nokta.call(rn.randf() * nx, [2.4, 9.0, 3.2][n % 3])
 		if p.x > -62.0 and p.x < 38.0:
@@ -1205,6 +1292,23 @@ func _set_kur(l: Dictionary) -> void:
 		Scenery.scatter(self, Nature.tuft(), l["ot"], l["ot_r"], Nature.grass_material()).set_meta("no_walk", true)
 	if not (l["sepet"] as Array).is_empty():
 		Mutfak.sepetler(self, l["sepet"])
+	var SP := preload("res://scripts/level/siper.gd")
+	for kucuk: bool in [false, true]:
+		var xs: Array = []
+		for d: Array in l["cit"]:
+			if bool(d[1]) == kucuk:
+				xs.append(d[0])
+		if not xs.is_empty():
+			var o: MeshInstance3D = SP.cit(self, Vector3.ZERO, 1.7 if kucuk else 2.3, 1.0 if kucuk else 1.2, 9 if kucuk else 5, false)
+			var mm := Scenery.scatter(self, o.mesh, xs, [], o.material_override)
+			mm.name = "Set_Cit"
+			mm.set_meta("no_walk", true)
+			mm.visibility_range_end = 80.0
+			o.free()
+	var tb: Array = []
+	for d: Array in l["torba"]:
+		tb.append(Transform3D(Basis(Vector3.UP, float(d[1])) * Basis(Vector3.RIGHT, PI * 0.5 + float(d[2])) * Basis.from_scale(Vector3(0.42, 0.64, 0.27) * float(d[3])), d[0]))
+	Mutfak.coklu(self, "esya_barut_torbasi", tb, {"doygunluk": 0.4, "ton": Color(0.72, 0.62, 0.48)})
 	if (l["iz"] as Array).is_empty():
 		return
 	var st := SurfaceTool.new()

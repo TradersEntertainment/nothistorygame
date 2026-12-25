@@ -20,6 +20,44 @@ static func _zemin(kisi: Array) -> Array:
 	return kisi
 
 
+## İki nokta arasında yuvarlak sırık
+static func _sirik(b: B, p: Vector3, q: Vector3, yc: float, col: Color, segs := 5) -> void:
+	var d := q - p
+	var y := d.normalized()
+	var x := y.cross(Vector3.FORWARD if absf(y.y) > 0.9 else Vector3.UP).normalized()
+	b.cyl(Transform3D(Basis(x, y, x.cross(y)), (p + q) * 0.5), yc, d.length(), col, segs)
+
+
+## Gergin örtü: yük(u, v) → yükseklik (u, v 0–1); iki yüzlü, 4 cm kalın kenarlı
+static func _ortu(b: B, x0: float, x1: float, z0: float, z1: float, yuk: Callable, col: Color, nu := 6, nv := 5) -> void:
+	var g: Array = []
+	for j in nv + 1:
+		var sat: Array = []
+		for i in nu + 1:
+			var u := float(i) / nu
+			var v := float(j) / nv
+			sat.append(Vector3(lerpf(x0, x1, u), float(yuk.call(u, v)), lerpf(z0, z1, v)))
+		g.append(sat)
+	var alt := Vector3(0, -0.035, 0)
+	for j in nv:
+		for i in nu:
+			var a: Vector3 = g[j][i]
+			var c: Vector3 = g[j][i + 1]
+			var d: Vector3 = g[j + 1][i + 1]
+			var e: Vector3 = g[j + 1][i]
+			var t := col.darkened(0.07 * absf(sin(i * 2.3 + j * 1.7)))
+			b.poly([a, c, d], Vector3.UP, t)
+			b.poly([a, d, e], Vector3.UP, t)
+			b.poly([a + alt, c + alt, d + alt], Vector3.DOWN, t.darkened(0.3))
+			b.poly([a + alt, d + alt, e + alt], Vector3.DOWN, t.darkened(0.3))
+	for i in nu:
+		b.poly([g[0][i], g[0][i + 1], g[0][i + 1] + alt, g[0][i] + alt], Vector3.FORWARD, col.darkened(0.15))
+		b.poly([g[nv][i], g[nv][i + 1], g[nv][i + 1] + alt, g[nv][i] + alt], Vector3.BACK, col.darkened(0.15))
+	for j in nv:
+		b.poly([g[j][0], g[j + 1][0], g[j + 1][0] + alt, g[j][0] + alt], Vector3.LEFT, col.darkened(0.15))
+		b.poly([g[j][nu], g[j + 1][nu], g[j + 1][nu] + alt, g[j][nu] + alt], Vector3.RIGHT, col.darkened(0.15))
+
+
 ## Paşa çadırı: çok direkli bordo/kırmızı çatma (12 × 8), önünde sayebân, tuğ (1–3) ve paşa sancağı, nöbetçiler, kâtip
 static func build_pasa(host: Node3D, k: float, lod: int, tohum := 1, tug := 2) -> void:
 	var r := K.rr(tohum)
@@ -59,10 +97,15 @@ static func build_dokumhane(host: Node3D, k: float, lod: int, tohum := 1) -> voi
 	var fires: Array = []
 	for i in 3:
 		var p := Vector3(-9.0 + i * 9.0, K.gy(-9.0 + i * 9.0, 0), 0)
+		# is kaplı kıl örtü: önü alçak, direklerin arasında sarkık; her direğin tepesi örtünün o noktasında biter
+		var yk := func(u: float, v: float) -> float:
+			return p.y + lerpf(3.26, 2.6, v) - 0.16 * sin(PI * clampf((u - 0.06) / 0.88, 0.0, 1.0)) * sin(PI * clampf((v - 0.08) / 0.84, 0.0, 1.0))
 		for sx in [-2.8, 2.8]:
 			for sz in [-2.0, 2.0]:
-				w.cylp(p + Vector3(sx, 1.4, sz), 0.1, 2.8, K.AHSAP2, 5)
-		w.box(p + Vector3(0, 2.95, 0), Vector3(6.4, 0.12, 4.8), Color("4a3e30"), 0.0, Vector3(8, 0, 0))     # is kaplı kıl örtü
+				var dy := K.gy(p.x + sx, p.z + sz)
+				var ty := float(yk.call((sx + 3.2) / 6.4, (sz + 2.4) / 4.8)) + 0.05
+				w.cylp(Vector3(p.x + sx, (dy - 0.15 + ty) * 0.5, p.z + sz), 0.1, ty - dy + 0.15, K.AHSAP2, 6, 0.07)
+		_ortu(w, p.x - 3.2, p.x + 3.2, p.z - 2.4, p.z + 2.4, yk, Color("4a3e30"))
 		t.box(p + Vector3(-1.2, 0.5, -0.8), Vector3(1.6, 1.0, 1.4), K.TAS.darkened(0.2))                      # ocak
 		t.box(p + Vector3(-1.2, 1.02, -0.8), Vector3(0.9, 0.06, 0.8), Color("2a1a10"))
 		w.box(p + Vector3(-2.4, 0.6, -0.8), Vector3(0.7, 0.5, 1.0), K.DERI.darkened(0.2))                      # körük
@@ -95,15 +138,28 @@ static func build_barutcu(host: Node3D, k: float, lod: int, tohum := 1) -> void:
 	for i in 2:
 		var p := Vector3(-4.0 + i * 8.0, 0, 0)
 		var y := K.gy(p.x, p.z)
-		e.box(Vector3(p.x, y + 0.03, p.z), Vector3(6.0, 0.06, 4.4), Color("3a3024"))
-		Y.yamuk(e, p.x, p.z + 2.6, y, 0.7, 7.4, 1.6, 6.8, 0.8, K.TOPRAK2, true, 0.0)
+		# çiğnenmiş koyu taban (araziye oturur) ve üç yanında çukurdan çıkan toprağın seti; arkası giriş
+		var taban := func(u: float, v: float) -> float:
+			return K.gy(p.x + lerpf(-2.7, 2.7, u), p.z + lerpf(-2.1, 1.9, v)) + 0.045
+		_ortu(e, p.x - 2.7, p.x + 2.7, p.z - 2.1, p.z + 1.9, taban, Color("3a3024"), 5, 4)
+		Y.yamuk(e, p.x, p.z + 2.6, y - 0.25, 1.15, 7.4, 1.6, 6.4, 0.6, K.TOPRAK2, true, 0.0)
+		for sd: float in [-1.0, 1.0]:
+			Y.yamuk(e, p.x + sd * 3.1, p.z - 0.1, y - 0.25, 1.05, 1.5, 4.2, 0.5, 3.6, K.TOPRAK2.darkened(0.05), true, 0.0)
 		for q in 6:
 			var fx := p.x - 2.0 + (q % 3) * 1.6
 			var fz := p.z - 0.8 + (q / 3) * 1.4
-			w.cylp(Vector3(fx, y + 0.42, fz), 0.42, 0.84, K.AHSAP, 8)
-			w.cylp(Vector3(fx, y + 0.22, fz), 0.435, 0.06, K.DEMIR, 8)
-			w.cylp(Vector3(fx, y + 0.64, fz), 0.435, 0.06, K.DEMIR, 8)
-		e.box(Vector3(p.x, y + 0.95, p.z), Vector3(5.8, 0.06, 3.6), K.DERI.darkened(0.25), 0.0, Vector3(3, 0, -2))
+			var fy := K.gy(fx, fz) + 0.02
+			w.cylp(Vector3(fx, fy + 0.42, fz), 0.42, 0.84, K.AHSAP, 10)
+			w.cylp(Vector3(fx, fy + 0.22, fz), 0.435, 0.06, K.DEMIR, 10)
+			w.cylp(Vector3(fx, fy + 0.64, fz), 0.435, 0.06, K.DEMIR, 10)
+			w.solid_cyl(Vector3(fx, fy + 0.42, fz), 0.42, 0.84)
+		# ıslak deri örtü fıçıların üstüne serili: kenarları aşağı sarkar (5,8 m'lik levha dayanaksız havada duruyordu)
+		var dr := func(u: float, v: float) -> float:
+			var dx := lerpf(-2.75, 1.95, u)
+			var dz := lerpf(-1.5, 1.3, v)
+			var dis := maxf(maxf(absf(dx + 0.4) - 1.95, absf(dz + 0.1) - 1.05), 0.0)
+			return K.gy(p.x + dx, p.z + dz) + 0.9 - dis * 1.25 - 0.05 * absf(sin(dx * 2.1) * sin(dz * 2.6))
+		_ortu(e, p.x - 2.75, p.x + 1.95, p.z - 1.5, p.z + 1.3, dr, K.DERI.darkened(0.25), 12, 8)
 	e.done(host, "toprak")
 	w.done(host, "fici")
 	var kisi := [[Vector3(-8.5, 0, 3.0), 0.0, "nobet"], [Vector3(8.5, 0, -3.0), PI, "nobet"], [Vector3(0.0, 0, 4.2), 0.0, "saka"]]
@@ -116,15 +172,24 @@ static func build_esir(host: Node3D, k: float, lod: int, tohum := 1) -> void:
 	var w := B.new("wood")
 	var y0 := K.gy(0, 0)
 	var n := 28
-	for i in n:
-		var a := TAU * i / n
-		if absf(wrapf(a - PI / 2.0, -PI, PI)) < 0.15:
+	# kazıklar ovalin üstünde, sırıklar kazıktan kazığa; kapının (+z) aralığı boş (iki düz sırık ovalin dışında boşlukta
+	# duruyor, öndeki kapının ağzını kesiyordu)
+	var once := Vector3.INF
+	for i in n + 1:
+		var a := PI / 2.0 + TAU * (i + 0.0) / n
+		if i == 0 or i == n:
+			once = Vector3.INF
 			continue
 		var p := Vector3(cos(a) * 8.0, 0, sin(a) * 6.0)
-		w.cylp(Vector3(p.x, K.gy(p.x, p.z) + 1.0, p.z), 0.08, 2.0, K.AHSAP2, 5)
-		w.solid_cyl(Vector3(p.x, K.gy(p.x, p.z) + 1.0, p.z), 0.4, 2.0)
-	for sd in [-1.0, 1.0]:
-		w.box(Vector3(0, y0 + 0.9, sd * 6.0), Vector3(16.0, 0.08, 0.08), K.AHSAP)
+		p.y = K.gy(p.x, p.z)
+		w.cylp(p + Vector3(0, 0.95, 0), 0.08, 2.3, K.AHSAP2, 6, 0.06, Vector3(sin(i * 2.7) * 1.6, 0, cos(i * 1.9) * 1.6))
+		if once != Vector3.INF:
+			for hh: float in [0.55, 1.05, 1.6]:
+				var dd := (p - once).normalized() * 0.14
+				_sirik(w, once - dd + Vector3(0, hh + 0.02 * sin(i * 3.1), 0), p + dd + Vector3(0, hh - 0.02 * sin(i * 3.1), 0), 0.035, K.AHSAP)
+			var m := (p + once) * 0.5
+			w.solid_box(m + Vector3(0, 1.0, 0), Vector3(Vector2(p.x - once.x, p.z - once.z).length() + 0.1, 2.0, 0.16), -rad_to_deg(atan2(p.z - once.z, p.x - once.x)))
+		once = p
 	w.done(host, "cit")
 	var tr: Array = [Transform3D(Basis().scaled(Vector3(2.4, 1.2, 2.4)), Vector3(0, y0 - 0.1, -2.5))]
 	K.mm(host, K.tent_lod("koni", lod), tr, [Color("8f8064")], "esir_cadir", "", lod == 0)
@@ -142,11 +207,14 @@ static func build_tercuman(host: Node3D, k: float, lod: int, tohum := 1) -> void
 	var c := B.new("plaster")
 	var w := B.new("wood")
 	var y0 := K.gy(0, 0)
-	c.box(Vector3(0, y0 + 1.1, -1.0), Vector3(7.0, 2.2, 4.6), Color("e4d8b8"))
-	c.prism(B.xf(Vector3(0, y0 + 2.2, -1.0)), Vector3(7.4, 1.7, 5.0), Color("d9ccaa"))
+	K.CADIR.ekle(host, "buyuk", Transform3D(Basis().scaled(Vector3(7.0, 1.0, 4.8)), Vector3(0, y0 - 0.08, -1.0)), Color("e4d8b8"), lod, "tercuman_cadiri")
 	c.solid_box(Vector3(0, y0 + 1.7, -1.0), Vector3(7.2, 3.4, 4.8))
 	c.box(Vector3(0, y0 + 0.03, 2.6), Vector3(4.0, 0.04, 2.4), K.KIRMIZI2.darkened(0.2))
-	w.box(Vector3(0, y0 + 0.3, 2.6), Vector3(1.6, 0.08, 0.7), K.AHSAP)
+	w.box(Vector3(0, y0 + 0.36, 2.6), Vector3(1.6, 0.05, 0.7), K.AHSAP)          # alçak yazı sehpası: dört ayak, iki kayıt
+	for sx: float in [-0.7, 0.7]:
+		for sz: float in [-0.27, 0.27]:
+			w.box(Vector3(sx, y0 + 0.19, 2.6 + sz), Vector3(0.06, 0.32, 0.06), K.AHSAP2)
+		w.box(Vector3(sx, y0 + 0.14, 2.6), Vector3(0.04, 0.04, 0.5), K.AHSAP2)
 	c.done(host, "bez")
 	w.done(host, "ahsap")
 	var kisi := [[Vector3(-0.9, 0, 3.4), PI, "katip"], [Vector3(0.9, 0, 3.4), PI, "katip"], [Vector3(0, 0, 1.6), 0.0, "esir"], [Vector3(2.6, 0, 3.2), PI * 0.8, "nobet"]]
@@ -166,17 +234,40 @@ static func build_agil(host: Node3D, k: float, lod: int, tohum := 1) -> void:
 		var a: Vector2 = kose[i]
 		var b: Vector2 = kose[(i + 1) % 4]
 		var L := a.distance_to(b)
+		var yer: Array = []                    # direklerin kenar boyunca yeri; ön kenarda 2,5 m'lik kapı aralığı
 		for q in int(L / 2.0) + 1:
-			if i == 2 and absf(q - int(L / 4.0)) < 1:
-				continue          # kapı
-			var p := a.lerp(b, q / (L / 2.0))
-			var y := K.gy(p.x, p.y)
-			w.cylp(Vector3(p.x, y + 0.6, p.y), 0.06, 1.2, K.AHSAP2, 5)
-		var m := (a + b) * 0.5
-		var yaw := -rad_to_deg(atan2(b.y - a.y, b.x - a.x))
-		w.box(Vector3(m.x, K.gy(m.x, m.y) + 0.85, m.y), Vector3(L, 0.08, 0.06), K.AHSAP, yaw)
-		w.box(Vector3(m.x, K.gy(m.x, m.y) + 0.45, m.y), Vector3(L, 0.08, 0.06), K.AHSAP, yaw)
-		w.solid_box(Vector3(m.x, K.gy(m.x, m.y) + 0.6, m.y), Vector3(L, 1.2, 0.2), yaw)
+			var t := q * 2.0
+			if i != 2 or absf(t - L * 0.5) > 1.6:
+				yer.append(t)
+		if i == 2:
+			yer.append_array([L * 0.5 - 1.25, L * 0.5 + 1.25])
+			yer.sort()
+		var once := Vector3.INF
+		var ot := 0.0
+		for t: float in yer:
+			var p2 := a.lerp(b, t / L)
+			var p := Vector3(p2.x, K.gy(p2.x, p2.y), p2.y)
+			var kapi := i == 2 and absf(absf(t - L * 0.5) - 1.25) < 0.01
+			w.cylp(p + Vector3(0, 0.7 if kapi else 0.55, 0), 0.085 if kapi else 0.06, 1.7 if kapi else 1.4, K.AHSAP2, 6, 0.05)
+			if once != Vector3.INF and not (i == 2 and t - ot > 2.4):
+				# sırıklar direkten direğe: eğimi izler
+				var dd := (p - once).normalized() * 0.12
+				for hh: float in [0.35, 0.7, 1.02]:
+					_sirik(w, once - dd + Vector3(0, hh + 0.02 * sin(t * 1.7 + hh), 0), p + dd + Vector3(0, hh, 0), 0.034, K.AHSAP)
+				var m := (p + once) * 0.5
+				w.solid_box(m + Vector3(0, 0.6, 0), Vector3(t - ot + 0.06, 1.2, 0.14), -rad_to_deg(atan2(b.y - a.y, b.x - a.x)), Vector3(0, 0, rad_to_deg(atan2(p.y - once.y, t - ot))))
+			once = p
+			ot = t
+	# açık duran çit kanadı (dışa, sürü çobanın önünde): iki dikme, üç sırık, bir çapraz
+	var mt := Vector3(1.25, 0, D / 2)
+	mt.y = K.gy(mt.x, mt.z)
+	var uc := mt + Vector3(0.55, 0, 2.25)
+	uc.y = K.gy(uc.x, uc.z)
+	for hh: float in [0.3, 0.68, 1.05]:
+		_sirik(w, mt + Vector3(0.05, hh, 0.1), uc + Vector3(0, hh, 0), 0.032, K.AHSAP)
+	_sirik(w, mt + Vector3(0.05, 0.25, 0.12), uc + Vector3(0, 1.08, 0), 0.028, K.AHSAP2)
+	_sirik(w, uc + Vector3(0, 0.12, 0), uc + Vector3(0, 1.2, 0), 0.04, K.AHSAP2)
+	w.solid_box((mt + uc) * 0.5 + Vector3(0, 0.6, 0), Vector3(2.3, 1.2, 0.12), -rad_to_deg(atan2(uc.z - mt.z, uc.x - mt.x)))
 	for i in 34:
 		var q := Vector2(r.randf_range(-W / 2 + 1.5, W / 2 - 1.5), r.randf_range(-D / 2 + 1.5, 0.0))
 		var y2 := K.gy(q.x, q.y)
@@ -280,10 +371,10 @@ static func pazar_kisi(host: Node3D, k: float, lod: int, tohum := 21) -> void:
 
 ## At bağı: seyisler (tımar), su taşıyan
 static func ahir_kisi(host: Node3D, lod: int) -> void:
-	var kisi := [[Vector3(-7.5, 0, 2.6), PI, "seyis"], [Vector3(4.5, 0, 2.6), PI, "seyis"], [Vector3(-6.0, 0, -4.6), 0.0, "saka"]]
+	var kisi := [[Vector3(-6.3, 0, 2.0), -PI * 0.5, "seyis"], [Vector3(5.7, 0, 2.0), -PI * 0.5, "seyis"], [Vector3(-6.0, 0, -4.6), 0.0, "saka"]]
 	var hay := PackedVector3Array()
 	for i in 10:
 		var x2 := (i - 5.0 + 0.5) * 3.0
-		hay.append(Vector3(x2, K.gy(x2, 1.6), 1.6))
+		hay.append(Vector3(x2, K.gy(x2, 1.9), 1.9))
 	host.set_meta("hayvanlar", hay)
 	KS.kur(host, _zemin(kisi), lod)

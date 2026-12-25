@@ -19,6 +19,8 @@ extends Node
 static var acik := true
 const SurHub := preload("res://scripts/world/ist/sur_set_hub.gd")
 const OTURTMA_KAYIT := preload("res://scripts/world/ist/sur_oturtma.gd")
+const Emanet := preload("res://scripts/acikdunya/emanet.gd")
+const DEPO := preload("res://scripts/world/ist/v2_depo.gd")
 ## Bölümün bildirdiği istek (hazirla): hangi bölüm, gece mi
 static var bolum := 0
 static var gece := false
@@ -72,6 +74,10 @@ const SAHNE_UZAK_KUCUK := 260.0
 
 
 func _ready() -> void:
+	_sahneye_uy()
+
+
+func _sahneye_uy() -> void:
 	# Bölüm sahnesi bu düğümden sonra kurulmaya devam eder (CampDay._ready'nin kalanı, bölümün _build'i): iki kare sonra
 	for i in 2:
 		await get_tree().process_frame
@@ -136,9 +142,12 @@ static func hazirla(b: int, gece_ := false) -> void:
 	aktif_bolge = ""
 
 
-## Bölümden çıkarken: sonraki bölümler eski dünyayı kurar; v2 ötelemesi sıfırlanır
+## Bölümden çıkarken: sonraki bölümler eski dünyayı kurar; v2 ötelemesi sıfırlanır. Şehir emanetle taşınıyorsa (AYAKTA)
+## yalnız bölümün isteği düşer; kalanını emanet düşerse bu düğümün silinişi yapar (_notification)
 static func birak() -> void:
 	bolum = 0
+	if kok != null and is_instance_valid(kok) and Emanet.tasinir(kok):
+		return
 	gece = false
 	aktif_bolge = ""
 	son = null
@@ -183,7 +192,8 @@ static func tolga_istek() -> bool:
 	return false
 
 
-## Sahnedeki bölümün kimliği (betik adı chapter<id>.gd): "12b", "10h", "23" …; yoksa ""
+## Sahnedeki bölümün kimliği (betik adı chapter<id>.gd): "12b", "10h", "23" …; yoksa "". İki bölüm bir an birlikte
+## ağaçtaysa (geçişte eski daha silinmemiş) EN SON giren kazanır; silinmek üzere olan sayılmaz.
 static func sahne_bolumu() -> String:
 	var gs := Engine.get_main_loop() as SceneTree
 	if gs == null or gs.root == null:
@@ -193,13 +203,17 @@ static func sahne_bolumu() -> String:
 	while not yigin.is_empty() and derin < 400:
 		derin += 1
 		var d: Node = yigin.pop_front()
+		if d.is_queued_for_deletion():
+			continue
 		var sc = d.get_script()
 		if sc is Script:
 			var f := (sc as Script).resource_path.get_file()
 			if f.begins_with("chapter") and f.ends_with(".gd"):
 				return f.trim_prefix("chapter").trim_suffix(".gd")
 		if d == gs.root or d == gs.current_scene or d.get_parent() == gs.root:
-			for c in d.get_children():
+			var cs := d.get_children()
+			cs.reverse()
+			for c in cs:
 				if not (c is CanvasLayer):
 					yigin.append(c)
 	return ""
@@ -355,6 +369,16 @@ static func _onbellek_sifirla() -> void:
 ## kabuktur (bölümün `world` değişkeni ve set_mode için); v2 onun çocuğu.
 static func build(parent: Node3D, region_name: String, keep_local: Array, _night := true, blend_local: Array = []) -> SiegeField:
 	var t0 := Time.get_ticks_msec()
+	var ayar := v2_ayar(region_name, keep_local, blend_local)
+	DEPO.acik = true            # taşınan şehrin ayarı uymazsa parçaları sökülür, burada yeniden kullanılır
+	var b0 := bolum
+	var g0 := gece
+	var es := Emanet.iste("v2", parent, ayar) as SiegeField
+	bolum = b0                  # eski şehir düşerken birak() bu bölümün isteğini silmesin
+	gece = g0
+	DEPO.acik = false
+	if es != null:
+		return _yeniden(es, t0)
 	var hub_x := donusum("byz_walls")
 	xf = donusum(region_name)
 	# G18: hub sahnedeyken şehrin Romanos öğesinin iç kuşak düzlüğü setin zemininde (hub y 0 → 8 cm altı; 8y ile aynı ölçü).
@@ -446,8 +470,12 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, _night
 				pl.remove_at(i)
 				_ordu_suzulen += 1
 	# Kabuk: v2'nin kökü bölümün çerçevesinde xf⁻¹ ile durur (World1453: region⁻¹)
-	var f := SiegeField.new()
+	var f: SiegeField = (load("res://scripts/world/ist/v2_kok.gd") as GDScript).new()
 	f.name = "IstBaglamaKok"
+	f.add_to_group(Emanet.KUME)
+	f.set_meta("emanet", "v2")
+	f.set_meta("v2_ayar", ayar)
+	f.set_meta("v2_xf", xf)
 	f.region_name = region_name
 	f.keep = keep_local.duplicate()
 	f.near_works = false
@@ -504,10 +532,99 @@ static func build(parent: Node3D, region_name: String, keep_local: Array, _night
 	b.name = "IstBaglama"
 	f.add_child(b)
 	son = b
+	b._sehir = IstSehir.active
+	dunya.hemen(merkez)            # oyuncunun bastığı arazi ince ağla (kaba üçgen sokağın döşemesini kesiyordu)
+	if DEPO.dolu():
+		print("V2DEPO alinan=%d" % DEPO.alinan)
+	DEPO.bosalt()
 	kurulum_ms = Time.get_ticks_msec() - t0
 	var yaw := rad_to_deg(xf.basis.get_euler().y)
 	print("ISTBAGLAMA bolge=%s bolum=%s gece=%s xf=(%.1f, %.1f, %.1f) yaw=%.1f kurulum_ms=%.0f" % [region_name, bolum if bolum != 0 else sahne_bolumu(), gece, xf.origin.x, xf.origin.y, xf.origin.z, yaw, kurulum_ms])
 	return f
+
+
+# ------------------------------------------------------------------ AYAKTA: şehir bölümden bölüme taşınır (açık dünya P7)
+# Emanet.tut(eski bölüm) kökü alır, Emanet.iste (yukarıda, build) yeni bölüme verir. Ağaç, arazi yaması, düzlükler, kalkan
+# yapılar aynı bölge olduğu için aynen geçerli; yalnız bölüme bağlı olan yenilenir. Ayar uymazsa olağan kurulum.
+
+## Şehrin hangi ayarla kurulduğu: biri başkaysa taşınan şehir işe yaramaz
+static func v2_ayar(region_name: String, keep_local: Array, blend_local: Array) -> Dictionary:
+	return {"bolge": region_name, "gece": gece, "keep": keep_local.duplicate(), "blend": blend_local.duplicate(),
+		"bol": region_name == "byz_walls" and ByzCity.bolunur(sahne_bolumu()), "sur": SurHub.sahnede(), "uzak": SurHub.uzak_yeni()}
+
+
+static func _yeniden(f: SiegeField, t0: int) -> SiegeField:
+	kok = f
+	aktif_bolge = f.region_name
+	xf = f.get_meta("v2_xf")
+	MapView.v2 = true
+	son = f.get_node("IstBaglama") as IstBaglama
+	son._yeni_sahne()
+	kurulum_ms = Time.get_ticks_msec() - t0
+	print("ISTBAGLAMA AYAKTA bolge=%s bolum=%s ms=%.0f %s" % [aktif_bolge, sahne_bolumu(), kurulum_ms, Emanet.olcum])
+	return f
+
+
+## Giden şehrin pişmiş parçaları sökülür (v2_kok.gd emanet_temizle; yalnız yerine v2 kurulurken)
+static func depola(f: SiegeField) -> void:
+	var b := f.get_node_or_null("IstBaglama") as IstBaglama
+	DEPO.sok(b._sehir if b != null else null, f.find_child("IstOrdugah", true, false))
+
+
+## Bölge değişimi (hub → otağ gibi): ayaktaki şehir aynı ebeveynde yeni bölgeye geçer. Kaydırma değil: arazi yaması, düzleme ve
+## kalkan yapılar kuruluşta piştiği için şehir yeniden YERLEŞTİRİLİR, pişmiş parçaları depodan takılır (v2_depo.gd).
+## Bölüm değişirken bu kendiliğinden olur (emanetteki şehrin ayarı uymadığında). Döner: yeni kök. Süre: kurulum_ms.
+static func tasi(bolge: String, keep_local: Array, blend_local: Array = []) -> SiegeField:
+	if kok == null or not is_instance_valid(kok) or not kok.is_inside_tree():
+		return null
+	var ebeveyn := kok.get_parent() as Node3D
+	if not Emanet.tut(ebeveyn):
+		return null
+	return build(ebeveyn, bolge, keep_local, gece, blend_local)
+
+
+## Bugünkü yükleme perdesiyle geçişte de şehir kalsın: bölüm, sonunda change_scene'den hemen önce sıradaki sahneyi söyler.
+## Perde kapanınca (GameState._change_with_loader eski sahneyi boşaltmadan önce) kök emanete girer. Yalnız ayarı aynı olanlar.
+const AYAKTA := ["res://scenes/chapter24.tscn"]
+var _devret_yol := ""
+
+static func ayakta_kal(yol: String) -> void:
+	if son != null and is_instance_valid(son) and yol in AYAKTA:
+		son._devret_yol = yol
+
+
+func _devret() -> void:
+	if is_inside_tree() and GameState.changing and GameState._loader != null:
+		Emanet.tut(get_tree().current_scene)
+
+
+## Sıradaki bölüm eski dünyayı kuruyor: kimsenin almadığı şehir bellekte kalmasın (World1453.build)
+static func emanet_dusur() -> void:
+	if Emanet.var_mi("v2"):
+		Emanet.birak()
+
+
+var _yas := 0.0
+var _emanette := false
+var _sehir: IstSehir
+
+func oturdu() -> bool:
+	return _yas > 2.0
+
+
+## Taşınan şehir yeni bölümde: oyuncu, ortam ve uzaklık sınırları yeni sahnenin
+func _yeni_sahne() -> void:
+	_emanette = false
+	oyuncu = null
+	_envler.clear()
+	_kara = Vector3.INF
+	_bakan = null
+	dunya = kok.get_node_or_null("IstDunya") as IstDunya
+	if dunya != null:
+		dunya.izle = null
+	for h in kok.find_children("*", "IstHayatYakin", true, false):
+		h.set("_ilk", 6.0)            # yeni yerde ilk kare de dolu olsun (ışınlanma kuralı)
+	_sahneye_uy()
 
 
 static func _rect_xf(t: Transform3D, r: Rect2) -> Rect2:
@@ -690,6 +807,9 @@ var _bul_n := 0
 
 
 func _process(dt: float) -> void:
+	if _devret_yol != "" and GameState.changing:
+		_devret_yol = ""
+		_devret.call_deferred()
 	if aktif_bolge in KENDI_SIS:
 		return
 	_sis_t -= dt
@@ -729,7 +849,9 @@ func _process(dt: float) -> void:
 
 
 func _physics_process(_dt: float) -> void:
+	_yas += _dt
 	if oyuncu == null or not is_instance_valid(oyuncu) or not oyuncu.is_inside_tree():
+		_yuruyen(_dt)
 		return
 	# v2 çerçevesinde (dönüşümlü bağlama); sahneye dönüşte kok.to_global
 	var gp := oyuncu.global_position
@@ -759,14 +881,84 @@ func _physics_process(_dt: float) -> void:
 		print("ISTBAGLAMA zemin_yakalayici %s" % p)
 
 
+## Yürüyen oyuncu (Tolga): suya düşen son bastığı karaya, yoksa en yakın kıyıya çıkar (eski dünyada WorldWalk'un kuralı);
+## altında hiç zemin kalmadan arazinin altına düşen yüzeye çıkar. Bölüm oyuncuyu dondurduysa (kayık, sahne) karışmaz.
+const ISLAK_BEKLE := 0.6             # sn: bölümün kendi su kuralı (kayık alır, tayfa çeker) önce gelsin
+const KARA_EN := 30.0                # m: son basılan kara bundan uzaksa kıyı aranır
+var _bakan: Player
+var _kara := Vector3.INF             # son basılan kuru yer (v2 çerçevesi)
+var _islak := 0.0
+
+func _yuruyen(dt: float) -> void:
+	_yakala_t -= dt
+	if _bakan == null or not is_instance_valid(_bakan):
+		_bakan = get_tree().get_first_node_in_group("player") as Player
+		_kara = Vector3.INF
+	if _bakan == null or not _bakan.is_inside_tree() or kok == null or not is_instance_valid(kok):
+		return
+	var p := kok.to_local(_bakan.global_position)
+	var suda := IstGeo.su(p.x, p.z)
+	if _bakan.is_on_floor() and p.y > 0.4:
+		_islak = 0.0
+		if not suda and _bakan.ladder == null:
+			_kara = p
+		return
+	if _bakan.frozen or _bakan.pinned or not _bakan.gravity_on or _bakan.move_mode != "walk" or _yakala_t > 0.0:
+		_islak = 0.0
+		return
+	if suda and p.y < -0.25:
+		_islak += dt
+		if _islak < ISLAK_BEKLE:
+			return
+		var k := _kara if _kara != Vector3.INF and _kara.distance_to(p) < KARA_EN else IstDunya.kiyi_bul(p)
+		Audio.sfx("splash", -4.0, 1.0)
+		_yuruyeni_koy(k + Vector3(0, 0.15, 0))
+		print("ISTBAGLAMA su_yakalayici yuruyen %s -> %s" % [p.snapped(Vector3.ONE * 0.1), k.snapped(Vector3.ONE * 0.1)])
+		return
+	_islak = 0.0
+	var g := IstGeo.h(p.x, p.z)
+	if not suda and p.y < g - 2.0 and not _bakan.is_on_floor():
+		# Hendek, mahzen: altında gerçek zemin varsa düşüş olağandır
+		var gp := _bakan.global_position
+		var q := PhysicsRayQueryParameters3D.create(gp + Vector3(0, 0.3, 0), gp + Vector3(0, -60.0, 0), _bakan.collision_mask, [_bakan.get_rid()])
+		if _bakan.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			_yuruyeni_koy(Vector3(p.x, g + 0.6, p.z))
+			print("ISTBAGLAMA zemin_yakalayici yuruyen %s" % p.snapped(Vector3.ONE * 0.1))
+
+
+func _yuruyeni_koy(v: Vector3) -> void:
+	_yakala_t = 1.0
+	_islak = 0.0
+	if dunya != null and is_instance_valid(dunya):
+		dunya.carpisma_yenile(v)
+	_bakan.velocity = Vector3.ZERO
+	_bakan.global_position = kok.to_global(v)
+
+
 ## Bölüm biterken v2'nin ağaç dışında bekleyen düğümleri (ön-pişmiş katmanlar, akıştan düşmüş hücre gövdeleri) serbest
-## bırakılır: sahne değişince bellek ve fizik gövdesi sızmasın
+## bırakılır: sahne değişince bellek ve fizik gövdesi sızmasın. Emanetle taşınırken hepsi durur.
 func _exit_tree() -> void:
-	if bolum == 0 and aktif_bolge != "":
+	if Emanet.tasinir(self):
+		_emanette = true
+		return
+	_bosalt_hepsi()
+
+
+## Emanet düştü (kimse almadı, ağaç dışında silindi): çıkışta yapılmayan temizlik
+func _notification(ne: int) -> void:
+	if ne == NOTIFICATION_PREDELETE and _emanette:
+		_emanette = false
+		if son == self:
+			birak()
+		_bosalt_hepsi()
+
+
+func _bosalt_hepsi() -> void:
+	if bolum == 0 and aktif_bolge != "" and (son == self or son == null):
 		# deneme (bölüm hazirla/birak çağırmıyor): sonraki bölümler eski dünyayı kursun
 		birak.call_deferred()
-	var s := IstSehir.active
-	if s == null:
+	var s: IstSehir = _sehir if is_instance_valid(_sehir) else IstSehir.active
+	if s == null or not is_instance_valid(s):
 		return
 	var n := 0
 	for kap in [s.items, s.hat_items, s.get("_cells0")]:

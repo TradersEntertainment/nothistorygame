@@ -53,6 +53,7 @@ const OK_OMUR := 18.0             # saplı okun yerde kaldığı süre (sn)
 const OK_ALEV := 3.0              # yanan ok saplandıktan sonra bu kadar yanar
 const OK_GOZ := 4.0
 var _sap_t := 0.0
+var _ok_rn := RandomNumberGenerator.new()      # yalnız okun duruşu ve öbekleri
 var _stuck: Array = []            # saplanma sırasıyla {"an", "xf", "n" (yalnız yanarken: düğümü), "g" (gözü), "i" (gözdeki sırası)}
 var _sap_yanan: Array = []        # bunlardan hâlâ yananlar, aynı sırayla
 var _ok_goz := {}                 # Vector3i → {"n": MultiMeshInstance3D, "mm": MultiMesh, "ok": [kayıtlar]}
@@ -60,6 +61,14 @@ var _defender_nodes: Array[Node3D] = []
 var _ladder_nodes: Array[Node3D] = []
 var _army_pts: Array[Vector3] = []
 var _torch_lights: Array[OmniLight3D] = []
+var _gece_ordu: Array[Node3D] = []       # ordudaki meşaleler (sap, alev, hale, ışık): gece(bool) açar kapar
+var _gece_kosan: Array[Node3D] = []      # koşanların elindekiler
+var _bloklar: Array[Vector3] = []        # asker bloklarının ortaları (ova koordinatı)
+var _serit: Array = []                   # blokların arasındaki geçitler {"x", "yari" (yarım en), "z" (en geri yer)}
+var _sancak_yer: Array[Vector3] = []
+var _kati_b: StaticBody3D                # ordunun ve donanımın görünmez katı gövdesi (tek düğüm, çok kutu)
+var _ucan: Array[Node3D] = []            # havadaki gülle ve mancınık taşları
+var _sakin := false                      # build_calm: koşan dalga yok
 var fire_ratio := -1.0            # gece oklarının yanan payı (<0: gece 0,35, gündüz 0)
 static var _sap_ag: ArrayMesh
 static var _arrow_mesh: ArrayMesh
@@ -128,6 +137,7 @@ func _yield() -> void:
 ## merdiven yok (oklar `volley` ile yine atılır)
 func build_calm() -> void:
 	rng.seed = 5281453
+	_sakin = true
 	_ova_kur()
 	_army()
 	_batteries()
@@ -257,6 +267,97 @@ static func arrow_mesh() -> ArrayMesh:
 	return _arrow_mesh
 
 
+## Kırık ok: temren yanı saplı kalır, gövde ortadan çatlamış, tüylü ucu kırıktan yere sarkar (ucu +z, sarkan yan -y)
+static var _kirik_mesh: ArrayMesh
+const KIRIK_Z := -0.05
+static func kirik_ok_mesh() -> ArrayMesh:
+	if _kirik_mesh == null:
+		var d := arrow_mesh().surface_get_arrays(0)
+		var v: PackedVector3Array = d[Mesh.ARRAY_VERTEX]
+		var nr: PackedVector3Array = d[Mesh.ARRAY_NORMAL]
+		var c: PackedColorArray = d[Mesh.ARRAY_COLOR]
+		var sir: PackedInt32Array = d[Mesh.ARRAY_INDEX] if d[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var don := Basis(Vector3.RIGHT, deg_to_rad(-104.0)) * Basis(Vector3.BACK, 0.7)
+		var o := Vector3(0, 0, KIRIK_Z)
+		for t in range(0, sir.size(), 3):
+			var z0 := minf(v[sir[t]].z, minf(v[sir[t + 1]].z, v[sir[t + 2]].z))
+			var z1 := maxf(v[sir[t]].z, maxf(v[sir[t + 1]].z, v[sir[t + 2]].z))
+			for kuyruk: bool in [false, true]:
+				if (z0 >= KIRIK_Z) if kuyruk else (z1 <= KIRIK_Z):
+					continue
+				for k in 3:
+					var i := sir[t + k]
+					var p := v[i]
+					var n := nr[i]
+					p.z = minf(p.z, KIRIK_Z) if kuyruk else maxf(p.z, KIRIK_Z)
+					if kuyruk:
+						p = o + don * (p - o)
+						n = don * n
+					st.set_normal(n)
+					st.set_color(c[i])
+					st.add_vertex(p)
+		for k in 6:      # kırığın kıymıkları: iki yanda sivri, açık renk odun
+			var a := TAU * k / 6.0
+			var r := Vector3(cos(a), sin(a), 0)
+			var yan := Vector3(-sin(a), cos(a), 0) * 0.004
+			var uc := o + r * 0.006 + Vector3(0, 0, -0.02 - 0.022 * float((k * 5) % 3))
+			var dp := o + r * 0.0075 + Vector3(0, 0, 0.006)
+			for q: Array in [[dp - yan, uc, dp + yan, r], [dp - yan, dp + yan, uc, -r]]:
+				for j in 3:
+					st.set_normal(q[3])
+					st.set_color(Color("cdb284"))
+					st.add_vertex(q[j])
+		_kirik_mesh = st.commit()
+	return _kirik_mesh
+
+
+## Saplanmış okun duruşu. p: zemine girdiği nokta, yon: uçuşun yatay yönü. Alçalma 38-58 derece, yönü ±9 derece sapar,
+## kimi sığ kimi derin; yatan: kayıp yere yatanların oranı. Hepsi aynı dik açıda durunca ok tarlası çit gibi okunuyordu.
+static func sapli(p: Vector3, yon: Vector3, rn: RandomNumberGenerator, yatan := 0.1, kirik := false, derin := Vector2(0.09, 0.3)) -> Transform3D:
+	var y := Vector3(yon.x, 0, yon.z)
+	y = Vector3.BACK if y.length() < 0.01 else y.normalized()
+	y = y.rotated(Vector3.UP, clampf(rn.randfn(0.0, 0.16), -0.45, 0.45))
+	var eg := deg_to_rad(clampf(rn.randfn(47.0, 5.5), 38.0, 58.0))
+	var gir := rn.randf_range(derin.x, derin.y)
+	if not kirik and rn.randf() < yatan:
+		y = y.rotated(Vector3.UP, rn.randf_range(-1.3, 1.3))
+		eg = deg_to_rad(rn.randf_range(2.0, 6.0))
+		gir = rn.randf_range(0.0, 0.03)
+	var d := y * cos(eg) - Vector3.UP * sin(eg)
+	var kok := p - d * (0.515 - gir)
+	var b := Basis.looking_at(-d, Vector3.UP) * Basis(Vector3.BACK, rn.randf_range(-0.35, 0.35) if kirik else rn.randf() * TAU)
+	return Transform3D(b, kok)
+
+
+## Okların düştüğü yerler (x, z): çoğu irili ufaklı kümelerde, arası boş, birkaçı tek başına. Eşit aralık değil
+static func kumele(alan: Rect2, adet: int, rn: RandomNumberGenerator, kume := 8) -> Array:
+	var out: Array = []
+	while out.size() < adet:
+		var o := alan.position + Vector2(rn.randf(), rn.randf()) * alan.size
+		var n := 1 if rn.randf() < 0.3 else maxi(2, int(kume * 2.0 * pow(rn.randf(), 1.4)))
+		var s := rn.randf_range(0.35, 0.55) * sqrt(float(n)) * 0.6
+		for i in mini(n, adet - out.size()):
+			var q := o + Vector2(rn.randfn(0.0, s), rn.randfn(0.0, s * 1.5))
+			out.append(Vector2(clampf(q.x, alan.position.x, alan.end.x), clampf(q.y, alan.position.y, alan.end.y)))
+	return out
+
+
+## Ok tarlası: noktalar zeminde (parent'ın yereli), yon: uçuşun yatay yönü. İki çizim (sağlam, kırık); seken taşa saplı
+## olanlar çağıranda derin ile sığlaşır
+static func ok_tarlasi(parent: Node3D, noktalar: Array, yon: Vector3, tohum := 5, kirik := 0.12, yatan := 0.1, derin := Vector2(0.09, 0.3)) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum * 131 + 17
+	var l: Array = [[], []]
+	for p: Vector3 in noktalar:
+		var k := rn.randf() < kirik
+		(l[1 if k else 0] as Array).append(sapli(p, yon, rn, yatan, k, derin))
+	for i in 2:
+		if not (l[i] as Array).is_empty():
+			Scenery.scatter(parent, kirik_ok_mesh() if i else arrow_mesh(), l[i], [], Scenery._vc_mat()).set_meta("no_walk", true)
+
+
 func _mat() -> StandardMaterial3D:
 	return Crowd.material()
 
@@ -266,6 +367,67 @@ func _blocked(x: float, z: float, margin := 1.5) -> bool:
 
 
 # ---------------------------------------------------------------- ordu blokları
+
+func _oz() -> float:
+	return _ova.position.z if _ova != self else 0.0
+
+
+## Görünmez katı kutu (ova koordinatı): ordunun, siperin, direğin içinden yürünmesin
+func _katila(merkez: Vector3, boy: Vector3, don := Basis.IDENTITY) -> void:
+	if _kati_b == null:
+		_kati_b = StaticBody3D.new()
+		_kati_b.name = "OrduKati"
+		_kati_b.set_meta("proxy", true)
+		_kati_b.set_meta("no_climb", true)
+		_ova.add_child(_kati_b)
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = boy
+	cs.shape = bs
+	cs.transform = Transform3D(don, merkez)
+	_kati_b.add_child(cs)
+
+
+## Blokların ve aralarındaki geçitlerin yeri. Arka bloklar 18 m arayla üç sıra; yan bloklar hendeğin kalkan siperlerinin
+## ardından başlar. Arka bloklar yakınsa (0, 20, 26) yan bloklar aynı sütunlara dizilir ve arka bloğa binen sıra kurulmaz:
+## eskiden iki küme iç içeydi. Koşanlar ve merdiven takımları yalnız geçitlerden iner (eskiden askerlerin içinden geçiyorlardı).
+func _yerlesim() -> void:
+	if not _bloklar.is_empty():
+		return
+	var arka := keep.end.y - _oz() + 26.0
+	var yakin := arka < 90.0
+	for row in 3:
+		for bx in 9:
+			_bloklar.append(Vector3(-72.0 + bx * 18.0, 0, arka + row * 14.0))
+	for side: float in [-1.0, 1.0]:
+		for row in 4:
+			for col in 3:
+				var b := Vector3(side * (54.0 + col * 18.0 if yakin else keep.end.x + 10.0 + col * 16.0), 0, 44.6 + row * 12.0)
+				if not _bloklar.any(func(a: Vector3) -> bool: return absf(a.x - b.x) < 12.0 and absf(a.z - b.z) < 7.2):
+					_bloklar.append(b)
+		if yakin:
+			# x 27 ve 63 geçitlerinin gerisinde mancınık durur
+			_serit.append_array([{"x": side * 9.0, "yari": 3.4, "z": 66.0}, {"x": side * 27.0, "yari": 3.4, "z": arka + 1.0},
+				{"x": side * 45.0, "yari": 3.4, "z": 66.0}, {"x": side * 63.0, "yari": 3.4, "z": arka + 1.0}])
+		else:
+			_serit.append_array([{"x": side * (keep.end.x + 1.9), "yari": 1.7, "z": 66.0},
+				{"x": side * (keep.end.x + 18.0), "yari": 2.4, "z": 66.0}, {"x": side * (keep.end.x + 34.0), "yari": 2.4, "z": 66.0}])
+
+
+## Topun, toprak setinin ve tepme payının yeri mi (askerler namlunun ve setin içinde duruyordu)
+func _topta(p: Vector3) -> bool:
+	for gp: Vector3 in gun_spots:
+		var d := (Vector3(gp.x * 0.3, 0, 15.0 - _oz()) - gp).normalized()
+		var v := p - gp
+		var on := v.dot(d)
+		if on > -5.5 and on < 10.8 and absf(v.dot(d.cross(Vector3.UP))) < 9.6:
+			return true
+	return false
+
+
+func _pavez_z(x: float) -> float:
+	return 39.0 + sin(x * 0.21) * 1.2
+
 
 ## Yürünen alanın arkasında ve iki yanında düzenli bloklar (her blok 8x6 asker), aralarında sancaklar.
 func _army() -> void:
@@ -277,37 +439,48 @@ func _army() -> void:
 		{"coats": [Color("7a6448"), Color("6a5a48"), Color("5a5448"), Color("a89878")], "hat": "turban", "arms": ["bow", "spear", "sword_shield"]},
 		{"coats": [Color("7a2e28"), Color("3e5238"), Color("5a4a3a")], "hat": "helmet", "arms": ["sword_shield", "spear"]},
 	]
-	var blocks: Array = []
-	# Arka: iki sıra blok
-	for row in 3:
-		for bx in 9:
-			blocks.append(Vector3(-72.0 + bx * 18.0, 0, keep.end.y - (_ova.position.z if _ova != self else 0.0) + 26.0 + row * 14.0))
-	# Yanlar: hendeğin (z 20–36) hemen ardından geriye. (Eskiden ilk sıra z 27–33'te, hendeğin üstünde zemin
-	# seviyesinde, dibinin 2,9 m üstünde havada duruyordu.)
-	for side in [-1.0, 1.0]:
-		for row in 4:
-			for col in 3:
-				blocks.append(Vector3(side * (keep.end.x + 10.0 + col * 16.0), 0, 41.0 + row * 12.0))
+	_yerlesim()
 	var banner_pos: Array = []
-	for b: Vector3 in blocks:
+	for b: Vector3 in _bloklar:
 		var kind: Dictionary = kinds[rng.randi() % kinds.size()]
 		var coats: Array = kind["coats"]
 		var arms: Array = kind["arms"]
+		var dolu: Array = [[], [], [], [], []]      # sıra başına duran askerlerin sütunu
 		for i in 8:
 			for j in 5:
 				var p := b + Vector3(-5.6 + i * 1.6 + rng.randf_range(-0.2, 0.2), 0, -3.2 + j * 1.6 + rng.randf_range(-0.2, 0.2))
-				if _oblocked(p.x, p.z):
+				if _oblocked(p.x, p.z) or _topta(p) or p.z < _pavez_z(p.x) + 1.7:
 					continue
 				p.y = _oy(p.x, p.z)
+				(dolu[j] as Array).append(i)
 				# Aynı birlikte de giysi tek tip değil: iki-üç ton karışık, silah sırası sıraya göre
 				_army_pts.append(p)
 				army.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.15, 0.15)).scaled(Vector3.ONE * rng.randf_range(0.95, 1.08)), p),
 					{"side": "O", "coat": coats[(i * 3 + j * 5 + rng.randi() % 2) % coats.size()], "hat": kind["hat"], "arm": arms[j % arms.size()]}])
+		# Her sıra ayrı alçak kutu: saflar arasından yürünür, askerin içinden geçilmez
+		for j in 5:
+			var s: Array = dolu[j]
+			var k := 0
+			while k < s.size():
+				var m := k
+				while m + 1 < s.size() and int(s[m + 1]) == int(s[m]) + 1:
+					m += 1
+				var o := b + Vector3(-5.6 + (int(s[k]) + int(s[m])) * 0.8, 0, -3.2 + j * 1.6)
+				_katila(Vector3(o.x, _oy(o.x, o.z) + 0.85, o.z), Vector3((int(s[m]) - int(s[k])) * 1.6 + 0.75, 1.7, 0.7))
+				k = m + 1
 		if not _oblocked(b.x, b.z, 0.5):
-			banner_pos.append(b + Vector3(0, 0, -4.6))
+			var bz := b.z - 4.6
+			for a: Vector3 in _bloklar:      # önündeki blok yakınsa sancak iki bloğun arasında durur
+				if a.z < b.z and absf(a.x - b.x) < 6.0 and a.z + 4.2 > bz:
+					bz = maxf(bz, (a.z + b.z) * 0.5)
+			var bp := Vector3(b.x, _oy(b.x, bz), bz)
+			if not _topta(bp):
+				banner_pos.append(bp)
 	Crowd.place(_ova, army)
 	# Sancaklar ve tuğlar
 	for bp: Vector3 in banner_pos:
+		_sancak_yer.append(bp)
+		_katila(bp + Vector3(0, 1.1, 0), Vector3(0.24, 2.2, 0.24))
 		if rng.randf() < 0.3:
 			_tug(bp)
 		else:
@@ -397,9 +570,28 @@ func _wave_runners() -> void:
 				to = Vector3(sur.dis_yol_x(x), 0, sur.dis_sur_z1() + 1.0)
 			else:
 				to = Vector3(to.x, 0, sur.gedik().z)
+			# Çıkış yeri blokların arasındaki geçitte: oradan hendeğin kıyısına iner, kıyı boyunca dolguya koşar. (Eskiden
+			# askerlerin ve kalkan siperlerinin içinden geçiyorlardı; 26o'da yarısı 6 m'lik hendeğin dibinden başlıyordu.)
+			var ayni: Array = _serit.filter(func(s: Dictionary) -> bool: return (float(s["x"]) < 0.0) == (x < 0.0))
+			var sr: Dictionary = ayni[rng.randi() % ayni.size()]
+			if ayni.size() == 4:
+				sr = ayni[clampi(int(absf(x) / 18.0), 0, 3)]
+			var sx := float(sr["x"])
+			var yan := (1.0 if rng.randf() < 0.5 else -1.0) * rng.randf_range(1.1, maxf(1.15, float(sr["yari"]) - 0.9))
+			from = Vector3(sx + yan, 0, rng.randf_range(44.5, float(sr["z"])) + _oz())
 			from.y = ground_y(from.x, from.z)
 			to.y = ground_y(to.x, to.z)
 			var path: Array = sur.kosu_yolu(from, to)
+			var ara: Array = []
+			var ic := -signf(sx)
+			if absf(sx) > 30.0:
+				ara = [Vector3(sx + yan, 0, 42.2), Vector3(sx + yan * 0.5, 0, 38.6), Vector3(sx + ic * 2.4 + yan * 0.4, 0, 36.7 + 0.25 * absf(yan))]
+			elif from.z - _oz() > 47.6:
+				ara = [Vector3(sx + yan, 0, 47.4)]
+			for k in ara.size():
+				var q: Vector3 = ara[k] + Vector3(0, 0, _oz())
+				q.y = ground_y(q.x, q.z)
+				path.insert(1 + k, q)
 			_run.append([from, to, sp, rng.randf(), path, _poly_len(path), _parca_boylari(path)])
 		else:
 			_run.append([from, to, sp, rng.randf()])
@@ -432,6 +624,9 @@ func _wave_runners() -> void:
 		for m2: MultiMesh in [mm.multimesh, _run_hale, _run_sap]:
 			m2.custom_aabb = AABB(Vector3(-200, -8, -40), Vector3(400, 40, 240))
 		_run_flames = mm.multimesh
+		for c in get_children():
+			if c is MultiMeshInstance3D and (c as MultiMeshInstance3D).multimesh in [_run_flames, _run_hale, _run_sap]:
+				_gece_kosan.append(c)
 
 
 ## Koşanın t (0..1) evresindeki yeri: eski düz çizgi, yeni sette çoklu çizgi (r[4], boyu r[5])
@@ -541,6 +736,7 @@ static func _ground_y_eski(x: float, z: float) -> float:
 ## gibi hesaplanır (o pozdakiler + başka pozdaki varsa -200'deki gizli örnek): kırpma ve ayrıntı katmanı (LOD) seçimi
 ## değişmez.
 func _update_runners(delta: float) -> void:
+	_kam = get_viewport().get_camera_3d()
 	for grp in _runners:
 		var mms: Array = []
 		var cnt: Array = []
@@ -572,6 +768,21 @@ const RUN_HATS := {"d8cfb8ff": "bork", "8a3a2eff": "bork", "6a5a48ff": "turban",
 var _hidden := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -200, 0))
 var _down := {}           # vurulan koşan: indeks → yerde kalacağı süre
 const DOWN_TIME := 3.2
+const YATAN_EN := 24
+var _yatan := {}          # göz önünde olduğu için yerde yatmayı sürdürenler (en çok YATAN_EN: hücum seyrelmesin)
+var _sirada := {}         # yeniden çıkacak ama çıkış yeri göz önünde olanlar
+var _kam: Camera3D
+
+
+## Yer oyuncunun gözü önünde mi (40 m'den yakın ve kadrajda): orada kimse belirmez, kaybolmaz. p bu düğümün koordinatında
+func _goz_onunde(p: Vector3) -> bool:
+	if _kam == null or not is_instance_valid(_kam):
+		return false
+	var g := to_global(p)
+	var u := _kam.global_position.distance_to(g)
+	return u < 5.0 or (u < 40.0 and (_kam.is_position_in_frustum(g + Vector3(0, 0.3, 0)) or _kam.is_position_in_frustum(g + Vector3(0, 1.7, 0))))
+
+
 var _run_flame := {}      # koşan indeksi → meşale örneği
 var _run_flames: MultiMesh
 var _run_hale: MultiMesh
@@ -587,11 +798,24 @@ func _update_runner(mms: Array, cnt: Array, boxes: Array, i: int, delta: float, 
 	var yaw := atan2(to.x - from.x, to.z - from.z)
 	var pose := 0
 	var xf: Transform3D
+	if _sirada.has(i):
+		if _goz_onunde(from):
+			if _run_flames and _run_flame.has(i):
+				for m2: MultiMesh in [_run_flames, _run_hale, _run_sap]:
+					m2.set_instance_transform(int(_run_flame[i]), _hidden)
+			return
+		_sirada.erase(i)
 	if _down.has(i):
 		# Yerde: devrilir (0.45 s), yatar, son 0.7 s'de toprağa/molozun arkasına gömülür; sonra arkadan yeniden koşar.
 		# (Eskiden sura varan koşan o anda yok olup başa ışınlanıyordu: surda beliren-kaybolan adamlar.)
 		var left: float = float(_down[i]) - delta
 		var p := _run_pos(r, float(r[3]))
+		if left < 0.7:      # oyuncunun gözü önünde gömülmez: bakış çevrilene dek yatar
+			if (_yatan.has(i) or _yatan.size() < YATAN_EN) and _goz_onunde(Vector3(p.x, ground_y(p.x, p.z), p.z)):
+				_yatan[i] = true
+				left = 0.7
+			elif _yatan.erase(i):
+				left = 0.0
 		var k := clampf((DOWN_TIME - left) / 0.45, 0.0, 1.0)
 		p.y = ground_y(p.x, p.z) + 0.12 * k - 0.45 * clampf(1.0 - left / 0.7, 0.0, 1.0)
 		xf = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -PI * 0.5 * k), p)
@@ -599,6 +823,7 @@ func _update_runner(mms: Array, cnt: Array, boxes: Array, i: int, delta: float, 
 		if left <= 0.0:
 			_down.erase(i)
 			r[3] = 0.0
+			_sirada[i] = true
 		else:
 			_down[i] = left
 	else:
@@ -928,19 +1153,21 @@ func _batteries() -> void:
 		for k in 6:
 			d.esya_c("esya_gulle", Vector3(2.7 + (k % 3) * 0.6, 0.0, 1.5 + (k / 3) * 0.6), Vector3.ONE * 0.58, Basis(Vector3.UP, k * 1.1))
 		for k in 3:
-			d.esya_c("esya_barut_fici", Vector3(-3.3 + k * 0.74, 0, 2.7 + (k % 2) * 0.3), Vector3(0.68, 0.84, 0.68), Basis(Vector3.UP, k * 2.0))
+			d.esya_c("esya_barut_fici", Vector3(-4.6 + k * 0.74, 0, 2.7 + (k % 2) * 0.3), Vector3(0.68, 0.84, 0.68), Basis(Vector3.UP, k * 2.0))
 		d.kalas(Vector3(3.1, 0.07, 0.07), Vector3(2.0, 0.09, 3.6), WOOD, Vector3(0, 14, 0))
 		# Çarpışma kutuları (kızak + namlu, sepet sıraları)
 		Mutfak.kati(g, Vector3(2.8, 2.2, 6.0), Vector3(0, 1.1, -0.4))
 		for sx: float in [-1.0, 1.0]:
 			Mutfak.kati(g, Vector3(3.8, 1.4, 1.2), Vector3(sx * 3.3, 0.7, -5.6))
+		Mutfak.kati(g, Vector3(2.2, 0.84, 1.0), Vector3(-3.86, 0.42, 2.85))      # barut fıçıları
+		Mutfak.kati(g, Vector3(1.8, 0.56, 1.2), Vector3(3.3, 0.28, 1.8))         # gülle yığını
 		# Topçular: gerçek asker modelinin kopyası, toplu çizim
 		for c in 2:
 			var xs: Array = []
 			for k in [c, c + 2]:
 				xs.append(Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.5, 0.5)), Vector3(-2.2 + (k % 2) * 4.4, 0, 1.0 + (k / 2) * 1.5)))
 			var om := Crowd.ottoman([Color("b3262d"), Color("6a4a3a")][c], "bork", "")
-			Scenery.scatter(g, om, xs, [], Crowd.mat_for(om))
+			Scenery.solidify(Scenery.scatter(g, om, xs, [], Crowd.mat_for(om)), AABB(Vector3(-0.25, 0.0, -0.22), Vector3(0.5, 1.75, 0.44)), xs, 1.0)
 		var m := Node3D.new()
 		m.position = Vector3(0, 1.4, -3.9)
 		g.add_child(m)
@@ -984,6 +1211,7 @@ func _fire_gun(gd: Dictionary) -> void:
 	var ball := Props.ball(self, 0.35, mp + fwd * 2.0, Color("2a2624"), Vector3.ONE, 6)
 	var peak := (mp + hit) * 0.5 + Vector3(0, 10.0, 0)
 	var start := ball.global_position
+	_ucan.append(ball)
 	var tb := ball.create_tween()
 	tb.tween_method(func(k: float): ball.global_position = start.lerp(peak, k).lerp(peak.lerp(hit, k), k), 0.0, 1.0, 1.4)
 	tb.tween_callback(func():
@@ -994,6 +1222,7 @@ func _fire_gun(gd: Dictionary) -> void:
 			var v := Vector3(rng.randf_range(-3, 3), rng.randf_range(2, 5), rng.randf_range(2, 6))
 			_flying.append([st, v, 2.5])
 		Audio.sfx("explosion_small", -12.0, rng.randf_range(0.7, 1.0))
+		_ucan.erase(ball)
 		ball.queue_free())
 
 
@@ -1020,9 +1249,20 @@ func _equipment() -> void:
 		if not _oblocked(p.x, p.z, 4.0):
 			_trebuchet(p)
 	_pavises()
-	for x: float in [-40.0, 38.0, -54.0, 50.0, 23.0 if keep.position.y < 30.0 else 66.0]:
-		if not _oblocked(x, 44.0, 2.0) and not _oblocked(x, 30.0, 2.0):
-			_ladder_team(x)
+	# Merdiven takımları blokların arasındaki geçitlerden iner
+	var ts: Array = []
+	if _serit.size() == 8:
+		for x: float in [-45.0, 45.0]:
+			ts.append([x, 62.0])
+		for x: float in [-63.0, 63.0, 27.0]:
+			ts.append([x, float((_serit[1] as Dictionary)["z"]) - 1.6])
+	else:
+		var e := keep.end.x
+		for x: float in [-e - 18.0, e + 18.0, e + 34.0] + ([] if _sakin else [-e - 1.9, e + 1.9]):
+			ts.append([x, 64.0])
+	for t: Array in ts:
+		if not _oblocked(t[0], 44.0, 1.8) and not _oblocked(t[0], 30.0, 1.8):
+			_ladder_team(t[0], t[1])
 
 
 ## Toprak tabya: bataryanın önünde eğimli toprak set, üstünde sepet siperler; toplar arasından ateş eder.
@@ -1109,7 +1349,10 @@ func _trebuchet(p: Vector3) -> void:
 	for k in 4:
 		xs.append(Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.6, 0.6)), Vector3(-1.9 + (k % 2) * 3.8, 0, 2.2 + (k / 2) * 1.6)))
 	var om := Crowd.ottoman(Color("6a5a48"), "turban", "", "", "osmanli_isci")
-	Scenery.scatter(r, om, xs, [], Crowd.mat_for(om))
+	Scenery.solidify(Scenery.scatter(r, om, xs, [], Crowd.mat_for(om)), AABB(Vector3(-0.25, 0.0, -0.22), Vector3(0.5, 1.75, 0.44)), xs, 1.0)
+	# İskelet katı: iki A ayak (yan payandalarıyla) ve kızak tabanı; ortasındaki sandık da içinde
+	Mutfak.kati(r, Vector3(3.3, 0.6, 6.5), Vector3(0, 0.3, 0))
+	Mutfak.kati(r, Vector3(3.6, 3.2, 3.4), Vector3(0, 1.6, 0))
 	_trebs.append({"arm": arm, "cw": cw, "tip": tip, "t": 0.0, "wait": rng.randf_range(4.0, 14.0), "fired": false})
 
 
@@ -1166,6 +1409,7 @@ func _lob(from: Vector3) -> void:
 		hit = _lob_yeri(hit.x)
 	var stone := Props.ball(self, 0.4, from, Color("8a8478"), Vector3.ONE, 6)
 	var peak := (from + hit) * 0.5 + Vector3(0, 28.0, 0)
+	_ucan.append(stone)
 	var tb := stone.create_tween()
 	tb.tween_method(func(k: float): stone.global_position = from.lerp(peak, k).lerp(peak.lerp(hit, k), k), 0.0, 1.0, 2.6)
 	tb.tween_callback(func():
@@ -1174,6 +1418,7 @@ func _lob(from: Vector3) -> void:
 			var st := _kirik_tas(rng.randf_range(0.2, 0.4), hit) if _yeni() else Props.box(self, Vector3.ONE * rng.randf_range(0.2, 0.4), hit, Color("cdbd9e"))
 			_flying.append([st, Vector3(rng.randf_range(-3, 3), rng.randf_range(2, 5), rng.randf_range(1, 5)), 2.5])
 		Audio.sfx("explosion_small", -16.0, rng.randf_range(0.5, 0.7))
+		_ucan.erase(stone)
 		stone.queue_free())
 
 
@@ -1208,13 +1453,18 @@ func _kirik_tas(boy: float, at: Vector3) -> Node3D:
 ## Pavise (kalkan siper): hendeğin ötesinde, okçu sıralarının önünde, arkası payandalı büyük tahta kalkanlar;
 ## arkalarında diz çökmüş Osmanlı okçuları.
 ## TUR-13: kutu levha + kutu kenar yerine pavez_ag (kalın tahtalar, kavisli, pahlı, boyalı yüz, kuşaklı arka, dayanak ayağı);
-## renk başına tek MultiMesh (az çizim). Yer, eğim, okçular ve rng sırası aynı (çarpışma yoktu, yok).
+## renk başına tek MultiMesh (az çizim). Yer, eğim, okçular ve rng sırası aynı. Kalkanlar katı (içlerinden geçiliyordu).
 func _pavises() -> void:
 	var archers: Array = []
 	var xfs := {}
 	var x := -wall_len * 0.47
 	while x < wall_len * 0.47:
-		var z := 39.0 + sin(x * 0.21) * 1.2
+		var z := _pavez_z(x)
+		# Geçitlerin ağzı ve sancak dipleri açık (koşanlar ve merdiven takımları siperin içinden geçiyordu)
+		if _serit.any(func(s: Dictionary) -> bool: return absf(float(s["x"]) - x) < 1.9) \
+				or _sancak_yer.any(func(q: Vector3) -> bool: return absf(q.x - x) < 0.9 and absf(q.z - z) < 1.6):
+			x += 0.8
+			continue
 		if not _oblocked(x, z, 1.0) and absf(x) > live_span:
 			var col: Color = [Color("7a5634"), Color("6b4a2e"), Color("8a3a2e"), Color("3e5238")][int(absf(x) * 7.0) % 4]
 			var k := col.to_html()
@@ -1238,7 +1488,8 @@ func _pavises() -> void:
 		mmi.multimesh = mm
 		mmi.material_override = IstSurlarKapi.kanat_mat()      # TUR-14: köşe rengi × ahşap damarı (Dressing gibi toon + dış çizgi)
 		_ova.add_child(mmi)
-	Crowd.place(_ova, archers)
+		Scenery.solidify(mmi, AABB(Vector3(-0.55, 0.0, -0.12), Vector3(1.1, 1.7, 0.24)), lst, 1.0)
+	Crowd.place(_ova, archers, true, true)
 
 
 static var _pavez_cache := {}
@@ -1420,9 +1671,10 @@ static func pavez_ag(en: float, boy: float, kal: float, boya: Color, egim_deg: f
 	return am
 
 
-## Merdiven taşıyan takım: üç asker omuzlarında uzun merdiveni arkadan sura taşır, hendeğe iner; hendek dibine
-## varınca yeniden arkadan gelir (döngü).
-func _ladder_team(x: float) -> void:
+## Merdiven taşıyan takım: üç asker omuzlarında uzun merdiveni blokların arasından hendeğin kıyısına taşır, orada bekler.
+## İki uç da gözden uzaksa arkadan yeniden gelir; göz önündeyse merdiveni alıp geldiği yoldan geri döner (kimse belirip
+## kaybolmaz: eskiden yerden yükselerek çıkıyor, yolun sonunda bir karede siliniyorlardı).
+func _ladder_team(x: float, z0: float) -> void:
 	var root := Node3D.new()
 	_ova.add_child(root)
 	var lad := Node3D.new()
@@ -1436,33 +1688,41 @@ func _ladder_team(x: float) -> void:
 		root.add_child(s)
 		s.rig.activity = "carry"
 		men.append(s)
-	var from := Vector3(x + rng.randf_range(-2, 2), 0, 58.0 if not _oblocked(x, 58.0) else 46.0)
-	# Yeni sette hendek 6 m: takım hendeğin kıyısındaki kalkan siperlerinin ardında gözden çıkar (dipte değil)
-	var to_z := 22.0 if not _yeni() else 38.0
-	_teams.append({"root": root, "lad": lad, "men": men, "from": from, "to": Vector3(x * 0.98, 0, to_z), "t": rng.randf(), "speed": rng.randf_range(2.2, 2.8)})
+	var from := Vector3(x + rng.randf_range(-0.3, 0.3), 0, z0)
+	# Yeni sette hendek 6 m: öndeki adam hendeğin kıyısında durur. Eski sette hendeğin dibine iner
+	var to_z := 25.4 if not _yeni() else 39.4
+	_teams.append({"root": root, "lad": lad, "men": men, "from": from, "to": Vector3(x, 0, to_z), "t": rng.randf(), "speed": rng.randf_range(2.2, 2.8),
+		"yon": 1.0, "dur": 0.0, "aci": 0.0})
 
 
 func _update_teams(delta: float) -> void:
 	for tm: Dictionary in _teams:
 		var from: Vector3 = tm["from"]
 		var to: Vector3 = tm["to"]
-		tm["t"] = fmod(float(tm["t"]) + delta * float(tm["speed"]) / maxf(from.distance_to(to), 1.0), 1.0)
+		var yon: float = tm["yon"]
+		if float(tm["dur"]) > 0.0:
+			tm["dur"] = float(tm["dur"]) - delta
+			if float(tm["dur"]) <= 0.0:
+				var oz := Vector3(0, 0, _oz())
+				if yon > 0.0 and not _goz_onunde(to + oz + Vector3(0, _ova.position.y if _ova != self else 0.0, 0)) \
+						and not _goz_onunde(from + oz + Vector3(0, _ova.position.y if _ova != self else 0.0, 0)):
+					tm["t"] = 0.0
+				else:
+					tm["yon"] = -yon
+		elif absf(float(tm["aci"]) - (0.0 if yon > 0.0 else PI)) < 0.4:
+			tm["t"] = clampf(float(tm["t"]) + yon * delta * float(tm["speed"]) / maxf(from.distance_to(to), 1.0), 0.0, 1.0)
+			if float(tm["t"]) == (1.0 if yon > 0.0 else 0.0):
+				tm["dur"] = rng.randf_range(4.0, 8.0) if yon > 0.0 else rng.randf_range(1.5, 3.0)
+		tm["aci"] = move_toward(float(tm["aci"]), 0.0 if float(tm["yon"]) > 0.0 else PI, delta * 2.4)
 		var c := from.lerp(to, float(tm["t"]))
-		# Uçlarda birden belirip kaybolmasınlar: arkadaki tabyanın ardından yükselir. Hendeğin dibinde (surdan görünen yer)
-		# eskiden toprağın içine 1,8 m gömülerek kayboluyorlardı; şimdi dipte durup gözden çıkarlar (gömülen insan yok).
-		var dl := from.distance_to(to)
-		var tt: float = tm["t"]
-		var dy := -1.8 * (1.0 - clampf(tt * dl / 2.5, 0.0, 1.0))
-		var gone := (1.0 - tt) * dl < 3.4          # öndeki adam hendeğin dibinde, sur korkuluğunun 1 m önünde
-		(tm["root"] as Node3D).visible = not gone
 		var fwd := (to - from).normalized()
-		var yaw := atan2(fwd.x, fwd.z)
+		var yaw := atan2(fwd.x, fwd.z) + float(tm["aci"])
 		var side := Vector3(cos(yaw), 0, -sin(yaw))
 		var men: Array = tm["men"]
 		for k in men.size():
 			var s: Soldier = men[k]
 			var p := c + fwd * (2.4 - k * 2.4)
-			p.y = _oy(p.x, p.z) + dy
+			p.y = _oy(p.x, p.z)
 			s.position = p
 			s.rotation.y = yaw
 			# Karşı duvardan hendeğe atlayışta (ground_y'nin z 34,8–35,7 düşüşü) ayağının altında zemin yoktur: havadadır.
@@ -1474,8 +1734,9 @@ func _update_teams(delta: float) -> void:
 		var lad: Node3D = tm["lad"]
 		var front := c + fwd * 2.4
 		var back := c - fwd * 2.4
-		front.y = _oy(front.x, front.z) + 1.5 + dy
-		back.y = _oy(back.x, back.z) + 1.5 + dy
+		var kalk := 0.45 * sin(float(tm["aci"]))      # dönerken merdiven başların üstünden öbür omza geçer
+		front.y = _oy(front.x, front.z) + 1.5 + kalk
+		back.y = _oy(back.x, back.z) + 1.5 + kalk
 		if _ova == self:
 			lad.global_position = (front + back) * 0.5 + side * 0.36
 		else:
@@ -1598,6 +1859,12 @@ func volley(target: Vector3, radius := 6.0, count := 40, inward := false, drop :
 	var flight := VOLLEY_FLIGHT if not inward else 3.1
 	if drop > 0.0:
 		flight = drop
+	# Yaylım birkaç öbek hâlinde düşer (görünüş; ana rastgele sırası değişmez)
+	var obek: Array = []
+	for i in 2 + count / 12:
+		var oa := _ok_rn.randf() * TAU
+		obek.append(Vector2(cos(oa), sin(oa)) * sqrt(_ok_rn.randf()) * radius * 0.8)
+	var obek_s := clampf(radius * 0.13, 0.22, 0.8)
 	for i in count:
 		var from := Vector3(clampf(target.x + rng.randf_range(-18, 18), -wall_len * 0.45, wall_len * 0.45), rng.randf_range(8.8, 12.5), rng.randf_range(-1.5, 15.6))
 		if inward:
@@ -1607,6 +1874,10 @@ func volley(target: Vector3, radius := 6.0, count := 40, inward := false, drop :
 		var a := rng.randf() * TAU
 		var r := sqrt(rng.randf()) * radius
 		var to := target + Vector3(cos(a) * r, 0, sin(a) * r)
+		if _ok_rn.randf() < 0.8:
+			var oq: Vector2 = (obek[mini(obek.size() - 1, int(obek.size() * pow(_ok_rn.randf(), 1.5)))] as Vector2) + Vector2(_ok_rn.randfn(0.0, obek_s), _ok_rn.randfn(0.0, obek_s * 1.4))
+			oq = oq.limit_length(radius)
+			to = target + Vector3(oq.x, 0, oq.y)
 		# Surun dışına düşen ok gerçek zemine iner (hendeğin dibi -2,9 m): eskiden hedefin yüksekliğinde (0) duruyor,
 		# hendeğin üstünde havada asılı bir ok yığını kalıyordu (Bölüm 26 Şafak)
 		if absf(target.y) < 0.01 and to.z > 16.0 and not inward and not _yeni():
@@ -1614,7 +1885,7 @@ func volley(target: Vector3, radius := 6.0, count := 40, inward := false, drop :
 		elif _yeni() and not inward and to.z > sur.dis_sur_z1():
 			to.y = ground_y(to.x, to.z)
 		if drop > 0.0:
-			from = to + Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(11.0, 14.0), rng.randf_range(6.0, 9.0))
+			from = to + Vector3(rng.randf_range(-1.5, 1.5), rng.randf_range(11.0, 14.0), rng.randf_range(6.0, 9.0) * (1.0 if inward else -1.0))      # ovadaki hedefe surdan (arkasından geliyordu)
 		var t := flight * rng.randf_range(0.85, 1.15)
 		var v := (to - from) / t
 		v.y = (to.y - from.y + 0.5 * 9.8 * t * t) / t
@@ -1657,10 +1928,10 @@ func _update_flying(delta: float) -> void:
 					_down[int(f[5])] = DOWN_TIME
 				n.queue_free()
 			elif is_arrow:
-				# Uçla toprağa saplanır: gövdenin yarısı dışarıda, iniş açısıyla
-				var dir := v.normalized()
-				n.global_position = Vector3(n.global_position.x, ground, n.global_position.z) - dir * 0.18
-				_saplan(n)
+				# Uçla toprağa saplanır; duruşu sapli() verir. Yanmayanların bir kısmı çarpınca kırılır
+				var kir := not n.has_node(^"Flame") and _ok_rn.randf() < 0.12
+				n.global_transform = sapli(Vector3(n.global_position.x, ground, n.global_position.z), v, _ok_rn, 0.1, kir)
+				_saplan(n, kir)
 			else:
 				n.queue_free()
 
@@ -1675,8 +1946,8 @@ func _update_stuck(delta: float) -> void:
 		_gozden_al(_stuck.pop_front())
 
 
-func _saplan(n: Node3D) -> void:
-	var k := {"an": _sap_t, "xf": n.transform, "n": n, "g": Vector3i.ZERO, "i": -1}
+func _saplan(n: Node3D, kir := false) -> void:
+	var k := {"an": _sap_t, "xf": n.transform, "n": n, "g": Vector3i.ZERO, "i": -1, "kir": kir}
 	_stuck.append(k)
 	if n.has_node(^"Flame"):
 		_sap_yanan.append(k)
@@ -1690,13 +1961,16 @@ func _goze_al(k: Dictionary) -> void:
 		(k["n"] as Node).queue_free()
 	k["n"] = null
 	var xf: Transform3D = k["xf"]
-	var a := Vector3i((xf.origin / OK_GOZ).floor())
+	var kir: bool = k["kir"]
+	var boy := OK_GOZ * (2.0 if kir else 1.0)      # kırıklar seyrek: gözü iri, çizimi az
+	var gz := Vector3i((xf.origin / boy).floor())
+	var a: Variant = Vector4i(gz.x, gz.y, gz.z, 1) if kir else gz
 	if not _ok_goz.has(a):
 		var yeni := MultiMesh.new()
 		yeni.transform_format = MultiMesh.TRANSFORM_3D
-		yeni.mesh = arrow_mesh()
+		yeni.mesh = kirik_ok_mesh() if kir else arrow_mesh()
 		yeni.instance_count = 16
-		yeni.custom_aabb = AABB(Vector3(a) * OK_GOZ, Vector3.ONE * OK_GOZ).grow(0.6)      # okun ucu gözden en çok 0,52 m taşar
+		yeni.custom_aabb = AABB(Vector3(gz) * boy, Vector3.ONE * boy).grow(0.6)      # okun ucu gözden en çok 0,52 m taşar
 		var mi := MultiMeshInstance3D.new()
 		mi.multimesh = yeni
 		mi.material_override = _mat()
@@ -1740,8 +2014,42 @@ func _gozden_al(k: Dictionary) -> void:
 # ---------------------------------------------------------------- duman
 
 func _smoke() -> void:
-	for p: Vector3 in [Vector3(-30, 6, 12), Vector3(-8, 4, 20), Vector3(18, 6, 12), Vector3(40, 3, 24), Vector3(-50, 2, 60), Vector3(55, 2, 70)]:
-		Scenery.smoke_column(self, p, night)
+	if _yeni():
+		# Altı duman da yanan bir şeyin üstünde (eski surun ölçüsüyle zeminin 7 m üstünde, altı boş başlıyorlardı): sur yolunda
+		# iki, surun dibindeki terasta iki, ovada blokların arasında iki yanık yığın
+		for x: float in [-39.0, 44.0]:
+			var q := Vector3(sur.dis_yol_x(x), sur.dis_yol_y(), sur.dis_yol_z())
+			if not night:
+				_yanik(self, q, 0.55, 0.45)
+			Scenery.smoke_column(self, q, night)
+		for x: float in [-13.0, 38.0]:
+			var z := sur.dis_sur_z1() + 3.4
+			for adim in 8:
+				var bos := true
+				for ld in _ladder_nodes:
+					bos = bos and absf(ld.position.x - x) > 1.8
+				for kx in merdiven_kacin:
+					bos = bos and absf(float(kx) - x) > 2.2
+				for kx in sur.dis_kuleler():
+					bos = bos and absf(float(kx) - x) > 5.0
+				if bos:
+					break
+				x += signf(x) * 1.3
+			var q := Vector3(x, sur.zemin_y(x, z), z)
+			if not _blocked(x, z, 1.0):
+				_yanik(self, q, 0.8, 0.6)
+			Scenery.smoke_column(self, q, night)
+		var yakin := _serit.size() == 8
+		for q: Vector3 in ([Vector3(-54, 0, 0), Vector3(36, 0, 0)] if yakin else [Vector3(-keep.end.x - 10.0, 0, 50.6), Vector3(keep.end.x + 26.0, 0, 62.6)]):
+			if yakin:
+				q.z = keep.end.y - _oz() + 33.0      # arka blokların birinci ve ikinci sırası arası
+			q.y = _oy(q.x, q.z)
+			_yanik(_ova, q, 0.95, 0.7)
+			_katila(q + Vector3(0, 0.25, 0), Vector3(1.5, 0.5, 1.5))
+			Scenery.smoke_column(_ova, q, night)
+	else:
+		for p: Vector3 in [Vector3(-30, 6, 12), Vector3(-8, 4, 20), Vector3(18, 6, 12), Vector3(40, 3, 24), Vector3(-50, 2, 60), Vector3(55, 2, 70)]:
+			Scenery.smoke_column(self, p, night)
 	if not night:
 		return
 	# Gece yangınları: surun üstünde tutuşmuş çalı demetleri ve enkaz, hendekte yanan merdiven ve kalas yığınları;
@@ -1760,10 +2068,44 @@ func _smoke() -> void:
 			Vfx.fire(self, p, 1.1)
 
 
+## Yanık yığın: kül ve kömür tepeciği, üstünde kararmış kalaslar, arasında süren ateş
+func _yanik(ust: Node3D, p: Vector3, r: float, ates: float) -> void:
+	var n := Node3D.new()
+	n.name = "YanikYigin"
+	n.position = p
+	ust.add_child(n)
+	var toh := int(absf(p.x) * 7.0) + 11
+	Moloz.dolgu(n, Vector3.ZERO, r, r * 0.22, Color("231d1a"), 12, toh)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = toh
+	var dr: Array = []
+	for k in 7:
+		var a := TAU * k / 7.0 + rn.randf_range(-0.3, 0.3)
+		var d := Vector3(cos(a), 0, sin(a))
+		dr.append([d * r * rn.randf_range(0.85, 1.15) + Vector3(0, 0.03, 0), d * r * -0.12 + Vector3(0, r * rn.randf_range(0.45, 0.75), 0), 0.045 + 0.02 * rn.randf()])
+	Mutfak.direkler(n, dr, Color("2a211b"), toh)
+	Vfx.fire(n, Vector3(0, r * 0.2, 0), ates)
+
+
+## Gece ışıkları: ordunun ve koşanların meşaleleri. Zaferde söner; açık dünyada saat değişince de bu çağrılır
+func gece(acik: bool) -> void:
+	for n in _gece_ordu:
+		if is_instance_valid(n):
+			n.visible = acik
+	for n in _gece_kosan:
+		if is_instance_valid(n):
+			n.visible = acik and is_processing()      # hücum durduysa koşan da yok
+
+
 ## Şehir düştü: hücum durur. Koşanlar, tırmananlar, savunanlar, merdivenler ve yerdeki oklar kalkar;
 ## ordu blokları ve sancaklar kalır (Fatih'in girişini seyreder).
 func victory() -> void:
 	set_process(false)
+	gece(false)
+	for n in _ucan:      # havadaki gülle: iş durunca kırdığı taşlar surun önünde asılı kalıyordu
+		if is_instance_valid(n):
+			n.queue_free()
+	_ucan.clear()
 	for grp in _runners:
 		for mi in grp[0]:
 			(mi as Node3D).visible = false
@@ -1858,7 +2200,9 @@ func _torches() -> void:
 		var x := r.randf_range(-190.0, 190.0)
 		var z := r.randf_range(keep.end.y + 70.0, keep.end.y + 170.0) - (_ova.position.z if _ova != self else 0.0)
 		flames.append(Transform3D(Basis.from_scale(Vector3.ONE * r.randf_range(1.4, 2.6)), Vector3(x, _oy(x, z) + 2.2, z)))
-	Scenery.scatter(_ova, _mesale_sapi(), poles.map(func(t: Transform3D) -> Transform3D: return t.translated(Vector3(0, -0.36, 0))), [], Dressing._material())
+		# yere dikili sırık (alevler direksiz, boşlukta duruyordu)
+		poles.append(Transform3D(Basis(Vector3.UP, i * 1.7).scaled(Vector3(1.9, 2.05, 1.9)), Vector3(x, _oy(x, z) + 0.31, z)))
+	_gece_ordu.append(Scenery.scatter(_ova, _mesale_sapi(), poles.map(func(t: Transform3D) -> Transform3D: return t.translated(Vector3(0, -0.36, 0))), [], Dressing._material()))
 	# Alev: ortak alev dili (ASCI 44: altıgen turuncu damlalardı); yakındakilerde hale
 	var ax: Array = []
 	var hx: Array = []
@@ -1867,8 +2211,8 @@ func _torches() -> void:
 		var k := f.basis.get_scale().x
 		ax.append(Transform3D(Basis.from_scale(Vector3(0.32, 0.58, 0.32) * k), f.origin - Vector3(0, 0.27, 0)))
 		hx.append(Transform3D(Basis.from_scale(Vector3.ONE * 1.2 * k), f.origin))
-	Flame.scatter_flames(_ova, ax, 1.5)
-	Flame.scatter_glows(_ova, hx, 0.5, Color("ffd890"), Color("ff7a20"))
+	_gece_ordu.append(Flame.scatter_flames(_ova, ax, 1.5))
+	_gece_ordu.append(Flame.scatter_glows(_ova, hx, 0.5, Color("ffd890"), Color("ff7a20")))
 	for i in 8:
 		if _army_pts.is_empty():
 			break
@@ -1881,6 +2225,7 @@ func _torches() -> void:
 		l.position = p + Vector3(0, 3.0, 0)
 		_ova.add_child(l)
 		_torch_lights.append(l)
+		_gece_ordu.append(l)
 
 
 ## Surun dibinde ve hendekte asılı toz ve barut dumanı: yavaş kıvrılan, alçak, kahverengi-gri bulutlar.

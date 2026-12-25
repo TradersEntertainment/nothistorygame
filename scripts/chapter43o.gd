@@ -23,6 +23,7 @@ extends Node3D
 ##   --autotest[=bad|miss]   (varsayılan: 43O.1; bad: bahanelerin hepsi kötü → 43O.2; miss: kazana yetişilmez, kuş "uçar")
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const YOL := preload("res://scripts/acikdunya/yol.gd")
 const OTAG := CampDay.OTAG_POS
 const STAGE := Vector3(0.0, 0.0, -47.0)            # halının ortası (sayebanın önü)
 const FATIH_AT := Vector3(-1.4, 0.0, -50.6)
@@ -58,6 +59,7 @@ var bad := 0
 var lessons := 0
 var soup := false
 var _remote: Node3D
+var _yolda := false            # oyuncu bu bölüme 24o'dan yürüyerek geldi (açık dünya yolu): ateş başında uyandı
 
 
 func _ready() -> void:
@@ -71,8 +73,11 @@ func _ready() -> void:
 	player.interacted.connect(_on_interact)
 	hud.set_fez(GameState.flags.get("fez", true))
 	hud.set_signal(0)
-	day = CampDay.new()
-	add_child(day)
+	_yolda = YOL.yolda()
+	day = CampDay.al(self, {"ates": _yolda})
+	if _yolda:            # Urban otağda, kutunun başında: dökümhanesinde onunla konuşulmaz, pazarlık edilmez
+		day.nokta_ac("urban", false)
+		day.nokta_ac("mg:haggle_urban", false)
 	_build()
 	if GameState.autotest:
 		Engine.time_scale = 3.0
@@ -182,12 +187,16 @@ func _run() -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr("UI_CH43O_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH43O_SUB"), 20, Color(1, 1, 1, 0.7)]], 3.0)
 	hud.clear_card()
-	player.global_position = _gy(Vector3(0.6, 0, -27.0)) + Vector3(0, 0.05, 0)
-	player.face(_gy(OTAG) + Vector3(0, 3.0, 0))
+	if not _yolda:
+		player.global_position = _gy(Vector3(0.6, 0, -27.0)) + Vector3(0, 0.05, 0)
+		player.face(_gy(OTAG) + Vector3(0, 3.0, 0))
 	player.show_remote(true)        # el açık: elde eşya; dron kumandası gelince sol elle tutulur, eşya cebe girer
 	await hud.fade_to(0.0, 1.2)
-	Audio.sfx("radio_static", -14.0)
-	await _radio_intro()
+	if _yolda:
+		await _radio_yolda()
+	else:
+		Audio.sfx("radio_static", -14.0)
+		await _radio_intro()
 	await _walk_to_otag()
 	await _box_scene()
 	await _tolga_flies()
@@ -208,6 +217,23 @@ func _radio_intro() -> void:
 	await hud.say("SPK_NIHAT", "D43O_N_04")
 
 
+## Yoldan gelen oyuncu donmaz: ateşten kalkar, aynı altı söz aynı sırayla telsizden çalar (~28 sn). İlk beşinde istediği gibi
+## dolaşır; "Otağa yürüyün" diyen altıncıda hedef açılır (_walk_to_otag), otağa erken varsa da söz bitmeden sahne başlamaz.
+func _radio_yolda() -> void:
+	phase = "radio"
+	player.frozen = false
+	_capture_mouse()
+	var ort: Node = load("res://scripts/acikdunya/ortulu_gecis.gd").suren()
+	if is_instance_valid(ort):
+		await ort.acildi
+	await get_tree().create_timer(1.2, false).timeout
+	Audio.sfx("radio_static", -14.0)
+	hud.say_chain([["SPK_NIHAT", "D43O_N_01"], ["SPK_NIHAT", "D43O_N_02"], ["SPK_TOLGA", "D43O_T_01"], ["SPK_NIHAT", "D43O_N_03"], ["SPK_TOLGA", "D43O_T_02"]])
+	while hud.chain_busy():
+		await get_tree().process_frame
+	hud.say_chain([["SPK_NIHAT", "D43O_N_04"]])
+
+
 func _walk_to_otag() -> void:
 	phase = "walk"
 	hud.set_objective(tr("UI_OBJ43O_OTAG"), _gy(STAGE) + Vector3(0, 1.0, 0))
@@ -220,7 +246,7 @@ func _walk_to_otag() -> void:
 			continue
 		t += get_process_delta_time()
 		var d := Vector2(player.global_position.x - PLAYER_AT.x, player.global_position.z - PLAYER_AT.z).length()
-		if d < 2.4:
+		if d < 2.4 and not (_yolda and hud.chain_busy()):
 			break
 		if GameState.autotest and t > 0.8:
 			player.global_position = _gy(PLAYER_AT) + Vector3(0, 0.05, 0)
@@ -581,6 +607,20 @@ func _end_talk() -> void:
 	await hud.say("SPK_NIHAT", "D43O_N_END2")
 
 
+## Görev bitti, oyuncu serbest (açık dünya yolu). 43O.1: ordugâhın yan işleri açılır; Urban hâlâ otağda, pazarlığı kapalıdır.
+## 43O.2: gece, Tolga aranıyor: yan iş yok; saatler önce otağın önünde duran Sultan, Zağanos ve Urban çekilmiştir.
+func _yolda_serbest(_m: Node) -> void:
+	if _outcome == "43O.2":
+		for p: Person in [fatih, zaganos, urban]:
+			p.visible = false
+			p.process_mode = Node.PROCESS_MODE_DISABLED
+	else:
+		day.nokta_ac("urban", false)
+		day.nokta_ac("mg:haggle_urban", false)
+	if not (YOL.satir().get("icerik", []) as Array).is_empty():
+		day.serbest_ac(self)
+
+
 func _end_chapter() -> void:
 	player.frozen = true
 	_hold_remote(false)                  # bölüm bitti: kumanda Tolga'nın kamerasında kalmasın (HELDAUDIT)
@@ -593,6 +633,8 @@ func _end_chapter() -> void:
 	await Siege.show_page(hud, 43)
 	await hud.fade_to(1.0, 0.8)
 	var result := await hud.show_flowchart(_make_chart(), true)
+	if YOL.dugum():
+		YOL.dugum().serbest.connect(_yolda_serbest, CONNECT_ONE_SHOT)
 	Engine.time_scale = 1.0
 	if GameState.autotest:
 		_autotest_report()

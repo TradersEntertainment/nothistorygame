@@ -333,7 +333,7 @@ static func koy_evi_ag(tip: int) -> ArrayMesh:
 		var S0 := Vector3(-w * 0.5 + kirma, y + h, 0)
 		var S1 := Vector3(w * 0.5 - kirma, y + h, 0)
 		for f: Array in [[A, B, S1, S0], [C, E, S0, S1], [B, C, S1, S1], [E, A, S0, S0], [E, C, B, A]]:
-			var n := ((f[2] as Vector3) - (f[0] as Vector3)).cross((f[1] as Vector3) - (f[0] as Vector3)).normalized()
+			var n := ((f[1] as Vector3) - (f[0] as Vector3)).cross((f[2] as Vector3) - (f[0] as Vector3)).normalized()      # dışa (içe bakıyordu: kiremit saçak altında, dam koyuydu)
 			for i: int in [0, 2, 1, 0, 3, 2]:
 				st.set_normal(n)
 				st.set_color(Color("3a2e24") if n.y < -0.5 else c.darkened(0.12 if (f[i] as Vector3).y < y + 0.1 else 0.0))
@@ -343,6 +343,10 @@ static func koy_evi_ag(tip: int) -> ArrayMesh:
 	var ah := Color("4e3a28")
 	var kir := Color("8a4f36")
 	var koyu := Color("241c16")
+	# Yan ve arka yüzde birer kepenkli pencere (üç yüz bomboştu)
+	var pencere := func(o: Vector3, yan: bool) -> void:
+		kutu.call(Vector3(0.1, 0.98, 0.94) if yan else Vector3(0.94, 0.98, 0.1), o, ah)
+		kutu.call(Vector3(0.14, 0.8, 0.72) if yan else Vector3(0.72, 0.8, 0.14), o, koyu)
 	match tip:
 		0:
 			kutu.call(Vector3(7.2, 5.6, 5.0), Vector3(0, -2.2, 0), tas)      # temel yamaçta aşağıya iner (altından gök görünüyordu)
@@ -351,6 +355,9 @@ static func koy_evi_ag(tip: int) -> ArrayMesh:
 			cati.call(8.3, 6.1, 2.8, 1.75, kir, 2.2)
 			kutu.call(Vector3(0.6, 1.3, 0.6), Vector3(-1.9, 4.1, -0.5), tas)
 			kutu.call(Vector3(1.0, 1.95, 0.12), Vector3(0.3, 1.0, 2.42), ah.darkened(0.2))
+			pencere.call(Vector3(-3.5, 1.65, 0.5), true)
+			pencere.call(Vector3(3.5, 1.65, -0.7), true)
+			pencere.call(Vector3(1.6, 1.65, -2.4), false)
 			for x: float in [-2.2, 2.4]:
 				kutu.call(Vector3(0.75, 0.8, 0.08), Vector3(x, 1.65, 2.42), koyu)
 				kutu.call(Vector3(0.4, 0.86, 0.1), Vector3(x - 0.6, 1.65, 2.44), ah)
@@ -365,6 +372,11 @@ static func koy_evi_ag(tip: int) -> ArrayMesh:
 			cati.call(8.0, 7.7, 4.9, 1.9, kir.darkened(0.08), 2.8)
 			kutu.call(Vector3(0.65, 1.5, 0.65), Vector3(1.7, 6.1, -0.6), tas)
 			kutu.call(Vector3(1.3, 1.9, 0.12), Vector3(-1.2, 0.95, 2.72), ah.darkened(0.2))
+			for x: float in [-3.3, 3.3]:
+				pencere.call(Vector3(x, 3.3, 1.7), true)
+				pencere.call(Vector3(x, 3.3, -0.9), true)
+			pencere.call(Vector3(-1.4, 3.3, -2.7), false)
+			pencere.call(Vector3(1.3, 3.3, -2.7), false)
 			for x: float in [-2.1, 0.0, 2.1]:
 				kutu.call(Vector3(0.7, 1.0, 0.08), Vector3(x, 3.3, 3.62), koyu)
 				kutu.call(Vector3(0.34, 1.06, 0.1), Vector3(x - 0.54, 3.3, 3.64), ah)
@@ -386,10 +398,19 @@ static func koy(parent: Node3D, yerler: Array, tohum := 1) -> Array:
 	var xf := [[], [], []]
 	var rk := [[], [], []]
 	var pen: Array = []
+	var gv := StaticBody3D.new()      # duvarlar katı (saçak değil)
+	gv.name = "KoyDuvar"
+	parent.add_child(gv)
 	for y: Array in yerler:
 		var tip: int = y[2]
 		var t := Transform3D(Basis(Vector3.UP, y[1]) * Basis.from_scale(Vector3.ONE * rn.randf_range(0.9, 1.12)), y[0])
 		(xf[tip] as Array).append(t)
+		var ks := CollisionShape3D.new()
+		var kb := BoxShape3D.new()
+		kb.size = ([Vector3(7.0, 6.0, 4.8), Vector3(6.6, 9.0, 5.6), Vector3(5.6, 6.0, 4.0)][tip] as Vector3) * t.basis.x.length()
+		ks.shape = kb
+		ks.transform = Transform3D(t.basis.orthonormalized(), t * Vector3(0, 0.6 if tip != 1 else 1.4, 0))
+		gv.add_child(ks)
 		var k := rn.randf_range(0.78, 1.0)
 		(rk[tip] as Array).append(Color(k, k * rn.randf_range(0.94, 1.0), k * rn.randf_range(0.86, 0.98)))
 		if tip < 2 and rn.randf() < 0.55:
@@ -407,15 +428,15 @@ static func koy(parent: Node3D, yerler: Array, tohum := 1) -> Array:
 
 
 ## Gece: evlerin birkaç penceresinde kandil ışığı (tek çoklu ağ, ışık kaynağı yok)
-static func pencere_isigi(parent: Node3D, xf: Array) -> void:
+static func pencere_isigi(parent: Node3D, xf: Array) -> Node3D:
 	if xf.is_empty():
-		return
+		return null
 	var q := QuadMesh.new()
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.albedo_color = Color(1.0, 0.68, 0.3)
 	m.disable_fog = true
-	Scenery.scatter(parent, q, xf, [], m)
+	return Scenery.scatter(parent, q, xf, [], m)
 
 
 ## İki direğin arasında kurumaya asılmış balık ağı: baklava gözlü iplik örgü, ortası sarkık, alt kenarında mantar ve kurşun. a, b: üst köşeler
@@ -834,6 +855,9 @@ static func bahar_koru(parent: Node3D, adet: int, aday: Callable, yasak: Array, 
 	var xf := [[], [], [], [], [], []]
 	var rk := [[], [], [], [], [], []]
 	var dikili: Array = []
+	var gv := StaticBody3D.new()      # ağaçların gövdesi katı (içinden yürünüyordu); çalı değil
+	gv.name = "KoruGovde"
+	parent.add_child(gv)
 	for i in adet * 8:
 		if dikili.size() >= adet:
 			break
@@ -854,6 +878,14 @@ static func bahar_koru(parent: Node3D, adet: int, aday: Callable, yasak: Array, 
 		p.y = float(h.call(p.x, p.z)) - 0.05
 		var s := rn.randf_range(0.78, 1.25) if t < 3 else (rn.randf_range(0.5, 0.72) if t < 5 else rn.randf_range(0.7, 1.4))
 		(xf[t] as Array).append(Transform3D(Basis.from_euler(Vector3(rn.randf_range(-0.05, 0.05), rn.randf() * TAU, rn.randf_range(-0.05, 0.05))) * Basis.from_scale(Vector3(s * rn.randf_range(0.9, 1.12), s, s * rn.randf_range(0.9, 1.12))), p))
+		if t < 5:
+			var ks := CollisionShape3D.new()
+			var sl := CylinderShape3D.new()
+			sl.radius = 0.23 * s
+			sl.height = 2.6
+			ks.shape = sl
+			ks.position = p + Vector3(0, 1.2, 0)
+			gv.add_child(ks)
 		var ton := rn.randf_range(0.95, 1.15)
 		(rk[t] as Array).append(Color(ton, ton * rn.randf_range(0.95, 1.0), ton * rn.randf_range(0.9, 1.0)))
 	for t in 6:

@@ -74,6 +74,8 @@ func _bas(a: String) -> void:
 
 
 func _kare(k: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(D + ad + "_" + k + ".jpg", 0.9)
 	print("IZLE %s t=%.1f KARE %s" % [ad, t, k])

@@ -161,15 +161,20 @@ static func batarya(host: Node3D, n: int, buyuk: bool, lod: int, tohum := 7) -> 
 	var hay := PackedVector3Array()
 	if buyuk:
 		var w := B.new("wood")
-		for i in 14:
-			var p := Vector3(-14.0 + (i % 7) * 2.3, 0, -D / 2.0 - 14.0 - (i / 7) * 3.2)
-			Y._okuz(w, p, 0.0, r)
-			hay.append(p)
+		for i in 8:          # iki sıra, sıra başına üç koşulu çift ve bir yedek öküz
+			var p := Vector3(-12.85 + (i % 4) * 4.6 - (1.15 if i % 4 == 3 else 0.0), 0, -D / 2.0 - 14.0 - (i / 4) * 3.4)
+			if i % 4 == 3:
+				Y._okuz(w, p, 0.0, r)
+				hay.append(p)
+			else:
+				Y._okuz_cift(w, p, 0.0, r)
+				hay.append(p - Vector3(0.75, 0, 0))
+				hay.append(p + Vector3(0.75, 0, 0))
 		w.done(host, "okuz_sirasi")
 		kisi.append([Vector3(-16.0, 0, -D / 2.0 - 15.5), PI / 2.0, "seyis"])
 		kisi.append([Vector3(3.0, 0, -D / 2.0 - 15.5), -PI / 2.0, "seyis"])
 	for i in 2:
-		hay.append(Vector3(-W * 0.25 + 2.7, 0, -D / 2.0 - 8.5 - i * 2.0))
+		hay.append(Vector3(-W * 0.25 + 2.7, 0, -D / 2.0 - 8.75 - i * 1.5))
 	# yerel y: zemine oturt (teras üstündekiler TH'de)
 	for k: Array in kisi:
 		var p0: Vector3 = k[0]

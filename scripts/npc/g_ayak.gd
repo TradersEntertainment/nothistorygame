@@ -241,6 +241,10 @@ var _lp_acilis := Vector3.INF
 var basma: Array = [null, null]
 var _ara := 0.0
 var _son_adim := -1
+static var _isbek44 := not OS.has_environment("GDERI_ISBEK0")
+const IS_BEKLE := 0.8       # sn (bir vuruştan uzun)
+var _is_bek := 0.0
+var _isb_son := false
 var _lp := Vector3.INF
 var _par_id := -1
 var _pt := Transform3D.IDENTITY
@@ -734,7 +738,16 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 		v.y = 0.0
 		vel = v if g._eylem37 else vel.lerp(v, clampf(dt * 10.0, 0.0, 1.0))
 	_lp = _root
-	var yaw := atan2(_fwd.x, _fwd.z)
+	# İş başında dönüş, kökün dönüşüdür: süpürürken, karıştırırken gövdenin sağa sola burulması yerinde dönüş sayılıyor, gövde her
+	# savuruşta "son basan ayağın" üstüne 11 cm kayıp geri geliyordu
+	var isb: bool = _isbek44 and g.is_basinda()
+	var yf := _fwd
+	if isb:
+		yf = _pi.basis * (g.kisi as Node3D).global_basis.z
+	if isb != _isb_son:
+		_isb_son = isb
+		_yaw = INF
+	var yaw := atan2(yf.x, yf.z)
 	if _yaw != INF and dt > 0.0:
 		yaw_hiz = lerpf(yaw_hiz, wrapf(yaw - _yaw, -PI, PI) / dt, clampf(dt * 10.0, 0.0, 1.0))
 	_yaw = yaw
@@ -2277,6 +2290,14 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 		elif float(hatalar[1 - sira]) >= 1.0:
 			en_s = 1 - sira
 			en = float(hatalar[1 - sira])
+	# İŞ BAŞINDA AYAK YERİNDE: kök duruyorken alet sallayan gövdenin dönüşü ayağın evini eşiğin üstüne çıkarıp geri alıyor, ayak her
+	# vuruşta yeniden basıyor, gövde de onunla yana gidiyordu (9 Kadri). Gereklilik IS_BEKLE boyunca sürmedikçe adım atılmaz
+	if en < 1.0:
+		_is_bek = 0.0
+	elif _isbek44 and not ilerliyor and dk == 0.0 and absf(yaw_hiz) < 0.3 and g.is_basinda():
+		_is_bek += dt
+		if _is_bek < IS_BEKLE:
+			return
 	if en < 1.0:
 		bekle = [false, false]
 	if en >= 1.0 and en_s >= 0 and _agirlik_bekle(1 - en_s):

@@ -69,6 +69,27 @@ static func doku(ad: String, n: int) -> Texture2D:
 	return _doku[k]
 
 
+## Oyun sırasında doğan kişinin istediği ama yüklenmemiş renk: arka planda istenir, gelince sonraki kişiler giyer
+static var _istek := {}        # "ad|n" → [yol, sahne]
+
+static func _iste(ad: String, n: int) -> void:
+	var k := "%s|%d" % [ad, n]
+	if _istek.size() < 4 and not _istek.has(k) and ResourceLoader.load_threaded_request(_yol(ad, n)) == OK:
+		_istek[k] = [_yol(ad, n), _sid]
+
+
+static func _gelen() -> void:
+	for k: String in _istek.keys():
+		var e: Array = _istek[k]
+		var d := ResourceLoader.load_threaded_get_status(e[0])
+		if d == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			continue
+		_istek.erase(k)
+		var t := ResourceLoader.load_threaded_get(e[0]) as Texture2D if d == ResourceLoader.THREAD_LOAD_LOADED else null
+		if t != null and int(e[1]) == _sid:
+			_doku[k] = t
+
+
 static func _sahne(kisi: Node3D) -> void:
 	var t := kisi.get_tree()
 	var id := t.current_scene.get_instance_id() if t and t.current_scene else 0
@@ -84,6 +105,7 @@ static func sec(kisi: Node3D, ad: String, adaylar: Array, tohum: int, figuran: b
 	if not ACIK or ad == "":
 		return [ad, 0, 1.0]
 	_sahne(kisi)
+	_gelen()
 	var p := kisi.global_position
 	var yukleniyor := (LoadingScreen.current != null and not LoadingScreen.yerlesiyor) or Engine.get_process_frames() < 4 or OS.has_environment("GDERI_CESIT_HEP")
 	if not figuran:
@@ -96,7 +118,8 @@ static func sec(kisi: Node3D, ad: String, adaylar: Array, tohum: int, figuran: b
 		if o == null or (o as Node).is_queued_for_deletion():
 			_kayit.remove_at(i)
 		elif o != kisi:
-			var d: float = (_kayit[i][1] as Vector3).distance_to(p)
+			# komşu şimdi neredeyse orada sayılır: havuzdaki kişi başka sokağa alınır, yürüyen uzaklaşır
+			var d: float = ((o as Node3D).global_position if (o as Node3D).is_inside_tree() else _kayit[i][1] as Vector3).distance_to(p)
 			if d < YARICAP:
 				komsu.append([1.0 - 0.75 * d / YARICAP, _kayit[i][2], _kayit[i][3], _kayit[i][4]])
 		i -= 1
@@ -113,6 +136,7 @@ static func sec(kisi: Node3D, ad: String, adaylar: Array, tohum: int, figuran: b
 		for j in n:
 			var r := (tohum / 5 + j) % n      # tohum döndürür: komşusu olmayan da hep aynı dokuyu giymesin
 			if r > 0 and not yukleniyor and not _doku.has("%s|%d" % [m, r]):
+				_iste(m, r)
 				continue
 			var c := 0.02 * j + (0.12 if mi > 0 else 0.0)
 			for k: Array in komsu:

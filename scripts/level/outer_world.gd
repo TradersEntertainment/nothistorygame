@@ -261,6 +261,10 @@ func _towns(root: Node3D) -> void:
 		var p := Vector2(c.x + cos(a) * r, c.y + sin(a) * r)
 		if _land_ok(p.x, p.y):
 			towns.append([p, rng.randf_range(35.0, 70.0), rng.randi_range(14, 34)])
+	const Cephe := preload("res://scripts/level/cephe.gd")
+	var kd := Dressing.new(277)
+	var kr := RandomNumberGenerator.new()
+	kr.seed = 277
 	for t in towns:
 		var ctr: Vector2 = t[0]
 		var rad: float = t[1]
@@ -275,10 +279,13 @@ func _towns(root: Node3D) -> void:
 			xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(s), Vector3(x, height(x, z) - 0.5, z)))
 			cols.append(tones[rng.randi() % tones.size()])
 		if _land_ok(ctr.x, ctr.y):
-			var cp := Vector3(ctr.x, height(ctr.x, ctr.y), ctr.y)
-			Props.box(root, Vector3(9, 8, 12), cp + Vector3(0, 3.0, 0), Color("c08068"))
-			Props.cyl(root, 3.2, 2.5, cp + Vector3(0, 8.2, 0), Color("c8a890"), Vector3.ZERO, 10)
-			Props.ball(root, 3.4, cp + Vector3(0, 9.4, 0), Color("7a8898"), Vector3(1, 0.7, 1), 10)
+			var kb := Vector2.from_angle(ctr.x * 0.37)      # dört köşesinin en alçağına oturur
+			var ky := height(ctr.x, ctr.y)
+			for q: float in [0.0, PI * 0.5, PI, PI * 1.5]:
+				var kp := ctr + kb.rotated(q) * 5.5
+				ky = minf(ky, height(kp.x, kp.y))
+			Cephe.mahalle_kilisesi(kd, kr, Vector3(ctr.x, ky, ctr.y), fposmod(ctr.x * 0.37 + ctr.y * 0.11, 1.0) * 0.6 - 0.3)
+	kd.build(root)
 	Scenery.scatter(root, Scenery.house_mesh(), xf, cols)
 
 

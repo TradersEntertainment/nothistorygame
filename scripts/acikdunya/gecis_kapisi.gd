@@ -19,6 +19,7 @@ var _icerde: Player
 var _pl: Player
 var _tus := ""
 var _istem := ""
+var _red := false                # kapalı kapıya yürüyor: kapali_denendi bir kez yayılır
 
 
 static func kur(ebeveyn: Node3D, yer: Transform3D, p_yol: String, p_ek := {}) -> Node3D:
@@ -57,6 +58,7 @@ func _kur() -> void:
 	e.body_exited.connect(func(b: Node3D) -> void:
 		if b == _icerde:
 			_icerde = null
+			_red = false
 			set_physics_process(false))
 	set_physics_process(false)
 
@@ -99,19 +101,45 @@ func _esik(b: Node3D) -> void:
 		set_physics_process(true)      # yalnız oyuncu eşiğin içindeyken: hangi yöne yürüdüğüne bakılır
 
 
+## Geçiş başlayana ya da oyuncu eşikten çıkana dek bakılır: kapı o sırada açılabilir (nöbetçi "geç" der)
 func _physics_process(_d: float) -> void:
 	if not is_instance_valid(_icerde):
 		set_physics_process(false)
 		return
 	var iceri := -global_transform.basis.z
-	if Vector3(_icerde.velocity.x, 0, _icerde.velocity.z).dot(iceri) > 0.4:
+	if Vector3(_icerde.velocity.x, 0, _icerde.velocity.z).dot(iceri) < 0.4:
+		_red = false
+		return
+	var s := GECIS.suren()
+	if s != null:
+		# Az önce bu kapıdan çıkan oyuncu, örtü açılırken geri döndü: geçiş bitince bakılır (o arada eşiği aşmış olabilir)
+		if not s.bitti.is_connected(_geri_girdi):
+			s.bitti.connect(_geri_girdi.bind(_icerde))
+	elif GameState.changing:
+		return
+	elif not _acik_mi():
+		if not _red:
+			_red = true
+			kapali_denendi.emit()
+	elif gec() != null:
 		set_physics_process(false)
+
+
+func _geri_girdi(pl: Player) -> void:
+	if not is_inside_tree() or not is_instance_valid(pl) or not pl.is_inside_tree() or pl.frozen or not _acik_mi():
+		return
+	var p := to_local(pl.global_position)
+	if p.z < 0.25 and p.z > -5.0 and absf(p.x) < float(ek.get("en", 1.4)) * 0.5 + 0.8:
 		gec()
+
+
+func _acik_mi() -> bool:
+	return acik and (not ek.get("kosul") is Callable or bool((ek["kosul"] as Callable).call()))
 
 
 ## Kapıdan geçişi başlatır (E ile, bölümün kendisi ya da eşik)
 func gec() -> Node:
-	if not acik or (ek.get("kosul") is Callable and not bool((ek["kosul"] as Callable).call())):
+	if not _acik_mi():
 		kapali_denendi.emit()
 		return null
 	var o := ek.duplicate()

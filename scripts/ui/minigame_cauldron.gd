@@ -823,7 +823,7 @@ func _draw_oluklar(f: Font) -> void:
 			_yatik(c, r, Color(C_ACCENT, 0.6), 4.0)
 			_yatik(c, r * (1.0 + maxf(kalan, 0.0) / (_vurus * 3.0) * 0.8), C_ACCENT, 5.0)
 		var y := c + Vector2(0, 14)
-		_rozet(y, tr(GameState.key_hint("UI_KEY_SPACE")), C_ACCENT, 0.7 if suren else 0.25 + 0.25 * sin(_time * 12.0), 104.0)
+		_rozet(y, GameState.pad_text(tr(GameState.key_hint("UI_KEY_SPACE"))), C_ACCENT, 0.7 if suren else 0.25 + 0.25 * sin(_time * 12.0), 104.0)
 		_yazi(f, y + Vector2(-150, -28), tr("MG_CAUL_STIR_BIG"), 21, C_CREAM, 300.0)
 		break
 

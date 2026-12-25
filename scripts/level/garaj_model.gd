@@ -723,6 +723,27 @@ static func _metal(ad: String, sec: Dictionary, mal: Array[ShaderMaterial], ton:
 	return m
 
 
+## Bu mekân açıkken ana görünümün ilk gölge bölümü tek lambaya ayrılır (geniş, yumuşak gölge); mekân kapanınca eski değer geri
+## gelir (sonraki bölüm garajdan ya da Büro'dan gelindiğinde başka gölge bölüşümüyle çalışıyordu)
+static var _tek := {}      # görünüm -> [kaç mekân açık, eski değer]
+
+static func tek_golge(n: Node) -> void:
+	var vp := n.get_viewport()
+	var k := vp.get_instance_id()
+	if not _tek.has(k):
+		_tek[k] = [0, vp.positional_shadow_atlas_quad_0]
+	_tek[k][0] = int(_tek[k][0]) + 1
+	vp.positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
+	n.tree_exiting.connect(func() -> void:
+		if not _tek.has(k):
+			return
+		_tek[k][0] = int(_tek[k][0]) - 1
+		if int(_tek[k][0]) <= 0:
+			if is_instance_valid(vp):
+				vp.positional_shadow_atlas_quad_0 = _tek[k][1]
+			_tek.erase(k), CONNECT_ONE_SHOT)
+
+
 static func _lambalar(g: Garage, zm: Node3D, mal: Array[ShaderMaterial]) -> void:
 	# Garage'ın kendi lambaları yalnız kişilere (ve dönen halkalara) vurur: odanın payı pişmiş
 	var maske := 0xFFFFFFFF ^ (KATMAN | Mirror.HIDE_LAYER)
@@ -746,7 +767,7 @@ static func _lambalar(g: Garage, zm: Node3D, mal: Array[ShaderMaterial]) -> void
 	s.shadow_blur = 2.6
 	s.shadow_bias = 0.06
 	g.add_child(s)
-	g.get_viewport().positional_shadow_atlas_quad_0 = Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1
+	tek_golge(g)
 	# Üç yön ayrı okunsun: tezgâhın sıcağı yandan ve yukarıdan (yüze biçim verir), makinenin turkuazı arkadan omuza ve başa ince kenar,
 	# oyuncunun yanından zayıf dolgu (kaş altı ve göz kapanmasın). Sıcak lamba sarıya yakın: AgX turuncuyu beyaz pijamada pembeye çeviriyordu.
 	var t := _kisi(g, "TezgahKisi", Vector3(-2.3, 2.05, 1.25), Color("ffca86"), 3.4, 5.0, 1.0, 0.2)

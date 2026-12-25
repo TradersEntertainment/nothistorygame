@@ -15,6 +15,9 @@ enum { ISIK, ALEV, TABAN, TUR, K, ESIK_A, ESIK_S, OLCEK }
 var mesaleler: Array = []
 var _yeni: Array = []          # daha türü bilinmeyen ışıklar
 var _alevler: Array = []
+var _diller: Array = []        # alevin yanındaki ek dil ve haleler (Flame.tongue / glow)
+var _coklu: Array = []         # çoklu ağ kandil alevleri: [düğüm, sayı]
+var _fener: Array = []         # ışıyan fener ve kandil gövdeleri: [malzeme, güç]
 var _parca: Array = []         # [düğüm, gece mi, eşik, üst düğüm]
 var _gm: Array = []            # "gece" değişkenli malzemeler: [malzeme, gece değeri]
 var _gm_var := {}
@@ -64,8 +67,28 @@ func topla(n: Node) -> void:
 		_sokak.append(n)
 	elif n.name == "UzakIsiklar":
 		_uzak.append(n)
+	if n is MultiMeshInstance3D:
+		_coklu_bak(n)
+	elif n is MeshInstance3D and (n.mesh == Flame._flame_mesh or n.mesh == Flame._glow_mesh) and n.mesh != null and not n.get_parent().has_meta("flame"):
+		_diller.append(n)
 	if n is GeometryInstance3D:
 		_malzeme(n)
+
+
+## Direklerdeki, iplerdeki küçük alevler ve haleler (Flame.scatter_*): akşam sıra sıra yanar. Boylu ateşler (ordugâh ocakları) gündüz de sürer
+func _coklu_bak(n: MultiMeshInstance3D) -> void:
+	var mm := n.multimesh
+	if mm == null or mm.instance_count == 0 or mm.mesh == null or (mm.mesh != Flame._flame_mesh and mm.mesh != Flame._glow_mesh) or not n.visible:
+		return
+	var xf: Array = n.get_meta("xforms", [])      # ağın kendisinden okumak ekran kartını bekletir
+	if xf.is_empty():
+		return
+	var boy := 0.0
+	var k := mini(xf.size(), 8)
+	for i in k:
+		boy += (xf[i] as Transform3D).basis.y.length() / k
+	if boy < (0.6 if mm.mesh == Flame._flame_mesh else 2.0):
+		_coklu.append([n, mm.instance_count])
 
 
 func _malzeme(g: GeometryInstance3D) -> void:
@@ -79,6 +102,11 @@ func _malzeme(g: GeometryInstance3D) -> void:
 
 
 func _malz(m: Material) -> void:
+	if m is StandardMaterial3D and m.emission_enabled and not _gm_var.has(m.get_instance_id()):
+		_gm_var[m.get_instance_id()] = true
+		# Kâğıt fener, kandil: dokusuz, mum sarısı ışıma
+		if m.emission_texture == null and m.emission.r > m.emission.b * 1.6 and m.emission.g > 0.45 and m.emission_energy_multiplier > 0.5:
+			_fener.append([m, m.emission_energy_multiplier])
 	if not m is ShaderMaterial or _gm_var.has(m.get_instance_id()):
 		return
 	_gm_var[m.get_instance_id()] = true
@@ -153,6 +181,11 @@ func _esle(l: Light3D) -> void:
 		for f in l.get_parent().get_children():
 			if f.has_meta("flame") and (f as Node3D).global_position.distance_squared_to(p) < 2.6:
 				a.append(f)
+	if not a.is_empty():
+		var m: Vector3 = (a[0] as Node3D).global_position
+		for d in _diller:
+			if is_instance_valid(d) and (d as Node3D).global_position.distance_squared_to(m) < 0.8:
+				a.append(d)
 	if a.is_empty() and not l.has_meta("base"):
 		return      # ateş değil (patlama, telefon, olay ışığı): dokunulmaz
 	mesale_ekle(l, a, -1)
@@ -171,7 +204,11 @@ static func _tur(m: Array, w: World3D) -> int:
 			ust += 1
 	if ust >= 4:
 		return 2      # çatı altı: kandil gündüz de yanar
-	return 1 if not u.intersect_ray(PhysicsRayQueryParameters3D.create(p, p + Vector3(0, -1.15, 0), 1)).is_empty() else 0
+	var alt := 0      # dört yandan bakılır: meşalenin kendi direği yer sanılmasın
+	for d: Vector3 in [Vector3(0.6, 0, 0), Vector3(-0.6, 0, 0), Vector3(0, 0, 0.6), Vector3(0, 0, -0.6)]:
+		if not u.intersect_ray(PhysicsRayQueryParameters3D.create(p + d, p + d + Vector3(0, -1.25, 0), 1)).is_empty():
+			alt += 1
+	return 1 if alt >= 3 else 0
 
 
 # ------------------------------------------------------------------ kurulum
@@ -186,6 +223,7 @@ func kur(akis: Node) -> void:
 		if is_instance_valid(f) and (f as Node3D).is_visible_in_tree():
 			mesale_ekle(null, [f], -1)
 	_alevler.clear()
+	_diller.clear()
 	# Kişilerin gece dolgusu (GDeri._gece) sahne başına bir kez bakılıp saklanır: akşam olunca yeni gelenlerle eskiler ayrışmasın
 	_deri = load("res://scripts/npc/g_deri.gd")
 	var sc := t.current_scene
@@ -255,6 +293,12 @@ func adim(akis: Node, dt: float, zorla := false) -> void:
 
 func _mesale_adim(akis: Node, y: float, sabah: bool, adim_k: float) -> void:
 	_etkin = false
+	var yp := clampf((-0.5 - y) / 4.5 if sabah else (0.5 - y) / 5.0, 0.0, 1.0)      # yanan kandillerin payı
+	for c: Array in _coklu:
+		if is_instance_valid(c[0]):
+			var s := -1 if yp >= 1.0 else int(yp * float(c[1]))
+			if (c[0] as MultiMeshInstance3D).multimesh.visible_instance_count != s:
+				(c[0] as MultiMeshInstance3D).multimesh.visible_instance_count = s
 	var isin := 0
 	for i in range(mesaleler.size() - 1, -1, -1):
 		var m: Array = mesaleler[i]
@@ -332,6 +376,8 @@ func _gece_yaz(gk: float) -> void:
 	for m in [CityHouses._far_mat, CityHouses._mid_mat]:
 		if m:
 			(m as ShaderMaterial).set_shader_parameter("gece", gk)
+	for a: Array in _fener:
+		(a[0] as StandardMaterial3D).emission_energy_multiplier = float(a[1]) * lerpf(0.04, 1.0, smoothstep(0.1, 0.9, gk))
 	for a: Array in _su_koyu:
 		(a[0] as ShaderMaterial).set_shader_parameter("shallow_color", (a[1] as Color).lerp(Color(0.05, 0.13, 0.2), gk))
 		(a[0] as ShaderMaterial).set_shader_parameter("deep_color", (a[2] as Color).lerp(Color(0.02, 0.05, 0.1), gk))
@@ -435,4 +481,4 @@ func durum() -> String:
 	var ya := 0
 	for m: Array in mesaleler:
 		ya += 1 if float(m[K]) > 0.5 else 0
-	return "mesale=%d yanan=%d parca=%d malzeme=%d su=%d hayat=%d kisi=%d" % [mesaleler.size(), ya, _parca.size(), _gm.size(), su.size(), _hayat.size(), kisiler.size()]
+	return "mesale=%d yanan=%d coklu=%d fener=%d parca=%d malzeme=%d su=%d hayat=%d kisi=%d" % [mesaleler.size(), ya, _coklu.size(), _fener.size(), _parca.size(), _gm.size(), su.size(), _hayat.size(), kisiler.size()]

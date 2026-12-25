@@ -195,7 +195,45 @@ func carry_gun() -> void:
 		return
 	var g := Blades.shotgun(_body)
 	g.name = "Shotgun"
-	g.position = Vector3(-0.2, 0.62, -0.2)
+	g.position = Vector3(-0.2, 0.62, -0.272)      # kilit ve kabza sırtın içine giriyordu
 	g.rotation_degrees = Vector3(0, 0, -38)
-	Props.box(_body, Vector3(0.04, 0.8, 0.02), Vector3(0.0, 1.05, 0.0), Color("5a3a22"), Vector3(0, 0, 40)).name = "GunStrap"
+	_kayis().name = "GunStrap"
+
+
+## Kayış: namlu dibinden sol omzun üstüne, göğsü çapraz geçip sağ kalçanın üstünden dipçiğe (gövdenin yüzeyine göre ölçüldü).
+## Düz bir çubuktu: gövdenin ortasında kalıyor, hiç görünmüyordu
+const KAYIS: Array[Vector3] = [Vector3(0.19, 1.10, -0.232), Vector3(0.175, 1.26, -0.212), Vector3(0.155, 1.385, -0.155), Vector3(0.14, 1.445, -0.045),
+	Vector3(0.125, 1.405, 0.07), Vector3(0.09, 1.30, 0.142), Vector3(0.035, 1.19, 0.172), Vector3(-0.035, 1.08, 0.187), Vector3(-0.11, 0.975, 0.168),
+	Vector3(-0.185, 0.89, 0.115), Vector3(-0.245, 0.835, 0.02), Vector3(-0.222, 0.79, -0.105), Vector3(-0.16, 0.735, -0.215), Vector3(-0.128, 0.71, -0.262)]
+
+func _kayis() -> MeshInstance3D:
+	var c := Curve3D.new()
+	c.bake_interval = 0.02
+	for i in KAYIS.size():
+		var t := (KAYIS[mini(i + 1, KAYIS.size() - 1)] - KAYIS[maxi(i - 1, 0)]) / 6.0
+		c.add_point(KAYIS[i], -t, t)
+	var p := c.get_baked_points()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var once: Array[Vector3] = []
+	for i in p.size():
+		var yol := (p[mini(i + 1, p.size() - 1)] - p[maxi(i - 1, 0)]).normalized()
+		var dis := Vector3(p[i].x * 0.6, maxf(0.0, p[i].y - 1.36) * 3.0, p[i].z)      # gövdeden dışa (omuzda yukarı)
+		dis = (dis - yol * dis.dot(yol)).normalized()
+		var en := yol.cross(dis) * 0.0175
+		var kose: Array[Vector3] = [p[i] - en, p[i] - en + dis * 0.005, p[i] + en + dis * 0.005, p[i] + en]
+		if i > 0:
+			for k in 4:
+				var m := (k + 1) % 4
+				for v: Vector3 in [once[k], kose[k], kose[m], once[k], kose[m], once[m]]:
+					st.add_vertex(v)
+		once = kose
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var mt := Props.mat(Color("5a3a22"), 0.0, false, "", false).duplicate() as StandardMaterial3D
+	mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = mt
+	_body.add_child(mi)
+	return mi
 

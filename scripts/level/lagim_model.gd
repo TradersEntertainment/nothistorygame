@@ -154,13 +154,18 @@ static func govde(parent: Node3D, z0: float, z1: float, en: float, h: float, oyu
 	_ag(parent, 46, nv, yer, renk, "LagimGovde")
 
 
+## Zeminin (x, z) noktasındaki yüksekliği (yere konan eşya buna oturur)
+static func zemin_y(x: float, z: float, kenar := 1.25) -> float:
+	var k := smoothstep(kenar * 0.58, kenar, absf(x))
+	return 0.006 + _g(Vector3(x, 0, z), 2.6) * 0.022 + k * (0.10 + _g(Vector3(x, 5, z), 1.7) * 0.10)
+
+
 ## Zemin: ortası çiğnenmiş, kenarı döküntülü toprak
 static func zemin(parent: Node3D, x0: float, x1: float, z0: float, z1: float, kenar := 1.25) -> void:
 	var yer := func(u: float, v: float) -> Vector3:
 		var x := lerpf(x0, x1, u)
 		var z := lerpf(z0, z1, v)
-		var k := smoothstep(kenar * 0.58, kenar, absf(x))
-		return Vector3(x, 0.006 + _g(Vector3(x, 0, z), 2.6) * 0.022 + k * (0.10 + _g(Vector3(x, 5, z), 1.7) * 0.10), z)
+		return Vector3(x, zemin_y(x, z, kenar), z)
 	var renk := func(p: Vector3, _u: float, _v: float) -> Color:
 		return Color(lerpf(0.80, 0.45, smoothstep(kenar * 0.75, kenar * 1.05, absf(p.x))), 0.0, clampf(0.35 + _g(p, 0.7) * 1.8, 0.0, 1.0))
 	_ag(parent, maxi(8, int((x1 - x0) / 0.12)), maxi(4, int(absf(z1 - z0) / 0.14)), yer, renk, "LagimZemin", Callable(), true)
@@ -482,7 +487,7 @@ static func kesek(parent: Node3D, p: Vector3, adet := 9) -> void:
 		tw.tween_method(func(t: float) -> void:
 			var yy := lerpf(h0.y, hedef.y, t * t) + 0.12 * sin(PI * minf(t * 1.4, 1.0))
 			m.position = Vector3(lerpf(h0.x, hedef.x, t), maxf(yy, hedef.y), lerpf(h0.z, hedef.z, t))
-			m.rotation += Vector3(0.09, 0.05, 0.07) * (1.0 - t * 0.6), 0.0, 1.0, sure)
+			m.rotation = Vector3(2.7, 1.5, 2.1) * (t - 0.3 * t * t), 0.0, 1.0, sure)      # dönüş yalnız ilerlemeden: kare hızı değiştirmesin
 		tw.tween_method(func(t: float) -> void: m.position = hedef + Vector3(0.0, 0.07 * sin(PI * t), 0.05 * t), 0.0, 1.0, 0.18)
 	kap.get_tree().create_timer(9.0, false).timeout.connect(kap.queue_free)
 
@@ -552,7 +557,26 @@ static func _kufe_halat(s: Node3D, o: Ofis, ek: float) -> void:
 	Mutfak.toprak_kufe(s, Vector3(0.62, 0.03, 1.95 + ek * 0.5), Vector3(0.52, 0.44, 0.52), 0.3, Color("866545"), 9)
 
 
-static func _gun(s: Node3D, ek: float) -> void:
+## Kuyunun ağzındaki gün: guc 1 öğle, 0 gece (gök levhası laciverte döner, huzmeler ve göğün ışığı söner). Açık dünyanın gün
+## akışı "kuyu_agzi" kümesindeki düğümlere yazar
+static func gun_gucu(agiz: Node3D, guc: float) -> void:
+	var k := clampf(guc, 0.0, 1.0)
+	var gm := (agiz.get_node("Gok") as MeshInstance3D).material_override as StandardMaterial3D
+	gm.albedo_color = Color(0.035, 0.05, 0.10).lerp(Color(1.15, 1.35, 1.6), k)
+	(agiz.get_node("Isik") as OmniLight3D).light_energy = 1.5 * maxf(k, 0.04)
+	for c in agiz.get_children():
+		if c.has_meta("huzme"):
+			var mi := c as MeshInstance3D
+			var r: Color = c.get_meta("huzme")
+			mi.visible = k > 0.05
+			(mi.material_override as ShaderMaterial).set_shader_parameter("renk", Color(r.r, r.g, r.b, r.a * k))
+
+
+static func _gun(kok: Node3D, ek: float) -> void:
+	var s := Node3D.new()
+	s.name = "KuyuAgzi"
+	s.add_to_group("kuyu_agzi")
+	kok.add_child(s)
 	# gökyüzü: kuyunun ağzı; ışık huzmesi ve toz
 	var g := MeshInstance3D.new()
 	var qm := QuadMesh.new()
@@ -565,6 +589,7 @@ static func _gun(s: Node3D, ek: float) -> void:
 	gm.albedo_color = Color(1.15, 1.35, 1.6)
 	gm.disable_fog = true
 	g.material_override = gm
+	g.name = "Gok"
 	s.add_child(g)
 	_huzme(s, Vector3(0.05, 6.3, 1.40 + ek * 0.5), 0.55, 1.25, 6.2, Color(1.0, 0.86, 0.62, 0.16))
 	_huzme(s, Vector3(0.15, 6.3, 1.30 + ek * 0.5), 0.28, 0.70, 6.2, Color(1.0, 0.90, 0.70, 0.14))
@@ -575,6 +600,7 @@ static func _gun(s: Node3D, ek: float) -> void:
 	gi.light_color = Color("cfe0f2")
 	gi.light_energy = 1.5
 	gi.omni_range = 4.6
+	gi.name = "Isik"
 	s.add_child(gi)
 
 
@@ -604,6 +630,7 @@ void fragment() {
 	mi.material_override = m
 	mi.position = ust - Vector3(0, boy * 0.5, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("huzme", renk)
 	parent.add_child(mi)
 
 
@@ -756,7 +783,8 @@ static func oda(s: Node3D, ch: Vector3) -> OmniLight3D:
 	for m in fen.get_children():
 		(m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	alev(k, F + Vector3(0, -0.035, 0), 1.3, 0.0)
-	kandil(k, U + Vector3(-0.02, 0.0, 0.25) + Vector3(0, fy, 0) * 0.0 + Vector3(0.30, 0.0, 0.10), 2.6, 0.0)
+	var kd := U + Vector3(0.28, 0.0, 0.35)
+	kandil(k, Vector3(kd.x, zemin_y(kd.x, kd.z, 2.45) - 0.004, kd.z), 2.6, 0.0)
 	Mutfak.toprak_kufe(k, Vector3(-1.72, 0.0, 0.85), Vector3(0.52, 0.46, 0.52), 0.5, Color("866545"), 6)
 	Mutfak.toprak_kufe(k, Vector3(-1.95, 0.0, 0.28), Vector3(0.48, 0.42, 0.48), 1.9, Color("866545"), 16)
 	var ys: Array = []

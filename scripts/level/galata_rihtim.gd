@@ -14,8 +14,8 @@ static func kur(g: Node3D) -> void:
 	k.name = "RihtimKiyisi"
 	g.add_child(k)
 	# Kuruyan ağ: iki çatal ayak arasında sırık
-	var a := Vector3(-3.4, 1.82, 0.72)
-	var b := Vector3(0.1, 1.86, 0.62)
+	var a := Vector3(-4.0, 1.82, 0.72)
+	var b := Vector3(-0.5, 1.86, 0.62)      # x 0'daki rıhtım babasına değmesin
 	var ay: Array = []
 	for u: Vector3 in [a, b]:
 		for s: float in [-1.0, 1.0]:

@@ -138,6 +138,8 @@ func _yk(i: int, j: int) -> float:
 
 
 func _exit_tree() -> void:
+	if preload("res://scripts/acikdunya/emanet.gd").tasinir(self):
+		return            # şehir sıradaki bölüme taşınıyor
 	set_process(false)
 	if GameState.autotest or OS.has_environment("SOKAKIZ1"):
 		print("SOKAKIZ parca=%d tarh=%d kurulu=%d" % [_parca.size(), _tarh.size(), _dugum.size()])
@@ -256,9 +258,9 @@ func _serit(ag: Array, o: Vector3, e: Array, kay: float, en: float, alfa: float,
 		if i > 0:
 			for q in 4:
 				for r: Array in [on[q], on[q + 1], bu[q + 1], on[q], bu[q + 1], bu[q]]:
-					(ag[0] as PackedVector3Array).append(r[0])
-					(ag[1] as PackedColorArray).append(Color(1, 1, 1, r[2]))
-					(ag[2] as PackedVector2Array).append(r[1])
+					ag[0].append(r[0])          # `as` paketli dizinin KOPYASINI verir: üç katman da hiç çizilmiyordu
+					ag[1].append(Color(1, 1, 1, r[2]))
+					ag[2].append(r[1])
 		on = bu
 
 
@@ -269,9 +271,9 @@ func _yama(ag: Array, o: Vector3, c: Vector2, aci: float, sz: Vector2, renk: Col
 	for j in n:
 		for i in n:
 			for r: Array in [P.call(i, j), P.call(i + 1, j), P.call(i + 1, j + 1), P.call(i, j), P.call(i + 1, j + 1), P.call(i, j + 1)]:
-				(ag[0] as PackedVector3Array).append(r[0])
-				(ag[1] as PackedColorArray).append(renk)
-				(ag[2] as PackedVector2Array).append(r[1])
+				ag[0].append(r[0])
+				ag[1].append(renk)
+				ag[2].append(r[1])
 
 
 ## Tarh, çalı, parsel, kuru duvar (aynı yer ve tohum: uzaktaki kutu ağıyla çakışır)

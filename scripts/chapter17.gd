@@ -278,7 +278,7 @@ func _build_fleet() -> void:
 	var yer: Array = []
 	for i in 9:
 		var p := Vector3(-150.0 + i * 11.0, 0, 158.0 + rng.randf_range(-2, 3))
-		yer.append(Transform3D(Basis(Vector3.UP, deg_to_rad(80 + rng.randf_range(-10, 10))), p + Vector3(0, -0.3, 0)))
+		yer.append(Transform3D(Basis(Vector3.UP, deg_to_rad(80 + rng.randf_range(-10, 10))), p + Vector3(0, -0.6, 0)))      # karina yerelde 0,2: su (y 0) gövdeyi 0,4 m örter
 	for t in 2:
 		var l2: Array = []
 		for i in 9:

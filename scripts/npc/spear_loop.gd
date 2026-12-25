@@ -11,6 +11,9 @@ var _home := Vector3.INF
 var _yaw := 0.0
 var _jab := 0.0
 var _stones: Array = []      # [MeshInstance3D, hız]
+## Aşağıda düşman yok (Garrison.sakin_yap): dürtmez, taş atmaz; bakınır, siperden eğilip bakar, bir iki adım gezinir
+var sakin := false
+var _bak := 0.0
 var _held: Node3D    # atılmadan önce baş üstünde tutulan taş
 ## W19 FX-C: mızrak dürtme pozuna tek karede girip tek karede dinlenmeye dönüyordu (26 biz-mizrakci-11 #4→#5: sap öne-aşağı
 ## çaprazdan dikeye, tutan el göğüsten kalçaya bir karede); dürtüşte sap 0,65 m'yi bir karede gidip geliyordu. Dürtme pozunun
@@ -37,10 +40,12 @@ func _esyam(p: Node) -> Node3D:
 
 
 func _ready() -> void:
+	add_to_group("sur_dongu")
 	_dur = randf_range(0.5, 3.0)
 
 
 func _process(delta: float) -> void:
+	_fly(delta)      # atılmış taş, atan o an başka işe geçse de düşer
 	var p := get_parent() as Person
 	if p == null or not p.visible or p.rig == null or p.rig.lock > 0:
 		_drop_held()
@@ -49,8 +54,10 @@ func _process(delta: float) -> void:
 		_home = p.position
 		_yaw = p.rotation.y
 	# Yer değiştirirken yürüme yönüne döner; sonra yine ovaya (dışarı) bakar
-	if _state != "shift":
-		p.rotation.y = lerp_angle(p.rotation.y, _yaw, clampf(delta * 5.0, 0.0, 1.0))
+	# Konuşurken ya da birine bakarken yönünü kişi kendisi verir (iki yön çekişip gövde yarı yolda kalıyordu)
+	var mesgul := p.talking or p.look_target != null
+	if _state != "shift" and not mesgul:
+		p.rotation.y = lerp_angle(p.rotation.y, _yaw + (_bak if sakin else 0.0), clampf(delta * (2.5 if sakin else 5.0), 0.0, 1.0))
 	_t += delta
 	var sp := _esyam(p)
 	var modelli := _hamle_adim(p, sp, delta)
@@ -67,8 +74,7 @@ func _process(delta: float) -> void:
 			p.rig.activity = "throw_down"
 			_drop_stone(p)
 	if _t >= _dur and (_state != "thrust" or not modelli or _mh.nobette()):
-		_next(p)
-	_fly(delta)
+		_next(p, mesgul)
 
 
 ## G38 MIZRAK DÜRTÜŞÜ: kadro modelinde sapı ve elleri GDeri kurar, burası yalnız zamanlar (MizrakHamle)
@@ -119,7 +125,7 @@ func _eski_mizrak(p: Person, sp: Node3D, delta: float) -> void:
 				_spear_rest(sp)
 
 
-func _next(p: Person) -> void:
+func _next(p: Person, mesgul := false) -> void:
 	_t = 0.0
 	var r := randf()
 	if _state == "thrust" or _state == "throw" or _state == "lean":
@@ -128,6 +134,15 @@ func _next(p: Person) -> void:
 			p.rig.activity = ""
 		_state = "watch"
 		_dur = randf_range(1.0, 2.5)
+		return
+	if mesgul:      # sözü bitene dek yeni iş yok
+		_state = "watch"
+		_dur = 0.5
+		return
+	if sakin and r < 0.62:
+		_state = "watch"
+		_dur = randf_range(2.0, 5.0)
+		_bak = 0.0 if r < 0.25 else randf_range(-0.7, 0.7)
 		return
 	if r < 0.45:
 		_state = "thrust"
@@ -329,9 +344,11 @@ var _gd: Node
 func _drop_stone(p: Person) -> void:
 	var fwd := _fwd(p)
 	var mi := _held if is_instance_valid(_held) else _stone_mesh()
+	# Taş elde durduğu yerden çıkar (sabit noktaya konuyordu: bir karede 30-40 cm öne sıçrıyordu)
+	if mi != _held or not mi.visible:
+		mi.global_position = p.global_position + Vector3(0, 2.0 * p.scale.y, 0) + fwd * 0.3
 	mi.visible = true
 	_held = null
-	mi.global_position = p.global_position + Vector3(0, 2.0, 0) + fwd * 0.5
 	_stones.append([mi, fwd * randf_range(1.5, 3.0) + Vector3(0, 1.0, 0)])
 
 

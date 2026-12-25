@@ -92,6 +92,7 @@ func _ready() -> void:
 	SavasAlani.rampa.call_deferred(walls)
 	walls.set_repair(LandWalls.STAGES - 3)
 	_build_walls_scene()
+	SavasAlani.siper_onu.call_deferred(self, OO)      # Hasan'ın ateşinden kovayla gelinen yolun iki yanı
 	# Hücum ovası temiz çayır gibiydi: çamur yollar, çukurlar, kırık kalaslar (bölüklerin, siperlerin ve yolun üstü boş)
 	SavasAlani.hucum.call_deferred(self, _ova(Vector3.ZERO).y, Rect2(-30.0, 38.2 + OO.z, 60.0, 34.0), 26, func(p: Vector3) -> bool:
 		for q: Vector3 in SQUADS + O_COVERS + [O_WATER, O_LADDERS]:

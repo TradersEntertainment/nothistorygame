@@ -146,13 +146,15 @@ static func _olympics(st: Node3D) -> void:
 	_base(st, Color("6a9a4a"))
 	var track := Props.ring(st, 0.15, 0.2, Vector3(0, 0.025, 0), Color("c8885a"))
 	track.scale = Vector3(1.9, 1, 1.15)
-	var piv := Node3D.new()
-	piv.position = Vector3(0, 0.03, 0)
-	st.add_child(piv)
+	# Koşucular yassı pistin üstünde kalır, yüzleri gidiş yönünde (dönen mil onları kaidenin dışına, arkadaki pencereye götürüyordu)
 	for k in 2:
-		var a := PI * k
-		_doll(piv, Vector3(cos(a) * 0.33, 0, sin(a) * 0.2), [Color("f2ede0"), Color("c8a060")][k], "", rad_to_deg(-a))
-	_spin(piv, 5.0)
+		var kosan := _doll(st, Vector3.ZERO, [Color("f2ede0"), Color("c8a060")][k])
+		var yer := func(a: float) -> void:
+			var b := a + PI * k
+			kosan.position = Vector3(cos(b) * 0.33, 0.03, sin(b) * 0.2)
+			kosan.rotation.y = atan2(-sin(b) * 0.33, cos(b) * 0.2)
+		yer.call(0.0)
+		kosan.create_tween().set_loops().tween_method(yer, 0.0, TAU, 5.0)
 	Props.box(st, Vector3(0.08, 0.05, 0.06), Vector3(0, 0.045, 0), Color("e8e4d8"))
 	Props.ring(st, 0.018, 0.028, Vector3(0, 0.08, 0), Color("4a8a2a"))
 
@@ -314,15 +316,15 @@ static func _newton(st: Node3D) -> void:
 	tw.tween_interval(1.4)
 	tw.tween_callback(func(): apple.visible = true)
 	tw.tween_property(apple, "position:y", 0.31, 0.45).from(0.46).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	# İrkilme elmanın çarpışından başlar (iki ayrı döngü her turda 0,64 sn kayıyordu)
+	tw.tween_callback(func():
+		var tw2 := nw.create_tween()
+		tw2.tween_property(nw, "scale", Vector3(1.1, 0.85, 1.1), 0.08)
+		tw2.tween_property(nw, "scale", Vector3.ONE, 0.25))
 	tw.tween_property(apple, "position", Vector3(0.12, 0.03, 0.08), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(0.6)
 	tw.tween_callback(func(): apple.visible = false)
 	tw.tween_property(apple, "position", Vector3(0.0, 0.46, 0.02), 0.01)
-	var tw2 := nw.create_tween().set_loops()
-	tw2.tween_interval(1.85)
-	tw2.tween_property(nw, "scale", Vector3(1.1, 0.85, 1.1), 0.08)
-	tw2.tween_property(nw, "scale", Vector3.ONE, 0.25)
-	tw2.tween_interval(1.27)
 
 
 # ---------------------------------------------------------------- 1769: buhar makinesi

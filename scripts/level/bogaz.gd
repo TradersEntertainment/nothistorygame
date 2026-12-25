@@ -17,6 +17,7 @@ const QUAY_Y := 1.0
 const OCAK := Vector3(-18.6, QUAY_Y, -9.4)      # işçilerin ateşi (mola verenler başında oturur)
 const QUAY_HALF := 255.0        # rıhtımın yarı uzunluğu (x): arazinin bütün genişliği
 const TOWER := Vector3(0.0, 0.0, -32.0)
+const TEPE_KULE := [Vector3(-32.0, 0.0, -91.0), Vector3(34.0, 0.0, -94.0)]      # tepedeki surun köşe kuleleri
 const TOWER_R := 9.0
 const TOP_Y := 14.5
 const DECK2_Y := 6.0
@@ -136,6 +137,7 @@ func _santiye_kaldir() -> void:
 			[Vector3(-3.4, QUAY_Y, -14.0), 70.0, "sohbet_el", "2f5fa8", "bork"], [Vector3(-2.2, QUAY_Y, -13.6), 250.0, "dinle", "b3262d", "bork"], [Vector3(24.6, QUAY_Y, -9.4), 20.0, "goge_bak", "6a4a3a", "turban"]]:
 		er.append([Transform3D(Basis(Vector3.UP, deg_to_rad(t[1])), t[0]), {"side": "O", "coat": Color(t[3]), "hat": t[4], "arm": "", "pose": t[2]}])
 	Crowd.idle_vary(Crowd.place(self, er, false, false), {"max_mm": 2, "turn": 0.25})
+	Crowd.yumusak(self, er)
 
 
 func make_november() -> void:
@@ -481,6 +483,21 @@ func _water() -> void:
 	sh.set_shader_parameter("streaks", 0.06)
 	m.material_override = sh
 	add_child(m)
+	# Boğaz iki yanda sürer (deniz ±700'de, karşı kıyıdan önce kesiliyordu); gölgelendirici dünya koordinatlı, ek yeri görünmez
+	for yan: float in [-1.0, 1.0]:
+		var um := MeshInstance3D.new()
+		var up := PlaneMesh.new()
+		up.size = Vector2(1500.0, 1200.0)
+		up.subdivide_width = 24
+		up.subdivide_depth = 20
+		um.mesh = up
+		um.name = "DenizUc"
+		um.position = Vector3(yan * 1450.0, 0.0, 560.0)
+		um.material_override = sh
+		um.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		um.set_meta("no_walk", true)
+		add_child(um)
+	_rumeli_uclari()
 	# Akıntıburnu kayaları (güneyde, +x)
 	var kaya: Array = []
 	for k in 6:
@@ -491,6 +508,87 @@ func _water() -> void:
 	var kr := RandomNumberGenerator.new()
 	kr.seed = 120
 	Moloz.serp(self, kaya, kr, "Kaya")
+
+
+## Rıhtımın ötesinde Rumeli kıyısının yüksekliği (|x| > 255): 255'te yamaçla aynı, uzaklaştıkça koy, burun ve sırt
+static func rumeli_y(x: float, z: float) -> float:
+	var d := maxf(absf(x) - 255.0, 0.0)
+	var ac := smoothstep(0.0, 140.0, d)
+	var kiyi := -5.0 + ac * (17.0 * sin(x * 0.0075 + 0.9) + 7.0 * sin(x * 0.021) - 4.0)      # su çizgisinin z'si
+	var ic := z - (kiyi + 5.0) * smoothstep(-200.0, -40.0, z)      # yamaç kıyıyla birlikte girip çıkar, tepede düzelir
+	var h := ground_y(x, minf(ic, -16.2))
+	h += ac * smoothstep(-40.0, -230.0, z) * (16.0 + 13.0 * sin(x * 0.0065 + 2.0))
+	h *= 1.0 - 0.45 * ac * exp(-pow((absf(x) - 620.0) / 70.0, 2.0))      # dere ağzı
+	return lerpf(-2.6, h, smoothstep(kiyi + 5.0, kiyi - 7.0, z))
+
+
+## Rumeli kıyısı rıhtımın iki ucundan öteye uzanır: yamaç x ±260'ta bıçakla kesilmiş gibi bitiyordu. Oyuncu ±256'dan öteye geçemez
+func _rumeli_uclari() -> void:
+	var hf := func(x: float, z: float) -> float: return rumeli_y(x, z)
+	var cf := func(x: float, z: float, y: float, steep: float) -> Color:
+		var c := Color("6a7a44").lerp(Color("8a7a58"), clampf(0.5 + 0.5 * sin(x * 0.05 + z * 0.03), 0.0, 1.0) * 0.5)
+		c = c.lerp(Color("8f8062"), smoothstep(1.3, 0.5, y))      # çakıllı kıyı
+		return c.darkened(clampf(steep * 0.5, 0.0, 0.25))
+	var adim := 245.0 / 30.0      # yamacın ızgara satırları: ek yerinde basamak kalmaz
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3460
+	var tur := {"fistik_cami": Vector2(0.6, 0.95), "ihlamur": Vector2(0.5, 0.9), "servi": Vector2(0.55, 1.0), "defne": Vector2(0.8, 1.3), "cali": Vector2(0.8, 1.9)}
+	var xf := {}
+	var rk := {}
+	for t: String in tur:
+		xf[t] = []
+		rk[t] = []
+	var uz := {"tac": [], "servi": []}
+	var ur := {"tac": [], "servi": []}
+	for yan: float in [-1.0, 1.0]:
+		var uc := LowPoly.terrain(minf(yan * 254.0, yan * 1400.0), maxf(yan * 254.0, yan * 1400.0), -260.0, -260.0 + 36.0 * adim, 84, 36, hf, cf, 1.0)
+		uc.name = "RumeliUc"
+		var ortu := uc.get_node_or_null("ZeminOrtu")
+		if ortu != null:
+			uc.remove_child(ortu)
+			ortu.free()
+		uc.remove_from_group("lp_terrain")
+		uc.set_meta("no_walk", true)
+		add_child(uc)
+		# Yakında gerçek ağaçlar, 170 m'den ötede karşı yakanın hafif ağaçları; koru koru
+		var yer: Array[Vector2] = []
+		for i in 1300:
+			var yakin := i < 280
+			var x := yan * (rn.randf_range(262.0, 430.0) if yakin else rn.randf_range(430.0, 1390.0))
+			var z := -14.0 - pow(rn.randf(), 1.2) * 235.0
+			var y := rumeli_y(x, z)
+			if y < 1.6 or sin(x * 0.031 + z * 0.017) + sin(x * 0.013 - z * 0.041) < (0.1 if yakin else -0.1):
+				continue
+			var ara := 5.5 if yakin else 8.0
+			var bos := true
+			for o in yer:
+				if o.distance_squared_to(Vector2(x, z)) < ara * ara:
+					bos = false
+					break
+			if not bos:
+				continue
+			yer.append(Vector2(x, z))
+			var ton := rn.randf_range(0.92, 1.12)
+			if yakin:
+				var t: String = ["fistik_cami", "ihlamur", "servi", "defne", "cali", "cali"][rn.randi() % 6]
+				var s := rn.randf_range((tur[t] as Vector2).x, (tur[t] as Vector2).y)
+				(xf[t] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU) * Basis.from_scale(Vector3.ONE * s), Vector3(x, y - 0.12, z)))
+				(rk[t] as Array).append(Color(ton * 1.12, ton * 1.12, ton * 1.24))
+			elif rn.randf() < 0.25:
+				var s := rn.randf_range(0.7, 1.2)
+				(uz["servi"] as Array).append(Transform3D(Basis.from_scale(Vector3(3.0 * s, 12.0 * s, 3.0 * s)), Vector3(x, y - 0.5, z)))
+				(ur["servi"] as Array).append(Color("2c4028").lerp(Color("3c5030"), rn.randf()))
+			else:
+				var s := rn.randf_range(5.0, 9.5)
+				(uz["tac"] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU) * Basis.from_scale(Vector3(s * 1.1, s * rn.randf_range(0.75, 1.0), s)), Vector3(x, y - 0.6, z)))
+				(ur["tac"] as Array).append(([Color("4a5a30"), Color("5c6236"), Color("41522d")][rn.randi() % 3] as Color).darkened(rn.randf() * 0.18))
+	for t: String in tur:
+		if not (xf[t] as Array).is_empty():
+			Scenery.scatter(self, BitkiKit.agac(t, 1), xf[t], rk[t], null, -1.0).set_meta("no_walk", true)      # oraya varılmaz: gövdeler katı değil
+	for t: String in uz:
+		var mm := Scenery.scatter(self, _uzak_agac(t == "servi"), uz[t], ur[t], LowPoly.vertex_color_material())
+		mm.set_meta("no_walk", true)
+		mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Uzak rıhtımın harç yerleri: tekne ve yanında kum yığını (karıcı ve kum hamalı: karadan_hamal.gd)
@@ -663,6 +761,7 @@ func _uzak_rihtim(izler: Array) -> void:
 	Kit.kaba(yt, tas, "UzakTas")
 	Mutfak.direkler(self, tom, Color("7b603f"), 3396)
 	Crowd.idle_vary(Crowd.place(self, kisi, false, false), {"max_mm": 4, "turn": 0.25})
+	Crowd.yumusak(self, kisi)
 	# Rıhtıma bağlı yük kayıkları: oturakları, yatık kürekleri, içinde yük; baştan ve kıçtan halatla kazığa
 	var govde := LowPoly.hull([{"z": -3.4, "w": 0.1, "top": 0.95, "bottom": 0.4}, {"z": -1.0, "w": 1.0, "top": 0.75, "bottom": -0.1}, {"z": 1.4, "w": 0.95, "top": 0.75, "bottom": -0.1},
 			{"z": 3.4, "w": 0.1, "top": 1.0, "bottom": 0.5}], Color("4a3422"), Color("6a4a2c"), 0.6)
@@ -724,7 +823,9 @@ func _tower() -> void:
 	# Perde duvar: kuleden yamaca (doğu ucu Zağanos kulesinin içine kadar: arada iki buçuk metre açıklık kalıyordu)
 	var yarim_t: Array = []      # örülmekte olan sıralar
 	var bitmis_t: Array = []     # kasımdaki mazgallar
-	for spec in [[Vector3(TOWER_R, 0, -2.0), Vector3(72.6, 0, -62.0)], [Vector3(-TOWER_R, 0, -2.0), Vector3(-70.0, 0, -58.0)]]:
+	# Sonraki üç parça hisarın tepedeki suru: iki yamaç kulesini arkadan bağlar (hisarın arkası açıktı); örgüsü bitmiş
+	for spec in [[Vector3(TOWER_R, 0, -2.0), Vector3(72.6, 0, -62.0)], [Vector3(-TOWER_R, 0, -2.0), Vector3(-70.0, 0, -58.0)],
+			[Vector3(-74.0, 0, -65.0) - TOWER, TEPE_KULE[0], true], [(TEPE_KULE[0] as Vector3) - TOWER, TEPE_KULE[1], true], [(TEPE_KULE[1] as Vector3) - TOWER, Vector3(76.0, 0, -71.5), true]]:
 		var a: Vector3 = TOWER + (spec[0] as Vector3)
 		var b: Vector3 = spec[1]
 		# Yamaca basamak basamak tırmanan parçalar: her parça kendi en alçak zeminine kadar iner, üstte mazgallar
@@ -745,7 +846,7 @@ func _tower() -> void:
 			Props.make_solid(w)          # perde duvarın içinden yürünmez
 			w.visible = false
 			perde.append([mid, yaw, 3.0, seg, lo, top, lo + 2.0])
-			if k >= 6:      # uçta örgü sürüyor: diş yok, sıralar yarım, taşlar üstünde bekliyor (sur çizgisi cetvel gibiydi)
+			if k >= 6 and (spec as Array).size() < 3:      # uçta örgü sürüyor: diş yok, sıralar yarım, taşlar üstünde bekliyor (sur çizgisi cetvel gibiydi)
 				for j in 7:
 					if eksik.randf() < 0.3:
 						continue
@@ -760,18 +861,31 @@ func _tower() -> void:
 				var mp := p0.lerp(p1, (j + 0.5) / 3.0)
 				dis_t.append([Vector3(mp.x, top - 0.02, mp.z), Vector3(3.2, 1.0 + 0.12 * ((j + k) % 3), 1.0), yaw, C_STONE.darkened(0.1 + 0.05 * ((j * 2 + k) % 3))])
 		Kit.orgu_duvar(self, perde, C_STONE.lightened(0.24), 3373 + int(b.x))
+	# Tepe surunun iki köşesinde küçük yuvarlak kule (duvarın köşede açılan ağzını da örter)
+	for c: Vector3 in TEPE_KULE:
+		var ky := ground_y(c.x, c.z)
+		var kg := Props.cyl(self, 3.6, 15.0, Vector3(c.x, ky + 5.0, c.z), Color.WHITE, Vector3.ZERO, 16)
+		kg.visible = false
+		Props.make_solid(kg)
+		kg.set_meta("no_climb", true)
+		Kit.orgu_kule(self, Vector3(c.x, 0, c.z), 3.6, ky - 2.0, ky + 12.5, C_STONE.lightened(0.26), 3420 + int(c.x), 0.2)
+		_mazgal_pencere(Vector3(c.x, ky, c.z), 3.6, [[0.0, 7.4], [PI, 7.4], [PI + 0.9, 4.6]])
+		for i in 9:
+			var a := TAU * i / 9.0
+			dis_t.append([Vector3(c.x + sin(a) * 3.15, ky + 12.48, c.z + cos(a) * 3.15), Vector3(1.3, 1.05 + 0.1 * (i % 3), 0.8), rad_to_deg(a), C_STONE.darkened(0.08 + 0.05 * (i % 3))])
 	Kit.yontma(self, dis_t, false, "SurDis")
 	_iki_hal(yarim_t, bitmis_t, "SurUst")
 	var ka := TOWER + Vector3(-TOWER_R, 0, -2.0)
 	_hisar_kapisi(ka.lerp(Vector3(-70.0, 0, -58.0), 0.25), Vector3(-70.0, 0, -58.0) - ka)
+	_hisar_kapisi((TEPE_KULE[0] as Vector3).lerp(TEPE_KULE[1], 0.45), (TEPE_KULE[1] as Vector3) - (TEPE_KULE[0] as Vector3), true)      # dağ kapısı
 
 
 ## Hisarın rıhtıma bakan kapısı (surda hiç kapı yoktu): kapalı iki kanat, dövme demir kuşak ve kabara, taş söve, üstünde iri atkı
-## ve boşaltma taşları, önünde basamaklı eşik. o: surun ekseninde kapının ortası, yon: surun yönü
-func _hisar_kapisi(o: Vector3, yon: Vector3) -> void:
+## ve boşaltma taşları, önünde basamaklı eşik. o: surun ekseninde kapının ortası, yon: surun yönü, dag: yüzü tepeye bakar
+func _hisar_kapisi(o: Vector3, yon: Vector3, dag := false) -> void:
 	var u := Vector3(yon.x, 0, yon.z).normalized()
 	var n := Vector3(-u.z, 0, u.x)
-	if n.z < 0.0:
+	if (n.z < 0.0) != dag:
 		n = -n
 	u = Vector3.UP.cross(n)
 	var yd := rad_to_deg(atan2(n.x, n.z))
@@ -1283,7 +1397,7 @@ func _far_shore() -> void:
 	# Rumeli yakası: yamaçta çadırlar (inşaat ordugâhı) ve ağaçlar
 	var hf := func(x: float, z: float) -> float:
 		return ground_y(x, z)
-	Scenery.camp(self, Vector3(0, 0, -150), 60.0, 120.0, 90, [Rect2(-60.0, -100.0, 120.0, 90.0)], hf, 3301)
+	Scenery.camp(self, Vector3(0, 0, -150), 60.0, 120.0, 90, [Rect2(-60.0, -100.0, 120.0, 90.0), Rect2(-92.0, -90.0, 32.0, 80.0), Rect2(60.0, -98.0, 34.0, 88.0)], hf, 3301)      # surun içine ve hattına çadır kurulmaz
 	_yamac_agaclari()
 
 

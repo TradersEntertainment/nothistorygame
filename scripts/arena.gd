@@ -62,8 +62,9 @@ func _ready() -> void:
 	walls.make_dawn(0.01)
 	# Oyun alanı: gedik önü ve peribolos; sınırlar görünmez duvar
 	var zc := LandWalls.BREACH.z
-	for spec in [[Vector3(0.4, 6, 30), Vector3(-9.0, 3, zc - 4.0)], [Vector3(0.4, 6, 30), Vector3(9.0, 3, zc - 4.0)],
-			[Vector3(18, 6, 0.4), Vector3(0, 3, zc - 16.0)], [Vector3(18, 6, 0.4), Vector3(0, 3, zc + 6.5)]]:
+	# (hendeğin dibinden başlar: y 0'dan başlayınca altından geçiliyordu)
+	for spec in [[Vector3(0.4, 9.5, 30), Vector3(-9.0, 1.5, zc - 4.0)], [Vector3(0.4, 9.5, 30), Vector3(9.0, 1.5, zc - 4.0)],
+			[Vector3(18, 9.5, 0.4), Vector3(0, 1.5, zc - 16.0)], [Vector3(18, 9.5, 0.4), Vector3(0, 1.5, zc + 6.5)]]:
 		var b := Props.solid(self, spec[0], spec[1], Color.WHITE)
 		b.get_child(0).visible = false
 		b.set_meta("no_climb", true)

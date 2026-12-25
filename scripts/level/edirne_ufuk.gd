@@ -182,16 +182,16 @@ static func uc_serefeli(parent: Node3D, pos: Vector3) -> void:
 	g.kutu(Vector3(0, 6.5, -13.0), Vector3(60.0, 13.0, 25.0), TAS)
 	g.kutu(Vector3(0, 13.4, -13.0), Vector3(61.0, 0.8, 26.0), TAS_K)      # saçak silmesi
 	# büyük kubbe: altıgen kaide, payandalı kasnak
-	g.cokgen(Vector3(0, 0, -13.0), 15.2, 6, 13.0, 17.2, TAS, PI / 6.0)
-	g.cokgen(Vector3(0, 0, -13.0), 13.8, 12, 17.2, 20.2, TAS_K, 0.0)
+	g.cokgen(Vector3(0, 0, -13.0), 12.4, 6, 13.0, 17.2, TAS, PI / 6.0)      # harimin yarı derinliği 12,5: taşan köşelerin altı boştu
+	g.cokgen(Vector3(0, 0, -13.0), 11.9, 12, 17.2, 20.2, TAS_K, 0.0)
 	for i in 12:
 		var a := TAU * i / 12.0
-		g.cokgen(Vector3(cos(a) * 13.7, 0, -13.0 + sin(a) * 13.7), 0.95, 6, 14.0, 21.4, TAS.lightened(0.05))
+		g.cokgen(Vector3(cos(a) * 11.5, 0, -13.0 + sin(a) * 11.5), 0.9, 6, 14.0, 21.4, TAS.lightened(0.05))
 	for i in 24:
 		var a := TAU * (i + 0.5) / 24.0
 		var nn := Vector3(cos(a), 0, sin(a))
-		g.pencere(Vector3(0, 17.8, -13.0) + nn * 13.55, Vector3(-nn.z, 0, nn.x), nn, 1, 0.0, 1.0, 2.0)
-	g.kubbe(Vector3(0, 19.6, -13.0), 12.6, 1.4, 36, 4.0)
+		g.pencere(Vector3(0, 17.8, -13.0) + nn * 11.65, Vector3(-nn.z, 0, nn.x), nn, 1, 0.0, 1.0, 2.0)
+	g.kubbe(Vector3(0, 19.6, -13.0), 11.0, 1.4, 36, 4.0)
 	for sx: float in [-1.0, 1.0]:
 		for z: float in [-19.4, -6.6]:
 			g.cokgen(Vector3(sx * 22.6, 0, z), 6.2, 8, 13.0, 14.8, TAS_K, PI / 8.0)

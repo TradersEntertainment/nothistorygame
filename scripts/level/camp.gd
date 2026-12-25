@@ -17,6 +17,14 @@ const MARKET_SPAWN := Vector3(6.2, 0.0, -2.0)
 const HASAN_POS := Vector3(-1.0, 0.0, GATE_Z + 0.7)
 const HUSEYIN_POS := Vector3(1.0, 0.0, GATE_Z + 0.7)
 
+## Arazi ızgarası: 4 m aralık. İki yanda ±130 m: uzak çadırların ve ateşlerin de altı dolu (±90'da bitiyordu)
+const AX := 130.0
+const AZ0 := -90.0 - 10.0 * 230.0 / 58.0
+const AZ1 := 140.0 + 3.0 * 230.0 / 58.0
+const ANX := 65
+const ANZ := 71
+
+var _arazi_n: FastNoiseLite
 var hasan: Soldier
 var huseyin: Soldier
 var lights: Array = []
@@ -39,27 +47,58 @@ func _process(delta: float) -> void:
 	Night.flicker(lights, _t)
 
 
+func _hf(x: float, z: float) -> float:
+	if _arazi_n == null:
+		_arazi_n = FastNoiseLite.new()
+		_arazi_n.seed = 4
+		_arazi_n.frequency = 0.03
+	return _arazi_n.get_noise_2d(x, z) * clampf((Vector2(x, z).length() - 18.0) / 30.0, 0.0, 1.0) * 4.0
+
+
+## (x, z)'de görünen zemin
+func _yuz(x: float, z: float) -> float:
+	return LowPoly.surface_y(x, z, -AX, AX, AZ0, AZ1, ANX, ANZ, _hf)
+
+
+## r yarıçaplı çevrede zeminin en alçak ve en yüksek yeri
+func _yayla(p: Vector3, r: float) -> Vector2:
+	var s := LowPoly.seat(p.x, p.z, r * 0.75, r * 0.75, _yuz)
+	return Vector2(s.x + 0.35, s.y)
+
+
+## Çadır yamaca kazıklanır: eğimin dörtte üçü kadar yatar, eteğinin en alçak yeri zemine değer (hepsi y = 0'daydı)
+func _cadir_oturt(t: Node3D, p: Vector3, r: float, yaw: float) -> void:
+	var s := r * 0.9
+	var n := Vector3(_yuz(p.x - s, p.z) - _yuz(p.x + s, p.z), 2.0 * s, _yuz(p.x, p.z - s) - _yuz(p.x, p.z + s)).normalized()
+	n = Vector3.UP.lerp(n, 0.75).normalized()
+	var y := _yuz(p.x, p.z)
+	var alcak := 0.0
+	for k in 8:
+		var o := Vector3(sin(TAU * k / 8.0), 0, cos(TAU * k / 8.0)) * s
+		alcak = minf(alcak, _yuz(p.x + o.x, p.z + o.z) - y + (n.x * o.x + n.z * o.z) / n.y)
+	t.transform = Transform3D(Basis(Quaternion(Vector3.UP, n)) * Basis(Vector3.UP, yaw), Vector3(p.x, y + alcak - 0.03, p.z))
+
+
 func _build_ground() -> void:
-	var noise := FastNoiseLite.new()
-	noise.seed = 4
-	noise.frequency = 0.03
-	var hf := func(x: float, z: float) -> float:
-		var d := Vector2(x, z).length()
-		return noise.get_noise_2d(x, z) * clampf((d - 18.0) / 30.0, 0.0, 1.0) * 4.0
+	_hf(0.0, 0.0)
+	var noise := _arazi_n
 	var cf := func(x: float, z: float, y: float, steep: float) -> Color:
 		if absf(x) < PEN_X and z > PEN_Z0 and z < GATE_Z + 14.0:
 			return Color("4a3a2a").lerp(Color("3a3024"), noise.get_noise_2d(x * 4.0, z * 4.0) * 0.5 + 0.5)
 		return Color("26331f").lerp(Color("34402a"), noise.get_noise_2d(x * 3.0, z * 3.0) * 0.5 + 0.5)
 	load("res://scripts/level/zemin.gd").yore("ordugah", self)      # ZEMİN: yöre paleti
-	add_child(LowPoly.terrain(-90.0, 90.0, -90.0, 140.0, 45, 58, hf, cf))
-	_ground_wear(hf)
-	# Görünmez düz zemin (çarpışma)
+	# Arazi kurulurken katı: tepede de çukurda da görünen yüzeye basılır
+	var arazi := LowPoly.terrain(-AX, AX, AZ0, AZ1, ANX, ANZ, _hf, cf)
+	add_child(arazi)
+	LowPoly.solid(arazi)
+	_ground_wear()
+	# Ortadaki düz alanın altı dolu kalsın (bütün ordugâhı kaplıyordu: çukurların üstünde havada yürünüyordu)
 	var floor_body := StaticBody3D.new()
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(200, 1, 260)
+	box.size = Vector3(22, 1, 22)
 	shape.shape = box
-	shape.position = Vector3(0, -0.5, 25)
+	shape.position = Vector3(0, -0.5, 0)
 	floor_body.add_child(shape)
 	add_child(floor_body)
 
@@ -67,9 +106,8 @@ func _build_ground() -> void:
 ## Gece ordugâhının zemini (Nature.ground_detail, her tür tek çoklu ağ, çarpışmasız): esir alanında ve kapı
 ## önünde çiğnenmiş çamur, ayak izleri (çadırdan kapıya), saman (çadır ve saman yığını çevresi), ateş diplerinde kül ve
 ## kömür; çitin dışında at izleri, ot öbekleri ve taş. Eskiden tek renk koyu düz levhaydı.
-func _ground_wear(hf: Callable) -> void:
-	var sy := func(x: float, z: float) -> float:
-		return LowPoly.surface_y(x, z, -90.0, 90.0, -90.0, 140.0, 45, 58, hf)
+func _ground_wear() -> void:
+	var sy := _yuz
 	var pen := Rect2(-PEN_X + 0.3, PEN_Z0 + 0.3, PEN_X * 2.0 - 0.6, GATE_Z - PEN_Z0 + 13.0)
 	var in_pen := func(x: float, z: float) -> bool: return absf(x) < PEN_X - 0.3 and z > PEN_Z0 + 0.3 and z < GATE_Z - 0.3
 	var near_gate := func(x: float, z: float) -> bool: return absf(x) < 4.0 and z > GATE_Z - 4.0 and z < GATE_Z + 18.0
@@ -182,6 +220,8 @@ func _build_pen() -> void:
 		# kalıyor, yığının tam arkasındaki oyuncu yine görülüyordu
 		var by := (1.8 if i % 2 == 0 else 1.7) if yeni else 1.1
 		var alt := Props.solid(self, Vector3(1.2, by, 0.9), p + Vector3(0, by * 0.5, 0), Color("8a6440"), Vector3(0, i * 17, 0))
+		# Fıçı sandıkla birlikte döner (son iki siperde sandığın 7-11 cm içindeydi); katısı da aynı noktada
+		var fk := p + Vector3(-0.98, 0, 0.4).rotated(Vector3.UP, deg_to_rad(i * 17.0))
 		if yeni:      # ASCI 44: düz kutu ve silindir yerine çemberli sandıklar, fıçı, üstte çuval ya da küçük sandık
 			alt.get_child(0).visible = false
 			_sandik(p, i * 17.0, Vector3(1.2, 1.1, 0.95))
@@ -191,12 +231,12 @@ func _build_pen() -> void:
 			else:
 				for k in 2:
 					Mutfak.esya(self, "esya_barut_torbasi", ust + Vector3(-0.3 + k * 0.5, 0, 0.05 * k), Vector3(0.44, 0.6, 0.4), i * 40.0 + k * 100.0, {"ton": Color(0.86, 0.74, 0.56)})
-			Mutfak.esya(self, "esya_fici", p + Vector3(-0.9, 0, 0.4), Vector3(0.7, 0.92, 0.7), i * 63.0)
+			Mutfak.esya(self, "esya_fici", fk, Vector3(0.7, 0.92, 0.7), i * 63.0)
 		else:
 			Props.box(self, Vector3(0.9, 0.8, 0.8), p + Vector3(0.2, 1.5, 0.05), Color("9a7448"), Vector3(0, i * 17 + 10, 0))
-			Props.cyl(self, 0.35, 0.9, p + Vector3(-0.9, 0.45, 0.4), Color("6a4a2c"), Vector3.ZERO, 8)
+			Props.cyl(self, 0.35, 0.9, fk + Vector3(0, 0.45, 0), Color("6a4a2c"), Vector3.ZERO, 8)
 		var barrel := StaticBody3D.new()
-		barrel.position = p + Vector3(-0.9, 0.45, 0.4)
+		barrel.position = fk + Vector3(0, 0.45, 0)
 		var sh := CollisionShape3D.new()
 		var cy := CylinderShape3D.new()
 		cy.radius = 0.35
@@ -282,13 +322,28 @@ func _agil_kapisi() -> void:
 	Flame.glow(self, Vector3(0.55, 2.35, z), 0.7, 0.45, Color("ffe0a0"), Color("ff9a3a"))
 
 
+## Kapının dışında iki yanda sırıklı alçak çit (at çiti): kapıdan çıkan yandan dolanmaz, nöbetçilerin yanından geçer.
+## Yerinde 3 m'lik görünmez duvar vardı.
+func _kapi_citi(x: float) -> void:
+	var z0 := GATE_Z + 0.2
+	var z1 := ESCAPE_Z + 0.7
+	var l: Array = []
+	for i in 4:
+		var z := lerpf(z0, z1, i / 3.0)
+		l.append([Vector3(x, -0.25, z), Vector3(x + 0.03 * sin(i * 2.3 + x), 1.52 + 0.07 * sin(i * 1.9 + x), z), 0.07])
+	for h: float in [0.42, 0.86, 1.3]:
+		for i in 3:
+			var ic := -0.09 * signf(x)
+			l.append([Vector3(x + ic, h + 0.04 * sin(i * 2.0 + h * 9.0), lerpf(z0, z1, i / 3.0) - 0.16), Vector3(x + ic, h + 0.04 * cos(i * 3.0 + h * 5.0), lerpf(z0, z1, (i + 1) / 3.0) + 0.16), 0.045])
+	Mutfak.direkler(self, l, Color("6e5238"), 91 + int(x))
+	for i in 4:
+		Stage.rope_wrap(self, Vector3(x, 0.8, lerpf(z0, z1, i / 3.0)), 0.13, 0.0, 0.12, 3.0, 0.012, Color("a08256"))
+	Mutfak.kati(self, Vector3(0.24, 1.7, z1 - z0 + 0.3), Vector3(x, 0.85, (z0 + z1) * 0.5))
+
+
 func _build_gate() -> void:
-	# Kapının dışındaki şerit (nöbetçilerin arası): yandan dolanıp kaçış çizgisini (ESCAPE_Z) geçmeden bütün ordugâha,
-	# oradan dünyanın kenarına yürünüyordu. İki yanda görünmez duvar: kapıdan çıkan ileri, nöbetçilerin yanından geçer.
 	for sx: float in [-1.0, 1.0]:
-		var side := Props.solid(self, Vector3(0.3, 3.0, ESCAPE_Z - GATE_Z + 0.6), Vector3(sx * 4.2, 1.5, (GATE_Z + ESCAPE_Z) * 0.5 + 0.2), Color.WHITE)
-		side.get_child(0).visible = false
-		side.set_meta("no_climb", true)
+		_kapi_citi(sx * 4.2)
 	lights.append(Night.torch(self, Vector3(-GATE_HALF - 0.3, 0, GATE_Z + 0.2), 2.6))
 	lights.append(Night.torch(self, Vector3(GATE_HALF + 0.3, 0, GATE_Z + 0.2), 2.6))
 	if Mutfak.acik():
@@ -339,18 +394,39 @@ func _build_camp() -> void:
 	rng.seed = 1453
 	var colors := [Color("d8cbb0"), Color("c8b894"), Color("e0d4b8"), Color("b8a888")]
 	var bands := [Color("8a2b22"), Color("2f5fa8"), Color("3a6b3a"), Color("c98a3a")]
+	var yr := RandomNumberGenerator.new()      # yer kaydırmanın zarı ayrı: çadırların boyu, rengi, yönü eskisi gibi
+	yr.seed = 1454
+	var yasak := [Rect2(-PEN_X - 3.0, -200.0, (PEN_X + 3.0) * 2.0, 200.0 + GATE_Z + 10.0)]
 	for i in 34:
 		var a := rng.randf_range(-PI * 0.95, PI * 0.95)
 		var r := rng.randf_range(18.0, 60.0)
 		var p := Vector3(sin(a) * r, 0, cos(a) * r + 8.0)
 		if absf(p.x) < PEN_X + 3.0 and p.z < GATE_Z + 10.0:
 			continue
-		var t := Night.tent(self, p, rng.randf_range(1.6, 2.6), colors[i % 4], bands[i % 4])
-		t.rotation.y = rng.randf() * TAU
+		var cr := rng.randf_range(1.6, 2.6)
+		var yaw := rng.randf() * TAU
+		var yer := Scenery.cadir_disina(self, p, cr * 1.1, yasak, yr)      # iç içe çadır olmasın; uzaktakiler de deftere bakar
+		if yer == Vector3.INF:
+			continue
+		Scenery.cadir_kaydet(self, yer, cr * 1.1)
+		_cadir_oturt(Night.tent(self, yer, cr, colors[i % 4], bands[i % 4]), yer, cr, yaw)
 	for i in 7:
 		var p := Vector3(rng.randf_range(-40, 40), 0, rng.randf_range(14, 50))
 		if absf(p.x) < 6.0:
 			p.x += 12.0
+		# Ateş yakın çevrenin en düz yerinde yanar, zemine oturur; başındakiler ve kazan kendi bastıkları yerde (hepsi y = 0'daydı)
+		var duz := INF
+		var ilk := p
+		for k in 81:
+			var q := ilk + Vector3(k % 9 - 4, 0, k / 9 - 4)
+			if absf(q.x) < 6.0 or Scenery.cadir_degiyor(self, q, 2.3, 0.0):
+				continue
+			var yy := _yayla(q, 2.2).y + 0.04 * Vector2(q.x - ilk.x, q.z - ilk.z).length()
+			if yy < duz:
+				duz = yy
+				p = q
+		p.y = _yuz(p.x, p.z)
+		Scenery.cadir_kaydet(self, p, 2.3)
 		lights.append(Night.campfire(self, p, 1.0))
 		# Ateş başında üç kişi: biri ayakta ısınır (ara sıra kıpırdanır), biri bağdaş kurmuş oturur, üçüncüsü (her ikinci
 		# ateşte) ateşin üstündeki kazanı kepçeyle karıştırır (eskiden üçü de kıpırtısız dikiliyordu)
@@ -358,16 +434,18 @@ func _build_camp() -> void:
 		for k in 3:
 			var a := TAU * k / 3.0 + 0.4
 			var at := p + Vector3(cos(a), 0, sin(a)) * 1.6
+			at.y = _yuz(at.x, at.z)
 			var yaw := atan2(-cos(a), -sin(a))
 			var coat: Color = [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a")][k]
 			if k == 2 and i % 2 == 0:
 				Stage.station(self, "stir_pot", p + Vector3(cos(a), 0, sin(a)) * 0.8, -Vector3(cos(a), 0, sin(a)),
-					{"fire": false, "person": false, "coat": coat, "hat": "bork", "seed": 4500 + i})
+					{"fire": false, "person": false, "coat": coat, "hat": "bork", "seed": 4500 + i, "ground": _yuz})
 				continue
 			if k == 1:
 				var ps := Person.new({"coat": coat, "pants": Color("3a2a1e"), "hat": "turban", "mustache": true, "beard": i % 2 == 1})
 				ps.set_meta("gderi_tip", "osm_azap")      # G25b: kadro modeli tipi
 				ps.position = p + Vector3(cos(a), 0, sin(a)) * 1.3
+				ps.position.y = _yuz(ps.position.x, ps.position.z)
 				ps.rotation.y = yaw
 				add_child(ps)
 				ps.set_activity("sit_ground")
@@ -400,6 +478,11 @@ func _build_camp() -> void:
 			continue
 		if absf(p.x) < PEN_X + 2.0 and p.z < GATE_Z + 2.0 and p.z > PEN_Z0 - 2.0:
 			continue
+		var yl := _yayla(p, 1.6)
+		if yl.y > 0.32 or Scenery.cadir_degiyor(self, p, 1.8, 0.0):      # araba ve atlar düzce yerde, çadırın dışında
+			continue
+		p.y = yl.x + yl.y * 0.35
+		Scenery.cadir_kaydet(self, p, 1.8)
 		dd.at(p, rng.randf() * TAU)
 		match spots % 5:
 			0: dd._c_horses()
@@ -411,13 +494,7 @@ func _build_camp() -> void:
 	dd.build(self)
 	# Gece ordugâhı: çitin ötesinde yüzlerce çadır ve ateş (ufuk boş kalmaz)
 	var avoid := [Rect2(-PEN_X - 6.0, PEN_Z0 - 6.0, (PEN_X + 6.0) * 2.0, GATE_Z - PEN_Z0 + 22.0)]
-	var noise := FastNoiseLite.new()
-	noise.seed = 4
-	noise.frequency = 0.03
-	var hf := func(x: float, z: float) -> float:
-		var d := Vector2(x, z).length()
-		return noise.get_noise_2d(x, z) * clampf((d - 18.0) / 30.0, 0.0, 1.0) * 4.0
-	Scenery.camp(self, Vector3(0, 0, 20), 22.0, 110.0, 260, avoid, hf, 1454, true)
+	Scenery.camp(self, Vector3(0, 0, 20), 22.0, 110.0, 260, avoid, _yuz, 1454, true)
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color("ffb050")
 	glow.emission_enabled = true
@@ -431,7 +508,9 @@ func _build_camp() -> void:
 		var p := Vector3(sin(a) * r, 0, cos(a) * r + 20.0)
 		if Scenery._blocked(p, avoid):
 			continue
-		p.y = hf.call(p.x, p.z) + 0.3
+		if Scenery.cadir_degiyor(self, p, 0.8, 0.0):      # çadırın içinde yanmasın
+			continue
+		p.y = _yuz(p.x, p.z) + 0.3
 		fires.append(Scenery._t(p, Vector3.ZERO, Vector3.ONE * rng.randf_range(0.8, 1.6)))
 	if Mutfak.acik():      # uzak ateşler: turuncu top yerine alev ve sıcak ışıması
 		var fp: Array = []
@@ -444,7 +523,8 @@ func _build_camp() -> void:
 		fm.material = glow
 		var fmi := Scenery.scatter(self, fm, fires, [])
 		fmi.material_override = glow
-	Scenery.hills(self, Vector3(0, 0, 20), 200.0, 26, Color("1a2418"), 44)
+	# Tepeler ufuk çizgisinin altında kalıyordu: gece göğünün önünde alçak, dalgalı bir sırt
+	Scenery.hills(self, Vector3(0, 11.0, 20), 240.0, 26, Color("1a2418"), 44)
 	# Ufukta surlar: meşale noktalarıyla
 	var wall_z := 150.0
 	var sur := Mutfak.acik()

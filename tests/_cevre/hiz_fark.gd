@@ -6,7 +6,7 @@ var _cam: Camera3D
 var _ciftler: Array = []
 var _sh: Array = []        # [rid, eski, yeni]
 var _vur := {}
-var _bol := "13"
+var _bol := "24"
 
 func basla(ch: Node) -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -25,12 +25,12 @@ func _kare(n: int) -> void:
 
 func _yur() -> void:
 	_mat_sina()
-	await _bolum("13", [])
-	for b: Array in [["26", [["kapi", Vector3(-9.6, 1.62, 7.2), Vector3(-5.58, 1.57, 10.18), 66.0], ["genis", Vector3(-9.6, 3.5, 12.0), Vector3(-30, 3, -20), 70.0]]],
-			["30o", [["kule1", Vector3(1.5, 13.65, 2.6), Vector3(-8, 12.6, 0.6), 65.0], ["kule3", Vector3(-9, 13.65, 0.6), Vector3(-20, 2, -14), 70.0]]]]:
+	await _bolum("24", [])
+	for b: Array in [["20o", [["ordu", Vector3(-14, -1.75, 124.6), Vector3(-28, -2.5, 115), 65.0], ["sur", Vector3(12.2, -1.93, 136), Vector3(8, 1, 60), 62.0]]],
+			["26", [["kapi", Vector3(-9.6, 1.62, 7.2), Vector3(-5.58, 1.57, 10.18), 66.0], ["genis", Vector3(-9.6, 3.5, 12.0), Vector3(-30, 3, -20), 70.0], ["sur", Vector3(-17, 1.7, -72.5), Vector3(-13.5, 5.5, -90), 75.0]]]]:
 		Engine.time_scale = 1.0
 		get_tree().paused = false
-		if is_instance_valid(_ch):
+		if is_instance_valid(_ch) and _ch != get_tree().current_scene:
 			_ch.queue_free()
 		_bol = b[0]
 		print("FARK geciliyor ", _bol)
@@ -94,17 +94,28 @@ func _topla() -> void:
 					shs[v] = true
 	for sh: Shader in shs:
 		var ham := _yorumsuz(sh.code)
-		var y := ham
+		var eski := ham
+		var yeni := ham
 		for c: Array in _ciftler:
+			if not ham.contains(c[3]):
+				continue
 			var e := _yorumsuz(c[1])
-			var n := y.count(e)
-			if n > 0:
-				y = y.replace(e, _yorumsuz(c[2]))
-				_vur[c[0]] = int(_vur.get(c[0], 0)) + n
-		if y != ham:
+			var y := _yorumsuz(c[2])
+			var yamali := (ham.contains(y) and not ham.contains(e)) if e.contains(y) else ham.contains(y)
+			if yamali:
+				eski = eski.replace(y, e)
+			elif ham.contains(e):
+				yeni = yeni.replace(e, y)
+			else:
+				_vur["YOK_" + c[0]] = int(_vur.get("YOK_" + c[0], 0)) + 1
+				continue
+			_vur[c[0]] = int(_vur.get(c[0], 0)) + 1
+		if yeni != eski:
+			var t0 := Shader.new()
+			t0.code = eski
 			var t := Shader.new()
-			t.code = y
-			_sh.append([sh.get_rid(), RenderingServer.shader_get_code(sh.get_rid()), RenderingServer.shader_get_code(t.get_rid())])
+			t.code = yeni
+			_sh.append([sh.get_rid(), RenderingServer.shader_get_code(t0.get_rid()), RenderingServer.shader_get_code(t.get_rid())])
 	print("FARK %s golgelendirici=%d degisen=%d vurus=%s" % [_bol, shs.size(), _sh.size(), str(_vur)])
 
 func _koy(i: int) -> void:
@@ -133,6 +144,24 @@ func _yer(ad: String) -> Node3D:
 	return en
 
 func _nokta_ekle(l: Array) -> void:
+	var pl = _ch.get("player")
+	var pp: Vector3 = (pl as Node3D).global_position + Vector3(0, 1.6, 0) if pl is Node3D else Vector3(0, 2, 0)
+	var on: Vector3 = -(pl as Node3D).global_basis.z if pl is Node3D else Vector3.FORWARD
+	for i in 3:
+		l.append(["goz%d" % i, pp, pp + on.rotated(Vector3.UP, TAU / 3.0 * i) * 5.0, 65.0])
+	l.append(["ust", pp + Vector3(0, 7, 0), pp + on * 14.0, 65.0])
+	if _bol != "20o":
+		var y := Node3D.new()
+		_ch.add_child(y)
+		y.global_position = pp + Vector3(0, 30, 0)
+		load("res://scripts/level/kir_esya.gd").yangin(y, 0.0, 0.6, 1.2)
+		l.append(["yangin1", y.global_position + Vector3(0, 0.5, 2.6), y.global_position + Vector3(0, 0.5, 0), 55.0])
+		l.append(["yangin2", y.global_position + Vector3(0.6, 2.6, 0.9), y.global_position + Vector3(0, 0.3, 0), 55.0])
+		var bk = load("res://scripts/level/buro_kisi.gd").new()
+		_ch.add_child(bk)
+		bk.set_process(false)
+		bk.global_position = pp + Vector3(0, 60, 0)
+		bk._huzme()
 	for ad: String in ["alev.", "yangin_alevi"]:
 		var g := _yer(ad)
 		if g:
@@ -148,6 +177,7 @@ func _nokta_ekle(l: Array) -> void:
 
 func _bolum(ad: String, noktalar: Array) -> void:
 	_bol = ad
+	await _bekle(1.0)
 	_nokta_ekle(noktalar)
 	var pl = _ch.get("player")
 	if noktalar.size() < 2 and pl is Node3D:
@@ -169,6 +199,7 @@ func _bolum(ad: String, noktalar: Array) -> void:
 	Engine.time_scale = 0.0
 	await _kare(20)
 	_topla()
+	await _koy(1)
 	var a: Array = []
 	var a2: Array = []
 	var b: Array = []
@@ -421,7 +452,11 @@ func _kisi_sina() -> void:
 			okuma += G._karin_kose.size() - once
 			en = maxf(en, absf(y - e))
 			n += 1
-		var hn = g.rig._held
+		var hn = g.rig.is_alet if is_instance_valid(g.rig.is_alet) else g.rig._held
+		if (hn == null or not is_instance_valid(hn)) and g.rig.elbow_r != null:
+			for q in (g.rig.elbow_r as Node).get_children():
+				if q is Node3D and (q as Node3D).visible and q.get_child_count() > 0 and not q.find_children("*", "MeshInstance3D", true, false).is_empty():
+					hn = q
 		if hn != null and is_instance_valid(hn) and vn < 12:
 			var rg = g.rig
 			var ea = rg.is_alet

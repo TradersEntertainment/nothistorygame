@@ -8,6 +8,8 @@ const ACI := Vector3(-42, 150, 0)      # güneş (gündüz ordugâhıyla aynı)
 const YUKSEKLIK := 42.0 * PI / 180.0
 const GUNES := 1.15
 const DOLGU := 0.3
+const GOK_UFUK := Color(0.60, 0.72, 0.80)
+const GOK_TEPE := Color(0.10, 0.27, 0.56)
 const Z0 := 9.15               # eşik: iç zeminin bittiği yer
 ## [x, z, yarıçap, renk, bant]: yolun iki yanında sıralar; öndekiler kapı açıklığını kapatmaz
 const CADIR := [
@@ -18,6 +20,41 @@ const CADIR := [
 	[-19.0, 41.0, 2.8, 1, 0], [18.5, 44.0, 2.8, 0, 1]]
 const RENK := [Color("d8cbb0"), Color("c8b894"), Color("e0d4b8")]
 const BANT := [Color("8a2b22"), Color("2f5fa8"), Color("3a6b3a"), Color("c98a3a")]
+
+
+## Saat yürüyorsa (acikdunya/gun_akisi.gd) kapıdan görünen gök, güneş ve gölgeler de saate uyar; yoksa öğle (değişmez)
+var _gok_mat: ShaderMaterial
+var _golge_mat: ShaderMaterial
+var _isiklar: Array = []           # [ışık, gündüz gücü, gündüz rengi]
+var _saat_t := 0.0
+var _pay := 1.0
+
+
+func _process(delta: float) -> void:
+	_saat_t -= delta
+	if _saat_t > 0.0:
+		return
+	_saat_t = 1.0
+	var ak = load("res://scripts/acikdunya/gun_akisi.gd").ornek
+	if not is_instance_valid(ak) or not (ak as Node).is_node_ready():
+		return
+	var y := float(ak.y)
+	var pay := smoothstep(-6.0, 14.0, y)
+	var alaca := smoothstep(-9.0, 0.0, y) * (1.0 - smoothstep(4.0, 22.0, y))      # güneş ufuktayken kızıllık
+	if absf(pay - _pay) + absf(alaca) < 0.002:
+		return
+	_pay = pay
+	var gece_u := Color(0.075, 0.095, 0.17)
+	var gece_t := Color(0.012, 0.02, 0.055)
+	var u := gece_u.lerp(GOK_UFUK, pay).lerp(Color(0.86, 0.5, 0.3), alaca * 0.7)
+	var t := gece_t.lerp(GOK_TEPE, pay)
+	_gok_mat.set_shader_parameter("ufuk", Vector3(u.r, u.g, u.b))
+	_gok_mat.set_shader_parameter("tepe", Vector3(t.r, t.g, t.b))
+	for i in _isiklar.size():
+		var l: SpotLight3D = _isiklar[i][0]
+		l.light_energy = lerpf(0.13 if i == 0 else 0.1, _isiklar[i][1], pay)      # gece ay ışığı
+		l.light_color = Color("9fb4ff").lerp(_isiklar[i][2], pay).lerp(Color("ff9a5a"), alaca * 0.6 if i == 0 else 0.0)
+	_golge_mat.set_shader_parameter("koyu", 0.55 * pay * (1.0 - alaca * 0.6))
 
 
 static func acik() -> bool:
@@ -104,6 +141,7 @@ func _isik(aci: Vector3, renk: Color, guc: float) -> void:
 	l.light_specular = 0.0
 	l.light_cull_mask = KATMAN
 	add_child(l)
+	_isiklar.append([l, guc, renk])
 
 
 ## Yere düşen yumuşak gölgeler, tek ağ: her biri güneş yönünde uzanan damla biçimi.
@@ -128,6 +166,7 @@ func _golgeler(liste: Array) -> void:
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled, depth_draw_never;
+uniform float koyu = 0.55;
 varying float boy;
 varying float iz;
 void vertex() { boy = COLOR.r * 16.0; iz = VERTEX.z; }
@@ -140,10 +179,11 @@ void fragment() {
 	float d = k < 0.0 ? length(p) - r1 : (k > a * h ? length(p - vec2(0.0, h)) - r2 : dot(p, vec2(a, b)) - r1);
 	float yum = mix(0.05, 0.4, clamp(UV.y / 6.0, 0.0, 1.0));
 	ALBEDO = vec3(0.045, 0.035, 0.03);
-	ALPHA = 0.55 * (1.0 - smoothstep(-yum, yum, d));
+	ALPHA = koyu * (1.0 - smoothstep(-yum, yum, d));
 }""".replace("ESIK", "%.3f" % (Z0 - 0.08))
 	var m := ShaderMaterial.new()
 	m.shader = sh
+	_golge_mat = m
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
 	mi.material_override = m
@@ -156,14 +196,17 @@ func _gok() -> void:
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
 render_mode unshaded, cull_front, shadows_disabled, fog_disabled;
+uniform vec3 ufuk = vec3(0.60, 0.72, 0.80);
+uniform vec3 tepe = vec3(0.10, 0.27, 0.56);
 varying vec3 yon;
 void vertex() { yon = VERTEX; }
 void fragment() {
 	float h = clamp(normalize(yon).y, 0.0, 1.0);
-	ALBEDO = mix(vec3(0.60, 0.72, 0.80), vec3(0.10, 0.27, 0.56), pow(h, 0.55));
+	ALBEDO = mix(ufuk, tepe, pow(h, 0.55));
 }"""
 	var m := ShaderMaterial.new()
 	m.shader = sh
+	_gok_mat = m
 	var sm := SphereMesh.new()
 	sm.radius = 150.0
 	sm.height = 300.0

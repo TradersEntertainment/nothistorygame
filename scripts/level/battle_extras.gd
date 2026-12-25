@@ -327,9 +327,11 @@ func populate(a: Vector3, b: Vector3, width: float, n_run: int, n_dead: int, n_w
 			pos = _ground(a.lerp(b, rng.randf()) + perp * rng.randf_range(-width * 0.5, width * 0.5))
 		laid.append(pos)
 		var p := _person(100 + i, pos)
-		_lay(p, rng.randf() < 0.5)
-		for k in rng.randi_range(1, 3):
-			_stick(p, Vector3(rng.randf_range(-0.15, 0.15), rng.randf_range(0.9, 1.35), 0.12))
+		var sirtustu := rng.randf() < 0.5
+		_lay(p, sirtustu)
+		var ok_n := rng.randi_range(1, 3)
+		for k in maxi(1, ok_n - 1):
+			_stick(p, Vector3(rng.randf_range(-0.15, 0.15), rng.randf_range(0.9, 1.35), 0.12), not sirtustu)
 		if rng.randf() < 0.6:
 			var sh := Node3D.new()
 			add_child(sh)
@@ -339,6 +341,8 @@ func populate(a: Vector3, b: Vector3, width: float, n_run: int, n_dead: int, n_w
 				Kavrama.model_tak(kalkan(sh, Color("8a2a2a")), "shield_osm")      # ASCI 44: yerdeki kalkanlar düz diskti
 			else:
 				Kavrama.model_tak(Blades.shield(sh, Color("5a2a24"), Color("9aa0a8")), "shield_biz")
+			if ok_n > 1:      # oklardan biri yerdeki kalkanda
+				_stick(sh, Vector3(rng.randf_range(-0.13, 0.13), rng.randf_range(-0.16, 0.16), 0.05))
 		if rng.randf() < 0.5:
 			_leke.append([to_local(_ground(pos)), rng.randf_range(0.35, 0.55)])
 	for i in n_dead * 2:
@@ -403,10 +407,10 @@ func _debris(at: Vector3) -> void:
 				var mi := MeshInstance3D.new()
 				mi.mesh = Assault.arrow_mesh()
 				n.add_child(mi)
-				var p := Vector3(rng.randf_range(-0.7, 0.7), 0.25, rng.randf_range(-0.7, 0.7))
-				mi.position = p
-				mi.rotation = Vector3(-1.1 + rng.randf_range(-0.2, 0.2), rng.randf() * TAU, 0)
-				preload("res://scripts/level/flame.gd").tongue(n, p + Vector3(0, 0.3, 0), 0.1, 0.2, 1.8)      # parlak sarı toptu, lamba gibi duruyordu
+				var p := Vector3(rng.randf_range(-0.7, 0.7), 0.0, rng.randf_range(-0.7, 0.7))
+				# ucu toprakta (temreni havaya bakıyordu); üstüpü temrenin ardında sarılı, alev yere yakın
+				mi.transform = Assault.sapli(p, Vector3(0, 0, 1.0 if side == "osm" else -1.0), rng, 0.0, false, Vector2(0.06, 0.12))
+				preload("res://scripts/level/flame.gd").tongue(n, p + Vector3(0, 0.12, 0), 0.1, 0.2, 1.8)      # parlak sarı toptu, lamba gibi duruyordu
 		3:
 			# Dağılmış barikat kalasları
 			for k in 3:
@@ -418,12 +422,15 @@ func _debris(at: Vector3) -> void:
 			_leke.append([to_local(n.global_position), rng.randf_range(0.4, 0.7)])
 
 
-func _stick(p: Node3D, local: Vector3) -> void:
+## Gövdeye (ya da kalkana) saplı ok: local yüzeydeki giriş noktası (ön yüz +z; sirt: arkadan). Ucu 8-14 cm içeride, tüyü
+## dışarıda, yukarıdan aşağı geliyor (eskiden gövdeyi yandan delip geçen, rastgele dönük oklardı)
+func _stick(p: Node3D, local: Vector3, sirt := false) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = Assault.arrow_mesh()
 	p.add_child(mi)
-	mi.position = local
-	mi.rotation = Vector3(rng.randf_range(-0.5, 0.5) - 0.3, rng.randf() * TAU, rng.randf_range(-0.4, 0.4))
+	var y := -1.0 if not sirt else 1.0
+	var d := Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.7, -0.15), y).normalized()
+	mi.transform = Transform3D(Basis.looking_at(-d, Vector3.UP) * Basis(Vector3.BACK, rng.randf() * TAU), Vector3(local.x, local.y, local.z * -y) - d * 0.4)
 
 
 ## G43 ŞERİT: koşan şeridin ucunda (ve yolu kapanınca) 4 m/sn'lik kökü tek karede ters çeviriyor, ayrılırken tek karede 40 cm
@@ -571,7 +578,7 @@ func _process(delta: float) -> void:
 		r["blk"] = 0.0
 		p.global_position = np
 	_part_runners()
-	if hit_every > 0.0 and not _runners.is_empty() and _fallen < int(_run_total * max_fallen_ratio):
+	if hit_every > 0.0 and not _runners.is_empty() and _fallen < int(_run_total * max_fallen_ratio) and _oyuncu_yakin():
 		_hit_t -= delta
 		if _hit_t <= 0.0:
 			_hit_t = hit_every * rng.randf_range(0.6, 1.4)
@@ -584,6 +591,21 @@ func _process(delta: float) -> void:
 			assault.volley(p.global_position, 2.2, 6, side != "osm", 0.6 if side != "osm" else 0.0)
 			if KOL_KALKANI:
 				_siner(p.global_position)
+
+
+## Vurulmalar yalnız oyuncu görecek kadar yakınken işler: uzakta saniyeler içinde bitiyor, sonradan gelen kimsenin
+## düştüğünü görmüyordu (düşenlerin oranı aynı)
+const VURUS_UZAK := 60.0
+
+func _oyuncu_yakin() -> bool:
+	var kam := get_viewport().get_camera_3d()
+	if kam == null:
+		return true
+	for r: Dictionary in _runners:
+		var p: Node3D = r["p"]
+		if is_instance_valid(p) and p.global_position.distance_squared_to(kam.global_position) < VURUS_UZAK * VURUS_UZAK:
+			return true
+	return false
 
 
 ## Yaylımın altında kalan kalkanlı koşanlar siner (kendi hızıyla koşan öbürleri yanlarından dolanır)
@@ -729,13 +751,13 @@ func _hit(r: Dictionary) -> void:
 		var st := sh.create_tween().set_parallel(true)
 		st.tween_property(sh, "global_position", _ground(sh.global_position) + Vector3(rng.randf_range(-0.6, 0.6), 0.04, rng.randf_range(-0.6, 0.6)), 0.45)
 		st.tween_property(sh, "rotation", Vector3(-PI * 0.5, rng.randf() * TAU, 0), 0.45)
-	_stick(p, Vector3(0.05, 1.25, 0.14))
+	var back := rng.randf() < 0.65
+	_stick(p, Vector3(0.05, 1.25, 0.14), not back)
 	if p.rig:
 		p.rig.shield_up = 0
 		p.rig.shield_node = null
 		p.rig.arm_shield = null
 		p.rig.activity = "fall"
-	var back := rng.randf() < 0.65
 	var tw := p.create_tween().set_parallel(true)
 	tw.tween_property(p, "rotation:x", -PI * 0.5 if back else PI * 0.5, 0.5).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_property(p, "global_position:y", p.global_position.y + 0.14, 0.5)

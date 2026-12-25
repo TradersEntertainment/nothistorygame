@@ -255,18 +255,32 @@ func _sokak_ucu_ac(alan: Rect2) -> void:
 	if s == null:
 		return
 	var ad: Array = []
+	var kalkan: Array = []      # [öğe, tutucu, tutucunun ebeveyni, eski "tek"]
 	for i in range(s.items.size() - 1, -1, -1):
 		var it: Dictionary = s.items[i]
 		var r := float(it.get("r", 0.0))
 		var p: Vector3 = it["pos"]
 		if r > 26.0 or String(it.get("hat", "")) == "kara_suru" or not IstBaglama.yerel_icinde(alan.grow(r * 0.4), p.x, p.z):
 			continue
+		# Silinmez: şehrin akışı atlar ("tek"), tutucusu ağaçtan çıkar; cadde kalkınca (açık dünya) geri takılır
+		var h: Node = it.get("holder") if is_instance_valid(it.get("holder")) else null
+		kalkan.append([it, h, h.get_parent() if h != null else null, it.get("tek", false)])
 		it["want"] = 99
-		var h = it.get("holder")
-		if h is Node and is_instance_valid(h):
-			(h as Node).queue_free()
-		s.items.remove_at(i)
+		it["tek"] = true
+		if h != null and h.get_parent() != null:
+			h.get_parent().remove_child(h)
 		ad.append("%s/%.0f" % [it.get("id", ""), r])
+	_stage.tree_exiting.connect(func() -> void:
+		var yasar := is_instance_valid(s) and s.is_inside_tree()
+		for q: Array in kalkan:
+			if yasar:
+				q[0]["tek"] = q[3]
+				q[0]["want"] = 2
+			if is_instance_valid(q[1]):
+				if yasar and is_instance_valid(q[2]):
+					(q[2] as Node).add_child.call_deferred(q[1])
+				else:
+					(q[1] as Node).free(), CONNECT_ONE_SHOT)
 	print("SOKAK_UCU kalkan=%d %s" % [ad.size(), ad.slice(0, 24)])
 
 
@@ -1448,8 +1462,10 @@ func _scaffold_phase() -> void:
 	_iskele(sx, fz)
 	var l1 := Ladder.new(5.6, 12.0, Color("6a4a2c"))
 	l1.position = Vector3(sx - 0.8, 0.0, fz + 2.0 + 5.6 * sin(deg_to_rad(12.0)) + 0.1)
+	l1.inilir = true
 	_stage.add_child(l1)
 	var l2 := Ladder.new(5.6, 10.0, Color("6a4a2c"))
+	l2.inilir = true
 	l2.position = Vector3(sx + 0.8, 5.3, fz + 5.6 * sin(deg_to_rad(10.0)) + 0.12)
 	_stage.add_child(l2)
 	# Şerefe tahtası: ana çatının kenarında (y 16.45), dışa taşan 2x3 m platform, üç bağ noktası (dikme + kiriş)
@@ -1486,6 +1502,7 @@ func _scaffold_phase() -> void:
 		items.append([Transform3D(Basis(Vector3.UP, PI + randf_range(-0.4, 0.4)), Vector3(a.x - 10.0 + (i % 10) * 2.2, 0, fz + 9.0 + (i / 10) * 1.6)),
 			{"side": "C" if i % 3 == 0 else "O", "coat": [Color("6a5040"), Color("2e4a7a"), Color("e8e0d0"), Color("7a2a24")][i % 4], "hat": "turban" if i % 2 == 0 else "bork", "arm": ""}])
 	Crowd.idle_vary(Crowd.place(_stage, items), {"max_mm": 3, "turn": 0.25})
+	Crowd.yumusak(_stage, items)
 	player.global_position = Vector3(sx - 4.0, 0.05, fz + 6.0)
 	player.face(carpenter.global_position + Vector3(0, 1.5, 0))
 	await GameState.kurulum_perdesi_kapat()

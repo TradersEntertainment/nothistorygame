@@ -585,8 +585,8 @@ func _cesetten_cekil(p: Person) -> void:
 			return
 
 
-## Dövüşte elden düşen kalkan ya da kılıç küpeştenin üstüne denk gelirse kayıp basamağa düşer (görünmez korkuluk görünen
-## tahtadan geniş: kalkan küpeştenin yanında havada duruyordu)
+## Dövüşte elden düşen kalkan ya da kılıç havada kalırsa altındaki döşemeye düşer: küpeşteye denk gelen kalkan (görünmez
+## korkuluk görünen tahtadan geniş) yanında, basamaktaki rakibin bıraktığı kılıç güvertenin 0,6 m üstünde asılı duruyordu
 func _esya_dustu(n: Node) -> void:
 	var elden := false
 	for d in get_children():
@@ -599,10 +599,13 @@ func _esya_dustu(n: Node) -> void:
 		return
 	var w := n as Node3D
 	var l := carrack.to_local(w.global_position)
-	var ust := DECK + SeaBattle.STEP_H
-	if absf(l.x) > SeaBattle.RAIL_X + 0.5 or l.y < ust + 0.2 or l.y > SeaBattle.RAIL_TOP + 1.0:
+	if absf(l.x) > SeaBattle.RAIL_X + 0.5 or l.y > SeaBattle.RAIL_TOP + 1.0:
+		return                                  # denize giden
+	var x := signf(l.x) * minf(absf(l.x), SeaBattle.RAIL_X - 0.5)
+	var ust := DECK + (SeaBattle.STEP_H if absf(x) > SeaBattle.RAIL_X - 0.81 else 0.0)
+	if l.y < ust + 0.15:
 		return
-	var yere := carrack.to_global(Vector3(signf(l.x) * (SeaBattle.RAIL_X - 0.5), ust + 0.05, l.z))
+	var yere := carrack.to_global(Vector3(x, ust + 0.05, l.z))
 	var tw := w.create_tween()
 	tw.tween_property(w, "global_position", yere, 0.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(Audio.sfx.bind("kick_metal", -16.0, 0.7))
@@ -709,7 +712,7 @@ func _sondur(p: Person, atesler: Array) -> void:
 			continue
 		p.reach_to(at + Vector3(0, 0.5, 0), 0.4)
 		Vfx.splash(self, at + Vector3(0, 0.3, 0), 0.5)
-		Vfx.steam(self, at + Vector3(0, 0.3, 0), true)
+		Vfx.steam(self, at + Vector3(0, 0.3, 0), true, 3.0)
 		Audio.sfx("splash", -8.0, 1.2)
 		var tw := n.create_tween()
 		tw.tween_property(n, "scale", Vector3.ONE * 0.05, 0.05 if Stage.fast() else 0.6)
@@ -955,7 +958,7 @@ func _on_interact(id: String) -> void:
 		Audio.sfx("splash", -6.0, 1.2)
 		var f: Dictionary = _fires[id]
 		var n: Node3D = f["node"]
-		Vfx.steam(self, n.global_position + Vector3(0, 0.4, 0))
+		Vfx.steam(self, n.global_position + Vector3(0, 0.4, 0), false, 2.5)
 		f["need"] = int(f["need"]) - 1
 		n.scale = Vector3.ONE * 0.55
 		if int(f["need"]) <= 0:

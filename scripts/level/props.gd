@@ -824,13 +824,14 @@ static func _toprak_ag(radius: float, tohum: int) -> ArrayMesh:
 	return am
 
 
-static func ball(parent: Node3D, radius: float, pos: Vector3, color: Color, scale := Vector3.ONE, segments := 10, emission := 0.0) -> MeshInstance3D:
-	if _toprak_mi(radius, scale, color, emission):
+## cevir: false ise ölçüsü ve rengi toprak yığınına ya da yaprak kümesine benzese de düz küre kalır
+static func ball(parent: Node3D, radius: float, pos: Vector3, color: Color, scale := Vector3.ONE, segments := 10, emission := 0.0, cevir := true) -> MeshInstance3D:
+	if cevir and _toprak_mi(radius, scale, color, emission):
 		var ty := _place(parent, _toprak_ag(radius, posmod(hash(Vector3i(pos * 10.0)), 4)), pos, color)
 		ty.material_override = toprak_mat(color)
 		ty.scale = scale
 		return ty
-	if emission <= 0.0 and not share_meshes and YAPRAK.mi(radius, color, scale):
+	if cevir and emission <= 0.0 and not share_meshes and YAPRAK.mi(radius, color, scale):
 		var yp := _place(parent, YAPRAK.ag(radius, posmod(hash(Vector3i(pos * 10.0)), 3)), pos, color)
 		yp.material_override = YAPRAK.mat(color)
 		yp.scale = scale

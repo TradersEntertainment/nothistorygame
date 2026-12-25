@@ -43,6 +43,16 @@ static func man(parent: Node3D, pos: Vector3, yaw: float, i: int, arm := "spear"
 	return d
 
 
+## kok'un altındaki sur nöbetçileri (spear_loop, archer_loop) sakin mi: aşağıda düşman yokken boşluğa mızrak dürtülmez,
+## taş ve ok atılmaz; bakınırlar. Hücum başlayınca bölüm sakin_yap(self, false) der.
+static func sakin_yap(kok: Node, on := true) -> void:
+	if kok == null or not kok.is_inside_tree():
+		return
+	for n in kok.get_tree().get_nodes_in_group("sur_dongu"):
+		if kok.is_ancestor_of(n):
+			n.set("sakin", on)
+
+
 static func _root(parent: Node3D, name: String) -> Node3D:
 	var r := Node3D.new()
 	r.name = name
@@ -309,7 +319,82 @@ static func _land_walls_sur(parent: Node3D, sur: SurSet, skip: Array, near: Arra
 	far_men(root, far, cols, poses)
 	if crew:
 		crew.build()
+	_uzak_sur(root, parent, sur, seed)
 	return root
+
+
+## Kesimin oyun alanı dışında kalan yürünen suru (yan dilimler dahil, iki yanda 110'ar metre): seyrek nöbetçiler. Eskiden orayı
+## SiegeField'in sur uzantısı dolduruyordu; yeni sette o hiç kurulmadığı için gediğin 47 m ötesinde sur bomboştu. Uzakta çoklu
+## ağ figürü, oyuncu yaklaşınca gerçek asker (RearLife)
+static func _uzak_sur(root: Node3D, parent: Node3D, sur: SurSet, seed: int) -> void:
+	if sur == null or sur.eski_mi:
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = seed + 31
+	# Hücum kurulan bölümde ±75 m'ye kadar savunanları Assault koyar
+	var ic := 49.0
+	var q: Node = parent
+	while q != null:
+		if "assault" in q:
+			ic = 78.0
+		q = q.get_parent()
+	var ks: Dictionary = sur.a.kesim
+	var o := sur.ofs.x
+	var u0 := o - float(ks["kapi"]["L"]) * 0.5
+	var u1 := o + float(ks["kapi"]["L"]) * 0.5
+	var bos: Array = []      # dış sur yolunda kimsenin durmayacağı yerler: [orta, yarı en]
+	for gx in ks["gedik"]["x"]:
+		bos.append(Vector2(float(gx) + o, IstSurlar.GEDIK_W * 0.5 + 2.0))
+	for yn: Dictionary in ks["yan"]:
+		var yx := float(yn["x"]) + o
+		u0 = minf(u0, yx - float(yn["L"]) * 0.5)
+		u1 = maxf(u1, yx + float(yn["L"]) * 0.5)
+		for kx in yn["kule"]["dis"]:
+			bos.append(Vector2(yx + float(kx), sur.dis_kule_bosluk()))
+		if String(yn["secenek"]) == "romanos":      # kapının üstü ve terası
+			bos.append(Vector2(yx, 16.0))
+	var xfs: Array = []
+	var cols: Array = []
+	for dis: bool in [true, false]:
+		var x := u0 + 4.0
+		while x < u1 - 4.0:
+			var ok := absf(x) > ic and (sur.dis_yol_bos(x) if dis else sur.ic_yol_bos(x))
+			for b: Vector2 in (bos if dis else []):
+				ok = ok and absf(x - b.x) > b.y
+			var yaw := r.randf_range(-0.35, 0.35)
+			var c: Color = COATS[r.randi() % COATS.size()]
+			if ok:
+				xfs.append(Transform3D(Basis(Vector3.UP, yaw), Vector3(x, sur.dis_yol_y(), sur.dis_yol_ic_z()) if dis else Vector3(x, sur.ic_yol_y(), sur.ic_yol_z())))
+				cols.append(c)
+			x += r.randf_range(4.0, 8.5)
+	if xfs.is_empty():
+		return
+	var ag := far_men(root, xfs, cols)
+	var al := parent.find_children("*", "SiegeField", true, false)
+	if al.is_empty():
+		return
+	# Yakına gelince canlanır: figürlerin çoklu ağdaki sıraları
+	var f := al[0] as SiegeField
+	var life := RearLife.new()
+	life.name = "SurNobeti"
+	life.field = f
+	var t := f.global_transform.affine_inverse() * root.global_transform
+	for n in ag:
+		var mmi := n as MultiMeshInstance3D
+		if mmi == null or not mmi.has_meta("crowd_spec"):
+			continue
+		for i in mmi.multimesh.instance_count:
+			var gx := mmi.transform * mmi.multimesh.get_instance_transform(i)
+			var var_mi := false
+			for s: Dictionary in life.spots:
+				if (s["yer"] as Vector3).distance_to(gx.origin) < 0.1:      # yakın ve uzak kopya: aynı kişi
+					(s["still"] as Array).append([mmi, i])
+					var_mi = true
+					break
+			if not var_mi:
+				life.spots.append({"xf": t * gx, "yer": gx.origin, "spec": mmi.get_meta("crowd_spec"), "do": "wall_watch", "still": [[mmi, i]]})
+	life.transform = root.global_transform.affine_inverse() * f.global_transform
+	root.add_child(life)
 
 
 ## Uzaktaki savunanlar: gerçek savunan modelinin kopyaları (Crowd; 150 m ötesi siluet).

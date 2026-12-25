@@ -61,6 +61,8 @@ var _cellar_glow: Array[MeshInstance3D] = []
 var _cellar_door_light: OmniLight3D
 var _rope_ladder: MeshInstance3D
 var _exit_shaft_mat: ShaderMaterial
+var _kiler_kapi_mat: ShaderMaterial
+var _gun_son := -1.0
 
 
 static func col_x(i: int) -> float:
@@ -274,7 +276,10 @@ func _lathe(st: SurfaceTool, rings: Array, n: int, off := Vector3.ZERO) -> void:
 			st.add_vertex(p10)
 
 
+## Kutu, kemer kuşağı ve yaprak düz yüzlüdür: yumuşatma dışında tutulur (köşede normaller karışınca tuğla yönü ve ışık bozuluyor,
+## iki yönde çizilen yüzlerde normal sıfırlanıyordu). Sonunda ortak yumuşak gruba dönülür.
 func _box(st: SurfaceTool, c: Vector3, s: Vector3) -> void:
+	st.set_smooth_group(-1)
 	var h := s * 0.5
 	var v := [Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z), Vector3(h.x, h.y, -h.z), Vector3(-h.x, h.y, -h.z),
 		Vector3(-h.x, -h.y, h.z), Vector3(h.x, -h.y, h.z), Vector3(h.x, h.y, h.z), Vector3(-h.x, h.y, h.z)]
@@ -285,6 +290,7 @@ func _box(st: SurfaceTool, c: Vector3, s: Vector3) -> void:
 		st.add_vertex(c + v[f[0]])
 		st.add_vertex(c + v[f[2]])
 		st.add_vertex(c + v[f[3]])
+	st.set_smooth_group(0)
 
 
 ## Başlık türleri (devşirme: her sütun başka binadan): 0 Korint (yaprak sıralı çan), 1 İon (iki salyangoz), 2 yalın
@@ -323,6 +329,7 @@ func _leaf(st: SurfaceTool, base: Vector3, out: Vector3, w: float, h: float) -> 
 	var side := Vector3(out.z, 0.0, -out.x) * w * 0.5
 	var tip := base + Vector3(0, h, 0) + out * 0.12
 	var mid := base + Vector3(0, h * 0.5, 0) + out * 0.03
+	st.set_smooth_group(-1)
 	for t in [[base - side, base + side, mid + side * 1.2], [base - side, mid + side * 1.2, mid - side * 1.2],
 			[mid - side * 1.2, mid + side * 1.2, tip]]:
 		st.add_vertex(t[0])
@@ -331,6 +338,7 @@ func _leaf(st: SurfaceTool, base: Vector3, out: Vector3, w: float, h: float) -> 
 		st.add_vertex(t[0])
 		st.add_vertex(t[2])
 		st.add_vertex(t[1])
+	st.set_smooth_group(0)
 
 
 ## İon salyangozu: cephe boyunca (z) uzanan yatık rulo, kesiti x-y düzleminde (c merkezli, r yarıçap)
@@ -631,6 +639,7 @@ func _arch(st: SurfaceTool, a: Vector3, b: Vector3, side: Vector3, seg: int) -> 
 	var prev_r := Vector3.ZERO
 	var prev_lo_l := Vector3.ZERO
 	var prev_lo_r := Vector3.ZERO
+	st.set_smooth_group(-1)
 	for k in seg + 1:
 		var u := -1.0 + 2.0 * k / seg
 		var c := a.lerp(b, (u + 1.0) * 0.5)
@@ -657,6 +666,7 @@ func _arch(st: SurfaceTool, a: Vector3, b: Vector3, side: Vector3, seg: int) -> 
 		prev_r = r
 		prev_lo_l = lo_l
 		prev_lo_r = lo_r
+	st.set_smooth_group(0)
 
 
 func _build_vaults() -> void:
@@ -689,6 +699,7 @@ func _build_walls() -> void:
 		[Vector3(-HALF_X, y0, HALF_Z), Vector3(-HALF_X, y0, -HALF_Z), Vector3(-HALF_X, top, -HALF_Z), Vector3(-HALF_X, top, HALF_Z)],
 		[Vector3(HALF_X, y0, -HALF_Z), Vector3(HALF_X, y0, HALF_Z), Vector3(HALF_X, top, HALF_Z), Vector3(HALF_X, top, -HALF_Z)],
 	]
+	st.set_smooth_group(-1)      # köşede iki duvarın normali karışmasın (tuğlanın dik derzleri siliniyordu)
 	for q: Array in quads:
 		st.add_vertex(q[0])
 		st.add_vertex(q[2])
@@ -939,7 +950,7 @@ void fragment() {
 	var rope_mat := Props.mat(Color("8a7450"), 0.0, false, "", false)
 	for k in [2, 3, 6]:
 		var c := bay(WELLS[k][0], WELLS[k][1])
-		var len := crown + 4.0 - WATER_Y - 0.8
+		var len := crown + 4.6 - WATER_Y - 0.8      # ipin tepesi kuyunun ağzında
 		var r := MeshInstance3D.new()
 		var rm := CylinderMesh.new()
 		rm.top_radius = 0.018
@@ -985,6 +996,7 @@ static func _agiz_mat() -> ShaderMaterial:
 	sh.code = """
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled, shadows_disabled;
+uniform float gun = 1.0;      // 0: gece (Cistern.daylight)
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
@@ -994,7 +1006,9 @@ void fragment() {
 	float kiris = 1.0 - smoothstep(0.085, 0.11, abs(p.y + 0.02));
 	float makara = 1.0 - smoothstep(0.17, 0.2, max(abs(p.x - 0.12) * 1.5, abs(p.y + 0.02)));
 	float kol = 1.0 - smoothstep(0.1, 0.13, length(p - vec2(-0.86, -0.02)));
-	vec3 col = mix(gok * 1.7, vec3(0.05, 0.035, 0.025), max(max(kiris, makara), kol));
+	vec2 yp = floor(p * 26.0);      // gece göğü: koyu lacivert, birkaç yıldız
+	float yildiz = step(0.965, fract(sin(dot(yp, vec2(12.9898, 78.233))) * 43758.5453)) * (1.0 - smoothstep(0.1, 0.3, length(fract(p * 26.0) - 0.5)));
+	vec3 col = mix(mix(vec3(0.012, 0.018, 0.035) + vec3(0.5) * yildiz, gok * 1.7, gun), vec3(0.05, 0.035, 0.025) * mix(0.15, 1.0, gun), max(max(kiris, makara), kol));
 	ALBEDO = col * (1.0 - smoothstep(0.9, 1.0, r));
 }
 """
@@ -1080,13 +1094,17 @@ func _build_cellar(c: Vector3, crown: float) -> void:
 	_bilezik(Vector3(c.x, y0, c.z))
 	_kiler_esya(c, y0, W, H, hole)
 	# Bacada demir basamaklar (kuzey yüzde): paslı, kalın
-	var top := crown - 0.6
+	var top := crown - 0.3      # ip merdiven ilk demir basamağa bağlı (27 cm aşağıda boşlukta başlıyordu)
 	st.set_color(Color("a08068"))
 	var yy3 := crown - 0.3
 	while yy3 < y0 - 0.2:
 		_box(st, Vector3(c.x, yy3, c.z - 0.5), Vector3(0.44, 0.05, 0.12))
+		# Ayaklar bacanın taşına girer: baca ağza doğru genişler, boyları o yükseklikteki yarıçaptan (_build_wells'teki torna)
+		var bh := yy3 - (crown - 0.4)
+		var br := lerpf(0.86, 0.66, clampf(bh / 0.6, 0.0, 1.0)) if bh < 0.6 else (lerpf(0.66, 0.6, (bh - 0.6) / 0.6) if bh < 1.2 else lerpf(0.6, 0.56, (bh - 1.2) / 3.8))
+		var arka := sqrt(br * br - 0.04) + 0.05
 		for sx: float in [-0.2, 0.2]:
-			_box(st, Vector3(c.x + sx, yy3 + 0.04, c.z - 0.54), Vector3(0.04, 0.1, 0.06))
+			_box(st, Vector3(c.x + sx, yy3 + 0.01, c.z - (0.5 + arka) * 0.5), Vector3(0.04, 0.06, arka - 0.5))
 		yy3 += 0.45
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
@@ -1105,6 +1123,11 @@ func _build_cellar(c: Vector3, crown: float) -> void:
 	lst.set_color(Color("8a7450"))
 	for sx: float in [-0.22, 0.22]:
 		_box(lst, Vector3(sx, -(top - bot) * 0.5, 0), Vector3(0.03, top - bot, 0.03))
+		# Basamağa iki kez dolanan ip ve altında düğümü (basamak ipin 8 cm gerisinde, 12 cm derin, 5 cm kalın)
+		for dx: float in [-0.02, 0.02]:
+			for q: Array in [[Vector3(0, 0.038, -0.08), Vector3(0.028, 0.026, 0.19)], [Vector3(0, -0.038, -0.08), Vector3(0.028, 0.026, 0.19)], [Vector3(0, 0, 0.0), Vector3(0.028, 0.1, 0.028)], [Vector3(0, 0, -0.16), Vector3(0.028, 0.1, 0.028)]]:
+				_box(lst, Vector3(sx + dx, 0, 0) + (q[0] as Vector3), q[1])
+		_box(lst, Vector3(sx, -0.09, 0), Vector3(0.062, 0.05, 0.056))
 	lst.set_color(Color("7a5a38"))
 	var yy2 := 0.2
 	while yy2 < top - bot:
@@ -1130,6 +1153,7 @@ func _build_cellar(c: Vector3, crown: float) -> void:
 	dsh.code = """
 shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
+uniform float gun = 1.0;
 float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 void fragment() {
 	// Metre: levha göze 2,7 m; avlu döşemesi, 9 m ötede komşunun evi (taş alt kat, tuğla kuşak, sıvalı üst kat, pencere), asma ve saksılar
@@ -1172,11 +1196,12 @@ void fragment() {
 		col = mix(col, vec3(0.62, 0.34, 0.21) * (1.1 - 1.2 * abs(q.x + 0.05)), step(abs(q.x), 0.15 + 0.12 * q.y) * step(0.0, q.y) * step(q.y, 0.42));
 		col = mix(col, vec3(0.22, 0.36, 0.13) * (0.7 + 0.6 * h(floor(e * 16.0))), step(length((q - vec2(0.0, 0.62)) * vec2(1.0, 0.9)) + 0.09 * h(floor(e * 14.0)), 0.3));
 	}
-	ALBEDO = col;
+	ALBEDO = col * mix(vec3(0.035, 0.045, 0.075), vec3(1.0), gun);
 }
 """
 	var dmat := ShaderMaterial.new()
 	dmat.shader = dsh
+	_kiler_kapi_mat = dmat
 	door.material_override = dmat
 	door.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	door.name = "CellarDoorView"
@@ -1184,9 +1209,9 @@ void fragment() {
 	_cellar_glow.append(door)
 	var shaft_beam := MeshInstance3D.new()
 	var bq := QuadMesh.new()
-	bq.size = Vector2(1.1, y0 - top)
+	bq.size = Vector2(1.1, y0 - crown + 0.6)
 	shaft_beam.mesh = bq
-	shaft_beam.position = Vector3(c.x, (y0 + top) * 0.5, c.z)
+	shaft_beam.position = Vector3(c.x, (y0 + crown - 0.6) * 0.5, c.z)
 	shaft_beam.material_override = _beam_card_mat()
 	shaft_beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shaft_beam.visible = false
@@ -1671,9 +1696,21 @@ func _bucket(p: Vector3) -> Node3D:
 	var b := Node3D.new()
 	b.position = p
 	add_child(b)
-	Props.cyl(b, 0.16, 0.3, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 10, 0.19)
-	Props.ring(b, 0.15, 0.17, Vector3(0, 0.1, 0), Color("4a4a4a"), Vector3(90, 0, 0))
-	Props.ring(b, 0.16, 0.18, Vector3(0, -0.08, 0), Color("4a4a4a"), Vector3(90, 0, 0))
+	# İçi boş, on iki tahtalı kova (üstü kapak gibi doluydu); dibinde bir parmak su karanlığı
+	var kb := Mutfak.Boya.new()
+	kb.torna(Transform3D(Basis.IDENTITY, Vector3(0, -0.15, 0)), [Vector2(0, 0), Vector2(0.15, 0), Vector2(0.16, 0.006), Vector2(0.175, 0.15), Vector2(0.19, 0.296), Vector2(0.186, 0.3), Vector2(0.174, 0.3), Vector2(0.17, 0.294), Vector2(0.158, 0.15), Vector2(0.146, 0.05), Vector2(0.0, 0.05)],
+		func(t: float, a: float, g: float) -> Color:
+			var derz := smoothstep(0.05, 0.0, absf(fposmod(a * 12.0 / TAU, 1.0) - 0.5))
+			return Color("7a5632").darkened(clampf(0.08 + 0.09 * sin(floorf(a * 12.0 / TAU + 0.5) * 2.7) + g * 0.25 + derz * 0.45 + smoothstep(0.66, 0.9, t) * 0.55, 0.0, 0.92)), 36)
+	kb.kur(b, "Kova")
+	Props.ring(b, 0.178, 0.194, Vector3(0, 0.1, 0), Color("4a4a4a"))      # çemberler kovayı sarar (dik duruyorlardı)
+	Props.ring(b, 0.16, 0.176, Vector3(0, -0.08, 0), Color("4a4a4a"))
+	var kulp: Array = []      # yarım daire demir kulp: ip tepesine bağlı
+	for k in 8:
+		var a0 := PI * k / 8.0
+		var a1 := PI * (k + 1) / 8.0
+		kulp.append([Vector3(cos(a0) * 0.188, 0.12 + sin(a0) * 0.135, 0), Vector3(cos(a1) * 0.188, 0.12 + sin(a1) * 0.135, 0), 0.007])
+	Mutfak.direkler(b, kulp, Color("4a4a4a"), 3)
 	return b
 
 
@@ -2417,6 +2454,11 @@ func _process(delta: float) -> void:
 	if _beam_card:
 		_beam_card.albedo_color.a = 0.5 * daylight
 	_pool_mat.set_shader_parameter("strength", 0.55 * daylight)
+	if not is_equal_approx(_gun_son, daylight):
+		_gun_son = daylight
+		_agiz_mat().set_shader_parameter("gun", daylight)
+		if _kiler_kapi_mat:
+			_kiler_kapi_mat.set_shader_parameter("gun", daylight)
 
 
 # ================================================================ çarpışma
@@ -2443,6 +2485,41 @@ func _build_collision() -> void:
 		cs.shape = bs
 		cs.position = spec[0]
 		body.add_child(cs)
+	_kiler_katisi()
+
+
+## Yakovos'un kileri ve kuyusunun bacası: kuyu ağzı açık döşeme, dört duvar (kapının eşiği kapalı: ardı boyalı avlu), tavan,
+## bilezik, fıçı, raf; bacanın çevresi. Sarnıç serbest gezilirse döşemede durulur (bkz. log/denetim/ortak_istek.md: suda yüzme yok).
+func _kiler_katisi() -> void:
+	var c := Vector3(exit_well.x, IMPOST_Y + VAULT_H + 4.6, exit_well.z)
+	var hw := 1.8
+	var ag := 0.65
+	var kb := StaticBody3D.new()
+	kb.name = "KilerBody"
+	kb.position = c
+	kb.set_meta("no_climb", true)
+	add_child(kb)
+	var ek := func(boy: Vector3, p: Vector3, yaw := 0.0) -> void:
+		var cs := CollisionShape3D.new()
+		var bs := BoxShape3D.new()
+		bs.size = boy
+		cs.shape = bs
+		cs.transform = Transform3D(Basis(Vector3.UP, yaw), p)
+		kb.add_child(cs)
+	for s: float in [-1.0, 1.0]:
+		ek.call(Vector3(hw * 2.0, 0.2, hw - ag), Vector3(0, -0.1, s * (hw + ag) * 0.5))
+		ek.call(Vector3(hw - ag, 0.2, ag * 2.0), Vector3(s * (hw + ag) * 0.5, -0.1, 0))
+		ek.call(Vector3(0.2, 2.5, hw * 2.0), Vector3(s * hw, 1.25, 0))
+		ek.call(Vector3(hw * 2.0, 2.5, 0.2), Vector3(0, 1.25, s * hw))
+	ek.call(Vector3(hw * 2.0, 0.1, hw * 2.0), Vector3(0, 2.55, 0))
+	ek.call(Vector3(0.42, 2.0, 2.8), Vector3(-hw + 0.3, 1.0, -0.25))
+	ek.call(Vector3(0.6, 0.9, 0.6), Vector3(-hw + 0.52, 0.45, hw - 0.56))
+	ek.call(Vector3(1.8, 0.55, 0.5), Vector3(0.23, 0.27, -hw + 0.42))
+	for k in 12:
+		var a := TAU * k / 12.0
+		var y := Vector3(sin(a), 0, cos(a))
+		ek.call(Vector3(0.46, 0.44, 0.3), y * 0.82 + Vector3(0, 0.16, 0), a)
+		ek.call(Vector3(0.4, 5.4, 0.2), y * 0.72 + Vector3(0, -2.75, 0), a)
 
 
 ## Gemi/kayık için: p noktası (x, z) bir sütuna ya da duvara r'den yakın mı; yakınsa itme vektörü (yoksa ZERO)

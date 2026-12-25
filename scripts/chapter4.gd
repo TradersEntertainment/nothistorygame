@@ -223,12 +223,12 @@ func _telsiz(lines: Array) -> void:
 ## Nasıl geçileceği ipucu ilk tartışma başlayana dek ekranda kalır: telsiz konuşması sürerken (~17 sn) nöbetçiler
 ## tartışmaz, hep bakar; 7 saniyede silinen ipucu tam o sırada gerekiyordu.
 func _hint_4a() -> void:
-	hud.set_prompt(tr("UI_HINT4A"))
-	var shown: String = hud._prompt.text
+	var ham := tr("UI_HINT4A")
+	hud.set_prompt(ham)
 	while phase == "sneak" and not _arguing and _outcome == "" and catches == 0 and not _busy:
 		await get_tree().process_frame
 	await _wait(4.0)
-	if hud and hud._prompt.text == shown:
+	if hud and hud._istem_ham == ham:      # ekrandaki yazı tuş ya da aygıt değişince yenilenir: çevrilmemişiyle karşılaştır
 		hud.set_prompt("")
 
 
@@ -896,7 +896,7 @@ func _quay_step(delta: float) -> void:
 	# Kapıda atış durur, kalan sözler (son tavuk, Sinerji) oyuncu serbestken söylenir ve tuşla geçilir; kapı sahnesi
 	# ardından başlar. Oyuncu burada 14 sn donuk bekliyordu.
 	var kapida := _kapida()
-	if kapida and _chickens >= 4 and not _son_ucuyor and not _sinerji_soz and not hud.is_talking() and not hud.chain_busy():
+	if kapida and _chickens >= 4 and not _son_ucuyor and not _sinerji_soz and (_ad_bitiyor() or (not hud.is_talking() and not hud.chain_busy())):
 		phase = "gate_reached"
 		return
 	if kapida != _kapi_hedef:
@@ -958,6 +958,12 @@ func _ad_koy() -> void:
 	await hud.say_chain([["SPK_TOLGA", "D4B_T_SINERJI"]])
 	if is_instance_valid(sinerji) and _outcome == "":
 		sinerji.follow = player
+
+
+## Tavuğun adı söylendi, sesin son yarım saniyesi: kararma sözün ardındaki soluğu beklemez
+func _ad_bitiyor() -> bool:
+	var s := hud.ses_durum()
+	return s[0] == "D4B_T_SINERJI" and s[2] - s[1] < 0.5
 
 
 ## Atış repliği: her replik bir kez (her 1,8 sn'de aynı cümle tekrar etmesin). Söz sözü kesmez (incir ve kalkan hep
@@ -1678,10 +1684,9 @@ func _capture_mouse() -> void:
 
 func _flash_prompt(text: String, seconds: float) -> void:
 	hud.set_prompt(text)
-	var shown: String = hud._prompt.text      # set_prompt kolda "[E]"yi "[X]" yapar: karşılaştırma ekrandakiyle
 	await _wait(seconds)
 	# Başka bir şey yazılmadıysa her durumda sil (düşünce "A/D" ipucu hücrede asılı kalıyordu)
-	if hud and hud._prompt.text == shown:
+	if hud and hud._istem_ham == text:      # ekrandaki yazı tuş ya da aygıt değişince yenilenir
 		hud.set_prompt("")
 
 

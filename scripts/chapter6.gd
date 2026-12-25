@@ -1166,7 +1166,7 @@ func _gull_caught(at_table: bool) -> void:
 	_chase = false
 	hud.set_objective("")      # izin yerden alınana dek yazı yok ("kançılaryadan çık" görünüyordu); _permit_done yenisini yazar
 	Audio.music("byzantium")   # kovalamaca müziği masadaki konuşma boyunca sürüyordu
-	var pp := gull.drop_paper(player.global_position.y)
+	var pp := gull.drop_paper(player.global_position.y, at_table)
 	Audio.sfx("chicken", -6.0, 2.0)
 	_gull_leave(Vector3(-40, 30, -60) if city.saray_kok == null else gull.global_position + Vector3(-40, 28, -46))
 	if is_instance_valid(pp):

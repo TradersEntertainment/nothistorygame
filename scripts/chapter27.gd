@@ -126,7 +126,7 @@ func _dress_galata() -> void:
 	for n in galata.get_children():
 		if n is Soldier and (n as Node3D).global_position.distance_to(Galata.FATIH_POINT) < 4.0:
 			n.visible = false
-		elif n.is_in_group("cat_owner"):
+		elif n.is_in_group("cat_owner") or n is Cat:      # sahibi yokken kedi teslim edilemiyordu, peşte kalıyordu
 			n.queue_free()
 	for id in ["npc:kid", "mg:haggle_wine", "mg:haggle_double"]:
 		var it := galata.get_node_or_null("Interact_" + id)
@@ -192,7 +192,7 @@ func _dress_galata() -> void:
 	# İskelenin dibinde yüklenmeyi bekleyen sandıklar ve dürülmüş halılar
 	# (kuyruk eskiden sandıkların ve fıçıların içinden geçiyordu: yük iskelenin öbür yanında, kuyruğun yolu açık)
 	for k in 5:
-		Mutfak.sandik(extra, Galata.GANGWAY + Vector3(2.0 + (k % 3) * 0.92 + (k / 3) * 0.42, (k / 3) * 0.55, -0.7), Vector3(0.86, 0.55, 0.6), [3.0, -5.0, 2.0, -4.0, 6.0][k])
+		Mutfak.sandik(extra, Galata.GANGWAY + Vector3(2.0 + (k % 3) * 0.92 + (k / 3) * 0.42, (k / 3) * 0.55, -0.7), Vector3(0.86, 0.55, 0.6), [3.0, -5.0, 2.0, -4.0, 6.0][k], Color(0.8, 0.7, 0.58), k < 3)
 	var hali := preload("res://scripts/level/hasir_model.gd")
 	for k in 3:
 		var hr: Node3D = hali.rulo(1.6, 0.16, 61 + k)
@@ -625,7 +625,7 @@ func _brig_talk() -> void:
 		_brig_stays = true
 		stayed += 1
 	else:
-		brig.leave(player.global_position, 4.0, 2.5)     # "kurtulalım": iskeleye yürür (yerinde kalıyordu)
+		brig.leave(_leave_from(brig), 4.0, 2.5)     # "kurtulalım": iskeleye yürür (yerinde kalıyordu)
 
 
 ## Boğazkesen'in tüccarı: Ağustos'taki gümrüğü hatırlar. Beşinci kalem bulunduysa onu, bulunmadıysa Galata'ya vardığını
@@ -647,7 +647,7 @@ func _genoese_talk() -> void:
 		_genoese_stays = true
 		stayed += 1
 	else:
-		genoese.leave(player.global_position, 4.0, 2.5)
+		genoese.leave(_leave_from(genoese), 4.0, 2.5)
 
 
 func _npc(speaker: String) -> Person:

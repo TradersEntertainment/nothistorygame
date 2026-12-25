@@ -126,7 +126,15 @@ static func rota_cizgileri() -> Array:
 ## Bot rotaları (gerçek Player): [{ad, bas: Vector3 (yerde başlangıç), wps: [Vector3], son_cati: son dam noktasının sırası}]
 ## Plan sabit ölçülerden (IstGeo.h) hesaplanır: ÖNCE (küme kapalı) ve SONRA aynı noktalar yürünür.
 static func rotalar(_houses: Array = []) -> Array:
-	return plan()["rotalar"]
+	return (plan()["rotalar"] as Array).filter(func(r: Dictionary) -> bool: return _var_mi(r["evler"]))
+
+
+## Bu evlerin hepsi kurulu mu (uygula'da sığmadığı için atlanan ev yok)
+static func _var_mi(adlar: Array) -> bool:
+	for ad: String in adlar:
+		if red_ad.has(ad):
+			return false
+	return true
 
 
 ## Hipodrom yerel çerçevesi (yaw −35°, k 0,45; IstHipodrom ölçüleri): w = P + X·lx + Z·lz (dünya x, z)
@@ -233,25 +241,39 @@ static func plan() -> Dictionary:
 	for ad: String in evler_:
 		g[ad] = ev_geo(evler_[ad])
 	var parca: Array = []
+	var sahip: Array = []          # her parçanın dayandığı evler: ev sığmazsa merdiveni, köprüsü, kulesi de kurulmaz
+	var ait := func(adlar: Array) -> void:
+		while sahip.size() < parca.size():
+			sahip.append(adlar)
 	_kopru_ciz = []
 	# --- dış merdivenler (sokaktan dama; yan duvar boyunca, cepheden arkaya çıkar)
 	var m_e := _dis_merdiven(parca, g["E0"], -1)          # Ayasofya önü
+	ait.call(["E0"])
 	var m_y := _dis_merdiven(parca, g["M1a0"], 1, false)  # Yerebatan girişi (M1a ile M1b arasındaki dar geçitte; korkuluksuz)
+	ait.call(["M1a0"])
 	var m_h := _dis_merdiven(parca, g["M21"], 1)          # Hipodrom kuzeybatı ucu
+	ait.call(["M21"])
 	var m_dk := _dis_merdiven(parca, g["Ds3"], 1)         # Hipodrom doğu, kuzey uç
+	ait.call(["Ds3"])
 	var m_dg := _dis_merdiven(parca, g["Ds0"], -1)        # Hipodrom doğu, güney uç (kathisma yolu)
+	ait.call(["Ds0"])
 	# --- dam merdiveni (aynı sırada kat farkı): tek katlı Ds2'den iki katlı Ds1'e
 	_dam_merdiveni(parca, g["Ds2"], g["Ds1"])
+	ait.call(["Ds2", "Ds1"])
 	# --- kalas köprüler (sokak/geçit üstü)
 	var k1a := Vector2(-59.8, 25.8)
 	var k1b := Vector2(-67.4, 28.6)
 	_kalas(parca, k1a, float(g["E2"]["ust"]), k1b, float(g["M1a0"]["ust"]))
+	ait.call(["E2", "M1a0"])
 	# --- bakış kuleleri (dam üstünde taş köşk; merdivenle çıkılır)
 	var tk_m := _kule(parca, g["M20"], Vector2(-1.2, -1.7), Vector2(1, 0))
+	ait.call(["M20"])
 	var tk_d := _kule(parca, g["Ds1"], Vector2(1.4, -1.7), Vector2(-1, 0))
+	ait.call(["Ds1"])
 	# --- iniş: saman yığınları (Ds'nin kuzey merdiveni yanında; E–M1a köprüsünün altı)
 	for sp: Vector2 in [hip(40.0, -46.6), Vector2(-62.0, 25.9)]:
 		parca.append(["ev|1|c_saman", Transform3D(Basis(Vector3.UP, 0.4), Vector3(sp.x, IstGeo.h(sp.x, sp.y) - 0.05, sp.y))])
+	ait.call([])
 	# --- rotalar
 	var ro: Array = []
 	var tE := float(g["E0"]["ust"])
@@ -266,7 +288,7 @@ static func plan() -> Dictionary:
 	w1.append(Vector3(-69.5, tM, 30.5))
 	var s1 := w1.size() - 1
 	w1.append_array(m_y["in"])
-	ro.append({"ad": "R1_ayasofya_onu_yerebatan", "bas": m_e["bas"], "wps": w1, "son_cati": s1})
+	ro.append({"ad": "R1_ayasofya_onu_yerebatan", "bas": m_e["bas"], "wps": w1, "son_cati": s1, "evler": ["E0", "E1", "E2", "M1a0"]})
 	# R2: Yerebatan girişi → geçit merdiveni → M1b → M2 → bakış kulesi (gidiş-dönüş) → Hipodrom kuzeybatı merdiveni
 	var w2: Array = []
 	var ct: Array = m_y["cik_ters"]
@@ -282,7 +304,7 @@ static func plan() -> Dictionary:
 	w2.append(Vector3(-93.9, t2, 37.4))
 	var s2 := w2.size() - 1
 	w2.append_array(m_h["in"])
-	ro.append({"ad": "R2_yerebatan_hipodrom", "bas": m_y["bas"], "wps": w2, "son_cati": s2})
+	ro.append({"ad": "R2_yerebatan_hipodrom", "bas": m_y["bas"], "wps": w2, "son_cati": s2, "evler": ["M1a0", "M1b0", "M1b1", "M20", "M21"]})
 	# R3: Hipodrom doğu duvarı boyunca: kuzey merdiven → Ds3/Ds2 (tek kat) → dam merdiveni → Ds1 → bakış kulesi
 	# (gidiş-dönüş) → Ds0 → güney merdiven
 	var w3: Array = []
@@ -296,14 +318,14 @@ static func plan() -> Dictionary:
 	w3.append(_v3(hip(35.7, -26.0), float(g["Ds0"]["ust"])))
 	var s3 := w3.size() - 1
 	w3.append_array(m_dg["in"])
-	ro.append({"ad": "R3_hipodrom_boyunca", "bas": m_dk["bas"], "wps": w3, "son_cati": s3})
+	ro.append({"ad": "R3_hipodrom_boyunca", "bas": m_dk["bas"], "wps": w3, "son_cati": s3, "evler": ["Ds3", "Ds2", "Ds1", "Ds0"]})
 	_rota_ciz = []
 	for r: Dictionary in ro:
 		var pl: Array = []
 		for w: Vector3 in r["wps"]:
 			pl.append(Vector2(w.x, w.z))
 		_rota_ciz.append(pl)
-	_plan = {"evler": evler_, "geo": g, "parca": parca, "rotalar": ro, "cikis": 5, "bakis": 2, "kopru": 1, "inis": 2}
+	_plan = {"evler": evler_, "geo": g, "parca": parca, "sahip": sahip, "rotalar": ro, "cikis": 5, "bakis": 2, "kopru": 1, "inis": 2}
 	return _plan
 
 
@@ -417,10 +439,12 @@ static func _kule(parca: Array, e: Dictionary, lp: Vector2, yon: Vector2) -> Dic
 ## (doluluk 2, NPC'ler ve dokular görsün), sığmayan ev atlanır (CATI RED satırı). Döner: parçalar [[anahtar, Transform3D]].
 static var yerlesen: Array = []
 static var red: Array = []
+static var red_ad := {}          # atlanan evlerin adları
 
 static func uygula(sk: IstSokak) -> Array:
 	yerlesen = []
 	red = []
+	red_ad = {}
 	if not acik() or sk == null:
 		return []
 	var pl := plan()
@@ -433,6 +457,7 @@ static func uygula(sk: IstSokak) -> Array:
 		var neden := _sigmaz(sk, e, alanlar)
 		if neden != "":
 			red.append("%s:%s" % [ad, neden])
+			red_ad[ad] = true
 			print("CATI RED %s %s" % [ad, neden])
 			continue
 		sk.houses.append(h.duplicate())
@@ -442,8 +467,12 @@ static func uygula(sk: IstSokak) -> Array:
 		var poly: PackedVector2Array = e["dam"]
 		for eski: int in [0, 3, 5]:
 			sk._fill_poly(poly, 2, eski)
-	print("CATI ev=%d red=%d parca=%d rota=%d" % [yerlesen.size(), red.size(), (pl["parca"] as Array).size(), (pl["rotalar"] as Array).size()])
-	return pl["parca"]
+	var kalan: Array = []
+	for i in (pl["parca"] as Array).size():
+		if _var_mi(pl["sahip"][i]):
+			kalan.append(pl["parca"][i])
+	print("CATI ev=%d red=%d parca=%d rota=%d" % [yerlesen.size(), red.size(), kalan.size(), rotalar().size()])
+	return kalan
 
 
 ## Ev sığar mı: taban (çıkma dahil) 0,5 m ızgarada yol/ev/avlu/şehir dışı hücresine, oyun alanına, başka eve değmez

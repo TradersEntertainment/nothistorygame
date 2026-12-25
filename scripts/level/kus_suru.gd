@@ -9,6 +9,7 @@ const BOY := {"guvercin": 0.4, "karga": 0.56, "marti": 0.7}
 const KAPALI_L := Vector3(0, -1.3, 0.1)      # kanat gövdeye yatık (canli_kit.poz "dur")
 const KAPALI_R := Vector3(0, 1.3, -0.1)
 const GORUS := 55.0
+const BELIR := 0.5         # belirirken ve kaybolurken büyüme/küçülme süresi (gökte birden var ya da yok olmasın)
 
 var ur := 4.2              # kaçma uzaklığı (oyuncu)
 var kacis := Vector3.ZERO  # verilirse hep bu yöne havalanır (duvarın içinden geçmesin)
@@ -100,12 +101,27 @@ func _urkut(goz: Vector3) -> void:
 						e["bekle"] = 0.02 + _rng.randf() * 0.45
 						e["v"] = _yon((e["n"] as Node3D).global_position, kim)
 				return
-		elif int(d["hal"]) == 1 and float(d["t"]) > 14.0 and _yakinda(to_global(d["ev"]), goz, ur * 2.2, kisiler) == Vector3.INF:
+		elif int(d["hal"]) == 1 and float(d["t"]) > 14.0 and not n.visible and _yakinda(to_global(d["ev"]), goz, ur * 2.2, kisiler) == Vector3.INF:
+			var bas := (d["ev"] as Vector3) + Vector3(_rng.randf_range(-5, 5), 13.0, _rng.randf_range(-5, 5)) - (kacis if kacis != Vector3.ZERO else Vector3.ZERO)
+			if _goruluyor(to_global(bas)):      # bakılan gökte belirmez: başka yana bakılınca döner
+				continue
 			d["hal"] = 2
 			d["t"] = 0.0
 			n.visible = true
-			n.position = (d["ev"] as Vector3) + Vector3(_rng.randf_range(-5, 5), 13.0, _rng.randf_range(-5, 5)) - (kacis if kacis != Vector3.ZERO else Vector3.ZERO)
+			n.scale = Vector3.ONE * float(d["b"]) * 0.02
+			n.position = bas
 			d["v"] = n.position
+
+
+## Oyuncunun ekranında mı (kenarına az pay): nokta kameranın önünde, bakış konisinde ve görünme sınırının içinde
+func _goruluyor(p: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var v := p - cam.global_position
+	var en := get_viewport().get_visible_rect().size
+	var yari := atan(tan(deg_to_rad(cam.fov) * 0.5) * Vector2(en.x / maxf(en.y, 1.0), 1.0).length())
+	return v.length() < GORUS and (-cam.global_transform.basis.z).angle_to(v) < yari + 0.12
 
 
 func _yon(at: Vector3, kim: Vector3) -> Vector3:
@@ -158,9 +174,17 @@ func _havada(d: Dictionary, dt: float) -> void:
 	var n: Node3D = d["n"]
 	d["t"] = float(d["t"]) + dt
 	var t: float = d["t"]
-	if t > 6.0:
-		n.visible = false
+	if not n.visible:
 		return
+	# Görünme sınırını geçene dek uçar; sınıra gelirken küçülür (6 sn sonra havada siliniyordu)
+	var cam := get_viewport().get_camera_3d()
+	var uz := cam.global_position.distance_to(n.global_position) if cam else GORUS
+	var kal := clampf((GORUS - uz) / 4.0, 0.0, 1.0) if t < 30.0 else clampf(1.0 - (t - 30.0) / BELIR, 0.0, 1.0)
+	if kal <= 0.0:
+		n.visible = false
+		n.scale = Vector3.ONE * float(d["b"])
+		return
+	n.scale = Vector3.ONE * float(d["b"]) * maxf(kal, 0.02)
 	var v: Vector3 = d["v"]
 	v = Vector3(v.x, v.y, v.z) * (1.0 + minf(t, 1.5) * 0.45)
 	n.global_position += v * dt
@@ -176,12 +200,14 @@ func _in(d: Dictionary, dt: float) -> void:
 	var ev: Vector3 = d["ev"]
 	var bas: Vector3 = d["v"]
 	var g := ease(t, -1.6)
+	n.scale = Vector3.ONE * float(d["b"]) * clampf(t * 3.4 / BELIR, 0.02, 1.0)
 	n.position = bas.lerp(ev, g)
 	n.rotation.y = atan2(ev.x - bas.x, ev.z - bas.z)
 	(d["p"]["govde"] as Node3D).rotation.x = -0.3 * (1.0 - t)
 	_kanat(d, clampf((1.0 - t) * 8.0, 0.0, 1.0), 0.2 + sin(t * 110.0 + float(d["faz"])) * 0.6)
 	if t >= 1.0:
 		n.position = ev
+		n.scale = Vector3.ONE * float(d["b"])
 		n.add_to_group("hayvanlar")
 		d["hal"] = 0
 		d["t"] = 0.0

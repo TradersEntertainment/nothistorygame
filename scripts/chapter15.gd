@@ -542,7 +542,7 @@ func _scene_monday() -> void:
 	monday.wall_tape = _wall_tape()
 	add_child(monday)
 	# Durak
-	_cam(Monday.STOP + Vector3(1.5, 0.0, 6.0), Monday.STOP + Vector3(2.5, 2.4, -4.2))
+	_cam(Monday.STOP + Vector3(1.5, 0.13, 6.0), Monday.STOP + Vector3(2.5, 2.4, -4.2))
 	if N == "N3":
 		var old := _nihat_person()
 		old.position = Monday.STOP + Vector3(-4.9, 0.13, -2.9)
@@ -558,7 +558,7 @@ func _scene_monday() -> void:
 	await tw.finished
 	if not fixed and W != "W1":
 		# Kamera Tolga'dan önce gazete standının manşetine bakar; Tolga bakmaz
-		_cam(Monday.STOP + Vector3(-5.4, 0.0, -1.1), Monday.STOP + Vector3(-6.2, 1.35, -3.25))
+		_cam(Monday.STOP + Vector3(-5.4, 0.13, -1.1), Monday.STOP + Vector3(-6.2, 1.35, -3.25))
 		Audio.sfx("newspaper", -6.0)
 		await _wait(1.0)
 		var paper := monday.news_texture()
@@ -566,7 +566,7 @@ func _scene_monday() -> void:
 			await hud.spin_newspaper(paper, 2.6)
 		else:
 			await _wait(1.4)
-		_cam(Monday.STOP + Vector3(1.5, 0.0, 6.0), Monday.STOP + Vector3(-4.0, 1.8, -1.0))      # servis ve durak birlikte
+		_cam(Monday.STOP + Vector3(1.5, 0.13, 6.0), Monday.STOP + Vector3(-4.0, 1.8, -1.0))      # servis ve durak birlikte
 	if T == "T2":
 		await _stage("D15_S_T2")      # betimleme: şoförün adı yok (Tolga yok, kimse binmedi)
 		# "Şoför omuz silkti ve gitti": servis gerçekten kalkar (durakta kalıyordu)
@@ -1686,7 +1686,7 @@ func _run_shots() -> void:
 	monday = Monday.new("W2", false)
 	add_child(monday)
 	monday.bus.position = Monday.STOP + Vector3(-9.5, 0, 1.2)
-	_cam(Monday.STOP + Vector3(1.5, 0.0, 6.0), Monday.STOP + Vector3(2.5, 2.4, -4.2))
+	_cam(Monday.STOP + Vector3(1.5, 0.13, 6.0), Monday.STOP + Vector3(2.5, 2.4, -4.2))
 	await get_tree().create_timer(0.8, false).timeout
 	hud.bark("SPK_TOLGA", "D15_S_W2", 30.0)
 	await _shot("c15_01_leblebipolis.png")

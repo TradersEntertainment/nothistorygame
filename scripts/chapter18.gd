@@ -15,7 +15,8 @@ extends Node3D
 
 const DON := preload("res://scripts/level/donanma.gd")
 const MU := preload("res://scripts/level/mutfak.gd")
-const SECTIONS := 6
+const SECTIONS := 6            # Tolga'nın kurduğu bölümler
+const UZUN := 11               # biten köprü: kalanını ustanın adamları kurar; boyu ve topun yeri 18b'deki gibi (uç z 35)
 const SEC_LEN := 3.0
 const SHORE_Z := 0.0
 const DECK_Y := 0.7
@@ -35,6 +36,12 @@ var phase := "intro"
 var _outcome := ""
 var _captive := false       # kaza rotası: Haliç'ten çekilen esir işçi (Siege.captive)
 var built := 0
+var _tam := false           # köprü bitti: bütün bölümler yerinde
+var _calkanti := 0.0        # yanına gülle düşen köprünün sallantısı (0..1)
+var _kiyi_duvar: Array[StaticBody3D] = []      # su kenarındaki görünmez sınır
+var _sigda := false         # oyuncu sığ suda ya da ıslak kumda
+var _islandi := false
+var _sig_t := 0.0
 var step := ""              # "barrels" · "lash" · "planks"
 var lashes := 0
 var misses := 0
@@ -107,7 +114,7 @@ func _build() -> void:
 	add_child(sun)
 	# Haliç: su, Osmanlı kıyısı (tepeler, ordugâh, köprü malzemesi, kadırgalar), karşıda Haliç surları ve Blakherna
 	# Tek harita: köprünün yeri Haliç'in en dar yeri (62 m); çevre (şehir, Blakherna, Galata, karşı kıyılar) dünyadan
-	Horn.build(self, World1453.BRIDGE_W, Rect2(-62.0, -44.0, 124.0, 44.5), Vector2.ZERO, 1801, true)
+	Horn.build(self, World1453.BRIDGE_W, Rect2(-62.0, -44.0, 124.0, 44.5), Vector2.ZERO, 1801, true, false, true, "horn_bridge")
 	World1453.build(self, "horn_bridge", [Rect2(-Horn.WORLD_E, -Horn.WORLD_E, Horn.WORLD_E * 2.0, Horn.WORLD_E + World1453.BRIDGE_W + 3.0)], false)
 	var ground := Props.solid(self, Vector3(120, 1.0, 40), Vector3(0, -0.2, SHORE_Z - 20.0), Color.WHITE)
 	ground.get_child(0).visible = false
@@ -237,7 +244,9 @@ func _build() -> void:
 					var a := float(h[3]) + TAU * i / float(h[2]) + 0.2 * sin(i * 2.7)
 					var yn := Vector3(sin(a), 0, cos(a))
 					mola.append([Transform3D(Basis(Vector3.UP, atan2(-yn.x, -yn.z)), (h[0] as Vector3) + yn * (float(h[1]) + 0.1 * sin(i * 3.0)))])
-			Crowd.place(self, Scenery.ates_halkasi(mola), true, false)
+			mola = Scenery.ates_halkasi(mola)
+			Crowd.place(self, mola, true, false)
+			Crowd.yumusak(self, mola)
 			sd.at(c + Vector3(-2.5, 0, -1.3), 0.0).hearth(Vector3.ZERO)
 			sd.at(c + Vector3(2.3, 0, -1.9), 0.3).sacks(Vector3.ZERO)
 			for q: Vector3 in [Vector3(-0.1, 0, -0.2), Vector3(0.5, 0, -1.1), Vector3(-4.6, 0, -0.4), Vector3(4.4, 0, -0.5), Vector3(4.1, 0, -1.5)]:
@@ -272,6 +281,7 @@ func _build() -> void:
 		var b := Props.solid(self, spec[0], spec[1], Color.WHITE)
 		b.get_child(0).visible = false
 		b.set_meta("no_climb", true)
+		_kiyi_duvar.append(b)
 	# Osmanlı kıyısı: çadırlar (alanın arka kenarı)
 	for i in 6:
 		var t := Night.tent(self, Vector3(-20.0 + i * 8.0, GROUND_Y, SHORE_Z - 34.0 - (i % 2) * 3.0), 2.4)
@@ -291,7 +301,7 @@ func _build() -> void:
 	# Kıyıdan iskele başına kalas rampa (0.4 m'lik basamak yürünerek çıkılsın)
 	Props.set_pattern(Props.ramp(self, Vector3(0, GROUND_Y, SHORE_Z - 2.8), Vector3(0, DECK_Y, SHORE_Z - 1.0), 4.6, Color.WHITE), Color("8a6440"), "wood")
 	# Bölümler (her biri: iki fıçı, iki halat bağı, kalaslar); yapıldıkça görünür
-	for i in SECTIONS:
+	for i in UZUN:
 		var s := Node3D.new()
 		s.position = Vector3(0, 0, SHORE_Z + 2.0 + SEC_LEN * (i + 0.5))
 		add_child(s)
@@ -390,6 +400,8 @@ func _build() -> void:
 	_gauge = Control.new()
 	_gauge.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_gauge.visible = false
+	_gauge.add_to_group("is_olcer")      # açıkken E düğümündür: açılış sözleri sürerken bağ atılmıyor, söz kesiliyordu (tus_sahibi.gd)
 	_gauge.draw.connect(_draw_gauge)
 	hud.add_child(_gauge)
 
@@ -693,7 +705,7 @@ func _glide(n: Node3D, to: Vector3) -> void:
 
 
 func _move_piles() -> void:
-	var head_z := SHORE_Z + 2.0 + SEC_LEN * built
+	var head_z := SHORE_Z + 2.0 + SEC_LEN * (UZUN if _tam else built)
 	# İlk bölümden önce de yığınlar iskele başının üstündedir (DECK_Y): tahtaya gömülmesinler
 	_glide(_pile_barrel, Vector3(-1.5, DECK_Y, head_z - 2.2))
 	_glide(_pile_plank, Vector3(1.5, DECK_Y, head_z - 2.2))
@@ -745,7 +757,10 @@ func _deck_y(z: float) -> float:
 func _run() -> void:
 	hud.set_fade(1.0)
 	_captive = Siege.captive(18)
-	var card := [[tr("UI_CH18_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH18_SUB"), 20, Color(1, 1, 1, 0.7)]]
+	var alt := tr("UI_CH18_SUB")
+	if _captive and alt.get_slice_count(" · ") == 3:      # Haliç'e 28 Nisan gecesi düştü, hâlâ ıslak: kartta tarih yazmaz, yer yazar
+		alt = alt.get_slice(" · ", 1) + " · " + alt.get_slice(" · ", 2)
+	var card := [[tr("UI_CH18_TITLE"), 44, Color("f2e6c9")], [alt, 20, Color(1, 1, 1, 0.7)]]
 	if _captive:
 		card.append([tr("UI_CH18_CAPTIVE"), 18, Color("ff8a70")])
 	await hud.card(card, 2.8)
@@ -754,6 +769,8 @@ func _run() -> void:
 	player.face(Vector3(0, 1.0, 40.0))
 	player.show_remote(true)             # Tolga'nın eli açık, elde eşya (kuşatma bölümlerinde el hiç açılmıyordu)
 	_capture_mouse()
+	if _captive:      # sudan yeni çıktı (usta: "Islaksın"): giysisi damlar, ayak izi ıslak
+		Vfx.water_exit(player, func(_x: float, _z: float) -> float: return GROUND_Y, 8.0, player.camera)
 	await hud.fade_to(0.0, 1.0)
 	# Açılış sözleri oyuncu serbestken, iş ekrandayken söylenir (35-53 sn donuktu)
 	var sfx := "_CAPTIVE" if _captive else ""
@@ -799,9 +816,23 @@ func _update_objective() -> void:
 		hud.set_objective("")          # son bölüm döşendi ("bölüm 7/6" yazıyordu)
 		return
 	var k := "UI_OBJ18_" + step.to_upper()
-	var target: Vector3 = {"barrels": _pile_barrel.global_position, "lash": _lash_point.global_position,
-		"planks": _pile_plank.global_position}[step]
-	hud.set_objective(tr(k) % [built + 1, SECTIONS], target + Vector3(0, 1.4, 0))
+	# İşaret düğümü izler: yığınlar yeni köprü ucuna taşınırken eski yerlerinde (3 m geride) kalıyordu
+	var target: Node3D = {"barrels": _pile_barrel, "lash": _lash_point, "planks": _pile_plank}[step]
+	var yazi := tr(k) % [built + 1, SECTIONS]
+	if step == "lash":
+		yazi += " · %d/2" % lashes      # atılan bağ (ilk düğümden sonra yazı hiç değişmiyordu)
+	hud.set_objective(yazi, target, 1.4)
+
+
+## Bölümün fıçı çifti suya indi mi (yuvarlanan fıçı düşene dek bağlanacak bir şey yok)
+func _yuzuyor() -> bool:
+	return built < SECTIONS and (sections[built].get_node("Barrels") as Node3D).visible
+
+
+## Bakılan şey aynı kalırken adım değişti: istem yenilenir
+func _istem_yenile() -> void:
+	if not player.frozen:
+		_on_focus(player.focus_id)
 
 
 ## Sol el işin yapıldığı yere uzanır, kısa bir süre sonra bırakır (fıçı, halat, kalas elsizdi)
@@ -826,13 +857,15 @@ func _do_barrels() -> void:
 	Audio.sfx("land_thud", -12.0, 0.6)
 	step = "lash"
 	lashes = 0
-	hud.bark("SPK_USTA", "D18_U_BARRELS", 2.5)
+	if built < 2:      # iş öğrenildi: aynı buyruk altı kez söylenmesin
+		hud.bark("SPK_USTA", "D18_U_BARRELS", 2.5)
 	_update_objective()
+	_istem_yenile()
 
 
 ## Yığından alınan fıçı oyuncunun önünde yere iner, iki el üstünde (hold_both) köprü ucuna doğru itilir, ellerden
 ## çıkınca yuvarlanmayı sürdürür, kenardan suya düşer (Vfx.water_entry); bölümün fıçı çifti sudan yüzeye çıkıp oturur.
-## Oynanış aynı: adım hemen "lash"a geçer, oyuncu donmaz.
+## Oynanış aynı: adım hemen "lash"a geçer, oyuncu donmaz; düğüm fıçılar suya inince atılır (_yuzuyor).
 var _look_tw: Tween
 var _roll_tws: Array[Tween] = []
 
@@ -873,9 +906,15 @@ func _roll_barrel(s: Node3D, b: Node3D, end: Vector3) -> void:
 		_look_tw.kill()
 	var look := create_tween()
 	_look_tw = look
-	look.tween_property(player.camera, "rotation:x", minf(pitch0, -0.5), 0.3).set_trans(Tween.TRANS_SINE)
+	var asagi := minf(pitch0, -0.5)
+	look.tween_property(player.camera, "rotation:x", asagi, 0.3).set_trans(Tween.TRANS_SINE)
 	look.tween_interval(1.0)
-	look.tween_property(player.camera, "rotation:x", pitch0, 0.5).set_trans(Tween.TRANS_SINE)
+	look.tween_callback(func():
+		# Oyuncu bu arada başını kendisi oynattıysa ya da halata geçtiyse bakışına karışılmaz
+		if _g >= 0.0 or player.frozen or absf(player.camera.rotation.x - asagi) > 0.02:
+			return
+		_look_tw = create_tween()
+		_look_tw.tween_property(player.camera, "rotation:x", pitch0, 0.5).set_trans(Tween.TRANS_SINE))
 	var tw := create_tween()
 	_roll_tws.append(tw)
 	tw.tween_property(carrier, "global_position", p0, 0.25).set_ease(Tween.EASE_IN)
@@ -905,6 +944,7 @@ func _roll_barrel(s: Node3D, b: Node3D, end: Vector3) -> void:
 		# Çift sudan çıkıp yüzer (yuvarlanan fıçı suya girdi; öteki zaten oradaymış gibi değil: ikisi birlikte yükselir)
 		b.visible = true
 		b.position = end + Vector3(0, -0.7, 0)
+		_istem_yenile()      # şimdi bağlanabilir
 		var up := create_tween()
 		up.tween_property(b, "position", end + Vector3(0, 0.08, 0), 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_BACK)
 		up.tween_property(b, "position", end, 0.4).set_trans(Tween.TRANS_SINE)
@@ -918,6 +958,7 @@ func _start_lash() -> void:
 	_g = 0.0
 	_g_dir = 1.0
 	_g_center = randf_range(0.35, 0.75)
+	_gauge.visible = true
 	player.frozen = true
 	player.reach_grab(_lash_point.global_position)           # el halatta: düğüm atılırken tutar
 	hud.set_prompt(tr("UI_PROMPT18_TIE"))
@@ -929,7 +970,7 @@ func _tie() -> void:
 	var ok := absf(_g - _g_center) <= _win()
 	_g = -1.0
 	get_tree().create_timer(0.05 if (GameState.autotest and not GameState.pace) else 0.45, false).timeout.connect(player.release_grab)
-	_gauge.queue_redraw()
+	_gauge.visible = false
 	hud.set_prompt("")
 	Lore.scatter(self, "18")
 	player.frozen = false
@@ -1028,21 +1069,60 @@ func _do_planks() -> void:
 			if k % 2 == 0:
 				tw.tween_callback(func(): Audio.sfx("pick_tap", -10.0, randf_range(0.8, 0.95)))   # kalas çakılır
 			k += 1
-	var solid: Node = s.get_node("Solid")
-	solid.process_mode = Node.PROCESS_MODE_INHERIT
-	for c in s.get_children():
-		if c.name.begins_with("Rail"):
-			c.visible = true
-			c.process_mode = Node.PROCESS_MODE_INHERIT
+	_bas(s)
 	Audio.sfx("land_thud", -8.0, 1.1)
 	built += 1
 	if built in [2, 4]:
 		hud.bark("SPK_USTA", "D18_U_SECTION_%d" % built, 3.0)
-	elif built < SECTIONS:
+	elif built == 1:      # üç kez aynen söyleniyordu
 		hud.bark("SPK_TOLGA", "D18_T_SECTION", 2.2)
+	elif built in [3, 5] and GameState.shots_dir == "":
+		_karsi_atis(-1.0 if built == 3 else 1.0)
 	step = "barrels"
 	_move_piles()
 	_update_objective()
+	_istem_yenile()
+
+
+## Bölümün döşemesi ve korkuluğu katı olur, korkuluk görünür
+func _bas(s: Node3D) -> void:
+	for c in s.get_children():
+		if c.name == "Solid" or c.name.begins_with("Rail"):
+			c.visible = true
+			c.process_mode = Node.PROCESS_MODE_INHERIT
+
+
+## Karşı kıyı köprüyü görüyor (D18_U_SECTION_2): üçüncü ve beşinci bölümden sonra Haliç surundaki küçük top bir gülle atar
+## (öbür yüzü 18B). Gülle köprünün yanında suya iner, dalgası köprüyü birkaç saniye sallar; işe ve düğüme etkisi yoktur.
+func _karsi_atis(yan: float) -> void:
+	var fast := Stage.fast()
+	await get_tree().create_timer(0.05 if fast else 1.0, false).timeout
+	while _g >= 0.0:      # düğüm atılırken göz göstergede: bağ bitsin
+		await get_tree().process_frame
+	if phase != "build":
+		return
+	var agiz := Vector3(-0.25, 10.4, World1453.BRIDGE_W - 2.8)
+	var su := Vector3(yan * 6.0, 0.03, SHORE_Z + 11.0 + SEC_LEN * built)
+	Vfx.explosion(self, agiz, 0.45)
+	Audio.sfx("cannon", -11.0, 1.25)
+	var g := Props.ball(self, 0.2, agiz, Color("2a2624"), Vector3.ONE, 8)
+	EsyaModel.gulle(g)
+	var tw := g.create_tween()
+	tw.tween_method(func(t: float) -> void: g.position = agiz.lerp(su, t) + Vector3(0, 9.0 * t * (1.0 - t), 0), 0.0, 1.0, 0.1 if fast else 1.25)
+	await tw.finished
+	g.queue_free()
+	DON.su_sutunu(self, su, 5.5)
+	Audio.sfx("splash", -3.0, 0.75)
+	if phase != "build":
+		return
+	player.shake(0.25)
+	var sal := create_tween()
+	sal.tween_property(self, "_calkanti", 1.0, 0.5).set_trans(Tween.TRANS_SINE)
+	sal.tween_property(self, "_calkanti", 0.0, 5.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	Audio.sfx("wood_creak", -8.0, 0.8)
+	for k: Node3D in [usta, hasan, huseyin]:
+		if k:
+			k.call("emote", "surprise")
 
 
 func _finish_bridge() -> void:
@@ -1061,12 +1141,31 @@ func _finish_bridge() -> void:
 		if "BarrelRoll" in String(c.name):
 			c.queue_free()
 	player.release_both()
-	player.frozen = true
 	hud.set_objective("")
+	hud.set_prompt("")
+	# Son kalaslar yerine otursun, süren açılış sözü bitsin, suya düşen kıyıya çıksın; sonra perde: ustanın adamları köprünün
+	# kalanını kurar (yalnız çekiç sesi), Tolga ile usta kıyıya döner. Biten köprü "Bitti!" sözünün arkasında boydan boya
+	# görünür (oyuncu tek karede köprünün ucundan kıyıya sıçrıyor, usta 16 m uzakta kalıyordu)
+	var cabuk := Stage.fast()
+	await get_tree().create_timer(0.05 if cabuk else 1.4, false).timeout
+	while hud.chain_busy() or _swimming_back:
+		await get_tree().process_frame
+	player.frozen = true
+	await hud.fade_to(1.0, 0.35)
+	_kalanini_kur()
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(-3.0, GROUND_Y + 0.05, SHORE_Z - 2.0)     # top kıyıdan geçerken oyuncunun üstüne gelmesin
+	player.face(Vector3(0.5, 1.3, 12.0))
+	usta.global_position = Vector3(-1.6, DECK_Y, SHORE_Z + 0.8)      # iskele başında; topun ve itenlerin yolu solunda açık
+	Stage.face(usta, player.global_position)
+	for i in 5:
+		Audio.sfx("pick_tap", -9.0, randf_range(0.8, 0.95))
+		await get_tree().create_timer(0.02 if cabuk else 0.19, false).timeout
+	await hud.fade_to(0.0, 0.5)
 	await hud.say("SPK_USTA", ("D18_U_DONE" if misses == 0 else "D18_U_DONE_LOOSE") if misses <= 2 else "D18_U_CROOKED")
 	# Top köprüye çekilir: kıyıdaki yerinden köprü başına döner ve yürür (ışınlanmaz), sonra köprü boyunca. Üç işçi
 	# topun arkasında iter ("push"); top durunca bırakırlar.
-	var end := Vector3(0, DECK_Y, SHORE_Z + 2.0 + SEC_LEN * (SECTIONS - 1))
+	var end := Vector3(0, DECK_Y, SHORE_Z + 2.0 + SEC_LEN * (UZUN - 1))
 	var head := Vector3(0, DECK_Y, SHORE_Z + 1.0)
 	# Top önce rampanın dibine, sonra rampadan iskele başına çıkar (düz çizgide kıyıdan iskeleye kayıyordu: rampanın
 	# yanından basamak gibi çıkıyor, arkasındaki işçiler rampanın 13 cm üstünde havada kalıyordu; CI VISAUDIT float)
@@ -1079,10 +1178,10 @@ func _finish_bridge() -> void:
 	tw.tween_method(func(t: float): cannon.position = _on_ground(from.lerp(foot, t)), 0.0, 1.0, 1.4 if not fast else 0.05)
 	tw.tween_property(cannon, "rotation:y", 0.0, 0.5 if not fast else 0.05)
 	tw.tween_method(func(t: float): cannon.position = _on_ground(foot.lerp(head, t)), 0.0, 1.0, 1.4 if not fast else 0.05)
-	tw.tween_property(cannon, "position", end, 4.0 if not fast else 0.3)
+	tw.tween_property(cannon, "position", end, 7.75 if not fast else 0.3)
 	# Top çekilirken tekerlek ve kalas gıcırdar, işçiler "hey-ya" der (6 sn sessizdi)
 	Audio.sfx("heave_shout", -8.0)
-	for k in 5:
+	for k in 8:
 		get_tree().create_timer(0.6 + k * 1.3, false).timeout.connect(func():
 			if is_instance_valid(cannon):
 				Audio.sfx_at("wood_creak", cannon, -4.0))
@@ -1103,18 +1202,18 @@ func _finish_bridge() -> void:
 				Stage.grip_hold(_pushers[i], cannon, [Vector3(gx - 0.22, 0.98, -1.97), Vector3(gx + 0.22, 0.98, -1.97)], -1.0, 0.42,
 						{"r": 0.055, "kay": Vector3(0, 0, 0.02), "it": true}))
 	_ground_pushers(tw)
-	player.global_position = Vector3(-3.0, GROUND_Y + 0.05, SHORE_Z - 2.0)     # top kıyıdan geçerken oyuncunun üstüne gelmesin
-	player.face(head + Vector3(0, 1.0, 0))        # top köprü başından geçerken kadrajda (işçilerin arkasında kayboluyordu)
+	_don(head + Vector3(0, 1.0, 0))        # top köprü başından geçerken kadrajda (işçilerin arkasında kayboluyordu)
 	await hud.say("SPK_TOLGA", "D18_T_CANNON")
+	player.frozen = false      # top köprü boyunca giderken Tolga yanında yürüyebilir
 	if tw.is_running():   # replik uzun okunduysa hareket çoktan bitmiştir (bitmiş tweeni beklemek sonsuza dek takılır)
 		await tw.finished
 	for i in _pushers.size():
 		var w := _pushers[i]
 		Stage.grip_release(w)
 		w.pose = "stand"              # top durdu: işçiler bırakır, yanlara çekilir (tespit karesinde topu örtüyorlardı)
-		create_tween().tween_property(w, "position", Vector3(1.5, 0.0, -0.6 - i * 0.9), 0.05 if GameState.autotest else 1.0)
+		# İkizler topun yanındaysa onların gerisine (Hasan'la Hüseyin'in içine giriyorlardı)
+		create_tween().tween_property(w, "position", Vector3(1.5, 0.0, (-3.8 if hasan else -0.6) - i * 0.9), 0.05 if GameState.autotest else 1.0)
 	Lore.scatter(self, "18")
-	player.frozen = false
 	var target := Node3D.new()
 	cannon.add_child(target)
 	target.position = Vector3(0, 1.0, 0)
@@ -1132,18 +1231,71 @@ func _finish_bridge() -> void:
 			continue
 		t += get_process_delta_time()
 	cam.stop()
+	while _swimming_back:
+		await get_tree().process_frame
 	player.frozen = true
 	hud.set_objective("")
 	Audio.sfx("cannon", -2.0)
 	Vfx.explosion(self, cannon.global_position + Vector3(0, 1.0, 2.2), 0.8)
 	player.shake(0.4)
-	# Usta'nın yanına yürünür: son söz 8 m öteden, köprü başından söyleniyordu (sahneleme raporu SAYDIST)
-	await Stage.walk_player(player, usta.global_position, 2.2, usta.global_position + Vector3(0, 1.5, 0), 3.0)
+	await _ustaya_gel()
 	await hud.say("SPK_USTA", "D18_U_END")
 	await hud.say("SPK_TOLGA", "D18_T_END_CAPTIVE" if _captive else "D18_T_END")
 	await hud.say("SPK_NIHAT", "D18_N_END_CAPTIVE" if _captive else "D18_N_END")
 	_outcome = "18.1" if misses <= 2 else "18.2"
 	Siege.record(18, _photo, "SIEGE_NOTE_18_%s" % _outcome.split(".")[1])
+
+
+## Köprünün kalanı: son bölümler bitmiş hâliyle yerine konur; yığınlar ve ikizler yeni uca geçer
+func _kalanini_kur() -> void:
+	_tam = true
+	for i in range(SECTIONS, UZUN):
+		var s := sections[i]
+		for ad in ["Barrels", "Rope", "Deck"]:
+			(s.get_node(ad) as Node3D).visible = true
+		for bag in s.get_node("Rope").get_children():
+			(bag as Node3D).visible = true
+		(s.get_node("Rope") as Node3D).position.y = -0.085      # bağlar döşemenin altında ezilir (_do_planks)
+		_bas(s)
+	_piles_placed = false      # perde kapalı: yürümeden yerlerine geçerler
+	_move_piles()
+
+
+## Oyuncunun başı yumuşakça döner (perde açıkken face tek karede sıçrar)
+func _don(p: Vector3, sure := 0.6) -> void:
+	if Stage.fast():
+		player.face(p)
+		return
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	player.face(p)
+	var y1 := player.rotation.y
+	var x1 := player.camera.rotation.x
+	player.rotation.y = y0
+	player.camera.rotation.x = x0
+	create_tween().tween_method(func(t: float) -> void:
+		player.rotation.y = lerp_angle(y0, y1, t)
+		player.camera.rotation.x = lerpf(x0, x1, t), 0.0, 1.0, sure).set_trans(Tween.TRANS_SINE)
+
+
+## Son söz ustanın yanında söylenir. Yakındaki oyuncu kendi ayağıyla gelir; uzaktaysa (köprünün ucu, ordugâh) kısa perde: donuk
+## uzun yürüyüş olmaz, yolun ortasında ya da görünmez sınırda kalmaz.
+func _ustaya_gel() -> void:
+	var u := usta.global_position
+	var goz := u + Vector3(0, 1.5, 0)
+	var p := player.global_position
+	var uzak := Vector2(p.x - u.x, p.z - u.z).length()
+	if uzak <= 9.0:
+		await Stage.walk_player(player, u, 2.2, goz, uzak / Player.WALK + 1.2)
+		p = player.global_position
+		if Vector2(p.x - u.x, p.z - u.z).length() < 3.6:
+			return
+	await hud.fade_to(1.0, 0.3)
+	player.velocity = Vector3.ZERO
+	player.global_position = Vector3(-0.5, _deck_y(SHORE_Z - 1.3) + 0.05, SHORE_Z - 1.3)
+	player.face(goz)
+	Stage.face(usta, player.global_position)
+	await hud.fade_to(0.0, 0.4)
 
 
 var _swimming_back := false
@@ -1154,6 +1306,7 @@ var _ring_t := 0.0
 ## ıslak ayak izleri. Kesme yok. Varış yeri ve oynanış aynı (kıyıda, iskele başının yanında, oyuncu yeniden serbest).
 func _swim_back() -> void:
 	_swimming_back = true
+	_islandi = false      # damlayan giysi aşağıda, bir kez
 	var was := player.frozen
 	player.frozen = true
 	player.pinned = true
@@ -1185,7 +1338,8 @@ func _swim_back() -> void:
 	player.floating = true
 	# Kıyıya: iskele başının yanındaki şevin dibi (köprü korkuluklu; fıçıların yanından yüzülür)
 	var sx := -1.0 if fall.x < 0.0 else 1.0
-	var bank := Vector3(sx * 3.4, -eye + 0.22, SHORE_Z + 3.7)
+	var bx := sx * clampf(absf(fall.x), 3.4, 22.0)      # açıkta suya giren kendi hizasından çıkar
+	var bank := Vector3(bx, -eye + 0.22, SHORE_Z + 3.7)
 	var mid := Vector3(sx * maxf(absf(fall.x), 3.4), -eye + 0.22, fall.z)      # önce yana: köprünün altından geçilmez
 	var path: Array = [mid, bank]
 	for q: Vector3 in path:
@@ -1204,7 +1358,7 @@ func _swim_back() -> void:
 		await sw.finished
 	# Şevden tırmanıp kıyıya çıkar (şev suya iner; ötesi kıyı zemini)
 	player.floating = false
-	var out := Vector3(sx * 3.4, GROUND_Y + 0.05, SHORE_Z - 0.6)
+	var out := Vector3(bx, GROUND_Y + 0.05, SHORE_Z - 0.6)
 	player.face(Vector3(out.x, 0.7, out.z - 4.0))
 	var cl := create_tween()
 	cl.tween_property(player, "global_position", Vector3(bank.x, 0.16, SHORE_Z + 1.6), 0.05 if fast else 0.45).set_trans(Tween.TRANS_SINE)
@@ -1218,16 +1372,47 @@ func _swim_back() -> void:
 	_swimming_back = false
 
 
+## Köprünün ucu ilk iki bölümde kıyıya yakındır: oradan inen yüzmez, bileğine dek suda yürür. Su kenarındaki görünmez sınır
+## yalnız kıyıdan suya inmeyi keser; sudan gelene açılır, Tolga kıyıya kendi ayağıyla çıkar (arada sıkışıp kalıyordu).
+func _sig_su(delta: float) -> void:
+	var p := player.global_position
+	var yer := float(_kum_h.call(p.x, p.z)) + 0.27
+	if not _sigda:
+		if p.z < SHORE_Z + 0.7 or p.z > SHORE_Z + 6.4 or p.y > yer + 0.12:
+			return
+		_sigda = true
+		_islandi = false
+		for d in _kiyi_duvar:
+			d.collision_layer = 0
+	if p.z < SHORE_Z - 0.35 or (p.y > yer + 0.3 and player.is_on_floor()):      # kıyıya ya da köprüye çıktı
+		_sigda = false
+		for d in _kiyi_duvar:
+			d.collision_layer = 1
+		if _islandi:
+			Vfx.water_exit(player, func(_x: float, _z: float) -> float: return GROUND_Y, 6.0, player.camera)
+		return
+	_sig_t -= delta
+	if yer < 0.0 and p.y < yer + 0.12 and _sig_t <= 0.0 and (not _islandi or Vector2(player.velocity.x, player.velocity.z).length() > 0.6):
+		Audio.sfx("splash", -17.0 if _islandi else -8.0, randf_range(1.2, 1.45))
+		_islandi = true
+		_sig_t = 0.55
+		Vfx.water_ring(self, p, 0.0, 0.25, 1.2, 1.1, 0.4)
+		Vfx.water_drops(self, p, 0.0, 4)
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	if player and not _swimming_back and _kum_h.is_valid():
+		_sig_su(delta)
 	# Suya düşen oyuncu kıyıya döner (boşluğa düşmesin)
 	if player and player.global_position.y < -0.5 and not _swimming_back and not player.is_on_floor():
 		_swim_back()
 	# Yüzen fıçıların çevresinde seyrek halka (su onlara değsin)
 	_ring_t -= delta
-	if _ring_t <= 0.0 and built > 0:
+	var duran := UZUN if _tam else built
+	if _ring_t <= 0.0 and duran > 0:
 		_ring_t = randf_range(0.7, 1.4)
-		var sec := sections[randi() % built]
+		var sec := sections[randi() % duran]
 		Vfx.water_ring(self, sec.global_position + Vector3(-1.3 if randf() < 0.5 else 1.3, 0, randf_range(-0.9, 0.9)), 0.0, 0.55, 1.1, 2.0, 0.22)
 	if _g >= 0.0:
 		_g += _g_dir * delta * 1.1
@@ -1238,8 +1423,8 @@ func _process(delta: float) -> void:
 			_g = 0.0
 			_g_dir = 1.0
 		_gauge.queue_redraw()
-	for i in built:
-		sections[i].position.y = sin(_t * 1.2 + i * 0.7) * 0.03
+	for i in duran:
+		sections[i].position.y = sin(_t * 1.2 + i * 0.7) * 0.03 + sin(_t * 2.6 + i * 0.9) * 0.05 * _calkanti
 
 
 func _draw_gauge() -> void:
@@ -1269,7 +1454,7 @@ func _on_focus(id: String) -> void:
 		"barrels":
 			hud.set_prompt(tr("UI_PROMPT18_BARRELS") if step == "barrels" else "")
 		"lash":
-			hud.set_prompt(tr("UI_PROMPT18_LASH") if step == "lash" and _g < 0.0 else "")
+			hud.set_prompt(tr("UI_PROMPT18_LASH") if step == "lash" and _g < 0.0 and _yuzuyor() else "")
 		"planks":
 			hud.set_prompt(tr("UI_PROMPT18_PLANKS") if step == "planks" else "")
 		_:
@@ -1285,7 +1470,7 @@ func _on_interact(id: String) -> void:
 			if step == "barrels":
 				_do_barrels()
 		"lash":
-			if step == "lash":
+			if step == "lash" and _yuzuyor():
 				_start_lash()
 		"planks":
 			if step == "planks":
@@ -1409,6 +1594,7 @@ func _run_shots() -> void:
 	player.face(_lash_point.global_position + Vector3(0, 0.3, 0))
 	_g = 0.3
 	_g_center = 0.55
+	_gauge.visible = true
 	await _shot("c18_01_lash.png")
 	_g = -1.0
 	hud.visible = false

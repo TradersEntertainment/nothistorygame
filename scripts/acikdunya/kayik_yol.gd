@@ -36,10 +36,10 @@ const BAS_Z := -2.55          # pruva ve kıç ucu (kayık yereli)
 const KIC_Z := 2.35
 const YARI_EN := 0.84
 const TABAN_Y := 0.1          # dip tahtaları
-const SUR_KOLTUK := Vector3(0.0, 0.1, 1.24)
+const SUR_KOLTUK := Vector3(0.0, 0.1, 1.34)
 const YOLCU_KOLTUK := Vector3(0.0, 0.1, 1.55)
 const KAYIKCI_YERI := Vector3(0.0, 0.05, 0.2)
-const ISKARMOZ := Vector3(0.8, 0.74, 0.7)
+const ISKARMOZ := Vector3(0.8, 0.74, 0.735)      # bir dikmesi gövdenin kendi ıskarmozuyla üst üste gelir
 const IP_BAS := Vector3(0.0, 0.92, -2.3)
 const IP_KIC := Vector3(0.0, 0.86, 2.2)
 
@@ -157,6 +157,9 @@ var _q_yuz: PhysicsShapeQueryParameters3D
 var _gec: Node
 var _tw: Tween
 var _yuz_p := Vector3.ZERO
+var _yuz_yon := Vector3.FORWARD
+var _dip := 3.0
+var _el_gizli := false
 var _sakli := false                         # eldeki eşya cepte (Player.stow_hands sayacı bir kez artar)
 
 
@@ -212,7 +215,7 @@ func _kur() -> void:
 	ic.scale = Vector3.ONE * OLCEK
 	tekne.add_child(ic)
 	for sx: float in [-1.0, 1.0]:
-		_kurekler.append(OarGrip.make_oar(tekne, ISKARMOZ * Vector3(sx, 1, 1), sx, 0.72, 1.85, 0.028, Vector2(0.45, 0.16), 0.12))
+		_kurekler.append(OarGrip.make_oar(tekne, ISKARMOZ * Vector3(sx, 1, 1), sx, 0.68, 1.85, 0.028, Vector2(0.45, 0.16), 0.12))
 	_yatik = Gemi.kurekler(tekne, [[Vector3(-0.3, 0.56, 1.95), Vector3(-0.36, 0.66, -0.75)], [Vector3(0.36, 0.56, 1.8), Vector3(0.28, 0.66, -0.9)]], 0.028, Color("9a7a50"))
 	_kutu = Props.interactable(tekne, KIMLIK, Vector3(1.9, 1.3, 4.7), Vector3(0, 0.5, 0))
 	# İçine atlanınca ya da yanından yürününce katı: taban ve dört borda (binince kapanır)
@@ -440,7 +443,7 @@ func bin_() -> void:
 	oyuncu.frozen = true
 	oyuncu.velocity = Vector3.ZERO
 	oyuncu.pinned = true
-	_sakla(true)
+	_sakla(not kayikci)
 	var k := YOLCU_KOLTUK if kayikci else SUR_KOLTUK
 	oyuncu.sit_view(true)
 	await _sek(func() -> Vector3: return tekne.to_global(k), 0.75, 0.28)
@@ -459,7 +462,7 @@ func _otur() -> void:
 	_uyan()
 	_govde_ac(false)
 	_kurek_goster(true)
-	_sakla(true)
+	_sakla(not kayikci)
 	oyuncu.pinned = true
 	oyuncu.fall_guard = false
 	oyuncu.floating = false
@@ -478,7 +481,7 @@ func _otur() -> void:
 			_bas[i] = 0.0
 		if _kavrama.is_empty():
 			for k in _kurekler:      # oyuncu pruvaya bakar: sapı iterek çeker
-				_kavrama.append(OarGrip.phantom(tekne, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.08, 1.16)), [[k, "auto"]], ortam.su_y, true))
+				_kavrama.append(OarGrip.phantom(tekne, Transform3D(Basis(Vector3.UP, PI), Vector3(0, 0.08, 1.2)), [[k, "auto"]], ortam.su_y, true))
 			_gec = GecKare.new()
 			(_gec as GecKare).is_ = _eller
 			add_child(_gec)
@@ -873,10 +876,10 @@ func _kurek_adim(i: int, d: float, geri: bool) -> float:
 		_istek[i] = 0.0
 		_bekle[i] = 0.0
 	elif geri:
-		if f < 0.0 or f > HAZIR - 0.02:
-			f = OarGrip.DRIVE
+		if f < 0.0:
+			f = 0.5
 		if f <= OarGrip.DRIVE:
-			v = -_itis(f, d) * 0.4
+			v = -_itis(f, d) * 0.3
 		_f[i] = fposmod(f - d / CEKIS * 1.1, 1.0)
 		_istek[i] = 0.0
 		_bekle[i] = 0.0
@@ -957,6 +960,7 @@ func _kavrama_ac(on: bool) -> void:
 	if not on and is_instance_valid(oyuncu):
 		oyuncu.release_both()
 		oyuncu.free_hold = Vector3.INF
+		_sag_el(true)
 
 
 ## Oyuncunun elleri iki kürek sapında. Sap kadraj dışındaysa (yana bakıyor) el bırakır.
@@ -972,17 +976,30 @@ func _eller() -> void:
 		if k.handle_point == Vector3.INF:
 			continue
 		var u := (k.handle_point - k.lock_point).normalized()
+		# Sap göğse çok yakınken el sap boyunca ıskarmoza kayar; kol boyunu aşınca bakış doğrusunda öne çekilir (ekranda yeri aynı)
 		var p := ters * k.handle_point
-		if p.z > -0.32:
-			p = ters * (k.handle_point - u * 0.16)
-		if p.z < -0.28 and p.z > -1.0 and absf(p.x) < 0.5 and p.y > -0.5 and p.y < 0.08:
+		var y := ters.basis * -u
+		if absf(y.z) > 0.05:
+			p += y * clampf((minf(p.z, -0.36) - p.z) / y.z, 0.0, 0.34)
+		if p.z < -0.74 and p.z > -1.15:
+			p *= 0.74 / -p.z
+		if p.z < -0.28 and p.z > -0.75 and absf(p.x) < 0.5 and p.y > -0.5 and p.y < 0.08:
 			n[i] = [p, (ters.basis * u).normalized()]
 	if n[0] != null and n[1] != null:
+		_sag_el(true)
 		oyuncu.iki_tut(n[0][0], n[0][1], n[1][0], n[1][1])
 	else:
 		oyuncu.release_both()
+		_sag_el(false)
 		if n[0] != null:
 			oyuncu.sol_tut(n[0][0], n[0][1])
+
+
+## Yana bakarken sağ el sapta, görüş dışındadır: boş el havada durmasın
+func _sag_el(on: bool) -> void:
+	if _el_gizli == on and oyuncu.hand:
+		_el_gizli = not on
+		oyuncu.hand.visible = on
 
 
 # ---------------------------------------------------------------- sığlık, katı, zincir
@@ -1034,6 +1051,16 @@ func _carp(disa: Vector3, nokta: Vector3) -> void:
 			return
 	hiz *= 1.0 - 0.85 * absf(_ileri().dot(disa))
 	_itki = disa * minf(giris * 0.3, 0.9)
+
+
+## a → b doğrusu kapalı zinciri kesiyor mu (süzülen kayık çarpışma adımına girmez: yüzene giderken zincirin üstünden geçiyordu)
+func _zincir_keser(a: Vector3, b: Vector3) -> bool:
+	if ortam.zincir_acik:
+		return false
+	for z: Array in ortam.zincir:
+		if Geometry2D.segment_intersects_segment(Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(z[0].x, z[0].z), Vector2(z[1].x, z[1].z)) != null:
+			return true
+	return false
 
 
 ## Haliç zinciri: kayık kütüklerin üstünden aşamaz. Dönüş: bu karede dayandı mı
@@ -1136,7 +1163,7 @@ func _kara_ara() -> Vector3:
 		var ofs := 0.1 if absf(a) < 0.6 else YARI_EN - 0.2
 		for m: float in [0.6, 1.0, 1.5, 2.1]:
 			var p := kok + yon * (ofs + m)
-			var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, ortam.su_y + 2.6, p.z), Vector3(p.x, ortam.su_y - 0.3, p.z), ortam.maske, [oyuncu.get_rid(), _govde.get_rid()])
+			var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, ortam.su_y + 2.6, p.z), Vector3(p.x, ortam.su_y - 0.05, p.z), ortam.maske, [oyuncu.get_rid(), _govde.get_rid()])
 			var h := uz.intersect_ray(q)
 			if h.is_empty() or (h["normal"] as Vector3).y < 0.75:
 				continue
@@ -1301,13 +1328,11 @@ func _rota(a: Vector3, b: Vector3) -> Array:
 			var m: Vector3 = ((o[i - 1] as Vector3) + o[i] * 2.0 + o[i + 1]) * 0.25
 			if ortam.der(m.x, m.z) > 0.9:
 				o[i] = m
-	if not ortam.zincir_acik:
-		var bas := a
-		for p: Vector3 in o:
-			for z: Array in ortam.zincir:
-				if Geometry2D.segment_intersects_segment(Vector2(bas.x, bas.z), Vector2(p.x, p.z), Vector2(z[0].x, z[0].z), Vector2(z[1].x, z[1].z)) != null:
-					return []
-			bas = p
+	var bas := a
+	for p: Vector3 in o:
+		if _zincir_keser(bas, p):
+			return []
+		bas = p
 	return o
 
 
@@ -1386,6 +1411,7 @@ func _yolcu(d: float, seyrek: bool) -> void:
 
 func _kalk(on: bool) -> void:
 	ayakta = on
+	_sakla(on)
 	oyuncu.sit_view(not on)
 	Audio.sfx("wood_creak", -18.0, 1.2 if on else 0.95)
 	_yalpa_v += 0.18
@@ -1417,8 +1443,9 @@ func _denge_goster(on: bool) -> void:
 			_gosterge.show_keys = true
 			_gosterge.label_text = tr("UI_BALANCE")
 			hud.add_child(_gosterge)
-			_gosterge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_KEEP_SIZE, 120)
 		_gosterge.visible = true
+		var vp := get_viewport().get_visible_rect().size
+		_gosterge.position = Vector2((vp.x - _gosterge.size.x) * 0.5, vp.y * 0.24)      # konuşma kutusunun üstüne binmez (Bölüm 4'teki yeri)
 		_gosterge.value = denge
 	elif _gosterge:
 		_gosterge.visible = false
@@ -1439,6 +1466,7 @@ func suya_dus(yan := 1.0) -> void:
 	_istem("")
 	oyuncu.frozen = true
 	oyuncu.sit_view(false)
+	_sakla(true)
 	oyuncu.flail(0.6)
 	Audio.sfx("wood_creak", -8.0, 0.9)
 	_yalpa_v += 0.9 * yan
@@ -1458,6 +1486,8 @@ func suya_dus(yan := 1.0) -> void:
 	oyuncu.pinned = true
 	oyuncu.fall_guard = false
 	durum = "suda"
+	_dip = 3.0
+	_kara_nokta = Vector3.INF
 	oyuncu.frozen = false
 	_onceki = {"e": true}
 	suya_dustu.emit()
@@ -1480,26 +1510,34 @@ func _yuz(d: float, seyrek: bool) -> void:
 	var yon := (oyuncu.global_transform.basis * Vector3(x, 0, y)) * Vector3(1, 0, 1)
 	var hz := 1.9 if Input.is_action_pressed("sprint") else 1.45
 	_yuz_p += (yon.limit_length(1.0) * hz + _akis * 0.5) * d
-	oyuncu.global_position = Vector3(_yuz_p.x, ortam.su_y - 1.25, _yuz_p.z)
+	# Sığda ayağı yere değer: yüzme biter, dibin üstünde yürür
+	oyuncu.global_position = Vector3(_yuz_p.x, ortam.su_y - minf(1.25, _dip), _yuz_p.z)
+	if yon.length() > 0.1:
+		_yuz_yon = yon.normalized()
 	# Kayıkçı düşeni bekler; uzaklaşırsa yanına çeker
-	if kayikci and absf(hiz) < 0.2 and _suzme.is_empty() and _yuz_p.distance_to(_yer_konum) > 9.0:
+	if kayikci and absf(hiz) < 0.2 and _suzme.is_empty() and _yuz_p.distance_to(_yer_konum) > 9.0 and not _zincir_keser(_yer_konum, _yuz_p):
 		var yk := _yuz_p.move_toward(_yer_konum, 2.6)
 		_suz(yk, _yaw, _yuz_p.distance_to(_yer_konum) / 2.0)
 	if not seyrek:
 		if yeni_e:
 			_yuz_e()
 		return
-	_akis = ortam.akis(_yuz_p)
+	_dip = maxf(0.0, ortam.der(_yuz_p.x, _yuz_p.z))
+	oyuncu.floating = _dip > 1.0
+	_akis = ortam.akis(_yuz_p) if _dip > 1.0 else Vector3.ZERO
+	_kara_nokta = _yuz_kara()
 	if _kayiga_uzak() < 1.5:
 		_istem("geri_cik")
 	elif _yuz_iskele() != Vector3.INF:
 		_istem("cik", _musteri_iskelesi())
+	elif _kara_nokta != Vector3.INF:
+		_istem("kara")
 	else:
 		_istem("")
 	if yeni_e:
 		_yuz_e()
-	elif ortam.der(_yuz_p.x, _yuz_p.z) < 1.15:
-		_kiyiya_cik()
+	elif _kara_nokta != Vector3.INF and _kara_nokta.y < ortam.su_y + 0.45 and yon.length() > 0.1:
+		_sudan_cik(_kara_nokta, "su")      # alçak kıyı: yürüyerek çıkar
 
 
 func _yuz_e() -> void:
@@ -1507,6 +1545,8 @@ func _yuz_e() -> void:
 		kayiga_cik()
 	elif _yuz_iskele() != Vector3.INF:
 		_sudan_cik(_yuz_iskele(), "su")
+	elif _kara_nokta != Vector3.INF:
+		_sudan_cik(_kara_nokta, "su")
 
 
 ## Yüzücünün kayığın gövdesine uzaklığı
@@ -1553,15 +1593,22 @@ func kayiga_cik() -> void:
 	kayiga_cikti.emit()
 
 
-func _kiyiya_cik() -> void:
-	# Ayağı yere değdi: yürüyerek çıkar
-	var q := PhysicsRayQueryParameters3D.create(_yuz_p + Vector3(0, 1.4, 0), _yuz_p + Vector3(0, -2.2, 0), ortam.maske, [oyuncu.get_rid(), _govde.get_rid()])
-	q.from.y = ortam.su_y + 1.4
-	q.to.y = ortam.su_y - 2.2
-	var h := get_world_3d().direct_space_state.intersect_ray(q)
-	if h.is_empty() or (h["normal"] as Vector3).y < 0.6:
-		return
-	_sudan_cik((h["position"] as Vector3) + Vector3(0, 0.03, 0), "su")
+## Yüzdüğü yönde, bir adım ötede kuru ve boş yer. Dünyanın su kuralı (WorldWalk) suda bırakılanı eski yerine döndürdüğü
+## için oyuncu ancak suyun üstündeki yere bırakılır.
+func _yuz_kara() -> Vector3:
+	var uz := get_world_3d().direct_space_state
+	for m: float in [0.7, 1.2]:
+		var p := _yuz_p + _yuz_yon * m
+		var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, ortam.su_y + 1.7, p.z), Vector3(p.x, ortam.su_y - 0.05, p.z), ortam.maske, [oyuncu.get_rid(), _govde.get_rid()])
+		var h := uz.intersect_ray(q)
+		if h.is_empty() or (h["normal"] as Vector3).y < 0.7:
+			continue
+		var y: Vector3 = h["position"]
+		_q_yuz.exclude = [oyuncu.get_rid(), _govde.get_rid()]
+		_q_yuz.transform = Transform3D(Basis(), y + Vector3(0, 1.0, 0))
+		if uz.intersect_shape(_q_yuz, 1).is_empty():
+			return y + Vector3(0, 0.03, 0)
+	return Vector3.INF
 
 
 func _sudan_cik(p: Vector3, ad: String) -> void:
@@ -1670,6 +1717,15 @@ func _devriye_yuru(dv: Dictionary, g: Node3D, d: float) -> void:
 		var yan := (g.global_position - _yer_konum) * Vector3(1, 0, 1)
 		hd = _yer_konum + yan.normalized() * 8.5
 		ust = clampf(g.global_position.distance_to(hd) * 0.35, 0.0, 4.6)
+		# Kadırga sığlığa giremez: kayık orada güvendedir; bir süre bekler, vazgeçer
+		var on := g.global_position - Vector3(sin(float(dv["yaw"])), 0, cos(float(dv["yaw"]))) * (13.0 + float(dv["v"]) * float(dv["v"]) / 3.0)      # durma yolu payı
+		if ust > 0.2 and ortam.der(on.x, on.z) < 1.2:
+			ust = 0.0
+			dv["v"] = move_toward(float(dv["v"]), 0.0, d * 1.5)
+			dv["sig_t"] = float(dv.get("sig_t", 0.0)) + d
+			if float(dv["sig_t"]) > 12.0:
+				dv["sig_t"] = 0.0
+				_devriye_bitir(dv, g, "kacti", 30.0)
 	var f := (hd - g.global_position) * Vector3(1, 0, 1)
 	if dv["hal"] == "gezi" and f.length() < 9.0:
 		dv["i"] = (int(dv["i"]) + 1) % (dv["yol"] as Array).size()

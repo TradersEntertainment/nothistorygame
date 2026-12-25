@@ -30,9 +30,10 @@ const VARIANTS := [
 const BY_KIND := [[2, 3, 5, 6], [1, 2, 3, 5], [0, 1, 4, 3, 0]]
 const FAR_COLS := [Color("cdb898"), Color("c8a878"), Color("d0c4ae"), Color("c8a898"), Color("c4b49a"), Color("ccb080"), Color("cebca0")]
 const CACHE_DIR := "user://house_cache"
+const YAN := 100                 # örnek numarasına eklenir: aynı ev, damı yan dönük (alınlığı sokağa bakar)
 
 static var _meshes := {}         # örnek → [tam, orta]
-static var _far: ArrayMesh
+static var _far := {}            # yan (dam yan dönük) mı → uzak ağ
 static var _far_mat: ShaderMaterial
 static var _mid_mat: ShaderMaterial
 ## Uzak ve orta evlerin boyası (düz beyaz sıva ve düz kırmızı çatıydı, geceleyin parlıyordu): akmış, yer yer dökülmüş
@@ -162,9 +163,15 @@ static func boy(c: Vector2) -> float:
 	return lerpf(0.8, 1.24, pay(c, 1.0))
 
 
-static func yonu(h: Dictionary) -> float:
+## Yalnız DAM döner (bütün ev dönünce kapı ve balkonlar bitişikteki komşunun duvarına bakıyor, sokağa sağır duvar geliyordu)
+static func yan_dam(h: Dictionary) -> bool:
 	var s := size(int(h.get("v", 0)))
-	return float(h["yaw"]) + (PI * 0.5 if absf(s.x - s.z) < 0.1 and pay(h["c"], 2.0) < 0.5 else 0.0)
+	return absf(s.x - s.z) < 0.1 and pay(h["c"], 2.0) < 0.5
+
+
+## Damın yönü (baca gibi damdan çıkan şeyler için)
+static func dam_yonu(h: Dictionary) -> float:
+	return float(h["yaw"]) + (PI * 0.5 if yan_dam(h) else 0.0)
 
 
 ## Evler: list CityPlan.houses_in kayıtları. surf: görünen yüzey (x, z → y). free(x, z, pay): bölümün alanı dışı mı.
@@ -177,8 +184,8 @@ static func build(parent: Node3D, list: Array, surf: Callable, free: Callable, n
 		sf = sf.get_parent()
 	if sf:
 		gece(bool(sf.get("night_build")))
-	var near := {}            # Vector3i(hücre x, hücre z, örnek) → [Transform3D]
-	var far := {}             # Vector2i → [[Transform3D], [Color]]
+	var near := {}            # Vector3i(hücre x, hücre z, örnek; damı yan dönükse + YAN) → [Transform3D]
+	var far := {}             # Vector3i(hücre x, hücre z, dam yan mı) → [[Transform3D], [Color]]
 	var i := 0
 	for h: Dictionary in list:
 		var c: Vector2 = h["c"]
@@ -187,16 +194,17 @@ static func build(parent: Node3D, list: Array, surf: Callable, free: Callable, n
 		var r := maxf(s.x, s.z) * 0.5
 		if not free.call(c.x, c.y, r + 2.0):
 			continue
-		var yaw := yonu(h)
+		var yaw := float(h["yaw"])
+		var yan := yan_dam(h)
 		var by := boy(c)
 		var st := LowPoly.seat(c.x, c.y, r * 0.85, r * 0.85, surf)
 		var floor_y := st.x + 0.35 + st.y - 0.12          # döşeme: en yüksek köşenin hemen altı (kaide aşağıda)
 		var b := Basis(Vector3.UP, yaw)
-		var nk := Vector3i(floori(c.x / CELL), floori(c.y / CELL), v)
+		var nk := Vector3i(floori(c.x / CELL), floori(c.y / CELL), v + (YAN if yan else 0))
 		if not near.has(nk):
 			near[nk] = []
 		near[nk].append(Transform3D(b * Basis.from_scale(Vector3(1.0, by, 1.0)), Vector3(c.x, floor_y, c.y)))
-		var fk := Vector2i(floori(c.x / CELL_FAR), floori(c.y / CELL_FAR))
+		var fk := Vector3i(floori(c.x / CELL_FAR), floori(c.y / CELL_FAR), int(yan))
 		if not far.has(fk):
 			far[fk] = [[], []]
 		far[fk][0].append(Transform3D(b * Basis.from_scale(Vector3(s.x, s.y * by, s.z)), Vector3(c.x, floor_y, c.y)))
@@ -207,8 +215,10 @@ static func build(parent: Node3D, list: Array, surf: Callable, free: Callable, n
 			nd.at(Vector3(f.x, floor_y + 2.3 * by, f.y), float(h["yaw"])).glow(Vector3(0.1, 0.45, 0.32), Vector3.ZERO, Color("ffc870"))
 		i += 1
 	nd.at(Vector3.ZERO)
-	for fk: Vector2i in far:
-		_layer(parent, far_mesh(), far[fk][0], far[fk][1], _far_material())
+	for fk: Vector3i in far:
+		# Malzeme ağın kendi yüzeyinde (far_mesh): material_override'da gölgelendirici görünce WorldWalk örnekleri atlıyor,
+		# evlerin hiçbirine çarpışma kutusu kurulmuyordu (içlerinden yürünüyordu)
+		_layer(parent, far_mesh(fk.z == 1), far[fk][0], far[fk][1], null)
 	if not Kit.has_village():
 		return
 	for nk: Vector3i in near:
@@ -255,19 +265,23 @@ static func _layer(parent: Node3D, m: Mesh, xfs: Array, cols: Array, mat: Materi
 ## Uzak ev: birim boyutlu; gövde (y −0,6…1, yamaçta kaide) yanlardan %8 içeride (yakında modelin duvarlarının
 ## içinde kalır, titreşmez), sokağa paralel mahyalı beşik çatı (y 1…1,3). Örnek rengi gövdeyi boyar. Sınır kutusu
 ## evin tam tabanı: WorldWalk çarpışması evle aynı genişlikte.
-static func far_mesh() -> ArrayMesh:
-	if _far == null:
+static func far_mesh(yan := false) -> ArrayMesh:
+	if not _far.has(yan):
+		var d := Vector3(0, PI * 0.5, 0) if yan else Vector3.ZERO
 		var roof := PrismMesh.new()
 		roof.size = Vector3(1.0, 0.3, 1.0)
 		var alin := PrismMesh.new()
 		alin.size = Vector3(0.86, 0.256, 0.984)
-		_far = Scenery.merged([
+		var m := Scenery.merged([
 			[Scenery._boxm(Vector3(0.92, 1.6, 0.92)), Scenery._t(Vector3(0, 0.2, 0)), Color.WHITE],
-			[roof, Scenery._t(Vector3(0, 1.15, 0), Vector3.ZERO, Vector3(0.96, 1, 0.98)), Color(0.72, 0.36, 0.26, 0.8)],
-			[alin, Scenery._t(Vector3(0, 1.128, 0)), Color(0.96, 0.95, 0.93)],      # alın duvarı sıva renginde
+			[roof, Scenery._t(Vector3(0, 1.15, 0), d, Vector3(0.96, 1, 0.98)), Color(0.72, 0.36, 0.26, 0.8)],
+			[alin, Scenery._t(Vector3(0, 1.128, 0), d), Color(0.96, 0.95, 0.93)],      # alın duvarı sıva renginde
 			[Scenery._boxm(Vector3(1.0, 0.02, 1.0)), Scenery._t(Vector3(0, -0.59, 0)), Color(0.5, 0.45, 0.4, 0.4)],
 		])
-	return _far
+		if m.get_surface_count() > 0:
+			m.surface_set_material(0, _far_material())
+		_far[yan] = m
+	return _far[yan]
 
 
 static func _far_material() -> Material:
@@ -282,7 +296,7 @@ static func _mid_material() -> Material:
 	return _mid_mat
 
 
-## Örneğin ağları: [tam (dokulu), orta (köşe renkli LOD)]; bellekte ve diskte önbellek
+## Örneğin ağları: [tam (dokulu), orta (köşe renkli LOD)]; bellekte ve diskte önbellek. v + YAN: damı yan dönük örnek
 static func meshes(v: int) -> Array:
 	if _meshes.has(v):
 		return _meshes[v]
@@ -313,7 +327,9 @@ static func _cache_path(v: int, k: int) -> String:
 
 ## Kit.house sahne dışında kurulur; görünür parçaları malzeme adına göre birleşik yüzeylere toplanır (saydam cam,
 ## sarmaşık ve küçük metal süsler atılır). Cephe yerel −x'e (sokağa), boyu yerel z'ye döner; altına taş kaide.
-static func _bake(v: int) -> Array:
+static func _bake(ornek: int) -> Array:
+	var v := ornek % YAN
+	var yan := ornek >= YAN
 	var d: Array = VARIANTS[v]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = d[6]
@@ -328,6 +344,8 @@ static func _bake(v: int) -> Array:
 		if mi.mesh == null:
 			continue
 		var xf := turn * _rel(mi, holder)
+		if yan and _damda(mi, root):
+			xf = Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3.ZERO) * xf       # taban kare: dam yerinde döner
 		for si in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(si) as BaseMaterial3D
 			if m == null or m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
@@ -356,13 +374,20 @@ static func _bake(v: int) -> Array:
 	pst.index()
 	im.add_surface(Mesh.PRIMITIVE_TRIANGLES, pst.commit_to_arrays(), [], {}, Props.mat(Color("b8aa90"), 0.0, false, "ashlar"), "Plinth")
 	im.generate_lods(25.0, 60.0, [])
-	return [im.get_mesh(), _mid(v)]
+	return [im.get_mesh(), _mid(v, yan)]
+
+
+## Parça damın mı (çatı, alın duvarı, baca)
+static func _damda(n: Node, root: Node) -> bool:
+	while n.get_parent() != root and n.get_parent() != null:
+		n = n.get_parent()
+	return String(n.name) == "Alin" or n.scene_file_path.get_file().begins_with("Roof") or n.scene_file_path.contains("Chimney")
 
 
 ## Orta katman: aynı evin kutulardan sade kopyası (~500 üçgen, köşe renkli): kaide, tuğla zemin kat, sıvalı üst
 ## katlar, kat hatılları, köşe taşları, cephede pencere ve kepenk, kapı, sokağa paralel kiremit çatı, baca. Uzak
 ## kutuyu (far_mesh) içine alır.
-static func _mid(v: int) -> ArrayMesh:
+static func _mid(v: int, yan := false) -> ArrayMesh:
 	var d: Array = VARIANTS[v]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(d[6]) + 100
@@ -407,12 +432,14 @@ static func _mid(v: int) -> ArrayMesh:
 	var rise := 2.2 + int(d[1]) * 0.3
 	var roof := PrismMesh.new()
 	roof.size = Vector3(D + 0.7, rise, W + 0.7)
-	parts.append([roof, Scenery._t(Vector3(0, H + rise * 0.5, 0)), _a(Color("b05a3c"), 0.8)])
+	var don := Vector3(0, PI * 0.5, 0) if yan else Vector3.ZERO
+	parts.append([roof, Scenery._t(Vector3(0, H + rise * 0.5, 0), don), _a(Color("b05a3c"), 0.8)])
 	var alin := PrismMesh.new()
 	alin.size = Vector3(D - 0.1, rise * 0.86, W + 0.74)
-	parts.append([alin, Scenery._t(Vector3(0, H + rise * 0.43, 0)), plaster])
+	parts.append([alin, Scenery._t(Vector3(0, H + rise * 0.43, 0), don), plaster])
 	if rng.randf() < 0.6:
-		box.call(Vector3(0.7, 1.6, 0.7), Vector3(D * 0.2, H + rise * 0.6, W * 0.25), _a(Color("9a8070"), 0.4))
+		var bp := Vector3(D * 0.2, H + rise * 0.6, W * 0.25)
+		box.call(Vector3(0.7, 1.6, 0.7), Vector3(bp.z, bp.y, -bp.x) if yan else bp, _a(Color("9a8070"), 0.4))
 	return Scenery.merged(parts)
 
 

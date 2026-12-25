@@ -36,6 +36,7 @@ func _ready() -> void:
 	for i in 20:
 		await get_tree().process_frame
 	pl.frozen = false
+	hud.set_fade(0.0)      # Hud siyah açılır, perdeyi bölüm kaldırır: kapalıyken kural bekler
 	Engine.time_scale = 4.0
 	GameState.flags["siege_side"] = "O"
 	GameState.flags["fez"] = false
@@ -213,22 +214,39 @@ func _yasak_yer() -> void:
 	var ok := await _bekle(60.0, func() -> bool: return "yakalandi" in iz)
 	await _bekle(8.0, func() -> bool: return not pl.frozen and not yk._busy)
 	_say("yasak yer: kovaladı, yakaladı, çadırdan saldı", ok and pl.global_position.distance_to(Vector3(30, 0, -12)) < 1.5 and pl.hp == hp, "can %.0f · %s" % [pl.hp, " ".join(iz)])
-	# 5) kaçış: koşar, görünmeden samana girer, ararlar ve bırakırlar
-	await _yeni(yasak)
-	var s: Dictionary = yk.saman_arabasi(Vector3(0, 0, 34), 0.0)
-	await _git(Vector3(9.5, 0, 16), 3.0, 10.0, func() -> bool: return yk.kademe == YK.KOVALAMA)
-	ok = await _bekle(30.0, func() -> bool: return yk.kademe == YK.KOVALAMA)
-	await _git(Vector3(9.5, 0, 27), 5.2, 6.0)
-	await _git(Vector3(8.5, 0, 33), 5.2, 3.0)
-	await _git(s["giris"], 5.2, 4.0)
-	await _bekle(1.0, func() -> bool: return pl.zone_focus != "")
-	var odak := pl.zone_focus
-	pl.interacted.emit(odak)
-	var bitti := await _bekle(40.0, func() -> bool: return "kacti" in iz or "yakalandi" in iz)
-	_say("samana saklandı, bulamadılar", ok and bitti and "kacti" in iz and "gizli:saman" in iz, "odak=%s · %s" % [odak, " ".join(iz)])
+	# 5) kaçış: koşar, samana girer. Girerken 9 m'den yakından görüldüyse çekip çıkarırlar, görülmediyse ararlar ve bırakırlar.
+	#    Nöbetçinin çıktığı yer rastgele: görülmeden girilen bir deneme olana dek (en çok 5) yinelenir, her birinde sonuç kurala uymalı
+	var s: Dictionary = {}
+	var odak := ""
+	var uydu := true
+	var kurtuldu := false
+	var denemeler: Array = []
+	for i in 5:
+		if not s.is_empty():
+			(s["dugum"] as Node).queue_free()
+		await _yeni(yasak)
+		s = yk.saman_arabasi(Vector3(0, 0, 34), 0.0)
+		await _git(Vector3(9.5, 0, 16), 3.0, 10.0, func() -> bool: return yk.kademe == YK.KOVALAMA)
+		ok = await _bekle(30.0, func() -> bool: return yk.kademe == YK.KOVALAMA)
+		await _git(Vector3(9.5, 0, 27), 5.2, 6.0)
+		await _git(Vector3(8.5, 0, 33), 5.2, 3.0)
+		await _git(s["giris"], 5.2, 4.0)
+		await _bekle(1.0, func() -> bool: return pl.zone_focus != "")
+		odak = pl.zone_focus
+		pl.interacted.emit(odak)
+		var goruldu: bool = yk._gizli_gorundu
+		var bitti := await _bekle(40.0, func() -> bool: return "kacti" in iz or "yakalandi" in iz)
+		denemeler.append("%s: %s" % ["görüldü" if goruldu else "görülmedi", " ".join(iz)])
+		uydu = uydu and ok and bitti and "gizli:saman" in iz and ("yakalandi" if goruldu else "kacti") in iz
+		if not goruldu:
+			kurtuldu = "kacti" in iz
+			break
+		await _bekle(8.0, func() -> bool: return not pl.frozen and not yk._busy)
+	_say("samana saklandı, bulamadılar", uydu and kurtuldu, "odak=%s · %s" % [odak, " | ".join(denemeler)])
 	await _bekle(0.6, func() -> bool: return false)
+	var icinde: bool = yk.gizli() and pl.pinned
 	pl.interacted.emit(pl.zone_focus)
-	_say("samandan çıktı", not pl.pinned and not yk.gizli() and absf(pl.eye_height - pl.eye_rest) < 0.01)
+	_say("samandan çıktı", icinde and not pl.pinned and not yk.gizli() and absf(pl.eye_height - pl.eye_rest) < 0.01)
 	(s["dugum"] as Node).queue_free()
 	# 6) görev yerinde çalma: gören yoksa sayılmaz, gören askerin önünde sayılır
 	await _yeni({"sahip": "O", "O": [Yer.SERBEST, Yer.SERBEST], "kagit": [], "kilik": true})

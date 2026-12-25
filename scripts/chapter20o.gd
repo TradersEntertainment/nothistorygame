@@ -422,7 +422,7 @@ func _cool_step() -> void:
 			_cool += dt
 			if fmod(_cool, 0.8) < dt:
 				# Buhar namlunun üstünde, seyrek: kadrajın üst yarısını kaplıyordu
-				Vfx.steam(self, gun.global_position + Vector3(randf_range(-0.6, 0.6), 1.9, randf_range(-3.0, -0.5)))
+				Vfx.steam(self, gun.global_position + Vector3(randf_range(-0.6, 0.6), 1.9, randf_range(-3.0, -0.5)), false, 1.5)
 				Audio.sfx_at("fire_crackle", gun, -6.0)
 				jug.rotation_degrees.x = -35.0           # testi eğilir, yağ dökülür
 		else:
@@ -683,6 +683,7 @@ func _make_night() -> void:
 	var e := walls.env.environment
 	var sm := e.sky.sky_material as ProceduralSkyMaterial
 	sm.sky_top_color = Color("0b1330")
+	Look.refresh(walls.env)      # gündüzün pozlaması, doygunluğu ve ton eğrisi gecede kalmasın
 	sm.sky_horizon_color = Color("2a3560")
 	sm.ground_horizon_color = Color("1c2238")
 	e.ambient_light_color = Color("6a7ab8")

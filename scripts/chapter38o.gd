@@ -653,6 +653,7 @@ func _arrows_at(c: Vector3, n: int) -> void:
 		add_child(a)
 		a.global_position = from
 		a.look_at(to, Vector3.UP)
+		a.rotate_object_local(Vector3.UP, PI)      # ucu +z'de: ok tüyü önde uçuyordu
 		var tw := a.create_tween()
 		tw.tween_property(a, "global_position", to, randf_range(1.0, 1.5)).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		if on_deck:
@@ -1079,7 +1080,7 @@ func _throw_sand() -> void:
 		_carry.queue_free()
 		player.free_hold = Vector3.INF
 	Vfx.dust(self, at + Vector3(0, 0.3, 0), 1.0)
-	Vfx.steam(self, at + Vector3(0, 0.4, 0))
+	Vfx.steam(self, at + Vector3(0, 0.4, 0), false, 2.5)
 	fire_ok = true
 	_fire_t = -1.0
 	hud.set_qte("")

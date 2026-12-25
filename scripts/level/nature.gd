@@ -136,7 +136,7 @@ static func _yontma_kaya(seed: int, kutu: AABB) -> ArrayMesh:
 		var t := clampf((v.y - kutu.position.y) / kutu.size.y, 0.0, 1.0)
 		var g := nz.get_noise_3dv(v * 5.0)
 		var s := clampf(0.56 + 0.4 * smoothstep(0.0, 0.7, t) + g * 0.22, 0.3, 1.0)
-		st.set_color(Color(s, s, s * 0.96).lerp(Color(s * 0.86, s * 0.88, s * 0.66), clampf(g * 1.6 - 0.1, 0.0, 0.6)))      # yer yer liken
+		st.set_color(Color(s, s * 0.955, s * 0.86).lerp(Color(s * 0.86, s * 0.88, s * 0.66), clampf(g * 1.6 - 0.1, 0.0, 0.6)))      # yer yer liken
 		st.add_vertex(v)
 	for k in idx:
 		st.add_index(k)
@@ -356,10 +356,23 @@ static func ground_detail(parent: Node3D, area: Rect2, kind: String, density: fl
 		mesh = Kume.ag("cali", 0.8)
 		for i in cs.size():
 			cs[i] = Color(0.78, 0.84, 0.74).lerp(Color(1.0, 1.0, 0.9), fposmod(i * 0.618, 1.0))
-	var mi := Scenery.scatter(parent, mesh, xs, cs, mat)
-	mi.set_meta("no_walk", true)        # WorldWalk: dekor, zemin değil
-	mi.set_meta("soft", true)
-	mi.visibility_range_end = 90.0 if kind in ["grass", "pebble", "chips", "footprint", "grease", "foam"] else 200.0
+	# Uzun alan parçalara bölünür: Godot görünme uzaklığını düğümün ortasından ölçer; 220 m'lik şeridin uçlarında ayağın
+	# dibinde bile ot ve çakıl yoktu
+	var uzun := maxf(area.size.x, area.size.y) > 100.0
+	var kume := {}
+	for i in xs.size():
+		var o: Vector3 = (xs[i] as Transform3D).origin
+		var h := Vector2i(floori((o.x - area.position.x) / 50.0), floori((o.z - area.position.y) / 50.0)) if uzun else Vector2i.ZERO
+		if not kume.has(h):
+			kume[h] = [[], []]
+		kume[h][0].append(xs[i])
+		kume[h][1].append(cs[i])
+	var mi: MultiMeshInstance3D = null
+	for h: Vector2i in kume:
+		mi = Scenery.scatter(parent, mesh, kume[h][0], kume[h][1], mat)
+		mi.set_meta("no_walk", true)        # WorldWalk: dekor, zemin değil
+		mi.set_meta("soft", true)
+		mi.visibility_range_end = 90.0 if kind in ["grass", "pebble", "chips", "footprint", "grease", "foam"] else 200.0
 	return mi
 
 
@@ -1022,8 +1035,7 @@ static func trail(parent: Node3D, path: Array, kind: String, height: Callable, s
 	rng.seed = seed
 	var xs: Array = []
 	var cs: Array = []
-	var ruts := kind == "wheel_ruts"
-	var spec: Array = DETAIL.get("footprint" if ruts else kind, DETAIL["footprint"])
+	var spec: Array = DETAIL.get(kind, DETAIL["footprint"])
 	for i in path.size() - 1:
 		var a: Vector3 = path[i]
 		var b: Vector3 = path[i + 1]
@@ -1033,21 +1045,17 @@ static func trail(parent: Node3D, path: Array, kind: String, height: Callable, s
 			continue
 		d /= ln
 		var side := Vector3(-d.z, 0, d.x)
-		var step := spacing if not ruts else 0.9
-		var n := maxi(1, int(ln / step))
+		var n := maxi(1, int(ln / spacing))
 		for k in n:
-			var p := a.lerp(b, (k + 0.5) / n) + side * rng.randf_range(-jitter, jitter) * (0.3 if ruts else 1.0)
-			var yaw := atan2(d.x, d.z) + rng.randf_range(-0.15, 0.15) * (0.2 if ruts else 1.0)
-			var offs: Array = [Vector3.ZERO] if not ruts else [side * 0.65, -side * 0.65]
-			for o: Vector3 in offs:
-				var q := p + o
-				var y := float(height.call(q.x, q.z)) + 0.025
-				var sc := Vector3(0.22, 1.0, 1.45) if ruts else Vector3.ONE * rng.randf_range(float(spec[0]), float(spec[1]))
-				xs.append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(sc), Vector3(q.x, y, q.z)))
-				cs.append((spec[2] as Color).lerp(spec[3], rng.randf()))
+			var p := a.lerp(b, (k + 0.5) / n) + side * rng.randf_range(-jitter, jitter)
+			var yaw := atan2(d.x, d.z) + rng.randf_range(-0.15, 0.15)
+			var y := float(height.call(p.x, p.z)) + 0.025
+			var sc := Vector3.ONE * rng.randf_range(float(spec[0]), float(spec[1]))
+			xs.append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(sc), Vector3(p.x, y, p.z)))
+			cs.append((spec[2] as Color).lerp(spec[3], rng.randf()))
 	if xs.is_empty():
 		return null
-	var mesh: Mesh = detail_mesh("mud") if ruts else detail_mesh(kind)
+	var mesh := detail_mesh(kind)
 	var mi := Scenery.scatter(parent, mesh, xs, cs, _soft(false))
 	mi.set_meta("no_walk", true)
 	mi.set_meta("soft", true)

@@ -98,7 +98,7 @@ func _build() -> void:
 	# Su çizgisi dört yüz metre cetvelle çekilmiş gibiydi: köprü başının iki yanında koylar ve burunlar
 	var koy := func(x: float) -> float: return smoothstep(26.0, 52.0, absf(x)) * (2.6 * sin(x * 0.062 + 0.7) + 1.5 * sin(x * 0.151 + 2.0) - 2.6)
 	Horn.kiyi_egri = koy
-	Horn.build(self, WALL_Z, Rect2(), Vector2(-20.0, 20.0), 1811, true)
+	Horn.build(self, WALL_Z, Rect2(), Vector2(-20.0, 20.0), 1811, true, false, true, "", "horn_bridge")
 	Horn.kiyi_egri = Callable()
 	World1453.build(self, "horn_bridge", [Rect2(-Horn.WORLD_E, -Horn.WORLD_E, Horn.WORLD_E * 2.0, Horn.WORLD_E + WALL_Z + 3.0)], false)
 	# Köprünün kıyı başı: Haliç'in kumsalı burada bir dil gibi suya uzanır (su çizgisi 5 m gerideydi: köprü suda başlıyor, fıçı
@@ -128,6 +128,7 @@ func _build() -> void:
 		for i in 3:
 			halk.append_array(Scenery._halk_kumesi(Vector3(-9.5 + i * 8.6, 0.3, -7.6 - (i % 2) * 1.6), [3, 2, 3][i], func(x: float, z: float) -> float: return kum_y(x, z), 1816 + i, 0.0))
 		Crowd.idle_vary(Crowd.place(self, halk, true, false), {"max_mm": 3, "turn": 0.25})
+		Crowd.yumusak(self, halk)
 	for i in (8 if Scenery.HALK0 else 0):
 		men.append([Transform3D(Basis(Vector3.UP, randf() * TAU), Vector3(-10.0 + i * 2.6, 0.3, -6.0 - (i % 3) * 1.5)), Horn.COATS[i % 6]])
 	Horn.figures(self, men)

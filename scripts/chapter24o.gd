@@ -10,6 +10,7 @@ extends Node3D
 ## gören Tolga (eclipse_seen) onu ikinci kez görür.
 ##   --autotest[=late|thermos|tea|menu|eclipse]   (varsayılan: 24O.1)
 
+const YOL := preload("res://scripts/acikdunya/yol.gd")
 const FIRES := [Vector3(-12.0, 0.0, -2.0), Vector3(11.0, 0.0, -3.0), Vector3(-4.0, 0.0, 9.0)]
 const ECLIPSE_TIME := 75.0
 const TENTS := [Vector3(-33.0, 0.0, -13.0), Vector3(-33.5, 0.0, -5.5), Vector3(-33.0, 0.0, 2.0)]   # ordugâhın batı kenarı, mutfak ambarları
@@ -84,12 +85,9 @@ func _ready() -> void:
 	player.interacted.connect(_on_interact)
 	hud.set_fez(GameState.flags.get("fez", true))
 	hud.set_signal(0)
-	day = CampDay.new()
 	# Fırtına çadırları, kazıkları ve oyuncunun fırtınada başladığı yer: ordugâhın manzara çadırları buraya konmaz
 	# (eskiden oyuncu bir çadırın kenarının içinde başlıyordu, kazıkların önü çadırlarla kapanıyordu)
-	day.extra_avoid = [Rect2(-40.0, -18.0, 16.0, 25.0)]
-	add_child(day)
-	day.make_night(false)
+	day = CampDay.al(self, {"avoid": [Rect2(-40.0, -18.0, 16.0, 25.0)], "gece": true})
 	_build()
 	if GameState.autotest:
 		Engine.time_scale = 3.0
@@ -116,14 +114,15 @@ func _build() -> void:
 	for i in FIRES.size():
 		var g: Array = []
 		for k in 2:
-			var a := TAU * (0.2 + k * 0.45 + i * 0.1)
+			# Ateşin iki yanındaki kütüğün önü (Mutfak.ates_basi): ordugâhın kendi oturanlarının içine oturmasınlar
+			var a: float = [PI * 0.5, 0.0, PI * 0.75][i] + (1.32 if k == 1 else -1.32)
 			var s := Person.new({"coat": [Color("b3262d"), Color("6a4a3a"), Color("2f5fa8")][(i + k) % 3], "pants": Color("e8e0d0"),
 				"hat": "bork" if k == 0 else "turban", "mustache": true, "beard": k == 1, "skin": Color("d9a07a")})
 			s.set_meta("no_talk", true)
 			s.set_meta("gderi_tip", "osm_asker")      # 0.99.137: kadro modeli tipi (sarıklı ateş başı askeri tipsizdi)
 			if k == 0:
 				s.set_meta("spk", "SPK_SOLDIER")    # ateş başında konuşan (oyuncu ona döner)
-			s.position = _gy((FIRES[i] as Vector3) + Vector3(cos(a), 0, sin(a)) * 1.4)
+			s.position = _gy((FIRES[i] as Vector3) + Vector3(cos(a), 0, sin(a)) * 1.3)
 			_turn(s, FIRES[i])
 			add_child(s)
 			s.set_activity("sit_ground")
@@ -652,9 +651,27 @@ func _fly(i: int) -> void:
 	_update_objective()
 
 
+## Açık dünya yolu bu sonuçla oyuncuyu bu sabahta serbest bırakacaksa sabah boyanmış gece olmaz: meşaleler söner, dünya gündüze
+## döner, ateş başları yanar, güneş surların üstündedir. Yol kapalıyken bugünkü sabah.
+func _yol_sabahi() -> bool:
+	if not YOL.satir_var(scene_file_path, "24O.1" if calmed.count(true) == 3 else "24O.2"):
+		return false
+	moon = null
+	day.gunduz(true)
+	day.sabah()
+	return true
+
+
+## Görev bitti, oyuncu serbest: ordugâhın yan işleri açılır
+func _yolda_serbest(_m: Node) -> void:
+	if not (YOL.satir().get("icerik", []) as Array).is_empty():
+		day.serbest_ac(self)
+
+
 func _ending() -> void:
 	await hud.fade_to(1.0, 0.8)
-	_morning_sky()
+	if not _yol_sabahi():
+		_morning_sky()
 	await hud.card([[tr("UI_CH24O_AFTER"), 26, Color("f2e6c9")]], 1.6)
 	hud.clear_card()
 	player.global_position = _gy(CampDay.KADRI_FRONT + Vector3(0.8, 0, 2.0)) + Vector3(0, 0.05, 0)
@@ -763,6 +780,8 @@ func _end_chapter() -> void:
 	await Siege.show_page(hud, 24)
 	await hud.fade_to(1.0, 0.8)
 	var result := await hud.show_flowchart(_make_chart(), true)
+	if YOL.dugum():
+		YOL.dugum().serbest.connect(_yolda_serbest, CONNECT_ONE_SHOT)
 	Engine.time_scale = 1.0
 	if GameState.autotest:
 		_autotest_report()
