@@ -109,28 +109,30 @@ func _process(delta: float) -> void:
 func _lift_pot() -> void:
 	var rg = pourer.get("rig")
 	if rg:
-		rg.activity = "throw_up"
+		rg.activity = "stand"
 	if not is_instance_valid(_pot):
 		_pot = Node3D.new()
 		pourer.add_child(_pot)
-		if WallFight.MUTFAK.esya(_pot, "esya_kazan", Vector3(0, -0.16, 0), Vector3(0.42, 0.32, 0.42), 0.0, {"doygunluk": 0.25, "ton": Color(0.42, 0.4, 0.39)}) == null:
-			Props.cyl(_pot, 0.2, 0.32, Vector3.ZERO, Color("2e2c2a"), Vector3.ZERO, 16, 0.17)
-		var oil_top := Props.cyl(_pot, 0.17, 0.015, Vector3(0, 0.12, 0), Color("d89a3a"), Vector3.ZERO, 18)
+		if WallFight.MUTFAK.esya(_pot, "esya_kazan", Vector3(0, -0.26, 0), Vector3(0.42, 0.32, 0.42), 0.0, {"doygunluk": 0.25, "ton": Color(0.42, 0.4, 0.39)}) == null:
+			Props.cyl(_pot, 0.2, 0.32, Vector3(0, -0.1, 0), Color("2e2c2a"), Vector3.ZERO, 16, 0.17)
+		var oil_top := Props.cyl(_pot, 0.17, 0.015, Vector3(0, 0.02, 0), Color("d89a3a"), Vector3.ZERO, 18)
 		oil_top.material_override = Props.mat(Color("d89a3a"), 1.2, false, "", false)
-		Vfx.steam(_pot, Vector3(0, 0.3, 0))
+		# Kulplardan geçen taşıma sırığı: kızgın demire el sürülmez, kap sırığın üstünde döner (eskiden kap iki açık elin
+		# arasında havada duruyordu)
+		WallFight.MUTFAK.direkler(_pot, [[Vector3(-0.56, 0, 0), Vector3(0.56, 0, 0), 0.02]], Color("6e5236"), 41)
+		Vfx.steam(_pot, Vector3(0, 0.2, 0))
 	_pot.visible = true
-	_pot.position = Vector3(0, 2.05, 0.2)
+	_pot.position = Vector3(0, 1.5, 0.36)
 	_pot.rotation = Vector3.ZERO
+	_pot.create_tween().tween_property(_pot, "position", Vector3(0, 1.74, 0.42), 0.5).set_trans(Tween.TRANS_SINE)
+	Stage.grip_hold(pourer, _pot, [Vector3(-0.32, 0, 0), Vector3(0.32, 0, 0)], -1.0, 0.0, {"eksen": Vector3.RIGHT, "r": 0.02})
 	Audio.sfx("fuse_burn", -8.0, 0.6)
 
 
 ## Kap devrilir: ağzı merdivene döner
 func _tip_pot() -> void:
-	var rg = pourer.get("rig")
-	if rg:
-		rg.activity = "throw_down"
 	var tw := _pot.create_tween().set_parallel(true)
-	tw.tween_property(_pot, "position", Vector3(0, 1.35, 0.6), 0.25)
+	tw.tween_property(_pot, "position", Vector3(0, 1.52, 0.52), 0.25)
 	tw.tween_property(_pot, "rotation:x", deg_to_rad(115.0), 0.25)
 
 
@@ -138,6 +140,7 @@ func _stow_pot() -> void:
 	if is_instance_valid(_pot):
 		_pot.visible = false
 	if is_instance_valid(pourer):
+		Stage.grip_release(pourer)
 		var rg = pourer.get("rig")
 		if rg:
 			rg.activity = "lean_down"
