@@ -39,19 +39,41 @@ static func pencere(d: Dressing, r: RandomNumberGenerator, x: float, y: float, w
 
 ## Söveli, tuğla-taş kemerli kapı. acik: kanat yok, içi karanlık
 static func kapi(d: Dressing, r: RandomNumberGenerator, x: float, w: float, h: float, renk: Color, acik := false, tas := TAS) -> void:
+	# Kemer taşları tuğlalarla sırayla diziliyordu: taş sıvayla aynı renkte kaybolunca kapının üstünde havada üç tuğla kalıyordu.
+	# Şimdi: harç zeminli dişli taş söve, kesintisiz tuğla kemer (iki sıra), ortada kilit taşı, üstünde ince silme.
+	var harc := tas.darkened(0.42)
 	var n := maxi(3, int(h / 0.45))
 	for sx: float in [-1.0, 1.0]:
+		d.box(Vector3(0.2, h, 0.1), Vector3(x + sx * (w * 0.5 + 0.1), h * 0.5, 0.045), harc)
 		for k in n:
 			var g := 0.2 + 0.07 * (k % 2)
-			d.box(Vector3(g, h / n - 0.02, 0.18), Vector3(x + sx * (w * 0.5 + g * 0.5), (k + 0.5) * h / n, 0.045), tas.lightened(0.04 + r.randf() * 0.1))
-	var m := maxi(7, int(w * 6.5)) | 1
-	for k in m:
-		var a := PI * (k + 0.5) / m
-		d.box(Vector3(0.23, PI * (w * 0.5 + 0.1) / m * 0.8, 0.18), Vector3(x + cos(a) * (w * 0.5 + 0.12), h + 0.02 + sin(a) * w * 0.3, 0.045),
-			(TUGLA if k % 2 == 1 else tas).lightened(r.randf() * 0.08), Vector3(0, 0, rad_to_deg(a)))
+			d.box(Vector3(g, h / n - 0.022, 0.18), Vector3(x + sx * (w * 0.5 + g * 0.5), (k + 0.5) * h / n, 0.045), tas.darkened(0.04 + r.randf() * 0.14))
+		d.box(Vector3(0.32, 0.09, 0.22), Vector3(x + sx * (w * 0.5 + 0.13), h - 0.02, 0.055), tas.lightened(0.05))      # üzengi taşı: kemer buna oturur
+	for k in maxi(7, int(w * 6.5)) | 1:
+		r.randf()      # çağıranın üreteci eskisi kadar ilerlesin (sahnenin dizilimi değişmesin)
+	var rk := RandomNumberGenerator.new()
+	rk.seed = int(absf(x) * 97.0 + w * 1013.0 + h * 57.0) + 5
+	var ky := h + 0.03
+	for s: Array in [[0.105, 0.2, 0.17, 0.0], [0.25, 0.075, 0.2, 0.22]]:      # [sıranın ortası, eni, çıkıntısı, koyuluk]: tuğla kemer, dış silme
+		var ea := w * 0.5 + float(s[0])
+		var eb := w * 0.3 + float(s[0])
+		var m := (maxi(13, int(w * 13.0)) | 1) if float(s[3]) == 0.0 else 17
+		for k in m:
+			var a := PI * (k + 0.5) / m
+			var dik := atan2(sin(a) / eb, cos(a) / ea)      # elipsin dışa bakan dikmesi
+			var adim := Vector2(ea * sin(a), eb * cos(a)).length() * PI / m
+			var kilit: bool = k == m / 2 and float(s[3]) == 0.0
+			d.box(Vector3(float(s[1]) + (0.05 if kilit else 0.0), adim * (0.9 if float(s[3]) == 0.0 else 1.06), float(s[2]) + (0.05 if kilit else 0.0)), Vector3(x + cos(a) * ea, ky + sin(a) * eb, 0.045),
+				tas.lightened(0.04) if kilit else (TUGLA.lightened(0.1 - rk.randf() * 0.1).darkened(rk.randf() * 0.2) if float(s[3]) == 0.0 else TUGLA.darkened(0.25)), Vector3(0, 0, rad_to_deg(dik)))
+		if float(s[3]) == 0.0:
+			for k in m:      # tuğlaların arasındaki harç
+				var a := PI * (k + 0.5) / m
+				d.box(Vector3(0.17, Vector2(ea * sin(a), eb * cos(a)).length() * PI / m * 1.1, 0.1), Vector3(x + cos(a) * ea, ky + sin(a) * eb, 0.045), harc, Vector3(0, 0, rad_to_deg(atan2(sin(a) / eb, cos(a) / ea))))
 	d.box(Vector3(w + 0.44, 0.12, 0.42), Vector3(x, 0.05, 0.12), tas.darkened(0.08))
 	d.box(Vector3(w, h, 0.04), Vector3(x, h * 0.5, 0.004), Color("0e0c0a"))
-	d.box(Vector3(w * 0.96, w * 0.24, 0.05), Vector3(x, h + w * 0.1, 0.01), Color("0e0c0a") if acik else renk.darkened(0.3))
+	for k in 4:      # kemerin içi: basamaklı yarım elips (köşeleri tuğlanın dışına taşan düz levhaydı)
+		var t := (k + 0.5) / 4.0
+		d.box(Vector3((w + 0.06) * sqrt(1.0 - t * t), w * 0.08 + 0.012, 0.05), Vector3(x, h + t * w * 0.32, 0.01), Color("0e0c0a") if acik else renk.darkened(0.3))
 	if acik:
 		return
 	var kn := maxi(4, int(w / 0.21))

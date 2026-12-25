@@ -1059,8 +1059,7 @@ func _build_cellar(c: Vector3, crown: float) -> void:
 	var hole := 0.65
 	# Kuyu bileziği: yuvarlak, üst kenarı pahlı alçak taş halka (dört düz taş üstten "boş bej levha" gibi okunuyordu,
 	# denetim 3 k21); yanında yere indirilmiş tahta kapak
-	st.set_color(Color("8a8070"))
-	_lathe(st, [[y0 - 0.12, 0.98], [y0 + 0.3, 0.98], [y0 + 0.36, 0.93], [y0 + 0.37, 0.82], [y0 + 0.36, 0.71], [y0 + 0.3, 0.66], [y0 - 0.3, 0.66]], 20, Vector3(c.x, 0, c.z))
+	_bilezik(Vector3(c.x, y0, c.z))
 	_kiler_esya(c, y0, W, H, hole)
 	# Bacada demir basamaklar (kuzey yüzde): paslı, kalın
 	var top := crown - 0.6
@@ -1105,9 +1104,9 @@ func _build_cellar(c: Vector3, crown: float) -> void:
 	# duvar (yumuşak, kısık); döşemeye düşen ışık lekesi; kilerin ışıkları
 	var door := MeshInstance3D.new()
 	var dq := QuadMesh.new()
-	dq.size = Vector2(1.0, 2.0)
+	dq.size = Vector2(3.6, 2.8)
 	door.mesh = dq
-	door.position = Vector3(c.x, y0 + 1.0, c.z + hw + 0.2)
+	door.position = Vector3(c.x, y0 + 1.15, c.z + hw + 0.9)      # kapıya yapışık küçük levhanın kenarından boşluk görünüyordu
 	door.rotation_degrees = Vector3(0, 180, 0)
 	var dsh := Shader.new()
 	dsh.code = """
@@ -1115,27 +1114,46 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 void fragment() {
-	vec2 u = vec2(UV.x, 1.0 - UV.y);
-	// güneşte taş avlu (ufka doğru sıklaşan düzensiz döşeme), karşıda kiremit harpuştalı moloz duvar, arkasında servi ve gök
-	float d = 0.12 / max(0.40 - u.y, 0.004);
-	vec2 g = vec2((u.x - 0.5) * d * 9.0, d * 4.2);
-	g.x += 0.5 * floor(mod(floor(g.y), 2.0)) + 0.3 * h(vec2(floor(g.y), 3.0));
+	// Metre: levha göze 2,7 m; avlu döşemesi, 9 m ötede komşunun evi (taş alt kat, tuğla kuşak, sıvalı üst kat, pencere), asma ve saksılar
+	float X = (UV.x - 0.5) * 3.6;
+	float Y = (1.0 - UV.y) * 2.8 - 0.25;
+	float uz = 4.32 / max(1.6 - Y, 0.05);
+	vec2 g = vec2(X * uz / 2.7 * 1.7, uz * 1.9);
+	g.x += 0.5 * mod(floor(g.y), 2.0) + 0.4 * h(vec2(floor(g.y), 3.0));
 	vec2 f = fract(g);
-	float derz = smoothstep(0.0, 0.09, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
-	vec3 yer = vec3(0.80, 0.73, 0.60) * (0.82 + 0.26 * h(floor(g))) * mix(0.66, 1.0, derz);
-	vec2 w = vec2(u.x * 5.0, (u.y - 0.36) * 17.0);
-	w.x += 0.5 * mod(floor(w.y), 2.0) + 0.35 * h(vec2(floor(w.y), 8.0));
+	float derz = smoothstep(0.0, 0.13, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
+	vec3 yer = vec3(0.74, 0.66, 0.53) * (0.76 + 0.3 * h(floor(g))) * mix(0.62, 1.0, derz);
+	vec2 e = vec2(X * 3.33, (Y - 1.12) / 0.3);
+	vec2 w = vec2(e.x * 1.5, e.y * 2.9);
+	w.x += 0.5 * mod(floor(w.y), 2.0) + 0.45 * h(vec2(floor(w.y), 8.0));
 	vec2 wf = fract(w);
-	float wd = smoothstep(0.0, 0.12, min(min(wf.x, 1.0 - wf.x) * 1.6, min(wf.y, 1.0 - wf.y)));
-	vec3 duvar = vec3(0.74, 0.66, 0.53) * (0.8 + 0.3 * h(floor(w))) * mix(0.7, 1.0, wd);
-	vec3 gok = mix(vec3(0.80, 0.88, 0.95), vec3(0.50, 0.70, 0.92), smoothstep(0.72, 1.0, u.y));
-	float sv = smoothstep(0.075, 0.06, abs(u.x - 0.3) + 0.09 * smoothstep(0.7, 1.0, u.y) + 0.012 * sin(u.y * 90.0));
-	gok = mix(gok, vec3(0.20, 0.29, 0.18), sv);
-	vec3 kir = vec3(0.72, 0.36, 0.24) * (0.75 + 0.35 * abs(sin(u.x * 60.0)));
-	vec3 col = mix(yer, duvar, smoothstep(0.355, 0.365, u.y));
-	col *= mix(1.0, 0.72, smoothstep(0.05, 0.0, abs(u.y - 0.36)));
-	col = mix(col, kir, step(0.685, u.y));
-	col = mix(col, gok, step(0.725, u.y));
+	float wd = smoothstep(0.0, 0.12, min(min(wf.x, 1.0 - wf.x) * 1.7, min(wf.y, 1.0 - wf.y)));
+	vec3 tasd = vec3(0.60, 0.53, 0.43) * (0.74 + 0.36 * h(floor(w))) * mix(0.62, 1.0, wd);
+	vec3 siva = vec3(0.82, 0.68, 0.50) * (0.9 + 0.12 * h(floor(e * 9.0)) * 0.5 + 0.05 * sin(e.x * 3.0 + e.y));
+	vec3 tugla = vec3(0.60, 0.33, 0.23) * mix(0.6, 1.0, smoothstep(0.0, 0.2, fract(e.y * 10.0))) * (0.85 + 0.25 * h(floor(vec2(e.x * 3.3 + 0.5 * mod(floor(e.y * 10.0), 2.0), e.y * 10.0))));
+	vec3 ev = mix(tasd, tugla, step(1.95, e.y));
+	ev = mix(ev, siva, step(2.25, e.y));
+	for (int k = 0; k < 2; k++) {      // iki pencere: karanlık boşluk, ahşap çerçeve, açık mavi-gri kepenkler
+		vec2 q = e - vec2(k == 0 ? -1.5 : 1.25, 3.15);
+		ev = mix(ev, vec3(0.30, 0.40, 0.42) * (0.8 + 0.2 * step(0.5, fract(q.x * 6.0))), step(abs(q.x), 0.88) * step(abs(q.y), 0.52));
+		ev = mix(ev, vec3(0.36, 0.24, 0.15), step(abs(q.x), 0.45) * step(abs(q.y), 0.58));
+		ev = mix(ev, vec3(0.10, 0.08, 0.07), step(abs(q.x), 0.36) * step(abs(q.y), 0.5) * step(0.035, abs(q.x)));
+	}
+	vec2 kq = e - vec2(-0.1, 0.0);      // komşunun kapısı
+	ev = mix(ev, vec3(0.72, 0.62, 0.48), step(abs(kq.x), 0.66) * step(kq.y, 1.85));
+	ev = mix(ev, vec3(0.33, 0.21, 0.13) * (0.75 + 0.3 * step(0.12, fract(kq.x * 4.5))), step(abs(kq.x), 0.5) * step(kq.y, 1.7));
+	ev *= mix(0.62, 1.0, smoothstep(-0.12, 0.12, e.y * 0.55 + 1.35 - e.x * 0.6));      // komşu damın gölgesi
+	float yaprak = h(floor(e * 13.0)) * 0.5 + h(floor(e * 7.0 + 0.37)) * 0.5;
+	float asma = smoothstep(0.55, 0.35, abs(e.x - 2.2 - 0.35 * sin(e.y * 1.7)) - 0.25 * e.y * 0.3) * step(0.34, yaprak);
+	ev = mix(ev, mix(vec3(0.17, 0.27, 0.09), vec3(0.42, 0.52, 0.20), yaprak), asma);
+	ev *= mix(0.55, 1.0, smoothstep(0.0, 0.3, e.y));
+	yer *= mix(0.6, 1.0, smoothstep(1.13, 1.04, Y));
+	vec3 col = mix(yer, ev, step(1.12, Y));
+	for (int k = 0; k < 3; k++) {      // duvar dibinde saksılar
+		vec2 q = e - vec2(-2.35 + float(k) * 0.55 + (k == 2 ? 2.5 : 0.0), -0.25);
+		col = mix(col, vec3(0.62, 0.34, 0.21) * (1.1 - 1.2 * abs(q.x + 0.05)), step(abs(q.x), 0.15 + 0.12 * q.y) * step(0.0, q.y) * step(q.y, 0.42));
+		col = mix(col, vec3(0.22, 0.36, 0.13) * (0.7 + 0.6 * h(floor(e * 16.0))), step(length((q - vec2(0.0, 0.62)) * vec2(1.0, 0.9)) + 0.09 * h(floor(e * 14.0)), 0.3));
+	}
 	ALBEDO = col;
 }
 """
@@ -1168,7 +1186,7 @@ void fragment() {
 	pmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	var pg := Gradient.new()
 	pg.set_color(0, Color(1.0, 0.86, 0.6, 0.0))
-	pg.set_color(1, Color(1.0, 0.86, 0.6, 0.55))
+	pg.set_color(1, Color(1.0, 0.86, 0.6, 0.8))
 	var pt := GradientTexture2D.new()
 	pt.gradient = pg
 	pt.fill_from = Vector2(0.5, 0.0)
@@ -1182,7 +1200,7 @@ void fragment() {
 	_cellar_glow.append(patch)
 	cellar_light = OmniLight3D.new()
 	cellar_light.light_color = Color("ffe2b8")
-	cellar_light.light_energy = 0.75
+	cellar_light.light_energy = 0.55
 	cellar_light.omni_range = 10.0
 	cellar_light.omni_attenuation = 0.6
 	cellar_light.shadow_enabled = false
@@ -1192,13 +1210,137 @@ void fragment() {
 	add_child(cellar_light)
 	_cellar_door_light = OmniLight3D.new()
 	_cellar_door_light.light_color = Color("fff0d8")
-	_cellar_door_light.light_energy = 1.1
+	_cellar_door_light.light_energy = 1.9      # gün ışığı kapıdan girer: kapı yanı aydınlık, dip loş
 	_cellar_door_light.omni_range = 4.2
 	_cellar_door_light.shadow_enabled = false
 	_cellar_door_light.position = Vector3(c.x, y0 + 1.3, c.z + hw - 0.35)
 	_cellar_door_light.visible = false
 	_cellar_door_light.name = "CellarDoorLight"
 	add_child(_cellar_door_light)
+
+
+## Kuyu bileziği (dokusuz gri simitti): tek parça oyma taş; altta ve üstte silme, kırık kenarlar, ağzın içinde ipin yüzyıllarca
+## açtığı oluklar. İçi örme taşla aşağı iner ve karanlıkta kaybolur; karanlık yalnız yukarıdan bakınca görünür (tırmanan aşağıdan görmez).
+func _bilezik(o: Vector3) -> void:
+	var pr := [[0.98, -0.12], [0.985, 0.05], [0.965, 0.075], [0.935, 0.085], [0.93, 0.2], [0.935, 0.262], [0.968, 0.285], [0.985, 0.32], [0.972, 0.358], [0.93, 0.376], [0.86, 0.38], [0.78, 0.381],
+		[0.715, 0.372], [0.676, 0.345], [0.657, 0.3], [0.653, 0.16], [0.652, 0.0], [0.652, -0.3], [0.65, -0.7], [0.648, -1.2]]
+	var oluk := [[0.5, 0.05, 0.05], [0.72, 0.035, 0.04], [2.3, 0.045, 0.045], [3.65, 0.055, 0.055], [3.9, 0.03, 0.035], [5.3, 0.04, 0.045]]      # [açı, derinlik, yarı en]
+	var nz := FastNoiseLite.new()
+	nz.seed = 4431
+	nz.frequency = 2.6
+	const SEG := 120
+	var ps: Array = []
+	var ol: Array = []
+	for q: Array in pr:
+		var ha := PackedVector3Array()
+		var ho := PackedFloat32Array()
+		for k in SEG + 1:
+			var a := TAU * (k % SEG) / SEG
+			var rr: float = q[0]
+			var yy: float = q[1]
+			var g := 0.0
+			for l: Array in oluk:
+				var f := angle_difference(a, l[0]) / float(l[2])
+				g += float(l[1]) * exp(-f * f)
+			var ic := smoothstep(0.86, 0.7, rr) * smoothstep(-0.1, 0.3, yy)
+			rr += g * ic
+			yy -= g * 0.55 * smoothstep(0.93, 0.7, rr - g * ic) * step_y(yy)
+			var nn := nz.get_noise_3d(sin(a) * rr, yy * 1.5, cos(a) * rr)
+			var kirik := maxf(0.0, nz.get_noise_3d(sin(a) * 1.7 + 9.0, yy, cos(a) * 1.7) - 0.22) * smoothstep(0.25, 0.33, yy) * smoothstep(0.8, 0.95, rr)
+			rr += nn * 0.008 * smoothstep(-0.3, 0.1, yy) - kirik * 0.11
+			yy += nn * 0.006 * smoothstep(0.2, 0.36, yy) - kirik * 0.05
+			ha.append(Vector3(sin(a) * rr, yy, cos(a) * rr))
+			ho.append(clampf(g * ic * 18.0, 0.0, 1.0))
+		ps.append(ha)
+		ol.append(ho)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in pr.size():
+		for k in SEG + 1:
+			var da: Vector3 = ps[i][(k + 1) % SEG] - ps[i][(k + SEG - 1) % SEG]
+			var dt: Vector3 = ps[mini(i + 1, pr.size() - 1)][k] - ps[maxi(i - 1, 0)][k]
+			st.set_normal(da.cross(dt).normalized())
+			st.set_color(Color(ol[i][k], 1.0 if float(pr[i][0]) < 0.66 else 0.0, 0))
+			st.set_uv(Vector2(float(k) / SEG, 0))
+			st.add_vertex(ps[i][k])
+	for i in pr.size() - 1:
+		for k in SEG:
+			var q := i * (SEG + 1) + k
+			for t: int in [q, q + SEG + 1, q + 1, q + 1, q + SEG + 1, q + SEG + 2]:
+				st.add_index(t)
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+varying vec3 lp;
+float h(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float n3(vec3 p) { vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
+		mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float iri = n3(lp * 5.0) * 0.6 + n3(lp * 11.0) * 0.4;
+	float ince = n3(lp * 46.0) * 0.55 + n3(lp * 95.0) * 0.45;
+	vec3 tas = mix(vec3(0.40, 0.355, 0.285), vec3(0.60, 0.545, 0.45), smoothstep(0.25, 0.75, iri));
+	tas *= 0.74 + 0.42 * ince;
+	// murç izleri (dış yüz), damar, kir
+	float a = UV.x * 6.28318;
+	float iz = smoothstep(0.62, 0.9, n3(vec3(a * 26.0 + lp.y * 34.0, lp.y * 7.0, 2.0)));
+	tas *= 1.0 - 0.2 * iz * smoothstep(0.36, 0.28, lp.y);
+	float damar = smoothstep(0.045, 0.0, abs(n3(lp * 3.1 + 7.0) - 0.5));
+	tas = mix(tas, vec3(0.30, 0.26, 0.21), damar * 0.45);
+	tas = mix(tas, tas * vec3(0.55, 0.52, 0.45), smoothstep(0.14, -0.02, lp.y + 0.07 * iri) * 0.75);
+	// ipin parlattığı oluk
+	tas = mix(tas, vec3(0.27, 0.235, 0.185), COLOR.r * 0.72);
+	// içi: örme taş, aşağı indikçe nemli ve karanlık
+	float sira = lp.y / 0.23 + 0.13 * n3(vec3(a * 2.0, 1.0, 4.0));
+	float yan = a * 0.65 / 0.37 + mod(floor(sira), 2.0) * 0.5 + h(vec3(floor(sira), 3.0, 1.0));
+	vec2 f = vec2(fract(yan), fract(sira));
+	float kenar = min(min(f.x, 1.0 - f.x) * 1.6, min(f.y, 1.0 - f.y));
+	float derz = smoothstep(0.0, 0.10, kenar + 0.05 * (ince - 0.5));
+	vec3 orgu = tas * (0.68 + 0.36 * h(vec3(floor(yan), floor(sira), 5.0))) * mix(0.5, 1.0, derz);
+	float ic = COLOR.g * smoothstep(0.05, -0.02, lp.y);
+	vec3 col = mix(tas, orgu, ic);
+	col = mix(col, vec3(0.13, 0.17, 0.09), COLOR.g * smoothstep(0.5, 0.8, n3(lp * 6.0 + 3.0)) * smoothstep(0.25, -0.35, lp.y) * 0.6);
+	float dip = smoothstep(-0.95, 0.22, lp.y);
+	col *= mix(1.0, dip * dip, COLOR.g);
+	ALBEDO = col;
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(n3(lp * 40.0) - 0.5, n3(lp * 40.0 + 9.0) - 0.5, n3(lp * 40.0 + 17.0) - 0.5, 0.0)).xyz * 0.38);
+	ROUGHNESS = 0.92 - 0.25 * COLOR.r;
+	SPECULAR = 0.18;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.position = o
+	mi.name = "KuyuBilezigi"
+	add_child(mi)
+	var kd := MeshInstance3D.new()
+	var pl := PlaneMesh.new()
+	pl.size = Vector2(1.4, 1.4)
+	kd.mesh = pl
+	var ks := Shader.new()
+	ks.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, fog_disabled;
+void fragment() {
+	if (CAMERA_POSITION_WORLD.y < NODE_POSITION_WORLD.y + 0.12 || length(UV - 0.5) > 0.47) { discard; }
+	ALBEDO = vec3(0.010, 0.009, 0.008);
+}
+"""
+	var km := ShaderMaterial.new()
+	km.shader = ks
+	kd.material_override = km
+	kd.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kd.position = o - Vector3(0, 1.0, 0)
+	kd.name = "KuyuKaranligi"
+	add_child(kd)
+
+
+static func step_y(y: float) -> float:
+	return smoothstep(0.25, 0.36, y)
 
 
 ## Kilerin işçiliği (düz renk kutular, on kenarlı parlak vazolardı): damarlı kalas döşeme, dikme, kiriş, raf ve kapı kanadı; sıvalı
@@ -1214,7 +1356,7 @@ func _kiler_esya(c: Vector3, y0: float, W: float, H: float, hole: float) -> void
 		var x := c.x - hw + (k + 0.5) * W / nx
 		var en := W / nx - 0.008
 		var ton := ag.darkened(r.randf() * 0.26)
-		if absf(x - c.x) < hole:
+		if absf(x - c.x) < hole + en * 0.5:      # yarısı ağza giren kalas kuyunun içinde havada duruyordu
 			for sz: float in [-1.0, 1.0]:
 				kl.append([Vector3(en, 0.12, hw - hole), Vector3(x, y0 - 0.06, c.z + sz * (hw + hole) * 0.5), ton.darkened(0.06 * float(sz > 0.0))])
 		else:
@@ -1263,10 +1405,16 @@ func _kiler_esya(c: Vector3, y0: float, W: float, H: float, hole: float) -> void
 	var sir := [Color("8a4e28"), Color("56683c"), Color("a8763c"), Color("6e3a22"), Color("94804c")]
 	var kb := Mutfak.Boya.new()
 	var bz := Mutfak.Boya.new()
-	for k in 10:
-		var o := r.randf_range(0.86, 1.1)
-		var xf := Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(o, o * r.randf_range(0.94, 1.12), o)), Vector3(rx + r.randf_range(-0.03, 0.02), y0 + (0.77 if k < 5 else 1.52), c.z - 1.38 + (k % 5) * 0.56 + r.randf_range(-0.04, 0.04)))
-		var renk: Color = sir[(k * 3) % 5]
+	# İki rafta aynı dört küp aynı sırayla duruyordu: boy, renk, aralık ayrı; aralarda sepet, testi, çömlek, kâse
+	var dizi := [[0, -1.34, 1.1, 0, 1.0], [0, -0.86, 0.9, 3, 1.1], [0, 0.14, 0.62, 2, 1.0], [0, 0.4, 0.7, 4, 0.9], [1, -1.02, 0.8, 1, 1.2], [1, -0.42, 1.12, 4, 0.92], [1, -0.02, 0.74, 0, 1.0]]      # [raf, z, boy, sır, incelik]
+	for e: Array in [["esya_sepet", 0, -0.36, Vector3(0.36, 0.26, 0.36), 20.0], ["esya_testi", 0, 0.83, Vector3(0.25, 0.38, 0.25), 200.0], ["esya_testi", 1, -1.4, Vector3(0.23, 0.35, 0.23), 70.0],
+			["esya_sepet", 1, 0.42, Vector3(0.32, 0.22, 0.32), 75.0], ["esya_toprak_comlek", 1, 0.84, Vector3(0.24, 0.24, 0.24), 140.0]]:
+		Mutfak.esya(self, e[0], Vector3(rx, y0 + (0.77 if int(e[1]) == 0 else 1.52), c.z + float(e[2])), e[3], e[4])
+	for k in dizi.size():
+		var dz: Array = dizi[k]
+		var o: float = dz[2]
+		var xf := Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3(o, o * float(dz[4]), o)), Vector3(rx + r.randf_range(-0.04, 0.02), y0 + (0.77 if int(dz[0]) == 0 else 1.52), c.z + float(dz[1])))
+		var renk: Color = (sir[dz[3]] as Color).lerp(Color("7a5a40"), 0.25)
 		var karin := 0.0 if k % 3 != 1 else 0.022
 		kb.torna(xf, [Vector2(0, 0), Vector2(0.078, 0), Vector2(0.088, 0.008), Vector2(0.108, 0.05), Vector2(0.132 + karin, 0.1), Vector2(0.148 + karin, 0.15), Vector2(0.154 + karin, 0.2), Vector2(0.148 + karin, 0.245), Vector2(0.13 + karin * 0.5, 0.285), Vector2(0.105, 0.315),
 			Vector2(0.09, 0.335), Vector2(0.084, 0.355), Vector2(0.092, 0.37), Vector2(0.095, 0.38)], func(t: float, a: float, g: float) -> Color:
@@ -1279,8 +1427,8 @@ func _kiler_esya(c: Vector3, y0: float, W: float, H: float, hole: float) -> void
 	var kmi := kb.kur(self, "TursuKupleri")
 	var gm := (Mutfak.Boya.erzak_mat()).duplicate() as StandardMaterial3D
 	gm.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-	gm.roughness = 0.34
-	gm.metallic_specular = 0.45
+	gm.roughness = 0.62      # 0,34 plastik gibi parlıyordu
+	gm.metallic_specular = 0.28
 	kmi.material_override = gm
 	# Kirişe asılı hevenkler: örgü sap çevresinde sarmal dizilmiş başlar
 	for k in 5:
