@@ -106,6 +106,11 @@ static func ground_y(x: float, z: float) -> float:
 	# Tunca şeridinde de yok: suyun ve buzun kenarı karın yarım metre üstünde, havada bitiyordu; karşı kıyı buzdan yukarıda
 	far *= 1.0 - smoothstep(-58.0, -68.0, z) * (1.0 - smoothstep(-126.0, -142.0, z))
 	h += 0.32 * smoothstep(-109.0, -113.0, z)
+	# İki yanda karlı sırtlar (atış hattının dışında): ufuk bomboş beyaz bir çizgiydi
+	var yan := smoothstep(96.0, 230.0, absf(x)) * smoothstep(-56.0, -8.0, z)
+	if yan > 0.0:
+		var yn := 0.0 if x < 0.0 else 2.1
+		h += yan * (9.0 + 5.0 * sin(z * 0.017 + yn) + 3.0 * sin(z * 0.041 + x * 0.013 + yn * 2.0) + 1.4 * sin(z * 0.09 - x * 0.06))
 	h += far * 2.2 * sin(x * 0.021 + 1.3) * cos(z * 0.017)
 	return h
 
@@ -1445,6 +1450,14 @@ func _town() -> void:
 		if sik:
 			q.y = ground_y(q.x, q.z)
 			ev.append(Transform3D(Basis(Vector3.UP, (rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.3, 0.3)).scaled(Vector3.ONE * rng.randf_range(0.85, 1.2)), q))
+	# Atış yerinin iki yanında, sırtların eteğinde bağ evleri (ufukta tek dam, tek duman yoktu)
+	for o: Array in [[Vector3(118.0, 0, 34.0), 0.5], [Vector3(131.0, 0, 22.0), 2.2], [Vector3(127.0, 0, 51.0), 1.2], [Vector3(146.0, 0, 40.0), 0.1], [Vector3(108.0, 0, 96.0), 1.7],
+			[Vector3(122.0, 0, 110.0), 0.4], [Vector3(-112.0, 0, 52.0), 1.1], [Vector3(-125.0, 0, 64.0), 2.7], [Vector3(-121.0, 0, 39.0), 0.3], [Vector3(-139.0, 0, 50.0), 1.9]]:
+		var q: Vector3 = o[0]
+		q.y = ground_y(q.x, q.z) - 0.25
+		ev.append(Transform3D(Basis(Vector3.UP, o[1]), q))
+	for q: Vector3 in [Vector3(131.0, 0, 22.0), Vector3(122.0, 0, 110.0), Vector3(-125.0, 0, 64.0)]:
+		Scenery.smoke_column(self, Vector3(q.x, ground_y(q.x, q.z) + 6.6, q.z))
 	for x: Transform3D in xs:
 		var ol := rng.randf_range(0.9, 1.25)
 		var sik := true      # evler iç içe girmesin
@@ -1463,6 +1476,22 @@ func _town() -> void:
 
 
 func _trees() -> void:
+	# Sırtların eteğinde ve üstünde çıplak koruluk: ufku ağaç hattı kapatır
+	var bos := [Rect2(100.0, 10.0, 56.0, 54.0), Rect2(98.0, 86.0, 34.0, 36.0), Rect2(-148.0, 28.0, 46.0, 48.0)]
+	var yer := func(r: RandomNumberGenerator) -> Vector3:
+		for d in 12:
+			var yn := -1.0 if r.randf() < 0.5 else 1.0
+			var z := r.randf_range(-48.0, 250.0)
+			var q := Vector3(yn * (92.0 + 120.0 * pow(r.randf(), 1.7)), 0, z)
+			if sin(z * 0.05 + yn * 1.4) + 0.6 * sin(z * 0.13 + q.x * 0.04) < -0.25:      # koru kümelenir, arası açık kalır
+				continue
+			var dolu := false
+			for b: Rect2 in bos:
+				dolu = dolu or b.has_point(Vector2(q.x, q.z))
+			if not dolu:
+				return q
+		return Vector3(200.0, 0, 180.0)
+	Kit.bahar_koru(self, 150, yer, [], func(x: float, z: float) -> float: return ground_y(x, z), [0.55, 0.45], 3404)
 	# Çıplak ağaçlar (kış): gövde ve birkaç dal, dallarda kar
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3403
