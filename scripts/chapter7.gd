@@ -181,6 +181,7 @@ func _add_loyalty(d: int) -> void:
 func _build_camp() -> void:
 	day = CampDay.new()
 	add_child(day)
+	day.meydan_doldur()
 	day.goat.chase = player
 	day.kadri.look_target = player
 	day.lutfi.look_target = player
