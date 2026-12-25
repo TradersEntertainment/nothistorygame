@@ -215,7 +215,11 @@ void fragment() {
 	otluk -= smoothstep(0.6, 0.78, Q.x) * 0.5 * (1.0 - yesil * 0.5);           // otun içinde çıplak toprak öbekleri
 	otluk += smoothstep(0.62, 0.8, O.y) * 0.45 * (1.0 - acik * 0.55) * (1.0 - cignenme * 0.5);   // toprakta ot öbekleri
 	otluk -= smoothstep(0.25, 0.6, egim) * 0.9;                                  // dik yer: toprak/kaya
-	float ot_m = smoothstep(0.44, 0.56, otluk);
+	// sınır tutam tutam dağılır, kıyıdaki ot kurudur (yere yapıştırılmış keskin kenarlı yeşil yama gibi duruyordu)
+	float tutam = texture(gurultu, vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) / 0.8 + 0.37).g - 0.5;
+	otluk += tutam * 0.7 * mikro * (1.0 - smoothstep(0.10, 0.42, abs(otluk - 0.5)));
+	float ot_m = smoothstep(0.38, 0.64, otluk);
+	ot = mix(ot, c_kuru.rgb * clamp(L / max(lum(c_ot.rgb), 0.01), 0.45, 1.0), 0.6 * (1.0 - smoothstep(0.5, 0.95, otluk)));
 	ot_m = mix(yesil, ot_m, orta) * ot_carpan;
 	vec3 c = mix(topr, ot, ot_m);
 

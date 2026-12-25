@@ -14,7 +14,7 @@ static var _onbellek := {}
 # hale güneş çevresi, ates ufuktaki sıcak kuşak, kume/sirus/obek/tavan bulut örtüsü, pus_boy ufuk pusunun inceliği, kayma şeridin başlangıç yönü, isik bulutun güneş payı
 const BICIM := {
 	"sabah": {"hale": .55, "ates": .50, "kume": .85, "sirus": .48, "obek": .45, "pus_boy": 9.0, "kayma": 0.9800},
-	"gunduz": {"hale": .38, "ufuk_isi": .42, "tepe_k": .90, "doygun": 1.42, "kume": 1.0, "isik": .45, "golge_k": 1.12, "golge_mavi": 1.6, "sirus": .52, "obek": .12, "pus_boy": 10.0, "pus_mavi": .85, "kayma": 0.3180},
+	"gunduz": {"hale": .38, "ufuk_isi": .42, "tepe_k": .90, "doygun": 1.42, "kume": 1.0, "isik": .45, "golge_k": 1.12, "golge_mavi": 1.6, "sirus": .42, "obek": .0, "pus_boy": 10.0, "pus_mavi": .85, "kayma": 0.3180},
 	"gunduz_duman": {"hale": .55, "ates": .20, "kume": .55, "sirus": .35, "pus_boy": 5.0, "kayma": 0.0000},
 	"ikindi": {"hale": .55, "ates": .40, "kume": 1.0, "sirus": .50, "obek": .30, "pus_boy": 10.0, "kayma": 0.5625},
 	"aksam": {"hale": 1.2, "ates": .80, "kume": .95, "sirus": .80, "obek": .75, "pus_boy": 7.0, "kayma": 0.4375},
