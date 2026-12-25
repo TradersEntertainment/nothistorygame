@@ -1612,11 +1612,7 @@ func _wear_kaftan() -> void:
 
 ## Önlük: katlanmış beyaz bez (Kadri'nin "Önlüğü giy"i).
 func _apron_model() -> Node3D:
-	var n := Node3D.new()
-	Props.box(n, Vector3(0.28, 0.06, 0.2), Vector3.ZERO, Color("f3efe4"))
-	Props.box(n, Vector3(0.02, 0.062, 0.2), Vector3(0.1, 0, 0), Color("c8c0b0"))
-	Props.strip_outlines(n)
-	return n
+	return Handover.apron_model()
 
 
 ## Tepsi Kadri'den Tolga'ya geçer ve elde kalır (otağ yolunda "Elimde leblebi tepsisi"): yuvarlak bakır tepsi, leblebi
