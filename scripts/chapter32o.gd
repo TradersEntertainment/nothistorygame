@@ -960,6 +960,10 @@ func _process(delta: float) -> void:
 	_t += delta
 	if phase in ["herald", "ditch", "rungs", "mantlet"]:
 		_update_carriers(delta)
+	if phase == "hasan":
+		for p in _arife:
+			if p.look_target == null and p.global_position.distance_to(player.global_position) < 3.4:
+				p.look_target = player
 	if phase == "mantlet" and mantlet:
 		for k in _pushers.size():
 			var ps: Soldier = _pushers[k]
@@ -1393,6 +1397,7 @@ func _evening() -> void:
 		if is_instance_valid(s):
 			s.drop_tools()
 			s.rig.activity = ""
+	_arife_kur()
 	player.global_position = KADRI_POT + Vector3(0, 0.05, -3.0)
 	player.face(kadri.global_position + Vector3(0, 1.5, 0))
 	await hud.fade_to(0.0, 0.8)
@@ -1504,6 +1509,28 @@ func _sultan() -> void:
 var _hasan_go := false
 
 
+var _arife: Array[Person] = []
+
+## Hücumdan önceki gece, ateşlerin başı: okuyan, yontan, sura bakan askerler ve çatılmış silahlar. Hasan'ın ateşine giden yol (sultanın
+## geçtiği yerden 70 m'ye varıyor) boş karanlıktı; şimdi her ateşte biri var, yanına varınca başını kaldırır, istersen konuşur.
+func _arife_kur() -> void:
+	# [ateş, ateşe göre x, z, iş, baktığı yer (true: sur), renk, başlık, sakal]
+	for a: Array in [[0, -1.25, 1.25, "read_ground", false, "5a4a3a", "turban", true], [0, 1.2, 1.4, "sit_ground", false, "8a6a4a", "bork", false],
+			[1, -1.5, 0.9, "whittle", false, "6a4a3a", "turban", true], [1, 2.0, 1.1, "arms_folded", true, "7a2a24", "bork", false],
+			[2, -1.3, 1.3, "sit_ground", false, "4a5a4a", "turban", false], [3, 1.3, 1.3, "whittle", false, "7a5a3a", "bork", true],
+			[3, -1.3, 1.45, "sit_ground", false, "3a4a5a", "turban", true], [4, 1.25, 1.4, "read_ground", false, "6a5a44", "turban", true],
+			[5, -1.4, 1.1, "sit_ground", false, "8a3a2a", "bork", false]]:
+		var f: Vector3 = _fire_spots[a[0]].global_position
+		var p := Person.new({"coat": Color(a[5]), "pants": Color("e8e0d0"), "hat": a[6], "mustache": true, "beard": a[7], "skin": Color("c89070")})
+		p.position = f + Vector3(a[1], 0, a[2])
+		add_child(p)
+		p.face_toward(p.position + (Vector3(0, 0, -5) if a[4] else Vector3(f.x - p.position.x, 0, f.z - p.position.z)))
+		p.set_activity(a[3])
+		_arife.append(p)
+	for k: Array in [[2, 2.7, 1.9], [4, -2.6, 2.1]]:
+		Mutfak.catma(self, _fire_spots[k[0]].global_position + Vector3(k[1], 0, k[2]), 3 + int(k[0]))
+
+
 ## Sükût: ateşler kısılır, ordu susar. Hasan'ın ateşi; seçim 26o'nun ilk Hasan repliğini belirler.
 func _silence() -> void:
 	phase = "silence"
@@ -1535,6 +1562,13 @@ func _silence() -> void:
 	hasan.visible = true
 	hasan.set_activity("sit_ground")
 	phase = "hasan"
+	# Yakma işi bitti: ateşlerin etkileşim alanı kalkar, başındakilerle konuşulabilir (alan 2,2 m'den yakınken kişi konuşmaz)
+	for n in _fire_spots:
+		for c in n.get_children():
+			if String(c.name).begins_with("Interact_"):
+				c.queue_free()
+	for p in _arife:
+		p._crowd_talk()
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ32O_HASAN"), hasan.global_position + Vector3(0, 1.4, 0))
 	var t := 0.0
