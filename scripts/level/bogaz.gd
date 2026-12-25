@@ -532,11 +532,19 @@ func _gun(at: Vector3, r: float, length: float, col: Color) -> Node3D:
 const ASIA_Z := 520.0
 const ANADOLU := Vector3(-40.0, 0.0, 528.0)
 
+## Anadolu kıyısının kayması (m; eksi: suya uzanan burun, artı: koy). Hisarın ve köyün önü yerinde kalır.
+static func asia_kiyi(x: float) -> float:
+	var k := smoothstep(150.0, 190.0, x) if x > 0.0 else smoothstep(-80.0, -130.0, x)
+	return k * (-16.0 + 34.0 * sin(x * 0.0107 + 0.9) + 17.0 * sin(x * 0.027 + 2.0)) + 5.0 * sin(x * 0.071 + 0.6)
+
+
 static func asia_y(x: float, z: float) -> float:
-	var d := z - ASIA_Z
+	var d := z - ASIA_Z - asia_kiyi(x)
 	if d < 0.0:
 		return -3.0 + d * 0.05
-	var h := 2.0 * smoothstep(0.0, 18.0, d) + 62.0 * smoothstep(25.0, 300.0, d)
+	# kıyı yarı: burunlarda kayalık dikçe, koylarda yayvan
+	var h := 2.0 * smoothstep(0.0, 18.0, d) + 62.0 * smoothstep(25.0, 300.0, d) + 5.5 * smoothstep(4.0, 26.0, d) * smoothstep(4.0, -26.0, asia_kiyi(x))
+	h += (3.4 * sin(x * 0.052 + z * 0.021) + 2.2 * sin(x * 0.021 - z * 0.047 + 1.3)) * smoothstep(30.0, 110.0, d)      # sırt ve dere yarıkları
 	h *= 0.8 + 0.2 * sin(x * 0.009 + 1.1) + 0.1 * cos(x * 0.023)
 	# Göksu vadisi (hisarın doğusu): tepeler açılır
 	var v := exp(-pow((x - ANADOLU.x - 55.0) / 45.0, 2.0))
@@ -545,33 +553,89 @@ static func asia_y(x: float, z: float) -> float:
 	return h
 
 
+## Karşı yakanın ağacı (500 m): birbirine geçen üç dört yaprak topağı; servi: iki parçalı mızrak. Birim boy, tabanı 0'da
+func _uzak_agac(servi: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ks := Moloz.kiriklar()
+	var pr: Array = [[Vector3(0, 0.3, 0), Vector3(1.0, 0.75, 1.0), 0, 0.72], [Vector3(0.03, 0.66, 0.02), Vector3(0.66, 0.78, 0.66), 1, 1.0]] if servi else \
+			[[Vector3(0, 0.34, 0), Vector3(1.0, 0.72, 0.95), 0, 0.7], [Vector3(0.24, 0.6, 0.1), Vector3(0.66, 0.62, 0.7), 1, 0.95], [Vector3(-0.24, 0.55, -0.08), Vector3(0.7, 0.66, 0.66), 2, 0.86], [Vector3(0.02, 0.78, -0.04), Vector3(0.5, 0.46, 0.52), 1, 1.12]]
+	for p: Array in pr:
+		var a: Array = (ks[p[2]] as ArrayMesh).surface_get_arrays(0)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for q in v:
+			var w: Vector3 = q * (p[1] as Vector3) + (p[0] as Vector3)
+			st.set_normal((w - Vector3(0, 0.3, 0)).normalized())
+			var ko: float = float(p[3]) * lerpf(0.7, 1.1, clampf(w.y, 0.0, 1.0))
+			st.set_color(Color(ko, ko, ko))
+			st.add_vertex(w)
+	return st.commit()
+
+
 func _far_shore() -> void:
 	var ahf := func(x: float, z: float) -> float: return asia_y(x, z)
+	var gur := FastNoiseLite.new()
+	gur.seed = 3313
+	gur.frequency = 0.0085
+	gur.fractal_octaves = 3
+	var orman := func(x: float, z: float) -> float: return gur.get_noise_2d(x, z * 1.25)      # koru yamaları (0 üstü ağaçlık)
 	var acf := func(x: float, z: float, y: float, steep: float) -> Color:
-		if y < 1.2:
-			return Color("8a8068")                                   # kumsal, taşlık
-		var c := Color("4e6a34").lerp(Color("6a6a3a"), 0.5 + 0.5 * sin(x * 0.05 + z * 0.03))
+		var kk := asia_kiyi(x)
+		if y < 1.2 + 0.7 * sin(x * 0.19):
+			return Color("5e584a").lerp(Color("978a6c"), smoothstep(-14.0, 12.0, kk + 5.0 * sin(x * 0.31)))      # burunda kara kaya, koyda kum
+		var or_k: float = orman.call(x, z)
+		var c := Color("5c6a3a").lerp(Color("74703f"), 0.5 + 0.5 * sin(x * 0.05 + z * 0.03))
 		c = c.lerp(Color("7a5a32"), clampf(0.3 + 0.3 * sin(x * 0.017 - z * 0.021), 0.0, 0.45))     # Kasım: sararmış yer yer
+		c = c.lerp(Color("3a4a2a"), smoothstep(-0.05, 0.3, or_k) * 0.85)      # koruluk altı koyu
+		if y < 8.0 and kk < -4.0:
+			c = c.lerp(Color("66604f"), smoothstep(8.0, 2.0, y) * 0.7)
 		return c.darkened(clampf(steep * 0.3, 0.0, 0.2))
-	var land := LowPoly.terrain(-700.0, 700.0, ASIA_Z - 30.0, 980.0, 70, 24, ahf, acf)
+	var land := LowPoly.terrain(-1400.0, 1400.0, ASIA_Z - 80.0, 980.0, 186, 44, ahf, acf, 1.0)      # uçları çapraz bakışta denizde bitiyordu
 	land.set_meta("no_walk", true)        # karşı kıyı: yürünmez (çarpışma gereksiz)
 	land.material_override = LowPoly.vertex_color_material()     # dokulu zemin gölgelendiricisi uzakta lacivert bir kütle gibi kararıyordu
 	add_child(land)
 	var d := Dressing.new(331)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3310
-	# Ağaçlar: yamaçlarda koyu yeşil öbekler (servi, çınar), sahilde seyrek
-	for i in 260:
-		var x := rng.randf_range(-680.0, 680.0)
-		var z := rng.randf_range(ASIA_Z + 20.0, 900.0)
+	# Ağaçlar koru koru: sık öbekler, aralarında açık yamaç ve tek tük servi (düzgün aralıklı topaklar oyuncak gibiydi)
+	var ag := {"tac": [], "servi": []}
+	var rk := {"tac": [], "servi": []}
+	for i in 8200:
+		if (ag["tac"] as Array).size() + (ag["servi"] as Array).size() > 1800:
+			break
+		var x := rng.randf_range(-1380.0, 1380.0)
+		var z := ASIA_Z - 40.0 + pow(rng.randf(), 1.35) * 400.0
 		var y := asia_y(x, z)
-		if y < 2.0 or Vector2(x - ANADOLU.x, z - ANADOLU.z).length() < 45.0:
+		if y < 2.2 or Vector2(x - ANADOLU.x, z - ANADOLU.z).length() < 45.0 or (absf(x - ANADOLU.x - 79.0) < 52.0 and z < ANADOLU.z + 34.0):
 			continue
-		if rng.randf() < 0.35:
-			d.cyl(1.4, 11.0, Vector3(x, y + 5.5, z), Color("2e4a2a"), Vector3.ZERO, 6, 0.15)     # servi
+		var ok: float = orman.call(x, z)
+		if rng.randf() > (0.95 if ok > 0.06 else 0.05):
+			continue
+		if rng.randf() < 0.22:
+			var s := rng.randf_range(0.8, 1.45)
+			ag["servi"].append(Transform3D(Basis.from_scale(Vector3(3.0 * s, 13.0 * s, 3.0 * s)), Vector3(x, y - 0.5, z)))
+			rk["servi"].append(Color("2c4028").lerp(Color("3c5030"), rng.randf()))
 		else:
-			var r := rng.randf_range(3.0, 5.5)
-			d.ball(r, Vector3(x, y + r * 0.9, z), Color("3e5a2e").lerp(Color("6a6a30"), rng.randf() * 0.4), Vector3(1.0, 0.85, 1.0), 6)
+			var s := rng.randf_range(5.5, 11.0)
+			ag["tac"].append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s * rng.randf_range(0.9, 1.3), s * rng.randf_range(0.75, 1.0), s)), Vector3(x, y - 0.6, z)))
+			var gz: Color = [Color("4a5a30"), Color("5c6236"), Color("41522d"), Color("7a6a34"), Color("7e5830")][mini(4, int(rng.randf() * rng.randf() * 7.0))]      # Kasım
+			rk["tac"].append(gz.darkened(rng.randf() * 0.18))
+	for t: String in ag:
+		var mm := Scenery.scatter(self, _uzak_agac(t == "servi"), ag[t], rk[t], LowPoly.vertex_color_material())
+		mm.set_meta("no_walk", true)
+		mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Burunlarda kıyı kayaları
+	var ky: Array = []
+	var kr: Array = []
+	for i in 420:
+		var x := rng.randf_range(-900.0, 900.0)
+		var kk := asia_kiyi(x)
+		if kk > -2.0 and rng.randf() < 0.8:
+			continue
+		var s := rng.randf_range(1.6, 5.5)
+		ky.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s * 1.3, s * 0.8, s)), Vector3(x, rng.randf_range(-0.6, 0.5), ASIA_Z + kk + rng.randf_range(-4.0, 9.0))))
+		kr.append(Color("6e6858").lerp(Color("4c4739"), rng.randf()))
+	Scenery.scatter(self, Moloz.kiriklar()[1], ky, kr, LowPoly.vertex_color_material()).set_meta("no_walk", true)
 	# Anadoluhisarı: kare iç kule ve onu çeviren sur, kıyıya bakan köşelerde yuvarlak kuleler
 	var stone := C_STONE.darkened(0.32)          # 500 m ötede, puslu havada açık taş bembeyaz görünüyordu
 	var g := Vector3(ANADOLU.x, asia_y(ANADOLU.x, ANADOLU.z), ANADOLU.z)
@@ -593,16 +657,33 @@ func _far_shore() -> void:
 			d.cyl(3.6, 13.0, tp + Vector3(0, 6.5, 0), stone.lightened(0.04), Vector3.ZERO, 12)
 			d.cyl(4.0, 3.0, tp + Vector3(0, 14.5, 0), Color("7a4030"), Vector3.ZERO, 12, 0.1)     # konik ahşap çatı
 	# Köy: hisarın doğusunda, Göksu kıyısında birkaç ev (kiremit çatı)
-	for i in 14:
-		var x := ANADOLU.x + 40.0 + (i % 7) * 13.0 + rng.randf_range(-3.0, 3.0)
-		var z := ANADOLU.z - 2.0 + float(i / 7) * 14.0 + rng.randf_range(-2.0, 2.0)
-		var y := asia_y(x, z)
-		var w := rng.randf_range(5.0, 8.0)
-		d.box(Vector3(w, 4.5, 6.0), Vector3(x, y + 2.25, z), Color("d8cbb0").darkened(rng.randf() * 0.15))
-		d.prism(Vector3(w + 0.6, 2.2, 6.6), Vector3(x, y + 5.6, z), Color("9a4a32"))
-	# Kıyıda birkaç kayık
-	for i in 5:
-		d.box(Vector3(1.6, 0.6, 5.0), Vector3(ANADOLU.x + 20.0 + i * 9.0, 0.2, ASIA_Z - 6.0 + (i % 2) * 2.0), Color("5a3e26"), Vector3(0, 80.0 + i * 7.0, 0))
+	# (düz kutu ve üçgen damdı, tek sıra dizilirdi): pencereli, kırma çatılı uzak evler; yamaca serpilir
+	var ev: Array = []
+	for i in 90:
+		var x := ANADOLU.x + 79.0 + rng.randf_range(-48.0, 58.0)
+		var z := ANADOLU.z - 4.0 + pow(rng.randf(), 1.4) * 62.0
+		var sik := false
+		for o: Transform3D in ev:
+			if Vector2(o.origin.x - x, o.origin.z - z).length() < 10.5:
+				sik = true
+		if sik or ev.size() >= 26:
+			continue
+		ev.append(Transform3D(Basis(Vector3.UP, (rng.randi() % 4) * PI * 0.5 + rng.randf_range(-0.35, 0.35)).scaled(Vector3(rng.randf_range(6.0, 9.0), rng.randf_range(4.6, 6.4), rng.randf_range(5.5, 7.5))), Vector3(x, asia_y(x, z) - 0.3, z)))
+	Scenery.scatter(self, Scenery.house_mesh(), ev, [], Scenery._vc_mat()).set_meta("no_walk", true)
+	# Kıyıda çekili ve bağlı kayıklar, kazıklı küçük iskele
+	var hl := LowPoly.hull([{"z": -2.9, "w": 0.06, "top": 1.0, "bottom": 0.5}, {"z": -1.6, "w": 0.7, "top": 0.7, "bottom": -0.1}, {"z": 0.6, "w": 0.9, "top": 0.62, "bottom": -0.15},
+			{"z": 2.2, "w": 0.7, "top": 0.7, "bottom": -0.1}, {"z": 2.9, "w": 0.3, "top": 0.95, "bottom": 0.3}], Color("5a3e26"), Color("6e4a30"), 0.4)
+	for i in 9:
+		var kx := ANADOLU.x + 24.0 + i * 11.0 + rng.randf_range(-3.0, 3.0)
+		var k := hl.duplicate() as Node3D
+		add_child(k)
+		k.position = Vector3(kx, 0.15, ASIA_Z + asia_kiyi(kx) - rng.randf_range(1.0, 7.0))
+		k.rotation.y = rng.randf_range(-0.7, 0.7)
+		k.scale = Vector3.ONE * rng.randf_range(1.0, 1.5)
+		k.set_meta("no_walk", true)
+		if i % 3 == 0:
+			d.cyl(0.09, 6.5, k.position + Vector3(0, 3.4, 0), Color("4a3422"), Vector3(3.0, 0, 2.0), 5)
+	hl.free()
 	d.build(self)
 	# Rumeli yakası: yamaçta çadırlar (inşaat ordugâhı) ve ağaçlar
 	var hf := func(x: float, z: float) -> float:
