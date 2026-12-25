@@ -14745,6 +14745,8 @@ func _dinlen_yumusat(node: Node3D, w: float) -> float:
 	node.set_meta("gd_dn_w", ws)
 	return ws
 
+static var _mzkos0 := OS.has_environment("GDERI_MZKOS0")
+
 func _dinlen(z: Dictionary, tur: String, node: Node3D, el: Node3D, t: Dictionary) -> void:
 	if not DINLEN.has(tur) or _o44_dinlen0:
 		return
@@ -14754,6 +14756,11 @@ func _dinlen(z: Dictionary, tur: String, node: Node3D, el: Node3D, t: Dictionary
 	var aci := acos(clampf(on_kol.dot(asagi), -1.0, 1.0))
 	# Dolu kola dokunmayan tepkide (Rig.dik_kilit) kilit sayılmaz: meşale selamda, gülmede ön kolla 60°'ye yatıyordu
 	var w := 0.0 if rig.lock > rig.dik_kilit else 1.0 - smoothstep(deg_to_rad(55.0), deg_to_rad(95.0), aci)
+	# ASCI 44 (26: hücumda uçlar yere bakıyordu): koşu adımının bir yarısında (run_a) ve sıçrayışta ön kol 100°'yi geçer, ağırlık 0'a
+	# düşer, sap ön kolun ardına, yere dönerdi. Koşan mızraklı sapı hep omzunun önünde, gövdesiyle birlikte öne yatık taşır
+	var kos_mz := tur == "spear" and rig.lock <= rig.dik_kilit and (rig.activity in KOSU_POZ or rig.activity == "leap" or (rig.yuruyor and rig.activity == ""))
+	if kos_mz and not _mzkos0:
+		w = 1.0
 	# W20 FX-E: yumuşatılan ağırlık yalnız dönüşte; kaydırma (sap dibini yere/omza çekme) ham ağırlığı aşmaz. Kaydırma
 	# dinlenme yönündeki sapa göre kurulmuş (eksen boyu 1/max(eks.y, 0,2)); kol başın üstündeyken yumuşak ağırlıkla
 	# uygulanınca sap 90 cm/kare kayıyor, el saptan 77 cm ayrılıyordu (tests/_fxe/mizrak_atis f=13-19)
@@ -14814,7 +14821,7 @@ func _dinlen(z: Dictionary, tur: String, node: Node3D, el: Node3D, t: Dictionary
 			return
 		var dip := node.global_position + eks * alt
 		var yer_y := kisi.global_position.y
-		var dur_w := 0.0 if rig.yuruyor else 1.0
+		var dur_w := 0.0 if rig.yuruyor or (kos_mz and not _mzkos0) else 1.0
 		var onceki := float(z.get("dn_yer", dur_w))
 		var ms := Time.get_ticks_msec()
 		var dt := clampf((ms - int(z.get("dn_ms", ms))) / 1000.0, 0.0, 0.5)
