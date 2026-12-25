@@ -1874,16 +1874,18 @@ const HALK_POZ := {
 		Vector2(-1.15, -1.3), Vector2(0.07, -0.05), Vector2(0.14, 0.04)],
 	"sohbet_dinle": [Vector3(0.0, 0.0, -0.03), Vector3(0.09, -0.1, 0.09), Vector3(-0.3, 0.5, 0.0), Vector3(-0.3, -0.5, 0.0),
 		Vector2(-1.15, -1.1), Vector2(0.06, -0.06), Vector2(0.16, 0.03)],
-	"sohbet_gul": [Vector3(-0.09, 0.0, 0.02), Vector3(-0.2, 0.08, 0.06), Vector3(-0.1, 0.0, -0.14), Vector3(-0.42, -0.5, 0.0),
+	"sohbet_gul": [Vector3(0.0, 0.0, 0.02), Vector3(-0.2, 0.08, 0.06), Vector3(-0.1, 0.0, -0.14), Vector3(-0.42, -0.5, 0.0),
 		Vector2(-0.25, -1.55), Vector2(-0.05, 0.05), Vector2(0.06, 0.12)],
-	"goge_bak": [Vector3(-0.1, 0.0, 0.0), Vector3(-0.55, 0.06, 0.0), Vector3(0.38, -0.5, 0.12), Vector3(0.38, 0.5, -0.12),
+	"goge_bak": [Vector3(0.0, 0.0, 0.0), Vector3(-0.55, 0.06, 0.0), Vector3(0.38, -0.5, 0.12), Vector3(0.38, 0.5, -0.12),
 		Vector2(-0.55, -0.55), Vector2(-0.05, 0.05), Vector2(0.04, 0.08)],
 	# Sağ el kaşın üstünde siper: dirsek omuz hizasında yanda (eskiden el yüzü kapatıyor, boş el öne uzanıp açık duruyordu)
-	"goge_siper": [Vector3(-0.09, 0.0, 0.02), Vector3(-0.4, 0.0, 0.04), Vector3(-0.08, 0.0, -0.1), Vector3(-0.79, -0.82, 2.01),
+	"goge_siper": [Vector3(0.0, 0.0, 0.02), Vector3(-0.4, 0.0, 0.04), Vector3(-0.08, 0.0, -0.1), Vector3(-0.79, -0.82, 2.01),
 		Vector2(-0.35, -2.25), Vector2(-0.04, 0.06), Vector2(0.04, 0.1)],
-	"goge_isaret": [Vector3(-0.07, 0.0, -0.02), Vector3(-0.45, 0.05, 0.0), Vector3(-0.08, 0.0, -0.12), Vector3(-2.3, 0.0, 0.12),
+	"goge_isaret": [Vector3(0.0, 0.0, -0.02), Vector3(-0.45, 0.05, 0.0), Vector3(-0.08, 0.0, -0.12), Vector3(-2.3, 0.0, 0.12),
 		Vector2(-0.3, -0.12), Vector2(-0.1, 0.1), Vector2(0.04, 0.1)],
 }
+## Göğe bakarken göğsün geriye açılması (rad). Bel ve göğüs toplamı en çok 8° geri gider
+const GOGUS_AC := -0.04
 const _STERN := ["SPK_FATIH", "SPK_URBAN", "SPK_KADRI", "SPK_AGA", "SPK_SOLDIER", "SPK_MUFIDE", "SPK_CANDARLI", "SPK_MANAGER"]
 
 
@@ -3272,6 +3274,24 @@ var halk_ayna := false
 var _halk_c := -1
 static var _halk0 := OS.get_environment("GDERI_CESIT") == "0"
 
+## Sohbet ya da göğe bakma duruşundan başka duruşa geçince gövdenin ve bacağın eğimi geri alınır (kollar kavuşuk, eller arkada, kâğıt,
+## alkış gibi duruşlar gövdeyi yazmaz: 6° geri ve dizi kırık kalıyorlardı)
+var _halk_iz := 0.0
+
+func _halk_birak(k: float, delta: float) -> void:
+	_halk_iz -= delta
+	body.rotation.x = lerpf(body.rotation.x, 0.0, k)
+	body.rotation.z = lerpf(body.rotation.z, 0.0, k)
+	if activity in SEATED:
+		return
+	if leg_l:
+		leg_l.rotation = leg_l.rotation.lerp(Vector3.ZERO, k)
+	if leg_r:
+		leg_r.rotation = leg_r.rotation.lerp(Vector3.ZERO, k)
+	_knee(knee_l, 0.0, k)
+	_knee(knee_r, 0.0, k)
+
+
 func _halk_poz(p: Array, k: float) -> void:
 	var g: Vector3 = p[0]
 	var b: Vector3 = p[1]
@@ -3348,6 +3368,9 @@ func _halk_poz(p: Array, k: float) -> void:
 	_elbow(elbow_l, d.x - ell * (0.8 if halk_ayna else 1.25), k)
 	_elbow(elbow_r, d.y - el * (1.25 if halk_ayna else 0.8), k)
 	body.position.y = lerpf(body.position.y, sin(_t * 1.6) * 0.006, k)
+	# Göğe bakan ve gülen: gövde ayaktan değil göğüsten az açılır, kalanını boyun alır (sahibi: "geriye yaslanık" olmasın)
+	if activity.begins_with("goge") or activity == "sohbet_gul":
+		gk.x = GOGUS_AC
 	if head:
 		head.rotation = head.rotation.lerp(b + Vector3(bas, sin(_t * 0.43) * 0.1, 0), k * 0.6)
 
@@ -3475,7 +3498,10 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 		return true
 	if HALK_POZ.has(activity):
 		_halk_poz(HALK_POZ[activity], k)
+		_halk_iz = 1.2
 		return true
+	if _halk_iz > 0.0:
+		_halk_birak(k, delta)
 	match activity:
 		"halay", "halay_lead":
 			# Halay (halay_bpm, varsayılan 104 vuruş/dk): omuz omuza, serçe parmaklar komşunun elinde (kollar yana ve omuz hizasında),
@@ -4998,7 +5024,7 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 						.set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(_fxd_irk_o)
 				if DO:
 					tw.tween_property(DO, "rotation:x", IRK_O.z, kalk * 0.8).set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(_fxd_irk_o)
-			tw.tween_property(body, "rotation:x", -0.08, kalk).set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(e)
+			tw.tween_property(body, "rotation:x", -0.045, kalk).set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(e)
 			if head:
 				tw.tween_property(head, "rotation:x", -0.15, kalk).set_trans(Tween.TRANS_LINEAR).set_custom_interpolator(e)
 			if brows:
@@ -5016,7 +5042,7 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 				tw.parallel().tween_property(O, "rotation", _ek(Vector3(IRK_O_TUT.x, 0, IRK_O_TUT.y * zs), not sol), IRK_TUT)
 				if DO:
 					tw.parallel().tween_property(DO, "rotation:x", IRK_O_TUT.z, IRK_TUT)
-			tw.parallel().tween_property(body, "rotation:x", -0.05, IRK_TUT)
+			tw.parallel().tween_property(body, "rotation:x", -0.03, IRK_TUT)
 			if head:
 				tw.parallel().tween_property(head, "rotation:x", -0.1, IRK_TUT)
 		"surprise" when not _fxa0:
@@ -5039,7 +5065,7 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 			tw.tween_property(O, "rotation", _ek(Vector3(-0.18, 0, 0.05 * -zs), not sol), 0.4).set_delay(0.08)
 			if DO:
 				tw.tween_property(DO, "rotation:x", -0.7, 0.4).set_delay(0.08)
-			tw.tween_property(body, "rotation:x", -0.08, 0.45)
+			tw.tween_property(body, "rotation:x", -0.045, 0.45)
 			if head:
 				tw.tween_property(head, "rotation:x", -0.15, 0.45)
 			if brows:
@@ -5051,7 +5077,7 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 			tw.parallel().tween_property(O, "rotation", _ek(Vector3(-0.14, 0, 0.05 * -zs), not sol), EMOTE_IRK_IN)
 			if DO:
 				tw.parallel().tween_property(DO, "rotation:x", -0.6, EMOTE_IRK_IN)
-			tw.parallel().tween_property(body, "rotation:x", -0.05, EMOTE_IRK_IN)
+			tw.parallel().tween_property(body, "rotation:x", -0.03, EMOTE_IRK_IN)
 		"surprise":
 			# İrkilme: kollar göğsün önüne kalkar (eller göğüs-çene hizasında, dirsek bükük), sonra biraz iner. Eski poz
 			# kolları başın üstüne (−2,6) kaldırıyordu: konuşmanın ilk 0,8 sn'si V kol (3, D3_H_17), "çok açık"
@@ -5063,7 +5089,7 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 			tw.tween_property(arm_r, "rotation", _ek(Vector3(-0.8, 0, 0.12), false), 0.36)
 			tw.tween_property(arm_l, "rotation", _ek(Vector3(-0.8, 0, -0.12), true), 0.36)
 			_tw_elbows(tw, -1.55, 0.36)
-			tw.tween_property(body, "rotation:x", -0.1, 0.36)
+			tw.tween_property(body, "rotation:x", -0.045, 0.36)
 			if head:
 				tw.tween_property(head, "rotation:x", -0.2, 0.36)
 			if brows:
@@ -5076,7 +5102,7 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 			for e in [elbow_l, elbow_r]:
 				if e:
 					tw.parallel().tween_property(e, "rotation:x", -1.6, EMOTE_IRK_IN)
-			tw.parallel().tween_property(body, "rotation:x", -0.08, EMOTE_IRK_IN)
+			tw.parallel().tween_property(body, "rotation:x", -0.035, EMOTE_IRK_IN)
 		"cheer":
 			# Sevinç ("Yaşasın!"): iki el dirsekten bükük omuz-çene hizasına kalkar (kollar gövdenin önünde),
 			# dizler kırılıp hafifçe sekilir. W19M onarım 2 (çürütücü mv2: kilit tabanın
