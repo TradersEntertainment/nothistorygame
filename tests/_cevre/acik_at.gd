@@ -47,8 +47,26 @@ func _ready() -> void:
 			["bag", _inis_bag_islik], ["koruma", _koruma], ["ayar", _ayar], ["nefes", _nefes]]:
 		if istek.is_empty() or k[0] in istek:
 			await (k[1] as Callable).call()
+	if "serit" in istek:
+		_serit()
 	iki.queue_free()
 	_son("BITTI")
+
+
+## Kare yardımcısının (acik_at_kare.gd) şerit seçimi: levha direkleri ve eğik bezler arasında boş yer bulmalı (yalnız istenince)
+func _serit() -> void:
+	var o := Vector3(150, 0, 0)
+	for i in 40:
+		_kat(Vector3(0.2, 2.4, 0.2), o + Vector3(sin(i * 2.4) * (6.0 + i), 1.2, cos(i * 2.4) * (6.0 + i)))
+	_kat(Vector3(6.0, 0.05, 6.0), o + Vector3(0, 1.6, 9), 0.9)
+	var n = load("res://tests/_cevre/acik_at_kare.gd").new()
+	n.ch = self
+	n.pl = pl
+	n.at = at
+	var t := Time.get_ticks_msec()
+	var y: Array = n.yer_bul(o)
+	_bak("serit", y.size() == 3 and int(y[2]) == 0, "%s, %d ms" % [y, Time.get_ticks_msec() - t])
+	n.free()
 
 
 ## Süre dolup süreç kesilirse de görünsün: satır hem ekrana hem dosyaya

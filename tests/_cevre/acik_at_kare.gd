@@ -74,11 +74,21 @@ func birak() -> void:
 		Input.action_release(a)
 
 
-## Görünen ağlardan doluluk (katısı olmayan levha, direk, davul da sayılır): 0,5 m'lik göz → true; zeminden 0,35–2,8 m arası
+## Görünen ağlardan doluluk (katısı olmayan levha, direk, davul da sayılır): 0,5 m'lik göz → yükseklik dilimleri (25 cm, bit).
+## Zemin de kendi diliminde durur; şerit seçerken yalnız yerel zeminin üstündeki dilimlere bakılır, eğimli yer dolu sayılmaz.
+var _taban := 0.0
+
+func _bit(y0: float, y1: float) -> int:
+	var a := clampi(int(floorf((y0 - _taban) * 4.0)), 0, 62)
+	var b := clampi(int(floorf((y1 - _taban) * 4.0)), 0, 62)
+	return ((1 << (b - a + 1)) - 1) << a if b - a < 62 else -1
+
+
 func doluluk(o: Vector3, r: float) -> Dictionary:
 	var D := {}
 	var say := 0
-	for n in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+	_taban = o.y - 5.0
+	for n in pl.get_tree().root.find_children("*", "GeometryInstance3D", true, false):
 		if not (n as Node3D).is_visible_in_tree() or at.at.is_ancestor_of(n) or pl.is_ancestor_of(n):
 			continue
 		var l: Array = []
@@ -90,13 +100,14 @@ func doluluk(o: Vector3, r: float) -> Dictionary:
 				l.append([mm.mesh, (n as Node3D).global_transform * mm.get_instance_transform(i)])
 		for e: Array in l:
 			var kt: AABB = (e[1] as Transform3D) * (e[0] as Mesh).get_aabb()
-			if kt.end.x < o.x - r or kt.position.x > o.x + r or kt.end.z < o.z - r or kt.position.z > o.z + r or kt.position.y > o.y + 5.0 or kt.end.y < o.y - 3.0:
+			if kt.end.x < o.x - r or kt.position.x > o.x + r or kt.end.z < o.z - r or kt.position.z > o.z + r or kt.position.y > o.y + 10.0 or kt.end.y < _taban:
 				continue
 			if maxf(kt.size.x, kt.size.z) < 3.0 or (n is MultiMeshInstance3D and maxf(kt.size.x, kt.size.z) < 14.0):
-				if kt.end.y - kt.position.y > 0.35 or kt.position.y > o.y + 0.5:
+				if kt.size.y > 0.3:
+					var b := _bit(kt.position.y, kt.end.y)
 					for x in range(int(floorf(kt.position.x * 2.0)), int(ceilf(kt.end.x * 2.0)) + 1):
 						for z in range(int(floorf(kt.position.z * 2.0)), int(ceilf(kt.end.z * 2.0)) + 1):
-							D[Vector2i(x, z)] = true
+							D[Vector2i(x, z)] = int(D.get(Vector2i(x, z), 0)) | b
 				continue
 			var f := (e[0] as Mesh).get_faces()
 			say += f.size()
@@ -104,52 +115,67 @@ func doluluk(o: Vector3, r: float) -> Dictionary:
 				var a: Vector3 = e[1] * f[i]
 				var c: Vector3 = e[1] * f[i + 1]
 				var g: Vector3 = e[1] * f[i + 2]
-				var m := (a + c + g) / 3.0
-				if absf(m.x - o.x) > r or absf(m.z - o.z) > r:
+				if minf(a.x, minf(c.x, g.x)) > o.x + r or maxf(a.x, maxf(c.x, g.x)) < o.x - r or minf(a.z, minf(c.z, g.z)) > o.z + r or maxf(a.z, maxf(c.z, g.z)) < o.z - r:
 					continue
 				var nr := (c - a).cross(g - a)
-				if absf(nr.y) > nr.length() * 0.9 and maxf(a.distance_to(c), a.distance_to(g)) > 1.2:
-					continue                    # zemin
-				var y := m.y - o.y
-				if y > 0.35 and y < 2.8:
-					for q: Vector3 in [a, c, g, m]:
-						D[Vector2i(roundi(q.x * 2.0), roundi(q.z * 2.0))] = true
+				if absf(nr.y) > nr.length() * 0.9:
+					continue                    # yere yatık yüz: zemin
+				# büyük yüz yarım metrede bir örneklenir (çadır bezi, levha)
+				var m := clampi(ceili(maxf(a.distance_to(c), maxf(a.distance_to(g), c.distance_to(g))) / 0.5), 1, 24)
+				for u in m + 1:
+					for v in m + 1 - u:
+						var q := a + (c - a) * (float(u) / m) + (g - a) * (float(v) / m)
+						var kk := Vector2i(roundi(q.x * 2.0), roundi(q.z * 2.0))
+						D[kk] = int(D.get(kk, 0)) | _bit(q.y - 0.12, q.y + 0.12)
 	print("KARE dolu goz %d, kose %d" % [D.size(), say])
 	return D
 
 
-## Düz, boş bir koşu şeridi: [başlangıç, yön]
+## Düz ve en boş koşu şeridi (28 m, 3 m geniş): [başlangıç, yön, dolu göz sayısı]
 func yer_bul(o: Vector3) -> Array:
-	var dolu := doluluk(o, 60.0)
-	for r: float in [6.0, 12.0, 18.0, 24.0]:
+	var dolu := doluluk(o, 62.0)
+	var en: Array = []
+	var ret := Vector3i.ZERO      # zemin yok ya da eğri, su, katı
+	for r: float in [4.0, 10.0, 16.0, 22.0, 30.0, 42.0, 56.0, 75.0, 95.0]:
+		if r > 30.0 and not en.is_empty():
+			break                       # doluluk 62 m içinde ölçüldü; uzağa yalnız yakında hiç düz yer yoksa bakılır
 		for k in 16:
 			var a := TAU * k / 16.0
 			var p := o + Vector3(sin(a), 0, cos(a)) * r
-			for m in 8:
-				var y := TAU * m / 8.0
+			for m in 12:
+				var y := TAU * m / 12.0
 				var f := Vector3(sin(y), 0, cos(y))
-				var tamam := true
-				var y0 := NAN
-				for s in 72:
-					for yn: float in [-2.0, -1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2.0]:
-						var q := p + f * (s * 0.5 - 3.0) + Vector3(f.z, 0, -f.x) * yn
-						if dolu.has(Vector2i(roundi(q.x * 2.0), roundi(q.z * 2.0))):
-							tamam = false
-							break
-						if s % 6 != 0 or absf(yn) == 0.5 or absf(yn) == 1.5:
-							continue
-						var h := Unclip.floor_hit(ch if ch is Node3D else pl, Vector3(q.x, o.y, q.z), 8.0, 9.0)
-						if h.is_empty() or (h[1] as Vector3).y < 0.94 or (not is_nan(y0) and absf(float(h[0]) - y0) > 1.6) or at_su(Vector3(q.x, h[0], q.z)) \
-								or Unclip.in_solid(pl, Vector3(q.x, h[0], q.z), 0.3):
-							tamam = false
-							break
-						if is_nan(y0):
-							y0 = h[0]
-					if not tamam:
+				var ys := PackedFloat32Array()
+				for s in 11:
+					var q := p + f * (s * 2.8 - 2.0)
+					var h := Unclip.floor_hit(ch if ch is Node3D else pl, Vector3(q.x, o.y, q.z), 8.0, 9.0)
+					if h.is_empty() or (h[1] as Vector3).y < 0.93 or (s > 0 and absf(float(h[0]) - ys[s - 1]) > 0.6):
+						ret.x += 1
 						break
-				if tamam:
-					return [Vector3(p.x, y0, p.z), y]
-	return []
+					if at_su(Vector3(q.x, h[0], q.z)):
+						ret.y += 1
+						break
+					if Unclip.in_solid(pl, Vector3(q.x, h[0], q.z), 0.3):
+						ret.z += 1
+						break
+					ys.append(h[0])
+				if ys.size() < 11:
+					continue
+				var n := 0
+				for s in 57:
+					var t := minf(s * 0.5 / 2.8, 9.999)
+					var h := lerpf(ys[int(t)], ys[int(t) + 1], t - int(t))
+					var b := _bit(h + 0.5, h + 2.6)
+					for yn: float in [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5]:
+						var q := p + f * (s * 0.5 - 2.0) + Vector3(f.z, 0, -f.x) * yn
+						if int(dolu.get(Vector2i(roundi(q.x * 2.0), roundi(q.z * 2.0)), 0)) & b:
+							n += 1
+				if en.is_empty() or n < int(en[2]):
+					en = [Vector3(p.x, lerpf(ys[0], ys[1], 2.0 / 2.8), p.z), y, n]
+					if n == 0:
+						return en
+	print("KARE serit elenen: zemin %d, su %d, kati %d" % [ret.x, ret.y, ret.z])
+	return en
 
 
 func at_su(p: Vector3) -> bool:
@@ -180,7 +206,7 @@ func _ready() -> void:
 	print("KARE kurulum %d ms, yuzey %s, dunya suyu %s" % [Time.get_ticks_msec() - t0, Audio.step_surface, at._su(pl.global_position)])
 	var y := yer_bul(pl.global_position)
 	print("KARE yer ", y)
-	if y.is_empty():
+	if y.is_empty() or OS.has_environment("AT_YER"):      # AT_YER: yalnız şerit denemesi (görüntüsüz koşu)
 		get_tree().quit()
 		return
 	var p: Vector3 = y[0]
