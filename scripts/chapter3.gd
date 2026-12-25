@@ -1819,7 +1819,7 @@ func _sabotage() -> void:
 				_sab_stop(true)
 			# Uyarının sesi bitsin: o sürerken atılan "tertemiz oldu", ardındaki repliğe yol verip sırada bayatlıyor, hiç duyulmuyordu
 			_kayip_soz = true
-			while phase == "garage" and hud._voice.playing:
+			while phase == "garage" and (get_tree().paused or hud._voice.playing):      # menüde duran ses bitmiş sayılmaz
 				await get_tree().process_frame
 			if phase == "garage":
 				hud.bark("SPK_HIKMET", "D3_H_SWEPT", 3.0)
@@ -1848,7 +1848,7 @@ func _sabotage() -> void:
 ## Nihat'ın uyarısı, Hikmet'in süpürme sözünün sesi bitince. O arada Hikmet yakalandıysa söylenmez ("Ben mi? Süpürmüyordum"un
 ## önünde bayat bir "Delile gidiyor" çalıyordu).
 func _sab_uyar(id: String) -> void:
-	while (hud._voice.playing or hud.line_open) and _sab_target == id:
+	while (get_tree().paused or hud._voice.playing or hud.line_open) and _sab_target == id:
 		await get_tree().process_frame
 	if _sab_target == id and phase == "garage":
 		_sab_uyari_t = 0.0
