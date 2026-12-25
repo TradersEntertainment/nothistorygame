@@ -103,8 +103,17 @@ static func koseler(d: Dressing, r: RandomNumberGenerator, yari: float, y0: floa
 
 
 static func kusak(d: Dressing, r: RandomNumberGenerator, x0: float, x1: float, y: float, sira := 2, renk := TUGLA) -> void:
+	# Tek tek tuğla (eskiden bir uçtan bir uca tek düz şeritti: yakından boyalı tahta gibi duruyordu)
 	for k in sira:
-		d.box(Vector3(x1 - x0, 0.052, 0.05), Vector3((x0 + x1) * 0.5, y + k * 0.085, 0.01), renk.darkened(r.randf() * 0.18))
+		var ton := r.randf() * 0.12
+		var x := x0
+		var i := 0
+		while x < x1 - 0.04:
+			var u := absf(sin((x * 1.7 + y * 7.3 + k * 3.1) * 12.9898))
+			var boy := minf((0.17 if i == 0 and k % 2 == 1 else 0.32) + 0.05 * u, x1 - x)
+			d.box(Vector3(boy - 0.016, 0.048 + 0.008 * u, 0.044 + 0.014 * u), Vector3(x + boy * 0.5, y + k * 0.085, 0.01), renk.lightened(0.05).darkened(ton + 0.26 * fmod(u * 7.0, 1.0)))
+			x += boy
+			i += 1
 
 
 ## Kemerli pencere: tuğla-taş söve ve kemer, mermer kafes; kafes=false: yanmış, boş
