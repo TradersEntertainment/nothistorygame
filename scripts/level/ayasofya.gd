@@ -217,6 +217,7 @@ static func _narthex(root: Node3D) -> void:
 	var roof := Props.solid(root, Vector3(x1 - x0, 0.5, z1 - z0), Vector3((x0 + x1) / 2.0, h + 0.25, (z0 + z1) / 2.0), Color("8a929c"))
 	(roof.get_child(0) as MeshInstance3D).set_meta("exterior", true)
 	var pr := Props.prism(root, Vector3(x1 - x0 + 0.4, 1.6, z1 - z0 + 0.4), Vector3((x0 + x1) / 2.0, h + 1.3, (z0 + z1) / 2.0), Color("8a929c"))
+	pr.material_override = kursun_mat()
 	pr.set_meta("exterior", true)
 	# Dış cephe: kapı söveleri, kemerler, tabela
 	_narteks_cephe(root, doors, x0, x1, z1, h)
@@ -579,7 +580,7 @@ varying vec3 yp;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1, 0)), u.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), u.x), u.y); }
-void vertex() { yp = VERTEX; }
+void vertex() { yp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
 void fragment() {
 	vec2 p = yp.xz;
 	float k = floor(p.x / 0.62);
@@ -602,7 +603,7 @@ void fragment() {
 	METALLIC = 0.0;
 	SPECULAR = 0.35;
 	vec3 n = vec3(rulo * sign(fx) * -0.6 + (n2(p * 3.4) - 0.5) * 0.22, 1.0, (n2(p * 3.4 + 7.0) - 0.5) * 0.22);
-	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n), 0.0)).xyz);
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(n.x, 0.0, n.z, 0.0)).xyz);
 }
 """
 	_kursun = ShaderMaterial.new()
