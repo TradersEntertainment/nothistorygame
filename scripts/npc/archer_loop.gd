@@ -120,7 +120,7 @@ func _loose(p: Person) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = Assault.arrow_mesh()
 	mi.material_override = Crowd.material()
-	get_tree().current_scene.add_child(mi)
+	(get_tree().current_scene if get_tree().current_scene else get_tree().root).add_child(mi)      # sahne değişirken geçerli sahne boştur
 	mi.global_position = from
 	_arrows.append([mi, v, 18.0 + t, to.y])
 	var cam := get_viewport().get_camera_3d()
@@ -140,7 +140,7 @@ func _nisana(p: Person) -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = Assault.arrow_mesh()
 	mi.material_override = Crowd.material()
-	get_tree().current_scene.add_child(mi)
+	(get_tree().current_scene if get_tree().current_scene else get_tree().root).add_child(mi)      # sahne değişirken geçerli sahne boştur
 	mi.global_position = a
 	_arrows.append([mi, v, 45.0, -INF, sure, b])
 	var cam := get_viewport().get_camera_3d()

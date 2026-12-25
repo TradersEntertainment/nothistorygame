@@ -189,7 +189,7 @@ static func _ekle() -> void:
 	var n := EsyaFizik.new()
 	n.name = "EsyaFizik"
 	_ben = n
-	tree.current_scene.add_child(n)
+	(tree.current_scene if tree.current_scene else tree.root).add_child(n)
 
 
 # ======================================================================== düğüm

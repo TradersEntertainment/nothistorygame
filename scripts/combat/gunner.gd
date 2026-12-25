@@ -254,7 +254,7 @@ func _engage() -> void:
 	if d == null or not is_instance_valid(duel) or not duel.active:
 		return
 	duel.add_enemy(d)
-	for m in get_tree().current_scene.find_children("Melee*", "", true, false):
+	for m in (get_tree().current_scene if get_tree().current_scene else get_tree().root).find_children("Melee*", "", true, false):
 		if m is Melee and (m as Melee).duel == duel:
 			(m as Melee).add_foe(d)
 	if GameState.autotest:

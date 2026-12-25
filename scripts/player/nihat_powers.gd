@@ -149,7 +149,7 @@ func _build_ui() -> void:
 	vb.add_child(_bar)
 	_toast = Label.new()
 	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	_toast.offset_top = 64
+	_toast.offset_top = 236      # hedef kutusunun ve tarayıcı çubuğunun altında (64'te geniş hedef kutusunun ucuna biniyordu)
 	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast.add_theme_font_size_override("font_size", 22)
@@ -369,7 +369,7 @@ func _thin_fog(delta: float) -> void:
 	if _env == null:
 		var we: Array[Node] = []
 		if get_tree().current_scene:
-			we = get_tree().current_scene.find_children("*", "WorldEnvironment", true, false)
+			we = (get_tree().current_scene if get_tree().current_scene else get_tree().root).find_children("*", "WorldEnvironment", true, false)
 		if we.is_empty():
 			return
 		_env = (we[0] as WorldEnvironment).environment

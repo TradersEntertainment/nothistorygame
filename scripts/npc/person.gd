@@ -2160,7 +2160,7 @@ func receive_item(model: Node3D, from: Vector3, read := false, spin := true, ver
 	if FX3E_DEVIR and spin and not read and giyili_mi() and yaprak_kutu(model).size != Vector3.ZERO:
 		read = true
 	if veren == null or not model.is_inside_tree():
-		get_tree().current_scene.add_child(model)
+		(get_tree().current_scene if get_tree().current_scene else get_tree().root).add_child(model)
 		model.global_position = from
 	if FXE_AL and await _al_ucan(model, read, spin, veren):
 		return

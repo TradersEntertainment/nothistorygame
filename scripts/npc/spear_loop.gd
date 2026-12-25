@@ -320,7 +320,7 @@ func _stone_mesh() -> Node3D:
 	m.albedo_color = Color("a89878")
 	sm.material = m
 	mi.mesh = sm
-	get_tree().current_scene.add_child(mi)
+	(get_tree().current_scene if get_tree().current_scene else get_tree().root).add_child(mi)
 	return mi
 
 
