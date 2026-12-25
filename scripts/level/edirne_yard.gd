@@ -854,6 +854,7 @@ func _komur() -> void:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 3470
 	var dal: Array = []
+	var kurum: Array = []
 	for k in 3:
 		var kp := FURNACE + Vector3(-3.0 + k * 1.2, 0.0, 3.4)
 		kp.y = ground_y(kp.x, kp.z)
@@ -861,6 +862,9 @@ func _komur() -> void:
 		var n := Moloz.dolgu(self, kp - Vector3(0, 0.05, 0), r, 0.52 + 0.1 * (k % 2), Color("24211f"), 0, 3471 + k)
 		n.scale = Vector3(1.12, 1.0, 0.92)
 		n.rotation.y = k * 1.3
+		# Kömür tozu: ortak zemin malzemesi yığının üstüne bulanık kar lekeleri boyuyordu (kömür taze döküldü, kar tutmaz)
+		(n.get_child(0) as MeshInstance3D).material_override = Moloz.tas_mat()
+		kurum.append([kp + Vector3(0, 0.03, 0), Vector2(r * 3.6, r * 3.1), Color(0.09, 0.08, 0.075, 0.72), 40.0 * k])
 		for i in 85:
 			var a := rn.randf() * TAU
 			var u := sqrt(rn.randf()) * 1.18
@@ -871,6 +875,7 @@ func _komur() -> void:
 			var yon := Vector3(rn.randf_range(-1, 1), rn.randf_range(-0.35, 0.45), rn.randf_range(-1, 1)).normalized()
 			var b := rn.randf_range(0.06, 0.2) * (1.0 if u < 1.0 else 0.6)
 			dal.append([q + Vector3(0, yk + 0.02, 0) - yon * b, q + Vector3(0, yk + 0.05, 0) + yon * b, rn.randf_range(0.022, 0.055)])
+	Kit.lekeler(self, kurum)
 	Mutfak.direkler(self, dal, Color("35302d"), 3475)
 
 
@@ -1163,6 +1168,50 @@ func build_hoist(at: Vector3) -> void:
 
 # ---------------------------------------------------------------- Edirne, Tunca, ağaçlar, kar
 
+## Kışın Tunca: kurşuni, ağır akan su; ufka doğru göğün grisini alır, üstünde kıyıdan kopmuş buz parçaları iner
+## (yaz denizi gibi düz mavi bir şeritti)
+const NEHIR_SH := "shader_type spatial;
+render_mode specular_disabled;
+varying vec3 wp;
+float kh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float gn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(kh(i), kh(i + vec2(1.0, 0.0)), f.x), mix(kh(i + vec2(0.0, 1.0)), kh(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 a = wp.xz + vec2(TIME * 0.35, 0.0);
+	float px = fwidth(wp.x) + fwidth(wp.z);
+	float yak = 1.0 - smoothstep(0.25, 1.6, px);
+	float dal = gn(a * vec2(0.5, 1.7)) * 0.6 + gn(a * vec2(1.6, 5.0) + 7.0) * 0.4;
+	float bak = 1.0 - clamp(dot(normalize(VIEW), NORMAL), 0.0, 1.0);
+	vec3 c = mix(vec3(0.030, 0.046, 0.048), vec3(0.30, 0.35, 0.38), clamp(pow(bak, 5.0) * 0.95 + (dal - 0.5) * 0.30 * mix(0.35, 1.0, yak), 0.0, 1.0));
+	c = mix(c, vec3(0.075, 0.08, 0.062), 0.35 * gn(a * 0.07));
+	float buz = gn(a * vec2(0.11, 0.2) + 31.0) * 0.55 + gn(a * vec2(0.55, 0.8)) * 0.45;
+	float kiyi = smoothstep(4.0, 13.0, abs(wp.z + 96.0));      // akıntının ortasında seyrek, kıyıya yakın sık
+	float par = smoothstep(0.0, 0.03 + px * 0.05, buz - 0.69 + 0.08 * kiyi);
+	c = mix(c, vec3(0.60, 0.67, 0.71) * (0.85 + 0.25 * gn(a * 2.3)), par * 0.92);
+	ALBEDO = c;
+	ROUGHNESS = 0.6;
+}
+"
+
+
+## Kapanan çukurun döşemesi: enine yan yana kalaslar (tek parça düz kahverengi levhaydı). Çarpışmayı bölüm kurar
+func doseme() -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3480
+	var l: Array = []
+	var n := 34
+	var en := (PIT_HZ * 2.0 + 0.5) / n
+	for i in n:
+		l.append([Vector3(PIT_HX * 2.0 + 0.55 + rn.randf_range(-0.12, 0.12), 0.09, en - 0.012), Vector3(rn.randf_range(-0.05, 0.05), -0.047 + rn.randf_range(-0.004, 0.004), -PIT_HZ - 0.25 + (i + 0.5) * en),
+				C_WOOD.lightened(rn.randf_range(0.0, 0.2)).darkened(rn.randf_range(0.0, 0.22)), Vector3(0, rn.randf_range(-0.35, 0.35), 0)])
+	var m := Mutfak.kalaslar(self, l)
+	if m != null:
+		m.name = "Doseme"
+
+
 func _town() -> void:
 	# Tunca: arkada buzlu kenarlı su
 	var w := MeshInstance3D.new()
@@ -1170,7 +1219,11 @@ func _town() -> void:
 	pm.size = Vector2(1200.0, 34.0)
 	w.mesh = pm
 	w.position = Vector3(0, -2.0, -96.0)
-	w.material_override = CityPanorama.water_mat()
+	var ns := Shader.new()
+	ns.code = NEHIR_SH
+	var nm := ShaderMaterial.new()
+	nm.shader = ns
+	w.material_override = nm
 	add_child(w)
 	for sz: float in [-1.0, 1.0]:
 		# Kıyı buzu: suya doğru girintili çıkıntılı (cetvelle kesilmiş beyaz şeritti)

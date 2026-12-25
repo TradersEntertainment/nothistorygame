@@ -574,6 +574,8 @@ func _onto_sled() -> void:
 	await st.finished
 	var deck := Props.solid(level, Vector3(EdirneYard.PIT_HX * 2.0 + 0.6, 0.2, EdirneYard.PIT_HZ * 2.0 + 0.6), Vector3(0, -0.1, 0), Color("7a5a3a"))
 	deck.set_meta("ball_through", true)
+	deck.get_child(0).visible = false
+	level.doseme()
 	level.deck = true
 	var y_to := EdirneYard.SLED_Y + EdirneYard.BARREL_R
 	var gt := level.gun.create_tween()
