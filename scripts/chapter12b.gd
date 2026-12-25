@@ -214,7 +214,7 @@ func _build_wall_walk_yeni() -> void:
 	var flag := Node3D.new()
 	flag.position = fp + Vector3(0, 4.8, 0)
 	add_child(flag)
-	preload("res://scripts/world/ist/kumas.gd").bayrak(flag, Vector3.ZERO, Vector3.FORWARD, 2.0, 1.4, Color("b0202a"), [], 8, "Sancak")
+	preload("res://scripts/world/ist/kumas.gd").bayrak(flag, Vector3.ZERO, Vector3.FORWARD, 2.0, 1.4, Color("b0202a"), _palaiologos(), 8, "Sancak")
 	_flag_top = fp
 	# Söndürülmüş meşaleler (iç kenarda, şehir yanı korkuluğun dibinde)
 	for tz: float in [-14.2, -7.4, -5.8]:
@@ -248,6 +248,22 @@ func _build_wall_walk_yeni() -> void:
 	add_child(sphrantzes)
 	sphrantzes.face_toward(EMP_AT)
 	_sayim_listesi()
+
+
+## Palaiologos sancağının deseni (bayrak yamaları: u direkten uca, v yukarıdan aşağı, 0…1): altın haç, dört köşesinde dört B
+## (Basileus basileon basileuon basileuonton). Direk yanındaki ikisi aynalı: bez iki yüzünden de aynı okunur.
+func _palaiologos() -> Array:
+	var al := Color("e0b030")
+	var out: Array = [[0.0, 0.44, 1.0, 0.56, al], [0.46, 0.0, 0.54, 1.0, al]]
+	for sag: bool in [false, true]:
+		for v0: float in [0.08, 0.64]:
+			for q: Array in [[0.0, 0.0, 0.26, 1.0], [0.0, 0.0, 0.84, 0.16], [0.0, 0.42, 0.84, 0.58], [0.0, 0.84, 0.84, 1.0],
+					[0.74, 0.1, 1.0, 0.44], [0.74, 0.56, 1.0, 0.9]]:
+				var a: float = q[0] if sag else 1.0 - float(q[2])
+				var b: float = q[2] if sag else 1.0 - float(q[0])
+				var u0 := 0.67 if sag else 0.15
+				out.append([u0 + a * 0.18, v0 + float(q[1]) * 0.28, u0 + b * 0.18, v0 + float(q[3]) * 0.28, al])
+	return out
 
 var _flag_top := Vector3.ZERO
 
@@ -452,9 +468,14 @@ func _run() -> void:
 	await _k("D12B_K_03")
 	_light_fires(9.0)
 	await _t("D12B_T_04" if GameState.has_met("kadri") else "D12B_T_04_PLAIN")   # Kadri'yi tanımayan onu düşünmez
+	# İlk seçime kadar 75-84 sn kesintisiz donuk dinleniyordu: ordugâhta ateşler yanarken Tolga da surun bir meşalesini yakar
+	# (kalan ikisini İmparator gidince), sonra konuşma İmparator'un yanında sürer
+	await _light_torches_yourself(true)
+	await _wait(0.5)                         # tutuşan alev bir an görülsün
+	await _imparatora_don()
+	hud.set_objective("")
 	# Sfrancis'in sayımı: surları tutacak adamlar (kuşatmadan önce, gizli)
 	sphrantzes.emote("nod")
-	player.face(city.emperor.global_position + Vector3(0, 1.5, 0))
 	await _k("D12B_K_COUNT")
 	await _t("D12B_T_COUNT")
 	await _k("D12B_K_COUNT2")
@@ -482,6 +503,48 @@ func _run() -> void:
 	# Her akşamki gibi: İmparator ile Sfrancis surları dolaşmaya gider; arkalarında meşaleler yakılır
 	city.emperor.look_target = sphrantzes
 	await _k("D12B_K_WALK")
+	if city.sur_yeni:
+		await _kuleye_gir()
+	else:
+		await _kuleye_gir_eski()
+	await _light_torches_yourself()
+	hud.set_objective("")
+	await _wait(0.5)
+	await _yuru_bak(player.global_position, Vector3(90.0, 7.0, -10.0) + OFS, 0.9)      # son meşaleden ordugâha yumuşak dönüş
+	await _wait(1.4)
+	await hud.fade_to(1.0, 1.4)
+	# Pencere 07:15'te (26 Nisan öğlesi) açılacaktı; Tolga gün batımında hâlâ surda. Hikmet son dakikaya (07:29) alır:
+	# Büro onu gün batımında alıp gün batımına bırakır, Bölüm 13'te saat 07:29 (D*_DUSK replikleri).
+	GameState.flags["late_window"] = true
+	# Telsiz: 8.4'te Hikmet 1453'te, Urban'ın atölyesinde: yine telsizden konuşur (_H1453; 10H'deki _radio_ok düzeni). Bağ
+	# sıfırsa 8.4'te telsiz sahnesi atlanır, değilse yalnız "telsiz sessiz"
+	if GameState.telsiz_bag > 0:
+		await hud.say("SPK_HIKMET", "D12B_H_RADIO")
+		await _t("D12B_T_RADIO")
+	elif str(GameState.chapter_outcomes.get(8, "")) != "8.4":
+		await _t("D9_T_RADIO_DEAD")
+	# Dünya burada yazılmaz: eski bir kayıttan kalan ertelemeyi sil, hükmü kuşatma verecek
+	GameState.flags.erase("world10")
+	await _end_chapter()
+
+
+## TAŞIMA-10 =yuru: gerçek Player botu sur yolunda (yerçekimi açık): üç meşale, kuleye açılan kapının önü, yolun başı.
+## Eski ve yeni sette aynı noktalar (bölümün kendi değişkenleri). Satır: T9YURU … OZET (tests/_ist/tasima9_bot.gd)
+func _tasima10_yuru() -> void:
+	var BOT := load("res://tests/_ist/tasima9_bot.gd")
+	hud.set_cinematic(false)
+	player.gravity_on = true
+	var yy := DOOR.y
+	var bacak: Array = []
+	for t in _torches:
+		bacak.append(["mesale_%.1f" % t.global_position.z, Vector3(YOL_X, yy, t.global_position.z), yy])
+	bacak.append(["kapi_onu", Vector3(DOOR.x, yy, DOOR.z - 0.8), yy])
+	bacak.append(["yol_basi", Vector3(YOL_X, yy, YOL.z + 0.4), yy])
+	await BOT.yuru(self, player, hud, WALL_TOP + Vector3(0, 0.1, 0), bacak, "yeni" if city.sur_yeni else "eski")
+
+
+## Eski kutu surda (--eskisur=12b) kuleye çıkış: siyah boyalı kapıya yürürler.
+func _kuleye_gir_eski() -> void:
 	sphrantzes.set_activity("")
 	if _liste:
 		_liste.visible = false               # yürürken listeyi koynuna koyar
@@ -508,39 +571,53 @@ func _run() -> void:
 	await _wait(1.3)
 	city.emperor.visible = false
 	sphrantzes.visible = false
-	await _light_torches_yourself()
-	player.face((Vector3(90.0, 7.0, -10.0) + OFS))
-	await _wait(2.2)
-	await hud.fade_to(1.0, 1.4)
-	# Pencere 07:15'te (26 Nisan öğlesi) açılacaktı; Tolga gün batımında hâlâ surda. Hikmet son dakikaya (07:29) alır:
-	# Büro onu gün batımında alıp gün batımına bırakır, Bölüm 13'te saat 07:29 (D*_DUSK replikleri).
-	GameState.flags["late_window"] = true
-	# Telsiz: 8.4'te Hikmet zaten 1453'te Tolga'yla (telsizden konuşmaz); bağ sıfırsa yalnız "telsiz sessiz"
-	if GameState.chapter_outcomes.get(8, "") == "8.4":
-		pass
-	elif GameState.telsiz_bag <= 0:
-		await _t("D9_T_RADIO_DEAD")
-	else:
-		await hud.say("SPK_HIKMET", "D12B_H_RADIO")
-		await _t("D12B_T_RADIO")
-	# Dünya burada yazılmaz: eski bir kayıttan kalan ertelemeyi sil, hükmü kuşatma verecek
-	GameState.flags.erase("world10")
-	await _end_chapter()
 
 
-## TAŞIMA-10 =yuru: gerçek Player botu sur yolunda (yerçekimi açık): üç meşale, kuleye açılan kapının önü, yolun başı.
-## Eski ve yeni sette aynı noktalar (bölümün kendi değişkenleri). Satır: T9YURU … OZET (tests/_ist/tasima9_bot.gd)
-func _tasima10_yuru() -> void:
-	var BOT := load("res://tests/_ist/tasima9_bot.gd")
-	hud.set_cinematic(false)
-	player.gravity_on = true
-	var yy := DOOR.y
-	var bacak: Array = []
-	for t in _torches:
-		bacak.append(["mesale_%.1f" % t.global_position.z, Vector3(YOL_X, yy, t.global_position.z), yy])
-	bacak.append(["kapi_onu", Vector3(DOOR.x, yy, DOOR.z - 0.8), yy])
-	bacak.append(["yol_basi", Vector3(YOL_X, yy, YOL.z + 0.4), yy])
-	await BOT.yuru(self, player, hud, WALL_TOP + Vector3(0, 0.1, 0), bacak, "yeni" if city.sur_yeni else "eski")
+## Yeni surda kuleye çıkış. DOOR kulenin yan yüzündeki gerçek geçit (2,2 m), ardında oda var: eskiden geçidin ağzında, oyuncunun
+## gözü önünde birden yok oluyorlar, olmayan bir demir kapı çalıyordu. Artık Sfrancis İmparator yanına gelene dek yerinde
+## bekler, ardından yarım adım gerisinde yürür; ikisi geçitten geçip odada ova yanına (+x) döner, duvarın arkasında gizlenir
+## (WALL_TOP'tan geçidin söve kenarı üstünden görülebilen son x: DOOR + 1,4).
+const KULE_HIZ := 1.2
+func _kuleye_gir() -> void:
+	var imp: Person = city.emperor
+	for n: Person in [imp, sphrantzes]:
+		n.set_meta("no_yield", true)         # yan yana geçerken birbirini itmesinler
+	imp.look_target = null
+	sphrantzes.look_target = imp
+	player.free_look = true                  # bu yürüyüşte replik yok: bakış kilitlenmesin
+	player.face(DOOR + Vector3(0, 1.5, 0))
+	var son := _kule_yolu(imp, [Vector3(0.6, 0, -1.2), Vector3(0.6, 0, 1.6), Vector3(2.5, 0, 2.0)], 0.0)
+	# İmparator önünden geçip yarım adım öne düşünce Sfrancis de yürür
+	var bekle := (Vector2(EMP_AT.x - DOOR.x - 0.6, EMP_AT.z - DOOR.z + 1.2).length() + 0.6) / KULE_HIZ
+	get_tree().create_timer(_d(bekle), false).timeout.connect(func():
+		sphrantzes.look_target = null
+		sphrantzes.set_activity("")
+		if _liste:
+			_liste.visible = false)          # yürürken listeyi koynuna koyar
+	var son2 := _kule_yolu(sphrantzes, [Vector3(-0.1, 0, 1.5), Vector3(2.1, 0, 2.2)], bekle)
+	# İki kişinin taş üstünde adımları; kulenin içinde uzaklaşarak sürer
+	for k in 30:
+		get_tree().create_timer(k * 0.28, false).timeout.connect(func():
+			if k % 2 == 0 or k * 0.28 > bekle:
+				Audio.sfx_at("footstep_stone_%d" % (k % 4 + 1), imp if k % 2 == 0 else sphrantzes, -8.0 - maxf(0.0, k - 14.0) * 0.8))
+	if son.is_running():
+		await son.finished
+	if son2.is_running():
+		await son2.finished
+	player.free_look = false
+
+
+## n'yi noktalardan (DOOR'a göre) aynı hızla yürütür, sonunda gizler.
+func _kule_yolu(n: Person, noktalar: Array, bekle: float) -> Tween:
+	var tw := create_tween()
+	if bekle > 0.0:
+		tw.tween_interval(_d(bekle))
+	var son := n.position
+	for p: Vector3 in noktalar:
+		tw.tween_property(n, "position", DOOR + p, _d(son.distance_to(DOOR + p) / KULE_HIZ))
+		son = DOOR + p
+	tw.tween_callback(n.set_visible.bind(false))
+	return tw
 
 
 func _d(sec: float) -> float:
@@ -561,73 +638,182 @@ func _light_fires(dur: float) -> void:
 ## İmparator gitti, sur kararıyor: Tolga meşaleleri kendisi yakar (v0.99.95; çakmakla ya da elde yanan meşaleyle). Eskiden konuşma baştan sona
 ## seyirdi; en yakın meşaleyi sahne yakıyor, ötekileri görünmez bir nöbetçi yakıyordu. Oyuncu sur yolunda yürür, her
 ## meşalenin dibinde E. Yerçekimi kapalı bölümde sur yolunun dışına (iç kenar boşluk) çıkılmaz.
-func _light_torches_yourself() -> void:
+## tek: konuşmanın ortasındaki kısa iş, bir meşale yanınca (ya da 30 sn'de nöbetçi yakınca) biter.
+func _light_torches_yourself(tek := false) -> void:
 	var left: Array[Node3D] = []
 	for t in _torches:
 		if not (t.get_node("Flame") as Node3D).visible:
 			left.append(t)
 	if left.is_empty():
 		return
-	var total := left.size()
+	var total := _torches.size()
+	var sure := 30.0 if tek else 90.0
 	var with_lighter := "lighter" in GameState.bag
 	if with_lighter:
 		player.hold_now("lighter", 0.0)
 	else:
 		player.show_prop("torch", 120.0)     # nöbetçinin bıraktığı yanan meşale (çakmak 10B'de harcandıysa)
+		if is_instance_valid(player._prop_item):
+			player._prop_item.set_meta("tutus_sap", [Vector3(0, -0.09, 0), Vector3.UP])     # sol yumruk sapı sarar (elsiz duruyordu)
+		player.hand_tuck = true              # boş sağ el kadrajdan iner
 	# Bölüm sinematik HUD'da oynar: hedef işareti burada özellikle açılır (bölümün tek serbest işi işaretsizdi) ve
 	# meşaleler 3 m aralıklı olduğundan yakında da görünür kalır
 	hud.marker_in_cinematic = true
 	hud.marker.hide_near = 1.2
-	hud.set_objective(tr("UI_OBJ12B_TORCHES") % [0, total], left[0].global_position + Vector3(0, 2.0, 0))
+	hud.set_objective(tr("UI_OBJ12B_TORCHES") % [total - left.size(), total], _en_yakin(left).global_position + Vector3(0, 2.0, 0))
 	player.frozen = false
 	var t0 := 0.0
-	while not left.is_empty() and t0 < 90.0:
+	var yandi := false
+	while not left.is_empty() and t0 < sure and not (tek and yandi):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		t0 += get_process_delta_time()
 		var gp := player.global_position
 		player.global_position = Vector3(clampf(gp.x, YOL.x, YOL.y), gp.y, clampf(gp.z, YOL.z, YOL.w))
-		var near: Node3D = null
-		for t in left:
-			if Vector2(t.global_position.x - gp.x, t.global_position.z - gp.z).length() < 1.6:
-				near = t
+		var near := _en_yakin(left)          # iki meşale de menzildeyken dibindeki yanar (listedeki son yanıyordu)
+		if _mesale_uzak(near) >= 1.6:
+			near = null
 		if GameState.autotest and near == null:
-			player.global_position = Vector3(YOL_X, gp.y, left[0].global_position.z)
+			player.global_position = Vector3(YOL_X, gp.y, _en_yakin(left).global_position.z)
 			continue
 		hud.set_prompt(tr("UI_PROMPT12B_TORCH") if near else "")
 		if near and (Input.is_action_just_pressed("interact") or GameState.autotest):
 			hud.set_prompt("")
 			player.frozen = true
-			player.face(near.global_position + Vector3(0, 1.9, 0))
-			player.hand_gesture("reach")
-			Audio.sfx("fuse_burn", -14.0, 1.6)
-			await _wait(0.5)
+			await _mesaleye_uzan(near, with_lighter)
 			(near.get_node("Flame") as Node3D).visible = true
 			var lt := create_tween()
 			lt.tween_property(near.get_node("Light"), "light_energy", 2.2, _d(0.5))
 			Audio.sfx("fire_crackle", -12.0, 1.2)
 			left.erase(near)
+			yandi = true
 			hud.set_objective(tr("UI_OBJ12B_TORCHES") % [total - left.size(), total],
-				left[0].global_position + Vector3(0, 2.0, 0) if not left.is_empty() else null)
+				_en_yakin(left).global_position + Vector3(0, 2.0, 0) if not left.is_empty() else null)
 			player.frozen = false
-	if not left.is_empty():
+	if tek and not yandi:
+		_light_torches(_torches[0])      # süre doldu: yanındaki nöbetçi kendi ucundakini yakar
+	elif not tek and not left.is_empty():
 		_light_torches()       # süre doldu: kalanları nöbetçi yakar
 	hud.set_prompt("")
-	hud.set_objective("")
-	hud.marker_in_cinematic = false
+	hud.marker_in_cinematic = false          # hedef yazısı (sayaç) çağıran sahnede bir an daha durur, sonra silinir
 	player.frozen = true
 	if with_lighter:
 		player.hold_default()
 	else:
+		player.hand_tuck = false
 		player.drop_prop()
 
 
-## Surdaki meşaleler: bir nöbetçi sırayla yakıyormuş gibi, arka arkaya (Tolga'nın yaktığı atlanır).
-func _light_torches() -> void:
+func _mesale_uzak(t: Node3D) -> float:
+	var gp := player.global_position
+	return Vector2(t.global_position.x - gp.x, t.global_position.z - gp.z).length()
+
+
+func _en_yakin(l: Array[Node3D]) -> Node3D:
+	var en: Node3D = l[0]
+	for t in l:
+		if _mesale_uzak(t) < _mesale_uzak(en):
+			en = t
+	return en
+
+
+## Meşalenin dibine gelir ve ateşi başına değdirir; ateş değdiği an döner (el kendiliğinden geri iner). Eskiden meşale 1,6 m
+## öteden, alevsiz çakmakla ve el değmeden tutuşuyordu.
+const MESALE_BAS := Vector3(0.0, 1.8, 0.07)      # Night.torch(1,8): zifte batırılmış bezin tepesi
+func _mesaleye_uzan(t: Node3D, cakmak: bool) -> void:
+	var bas := t.global_position + MESALE_BAS
+	var gp := player.global_position
+	var to := Vector2(gp.x - t.global_position.x, gp.z - t.global_position.z)
+	to = (to.normalized() if to.length() > 0.05 else Vector2.RIGHT) * clampf(to.length(), 0.6, 0.72)
+	var yer := Vector3(clampf(t.global_position.x + to.x, YOL.x, YOL.y), gp.y, clampf(t.global_position.z + to.y, YOL.z, YOL.w))
+	for n: Person in [city.emperor, sphrantzes]:
+		if n.visible and Vector2(n.global_position.x - yer.x, n.global_position.z - yer.z).length() < 0.6:
+			yer = gp                             # dibinde biri duruyor: içine girmeden olduğu yerden uzanır
+	if yer.distance_to(gp) > 0.3:
+		Audio.sfx("footstep_stone_1", -12.0)
+	await _yuru_bak(yer, bas, 0.4)
+	Audio.sfx("fuse_burn", -14.0, 1.6)
+	if GameState.autotest and not GameState.pace:
+		return
+	# Başın oyuncuya bakan alt yüzü: ateş önünden yalar (tam ortasına uzanan el ve alev başın arkasında kayboluyordu)
+	var hedef := player.camera.to_local(bas) + Vector3(0.05, -0.02, 0.17)
+	if cakmak and is_instance_valid(player._held_model) and player.hand.visible:
+		_cakmak_alevi(1.1)
+		var alev := player.camera.to_local(player._held_model.to_global(Vector3(0, 0.2, 0)))
+		if player._hand_tween and player._hand_tween.is_running():
+			player._hand_tween.kill()
+		var el := create_tween()
+		player._hand_tween = el
+		el.tween_property(player.hand, "position", player.hand.position + (hedef - alev).limit_length(0.4), 0.35).set_trans(Tween.TRANS_SINE)
+		el.tween_interval(0.35)
+		el.tween_property(player.hand, "position", player._hand_base, 0.35).set_trans(Tween.TRANS_SINE)
+	elif is_instance_valid(player._prop_item):
+		# Elde yanan meşalenin kendisi eğilip başa uzanır (kameraya bağlı eşya: el hareketi onu kıpırdatmıyordu)
+		var es := player._prop_item
+		var y0 := es.position
+		var r0 := es.rotation_degrees
+		var r1 := Vector3(-35.0, r0.y, r0.z)
+		var uc := Basis.from_euler(r1 * (PI / 180.0)) * Vector3(0, 0.2, 0)
+		var ut := create_tween()
+		ut.tween_property(es, "position", y0 + (hedef - uc - y0).limit_length(0.4), 0.35).set_trans(Tween.TRANS_SINE)
+		ut.parallel().tween_property(es, "rotation_degrees", r1, 0.35)
+		ut.tween_interval(0.35)
+		ut.tween_property(es, "position", y0, 0.35).set_trans(Tween.TRANS_SINE)
+		ut.parallel().tween_property(es, "rotation_degrees", r0, 0.35)
+	await _wait(0.6)
+
+
+## Çakmak yanar: alev ve küçük ışık (Player._self_use'daki alevin aynısı).
+func _cakmak_alevi(sn: float) -> void:
+	var m := player._held_model
+	var fl := Flame.tongue(m, Vector3(0, 0.15, 0), 0.07, 0.17, 2.0)
+	var l := OmniLight3D.new()
+	l.light_color = Color("ffb060")
+	l.light_energy = 1.5
+	l.omni_range = 3.0
+	m.add_child(l)
+	Crowd.sonra(m, sn, func():
+		if is_instance_valid(fl):
+			fl.queue_free()
+		if is_instance_valid(l):
+			l.queue_free())
+
+
+## Oyuncuyu yere götürürken bakışını noktaya çevirir (anlık sıçrama yok).
+func _yuru_bak(yer: Vector3, nokta: Vector3, sn: float) -> void:
+	var to := nokta - yer
+	var yaw := atan2(-to.x, -to.z)
+	var pitch := atan2(to.y - player.eye_height, Vector2(to.x, to.z).length())
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(player, "global_position", yer, _d(sn)).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(player, "rotation:y", player.rotation.y + wrapf(yaw - player.rotation.y, -PI, PI), _d(sn)).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(player.camera, "rotation:x", pitch, _d(sn)).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
+
+## Meşaleden sonra Tolga İmparator'un yanına, eski yerine döner: konuşma uzaktan sürmesin, çıkışta geçit karşısında kalsın.
+func _imparatora_don() -> void:
+	var yuz := city.emperor.global_position + Vector3(0, 1.5, 0)
+	var ara := Vector3(YOL_X - 0.3, player.global_position.y, city.emperor.global_position.z)
+	var yol: Array[Vector3] = []
+	if player.global_position.z > ara.z - 0.6:
+		yol.append(ara)                          # İmparator'un ardındaysa şehir yanından dolaşır, içinden geçmez
+	yol.append(Vector3(WALL_TOP.x, player.global_position.y, WALL_TOP.z))
+	for p in yol:
+		var uz := player.global_position.distance_to(p)
+		if uz < 0.05:
+			continue
+		for k in int(uz / 0.75):
+			get_tree().create_timer(k * 0.34, false).timeout.connect(Audio.sfx.bind("footstep_stone_%d" % (k % 4 + 1), -14.0))
+		await _yuru_bak(p, yuz, maxf(uz / 2.2, 0.35))
+
+
+## Surdaki meşaleler: bir nöbetçi sırayla yakıyormuş gibi, arka arkaya (Tolga'nın yaktığı atlanır). yalniz: yalnız o meşale.
+func _light_torches(yalniz: Node3D = null) -> void:
 	for i in _torches.size():
 		var t := _torches[i]
-		if (t.get_node("Flame") as Node3D).visible:
+		if (t.get_node("Flame") as Node3D).visible or (yalniz != null and t != yalniz):
 			continue
 		var tw := create_tween()
 		tw.tween_interval(_d(0.9 + i * 0.9))
