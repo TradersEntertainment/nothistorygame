@@ -361,7 +361,7 @@ static func shore_band(parent: Node3D, from: Vector3, to: Vector3, to_water: Vec
 		if keep.is_valid() and not bool(keep.call(e.x, e.z)):
 			continue
 		for k in 3:
-			pick["wet"].append(e - tw * rng.randf_range(0.2, 1.6) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))
+			pick["wet"].append(e - tw * rng.randf_range(0.75, 1.75) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))      # lekenin ucu suyun üstüne taşmasın
 		for k in 3:
 			pick["foam"].append(e + tw * rng.randf_range(0.05, 0.5) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))
 		for k in 2:
