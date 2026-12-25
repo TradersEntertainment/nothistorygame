@@ -7,6 +7,8 @@ var esya: PackedStringArray = []
 var isler: PackedStringArray = []
 var an: PackedStringArray = ["5"]
 var on := "d"
+var dok := false      # --dok=1: çizilen ağ, ağırlıklar ve kemik pozları <klasör>/<ad>.*.bin (etek işini oyunsuz denemek için)
+var goz := 1.0        # --goz=0.7: yakın karelerin baktığı yükseklik (oturanlar için)
 var cam: Camera3D
 
 
@@ -18,6 +20,8 @@ func _ready() -> void:
 		elif a.begins_with("--esya="): esya = a.substr(7).split(",")
 		elif a.begins_with("--is="): isler = a.substr(5).split(",")
 		elif a.begins_with("--on="): on = a.substr(5)
+		elif a.begins_with("--dok="): dok = true
+		elif a.begins_with("--goz="): goz = a.substr(6).to_float()
 	GameState.settings["quality"] = 3
 	GameState.apply_settings()
 	var we := WorldEnvironment.new()
@@ -87,6 +91,37 @@ func _cek() -> void:
 		cam.fov = 30.0
 		var p := get_node("k%d_%s" % [k, kim[k]]) as Node3D
 		var f := p.global_basis.z.rotated(Vector3.UP, 0.3)
-		cam.look_at_from_position(p.position + f * 2.7 + Vector3(0, 1.4, 0), p.position + Vector3(0, 1.0, 0))
+		cam.look_at_from_position(p.position + f * 2.7 + Vector3(0, goz + 0.4, 0), p.position + Vector3(0, goz, 0))
 		await _kaydet("%s_y%d" % [on, k])
+		if dok:
+			_dok(p, kim[k])
 	get_tree().quit()
+
+
+func _dok(p: Node3D, ad: String) -> void:
+	for c in p.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi.skin == null or mi.mesh == null or not mi.visible or mi.has_meta("pabuc"):
+			continue
+		var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+		if sk == null:
+			continue
+		var ar := mi.mesh.surface_get_arrays(0)
+		var y := "%s/%s." % [out, ad]
+		for e: Array in [["v", Mesh.ARRAY_VERTEX], ["n", Mesh.ARRAY_NORMAL], ["uv", Mesh.ARRAY_TEX_UV], ["bo", Mesh.ARRAY_BONES], ["we", Mesh.ARRAY_WEIGHTS], ["ix", Mesh.ARRAY_INDEX], ["cl", Mesh.ARRAY_COLOR]]:
+			if ar[e[1]] != null:
+				var f := FileAccess.open(y + e[0] + ".bin", FileAccess.WRITE)
+				f.store_buffer((ar[e[1]] as Variant).to_byte_array())
+		var f := FileAccess.open(y + "kemik.json", FileAccess.WRITE)
+		var l: Array = []
+		for b in mi.skin.get_bind_count():
+			var bi := mi.skin.get_bind_bone(b)
+			if bi < 0:
+				bi = sk.find_bone(mi.skin.get_bind_name(b))
+			var t := p.global_transform.affine_inverse() * sk.global_transform * sk.get_bone_global_pose(bi) * mi.skin.get_bind_pose(b)
+			var r := sk.get_bone_global_rest(bi) * mi.skin.get_bind_pose(b)
+			var o := sk.get_bone_global_rest(bi).origin
+			l.append([sk.get_bone_name(bi), [t.basis.x.x, t.basis.y.x, t.basis.z.x, t.origin.x, t.basis.x.y, t.basis.y.y, t.basis.z.y, t.origin.y, t.basis.x.z, t.basis.y.z, t.basis.z.z, t.origin.z], [o.x, o.y, o.z], [r.basis.x.x, r.basis.y.y, r.basis.z.z, r.origin.x, r.origin.y, r.origin.z]])
+		f.store_string(JSON.stringify(l))
+		print("DURUSDOK ", ad, " kose=", (ar[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
+		return
