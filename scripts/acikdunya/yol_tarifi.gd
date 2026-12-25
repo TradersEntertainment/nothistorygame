@@ -6,6 +6,7 @@ extends Node
 ##   var t = preload("res://scripts/acikdunya/yol_tarifi.gd").new(); bolum.add_child(t); t.baslat(hud)
 ##   hedef_ver(Vector3 | Node3D | Callable, varis_m := 6.0) · hedef_isaretten() (hud.marker'ın hedefini izler) · dur()
 ##   kip = "yaya" | "at" | "kayik" | "yaya_kayik" (yaya, karadan yol yoksa kendiliğinden kayıkçıyı katar) · taraf("osmanli" | "bizans" | "fetih" | "hepsi") · kapi(ad, acik)
+##   yol_ekle(PackedVector3Array sahne noktaları, en) → bölümün kendi kurduğu sokak (yalnız v2 şehrinde)
 ##   alan_kapat(ad, Rect2 dünya) / alan_ac(ad) · kalan_m() · kalan_sn() · yol_var() · siradaki() → {p, aci, uzak} | {}
 ##   sinyaller: yol_hazir(boy_m, sure_sn) · saptin · dondun(aci) · vardi · kapi_kapali(ad) · yol_yok
 ## Oyuncu ve hedef durunca yalnız 0,15 sn'de bir konum bakılır; çizim yenilenmez.
@@ -20,7 +21,6 @@ signal yol_yok
 const KAYNAK := preload("res://scripts/acikdunya/yol_kaynak.gd")
 const AG := preload("res://scripts/acikdunya/yol_agi.gd")
 const KIR := preload("res://scripts/level/kir_esya.gd")
-const MOLOZ := preload("res://scripts/level/moloz.gd")
 
 const GOLD := Color("ffd24a")
 const INK := Color(0.16, 0.12, 0.09, 0.75)
@@ -28,6 +28,15 @@ const ADIM := 0.15               # sn: konum denetimi
 const SAPMA_SOKAK := 12.0        # m: bu kadar uzaklaşınca (0,6 sn) yol yeniden aranır
 const SAPMA_KIR := 24.0
 const ISARET_UZAK := 38.0        # m: dönemecin işareti bu yakınlıkta belirir
+const IZ_EN := 3.2               # mini haritadaki izin kalınlığı (piksel)
+## Mini haritanın dairesi: iz bir kez çizilir, her karede yalnız döndürülüp kaydırılır; daire dışını gölgelendirici keser
+const IZ_KIRP := "shader_type canvas_item;
+uniform vec2 merkez;
+uniform float r = 100.0;
+varying vec2 yer;
+void vertex() { yer = VERTEX; }
+void fragment() { COLOR.a *= 1.0 - smoothstep(r - 1.5, r, distance(yer, merkez)); }
+"
 
 var kip := "yaya":               # ata, kayığa binince değişir: yol yeniden aranır
 	set(v):
@@ -67,6 +76,12 @@ var _varildi := false
 var _sira := 0                   # sıradaki dönemeç
 
 var _mini: Control
+var _iz: Node2D                  # mini haritadaki iz; noktalar ilk noktaya göre, kuzey yukarı, piksel
+var _iz_mat: ShaderMaterial
+var _mp := PackedVector2Array()
+var _ms := PackedFloat32Array()  # _mp noktalarının yol üstündeki yeri (m)
+var _iz_olcek := 0.0
+var _iz_yer := -99.0
 var _harita: Control
 var _yon: Control
 var _mini_im := Vector4.INF
@@ -82,7 +97,13 @@ func baslat(h: Hud) -> void:
 		_mini.name = "YolIzi"
 		_mini.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_mini.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		_mini.draw.connect(_ciz_mini)
+		_iz = Node2D.new()
+		_iz_mat = ShaderMaterial.new()
+		_iz_mat.shader = Shader.new()
+		_iz_mat.shader.code = IZ_KIRP
+		_iz.material = _iz_mat
+		_iz.draw.connect(_ciz_mini)
+		_mini.add_child(_iz)
 		hud.minimap.add_child(_mini)
 		hud.minimap.move_child(_mini, 1)              # dokunun üstünde, okun ve hedefin altında
 	_yon = Control.new()
@@ -124,6 +145,17 @@ func taraf(ad: String) -> void:
 
 func kapi(ad: String, acik: bool) -> void:
 	_degistir(func(a: RefCounted) -> void: a.call("kapi_ayarla", ad, acik))
+
+
+func yol_ekle(noktalar: PackedVector3Array, en := 6.0) -> void:
+	var alan := MapView.field(get_tree())
+	if alan == null or not MapView.v2 or noktalar.size() < 2:
+		return
+	var pl := PackedVector2Array()
+	for q in noktalar:
+		pl.append(MapView.to_world(alan, q))
+	KAYNAK.yol_ekle(pl, en)
+	_kuyruk = true
 
 
 func alan_kapat(ad: String, r: Rect2) -> void:
@@ -279,6 +311,7 @@ func _al(y: Dictionary) -> void:
 	_son = Vector2.INF
 	_ciz = _yumusat(n)
 	_cs = AG.birikim(_ciz)
+	_iz_olcek = 0.0
 	_mini_im = Vector4.INF
 	_isaret_gizle()
 	yol_hazir.emit(_s[_s.size() - 1], _sure)
@@ -328,7 +361,8 @@ func _temizle() -> void:
 	_isaret_gizle()
 	if _yon:
 		_yon.visible = false
-	for c: Control in [_mini, _harita]:
+	_mp = PackedVector2Array()
+	for c: CanvasItem in [_iz, _harita]:
 		if is_instance_valid(c):
 			c.queue_redraw()
 
@@ -350,75 +384,56 @@ static func _yumusat(n: PackedVector2Array) -> PackedVector2Array:
 
 # ---------------------------------------------------------------- haritalar
 
-## Görünen değer değişmedikçe çizim istenmez
+## Mini harita: oyuncu ya da kamera kıpırdayınca yalnız dönüşüm değişir; geride kalan parça 1,5 m'de bir silinir
 func _yenile() -> void:
-	if is_instance_valid(_mini) and hud.minimap.visible:
+	if is_instance_valid(_iz) and hud.minimap.visible:
 		var m := hud.minimap
-		var im := Vector4(snappedf(m._pos.x, 0.25), snappedf(m._pos.y, 0.25), snappedf(m._heading, 0.008), m.size.x)
+		if m.size.x * 0.5 / MiniMap.RANGE_M != _iz_olcek:
+			_iz_hazirla(m.size.x * 0.5 / MiniMap.RANGE_M)
+		var im := Vector4(m._pos.x, m._pos.y, m._heading, _iz_olcek)
 		if im != _mini_im:
 			_mini_im = im
-			_mini.queue_redraw()
+			var c := _harita_ekseni(m._pos - _ciz[0]) * _iz_olcek
+			_iz.transform = Transform2D(-m._heading, m.size * 0.5 - c.rotated(-m._heading))
+			_iz_mat.set_shader_parameter("merkez", c)
+			if absf(_yer - _iz_yer) > 1.5:
+				_iz.queue_redraw()
 	if is_instance_valid(_harita):
 		_harita.queue_redraw()                    # büyük harita açıkken oyun duraklı; yalnız o zaman
 	_yon_bak()
 
 
-## Dünya farkı → mini harita pikseli (haritanın dokusuyla aynı eksenler; MiniMap._to_screen yalnız eski dünyanınkini bilir)
-func _mini_px(d: Vector2, h: float, olcek: float) -> Vector2:
-	var u := d if MapView.v2 else Vector2(-d.y, d.x)
-	return Vector2(cos(h) * u.x + sin(h) * u.y, -sin(h) * u.x + cos(h) * u.y) * olcek
+## Dünya farkı → mini haritanın ekseni (sağ, aşağı). MiniMap._to_screen yalnız eski dünyanınkini bilir
+static func _harita_ekseni(f: Vector2) -> Vector2:
+	return f if MapView.v2 else Vector2(-f.y, f.x)
+
+
+func _iz_hazirla(olcek: float) -> void:
+	_iz_olcek = olcek
+	_iz_yer = -99.0
+	_iz_mat.set_shader_parameter("r", MiniMap.RANGE_M * olcek - 9.0)
+	_mp = PackedVector2Array()
+	_ms = PackedFloat32Array()
+	for i in _ciz.size():
+		var q := _harita_ekseni(_ciz[i] - _ciz[0]) * olcek
+		if _mp.is_empty() or q.distance_to(_mp[_mp.size() - 1]) > 0.8:
+			_mp.append(q)
+			_ms.append(_cs[i])
+	_iz.queue_redraw()
 
 
 func _ciz_mini() -> void:
-	if _ciz.size() < 2:
+	_iz_yer = _yer
+	if _mp.size() < 2 or _ciz.size() < 2:
 		return
-	var m := hud.minimap
-	var r := m.size.x * 0.5
-	var olcek := r / MiniMap.RANGE_M
-	var lim := r - 10.0
-	var orta := m.size * 0.5
-	var pl := PackedVector2Array()
-	var i := maxi(1, _cs.bsearch(_yer))
-	var once := _mini_px(AG.boyda(_ciz, _cs, _yer) - m._pos, m._heading, olcek)
-	if once.length() < lim:
-		pl.append(once)
-	var bas := _yer
-	while i < _ciz.size() and _cs[i - 1] - bas < MiniMap.RANGE_M * 6.0:
-		var q := _mini_px(_ciz[i] - m._pos, m._heading, olcek)
-		for k: Vector2 in _kirp(once, q, lim):
-			if k == Vector2.INF:
-				_serit(_mini, pl, orta, 3.2)
-				pl = PackedVector2Array()
-			else:
-				pl.append(k)
-		once = q
-		i += 1
-	_serit(_mini, pl, orta, 3.2)
-
-
-## Parçanın daire içinde kalan ucu/uçları; daireden çıkışta sona INF (çizgi biter)
-static func _kirp(a: Vector2, b: Vector2, r: float) -> Array:
-	var ai := a.length() <= r
-	var bi := b.length() <= r
-	if ai and bi:
-		return [b]
-	var d := b - a
-	var A := d.length_squared()
-	if A < 1e-6:
-		return []
-	var B := a.dot(d)
-	var D := B * B - A * (a.length_squared() - r * r)
-	if D <= 0.0:
-		return []
-	var t0 := (-B - sqrt(D)) / A
-	var t1 := (-B + sqrt(D)) / A
-	if ai:
-		return [a + d * clampf(t1, 0.0, 1.0), Vector2.INF]
-	if bi:
-		return [a + d * clampf(t0, 0.0, 1.0), b]
-	if t0 > 0.0 and t1 < 1.0:
-		return [a + d * t0, a + d * t1, Vector2.INF]
-	return []
+	var i := maxi(1, _ms.bsearch(_yer + 0.01))
+	var j := mini(_mp.size(), _ms.bsearch(_yer + MiniMap.RANGE_M * 4.0) + 1)
+	if i >= j:
+		return
+	var pl := PackedVector2Array([_harita_ekseni(AG.boyda(_ciz, _cs, _yer) - _ciz[0]) * _iz_olcek])
+	pl.append_array(_mp.slice(i, j))
+	_iz.draw_polyline(pl, INK, IZ_EN + 2.4, true)
+	_iz.draw_polyline(pl, GOLD, IZ_EN, true)
 
 
 static func _serit(c: Control, pl: PackedVector2Array, kay: Vector2, w: float) -> void:
@@ -475,7 +490,7 @@ func _yon_bak() -> void:
 			var g := alan.to_global(Vector3(p.x, alan.to_local(kam.global_position).y, p.y))
 			var y := kam.global_transform.affine_inverse() * g
 			ac = atan2(y.x, -y.z)
-			var yari := atan(tan(deg_to_rad(kam.fov) * 0.5) * hud.get_viewport_rect().size.aspect()) if kam.keep_aspect == Camera3D.KEEP_HEIGHT else deg_to_rad(kam.fov) * 0.5
+			var yari := atan(tan(deg_to_rad(kam.fov) * 0.5) * _yon.get_viewport_rect().size.aspect()) if kam.keep_aspect == Camera3D.KEEP_HEIGHT else deg_to_rad(kam.fov) * 0.5
 			if absf(ac) < yari * 0.92:
 				ac = 0.0
 	var im := signf(ac)
@@ -591,10 +606,15 @@ func _isaret_kur(alan: Node3D) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n0 := [0]
-	KIR.kaya(st, n0, Vector3(0, 0.07, 0), Vector3(0.23, 0.11, 0.27), 1453)
-	KIR.kaya(st, n0, Vector3(0.01, 0.23, 0.02), Vector3(0.17, 0.085, 0.2), 1454)
-	KIR.kaya(st, n0, Vector3(0, 0.355, 0.07), Vector3(0.085, 0.06, 0.2), 1455)      # üstteki uzun taş yönü gösterir
-	KIR._ag(tas, st, MOLOZ.tas_mat(), "Tas")
+	KIR.kaya(st, n0, Vector3(0, 0.015, 0), Vector3(0.31, 0.15, 0.35), 1453)          # alttaki taş yarısına kadar gömülü
+	KIR.kaya(st, n0, Vector3(0.015, 0.195, 0.01), Vector3(0.2, 0.08, 0.23), 1454)
+	KIR.kaya(st, n0, Vector3(0, 0.305, 0.06), Vector3(0.1, 0.06, 0.23), 1455)        # üstteki uzun taş yönü gösterir
+	var tm := Nature.rock_material().duplicate() as StandardMaterial3D
+	tm.uv1_scale = Vector3.ONE * 4.5                                                  # el kadar taş: tane sık
+	tm.albedo_color = Color(0.8, 0.78, 0.75)
+	KIR._ag(tas, st, tm, "Tas")
+	KIR.dip_golgesi(tas, [[Vector3(0, 0.014, 0), 1.0, 1.1, 0.0]])
+	KIR.dip_golgesi(kir, [[Vector3(0, 0.014, 0), 0.34, 0.34, 0.0]])
 	_isaret = [kir, tas]
 	for n: Node3D in _isaret:
 		n.visible = false

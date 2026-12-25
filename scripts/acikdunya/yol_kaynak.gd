@@ -3,6 +3,7 @@ extends RefCounted
 ## (yol_veri_v2.res) ile o bölümde kurulan şehir sokakları (IstSehir.sokak; bölümün oyun alanına göre değişir) birleşir.
 ## ARAYÜZ (hepsi static): dunya(tree) → "eski" | "v2" | "" · iste(dunya) (iş parçacığında kurmaya başlar)
 ##   hazir(dunya) → yol_agi örneği ya da null · birak() (dünya değişince)
+##   yol_ekle(noktalar, en) → bölümün kendi kurduğu sokak (31o'nun caddesi) v2 ağına katılır
 ## Veriyi üreten: yol_pisir.gd (koşu: tests/_cevre/acik_yol_ham.gd + D:/oyun_gecici/mini_yol/pisir.gd)
 
 const AG := preload("res://scripts/acikdunya/yol_agi.gd")
@@ -11,6 +12,9 @@ const VERI := "res://scripts/acikdunya/yol_veri_%s.res"
 static var _ag := {}            # dünya → yol_agi
 static var _is := {}            # dünya → [görev kimliği, kutu]
 static var _sokak: Object       # v2 ağının kurulduğu sokak düzeni
+static var _ek: Array = []      # bölümün eklediği sokaklar; _ek_sokak düzeniyle birlikte geçerli
+static var _ek_sokak: Object
+static var _ek_say := 0         # yapımı süren ağ eskidiyse atılır
 
 
 static func dunya(tree: SceneTree) -> String:
@@ -27,8 +31,9 @@ static func hazir(d: String) -> RefCounted:
 	if _is.has(d) and WorkerThreadPool.is_task_completed(_is[d][0]):
 		WorkerThreadPool.wait_for_task_completion(_is[d][0])
 		var kutu: Array = _is[d][1]
+		var eskidi: bool = d == "v2" and (_is[d][2] != _ek_say or _sokak != IstSehir.sokak)
 		_is.erase(d)
-		if not kutu.is_empty():
+		if not kutu.is_empty() and not eskidi:
 			_ag[d] = kutu[0]
 			return kutu[0]
 	return null
@@ -45,12 +50,61 @@ static func iste(d: String) -> void:
 		_sokak = s
 		var iz := {"occ": s.occ, "x0": s.x0, "z0": s.z0, "nx": s.nx, "nz": s.nz, "g": IstSokak.G}
 		var st: Array = s.streets.duplicate()
-		_is[d] = [WorkerThreadPool.add_task(func() -> void: kutu.append(birlestir(_oku(d), st, iz)), false, "yol_agi_v2"), kutu]
+		var ek: Array = _ek.duplicate() if _ek_sokak == s else []
+		_is[d] = [WorkerThreadPool.add_task(func() -> void:
+			kutu.append(birlestir(_oku(d), st + _ekler(st, ek, iz), iz)), false, "yol_agi_v2"), kutu, _ek_say]
 	else:
 		_is[d] = [WorkerThreadPool.add_task(func() -> void:
 			var a := AG.new()
 			a.kur(_oku(d))
-			kutu.append(a), false, "yol_agi_eski"), kutu]
+			kutu.append(a), false, "yol_agi_eski"), kutu, 0]
+
+
+## noktalar: v2 dünya (x, z). Şehrin sokak düzeni bölümün oyun alanını boş bırakır; oradaki sokağı bölüm bildirir.
+static func yol_ekle(noktalar: PackedVector2Array, en := 6.0) -> void:
+	if _ek_sokak != IstSehir.sokak:
+		_ek = []
+		_ek_sokak = IstSehir.sokak
+	_ek.append({"pts": noktalar, "w": en, "tur": "yol"})
+	_ek_say += 1
+	_ag.erase("v2")
+
+
+## Bölümün sokakları, iki ucundan en yakın şehir sokağına uzatılmış (evden geçmeden); ızgarada yerleri açılır
+static func _ekler(st: Array, ek: Array, iz: Dictionary) -> Array:
+	if ek.is_empty():
+		return []
+	var sp := PackedVector2Array()
+	for s: Dictionary in st:
+		sp.append_array(s["pts"])
+	var out: Array = []
+	for e: Dictionary in ek:
+		var pl := (e["pts"] as PackedVector2Array).duplicate()
+		for uc in 2:
+			var yl := AG._kapi_yolu(iz, pl[pl.size() - 1], sp, true)
+			if not yl.is_empty():
+				pl.append_array((yl[1] as PackedVector2Array).slice(1))
+			pl.reverse()
+		_yolu_ac(iz, pl, float(e["w"]) * 0.5 + 2.0)
+		out.append({"pts": pl, "w": e["w"], "tur": e["tur"]})
+	return out
+
+
+## Sokağın doluluk ızgarasındaki yeri açılır (oyun alanı "dolu" yazılıdır); iz'in kendi kopyası değişir
+static func _yolu_ac(iz: Dictionary, pl: PackedVector2Array, r: float) -> void:
+	var occ := (iz["occ"] as PackedByteArray).duplicate()      # oyunun kendi ızgarası değişmesin
+	var g := float(iz["g"])
+	for i in pl.size() - 1:
+		var k := maxi(1, int(ceil(pl[i].distance_to(pl[i + 1]) / g)))
+		for j in k + 1:
+			var q := pl[i].lerp(pl[i + 1], float(j) / k)
+			var c := Vector2i(int((q.x - float(iz["x0"])) / g), int((q.y - float(iz["z0"])) / g))
+			var n := int(ceil(r / g))
+			for x in range(maxi(c.x - n, 0), mini(c.x + n, int(iz["nx"]) - 1) + 1):
+				for y in range(maxi(c.y - n, 0), mini(c.y + n, int(iz["nz"]) - 1) + 1):
+					if Vector2(x - c.x, y - c.y).length() * g <= r:
+						occ[y * int(iz["nx"]) + x] = 0
+	iz["occ"] = occ
 
 
 static func birak() -> void:
@@ -58,6 +112,8 @@ static func birak() -> void:
 		WorkerThreadPool.wait_for_task_completion(_is[d][0])
 	_is.clear()
 	_ag.clear()
+	_ek = []
+	_ek_sokak = null
 	_sokak = null
 
 

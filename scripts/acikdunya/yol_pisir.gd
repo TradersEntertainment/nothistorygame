@@ -497,8 +497,19 @@ static func eski(ham: Dictionary) -> Dictionary:
 				if absf(q.x - g) < 3.0:
 					w = 1.1
 		ag[c] = w
+	# Ordugâh meydanı (CampDay): tezgâh, çadır ve ocaklar oyunun kendi çarpışmasından (tests/_cevre/acik_yol_kare.gd döker)
+	var my: Dictionary = e.get("meydan", {})
+	var mr := Rect2(my["x0"], my["z0"], my["n"], my["n"]) if not my.is_empty() else Rect2()
 	for t: Vector3 in e["cadir"]:
-		_daire(iz, kati, Vector2(t.x, t.y), t.z + 1.0)
+		if not mr.has_point(Vector2(t.x, t.y)):
+			_daire(iz, kati, Vector2(t.x, t.y), t.z + 1.0)
+	if not my.is_empty():
+		var a := _hz(iz, mr.position)
+		var b := _hz(iz, mr.end)
+		for cz in range(a.y, b.y + 1):
+			for cx in range(a.x, b.x + 1):
+				if meydan_dolu(my, _or(iz, Vector2i(cx, cz)), float(iz["g"]) * 0.5) > 0.3:
+					kati[cz * nx + cx] = KATI
 	for h: Vector2 in e["galata_ev"]:
 		_daire(iz, kati, h, 5.6)
 	_daire(iz, kati, Vector2(yl["galata_tower"].x, yl["galata_tower"].z), 9.0)
@@ -660,6 +671,21 @@ static func eski(ham: Dictionary) -> Dictionary:
 	_su_yolu(depo, kl, suz, suk, suc, za, zb)
 	return _bitir(depo, kl, en, yer, "eski", func(a: Vector2, b: Vector2) -> bool:
 		return absf(a.x) < 690.0 and a.y < -14.0 and b.y < -14.0 and AG._temiz(ev, a, b))
+
+
+## q çevresinde (yarıçap r) meydanın dolu kısmı, 0–1. my: {x0, z0, n (m), dolu: 1 m'lik ızgara}
+static func meydan_dolu(my: Dictionary, q: Vector2, r: float) -> float:
+	var n := int(my["n"])
+	var c := Vector2i(floori(q.x - float(my["x0"])), floori(q.y - float(my["z0"])))
+	var k := maxi(0, int(r))
+	var top := 0
+	var dolu := 0
+	for x in range(c.x - k, c.x + k + 1):
+		for y in range(c.y - k, c.y + k + 1):
+			if x >= 0 and y >= 0 and x < n and y < n:
+				top += 1
+				dolu += int((my["dolu"] as PackedByteArray)[y * n + x])
+	return float(dolu) / top if top > 0 else 0.0
 
 
 # ---------------------------------------------------------------- v2 (IstGeo, IstOrdugah): sur dışı, su, kapılar
