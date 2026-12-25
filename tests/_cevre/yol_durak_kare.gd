@@ -7,7 +7,7 @@ const YER := "C:/oyun/kare/ajan/yol_durak/"
 const G := preload("res://scripts/acikdunya/ortulu_gecis.gd")
 const AKIS := preload("res://scripts/acikdunya/gun_akisi.gd")
 const EV := ["OYALA", "KAPANIR", "ORTULU", "VARIS", "ACILIR", "BITTI", "ODA", "UYANIS"]
-const ARA := {1: 0.28, 2: 0.9, 3: 0.5, 4: 0.33, 6: 0.33, 7: 0.3}
+const ARA := {1: 0.28, 2: 5.0, 3: 0.5, 4: 0.33, 6: 0.33, 7: 0.3}
 
 var _is := ""
 var _evre := -9
@@ -31,12 +31,12 @@ func _al(ad: String) -> void:
 		return
 	var im := get_viewport().get_texture().get_image()
 	if im and not im.is_empty():
-		_resim.append([ad, im])
+		_resim.append([ad, im.save_jpg_to_buffer(0.9)])      # ham kareler belleği doldurmasın
 
 
 func _bas_dok() -> void:
 	for r: Array in _resim:
-		(r[1] as Image).save_jpg(YER + r[0] + ".jpg", 0.9)
+		FileAccess.open(YER + r[0] + ".jpg", FileAccess.WRITE).store_buffer(r[1])
 	print("P4D kare=%d" % _resim.size())
 	_resim.clear()
 

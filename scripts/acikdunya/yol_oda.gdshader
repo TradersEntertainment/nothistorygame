@@ -121,9 +121,9 @@ float temas(vec3 p) {
 	vec2 y = abs(p.xz - vec2(-0.42, 0.02)) - vec2(0.47, 0.90);
 	float d = length(max(y, vec2(0.0)));
 	a *= 1.0 - 0.50 * exp(-d / 0.07) * exp(-max(p.y, 0.0) / 0.05);
-	const vec3 E[4] = vec3[4](vec3(0.52, -0.55, 0.075), vec3(0.30, -0.36, 0.055), vec3(0.98, -0.62, 0.125), vec3(0.86, 0.02, 0.150));      // testi, kâse, torba, kaftan
+	const vec3 ESY[4] = vec3[4](vec3(0.52, -0.55, 0.075), vec3(0.30, -0.36, 0.055), vec3(0.98, -0.62, 0.125), vec3(0.86, 0.02, 0.150));      // testi, kâse, torba, kaftan
 	for (int i = 0; i < 4; i++) {
-		a *= 1.0 - 0.62 * exp(-max(length(p.xz - E[i].xy) - E[i].z, 0.0) / 0.055) * exp(-max(p.y, 0.0) / 0.045);
+		a *= 1.0 - 0.62 * exp(-max(length(p.xz - ESY[i].xy) - ESY[i].z, 0.0) / 0.055) * exp(-max(p.y, 0.0) / 0.045);
 	}
 	float r = length(p.xz);
 	a *= 1.0 - 0.60 * ss(1.15, 1.72, r) * exp(-max(p.y, 0.0) / 0.35);

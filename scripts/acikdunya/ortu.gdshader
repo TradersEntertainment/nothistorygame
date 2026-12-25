@@ -206,27 +206,29 @@ vec3 sis(vec2 u, float en, vec3 alt) {
 }
 
 // Ateşin dumanı: aşağıdan yükselir, dibinde ateşin rengi titrer, içinden kıvılcım kalkar
+float dyog(vec2 q, float yk) {
+	float a = gn(q * 0.060 + vec2(0.13, 0.0)).r;
+	float b = gn(q * 0.135 + vec2(0.37 + a * 0.030, yk * 0.030)).g;
+	float c = gn(q * 0.290 + vec2(0.71 + b * 0.030, yk * 0.110)).b;
+	return a * 0.40 + b * 0.28 + c * 0.17 + gn(q * 0.620 + vec2(0.05, yk * 0.32)).r * 0.10 + gn(q * 1.30 + vec2(0.5, yk * 0.80)).g * 0.05;
+}
+
 vec3 duman(vec2 u, float en, vec3 alt) {
 	float X = u.x * en;
 	float Y = u.y;
-	float yk = t * 0.16;
-	float sal = 0.10 * sin(Y * 2.6 - t * 0.55) + 0.05 * sin(Y * 6.1 - t * 0.9 + 1.3);
-	vec2 q = vec2(X * 0.62 + sal * (1.2 - Y), Y * 0.46 + yk);
-	float b1 = gn(q * 0.17 + vec2(0.0, yk * 0.03)).r;
-	float b2 = gn(q * 0.40 + vec2(b1 * 0.22, yk * 0.22 + b1 * 0.15)).g;
-	float b3 = gn(q * 0.95 + vec2(b2 * 0.16, yk * 0.62)).b;
-	float b4 = gn(q * 2.1 + vec2(b3 * 0.10, yk * 1.5)).r;
-	float n = ss(0.24, 0.76, b1 * 0.40 + b2 * 0.33 + b3 * 0.18 + b4 * 0.09);
+	float yk = t * 0.10;
+	float sal = 0.05 * sin(Y * 2.6 - t * 0.55) + 0.02 * sin(Y * 5.1 - t * 0.8 + 1.3);
+	vec2 q = vec2(X * 0.80 + sal * (1.2 - Y), Y * 0.62 + yk);
+	float n0 = dyog(q, yk);
+	float n = ss(0.30, 0.70, n0);
 	float kn = (kar(u.x - 0.5) * 0.9 + kar(u.y - 0.45) * 0.5) * 1.6;
 	float m = ss(0.0, 1.0, p * 2.15 - 1.02 + 0.62 * n + 0.30 * kn + ss(0.05, 1.0, Y) * 0.55) * ss(0.0, 0.08, p);
 	m = max(m, ss(0.90, 1.0, p));
-	// Kıvrımların ışığı: üst yanları gökten, altları ateşten
-	float eg = gn(q * 0.40 + vec2(b1 * 0.22, yk * 0.22 + b1 * 0.15 - 0.012)).g - b2;
-	float ust = clamp(0.5 - eg * 5.0, 0.0, 1.0);
-	vec3 c = isik * vec3(0.96, 0.98, 1.03) * mix(0.15, 0.40, n) * mix(0.72, 1.12, ust) * (1.12 - 0.42 * Y);
-	float tit = 0.80 + 0.12 * sin(t * 5.3) + 0.09 * sin(t * 8.7 + 1.1) + 0.06 * sin(t * 13.1 + 2.0);
-	float dip = exp(-(1.0 - Y) * 2.3) * (0.55 + 0.45 * exp(-kar((u.x - 0.5) * 2.0)));
-	c += vec3(1.0, 0.40, 0.10) * kor * tit * dip * mix(1.05, 0.35, n) * mix(1.25, 0.7, ust);
+	float ust = clamp(0.5 + (n0 - dyog(q - vec2(0.05, 0.10), yk)) * 4.2, 0.0, 1.0);      // kıvrımın ışık alan yanı
+	vec3 c = isik * vec3(0.96, 0.98, 1.03) * (0.20 + 0.17 * n) * (0.80 + 0.34 * ust) * (1.10 - 0.38 * Y);
+	float tit = 0.80 + 0.12 * sin(t * 5.3) + 0.09 * sin(t * 8.7 + 1.1);
+	float dip = exp(-(1.0 - Y) * 2.6) * (0.45 + 0.55 * exp(-kar((u.x - 0.5) * 2.0)));
+	c += vec3(1.0, 0.40, 0.10) * kor * tit * dip * (0.85 - 0.45 * n) * (1.15 - 0.4 * ust);
 	// Kıvılcımlar: üç kat, yukarı savrulur, sönerek küçülür
 	for (int k = 0; k < 3; k++) {
 		float fk = float(k);
@@ -237,11 +239,11 @@ vec3 duman(vec2 u, float en, vec3 alt) {
 		vec4 r2 = gn(hi * vec2(0.0719, 0.0137) + 0.5 + fk * 0.11);
 		vec2 f = h - hi - vec2(0.25 + 0.5 * fract(rs.r * 7.3), 0.25 + 0.5 * fract(rs.g * 9.1));
 		f.x += 0.10 * sin(t * 3.0 + rs.b * 40.0);
-		float var_ = step(0.62, fract(r2.r * 11.7 + rs.b * 5.0));
-		float bo = 0.030 + 0.030 * fract(r2.g * 6.1);
-		float g = exp(-(kar(f.x) + kar(f.y * 0.55)) / kar(bo * 0.8)) + 0.16 * exp(-dot(f, f) / kar(bo * 3.2));
-		float om = ss(0.02, 0.75, Y + 0.35 * (fract(r2.b * 8.3) - 0.5)) * (0.65 + 0.35 * sin(t * 9.0 + rs.a * 30.0 + rs.r * 50.0));
-		c += vec3(1.0, 0.46, 0.13) * 1.5 * g * var_ * om * (0.35 + 0.65 * kor);
+		float var_ = step(0.74, fract(r2.r * 11.7 + rs.b * 5.0));
+		float bo = 0.024 + 0.024 * fract(r2.g * 6.1);
+		float g = exp(-(kar(f.x) + kar(f.y * 0.55)) / kar(bo * 0.8)) + 0.13 * exp(-dot(f, f) / kar(bo * 3.2));
+		float om = ss(0.05, 0.85, Y + 0.35 * (fract(r2.b * 8.3) - 0.5)) * (0.65 + 0.35 * sin(t * 9.0 + rs.a * 30.0 + rs.r * 50.0));
+		c += vec3(1.0, 0.46, 0.13) * 1.4 * g * var_ * om * (0.35 + 0.65 * kor);
 	}
 	return mix(alt, ekr(c), m);
 }

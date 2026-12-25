@@ -69,6 +69,8 @@ func _gorunen() -> void:
 			c.global_position = _yerde(yer - _ileri(yon) * 2.55) - Vector3(0, 0.05, 0)
 			c.global_rotation = Vector3(0, yon + PI, 0)      # Night.tent'in kapısı +Z
 		return
+	if int(_vakit.get("evre", 0)) != N_YOLU:
+		_eski_e_kapat(yer)
 	if not hazir:
 		Night.campfire(self, to_local(yer), 0.72)
 		Mutfak.ates_basi(self, to_local(yer), atan2(-_ileri(yon).z, -_ileri(yon).x), 3, 2)
@@ -81,6 +83,14 @@ func _gorunen() -> void:
 		add_child(k)
 		k.global_position = o - _ileri(yon) * 0.10
 		Mutfak.coklu(k, "esya/el/esya_kutuk", [Mutfak.direk(-yan * 0.52 + Vector3(0, 0.145, 0), yan * 0.52 + Vector3(0, 0.145, 0), 0.158, 0.7)])
+
+
+## Biten bölümün aynı ateşe koyduğu E noktası (24o'da askerle konuşma) artık boş: bakışı tutup "ateşin başına otur"u örtmesin
+func _eski_e_kapat(yer: Vector3) -> void:
+	for b in get_tree().get_nodes_in_group("interact_govde"):
+		var g := b as CollisionObject3D
+		if g and get_parent().is_ancestor_of(g) and Vector2(g.global_position.x - yer.x, g.global_position.z - yer.z).length() < 1.0:
+			g.collision_layer = 0
 
 
 func _yerde(p: Vector3) -> Vector3:
