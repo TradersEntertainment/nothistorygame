@@ -303,6 +303,10 @@ func _send_looter() -> void:
 			best = idx
 	var lp := Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")})
 	lp.set_meta("no_talk", true)
+	for o in looters:      # "Bu kapı benim!" diyen, son koşandır (kartta sahnede olmayan bebek yüz çıkıyordu)
+		if is_instance_valid(o) and o.has_meta("spk"):
+			o.remove_meta("spk")
+	lp.set_meta("spk", "SPK_SAILOR")
 	add_child(lp)
 	lp.global_position = _looter_home(best)
 	lp.equip("torch")
@@ -447,6 +451,9 @@ var _asked := false
 
 func _church_door() -> void:
 	phase = "door"
+	for o in looters:
+		if is_instance_valid(o) and o.has_meta("spk"):
+			o.remove_meta("spk")
 	# Çavuş caddenin iki ucundan birinde (rastgele); sorulan halk yönü söyler
 	var far := (randf() < 0.5 and not GameState.autotest) or GameState.autotest_variant == "late"
 	# Kapı tarafında bölümün başındaki yerinde (x 1,6'da kuyunun/arabanın kenarının içinde kalıyordu)
@@ -971,6 +978,7 @@ func _watch() -> void:
 	phase = "watch"
 	var fire_at := Vector3(-1.2, 0.0, Petrion.CHURCH_Z + 4.5)
 	city.lights.append(Night.campfire(self, fire_at, 0.7))
+	Kir.alev_yenile(self)
 	Props.interactable(self, "watchfire", Vector3(2.4, 1.4, 2.4), fire_at + Vector3(0, 0.6, 0))
 	# Yeniçeri ateşin başında yerde oturur, yüzü ateşe (Soldier oturamıyordu: ayakta kalıyordu)
 	var jan := Person.new({"coat": Color("b3262d"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": false, "skin": Color("d9a07a")})

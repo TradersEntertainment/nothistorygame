@@ -460,7 +460,7 @@ func _street_clutter() -> void:
 			2: _komur.append([Vector3(0.17, 0.18, 2.4), p + Vector3(0, 0.1, 0), KOMUR, Vector3(2.0, rad_to_deg(yaw) if absf(sin(yaw)) < 0.35 else 12.0, 0)])
 			3: _d.basket(Vector3.ZERO, [Color("7c4a26"), Color("5f6832"), Color("9a7a3c")][k % 3])      # soğan, lahana, armut
 			4: _yigin(p, 0.62, 26, k)
-			5: bez.append([p, yaw, Vector2(1.25, 0.85), [Color("8a3a2e"), Color("3a5074"), Color("b08c42")][ekle[0]]])
+			5: bez.append([p, yaw, Vector2(1.25, 0.85), [Color("74473c"), Color("3a5074"), Color("9a8048")][ekle[0]]])
 	Kir.yer_bezleri(self, bez, 531)
 	# Yerde is lekeleri (yanan eşyanın izi)
 	for k in 14:
@@ -520,9 +520,9 @@ func _yangin(p: Vector3, yaw: float, alevli: bool) -> void:
 	MUTFAK.koz_yatagi(f, 0.15, 0.5, th + 3)
 	(f.get_child(kn) as Node3D).scale *= Vector3(0.42, 1.0, 0.42)      # kül yalnız tümseğin tepesinde (geniş levha kenarları havada kalıyordu)
 	if alevli:
-		MUTFAK.ates_kume(f, 0.2, 0.44, 1.15, 1.35)
+		Kir.yangin(f, 0.2, 0.44, 1.15)
 	else:      # sönmeye yüz tutmuş: kirişlerin arasında kısa diller
-		MUTFAK.ates_kume(f, 0.22, 0.34, 0.5, 1.2)
+		Kir.yangin(f, 0.22, 0.34, 0.5)
 	Flame.glow(f, Vector3(0, 0.55, 0), 2.2, 0.3, Color("ffd890"), Color("ff7a20"))
 	Vfx.smolder(f, Vector3(0, 0.6, 0), 0.55, alevli, true)
 	MUTFAK.kati(f, Vector3(1.1, 0.8, 1.1), Vector3(0, 0.4, 0))

@@ -298,7 +298,7 @@ func _oda(side: float, z: float, h: float) -> void:
 				kl.append([Vector3(0.05, 0.16, 1.95), yt + Vector3(sx * 0.47, 0.3, 0), ag.darkened(0.15)])
 		for q in (3 if sz > 0.0 else 1):
 			kl.append([Vector3(0.9, 0.17, 0.035), yt + Vector3(0, 0.36 + q * 0.19, sz * 1.0), ag.darkened(0.1 + 0.05 * q)])
-	Kir.dosek(self, Transform3D(Basis(Vector3.UP, PI), yt + Vector3(0, 0.3, 0)), Vector3(0.86, 0.17, 1.86), Color("7a3b34"), 3936)
+	Kir.dosek(self, Transform3D(Basis(Vector3.UP, PI), yt + Vector3(0, 0.3, 0)), Vector3(0.86, 0.17, 1.86), Color("6b6152"), 3936)
 	Mutfak.kati(self, Vector3(1.0, 0.55, 2.1), yt + Vector3(0, 0.27, 0))
 	# masa (pencereyle cumba arasında) ve devrik iskemle
 	var mt: Vector3 = yer.call(0.62, 0.02, -0.35)
@@ -356,7 +356,7 @@ func _oda_yangini(n: Node3D, side: float, z: float) -> void:
 		var o := Node3D.new()
 		o.position = a[0]
 		n.add_child(o)
-		Mutfak.ates_kume(o, 0.0, a[1], a[2], 1.3)
+		Kir.yangin(o, 0.0, a[1], a[2])
 		Flame.glow(o, Vector3(0, float(a[2]) * 0.4, 0), float(a[2]) * 2.0, 0.28, Color("ffd890"), Color("ff7a20"))
 	var ky := Node3D.new()
 	ky.position = ty
@@ -512,7 +512,7 @@ func yangin() -> Node3D:
 		var o := Node3D.new()
 		o.position = a[0]
 		n.add_child(o)
-		Mutfak.ates_kume(o, 0.0, a[1], a[2], 1.3)
+		Kir.yangin(o, 0.0, a[1], a[2])
 		Flame.glow(o, Vector3(0, float(a[2]) * 0.4, 0), float(a[2]) * 2.3, 0.3, Color("ffd890"), Color("ff7a20"))
 	for a: Array in [[Vector3(fx + ic * 1.2, 7.6, fz), 3.2, 15.0], [Vector3(fx + ic * 0.9, 1.3, fz), 2.0, 7.0]]:
 		var l := OmniLight3D.new()
@@ -650,7 +650,7 @@ func _esya() -> void:
 	d.basket(Vector3.ZERO)
 	d.at(Vector3.ZERO)
 	d.build(self)
-	Kir.yer_bezleri(self, [[Vector3(-1.9, 0, -9.6), 0.5, Vector2(1.2, 0.75), Color("5a5f78")], [Vector3(0.9, 0, -40.6), 1.9, Vector2(1.1, 0.8), Color("7c4a3c")]], 3922)
+	Kir.yer_bezleri(self, [[Vector3(-1.9, 0, -9.6), 0.5, Vector2(1.2, 0.75), Color("5a5f78")], [Vector3(0.9, 0, -40.6), 1.9, Vector2(1.1, 0.8), Color("59644f")]], 3922)
 
 
 func _well() -> void:
@@ -736,6 +736,7 @@ func _far_end() -> void:
 		uc.append([Transform3D(Basis(Vector3.UP, atan2(yon.x, yon.z)), d[0]), {"side": "O", "coat": Color("b3262d"), "hat": "bork", "arm": "", "pose": d[1]}])
 	Crowd.place(self, uc, false, true)
 	lights.append(Night.campfire(self, Vector3(0.0, 0.0, END_Z + 3.2), 0.8))
+	Kir.alev_yenile(self)
 	nav.append(Rect2(-0.55, END_Z + 2.65, 1.1, 1.1))
 
 

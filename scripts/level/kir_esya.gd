@@ -8,6 +8,8 @@ const Mutfak := preload("res://scripts/level/mutfak.gd")
 const KUMAS := preload("res://scripts/world/ist/kumas.gd")
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 const SU := preload("res://scripts/level/pinar_su.gdshader")
+const ALEV := preload("res://scripts/level/yangin_alevi.gdshader")
+const KUMAS_YER := preload("res://scripts/level/yer_kumasi.gdshader")
 const TAS := Color("a29a88")
 const YOSUN := Color("5e6a3c")
 
@@ -546,45 +548,128 @@ static func ortu(parent: Node3D, alan: Rect2, y: float, tohum: int, bos: Callabl
 			GModel.coklu(parent, t[0], {"uyum": "olcek", "olcek": k, "gomme": 0.03, "ton": Color(0.8, 0.76, 0.7), "doygunluk": 0.68}, xf, false, false, "", 30.0)      # çiğ limon yeşiliydi
 
 
-## Yere atılmış kumaşlar (yağmadan saçılan top kumaş, örtü): buruşuk, kıvrımlı, kenarı yere değen; tek ağ.
+## Yere atılmış kumaşlar (yağmadan saçılan top kumaş, örtü, kilim): düz serili dokuma, birkaç uzun kıvrım, bir köşesi üstüne
+## katlanmış, uçları saçaklı; tek ağ. Baştan başa buruşuk ve düz kızıldı: çiğ ete benziyordu. 1,8 m'den uzunu kilim desenli.
 ## liste: [[Vector3 yer, float yaw, Vector2 boy, Color], …]
 static func yer_bezleri(parent: Node3D, liste: Array, tohum := 1) -> void:
 	if liste.is_empty():
 		return
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var N := 22
-	var M := 16
+	const N := 40
+	const M := 28
+	const KR := 0.014      # katın yuvarlağı
 	var b0 := 0
 	for li in liste.size():
 		var l: Array = liste[li]
 		var nz := _nz(tohum + li * 7, 1.0)
+		var rn := RandomNumberGenerator.new()
+		rn.seed = tohum * 31 + li
 		var boy: Vector2 = l[2]
+		var kilim := boy.x > 1.8
 		var xf := Transform3D(Basis(Vector3.UP, float(l[1])), l[0])
 		var renk: Color = l[3]
+		renk = renk.lerp(Color.from_hsv(0.09, 0.18, renk.v), 0.3)
+		renk.a = 1.0 if kilim else 0.0
+		var kiv: Array = []      # [yön, uzaklık, yükseklik, en]
+		for k in (2 if kilim else 4):
+			var a := rn.randf_range(-0.5, 0.5) + (PI * 0.5 if k % 2 == 1 else 0.0)
+			kiv.append([Vector2(cos(a), sin(a)), rn.randf_range(-0.32, 0.32) * (boy.x if k % 2 == 0 else boy.y), rn.randf_range(0.6, 1.0) * (0.02 if kilim else 0.042), rn.randf_range(0.03, 0.05)])
+		var kn := Vector2(-1.0 if rn.randf() < 0.5 else 1.0, (-1.0 if rn.randf() < 0.5 else 1.0) * rn.randf_range(0.7, 1.5)).normalized()
+		var kc := (absf(kn.x) * boy.x + absf(kn.y) * boy.y) * 0.5 - (0.3 if kilim else 0.36) * boy.y
+		var yer := func(u: float, v: float) -> Vector3:
+			var p := Vector2(u * boy.x + 0.02 * nz.get_noise_2d(v * 3.0, li * 9.0), v * boy.y + 0.02 * nz.get_noise_2d(u * 4.0 + 20.0, li * 9.0))
+			var y := 0.012 + 0.008 * (nz.get_noise_2d(p.x * 2.2, p.y * 2.2) + 0.4)
+			var it := Vector2.ZERO
+			for k: Array in kiv:
+				var d: float = p.dot(k[0]) - float(k[1])
+				var boyu: float = p.dot((k[0] as Vector2).orthogonal())
+				var g: float = float(k[2]) * clampf(0.75 + 1.3 * nz.get_noise_2d(boyu * 1.1 + 40.0, float(k[1]) * 9.0), 0.0, 1.3)
+				y += g * exp(-pow(d / float(k[3]), 2.0))
+				it -= (k[0] as Vector2) * g * 0.8 * tanh(d / 0.08)
+			p += it
+			var kd := p.dot(kn) - kc
+			if kd > 0.0:      # köşe üstüne katlı
+				var ac := minf(kd / KR, PI)
+				p += kn * (-kd + KR * sin(ac) - maxf(kd - PI * KR, 0.0))
+				y += KR * (1.0 - cos(ac)) + 0.02 * smoothstep(0.0, 0.2, kd)
+			return xf * Vector3(p.x, y, p.y)
+		var koy := func(u: float, v: float) -> void:
+			st.set_color(renk)
+			st.set_uv(Vector2(u + 0.5, v + 0.5))
+			st.set_uv2(Vector2(u + 0.5, v + 0.5) * boy)
+			st.add_vertex(yer.call(u, v))
 		for j in M + 1:
 			for i in N + 1:
-				var u := float(i) / N - 0.5
-				var v := float(j) / M - 0.5
-				# kenar düz değil; bir köşe kendi üstüne toplanmış
-				var top := smoothstep(0.1, 0.75, Vector2(u - 0.35, v - 0.3).length())
-				var x := boy.x * (u * (0.72 + 0.28 * top) + 0.07 * nz.get_noise_2d(v * 5.0, li * 9.0))
-				var z := boy.y * (v * (0.72 + 0.28 * top) + 0.08 * nz.get_noise_2d(u * 5.0 + 20.0, li * 9.0))
-				var k := 1.0 - absf(nz.get_noise_2d(u * 7.0 + v * 3.0, v * 4.5 - u * 2.0)) * 2.4      # sırtlı kıvrım
-				var ke := smoothstep(0.0, 0.16, minf(0.5 - absf(u), 0.5 - absf(v)))
-				var y := 0.012 + 0.085 * maxf(0.0, k) * (0.25 + 0.75 * ke) + 0.13 * (1.0 - top) * ke
-				var serit := 1.0 if absf(absf(v) - 0.39) < 0.035 else 0.0
-				var c := renk.lerp(Color("d8bd78"), 0.75 * serit).darkened(clampf(0.42 - 0.5 * k, 0.0, 0.45)).lerp(Color("6e5d48"), 0.22)
-				st.set_color(c)
-				st.set_uv(Vector2(x, z) * 2.2)
-				st.add_vertex(xf * Vector3(x, y, z))
+				koy.call(float(i) / N - 0.5, float(j) / M - 0.5)
 		for j in M:
 			for i in N:
 				var q := b0 + j * (N + 1) + i
 				for k: int in [q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1]:
 					st.add_index(k)
 		b0 += (N + 1) * (M + 1)
-	_ag(parent, st, Mutfak.bez_mat(false), "Yer_Bezi")
+		var tel := int(boy.y / 0.028)      # iki kısa uçta saçak telleri
+		for uc: float in [-1.0, 1.0]:
+			for i in tel:
+				var v0 := (i + 0.5) / tel - 0.5
+				var kay := rn.randf_range(-0.012, 0.012) / boy.y
+				var u1 := uc * (0.5 + rn.randf_range(0.045, 0.07) / boy.x)
+				koy.call(uc * 0.5, v0 - 0.006 / boy.y)
+				koy.call(uc * 0.5, v0 + 0.006 / boy.y)
+				koy.call(u1, v0 + kay)
+				for k: int in ([0, 1, 2] if uc < 0.0 else [1, 0, 2]):
+					st.add_index(b0 + k)
+				b0 += 3
+	var m := ShaderMaterial.new()
+	m.shader = KUMAS_YER
+	_ag(parent, st, m, "Yer_Bezi")
+
+
+## Yakından bakılan ateş: Mutfak.ates_kume'nin yerine geçer (aynı ölçüler), tek çoklu ağ; on dar dil yerine iç içe beş geniş alev
+static var _alev_mat := {}
+
+static func yangin(kok: Node3D, y: float, r: float, h: float, energy := 1.15) -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = Flame.flame_mesh()
+	var l := [[0.55, 2.4, 0.62, 1.4], [0.6, 5.1, 0.7, 1.25], [0.0, 0.0, 1.05, 1.7], [0.5, 0.9, 0.5, 1.15], [0.62, 3.7, 0.42, 1.0]]      # [uzaklık, açı, boy, en]
+	mm.instance_count = l.size()
+	for i in l.size():
+		var en := r * float(l[i][3]) * 1.25
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(en, h * float(l[i][2]), en)), Vector3(cos(l[i][1]) * r * l[i][0], y - 0.03 * h, sin(l[i][1]) * r * l[i][0])))
+	mm.custom_aabb = AABB(Vector3(-r * 2.2, y - 0.1, -r * 2.2), Vector3(r * 4.4, h * 1.3 + 0.2, r * 4.4))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Yangin"
+	mi.multimesh = mm
+	if not _alev_mat.has(energy):
+		var m := ShaderMaterial.new()
+		m.shader = ALEV
+		m.set_shader_parameter("energy", energy)
+		_alev_mat[energy] = m
+	mi.material_override = _alev_mat[energy]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	kok.add_child(mi)
+	return mi
+
+
+## Hazır kurulmuş ateşin (Night.campfire) dar dillerini yakın aleve çevirir
+static func alev_yenile(kok: Node, energy := 1.15) -> void:
+	for n in kok.find_children("*", "MultiMeshInstance3D", true, false):
+		var mi := n as MultiMeshInstance3D
+		var sm := mi.material_override as ShaderMaterial
+		if sm == null or sm.shader != Flame.SHADER or int(sm.get_shader_parameter("mode")) != 0 or mi.multimesh.instance_count != 10:
+			continue
+		var h := 0.0
+		var r := 0.0
+		var y := INF
+		for i in 10:
+			var t := mi.multimesh.get_instance_transform(i)
+			h = maxf(h, t.basis.y.length())
+			r = maxf(r, Vector2(t.origin.x, t.origin.z).length())
+			y = minf(y, t.origin.y)
+		yangin(mi.get_parent(), y, r, h * 1.1, energy)
+		mi.queue_free()
 
 
 ## Ot döşek, üstünde yarı açılmış yorgan ve yastık (yuvarlak kenarlı, buruşuk; tek ağ). xf: döşeğin alt ortası, boyu Z
