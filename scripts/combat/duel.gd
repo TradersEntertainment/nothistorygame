@@ -137,6 +137,8 @@ func start(p: Player, list: Array[Duelist], p_blade := "kilij") -> void:
 	hp = player.hp if link_player else 100.0
 	parry_win = GameState.diff("parry")
 	_basla_t = _now
+	_son_eylem = _now
+	_sade(true)
 	stamina = 100.0
 	pstate = P.IDLE
 	active = true
@@ -209,6 +211,7 @@ func stop(keep_drawn := false) -> void:
 	_bot_home = Vector3.INF
 	active = false
 	visible = false
+	_sade(false)
 	if is_in_group("active_duel"):
 		remove_from_group("active_duel")
 	if player:
@@ -580,6 +583,9 @@ func _process(delta: float) -> void:
 		aim = _aim_from_keys()
 	blocking = (Input.is_action_pressed("sword_block") or (GameState.shots_dir != "" and blocking)) and _guard_broken <= 0.0 and pstate == P.IDLE
 	block_held = block_held + delta if blocking else 0.0
+	if pstate != P.IDLE or blocking:
+		_son_eylem = _now
+	_ipucu_a = move_toward(_ipucu_a, 1.0 if _now - _basla_t < 25.0 or _now - _son_eylem > 5.0 else 0.0, delta * 2.5)
 	if GameState.autotest and not killcam:
 		_bot()
 	# Dayanıklılık yenilenir
@@ -1348,19 +1354,51 @@ func _draw() -> void:
 		G.yazi(self, font, c + Vector2(-260, 146.0 - orta_kay - 10.0 * clampf(1.0 - _msg_t * 2.0, 0.0, 1.0)), _msg, int(lerpf(34.0, 27.0, zip)), Color(_msg_col, clampf(_msg_t * 2.0, 0.0, 1.0)), 520.0)
 	if _flash > 0.0:
 		draw_rect(Rect2(Vector2.ZERO, vs), Color(_flash_col, _flash * 0.18))
-	# Tuş ipuçları: ilk yarım dakika parlak, sonra geri çekilir (öğrenen oyuncunun ekranını doldurmasın)
-	if not soz:
-		var ha := lerpf(0.85, 0.5, clampf((_now - _basla_t - 30.0) / 4.0, 0.0, 1.0))
-		G.yazi(self, font, Vector2(38, hy), tr("UI_DUEL_HINT"), 16, Color(G.KREM, ha), vs.x - 80.0, HORIZONTAL_ALIGNMENT_LEFT)
-		G.yazi(self, font, Vector2(38, hy - 21.0), tr("UI_DUEL_HINT2") + ("" if _kick_cd <= 0.0 else "  (%.0f)" % ceilf(_kick_cd)),
-			16, Color(G.KREM, ha), vs.x - 80.0, HORIZONTAL_ALIGNMENT_LEFT)
+	if not soz and _ipucu_a > 0.01:
+		_ipuclari(font, Vector2(40, vs.y - 122.0))
+
+
+## Tuş ipuçları: tek sıra kapak (eskiden üst üste iki uzun cümleydi). Dövüşün ilk 25 saniyesinde ve oyuncu 5 saniyedir hiçbir şey
+## yapmıyorsa görünür; metinler aynı iki anahtardan gelir ("tuş: iş (açıklama) · …"), açıklama ayraçları ekrana yazılmaz.
+var _ipucu_a := 0.0
+var _son_eylem := 0.0
+
+
+func _ipuclari(font: Font, at: Vector2) -> void:
+	var l: Array = []
+	var en := 0.0
+	for s in (tr("UI_DUEL_HINT") + " · " + tr("UI_DUEL_HINT2")).split(" · "):
+		var i := s.find(": ")
+		if i <= 0 or i > 18:      # "Sersemleyen ya da yerdeki rakibe E: bitir" sırası gelince kendi istemiyle çıkar
+			continue
+		var tk := GameState.pad_text(s.substr(0, i))
+		var ne := s.substr(i + 2).get_slice(" (", 0)
+		var kw := maxf(28.0, font.get_string_size(tk, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 16.0)
+		var w := kw + 8.0 + font.get_string_size(ne, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+		l.append([tk, ne, kw, w, _ipucu_a * (0.45 if s.begins_with("F") and _kick_cd > 0.0 else 1.0)])
+		en += w + (20.0 if l.size() > 1 else 0.0)
+	# Koyu zemin: kalkan ya da açık renk toprak arkasında da okunsun
+	draw_style_box(G.kutu(Color(0.05, 0.04, 0.03, 0.62 * _ipucu_a), Color(0, 0, 0, 0), 9, 0), Rect2(at.x - 8.0, at.y - 20.0, en + 18.0, 40))
+	var x := at.x
+	for o: Array in l:
+		var a: float = o[4]
+		draw_style_box(G.kutu(Color(0.09, 0.06, 0.04, 0.88 * a), Color(G.PIRINC, a), 7, 2), Rect2(x, at.y - 14.0, o[2], 28))
+		draw_string(font, Vector2(x, at.y + 5.5), o[0], HORIZONTAL_ALIGNMENT_CENTER, o[2], 15, Color(G.KREM, a))
+		draw_string(font, Vector2(x + float(o[2]) + 8.0, at.y + 6.0), o[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(G.KREM, a))
+		x += float(o[3]) + 20.0
+
+
+func _sade(on: bool) -> void:
+	var h := _hud()
+	if h:
+		h.dovus = on
 
 
 ## Bitirici istemi: koyu kutu, içinde tuş kapağı (E) ve gelecek hamlenin adı; nabız gibi parlar (gözden kaçmasın).
 ## Eskiden düz bir yazıydı ve "TEKME!" yazısının üstüne biniyordu.
 func _finish_prompt(at: Vector2, font: Font) -> void:
 	var name := tr("UI_DUEL_FINISH_HINT") % tr("UI_FIN_" + finish_kind().to_upper())
-	var key := name.substr(0, 1)
+	var key := "Y" if GameState.pad else name.substr(0, 1)      # kolda bitirici Y'dedir (sword_finish)
 	var rest := name.substr(1).strip_edges().trim_prefix(":").strip_edges()
 	var fs := 22
 	var w := font.get_string_size(rest, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 70.0
@@ -1700,6 +1738,8 @@ func _end_killcam() -> void:
 
 
 func _exit_tree() -> void:
+	if active:
+		_sade(false)
 	_end_killcam()
 	_reset_kick()
 	if _double and is_instance_valid(_double):

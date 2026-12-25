@@ -162,6 +162,7 @@ func _pressed(action: String) -> bool:
 
 func _ready() -> void:
 	_start_snaps()
+	GameState.pad_changed.connect(_on_pad_changed)
 	# İnatçı oyuncu (Stubborn): testte yalnız kaos botuyla (düz yolu yürüyen bot duvara sürtünüp söz açmasın)
 	if not GameState.autotest or GameState.has_node("Chaos"):
 		add_child(Stubborn.new(self))
@@ -569,6 +570,24 @@ var alt_pay := 0.0:
 		_relayout()
 
 
+## Kılıç dövüşünde yalnız gereken görünür: "Elde…" satırı, çanta şeridi ve telsiz çekilir; hedef kutusu rakibin can çubuğunun altına iner
+var _dovus_tw: Tween
+var dovus := false:
+	set(v):
+		if v == dovus:
+			return
+		dovus = v
+		if _dovus_tw:
+			_dovus_tw.kill()
+		if not is_inside_tree():
+			return
+		_dovus_tw = create_tween().set_parallel(true)
+		for n in [_held_label, _bag_strip, _signal_box, marker]:
+			if n != null:
+				_dovus_tw.tween_property(n, "modulate:a", 0.0 if v else 1.0, 0.25)
+		_dovus_tw.tween_property(_objective_box, "position:y", 96.0 if v else 70.0, 0.25)
+
+
 ## Mini oyun sürerken telsiz seçimi gelirse oyun bekler: 1–4 hem teklif hem seçenekti
 func _mini_bekle() -> void:
 	for m in get_tree().get_nodes_in_group("mini_oyun"):
@@ -787,6 +806,7 @@ func _show_review_goal() -> void:
 ## Callable; null dönen seçenek o an gizlenir). Hedef kutusunun altında aynı renklerle seçenek satırı çıkar.
 ## main_label: seçenekler varken altın ana hedefin adı (seçenek satırının başında, işaretin üstünde).
 func set_objective(text: String, target: Variant = null, h := 1.6, choices: Array = [], main_label := "") -> void:
+	_hedef_ham = text
 	text = GameState.pad_text(text)        # kolda tuş adları kol düğmesiyle
 	if marker:
 		marker.set_target(target if text != "" else null, h)
@@ -818,7 +838,13 @@ func set_objective(text: String, target: Variant = null, h := 1.6, choices: Arra
 		_legend.visible = key != ""
 	_objective_box.visible = text != ""
 	(_objective_box.get_child(0).get_child(0) as Label).text = tr("UI_OBJECTIVE")
-	_objective.text = text
+	_hedef_yaz(text)
+
+
+var _hedef_ham := ""         # tuş adları çevrilmemiş hali: oyuncu kola ya da klavyeye geçince yeniden yazılır
+
+
+func _hedef_yaz(text: String) -> void:
 	# Uzun hedef sağ üstteki "Elde: …" ipucunun altına kadar uzanıyordu: 540 px'i geçen satır kelime sınırından bölünür
 	var f := _objective.get_theme_font("font")
 	var fs := _objective.get_theme_font_size("font_size")
@@ -906,8 +932,12 @@ static func _interact_live(n: Node3D) -> bool:
 
 func set_prompt(text: String) -> void:
 	# Kol kullanılıyorsa "E · ..." istemleri kol düğmesiyle gösterilir
+	_istem_ham = text
 	text = GameState.pad_text(text)        # kolda tuş adları kol düğmesiyle ([E] → [X], Space → A)
 	_prompt.text = text
+
+
+var _istem_ham := ""
 
 
 func prompt_text() -> String:
@@ -1013,13 +1043,18 @@ func show_controls(on: bool, key := "UI_CONTROLS") -> void:
 	_controls_key = key
 	_controls.text = GameState.tr_pad(key)
 	_controls.visible = on
-	if not GameState.pad_changed.is_connected(_on_pad_changed):
-		GameState.pad_changed.connect(_on_pad_changed)
 
 
 func _on_pad_changed(_on: bool) -> void:
 	if _controls.visible:
 		_controls.text = GameState.tr_pad(_controls_key)
+	# Ekranda duran hedef, istem ve "Elde…" satırı da öbür aygıtın tuşlarıyla yazılır (eskiden sıradaki değişikliğe dek kalıyordu)
+	if _hedef_ham != "":
+		_hedef_yaz(GameState.pad_text(_hedef_ham))
+	if _istem_ham != "" and _prompt.text != "":
+		_prompt.text = GameState.pad_text(_istem_ham)
+	if _held_label != null:
+		set_held(_held, _held_item)
 
 
 var _fez_last := -1   # başarım sayacı: ilk çağrı (bölüm başı) sayılmaz
@@ -1381,8 +1416,12 @@ func say_gone(item: String) -> void:
 
 
 ## Elde tutulan eşya: çanta şeridinde çerçeve ve altında adı (0 = Telsiz-Kumanda).
+var _held_item := ""
+
+
 func set_held(i: int, item: String) -> void:
 	_held = i
+	_held_item = item
 	if _held_label == null:
 		_held_label = _label("", 14, G.KREM)
 		_outline(_held_label, 6)            # "Elde: ..." açık zeminde okunmuyordu
@@ -1396,6 +1435,7 @@ func set_held(i: int, item: String) -> void:
 		hz.content_margin_top = 2
 		hz.content_margin_bottom = 3
 		_held_label.add_theme_stylebox_override("normal", hz)
+		_held_label.modulate.a = 0.0 if dovus else 1.0
 		add_child(_held_label)
 		if _fade:
 			move_child(_held_label, _fade.get_index())      # karartmanın altında: siyah karede parlak kalıyordu
@@ -3779,7 +3819,32 @@ func card(lines: Array, hold: float) -> void:
 			_tw().tween_property(rl, "modulate:a", 1.0, 0.6).set_delay(0.8)
 		hold += 2.5
 	if not _fast():
-		await get_tree().create_timer(hold, false).timeout
+		var gec: Label = null
+		if hold >= 2.4 and not GameState.autotest and GameState.shots_dir == "":
+			gec = _label(GameState.tr_pad("UI_CONTINUE"), 15, Color(1, 1, 1, 0.5))
+			gec.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			gec.modulate.a = 0.0
+			if lines.size() > 0 and lines[0].size() > 2 and (lines[0][2] as Color).get_luminance() < 0.4:
+				gec.add_theme_color_override("font_color", Color(0.15, 0.15, 0.2, 0.55))      # beyaz perdede koyu yazı
+			_card.add_child(gec)
+		await _okuma_payi(hold, 1.2 if is_title else 0.6, gec)
+
+
+## Ekrandaki kartın süresi: okuyan sonuna kadar bekler, okuyup bitiren ilerleme tuşuyla geçer (bölüm başlığı özetle 5 sn'yi
+## buluyor, hiçbir tuş geçmiyordu). en_az: yanlışlıkla atlanmasın, arkada kurulan sahneye de pay kalsın.
+func _okuma_payi(sure: float, en_az: float, ipucu: Label = null) -> void:
+	var t := 0.0
+	while t < sure:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		if t < en_az:
+			continue
+		if ipucu != null and is_instance_valid(ipucu):
+			ipucu.modulate.a = minf(1.0, (t - en_az) * 2.0)
+		if not GameState.autotest and _pressed("advance"):
+			return
 
 
 ## Islak ekran (v0.99.8; havuzdan çıkınca, sırılsıklam asansörden inince): hafif mavi buğu ve ekran kenarlarından
@@ -3922,13 +3987,24 @@ func typewriter(text: String, per_char := 0.08) -> void:
 		if _crosshair and cross_was:
 			_crosshair.visible = true
 		return
-	for i in text.length():
-		l.text = text.substr(0, i + 1)
-		if text[i] != " ":
-			Audio.sfx("typewriter", -8.0, randf_range(0.92, 1.08))
-		await get_tree().create_timer(per_char, false).timeout
+	var n := 0
+	var bek := 0.0
+	while n < text.length():
+		if not get_tree().paused:
+			bek -= get_process_delta_time()
+			if n > 3 and not GameState.autotest and _pressed("advance"):
+				n = text.length()      # ilerleme tuşu yazıyı tamamlar
+				l.text = text
+				break
+			while bek <= 0.0 and n < text.length():
+				n += 1
+				bek += maxf(per_char, 0.001)
+				if text[n - 1] != " ":
+					Audio.sfx("typewriter", -8.0, randf_range(0.92, 1.08))
+			l.text = text.substr(0, n)
+		await get_tree().process_frame
 	Audio.sfx("typewriter_bell", -8.0)
-	await get_tree().create_timer(1.6, false).timeout
+	await _okuma_payi(1.6, 0.3)
 	var tw := _tw()
 	tw.tween_property(l, "modulate:a", 0.0, 0.6)
 	await tw.finished
@@ -3996,7 +4072,7 @@ func typewriter_keys(text: String) -> void:
 	_typing = false
 	hint.queue_free()
 	Audio.sfx("typewriter_bell", -8.0)
-	await get_tree().create_timer(1.6, false).timeout
+	await _okuma_payi(1.6, 0.9)
 	var tw := _tw()
 	tw.tween_property(l, "modulate:a", 0.0, 0.6)
 	await tw.finished
