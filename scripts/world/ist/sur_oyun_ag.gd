@@ -29,8 +29,8 @@ static func moloz_profil(a: RefCounted) -> Dictionary:
 		Vector2(zo1, 1.12),
 		# terasa iniş bütün terasa yayılır (dış kademe dy aşağıdaysa şev ≤ ~30°; Mesoteikhion dy −3,7)
 		Vector2(lerpf(zo1, zm0 - 1.0, 0.5), lerpf(1.12, dy + 0.15, 0.55)),
-		Vector2(zm0 - 1.0, dy + 0.15),
-		Vector2(zm0 + 0.2, dy + 0.02),
+		Vector2(zm0 - 1.0, dy + 0.2),
+		Vector2(zm0 + 0.35, dy + 0.19),      # kapak taşının (+0,12) üstünden aşar: moloz dudakta kara bir çizgiyle bölünüyordu
 		Vector2(zm0 + 13.0, dy - MD + 0.02),
 	]
 	return {"pts": pts, "peri_z": zo0 - 5.0, "peri_y": _profil_y(pts, zo0 - 5.0), "tepe_y": 1.30, "teras_z": zo1 + 6.0,
