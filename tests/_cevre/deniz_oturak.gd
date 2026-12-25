@@ -80,14 +80,14 @@ func _ready() -> void:
 		add_child(e)
 		Crowd._pose(e, "row", 0)
 		e.rig.row_phase = fmod(6.0 * 0.7, 1.0)
-		for t in 8:
+		for _t in 8:
 			await get_tree().create_timer(0.25).timeout
 			e.rig.row_phase = 0.2
-		for c in e.find_children("*", "", true, false):
-			if "_zincir" in c and "kisi" in c and c.skel:
-				for z: Dictionary in c._zincir:
+		for gd in e.find_children("*", "", true, false):
+			if "_zincir" in gd and "kisi" in gd and gd.skel:
+				for z: Dictionary in gd._zincir:
 					if z["tur"] == "kol":
-						print("OTUR el %s %s %s" % [tip, z["yan"], (e.global_transform.affine_inverse() * (c.skel.global_transform * c.skel.get_bone_global_pose(z["kem"][2]).origin)).snapped(Vector3.ONE * 0.01)])
+						print("OTUR el %s %s %s" % [tip, z["yan"], (e.global_transform.affine_inverse() * (gd.skel.global_transform * gd.skel.get_bone_global_pose(z["kem"][2]).origin)).snapped(Vector3.ONE * 0.01)])
 	print("OTUR bitti")
 	get_tree().quit()
 
@@ -115,11 +115,12 @@ func _olc(ad: String, kok: Node3D) -> void:
 		var fa := ms.get_faces()
 		var x: Transform3D = m.global_transform
 		if m.has_meta("xforms"):      # kalaslar: çoklu ağın dönüşümleri görüntüsüzde okunamaz, kurucusu saklar
-			var f0 := fa
 			fa = PackedVector3Array()
-			for t: Transform3D in m.get_meta("xforms"):
-				for v in f0:
-					fa.append(t * v)
+			var kb := ms.get_aabb()
+			for t: Transform3D in m.get_meta("xforms"):      # her kalasın kutusunun altı yüzü (kalas ağı ayrıntılı: bellek yiyordu)
+				for f: Array in [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]:
+					for k: int in [0, 1, 2, 0, 2, 3]:
+						fa.append(t * kb.get_endpoint(f[k]))
 		var i := 0
 		while i < fa.size():
 			var A := x * fa[i]
@@ -189,7 +190,6 @@ func _olc(ad: String, kok: Node3D) -> void:
 		for dz: float in [-0.12, 0.0, 0.12]:
 			var P := p.global_transform * Vector3(h.x, 0, h.z + dz)
 			var en := -INF
-			P += p.global_transform.basis.x * (0.0 if ad != "19" else 0.0)
 			for t: Array in ust:
 				var y := _y(t, P)
 				if y > en and y < H.y + 0.12:

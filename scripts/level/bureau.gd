@@ -1633,7 +1633,9 @@ func _build_corridor() -> void:
 				# iki yanda 3 cm duvarın içine girer, yarım milim geride (desen dünya ölçüsünde, çakışan yüz aynı renk): tam birleşince kapının üstünde saç teli gibi siyah dikiş görünüyordu
 				_wall(Vector3(0.2, COR_H - 2.34, 1.10), Vector3(side * (COR_W / 2 + 0.1004), 2.34 + (COR_H - 2.34) / 2.0, float(d[1])), C_COR_WALL)
 		gaps.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
-		for seg in _solid_ranges(0.0, z1, gaps):
+		# -0,19: koridor duvarının ucu z 0'da ofisin ön duvarının iç yüzüyle AYNI düzlemdeydi; ofiste x ±2,0-2,2'de yanıp sönen dikey
+		# şerit görünüyordu (sahibi, 26 Aralık). Uç artık ofis duvarının (z -0,2..0) içinde kalır.
+		for seg in _solid_ranges(-0.19, z1, gaps):
 			_cor_wall(side, seg[0], seg[1])
 		for o in opens:
 			var za: float = o[0]
@@ -2555,12 +2557,12 @@ func _ld_clerks() -> void:
 	# Araba Zeki'nin önünde, ona bağlı: iki eliyle tutamağından iter, dönerken araba da onunla döner
 	# (eskiden araba ayrı süzülüyordu, uçta kendi kendine Zeki'nin yanından dolanıyordu)
 	_ld_cart = Node3D.new()
-	_ld_cart.position = Vector3(0, 0, 0.95)
+	_ld_cart.position = Vector3(0, 0, 0.82)      # 0,95'te tutamak kol boyundan uzaktaydı: eller 22 cm geride boşta kalıyordu (el_denet)
 	_ld_zeki.add_child(_ld_cart)
 	_ld_build_cart(_ld_cart)
 	_ld_zeki.set_activity("push")
 	# G38: elleri arabanın kolunda (kol pozu sabitti, avuçlar kolun üstünde boşta duruyordu)
-	Stage.grip_hold(_ld_zeki, _ld_cart, [Vector3(-0.17, 0.98, -0.46), Vector3(0.17, 0.98, -0.46)], -1.0, 0.0, {"eksen": Vector3.RIGHT, "r": 0.016})
+	Stage.grip_hold(_ld_zeki, _ld_cart, [Vector3(-0.17, 0.98, -0.46), Vector3(0.17, 0.98, -0.46)], -1.0, 0.13, {"eksen": Vector3.RIGHT, "r": 0.016})
 	_reg("bur_trolley", Vector3(0.7, 1.0, 1.0), Vector3(0, 0.55, 0), "UI_BUR_TALK", _ld_zeki_talk, _ld_cart, false)
 	var beacon := _ld_zeki._head.find_child("Beacon", true, false) as Node3D
 	if beacon:     # kasktaki ikaz lambası döner
@@ -3182,6 +3184,9 @@ func _rb_lost() -> void:
 				Props.box(_rb_paper, Vector3(0.003, 0.012, 0.08), Vector3(-0.0165, ry, cz), Color("6a665e"))
 		for ry2: float in [-0.12, -0.18]:
 			Props.box(_rb_paper, Vector3(0.003, 0.012, 0.15), Vector3(-0.0165, ry2, 0.09), Color("6a665e"))
+	# Gazeteyi iki kenarından tutar; konuşurken gazete inince eller de onunla iner (kollar sabit açıdaydı, eller kâğıdın
+	# ilerisinde boşta duruyordu: sahibi, 26 Aralık "gazeteyi tutamıyor")
+	Stage.grip_hold(_rb_sabri_p, _rb_paper, [Vector3(0, -0.12, -0.19), Vector3(0, -0.12, 0.19)], -1.0, 0.0, {"eksen": Vector3.UP, "r": 0.006})
 	# çelik raflar + etiketli koliler (arka duvar)
 	var steel := Color("7f8a8c")
 	var tags := {"0_1_0": "Yıl: 1071", "1_0_1": "Yıl: 1299", "1_2_0": "Yıl: 1920", "2_1_0": "Yıl: 2031"}
@@ -3332,7 +3337,10 @@ func _rc_build() -> void:
 
 ## Pencere shader'ı kaplı dörtgen. +Z yüzü odaya bakacak şekilde rot verilir.
 func _rc_window_quad(parent: Node3D, size: Vector2, pos: Vector3, rot: Vector3, view_ref: float) -> ShaderMaterial:
-	var sh = load("res://assets/shaders/time_window.gdshader")
+	# Koridor kapıları, salonun dev penceresi ve koridor sonu da ofisteki resimli manzarayı kullanır (sahibi, 26 Aralık:
+	# "nihatın ofisindeki cam çok iyi ama koridordaki aynı değil"); eskiden yalnız ofiste vardı
+	var resimli := BuroModel.acik()
+	var sh = load("res://assets/shaders/time_window_ofis.gdshader" if resimli else "res://assets/shaders/time_window.gdshader")
 	if sh == null:
 		return null
 	var mi := MeshInstance3D.new()
@@ -3343,6 +3351,9 @@ func _rc_window_quad(parent: Node3D, size: Vector2, pos: Vector3, rot: Vector3, 
 	m.shader = sh
 	m.set_shader_parameter("quad_size", size)
 	m.set_shader_parameter("view_ref", view_ref)
+	if resimli:
+		for ad: Array in [["cag", "pencere_cag.jpg"], ["cag_m", "pencere_cag_m.png"], ["gok", "pencere_gok.jpg"], ["deniz", "pencere_deniz.png"], ["cark", "pencere_cark.png"]]:
+			m.set_shader_parameter(ad[0], load("res://assets/models/g/mekan_b1/buro/" + String(ad[1])))
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = pos

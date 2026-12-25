@@ -99,7 +99,8 @@ static func kabuk(b: Node3D) -> void:
 	for cz: float in [-38.5, -42.5, -46.5, -50.5, -54.5]:
 		sutun(b, o, Vector3(2.0, 0, cz))
 	# lento: üç kademe, altın çizgi
-	o.kutu(_t(Vector3(2.0, 3.52, -46.0)), Vector3(0.7, 0.24, 19.0), 0.02, CEVIZ)
+	# alt yüzü 3,36: 3,40'ta koridor tavanıyla aynı düzlemdeydi, sütunların üstünde yanıp sönüyordu (sahibi, 26 Aralık)
+	o.kutu(_t(Vector3(2.0, 3.50, -46.0)), Vector3(0.7, 0.28, 19.0), 0.02, CEVIZ)
 	o.kutu(_t(Vector3(2.03, 3.7, -46.0)), Vector3(0.84, 0.14, 19.0), 0.03, CEVIZ_K)
 	o.kutu(_t(Vector3(2.36, 3.52, -46.0)), Vector3(0.03, 0.05, 18.9), 0.01, PIRINC, "metal")
 	# korniş: dört duvar boyunca iki kademe ve diş sırası

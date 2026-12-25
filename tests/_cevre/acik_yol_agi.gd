@@ -27,6 +27,7 @@ func _ready() -> void:
 	_yaz("hazir %d ms" % Time.get_ticks_msec())
 	await _eski()
 	await _tarif()
+	await _kararlar()
 	_yaz("BITTI hata=%d" % _hata)
 	get_tree().quit()
 
@@ -138,6 +139,66 @@ func _tarif() -> void:
 		t._process(0.016)
 		us += Time.get_ticks_usec() - u
 	_bak("tarif: yururken", us / 300.0 < 300.0, "ort=%.1f us" % (us / 300.0))
+
+
+## Tarifin kararları: yeni tarife geçmez, ağ yenilense de kalır; dur() süren hesabı iptal eder; kaybolup dönen hedef; işaretin yapımı
+func _kararlar() -> void:
+	var alan := MapView.field(get_tree())
+	var pl := get_tree().get_first_node_in_group("player") as Node3D
+	pl.global_position = alan.to_global(Vector3(-300, 0, -300))
+	var h := {"p": alan.to_global(Vector3(-520, 0, -1380))}
+	var hedef := func() -> Variant: return h["p"]
+	var bitti := func(t: Node) -> bool: return t.yol_var() and not t.get("_kuyruk") and int(t.get("_is")) < 0
+	var t := TARIF.new()
+	add_child(t)
+	t.taraf("bizans")
+	t.kapi("kopru", true)
+	t.alan_kapat("yikinti", Rect2(-420, -700, 160, 160))
+	t.hedef_ver(hedef)
+	await _bekle(func() -> bool: return bitti.call(t))
+	_bak("karar: bolumun kapisi ve kapali alani", t.ag().kapi_acik("kopru") and not (t.ag()._yasak as Dictionary).is_empty(), "yasak kenar=%d" % t.ag()._yasak.size())
+	KAYNAK._ag.clear()                                   # ağ yeniden kurulur (yol_ekle, dünya geçişi)
+	t.hedef_ver(hedef)
+	await _bekle(func() -> bool: return bitti.call(t))
+	_bak("karar: ag yenilenince kalir", t.ag().kapi_acik("kopru") and not (t.ag()._yasak as Dictionary).is_empty())
+	h["p"] = null
+	await _bekle(func() -> bool: return not t.yol_var(), 2.0)
+	var silindi: bool = not t.yol_var()
+	h["p"] = alan.to_global(Vector3(-520, 0, -1380))
+	await _bekle(func() -> bool: return t.yol_var(), 6.0)
+	_bak("tarif: hedef bir an yok olup doner", silindi and t.yol_var())
+	t.hedef_ver(alan.to_global(Vector3(-100, 0, -900)))
+	await _bekle(func() -> bool: return int(t.get("_is")) >= 0, 4.0)
+	t.dur()
+	await get_tree().create_timer(1.2).timeout
+	_bak("tarif: dur() suren hesabi iptal eder", not t.yol_var())
+	t.queue_free()
+	t = TARIF.new()
+	add_child(t)
+	t.taraf("bizans")
+	t.hedef_ver(hedef)
+	await _bekle(func() -> bool: return bitti.call(t))
+	_bak("karar: yeni tarife gecmez", not t.ag().kapi_acik("kopru") and (t.ag()._yasak as Dictionary).is_empty())
+	# Haritadaki iz asıl yolun üstünde: her metrede aradaki uzaklık
+	var en := 0.0
+	var s: PackedFloat32Array = t.get("_s")
+	for i in 100:
+		var m := s[s.size() - 1] * i / 99.0
+		en = maxf(en, AG.boyda(t.get("_yol"), s, m).distance_to(AG.boyda(t.get("_ciz"), t.get("_cs"), m)))
+	_bak("tarif: iz oyuncunun yerinden baslar", en < 3.0, "en cok %.1f m" % en)
+	# İki işaret iş parçacığında örülür; ana parçacıkta yalnız sahneye eklenir
+	var u := Time.get_ticks_usec()
+	t.call("_isaret_hazirla")
+	var u1 := Time.get_ticks_usec() - u
+	var u2 := 0
+	var t0 := Time.get_ticks_msec()
+	while (t.get("_isaret") as Array).is_empty() and Time.get_ticks_msec() - t0 < 20000:
+		u = Time.get_ticks_usec()
+		t.call("_isaret_al")
+		u2 = maxi(u2, Time.get_ticks_usec() - u)
+		await get_tree().process_frame
+	_bak("isaret: ana parcacikta", (t.get("_isaret") as Array).size() == 2 and u2 < 3000, "baslatma=%d us, en uzun kare=%d us, hazir=%d ms" % [u1, u2, Time.get_ticks_msec() - t0])
+	t.queue_free()
 
 
 func _bekle(f: Callable, sn := 25.0) -> void:

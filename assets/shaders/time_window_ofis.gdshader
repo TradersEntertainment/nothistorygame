@@ -174,6 +174,33 @@ vec3 deniz_layer(vec3 col, vec2 L, float en, float ust, float kay, float sis, ve
 	return mix(col, mix(a.rgb * boya, hava, sis), a.a);
 }
 
+// Pencerenin dibinden aşağı bakınca: bulut denizi çizgide bitip düz karanlığa düşüyordu (sahibi, 26 Aralık). Aynı şerit sıra sıra
+// aşağı ve öne dizilir; her piksel iki sıra okur (arkadaki örtük gövde, öndekinin tepesi), koyu uca (uv.y > 0,80) hiç inilmez.
+vec3 deniz_dip(vec3 col, vec2 L, float en, float ust, float kay, vec3 boya) {
+	float y = ust - L.y;
+	float h = en * 0.085;
+	float kust = floor((y + en * 0.099) / h);
+	if (kust < 0.0) {
+		return col;
+	}
+	vec2 gx = dFdx(L) / vec2(en, -en * 0.3125);
+	vec2 gy = dFdy(L) / vec2(en, -en * 0.3125);
+	for (int i = 1; i >= 0; i--) {
+		float k = kust - float(i);
+		if (k < 0.0) {
+			continue;
+		}
+		float r = hash11(k * 3.1 + 5.0);
+		vec2 uv = vec2(L.x / en + kay * (1.0 + 0.10 * k) + r, 0.5156 + (y - k * h) / (en * 0.3125));
+		vec4 a = textureGrad(deniz, uv, gx, gy);
+		float dip = 1.0 - exp(-max(y, 0.0) * 1.15);
+		vec3 c = a.rgb * boya * mix(1.0, 0.80, smoothstep(0.50, 0.74, uv.y)) * (0.94 + 0.12 * r);
+		c = mix(c, vec3(0.27, 0.145, 0.27), 0.72 * dip);      // derinde mor sis; siyah değil
+		col = mix(col, c, a.a);
+	}
+	return col;
+}
+
 // =============================================================================
 // Katman: bulutlardan çıkan dev pirinç çark (kadranı saat; döner). Normal dokudan, ışık sağda alçak güneşten
 // =============================================================================
@@ -363,7 +390,9 @@ void fragment() {
 	vec2 La = layer_uv(qs, ro, 6.0 * pd);
 	col = era_strip(col, La, 0.54, 0.80, 0.224, -0.080, adim, 0.05, hava, t, false);
 	col = kus_layer(col, La, t, hava);
-	col = deniz_layer(col, layer_uv(qs, ro, 4.0 * pd), 1.45, -0.190, 0.12 + t * 0.0030, 0.06, hava_alt, vec3(0.86, 0.74, 0.86));
+	vec2 Ly = layer_uv(qs, ro, 4.0 * pd);
+	col = deniz_layer(col, Ly, 1.45, -0.190, 0.12 + t * 0.0030, 0.06, hava_alt, vec3(0.86, 0.74, 0.86));
+	col = deniz_dip(col, Ly, 1.60, -0.330, 0.31 + t * 0.0034, vec3(0.80, 0.68, 0.82));
 	// 7) takvim yaprakları, 8) meteorlar, güneşin camdaki parlaması
 	col = page_layer(col, layer_uv(qs, ro, 1.0 * pd), t);
 	col += streak_layer(layer_uv(qs, ro, 0.35 * pd), t);

@@ -8,6 +8,7 @@ extends Node
 ##   kip = "yaya" | "at" | "kayik" | "yaya_kayik" (yaya, karadan yol yoksa kendiliğinden kayıkçıyı katar) · taraf("osmanli" | "bizans" | "fetih" | "hepsi") · kapi(ad, acik)
 ##   yol_ekle(PackedVector3Array sahne noktaları, en) → bölümün kendi kurduğu sokak (yalnız v2 şehrinde)
 ##   alan_kapat(ad, Rect2 dünya) / alan_ac(ad) · kalan_m() · kalan_sn() · yol_var() · siradaki() → {p, aci, uzak} | {}
+##   ag() → bu tarifin kapı ve alan kararlarını taşıyan yol_agi (yalnız okunur; ilk yoldan önce null)
 ##   sinyaller: yol_hazir(boy_m, sure_sn) · saptin · dondun(aci) · vardi · kapi_kapali(ad) · yol_yok
 ## Oyuncu ve hedef durunca yalnız 0,15 sn'de bir konum bakılır; çizim yenilenmez.
 
@@ -44,18 +45,27 @@ var kip := "yaya":               # ata, kayığa binince değişir: yol yeniden 
 			kip = v
 			_kuyruk = true
 var kayikci := true              # yürüyerek yol yoksa iskeleden kayıkla tarif et
-var isaretler := true            # dünyadaki dönemeç işaretleri
+var isaretler := true:           # dünyadaki dönemeç işaretleri
+	set(v):
+		isaretler = v
+		if not v:
+			_isaret_gizle()
 var hud: Hud
 
 var _hedef: Variant = null
 var _izle := false               # hud.marker'ı izle
 var _varis := 6.0
-var _ag: RefCounted
+var _ag: RefCounted              # bu tarifin kopyası; iş parçacığında ayarlanır, bittikten sonra yalnız okunur
+var _ag_asil: RefCounted         # kopyanın alındığı ortak ağ (yol_kaynak)
+var _ag_no := -1                 # kopyaya işlenmiş kararların sırası
 var _dunya := ""
+var _alan_no := 0                # yolun hesaplandığı dünyanın düğümü
 var _taraf := "hepsi"
-var _bekleyen: Array = []        # ağa uygulanacak değişiklikler (ağ iş parçacığında okunurken yazılmaz)
+var _kapilar := {}               # bölümün kararları: ad → açık mı
+var _alanlar := {}               # ad → Rect2
+var _karar_no := 0
 var _is := -1
-var _kutu: Array = []
+var _kutu: Array = []            # [yol, ağ, asıl ağ, karar sırası]; dur() boş dizi koyarak süren hesabı geçersiz kılar
 var _kuyruk := false             # hesap bitince yeniden hesapla
 
 var _yol := PackedVector2Array()
@@ -65,7 +75,7 @@ var _sure := 0.0
 var _tam := true
 var _don: Array = []
 var _ciz := PackedVector2Array() # haritadaki yumuşatılmış iz
-var _cs := PackedFloat32Array()
+var _cs := PackedFloat32Array()  # _ciz noktalarının ASIL yoldaki yeri (m): _yer ile aynı ölçü
 var _yer := 0.0                  # yol üstünde kaçıncı metrede
 var _son := Vector2.INF          # son denetlenen konum
 var _hedef_son := Vector2.INF
@@ -86,8 +96,13 @@ var _harita: Control
 var _yon: Control
 var _mini_im := Vector4.INF
 var _yon_im := 0.0
-var _isaret: Array = []          # [kırdaki kazık, sokaktaki taşlar]
-var _isaret_i := -1
+var _isaret: Array = []          # [kırdaki kazık, sokaktaki taşlar]; tarifin çocuğu, dünya değişince silinmez
+var _isaret_is := -1             # ağları iş parçacığında örülür
+var _isaret_kutu: Array = []
+var _isaret_i := -1              # işareti duran dönemeç
+var _dene_i := -1                # son denenen dönemeç ve denendiği yer (m)
+var _dene_yer := 0.0
+var _isin: PhysicsRayQueryParameters3D
 var _dip: Node3D                 # taşın dip gölgesi: yerin eğimine yatar
 var _egim := Vector3.UP          # son bakılan zeminin dikmesi
 
@@ -116,6 +131,7 @@ func baslat(h: Hud) -> void:
 	_yon.draw.connect(_ciz_yon)
 	hud.add_child(_yon)
 	hud.child_entered_tree.connect(_hud_cocuk)
+	_isaret_hazirla()
 
 
 func hedef_ver(h: Variant, varis_m := 6.0) -> void:
@@ -137,16 +153,18 @@ func hedef_isaretten(varis_m := 6.0) -> void:
 func dur() -> void:
 	_izle = false
 	_hedef = null
+	_kutu = []
 	_temizle()
 
 
 func taraf(ad: String) -> void:
 	_taraf = ad
-	_degistir(func(a: RefCounted) -> void: a.call("taraf_ayarla", ad))
+	_karar()
 
 
 func kapi(ad: String, acik: bool) -> void:
-	_degistir(func(a: RefCounted) -> void: a.call("kapi_ayarla", ad, acik))
+	_kapilar[ad] = acik
+	_karar()
 
 
 func yol_ekle(noktalar: PackedVector3Array, en := 6.0) -> void:
@@ -161,11 +179,17 @@ func yol_ekle(noktalar: PackedVector3Array, en := 6.0) -> void:
 
 
 func alan_kapat(ad: String, r: Rect2) -> void:
-	_degistir(func(a: RefCounted) -> void: a.call("alan_kapat", ad, r))
+	_alanlar[ad] = r
+	_karar()
 
 
 func alan_ac(ad: String) -> void:
-	_degistir(func(a: RefCounted) -> void: a.call("alan_ac", ad))
+	_alanlar.erase(ad)
+	_karar()
+
+
+func ag() -> RefCounted:
+	return _ag
 
 
 func yol_var() -> bool:
@@ -193,9 +217,16 @@ func yol() -> PackedVector2Array:
 
 # ---------------------------------------------------------------- izleme
 
-func _degistir(f: Callable) -> void:
-	_bekleyen.append(f)
+func _karar() -> void:
+	_karar_no += 1
 	_kuyruk = true
+
+
+## Dünya ya da hedef (bir an) yok: yol silinir, dönünce yeniden aranır
+func _ertele() -> void:
+	_kuyruk = true
+	if yol_var():
+		_temizle()
 
 
 func _hedef_dunya(alan: Node3D) -> Vector2:
@@ -208,31 +239,41 @@ func _process(delta: float) -> void:
 	if _t >= ADIM:
 		_denetle(_t)
 		_t = 0.0
-	if hud and yol_var():
+	if is_instance_valid(hud) and yol_var():
 		_yenile()
 
 
 func _denetle(gecen: float) -> void:
+	if _isaret_is >= 0:
+		_isaret_al()
+	if _isaret_i >= 0 and not _isaret_acik():
+		_isaret_gizle()                                  # ayarlardan kapatıldı (oyuncu dursa da kalkar)
+	var sonuc: Array = []
 	if _is >= 0:
 		if not WorkerThreadPool.is_task_completed(_is):
 			return
 		WorkerThreadPool.wait_for_task_completion(_is)
 		_is = -1
-		if not _kutu.is_empty() and not _kuyruk:
-			_al(_kutu[0])
+		sonuc = _kutu
+		_kutu = []
+		if not sonuc.is_empty():
+			_ag = sonuc[1]
+			_ag_asil = sonuc[2]
+			_ag_no = sonuc[3]
 	if _hedef == null and not _izle:
 		return
 	var alan := MapView.field(get_tree())
 	var pl := get_tree().get_first_node_in_group("player") as Node3D
 	if alan == null or pl == null:
-		if yol_var():
-			_temizle()
+		_ertele()
 		return
+	if alan.get_instance_id() != _alan_no:
+		_alan_no = alan.get_instance_id()                # yeni dünya: eldeki yol eskisinin koordinatında
+		_ertele()
 	var q := MapView.to_world(alan, pl.global_position)
 	var h := _hedef_dunya(alan)
 	if h == Vector2.INF:
-		if yol_var():
-			_temizle()
+		_ertele()
 		return
 	# Hedef yer değiştirdiyse
 	if _hedef_son == Vector2.INF or h.distance_to(_hedef_son) > 8.0:
@@ -251,6 +292,8 @@ func _denetle(gecen: float) -> void:
 			return
 		_varildi = false
 		_kuyruk = true
+	if not sonuc.is_empty() and not _kuyruk:
+		_al(sonuc[0])
 	if yol_var() and not _kuyruk:
 		if _son != Vector2.INF and q.distance_to(_son) < 0.3 and _sap_t <= 0.0:
 			return                                       # oyuncu duruyor: iş yok
@@ -264,35 +307,30 @@ func _hesapla(q: Vector2, h: Vector2) -> void:
 	var simdi := Time.get_ticks_msec() * 0.001
 	if simdi - _son_hesap < 0.8:
 		return
-	var d := KAYNAK.dunya(get_tree())
-	if d != _dunya:
-		_dunya = d
-		_ag = null
-	var yeni := KAYNAK.hazir(d)
-	if yeni == null:
-		KAYNAK.iste(d)
+	_dunya = KAYNAK.dunya(get_tree())
+	var asil := KAYNAK.hazir(_dunya)
+	if asil == null:
+		KAYNAK.iste(_dunya)
 		return
-	if yeni != _ag:
-		_ag = yeni
-		var ad := _taraf
-		_bekleyen.push_front(func(a: RefCounted) -> void: a.call("taraf_ayarla", ad))
-	for f: Callable in _bekleyen:
-		f.call(_ag)
-	_bekleyen.clear()
 	_kuyruk = false
 	_son_hesap = simdi
 	_kutu = []
 	var kutu := _kutu
-	var ag := _ag
+	var no := _karar_no
+	var yeni := asil != _ag_asil or no != _ag_no
+	var ag: RefCounted = asil.call("kopya") if yeni else _ag
+	var kararlar := [_taraf, _kapilar.duplicate(), _alanlar.duplicate()]
 	var k := kip
 	var kay := kayikci
 	_is = WorkerThreadPool.add_task(func() -> void:
+		if yeni:
+			ag.callv("ayarla", kararlar)
 		var y: Dictionary = ag.call("yol_bul", q, h, k)
 		if kay and k == "yaya" and not y["tam"]:                   # karadan yol yoksa iskeledeki kayıkçıyla
 			var y2: Dictionary = ag.call("yol_bul", q, h, "yaya_kayik")
 			if y2["tam"] or (y["nokta"] as PackedVector2Array).is_empty():
 				y = y2
-		kutu.append(y), true, "yol_tarifi")
+		kutu.append_array([y, ag, asil, no]), true, "yol_tarifi")
 
 
 func _al(y: Dictionary) -> void:
@@ -301,6 +339,7 @@ func _al(y: Dictionary) -> void:
 		_temizle()
 		yol_yok.emit()
 		return
+	var duran: Dictionary = _don[_isaret_i] if _isaret_i >= 0 else {}
 	_yol = n
 	_tur = y["tur"]
 	_s = AG.birikim(n)
@@ -311,11 +350,16 @@ func _al(y: Dictionary) -> void:
 	_yer = 0.0
 	_sap_t = 0.0
 	_son = Vector2.INF
-	_ciz = _yumusat(n)
-	_cs = AG.birikim(_ciz)
+	_yumusat()
 	_iz_olcek = 0.0
 	_mini_im = Vector4.INF
-	_isaret_gizle()
+	# Yol yenilendi (sapma, yürüyen hedef) ama dönemeç aynı: işareti yanıp sönmesin
+	_isaret_i = -1
+	for i in _don.size() if not duran.is_empty() else 0:
+		if (_don[i]["p"] as Vector2).distance_to(duran["p"]) < 2.0 and (_don[i]["cikis"] as Vector2).dot(duran["cikis"]) > 0.9:
+			_isaret_i = i
+	if _isaret_i < 0:
+		_isaret_gizle()
 	yol_hazir.emit(_s[_s.size() - 1], _sure)
 	if not _tam:
 		kapi_kapali.emit(str(y["kapali"]))
@@ -361,27 +405,30 @@ func _temizle() -> void:
 	_yer = 0.0
 	_mini_im = Vector4.INF
 	_isaret_gizle()
-	if _yon:
+	_yon_im = 0.0
+	if is_instance_valid(_yon):
 		_yon.visible = false
 	_mp = PackedVector2Array()
-	for c: CanvasItem in [_iz, _harita]:
+	for c: Variant in [_iz, _harita]:                    # Variant: kapanmış harita silinmiş düğümdür, türlü döngü değişkeni çöker
 		if is_instance_valid(c):
 			c.queue_redraw()
 
 
-## Köşeleri bir kez yuvarlar (Chaikin); uçlar yerinde
-static func _yumusat(n: PackedVector2Array) -> PackedVector2Array:
-	if n.size() < 3:
-		return n
-	var o := PackedVector2Array([n[0]])
-	for i in range(1, n.size() - 1):
-		var a := n[i].move_toward(n[i - 1], minf(5.0, n[i].distance_to(n[i - 1]) * 0.45))
-		var b := n[i].move_toward(n[i + 1], minf(5.0, n[i].distance_to(n[i + 1]) * 0.45))
-		o.append(a)
-		o.append((a + b + n[i] * 2.0) * 0.25)
-		o.append(b)
-	o.append(n[n.size() - 1])
-	return o
+## Haritadaki iz: köşeler bir kez yuvarlanır (Chaikin), uçlar yerinde. Yuvarlanan çizgi daha kısadır; noktalarının yeri kendi
+## boyunda değil asıl yolunkinde tutulur, yoksa iz uzun yolda oyuncunun onlarca metre önünden başlar.
+func _yumusat() -> void:
+	var son := _yol.size() - 1
+	_ciz = PackedVector2Array([_yol[0]])
+	_cs = PackedFloat32Array([0.0])
+	for i in range(1, son):
+		var g := minf(5.0, (_s[i] - _s[i - 1]) * 0.45)
+		var c := minf(5.0, (_s[i + 1] - _s[i]) * 0.45)
+		var a := _yol[i].move_toward(_yol[i - 1], g)
+		var b := _yol[i].move_toward(_yol[i + 1], c)
+		_ciz.append_array([a, (a + b + _yol[i] * 2.0) * 0.25, b])
+		_cs.append_array([_s[i] - g, _s[i], _s[i] + c])
+	_ciz.append(_yol[son])
+	_cs.append(_s[son])
 
 
 # ---------------------------------------------------------------- haritalar
@@ -405,7 +452,7 @@ func _yenile() -> void:
 	_yon_bak()
 
 
-## Dünya farkı → mini haritanın ekseni (sağ, aşağı). MiniMap._to_screen yalnız eski dünyanınkini bilir
+## Dünya farkı → mini haritanın ekseni (sağ, aşağı); MiniMap._to_screen'in dönmemiş hâli
 static func _harita_ekseni(f: Vector2) -> Vector2:
 	return f if MapView.v2 else Vector2(-f.y, f.x)
 
@@ -517,40 +564,49 @@ func _ciz_yon() -> void:
 
 func _isaret_gizle() -> void:
 	_isaret_i = -1
+	_dene_i = -1
 	for n: Node3D in _isaret:
-		if is_instance_valid(n):
-			n.visible = false
+		n.visible = false
+
+
+func _isaret_acik() -> bool:
+	return isaretler and GameState.settings.get("markers", true)
 
 
 func _isaret_bak() -> void:
-	if not isaretler or _sira >= _don.size() or not GameState.settings.get("markers", true):
+	if not _isaret_acik() or _isaret.is_empty():
+		return
+	if _isaret_i >= 0:
+		# Geçilen dönemecin işareti biraz arkada kalınca kalkar; sıradaki dönemeç yakınsa daha erken
+		var ara := 14.0
+		if _isaret_i + 1 < _don.size():
+			ara = minf(ara, (float(_don[_isaret_i + 1]["s"]) - float(_don[_isaret_i]["s"])) * 0.3)
+		if _isaret_i >= _sira or _yer - float(_don[_isaret_i]["s"]) < ara:
+			return
+		_isaret_gizle()
+	if _sira >= _don.size():
 		return
 	var uz := float(_don[_sira]["s"]) - _yer
-	if _isaret_i >= 0:
-		# Geçilen dönemecin işareti biraz arkada kalınca kalkar
-		if _isaret_i < _sira and _yer - float(_don[_isaret_i]["s"]) > 14.0:
-			_isaret_gizle()
-		if _isaret_i >= 0:
-			return
-	if uz > ISARET_UZAK or uz < 4.0:
+	# Yer bulunmadıysa (zemin daha yüklenmemiş, önü kapalı) 6 m'de bir yeniden bakılır
+	if uz > ISARET_UZAK or uz < 4.0 or (_dene_i == _sira and absf(_yer - _dene_yer) < 6.0):
 		return
-	_isaret_i = _sira
-	_isaret_koy(_don[_sira])
+	_dene_i = _sira
+	_dene_yer = _yer
+	if _isaret_koy(_don[_sira]):
+		_isaret_i = _sira
 
 
-## Dönemecin dış köşesine, yere oturur; zemin bulunmazsa (dam, su, çok dik) hiç konmaz
-func _isaret_koy(d: Dictionary) -> void:
+## Dönemecin dış köşesine, yere oturur; zemin bulunmazsa (dam, su, çok dik) konmaz, false döner
+func _isaret_koy(d: Dictionary) -> bool:
 	var alan := MapView.field(get_tree())
 	var pl := get_tree().get_first_node_in_group("player") as Node3D
 	if alan == null or pl == null:
-		return
+		return false
 	var i: int = d["i"]
 	var tur := _tur[mini(i, _tur.size() - 1)]
 	if tur in [AG.SU, AG.ISKELE, AG.KOPRU, AG.DOGRUDAN]:          # DOGRUDAN: tezgâh dolanan ilk/son metreler dönemeç değil
-		return
+		return false
 	var sokakta := tur in [AG.MESE, AG.YOL, AG.SOKAK, AG.BASAMAK, AG.KAPI]
-	if _isaret.is_empty():
-		_isaret_kur(alan)
 	var n: Node3D = _isaret[1 if sokakta else 0]
 	var p: Vector2 = d["p"]
 	var gir := (p - _yol[i - 1]).normalized()
@@ -558,56 +614,97 @@ func _isaret_koy(d: Dictionary) -> void:
 	if dis.length() < 0.5:
 		dis = gir
 	var uzay := pl.get_world_3d().direct_space_state
-	var ty := alan.to_local(pl.global_position).y
+	_isin = PhysicsRayQueryParameters3D.new()
+	_isin.exclude = [(pl as CollisionObject3D).get_rid()] if pl is CollisionObject3D else []
+	# Yokuşta dönemeç oyuncudan metrelerce yukarıda ya da aşağıdadır: zemin yol boyunca 4 m'de bir izlenerek oraya varılır
+	var orta := pl.global_position
+	var s := _yer
+	while s < float(d["s"]):
+		s = minf(s + 4.0, d["s"])
+		var q := AG.boyda(_yol, _s, s)
+		var y := orta.y
+		orta = alan.to_global(Vector3(q.x, 0, q.y))
+		orta.y = y
+		var z: Variant = _zemin(uzay, orta)
+		if z != null:
+			orta.y = (z as Vector3).y
+	var g0: Variant = _zemin(uzay, orta)
+	if g0 == null:
+		return false
+	var yon3 := (alan.global_transform.basis * Vector3(dis.x, 0, dis.y)).normalized()
 	for m: float in ([1.7, 1.2, 2.4] if sokakta else [2.2, 1.4, 3.2]):
-		var orta := alan.to_global(Vector3(p.x, ty, p.y))
-		var g0: Variant = _zemin(uzay, orta, pl)
-		if g0 == null:
-			return
-		var yon3 := (alan.global_transform.basis * Vector3(dis.x, 0, dis.y)).normalized()
 		# Yanındaki duvar: işaret duvarın 0,35 m önünde kalır
 		var u := m
-		var is_ := PhysicsRayQueryParameters3D.create((g0 as Vector3) + Vector3(0, 0.7, 0), (g0 as Vector3) + Vector3(0, 0.7, 0) + yon3 * (m + 0.5))
-		is_.exclude = [(pl as CollisionObject3D).get_rid()] if pl is CollisionObject3D else []
-		var v := uzay.intersect_ray(is_)
+		_isin.from = (g0 as Vector3) + Vector3(0, 0.7, 0)
+		_isin.to = _isin.from + yon3 * (m + 0.5)
+		var v := uzay.intersect_ray(_isin)
 		if not v.is_empty():
-			u = (g0 as Vector3).distance_to(v["position"] - Vector3(0, 0.7, 0)) - 0.4
+			u = _isin.from.distance_to(v["position"]) - 0.4
 		if u < 0.7:
 			continue
-		var g: Variant = _zemin(uzay, (g0 as Vector3) + yon3 * u, pl)
+		var g: Variant = _zemin(uzay, (g0 as Vector3) + yon3 * u)
 		if g == null or absf((g as Vector3).y - (g0 as Vector3).y) > 0.8:
 			continue
 		var cik := alan.global_transform.basis * Vector3((d["cikis"] as Vector2).x, 0, (d["cikis"] as Vector2).y)
 		n.global_position = g
 		n.global_rotation = Vector3(0, atan2(cik.x, cik.z), 0)
-		if is_instance_valid(_dip):
-			_dip.global_basis = Basis(Quaternion(Vector3.UP, _egim))
+		_dip.global_basis = Basis(Quaternion(Vector3.UP, _egim))
 		n.visible = true
-		return
+		return true
+	return false
 
 
-## Yerin noktası: oyuncunun hizasından aşağı; çok dik ya da oyuncudan 9 m'den çok farklıysa null
-func _zemin(uzay: PhysicsDirectSpaceState3D, p: Vector3, pl: Node3D) -> Variant:
-	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 2.6, p.z), Vector3(p.x, p.y - 9.0, p.z))
-	if pl is CollisionObject3D:
-		q.exclude = [(pl as CollisionObject3D).get_rid()]
-	var v := uzay.intersect_ray(q)
+## Yerin noktası: verilen hizanın 2,6 m üstünden 9 m altına; çok dikse ya da biri duruyorsa null
+func _zemin(uzay: PhysicsDirectSpaceState3D, p: Vector3) -> Variant:
+	_isin.from = p + Vector3(0, 2.6, 0)
+	_isin.to = p - Vector3(0, 9.0, 0)
+	var v := uzay.intersect_ray(_isin)
 	if v.is_empty() or (v["normal"] as Vector3).y < 0.75 or v["collider"] is CharacterBody3D:
 		return null
 	_egim = v["normal"]
 	return v["position"]
 
 
-## İki işaret bir kez kurulur, sonra yalnız taşınır. Önleri (yerel +Z) gidilecek yön; çarpışmaları yok.
-func _isaret_kur(alan: Node3D) -> void:
-	var kir := KIR.bezli_kazik(alan, Vector3.ZERO)
+## İki işaretin ağı iş parçacığında örülür (ana parçacıkta tek karede 26 ms tutuyordu); bitince yalnız sahneye eklenir.
+## Ortak malzemeler burada, ana parçacıkta kurulur: iş parçacığı onları yalnız okur.
+func _isaret_hazirla() -> void:
+	KIR.Mutfak.bez_mat(true)
+	KIR.Mutfak.damar_mat()
+	var tas_mat := Nature.rock_material().duplicate() as StandardMaterial3D
+	tas_mat.uv1_scale = Vector3.ONE * 4.5                                             # el kadar taş: tane sık
+	tas_mat.albedo_color = Color(0.8, 0.78, 0.75)
+	var kutu := _isaret_kutu
+	_isaret_is = WorkerThreadPool.add_task(func() -> void: kutu.append_array(isaret_kur(tas_mat)), false, "yol_isareti")
+
+
+func _isaret_al() -> void:
+	if _isaret_is < 0 or not WorkerThreadPool.is_task_completed(_isaret_is):
+		return
+	WorkerThreadPool.wait_for_task_completion(_isaret_is)
+	_isaret_is = -1
+	for n: Node3D in _isaret_kutu:
+		n.visible = false
+		add_child(n)
+	if _isaret_kutu.size() == 2:
+		_dip = Node3D.new()
+		(_isaret_kutu[1] as Node3D).add_child(_dip)
+		KIR.dip_golgesi(_dip, [[Vector3(0, 0.014, 0), 1.25, 1.35, 0.0]])
+		_isaret = _isaret_kutu.duplicate()
+	_isaret_kutu.clear()
+
+
+## [kırdaki kazık, sokaktaki taşlar]: bir kez kurulur, sonra yalnız taşınır. Önleri (yerel +Z) gidilecek yön; çarpışmaları yok.
+static func isaret_kur(tas_mat: Material) -> Array:
+	var kok := Node3D.new()
+	var kir := KIR.bezli_kazik(kok, Vector3.ZERO)
 	for c: Node in kir.get_children():
 		if c is Node3D:
 			(c as Node3D).rotation.y -= atan2(0.8, 0.6)          # uzun ucun uçuştuğu yön +Z
 	kir.scale = Vector3.ONE * 0.78
+	kok.remove_child(kir)
+	kok.free()
 	var tas := Node3D.new()
 	tas.name = "Yon_Tasi"
-	alan.add_child(tas)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n0 := [0]
@@ -616,20 +713,12 @@ func _isaret_kur(alan: Node3D) -> void:
 	KIR.kaya(st, n0, BEZLI, BEZLI_R, 1456)
 	KIR.kaya(st, n0, Vector3(0.01, 0.523, 0.01), Vector3(0.17, 0.08, 0.2), 1457)
 	KIR.kaya(st, n0, Vector3(0, 0.628, 0.05), Vector3(0.1, 0.06, 0.25), 1455)        # üstteki uzun taş yönü gösterir
-	var tm := Nature.rock_material().duplicate() as StandardMaterial3D
-	tm.uv1_scale = Vector3.ONE * 4.5                                                  # el kadar taş: tane sık
-	tm.albedo_color = Color(0.8, 0.78, 0.75)
 	var kose: PackedVector3Array = st.commit_to_arrays()[Mesh.ARRAY_VERTEX]
-	KIR._ag(tas, st, tm, "Tas")
+	KIR._ag(tas, st, tas_mat, "Tas")
 	_tas_bezi(tas, kose.slice(2 * 19 * 29, 3 * 19 * 29))
-	_dip = Node3D.new()
-	tas.add_child(_dip)
-	KIR.dip_golgesi(_dip, [[Vector3(0, 0.014, 0), 1.25, 1.35, 0.0]])
-	_isaret = [kir, tas]
-	for n: Node3D in _isaret:
-		n.visible = false
-		for c: Node in n.find_children("*", "CollisionObject3D", true, false):
-			c.queue_free()
+	for c: Node in kir.find_children("*", "CollisionObject3D", true, false):
+		c.free()
+	return [kir, tas]
 
 
 const BEZLI := Vector3(-0.01, 0.368, 0.0)        # bezin sarıldığı üçüncü taş: yeri, yarıçapları
@@ -638,7 +727,7 @@ const BEZLI_R := Vector3(0.21, 0.09, 0.24)
 
 ## Yığının üçüncü taşına sarılı al bez (yalnız taş, moloz arasında uzaktan seçilmiyordu). kose: o taşın köşeleri (KIR.kaya:
 ## 19 sıra × 29 sütun); bez taşın kendi yüzünü izler. İki ucu gidilecek yöne, alttaki taşın üstünden sarkar.
-func _tas_bezi(tas: Node3D, kose: PackedVector3Array) -> void:
+static func _tas_bezi(tas: Node3D, kose: PackedVector3Array) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var al := Color("a83a28")
@@ -689,6 +778,9 @@ func _exit_tree() -> void:
 	if _is >= 0:
 		WorkerThreadPool.wait_for_task_completion(_is)
 		_is = -1
-	for n: Variant in [_mini, _harita, _yon] + _isaret:
+	if _isaret_is >= 0:
+		WorkerThreadPool.wait_for_task_completion(_isaret_is)
+		_isaret_is = -1
+	for n: Variant in [_mini, _harita, _yon] + _isaret_kutu:      # işaretler tarifin çocuğu, onunla silinir
 		if is_instance_valid(n):
 			(n as Node).queue_free()

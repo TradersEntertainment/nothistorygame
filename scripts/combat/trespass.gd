@@ -3,6 +3,9 @@ extends Node
 ## Düşman tarafına geçen oyuncu (Osmanlı bölümlerinde barikattan, gedikten, açık bir kapıdan şehre ya da surlar arasına
 ## giren): uyarı, içeriden savunucular bağırıp üstüne koşar; geri çıkmazsa birkaç saniyede yakalanır, kalkanlarla dövülüp
 ## dışarıya, güvenli yere atılır. Eskiden barikatın ardı boştu ve oyuncu şehirde dolaşabiliyordu (37o).
+## Yakalama ancak bir savunucu GERÇEKTEN yetişince olur (sahibi, 26 Aralık: "bi kaç adım daha atıp ilerleyince ekran
+## kararıyor bir anda"; süre dolunca kimse görünmeden kararıyordu). Yetişemeyen savunucular daha yakın, açık bir yerden
+## yeniden çıkar. Güvenli yer yakınsa oyuncu kararmadan, kalkan darbesiyle geri itilir.
 ## Kullanım: Trespass.attach(sahne, oyuncu, hud, içeride_mi, güvenli_yer, muhafız_çıkışı)
 ##   içeride_mi: func(p: Vector3) -> bool (boşsa byz_side); güvenli_yer: func() -> Vector3 (boşsa oyuncunun dışarıdaki
 ##   son sağlam yeri); muhafız_çıkışı: Vector3.INF ise oyuncunun girdiği yerin 8 m içerisi
@@ -23,6 +26,9 @@ var _guards: Array[Person] = []
 var _home: Array[Vector3] = []
 var _last_safe := Vector3.INF
 var _sample := 0.0
+var _yakindan := 0            # yetişemeyen savunucular kaç kez daha yakından çıktı
+
+const ITME := 11.0            # bu kadar yakındaki güvenli yere kararmadan itilir (m)
 
 
 static func attach(scene: Node, p_player: Player, p_hud: Hud, p_inside := Callable(), p_safe := Callable(), from := Vector3.INF) -> Trespass:
@@ -93,12 +99,19 @@ func _process(delta: float) -> void:
 			if not is_nan(fy):
 				np.y = fy
 			g.global_position = np
-		if near or _t >= GRACE:
+		if near:
 			_catch()
+		elif _t >= GRACE:
+			if _yakindan < 2 and _yakindan_cik(p):
+				_yakindan += 1
+				_t = GRACE - 1.8
+			else:
+				_catch()
 	else:
 		if _t >= 0.0:
 			# Geri çıktı: uyarı kalkar, muhafızlar olduğu yerde durur
 			_t = -1.0
+			_yakindan = 0
 			hud.set_qte("")
 		_send_home()
 
@@ -108,6 +121,10 @@ func _alarm(p: Vector3) -> void:
 	hud.set_qte(tr("UI_TRESPASS_WARN"))
 	Audio.sfx("war_cry", -8.0, 1.15)
 	var base := guards_from
+	if base != Vector3.INF:      # verilen çıkış yeri yeni surda bir kulenin içine düşebiliyor: orada kapalı kalıp hiç gelmiyorlardı
+		var by := Unclip.floor_y(player, base, 1.5, 3.0)
+		if is_nan(by) or Unclip.in_solid(player, Vector3(base.x, by + 0.9, base.z), 0.3) or not _acik(Vector3(base.x, by, base.z), p):
+			base = Vector3.INF
 	if base == Vector3.INF:
 		base = p + Vector3(0, 0, -8.0)
 		for d: float in [8.0, 6.0, 4.0, 2.5]:
@@ -125,6 +142,41 @@ func _alarm(p: Vector3) -> void:
 		_home[i] = Vector3(h.x, base.y if is_nan(fy) else fy, h.z)
 		g.global_position = _home[i]
 		g.visible = true
+
+
+## Arada duvar var mı: iki ayak noktası göğüs yüksekliğinde birbirini görüyor mu (kişiler sayılmaz)
+func _acik(a: Vector3, b: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(a + Vector3(0, 1.1, 0), b + Vector3(0, 1.1, 0))
+	q.collision_mask = 1
+	q.exclude = [player.get_rid()]
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	return hit.is_empty() or (hit["collider"] as Node).get_parent() is Person
+
+
+## Savunucular oyuncuya 4-6 m'den, arada duvar olmayan ve zemini olan bir yerden yeniden çıkar (önce oyuncunun arkası)
+func _yakindan_cik(p: Vector3) -> bool:
+	var ark: float = atan2(player.global_transform.basis.z.x, player.global_transform.basis.z.z)
+	for r: float in [5.5, 4.2]:
+		for a: float in [0.0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, PI]:
+			var c := p + Vector3(sin(ark + a), 0, cos(ark + a)) * r
+			var fy := Unclip.floor_y(player, c, 1.6, 2.6)
+			if is_nan(fy) or not inside.call(Vector3(c.x, fy, c.z)) or Unclip.in_solid(player, Vector3(c.x, fy + 0.9, c.z), 0.3):
+				continue
+			c.y = fy
+			if not _acik(c, p):
+				continue
+			var yan := Vector3(cos(ark + a), 0, -sin(ark + a))
+			for i in _guards.size():
+				var g := _guards[i]
+				if not is_instance_valid(g) or (g.visible and g.global_position.distance_to(p) < r):
+					continue
+				var h := c + yan * (i - 1) * 0.9
+				var hy := Unclip.floor_y(player, h, 1.2, 2.0)
+				g.global_position = c if is_nan(hy) or Unclip.in_solid(player, Vector3(h.x, hy + 0.9, h.z), 0.3) else Vector3(h.x, hy, h.z)
+				g.visible = true
+			Audio.sfx("war_cry", -6.0, 1.05)
+			return true
+	return false
 
 
 ## Kovalamayı bırakan muhafızlar, oyuncu uzaklaşınca ya da görmüyorken yerlerine döner (gözden çıkar)
@@ -151,6 +203,10 @@ func _catch() -> void:
 	player.frozen = true
 	if GameState.autotest:
 		print("TRESPASS caught=%d at=%s" % [caught, player.global_position.snapped(Vector3.ONE * 0.1)])
+	var yer: Vector3 = safe.call() if safe.is_valid() else _last_safe
+	if yer != Vector3.INF and player.global_position.distance_to(yer) < ITME and _acik(player.global_position, yer):
+		await _it(yer)
+		return
 	await hud.fade_to(1.0, 0.35)
 	for i in _guards.size():
 		if is_instance_valid(_guards[i]):
@@ -165,4 +221,31 @@ func _catch() -> void:
 	await hud.fade_to(0.0, 0.35)
 	player.frozen = false
 	_t = -1.0
+	_yakindan = 0
 	_busy = false
+
+
+## Kalkan darbesi: oyuncu görerek geri savrulur (kararma yok), yazı ekranda kalır; savunucular eşikte durup kalkan tutar
+func _it(yer: Vector3) -> void:
+	var a := player.global_position
+	var sure := clampf(a.distance_to(yer) / 9.0, 0.45, 1.1)
+	var tw := create_tween()
+	tw.tween_method(func(k: float):
+		if is_instance_valid(player):
+			var n := a.lerp(yer, k)
+			var fy := Unclip.floor_y(player, n, 1.4, 3.0)
+			n.y = (n.y if is_nan(fy) else fy) + sin(k * PI) * 0.35 + 0.05
+			player.global_position = n, 0.0, 1.0, sure).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await tw.finished
+	player.global_position = yer
+	player.velocity = Vector3.ZERO
+	Audio.sfx("land_thud", -4.0, 0.9)
+	player.hurt(12.0, Vector3.INF, true)
+	player.frozen = false
+	hud.set_qte(tr("UI_TRESPASS_CAUGHT"))
+	_t = -1.0
+	_yakindan = 0
+	_busy = false
+	await get_tree().create_timer(2.4 if not GameState.autotest else 0.3, false).timeout
+	if _t < 0.0 and not _busy:
+		hud.set_qte("")

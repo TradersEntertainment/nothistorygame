@@ -2,7 +2,8 @@ extends RefCounted
 ## Yol ağını oyunun dünyasından verir. Eski dünya (World1453): pişmiş yol_veri_eski.res. v2 (IstDunya): pişmiş sur dışı ağı
 ## (yol_veri_v2.res) ile o bölümde kurulan şehir sokakları (IstSehir.sokak; bölümün oyun alanına göre değişir) birleşir.
 ## ARAYÜZ (hepsi static): dunya(tree) → "eski" | "v2" | "" · iste(dunya) (iş parçacığında kurmaya başlar)
-##   hazir(dunya) → yol_agi örneği ya da null · birak() (dünya değişince)
+##   hazir(dunya) → yol_agi örneği ya da null. Bölümden bölüme yaşar: kapı ve alan kararı buna değil kopya()'sına verilir
+##   birak() → bellekteki ağlar bırakılır (ana menüye dönünce)
 ##   yol_ekle(noktalar, en) → bölümün kendi kurduğu sokak (31o'nun caddesi) v2 ağına katılır
 ## Veriyi üreten: yol_pisir.gd (koşu: tests/_cevre/acik_yol_ham.gd + D:/oyun_gecici/mini_yol/pisir.gd)
 
@@ -57,6 +58,7 @@ static func iste(d: String) -> void:
 		_is[d] = [WorkerThreadPool.add_task(func() -> void:
 			var a := AG.new()
 			a.kur(kiyi_yolu(_oku(d)))
+			a.meydan_kur()                     # bir kez, burada: kopyalar ortak kullanır
 			kutu.append(a), false, "yol_agi_eski"), kutu, 0]
 
 
@@ -65,6 +67,9 @@ static func yol_ekle(noktalar: PackedVector2Array, en := 6.0) -> void:
 	if _ek_sokak != IstSehir.sokak:
 		_ek = []
 		_ek_sokak = IstSehir.sokak
+	for e: Dictionary in _ek:
+		if e["pts"] == noktalar:
+			return                                 # aynı dünyada ikinci kez bildirildi
 	_ek.append({"pts": noktalar, "w": en, "tur": "yol"})
 	_ek_say += 1
 	_ag.erase("v2")

@@ -361,6 +361,7 @@ func _eski_otag() -> void:
 	_bak(l.size() == 1 and l[0].yer == "otag", "Ordugah seti: %d nokta" % l.size())
 	if l.size() > 0:
 		await _nokta(l[0])
+	await _sil(d)
 
 
 # ---------------------------------------------------------------- v2 yapıları tek tek

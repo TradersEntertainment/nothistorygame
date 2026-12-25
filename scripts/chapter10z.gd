@@ -19,6 +19,7 @@ const DOOR := Vector3(-8.0, 0.0, -4.0)
 const OCAK_TOLGA := [Vector3(-14.4, 0.0, -7.65), Vector3(-12.65, 0.0, -7.65), Vector3(-11.0, 0.0, -7.65)]
 const OCAK_KADRI := [Vector3(-15.65, 0.0, -8.05), Vector3(-13.95, 0.0, -7.95), Vector3(-12.3, 0.0, -7.95)]
 const GECIT := Vector3(-14.48, 0.0, -6.7)      # tezgâhın sol ucuyla sepetlerin arası: Kadri koridora buradan girer çıkar
+const GECIT_TOLGA := Vector3(-14.62, 0.0, -6.85)      # aynı geçitte Tolga'nın yolu (yarıçapı 0,3: tezgâh köşesine değmeden)
 const TABAK_YERI := Vector3(-13.05, 0.9, -6.42)      # tezgâhın ön kenarı, kesme tahtasının önü
 const YEMEK := ["SOUP", "MAIN", "SWEET"]
 
@@ -231,6 +232,10 @@ func _tezgah_cevresi() -> void:
 			for n in day.get_children():
 				if n is Node3D and (n as Node3D).position.distance_to(q[0]) < 0.03:
 					(n as Node3D).position = q[1]
+		# Lahana sepetinin görünmez katısı geçidi 0,59 m'ye indiriyordu: Tolga (0,6 m) yangında ateşin başında sıkışıyordu
+		for n in day.get_children():
+			if n is StaticBody3D and (n as Node3D).position.distance_to(Vector3(-15.0, 0.17, -7.05)) < 0.03:
+				(n as Node3D).position.x -= 0.16
 	if GameState.given_to("thermos") == "kadri":
 		_termos = Handover.item_model("thermos")
 		add_child(_termos)
@@ -241,6 +246,8 @@ func _tezgah_cevresi() -> void:
 func _ocaga(i: int) -> void:
 	var geldi := [false]
 	_kadri_yuru(geldi, [GECIT, GECIT + Vector3(0, 0, -1.0), OCAK_KADRI[i]] if i == 0 else [OCAK_KADRI[i]])
+	if i == 0:
+		await Stage.walk_player(player, GECIT_TOLGA, 0.1, STOVES[i] + Vector3(0, 1.1, 0), 4.0)
 	await Stage.walk_player(player, OCAK_TOLGA[i], 0.1, STOVES[i] + Vector3(0, 1.1, 0), 4.0)
 	await _bekle_kadri(geldi)
 
@@ -474,7 +481,7 @@ func _fire() -> void:
 
 
 ## İkisi de tentenin önüne kaçar: patlama, alevler ve Kadri aynı kadrajda. İlk kazanda tek çıkış Tolga'nın arkasındaki geçit:
-## önce o çıkar, Kadri peşinden (geçitte birbirini tutuyor, Tolga ateşin başında kalıyordu)
+## önce o çıkar, Kadri peşinden
 func _kacis(son: int) -> void:
 	var stove: Vector3 = STOVES[son]
 	var geldi := [false]
@@ -483,7 +490,10 @@ func _kacis(son: int) -> void:
 		get_tree().create_timer(_d(0.8), false).timeout.connect(_kadri_yuru.bind(geldi, yol, 3.0))
 	else:
 		_kadri_yuru(geldi, yol, 3.0)
-	await Stage.walk_player(player, Vector3(stove.x + 0.6, 0, -3.6), 0.1, stove + Vector3(0, 1.4, 0), 5.0)
+	var on := Vector3(stove.x + 0.6, 0, -3.6)
+	if son == 0:
+		await Stage.walk_player(player, GECIT_TOLGA, 0.1, on + Vector3(0, 1.5, 0), 2.0)
+	await Stage.walk_player(player, on, 0.1, stove + Vector3(0, 1.4, 0), 5.0)
 	await _bekle_kadri(geldi)
 
 

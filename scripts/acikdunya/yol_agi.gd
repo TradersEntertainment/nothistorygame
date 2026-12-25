@@ -5,6 +5,7 @@ extends RefCounted
 ##   kur(veri) · taraf_ayarla("osmanli"|"bizans"|"fetih"|"hepsi") · kapi_ayarla(ad, acik) · alan_kapat(ad, Rect2) / alan_ac(ad)
 ##   yol_bul(a, b, kip) → {tam, nokta: PackedVector2Array, tur: PackedByteArray (parça türü), boy, sure, kapali: "" | kapı adı}
 ##     kip: "yaya" | "at" | "kayik" (kayıkla başlar, kıyıda iner) | "yaya_kayik" (iskelede kayıkçı var)
+##   kopya() → aynı ağ, kendi kapı ve alan kararlarıyla (tarif kendi kopyasında arar) · ayarla(taraf, kapilar, alanlar): hepsi birden
 ##   en_yakin(p, kip) → {kenar, nokta, uzak} · donemecler(nokta) → [{i, p, s, aci (+ sağ, derece), cikis}] · yer(ad) → Vector2 | null
 ## Sınama: tests/_cevre/acik_yol_agi.tscn ve D:/oyun_gecici/mini_yol.
 
@@ -126,6 +127,17 @@ func kur(veri: Dictionary) -> void:
 	taraf_ayarla(taraf)
 
 
+## Ağır tablolar ortaktır, yalnız okunur; kapı ve alan kararları kopyanındır. Bir bölümün açtığı kapı ötekine geçmez, iki tarif
+## (biri iş parçacığında ararken) birbirinin kararına yazmaz.
+func kopya() -> RefCounted:
+	var a: RefCounted = (get_script() as GDScript).new()
+	for ad: String in ["p", "ea", "eb", "et", "en", "el", "ek", "yerler", "engel", "meydan", "dunya", "imza", "_bas", "_kom", "_kke", "_hk", "_he", "_my_yol", "_my_kilit"]:
+		a.set(ad, get(ad))
+	a.set("kapilar", kapilar.duplicate(true))
+	a.call("taraf_ayarla", taraf)
+	return a
+
+
 ## Yalnız engeller (engelli() sorgusu için; pişirici ve birleştirici de kullanır)
 func engel_kur(e: PackedVector2Array) -> void:
 	engel = e
@@ -161,6 +173,14 @@ func taraf_ayarla(ad: String) -> void:
 	taraf = ad if TARAF.has(ad) else "hepsi"
 	for k: Dictionary in kapilar:
 		k["acik"] = _kapi_ozel.get(k["ad"], bool((TARAF[taraf] as Dictionary).get(k["sinif"], false)) and not bool(k.get("yok", false)))
+
+
+## Tarifin bütün kararları, taze kopyaya: kapılar {ad: açık}, alanlar {ad: Rect2}
+func ayarla(t: String, kapi: Dictionary, alanlar: Dictionary) -> void:
+	_kapi_ozel = kapi
+	taraf_ayarla(t)
+	for ad: String in alanlar:
+		alan_kapat(ad, alanlar[ad])
 
 
 ## Bölümün kararı tarafınkinden önce gelir (12B'nin gizli kapısı, 18'in köprüsü …)
@@ -458,11 +478,15 @@ func _dolan(a: Vector2, b: Vector2) -> PackedVector2Array:
 	if meydan.is_empty() or meydan_bos(meydan, a, b):
 		return duz
 	_my_kilit.lock()
-	if _my_yol == null:
-		_my_yol = meydan_agi(meydan)
+	meydan_kur()
 	var h := meydan_yolu(meydan, _my_yol, a, b)
 	_my_kilit.unlock()
 	return h if not h.is_empty() else duz
+
+
+func meydan_kur() -> void:
+	if _my_yol == null and not meydan.is_empty():
+		_my_yol = meydan_agi(meydan)
 
 
 static func meydan_dolu_mu(my: Dictionary, q: Vector2) -> bool:

@@ -90,7 +90,9 @@ func dunya(ad: String, hedef: Vector2, turler: Array, sokak: PackedVector3Array)
 	hud.clear_card()
 	t = TARIF.new()
 	ch.add_child(t)
+	var u0 := Time.get_ticks_usec()
 	t.baslat(hud)
+	yaz("%s baslat us=%d" % [ad, Time.get_ticks_usec() - u0])
 	t.taraf("fetih")
 	t.yol_hazir.connect(func(b: float, s: float) -> void: yaz("%s yol boy=%d sure=%d" % [ad, b, s]))
 	t.saptin.connect(func() -> void: yaz("%s saptin" % ad))
@@ -111,37 +113,21 @@ func dunya(ad: String, hedef: Vector2, turler: Array, sokak: PackedVector3Array)
 	var bs := AG.birikim(n)
 	var l := donemecler(turler)
 	yaz("%s donemecler=%s / %d" % [ad, l, don.size()])
+	var kac := 0
 	for i: int in l:
-		var s: float = don[i]["s"]
-		await koy(AG.boyda(n, bs, s - 13.0), don[i]["p"])
-		await bekle_yol()
-		await sn(1.0)
-		var gor: Node3D = null
-		for k: Node3D in t.get("_isaret"):
-			if k.visible:
-				gor = k
-		yaz("%s %d isaret=%s yer=%s oyuncu=%s siradaki=%s" % [ad, i, gor.name if gor else "yok", gor.global_position if gor else Vector3.ZERO, pl.global_position, t.siradaki()])
+		var gor := await yaklas(ad, n, bs, don[i], i)
 		if gor == null:
 			continue
-		pl.face(gor.global_position + Vector3(0, 1.0, 0))
-		await sn(0.4)
-		await cek(ad + "_2_donemec")
 		var g := gor.global_position
+		pl.face(g + Vector3(0, 1.0, 0))
+		await sn(0.4)
+		await cek("%s_2_donemec%d" % [ad, kac])
 		var u := pl.global_position - g
 		u.y = 0.0
-		await dis(ad + "_3_isaret", g + u.normalized() * 2.3 + Vector3(0, 1.25, 0), g + Vector3(0, 0.45, 0), 50.0)
-		var tas: Node3D = (t.get("_isaret") as Array)[1]
-		if gor != tas:
-			# Yön taşı da aynı yerde, aynı uzaktan (oyunda sokak dönemecinde çıkar)
-			tas.global_transform = Transform3D(Basis(Vector3.UP, gor.global_rotation.y), g)
-			gor.visible = false
-			tas.visible = true
-			await sn(0.3)
-			await cek(ad + "_6_tas_uzak")
-			await dis(ad + "_7_tas", g + u.normalized() * 2.3 + Vector3(0, 1.25, 0), g + Vector3(0, 0.35, 0), 50.0)
-			tas.visible = false
-			gor.visible = true
-		break
+		await dis("%s_3_isaret%d" % [ad, kac], g + u.normalized() * 2.3 + Vector3(0, 1.25, 0), g + Vector3(0, 0.45, 0), 50.0)
+		kac += 1
+		if kac >= (2 if MapView.v2 else 1):
+			break
 	# sıradaki dönemecin çıkışı arkada kalsın: ekranın kenarında yön
 	var si: Dictionary = t.siradaki()
 	if not si.is_empty():
@@ -153,14 +139,71 @@ func dunya(ad: String, hedef: Vector2, turler: Array, sokak: PackedVector3Array)
 		await sn(0.6)
 		yaz("%s yon=%s gorunur=%s siradaki=%s" % [ad, t.get("_yon_im"), (t.get("_yon") as Control).visible, si])
 		await cek(ad + "_4_yon")
+	# En dik çıkışın dönemeci: 36 m geriden, aşağıdan bakınca işareti duruyor mu
+	var dik := -1
+	var cik := 0.0
+	for i in don.size():
+		if float(don[i]["s"]) > 45.0:
+			var fark: float = _yuks(don[i]["p"]) - _yuks(AG.boyda(n, bs, float(don[i]["s"]) - 36.0))
+			if fark > cik:
+				cik = fark
+				dik = i
+	if dik >= 0:
+		yaz("%s en dik cikis: donemec %d, 36 m'de %.1f m" % [ad, dik, cik])
+		var gor := await yaklas(ad, n, bs, don[dik], dik, 36.0)
+		if gor:
+			pl.face(gor.global_position + Vector3(0, 0.6, 0))
+			await sn(0.4)
+			await cek(ad + "_7_yokus")
+		# Geçince arkada kalan işaret kalkar
+		await koy(AG.boyda(n, bs, minf(float(don[dik]["s"]) + 16.0, bs[bs.size() - 1] - 8.0)), AG.boyda(n, bs, minf(float(don[dik]["s"]) + 30.0, bs[bs.size() - 1])))
+		await bekle_yol()
+		await sn(0.5)
+		yaz("%s donemec gecildi: isaret=%s" % [ad, _gorunen()])
+	# Yolun %88'i: iz oyuncunun okundan başlayıp varışa kadar iniyor mu
+	await koy(AG.boyda(n, bs, bs[bs.size() - 1] * 0.88), AG.boyda(n, bs, bs[bs.size() - 1] * 0.88 + 15.0))
+	await bekle_yol()
+	await sn(0.6)
+	yaz("%s sona yakin kalan=%d" % [ad, t.kalan_m()])
+	await cek(ad + "_8_son")
 	hud.open_world_map()
 	await sn(2.0)
 	await cek(ad + "_5_harita")
 	var w: Variant = hud.get("_world_map")
 	if w is WorldMap and is_instance_valid(w):
 		(w as WorldMap)._close()
+	await sn(0.8)
+	# Harita açılıp kapandıktan sonra tarif durdurulur: mini haritada iz kalmaz
+	t.dur()
 	await sn(0.5)
+	yaz("%s dur() sonrasi yol_var=%s isaret=%s" % [ad, t.yol_var(), _gorunen()])
+	await cek(ad + "_9_dur")
 	t.queue_free()
+
+
+func _gorunen() -> Node3D:
+	for k: Node3D in t.get("_isaret"):
+		if k.visible:
+			return k
+	return null
+
+
+func _yuks(q: Vector2) -> float:
+	return yerde(MapView.field(get_tree()), q).y
+
+
+## Dönemece yürüyerek yaklaşır gibi: önce 8 m geride durur (zemin yüklensin), sonra kala m'ye gelir. Görünen işaret ya da null
+func yaklas(ad: String, n: PackedVector2Array, bs: PackedFloat32Array, d: Dictionary, i: int, kala := 13.0) -> Node3D:
+	var s: float = d["s"]
+	await koy(AG.boyda(n, bs, s - kala - 8.0), d["p"])
+	await bekle_yol()
+	await sn(0.5)
+	var q := yerde(MapView.field(get_tree()), AG.boyda(n, bs, s - kala))
+	pl.global_position = q + Vector3(0, 0.4, 0)
+	await sn(1.0)
+	var gor := _gorunen()
+	yaz("%s %d isaret=%s yer=%s oyuncu=%s siradaki=%s" % [ad, i, gor.name if gor else "yok", gor.global_position if gor else Vector3.ZERO, pl.global_position, t.siradaki()])
+	return gor
 
 
 ## Yolun ilk 120 m'si tepeden, kırmızı şeritle (yalnız denemede): evin, tezgâhın içinden geçiyor mu

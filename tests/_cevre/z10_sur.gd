@@ -74,8 +74,11 @@ func _satir(k: String) -> void:
 		await get_tree().create_timer(0.4).timeout
 		yaz("Z10 SON good=%d burnt=%d taste=%s" % [ch._good, ch._burnt, ch._taste_key()])
 		if sen == "yangin":
-			tur(ch, "ziyafet")
-			queue_free()
+			if OS.has_environment("Z10_ON_BIR"):
+				_on_bir()
+			else:
+				tur(ch, "ziyafet")
+				queue_free()
 		else:
 			get_tree().quit()
 
@@ -192,3 +195,27 @@ func _tabak() -> void:
 			i += 1
 			if i in [4, 6, 8, 10]:
 				_kare("gelis%d" % i)
+
+
+## 10Z.2'den sonra Bölüm 11: mutfak hâlâ tütüyor mu (Nihat'ın yolundan ve Tolga'nın yanından)
+func _on_bir() -> void:
+	set_process(false)
+	GameState.chapter_outcomes[10] = "10Z.2"
+	ch.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var c: Node = (load("res://scenes/chapter11.tscn") as PackedScene).instantiate()
+	get_tree().root.add_child(c)
+	get_tree().current_scene = c
+	await get_tree().create_timer(9.0).timeout
+	c.hud.set_fade(0.0)
+	c.player.frozen = true
+	for q: Array in [["uzak", Vector3(-3.0, 0.1, 5.5)], ["yakin", Vector3(-9.6, 0.1, -1.8)]]:
+		c.player.global_position = q[1]
+		for i in 25:
+			c.player.face(Vector3(-13.0, 1.6, -9.0))
+			await get_tree().process_frame
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_jpg("C:/oyun/kare/kapak/z10_onbir_%s.jpg" % q[0], 0.86)
+		yaz("Z10 onbir %s tolga=%s" % [q[0], str(c._tolga_at)])
+	get_tree().quit()

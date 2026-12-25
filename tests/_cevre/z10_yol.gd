@@ -17,20 +17,16 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	var y := Stage._dolas(player, player.global_position, OCAK_TOLGA[0], Callable(), true)
 	_l("dolas %d ms %s" % [Time.get_ticks_msec() - t0, str(y)])
-	for i in 0:
-		var g := Time.get_ticks_msec()
-		await _ocaga(i)
-		_l("ocak%d %d ms, kazana %.2f m, bakis %s" % [i, Time.get_ticks_msec() - g, Vector2(player.global_position.x - STOVES[i].x, player.global_position.z - STOVES[i].z).length(), str(-player.camera.global_basis.z)])
+	var g := Time.get_ticks_msec()
+	await _ocaga(0)
+	_l("ocak0 %d ms" % (Time.get_ticks_msec() - g))
+	for son in [0, 1, 2]:
+		if son > 0:
+			player.global_position = OCAK_TOLGA[son] + Vector3(0, 0.05, 0)
+			kadri.global_position = OCAK_KADRI[son]
+			await get_tree().physics_frame
+			await get_tree().physics_frame
 		g = Time.get_ticks_msec()
-		await _kasik(true, STOVES[i])
-		_kasik(false)
-		_l("kasik %d ms" % (Time.get_ticks_msec() - g))
-	for son in [0, 1]:
-		player.global_position = OCAK_TOLGA[son] + Vector3(0, 0.05, 0)
-		kadri.global_position = OCAK_KADRI[son]
-		await get_tree().physics_frame
-		await get_tree().physics_frame
-		var g := Time.get_ticks_msec()
 		await _kacis(son)
 		_l("kacis%d %d ms" % [son, Time.get_ticks_msec() - g])
 	get_tree().quit()
@@ -43,7 +39,7 @@ func _run() -> void:
 	fatih.set_activity("")
 	fatih.position.y = CampDay.height(fatih.position.x, fatih.position.z)
 	fatih.hold_item(_plate_model(1), false, false)
-	var g = Time.get_ticks_msec()
+	g = Time.get_ticks_msec()
 	await _sultan_gelir(DOOR + Vector3(-1.2, 0, -0.6))
 	_l("sultan %d ms %s" % [Time.get_ticks_msec() - g, str(fatih.global_position)])
 	get_tree().quit()

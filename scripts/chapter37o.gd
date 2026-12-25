@@ -1026,6 +1026,13 @@ func _floor_y(x: float, z: float) -> float:
 	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 4.0, z), Vector3(x, -5.0, z)) if sur.eski_mi \
 		else PhysicsRayQueryParameters3D.create(Vector3(x, 6.0, z), Vector3(x, sur.hendek_dip_y() - 1.0, z))
 	q.collision_mask = 1
+	# Barikatın fıçıları zemin değildir: devrilen fıçının üstünü yer sanıp ipçiyi havadaki fıçıya koyuyordu (sahibi, 26 Aralık)
+	var haric: Array[RID] = []
+	for f in _barrels:
+		if is_instance_valid(f):
+			for g in f.find_children("*", "CollisionObject3D", true, false):
+				haric.append((g as CollisionObject3D).get_rid())
+	q.exclude = haric
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty() or (hit["collider"] as Node).get_parent() is Soldier or (hit["collider"] as Node).get_parent() is Person:
 		return _out_y(x, z)
@@ -1209,7 +1216,11 @@ func _topple(i: int) -> void:
 	var b := _barrels[i]
 	b.set_meta("down", true)
 	barrels_down += 1
-	var to := _on_rubble(b.position + Vector3(randf_range(-0.6, 0.6), 0, 3.6)) + Vector3(0, 0.4, 0)
+	# Yer, düşeceği noktanın KENDİ yüzeyinden sorulur: b.position'ın yüksekliği moloz tepesiydi ve _on_rubble ikisinin büyüğünü
+	# aldığı için fıçı da dökülen toprağı da aşağıda tepe yüksekliğinde havada kalıyordu (sahibi, 26 Aralık)
+	var dx := b.position.x + randf_range(-0.6, 0.6)
+	var dz := b.position.z + 3.6
+	var to := Vector3(dx, _floor_y(dx, dz) + 0.4, dz)
 	var tw := b.create_tween()
 	tw.tween_property(b, "rotation:x", deg_to_rad(95.0), 0.35).set_ease(Tween.EASE_IN)
 	tw.tween_property(b, "position", to, 0.7).set_trans(Tween.TRANS_QUAD)

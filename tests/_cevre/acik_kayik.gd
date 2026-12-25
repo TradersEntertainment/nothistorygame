@@ -1,6 +1,7 @@
 extends Node3D
 ## Kayık yolu mantık denemesi: bash C:/oyun/arac/bassiz.sh res://tests/_cevre/acik_kayik.tscn
-## Sonuna "onarim" yazılırsa yalnız ikinci bölüm koşar (kayıt, düşme, iki kayık, bedel, katı), "devriye" yazılırsa üçüncüsü (devriye, gerçek tuş)
+## Sonuna "onarim" yazılırsa yalnız ikinci bölüm koşar (kayıt, düşme, iki kayık, bedel, katı), "devriye" yazılırsa üçüncüsü (devriye, gerçek tuş),
+## "el" yazılırsa ellerin küreğin sapında kalışı
 ## Kıyı z=0'da, su +z'ye derinleşir; iki iskele (Batı x=-30, Doğu x=60), zincir x=20'de z 60–100 arası.
 const Kayik := preload("res://scripts/acikdunya/kayik_yol.gd")
 
@@ -86,7 +87,7 @@ func _ready() -> void:
 	de("iki iskele, ikişer yer", o.iskeleler["Bati"].size() == 2 and o.iskeleler["Dogu"].size() == 2, str(o.iskeleler["Bati"][0]["yer"]))
 	de("bağlama yeri suda", o.der(o.iskeleler["Bati"][0]["yer"].x, o.iskeleler["Bati"][0]["yer"].z) > 1.0)
 	var sec := OS.get_cmdline_user_args()
-	if "onarim" in sec or "devriye" in sec:
+	if "onarim" in sec or "devriye" in sec or "el" in sec:
 		Engine.time_scale = 6.0
 		var k2 := kayik_yap("k", false)      # sahneye ÖNCE eklenen kendi kayığı
 		var c2 := kayik_yap("c", true)
@@ -97,6 +98,8 @@ func _ready() -> void:
 			await onarim(k2, c2)
 		if "devriye" in sec:
 			await devriye_dene(k2, c2)
+		if "el" in sec:
+			await el_dene(k2)
 		print("SONUC tamam=%d hata=%d" % [ok, kotu])
 		get_tree().quit()
 		return
@@ -675,3 +678,46 @@ func devriye_dene(k: Kayik, c: Kayik) -> void:
 	await sn(0.3)
 	GameState.pad = kol
 	de("kol: RT sağ kürek, eşya kullanılmaz", don < -0.4 and yutuldu, "%.2f rad, kaçan olay %d" % [don, say.n])
+
+
+## Yumruğun ortasının sap ekseninden ekranda görünen sapması (göz doğrusuna dik uzaklık, m); el sapta değilse -1
+func sapma(k: Kayik) -> float:
+	if pl._both_r == Vector3.INF:
+		return -1.0
+	var ters := pl.camera.global_transform.affine_inverse()
+	var en := 0.0
+	for i in 2:
+		var g: OarGrip = k._kavrama[i]
+		var el: Node3D = pl.free_hand if i == 0 else pl.hand
+		var y := el.transform * Player.YUMRUK
+		var h := ters * g.handle_point
+		var n := y.normalized().cross((ters * g.lock_point - h).normalized())
+		if n.length() > 0.05:
+			en = maxf(en, absf(h.dot(n.normalized())))
+	return en
+
+
+## Eller çekişte küreğin sapından ayrılmaz. "yumuşak": Player'ın kendi takibi (düzeltmeden önceki hâl), karşılaştırma için
+func el_dene(k: Kayik) -> void:
+	Engine.time_scale = 1.0
+	k.iskeleye_koy("Bati")
+	pl.global_position = k._yer["cikis"]
+	await sn(0.3)
+	await k.bin_()
+	k.koy(Vector3(-20, 0, 70), PI)
+	for g: Dictionary in [{"ileri": true}, {"sol": true}, {"geri": true}]:
+		k.girdi_disari = g
+		await sn(1.5)
+		var en := [0.0, 0.0]
+		for yeni in 2:
+			var t := 0.0
+			var kare := 0
+			while t < 3.5:
+				if yeni == 0:
+					k._tut_w = 0.0
+				await get_tree().process_frame
+				t += minf(get_process_delta_time(), 0.1)
+				kare += int(t > 0.6 and sapma(k) >= 0.0)
+				if t > 0.6:
+					en[yeni] = maxf(en[yeni], sapma(k))
+			de("eller sapta %s %s" % [g.keys()[0], ["(yumuşak)", "(yeni)"][yeni]], yeni == 0 or (kare > 10 and en[1] < 0.03), "en çok %.1f cm, %d kare" % [en[yeni] * 100.0, kare])
