@@ -95,15 +95,29 @@ func _ready() -> void:
 		_run()
 
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
+
+
 func _build() -> void:
 	# Sedye: iki uzun sırık, üstünde kırmızı örtülü taht ve Hodegetria ikonası (Meryem ve Çocuk, altın zemin)
 	litter = Node3D.new()
 	add_child(litter)
 	# Sırıklar taşıyıcıların sağ omzunda (omuz 1.43 m): eskiden 1.25 m'de gövdelerinin ortasından geçiyordu
-	for sx: float in [-0.55, 0.55]:
-		Props.cyl(litter, 0.05, 4.2, Vector3(sx, LITTER_Y, 0), Color("6a4a2c"), Vector3(90, 0, 0), 6)
-	Props.box(litter, Vector3(1.3, 0.12, 1.4), Vector3(0, LITTER_Y + 0.05, 0), Color("7a1e24"))
-	Props.box(litter, Vector3(1.32, 0.35, 1.42), Vector3(0, LITTER_Y - 0.05, 0), Color("c8a040"))
+	if Mutfak.acik():
+		# yontma sırıklar, kalas döşeme, üstünden dökülen sırma şeritli kızıl örtü (iki düz kutuydu)
+		Mutfak.direkler(litter, [[Vector3(-0.55, LITTER_Y, -2.1), Vector3(-0.55, LITTER_Y, 2.1), 0.048], [Vector3(0.55, LITTER_Y, -2.1), Vector3(0.55, LITTER_Y, 2.1), 0.048],
+			[Vector3(-0.66, LITTER_Y + 0.055, -0.62), Vector3(0.66, LITTER_Y + 0.055, -0.62), 0.035], [Vector3(-0.66, LITTER_Y + 0.055, 0.62), Vector3(0.66, LITTER_Y + 0.055, 0.62), 0.035]], Color("7a5836"), 24)
+		var dk: Array = []
+		for i in 5:
+			dk.append([Vector3(0.25, 0.03, 1.42), Vector3(-0.52 + i * 0.26, LITTER_Y + 0.085, 0), Color("7a5836").darkened(0.08 * (i % 3))])
+		Mutfak.kalaslar(litter, dk)
+		Mutfak.masa_ortusu(litter, Vector3(0, LITTER_Y + 0.108, 0), Vector2(1.32, 1.44), 0.36, Color("7d1c25"), Color("d0a544"))
+	else:
+		for sx: float in [-0.55, 0.55]:
+			Props.cyl(litter, 0.05, 4.2, Vector3(sx, LITTER_Y, 0), Color("6a4a2c"), Vector3(90, 0, 0), 6)
+		Props.box(litter, Vector3(1.3, 0.12, 1.4), Vector3(0, LITTER_Y + 0.05, 0), Color("7a1e24"))
+		Props.box(litter, Vector3(1.32, 0.35, 1.42), Vector3(0, LITTER_Y - 0.05, 0), Color("c8a040"))
 	icon = Node3D.new()
 	icon.position = Vector3(0, ICON_Y, 0)
 	litter.add_child(icon)
@@ -174,28 +188,21 @@ func _build() -> void:
 	add_child(kid)
 	# Saçak (sığınak): tahta sundurma
 	# Evin cephesine yaslanır: duvar tarafı yüksek, cadde tarafı alçak; iki direk cadde tarafında
-	Props.box(self, Vector3(2.4, 0.12, 3.4), SHELTER + Vector3(0.1, 2.6, 0), Color("7a5634"), Vector3(0, 0, 10))
-	for sz: float in [-1.5, 1.5]:
-		Props.cyl(self, 0.07, 2.4, SHELTER + Vector3(-0.95, 1.2, sz), Color("5a3e26"), Vector3.ZERO, 5)
+	if Mutfak.acik():
+		_sacak()
+	else:
+		Props.box(self, Vector3(2.4, 0.12, 3.4), SHELTER + Vector3(0.1, 2.6, 0), Color("7a5634"), Vector3(0, 0, 10))
+		for sz: float in [-1.5, 1.5]:
+			Props.cyl(self, 0.07, 2.4, SHELTER + Vector3(-0.95, 1.2, sz), Color("5a3e26"), Vector3.ZERO, 5)
 	# Kubbedeki ışık (25 Mayıs akşamı)
 	dome_light = Node3D.new()
 	dome_light.position = DOME_LIGHT
 	dome_light.visible = false
 	add_child(dome_light)
-	var g := Props.ball(dome_light, 1.4, Vector3.ZERO, Color("ff3a2a"), Vector3(1.0, 0.7, 1.0), 10, 2.0)
-	g.material_override = Props.mat(Color("ff3a2a"), 1.6, false, "", false)
+	Flame.glow(dome_light, Vector3.ZERO, 5.5, 2.0, Color("ffd0b0"), Color("ff3a20"))      # kenarı eriyen ışık (köşeli kırmızı yumurtaydı)
 	# Kubbeyi saran kızıl hale (ışık kubbenin üstünde görülür, sonra tepeye yükselir)
-	var halo := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 8.0
-	sm.height = 9.0
-	halo.mesh = sm
-	var hm := StandardMaterial3D.new()
-	hm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	hm.albedo_color = Color(1.0, 0.3, 0.2, 0.28)
-	hm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	halo.material_override = hm
+	var halo := Flame.glow(dome_light, Vector3.ZERO, 26.0, 0.75, Color("ff6a4a"), Color("c0201a"))
+	dome_light.remove_child(halo)
 	halo.position = DOME_TOP - DOME_LIGHT
 	halo.name = "Halo"
 	dome_light.add_child(halo)
@@ -210,6 +217,31 @@ func _build() -> void:
 	meter.label_text = tr("UI_CH24_BALANCE")
 	meter.visible = false
 	hud.add_child(meter)
+
+
+## Evin cephesine yaslanan tahta sundurma: yontma direkler, payandalar, mertekler, aralıklı kalas örtü
+func _sacak() -> void:
+	var s := Node3D.new()
+	s.name = "Sacak"
+	s.position = SHELTER
+	add_child(s)
+	var eg := Basis(Vector3.BACK, deg_to_rad(10.0))
+	var o := Vector3(0.1, 2.6, 0)
+	var d: Array = []
+	for sz: float in [-1.5, 1.5]:
+		d.append([Vector3(-0.97, -0.1, sz), Vector3(-0.95, 2.36, sz), 0.075])
+		d.append([Vector3(-0.95, 1.75, sz), Vector3(-0.95, 2.34, sz * 0.62), 0.042])
+		d.append([Vector3(-0.95, 1.95, sz), Vector3(-0.45, 2.44, sz), 0.042])
+	d.append([Vector3(-0.95, 2.36, -1.75), Vector3(-0.95, 2.38, 1.75), 0.07])
+	d.append([Vector3(1.12, 2.72, -1.75), Vector3(1.12, 2.72, 1.75), 0.06])
+	for k in 5:
+		var z := -1.5 + k * 0.75
+		d.append([o + eg * Vector3(-1.2, -0.06, z), o + eg * Vector3(1.15, -0.06, z), 0.045])
+	Mutfak.direkler(s, d, Color("6b4c30"), 41)
+	var l: Array = []
+	for k in 9:      # kalaslar saçağa koşut, üstteki alttakinin üstüne biner (yağmur suyu akar)
+		l.append([Vector3(3.5 + 0.07 * ((k * 2) % 3), 0.032, 0.32), o + eg * Vector3(-1.12 + k * 0.275, 0.005 + 0.012 * (k % 2), 0.02 * (k % 3 - 1)), Color("836040").darkened(0.07 * ((k * 5) % 4)), Basis(Vector3.BACK, deg_to_rad(6.5)) * Basis(Vector3.UP, PI * 0.5)])
+	Mutfak.kalaslar(s, l)
 
 
 ## Dost Niko: şehirdeki nöbet yerinde değil (city.niko gizli kalır), alayda Tolga'nın yanında yürür.
@@ -249,18 +281,38 @@ func _place_niko() -> void:
 ## Hodegetria: yordamsal boyanmış pano (IconArt), iki yüzü de boyalı (alayda iki yandan görülür); yaldızlı çerçeve,
 ## kabaşon taşlar.
 func _build_icon(root: Node3D) -> void:
-	var gold := Color("c8a850")
-	Props.box(root, Vector3(0.92, 1.22, 0.07), Vector3(0, 0.62, 0), Color("4a2e1c"))
-	for y: float in [0.0, 1.24]:
-		Props.box(root, Vector3(0.98, 0.07, 0.1), Vector3(0, y, 0), gold)
-	for sx: float in [-0.47, 0.47]:
-		Props.box(root, Vector3(0.07, 1.3, 0.1), Vector3(sx, 0.62, 0), gold)
+	var gold := Color("a8842e")
+	if Mutfak.acik():
+		# yaldızlı gümüş kaplama çerçeve: pahlı kalın kenar, içte ince burgu, aralarda çakma gülçeler (düz çıtalardı)
+		var o := preload("res://scripts/level/ofis.gd").new()
+		o.kutu(Transform3D(Basis(), Vector3(0, 0.62, 0)), Vector3(0.92, 1.22, 0.06), 0.01, Color("4a2e1c"))
+		for y: float in [0.0, 1.24]:
+			o.kutu(Transform3D(Basis(), Vector3(0, y, 0)), Vector3(1.03, 0.09, 0.1), 0.022, gold, "parlak")
+			o.boru(Vector3(-0.42, y + (0.056 if y < 0.5 else -0.056), 0.045), Vector3(0.42, y + (0.056 if y < 0.5 else -0.056), 0.045), 0.011, gold.darkened(0.25), "parlak", 8)
+			o.boru(Vector3(-0.42, y + (0.056 if y < 0.5 else -0.056), -0.045), Vector3(0.42, y + (0.056 if y < 0.5 else -0.056), -0.045), 0.011, gold.darkened(0.25), "parlak", 8)
+		for sx: float in [-0.47, 0.47]:
+			o.kutu(Transform3D(Basis(), Vector3(sx, 0.62, 0)), Vector3(0.09, 1.2, 0.098), 0.022, gold, "parlak")
+			for sz: float in [0.045, -0.045]:
+				o.boru(Vector3(sx - signf(sx) * 0.056, 0.05, sz), Vector3(sx - signf(sx) * 0.056, 1.19, sz), 0.011, gold.darkened(0.25), "parlak", 8)
+		for sz: float in [1.0, -1.0]:
+			var B := Basis(Vector3.RIGHT, PI * 0.5 * sz)
+			for p: Vector2 in [Vector2(-0.24, 0.0), Vector2(0.24, 0.0), Vector2(-0.24, 1.24), Vector2(0.24, 1.24), Vector2(-0.47, 0.31), Vector2(0.47, 0.31), Vector2(-0.47, 0.93), Vector2(0.47, 0.93)]:
+				o.torna(Transform3D(B, Vector3(p.x, p.y, 0.048 * sz)), [[0.03, 0.0], [0.028, 0.006], [0.018, 0.006], [0.012, 0.012], [0.0, 0.013]], gold.lightened(0.12), 10, "parlak")
+			for p: Vector2 in [Vector2(-0.47, 0.0), Vector2(0.47, 0.0), Vector2(-0.47, 1.24), Vector2(0.47, 1.24), Vector2(0.0, 1.24), Vector2(0.0, 0.0), Vector2(-0.47, 0.62), Vector2(0.47, 0.62)]:
+				o.torna(Transform3D(B, Vector3(p.x, p.y, 0.047 * sz)), [[0.042, 0.0], [0.04, 0.008], [0.031, 0.01], [0.03, 0.002], [0.0, 0.002]], gold.darkened(0.1), 16, "parlak")
+		o.kur(root)
+	else:
+		Props.box(root, Vector3(0.92, 1.22, 0.07), Vector3(0, 0.62, 0), Color("4a2e1c"))
+		for y: float in [0.0, 1.24]:
+			Props.box(root, Vector3(0.98, 0.07, 0.1), Vector3(0, y, 0), gold)
+		for sx: float in [-0.47, 0.47]:
+			Props.box(root, Vector3(0.07, 1.3, 0.1), Vector3(sx, 0.62, 0), gold)
 	var gems := [Color("8a1a2a"), Color("1a5a4a"), Color("2a3a7a")]
 	var spots := [Vector2(-0.47, 0.0), Vector2(0.47, 0.0), Vector2(-0.47, 1.24), Vector2(0.47, 1.24), Vector2(0.0, 1.24),
 		Vector2(0.0, 0.0), Vector2(-0.47, 0.62), Vector2(0.47, 0.62)]
 	for i in spots.size():
 		for sz: float in [0.055, -0.055]:
-			Props.ball(root, 0.028, Vector3(spots[i].x, spots[i].y, sz), gems[i % 3], Vector3(1, 1, 0.6), 6)
+			Props.ball(root, 0.028, Vector3(spots[i].x, spots[i].y, sz), gems[i % 3], Vector3(1, 1, 0.6), 14)
 	var tex: ImageTexture = preload("res://scripts/level/icon_art.gd").hodegetria()
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = tex
@@ -268,7 +320,7 @@ func _build_icon(root: Node3D) -> void:
 	m.metallic_specular = 0.6
 	m.emission_enabled = true
 	m.emission_texture = tex
-	m.emission_energy_multiplier = 0.2
+	m.emission_energy_multiplier = 0.06
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	for side: float in [1.0, -1.0]:
 		var q := MeshInstance3D.new()
@@ -288,12 +340,33 @@ var _puddles: Node3D
 func _wet(on: bool) -> void:
 	city.set_wet(1.0 if on else 0.0)
 	if on and _puddles == null:
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.2, 0.22, 0.26, 0.82)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.roughness = 0.04
-		mat.metallic = 0.3
-		mat.metallic_specular = 1.0
+		# (on dört köşeli düz disklerdi) kıyısı girintili su: gürültüyle biçimlenen kenar, ıslak koyu çeper, gökten yansıyan parlaklık
+		var sh := Shader.new()
+		sh.code = """shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back, specular_schlick_ggx;
+uniform sampler2D gurultu : hint_default_white, filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 g = texture(gurultu, wp.xz / 3.1).rg;
+	vec2 g2 = texture(gurultu, wp.xz / 1.1 + 0.4).rg;
+	float r = length(UV * 2.0 - 1.0) + (g.x - 0.5) * 1.1 + (g2.y - 0.5) * 0.3;
+	float su = 1.0 - smoothstep(0.62, 0.68, r);
+	float islak = 1.0 - smoothstep(0.66, 0.92, r);
+	vec2 d = vec2(sin(wp.x * 23.0 + TIME * 5.0 + g.x * 9.0), cos(wp.z * 21.0 - TIME * 4.3 + g.y * 9.0)) * 0.035 * su;
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(d.x, 0.0, d.y, 0.0)).xyz);
+	float f = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
+	ALBEDO = mix(vec3(0.05, 0.05, 0.055), mix(vec3(0.07, 0.08, 0.1), vec3(0.34, 0.38, 0.46), f), su);
+	ROUGHNESS = mix(0.5, 0.05, su);
+	SPECULAR = mix(0.3, 0.9, su);
+	ALPHA = max(su * 0.86, islak * 0.42);
+}
+"""
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		mat.set_shader_parameter("gurultu", load("res://assets/textures/zemin_gurultu.png"))
+		var pm := PlaneMesh.new()
+		pm.size = Vector2(2.0, 2.0)
 		_puddles = Node3D.new()
 		add_child(_puddles)
 		var rng := RandomNumberGenerator.new()
@@ -302,15 +375,10 @@ func _wet(on: bool) -> void:
 			var z := rng.randf_range(-34.0, 12.0)
 			var p := Vector3(_route_at(clampf((z - ROUTE_A.z) / (ROUTE_B.z - ROUTE_A.z), 0.0, 1.0)).x + rng.randf_range(-3.6, 3.6), 0.012, z)
 			var d := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 1.0
-			cm.bottom_radius = 1.0
-			cm.height = 0.01
-			cm.radial_segments = 14
-			d.mesh = cm
+			d.mesh = pm
 			d.material_override = mat
 			d.position = p
-			var r := rng.randf_range(0.35, 1.1)
+			var r := rng.randf_range(0.35, 1.1) * 1.45
 			d.scale = Vector3(r, 1.0, r * rng.randf_range(0.45, 0.85))
 			d.rotation.y = rng.randf() * TAU
 			d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -736,7 +804,18 @@ func _build_flood() -> void:
 	rings.position = Vector3(0, 0.03, -6.0)
 	flood.add_child(rings)
 	# Saçak altındaki kuru yer: kapı önünde yüksek eşik taşı
-	Props.solid(flood, Vector3(1.8, 0.5, 1.3), SHELTER + Vector3(0.2, 0.25, 0.0), Color("a8a090"))
+	if Mutfak.acik():
+		Mutfak.kati(flood, Vector3(1.8, 0.5, 1.3), SHELTER + Vector3(0.2, 0.25, 0.0))
+		var bl: Array = []
+		var e := SHELTER + Vector3(0.2, 0, 0)
+		for i in 3:
+			bl.append([e + Vector3(-0.6 + i * 0.6, 0.0, 0.33), Vector3(0.585, 0.25, 0.62), 0.6 * (i - 1), Color("a39a88").darkened(0.06 * (i % 3))])
+			bl.append([e + Vector3(-0.6 + i * 0.6, 0.0, -0.33), Vector3(0.585, 0.25, 0.62), -0.5 * (i - 1), Color("9a917f").darkened(0.05 * ((i + 1) % 3))])
+		for i in 2:
+			bl.append([e + Vector3(-0.45 + i * 0.9, 0.245, 0.0), Vector3(0.88, 0.245, 1.27), 0.4 * (i * 2 - 1), Color("aca391").darkened(0.07 * i)])
+		Moloz.blok(flood, bl, "Tas_Esik")
+	else:
+		Props.solid(flood, Vector3(1.8, 0.5, 1.3), SHELTER + Vector3(0.2, 0.25, 0.0), Color("a8a090"))
 
 
 func _set_flood(k: float) -> void:
@@ -768,8 +847,16 @@ func _kid_step() -> void:
 	rise.tween_method(_set_flood, 0.25, 1.0, total)
 	if niko:
 		# Niko saçağa koşar ve önüne bir kapı kanadı yatırır: su saçağa geç gelir (katı değil: eşiğe yürünür)
-		var leaf := Props.box(flood, Vector3(0.09, 0.32, 2.2), SHELTER + Vector3(-1.25, 0.12, 0.2), Color("6a4a2c"), Vector3(0, 0, -12))
-		Props.box(leaf, Vector3(0.11, 0.05, 2.0), Vector3(0.0, 0.08, 0.0), Color("4a3220"))
+		var leaf := Node3D.new()
+		leaf.position = SHELTER + Vector3(-1.25, 0.12, 0.2)
+		leaf.rotation_degrees = Vector3(0, 0, -12)
+		flood.add_child(leaf)
+		var ll: Array = []
+		for i in 3:      # yan yatmış kapı kanadı: üç tahta, iki kuşak (düz levhaydı)
+			ll.append([Vector3(0.05, 0.2, 2.2), Vector3(0, -0.1 + i * 0.205, 0), Color("6f4e2f").darkened(0.07 * i)])
+		for z: float in [-0.75, 0.75]:
+			ll.append([Vector3(0.04, 0.62, 0.13), Vector3(-0.045, 0.1, z), Color("55391f")])
+		Mutfak.kalaslar(leaf, ll)
 		# Niko saçağa koşar (yerinden ışınlanıyordu); kapı kanadı o varınca yatar
 		var nto := SHELTER + Vector3(-1.4, 0, -2.2)
 		niko.face_toward(nto)
