@@ -175,6 +175,12 @@ func _tasi() -> void:
 			if not ss._kendi.has(c.get_instance_id()):
 				ek.append("%s/%s(%s)" % [k.name, c.name, c.get_class()])
 	_bak("set kendiliginden dugum eklemez", ek.is_empty(), str(ek))
+	# aşağıdaki bölük (formation) bastığı yerdeki dinlenen kümeyi bilerek kaldırır (ova_yolu.ac), küme taşınan sette geri
+	# gelmez: ölçü kümesiz hâlden alınır, kaç düğüm eksildiği yazılır
+	var kume0 := ss.find_children("*", "", true, false).size()
+	preload("res://scripts/level/ova_yolu.gd").ac(ss.field, Rect2(-40.0 - 8 * 0.8 - 1.0, 123.0 - 4 * 0.8 - 1.0, 8 * 1.6 + 2.0, 4 * 1.6 + 2.0))
+	await _kare(3)
+	print("SUREMANET bolugun kaldirdigi ova kumesi %d dugum" % (kume0 - ss.find_children("*", "", true, false).size()))
 	var iz0 := _iz(ss)
 	var gok0 := _gok(ss)
 	var st0 := _statikler()

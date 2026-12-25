@@ -496,16 +496,20 @@ void fragment() {
 		vec3 tw = vec3(t2.x, 0.0, t2.y) * egim2.x + vec3(0.0, egim2.y, 0.0);
 		NORMAL = normalize(NORMAL + mat3(VIEW_MATRIX) * tw);
 	}
+	// Türevler dalın DIŞINDA: dalın içinde alınınca yakınlık sınırındaki 2×2 pikselde tanımsızdı, normal bozuluyor, taşta
+	// gözle birlikte gezen siyah noktalı çizgi çıkıyordu
+	vec3 dpx = dFdx(VERTEX);
+	vec3 dpy = dFdy(VERTEX);
+	float bhx = dFdx(bh);
+	float bhy = dFdy(bh);
 	if (bk > 0.001 && moloz < 0.5) {
 		// TUR-14: türev kabartması (görüş uzayı): yükseklik alanının ekran türevlerinden yüzey eğimi
-		vec3 dpx = dFdx(VERTEX);
-		vec3 dpy = dFdy(VERTEX);
 		vec3 nn0 = normalize(NORMAL);
 		vec3 r1 = cross(dpy, nn0);
 		vec3 r2 = cross(nn0, dpx);
 		float det = dot(dpx, r1);
-		vec3 grd = sign(det) * (dFdx(bh) * r1 + dFdy(bh) * r2);
-		NORMAL = normalize(mix(nn0, normalize(abs(det) * nn0 - grd), clamp(bk, 0.0, 1.0)));
+		vec3 grd = sign(det) * (bhx * r1 + bhy * r2);
+		NORMAL = normalize(mix(nn0, normalize(abs(det) * nn0 - grd + nn0 * 1e-12), clamp(bk, 0.0, 1.0)));
 	}
 	if (moloz > 0.5) {
 		c = tas * vec3(1.0, 0.96, 0.9) * (0.7 + 0.25 * vn(wpos.xz * 2.7 + wpos.y * 1.9)) * (0.85 + 0.15 * h21(floor(wpos.xz * 1.3)));

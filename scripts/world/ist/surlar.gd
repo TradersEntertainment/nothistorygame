@@ -858,7 +858,8 @@ static func _ic_poterna_oyuk(root: Node3D, d: Dictionary, px: float, stone: Colo
 	var hs := IC_PO_HS
 	var tepe := hs + r
 	var D := IC_PO_D
-	_s(root, Vector3(px - r, tepe, zi0), Vector3(px + r, HW, zi1), stone, "ashlar", lod, true)
+	# geçitte dolgu 2 cm yukarıdan başlar: tonozun arkalığı kilit derzinde dolgunun aydınlık altına giriyordu
+	_s(root, Vector3(px - r, tepe + (0.02 if gecit else 0.0), zi0), Vector3(px + r, HW, zi1), stone, "ashlar", lod, true)
 	if gecit:
 		_s(root, Vector3(px - r, -1.0, zi0 - 0.1), Vector3(px + r, -0.012, zi1), stone.darkened(0.12), "flagstone", lod, true)      # taban
 	else:
@@ -965,8 +966,12 @@ static func _ic_gecit_tas(ag: Object, px: float, zi0: float, zi1: float, rng: Ra
 	var z1 := zi1 - 0.34
 	var koyu := func(z: float) -> float:      # ağızdan uzaklaştıkça
 		return 0.08 + 0.46 * smoothstep(0.0, 1.9, minf(z - zi0, zi1 - z))
-	# yan duvarlar: her sıra kendi derziyle, taşlar 0–10 mm oynak
+	# yan duvarlar: her sıra kendi derziyle, taşlar 0–10 mm oynak; ardında gölgede kalmış koyu harç (derzden sur gövdesinin
+	# aydınlık yüzü görünüyor, derzler taştan parlak duruyordu)
+	var harc := Color(0.33, 0.30, 0.26, KESME_A)
 	for sx: float in [-1.0, 1.0]:
+		var xh := px + sx * (r - 0.003)
+		ag.quad(Vector3(xh, -0.02, z1), Vector3(xh, -0.02, z0), Vector3(xh, hs, z0), Vector3(xh, hs, z1), Vector3(-sx, 0, 0), harc)
 		var y := -0.02
 		while y < hs - 0.02:
 			var hh := minf(rng.randf_range(0.27, 0.38), hs - y)
@@ -1009,7 +1014,8 @@ static func _ic_gecit_tas(ag: Object, px: float, zi0: float, zi1: float, rng: Ra
 					Vector3(-cos(m), -sin(m), 0), c)
 		z -= u
 		k += 1
-	# döşeme: enine iki üç taş, ortası ayak aşındığından açık
+	# döşeme: enine iki üç taş, ortası ayak aşındığından açık; derzine toprak dolmuş
+	ag.quad(Vector3(px - r, -0.009, zi1 - 0.02), Vector3(px + r, -0.009, zi1 - 0.02), Vector3(px + r, -0.009, zi0 - 0.05), Vector3(px - r, -0.009, zi0 - 0.05), Vector3.UP, harc)
 	z = zi1 - 0.02
 	while z > zi0 - 0.05:
 		var u := minf(rng.randf_range(0.46, 0.74), z - zi0 + 0.1)
@@ -1018,7 +1024,7 @@ static func _ic_gecit_tas(ag: Object, px: float, zi0: float, zi1: float, rng: Ra
 			var xa: float = px + float(bol[i]) + 0.008
 			var xb: float = px + float(bol[i + 1]) - 0.008
 			var orta := 1.0 - absf((xa + xb) * 0.5 - px) / r
-			var c := (ton.call() as Color).darkened(clampf(koyu.call(z - u * 0.5) + 0.16 - 0.14 * orta, 0.0, 0.7))
+			var c := (ton.call() as Color).darkened(clampf(0.4 * float(koyu.call(z - u * 0.5)) + 0.12 - 0.12 * orta, 0.0, 0.7))
 			var yu := rng.randf_range(-0.004, 0.004)
 			ag.quad(Vector3(xa, yu, z - 0.008), Vector3(xb, yu, z - 0.008), Vector3(xb, yu, z - u + 0.008), Vector3(xa, yu, z - u + 0.008), Vector3.UP, c)
 		z -= u

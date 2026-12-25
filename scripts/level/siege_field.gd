@@ -21,6 +21,7 @@ const STONE := Color("cdbd9e")
 const WOOD := Color("7a5634")
 const WICKER := Color("66502f")
 const EARTH := Color("5a4630")
+const KUYU_YERI := [Rect2(-619.2, 117.1, 20.2, 16.4), Rect2(40.8, 117.1, 20.2, 15.4)]      # lağım kuyularının ağzı (acikdunya/lagim_agzi.gd): bölük ve ateş düşmez
 const GAPS := [-70.0, 70.0, -210.0, 210.0, -350.0, 350.0, -490.0, 490.0, -630.0, 630.0]   # siperdeki geçitler
 const LANE_Z := 116.8          # setin hemen ardındaki yol (bölüklerin ve ateşlerin önünde, boş)
 const COATS := [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a"), Color("8a6a4a"), Color("6a4a3a"), Color("c98a3a")]
@@ -1581,7 +1582,9 @@ func _troops() -> void:
 		blocks.append(p)
 	var men: Array = []
 	for b: Vector3 in blocks:
-		_ova_dolu.append([b, 8.5])
+		var kuyuda := _kuyu_yeri(b, 8.5)      # sayı çekilişi aynı kalsın diye sırası atlanmaz, yalnız dizilmez
+		if not kuyuda:
+			_ova_dolu.append([b, 8.5])
 		var coat: Color = COATS[rng.randi() % COATS.size()]
 		var face := PI + rng.randf_range(-0.12, 0.12)
 		var bb := Basis(Vector3.UP, face)
@@ -1590,7 +1593,12 @@ func _troops() -> void:
 				var lp := _saf(i, j, 8, 5, b.x)
 				var q := b + bb * lp
 				q.y = surf(q.x, q.z)
-				men.append([Transform3D(Basis(Vector3.UP, face + rng.randf_range(-0.38, 0.38)), q), coat])
+				var er := [Transform3D(Basis(Vector3.UP, face + rng.randf_range(-0.38, 0.38)), q), coat]
+				if not kuyuda:
+					men.append(er)
+		if kuyuda:
+			rng.randi()
+			continue
 		var fp := b + bb * Vector3(0, 0, 4.6)
 		fp.y = surf(fp.x, fp.z)
 		bd.sancak(fp, 5.5, 2.1, 1.4, [Color("b3262d"), Color("2e6a3a"), Color("f0ece0")][rng.randi() % 3])
@@ -1617,6 +1625,12 @@ func _troops() -> void:
 				busy = true
 		if busy:
 			continue
+		if _kuyu_yeri(p, 2.4):      # çekiliş aynı kalır: öteki ateşler yerinden oynamaz
+			for k in rng.randi_range(4, 7):
+				rng.randf()
+				rng.randf()
+				rng.randi()
+			continue
 		p.y = surf(p.x, p.z)
 		fire_xf.append(p)
 		_ova_dolu.append([p, 2.4])
@@ -1639,6 +1653,13 @@ func _troops() -> void:
 		_soldiers(ring, null, false)
 	else:
 		Crowd.place(self, Scenery.ates_halkasi(ring), true, false)
+
+
+static func _kuyu_yeri(p: Vector3, r: float) -> bool:
+	for k: Rect2 in KUYU_YERI:
+		if k.grow(r).has_point(Vector2(p.x, p.z)):
+			return true
+	return false
 
 
 ## Bölükte bir erin yeri: saflar cetvelle çizilmiş gibi değil (haftalardır siperde bekleyen adamlar): dalgalı sıra, oynak
