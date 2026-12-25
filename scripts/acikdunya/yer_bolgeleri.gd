@@ -167,7 +167,12 @@ static func _kutu_of(c: PackedVector2Array, pay := 0.0) -> Rect2:
 	return r.grow(pay)
 
 
+static var _v2: Array = []
+
+
 static func v2() -> Array:
+	if not _v2.is_empty():
+		return _v2
 	var o: Array = []
 	var kara := IstGeo.yol("kara_suru")
 	var halic := IstGeo.yol("halic_suru")
@@ -221,4 +226,5 @@ static func v2() -> Array:
 			return false, -1, {"kutu": kk.grow(50.0)}))
 	o.append(yap("galata", "galata", func(p: Vector3) -> bool: return IstGeo.galata_ici(p.x, p.z), -1, {"kutu": _kutu_of(IstGeo.kiyi("galata"))}))
 	o.append(yap("sehir", "sehir", func(p: Vector3) -> bool: return IstGeo.sehir_ici(p.x, p.z), -1, {"kutu": _kutu_of(IstGeo.kiyi("yarimada"))}))
+	_v2 = o
 	return o

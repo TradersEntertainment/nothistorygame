@@ -244,7 +244,28 @@ func _yasak_yer() -> void:
 	ok = await _bekle(20.0, func() -> bool: return "1>2" in iz or "0>2" in iz)
 	_say("çalma: yalnız gören varsa", not yok and var_ and ok, " ".join(iz))
 	asker.queue_free()
-	# 7) kalabalığa karışma
+	# 7) sırada oturma: yanına gelince istem, oturunca göz iner, zıplama tuşu kaldırır
+	await _yeni({"sahip": "O", "O": [Yer.GOZ, Yer.GOZ], "kagit": [], "kilik": true})
+	var b: Dictionary = yk.bank(Vector3(3, 0, 8), 0.0)
+	await _git(b["giris"], 3.0, 8.0)
+	await _bekle(1.0, func() -> bool: return pl.zone_focus != "")
+	pl.interacted.emit(pl.zone_focus)
+	await _bekle(0.8, func() -> bool: return false)
+	var oturdu: bool = pl.pinned and pl.seated and yk.gizli() and pl.eye_height < 1.2
+	Input.action_press("jump")
+	await _bekle(0.6, func() -> bool: return not pl.pinned)
+	Input.action_release("jump")
+	_say("sıraya oturdu, kalktı", oturdu and not pl.pinned and not pl.seated and absf(pl.global_position.y) < 0.3, " ".join(iz))
+	(b["dugum"] as Node).queue_free()
+	# 8) Trespass yerine: içeri giren yakalanıp güvenli yere bırakılır
+	yk.queue_free()
+	pl.global_position = Vector3(0, 0.05, -4)
+	yk = YK.trespass_gibi(self, pl, hud, func(p: Vector3) -> bool: return p.z > 0.0, func() -> Vector3: return Vector3(-9, 0, -9), Vector3(6, 0, 20))
+	yk.olc = true
+	await _git(Vector3(0, 0, 12), 3.0, 8.0)
+	ok = await _bekle(40.0, func() -> bool: return yk.caught == 1 and not yk._busy)
+	_say("Trespass bağlantısıyla aynı", ok and pl.global_position.distance_to(Vector3(-9, 0, -9)) < 1.0 and yk is Trespass)
+	# 9) kalabalığa karışma
 	await _yeni({"sahip": "O", "O": [Yer.GOZ, Yer.GOZ], "kagit": [], "kilik": true}, {"kalabalik": func(_p: Vector3) -> int: return 4})
 	await _git(Vector3(0, 0, 8), 3.0, 5.0)
 	await _bekle(0.5, func() -> bool: return false)
@@ -286,7 +307,9 @@ func _olc(ad: String, hedef: Vector3, sn: float, hiz := 3.0) -> Array:
 	var u: PackedInt32Array = yk.us_l
 	u.sort()
 	var t := 0.0
-	for x in u:
-		t += x
+	# Makine doluyken işletim sistemi süreci birkaç kez durduruyor: en uzun %2 ortalamaya katılmaz (ayrıca yazılır)
 	var n := maxi(1, u.size())
-	return [ad, t / n, u[n / 2], u[int(n * 0.95)], u[-1]]
+	var son := maxi(1, int(n * 0.98))
+	for i in son:
+		t += u[i]
+	return [ad, t / son, u[n / 2], u[int(n * 0.95)], u[-1]]

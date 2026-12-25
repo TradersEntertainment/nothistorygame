@@ -154,6 +154,7 @@ func _ready() -> void:      # Trespass'ın üç hazır savunucusu kurulmaz: nöb
 	_goz = Goz.new()
 	hud.add_child(_goz)
 	player.interacted.connect(_etkilesim)
+	_cerceve_bak(0.0)      # bölgeler yükleme perdesinin altında kurulsun (v2'de bir kez ~100 ms)
 
 
 func _exit_tree() -> void:
