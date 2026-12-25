@@ -448,30 +448,39 @@ void fragment() {
 	return _bant_mat
 
 
-## Ot öbeği: 7 ince, eğik yaprak (iki yüzlü üçgen; piramit değil)
+## Ot öbeği: 14 ince yaprak, boyları karışık; her biri dipten dik çıkıp ucunda kıvrılır, kimi kurumuş (7 geniş düz üçgendi:
+## duvar dibinde kâğıttan kesilmiş sarı yıldız gibi duruyordu)
 static func ot_mesh() -> ArrayMesh:
 	if _ot != null:
 		return _ot
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for k in 7:
-		var a := TAU * k / 7.0 + _h(k, 3) * 0.6
-		var r := 0.04 + 0.08 * _h(k, 5)
-		var base := Vector3(cos(a) * r, 0.0, sin(a) * r)
-		var lean := Vector3(cos(a), 0.0, sin(a)) * (0.12 + 0.18 * _h(k, 9))
-		var hgt := 0.35 + 0.35 * _h(k, 7)
-		var side := Vector3(-sin(a), 0.0, cos(a)) * 0.035
-		var tip := base + lean + Vector3(0, hgt, 0)
-		# TUR-7: tozlu-solgun (uç sarı diken gibi parlamasın)
-		var c0 := Color(0.50, 0.52, 0.32)
-		var c1 := Color(0.68, 0.64, 0.44)
-		for f in 2:
-			var v := [base - side, base + side, tip] if f == 0 else [base + side, base - side, tip]
-			var nr := (Vector3(0, 0.4, 0) + Vector3(cos(a), 0, sin(a)) * (1.0 if f == 0 else -1.0)).normalized()
-			for m in 3:
-				st.set_color(c1 if m == 2 else c0)
-				st.set_normal(nr)
-				st.add_vertex(v[m])
+	for k in 14:
+		var a := TAU * k / 14.0 * 2.0 + _h(k, 3) * 1.3
+		var r := 0.015 + 0.085 * _h(k, 5)
+		var yon := Vector3(cos(a), 0.0, sin(a))
+		var base := yon * r
+		var hgt := 0.16 + 0.42 * _h(k, 7) * _h(k, 7) + 0.06 * _h(k, 13)
+		var egim := hgt * (0.22 + 0.55 * _h(k, 9))
+		var yb := a + (_h(k, 11) - 0.5) * 1.6
+		var side := Vector3(-sin(yb), 0.0, cos(yb)) * (0.0085 + 0.006 * _h(k, 15))
+		var orta := base + yon * egim * 0.30 + Vector3(0, hgt * 0.60, 0)
+		var tip := base + yon * egim + Vector3(0, hgt * (0.98 - 0.25 * _h(k, 9)), 0)
+		var kuru := _h(k, 17) > 0.62
+		var c0 := Color(0.36, 0.38, 0.22) if not kuru else Color(0.46, 0.41, 0.27)
+		var c1 := Color(0.50, 0.52, 0.32) if not kuru else Color(0.60, 0.54, 0.37)
+		var c2 := Color(0.60, 0.60, 0.40) if not kuru else Color(0.68, 0.61, 0.43)
+		var nr := (Vector3(0, 0.9, 0) + yon * 0.5).normalized()
+		for v: Array in [[base - side, c0], [base + side, c0], [orta + side * 0.8, c1], [base - side, c0], [orta + side * 0.8, c1], [orta - side * 0.8, c1],
+				[orta - side * 0.8, c1], [orta + side * 0.8, c1], [tip, c2]]:
+			st.set_color(v[1])
+			st.set_normal(nr)
+			st.add_vertex(v[0])
+		for v: Array in [[base + side, c0], [base - side, c0], [orta + side * 0.8, c1], [orta + side * 0.8, c1], [base - side, c0], [orta - side * 0.8, c1],
+				[orta + side * 0.8, c1], [orta - side * 0.8, c1], [tip, c2]]:
+			st.set_color(v[1])
+			st.set_normal(nr)
+			st.add_vertex(v[0])
 	_ot = st.commit()
 	return _ot
 

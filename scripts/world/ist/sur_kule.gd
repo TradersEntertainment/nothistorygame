@@ -334,12 +334,80 @@ static func _kemer(tas: Ag, koyu: Ag, tug: Ag, o: Vector3, t: Vector3, nrm: Vect
 		return
 	# söve (iki yan), denizlik, kemer taşları (yüzden 0,22 m çıkar; açıklığın içi gölgede kalır)
 	var dp := 0.22
-	tas.kutu(o - t * (r + 0.13), t, nrm, 0.26, hy, dp)
-	tas.kutu(o + t * (r + 0.13), t, nrm, 0.26, hy, dp)
+	# söve taşları üst üste tek tek (boy, en ve çıkıntı taştan taşa değişir; tek parça düz direk duvar deseniyle bölünüyordu)
+	for yan: float in [-1.0, 1.0]:
+		var y := 0.0
+		var k := 0
+		while y < hy - 0.02:
+			var h1 := IstSurlarKapi._h(o.x * 0.37 + yan * 3.0 + float(k), o.y + w)
+			var h2 := IstSurlarKapi._h(o.z * 0.41 + float(k) * 1.7, yan + h)
+			var s := (0.36 + 0.24 * h1) * minf(1.0, w)
+			if hy - y - s < 0.22:
+				s = hy - y
+			var en := (0.27 if k % 2 == 0 else 0.43) * minf(1.0, w * 0.85) + 0.03 * h2
+			_sove_tasi(tug, o + t * yan * (r + en * 0.5) + Vector3.UP * y, t, nrm, en, s - 0.012, dp - 0.05 * h2, IstSurlarKapi.tas_renk(h1))
+			y += s
+			k += 1
 	tas.kutu(o - Vector3.UP * 0.16, t, nrm, w + 0.6, 0.16, dp + 0.06)
 	# TUR-14: kemer 7 iri Props tuğla kutusu (parlak turuncu toon, 40 × 34 cm) değil, Romanos kemerinin kalemi (kesme taş kama +
 	# üçer tuğla demeti, harç yatağı; sur taşı gölgelendiricisi; tug ağı artık o malzemede). Eski çıkıntı ≈ 0,2 m.
 	IstSurlarKapi.arch_yon(tug, cen - f - Vector3.UP * 0.13, t, nrm, r + 0.02, 0.36, false)
+
+
+## Söve taşı: ön kenarı pahlı kesme taş (o: duvar yüzünde taşın alt orta noktası)
+static func _sove_tasi(ag: Ag, o: Vector3, t: Vector3, nrm: Vector3, w: float, h: float, dp: float, col: Color) -> void:
+	var pah := 0.022
+	var d: Array = []      # duvar yüzü, pah dibi, ön yüz: dörder köşe
+	for q: Array in [[0.0, 0.0], [dp - pah, 0.0], [dp, pah]]:
+		var x := w * 0.5 - float(q[1])
+		var g := o + nrm * float(q[0])
+		d.append([g - t * x + Vector3.UP * float(q[1]), g + t * x + Vector3.UP * float(q[1]),
+			g + t * x + Vector3.UP * (h - float(q[1])), g - t * x + Vector3.UP * (h - float(q[1]))])
+	ag.quad(d[2][0], d[2][1], d[2][2], d[2][3], nrm, col)
+	var yon := [Vector3.DOWN, t, Vector3.UP, -t]
+	for i in 4:
+		var j := (i + 1) % 4
+		ag.quad(d[0][i], d[0][j], d[1][j], d[1][i], yon[i], col.darkened(0.05))
+		ag.quad(d[1][i], d[1][j], d[2][j], d[2][i], (yon[i] as Vector3) + nrm, col)
+
+
+## Kule kapısının kanadı: kemere oturan altı meşe tahta, üç demir kuşak, başlı çivi ve halka. Kuşatmada kule kapısı kapalı
+## durur (açıklık kapkara bir delikti).
+static func _kapi_kanat(ah: Ag, de: Ag, o: Vector3, t: Vector3, nrm: Vector3, w: float, h: float) -> void:
+	var r := w * 0.5
+	var hy := h - r
+	var tw := w / 6.0
+	for i in 6:
+		var h1 := IstSurlarKapi._h(o.x * 0.53 + float(i), o.z)
+		var x0 := -r + tw * i + 0.005
+		var x1 := x0 + tw - 0.010
+		var xm := (x0 + x1) * 0.5
+		var g := o + nrm * (0.065 + 0.014 * h1)
+		var y0 := 0.02 + 0.03 * h1
+		var k0 := g + t * x0 + Vector3.UP * (hy + sqrt(maxf(0.0, r * r - x0 * x0)))
+		var k1 := g + t * x1 + Vector3.UP * (hy + sqrt(maxf(0.0, r * r - x1 * x1)))
+		var col := Color(0.41, 0.345, 0.285).lightened(0.05 * h1).darkened(0.22 * IstSurlarKapi._h(float(i) * 1.9, o.x))
+		ah.quad(g + t * x0 + Vector3.UP * y0, g + t * x1 + Vector3.UP * y0, k1, k0, nrm, col)
+		ah.tri(k0, k1, g + t * xm + Vector3.UP * (hy + sqrt(maxf(0.0, r * r - xm * xm))), nrm, col)
+	for yy: float in [0.32, hy * 0.55, hy - 0.12]:
+		de.kutu(o + Vector3.UP * yy, t, nrm, w - 0.05, 0.075, 0.094, Color.WHITE, true)
+		for i in 6:
+			var c := o + t * (-r + tw * (i + 0.5)) + Vector3.UP * (yy + 0.0375)
+			var tepe := c + nrm * 0.118
+			for q in 4:
+				var a0 := TAU * q / 4.0
+				var a1 := TAU * (q + 1) / 4.0
+				var p0 := c + nrm * 0.094 + (t * cos(a0) + Vector3.UP * sin(a0)) * 0.024
+				var p1 := c + nrm * 0.094 + (t * cos(a1) + Vector3.UP * sin(a1)) * 0.024
+				de.tri(p0, p1, tepe, nrm + (t * cos((a0 + a1) * 0.5) + Vector3.UP * sin((a0 + a1) * 0.5)) * 0.9)
+	# halka: orta kuşağın altında, kenara yakın
+	var hc := o + t * (r - 0.30) + Vector3.UP * (hy * 0.55 - 0.075) + nrm * 0.10
+	for q in 10:
+		var a0 := TAU * q / 10.0
+		var a1 := TAU * (q + 1) / 10.0
+		var u0 := t * cos(a0) + Vector3.UP * sin(a0)
+		var u1 := t * cos(a1) + Vector3.UP * sin(a1)
+		de.quad(hc + u0 * 0.062, hc + u1 * 0.062, hc + u1 * 0.080 , hc + u0 * 0.080, nrm)
 
 
 ## Ok yarığı (gövdede): dar koyu açıklık, üstünde lento taşı
@@ -496,6 +564,12 @@ static func ic_kule(p: Node3D, g: Dictionary, lod: int) -> void:
 				mid.y = float(g.get("zi0", zb + 0.15))
 				var te := (b - a) / L
 				_kemer(tas, koyu, tug, _v3(mid, 0.0), Vector3(te.x, 0, te.y), Vector3(nn.x, 0, nn.y), 1.5, 2.6, lod)
+				if lod == 0:
+					var ah := Ag.new()
+					var de := Ag.new()
+					_kapi_kanat(ah, de, _v3(mid, 0.0), Vector3(te.x, 0, te.y), Vector3(nn.x, 0, nn.y), 1.5, 2.6)
+					ah.mesh_ekle(p, IstSurlarKapi.kanat_mat(), "Ahsap_KuleKapi", false)
+					de.mesh_ekle(p, Props.mat(Color("3a3634"), 0.0, false, ""), "Demir_KuleKapi", false)
 				continue
 			var mid2 := (a + b) * 0.5
 			if mid2.y < float(g.get("zi1", 2.5)) + 0.6 and absf(nn.x) > 0.9:
