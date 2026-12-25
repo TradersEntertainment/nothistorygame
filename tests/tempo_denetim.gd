@@ -116,7 +116,15 @@ class Olcer extends Node:
 		print("TEMPO toplam %.0f sn" % t)
 
 
+## Süre sınırı (--sinir, gerçek sn): ağır bölüm bitmeden kesilirse de o ana kadarki ölçüm yazılsın
 func kos(t: Node, _ch, _pl, _hud) -> void:
-	t.get_tree().root.add_child(Olcer.new())
-	while true:
+	var o := Olcer.new()
+	t.get_tree().root.add_child(o)
+	var sinir := 380000
+	for s in OS.get_cmdline_user_args():
+		if s.begins_with("--sinir="):
+			sinir = int(s.trim_prefix("--sinir=")) * 1000
+	while Time.get_ticks_msec() < sinir:
 		await t.get_tree().process_frame
+	print("TEMPO yarim: süre doldu, bölüm bitmedi")
+	o.free()

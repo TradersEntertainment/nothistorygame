@@ -442,6 +442,7 @@ func _build_ships() -> void:
 		ships.append(g)
 	for s in ships:
 		s.visible = false
+		preload("res://scripts/level/donanma.gd").gizli_tayfa_uyut(s)
 
 
 # ================================================================ akış
@@ -480,8 +481,9 @@ func _run() -> void:
 	await _end_chapter()
 
 
-func _seat() -> void:
-	player.eye_height = 1.15
+func _seat(goz := true) -> void:
+	if goz:
+		player.eye_height = 1.15
 	player.global_position = galley.to_global(Vector3(1.0, DECK + 0.05, 4.0))
 
 
@@ -604,7 +606,7 @@ func _row() -> void:
 		galley.position = ROW_FROM.lerp(ROW_TO, _row_d / total) + Vector3(0, sin(_t * 1.3) * 0.05, 0)
 		galley.rotation.z = lerpf(galley.rotation.z, 0.0, dt * 2.0)
 		SeaBattle.row_oars(galley, meter.phase, true)
-		_seat()
+		_seat(false)      # göz yukarıda yürüyor: burada 1,15'e yazılınca çömelme görünmüyordu
 		# İki ok yaylımı (yarı yolda ve sura yakın)
 		if warn < 0.0:
 			next_volley -= dt
@@ -1220,10 +1222,12 @@ func _explore() -> void:
 		# Hedef: önce merdiven (inilecek yer), sonra Ayasofya; altında dönüş tuşu ve boruya kalan süre
 		var key := "UI_OBJ38O_AYA_DONE" if aya_seen else ("UI_OBJ38O_AYA" if down or stair == Vector3.ZERO else "UI_OBJ38O_STAIR")
 		var txt := _fmt(key, _mmss(limit - t))
+		if GameState.pad:
+			txt = txt.replace("Start:", "B:")      # Start duraklatma menüsünü açar, A zıplatır: boru kolda B'de
 		if txt != last_obj:
 			last_obj = txt
 			hud.set_objective(txt, aya if key != "UI_OBJ38O_STAIR" else stair)
-		if Input.is_action_just_pressed("continue") and t > 1.0:
+		if t > 1.0 and hud._pressed("red_button" if GameState.pad else "continue"):
 			break        # oyuncu döndü: boru erken
 		if GameState.autotest:
 			# Bot: rampanın ağzına, oradan rampadan şehrin düzlüğüne yürür
@@ -1309,7 +1313,7 @@ func _dawn() -> void:
 		# öğlen kovalamasında sıralarına dönerler
 		if is_instance_valid(r) and (r.position - stand_at).length() < 2.6:
 			r.set_meta("seat_pos", r.position)
-			r.hide()
+			_kurekci_sakla(r)
 			_ashore.append(r)
 		else:
 			keep_r.append(r)
@@ -1363,7 +1367,7 @@ func _dawn() -> void:
 		tw.tween_callback(r.remove_meta.bind("climber"))
 		tw.tween_property(r, "global_position", Vector3(gx, QUAY_Y, lane), absf(from.x - gx) / 2.2 + 0.1)
 		tw.tween_property(r, "global_position", Vector3(gx, QUAY_Y, WALL_Z), (WALL_Z - lane) / 2.2)
-		tw.tween_callback(r.hide)
+		tw.tween_callback(_kurekci_sakla.bind(r))
 	galley.set_meta("rowers", [])
 	await hud.say("SPK_PATROL", "D38O_R_04")
 
@@ -1395,6 +1399,12 @@ func _break_oar(side: int) -> void:
 	Audio.sfx("chop", -4.0, 0.8)          # kürek çatırdar
 
 
+## HIZ: gizlenen kürekçi öğlene (_crew_back) dek işlenmez
+func _kurekci_sakla(r: Person) -> void:
+	r.hide()
+	r.process_mode = Node.PROCESS_MODE_DISABLED
+
+
 ## Öğlen kovalaması: karaya çıkan tayfadan beşi sıralarına döner (Tolga'yla altı kürek; reis "Altı" diyor, eskiden
 ## tekne kürekçisizdi). Kürek kavrayışları (OarGrip) kürekçinin üstünde kaldığından aynı küreği çekerler.
 func _crew_back(n: int) -> void:
@@ -1412,6 +1422,7 @@ func _crew_back(n: int) -> void:
 		r.position = r.get_meta("seat_pos", r.position)
 		r.rotation = Vector3.ZERO
 		r.show()
+		r.process_mode = Node.PROCESS_MODE_INHERIT
 		r.set_activity("row")
 		r.rig.row_phase = Rig.ROW_REST
 		back.append(r)

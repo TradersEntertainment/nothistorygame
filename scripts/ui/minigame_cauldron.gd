@@ -233,14 +233,64 @@ func _sahne_kur() -> void:
 	_kok.add_child(_kurek)
 	if Mutfak.esya(_kurek, "esya/el/esya_karistirma_kuregi", Vector3.ZERO, Vector3(0.12, 3.3, 0.034), 90.0, {"ana": "-y"}) == null:
 		Props.cyl(_kurek, 0.022, 2.3, Vector3(0, 1.15, 0), Color("8a6440"))
+	_kurek_el_kur()
 	_kurek_h = Vector3(0.05, SU_Y + 0.28, 0.36)
 	_kurek_yer(_kurek_h)
 
 
 func _kurek_yer(uc: Vector3) -> void:
-	var sap := Vector3(0.02 - uc.x * 0.4, 0.45, 0.93).normalized()
+	var sap := Vector3(0.02 - uc.x * 0.4, 0.33, 0.93).normalized()
 	var x := sap.cross(Vector3.UP).normalized()
 	_kurek.transform = Transform3D(Basis(x, sap, x.cross(sap)), uc)
+	_kurek_el_yerles()
+
+
+## Küreği tutan iki el: oyuncunun gerçek kol modeli, sapın üstünden kavrar; ön kol omza doğru kadrajdan çıkar
+## (sap kendi kendine duruyordu). Ellerin sap boyunca yeri: [sağ, sol] (m)
+const EL_YER := [1.7, 1.4]
+var _kurek_el: Array = []
+
+
+func _kurek_el_kur() -> void:
+	var pl := get_tree().get_first_node_in_group("player") as Player
+	var ad: String = pl._kol_adi() if pl and GModel.acik() else ""
+	if ad == "":
+		return
+	for i in 2:
+		var r := HandRig.new()
+		r.kol = ad
+		if i == 1:
+			r.scale = Vector3(-1, 1, 1)
+		_kurek.add_child(r)
+		if not r.model_mi():
+			r.queue_free()
+			return
+		r.pose("sap")
+		r.visible = false
+		for g in r.find_children("*", "GeometryInstance3D", true, false):
+			(g as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var mi := g as MeshInstance3D
+			if mi and mi.has_meta("kol_model"):
+				# Güneşe ters kalan kol gölgede düz lacivert, öbürü gri kumaş görünüyordu: ikisi de kendi dokusunun rengiyle
+				var m := (mi.get_surface_override_material(0) as BaseMaterial3D).duplicate() as BaseMaterial3D
+				m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				for k in mi.mesh.get_surface_count():
+					mi.set_surface_override_material(k, m)
+		_kurek_el.append(r)
+
+
+func _kurek_el_yerles() -> void:
+	for i in _kurek_el.size():
+		var r: HandRig = _kurek_el[i]
+		r.visible = _cam_t > 0.75
+		var yan := 1.0 if i == 0 else -1.0
+		var tut := Vector3(0, EL_YER[i], 0)
+		var omuz: Vector3 = _kurek.global_transform.affine_inverse() * (_cam1 * Vector3(0.3 * yan, -0.5, 0.05))
+		var kol := (omuz - tut).normalized()
+		# Avuç sapın üstünde: başparmak oyuncuya yakın yanda, bilek ön kolun geldiği yanda
+		var z := (kol - Vector3.UP * kol.y).normalized()
+		var x := Vector3(0, -1, 0)
+		r.yerlestir(Basis(x, z.cross(x) * yan, z), kol, tut)
 
 
 ## Malzemenin havada uçan ağı (elde avuç avuç, iri okunur; kazanın içine düşer)

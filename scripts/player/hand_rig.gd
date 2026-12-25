@@ -51,6 +51,9 @@ const GRIPS := {
 	# altı arasında; el öne ve yukarı eğik, yaprağın yüzü verene dönük (yatayken elin arkasında kalıyordu). Soketin yeri başparmak ucundan (kart_tak)
 	"kart": {"rig": Vector3(34, -16, -62), "fingers": [[-46, -58], [-58, -62], [-66, -64], [-72, -66]], "spread": [0, 0, 0, 0],
 		"thumb": [-62, -8, 0, -14], "at": Vector3(-0.04, -0.02, -0.1), "rot": Vector3(0, 0, 90), "s": 1.0, "grip": Vector3.ZERO},
+	# İki elle tutulan yuvarlak sap (kazan küreği): dört parmak sapı sarar, başparmak karşıdan kapanır
+	"sap": {"rig": Vector3(8, -12, -80), "fingers": [[-96, -40], [-100, -40], [-100, -40], [-96, -44]], "spread": [0, 0, 0, 0],
+		"thumb": [-30, -10, -40, -50], "at": Vector3(0.0, -0.03, -0.066), "rot": Vector3(0, 0, 90), "s": 1.0, "grip": Vector3.ZERO},
 	"open": {"rig": Vector3(8, -8, -20), "fingers": [[-25, -30], [-28, -30], [-30, -32], [-34, -34]], "spread": [5, 0, -5, -10],
 		"thumb": [10, 10, -10, -10], "at": Vector3.ZERO, "rot": Vector3.ZERO, "s": 1.0, "grip": Vector3.ZERO},
 }
@@ -81,6 +84,7 @@ const KOL_OLCU := {
 ## soket model avucunun iç yüzüne iner (KOL_OLCU "ic").
 const GRIPS_MODEL := {
 	"kol_tolga": {
+		"sap": {"at": Vector3(0, -0.043, -0.066), "fingers": [[-102, -30], [-110, -6], [-100, -12], [-90, -87]], "thumb": [5, 10, -60, -75]},
 		"remote": {"at": Vector3(0, -0.053, -0.06), "fingers": [[-63, -65], [-56, -56], [-61, -59], [-59, -56]], "thumb": [-60, -10, 0, 0]},
 		"phone": {"at": Vector3(0, -0.027, -0.11), "fingers": [[-4, -8], [-1, -3], [0, -1], [-4, -6]], "thumb": [-40, 10, -6, -6]},
 		"lighter": {"at": Vector3(0, -0.052, -0.058), "fingers": [[-84, -81], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -15, -90, -75]},
@@ -94,6 +98,7 @@ const GRIPS_MODEL := {
 		"cube": {"at": Vector3(0, -0.023, -0.05), "fingers": [[-85, -108], [-58, -70], [-60, -70], [-96, -108]], "thumb": [-60, 10, -56, -42]},
 	},
 	"kol_tolga_pijama": {
+		"sap": {"at": Vector3(0, -0.037, -0.066), "fingers": [[-44, -48], [-50, -39], [-36, -48], [-20, -6]], "thumb": [-55, -20, -60, 0]},
 		"remote": {"at": Vector3(0, -0.031, -0.06), "fingers": [[-24, -25], [-31, -31], [-29, -28], [-16, -15]], "thumb": [-30, 20, -7, -6]},
 		"phone": {"at": Vector3(0, -0.019, -0.11), "fingers": [[-5, -10], [0, -1], [-2, -4], [-24, -36]], "thumb": [-40, 10, 0, 0]},
 		"lighter": {"at": Vector3(0, -0.013, -0.058), "fingers": [[-70, -68], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -30, 0, 0]},
@@ -107,6 +112,7 @@ const GRIPS_MODEL := {
 		"cube": {"at": Vector3(0, -0.01, -0.05), "fingers": [[-49, -63], [-35, -42], [-42, -49], [-62, -70]], "thumb": [-60, 25, -28, -21]},
 	},
 	"kol_tolga_kaftan": {
+		"sap": {"at": Vector3(0, -0.043, -0.066), "fingers": [[-24, -6], [-20, -75], [-20, -96], [-20, -96]], "thumb": [-15, 40, 0, -50]},
 		"remote": {"at": Vector3(0, -0.044, -0.06), "fingers": [[-36, -37], [-46, -46], [-45, -43], [-49, -46]], "thumb": [-75, -25, -38, -33]},
 		"phone": {"at": Vector3(0, -0.038, -0.11), "fingers": [[-9, -18], [-2, -4], [-1, -1], [-15, -23]], "thumb": [-40, 10, -11, -11]},
 		"lighter": {"at": Vector3(0, -0.052, -0.058), "fingers": [[-62, -60], [-101, -94], [-105, -94], [-103, -89]], "thumb": [-60, -30, -42, -35]},
@@ -152,7 +158,10 @@ const GRIPS_MODEL := {
 }
 
 ## Kumaş dokusu ve kabartması pişmiş kollar (arac/kol_kumas.py): yün dokuma, kırışık, paça dikişi, düğme
-const KUMAS := {"kol_tolga": ["res://scripts/player/kol_tolga_kumas.res", "res://scripts/player/kol_tolga_kumas_n.res"]}
+const KUMAS := {"kol_tolga": ["res://scripts/player/kol_tolga_kumas.res", "res://scripts/player/kol_tolga_kumas_n.res"],
+	# Kaftanlı kolun yanına çıkarılmış doku eski bir modelin: yamalar yanlış yere düşüyor, kolda ten parçaları görünüyordu.
+	# Doğru doku modelin içindeydi, oradan alındı (normal haritası yok)
+	"kol_tolga_kaftan": ["res://scripts/player/kol_kaftan_doku.res"]}
 var kol := ""                    # kol modeli adı (boş: prosedürel); kol_kur() ile değişir
 var _model: Node3D
 var _iskelet: Skeleton3D
@@ -493,8 +502,9 @@ func _kur_model() -> void:
 		mm.next_pass = null
 		if KUMAS.has(kol) and OS.get_environment("GDERI_KOL0") != "1":
 			mm.albedo_texture = load(KUMAS[kol][0])
-			mm.normal_enabled = true
-			mm.normal_texture = load(KUMAS[kol][1])
+			if KUMAS[kol].size() > 1:
+				mm.normal_enabled = true
+				mm.normal_texture = load(KUMAS[kol][1])
 		m = mm
 		_malz[kol] = m
 	for i in mi.mesh.get_surface_count():
@@ -505,7 +515,7 @@ func _kur_model() -> void:
 		_model.scale = Vector3(-1, 1, 1)     # HandRig'in x aynası ile çarpılınca küresel ölçek +1 (ağ zaten aynalı)
 	_model.add_child(inst)
 	add_child(_model)
-	if KUMAS.has(kol) and OS.get_environment("GDERI_KOL0") != "1":
+	if kol == "kol_tolga" and OS.get_environment("GDERI_KOL0") != "1":
 		_manset_tak()
 	for n in _prosedurel:
 		if is_instance_valid(n):
