@@ -1932,9 +1932,11 @@ func shots(h: Node3D, hd: Hud, pl: Player, bu: Bureau, ni: Person, bo: Node3D, s
 	host.add_child(self)
 	hud.set_fade(0.0)
 	# Asansör: Nihat panelde, kadran 1453
-	player.global_position = bureau.to_global(Bureau.LIFT_FRONT + Vector3(0.6, 0, 1.6)) + Vector3(0, 0.05, 0)
+	# Oyundaki biniş noktası (lift_board): eski kenar açısı bekleyen Süleyman'ın yüzünün içindeydi
+	player.global_position = bureau.to_global(Bureau.LIFT_FRONT) + Vector3(0, 0.05, 0)
 	nihat.position = Bureau.NIHAT_PANEL_POS
-	player.face(bureau.to_global(Vector3(-1.6, 1.6, Bureau.LIFT_Z + 0.6)))
+	nihat.face_toward(player.global_position)
+	player.face(bureau.to_global(Vector3(-2.0, 1.5, Bureau.LIFT_Z + 0.25)))
 	bureau.set_dial("1453")
 	await bureau.open_lift()
 	await _wait(0.4)
