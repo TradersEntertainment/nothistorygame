@@ -44,19 +44,16 @@ static func count(key: String, total: int) -> int:
 
 
 func _build() -> void:
-	# Taş işaret (küçük haç taşı) ve üstünde dönen üç güvercin
-	Props.box(self, Vector3(0.18, 0.5, 0.12), Vector3(0, 0.25, 0), Color("d8d0c0"))
-	Props.box(self, Vector3(0.4, 0.1, 0.12), Vector3(0, 0.38, 0), Color("d8d0c0"))
+	# Damın sırtında yontma taş haç (Bizans alemi) ve üstünde dönen üç martı
+	_tas_hac()
 	_birds = Node3D.new()
-	_birds.position = Vector3(0, 3.0, 0)
+	_birds.position = Vector3(0, 3.6, 0)
 	add_child(_birds)
+	var suru := Gulls.flock_mm(_birds, Vector3.ZERO, 3, 1.6, 0.0, 7)
 	for k in 3:
-		var b := Node3D.new()
-		_birds.add_child(b)
-		var a := TAU * k / 3.0
-		b.position = Vector3(cos(a) * 1.4, sin(a * 2.0) * 0.2, sin(a) * 1.4)
-		Props.ball(b, 0.1, Vector3.ZERO, Color("e8e8e8"), Vector3(1.0, 0.7, 1.6), 6)
-		Props.box(b, Vector3(0.5, 0.02, 0.14), Vector3(0, 0.03, 0), Color("d8d8d8"))
+		var o := 0.72 + 0.06 * k
+		suru.multimesh.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * o), Vector3.ZERO))
+		suru.multimesh.set_instance_custom_data(k, Color((1.5 + 0.35 * k) / o, 0.35 * k / o, 0.5, TAU * k / 3.0))
 	_birds.visible = not done
 
 
@@ -109,3 +106,56 @@ func _view() -> void:
 	Audio.stinger("banner", -10.0)
 	seen.emit(id)
 	_busy = false
+
+
+## Kolları uca doğru genişleyen taş haç, basamaklı ayak üstünde (tek ağ, kenarları pahlı)
+func _tas_hac() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var c := Vector2(0, 0.42)
+	var cev: Array[Vector2] = []
+	for k in 4:
+		var y := Vector2(0, 1).rotated(-k * PI / 2.0)
+		var d := Vector2(y.y, -y.x)
+		var boy := 0.24 if k == 2 else 0.17
+		cev.append(c + y * 0.035 - d * 0.035)
+		cev.append(c + y * boy - d * 0.062)
+		cev.append(c + y * (boy + 0.012))
+		cev.append(c + y * boy + d * 0.062)
+	_kalip(st, cev, 0.045, Color("b9b09c"))
+	_kalip(st, [Vector2(-0.13, 0.1), Vector2(-0.1, 0.19), Vector2(0.1, 0.19), Vector2(0.13, 0.1)], 0.1, Color("a89f8c"))
+	_kalip(st, [Vector2(-0.2, -0.04), Vector2(-0.18, 0.1), Vector2(0.18, 0.1), Vector2(0.2, -0.04)], 0.15, Color("9a917e"))
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.95
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	add_child(mi)
+
+
+## Yan yüzü çevrimden çekilmiş, ön ve arka kenarı pahlı taş blok (h: yarı kalınlık)
+func _kalip(st: SurfaceTool, cev: Array, h: float, renk: Color) -> void:
+	var o := Vector2.ZERO
+	for p: Vector2 in cev:
+		o += p / cev.size()
+	for i in cev.size():
+		var a: Vector2 = cev[i]
+		var b: Vector2 = cev[(i + 1) % cev.size()]
+		var ai := a.lerp(o, 0.08)
+		var bi := b.lerp(o, 0.08)
+		var hi := h - 0.012
+		for s: float in [1.0, -1.0]:
+			for t: Array in [[Vector3(o.x, o.y, h * s), Vector3(ai.x, ai.y, h * s), Vector3(bi.x, bi.y, h * s), renk],
+					[Vector3(ai.x, ai.y, h * s), Vector3(a.x, a.y, hi * s), Vector3(b.x, b.y, hi * s), renk.lightened(0.08)],
+					[Vector3(ai.x, ai.y, h * s), Vector3(b.x, b.y, hi * s), Vector3(bi.x, bi.y, h * s), renk.lightened(0.08)]]:
+				st.set_color(t[3])
+				for k in ([0, 1, 2] if s < 0.0 else [0, 2, 1]):
+					st.add_vertex(t[k])
+		for t: Array in [[Vector3(a.x, a.y, hi), Vector3(b.x, b.y, hi), Vector3(b.x, b.y, -hi)], [Vector3(a.x, a.y, hi), Vector3(b.x, b.y, -hi), Vector3(a.x, a.y, -hi)]]:
+			st.set_color(renk.darkened(0.08))
+			for k in 3:
+				st.add_vertex(t[k])
