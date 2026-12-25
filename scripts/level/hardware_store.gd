@@ -10,7 +10,7 @@ const SPAWN := Vector3(0.0, 0.0, 5.0)
 const DOOR_Z := 0.0
 const BACK_Z := -16.0
 const HALF_W := 7.0
-const CEMIL_POS := Vector3(6.2, 0.0, -2.6)
+const CEMIL_POS := Vector3(5.93, 0.0, -2.6)      # tezgâhın hemen arkası: elleri tablaya yetişir
 const COUNTER_POS := Vector3(5.0, 0.0, -2.6)
 ## v0.91: reyonlar iki uçtan kısaldı (z -13..-5 yerine -12.7..-5.6): ön ve arka geçitler genişledi, tezgâhla 3. reyonun
 ## arasından rahat geçilir
@@ -548,6 +548,12 @@ func _build_counter() -> void:
 	cemil.position = CEMIL_POS
 	cemil.rotation.y = -PI / 2.0
 	add_child(cemil)
+	if Hirdavat.acik():      # iki eli tezgâhta; konuşurken sağ eli serbest kalır, anlatır (kolları tezgâhın ardında kayboluyordu)
+		var el := preload("res://scripts/level/el_sabit.gd").new()
+		el.name = "ElTezgah"
+		add_child(el)
+		el.dayan(cemil, "l", COUNTER_POS + Vector3(0.46, 1.108, 0.30), Vector3(-1, 0, -0.22), 0.18)
+		el.dayan(cemil, "r", COUNTER_POS + Vector3(0.45, 1.108, -0.31), Vector3(-1, 0, 0.30), 0.22, func() -> bool: return is_instance_valid(cemil) and not cemil.talking)
 	Props.interactable(self, "cemil", Vector3(1.4, 2.0, 1.4), COUNTER_POS + Vector3(0.4, 1.0, 0))
 
 

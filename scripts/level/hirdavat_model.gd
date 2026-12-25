@@ -515,7 +515,7 @@ static func tezgah(s: Node3D, o: Ofis, c: Vector3, rng: RandomNumberGenerator) -
 		o.torna(Transform3D(Basis(), k2 + Vector3(0, -0.195, 0)), [[0.0, 0.0], [0.05, 0.004], [0.080, 0.025], [0.076, 0.026], [0.048, 0.008], [0.0, 0.005]], Color("c49a48"), 16, "parlak")
 	# vida kavanozları
 	for k in 5:
-		var q := Vector3(c.x + 0.34, y, c.z - 0.42 + k * 0.135)
+		var q := Vector3(c.x + 0.13 + 0.02 * (k % 2), y, c.z - 0.56 + k * 0.118)
 		o.torna(Transform3D(Basis(), q), [[0.0, 0.004], [0.044, 0.004], [0.044, 0.07 + 0.008 * (k % 3)], [0.0, 0.075]], [Color("9a9ea4"), Color("b08a3c"), Color("6a5a48"), Color("a8aeb4"), Color("c49a48")][k], 12)
 		o.torna(Transform3D(Basis(), q), [[0.050, 0.0], [0.050, 0.105], [0.042, 0.118]], Color(0.85, 0.95, 1.0, 0.20), 14, "cam")
 		o.torna(Transform3D(Basis(), q + Vector3(0, 0.117, 0)), [[0.045, 0.0], [0.047, 0.002], [0.047, 0.020], [0.0, 0.022]], [Color("b8342c"), Color("2f66a8"), Color("d8a020")][k % 3], 14, "parlak")
