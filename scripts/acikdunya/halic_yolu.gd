@@ -20,10 +20,7 @@ const Karadan := preload("res://scripts/level/karadan_kit.gd")
 const Pisir := preload("res://scripts/npc/hayvan_pisir.gd")
 
 ## Yolun ekseni (dünya x, z); z artar. Kadırgaların mahmuzlarının önünden, kıyının otuz metre içinden geçer
-const EKSEN := [Vector2(-924.5, -1112), Vector2(-926.8, -1098), Vector2(-927.5, -1085), Vector2(-931, -1050), Vector2(-939, -1015), Vector2(-950, -985),
-	Vector2(-957, -950), Vector2(-956, -900), Vector2(-959, -850), Vector2(-955, -800), Vector2(-957, -750), Vector2(-951, -700),
-	Vector2(-947, -655), Vector2(-950, -615), Vector2(-946, -565), Vector2(-951, -515), Vector2(-946, -465), Vector2(-950, -415),
-	Vector2(-947, -365), Vector2(-938, -325), Vector2(-905, -285), Vector2(-860, -245), Vector2(-820, -205), Vector2(-806, -165), Vector2(-802, -135)]
+const EKSEN := preload("res://scripts/acikdunya/halic_eksen.gd").EKSEN      # kıyı yolunun ekseni; yol ağı da onu kullanır
 const KONAK_Z := -620.0
 const GOR := 175.0        # yer bu uzaklıktan içeride görünür
 const UYAN := 120.0       # ve kişileri canlanır
@@ -347,7 +344,7 @@ func _yol_parca(za: float, zb: float) -> void:
 # ---------------------------------------------------------------- yerler: ilk yarı (17o)
 
 func _bas() -> void:
-	_bag(_yer(-1106.0, 6.0), -PI * 0.5, "at_17o")      # ordugâhın ucu, düz yer (öbür yanı dik yamaç)
+	_bag(_yer(-1106.0, 4.4), -PI * 0.5, "at_17o")      # ordugâhın ucu, düz yer (öbür yanı dik yamaç)
 
 
 ## Kadırga bakımı: kaynayan zift, kıtık, tokmak; kaldırılmış tekneler yolun hemen yanında
@@ -633,7 +630,11 @@ func _dunya_calisi() -> void:
 	for w: Node in get_parent().find_children("*", "HornWorld", true, false):
 		for c in w.get_children():
 			var mi := c as MultiMeshInstance3D
-			if mi == null or not String(mi.name).begins_with("Kiyi_") or mi.multimesh == null:
+			if mi == null or mi.multimesh == null:
+				continue
+			if String(mi.name).begins_with("Cadirlar"):
+				_yakin_cadir(mi, ters)
+			if not String(mi.name).begins_with("Kiyi_"):
 				continue
 			var cali := String(mi.name).begins_with("Kiyi_cali") or String(mi.name).begins_with("Kiyi_defne")
 			var mm := mi.multimesh
@@ -649,6 +650,24 @@ func _dunya_calisi() -> void:
 					mm.set_instance_color(i, mm.get_instance_color(i) * Color(1.75, 1.85, 1.7))
 
 
+## Dünyanın uzaktan bakılsın diye yapılmış sade çadırlarından yola 34 m'den yakın olanın yerine gerçek (katı) çadır gelir
+func _yakin_cadir(mi: MultiMeshInstance3D, ters: Transform3D) -> void:
+	var mm := mi.multimesh
+	var xf := ters * mi.global_transform
+	for i in mm.instance_count:
+		var t := xf * mm.get_instance_transform(i)
+		var p := t.origin
+		var yan := p.x - eksen_x(p.z)
+		if p.z < _z0 or p.z > _z1 or absf(yan) > 34.0 or t.basis.get_scale().x < 0.1:
+			continue
+		var c := mm.get_instance_color(i) if mm.use_colors else Color("e0d4b8")
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), mm.get_instance_transform(i).origin - Vector3(0, 6.0, 0)))
+		if absf(yan) < 7.0 or not _bos(p.x, p.z, 1.0):
+			continue
+		var kirmizi := c.r > c.g * 2.0
+		Night.tent(self, Vector3(p.x, y_al(p.x, p.z) - 0.06, p.z), 2.35, Color("e0d4b8") if kirmizi else c, Color("8a2b22")).rotation.y = -PI * 0.5 * signf(yan)      # kapı yola
+
+
 func _bos(x: float, z: float, pay: float) -> bool:
 	for y: Dictionary in yerler:
 		var g: Node3D = y["dugum"]
@@ -662,7 +681,7 @@ func _bos(x: float, z: float, pay: float) -> bool:
 
 ## Yaprağın örnek rengi: gece ortam ışığı yaprağın koyu yeşilini kapkara bırakıyor, yakındaki çalı kesilmiş kâğıt gibi duruyordu
 func _yaprak() -> Array:
-	return [Color(1.42, 1.32, 1.4), Color(1.3, 1.26, 1.36), Color(1.52, 1.36, 1.34)] if gece else []
+	return [Color(1.12, 1.07, 1.1), Color(1.04, 1.03, 1.08), Color(1.18, 1.09, 1.06)] if gece else []
 
 
 ## Yolda gidenler: köprüye yük götüren üç hamal ve karşıdan gelen atlı

@@ -56,7 +56,7 @@ static func iste(d: String) -> void:
 	else:
 		_is[d] = [WorkerThreadPool.add_task(func() -> void:
 			var a := AG.new()
-			a.kur(_oku(d))
+			a.kur(kiyi_yolu(_oku(d)))
 			kutu.append(a), false, "yol_agi_eski"), kutu, 0]
 
 
@@ -113,6 +113,63 @@ static func _yolu_ac(iz: Dictionary, pl: PackedVector2Array, r: float) -> void:
 					if Vector2(x - c.x, y - c.y).length() * g <= r:
 						occ[y * int(iz["nx"]) + x] = 0
 	iz["occ"] = occ
+
+
+## Eski dünyanın pişmiş ağına Haliç'in kuzey kıyı yolu (17o→18): tarif yürünen yolun üstünden gitsin (ağ kıyıdan 160 m içeride
+## dolaşıyordu). Yolun her köşesi en yakın patikaya da bağlanır; yola her yerden girilip çıkılır. Son 200 metresi dünyada koydur,
+## karayı 18'in kendi arazisi kurar: köprüyle aynı kapının ardındadır (18, tarif.kapi("kopru", true) ile ikisini birden açar).
+static func kiyi_yolu(v: Dictionary) -> Dictionary:
+	const KIYI := preload("res://scripts/acikdunya/halic_eksen.gd").EKSEN
+	var o := v.duplicate()
+	var p: PackedVector2Array = (v["p"] as PackedVector2Array).duplicate()
+	var e: PackedInt32Array = (v["e"] as PackedInt32Array).duplicate()
+	var t: PackedByteArray = (v["tur"] as PackedByteArray).duplicate()
+	var w: PackedFloat32Array = (v["en"] as PackedFloat32Array).duplicate()
+	var k: PackedInt32Array = (v["kapi"] as PackedInt32Array).duplicate()
+	var kara := {}      # karadaki düğümler (su yolu ve iskele ucu değil)
+	for i in t.size():
+		if t[i] in [AG.YOL, AG.PATIKA, AG.ORDUGAH, AG.KIZAK]:
+			kara[e[i * 2]] = true
+			kara[e[i * 2 + 1]] = true
+	var a := AG.new()
+	a.engel_kur(v.get("engel", PackedVector2Array()))
+	var kopru := -1
+	for i in (v["kapilar"] as Array).size():
+		if v["kapilar"][i]["ad"] == "kopru":
+			kopru = i
+	var once := -1
+	for q: Vector2 in KIYI:
+		var dolgu := once >= 0 and p[once].y > -300.0
+		if dolgu and kopru < 0:
+			break
+		var bu := p.size()
+		p.append(q)
+		var yakin := -1
+		var uz := 75.0
+		for i: int in kara if not dolgu else {}:
+			var u := p[i].distance_to(q)
+			if u < uz and not a.engelli(p[i], q):
+				uz = u
+				yakin = i
+		for b: Array in [[once, AG.KOPRU if dolgu else AG.YOL, 6.0], [yakin, AG.PATIKA, 3.0]]:
+			if int(b[0]) >= 0:
+				e.append_array([int(b[0]), bu])
+				t.append(int(b[1]))
+				w.append(float(b[2]))
+				k.append(kopru if dolgu else -1)
+		once = bu
+	# Yolun ucundan köprünün başına
+	var bas: Variant = (v["yer"] as Dictionary).get("kopru")
+	for i in (v["p"] as PackedVector2Array).size() if kopru >= 0 and bas is Vector2 else 0:
+		if p[i].distance_to(bas) < 1.0:
+			e.append_array([once, i])
+			t.append(AG.KOPRU)
+			w.append(6.0)
+			k.append(kopru)
+			break
+	for b: Array in [["p", p], ["e", e], ["tur", t], ["en", w], ["kapi", k]]:
+		o[b[0]] = b[1]
+	return o
 
 
 static func birak() -> void:
