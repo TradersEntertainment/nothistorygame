@@ -51,6 +51,7 @@ func _init(p_mode := "main") -> void:
 
 
 func _ready() -> void:
+	GameState.pad_changed.connect(_tus_yaz)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	mouse_filter = Control.MOUSE_FILTER_STOP
@@ -145,6 +146,20 @@ func _layout() -> void:
 	sb.bg_color.a = 0.0 if duz else 0.94
 	sb.set_border_width_all(0 if duz else 2)
 	_panel.position = Vector2(x, maxf(20.0, (vs.y - ps.y) * 0.5))
+
+
+## Alttaki tuş satırı; menü açıkken kola ya da klavyeye geçilince yenilenir
+var _tus_yazi: Label
+
+
+func _tus_yaz(kol: bool) -> void:
+	if not is_instance_valid(_tus_yazi):
+		return
+	if mode == "main":
+		_tus_yazi.text = "▲▼ + A · B: " + tr("UI_MENU_KEYS").get_slice(": ", 1) if kol else tr("UI_MENU_KEYS")
+	else:
+		_tus_yazi.text = GameState.tr_pad("UI_CONTROLS")
+	_layout.call_deferred()
 
 
 ## Kolda uzun sayfa kaydırma: sağ çubuk her listede; içinde odaklanacak düğmesi olmayan listede (yan görevler, başarımlar)
@@ -416,7 +431,8 @@ func show_root() -> void:
 		_wrap_list(first_btn)
 		_spacer(6)
 		_label(tr("SPK_HIKMET") + ": " + tr(_hikmet_line()), 18, Color("ffc98a"))
-		_label("▲▼ + A · B: " + tr("UI_MENU_KEYS").get_slice(": ", 1) if GameState.pad else tr("UI_MENU_KEYS"), 14, C_DIM)
+		_tus_yazi = _label("", 14, C_DIM)
+		_tus_yaz(GameState.pad)
 		if GameState.guncelleyici != null:
 			_bant = GameState.guncelleyici.bant()
 			add_child(_bant)
@@ -440,8 +456,9 @@ func show_root() -> void:
 		_button(tr("UI_MENU_QUIT"), func(): picked.emit("quit", 0))
 		_wrap_list(first_btn)
 		_spacer(4)
-		var c := _label(GameState.tr_pad("UI_CONTROLS"), 14, C_DIM)
-		c.custom_minimum_size = Vector2(420, 0)
+		_tus_yazi = _label("", 14, C_DIM)
+		_tus_yazi.custom_minimum_size = Vector2(420, 0)
+		_tus_yaz(GameState.pad)
 	_finish_page()
 
 
