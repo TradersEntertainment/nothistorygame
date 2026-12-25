@@ -246,7 +246,7 @@ const DETAIL := {
 	"footprint": [0.9, 1.1, Color("3e2e1e"), Color("54402c"), true, ""],      # biraz açık (kara delik gibiydi)
 	"bush": [0.6, 1.4, Color("2f4f22"), Color("587a34"), false, ""],
 	"log": [0.7, 1.3, Color("7a5434"), Color("a07a50"), false, ""],
-	"plank": [0.7, 1.3, Color("7a6a54"), Color("a8957a"), true, ""],
+	"plank": [0.7, 1.3, Color("5d5143"), Color("83745f"), true, ""],
 	"wrack": [0.4, 0.9, Color("3a3a22"), Color("525030"), true, ""],
 	"foam": [0.3, 0.8, Color("cfe2e4"), Color("eef6f6"), true, ""],
 	"wet": [0.6, 1.3, Color("7e6e50"), Color("8e7e5e"), true, ""],
@@ -485,7 +485,7 @@ static func _scatter_at(parent: Node3D, kind: String, pts: Array, seed: int, hei
 		var b := Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s * rng.randf_range(0.8, 1.3), s, s))
 		xs.append(Transform3D(b, Vector3(p.x, y, p.z)))
 		cs.append((spec[2] as Color).lerp(spec[3], rng.randf()))
-	var mat: Material = rock_material() if spec[5] == "rock" else (_gloss() if spec[5] == "gloss" else _detail())
+	var mat: Material = rock_material() if spec[5] == "rock" else (_gloss() if spec[5] == "gloss" else (grass_material() if spec[5] == "grass" else _detail()))
 	if kind in SOFT:
 		mat = _soft(kind == "grease")
 	if kind == "foam":
@@ -564,9 +564,34 @@ static func detail_mesh(kind: String) -> Mesh:
 			cm.height = 0.02
 			_append(st, cm, Transform3D(Basis(Vector3.FORWARD, PI / 2.0), Vector3(0.56, 0.15, 0)), Color(1.35, 1.25, 1.05))
 		"plank":
-			var bm := BoxMesh.new()
-			bm.size = Vector3(1.2, 0.04, 0.18)
-			_append(st, bm, Transform3D(Basis(Vector3.UP, 0.1), Vector3(0, 0.02, 0)), Color.WHITE)
+			# Kıyıya vurmuş eski tahta: uçları kırık ve lif lif, boyunca damar yarıkları, hafif bükük (bej düz kutuydu)
+			var ser := 5
+			for k in ser:
+				var z0 := lerpf(-0.085, 0.085, float(k) / ser)
+				var z1 := lerpf(-0.085, 0.085, float(k + 1) / ser)
+				var x0 := -0.6 + rng.randf_range(0.0, 0.16)      # her lif ayrı yerden kopmuş
+				var x1 := 0.6 - rng.randf_range(0.0, 0.2)
+				var ton := Color.WHITE * rng.randf_range(0.62, 1.0)
+				ton.a = 1.0
+				for j in 6:
+					var xa := lerpf(x0, x1, j / 6.0)
+					var xb := lerpf(x0, x1, (j + 1) / 6.0)
+					var ya := 0.03 + 0.012 * sin(xa * 3.4) + 0.004 * (k % 2)
+					var yb := 0.03 + 0.012 * sin(xb * 3.4) + 0.004 * (k % 2)
+					var za := z0 + (0.006 if j > 0 else 0.013)
+					var zb := z1 - (0.0 if j < 5 else 0.012)
+					var t2 := ton * (0.93 + 0.1 * float((j + k) % 2))
+					t2.a = 1.0
+					_tri(st, Vector3(xa, ya, za), Vector3(xb, yb, za), Vector3(xb, yb, zb), t2)
+					_tri(st, Vector3(xa, ya, za), Vector3(xb, yb, zb), Vector3(xa, ya, zb), t2)
+					if k == 0 or k == ser - 1:      # yan yüz
+						var zy := za if k == 0 else zb
+						_tri(st, Vector3(xa, ya, zy), Vector3(xb, yb, zy), Vector3(xb, -0.02, zy), ton * Color(0.55, 0.55, 0.55))
+						_tri(st, Vector3(xa, ya, zy), Vector3(xb, -0.02, zy), Vector3(xa, -0.02, zy), ton * Color(0.55, 0.55, 0.55))
+				for x: float in [x0, x1]:      # kırık uç
+					var y := 0.03 + 0.012 * sin(x * 3.4) + 0.004 * (k % 2)
+					_tri(st, Vector3(x, y, z0), Vector3(x, y, z1), Vector3(x, -0.02, z1), ton * Color(0.5, 0.48, 0.45))
+					_tri(st, Vector3(x, y, z0), Vector3(x, -0.02, z1), Vector3(x, -0.02, z0), ton * Color(0.5, 0.48, 0.45))
 		"wrack":
 			# Kıyıya vurmuş yosun: bir çizgi boyunca dolaşmış ince teller; ucu sivrilen, kıvrılan, yer yer yapraklı (köşeli
 			# kalın şeritlerdi, yaprak yeşili harfler gibi duruyordu)
