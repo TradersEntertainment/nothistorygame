@@ -409,12 +409,22 @@ static func idle_vary(people: Array, opts := {}) -> void:
 			_vary_next(w, opts, true)
 
 
+## s saniye sonra f, n'ye bağlı: n silinirse hiç çalışmaz. Ağacın zamanlayıcısı (get_tree().create_timer) sahne boşalınca da
+## yaşıyordu; kamptan garaja geçilen bölümlerde (4, 13, 16) her kalabalık için "Lambda capture ... was freed" yazılıyordu.
+static func sonra(n: Node, s: float, f: Callable) -> void:
+	if n == null or not n.is_inside_tree():
+		return
+	var tw := n.create_tween()
+	tw.tween_interval(maxf(s, 0.001))
+	tw.tween_callback(f)
+
+
 static func _vary_next(w: Node3D, opts: Dictionary, first := false) -> void:
 	if not is_instance_valid(w) or not w.is_inside_tree():
 		return
 	var ev: Vector2 = opts.get("every", Vector2(5.0, 14.0))
 	var wait := randf_range(ev.x, ev.y) * (randf_range(0.2, 1.0) if first else 1.0)
-	w.get_tree().create_timer(wait, false).timeout.connect(func():
+	sonra(w, wait, func():
 		if not is_instance_valid(w) or not w.is_inside_tree():
 			return
 		var rg := Handover.rig_of(w)
@@ -429,7 +439,7 @@ static func _vary_next(w: Node3D, opts: Dictionary, first := false) -> void:
 static func _vary_mm_next(mmi: MultiMeshInstance3D, opts: Dictionary) -> void:
 	if not is_instance_valid(mmi) or not mmi.is_inside_tree():
 		return
-	mmi.get_tree().create_timer(randf_range(2.0, 4.0), false).timeout.connect(func():
+	sonra(mmi, randf_range(2.0, 4.0), func():
 		if not is_instance_valid(mmi) or not mmi.is_inside_tree():
 			return
 		var base: Array = mmi.get_meta("vary_base", [])
@@ -466,10 +476,10 @@ static func look_at_event(people: Array, target: Node3D, seconds := 0.0, max_del
 		if act is String and act in ["sleep", "lie", "doze", "swim"]:
 			continue      # uyuyan, yatan, yüzen olaya dönmez
 		var old = w.get("look_target")
-		(w as Node3D).get_tree().create_timer(randf_range(0.0, max_delay), false).timeout.connect(func():
+		sonra(w, randf_range(0.0, max_delay), func():
 			if is_instance_valid(w) and is_instance_valid(target):
 				w.set("look_target", target)
 				if seconds > 0.0:
-					(w as Node3D).get_tree().create_timer(seconds, false).timeout.connect(func():
+					sonra(w, seconds, func():
 						if is_instance_valid(w) and w.get("look_target") == target:
 							w.set("look_target", old if is_instance_valid(old) else null)))
