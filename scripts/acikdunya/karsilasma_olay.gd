@@ -11,7 +11,7 @@ const MU := preload("res://scripts/level/mutfak.gd")
 const TABLO := {
 	"keci": {"tur": "hayvan", "yer": ["BYZ", "GAL", "CAMP"], "donem": ["pre", "siege"], "r": 4.6, "gece": false},
 	"araba": {"tur": "yardim", "yer": ["BYZ", "GAL", "CAMP"], "donem": ["pre", "siege", "conq"], "r": 2.8, "model": ["el_arabasi"], "esya": ["esya_barut_torbasi", "esya_tas"]},
-	"satici": {"tur": "soz", "yer": ["BYZ", "GAL", "CAMP"], "donem": ["siege"], "r": 1.9, "gece": false, "model": ["kazan"], "esya": ["esya_sepet", "esya/el/esya_testi", "esya_toprak_comlek"]},
+	"satici": {"tur": "soz", "yer": ["BYZ", "GAL", "CAMP"], "donem": ["siege"], "r": 1.9, "gece": false, "model": ["kazan"], "esya": ["esya_sepet", "esya/el/esya_testi", "esya_toprak_comlek", "esya_fici"]},
 	"devriye": {"tur": "yuruyen", "yer": ["BYZ", "CAMP"], "donem": ["siege", "conq"], "r": 1.5, "yol": 24.0},
 	"top": {"tur": "top", "yer": ["BYZ", "CAMP"], "donem": ["siege"], "r": 1.8, "esya": ["esya/el/esya_testi"]},
 	"cocuk": {"tur": "cocuk", "yer": ["BYZ"], "donem": ["siege"], "r": 2.2, "gece": false},
@@ -20,7 +20,8 @@ const TABLO := {
 	"kedi": {"tur": "cocuk", "yer": ["BYZ"], "donem": ["siege"], "r": 1.4, "gece": false},
 	"hamal": {"tur": "yardim", "yer": ["BYZ", "GAL"], "donem": ["siege"], "r": 1.8, "esya": ["esya_sepet", "esya/el/esya_elma"]},
 	"hattat": {"tur": "yan", "yer": ["CAMP"], "donem": ["siege"], "r": 2.0, "gece": false, "tolga": true, "model": ["edirne_yazi_masasi"]},
-	"tellal": {"tur": "yuruyen", "yer": ["BYZ"], "donem": ["conq"], "bolum": ["31o", "39o"], "r": 1.6, "yol": 16.0, "gece": false},
+	# Tellalın tek sözü 31o'nun (30 Mayıs) fermanı: 39o'da (29 Mayıs akşamı) bir gün erken duyuluyordu
+	"tellal": {"tur": "yuruyen", "yer": ["BYZ"], "donem": ["conq"], "bolum": ["31o"], "r": 1.6, "yol": 16.0, "gece": false},
 	"ulak": {"tur": "yuruyen", "yer": ["CAMP"], "donem": ["siege"], "r": 2.0, "yol": 46.0, "gece": false},
 }
 const AKCE := {"keci": 3, "araba": 4, "hamal": 2, "top": 2}
@@ -36,6 +37,11 @@ class Olay extends RefCounted:
 	var adim: Array = []         # kurulum adımları (kareye yayılır)
 	var kare := 0
 	var hazir := false
+	var zorla := false           # cagir ile kuruldu: görünürken de belirir
+	var bekler := 0.0            # hazır olduğu hâlde oyuncu baktığı için beklediği süre
+	var fark := false            # oyuncu gördü
+	var yakin := false           # oyuncu bir kez yaklaştı
+	var yuru := 0.0              # olay dururken oyuncunun yürüdüğü süre
 	var bitti := false
 	var faz := ""
 	var ft := 0.0                # bu fazda geçen süre
@@ -141,7 +147,7 @@ static func _alan(o: Olay, ust: Node3D, ad: String, boy: Vector3, yer: Vector3) 
 
 
 static func m_kimlik(ad: String) -> String:
-	return "krs:" + ad
+	return ad + ":krs"
 
 
 static func _alan_sil(o: Olay, ad: String) -> void:
@@ -224,7 +230,8 @@ static func kur(ad: String, m: Node3D, o: Olay) -> Array:
 				v["a"] = _koy(m, o, "biz_sivil" if gal else "biz_balikci", -0.85, 0.0, 90.0, 3, "5a3a4a" if gal else "")
 				if not gal:
 					(v["a"] as Node3D).carry("basket")
-				_kose(m, o, -1.35, -0.75, 0), func():
+					_balik_yigini((v["a"] as Node3D).get("_carried"), Vector3(0, 0.045, 0), 0.19, 3)
+				_kose(m, o, -1.35, -0.75, 2 if gal else 0), func():
 				v["b"] = _koy(m, o, "biz_sivil", 0.85, 0.0, -90.0, 4, "4a5a6a")
 				_kose(m, o, 1.35, -0.7, 1)
 				if gal:
@@ -244,7 +251,10 @@ static func kur(ad: String, m: Node3D, o: Olay) -> Array:
 					o.govde.append(k)
 					m.ekle(o, k, _er_yeri(o, i))
 					if o.c["gece"] and i == 0:
-						k.equip("fanari")
+						if k is Soldier:
+							_mesale(k)      # Soldier'da fener dalı yok: yeniçerinin eli boş kalıyordu
+						else:
+							k.equip("fanari")
 					else:
 						k.equip("spear_shield" if tip == "biz_asker" and i == 0 else "spear")
 					(v["er"] as Array).append(k))
@@ -266,13 +276,15 @@ static func kur(ad: String, m: Node3D, o: Olay) -> Array:
 			return [func():
 				v["a"] = _koy(m, o, "biz_balikci", 0.0, 0.0, 0.0, 9)
 				(v["a"] as Node3D).carry("basket")
-				_alan(o, o.kok, "konus", Vector3(1.2, 1.9, 1.2), o.kok.to_local((v["a"] as Node3D).global_position) + Vector3(0, 0.95, 0))]
+				_balik_yigini((v["a"] as Node3D).get("_carried"), Vector3(0, 0.045, 0), 0.19, 5)
+				_alan(o, o.kok, "fishmonger", Vector3(1.2, 1.9, 1.2), o.kok.to_local((v["a"] as Node3D).global_position) + Vector3(0, 0.95, 0))]
 		"dervis":
 			o.faz = "otur"
 			return [func():
 				v["a"] = _koy(m, o, "osm_dervis", 0.0, 0.0, 0.0, 11)
 				(v["a"] as Node3D).set_activity("sit_ground")
-				_alan(o, o.kok, "konus", Vector3(1.2, 1.5, 1.2), o.kok.to_local((v["a"] as Node3D).global_position) + Vector3(0, 0.75, 0))]
+				_alan(o, o.kok, "dervish", Vector3(1.2, 1.5, 1.2), o.kok.to_local((v["a"] as Node3D).global_position) + Vector3(0, 0.75, 0)),
+				func(): if o.c["gece"]: Night.campfire(o.kok, Vector3(0.98, m.yerel_y(o.kok, 0.98, 0.5), 0.5), 0.5)]      # gece karanlıkta oturmaz
 		"kedi":
 			o.faz = "ara"
 			return [func(): v["c"] = _koy(m, o, "biz_cocuk", 0.0, 0.0, 0.0, 12, "8a5a3a"), func(): _kedi_kur(m, o)]
@@ -361,11 +373,44 @@ static func _kazan_kur(m: Node3D, o: Olay) -> void:
 	_alan(o, o.kok, "konus", Vector3(2.6, 1.9, 1.3), Vector3(0, y + 0.95, 0.05))
 
 
-## Satıcının malı ayağının dibinde: sepet ya da testiler
+## Gece devriyesinin önündeki yeniçeri: elde meşale, ucunda alev, gölgesiz ışık (30o'daki muhafız gibi)
+static func _mesale(k: Node3D) -> void:
+	k.equip("torch")
+	var uc := k.find_child("TorchTip", true, false) as Node3D
+	if uc:
+		Flame.add(uc, Vector3.ZERO, 0.2, 0.38, 0.9)
+	var l := OmniLight3D.new()
+	l.light_color = Color("ff9a40")
+	l.light_energy = 1.6
+	l.omni_range = 7.0
+	k.add_child(l)
+	l.position = Vector3(0, 2.4, 0.3)
+
+
+## Sepetin içi: ıslak yosun üstünde yan yana uskumru (p sepetin içindeki yatak, r iç yarıçap)
+static func _balik_yigini(ust: Node3D, p: Vector3, r: float, tohum: int) -> void:
+	if ust == null:
+		return
+	var b := MU.Boya.new()
+	b.torna(Transform3D(Basis(), p), [Vector2(r, -0.03), Vector2(r * 0.93, 0.0), Vector2(r * 0.45, 0.014), Vector2(0.0, 0.017)],
+		func(_t: float, _a: float, g: float) -> Color: return Color("39412a").lerp(Color("5c6138"), clampf(0.4 + g, 0.0, 1.0)), 13, 0.05)
+	for i in 9:
+		var kat := i / 5
+		var x := (i % 5 - 2.0) * 0.36 if kat == 0 else (i - 5 - 1.5) * 0.4
+		MU.balik(b, p + Vector3(x * r, 0.012 + kat * 0.024, 0.02 * sin(i * 4.1 + tohum)), (PI if i % 3 == 1 else 0.0) + 0.3 * sin(i * 1.9 + tohum), r * 3.2)
+	b.kur(ust, "Balik")
+
+
+## Satıcının malı ayağının dibinde. 0: balık sepeti, 1: testi ve çömlek, 2: şarap fıçısı ve testi
 static func _kose(m: Node3D, o: Olay, x: float, z: float, tur: int) -> void:
 	var y: float = m.yerel_y(o.kok, x, z)
 	if tur == 0:
 		MU.esya(o.kok, "esya_sepet", Vector3(x, y, z), Vector3(0.5, 0.3, 0.5), 15.0)
+		_balik_yigini(o.kok, Vector3(x, y + 0.1, z), 0.17, 1)
+	elif tur == 2:
+		MU.esya(o.kok, "esya_fici", Vector3(x, y, z), Vector3(0.44, 0.56, 0.44), 25.0)
+		MU.kati(o.kok, Vector3(0.4, 0.56, 0.4), Vector3(x, y + 0.28, z))
+		MU.esya(o.kok, "esya/el/esya_testi", Vector3(x - 0.05, m.yerel_y(o.kok, x - 0.05, z + 0.42), z + 0.42), Vector3(0.24, 0.4, 0.24), 70.0)
 	else:
 		MU.esya(o.kok, "esya/el/esya_testi", Vector3(x, y, z), Vector3(0.24, 0.4, 0.24), 40.0)
 		MU.esya(o.kok, "esya_toprak_comlek", Vector3(x + 0.05, m.yerel_y(o.kok, x + 0.05, z + 0.36), z + 0.36), Vector3(0.28, 0.27, 0.28), 10.0)
@@ -618,7 +663,7 @@ static func _t_yuruyen(m: Node3D, o: Olay, dt: float) -> void:
 		if o.ft > 3.0:
 			o.v["yon"] = -float(o.v["yon"])
 			o.gec("yuru")
-		if not o.bitti:
+		if not o.bitti and o.fark:      # oyuncu görmeden biten yürüyüş sayılmaz: döner, yine geçer
 			m.tamam(o, "gecti")
 	else:
 		o.ft = 0.0
@@ -739,7 +784,7 @@ static func _sevin(m: Node3D, o: Olay) -> void:
 	_alan_sil(o, "cocuk")
 	c.set_activity("")
 	o.v["y0"] = c.position.y
-	_jest(c, "cheer")
+	_jest.call_deferred(c, "cheer")      # Player eşya gösterirken rastgele bir jest veriyor: bizimki ondan sonra
 	o.sozler.clear()
 	m.soz(o, c, "CHILDB", "DST_CHILD_COPY_1", 0.5)
 	o.gec("zipla")
@@ -857,7 +902,7 @@ static func istem(m: Node3D, o: Olay, ad: String) -> String:
 			return m.yazi("UI_KRS_TOPLA", yardim)
 		"cocuk":
 			return ("E · " + TranslationServer.translate("UI_C21_LEB")) if o.c["tolga"] and _leblebi() else m.yazi("UI_KRS_COCUK", _konus("CHILDB"))
-		"konus":
+		"konus", "dervish", "fishmonger":
 			if o.ad == "dervis" and o.v.has("konustu") and o.c["tolga"] and _leblebi() and not o.v.has("verdi"):
 				return "E · " + TranslationServer.translate("UI_C21_LEB")
 			if o.ad == "satici":
@@ -901,7 +946,7 @@ static func etkilesim(m: Node3D, o: Olay, ad: String) -> void:
 				GameState.spend("chickpeas", "krs_cocuk")
 				_gorev(m, "kid")
 			_sevin(m, o)
-		"konus":
+		"konus", "dervish", "fishmonger":
 			_konustu(m, o)
 
 
@@ -932,26 +977,31 @@ static func _konustu(m: Node3D, o: Olay) -> void:
 			b.look_target = o.pl
 			m.soz(o, null, "", "DST_T_REPLY_5" if o.c["yer"] == "BYZ" else ("DST_T_REPLY_4" if o.c["yer"] == "CAMP" else "DST_T_REPLY_2"))
 			if o.c["yer"] == "BYZ":
-				m.soz(o, b, "TOWNB", "DST_CIVB_AGAIN_2", 0.5)
-				m.soz(o, a, "VENDB", "DST_VENDB_IDLE_4", 0.7)
+				m.soz(o, b, "VENDB", "DST_CIVB_AGAIN_2", 0.5)
+				m.soz(o, a, "FISHER", "DST_FISHER_IDLE_3", 0.7)      # balıkçı balıkçı kalır (adı ve sesi)
 			_jest(b, "shrug")
 			m.ver(o, "ikram", 1)
 			m.tamam(o, "yardim")
 		"balikci":
-			m.soz(o, a, "FISHER", ["DST_FISHER_IDLE_4", "DST_FISHER_IDLE_3", "DST_FISHER_IDLE_1", "DST_FISHER_IDLE_5"][n % 4])
+			m.soz(o, a, "FISHER", ["DST_FISHER_IDLE_4", "DST_FISHER_IDLE_1", "DST_FISHER_IDLE_5", "DST_FISHER_IDLE_3"][n % 4])
 			m.tamam(o, "konustu")
 		"dervis":
 			if n > 0 and o.c["tolga"] and _leblebi() and not o.v.has("verdi"):
-				o.v["verdi"] = true
-				GameState.spend("chickpeas", "krs_dervis")
-				_gorev(m, "dervish")
+				_dervis_leblebi(m, o)
 				m._hud.show_reaction("dervish", "chickpeas")
-				m.ver(o, "gonul", 1)
-				m.tamam(o, "yardim")
 				return
 			m.soz(o, a, "DERV", "DST_DERV_FEZ_1" if n == 0 and o.c["fes"] else "DST_DERV_IDLE_%d" % (1 + (n + randi() % 2 * 2) % 4))
 			if n > 0:
 				m.tamam(o, "konustu")
+
+
+static func _dervis_leblebi(m: Node3D, o: Olay) -> void:
+	o.v["verdi"] = true
+	o.v["istek"] = false
+	GameState.spend("chickpeas", "krs_dervis")
+	_gorev(m, "dervish")
+	m.ver(o, "gonul", 1)
+	m.tamam(o, "yardim")
 
 
 ## Yan görev ("herkese leblebi"): ilerlediyse Hud her zamanki bildirimi gösterir
@@ -961,12 +1011,15 @@ static func _gorev(m: Node3D, kim: String) -> void:
 		m._hud.quest_update("chickpeas", kim, s == "done")
 
 
-## Elde tutulan eşya gösterildi: leblebi çocuğa ya da dervişe E ile vermek gibidir
-static func esya(m: Node3D, o: Olay, ad: String, ne: String) -> void:
-	if ne == "chickpeas" and o.ad in ["cocuk", "dervis"]:
+## Elde tutulan eşya gösterildi: leblebi çocuğa ya da dervişe E ile vermek gibidir. true: karşılığı olayın içinde verildi, genel söz
+## söylenmesin. Dervişle balıkçının sözünü ("dervish:krs", "fishmonger:krs" kimliğinden), yan görevi ve selfie'yi Player kendi yürütür
+static func esya(m: Node3D, o: Olay, ne: String) -> bool:
+	if ne != "chickpeas" or not _leblebi():
+		return false
+	if o.ad == "cocuk" and o.faz == "agla":
+		etkilesim(m, o, "cocuk")
+		return true
+	if o.ad == "dervis" and not o.v.has("verdi"):
 		o.v["konustu"] = maxi(1, int(o.v.get("konustu", 0)))
-		etkilesim(m, o, ad)
-	elif o.ad == "dervis":
-		var s := Quests.progress("dervish", ne)
-		if s != "":
-			m._hud.quest_update(ne, "dervish", s == "done")
+		_dervis_leblebi(m, o)
+	return false

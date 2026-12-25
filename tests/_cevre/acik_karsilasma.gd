@@ -68,11 +68,17 @@ func _ready() -> void:
 	_sesler()
 	_suzgec()
 	_torba()
-	if OS.get_cmdline_user_args().is_empty() or "mantik" in OS.get_cmdline_user_args():
+	var arg := OS.get_cmdline_user_args()
+	if arg.is_empty() or "mantik" in arg:
 		await _saat()
-	if not "mantik" in OS.get_cmdline_user_args():
+		await _omur()
+		await _gece_eli()
+	if arg.is_empty() or "esya" in arg:
+		await _esya_dene()
+	if not "mantik" in arg and not "esya" in arg:
 		await _olaylar()
-	await _sure()
+	if not "esya" in arg:
+		await _sure()
 	_yaz("SONUC hata=%d" % hata)
 	get_tree().quit()
 
@@ -120,9 +126,27 @@ func _suzgec() -> void:
 	k.ayarla({"yer": "BYZ", "donem": "siege", "gece": false, "bolum": "25"})
 	k._bag_t = -9999
 	_bak(k._kapali(), "gizlilik bölümünde (25) kapalı")
+	k.ayarla({"gizli": false})
+	_bak(not k._kapali(), "gizli=false (yolda) ise 25'te açık")
+	k.ayar.erase("gizli")
 	k.ayarla({"bolum": "9"})
 	k._bag_t = -9999
 	_bak(not k._kapali(), "bölüm 9'da açık")
+	_bak(not "tellal" in g.call("BYZ", "conq", false, "39o") and "tellal" in g.call("BYZ", "conq", false, "31o"), "tellal 39o'da yok, 31o'da var")
+	# Ayar verilmezse yer, dönem ve gece bölümden bulunur
+	for a in ["yer", "donem", "gece"]:
+		k.ayar.erase(a)
+	var bul := func(b: String) -> String:
+		k.ayarla({"bolum": b})
+		k._bag_t = -9999
+		var c: Dictionary = k._baglam()
+		return "%s %s %s" % [c["yer"], c["donem"], "gece" if c["gece"] else "gunduz"]
+	_bak(bul.call("17o") == "CAMP siege gece", "ayarsız 17o: " + bul.call("17o"))
+	_bak(bul.call("24") == "BYZ siege gunduz", "ayarsız 24: " + bul.call("24"))
+	_bak(bul.call("31o") == "BYZ conq gunduz", "ayarsız 31o: " + bul.call("31o"))
+	_bak(k._donem("siege", k._vakit("38o", true)) == "conq" and k._donem("siege", k._vakit("38o", false)) == "siege", "38o bitince fetih, başında kuşatma")
+	k.ayarla({"yer": "BYZ", "donem": "siege", "gece": false, "bolum": "9"})
+	k._bag_t = -9999
 
 
 func _torba() -> void:
@@ -186,6 +210,112 @@ func _saat() -> void:
 	await _sn(0.3)
 
 
+func _hazir_bekle() -> void:
+	while k.olay() and not k.olay().hazir:
+		await get_tree().process_frame
+
+
+## Kurulan olay oyuncu yaklaşmadan silinmesin; yanından geçilen ve sapılan olay silinsin
+func _omur() -> void:
+	k.set_process(true)
+	pl.global_position = Vector3(0, 0.05, 0)
+	pl.face(Vector3(0, 1.0, -50))
+	_kutu(Vector3(80, 8, 1), Vector3(0, 4, -28))
+	var duvar := get_child(get_child_count() - 1)
+	await _sn(0.3)
+	GameState.flags.erase("karsilasma")
+	k._baslat("araba", {"p": Vector3(0, 0, -50), "hat": PackedVector3Array()})
+	await _hazir_bekle()
+	await _sn(3.0)
+	_bak(k.canli() == "araba" and not "araba" in k._defter()["gorulen"], "köşenin arkasında 50 m'de kurulan olay 3 sn sonra duruyor, görülmüş sayılmıyor")
+	pl.global_position = Vector3(0, 0.05, -14)      # 36 m: yaklaştı, duvar yüzünden görmedi
+	await _sn(0.6)
+	var durdu: bool = k.canli() == "araba"
+	pl.global_position = Vector3(0, 0.05, 4)
+	await _sn(0.8)
+	_bak(durdu and k.canli() == "" and k._sayac > k._aralik * 0.6, "yaklaşıp dönünce kalkıyor; görülmeyen olaydan sonra bekleme kısa (%.0f/%.0f)" % [k._sayac, k._aralik])
+	duvar.queue_free()
+	pl.global_position = Vector3(0, 0.05, 0)
+	pl.face(Vector3(0, 1.6, 50))
+	k._yeni_aralik()
+	await _sn(0.3)
+	k._baslat("hamal", {"p": Vector3(0, 0, -60), "hat": PackedVector3Array()})
+	await _hazir_bekle()
+	await _sn(2.0)
+	var o = k.olay()
+	_bak(o != null, "açıkta 60 m'de: oyuncu arkasını dönünce silinmiyor")
+	if o:
+		o.yuru = 46.0
+		await _sn(0.6)
+		_bak(k.canli() == "", "45 sn yürüyüp yaklaşmadıysa (başka yol) kalkıyor")
+	pl.face(Vector3(0, 1.0, -40))
+	await _sn(0.2)
+	k._baslat("hamal", {"p": Vector3(0, 0, -40), "hat": PackedVector3Array()})
+	for i in 200:
+		await get_tree().process_frame
+	_bak(k.olay() == null or not k.olay().hazir, "oyuncu bakarken 40 m'de belirmiyor")
+	await _sn(4.0)
+	_bak(k.canli() == "", "hep bakıyorsa vazgeçiliyor")
+	pl.global_position = Vector3(0, 0.05, 0)
+	k.temizle()
+
+
+## Gece devriyesinin önündekinin eli boş değil: yeniçeride alevli meşale, Bizans askerinde fener
+func _gece_eli() -> void:
+	for y in ["CAMP", "BYZ"]:
+		k.ayarla({"yer": y, "donem": "siege", "gece": true})
+		k.cagir("devriye", Vector3(0, 0, -32))
+		await _hazir_bekle()
+		var er: Array = k.olay().v["er"]
+		var uc: Node = er[0].find_child("TorchTip" if y == "CAMP" else "Fanari", true, false)
+		_bak(uc != null and uc.get_child_count() > 0 and er[1].find_child("Spear*", true, false) != null, "gece devriyesi %s: öndekinde %s, ikincide mızrak" % [y, uc.name if uc else "YOK"])
+	k.temizle()
+	k.ayarla({"yer": "BYZ", "donem": "siege", "gece": false})
+
+
+## Oyuncu eşyayı gerçekten eline alıp gösterir (Player._use_held): Tolga'nın "omuz silker" sözü çıkmamalı
+func _esya_dene() -> void:
+	k.set_process(true)
+	var sozler: Array = []
+	hud.line_shown.connect(func(a: String) -> void: sozler.append(a))
+	GameState.bag = ["phone", "chickpeas", "cube", "selfie"] as Array[String]
+	GameState.chapter_outcomes = {4: "4a.1", 6: "6b.1"}
+	for du: Array in [["cocuk", "chickpeas", 0.6], ["dervis", "chickpeas", 0.75], ["dervis", "cube", 0.75], ["balikci", "cube", 1.0]]:
+		k.ayarla({"yer": "CAMP" if du[0] == "dervis" else "BYZ"})
+		var sayfa := GameState.lore.size()
+		k.cagir(du[0], Vector3(0, 0, -8))
+		await _hazir_bekle()
+		_yanina(Vector3(0, 0, -8), 1.9)
+		pl.select_item(GameState.bag.find(du[1]) + 1)
+		var gt := 0.0
+		pl.face(Vector3(0, du[2], -7.9))
+		await _sn(1.0)
+		while (hud.street_busy() or not k.olay().sozler.is_empty()) and gt < 30.0:
+			await _sn(0.3)
+			gt += 0.3
+		pl.face(Vector3(0, du[2], -7.9))
+		await _sn(0.3)
+		sozler.clear()
+		var hedef := pl.focus_id
+		var elde := pl.held_item()
+		await pl._use_held()
+		await _sn(6.0)
+		_bak(hedef.ends_with(":krs") and elde == du[1] and not "ITEM_SHOW_PERSON" in sozler and not sozler.is_empty(), "%s'e %s: hedef=%s elde=%s sozler=%s sonuç=%s yeni sayfa=%d işleyici=%s" % [du[0], du[1], hedef, elde, sozler,
+			son.get(du[0], "-"), GameState.lore.size() - sayfa, pl.item_handler.is_valid()])
+		k.temizle()
+	_bak(not pl.item_handler.is_valid(), "eşya işleyicisi eski hâlinde")
+	_yaz("  sayfalar %s · leblebi avucu %d" % [GameState.lore.keys(), GameState.charge("chickpeas")])
+	_bak(Quests.who("dervish:krs") == "dervish" and Quests.who("fishmonger:krs") == "fishmonger", "selfie ve yan görev kişisini kimlikten tanıyor")
+	# Araya girme: eksik avuç dolar, doluysa akçe
+	var o = OL.Olay.new()
+	o.ad = "satici"
+	o.c = {"tolga": true, "yer": "BYZ", "bolum": "9"}
+	var once := GameState.charge("chickpeas")
+	var kese := int(GameState.flags.get("kese", 0))
+	k.ver(o, "ikram", 1)
+	_bak(GameState.charge("chickpeas") == once + 1 and int(GameState.flags.get("kese", 0)) == kese, "ikram: leblebi %d → %d" % [once, GameState.charge("chickpeas")])
+
+
 ## Olayı kurar, oyuncuyu yaklaştırır, gerekeni yapar, sonucu ve kaldırılmasını denetler
 func _olaylar() -> void:
 	k.set_process(true)
@@ -242,7 +372,7 @@ func _olaylar() -> void:
 	Engine.time_scale = 1.0
 	if not secili.is_empty():
 		return
-	_bak(int(GameState.flags["kese"]) == 3 + 4 + 2 + 2, "kese: %d akçe" % int(GameState.flags["kese"]))
+	_bak(int(GameState.flags["kese"]) == 3 + 4 + 2 + 2 + 2, "kese: %d akçe" % int(GameState.flags["kese"]))
 	_bak("kid" in (Quests.state().get("chickpeas", []) as Array) and "dervish" in (Quests.state().get("chickpeas", []) as Array), "leblebi yan görevi ilerledi: %s, kalan avuç %d" % [Quests.state().get("chickpeas", []), GameState.charge("chickpeas")])
 	k.ayarla({"yer": "BYZ", "donem": "siege", "gece": false, "bolum": "9"})
 
@@ -258,32 +388,33 @@ func _oyna(ad: String, o) -> void:
 		"keci":
 			_yanina(o.v["keci"].global_position, 5.0)
 			await _sn(1.0)
-			k._etkilesim("krs:keci")
+			k._etkilesim("keci:krs")
 		"araba":
 			_yanina(p, 1.7)
 			o.v["deneme"] = true
 		"satici", "balikci":
+			var kim := "konus:krs" if ad == "satici" else "fishmonger:krs"
 			_yanina(p, 2.0)
-			await _istem_bak(ad, "krs:konus", p + Vector3(0, 1.0, 0))
+			await _istem_bak(ad, kim, p + Vector3(0, 1.0, 0))
 			await _bos(o)
-			k._etkilesim("krs:konus")
+			k._etkilesim(kim)
 		"dervis":
 			_yanina(p, 2.0)
 			await _sn(0.6)
-			k._etkilesim("krs:konus")
+			k._etkilesim("dervish:krs")
 			await _sn(1.0)
 			await _bos(o)
-			k._etkilesim("krs:konus")
+			k._etkilesim("dervish:krs")
 		"top":
 			_yanina(p, 6.0)
 			while o.v.get("alan_testi") == null and o.t < 40.0:
 				await _sn(0.2)
-			k._etkilesim("krs:testi")
+			k._etkilesim("testi:krs")
 		"cocuk":
 			_yanina(p, 2.0)
-			await _istem_bak(ad, "krs:cocuk", p + Vector3(0, 0.6, 0.2))
+			await _istem_bak(ad, "cocuk:krs", p + Vector3(0, 0.6, 0.2))
 			await _bos(o)
-			k._etkilesim("krs:cocuk")
+			k._etkilesim("cocuk:krs")
 		"kedi":
 			_yanina(p, 5.0)
 			await _sn(1.0)
@@ -294,7 +425,7 @@ func _oyna(ad: String, o) -> void:
 		"hamal":
 			_yanina(p, 2.0)
 			await _sn(1.0)
-			k._etkilesim("krs:topla")
+			k._etkilesim("topla:krs")
 		"hattat":
 			_yanina(p, 2.2)
 			await _sn(1.0)

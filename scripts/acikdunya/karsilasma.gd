@@ -6,10 +6,12 @@ extends Node3D
 ##   kur(ebeveyn, ayar) → düğüm (static) · ayarla(ayar) · ac(on) · canli() → "" | olay adı · uygunlar() → [ad…]
 ##   cagir(ad, yer := INF) → bool (hemen kurar; yer verilirse orada) · bitir(sonuc) · temizle()
 ##   sinyal: basladi(ad, dugum) · bitti(ad, "yardim"|"konustu"|"gecti"|"uzak"|"iptal") · odul(ad, "akce"|"ikram"|"gonul", miktar)
-## ayar (hepsi isteğe bağlı): yer "BYZ"|"GAL"|"CAMP" · donem "pre"|"siege"|"conq" · gece · bolum · tolga · gizli (gizlilik bölümünde kapalı) ·
-##   ag (yol_agi.gd örneği) · zemin Callable(Vector3) → float · yasak Callable(Vector3) → bool ·
-##   yasam (CityLife) · su_y · sik Vector2(40, 90) · odul_ver Callable(ad, tur, miktar)
-## Kayıt: GameState.flags["karsilasma"] {gorulen, son, kac}; akçe ortak kesede (flags["kese"], yan_is.gd ile aynı).
+## ayar (hepsi isteğe bağlı): yer "BYZ"|"GAL"|"CAMP" · donem "pre"|"siege"|"conq" · gece · bolum · tolga (verilmezse sahneden ve takvimden
+##   bulunur) · gizli (gizlilik bölümünde kapalı; verilmezse bölüm oynanırken true, yolda false) · ag (yol_agi.gd örneği) ·
+##   zemin Callable(Vector3) → float · yasak Callable(Vector3) → bool · yasam (CityLife) · su_y · sik Vector2(40, 90) ·
+##   odul_ver Callable(ad, tur, miktar)
+## Karşılık: "akce" kese (flags["kese"], yan_is.gd ile aynı) · "ikram" bir avuç leblebi, çanta doluysa akçe · "gonul" Tarih Defteri'nden sayfa.
+## Kayıt: GameState.flags["karsilasma"] {gorulen, son, kac}; oyuncunun fark etmediği olay görülmüş sayılmaz.
 
 signal basladi(ad: String, dugum: Node3D)
 signal bitti(ad: String, sonuc: String)
@@ -17,12 +19,21 @@ signal odul(ad: String, tur: String, miktar: int)
 
 const OL := preload("res://scripts/acikdunya/karsilasma_olay.gd")
 const GOZ := preload("res://scripts/street_eye.gd")      # yalnız gizlilik bölümleri listesi
+const GOK := preload("res://scripts/acikdunya/gok_takvimi.gd")
+const YB := preload("res://scripts/acikdunya/yer_bolgeleri.gd")
+const YOL_YOL := "res://scripts/acikdunya/yol.gd"
+const GUN_YOL := "res://scripts/acikdunya/gun_akisi.gd"
+const YAN_YOL := "res://scripts/acikdunya/yan_is.gd"
 const GRUP := "yol_karsilasma"
-const ON := "krs:"                 # etkileşim kimliklerinin öneki
+const SON := ":krs"                # etkileşim kimliklerinin soneki: baştaki ad Quests ve Hud.show_reaction'ın tanıdığı kişi olabilir ("dervish:krs")
 const YAKIN := 26.0                # olay en az bu uzaklıkta kurulur
 const UZAK := 68.0
 const ACIK_UZAK := 58.0            # hiçbir engel yoksa ancak bu uzaklıkta belirir (adam 20 piksel)
-const BIRAK := 48.0                # bitmemiş olay: bundan uzakta ve görünmüyorsa kalkar
+const YAKLASTI := 42.0             # oyuncu bir kez bu kadar yaklaştıysa olay "yanından geçilen" olur
+const BIRAK := 48.0                # yanından geçilmiş olay: bundan uzakta ve görünmüyorsa kalkar
+const BIRAK_YENI := 88.0           # henüz yaklaşılmamış olay: kurulduğu yerden (en çok 74 m) hep uzak, yoksa kurulur kurulmaz siliniyordu
+const YENI_SURE := 45.0            # sn, oyuncu yürürken: bu sürede yaklaşmadıysa başka yola sapmıştır, BIRAK geçerli olur
+const FARK := 32.0                 # bundan yakında görünen olay fark edilmiş sayılır
 const BIRAK_BITMIS := 18.0
 const BIRAK_KESIN := 95.0
 const DUSUN := 0.2
@@ -136,6 +147,9 @@ func _oyuncu() -> bool:
 			_pl.item_used.connect(_esya)
 	if not is_instance_valid(_hud):
 		_hud = get_tree().get_first_node_in_group("hud") as Hud
+	if not is_instance_valid(_yasam) and _hud and is_instance_valid(_hud.street_eye):
+		var cl: Variant = _hud.street_eye.get("_cl")      # verilmediyse sahnenin kendi sokak ağı
+		_yasam = cl if is_instance_valid(cl) else null
 	return _pl != null and _hud != null
 
 
@@ -143,9 +157,17 @@ func _oyuncu() -> bool:
 func _kapali() -> bool:
 	if get_tree().paused or ((GameState.autotest or GameState.exitcheck) and not test_on):
 		return true
-	if _pl.frozen or _pl.is_down or _pl.acele() or _hud.cinematic or _hud.line_open or _hud.sureli_an():
+	if _pl.frozen or _pl.is_down or _pl.acele() or _hud.cinematic or _hud.line_open or _hud.sureli_an() or _hud.mini_oyun_acik():
 		return true
-	return bool(ayar.get("gizli", true)) and str(_baglam()["bolum"]) in GOZ.STEALTH
+	if ResourceLoader.has_cached(YAN_YOL) and load(YAN_YOL).oynaniyor(get_tree()):
+		return true
+	# Gizlilik kuralı bölümün betiğinindir: yolda (bölüm uyurken) geçmez, yoksa 43o→25 yürüyüşünde hiç olay çıkmıyordu
+	return bool(ayar.get("gizli", _yol_evre() == 0)) and str(_baglam()["bolum"]) in GOZ.STEALTH
+
+
+## yol.gd'nin evresi (0: yolda değil, 1: biten bölümde serbest, 3: sıradaki bölümün yolunda)
+func _yol_evre() -> int:
+	return int(load(YOL_YOL).evre()) if ResourceLoader.has_cached(YOL_YOL) else 0
 
 
 var _bag := {}
@@ -157,10 +179,56 @@ func _baglam() -> Dictionary:
 	if ms - _bag_t < 1500 and not _bag.is_empty():
 		return _bag
 	_bag_t = ms
-	var c := SideEvents.street_ctx(get_tree(), bool(ayar.get("gece", false)))
-	_bag = {"bolum": str(ayar.get("bolum", c["chapter"])), "donem": str(ayar.get("donem", c["era"])), "yer": str(ayar.get("yer", c["place"])),
-		"gece": bool(ayar.get("gece", c["night"])), "tolga": bool(ayar.get("tolga", c["tolga"])), "fes": bool(c["fez"])}
+	var c := SideEvents.street_ctx(get_tree())
+	var b := str(ayar.get("bolum", c["chapter"]))
+	var donem := str(ayar["donem"]) if ayar.has("donem") else _donem(c["era"], _vakit(b, _yol_evre() == 1))
+	_bag = {"bolum": b, "donem": donem, "yer": str(ayar["yer"]) if ayar.has("yer") else _nerede(c["place"], b, donem),
+		"gece": bool(ayar["gece"]) if ayar.has("gece") else _gece_mi(b), "tolga": bool(ayar.get("tolga", c["tolga"])), "fes": bool(c["fez"])}
 	return _bag
+
+
+## Bölümün [takvim günü, saati] (gok_takvimi.gd); bilinmiyorsa []
+func _vakit(b: String, son: bool) -> Array:
+	return GOK.bolum_vakti(b, son)
+
+
+## 29 Mayıs sabahından sonra şehir düşmüştür (38o öğlen biter: bölüm listesi onu hâlâ kuşatma sayıyor)
+func _donem(cag: String, v: Array) -> String:
+	return "conq" if not v.is_empty() and v[0] + v[1] / 24.0 >= GOK.gun(29, 5) + 8.0 / 24.0 else cag
+
+
+## Verilmediyse gece mi: akan gün → bitmiş bölümde takvim → sahnenin sokak hayatı → takvim
+func _gece_mi(b: String) -> bool:
+	if ResourceLoader.has_cached(GUN_YOL):
+		var g: Variant = load(GUN_YOL).get("ornek")
+		if is_instance_valid(g):
+			return bool(g.call("gece_mi"))
+	var m := _yol_evre() == 1
+	var v := _vakit(b, m)
+	var goz: Node = _hud.street_eye if _hud else null
+	if goz != null and is_instance_valid(goz.get("_cl")) and not (m and not v.is_empty()):
+		return bool(goz.call("is_night"))
+	if v.is_empty():
+		return false
+	var d := GOK.dogus_batis(v[0])
+	return v[1] < d[0] - 0.4 or v[1] > d[1] + 0.5
+
+
+var _bolge: Array = []
+
+## Verilmediyse yer: sahnenin şehri/ordugâhı (street_ctx) → oyuncunun durduğu bölge → bölümün tarafı.
+## street_ctx hiçbirini bulamayınca "BYZ" der: Haliç'in Osmanlı kıyısında (17o) Bizans devriyesi çıkıyordu
+func _nerede(p: String, b: String, donem: String) -> String:
+	if p != "BYZ" or _pl.get_parent().get_children().any(func(n: Node) -> bool: return n is ByzCity):
+		return p
+	var f: Node3D = MapView.field(get_tree()) if not IstBaglama.aktif() else null
+	if f != null:
+		if _bolge.is_empty():
+			_bolge = YB.v1()
+		var t := str(YB.bul(_bolge, f.global_transform.affine_inverse() * _pl.global_position).get("tur", ""))
+		if t != "":
+			return "GAL" if t == "galata" else ("CAMP" if t in ["ordugah", "otag", "halic_osmanli"] else "BYZ")
+	return "CAMP" if b.ends_with("o") and donem != "conq" else ("GAL" if b == "10g" else "BYZ")
 
 
 func uygunlar() -> Array:
@@ -204,7 +272,7 @@ func _yeni_aralik() -> void:
 
 ## Düşünme adımı başına tek olayın birkaç yeri denenir; yer çıkmazsa sıradaki olay, hiçbiri olmazsa biraz sonra yeniden
 func _ara() -> void:
-	if _hud.is_talking():
+	if _hud.street_busy():      # söz, telsiz, seçim ya da ses sürerken olay başlamaz
 		return
 	if _aday == "":
 		_aday = _sec()
@@ -265,6 +333,7 @@ func cagir(ad: String, yer := Vector3.INF) -> bool:
 	if y.is_empty() or (t.has("yol") and (y["hat"] as PackedVector3Array).size() < 2):
 		return false
 	_baslat(ad, y)
+	_o.zorla = true
 	return true
 
 
@@ -464,11 +533,16 @@ func _baslat(ad: String, y: Dictionary) -> void:
 	o.kok = k
 	_o = o
 	o.adim = OL.kur(ad, self, o)
-	var d := _defter()
-	if not ad in (d["gorulen"] as Array):
-		(d["gorulen"] as Array).append(ad)
-	d["son"] = ad
 	_yeni_aralik()
+
+
+## Oyuncu olayı gördü (ya da yanından geçti): torbada görülmüş sayılır
+func _farket(o: RefCounted) -> void:
+	o.fark = true
+	var d := _defter()
+	if not o.ad in (d["gorulen"] as Array):
+		(d["gorulen"] as Array).append(o.ad)
+	d["son"] = o.ad
 
 
 ## Olayın gövdesi (kişi, hayvan): kökün çocuğu değilse kökle birlikte ayrıca kaldırılır; hazır olana dek görünmez
@@ -488,7 +562,7 @@ func _yasat(dt: float) -> void:
 	if get_tree().paused:
 		return
 	if not o.hazir:
-		_kuruyor(o)
+		_kuruyor(o, dt)
 		return
 	o.t += dt
 	o.ft += dt
@@ -499,18 +573,24 @@ func _yasat(dt: float) -> void:
 	o.yt += dt
 	if o.yt >= 0.25:
 		o.yt = 0.0
-		if _istem != "" and _pl.focus_id.begins_with(ON) and _hud.prompt_text() == "" and not _pl.frozen:
+		if _istem != "" and _pl.focus_id.ends_with(SON) and _hud.prompt_text() == "" and not _pl.frozen:
 			_hud.set_prompt(_istem)      # bölüm istemi arada silmiş olabilir
 		_kalkar_mi(o)
 
 
 ## Kişiler iki karede bir kurulur (gövde kurulumu kareyi uzatmasın); hepsi hazır olunca birden belirir
-func _kuruyor(o: RefCounted) -> void:
+func _kuruyor(o: RefCounted, dt: float) -> void:
 	o.kare += 1
 	if o.kare % 2 == 1 or not _yuklendi(OL.TABLO[o.ad]):
 		return
 	if not o.adim.is_empty():
 		(o.adim.pop_front() as Callable).call()
+		return
+	# Hazırlanırken oyuncu bu yana döndüyse beklenir (kimse gözünün önünde belirmez); hep bakıyorsa vazgeçilir
+	if not o.zorla and o.kok.global_position.distance_to(_pl.global_position) < ACIK_UZAK and gorunur(o.kok.global_position):
+		o.bekler += dt * 2.0
+		if o.bekler > 4.0:
+			bitir("uzak")
 		return
 	o.hazir = true
 	o.kok.visible = true
@@ -526,9 +606,18 @@ func _kalkar_mi(o: RefCounted) -> void:
 	var ler: Array = o.govde.filter(func(n) -> bool: return is_instance_valid(n))
 	if ler.is_empty():
 		ler = [o.kok]
+	var en: Node3D = o.kok
 	for n: Node3D in ler:
-		m = minf(m, n.global_position.distance_to(_pl.global_position))
-	if m <= (BIRAK_BITMIS if o.bitti else BIRAK):
+		var u := n.global_position.distance_to(_pl.global_position)
+		if u < m:
+			m = u
+			en = n
+	o.yakin = o.yakin or m < YAKLASTI
+	if _pl.horizontal_speed() > 0.8:
+		o.yuru += 0.25
+	if not o.fark and (m < 16.0 or m < FARK and gorunur(en.global_position)):
+		_farket(o)
+	if m <= (BIRAK_BITMIS if o.bitti else (BIRAK if o.yakin or o.yuru > YENI_SURE else BIRAK_YENI)):
 		return
 	if m < BIRAK_KESIN:
 		for n: Node3D in ler:
@@ -553,6 +642,8 @@ func bitir(sonuc := "iptal") -> void:
 	if o == null:
 		return
 	tamam(o, sonuc)
+	if not o.fark:      # kimse görmedi: sıradaki için baştan beklenmez
+		_sayac = _aralik * 0.7
 	temizle()
 
 
@@ -613,8 +704,8 @@ func yazi(anahtar: String, yedek: String) -> String:
 
 
 func _odak(kimlik: String) -> void:
-	if _o != null and _o.hazir and kimlik.begins_with(ON) and is_instance_valid(_pl) and _pl.focus_id == kimlik:
-		istem_yaz(OL.istem(self, _o, kimlik.trim_prefix(ON)))
+	if _o != null and _o.hazir and kimlik.ends_with(SON) and is_instance_valid(_pl) and _pl.focus_id == kimlik:
+		istem_yaz(OL.istem(self, _o, kimlik.trim_suffix(SON)))
 	else:
 		_istem_sil()
 
@@ -633,22 +724,87 @@ func _istem_sil() -> void:
 
 
 func _etkilesim(kimlik: String) -> void:
-	if _o != null and _o.hazir and kimlik.begins_with(ON) and not _pl.frozen:
-		OL.etkilesim(self, _o, kimlik.trim_prefix(ON))
+	if _o != null and _o.hazir and kimlik.ends_with(SON) and not _pl.frozen:
+		OL.etkilesim(self, _o, kimlik.trim_suffix(SON))
 		_odak.call_deferred(_pl.focus_id)
 
 
 func _esya(hedef: String, esya: String) -> void:
-	if _o != null and _o.hazir and hedef.begins_with(ON):
-		OL.esya(self, _o, hedef.trim_prefix(ON), esya)
+	if _o != null and _o.hazir and hedef.ends_with(SON) and OL.esya(self, _o, esya):
+		_tepki_sus()
+
+
+## Kişi karşılığını olayın içinde verdi: Player'ın bu basışta ardından söyleyeceği genel söz ("omuz silker") söylenmez.
+## Tek basışlık: Player hemen sorar, eski işleyici geri konur (yol.gd bölümünkini saklıyor, üstüne yazılmasın)
+func _tepki_sus() -> void:
+	var eski := _pl.item_handler
+	var pl := _pl
+	var sus := func(_t: String, _e: String) -> bool:
+		pl.item_handler = eski
+		return true
+	pl.item_handler = sus
+	(func() -> void:
+		if is_instance_valid(pl) and pl.item_handler == sus:
+			pl.item_handler = eski).call_deferred()
 
 
 func ver(o: RefCounted, tur: String, n: int) -> void:
 	var f: Callable = ayar.get("odul_ver", Callable())
 	if f.is_valid():
 		f.call(o.ad, tur, n)
-	elif tur == "akce":
-		GameState.flags["kese"] = maxi(0, int(GameState.flags.get("kese", 0)) + n)
-		_hud._toast("+" + tr("MG_HAG_AKCE") % n, Color("ffcf4a"), 3.0)
-		Audio.sfx("ui_confirm", -10.0)
+	else:
+		match tur:
+			"akce": _akce(n)
+			"ikram":
+				if not _avuc(o):
+					_akce(n * 2)
+			"gonul":
+				if not _sayfa(o) and o.ad != "dervis":      # dervişin verecek akçesi yok, sözü karşılıktır
+					_akce(n)
 	odul.emit(o.ad, tur, n)
+
+
+func _akce(n: int) -> void:
+	GameState.flags["kese"] = maxi(0, int(GameState.flags.get("kese", 0)) + n)
+	_hud._toast("+" + tr("MG_HAG_AKCE") % n, Color("ffcf4a"), 3.0)
+	Audio.sfx("ui_confirm", -10.0)
+
+
+## Çantadaki leblebi bir avuç dolar (başlangıçtaki dört avucu geçmez). Çantada yoksa ya da doluysa false
+func _avuc(o: RefCounted) -> bool:
+	var n := GameState.charge("chickpeas")
+	if not bool(o.c["tolga"]) or n <= 0 or n >= int(GameState.CHARGES["chickpeas"]):
+		return false
+	var c: Dictionary = GameState.flags.get("charges", {})
+	c["chickpeas"] = n + 1
+	GameState.flags["charges"] = c
+	GameState.bag_changed.emit("chickpeas", "gain", "krs_" + o.ad)      # Hud "çantaya eklendi" der, çanta şeridi yenilenir
+	Audio.sfx("cloth", -8.0)
+	return true
+
+
+## Kaçırılmış sayfa kalmadıysa verilecekler: o yerde konuşulan, ileriyi anlatmayan ilk sayfalar
+const YER_SAYFA := {"BYZ": ["6b_1", "6b_2", "4_2", "10h_1", "10h_3"], "GAL": ["4_3", "10g_1", "10g_2"], "CAMP": ["6a_1", "6a_2", "6a_3", "9_3", "7_1", "10_2"]}
+
+## Yardım edilen kişi anlatır, Tolga yazar: Tarih Defteri'ne bir sayfa. Önce oynanmış bölümlerde kaçırılanlar. Yoksa false
+func _sayfa(o: RefCounted) -> bool:
+	var simdi := str(o.c["bolum"])      # bu bölümün sayfaları yerde duruyor olabilir
+	var l: Array = []
+	for s in GameState.chapter_outcomes.values():
+		var b := str(s).to_lower().get_slice(".", 0)
+		if not Lore.PAGES.has(b):
+			b = b.left(-1)                # "4a" → "4"
+		if Lore.PAGES.has(b) and b != simdi:
+			for i in int(Lore.PAGES[b]):
+				l.append("%s_%d" % [b, i + 1])
+	var yeni := func(s: String) -> bool: return not GameState.lore.has(s) and s.get_slice("_", 0) != simdi
+	l = l.filter(yeni)
+	if l.is_empty():
+		l = (YER_SAYFA.get(o.c["yer"], []) as Array).filter(yeni)
+	if l.is_empty():
+		return false
+	var id := str(l[randi() % l.size()])
+	GameState.find_lore(id)
+	Audio.sfx("newspaper", -6.0, 1.15)
+	_hud.lore_page(id)
+	return true
