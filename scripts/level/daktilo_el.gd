@@ -8,6 +8,7 @@ const PARMAK := ["Index", "Middle", "Ring", "Pinky"]
 
 var kisi: Node3D = null
 var makine := Transform3D.IDENTITY      # Koridor.daktilo'nun yeri: +z yazana bakar
+var acik := 0.55                       # dirseğin yana açıklığı: kısa boyluda ön kol masanın kenarına girmesin diye artar
 var _t := 0.0
 var _w := 0.0
 var _dt := 0.0
@@ -65,7 +66,7 @@ func _son() -> void:
 		var gez := sin(_t * 0.9 + (0.0 if yan == "l" else 2.0)) * 0.012
 		var bilek := makine * Vector3(yn * 0.088 + gez, 0.142 + 0.004 * sin(_t * 1.7), 0.245)
 		var f := (on - sag * yn * 0.12 + Vector3.DOWN * 0.12).normalized()
-		Ik.uygula(k, bilek, Vector3.DOWN + sag * yn * 0.55 - on * 0.25, f, -sag * yn, w)
+		Ik.uygula(k, bilek, Vector3.DOWN + sag * yn * acik - on * 0.25, f, -sag * yn, w)
 		for ad: String in PARMAK:
 			var bas := sin(clampf(float(_vur.get(yan + ad, 0.0)), 0.0, 1.0) * PI)
 			# Uç tuşun üstüne insin: kök eklemin açısı ucun yüksekliğinden bulunur

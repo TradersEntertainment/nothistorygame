@@ -262,7 +262,7 @@ func _build_people() -> void:
 	for k in 3:
 		Props.cyl(tray, 0.026, 0.08, Vector3(-0.07 + k * 0.07, 0.05, 0), Color("a0301a"), Vector3.ZERO, 8, 0.02)
 	EsyaModel.cay_servisi(tray, 0.16, 3)
-	kahveci.hold_item(tray)
+	kahveci.hold_item(tray, false, false)      # tepsi elde kendi çevresinde dönmez
 	# Oturanlar: tavlacılar kaldırımdaki masada karşılıklı, biri içeride gazete okur
 	var sitters := [
 		[KAHVE + Vector3(-2.35, 0, 0.9), PI / 2.0, {"coat": Color("5a5040"), "pants": Color("3a3430"), "mustache": true, "hair": Color("9a9a9a"), "hat": "fedora"}, ""],
@@ -303,12 +303,17 @@ func _build_people() -> void:
 	clerk = Person.new({"coat": Color("c87a4a"), "pants": Color("6a4a3a"), "skirt": true, "hat": "bun", "glasses": true, "hair": Color("4a2a18"), "skin": Color("ecc0a0")})
 	clerk.set_meta("gderi_tip", "s1977_kadin")      # G25b: kadro modeli tipi
 	clerk.set_meta("gderi_model", "s1977_kadin_b")
-	clerk.position = Vector3(12.68, 0, -7.6)
+	clerk.position = Vector3(12.57, 0, -7.6)
 	clerk.rotation.y = PI / 2.0
 	clerk.set_meta("no_unclip", true)
 	clerk.set_meta("no_talk", true)
 	add_child(clerk)
 	clerk.set_meta("el_hedef", [Vector3(0.075, 0.930, 0.37), Vector3(-0.075, 0.930, 0.37)])      # avuçlar daktilonun tuşlarında
+	var de: Node = preload("res://scripts/level/daktilo_el.gd").new()      # parmaklar tuşlarda
+	de.set("kisi", clerk)
+	de.set("makine", Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(13.21, 0.8, -7.6)))
+	de.set("acik", 1.35)
+	clerk.add_child(de)
 	clerk.set_activity("write_desk")      # elleri daktiloda (masadan uzakta, elleri kucağında oturuyordu)
 	# Yayalar: çarşı filesiyle bir teyze, okul önlüklü iki çocuk, sohbet eden iki adam (kaldırımda, oyuncunun yolunda değil)
 	var walkers := [
