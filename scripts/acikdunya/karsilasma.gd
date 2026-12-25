@@ -7,7 +7,7 @@ extends Node3D
 ##   cagir(ad, yer := INF) → bool (hemen kurar; yer verilirse orada) · bitir(sonuc) · temizle()
 ##   sinyal: basladi(ad, dugum) · bitti(ad, "yardim"|"konustu"|"gecti"|"uzak"|"iptal") · odul(ad, "akce"|"ikram"|"gonul", miktar)
 ## ayar (hepsi isteğe bağlı): yer "BYZ"|"GAL"|"CAMP" · donem "pre"|"siege"|"conq" · gece · bolum · tolga · gizli (gizlilik bölümünde kapalı) ·
-##   ag (yol_agi.gd örneği) · ag_cevir Callable(Vector2) → Vector3 · zemin Callable(Vector3) → float · yasak Callable(Vector3) → bool ·
+##   ag (yol_agi.gd örneği) · zemin Callable(Vector3) → float · yasak Callable(Vector3) → bool ·
 ##   yasam (CityLife) · su_y · sik Vector2(40, 90) · odul_ver Callable(ad, tur, miktar)
 ## Kayıt: GameState.flags["karsilasma"] {gorulen, son, kac}; akçe ortak kesede (flags["kese"], yan_is.gd ile aynı).
 
@@ -26,6 +26,7 @@ const BIRAK := 48.0                # bitmemiş olay: bundan uzakta ve görünmü
 const BIRAK_BITMIS := 18.0
 const BIRAK_KESIN := 95.0
 const DUSUN := 0.2
+const ARAMA := 0.08                # yer aranırken adım aralığı; her adımda tek aday nokta denenir (bütçe)
 
 var acik := true
 var test_on := false               # otomatik testte de çalışır (yoksa testlerde kapalı)
@@ -34,6 +35,7 @@ var ayar := {}
 var prof_sum_us := 0.0
 var prof_max_us := 0.0
 var prof_n := 0
+var kur_max_us := 0.0
 
 var _o: RefCounted                 # canlı olay (OL.Olay)
 var _pl: Player
@@ -43,6 +45,7 @@ var _aralik := 60.0
 var _birik := 0.0
 var _aday := ""
 var _aday_n := 0
+var _liste: Array = []             # sırada denenecek noktalar
 var _elenen := {}
 var _istem := ""
 var _yasam: Node
@@ -97,15 +100,19 @@ func olay() -> RefCounted:
 
 func _process(dt: float) -> void:
 	var t0 := Time.get_ticks_usec()
+	var kurulu: bool = _o == null or _o.hazir
 	if _o != null:
 		_yasat(dt)
 	elif acik:
 		_birik += dt
-		if _birik >= DUSUN:
+		if _birik >= (DUSUN if _aday == "" else ARAMA):
 			var d := minf(_birik, 0.5)
 			_birik = 0.0
 			_dusun(d)
 	var us := float(Time.get_ticks_usec() - t0)
+	if not kurulu:                 # kişi kurulumu ayrı ölçülür (tek seferlik, her iki karede bir adım)
+		kur_max_us = maxf(kur_max_us, us)
+		return
 	prof_sum_us += us
 	prof_max_us = maxf(prof_max_us, us)
 	prof_n += 1
@@ -189,6 +196,7 @@ func _sec() -> String:
 
 func _yeni_aralik() -> void:
 	_sayac = 0.0
+	_liste.clear()
 	_aralik = randf_range(sik.x, sik.y)
 	_aday = ""
 	_elenen.clear()
@@ -205,14 +213,36 @@ func _ara() -> void:
 			_elenen.clear()
 			_sayac = _aralik * 0.6
 			return
-		GModel.on_yukle(OL.TABLO[_aday].get("model", []))
+		_onden(OL.TABLO[_aday])
 	_aday_n += 1
 	var y := _yer_bul(OL.TABLO[_aday])
 	if not y.is_empty():
 		_baslat(_aday, y)
-	elif _aday_n > 14:
+	elif _aday_n > 45:
 		_elenen[_aday] = true
 		_aday = ""
+
+
+var _istek := {}                   # önden istenen eşya modelleri: yol → kaynak (yüklenene dek null)
+
+## Modeller iş parçacığında önden yüklenir, kurulum onları bekler (başsız kipte GModel gibi: yok)
+func _onden(t: Dictionary) -> void:
+	GModel.on_yukle(t.get("model", []))
+	if DisplayServer.get_name() == "headless":
+		return
+	for a: String in t.get("esya", []):
+		var y := EsyaModel.dosya(a)
+		if not _istek.has(y) and EsyaModel.var_mi(a) and ResourceLoader.load_threaded_request(y, "", true) == OK:
+			_istek[y] = null
+
+
+func _yuklendi(t: Dictionary) -> bool:
+	for y: String in _istek:
+		if _istek[y] == null:
+			if ResourceLoader.load_threaded_get_status(y) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+				return false
+			_istek[y] = ResourceLoader.load_threaded_get(y)
+	return GModel.hazir_mi(t.get("model", []))
 
 
 func cagir(ad: String, yer := Vector3.INF) -> bool:
@@ -222,12 +252,13 @@ func cagir(ad: String, yer := Vector3.INF) -> bool:
 	_bag_t = -9999
 	_baglam()
 	var t: Dictionary = OL.TABLO[ad]
+	_onden(t)
 	var y := {}
 	if yer.is_finite():
 		var p := Vector3(yer.x, zemin(yer), yer.z)
 		y = {"p": p, "hat": hat_bul(p, minf(8.0, float(t["yol"]))) if t.has("yol") else PackedVector3Array()}
 	else:
-		for i in 30:
+		for i in 120:
 			y = _yer_bul(t, false)
 			if not y.is_empty():
 				break
@@ -341,20 +372,21 @@ func _adaylar() -> Array:
 	return out
 
 
+## Tek aday noktayı dener; olmazsa boş döner (çağıran sonraki adımda yeniden sorar)
 func _yer_bul(t: Dictionary, gizli := true) -> Dictionary:
-	for q: Vector3 in _adaylar():
-		var m := Vector2(q.x - _pl.global_position.x, q.z - _pl.global_position.z).length()
-		if m < YAKIN or m > UZAK + 6.0:
-			continue
-		var p := _uygun_yer(q, float(t["r"]))
-		if not p.is_finite() or (gizli and m < ACIK_UZAK and gorunur(p)):
-			continue
-		if not t.has("yol"):
-			return {"p": p, "hat": PackedVector3Array()}
-		var h := hat_bul(p, float(t["yol"]))
-		if not h.is_empty():
-			return {"p": p, "hat": h}
-	return {}
+	if _liste.is_empty():
+		_liste = _adaylar()
+	var q: Vector3 = _liste.pop_front()
+	var m := Vector2(q.x - _pl.global_position.x, q.z - _pl.global_position.z).length()
+	if m < YAKIN or m > UZAK + 6.0:
+		return {}
+	var p := _uygun_yer(q, float(t["r"]))
+	if not p.is_finite() or (gizli and m < ACIK_UZAK and gorunur(p)):
+		return {}
+	if not t.has("yol"):
+		return {"p": p, "hat": PackedVector3Array()}
+	var h := hat_bul(p, float(t["yol"]))
+	return {} if h.is_empty() else {"p": p, "hat": h}
 
 
 ## Yürüyenlerin yolu: ağ varsa ağdan, yoksa oyuncunun yanından geçen düz çizginin açık kısmı. en_az metreden kısaysa boş
@@ -441,9 +473,9 @@ func _baslat(ad: String, y: Dictionary) -> void:
 
 ## Olayın gövdesi (kişi, hayvan): kökün çocuğu değilse kökle birlikte ayrıca kaldırılır; hazır olana dek görünmez
 func ekle(o: RefCounted, n: Node3D, p: Vector3) -> Node3D:
-	add_child(n)
-	n.global_position = p
+	n.position = p                 # bu düğüm dünyanın başlangıcında durur: yerel = dünya
 	n.visible = o.hazir
+	add_child(n)
 	o.ek.append(n)
 	return n
 
@@ -475,7 +507,7 @@ func _yasat(dt: float) -> void:
 ## Kişiler iki karede bir kurulur (gövde kurulumu kareyi uzatmasın); hepsi hazır olunca birden belirir
 func _kuruyor(o: RefCounted) -> void:
 	o.kare += 1
-	if o.kare % 2 == 1 or not GModel.hazir_mi(OL.TABLO[o.ad].get("model", [])):
+	if o.kare % 2 == 1 or not _yuklendi(OL.TABLO[o.ad]):
 		return
 	if not o.adim.is_empty():
 		(o.adim.pop_front() as Callable).call()

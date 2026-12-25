@@ -10,15 +10,15 @@ const MU := preload("res://scripts/level/mutfak.gd")
 ## r: boş ve düz olması gereken yarıçap · yol: yürüyenlerin en kısa yolu (m) · gece false: yalnız gündüz · tur: aynı tür art arda gelmez
 const TABLO := {
 	"keci": {"tur": "hayvan", "yer": ["BYZ", "GAL", "CAMP"], "donem": ["pre", "siege"], "r": 4.6, "gece": false},
-	"araba": {"tur": "yardim", "yer": ["BYZ", "GAL", "CAMP"], "donem": ["pre", "siege", "conq"], "r": 2.8, "model": ["el_arabasi"]},
-	"satici": {"tur": "soz", "yer": ["BYZ", "GAL", "CAMP"], "donem": ["siege"], "r": 1.9, "gece": false, "model": ["kazan"]},
+	"araba": {"tur": "yardim", "yer": ["BYZ", "GAL", "CAMP"], "donem": ["pre", "siege", "conq"], "r": 2.8, "model": ["el_arabasi"], "esya": ["esya_barut_torbasi", "esya_tas"]},
+	"satici": {"tur": "soz", "yer": ["BYZ", "GAL", "CAMP"], "donem": ["siege"], "r": 1.9, "gece": false, "model": ["kazan"], "esya": ["esya_sepet", "esya/el/esya_testi", "esya_toprak_comlek"]},
 	"devriye": {"tur": "yuruyen", "yer": ["BYZ", "CAMP"], "donem": ["siege", "conq"], "r": 1.5, "yol": 24.0},
-	"top": {"tur": "top", "yer": ["BYZ", "CAMP"], "donem": ["siege"], "r": 1.8},
+	"top": {"tur": "top", "yer": ["BYZ", "CAMP"], "donem": ["siege"], "r": 1.8, "esya": ["esya/el/esya_testi"]},
 	"cocuk": {"tur": "cocuk", "yer": ["BYZ"], "donem": ["siege"], "r": 2.2, "gece": false},
 	"balikci": {"tur": "soz", "yer": ["BYZ"], "donem": ["siege"], "r": 1.3, "gece": false},
 	"dervis": {"tur": "soz", "yer": ["CAMP"], "donem": ["siege"], "r": 1.4},
 	"kedi": {"tur": "cocuk", "yer": ["BYZ"], "donem": ["siege"], "r": 1.4, "gece": false},
-	"hamal": {"tur": "yardim", "yer": ["BYZ", "GAL"], "donem": ["siege"], "r": 1.8},
+	"hamal": {"tur": "yardim", "yer": ["BYZ", "GAL"], "donem": ["siege"], "r": 1.8, "esya": ["esya_sepet", "esya/el/esya_elma"]},
 	"hattat": {"tur": "yan", "yer": ["CAMP"], "donem": ["siege"], "r": 2.0, "gece": false, "tolga": true, "model": ["edirne_yazi_masasi"]},
 	"tellal": {"tur": "yuruyen", "yer": ["BYZ"], "donem": ["conq"], "bolum": ["31o", "39o"], "r": 1.6, "yol": 16.0, "gece": false},
 	"ulak": {"tur": "yuruyen", "yer": ["CAMP"], "donem": ["siege"], "r": 2.0, "yol": 46.0, "gece": false},
@@ -125,9 +125,9 @@ static func _kisi(tur: String, n := 0, renk := "") -> Node3D:
 ## Kişiyi kökün yerel (x, z) noktasına, zemine koyar; aci derece (0: yola bakar)
 static func _koy(m: Node3D, o: Olay, tur: String, x: float, z: float, aci := 0.0, n := 0, renk := "") -> Node3D:
 	var k := _kisi(tur, n, renk)
-	o.kok.add_child(k)
-	k.position = Vector3(x, m.yerel_y(o.kok, x, z), z)
-	k.rotation.y = deg_to_rad(aci)
+	# Yeri ve yönü ağaca girmeden önce: Soldier ilk karede 0'dan geldiği yöne dönüyordu
+	k.rotation.y = o.kok.rotation.y + deg_to_rad(aci)
+	m.ekle(o, k, o.kok.to_global(Vector3(x, m.yerel_y(o.kok, x, z), z)))
 	if TIP[tur].get("sil", "") != "":
 		k.equip(TIP[tur]["sil"])
 	o.govde.append(k)
@@ -212,8 +212,8 @@ static func kur(ad: String, m: Node3D, o: Olay) -> Array:
 		"araba":
 			o.faz = "batik"
 			return [func(): _araba_kur(m, o), func():
-				v["sahip"] = _koy(m, o, "osm_isci" if osm else "hamal", -1.42, 0.0, 90.0, 2, "6b5a3c")
-				(v["sahip"] as Node3D).set_activity("push")]
+				v["sahip"] = _koy(m, o, "osm_isci" if osm else "hamal", ARABA_ADAM, 0.0, -90.0, 2, "6b5a3c")
+				Stage.grip_hold(v["sahip"], v["araba"], [Vector3(0.9, 0.31, -0.3), Vector3(0.9, 0.31, 0.3)], -1.0, 0.16, {"eksen": Vector3.RIGHT, "r": 0.024})]
 		"satici":
 			o.faz = "kavga"
 			if o.c["yer"] == "CAMP":
@@ -241,14 +241,13 @@ static func kur(ad: String, m: Node3D, o: Olay) -> Array:
 			for i in 3:
 				l.append(func():
 					var k := _kisi(tip, 10 + i, "" if tip == "yeniceri" else ["6a2f2a", "5a3a2c", "6a4a30"][i])
-					m.ekle(o, k, o.hat[0] + Vector3(0, 0, 0))
+					o.govde.append(k)
+					m.ekle(o, k, _er_yeri(o, i))
 					if o.c["gece"] and i == 0:
 						k.equip("fanari")
 					else:
 						k.equip("spear_shield" if tip == "biz_asker" and i == 0 else "spear")
-					(v["er"] as Array).append(k)
-					o.govde.append(k)
-					k.global_position = _er_yeri(o, i))
+					(v["er"] as Array).append(k))
 			return l
 		"top":
 			o.faz = "bekle"
@@ -260,20 +259,20 @@ static func kur(ad: String, m: Node3D, o: Olay) -> Array:
 			return [func():
 				v["c"] = _koy(m, o, "biz_cocuk", 0.0, 0.2, 0.0, 7)
 				(v["c"] as Node3D).set_activity("sit_ground")
-				_alan(o, o.kok, "cocuk", Vector3(1.1, 1.5, 1.1), (v["c"] as Node3D).position + Vector3(0, 0.75, 0)),
+				_alan(o, o.kok, "cocuk", Vector3(1.1, 1.5, 1.1), o.kok.to_local((v["c"] as Node3D).global_position) + Vector3(0, 0.75, 0)),
 				func(): v["ana"] = _koy(m, o, "kadin", 1.7, -1.3, -30.0, 8)]
 		"balikci":
 			o.faz = "sat"
 			return [func():
 				v["a"] = _koy(m, o, "biz_balikci", 0.0, 0.0, 0.0, 9)
 				(v["a"] as Node3D).carry("basket")
-				_alan(o, o.kok, "konus", Vector3(1.2, 1.9, 1.2), (v["a"] as Node3D).position + Vector3(0, 0.95, 0))]
+				_alan(o, o.kok, "konus", Vector3(1.2, 1.9, 1.2), o.kok.to_local((v["a"] as Node3D).global_position) + Vector3(0, 0.95, 0))]
 		"dervis":
 			o.faz = "otur"
 			return [func():
 				v["a"] = _koy(m, o, "osm_dervis", 0.0, 0.0, 0.0, 11)
 				(v["a"] as Node3D).set_activity("sit_ground")
-				_alan(o, o.kok, "konus", Vector3(1.2, 1.5, 1.2), (v["a"] as Node3D).position + Vector3(0, 0.75, 0))]
+				_alan(o, o.kok, "konus", Vector3(1.2, 1.5, 1.2), o.kok.to_local((v["a"] as Node3D).global_position) + Vector3(0, 0.75, 0))]
 		"kedi":
 			o.faz = "ara"
 			return [func(): v["c"] = _koy(m, o, "biz_cocuk", 0.0, 0.0, 0.0, 12, "8a5a3a"), func(): _kedi_kur(m, o)]
@@ -286,9 +285,8 @@ static func kur(ad: String, m: Node3D, o: Olay) -> Array:
 			o.faz = "yaz"
 			return [func(): _hattat_kur(m, o), func():
 				v["a"] = _koy(m, o, "osm_ulema", 0.0, 0.0, 0.0, 14)
-				(v["a"] as Node3D).set_meta("spk", "SPK_CALLIGRAPHER")
 				(v["a"] as Node3D).set_activity("write")
-				Props.interactable(o.kok, "npc:calligrapher", Vector3(1.2, 2.0, 1.4), (v["a"] as Node3D).position + Vector3(0, 1.0, 0.3))]
+				Props.interactable(o.kok, "npc:calligrapher", Vector3(1.2, 2.0, 1.4), o.kok.to_local((v["a"] as Node3D).global_position) + Vector3(0, 1.0, 0.3))]
 		"tellal":
 			o.faz = "yuru"
 			v["boy"] = hat_boyu(o.hat)
@@ -301,11 +299,10 @@ static func kur(ad: String, m: Node3D, o: Olay) -> Array:
 				(v["er"] as Array).append(k)
 				o.govde.append(k), func():
 				var k := _kisi("osm_isci", 16, "8a2b22")
-				m.ekle(o, k, o.hat[0])
+				m.ekle(o, k, _er_yeri(o, 1))
 				DrumBeat.attach(k)
 				(v["er"] as Array).append(k)
-				o.govde.append(k)
-				k.global_position = _er_yeri(o, 1)]
+				o.govde.append(k)]
 		"ulak":
 			o.faz = "yuru"
 			v["boy"] = hat_boyu(o.hat)
@@ -332,19 +329,29 @@ static func _keci_kur(m: Node3D, o: Olay) -> void:
 	_alan(o, g, "keci", Vector3(1.0, 1.1, 1.3), Vector3(0, 0.5, 0))
 
 
-## El arabası: tekerlek çukurda, kasa yana yatık; çuvalların biri yere düşmüş
+const ARABA_ADAM := 1.08        # sahibinin arabaya uzaklığı (kolların ucunda durur)
+const ARABA_ACI := 19.0         # kollar kalkıkken kasanın eğimi
+
+## Kasa eğilince dingil de iner: tekerleğin zeminde kalması için gereken yükseklik (dingil x -0,31, yarıçap 0,365)
+static func _teker_y(aci: float) -> float:
+	var a := deg_to_rad(aci)
+	return 0.31 * sin(a) + 0.365 * (1.0 - cos(a))
+
+
+## El arabası: bir tekerleği çukurda, önünde taş; sahibi kollarından tutmuş itiyor. Çuvalların biri yere düşmüş
 static func _araba_kur(m: Node3D, o: Olay) -> void:
 	var a := Node3D.new()
 	a.name = "Araba"
 	o.kok.add_child(a)
-	a.position = Vector3(0, m.yerel_y(o.kok, 0, 0) - 0.07, 0)
-	a.rotation_degrees = Vector3(7.0, 0, 0)
+	a.position = Vector3(0, m.yerel_y(o.kok, -0.3, 0) + _teker_y(ARABA_ACI) - 0.05, 0)      # yola bakan tekerlek 10 cm çukurda, öteki yerde
+	a.rotation_degrees = Vector3(6.0, 0, ARABA_ACI)
 	o.v["araba"] = a
-	GModel.koy(a, "el_arabasi", Vector3.ZERO, 0.0, {"uyum": "boy", "boy": 0.82, "kat": "ahsap", "doygunluk": 0.5, "ton": Color(0.9, 0.84, 0.76)})
-	MU.kati(a, Vector3(1.4, 0.8, 0.8), Vector3(0, 0.4, 0))
-	MU.esya(o.kok, "esya_barut_torbasi", Vector3(0.55, m.yerel_y(o.kok, 0.55, 0.95) - 0.02, 0.95), Vector3(0.52, 0.4, 0.44), 35.0, {"doygunluk": 0.45, "ton": Color(0.95, 0.88, 0.74)})
-	MU.esya(o.kok, "esya_tas", Vector3(0.74, m.yerel_y(o.kok, 0.74, 0.42) - 0.05, 0.42), Vector3(0.24, 0.17, 0.2), 20.0, {})
-	_alan(o, a, "araba", Vector3(1.9, 1.4, 1.5), Vector3(-0.1, 0.7, 0.1))
+	o.v["ay"] = a.position.y
+	GModel.koy(a, "el_arabasi", Vector3.ZERO, 0.0, {"uyum": "boy", "boy": 1.1, "gomme": 0.0, "kat": "ahsap", "doygunluk": 0.5, "ton": Color(0.9, 0.84, 0.76)})
+	MU.kati(a, Vector3(1.25, 0.95, 1.05), Vector3(-0.32, 0.55, 0))
+	MU.esya(o.kok, "esya_barut_torbasi", Vector3(-0.15, m.yerel_y(o.kok, -0.15, 1.12) - 0.02, 1.12), Vector3(0.52, 0.4, 0.44), 35.0, {"doygunluk": 0.45, "ton": Color(0.95, 0.88, 0.74)})
+	MU.esya(o.kok, "esya_tas", Vector3(-0.86, m.yerel_y(o.kok, -0.86, 0.5) - 0.05, 0.5), Vector3(0.26, 0.2, 0.24), 20.0, {})
+	_alan(o, a, "araba", Vector3(2.2, 1.6, 1.6), Vector3(-0.1, 0.7, 0.1))
 
 
 static func _kazan_kur(m: Node3D, o: Olay) -> void:
@@ -383,18 +390,18 @@ static func _sepet_kur(m: Node3D, o: Olay) -> void:
 	var ic := MU.esya(s, "esya_sepet", Vector3(0, -0.15, 0), Vector3(0.5, 0.3, 0.5), 0.0)
 	if ic == null:
 		return
-	s.position = Vector3(0.25, m.yerel_y(o.kok, 0.25, 0.15) + 0.235, 0.15)      # yan yatmış: kenarı yere değer
-	s.rotation_degrees = Vector3(82.0, 35.0, 0)
+	s.position = Vector3(0.05, m.yerel_y(o.kok, 0.05, 0.2) + 0.235, 0.2)      # yan yatmış, ağzı yana: kenarı yere değer
+	s.rotation_degrees = Vector3(96.0, 68.0, 0)
 	o.v["sepet"] = s
 	var el: Array = []
 	for i in 5:
-		var x: float = [0.52, 0.2, 0.75, -0.1, 0.45][i]
-		var z: float = [0.62, 0.72, 0.4, 0.55, 0.95][i]
+		var x: float = [0.42, 0.62, 0.95, 0.5, 0.78][i]
+		var z: float = [0.34, 0.12, 0.42, 0.72, 0.8][i]
 		var e := MU.esya(o.kok, "esya/el/esya_elma", Vector3(x, m.yerel_y(o.kok, x, z) - 0.004, z), Vector3.ONE * 0.085, i * 80.0, {"egim": Vector3(24.0 * (i % 3), 0, 14.0)})
 		if e:
 			el.append(e)
 	o.v["elma"] = el
-	_alan(o, o.kok, "topla", Vector3(1.7, 0.9, 1.5), Vector3(0.3, s.position.y + 0.1, 0.5))
+	_alan(o, o.kok, "topla", Vector3(1.8, 0.9, 1.5), Vector3(0.4, s.position.y + 0.1, 0.45))
 
 
 ## Kayıp kedi: çocuğun çevresinde, görüş hattının biraz dışında bir köşede oturur; oyuncu yaklaşınca peşine takılır
@@ -504,32 +511,36 @@ static func _t_araba(m: Node3D, o: Olay, dt: float) -> void:
 					Audio.sfx_at("heave_shout", s, -9.0)
 			else:
 				it = maxf(0.0, it - dt * 0.5)
-				_alinti(o, s)
+				if o.uzak(s) < 12.0 and not o.v.has("cagri"):      # zorlanışı duyulur
+					o.v["cagri"] = true
+					Audio.sfx_at("heave_shout", s, -6.0)
 			if tutuyor or it > 0.0 or o.v.get("cubuk", false):
 				m._hud.set_red_progress(it, " ")
 				o.v["cubuk"] = it > 0.0
 			o.v["it"] = it
 			# Yüklendikçe tekerlek yerinden oynar, bırakınca geri oturur
-			a.rotation_degrees = Vector3(7.0 - 2.5 * it, 0, sin(o.t * 9.0) * 1.3 * it)
+			var zor := it if tutuyor else maxf(0.0, sin(o.t * 1.2) - 0.35) * 0.7      # adam kendi de ara ara yüklenir
+			a.rotation_degrees = Vector3(6.0 - 2.5 * it, 0, ARABA_ACI + sin(o.t * 8.0) * 1.3 * zor)
 			if it >= 1.0:
 				m._hud.set_red_progress(0.0)
 				o.v["cubuk"] = false
 				_alan_sil(o, "araba")
 				Audio.sfx_at("land_thud", a, -2.0)
-				Vfx.dust(m, a.global_position + Vector3(0.5, 0.1, 0), 0.7)
-				o.v["bas"] = a.position
-				o.v["sfark"] = s.position - a.position
-				var son := Vector3(1.6, 0, 0)
-				son.y = m.yerel_y(o.kok, 1.6, 0.0)
-				o.v["son"] = son
+				Vfx.dust(m, o.kok.to_global(Vector3(-0.4, 0.1, 0.45)), 0.4)
+				o.v["son"] = m.yerel_y(o.kok, -1.5, 0.0)
 				o.gec("cikti")
 		"cikti":
-			var k := smoothstep(0.0, 1.6, o.ft)
-			a.position = (o.v["bas"] as Vector3).lerp(o.v["son"], k)
-			a.rotation_degrees = Vector3(4.5 * (1.0 - k), 0, 0)
-			s.position = Vector3(a.position.x + (o.v["sfark"] as Vector3).x, s.position.y, s.position.z)
-			if o.ft > 1.7:
-				s.set_activity("")
+			var k := smoothstep(0.0, 1.8, o.ft)
+			var kol := 1.0 - smoothstep(1.9, 2.3, o.ft)      # sonunda kolları yere indirir
+			a.position = Vector3(-1.5 * k, lerpf(o.v["ay"], float(o.v["son"]) + _teker_y(ARABA_ACI * kol), k), 0)
+			a.rotation_degrees = Vector3(3.5 * (1.0 - k), 0, ARABA_ACI * kol)
+			if o.ft < 1.9:
+				var yer := o.kok.to_global(Vector3(a.position.x + ARABA_ADAM, 0, 0))
+				s.global_position = Vector3(yer.x, s.global_position.y, yer.z)
+			elif not o.v.has("birakti"):
+				o.v["birakti"] = true
+				Stage.grip_release(s)
+			if o.ft > 2.5:
 				s.look_target = o.pl
 				_jest(s, "bow" if o.c["donem"] == "conq" else "cheer")
 				if o.c["donem"] != "conq":      # fetihten sonra halk susar
@@ -538,22 +549,6 @@ static func _t_araba(m: Node3D, o: Olay, dt: float) -> void:
 				m.ver(o, "akce", AKCE["araba"])
 				m.tamam(o, "yardim")
 				o.gec("bitti")
-
-
-## Araba sahibi oyuncuyu görünce işi bırakıp eliyle çağırır, sonra yine yüklenir
-static func _alinti(o: Olay, s: Node3D) -> void:
-	var d := o.uzak(s)
-	if d < 11.0 and o.t > float(o.v.get("cagri", 0.0)):
-		o.v["cagri"] = o.t + 8.0
-		o.v["birak"] = o.t + 2.4
-		s.set_activity("")
-		s.look_target = o.pl
-		_jest(s, "wave")
-	elif o.v.has("birak") and o.t > float(o.v["birak"]):
-		o.v.erase("birak")
-		s.look_target = null
-		s.rotation.y = PI * 0.5
-		s.set_activity("push")
 
 
 static func _t_satici(m: Node3D, o: Olay, dt: float) -> void:
@@ -590,7 +585,7 @@ static func _er_yeri(o: Olay, i: int) -> Vector3:
 	ile.y = 0.0
 	if ile.length() < 0.05:
 		return p
-	return p + ile.normalized().cross(Vector3.UP) * ([0.0, 0.55, -0.55][i] as float)
+	return p + ile.normalized().cross(Vector3.UP) * ([0.0, 0.62, -0.62][i] as float)
 
 
 static func _t_yuruyen(m: Node3D, o: Olay, dt: float) -> void:
@@ -626,7 +621,7 @@ static func _t_yuruyen(m: Node3D, o: Olay, dt: float) -> void:
 		o.v["toz"] = float(o.v.get("toz", 0.0)) - dt
 		if float(o.v["toz"]) <= 0.0 and at.speed > 0.0 and d < 40.0:
 			o.v["toz"] = 0.45
-			Vfx.dust(m, at.global_position + Vector3(0, 0.08, 0), 0.7)
+			Vfx.dust(m, at.global_position - at.global_transform.basis.z * 0.9 + Vector3(0, 0.05, 0), 0.3)
 		return
 	var yakin := d < 9.0
 	if o.ad == "tellal":
@@ -660,7 +655,7 @@ static func _t_top(m: Node3D, o: Olay, _dt: float) -> void:
 	var a: Node3D = o.v["a"]
 	match o.faz:
 		"bekle":
-			if o.uzak(a) < 15.0 and not m._hud.street_busy():
+			if o.uzak(a) < 15.0 and not m._hud.line_open:
 				Audio.sfx("cannon", -13.0, 0.72)
 				Audio.sfx("rumble", -14.0)
 				o.pl.shake(0.16)
@@ -813,6 +808,10 @@ static func _t_hamal(m: Node3D, o: Olay, dt: float) -> void:
 			if i > el.size():
 				(o.v["sepet"] as Node3D).visible = false
 				a.carry("basket")
+				var yk = a.get("_carried")
+				if yk is Node3D:      # toplanan elmalar sepette görünür
+					for q: Vector3 in [Vector3(-0.07, 0.0, -0.05), Vector3(0.08, 0.0, -0.03), Vector3(0.0, 0.0, 0.08), Vector3(0.01, 0.06, -0.01)]:
+						MU.esya(yk, "esya/el/esya_elma", q, Vector3.ONE * 0.085, q.x * 900.0)
 				_jest(a, "nod")
 				m.soz(o, a, "PORTER", "DST_PORTER_IDLE_4", 0.3)
 				m.ver(o, "akce", AKCE["hamal"])

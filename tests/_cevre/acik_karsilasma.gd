@@ -68,7 +68,8 @@ func _ready() -> void:
 	_sesler()
 	_suzgec()
 	_torba()
-	await _saat()
+	if OS.get_cmdline_user_args().is_empty() or "mantik" in OS.get_cmdline_user_args():
+		await _saat()
 	if not "mantik" in OS.get_cmdline_user_args():
 		await _olaylar()
 	await _sure()
@@ -165,8 +166,9 @@ func _saat() -> void:
 		var t := 0.0
 		while k.canli() == "" and t < 200.0:
 			pl.velocity = Vector3(0, 0, -3.2)
-			k._dusun(0.2)
-			t += 0.2
+			var d := KR.DUSUN if k._aday == "" else KR.ARAMA
+			k._dusun(d)
+			t += d
 		sureler.append(roundi(t))
 		if k.canli() != "":
 			var p: Vector3 = k.olay().kok.global_position
@@ -190,7 +192,7 @@ func _olaylar() -> void:
 	GameState.flags["kese"] = 0
 	var plan := {"keci": "yardim", "araba": "yardim", "satici": "yardim", "devriye": "gecti", "top": "yardim", "cocuk": "yardim",
 		"balikci": "konustu", "dervis": "yardim", "kedi": "yardim", "hamal": "yardim", "hattat": "yardim", "tellal": "gecti", "ulak": "gecti"}
-	Engine.time_scale = 3.0
+	Engine.time_scale = 6.0
 	var secili := Array(OS.get_cmdline_user_args())
 	for ad: String in OL.TABLO:
 		if not secili.is_empty() and not ad in secili:
@@ -341,5 +343,5 @@ func _sure() -> void:
 		k._process(0.016)
 	var c: float = olc.call(func() -> void: k._process(0.001), 600)
 	k.temizle()
-	var y: float = olc.call(func() -> void: k._yer_bul(OL.TABLO["keci"]), 200)
-	_bak(bos < 20.0 and d < 300.0 and c < 300.0, "süre (kare başına us): duran oyuncu %.1f, devriye %.0f, kedi %.0f; yer arama adımı %.0f (sn'de en çok 5)" % [bos, d, c, y])
+	var y: float = olc.call(func() -> void: k._yer_bul(OL.TABLO["keci"]), 400)
+	_bak(bos < 20.0 and d < 300.0 and c < 300.0 and y < 300.0, "süre (kare başına us): duran oyuncu %.1f, devriye %.0f, kedi %.0f; yer arama adımı %.0f" % [bos, d, c, y])
