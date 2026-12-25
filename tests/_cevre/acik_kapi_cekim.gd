@@ -1,7 +1,7 @@
 extends Node
 ## Büro kapısı ve kişi değişimi kareleri, oyuncunun gözünden: kapak.sh içinden --kod ile köke eklenir, kareleri kendi çeker, çıkar.
 ## bash arac/kapak.sh 43o --kod='var n = load("res://tests/_cevre/acik_kapi_cekim.gd").new()|n.ch = ch|n.pl = pl|n.mod = "kapi"|n.yer = Vector3(0.6,0,-14)|n.yon = 0.0|n.ad = "ordu"|ch.get_tree().root.add_child(n)' --kodbekle=600
-## mod: "kapi" (duran kapı, açılış, içerisi) · "yol" (kapıdan geçip hedef bölüme) · "kisi" (aynı yerde kişi değişimi) · "kisi_yol" (hedef bölümle)
+## mod: "kapi" (duran kapı, açılış, içerisi) · "yol" (kapıdan geçip hedef bölüme) · "kisi" (aynı yerde kişi değişimi) · "kisi_yol" (hedef bölümle) · "kisi+yol" (art arda)
 const KAPI := preload("res://scripts/acikdunya/buro_kapisi.gd")
 const KISI := preload("res://scripts/acikdunya/kahraman_degis.gd")
 const YER := "C:/oyun/kare/ajan/acikdunya/"
@@ -55,10 +55,12 @@ func _ready() -> void:
 		await get_tree().process_frame
 	print("KAPICEK basla ad=%s mod=%s" % [ad, mod])
 	yer = zemin(yer)
-	if mod.begins_with("kapi") or mod == "yol":
-		await kapi(hud)
-	else:
-		await kisi(hud)
+	for m in mod.split("+"):         # "kisi+yol": ikisi tek açılışta
+		mod = m
+		if mod == "kapi" or mod == "yol":
+			await kapi(hud)
+		else:
+			await kisi(hud)
 	print("KAPICEK bitti kare=%d" % _n)
 	get_tree().quit()
 
@@ -67,8 +69,7 @@ func kapi(hud: Hud) -> void:
 	var b := Basis(Vector3.UP, deg_to_rad(yon))
 	var on := b.z                  # kapının önü (oyuncunun geldiği yan)
 	var yan := b.x
-	ek["yakin"] = 12.0
-	var k := KAPI.kur(ch, Transform3D(b, yer), hedef if mod == "yol" else "", ek)
+	var k := KAPI.kur(ch, Transform3D(b, yer), hedef if mod == "yol" else "", ek.merged({"yakin": 12.0}))
 	k.girdi.connect(func(_y: Node) -> void: print("KAPICEK girdi t=%d" % Time.get_ticks_msec()))
 	hud.visible = false
 	var orta := yer + Vector3(0, 1.3, 0)
@@ -153,13 +154,14 @@ func kisi(hud: Hud) -> void:
 	koy(yer, yer - b.z * 6.0 + Vector3(0, 1.5, 0))
 	await bekle(1.0)
 	await kare("k0")
+	var ke := ek.duplicate()
 	if mod == "kisi":
-		ek["degistir"] = func() -> void:
+		ke["degistir"] = func() -> void:
 			koy(yer + (ek.get("oteki", b.x * 9.0) as Vector3), yer + Vector3(0, 1.2, 0))
 			if elbise != "":
 				pl.hand_style = elbise
 	var t0 := Time.get_ticks_msec()
-	var g: Node = KISI.gec(hedef if mod == "kisi_yol" else "", ek)
+	var g: Node = KISI.gec(hedef if mod == "kisi_yol" else "", ke)
 	print("KAPICEK kisi=%s" % g)
 	if g == null:
 		return
