@@ -446,14 +446,14 @@ static func masa(ata: Node3D, c: Vector3, s: Vector2, r: RandomNumberGenerator, 
 	for i in n - 1:
 		var x := -s.x * 0.5 + (i + 1.0) * s.x / n
 		_gazoz(o, Vector3(x + r.randf_range(-0.05, 0.05), y, r.randf_range(-0.1, 0.02)), [Color("2f7a44"), Color("c7a35a"), Color("7a3a1c")][r.randi() % 3])
-		_pasta(o, Vector3(x + 0.18, y, 0.08), r)
+		_pasta(o, Vector3(signf(x) * 0.42, y, 0.16) if gelin else Vector3(x + 0.18, y, 0.08), r)      # gelin masasında tabak pastaya ve vazoya girmesin
 	if gelin:
 		# gelin masası: iki katlı pasta, karanfil vazosu
 		o.torna(_t(Vector3(0, y, 0.08)), [[0.0, 0.0], [0.2, 0.0], [0.2, 0.012], [0.165, 0.014], [0.165, 0.11], [0.155, 0.12], [0.1, 0.122], [0.1, 0.2], [0.09, 0.21], [0.0, 0.212]], Color("f6eee2"), 26)
 		for i in 18:
 			var a := i * TAU / 18.0
 			o.torna(Transform3D(Basis.from_scale(Vector3.ONE * 0.014), Vector3(cos(a) * 0.16, y + 0.122, 0.08 + sin(a) * 0.16)), [[0.0, -1.0], [1.0, 0.0], [0.0, 1.0]], Color("d8707e"), 7)
-		for x: float in [-0.62, 0.62]:
+		for x: float in [-0.82, 0.64]:
 			_karanfil(o, Vector3(x, y, 0.12), r)
 	o.kur(k)
 	for mi: Node in k.get_children():
