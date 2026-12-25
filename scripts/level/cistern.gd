@@ -858,7 +858,7 @@ void fragment() {
 		var shaft := MeshInstance3D.new()
 		var sst := SurfaceTool.new()
 		sst.begin(Mesh.PRIMITIVE_TRIANGLES)
-		_lathe(sst, [[-0.7, 1.05], [0.0, 0.86], [0.6, 0.66], [1.2, 0.6], [5.0, 0.56]], 16)
+		_lathe(sst, [[-0.7, 1.05], [0.0, 0.86], [0.6, 0.66], [1.2, 0.6], [5.0, 0.56]], 40)
 		sst.generate_normals()
 		shaft.mesh = sst.commit()
 		shaft.position = Vector3(c.x, crown - 0.4, c.z)
@@ -866,6 +866,7 @@ void fragment() {
 		shaft.name = "WellShaft%d" % wi
 		if cellar:
 			_exit_shaft_mat = shaft.material_override
+			_exit_shaft_mat.set_shader_parameter("agiz_y", crown + 4.6)
 		add_child(shaft)
 		if cellar:
 			_build_cellar(c, crown)
@@ -1015,24 +1016,41 @@ float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 -
 // Dolgu: tırmanış bacasında (kilerin ışığı yanınca) duvar karanlıkta kaybolmasın; yukarıdan aşağı solan gün ışığı
 uniform float fill = 0.0;
 uniform float fill_top = 5.0;
-void vertex() { lp = VERTEX; }
+// Kilerden aşağı bakarken bacanın içi derine doğru kararır (kendi ışığıyla parlayan düz tuğla gibiydi); tırmanan görmez
+uniform float agiz_y = 100000.0;
+varying float wy;
+void vertex() { lp = VERTEX; wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y; }
 void fragment() {
-	float arc = (atan(lp.x, lp.z) + 3.14159) * 0.62;
-	float row = floor(lp.y / 0.26);
-	float x = arc / 0.42 + mod(row, 2.0) * 0.5 + h(vec2(row, 3.0)) * 0.3;
-	vec2 f = vec2(fract(x), fract(lp.y / 0.26));
-	float face = smoothstep(0.02, 0.07, f.x) * smoothstep(0.98, 0.93, f.x) * smoothstep(0.03, 0.1, f.y) * smoothstep(0.97, 0.9, f.y);
-	vec2 cell = vec2(floor(x), row);
-	vec3 stone = mix(vec3(0.40, 0.36, 0.30), vec3(0.62, 0.55, 0.44), h(cell));
-	stone *= 0.82 + 0.3 * n2(vec2(arc, lp.y) * 7.0);
-	vec3 col = mix(vec3(0.16, 0.14, 0.12), stone, face);
+	float ac = (atan(lp.x, lp.z) + 3.14159) / 6.28318;
+	float arc = ac * 3.9;
+	float egri = n2(vec2(ac * 14.0, lp.y * 3.0)) - 0.5;
+	float sira = lp.y / 0.235 + egri * 0.16;
+	float row = floor(sira);
+	float adet = 8.0 + floor(h(vec2(row, 7.0)) * 3.0);      // sırada 8–10 taş: dikiş tam sayıda kapanır
+	float x = ac * adet + h(vec2(row, 3.0)) + (n2(vec2(ac * 9.0 + row * 3.7, lp.y * 7.0)) - 0.5) * 0.10;
+	vec2 f = vec2(fract(x), fract(sira));
+	vec2 cell = vec2(mod(floor(x), adet), row);
+	vec2 e = min(f, 1.0 - f) * vec2(3.9 / adet, 0.235);      // derze uzaklık (m)
+	float puruz = n2(vec2(arc, lp.y) * 38.0) * 0.6 + n2(vec2(arc, lp.y) * 90.0) * 0.4;
+	float kenar = min(e.x, e.y) + (puruz - 0.5) * 0.010;
+	float face = smoothstep(0.003, 0.013, kenar);
+	vec3 stone = mix(vec3(0.33, 0.295, 0.24), vec3(0.50, 0.45, 0.365), h(cell));
+	stone = mix(stone, vec3(0.42, 0.33, 0.26), step(0.86, h(cell + 5.0)) * 0.6);
+	stone *= (0.72 + 0.34 * n2(vec2(arc, lp.y) * 9.0 + cell)) * (0.78 + 0.42 * puruz);
+	stone *= 0.74 + 0.26 * smoothstep(0.0, 0.045, kenar);      // taşın kenarı yuvarlanır
+	vec3 col = mix(vec3(0.17, 0.15, 0.125) * (0.7 + 0.5 * puruz), stone, face);
 	float wet = 1.0 - smoothstep(-0.6, 2.4, lp.y);
 	col = mix(col, col * vec3(0.45, 0.52, 0.46), wet * 0.75);
 	float moss = smoothstep(0.55, 0.85, n2(vec2(arc * 2.5, lp.y * 1.7))) * wet;
 	col = mix(col, vec3(0.10, 0.17, 0.09), moss * 0.7);
 	if (!FRONT_FACING) { NORMAL = -NORMAL; }
 	// Taşların kabarıklığı: harç derzinde normal içe kırılır
-	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4(0.0, (f.y < 0.1 ? -0.2 : (f.y > 0.9 ? 0.2 : 0.0)), 0.0, 0.0)).xyz);
+	float kab = (1.0 - smoothstep(0.0, 0.035, e.y)) * (f.y < 0.5 ? -0.45 : 0.45);
+	NORMAL = normalize(NORMAL + (VIEW_MATRIX * vec4((puruz - 0.5) * 0.5, kab + (n2(vec2(arc, lp.y) * 38.0 + 11.0) - 0.5) * 0.5, 0.0, 0.0)).xyz);
+	if (CAMERA_POSITION_WORLD.y > agiz_y + 0.4) {
+		float dip = smoothstep(agiz_y - 1.0, agiz_y + 0.25, wy);
+		col *= dip * dip;
+	}
 	ALBEDO = col;
 	EMISSION = col * fill * mix(0.25, 1.0, smoothstep(-0.5, fill_top, lp.y)) * vec3(1.0, 0.92, 0.8);
 	ROUGHNESS = 0.95 - 0.4 * wet;
@@ -1176,10 +1194,10 @@ void fragment() {
 	_cellar_glow.append(shaft_beam)
 	var patch := MeshInstance3D.new()
 	var pq := QuadMesh.new()
-	pq.size = Vector2(1.0, 1.5)
+	pq.size = Vector2(1.0, 0.74)      # 1,5 m iken kuyunun ağzına taşıyor, bileziğin içinde saydam bir levha duruyordu
 	patch.mesh = pq
 	patch.rotation_degrees = Vector3(-90, 0, 0)
-	patch.position = Vector3(c.x - 0.12, y0 + 0.012, c.z + hw - 0.8)
+	patch.position = Vector3(c.x - 0.12, y0 + 0.012, c.z + hw - 0.42)
 	var pmat := StandardMaterial3D.new()
 	pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1192,6 +1210,7 @@ void fragment() {
 	pt.fill_from = Vector2(0.5, 0.0)
 	pt.fill_to = Vector2(0.5, 1.0)
 	pmat.albedo_texture = pt
+	pmat.texture_repeat = false      # tekrar açıkken uzak kenarda parlak ince bir çizgi çıkıyordu
 	patch.material_override = pmat
 	patch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	patch.visible = false
