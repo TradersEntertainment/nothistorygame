@@ -444,6 +444,31 @@ func _toplama() -> void:
 	_say("istem kalır, kaldırılınca gider, atta sıraya geçmez", kaldi != "" and once != "" and hud.prompt_text() == "" and bagli and pl.zone_focus == "", "'%s' → '%s', atta %s" % [kaldi, hud.prompt_text(), bagli])
 	pl.focus_changed.disconnect(sil)
 	(s2["dugum"] as Node).queue_free()
+	# 17b) kolla: X oturur, A kaldırır; istem kol düğmesiyle yazılır, kalkınca silinir
+	await _yeni(goz)
+	s2 = await otur.call()
+	await _bekle(0.3, func() -> bool: return false)
+	var kol := func(d: JoyButton) -> void:
+		for bas: bool in [true, false]:
+			var e := InputEventJoypadButton.new()
+			e.button_index = d
+			e.pressed = bas
+			e.pressure = 1.0 if bas else 0.0
+			Input.parse_input_event(e)
+			await _bekle(0.25, func() -> bool: return false)
+	var klavye := hud.prompt_text()
+	await kol.call(JOY_BUTTON_X)
+	await _bekle(0.8, func() -> bool: return false)
+	var kolda := hud.prompt_text()
+	var oturdu: bool = yk.gizli() and pl.pinned
+	await kol.call(JOY_BUTTON_A)
+	await _bekle(0.5, func() -> bool: return false)
+	var kalkti: bool = not yk.gizli() and not pl.pinned
+	pl.global_position = Vector3(-20, 0.05, 8)
+	await _bekle(0.6, func() -> bool: return false)
+	_say("kolla oturur, kalkar", oturdu and kalkti and kolda != "" and not kolda.contains("E") and hud.prompt_text() == "", "klavyede '%s', kolda '%s', sonda '%s'" % [klavye, kolda, hud.prompt_text()])
+	(s2["dugum"] as Node).queue_free()
+	GameState.pad = false
 	# 18) kovalanırken kaldırılır ve kapatılır: çubuk, uyarı, müzik gider; kapatınca nöbetçi donmaz
 	b = ""
 	for nasil: String in ["kaldir", "kapat"]:

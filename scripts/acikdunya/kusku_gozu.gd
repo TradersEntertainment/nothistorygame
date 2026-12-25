@@ -20,14 +20,25 @@ func goster(v: float, kademe: int, gizli := false) -> void:
 	var ac := v > 0.02 or gizli
 	if ac != visible:
 		visible = ac
-	if not ac or (absf(v - _v) < 0.012 and kademe == _k and gizli == _g):
+	if not ac:
+		return
+	_yerles()
+	if absf(v - _v) < 0.012 and kademe == _k and gizli == _g:
 		return
 	_v = v
 	_k = kademe
 	_g = gizli
-	var vs := get_viewport_rect().size
-	position = Vector2(vs.x * 0.5 - size.x * 0.5, 84.0)
 	queue_redraw()
+
+
+## Üstte ortada; kovalama çubuğu açıkken onun soluna geçer (yazısının üstüne biniyordu)
+func _yerles() -> void:
+	var y := Vector2(get_viewport_rect().size.x * 0.5 - size.x * 0.5, 84.0)
+	var c := get_parent().get("_chase_box") as Control
+	if c != null and c.visible:
+		y = c.position + Vector2(-size.x - 12.0, (c.size.y - size.y) * 0.5)
+	if y != position:
+		position = y
 
 
 func _draw() -> void:

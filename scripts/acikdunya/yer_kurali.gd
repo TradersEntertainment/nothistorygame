@@ -132,7 +132,6 @@ var _giz_t := 0.0
 var _it_t := 0.0
 var _kalk := false
 var _istem := ""
-var _istem_ekran := ""          # ekrana böyle yazıldı (kolda tuş adı değişir)
 var _sur: RefCounted            # sur önü: uyarı ve ok surun üstünden (sur_onu.gd)
 
 
@@ -1525,11 +1524,10 @@ func istem() -> String:
 
 
 func _istem_yaz(t: String) -> void:
-	var benim := _istem != "" and hud.prompt_text() == _istem_ekran
+	var benim := _istem != "" and hud._istem_ham == _istem      # ekrandaki yazı kolda tuş adıyla değişir, ham hâline bakılır
 	_istem = t
 	if t != "" or benim:      # başkasının yazdığı istem silinmez
 		hud.set_prompt(t)
-		_istem_ekran = hud.prompt_text()
 
 
 func _etkilesim(id: String) -> void:
