@@ -13,6 +13,8 @@ extends Node3D
 ##   --autotest[=tea|lost|form|wall|wallkeep|byz|byzniko|byzcell|fez]   (varsayılan: 7.1, ordugâh, mutfak)
 ##   (fez: 4a'da nöbetçiler yedek fesle geçildi; Hüseyin termosu değil fesi inkâr eder)
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Leke := preload("res://scripts/level/karadan_kit.gd")
 const START_HOUR := 12.0
 const SUNSET := 17.0
 const TALK_COST := 0.5
@@ -188,9 +190,11 @@ func _build_camp() -> void:
 	if _route == "A":
 		# Kadri'nin arkasında, bir kancada fes (D7_KADRI_PROTECT, D7_N_KADRI_FEZ): mutfakta bir yamak yoktu, fes vardı
 		var hook := CampDay.KADRI_POS + Vector3(1.15, 1.8, -0.5)      # Kadri'nin yanında (arkasında gövdesi örtüyordu)
-		Props.cyl(self, 0.012, 0.3, hook, Color("3a3a3a"), Vector3(90, 0, 0), 4)
-		Props.cyl(self, 0.15, 0.2, hook + Vector3(0, -0.14, 0), Color("b3262d"), Vector3.ZERO, 8, 0.12)
-		Props.cyl(self, 0.008, 0.16, hook + Vector3(0.08, -0.12, -0.06), Color("141414"), Vector3(0, 0, 30), 4)
+		Props.cyl(self, 0.012, 0.3, hook, Color("3a3a3a"), Vector3(90, 0, 0), 8)
+		var MK := load("res://scripts/level/mutfak.gd")
+		if not MK.acik() or MK.esya(self, "esya_yedek_fes", hook + Vector3(0, -0.2, 0.06), Vector3(0.21, 0.19, 0.21), 20.0) == null:
+			Props.cyl(self, 0.15, 0.2, hook + Vector3(0, -0.14, 0), Color("b3262d"), Vector3.ZERO, 8, 0.12)
+			Props.cyl(self, 0.008, 0.16, hook + Vector3(0.08, -0.12, -0.06), Color("141414"), Vector3(0, 0, 30), 4)
 	# Hasan ile Hüseyin: otağ yolunda çay molası
 	var g := Vector3(5.2, 0, -26.5)
 	hasan = Soldier.new(Color("b3262d"), "stand", "bork")
@@ -203,11 +207,17 @@ func _build_camp() -> void:
 	huseyin.position = g + Vector3(1.4, 0, -0.3)
 	huseyin.rotation.y = -PI * 0.8
 	add_child(huseyin)
-	Props.cyl(self, 0.35, 0.05, g + Vector3(0.7, 0.35, 0.6), Color("8a6440"), Vector3.ZERO, 10)
-	Props.cyl(self, 0.05, 0.35, g + Vector3(0.45, 0.17, 0.6), Color("5a4028"), Vector3.ZERO, 5)
-	Props.cyl(self, 0.1, 0.16, g + Vector3(0.7, 0.46, 0.6), Color("b87a3a"), Vector3.ZERO, 8, 0.06)
-	for i in 3:
-		Props.cyl(self, 0.03, 0.06, g + Vector3(0.52 + i * 0.16, 0.41, 0.78), Color("c8603a"), Vector3.ZERO, 6, 0.024)
+	if EsyaModel.K38 and EsyaModel.var_mi("esya_cay_bardagi") and GModel.koy(self, "edirne_kutuk_tabure", g + Vector3(0.7, 0, 0.6), 30.0, {"uyum": "boy", "boy": 0.42, "kat": "ahsap"}) != null:
+		var sini := Node3D.new()      # kütüğün üstünde bakır sini, ince belli bardaklar
+		sini.position = g + Vector3(0.7, 0.42, 0.6)
+		add_child(sini)
+		EsyaModel.cay_servisi(sini, 0.26, 3)
+	else:
+		Props.cyl(self, 0.35, 0.05, g + Vector3(0.7, 0.35, 0.6), Color("8a6440"), Vector3.ZERO, 10)
+		Props.cyl(self, 0.05, 0.35, g + Vector3(0.45, 0.17, 0.6), Color("5a4028"), Vector3.ZERO, 5)
+		Props.cyl(self, 0.1, 0.16, g + Vector3(0.7, 0.46, 0.6), Color("b87a3a"), Vector3.ZERO, 8, 0.06)
+		for i in 3:
+			Props.cyl(self, 0.03, 0.06, g + Vector3(0.52 + i * 0.16, 0.41, 0.78), Color("c8603a"), Vector3.ZERO, 6, 0.024)
 	Props.interactable(self, "guards", Vector3(3.0, 2.0, 1.6), g + Vector3(0.7, 1.0, 0))
 	# Nöbetçinin arkasında 4a'da yendiği eşya parlar (D7_HUSEYIN_FAN, _CUBE, _TAPE): küp, bantlı kalkan ya da termos
 	if GameState.chapter_outcomes.get(4, "") == "4a.2":
@@ -234,7 +244,7 @@ func _build_camp() -> void:
 			sh.rotation.y = huseyin.rotation.y
 			load("res://scripts/npc/kavrama.gd").model_tak(sh, "shield_osm")
 			Props.box(sh, Vector3(0.6, 0.07, 0.02), Vector3(0, 0, 0.075), Color("9a9a9a"), Vector3(0, 0, 35))   # gri bant
-		else:
+		elif load("res://scripts/level/mutfak.gd").esya(self, "esya_termos", b, Vector3(0.1, 0.3, 0.1), 40.0) == null:
 			Props.cyl(self, 0.07, 0.3, b + Vector3(0, 0.15, 0), Color("c9ccd4"), Vector3.ZERO, 10, -1.0, 0.4)   # termos
 	# İzler
 	# İzin görünüşü okunan metinle aynı (çakmak yolunda kabuk değil kurum, kolonyada sayfa değil leke...)
@@ -272,6 +282,48 @@ func _build_city() -> void:
 	_trace("outside", city.sur_global(ByzCity.EXIT_POS + Vector3(-2.4, 0, 1.4)), "flag")
 
 
+## Kapının görünen hâli: pervazlı kasa, çökertme panolu kanat, pirinç kol ve tabela, memur masası ve daktilo; ilkel
+## kutular gizlenir, çarpışmaları kalır
+func _kapi_giydir() -> void:
+	for n in door.find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).visible = false
+	var of: RefCounted = preload("res://scripts/level/ofis.gd").new()
+	var kasa := Color("7f858f")
+	var kan := Color("566270")
+	var pir := Color("c39a4a")
+	for s: float in [-1.0, 1.0]:
+		of.kutu(Transform3D(Basis.IDENTITY, Vector3(s * 0.62, 1.2, 0)), Vector3(0.14, 2.42, 0.2), 0.012, kasa)
+		for z: float in [-1.0, 1.0]:
+			of.kutu(Transform3D(Basis.IDENTITY, Vector3(s * 0.645, 1.22, z * 0.105)), Vector3(0.07, 2.46, 0.03), 0.01, kasa.lightened(0.08))
+	of.kutu(Transform3D(Basis.IDENTITY, Vector3(0, 2.42, 0)), Vector3(1.4, 0.14, 0.2), 0.012, kasa)
+	of.kutu(Transform3D(Basis.IDENTITY, Vector3(0, 2.52, 0)), Vector3(1.52, 0.06, 0.28), 0.016, kasa.lightened(0.08))
+	of.kutu(Transform3D(Basis.IDENTITY, Vector3(0, 0.02, 0)), Vector3(1.24, 0.05, 0.26), 0.012, Color("8d8a82"))      # eşik
+	of.kutu(Transform3D(Basis.IDENTITY, Vector3(0, 1.19, 0.02)), Vector3(1.09, 2.3, 0.035), 0.004, kan.darkened(0.14))
+	for z: float in [-1.0, 1.0]:      # kanat iskeleti: kayıtlar ve seren; araları çökertme pano
+		var zz := 0.02 + z * 0.022
+		for s: float in [-1.0, 1.0]:
+			of.kutu(Transform3D(Basis.IDENTITY, Vector3(s * 0.475, 1.19, zz)), Vector3(0.14, 2.3, 0.022), 0.006, kan)
+		for y: Array in [[0.16, 0.24], [0.98, 0.16], [1.56, 0.1], [2.26, 0.16]]:
+			of.kutu(Transform3D(Basis.IDENTITY, Vector3(0, y[0], zz)), Vector3(0.84, y[1], 0.022), 0.006, kan)
+		for y: Array in [[0.6, 0.5], [1.3, 0.3]]:
+			of.kutu(Transform3D(Basis.IDENTITY, Vector3(0, y[0], 0.02 + z * 0.017)), Vector3(0.66, y[1], 0.018), 0.008, kan.lightened(0.05))
+		of.boru(Vector3(0.44, 1.06, zz), Vector3(0.44, 1.06, zz + z * 0.05), 0.011, pir, "parlak", 10)
+		of.boru(Vector3(0.45, 1.06, zz + z * 0.05), Vector3(0.32, 1.055, zz + z * 0.05), 0.010, pir, "parlak", 10)
+		of.kutu(Transform3D(Basis.IDENTITY, Vector3(0.44, 1.03, zz + z * 0.013)), Vector3(0.045, 0.2, 0.006), 0.003, pir, "parlak")
+	for y: float in [0.35, 1.2, 2.05]:      # menteşe
+		of.boru(Vector3(-0.55, y - 0.05, -0.02), Vector3(-0.55, y + 0.05, -0.02), 0.012, pir.darkened(0.2), "parlak", 8)
+	of.kutu(Transform3D(Basis.IDENTITY, Vector3(0, 1.84, -0.012)), Vector3(0.62, 0.3, 0.012), 0.005, pir, "parlak")
+	of.kutu(Transform3D(Basis.IDENTITY, Vector3(0, 1.84, -0.019)), Vector3(0.58, 0.26, 0.012), 0.004, Color("efe6cf"))
+	for sx: float in [-0.285, 0.285]:
+		of.boru(Vector3(sx, 1.965, -0.02), Vector3(sx, 1.965, -0.03), 0.007, pir.darkened(0.25), "parlak", 8)
+	of.kur(door)
+	for l in door.find_children("*", "Label3D", false, false):
+		(l as Label3D).position = Vector3(0, 1.84, -0.03)
+	# Modellerin boyu üstündekilerle birlikte: masa lambasıyla, daktilo kendi sehpasıyla (oyuncak kadar kalıyor, daktilo havada duruyordu)
+	GModel.koy(door, "buro_daktilo", Vector3(1.3, 0, -0.35), 180.0, {"uyum": "boy", "boy": 1.0, "kat": "metal"})
+	GModel.koy(door, "buro_memur_masasi", Vector3(2.45, 0, -0.2), 165.0, {"uyum": "boy", "boy": 1.25, "kat": "ahsap"})
+
+
 ## Büro'nun kapısı: tarlanın ortasında tek başına duran gri bir kapı. Rapor burada yazılır.
 func _build_door() -> void:
 	door = Node3D.new()
@@ -295,6 +347,8 @@ func _build_door() -> void:
 		Props.cyl(door, 0.025, 0.75, Vector3(1.1 + (k % 2) * 0.6, 0.375, -0.5 + (k / 2) * 0.4), Color("4a3020"), Vector3.ZERO, 4)
 	Props.box(door, Vector3(0.36, 0.12, 0.26), Vector3(1.4, 0.84, -0.3), Color("2a2a30"))
 	Props.box(door, Vector3(0.3, 0.2, 0.01), Vector3(1.4, 1.0, -0.2), Color("f4f1ea"), Vector3(-15, 0, 0))
+	if GModel.acik() and GModel.var_mi("buro_daktilo"):
+		_kapi_giydir()
 	Props.interactable(door, "report", Vector3(2.6, 2.4, 1.2), Vector3(0.7, 1.2, -0.3))
 
 
@@ -355,43 +409,57 @@ func _trace(loc: String, pos: Vector3, look: String) -> void:
 			for i in 22:
 				Props.ball(n, 0.035, Vector3(rng.randf_range(-0.35, 0.35), 0.015, rng.randf_range(-0.3, 0.3)), Color("d9b98a"), Vector3(1.2, 0.55, 1.0), 6)
 		"page":
-			# Yırtık sayfa: beyaz kâğıt, satırlar, yırtık kenar
-			var pg := Node3D.new()
-			pg.rotation_degrees = Vector3(0, 25, 0)
-			n.add_child(pg)
-			Props.box(pg, Vector3(0.32, 0.004, 0.42), Vector3(0, 0.006, 0), Color("f4f1ea"))
-			for k in 7:
-				Props.box(pg, Vector3(0.24, 0.005, 0.012), Vector3(-0.01, 0.009, -0.15 + k * 0.045), Color("5a5a64"))
-			for k in 4:
-				Props.box(pg, Vector3(0.05, 0.005, 0.03), Vector3(-0.12 + k * 0.08, 0.007, 0.215), Color("f4f1ea"), Vector3(0, k * 17.0, 0))
+			# Yırtık sayfa: yerde yatan gerçek kâğıt, yanında kopan parçası
+			Mutfak.esya(n, "esya/el/esya_not_yapragi", Vector3(0, 0.004, 0), Vector3(0.42, 0.012, 0.32), 25.0, {"ana": ""})
+			Mutfak.esya(n, "esya/el/esya_not_yapragi", Vector3(0.3, 0.004, 0.14), Vector3(0.12, 0.01, 0.09), -50.0, {"ana": ""})
 		"soot":
-			Props.cyl(n, 0.35, 0.01, Vector3(0, 0.006, 0), Color("2a2622"), Vector3.ZERO, 10)
+			Leke.leke(n, Vector3(0, 0.006, 0), Vector2(0.95, 0.8), Color(0.06, 0.05, 0.045, 0.92))
+			Leke.leke(n, Vector3(0.28, 0.008, 0.2), Vector2(0.45, 0.32), Color(0.06, 0.05, 0.045, 0.7), 0.6)
 		"thread":
+			# Çantadan sökülmüş üç iplik: kıvrıla kıvrıla yatar
 			for i in 3:
-				Props.cyl(n, 0.006, 0.3, Vector3(-0.1 + i * 0.1, 0.01, 0), Color("b3262d") if i != 1 else Color("141414"), Vector3(0, rng.randf_range(0, 180), 90), 4)
+				var ip: Array = []
+				var a := rng.randf_range(0.0, TAU)
+				var q := Vector3(-0.1 + i * 0.1, 0.012, 0.0)
+				for k in 9:
+					a += rng.randf_range(-0.75, 0.75)
+					var q2 := q + Vector3(cos(a), 0, sin(a)) * 0.05
+					q2.y = 0.012 + 0.006 * (k % 2)
+					ip.append([q, q2, 0.0045])
+					q = q2
+				Mutfak.direkler(n, ip, Color("b3262d") if i != 1 else Color("141414"), 3 + i)
 		"ink":
-			Props.cyl(n, 0.2, 0.008, Vector3(0, 0.005, 0), Color("3a1a4a"), Vector3.ZERO, 9)
-			Props.box(n, Vector3(0.18, 0.004, 0.24), Vector3(0.25, 0.006, 0.1), Color("efe6cf"), Vector3(0, -20, 0))
+			Leke.leke(n, Vector3(0, 0.006, 0), Vector2(0.55, 0.46), Color(0.09, 0.05, 0.14, 0.95), 0.3)
+			for k in 5:
+				var ka := rng.randf_range(0.0, TAU)
+				var kb := rng.randf_range(0.05, 0.11)
+				Leke.leke(n, Vector3(cos(ka) * 0.32, 0.007 + k * 0.0004, sin(ka) * 0.3), Vector2(kb, kb * 1.2), Color(0.09, 0.05, 0.14, 0.95), ka)
+			Mutfak.esya(n, "esya/el/esya_not_yapragi", Vector3(0.32, 0.004, 0.12), Vector3(0.3, 0.01, 0.22), -20.0, {"ana": ""})
 		"wax":
-			Props.cyl(n, 0.06, 0.02, Vector3(0, 0.01, 0), Color("b3262d"), Vector3.ZERO, 8)
+			# Damlayıp donmuş mühür mumu: bir büyük, çevresinde küçük damlalar
+			Props.ball(n, 0.07, Vector3(0, 0.006, 0), Color("a01c22"), Vector3(1.0, 0.2, 0.86), 12)
+			for k in 6:
+				var wa := k * TAU / 6.0 + rng.randf_range(-0.3, 0.3)
+				Props.ball(n, rng.randf_range(0.012, 0.026), Vector3(cos(wa), 0, sin(wa)) * rng.randf_range(0.1, 0.17) + Vector3(0, 0.004, 0), Color("a01c22"), Vector3(1.0, 0.25, 1.0), 8)
 		"stain":
-			Props.cyl(n, 0.22, 0.004, Vector3(0, 0.004, 0), Color("cfd88a"), Vector3.ZERO, 10)          # kolonya lekesi (limonlu)
+			Leke.leke(n, Vector3(0, 0.006, 0), Vector2(0.6, 0.48), Color(0.66, 0.7, 0.34, 0.72), 0.4)          # kolonya lekesi (limonlu)
+			Leke.leke(n, Vector3(0.3, 0.007, 0.12), Vector2(0.16, 0.12), Color(0.66, 0.7, 0.34, 0.72))
 		"tea":
-			Props.cyl(n, 0.18, 0.004, Vector3(0, 0.004, 0), Color("7a3a14"), Vector3.ZERO, 10)          # çay lekesi
-			Props.cyl(n, 0.05, 0.004, Vector3(0.24, 0.005, 0.1), Color("7a3a14"), Vector3.ZERO, 8)
+			Leke.leke(n, Vector3(0, 0.006, 0), Vector2(0.52, 0.42), Color(0.3, 0.13, 0.04, 0.85), 0.5)          # çay lekesi
+			Leke.leke(n, Vector3(0.27, 0.007, 0.1), Vector2(0.15, 0.12), Color(0.3, 0.13, 0.04, 0.85))
 		"tape":
-			Props.box(n, Vector3(0.32, 0.004, 0.05), Vector3(0, 0.005, 0), Color("9a9a9a"), Vector3(0, 30, 0))  # gri bant parçası
+			_bez(n, Vector2(0.32, 0.05), 0.012, Color("8f9194"), 30.0, 0.35)      # gri bant parçası
 		"sticker":
-			Props.box(n, Vector3(0.06, 0.004, 0.06), Vector3(0, 0.005, 0), Color("c8323a"), Vector3(0, 15, 0))  # küpün çıkartması
+			_bez(n, Vector2(0.06, 0.06), 0.004, Color("c8323a"), 15.0, 0.4)       # küpün çıkartması
 		"phone":
-			Props.box(n, Vector3(0.09, 0.004, 0.17), Vector3(0, 0.004, 0), Color("4a4038"), Vector3(0, 20, 0))  # tozda telefon izi
+			Leke.leke(n, Vector3(0, 0.005, 0), Vector2(0.14, 0.24), Color(0.16, 0.13, 0.11, 0.8), deg_to_rad(20.0))  # tozda telefon izi
 			var glow := Props.box(n, Vector3(0.05, 0.003, 0.05), Vector3(0.12, 0.006, 0.05), Color("8ad8ff"))
 			glow.material_override = Props.mat(Color("8ad8ff"), 1.5, false, "", false)
 		"card":
-			Props.box(n, Vector3(0.18, 0.006, 0.11), Vector3(0, 0.006, 0), Color("f7f3ea"), Vector3(0, 35, 0))  # kartvizit (gerçeğinden büyük: seçilsin)
-			Props.box(n, Vector3(0.18, 0.007, 0.02), Vector3(0, 0.008, -0.04), Color("2a4a8a"), Vector3(0, 35, 0))
+			# Kartvizit (gerçeğinden büyük: seçilsin)
+			Mutfak.esya(n, "esya/el/esya_kart_sigorta", Vector3(0, 0.004, 0), Vector3(0.18, 0.006, 0.11), 35.0, {"ana": ""})
 		"flag":
-			Props.box(n, Vector3(0.55, 0.006, 0.38), Vector3(0, 0.006, 0), Color("f4f1ea"), Vector3(0, 40, 0))
+			_bez(n, Vector2(0.55, 0.38), 0.035, Color("efeae0"), 40.0, 0.9)
 			if GameState.flags.get("letter_opened", false):
 				# Mektup burada açıldı: kırık kırmızı mühürün iki yarısı ve balmumu kırıntıları
 				for sx in [-1.0, 1.0]:
@@ -407,6 +475,39 @@ func _trace(loc: String, pos: Vector3, look: String) -> void:
 	marker.name = "Marker"
 	Props.interactable(n, "trace:" + loc, Vector3(1.2, 0.8, 1.2), Vector3(0, 0.4, 0))
 	_traces[loc] = {"node": n, "kind": kind}
+
+
+## Yere düşmüş kumaş ya da bant parçası: kıvrımlı tek ağ, kenarları yere değer
+func _bez(parent: Node3D, boy: Vector2, kabar: float, renk: Color, yaw: float, puruz: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx := 14
+	var nz := 10
+	for j in nz + 1:
+		for i in nx + 1:
+			var u := float(i) / nx - 0.5
+			var v := float(j) / nz - 0.5
+			var kenar := (1.0 - pow(absf(u) * 2.0, 4.0)) * (1.0 - pow(absf(v) * 2.0, 4.0))
+			var y := 0.005 + kabar * (0.25 + 0.75 * kenar) * (0.5 + 0.5 * sin(u * 13.0 + 3.0 * sin(v * 5.0))) * (0.6 + 0.4 * cos(v * 9.0 + u * 4.0))
+			st.set_uv(Vector2(u + 0.5, v + 0.5))
+			st.add_vertex(Vector3((u + 0.03 * sin(v * 11.0)) * boy.x, y, (v + 0.03 * sin(u * 9.0)) * boy.y))
+	for j in nz:
+		for i in nx:
+			var a := j * (nx + 1) + i
+			for t: int in [a, a + 1, a + nx + 2, a, a + nx + 2, a + nx + 1]:
+				st.add_index(t)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Bez"
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = renk
+	m.roughness = puruz
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.rotation_degrees.y = yaw
+	mi.set_meta("no_walk", true)
+	parent.add_child(mi)
 
 
 ## Tolga Bölüm 6'da buradan geçti mi? (Sıcak iz: hâlâ burada. Ilık iz: geçmiş.)
@@ -687,7 +788,7 @@ func _give_form(who: Person) -> void:
 	player.show_prop("form", 0.9)
 	await _wait(0.5)
 	var f := _form_model()
-	await who.receive_item(f, player.camera.global_transform * Vector3(0.05, -0.2, -0.6), true)
+	await Handover.pass_to(self, player, who, f, true)      # elden ele (form havada uçuyordu)
 	Audio.sfx("paper_tear", -16.0, 1.4)
 
 

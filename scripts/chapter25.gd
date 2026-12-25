@@ -61,6 +61,7 @@ var _night: Node3D
 var sur: SurSet
 ## Bölüm sabiti: true → eski set (geri dönüş; komut satırında --eskisur ile de)
 const ESKI_SUR := false
+const Mutfak = preload("res://scripts/level/mutfak.gd")
 ## Oyuncunun ve yanındaki nöbetçinin sur yolundaki x'i (gediğin solu; yeni sette gedik boşluğu 4,5 m, yol 1,7 m eninde)
 const YOL_OYUNCU_X := -9.2
 const YOL_NOBETCI_X := -7.4
@@ -165,7 +166,7 @@ func _build_camp() -> void:
 	for a: float in [150.0, 180.0, 210.0]:
 		var r := deg_to_rad(a)
 		var p := _gy(OTAG + Vector3(sin(r) * LISTEN_R, 0, cos(r) * LISTEN_R))
-		Props.cyl(self, 0.05, 0.6, p + Vector3(0, 0.3, 0), Color("6a4a2c"), Vector3.ZERO, 5)
+		Mutfak.direkler(self, [[p + Vector3(0.03, -0.12, 0), p + Vector3(-0.02, 0.6, 0.02), 0.042, 0.1]], Color("7a5a38"), 5 + int(a))
 	_place_guards(0.0)
 
 
@@ -480,6 +481,12 @@ func _build_walls_night() -> void:
 	d.set_meta("spk", "SPK_DEFENDER")
 	d.remove_meta("no_talk")
 	d.remove_meta("garrison")
+	# Nöbetçinin mangalı: sur yolunda tek sıcak ışık yoktu, taşlar simsiyah kalıyordu (gece nöbetinin ateşi)
+	if not sur.eski_mi and Mutfak.acik():
+		for k in 2:
+			var mx: float = d.position.x + [1.7, -5.4][k]
+			if sur.dis_yol_bos(mx):
+				Mutfak.demir_mangal(_night, Vector3(mx, sur.dis_yol_y(), sur.dis_yol_ic_z() + 0.05), 3 + k)
 
 
 func _walls_night() -> void:

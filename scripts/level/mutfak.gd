@@ -288,6 +288,34 @@ static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohu
 	return mi
 
 
+## Odun istifi: kabuklu kütükler altıgen dizilir, kesik ağızları ±z'ye bakar; uzun istifin iki ucunda kazık. Tabanı parent'ın
+## y = 0'ı, boy: en (x), yükseklik, kütük boyu (z). Tek ağ. (Hazır model kil külçesi gibi okunuyordu.)
+static func odun_istifi(parent: Node3D, boy: Vector3, tohum := 1) -> MeshInstance3D:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum + 700
+	var l: Array = []
+	var r := clampf(boy.y / 8.5, 0.06, 0.1)
+	var kabuk := [Color("6f5b45"), Color("7c6750"), Color("5f4d3b"), Color("86735a")]
+	var y := r
+	var s := 0
+	while y + r < boy.y:
+		var pay := r * float(s % 2) + s * r * (0.0 if boy.x > 1.5 else 0.9)
+		var x := -boy.x * 0.5 + r + pay
+		while x < boy.x * 0.5 - r * 0.6 - pay + 0.001:
+			var u := boy.z * 0.5 * rn.randf_range(0.88, 1.04)
+			var k := rn.randf_range(-0.05, 0.05)
+			var e := rn.randf_range(-0.02, 0.02)
+			l.append([Vector3(x + e, y + rn.randf_range(-0.008, 0.008), -u + k), Vector3(x - e, y, u + k), r * rn.randf_range(0.86, 1.02), 0.0, kabuk[rn.randi() % 4]])
+			x += r * 2.02
+		y += r * 1.76
+		s += 1
+	if boy.x > 1.5:
+		for sx: float in [-1.0, 1.0]:
+			for sz: float in [-0.3, 0.3]:
+				l.append([Vector3(sx * (boy.x * 0.5 + 0.045), -0.1, sz * boy.z), Vector3(sx * (boy.x * 0.5 + 0.07), boy.y + 0.12, sz * boy.z), 0.034])
+	return direkler(parent, l, Color("6f5b45"), tohum)
+
+
 # ---------------------------------------------------------------- tente
 
 ## Kaba keten dokusu (bir karo 0,9 m: kumaşın eni; kenarında çift dikiş). Bir kez, kodla.
@@ -930,7 +958,7 @@ static func zirh_gomlek(k: Node3D, o: Vector3, yaw: float, tohum := 1) -> void:
 				var a := TAU * i / 14.0
 				var dl := 0.007 * sin(a * 5.0 + faz) * t
 				st.set_color(Color(0.66, 0.67, 0.7))
-				st.set_uv(Vector2(i / 14.0 * 11.0, t * 6.5))
+				st.set_uv(Vector2(i / 14.0 * 18.0, t * 12.0))
 				st.add_vertex(bs * (p0.lerp(p1, t) + x * cos(a) * (r + dl) + z * sin(a) * (r * 0.86 + dl)))
 		for j in 4:
 			for i in 14:
@@ -1346,7 +1374,8 @@ static func yer_ocagi(kok: Node3D, r: float, tohum := 1, yanik := true) -> void:
 
 
 ## Köz yatağı: kül lekesi, kararmış kömürler, aralarında kızaran közler (düz turuncu küre ya da disk yerine)
-static func koz_yatagi(kok: Node3D, y: float, r: float, tohum := 1, sonmus := false) -> void:
+## sik: kömür sayısının katı (dolu mangal: 3)
+static func koz_yatagi(kok: Node3D, y: float, r: float, tohum := 1, sonmus := false, sik := 1.0) -> void:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = tohum
 	var kul := MeshInstance3D.new()
@@ -1355,9 +1384,10 @@ static func koz_yatagi(kok: Node3D, y: float, r: float, tohum := 1, sonmus := fa
 	kul.scale = Vector3(r * 3.1, 1.0, r * 3.1)
 	kul.position.y = y + 0.012
 	kul.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kul.visible = sik <= 1.0      # dolu mangalda kül görünmez
 	kok.add_child(kul)
 	for t in (1 if sonmus else 2):      # 0 kömür, 1 köz
-		var n: int = [16, 13][t]
+		var n: int = roundi([16, 13][t] * sik)
 		var xs: Array = []
 		var cs: Array = []
 		for i in n:
@@ -1391,8 +1421,28 @@ static func demir_mangal(parent: Node3D, p: Vector3, tohum := 1, enerji := 1.3) 
 		var u2 := Vector3(cos(a + TAU / 3.0), 0, sin(a + TAU / 3.0))
 		l.append([u * 0.288 + Vector3(0, 0.16, 0), u2 * 0.288 + Vector3(0, 0.16, 0), 0.008, false, Color("2e2926")])
 	direkler(k, l, Color("2e2926"), tohum)
-	koz_yatagi(k, 0.5, 0.2, tohum)
-	ates_kume(k, 0.53, 0.15, 0.26, 1.3)
+	# Teknenin dibi kor: ortası kızıl, kenara doğru kararan bombeli yüz (dibi gök rengi görünen boş tas gibiydi)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for h in 6:
+		for i in 21:
+			var u := h / 5.0
+			var a := TAU * (i % 20) / 20.0
+			var par := 0.5 + 0.5 * sin(a * 3.0 + u * 9.0 + tohum) * cos(a * 5.0 - u * 7.0)
+			st.set_color(Color("240b06").lerp(Color("d8420c"), clampf((1.0 - u * 0.85) * (0.35 + 0.65 * par), 0.0, 1.0)))
+			st.add_vertex(Vector3(cos(a) * u * 0.24, 0.545 - 0.03 * u * u, sin(a) * u * 0.24))
+	for h in 5:
+		for i in 20:
+			var q := h * 21 + i
+			for t: int in [q, q + 1, q + 22, q, q + 22, q + 21]:
+				st.add_index(t)
+	var kor := MeshInstance3D.new()
+	kor.mesh = st.commit()
+	kor.material_override = koz_mat()
+	kor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	k.add_child(kor)
+	koz_yatagi(k, 0.515, 0.205, tohum, false, 3.0)
+	ates_kume(k, 0.55, 0.15, 0.3, 1.3)
 	kati(k, Vector3(0.5, 0.65, 0.5), Vector3(0, 0.32, 0))
 	var li := OmniLight3D.new()
 	li.light_color = Color("ff9a50")
