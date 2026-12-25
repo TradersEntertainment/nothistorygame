@@ -1392,6 +1392,20 @@ func _details() -> void:
 	for rx: float in [-1.25, 1.25]:
 		Nature.ground_detail(self, Rect2(rx - 0.22, 10.4, 0.44, 60.0), "mud", 1.6, 3516 + int(rx * 10.0), hf)
 	Nature.trail(self, [Vector3(0, 0, 14.0), Vector3(0, 0, 60.0)], "hoofprint", hf, 0.9, 3519, 0.9)
+	# İki tekerlek hattı bütün yol boyunca, köprünün iki yanında (geniş toprak yol boş ve lekeliydi)
+	var Zm: GDScript = load("res://scripts/level/zemin.gd")
+	var mask: Dictionary = Zm._sahne_al(Zm._kok(self), Rect2(-3.0, -60.0, 6.0, 200.0))
+	for uc: Vector2 in [Vector2(-62.0, -10.5), Vector2(10.5, 150.0)]:
+		for hat: Array in [[-0.85, 0.62, 0.0], [0.85, 0.66, 0.0], [1.75, 0.3, 1.9]]:
+			var yol := PackedVector2Array()
+			var z := uc.x
+			while z < uc.y:
+				yol.append(Vector2(float(hat[0]) + 0.28 * sin(z * 0.11 + float(hat[2])) + 0.12 * sin(z * 0.31), z))
+				z += 2.0
+			Zm.asinma_yol(mask, yol, 0.5, Zm.CAMUR, float(hat[1]))
+	Zm.asinma_uygula(mask)
+	# Kereste yerinden köprü başına yonga ve talaş
+	Nature.ground_detail(self, Rect2(-6.6, -16.4, 9.4, 5.6), "chips", 1.6, 3549, hf, func(x: float, z: float) -> bool: return sin(x * 1.3 + 0.6) + sin(z * 1.7) + 0.5 * sin(x * 3.1 - z * 2.3) > 0.2)
 	# Yokuş kenarı taşları (eskiden 30 ayrı top)
 	Nature.ground_detail(self, Rect2(-7.6, SLOPE_Z0, 15.2, SLOPE_Z1 - SLOPE_Z0), "stone", 0.05, 3502, hf,
 		func(x: float, _z: float) -> bool: return absf(x) > 5.2)
