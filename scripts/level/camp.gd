@@ -178,7 +178,10 @@ func _build_pen() -> void:
 	var cover := [Vector3(-2.6, 0, 2.6), Vector3(2.8, 0, 3.4), Vector3(-5.5, 0, 3.0), Vector3(0.4, 0, -1.2), Vector3(4.5, 0, 0.8)]
 	for i in cover.size():
 		var p: Vector3 = cover[i]
-		var alt := Props.solid(self, Vector3(1.2, 1.1, 0.9), p + Vector3(0, 0.55, 0), Color("8a6440"), Vector3(0, i * 17, 0))
+		# Katı gövde görünen yığın boyunda (üstte sandık 1,8 m, çuval 1,7 m): 1,1 m'lik gövde görüş ışınının (1,3-1,6 m) altında
+		# kalıyor, yığının tam arkasındaki oyuncu yine görülüyordu
+		var by := (1.8 if i % 2 == 0 else 1.7) if yeni else 1.1
+		var alt := Props.solid(self, Vector3(1.2, by, 0.9), p + Vector3(0, by * 0.5, 0), Color("8a6440"), Vector3(0, i * 17, 0))
 		if yeni:      # ASCI 44: düz kutu ve silindir yerine çemberli sandıklar, fıçı, üstte çuval ya da küçük sandık
 			alt.get_child(0).visible = false
 			_sandik(p, i * 17.0, Vector3(1.2, 1.1, 0.95))
