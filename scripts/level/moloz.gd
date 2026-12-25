@@ -153,6 +153,75 @@ static func serp(parent: Node3D, yerler: Array, rng: RandomNumberGenerator, ad :
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
+## Surdan kopmuş büyük duvar parçaları: iki yüzü sıralı kesme taş, arada dört sıra tuğla hatıl, içi harçlı moloz; uçları sıra sıra
+## kırık. Üç çeşit, boyu 2,1…2,9 m, yüksekliği ~1,2 m, kalınlığı ~1 m, merkezi ortada. Tek ağ.
+static var _parca: Array = []
+static func duvar_parcalari() -> Array:
+	if not _parca.is_empty():
+		return _parca
+	for v in 3:
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5300 + v * 19
+		var en: float = [2.9, 2.1, 2.5][v]
+		var katlar: String = ["ttbt", "tbt", "bttb"][v]
+		var boy := 0.0
+		for q in katlar:
+			boy += 0.31 if q == "t" else 0.36
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var y := -boy * 0.5
+		for q in katlar:
+			var sol := -en * 0.5 * rng.randf_range(0.5, 1.0)
+			var sag := en * 0.5 * rng.randf_range(0.5, 1.0)
+			if q == "t":
+				for yz: float in [1.0, -1.0]:
+					var x := sol
+					while x < sag - 0.18:
+						var l := minf(rng.randf_range(0.42, 0.82), sag - x)
+						if yz > 0.0 or rng.randf() > 0.3:
+							var b := Basis.from_euler(Vector3(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.04, 0.04), rng.randf_range(-0.02, 0.02))) * Basis.from_scale(Vector3(l - 0.025, 0.29, 0.42))
+							_ekle(st, taslar(true)[rng.randi() % 4], Transform3D(b, Vector3(x + l * 0.5, y + 0.155, yz * 0.31 + rng.randf_range(-0.025, 0.025))), (TAS_RENK[rng.randi() % 5] as Color).darkened(0.12 + rng.randf() * 0.25))
+						x += l
+				y += 0.31
+			else:
+				for s in 4:
+					var x := sol + rng.randf_range(-0.16, 0.16)
+					while x < sag:
+						_ekle(st, taslar(true)[rng.randi() % 4], Transform3D(Basis.from_scale(Vector3(0.345, 0.062, 1.02 * rng.randf_range(0.82, 1.0))), Vector3(x + 0.18, y + 0.045 + s * 0.09, rng.randf_range(-0.03, 0.03))),
+							(TUGLA_RENK[rng.randi() % 3] as Color).darkened(0.1 + rng.randf() * 0.25))
+						x += 0.36
+				y += 0.36
+		for i in 6:      # içi: harçlı moloz (kırık uçlardan görünür)
+			var u := (i - 2.5) / 2.5
+			_ekle(st, kiriklar()[i % 3], Transform3D(Basis.from_euler(Vector3(rng.randf() * 0.5, rng.randf() * TAU, 0)) * Basis.from_scale(Vector3(0.62, boy * rng.randf_range(0.62, 0.86), 0.62)), Vector3(u * en * 0.4, rng.randf_range(-0.08, 0.04), 0)),
+				Color("8d8371").darkened(0.15 + rng.randf() * 0.2))
+		_parca.append(st.commit())
+	return _parca
+
+
+static func _ekle(st: SurfaceTool, ag: Mesh, xf: Transform3D, renk: Color) -> void:
+	var arr: Array = ag.surface_get_arrays(0)      # taş ağları sırasızdır (indeks yok)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	for i in v.size():
+		st.set_color(renk)
+		st.set_normal((xf.basis * n[i]).normalized())
+		st.add_vertex(xf * v[i])
+
+
+static func parcalar(parent: Node3D, xf: Array) -> void:
+	for v in 3:
+		var l: Array = []
+		for i in range(v, xf.size(), 3):
+			l.append(xf[i])
+		if l.is_empty():
+			continue
+		var mi: MultiMeshInstance3D = Scenery.scatter(parent, duvar_parcalari()[v], l, [], tas_mat())
+		mi.name = "Tas_DuvarParcasi%d" % v
+		mi.set_meta("no_walk", true)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
 ## Yontulmuş yapı taşları (şantiye yığını, basamak, lento): liste [[Vector3 taban ortası, Vector3 boy, float yaw°, Color], …]. Köşeleri
 ## kırık dört ağ, dört çizim; çarpışması çağıranın.
 static func blok(parent: Node3D, liste: Array, ad := "Tas_Blok") -> void:

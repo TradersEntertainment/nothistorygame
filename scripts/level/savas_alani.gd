@@ -345,6 +345,100 @@ static func sur_dibi(parent: Node3D, y: float, z1: float, x0: float, x1: float, 
 	l.position = Vector3(0, 1.7, 0)
 
 
+## Saray ile sur arası (Blakherna, gece): çiğnenmiş patikalar, ay ışığında seçilen ot, çalı öbekleri ve birkaç servi; sur yolundan
+## aşağı bakınca düz karanlık bir lekeydi. Yalnız görünüş. z: surun iç yüzü (şehir −z'de), cephe: sarayın önü (z)
+static func saray_onu(parent: Node3D, z: float, cephe: float) -> void:
+	var k := Node3D.new()
+	k.name = "SarayOnu"
+	k.set_meta("no_bake", true)
+	parent.add_child(k)
+	var nz := Moloz._nz(303, 0.06)
+	# [eni, noktalar]: surun dibi boyunca, merdivenden saray kapısına, kapıdan iki yana
+	var yollar: Array = [[1.5, [Vector2(-58, z - 5.2), Vector2(-34, z - 4.4), Vector2(-15, z - 8.0), Vector2(0, z - 6.6), Vector2(18, z - 5.0), Vector2(38, z - 5.8), Vector2(58, z - 4.6)]],
+		[1.9, [Vector2(-14.5, z - 7.6), Vector2(-8, z - 9.8), Vector2(-3.0, cephe + 3.4), Vector2(0, cephe + 0.6)]],
+		[1.3, [Vector2(0, cephe + 2.2), Vector2(9, cephe + 3.0), Vector2(20, cephe + 1.4), Vector2(30, cephe - 5.0), Vector2(37, cephe - 20.0)]],
+		[1.2, [Vector2(-4, cephe + 3.4), Vector2(-15, cephe + 2.2), Vector2(-25, cephe - 2.0), Vector2(-33, cephe - 18.0)]]]
+	var hat: Array = []
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 0
+	for y: Array in yollar:
+		var c := Curve2D.new()
+		var l: Array = y[1]
+		for i in l.size():
+			var t: Vector2 = ((l[mini(i + 1, l.size() - 1)] as Vector2) - (l[maxi(i - 1, 0)] as Vector2)) * 0.18
+			c.add_point(l[i], -t, t)
+		var uz := c.get_baked_length()
+		var adet := int(uz / 0.8)
+		for i in adet + 1:
+			var p := c.sample_baked(uz * i / adet)
+			var ileri := (c.sample_baked(minf(uz, uz * i / adet + 0.4)) - c.sample_baked(maxf(0.0, uz * i / adet - 0.4))).normalized()
+			var yan := Vector2(-ileri.y, ileri.x)
+			var en: float = float(y[0]) * (0.8 + 0.9 * absf(nz.get_noise_2d(p.x * 3.0, p.y * 3.0)))
+			hat.append([p, en])
+			for q: float in [-1.0, -0.74, 0.0, 0.74, 1.0]:
+				var v := p + yan * (q * en + nz.get_noise_2d(p.x * 6.0 + q * 9.0, p.y * 6.0) * 0.5)
+				var r := Color("8a7757").darkened(0.12 + 0.3 * absf(nz.get_noise_2d(v.x * 8.0, v.y * 8.0)) + (0.0 if absf(q) > 0.1 else 0.06))
+				r.a = (0.0 if absf(q) > 0.9 else 0.9) * smoothstep(0.0, 2.5, minf(uz * i / adet, uz - uz * i / adet) + 0.4)
+				st.set_color(r)
+				st.set_normal(Vector3.UP)
+				st.add_vertex(Vector3(v.x, 0.035, v.y))
+		for i in adet:
+			for q in 4:
+				var a := n + i * 5 + q
+				for t: int in [a, a + 5, a + 1, a + 1, a + 5, a + 6]:
+					st.add_index(t)
+		n += (adet + 1) * 5
+	var mi := MeshInstance3D.new()
+	mi.name = "Patika"
+	mi.mesh = st.commit()
+	var m: StandardMaterial3D = Nature._soft(false).duplicate()
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	k.add_child(mi)
+	var bos := func(x: float, zz: float, pay: float) -> bool:
+		if absf(x) < 19.5 and zz < cephe + 1.2 + pay and zz > cephe - 30.0:
+			return false      # sarayın kendisi
+		if x > -15.8 and x < -4.0 and zz > z - 8.0:
+			return false      # taş merdiven
+		for h: Array in hat:
+			if (h[0] as Vector2).distance_squared_to(Vector2(x, zz)) < pow(float(h[1]) * 0.7 + pay, 2.0):
+				return false
+		return true
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1204
+	var ot: Array = []
+	var ot_r: Array = []
+	for i in 5200:
+		var x := rng.randf_range(-56.0, 56.0)
+		var zz := rng.randf_range(cephe - 26.0, z - 0.7)
+		if nz.get_noise_2d(x * 1.6, zz * 1.6) + rng.randf_range(-0.35, 0.35) < 0.02 or not bos.call(x, zz, 0.0):
+			continue
+		var s := rng.randf_range(0.35, 0.95)
+		ot.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3(s * 1.25, s * rng.randf_range(0.7, 1.1), s * 1.25)), Vector3(x, 0, zz)))
+		ot_r.append(Color("98a068").lerp(Color("cfc28c"), rng.randf()))
+	var om := Scenery.scatter(k, Nature.tuft(), ot, ot_r, Nature.grass_material())
+	om.set_meta("no_walk", true)
+	var ca: Array = []
+	var ca_r: Array = []
+	for i in 90:
+		var c := Vector2(rng.randf_range(-52.0, 52.0), rng.randf_range(cephe - 24.0, z - 2.5))
+		if not bos.call(c.x, c.y, 1.3):
+			continue
+		for q in rng.randi_range(1, 3):
+			var v := c + Vector2(rng.randf_range(-1.1, 1.1), rng.randf_range(-0.9, 0.9)) * float(q > 0)
+			if bos.call(v.x, v.y, 0.7):
+				ca.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * rng.randf_range(0.55, 1.05)), Vector3(v.x, 0, v.y)))
+				ca_r.append(Color(1.42, 1.28, 1.2).darkened(rng.randf() * 0.25))
+	Scenery.scatter(k, Scenery.AgacKume.ag("cali", 1.3), ca, ca_r).set_meta("no_walk", true)
+	var se: Array = []
+	for s: Array in [[-23.5, 1.5, 1.0], [-26.0, -3.6, 0.82], [23.0, 2.2, 0.92], [27.2, -6.0, 1.08], [-38.0, 3.0, 0.9], [41.0, 1.0, 1.0]]:
+		se.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis.from_scale(Vector3.ONE * float(s[2])), Vector3(float(s[0]), 0, cephe + float(s[1]))))
+	Scenery.scatter(k, Scenery.AgacKume.ag("servi", 7.0), se, []).set_meta("no_walk", true)
+
+
 ## Hendek iç duvarının dibine yığılmış döküntü: gediğin iki yanında dudağa dek çıkan geniş moloz yamacı, uzakta duvar dibinde
 ## irili ufaklı koniler; gediğin önünde yıkılmış alçak ön duvarın iki ucuna yaslanan yığınlar. Yoksa hendeğin iç yüzü boydan boya
 ## cetvelle çizilmiş karanlık bir bant, rampanın üst yarısı da kutu gibi kesik duruyordu. Tek ağ, kendi çarpışmasıyla;
@@ -391,6 +485,7 @@ static func _dokuntu(kok: Node3D, sur, rng: RandomNumberGenerator, ts: Array) ->
 		var ust := h > MD - 0.5
 		for j in SIRA + 2:
 			var p: Vector3
+			var oluk := 0.0
 			if j < 2:      # dudağın üstüne taşan kısım: kapak taşının düz çizgisini örter
 				p = Vector3(x, dudak - 0.12 if j == 0 else dudak + 0.27 + nz.get_noise_2d(x * 9.0, 7.0) * 0.12, zh - (1.5 if j == 0 else 0.75)) if ust else Vector3(x, dip + h, zh - 0.05)
 			else:
@@ -398,8 +493,13 @@ static func _dokuntu(kok: Node3D, sur, rng: RandomNumberGenerator, ts: Array) ->
 				p = Vector3(x + nz.get_noise_2d(x * 8.0, t * 60.0) * 0.4, dip - 0.18 + (h + 0.18) * pow(1.0 - t, 1.15), zh - 0.05 + float(boy.call(h)) * t)
 				p.y += (nz.get_noise_2d(x * 12.0, p.z * 12.0) * 0.55 + nz.get_noise_2d(x * 4.0, p.z * 4.0) * 0.5) * sin(t * PI) * clampf(h / 2.0, 0.2, 1.0)
 				p.z += nz.get_noise_2d(x * 5.0, 80.0) * 0.8 * t
+				# yağmurun ve kayan taşın açtığı oluklar: yamaç tek kalıptan çıkmış düz koni gibi inmesin
+				oluk = 1.0 - minf(1.0, absf(nz.get_noise_2d(x * 6.5 + t * 5.0, 200.0 + t * 7.0)) * 3.2)
+				p.y -= oluk * 0.5 * sin(t * PI) * clampf(h / 2.0, 0.15, 1.0)
 				if ust and j == 2:
 					p.y = dudak + 0.19
+			var ton := clampf(0.86 - 0.3 * oluk + 0.45 * nz.get_noise_2d(p.x * 6.0, p.z * 6.0 + 300.0), 0.5, 1.08)
+			st.set_color(Color(ton, ton, ton))
 			st.add_vertex(p)
 	var en := SIRA + 2
 	for i in n:
@@ -424,6 +524,8 @@ static func _dokuntu(kok: Node3D, sur, rng: RandomNumberGenerator, ts: Array) ->
 					v += Vector3(xe + s * 0.35, dudak, zh - 1.35)
 					if v.z > zh:      # dudaktan taşan etek yamaca iner (hendeğin üstünde sivri bir saçak gibi asılı kalıyordu)
 						v.y = minf(v.y, maxf(y_al.call(v.x, v.z), dip) - 0.06)
+					var ton := clampf(0.86 + 0.5 * nz.get_noise_2d(v.x * 6.0, v.z * 6.0 + 300.0), 0.55, 1.08)
+					st.set_color(Color(ton, ton, ton))
 					st.add_vertex(v)
 			for u in 7:
 				for k in 22:
@@ -439,7 +541,7 @@ static func _dokuntu(kok: Node3D, sur, rng: RandomNumberGenerator, ts: Array) ->
 	var mi := MeshInstance3D.new()
 	mi.name = "Toprak_HendekDokuntu"
 	mi.mesh = st.commit()
-	Zemin.kutu_zemin(mi, Color("644b33"), "kusatma", {"c_kaya": Color("574a3a")})
+	Zemin.kutu_zemin(mi, Color("634c36"), "kusatma", {"c_kaya": Color("574a3a")})
 	mi.set_meta("no_walk", true)
 	kok.add_child(mi)
 	var govde := StaticBody3D.new()
@@ -458,6 +560,69 @@ static func _dokuntu(kok: Node3D, sur, rng: RandomNumberGenerator, ts: Array) ->
 		var z := zh + float(boy.call(h)) * t * 1.08
 		var y: float = maxf(y_al.call(x, z), dip)
 		ts.append([Vector3(x, y - 0.03, z), rng.randf_range(0.1, 0.26) + 0.42 * t * pow(rng.randf(), 2.0), rng.randf() < 0.22])
+
+
+## Yamacın iri yıkıntısı: surdan kopmuş, yarısı gömülü duvar parçaları (sıra taş + tuğla hatıl), topraktan çıkan hatıl kirişleri;
+## moloz ayağından ovaya saçılan taş ve çamurlu geçiş (yığın düz zeminde bıçakla kesilmiş gibi bitiyordu).
+## dolu: hendek dolgusunun üstü yol (askerler koşar): ortası boş kalır.
+static func _yikinti(kok: Node3D, sur, yy: Callable, dolu: bool, rng: RandomNumberGenerator, ts: Array, kl: Array) -> void:
+	var zh: float = sur.hendek_z0()
+	# [x, hendek dudağından uzaklık, ölçek, yaw, arkaya yatış, yana yatış, yüzeyin üstünde kalan]
+	var pr: Array = [[-7.6, 3.6, 1.15, 0.5, -0.95, 0.22, 0.12], [9.4, 3.0, 1.3, -0.35, -0.7, -0.3, 0.1], [-12.4, 2.6, 0.95, 0.9, -1.2, 0.1, 0.1],
+		[13.4, 3.4, 1.05, -0.8, -1.05, 0.35, 0.08], [7.0, 6.4, 0.9, 0.2, -1.25, 0.4, 0.05], [-9.8, 6.8, 1.0, -0.5, -0.5, 0.5, 0.0], [-5.6, 0.9, 0.8, 1.1, -0.8, -0.2, 0.1]]
+	if not dolu:
+		pr.append_array([[-3.2, 7.6, 1.0, 0.35, -1.1, 0.15, 0.06], [3.7, 5.2, 0.85, -0.6, -0.75, 0.3, 0.08], [2.6, 12.0, 1.2, 0.8, -1.15, -0.2, 0.0],
+			[-5.4, 13.2, 1.05, -0.3, -0.85, -0.35, 0.05], [6.6, 14.6, 1.1, 0.5, -1.3, 0.2, 0.02], [-9.6, 15.4, 0.9, 1.3, -0.95, 0.3, 0.05]])
+	var xf: Array = []
+	for d: Array in pr:
+		var p := Vector3(float(d[0]), 0, zh + float(d[1]))
+		p.y = yy.call(p.x, p.z) + float(d[6])
+		var k: float = d[2]
+		xf.append(Transform3D(Basis(Vector3.UP, float(d[3])) * Basis(Vector3.RIGHT, float(d[4])) * Basis(Vector3.BACK, float(d[5])) * Basis.from_scale(Vector3.ONE * k), p))
+		Mutfak.kati(kok, Vector3(1.7, 0.7, 0.9) * k, p, rad_to_deg(float(d[3])))
+		for i in 9:      # dibinde kendi kırıkları
+			var a := rng.randf() * TAU
+			var q := p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.9, 1.9) * k
+			q.y = yy.call(q.x, q.z)
+			if absf(q.y - p.y) < 1.4:
+				ts.append([q, rng.randf_range(0.12, 0.42), rng.randf() < 0.4])
+	Moloz.parcalar(kok, xf)
+	for d: Array in ([[-8.6, 2.2, 3.9, 0.7, 0.42], [6.2, 3.4, 4.4, -0.35, 0.3], [11.4, 2.4, 3.4, 2.2, 0.5], [-11.0, 5.0, 3.6, 2.7, 0.16], [8.4, 8.6, 3.8, 0.9, 0.1]] if dolu else
+			[[-8.6, 2.2, 3.9, 0.7, 0.42], [6.2, 3.4, 4.4, -0.35, 0.3], [11.4, 2.4, 3.4, 2.2, 0.5], [-11.0, 5.0, 3.6, 2.7, 0.16], [8.4, 8.6, 3.8, 0.9, 0.1],
+			[-2.2, 10.2, 4.2, 0.4, 0.14], [1.2, 6.8, 3.2, 2.5, 0.34], [-6.8, 9.8, 3.5, 1.5, 0.22], [4.6, 11.0, 4.0, 1.9, 0.06]]):
+		var yon := Vector3(cos(float(d[3])), float(d[4]), sin(float(d[3]))).normalized()
+		var dip := Vector3(float(d[0]), 0, zh + float(d[1]))
+		dip.y = yy.call(dip.x, dip.z) - 0.35
+		var uz: float = d[2]
+		var bz := yon.cross(Vector3.UP).normalized()
+		kl.append([Mutfak.kalas_xf(Vector3(uz, rng.randf_range(0.17, 0.23), rng.randf_range(0.2, 0.26)), dip + yon * uz * 0.42, Basis(yon, bz.cross(yon), bz)), Color("463524").darkened(rng.randf() * 0.4)])
+	# Moloz ayağı: yığın yüksekliği sıfırlanan çizginin iki yanı
+	var kab := func(x: float, z: float) -> float: return float(yy.call(x, z)) - float(sur._taban(z))
+	var icte := func(x: float, z: float, uzak: float) -> float:      # yığına uzaklık (yoksa INF)
+		var s := 0.5
+		while s <= uzak:
+			if float(kab.call(x - signf(x) * s, z - s * 0.6)) > 0.12 or float(kab.call(x, z - s)) > 0.12:
+				return s
+			s += 0.5
+		return INF
+	var n := 0
+	for i in 2600:
+		if n >= 260:
+			break
+		var x := rng.randf_range(-19.0, 19.0)
+		var z := rng.randf_range(zh + 1.0, sur.hendek_z1() + 6.0)
+		if (dolu and absf(x) < 5.5) or float(kab.call(x, z)) > 0.05:
+			continue
+		var u: float = icte.call(x, z, 4.5)
+		if u > 4.5 or rng.randf() < u / 5.5:
+			continue
+		n += 1
+		ts.append([Vector3(x, yy.call(x, z), z), (0.07 + 0.42 * pow(rng.randf(), 2.4)) * lerpf(1.0, 0.6, u / 4.5), rng.randf() < 0.25])
+	Nature.ground_detail(kok, Rect2(-18.0, zh + 1.5, 36.0, 24.0), "camp_mud", 1.3, 77, yy, func(x: float, z: float) -> bool:
+		if dolu and absf(x) < 5.0:
+			return false
+		var k: float = kab.call(x, z)
+		return k < 0.32 if k > 0.03 else float(icte.call(x, z, 1.5)) <= 1.5)
 
 
 ## Gedikten hendeğe inen moloz yolunun üstü: yarısı gömülü kalaslar, devrilmiş toprak sepetleri, saplanmış oklar, dudakta
@@ -489,6 +654,7 @@ static func rampa(walls: Node3D, ates := false, tohum := 22) -> void:
 	var ts: Array = []
 	_dokuntu(kok, sur, rng, ts)
 	var kl: Array = []
+	_yikinti(kok, sur, yy, dolu, rng, ts, kl)
 	for i in 15:
 		var p: Vector3 = yer.call(zs + 1.0, zh + 10.0, 1.2, 4.4)
 		var yon := Vector3(cos(rng.randf() * TAU), 0, sin(rng.randf() * TAU)).normalized()
