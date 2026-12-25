@@ -106,6 +106,7 @@ func _yuru(w: Array, sn := 9.0) -> int:
 			await _bekle(20)
 			continue
 		var t := 0.0
+		var pay := sn + Vector2(h.x - player.global_position.x, h.z - player.global_position.z).length()
 		var en := INF
 		var durgun := 0.0
 		while true:
@@ -122,7 +123,7 @@ func _yuru(w: Array, sn := 9.0) -> int:
 				durgun = 0.0
 			else:
 				durgun += dt
-			if durgun > 2.5 or t > sn + d.length():
+			if durgun > 2.5 or t > pay:
 				Input.action_release("move_forward")
 				_yaz("KULE takildi nokta=%d hedef=%s oyuncu=%s" % [i, h, player.global_position])
 				return i
@@ -210,6 +211,26 @@ func _inis(v: Node3D) -> void:
 		"%s inis=%s istem='%s' dusus %.1f m, %.1f sn, yerde ve serbest" % [y, tur, istem, ust - player.global_position.y, (Time.get_ticks_msec() - t1) / 1000.0 * Engine.time_scale])
 
 
+## İniş neden bulunamıyor: 16 yönde kenar ve ilk engel
+func _inis_tani(v) -> void:
+	player.global_position = (v.kayit["tepe"] as Vector3) + Vector3(0, 0.2, 0)
+	v._player = player
+	await _bekle(6)
+	var t: Vector3 = v.kayit["tepe"]
+	for i in 16:
+		var y := Vector3(sin(TAU * i / 16.0), 0, cos(TAU * i / 16.0))
+		var kn: Vector3 = v._kenar_bul(t, y)
+		var m := "kenar yok"
+		if kn != Vector3.INF:
+			m = "kenar %.1f m" % kn.distance_to(t)
+			for d: float in [2.6, 4.4, 9.0, 13.0, 18.0, 24.0]:
+				var ust := kn + Vector3(0, 1.7, 0)
+				var h1: Dictionary = v._isin(ust, ust + y * d)
+				var h2: Dictionary = v._isin(ust + y * d, ust + y * d - Vector3(0, 47.0, 0))
+				m += " | %.1f: %s" % [d, ("yatay engel %.1f" % ust.distance_to(h1["position"])) if not h1.is_empty() else ("bos" if h2.is_empty() else "dusus %.1f yer=%s bos=%s" % [kn.y - h2["position"].y, v._yer_mi(h2["position"]), v._bos_mu(h2["position"], y)])]
+		_yaz("KULE tani %d %s" % [i, m])
+
+
 func _butce(v: Node3D) -> void:
 	player.global_position = v.global_position + Vector3(200, 0, 0)
 	var t := Time.get_ticks_usec()
@@ -285,6 +306,8 @@ func _eski_ayasofya() -> void:
 	w.append(c + Vector3(0, 0, -5.0))
 	for v in l:
 		if not _ister(v.yer):
+			if v.yer == "ayasofya":
+				await _inis_tani(v)
 			continue
 		if v.yer == "ayasofya":
 			await _dene(v, w)
@@ -302,7 +325,7 @@ func _eski_rumeli() -> void:
 	var l: Array = Gozcu.kur(self, {"donem": "once", "gece": false})
 	_bak(l.size() == 1 and l[0].yer == "rumeli", "Bogaz seti: %d nokta" % l.size())
 	if l.size() > 0:
-		await _dene(l[0], [l[0].kayit["dip"]])
+		await _dene(l[0], [l[0].kayit["dip"]] + l[0].kayit["yol"])
 	await _sil(bo)
 
 

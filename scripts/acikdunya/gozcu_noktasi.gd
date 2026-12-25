@@ -242,14 +242,14 @@ static func _v1_otag(c: Node3D, out: Array) -> void:
 		"bak": o + Vector3(0, 4, 120)}, c.global_transform)
 
 
-## Boğazkesen şantiyesi (1452, 33o): kulenin ardındaki yamaç; yürünerek çıkılır
+## Boğazkesen şantiyesi (1452, 33o): surların doğusundan dolanan açık yamaç; hisarı, rıhtımı ve Boğaz'ı birlikte görür
 static func _v1_rumeli(b: Node3D, out: Array) -> void:
-	var p := Vector3(26.0, 0, -104.0)
-	p.y = Bogaz.ground_y(p.x, p.z)
-	var d := Vector3(26.0, 0, -20.0)
-	d.y = Bogaz.ground_y(d.x, d.z)
-	_satir(out, {"id": "rumeli", "tur": "bogaz", "cikis": "yamac", "dip": d, "tepe": p, "orta": p + Vector3(0, 9.0, 0), "yor": 3.0,
-		"bak": Vector3(0, 2, 160)}, b.global_transform)
+	var w: Array = [Vector3(62, 0, -12), Vector3(98, 0, -30), Vector3(100, 0, -84)]
+	for i in w.size():
+		w[i].y = Bogaz.ground_y(w[i].x, w[i].z)
+	var p: Vector3 = w[2]
+	_satir(out, {"id": "rumeli", "tur": "bogaz", "cikis": "yamac", "dip": w[0], "yol": [w[1]], "tepe": p, "orta": p + Vector3(0, 9.0, 0), "yor": 3.0,
+		"bak": Vector3(20, 2, 60)}, b.global_transform)
 
 
 ## İstanbul v2: yerler IstSehir'in kurduğu öğelerden, çıkışlar modüllerin climbs_* verisinden
@@ -560,10 +560,12 @@ func _inis_ara() -> void:
 			if r.is_empty():
 				continue
 			var puan: float = d + kn.distance_to(t) * 0.35 - (1.5 if y.dot(tercih.normalized()) > 0.3 else 0.0)
-			if puan < en and _bos_mu(r["p"], y):
+			if puan >= en:
+				break
+			if _bos_mu(r["p"], y):           # duvara yakın düşen yer dolu olabilir: bir adım ötesine bakılır
 				en = puan
 				inis = {"tur": "saman", "yer": r["p"], "kenar": kn, "yon": y}
-			break
+				break
 		if i % 2 == 1:
 			await get_tree().physics_frame
 			if not is_inside_tree() or not is_instance_valid(_player):
