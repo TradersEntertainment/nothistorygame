@@ -390,7 +390,7 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 				var harc := smoothstep(0.0, 0.2, nz.get_noise_2d(xl * 0.62 + 70.0, z * 0.34) + nz.get_noise_2d(xl * 3.4, z * 2.0) * 0.22)
 				var tug := smoothstep(0.16, 0.34, nz.get_noise_2d(xl * 0.8 - 90.0, z * 0.6)) * (1.0 - harc)
 				renk = Color("68533c").lerp(Color("877c69"), harc * 0.8).lerp(Color("75543f"), tug * 0.4)
-				renk = renk.lerp(Color("55463a"), 0.85 * (1.0 - smoothstep(0.35, 1.5, iz)))
+				renk = renk.lerp(Color("625244"), 0.85 * (1.0 - smoothstep(0.35, 1.5, iz)))
 				renk = renk.darkened(0.34 * float(yarik.call(xl, z)))
 				var ton := 0.94 + ny.get_noise_2d(xl * 4.0, z * 4.0) * 0.4
 				renk = Color(renk.r * ton, renk.g * ton, renk.b * ton).srgb_to_linear()
@@ -399,9 +399,9 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 				var iz: float = float(yol.call(xl, z)) + nz.get_noise_2d(xl * 3.0, z * 3.0) * 0.5
 				var kuru := smoothstep(-0.02, 0.24, nz.get_noise_2d(xl * 0.9 + 70.0, z * 0.7) + nz.get_noise_2d(xl * 3.4, z * 3.0) * 0.2)
 				var kil := smoothstep(0.1, 0.3, nz.get_noise_2d(xl * 0.8 - 90.0, z * 0.9)) * (1.0 - kuru)
-				renk = Color("54452f").lerp(Color("786749"), kuru * 0.85).lerp(Color("6a4a33"), kil * 0.6)
-				renk = renk.lerp(Color("3f3428"), 0.8 * (1.0 - smoothstep(0.35, 1.5, iz)))
-				renk = renk.darkened(0.3 * float(yarik.call(xl, z)))
+				renk = Color("76634a").lerp(Color("988666"), kuru * 0.85).lerp(Color("84604a"), kil * 0.6)      # gece de toprak okunsun
+				renk = renk.lerp(Color("645445"), 0.8 * (1.0 - smoothstep(0.35, 1.5, iz)))
+				renk = renk.darkened(0.26 * float(yarik.call(xl, z)))
 				renk = renk.srgb_to_linear()
 				renk = Color(minf(renk.r / RAMPA_IPUCU.r, 1.0), minf(renk.g / RAMPA_IPUCU.g, 1.0), minf(renk.b / RAMPA_IPUCU.b, 1.0))
 			st.set_color(renk)

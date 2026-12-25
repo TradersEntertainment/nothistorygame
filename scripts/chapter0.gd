@@ -49,8 +49,8 @@ const SERIT_YENI_EK := [[Vector3(-10.2, 0, 11.2), Vector3(-6.9, 0, 11.4), 0.8, 2
 ## Yeni sette donma karesinde kameradan bu uzaklığın (m) ötesindeki figüranlar gizlenir (bütçe; bkz. _freeze)
 const DONMA_UZAK_YENI := 22.0
 ## Yeni sette donma kadrajının sağındaki iç kulenin batı yüzüne (x −2,8) dayalı merdiven: ayak, tepe (oyuncu yolundan ≥ 2 m)
-## Kulenin köşesinden içeride ve yatık: köşeden taşıp boşlukta dimdik duruyor gibi okunuyordu
-const MERDIVEN_KULE_YENI := [Vector3(-4.95, 0.0, 3.95), Vector3(-3.05, 4.9, 3.95)]
+## Kulenin köşesinden içeride, duvarda yana kaymış: köşeden taşıp boşlukta dimdik duruyor gibi okunuyordu
+const MERDIVEN_KULE_YENI := [Vector3(-4.95, 0.0, 4.35), Vector3(-3.05, 4.7, 2.95)]
 
 ## Bölüm bağdaştırıcısı: sette yer soran her şey buradan (eski: LandWalls sabitleri; yeni: SurOyun sorguları)
 var sur: SurSet
