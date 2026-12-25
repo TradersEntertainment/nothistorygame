@@ -314,10 +314,9 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 		match kind:
 			0, 1:
 				# Fıçı dağı: yatık fıçılar, üç kat
-				for row in 3:
-					for k in 5 - row:
-						var fr := rng.randf()
-						fici.append(yer * Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, fr * TAU), Vector3(-1.6 + k * 0.82 + row * 0.41, 0.41 + row * 0.7, fr * 0.1)))
+				for k in 12:
+					rng.randf()      # rastgele sıra eskisi gibi kalsın
+				fici_dagi(fici, yer, [4, 1, 3, 0, 2, 5][int(absf(x) * 0.7) % 6], int(absf(x)))
 			2:
 				for i in 7:
 					for m in 2:
@@ -379,13 +378,23 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 	kayiklar(parent, kay)
 
 
-## [Transform3D, kaftan rengi] listesi → her renk bir MultiMesh (uzak askerler).
+## [Transform3D, kaftan rengi] listesi → her renk bir MultiMesh (uzak askerler). Mızraklılar nöbette; ötekiler ikişer
+## ikişer konuşur (biri anlatır, yanındaki kolunu bağlamış ya da ellerini ardına almış dinler): hepsi aynı duruşta tek sıraydı
+const DURUS := [["bork", "spear", ""], ["bork", "", "arms_folded"], ["turban", "", "sohbet_el"], ["bork", "spear", ""], ["bork", "", "hands_behind"], ["turban", "", "sohbet_dinle"]]
 static func figures(parent: Node3D, list: Array, solid := false) -> void:
 	var items: Array = []
-	var i := 0
-	for it in list:
-		items.append([it[0], {"side": "O", "coat": it[1], "hat": "bork" if i % 3 != 2 else "turban", "arm": ["spear", "", ""][i % 3]}])
-		i += 1
+	for i in list.size():
+		var xf: Transform3D = list[i][0]
+		var d: Array = DURUS[i % 6]
+		var es := i + 1 if i % 3 == 1 else (i - 1 if i % 3 == 2 else -1)      # konuştuğu kişi
+		var don := 0.22 * sin(i * 2.9)
+		if es >= 0 and es < list.size():
+			var y: Vector3 = (list[es][0] as Transform3D).origin - xf.origin
+			if Vector2(y.x, y.z).length() < 3.0:
+				xf.basis = Basis(Vector3.UP, atan2(y.x, y.z))
+		xf.basis = Basis(Vector3.UP, don) * xf.basis * Basis.from_scale(Vector3.ONE * (1.0 + 0.045 * sin(i * 1.7)))
+		xf.origin += Vector3(0.2 * sin(i * 4.3), 0, 0.2 * cos(i * 3.1))
+		items.append([xf, {"side": "O", "coat": list[i][1], "hat": d[0], "arm": d[1], "pose": d[2]}])
 	Crowd.place(parent, items, true, solid)
 
 
@@ -406,6 +415,47 @@ static func _kadirga_xf(p: Vector3, yaw: float) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, yaw + PI).scaled(Vector3.ONE * 1.22), p + Vector3(0, -0.3, 0))
 
 
+## Bir fıçı istifi (yer: tabanı; fıçılar yerel z boyunca yatar, x boyunca dizilir). Her yığın aynı üç kattı. tur:
+## 0 dört-üç-iki, 1 küçük piramit ve yanında iki dikili, 2 yarısı alınmış istif ve önüne yuvarlanmış fıçı, 3 dikili iki sıra ve
+## üstüne konanlar, 4 beş-dört-üç, 5 iki kat ve ucunda dikili fıçı. Döner: [[engel boyu, yeri (yerel)]…]
+static func fici_dagi(fici: Array, yer: Transform3D, tur: int, t := 0) -> Array:
+	var yat := func(p: Vector3, i: int, don := 0.0) -> void:
+		fici.append(yer * Transform3D(Basis(Vector3.UP, don) * Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, i * 1.7 + t), p + Vector3(0, 0, 0.05 * sin(i * 2.3 + t))))
+	var dik := func(p: Vector3, i: int) -> void:
+		fici.append(yer * Transform3D(Basis(Vector3.UP, i * 2.1 + t), p + Vector3(0.03 * sin(i * 3.0 + t), 0.6, 0.03 * cos(i * 2.0))))
+	var kat := func(n: Array, x0: float) -> void:
+		for r in n.size():
+			for k: int in n[r]:
+				yat.call(Vector3(x0 + k * 0.82 + r * 0.41, 0.41 + r * 0.7, 0), k + r * 5)
+	match posmod(tur, 6):
+		0:
+			kat.call([4, 3, 2], -1.2)
+			return [[Vector3(3.4, 2.0, 1.2), Vector3(0, 0.7, 0)]]
+		1:
+			kat.call([3, 2, 1], -1.5)
+			dik.call(Vector3(1.4, 0, -0.3), 1)
+			dik.call(Vector3(1.55, 0, 0.6), 2)
+			return [[Vector3(2.5, 1.7, 1.2), Vector3(-0.7, 0.85, 0)], [Vector3(0.9, 1.2, 1.7), Vector3(1.47, 0.6, 0.15)]]
+		2:
+			kat.call([4, 2], -1.2)
+			yat.call(Vector3(0.75, 0.41, 1.55), 3, 0.55)
+			return [[Vector3(3.4, 1.5, 1.2), Vector3(0, 0.75, 0)], [Vector3(1.2, 0.8, 1.2), Vector3(0.75, 0.4, 1.55)]]
+		3:
+			for i in 8:
+				if i != 7:
+					dik.call(Vector3(-1.27 + (i % 4) * 0.86, 0, -0.43 + (i / 4) * 0.86), i)
+			dik.call(Vector3(-1.27, 1.2, -0.43), 9)
+			dik.call(Vector3(-0.41, 1.2, -0.43), 10)
+			dik.call(Vector3(-1.27, 1.2, 0.43), 11)
+			return [[Vector3(3.4, 1.2, 1.7), Vector3(0, 0.6, 0)], [Vector3(1.7, 2.4, 1.7), Vector3(-0.85, 1.2, 0)]]
+		4:
+			kat.call([5, 4, 3], -1.6)
+			return [[Vector3(4.2, 2.0, 1.2), Vector3(0, 0.7, 0)]]
+	kat.call([4, 3], -1.45)
+	dik.call(Vector3(1.75, 0, 0.1), 4)
+	return [[Vector3(3.9, 1.5, 1.2), Vector3(0.1, 0.75, 0)]]
+
+
 ## Kıyı istifleri: çemberli gerçek fıçılar tek örnekli çizim, kalaslar tek ağ. kalas: [yer, boy, konum, renk, egim]
 static func _yigin(parent: Node3D, fici: Array, kalas: Array) -> void:
 	if not fici.is_empty():
@@ -416,7 +466,7 @@ static func _yigin(parent: Node3D, fici: Array, kalas: Array) -> void:
 		mm.instance_count = fici.size()
 		for i in fici.size():
 			mm.set_instance_transform(i, fici[i])
-			mm.set_instance_color(i, Color.WHITE.darkened(0.05 * ((i * 7) % 5)))
+			mm.set_instance_color(i, [Color.WHITE, Color(0.9, 0.86, 0.8), Color(1.0, 0.9, 0.76), Color(0.7, 0.66, 0.62), Color(0.82, 0.8, 0.78)][(i * 7 + i / 5) % 5])      # yeni, eski, katranlı
 		var mi := MultiMeshInstance3D.new()
 		mi.name = "FiciDagi"
 		mi.multimesh = mm
