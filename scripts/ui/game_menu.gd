@@ -8,7 +8,7 @@ extends Control
 signal picked(action: String, arg: int)
 
 const C_CREAM := Color("f2e6c9")
-const C_ACCENT := Color("6ff2c8")
+const C_ACCENT := Color("ffd24a")      # mini oyunlar ve göstergelerle aynı altın (eskiden telsiz yeşiliydi)
 const C_DIM := Color(1, 1, 1, 0.6)
 const COVERS := {1: "ch1", 2: "ch2", 3: "ch3", 4: "ch4a", 5: "ch5", 6: "ch6a", 7: "ch7", 8: "ch8", 9: "ch9",
 	10: "ch10", 11: "ch11", 12: "ch12", 13: "ch13", 14: "ch14", 15: "ch15", 17: "ch17", 18: "ch18", 19: "ch19", 20: "ch20", 21: "ch21", 22: "ch22", 23: "ch23", 24: "ch24", 25: "ch25", 26: "ch26", 27: "ch27", 29: "ch29", 28: "ch28o", 30: "ch30", 32: "ch32o", 37: "ch37o", 38: "ch38o", 39: "ch39o", 31: "ch31o", 33: "ch33o", 34: "ch34o", 35: "ch35o", 40: "ch17e"}
@@ -27,6 +27,23 @@ var _quips: TolgaQuips
 static var _opened_settings := false     # oyun açıldığından beri ayarlar açıldı mı (ilk açılışta hep konuşur)
 ## Yeni sürüm bandı (Guncelleyici): yalnız ana menünün kök sayfasında, sağ üstte
 var _bant: Control
+
+
+const BULANIK := """shader_type canvas_item;
+uniform sampler2D ekran : hint_screen_texture, repeat_disable, filter_linear;
+void fragment() {
+	vec3 c = vec3(0.0);
+	float w = 0.0;
+	for (int x = -3; x <= 3; x++) {
+		for (int y = -3; y <= 3; y++) {
+			float k = 1.0 / (1.0 + float(x * x + y * y) * 0.35);
+			c += texture(ekran, SCREEN_UV + vec2(float(x), float(y)) * SCREEN_PIXEL_SIZE * 5.0).rgb * k;
+			w += k;
+		}
+	}
+	COLOR = vec4(mix(c / w, vec3(0.04, 0.03, 0.025), 0.62), 1.0);
+}
+"""
 
 
 func _init(p_mode := "main") -> void:
@@ -71,13 +88,19 @@ func _ready() -> void:
 		add_child(bg)
 	else:
 		var dim := ColorRect.new()
-		dim.color = Color(0, 0, 0, 0.6)
+		# Arkadaki oyun bulanık ve koyu: hedef kutusu, işaretler ve altyazı menünün arasından okunmasın (oyun durduğu için bedava)
+		var bul := Shader.new()
+		bul.code = BULANIK
+		var bm := ShaderMaterial.new()
+		bm.shader = bul
+		dim.material = bm
 		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(dim)
 	_panel = PanelContainer.new()
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.09, 0.0 if mode == "main" else 0.9)
+	sb.bg_color = Color(0.065, 0.052, 0.042, 0.0 if mode == "main" else 0.94)
+	sb.border_color = Color("c9a24a")
 	sb.set_corner_radius_all(12)
 	sb.set_content_margin_all(28)
 	_panel.add_theme_stylebox_override("panel", sb)
@@ -115,8 +138,12 @@ func _layout() -> void:
 				ps = _panel.get_combined_minimum_size()
 				break
 	var x := 80.0 if (mode == "main" and _on_root) else (vs.x - ps.x) * 0.5
+	if _yana:      # Tolga'nın lafı sağda durur: ayarlar paneli ona yer açar
+		x = clampf(vs.x - ps.x - 276.0, 20.0, x)
 	var sb := _panel.get_theme_stylebox("panel") as StyleBoxFlat
-	sb.bg_color.a = 0.0 if (mode == "main" and _on_root) else 0.92
+	var duz: bool = mode == "main" and _on_root
+	sb.bg_color.a = 0.0 if duz else 0.94
+	sb.set_border_width_all(0 if duz else 2)
 	_panel.position = Vector2(x, maxf(20.0, (vs.y - ps.y) * 0.5))
 
 
@@ -180,8 +207,12 @@ static func version_label() -> Label:
 	return l
 
 
+var _yana := false
+
+
 func _clear(root: bool) -> void:
 	_on_root = root
+	_yana = false
 	_waiting_action = ""          # sayfa değişince bekleyen tuş atama iptal olur (sonraki tuş yanlış eyleme gitmesin)
 	_waiting_button = null
 	_compact = false
@@ -239,7 +270,7 @@ func _button(text: String, cb: Callable, enabled := true, parent: Control = null
 	b.add_theme_stylebox_override("normal", _style(Color(1, 1, 1, 0.05), Color(0, 0, 0, 0)))
 	b.add_theme_stylebox_override("hover", _style(Color(1, 1, 1, 0.14), C_ACCENT))
 	b.add_theme_stylebox_override("focus", _style(Color(1, 1, 1, 0.14), C_ACCENT))
-	b.add_theme_stylebox_override("pressed", _style(Color(0.43, 0.95, 0.78, 0.25), C_ACCENT))
+	b.add_theme_stylebox_override("pressed", _style(Color(1.0, 0.82, 0.35, 0.25), C_ACCENT))
 	b.add_theme_stylebox_override("disabled", _style(Color(1, 1, 1, 0.02), Color(0, 0, 0, 0)))
 	b.disabled = not enabled
 	b.pressed.connect(func():
@@ -259,6 +290,15 @@ func _spacer(h: float) -> void:
 	_box.add_child(c)
 
 
+## İlk satır odaklanınca liste birkaç piksel kayıp başlığın altında kesiliyordu
+func _basa_sar(sc: ScrollContainer) -> void:
+	for i in 3:
+		await get_tree().process_frame
+		if not is_instance_valid(sc) or not sc.is_inside_tree():
+			return
+	sc.scroll_vertical = 0
+
+
 func _finish_page() -> void:
 	_layout.call_deferred()
 	# Kaydırılan liste varsa odak önce onun ilk denetimine gider (ayarlarda en alttaki "Geri" değil)
@@ -268,6 +308,7 @@ func _finish_page() -> void:
 			if fc.focus_mode != Control.FOCUS_NONE and fc.is_visible_in_tree() \
 					and not (fc is BaseButton and (fc as BaseButton).disabled):
 				fc.grab_focus.call_deferred()
+				_basa_sar(sc as ScrollContainer)
 				return
 	for c in _box.get_children():
 		if c is Button and not (c as Button).disabled:
@@ -555,6 +596,7 @@ func show_slots(save: bool) -> void:
 ## Yan görevler: her eşyanın görevi, bu oyundaki ilerleme, daha önce tamamlananlar (★) ve selfie albümü.
 func show_quests() -> void:
 	_clear(false)
+	_sustur()
 	_label(tr("UI_MENU_QUESTS"), 34, C_CREAM, title_font)
 	var in_run := mode == "pause"
 	# İki sütun kart; uzun liste kaydırılır (720p'de de sığsın)
@@ -566,7 +608,7 @@ func show_quests() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 26)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(grid)
 	for id in Quests.LIST:
 		var need := int(Quests.LIST[id]["need"])
@@ -579,15 +621,15 @@ func show_quests() -> void:
 		var head := Label.new()
 		head.text = ("★ " if ever else "☆ ") + tr(Quests.title_key(id)) + "  ·  " + Quests.where_text(id) + \
 			(("   %d/%d" % [mini(got, need), need]) if in_run else "")
-		head.add_theme_font_size_override("font_size", 15)
+		head.add_theme_font_size_override("font_size", 17)
 		head.add_theme_color_override("font_color", Color("ffd24a") if ever else (C_ACCENT if got >= need else C_CREAM))
 		head.custom_minimum_size = Vector2(430, 0)
 		head.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cell.add_child(head)
 		var info := Label.new()
 		info.text = tr(Quests.hint_key(id))
-		info.add_theme_font_size_override("font_size", 12)
-		info.add_theme_color_override("font_color", C_DIM)
+		info.add_theme_font_size_override("font_size", 14)
+		info.add_theme_color_override("font_color", Color(C_CREAM, 0.72))
 		info.custom_minimum_size = Vector2(430, 0)
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cell.add_child(info)
@@ -621,6 +663,7 @@ func show_quests() -> void:
 ## Başarımlar: iki sütun kart; açılanlar altın, gizli ve kilitli olanlar "???".
 func show_achievements() -> void:
 	_clear(false)
+	_sustur()
 	_label(tr("UI_MENU_ACH") + "   %d/%d" % [Achievements.unlocked_count(), Achievements.LIST.size()], 34, C_CREAM, title_font)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -630,7 +673,7 @@ func show_achievements() -> void:
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 26)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("v_separation", 10)
 	scroll.add_child(grid)
 	for a in Achievements.LIST:
 		var id: String = a["id"]
@@ -642,13 +685,13 @@ func show_achievements() -> void:
 		grid.add_child(cell)
 		var head := Label.new()
 		head.text = ("◆ " if got else "◇ ") + ("???" if hidden else tr(Achievements.title_key(id)))
-		head.add_theme_font_size_override("font_size", 15)
+		head.add_theme_font_size_override("font_size", 17)
 		head.add_theme_color_override("font_color", Color("ffcf4a") if got else C_CREAM)
 		cell.add_child(head)
 		var info := Label.new()
 		info.text = tr("UI_ACH_SECRET") if hidden else tr(Achievements.desc_key(id))
-		info.add_theme_font_size_override("font_size", 12)
-		info.add_theme_color_override("font_color", C_DIM)
+		info.add_theme_font_size_override("font_size", 14)
+		info.add_theme_color_override("font_color", Color(C_CREAM, 0.72))
 		info.custom_minimum_size = Vector2(430, 0)
 		info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cell.add_child(info)
@@ -722,6 +765,7 @@ func _credit(col: VBoxContainer, text: String, size: int, color: Color) -> void:
 
 func show_settings() -> void:
 	_clear(false)
+	_yana = true
 	_label(tr("UI_MENU_SETTINGS"), 34, C_CREAM, title_font)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -796,6 +840,12 @@ func show_settings() -> void:
 	if not _opened_settings or randf() < 0.25:
 		_quip("open", true)
 	_opened_settings = true
+
+
+## Geniş sayfada (yan görevler, başarımlar) Tolga'nın kutusu "Geri" düğmesinin üstüne biniyordu
+func _sustur() -> void:
+	if is_instance_valid(_quips):
+		_quips.hush()
 
 
 ## Bir ayar değişti: Tolga yorum yapar (kaydırıcıda bırakınca, düğmede hemen; art arda değişikliklerde sonuncusuna)
@@ -907,6 +957,9 @@ func show_keys() -> void:
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 6)
 	scroll.add_child(col)
+	var pay := Control.new()      # ilk satırın odak çerçevesi listenin üst kenarında kesiliyordu
+	pay.custom_minimum_size.y = 2.0
+	col.add_child(pay)
 	for action in GameState.REBINDABLE:
 		var row := _set_row(col, "UI_ACT_" + String(action).to_upper())
 		var b := Button.new()

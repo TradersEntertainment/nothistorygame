@@ -22,6 +22,8 @@ var title_font: Font
 var host_speaker := ""
 ## Asci 44: oyun dünyanın içinde geçer (kendi kamerası): koyu kâğıt, çerçeve ve portre kartı yok, alan bütün ekran
 var sahnede := false
+## Altta kart sırası olan oyunlarda altyazı ve seçenekler bu kadar yukarı kayar (Hud.alt_pay)
+var alt_pay := 0.0
 var _studio: PortraitStudio
 var panel: Control             # çerçeve (başlık, alan, rozetler bunun içinde)
 var area: Control              # oyunun çizim alanı
@@ -97,6 +99,11 @@ func _ready() -> void:
 	_big.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	area.add_child(_big)
 	setup()
+	area.draw.connect(_kart_denetle)      # oyunun kendi çiziminden sonra çalışır
+	add_to_group("mini_oyun")
+	var h := get_tree().get_first_node_in_group("hud")
+	if h and alt_pay > 0.0:
+		h.set("alt_pay", alt_pay)
 	if title_font:
 		_big.add_theme_font_override("font", title_font)
 	area.move_child(_big, area.get_child_count() - 1)
@@ -191,6 +198,9 @@ func _build_host(w: float) -> void:
 
 ## Ev sahibinin konuşma balonu (çeviri anahtarı ya da düz metin). Portre hafifçe zıplar.
 func say(text: String) -> void:
+	if _balon:
+		_say_sahne(text)
+		return
 	if _bubble == null:
 		return
 	_bubble.text = tr(text)
@@ -298,12 +308,29 @@ func big(text: String, color := C_GOLD) -> void:
 
 
 func heading(text: String) -> void:
-	var l := text_label(text, 32, C_CREAM, panel)
+	var boy := 32
+	var ust := 16.0
+	if sahnede:
+		# Dünyanın içinde oynananlarda üst ortada cetvel var: başlık onun soluna sığar. "Yer · Oyun" iki satıra ayrılır.
+		var yf: Font = title_font if title_font else ThemeDB.fallback_font
+		var i := text.find(" · ")
+		if i > 0:
+			var yer := text_label(text.substr(0, i), 18, C_GOLD, panel)
+			yer.position = Vector2(28, 10)
+			yer.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.85))
+			yer.add_theme_constant_override("outline_size", 6)
+			text = text.substr(i + 3)
+			ust = 30.0
+		boy = _sigan(yf, text, 30, panel.size.x * 0.225)
+	var l := text_label(text, boy, C_CREAM, panel)
+	if sahnede:
+		l.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.85))
+		l.add_theme_constant_override("outline_size", 7)
 	if title_font:
 		l.add_theme_font_override("font", title_font)
 	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.6))
 	l.add_theme_constant_override("shadow_offset_y", 2)
-	l.position = Vector2(28, 16)
+	l.position = Vector2(28, ust)
 
 
 ## Eski yardım satırı: artık tuş rozetleri kullanılıyor; metin rozet satırının üstünde küçük yazı olarak kalır.
@@ -330,6 +357,232 @@ func finish(score: int, won: bool) -> void:
 		return
 	_done = true
 	finished.emit(score, won)
+
+
+# ---------------------------------------------------------------- dünyanın içinde (sahnede = true)
+
+var _kok: Node3D                  # oyunun dünyadaki parçaları (bitince silinir)
+var _cam: Camera3D                # oyunun kendi kamerası (yoksa oyuncununki)
+var _eski_cam: Camera3D
+var _gizli: Array = []
+var _hud_gizli: Array = []
+var _konusma_t := 0.0
+var _balon: PanelContainer
+var _balon_y: Label
+var _el_geri := false
+
+
+## Elde tutulan eşya ve boş sağ el oyun süresince iner (kart ve göstergelerin altından yarım el görünüyordu)
+func _el_indir(pl: Player) -> void:
+	_el_geri = pl._hand_shown
+	pl.show_remote(false)
+	pl.stow_hands(true)
+
+
+func _el_kaldir(pl: Player) -> void:
+	pl.stow_hands(false)
+	if _el_geri:
+		pl.show_remote(true)
+
+
+## Bölümün göstergeleri (hedef, küçük harita, çanta) oyun bitene dek görünmez; seçim ve altyazı kutusuna dokunulmaz
+func _hud_sus(hud: Node) -> void:
+	if hud == null:
+		return
+	for c in hud.get_children():
+		if c is CanvasItem and c != self and (c as CanvasItem).visible and not c in [hud.get("_choice_box"), hud.get("_sub_box")]:
+			(c as CanvasItem).visible = false
+			if not c in _hud_gizli:
+				_hud_gizli.append(c)
+
+
+func _gizle(n: Node3D) -> void:
+	if n.visible:
+		n.visible = false
+		_gizli.append(n)
+
+
+func _sahne_topla() -> void:
+	if _cam and is_instance_valid(_eski_cam):
+		_eski_cam.current = true
+	for n in _gizli:
+		if is_instance_valid(n):
+			n.visible = true
+	for n in _hud_gizli:
+		if is_instance_valid(n):
+			n.visible = true
+	_gizli.clear()
+	_hud_gizli.clear()
+	if is_instance_valid(_kok):
+		_kok.queue_free()
+	_kok = null
+
+
+func _exit_tree() -> void:
+	var h := get_tree().get_first_node_in_group("hud")
+	if h:
+		h.set("alt_pay", 0.0)
+	_sahne_topla()
+
+
+func _balon_kur() -> void:
+	_balon = PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("f4ead2")
+	sb.set_corner_radius_all(12)
+	sb.border_color = C_FRAME.darkened(0.25)
+	sb.set_border_width_all(2)
+	sb.set_content_margin_all(11)
+	sb.shadow_color = Color(0, 0, 0, 0.3)
+	sb.shadow_size = 6
+	_balon.add_theme_stylebox_override("panel", sb)
+	_balon_y = Label.new()
+	_balon_y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_balon_y.add_theme_font_size_override("font_size", 18)
+	_balon_y.add_theme_color_override("font_color", C_INK)
+	_balon_y.custom_minimum_size = Vector2(clampf(area.size.x * 0.21, 200.0, 330.0), 0)
+	_balon.add_child(_balon_y)
+	_balon.visible = false
+	area.add_child(_balon)
+
+
+func _say_sahne(text: String) -> void:
+	_balon_y.text = tr(text)
+	_balon.reset_size()
+	_konusma_t = 1.6 + _balon_y.text.length() * 0.055
+	Hud._audit(host_speaker, text)
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	var vs := hud.voice_stream(text) if hud else null
+	if vs:
+		if _voice == null:
+			_voice = AudioStreamPlayer.new()
+			_voice.bus = "Voice" if AudioServer.get_bus_index("Voice") >= 0 else "Master"
+			add_child(_voice)
+		_voice.stream = vs
+		_voice.pitch_scale = GameState.voice_speed()
+		_voice.play()
+
+
+## Konuşma balonu kişinin başının yanında durur; kişi kadrajın dışındaysa kenara yapışır. Ağız sesle oynar.
+func _balon_yer(kim: Node3D, hep := false) -> void:
+	var ses := _voice != null and _voice.playing
+	if kim and "talking" in kim:
+		kim.set("talking", ses)
+	_balon.visible = _balon_y.text != "" and (_konusma_t > 0.0 or ses or hep)
+	if not _balon.visible or kim == null:
+		return
+	var cam := _cam if _cam else get_viewport().get_camera_3d()
+	var bas := kim.global_position + Vector3(0, 1.62, 0)
+	var ek := Vector2(area.size.x, area.size.y * 0.3)
+	if cam and not cam.is_position_behind(bas):
+		ek = cam.unproject_position(bas)
+	elif cam and cam.global_basis.x.dot(bas - cam.global_position) < 0.0:
+		ek.x = 0.0
+	var yan := ek.x + 74.0
+	if yan + _balon.size.x > area.size.x - 14.0 and ek.x - 74.0 - _balon.size.x > 10.0:
+		yan = ek.x - 74.0 - _balon.size.x          # sağda yer yoksa başın soluna (yüzünü örtmesin)
+	_balon.position = Vector2(clampf(yan, 10.0, area.size.x - _balon.size.x - 14.0), clampf(ek.y - _balon.size.y * 0.5, 66.0, area.size.y * 0.5))
+
+
+func _yazi(f: Font, p: Vector2, t: String, boy: int, c: Color, en := -1.0, hiza := HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	area.draw_string_outline(f, p, t, hiza, en, boy, maxi(4, boy / 4), Color(0.05, 0.03, 0.02, 0.85 * c.a))
+	area.draw_string(f, p, t, hiza, en, boy, c)
+
+
+func _rozet(c: Vector2, t: String, col: Color, parla := 0.0, en := 38.0) -> void:
+	var r := Rect2(c - Vector2(en, 36) * 0.5, Vector2(en, 36))
+	area.draw_style_box(_kutu(Color(0.09, 0.06, 0.04, 0.9).lerp(col, parla * 0.7), col, 8), r)
+	area.draw_string(ThemeDB.fallback_font, r.position + Vector2(0, 26), t, HORIZONTAL_ALIGNMENT_CENTER, en, 21, C_CREAM)
+
+
+func _kutu(zemin: Color, kenar: Color, yari: int, kal := 2) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = zemin
+	sb.border_color = kenar
+	sb.set_border_width_all(kal)
+	sb.set_corner_radius_all(yari)
+	return sb
+
+
+## Üst ve alt kenar karartması: yazılar gökyüzünde de okunsun
+func _kenar_golge() -> void:
+	var s := area.size
+	for k: Array in [[0.0, 120.0, 0.6], [s.y, s.y - 130.0, 0.85]]:
+		var c0 := Color(0.04, 0.025, 0.015, k[2])
+		var c1 := Color(c0, 0.0)
+		area.draw_polygon(PackedVector2Array([Vector2(0, k[0]), Vector2(s.x, k[0]), Vector2(s.x, k[1]), Vector2(0, k[1])]), PackedColorArray([c0, c0, c1, c1]))
+
+
+## Üst ortada puan şeridi: dolan bar, kazanma eşiği çizgisi, solda puan
+func puan_seridi(f: Font, tf: Font, oran: float, esik: float, puan: String, esik_yazi: String, sag := "") -> void:
+	var s := area.size
+	var en := minf(s.x * 0.34, 460.0)
+	var x := (s.x - en) * 0.5
+	area.draw_style_box(_kutu(Color(0.06, 0.04, 0.03, 0.72), C_FRAME.darkened(0.2), 10), Rect2(x, 14, en, 24))
+	var ilk := clampf(oran, 0.0, 1.0)
+	if ilk > 0.02:
+		area.draw_style_box(_kutu(Color("e07a2a").lerp(C_GOLD, ilk), Color(0, 0, 0, 0), 8, 0), Rect2(x + 3, 17, (en - 6) * ilk, 18))
+	var es := x + 3 + (en - 6) * esik
+	area.draw_line(Vector2(es, 11), Vector2(es, 41), C_CREAM, 3.0)
+	_yazi(f, Vector2(es - 40, 58), esik_yazi, 15, C_CREAM, 80.0)
+	_yazi(tf, Vector2(x - 96, 38), puan, 32, C_GOLD, 86.0, HORIZONTAL_ALIGNMENT_RIGHT)
+	if sag != "":
+		_yazi(f, Vector2(x + en + 14, 33), sag, 17, C_CREAM, 100.0, HORIZONTAL_ALIGNMENT_LEFT)
+
+
+## Bitiş kartı açıkken konuşan biri varsa altyazı kartın üstüne çıkar (kart repliği örtüyordu); kart gidince iner
+var _kart_var := false
+var _kart_acik := false
+
+
+func _kart_denetle() -> void:
+	if _kart_var != _kart_acik:
+		_kart_acik = _kart_var
+		var h := get_tree().get_first_node_in_group("hud")
+		if h:
+			h.set_deferred("alt_pay", maxf(alt_pay, 302.0) if _kart_acik else alt_pay)
+	_kart_var = false
+
+
+## Bütün mini oyunların bitiş kartı: parşömen, büyük sayı, üç yıldız, özet ve rekor. t: karttan beri geçen süre
+func sonuc_karti(f: Font, tf: Font, t: float, baslik: String, sayi: String, iyi: bool, yildiz: int, ozet: String, rekor := "", yeni := false) -> void:
+	_kart_var = true
+	var s := area.size
+	var k := clampf(t / 0.3, 0.0, 1.0)
+	k = 1.0 - pow(1.0 - k, 3.0)
+	var en := 420.0
+	var boy := 250.0
+	var r := Rect2(Vector2(s.x * 0.5 - en * 0.5, s.y - 92.0 - boy * k), Vector2(en, boy))
+	var kg := _kutu(Color("efe2c2"), Color("b8904a"), 10, 3)
+	kg.shadow_color = Color(0, 0, 0, 0.45)
+	kg.shadow_size = 14
+	area.draw_style_box(kg, r)
+	area.draw_rect(r.grow(-9), Color("b8904a"), false, 1.5)
+	area.draw_string(tf, r.position + Vector2(0, 44), baslik, HORIZONTAL_ALIGNMENT_CENTER, en, _sigan(tf, baslik, 24, en - 30.0), C_INK)
+	area.draw_string(tf, r.position + Vector2(0, 118), sayi, HORIZONTAL_ALIGNMENT_CENTER, en, _sigan(tf, sayi, 66, en - 30.0), Color("a86a12") if iyi else Color("9a3a28"))
+	for i in 3:
+		var a := clampf((t - 0.75 - i * 0.18) / 0.2, 0.0, 1.0)
+		var c := r.position + Vector2(en * 0.5 + (i - 1) * 46.0, 152)
+		_star(area, c, 15.0, Color("cdb98c"))
+		if i < yildiz and a > 0.0:
+			_star(area, c, 15.0 + 9.0 * (1.0 - a), Color("d8902a"))
+	area.draw_string(f, r.position + Vector2(0, 198), ozet, HORIZONTAL_ALIGNMENT_CENTER, en, _sigan(f, ozet, 17, en - 30.0), Color("5a3a22"))
+	if rekor != "" and (not yeni or t > 1.2):
+		area.draw_string(f, r.position + Vector2(0, 226), rekor, HORIZONTAL_ALIGNMENT_CENTER, en, 18 if yeni else 15, Color("b8402e") if yeni else Color("7a5a3a"))
+
+
+## Yazının verilen ene sığan boyu
+static func _sigan(f: Font, t: String, boy: int, en: float) -> int:
+	while boy > 11 and f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x > en:
+		boy -= 1
+	return boy
+
+
+## Yazıları açık zeminde okutur (durum satırı, tuş rozetleri sahnenin üstünde)
+func _sahne_yazi() -> void:
+	_status.add_theme_color_override("font_color", C_CREAM)
+	_status.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.85))
+	_status.add_theme_constant_override("outline_size", 7)
 
 
 # ---------------------------------------------------------------- çizim yardımcıları

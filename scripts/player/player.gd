@@ -120,8 +120,7 @@ var downs := 0
 var _hurt_t := 99.0
 var _heart_t := 0.0
 var _hp_layer: CanvasLayer
-var _hp_bar: ColorRect
-var _hp_back: ColorRect
+var _hp_bar: Control
 ## Kendine bakış: fes/kaftan değişince ya da V tuşuyla kısa bir üçüncü şahıs çekimi (yalnızca Tolga)
 var outfit_enabled := true
 var _outfit_busy := false
@@ -1829,6 +1828,8 @@ func _update_focus() -> void:
 		var c := _ray.get_collider()
 		if c and c.has_meta("interact_id"):
 			id = c.get_meta("interact_id")
+	if id == "" and not frozen and zone_focus == "":
+		id = _yakin_odak()
 	if not frozen and zone_focus != "":
 		id = zone_focus
 	if id == "npc:crowd":
@@ -1847,6 +1848,48 @@ func _update_focus() -> void:
 			if hud and hud.prompt_text() == _istem:
 				hud.set_prompt("")
 			_istem = ""
+
+
+## Hoşgörülü odak: nişangâh küçük bir eşyanın (kâğıt, anahtar, kol) birkaç santim yanındaysa da istem çıkar. Tam üstüne
+## bakılan her zaman önceliklidir; duvarın arkasındaki ve sokaktaki yabancılar sayılmaz.
+const ODAK_PAY := 0.14
+var _odak_sekil: SphereShape3D
+
+func _yakin_odak() -> String:
+	if camera == null or not camera.is_inside_tree() or not camera.current:
+		return ""
+	if _odak_sekil == null:
+		_odak_sekil = SphereShape3D.new()
+		_odak_sekil.radius = ODAK_PAY
+	var uzay := get_world_3d().direct_space_state
+	var goz := camera.global_position
+	var ileri := -camera.global_basis.z
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _odak_sekil
+	q.collision_mask = 2
+	q.collide_with_areas = false
+	q.exclude = [get_rid()]
+	q.transform = Transform3D(Basis.IDENTITY, goz + ileri * 0.25)
+	q.motion = ileri * (_ray.target_position.length() - 0.25 - ODAK_PAY)
+	var pay := uzay.cast_motion(q)
+	if pay.is_empty() or pay[1] >= 1.0:
+		return ""
+	q.transform.origin += q.motion * pay[1]
+	q.motion = Vector3.ZERO
+	var bul := uzay.get_rest_info(q)
+	if bul.is_empty():
+		return ""
+	var c := instance_from_id(bul["collider_id"])
+	if c == null or not c.has_meta("interact_id"):
+		return ""
+	var id := str(c.get_meta("interact_id"))
+	if id.begins_with("npc:"):
+		return ""
+	var nokta: Vector3 = bul["point"]
+	var engel := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(goz, nokta, 1, [get_rid()]))
+	if not engel.is_empty() and (engel["position"] as Vector3).distance_to(nokta) > 0.12 and engel["collider"] != c:
+		return ""
+	return id
 
 
 func horizontal_speed() -> float:
@@ -1941,29 +1984,38 @@ func _health_tick(delta: float) -> void:
 			Audio.stinger("heart", -2.0)
 	if _hp_layer:
 		_hp_layer.visible = hp < MAX_HP - 0.5 and not combat
-		_hp_bar.size.x = 220.0 * hp / MAX_HP
-		_hp_bar.color = Color("d84a3a") if hp >= 25.0 else Color("ff2a1a").lerp(Color("ff8a6a"), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012))
+		_hp_iz = hp if _hp_iz < hp else move_toward(_hp_iz, hp, delta * (10.0 + absf(_hp_iz - hp) * 1.6))
+		if _hp_layer.visible:
+			_hp_bar.queue_redraw()
 
+
+## Can şeridi (dövüş dışında): düellodaki çubukla aynı görünüş (koyu oluk, pirinç kenar, inen pay soluk kalır)
+const Gosterge := preload("res://scripts/ui/gosterge.gd")
+var _hp_iz := 100.0
 
 func _show_hp() -> void:
 	if _hp_layer == null:
 		_hp_layer = CanvasLayer.new()
 		_hp_layer.layer = 9
 		add_child(_hp_layer)
-		_hp_back = ColorRect.new()
-		_hp_back.color = Color(0, 0, 0, 0.45)
-		_hp_back.position = Vector2(22, 0)
-		_hp_back.size = Vector2(224, 10)
-		_hp_back.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_hp_layer.add_child(_hp_back)
-		_hp_bar = ColorRect.new()
-		_hp_bar.position = Vector2(24, 0)
-		_hp_bar.size = Vector2(220, 6)
+		_hp_bar = Control.new()
+		_hp_bar.size = Vector2(240, 12)
 		_hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_hp_bar.draw.connect(_hp_ciz)
 		_hp_layer.add_child(_hp_bar)
-	var vh := get_viewport().get_visible_rect().size.y
-	_hp_back.position.y = vh - 40.0
-	_hp_bar.position.y = vh - 38.0
+	_hp_bar.position = Vector2(30, get_viewport().get_visible_rect().size.y - 42.0)
+
+
+func _hp_ciz() -> void:
+	var r := Rect2(Vector2.ZERO, _hp_bar.size)
+	var k := Gosterge.kutu(Color(0.07, 0.05, 0.04, 0.8), Gosterge.PIRINC.darkened(0.15), 9, 2)
+	k.shadow_color = Color(0, 0, 0, 0.35)
+	k.shadow_size = 5
+	_hp_bar.draw_style_box(k, r.grow(4))
+	var renk := Color("d84a3a") if hp >= 25.0 else Color("ff2a1a").lerp(Color("ff8a6a"), 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.012))
+	for a: Array in [[_hp_iz, Color("f0d8a8")], [hp, renk]]:
+		if float(a[0]) > 0.5:
+			_hp_bar.draw_style_box(Gosterge.kutu(a[1], Color(0, 0, 0, 0), 6, 0), Rect2(Vector2.ZERO, Vector2(maxf(r.size.x * float(a[0]) / MAX_HP, 12.0), 12.0)))
 
 
 ## Nihat'ın Büro donanımını açar (Bölüm 3'te depodan sonra, 7 ve 11'de baştan). Döner: donanım düğümü.

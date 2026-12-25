@@ -5,6 +5,8 @@ extends MiniGame
 ##   double Galata'nın çifte tüccarı: "iki tarafa da" barut; sabırlı, pahalı başlar.
 ##   urban  Urban (ordugâh, topçu alanı): hatıra gülle; çok pahalı, düşük teklife patlar ama övgüye bayılır.
 ##   niko   Niko (Bizans, kançılarya önü): kuzeninin kayığı bir günlüğüne; çok sabırlı ama inatçı.
+## Dünyanın içinde, satıcının yüzüne karşı oynanır (ayrı ekran yok): fiyat üstteki cetvelde yeşil hedefe doğru iner, sabır
+## fitili yanar, satıcı her teklife yüzüyle ve eliyle karşılık verir.
 ## 1 düşük teklif, 2 makul teklif, 3 fiyatı kabul, 4 tatlı dil (sabır kazandırır, en fazla iki kez); kartlara tıklanabilir.
 ## Satıcının sabrı (fitil) biterse pazarlık biter. Fiyat ilk fiyatın %60'ına ya da altına inerse kazanılır.
 
@@ -14,6 +16,7 @@ const M := {
 	"urban": {"spk": "SPK_URBAN", "start": 90, "low": 45.0, "fair": 14.0, "sweet": 38.0, "floor": [0.42, 0.52], "scene": "foundry", "goods": "ball"},
 	"niko": {"spk": "SPK_NIKO", "start": 50, "low": 16.0, "fair": 6.0, "sweet": 16.0, "floor": [0.5, 0.58], "scene": "harbor", "goods": "boat"},
 }
+const TEPKI := {"LOW": ["facepalm", "shrug"], "FAIR": ["think", "nod"], "SWEET": ["laugh", "bow"], "NOSWEET": ["shrug"], "WIN": ["facepalm"], "DEAL": ["nod"], "LOSE": ["point"]}
 const CARD_KEYS := ["MG_HAG_C_LOW", "MG_HAG_C_FAIR", "MG_HAG_C_ACCEPT", "MG_HAG_C_SWEET"]
 
 var merchant := "wine"
@@ -26,52 +29,179 @@ var _sweet := 2
 var _round := 0
 var _over := false
 var _deal := false
-var _log: Array = []       # [[teklif, satıcının yeni fiyatı]]
 var _cards: Array[Rect2] = []
 var _hover := -1
 var _sign_bump := 0.0
 var _result_key := ""
+var _teklif := -1.0        # oyuncunun son teklifi (cetvelde işaret)
+var _teklif_t := 0.0
+var _ask_g := 40.0         # görünen fiyat ve sabır (yumuşak iner)
+var _sabir_g := 100.0
+var _sabir_f := 0.0        # fitil parlaması
+var _bitis_t := 0.0
+var _en_iyi := 0
+var _kazandi := false
+var _bas_t: Array[float] = [0.0, 0.0, 0.0, 0.0]
+
+# Dünya
+var _pl: Player
+var _pl_yer := Transform3D.IDENTITY
+var _kisi: Person
+var _kisi_bak: Node3D
+var _kopya := false
+var _uzak := 1.9
+var _fov := 50.0
+var _yaklas := 0.0
 
 
 func _init() -> void:
 	host_speaker = "SPK_WINE"
+	sahnede = true
+	alt_pay = 168.0
 
 
 func setup() -> void:
 	_cfg = M.get(merchant, M["wine"])
 	host_speaker = _cfg["spk"]
 	_start = _cfg["start"]
-	_ask = float(_start)
-	_floor = _start * randf_range(_cfg["floor"][0], _cfg["floor"][1])
+	_balon_kur()
+	_sahne_yazi()
 	heading(tr("MG_HAG_TITLE_" + merchant.to_upper()))
-	say("MG_HAG_%s_OPEN" % merchant.to_upper())
-	keys([["1", "MG_HAG_C_LOW"], ["2", "MG_HAG_C_FAIR"], ["3", "MG_HAG_C_ACCEPT"], ["4", "MG_HAG_C_SWEET"]])
 	area.draw.connect(_draw_area)
 	area.gui_input.connect(_on_input)
 	area.mouse_filter = Control.MOUSE_FILTER_STOP
-	records([["MG_REC_HAGGLE_WINS", int(GameState.stats.get("haggle_wins", 0))], ["MG_REC_START", tr("MG_HAG_AKCE") % _start]])
+	_sahne_kur()
+	_basla()
+
+
+func _basla() -> void:
+	_ask = float(_start)
+	_floor = _start * randf_range(_cfg["floor"][0], _cfg["floor"][1])
+	_patience = 100.0
+	_sweet = 2
+	_round = 0
+	_over = false
+	_deal = false
+	_teklif = -1.0
+	_result_key = ""
+	say("MG_HAG_%s_OPEN" % merchant.to_upper())
+	keys([])
 	_refresh()
-
-
-func _ready() -> void:
-	# Ev sahibi (portre) kurulmadan önce bilinmeli
-	host_speaker = M.get(merchant, M["wine"])["spk"]
-	super._ready()
 
 
 func _refresh() -> void:
 	status(tr("MG_HAG_ROUND") % [mini(_round + 1, 7), int(_start * 0.6)])
 
 
+# ---------------------------------------------------------------- dünya
+
+func _sahne_kur() -> void:
+	_pl = get_tree().get_first_node_in_group("player") as Player
+	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	_kok = Node3D.new()
+	_kok.name = "PazarlikOyunu"
+	_pl.get_parent().add_child(_kok)
+	_hud_sus(hud)
+	var nokta := _pl.global_position
+	var yuz := Vector3.BACK
+	for b in get_tree().get_nodes_in_group("interact_govde"):
+		if str(b.get_meta("interact_id", "")) == "mg:haggle_" + merchant and (b as Node3D).is_visible_in_tree():
+			nokta = (b as Node3D).global_position
+			yuz = ((b as Node3D).get_parent() as Node3D).global_basis.z.normalized()
+	_kisi = hud.find_speaker(host_speaker) as Person if hud else null
+	# Satıcı tezgâhının başında değilse (Urban ocağında çekiç sallıyor) tezgâhına gelir; işi bozulmasın diye kopyası
+	if _kisi == null or _kisi.global_position.distance_to(nokta) > 5.0:
+		var p := _kisi.gderi_p if _kisi else {"coat": Color("7a5a38"), "pants": Color("3a2a1e"), "hat": "turban", "mustache": true, "beard": true}
+		var olcek := _kisi.scale if _kisi else Vector3.ONE
+		if _kisi:
+			_gizle(_kisi)
+		_kisi = Person.new(p)
+		_kisi.set_meta("spk", host_speaker)
+		_kisi.set_meta("no_talk", true)
+		_kisi.scale = olcek
+		_kok.add_child(_kisi)
+		_kopya = true
+		var yan := yuz.cross(Vector3.UP).normalized() * -1.35
+		_kisi.global_position = _zemin(nokta + yan)
+		_kisi.face_toward(nokta + yan + yuz * 3.0)
+	_kisi_bak = _kisi.look_target
+	_pl_yer = _pl.global_transform
+	var yer := _yer_sec(_kisi.global_position, (_kisi.global_basis.z * Vector3(1, 0, 1)).normalized())
+	_pl.global_position = yer
+	_pl.velocity = Vector3.ZERO
+	_uzak = maxf(1.2, Vector2(yer.x - _kisi.global_position.x, yer.z - _kisi.global_position.z).length())
+	_fov = clampf(rad_to_deg(2.0 * atan(0.88 / _uzak)), 30.0, 54.0)
+	_kisi.look_target = _pl
+	_el_indir(_pl)
+
+
+func _isin(a: Vector3, b: Vector3) -> Dictionary:
+	return _pl.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1, [_pl.get_rid()]))
+
+
+func _zemin(p: Vector3) -> Vector3:
+	var h := _isin(p + Vector3(0, 1.0, 0), p + Vector3(0, -2.5, 0))
+	return h["position"] if not h.is_empty() else Vector3(p.x, _pl.global_position.y, p.z)
+
+
+## Oyuncunun duracağı yer: satıcının önünde, boş ve yüzünü açık gören en yakın nokta
+func _yer_sec(m: Vector3, on: Vector3) -> Vector3:
+	var uzay := _pl.get_world_3d().direct_space_state
+	var kp := CapsuleShape3D.new()
+	kp.radius = 0.28
+	kp.height = 1.2
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = kp
+	q.collision_mask = 1
+	q.exclude = [_pl.get_rid()]
+	var en := INF
+	var yer := _pl.global_position
+	for d: float in [1.7, 1.95, 2.25, 2.6, 3.0]:
+		for a: float in [0.0, 18.0, -18.0, 38.0, -38.0, 62.0, -62.0]:
+			var p := _zemin(m + on.rotated(Vector3.UP, deg_to_rad(a)) * d)
+			var bedel := absf(d - 1.8) * 1.6 + absf(a) / 45.0
+			if absf(p.y - m.y) > 0.6:
+				bedel += 8.0
+			q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 0.95, 0))
+			if not uzay.intersect_shape(q, 1).is_empty():
+				bedel += 3.0
+			for h: float in [1.5, 1.15]:
+				var bas := m + Vector3(0, h, 0)
+				var v := _isin(p + Vector3(0, 1.62, 0), bas)
+				if not v.is_empty() and (v["position"] as Vector3).distance_to(bas) > 0.5:
+					bedel += 5.0 if h > 1.3 else 1.0
+			if bedel < en:
+				en = bedel
+				yer = p
+	return yer
+
+
+func _sahne_topla() -> void:
+	if _kok and is_instance_valid(_pl):
+		_el_kaldir(_pl)
+		_pl.global_position = _pl_yer.origin
+		_pl.camera.fov = float(GameState.settings.get("fov", 72.0))
+		if is_instance_valid(_kisi) and not _kopya:
+			_kisi.look_target = _kisi_bak
+			_kisi.talking = false
+	super()
+
+
+# ---------------------------------------------------------------- girdi ve kurallar
+
 func _on_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:
+		var eski := _hover
 		_hover = -1
 		for i in _cards.size():
 			if _cards[i].has_point(e.position):
 				_hover = i
+		if _hover >= 0 and _hover != eski and not _over:
+			Audio.sfx("ui_select", -24.0, 1.3)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 		if _over:
-			_finish_now()
+			if _bitis_t > 1.0:
+				_finish_now()
 			return
 		for i in _cards.size():
 			if _cards[i].has_point(e.position):
@@ -80,27 +210,48 @@ func _on_input(e: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	_sign_bump = maxf(0.0, _sign_bump - delta * 3.0)
+	if _kok == null:
+		return
+	_sign_bump = maxf(0.0, _sign_bump - delta * 2.2)
+	_sabir_f = maxf(0.0, _sabir_f - delta * 1.5)
+	_teklif_t += delta
+	_yaklas = maxf(0.0, _yaklas - delta * 1.6)
+	for i in 4:
+		_bas_t[i] = maxf(0.0, _bas_t[i] - delta * 5.0)
+	_ask_g = lerpf(_ask_g, _ask, 1.0 - exp(-delta * 5.0))
+	_sabir_g = lerpf(_sabir_g, _patience, 1.0 - exp(-delta * 6.0))
 	area.queue_redraw()
+	_hud_sus(get_tree().get_first_node_in_group("hud"))
+	if is_instance_valid(_kisi):
+		_pl.face(_kisi.global_position + Vector3(0, 1.33 * _kisi.scale.y, 0))
+	_pl.camera.fov = _fov - 5.0 * smoothstep(0.0, 1.0, _yaklas) * float(GameState.settings.get("fx", 1.0))
+	_konusma_t -= delta
+	_balon_yer(_kisi, _over)
 	if _over:
-		if Input.is_action_just_pressed("advance") or Input.is_action_just_pressed("choice_1"):
-			_finish_now()
+		_bitis_t += delta
+		if _bitis_t > 0.7:
+			if Input.is_action_just_pressed("choice_1"):
+				_basla()
+			elif Input.is_action_just_pressed("advance"):
+				_finish_now()
 		return
 	for i in 4:
 		if Input.is_action_just_pressed("choice_%d" % (i + 1)):
 			_act(i)
+			return
 
 
 func _finish_now() -> void:
-	var price := int(round(_ask))
-	var won := price <= int(_start * 0.6)
-	finish(clampi(int(round((1.0 - price / float(_start)) * 100.0)), 0, 100) if _deal else 0, won and _deal)
+	_sahne_topla()
+	finish(_en_iyi, _kazandi)
 
 
 func _act(i: int) -> void:
 	_round += 1
+	_bas_t[i] = 1.0
 	var key := ""
 	var before := _ask
+	var sabir := _patience
 	match i:
 		0:
 			var offer := _ask * 0.6
@@ -108,13 +259,13 @@ func _act(i: int) -> void:
 			if offer >= _floor:
 				_ask = lerpf(_ask, offer, 0.5)
 			key = "LOW"
-			_log.append([int(round(offer)), int(round(_ask))])
+			_teklif = offer
 		1:
 			var offer := _ask * 0.85
 			_patience -= float(_cfg["fair"])
 			_ask = maxf(_floor, lerpf(_ask, offer, 0.7))
 			key = "FAIR"
-			_log.append([int(round(offer)), int(round(_ask))])
+			_teklif = offer
 		2:
 			_deal = true
 			_end("WIN" if _ask <= _start * 0.6 else "DEAL")
@@ -127,6 +278,9 @@ func _act(i: int) -> void:
 				_sweet -= 1
 				_patience = minf(100.0, _patience + float(_cfg["sweet"]))
 				key = "SWEET"
+	_teklif_t = 0.0
+	if _patience < sabir:
+		_sabir_f = 1.0
 	if _patience <= 0.0:
 		_patience = 0.0
 		_deal = false
@@ -138,227 +292,148 @@ func _act(i: int) -> void:
 		return
 	if int(round(_ask)) != int(round(before)):
 		_sign_bump = 1.0
+		Audio.sfx("pick_tap", -6.0, 1.15)
+	if _ask <= _start * 0.6 and before > _start * 0.6:
+		Audio.sfx("ui_select", -7.0, 1.5)      # fiyat yeşile girdi: artık kabul edilebilir
 	say("MG_HAG_%s_%s" % [merchant.to_upper(), key])
 	Audio.sfx("ui_confirm", -12.0)
+	_tepki(key)
 	_refresh()
+
+
+## Satıcı teklife yüzü ve eliyle karşılık verir; ağır teklifte kadraj daralır, sabrı azalınca sarsılır
+func _tepki(key: String) -> void:
+	_yaklas = 1.0
+	if key == "LOW":
+		Fx.trauma(0.1 if _patience > 35.0 else 0.2)
+		if _patience < 35.0:
+			Audio.sfx("crowd_gasp", -17.0)
+	if is_instance_valid(_kisi):
+		var l: Array = TEPKI.get(key, ["nod"])
+		_kisi.emote(l[randi() % l.size()])
 
 
 func _end(key: String) -> void:
 	_over = true
+	_bitis_t = 0.0
 	_result_key = key
 	_refresh()
 	say("MG_HAG_%s_%s" % [merchant.to_upper(), key])
+	_tepki(key)
+	var price := int(round(_ask))
 	if _deal:
-		big(tr("MG_HAG_BIG_DEAL") % int(round(_ask)), C_GOLD if key == "WIN" else C_CREAM)
+		_en_iyi = maxi(_en_iyi, clampi(int(round((1.0 - price / float(_start)) * 100.0)), 0, 100))
+		_kazandi = _kazandi or price <= int(_start * 0.6)
 	else:
-		big("MG_HAG_BIG_NONE", C_RED)
-	keys([["E", "MG_CONTINUE"]])
-	Audio.sfx("stamp" if key == "WIN" else "ui_confirm", -6.0)
+		Fx.trauma(0.25)
+	keys([["E", "MG_CONTINUE"], ["1", "UI_TUT_ILKATIS_D"]])
+	Audio.sfx("stamp", -6.0)
+	if key == "WIN":
+		Audio.sfx("ui_select", -8.0, 1.4)
 
 
 # ---------------------------------------------------------------- çizim
 
 func _draw_area() -> void:
+	if _kok == null:
+		return
+	var f := ThemeDB.fallback_font
+	var tf := title_font if title_font else f
+	_kenar_golge()
+	_draw_fiyat(f, tf)
+	if _over:
+		var price := int(round(_ask))
+		var iyi := _result_key == "WIN"
+		sonuc_karti(f, tf, _bitis_t, tr("MG_HAG_STAMP_" + _result_key), tr("MG_HAG_AKCE") % price if _deal else "—", iyi,
+			(3 if price <= int(_start * 0.5) else 2) if iyi else (1 if _deal else 0), tr("MG_HAG_LOG_START") % _start, tr("MG_HAG_TARGET") % int(_start * 0.6))
+		return
+	_draw_cards(f, tf)
+
+
+## Fiyat cetveli: sağda ilk fiyat, solda yeşil hedef; asılı etiket satıcının istediği. Altında sabır fitili.
+func _draw_fiyat(f: Font, tf: Font) -> void:
 	var s := area.size
-	var font := ThemeDB.fallback_font
-	var tf := title_font if title_font else font
-	_draw_scene(s)
-	# Tezgâh: tente, direkler, tezgâh tahtası, mallar
-	var stall := Rect2(s.x * 0.04, 40, s.x * 0.64, s.y * 0.6)
-	var aw_h := 46.0
-	var stripes := 10
-	var sw := stall.size.x / stripes
-	var aw_cols := [Color("b3262d"), Color("f2e6c9")] if merchant != "niko" else [Color("2f5fa8"), Color("f2e6c9")]
-	if merchant == "urban":
-		aw_cols = [Color("5a4a3a"), Color("c98a3a")]
-	for i in stripes:
-		area.draw_rect(Rect2(stall.position.x + i * sw, stall.position.y, sw, aw_h), aw_cols[i % 2])
-		area.draw_circle(Vector2(stall.position.x + i * sw + sw * 0.5, stall.position.y + aw_h), sw * 0.5, aw_cols[i % 2])
-	area.draw_rect(Rect2(stall.position.x - 6, stall.position.y - 6, stall.size.x + 12, 8), Color("4a3020"))
-	var counter_y := stall.end.y - 30.0
-	for px in [stall.position.x + 6, stall.end.x - 14]:
-		area.draw_rect(Rect2(px, stall.position.y, 8, counter_y - stall.position.y), Color("5a3a22"))
-	_draw_goods(Rect2(stall.position.x + 30, counter_y - 110, stall.size.x - 60, 110))
-	area.draw_rect(Rect2(stall.position.x - 10, counter_y, stall.size.x + 20, 22), Color("8a6440"))
-	area.draw_rect(Rect2(stall.position.x - 10, counter_y + 22, stall.size.x + 20, 40), Color("6b4428"))
-	for k in 6:
-		area.draw_line(Vector2(stall.position.x - 10 + k * stall.size.x / 5.0, counter_y + 22), Vector2(stall.position.x - 10 + k * stall.size.x / 5.0, counter_y + 62), Color("4a2e1a"), 2.0)
-	# Asılı fiyat tabelası
-	var sc := Vector2(stall.position.x + stall.size.x * 0.5, stall.position.y + aw_h + 60)
-	var bump := 1.0 + _sign_bump * 0.12
-	var sgw := 230.0 * bump
-	var sgh := 88.0 * bump
-	area.draw_line(sc + Vector2(-70, -60), sc + Vector2(-70, -sgh * 0.5), Color("2a1a10"), 2.0)
-	area.draw_line(sc + Vector2(70, -60), sc + Vector2(70, -sgh * 0.5), Color("2a1a10"), 2.0)
-	area.draw_rect(Rect2(sc - Vector2(sgw, sgh) * 0.5 + Vector2(4, 5), Vector2(sgw, sgh)), Color(0, 0, 0, 0.35))
-	area.draw_rect(Rect2(sc - Vector2(sgw, sgh) * 0.5, Vector2(sgw, sgh)), Color("c8a868"))
-	area.draw_rect(Rect2(sc - Vector2(sgw, sgh) * 0.5, Vector2(sgw, sgh)).grow(-5), Color("7a5232"), false, 2.0)
-	area.draw_string(font, sc + Vector2(-sgw * 0.5, -14), tr("MG_HAG_ITEM_" + merchant.to_upper()), HORIZONTAL_ALIGNMENT_CENTER, sgw, 14, Color("4a2e1a"))
-	area.draw_string(tf, sc + Vector2(-sgw * 0.5, 26), tr("MG_HAG_AKCE") % int(round(_ask)), HORIZONTAL_ALIGNMENT_CENTER, sgw, int(34 * bump), C_INK)
-	for k in 3:
-		gem(area, sc + Vector2(-sgw * 0.5 + 16, 24 - k * 7), 8.0, Color("e0b85a"))
-		gem(area, sc + Vector2(sgw * 0.5 - 16, 24 - k * 7), 8.0, Color("e0b85a"))
-	# Sabır fitili: sağa doğru yanan ip, uçta kıvılcım
-	var fy := stall.end.y + 58.0
-	var fx0 := stall.position.x
-	var fx1 := stall.end.x
-	area.draw_string(font, Vector2(fx0, fy - 12), tr("MG_HAG_PATIENCE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, C_CREAM)
-	var fl := fx0 + (fx1 - fx0) * _patience / 100.0
-	area.draw_line(Vector2(fx0, fy), Vector2(fx1, fy), Color(0, 0, 0, 0.5), 7.0)
+	var en := minf(s.x * 0.4, 620.0)
+	var x := (s.x - en) * 0.5
+	var y := 24.0
+	var lo := _start * 0.4
+	var yer := func(v: float) -> float: return x + en * clampf((v - lo) / (_start - lo), 0.0, 1.0)
+	var hd: float = yer.call(_start * 0.6)
+	area.draw_style_box(_kutu(Color(0.06, 0.04, 0.03, 0.8), C_FRAME.darkened(0.2), 9), Rect2(x - 4, y, en + 8, 22))
+	area.draw_style_box(_kutu(Color("3f8f5a"), Color(0, 0, 0, 0), 7, 0), Rect2(x, y + 4, hd - x, 14))
+	area.draw_line(Vector2(hd, y - 5), Vector2(hd, y + 27), C_CREAM, 3.0)
+	if yer.call(_ask_g) - 72.0 > hd - 20.0:      # etiket hedefin üstüne gelince yazı kalkar (üst üste binmesin)
+		_yazi(f, Vector2(x, y + 45), "≤ " + tr("MG_HAG_AKCE") % int(_start * 0.6), 18, Color("b8f5c4"), hd - x)
+	# Son teklif: cetvelde ince işaret
+	if _teklif >= 0.0 and not _over:
+		var a := clampf(4.0 - _teklif_t, 0.0, 1.0)
+		var tx: float = yer.call(_teklif)
+		area.draw_line(Vector2(tx, y - 2), Vector2(tx, y + 24), Color(C_ACCENT, a), 3.0)
+	# Asılı fiyat etiketi: ipi cetvelde, inerken sallanır
+	var ex: float = yer.call(_ask_g)
+	var yesil := _ask <= _start * 0.6
+	var don := sin(_time * 14.0) * 0.12 * _sign_bump
+	area.draw_set_transform(Vector2(ex, y + 11), don, Vector2.ONE * (1.0 + 0.08 * _sign_bump))
+	area.draw_line(Vector2(0, 0), Vector2(0, 24), Color("d8c49a"), 2.5)
+	area.draw_circle(Vector2.ZERO, 6.0, C_GOLD)
+	var et := _kutu(Color("efe2c2"), Color("3f8f5a") if yesil else Color("b8904a"), 7, 3)
+	et.shadow_color = Color(0, 0, 0, 0.4)
+	et.shadow_size = 6
+	area.draw_style_box(et, Rect2(-66, 22, 132, 42))
+	area.draw_string(tf, Vector2(-66, 52), tr("MG_HAG_AKCE") % int(round(_ask_g)), HORIZONTAL_ALIGNMENT_CENTER, 132, 26, Color("2a6a3a") if yesil else C_INK)
+	area.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# Sabır fitili
+	var fy := y + 104.0
+	_yazi(f, Vector2(x - 230, fy + 6), tr("MG_HAG_PATIENCE"), 18, C_CREAM.lerp(Color("ff7a5a"), _sabir_f), 218.0, HORIZONTAL_ALIGNMENT_RIGHT)
+	area.draw_line(Vector2(x, fy), Vector2(x + en, fy), Color(0.05, 0.03, 0.02, 0.6), 9.0, true)
+	var uc := x + en * _sabir_g / 100.0
+	var az := _sabir_g < 35.0
 	var pts := PackedVector2Array()
-	var x := fx0
-	while x < fl:
-		pts.append(Vector2(x, fy + sin(x * 0.12) * 2.0))
-		x += 6.0
+	var px := x
+	while px < uc:
+		pts.append(Vector2(px, fy + sin(px * 0.14) * 1.8))
+		px += 5.0
 	if pts.size() > 1:
-		area.draw_polyline(pts, Color("c8a868"), 5.0)
-	if not _over or _deal:
-		for k in 6:
-			var a := _time * 13.0 + k
-			area.draw_line(Vector2(fl, fy), Vector2(fl, fy) + Vector2(cos(a), sin(a)) * (6.0 + fmod(a, 5.0)), Color("ffd24a"), 2.0)
-		area.draw_circle(Vector2(fl, fy), 5.0, Color("e8702a"))
-	# Teklif kartları
-	_draw_cards(Rect2(0, fy + 22, s.x, s.y - fy - 26))
-	# Pazarlık defteri (sağ sütun)
-	var lg := Rect2(s.x * 0.71, 40, s.x * 0.29 - 6, stall.size.y + 30)
-	area.draw_rect(Rect2(lg.position + Vector2(4, 5), lg.size), Color(0, 0, 0, 0.3))
-	area.draw_rect(lg, Color("efe2c2"))
-	for k in int((lg.size.y - 70.0) / 26.0):
-		area.draw_line(Vector2(lg.position.x + 10, lg.position.y + 60 + k * 26), Vector2(lg.end.x - 10, lg.position.y + 60 + k * 26), Color("c8b894"), 1.0)
-	area.draw_line(Vector2(lg.position.x + 34, lg.position.y + 40), Vector2(lg.position.x + 34, lg.end.y - 8), Color("d88a7a"), 1.5)
-	area.draw_string(tf, lg.position + Vector2(0, 30), tr("MG_HAG_LOG"), HORIZONTAL_ALIGNMENT_CENTER, lg.size.x, 18, C_INK)
-	area.draw_string(font, lg.position + Vector2(40, 54), tr("MG_HAG_LOG_START") % _start, HORIZONTAL_ALIGNMENT_LEFT, lg.size.x - 50, 14, Color("5a3a22"))
-	for k in _log.size():
-		var row: Array = _log[k]
-		var ry := lg.position.y + 80 + k * 26
-		if ry > lg.end.y - 10:
-			break
-		area.draw_string(font, Vector2(lg.position.x + 10, ry), str(k + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("b8402e"))
-		area.draw_string(font, Vector2(lg.position.x + 40, ry), tr("MG_HAG_LOG_ROW") % [row[0], row[1]], HORIZONTAL_ALIGNMENT_LEFT, lg.size.x - 50, 14, C_INK)
-	var tgt_y := lg.end.y - 16
-	area.draw_string(font, Vector2(lg.position.x, tgt_y), tr("MG_HAG_TARGET") % int(_start * 0.6), HORIZONTAL_ALIGNMENT_CENTER, lg.size.x, 14, Color("2a6a4a"))
-	if _over and _result_key != "":
-		var stamp_c := Color("2a8a4a") if _result_key == "WIN" else (Color("8a6a2a") if _deal else Color("b3262d"))
-		var sp := lg.position + lg.size * Vector2(0.5, 0.62)
-		area.draw_set_transform(sp, -0.25, Vector2.ONE)
-		area.draw_rect(Rect2(-80, -26, 160, 52), Color(stamp_c, 0.85), false, 4.0)
-		area.draw_string(tf, Vector2(-80, 10), tr("MG_HAG_STAMP_" + _result_key), HORIZONTAL_ALIGNMENT_CENTER, 160, 24, stamp_c)
-		area.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		area.draw_polyline(pts, Color("d8b878").lerp(Color("e0503a"), (0.6 + 0.4 * sin(_time * 9.0)) if az else 0.0), 5.0, true)
+	if _sabir_g > 0.5:
+		var pr := 1.0 + _sabir_f
+		for k in 7:
+			var a := _time * 13.0 + k * 0.9
+			area.draw_line(Vector2(uc, fy), Vector2(uc, fy) + Vector2(cos(a), sin(a)) * (7.0 + fmod(a, 6.0)) * pr, Color("ffd24a"), 2.0, true)
+		area.draw_circle(Vector2(uc, fy), 5.5 * pr, Color("ff8a2a"))
+		area.draw_circle(Vector2(uc, fy), 2.5 * pr, Color("fff0c0"))
 
 
-func _draw_cards(r: Rect2) -> void:
-	var font := ThemeDB.fallback_font
-	var gap := 12.0
-	var cw := (r.size.x - gap * 3) / 4.0
-	var ch := clampf(r.size.y, 60.0, 110.0)
+## Teklif kartları: tuş, ad, tutar; alttaki çizgi sabırdan ne götüreceğini (kırmızı) ya da ne katacağını (yeşil) gösterir
+func _draw_cards(f: Font, tf: Font) -> void:
+	var s := area.size
+	var ara := 16.0
+	var cw := minf((s.x - 120.0 - ara * 3) / 4.0, 270.0)
+	var ch := 104.0
+	var x0 := (s.x - cw * 4 - ara * 3) * 0.5
 	_cards.resize(4)
-	var amounts := [int(round(_ask * 0.6)), int(round(_ask * 0.85)), int(round(_ask)), _sweet]
+	var tutar := [int(round(_ask * 0.6)), int(round(_ask * 0.85)), int(round(_ask)), _sweet]
+	var bedel := [-float(_cfg["low"]), -float(_cfg["fair"]), 0.0, float(_cfg["sweet"]) if _sweet > 0 else -6.0]
+	var gir := clampf((_time - 0.3) / 0.35, 0.0, 1.0)
+	gir = 1.0 - pow(1.0 - gir, 3.0)
 	for i in 4:
-		var c := Rect2(r.position + Vector2(i * (cw + gap), 0), Vector2(cw, ch))
+		var c := Rect2(Vector2(x0 + i * (cw + ara), s.y - 34.0 - ch * gir), Vector2(cw, ch))
 		_cards[i] = c
-		var dis := _over or (i == 3 and _sweet <= 0)
-		if _hover == i and not dis:
-			c.position.y -= 4.0
-		area.draw_rect(Rect2(c.position + Vector2(3, 4), c.size), Color(0, 0, 0, 0.35))
-		area.draw_rect(c, Color("3a2a1c") if not dis else Color("2a221c"))
-		area.draw_rect(c.grow(-3), C_FRAME if _hover == i and not dis else C_FRAME.darkened(0.45), false, 2.0)
-		var b := Rect2(c.position + Vector2(10, 10), Vector2(26, 26))
-		area.draw_rect(b, C_FRAME if not dis else C_FRAME.darkened(0.5))
-		area.draw_string(font, b.position + Vector2(0, 20), str(i + 1), HORIZONTAL_ALIGNMENT_CENTER, 26, 18, C_INK)
-		area.draw_string(font, c.position + Vector2(44, 30), tr(CARD_KEYS[i]), HORIZONTAL_ALIGNMENT_LEFT, cw - 50, 16, C_CREAM if not dis else C_DIM)
-		var sub := tr("MG_HAG_AKCE") % amounts[i] if i < 3 else tr("MG_HAG_C_SWEET_N") % _sweet
-		area.draw_string(font, c.position + Vector2(10, ch - 16), sub, HORIZONTAL_ALIGNMENT_LEFT, cw - 20, 22, (C_GOLD if i < 3 else C_ACCENT) if not dis else C_DIM)
-
-
-func _draw_scene(s: Vector2) -> void:
-	match _cfg["scene"]:
-		"foundry":
-			vgrad(area, Rect2(Vector2.ZERO, s), Color("3a2a22"), Color("1a120c"))
-			for k in 5:
-				var ph := fmod(_time * 0.12 + k * 0.21, 1.0)
-				area.draw_circle(Vector2(s.x * (0.1 + k * 0.2) + sin(_time + k) * 20, s.y * (0.7 - ph * 0.7)), 40.0 + ph * 60.0, Color(0.3, 0.28, 0.26, 0.25 * (1.0 - ph)))
-			# Döküm ocağı: tuğla fırın, kızgın ağız, arkada dev top namlusu
-			var fz := Vector2(s.x * 0.82, s.y * 0.62)
-			area.draw_circle(fz, 160.0, Color(1.0, 0.45, 0.1, 0.1 + sin(_time * 3.0) * 0.03))
-			area.draw_rect(Rect2(fz.x - 90, fz.y - 120, 180, 260), Color("5a2a1a"))
-			for by in 10:
-				for bx in 4:
-					area.draw_rect(Rect2(fz.x - 90 + bx * 45 + (by % 2) * 22, fz.y - 120 + by * 26, 43, 24), Color("6a3422").darkened(0.1 * ((bx + by) % 3)))
-			ellipse(area, fz + Vector2(0, 30), 50, 40, Color("ff8a2a"))
-			ellipse(area, fz + Vector2(0, 36), 34, 24, Color("ffd24a").lerp(Color("ff8a2a"), 0.5 + sin(_time * 7.0) * 0.3))
-			area.draw_set_transform(Vector2(s.x * 0.12, s.y * 0.3), -0.18, Vector2.ONE)
-			area.draw_rect(Rect2(0, -40, s.x * 0.5, 80), Color("8a6a3a"))
-			area.draw_rect(Rect2(s.x * 0.5 - 10, -48, 20, 96), Color("7a5a2a"))
-			area.draw_rect(Rect2(40, -46, 16, 92), Color("7a5a2a"))
-			area.draw_rect(Rect2(0, -40, s.x * 0.5, 14), Color(1, 1, 1, 0.12))
-			area.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			for k in 8:
-				area.draw_colored_polygon(PackedVector2Array([Vector2(k * s.x / 7.0 - 60, s.y), Vector2(k * s.x / 7.0, s.y * 0.72 + (k % 3) * 18), Vector2(k * s.x / 7.0 + 60, s.y)]), Color("241810"))
-		"harbor":
-			vgrad(area, Rect2(0, 0, s.x, s.y * 0.55), Color("7ab4dc"), Color("d8e8ee"))
-			vgrad(area, Rect2(0, s.y * 0.55, s.x, s.y * 0.45), Color("2a6a8a"), Color("163a4e"), 12)
-			for k in 14:
-				var wx := fmod(k * 97.0 + _time * 18.0, s.x + 60.0) - 30.0
-				area.draw_line(Vector2(wx, s.y * 0.6 + (k % 5) * 30), Vector2(wx + 26, s.y * 0.6 + (k % 5) * 30), Color(1, 1, 1, 0.35), 2.0)
-			for k in 6:
-				var hx := k * s.x / 5.0
-				area.draw_rect(Rect2(hx - 30, s.y * 0.35 - (k % 3) * 20, 70, s.y * 0.2 + (k % 3) * 20), Color("d8c8a8").darkened(0.05 * (k % 3)))
-				area.draw_colored_polygon(PackedVector2Array([Vector2(hx - 36, s.y * 0.35 - (k % 3) * 20), Vector2(hx + 5, s.y * 0.26 - (k % 3) * 20), Vector2(hx + 46, s.y * 0.35 - (k % 3) * 20)]), Color("b85a3a"))
-			ellipse(area, Vector2(s.x * 0.86, s.y * 0.28), 30, 30, Color("d8b040"))
-			area.draw_rect(Rect2(s.x * 0.86 - 22, s.y * 0.28, 44, s.y * 0.27), Color("d8c8a8"))
-		_:
-			vgrad(area, Rect2(0, 0, s.x, s.y * 0.6), Color("8ec0e0"), Color("f0e4c8"))
-			area.draw_rect(Rect2(0, s.y * 0.6, s.x, s.y * 0.4), Color("8a7a62"))
-			for k in 30:
-				area.draw_rect(Rect2((k * 53) % int(s.x), s.y * 0.62 + (k * 37) % int(s.y * 0.36), 26, 12), Color(0, 0, 0, 0.06))
-			# Galata evleri ve kule
-			area.draw_rect(Rect2(s.x * 0.58, s.y * 0.05, 64, s.y * 0.55), Color("c8b894"))
-			area.draw_colored_polygon(PackedVector2Array([Vector2(s.x * 0.58 - 6, s.y * 0.05), Vector2(s.x * 0.58 + 32, -s.y * 0.06), Vector2(s.x * 0.58 + 70, s.y * 0.05)]), Color("7a4a3a"))
-			for k in 7:
-				var hx := k * s.x / 6.0 - 20.0
-				var hh := s.y * (0.28 + (k % 3) * 0.06)
-				var hc: Color = [Color("e8d8b8"), Color("d8a878"), Color("c8c0a8")][k % 3]
-				area.draw_rect(Rect2(hx, s.y * 0.6 - hh, s.x / 6.0 - 8, hh), hc)
-				area.draw_colored_polygon(PackedVector2Array([Vector2(hx - 6, s.y * 0.6 - hh), Vector2(hx + s.x / 12.0, s.y * 0.6 - hh - 26), Vector2(hx + s.x / 6.0, s.y * 0.6 - hh)]), Color("b8503a"))
-				for wy in 2:
-					for wx in 2:
-						area.draw_rect(Rect2(hx + 14 + wx * 40, s.y * 0.6 - hh + 20 + wy * 44, 16, 22), Color("4a5a6a"))
-
-
-func _draw_goods(r: Rect2) -> void:
-	match _cfg["goods"]:
-		"barrel":
-			for k in 4:
-				var c := Vector2(r.position.x + r.size.x * (0.14 + k * 0.24), r.end.y - 44)
-				ellipse(area, c, 38, 46, Color("8a5a2a"))
-				area.draw_line(c + Vector2(-36, -20), c + Vector2(36, -20), Color("3a3a3a"), 4.0)
-				area.draw_line(c + Vector2(-36, 20), c + Vector2(36, 20), Color("3a3a3a"), 4.0)
-				ellipse(area, c + Vector2(-12, -8), 8, 24, Color(1, 1, 1, 0.08))
-			for k in 3:
-				var bc := Vector2(r.position.x + r.size.x * (0.26 + k * 0.24), r.end.y - 100)
-				area.draw_rect(Rect2(bc.x - 6, bc.y - 34, 12, 34), Color("3a5a2a"))
-				area.draw_rect(Rect2(bc.x - 3, bc.y - 46, 6, 14), Color("3a5a2a"))
-		"keg":
-			for k in 5:
-				var c := Vector2(r.position.x + r.size.x * (0.1 + k * 0.2), r.end.y - 36)
-				area.draw_rect(Rect2(c.x - 30, c.y - 36, 60, 72), Color("2a2a2a"))
-				area.draw_rect(Rect2(c.x - 30, c.y - 16, 60, 6), Color("6a5a3a"))
-				area.draw_rect(Rect2(c.x - 30, c.y + 12, 60, 6), Color("6a5a3a"))
-				area.draw_string(ThemeDB.fallback_font, c + Vector2(-30, 4), ["☪", "☩"][k % 2], HORIZONTAL_ALIGNMENT_CENTER, 60, 18, Color("c8a868"))
-		"ball":
-			var n := 0
-			for row in 4:
-				for k in 4 - row:
-					var c := Vector2(r.position.x + r.size.x * 0.5 + (k - (3 - row) * 0.5) * 50, r.end.y - 22 - row * 40)
-					gem(area, c, 22.0, Color("6a6a70"))
-					n += 1
-			gem(area, Vector2(r.position.x + 40, r.end.y - 14), 12.0, Color("b8863a"))
-			gem(area, Vector2(r.end.x - 40, r.end.y - 14), 12.0, Color("b8863a"))
-		"boat":
-			var c := Vector2(r.position.x + r.size.x * 0.5, r.end.y - 30)
-			area.draw_colored_polygon(PackedVector2Array([c + Vector2(-150, -30), c + Vector2(150, -30), c + Vector2(110, 26), c + Vector2(-110, 26)]), Color("8a5a2a"))
-			area.draw_line(c + Vector2(-150, -30), c + Vector2(150, -30), Color("5a3a1a"), 5.0)
-			area.draw_line(c + Vector2(-130, -4), c + Vector2(130, -4), Color("a8783a"), 3.0)
-			area.draw_line(c + Vector2(-60, -60), c + Vector2(40, 20), Color("c8a868"), 5.0)
-			ellipse(area, c + Vector2(-66, -66), 10, 20, Color("c8a868"))
-			area.draw_string(ThemeDB.fallback_font, c + Vector2(-60, 12), "ΝΙΚΟΣ ΙΙ", HORIZONTAL_ALIGNMENT_CENTER, 120, 14, Color("f2e6c9"))
+		var yok := i == 3 and _sweet <= 0
+		var ust := _hover == i and not yok
+		c.position.y += -7.0 * float(ust) + 6.0 * _bas_t[i]
+		var iyi := i == 2 and _ask <= _start * 0.6
+		var kg := _kutu(Color("efe2c2") if not yok else Color("a89c86"), Color("3f8f5a") if iyi else (C_GOLD if ust else Color("b8904a")), 10, 4 if ust or iyi else 3)
+		kg.shadow_color = Color(0, 0, 0, 0.45)
+		kg.shadow_size = 10
+		area.draw_style_box(kg, c)
+		_rozet(c.position + Vector2(28, 28), str(i + 1), C_FRAME, _bas_t[i], 34.0)
+		var ad := tr(CARD_KEYS[i])
+		area.draw_string(f, c.position + Vector2(54, 35), ad, HORIZONTAL_ALIGNMENT_LEFT, cw - 62, _sigan(f, ad, 20, cw - 62.0), C_INK)
+		var alt := tr("MG_HAG_AKCE") % tutar[i] if i < 3 else tr("MG_HAG_C_SWEET_N") % _sweet
+		area.draw_string(tf, c.position + Vector2(0, 76), alt, HORIZONTAL_ALIGNMENT_CENTER, cw, _sigan(tf, alt, 29, cw - 20.0), Color("2a6a3a") if iyi else (Color("8a5210") if not yok else Color("6a6050")))
+		var by := c.end.y - 14.0
+		area.draw_line(Vector2(c.position.x + 16, by), Vector2(c.end.x - 16, by), Color(0, 0, 0, 0.14), 6.0, true)
+		var u: float = (cw - 32.0) * absf(bedel[i]) / 100.0
+		if u > 0.0:
+			area.draw_line(Vector2(c.position.x + 16, by), Vector2(c.position.x + 16 + u, by), Color("c8402e") if bedel[i] < 0.0 else Color("3f8f5a"), 6.0, true)

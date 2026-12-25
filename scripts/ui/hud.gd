@@ -8,7 +8,7 @@ signal _choice_made(index: int)
 ## Bir replik ekrana geldi (varyantı çözülmüş anahtar). Test ve görsel araçları dinler (tests/_tmp/line_shot.gd).
 signal line_shown(key: String)
 
-const C_PANEL := Color(0.06, 0.07, 0.1, 0.82)
+const C_PANEL := Color(0.065, 0.052, 0.042, 0.84)      # menü, mini oyun ve göstergelerle aynı sıcak koyu
 ## Ortadaki istemin ve sağ üstteki bildirimlerin en geniş hâli; uzun metin satıra bölünür (tests/ui_fit_check.gd).
 const PROMPT_W := 860.0
 const TOAST_W := 520.0
@@ -124,7 +124,7 @@ var _held := 0
 var _held_label: Label
 var _signal_box: HBoxContainer
 var _signal_bars: Array[ColorRect] = []
-var _red_bar: ColorRect
+var _red_bar: Panel
 var _red_label: Label
 var _red_box: Panel
 var _keypad_box: PanelContainer
@@ -246,15 +246,9 @@ func _ready() -> void:
 
 	# 0.99.139: nişangâh yuvarlak küçük nokta (ince koyu kenarlı: açık zeminde de görünür). Kare beyaz nokta karelerde
 	# karakterin göğsünde "beyaz kare" gibi duruyordu (17e); altyazı açıkken ve kare çekiminde saydamlaşır (_process).
-	var nokta := Panel.new()
-	var nsb := StyleBoxFlat.new()
-	nsb.bg_color = Color(1, 1, 1, 0.75)
-	nsb.border_color = Color(0, 0, 0, 0.35)
-	nsb.set_border_width_all(1)
-	nsb.set_corner_radius_all(3)
-	nsb.anti_aliasing = true
-	nokta.add_theme_stylebox_override("panel", nsb)
-	_crosshair = nokta
+	# İstem çıkınca halkaya açılır: E'ye basılabilecek bir şeye bakıldığı göz ucuyla da görülür.
+	_crosshair = Control.new()
+	_crosshair.draw.connect(_nisangah_ciz)
 	_crosshair.size = Vector2(6, 6)
 	_crosshair.set_anchors_preset(Control.PRESET_CENTER)
 	_crosshair.position = Vector2(-3, -3)
@@ -269,6 +263,11 @@ func _ready() -> void:
 	minimap.hud = self
 	add_child(minimap)
 
+	# İstemin zemini ve tuş kapağı (yazının arkasında çizilir; yazıyı _prompt tutar)
+	_istem_zemin = Control.new()
+	_istem_zemin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_istem_zemin.draw.connect(_istem_ciz)
+	add_child(_istem_zemin)
 	# Uzun istemler (garajda eşyanın yan görev açıklaması) satıra bölünür; genişlik _relayout'ta ekrana göre
 	_prompt = _label("", 22, Color.WHITE)
 	_outline(_prompt, 7)      # parlak makine, ışık, açık sandık önünde de okunsun
@@ -284,7 +283,7 @@ func _ready() -> void:
 	_objective_box.position = Vector2(24, 70)
 	var ov := VBoxContainer.new()
 	_objective_box.add_child(ov)
-	ov.add_child(_label("", 14, C_ACCENT))
+	ov.add_child(_label("", 14, G.ALTIN))
 	_objective = _label("", 20, Color.WHITE)
 	ov.add_child(_objective)
 	_legend = HFlowContainer.new()
@@ -393,8 +392,8 @@ func _ready() -> void:
 	_red_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_red_box.visible = false
 	add_child(_red_box)
-	var ry := ColorRect.new()
-	ry.color = Color(1, 1, 1, 0.13)
+	var ry := Panel.new()
+	ry.add_theme_stylebox_override("panel", G.kutu(Color(1, 1, 1, 0.13), Color(0, 0, 0, 0), 4, 0))
 	ry.position = Vector2(16, 32)
 	ry.size = Vector2(200, 8)
 	ry.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -406,8 +405,8 @@ func _ready() -> void:
 	_red_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_red_label.visible = false
 	add_child(_red_label)
-	_red_bar = ColorRect.new()
-	_red_bar.color = Color("ff3b30")
+	_red_bar = Panel.new()
+	_red_bar.add_theme_stylebox_override("panel", G.kutu(Color("ff3b30"), Color(0, 0, 0, 0), 4, 0))
 	_red_bar.set_anchors_preset(Control.PRESET_CENTER)
 	_red_bar.position = Vector2(-100, 96)
 	_red_bar.size = Vector2(0, 8)
@@ -460,14 +459,17 @@ func _ready() -> void:
 	cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_outline(cl, 7)
 	_chase_box.add_child(cl)
-	var track := ColorRect.new()
-	track.color = Color(0, 0, 0, 0.45)
-	track.custom_minimum_size = Vector2(360, 10)
-	_chase_box.add_child(track)
+	# Öbür göstergelerle aynı çizim (Gosterge): koyu oluk, pirinç kenar. _chase_bar yalnız boyu ve rengi tutar.
+	_chase_track = Control.new()
+	_chase_track.custom_minimum_size = Vector2(360, 18)
+	_chase_track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chase_track.draw.connect(_chase_ciz)
+	_chase_box.add_child(_chase_track)
 	_chase_bar = ColorRect.new()
 	_chase_bar.color = Color("ff5a4a")
 	_chase_bar.size = Vector2(0, 10)
-	track.add_child(_chase_bar)
+	_chase_bar.visible = false
+	_chase_track.add_child(_chase_bar)
 	_chase_box.visible = false
 	add_child(_chase_box)
 
@@ -551,11 +553,29 @@ func _panel() -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = C_PANEL
+	sb.border_color = Color(G.PIRINC, 0.55)
+	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(10)
 	sb.set_content_margin_all(16)
 	p.add_theme_stylebox_override("panel", sb)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
+
+
+## Mini oyunun alt kart sırasının yüksekliği: altyazı ve seçenekler onun üstüne çıkar (MiniGame.alt_pay)
+var alt_pay := 0.0:
+	set(v):
+		alt_pay = v
+		_relayout()
+
+
+## Mini oyun sürerken telsiz seçimi gelirse oyun bekler: 1–4 hem teklif hem seçenekti
+func _mini_bekle() -> void:
+	for m in get_tree().get_nodes_in_group("mini_oyun"):
+		var dur := _choice_box.visible
+		if m is Control and (m as Control).visible == dur:
+			(m as Control).visible = not dur
+			m.process_mode = Node.PROCESS_MODE_DISABLED if dur else Node.PROCESS_MODE_PAUSABLE
 
 
 func _relayout() -> void:
@@ -564,7 +584,7 @@ func _relayout() -> void:
 	var vs := get_viewport().get_visible_rect().size
 	# Kutu metne göre küçülür (önceki uzun replikten kalan boyda kalmasın) ve ekranın altından taşmaz
 	_sub_box.reset_size()
-	_sub_box.position = Vector2((vs.x - _sub_box.size.x) * 0.5, minf(vs.y - 190.0, vs.y - _sub_box.size.y - 16.0))
+	_sub_box.position = Vector2((vs.x - _sub_box.size.x) * 0.5, minf(vs.y - 190.0, vs.y - _sub_box.size.y - 16.0) - alt_pay)
 	_place_choices()
 	_bag_strip.position = Vector2(vs.x - 5 * 58 - 24, 24)
 	if _held_label:
@@ -596,7 +616,7 @@ func _place_choices() -> void:
 	var vs := get_viewport().get_visible_rect().size
 	var h := _choice_box.get_combined_minimum_size().y
 	# Altyazı açıksa onun üstünde, değilse ekranın altında (eskiden ekran ortasındaydı: konuşanın yüzünü örtüyordu)
-	var y := (vs.y - 190.0 - 14.0 - h) if _sub_box.visible else (vs.y - 60.0 - h)
+	var y := ((vs.y - 190.0 - 14.0 - h) if _sub_box.visible else (vs.y - 60.0 - h)) - alt_pay
 	# Üstte kovalama/merak çubuğu açıksa onun altında kalır (12'de "Sultanın merakı" ilk seçeneği örtüyordu)
 	var top := 70.0
 	if _chase_box.visible:
@@ -894,6 +914,66 @@ func prompt_text() -> String:
 	return _prompt.text
 
 
+const G := preload("res://scripts/ui/gosterge.gd")
+var _istem_zemin: Control
+var _istem_t := 0.0          # istem açılışı 0..1 (yazı ve zemin birlikte belirir)
+var _istem_son := ""
+var _nisan_t := 0.0          # nişangâhın halkaya açılması
+
+
+## Nişangâh: küçük nokta; istem varken etrafında halka
+func _nisangah_ciz() -> void:
+	var c := Vector2(3, 3)
+	var k := smoothstep(0.0, 1.0, _nisan_t)
+	if k > 0.01:
+		_crosshair.draw_arc(c, lerpf(4.0, 10.0, k), 0, TAU, 32, Color(0, 0, 0, 0.45 * k), 4.0, true)
+		_crosshair.draw_arc(c, lerpf(4.0, 10.0, k), 0, TAU, 32, Color(1.0, 0.94, 0.8, 0.95 * k), 2.0, true)
+	_crosshair.draw_circle(c, 3.4, Color(0, 0, 0, 0.35))
+	_crosshair.draw_circle(c, 2.4, Color(1, 1, 1, 0.8))
+
+
+## İstemin arkasındaki koyu şerit; baştaki tuş pirinç kapağa oturur
+func _istem_ciz() -> void:
+	var t := _prompt.text
+	if t == "" or not _prompt.visible:
+		return
+	var f := _prompt.get_theme_font("font")
+	var boy := _prompt.get_theme_font_size("font_size")
+	var satir := maxi(1, _prompt.get_line_count())
+	var en := 0.0
+	for p in t.split("\n"):
+		en = maxf(en, f.get_string_size(p, HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x)
+	en = minf(en, _prompt.size.x)
+	var orta := _prompt.position.x + _prompt.size.x * 0.5
+	var sh := float(_prompt.get_line_height()) + _prompt.get_theme_constant("line_spacing")
+	var a := _istem_t * _prompt.modulate.a
+	var r := Rect2(orta - en * 0.5 - 16.0, _prompt.position.y - 5.0, en + 32.0, sh * satir + 10.0)
+	_istem_zemin.draw_style_box(G.kutu(Color(0.05, 0.04, 0.035, 0.62 * a), Color(G.PIRINC, 0.5 * a), 10, 1), r)
+	var i := t.find(" · ")
+	if i <= 0 or i > 9:
+		i = t.find(": ")      # iki yazım da var: "E · Konuş", "E: Kapıyı aç"
+	if satir == 1 and i > 0 and i <= 9:
+		var tw := f.get_string_size(t.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x
+		_istem_zemin.draw_style_box(G.kutu(Color(0.42, 0.31, 0.12, 0.95 * a), Color(G.PIRINC.lightened(0.15), a), 6, 2), Rect2(orta - en * 0.5 - 7.0, _prompt.position.y + 0.5, tw + 14.0, sh - 1.0))
+
+
+func _istem_tick(delta: float) -> void:
+	if _prompt.text != _istem_son:
+		if _istem_son == "" or _prompt.text == "":
+			_istem_t = 0.0
+		_istem_son = _prompt.text
+	var var_mi := _prompt.text != ""
+	_istem_t = move_toward(_istem_t, 1.0 if var_mi else 0.0, delta * 9.0)
+	_prompt.self_modulate.a = _istem_t
+	_istem_zemin.visible = var_mi and _prompt.visible
+	if _istem_zemin.visible:
+		_istem_zemin.queue_redraw()
+	var n := move_toward(_nisan_t, 1.0 if var_mi else 0.0, delta * 8.0)
+	if n != _nisan_t:
+		_nisan_t = n
+		_crosshair.queue_redraw()
+
+
 func show_crosshair(on: bool) -> void:
 	_crosshair.visible = on
 
@@ -944,6 +1024,8 @@ func _process(delta: float) -> void:
 		return
 	var gizle := line_open or GameState.shots_dir != "" or GameState.dialog_shots_dir != ""
 	_crosshair.modulate.a = move_toward(_crosshair.modulate.a, 0.0 if gizle else 1.0, delta * 6.0)
+	_istem_tick(delta)
+	_mini_bekle()
 
 
 func set_cinematic(on: bool) -> void:
@@ -1035,6 +1117,20 @@ func _qte_yerles() -> void:
 	_qte.position = c + Vector2(-w * 0.5, 120)
 
 
+var _chase_track: Control
+
+
+## Kovalama çubuğu: tehlike (kırmızı) nabız gibi parlar
+func _chase_ciz() -> void:
+	var r := Rect2(Vector2(6, 5), Vector2(348, 10))
+	G.oluk(_chase_track, r)
+	var oran := clampf(_chase_bar.size.x / 360.0, 0.0, 1.0)
+	var acil := _chase_bar.color.is_equal_approx(Color("ff5a4a"))
+	G.bolge(_chase_track, r, 0.0, oran, _chase_bar.color, (0.35 + 0.35 * sin(Time.get_ticks_msec() * 0.011)) if acil else 0.0)
+	if oran > 0.02:
+		G.ibre(_chase_track, r, r.position.x + r.size.x * oran, G.KREM)
+
+
 ## Kovalayanın yakınlığı: 0 (uzak) .. 1 (yakaladı)
 var _music_before_chase := ""
 var chase_music := "chase"   # bölüm değiştirebilir (13: geri sayım, 16: tavuk)
@@ -1059,6 +1155,7 @@ func set_chase(label_text: String, v: float, chase := true, music := true) -> vo
 		_chase_bar.color = Color("ff5a4a") if v > 0.6 else Color("ffb13b")
 	else:
 		_chase_bar.color = Color("7cc8ff") if v > 0.5 else (Color("ffb13b") if v > 0.25 else Color("ff5a4a"))
+	_chase_track.queue_redraw()
 
 
 ## Kovalama/sayaç çubuğu HEDEF kutusuyla çakışmasın: kutunun altına iner. Yerleşim yenilenince (_relayout) ve hedef
@@ -1181,7 +1278,7 @@ func update_bag(bag: Array) -> void:
 				badge.position = Vector2(27, 33)
 		if i + 1 == _held and i < bag.size():
 			var frame := ReferenceRect.new()
-			frame.border_color = C_ACCENT
+			frame.border_color = G.ALTIN
 			frame.border_width = 3.0
 			frame.editor_only = false
 			frame.size = Vector2(52, 52)
@@ -1191,7 +1288,7 @@ func update_bag(bag: Array) -> void:
 	# Açık çanta paneli
 	for c in _bag_list.get_children():
 		c.queue_free()
-	_bag_list.add_child(_label(tr("UI_BAG_TITLE") + "  %d/5" % bag.size(), 18, C_ACCENT))
+	_bag_list.add_child(_label(tr("UI_BAG_TITLE") + "  %d/5" % bag.size(), 18, G.ALTIN))
 	for i in 5:
 		var txt := "%d. %s" % [i + 1, tr(Items.name_key(bag[i])) if i < bag.size() else tr("UI_BAG_EMPTY")]
 		if i < bag.size() and GameState.CHARGES.has(bag[i]):
@@ -1263,7 +1360,7 @@ func say_gone(item: String) -> void:
 func set_held(i: int, item: String) -> void:
 	_held = i
 	if _held_label == null:
-		_held_label = _label("", 14, C_ACCENT)
+		_held_label = _label("", 14, G.KREM)
 		_outline(_held_label, 6)            # "Elde: ..." açık zeminde okunmuyordu
 		_held_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		# ASCI 44: açık gökte ve toprakta okunmuyordu: öbür kutularla aynı koyu zemin, yalnız yazı kadar
@@ -1961,7 +2058,7 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 		_sub_text.visible_ratio = 0.0
 		tw.tween_property(_sub_text, "visible_ratio", 1.0, maxf(pdur, 0.2))
 		if pi == 0:
-			await get_tree().create_timer(0.2, false).timeout
+			await get_tree().create_timer(0.08, false).timeout      # 0,2'ydi: hızlı ilerleyenin basışı boşa gidiyordu
 		# Kendiliğinden ilerleme (ayar): ses bittikten (sessiz replikte okuma süresinden) sonra kısa bir soluk
 		var auto: bool = GameState.settings.get("auto_advance", true)
 		var read_t := clampf(pages[pi].length() * 0.045 + 0.8, 1.4, 8.0) * clampf(float(GameState.settings.get("read_time", 1.0)), 1.0, 2.5)
@@ -3381,26 +3478,35 @@ func choose(option_keys: Array, timeout := 0.0, autotest_pick := 0, soru := "") 
 		ql.custom_minimum_size = Vector2(520, 0)
 		ql.add_theme_font_size_override("font_size", 22)
 		ql.add_theme_color_override("font_color", Color("ffd98a"))
-		var qs := _choice_style(Color(0.07, 0.07, 0.09, 0.88))
-		qs.border_width_left = 0
+		var qs := _choice_style(Color(0.065, 0.052, 0.042, 0.9))
 		qs.content_margin_top = 8
 		qs.content_margin_bottom = 8
 		ql.add_theme_stylebox_override("normal", qs)
 		_choice_box.add_child(ql)
 	for i in option_keys.size():
 		var b := Button.new()
-		b.text = "%s  %s" % [GameState.key_hint(str(i + 1)) if GameState.pad else "%d." % (i + 1), tr(option_keys[i])]
+		b.text = tr(option_keys[i])
 		b.add_theme_font_size_override("font_size", 22)
 		b.custom_minimum_size = Vector2(520, 52)
 		# Uzun seçenek alt satıra iner (kutu 520 px'te ortalanır; sağdan taşıp kesiliyordu)
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.focus_mode = Control.FOCUS_NONE
 		# Koyu, neredeyse opak satır: parlak gökyüzü ve tentenin önünde okunmuyordu (varsayılan düğme yarı saydam)
-		b.add_theme_stylebox_override("normal", _choice_style(Color(0.07, 0.07, 0.09, 0.88)))
-		b.add_theme_stylebox_override("hover", _choice_style(Color(0.16, 0.14, 0.1, 0.92)))
-		b.add_theme_stylebox_override("pressed", _choice_style(Color(0.22, 0.18, 0.1, 0.95)))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_color_override("font_color", G.KREM)
+		b.add_theme_color_override("font_hover_color", Color.WHITE)
+		b.add_theme_stylebox_override("normal", _choice_style(Color(0.065, 0.052, 0.042, 0.9), true))
+		b.add_theme_stylebox_override("hover", _choice_style(Color(0.2, 0.15, 0.075, 0.95), true, G.ALTIN))
+		b.add_theme_stylebox_override("pressed", _choice_style(Color(0.32, 0.24, 0.1, 0.97), true, G.ALTIN))
 		b.pressed.connect(func(): _choice_made.emit(i))
+		# Solda basılacak tuşun kapağı (kolda kolun düğmesi)
+		var tk: String = GameState.key_hint(str(i + 1))
+		b.draw.connect(func(): G.tus(b, b.get_theme_font("font"), Vector2(32, b.size.y * 0.5), tk, 0.55 if b.is_hovered() else 0.0))
+		b.mouse_entered.connect(func(): Audio.sfx("ui_select", -18.0))
 		_choice_box.add_child(b)
+		if not GameState.autotest:      # sırayla belirir: gözü yukarıdan aşağı okutur (basış hemen geçerli)
+			b.modulate.a = 0.0
+			b.create_tween().tween_property(b, "modulate:a", 1.0, 0.12).set_delay(0.045 * i)
 	_choice_timer = ColorRect.new()
 	_choice_timer.color = Color("ff5a4a")
 	_choice_timer.custom_minimum_size = Vector2(520, 6)
@@ -3469,13 +3575,9 @@ func playtest_survey() -> Dictionary:
 	return ans
 
 
-func _choice_style(bg: Color) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = bg
-	s.border_width_left = 4
-	s.border_color = C_ACCENT
-	s.set_corner_radius_all(4)
-	s.content_margin_left = 14
+func _choice_style(bg: Color, tuslu := false, kenar := Color(0.79, 0.64, 0.29, 0.6)) -> StyleBoxFlat:
+	var s := G.kutu(bg, kenar, 9, 2 if kenar.a > 0.9 else 1)
+	s.content_margin_left = 62 if tuslu else 14
 	s.content_margin_right = 14
 	return s
 

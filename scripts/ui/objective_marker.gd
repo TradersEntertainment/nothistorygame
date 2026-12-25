@@ -36,7 +36,13 @@ func _ready() -> void:
 	_font = ThemeDB.fallback_font
 
 
+## Yeni hedef verilince işaret büyükten yerine oturur ve bir halka yayılır: "şimdi oraya" göz ucuyla da görülür
+var _yeni_t := 1.0
+
+
 func set_target(t: Variant, h := 1.6) -> void:
+	if t != null and not (typeof(t) == typeof(target) and t == target):
+		_yeni_t = 0.0
 	target = t
 	height = h
 	queue_redraw()
@@ -99,9 +105,11 @@ static func _pos_of(target: Variant, height: float) -> Variant:
 	return null
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	var was := visible
 	visible = _update()
+	if visible:
+		_yeni_t = minf(1.0, _yeni_t + delta / 0.7)
 	if visible or was:
 		queue_redraw()
 
@@ -167,7 +175,11 @@ func _item(cam: Camera3D, p: Variant, col: Color, label: String) -> Dictionary:
 			absf((inner.size.y / 2.0) / d.y) if d.y != 0.0 else INF)
 		sp = center + d * k
 		ang = d.angle()
-	return {"screen": sp, "arrow": arrow, "angle": ang, "dist": cam.global_position.distance_to(pos), "color": col, "label": label}
+	# Yaklaşınca birden kaybolmaz, son iki metrede solar; tam nişangâhın üstündeyse bakılan şeyi örtmez
+	var a := clampf((flat - hide_near) / 2.0, 0.15, 1.0)
+	if not arrow:
+		a *= lerpf(0.45, 1.0, clampf((sp.distance_to(center) - 24.0) / 90.0, 0.0, 1.0))
+	return {"screen": sp, "arrow": arrow, "angle": ang, "dist": cam.global_position.distance_to(pos), "color": Color(col, col.a * a), "label": label, "ana": col == GOLD}
 
 
 ## Kenarda (ya da ekranda) üst üste binen işaretler (yazılarıyla birlikte) kayar: her renk ayrı okunsun. Ekranda ve
@@ -205,14 +217,18 @@ func _draw_item(it: Dictionary) -> void:
 	var c: Color = it["color"]
 	var sc: Vector2 = it["screen"]
 	var ang: float = it["angle"]
-	var shadow := Color(0, 0, 0, 0.55)
+	var shadow := Color(0, 0, 0, 0.55 * c.a)
+	var bk := 1.0
+	if it.get("ana", false) and _yeni_t < 1.0:
+		bk = 1.0 + 0.9 * pow(1.0 - _yeni_t, 3.0)
+		draw_arc(sc, lerpf(14.0, 58.0, 1.0 - pow(1.0 - _yeni_t, 2.0)), 0, TAU, 40, Color(c, c.a * (1.0 - _yeni_t) * 0.8), 3.0, true)
 	if it["arrow"]:
 		var pts := PackedVector2Array([Vector2(16, 0), Vector2(-9, -11), Vector2(-4, 0), Vector2(-9, 11)])
-		var big := Transform2D(ang, Vector2(1.3, 1.3), 0.0, sc)
+		var big := Transform2D(ang, Vector2(1.3, 1.3) * bk, 0.0, sc)
 		draw_colored_polygon(big * pts, shadow)
 		draw_colored_polygon(big * PackedVector2Array([Vector2(14, 0), Vector2(-8, -9), Vector2(-3, 0), Vector2(-8, 9)]), c)
 	else:
-		var r := 13.0
+		var r := 13.0 * bk
 		var dia := PackedVector2Array([sc + Vector2(0, -r), sc + Vector2(r * 0.72, 0), sc + Vector2(0, r), sc + Vector2(-r * 0.72, 0)])
 		var big := PackedVector2Array()
 		for q in dia:
@@ -234,6 +250,6 @@ func _draw_item(it: Dictionary) -> void:
 	# Yazı ekranın kenarında kesilmesin (kenara yapışan okta uzun "görev geride" ipucu)
 	var vw := get_viewport_rect().size.x
 	tp.x = clampf(tp.x, 12.0, vw - w - 12.0)
-	draw_string_outline(_font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.75))
+	draw_string_outline(_font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.75 * c.a))
 	draw_string(_font, tp, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, c)
 

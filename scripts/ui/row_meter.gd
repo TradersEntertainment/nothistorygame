@@ -8,6 +8,7 @@ signal stroke(good: bool)
 ## İbre yeşil pencereye girdi (ritim işareti: kızak çekenlerin davulu, Bölüm 28o)
 signal beat
 
+const G := preload("res://scripts/ui/gosterge.gd")
 const PERIOD := 1.5
 const WIN_A := 0.72
 const WIN_B := 0.9
@@ -18,6 +19,7 @@ var streak := 0
 var enabled := false
 var _flash := 0.0
 var _flash_good := true
+var _flash_x := 0.0
 var _pressed_this := false
 ## Basışın sesi ("" sessiz: kızak çekmede kürek şapırtısı yok); gürültü çubukları (kürek) gösterilsin mi
 var sound := "splash"
@@ -87,6 +89,9 @@ func press() -> void:
 			Audio.sfx(sound, -8.0, 0.9)
 	_flash = 1.0
 	_flash_good = good
+	_flash_x = phase
+	if not good:
+		Fx.trauma(0.07)
 	stroke.emit(good)
 
 
@@ -103,31 +108,29 @@ func speed_factor() -> float:
 
 
 func _draw() -> void:
-	var r := Rect2(Vector2(0, 16), Vector2(size.x, 18))
-	draw_rect(r.grow(3), Color(0, 0, 0, 0.5))
-	draw_rect(r, Color("2a3450"))
-	var w := Rect2(Vector2(size.x * WIN_A, r.position.y), Vector2(size.x * (WIN_B - WIN_A), r.size.y))
-	draw_rect(w, Color("5fcf6a"))
-	var x := size.x * phase
-	draw_rect(Rect2(Vector2(x - 3, r.position.y - 6), Vector2(6, r.size.y + 12)), Color("fff3d6"))
+	var f := get_theme_default_font()
+	var r := Rect2(Vector2(8, 16), Vector2(size.x - 16, 18))
+	G.oluk(self, r)
+	# Pencere ibre yaklaştıkça ışır; içindeyken en parlak
+	var yakin := clampf((phase - WIN_A + 0.3) / 0.3, 0.0, 1.0) if phase <= WIN_B else 0.0
+	G.bolge(self, r, WIN_A, WIN_B, G.YESIL, maxf(yakin * yakin * (0.35 if _pressed_this else 0.85), _flash if _flash_good else 0.0))
+	var renk := G.YESIL.lightened(0.35) if _flash_good else Color("ff6a4a")
+	G.ibre(self, r, r.position.x + r.size.x * phase, G.KREM.lerp(renk, _flash), _flash * 0.8)
+	# Basışın yeri bir an işaretli kalır (erken mi geç mi görülsün)
 	if _flash > 0.0:
-		var c := Color("5fcf6a") if _flash_good else Color("ff5a4a")
-		c.a = _flash
-		draw_rect(r.grow(6), c, false, 3.0)
+		var p := Vector2(r.position.x + r.size.x * _flash_x, r.get_center().y)
+		G.halka(self, p, _flash, renk)
+		draw_line(p + Vector2(0, -13), p + Vector2(0, 13), Color(renk, _flash), 4.0, true)
 	if caption_t > 0.0 and caption != "":
-		var f := get_theme_default_font()
-		var cc := caption_col
-		cc.a = minf(1.0, caption_t * 2.0)
-		draw_string_outline(f, Vector2(0, -6), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, 6, Color(0, 0, 0, cc.a * 0.8))
-		draw_string(f, Vector2(0, -6), caption, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, cc)
+		G.yazi(self, f, Vector2(0, -12), caption, 22, Color(caption_col, minf(1.0, caption_t * 2.0)), size.x)
+	# Seri: dolan elmaslar
+	for i in 6:
+		var dolu := i < streak
+		var son := dolu and i == streak - 1
+		G.elmas(self, Vector2(18 + i * 19, 0), 5.0 + (4.0 * _flash if son and _flash_good else 0.0), G.ALTIN if dolu else Color(0.35, 0.3, 0.24, 0.8))
 	if not show_noise:
-		for i in 6:
-			draw_circle(Vector2(8 + i * 16, 6), 4.0, Color("fff3d6") if i < streak else Color(1, 1, 1, 0.2))
 		return
-	# Gürültü: sağda küçük dalga çubukları
+	# Gürültü: sağda dalga çubukları
 	for i in 5:
 		var on := noise > float(i) / 5.0
-		draw_rect(Rect2(Vector2(size.x + 14 + i * 9, 34 - i * 5), Vector2(6, 6 + i * 5)), Color("ff9a4a") if on else Color(1, 1, 1, 0.2))
-	# Seri
-	for i in 6:
-		draw_circle(Vector2(8 + i * 16, 6), 4.0, Color("fff3d6") if i < streak else Color(1, 1, 1, 0.2))
+		draw_style_box(G.kutu(Color("ff8a4a") if on else Color(0.35, 0.3, 0.24, 0.8), Color(0.05, 0.03, 0.02, 0.85), 3, 1), Rect2(Vector2(size.x + 16 + i * 11, 34 - i * 5), Vector2(8, 7 + i * 5)))

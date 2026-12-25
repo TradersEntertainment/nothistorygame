@@ -257,7 +257,7 @@ func _build() -> void:
 	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hl.add_theme_constant_override("separation", 2)
 	head.add_child(hl)
-	_label(tr("UI_RV_KICKER"), 10, Color(1, 1, 1, 0.55), hl)
+	_label(tr("UI_RV_KICKER"), 12, Color(1, 1, 1, 0.55), hl)
 	_label(tr("UI_CH15_FINAL_" + final_id.to_upper()), 30, C_GOLD, hl, true)
 	_label(tr("UI_CH15_FINAL_" + final_id.to_upper() + "_SUB"), 13, Color(1, 1, 1, 0.8), hl)
 	var hr := VBoxContainer.new()
@@ -277,7 +277,7 @@ func _build() -> void:
 	bar.add_theme_stylebox_override("fill", _box(C_GOLD, 7, Color(0, 0, 0, 0), 0, 0))
 	hr.add_child(bar)
 	var left_n := total - seen
-	var sub := _label(tr("UI_RV_LEFT") % left_n if left_n > 0 else tr("UI_RV_ALL"), 11, Color(1, 1, 1, 0.65), hr)
+	var sub := _label(tr("UI_RV_LEFT") % left_n if left_n > 0 else tr("UI_RV_ALL"), 12, Color(1, 1, 1, 0.65), hr)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	# Büyük bir dal yaşandı ama Nihat tarihi düzeltti: bunu açıkça söyle (en sık "neden bu final?" sorusu)
@@ -290,7 +290,7 @@ func _build() -> void:
 		var nv := VBoxContainer.new()
 		note.add_child(nv)
 		_label(tr("UI_RV_LOST_WORLD") % tr("UI_CH15_FINAL_" + lost.to_upper()), 15, Color.WHITE, nv, true)
-		_label(tr("UI_RV_LOST_HOW"), 11, Color(1, 1, 1, 0.8), nv)
+		_label(tr("UI_RV_LOST_HOW"), 12, Color(1, 1, 1, 0.8), nv)
 
 	# ---------------------------------------------------------------- gövde: yol + kaçırılanlar
 	var body := HBoxContainer.new()
@@ -304,7 +304,7 @@ func _build() -> void:
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 10)
 	root.add_child(foot)
-	_label(tr("UI_RV_FOOT"), 10, Color(1, 1, 1, 0.5), foot).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label(tr("UI_RV_FOOT"), 12, Color(1, 1, 1, 0.5), foot).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_button(tr("UI_RV_JOURNEY"), func(): finished.emit("journey", 0), foot)
 	_button(tr("UI_RV_MAP"), func(): OS.shell_open("https://tradersentertainment.github.io/nothistorygamedemo/story.html?lang=" + TranslationServer.get_locale().substr(0, 2)), foot)
 	_button(tr("UI_RV_MENU"), func(): finished.emit("menu", 0), foot)
@@ -332,7 +332,7 @@ func _build_path(parent: Control) -> void:
 	v.add_theme_constant_override("separation", 4)
 	panel.add_child(v)
 	_label(tr("UI_RV_PATH"), 19, C_INK, v, true)
-	_label(tr("UI_RV_PATH_SUB"), 10, C_MUTED, v)
+	_label(tr("UI_RV_PATH_SUB"), 12, C_MUTED, v)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -354,7 +354,7 @@ func _build_path(parent: Control) -> void:
 		txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		txt.add_theme_constant_override("separation", 0)
 		row.add_child(txt)
-		_label("%s · %s" % [tr("UI_RV_CHAPTER") % GameState.display_no(ch), _chapter_title(ch, o)], 10, C_MUTED, txt)
+		_label("%s · %s" % [tr("UI_RV_CHAPTER") % GameState.display_no(ch), _chapter_title(ch, o)], 12, C_MUTED, txt)
 		_label("%s  %s" % [GameState.display_outcome(o), _outcome_label(o)], 13, C_INK, txt)
 		if ch in reached:
 			var b := _button("↺", func(): finished.emit("rewind", ch), row, false, 14)
@@ -374,7 +374,7 @@ func _build_missed(parent: Control) -> void:
 	v.add_theme_constant_override("separation", 8)
 	parent.add_child(v)
 	_label(tr("UI_RV_MISSED"), 19, Color.WHITE, v, true)
-	_label(tr("UI_RV_MISSED_SUB"), 10, Color(1, 1, 1, 0.6), v)
+	_label(tr("UI_RV_MISSED_SUB"), 12, Color(1, 1, 1, 0.6), v)
 	var sc := ScrollContainer.new()
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -441,19 +441,21 @@ func _final_card(grid: GridContainer, it: Dictionary) -> void:
 	var name := tr("UI_CH15_FINAL_" + fid.to_upper())
 	_label(("✓ " if it["seen"] else "") + name, 15, C_GOLD if not it["seen"] else Color(1, 1, 1, 0.55), v, true)
 	if not it["seen"]:
-		_label(tr("UI_RV_TEASE_" + fid.to_upper()), 11, Color(1, 1, 1, 0.82), v)
+		var tk := "UI_RV_TEASE_" + fid.to_upper()
+		if tr(tk) != tk:      # metni yazılmamış final: anahtar adı ekrana çıkmasın
+			_label(tr(tk), 13, Color(1, 1, 1, 0.85), v)
 	if gap == -2:
-		_label(tr("UI_RV_SECRET"), 10, Color(1, 1, 1, 0.5), v)
+		_label(tr("UI_RV_SECRET"), 12, Color(1, 1, 1, 0.6), v)
 		return
 	# Rota: tutan adımlar ✓, ilk tutmayan → (değiştirilecek karar), sonrakiler ·
 	for i in route.size():
 		var mark := "✓" if (gap < 0 or i < gap) else ("→" if i == gap else "·")
-		var col := Color(0.55, 0.85, 0.6) if mark == "✓" else (Color.WHITE if mark == "→" else Color(1, 1, 1, 0.45))
-		_label("%s %s" % [mark, _step_text(route[i])], 10, col, v)
+		var col := Color(0.55, 0.85, 0.6) if mark == "✓" else (Color.WHITE if mark == "→" else Color(1, 1, 1, 0.6))
+		_label("%s %s" % [mark, _step_text(route[i])], 12, col, v)
 	if gap >= 0 and int(route[gap]["ch"]) >= 10 and not outcomes.has(int(route[gap]["ch"])) and int(it["back"]) == 9:
-		_label(tr("UI_RV_UNREACHED") % GameState.display_no(int(route[gap]["ch"])), 10, Color(1, 0.8, 0.5), v)
+		_label(tr("UI_RV_UNREACHED") % GameState.display_no(int(route[gap]["ch"])), 12, Color(1, 0.8, 0.5), v)
 	if gap >= 0 and route[gap].get("nihat", false) and int(it["back"]) == 5:
-		_label(tr("UI_RV_NIHAT_HOW"), 10, Color(1, 0.8, 0.5), v)
+		_label(tr("UI_RV_NIHAT_HOW"), 12, Color(1, 0.8, 0.5), v)
 	var back: int = it["back"]
 	if gap >= 0:
 		var n := maxi(1, 15 - back)

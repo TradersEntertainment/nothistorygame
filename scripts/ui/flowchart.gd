@@ -80,94 +80,180 @@ func _state(id: String) -> String:
 	return "locked"
 
 
+## Açılış: yol baştan sona çizilir, geçilen düğümler sırayla oturur, en son damga vurulur (toplam ≈ 1,6 sn; tuş beklemez)
+const G := preload("res://scripts/ui/gosterge.gd")
+const ACILIS := 1.6
+const KIRMIZI := Color("b3262d")
+var _t := 0.0
+var _damga := false
+
+
+func _process(delta: float) -> void:
+	if _t >= ACILIS + 0.4:
+		return
+	_t += delta
+	if _t >= ACILIS and not _damga:
+		_damga = true
+		Audio.sfx("stamp", -9.0)
+	queue_redraw()
+
+
+## Verilen yükseklikteki düğümün yerine oturma payı 0..1 (yukarıdakiler önce)
+func _pay(y: float) -> float:
+	if GameState.autotest:
+		return 1.0
+	return clampf((_t - 0.15 - clampf(y / maxf(size.y, 1.0), 0.0, 1.0) * 1.25) / 0.28, 0.0, 1.0)
+
+
+func _zipla(p: float) -> float:
+	return 1.0 + sin(p * PI) * 0.09
+
+
 func _draw() -> void:
 	var font := ThemeDB.fallback_font
+	var bfont: Font = load(Hud.FONT_TITLE) if ResourceLoader.exists(Hud.FONT_TITLE) else font
 	draw_rect(Rect2(Vector2.ZERO, size), C_BG)
-	# Kâğıt dokusu: ince yatay çizgiler
+	# Kâğıt: ince satır çizgileri, kenarlara doğru koyulan sararma, çift çerçeve
 	var y := 0.0
 	while y < size.y:
 		draw_line(Vector2(0, y), Vector2(size.x, y), Color(0, 0, 0, 0.03), 1.0)
 		y += 24.0
+	for k in 14:
+		draw_rect(Rect2(Vector2.ZERO, size).grow(-k * 5.0), Color(0.42, 0.28, 0.1, 0.012 * (14 - k)), false, 10.0)
+	draw_rect(Rect2(Vector2.ZERO, size).grow(-9.0), Color(C_INK, 0.55), false, 2.0)
+	draw_rect(Rect2(Vector2.ZERO, size).grow(-14.0), Color(C_INK, 0.25), false, 1.0)
 	var left := 0.0
 	if strip != null:
-		var sh := 72.0
+		var sh := 66.0
 		var sw := sh * strip.get_width() / float(strip.get_height())
-		draw_texture_rect(strip, Rect2(Vector2(24, 16), Vector2(sw, sh)), false)
-		draw_rect(Rect2(Vector2(24, 16), Vector2(sw, sh)), C_INK, false, 2.0)
+		var sr := Rect2(Vector2(24, 22), Vector2(sw, sh))
+		draw_style_box(_golge(3), sr)
+		draw_texture_rect(strip, sr, false)
+		draw_rect(sr, C_INK, false, 2.0)
 		left = 24.0 + sw + 12.0
 	# Başlık: kapak şeridinin altına girmesin; sığmıyorsa şeridin sağındaki alanda ortalanır, gerekirse küçülür
-	var fs := 30
-	while fs > 18 and font.get_string_size(Siege.fill_number(title_text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 2.0 * left:
-		fs -= 2
-	if font.get_string_size(Siege.fill_number(title_text), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= size.x - 2.0 * left:
-		draw_string(font, Vector2(0, 52), Siege.fill_number(title_text), HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, C_INK)
+	var baslik := Siege.fill_number(title_text)
+	var fs := 28
+	while fs > 17 and bfont.get_string_size(baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 2.0 * left - 40.0:
+		fs -= 1
+	if bfont.get_string_size(baslik, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= size.x - 2.0 * left - 40.0:
+		draw_string(bfont, Vector2(0, 54), baslik, HORIZONTAL_ALIGNMENT_CENTER, size.x, fs, C_INK)
 	else:
-		draw_string(font, Vector2(left, 52), Siege.fill_number(title_text), HORIZONTAL_ALIGNMENT_CENTER, size.x - left - 12.0, fs, C_INK)
-	draw_line(Vector2(size.x * 0.2, 66), Vector2(size.x * 0.8, 66), C_INK, 2.0)
+		draw_string(bfont, Vector2(left, 54), baslik, HORIZONTAL_ALIGNMENT_CENTER, size.x - left - 24.0, G.sigan(bfont, baslik, fs, size.x - left - 24.0), C_INK)
+	draw_line(Vector2(size.x * 0.2, 67), Vector2(size.x * 0.8, 67), C_INK, 2.0)
+	G.elmas(self, Vector2(size.x * 0.5, 67), 5.0, KIRMIZI)
 	# Osmanlı tarafı: sıradaki bölümün kısa tanıtımı (başlığın altında; düğümler bunun altından başlar)
 	var nxt := Siege.recap(get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "NEXT")
 	_fit_band(nxt != "")
 	if nxt != "":
 		var line := tr("UI_RECAP_NEXT_HEAD") + " " + nxt
-		var nfs0 := 16
-		while nfs0 > 11 and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs0).x > size.x - 40.0:
-			nfs0 -= 1
-		draw_string(font, Vector2(20, 92), line, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0, nfs0, Color(0.78, 0.15, 0.18))
+		draw_string(font, Vector2(20, 94), line, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40.0, G.sigan(font, line, 17, size.x - 60.0), KIRMIZI)
 
-	# Kenarlar
-	for e in edges:
-		var a := _find(e[0])
-		var b := _find(e[1])
-		if a.is_empty() or b.is_empty():
-			continue
-		var ra := _node_rect(a)
-		var rb := _node_rect(b)
-		var from := Vector2(ra.get_center().x, ra.end.y)
-		var to := Vector2(rb.get_center().x, rb.position.y)
-		var both := taken.has(e[0]) and taken.has(e[1])
-		var col := C_TAKEN if both else C_LOCKED
-		var mid_y := (from.y + to.y) * 0.5
-		draw_polyline(PackedVector2Array([from, Vector2(from.x, mid_y), Vector2(to.x, mid_y), to]), col, 3.0 if both else 2.0)
+	# Kenarlar: önce geçilmeyenler, üstlerine geçilen yol (çizilerek iner)
+	for gecilen: bool in [false, true]:
+		for e in edges:
+			var a := _find(e[0])
+			var b := _find(e[1])
+			if a.is_empty() or b.is_empty() or (taken.has(e[0]) and taken.has(e[1])) != gecilen:
+				continue
+			var ra := _node_rect(a)
+			var rb := _node_rect(b)
+			var from := Vector2(ra.get_center().x, ra.end.y)
+			var to := Vector2(rb.get_center().x, rb.position.y)
+			var mid_y := (from.y + to.y) * 0.5
+			var pts := PackedVector2Array([from, Vector2(from.x, mid_y), Vector2(to.x, mid_y), to])
+			if not gecilen:
+				draw_polyline(pts, C_LOCKED, 2.0, true)
+				continue
+			var p := _pay(rb.position.y)
+			if p > 0.0:
+				var yol := _kes(pts, p)
+				draw_polyline(yol, Color(C_TAKEN, 0.22), 9.0, true)
+				draw_polyline(yol, C_TAKEN, 4.0, true)
 
 	# Düğümler
 	for n in nodes:
 		var r := _node_rect(n)
 		var st := _state(n["id"])
 		var text: String = GameState.fill_outcomes(tr(n["key"]))
-		if n.get("outcome", false):
+		var son: bool = n.get("outcome", false)
+		if son:
 			# Numara ekrandaki bölüm numarasından: kuşatmada tarafa göre değişir ("26.1" → Bizans'ta 24.1, Osmanlı'da 30.1)
 			text = GameState.display_outcome(String(n["id"])) + " " + text
 		# Sonuç düğümünde soldaki yuvarlak işaret yazının ilk harfini örtmesin: yazı işaretin sağından başlar
-		var pad := 20.0 if n.get("outcome", false) else 0.0
-		var nfs := 18       # uzun ad kutuya sığmıyorsa küçülür (taşıp kesiliyordu)
-		while nfs > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, nfs).x > r.size.x - pad - 10.0:
-			nfs -= 1
+		var pad := 20.0 if son else 0.0
+		var nfs := G.sigan(font, text, 18, r.size.x - pad - 14.0)       # uzun ad kutuya sığmıyorsa küçülür
+		var ty := r.size.y * 0.5 + font.get_ascent(nfs) * 0.5 - font.get_descent(nfs) * 0.5
 		match st:
 			"taken":
-				draw_rect(r, C_TAKEN)
-				draw_string(font, r.position + Vector2(pad, 30), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - pad, nfs, Color.WHITE)
+				var p := _pay(r.position.y)
+				draw_style_box(G.kutu(Color("ddd3bc"), C_LOCKED, 7, 2), r)
+				if p > 0.0:
+					draw_set_transform(r.get_center() * (1.0 - _zipla(p)), 0.0, Vector2.ONE * _zipla(p))
+					draw_style_box(_golge(8), r)
+					draw_style_box(G.kutu(Color(C_TAKEN, p), Color(G.ALTIN if son else C_TAKEN.darkened(0.25), p), 7, 3 if son else 2), r)
+					draw_string(font, r.position + Vector2(pad, ty), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - pad, nfs, Color(1, 1, 1, p))
+					draw_set_transform(Vector2.ZERO)
 			"seen":
-				draw_rect(r, C_BG)
-				draw_rect(r, C_SEEN, false, 2.0)
-				draw_string(font, r.position + Vector2(pad, 30), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - pad, nfs, C_SEEN)
+				draw_style_box(G.kutu(C_BG, C_SEEN, 7, 2), r)
+				draw_string(font, r.position + Vector2(pad, ty), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - pad, nfs, Color("5d5346"))
 			_:
-				draw_rect(r, Color("ddd3bc"))
-				draw_rect(r, C_LOCKED, false, 2.0)
-				draw_string(font, r.position + Vector2(0, 32), "?", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 26, C_LOCKED)
-		if n.get("outcome", false):
-			# Sonuç düğümleri yuvarlak köşeli bir işaretle ayrılır
-			draw_circle(r.position + Vector2(12, r.size.y * 0.5), 5.0, Color.WHITE if st == "taken" else C_LOCKED)
+				draw_style_box(G.kutu(Color("ddd3bc"), C_LOCKED, 7, 2), r)
+				draw_string(font, r.position + Vector2(0, 32), "?", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 24, Color("a2967d"))
+		if son:
+			# Sonuç düğümleri elmas işaretle ayrılır
+			G.elmas(self, r.position + Vector2(15, r.size.y * 0.5), 5.0, G.ALTIN if st == "taken" else C_LOCKED)
 
 	# Alt bilgiler
-	var fy := size.y - 118.0
+	var fy := size.y - 116.0
 	for line in footer_lines:
-		draw_string(font, Vector2(0, fy), Siege.fill_number(line), HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, C_INK)
+		var ft := Siege.fill_number(line)
+		draw_string(font, Vector2(24, fy), ft, HORIZONTAL_ALIGNMENT_CENTER, size.x - 48.0, G.sigan(font, ft, 18, size.x - 60.0), C_INK)
 		fy += 26.0
 
-	# Damga (eğik)
-	var stamp_center := Vector2(size.x - 240, 150)
-	draw_set_transform(stamp_center, -0.18, Vector2.ONE)
-	draw_rect(Rect2(Vector2(-210, -34), Vector2(420, 60)), Color(0.78, 0.15, 0.18, 0.75), false, 3.0)
-	draw_string(font, Vector2(-205, 2), tr("UI_FLOW_STAMP"), HORIZONTAL_ALIGNMENT_CENTER, 410, 12, Color(0.78, 0.15, 0.18, 0.85))
-	draw_string(font, Vector2(-205, 20), "ZAMAN BÜROSU · FORM Z-0", HORIZONTAL_ALIGNMENT_CENTER, 410, 14, Color(0.78, 0.15, 0.18, 0.85))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# Damga (eğik): sağ altta, düğümlerin ve alt bilgilerin dışında
+	var v := 1.0 if GameState.autotest else clampf((_t - ACILIS + 0.12) / 0.16, 0.0, 1.0)
+	if v > 0.0:
+		var en := 280.0
+		var olc := lerpf(1.7, 1.0, v * v)
+		draw_set_transform(Vector2(size.x - en * 0.5 - 34.0, size.y - 66.0 - 116.0 * float(_sigmaz(en))), -0.12, Vector2.ONE * olc)
+		var mur := Color(KIRMIZI, 0.8 * v)
+		draw_style_box(G.kutu(Color(KIRMIZI, 0.05 * v), mur, 6, 3), Rect2(Vector2(-en * 0.5, -29), Vector2(en, 58)))
+		draw_string(bfont, Vector2(-en * 0.5 + 8.0, -3), "ZAMAN BÜROSU", HORIZONTAL_ALIGNMENT_CENTER, en - 16.0, 19, mur)
+		var alt := tr("UI_FLOW_STAMP")
+		draw_string(font, Vector2(-en * 0.5 + 8.0, 17), alt, HORIZONTAL_ALIGNMENT_CENTER, en - 16.0, G.sigan(font, alt, 13, en - 18.0), mur)
+		draw_set_transform(Vector2.ZERO)
+
+
+## Alt bilgi satırları damganın sütununa kadar uzuyorsa damga bir kat yukarı çıkar
+func _sigmaz(en: float) -> bool:
+	var font := ThemeDB.fallback_font
+	for line in footer_lines:
+		if font.get_string_size(Siege.fill_number(line), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x * 0.5 > size.x * 0.5 - en - 50.0:
+			return true
+	return false
+
+
+func _golge(boy: int) -> StyleBoxFlat:
+	var g := G.kutu(Color(0, 0, 0, 0.0), Color(0, 0, 0, 0), 7, 0)
+	g.shadow_color = Color(0.2, 0.12, 0.04, 0.32)
+	g.shadow_size = boy
+	g.shadow_offset = Vector2(2, 3)
+	return g
+
+
+## Çizginin baştan p (0..1) kadarı
+static func _kes(pts: PackedVector2Array, p: float) -> PackedVector2Array:
+	var top := 0.0
+	for i in pts.size() - 1:
+		top += pts[i].distance_to(pts[i + 1])
+	var kal := top * p
+	var out := PackedVector2Array([pts[0]])
+	for i in pts.size() - 1:
+		var u := pts[i].distance_to(pts[i + 1])
+		if kal <= u:
+			out.append(pts[i].lerp(pts[i + 1], kal / maxf(u, 0.001)))
+			break
+		out.append(pts[i + 1])
+		kal -= u
+	return out

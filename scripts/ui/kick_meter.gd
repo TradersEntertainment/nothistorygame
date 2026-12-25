@@ -3,6 +3,7 @@ extends Control
 ## Tekme gücü çubuğu: imleç gidip gelir, oyuncu yeşil bölgede basar.
 ## Sol: zayıf (gri), orta-sağ: tam (yeşil), en sağ: fazla sert (kırmızı).
 
+const G := preload("res://scripts/ui/gosterge.gd")
 const WEAK_END := 0.55
 const SWEET_END := 0.85
 
@@ -31,17 +32,20 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	var font := ThemeDB.fallback_font
+	var font := get_theme_default_font()
 	var w := size.x
-	var bar := Rect2(0, 30, w, 26)
-	draw_rect(bar.grow(4), Color(0.08, 0.1, 0.14, 0.85))
-	draw_rect(Rect2(bar.position, Vector2(w * WEAK_END, bar.size.y)), Color("5b6270"))
-	draw_rect(Rect2(bar.position + Vector2(w * WEAK_END, 0), Vector2(w * (SWEET_END - WEAK_END), bar.size.y)), Color("3fbf6a"))
-	draw_rect(Rect2(bar.position + Vector2(w * SWEET_END, 0), Vector2(w * (1.0 - SWEET_END), bar.size.y)), Color("e2483b"))
-	var x := w * clampf(value, 0.0, 1.0)
-	var cursor := Color.WHITE.lerp(Color("ffd60a"), flash)
-	draw_rect(Rect2(x - 4, bar.position.y - 8, 8, bar.size.y + 16), cursor)
+	var bar := Rect2(8, 34, w - 16, 20)
+	var v := clampf(value, 0.0, 1.0)
+	var z := zone(v)
+	G.oluk(self, bar)
+	G.bolge(self, bar, 0.0, WEAK_END, G.GRI)
+	G.bolge(self, bar, SWEET_END, 1.0, G.KIRMIZI)
+	# Yeşil bölge ibre yaklaştıkça ışır: basılacak an gözle beklenir
+	var orta := (WEAK_END + SWEET_END) * 0.5
+	G.bolge(self, bar, WEAK_END, SWEET_END, G.YESIL, maxf(flash if z == "sweet" else 0.0, clampf(1.0 - absf(v - orta) / 0.3, 0.0, 1.0) * 0.7))
+	var c: Color = {"weak": Color("b8b2a4"), "sweet": G.YESIL.lightened(0.35), "strong": Color("ff7a5a")}[z]
+	var x := bar.position.x + bar.size.x * v
+	G.ibre(self, bar, x, G.KREM.lerp(c, flash), flash)
+	G.halka(self, Vector2(x, bar.get_center().y), flash, c)
 	if label_text != "":
-		var ts := font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
-		draw_string_outline(font, Vector2((w - ts.x) / 2.0, 20), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 9, Color(0, 0, 0, 0.95))
-		draw_string(font, Vector2((w - ts.x) / 2.0, 20), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, Color("ffd60a"))
+		G.yazi(self, font, Vector2(-60, 18), label_text, 22, G.ALTIN, w + 120.0)

@@ -5,6 +5,8 @@ extends Control
 ## - Doğruyu söyletme olasılığı %: sorguda canlı değişen yüzde.
 ## Değişince kısa bir parlama ve "+10" / "−15" gibi uçan bir fark yazısı çıkar.
 
+const G := preload("res://scripts/ui/gosterge.gd")
+
 var loyalty := 60.0
 var persuade := -1.0          # < 0: gizli
 var _shown_loyalty := 60.0
@@ -56,39 +58,39 @@ func _draw() -> void:
 	var font := ThemeDB.fallback_font
 	var w := size.x
 	var rows := 2 if persuade >= 0.0 else 1
-	draw_rect(Rect2(0, 0, w, 70 * rows + 10), Color(0.06, 0.07, 0.1, 0.78))
+	draw_style_box(G.kutu(Color(0.06, 0.05, 0.045, 0.84), G.PIRINC.darkened(0.15), 12, 2), Rect2(0, 0, w, 70 * rows + 12))
 	# Damga
 	var c := Vector2(42, 42)
 	var f := clampf(_shown_loyalty / 100.0, 0.0, 1.0)
 	var ink := Color("c8323a")
 	ink.a = lerpf(0.25, 1.0, f)
-	draw_arc(c, 28, 0, TAU, 40, ink, 5.0)
-	draw_arc(c, 21, 0, TAU, 40, ink, 2.0)
+	draw_arc(c, 28, 0, TAU, 40, ink, 5.0, true)
+	draw_arc(c, 21, 0, TAU, 40, ink, 2.0, true)
 	var stamp := tr("UI_STAMP")
 	var ts := font.get_string_size(stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
 	draw_string(font, c + Vector2(-ts.x / 2, 5), stamp, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, ink)
 	# Çatlaklar: 50 altı bir, 35 altı üç
-	var crack := Color(0.06, 0.07, 0.1, 0.95)
+	var crack := Color(0.06, 0.05, 0.045, 0.95)
 	if _shown_loyalty < 50.0:
 		draw_polyline(PackedVector2Array([c + Vector2(-6, -30), c + Vector2(2, -12), c + Vector2(-4, 2), c + Vector2(6, 14)]), crack, 3.0)
 	if _shown_loyalty < 35.0:
 		draw_polyline(PackedVector2Array([c + Vector2(30, 4), c + Vector2(12, 8), c + Vector2(4, -2)]), crack, 3.0)
 		draw_polyline(PackedVector2Array([c + Vector2(-26, 18), c + Vector2(-12, 10), c + Vector2(-2, 16)]), crack, 3.0)
-	draw_string(font, Vector2(84, 30), _loy_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("6ff2c8"))
-	draw_string(font, Vector2(84, 58), "%d" % roundi(_shown_loyalty), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color.WHITE)
+	draw_string(font, Vector2(84, 30), _loy_label, HORIZONTAL_ALIGNMENT_LEFT, w - 96.0, G.sigan(font, _loy_label, 16, w - 96.0), G.ALTIN)
+	draw_string(font, Vector2(84, 58), "%d" % roundi(_shown_loyalty), HORIZONTAL_ALIGNMENT_LEFT, -1, 28, G.KREM)
 	# Doğruyu söyletme olasılığı
 	if persuade >= 0.0:
 		var y := 80.0
-		draw_string(font, Vector2(14, y + 18), _per_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color("6ff2c8"))
+		draw_string(font, Vector2(14, y + 18), _per_label, HORIZONTAL_ALIGNMENT_LEFT, w - 28.0, G.sigan(font, _per_label, 16, w - 28.0), G.ALTIN)
 		draw_string(font, Vector2(14, y + 50), "%%%d" % roundi(_shown_persuade), HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("ffd60a"))
-		var bar := Rect2(96, y + 30, w - 112, 14)
-		draw_rect(bar, Color(1, 1, 1, 0.12))
-		draw_rect(Rect2(bar.position, Vector2(bar.size.x * _shown_persuade / 100.0, bar.size.y)), Color("ffd60a"))
+		var bar := Rect2(106, y + 30, w - 130, 12)
+		G.oluk(self, bar)
+		G.bolge(self, bar, 0.0, _shown_persuade / 100.0, G.KIRMIZI.lerp(G.ALTIN, clampf(_shown_persuade / 50.0, 0.0, 1.0)).lerp(G.YESIL, clampf(_shown_persuade / 50.0 - 1.0, 0.0, 1.0)))
 	# Uçan farklar
 	for p in _pops:
 		var t: float = p["t"]
 		var col: Color = p["color"]
 		col.a = clampf(1.4 - t, 0.0, 1.0)
 		var py := (58.0 if p["row"] == 0 else 130.0) - t * 22.0
-		draw_string_outline(font, Vector2(200, py), p["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 5, Color(0, 0, 0, col.a * 0.7))
-		draw_string(font, Vector2(200, py), p["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, col)
+		draw_string_outline(font, Vector2(228, py), p["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, 5, Color(0, 0, 0, col.a * 0.7))
+		draw_string(font, Vector2(228, py), p["text"], HORIZONTAL_ALIGNMENT_LEFT, -1, 24, col)

@@ -53,15 +53,10 @@ var _karisan: Dictionary = {}      # basılı tutulan karıştırma notası
 
 # Dünya
 var merkez := Vector3.INF         # kazanın yerdeki ortası (boşsa "mg:cauldron" etkileşim noktasından)
-var _kok: Node3D
-var _cam: Camera3D
 var _cam0 := Transform3D.IDENTITY
 var _cam1 := Transform3D.IDENTITY
 var _cam_fov0 := 70.0
 var _cam_t := 0.0
-var _eski_cam: Camera3D
-var _gizli: Array = []
-var _hud_gizli: Array = []
 var _kadri: Person
 var _cirak: Array[Person] = []
 var _askerler: Array = []         # aşı bekleyenler
@@ -81,9 +76,6 @@ var _don := 0.0
 var _zaman := 0.0
 var _tekme := 0.0
 var _ucan: Array = []             # oluğun üstünde yükselen kısa yazılar [{s, c, i, t}]
-var _konusma_t := 0.0
-var _balon: PanelContainer
-var _balon_y: Label
 
 
 func _init() -> void:
@@ -245,47 +237,10 @@ func _sahne_kur() -> void:
 	_kurek_yer(_kurek_h)
 
 
-## Bölümün göstergeleri (hedef, küçük harita, çanta) oyun bitene dek görünmez; seçim ve altyazı kutusuna dokunulmaz
-func _hud_sus(hud: Node) -> void:
-	if hud == null:
-		return
-	for c in hud.get_children():
-		if c is CanvasItem and c != self and (c as CanvasItem).visible and not c in [hud.get("_choice_box"), hud.get("_sub_box")]:
-			(c as CanvasItem).visible = false
-			if not c in _hud_gizli:
-				_hud_gizli.append(c)
-
-
-func _gizle(n: Node3D) -> void:
-	if n.visible:
-		n.visible = false
-		_gizli.append(n)
-
-
 func _kurek_yer(uc: Vector3) -> void:
 	var sap := Vector3(0.02 - uc.x * 0.4, 0.45, 0.93).normalized()
 	var x := sap.cross(Vector3.UP).normalized()
 	_kurek.transform = Transform3D(Basis(x, sap, x.cross(sap)), uc)
-
-
-func _sahne_topla() -> void:
-	if _cam and is_instance_valid(_eski_cam):
-		_eski_cam.current = true
-	for n in _gizli:
-		if is_instance_valid(n):
-			n.visible = true
-	for n in _hud_gizli:
-		if is_instance_valid(n):
-			n.visible = true
-	_gizli.clear()
-	_hud_gizli.clear()
-	if is_instance_valid(_kok):
-		_kok.queue_free()
-	_kok = null
-
-
-func _exit_tree() -> void:
-	_sahne_topla()
 
 
 ## Malzemenin havada uçan ağı (elde avuç avuç, iri okunur; kazanın içine düşer)
@@ -725,10 +680,7 @@ func _dunya(delta: float) -> void:
 	_konusma_t -= delta
 	if _kadri:
 		_kadri.talking = _voice != null and _voice.playing
-	_balon.visible = _konusma_t > 0.0 or (_voice != null and _voice.playing) or _state == "result"
-	if _balon.visible and _kadri:
-		var ek := _cam.unproject_position(_kadri.global_position + Vector3(0, 1.62, 0))
-		_balon.position = Vector2(clampf(ek.x + 74.0, 10.0, area.size.x - _balon.size.x - 14.0), clampf(ek.y - _balon.size.y * 0.5, 60.0, area.size.y * 0.5))
+	_balon_yer(_kadri, _state == "result")
 
 
 func _cirak_poz(i: int, a: String) -> void:
@@ -738,51 +690,8 @@ func _cirak_poz(i: int, a: String) -> void:
 
 # ---------------------------------------------------------------- yazılar ve çizim
 
-func _balon_kur() -> void:
-	_balon = PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color("f4ead2")
-	sb.set_corner_radius_all(12)
-	sb.border_color = C_FRAME.darkened(0.25)
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(11)
-	sb.shadow_color = Color(0, 0, 0, 0.3)
-	sb.shadow_size = 6
-	_balon.add_theme_stylebox_override("panel", sb)
-	_balon_y = Label.new()
-	_balon_y.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_balon_y.add_theme_font_size_override("font_size", 18)
-	_balon_y.add_theme_color_override("font_color", C_INK)
-	_balon_y.custom_minimum_size = Vector2(clampf(area.size.x * 0.21, 200.0, 330.0), 0)
-	_balon.add_child(_balon_y)
-	_balon.visible = false
-	area.add_child(_balon)
-
-
-func say(text: String) -> void:
-	_balon_y.text = tr(text)
-	_balon.reset_size()
-	_konusma_t = 1.6 + _balon_y.text.length() * 0.055
-	Hud._audit(host_speaker, text)
-	var hud := get_tree().get_first_node_in_group("hud") as Hud
-	var vs := hud.voice_stream(text) if hud else null
-	if vs:
-		if _voice == null:
-			_voice = AudioStreamPlayer.new()
-			_voice.bus = "Voice" if AudioServer.get_bus_index("Voice") >= 0 else "Master"
-			add_child(_voice)
-		_voice.stream = vs
-		_voice.pitch_scale = GameState.voice_speed()
-		_voice.play()
-
-
 func _ekran(x: float, y: float, z: float) -> Vector2:
 	return _cam.unproject_position(_d(x, y, z))
-
-
-func _yazi(f: Font, p: Vector2, t: String, boy: int, c: Color, en := -1.0, hiza := HORIZONTAL_ALIGNMENT_CENTER) -> void:
-	area.draw_string_outline(f, p, t, hiza, en, boy, maxi(5, boy / 4), Color(0.05, 0.03, 0.02, 0.85 * c.a))
-	area.draw_string(f, p, t, hiza, en, boy, c)
 
 
 ## Basık halka (çorbanın yüzeyinde yatar)
@@ -795,32 +704,13 @@ func _yatik(c: Vector2, r: float, col: Color, w: float, bas := 0.0, son := TAU) 
 	area.draw_polyline(pts, col, w, true)
 
 
-func _rozet(c: Vector2, t: String, col: Color, parla := 0.0, en := 38.0) -> void:
-	var r := Rect2(c - Vector2(en, 36) * 0.5, Vector2(en, 36))
-	area.draw_style_box(_kutu(Color(0.09, 0.06, 0.04, 0.9).lerp(col, parla * 0.7), col, 8), r)
-	area.draw_string(ThemeDB.fallback_font, r.position + Vector2(0, 26), t, HORIZONTAL_ALIGNMENT_CENTER, en, 21, C_CREAM)
-
-
-func _kutu(zemin: Color, kenar: Color, yari: int, kal := 2) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = zemin
-	sb.border_color = kenar
-	sb.set_border_width_all(kal)
-	sb.set_corner_radius_all(yari)
-	return sb
-
-
 func _draw_area() -> void:
 	if _kok == null or _cam == null:
 		return
 	var s := area.size
 	var f := ThemeDB.fallback_font
 	var tf := title_font if title_font else f
-	# Üst ve alt kenar karartması: yazılar gökyüzünde de okunsun
-	for k: Array in [[0.0, 120.0, 0.6], [s.y, s.y - 130.0, 0.85]]:
-		var c0 := Color(0.04, 0.025, 0.015, k[2])
-		var c1 := Color(c0, 0.0)
-		area.draw_polygon(PackedVector2Array([Vector2(0, k[0]), Vector2(s.x, k[0]), Vector2(s.x, k[1]), Vector2(0, k[1])]), PackedColorArray([c0, c0, c1, c1]))
+	_kenar_golge()
 	if _state == "pick":
 		_draw_pick()
 		return
@@ -911,35 +801,12 @@ func _draw_puan(f: Font, tf: Font) -> void:
 
 
 func _draw_sonuc(f: Font, tf: Font) -> void:
-	var s := area.size
-	var k := clampf(_result_t / 0.3, 0.0, 1.0)
-	k = 1.0 - pow(1.0 - k, 3.0)
-	var en := 420.0
-	var boy := 250.0
-	var r := Rect2(Vector2(s.x * 0.5 - en * 0.5, s.y - 92.0 - boy * k), Vector2(en, boy))
-	var kg := _kutu(Color("efe2c2"), Color("b8904a"), 10, 3)
-	kg.shadow_color = Color(0, 0, 0, 0.45)
-	kg.shadow_size = 14
-	area.draw_style_box(kg, r)
-	area.draw_rect(r.grow(-9), Color("b8904a"), false, 1.5)
 	var puan := int(round(_points * clampf((_result_t - 0.15) / 0.7, 0.0, 1.0)))
-	var iyi := _points > kadri_score if duel else _points >= 80.0
-	area.draw_string(tf, r.position + Vector2(0, 44), tr(_recipe["name"]), HORIZONTAL_ALIGNMENT_CENTER, en, 24, C_INK)
-	area.draw_string(tf, r.position + Vector2(0, 118), str(puan) if not duel else "%d : %d" % [puan, kadri_score], HORIZONTAL_ALIGNMENT_CENTER, en, 66, Color("a86a12") if iyi else Color("9a3a28"))
 	var dolu := 0
 	for e: float in [45.0, 80.0, 93.0]:
 		dolu += 1 if _points >= e else 0
-	for i in 3:
-		var a := clampf((_result_t - 0.75 - i * 0.18) / 0.2, 0.0, 1.0)
-		var c := r.position + Vector2(en * 0.5 + (i - 1) * 46.0, 152)
-		_star(area, c, 15.0, Color("cdb98c"))
-		if i < dolu and a > 0.0:
-			_star(area, c, 15.0 + 9.0 * (1.0 - a), Color("d8902a"))
-	area.draw_string(f, r.position + Vector2(0, 198), tr("MG_CAUL_OZET") % [_tam, _best_combo], HORIZONTAL_ALIGNMENT_CENTER, en, 17, Color("5a3a22"))
-	if _points > _eski_rekor and _result_t > 1.2:
-		area.draw_string(f, r.position + Vector2(0, 226), tr("MG_CAUL_YENI"), HORIZONTAL_ALIGNMENT_CENTER, en, 18, Color("b8402e"))
-	else:
-		area.draw_string(f, r.position + Vector2(0, 226), tr("MG_CAUL_BEST") % _eski_rekor, HORIZONTAL_ALIGNMENT_CENTER, en, 15, Color("7a5a3a"))
+	sonuc_karti(f, tf, _result_t, tr(_recipe["name"]), str(puan) if not duel else "%d : %d" % [puan, kadri_score], _points > kadri_score if duel else _points >= 80.0,
+		dolu, tr("MG_CAUL_OZET") % [_tam, _best_combo], tr("MG_CAUL_YENI") if _points > _eski_rekor else tr("MG_CAUL_BEST") % _eski_rekor, _points > _eski_rekor)
 
 
 func _draw_pick() -> void:

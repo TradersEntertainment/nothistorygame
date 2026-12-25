@@ -7,6 +7,7 @@ extends Control
 signal step_done(step: String)
 signal fired(accuracy: float)
 
+const G := preload("res://scripts/ui/gosterge.gd")
 const STEPS := ["powder", "wad", "ball", "ram", "aim"]
 const RAM_TAPS := 6
 
@@ -18,6 +19,9 @@ var target := 0.0         # bandın merkezi
 var band := 0.18
 var _t := 0.0
 var _drift := 0.35
+var _bas := 0.0           # son basışın parlaması
+var _satir_t := 0.0       # yeni adım listede belirir
+var _son_adim := -1
 ## Elle doldurma/nişan (CannonCrew bağlıysa): adımlar dünyada yapılır, bu kontrol yalnız listeyi ve ipuçlarını çizer.
 var crew: CannonCrew
 var physical := false
@@ -79,7 +83,13 @@ func _process(delta: float) -> void:
 	if not active:
 		return
 	_t += delta
+	_bas = maxf(0.0, _bas - delta * 5.0)
+	_satir_t = minf(1.0, _satir_t + delta * 3.0)
+	if step != _son_adim:
+		_son_adim = step
+		_satir_t = 0.0
 	if crew:
+		queue_redraw()
 		return
 	if current() == "aim":
 		target = clampf(target + sin(_t * 0.9) * _drift * delta, -0.7, 0.7)
@@ -104,8 +114,11 @@ func press() -> void:
 			Audio.sfx("land_pot", -10.0, [0.8, 1.2, 0.6][step])
 			step_done.emit(current())
 			step += 1
+			_bas = 1.0
 		"ram":
 			_ram += 1
+			_bas = 1.0
+			Fx.trauma(0.05)
 			Audio.sfx("land_thud", -12.0, 1.3)
 			if _ram >= RAM_TAPS:
 				step_done.emit("ram")
@@ -131,61 +144,68 @@ func _draw() -> void:
 	if not active:
 		return
 	var vs := size
-	var font := ThemeDB.fallback_font
+	var font := get_theme_default_font()
 	# Adım listesi (sağda)
-	var x := vs.x - 300.0
-	var y := vs.y * 0.3
-	draw_rect(Rect2(Vector2(x - 16, y - 34), Vector2(290, 30 + STEPS.size() * 30 + 36)), Color(0.05, 0.05, 0.07, 0.75))
-	draw_string(font, Vector2(x, y - 10), tr("UI_GUN_TITLE"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("ffd070"))
+	var en := 296.0
+	var r0 := Rect2(vs.x - en - 24.0, vs.y * 0.3 - 40.0, en, 58.0 + (STEPS.size() + 1) * 32.0)
+	var kg := G.kutu(Color(0.075, 0.055, 0.04, 0.84), G.PIRINC.darkened(0.2), 10, 2)
+	kg.shadow_color = Color(0, 0, 0, 0.35)
+	kg.shadow_size = 8
+	draw_style_box(kg, r0)
+	var baslik := tr("UI_GUN_TITLE")
+	draw_string(font, r0.position + Vector2(18, 32), baslik, HORIZONTAL_ALIGNMENT_LEFT, en - 36.0, G.sigan(font, baslik, 19, en - 36.0), Color("ffd070"))
+	draw_line(r0.position + Vector2(18, 43), Vector2(r0.end.x - 18, r0.position.y + 43), Color(G.PIRINC, 0.5), 1.5)
 	for i in STEPS.size() + 1:
 		var k: String = STEPS[i] if i < STEPS.size() else "fire"
-		var col := Color("5fcf6a") if i < step else (Color("fff3d6") if i == step else Color(1, 1, 1, 0.35))
+		var su := i == step
+		var y := r0.position.y + 70.0 + i * 32.0
+		if su:
+			draw_style_box(G.kutu(Color(G.PIRINC, 0.2 + 0.25 * (1.0 - _satir_t)), Color(G.PIRINC, 0.7), 6, 1), Rect2(r0.position.x + 9, y - 21, en - 18, 29))
+		var ic := Vector2(r0.position.x + 27, y - 6)
+		if i < step:      # bitti: çizilmiş onay (yazı tipinde onay işareti yok)
+			draw_polyline(PackedVector2Array([ic + Vector2(-6, 0), ic + Vector2(-1, 5), ic + Vector2(7, -6)]), Color("6fd98a"), 3.0, true)
+		else:
+			G.elmas(self, ic, 5.0 if su else 3.5, G.ALTIN if su else Color(0.5, 0.45, 0.38))
 		var label := tr("UI_GUN_" + k.to_upper())
-		if k == "ram" and i == step:
+		if k == "ram" and su and crew == null:
 			label += "  %d/%d" % [_ram, RAM_TAPS]
-		draw_string(font, Vector2(x, y + 22 + i * 30), ("✓ " if i < step else "• ") + label, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, col)
+		var col := Color("8fcf9a") if i < step else (G.KREM if su else Color(0.95, 0.9, 0.8, 0.42))
+		draw_string(font, Vector2(r0.position.x + 44, y), label, HORIZONTAL_ALIGNMENT_LEFT, en - 56.0, G.sigan(font, label, 18, en - 56.0), col)
 	if crew:
 		_draw_crew(font, vs)
 		return
 	# Nişan göstergesi
 	if current() == "aim":
-		var r := Rect2(Vector2(vs.x * 0.5 - 220, vs.y * 0.64), Vector2(440, 20))
-		draw_rect(r.grow(3), Color(0, 0, 0, 0.5))
-		draw_rect(r, Color("2a2622"))
-		var bx := r.position.x + r.size.x * (target * 0.5 + 0.5)
-		draw_rect(Rect2(Vector2(bx - r.size.x * band * 0.5, r.position.y), Vector2(r.size.x * band, r.size.y)), Color("5fcf6a"))
-		var nx := r.position.x + r.size.x * (aim * 0.5 + 0.5)
-		draw_rect(Rect2(Vector2(nx - 3, r.position.y - 8), Vector2(6, r.size.y + 16)), Color("fff3d6"))
-		draw_string(font, r.position + Vector2(0, -14), tr("UI_GUN_AIM_HINT"), HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color("f2e6c9"))
+		var r := Rect2(Vector2(vs.x * 0.5 - 220, vs.y * 0.64), Vector2(440, 18))
+		var tam := absf(aim - target) <= band
+		G.oluk(self, r)
+		G.bolge(self, r, clampf(target * 0.5 + 0.5 - band * 0.5, 0.0, 1.0), clampf(target * 0.5 + 0.5 + band * 0.5, 0.0, 1.0), G.YESIL, 0.9 if tam else 0.2)
+		G.ibre(self, r, r.position.x + r.size.x * (aim * 0.5 + 0.5), G.KREM.lerp(G.ALTIN, float(tam)), 0.4 if tam else 0.0)
+		G.yazi(self, font, r.position + Vector2(-100, -24), tr("UI_GUN_AIM_HINT"), 18, G.KREM, r.size.x + 200.0)
 	else:
-		draw_string(font, Vector2(vs.x * 0.5 - 160, vs.y * 0.66), tr("UI_GUN_PRESS"), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color("f2e6c9"))
+		G.yazi(self, font, Vector2(vs.x * 0.5 - 300, vs.y * 0.66 - 4.0 * _bas), tr("UI_GUN_PRESS"), 21, G.KREM.lerp(G.ALTIN, _bas), 600.0)
 
 
 ## Elle doldurma: şu anki adımın ipucu, sıkıştırma ritim çubuğu, nişanda yükseklik/yön, isabet bilgisi.
 func _draw_crew(font: Font, vs: Vector2) -> void:
 	if crew.state == "aim" and crew._aiming:
-		var h := crew.hint()
-		var w := font.get_string_size(h, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-		draw_rect(Rect2(Vector2(vs.x * 0.5 - w * 0.5 - 14, vs.y * 0.74 - 26), Vector2(w + 28, 36)), Color(0.05, 0.05, 0.07, 0.6))
-		draw_string(font, Vector2(vs.x * 0.5 - w * 0.5, vs.y * 0.74), h, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color("f2e6c9"))
+		G.yazi(self, font, Vector2(vs.x * 0.5 - 420, vs.y * 0.74), crew.hint(), 20, G.KREM, 840.0)
 	if crew.state == "ram" and crew.carrying == "rammer":
 		var r := Rect2(Vector2(vs.x * 0.5 - 200, vs.y * 0.64), Vector2(400, 18))
-		draw_rect(r.grow(3), Color(0, 0, 0, 0.5))
-		draw_rect(r, Color("2a2622"))
-		draw_rect(Rect2(Vector2(r.position.x + r.size.x * 0.38, r.position.y), Vector2(r.size.x * 0.24, r.size.y)), Color("5fcf6a"))
-		var nx := r.position.x + r.size.x * crew.ram_phase
-		draw_rect(Rect2(Vector2(nx - 3, r.position.y - 8), Vector2(6, r.size.y + 16)), Color("fff3d6"))
+		G.oluk(self, r)
+		G.bolge(self, r, 0.38, 0.62, G.YESIL, clampf(1.0 - absf(crew.ram_phase - 0.5) / 0.3, 0.0, 1.0))
+		G.ibre(self, r, r.position.x + r.size.x * crew.ram_phase)
 	if crew.state == "aim" and crew._aiming:
-		var txt := tr("UI_CREW_ELEV") % [int(round(crew.elev)), int(round(crew.yaw))]
-		draw_string(font, Vector2(vs.x * 0.5 - 110, vs.y * 0.68), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color("ffd070"))
+		G.yazi(self, font, Vector2(vs.x * 0.5 - 200, vs.y * 0.69), tr("UI_CREW_ELEV") % [int(round(crew.elev)), int(round(crew.yaw))], 20, Color("ffd070"), 400.0)
 		# Nişangâh: güllenin düşeceği yerde (ekran ortası değil: gülle namlu çizgisinin altına düşer)
 		var c := vs * 0.5
 		var cam3 := get_viewport().get_camera_3d()
 		if crew.predicted != Vector3.INF and cam3 and not cam3.is_position_behind(crew.predicted):
 			c = cam3.unproject_position(crew.predicted)
-		draw_line(c + Vector2(-14, 0), c + Vector2(14, 0), Color(1, 0.95, 0.8, 0.8), 2.0)
-		draw_line(c + Vector2(0, -14), c + Vector2(0, 14), Color(1, 0.95, 0.8, 0.8), 2.0)
+		for w: Array in [[Color(0.05, 0.03, 0.02, 0.7), 5.0], [Color(1, 0.95, 0.8, 0.95), 2.2]]:
+			draw_arc(c, 13.0, 0, TAU, 32, w[0], w[1], true)
+			for a: float in [0.0, PI * 0.5, PI, PI * 1.5]:
+				var d := Vector2(cos(a), sin(a))
+				draw_line(c + d * 9.0, c + d * 20.0, w[0], w[1], true)
 	if crew.feedback != "":
-		var w2 := font.get_string_size(crew.feedback, HORIZONTAL_ALIGNMENT_LEFT, -1, 30).x
-		draw_string(font, Vector2(vs.x * 0.5 - w2 * 0.5, vs.y * 0.42), crew.feedback, HORIZONTAL_ALIGNMENT_LEFT, -1, 30, Color("ffd070"))
-
+		G.yazi(self, font, Vector2(vs.x * 0.5 - 420, vs.y * 0.42), crew.feedback, 32, Color("ffd070"), 840.0)
