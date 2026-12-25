@@ -277,6 +277,7 @@ func _duvar(ton: Color) -> void:
 			var d0 := minf(u, 1.0 - u)
 			kir += 0.030 * sin((d0 * 34.0 - dy * 16.0)) * exp(-d0 * 5.0) * exp(-absf(dy) * 4.5)
 		var pile := 0.020 * sin(u * TAU * 6.0 + 1.3 * sin(i * 2.1 + t * 1.7)) * (0.35 + 0.65 * (1.0 - t))
+		pile *= smoothstep(0.0, 0.09, minf(u, 1.0 - u))      # direkte sıfır: iki dilim aynı yerde birleşsin (arasından gök sızıyordu)
 		var r := RADIUS - 0.07 + 0.13 * bag * (0.55 + 0.45 * sin(PI * clampf(t * 0.9 + 0.1, 0.0, 1.0))) + kir + pile
 		var y := H * t - 0.05 * bag * smoothstep(0.8, 1.0, t)
 		var yak := 9.0
