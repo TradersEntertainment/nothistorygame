@@ -7,6 +7,7 @@ extends Node3D
 
 const Ofis := preload("res://scripts/level/ofis.gd")
 const Durak := preload("res://scripts/level/durak26.gd")
+const Esya := preload("res://scripts/level/buro_esya.gd")
 
 const STOP := Vector3(0.0, 0.0, 0.0)
 const OFFICE := Vector3(200.0, 0.0, 0.0)
@@ -522,8 +523,7 @@ func _build_commuters() -> void:
 				p.tuck(ds)
 			"paper":
 				var pp := Node3D.new()
-				Props.box(pp, Vector3(0.36, 0.26, 0.01), Vector3.ZERO, Color("f4f1ea"))
-				EsyaModel.k38(pp, "esya_gazete", EsyaModel.GAZETE_YAN)
+				Esya.gazete_el(pp, 26)
 				p.hold_item(pp, true)
 	# Simitçi: camlı arabası, yanında kendisi
 	var sc := s + Vector3(-12.6, 0, -2.3)

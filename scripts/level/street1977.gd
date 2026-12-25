@@ -6,6 +6,7 @@ extends Node3D
 ## Acentenin içi: müdür Ferit Bey'in masası (kapıya dönük), ziyaretçi sandalyesi, daktilolu kâtip, boş bir masa.
 
 const Cadde := preload("res://scripts/level/cadde77.gd")
+const Esya := preload("res://scripts/level/buro_esya.gd")
 const SPAWN := Vector3(-17.0, 0.0, 4.2)
 const KIOSK := Vector3(-11.5, 0.0, 3.85)               # gazete kulübesi (güney kaldırımı, yüzü caddeye)
 const NEWSAGENT := Vector3(-11.5, 0.0, 4.45)
@@ -283,8 +284,7 @@ func _build_people() -> void:
 		Cadde.sandalye(self, (e[0] as Vector3) - Vector3(sin(e[1]), 0, cos(e[1])) * 0.13, e[1])
 		if e[3] == "paper":
 			var pp := Node3D.new()
-			Props.box(pp, Vector3(0.42, 0.3, 0.01), Vector3.ZERO, Color("f0ead8"))
-			EsyaModel.k38(pp, "esya_gazete", EsyaModel.GAZETE_YAN)
+			Esya.gazete_el(pp, 77)
 			# Gazete, kişi yerine oturunca eline geçer: eşya gövdeyi kilitliyor, oturuş yarım kalıp adam sandalyenin içinde ayakta duruyordu
 			pp.visible = false
 			p.add_child(pp)

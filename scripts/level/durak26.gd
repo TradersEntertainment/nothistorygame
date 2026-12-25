@@ -62,7 +62,7 @@ static func _klima(o: Ofis, p: Vector3) -> void:
 
 static func _canak(o: Ofis, p: Vector3) -> void:
 	var y := _t(p, 0.7, Vector3(PI * 0.5 - 0.5, 0, 0))
-	o.torna(y, [[0.0, 0.0], [0.14, 0.012], [0.27, 0.05], [0.36, 0.1], [0.37, 0.1], [0.28, 0.042], [0.14, 0.002], [0.0, -0.012]], Color("d6d6d0"), 24)
+	o.torna(y, [[0.0, -0.012], [0.14, 0.002], [0.28, 0.042], [0.37, 0.1], [0.36, 0.1], [0.27, 0.05], [0.14, 0.012], [0.0, 0.0]], Color("d6d6d0"), 24)
 	o.boru(y * Vector3(0, 0, 0.3), y * Vector3(0, 0.36, 0.02), 0.01, ALU, "parlak", 6)
 	o.kutu(y * _t(Vector3(0, 0.36, 0.02)), Vector3(0.05, 0.08, 0.05), 0.01, Color("e8e6e0"))
 	o.boru(p, Vector3(p.x, p.y - 0.1, 0.0), 0.018, ALU, "mat", 6)
@@ -409,7 +409,7 @@ static func tekerlek(o: Ofis, p: Vector3, e: float, r: float) -> void:
 	var t := Transform3D(Basis(Vector3.RIGHT, e * PI * 0.5), p)
 	# çamurluk boşluğu
 	o.torna(t, [[r * 1.17, 0.06], [r * 1.17, 0.104], [0.0, 0.104]], Color("0c0d0f"), 26)
-	o.torna(t, [[r * 0.6, 0.105], [r * 0.95, 0.105], [r, 0.12], [r, 0.02]].duplicate(), Color("17181a"), 26)
+	o.torna(t, [[r, 0.02], [r, 0.112], [r * 0.95, 0.105], [r * 0.6, 0.105]], Color("17181a"), 26)
 	o.torna(t, [[r * 0.98, 0.1], [r * 0.95, 0.118], [r * 0.66, 0.122], [r * 0.63, 0.112]], Color("1c1d20"), 26)
 	o.torna(t, [[r * 0.64, 0.121], [r * 0.6, 0.124], [r * 0.56, 0.108], [0.0, 0.106]], Color("3a3d42"), 24, "parlak")
 	for k in 5:

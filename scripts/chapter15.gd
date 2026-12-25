@@ -395,7 +395,7 @@ func _scene_garage() -> void:
 		const FATIH_TABLO := "res://assets/art/desen/fatih_portre.webp"
 		if Esya.acik() and ResourceLoader.exists(FATIH_TABLO):
 			# Elinde makinenin çarkı, yağlıboya; arka duvarda boş çerçevenin solunda (alet panosunun içine asılıydı)
-			fp = Vector3(-3.42, 1.86, -Garage.D / 2.0 + 0.012)
+			fp = Vector3(-3.55, 1.86, -Garage.D / 2.0 + 0.012)
 			Esya.portre(garage, fp, 0.0, 0, FATIH_TABLO, 1.35)
 		else:
 			Props.box(garage, Vector3(0.05, 1.1, 0.85), fp, Color("d8b040"))

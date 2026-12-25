@@ -252,6 +252,7 @@ static func tabela(ata: Node3D, o: Ofis, c: Vector3, s: Vector2, zemin_: Color, 
 ## Dükkân önü ve sığ içi (yerel x ortası lx). tur: "bakkal" | "berber" | "terzi"
 static func dukkan(yan: Node3D, lx: float, w: float, yazi: String, renk: Color, tur: String, r: RandomNumberGenerator) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var ic := Color("d9cfb6") if tur != "berber" else Color("bcd0cc")
 	var der := 1.7
 	# içi: yan ve arka duvarlar, tavan, döşeme
@@ -387,6 +388,7 @@ static func kulube(ata: Node3D, k: Vector3) -> void:
 	n.rotation.y = PI
 	ata.add_child(n)
 	var o := Ofis.new()
+	o.agac = true
 	var y := Color("3f6b4c")
 	var yk := Color("2c4c37")
 	# gövde: dört köşe dikmesi, aynalı alt paneller, lambri arka ve yanlar
@@ -505,6 +507,7 @@ static func radyo(o: Ofis, p: Vector3) -> void:
 ## o: kahvenin ön yüzünün orta noktası (dünya). İç 6 × 3,6 m
 static func kahve(ata: Node3D, c: Vector3, r: RandomNumberGenerator) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var n := Node3D.new()
 	n.position = c
 	ata.add_child(n)
@@ -615,6 +618,7 @@ static func sandalye(ata: Node3D, p: Vector3, yaw: float) -> void:
 ## Emniyet Sigorta (dünya koordinatı: x 6..14, z −11..−5). Masa ve oturma yerleri sahnenin sabitleriyle
 static func acente(ata: Node3D, ferit: Vector3, ziyaret: Vector3, masa_t: Vector3, sand_t: Vector3, r: RandomNumberGenerator) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var c := Vector3(10.0, 0, -8.0)
 	if MekanDoku.var_mi("ahsap_doseme"):
 		MekanDoku.zemin(ata, c + Vector3(0, 0.014, 0), Vector2(8.0, 6.0), "ahsap_doseme", Color(0.86, 0.8, 0.74))
