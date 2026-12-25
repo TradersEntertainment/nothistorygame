@@ -3495,10 +3495,17 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			body.rotation.x = lerpf(body.rotation.x, 0.08, k)
 			return false if head == null else _idle_head(delta)
 		"write", "write_desk":
-			arm_r.rotation = arm_r.rotation.lerp(Vector3(-1.05 + sin(t * 11.0) * 0.04, 0, 0.12 + sin(t * 2.3) * 0.08), k)
-			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.9, 0, -0.1), k)
-			_elbow(elbow_r, -0.5 + sin(t * 11.0) * 0.08, k)
-			_elbow(elbow_l, -0.6, k)
+			if activity == "write_desk" and owner.has_meta("el_hedef"):
+				# Daktilocu: iki el tuşların üstünde, sırayla vurur. Yer kişiden okunur: set_meta("el_hedef", [sağ, sol])
+				# (sabit açıyla sol ön kol masanın tablasına giriyordu)
+				var yh: Array = owner.get_meta("el_hedef")
+				_el_uzan(arm_r, elbow_r, (yh[0] as Vector3) + Vector3(sin(t * 2.1) * 0.02, maxf(sin(t * 11.0), 0.0) * 0.014, 0), k)
+				_el_uzan(arm_l, elbow_l, (yh[1] as Vector3) + Vector3(sin(t * 1.7 + 1.0) * 0.02, maxf(-sin(t * 11.0), 0.0) * 0.014, 0), k)
+			else:
+				arm_r.rotation = arm_r.rotation.lerp(Vector3(-1.05 + sin(t * 11.0) * 0.04, 0, 0.12 + sin(t * 2.3) * 0.08), k)
+				arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.9, 0, -0.1), k)
+				_elbow(elbow_r, -0.5 + sin(t * 11.0) * 0.08, k)
+				_elbow(elbow_l, -0.6, k)
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(0.38, sin(t * 0.4) * 0.08, 0), k)
 		"stir":

@@ -2434,15 +2434,15 @@ func _ld_clerks() -> void:
 		for mz: float in [-2.75, -1.85]:
 			Props.box(self, Vector3(0.46, 0.76, 0.04), Vector3(-1.15, 0.38, mz), C_WOOD_DARK)
 	if Koridor.acik():
-		Koridor.daktilo(self, Vector3(-1.17, 0.80, -2.25), -PI * 0.5)
+		Koridor.daktilo(self, Vector3(-1.17, 0.755 if Esya.acik() else 0.80, -2.30), -PI * 0.5)
 	else:
 		Props.box(self, Vector3(0.3, 0.1, 0.26), Vector3(-1.2, 0.85, -2.25), Color("1f2426"))
 		Props.box(self, Vector3(0.22, 0.2, 0.01), Vector3(-1.2, 0.98, -2.12), C_PAPER, Vector3(-12, 90, 0))
 	if Koridor.acik():
-		Koridor.dosyalar(self, [[Vector3(-1.1, 0.80, -2.65), 0.13, 0.22, 0.30, 23]])
+		Koridor.dosyalar(self, [[Vector3(-1.08, 0.755 if Esya.acik() else 0.80, -2.68), 0.13, 0.22, 0.26, 23]])
 	else:
 		Props.box(self, Vector3(0.22, 0.12, 0.2), Vector3(-1.1, 0.86, -2.65), C_PAPER)
-	_lbl(self, "KAYIT", "REGISTRY", Vector3(-0.880 if Esya.acik() else -0.895, 0.6, -2.3), 26, Color("e8d8a8"), Vector3(0, 90, 0), 0.8)
+	_lbl(self, "KAYIT", "REGISTRY", Vector3(-0.880 if Esya.acik() else -0.895, 0.555 if Esya.acik() else 0.6, -2.3), 26, Color("e8d8a8"), Vector3(0, 90, 0), 0.8)
 	# Cemal'in sandalyesi (sırtı duvara yakın)
 	if Esya.acik():
 		_ld_sandalye(Vector3(-1.70, 0, -2.3), 90.0)
@@ -2459,6 +2459,7 @@ func _ld_clerks() -> void:
 	_ld_cemal.position = Vector3(-1.68, 0.0, -2.3)
 	_ld_cemal.rotation_degrees.y = 90
 	add_child(_ld_cemal)
+	_ld_cemal.set_meta("el_hedef", [Vector3(0.075, 0.885, 0.34), Vector3(-0.075, 0.885, 0.34)])      # avuçlar tuşların üstünde
 	_ld_cemal.set_activity("write_desk")      # sandalyede, masada yazar ("write" yere bağdaş kurmuş yazandır: yerde oturuyordu)
 	_reg("bur_cemal", Vector3(0.9, 1.8, 1.0), Vector3(-1.4, 0.9, -2.3), "UI_BUR_TALK", _ld_cemal_talk, null, false)
 	# Kurye Zeki + servis arabası

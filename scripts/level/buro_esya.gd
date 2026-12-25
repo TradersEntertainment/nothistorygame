@@ -967,7 +967,7 @@ static func hoparlor(b: Node3D, p: Vector3, yaw: float) -> void:
 static func kayit_masasi(b: Node3D, p: Vector3, yaw: float, w: float) -> void:
 	var o := Ofis.new()
 	o.agac = true
-	var t := _t(p, yaw)
+	var t := _t(p - Vector3(0, 0.045, 0), yaw)      # tabla 75,5 cm (80 cm'de oturanın kolları tablaya giriyordu); baza yere gömülür
 	var c := Color("5c3822")
 	o.golge(p, yaw, w, 0.50, 0.55, 0.16)
 	o.kutu(t * _t(Vector3(0, 0.780, 0)), Vector3(w + 0.06, 0.040, 0.56), 0.014, c.lightened(0.05), "parlak")
