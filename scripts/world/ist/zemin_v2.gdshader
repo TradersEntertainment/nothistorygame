@@ -68,7 +68,19 @@ vec2 n2(vec2 p, float s1, float s2, float a) {
 	return (texture(gurultu, p / s1).rg + texture(gurultu, q / s2 + 0.37).gr) * 0.5;
 }
 
+// Taş döşemenin üstüne yayılan sur dibi toprağı (yalnız etek malzemesi verir; dünya x0, z0, x1, z1): düz kesik kenar yerine
+// kırıntılı, seyrelen kıyı
+uniform vec4 doseme = vec4(0.0);
+uniform float doseme_y = 0.0;
+float dh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float dn(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(dh(i), dh(i + vec2(1, 0)), f.x), mix(dh(i + vec2(0, 1)), dh(i + vec2(1, 1)), f.x), f.y); }
+
 void fragment() {
+	if (doseme.z > doseme.x && wpos.x > doseme.x && wpos.x < doseme.z && wpos.z > doseme.y && wpos.z < doseme.w) {
+		float kir = dn(wpos.xz * 1.3) * 0.45 + dn(wpos.xz * 4.5 + 7.0) * 0.30 + dn(wpos.xz * 17.0) * 0.25;
+		if (wpos.y - doseme_y < 0.012 + 0.34 * smoothstep(0.30, 0.78, kir)) { discard; }
+	}
 	// ASCI 44: döküm yığınlarının dik yanında doku aşağı doğru sakız gibi uzuyordu: dik yüzde yükseklik de örneğe girer
 	vec2 p = (wpos.xz + wnor.xz * wpos.y * dik_yan * smoothstep(0.12, 0.42, 1.0 - wnor.y)) / olcek;
 	float dist = length(wpos - CAMERA_POSITION_WORLD);

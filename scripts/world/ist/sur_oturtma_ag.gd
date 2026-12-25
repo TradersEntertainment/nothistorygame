@@ -29,6 +29,17 @@ static func etek_malzeme() -> ShaderMaterial:
 		# yerel uzaydaki aşınma maskesi ve kıyı ipucu etekte anlamsız (dilim yerel y ≈ 0): kapalı
 		_etek_mat.set_shader_parameter("asinma_acik", 0.0)
 	return _etek_mat
+
+
+
+## Taş döşemenin dünya dikdörtgeni: etek bunun üstünde kırıntılı biter (sahne: döşemeyi kuran düğüm; o gidince kapanır)
+static func doseme(sahne: Node, r: Rect2, y := 0.0) -> void:
+	var m := etek_malzeme()
+	m.set_shader_parameter("doseme", Vector4(r.position.x, r.position.y, r.end.x, r.end.y))
+	m.set_shader_parameter("doseme_y", y)
+	sahne.tree_exiting.connect(func() -> void: m.set_shader_parameter("doseme", Vector4.ZERO))
+
+
 static var sayac := {"etek": 0, "ucgen": 0}
 
 
@@ -158,6 +169,10 @@ static func _doldur(e: Dictionary, pts: Array, s: float) -> void:
 			var uc: Color = arazi_renk(wv.x, wv.z) if dunya else _kesim_renk(wv.x + float(e.get("ox", 0.0)), wv.z, dd + 0.35)
 			if k == m - 1:
 				col = uc
+				if e.has("ince") and dunya:      # görünen ince etek uçta arazinin otuna karışır (kahverengi testere dişi kenar)
+					var kr: Array = OTURTMA.renk(wv.x, wv.z)
+					if kr.size() > 2 and float(kr[1]) > 0.0:
+						col.a = 1.0 - float(kr[2])
 			else:
 				var toz := OTURTMA.R_TOZ.lerp(OTURTMA.R_TOPRAK, hz * 0.7)
 				if hz > 0.78:
@@ -219,7 +234,7 @@ static func _ince(st: SurfaceTool, xf: Transform3D, ra: Array, rb: Array, cols: 
 			var v := (ra[k] as Vector3).lerp(rb[k], t)
 			var w := xf * v
 			var g := sin(w.x * 2.3 + w.z * 1.1) * 0.4 + sin(w.x * 1.2 - w.z * 3.1 + 1.3) * 0.35 + sin(w.x * 5.9 + w.z * 4.7) * 0.25
-			v.y += g * [0.0, 0.0, 0.01, 0.025, 0.05, 0.06, 0.0][mini(k, 6)]
+			v.y += g * [0.0, 0.0, 0.01, 0.03, 0.07, 0.085, 0.0][mini(k, 6)]
 			pr.append(v)
 			cr.append((cols[0][k] as Color).lerp(cols[1][k], t))
 		p.append(pr)
@@ -296,6 +311,12 @@ static func kule(e: Dictionary, poly: PackedVector2Array, y: float, ic_z: float,
 			else KULE._dis_normal(p0, a, c2).lerp(KULE._dis_normal(a, b, c2), 0.5).normalized()
 		var nb := KULE._dis_normal(a, b, c2) if _kapiya_bakar(b, p3, c2, e) \
 			else KULE._dis_normal(a, b, c2).lerp(KULE._dis_normal(b, p3, c2), 0.5).normalized()
+		# Komşu kenar geçide bakıp atlandıysa etek o köşede döşemenin altına iner (tam yükseklikte, bıçakla kesilmiş gibi
+		# bitiyordu: 12b ve 8y'de taş yolun üstünde düz kenarlı kahverengi levha)
+		var sonuk_a := _kapiya_bakar(p0, a, c2, e)
+		var sonuk_b := _kapiya_bakar(b, p3, c2, e)
+		var ka := a
+		var kb := b
 		if ic_kule:
 			if a.y < kirp and b.y > kirp:
 				a = a.lerp(b, (kirp - a.y) / (b.y - a.y))
@@ -317,12 +338,19 @@ static func kule(e: Dictionary, poly: PackedVector2Array, y: float, ic_z: float,
 				var hx := _h(tohum + roundi(p.x * 3.0), roundi(p.y * 3.0))
 				var h0 := 0.35 + 0.45 * hx
 				var Wl := W * (0.8 + 0.5 * hx)
+				var ink := 1.0
+				if sonuk_a:
+					ink = smoothstep(0.0, 2.4, p.distance_to(ka))
+				if sonuk_b:
+					ink = minf(ink, smoothstep(0.0, 2.4, p.distance_to(kb)))
+				h0 *= ink
 				var row: Array = []
 				for c: float in [-0.5, 0.0, 0.35, 0.8, Wl * 0.5, Wl * 0.75, Wl]:
 					var tt := clampf(c / Wl, 0.0, 1.0)
 					var yy := h0 + 0.05 if c < 0.0 else h0 * pow(1.0 - tt, 1.6)
 					if c >= Wl:
 						yy = -0.03
+					yy -= 0.05 * (1.0 - ink)
 					var pp := p + nr * c
 					# SUR-OYUN 4e: merdiven ayak izinde etek yere iner (basamağa taşmaz)
 					if c > 0.0 and merdiven_duzelt:
