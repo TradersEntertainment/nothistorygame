@@ -56,10 +56,13 @@ static func yer(k: Node3D, x: float, z: float, y := 0.0) -> Vector3:
 
 
 ## Yerinde kişi. bak: baktığı yer (yerel). is_: "sit" (kütükte) ya da Rig işi ("sohbet_dinle", "stir"…)
-static func adam(yi: Node3D, o: Node3D, bilgi: Array, p: Vector3, bak: Vector3, is_ := "", seyirci := true) -> Person:
+static func adam(yi: Node3D, o: Node3D, bilgi: Array, p: Vector3, bak: Vector3, is_ := "", seyirci := true, spk := "") -> Person:
 	var k := Person.new(bilgi[0])
 	k.set_meta("no_talk", true)
-	k.set_meta("gderi_tip", bilgi[1])
+	if spk != "":
+		k.set_meta("spk", spk)
+	else:
+		k.set_meta("gderi_tip", bilgi[1])
 	k.position = p
 	o.add_child(k)
 	k.face_toward(o.to_global(bak))
@@ -351,9 +354,14 @@ static func _pazarlik(yi: Node3D, o: Node3D) -> Array[Callable]:
 					Mutfak.fici(k, Vector3(-2.0 - 0.1 * (i % 2), 0, -0.7 + i * 0.75), i * 60.0)
 			Mutfak.kati(o, Vector3(2.0, 0.8, 0.8), k.position + Vector3(0, 0.4, 0)),
 		func() -> void:
+			# Satıcının kendisi bölümde yoksa tezgâhın başında odur (oyun da onu bulur, E'de adam değişmez); varsa yerine
+			# bakan bir esnaf durur, oyunda satıcı tezgâhına gelir
+			var k: String = MiniGameHaggle.M[yi.satici]["spk"]
+			var kendisi: bool = yi._hud != null and yi._hud.find_speaker(k) == null
 			var s := adam(yi, o, [{"coat": Color("7a5a38"), "pants": Color("3a2a1e"), "hat": "turban", "mustache": true, "beard": true}, "osm_esnaf"],
-				yer(o, 1.35, 0.0), Vector3(1.35, 0, 3.0), "", false)
-			yi.yer_acan.append(s),
+				yer(o, 1.35, 0.0), Vector3(1.35, 0, 3.0), "", false, k if kendisi else "")
+			if not kendisi:
+				yi.yer_acan.append(s),
 		func() -> void:
 			adam(yi, o, _halk(yi, 1), yer(o, -2.4, 2.6), Vector3(-1.3, 0, 3.1), "sohbet_el")
 			adam(yi, o, _halk(yi, 3), yer(o, -1.3, 3.1), Vector3(-2.4, 0, 2.6), "sohbet_dinle"),

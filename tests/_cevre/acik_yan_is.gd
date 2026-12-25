@@ -140,7 +140,7 @@ func _dene(t: String) -> void:
 		var yr: Variant = null
 		for r: float in [8.0, 6.5, 5.0]:
 			if yr == null:
-				yr = YanIs.yer_ara(ev, bas_yer, r, boy, 110.0)
+				yr = YanIs.yer_ara(ev, bas_yer, r, boy, 240.0 if t == "top" else 130.0)
 		_bak(t + " yer_ara", yr != null, yr.origin if yr != null else "yok")
 		if yr == null:
 			return
@@ -213,6 +213,9 @@ func _dene(t: String) -> void:
 	GameState.autotest = false
 	await _bekle(0.5)
 	await _cek(t + "_6bitis")
+	if kapak and t in ["kilic", "tufek", "top"]:      # el ve eşya geri geldi mi
+		await _bekle(1.5)
+		await _cek(t + "_7sonra")
 	if not son.is_empty():
 		_bak(t + " odul", (YanIs.kese() - kese == son[3]) and (son[3] > 0) == son[2], "kese=%d yildiz=%d rekor=%d" % [YanIs.kese(), yi.yildiz(), yi.rekor()])
 		_bak(t + " rekor", yi.rekor() == (son[1] if son[2] else 0) and (yi.yildiz() > 0) == son[2])

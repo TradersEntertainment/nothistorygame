@@ -104,23 +104,47 @@ static func kese_ver(n: int) -> void:
 
 ## Çevresinde r metre boş ve düz bir yer arar (halka halka, en çok uzak metre); yoksa INF. Nokta yerleştirirken kullanılır.
 static func bos_yer(kok: Node3D, merkez: Vector3, r: float, uzak := 60.0) -> Vector3:
+	var kisi := _kisiler(kok)
 	for p in _halkalar(merkez, uzak):
 		var z := _bos_zemin(kok, p, r)
-		if z != Vector3.INF:
+		if z != Vector3.INF and not _kisi_var(kisi, z, Vector3.ZERO, r):
 			return z
 	return Vector3.INF
 
 
 ## Boş yeri açık atış hattıyla birlikte arar (boy 0: hat aranmaz, giriş merkeze bakar): kur()'a verilecek dönüşüm; yoksa null
 static func yer_ara(kok: Node3D, merkez: Vector3, r: float, boy := 0.0, uzak := 90.0) -> Variant:
+	var kisi := _kisiler(kok)
 	for p in _halkalar(merkez, uzak):
 		var z := _bos_zemin(kok, p, r)
-		if z == Vector3.INF:
+		if z == Vector3.INF or _kisi_var(kisi, z, Vector3.ZERO, r):
 			continue
-		var y := atan2(merkez.x - z.x, merkez.z - z.z) if boy <= 0.0 else yon_bul(kok, z, boy)
+		var y := atan2(merkez.x - z.x, merkez.z - z.z) if boy <= 0.0 else yon_bul(kok, z, boy, kisi)
 		if not is_nan(y):
 			return Transform3D(Basis(Vector3.UP, y), z)
 	return null
+
+
+## Ayaktaki herkes: tek tek kişiler ve donmuş kalabalık (ikisinin de katı gövdesi yok, ışın görmez)
+static func _kisiler(kok: Node3D) -> PackedVector3Array:
+	var l := PackedVector3Array()
+	for n in kok.get_tree().get_nodes_in_group("persons"):
+		if n is Node3D and (n as Node3D).is_visible_in_tree():
+			l.append((n as Node3D).global_position)
+	for n in kok.get_tree().get_nodes_in_group("crowd_block"):
+		if n is Node3D and (n as Node3D).is_visible_in_tree() and n.get("_hucre") is Dictionary:
+			for h: PackedVector3Array in (n.get("_hucre") as Dictionary).values():
+				l.append_array((n as Node3D).global_transform * h)
+	return l
+
+
+## p'den hat boyunca (hat sıfırsa yalnız p çevresinde) r metre içinde biri var mı
+static func _kisi_var(kisi: PackedVector3Array, p: Vector3, hat: Vector3, r: float) -> bool:
+	for k in kisi:
+		var u := Geometry3D.get_closest_point_to_segment(k, p, p + hat) if hat != Vector3.ZERO else p
+		if absf(k.y - u.y) < 4.0 and Vector2(k.x - u.x, k.z - u.z).length_squared() < r * r:
+			return true
+	return false
 
 
 static func _halkalar(merkez: Vector3, uzak: float) -> Array[Vector3]:
@@ -155,7 +179,7 @@ static func _bos_zemin(kok: Node3D, p: Vector3, r: float) -> Vector3:
 
 
 ## p'den boy metre önü açık ve düze yakın bir yön arar (top, tüfek, okçuluk hattı): noktanın y dönüşü; yoksa NAN
-static func yon_bul(kok: Node3D, p: Vector3, boy: float) -> float:
+static func yon_bul(kok: Node3D, p: Vector3, boy: float, kisi := PackedVector3Array()) -> float:
 	var uzay := kok.get_world_3d().direct_space_state
 	for i in 16:
 		var a := TAU * i / 16.0
@@ -166,7 +190,7 @@ static func yon_bul(kok: Node3D, p: Vector3, boy: float) -> float:
 			if not uzay.intersect_ray(PhysicsRayQueryParameters3D.create(b, b + ileri * boy, 1)).is_empty():
 				uygun = false
 				break
-		if uygun:
+		if uygun and not _kisi_var(kisi, p, ileri * boy, 3.0):      # atış hattında adam durmasın
 			var u := p + ileri * boy
 			var y := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(u + Vector3(0, 20, 0), u - Vector3(0, 20, 0), 1))
 			if not y.is_empty() and absf((y["position"] as Vector3).y - p.y) < maxf(1.0, boy * 0.06):
@@ -530,7 +554,10 @@ func _kilic() -> Dictionary:
 	while d.killcam and Time.get_ticks_msec() - t0 < 120000:
 		await get_tree().process_frame
 	rakip.drill = true
+	var elde := _pl.keep_blade
+	_pl.keep_blade = false      # talim kılıcı geri verilir, elde kalmaz
 	d.stop()
+	_pl.keep_blade = elde
 	d.queue_free()
 	rakip.duel = null
 	rakip.target = null
