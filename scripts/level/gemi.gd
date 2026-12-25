@@ -111,6 +111,7 @@ static func govde(ks: Array, renk: Color, bant: Color, bant_y: float) -> MeshIns
 		_bellek[key] = _govde_ag(ks, renk, bant, bant_y)
 	mi.mesh = _bellek[key]
 	mi.set_meta("birlesik", true)
+	mi.set_meta("govde_ks", true)      # donanma.gd su_izi gövdeyi bununla bulur
 	return mi
 
 

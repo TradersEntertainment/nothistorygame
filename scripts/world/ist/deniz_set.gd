@@ -482,7 +482,26 @@ static func uzak_parca(ag, a: Vector3, b: Vector3, kal: float, hh: float, dip: f
 	else:
 		ag.quad(a + fo + Vector3(0, dip, 0), b + fo + Vector3(0, dip, 0), b + bo + Vector3(0, dip, 0), a + bo + Vector3(0, dip, 0), Vector3.DOWN)
 	var alt := Vector3(0, maxf(dip, 0.9), 0)
-	ag.quad(a + fo + alt, b + fo + alt, b + fo + Vector3(0, hh + 1.0, 0), a + fo + Vector3(0, hh + 1.0, 0), sd)
+	# Deniz yüzü onarım yamalı: hücre hücre hafif ton farkı (40 m'lik tek renk levhaydı)
+	var su_n := maxi(1, int(L / 7.0))
+	var ka_n := 3 if hh > 8.0 else 2
+	for i in su_n:
+		for j in ka_n:
+			var q0 := a.lerp(b, float(i) / su_n) + fo
+			var q1 := a.lerp(b, float(i + 1) / su_n) + fo
+			var e0 := lerpf(alt.y, hh + 1.0, float(j) / ka_n)
+			var e1 := lerpf(alt.y, hh + 1.0, float(j + 1) / ka_n)
+			var kose := [q0 + Vector3(0, e0, 0), q1 + Vector3(0, e0, 0), q1 + Vector3(0, e1, 0), q0 + Vector3(0, e1, 0)]
+			var renk: Array = []
+			for q: Vector3 in kose:      # ton köşeden köşeye akar: dikdörtgen yama görünmesin
+				var tz := _h(roundf(q.x * 2.0), roundf(q.z * 2.0), 2.0 + roundf(q.y - a.y))
+				renk.append(Color(0.84, 0.82, 0.78) if tz < 0.26 else Color(0.93, 0.92, 0.89) if tz < 0.55 else Color.WHITE)
+			var ters: bool = (kose[1] - kose[0]).cross(kose[2] - kose[0]).dot(sd) > 0.0
+			for s: int in ([0, 2, 1, 0, 3, 2] if ters else [0, 1, 2, 0, 2, 3]):
+				ag.st.set_color(renk[s])
+				ag.st.set_normal(sd)
+				ag.st.add_vertex(kose[s])
+			ag.n += 2
 	ag.quad(a + bo + Vector3(0, dip, 0), b + bo + Vector3(0, dip, 0), b + bo + Vector3(0, hh, 0), a + bo + Vector3(0, hh, 0), -sd)
 	ag.quad(a + bo + Vector3(0, hh, 0), b + bo + Vector3(0, hh, 0), b + fo - sd * 0.5 + Vector3(0, hh, 0), a + fo - sd * 0.5 + Vector3(0, hh, 0), Vector3.UP)
 	# korkuluk (0,5 m) ve dişler (2,5 m adım; deniz yüzüyle aynı düzlem)
@@ -504,10 +523,16 @@ static func uzak_parca(ag, a: Vector3, b: Vector3, kal: float, hh: float, dip: f
 
 
 ## Uzak kule (devam): pahlı kare, kaideli, silmeli, mazgallı teras (tek ağ; dişler kademeli). c: taban merkezi (y zemin).
+## Kuleler tek kalıptan çıkmış gibiydi: yerine göre kare ya da sekizgen, taşının tonu, ok yarıkları, kuşağı ve yıkık köşesi ayrı.
+## Tepe boyu ve ayak izi aynı kalır (çarpışma kutusu çağıranda).
 static func uzak_kule(ag, c: Vector3, w: float, th: float, dip: float, yaw: float) -> void:
 	var b := Basis(Vector3.UP, yaw)
 	var hw := w * 0.5
-	var pah := 0.6
+	var kim := _h(roundf(c.x), roundf(c.z), 3.0)
+	var kim2 := _h(roundf(c.x), roundf(c.z), 11.0)
+	var pah := w * 0.29 if kim < 0.3 else 0.6
+	var renk := Color.WHITE.lerp(Color(0.84, 0.82, 0.78), kim2)
+	var yikik := posmod(int(kim2 * 97.0), 8) if kim > 0.72 else -1      # bu köşede korkuluk yarı yıkık, dişi yok
 	var pts: Array = [Vector3(-hw, 0, -hw + pah), Vector3(-hw + pah, 0, -hw), Vector3(hw - pah, 0, -hw), Vector3(hw, 0, -hw + pah),
 		Vector3(hw, 0, hw - pah), Vector3(hw - pah, 0, hw), Vector3(-hw + pah, 0, hw), Vector3(-hw, 0, hw - pah)]
 	var halkalar: Array = [[dip, 0.35], [0.6, 0.35], [0.9, 0.0], [th - 0.6, 0.0], [th - 0.6, 0.3], [th + 1.1, 0.3]]
@@ -524,22 +549,61 @@ static func uzak_kule(ag, c: Vector3, w: float, th: float, dip: float, yaw: floa
 			var qa := c + b * (q + q.normalized() * oa + Vector3(0, ya, 0))
 			var pb := c + b * (p + p.normalized() * ob + Vector3(0, yb, 0))
 			var qb := c + b * (q + q.normalized() * ob + Vector3(0, yb, 0))
+			if k == halkalar.size() - 2:
+				pb.y -= _yikik_pay(i, yikik)
+				qb.y -= _yikik_pay((i + 1) % pts.size(), yikik)
 			if absf(ya - yb) < 1e-3:
-				ag.quad(pa, qa, qb, pb, Vector3.DOWN)
+				ag.quad(pa, qa, qb, pb, Vector3.DOWN, renk)
 			else:
-				ag.quad(pa, qa, qb, pb, b * nn)
-	# teras kapağı (korkuluk içi) ve köşe dişleri
+				ag.quad(pa, qa, qb, pb, b * nn, renk if ya < th - 1.0 else renk.lightened(0.04))
+	# teras kapağı (korkuluk içi) ve çepeçevre dişler
 	var yt := th + 1.1
 	for i in pts.size():
 		var p: Vector3 = pts[i]
 		var q: Vector3 = pts[(i + 1) % pts.size()]
-		ag.tri(c + Vector3(0, yt, 0), c + b * (p + p.normalized() * 0.3 + Vector3(0, yt, 0)), c + b * (q + q.normalized() * 0.3 + Vector3(0, yt, 0)), Vector3.UP)
-	for i in [1, 3, 5, 7]:
-		var p: Vector3 = pts[i]
-		var o := c + b * (p + p.normalized() * 0.3)
-		var t := b * Vector3(-p.z, 0, p.x).normalized()
-		var nr := b * p.normalized()
-		ag.kutu(o - nr * 0.5 + Vector3(0, yt, 0), t, nr, 1.0, 0.6, 0.5)
+		var yp := Vector3(0, yt - _yikik_pay(i, yikik), 0)
+		var yq := Vector3(0, yt - _yikik_pay((i + 1) % pts.size(), yikik), 0)
+		ag.tri(c + Vector3(0, yt, 0), c + b * (p + p.normalized() * 0.3 + yp), c + b * (q + q.normalized() * 0.3 + yq), Vector3.UP, renk)
+		var kenar := q - p
+		var nr := b * Vector3(kenar.z, 0, -kenar.x).normalized()
+		var orta := (p + q) * 0.5
+		if (b * orta).dot(nr) < 0.0:
+			nr = -nr
+		var t := b * kenar.normalized()
+		var L := kenar.length()
+		if L < 1.2 or i == yikik or (i + 1) % pts.size() == yikik:
+			continue
+		var say := maxi(1, int(L / 2.0))
+		for m in say:
+			var o := c + b * (p.lerp(q, (m + 0.5) / say)) + nr * 0.29 + Vector3(0, yt, 0)
+			ag.kutu(o - nr * 0.5, t, nr, minf(1.0, L / say * 0.55), 0.72 + 0.1 * _h(o.x, o.z, 5.0), 0.5, renk)
+		# Ok yarıkları: taş söveli koyu oyuk, katı kuleden kuleye değişir
+		if L > 2.4 and th > 7.0:
+			for kat in 2:
+				var ys: float = th * ([0.42, 0.7][kat] + 0.05 * (kim2 - 0.5))
+				var so := c + b * (p.lerp(q, 0.5 + 0.12 * (kim - 0.5))) + Vector3(0, ys, 0)
+				ag.kutu(so + Vector3(0, 1.15, 0), t, nr, 0.95, 0.24, 0.07, renk.lightened(0.05), true)
+				ag.quad(so + nr * 0.05 - t * 0.14, so + nr * 0.05 + t * 0.14, so + nr * 0.05 + t * 0.14 + Vector3(0, 1.15, 0), so + nr * 0.05 - t * 0.14 + Vector3(0, 1.15, 0), nr, Color(0.13, 0.11, 0.1))
+	# Kuşak silmesi (kulelerin yarısında)
+	if kim2 > 0.5:
+		var ys2 := th * 0.58
+		for i in pts.size():
+			var p: Vector3 = pts[i]
+			var q: Vector3 = pts[(i + 1) % pts.size()]
+			var o1 := p.normalized() * 0.12
+			var o2 := q.normalized() * 0.12
+			var nn := b * ((p + q) * 0.5).normalized()
+			ag.quad(c + b * (p + o1 + Vector3(0, ys2, 0)), c + b * (q + o2 + Vector3(0, ys2, 0)), c + b * (q + o2 + Vector3(0, ys2 + 0.28, 0)), c + b * (p + o1 + Vector3(0, ys2 + 0.28, 0)), nn, renk.lightened(0.08))
+			ag.quad(c + b * (p + Vector3(0, ys2 - 0.1, 0)), c + b * (q + Vector3(0, ys2 - 0.1, 0)), c + b * (q + o2 + Vector3(0, ys2, 0)), c + b * (p + o1 + Vector3(0, ys2, 0)), (nn + Vector3.DOWN).normalized(), renk.darkened(0.2))
+			ag.quad(c + b * (p + o1 + Vector3(0, ys2 + 0.28, 0)), c + b * (q + o2 + Vector3(0, ys2 + 0.28, 0)), c + b * (q + Vector3(0, ys2 + 0.36, 0)), c + b * (p + Vector3(0, ys2 + 0.36, 0)), (nn + Vector3.UP).normalized(), renk)
+
+
+## Yıkık köşenin iki yanına doğru korkuluğun alçalması
+static func _yikik_pay(i: int, yikik: int) -> float:
+	if yikik < 0:
+		return 0.0
+	var u := mini(posmod(i - yikik, 8), posmod(yikik - i, 8))
+	return [1.35, 0.7, 0.15, 0.0, 0.0][u]
 
 
 ## TUR 15: uzak yuvarlak kule (Eugenius kulesi gibi): uzak_kule'nin halka profili (yosunlu kaide, silme, mazgallı teras)
