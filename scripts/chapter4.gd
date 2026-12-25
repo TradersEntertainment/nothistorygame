@@ -259,7 +259,7 @@ func _set_arguing(on: bool) -> void:
 		hud.bark("SPK_HUSEYIN", pr[1], 2.2)
 	else:
 		tw.tween_property(camp.hasan, "rotation:y", PI, 0.35)
-		tw.tween_property(camp.huseyin, "rotation:y", PI, 0.35)
+		tw.tween_property(camp.huseyin, "rotation:y", Camp.HUSEYIN_YAW, 0.35)
 		camp.hasan.pose = "stand"
 		camp.hasan.look_target = null
 		camp.huseyin.look_target = null
@@ -274,8 +274,7 @@ func _sees(g: Soldier) -> bool:
 		return true
 	if _arguing or d > VIEW_RANGE:
 		return false
-	var fwd := g.global_transform.basis.z
-	fwd.y = 0.0
+	var fwd := Vector3(0, 0, -1)      # ikisi de ağıla bakar (Hüseyin'in gövdesi yarı dönük, gözü içeride)
 	if rad_to_deg(fwd.normalized().angle_to(to.normalized())) > VIEW_ANGLE:
 		return false
 	var q := PhysicsRayQueryParameters3D.create(g.global_position + Vector3(0, 1.6, 0), player.global_position + Vector3(0, 1.3, 0), 1)
@@ -563,7 +562,7 @@ func _back_to_start(caught: bool) -> void:
 	camp.hasan.position = Camp.HASAN_POS      # _close_in onları Tolga'nın önüne yürütmüştü
 	camp.huseyin.position = Camp.HUSEYIN_POS
 	camp.hasan.rotation.y = PI
-	camp.huseyin.rotation.y = PI
+	camp.huseyin.rotation.y = Camp.HUSEYIN_YAW
 	await hud.fade_to(0.0, 0.5)
 	if caught:
 		await _t("D4A_T_AGAIN")

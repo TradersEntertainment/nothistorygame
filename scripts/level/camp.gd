@@ -109,10 +109,24 @@ func _stake_line(a: Vector3, b: Vector3) -> void:
 		var kz: Array = []
 		var yn := (b - a).normalized()
 		var ic := Vector3(-yn.z, 0, yn.x) * (1.0 if Vector3(-yn.z, 0, yn.x).dot(-(a + b)) > 0.0 else -1.0)
+		# Oylama 2 ("aynı boyda, aynı eğimde dizi"): boy 2,0–2,75, eğim ve kalınlık her birinde ayrı, sıra hafif eğri; dibinde kazılıp
+		# geri tepilmiş toprak ve taş
+		var rn := RandomNumberGenerator.new()
+		rn.seed = int(a.x * 13.0 + a.z * 5.0 + b.x * 3.0) + 77
+		var ts: Array = []
+		var tr: Array = []
 		for i in n + 1:
-			var p := a.lerp(b, float(i) / maxf(1.0, n))
-			var h := 2.36 + sin(i * 1.7) * 0.16
-			kz.append([p + Vector3(0, -0.2, 0), p + Vector3(sin(i * 2.3) * 0.05, h, cos(i * 3.1) * 0.04), 0.15 + 0.022 * sin(i * 5.1), 0.34 + 0.07 * sin(i * 4.3)])
+			var uc := i == 0 or i == n
+			var p := a.lerp(b, float(i) / maxf(1.0, n)) + (Vector3.ZERO if uc else ic * rn.randf_range(-0.05, 0.05) + yn * rn.randf_range(-0.04, 0.04))
+			var h := rn.randf_range(2.3, 2.45) if uc else (rn.randf_range(2.0, 2.2) if rn.randf() < 0.25 else rn.randf_range(2.25, 2.75))
+			var eg := (0.03 if uc else 0.11) * h * 0.5
+			kz.append([p + Vector3(0, -0.2, 0), p + yn * rn.randf_range(-eg, eg) + ic * rn.randf_range(-eg, eg * 0.6) + Vector3(0, h, 0), rn.randf_range(0.115, 0.185), rn.randf_range(0.2, 0.46)])
+			for k in rn.randi_range(2, 4):
+				var u := rn.randf_range(0.1, 0.34)
+				ts.append(Transform3D(Basis.from_euler(Vector3(rn.randf() * 0.6, rn.randf() * TAU, 0)) * Basis.from_scale(Vector3(u * 1.4, u * 0.5, u)),
+					p + yn * rn.randf_range(-0.24, 0.24) + ic * (0.17 if rn.randf() < 0.5 else -0.17) * rn.randf_range(0.8, 1.5) + Vector3(0, 0.012, 0)))
+				tr.append(Color("6b5138").darkened(rn.randf_range(0.0, 0.3)) if rn.randf() < 0.72 else Color("8a8274").darkened(rn.randf_range(0.0, 0.3)))
+		Scenery.scatter(self, Nature.rock(1), ts, tr, Nature.rock_material())
 		for h: float in [0.72, 1.78]:
 			for s in maxi(1, roundi(a.distance_to(b) / 4.5)):
 				var k := float(maxi(1, roundi(a.distance_to(b) / 4.5)))
@@ -294,8 +308,16 @@ func _build_gate() -> void:
 	huseyin = Soldier.new(Color("2f5fa8"), "stand", Soldier.huseyin_hat())
 	huseyin.set_meta("spk", "SPK_HUSEYIN")
 	huseyin.position = HUSEYIN_POS
-	huseyin.rotation.y = PI
+	huseyin.rotation.y = HUSEYIN_YAW
 	add_child(huseyin)
+	if Mutfak.acik():      # nöbetçilerin eli boştu: Hüseyin mızraklı; tartışırken ve konuşurken mızrağı kapı direğinin dibine diker
+		huseyin.equip("spear")
+		_dikili = Node3D.new()
+		_dikili.position = HUSEYIN_POS + Vector3(0.5, 0.0, 0.1)
+		_dikili.rotation_degrees = Vector3(3, 0, -5)
+		_dikili.visible = false
+		add_child(_dikili)
+		Blades.mizrak(_dikili, -0.12, 2.55, 0.025)
 	nobet_durusu(true)
 	Props.interactable(self, "guards", Vector3(3.4, 2.0, 1.6), Vector3(0, 1.0, GATE_Z + 0.7))
 	# Tabela: otağa giden yol
@@ -441,11 +463,23 @@ func _build_camp() -> void:
 
 
 ## Oylama 1 ("iki nöbetçi aynı pozda, kolları sarkık, manken gibi"): Hasan kollarını kavuşturur, Hüseyin elleri arkasında
-## bekler. Tartışırken ve konuşurken (açık = false) kendi el kol hareketlerine döner. Bakış yönleri aynı.
+## bekler. Tartışırken ve konuşurken (açık = false) kendi el kol hareketlerine döner. Oylama 2: Hüseyin mızraklı ve yarı dönük
+## (dışarıdan bakınca iki sırt görünüyordu); görüş yönleri aynı (chapter4._sees).
+const HUSEYIN_YAW := -2.0
+var _dikili: Node3D
+
 func nobet_durusu(acik: bool) -> void:
 	if OS.has_environment("GDERI_HALK0"):
 		return
 	if hasan and hasan.rig:
 		hasan.rig.activity = "arms_folded" if acik else ""
 	if huseyin and huseyin.rig:
-		huseyin.rig.activity = "hands_behind" if acik else ""      # önde kavuşuk (GDeri.EL_AKT)
+		huseyin.rig.activity = "hands_behind" if acik and not _dikili else ""      # önde kavuşuk (GDeri.EL_AKT)
+		var mz := huseyin.find_child("Spear", true, false) as Node3D
+		if mz and _dikili:
+			mz.visible = acik
+			_dikili.visible = not acik
+			if acik:
+				huseyin.set_meta("armed", true)
+			elif huseyin.has_meta("armed"):
+				huseyin.remove_meta("armed")
