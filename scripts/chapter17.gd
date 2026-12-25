@@ -179,9 +179,9 @@ func _galley(length: float, w: float, hull: Color, band: Color, is_ours: bool) -
 	# Sıralar ve kürekçiler (kürekçiler kıça bakar: Person +Z'ye bakar)
 	var zs: Array = ROWER_Z if is_ours else [-2.2, 0.0, 2.2]
 	for z: float in zs:
-		var otu: Array = [[Vector3(w * 1.62, 0.06, 0.3), Vector3(0, DECK_Y + 0.43, z + 0.25), Color("7a5a3a")]]
+		var otu: Array = [[Vector3(w * 1.62, 0.06, 0.3), Vector3(0, DECK_Y + 0.29, z + 0.09), Color("7a5a3a")]]      # üstü kalçanın altında (ölçüldü)
 		for ax: float in [-0.72, 0.0, 0.72]:
-			otu.append([Vector3(0.26, 0.4, 0.05), Vector3(ax * w, DECK_Y + 0.2, z + 0.25), Color("5a3e26"), Vector3(0, 90, 0)])
+			otu.append([Vector3(0.26, 0.27, 0.05), Vector3(ax * w, DECK_Y + 0.135, z + 0.09), Color("5a3e26"), Vector3(0, 90, 0)])
 		preload("res://scripts/level/mutfak.gd").kalaslar(g, otu)
 		for s in [-1.0, 1.0]:
 			if is_ours and s < 0.0 and is_equal_approx(z, 1.6):
@@ -817,7 +817,7 @@ func _chain_skiff() -> Node3D:
 		{"z": 2.0, "w": 0.45, "top": 0.8, "bottom": 0.2},
 	], Color("4a3a2a"), Color("2a4a6a"), 0.7))
 	DON.kayik_ici_ks(k, [{"z": -2.1, "w": 0.05, "top": 0.9, "bottom": 0.45}, {"z": -1.0, "w": 0.7, "top": 0.65, "bottom": -0.2},
-		{"z": 0.6, "w": 0.75, "top": 0.65, "bottom": -0.22}, {"z": 2.0, "w": 0.45, "top": 0.8, "bottom": 0.2}], 0.45, [[0.85, 0.9]], Color("8a6a4a"), 17)
+		{"z": 0.6, "w": 0.75, "top": 0.65, "bottom": -0.22}, {"z": 2.0, "w": 0.45, "top": 0.8, "bottom": 0.2}], 0.45, [[0.69, 0.77]], Color("8a6a4a"), 17)
 	var rower := Person.new({"coat": Color("5a4a3a"), "pants": Color("3a3028"), "hat": "helm", "mustache": true, "n": 1790})
 	rower.set_meta("no_talk", true)
 	rower.position = Vector3(0, 0.45, 0.6)
@@ -1020,7 +1020,7 @@ func _net_boat(at: Vector3, to: Vector3) -> Person:
 	], Color("4a3624"), Color("2f5f7a"), 0.7))
 	# Dip tahtaları, kayıkçının ve kıçta Tolga'nın oturağı
 	DON.kayik_ici_ks(g, [{"z": -2.9, "w": 0.05, "top": 1.0, "bottom": 0.45}, {"z": -1.4, "w": 0.75, "top": 0.8, "bottom": -0.2},
-		{"z": 0.6, "w": 0.82, "top": 0.75, "bottom": -0.22}, {"z": 2.4, "w": 0.5, "top": 0.95, "bottom": 0.2}], deck, [[-0.2, deck + 0.415], [1.75, deck + 0.335]], Color("8a6a4a"), 18)
+		{"z": 0.6, "w": 0.82, "top": 0.75, "bottom": -0.22}, {"z": 2.4, "w": 0.5, "top": 0.95, "bottom": 0.2}], deck, [[-0.36, deck + 0.32], [1.75, deck + 0.335]], Color("8a6a4a"), 18)
 	var k := Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "beard": true,
 		"hair": Color("4a3a2a"), "skin": Color("c89070")})
 	k.set_meta("spk", "SPK_ROWER")

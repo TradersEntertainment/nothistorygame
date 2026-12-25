@@ -1565,6 +1565,7 @@ static func wake(boat: Node3D, water_y: float, opts := {}) -> Node3D:
 	var w := Node3D.new()
 	w.name = "Wake"
 	boat.add_child(w)
+	load("res://scripts/level/donanma.gd").su_izi(boat, water_y)
 	var stern: Vector3 = opts.get("stern", Vector3(0, 0, -2))
 	var bow: Vector3 = opts.get("bow", Vector3(0, 0, 2))
 	var width: float = opts.get("width", 1.2)

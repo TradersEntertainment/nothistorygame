@@ -357,9 +357,10 @@ static func kayik_ic(g: Node3D, renk: Color, bant: Color, opt := {}) -> void:
 	for x: float in [-0.3, -0.1, 0.1, 0.3]:
 		kutu(ag, Transform3D(Basis(), Vector3(x, 0.09, 0.1)), Vector3(0.185, 0.03, 2.6 - absf(x) * 1.6), ta.darkened(0.12 + 0.08 * sin(x * 30.0 + th)))
 	for z: float in [-1.0, 0.25, 1.4]:
-		var e := Gemi.en(ks, 0.44, z) - 0.02
-		kutu(ag, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, 0.44, z)), Vector3(0.24, 0.045, e * 2.0), ta.darkened(0.05 * absf(z)))
-		kutu(ag, Transform3D(Basis(), Vector3(0, 0.26, z)), Vector3(0.05, 0.32, 0.16), ta.darkened(0.3))
+		var oy := float(opt.get("oturak_y", 0.44)) if z == 0.25 else 0.44      # kürekçinin oturağı: üstü tabanından 0,32 m yukarıda
+		var e := Gemi.en(ks, oy, z) - 0.02
+		kutu(ag, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0, oy, z)), Vector3(0.24, 0.045, e * 2.0), ta.darkened(0.05 * absf(z)))
+		kutu(ag, Transform3D(Basis(), Vector3(0, (oy + 0.08) * 0.5, z)), Vector3(0.05, oy - 0.12, 0.16), ta.darkened(0.3))
 	for sx: float in [-1.0, 1.0]:
 		var k3 := Gemi.kesit_al(ks, 0.6)
 		silindir(ag, Vector3(sx * k3.x, k3.y - 0.04, 0.6), Vector3(sx * k3.x, k3.y + 0.13, 0.6), 0.02, 0.016, ta.darkened(0.2), 6)
@@ -513,8 +514,8 @@ static func _tur(g: Node3D, tur: String) -> void:
 		"kayik":
 			kayik_ic(g, Color("5a4028"), Color("7a5a34"), {"tohum": 4})
 		"kayik_kurek":
-			kayik_ic(g, Color("4a3422"), Color("6a4a2c"), {"tohum": 9, "kurek": false})
-			Gemi.kurekler(g, [[Vector3(-0.2, 0.88, 0.8), Vector3(-2.2, 0.0, 0.3)], [Vector3(0.2, 0.88, 0.8), Vector3(2.2, 0.0, 0.3)]], 0.03, Color("9a7a50"))
+			kayik_ic(g, Color("4a3422"), Color("6a4a2c"), {"tohum": 9, "kurek": false, "oturak_y": 0.4})
+			Gemi.kurekler(g, [[Vector3(-0.2, 0.95, 0.78), Vector3(-2.2, 0.0, 0.2)], [Vector3(0.2, 0.95, 0.78), Vector3(2.2, 0.0, 0.2)]], 0.03, Color("9a7a50"))
 
 
 ## Aynı güvertede özdeş kopya olmasın (hepsi tek "osm_isci" modeliydi)
@@ -610,6 +611,235 @@ static func ada(parent: Node3D, pos: Vector3, r: float, h: float, tohum: int) ->
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	kiyi_kopugu(g, hf, R, 0.42)
 	return g
+
+
+# ---------------------------------------------------------------- gece ışığının sudaki yolu
+
+const ISIK_YOLU_SH := """shader_type spatial;
+render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform vec3 renk : source_color = vec3(1.0, 0.62, 0.26);
+uniform float guc = 0.6;
+uniform float dalga = 0.16;
+varying float boy;
+varying float solma;
+float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float n2(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() {
+	// Her örnek bir ışık: konumu ışığın yeri, y ölçeği sudan yüksekliği. Şerit ışıkla göz arasında, ışığın sudaki aynasının çevresinde
+	vec3 L = MODEL_MATRIX[3].xyz;
+	float h = length(MODEL_MATRIX[1].xyz);
+	float su = L.y - h;
+	vec3 C = INV_VIEW_MATRIX[3].xyz;
+	float hc = max(C.y - su, 0.4);
+	vec2 yon = L.xz - C.xz;
+	float D = max(length(yon), 0.1);
+	yon /= D;
+	float ayna = D * hc / (h + hc);
+	float x0 = ayna * 0.4;
+	float x1 = min(ayna * 3.2, D * 0.97);
+	float x = x0 * pow(x1 / max(x0, 0.01), UV.y);      // perspektifte eşit aralık
+	float en = 0.16 + 0.011 * x;
+	vec3 w = vec3(C.x, 0.0, C.z) + vec3(yon.x, 0.0, yon.y) * x + vec3(-yon.y, 0.0, yon.x) * (UV.x * 2.0 - 1.0) * en * 1.8;
+	float t = TIME;
+	float dl = sin(w.x * 0.13 + t * 1.1) * 0.5 + sin(w.z * 0.19 - t * 0.8) * 0.35 + sin((w.x + w.z) * 0.06 + t * 0.5) * 0.6 + sin((w.x - w.z) * 0.31 + t * 1.7) * 0.15;
+	w.y = su + dl * dalga * mix(0.12, 1.0, smoothstep(5.0, 28.0, x)) + 0.05 + min(x * 0.002, 0.4);
+	boy = log(max(x, 0.1)) * 11.0 + L.x * 0.37 + L.z * 0.21;
+	solma = exp(-D * 0.0022) * smoothstep(3.0, 12.0, D);
+	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
+}
+void fragment() {
+	float u = UV.x * 2.0 - 1.0;
+	float kay = (n2(vec2(boy * 0.8, TIME * 0.9)) - 0.5) * 1.1;
+	float govde = exp(-pow((u - kay) * 2.3, 2.0));
+	float kirik = smoothstep(0.38, 0.7, n2(vec2(u * 0.9, boy * 1.9 - TIME * 1.3)));
+	float uc = smoothstep(0.0, 0.3, UV.y) * (1.0 - smoothstep(0.55, 1.0, UV.y));
+	ALBEDO = renk * govde * kirik * uc * guc * solma;
+}
+"""
+
+## Kıyıdaki ateşlerin, meşalelerin sudaki kırık ışık yolu (gece deniz düz lacivert levhaydı). Işık kaynağı eklemez; hepsi tek çizim.
+## yerler: ışıkların yerleri (kok yereli), su_y: denizin kok yerelindeki yüksekliği
+static func isik_yolu(kok: Node3D, yerler: Array, su_y: float, guc := 0.6, dalga := 0.16, renk := Color(1.0, 0.62, 0.26)) -> Node3D:
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "IsikYolu"
+	mi.set_meta("no_walk", true)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	kok.add_child(mi)
+	if yerler.is_empty():
+		return mi
+	var ag := Gemi.Ag.new()
+	for i in 15:
+		for k in 2:
+			ag.v.append(Vector3(k - 0.5, 0.0, i / 14.0))
+			ag.n.append(Vector3.UP)
+			ag.c.append(Color.WHITE)
+			ag.u.append(Vector2(k, i / 14.0))
+	ag.izgara(0, 15, 2, false)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = ag.bitir()
+	mm.instance_count = yerler.size()
+	var kutu := AABB(yerler[0], Vector3.ZERO)
+	for i in yerler.size():
+		var p: Vector3 = yerler[i]
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(1.0, maxf(p.y - su_y, 0.3), 1.0)), p))
+		kutu = kutu.expand(p)
+	mi.multimesh = mm
+	mi.custom_aabb = kutu.grow(300.0)
+	var sh := Shader.new()
+	sh.code = ISIK_YOLU_SH
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("renk", renk)
+	m.set_shader_parameter("guc", guc)
+	m.set_shader_parameter("dalga", dalga)
+	mi.material_override = m
+	return mi
+
+
+# ---------------------------------------------------------------- teknenin suya oturması
+
+const SU_IZI_SH := """shader_type spatial;
+render_mode cull_disabled, depth_draw_never, specular_disabled, diffuse_lambert;
+uniform float su_y = 0.0;
+uniform float dalga = 0.2;
+varying vec2 yer;
+varying float uzak;
+float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float n2(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() {
+	// Tekne yalpalasa da iz suyun üstünde kalır: yükseklik deniz gölgelendiricisinin dalgasından
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float t = TIME;
+	float dl = sin(w.x * 0.13 + t * 1.1) * 0.5 + sin(w.z * 0.19 - t * 0.8) * 0.35 + sin((w.x + w.z) * 0.06 + t * 0.5) * 0.6 + sin((w.x - w.z) * 0.31 + t * 1.7) * 0.15;
+	uzak = length(w.xz - INV_VIEW_MATRIX[3].xz);
+	w.y = su_y + dl * dalga * mix(0.12, 1.0, smoothstep(5.0, 28.0, uzak)) + 0.03 + min(uzak * 0.0015, 0.22);
+	mat4 ters = inverse(MODEL_MATRIX);
+	VERTEX = (ters * vec4(w, 1.0)).xyz;
+	NORMAL = normalize((ters * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+	yer = w.xz;
+}
+void fragment() {
+	float v = UV.y;
+	float n = n2(yer * 1.5 + vec2(TIME * 0.13, -TIME * 0.09)) * 0.55 + n2(yer * 4.3 - vec2(TIME * 0.21, 0.0)) * 0.45;
+	// Gövdenin koyu yansıması: dalgalarla yarılır, dışa doğru söner
+	float koyu = pow(clamp(1.0 - v, 0.0, 1.0), 1.5) * (0.42 + 0.5 * n) * 0.62;
+	// Su çizgisinde kırık köpük: kimi yerde ince, kimi yerde yok
+	float en = 0.05 + 0.13 * n2(yer * 0.7 + 4.0);
+	float kop = (1.0 - smoothstep(en * 0.4, en, v)) * smoothstep(0.4, 0.62, n) * 0.85;
+	ALPHA = max(koyu, kop);
+	ALBEDO = mix(vec3(0.025, 0.05, 0.06), vec3(0.80, 0.86, 0.88), kop / max(ALPHA, 0.001) * step(0.001, kop));
+	ROUGHNESS = 1.0;
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+}
+"""
+static var _iz_mat := {}
+static var _iz_ag := {}
+
+## Yüzen tekne suya oturur: gövdenin su çizgisini saran koyu yansıma ve kırık köpük (gövde denize yapıştırılmış gibi duruyordu).
+## tekne: kökü su çizgisinde duran düğüm; gövdesi LowPoly.hull ile kurulmuş olmalı (değilse bir şey yapmaz). su_y: denizin dünya y'si
+static func su_izi(tekne: Node3D, su_y := 0.0, dalga := 0.2) -> void:
+	if tekne.has_node("SuIzi"):
+		return
+	var gv: MeshInstance3D = null
+	for c in tekne.get_children():
+		if c is MeshInstance3D and c.has_meta("govde_ks"):
+			gv = c
+			break
+	if gv == null or gv.mesh == null:
+		return
+	var key := gv.mesh.get_instance_id()
+	if not _iz_ag.has(key):
+		_iz_ag[key] = _su_izi_ag(gv.mesh)
+	if _iz_ag[key] == null:
+		return
+	var mk := "%.2f|%.2f" % [su_y, dalga]
+	if not _iz_mat.has(mk):
+		var sh := Shader.new()
+		sh.code = SU_IZI_SH
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("su_y", su_y)
+		m.set_shader_parameter("dalga", dalga)
+		_iz_mat[mk] = m
+	var mi := MeshInstance3D.new()
+	mi.name = "SuIzi"
+	mi.mesh = _iz_ag[key]
+	mi.material_override = _iz_mat[mk]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 1.0
+	mi.visibility_range_end = 260.0
+	mi.set_meta("no_walk", true)
+	tekne.add_child(mi)
+
+
+## Gövde ağının y = 0 düzlemini kestiği çevre ve dışına taşan kuşak (UV.y: 0 gövdede, 1 dışta)
+static func _su_izi_ag(ag0: Mesh) -> ArrayMesh:
+	var ar := ag0.surface_get_arrays(0)
+	var v: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]
+	var ix: PackedInt32Array = ar[Mesh.ARRAY_INDEX]
+	var zmin := INF
+	var zmax := -INF
+	var ust := 0.0
+	var nok := PackedVector2Array()      # (z, |x|)
+	for t in range(0, ix.size(), 3):
+		for e in 3:
+			var a := v[ix[t + e]]
+			var b := v[ix[t + (e + 1) % 3]]
+			if (a.y > 0.0) == (b.y > 0.0):
+				continue
+			var p := a.lerp(b, a.y / (a.y - b.y))
+			nok.append(Vector2(p.z, absf(p.x)))
+			zmin = minf(zmin, p.z)
+			zmax = maxf(zmax, p.z)
+	if nok.size() < 8 or zmax - zmin < 1.0:
+		return null
+	for p in v:
+		ust = maxf(ust, p.y)
+	var M := clampi(int((zmax - zmin) / 0.6), 10, 40)
+	var en := PackedFloat32Array()
+	en.resize(M + 1)
+	var adim := (zmax - zmin) / M
+	for p in nok:
+		var i := clampi(roundi((p.x - zmin) / adim), 0, M)
+		en[i] = maxf(en[i], p.y)
+	for i in range(1, M):      # boş kalan dilim komşularından
+		if en[i] <= 0.0:
+			en[i] = (en[i - 1] + en[i + 1]) * 0.5
+	var cev: Array = []
+	for i in M + 1:
+		cev.append(Vector2(en[i] if i > 0 and i < M else minf(en[i], 0.06), zmin + adim * i))
+	for i in range(M, -1, -1):
+		var q: Vector2 = cev[i]
+		cev.append(Vector2(-q.x, q.y))
+	var tas := clampf(0.8 + 0.4 * ust, 1.0, 2.8)
+	var g := Gemi.Ag.new()
+	var K := cev.size()
+	var yol := 0.0
+	for i in K + 1:
+		var p: Vector2 = cev[i % K]
+		var o: Vector2 = cev[(i - 1 + K) % K]
+		var s: Vector2 = cev[(i + 1) % K]
+		var yn := (s - o).normalized()
+		var dis := Vector2(yn.y, -yn.x)
+		if i > 0:
+			yol += p.distance_to(o)
+		for k in 5:
+			var d: Vector2 = p + dis * float([-0.25, 0.0, tas * 0.2, tas * 0.5, tas][k])
+			g.v.append(Vector3(d.x, 0.0, d.y))
+			g.n.append(Vector3.UP)
+			g.c.append(Color.WHITE)
+			g.u.append(Vector2(yol, [0.0, 0.0, 0.2, 0.5, 1.0][k]))
+	g.izgara(0, K + 1, 5, false)
+	return g.bitir()
 
 
 ## Haliç zincirinin kütük hattı: kaba yontulmuş, ıslanmış koyu kütükler (boyları, eğimleri ayrı), her birinde iki demir kuşak,

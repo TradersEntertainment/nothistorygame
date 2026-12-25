@@ -2781,8 +2781,13 @@ func _build_swim_scenery() -> void:
 	var fz := start + Vector3(-8.0, 0, -9.0)
 	fez_float.position = Vector3(fz.x, water_y + 0.08, fz.z)
 	add_child(fez_float)
-	Props.cyl(fez_float, 0.16, 0.24, Vector3(0, 0.05, 0), Color("b3262d"), Vector3(0, 0, 70), 10, 0.13)
-	Props.cyl(fez_float, 0.012, 0.18, Vector3(0.05, 0.14, 0), Color("1a1a1a"), Vector3(0, 0, 20), 4)
+	# Gerçek fes modeli, yarı batık yan yatmış (kırmızı silindirdi: plastik şamandıra sanılıyordu)
+	var fesk := Node3D.new()
+	fesk.rotation_degrees = Vector3(12, 40, 64)
+	fez_float.add_child(fesk)
+	if MUTFAK.esya(fesk, "esya_yedek_fes", Vector3(0, -0.1, 0), Vector3(0.27, 0.23, 0.27), 20.0) == null:
+		Props.cyl(fesk, 0.13, 0.2, Vector3.ZERO, Color("a3262a"), Vector3.ZERO, 20, 0.105)
+		Props.cyl(fesk, 0.006, 0.16, Vector3(0.05, 0.12, 0), Color("1a1a1a"), Vector3(0, 0, 60), 6)
 	_bob_nodes.append({"node": fez_float, "base_y": fez_float.position.y, "phase": 1.3})
 
 

@@ -535,6 +535,14 @@ func _dershane() -> void:
 	Props.box(self, Vector3(0.7, 0.04, 0.6), TOLGA_DERS + Vector3(0, 0.03, 0.0), Color("2a5a7a"))
 	for rx in [0.7, -1.3]:
 		_rahle(Vector3(rx, FLOOR_H, 14.6), 0.0)
+	# Avlunun taşından köşkün içine vuran gün ışığı (gölgesiz): hoca kapkara leke gibi oturuyordu
+	var avlu_isigi := OmniLight3D.new()
+	avlu_isigi.name = "AvluIsigi"
+	avlu_isigi.light_color = Color("fff0d8")
+	avlu_isigi.light_energy = 0.7
+	avlu_isigi.omni_range = 4.6
+	avlu_isigi.position = HOCA_SPOT + Vector3(0.5, 1.7, -2.6)
+	add_child(avlu_isigi)
 	_rahle(HOCA_SPOT + Vector3(0, 0, -0.95), PI)        # 0.99.140: bağdaşta modelin dizleri öne uzun (rahle kucağından geçiyordu)
 	# İçeride: İznik çinisi kuşak (beyaz zeminde lacivert, firuze kenar), kafesli pencereler, boyalı tavan, köşede
 	# kitaplık, tavandan kandil (eskiden çıplak sıva duvarlar, boş oda)
@@ -1203,8 +1211,8 @@ func _zemin() -> void:
 	cim.position = Vector3(0, 0, zc)
 	cim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var cm := Zemin.kopya("trakya")
-	cm.set_shader_parameter("ipucu", Color("62843a"))
-	cm.set_shader_parameter("kuruluk", 0.12)
+	cm.set_shader_parameter("ipucu", Color("5b7540"))      # ot tutamlarıyla aynı ton (çiğ sarı yeşil halı gibiydi)
+	cm.set_shader_parameter("kuruluk", 0.24)
 	cim.material_override = cm
 	add_child(cim)
 	_asinma = Zemin.asinma_baslat(self, Rect2(_w(-WALL_X, WALL_Z0), Vector2(WALL_X * 2.0, WALL_Z1 - WALL_Z0)), 0.25, cm)

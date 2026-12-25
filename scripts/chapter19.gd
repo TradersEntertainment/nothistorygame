@@ -181,17 +181,24 @@ func _build_patrol() -> void:
 	patrol = Node3D.new()
 	add_child(patrol)
 	# Osmanlı devriye kayığı: uzun, dar, kıç yüksek; kara gövde, kırmızı küpeşte; iki çift kürekçi
-	patrol.add_child(LowPoly.hull([
+	var ks := [
 		{"z": -4.2, "w": 0.05, "top": 1.35, "bottom": 0.75},
 		{"z": -3.2, "w": 0.7, "top": 1.1, "bottom": 0.1},
 		{"z": -1.2, "w": 1.05, "top": 1.0, "bottom": -0.15},
 		{"z": 1.0, "w": 1.05, "top": 1.0, "bottom": -0.15},
 		{"z": 2.8, "w": 0.8, "top": 1.1, "bottom": 0.05},
 		{"z": 3.7, "w": 0.35, "top": 1.3, "bottom": 0.5},
-	], Color("3a2a1c"), Color("7e2420"), 0.9))
+	]
+	patrol.add_child(LowPoly.hull(ks, Color("3a2a1c"), Color("7e2420"), 0.9))
+	# Dip tahtaları ve başta reisin durduğu yarım güverte (döşemesi yoktu: kürekçilerin ayağı, reis havadaydı)
+	var Gemi := preload("res://scripts/level/gemi.gd")
+	Gemi.guverte(patrol, ks, 0.4, -1.12, 3.3, Color("8a6a4a"), 0.08, 190)
+	Gemi.guverte(patrol, ks, 0.6, -3.7, -1.1, Color("7d6044"), 0.08, 192)
+	preload("res://scripts/level/mutfak.gd").kalaslar(patrol, [[Vector3(1.94, 0.2, 0.04), Vector3(0, 0.49, -1.1), Color("5a3e26")]])
 	for k in 2:
 		var tz := -0.6 + k * 1.4
-		preload("res://scripts/level/mutfak.gd").kalaslar(patrol, [[Vector3(1.96, 0.06, 0.28), Vector3(0, 0.62, tz), Color("6a4c30")]])
+		preload("res://scripts/level/mutfak.gd").kalaslar(patrol, [[Vector3(1.96, 0.06, 0.28), Vector3(0, 0.69, tz + 0.09), Color("6a4c30")],
+			[Vector3(0.24, 0.27, 0.05), Vector3(0, 0.535, tz + 0.09), Color("5a3e26"), Vector3(0, 90, 0)]])
 		var rower := Person.new({"coat": [Color("b3262d"), Color("6a4a3a")][k], "pants": Color("e8e0d0"), "hat": "turban",
 			"mustache": true, "skin": Color("d9a07a")})
 		rower.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi

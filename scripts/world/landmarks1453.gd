@@ -1281,12 +1281,26 @@ static func _square_sail(k: MeshKit, top: Vector3, W: float, H: float, bulge: fl
 
 ## Latin yelken: seren a (alt, önde) → b (üst, arkada) boyunca, yelkenin alt köşesi c; ortası şişer
 static func _lateen(k: MeshKit, a: Vector3, b: Vector3, c: Vector3, bulge: Vector3, col: Color) -> void:
-	var m1 := (a + b) * 0.5
-	var m2 := (b + c) * 0.5 + bulge * 0.6
-	var m3 := (a + c) * 0.5 + bulge * 0.6
-	var mid := (a + b + c) / 3.0 + bulge
-	for tri: Array in [[a, m1, mid], [m1, b, mid], [b, m2, mid], [m2, c, mid], [c, m3, mid], [m3, a, mid]]:
-		_tri2(k, tri[0], tri[1], tri[2], col)
+	# Yan yana dikilmiş bez enleri, rüzgârla şişmiş (tek renk düz üçgendi: bugünkü gezi teknesi gibi duruyordu)
+	const EN := 6
+	const SIRA := 3
+	var nok := func(u: float, v: float) -> Vector3:
+		return a.lerp(b, u).lerp(c, v) + bulge * (3.4 * u * (1.0 - u) * (1.0 - v) + 1.5 * v * (1.0 - v))
+	for i in EN:
+		var r := col.darkened([0.0, 0.07, 0.02, 0.11, 0.04, 0.08][i])
+		for j in SIRA:
+			var u0 := float(i) / EN
+			var u1 := float(i + 1) / EN
+			var v0 := float(j) / SIRA
+			var v1 := float(j + 1) / SIRA
+			var p0: Vector3 = nok.call(u0, v0)
+			var p1: Vector3 = nok.call(u1, v0)
+			var p2: Vector3 = nok.call(u1, v1)
+			var p3: Vector3 = nok.call(u0, v1)
+			var rj := r.darkened(0.05 * j)
+			_tri2(k, p0, p1, p2, rj)
+			if j < SIRA - 1:
+				_tri2(k, p0, p2, p3, rj)
 
 
 ## Flama: direğin tepesinden rüzgâr yönünde uzun ince üçgen
@@ -1371,19 +1385,45 @@ static func _galley(k: MeshKit, kind: String) -> float:
 
 
 static func _fisher(k: MeshKit) -> float:
-	var L := 8.0
-	var h := _hull(k, L, 2.4, 0.9, 0.5, 0.4, 0.4, Color("3e6a5a"))
+	# Latin yelkenli balıkçı: geniş, alçak karinalı ahşap gövde, öne yatık direk, tekneden uzun eğik seren, üç tayfa, ağ yığını
+	var L := 9.6
+	var h := _hull(k, L, 3.0, 1.15, 0.6, 0.6, 0.45, Color("7a3a2a"))
 	var dy: float = h[0]
-	var m := Vector3(0, dy, 1.2)
-	_rod(k, m, m + Vector3(0, 6.5, 0), 0.08, SH_HULL.darkened(0.2))
-	var ya := m + Vector3(0, 1.0, 3.4)
-	var yb := m + Vector3(0, 7.6, -3.4)
-	_rod(k, ya, yb, 0.06, SH_HULL.darkened(0.25))
-	_lateen(k, ya, yb, m + Vector3(0, 0.7, -2.8), Vector3(0.7, 0, 0), SH_SAIL.darkened(0.06))
-	k.box(Transform3D(Basis(), Vector3(0, dy + 0.5, -2.2)), Vector3(0.45, 0.9, 0.35), Color("94382c"))
-	k.box(Transform3D(Basis(), Vector3(0, dy + 1.1, -2.2)), Vector3(0.3, 0.3, 0.3), Color("d8b090"))
-	k.box(Transform3D(Basis(), Vector3(0.4, dy + 0.2, -0.6)), Vector3(0.9, 0.3, 0.9), Color("7a6a50"))      # ağ yığını
+	var m := Vector3(0, dy - 0.3, 1.5)
+	var tepe := m + Vector3(0, 6.6, 0.7)
+	_rod(k, m, tepe, 0.1, SH_HULL.darkened(0.15))
+	var ya := Vector3(0.12, dy + 0.75, L * 0.52)
+	var yb := Vector3(0.12, dy + 9.4, -L * 0.34)
+	_rod(k, ya, ya.lerp(yb, 0.55), 0.085, SH_HULL.lightened(0.04))      # iki parça bağlı seren
+	_rod(k, ya.lerp(yb, 0.45), yb, 0.06, SH_HULL.lightened(0.08))
+	_lateen(k, ya.lerp(yb, 0.03), ya.lerp(yb, 0.97), Vector3(0.3, dy + 0.9, -L * 0.36), Vector3(0.95, 0, 0.1), Color("d3c3a0"))
+	for s: float in [-1.0, 1.0]:      # çarmıh
+		_rod(k, tepe, Vector3(s * 1.35, dy + 0.1, 0.4), 0.02, SH_ROPE)
+	_rod(k, Vector3(0.3, dy + 0.9, -L * 0.36), Vector3(0.5, dy + 0.35, -L * 0.44), 0.02, SH_ROPE)
+	_adam(k, Vector3(0.1, dy - 0.25, -L * 0.36), 0.0, Color("8a3a2c"), Color("e4dcc8"))      # dümende
+	_adam(k, Vector3(-0.6, dy - 0.3, -1.2), 1.1, Color("46606a"), Color("7a4630"))
+	_adam(k, Vector3(0.55, dy - 0.3, 2.6), -0.7, Color("7a6a48"), Color("d8ceb4"))
+	for i in 4:      # ağ yığını
+		k.dome(Transform3D(Basis(Vector3.UP, i * 1.3), Vector3([0.4, -0.3, 0.1, 0.65][i], dy - 0.12, [-0.2, 0.15, 0.7, 0.55][i])), [0.5, 0.42, 0.46, 0.34][i], Color("6b5c42").darkened(0.07 * i), 0.6, 8, 3)
 	return L
+
+
+## Uzaktan görülen kişi (kutu üstünde kutuydu): etekli gövde, omuz, kollar, baş ve sarık. p: ayak yeri, yaw: baktığı yön (0: +z)
+static func _adam(k: MeshKit, p: Vector3, yaw: float, kaftan: Color, sarik: Color, oturur := false) -> void:
+	var b := Basis(Vector3.UP, yaw)
+	var et := 0.84 if not oturur else 0.4
+	var y0 := et - 0.84
+	var par := func(y: float, r: float, h: float, ust: float, renk: Color) -> void:
+		k.cyl(Transform3D(b, p + Vector3(0, y, 0)), r, h, renk, 7, ust)
+	par.call(0.0, 0.25 if not oturur else 0.34, et, 0.17, kaftan.darkened(0.12))
+	par.call(et, 0.17, 0.56, 0.21, kaftan)
+	par.call(1.40 + y0, 0.21, 0.09, 0.07, kaftan)
+	par.call(1.47 + y0, 0.09, 0.2, 0.1, Color("b98a66"))
+	par.call(1.65 + y0, 0.15, 0.1, 0.14, sarik)
+	par.call(1.75 + y0, 0.13, 0.08, 0.05, sarik.darkened(0.08))
+	for s: float in [-1.0, 1.0]:
+		_rod(k, p + b * Vector3(s * 0.2, 1.36 + y0, 0), p + b * Vector3(s * 0.24, 1.06 + y0, 0.12), 0.055, kaftan.darkened(0.06))
+		_rod(k, p + b * Vector3(s * 0.24, 1.06 + y0, 0.12), p + b * Vector3(s * 0.12, 1.04 + y0, 0.4), 0.045, kaftan.darkened(0.06))
 
 
 static func _rowboat(k: MeshKit) -> float:
@@ -1391,8 +1431,7 @@ static func _rowboat(k: MeshKit) -> float:
 	var h := _hull(k, L, 1.7, 0.6, 0.35, 0.25, 0.5, Color("7a5a3a"))
 	var dy: float = h[0]
 	for z: float in [-0.9, 0.9]:
-		k.box(Transform3D(Basis(), Vector3(0, dy + 0.5, z)), Vector3(0.45, 0.9, 0.35), Color("7a4a32") if z < 0.0 else Color("3e5478"))
-		k.box(Transform3D(Basis(), Vector3(0, dy + 1.1, z)), Vector3(0.3, 0.3, 0.3), Color("d8b090"))
+		_adam(k, Vector3(0, dy, z), PI, Color("7a4a32") if z < 0.0 else Color("3e5478"), Color("ddd4be") if z < 0.0 else Color("8a4630"), true)
 		for s: float in [-1.0, 1.0]:
 			_rod(k, Vector3(s * 0.7, dy + 0.5, z), Vector3(s * 2.6, -0.3, z - 0.3), 0.05, SH_DECK.darkened(0.2))
 	return L

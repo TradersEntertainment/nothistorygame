@@ -141,6 +141,7 @@ static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed 
 		{"z": 11.5, "w": 2.4, "top": 8.4, "bottom": 1.2},
 	]
 	g.add_child(LowPoly.hull(ks, C_HULL, Color("6a2a20"), 4.2))
+	preload("res://scripts/level/donanma.gd").su_izi(g)
 	var wood := Color("a8845a")
 	# Ana güverte ve kasaralar (katı: 29'da Tolga güvertede yürür)
 	_doseme(g, Vector3(6.6, 0.24, 17.0), Vector3(0, CARRACK_DECK - 0.12, -0.5))
@@ -313,6 +314,7 @@ static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true,
 	# ASCI 44: üçgen gövde, kutu tente ve oturak, beş kenarlı direk → Gemi (çarpışma kutuları aynı)
 	var ks := GALLEY_KS
 	g.add_child(LowPoly.hull(ks, Color("3a2a1c"), Color("7e2420"), 0.95))
+	preload("res://scripts/level/donanma.gd").su_izi(g)
 	_doseme(g, Vector3(3.4, 0.2, 18.0), Vector3(0, GALLEY_DECK - 0.1, -0.5))
 	Gemi.guverte(g, ks, GALLEY_DECK, -10.6, 9.6, Color("8a6a4a"), 0.1, 5)
 	for sx: float in [-1.0, 1.0]:
@@ -414,8 +416,8 @@ static func tayfa_kalabalik(parent: Node3D, kadirgalar: Array, latin := false) -
 		for i in 9:
 			for sx: float in [-1.0, 1.0]:
 				var z := -6.5 + i * 1.5
-				Don.kutu(ag, t * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(sx * 1.1, GALLEY_DECK + 0.42, z - 0.25)), Vector3(0.3, 0.06, 1.12), Color("7a5a3a").darkened(0.05 * (i % 3)), 0.01)
-				Don.kutu(ag, t * Transform3D(Basis(), Vector3(sx * 1.1, GALLEY_DECK + 0.2, z - 0.25)), Vector3(0.7, 0.4, 0.06), Color("5a3e26"), 0.01)
+				Don.kutu(ag, t * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(sx * 1.1, GALLEY_DECK + 0.29, z - 0.41)), Vector3(0.3, 0.06, 1.12), Color("7a5a3a").darkened(0.05 * (i % 3)), 0.01)
+				Don.kutu(ag, t * Transform3D(Basis(), Vector3(sx * 1.1, GALLEY_DECK + 0.13, z - 0.41)), Vector3(0.7, 0.26, 0.06), Color("5a3e26"), 0.01)
 				if kadirgalar.size() > 1 and (i * 3 + n + int(sx > 0.0) * 2) % 5 == 0:      # boş oturağın küreği de yok
 					var km := (kadirgalar[n] as Node3D).get_node_or_null("Kurekler") as MultiMeshInstance3D
 					if km and km.multimesh.instance_count == 18:
@@ -454,10 +456,10 @@ static func add_rowers(g: Node3D, side: float, odd: bool, avoid: Array = [], hat
 		r.set_activity("row")
 		r.rig.row_phase = Rig.ROW_REST
 		OarGrip.attach(r, [[o, "both"]])
-		var oz := o.position.z - 0.25
-		otu.append([Vector3(1.12, 0.06, 0.3), Vector3(side * 1.1, GALLEY_DECK + 0.425, oz), Color("7a5a3a").darkened(0.05 * (i % 3))])
+		var oz := o.position.z - 0.41      # oturağın üstü kalçanın altında: 0,32 m (ölçüldü; uyluğun içinden geçiyordu)
+		otu.append([Vector3(1.12, 0.06, 0.3), Vector3(side * 1.1, GALLEY_DECK + 0.29, oz), Color("7a5a3a").darkened(0.05 * (i % 3))])
 		for ax: float in [0.62, 1.34]:
-			otu.append([Vector3(0.24, 0.4, 0.06), Vector3(side * ax, GALLEY_DECK + 0.2, oz), Color("5a3e26"), Vector3(0, 90, 0)])
+			otu.append([Vector3(0.24, 0.27, 0.06), Vector3(side * ax, GALLEY_DECK + 0.135, oz), Color("5a3e26"), Vector3(0, 90, 0)])
 		o.set_meta("manned", true)
 		rws.append(r)
 	if not otu.is_empty():

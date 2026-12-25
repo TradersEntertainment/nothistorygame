@@ -29,6 +29,7 @@ var _day: Array[Node3D] = []
 var rng := RandomNumberGenerator.new()
 ## Uçuş (WorldFlight): Dressing ağıyla kurulan kıyı surlarının kaba kutuları [Transform3D, boyut]
 var flight_boxes: Array = []
+var _ates: Array = []              # surdaki gece ateşleri: sudaki ışık yolları (DON.isik_yolu)
 var _wall_men: Array = []          # kıyı surlarının ve Blakherna'nın savunanları (Garrison.far_men)
 
 
@@ -60,6 +61,7 @@ func build() -> void:
 	_marmara_walls()
 	prof.call("marmara_walls")
 	_chain()
+	_night.append(DON.isik_yolu(self, _ates, World1453.SEA_Y, 0.6, _dalga))
 	prof.call("chain")
 	if region_name != "blachernae":
 		_blachernae()
@@ -1200,6 +1202,7 @@ func _wall_run(a: Vector3, b: Vector3, h: float, tower_step: float, d: Dressing,
 					_wall_men.append(Transform3D(Basis(Vector3.UP, face0 + rng.randf_range(-0.3, 0.3)), mp0))
 			if k % 2 == 0:
 				nd.glow(Vector3(0.35, 0.5, 0.35), mid + Vector3(0, hh + 1.3, 0) + side * 0.9, Color("ffb040"))
+				_ates.append(mid + Vector3(0, hh + 1.3, 0) + side * 0.9)
 			continue
 		d.box(Vector3(3.0, hh + 3.0, seg), mid + Vector3(0, (hh - 3.0) * 0.5, 0), STONE.darkened(0.1 + 0.04 * (k % 3)), Vector3(0, yaw, 0))
 		# Tuğla hatıllar (dış yüzde iki kırmızı bant)
@@ -1227,6 +1230,7 @@ func _wall_run(a: Vector3, b: Vector3, h: float, tower_step: float, d: Dressing,
 			_kule_katisi(kati, p + side * 1.0, deg_to_rad(yaw), th)
 			if rng.randf() < 0.5:
 				nd.glow(Vector3(0.4, 0.6, 0.4), p + Vector3(0, th + 1.5, 0), Color("ffb040"))
+				_ates.append(p + Vector3(0, th + 1.5, 0))
 			continue
 		d.box(Vector3(8.0, th + 3.0, 8.0), p + Vector3(0, (th - 3.0) * 0.5, 0) + side * 1.0, STONE.darkened(0.18), Vector3(0, yaw, 0))
 		for q in 4:

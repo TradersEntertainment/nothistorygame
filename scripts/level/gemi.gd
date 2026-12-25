@@ -188,7 +188,8 @@ static func _govde_ag(ks: Array, renk: Color, bant: Color, bant_y: float) -> Arr
 				var h: float = [h0, h0 + d, h1][satir]
 				for j in M + 1:
 					var nn: Vector3 = yon.call(j, h, s)
-					var p: Vector3 = nokta.call(j, h, s)
+					# Üstteki tahtanın alt ucu alttakinin arkasına iner: derzden kayığın içi ve deniz iğne iğne parlıyordu (33o)
+					var p: Vector3 = nokta.call(j, h, s) if satir > 0 or r == 0 else (nokta.call(j, h - d * 0.6, s) as Vector3) - nn * bin * 0.35
 					var leke := 0.05 * sin(p.z * 1.9 + r * 2.4) + 0.04 * sin(p.z * 4.7 + r)
 					var cc: Color = ton[r]
 					cc = cc.darkened(0.55) if satir == 0 else cc.darkened(clampf(leke + (0.1 if satir == 2 else 0.0), 0.0, 1.0))
@@ -522,7 +523,16 @@ static func carmih(parent: Node3D, gruplar: Array, r := 0.022, renk := Color("6b
 		for k in range(1, bas):
 			var t := k * 0.42 / boy
 			for m in alt.size() - 1:
-				ip.call((alt[m] as Vector3).lerp(tepe, t), (alt[m + 1] as Vector3).lerp(tepe, t), r * 0.6)
+				# Basamak ipi iki halata düğümlü, ortasından hafif sarkar (cetvel gibi düz, tahta merdiven basamağıydı)
+				var b0 := (alt[m] as Vector3).lerp(tepe, t)
+				var b1 := (alt[m + 1] as Vector3).lerp(tepe, t)
+				var bo := b0.lerp(b1, 0.5) - Vector3(0, b0.distance_to(b1) * (0.05 + 0.02 * sin(k * 2.3 + m)), 0)
+				ip.call(b0, bo, r * 0.5)
+				ip.call(bo, b1, r * 0.5)
+				var hy := (tepe - (alt[m] as Vector3)).normalized() * r * 1.1
+				ip.call(b0 - hy, b0 + hy, r * 1.4)
+				if m == alt.size() - 2:
+					ip.call(b1 - hy, b1 + hy, r * 1.4)
 	var ar: Array = []
 	ar.resize(Mesh.ARRAY_MAX)
 	ar[Mesh.ARRAY_VERTEX] = ag.v

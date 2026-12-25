@@ -153,9 +153,9 @@ func _kayik(ours: bool) -> Node3D:
 	preload("res://scripts/level/gemi.gd").guverte(g, ks, DECK_Y, -3.4, 3.6, Color("8a6a4a"), 0.08, 191)
 	var otu: Array = []
 	for z: float in [-1.2, 1.0]:
-		otu.append([Vector3(1.86, 0.06, 0.3), Vector3(0, DECK_Y + 0.41, z + 0.25), Color("7a5a38")])
+		otu.append([Vector3(1.86, 0.06, 0.3), Vector3(0, DECK_Y + 0.29, z + 0.09), Color("7a5a38")])      # üstü kalçanın altında (ölçüldü)
 		for ax: float in [-0.8, 0.0, 0.8]:
-			otu.append([Vector3(0.26, 0.38, 0.05), Vector3(ax, DECK_Y + 0.19, z + 0.25), Color("5a3e26"), Vector3(0, 90, 0)])
+			otu.append([Vector3(0.26, 0.27, 0.05), Vector3(ax, DECK_Y + 0.135, z + 0.09), Color("5a3e26"), Vector3(0, 90, 0)])
 		for s: float in [-1.0, 1.0]:
 			# Tolga sağ sırada: brigantin sağdan yanaşır, reise bakarken yanında kürekçi olmaz
 			var mine := ours and s > 0.0 and z > 0.0
