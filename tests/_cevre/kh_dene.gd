@@ -69,16 +69,9 @@ func _d_at() -> void:
 			h.set_process(false)
 			var hm: HayvanModel = h._hm
 			hm.set_process(false)
-			if v == 1.6 and HayvanModel._kosu_olc.get(String(hm.ad), []).is_empty():
-				var hx := (hm.O.get("hiza", Transform3D.IDENTITY) as Transform3D) * hm._kok_xf()
-				print("KH at_iz bacak=%s on=%s arka=%s uzunluk=%s iz=%d" % [hm.O["bacak"], hm.O["on"], hm.O["arka"], hm.O["uzunluk"], hm._iz.size()])
-				for z: String in hm.O["bacak"]:
-					var ss := ""
-					for f in range(0, 60, 2):
-						HayvanModel.anim_uygula(hm.skel, hm._an, hm._iz, float(hm.O["uzunluk"]) * f / 60.0)
-						var q := hx * HayvanModel.kemik_kuresel(hm.skel, (hm.O["bacak"][z] as Array)[-1]).origin
-						ss += "%.3f/%.3f " % [q.z, q.y]
-					print("KH at_iz %s %s" % [z, ss])
+			if v == 1.6:
+				var K: Array = HayvanModel._kosu_olc.get(String(hm.ad), [])
+				print("KH at_olcu %s %s cidago=%.3f" % [hm.ad, K.map(func(e: Array) -> String: return ("%.3f %.3f %s..%s" % [e[1], e[2], e[4][0], e[4][32]]) if e.size() > 2 else str(e)), hm.O["cidago"]])
 			var ay: Array = hm.O["ayak"]
 			var ayy: Array = hm.O["ayak_y"]
 			var kayma := 0.0
@@ -115,9 +108,7 @@ func _d_at() -> void:
 				if yerde == 0:
 					hava += 1
 			var k := kayma / maxi(n, 1)
-			if v == 1.6:
-				print("KH at_olcu %s " % ad, HayvanModel._kosu_olc.get(String(hm.ad), []).map(func(e: Array) -> Array: return [snappedf(e[1], 0.01), snappedf(e[2], 0.01), snappedf(e[3] * hm.olcek, 0.01)]))
-			_de("at_%s_%.1f" % [ad, v], k < v * 0.3 and en_az > -0.1, "kayma=%.2f m/sn en_alcak=%s havada=%d%% ks=%s yerde=%s sik=%.2f" % [k, alt, hava * 100 / 298, hm._ks, yer, hm._sikligi()])
+			_de("at_%s_%.1f" % [ad, v], k < v * 0.15 and en_az > -0.1 and (v < 2.4 or hm._ks.x > 0.9), "kayma=%.2f m/sn en_alcak=%s havada=%d%% ks=%s yerde=%s sik=%.2f" % [k, alt, hava * 100 / 298, hm._ks, yer, hm._sikligi()])
 			h.queue_free()
 	await _kare(2)
 
@@ -145,7 +136,9 @@ func _d_olta() -> void:
 
 ## Oturan kişinin leğeni yerde mi (kadro modelinde)
 func _d_otur() -> void:
-	for d: Array in [["fisher", 0, "bagdas"], ["fisher", 0, "bagdas_olta"], ["man", 1, "bagdas"], ["man", 1, "bagdas_olta"], ["beggar", 2, "bagdas"], ["fisher", 0, "sit_ground"]]:
+	for d: Array in [["fisher", 0, "bagdas"], ["fisher", 0, "bagdas_olta"], ["man", 1, "bagdas"], ["man", 1, "bagdas_olta"], ["beggar", 2, "bagdas"], ["fisher", 0, "sit_ground"],
+			["man", 1, "bagdas_ye"], ["man", 1, "diz_ustu"], ["worker", 0, "comel"], ["worker", 0, "tek_diz"], ["worker", 1, "tas_kir"], ["man", 1, "sirt_dayali"], ["man", 1, "otur_kutuk"],
+			["man", 1, "otur_tabure"], ["man", 1, "ates_ufle"], ["man", 1, "yan_uzan"]]:
 		var pr: Person = Govde.body(d[0], d[1], false)
 		pr.position = Vector3(0, 0, 0)
 		add_child(pr)
@@ -156,7 +149,7 @@ func _d_otur() -> void:
 		var s := ""
 		if gd:
 			var sk: Skeleton3D = gd.skel
-			for b: String in ["Hip", "Pelvis", "L_Thigh", "L_Calf", "L_Foot", "R_Foot", "Head"]:
+			for b: String in ["Hip", "Pelvis", "L_Calf", "R_Calf", "L_Foot", "R_Foot", "Head"]:
 				var i := sk.find_bone(b)
 				if i >= 0:
 					s += "%s=%s " % [b, (sk.global_transform * sk.get_bone_global_pose(i)).origin.snapped(Vector3.ONE * 0.01)]

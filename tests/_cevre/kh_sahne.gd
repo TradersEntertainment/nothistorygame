@@ -36,8 +36,23 @@ func _yap(ne: String) -> void:
 			var pr: Person = Govde.body("fisher", k, false)
 			add_child(pr)
 			Govde.dress(pr, "fisher", k, false)
-			pr.global_position = _y(global_position + Vector3(-1.0 + k * 3.0, 0, 0))
+			pr.global_position = _y(global_position + Vector3(-1.0 + k * 3.0, 0, 4.5 if "durus" in ne.split(",") else 0.0))
 			pr.set_activity("bagdas_olta")
+	if "durus" in ne.split(","):
+		var L := ["bagdas", "bagdas_ye", "diz_ustu", "comel", "tek_diz", "sirt_dayali", "otur_kutuk", "otur_sandik", "otur_eyer", "tas_kir", "ates_ufle", "yan_uzan"]
+		for k in L.size():
+			var pr: Person = Govde.body(["man", "worker", "beggar"][k % 3], k, false)
+			add_child(pr)
+			pr.global_position = _y(global_position + Vector3((k % 6) * 1.7 - 4.25, 0, (k / 6) * 3.0 - 1.5))
+			pr.set_activity(L[k])
+	if "fes" in ne.split(","):      # solda fesli Hüseyin, sağda fesi çıkarmış hâli
+		for k in 2:
+			var q := Soldier.new(Color("2f5fa8"), "stand", "fez")
+			q.set_meta("spk", "SPK_HUSEYIN")
+			add_child(q)
+			q.global_position = _y(global_position + Vector3(k * 0.9, 0, -5.5))
+			if k == 1:
+				q.take_off_hat()
 	if "siluet" in ne.split(","):
 		var it: Array = []
 		for k in 6:

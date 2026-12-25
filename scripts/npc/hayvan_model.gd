@@ -2473,22 +2473,27 @@ func _process(delta: float) -> void:
 
 
 ## TIRIS VE DÖRTNAL. Modellerin tek klibi yürüyüş: hızlanınca bacaklar delice dönüyor, hız kesilince toynak yerde kayıyordu.
-## Koşuda her bacak aynı klibi kendi evresinde oynar: tırısta çapraz çiftler, dörtnalda arka iki, ön iki sırayla. Yerde geçen
-## pay hıza göre kısalır ki toynağın geriye süpürdüğü yol gövdenin gittiği yola eşit olsun (kayma yok); gövde inip kalkar, dörtnalda
-## öne arkaya sallanır. Sıklık binek.gd'nin nal sesiyle aynı. Yürüyüşte (2,2 m/sn'ye dek) hiçbir şey değişmez.
+## Koşuda bacaklar klipten değil hesaptan gelir: her toynağın izi çizilir (basınca yerde, gövdenin gittiği kadar geriye; kalkınca
+## öne), bacak ona uzanır ya da katlanır, hepsi hayvanın yan düzleminde. Tırısta çapraz çiftler, dörtnalda arka iki, ön iki sırayla
+## basar. Yerde geçen pay hızdan çıkar: toynak kaymaz. Gövde inip kalkar, dörtnalda öne arkaya sallanır; binici eyer kemiğini izler.
+## Sıklık binek.gd'nin nal sesiyle aynı. Yürüyüşte (2,2 m/sn'ye dek) hiçbir şey değişmez.
 const KOSAN := ["at", "at_sultan", "at_yuk", "katir", "esek"]
 const TIRIS_EVRE := [0.0, 0.5, 0.5, 0.0]          # arka sol, arka sağ, ön sol, ön sağ: basış anı (çevrimin payı)
 const DORTNAL_EVRE := [0.0, 0.14, 0.42, 0.56]
-static var _kosu_olc := {}       # model → [[zincir, basış, yerde payı, süpürme (model birimi), zaman tablosu, izler, üst kemik, orta dönüşü]…]
+const KOSU_YOL := [[0.52, 0.5], [0.64, 0.62]]     # [tırıs, dörtnal][arka, ön]: basan toynağın gövdeye göre geriye yolu (cidago)
+const KOSU_KALK := [[0.09, 0.14], [0.14, 0.22]]   # salınan toynağın kalkışı (cidago)
+## Kemik sayısına göre [arka, ön] eklemlerin (kökten sonraki) [uzama, katlanma] açıları; artı: alt uç geriye
+const KOSU_EKLEM := {5: [[[-0.14, 0.6], [0.14, -1.05], [-0.2, 0.45]], [[0.0, -0.8], [0.0, 1.45], [-0.2, 0.55]]], 3: [[[0.1, -0.7]], [[0.0, 1.2]]]}
+static var _kosu_olc := {}       # model → [bacak ×4, [klipte başlangıç, klipteki adım sayısı]]; ölçülemezse boş (eski yürüyüş)
 var _ks := Vector2.ZERO          # x: koşu, y: dörtnal ağırlığı
 var _ks_hedef := Vector2.ZERO
 var _evre := 0.0                 # adım çevrimi, 0: arka sol toynak basar
 var _kos_v := 0.0
 var _hiz_ol := 0.0               # gövdenin ölçülen hızı: çağıran klibe başka hız verse de toynak zeminle gider
 var _son_yer := Vector3.INF
-var _bacak_t := {}               # kemik → bacağının klip zamanı
 
 
+## Dinlenme pozundan bacak ölçüsü (hizalı model uzayında yan düzlem: Vector2(y, z)) ve katlanma tablosu [boy, yön, s, açı toplamı]
 func _kosu_olcu() -> Array:
 	if _kosu_olc.has(ad):
 		return _kosu_olc[ad]
@@ -2498,61 +2503,71 @@ func _kosu_olcu() -> Array:
 	if bacak.size() != 4 or (O["on"] as Array).size() != 2:
 		return K
 	var x := (O.get("hiza", Transform3D.IDENTITY) as Transform3D) * _kok_xf()
-	var uz: float = O["uzunluk"]
-	const N := 60
-	var iz := {}
-	for z: String in bacak:
-		iz[z] = PackedVector3Array()
-	for f in N:
-		anim_uygula(skel, _an, _iz, uz * f / N)
-		for z: String in bacak:
-			iz[z].append(x * kemik_kuresel(skel, (bacak[z] as Array)[-1]).origin)
-	var sira := func(cift: Array) -> Array:      # sol (+x) önce
-		var a: PackedVector3Array = iz[cift[0]]
-		var b: PackedVector3Array = iz[cift[1]]
-		return cift if a[0].x + a[N / 2].x > b[0].x + b[N / 2].x else [cift[1], cift[0]]
-	for z: String in (sira.call(O["arka"]) as Array) + (sira.call(O["on"]) as Array):
-		var l: PackedVector3Array = iz[z]
-		var en := 0
-		var ust := -INF
-		for f in N:
-			if l[f].y < l[en].y:
-				en = f
-			ust = maxf(ust, l[f].y)
-		var esik := l[en].y + (ust - l[en].y) * 0.14
-		var a := en
-		var b := en
-		while a > en - N / 2 and l[posmod(a - 1, N)].y < esik and l[posmod(a - 1, N)].z > l[posmod(a, N)].z:
-			a -= 1
-		while b < en + N / 2 and l[posmod(b + 1, N)].y < esik and l[posmod(b + 1, N)].z < l[posmod(b, N)].z:
-			b += 1
-		var sup := l[posmod(a, N)].z - l[posmod(b, N)].z
-		if b - a < 4 or sup < 0.05:
+	var sirala := func(cift: Array) -> Array:      # sol (+x) önce
+		var u0 := x * skel.get_bone_global_rest((bacak[cift[0]] as Array)[-1]).origin
+		var u1 := x * skel.get_bone_global_rest((bacak[cift[1]] as Array)[-1]).origin
+		return cift if u0.x > u1.x else [cift[1], cift[0]]
+	var sira: Array = (sirala.call(O["arka"]) as Array) + (sirala.call(O["on"]) as Array)
+	for i in 4:
+		var ch: Array = bacak[sira[i]]
+		var n := ch.size()
+		if not KOSU_EKLEM.has(n):
 			K.clear()
 			return K
-		# süpürmenin u payına (0..1) klibin hangi anında varılıyor
-		var tab := PackedFloat32Array()
-		var f := a
-		for i in 13:
-			var hed := l[posmod(a, N)].z - sup * i / 12.0
-			while f < b and l[posmod(f + 1, N)].z > hed:
-				f += 1
-			var z0 := l[posmod(f, N)].z
-			var z1 := l[posmod(f + 1, N)].z
-			tab.append((f - a + clampf((z0 - hed) / maxf(z0 - z1, 1e-5), 0.0, 1.0)) / N if f < b else float(b - a) / N)
-		var ch: Array = bacak[z]
-		var izl: Array = []
-		for e: Array in _iz:
-			if e[0] in ch:
-				izl.append(e)
-		anim_uygula(skel, _an, izl, uz * fposmod((a + b) * 0.5 / N, 1.0))
-		K.append([ch, fposmod(float(a) / N, 1.0), float(b - a) / N, sup, tab, izl, ch[0], skel.get_bone_pose_rotation(ch[0])])
+		var G: Array[Transform3D] = []
+		var p := PackedVector2Array()
+		for j in n:
+			if j > 0 and skel.get_bone_parent(ch[j]) != ch[j - 1]:
+				K.clear()
+				return K
+			G.append(x * skel.get_bone_global_rest(ch[j]))
+			p.append(Vector2(G[j].origin.y, G[j].origin.z))
+		var ek: Array = KOSU_EKLEM[n][1 if i >= 2 else 0]
+		var tab: Array = []
+		for q in 33:
+			var s := lerpf(-1.0, 1.4, q / 32.0)
+			var uc := p[1] - p[0]
+			var top := 0.0
+			for m in range(1, n - 1):
+				top += -s * float(ek[m - 1][0]) if s < 0.0 else s * float(ek[m - 1][1])
+				uc += (p[m + 1] - p[m]).rotated(top)
+			tab.append(Vector4(uc.length(), (-uc).angle(), s, top))      # yön aşağıdan sayılır (±PI atlaması olmasın)
+		var eks: Array[Vector3] = [Vector3.RIGHT]      # yan eksen, kemiğin ebeveyninin yerelinde
+		var din: Array[Quaternion] = [G[0].basis.orthonormalized().get_rotation_quaternion()]
+		for j in range(1, n):
+			eks.append((G[j - 1].basis.orthonormalized().inverse() * Vector3.RIGHT).normalized())
+			din.append(skel.get_bone_rest(ch[j]).basis.get_rotation_quaternion())
+		K.append([ch, p[n - 1].x, p[0].y, ek, tab, eks, din])
+	# Klipte kaç adım var ve arka sol toynak ne zaman en önde (yürüyüşten koşuya bacaklar aynı evreden geçsin)
+	const N := 60
+	var uz: float = O["uzunluk"]
+	var iz := PackedFloat32Array()
+	for f in N:
+		anim_uygula(skel, _an, _iz, uz * f / N)
+		iz.append((x * kemik_kuresel(skel, (K[0][0] as Array)[-1])).origin.z)
+	var gen := 0.0
+	for f in N:
+		gen = maxf(gen, absf(iz[f] - iz[0]))
+	var adim := 1
+	for q: int in [4, 3, 2]:
+		var fark := 0.0
+		for f in N:
+			fark = maxf(fark, absf(iz[f] - iz[(f + N / q) % N]))
+		if fark < gen * 0.15:
+			adim = q
+			break
+	var on := 0
+	for f in N / adim:
+		if iz[f] > iz[on]:
+			on = f
+	K.append([float(on) / N, adim])
 	return K
 
 
 ## Koşu ağırlığı ve adım çevrimi. false: yürüyüş (çağıran klibi eski yoluyla ilerletir)
 func _kosu_ilerle(delta: float) -> bool:
-	if _kosu_olcu().is_empty() or not is_inside_tree():
+	var K := _kosu_olcu()
+	if K.is_empty() or not is_inside_tree():
 		return false
 	var p := global_position
 	if _son_yer == Vector3.INF:
@@ -2571,8 +2586,8 @@ func _kosu_ilerle(delta: float) -> bool:
 		return false
 	_kos_v = v
 	var uz: float = O["uzunluk"]
-	var yuru := fposmod(zaman_ilerlet(_at, minf(v, 6.0) * delta / olcek) - _at, uz) / uz
-	_at = fposmod(_at + uz * lerpf(yuru, _sikligi() * delta, _ks.x), uz)
+	var yuru := fposmod(zaman_ilerlet(_at, minf(v, 6.0) * delta / olcek) - _at, uz)
+	_at = fposmod(_at + lerpf(yuru, _sikligi() * delta * uz / float(K[4][1]), _ks.x), uz)
 	return true
 
 
@@ -2585,6 +2600,19 @@ static func _cember(a: float, b: float, k: float) -> float:
 	return fposmod(a + (fposmod(b - a + 0.5, 1.0) - 0.5) * k, 1.0)
 
 
+## Koşan gövdenin inişi (cidago) ve eğimi: tırısta her çapraz basışta bir sekme, dörtnalda çevrim başına bir yükseliş, öne arkaya sallanış
+func _kosu_sal() -> Vector2:
+	var t := -0.04 + 0.02 * (0.5 + 0.5 * cos((_evre - 0.43) * TAU * 2.0))
+	var d := -0.06 + 0.05 * (0.5 + 0.5 * cos((_evre - 0.88) * TAU))
+	return Vector2(lerpf(t, d, _ks.y), -0.055 * _ks.y * cos((_evre - 0.17) * TAU)) * _ks.x
+
+
+## Koşan gövdenin kayması (model birimi; y, z): eğim sırtın ortası çevresinde
+func _kosu_kay(sal: Vector2) -> Vector2:
+	var c: float = O["cidago"]
+	return Vector2(sal.x * c + 0.72 * c * (1.0 - cos(sal.y)), -0.72 * c * sin(sal.y))
+
+
 ## Bacakları kendi evresinde yeniden poza sokar (_at'taki bütün gövde pozunun üstüne)
 func _bacak_evre() -> void:
 	if _ks.x <= 0.0:
@@ -2592,45 +2620,69 @@ func _bacak_evre() -> void:
 	var K := _kosu_olcu()
 	if K.is_empty():
 		return
-	var uz: float = O["uzunluk"]
-	var bas0: float = K[0][1]
-	_evre = fposmod(_at / uz - bas0, 1.0)
-	var gen := 1.0 + _ks.x * (0.04 + 0.2 * _ks.y)
+	_evre = fposmod((_at / float(O["uzunluk"]) - float(K[4][0])) * float(K[4][1]), 1.0)
+	var c: float = O["cidago"]
+	var tb := Vector2(float(O["taban"]), 0.0)
+	var sal := _kosu_sal()
+	var kay := _kosu_kay(sal)
+	var x := (O.get("hiza", Transform3D.IDENTITY) as Transform3D) * _kok_xf()
 	for i in 4:
 		var e: Array = K[i]
-		var ka := _cember(_cember(fposmod(float(e[1]) - bas0, 1.0), TIRIS_EVRE[i], _ks.x), DORTNAL_EVRE[i], _ks.y)
-		var yer: float = e[2]
-		var pay := lerpf(yer, clampf(float(e[3]) * gen * olcek * _sikligi() / maxf(_kos_v, 0.5), 0.12, 0.62), _ks.x)
-		var f := fposmod(_evre - ka, 1.0)
-		var c := 0.0
-		if f < pay:
-			var u := f / pay
-			var tab: PackedFloat32Array = e[4]
-			var j := mini(int(u * 12.0), 11)
-			c = lerpf(u * yer, lerpf(tab[j], tab[j + 1], u * 12.0 - j), _ks.x)
+		var ch: Array = e[0]
+		var n := ch.size()
+		var on := 1 if i >= 2 else 0
+		var yol := lerpf(KOSU_YOL[0][on], KOSU_YOL[1][on], _ks.y)
+		var pay := clampf(yol * H * _sikligi() / maxf(_kos_v, 0.5), 0.12, 0.62)
+		var f := fposmod(_evre - _cember(TIRIS_EVRE[i], DORTNAL_EVRE[i], _ks.y), 1.0)
+		var yer := f < pay
+		var u := f / pay if yer else (f - pay) / (1.0 - pay)
+		var hed := Vector2(float(e[1]), float(e[2]) - 0.03 * c * (1 - on))      # toynağın yeri: gövdesiz model uzayı
+		if yer:
+			hed.y += yol * c * (0.5 - u)
 		else:
-			c = yer + (f - pay) / (1.0 - pay) * (1.0 - yer)
-		var t := fposmod((float(e[1]) + c) * uz, uz)
-		anim_uygula(skel, _an, e[5], t)
-		for b: int in e[0]:
-			_bacak_t[b] = t
-		skel.set_bone_pose_rotation(e[6], (e[7] as Quaternion).slerp(skel.get_bone_pose_rotation(e[6]), gen))
+			hed.y -= yol * c * 0.5 * cos(PI * u)
+			hed.x += lerpf(KOSU_KALK[0][on], KOSU_KALK[1][on], _ks.y) * c * sin(PI * pow(u, 0.8))
+		hed = (hed - tb - kay).rotated(-sal.y) + tb
+		var par := skel.get_bone_parent(ch[0])
+		var Gp := x * kemik_kuresel(skel, par) if par >= 0 else x
+		var kok := Gp * skel.get_bone_pose_position(ch[0])
+		var uzak := hed - Vector2(kok.y, kok.z)
+		var boy := uzak.length()
+		var tab: Array = e[4]
+		var j := 0
+		while j < tab.size() - 2 and (tab[j + 1] as Vector4).x > boy:
+			j += 1
+		var t0: Vector4 = tab[j]
+		var t1: Vector4 = tab[j + 1]
+		var t := t0.lerp(t1, clampf((t0.x - boy) / maxf(t0.x - t1.x, 1e-6), 0.0, 1.0))
+		var kalca := wrapf((-uzak).angle() - t.y, -PI, PI)
+		var don: Array[float] = [kalca]
+		for m in range(1, n - 1):
+			var ek: Array = e[3][m - 1]
+			don.append(-t.z * float(ek[0]) if t.z < 0.0 else t.z * float(ek[1]))
+		# toynak basarken yere düz, salınırken geriye kıvrık
+		var duz := 1.0 if yer else maxf(maxf(0.0, 1.0 - u / 0.18), (u - 0.75) / 0.25)
+		don.append(duz * (-sal.y - kalca - t.w) + (0.0 if yer else (1.0 - duz) * 0.35 * sin(PI * u)))
+		for m in n:
+			var q: Quaternion = e[6][m]
+			if m == 0:
+				q = Gp.basis.orthonormalized().get_rotation_quaternion().inverse() * Quaternion(Vector3.RIGHT, don[0]) * q
+			else:
+				q = Quaternion(e[5][m], don[m]) * q
+			skel.set_bone_pose_rotation(ch[m], (skel.get_bone_pose_rotation(ch[m]).slerp(q, _ks.x) if _ks.x < 1.0 else q).normalized())
 
 
-## Koşan gövde: tırısta her çapraz basışta bir sekme, dörtnalda çevrim başına bir yükseliş ve öne arkaya sallanış
+## Koşan gövde yerinde inip kalkar ve sallanır (bacaklar _bacak_evre'de aynı değerlerle hesaplandı)
 func _govde_sal() -> void:
 	if _ks.x <= 0.0:
-		if rotation.x != 0.0:
+		if rotation.x != 0.0 or position.z != 0.0:
 			rotation.x = 0.0
 			position.z = 0.0
 		return
-	var b := H / 1.66 * _w
-	var y := _ks.x * (1.0 - _ks.y) * 0.035 * (0.5 + 0.5 * cos((_evre - 0.43) * TAU * 2.0)) * b
-	y += _ks.x * _ks.y * 0.085 * (0.5 + 0.5 * cos((_evre - 0.88) * TAU)) * b
-	var p := -_ks.x * _ks.y * 0.055 * _w * cos((_evre - 0.17) * TAU)
-	var cy := H * 0.72
-	rotation.x = p
-	position = Vector3(position.x, _temas + y + cy * (1.0 - cos(p)), -cy * sin(p))
+	var sal := _kosu_sal() * _w
+	var kay := _kosu_kay(sal) * olcek
+	rotation.x = sal.y
+	position = Vector3(position.x, _temas + kay.x, kay.y)
 
 
 ## YERLEŞİK DURUŞ (hız): dururken ve yatıp yerleşince kemiklerin çoğu hep aynı değerde (at_sipahi'de 42 kemikten 5'i oynar). Duruş
@@ -2827,9 +2879,9 @@ func _ek_uygula() -> void:
 		for e: Array in yt:
 			var tab: PackedFloat32Array = e[1]
 			var M := tab.size() - 1
-			var ft := fposmod(float(_bacak_t.get(e[0], _at)) if _ks.x > 0.0 else _at, uz) / uz * M
+			var ft := fposmod(_at, uz) / uz * M
 			var i := mini(int(ft), M - 1)
-			_don(e[0], ileri_ek, lerpf(tab[i], tab[i + 1], ft - i) * _w)
+			_don(e[0], ileri_ek, lerpf(tab[i], tab[i + 1], ft - i) * _w * (1.0 - _ks.x))      # koşan bacak zaten kendi hattında
 	# soluma: sırtın ortası hafif kalkar
 	if sirt.size() > 2:
 		_don(sirt[sirt.size() / 2], yan, sin(_t * 1.7) * 0.012 * (1.0 - hareket))
@@ -2849,6 +2901,8 @@ func _ek_uygula() -> void:
 		# G30c: yatarken kuyruk sarkık yatar (sallanmaz; yatıştaki kuyruk açısı _yat_poz'da)
 		var sal := 1.0 - _yat_k
 		_don(kuy[0], dik, sin(_t * 1.3) * 0.25 * sal)
+		if _ks.x > 0.0:      # koşarken kuyruk geriye kalkar, adımla dalgalanır
+			_don(kuy[0], yan, _w * _ks.x * lerpf(0.12, 0.42 + 0.1 * sin(_evre * TAU), _ks.y))
 		if kuy.size() > 1:
 			_don(kuy[1], dik, sin(_t * 1.3 - 0.6) * 0.18 * sal)
 	if _yat_k > 0.01 and not az:

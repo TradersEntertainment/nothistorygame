@@ -141,12 +141,13 @@ static func dress(pr: Person, role: String, idx: int, gece: bool) -> void:
 			rod.position = Vector3(0, -0.28, 0.06)
 			# "bagdas_olta" duruşunda ön kol içe ve öne döner: kamış öne, 28° yukarı bakar, misina dik sarkar (62° sarkan kola göreydi,
 			# oturunca kamış geriye yatıyordu). Ölçüm: tests/_cevre/kh_dene.gd "olta"
-			rod.rotation_degrees = Vector3(-42.4, 4.3, -124.1)
+			rod.rotation_degrees = Vector3(1.6, 21.9, -130.7)
 			Props.cyl(rod, 0.016, 3.0, Vector3(0, 1.4, 0), Color("8a6a3a"), Vector3.ZERO, 4, 0.006)
 			Props.cyl(rod, 0.003, 1.6, Vector3(0, 2.5, -0.6), Color("d8d0c0"), Vector3(62, 0, 0), 3)      # modelin misinası gibi -z'de
 			EsyaModel.olta(rod)
 	if role == "child":
-		pr.scale = Vector3.ONE * 0.62
+		# Çocuk modeli zaten 1,52 m (g_deri COCUK_BOY): eski yetişkin boylu bebeğin 0,62'siyle çarpılınca 94 cm kalıyordu
+		pr.scale = Vector3.ONE * (0.8 if pr.rig != null and pr.rig.model_kol else 0.62)
 
 
 # ---------------------------------------------------------------- eşyalar (yerel +z = ön)
@@ -355,9 +356,80 @@ static func twin_mesh(prol: String, idx: int, gece: bool) -> ArrayMesh:
 	)
 
 
+# ---------------------------------------------------------------- yürüyen ikizin adımları
+## Donuk ikiz bacağını oynatmadan kayıyordu. Pişmiş ağın köşe konumları kalçadan (geri kalan bacakta dizden de) döndürülüp iki
+## adım pozu üretilir; geçiş pozu ikizin kendisidir. Hesap iş parçacığında; ağ kopyası LOD'ları ve malzemeyi aynen taşır.
+const ADIM_BOY := 0.27          # iki poz arası yol (m; yarım adım)
+const ADIM_ACI := 0.32
+
+## [görev, sonuç sözlüğü]: sonuç hazır olunca adim_bitir çağrılır
+static func adim_baslat(m: ArrayMesh, kol_salla := true) -> Array:
+	var a := m.surface_get_arrays(0)
+	if a.size() <= Mesh.ARRAY_VERTEX or not (a[Mesh.ARRAY_VERTEX] is PackedVector3Array) or m.surface_get_format(0) & Mesh.ARRAY_FLAG_COMPRESS_ATTRIBUTES:
+		return []
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV] if a[Mesh.ARRAY_TEX_UV] is PackedVector2Array else PackedVector2Array()
+	var boy := m.get_aabb().size.y
+	var son := {}
+	return [WorkerThreadPool.add_task(func() -> void:
+		son[0] = _adim_kose(v, uv, boy, 1.0, kol_salla)
+		son[1] = _adim_kose(v, uv, boy, -1.0, kol_salla)
+	, false, "ikiz_adim"), son]
+
+
+static func adim_bitir(m: ArrayMesh, gorev: Array) -> Array:
+	WorkerThreadPool.wait_for_task_completion(int(gorev[0]))
+	var out: Array = []
+	for k in 2:
+		var y := m.duplicate() as ArrayMesh
+		y.surface_update_vertex_region(0, 0, gorev[1][k] as PackedByteArray)
+		out.append(y)
+	return out
+
+
+## uv: eldeki ve sırttaki eşyanın köşeleri beyaz şerittedir (GDeriPisir.BEYAZ_UV): bacakla birlikte dönmez
+static func _adim_kose(v: PackedVector3Array, uv: PackedVector2Array, boy: float, yon: float, kol_salla: bool) -> PackedByteArray:
+	var kal := boy * 0.5
+	var diz := boy * 0.27
+	var omuz := boy * 0.8
+	var in_ := kal * (1.0 - cos(ADIM_ACI))      # iki ayak da yere değsin: gövde adım açıkken alçalır
+	var o := v.duplicate()
+	var esyali := uv.size() == v.size()
+	for i in v.size():
+		var p := v[i]
+		var kol := smoothstep(0.17, 0.25, absf(p.x)) if kol_salla and p.y > boy * 0.4 and p.y < omuz else 0.0
+		var yan := clampf(p.x / 0.1, -1.0, 1.0) * yon
+		var y := p.y
+		var z := p.z
+		if p.y < kal and not (esyali and uv[i].y > 0.985):
+			var a := yan * ADIM_ACI
+			if a < 0.0 and p.y < diz:
+				var ab := a * 1.1                   # arkada kalan bacağın topuğu kalkar
+				var dk := y - diz
+				y = diz + dk * cos(ab) + z * sin(ab)
+				z = z * cos(ab) - dk * sin(ab)
+			var dy := y - kal
+			y = kal + dy * cos(a) + z * sin(a)
+			z = z * cos(a) - dy * sin(a)
+		if kol > 0.0:
+			var ak := -yan * 0.2
+			var do_ := p.y - omuz
+			y = lerpf(y, omuz + do_ * cos(ak), kol)
+			z = lerpf(z, p.z - do_ * sin(ak), kol)
+		o[i] = Vector3(p.x, y - in_, z)
+	return o.to_byte_array()
+
+
+## Tezgâhın gece/gündüz ağı (direk fenerleri): kurulu eşyanın ağı yerinde değişir
+static func prop_saat(n: Node3D, kind: String, seed: int) -> void:
+	var mi := n.get_child(0) as MeshInstance3D if n.get_child_count() > 0 else null
+	if mi:
+		mi.mesh = _prop_mesh(kind, seed)
+
+
 ## Sahne eşyası (tezgâh, tabure, leğen, taş yığını, tas) tek ağ; tezgâhın katı kutusu ayrı
-static func prop(kind: String, seed: int) -> Node3D:
-	var m := _cached(_key("esya|%s|%d|%s" % [kind, seed % 4 if kind == "stall" else 0, gece_mod]), func() -> ArrayMesh:
+static func _prop_mesh(kind: String, seed: int) -> ArrayMesh:
+	return _cached(_key("esya|%s|%d|%s" % [kind, seed % 4 if kind == "stall" else 0, gece_mod]), func() -> ArrayMesh:
 		var src: Node3D
 		match kind:
 			"stall": src = stall(seed)
@@ -367,6 +439,10 @@ static func prop(kind: String, seed: int) -> Node3D:
 			_: src = bowl()
 		return Crowd._bake(src, Callable())
 	)
+
+
+static func prop(kind: String, seed: int) -> Node3D:
+	var m := _prop_mesh(kind, seed)
 	var n := Node3D.new()
 	n.name = "Esya_" + kind
 	var mi := MeshInstance3D.new()

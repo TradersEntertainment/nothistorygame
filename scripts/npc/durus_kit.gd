@@ -385,6 +385,9 @@ static func _uygula_hedef(rg: Rig, h: Dictionary, kb: float) -> void:
 	var hip0 := (rg.leg_l.position + rg.leg_r.position) * 0.5
 	var bb := Basis(Vector3.UP, float(h["don"])) * Basis(Vector3.RIGHT, float(h["bel"])) * Basis(Vector3.BACK, float(h["yan"]))
 	var bpos: Vector3 = h["P"] - bb * hip0
+	var mk := _model_kalca(rg, h, bb)
+	if mk != Vector2.ZERO:
+		bpos = h["P"] + Vector3(0, mk.y, 0) - bb * Vector3(hip0.x, mk.x, hip0.z)
 	var bxf := Transform3D(bb, bpos)
 	body.quaternion = body.quaternion.slerp(bb.get_rotation_quaternion(), kb)
 	body.position = body.position.lerp(bpos, kb)
@@ -441,6 +444,57 @@ static func _uygula_hedef(rg: Rig, h: Dictionary, kb: float) -> void:
 	if rg.head:
 		var hb: Vector3 = h["bas"]
 		rg.head.quaternion = rg.head.quaternion.slerp(Quaternion.from_euler(hb), clampf(kb * 0.8, 0.0, 1.0))
+
+
+## GERÇEK MODEL OTURAĞINA DEĞER: duruşlar bebeğin ölçüsüyle yazıldı (bacak pivotu 0,66 m'de, kalçası kalın). Modelin bacağı uzun:
+## kök aynı indiği için kalçası 15-20 cm yukarıda kalıyor, bağdaş kuran, diz çöken, kütüğe oturan havada duruyordu (34o'daki
+## olta karesi). Modelin kalça eklemi duruşun noktasına, yerde oturanda etin kalınlığı kadar yukarıya iner; diz yere girecekse
+## o kadar kalkar. Ayak ve el hedefleri değişmez (g_deri onlara uzanır). Döner: [modelin kalça yüksekliği (gövde yerelinde),
+## P'ye eklenen yükseklik]; model yoksa sıfır. "sirt_uzan" g_deri'de (_yat_indir).
+const YER_KALCA := {"bagdas": 0.13, "sirt_dayali": 0.13, "yan_uzan": 0.19}
+const MODEL_DIZ := 0.06
+
+static func _model_kalca(rg: Rig, h: Dictionary, bb: Basis) -> Vector2:
+	var ad := rg.activity
+	if ad == "sirt_uzan" or not (tur(ad) in ["otur", "yat"]) or rg.owner == null:
+		return Vector2.ZERO
+	var gd: Node = rg.owner.get_node_or_null("GDeri")
+	if gd == null or gd.get("_hazir") != true or gd.get("model") == null:
+		return Vector2.ZERO
+	var st: Dictionary = rg._durus
+	if st.has("mk") and int(st["mk_gd"]) == gd.get_instance_id():
+		return st["mk"]
+	var k: float = float(gd.get("olcek")) * rg.body.scale.y
+	var bacak: Array = []
+	for z: Dictionary in gd.get("_zincir"):
+		if z["tur"] == "bacak":
+			bacak.append(z)
+	if bacak.size() != 2 or k <= 0.0:
+		return Vector2.ZERO
+	var yuk := float(gd.get("_model_y0")) * rg.body.scale.y + (float((bacak[0]["s"] as Vector3).y) + float((bacak[1]["s"] as Vector3).y)) * 0.5 * k
+	var P: Vector3 = h["P"]
+	var ek := 0.0
+	for on: String in YER_KALCA:
+		if ad.begins_with(on):
+			ek = float(YER_KALCA[on]) - P.y
+	# diz: ayak hedefinden modelin kendi bacak boylarıyla; yerin altında kalırsa kalça kalkar
+	if tur(ad) == "otur":
+		for tekrar in 4:
+			var alt := INF
+			for side in 2:
+				var z: Dictionary = bacak[side]
+				var yan := 0 if z["yan"] == "l" else 1
+				var hip := P + Vector3(0, ek, 0) + bb * Vector3(rg.leg_l.position.x if yan == 0 else rg.leg_r.position.x, 0, 0)
+				var A: Vector3 = (h["ayak"] as Array)[yan]
+				var fy: Vector3 = ((h["taban"] as Array)[yan] as Array)[1]
+				A += -fy.normalized() * 0.0765 + Vector3(0, float(gd.call("ayak_taban", z["kem"][2])) * k, 0)
+				alt = minf(alt, _iki(hip, A, (h["diz"] as Array)[yan], float(z["a"]) * k, float(z["b"]) * k).y)
+			if alt >= MODEL_DIZ - 0.004:
+				break
+			ek += MODEL_DIZ - alt
+	st["mk"] = Vector2(yuk, ek)
+	st["mk_gd"] = gd.get_instance_id()
+	return st["mk"]
 
 
 ## İki kemik: a kökten c uca, pole tarafına bükülen orta eklemin noktası (ulaşılamazsa düz uzanır)
