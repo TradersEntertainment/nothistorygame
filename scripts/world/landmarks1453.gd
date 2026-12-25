@@ -175,7 +175,7 @@ static func build(parent: Node3D, free: Callable, region := "") -> Array[String]
 				_blachernae_palace(d, p)
 		if ok:
 			built.append(key)
-	_furnish(d, free)
+	_furnish(d, free, parent)
 	d.build(parent)
 	_place_quay_ships(parent)
 	parent.set_meta("landmarks1453", built)
@@ -747,8 +747,38 @@ static func _havuz(d: Dressing) -> void:
 	d.ball(0.075, Vector3(0, 2.7, 0), Color("8c7a4c"), Vector3(1, 1.4, 1), 8)
 
 
+## Havuzun kıpırdayan yüzü: çanaktan inen sekiz suyun çevresinde halkalar (düz, kıpırtısız levhaydı). Uzakta altındaki
+## düz su görünür; çizilen parça sayısı artmaz
+const SU := preload("res://scripts/level/pinar_su.gdshader")
+static var _su_ag: ArrayMesh
+static var _su_mat: ShaderMaterial
+static func havuz_suyu(parent: Node3D, p: Vector3) -> void:
+	if _su_ag == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for k in 32:
+			for v: Vector2 in [Vector2.ZERO, Vector2.from_angle(TAU * k / 32.0) * 1.94, Vector2.from_angle(TAU * (k + 1) / 32.0) * 1.94]:
+				st.set_color(Color.WHITE)
+				st.set_normal(Vector3.UP)
+				st.set_uv(v)
+				st.add_vertex(Vector3(v.x, 0, v.y))
+		_su_ag = st.commit()
+		_su_mat = ShaderMaterial.new()
+		_su_mat.shader = SU
+		_su_mat.set_shader_parameter("halka", 0.8)
+	var mi := MeshInstance3D.new()
+	mi.name = "HavuzSuyu"
+	mi.mesh = _su_ag
+	mi.material_override = _su_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 45.0
+	mi.position = p + Vector3(0, 0.899, 0)
+	mi.set_meta("no_bake", true)
+	parent.add_child(mi)
+
+
 ## Forumlarda çeşme ve tezgâhlar, pazarlarda tezgâh halkası, limanlarda sandık, fıçı, ağ; Arkadios Forumu'nda sütun
-static func _furnish(d: Dressing, free: Callable) -> void:
+static func _furnish(d: Dressing, free: Callable, parent: Node3D) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3320
 	for pl: Dictionary in CityPlan.plazas():
@@ -779,6 +809,7 @@ static func _furnish(d: Dressing, free: Callable) -> void:
 			if not CityPlan.on_road(fq.x, fq.y, 1.5):
 				d.at(Vector3(fq.x, World1453.surface_h(fq.x, fq.y) - 0.1, fq.y))
 				_havuz(d)
+				havuz_suyu(parent, Vector3(fq.x, World1453.surface_h(fq.x, fq.y) - 0.1, fq.y))
 		# Tezgâhlar: halkada, meydanın ortasına bakar, yolların üstüne konmaz
 		var n := 0
 		if kind == "market":

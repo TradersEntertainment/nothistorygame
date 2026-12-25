@@ -282,6 +282,9 @@ func _silah_bakim() -> void:
 	ask.position = Vector3(5.3, 0.024, 6.3)
 	ask.rotation.y = deg_to_rad(-38.0)
 	Mutfak.zirh_askisi(ask, 2, 41 if side == "O" else 42)
+	if side == "B":
+		_bizanslastir(ask, [[Vector3(0.05, 0.3, 0.68), 0.0]])
+		Mutfak.coklu(ask, "silah/silah_spathion", [Mutfak._yasli_kilic(Vector3(-0.27, 0.93, 0.38), Vector3(-0.42, 0.0, 0.62))])
 	Mutfak.kati(ask, Vector3(1.9, 1.7, 0.7), Vector3(0.35, 0.85, 0.35))
 	var bil := Node3D.new()
 	bil.name = "Bilegi"
@@ -291,7 +294,30 @@ func _silah_bakim() -> void:
 	Mutfak.bilegi(bil)
 	Mutfak.kati(bil, Vector3(2.4, 1.0, 0.8), Vector3(0.2, 0.5, 0.1))
 	Mutfak.catma(self, Vector3(7.4, 0.024, 8.6), 6)
+	if side == "B":
+		var ck: Array = []
+		for i in 2:
+			var a := TAU * (i * 2 + 0.5) / 6.0
+			ck.append([Vector3(cos(a) * 0.66, 0.3, sin(a) * 0.66), rad_to_deg(PI * 0.5 - a)])
+		_bizanslastir(get_node("Catma"), ck)
 	Mutfak.sepetler(self, [Transform3D(Basis(Vector3.UP, 0.7).scaled(Vector3(0.28, 0.34, 0.28)), Vector3(6.9, 0.024, 5.1))])
+
+
+## Ceneviz ve Bizans talim yerinde (42b) yuvarlak Osmanlı kalkanı, sivri miğfer ve kılıç duruyordu: yerlerine haçlı kalkan,
+## yuvarlak tepeli burunluklu miğfer. kalkanlar: [yer, yön°]
+func _bizanslastir(k: Node3D, kalkanlar: Array) -> void:
+	for c in k.get_children():
+		if c is MultiMeshInstance3D and (c as MultiMeshInstance3D).multimesh.instance_count == 1:
+			c.free()
+		elif k.name == &"ZirhAskisi" and c.get_class() == "Node3D" and absf((c as Node3D).position.y - 1.58) < 0.01:
+			var n := c as Node3D
+			preload("res://scripts/level/siper.gd").migfer(k, n.position, n.rotation_degrees, true)
+			n.free()
+	for i in kalkanlar.size():
+		var kn := Blades.shield(k, Color("7a2a24").darkened(i * 0.08))
+		kn.position = kalkanlar[i][0]
+		kn.rotation_degrees = Vector3(-20, kalkanlar[i][1], 0)
+		EsyaModel.Kavrama.model_tak(kn, "shield_biz")
 
 
 # ================================================================ saman kukla
