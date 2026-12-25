@@ -533,7 +533,9 @@ static func soot(person: Node3D, head_y := 1.55, hair := true) -> void:
 
 
 ## Kazandan yükselen buhar: sürekli yayar; çağıran queue_free() ile durdurur.
-static func steam(parent: Node3D, pos: Vector3, yumusak := false) -> CPUParticles3D:
+## sure > 0: bir kerelik buhar (sönen ateş, dökülen su): süre dolunca yeni bulut çıkmaz, havadakiler dağılınca silinir.
+## 0: sürekli (kazan, çay, mangal); düğümü çağıran siler.
+static func steam(parent: Node3D, pos: Vector3, yumusak := false, sure := 0.0) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.position = pos
 	p.amount = 14
@@ -557,6 +559,12 @@ static func steam(parent: Node3D, pos: Vector3, yumusak := false) -> CPUParticle
 		p.color_ramp = _grad([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.55), Color(0.95, 0.95, 0.95, 0.0)])
 	parent.add_child(p)
 	p.emitting = true
+	if sure > 0.0 and p.is_inside_tree():
+		var tw := p.create_tween()
+		tw.tween_interval(sure)
+		tw.tween_callback(p.set_emitting.bind(false))
+		tw.tween_interval(p.lifetime + 0.3)
+		tw.tween_callback(p.queue_free)
 	return p
 
 
@@ -683,6 +691,7 @@ static func fire(parent: Node3D, pos: Vector3, size := 1.0, smoke_dir := Vector3
 	# Işık alır: ışıksız açık gri duman gece gökyüzünde parlıyordu; gündüz gökten, gece yalnız ateşin kendi ışığından aydınlanır
 	var smm := _soft_mat(Color(1, 1, 1, 1))
 	smm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
+	smm.billboard_keep_scale = true      # doğmamış parçacık görünmez (_soft_mat)
 	smq.material = smm
 	sm.mesh = smq
 	sm.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
@@ -697,13 +706,6 @@ static func fire(parent: Node3D, pos: Vector3, size := 1.0, smoke_dir := Vector3
 	sm.angle_max = 180.0
 	sm.damping_min = 0.3
 	sm.damping_max = 0.6
-	sm.scale_amount_min = 0.55 * size
-	sm.scale_amount_max = 1.15 * size
-	var ssc := Curve.new()
-	ssc.add_point(Vector2(0.0, 0.35))
-	ssc.add_point(Vector2(0.4, 1.1))
-	ssc.add_point(Vector2(1.0, 2.6))
-	sm.scale_amount_curve = ssc
 	# Yumuşak billboard ışıksız: koyu rampa simsiyah küme gibi duruyordu (0.99.141 Fable) — açık gri, yarı saydam
 	# Açık gri de ateşin ve ayın ışığında beyaz-pembe pamuk gibi parlıyordu: odun isi koyu, ince; yükseldikçe seyrelir
 	sm.color_ramp = _grad([Color(0.13, 0.115, 0.1, 0.0), Color(0.15, 0.135, 0.125, 0.42), Color(0.2, 0.19, 0.18, 0.24), Color(0.26, 0.25, 0.245, 0.0)])
@@ -750,11 +752,11 @@ static func sheet(parent: Node3D, pos: Vector3, file: String, cols: int, rows: i
 	s.pixel_size = height / float(s.texture.get_height() / rows)
 	s.render_priority = 1
 	parent.add_child(s)
-	s.global_position = pos
+	s.position = pos      # öteki etkiler gibi ebeveynin yerelinde (dünya konumu yazılınca saray 3 km öteye düşüyordu)
 	if file.begins_with("patlama"):      # ASCI 44: ateş topu düzlemi surun içine girip kesiliyordu: kameraya doğru bir adım
 		var kam := s.get_viewport().get_camera_3d() if s.is_inside_tree() else null
-		if kam and kam.global_position.distance_to(pos) > height * 0.8:
-			s.global_position = pos + pos.direction_to(kam.global_position) * height * 0.3
+		if kam and kam.global_position.distance_to(s.global_position) > height * 0.8:
+			s.global_position += s.global_position.direction_to(kam.global_position) * height * 0.3
 	var frames := cols * rows
 	var tw := s.create_tween().set_loops(loops)
 	tw.tween_property(s, "frame", frames - 1, seconds).from(0)
@@ -990,6 +992,8 @@ static func _soft_dot() -> GradientTexture2D:
 
 
 ## Billboard parçacık malzemesi: yumuşak yuvarlak doku, köşe (parçacık) rengi, saydam, gölgesiz.
+## Doğmamış parçacığın boyu sıfır, rengi motorda opak siyahtır; bu malzeme boyu okumazsa yayıcının üstünde tam boy kara daire
+## çizilir (yeni yanan ateşte 3,5 sn). Parçacığı birden doğmayan yayıcı billboard_keep_scale açar; o zaman scale_amount işler.
 static func _soft_mat(color: Color, additive := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
@@ -1023,12 +1027,13 @@ static func _bubble() -> StandardMaterial3D:
 		_bubble_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_bubble_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		_bubble_mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		_bubble_mat.billboard_keep_scale = true      # doğmamış parçacık görünmez (_soft_mat)
 		_bubble_mat.vertex_color_use_as_albedo = true
 		_bubble_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	return _bubble_mat
 
 
-## Yükselen kabarcıklar (dalış, sudan çıkan nefes): küçük, yuvarlak, yarı saydam; yükseldikçe büyür, yüzeye varmadan
+## Yükselen kabarcıklar (dalış, sudan çıkan nefes): küçük, yuvarlak, yarı saydam; yüzeye varmadan
 ## söner. Tek seferlik (seconds boyunca yayar, sonra kendini siler). Örnek: Vfx.bubbles(self, ağız, 1.2, 1.5)
 static func bubbles(parent: Node3D, pos: Vector3, seconds := 1.2, rise := 1.5, amount := 22) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
@@ -1046,12 +1051,6 @@ static func bubbles(parent: Node3D, pos: Vector3, seconds := 1.2, rise := 1.5, a
 	p.initial_velocity_max = 0.7
 	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	p.emission_sphere_radius = 0.25
-	p.scale_amount_min = 0.35
-	p.scale_amount_max = 1.0
-	var sc := Curve.new()
-	sc.add_point(Vector2(0.0, 0.45))
-	sc.add_point(Vector2(1.0, 1.35))
-	p.scale_amount_curve = sc
 	p.color_ramp = _grad([Color(1, 1, 1, 0.0), Color(1, 1, 1, 1.0), Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.0)])
 	p.set_meta("transient", true)
 	parent.add_child(p)
@@ -1075,6 +1074,7 @@ static func dust_puff(parent: Node, pos: Vector3, size := 1.0, color := Color(0.
 	var q := QuadMesh.new()
 	q.size = Vector2(0.3, 0.3) * size
 	q.material = _soft_mat(color)
+	q.material.billboard_keep_scale = true      # doğmamış parçacık görünmez (_soft_mat)
 	var p := CPUParticles3D.new()
 	p.mesh = q
 	p.amount = 10
@@ -1091,12 +1091,6 @@ static func dust_puff(parent: Node, pos: Vector3, size := 1.0, color := Color(0.
 	p.damping_min = 2.0
 	p.damping_max = 3.5
 	p.gravity = Vector3(0, 0.25, 0)
-	p.scale_amount_min = 0.6
-	p.scale_amount_max = 1.2
-	var sc := Curve.new()
-	sc.add_point(Vector2(0.0, 0.5))
-	sc.add_point(Vector2(1.0, 1.8))
-	p.scale_amount_curve = sc
 	p.color_ramp = _grad([Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.45), Color(1, 1, 1, 0.0)])
 	p.set_meta("transient", true)
 	parent.add_child(p)
@@ -1112,6 +1106,7 @@ static func dust_trail(who: Node3D, pos: Vector3, extents: Vector3, color := Col
 	var q := QuadMesh.new()
 	q.size = Vector2(0.45, 0.45)
 	q.material = _soft_mat(color)
+	q.material.billboard_keep_scale = true      # doğmamış parçacık görünmez (_soft_mat)
 	var p := CPUParticles3D.new()
 	p.mesh = q
 	p.amount = 26
@@ -1126,12 +1121,6 @@ static func dust_trail(who: Node3D, pos: Vector3, extents: Vector3, color := Col
 	p.damping_min = 1.0
 	p.damping_max = 2.0
 	p.gravity = Vector3(0, 0.3, 0)
-	p.scale_amount_min = 0.5
-	p.scale_amount_max = 1.1
-	var sc := Curve.new()
-	sc.add_point(Vector2(0.0, 0.4))
-	sc.add_point(Vector2(1.0, 1.7))
-	p.scale_amount_curve = sc
 	p.color_ramp = _grad([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.8), Color(1, 1, 1, 0.0)])
 	p.position = pos
 	p.emitting = false
@@ -1416,7 +1405,7 @@ static func _puddle_mesh() -> ArrayMesh:
 ## Sualtında sürekli yükselen kabarcık sütunu (dipteki çatlaktan, batıktan, dalgıçtan): height kadar yükselip söner.
 ## Sahne bitene dek kalır (döndürülen düğüm silinince biter). Tek çizim. Örnek: Vfx.bubble_column(self, dip, 4.0).
 static func bubble_column(parent: Node3D, pos: Vector3, height := 4.0, amount := 14) -> CPUParticles3D:
-	# Yuvarlak, kenarı parlak, içi saydam kabarcık (billboard); yükseldikçe büyür (eskiden düz beyaz çokgen küreler)
+	# Yuvarlak, kenarı parlak, içi saydam kabarcık (billboard; eskiden düz beyaz çokgen küreler)
 	var p := CPUParticles3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(0.06, 0.06)
@@ -1433,12 +1422,6 @@ static func bubble_column(parent: Node3D, pos: Vector3, height := 4.0, amount :=
 	p.initial_velocity_min = 0.6
 	p.initial_velocity_max = 1.0
 	p.lifetime = height / 1.1
-	p.scale_amount_min = 0.4
-	p.scale_amount_max = 1.0
-	var sc := Curve.new()
-	sc.add_point(Vector2(0.0, 0.4))
-	sc.add_point(Vector2(1.0, 1.4))
-	p.scale_amount_curve = sc
 	p.color_ramp = _grad([Color(1, 1, 1, 0.0), Color(1, 1, 1, 1.0), Color(1, 1, 1, 0.8), Color(1, 1, 1, 0.0)])
 	parent.add_child(p)
 	p.emitting = true

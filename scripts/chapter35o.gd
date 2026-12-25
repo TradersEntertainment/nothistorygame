@@ -580,6 +580,9 @@ var _leg_ring_t := 0.0
 func _process(delta: float) -> void:
 	if is_instance_valid(_at):
 		_at_adim(delta)
+	# Köprü ve çamurda düşüşe kendi döngüleri bakar; geri dönüp dereye inen yokuşta ve konakta da kurtarılır
+	if phase in ["slope", "night"] and not _falling and not player.frozen and not player.pinned:
+		_check_fall()
 	# Akıntı sehpa ayaklarına çarpar: ayakların dibinde aralıklı köpük halkası (yayma P4; eskiden durgun beyaz disk)
 	_leg_ring_t -= delta
 	# 3. tur: yalnız oyuncu köprüye yakınken (26 m) ve seyrek: saniyede en çok ~2 halka (her biri 1,1 sn yaşar)
@@ -598,11 +601,10 @@ func _process(delta: float) -> void:
 var _falling := false
 
 
-## Köprüden ya da kıyıdan dereye inen oyuncu (su yüzünün altına inince) akıntıya kapılır. Kıyı girintili (koylarda su
-## 11 m'ye varır): |z| < 24'te bu kadar alçak tek yer dere yatağıdır
+## Köprüden ya da kıyıdan dereye inen oyuncu (su yüzünün altına inince) akıntıya kapılır; dere kıvrılır ve genişler,
+## yatağın yeri haritadan (ThraceRoad.derede)
 func _check_fall() -> bool:
-	var pp := player.global_position
-	if pp.y < ThraceRoad.WATER_Y + 0.35 and absf(pp.z) < 24.0:
+	if ThraceRoad.derede(player.global_position):
 		_fall_in()
 		return true
 	return false
@@ -629,14 +631,17 @@ func _fall_in() -> void:
 	if camur and is_instance_valid(_held):
 		_held.visible = false      # demet kurtarma boyunca görünmez, sonra yine elde (demetler sayılı)
 	var start := player.global_position
-	var water := Vector3(start.x - 0.4, ThraceRoad.WATER_Y - 0.6, clampf(start.z, -6.0, 6.0))
+	var dz := ThraceRoad.dere_z(start.x)      # dere köprüden uzakta kıvrılır
+	# Hangi kıyıdan çekilir: köprüde yakın, çamurda karşı; yokuşta ve konakta düştüğü yan
+	var yan := 1.0 if camur or (phase != "bridge" and start.z > dz) else -1.0
+	var water := Vector3(start.x - 0.4, ThraceRoad.WATER_Y - 0.6, clampf(start.z, dz - 6.0, dz + 6.0))
 	# Suya giriş (yayma P4): sıçrama, halkalar, damlalar; eller boşalır (eskiden toz bulutu ve ses)
 	Vfx.water_entry(self, Vector3(start.x, ThraceRoad.WATER_Y, start.z), ThraceRoad.WATER_Y, 1.6)
 	player.stow_hands(true)
 	player.hurt(10.0, Vector3.INF, true)
 	var tw := create_tween()
 	tw.tween_property(player, "global_position", water, 0.45)
-	tw.tween_property(player, "global_position", water + Vector3(12.0, 0.2, 0), 2.6).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(player, "global_position", water + Vector3(12.0, 0.2, ThraceRoad.dere_z(water.x + 12.0) - ThraceRoad.dere_z(water.x)), 2.6).set_trans(Tween.TRANS_SINE)
 	var ring_t := 0.0
 	while tw.is_running():
 		await get_tree().process_frame
@@ -648,11 +653,12 @@ func _fall_in() -> void:
 		player.show_remote(true)      # hey-yap'ta gizli olan sağ el ipi tutar
 	# Kıyıdan ip atılır (köprüde yakın, çamurda karşı kıyı): kıyıdaki kazıktan oyuncunun iki eline
 	var bx := water.x + 13.0
-	var bz := 9.6 if camur else -9.6
-	while absf(bz) < 22.0 and ThraceRoad.ground_y(bx, bz) < ThraceRoad.WATER_Y + 1.0:      # koyda kıyı daha geride
-		bz += signf(bz) * 0.4
+	var bd := ThraceRoad.dere_z(bx)
+	var bz := bd + 9.6 * yan
+	while absf(bz - bd) < 45.0 and ThraceRoad.ground_y(bx, bz) < ThraceRoad.WATER_Y + 1.0:      # koyda kıyı daha geride
+		bz += yan * 0.4
 	var bank := Vector3(bx, ThraceRoad.ground_y(bx, bz) + 0.1, bz)
-	var kz := _gy(Vector3(bx + 0.4, 0, bz + signf(bz) * 0.9))      # ipin bağlı olduğu kazık (ucu havada duruyordu)
+	var kz := _gy(Vector3(bx + 0.4, 0, bz + yan * 0.9))      # ipin bağlı olduğu kazık (ucu havada duruyordu)
 	var kazik := Node3D.new()
 	add_child(kazik)
 	Mutfak.direkler(kazik, [[kz + Vector3(0, -0.2, 0), kz + Vector3(0.05, 0.95, 0), 0.07]], Color("6a4a2c"), 353)
@@ -699,7 +705,7 @@ func _fall_in() -> void:
 	# Süre bittiyse ya da söz bitmeden bitecekse kurtarma sözü söylenmez: "Vakit doldu, konvoy geldi!" onun sesini
 	# beklerken düşüyordu (kalaslar neden gevşek, köprü neden kırıldı hiç söylenmiyordu)
 	var soz := "D35O_D_FISHED" if lost else "D35O_T_SWEPT"
-	if camur or _bridge_left > GameState.voice_len(hud.voice_stream(soz)) + 0.5:
+	if phase != "bridge" or _bridge_left > GameState.voice_len(hud.voice_stream(soz)) + 0.5:
 		hud.bark("SPK_DULGER" if lost else "SPK_TOLGA", soz, 4.0)
 	if camur:
 		if el_gizli:
@@ -711,6 +717,9 @@ func _fall_in() -> void:
 			player.free_hold = tutus
 			player.speed_mult = 0.7
 		meter.phase = 0.0
+		meter.enabled = olcer
+	elif phase != "bridge":      # yokuş, konak: çıktığı kıyının üstüne
+		player.global_position = _gy(Vector3(bx + 1.6, 0, bz + yan * 5.0)) + Vector3(0, 0.1, 0)
 		meter.enabled = olcer
 	else:
 		# Köprü başına (yığının yanına) dönülür, yüz köprüye
@@ -1319,6 +1328,8 @@ func _post_pos() -> Vector3:
 
 
 
+const KARACA_SOZ := [["SPK_KARACA", "D35O_K_01"], ["SPK_URBAN", "D35O_U_K1"], ["SPK_KARACA", "D35O_K_02"]]
+
 var _yokus_t := 0.0
 var _karaca_gecti := false
 var _karaca_soz := false       # ilk sözü sonuna kadar duyuldu mu
@@ -1344,7 +1355,11 @@ func _karaca() -> void:
 	_at_z = 95.0
 	_at_v = 4.0
 	_karaca_durur = true
-	_at_dur = 51.5 if _yokus_t < 12.0 else 57.5      # ertesi gün yeniden geldiyse sohbet ikinci kazıkta biter
+	# Sohbet kazık aktarmasından önce bitmeyecekse (ertesi gün yeniden geldi, ağır konuşma hızı) ikinci kazıktan görünen yerde
+	var son := _yokus_t + 3.0
+	for soz: Array in KARACA_SOZ:
+		son += GameState.voice_len(hud.voice_stream(soz[1]))
+	_at_dur = 51.5 if son < 31.5 else 56.0
 	_karaca_soz = false
 	_karaca_no += 1
 	_at_adim(0.0)
@@ -1356,7 +1371,7 @@ func _karaca() -> void:
 func _karaca_konus() -> void:
 	var no := _karaca_no
 	urban.look_target = _at
-	for soz: Array in [["SPK_KARACA", "D35O_K_01"], ["SPK_URBAN", "D35O_U_K1"], ["SPK_KARACA", "D35O_K_02"]]:
+	for soz: Array in KARACA_SOZ:
 		var sn := GameState.voice_len(hud.voice_stream(soz[1]))
 		while no == _karaca_no and _post == 1 and _yokus_t + sn > 31.5:
 			await get_tree().process_frame
@@ -1707,7 +1722,7 @@ func _hold_tick(dt: float) -> void:
 		_hold["state"] = "calm"
 		caught += 1
 		o.bellow()
-		Vfx.steam(self, o.global_position + Vector3(0, 1.4, 0) - back * 1.5)
+		Vfx.steam(self, o.global_position + Vector3(0, 1.4, 0) - back * 1.5, false, 1.5)
 		# Her öküzün kendi adı var (Sarıkız, Karabaş, Benekli): onu çağırarak sakinleştirir
 		var calm_lines := {"Sarıkız": "D35O_T_CALM", "Karabaş": "D35O_T_CALM_KARABAS", "Benekli": "D35O_T_CALM_BENEKLI"}
 		hud.bark("SPK_TOLGA", calm_lines.get(str(_hold.get("name", "")), "D35O_T_CALM"), 3.0)

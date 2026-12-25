@@ -74,6 +74,19 @@ static func kiyi_gir(x: float, z: float) -> float:
 	return smoothstep(4.6, 9.5, absf(x)) * (0.3 + 0.8 * sin(x * 0.23 + 1.3 * yan + 0.4) + 0.5 * sin(x * 0.51 + 2.0 * yan) + 0.28 * sin(x * 1.13 + yan))
 
 
+## Kıyı inişleri: köprünün iki yanında (x 18 ve −20) kıyı 31 dereceye yatar; dereye inen buradan yürüyerek çıkar (başka yerde
+## kıyı 52-58 derece, oyuncunun sınırı 45). Döner: kıyının kaç metre genişlediği
+static func inis(x: float) -> float:
+	var d := absf(x - (18.0 if x > 0.0 else -20.0))
+	return 4.2 * (1.0 - smoothstep(2.0, 6.5, d))
+
+
+## Taşkın derenin içinde mi (yatakta, su yüzünün altında). Yatak yamaçlara doğru genişler ve kıvrılır: sabit z sınırıyla
+## bakınca uzakta oyuncu göğsüne kadar suda derenin karşısına yürüyordu.
+static func derede(p: Vector3) -> bool:
+	return p.y < WATER_Y + 0.35 and absf(p.z - dere_z(p.x)) - kiyi_gir(p.x, p.z) < 9.6 + inis(p.x) + 30.0 * smoothstep(24.0, 95.0, absf(p.x))
+
+
 static func ground_y(x: float, z: float) -> float:
 	var h := 0.0
 	# Vadi yamaçları
@@ -81,7 +94,7 @@ static func ground_y(x: float, z: float) -> float:
 	# Arkada (Edirne yönü) hafif sırt
 	h += 4.0 * smoothstep(-40.0, -130.0, z)
 	# Dere yatağı: köprüde dar ve dik kıyılı, yamaçlara doğru genişler (tepeyi 2,6 m'de dimdik kesen bir yarıktı)
-	var ch := 1.0 - smoothstep(7.0, 9.6 + 30.0 * smoothstep(24.0, 95.0, absf(x)), absf(z - dere_z(x)) - kiyi_gir(x, z))
+	var ch := 1.0 - smoothstep(7.0, 9.6 + inis(x) + 30.0 * smoothstep(24.0, 95.0, absf(x)), absf(z - dere_z(x)) - kiyi_gir(x, z))
 	h = lerpf(h, BED_Y, ch)
 	# Yokuş
 	h -= SLOPE_DROP * smoothstep(SLOPE_Z0, SLOPE_Z1, z)
@@ -134,6 +147,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	_konak_bak(delta)
 	# G30c: boyunduruklar öküzlerin boynunu izler (yatınca iner): zincir ve ok her karede onlara
 	_lay_chain()
 	# Adamların ipleri (yayma P4): arabanın yan tahtasındaki halkadan adamın iki eline sarkarak gelir, ellerin ardından
@@ -284,12 +298,8 @@ func make_day() -> void:
 			sm.sky_top_color = Color("6a94c4")
 			sm.sky_horizon_color = Color("d8dee4")
 			sm.ground_horizon_color = Color("8a9a7a")
-		Look.refresh(env)          # gece görünümü (lacivert pus, gece ton eğrisi) kalmasın
-		e.tonemap_exposure = 0.92  # gündüz bölümlerinin pozlaması (gece ortamınınki 1.1)
+		Look.refresh(env)          # pozlama, ortam ve pus ortak görünümden (LandWalls.make_day gibi)
 		e.ambient_light_color = Color("c4c8cc")
-		e.ambient_light_energy = 0.8
-		e.fog_light_color = Color("c8d0d8")
-		e.fog_density = 0.002
 	Night.mesaleler(self, false)
 
 
@@ -302,11 +312,15 @@ func make_afternoon() -> void:
 
 
 var _koy: Array = []      # uzak köyler: [çoklu ağlar, gece yanan pencereler]
+var _koy_isik := false
 
 func make_night() -> void:
 	Night.mesaleler(self, true)
-	if not _koy.is_empty():
-		Kit.pencere_isigi(self, _koy[1])
+	if not _koy.is_empty() and not _koy_isik:      # bir kez kurulur; gündüz make_day gizler
+		_koy_isik = true
+		var pi: Node3D = Kit.pencere_isigi(self, _koy[1])
+		if pi != null:
+			_night_nodes.append(pi)
 	for n in _night_nodes:
 		(n as Node3D).visible = true
 	sun.rotation_degrees = Vector3(-38, -150, 0)
@@ -331,15 +345,21 @@ func _col(x: float, z: float, y: float, steep: float) -> Color:
 	var c := Color("6a7a44").lerp(Color("8a7a58"), clampf(0.5 + 0.5 * sin(x * 0.07 + z * 0.05), 0.0, 1.0) * 0.6)
 	# İlk bahar: yer yer yeşil
 	c = c.lerp(Color("5a8a3a"), clampf(0.5 + 0.5 * sin(x * 0.031 - z * 0.044 + 1.1) - 0.45, 0.0, 0.5))
-	if absf(x) < 3.2:
-		c = C_ROAD.darkened(0.06 * (0.5 + 0.5 * sin(z * 0.9)))
+	# Yol kenarı dalgalı ve çiğnenmiş otla karışarak biter (iki yanı cetvelle çekilmiş gibiydi)
+	var yk := signf(x) * 1.7
+	var yw := 3.3 + 0.62 * sin(z * 0.23 + yk) + 0.4 * sin(z * 0.61 + yk * 2.3) + 0.25 * sin(z * 1.37 + yk)
+	var yt := 1.0 - smoothstep(yw - 0.8, yw + 1.1, absf(x))
+	if yt > 0.0:
+		var yc := C_ROAD.darkened(0.06 * (0.5 + 0.5 * sin(z * 0.9)))
 		if absf(absf(x) - 1.3) < 0.25:
-			c = c.darkened(0.18)     # teker izleri
-	if absf(z - dere_z(x)) - kiyi_gir(x, z) < 9.6 + 0.5 * sin(x * 0.7 + z * 0.4):
+			yc = yc.darkened(0.18)     # teker izleri
+		yc = yc.lerp(Color("77704a"), 0.45 * (1.0 - smoothstep(0.2, 0.9, absf(x))) * smoothstep(-0.1, 0.6, sin(z * 0.19 + 0.8)))      # tekerlerin arasında yer yer ot
+		c = c.lerp(Color("7c6a46"), minf(1.0, yt * 1.6)).lerp(yc, yt)
+	if absf(z - dere_z(x)) - kiyi_gir(x, z) < 9.6 + inis(x) * 0.8 + 0.5 * sin(x * 0.7 + z * 0.4):
 		c = Color("6a5638").lerp(Color("7a6a44"), clampf(0.5 + 0.5 * sin(x * 0.4), 0.0, 1.0) * 0.4)
 		return c.darkened(clampf(steep * 0.2, 0.0, 0.12))
-	if Vector2(x, z - MUD_Z).length() < 9.0:
-		c = Color("4a3a28")
+	var cu := Vector2(x, z - MUD_Z)
+	c = c.lerp(Color("4a3a28"), 1.0 - smoothstep(7.6, 10.2, cu.length() + 0.9 * sin(cu.angle() * 5.0) + 0.5 * sin(cu.angle() * 9.0 + 1.0)))
 	return c.darkened(clampf(steep * 0.5, 0.0, 0.25))
 
 
@@ -370,16 +390,11 @@ func _ground() -> void:
 	# (genişleyen vadi yamacı ±42 m: kaba parça vadinin ortasından başlayınca tepede dikey bir gölge basamağı görünüyordu)
 	for r: Array in [[-500.0, -40.0, -400.0, -66.0, 46, 34], [-500.0, -40.0, -66.0, 30.0, 46, 96], [-500.0, -40.0, 30.0, 600.0, 46, 57],
 			[40.0, 500.0, -400.0, -30.0, 46, 37], [40.0, 500.0, -30.0, 66.0, 46, 96], [40.0, 500.0, 66.0, 600.0, 46, 54],
-			[-40.0, 40.0, 180.0, 600.0, 8, 42], [-40.0, 40.0, -400.0, -80.0, 8, 32]]:
+			[-40.0, 40.0, 180.0, 600.0, 40, 42], [-40.0, 40.0, -400.0, -80.0, 40, 32]]:      # 2 m sütun: yol uzakta da yol eninde
 		var far := LowPoly.terrain(r[0], r[1], r[2], r[3], r[4], r[5], hf, cf, 1.0)
 		add_child(far)
 		LowPoly.solid(far)
-	# Dere yatağı yakın alanın kenarında (x ±40) kaba uzak araziyle birleşmez (uzak ızgara 10 m, yatak inceltilir):
-	# yatak boyunca görünmez sınır, derenin içinden haritanın dışına yürünmez
-	for sx: float in [-1.0, 1.0]:
-		var edge := Props.solid(self, Vector3(1.0, 8.0, 24.0), Vector3(sx * 39.5, BED_Y + 3.0, 0.0), Color.WHITE)
-		edge.get_child(0).visible = false
-		edge.set_meta("no_climb", true)
+	# (Yatakta x ±39,5'te duran iki görünmez duvar kalktı: dere her yerde akıntıya kaptırır, derede())
 
 
 func _height_body(x0: float, x1: float, z0: float, z1: float, step: float) -> void:
@@ -741,7 +756,8 @@ func _slope() -> void:
 func _camp() -> void:
 	var c := CAMP
 	# Üçüncü ateş öküz sırasının 4 m gerisinde (sıranın önündeydi: sekizinci öküzün başı alevin üstündeydi)
-	for fp: Vector3 in [c + Vector3(-7.0, 0, -4.0), c + Vector3(6.0, 0, 4.0), c + Vector3(-7.0, 0, 19.0)]:
+	# (ilk ateş −7'deydi: odun yığını yandaki çadırın içinde kalıyordu)
+	for fp: Vector3 in [c + Vector3(-5.5, 0, -4.0), c + Vector3(6.0, 0, 4.0), c + Vector3(-7.0, 0, 19.0)]:
 		var p := Vector3(fp.x, ground_y(fp.x, fp.z), fp.z)
 		var fire := Node3D.new()
 		add_child(fire)
@@ -759,6 +775,17 @@ func _camp() -> void:
 		sp.y = ground_y(sp.x, sp.z)
 		okz.append([sp + Vector3(0, -0.1, 0), sp + Vector3(0.03 * (k % 3 - 1), 0.82, 0), 0.05])
 	Mutfak.direkler(self, okz, C_WOOD, 358)
+	# Gündüz: sönmüş ocaklar, oturma kütükleri, odun ve kaplar. Kafileden önce gelen boş bir çayırda altı çadır görüyordu;
+	# akşam light_camp bunların yerine yanan ateşleri ve oturanları kurar
+	_konak_gunduz = Node3D.new()
+	_konak_gunduz.name = "KonakGunduz"
+	add_child(_konak_gunduz)
+	for i in fires.size():
+		var oc := Node3D.new()
+		oc.position = fires[i].position
+		_konak_gunduz.add_child(oc)
+		Mutfak.yer_ocagi(oc, 0.5, 361 + i, false)
+		Mutfak.ates_basi(_konak_gunduz, fires[i].position, -PI * 0.5, 351 + i, 0, func(x: float, z: float) -> float: return ground_y(x, z))
 	# Koru
 	var koru := func(r: RandomNumberGenerator) -> Vector3:
 		var a := r.randf() * TAU
@@ -767,8 +794,27 @@ func _camp() -> void:
 	Kit.bahar_koru(self, 26, koru, [], func(x: float, z: float) -> float: return ground_y(x, z), [0.72, 0.0, 0.28], 3503)
 
 
+var _konak_gunduz: Node3D
+var _konak_t := 0.0
+
+
+## Açık dünyada saat yürüyorsa (acikdunya/gun_akisi.gd) kafile dibe inmişken gece olunca konak bölüm söylemeden de dolar
+func _konak_bak(delta: float) -> void:
+	_konak_t -= delta
+	if _konak_t > 0.0 or not camp_oxen.is_empty() or convoy_s < SLOPE_Z1:
+		return
+	_konak_t = 1.0
+	var ak = load("res://scripts/acikdunya/gun_akisi.gd").ornek
+	if is_instance_valid(ak) and (ak as Node).is_node_ready() and float(ak.y) < -4.0:
+		light_camp()
+
+
 ## Gece: ateşler yanar, öküzler kazıklarda
 func light_camp() -> void:
+	if not camp_oxen.is_empty():
+		return
+	if is_instance_valid(_konak_gunduz):
+		_konak_gunduz.queue_free()
 	for f: Node3D in fires:
 		Night.campfire(self, f.position, 1.0)
 	# Ateş başları: kütük, kilim, odun, testi ve oturan konvoy adamları (üç ateş ıssız yanıyordu); açık yön öküzlere
@@ -782,8 +828,10 @@ func light_camp() -> void:
 		o.position = Vector3(sp.x, ground_y(sp.x, sp.z), sp.z)
 		o.rotation.y = PI
 		camp_oxen.append(o)
+	# Meşaleler yolun iki kenarında (ikisi yolun ortasına, arabayla öküzlerin arasına dikiliydi); ışıklı olanlar karşılıklı
 	for k in 4:
-		Night.torch(self, Vector3(-4.0 + k * 3.0, ground_y(-4.0 + k * 3.0, CAMP.z - 8.0), CAMP.z - 8.0), 2.2, k % 2 == 0)
+		var mp := Vector3([-4.4, -4.7, 4.4, 4.7][k], 0, CAMP.z - [8.0, 12.0][k % 2])
+		Night.torch(self, Vector3(mp.x, ground_y(mp.x, mp.z), mp.z), 2.2, k % 2 == 0)
 
 
 func _horizon() -> void:
@@ -799,6 +847,16 @@ func _horizon() -> void:
 		for i in kac:
 			var a := TAU * i / kac + rng.randf_range(-0.35, 0.35)
 			var p := m + Vector3(cos(a) * rng.randf_range(9.0, 24.0), 0, sin(a) * rng.randf_range(9.0, 26.0))
+			for dn in 24:      # evler iç içe girmesin: en yakın komşuya 10 m
+				var bos := true
+				for q: Array in xs:
+					if Vector2((q[0] as Vector3).x - p.x, (q[0] as Vector3).z - p.z).length() < 10.0:
+						bos = false
+						break
+				if bos:
+					break
+				a += 0.42
+				p = m + Vector3(cos(a), 0, sin(a)) * (12.0 + dn * 0.8)
 			p.y = ground_y(p.x, p.z) + 0.1
 			# Ön yüz köyün ortasına ya da yamaçtan aşağı (yola) bakar
 			var yon := (Vector3(m.x, 0, m.z) - Vector3(p.x, 0, p.z)) if i % 3 == 0 else Vector3(-signf(p.x), 0, rng.randf_range(-0.5, 0.5))
@@ -807,6 +865,8 @@ func _horizon() -> void:
 	# Mart: yaz yeşili çınar ve servi yerine yapraksız meşe koruları, köylerin çevresinde çiçekte erik ve badem, çalı
 	var dere := [Rect2(-12.0, -60.0, 24.0, 260.0), Rect2(-40.0, -12.0, 80.0, 24.0),
 			Rect2(-70.0, -24.0, 140.0, 48.0), Rect2(-400.0, -62.0, 330.0, 90.0), Rect2(70.0, -28.0, 330.0, 90.0)]      # derenin yatağı
+	for q: Array in xs:      # ağaç evin içinden çıkmasın
+		dere.append(Rect2((q[0] as Vector3).x - 5.0, (q[0] as Vector3).z - 5.0, 10.0, 10.0))
 	var hf := func(x: float, z: float) -> float: return ground_y(x, z)
 	var nz := FastNoiseLite.new()
 	nz.seed = 3506
@@ -1262,7 +1322,7 @@ static func gulle_arabasi_kos(kok: Node3D, arabalar: Array) -> void:
 	var yxf: Array = []
 	var kagnilar: Array = []
 	for c in kok.get_children():
-		if c is Node3D and String(c.name).begins_with("GM_kagni2"):
+		if c is Node3D and String(c.get_meta("gm_ad", "")).begins_with("kagni2"):
 			kagnilar.append(c)
 	for k in arabalar.size():
 		var fr: Transform3D = arabalar[k]
