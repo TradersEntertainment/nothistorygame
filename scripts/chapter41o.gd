@@ -17,6 +17,8 @@ extends Node3D
 ##   çarpışmalarda sağsa unutulan tekmeyi/bitiriciyi hatırlatır (Mentor); Bölüm 15 İnsanların Akıbeti'nde yazılır.
 ##   --autotest[=lose]   (varsayılan: 41O.1; lose: serbest talimde bot savunmasız durur)
 
+const Kir := preload("res://scripts/level/kir_esya.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const YARD_AT := Vector3(-72.0, 0.0, 134.0)
 const TURGUT_AT := Vector3(3.4, 0.0, 6.2)          # yerel: halkanın girişinin yanında
 const HIZIR_LOOK := {"coat": Color("2f5fa8"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "beard": false,
@@ -33,6 +35,7 @@ const AZAPS := [
 ]
 const BAG_AT := Vector3(-1.3, 0.0, 0.5)     # iskelenin üstünde kum torbası atan azap (iskeleye göre)
 const POT_AT := Vector3(1.3, 0.0, 0.5)      # su döken azap
+const POT_EL := Vector3(0, 0.84, 0.36)      # kovanın elde durduğu yer
 
 var walls: LandWalls
 ## TAŞIMA-12: sur seti (SurSet.sec) ve ova kaydırması (eski: 0; yeni: SurSet.ova_ofs — meydan ovayla iner)
@@ -153,9 +156,11 @@ func _build() -> void:
 	pot_man = _top_man(POT_AT, AZAPS[5].merged({"coat": Color("4a5a3a"), "beard": true}, true))
 	_pot = Node3D.new()
 	add_child(_pot)
-	Props.cyl(_pot, 0.22, 0.42, Vector3(0, 0.21, 0), Color("b8743a"), Vector3.ZERO, 12, 0.17)
-	Props.ring(_pot, 0.15, 0.2, Vector3(0, 0.42, 0), Color("8a4a24"))
-	_pot.global_position = pot_man.global_position + Vector3(0, 0.95, 0.42)
+	if Mutfak.esya(_pot, "esya_kova", Vector3.ZERO, Vector3(0.4, 0.42, 0.4), 90.0) == null:
+		Props.cyl(_pot, 0.22, 0.42, Vector3(0, 0.21, 0), Color("b8743a"), Vector3.ZERO, 12, 0.17)
+		Props.ring(_pot, 0.15, 0.2, Vector3(0, 0.42, 0), Color("8a4a24"))
+	_pot.global_position = pot_man.global_position + POT_EL
+	_kova_tut(0.0)
 	drill = Drill.new()
 	add_child(drill)
 	drill.setup(self, hud, player, yard, "D41O", "kilij")
@@ -164,6 +169,11 @@ func _build() -> void:
 	drill.partner = hizir
 	drill.partner_spk = "SPK_AZAP"
 	drill.kukla = kukla
+
+
+## Azap kovayı iki eliyle tutar (kova önünde, dökerken merdivenin tepesinde kendi başına havada duruyordu)
+func _kova_tut(egil: float) -> void:
+	Stage.grip_hold(pot_man, _pot, [Vector3(-0.185, 0.24, -0.03), Vector3(0.185, 0.24, -0.03)], -1.0, egil, {"top": true})
 
 
 func _top_man(off: Vector3, look: Dictionary) -> Person:
@@ -350,10 +360,13 @@ func _drop_bag() -> void:
 func _pour() -> void:
 	_water = "warn"
 	hud.set_qte(GameState.tr_pad("UI_QTE41O_WATER"))
-	if pot_man.rig:
-		pot_man.rig.activity = "lean_down"
+	# Azap kovayla merdivenin başına gelir, mazgal açıklığından öne eğilip boşaltır
 	var l := yard.ladder
-	var top := l.point_at(l.height) + l.front_dir() * 0.25 + Vector3(0, 0.25, 0)
+	var ilk := pot_man.global_position
+	var bas_yeri := yard.at(TrainingYard.TOWER + Vector3(0, TrainingYard.TOWER_H + 0.14, TrainingYard.TOWER_D * 0.5 - 0.1))
+	var top := bas_yeri + l.front_dir() * 0.46 + Vector3(0, 0.78, 0)
+	_kova_tut(0.2)
+	pot_man.create_tween().tween_property(pot_man, "global_position", bas_yeri, 0.4)
 	var tw := _pot.create_tween()
 	tw.tween_property(_pot, "global_position", top, 0.4)
 	for i in 4:
@@ -364,17 +377,37 @@ func _pour() -> void:
 	var tip := _pot.create_tween()
 	tip.tween_property(_pot, "rotation:x", 1.9, 0.25)
 	Audio.sfx("splash", -6.0, 1.3)
-	# Su şeridi: kabın ağzından merdivenin önünden aşağı (yarı saydam mavi)
+	# Su: kabın ağzından merdivenin önüne yay çizip düşer, düşerken açılır (dümdüz mavi bir çubuktu)
 	var stream := Node3D.new()
 	add_child(stream)
-	var a := top
 	var b := l.point_at(0.0) + l.front_dir() * 0.45
-	var mid := (a + b) * 0.5
-	var m := Props.box(stream, Vector3(0.22, (a - b).length(), 0.06), Vector3.ZERO, Color(0.55, 0.75, 0.95, 0.55))
-	(m.material_override if m.material_override else m.get_active_material(0)).set("transparency", BaseMaterial3D.TRANSPARENCY_ALPHA)
-	stream.global_position = mid
-	stream.look_at(b, Vector3.FORWARD)
-	stream.rotate_object_local(Vector3.RIGHT, PI * 0.5)
+	var on := l.front_dir()
+	var bas := top + on * 0.36 - Vector3(0, 0.1, 0)      # devrilen kovanın ağzı
+	var yol: Array = [bas]
+	for k in [[0.06, 0.12], [0.28, 0.26], [0.62, 0.36], [1.0, 0.40]]:
+		var q := bas.lerp(b + on * 0.0, float(k[0]))
+		var duz := bas + (b - bas) * float(k[0])
+		yol.append(Vector3(duz.x, q.y, duz.z) + on * float(k[1]) * (1.0 - float(k[0]) * 0.6))
+	Kir.su_seridi(stream, yol, 0.26, on)
+	Kir.su_seridi(stream, yol.map(func(v: Vector3) -> Vector3: return v + on.cross(Vector3.UP) * 0.05 - on * 0.05), 0.15, on)
+	var damla := CPUParticles3D.new()
+	damla.amount = 40
+	damla.lifetime = 0.55
+	damla.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	damla.emission_sphere_radius = 0.12
+	damla.direction = on + Vector3.UP * 0.6
+	damla.spread = 55.0
+	damla.initial_velocity_min = 0.8
+	damla.initial_velocity_max = 2.2
+	var dm := SphereMesh.new()
+	dm.radius = 0.011
+	dm.height = 0.030
+	dm.radial_segments = 6
+	dm.rings = 3
+	dm.material = Props.mat(Color(0.80, 0.88, 0.92))
+	damla.mesh = dm
+	stream.add_child(damla)
+	damla.global_position = b + on * 0.16 + Vector3(0, 0.1, 0)
 	var wet := false
 	var t := 0.0
 	while t < 1.0:
@@ -395,9 +428,11 @@ func _pour() -> void:
 	stream.queue_free()
 	var back := _pot.create_tween()
 	back.tween_property(_pot, "rotation", Vector3.ZERO, 0.3)
-	back.tween_property(_pot, "global_position", pot_man.global_position + Vector3(0, 0.95, 0.42), 0.4)
-	if pot_man.rig:
-		pot_man.rig.activity = ""
+	back.tween_property(_pot, "global_position", ilk + POT_EL, 0.6)
+	var don := pot_man.create_tween()
+	don.tween_interval(0.3)
+	don.tween_property(pot_man, "global_position", ilk, 0.6)
+	don.tween_callback(func(): _kova_tut(0.0))
 	hud.set_qte("")
 	_water = ""
 	_water_done = true
