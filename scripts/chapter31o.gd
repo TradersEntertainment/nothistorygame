@@ -18,6 +18,7 @@ extends Node3D
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
 const Kir := preload("res://scripts/level/kir_esya.gd")
+const Talim := preload("res://scripts/level/talim_model.gd")
 const KOMUR := Color("3a2f29")
 const CEPHE := preload("res://scripts/level/cephe.gd")
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
@@ -42,7 +43,8 @@ const BEAM_A := Vector3(3.2, 4.42, -69.6)
 const BEAM_B := Vector3(5.6, 3.48, -74.6)
 const WINDOW := Vector3(4.5, ROOM_Y, -77.6)
 ## Caddede eşyasız kalan yerler: Kadri'nin kazanı ve kuyruk, çocuğu kucakladığı pencere dibi (ayağı enkazın içindeydi)
-const CADDE_BOS := [[Vector3(-2.9, 0, -44.0), 2.4], [Vector3(0.6, 0, -42.6), 2.2], [Vector3(3.1, 0, -77.6), 1.9]]
+const CADDE_BOS := [[Vector3(-2.9, 0, -44.0), 2.4], [Vector3(0.6, 0, -42.6), 2.2], [Vector3(3.1, 0, -77.6), 1.9],
+	[Vector3(3.3, 0, -20.4), 2.3], [Vector3(3.3, 0, -25.4), 1.7], [Vector3(3.1, 0, -41.8), 2.2], [Vector3(-2.7, 0, -34.6), 1.8], [Vector3(3.2, 0, -36.8), 2.4]]
 
 var player: Player
 var hud: Hud
@@ -389,6 +391,17 @@ func _lower_obj() -> String:
 
 
 ## İp çizgisi: ince silindiri iki nokta arasına her karede yerleştirir (y ekseni a→b doğrultusunda)
+## Sarkıtma ipinin üç parçası: eşikten çocuğa, eşikten Tolga'nın eline, koltuk altındaki halka
+func _ip_kaldir(ip: MeshInstance3D) -> void:
+	if not is_instance_valid(ip):
+		return
+	for ad: String in ["ust", "bel"]:
+		var n: Variant = ip.get_meta(ad, null)
+		if is_instance_valid(n):
+			(n as Node).queue_free()
+	ip.queue_free()
+
+
 func _rope_between(m: MeshInstance3D, a: Vector3, b: Vector3) -> void:
 	var d := b - a
 	var len := d.length()
@@ -619,8 +632,9 @@ func _build_street_people() -> void:
 		q.set_meta("no_talk", true)
 		q.set_meta("gderi_tip", "biz_sivil")      # 0.99.137: kazan kuyruğu Bizans halkı (kadro8 çeşitleri)
 		_stage.add_child(q)
-		q.position = pot + Vector3(0.4 + i * 0.75, 0, 1.2 + (i % 2) * 0.3)
-		q.rotation.y = PI * 1.25
+		# Kuyruk caddenin boyunca uzar, herkes önündekine bakar (baştaki kilise nöbetçisinin içinde duruyordu, kuyruk yolu kesiyordu)
+		q.position = pot + (Vector3(1.05, 0, -0.1) if i == 0 else Vector3(1.15 + (i % 2) * 0.12, 0, -0.15 - i * 0.82))
+		q.rotation.y = -PI * 0.5 if i == 0 else 0.12 * (1 if i % 2 == 0 else -1)
 	var herald := Person.new({"coat": Color("2f5fa8"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")})
 	herald.set_meta("spk", "SPK_HERALD")
 	herald.set_meta("no_talk", true)
@@ -628,6 +642,76 @@ func _build_street_people() -> void:
 	herald.position = Vector3(1.0, 0, FallenCity.Z1 + 4.0)
 	var tw := herald.create_tween()
 	tw.tween_property(herald, "position:z", -50.0, 26.0)
+	_cadde_hayati()
+
+
+## Kazana dek uzanan boş yürüyüşte fethin ertesi sabahı (konuşma yok): kapısını onaran marangoz, eşiğini süpüren kadın, kaçışan
+## tavuklar, esnafla konuşan yeniçeri, saman yiyen at ve seyisi, caddede yük taşıyan iki kişi
+func _cadde_hayati() -> void:
+	var yeni := func(tip: String, renk: Color, yer: Vector3, bak: Vector3, ek := {}) -> Person:
+		var a := {"coat": renk, "pants": Color("2a2a30") if tip == "biz_sivil" else Color("e8e0d0"), "skin": Color("d8b090")}
+		a.merge(ek, true)
+		var p := Person.new(a)
+		p.set_meta("no_talk", true)
+		p.set_meta("gderi_tip", tip)
+		p.position = yer
+		p.rotation.y = atan2(bak.x - yer.x, bak.z - yer.z)
+		_stage.add_child(p)
+		return p
+	# Marangoz: iki ayaklı tezgâhta sökülmüş kapı kanadı
+	var tz := Vector3(3.3, 0, -20.0)      # sokaktaki ateşlerden uzakta
+	var ayak: Array = []
+	for sz: float in [-0.62, 0.62]:
+		ayak.append([tz + Vector3(-0.48, 0.7, sz), tz + Vector3(0.48, 0.7, sz), 0.05])
+		for sx: float in [-1.0, 1.0]:
+			for u: float in [-1.0, 1.0]:
+				ayak.append([tz + Vector3(sx * 0.42, -0.02, sz + u * 0.2), tz + Vector3(sx * 0.36, 0.7, sz), 0.032])
+	Mutfak.direkler(_stage, ayak, Color("6e5238"), 311)
+	var kn: Array = []
+	for k in 3:
+		kn.append([Vector3(0.27, 0.05, 1.9), tz + Vector3(-0.29 + k * 0.29, 0.775, 0.02 * (k - 1)), Color("7a5a3a").lightened(0.05 * k)])
+	for sz: float in [-0.55, 0.55]:
+		kn.append([Vector3(0.84, 0.035, 0.13), tz + Vector3(0, 0.817, sz), Color("63472c")])
+	Mutfak.kalaslar(_stage, kn)
+	Mutfak.kati(_stage, Vector3(0.95, 0.85, 1.95), tz + Vector3(0, 0.42, 0))
+	var usta: Person = yeni.call("biz_sivil", Color("7a4a3a"), tz + Vector3(0.05, 0, -1.45), tz, {"beard": true})
+	usta.set_activity("hammer")
+	usta.give_tool("hammer")
+	usta.is_hedefi(tz + Vector3(0.0, 0.84, -0.62))
+	# Eşiğini süpüren kadın
+	var kadin: Person = yeni.call("biz_sivil", Color("5a6a7a"), Vector3(3.35, 0, -25.6), Vector3(2.3, 0, -24.4), {"skirt": true, "hat": "bun", "hair": Color("3a2a1e")})
+	kadin.set_activity("sweep")
+	kadin.give_tool("broom")
+	# Sahipsiz kalan tavuklar yaklaşınca kaçışır (yakalanmaz: ordugâhtaki sayaca karışmasın)
+	for k in 3:
+		var hen := Chicken.new()
+		hen.yard = Rect2(1.9, -43.6, 2.3, 3.6)
+		hen._catch_cd = 1.0e9
+		hen.position = Vector3(2.7 + (k % 2) * 0.7, 0, -40.8 - k * 0.9)
+		_stage.add_child(hen)
+	# Esnafla konuşan yeniçeri
+	var ye := Vector3(-3.0, 0, -34.1)
+	var es := Vector3(-2.25, 0, -34.95)
+	(yeni.call("osm_asker", Color("b3262d"), ye, es, {"hat": "bork", "mustache": true, "skin": Color("d9a07a")}) as Person).set_activity("sohbet_el")
+	(yeni.call("biz_sivil", Color("4a5a6a"), es, ye, {"beard": true}) as Person).set_activity("sohbet_dinle")
+	# Bağlı at ve seyisi
+	Kit.horse(_stage, Vector3(3.3, 0, -37.0), 0.0, "Idle", Color("6a4a30"))
+	Talim.yigin(_stage, Vector3(3.35, 0, -35.45), 0.42, 0.36, 0.24, 9)
+	(yeni.call("osm_asker", Color("2f5fa8"), Vector3(2.25, 0, -36.4), Vector3(3.3, 0, -36.7), {"hat": "turban", "mustache": true}) as Person).set_activity("hands_behind")
+	# Yük taşıyan iki kişi (kazanın berisinde gidip gelir)
+	var yol: Array[Vector3] = []
+	for k in 8:
+		yol.append(Vector3(-1.7 if k % 2 == 0 else 1.5, 0, -13.0 - k * 3.6))
+	for k in 2:
+		var p: Person = yeni.call("biz_sivil", [Color("6a5040"), Color("3a5a3a")][k], yol[1 + k * 4], yol[2 + k * 3], {"beard": k == 0})
+		p.set_meta("walker", true)
+		p.carry(["earth", "basket"][k])
+		var w := Walker.new()
+		w.nodes = yol
+		w.seed_value = 3150 + k
+		w.space_owner = _stage
+		w.person = p
+		_stage.add_child(w)
 
 
 ## Yanık ev döngüsü: tırmanış → kiriş → kirişi kaldır → çocuğu indir. Sayaç biterse ya da can sıfırlanırsa false.
@@ -796,7 +880,10 @@ func _house_loop() -> bool:
 				hud.set_objective(_lower_obj(), kadri.global_position + Vector3(0, 1.6, 0))
 				child.visible = true
 				if rope_mi == null:
-					rope_mi = Props.cyl(_stage, 0.025, 1.0, Vector3.ZERO, Color("a08a5a") if _petrion_bonus > 0.0 else Color("a8402a"))
+					var ipr := Color("a08a5a") if _petrion_bonus > 0.0 else Color("a8402a")
+					rope_mi = Props.cyl(_stage, 0.02, 1.0, Vector3.ZERO, ipr)
+					rope_mi.set_meta("ust", Props.cyl(_stage, 0.02, 1.0, Vector3.ZERO, ipr))
+					rope_mi.set_meta("bel", Props.ring(child, 0.135, 0.17, Vector3(0, 1.14, 0.0), ipr))
 				var hold := Input.is_action_pressed("interact") or GameState.autotest
 				var input2 := Input.get_axis("move_left", "move_right")
 				if GameState.autotest:
@@ -810,10 +897,17 @@ func _house_loop() -> bool:
 				if hold:
 					lower = minf(lower + dt / 6.0, 1.0)
 				child.global_position = Vector3(WINDOW.x - 0.5, lerpf(ROOM_Y + 0.6, 0.6, lower), WINDOW.z) + Vector3(0, 0, bal * 0.2)
-				_rope_between(rope_mi, Vector3(WINDOW.x - 0.5, ROOM_Y + 1.4, WINDOW.z), child.global_position + Vector3(0, 0.85, 0))
+				# İp koltuk altından dolanır, yüzünün önünden pencere eşiğine çıkar (tepesinden girip göğsünde bitiyordu)
+				child.rotation.y = PI * 0.5
+				var dugum := child.global_position + Vector3(0.17, 1.14, 0)
+				var esik := Vector3(HX0 - 0.06, ROOM_Y + 0.56, WINDOW.z)
+				if dugum.y > esik.y - 0.1:
+					esik = dugum
+				rope_mi.visible = esik.distance_to(dugum) > 0.06
+				_rope_between(rope_mi, esik, dugum)
+				_rope_between(rope_mi.get_meta("ust"), Vector3(HX0 + 0.55, ROOM_Y + 1.15, WINDOW.z), esik)
 				if lower >= 1.0:
-					if is_instance_valid(rope_mi):
-						rope_mi.queue_free()
+					_ip_kaldir(rope_mi)
 					rope_mi = null
 					balance.visible = false
 					# Kadri uzanıp çocuğu ipten alır, yanına indirir (çocuk Kadri'nin yanına ışınlanıyordu)
@@ -843,7 +937,7 @@ func _house_loop() -> bool:
 				_ember_drop(player.global_position + off)
 	# Yarıda kalan işin izi kalmasın: pencerede asılı ip, kirişi iten azabın havada kilitli kolu
 	if is_instance_valid(rope_mi):
-		rope_mi.create_tween().tween_callback(rope_mi.queue_free).set_delay(0.5)      # kararınca: çocuk hâlâ ucunda asılı
+		rope_mi.create_tween().tween_callback(_ip_kaldir.bind(rope_mi)).set_delay(0.5)      # kararınca: çocuk hâlâ ucunda asılı
 	if stage == "lift" and azap.rig:
 		azap.rig.lock = maxi(azap.rig.lock - 1, 0)
 	return false
