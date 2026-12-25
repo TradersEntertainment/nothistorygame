@@ -436,11 +436,13 @@ func _baslat() -> void:
 		return
 	if is_instance_valid(_govde):
 		_govde.collision_layer = 2
-	_hud.set_objective(hd[0], hd[1] if hd[1] == null or not (hd[1] is Object) or is_instance_valid(hd[1]) else null, hd[2], hd[3], hd[4])
-	if r.is_empty() or _vazgec:
+	if typeof(hd[1]) == TYPE_OBJECT and not is_instance_valid(hd[1]):
+		hd[1] = null
+	_hud.set_objective(hd[0], hd[1], hd[2], hd[3], hd[4])      # hikâyenin hedefi ve oku geri gelir
+	if r.is_empty() or _vazgec:      # yürüyüp gitti ya da oyalandı: ödül yok, yerinden de oynatılmaz
 		_hal = Hal.KURULU
 		_son = Vector3.INF
-		_don()
+		_pl.frozen = false
 		return
 	_bitir(int(r["puan"]), bool(r["kazandi"]))
 
@@ -495,7 +497,10 @@ func _kilic() -> Dictionary:
 	var yenen := d.hits_taken
 	var t0 := Time.get_ticks_msec()
 	var t := 0.0
-	while s.vurus < 4 and s.son == "" and d.hits_taken - yenen < 7 and t < 75.0 and not _birakti(Ortam.HALKA + 2.5):
+	while s.vurus < 4 and s.son == "" and d.hits_taken - yenen < 7 and t < 75.0:
+		if _birakti(Ortam.HALKA + 2.5):      # ipi geçip gitti
+			_vazgec = true
+			break
 		await _bekle(0.1)
 		if not is_instance_valid(d) or not is_instance_valid(rakip):
 			return {}
@@ -513,11 +518,13 @@ func _kilic() -> Dictionary:
 			break
 		await _bekle(0.1)
 	var kazandi: bool = s.vurus >= 4 or s.son != ""
+	if not is_inside_tree():
+		return {}
 	if is_instance_valid(rakip):
 		var tw := create_tween()
 		tw.tween_property(rakip, "position", ev, clampf(rakip.position.distance_to(ev) / 1.6, 0.05, 2.0))
 		tw.tween_callback(func() -> void: rakip.rotation.y = 0.0)
-	if taraf != "B" and _pl.hand_style == "tolga":
+	if taraf != "B" and _pl.hand_style == "tolga" and not _vazgec:
 		if kazandi:
 			_hud.bark("SPK_AZAP", "D41O_P_SPAR_WIN", 4.0)
 		elif yenen >= 7:
@@ -601,8 +608,25 @@ func _tufek() -> Dictionary:
 	for h in hedefler:
 		(h as Node3D).call("kur")
 	await _yerlestir(Ortam.yer(self, 0, 2.5), Vector3(0, 1.1, -20))
-	var r: Dictionary = await GunRange.run(_pl.get_parent() as Node3D, _hud, _pl, {"targets": hedefler, "shots": n, "limit": 100.0,
+	# Tüfek bu düğümün altında yaşar: oyuncu yürüyüp giderse düğüm silinir, GunRange kendiliğinden biter
+	var kok := Node3D.new()
+	kok.name = "TufekAtisi"
+	add_child(kok)
+	var goz := Timer.new()
+	goz.wait_time = 0.5
+	goz.autostart = true
+	goz.timeout.connect(func() -> void:
+		if _birakti(12.0):
+			_vazgec = true
+			for g in kok.get_children():
+				if g is Handgun:
+					(g as Handgun).end()
+			kok.queue_free())
+	kok.add_child(goz)
+	var r: Dictionary = await GunRange.run(kok, _hud, _pl, {"targets": hedefler, "shots": n, "limit": 100.0,
 		"objective": tr("UI_ARENA_GUN") % n, "look": to_global(Vector3(0, 1.4, -20))})
+	if is_instance_valid(kok):
+		kok.queue_free()
 	if not is_inside_tree() or int(r["shots"]) == 0:
 		return {}
 	get_tree().create_timer(6.0, false).timeout.connect(func() -> void:
@@ -653,7 +677,7 @@ func _bitir(puan: int, kazandi: bool) -> void:
 func _don() -> void:
 	if not is_instance_valid(_pl) or _pl.is_down:
 		return
-	if _pl.global_position.distance_to(_bas.origin) < 0.7 or tur == "top" and not _vazgec:
+	if _pl.global_position.distance_to(_bas.origin) < 0.7 or tur == "top":      # topta serbest yürüdü: yerinde kalır
 		_pl.frozen = false
 		return
 	_pl.frozen = true

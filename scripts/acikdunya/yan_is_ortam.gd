@@ -15,14 +15,14 @@ const OSM := [
 	[{"coat": Color("6a4a3a"), "pants": Color("e8e0d0"), "hat": "azap", "mustache": true}, "osm_azap"],
 	[{"coat": Color("3a6b3a"), "pants": Color("d8d0c0"), "hat": "azap", "beard": true}, "osm_azap"],
 	[{"coat": Color("c98a3a"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": true}, "osm_yeniceri"],
-	[{"coat": Color("8a2b22"), "pants": Color("d8d0c0"), "hat": "turban", "mustache": true}, "osm_sarikli_er"],
-	[{"coat": Color("2f5fa8"), "pants": Color("e8e0d0"), "hat": "turban", "beard": true}, "osm_sarikli_er"],
+	[{"coat": Color("8a2b22"), "pants": Color("d8d0c0"), "hat": "turban", "mustache": true}, "osm_azap"],
+	[{"coat": Color("2f5fa8"), "pants": Color("e8e0d0"), "hat": "turban", "beard": true}, "osm_azap"],
 	[{"coat": Color("6a5a3a"), "pants": Color("d8d0c0"), "hat": "azap"}, "osm_azap"],
 ]
 const BIZ := [
-	[{"coat": Color("4a3a2e"), "pants": Color("4a3a2a"), "hat": "none", "mustache": true, "beard": true}, "biz_sivil"],
+	[{"coat": Color("4a3a2e"), "pants": Color("4a3a2a"), "hat": "none", "mustache": true, "beard": true}, "biz_erkek"],
 	[{"coat": Color("8a8e96"), "pants": Color("2a2a30"), "hat": "helm", "beard": true}, "biz_asker"],
-	[{"coat": Color("6a5a48"), "pants": Color("2a2a30"), "hat": "none", "beard": true}, "biz_sivil"],
+	[{"coat": Color("6a5a48"), "pants": Color("2a2a30"), "hat": "none", "beard": true}, "biz_erkek"],
 	[{"coat": Color("3a4a6a"), "pants": Color("3a2a22"), "hat": "helm"}, "biz_asker"],
 	[{"coat": Color("d8d0c0"), "pants": Color("4a3a2a"), "hat": "none", "mustache": true}, "biz_erkek"],
 	[{"coat": Color("7a2a24"), "pants": Color("3a2a22"), "hat": "helm", "mustache": true}, "biz_asker"],
@@ -90,7 +90,7 @@ static func _davulcu(yi: Node3D, o: Node3D, x: float, z: float, bak: Vector3) ->
 	if yi.taraf == "B":
 		adam(yi, o, _halk(yi, 5), yer(o, x, z), bak, "sohbet_dinle")
 		return
-	var d := adam(yi, o, [{"coat": Color("8a2b22"), "pants": Color("2f3f6a"), "hat": "turban", "mustache": true}, "osm_sarikli_er"],
+	var d := adam(yi, o, [{"coat": Color("8a2b22"), "pants": Color("2f3f6a"), "hat": "turban", "mustache": true}, "osm_azap"],
 		yer(o, x, z), bak, "", false)
 	yi.davul = DrumBeat.attach(d)
 
@@ -132,8 +132,7 @@ static func _okculuk(yi: Node3D, o: Node3D) -> Array[Callable]:
 				Talim.hedef(h, yer(o, -1.7 + i * 2.6, -5.3 - i * 0.5), 3 + i),
 		func() -> void: Talim.yigin(o, yer(o, 0.0, -9.0), 3.0, 0.9, 2.1, 7),
 		func() -> void:
-			var k := adam(yi, o, _halk(yi, 3), yer(o, -1.7, 2.6), Vector3(-1.7, 0, -5.3), "", false)
-			k.set_meta("gderi_tip", "osm_okcu" if yi.taraf != "B" else "biz_okcu")
+			var k := adam(yi, o, [_halk(yi, 3)[0], "osm_azap" if yi.taraf != "B" else "biz_okcu"], yer(o, -1.7, 2.6), Vector3(-1.7, 0, -5.3), "", false)
 			k.equip("bow")
 			var d := OkDongusu.new()
 			d.hedef = o.to_global(yer(o, -1.7, -5.2, 1.12))
@@ -293,7 +292,7 @@ static func _top(yi: Node3D, o: Node3D) -> Array[Callable]:
 				Mutfak.esya(o, "esya_gulle", q + Vector3(0, kat * 0.18, 0), Vector3.ONE * 0.22, i * 50.0)
 			Mutfak.fici(o, yer(o, -4.4, 3.4), 20.0),
 		func() -> void:
-			var u := adam(yi, o, [{"coat": Color("8a2b22"), "pants": Color("3a2a1e"), "robe": Color("8a2b22"), "hat": "turban", "beard": true, "mustache": true}, "osm_sarikli_er"] if yi.taraf != "B" \
+			var u := adam(yi, o, [{"coat": Color("8a2b22"), "pants": Color("3a2a1e"), "robe": Color("8a2b22"), "hat": "turban", "beard": true, "mustache": true}, "osm_esnaf"] if yi.taraf != "B" \
 				else [USTA_B, "biz_asker"], yer(o, 2.9, 4.0), Vector3(0, 0, -6))
 			u.set_meta("usta", true),
 		func() -> void: _oturan(yi, o, -5.6, 5.4, Vector3(0, 0, -20), 1),
