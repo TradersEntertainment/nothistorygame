@@ -26,6 +26,8 @@ var _yalaklar: Array = []  # ASCI 44: hayvan yalakları (Mutfak.yalak)
 var _yalaklar2: Array = [] # [dönüşüm, boyut]: at bağının oyma kütüğü
 var _isler: Array = []      # [dönüşüm, Callable(düğüm)]
 var _ocaklar: Array = []
+var _babalar: Array = []    # [dönüşüm]: taş iskele babaları
+var _sepetler: Array = []   # [dönüşüm, meyve rengi]
 var _kalas := {}           # hücre → [[dönüşüm, renk]…]: damarlı kalaslar
 var _sepet := {}           # hücre → [dönüşüm…]: hasır siper sepetleri
 var _kumeli := {}          # "ad|hücre" → [ad, seçenek, [dönüşüm…]]: eşya modeli toplu çizilir
@@ -300,6 +302,10 @@ func build(parent: Node3D) -> Node3D:
 		Mutfak.ocak(root, o)
 	for y: Array in _yalaklar2:
 		Mutfak.yalak(root, y[0], false, y[1])
+	if not (_babalar.is_empty() and _sepetler.is_empty()):
+		var kiyi: GDScript = load("res://scripts/level/donanma.gd")
+		kiyi.baba_toplu(root, _babalar)
+		kiyi.sepet_toplu(root, _sepetler)
 	for i: Array in _isler:      # Mutfak'ın hazır parçaları (gölgelik, zırh askısı, bileği): kendi düğümünde kurulur
 		var ik := Node3D.new()
 		ik.transform = i[0]
@@ -583,9 +589,15 @@ func basket(p: Vector3, fill := Color.TRANSPARENT) -> void:
 	if Kit.has_props() and fill.a == 0.0 and rng.randf() < 0.5:
 		model("FarmCrate_Apple" if rng.randf() < 0.6 else "FarmCrate_Carrot", p, rng.randf_range(-20, 20))
 		return
+	var f := fill if fill.a > 0.0 else _pick(FRUIT)
+	if Mutfak.acik():      # örgü sepet, içinde saplı meyveler (silindir ve toplardı): build()'de toplu çizilir
+		for k in 6:
+			rng.randf()      # rastgele sıra eskisi gibi
+		if not _sessiz:
+			_sepetler.append([_frame * Transform3D(Basis(Vector3.UP, p.x * 3.0 + p.z), p), f])
+		return
 	cyl(0.28, 0.3, p + Vector3(0, 0.15, 0), Color("b8904a"), Vector3.ZERO, 9, 1.15)
 	cyl(0.33, 0.04, p + Vector3(0, 0.3, 0), Color("9a7438"), Vector3.ZERO, 9)
-	var f := fill if fill.a > 0.0 else _pick(FRUIT)
 	for k in 6:
 		var a := k * TAU / 6.0 + rng.randf()
 		ball(0.08, p + Vector3(cos(a) * 0.15, 0.33 + (k % 2) * 0.04, sin(a) * 0.15), f)
@@ -896,12 +908,25 @@ func rubble(p: Vector3) -> void:
 	solid(Vector3(1.4, 0.5, 1.0), p + Vector3(0, 0.25, 0.35))
 
 
+## Halat kangalı: gerçek sarım, bükümlü ip dokusu (üst üste dört düz silindirdi)
 func rope_coil(p: Vector3) -> void:
+	if Mutfak.acik():
+		if not _sessiz:
+			_isler.append([_frame * Transform3D(Basis(Vector3.UP, p.x * 2.0), p), func(n: Node3D) -> void:
+				Stage.rope_coil(n, Vector3.ZERO, 0.33, 4.0, 0.034)
+				Stage.rope_coil(n, Vector3(0.015, 0.062, 0.01), 0.3, 3.0, 0.032, Color("b08f5e"))])
+		return
 	for k in 4:
 		cyl(0.3 - k * 0.04, 0.06, p + Vector3(0, 0.03 + k * 0.06, 0), Color("c8a868").darkened(k * 0.05), Vector3.ZERO, 10)
 
 
 func fish_basket(p: Vector3) -> void:
+	if Mutfak.acik():      # örgü sepette yan yana balıklar (düz kutuydu)
+		for k in (3 if Kit.has_food() else 5):
+			rng.randf()      # rastgele sıra eskisi gibi
+		if not _sessiz:
+			_isler.append([_frame * Transform3D(Basis(), p), load("res://scripts/level/donanma.gd").balik_sepeti.bind(Vector3.ZERO, int(absf(p.x) * 7.0) + 1)])
+		return
 	box(Vector3(0.7, 0.25, 0.5), p + Vector3(0, 0.12, 0), Color("b8904a"))
 	if Kit.has_food():
 		for k in 3:
@@ -911,14 +936,28 @@ func fish_basket(p: Vector3) -> void:
 		ball(0.07, p + Vector3(-0.25 + k * 0.12, 0.27, rng.randf_range(-0.1, 0.1)), Color("a8b8c8"), Vector3(2.2, 0.8, 1))
 
 
+## Balıkçı ağı yığını: gözenekli ağ kıvrımları, mantarlar (yassı toplardı)
 func net(p: Vector3) -> void:
+	if Mutfak.acik():
+		var th := 1
+		for k in 20:
+			th += int(rng.randf() * 3.0)      # rastgele sıra eskisi gibi (20 çekiliş)
+		if not _sessiz:
+			_isler.append([_frame * Transform3D(Basis(), p + Vector3(0, 0, 0.25)), load("res://scripts/level/donanma.gd").ag_yigini.bind(Vector3.ZERO, Vector3(1.35, 0.34, 0.95), th)])
+		return
 	for k in 6:
 		ball(0.35, p + Vector3(rng.randf_range(-0.4, 0.4), 0.08, rng.randf_range(0.0, 0.5)), Color("8a7a5a"), Vector3(1.2, 0.25, 1.0), 6)
 	for k in 4:
 		ball(0.05, p + Vector3(rng.randf_range(-0.4, 0.4), 0.15, rng.randf_range(0.0, 0.5)), Color("e8702a"))
 
 
+## İskele babası: yontma taş, boynunda dolanmış halat (iki düz silindirdi; dökme demir baba o yılda yok)
 func bollard(p: Vector3) -> void:
+	if Mutfak.acik():
+		var a := p.z * 1.7 + p.x
+		if not _sessiz:
+			_babalar.append(_frame * Transform3D(Basis(Vector3.UP, a), p))
+		return
 	cyl(0.2, 0.6, p + Vector3(0, 0.3, 0), Color("4a4040"), Vector3.ZERO, 8)
 	cyl(0.26, 0.08, p + Vector3(0, 0.62, 0), Color("3a3232"), Vector3.ZERO, 8)
 
