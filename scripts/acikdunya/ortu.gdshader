@@ -202,6 +202,8 @@ vec3 sis(vec2 u, float en, vec3 alt) {
 	if (tur == 3) c *= mix(1.0, 0.80 + 0.05 * sin(Y * 60.0 + q1 * 9.0 + t * 0.6), ss(0.62, 0.95, Y));
 	c = ekr(c);
 	c = mix(c, dot(c, vec3(0.299, 0.587, 0.114)) * vec3(0.97, 1.0, 1.04), 0.45);
+	// Yere yakın sis koyulur: bölüm başlığı ve ipucu açık sisin üstünde okunmuyordu
+	c *= 1.0 - 0.34 * ss(0.42, 0.80, Y) * ss(0.80, 1.0, p);
 	return mix(alt, c, m);
 }
 
