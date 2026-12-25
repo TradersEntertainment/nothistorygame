@@ -51,6 +51,7 @@ func _ready() -> void:
 		_build_quay()
 		_build_wall()
 		world = World1453.build(self, "horn_chain", [Rect2(-60.0, -8.0, 140.0, 50.0)], true)
+		_aya_irini_isigi()
 	else:
 		_build_water()
 		_build_chain()
@@ -180,6 +181,8 @@ func _build_wall() -> void:
 	# Kapının altında eşik (rıhtım yüksekliğinde) ve arkasında şehre inen rampa
 	var esik := Props.solid(self, Vector3(gw * 2.0, 0.4, 4.4), Vector3(gx, QUAY_Y - 0.22, WALL_Z - 2.0), Color.WHITE)
 	Props.set_pattern(esik, Color("a89878"), "cobble")
+	if bolum == "4":
+		_gecidi_kapat(gx, gw, esik.position.y + 0.2, top - over)
 	if not eski:
 		for b: StaticBody3D in gizli:
 			load(DENIZ_YOL).gizle(b)
@@ -189,6 +192,16 @@ func _build_wall() -> void:
 			load(DENIZ_YOL).gizle(Props.solid(self, Vector3(6.0, WALL_H + 5.0, 6.5), Vector3(tx, QUAY_Y + (WALL_H + 5.0) / 2.0, WALL_Z - 1.2), Color("bfae90")))
 			lights.append(Night.torch(self, Vector3(tx + 2.2, QUAY_Y + WALL_H + 5.0, WALL_Z + 1.6), 0.8, true))
 		_yeni_sur(x0, x1, gx, gw, top - over, esik.position.y + 0.2)
+		# Gece sur yüzü lacivert tek tondu: rıhtım nöbetçilerinin duvar fenerleri, taşa düşen ışığı ve sudaki yansıması
+		var fl: Array = []
+		for fx: float in [-50.0, -36.0, -14.0, 3.0, 38.0, 48.0, 67.0, 76.0]:
+			if fx > x0 + 1.0 and fx < x1 - 1.0:
+				fl.append([Vector3(fx, QUAY_Y + 5.0 + 0.4 * sin(fx), WALL_Z), Vector3.BACK, 4.2])
+		for tx: float in KULELER:
+			var sevli := tx != -6.0          # x −6 kulesi şevsiz (_yeni_sur)
+			fl.append([Vector3(tx, QUAY_Y + 6.6, WALL_Z - 1.2 + 3.25 + (0.085 if sevli else 0.0)), Vector3.BACK, 4.4,
+				2.5 if sevli else 2.95, 0.018 if sevli else 0.0])
+		DON.sur_fenerleri(self, fl, WATER_Y)
 		for tx2 in [-12.0, 12.0, 22.0, 44.0]:
 			var l2 := Night.torch(self, Vector3(tx2, top, WALL_Z - 0.2), 1.2, tx2 == 12.0 or tx2 == 22.0)
 			if l2:
@@ -221,6 +234,64 @@ func _build_wall() -> void:
 		if l:
 			lights.append(l)
 	_build_gate()
+
+
+## Bölüm 4: kuşatma gecesi rıhtımdaki geçit (x 12) kapalı. Kanatsız ve nöbetçisizdi: oyuncu Niko'nun kapısından önce
+## şehre girebiliyordu. Öbür bölümler geçidi açık kullanır.
+func _gecidi_kapat(gx: float, gw: float, y0: float, y1: float) -> void:
+	var h := y1 - y0
+	var z := WALL_Z - 0.5
+	for sx: float in [-1.0, 1.0]:
+		var k := Node3D.new()
+		k.position = Vector3(gx + sx * gw, y0, z)
+		k.rotation.y = PI
+		add_child(k)
+		DON.kapi_kanadi(k, gw, h - 0.02, sx, Color("4e3520"), 1.25)
+	preload("res://scripts/level/mutfak.gd").kati(self, Vector3(gw * 2.0, h + 0.3, 0.3), Vector3(gx, y0 + h * 0.5, z))
+
+
+const PENCERE_SH := """
+shader_type spatial;
+render_mode unshaded, shadows_disabled;
+void fragment() {
+	vec2 p = UV * vec2(3.0, 6.0);                       // mermer kafes: üç göz en, altı göz boy
+	vec2 f = abs(fract(p) - 0.5);
+	float cam = smoothstep(0.42, 0.34, max(f.x, f.y));
+	float k = length((UV - vec2(0.5, 0.72)) * vec2(1.0, 1.3));
+	vec3 isik = mix(vec3(1.0, 0.62, 0.24), vec3(0.62, 0.2, 0.05), smoothstep(0.0, 0.75, k));
+	ALBEDO = mix(vec3(0.05, 0.03, 0.035), isik * (0.85 + 0.1 * sin(TIME * 3.1 + floor(p.y))), cam);
+}
+"""
+
+## Surun ardındaki kilise Aya İrini (Landmarks1453._aya_irini): Haliç'e bakan altı penceresinde kandil ışığı (kuşatma
+## gecelerinde ayin); yapı karanlık, tek renk bir kütle gibi duruyordu. Yeni İstanbul parçası yerini aldıysa dokunulmaz.
+func _aya_irini_isigi() -> void:
+	if eski or "aya_irini" in IstSehir.replaced("horn_chain"):
+		return
+	var c: Vector3 = World1453.LANDMARKS["aya_irini"]
+	var g := Landmarks1453._ground(c, 24.0)
+	var sh := Shader.new()
+	sh.code = PENCERE_SH
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	var qm := QuadMesh.new()
+	qm.size = Vector2(1.3, 2.5)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = qm
+	mm.instance_count = 6
+	var yer := World1453.region("horn_chain").affine_inverse()
+	var on := (yer.basis * Vector3.LEFT).normalized()
+	for k in 6:
+		var w := Vector3(c.x - 16.19, lerpf(g.x, g.y, 0.6) + 4.5, c.z - 14.0 + k * 6.0)
+		mm.set_instance_transform(k, Transform3D(Basis(Vector3.UP.cross(on), Vector3.UP, on), yer * w))
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "AyaIriniIsigi"
+	mi.multimesh = mm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	add_child(mi)
 
 
 ## Yeni görünüş kesiti (deniz suru kalemi): g sözlüğü (bkz. deniz_set.gd başı)

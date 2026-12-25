@@ -754,6 +754,138 @@ static func venedik_sancagi(parent: Node3D, ust: Vector3, yon: Vector3, L := 1.7
 		[[0.0, 0.0, 1.0, 0.1, al], [0.0, 0.9, 1.0, 1.0, al], [0.0, 0.0, 0.07, 1.0, al], [0.34, 0.3, 0.6, 0.7, al], [0.28, 0.44, 0.7, 0.56, al]], 20, "Sancak", 0.0, false)
 
 
+# ---------------------------------------------------------------- gece ışıkları (sur dibi, su)
+
+const ISIK_SH := """
+shader_type spatial;
+render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+uniform float su = 0.0;      // 0: duvardaki ışık havuzu, 1: sudaki yansıma
+uniform vec3 renk = vec3(1.0, 0.47, 0.15);
+uniform float guc = 1.0;     // şafakta söner
+varying vec2 b;
+varying vec3 w;
+varying float uzak;
+float h21(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+float n2(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() {
+	b = UV;
+	w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	uzak = 1.0;
+	if (su > 0.5) {
+		// Yansıma ışığın dibinden bakana doğru uzanır; en parlak yeri ışığın yüksekliğiyle gözünkinin oranında
+		vec3 o = MODEL_MATRIX[3].xyz;
+		vec3 k = INV_VIEW_MATRIX[3].xyz;
+		float h = length(MODEL_MATRIX[1].xyz);
+		vec2 y = k.xz - o.xz;
+		float D = max(length(y), 0.1);
+		y /= D;
+		float t0 = clamp(h / (h + max(k.y - o.y, 0.6)), 0.3, 0.9);
+		float t = mix(0.42, 1.3, UV.y) * t0;
+		float en = 0.5 + 0.022 * D * t;
+		w = vec3(o.x, o.y, o.z) + vec3(y.x, 0.0, y.y) * D * t + vec3(-y.y, 0.0, y.x) * (UV.x - 0.5) * 2.0 * en;
+		uzak = smoothstep(6.0, 16.0, D);
+		VERTEX = (inverse(MODEL_MATRIX) * vec4(w, 1.0)).xyz;
+	}
+}
+void fragment() {
+	float tit = 0.86 + 0.14 * sin(TIME * 7.0 + floor(w.x) * 2.1) * sin(TIME * 4.3 + 1.0);
+	if (su > 0.5) {
+		float g = 1.0 - abs(b.x - 0.5) * 2.0;
+		float s = smoothstep(0.0, 0.35, b.y) * (1.0 - smoothstep(0.55, 1.0, b.y));
+		float kir = smoothstep(0.42, 0.72, n2(vec2(w.x * 0.9 + w.z * 0.6, w.z * 1.4 - w.x * 0.9) * 1.3 + vec2(TIME * 0.7, -TIME * 1.1)) * 0.65 + n2(w.xz * 4.0 + TIME) * 0.35);
+		ALBEDO = renk * g * g * s * kir * tit * uzak * 0.85 * guc;
+	} else {
+		vec2 q = (b - vec2(0.5, 0.56)) * 2.0;
+		float m = length(q * vec2(1.0, q.y > 0.0 ? 1.25 : 0.85));
+		float f = pow(max(1.0 - m, 0.0), 2.0);
+		float tas = 0.62 + 0.5 * n2(vec2(w.x + w.z, w.y) * vec2(1.6, 3.1)) * (0.7 + 0.6 * n2(vec2(w.x + w.z, w.y) * 9.0));
+		tas *= mix(0.6, 1.0, smoothstep(0.0, 0.16, fract(w.y / 0.42)));
+		ALBEDO = renk * f * tas * tit * 0.62 * guc;
+	}
+}
+"""
+static var _isik_m := {}
+
+static func _isik_mat(su: float) -> ShaderMaterial:
+	if not _isik_m.has(su):
+		var sh := Shader.new()
+		sh.code = ISIK_SH
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("su", su)
+		_isik_m[su] = m
+	return _isik_m[su]
+
+
+## Sur fenerlerinin taşa ve suya düşen ışığının gücü (1 gece; şafakta azalır)
+static func isik_gucu(v: float) -> void:
+	for su: float in [0.0, 1.0]:
+		_isik_mat(su).set_shader_parameter("guc", v)
+
+
+## Sur yüzünde demir kola asılı fenerler: arkasındaki taşa sıcak ışık düşer, önündeki suda kırık yansıması uzar (ışık düğümü
+## yok). yerler: [[duvar yüzündeki nokta, dışarı yön, havuz yarıçapı, (yarı en), (yüzün şevi: metrede dışa kaçış)]…];
+## su_y: suyun yüzü (yansıma istenmezse NAN)
+static func sur_fenerleri(parent: Node3D, yerler: Array, su_y := NAN) -> void:
+	isik_gucu(1.0)
+	var kol = Gemi.Ag.new()
+	var dm := Color("35322f")
+	var hv: Array = []
+	var ys: Array = []
+	for y: Array in yerler:
+		var p: Vector3 = y[0]
+		var d := (y[1] as Vector3).normalized()
+		var r: float = y[2]
+		silindir(kol, p - d * 0.1 + Vector3(0, 0.33, 0), p + d * 0.62 + Vector3(0, 0.36, 0), 0.026, 0.019, dm, 7)
+		silindir(kol, p - d * 0.1 + Vector3(0, -0.1, 0), p + d * 0.42 + Vector3(0, 0.33, 0), 0.018, 0.018, dm, 6)
+		silindir(kol, p + d * 0.55 + Vector3(0, 0.36, 0), p + d * 0.55 + Vector3(0, 0.27, 0), 0.01, 0.01, dm, 5)
+		fener(parent, p + d * 0.55 + Vector3(0, -0.34, 0), 0.14, true, 1.0)
+		var x := Vector3.UP.cross(d)
+		var rx: float = y[3] if y.size() > 3 else r
+		var sev: float = y[4] if y.size() > 4 else 0.0
+		hv.append(Transform3D(Basis(x * rx * 2.0, (Vector3.UP - d * sev) * r * 2.0, d), p + d * 0.07))
+		if not is_nan(su_y):
+			ys.append(Transform3D(Basis(Vector3.RIGHT, Vector3.UP * (p.y - su_y), Vector3.BACK), Vector3(p.x, su_y + 0.16, p.z) + d * 0.5))
+	Gemi._koy(parent, kol, demir_mat(), "FenerKollari")
+	_isik_yuzleri(parent, hv, 0.0, "FenerIsigi")
+	_isik_yuzleri(parent, ys, 1.0, "FenerYansimasi")
+
+
+## Gemi fenerleri ve kıyı ateşlerinin sudaki kırık yansıması (ışık düğümü yok). yerler: parent uzayında ışık noktaları
+static func fener_yansimasi(parent: Node3D, yerler: Array, su_y: float) -> void:
+	isik_gucu(1.0)
+	var ys: Array = []
+	for p: Vector3 in yerler:
+		ys.append(Transform3D(Basis(Vector3.RIGHT, Vector3.UP * maxf(0.4, p.y - su_y), Vector3.BACK), Vector3(p.x, su_y + 0.16, p.z)))
+	_isik_yuzleri(parent, ys, 1.0, "FenerYansimasi")
+
+
+static func _isik_yuzleri(parent: Node3D, yer: Array, su: float, ad: String) -> void:
+	if yer.is_empty():
+		return
+	var qm := QuadMesh.new()
+	if su > 0.5:
+		qm.subdivide_depth = 10
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = qm
+	mm.instance_count = yer.size()
+	for i in mm.instance_count:
+		mm.set_instance_transform(i, yer[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = ad
+	mi.multimesh = mm
+	mi.material_override = _isik_mat(su)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.extra_cull_margin = 120.0
+	mi.set_meta("no_walk", true)
+	mi.set_meta("soft", true)
+	parent.add_child(mi)
+
+
 # ---------------------------------------------------------------- fıçı köprü (18, 18b)
 
 ## Yan yatmış çemberli büyük fıçı (boyu z'de)
