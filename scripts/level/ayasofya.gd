@@ -219,13 +219,7 @@ static func _narthex(root: Node3D) -> void:
 	var pr := Props.prism(root, Vector3(x1 - x0 + 0.4, 1.6, z1 - z0 + 0.4), Vector3((x0 + x1) / 2.0, h + 1.3, (z0 + z1) / 2.0), Color("8a929c"))
 	pr.set_meta("exterior", true)
 	# Dış cephe: kapı söveleri, kemerler, tabela
-	for d in doors:
-		var dx: float = d[0]
-		for s in [-1.0, 1.0]:
-			var jamb := Props.box(root, Vector3(0.3, 4.4, 0.3), Vector3(dx + s * (d[1] / 2.0 + 0.1), 2.2, z1 + 0.05), MARBLE)
-			jamb.set_meta("exterior", true)
-		var arch := Props.ball(root, d[1] * 0.5 + 0.2, Vector3(dx, 4.3, z1 + 0.02), Color("3a2e34"), Vector3(1, 0.6, 0.08), 12)
-		arch.set_meta("exterior", true)
+	_narteks_cephe(root, doors, x0, x1, z1, h)
 	# Tunç kapı kanatları (içe açık)
 	for d in doors:
 		for s in [-1.0, 1.0]:
@@ -267,6 +261,42 @@ static func _narthex(root: Node3D) -> void:
 
 
 ## Tahtta oturan figür (mozaik): koyu cübbe, altın hale, yüz; kucakta çocuk (Meryem) ya da açık kitap (İsa).
+## Dış narteksin şehre bakan yüzü: kademeli mermer söveler, tuğla hafifletme kemerleri, payeler, subasman, testere dişli saçak
+## (kapıların iki yanında bembeyaz düz direkler, üstünde kara bir yassı küre duruyordu). Çarpışmasız, tek Dressing
+const CEPHE := preload("res://scripts/level/cephe.gd")
+static func _narteks_cephe(root: Node3D, doors: Array, x0: float, x1: float, z1: float, h: float) -> void:
+	var d := Dressing.new(537)
+	var r := RandomNumberGenerator.new()
+	r.seed = 537
+	d.at(Vector3(0, 0, z1))
+	for k: Array in doors:
+		CEPHE.tac_kapi(d, r, k[0], k[1], 4.2)
+	var bos: Array = [[x0, float(doors[0][0]) - float(doors[0][1]) * 0.5 - 0.5]]
+	for i in doors.size() - 1:
+		bos.append([float(doors[i][0]) + float(doors[i][1]) * 0.5 + 0.5, float(doors[i + 1][0]) - float(doors[i + 1][1]) * 0.5 - 0.5])
+	bos.append([float(doors[-1][0]) + float(doors[-1][1]) * 0.5 + 0.5, x1])
+	for b: Array in bos:
+		CEPHE.subasman(d, r, b[0], b[1], 0.55, CEPHE.TAS.darkened(0.06))
+		var px := (float(b[0]) + float(b[1])) * 0.5
+		var y := 0.6
+		var k := 0
+		while y < h - 1.1:      # paye: bir sıra kesme taş, bir sıra tuğla
+			var hh := 0.40 if k % 2 == 0 else 0.16
+			d.box(Vector3(0.62, hh - 0.012, 0.22), Vector3(px, y + hh * 0.5, 0.05), (CEPHE.TAS if k % 2 == 0 else CEPHE.TUGLA).darkened(r.randf() * 0.14))
+			y += hh
+			k += 1
+		d.box(Vector3(0.84, 0.16, 0.34), Vector3(px, y + 0.08, 0.09), CEPHE.TAS.lightened(0.08))
+	for k in int((x1 - x0 - 0.2) / 0.26):
+		d.box(Vector3(0.17, 0.14, 0.17), Vector3(x0 + 0.2 + k * 0.26, h - 0.52, 0.08), CEPHE.TUGLA.darkened(r.randf() * 0.2), Vector3(0, 45, 0))
+	d.box(Vector3(x1 - x0 + 0.1, 0.13, 0.32), Vector3((x0 + x1) * 0.5, h - 0.69, 0.06), CEPHE.TAS)
+	d.box(Vector3(x1 - x0 + 0.2, 0.18, 0.46), Vector3((x0 + x1) * 0.5, h - 0.34, 0.12), CEPHE.TAS.lightened(0.06))
+	d.box(Vector3(x1 - x0 + 0.3, 0.12, 0.56), Vector3((x0 + x1) * 0.5, h - 0.12, 0.16), CEPHE.TUGLA.darkened(0.15))
+	d.at(Vector3.ZERO)
+	var n := d.build(root)
+	for g in n.find_children("*", "GeometryInstance3D", true, false):
+		g.set_meta("exterior", true)
+
+
 static func _throne_figure(p: Node3D, at: Vector3, s: float, robe: Color, face: Color, book: bool) -> void:
 	# Taht ve yastık
 	Props.box(p, Vector3(1.3 * s, 1.5 * s, 0.03), at + Vector3(0, -0.2 * s, -0.01), Color("c8a040"))
@@ -526,13 +556,83 @@ static func _domes(root: Node3D) -> void:
 	# Dışarıdan: aynı delikli ızgara, kurşun çatı örtüsü (kubbelerin altı dış kubbelerle örtülü)
 	var lead := MeshInstance3D.new()
 	lead.mesh = _roof_grid(16.45, Vector3.UP)
-	lead.material_override = Props.mat(Color("6c737c"), 0.0, false, "", false)
+	lead.material_override = kursun_mat()
 	lead.set_meta("exterior", true)
 	root.add_child(lead)
+	_harpusta(root)
 	# Yan nef üst tavanları (16 m) ve köşeler: içeriden gökyüzü görünmesin
 	for spec in [[Vector3(5.5, 0.1, 32.0), Vector3(13.4, 15.9, 0)], [Vector3(5.5, 0.1, 23.0), Vector3(-13.4, 15.9, -4.5)],
 			[Vector3(22.0, 0.1, 1.2), Vector3(0, 15.9, -15.6)], [Vector3(22.0, 0.1, 1.2), Vector3(4.0, 15.9, 15.6)]]:
 		Props.box(root, spec[0], spec[1], GOLD).material_override = _gold()
+
+
+## Kurşun örtü: kıvrılıp dövülmüş ek yerleri, şaşırtmalı bindirmeler, pas ve yağmur izi (dümdüz gri levhaydı; şerefenin
+## yanında duran oyuncu buna yakından bakıyor)
+static var _kursun: ShaderMaterial
+static func kursun_mat() -> ShaderMaterial:
+	if _kursun:
+		return _kursun
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+varying vec3 yp;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), u.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), u.x), u.y); }
+void vertex() { yp = VERTEX; }
+void fragment() {
+	vec2 p = yp.xz;
+	float k = floor(p.x / 0.62);
+	float fx = p.x - (k + 0.5) * 0.62;            // ek yerine uzaklık (kıvrım 5 cm)
+	float kiv = 0.31 - abs(fx);
+	float rulo = 1.0 - smoothstep(0.012, 0.04, kiv);
+	float gz = (p.y + h(vec2(k, 3.0)) * 1.7) / 1.7;
+	float fz = fract(gz) * 1.7;
+	float bin = 1.0 - smoothstep(0.0, 0.03, fz);
+	float ton = h(vec2(k, floor(gz)));
+	float bulut = n2(p * 1.3) * 0.6 + n2(p * 5.1) * 0.4;
+	float iz = n2(vec2(p.x * 9.0, p.y * 0.7));
+	vec3 c = mix(vec3(0.150, 0.168, 0.190), vec3(0.225, 0.240, 0.255), ton * 0.55 + bulut * 0.5);
+	c = mix(c, vec3(0.36, 0.37, 0.37), smoothstep(0.62, 0.9, iz) * 0.30);          // ak kurşun pası
+	c = mix(c, vec3(0.17, 0.15, 0.12), smoothstep(0.6, 0.85, n2(p * 0.8 + 9.0)) * 0.35);
+	c *= 1.0 - 0.45 * smoothstep(0.075, 0.035, kiv) * (1.0 - rulo) - 0.4 * bin;
+	c *= 1.0 + 0.16 * rulo;
+	ALBEDO = c;
+	ROUGHNESS = 0.62 + 0.2 * bulut;
+	METALLIC = 0.0;
+	SPECULAR = 0.35;
+	vec3 n = vec3(rulo * sign(fx) * -0.6 + (n2(p * 3.4) - 0.5) * 0.22, 1.0, (n2(p * 3.4 + 7.0) - 0.5) * 0.22);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(n), 0.0)).xyz);
+}
+"""
+	_kursun = ShaderMaterial.new()
+	_kursun.shader = sh
+	return _kursun
+
+
+## Çatının kenar korkuluğu (ByzCity.aya_exterior'daki düz krem kiriş): üstünü ve iki yüzünü örten profilli taş silme.
+## Çarpışma eskisi; dışa yalnız 6 cm taşar
+static func _harpusta(root: Node3D) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pr: Array[Vector2] = [Vector2(15.985, 16.4), Vector2(15.985, 16.93), Vector2(15.95, 16.95), Vector2(15.95, 17.03), Vector2(15.98, 17.07), Vector2(16.5, 17.10), Vector2(17.06, 17.07), Vector2(17.11, 17.03),
+		Vector2(17.11, 16.93), Vector2(17.075, 16.86), Vector2(17.06, 16.78), Vector2(17.06, 16.5), Vector2(17.085, 16.46), Vector2(17.085, 16.34), Vector2(16.9, 16.33)]
+	for i in pr.size() - 1:
+		var a := pr[i]
+		var b := pr[i + 1]
+		for s in 4:
+			var bz := Basis(Vector3.UP, s * PI * 0.5)
+			var n := bz * Vector3(0, b.x - a.x, -(b.y - a.y)).normalized()
+			var q := [bz * Vector3(-a.x, a.y, a.x), bz * Vector3(a.x, a.y, a.x), bz * Vector3(b.x, b.y, b.x), bz * Vector3(-b.x, b.y, b.x)]
+			for k: int in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(n)
+				st.add_vertex(q[k])
+	var mi := MeshInstance3D.new()
+	mi.name = "Harpusta"
+	mi.mesh = st.commit()
+	mi.material_override = Props.mat(Color("b9ad97"), 0.0, false, "ashlar")
+	mi.set_meta("exterior", true)
+	root.add_child(mi)
 
 
 ## Kubbe dibindeki düz yüzey: ana kubbe ve iki yarım kubbenin altı açık.

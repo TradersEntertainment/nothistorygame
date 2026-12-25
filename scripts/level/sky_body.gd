@@ -131,6 +131,27 @@ func _yeni(r: float) -> void:
 	add_child(q)
 
 
+## Gece ortamı gündüze çevrilince (ay ışığı sıcak güneş rengine döner) gökte lekeli ay yüzü asılı kalıyordu: disk güneş
+## olur, ışık yine mavileşince ay geri gelir. is_moon (kurucunun verdiği tür) değişmez.
+var gunduz_cevir := false      # isteyen bölüm açar (31o)
+var _gunduz := false
+
+
+func _gunduz_bak() -> void:
+	if AY0 or not gunduz_cevir or not is_moon or _eclipse > 0.0:
+		return
+	var c := light.light_color
+	var g := c.r - c.b > (0.02 if _gunduz else 0.05)
+	if g == _gunduz:
+		return
+	_gunduz = g
+	for k in get_children():
+		k.queue_free()
+	is_moon = not g
+	_yeni(16.0 if g else 28.0)
+	is_moon = true
+
+
 func _ready() -> void:
 	var r := 28.0 if is_moon else 16.0
 	if not AY0:
@@ -199,10 +220,12 @@ func _update() -> void:
 		look_at(origin, Vector3.UP)
 	var c := light.light_color
 	if not AY0:
-		var hc := Color("c8d4ff").lerp(Color("c86a4a"), _eclipse) if is_moon else c
+		_gunduz_bak()
+		var ay := is_moon and not _gunduz
+		var hc := Color("c8d4ff").lerp(Color("c86a4a"), _eclipse) if ay else c
 		_hale_mat.set_shader_parameter("renk", hc)
-		_hale_mat.set_shader_parameter("guc", (0.8 if is_moon else 1.0) * (1.0 - _eclipse * 0.55))
-		if is_moon:
+		_hale_mat.set_shader_parameter("guc", (0.8 if ay else 1.0) * (1.0 - _eclipse * 0.55))
+		if ay:
 			_ay_mat.set_shader_parameter("tutulma", _eclipse)
 		else:
 			var gc := Color(1.0, 0.97, 0.88).lerp(c, 0.35)

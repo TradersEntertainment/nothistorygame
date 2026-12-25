@@ -108,6 +108,33 @@ static func kemerli(d: Dressing, r: RandomNumberGenerator, x: float, y0: float, 
 			d.box(Vector3(w, 0.045, 0.05), Vector3(x, y0 + 0.2 + k * 0.33, 0.05), tas.lightened(0.14))
 
 
+## Büyük kilise kapısı (Ayasofya dış narteksi): kademeli mermer söve, silmeli lento, üstünde iki sıra tuğla-taş hafifletme kemeri ve
+## mermer levhalı alınlık. Kapı boşluğu gerçek (karanlık levha konmaz); w, h: boşluk
+static func tac_kapi(d: Dressing, r: RandomNumberGenerator, x: float, w: float, h: float, tas := TAS) -> void:
+	var m := tas.lightened(0.16)
+	for sx: float in [-1.0, 1.0]:
+		for q: Array in [[0.24, 0.30, 0.12, 0.0], [0.13, 0.20, 0.36, 0.05]]:      # iç ve dış kademe: [en, çıkıntı, kapıdan uzaklık, koyuluk]
+			var n := 4
+			for k in n:
+				var hh := (h - 0.34) / n
+				d.box(Vector3(float(q[0]), hh - 0.008, float(q[1])), Vector3(x + sx * (w * 0.5 + float(q[2])), 0.34 + (k + 0.5) * hh, float(q[1]) * 0.5 - 0.06), m.darkened(float(q[3]) + r.randf() * 0.07))
+		d.box(Vector3(0.5, 0.36, 0.42), Vector3(x + sx * (w * 0.5 + 0.23), 0.17, 0.13), m.darkened(0.12))
+	for q: Array in [[0.0, 0.40, 0.28, 0.0], [0.40, 0.10, 0.36, 0.08], [0.50, 0.12, 0.46, 0.0]]:      # lento, silme, kornişi
+		d.box(Vector3(w + 0.86 + float(q[2]) * 0.4, float(q[1]), float(q[2])), Vector3(x, h + float(q[0]) + float(q[1]) * 0.5, float(q[2]) * 0.5 - 0.06), m.darkened(float(q[3]) + r.randf() * 0.04))
+	var y0 := h + 0.66
+	var ar := w * 0.5 + 0.12
+	for k in 10:      # alınlık levhaları
+		var yy := (k + 0.5) * ar / 10.0
+		d.box(Vector3(2.0 * sqrt(maxf(0.01, ar * ar - yy * yy)), ar / 10.0 + 0.003, 0.04), Vector3(x, y0 + yy, 0.0), Color("8f8472").darkened(0.05 * (k % 3) + r.randf() * 0.04))
+	for halka in 2:
+		var n := 23 + halka * 8
+		var yr := ar + 0.13 + halka * 0.28
+		for k in n:
+			var a := PI * (k + 0.5) / n
+			d.box(Vector3(0.26, PI * yr / n - 0.02, 0.26 - halka * 0.09), Vector3(x + cos(a) * yr, y0 + sin(a) * yr, 0.05),
+				(TUGLA if (k + halka) % 4 != 0 else tas).darkened(r.randf() * 0.18), Vector3(0, 0, rad_to_deg(a)))
+
+
 ## Mahalle kilisesi: cepheye subasman, tuğla kuşaklar, payeler, kademeli kapı kemeri ve alınlık, kemerli pencereler, testere dişi saçak.
 ## Çerçeve (d.at) çağırandan önce kurulu olmalı. W, H: cephe eni ve boyu; kw, kh: kapı boşluğu
 static func kilise(d: Dressing, r: RandomNumberGenerator, W: float, H: float, kw: float, kh: float, tas := TAS) -> void:
