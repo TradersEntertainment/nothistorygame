@@ -1280,15 +1280,25 @@ func _vista_city(vista: Node3D) -> void:
 	Scenery.city_walls(city, 0.0, 1100.0, 1.0, 1453, false, true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 29
-	var warm := Props.mat(Color("ffb35a"), 3.2, false, "", false)
+	# Meşaleler alev dili ve sıcak hale (parlak kürelerdi: uzakta sarı top gibi duruyordu)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 31
 	var torch: Array = []
+	var hale: Array = []
+	var mesale := func(p: Vector3, k: float) -> void:
+		var w := 1.25 * k * rn.randf_range(0.85, 1.15)
+		var h := 2.4 * k * rn.randf_range(0.8, 1.2)
+		torch.append(Transform3D(Basis.from_scale(Vector3(w, h, w)), p))
+		torch.append(Transform3D(Basis.from_scale(Vector3(w * 0.6, h * 0.62, w * 0.6)), p + Vector3(w * 0.28, 0.0, -0.1)))
+		hale.append(Transform3D(Basis.from_scale(Vector3.ONE * 6.5 * k), p + Vector3(0, h * 0.4, 0)))
 	var x := -540.0
 	while x < 540.0:
-		torch.append(Scenery._t(Vector3(x, 14.6, 8.0), Vector3.ZERO, Vector3(0.9, 1.3, 0.9)))
+		mesale.call(Vector3(x, 13.9, 8.0), 1.0)
 		if rng.randf() < 0.5:
-			torch.append(Scenery._t(Vector3(x + 6.0, 8.4, -1.4), Vector3.ZERO, Vector3(0.7, 1.0, 0.7)))
+			mesale.call(Vector3(x + 6.0, 7.8, -1.4), 0.8)
 		x += rng.randf_range(9.0, 16.0)
-	Scenery.scatter(city, Scenery._ball(0.5), torch, [], warm)
+	Flame.scatter_flames(city, torch, 1.6)
+	Flame.scatter_glows(city, hale, 0.45)
 	var win: Array = []
 	for i in 640:
 		var p := Vector3(rng.randf_range(-520.0, 520.0), rng.randf_range(2.5, 11.0), rng.randf_range(24.0, 110.0))
@@ -1297,8 +1307,12 @@ func _vista_city(vista: Node3D) -> void:
 	# Ayasofya: kameranın bakış hattında, Nihat'ın omzunun üstünde; kasnağında kandil halkası
 	var aya := Vector3(-30.0, 0, 70.0)
 	Scenery.hagia_sophia(city, aya, 1.0)
-	var ring := Props.cyl(city, 17.3, 1.2, aya + Vector3(0, 37.6, 0), Color("ffcf80"), Vector3.ZERO, 20)
-	ring.material_override = Props.mat(Color("ffcf80"), 1.6, false, "", false)
+	# Kasnağın kırk penceresi içeriden aydınlık (dolu halkaydı: kubbenin iki yanında hilal gibi görünüyordu)
+	var kasnak: Array = []
+	for i in 40:
+		var a := TAU * i / 40.0
+		kasnak.append(Transform3D(Basis(Vector3.UP, a) * Basis.from_scale(Vector3(1.0, 1.7, 0.3)), aya + Vector3(sin(a) * 17.35, 37.6, cos(a) * 17.35)))
+	Scenery.scatter(city, Scenery._boxm(Vector3.ONE), kasnak, [], Props.mat(Color("ffcf80"), 1.8, false, "", false))
 	# Surların önünde birkaç nöbet ateşi (yere yakın sıcak ışık, sisin içinde okunur)
 	for k in 5:
 		var fp := Vector3(-240.0 + k * 120.0 + rng.randf_range(-20, 20), 0.2, -14.0)
@@ -1309,7 +1323,11 @@ func _vista_city(vista: Node3D) -> void:
 		l.position = fp + Vector3(0, 3.0, 0)
 		city.add_child(l)
 		_vista_lights.append(l)
-		Props.ball(city, 1.4, fp, Color("ff8a3a"), Vector3(1, 1.4, 1), 8, 3.0)
+		var od := Node3D.new()
+		od.position = fp
+		city.add_child(od)
+		Mutfak.ates_kume(od, 0.0, 1.3, 3.6)
+		Flame.glow(city, fp + Vector3(0, 1.5, 0), 11.0, 0.5)
 
 
 # ================================================================ bölüm sonu
