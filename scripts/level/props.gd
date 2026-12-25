@@ -1125,7 +1125,7 @@ static func bake_static(root: Node3D, nodes: Array) -> int:
 			continue
 		var mat := mi.material_override as StandardMaterial3D
 		if mat == null:
-			mat = mi.mesh.surface_get_material(0) as StandardMaterial3D
+			mat = mi.get_active_material(0) as StandardMaterial3D      # yüzey üstü malzeme (doygunluk, ton) düşmesin: 2'nin turuncu sandıkları
 		if mat == null or mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or mat.emission_enabled:
 			continue
 		# Ahşap damarı parçanın ekseniyle gider: birleşik ağda o eksene en yakın kök ekseni
