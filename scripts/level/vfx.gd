@@ -111,7 +111,7 @@ static var _puf_doku: Array = []
 static var _duman_doku: Texture2D
 
 
-static func duman(r: float, renk: Color) -> Mesh:
+static func duman(r: float, renk: Color, isikli := false) -> Mesh:
 	if OS.has_environment("GDERI_PUF0"):
 		return _sphere(r, _mat(renk))
 	if _duman_doku == null:
@@ -139,7 +139,11 @@ static func duman(r: float, renk: Color) -> Mesh:
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	m.billboard_keep_scale = true
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX if isikli else BaseMaterial3D.SHADING_MODE_UNSHADED      # isikli: gece parlamaz
+	if isikli:
+		m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+		m.roughness = 1.0
+		m.metallic_specular = 0.0
 	var qm := QuadMesh.new()
 	qm.size = Vector2.ONE * r * 3.1
 	qm.material = m
@@ -474,7 +478,7 @@ static func soot(person: Node3D, head_y := 1.55, hair := true) -> void:
 
 
 ## Kazandan yükselen buhar: sürekli yayar; çağıran queue_free() ile durdurur.
-static func steam(parent: Node3D, pos: Vector3) -> CPUParticles3D:
+static func steam(parent: Node3D, pos: Vector3, yumusak := false) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.position = pos
 	p.amount = 14
@@ -488,13 +492,21 @@ static func steam(parent: Node3D, pos: Vector3) -> CPUParticles3D:
 	p.scale_amount_min = 0.8
 	p.scale_amount_max = 1.8
 	p.color_ramp = _grad([Color(1, 1, 1, 0.6), Color(0.95, 0.95, 0.95, 0.0)])
+	if yumusak:      # yangına dökülen suyun buharı: yayılarak büyüyen yumuşak bulut (tek tek duran parlak toplar değil)
+		p.mesh = duman(0.42, Color(0.92, 0.92, 0.92, 0.5), true)
+		p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		p.emission_sphere_radius = 0.45
+		p.angle_min = -180.0
+		p.angle_max = 180.0
+		p.spread = 35.0
+		p.color_ramp = _grad([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.55), Color(0.95, 0.95, 0.95, 0.0)])
 	parent.add_child(p)
 	p.emitting = true
 	return p
 
 
 ## Tüten yıkıntı (kalıcı): yavaş yükselen gri duman sütunu ve arada kıvılcım. Gedikler, yanık kalıntılar için.
-static func smolder(parent: Node3D, pos: Vector3, size := 1.0, embers := true) -> Node3D:
+static func smolder(parent: Node3D, pos: Vector3, size := 1.0, embers := true, yumusak := false) -> Node3D:
 	var root := Node3D.new()
 	root.position = pos
 	parent.add_child(root)
@@ -503,6 +515,13 @@ static func smolder(parent: Node3D, pos: Vector3, size := 1.0, embers := true) -
 	sm.lifetime = 7.0
 	sm.preprocess = 7.0
 	sm.mesh = puf(0.5 * size, Color(1, 1, 1, 0.5))
+	if yumusak:      # aralıksız yumuşak sütun (açık gökte tek tek duran toplar gibi görünmez)
+		sm.amount = int(26 * size)
+		sm.mesh = duman(0.72 * size, Color(1, 1, 1, 0.62), true)
+		sm.angle_min = -180.0
+		sm.angle_max = 180.0
+		sm.angular_velocity_min = -10.0
+		sm.angular_velocity_max = 10.0
 	sm.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
 	sm.emission_sphere_radius = 1.2 * size
 	sm.direction = Vector3(0.25, 1, 0)

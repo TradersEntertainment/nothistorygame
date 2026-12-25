@@ -10,6 +10,8 @@ extends Node3D
 ## Kadri yamaklarıyla gelir: kova zinciri hızlanır (Sakabaşı'na yeni bir yol). Mutfak 10Z'de yandıysa gelmez.
 ##   --autotest[=slow|kadri|alone]   (varsayılan: 17O.1; kadri/alone: iki kova, yangın kendi süresinde söner ya da sönmez)
 
+const DON := preload("res://scripts/level/donanma.gd")
+const MU := preload("res://scripts/level/mutfak.gd")
 const WATER_Y := -0.35   # dalga tepesi (0.35) kıyı seviyesini (0) aşmasın
 const GUN := Vector3(0.0, 0.0, -1.0)
 const GALATA_LIGHT := Vector3(-70.0, 38.0, 30.0)
@@ -140,7 +142,8 @@ func _build() -> void:
 	add_child(LowPoly.solid(LowPoly.terrain(-170.0, tx1, -190.0, 8.0, 74, 50, lf, lcf)))      # vadi yürünür
 	if in_world:
 		world = World1453.build(self, "springs", [Rect2(-168.0, -188.0, tx1 + 166.0, 194.0)], true)
-	Props.box(self, Vector3(WALK.size.x + 60.0, 0.6, 3.0), Vector3(WALK.get_center().x + 25.0, -0.42, 1.2), Color("3e362c"), Vector3(-10, 0, 0))
+	# Suya inen ıslak kum ve kıyıda köpük (düz, boyasız bir levhaydı)
+	DON.kumsal(self, WALK.get_center().x + 25.0 - WALK.size.x * 0.5 - 30.0, WALK.get_center().x + 25.0 + WALK.size.x * 0.5 + 30.0, -0.7, 1.9, WATER_Y, Color("54452f"), 17)
 	# Toprak siper (katı): topların önünde
 	# ASCI 44: düz kutuydu (tuğla desenli duvar gibi); görünen yüzü döküm toprak set
 	Props.solid(self, Vector3(12.0, 1.1, 1.6), GUN + Vector3(0, 0.55, 1.8), Color.WHITE).get_child(0).visible = false
@@ -175,7 +178,10 @@ func _build() -> void:
 	Props.interactable(self, "gun", Vector3(1.8, 1.6, 2.8), GUN + Vector3(0, 0.8, 0.2))
 	# Barut fıçıları, gülleler
 	for i in 3:
-		Props.make_solid(Props.cyl(self, 0.3, 0.7, GUN + Vector3(-7.0 + i * 0.7, 0.35, -1.8), Color("2e2a26"), Vector3.ZERO, 10))
+		var bf := Props.cyl(self, 0.3, 0.7, GUN + Vector3(-7.0 + i * 0.7, 0.35, -1.8), Color("2e2a26"), Vector3.ZERO, 10)
+		Props.make_solid(bf)
+		if MU.esya(self, "esya_barut_fici", GUN + Vector3(-7.0 + i * 0.7, 0, -1.8), Vector3(0.62, 0.74, 0.62), i * 80.0) != null:
+			bf.visible = false      # çemberli barut fıçısı (düz siyah silindirdi)
 	for i in 6:
 		var bl := Props.ball(self, 0.22, GUN + Vector3(6.5 + (i % 3) * 0.46, 0.22 + (i / 3) * 0.38, -1.6), Color("4e4c4a"), Vector3.ONE, 8)
 		Props.make_solid(bl)
@@ -199,21 +205,31 @@ func _build() -> void:
 	var fg := _galley(FIRE_GALLEY, deg_to_rad(88))
 	fg.name = "FireGalley"
 	fire_glow = fg.get_meta("glow_ball") as Node3D
+	var yer: Array = [[], []]      # iki ayrı kadırga örneği, her biri tek çizimde çoğalır (güvertesiz boş gövdelerdi)
 	for i in 9:
 		var p := Vector3(30.0 + i * 8.5, 0, 11.0 + rng.randf_range(-0.8, 0.8))
-		_galley(p, PI + deg_to_rad(rng.randf_range(-5, 5)))
+		yer[i % 2].append(Transform3D(Basis(Vector3.UP, PI + deg_to_rad(rng.randf_range(-5, 5))), p + Vector3(0, -0.3, 0)))
 	for i in 7:
 		var p := Vector3(55.0 + i * 13.0, 0, 34.0 + rng.randf_range(-4, 4))
-		_galley(p, PI + deg_to_rad(rng.randf_range(-20, 20)))
+		yer[i % 2].append(Transform3D(Basis(Vector3.UP, PI + deg_to_rad(rng.randf_range(-20, 20))), p + Vector3(0, -0.3, 0)))
+	DON.filo(self, yer[0], func(o: Node3D) -> void: DON.kadirga(o, {"tohum": 1}), "Donanma0")
+	DON.filo(self, yer[1], func(o: Node3D) -> void: DON.kadirga(o,
+		{"tohum": 2, "tente": Color("4a5a3a"), "serit": Color("cfc09a"), "renk": Color("46321f"), "bant": Color("8a6a2a")}), "Donanma1")
+	for t in 2:
+		for k in yer[t].size():
+			if (k + t) % 2 == 0:
+				var fn := Node3D.new()
+				fn.transform = yer[t][k]
+				add_child(fn)
+				DON.fener(fn, Vector3(0, 3.35, 6.95), 0.17)
 	# Kova yığını (su kıyısında)
 	for i in 5:
-		Props.cyl(self, 0.18, 0.3, BUCKETS + Vector3(-0.6 + (i % 3) * 0.4, 0.15, (i / 3) * 0.4), Color("8a6440"), Vector3.ZERO, 8, 0.22)
+		if MU.esya(self, "esya_kova", BUCKETS + Vector3(-0.6 + (i % 3) * 0.44, 0, (i / 3) * 0.44), Vector3(0.4, 0.42, 0.4), i * 67.0) == null:
+			Props.cyl(self, 0.18, 0.3, BUCKETS + Vector3(-0.6 + (i % 3) * 0.4, 0.15, (i / 3) * 0.4), Color("8a6440"), Vector3.ZERO, 8, 0.22)
 	Props.interactable(self, "buckets", Vector3(1.8, 1.2, 1.6), BUCKETS + Vector3(0, 0.6, 0))
 	# İskele: kıyıdan yanan kadırganın borda iskelesine
-	Props.set_pattern(Props.solid(self, Vector3(2.2, 0.3, 5.0), Vector3(FIRE_GALLEY.x, 0.35, 2.0), Color.WHITE), Color("8a6440"), "wood")
-	for sx: float in [-1.0, 1.0]:
-		for z: float in [0.5, 2.5, 4.3]:
-			Props.cyl(self, 0.1, 1.6, Vector3(FIRE_GALLEY.x + sx, -0.3, z), Color("4a3422"), Vector3.ZERO, 6)
+	Props.solid(self, Vector3(2.2, 0.3, 5.0), Vector3(FIRE_GALLEY.x, 0.35, 2.0), Color.WHITE).get_child(0).visible = false
+	DON.iskele(self, Vector3(FIRE_GALLEY.x, 0.5, 2.0), 2.2, 5.0, [-2.1, 0.1, 2.25], 17)
 	Props.interactable(self, "galley_fire", Vector3(3.0, 2.4, 2.0), FIRE_GALLEY + Vector3(0, 1.2, -2.4))
 	if not in_world:
 		_far_galata()
@@ -229,8 +245,7 @@ func _build() -> void:
 	lantern.position = galata_light
 	lantern.visible = false
 	add_child(lantern)
-	var lm := Props.ball(lantern, 0.8, Vector3.ZERO, Color("ffd070"), Vector3.ONE, 6, 4.0)
-	lm.material_override = Props.mat(Color("ffd070"), 5.0, false, "", false)
+	DON.isaret_feneri(lantern)      # parlayan küreydi
 	_lantern_light = OmniLight3D.new()
 	_lantern_light.light_color = Color("ffc060")
 	_lantern_light.light_energy = 6.0
@@ -308,7 +323,8 @@ func _build_valley_camp(lf: Callable) -> void:
 	for k in 10:
 		var lay := 0 if k < 6 else (1 if k < 9 else 2)
 		var idx := k if lay == 0 else (k - 6 if lay == 1 else 0)
-		Props.ball(self, 0.22, GUN + Vector3(10.0 + (idx % 3) * 0.44 + lay * 0.22, 0.22 + lay * 0.36, -3.2 + (idx / 3) * 0.44 + lay * 0.22), Color("4e4c4a"), Vector3.ONE, 8)
+		var bl := Props.ball(self, 0.22, GUN + Vector3(10.0 + (idx % 3) * 0.44 + lay * 0.22, 0.22 + lay * 0.36, -3.2 + (idx / 3) * 0.44 + lay * 0.22), Color("4e4c4a"), Vector3.ONE, 8)
+		EsyaModel.gulle(bl)
 	# Dolaşan askerler: nöbet, su taşıyan, sohbet eden
 	var nodes: Array[Vector3] = []
 	for k in 24:
@@ -388,16 +404,8 @@ func _galley(p: Vector3, yaw: float) -> Node3D:
 	g.position = p + Vector3(0, -0.3, 0)
 	g.rotation.y = yaw
 	add_child(g)
-	g.add_child(LowPoly.hull([
-		{"z": -9.0, "w": 0.06, "top": 2.3, "bottom": 1.4},
-		{"z": -6.0, "w": 1.3, "top": 1.9, "bottom": 0.3},
-		{"z": 0.0, "w": 1.7, "top": 1.85, "bottom": 0.2},
-		{"z": 5.0, "w": 1.4, "top": 2.0, "bottom": 0.4},
-		{"z": 7.0, "w": 0.8, "top": 2.7, "bottom": 1.0},
-	], Color("3a2a1c"), Color("7e2420"), 1.78))
-	preload("res://scripts/level/gemi.gd").latin_takim(g, [], Vector3(0, 1.7, -1.5), 9.0, {"acik": false, "carmih": false})
-	var f := Props.ball(g, 0.18, Vector3(0, 3.0, 6.5), Color("ffb040"), Vector3.ONE, 5, 3.0)
-	f.material_override = Props.mat(Color("ffb040"), 3.0, false, "", false)
+	DON.kadirga(g, {"tohum": 3})
+	var f := DON.fener(g, Vector3(0, 3.35, 6.95), 0.17)
 	g.set_meta("glow_ball", f)      # yangın kadırgasında söndürünce kapanır (_dawn)
 	return g
 
@@ -408,12 +416,29 @@ func _enemy(p: Vector3, length: float) -> Node3D:
 	g.rotation.y = PI
 	add_child(g)
 	var h := length * 0.5
-	g.add_child(LowPoly.hull([
+	var ks := [
 		{"z": -h - 0.6, "w": 0.06, "top": 1.7, "bottom": 0.9},
 		{"z": 0.0, "w": length * 0.14, "top": 1.3, "bottom": -0.35},
 		{"z": h + 0.4, "w": length * 0.07, "top": 1.8, "bottom": 0.5},
-	], Color("2a2018"), Color("2a3a5a"), 1.15))
-	Props.cyl(g, 0.12, length * 0.7, Vector3(0, length * 0.35 + 1.0, 0), Color("3a2a1c"), Vector3.ZERO, 6)
+	]
+	g.add_child(LowPoly.hull(ks, Color("2a2018"), Color("2a3a5a"), 1.15))
+	# Güverte, sarılı yelken, suda kürekler ve kürekçiler: karanlıktan gelen Venedik kadırgası (tek çubuklu boş gövdeydi)
+	var Gemi := preload("res://scripts/level/gemi.gd")
+	Gemi.guverte(g, ks, 0.75, -h * 0.9, h * 0.9, Color("5a4630"), 0.08, int(length))
+	Gemi.latin_takim(g, ks, Vector3(0, 0.75, -length * 0.08), length * 0.7, {"acik": false, "hilal": false, "bayrak": Color("7a1e22")})
+	var bk: Array = []
+	var kisi: Array = []
+	var say := int(length * 0.55)
+	for k in say:
+		var z := lerpf(-h * 0.55, h * 0.6, float(k) / maxf(1.0, say - 1))
+		for sx: float in [-1.0, 1.0]:
+			var e: float = Gemi.en(ks, 1.2, z)
+			bk.append([Vector3(sx * e * 0.45, 1.5, z - 0.3), Vector3(sx * (e + 2.3), -0.05, z - 0.5 + 0.1 * sin(k * 2.0))])
+			# Kürek başında, ayrı ayrı gemiciler (hepsi elleri boş oturan aynı kırmızı takkeliydi)
+			kisi.append([Transform3D(Basis(), Vector3(sx * e * 0.45, 0.75, z)),
+				{"side": "C", "coat": [Color("4a4038"), Color("3a4250")][(k + int(sx > 0.0)) % 2], "hat": "none", "pose": "row", "tip": ["venedik_denizci", "latin_halk"][(k + int(sx > 0.0)) % 2]}])
+	Gemi.kurekler(g, bk)
+	Crowd.place(g, kisi, true)
 	return g
 
 
@@ -814,7 +839,7 @@ func _water_arc(from: Vector3, to: Vector3) -> void:
 func _extinguish(amount: float, at: Vector3) -> void:
 	var before := int(_pours)
 	_pours += amount
-	Vfx.steam(self, at)
+	Vfx.steam(self, at, true)
 	Audio.sfx("splash", -8.0, randf_range(0.8, 1.1))
 	if int(_pours) > before:
 		var remove := int(_pours) - before

@@ -19,7 +19,7 @@ static func vertex_color_material() -> StandardMaterial3D:
 
 ## Izgara arazi. height(x, z) -> float, color(x, z, y, slope) -> Color (dünya koordinatı).
 ## Her üçgen kendi köşelerine sahiptir: yüzeyler köşeli (low-poly) görünür.
-static func terrain(x0: float, x1: float, z0: float, z1: float, nx: int, nz: int, height: Callable, color: Callable) -> MeshInstance3D:
+static func terrain(x0: float, x1: float, z0: float, z1: float, nx: int, nz: int, height: Callable, color: Callable, yumusak := 0.0) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var dx := (x1 - x0) / nx
@@ -35,8 +35,10 @@ static func terrain(x0: float, x1: float, z0: float, z1: float, nx: int, nz: int
 	# ZEMİN: renk köşe başına (ızgara köşesinde bir kez; eğim komşu yüksekliklerden): yüz başına düz renk keskin
 	# kenarlı çokgen yamalar veriyordu; köşe rengi yumuşak geçer, zemin gölgelendiricisi geçişi gürültüyle büker.
 	var cs: Array = []
+	var ns: Array = []      # köşe normali (yumusak 0..1): iri üçgenler yamaçta açık-koyu keskin üçgenler çizmesin
 	for j in nz + 1:
 		var row: Array = []
+		var nrow: Array = []
 		for i in nx + 1:
 			var v: Vector3 = hs[j][i]
 			var l: Vector3 = hs[j][maxi(i - 1, 0)]
@@ -47,7 +49,9 @@ static func terrain(x0: float, x1: float, z0: float, z1: float, nx: int, nz: int
 			var gz := (d.y - u.y) / maxf(d.z - u.z, 0.001)
 			var ny := 1.0 / sqrt(1.0 + gx * gx + gz * gz)
 			row.append(color.call(v.x, v.z, v.y, 1.0 - ny))
+			nrow.append(Vector3(-gx, 1.0, -gz) * ny)
 		cs.append(row)
+		ns.append(nrow)
 	for j in nz:
 		for i in nx:
 			var a: Vector3 = hs[j][i]
@@ -58,11 +62,16 @@ static func terrain(x0: float, x1: float, z0: float, z1: float, nx: int, nz: int
 			var cb: Color = cs[j][i + 1]
 			var cc: Color = cs[j + 1][i]
 			var cd: Color = cs[j + 1][i + 1]
-			for tri in [[a, b, c, ca, cb, cc], [b, d, c, cb, cd, cc]]:
+			var na: Vector3 = ns[j][i]
+			var nb: Vector3 = ns[j][i + 1]
+			var nc: Vector3 = ns[j + 1][i]
+			var nd: Vector3 = ns[j + 1][i + 1]
+			for tri in [[a, b, c, ca, cb, cc, na, nb, nc], [b, d, c, cb, cd, cc, nb, nd, nc]]:
 				var n: Vector3 = (tri[2] - tri[0]).cross(tri[1] - tri[0]).normalized()
 				for k in 3:
 					st.set_color(tri[3 + k])
-					st.set_normal(n if n.y >= 0.0 else -n)
+					var yn := n if n.y >= 0.0 else -n
+					st.set_normal(yn if yumusak <= 0.0 else yn.lerp(tri[6 + k], yumusak).normalized())
 					st.add_vertex(tri[k])
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()

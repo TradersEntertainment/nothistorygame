@@ -59,6 +59,7 @@ static func make_day(walls: SeaWalls) -> void:
 			e.ambient_light_energy = 0.85
 			e.fog_light_color = Color("c8d4e0")
 			e.fog_density = 0.0025
+			_gorunum(c as WorldEnvironment)
 		elif c is DirectionalLight3D:
 			(c as DirectionalLight3D).light_color = Color("fff0d8")
 			(c as DirectionalLight3D).light_energy = 1.25
@@ -69,6 +70,17 @@ static func make_day(walls: SeaWalls) -> void:
 	walls.niko.visible = false
 	if walls.world:
 		walls.world.set_mode("day")
+
+
+## Ortak görünümü (Look) yeni ışığın değerleriyle baştan kur: gecenin pozlaması ve lacivert pusu üstünde kalmasın
+static func _gorunum(we: WorldEnvironment) -> void:
+	var e := we.environment
+	if e.has_meta("look_base"):
+		var b: Dictionary = e.get_meta("look_base")
+		e.tonemap_exposure = float(b["exposure"])
+		e.glow_intensity = float(b["glow"])
+		e.remove_meta("look_base")
+	Look.refresh(we)
 
 
 ## Akşam: rüzgâr döner, gök kızarır (gemiler zincire kayar)
@@ -82,6 +94,7 @@ static func make_dusk(walls: SeaWalls) -> void:
 				sm.sky_horizon_color = Color("f0a070")
 			e.ambient_light_color = Color("c8a8a0")
 			e.ambient_light_energy = 0.7
+			_gorunum(c as WorldEnvironment)
 			e.fog_light_color = Color("c89880")
 		elif c is DirectionalLight3D:
 			(c as DirectionalLight3D).light_color = Color("ffb878")
@@ -288,6 +301,39 @@ static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true,
 	return g
 
 
+## Uzaktaki kadırgaların tayfası (donuk kalabalık, çoklu ağ): oturaklarda kürekçiler, başta ve kıçta okçu, mızraklı ve
+## reis; kancaya hazır. Kadırgalar savaşın ortasında bomboş duruyordu. latin: Venedik kadırgası
+static func tayfa_kalabalik(parent: Node3D, kadirgalar: Array, latin := false) -> Array:
+	var items: Array = []
+	var ag := Gemi.Ag.new()
+	var Don := preload("res://scripts/level/donanma.gd")
+	var ters := parent.global_transform.affine_inverse()
+	var kur := [{"side": "C", "coat": Color("7a5a3a"), "hat": "turban", "tip": "osm_isci", "pose": "row"},
+		{"side": "O", "coat": Color("6a4a3a"), "hat": "turban", "arm": "", "pose": "row", "model": "azap3a"},
+		{"side": "O", "coat": Color("2f5fa8"), "hat": "turban", "arm": "", "pose": "row", "model": "azap3c"}]
+	var sav := [{"side": "O", "coat": Color("8a6a4a"), "hat": "turban", "arm": "bow"},
+		{"side": "O", "coat": Color("6a4a3a"), "hat": "turban", "arm": "spear", "model": "azap3b"},
+		{"side": "O", "coat": Color("b3262d"), "hat": "bork", "arm": "sword_shield"}]
+	if latin:
+		kur = [{"side": "C", "coat": Color("4a4038"), "hat": "none", "tip": "venedik_denizci", "pose": "row"},
+			{"side": "C", "coat": Color("3a4250"), "hat": "none", "tip": "latin_halk", "pose": "row"}]
+		sav = [{"side": "C", "coat": Color("6a2a24"), "hat": "none", "tip": "ceneviz_asker"},
+			{"side": "C", "coat": Color("4a4038"), "hat": "none", "tip": "venedik_denizci"}]
+	for n in kadirgalar.size():
+		var t: Transform3D = ters * (kadirgalar[n] as Node3D).global_transform
+		for i in 9:
+			for sx: float in [-1.0, 1.0]:
+				var z := -6.5 + i * 1.5
+				Don.kutu(ag, t * Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(sx * 1.1, GALLEY_DECK + 0.42, z - 0.25)), Vector3(0.3, 0.06, 1.12), Color("7a5a3a").darkened(0.05 * (i % 3)), 0.01)
+				Don.kutu(ag, t * Transform3D(Basis(), Vector3(sx * 1.1, GALLEY_DECK + 0.2, z - 0.25)), Vector3(0.7, 0.4, 0.06), Color("5a3e26"), 0.01)
+				if (i * 3 + n + int(sx > 0.0) * 2) % 5 != 0:
+					items.append([t * Transform3D(Basis(), Vector3(sx * 1.0, GALLEY_DECK, z - 0.5)), kur[(i + n + int(sx > 0.0)) % kur.size()]])
+		for k: Array in [[Vector3(-0.35, GALLEY_DECK, -8.4), PI + 0.3, 0], [Vector3(0.45, GALLEY_DECK, -7.6), PI - 0.35, 1], [Vector3(0.0, GALLEY_DECK, -4.4), PI + 0.8, 2], [Vector3(0.0, GALLEY_DECK, 6.4), PI, 0]]:
+			items.append([t * Transform3D(Basis(Vector3.UP, k[1]), k[0]), sav[(int(k[2]) + n) % sav.size()]])
+	Gemi._koy(parent, ag, Gemi._iki_yuz(), "TayfaOturaklari")
+	return Crowd.place(parent, items, true)
+
+
 ## Kürekçiler (kıça bakar) ve kürekleri: `side` tarafında çift (odd false) ya da tek sıralara. Iskarmoz kürekçinin
 ## yarım metre kıç tarafında: sap önünden geçer, iki eli sapta (OarGrip). Kürekçisi olmayan kürek dinlenir.
 ## `avoid`: oyuncunun durduğu yerler (teknenin yerelinde): oraya kürekçi oturmaz.
@@ -307,6 +353,7 @@ static func add_rowers(g: Node3D, side: float, odd: bool, avoid: Array = [], hat
 		var r := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a"), Color("e8e0d0")][(i + int(side)) % 4],
 			"pants": Color("e8e0d0"), "hat": hat if hat != "" else ("bork" if side > 0.0 else "turban"), "mustache": true})
 		r.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
+		preload("res://scripts/level/donanma.gd").tayfa(r, i * 2 + (1 if side > 0.0 else 0))      # hepsi aynı adamdı: beş ayrı gemici
 		r.set_meta("no_talk", true)
 		r.position = Vector3(side * 1.0, GALLEY_DECK, o.position.z - 0.5)
 		g.add_child(r)

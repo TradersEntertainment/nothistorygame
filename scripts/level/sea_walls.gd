@@ -5,6 +5,7 @@ extends Node3D
 ## ve tuğla bantlı deniz suru, kuleler, meşaleler ve rıhtımın ucunda küçük kapı.
 ## Niko surun tepesinde dolaşır ve aşağıya bir şeyler fırlatır.
 
+const DON := preload("res://scripts/level/donanma.gd")
 const WATER_Y := 0.0
 const CHAIN_START := Vector3(0.0, 0.45, 34.0)
 const CHAIN_END := Vector3(0.0, 0.45, 2.0)
@@ -146,23 +147,10 @@ func _build_quay() -> void:
 			k += 1
 		x += 1.9
 	for bx in [1.0, 6.0, 11.0, 15.5]:
-		d.at(Vector3(bx, QUAY_Y, -0.35), 0.0)
-		d.bollard(Vector3.ZERO)
+		DON.baba(self, Vector3(bx, QUAY_Y, -0.35))
 	d.build(self)
 	for bp in [Vector3(7.0, WATER_Y, 2.6), Vector3(12.5, WATER_Y, 3.0)]:
-		var boat := Node3D.new()
-		boat.position = bp
-		boat.rotation.y = PI / 2.0 + randf_range(-0.2, 0.2)
-		boat.scale = Vector3.ONE * 0.55
-		add_child(boat)
-		boat.add_child(LowPoly.hull([
-			{"z": -2.8, "w": 0.05, "top": 0.75, "bottom": 0.35},
-			{"z": -1.8, "w": 0.6, "top": 0.55, "bottom": -0.05},
-			{"z": 0.5, "w": 0.75, "top": 0.5, "bottom": -0.1},
-			{"z": 2.0, "w": 0.6, "top": 0.55, "bottom": -0.05},
-			{"z": 2.6, "w": 0.35, "top": 0.7, "bottom": 0.2},
-		], Color("5a3a22"), Color("3a5a8a"), 0.4))
-		Props.box(boat, Vector3(1.1, 0.06, 0.3), Vector3(0, 0.4, 0.3), Color("7a5a38"))
+		DON.kayik(self, bp, PI / 2.0 + randf_range(-0.2, 0.2), 0.82, Color("5a3a22"), Color("3a5a8a"), {"tohum": int(bp.x)})
 
 
 func _build_wall() -> void:

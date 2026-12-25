@@ -735,7 +735,10 @@ func _hazirla_ic(dt: float, yuru: bool, ev: Array, ev_q: Array, kalk: Array, duz
 	if _yaw != INF and dt > 0.0:
 		yaw_hiz = lerpf(yaw_hiz, wrapf(yaw - _yaw, -PI, PI) / dt, clampf(dt * 10.0, 0.0, 1.0))
 	_yaw = yaw
-	var duz_y := (_pi * Vector3(0.0, duz_w, 0.0)).y if _pt.basis.y.normalized().y > 0.99 else _root.y
+	# Taban düzlemi kişinin durduğu noktada ölçülür: dünya başlangıcında (0, y, 0) ölçülünce yalpalayan kayıkta 1°'lik yatıklık
+	# 150 m ötede 2–3 m'lik hata oluyordu, ayaklar başın hizasına kalkıyordu (19o'da kıçtaki reis)
+	var kok_w := _pt * _root
+	var duz_y := (_pi * Vector3(kok_w.x, duz_w, kok_w.z)).y if _pt.basis.y.normalized().y > 0.99 else _root.y
 	# G34c IŞINSIZ KİŞİNİN ZEMİNİ: ışın hakkı olmayan (en yakın ISIN_EN kişinin dışında kalan) kişide ayaklar modelin taban
 	# düzlemindeydi; 26'da hendek dolgusu yükselirken duran askerlerin ayakları 10–30 cm toprağın içinde kalıyordu. Kökün
 	# altındaki görünen zemin 0,5 sn'de bir tek ışınla (çok uzak kişide değil); 40 cm'den yakınsa taban düzlemi o

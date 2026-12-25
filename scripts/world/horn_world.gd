@@ -15,6 +15,7 @@ extends Node3D
 ##   · Tarih: Pınarlar Vadisi'ndeki kadırgalar ve kızak yolu 22 Nisan'dan önceki sayfalarda yok (Landmarks1453).
 ## Uzak görünüm; oynanış alanı değil. Bölgenin keep dikdörtgenlerine bir şey koymaz.
 
+const DON := preload("res://scripts/level/donanma.gd")
 const STONE := Color("cdbd9e")
 const DARK_ARCH := Color("3a3034")     # kemer açıklıkları, pencereler (uzaktan karanlık iç)
 
@@ -199,6 +200,7 @@ func _north_shore() -> void:
 	# Pınarlar Vadisi: kıyıya çekilmiş kadırgalar (kızak yolundan gelenler) ve kızak yolu; 22 Nisan'dan önce yoklar
 	var sp: Vector3 = World1453.LANDMARKS["springs"]
 	var fleet := Landmarks1453.fleet_in_horn(self)
+	var kad := [[], []]
 	for i in 34:
 		var z := sp.z - 170.0 + i * 10.0
 		var x := World1453.HORN_N_X + rng.randf_range(-6.0, 18.0)
@@ -208,10 +210,9 @@ func _north_shore() -> void:
 		var yaw := deg_to_rad(rng.randf_range(-8.0, 8.0))      # rastgele sıra her tarihte aynı kalsın: önce çekilir
 		if not fleet:
 			continue
-		d.box(Vector3(22.0, 1.6, 3.6), Vector3(x - 8.0, y + 0.6, z), Color("4a3220"), Vector3(0, 90.0 + rad_to_deg(yaw), 0))
-		d.box(Vector3(18.0, 0.3, 3.0), Vector3(x - 8.0, y + 1.5, z), Color("8a6a40"), Vector3(0, 90.0 + rad_to_deg(yaw), 0))
-		d.cyl(0.18, 11.0, Vector3(x - 8.0, y + 6.5, z), Color("5a3e26"), Vector3.ZERO, 5)
-		d.box(Vector3(0.1, 0.1, 9.0), Vector3(x - 8.0, y + 11.0, z), Color("5a3e26"), Vector3(30, 0, 0))
+		kad[i % 2].append(Transform3D(Basis(Vector3.UP, PI * 0.5 + yaw).scaled(Vector3.ONE * 1.25), Vector3(x - 8.0, y + (0.1 if x > World1453.HORN_N_X else -0.1), z)))
+	for k in 2:
+		DON.gemiler(self, kad[k], ["osm", "osm2"][k])      # iki kutu, bir çubuktu
 	# Kızak yolu: Boğaz yakasından sırtı aşan, yağlanmış kütükler
 	var a := Vector3(-1500.0, 0, -1720.0)
 	var b := Vector3(World1453.SLIP_TOP.x, 0, World1453.SLIP_TOP.z)      # Bölüm 2'nin kızağının tepesi
@@ -220,11 +221,11 @@ func _north_shore() -> void:
 		if not _free(p.x, p.z):
 			continue
 		p.y = north_surf(p.x, p.z) + 0.15
-		d.box(Vector3(5.0, 0.3, 0.4), p, Color("6a4a2c"), Vector3(0, rad_to_deg(atan2(b.x - a.x, b.z - a.z)) + 90.0, 0))
+		d.cyl(0.2, 5.0, p, Color("6a4a2c").darkened(0.06 * (k % 3)), Vector3(0, rad_to_deg(atan2(b.x - a.x, b.z - a.z)) + 90.0, 90.0), 9)
 	d.build(self)
 	_night.append(nd.build(self))
 	# Kuzey kıyıda ağaçlar ve serviler
-	Scenery.trees(self, Vector3(-1500.0, 0, -300.0), 120.0, 900.0, 160, [Rect2(gc.x - 220.0, gc.z - 220.0, 440.0, 440.0)], hf, 3321)
+	Scenery.trees(self, Vector3(-1500.0, 0, -300.0), 120.0, 900.0, 160, [Rect2(gc.x - 220.0, gc.z - 220.0, 440.0, 440.0)], hf, 3321, 0.5)
 
 
 # ---------------------------------------------------------------- şehrin doğu yarısı
@@ -696,6 +697,8 @@ func _horn_shore() -> void:
 	var ro := World1453.region(region_name).origin if World1453.REGIONS.has(region_name) else Vector3(INF, 0, INF)
 	var boating := region_name in ["horn_wall_o", "horn_bridge", "eyup", "horn_chain", "petrion"]
 	var boats := {"row": [], "fisher": []}
+	var bitki := {"cali": [], "servi": [], "cinar": []}
+	boats.merge(bitki)      # diziler ortak: shore_mesh doldurur
 	var vis := func(x: float, z: float) -> float:
 		return east_surf(x, z) if z < -700.0 else SiegeField.city_surf(x, z)
 	var sfree := func(x: float, z: float) -> bool:
@@ -748,7 +751,7 @@ func _horn_shore() -> void:
 		var qm := MeshInstance3D.new()
 		qm.name = "QuayStone"
 		qm.mesh = Landmarks1453.shore_mesh(by_chunk[qk], z_top, World1453.SEA_Y, vis, sfree, qfree, avoid, piers, gates, cache, boats)
-		qm.material_override = Landmarks1453.ship_material()          # dış çizgisiz (ince üst yüzlerde ters yüz kabuğu leke yapar)
+		qm.material_override = DON.kiyi_mat()          # taş örgüsü, ot ve toprak; dış çizgisiz (ince üst yüzlerde ters yüz kabuğu leke yapar)
 		qm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		qm.visibility_range_end = 900.0
 		qm.set_meta("no_walk", true)
@@ -784,7 +787,8 @@ func _horn_shore() -> void:
 	var root := d.build(self)
 	for mi in root.find_children("*", "MeshInstance3D", false, false):
 		(mi as MeshInstance3D).visibility_range_end = 900.0
-	for kind: String in boats:
+	DON.bitkiler(self, bitki)
+	for kind: String in ["row", "fisher"]:
 		if not (boats[kind] as Array).is_empty():
 			var bm := Scenery.scatter(self, Landmarks1453.ship_mesh(kind), boats[kind], [], Landmarks1453.ship_material())
 			bm.name = "MooredBoats"

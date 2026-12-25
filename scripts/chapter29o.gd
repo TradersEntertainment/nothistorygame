@@ -91,6 +91,7 @@ func _build() -> void:
 	# Kadırgalar karakaları sarar (kıyı tarafı açık: Sultan oradan görünür)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2004
+	var cevre: Array = []
 	for i in 14:
 		var a := rng.randf_range(0.0, TAU)
 		var r := rng.randf_range(24.0, 46.0)
@@ -101,7 +102,8 @@ func _build() -> void:
 		if carrack.to_local(p).x < 4.0:
 			continue
 		var gy := atan2(SeaBattle.BATTLE.x - p.x, SeaBattle.BATTLE.z - p.z) + PI
-		SeaBattle.war_galley(self, p, gy, false, i % 2 == 0)
+		cevre.append(SeaBattle.war_galley(self, p, gy, false, i % 2 == 0))
+	SeaBattle.tayfa_kalabalik(self, cevre)
 	# Tolga'nın kadırgası: açık denizden (karakanın önünden, zincir tarafından) dolanıp iskele bordasına yanaşır
 	var side := -carrack.global_transform.basis.x.normalized()
 	var back := carrack.global_transform.basis.z.normalized()

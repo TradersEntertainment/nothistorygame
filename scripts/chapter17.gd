@@ -17,13 +17,14 @@ extends Node3D
 const PATH := [Vector3(-14, 0, 9), Vector3(-40, 0, 50), Vector3(-66, 0, 96), Vector3(-84, 0, 126), Vector3(-92, 0, 140)]
 const REST_BACK := 13.0        # kayık, Coco'nun vurulduğu yerin bu kadar gerisinde durur
 const LIGHT_AT := 58.0         # yol üzerinde Galata ışığının yandığı yer (m)
-const GALATA_LIGHT := Vector3(-30, 37.6, 190)
+var galata_light := Vector3(270, 60, 271)      # _build_lantern kuleden hesaplar
 const RESCUE_TIME := 40.0
 ## 10H'de zincir nöbetçilerine leblebi verildiyse (chain_watch) nöbetçiler fenerli kayıkla gelir: süre bu kadar uzar
 const CHAIN_BONUS := 12.0
 ## 29.1: Cattaneo'nun iki denizcisi kurtarmada (+), 29.2: karaka onarımda, kürekçi eksik (−)
 const SHIP_BONUS := 8.0
 const DECK_Y := 0.95
+const DON := preload("res://scripts/level/donanma.gd")
 const CAPTIVE_AT := Vector3(-91.0, 0.0, 146.0)   # kaza rotasının şafağı: kuzey kıyıda demirli Osmanlı donanmasının önü (z 158)
 const ROWER_Z := [-3.2, -1.6, 1.6, 3.2]
 ## Coco'nun kadırgası bizimkinin 4,5 m solunda (Tolga sol sırada oturur): ona bakınca öndeki kürekçinin başı araya girmez
@@ -178,13 +179,17 @@ func _galley(length: float, w: float, hull: Color, band: Color, is_ours: bool) -
 	# Sıralar ve kürekçiler (kürekçiler kıça bakar: Person +Z'ye bakar)
 	var zs: Array = ROWER_Z if is_ours else [-2.2, 0.0, 2.2]
 	for z: float in zs:
-		Props.box(g, Vector3(w * 1.6, 0.08, 0.3), Vector3(0, DECK_Y + 0.42, z + 0.25), Color("7a5a3a"))
+		var otu: Array = [[Vector3(w * 1.62, 0.06, 0.3), Vector3(0, DECK_Y + 0.43, z + 0.25), Color("7a5a3a")]]
+		for ax: float in [-0.72, 0.0, 0.72]:
+			otu.append([Vector3(0.26, 0.4, 0.05), Vector3(ax * w, DECK_Y + 0.2, z + 0.25), Color("5a3e26"), Vector3(0, 90, 0)])
+		preload("res://scripts/level/mutfak.gd").kalaslar(g, otu)
 		for s in [-1.0, 1.0]:
 			if is_ours and s < 0.0 and is_equal_approx(z, 1.6):
 				continue   # Tolga'nın yeri
 			var r := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a"), Color("8a7a5a")][rowers.size() % 4],
 				"pants": Color("3a3028"), "mustache": rowers.size() % 2 == 0})
 			r.set_meta("gderi_tip", "venedik_denizci")      # G25b: kadro modeli tipi
+			DON.tayfa(r, rowers.size(), true)
 			r.set_meta("no_talk", true)
 			r.position = Vector3(s * w * 0.45, DECK_Y, z)
 			g.add_child(r)
@@ -227,13 +232,15 @@ func _oar(g: Node3D, lock: Vector3, side: float) -> Node3D:
 func _merchant() -> Node3D:
 	var g := Node3D.new()
 	add_child(g)
-	g.add_child(LowPoly.hull([
+	var Gemi2 := preload("res://scripts/level/gemi.gd")
+	var KS := [
 		{"z": -10.0, "w": 0.1, "top": 4.2, "bottom": 2.2},
 		{"z": -6.0, "w": 2.8, "top": 3.4, "bottom": -0.8},
 		{"z": 0.0, "w": 3.2, "top": 3.2, "bottom": -1.0},
 		{"z": 6.0, "w": 2.8, "top": 3.8, "bottom": -0.6},
 		{"z": 9.0, "w": 2.0, "top": 5.2, "bottom": 1.2},
-	], Color("4a3322"), Color("5a2a22"), 2.6))
+	]
+	g.add_child(LowPoly.hull(KS, Color("4a3322"), Color("5a2a22"), 2.6))
 	var Mut := preload("res://scripts/level/mutfak.gd")
 	Mut.direkler(g, [[Vector3(0, 2.6, -1.0), Vector3(0, 19.0, -1.0), 0.24], [Vector3(-3.2, 15.0, -0.75), Vector3(3.2, 15.0, -0.75), 0.1]], Color("5a3e26"), 17)
 	preload("res://scripts/level/gemi.gd").sarili(g, Vector3(-3.0, 14.8, -0.7), Vector3(3.0, 14.8, -0.7), 0.3, Color("b3a583"), 3)
@@ -241,10 +248,14 @@ func _merchant() -> Node3D:
 		[Vector3(0, 16.6, -1.0), [Vector3(3.15, 3.3, -0.6), Vector3(3.15, 3.3, 0.2), Vector3(3.12, 3.35, 1.0)]]])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 28 + ships.size()
+	Gemi2.guverte(g, KS, 2.65, -8.6, 8.2, Color("8a6a46"), 0.12, 28)
+	var yun: Array = []
 	for s in [-1.0, 1.0]:
 		for i in 14:
 			var z := -7.0 + i * 1.1
-			Props.ball(g, 0.5, Vector3(s * 3.1, 2.8 + rng.randf_range(-0.2, 0.3), z), Color("e6dcc4").darkened(rng.randf_range(0.0, 0.25)), Vector3(0.9, 1.1, 1.0), 6)
+			var yy := 2.75 + rng.randf_range(-0.15, 0.2)
+			yun.append([Vector3(s * (Gemi2.en(KS, yy, z) + 0.06), yy, z), rng.randf_range(0.9, 1.12), rng.randf_range(0.0, 0.22)])      # bordayı izler (baştakiler gövdeden açıkta asılıydı)
+	DON.yun_cuvallari(g, yun)      # bordaya asılı, halatla bağlı yün çuvalları (altı kenarlı toplardı)
 	return g
 
 
@@ -263,31 +274,41 @@ func _place_ships() -> void:
 func _build_fleet() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1453
+	# Donanma: güverteli, oturaklı, kürekleri içeri alınmış, kıçı tenteli kadırgalar; tek çizimde çoğalır (boş gövdelerdi)
+	var yer: Array = []
 	for i in 9:
 		var p := Vector3(-150.0 + i * 11.0, 0, 158.0 + rng.randf_range(-2, 3))
+		yer.append(Transform3D(Basis(Vector3.UP, deg_to_rad(80 + rng.randf_range(-10, 10))), p + Vector3(0, -0.3, 0)))
+	for t in 2:
+		var l2: Array = []
+		for i in 9:
+			if i % 2 == t:
+				l2.append(yer[i])
+		DON.filo(self, l2, func(o: Node3D) -> void: DON.kadirga(o, {"tohum": t + 1} if t == 0 else
+			{"tohum": 2, "tente": Color("4a5a3a"), "serit": Color("cfc09a"), "renk": Color("46321f"), "bant": Color("8a6a2a")}), "Donanma%d" % t)
+	for i in 9:
 		var g := Node3D.new()
-		g.position = p + Vector3(0, -0.3, 0)
-		g.rotation.y = deg_to_rad(80 + rng.randf_range(-10, 10))
+		g.transform = yer[i]
 		add_child(g)
-		g.add_child(LowPoly.hull([
-			{"z": -9.0, "w": 0.06, "top": 2.3, "bottom": 1.4},
-			{"z": -6.0, "w": 1.3, "top": 1.9, "bottom": 0.3},
-			{"z": 0.0, "w": 1.7, "top": 1.85, "bottom": 0.2},
-			{"z": 5.0, "w": 1.4, "top": 2.0, "bottom": 0.4},
-			{"z": 7.0, "w": 0.8, "top": 2.7, "bottom": 1.0},
-		], Color("3a2a1c"), Color("7e2420"), 1.78))
-		preload("res://scripts/level/gemi.gd").latin_takim(g, [], Vector3(0, 1.7, -1.5), 9.0, {"acik": false, "carmih": false})
 		if i % 3 == 1:
-			var f := Props.ball(g, 0.2, Vector3(0, 3.0, 6.5), Color("ffb040"), Vector3.ONE, 5, 3.0)
-			f.material_override = Props.mat(Color("ffb040"), 3.0, false, "", false)
+			DON.fener(g, Vector3(0, 3.35, 6.95), 0.17)
 			var l := OmniLight3D.new()
 			l.position = Vector3(0, 3.2, 6.5)
 			l.light_color = Color("ffb060")
 			l.light_energy = 1.2
 			l.omni_range = 9.0
 			g.add_child(l)
+	# Toplar gerçek kıyıda: tek haritada kıyı daha geride kalmış, üç batarya denizin ortasında tümseklerde duruyordu
+	var bol := World1453.region("horn_chain")
 	for x: float in [-128.0, -104.0, -80.0]:
 		var bp := Vector3(x, 3.0, 171.0)
+		for k in 60:
+			var w := bol * Vector3(x, 0, 190.0 + k)
+			var y := World1453.surface_h(w.x, w.z) - bol.origin.y
+			if y > 1.6:
+				w = bol * Vector3(x, 0, 193.0 + k)
+				bp = Vector3(x, World1453.surface_h(w.x, w.z) - bol.origin.y + 1.4, 193.0 + k)
+				break
 		batteries.append(bp)
 		# ASCI 44: kutu + silindirdi; toprak set üstünde kızaklı bombard, namlusu limana (-z) bakar
 		preload("res://scripts/level/moloz.gd").toprak_set(self, 5.4, 1.2, 4.4, bp + Vector3(0, -1.5, 0.4), Color("4a4236"), 17 + int(x))
@@ -296,10 +317,16 @@ func _build_fleet() -> void:
 
 func _build_lantern() -> void:
 	lantern = Node3D.new()
-	lantern.position = GALATA_LIGHT
+	# Işık Galata Kulesi'nin şerefesinde yanar (kule tek haritadaki yerinde değildi: fener Tophane'nin üstünde havada asılıydı)
+	var tw: Vector3 = World1453.LANDMARKS["galata_tower"]
+	var bol := World1453.region("horn_chain")
+	var kule := bol.affine_inverse() * Vector3(tw.x, World1453.galata_top(tw) - 1.2, tw.z)
+	var don := (Vector3(0, 0, 60.0) - kule) * Vector3(1, 0, 1)
+	galata_light = kule + don.normalized() * 7.2 + Vector3(0, 1.6, 0)
+	lantern.position = galata_light
+	lantern.scale = Vector3.ONE * 1.5
 	add_child(lantern)
-	var m := Props.ball(lantern, 0.8, Vector3.ZERO, Color("ffd070"), Vector3.ONE, 6, 4.0)
-	m.material_override = Props.mat(Color("ffd070"), 5.0, false, "", false)
+	DON.isaret_feneri(lantern)      # parlayan küreydi
 	_lantern_light = OmniLight3D.new()
 	_lantern_light.light_color = Color("ffc060")
 	_lantern_light.light_energy = 6.0
@@ -612,10 +639,10 @@ func _light() -> void:
 	hud.bark("SPK_TREVISANO", "D17_TR_LIGHT", 3.5)
 	await get_tree().create_timer(1.6, false).timeout
 	hud.bark("SPK_NIHAT", "D17_N_RADIO_LIGHT", 5.0)
-	hud.set_objective(GameState.tr_pad("UI_OBJ17_LIGHT"), GALATA_LIGHT)
+	hud.set_objective(GameState.tr_pad("UI_OBJ17_LIGHT"), galata_light)
 	cam = TespitCam.new(player, hud, lantern, "siege17")
 	hud.add_child(cam)
-	cam.max_dist = 260.0
+	cam.max_dist = 520.0
 	cam.cone_deg = 8.0
 	cam.taken.connect(func(path: String): _photo = path)
 	if not (GameState.autotest and GameState.autotest_variant == "nophoto"):
@@ -782,12 +809,12 @@ func _chain_skiff() -> Node3D:
 		{"z": 0.6, "w": 0.75, "top": 0.65, "bottom": -0.22},
 		{"z": 2.0, "w": 0.45, "top": 0.8, "bottom": 0.2},
 	], Color("4a3a2a"), Color("2a4a6a"), 0.7))
-	Props.box(k, Vector3(1.1, 0.06, 3.4), Vector3(0, 0.42, 0), Color("8a6a4a"))
+	DON.kayik_ici_ks(k, [{"z": -2.1, "w": 0.05, "top": 0.9, "bottom": 0.45}, {"z": -1.0, "w": 0.7, "top": 0.65, "bottom": -0.2},
+		{"z": 0.6, "w": 0.75, "top": 0.65, "bottom": -0.22}, {"z": 2.0, "w": 0.45, "top": 0.8, "bottom": 0.2}], 0.45, [[0.85, 0.9]], Color("8a6a4a"), 17)
 	var rower := Person.new({"coat": Color("5a4a3a"), "pants": Color("3a3028"), "hat": "helm", "mustache": true, "n": 1790})
 	rower.set_meta("no_talk", true)
 	rower.position = Vector3(0, 0.45, 0.6)
 	k.add_child(rower)
-	Props.box(k, Vector3(1.2, 0.07, 0.3), Vector3(0, 0.87, 0.85), Color("6a4a2c"))      # oturağı (havada çömeliyordu)
 	rower.set_activity("row")
 	rower.rig.row_phase = Rig.ROW_REST          # kayık suya düşenlerin yanında durur: kürek başında bekler
 	var skiff_oars: Array = []
@@ -983,9 +1010,9 @@ func _net_boat(at: Vector3, to: Vector3) -> Person:
 		{"z": 0.6, "w": 0.82, "top": 0.75, "bottom": -0.22},
 		{"z": 2.4, "w": 0.5, "top": 0.95, "bottom": 0.2},
 	], Color("4a3624"), Color("2f5f7a"), 0.7))
-	Props.box(g, Vector3(1.3, 0.05, 4.6), Vector3(0, deck - 0.025, 0), Color("8a6a4a"))
-	Props.box(g, Vector3(1.3, 0.07, 0.28), Vector3(0, deck + 0.38, -0.2), Color("6a4a2c"))      # kayıkçının oturağı
-	Props.box(g, Vector3(1.1, 0.07, 0.3), Vector3(0, deck + 0.3, 1.75), Color("6a4a2c"))       # kıçtaki oturak (Tolga)
+	# Dip tahtaları, kayıkçının ve kıçta Tolga'nın oturağı
+	DON.kayik_ici_ks(g, [{"z": -2.9, "w": 0.05, "top": 1.0, "bottom": 0.45}, {"z": -1.4, "w": 0.75, "top": 0.8, "bottom": -0.2},
+		{"z": 0.6, "w": 0.82, "top": 0.75, "bottom": -0.22}, {"z": 2.4, "w": 0.5, "top": 0.95, "bottom": 0.2}], deck, [[-0.2, deck + 0.415], [1.75, deck + 0.335]], Color("8a6a4a"), 18)
 	var k := Person.new({"coat": Color("6a5040"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": true,
 		"hair": Color("4a3a2a"), "skin": Color("c89070")})
 	k.set_meta("spk", "SPK_ROWER")
@@ -999,14 +1026,7 @@ func _net_boat(at: Vector3, to: Vector3) -> Person:
 		net_oars.append([OarGrip.make_oar(g, Vector3(s * 0.7, deck + 0.42, 0.05), s, 0.62, 1.7, 0.03, Vector2(0.45, 0.16), 0.12), "auto"])
 	OarGrip.attach(k, net_oars)
 	# Ağ: pruvada yığın (koyu ip örgüsü, mantar şamandıralar), bir ucu küpeşteden suya iner (Tolga'yı bu ağ çıkardı)
-	var net := Color("3a3a2e")
-	for i in 7:
-		var z := -2.2 + i * 0.16
-		Props.box(g, Vector3(0.9 - absf(i - 3) * 0.08, 0.025, 0.03), Vector3(0, deck + 0.12 + sin(i) * 0.03, z), net, Vector3(0, 8.0 * (i % 2 * 2 - 1), 0))
-		Props.box(g, Vector3(0.03, 0.025, 0.9), Vector3(-0.38 + i * 0.12, deck + 0.14, -1.75), net)
-	for i in 5:
-		Props.ball(g, 0.06, Vector3(-0.3 + i * 0.15, deck + 0.18, -2.15 + (i % 2) * 0.12), Color("c8a060"), Vector3(1, 0.7, 1), 6)
-	Props.box(g, Vector3(0.6, 0.02, 1.1), Vector3(0.62, deck - 0.15, -1.4), net, Vector3(0, 0, -62))    # suya sarkan uç
+	DON.ag_yigini(g, Vector3(0, deck, -1.7), Vector3(0.95, 0.34, 1.0), 4, [Vector3(0.78, 0.86, -1.4), Vector3(1.0, -0.12, -1.35)])
 	# Tolga kıçta: oturur, ıslak; bakışı serbest
 	player.pinned = true
 	player.eye_height = 1.15
@@ -1129,12 +1149,7 @@ func _guns(delta: float) -> void:
 
 
 func _splash(p: Vector3) -> void:
-	var col := Props.cyl(self, 0.6, 1.0, p, Color("dfe8f0"), Vector3.ZERO, 8, 0.2)
-	col.scale = Vector3(1, 0.1, 1)
-	var tw := create_tween()
-	tw.tween_property(col, "scale", Vector3(1.4, 5.0, 1.4), 0.25).set_ease(Tween.EASE_OUT)
-	tw.tween_property(col, "scale", Vector3(2.0, 0.05, 2.0), 0.7).set_ease(Tween.EASE_IN)
-	tw.tween_callback(col.queue_free)
+	DON.su_sutunu(self, p, 5.5)      # yükselip inen düz silindirdi
 	Audio.sfx("splash", -6.0, 0.8)
 	if p.distance_to(player.global_position) < 16.0:
 		player.shake(0.25)
@@ -1498,10 +1513,10 @@ func _run_shots() -> void:
 	lantern.visible = true
 	cam = TespitCam.new(player, hud, lantern, "siege17")
 	hud.add_child(cam)
-	cam.max_dist = 260.0
+	cam.max_dist = 520.0
 	cam.active = true
-	player.face(GALATA_LIGHT)
-	hud.set_objective(GameState.tr_pad("UI_OBJ17_LIGHT"), GALATA_LIGHT)
+	player.face(galata_light)
+	hud.set_objective(GameState.tr_pad("UI_OBJ17_LIGHT"), galata_light)
 	await _shot("c17_03_light.png")
 	cam.stop()
 	lantern.visible = false

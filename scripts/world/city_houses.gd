@@ -33,8 +33,98 @@ const CACHE_DIR := "user://house_cache"
 
 static var _meshes := {}         # örnek → [tam, orta]
 static var _far: ArrayMesh
-static var _far_mat: StandardMaterial3D
-static var _mid_mat: StandardMaterial3D
+static var _far_mat: ShaderMaterial
+static var _mid_mat: ShaderMaterial
+## Uzak ve orta evlerin boyası (düz beyaz sıva ve düz kırmızı çatıydı, geceleyin parlıyordu): akmış, yer yer dökülmüş
+## sıva (altından tuğla), sıra sıra oluklu kiremit, uzak evde pencere sıraları; geceleyin tek tük yanan pencere.
+## Köşe renginin alfası parçayı söyler: 1 sıva, 0.8 çatı, 0.6 pencere, 0.4 düz (ahşap, taş).
+const BOYA := """shader_type spatial;
+render_mode diffuse_toon, specular_disabled;
+uniform float gece = 0.0;
+uniform float uzak = 0.0;
+varying vec3 wp;
+varying vec3 wn;
+varying vec3 kok;
+float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float gur(vec2 p) {
+	vec2 i = floor(p), f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y);
+}
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	kok = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+}
+void fragment() {
+	vec3 c = pow(COLOR.rgb, vec3(1.9));
+	float tur = COLOR.a;
+	float ev = h1(floor(kok.xz * 3.0));
+	vec3 isik = vec3(0.0);
+	vec2 yat = normalize(wn.xz + vec2(1e-4, 0.0));
+	float u = dot(wp.xz, vec2(-yat.y, yat.x));
+	float y = wp.y - kok.y;
+	float ince = clamp(1.6 - fwidth(u) * 9.0, 0.0, 1.0);
+	if (tur > 0.7 && tur < 0.9) {
+		float ol = abs(sin(u * 3.14159 / 0.3));
+		float sira = fract(wp.y / 0.22);
+		c *= mix(0.86, 0.62 + 0.42 * ol, ince);
+		c *= mix(1.0, smoothstep(0.0, 0.22, sira) * 0.35 + 0.68, ince);
+		c *= 0.72 + 0.5 * h1(vec2(floor(u / 0.6), floor(wp.y / 0.44))) * ince + 0.25 * (1.0 - ince);
+		c *= 0.7 + 0.5 * gur(vec2(u * 0.35, wp.y * 0.5) + kok.xz);
+		c = mix(c, vec3(0.10, 0.11, 0.05), 0.35 * smoothstep(0.55, 0.85, gur(vec2(u, wp.y * 1.4) * 0.6 + kok.zx)));
+	} else if (tur > 0.9) {
+		c *= 0.66 + 0.22 * ev;
+		float ak = gur(vec2(u * 1.7, y * 0.22) + kok.xz);
+		float leke = gur(vec2(u, y) * 0.55 + kok.zx * 1.7);
+		c *= 0.62 + 0.38 * ak + 0.22 * leke;
+		c *= mix(0.72, 1.0, smoothstep(-0.2, 1.3, y));
+		float dok = smoothstep(0.70, 0.76, gur(vec2(u, y) * 0.8 + kok.xz * 2.3) * 0.75 + 0.25 * gur(vec2(u, y) * 4.0));
+		float der = max(step(0.86, fract(wp.y / 0.11)), step(0.92, fract(u / 0.3 + 0.5 * floor(wp.y / 0.11))));
+		vec3 tug = mix(vec3(0.21, 0.09, 0.055), vec3(0.30, 0.24, 0.18), der * ince * 0.7);
+		c = mix(c, tug * (0.75 + 0.4 * ak), dok);
+		if (uzak > 0.5 && abs(wn.y) < 0.3) {
+			vec2 g = vec2(u / 2.1, y / 3.12);
+			vec2 i = floor(g), f = fract(g);
+			float p = step(0.36, f.x) * step(f.x, 0.66) * step(0.32, f.y) * step(f.y, 0.74) * step(0.0, y);
+			c = mix(c, vec3(0.02, 0.016, 0.012), p * 0.92);
+			isik = vec3(1.0, 0.52, 0.17) * p * step(0.90, h1(i + floor(kok.xz))) * gece * 0.8;
+		}
+	} else if (tur > 0.5) {
+		c *= 0.5;
+		isik = vec3(1.0, 0.52, 0.17) * step(0.86, h1(floor(vec2(u / 2.0, wp.y / 3.12)) + floor(kok.xz))) * gece * 0.85;
+	} else {
+		c *= 0.62 + 0.45 * gur(vec2(u, wp.y) * 1.3 + kok.xz);
+	}
+	ALBEDO = c;
+	EMISSION = isik;
+	ROUGHNESS = 1.0;
+}
+"""
+
+static func _boya(uzak: bool) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = BOYA
+	m.shader = sh
+	m.set_shader_parameter("uzak", 1.0 if uzak else 0.0)
+	m.set_shader_parameter("gece", _gece)
+	return m
+
+
+static var _gece := 0.0
+
+## Gece/gündüz: yanan pencereler (SiegeField.set_night çağırır)
+static func gece(on: bool) -> void:
+	_gece = 1.0 if on else 0.0
+	for m: ShaderMaterial in [_far_mat, _mid_mat]:
+		if m:
+			m.set_shader_parameter("gece", _gece)
+
+
+static func _a(c: Color, a: float) -> Color:
+	return Color(c.r, c.g, c.b, a)
+
 static var _salt := ""
 
 
@@ -55,6 +145,11 @@ static func height(v: int) -> float:
 static func build(parent: Node3D, list: Array, surf: Callable, free: Callable, nd: Dressing) -> void:
 	if IstSehir.houses(parent, list, surf, free, nd):      # İstanbul 1453: mektup bölümünün ev dili (scripts/world/ist)
 		return
+	var sf: Node = parent
+	while sf != null and not (sf is SiegeField):
+		sf = sf.get_parent()
+	if sf:
+		gece(bool(sf.get("night_build")))
 	var near := {}            # Vector3i(hücre x, hücre z, örnek) → [Transform3D]
 	var far := {}             # Vector2i → [[Transform3D], [Color]]
 	var i := 0
@@ -140,22 +235,22 @@ static func far_mesh() -> ArrayMesh:
 		alin.size = Vector3(0.86, 0.256, 0.984)
 		_far = Scenery.merged([
 			[Scenery._boxm(Vector3(0.92, 1.6, 0.92)), Scenery._t(Vector3(0, 0.2, 0)), Color.WHITE],
-			[roof, Scenery._t(Vector3(0, 1.15, 0), Vector3.ZERO, Vector3(0.96, 1, 0.98)), Color(0.72, 0.36, 0.26)],
+			[roof, Scenery._t(Vector3(0, 1.15, 0), Vector3.ZERO, Vector3(0.96, 1, 0.98)), Color(0.72, 0.36, 0.26, 0.8)],
 			[alin, Scenery._t(Vector3(0, 1.128, 0)), Color(0.96, 0.95, 0.93)],      # alın duvarı sıva renginde
-			[Scenery._boxm(Vector3(1.0, 0.02, 1.0)), Scenery._t(Vector3(0, -0.59, 0)), Color(0.5, 0.45, 0.4)],
+			[Scenery._boxm(Vector3(1.0, 0.02, 1.0)), Scenery._t(Vector3(0, -0.59, 0)), Color(0.5, 0.45, 0.4, 0.4)],
 		])
 	return _far
 
 
-static func _far_material() -> StandardMaterial3D:
+static func _far_material() -> Material:
 	if _far_mat == null:
-		_far_mat = Scenery._vc_mat()
+		_far_mat = _boya(true)
 	return _far_mat
 
 
-static func _mid_material() -> StandardMaterial3D:
+static func _mid_material() -> Material:
 	if _mid_mat == null:
-		_mid_mat = Scenery._vc_mat()
+		_mid_mat = _boya(false)
 	return _mid_mat
 
 
@@ -251,14 +346,14 @@ static func _mid(v: int) -> ArrayMesh:
 	var floors: int = d[2]
 	var plaster: Color = Color("e6dcc8") * (d[4] as Color)
 	var brick := Color("a08a78") if d[3] else plaster.darkened(0.06)
-	var wood := Color("6a4a30")
-	var kusak := Color("9c6248")
-	var stone := Color("d8d2c4")
-	var dark := Color("2a2420")
+	var wood := _a(Color("6a4a30"), 0.4)
+	var kusak := _a(Color("9c6248"), 0.4)
+	var stone := _a(Color("b8ae9c"), 0.4)
+	var dark := _a(Color("2a2420"), 0.6)
 	var parts: Array = []
 	var box := func(sz: Vector3, p: Vector3, c: Color) -> void:
 		parts.append([Scenery._boxm(sz), Scenery._t(p), c])
-	box.call(Vector3(D + 0.3, PLINTH, W + 0.3), Vector3(0, -PLINTH * 0.5 + 0.02, 0), Color("a89a84"))
+	box.call(Vector3(D + 0.3, PLINTH, W + 0.3), Vector3(0, -PLINTH * 0.5 + 0.02, 0), _a(Color("a89a84"), 0.4))
 	box.call(Vector3(D, FH, W), Vector3(0, FH * 0.5, 0), brick)
 	if floors > 1:
 		box.call(Vector3(D, H - FH, W), Vector3(0, FH + (H - FH) * 0.5, 0), plaster)
@@ -273,7 +368,7 @@ static func _mid(v: int) -> ArrayMesh:
 			var z := -W * 0.5 + 1.0 + b * 2.0
 			var y := f * FH
 			if f == 0 and b == door:
-				box.call(Vector3(0.1, 2.2, 1.1), Vector3(-D * 0.5 - 0.03, y + 1.1, z), wood.darkened(0.2))
+				box.call(Vector3(0.1, 2.2, 1.1), Vector3(-D * 0.5 - 0.03, y + 1.1, z), _a(wood.darkened(0.2), 0.4))
 				continue
 			if f == 0 and rng.randf() > 0.4:
 				continue
@@ -284,12 +379,12 @@ static func _mid(v: int) -> ArrayMesh:
 	var rise := 2.2 + int(d[1]) * 0.3
 	var roof := PrismMesh.new()
 	roof.size = Vector3(D + 0.7, rise, W + 0.7)
-	parts.append([roof, Scenery._t(Vector3(0, H + rise * 0.5, 0)), Color("b05a3c")])
+	parts.append([roof, Scenery._t(Vector3(0, H + rise * 0.5, 0)), _a(Color("b05a3c"), 0.8)])
 	var alin := PrismMesh.new()
 	alin.size = Vector3(D - 0.1, rise * 0.86, W + 0.74)
 	parts.append([alin, Scenery._t(Vector3(0, H + rise * 0.43, 0)), plaster])
 	if rng.randf() < 0.6:
-		box.call(Vector3(0.7, 1.6, 0.7), Vector3(D * 0.2, H + rise * 0.6, W * 0.25), Color("9a8070"))
+		box.call(Vector3(0.7, 1.6, 0.7), Vector3(D * 0.2, H + rise * 0.6, W * 0.25), _a(Color("9a8070"), 0.4))
 	return Scenery.merged(parts)
 
 

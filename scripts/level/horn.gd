@@ -14,7 +14,13 @@ const WOOD := Color("7a5634")
 const STONE := Color("cdbd9e")
 const COATS := [Color("b3262d"), Color("2f5fa8"), Color("3a6b3a"), Color("8a6a4a"), Color("6a4a3a"), Color("c98a3a")]
 const WORLD_E := 220.0
+const DON := preload("res://scripts/level/donanma.gd")
 
+
+## Çalışma alanının zemin rengi (çiğnenmiş toprak); çayır isteyen bölüm build'den önce değiştirir, sonra geri koyar
+const IS_YERI := Color("6e5e42")
+static var is_yeri := IS_YERI
+static var yamac_yumusak := 0.0      # kıyı arazisinin köşe yumuşaklığı (LowPoly.terrain yumusak)
 
 static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector2.ZERO, seed := 18, world := false, no_city := false, with_shore := true) -> void:
 	var E := WORLD_E if world else 700.0
@@ -56,12 +62,12 @@ static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector
 		if work.size != Vector2.ZERO:
 			# Çalışma alanı çiğnenmiş toprak; kenarında çimene karışır
 			var d := maxf(maxf(work.position.x - x, x - work.end.x), maxf(work.position.y - z, z - work.end.y))
-			g = Color("6e5e42").lerp(g, smoothstep(-4.0, 22.0, d))
+			g = is_yeri.lerp(g, smoothstep(-4.0, 22.0, d))
 		return g.lerp(Color("8a9a98"), smoothstep(-240.0, -520.0, z) * 0.5)    # uzak tepeler havaya karışır
 	var shore_side := not world or with_shore
 	load("res://scripts/level/zemin.gd").yore("kiyi", parent, {"su_y": 0.0, "ipucu_guc": 0.35})      # ZEMİN: yöre paleti, kıyı bantları
 	if shore_side:
-		parent.add_child(LowPoly.solid(LowPoly.terrain(-E, E, -E if world else -520.0, 0.5, int(E / 10.0), 40 if not world else 22, shore, scf)))
+		parent.add_child(LowPoly.solid(LowPoly.terrain(-E, E, -E if world else -520.0, 0.5, int(E / 10.0), 40 if not world else 22, shore, scf, yamac_yumusak)))
 	var bcf := func(x: float, z: float, y: float, steep: float) -> Color:
 		# Şehir zemini: toprak sokaklar, arada bostan ve bahçe lekeleri
 		return Color("8e7c5c").lerp(Color("6a7446"), clampf(0.5 + 0.5 * sin(x * 0.05 - z * 0.04), 0.0, 1.0) * 0.4).darkened(clampf(steep * 0.5, 0.0, 0.25))
@@ -289,6 +295,8 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 	var d := Dressing.new(183)
 	d.chunk = 160.0
 	var men: Array = []
+	var fici: Array = []
+	var kalas: Array = []
 	var x := -minf(420.0, E - 10.0)
 	while x < minf(420.0, E - 10.0):
 		x += rng.randf_range(9.0, 18.0)
@@ -297,31 +305,38 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 			continue
 		var p := Vector3(x, hf.call(x, z), z)
 		var kind := rng.randi() % 6
-		d.at(p, rng.randf() * TAU)
+		var don := rng.randf() * TAU
+		d.at(p, don)
+		var yer := Transform3D(Basis(Vector3.UP, don), p)
 		match kind:
 			0, 1:
 				# Fıçı dağı: yatık fıçılar, üç kat
 				for row in 3:
 					for k in 5 - row:
-						d.cyl(0.4, 1.2, Vector3(-1.6 + k * 0.82 + row * 0.41, 0.4 + row * 0.7, 0), WOOD.darkened(rng.randf() * 0.15), Vector3(90, 0, 0), 10)
-						d.cyl(0.41, 0.06, Vector3(-1.6 + k * 0.82 + row * 0.41, 0.4 + row * 0.7, 0.4), Color("3a3634"), Vector3(90, 0, 0), 10)
+						var fr := rng.randf()
+						fici.append(yer * Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis(Vector3.UP, fr * TAU), Vector3(-1.6 + k * 0.82 + row * 0.41, 0.41 + row * 0.7, fr * 0.1)))
 			2:
 				for i in 7:
-					d.box(Vector3(0.5, 0.1, 3.6), Vector3(0, 0.1 + i * 0.12, 0), Color("9a7248").darkened((i % 3) * 0.05))
-				d.rope_coil(Vector3(1.2, 0, 0.8))
+					for m in 2:
+						kalas.append([yer, Vector3(3.6 - 0.15 * ((i + m) % 3), 0.08, 0.25), Vector3(-0.14 + m * 0.28, 0.1 + i * 0.11, 0.06 * sin(i * 2.0 + m)), Color("9a7248").darkened(((i + m) % 3) * 0.07), Vector3(0, 90, 0)])
+				Stage.rope_coil(parent, yer * Vector3(1.2, 0, 0.8), 0.28, 3.0, 0.03)
 			3:
 				# Fıçı arabası: iki tekerlek, üstünde dikili fıçılar, oku yerde
-				d.box(Vector3(1.6, 0.14, 2.6), Vector3(0, 0.75, 0), WOOD)
-				for sx: float in [-0.95, 0.95]:
-					d.cyl(0.6, 0.12, Vector3(sx, 0.6, 0), Color("4a3020"), Vector3(0, 0, 90), 10)
+				if not d.gmodel("kagni2", Vector3(0, 0, 0.85), 0.0, GModel.gercek_hedef("kagni2", {"kat": "ahsap", "carpan": 0.85})):
+					d.box(Vector3(1.6, 0.14, 2.6), Vector3(0, 0.75, 0), WOOD)
+					for sx: float in [-0.95, 0.95]:
+						d.cyl(0.6, 0.12, Vector3(sx, 0.6, 0), Color("4a3020"), Vector3(0, 0, 90), 10)
 				for k in 3:
-					d.cyl(0.36, 0.85, Vector3(-0.4 + (k % 2) * 0.8, 1.25, -0.7 + k * 0.7), WOOD.darkened(0.1), Vector3.ZERO, 10)
-				d.box(Vector3(0.1, 0.1, 2.2), Vector3(0, 0.45, 2.3), WOOD.darkened(0.3), Vector3(-12, 0, 0))
+					fici.append(yer * Transform3D(Basis(Vector3.UP, k * 2.0), Vector3(1.75 - k * 0.12, 0.6, -1.0 + k * 0.95)))
 			4:
-				d.box(Vector3(2.2, 0.12, 0.9), Vector3(0, 0.8, 0), WOOD)
+				# Marangoz tezgâhı: üç kalas tabla, dört eğik ayak, üstünde yontulan tahta
+				for m in 3:
+					kalas.append([yer, Vector3(2.3, 0.07, 0.28), Vector3(0.02 * m, 0.8, -0.3 + m * 0.3), WOOD.darkened(0.06 * m)])
 				for k in 4:
-					d.box(Vector3(0.1, 0.8, 0.1), Vector3(-1.0 + (k % 2) * 2.0, 0.4, -0.35 + (k / 2) * 0.7), WOOD.darkened(0.3))
-				d.box(Vector3(1.6, 0.08, 0.4), Vector3(0.1, 0.9, 0.1), Color("b8905a"))
+					var ax := -0.9 + (k % 2) * 1.8
+					var az := -0.32 + (k / 2) * 0.64
+					kalas.append([yer, Vector3(0.09, 0.84, 0.09), Vector3(ax * 1.05, 0.39, az * 1.15), WOOD.darkened(0.3), Vector3(rad_to_deg(-az * 0.24), 0, ax * 6.0)])
+				kalas.append([yer, Vector3(1.9, 0.045, 0.24), Vector3(0.2, 0.86, 0.1), Color("b8905a"), Vector3(0, 5, 0)])
 			_:
 				d.hay(Vector3.ZERO)
 		for k in rng.randi_range(1, 3):
@@ -329,6 +344,7 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 			q.y = hf.call(q.x, q.z)
 			men.append([Transform3D(Basis(Vector3.UP, rng.randf() * TAU), q), COATS[rng.randi() % COATS.size()]])
 	d.build(parent)
+	_yigin(parent, fici, kalas)
 	figures(parent, men)
 	# Kıyıya yakın çadırlar
 	for i in 16:
@@ -339,17 +355,25 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 		var t := Night.tent(parent, p, rng.randf_range(2.0, 2.8), Color("e0d4b8"), [Color("8a2b22"), Color("2f5fa8"), Color("3a6b3a")][i % 3])
 		t.rotation.y = rng.randf() * TAU
 	# Demirli kadırgalar (kıçları kıyıya) ve Haliç'te kayıklar
+	var kad := [[], []]
 	for i in 9:
 		var gx := 70.0 + i * 26.0 + rng.randf_range(-4.0, 4.0)
-		galley(parent, Vector3(gx, 0, 13.0 + rng.randf_range(-1.5, 1.5)), rng.randf_range(-0.08, 0.08))
+		var gz := 13.0 + rng.randf_range(-1.5, 1.5)
+		kad[i % 2].append(_kadirga_xf(Vector3(gx, 0, gz), rng.randf_range(-0.08, 0.08)))
 	for i in 5:
 		var gx := -90.0 - i * 30.0 + rng.randf_range(-4.0, 4.0)
-		galley(parent, Vector3(gx, 0, 12.0 + rng.randf_range(-1.5, 1.5)), rng.randf_range(-0.08, 0.08))
+		var gz := 12.0 + rng.randf_range(-1.5, 1.5)
+		kad[i % 2].append(_kadirga_xf(Vector3(gx, 0, gz), rng.randf_range(-0.08, 0.08)))
+	DON.gemiler(parent, kad[0], "osm")
+	DON.gemiler(parent, kad[1], "osm2")
+	var kay: Array = []
 	for i in 10:
 		var bx := rng.randf_range(-70.0, 70.0)
 		if absf(bx) < 12.0:
 			bx = signf(bx if bx != 0.0 else 1.0) * rng.randf_range(12.0, 40.0)
-		rowboat(parent, Vector3(bx, 0, rng.randf_range(4.0, 12.0)), rng.randf() * TAU)
+		var bz := rng.randf_range(4.0, 12.0)
+		kay.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(bx, 0, bz)))
+	kayiklar(parent, kay)
 
 
 ## [Transform3D, kaftan rengi] listesi → her renk bir MultiMesh (uzak askerler).
@@ -365,52 +389,59 @@ static func figures(parent: Node3D, list: Array, solid := false) -> void:
 ## Kadırga: uzun alçak gövde (baş +z, suya), direk ve sarılı yelken, iki yanda kürek sırası, kıçta köşk, sancak.
 static func galley(parent: Node3D, p: Vector3, yaw: float, lantern := false) -> Node3D:
 	var g := Node3D.new()
-	g.position = p + Vector3(0, -0.4, 0)
-	g.rotation.y = yaw
+	g.transform = _kadirga_xf(p, yaw)
 	parent.add_child(g)
-	var Gemi := preload("res://scripts/level/gemi.gd")      # ASCI 44: güverte, direk, sarılı yelken ve kürekler kutuydu
-	var ks := [
-		{"z": -10.0, "w": 0.3, "top": 2.7, "bottom": 1.2},
-		{"z": -7.0, "w": 1.5, "top": 2.2, "bottom": 0.2},
-		{"z": 0.0, "w": 1.9, "top": 2.15, "bottom": 0.1},
-		{"z": 6.0, "w": 1.5, "top": 2.25, "bottom": 0.3},
-		{"z": 10.5, "w": 0.1, "top": 2.8, "bottom": 1.3},
-	]
-	g.add_child(LowPoly.hull(ks, Color("3a2a1c"), Color("7e2420"), 1.8))
-	Gemi.guverte(g, ks, 1.9, -9.0, 9.2, Color("8a6a44"), 0.1, 3)
-	Gemi.latin_takim(g, ks, Vector3(0, 1.9, 1.0), 11.0, {"acik": false})
-	var bk: Array = []
-	for sx: float in [-1.0, 1.0]:
-		for k in 10:
-			bk.append([Vector3(sx * 1.2, 2.5, -6.0 + k * 1.25), Vector3(sx * 5.2, 0.35, -6.0 + k * 1.25 + 0.25 * sin(k * 1.7))])
-	Gemi.kurekler(g, bk)
-	var d := Dressing.new(int(p.x * 13.0 + p.z))
-	d.box(Vector3(2.8, 1.4, 2.6), Vector3(0, 2.6, -8.2), Color("6a2a20"))
-	d.box(Vector3(3.0, 0.15, 2.8), Vector3(0, 3.35, -8.2), Color("d8b040"))
-	d.cyl(0.05, 3.0, Vector3(0, 4.8, -9.0), Color("3a2a1e"), Vector3.ZERO, 8)
-	preload("res://scripts/world/ist/kumas.gd").bayrak(g, Vector3(0, 6.25, -9.0), Vector3.FORWARD, 1.6, 1.0, Color("b3262d"), [], 8, "Sancak", 0.0, true)
-	if lantern:
-		d.glow(Vector3(0.35, 0.5, 0.35), Vector3(0, 4.2, -9.6), Color("ffb040"))
-		d.glow(Vector3(0.25, 0.35, 0.25), Vector3(0, 11.5, 1.0), Color("ffc060"))
-	d.build(g)
-	Flame.from_glow_boxes(g)          # fener ateşi kutu değil alev
+	DON.gemiler(g, [Transform3D.IDENTITY], "osm" if int(absf(p.x * 3.0 + p.z)) % 2 == 0 else "osm2")
+	if lantern:      # kıç feneri köşkün arkasında, ikincisi direkte
+		DON.fener(g, Vector3(0, 3.3, 7.0), 0.17)
+		DON.fener(g, Vector3(0.3, 7.6, -1.5), 0.12)
 	return g
+
+
+## Kadırganın yeri: başı suya (+z), kıçı kıyıya
+static func _kadirga_xf(p: Vector3, yaw: float) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, yaw + PI).scaled(Vector3.ONE * 1.22), p + Vector3(0, -0.3, 0))
+
+
+## Kıyı istifleri: çemberli gerçek fıçılar tek örnekli çizim, kalaslar tek ağ. kalas: [yer, boy, konum, renk, egim]
+static func _yigin(parent: Node3D, fici: Array, kalas: Array) -> void:
+	if not fici.is_empty():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = Props.fici_ag(0.41, 1.2, WOOD)
+		mm.instance_count = fici.size()
+		for i in fici.size():
+			mm.set_instance_transform(i, fici[i])
+			mm.set_instance_color(i, Color.WHITE.darkened(0.05 * ((i * 7) % 5)))
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "FiciDagi"
+		mi.multimesh = mm
+		mi.material_override = Props.fici_mat()
+		parent.add_child(mi)
+	var l: Array = []
+	for k: Array in kalas:
+		var yer: Transform3D = k[0]
+		var eg: Vector3 = k[4] if k.size() > 4 else Vector3.ZERO
+		l.append([k[1], yer * (k[2] as Vector3), k[3], yer.basis * Basis.from_euler(eg * (PI / 180.0))])
+	if not l.is_empty():
+		preload("res://scripts/level/mutfak.gd").kalaslar(parent, l)
 
 
 ## Küçük kayık: gövde, iki kürek, bir kürekçi.
 static func rowboat(parent: Node3D, p: Vector3, yaw: float) -> Node3D:
 	var g := Node3D.new()
-	g.position = p + Vector3(0, -0.2, 0)
+	g.position = p
 	g.rotation.y = yaw
 	parent.add_child(g)
-	g.add_child(LowPoly.hull([
-		{"z": -2.2, "w": 0.1, "top": 0.8, "bottom": 0.3},
-		{"z": 0.0, "w": 0.8, "top": 0.6, "bottom": -0.1},
-		{"z": 2.4, "w": 0.05, "top": 0.9, "bottom": 0.4},
-	], Color("4a3422"), Color("6a4a2c"), 0.55))
-	var d := Dressing.new(int(p.x * 7.0 + p.z))
-	for sx: float in [-1.0, 1.0]:
-		d.box(Vector3(2.2, 0.05, 0.1), Vector3(sx * 1.2, 0.45, 0.1), Color("9a7a50"), Vector3(0, sx * 10.0, sx * 14.0))
-	d.build(g)
-	figures(g, [[Transform3D(Basis(), Vector3(0, 0.1, 0.3)), COATS[int(absf(p.x)) % COATS.size()]]])
+	kayiklar(g, [Transform3D.IDENTITY])
 	return g
+
+
+## Kürekçisi oturağında, kürekleri suda kayıklar (gövde + iki kutu kürek, içinde ayakta mızraklı asker vardı)
+static func kayiklar(parent: Node3D, yerler: Array) -> void:
+	DON.gemiler(parent, yerler, "kayik_kurek")
+	var items: Array = []
+	for i in yerler.size():
+		items.append([(yerler[i] as Transform3D) * Transform3D(Basis(), Vector3(0, 0.03, 0.02)), {"side": "O", "coat": COATS[i % COATS.size()], "hat": "turban", "arm": "", "pose": "row", "model": ["azap3a", "azap3c"][i % 2]}])
+	Crowd.place(parent, items, true)

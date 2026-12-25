@@ -651,6 +651,20 @@ static func _blachernae_palace(d: Dressing, p: Vector3) -> void:
 	# G18: pencereler dört cephede (eskiden yalnız +x ve +z: Haliç kıyısındaki bölümlerden — 18b sur yolu, 35 m — görünen
 	# −z ve −x cepheleri penceresiz, beyaz kat silmeli düz tuğla KUTU okunuyordu); zemin katta kapı ve küçük pencereler,
 	# pencere altında taş denizlik. Kule (x −13…−5, z −13…−5) önüne düşen pencere konmaz.
+	# Pencere kemerleri: bir tuğla bir taş örgülü yarım daire (düz dikdörtgen pencereli, damsız gövde bugünün apartmanı gibiydi)
+	var kemer := func(o: Vector3, x_yuzu: bool, r: float) -> void:
+		d.cyl(r, 0.24, o, DARK, Vector3(0, 0, 90) if x_yuzu else Vector3(90, 0, 0), 16)
+		for i in 9:
+			var a := PI * (i + 0.5) / 9.0
+			var en := PI * (r + 0.17) / 9.0 + 0.02
+			var c := LIGHT if i % 2 == 0 else tugla.darkened(0.12)
+			if x_yuzu:
+				d.box(Vector3(0.3, 0.34, en), o + Vector3(0, sin(a), cos(a)) * (r + 0.17), c, Vector3(90.0 - rad_to_deg(a), 0, 0))
+			else:
+				d.box(Vector3(en, 0.34, 0.3), o + Vector3(cos(a), sin(a), 0) * (r + 0.17), c, Vector3(0, 0, rad_to_deg(a) - 90.0))
+	# Kiremit kırma dam ve saçak silmesi
+	d.box(Vector3(26.9, 0.35, 14.9), Vector3(0, 16.1, 0), LIGHT.darkened(0.1))
+	d.prism(Vector3(15.0, 3.3, 27.0), Vector3(0, 17.9, 0), TILE.darkened(0.08), Vector3(0, 90, 0))
 	for row: float in [2.6, 7.6, 13.0]:
 		var wh := 1.6 if row < 5.0 else 2.4
 		for k in 5:
@@ -661,6 +675,7 @@ static func _blachernae_palace(d: Dressing, p: Vector3) -> void:
 				if row < 5.0 and sx < 0.0 and k == 2:
 					continue
 				d.box(Vector3(0.2, wh, 1.6), Vector3(sx * 13.05, row, wz), DARK)
+				kemer.call(Vector3(sx * 13.03, row + wh * 0.5, wz), true, 0.8)
 				d.box(Vector3(0.35, 0.18, 1.9), Vector3(sx * 13.12, row - wh * 0.5 - 0.09, wz), LIGHT)
 			for sz: float in [1.0, -1.0]:
 				var wx := -9.0 + k * 4.5
@@ -669,6 +684,7 @@ static func _blachernae_palace(d: Dressing, p: Vector3) -> void:
 				if row < 5.0 and sz < 0.0 and k == 2:
 					continue
 				d.box(Vector3(1.6, wh, 0.2), Vector3(wx, row, sz * 7.05), DARK)
+				kemer.call(Vector3(wx, row + wh * 0.5, sz * 7.03), false, 0.8)
 				d.box(Vector3(1.9, 0.18, 0.35), Vector3(wx, row - wh * 0.5 - 0.09, sz * 7.12), LIGHT)
 	# zemin katta iki kapı (−z ve −x cephesi): ahşap kanat, taş söve ve lento
 	d.box(Vector3(2.0, 3.2, 0.25), Vector3(0.0, 1.6, -7.08), Color("5a3e26"))
@@ -684,6 +700,7 @@ static func _blachernae_palace(d: Dressing, p: Vector3) -> void:
 			for o: float in ([-1.5, 1.5] if ky > 20.0 else [0.0]):
 				var kp := Vector3(-9.0 + a.x * 4.08 + a.y * o, ky, -9.0 + a.y * 4.08 + a.x * o)
 				d.box(Vector3(0.2 if a.x != 0.0 else 1.1, kh, 1.1 if a.x != 0.0 else 0.2), kp, DARK)
+				kemer.call(kp + Vector3(0, kh * 0.5, 0), a.x != 0.0, 0.55)
 				d.box(Vector3(0.36 if a.x != 0.0 else 1.5, 0.2, 1.5 if a.x != 0.0 else 0.36), kp - Vector3(0, kh * 0.5 + 0.1, 0), LIGHT)
 	d.box(Vector3(8.6, 0.8, 8.6), Vector3(-9, 26.4, -9), LIGHT.darkened(0.08))
 	d.cyl(6.2, 3.2, Vector3(-9, 28.4, -9), TILE.darkened(0.12), Vector3(0, 45, 0), 4, 0.04)
@@ -693,6 +710,42 @@ static func _blachernae_palace(d: Dressing, p: Vector3) -> void:
 
 
 # ---------------------------------------------------------------- meydanların donanımı
+
+## Meydan havuzu (phiale): iki basamak, sekiz köşeli mermer tekne (panolar, silmeler, köşe sütunceleri), ortada ayaklı çanak
+## ve kozalak (pigna), çanağın ağzından inen su; teknedeki su ağızdan bir karış aşağıda, derin ve koyu. Eskiden düz bir silindirin
+## üstünde düz mavi diskti. Çizim sayısı aynı (aynı Dressing ağı)
+static func _havuz(d: Dressing) -> void:
+	var m := MARBLE.darkened(0.06)
+	d.cyl(2.95, 0.26, Vector3(0, 0.05, 0), m.darkened(0.16), Vector3.ZERO, 16)
+	d.cyl(2.6, 0.18, Vector3(0, 0.27, 0), m.darkened(0.08), Vector3.ZERO, 16)
+	for k in 8:
+		var a := TAU * k / 8.0
+		var n := Vector3(sin(a), 0, cos(a))
+		var yaw := Vector3(0, rad_to_deg(a), 0)
+		d.box(Vector3(1.72, 0.62, 0.17), n * 2.02 + Vector3(0, 0.66, 0), m.darkened(0.05 * (k % 3)), yaw)
+		d.box(Vector3(1.3, 0.34, 0.03), n * 2.115 + Vector3(0, 0.66, 0), m.darkened(0.2), yaw)          # pano oyuğu
+		d.box(Vector3(1.2, 0.26, 0.03), n * 2.125 + Vector3(0, 0.66, 0), m.lightened(0.05), yaw)
+		d.box(Vector3(1.8, 0.1, 0.27), n * 2.05 + Vector3(0, 0.40, 0), m.darkened(0.1), yaw)
+		d.box(Vector3(1.84, 0.11, 0.34), n * 2.03 + Vector3(0, 1.02, 0), m.lightened(0.04), yaw)
+		var b := a + TAU / 16.0
+		var kose := Vector3(sin(b), 0, cos(b)) * 2.2
+		d.cyl(0.095, 0.6, kose + Vector3(0, 0.67, 0), m.lightened(0.05), Vector3.ZERO, 10)
+		# çanağın ağzından inen ince su
+		d.cyl(0.016, 1.08, Vector3(sin(b), 0, cos(b)) * 0.8 + Vector3(0, 1.42, 0), Color("b4cacb"), Vector3.ZERO, 5, 0.6)
+		d.cyl(0.13, 0.012, Vector3(sin(b), 0, cos(b)) * 0.8 + Vector3(0, 0.885, 0), Color("9fb8b6"), Vector3.ZERO, 10)      # düştüğü yerde köpük
+	d.cyl(1.96, 0.05, Vector3(0, 0.85, 0), Color("33504c"), Vector3.ZERO, 24)
+	d.cyl(1.25, 0.052, Vector3(0, 0.851, 0), Color("3f615b"), Vector3.ZERO, 24)
+	d.cyl(0.36, 0.3, Vector3(0, 0.95, 0), m.darkened(0.1), Vector3.ZERO, 14, 0.7)
+	d.cyl(0.17, 0.95, Vector3(0, 1.5, 0), m, Vector3.ZERO, 14, 0.85)
+	d.cyl(0.24, 0.09, Vector3(0, 1.72, 0), m.darkened(0.06), Vector3.ZERO, 14)
+	d.cyl(0.24, 0.22, Vector3(0, 1.87, 0), m.darkened(0.08), Vector3.ZERO, 18, 3.3)
+	d.cyl(0.84, 0.07, Vector3(0, 2.0, 0), m.lightened(0.04), Vector3.ZERO, 18)
+	d.cyl(0.74, 0.012, Vector3(0, 2.036, 0), Color("4a6c66"), Vector3.ZERO, 18)
+	d.cyl(0.1, 0.24, Vector3(0, 2.12, 0), m, Vector3.ZERO, 10)
+	for k in 5:      # kozalak: yukarı doğru daralan pul halkaları
+		d.cyl(0.19 - 0.012 * k * k * 0.75, 0.1, Vector3(0, 2.28 + k * 0.085, 0), Color("8c7a4c").darkened(0.1 * (k % 2)), Vector3(0, k * 22.0, 0), 9, 0.72)
+	d.ball(0.075, Vector3(0, 2.7, 0), Color("8c7a4c"), Vector3(1, 1.4, 1), 8)
+
 
 ## Forumlarda çeşme ve tezgâhlar, pazarlarda tezgâh halkası, limanlarda sandık, fıçı, ağ; Arkadios Forumu'nda sütun
 static func _furnish(d: Dressing, free: Callable) -> void:
@@ -725,10 +778,7 @@ static func _furnish(d: Dressing, free: Callable) -> void:
 						break
 			if not CityPlan.on_road(fq.x, fq.y, 1.5):
 				d.at(Vector3(fq.x, World1453.surface_h(fq.x, fq.y) - 0.1, fq.y))
-				d.cyl(2.2, 0.8, Vector3(0, 0.4, 0), MARBLE.darkened(0.06), Vector3.ZERO, 12)
-				d.cyl(1.9, 0.05, Vector3(0, 0.78, 0), Color("4a7a9a"), Vector3.ZERO, 12)
-				d.cyl(0.35, 2.2, Vector3(0, 1.4, 0), MARBLE, Vector3.ZERO, 8)
-				d.ball(0.6, Vector3(0, 2.6, 0), MARBLE, Vector3(1, 0.6, 1), 8)
+				_havuz(d)
 		# Tezgâhlar: halkada, meydanın ortasına bakar, yolların üstüne konmaz
 		var n := 0
 		if kind == "market":
@@ -1834,14 +1884,23 @@ static func shore_mesh(segs: Array, z_top: float, sea_y: float, vis: Callable, s
 				var pr2 := _sh_rib_at(L0, L1, rng.randf(), rng.randf_range(0.1, 0.95))
 				var bcol := [Color("557039"), Color("697a3c"), Color("7a8948"), Color("5f7039"), Color("898450")][rng.randi() % 5] as Color
 				var br := rng.randf_range(1.4, 2.8)
+				if boats.has("cali"):      # yaprak kümeli ağ (çağıran kurar)
+					(boats["cali"] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(br * 0.95, br * 0.85, br * 0.95)), pr2 - Vector3(0, 0.12, 0)))
+					continue
 				_sh_blob(k, pr2, br, br * 0.95, br * 1.0, 0.55, bcol, rng)
 			if rng.randf() < 0.2:
 				var pc := _sh_rib_at(L0, L1, rng.randf(), rng.randf_range(0.35, 0.9))
-				_sh_blob(k, pc, 1.1, 1.3, rng.randf_range(9.0, 14.0), 0.4, Color("32502f").lightened(rng.randf_range(0.0, 0.08)), rng)
+				if boats.has("servi"):
+					(boats["servi"] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(8.0, 12.0)), pc - Vector3(0, 0.15, 0)))
+				else:
+					_sh_blob(k, pc, 1.1, 1.3, rng.randf_range(9.0, 14.0), 0.4, Color("32502f").lightened(rng.randf_range(0.0, 0.08)), rng)
 			if rng.randf() < 0.10:
 				var pf := _sh_rib_at(L0, L1, rng.randf(), rng.randf_range(0.3, 0.85))
-				k.cyl(Transform3D(Basis(), pf + Vector3(0, -0.2, 0)), 0.3, 2.4, Color("5a4632"), 4, 0.15)
-				_sh_blob(k, pf + Vector3(0, 1.9, 0), 2.7, 3.0, 2.8, 0.5, [Color("6b893c"), Color("7a9343")][rng.randi() % 2] as Color, rng)
+				if boats.has("cinar"):
+					(boats["cinar"] as Array).append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(4.2, 6.0)), pf - Vector3(0, 0.15, 0)))
+				else:
+					k.cyl(Transform3D(Basis(), pf + Vector3(0, -0.2, 0)), 0.3, 2.4, Color("5a4632"), 4, 0.15)
+					_sh_blob(k, pf + Vector3(0, 1.9, 0), 2.7, 3.0, 2.8, 0.5, [Color("6b893c"), Color("7a9343")][rng.randi() % 2] as Color, rng)
 	var am := ArrayMesh.new()
 	if k.is_empty():
 		return am

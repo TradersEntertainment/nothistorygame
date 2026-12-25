@@ -31,7 +31,9 @@ static func mood(n: Node) -> String:
 	while p:
 		var sc: Script = p.get_script()
 		if sc and MOOD_OF.has(sc.get_global_name()):
-			return MOOD_OF[sc.get_global_name()]
+			var md: String = MOOD_OF[sc.get_global_name()]
+			# Gece sahnesi (SeaWalls, Camp) gündüze çevrilmişse gece pusu kalmaz: 29/29o'da güpegündüz uzak şehir ve deniz mosmordu
+			return "" if md == "night" and _day_sky(n) else md
 		p = p.get_parent()
 	return ""
 

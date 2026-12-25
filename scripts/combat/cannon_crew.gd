@@ -668,6 +668,9 @@ func _show_prediction() -> void:
 		_arc.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * lerpf(0.6, 2.2, k)), p))
 
 
+static var _iz_ag: Mesh
+
+
 func _fire() -> void:
 	state = "fly"
 	_aiming = false
@@ -679,7 +682,7 @@ func _fire() -> void:
 		drill.queue_redraw()
 	if before_fire.is_valid():
 		await before_fire.call()
-	var fuse := Props.ball(get_parent(), 0.08, Vector3.ZERO, Color("ffd060"), Vector3.ONE, 6, 4.0)
+	var fuse := preload("res://scripts/level/flame.gd").tongue(get_parent(), Vector3.ZERO, 0.14, 0.26, 2.2)      # falya alevi (sarı toptu)
 	fuse.global_position = pivot.global_position + Vector3(0, 0.5, 0) - _dir() * 0.8
 	Audio.sfx("fuse_burn", -6.0)
 	await get_tree().create_timer(0.55, false).timeout
@@ -764,7 +767,12 @@ func _fly(delta: float) -> void:
 	_trail_t -= delta
 	if _trail_t <= 0.0 and _ball:
 		_trail_t = 0.04
-		var puff := Props.ball(get_parent(), 0.22, Vector3.ZERO, Color("d8d4cc"), Vector3.ONE, 5)
+		# (beş köşeli açık gri toplardı: yumuşak duman lekesi)
+		var puff := MeshInstance3D.new()
+		if _iz_ag == null:
+			_iz_ag = Vfx.puf(0.42, Color(0.80, 0.78, 0.74, 0.55), false)
+		puff.mesh = _iz_ag
+		get_parent().add_child(puff)
 		puff.global_position = _ball.global_position
 		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var tw := puff.create_tween()
@@ -840,25 +848,7 @@ func _release_cam(at: Vector3) -> void:
 
 ## Su sütunu: güllenin düştüğü yerde yükselip çöken beyaz su (uzaktan görünür).
 func _splash(p: Vector3) -> void:
-	var col := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.4
-	cm.bottom_radius = 1.4
-	cm.height = 1.0
-	cm.radial_segments = 10
-	col.mesh = cm
-	col.material_override = Props.mat(Color("e8f2f8"), 0.6, false, "", false)
-	col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	get_parent().add_child(col)
-	col.global_position = p
-	col.scale = Vector3(1, 0.1, 1)
-	var tw := col.create_tween()
-	tw.tween_property(col, "scale", Vector3(1.2, 7.0, 1.2), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(col, "position:y", p.y + 3.5, 0.35)
-	tw.tween_property(col, "scale", Vector3(2.2, 0.2, 2.2), 0.9).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(col, "position:y", p.y, 0.9)
-	tw.tween_callback(col.queue_free)
-	Vfx.dust(get_parent(), p + Vector3(0, 0.5, 0), 1.2)
+	preload("res://scripts/level/donanma.gd").su_sutunu(get_parent(), p, 8.0)      # fışkıran su (parlak düz silindirdi)
 
 
 func _say(text: String) -> void:
