@@ -41,6 +41,9 @@ var _sab_target := ""
 var _sab_cd := 0.0
 var _radio: Node3D
 var _hikmet_saw_fly := false        # Hikmet, Nihat'ı uçarken gördü (İkna +10)
+var _garaj_hazir := false           # garaj girişi bitti: Hikmet sorgulanabilir
+var _istem_hal := -1                # istemin yazıldığı andaki hal (iş sürüyor / Hikmet konuşuyor)
+var _masa: Node3D                   # sorgu masası (sandık): garajla birlikte kurulur
 var _eaves := false                 # görünmez Nihat, Hikmet'in kendi kendine söylendiğini duydu (yalan önceden bilinir)
 
 
@@ -85,10 +88,37 @@ func _process(delta: float) -> void:
 			l.light_energy = 6.0 if fmod(Time.get_ticks_msec() / 1000.0 + i * 0.3, 0.9) < 0.45 else 0.6
 	# Delil karartma: Hikmet süpürürken yakalanırsa bırakır
 	_sab_cd = maxf(0.0, _sab_cd - delta)
-	if _sab_on and _sab_target != "" and hikmet and player and not _busy:
+	# (Zaman Perdesi inikken Hikmet yanındaki Nihat'ı görmez: görünmez oyuncu onu durduramaz)
+	if _sab_on and _sab_target != "" and hikmet and player and not _busy and not _gorunmez():
 		var d := Vector2(player.global_position.x - hikmet.global_position.x, player.global_position.z - hikmet.global_position.z).length()
 		if d < 1.7:
 			_sab_caught()
+	# İstem yalnız bakış değişince yazılıyordu: iş ya da konuşma biterken zaten Saniye'ye, Hikmet'e bakan oyuncu
+	# "[E] Konuş"u hiç görmüyordu
+	var hal := int(_busy) + 2 * int(phase == "garage" and _hikmet_mesgul())
+	if hal != _istem_hal:
+		_istem_hal = hal
+		if not _busy and player:
+			_on_focus(player.focus_id)
+
+
+## Garajda konuşma sürüyor: E o sırada altyazıyı geçer. Aynı basış Hikmet'in geri dönüşsüz sorgusunu da başlatıyor,
+## repliği geçmek isteyen oyuncu kalan ipuçlarını kaybediyordu.
+func _hikmet_mesgul() -> bool:
+	return not _garaj_hazir or hud.line_open or hud.chain_busy() or hud._say_waiting > 0
+
+
+func _gorunmez() -> bool:
+	return player.powers != null and player.powers.cloaked
+
+
+## Hikmet oyuncuya döner; görünmezse bakmaz, perde inince NihatPowers bakışı geri verir (işaret onun okuduğu işaret).
+func _hikmet_bak() -> void:
+	if _gorunmez():
+		hikmet.look_target = null
+		hikmet.set_meta("veil_prev_look", true)
+	else:
+		hikmet.look_target = player
 
 
 func _objective(key: String, target: Variant = null, h := 1.6) -> void:
@@ -149,6 +179,11 @@ func _load_garage() -> void:
 	add_child(hikmet)
 	hikmet.look_target = player
 	_build_clues()
+	# Sorgu masası, üstündeki telsiz ve tezgâhtaki çay takımı baştan yerinde (72 cm'lik sandık E'ye basılınca, telsiz
+	# cızırdayınca, ocak ve tepsi Hikmet tezgâha varınca oyuncunun gözü önünde bir karede beliriyordu)
+	_masa = masa_kur(self, tepsi_dur())
+	_telsiz_koy()
+	_cay_kur()
 	player.global_position = Garage.SPAWN_POS + Vector3(0.6, 0, 0.3)
 	player.face(hikmet.global_position + Vector3(0, 1.3, 0))
 
@@ -220,8 +255,10 @@ func _run() -> void:
 	# 2026: garaj
 	phase = "garage"
 	await _garage_intro()
+	_garaj_hazir = true
 	_trace_objective()
-	player.frozen = false
+	if not _busy:
+		player.frozen = false      # o an ipucu taranıyorsa taramanın ortasında çözülmesin
 	if not GameState.autotest:
 		_sabotage()
 	await _step("hikmet", _interrogation)
@@ -364,15 +401,29 @@ func _lift() -> void:
 	_clock = -1.0
 	if late:
 		_add_loyalty(-5)
-		await _m_remote("D3_M_LATE")
 	elif not GameState.autotest:
 		_add_loyalty(3)
-		hud.bark("SPK_NIHAT", "D3_N_ONTIME", 2.5)
 	for l in _alarm_lights:
 		if is_instance_valid(l):
 			l.queue_free()
 	_alarm_lights.clear()
 	await bureau.open_lift()
+	# Asır yeni paketi hâlâ anlatıyorsa kapı açık, oyuncu serbest bekler (kabine binebilir): depodan doğruca gelen 18-21 sn
+	# donuk kalıyor, "Zamanında..." sözü de sırada bayatlayıp hiç söylenmiyordu
+	if hud.chain_busy():
+		hud.set_objective(tr("UI_OBJ_LIFT"), bureau.to_global(Bureau.LIFT_IN) + Vector3(0, 1.0, 0))
+		player.frozen = false
+		while hud.chain_busy():
+			await get_tree().process_frame
+		player.frozen = true
+		hud.set_objective("")
+		if player.powers:
+			player.powers.set_flying(false)
+			player.powers.set_cloak(false)
+	if late:
+		await _m_remote("D3_M_LATE")
+	elif not GameState.autotest:
+		await _n("D3_N_ONTIME")
 	await _n("D3_N_16")
 	# Asansör (v0.99.6): kabine girilir, kadran 2026'yı bulur, kapı kapanır, girdap; eskiden yalnız ağarıyordu
 	await bureau.ride_lift(player, hud, null, "2026", "", tr("UI_JUMP_CAP_3"), false)
@@ -526,6 +577,8 @@ func _garage_intro() -> void:
 ## yavasla: hız başta ve sonda doğal (SINE/EASE_IN_OUT; atılıp durma)
 func _walk_hikmet(to: Vector3, secs: float, yavasla := false) -> Tween:
 	hikmet.look_target = null
+	if hikmet.has_meta("veil_prev_look"):
+		hikmet.remove_meta("veil_prev_look")      # yolda perde inerse oyuncuya dönüp yan yan yürümesin
 	hikmet.face_toward(Vector3(to.x, hikmet.global_position.y, to.z))
 	var tw := create_tween()
 	var pt := tw.tween_property(hikmet, "position", to, secs)
@@ -547,12 +600,22 @@ static var HIK_ATIL := not OS.has_environment("GDERI_HIKATIL0")
 func _eaves_hint_later() -> void:
 	await _wait(4.6)
 	var t := 0.0
-	while hud.is_talking() and t < 25.0:
+	while (hud.is_talking() or (_busy and phase == "garage")) and t < 25.0:
 		await get_tree().process_frame
 		if not get_tree().paused:
 			t += get_process_delta_time()
 	if phase == "garage" and not _eaves and not _busy:
+		_tezgaha_don()
 		hud.bark("SPK_NIHAT", "D3_N_EAVES_HINT", 6.0)
+
+
+## "Arkasını döndü" derken gerçekten dönük olsun: Hud konuşan Hikmet'i oyuncuya çeviriyor, geri çeviren yoktu
+func _tezgaha_don() -> void:
+	if _sab_target != "" or (_sab_tw and _sab_tw.is_valid() and _sab_tw.is_running()):
+		return      # süpürmeye gidiyor ya da dönüyor: sırtı zaten dönük
+	hikmet.look_target = null
+	var y0 := hikmet.rotation.y
+	create_tween().tween_property(hikmet, "rotation:y", y0 + wrapf(-PI / 2 - y0, -PI, PI), 0.5).set_trans(Tween.TRANS_SINE)
 
 
 ## Tezgâhta çay: ocak, çift demlik, buhar. "Çay koyayım" deyip boş el dönmesin.
@@ -561,7 +624,20 @@ const TEA_TABLE := Vector3(-0.45, 0.0, 0.7)
 var _tea: Array[Node3D] = []
 
 
+var _ocak: Node3D
+
+
+## Hikmet tezgâha varınca ocağı yakar: göz kızarır, buhar çıkar
 func _brew_tea() -> void:
+	_cay_kur()
+	if _ocak.visible:
+		return
+	_ocak.visible = true
+	Vfx.steam(get_node("TeaStation") as Node3D, Vector3(0, 0.45, 0))
+	Audio.sfx("land_pot", -14.0, 0.8)
+
+
+func _cay_kur() -> void:
 	if get_node_or_null("TeaStation"):
 		return
 	var st := Node3D.new()
@@ -569,11 +645,11 @@ func _brew_tea() -> void:
 	st.position = TEA_STOVE
 	add_child(st)
 	Props.box(st, Vector3(0.3, 0.08, 0.3), Vector3(0, 0.04, 0), Color("3a3a40"))
-	Props.cyl(st, 0.1, 0.02, Vector3(0, 0.09, 0), Color("ff7a2a"), Vector3.ZERO, 10, -1.0, 2.0)
+	_ocak = Props.cyl(st, 0.1, 0.02, Vector3(0, 0.09, 0), Color("ff7a2a"), Vector3.ZERO, 10, -1.0, 2.0)
+	_ocak.visible = false
 	Props.cyl(st, 0.12, 0.16, Vector3(0, 0.18, 0), Color("c0c4cc"), Vector3.ZERO, 12, 0.1)
 	Props.cyl(st, 0.08, 0.12, Vector3(0, 0.33, 0), Color("d8dce4"), Vector3.ZERO, 12, 0.06)
 	Props.cyl(st, 0.012, 0.1, Vector3(0.1, 0.36, 0), Color("c0c4cc"), Vector3(0, 0, 60), 5)
-	Vfx.steam(st, Vector3(0, 0.45, 0))
 	for i in 2:
 		var g := _tea_glass()
 		g.position = TEA_STOVE + Vector3(0.18, 0.0, 0.25 + i * 0.12)
@@ -581,7 +657,6 @@ func _brew_tea() -> void:
 		_tea.append(g)
 	if K38_TEPSI:
 		_tepsi = tepsi_kur(self, _tea)
-	Audio.sfx("land_pot", -14.0, 0.8)
 
 
 ## G38 (A3) TEPSİNİN ALINIŞI: tepsi _serve_tea'da Hikmet'in iki elinin arasında yoktan beliriyordu; eller (boşta, kalça yanında)
@@ -627,7 +702,8 @@ static func cay_bardagi() -> Node3D:
 func _serve_tea() -> void:
 	if _tea.is_empty():
 		_brew_tea()
-	masa_kur(self, tepsi_dur())
+	if not is_instance_valid(_masa):
+		_masa = masa_kur(self, tepsi_dur())
 	Audio.sfx("tea_stir", -10.0)
 	if K38_TEPSI and hikmet.get("rig") and is_instance_valid(_tepsi):
 		await _tepsi_servis()
@@ -1277,13 +1353,13 @@ func _scan(id: String) -> void:
 	_trace_objective()
 	if _clues.size() == 3:
 		GameState.flags["ch3_trace"] = true
-		_sab_stop()
+		_sab_stop(true)
 		await _n("D3_N_TRACE_DONE")
 		hud.set_objective(tr("UI_OBJ3_HIKMET"), hud.spot("hikmet"), 0.9)
 	elif _clues.size() + _lost.size() == 3:
-		_sab_stop()
-		_partial_trace()
-		await _n("D3_N_TRACE_PARTIAL")
+		_sab_stop(true)
+		if _partial_trace():
+			await _n("D3_N_TRACE_PARTIAL")
 		hud.set_objective(tr("UI_OBJ3_HIKMET"), hud.spot("hikmet"), 0.9)
 	player.frozen = false
 	_busy = false
@@ -1292,9 +1368,12 @@ func _scan(id: String) -> void:
 ## Eksik iz de kanıt sayılır (v0.99.109, sahibinin kararı): üç ipucundan ikisi tarandıysa ve biri koli bandıysa (tekme
 ## hologramı ondan çıkar; sorgudaki "panele tekme atmış" kanıtı ona dayanır). Eskiden tek ipucunu Hikmet'in süpürgesine
 ## kaptıran yeni oyuncu bütün iz ödülünü (ikna +15, kanıtla yalanı yakalama) kaybediyordu.
-func _partial_trace() -> void:
+## Döner: iz kanıt sayıldı mı ("İz eksik ama yeterince gördüm" yalnız o zaman söylenir; hiç ipucu taramayana da söyleniyordu)
+func _partial_trace() -> bool:
 	if _clues.size() >= 2 and _clues.has("clue:tape"):
 		GameState.flags["ch3_trace"] = true
+		return true
+	return false
 
 
 ## Kalkış anının hologramı: Bölüm 1'de tekmeyi kim attıysa o.
@@ -1335,6 +1414,97 @@ func _replay_kick() -> void:
 
 # ---------------------------------------------------------------- sorgu
 
+const SORGU_YERI := Vector3(0.3, 0, 1.2)      # oyuncunun masanın karşısında durduğu yer
+
+
+## Sorgu yerine yürüyüş; yol sandığa çarpıyorsa çevresinden dolaşır. Bakış oyuncuda kalır.
+func _sorgu_yerine() -> void:
+	if Stage.fast():
+		player.global_position = SORGU_YERI
+		return
+	var yol := SORGU_YERI - player.global_position
+	yol.y = 0.0
+	if yol.length() > 0.25:
+		var yon := yol.normalized()
+		var masaya := TEA_TABLE - player.global_position
+		masaya.y = 0.0
+		var t := clampf(masaya.dot(yon), 0.0, yol.length())
+		var acik := yon * t - masaya      # masanın ortasından yola en kısa çizgi
+		if acik.length() < 0.75 and t > 0.1:
+			var yan := acik.normalized() if acik.length() > 0.02 else Vector3(-yon.z, 0, yon.x)
+			await _yuru(TEA_TABLE + yan * 0.85, 3.0)
+		await _yuru(SORGU_YERI, 3.5)
+	player.script_velocity = Vector3.ZERO
+	player.move_mode = "walk"
+	player.frozen = true
+	if player.powers:
+		player.powers.set_flying(false)
+		player.powers.set_cloak(false)
+
+
+func _yuru(hedef: Vector3, en_cok: float) -> void:
+	player.move_mode = "script"
+	player.frozen = false
+	var t := 0.0
+	while t < en_cok:
+		var fark := hedef - player.global_position
+		fark.y = 0.0
+		if fark.length() < 0.12:
+			break
+		player.script_velocity = fark.normalized() * minf(Player.WALK * 0.6, fark.length() * 4.0 + 0.3)
+		await get_tree().physics_frame
+		if not get_tree().paused:
+			t += get_physics_process_delta_time()
+
+
+## Çay yolu: bardağı tepsiden oyuncu alır (E), Nihat "Çayınızı alırım" derken yudumlar. Seçimden bölüm sonuna 50 sn boyunca
+## oyuncunun yapacağı hiçbir şey yoktu; bardak elinde kendiliğinden beliriyordu. Basmayan 8 sn sonra yine alır.
+func _bardak_al() -> void:
+	var bardak: Node3D
+	for g in _tea:
+		if is_instance_valid(g) and g.is_inside_tree() and (bardak == null
+				or g.global_position.distance_to(player.global_position) < bardak.global_position.distance_to(player.global_position)):
+			bardak = g
+	if bardak and not GameState.autotest:
+		await _yavas_bak(bardak.global_position + Vector3(0, 0.12, 0), 0.45)
+		hud.set_prompt(tr("UI_BUR_TAKE"))
+		var t := 0.0
+		while t < 8.0:
+			await get_tree().process_frame
+			if get_tree().paused:
+				continue
+			t += get_process_delta_time()
+			if Input.is_action_just_pressed("interact"):
+				break
+		hud.set_prompt("")
+		await player.reach_grab(bardak.global_position + Vector3(0, 0.05, 0))
+		bardak.visible = false
+		player.release_grab()
+		# Yudumdan sonra tepsiye geri konur
+		get_tree().create_timer(5.6, false).timeout.connect(func() -> void:
+			if is_instance_valid(bardak):
+				bardak.visible = true)
+	player.show_prop("tea", 5.0)
+	await _yavas_bak(hikmet.global_position + Vector3(0, 1.35, 0), 0.4)
+
+
+## Bakışı bir noktaya yumuşakça çevirir (player.face bir karede çeviriyor)
+func _yavas_bak(nokta: Vector3, sure: float) -> void:
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	player.face(nokta)
+	if Stage.fast():
+		return
+	var y1 := y0 + wrapf(player.rotation.y - y0, -PI, PI)
+	var x1 := player.camera.rotation.x
+	player.rotation.y = y0
+	player.camera.rotation.x = x0
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(player, "rotation:y", y1, sure)
+	tw.tween_property(player.camera, "rotation:x", x1, sure)
+	await tw.finished
+
+
 func _interrogation() -> void:
 	_sab_stop()
 	_busy = true
@@ -1346,10 +1516,24 @@ func _interrogation() -> void:
 	hud.set_objective("")
 	var trace: bool = GameState.flags.get("ch3_trace", false)
 	# Hikmet çayı elinde getirir (tabakla iki bardak), sandığın üstüne koyar; ayakta karşılıklı
+	# Oyuncu bu sırada masanın karşısına yürür (servis bitince kararma olmadan oraya sıçrıyordu)
+	var yerinde := [false]
+	var yurut := func() -> void:
+		await _sorgu_yerine()
+		yerinde[0] = true
+	yurut.call()
 	await _serve_tea()
+	while not yerinde[0]:
+		await get_tree().process_frame
 	hikmet.look_target = player
-	player.global_position = Vector3(0.3, 0, 1.2)
-	player.face(hikmet.global_position + Vector3(0, 1.35, 0))
+	var sapma := player.global_position - SORGU_YERI
+	if Vector2(sapma.x, sapma.z).length() > 0.5:
+		# Yolu kapandı (yürüyüş yarım kaldı): kısa kararmayla yerine geçer
+		await hud.fade_to(1.0, 0.2)
+		player.global_position = SORGU_YERI
+		player.face(hikmet.global_position + Vector3(0, 1.35, 0))
+		await hud.fade_to(0.0, 0.25)
+	await _yavas_bak(hikmet.global_position + Vector3(0, 1.35, 0), 0.35)
 	_set_persuade(PERSUADE_BASE + (TRACE_BONUS if trace else 0.0))
 	if trace:
 		hud.bark("SPK_NIHAT", "D3_N_TRACE_BONUS", 2.5)
@@ -1380,8 +1564,8 @@ func _interrogation() -> void:
 			_approach = "tea"
 			_set_persuade(_persuade + 20)
 			_add_loyalty(-15)
+			await _bardak_al()
 			await _n("D3_N_TEA")
-			player.show_prop("tea", 2.2)      # çay konuşulurken bardak elde (bardak sahnede vardı, elde hiç görünmüyordu)
 			await _h("D3_H_TEA_1")
 			await _h("D3_H_TEA_2")
 			await _h("D3_H_TEA_3")
@@ -1536,6 +1720,8 @@ func _m_remote(key: String) -> void:
 ## Garajda delil karartma: çay demlenirken Hikmet "ortalık dağınık" diye ipuçlarını süpürmeye gider. Önce tararsan
 ## ya da yanına varırsan (1.7 m) bırakır; varırsa ipucu kaybolur.
 func _sabotage() -> void:
+	if phase != "garage":
+		return
 	_sab_on = true
 	# Süpürme, tarama anlatıldıktan sonra başlar: Nihat'ın "parlayan halkalar" açıklaması (D3_N_23) ~21. sn'de geliyor,
 	# Hikmet 7. sn'de süpürmeye başlıyordu; yeni oyuncu ne olduğunu anlamadan bir ipucunu kaybediyordu
@@ -1543,14 +1729,17 @@ func _sabotage() -> void:
 		await get_tree().process_frame
 	await _wait(7.0)
 	for id in ["clue:shells", "clue:fez", "clue:tape"]:
+		# Söz sürerken süpürmeye gitmez (en çok 10 sn): görünmezlik ipucu 13,5. sn'ye kadar çalıyor, 7. sn'de atılan süpürme sözü ile
+		# "Delile gidiyor" uyarısı sırada bayatlayıp siliniyor, ilk ipucu habersiz gidiyordu
+		var soz := 0.0
+		while _sab_on and (_busy or (hud.is_talking() and soz < 10.0)):
+			await get_tree().process_frame
+			if not _busy and not get_tree().paused:
+				soz += get_process_delta_time()
 		if not _sab_on:
 			return
 		if _clues.has(id) or _lost.has(id):
 			continue
-		while _busy and _sab_on:
-			await get_tree().process_frame
-		if not _sab_on:
-			return
 		var node: Node3D = _clue_nodes[id]
 		var to := node.global_position + (hikmet.global_position - node.global_position).normalized() * 0.5
 		to.y = 0.0
@@ -1558,12 +1747,15 @@ func _sabotage() -> void:
 		garage.occupied = id == "clue:fez"
 		var dir := to - hikmet.global_position
 		hud.bark("SPK_HIKMET", "D3_H_SWEEP_" + str(randi() % 3 + 1), 3.0)
-		hud.bark("SPK_NIHAT", "D3_N_SWEEP_WARN", 3.0)
+		_sab_uyar(id)
 		_sab_tw = _walk_hikmet(to, maxf(1.5, dir.length() / 0.9))
-		# Öldürülen tween finished yaymaz (Nihat yakalarsa _sab_caught kill eder): bitene ya da ölene dek bekle
-		while _sab_tw.is_valid() and _sab_tw.is_running():
-			await get_tree().process_frame
-		if not _sab_on or _sab_target != id:
+		await _sab_yol()
+		if not _sab_on:
+			return
+		if _sab_target != id:
+			# Yakalandı: tezgâha döndü, çay bahanesi sürer (dönmeden ikinci ipucuna yürüyor, yakalama beklemesi dolmadığı
+			# için o süpürme durdurulamıyordu)
+			await _wait(5.0)
 			continue
 		# Süpürür: ipucuna döner, eğilir, eliyle süpürür; ipucu ayağının dibine kayar
 		hikmet.face_toward(node.global_position)
@@ -1576,35 +1768,71 @@ func _sabotage() -> void:
 			var st := create_tween()
 			st.tween_property(node, "global_position", node.global_position.lerp(slide, 0.3), 0.5)
 			await _wait(0.6)
-		if _sab_on and _sab_target == id and not _clues.has(id) and not _busy:
+		if not _sab_on:
+			return
+		if _sab_target != id:
+			await _sab_yol()
+			await _wait(5.0)
+			continue
+		if not _clues.has(id) and not _busy:
 			_lost[id] = true
+			_sab_target = ""      # ipucu gitti: bundan sonra yanına varmak "yakalamak" sayılmaz
 			node.visible = false
 			for c in node.get_children():
 				if c is StaticBody3D:
 					c.queue_free()
+			# Son ipucuysa iz hemen bağlanır (sorgu ch3_trace'i okumadan önce) ve Hikmet tezgâha döner
+			var son := _clues.size() + _lost.size() == 3
+			var yeter := son and _partial_trace()
+			if son:
+				_sab_stop(true)
 			hud.bark("SPK_HIKMET", "D3_H_SWEPT", 3.0)
 			await _n("D3_N_CLUE_LOST")
+			if phase != "garage" or not (son or _sab_on):
+				return      # bu sırada sorgu başladı ya da oyuncu izi tamamladı
 			_trace_objective()
-			if _clues.size() + _lost.size() == 3:
-				_sab_stop()
-				_partial_trace()
-				await _n("D3_N_TRACE_PARTIAL")
+			if son:
+				if yeter:
+					await _n("D3_N_TRACE_PARTIAL")
+					if phase != "garage":
+						return
 				hud.set_objective(tr("UI_OBJ3_HIKMET"), hud.spot("hikmet"), 0.9)
 				return
 		_sab_target = ""
 		garage.occupied = false
 		# Ocağa döner, bir süre çay bahanesi
-		var back := _walk_hikmet(Vector3(-2.7, 0, -0.9), 1.6)
-		await back.finished
-		hikmet.look_target = player
+		_hikmet_eve(1.6)
+		await _sab_yol()
+		if not _sab_on:
+			return
 		await _wait(5.0)
+
+
+## Nihat'ın uyarısı, Hikmet'in süpürme sözünün sesi bitince. O arada Hikmet yakalandıysa söylenmez ("Ben mi? Süpürmüyordum"un
+## önünde bayat bir "Delile gidiyor" çalıyordu).
+func _sab_uyar(id: String) -> void:
+	while hud._voice.playing and _sab_target == id:
+		await get_tree().process_frame
+	if _sab_target == id and phase == "garage":
+		hud.bark("SPK_NIHAT", "D3_N_SWEEP_WARN", 3.0)
+
+
+## Süpürme yürüyüşü bitene ya da ölene dek bekler (öldürülen tween finished yaymaz: _sab_caught ve _sab_stop kill eder)
+func _sab_yol() -> void:
+	while _sab_tw and _sab_tw.is_valid() and _sab_tw.is_running():
+		await get_tree().process_frame
+
+
+## Hikmet tezgâha döner, varınca oyuncuya bakar. Yürüyüş _sab_tw'dedir: sorgu başlarsa _sab_stop onu da durdurur.
+func _hikmet_eve(sure: float) -> void:
+	_sab_tw = _walk_hikmet(Vector3(-2.7, 0, -0.9), sure)
+	_sab_tw.finished.connect(_hikmet_bak)
 
 
 func _sab_caught() -> void:
 	if _sab_cd > 0.0:
 		return
 	_sab_cd = 6.0
-	var id := _sab_target
 	_sab_target = ""
 	garage.occupied = false
 	if _sab_tw and _sab_tw.is_valid():
@@ -1613,17 +1841,20 @@ func _sab_caught() -> void:
 	hikmet.emote("surprise")
 	hud.bark("SPK_HIKMET", "D3_H_SWEEP_CAUGHT", 3.5)
 	_add_loyalty(2)
-	if id != "":
-		_walk_hikmet(Vector3(-2.7, 0, -0.9), 1.4).finished.connect(func(): hikmet.look_target = player)
+	_hikmet_eve(1.4)
 
 
-func _sab_stop() -> void:
+## eve: iz bitti, Hikmet kaldığı yerden tezgâha döner (sorgu başlıyorsa değil: yolunu çay servisi belirler)
+func _sab_stop(eve := false) -> void:
 	if garage:
 		garage.occupied = false
+	var disarida := _sab_on and hikmet != null and hikmet.global_position.distance_to(Vector3(-2.7, 0, -0.9)) > 0.3
 	_sab_on = false
 	_sab_target = ""
 	if _sab_tw and _sab_tw.is_valid():
 		_sab_tw.kill()
+	if eve and disarida:
+		_hikmet_eve(1.6)
 
 
 ## Kol/el ekibi (kör tur a1/a2: "sol el sandıktaki tepsinin içine giriyor"): Hikmet telsize atılırken sandığın 17 cm yakınına
@@ -1642,13 +1873,17 @@ static func telsiz_kur() -> Node3D:
 	return n
 
 
-## Sorgunun ortasında tezgâhtaki Telsiz-Kumanda cızırdar: 1453'ten Tolga. Hikmet "radyo tiyatrosu" diye atlar.
-## Telsizi al → itiraf kendiliğinden gelir. Duymamış gibi yap → İkna +10, Sadakat −5, yalan sahnesi sürer.
-func _radio_interrupt() -> bool:
+func _telsiz_koy() -> void:
 	if _radio == null:
 		_radio = telsiz_kur()
 		add_child(_radio)
 		_radio.position = TEA_TABLE + Vector3(0.18, masa_y(), -0.12)
+
+
+## Sorgunun ortasında tezgâhtaki Telsiz-Kumanda cızırdar: 1453'ten Tolga. Hikmet "radyo tiyatrosu" diye atlar.
+## Telsizi al → itiraf kendiliğinden gelir. Duymamış gibi yap → İkna +10, Sadakat −5, yalan sahnesi sürer.
+func _radio_interrupt() -> bool:
+	_telsiz_koy()
 	Audio.sfx("radio_static", -6.0)
 	var shake := create_tween()
 	for k in 6:
@@ -1704,8 +1939,10 @@ func _radio_interrupt() -> bool:
 func _lie_zoom(on: bool) -> void:
 	if GameState.autotest or player.camera == null:
 		return
+	# Oyuncunun görüş açısı ayarı (varsayılan 72; yakınlaşma onun 42/72'si): sabit 75'e dönüp bölüm sonuna dek öyle kalıyordu
+	var ayar := float(GameState.settings.get("fov", 72.0))
 	var tw := create_tween()
-	tw.tween_property(player.camera, "fov", 42.0 if on else 75.0, 0.6 if on else 0.4).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(player.camera, "fov", ayar * 42.0 / 72.0 if on else ayar, 0.6 if on else 0.4).set_trans(Tween.TRANS_SINE)
 	if on:
 		for k in 3:
 			get_tree().create_timer(0.35 * k, false).timeout.connect(func(): Audio.sfx("timer_tick", -6.0, 0.7))
@@ -1780,6 +2017,8 @@ func _machine_resists(seize := false) -> void:
 
 ## Nihat uçarken görüldü: Hikmet görürse şaşırır, sorguda İkna +10 (uçan memura yalan zor).
 func _on_witnessed(node: Node3D) -> void:
+	if node == hikmet and _sab_tw and _sab_tw.is_valid() and _sab_tw.is_running():
+		hikmet.look_target = null      # yolda: oyuncuya dönüp yan yan yürümesin (varınca _hikmet_bak)
 	if node == hikmet and not _hikmet_saw_fly and phase == "garage":
 		_hikmet_saw_fly = true
 		hikmet.emote("surprise")
@@ -1960,7 +2199,7 @@ func _on_focus(id: String) -> void:
 			p = tr("UI_PROMPT3_LIFT")
 		elif id.begins_with("clue:") and not _clues.has(id):
 			p = tr("UI_PROMPT3_SCAN")
-		elif id == "hikmet" and phase == "garage":
+		elif id == "hikmet" and phase == "garage" and not _hikmet_mesgul():
 			# Sorgu başlayınca tarama biter: taranmamış ipucu varsa istem bunu söyler (geri dönüşü yok)
 			var left := 3 - _clues.size() - _lost.size()
 			p = tr("UI_PROMPT3_INTERRO") if left <= 0 else tr("UI_PROMPT3_INTERRO_EARLY") % left
@@ -1995,6 +2234,8 @@ func _on_interact(id: String) -> void:
 	elif id.begins_with("clue:"):
 		_scan(id)
 	elif id == "hikmet" and phase == "garage":
+		if _hikmet_mesgul():
+			return      # bu basış altyazıyı geçti
 		_done["hikmet"] = true
 		_interrogation()
 	elif id == "bchicken":
@@ -2129,7 +2370,7 @@ func _run_shots() -> void:
 	holo.rotation.y = atan2(k.x - spot.x, k.z - spot.z)
 	await get_tree().process_frame
 	Person.make_hologram(holo)
-	player.global_position = Vector3(-0.4, 0, 0.9)
+	player.global_position = Vector3(0.35, 0, 1.25)
 	player.face(spot + Vector3(0.2, 0.8, 0))
 	holo.kick(k, spot)
 	await holo.kick_hit

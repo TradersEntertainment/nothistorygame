@@ -1904,7 +1904,7 @@ func _build_desk() -> void:
 	Props.box(dr, Vector3(1.1, 0.3, 0.02), Vector3(0, 0.6, z + 0.565), Color("2a3a2e"))
 	Props.box(dr, Vector3(1.16, 0.02, 0.025), Vector3(0, 0.76, z + 0.565), C_BRASS)
 	Props.label(dr, "BAŞDENETÇİ", Vector3(0, 0.66, z + 0.58), 26, Color("f2e6c9"), Vector3.ZERO, 1.0)
-	Props.label(dr, "M. ZAMANOVA", Vector3(0, 0.54, z + 0.58), 20, Color("d8c890"), Vector3.ZERO, 0.8)
+	Props.label(dr, "S. ZAMANOVA", Vector3(0, 0.54, z + 0.58), 20, Color("d8c890"), Vector3.ZERO, 0.8)
 	# Tepede 'SIRA NUMARANIZ' tabelası
 	if Esya.acik():
 		Esya.tabela(dr, Vector3(0, 3.0, z + 0.2), 0.0, 1.0, 0.35, Color("1a1f1a"), 3.4)
@@ -2556,7 +2556,7 @@ func _ld_desk_extras() -> void:
 	_glow(dr, Vector3(-0.8, 0.85, z + 0.3), Vector2(0.8, 0.6), Color("ffc870"), Vector3(-90, 0, 0), 0.35)
 	# Pirinç isim plakası: masa ön kenarında, hafif geriye yaslı
 	Props.box(dr, Vector3(0.46, 0.1, 0.03), Vector3(-0.35, 0.9, z + 0.5), C_BRASS, Vector3(-20, 0, 0))
-	Props.label(dr, "M. ZAMANOVA", Vector3(-0.35, 0.906, z + 0.516), 16, Color("2a1a10"), Vector3(-20, 0, 0), 0.42)
+	Props.label(dr, "S. ZAMANOVA", Vector3(-0.35, 0.906, z + 0.516), 16, Color("2a1a10"), Vector3(-20, 0, 0), 0.42)
 	if GameState.autotest:
 		return
 	# Kâğıt dağlarından süzülen sayfalar
