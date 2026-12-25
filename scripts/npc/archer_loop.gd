@@ -14,6 +14,8 @@ var inis := Vector2.ZERO      # verilirse (dünya y aralığı): ok yere değil 
 var yan := 5.0                # iki yana saçılım (m)
 ## Aşağıda düşman yok (Garrison.sakin_yap): atmaz, yayı yanında bakınır
 var sakin := false
+## Bu kişiyi şu an Nisanci yönetiyor (scripts/combat/nisanci.gd): yeni iş yok, yalnız uçmakta olan oklar iner
+var ara := false
 var _bak := 0.0
 var _yaw := INF
 var _gizli := false
@@ -56,6 +58,10 @@ func _process(delta: float) -> void:
 		return
 	if _gizli:
 		_oklar_gizle(false)
+	if ara:
+		_state = "rest"
+		_fly(delta)
+		return
 	_t += delta
 	var bow := _esyam(p)
 	match _state:

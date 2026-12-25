@@ -13,6 +13,8 @@ var _jab := 0.0
 var _stones: Array = []      # [MeshInstance3D, hız]
 ## Aşağıda düşman yok (Garrison.sakin_yap): dürtmez, taş atmaz; bakınır, siperden eğilip bakar, bir iki adım gezinir
 var sakin := false
+## Bu kişiyi şu an Nisanci yönetiyor (scripts/combat/nisanci.gd): yeni iş yok, yalnız atılmış taşlar iner
+var ara := false
 var _bak := 0.0
 var _held: Node3D    # atılmadan önce baş üstünde tutulan taş
 ## W19 FX-C: mızrak dürtme pozuna tek karede girip tek karede dinlenmeye dönüyordu (26 biz-mizrakci-11 #4→#5: sap öne-aşağı
@@ -47,7 +49,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_fly(delta)      # atılmış taş, atan o an başka işe geçse de düşer
 	var p := get_parent() as Person
-	if p == null or not p.visible or p.rig == null or p.rig.lock > 0:
+	if p == null or not p.visible or p.rig == null or p.rig.lock > 0 or ara:
 		_drop_held()
 		return
 	if _home == Vector3.INF:
