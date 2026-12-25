@@ -924,6 +924,40 @@ static func _set_malzeme() -> StandardMaterial3D:
 		_set_mat.albedo_texture = nt
 		_set_mat.uv1_scale = Vector3.ONE * 0.45
 		_set_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		# Siperin içinden 1 m'den bakınca doku bulanık kalıyordu: ikinci, sık katman (kesek, ufak çakıl; 0,5 m'de bir döner)
+		_set_mat.albedo_color = Color(0.93, 0.8, 0.67)
+		_set_mat.detail_enabled = true
+		_set_mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
+		_set_mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+		_set_mat.uv2_triplanar = true
+		_set_mat.uv2_scale = Vector3.ONE * 1.9
+		for kabart: bool in [false, true]:
+			var hn := FastNoiseLite.new()
+			hn.seed = 47
+			hn.noise_type = FastNoiseLite.TYPE_CELLULAR
+			hn.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+			hn.frequency = 0.034
+			hn.fractal_octaves = 3
+			hn.fractal_gain = 0.55
+			hn.domain_warp_enabled = true
+			hn.domain_warp_amplitude = 14.0
+			hn.domain_warp_frequency = 0.02
+			var dt := NoiseTexture2D.new()
+			dt.width = 512
+			dt.height = 512
+			dt.seamless = true
+			dt.generate_mipmaps = true
+			dt.noise = hn
+			if kabart:
+				dt.as_normal_map = true
+				dt.bump_strength = 9.0
+				_set_mat.detail_normal = dt
+			else:
+				var dr := Gradient.new()
+				dr.offsets = PackedFloat32Array([0.0, 0.16, 0.45, 1.0])
+				dr.colors = PackedColorArray([Color(0.5, 0.47, 0.44), Color(0.74, 0.72, 0.69), Color(0.9, 0.88, 0.86), Color(1, 1, 1)])
+				dt.color_ramp = dr
+				_set_mat.detail_albedo = dt
 	return _set_mat
 
 
@@ -965,6 +999,39 @@ func _trench() -> void:
 	if Scenery.HALK0:
 		Scenery.scatter(self, Scenery._cyl(0.08, 2.2, 0.01, 5), stakes, [], Props.mat(WOOD.darkened(0.1)))
 	else:      # her kazığın eğimi ve yönü az farklı, dibi toprakta
+		# Oyuncunun yürüdüğü kesim (x −62…38): soyulmamış kabuklu, baltayla yontulmuş, boyu ve aralığı tutmayan kazıklar; arada
+		# kırık, yatık ve sökülmüş olanlar, üstünden geçen bağ sırıkları. Uzaktakiler tek örgü (cetvelle dizilmiş gibiydi). Tek çizim.
+		var rn := RandomNumberGenerator.new()
+		rn.seed = 2053
+		var yakin: Array = []
+		var uzak: Array = []
+		var once := Vector3.INF
+		for t: Transform3D in stakes:
+			if t.origin.x < -62.0 or t.origin.x > 38.0:
+				uzak.append(t)
+				continue
+			var zar := rn.randf()
+			var dip := Vector3(t.origin.x + rn.randf_range(-0.24, 0.24), -0.3, RAMPART_Z - 1.87 + rn.randf_range(-0.2, 0.2))
+			if zar < 0.06:
+				once = Vector3.INF
+				continue
+			var eg := deg_to_rad(rn.randf_range(13.0, 31.0))
+			var yon := Vector3(rn.randf_range(-0.2, 0.2), cos(eg), -sin(eg)).normalized()
+			var renk := Color("6b543a").lerp(Color("57493a"), rn.randf())
+			if zar < 0.13:      # kırılmış: kısa kök, yanında yatan ucu
+				yakin.append([dip, dip + yon * rn.randf_range(0.65, 1.1), 0.07, 0.0, renk])
+				yakin.append([dip + Vector3(-0.3, 0.42, -1.0), dip + Vector3(rn.randf_range(0.5, 0.9), 0.4, -1.6), 0.062, 0.22, renk])
+				once = Vector3.INF
+				continue
+			var uc := dip + yon * rn.randf_range(1.95, 2.75)
+			yakin.append([dip, uc, rn.randf_range(0.055, 0.085), rn.randf_range(0.2, 0.36), renk])
+			var bag := dip + yon * rn.randf_range(1.25, 1.42) + Vector3(0, 0, 0.085)
+			if once != Vector3.INF and rn.randf() < 0.82:
+				var tasma := (bag - once).normalized() * 0.16
+				yakin.append([once - tasma, bag + tasma, 0.028, 0.0, Color("5d4a34")])
+			once = bag
+		stakes = uzak
+		Mutfak.direkler(self, yakin, Color("6b543a"), 53).set_meta("no_walk", true)
 		for i in stakes.size():
 			var t: Transform3D = stakes[i]
 			t.basis = Basis(Vector3.UP, sin(i * 2.3) * 0.22) * Basis(Vector3.FORWARD, cos(i * 1.7) * 0.12) * t.basis
