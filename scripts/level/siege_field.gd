@@ -898,6 +898,16 @@ func _gap(x: float) -> bool:
 	return not _free(x, RAMPART_Z, 2.0)
 
 
+## Kazılmış toprak set: çukurların topaklı toprağı, tonu taze kazılmış nemli toprağa çekilir (açık sarısıyla yakından
+## kum tepesi gibi duruyordu)
+static var _set_mat: StandardMaterial3D
+static func _set_malzeme() -> StandardMaterial3D:
+	if _set_mat == null:
+		_set_mat = Mutfak.cukur_mat().duplicate()
+		_set_mat.albedo_color = Color(0.86, 0.74, 0.62)
+	return _set_mat
+
+
 func _trench() -> void:
 	var d := Dressing.new(75)
 	d.chunk = 160.0
@@ -919,7 +929,7 @@ func _trench() -> void:
 					for k in pn:
 						var sm := MeshInstance3D.new()
 						sm.mesh = Mutfak.toprak_set(l / pn + (0.6 if pn > 1 else 0.0), 75 + int(cx) + k)
-						sm.material_override = Mutfak.cukur_mat()
+						sm.material_override = _set_malzeme()
 						sm.position = Vector3(seg_start + (k + 0.5) * l / pn, 0, RAMPART_Z)
 						sm.set_meta("no_bake", true)
 						add_child(sm)
