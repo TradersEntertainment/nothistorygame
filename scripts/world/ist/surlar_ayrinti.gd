@@ -51,6 +51,8 @@ static func build(root: Node3D, lay: Dictionary, o: Dictionary) -> void:
 		if not IstSurlar._ic(x) or gedikte.call(x):
 			continue
 		if on_outer:
+			if o.has("poterna") and absf(float(o["poterna"]) - x) < 2.6:
+				continue      # kapı kemerinin üstüne binen oyuk havada duruyordu
 			if _near_tower(otx, x, float(d["OTW"]) * 0.5 + 1.2):
 				continue
 			var yy := rng.randf_range(maxf(1.4, dy + 2.0), OH - 1.0)
@@ -184,65 +186,111 @@ static func _near_tower(otx: Array, x: float, r: float) -> bool:
 	return false
 
 
-static var _iz_m: StandardMaterial3D
+static var _iz_m: ShaderMaterial
 
 
-static func _iz_mat() -> StandardMaterial3D:
+static func _iz_mat() -> ShaderMaterial:
 	if _iz_m == null:
-		_iz_m = StandardMaterial3D.new()
-		_iz_m.vertex_color_use_as_albedo = true
-		_iz_m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
-		_iz_m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-		_iz_m.roughness = 1.0
+		var sh := Shader.new()
+		sh.code = """
+shader_type spatial;
+render_mode depth_draw_never, specular_disabled;
+varying vec2 l;
+varying float s;
+varying vec3 yon;
+float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float gn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+// oyuğun merkezden uzaklığı (1: kenar); kenar yönle ve taş sırasıyla değişir
+float uzak(vec2 p) {
+	float R = 0.46 + (gn(normalize(p + vec2(0.0001)) * 1.9 + s) - 0.5) * 0.44;
+	return length(p * vec2(0.9, 1.08)) / R + (gn(p * 6.3 + s * 1.7) - 0.5) * 0.34;
+}
+// derinlik: kırık kırık basamaklı çanak
+float derin(vec2 p) {
+	float t = 1.0 - smoothstep(0.12, 1.0, uzak(p));
+	float k = gn(p * 8.5 + s * 2.3);
+	return 0.5 * mix(t, floor(t * 3.0 + k) / 3.0, 0.4) * (0.82 + 0.36 * k);
+}
+void vertex() {
+	l = COLOR.rg * 2.0 - 1.0;
+	s = floor(COLOR.b * 60.0) * 1.37;
+	vec3 goz = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
+	yon = VERTEX - goz;
+}
+void fragment() {
+	vec3 d = normalize(yon);
+	vec2 kay = d.xy / max(-d.z, 0.24);
+	vec2 p = l;
+	float z = 0.0;
+	if (uzak(l) < 1.05) {      // yalnız oyuğun içinde: bakış ışını çanağın dibine dek yürür
+		for (int i = 0; i < 10; i++) {
+			if (derin(p) <= z) { break; }
+			z += 0.05;
+			p = l + kay * z;
+		}
+		// son adımı ikiye bölerek yüzeye oturt (eğik bakışta raf raf çizgiler kalıyordu)
+		float az = max(z - 0.05, 0.0);
+		float cz = z;
+		for (int i = 0; i < 4; i++) {
+			z = (az + cz) * 0.5;
+			if (derin(l + kay * z) <= z) { cz = z; } else { az = z; }
+		}
+		p = l + kay * z;
+	}
+	float q = uzak(l);
+	float ic = smoothstep(1.02, 0.94, q);
+	float dr = derin(p);
+	vec2 e = vec2(0.035, 0.0);
+	vec3 n = normalize(vec3((derin(p + e.xy) - derin(p - e.xy)) / 0.07, (derin(p + e.yx) - derin(p - e.yx)) / 0.07, 0.8));
+	float b = gn(p * 11.0 + s) * 0.6 + gn(p * 23.0 + s) * 0.4;
+	// taze kırık taş → içte harçlı moloz çekirdek; dip gölgede
+	vec3 c = mix(vec3(0.27, 0.235, 0.19), vec3(0.15, 0.122, 0.096), smoothstep(0.05, 0.4, dr)) * (0.68 + 0.64 * b);
+	c *= 1.0 - 0.72 * smoothstep(0.04, 0.42, max(dr, z));
+	c *= 1.0 - 0.45 * smoothstep(0.1, 0.9, n.y * -1.0) * ic;      // üst dudağın altı
+	// kopmuş yüz: oyuğun çevresinde ince, düzensiz sıyrık
+	float syr = smoothstep(1.62, 1.02, q + (gn(l * 9.0 + s) - 0.5) * 0.9) * (1.0 - ic);
+	vec3 cs = vec3(0.235, 0.21, 0.175) * (0.75 + 0.5 * b);
+	// çatlaklar
+	float ct = 0.0;
+	for (int k = 0; k < 5; k++) {
+		float a = (float(k) + h21(vec2(s, float(k)))) * 1.2566;
+		vec2 r = vec2(cos(a) * l.x + sin(a) * l.y, -sin(a) * l.x + cos(a) * l.y);
+		r.y += (gn(vec2(r.x * 5.0 + s, float(k) * 7.0)) - 0.5) * 0.3 * smoothstep(0.2, 0.9, r.x);
+		float boy = 0.62 + 0.36 * h21(vec2(float(k), s + 3.0));
+		float w = 0.024 * (1.0 - smoothstep(0.3, boy, r.x));
+		ct = max(ct, (1.0 - smoothstep(w * 0.45, w + 0.002, abs(r.y))) * step(0.25, r.x) * step(r.x, boy));
+	}
+	ct *= 1.0 - ic;
+	ALBEDO = mix(mix(cs, vec3(0.03, 0.026, 0.022), ct), c, ic);
+	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(mix(vec3(0.0, 0.0, 1.0), n, ic), 0.0)).xyz);
+	ROUGHNESS = 1.0;
+	ALPHA = max(max(ic, syr * 0.6), ct * 0.9) * (1.0 - smoothstep(0.93, 1.0, max(abs(l.x), abs(l.y))));
+}
+"""
+		_iz_m = ShaderMaterial.new()
+		_iz_m.shader = sh
 	return _iz_m
 
 
-## TUR-7 gülle oyuğu (düz duvar yüzünde, +z ya da −z'ye bakan): düzensiz çokgen; içi koyu ve duvara gömük görünen kademeli
-## halkalar (dış halka kırık taşın taze açık rengi, iç halka gölge, merkez is), birkaç kopmuş blok izi ve incelen çatlaklar.
-## nz: yüzün dış normali (z işareti p.z'den: iç sur zi1 (+z), dış sur zo1 (+z)) — ikisi de +z'ye bakar.
+## Gülle oyuğu (+z'ye bakan duvar yüzü): tek dörtgen, derinliği gölgelendiricide (bakışla kayan çanak, kırık basamaklar, harçlı
+## çekirdek, sıyrık, çatlak). Eski hali düz çokgen halkalardı: surda hep aynı yıldız çıkartması gibi okunuyordu.
+## Köşe rengi: r,g yerel köşe, b tohum.
 static func _oyuk(ag, p: Vector3, r: float, rng: RandomNumberGenerator) -> void:
-	var nrm := Vector3.BACK
-	var n := 11
-	var kenar: Array = []
-	for k in n:
-		var a := TAU * k / n + rng.randf_range(-0.2, 0.2)
-		var rr := r * rng.randf_range(0.75, 1.3)
-		kenar.append(Vector2(cos(a) * rr * 1.15, sin(a) * rr))
-	# TUR-7: kırık taşın tozu duvarla aynı değerde (köşe renkli toon malzeme sur taşı gölgelendiricisinden açık okunuyordu:
-	# güneşte krem altıgen hale), iç gölge ve is koyu
-	var taze := Color(0.45, 0.41, 0.34)
-	var golge := Color(0.27, 0.24, 0.20)
-	var is_ := Color(0.16, 0.14, 0.12)
-	var halkalar := [[1.0, 0.012, taze], [0.72, 0.016, golge], [0.4, 0.02, is_]]
-	for h in halkalar.size():
-		var f: float = halkalar[h][0]
-		var z: float = halkalar[h][1]
-		var c: Color = halkalar[h][2]
-		var m := Vector3(p.x, p.y - r * 0.08 * h, p.z + z)
-		for k in n:
-			var q0: Vector2 = kenar[k] * f
-			var q1: Vector2 = kenar[(k + 1) % n] * f
-			ag.tri(m, m + Vector3(q0.x, q0.y, 0), m + Vector3(q1.x, q1.y, 0), nrm, c.darkened(rng.randf_range(0.0, 0.12)))
-	# kopmuş blok izleri (oyuğun kenarında 2–3 dikdörtgen taş yuvası; taze kırık tonu)
-	for k in rng.randi_range(2, 3):
-		var a := rng.randf_range(0, TAU)
-		var c := p + Vector3(cos(a) * r * 1.2, sin(a) * r * 0.9, 0.008)
-		var w := rng.randf_range(0.35, 0.6)
-		var hh := w * 0.45
-		ag.quad(c + Vector3(-w * 0.5, -hh * 0.5, 0), c + Vector3(w * 0.5, -hh * 0.5, 0), c + Vector3(w * 0.5, hh * 0.5, 0), c + Vector3(-w * 0.5, hh * 0.5, 0), nrm, golge.lerp(taze, 0.55))
-	# çatlaklar: oyuktan dışa incelen kırık çizgiler (3 parça)
-	for k in 3:
-		var a := rng.randf_range(-PI, PI)
-		var o := p + Vector3(cos(a) * r * 0.9, sin(a) * r * 0.8, 0.01)
-		var w := 0.028
-		for s in 2:
-			a += rng.randf_range(-0.5, 0.5)
-			var ln := rng.randf_range(0.25, 0.5) * r * 2.0
-			var e := o + Vector3(cos(a) * ln, sin(a) * ln, 0)
-			var t := Vector3(-sin(a), cos(a), 0)
-			ag.quad(o - t * w, o + t * w, e + t * w * 0.5, e - t * w * 0.5, nrm, is_)
-			o = e
-			w *= 0.5
+	var t := rng.randf()
+	for k in (2 if rng.randf() < 0.35 else 1):      # arada iki gülle yan yana
+		var h := r * 2.5 * (1.0 if k == 0 else rng.randf_range(0.5, 0.75))
+		var o := p + Vector3(0, 0, 0.012 + 0.004 * k)
+		if k == 1:
+			o += Vector3(r * rng.randf_range(1.0, 1.6) * (1.0 if rng.randf() < 0.5 else -1.0), r * rng.randf_range(-0.7, 0.7), 0)
+			t = fposmod(t + 0.37, 1.0)
+		for v: Vector2 in [Vector2(0, 0), Vector2(0, 1), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(1, 0)]:
+			ag.st.set_color(Color(v.x, v.y, t))
+			ag.st.set_normal(Vector3.BACK)
+			ag.st.add_vertex(o + Vector3((v.x * 2.0 - 1.0) * h, (v.y * 2.0 - 1.0) * h, 0))
+		ag.n += 2
 
 
 static func _barrel(root: Node3D, p: Vector3, daralt := 0.9, esya := false) -> void:

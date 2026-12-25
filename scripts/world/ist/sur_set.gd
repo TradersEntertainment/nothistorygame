@@ -16,6 +16,7 @@ extends RefCounted
 ## çıkınca sıfırlanır; eski bölümlerde hep null).
 
 const SurOyun := preload("res://scripts/world/ist/sur_oyun.gd")
+const AG := preload("res://scripts/world/ist/sur_oyun_ag.gd")
 
 ## Yeni set sahnesi kurulduğunda (SurSetSahne) etkin bağdaştırıcı; statik zemin işlevleri buna bakar.
 static var etkin: SurSet = null
@@ -309,7 +310,7 @@ func moloz_y(x: float, z: float) -> float:
 	return maxf(0.0, _moloz_ust(x, z))
 
 
-## Moloz tümseğinin üstü (yoksa −INF): SurOyunAg._tumsek ile aynı kesit (orta 2,1 m düz, omuz 3 m'de %35 alçak, 4,6'da taban)
+## Moloz tümseğinin üstü (yoksa −INF): AG._tumsek ile aynı kesit (orta 2,1 m düz, omuz 3 m'de %35 alçak, 4,6'da taban)
 func _moloz_ust(x: float, z: float) -> float:
 	if _moloz.is_empty() or z < (_moloz[0] as Vector2).x or z > (_moloz[_moloz.size() - 1] as Vector2).x:
 		return -INF
@@ -318,10 +319,15 @@ func _moloz_ust(x: float, z: float) -> float:
 	var dx := absf(x)
 	if dx <= 1.05:
 		return yc
+	var f := AG.yelpaze_f(yc - tb)
+	var omuz := lerpf(yc, tb, lerpf(0.35, 0.05, f))
+	var dis := lerpf(tb, yc, 0.72 * f)
 	if dx <= 3.0:
-		return lerpf(yc, lerpf(yc, tb, 0.35), (dx - 1.05) / 1.95)
+		return lerpf(yc, omuz, (dx - 1.05) / 1.95)
 	if dx <= 4.6:
-		return lerpf(lerpf(yc, tb, 0.35), tb, (dx - 3.0) / 1.6)
+		return lerpf(omuz, dis, (dx - 3.0) / 1.6)
+	if f > 0.0 and dx <= 4.6 + AG.YELPAZE:
+		return lerpf(dis, tb, (dx - 4.6) / AG.YELPAZE)
 	return -INF
 
 

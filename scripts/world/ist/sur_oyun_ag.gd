@@ -13,6 +13,8 @@ static func pis(n: Node3D) -> void:
 		Props.bake_static(n, [n])
 
 
+const YELPAZE := 4.2      # gedik molozunun hendek dudağında iki yana yayılması (m)
+
 ## Gedik molozunun boy kesiti (yerel z → y). Profil noktaları gedik ortasından (x = gx) geçen eğri; en 7 m.
 static func moloz_profil(a: RefCounted) -> Dictionary:
 	var d: Dictionary = a.d
@@ -46,9 +48,16 @@ static func _profil_y(pts: Array, z: float) -> float:
 	return (pts[0] as Vector2).y if z < (pts[0] as Vector2).x else (pts[pts.size() - 1] as Vector2).y
 
 
+## Moloz yüksekliğinden (h, m) yelpaze oranı: 2 m'nin altında yok, 5,5 m'de tam
+static func yelpaze_f(h: float) -> float:
+	return smoothstep(2.0, 5.5, h)
+
+
 ## Boy kesiti verilen tümsek: üst yüz (en `w`, kenarlara doğru `omuz` m'de alçalır) + yan etekler `taban(z)`a kadar.
 ## Görünen ağ ve aynı üçgenlerden çarpışma (trimesh). pts: Vector2(z, y); x merkezde.
-static func _tumsek(p: Node3D, x: float, pts: Array, w: float, omuz: float, taban: Callable, col: Color, ad: String, rng: RandomNumberGenerator) -> Array:
+## yelpaze: derin yerde (hendek dudağı) döküntünün iki yana ne kadar daha yayıldığı (m). Yoksa dudaktan aşağısı ince bir dil gibi
+## başlıyor, üstteki geniş moloz dümdüz bir çizgide kesiliyordu. Aynı kesit: SurSet._moloz_ust.
+static func _tumsek(p: Node3D, x: float, pts: Array, w: float, omuz: float, taban: Callable, col: Color, ad: String, rng: RandomNumberGenerator, yelpaze := 0.0) -> Array:
 	var ag = KULE.Ag.new()
 	var tris := PackedVector3Array()
 	var hw := w * 0.5
@@ -65,6 +74,9 @@ static func _tumsek(p: Node3D, x: float, pts: Array, w: float, omuz: float, taba
 			zs.append(lerpf(p0.x, p1.x, float(k) / nn))
 	zs.append((pts[pts.size() - 1] as Vector2).x)
 	var xs := [-hw - omuz, -hw, -hw * 0.35, hw * 0.35, hw, hw + omuz]
+	if yelpaze > 0.0:
+		xs = [-hw - omuz - yelpaze] + xs + [hw + omuz + yelpaze]
+	var ek := 1 if yelpaze > 0.0 else 0
 	var rows: Array = []
 	for z: float in zs:
 		var yc := _profil_y(pts, z)
@@ -75,8 +87,10 @@ static func _tumsek(p: Node3D, x: float, pts: Array, w: float, omuz: float, taba
 			var yy := yc
 			if j == 0 or j == xs.size() - 1:
 				yy = tb - 0.05
-			elif j == 1 or j == xs.size() - 2:
-				yy = lerpf(yc, tb, 0.35) + rng.randf_range(-0.05, 0.08)
+			elif j == ek or j == xs.size() - 1 - ek:      # yalnız yelpazede: omuz dışı, derinde dolu
+				yy = lerpf(tb - 0.05, yc, 0.72 * yelpaze_f(yc - tb))
+			elif j == 1 + ek or j == xs.size() - 2 - ek:
+				yy = lerpf(yc, tb, lerpf(0.35, 0.05, yelpaze_f(yc - tb) if ek else 0.0)) + rng.randf_range(-0.05, 0.08)
 			else:
 				yy = yc + rng.randf_range(-0.04, 0.06)
 			row.append(Vector3(xx, maxf(yy, tb - 0.05), z))
@@ -116,7 +130,7 @@ static func _tumsek(p: Node3D, x: float, pts: Array, w: float, omuz: float, taba
 		# ASCI 44: görünüş engebeli moloz/toprak (level/moloz.gd); yükseklik aşağıdaki çarpışma üçgenlerinden okunur
 		var yuk := func(xl: float, z: float) -> float:
 			var tb: float = taban.call(z)
-			if absf(xl) >= hw + omuz:
+			if absf(xl) >= hw + omuz + yelpaze:
 				return tb
 			var i := clampi(zs.bsearch(z) - 1, 0, zs.size() - 2)
 			var u := clampf((z - float(zs[i])) / maxf(float(zs[i + 1]) - float(zs[i]), 0.001), 0.0, 1.0)
@@ -125,7 +139,7 @@ static func _tumsek(p: Node3D, x: float, pts: Array, w: float, omuz: float, taba
 				j += 1
 			var w2 := clampf((xl - float(xs[j])) / maxf(float(xs[j + 1]) - float(xs[j]), 0.001), 0.0, 1.0)
 			return lerpf(lerpf((rows[i][j] as Vector3).y, (rows[i][j + 1] as Vector3).y, w2), lerpf((rows[i + 1][j] as Vector3).y, (rows[i + 1][j + 1] as Vector3).y, w2), u)
-		mi = load("res://scripts/level/moloz.gd").tumsek(p, x, float(zs[0]), float(zs[zs.size() - 1]), hw, omuz, yuk, taban, col, ad, col.get_luminance() > 0.4)
+		mi = load("res://scripts/level/moloz.gd").tumsek(p, x, float(zs[0]), float(zs[zs.size() - 1]), hw, omuz, yuk, taban, col, ad, col.get_luminance() > 0.4, yelpaze)
 	var body := StaticBody3D.new()
 	body.name = ad + "_Carp"
 	var cs := CollisionShape3D.new()

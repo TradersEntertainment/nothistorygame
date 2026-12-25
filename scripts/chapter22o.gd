@@ -143,6 +143,7 @@ func _ready() -> void:
 		COVERS = COVERS_E.map(func(c: Vector3) -> Vector3: return c + O)
 	add_child(walls)
 	SavasAlani.hendek.call_deferred(walls)
+	SavasAlani.rampa.call_deferred(walls, true)
 	# Kuşatma sürerken şehir ve surlar arası Bizans'ın: oyuncu gedikten ya da açık bir kapıdan içeri girerse savunucular
 	# yakalayıp dışarı atar (Trespass)
 	Trespass.attach(self, player, hud)
@@ -842,12 +843,13 @@ func _make_night() -> void:
 	sm.sky_top_color = Color("0b1330")
 	sm.sky_horizon_color = Color("2a3560")
 	sm.ground_horizon_color = Color("1c2238")
-	e.ambient_light_color = Color("6a7ab8")
-	e.ambient_light_energy = 0.5
+	# Tek ton laciverdi kır: gök dolgusu daha gri ve az, ay daha güçlü ve soluk; sıcak odak gedikteki ateş (SavasAlani.rampa)
+	e.ambient_light_color = Color("6f7796")
+	e.ambient_light_energy = 0.44
 	e.fog_light_color = Color("1a2240")
 	e.fog_density = 0.006
-	walls.moon.light_color = Color("9fb4ff")
-	walls.moon.light_energy = 0.6
+	walls.moon.light_color = Color("bccaf0")
+	walls.moon.light_energy = 0.95
 	walls.moon.rotation_degrees = Vector3(-34, -20, 0)
 	if walls.field:
 		walls.field.set_mode("night")

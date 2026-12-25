@@ -186,11 +186,12 @@ static func _nz(tohum: int, sik: float) -> FastNoiseLite:
 ## Boy kesitli tümseğin görünen yüzü. y_al(x yerel, z) → çarpışma yüzünün yüksekliği; taban(z) → çevre zemin; hw + omuz: yarı en.
 ## moloz: kırık sur taşı bol; değilse döküm toprak (az taş, birkaç dal).
 static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, omuz: float, y_al: Callable, taban: Callable, col: Color,
-		ad: String, moloz: bool) -> MeshInstance3D:
+		ad: String, moloz: bool, yelpaze := 0.0) -> MeshInstance3D:
 	var tohum := 700 + int(absf(z0) * 7.0) + int(absf(x))
 	var nz := _nz(tohum, 0.45)
 	var ny := _nz(tohum + 3, 0.16)
-	var W := hw + omuz + 0.7
+	var W0 := hw + omuz + 0.7
+	var W := W0 + yelpaze
 	var nx := maxi(8, int(W * 2.0 / 0.42))
 	var nz_ := maxi(6, int((z1 - z0) / 0.42))
 	var st := SurfaceTool.new()
@@ -201,7 +202,7 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 		var kk := clampf((y - tb) / 0.5, 0.0, 1.0)             # eteklerde engebe söner, zemine oturur
 		var u := absf(xl) / W
 		return y + (nz.get_noise_2d(xl * 2.2, z * 2.2) * 0.1 + 0.015) * kk + (ny.get_noise_2d(xl * 2.0, z * 2.0) * 0.16 * smoothstep(0.35, 0.7, u)) * kk \
-				- 0.09 * (1.0 - kk) * smoothstep(0.8, 1.0, u) + ny.get_noise_2d(xl * 7.0, z * 7.0) * 0.09 * (1.0 - kk)      # kenarı girintili (pergelle çizilmiş gibiydi)
+				- (0.09 * smoothstep(W0 * 0.8, W0, absf(xl)) + 0.2 * smoothstep(W0, W0 + 0.5, absf(xl))) * (1.0 - kk) + ny.get_noise_2d(xl * 7.0, z * 7.0) * 0.09 * (1.0 - kk)      # kenarı girintili (pergelle çizilmiş gibiydi)
 	var ys := PackedFloat32Array()
 	for j in nz_ + 1:
 		var z := lerpf(z0, z1, float(j) / nz_)
@@ -220,7 +221,13 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 				ys[p1] = ham[p0]
 	for j in nz_ + 1:
 		for i in nx + 1:
-			st.add_vertex(Vector3(x + lerpf(-W, W, float(i) / nx), ys[j * (nx + 1) + i], lerpf(z0, z1, float(j) / nz_)))
+			var xl := lerpf(-W, W, float(i) / nx)
+			var z := lerpf(z0, z1, float(j) / nz_)
+			# Sırtta çiğnenmiş, çamurlu bir iz: kıvrılır, eni değişir (tek ton gri şerit gibi duruyordu); köşe rengi ipucuyla çarpılır
+			var iz := absf(xl + ny.get_noise_2d(z * 1.6, 40.0) * 2.6) / (0.75 + 0.7 * absf(ny.get_noise_2d(z * 3.0, 90.0)))
+			var ton := lerpf(0.72, 1.0, smoothstep(0.3, 2.2, iz + nz.get_noise_2d(xl * 3.0, z * 3.0) * 0.5)) * (1.0 + ny.get_noise_2d(xl * 4.0, z * 4.0) * 0.35)
+			st.set_color(Color(ton, ton, ton) if moloz else Color.WHITE)
+			st.add_vertex(Vector3(x + xl, ys[j * (nx + 1) + i], z))
 	for j in nz_:
 		for i in nx:
 			var a := j * (nx + 1) + i
@@ -238,7 +245,7 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 	mi.name = ad
 	mi.mesh = st.commit()
 	# Ovanın toprak dili (çakıl, çatlak): eski moloz dokusu eğimde mermer damarı gibi uzuyor, gece açık gri örtü okunuyordu
-	preload("res://scripts/level/zemin.gd").kutu_zemin(mi, Color("52463a") if moloz else Color("54452f"), "kusatma", {"c_kaya": Color("574a3a")})
+	preload("res://scripts/level/zemin.gd").kutu_zemin(mi, Color("6d5439") if moloz else Color("54452f"), "kusatma", {"c_kaya": Color("574a3a")})
 	mi.set_meta("no_walk", true)
 	parent.add_child(mi)
 	# taşlar: sırtta küçük kırıklar (yürünen yer), omuz ve eteklerde iri bloklar
@@ -251,7 +258,10 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 		var z := rng.randf_range(z0, z1)
 		var y: float = yy.call(xl, z)
 		var tb: float = taban.call(z)
-		var kenar := smoothstep(0.25, 0.75, absf(xl) / W)
+		# İri taşlar öbek öbek (hep kenarda, bordür gibi sıralanıyordu); çiğnenen orta şeritte yalnız ufak kırık
+		var kenar := smoothstep(0.02, 0.3, nz.get_noise_2d(xl * 0.9 + 31.0, z * 0.9)) * smoothstep(0.5, 1.4, absf(xl))
+		if moloz and kenar < 0.05 and rng.randf() < 0.45:
+			continue
 		if y - tb < 0.05 and rng.randf() < 0.55:
 			continue
 		if absf(float(yy.call(xl, z + 0.3)) - float(yy.call(xl, z - 0.3))) > 1.0:

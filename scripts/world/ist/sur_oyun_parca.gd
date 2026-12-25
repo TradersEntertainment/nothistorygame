@@ -705,7 +705,7 @@ class GedikOnarim extends Node3D:
 			if z < zm0:
 				return a.y_teras()
 			return dy - MD if z < zm1 else dy
-		PARCA_._tumsek(self, a.gx, pr["pts"], 6.0, 1.6, taban, C_MOLOZ, "Toprak_GedikMolozRampa", rng)
+		PARCA_._tumsek(self, a.gx, pr["pts"], 6.0, 1.6, taban, C_MOLOZ, "Toprak_GedikMolozRampa", rng, PARCA_.YELPAZE)
 		# üstte kırık taşlar (kaya ağı; kutu değil)
 		var kl: Array = []
 		for i in 40:
