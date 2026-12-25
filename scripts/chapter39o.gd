@@ -835,7 +835,7 @@ func _fire() -> void:
 			if e:      # duman tavanda toplanır: ayakta göz gözü görmez, eğilince önü açılır
 				e.fog_density = lerpf(e.fog_density, 0.05 if stoop else 0.24, minf(1.0, dt * 5.0))
 				e.fog_light_color = e.fog_light_color.lerp(Color("2a2422"), minf(1.0, dt * 5.0))
-				e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.3, minf(1.0, dt * 5.0))
+				e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.42, minf(1.0, dt * 5.0))
 				e.ambient_light_color = e.ambient_light_color.lerp(Color("5a6a98"), minf(1.0, dt * 5.0))
 			# Duman aynı hızla can götürür; ama player.hurt her karede çağrılınca kızıl hasar perdesi hiç sönmüyor, bütün oda
 			# kırmızı-pembe görünüyordu. Can elle düşer, kenardaki kızıl perde yalnız öksürükle, kısa gelir

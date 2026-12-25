@@ -528,12 +528,14 @@ static func bezli_kazik(parent: Node3D, at: Vector3) -> Node3D:
 static func ortu(parent: Node3D, alan: Rect2, y: float, tohum: int, bos: Callable, kat := 1.0) -> void:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = tohum
-	for t: Array in [["ortu_ot_tutami_1", 0.55, 120], ["ortu_ot_tutami_2", 0.5, 110], ["ortu_papatya_kumesi", 0.42, 46], ["ortu_gelincik_kumesi", 0.5, 34],
-			["ortu_cali_1", 1.0, 16], ["ortu_kekik_calisi", 0.6, 24], ["ortu_tas_obegi_1", 0.9, 12], ["ortu_yabani_gul", 1.2, 7]]:
-		if not GModel.var_mi(t[0]):
+	# [tür, gerçek BOY (m), sayı]. Eskiden modelin eni veriliyordu: dar uzun gelincik 1,1 m'yi, başaklı ot 1,4 m'yi buluyordu.
+	# "*": kendi ince saplı ağımız (1:1 ölçülü; hazır modelin sapı parmak, çiçeği tabak kadardı)
+	for t: Array in [["ortu_ot_tutami_1", 0.12, 40], ["ortu_ot_tutami_2", 0.42, 26], ["*ot", 1.0, 620], ["*papatya", 1.0, 90], ["*gelincik", 1.0, 80],
+			["ortu_cali_1", 0.6, 16], ["ortu_kekik_calisi", 0.32, 24], ["tas_grubu_gri", 0.2, 12], ["ortu_yabani_gul", 1.1, 6]]:
+		var kendi := String(t[0]).begins_with("*")
+		if not kendi and not GModel.var_mi(t[0]):
 			continue
-		var kb := GModel.kutu(t[0])
-		var k: float = float(t[1]) / maxf(kb.size.x, 0.001)
+		var k := 1.0 if kendi else float(t[1]) / maxf(GModel.kutu(t[0]).size.y, 0.001)
 		var xf: Array = []
 		# kümeli: iki üç öbek merkezi çevresinde
 		var mer := Vector2.ZERO
@@ -544,8 +546,14 @@ static func ortu(parent: Node3D, alan: Rect2, y: float, tohum: int, bos: Callabl
 			if not alan.has_point(p) or not bool(bos.call(p.x, p.y)):
 				continue
 			xf.append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3.ONE * rn.randf_range(0.75, 1.3)), Vector3(p.x, y, p.y)))
-		if not xf.is_empty():
-			GModel.coklu(parent, t[0], {"uyum": "olcek", "olcek": k, "gomme": 0.03, "ton": Color(0.8, 0.76, 0.7), "doygunluk": 0.68}, xf, false, false, "", 30.0)      # çiğ limon yeşiliydi
+		if kendi and not xf.is_empty():
+			var mi := Scenery.scatter(parent, cicek_ag(String(t[0]).substr(1)), xf, [], cicek_mat())
+			mi.name = "Kir_" + String(t[0]).substr(1)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.set_meta("no_walk", true)
+			mi.set_meta("no_bake", true)
+		elif not xf.is_empty():
+			GModel.coklu(parent, t[0], {"uyum": "olcek", "olcek": k, "gomme": 0.03, "ton": Color(0.62, 0.57, 0.5) if t[0] == "tas_grubu_gri" else Color(0.74, 0.71, 0.62), "doygunluk": 0.52}, xf, false, false, "", 30.0)      # çiğ limon yeşiliydi
 
 
 ## Yere atılmış kumaşlar (yağmadan saçılan top kumaş, örtü, kilim): düz serili dokuma, birkaç uzun kıvrım, bir köşesi üstüne
@@ -1174,3 +1182,132 @@ static func ic_derinlik(parent: Node3D, liste: Array, guc := 2.4) -> void:
 	mi.set_meta("no_bake", true)
 	mi.set_meta("no_walk", true)
 	parent.add_child(mi)
+
+
+static var _cicekler := {}
+static var _cicek_mat: StandardMaterial3D
+
+
+static func cicek_mat() -> StandardMaterial3D:
+	if _cicek_mat == null:
+		_cicek_mat = StandardMaterial3D.new()
+		_cicek_mat.vertex_color_use_as_albedo = true
+		_cicek_mat.vertex_color_is_srgb = true
+		_cicek_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_cicek_mat.roughness = 1.0
+		_cicek_mat.metallic_specular = 0.0
+	return _cicek_mat
+
+
+## İnce saplı kır bitkisi öbeği (1:1 ölçülü, tepe renkli tek ağ): "gelincik" 26-48 cm, "papatya" 14-32 cm, "ot" 12-42 cm
+static func cicek_ag(tur: String) -> ArrayMesh:
+	if _cicekler.has(tur):
+		return _cicekler[tur]
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 4400 + tur.length()
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Kavisli ince şerit; döner: [ucu, ucun yönü]
+	var serit := func(p: Vector3, yon: Vector3, boy: float, en: float, egil: float, c0: Color, c1: Color, sivri: float, n: int) -> Array:
+		var yan := yon.cross(Vector3.UP).normalized().rotated(Vector3.UP, rn.randf_range(-0.7, 0.7))
+		var nr := (Vector3.UP + yon * 0.35).normalized()
+		var on := Vector3.ZERO
+		var son := p
+		var yn := Vector3.UP
+		for i in n + 1:
+			var t := float(i) / n
+			var q := p + Vector3.UP * boy * (t - 0.3 * egil * t * t) + yon * boy * egil * t * t
+			if i > 0:
+				yn = (q - son).normalized()
+				var w0 := yan * en * 0.5 * (1.0 - (t - 1.0 / n) * sivri)
+				var w1 := yan * en * 0.5 * (1.0 - t * sivri)
+				var a0 := c0.lerp(c1, t - 1.0 / n)
+				var a1 := c0.lerp(c1, t)
+				for v: Array in [[son - w0, a0], [son + w0, a0], [q + w1, a1], [son - w0, a0], [q + w1, a1], [q - w1, a1]]:
+					st.set_normal(nr)
+					st.set_color(v[1])
+					st.add_vertex(v[0])
+			son = q
+			on = q
+		return [on, yn]
+	var ucgen := func(a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color, nr: Vector3) -> void:
+		for v: Array in [[a, ca], [b, cb], [c, cc]]:
+			st.set_normal(nr)
+			st.set_color(v[1])
+			st.add_vertex(v[0])
+	var yer := func(yari: float) -> Array:
+		var a := rn.randf() * TAU
+		return [Vector3(cos(a), 0, sin(a)) * yari * sqrt(rn.randf()), Vector3(cos(a + rn.randfn(0.0, 0.8)), 0, sin(a + rn.randfn(0.0, 0.8))).normalized()]
+	match tur:
+		"ot":
+			for i in 26:
+				var y: Array = yer.call(0.15)
+				var basak := i % 6 == 0
+				var u: Array = serit.call(y[0] - Vector3(0, 0.02, 0), y[1], rn.randf_range(0.3, 0.42) if basak else rn.randf_range(0.12, 0.3), 0.004 if basak else rn.randf_range(0.007, 0.013),
+					rn.randf_range(0.1, 0.25) if basak else rn.randf_range(0.2, 0.75), Color("4c5a2e"), Color("8f9a55").lerp(Color("b3a56c"), rn.randf() * 0.7), 0.4 if basak else 0.95, 3)
+				if basak:
+					var bc := Color("a3966a").darkened(rn.randf() * 0.2)
+					serit.call(u[0], y[1], 0.05, 0.011, 0.5, bc.darkened(0.15), bc, 0.8, 2)
+		"papatya":
+			for i in 9:
+				var y: Array = yer.call(0.13)
+				var u: Array = serit.call(y[0] - Vector3(0, 0.02, 0), y[1], rn.randf_range(0.16, 0.32), 0.004, rn.randf_range(0.08, 0.3), Color("4a5c30"), Color("6d7f44"), 0.3, 3)
+				var e := ((u[1] as Vector3) + Vector3(rn.randfn(0.0, 0.25), 0.4, rn.randfn(0.0, 0.25))).normalized()
+				var ex := e.cross(Vector3.RIGHT).normalized()
+				var ez := ex.cross(e)
+				var r := rn.randf_range(0.017, 0.024)
+				for k in 9:
+					var a := TAU * k / 9.0
+					var d := ex * cos(a) + ez * sin(a)
+					var yn2 := ex * -sin(a) + ez * cos(a)
+					var ak := Color("f1ede0").darkened(rn.randf() * 0.08)
+					ucgen.call(u[0] + d * r * 0.2, u[0] + d * r * 0.85 + yn2 * r * 0.27 - e * 0.002, u[0] + d * r * 0.85 - yn2 * r * 0.27 - e * 0.002, ak.darkened(0.12), ak, ak, e)
+				for k in 6:
+					var a := TAU * k / 6.0
+					var b := TAU * (k + 1) / 6.0
+					ucgen.call(u[0] + e * 0.006, u[0] + (ex * cos(a) + ez * sin(a)) * r * 0.36 + e * 0.001, u[0] + (ex * cos(b) + ez * sin(b)) * r * 0.36 + e * 0.001, Color("e2b53a"), Color("c08a24"), Color("c08a24"), e)
+			for i in 14:      # tüy gibi ince yaprak
+				var y: Array = yer.call(0.12)
+				serit.call(y[0] - Vector3(0, 0.01, 0), y[1], rn.randf_range(0.06, 0.14), 0.007, rn.randf_range(0.4, 1.0), Color("44552b"), Color("74854a"), 0.8, 2)
+		"gelincik":
+			for i in 6:
+				var y: Array = yer.call(0.15)
+				var tomur := i == 5
+				var u: Array = serit.call(y[0] - Vector3(0, 0.02, 0), y[1], rn.randf_range(0.26, 0.36) if tomur else rn.randf_range(0.28, 0.48), 0.0045, rn.randf_range(0.06, 0.26), Color("4a5a30"), Color("6c7a45"), 0.2, 4)
+				if tomur:      # boynu bükük tomurcuk
+					var uc: Vector3 = u[0]
+					serit.call(uc, y[1], -0.028, 0.013, -0.7, Color("5f6f3c"), Color("7b8a50"), 0.5, 2)
+					continue
+				var e := ((u[1] as Vector3) + Vector3(rn.randfn(0.0, 0.3), 0.5, rn.randfn(0.0, 0.3))).normalized()
+				var ex := e.cross(Vector3.RIGHT).normalized()
+				var ez := ex.cross(e)
+				var r := rn.randf_range(0.028, 0.041)
+				var kz := Color("b92a1c").lerp(Color("cf4526"), rn.randf())
+				for k in 4:      # iki sıra kâğıt gibi taç yaprağı
+					var a0 := TAU * k / 4.0 + (0.2 if k % 2 else 0.0)
+					var ic := 0.9 if k % 2 else 1.0
+					var ps: Array = []
+					for h in 2:
+						for s in 3:
+							var a := a0 + (s - 1) * 0.82
+							var rr: float = r * ic * [0.5, 1.0][h] * (1.0 + 0.1 * sin(s * 2.4 + k * 1.7 + i))
+							var yk: float = r * ([0.2, 0.62][h] + 0.12 * sin(s * 3.1 + k * 2.0 + i * 1.3) * h)
+							ps.append((u[0] as Vector3) + (ex * cos(a) + ez * sin(a)) * rr + e * yk)
+					var dip: Vector3 = u[0]
+					var kk := kz.darkened(0.55)
+					var ko := kz.darkened(0.16)
+					var kd := kz.lightened(0.07 * (k % 2))
+					for s in 2:
+						ucgen.call(dip, ps[s], ps[s + 1], kk, ko, ko, e)
+						ucgen.call(ps[s], ps[s + 3], ps[s + 4], ko, kd, kd, e)
+						ucgen.call(ps[s], ps[s + 4], ps[s + 1], ko, kd, ko, e)
+				for k in 5:      # koyu göbek
+					var a := TAU * k / 5.0
+					var b := TAU * (k + 1) / 5.0
+					ucgen.call(u[0] + e * 0.014, u[0] + (ex * cos(a) + ez * sin(a)) * 0.007 + e * 0.004, u[0] + (ex * cos(b) + ez * sin(b)) * 0.007 + e * 0.004, Color("4a5236"), Color("1c1614"), Color("1c1614"), e)
+			for i in 11:      # dipte parçalı yaprak
+				var y: Array = yer.call(0.11)
+				serit.call(y[0] - Vector3(0, 0.01, 0), y[1], rn.randf_range(0.08, 0.17), 0.014, rn.randf_range(0.5, 1.1), Color("43542c"), Color("73834a"), 0.9, 2)
+	var m := st.commit()
+	_cicekler[tur] = m
+	return m

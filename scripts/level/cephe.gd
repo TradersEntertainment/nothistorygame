@@ -334,3 +334,78 @@ static func is_lekeleri(parent: Node3D, tur: String, xf: Array, koyu := 0.85) ->
 
 static func yer_xf(p: Vector3, cap: float, yaw: float, uzun := 1.0) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(cap, cap * uzun, 1.0)), p)
+
+
+## Dökülmüş sıva: kenarı kırık açık harç, altından tuğla sıraları
+static func dokuk(d: Dressing, r: RandomNumberGenerator, x: float, y: float, en: float, boy: float, harc := Color("8f8370")) -> void:
+	var n := maxi(3, int(boy * 2.0 / 0.075))
+	for i in n:
+		var v := (i + 0.5) / n * 2.0 - 1.0
+		var yari := en * sqrt(1.0 - v * v) * r.randf_range(0.72, 1.08)
+		var kay := r.randf_range(-0.05, 0.05)
+		d.box(Vector3(yari * 2.0 + 0.05, 0.078, 0.02), Vector3(x + kay, y + v * boy, 0.008), harc.darkened(0.12))
+		var bx := -yari + (0.0575 if i % 2 == 0 else 0.0)
+		while bx < yari - 0.06:
+			var bw := minf(0.225, yari - bx)
+			d.box(Vector3(bw - 0.018, 0.056, 0.03), Vector3(x + kay + bx + bw * 0.5, y + v * boy, 0.01), TUGLA.lightened(0.1).darkened(r.randf() * 0.32))
+			bx += 0.235
+
+
+## Sıva çatlağı: y'den aşağı kırıla kırıla inen, incelen çizgi
+static func catlak(d: Dressing, r: RandomNumberGenerator, x: float, y: float, boy: float) -> void:
+	var a := r.randf_range(-0.4, 0.4)
+	var kal := boy
+	var i := 0
+	while kal > 0.02 and i < 14:
+		var l := minf(kal, r.randf_range(0.12, 0.26))
+		a = clampf(a + r.randf_range(-0.9, 0.9), -0.95, 0.95)
+		var s := Vector3(sin(a), -cos(a), 0) * l
+		d.box(Vector3(lerpf(0.006, 0.017, kal / boy), l * 1.08, 0.006), Vector3(x, y, 0.001) + s * 0.5, Color("4d4438"), Vector3(0, 0, rad_to_deg(a)))
+		x += s.x
+		y += s.y
+		kal -= l * 0.8
+		i += 1
+
+
+## Ev kitinin (IstEvler) açıkta kalan yan duvarı dümdüz boştu: kat kirişi ve kiriş başları, kepenkli pencereler, zemin katta
+## parmaklıklı ışık deliği, dökülmüş sıva, çatlak. D: duvarın eni, H: saçak, gf: zemin kat; cati: ahşap çatkılı üst kat
+static func yan_duvar(d: Dressing, r: RandomNumberGenerator, D: float, H: float, gf: float, agac: Color, kepenk: Color, siva: Color, cati := false) -> void:
+	var y2 := D * 0.5
+	if H > gf + 0.5:
+		d.box(Vector3(D - 0.04, 0.17, 0.08), Vector3(0, gf + 0.02, 0.02), agac)
+		for k in int(D / 0.95):
+			d.box(Vector3(0.12, 0.13, 0.16), Vector3(-y2 + 0.55 + k * 0.95, gf - 0.13, 0.03), agac.darkened(0.18))
+	var kat := maxi(0, roundi((H - gf) / 2.7))
+	var n := 2 if D >= 7.5 else 1
+	var px: Array = []
+	for k in n:
+		px.append((k - (n - 1) * 0.5) * D * 0.46 + r.randf_range(-0.3, 0.3))
+	for fl in kat:
+		var wy := IstEvler.pencere_y(gf, H, fl, true)
+		if wy < 0.0:
+			continue
+		for x: float in px:
+			pencere(d, r, x, wy, 0.74, 1.02, agac, kepenk, [26.0, 0.0, 58.0, 12.0][r.randi() % 4], TAS)
+			catlak(d, r, x + 0.42 * (1.0 if r.randf() < 0.5 else -1.0), wy - 0.62, r.randf_range(0.4, 0.8))
+		var y0 := gf + 0.1 + fl * 2.7
+		var y1 := minf(y0 + 2.6, H - 0.12)
+		if cati:
+			for x: float in [-y2 + 0.09, y2 - 0.09, (px[0] as float) - 0.95, (px[-1] as float) + 0.95]:
+				d.box(Vector3(0.15, y1 - y0, 0.06), Vector3(clampf(x, -y2 + 0.09, y2 - 0.09), (y0 + y1) * 0.5, 0.015), agac.darkened(r.randf() * 0.12))
+			for s: float in [-1.0, 1.0]:
+				var gx := absf(s * (y2 - 0.12) - ((px[-1] if s > 0.0 else px[0]) as float) - s * 0.95)
+				if gx > 0.5:
+					d.box(Vector3(0.13, Vector2(gx, y1 - y0).length() - 0.1, 0.05), Vector3(s * (y2 - 0.12 - gx * 0.5), (y0 + y1) * 0.5, 0.01), agac.darkened(0.08), Vector3(0, 0, s * rad_to_deg(atan2(gx, y1 - y0))))
+		else:
+			for k in 2:
+				var x := r.randf_range(-y2 + 0.8, y2 - 0.8)
+				var bos := true
+				for q: float in px:
+					bos = bos and absf(q - x) > 1.25
+				if bos:
+					dokuk(d, r, x, r.randf_range(y0 + 0.5, y1 - 0.5), r.randf_range(0.3, 0.62), r.randf_range(0.2, 0.36), siva)
+	# Zemin katta parmaklıklı küçük ışık deliği
+	var ix := r.randf_range(-y2 * 0.55, y2 * 0.55)
+	pencere(d, r, ix, gf - 0.95, 0.46, 0.5, agac.darkened(0.1), kepenk, -1.0, TAS)
+	for k in 3:
+		d.box(Vector3(0.022, 0.5, 0.022), Vector3(ix - 0.12 + k * 0.12, gf - 0.95, 0.075), DEMIR)

@@ -330,7 +330,7 @@ func _oda(side: float, z: float, h: float) -> void:
 			["esya_testi", 0.6, 0.765, -0.02, Vector3(0.17, 0.25, 0.17), 120.0], ["esya_corba_kasesi", 0.55, 0.765, -0.42, Vector3(0.19, 0.09, 0.19), 0.0]]:
 		Mutfak.esya(self, e[0], yer.call(e[1], e[2], e[3]), e[4], e[5])
 	Mutfak.sandik(self, yer.call(6.42, 0.0, 0.45), Vector3(0.95, 0.52, 0.5), 90.0, Color(0.62, 0.5, 0.4))
-	Kir.yer_bezleri(self, [[yer.call(3.3, 0.02, 0.75), 0.25, Vector2(2.3, 1.5), Color("74332c")]], 3937)
+	Kir.yer_bezleri(self, [[yer.call(3.3, 0.02, 0.75), 0.25, Vector2(2.3, 1.5), Color("5c2f2a")]], 3937)
 	Kir.dip_golgesi(self, [[yer.call(6.42, 0.034, 0.45), 0.95, 1.4, 0.0], [yer.call(6.2, 0.034, 2.1), 1.5, 2.6, 0.0], [yer.call(0.62, 0.034, -0.35), 0.95, 1.5, 0.0], [yer.call(1.9, 0.034, -0.07), 0.75, 0.6, 0.5]])
 	Kir.sayfalar(self, [[yer.call(0.66, 0.76, -0.62), 0.3], [yer.call(1.5, 0.025, -0.95), 1.4], [yer.call(2.2, 0.025, -0.6), 2.6]], 3938)
 
@@ -369,9 +369,10 @@ func _oda_yangini(n: Node3D, side: float, z: float) -> void:
 		[yer.call(4.85, 0.06, -3.45), 0.48, 1.7], [yer.call(3.95, 0.03, -3.5), 0.46, 1.45], [yer.call(3.2, 0.03, -3.52), 0.28, 0.75],
 		[yer.call(6.66, 1.05, -2.45), 0.34, 1.15], [yer.call(6.66, 0.95, -1.55), 0.27, 0.95], [yer.call(5.35, 1.0, -3.6), 0.34, 1.15], [yer.call(4.4, 0.85, -3.6), 0.25, 0.9]]
 	Kir.yangin_coklu(n, ates + _kiris_alevi(kl))
-	var tavan: Array = [[yer.call(6.35, 2.12, -2.75), 0.36, 0.55], [yer.call(6.45, 2.15, -1.75), 0.26, 0.45]]
+	# Köşede alev duvardan tavana kesintisiz çıkar; kirişlerde alttan yalar (kiriş altı 2,56 m: 2,2 m'de boşlukta duruyordu)
+	var tavan: Array = [[yer.call(6.55, 1.55, -3.0), 0.42, 1.35], [yer.call(6.62, 1.6, -2.1), 0.34, 1.2], [yer.call(5.85, 1.6, -3.5), 0.36, 1.25], [yer.call(5.0, 1.65, -3.58), 0.27, 1.0]]
 	for q: Array in [[5.6, -3.3, 0.32], [4.9, -3.3, 0.26], [4.15, -3.3, 0.2], [5.85, -2.36, 0.3], [5.1, -2.36, 0.22], [6.2, -1.42, 0.2]]:      # tavan kirişleri boyunca
-		tavan.append([yer.call(q[0], 2.2, q[1]), q[2], float(q[2]) * 1.5])
+		tavan.append([yer.call(q[0], 2.47, q[1]), q[2], float(q[2]) * 1.35])
 	Kir.yangin_coklu(n, tavan)
 	for a: Array in [ates[0], ates[2], ates[5]]:
 		Flame.glow(n, (a[0] as Vector3) + Vector3(0, float(a[2]) * 0.35, 0), 1.1, 0.28, Color("ffd890"), Color("ff7a20"))      # büyük hale duvarı kesip keskin üçgen bırakıyordu
@@ -396,7 +397,7 @@ func _oda_yangini(n: Node3D, side: float, z: float) -> void:
 	Mutfak.koz_yatagi(ky, 0.3, 0.45, 39)
 	# Sıcak ışık yalnız ateşin çevresinde: oda soğuk ve loş kalır (bütün oda tek ton patlak pembeydi)
 	var l := OmniLight3D.new()
-	l.light_color = Color("ff8a3a")
+	l.light_color = Color("ffa566")
 	l.light_energy = 2.3
 	l.set_meta("base", 2.3)
 	l.omni_range = 4.6
@@ -416,28 +417,58 @@ func _oda_yangini(n: Node3D, side: float, z: float) -> void:
 	for q: Array in [[yer.call(6.77, 1.5, -2.6), ic * PI * 0.5, 2.2, 2.9], [yer.call(5.6, 1.5, -3.67), 0.0, 2.4, 2.9], [yer.call(6.77, 1.2, -1.2), ic * PI * 0.5, 1.5, 2.3], [yer.call(3.9, 1.2, -3.67), 0.0, 1.4, 2.2],
 			[yer.call(-0.06, 2.35, -2.0), ic * PI * 0.5, 1.7, 1.9], [yer.call(-0.06, 0.15, 0.0), ic * PI * 0.5, 1.9, 1.9], [yer.call(-0.06, 2.9, 3.05), ic * PI * 0.5, 1.1, 1.7]]:
 		dil.append(Transform3D(Basis(Vector3.UP, float(q[1])) * Basis.from_scale(Vector3(q[2], q[3], 1)), q[0]))
-	# Bütün duvarlarda ince is: dışarıdaki (gölgesiz) yangın ışıkları içeri sızıyor, ak sıvayı pembe pembe parlatıyordu
-	var iz := Gradient.new()
-	iz.set_color(0, Color(0.10, 0.07, 0.055, 0.86))
-	iz.set_color(1, Color(0.17, 0.12, 0.09, 0.42))
-	var iz2 := GradientTexture2D.new()
-	iz2.gradient = iz
-	iz2.fill_from = Vector2(0.5, 0.0)
-	iz2.fill_to = Vector2(0.5, 1.0)
-	iz2.width = 8
-	iz2.height = 64
-	var im := StandardMaterial3D.new()
-	im.albedo_texture = iz2
-	im.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	im.roughness = 1.0
-	im.metallic_specular = 0.0
+	# Duvarlarda ve döşemede is örtüsü: alevden uzaklaştıkça koyu ve soğuk, ateşin çevresinde ılık; tavandan inen akıntılar,
+	# yer yer lekeler (oda baştan başa tek ton kırmızı-kahveydi)
+	var ish := Shader.new()
+	ish.code = """
+shader_type spatial;
+render_mode unshaded, depth_draw_never, shadows_disabled, blend_mix;
+uniform vec3 ates;
+uniform float taban;
+uniform float yer;
+varying vec3 wp;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), u.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), u.x), u.y); }
+float fb(vec2 p) { return n2(p) * 0.55 + n2(p * 2.1 + 3.7) * 0.3 + n2(p * 4.3 + 9.1) * 0.15; }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float d = length((wp - ates) * vec3(1.0, 0.75, 1.0));
+	vec2 p = mix(vec2(wp.x + wp.z, wp.y), wp.xz, yer);
+	float n = fb(p * 1.25);
+	float uzak = smoothstep(1.5, 4.7, d + (n - 0.5) * 1.3);
+	float yuk = clamp((wp.y - taban) / 2.75, 0.0, 1.0);
+	float ak = fb(vec2(p.x * 4.6, p.y * 0.55));
+	float is = smoothstep(0.36, 0.98, yuk + (ak - 0.5) * 0.62 + (n - 0.5) * 0.3) * (1.0 - yer);
+	float leke = smoothstep(0.54, 0.74, fb(p * 0.9 + 17.0)) * 0.42;
+	float dip = smoothstep(0.16, 0.0, yuk) * 0.3 * (1.0 - yer);
+	float a = mix(0.20, 0.76, uzak);
+	a = 1.0 - (1.0 - a) * (1.0 - leke) * (1.0 - is * 0.9) * (1.0 - dip);
+	a = mix(a, mix(0.0, 0.66, uzak) + leke * 0.4, yer);
+	ALBEDO = mix(vec3(0.045, 0.022, 0.013), vec3(0.021, 0.025, 0.036), uzak) * (0.75 + 0.5 * n);
+	ALPHA = clamp(a, 0.0, 0.95);
+}
+"""
+	var im := ShaderMaterial.new()
+	im.shader = ish
+	im.set_shader_parameter("ates", yer.call(6.0, 0.7, -2.8))
+	im.set_shader_parameter("taban", ROOM_Y)
+	im.set_shader_parameter("yer", 0.0)
 	im.render_priority = -1
+	var dm: ShaderMaterial = im.duplicate()
+	dm.set_shader_parameter("yer", 1.0)
+	var dq := QuadMesh.new()
+	var dmi := Scenery.scatter(self, dq, [Transform3D(Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(6.6, 7.4, 1)), yer.call(3.5, 0.031, 0))], [], dm)
+	dmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	dmi.set_meta("no_walk", true)
+	dmi.set_meta("no_bake", true)
 	var ix: Array = []
 	for q: Array in [[yer.call(6.79, 1.46, 0), ic * PI * 0.5, 7.4], [yer.call(3.5, 1.46, -3.69), 0.0, 6.6], [yer.call(3.5, 1.46, 3.69), PI, 6.6]]:
 		ix.append(Transform3D(Basis(Vector3.UP, float(q[1])) * Basis.from_scale(Vector3(float(q[2]), 2.94, 1)), q[0]))
 	var imi := Scenery.scatter(self, QuadMesh.new(), ix, [], im)
 	imi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	imi.set_meta("no_walk", true)
+	imi.set_meta("no_bake", true)
 	# Duvarın geri kalanında yumuşak is perdesi: tavandan tabana solar (üstteki koyu bant düz bir çizgiyle bitiyordu)
 	var perde: Array = []
 	for t: Transform3D in ust.slice(0, 12):
