@@ -58,6 +58,7 @@ func _ready() -> void:
 	add_child(walls)
 	walls.build_guards([])
 	preload("res://scripts/level/savas_alani.gd").hucum.call_deferred(self, 0.0, Rect2(-40.0, 9.0, 80.0, 44.0), 30)      # surdan görünen çiğnenmiş ova
+	preload("res://scripts/level/savas_alani.gd").yuruyus_izi.call_deferred(self, WALK, -18.6, 18.6, Blachernae.WALL_Z0, Blachernae.WALL_Z1 - 0.6, LADDERS)
 	walls.night_assault(LADDERS + [6.0, -6.0], false)
 	emperor = Person.new({"coat": Color("5a2a6a"), "pants": Color("3a1a4a"), "hat": "stemma", "face": "emperor", "beard": true,
 		"mustache": true, "hair": Color("6a6a6a"), "robe": Color("5a2a6a")})

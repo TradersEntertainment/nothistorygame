@@ -123,6 +123,7 @@ func _build() -> void:
 	# Hücumun geçtiği toprak: çamur yollar, çukurlar, kırık kalaslar (merdivenin yolu, çalı ve başlangıç boş)
 	SavasAlani.hucum.call_deferred(self, 0.0, Rect2(-40.0, 9.0, 80.0, 44.0), 30, func(p: Vector3) -> bool:
 		return absf(p.x - CLIMB_X) < 2.4 or (p.z > 36.0 and absf(p.x - CLIMB_X) < 6.0) or Vector2(p.x - BUSH.x, p.z - BUSH.z).length() < 2.5)
+	SavasAlani.yuruyus_izi.call_deferred(self, Blachernae.WALK_Y, -18.6, 18.6, Blachernae.WALL_Z0, Blachernae.WALL_Z1 - 0.6, [CLIMB_X, CLIMB_X - 6.0], 12)
 	_bush(BUSH)
 	_bush(Vector3(TOWER_X + 1.0, 0.0, Blachernae.WALL_Z1 + 7.4))
 	zaganos = Person.new({"coat": Color("2e6a3a"), "pants": Color("e8e0d0"), "hat": "turban", "beard": true, "mustache": true,

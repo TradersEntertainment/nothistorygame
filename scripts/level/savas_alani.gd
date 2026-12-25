@@ -500,3 +500,43 @@ static func hucum(parent: Node3D, y: float, alan: Rect2, tohum := 9, kac := Call
 	Zemin.asinma_uygula(a)
 	cukurlar(parent, ck, tohum)
 	enkaz(parent, en, tohum)
+
+
+## Sur yolunda haftaların izi: atılmaya hazır taş yığınları (dişlerin dibinde), saplı ve kırık oklar, kopmuş taş kırığı,
+## tahta parçası, is ve kuru kan. Yalnız görünüş; yolun ortası boş kalır. x0..x1 boyunca, z0 iç kenar, z1 dış kenar.
+static func yuruyus_izi(parent: Node3D, y: float, x0: float, x1: float, z0: float, z1: float, bos := [], tohum := 11) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum
+	var acik := func(x: float, pay: float) -> bool:
+		for b: float in bos:
+			if absf(x - b) < pay:
+				return false
+		return true
+	var leke: Array = []
+	var en: Array = []
+	var ok: Array = []
+	var yigin: Array = []
+	var n := int((x1 - x0) / 2.4)
+	for i in n:
+		var x := lerpf(x0, x1, (i + rng.randf_range(0.2, 0.8)) / n)
+		leke.append([Vector3(x, y + 0.012, rng.randf_range(z0 + 0.5, z1 - 0.6)), rng.randf_range(0.18, 0.6)])
+		en.append([Vector3(x, y, z1 - rng.randf_range(0.15, 0.5)), 0.5, 0 if i % 3 else 1, rng.randi_range(3, 7)])
+		if i % 2 == 0:
+			en.append([Vector3(x + 0.8, y, z0 + 0.45), 0.4, 0, rng.randi_range(2, 5)])
+		if i % 4 == 1 and acik.call(x, 1.6):
+			for q: Vector3 in [Vector3(-0.27, 0, 0), Vector3.ZERO, Vector3(0.27, 0, 0), Vector3(-0.13, 0, -0.24), Vector3(0.14, 0, -0.23), Vector3(-0.13, 0.21, -0.1), Vector3(0.13, 0.21, -0.1)]:
+				yigin.append(Vector3(x, y + 0.125, z1 - 0.32) + q)
+		for k in rng.randi_range(0, 2):      # ovadan dik inen oklar: temren taş arasına girmiş, ya da yerde yatan
+			var p := Vector3(x + rng.randf_range(-1.2, 1.2), y, rng.randf_range(z0 + 0.4, z1 - 0.5))
+			if rng.randf() < 0.4:
+				var yon := Vector3(rng.randf_range(-0.35, 0.35), -1.0, -rng.randf_range(0.35, 0.9)).normalized()
+				ok.append(Transform3D(Basis.looking_at(-yon, Vector3.RIGHT), p - yon * 0.44))
+			else:
+				ok.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p + Vector3(0, 0.022, 0)))
+	lekeler(parent, leke, Color(0.1, 0.075, 0.06, 0.6), tohum)
+	enkaz(parent, en, tohum)
+	if not ok.is_empty():
+		var m := Scenery.scatter(parent, Assault.arrow_mesh(), ok, [], Scenery._vc_mat())
+		m.set_meta("no_walk", true)
+	if not yigin.is_empty():
+		load("res://scripts/world/ist/surlar_ayrinti.gd")._gulleler(parent, yigin, 0.13)
