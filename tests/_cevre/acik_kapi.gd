@@ -62,6 +62,15 @@ func _ready() -> void:
 			kose = maxf(kose, a.zemin(x, z))
 	bak("egimde oturdu", absf(kose) < 0.02, "en_yuksek_kose=%.3f y=%.2f" % [kose, a.global_position.y])
 	a.queue_free()
+	var tp := KAPI.kur(self, Transform3D(Basis.IDENTITY, Vector3(-15, 0, 0)), "", {"toprak": Color("6b5a3c")})
+	for i in 6:
+		await get_tree().physics_frame
+	var isik := tp.find_children("KapiIsigi*", "MeshInstance3D", true, false)
+	var tepe := 0.0
+	for v: Vector3 in ((isik[0] as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array) if not isik.is_empty() else PackedVector3Array():
+		tepe = maxf(tepe, v.y)
+	bak("toprakli kapi: isik topragin ustunde", tp._yer_m.size() == 2 and tepe > 0.05 and tepe < 0.35, "levha=%d tepe=%.3f" % [tp._yer_m.size(), tepe])
+	tp.queue_free()
 	# 2: açılma ve kilit
 	var say := [0, 0, 0]
 	var k := KAPI.kur(self, Transform3D(Basis.IDENTITY, Vector3.ZERO), "", {"degistir": func() -> void: say[0] += 1})
