@@ -852,7 +852,7 @@ static func tabela(parent: Node3D, pos: Vector3, text: String, rot := 0.0, asma 
 	if not dr.is_empty():
 		direkler(kok, dr, Color("7a5a3a"), hash(text))
 	for k in 2:
-		esya(kok, "esya_kalas", Vector3(0, 1.70 + k * 0.232, 0), Vector3(2.0, 0.272, 0.045), 180.0 * k, {"ana": "", "ton": Color(0.74, 0.58, 0.45)})
+		esya(kok, "esya_kalas", Vector3(0, 1.70 + k * 0.212, 0), Vector3(2.0, 0.292, 0.044 + k * 0.007), 180.0 * k, {"ana": "", "ton": Color(0.74, 0.58, 0.45)})
 	for yuz: float in [0.0, 180.0]:
 		var n := Vector3(0, 0, 0.036) if yuz == 0.0 else Vector3(0, 0, -0.036)
 		# Koyu tahtaya kireç boyayla elle yazı (gündüz de gece ateş ışığında da okunur); eskisi kalın tırnaklı matbaa harfiydi

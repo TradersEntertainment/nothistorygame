@@ -46,6 +46,34 @@ static func kur(g: Node3D) -> void:
 	Mutfak.sandik(k, Vector3(10.22, 0, 0.45), Vector3(0.7, 0.5, 0.52), -4.0)
 	Mutfak.cuval(k, Vector3(12.95, 0, -0.35), Vector3(0.6, 0.62, 0.5), 25.0)
 	Mutfak.cuval(k, Vector3(10.35, 0, -0.45), Vector3(0.56, 0.52, 0.5), 80.0, Color(0.84, 0.74, 0.6))
+	# Yükü taşıyan hamal, denklerin başında sayan tayfa: yüz yüze (limanda yük taşıyan kimse yoktu)
+	var kisi: Array = [
+		[{"coat": Color("8a6a4a"), "pants": Color("3a2a1e"), "hat": "none", "mustache": true, "skin": Color("c89070")}, "venedik_denizci", Vector3(12.2, 0, -1.75), Vector3(10.7, 0, -1.2), "sack"],
+		[{"coat": Color("5a6a4a"), "pants": Color("3a3a3a"), "hat": "turban", "beard": true}, "osm_isci", Vector3(10.75, 0, -1.3), Vector3(12.2, 0, -1.75), ""]]
+	for q: Array in kisi:
+		var p := Person.new(q[0])
+		p.set_meta("gderi_tip", q[1])
+		p.set_meta("no_chat", true)
+		p.set_meta("no_yield", true)
+		p.position = q[2]
+		p.rotation.y = atan2((q[3] as Vector3).x - (q[2] as Vector3).x, (q[3] as Vector3).z - (q[2] as Vector3).z)
+		k.add_child(p)
+		if q[4] != "":
+			p.carry(q[4])
+		else:
+			p.set_activity("sohbet_el")
+	# Taş hep aynı kuruluktaydı: kıyıya vuran suyun ıslağı, küplerden sızan yağ, çuvaldan dökülen tahıl
+	var is_: Array = []
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 10
+	for i in 26:
+		var x := -26.0 + i * 2.1 + rn.randf_range(-0.7, 0.7)
+		is_.append([Vector3(x, 0.006 + i * 0.0002, rn.randf_range(0.55, 1.0)), Vector2(rn.randf_range(1.6, 3.4), rn.randf_range(0.7, 1.5)), Color(0.11, 0.1, 0.09, rn.randf_range(0.34, 0.55)), rn.randf_range(-0.2, 0.2)])
+	for u: Vector3 in [Vector3(-3.0, 0, 0.7), Vector3(-1.6, 0, 0.75), Vector3(-11.6, 0, -0.2), Vector3(1.75, 0, 0.3)]:      # ağın ve sepetin damlattığı su
+		is_.append([u + Vector3(0, 0.012, 0), Vector2(1.7, 1.1), Color(0.1, 0.09, 0.08, 0.5), rn.randf() * 3.0])
+	is_.append([Vector3(9.35, 0.012, -0.72), Vector2(0.9, 0.7), Color(0.16, 0.09, 0.05, 0.5), 0.4])
+	load("res://scripts/level/karadan_kit.gd").lekeler(k, is_)
+	Mutfak.tane_dokuntu(k, Vector3(10.4, 0.004, -0.86), 0.34, 0.035, Color("c9a860"), 12)
 	# Amforalar denklere yaslı; yerde çapa; babaların dibinde halat
 	var Gemi: GDScript = load("res://scripts/level/gemi.gd")
 	var ag: RefCounted = Gemi.get("Ag").new()
