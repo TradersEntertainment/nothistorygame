@@ -208,6 +208,9 @@ static func _kanatlar(gw: float, hk: float, yan: float) -> Node3D:
 		if yan == 0.0:
 			IstSurlarKapi.kanat_ag(tahta, demir, -w, -0.012, hk, -KAL * 0.5, KAL, hk * 3.0)
 			IstSurlarKapi.kanat_ag(tahta, demir, 0.012, w, hk, -KAL * 0.5, KAL, hk * 3.0 + 7.0)
+			# bini pervazı: iki kanadın arasından gün ışığı sızmaz (iki yüzde)
+			tahta.kutu(Vector3(0, 0, -KAL * 0.5 - 0.05), Vector3.RIGHT, Vector3.BACK, 0.17, hk - 0.02, 0.055, Color(0.35, 0.29, 0.235))
+			tahta.kutu(Vector3(0, 0, KAL * 0.5 - 0.005), Vector3.RIGHT, Vector3.BACK, 0.14, hk - 0.02, 0.045, Color(0.33, 0.27, 0.22))
 		else:      # y ekseninde yarım dönecek: menteşeden ortaya doğru uzanan kanat ters yanda kurulur
 			IstSurlarKapi.kanat_ag(tahta, demir, minf(yan * w, 0.0), maxf(yan * w, 0.0), hk, -KAL * 0.5, KAL, hk * 3.0 + yan * 7.0)
 		_kanat_ag[kimlik] = [(tahta.st as SurfaceTool).commit(), (demir.st as SurfaceTool).commit()]

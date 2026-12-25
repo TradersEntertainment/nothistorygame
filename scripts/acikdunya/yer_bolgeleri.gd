@@ -142,10 +142,14 @@ static func v1() -> Array:
 		o.append(yap("kapi_kara_%d" % i, "kapi", func(p: Vector3) -> bool:
 			return absf(p.x - gx) < 9.0 and p.z > -14.0 and p.z < (34.0 if EskiKapi.acik_kurulsun(kad) else 16.7), -1,
 			{"kutu": Rect2(gx - 9.0, -14.0, 18.0, 48.0)}))
-	# Sur önü (yalnız kuşatmada): dış surun dibinden hendeğin ova yakasına. Uyarı da ok da surun üstünden gelir (sur_onu.gd)
-	o.append(yap("sur_onu", "sur_onu", func(p: Vector3) -> bool: return EskiKapi.kusatma and p.y < 6.0 and p.z > 16.7 and p.z < 38.0, -1,
-		{"kutu": Rect2(World1453.WALL_N_X, 16.7, 700.0 - World1453.WALL_N_X, 21.3), "uzaktan": true,
-			"gozcu": func(p: Vector3) -> Vector3: return Vector3(p.x, 10.0, 19.0)}))
+	# Sur önü (yalnız kuşatmada): dış surun dibinden hendeğin birkaç adım ötesine. Uyarı da ok da surun üstünden gelir (sur_onu.gd);
+	# hendeğe inene yandaki kuleden atılır (önündeki korkuluk dibi kapatır)
+	o.append(yap("sur_onu", "sur_onu", func(p: Vector3) -> bool: return EskiKapi.kusatma and p.y < 6.0 and p.z > 16.7 and p.z < 43.0, -1,
+		{"kutu": Rect2(World1453.WALL_N_X, 16.7, 700.0 - World1453.WALL_N_X, 26.3), "uzaktan": true,
+			"gozcu": func(p: Vector3) -> Vector3: return Vector3(p.x, 10.0, 19.0) if p.y > -1.5 else Vector3(p.x + 14.0, 12.5, 21.0)}))
+	# İki sur arası (peribolos) savunanın yeridir: kuşatmada şehrin kuralı geçer
+	o.append(yap("peribolos", "sehir", func(p: Vector3) -> bool: return p.y > -1.5 and p.y < 6.0, -1,
+		{"kutu": Rect2(World1453.WALL_N_X, -6.0, 700.0 - World1453.WALL_N_X, 22.7)}))
 	for i in World1453.HORN_GATE_Z.size():
 		var hm := Vector2(World1453.HORN_S_X, float(World1453.HORN_GATE_Z[i]))
 		o.append(yap("kapi_halic_%d" % i, "kapi", daire(hm, 11.0), -1, {"kutu": daire_kutu(hm, 11.0)}))

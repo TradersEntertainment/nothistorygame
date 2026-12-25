@@ -6,7 +6,7 @@ const Kapi := preload("res://scripts/world/ist/eski_kapi.gd")
 const YER := "C:/oyun/kare/ajan/acikdunya/"
 var ch: Node
 var pl: Player
-var ad := "sur"
+var ad := "kapi9"
 var kapi := "romanos"
 var isler := ["it", "dinle", "dinleme", "ic", "ac"]
 var _f: Node3D
@@ -56,6 +56,26 @@ func yuru(sn: float, bitince := Callable()) -> void:
 	Input.action_release("move_forward")
 
 
+## Bölümün telsiz soruları denemeyi durdurmasın: satırı geçer, "Şimdi olmaz" der
+func _process(_d: float) -> void:
+	var hud: Hud = ch.get("hud") if ch != null else null
+	if hud == null or Engine.get_process_frames() % 20 != 0:
+		return
+	if hud.is_choosing():
+		_tus(KEY_2)
+	elif hud.line_open:
+		_tus(KEY_E)
+
+
+func _tus(k: Key) -> void:
+	for b: bool in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = k
+		e.physical_keycode = k
+		e.pressed = b
+		Input.parse_input_event(e)
+
+
 func say(s: String) -> void:
 	print("SURCEK %5.1f %s · dünya %s" % [(Time.get_ticks_msec() - _t0) / 1000.0, s, str(dz().snappedf(0.1))])
 
@@ -87,7 +107,7 @@ func _ready() -> void:
 	if "it" in isler:      # kapıyı omuzlar
 		koy(_gx + 0.4, 22.0, kb)
 		await bekle(0.6)
-		await yuru(4.0)
+		await yuru(10.0)
 		say("kapıya yürüdü: z %.1f (kanat 16,9)" % dz().z)
 		await kare("1_kapiya_dayandi")
 	_yk = YK.kur(ch, pl, hud, {"saat": func() -> float: return 12.0})
@@ -107,7 +127,7 @@ func _ready() -> void:
 		say("dinleyip döndü, yakalanma=%d" % _yk.caught)
 	if "dinleme" in isler:
 		var hp := pl.hp
-		koy(_gx + 1.5, 46.0, kb)
+		koy(_gx + 1.5, 47.0, kb)
 		_yk.sustur()
 		_yk._af = 0.0
 		await bekle(0.6)
@@ -123,16 +143,16 @@ func _ready() -> void:
 	if "ic" in isler:      # surun içi: nöbetçi aynı yandan gelir
 		_yk.sustur()
 		_yk._af = 0.0
-		koy(_gx, 9.5, kb)
+		koy(_gx + 5.0, 8.0, kb)
 		await bekle(0.8)
 		await kare("6_kapinin_ardi")
-		pl.face(w(_gx, 1.6, 0.0))
+		pl.face(w(_gx + 60.0, 1.6, 8.0))
 		var t := Time.get_ticks_msec()
 		while Time.get_ticks_msec() - t < 45000 and _yk.kademe < 2:
 			await yuru(0.25)
 			await bekle(0.6)
-			if dz().z < 5.0 or dz().z > 13.0:
-				koy(_gx, 9.5, w(_gx, 1.6, 0.0))
+			if absf(dz().x - _gx) > 8.0:
+				koy(_gx - 5.0, 8.0, w(_gx + 60.0, 1.6, 8.0))
 		for l: Array in _yk._kadro.values():
 			for n: Dictionary in l:
 				if String(n["gorev"]) != "yok":

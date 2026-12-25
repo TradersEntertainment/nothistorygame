@@ -171,7 +171,7 @@ func _an(ne: String) -> float:
 
 func _surdan() -> void:
 	var y3 := [Yer.YASAK, Yer.YASAK]
-	var on := [Yer.yap("sur_onu", "sur_onu", func(p: Vector3) -> bool: return p.z < 38.0 and p.z > 16.7, 65,
+	var on := [Yer.yap("sur_onu", "sur_onu", func(p: Vector3) -> bool: return p.z < 43.0 and p.z > 16.7, 65,
 		{"kural": {"sahip": "B", "O": y3, "": [Yer.IZIN, Yer.YASAK], "kagit": [], "kilik": false}, "uzaktan": true,
 			"gozcu": func(p: Vector3) -> Vector3: return Vector3(p.x, 10.0, 19.0)})]
 	var hp := pl.hp
@@ -180,7 +180,7 @@ func _surdan() -> void:
 	await _git(Vector3(0, 0, 20), 3.0, 20.0, func() -> bool: return yk.kademe == 2)
 	var uyari := _an("1>2") if _an("1>2") > 0.0 else _an("0>2")
 	var z := pl.global_position.z
-	await _git(Vector3(0, 0, 45), 3.0, 12.0)
+	await _git(Vector3(0, 0, 50), 3.0, 12.0)
 	await _bekle(8.0, func() -> bool: return yk.kademe == 0)
 	_say("uyarıyı duyup dönene bir şey olmaz", uyari > 0.0 and yk.caught == 0 and yk.kademe == 0 and yk._kadro.is_empty(), "uyarı z=%.0f · %s" % [z, " ".join(iz)])
 	# 2) dinlemeyen: yaylım, geri çekilir; nöbetçi dışarı çıkmaz, can gitmez
@@ -188,7 +188,7 @@ func _surdan() -> void:
 	await _git(Vector3(0, 0, 20), 3.0, 40.0, func() -> bool: return "yaylim" in iz)
 	var ok := await _bekle(20.0, func() -> bool: return not yk._busy and "yaylim" in iz)
 	var ara := _an("yaylim") - maxf(_an("1>2"), _an("0>2"))
-	_say("dinlemeyen geri çekilir, can gitmez", ok and ara > 2.5 and pl.global_position.z > 37.5 and pl.hp == hp and yk._kadro.is_empty() and not pl.frozen,
+	_say("dinlemeyen geri çekilir, can gitmez", ok and ara > 2.5 and pl.global_position.z > 42.5 and pl.hp == hp and yk._kadro.is_empty() and not pl.frozen,
 		"uyarıdan yaylıma %.1f sn, %d ok, z=%.0f · %s" % [ara, yk._sur.ok, pl.global_position.z, " ".join(iz)])
 	# 3) yan tutmamış Tolga gündüz yalnız seslenilir
 	GameState.flags.erase("siege_side")

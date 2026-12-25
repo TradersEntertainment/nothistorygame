@@ -8,8 +8,10 @@ const SAKIN := 0                 # YerKurali'nin kademeleri
 const BAKIS := 1
 const DUR := 2
 const ESIK_YAYLIM := 100.0
-const DURAN := 7.0              # duran, sur boyunca ya da geri giden: şüphe/sn
-const YAKLASAN := 13.0          # sura doğru yürüyen
+const DURAN := 8.0              # duran, sur boyunca ya da geri giden: şüphe/sn
+const YAKLASAN := 21.0          # sura doğru yürüyen: "Dur!" hendeğe inmeden yetişir
+const YAKLASAN_UYARILI := 10.0  # uyarıdan sonra: yaylıma en az 5 sn kalır
+const HENDEK_Y := -1.5          # bundan aşağısı hendek: iki yandaki kuleler boydan boya görür
 const OK_KALIR := 14.0
 
 var y                           # YerKurali
@@ -39,7 +41,7 @@ func isle(dt: float, p: Vector3, kk: int) -> void:
 	_z = u
 	var gordu: bool = kk >= Yer.IZIN and y._af <= 0.0 and y._gizli.is_empty() and _acik(q, p)
 	if gordu:
-		y.kusku = minf(ESIK_YAYLIM if kk == Yer.YASAK else 60.0, y.kusku + (YAKLASAN if yaklasti else DURAN) * dt)
+		y.kusku = minf(ESIK_YAYLIM if kk == Yer.YASAK else 60.0, y.kusku + (DURAN if not yaklasti else (YAKLASAN_UYARILI if y.kademe == DUR else YAKLASAN)) * dt)
 	else:
 		y.kusku = maxf(0.0, y.kusku - 9.0 * dt)
 	if _yazi_t > 0.0:
@@ -85,6 +87,8 @@ func cik() -> void:
 
 
 func _acik(q: Vector3, p: Vector3) -> bool:
+	if (y._cerceve * p as Vector3).y < HENDEK_Y:
+		return true
 	var r := PhysicsRayQueryParameters3D.create(q, p + Vector3(0, maxf(0.6, y.player.eye_height - 0.1), 0), 1)
 	r.exclude = [y.player.get_rid()]
 	var h: Dictionary = y.player.get_world_3d().direct_space_state.intersect_ray(r)
