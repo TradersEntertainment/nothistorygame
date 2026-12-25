@@ -925,7 +925,7 @@ static func _set_malzeme() -> StandardMaterial3D:
 		_set_mat.uv1_scale = Vector3.ONE * 0.45
 		_set_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		# Siperin içinden 1 m'den bakınca doku bulanık kalıyordu: ikinci, sık katman (kesek, ufak çakıl; 0,5 m'de bir döner)
-		_set_mat.albedo_color = Color(0.93, 0.8, 0.67)
+		_set_mat.albedo_color = Color(0.74, 0.72, 0.69)
 		_set_mat.detail_enabled = true
 		_set_mat.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MUL
 		_set_mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
@@ -965,6 +965,7 @@ func _trench() -> void:
 	var d := Dressing.new(75)
 	d.chunk = 160.0
 	var stakes: Array = []
+	var set_l := {"kesek": [], "tas": [], "kok": [], "ot": [], "ot_r": [], "iz": [], "sepet": []}
 	var x := -EXT + 10.0
 	var seg_start := x
 	var in_seg := false
@@ -982,10 +983,14 @@ func _trench() -> void:
 					for k in pn:
 						var sm := MeshInstance3D.new()
 						sm.mesh = Mutfak.toprak_set(l / pn + (0.6 if pn > 1 else 0.0), 75 + int(cx) + k)
+						if absf(seg_start + (k + 0.5) * l / pn + 12.0) < l / pn * 0.5 + 50.0:
+							sm.mesh = _ince_set(sm.mesh, 31 + k)
 						sm.material_override = _set_malzeme()
 						sm.position = Vector3(seg_start + (k + 0.5) * l / pn, 0, RAMPART_Z)
 						sm.set_meta("no_bake", true)
 						add_child(sm)
+						if absf(sm.position.x + 12.0) < l / pn * 0.5 + 50.0:
+							_set_ayrinti(sm, set_l)
 				else:
 					d.box(Vector3(l, 0.06, 3.2), Vector3(cx, 0.0, RAMPART_Z - 3.6), Color("2e2820"))
 					d.prism(Vector3(4.2, 1.9, l), Vector3(cx, 0.9, RAMPART_Z), EARTH.lightened(0.05), Vector3(0, 90, 0))
@@ -1031,6 +1036,7 @@ func _trench() -> void:
 				yakin.append([once - tasma, bag + tasma, 0.028, 0.0, Color("5d4a34")])
 			once = bag
 		stakes = uzak
+		_set_kur(set_l)
 		Mutfak.direkler(self, yakin, Color("6b543a"), 53).set_meta("no_walk", true)
 		for i in stakes.size():
 			var t: Transform3D = stakes[i]
@@ -1038,6 +1044,198 @@ func _trench() -> void:
 			t.origin.y -= 0.12
 			stakes[i] = t
 		Scenery.scatter(self, Scenery._cyl(0.085, 2.3, 0.012, 7), stakes, [], Props.mat(WOOD.darkened(0.2)))
+
+
+## Yakın kesimin ince örgüsü: setin ağı üçe üçe bölünür, kürek kürek atılmış toprağın öbekleri, akmış yerleri ve kırık sırtı
+## eklenir (sırtı cetvel çizgisi, yüzü gergin perde gibiydi). Kenar sıraları yerinde kalır: ovaya eskisi gibi karışır.
+const SET_SIRA := 31
+static func _ince_set(kaba: ArrayMesh, tohum: int) -> ArrayMesh:
+	var arr: Array = kaba.surface_get_arrays(0)
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var c: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+	var w := 11
+	var nx := v.size() / w - 1
+	if v[1].x - v[0].x > 0.4:      # SurfaceTool normal üretirken ilk iki sütunu iç içe dizer (0,0 1,0 0,1 1,1 …): geri açılır
+		var v0 := v.duplicate()
+		var c0 := c.duplicate()
+		for j in w:
+			for i in 2:
+				v[i * w + j] = v0[j * 2 + i]
+				c[i * w + j] = c0[j * 2 + i]
+	var izgara := PackedVector3Array()
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	nz.frequency = 0.5
+	nz.fractal_octaves = 3
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for iu in nx * 3 + 1:
+		var i := mini(iu / 3, nx - 1)
+		var fu := iu / 3.0 - i
+		for iq in SET_SIRA:
+			var j := mini(iq / 3, w - 2)
+			var fq := iq / 3.0 - j
+			var p := v[i * w + j].lerp(v[(i + 1) * w + j], fu).lerp(v[i * w + j + 1].lerp(v[(i + 1) * w + j + 1], fu), fq)
+			var r := c[i * w + j].lerp(c[(i + 1) * w + j], fu).lerp(c[i * w + j + 1].lerp(c[(i + 1) * w + j + 1], fu), fq)
+			var kenar := smoothstep(0.0, 4.0, float(iq)) * smoothstep(0.0, 4.0, float(SET_SIRA - 1 - iq)) * smoothstep(0.1, 0.7, p.y)
+			var obek := nz.get_noise_2d(p.x * 1.3, p.z * 1.6)
+			var ufak := nz.get_noise_2d(p.x * 5.5 + 90.0, p.z * 5.5)
+			var sirt := smoothstep(1.1, 1.7, p.y)
+			p.y += kenar * (0.3 * obek + 0.1 * ufak + sirt * 0.2 * nz.get_noise_2d(p.x * 3.2, 400.0))
+			p.x += kenar * 0.12 * ufak
+			p.z += kenar * 0.16 * nz.get_noise_2d(p.x * 3.0, p.z * 3.0 + 200.0)
+			var ton := 1.0 + kenar * clampf(0.55 * ufak + 0.5 * obek, -0.34, 0.22)
+			st.set_color(Color(r.r * ton, r.g * ton, r.b * ton, r.a))
+			st.add_vertex(p)
+			izgara.append(p)
+	for i in nx * 3:
+		for j in SET_SIRA - 1:
+			var p := i * SET_SIRA + j
+			for q: int in [p, p + SET_SIRA, p + 1, p + 1, p + SET_SIRA, p + SET_SIRA + 1]:
+				st.add_index(q)
+	st.generate_normals()
+	var ag := st.commit()
+	ag.set_meta("izgara", izgara)
+	return ag
+
+
+## Toprak setin yakın yüzü (oyuncunun yürüdüğü kesim): gömülü taş, kopuk kök, kürek izi, kuru ot, ezik sepet. Yerler doğrudan
+## setin kendi ağından alınır (düğümlerinin arası), hiçbir şey havada kalmaz. l: tür → liste; _set_kur tek seferde çizer
+func _set_ayrinti(sm: MeshInstance3D, l: Dictionary) -> void:
+	var v: PackedVector3Array = sm.mesh.get_meta("izgara")
+	var w := SET_SIRA
+	var nx := (v.size() / w - 1) / 3
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 911 + int(sm.position.x)
+	# u, q kaba örgünün sırasıyla (0…nx, 0…10); ince ağın üçgeni üstünde tam nokta (düzgün ortalama yüzün 5 cm altında kalıyordu)
+	var nokta := func(uu: float, qq: float) -> Vector3:
+		var u := uu * 3.0
+		var q := qq * 3.0
+		var i := clampi(int(u), 0, nx * 3 - 1)
+		var j := clampi(int(q), 0, w - 2)
+		var fu := u - i
+		var fq := q - j
+		var b10 := v[(i + 1) * w + j]
+		var b01 := v[i * w + j + 1]
+		if fu + fq <= 1.0:
+			var a := v[i * w + j]
+			return sm.position + a + (b10 - a) * fu + (b01 - a) * fq
+		var b11 := v[(i + 1) * w + j + 1]
+		return sm.position + b11 + (b01 - b11) * (1.0 - fu) + (b10 - b11) * (1.0 - fq)
+	for n in nx * 9:
+		var u := rn.randf() * nx
+		var q := rn.randf_range(1.0, 9.6)
+		var p: Vector3 = nokta.call(u, q)
+		if p.x < -62.0 or p.x > 38.0:
+			continue
+		var sag: Vector3 = nokta.call(minf(u + 0.2, nx), q) - nokta.call(maxf(u - 0.2, 0.0), q)
+		var asagi: Vector3 = nokta.call(u, minf(q + 0.2, 10.0)) - nokta.call(u, maxf(q - 0.2, 0.0))
+		var nr := asagi.cross(sag).normalized()
+		if nr.y < 0.0:
+			nr = -nr
+		sag = sag.normalized()
+		var dik := nr.cross(sag).normalized()      # yüzey boyunca, yokuş yönünde
+		if dik.y < 0.0:
+			dik = -dik
+		match n % 9:
+			0, 1, 2, 3:
+				l["tas"].append([p, 0.05 + 0.26 * pow(rn.randf(), 2.6)])
+			4, 5:
+				if nr.y < 0.93:      # yüzde: küreğin kestiği düz dilim, üstünde gölgeli ağız
+					l["iz"].append([p + nr * 0.03, sag, dik, nr, rn.randf_range(0.1, 0.14), rn.randf_range(0.2, 0.34), rn.randf()])
+			6:
+				if nr.y < 0.93 and p.y > 0.4:
+					var o := p - nr * 0.05
+					var ucu := p + nr * rn.randf_range(0.06, 0.16) - dik * rn.randf_range(0.08, 0.2) + sag * rn.randf_range(-0.16, 0.16)
+					var son := ucu - Vector3(0, rn.randf_range(0.1, 0.3), 0) + sag * rn.randf_range(-0.12, 0.12)
+					l["kok"].append([o, ucu, rn.randf_range(0.009, 0.018), 0.0, Color("4e3c2a")])
+					l["kok"].append([ucu, son, rn.randf_range(0.005, 0.009), 0.0, Color("5a4632")])
+			7, 8:
+				if nr.y > 0.8 or rn.randf() < 0.3:
+					for t in rn.randi_range(1, 3):
+						var s := rn.randf_range(0.2, 0.52)
+						var pp: Vector3 = nokta.call(clampf(u + rn.randf_range(-0.25, 0.25), 0.0, nx), clampf(q + rn.randf_range(-0.25, 0.25), 0.0, 9.9))
+						l["ot"].append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU) * Basis.from_scale(Vector3(s * 1.1, s, s * 1.1)), pp - Vector3(0, 0.02, 0)))
+						l["ot_r"].append(Color("7c7a48").lerp(Color("b09c62"), rn.randf()))
+	for n in nx * 75:      # ufak kesek ve çakıl: yüz pürüzsüz bir perde gibi durmasın
+		var p: Vector3 = nokta.call(rn.randf() * nx, rn.randf_range(3.0, 9.8))
+		if p.x > -40.0 and p.x < 20.0:
+			l["kesek"].append([p, 0.025 + 0.085 * pow(rn.randf(), 2.0)])
+	for n in maxi(1, nx / 9):
+		var p: Vector3 = nokta.call(rn.randf() * nx, [2.4, 9.0, 3.2][n % 3])
+		if p.x > -62.0 and p.x < 38.0:
+			l["sepet"].append(Transform3D(Basis.from_euler(Vector3(rn.randf_range(0.9, 1.5), rn.randf() * TAU, 0)) * Basis.from_scale(Vector3(0.3, 0.4, rn.randf_range(0.14, 0.2))), p + Vector3(0, 0.05, 0)))
+
+
+func _set_kur(l: Dictionary) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 77
+	# Toprağın kendi taşı: toza bulanmış (sur molozunun açık taşları güneşte beyaz kâğıt gibi parlıyordu). Üç ağ; ufak kesek
+	# ayrı düğümde, 26 m'den uzakta çizilmez
+	var MOL := preload("res://scripts/level/moloz.gd")
+	for ad: String in ["tas", "kesek"]:
+		var xs: Array = [[], [], []]
+		var rs: Array = [[], [], []]
+		for d: Array in l[ad]:
+			var i := rn.randi() % 3
+			var b: float = d[1]
+			xs[i].append(Transform3D(Basis.from_euler(Vector3(rn.randf_range(-0.6, 0.6), rn.randf() * TAU, rn.randf_range(-0.6, 0.6))) * Basis.from_scale(Vector3(b * rn.randf_range(1.0, 1.4), b * rn.randf_range(0.6, 0.9), b)), d[0]))
+			rs[i].append(Color("6e5f4b").lerp(Color("85765f") if ad == "tas" else Color("594835"), rn.randf()).darkened(rn.randf() * 0.2))
+		for i in 3:
+			if (xs[i] as Array).is_empty():
+				continue
+			var mm := Scenery.scatter(self, MOL.kiriklar()[i], xs[i], rs[i], MOL.kirik_mat())
+			mm.set_meta("no_walk", true)
+			if ad == "kesek":
+				mm.visibility_range_end = 70.0
+	if not (l["kok"] as Array).is_empty():
+		Mutfak.direkler(self, l["kok"], Color("4e3c2a"), 12).set_meta("no_walk", true)
+	if not (l["ot"] as Array).is_empty():
+		Scenery.scatter(self, Nature.tuft(), l["ot"], l["ot_r"], Nature.grass_material()).set_meta("no_walk", true)
+	if not (l["sepet"] as Array).is_empty():
+		Mutfak.sepetler(self, l["sepet"])
+	if (l["iz"] as Array).is_empty():
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var k := 0
+	for d: Array in l["iz"]:
+		var p: Vector3 = d[0]
+		var sg: Vector3 = d[1]
+		var dk: Vector3 = d[2]
+		var nr: Vector3 = d[3]
+		var en: float = d[4]
+		var uz: float = d[5]
+		# üç sıra: derin ağız (koyu), kesik yüz (nemli, az koyu), eriyen alt uç (saydam)
+		for s: Array in [[0.0, 0.92, Color(0.13, 0.095, 0.07, 0.0)], [0.03, 1.0, Color(0.13, 0.095, 0.07, 0.95)], [0.07, 1.0, Color(0.2, 0.15, 0.11, 0.6)], [uz * 0.7, 0.92, Color(0.24, 0.185, 0.135, 0.28)], [uz, 0.7, Color(0.36, 0.285, 0.21, 0.0)]]:
+			for yn: float in [-1.0, 0.0, 1.0]:
+				var c: Color = s[2]
+				c.a *= 1.0 if yn == 0.0 else 0.75
+				st.set_color(c)
+				st.set_normal((nr + dk * 0.35).normalized())
+				st.add_vertex(p - dk * (float(s[0]) + 0.025 * absf(yn)) + sg * yn * en * float(s[1]))
+		for a in 4:
+			for b in 2:
+				var q := k + a * 3 + b
+				for t: int in [q, q + 3, q + 1, q + 1, q + 3, q + 4]:
+					st.add_index(t)
+		k += 15
+	var mi := MeshInstance3D.new()
+	mi.name = "KurekIzi"
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 1.0
+	m.metallic_specular = 0.0
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 45.0
+	mi.set_meta("no_walk", true)
+	mi.set_meta("no_bake", true)
+	add_child(mi)
 
 
 func _batteries() -> void:
