@@ -2,6 +2,7 @@ extends RefCounted
 ## Yan iş noktalarının canlı ortamı (yan_is.gd kullanır): kazıklı ip halka, saman hedefler, kazan, top, tezgâh; çevrede
 ## seyirci, usta, davulcu. adimlar(yi, tur, o) kurulum adımlarını Callable listesi olarak verir: yan_is her karede birini
 ## çalıştırır, takılma olmaz. Oyun başlayınca yolu açması gerekenler (hedef, okçu, sıradaki asker) yi.yer_acan'a yazılır.
+## Buradaki bir yer değişirse yan_is_yer.gd AYAK tablosu da değişir (boş yer onunla aranır).
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Talim := preload("res://scripts/level/talim_model.gd")
@@ -217,7 +218,8 @@ static func _kilic(yi: Node3D, o: Node3D) -> Array[Callable]:
 				if (p[i].z + b.z) * 0.5 > HALKA * 0.85:
 					continue
 				var u := Vector3(0, 0.88, 0)
-				_cit(o, Talim.ip(p[i] + u, b + u, o), p[i] + u, b + u),
+				_cit(o, Talim.ip(p[i] + u, b + u, o), p[i] + u, b + u)
+				yi.ip_hatti.append([Vector2(p[i].x, p[i].z), Vector2(b.x, b.z)]),
 		func() -> void:
 			var r := Duelist.new(LEON if yi.taraf == "B" else HIZIR, "spathion" if yi.taraf == "B" else "kilij", 0.4, true)
 			r.name_key = "SPK_LEON" if yi.taraf == "B" else "SPK_HIZIR_TAG"

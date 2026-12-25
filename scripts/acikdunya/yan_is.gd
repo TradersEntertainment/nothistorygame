@@ -2,19 +2,27 @@ extends Node3D
 ## Haritadaki yan işler: mini oyunları açık dünyada yerinde oynatır. Yaklaşınca seyircisi, ustası, davulcusu kurulur (karelere
 ## yayılı), E ile başlar; bitince ödül (akçe), rekor, yıldız; oyuncu başladığı yere döner. Uzaklaşınca ortam silinir.
 ## Kullanım: const YanIs := preload("res://scripts/acikdunya/yan_is.gd");  YanIs.kur(dunya, "kilic", Transform3D(...), {"ad": "ordugah_kilic"})
-##   türler: okculuk, kazan, pazarlik, mangala (var olan MiniGame'ler) · kilic, top, tufek (Duel, CannonCrew, GunRange) · ekle_tur ile yenisi
-##   sinyaller: basladi(tur) · bitti(tur, puan, kazandi, odul)     harita/pusula: YanIs.noktalar(get_tree()), .oynaniyor(get_tree())
+##   türler: okculuk, kazan, pazarlik, mangala (var olan MiniGame'ler) · kilic, top, tufek (Duel, CannonCrew, GunRange) ·
+##           gorev (seviyede duran yan sahne ve yan görev kişisi: ev:, npc:) · ekle_tur ile yenisi
+##   yer: await YanIs.yer_bul(sahne, "top", merkez, uzak)      seviyede hazır duranların hepsi: YanIs.bagla(bolum, seviye)
+##   sinyaller: basladi(tur) → ya bitti(tur, puan, kazandi, odul) ya birakildi(tur) (yürüyüp gitti, iptal, ac(false))
+##   harita/pusula: YanIs.noktalar(get_tree()), .oynaniyor(get_tree())
 ##   seçenek: ad (kayıt adı; aynı türden ikinci nokta için), taraf "O"/"B", satici "urban|niko|wine|double", mevcut (dekoru zaten var),
-##            hedef (top: dünya noktası), odul (akçe), saat (Callable() -> bool: o an açık mı)
+##            hedef (top: dünya noktası), odul (akçe), saat (Callable() -> bool: o an açık mı), kimlik ve gorev (tür "gorev")
 
 signal basladi(tur: String)
 signal bitti(tur: String, puan: int, kazandi: bool, odul: int)
+signal birakildi(tur: String)
 
 const Ortam := preload("res://scripts/acikdunya/yan_is_ortam.gd")
+const Yer := preload("res://scripts/acikdunya/yan_is_yer.gd")
 const GRUP := "yan_is"
 const KUR_M := 62.0         # bu kadar yaklaşınca ortam kurulur
 const BOZ_M := 95.0         # bu kadar uzaklaşınca silinir
-const YAKIN_M := 9.0        # mini oyunun başlaması yalnız bu yakınlıkta dinlenir
+const GOZ_M := 45.0         # bundan yakın ortam oyuncunun gözünün önünde belirmez: bakmadığı an beklenir…
+const DIP_M := 22.0         # …ama bu kadar yaklaşınca beklenmez
+const YAKIN_M := 9.0        # oyun yalnız bu yakınlıkta başlar
+const IP_PAY := 0.34        # ip oyuncunun gövdesini bu kadar açıkta tutar
 const ARA := 0.3            # yoklama aralığı (sn); her karede iş yok
 
 enum Hal { UZAK, KURULU, OYUN }
@@ -28,6 +36,15 @@ const TURLER := {
 	"kilic": {"baslik": "UI_DRILL_SPAR", "gecer": 1, "yildiz": [55, 78], "odul": 8, "govde": Vector3(0, 1.0, -0.9), "boy": Vector3(1.4, 2.0, 1.4)},
 	"top": {"baslik": "UI_ARENA_CANNON", "gecer": 50, "yildiz": [70, 90], "odul": 10, "govde": Vector3(0, 0.8, 0.5), "boy": Vector3(1.4, 1.5, 1.8), "atis": 3},
 	"tufek": {"baslik": "UI_ARENA_GUN", "gecer": 40, "yildiz": [60, 100], "odul": 8, "govde": Vector3(3.9, 0.9, 2.6), "boy": Vector3(1.9, 1.6, 1.4), "atis": 5},
+	"gorev": {"odul": 4, "mevcut": true},
+}
+## Seviyelerde hazır duran E alanları: kimlik → [tür, kayıt adı ya da yan görev (Quests.LIST), satıcı]
+const HAZIR := {
+	"mg:cauldron": ["kazan", "ordugah_kazan"], "mg:archery": ["okculuk", "ordugah_okculuk"], "mg:haggle_urban": ["pazarlik", "urban_gulle", "urban"],
+	"mg:haggle_niko": ["pazarlik", "niko_kayik", "niko"], "mg:mangala": ["mangala", "saray_mangala"],
+	"mg:haggle_wine": ["pazarlik", "galata_sarap", "wine"], "mg:haggle_double": ["pazarlik", "galata_barut", "double"],
+	"ev:council": ["gorev", "council"], "ev:envoy": ["gorev", "envoy"], "ev:column": ["gorev", "column"],
+	"npc:calligrapher": ["gorev", "calligraphy"], "npc:kid": ["gorev", "cat"],
 }
 static var _ek := {}        # ekle_tur ile gelen türler
 
@@ -44,6 +61,7 @@ var hedefler: Array = []
 var davul: DrumBeat
 var rakip: Duelist
 var top: Node3D
+var ip_hatti: Array = []              # talim halkasının ipi: [[uç, uç], …] (yerel Vector2)
 
 var _t := {}                # türün tanımı
 var _sec := {}
@@ -56,10 +74,23 @@ var _pl: Player
 var _hud: Hud
 var _son := Vector3.INF
 var _istem := ""
-var _vazgec := false
-var _adsiz: Array = []      # aynı mini oyunun başka noktaları: oyun bizimkini bulsun diye kimliği geçici alınır [gövde, kimlik]
+var _adsiz: Array = []      # oyun sürerken susan öbür E alanları (aynı mini oyunun ikizi, komşu iş) [gövde, kimlik]
 var _bas := Transform3D.IDENTITY
 var _eski_rekor := 0
+var _kos := 0               # oyunun sıra numarası: iptal edilince artar, eski oyunun uyanan adımları çekilir
+var _topla := Callable()    # süren oyunun elini, silahını, ekibini hemen toplar (iptalde ve bitişte bir kez)
+var _hedef: Array = []      # hikâyenin hedefi ve oku: oyun bitince geri gelir
+var _donuk := false         # oyuncuyu BİZ dondurduk (başkasının dondurduğunu çözmeyiz)
+var _perde: Tween
+var _karanlik := false
+var _mini: MiniGame         # süren var olan mini oyun
+var _sonuc: Array = []      # ödülü verilmiş, henüz duyurulmamış oyun
+var _yerinde := false       # oyuncu E'ye bastığı yere döndürülmez
+var _mesgul := false        # talim arkadaşı yerden kalkıyor: yeniden başlanmaz
+var _bekler := false        # kurulacak ya da kalkacak, oyuncunun başını çevirmesi bekleniyor
+var _cikiyor := false
+var _gorev := ""            # Quests kimliği (tür "gorev")
+var _gorev_oldu := false
 
 
 # ---------------------------------------------------------------- dışarıya açık
@@ -84,9 +115,50 @@ static func ekle_tur(p_ad: String, tanim: Dictionary) -> void:
 	_ek[p_ad] = tanim
 
 
-## Haritaya ve pusulaya: [{tur, ad, isim, yer, yildiz, rekor, acik, dugum}]
+## Haritaya ve pusulaya: [{tur, ad, isim, yer, yildiz, rekor, acik, bitti, dugum}]. Sonunda çantadaki eşyanın görevini
+## ilerletecek kişiler gelir: tur "esya", esya [eşya kimlikleri], dugum kişinin E alanı.
 static func noktalar(agac: SceneTree) -> Array:
-	return agac.get_nodes_in_group(GRUP).map(func(n: Node) -> Dictionary: return n.bilgi())
+	var l := []
+	var gorulen := {}
+	for n in agac.get_nodes_in_group(GRUP):
+		if not n.is_queued_for_deletion() and not gorulen.has(n.ad):      # iki yerden bağlanan aynı iş haritada bir kez
+			gorulen[n.ad] = true
+			l.append(n.bilgi())
+	for b in agac.get_nodes_in_group("interact_govde"):
+		var kim := str(b.get_meta("interact_id", ""))
+		if kim == "" or kim.get_slice(":", 0) in ["mg", "ev", "yi"] or b.collision_layer == 0 or not (b as Node3D).is_visible_in_tree():
+			continue
+		var w := Quests.who(kim)
+		var e := GameState.bag.filter(func(i: String) -> bool:
+			if not Quests.LIST.has(i) or Quests.is_event(i) or Quests.is_done(i):
+				return false
+			var h: Array = Quests.LIST[i]["targets"]
+			return w in (h if not h.is_empty() else Quests.ANY) and not w in Quests.state().get(i, []))
+		if not e.is_empty():
+			l.append({"tur": "esya", "ad": kim, "isim": str(TranslationServer.translate(Quests.title_key(e[0]))), "yer": (b as Node3D).global_position,
+				"yildiz": 0, "rekor": 0, "acik": true, "bitti": false, "esya": e, "dugum": b})
+	return l
+
+
+## Seviyede hazır duran mini oyunlar, yan sahneler ve yan görev kişileri (HAZIR) tek çağrıyla bağlanır. ebeveyn: bölüm (nokta
+## onunla silinir), seviye: içinde aranan düğüm. Kapatılmış (nokta_ac) ve zaten bağlı E alanı atlanır. Kurulan noktalar döner.
+static func bagla(ebeveyn: Node, seviye: Node) -> Array:
+	var l := []
+	for b in ebeveyn.get_tree().get_nodes_in_group("interact_govde"):
+		var kim := str(b.get_meta("interact_id", ""))
+		if not HAZIR.has(kim) or b.collision_layer == 0 or not (seviye == b or seviye.is_ancestor_of(b)):
+			continue
+		var p: Vector3 = (b as Node3D).global_position
+		if ebeveyn.get_tree().get_nodes_in_group(GRUP).any(func(n: Node) -> bool: return n._kimlik == kim and n.global_position.distance_to(p) < 4.0):
+			continue
+		var h: Array = HAZIR[kim]
+		var s := {"mevcut": true, "kimlik": kim, "ad": h[1]}
+		if h[0] == "gorev":
+			s["gorev"] = h[1]
+		if h.size() > 2:
+			s["satici"] = h[2]
+		l.append(kur(ebeveyn, h[0], Transform3D(((b as Node3D).get_parent() as Node3D).global_basis, p), s))
+	return l
 
 
 static func oynaniyor(agac: SceneTree) -> bool:
@@ -102,136 +174,96 @@ static func kese_ver(n: int) -> void:
 	GameState.flags["kese"] = maxi(0, kese() + n)
 
 
-## Çevresinde r metre boş ve düz bir yer arar (halka halka, en çok uzak metre); yoksa INF. Nokta yerleştirirken kullanılır.
-static func bos_yer(kok: Node3D, merkez: Vector3, r: float, uzak := 60.0) -> Vector3:
-	var kisi := _kisiler(kok)
-	for p in _halkalar(merkez, uzak):
-		var z := _bos_zemin(kok, p, r)
-		if z != Vector3.INF and not _kisi_var(kisi, z, Vector3.ZERO, r):
-			return z
-	return Vector3.INF
+## Türün dekorunun ve atış hattının gerçekten sığdığı en yakın yer: kur()'a verilecek dönüşüm; yoksa null (o iş orada kurulmaz).
+## Beklenir (await): arama karelere yayılır, kare başına en çok ms. Perde kapalıyken ms = 0 verilirse tek karede biter.
+static func yer_bul(kok: Node3D, p_tur: String, merkez: Vector3, uzak := 110.0, ms := 2.0) -> Variant:
+	var dolu := kok.get_tree().get_nodes_in_group(GRUP).filter(func(n: Node) -> bool: return n._ozgun and not n.is_queued_for_deletion()) \
+		.map(func(n: Node) -> Dictionary: return {"yer": n.global_transform, "r": Yer.yaricap(ayak(n.tur)), "hat": hat(n.tur)})
+	return await Yer.bul(kok, ayak(p_tur), hat(p_tur), merkez, uzak, dolu, ms)
 
 
-## Boş yeri açık atış hattıyla birlikte arar (boy 0: hat aranmaz, giriş merkeze bakar): kur()'a verilecek dönüşüm; yoksa null
-static func yer_ara(kok: Node3D, merkez: Vector3, r: float, boy := 0.0, uzak := 90.0) -> Variant:
-	var kisi := _kisiler(kok)
-	for p in _halkalar(merkez, uzak):
-		var z := _bos_zemin(kok, p, r)
-		if z == Vector3.INF or _kisi_var(kisi, z, Vector3.ZERO, r):
-			continue
-		var y := atan2(merkez.x - z.x, merkez.z - z.z) if boy <= 0.0 else yon_bul(kok, z, boy, kisi)
-		if not is_nan(y):
-			return Transform3D(Basis(Vector3.UP, y), z)
-	return null
+static func ayak(p_tur: String) -> Array:
+	return Yer.AYAK[p_tur] if Yer.AYAK.has(p_tur) else (_ek.get(p_tur, {}) as Dictionary).get("ayak", [[0.0, 0.0, 5.0]])
 
 
-## Ayaktaki herkes: tek tek kişiler ve donmuş kalabalık (ikisinin de katı gövdesi yok, ışın görmez)
-static func _kisiler(kok: Node3D) -> PackedVector3Array:
-	var l := PackedVector3Array()
-	for n in kok.get_tree().get_nodes_in_group("persons"):
-		if n is Node3D and (n as Node3D).is_visible_in_tree():
-			l.append((n as Node3D).global_position)
-	for n in kok.get_tree().get_nodes_in_group("crowd_block"):
-		if n is Node3D and (n as Node3D).is_visible_in_tree() and n.get("_hucre") is Dictionary:
-			for h: PackedVector3Array in (n.get("_hucre") as Dictionary).values():
-				l.append_array((n as Node3D).global_transform * h)
-	return l
+static func hat(p_tur: String) -> Array:
+	return Yer.HAT[p_tur] if Yer.HAT.has(p_tur) else (_ek.get(p_tur, {}) as Dictionary).get("hat", [])
 
 
-## p'den hat boyunca (hat sıfırsa yalnız p çevresinde) r metre içinde biri var mı
-static func _kisi_var(kisi: PackedVector3Array, p: Vector3, hat: Vector3, r: float) -> bool:
-	for k in kisi:
-		var u := Geometry3D.get_closest_point_to_segment(k, p, p + hat) if hat != Vector3.ZERO else p
-		if absf(k.y - u.y) < 4.0 and Vector2(k.x - u.x, k.z - u.z).length_squared() < r * r:
-			return true
-	return false
-
-
-static func _halkalar(merkez: Vector3, uzak: float) -> Array[Vector3]:
-	var l: Array[Vector3] = []
-	for h in range(0, int(uzak / 4.0) + 1):
-		for k in maxi(1, h * 5):
-			var a := TAU * k / maxi(1, h * 5)
-			l.append(merkez + Vector3(cos(a), 0, sin(a)) * h * 4.0)
-	return l
-
-
-## p'nin altındaki zemin, r metre çevresi düz ve boşsa; değilse INF
-static func _bos_zemin(kok: Node3D, p: Vector3, r: float) -> Vector3:
-	for n in kok.get_tree().get_nodes_in_group(GRUP):      # uzaktayken dekoru kurulu değildir: üstüne ikinci nokta gelmesin
-		var f: Vector3 = n.global_position - p
-		if Vector2(f.x, f.z).length() < r + 9.0:
-			return Vector3.INF
-	var uzay := kok.get_world_3d().direct_space_state
-	var z := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 30, 0), p - Vector3(0, 30, 0), 1))
-	if z.is_empty():
-		return Vector3.INF
-	p = z["position"]
-	for i in 8:
-		var u := p + Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0)) * r
-		var y := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(u + Vector3(0, 3, 0), u - Vector3(0, 3, 0), 1))
-		if y.is_empty() or absf((y["position"] as Vector3).y - p.y) > 0.35:
-			return Vector3.INF
-	var sekil := CylinderShape3D.new()
-	sekil.radius = r
-	sekil.height = 2.4
-	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = sekil
-	q.collision_mask = 1
-	q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 1.75, 0))
-	return p if uzay.intersect_shape(q, 1).is_empty() else Vector3.INF
-
-
-## p'den boy metre önü açık ve düze yakın bir yön arar (top, tüfek, okçuluk hattı): noktanın y dönüşü; yoksa NAN
-static func yon_bul(kok: Node3D, p: Vector3, boy: float, kisi := PackedVector3Array()) -> float:
-	var uzay := kok.get_world_3d().direct_space_state
-	for i in 16:
-		var a := TAU * i / 16.0
-		var ileri := Basis(Vector3.UP, a) * Vector3.FORWARD
-		var uygun := true
-		for x: float in [-3.0, 0.0, 3.0]:
-			var b := p + Basis(Vector3.UP, a) * Vector3(x, 1.2, 0)
-			if not uzay.intersect_ray(PhysicsRayQueryParameters3D.create(b, b + ileri * boy, 1)).is_empty():
-				uygun = false
-				break
-		if uygun and not _kisi_var(kisi, p, ileri * boy, 3.0):      # atış hattında adam durmasın
-			var u := p + ileri * boy
-			var y := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(u + Vector3(0, 20, 0), u - Vector3(0, 20, 0), 1))
-			if not y.is_empty() and absf((y["position"] as Vector3).y - p.y) < maxf(1.0, boy * 0.06):
-				return a
-	return NAN
-
-
-## Nokta açık mı (gece, hikâye sahnesi, savaş): kapanınca ortamı toplanır, haritada kapalı görünür
-func ac(on: bool) -> void:
+## Nokta açık mı (gece, hikâye sahnesi, savaş). Kapanınca süren oyun AYNI KAREDE biter (el, silah, kamera, hedef, oyuncu geri),
+## E alanı kalkar; dekor oyuncu bakmıyorken silinir (hemen: perde kapalı, beklemeden sil). Bölüm yeni hedefini ve donmayı
+## bundan SONRA yazar: burası sonradan hiçbirine dokunmaz.
+func ac(on: bool, hemen := false) -> void:
 	acik = on
 	_son = Vector3.INF
 	if not on:
-		if _hal == Hal.OYUN:
-			iptal()
-		else:
+		iptal()
+		_istem_sil()
+		if hemen or not _gorunuyor():
 			_boz()
+	_alan_yaz()
 
 
-## Süren oyunu bırakır (ödül yok). MiniGame türleri kendi E'siyle kapanır: onlara dokunmaz.
+## Süren oyunu o anda bırakır (ödül yok): her şey bu çağrı dönmeden yerine gelir
 func iptal() -> void:
-	_vazgec = true
+	if _hal != Hal.OYUN:
+		return
+	_kos += 1
+	if _perde != null and _perde.is_valid():
+		_perde.kill()
+	var hud_var := is_instance_valid(_hud)
+	if _karanlik and hud_var:
+		_hud.set_fade(0.0)
+	_karanlik = false
+	if is_instance_valid(_mini):
+		var mg := _mini
+		if mg.finished.is_connected(_mg_bitti):
+			mg.finished.disconnect(_mg_bitti)
+		mg._sahne_topla()
+		mg.finish(0, false)      # Player fareyi, eli ve yürüyüşü geri alır
+		if hud_var:
+			_hud._voice.stop()      # yarıda kesilen oyuna "kaybettin" sözü söylenmez; önce sus: cut_voice'un sönüşü sıradaki sözü de keserdi
+			_hud.cut_voice()
+	_mini = null
+	_toparla()
+	_kimlikleri_ver()
+	_yer_ac(false)
+	_hedef_geri()
+	_hal = Hal.KURULU
+	_son = Vector3.INF
+	if _donuk:
+		_dondur(false)
+	_alan_yaz()
+	if _sonuc.is_empty():
+		birakildi.emit(tur)
+	else:                        # ödülü verilmişti, yalnız yerine dönüyordu
+		_duyur()
 
 
-## E'ye basılmış gibi başlatır (deneme, konuşmadan başlatma). Başlayamazsa false.
+## E'ye basılmış gibi başlatır (deneme, konuşmadan başlatma). Uzaktaysa, kapalıysa ya da başka oyun sürüyorsa false.
 func oyna() -> bool:
-	if _hal != Hal.KURULU or _pl == null or _pl.frozen or oynaniyor(get_tree()) or not is_instance_valid(_govde):
+	if not _baslar_mi():
 		return false
 	if _t.has("mg"):
+		if _en_yakin(_pl.global_position) != _govde:
+			return false
 		_pl._start_minigame(_mg())
 		return _hal == Hal.OYUN
 	_baslat()
 	return true
 
 
+func _baslar_mi() -> bool:
+	return _hal == Hal.KURULU and tur != "gorev" and not _mesgul and _acik_mi() and is_instance_valid(_pl) and is_instance_valid(_govde) \
+		and not _pl.frozen and not _pl.combat and not _pl.is_down and _pl.global_position.distance_to(_govde.global_position) <= YAKIN_M \
+		and not oynaniyor(get_tree())
+
+
 func isim() -> String:
 	if _t.has("ad"):
 		return str(_t["ad"])
+	if _gorev != "":
+		return tr(Quests.title_key(_gorev))
 	var y := _yazi("ad_yan_" + tur)
 	if y != "":
 		return y
@@ -250,7 +282,8 @@ func yildiz() -> int:
 
 
 func bilgi() -> Dictionary:
-	return {"tur": tur, "ad": ad, "isim": isim(), "yer": global_position, "yildiz": yildiz(), "rekor": rekor(), "acik": _acik_mi(), "dugum": self}
+	return {"tur": tur, "ad": ad, "isim": isim(), "yer": global_position, "yildiz": yildiz(), "rekor": rekor(), "acik": _acik_mi(),
+		"bitti": Quests.is_done(_gorev) if _gorev != "" else yildiz() >= 3, "dugum": self}
 
 
 # ---------------------------------------------------------------- yoklama, kurma, bozma
@@ -261,6 +294,10 @@ func _ready() -> void:
 	taraf = str(_sec.get("taraf", "O"))
 	satici = str(_sec.get("satici", "urban"))
 	_ozgun = not bool(_sec.get("mevcut", _t.get("mevcut", false)))
+	_kimlik = str(_sec.get("kimlik", "mg:" + _mg() if _t.has("mg") else "yi:%s:%d" % [tur, get_instance_id()]))
+	_gorev = str(_sec.get("gorev", ""))
+	_gorev_oldu = _gorev != "" and Quests.is_done(_gorev)
+	set_physics_process(false)
 	add_to_group(GRUP)
 	var z := Timer.new()
 	z.wait_time = ARA
@@ -270,7 +307,15 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	_kimlikleri_ver()
+	_cikiyor = true
+	var n: Node = self
+	while n != null and not n.is_queued_for_deletion():
+		n = n.get_parent()
+	if n != null and is_instance_valid(_hud) and _hud.is_inside_tree() and not n.is_ancestor_of(_hud):
+		iptal()      # yalnız nokta siliniyor: oyuncu elinde tahta kılıçla kalmasın
+	else:            # bütün sahne gidiyor: HUD ve oyuncu da siliniyor, dokunulmaz
+		_kos += 1
+		_kimlikleri_ver()
 
 
 func _mg() -> String:
@@ -296,15 +341,86 @@ func _yokla() -> void:
 		_pl.focus_changed.connect(_odak)
 		_pl.interacted.connect(_etkilesim)
 		_hud.child_entered_tree.connect(_hud_cocuk)
+	if _gorev != "" and not _gorev_oldu:
+		_gorev_bak()
+	if _hal == Hal.KURULU:
+		_alan_yaz()      # saat seçeneği: oyuncu dururken de kapanır
 	var p := _pl.global_position
-	if p.distance_squared_to(_son) < 0.25:      # duran oyuncu: iş yok
+	if not _bekler and p.distance_squared_to(_son) < 0.25:      # duran oyuncu: iş yok
 		return
 	_son = p
+	_bekler = false
 	var u := p.distance_to(global_position)
-	if _hal == Hal.UZAK and u < KUR_M and _acik_mi():
-		_kur()
-	elif _hal == Hal.KURULU and (u > BOZ_M or not _acik_mi() and u > YAKIN_M):
+	if _hal == Hal.UZAK:
+		if u < KUR_M and _acik_mi():
+			if _kurulur_mu(u):
+				_kur()
+			else:
+				_bekler = true
+		return
+	if ip_hatti.size() > 0:
+		set_physics_process(u < 8.0)
+	if u > BOZ_M:
 		_boz()
+	elif not _acik_mi():
+		if _gorunuyor():
+			_bekler = true
+		else:
+			_boz()
+
+
+## Aynı anda tek dekor durur (kare bütçesi): en yakın açık nokta kurulur, ötekinin dekoru önce ve bakılmıyorken kalkar
+func _kurulur_mu(u: float) -> bool:
+	if not _ozgun:
+		return true
+	var dip := u < DIP_M
+	if not dip and u < GOZ_M and _gorunuyor():
+		return false
+	for n in get_tree().get_nodes_in_group(GRUP):
+		if n == self or not n._ozgun or n.is_queued_for_deletion():
+			continue
+		var d := _son.distance_to(n.global_position)
+		if n._hal == Hal.UZAK:
+			if d < u and n._acik_mi():
+				return false
+		elif n._hal == Hal.OYUN or d < u + 6.0 or not dip and n._gorunuyor():
+			return false
+		else:
+			n._boz()
+	return true
+
+
+func _gorunuyor() -> bool:
+	var c := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if c == null or is_instance_valid(_hud) and _hud.is_faded():
+		return false
+	for x: float in [-6.0, 0.0, 6.0]:
+		if c.is_position_in_frustum(global_position + c.global_basis.x * x + Vector3.UP):
+			return true
+	return false
+
+
+## E alanı yalnız nokta açıkken ve iş yokken basılır
+func _alan_yaz() -> void:
+	if not _ozgun or not is_instance_valid(_govde):
+		return
+	var k := 2 if _acik_mi() and not _mesgul and (_hal == Hal.KURULU or _t.has("mg")) else 0
+	if _govde.collision_layer != k:
+		_govde.collision_layer = k
+
+
+## Yan görev: sahneyi ve sözü SideEvents oynatır, burada yalnız bittiği görülür (akçe bir kez)
+func _gorev_bak() -> void:
+	if not Quests.is_done(_gorev):
+		return
+	_gorev_oldu = true
+	if _pl.global_position.distance_to(global_position) > KUR_M:
+		return
+	var odul := _ode(1)
+	if odul > 0:
+		_hud._toast(isim() + "  ·  +" + tr("MG_HAG_AKCE") % odul, Color("ffcf4a"), 5.0)
+	bitti.emit(tur, 100, true, odul)
+	_kazanc_yaz()
 
 
 ## Ortamı karelere yayarak kurar; E alanı en son gelir (yarım kurulmuş noktada oyun başlamaz)
@@ -326,14 +442,12 @@ func _kur() -> void:
 			await get_tree().process_frame
 			if not is_instance_valid(o) or o.is_queued_for_deletion() or not is_inside_tree():
 				return
-	if _t.has("mg"):
-		_kimlik = "mg:" + _mg()
-	else:
-		_kimlik = "yi:%s:%d" % [tur, get_instance_id()]
 	if _ozgun:
 		_govde = Props.interactable(self, _kimlik, _t.get("boy", Vector3(1.6, 1.8, 1.6)), g)
+		_alan_yaz()
 	else:
 		_govde = _en_yakin(global_position)
+	_son = Vector3.INF
 
 
 func _boz() -> void:
@@ -349,17 +463,20 @@ func _boz() -> void:
 	seyirci.clear()
 	yer_acan.clear()
 	hedefler.clear()
+	ip_hatti.clear()
+	set_physics_process(false)
+	_mesgul = false
 	davul = null
 	rakip = null
 	top = null
 	_istem_sil()
 
 
-## Bu mini oyunun p'ye en yakın E alanı
+## Bu işin p'ye en yakın E alanı (bölümün kapattığı sayılmaz)
 func _en_yakin(p: Vector3) -> StaticBody3D:
 	var en: StaticBody3D = null
 	for b in get_tree().get_nodes_in_group("interact_govde"):
-		if str(b.get_meta("interact_id", "")) == "mg:" + _mg() and (b as Node3D).is_visible_in_tree() \
+		if str(b.get_meta("interact_id", "")) == _kimlik and b.collision_layer != 0 and (b as Node3D).is_visible_in_tree() \
 				and (en == null or (b as Node3D).global_position.distance_squared_to(p) < en.global_position.distance_squared_to(p)):
 			en = b as StaticBody3D
 	return en
@@ -368,14 +485,14 @@ func _en_yakin(p: Vector3) -> StaticBody3D:
 # ---------------------------------------------------------------- E ve istem
 
 func _odak(id: String) -> void:
-	if _hal == Hal.KURULU and not _t.has("mg") and id == _kimlik:
+	if _hal == Hal.KURULU and _ozgun and not _t.has("mg") and id == _kimlik:
 		_istem_yaz.call_deferred()      # bölümün kendi odak dinleyicisi bilinmeyen kimlikte istemi siliyor
 	else:
 		_istem_sil()
 
 
 func _istem_yaz() -> void:
-	if not is_instance_valid(_pl) or _pl.focus_id != _kimlik or _hal != Hal.KURULU:
+	if not is_instance_valid(_pl) or _pl.focus_id != _kimlik or _hal != Hal.KURULU or not _acik_mi() or _mesgul:
 		return
 	var y := str(_t.get("istem", ""))
 	if y == "":
@@ -402,8 +519,7 @@ func _yazi(anahtar: String) -> String:
 
 
 func _etkilesim(id: String) -> void:
-	if id == _kimlik and _hal == Hal.KURULU and not _t.has("mg") and not _pl.frozen and not _pl.combat \
-			and not _hud.line_open and not _hud.chain_busy() and not _hud.is_choosing():
+	if id == _kimlik and not _t.has("mg") and _baslar_mi() and not _hud.line_open and not _hud.chain_busy() and not _hud.is_choosing():
 		_baslat()
 
 
@@ -411,11 +527,16 @@ func _etkilesim(id: String) -> void:
 
 ## Player E'de mini oyunu hud'a ekler. Bu sinyal oyunun kurulumundan (_ready) önce gelir: noktamızsa yolu açarız.
 func _hud_cocuk(n: Node) -> void:
-	if not (n is MiniGame) or _hal != Hal.KURULU or not _t.has("mg") or not is_instance_valid(_govde) or not _oyunumuz(n):
+	if not (n is MiniGame) or n.has_meta(GRUP) or _hal != Hal.KURULU or not _t.has("mg") or not _acik_mi() or not is_instance_valid(_govde) \
+			or not _oyunumuz(n) or oynaniyor(get_tree()):
 		return
 	if _en_yakin(_pl.global_position) != _govde or _pl.global_position.distance_to(_govde.global_position) > YAKIN_M:
 		return
+	n.set_meta(GRUP, true)      # aynı E alanına iki nokta bağlandıysa oyun birinindir (iki ödül, iki dönüş olmasın)
 	_hal = Hal.OYUN
+	_kos += 1
+	_mini = n
+	_yerinde = false
 	_bas = _pl.global_transform
 	_eski_rekor = rekor()
 	for b in get_tree().get_nodes_in_group("interact_govde"):
@@ -439,10 +560,12 @@ func _oyunumuz(n: Node) -> bool:
 
 
 func _mg_bitti(puan: int, kazandi: bool) -> void:
+	_mini = null
 	_kimlikleri_ver()
 	_yer_ac(false)
+	var k := _kos
 	await get_tree().process_frame      # Player elini ve fareyi geri versin
-	if is_inside_tree():
+	if k == _kos:
 		_bitir(puan, kazandi)
 
 
@@ -465,13 +588,19 @@ func _yer_ac(on: bool) -> void:
 
 func _baslat() -> void:
 	_hal = Hal.OYUN
-	_vazgec = false
+	_kos += 1
+	var k := _kos
+	_yerinde = tur == "top"      # topta serbest yürünür
 	_bas = _pl.global_transform
 	_eski_rekor = rekor()
 	_istem_sil()
-	if is_instance_valid(_govde):
-		_govde.collision_layer = 0
-	var hd := [_hud._hedef_ham, _hud.marker.target, _hud.marker.height, _hud.marker.choices.duplicate(), _hud.marker.main_label]
+	_alan_yaz()
+	for b in get_tree().get_nodes_in_group("interact_govde"):      # kucağında gülleyle komşu oyuna E basılmasın
+		var kim := str(b.get_meta("interact_id", ""))
+		if b != _govde and (kim.begins_with("mg:") or kim.begins_with("yi:")):
+			_adsiz.append([b, kim])
+			b.set_meta("interact_id", "")
+	_hedef = [_hud._hedef_ham, _hud.marker.target, _hud.marker.height, _hud.marker.choices.duplicate(), _hud.marker.main_label]
 	basladi.emit(tur)
 	var r := {}
 	if _t.has("oyna"):
@@ -481,24 +610,44 @@ func _baslat() -> void:
 			"kilic": r = await _kilic()
 			"top": r = await _top_atis()
 			"tufek": r = await _tufek()
-	if not is_inside_tree() or not is_instance_valid(_pl) or not is_instance_valid(_hud):
+	if k != _kos:      # iptal edildi: iptal() her şeyi o anda yerine koydu
 		return
-	if is_instance_valid(_govde):
-		_govde.collision_layer = 2
-	if typeof(hd[1]) == TYPE_OBJECT and not is_instance_valid(hd[1]):
-		hd[1] = null
-	_hud.set_objective(hd[0], hd[1], hd[2], hd[3], hd[4])      # hikâyenin hedefi ve oku geri gelir
-	if r.is_empty() or _vazgec:      # yürüyüp gitti ya da oyalandı: ödül yok, yerinden de oynatılmaz
-		_hal = Hal.KURULU
-		_son = Vector3.INF
-		_pl.frozen = false
+	if r.is_empty():      # yürüyüp gitti ya da oyalandı: ödül yok, yerinden de oynatılmaz
+		iptal()
 		return
+	_toparla()
+	_kimlikleri_ver()
+	_hedef_geri()
 	_bitir(int(r["puan"]), bool(r["kazandi"]))
 
 
-## Oyuncu alandan çıktı ya da oyun bırakıldı
+func _toparla() -> void:
+	var c := _topla
+	_topla = Callable()
+	if c.is_valid():
+		c.call()
+
+
+## Hikâyenin hedefi ve oku geri gelir
+func _hedef_geri() -> void:
+	var h := _hedef
+	_hedef = []
+	if h.is_empty() or not is_instance_valid(_hud):
+		return
+	if typeof(h[1]) == TYPE_OBJECT and not is_instance_valid(h[1]):
+		h[1] = null
+	_hud.set_objective(h[0], h[1], h[2], h[3], h[4])
+
+
+func _dondur(on: bool) -> void:
+	_donuk = on
+	if is_instance_valid(_pl):
+		_pl.frozen = on
+
+
+## Oyuncu alandan çıktı, düştü ya da oyun iptal edildi
 func _birakti(menzil: float) -> bool:
-	return _vazgec or not is_inside_tree() or not is_instance_valid(_pl) or _pl.is_down \
+	return _hal != Hal.OYUN or not is_inside_tree() or not is_instance_valid(_pl) or _pl.is_down \
 		or Vector2(_pl.global_position.x - global_position.x, _pl.global_position.z - global_position.z).length() > menzil
 
 
@@ -506,77 +655,153 @@ func _bekle(sn: float) -> void:
 	await get_tree().create_timer(sn, false).timeout
 
 
+## Kısa kararma. Hud.fade_to değil: onu açık dünya yolu dinler, açılırken oyuncuyu yolun başına koyabilir (yol.gd geri_koy)
+func _karart(a: float, sn: float) -> void:
+	_karanlik = true
+	if _hud._fast():
+		_hud.set_fade(a)
+	else:
+		_perde = create_tween()
+		_perde.tween_method(func(x: float) -> void: _hud.set_fade(x), 1.0 - a, a, sn)
+		await _perde.finished
+	_karanlik = a > 0.0
+
+
 ## Kısa kararmayla oyuncuyu yerine koyar (yerel konum, baktığı yerel nokta)
 func _yerlestir(p: Vector3, bak: Vector3) -> void:
-	_pl.frozen = true
-	await _hud.fade_to(1.0, 0.18)
+	var k := _kos
+	_dondur(true)
+	await _karart(1.0, 0.18)
+	if k != _kos:
+		return
 	_pl.global_position = to_global(p) + Vector3(0, 0.03, 0)
 	_pl.velocity = Vector3.ZERO
 	_pl.face(to_global(bak))
-	await _hud.fade_to(0.0, 0.25)
+	await _karart(0.0, 0.25)
 
 
-## Tahta kılıçla serbest talim: dört temiz darbe ya da bir bitirici; yedi darbe yiyen, 75 sn'yi dolduran ya da ipten çıkan kaybeder
+## Talim halkasının ipi: dövüşen de gezen de içinden geçmez, yalnız girişin (+Z) ağzı açıktır. Talim arkadaşı kenara hiç varmaz
+## (Drill._halkada_tut: itilen rakibin bacağı kazığa giriyordu). Yalnız oyuncu halkanın dibindeyken çalışır.
+func _physics_process(delta: float) -> void:
+	if _hal == Hal.UZAK or not is_instance_valid(_pl):
+		return
+	if absf(_pl.global_position.y - global_position.y) < 0.8:
+		var o := to_local(_pl.global_position)
+		var p := Vector2(o.x, o.z)
+		for h: Array in ip_hatti:
+			var c := Geometry2D.get_closest_point_to_segment(p, h[0], h[1])
+			var d := p.distance_to(c)
+			if d > 0.001 and d < IP_PAY:
+				p = c + (p - c) / d * IP_PAY
+		if p != Vector2(o.x, o.z):
+			_pl.global_position = to_global(Vector3(p.x, o.y, p.y))
+	if _hal == Hal.OYUN and is_instance_valid(rakip) and rakip.duel != null and rakip.state != Duelist.St.DEAD:
+		var l := Vector2(rakip.position.x, rakip.position.z)
+		var u := l.length()
+		if u > Ortam.HALKA - 1.6 and u < Ortam.HALKA + 0.6:
+			l -= l / u * minf(u - Ortam.HALKA + 1.6, 2.5 * delta)
+			rakip.position = Vector3(l.x, rakip.position.y, l.y)
+
+
+## Yerdeki talim arkadaşı kalkar, yerine yürür; o dönene dek yeniden başlanmaz
+func _rakip_don() -> void:
+	var r := rakip
+	if _cikiyor or not is_instance_valid(r):
+		return
+	_mesgul = true
+	for _i in 40:
+		await _bekle(0.1)
+		if _cikiyor or not is_instance_valid(r):
+			return
+		if r.state == Duelist.St.IDLE:
+			break
+	var ev: Vector3 = r.get_meta("ev")
+	var sn := clampf(r.position.distance_to(ev) / 1.6, 0.05, 2.0)
+	r.create_tween().tween_property(r, "position", ev, sn)
+	await _bekle(sn)
+	if is_instance_valid(r):
+		r.rotation.y = 0.0
+		_mesgul = false
+		_alan_yaz()
+
+
+## Tahta kılıçla serbest talim: dört temiz darbe ya da bir bitirici; yedi darbe yiyen, 75 sn'yi dolduran ya da halkanın
+## ağzından çıkan kaybeder
 func _kilic() -> Dictionary:
+	var k := _kos
 	var ev: Vector3 = rakip.get_meta("ev")
 	await _yerlestir(Ortam.yer(self, 0, 1.6), ev + Vector3(0, 1.45, 0))
+	if k != _kos:
+		return {}
 	rakip.drill = false
 	rakip.drill_guard = -1
 	rakip.skill = 0.4
 	rakip.windup_time = lerpf(0.95, 0.5, rakip.skill)
 	rakip.damage = 7.0
+	set_physics_process(true)
 	var d := Duel.new()
 	d.god = true
 	d.wooden = true
 	_hud.add_child(d)
+	_topla = func() -> void:
+		if is_instance_valid(rakip):
+			rakip.drill = true
+		if is_instance_valid(d):
+			var bitirici := d.killcam
+			if is_instance_valid(_pl):
+				var elde := _pl.keep_blade
+				_pl.keep_blade = false      # talim kılıcı geri verilir, elde kalmaz
+				d.stop()
+				_pl.keep_blade = elde
+			if bitirici and not _cikiyor:      # hamlenin kalan adımı bitsin: silinmiş düelloda uyanmasın
+				get_tree().create_timer(3.0).timeout.connect(d.queue_free)
+			else:
+				d.queue_free()
+		if is_instance_valid(rakip):
+			rakip.duel = null
+			rakip.target = null
+			_rakip_don()
 	d.start(_pl, [rakip] as Array[Duelist], "spathion" if taraf == "B" else "kilij")
 	if d.sword and not d.sword.has_node("GModel"):
 		TrainingYard.woodify(d.sword)
-	_pl.frozen = false
+	_dondur(false)
 	var s := {"vurus": 0, "son": ""}
-	var yaz := func() -> void: _hud.set_objective(tr("UI_DRILL_SPAR") % [mini(s.vurus, 4), 4], rakip, 2.2)
+	var yaz := func() -> void:
+		if k == _kos:
+			_hud.set_objective(tr("UI_DRILL_SPAR") % [mini(s.vurus, 4), 4], rakip, 2.2)
 	d.swung.connect(func(_yon: int, sonuc: String, e: Duelist) -> void:
 		if e == rakip and sonuc in ["hit", "kill"]:
 			s.vurus += 1
 			yaz.call()
 			_tepki("clap" if s.vurus < 4 else "cheer", 1))
-	d.finished_move.connect(func(k: String, _e: Duelist) -> void: s.son = k)
+	d.finished_move.connect(func(ad_: String, _e: Duelist) -> void: s.son = ad_)
 	yaz.call()
 	Audio.sfx("war_cry", -10.0, 1.1)
 	var yenen := d.hits_taken
 	var t0 := Time.get_ticks_msec()
 	var t := 0.0
-	while s.vurus < 4 and s.son == "" and d.hits_taken - yenen < 7 and t < 75.0:
-		if _birakti(Ortam.HALKA + 2.5):      # ipi geçip gitti
-			_vazgec = true
-			break
+	var cikti := false
+	while s.vurus < 4 and s.son == "" and d.hits_taken - yenen < 7 and t < 75.0 and not cikti:
 		await _bekle(0.1)
-		if not is_instance_valid(d) or not is_instance_valid(rakip):
+		if k != _kos or not is_instance_valid(d) or not is_instance_valid(rakip) or _birakti(Ortam.HALKA + 2.5):
 			return {}
+		cikti = not d.killcam and _birakti(Ortam.HALKA + 0.4)
 		t += 0.1
 	yenen = d.hits_taken - yenen
-	while d.killcam and Time.get_ticks_msec() - t0 < 120000:
+	while is_instance_valid(d) and d.killcam and Time.get_ticks_msec() - t0 < 120000:
 		await get_tree().process_frame
-	rakip.drill = true
-	var elde := _pl.keep_blade
-	_pl.keep_blade = false      # talim kılıcı geri verilir, elde kalmaz
-	d.stop()
-	_pl.keep_blade = elde
-	d.queue_free()
-	rakip.duel = null
-	rakip.target = null
-	for _i in 40:      # yere serildiyse kalksın
-		if rakip.state == Duelist.St.IDLE or not is_instance_valid(rakip):
+		if k != _kos:
+			return {}
+	_yerinde = cikti
+	_toparla()
+	for _i in 40:      # yere serildiyse kalksın, sözünü ayakta söylesin
+		if not is_instance_valid(rakip) or rakip.state == Duelist.St.IDLE:
 			break
 		await _bekle(0.1)
-	var kazandi: bool = s.vurus >= 4 or s.son != ""
-	if not is_inside_tree():
-		return {}
-	if is_instance_valid(rakip):
-		var tw := create_tween()
-		tw.tween_property(rakip, "position", ev, clampf(rakip.position.distance_to(ev) / 1.6, 0.05, 2.0))
-		tw.tween_callback(func() -> void: rakip.rotation.y = 0.0)
-	if taraf != "B" and _pl.hand_style == "tolga" and not _vazgec:
+		if k != _kos:
+			return {}
+	var kazandi: bool = not cikti and (s.vurus >= 4 or s.son != "")
+	if taraf != "B" and _pl.hand_style == "tolga":
 		if kazandi:
 			_hud.bark("SPK_AZAP", "D41O_P_SPAR_WIN", 4.0)
 		elif yenen >= 7:
@@ -586,6 +811,7 @@ func _kilic() -> Dictionary:
 
 ## Küçük topla üç atış: barut, tapa, gülle, tokmak, nişan (CannonCrew + GunDrill). Puan: üç atışın isabet ortalaması
 func _top_atis() -> Dictionary:
+	var k := _kos
 	var kok := Node3D.new()
 	kok.name = "TopEkibi"
 	add_child(kok)
@@ -618,36 +844,40 @@ func _top_atis() -> Dictionary:
 	var gd := GunDrill.new()
 	_hud.add_child(gd)
 	gd.bind(c)
+	_topla = func() -> void:
+		if is_instance_valid(gd):
+			gd.stop()
+			gd.queue_free()
+		if is_instance_valid(kok):
+			c.end()
+			kok.queue_free()
 	var n: int = _t["atis"]
 	var toplam := 0.0
 	var atis := {"n": 0, "acc": 0.0}
 	gd.fired.connect(func(acc: float) -> void:
+		_donuk = true      # iki atış arasında ekip oyuncuyu durdurur
 		atis.n += 1
 		atis.acc = acc)
 	for i in n:
 		c.objective_head = tr("UI_ARENA_CANNON") % (n - i)
 		var once: int = atis.n
 		gd.start()
+		_donuk = false
 		var t := 0.0
 		while atis.n == once and t < 150.0 and not _birakti(16.0):
 			await _bekle(0.1)
-			if not is_instance_valid(c):
+			if k != _kos:
 				return {}
 			t += 0.1
 		if atis.n == once:      # bıraktı ya da oyalandı
-			_vazgec = true
-			break
+			return {}
 		toplam += float(atis.acc)
 		_tepki("cheer" if atis.acc >= 0.99 else ("clap" if atis.acc > 0.5 else "shrug"), 3)
 		await _bekle(1.0)
-		if not is_instance_valid(c):
+		if k != _kos:
 			return {}
-	gd.stop()
-	c.end()
-	gd.queue_free()
-	kok.queue_free()
 	var puan := roundi(100.0 * toplam / n)
-	return {} if _vazgec else {"puan": puan, "kazandi": puan >= int(_t["gecer"])}
+	return {"puan": puan, "kazandi": puan >= int(_t["gecer"])}
 
 
 func _yer3(x: float, z: float) -> Vector3:
@@ -656,36 +886,39 @@ func _yer3(x: float, z: float) -> Vector3:
 
 ## Fitilli tüfekle beş saman hedef (GunRange). Puan: isabet × 20
 func _tufek() -> Dictionary:
+	var k := _kos
 	var n: int = _t["atis"]
 	for h in hedefler:
 		(h as Node3D).call("kur")
 	await _yerlestir(Ortam.yer(self, 0, 2.5), Vector3(0, 1.1, -20))
-	# Tüfek bu düğümün altında yaşar: oyuncu yürüyüp giderse düğüm silinir, GunRange kendiliğinden biter
+	if k != _kos:
+		return {}
+	_dondur(false)
+	# Tüfek bu düğümün altında yaşar: iptalde düğüm silinir, GunRange kendiliğinden biter
 	var kok := Node3D.new()
 	kok.name = "TufekAtisi"
 	add_child(kok)
-	var goz := Timer.new()
-	goz.wait_time = 0.5
-	goz.autostart = true
-	goz.timeout.connect(func() -> void:
-		if _birakti(12.0):
-			_vazgec = true
+	_topla = func() -> void:
+		if is_instance_valid(kok):
 			for g in kok.get_children():
 				if g is Handgun:
 					(g as Handgun).end()
-			kok.queue_free())
+			kok.queue_free()
+	var goz := Timer.new()
+	goz.wait_time = 0.2
+	goz.autostart = true
+	goz.timeout.connect(func() -> void:
+		if k == _kos and _birakti(12.0):      # yürüyüp gitti
+			iptal())
 	kok.add_child(goz)
 	var r: Dictionary = await GunRange.run(kok, _hud, _pl, {"targets": hedefler, "shots": n, "limit": 100.0,
 		"objective": tr("UI_ARENA_GUN") % n, "look": to_global(Vector3(0, 1.4, -20))})
-	if is_instance_valid(kok):
-		kok.queue_free()
-	if not is_inside_tree() or int(r["shots"]) == 0:
+	if k != _kos or int(r["shots"]) == 0:
 		return {}
 	get_tree().create_timer(6.0, false).timeout.connect(func() -> void:
 		for h in hedefler:
 			if is_instance_valid(h):
 				h.call("kur"))
-	_pl.frozen = false
 	var puan := mini(100, int(r["hits"]) * 100 / n)
 	return {"puan": puan, "kazandi": puan >= int(_t["gecer"])}
 
@@ -697,14 +930,13 @@ func _bitir(puan: int, kazandi: bool) -> void:
 	if kazandi:
 		var l: Array = _t.get("yildiz", [60, 85])
 		y = 3 if puan >= int(l[1]) else (2 if puan >= int(l[0]) else 1)
-	# Akçe: ilk kazanış ve her yeni yıldız tam ödül; sonraki kazanışlar küçük bahşiş (aynı oyunla kese şişmesin)
-	var tam: int = _sec.get("odul", _t.get("odul", 5))
+	var k := _kos
 	var odul := 0
 	if kazandi:
-		odul = tam * maxi(0, y - yildiz())
-		if odul == 0:
+		odul = _ode(y)
+		if odul == 0:      # sonraki kazanışlar küçük bahşiş (aynı oyunla kese şişmesin)
 			odul = 1
-		kese_ver(odul)
+			kese_ver(odul)
 	var yeni := kazandi and puan > _eski_rekor
 	if yeni:
 		GameState.bump_stat("yi_" + ad, puan, true)
@@ -719,27 +951,60 @@ func _bitir(puan: int, kazandi: bool) -> void:
 	if yeni and _eski_rekor > 0:
 		s += "  ·  " + tr("MG_CAUL_YENI")
 	_hud._toast(s, Color("ffcf4a") if kazandi else Color("d8cfc0"), 5.0)
+	_sonuc = [puan, kazandi, odul]
 	await _don()
+	if k != _kos:      # dönerken iptal edildi: iptal() duyurdu
+		return
 	_hal = Hal.KURULU
 	_son = Vector3.INF
-	bitti.emit(tur, puan, kazandi, odul)
+	_alan_yaz()
+	_duyur()
+
+
+func _duyur() -> void:
+	var s := _sonuc
+	_sonuc = []
+	bitti.emit(tur, s[0], s[1], s[2])
+	_kazanc_yaz()
+
+
+## Kazanılan akçe yolun kaydına da girsin (yol.gd aynı karede bir kez yazar). Kendisi yalnız yol başlarken duran noktaları dinliyor;
+## CampDay.serbest_ac'ın sonradan kurdukları kaçıyordu
+func _kazanc_yaz() -> void:
+	var y: Node = GameState.yol_gd().dugum()
+	if y != null:
+		y.call("_kazanc")
+
+
+## İlk kazanış ve her yeni yıldız tam ödül. Ödenen yıldız keseyle birlikte bayrakta durur: bölüm geri sarılınca ya da yeni oyunda
+## kese gibi o da geri gider, ödül yeniden kazanılır (rekor ve yıldızın kendisi kalıcıdır, GameState.stats)
+func _ode(y: int) -> int:
+	var a := "yi_odenen_" + ad
+	var n: int = int(_sec.get("odul", _t.get("odul", 5))) * maxi(0, y - int(GameState.flags.get(a, 0)))
+	if n > 0:
+		GameState.flags[a] = y
+		kese_ver(n)
+	return n
 
 
 ## Oyun oyuncuyu kaydırdıysa (atış çizgisi, halka) E'ye bastığı yere, baktığı yöne döner
 func _don() -> void:
 	if not is_instance_valid(_pl) or _pl.is_down:
+		_donuk = false
 		return
-	if _pl.global_position.distance_to(_bas.origin) < 0.7 or tur == "top":      # topta serbest yürüdü: yerinde kalır
-		_pl.frozen = false
+	if _yerinde or _pl.global_position.distance_to(_bas.origin) < 0.7:
+		_dondur(false)
 		return
-	_pl.frozen = true
-	await _hud.fade_to(1.0, 0.2)
-	if not is_instance_valid(_pl):
+	var k := _kos
+	_dondur(true)
+	await _karart(1.0, 0.2)
+	if k != _kos:
 		return
 	_pl.global_transform = _bas
 	_pl.velocity = Vector3.ZERO
-	await _hud.fade_to(0.0, 0.3)
-	_pl.frozen = false
+	await _karart(0.0, 0.3)
+	if k == _kos:
+		_dondur(false)
 
 
 ## Seyircinin tepkisi: en çok kac kişi, hafif aralıklarla
@@ -757,7 +1022,7 @@ func _tepki_ver(k: Person, ne: String) -> void:
 		k.emote("nod" if ne == "clap" else ne)
 		return
 	var once: String = k.rig.activity
-	if once == "clap":
+	if once == "clap" or not is_inside_tree():
 		return
 	k.rig.activity = "clap"
 	get_tree().create_timer(2.4, false).timeout.connect(func() -> void:
