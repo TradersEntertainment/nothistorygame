@@ -19,7 +19,8 @@ const BAS_PAY := 0.113
 var target: Node3D
 var box: Control          # altyazı kutusu: kapanınca çekim durur
 var _cam: Camera3D
-var _swing := Vector2(0.0, 1.0)     # yüzün önü kapalıysa: başın çevresindeki açı ve uzaklık çarpanı (swing)
+const ONDEN := Vector2(0.0, 1.0)
+var _swing := ONDEN     # yüzün önü kapalıysa: başın çevresindeki açı ve uzaklık çarpanı (swing)
 var _check_t := 0.0
 var _son_id := 0                    # son gösterilen kişi ve kartın kapandığı an: aynı kişinin art arda sözlerinde açı değişmez
 var _son_ms := 0
@@ -110,6 +111,11 @@ func show_for(n: Node3D, main: Viewport) -> bool:
 	if not SAKIN or n.get_instance_id() != _son_id or Time.get_ticks_msec() - _son_ms > 1500:
 		_sakin.sifirla()
 		_ac = true
+	elif _swing != ONDEN:
+		# Yeni söz: önünden çekilen biri yüzünden yana dönmüş kart önden bakışa döner (söz ortasında dönmez, orada sıçrama olurdu)
+		var on := pose(n)
+		if blocker(n, on[0], on[1], null, 0.0) == null:
+			_ac = true
 	_son_id = n.get_instance_id()
 	_son_ms = Time.get_ticks_msec()
 	var g = n.get_node_or_null("GDeri")
@@ -288,6 +294,7 @@ static func near_people(n: Node3D, head: Vector3) -> Array:
 ## Kişi bir kapsül: ayağından gövdenin yukarı yönünde başlığın tepesine (yatan için yatay), yarıçapı omuz kadar. Başı
 ## kapsülün içinde kalan (onu taşıyan, iç içe duran) sayılmaz: ondan kaçılamaz.
 static func _person_blocker(from: Array[Vector3], cam: Vector3, head: Vector3, people: Array, pad := 0.0) -> Node:
+	var ileri := (cam - head).normalized()
 	for p in people:
 		if not is_instance_valid(p):
 			continue
@@ -309,6 +316,9 @@ static func _person_blocker(from: Array[Vector3], cam: Vector3, head: Vector3, p
 			continue
 		for o in from:
 			var c := Geometry3D.get_closest_points_between_segments(o, cam, foot, top)
+			# Omuz omuza duran (konuşanla aynı derinlikte) yüzü örtemez, karenin kenarında omzu görünür: yalnız ortadaki ışına bakılır
+			if o != head and (c[1] - head).dot(ileri) < 0.2:
+				continue
 			if c[0].distance_to(c[1]) < r + pad:
 				return p
 	return null
