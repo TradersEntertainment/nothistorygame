@@ -410,8 +410,8 @@ func _trace(loc: String, pos: Vector3, look: String) -> void:
 				Props.ball(n, 0.035, Vector3(rng.randf_range(-0.35, 0.35), 0.015, rng.randf_range(-0.3, 0.3)), Color("d9b98a"), Vector3(1.2, 0.55, 1.0), 6)
 		"page":
 			# Yırtık sayfa: yerde yatan gerçek kâğıt, yanında kopan parçası
-			Mutfak.esya(n, "esya/el/esya_not_yapragi", Vector3(0, 0.004, 0), Vector3(0.42, 0.012, 0.32), 25.0, {"ana": ""})
-			Mutfak.esya(n, "esya/el/esya_not_yapragi", Vector3(0.3, 0.004, 0.14), Vector3(0.12, 0.01, 0.09), -50.0, {"ana": ""})
+			Mutfak.esya(n, "esya/el/esya_not_yapragi", Vector3(0, 0.004, 0), Vector3(0.32, 0.012, 0.42), 25.0, {"e": Mutfak.YATIK})
+			Mutfak.esya(n, "esya/el/esya_not_yapragi", Vector3(0.3, 0.004, 0.14), Vector3(0.09, 0.01, 0.12), -50.0, {"e": Mutfak.YATIK})
 		"soot":
 			Leke.leke(n, Vector3(0, 0.006, 0), Vector2(0.95, 0.8), Color(0.06, 0.05, 0.045, 0.92))
 			Leke.leke(n, Vector3(0.28, 0.008, 0.2), Vector2(0.45, 0.32), Color(0.06, 0.05, 0.045, 0.7), 0.6)
@@ -434,7 +434,7 @@ func _trace(loc: String, pos: Vector3, look: String) -> void:
 				var ka := rng.randf_range(0.0, TAU)
 				var kb := rng.randf_range(0.05, 0.11)
 				Leke.leke(n, Vector3(cos(ka) * 0.32, 0.007 + k * 0.0004, sin(ka) * 0.3), Vector2(kb, kb * 1.2), Color(0.09, 0.05, 0.14, 0.95), ka)
-			Mutfak.esya(n, "esya/el/esya_not_yapragi", Vector3(0.32, 0.004, 0.12), Vector3(0.3, 0.01, 0.22), -20.0, {"ana": ""})
+			Mutfak.esya(n, "esya/el/esya_not_yapragi", Vector3(0.32, 0.004, 0.12), Vector3(0.22, 0.01, 0.3), -20.0, {"e": Mutfak.YATIK})
 		"wax":
 			# Damlayıp donmuş mühür mumu: bir büyük, çevresinde küçük damlalar
 			Props.ball(n, 0.07, Vector3(0, 0.006, 0), Color("a01c22"), Vector3(1.0, 0.2, 0.86), 12)
@@ -457,7 +457,7 @@ func _trace(loc: String, pos: Vector3, look: String) -> void:
 			glow.material_override = Props.mat(Color("8ad8ff"), 1.5, false, "", false)
 		"card":
 			# Kartvizit (gerçeğinden büyük: seçilsin)
-			Mutfak.esya(n, "esya/el/esya_kart_sigorta", Vector3(0, 0.004, 0), Vector3(0.18, 0.006, 0.11), 35.0, {"ana": ""})
+			Mutfak.esya(n, "esya/el/esya_kart_sigorta", Vector3(0, 0.004, 0), Vector3(0.18, 0.006, 0.11), 35.0, {"e": Mutfak.YATIK})
 		"flag":
 			_bez(n, Vector2(0.55, 0.38), 0.035, Color("efeae0"), 40.0, 0.9)
 			if GameState.flags.get("letter_opened", false):
