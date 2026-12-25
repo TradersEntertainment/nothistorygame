@@ -644,7 +644,7 @@ func _tezgahlar_yeni(stalls: Array) -> void:
 				for k in 5:
 					MU.esya(self, "esya/el/esya_harita_rulosu", u + Vector3(-0.95 + (k % 3) * 0.085, 0.065 * float(k / 3), 0.0), Vector3(0.44, 0.07, 0.07), 86.0 + k * 4.0, {"ana": ""})
 				for k in 3:
-					MU.esya(self, "esya/el/esya_not_yapragi", u + Vector3(0.62 + k * 0.05, 0.003 + 0.003 * k, 0.1 - k * 0.04), Vector3(0.3, 0.006, 0.22), 70.0 + k * 17.0, {"ana": ""})
+					MU.esya(self, "esya/el/esya_not_yapragi", u + Vector3(0.62 + k * 0.05, 0.003 + 0.003 * k, 0.1 - k * 0.04), Vector3(0.22, 0.008, 0.3), 70.0 + k * 17.0, {"e": MU.YATIK})
 			_:
 				var SI := preload("res://scripts/level/siper.gd")
 				SI.migfer(self, u + Vector3(-0.85, 0.075, 0.0), Vector3(0, 30, 0), false)      # iki tarafa da: Osmanlı ve Bizans malı yan yana

@@ -498,13 +498,16 @@ func _sign(pos: Vector3, text: String, rot := 0.0) -> void:
 func _build_calligrapher() -> void:
 	var p := Vector3(7.2, 0, -5.4)
 	var ms := Props.solid(self, Vector3(1.2, 0.35, 0.6), p + Vector3(0, 0.175, 0.7), Color("6b4428"))
-	var ym := Mutfak.acik() and GModel.koy(self, "edirne_yazi_masasi", p + Vector3(0, 0, 0.7), 0.0, {"ayak": Vector2(1.2, 0.6), "boy": 0.35, "kat": "ahsap"}) != null
+	# Masanın uzun kenarı hattatın önünde (dikine duruyor, kâğıt yarısı boşta, divit havada kalıyordu)
+	var yz: Node3D = GModel.koy(self, "edirne_yazi_masasi", p + Vector3(0, 0, 0.74), 90.0, {"ayak": Vector2(0.98, 9.0), "kat": "ahsap"}) if Mutfak.acik() else null
+	var ym := yz != null
 	if ym:      # ASCI 44: kutu sıra yerine yer masası, divit, kâğıt; yanında rulolar
 		ms.get_child(0).visible = false
-		Mutfak.esya(self, "esya/el/esya_not_yapragi", p + Vector3(-0.16, 0.352, 0.68), Vector3(0.36, 0.006, 0.26), 8.0, {"ana": ""})
-		GModel.koy(self, "edirne_divit_hokka", p + Vector3(0.36, 0.35, 0.62), 25.0, {"boy": 0.11, "kat": "metal"})
+		var ub := Mutfak.ust_y(yz)
+		Mutfak.esya(self, "esya/el/esya_not_yapragi", p + Vector3(-0.08, ub + 0.002, 0.74), Vector3(0.22, 0.008, 0.31), 6.0, {"e": Mutfak.YATIK})
+		GModel.koy(self, "edirne_divit_hokka", p + Vector3(0.29, ub, 0.72), 70.0, {"uyum": "boy", "boy": 0.075, "kat": "metal"})
 		for k in 3:
-			Mutfak.esya(self, "esya/el/esya_harita_rulosu", p + Vector3(-0.92 + (k % 2) * 0.09, 0.05 + 0.07 * float(k == 2), 0.45 + k * 0.03), Vector3(0.44, 0.07, 0.07), 80.0 + k * 9.0, {"ana": ""})
+			Mutfak.esya(self, "esya/el/esya_harita_rulosu", p + Vector3(-0.92 + (k % 2) * 0.09, 0.055 * float(k == 2), 0.45 + k * 0.03), Vector3(0.44, 0.07, 0.07), 80.0 + k * 9.0, {"ana": ""})
 	else:
 		Props.box(self, Vector3(0.5, 0.01, 0.35), p + Vector3(-0.2, 0.36, 0.7), Color("efe6cf"), Vector3(0, 8, 0))
 		Props.cyl(self, 0.05, 0.08, p + Vector3(0.35, 0.39, 0.65), Color("1a1a1a"), Vector3.ZERO, 8)
