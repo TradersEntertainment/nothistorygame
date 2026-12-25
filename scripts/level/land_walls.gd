@@ -1417,9 +1417,14 @@ func _great_gun_model() -> Node3D:
 			Mutfak.esya(g, "esya_barut_fici", Vector3(-3.5, 0, 1.0 + i * 0.8), Vector3(0.7, 0.86, 0.7), i * 80.0)
 			continue
 		Props.cyl(g, 0.35, 0.8, Vector3(-3.5, 0.4, 1.0 + i * 0.8), Color("2e2a26"), Vector3.ZERO, 10)
+	var dip: Array = []
 	for i in 5:
-		var gl := Props.ball(g, 0.34, Vector3(4.4 + (i % 2) * 0.72, 0.34, -1.2 + (i / 2) * 0.72), Color("6e6a62"), Vector3.ONE, 10)
+		# Üç yüz kiloluk taş toprağa 5-6 cm gömülür (tek noktadan değince gölgesinden ayrık, havada görünüyordu); her biri başka yüzüyle
+		var gl := Props.ball(g, 0.34, Vector3(4.4 + (i % 2) * 0.72 + 0.03 * sin(i * 2.3), 0.285 - 0.012 * (i % 3), -1.2 + (i / 2) * 0.72), Color("6e6a62"), Vector3.ONE, 10)
+		gl.rotation = Vector3(0.14 * sin(i * 1.9), i * 2.4, 0.14 * cos(i * 2.6))
+		dip.append([Vector3(gl.position.x, 0.0, gl.position.z), 0.62])
 		EsyaModel.gulle(gl)
+	load("res://scripts/level/savas_alani.gd").lekeler(g, dip, Color(0.13, 0.1, 0.07, 0.85), 7)      # dibindeki ezilmiş, gölgede kalan toprak
 	if EsyaModel.acik() and EsyaModel.var_mi("esya_toprak_comlek"):
 		Mutfak.esya(g, "esya_toprak_comlek", Vector3(-3.4, 0, -2.0), Vector3(0.8, 0.95, 0.8), 40.0)
 	else:
