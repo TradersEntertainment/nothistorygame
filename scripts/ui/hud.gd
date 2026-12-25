@@ -1256,6 +1256,11 @@ func set_red_progress(v: float, label := "") -> void:
 	_red_label.text = label if label != "" else tr("UI_RED_HOLD")
 	_red_label.visible = v > 0.0
 	_red_box.visible = v > 0.0
+	if _red_box.visible:      # açık istem varsa onun altına iner (iki satırlı istemin ikinci satırını örtüyordu)
+		var ist := _prompt.visible and _prompt.text != ""
+		_red_box.position.y = get_viewport().get_visible_rect().size.y * 0.5 + (52.0 + _prompt.get_line_count() * float(_prompt.get_line_height()) if ist else 64.0)
+		_red_label.position.y = _red_box.position.y + 4.0      # yazı ve dolan çubuk kutunun çocuğu değil: birlikte iner
+		_red_bar.position.y = _red_box.position.y + 32.0
 	_red_bar.size = Vector2(200.0 * clampf(v, 0.0, 1.0), 8)
 
 
