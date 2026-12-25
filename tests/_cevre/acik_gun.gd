@@ -61,6 +61,7 @@ func _adim(sn: float, hareket := true) -> void:
 	if a._kk < 1.0:
 		a._kaynak_adim(sn)
 	a._uygula(sn, false, hareket)
+	a.cevre.is_adim(Akis.TARA_US)      # oyunda _process her karede bir dilim işler
 
 
 func _ready() -> void:
@@ -199,7 +200,7 @@ func _bir_gun(sm: ProceduralSkyMaterial) -> void:
 	var tablo := {}
 	var us := 0
 	var us_en := 0
-	var us_ne := ""
+	var us_ne: Array = []      # en uzun adımlar: hep aynı saatte mi (iş) yoksa rastgele mi (makine)
 	var usl := PackedInt32Array()
 	var guc_en := 0.0
 	var guc_o: float = a.isik.light_energy
@@ -212,9 +213,9 @@ func _bir_gun(sm: ProceduralSkyMaterial) -> void:
 			var u1 := Time.get_ticks_usec() - u0
 			us += u1
 			usl.append(u1)
-			if u1 > us_en:
-				us_en = u1
-				us_ne = a.saat_yazi()
+			us_en = maxi(us_en, u1)
+			if u1 > 3000:
+				us_ne.append("%s=%d" % [a.saat_yazi(), u1])
 			var y2: Vector3 = a.isik.global_basis.z
 			var d := rad_to_deg(yn.angle_to(y2))
 			if d > 0.6 and a.isik.light_energy > 0.02:
@@ -243,7 +244,7 @@ func _bir_gun(sm: ProceduralSkyMaterial) -> void:
 		fk = maxf(fk, absf(son[j] - bas[j]))
 	_de("ayni saatte ayni gorunus", fk < 0.12, "%.3f" % fk)
 	usl.sort()
-	_de("sure ortanca < 0,3 ms", usl[5760] < 300, "ortalama %.0f us, ortanca %d us, %%99 %d us, en cok %d us %s (ceyrek saniyede bir)" % [us / 11520.0, usl[5760], usl[11404], us_en, us_ne])
+	_de("sure ortanca < 0,3 ms", usl[5760] < 300, "ortalama %.0f us, ortanca %d us, %%99 %d us, en cok %d us %s (ceyrek saniyede bir)" % [us / 11520.0, usl[5760], usl[11404], us_en, " ".join(us_ne.slice(0, 12))])
 
 
 func _ikinci(kisiler: Array) -> void:

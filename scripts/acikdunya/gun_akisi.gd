@@ -169,6 +169,8 @@ func _ara() -> void:
 		kat = alt
 	var isiklar: Array = []
 	for l in _sahne.find_children("*", "DirectionalLight3D", true, false):
+		if l.get_viewport() != _sahne.get_viewport():      # konuşma kartının portre stüdyosu: 1,25'lik ışığı güneş sanılıyor, ordugâhın güneşi 0,09'a iniyordu
+			continue
 		_gok_dugumu(l, isiklar)
 		var ust := l.get_parent()
 		if not gezilen.has(ust) and not (gok != null and gok.is_ancestor_of(l)):      # diski, yıldızları ışığın yanındadır
@@ -586,7 +588,9 @@ func _palet_yaz() -> void:
 	_py = y
 	var A := Palet.AD
 	var w := _pay0()
-	var p := Palet.ekle(Palet.satir(y, saat < 12.0), _fark, w)
+	var p := Palet.satir(y, saat < 12.0)
+	var o := _parlak(p) / maxf(_yan0, 0.001)      # yan ışıkların payı: tablonun kendisinden (gökten aydınlanan sahnenin ortam rengi siyahtır)
+	p = Palet.ekle(p, _fark, w)
 	var kd := _kd()
 	if isik:
 		var gu := _guc_hesap(p)
@@ -595,7 +599,6 @@ func _palet_yaz() -> void:
 		_guc = maxf(gu, 0.0)
 		_renk = p[A.GUNES] if _kaynak == "gunes" else AY_RENK.lerp(Color("c86a4a"), 0.5 * minf(g["tutulma"], 1.0))
 		_isik_yaz()
-	var o := _parlak(p) / maxf(_yan0, 0.001)
 	for a: Array in _yan:
 		if is_instance_valid(a[0]):
 			a[0].light_energy = float(a[1]) * clampf(o, 0.08, 1.8)
@@ -873,32 +876,36 @@ func dinlenme_yeri(ebeveyn: Node3D, yer: Vector3, tur := "ates", an: Variant = n
 	var acik := func() -> bool:
 		var h: Array = hedef.call()
 		return h.is_empty() or (int(h[0]) - gun) * 24.0 + float(h[1]) - saat >= 0.05
+	var kim := b.get_instance_id()      # işlevler düğümü değil kimliğini tutar: yer silinince motor her saatte hata yazmasın
 	var bak := func(_s := 0.0) -> void:
-		if is_instance_valid(b):
-			b.collision_layer = 2 if acik.call() else 0
+		var yer_ := instance_from_id(kim) as StaticBody3D
+		if yer_:
+			yer_.collision_layer = 2 if acik.call() else 0
 	bak.call()
 	saat_degisti.connect(bak)
 	gecis_bitti.connect(bak)
 	pl.focus_changed.connect(func(f: String) -> void:
+		var yer_ := instance_from_id(kim) as StaticBody3D
 		var hud := get_tree().get_first_node_in_group("hud") as Hud
-		if hud == null or not is_instance_valid(b):
+		if hud == null or yer_ == null:
 			return
 		if f == id and not gecisde and acik.call():
 			hud.set_prompt(tr("UI_PROMPT39O_SIT" if tur == "ates" else "UI_YOL_SLEEP"))
-			b.set_meta("istem", hud.prompt_text())
-		elif b.has_meta("istem"):
-			if hud.prompt_text() == str(b.get_meta("istem")):
+			yer_.set_meta("istem", hud.prompt_text())
+		elif yer_.has_meta("istem"):
+			if hud.prompt_text() == str(yer_.get_meta("istem")):
 				hud.set_prompt("")
-			b.remove_meta("istem"))
+			yer_.remove_meta("istem"))
 	pl.interacted.connect(func(f: String) -> void:
-		if f != id or gecisde or not is_instance_valid(b) or not acik.call():
+		var yer_ := instance_from_id(kim) as StaticBody3D
+		if f != id or gecisde or yer_ == null or not acik.call():
 			return
 		var h: Array = hedef.call()
 		var o := {} if h.is_empty() else {"gun": h[0], "saat": h[1]}
 		if tur == "ates":
-			ates_basi(pl, b.global_position - Vector3(0, 0.6, 0), o)
+			ates_basi(pl, yer_.global_position - Vector3(0, 0.6, 0), o)
 		else:
-			uyu(pl, b.global_position - Vector3(0, 0.6, 0), o))
+			uyu(pl, yer_.global_position - Vector3(0, 0.6, 0), o))
 	return b
 
 
