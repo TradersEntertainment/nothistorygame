@@ -655,7 +655,7 @@ static func eski(ham: Dictionary) -> Dictionary:
 	_dogal(iz, ag)
 	_kapsa(iz, kati, uc, 48.0, func(q: Vector2) -> bool: return q.distance_to(gc) < 140.0)
 	_kapsa(iz, kati, uc, 165.0, func(q: Vector2) -> bool: return q.y > 40.0 or q.x < -920.0)
-	for s: Array in patikalar(iz, kati, ag, uc, {"en_uzak": 420.0, "engel": en}):
+	for s: Array in _meydanda(patikalar(iz, kati, ag, uc, {"en_uzak": 420.0, "engel": en}), my):
 		var m := ((s[0] as Vector2) + (s[1] as Vector2)) * 0.5
 		var t: int = AG.PATIKA
 		if _uzak(m, kizak) < 7.0:
@@ -671,6 +671,73 @@ static func eski(ham: Dictionary) -> Dictionary:
 	_su_yolu(depo, kl, suz, suk, suc, za, zb)
 	return _bitir(depo, kl, en, yer, "eski", func(a: Vector2, b: Vector2) -> bool:
 		return absf(a.x) < 690.0 and a.y < -14.0 and b.y < -14.0 and AG._temiz(ev, a, b))
+
+
+## Meydandan geçen kenarlar 1 m'lik ızgarada tezgâhın, ocağın çevresinden dolanır (ağ 4 m'lik hücreyle kurulur, onları göremez)
+static func _meydanda(l: Array, my: Dictionary) -> Array:
+	if my.is_empty():
+		return l
+	const PAY := 24                                          # çevresinde boş sayılan şerit: meydana giren kenarlar da dolansın
+	var n := int(my["n"])
+	var o := Vector2(my["x0"], my["z0"])
+	var dolu: PackedByteArray = my["dolu"]
+	var yol := AStarGrid2D.new()
+	yol.region = Rect2i(-PAY, -PAY, n + PAY * 2, n + PAY * 2)
+	yol.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	yol.update()
+	for y in n:
+		for x in n:
+			if dolu[y * n + x] == 1:
+				yol.set_point_solid(Vector2i(x, y))
+			elif meydan_dolu(my, o + Vector2(x + 0.5, y + 0.5), 1.0) > 0.0:
+				yol.set_point_weight_scale(Vector2i(x, y), 2.5)
+	var bos := func(a: Vector2, b: Vector2) -> bool:
+		var k := maxi(1, ceili(a.distance_to(b) / 0.25))
+		for j in k + 1:
+			if meydan_dolu(my, a.lerp(b, float(j) / k), 0.0) > 0.5:
+				return false
+		return true
+	# Dolu yere düşen uç en yakın boş hücreye kayar (yere bağlı: aynı uç her kenarda aynı yere gider)
+	var tasi := func(p: Vector2) -> Vector2:
+		if meydan_dolu(my, p, 0.0) < 0.5:
+			return p
+		var c := Vector2i((p - o).floor())
+		var iyi := p
+		var yak := INF
+		for y in range(c.y - 8, c.y + 9):
+			for x in range(c.x - 8, c.x + 9):
+				var q := o + Vector2(x + 0.5, y + 0.5)
+				if q.distance_to(p) < yak and meydan_dolu(my, q, 1.0) == 0.0:
+					yak = q.distance_to(p)
+					iyi = q
+		return iyi
+	var out: Array = []
+	for s: Array in l:
+		var a: Vector2 = tasi.call(s[0])
+		var b: Vector2 = tasi.call(s[1])
+		var ca := Vector2i((a - o).floor())
+		var cb := Vector2i((b - o).floor())
+		if a.distance_to(b) < 0.5:
+			continue
+		if bos.call(a, b) or not yol.region.has_point(ca) or not yol.region.has_point(cb):
+			out.append([a, b, s[2]])
+			continue
+		var h := PackedVector2Array([a])
+		var ids := yol.get_id_path(ca, cb)
+		if ids.is_empty():
+			print("  meydanda dolanacak yer yok: ", a, " ", b)
+			continue
+		for i in range(1, ids.size() - 1):
+			h.append(o + Vector2(ids[i]) + Vector2(0.5, 0.5))
+		h.append(b)
+		var i := 0
+		while i < h.size() - 1:
+			var j := h.size() - 1
+			while j > i + 1 and not bos.call(h[i], h[j]):
+				j -= 1
+			out.append([h[i], h[j], s[2]])
+			i = j
+	return out
 
 
 ## q çevresinde (yarıçap r) meydanın dolu kısmı, 0–1. my: {x0, z0, n (m), dolu: 1 m'lik ızgara}

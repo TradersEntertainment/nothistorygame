@@ -41,6 +41,7 @@ var _tavan := 24.0
 var _t := 0.0
 var _fov := 70.0
 var _yazi: Label
+var _olc := [0.0, 0.0, 0.0]      # ölçüm (ms): çıkış, iniş, en uzun kare
 
 
 static func suren() -> Node:
@@ -193,6 +194,12 @@ func _yer_ver(e: float, goz: Transform3D) -> void:
 		_govde.visible = _kam.global_position.distance_to(goz.origin) > 0.62
 
 
+## Başlığın kenarı (Hud.fez) gözün önündedir: kamera gökteyken görünmez, göze girerken gelir. visible bölümün durumudur, ellenmez
+func _fes(v: float) -> void:
+	if is_instance_valid(_hud) and is_instance_valid(_hud.fez):
+		_hud.fez.modulate.a = v
+
+
 ## Bulutun yoğunluğu: örtülü geçişin süresi değişmez (oyuncunun serbest kalması ona bağlı), yalnız eğrisi. Bu düğüm sonra
 ## çalışır (process_priority 200): aynı karede onun çizdiğinin üstüne yazar. Böylece yükselirken aşağıdaki kişi açık havada görünür
 func _sis(v: float) -> void:
@@ -212,6 +219,9 @@ static func _bas_bak(u: Vector3, one: Vector3) -> Basis:
 func _process(d: float) -> void:
 	if get_tree().paused:
 		return
+	if evre == Evre.CIKAR or evre == Evre.INER:
+		_olc[1 if evre == Evre.INER else 0] += d * 1000.0
+		_olc[2] = maxf(_olc[2], d * 1000.0)
 	match evre:
 		Evre.CIKAR:
 			if _kam == null:
@@ -278,6 +288,7 @@ func _inis_basla() -> void:
 	evre = Evre.INER
 	_t = 0.0
 	_yer_ver(1.0, _bas)
+	_fes(0.0)
 	Audio.sfx("whoosh_fly", -16.0, 0.5)
 	if bool(ek.get("govde", true)):
 		_govde = _pl._me_person()
@@ -303,6 +314,7 @@ func _in(d: float) -> void:
 		_govde.rotation.y = _pl.global_rotation.y + PI
 	_yer_ver(1.0 - smoothstep(0.0, 1.0, k), _bas)
 	_sis(1.0 - smoothstep(BULUT[1], BULUT[2], _t))
+	_fes(smoothstep(0.86, 1.0, k))
 	if k >= 1.0:
 		_pl.camera.make_current()
 		indi.emit()
@@ -319,6 +331,8 @@ func _birak() -> void:
 		_pl.camera.make_current()
 	if is_instance_valid(_hud):
 		_hud.visible = true
+	_fes(1.0)
+	print("KISIDEG %s cikis_ms=%d inis_ms=%d en_uzun_kare_ms=%d" % [hedef.get_file().get_basename(), _olc[0], _olc[1], _olc[2]])
 	_tek = null
 	bitti.emit()
 	queue_free()

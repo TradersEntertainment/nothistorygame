@@ -612,15 +612,16 @@ func _isaret_kur(alan: Node3D) -> void:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n0 := [0]
 	KIR.kaya(st, n0, Vector3(0, 0.02, 0), Vector3(0.4, 0.2, 0.44), 1453)             # alttaki taş yarısına kadar gömülü
-	KIR.kaya(st, n0, Vector3(0.02, 0.25, 0.01), Vector3(0.29, 0.1, 0.32), 1454)
-	KIR.kaya(st, n0, Vector3(-0.01, 0.4, 0.0), Vector3(0.21, 0.09, 0.24), 1456)
-	KIR.kaya(st, n0, Vector3(0.01, 0.54, 0.01), Vector3(0.17, 0.08, 0.2), 1457)
-	KIR.kaya(st, n0, Vector3(0, 0.655, 0.06), Vector3(0.1, 0.06, 0.25), 1455)        # üstteki uzun taş yönü gösterir
+	KIR.kaya(st, n0, Vector3(0.02, 0.23, 0.01), Vector3(0.29, 0.1, 0.32), 1454)
+	KIR.kaya(st, n0, BEZLI, BEZLI_R, 1456)
+	KIR.kaya(st, n0, Vector3(0.01, 0.523, 0.01), Vector3(0.17, 0.08, 0.2), 1457)
+	KIR.kaya(st, n0, Vector3(0, 0.628, 0.05), Vector3(0.1, 0.06, 0.25), 1455)        # üstteki uzun taş yönü gösterir
 	var tm := Nature.rock_material().duplicate() as StandardMaterial3D
 	tm.uv1_scale = Vector3.ONE * 4.5                                                  # el kadar taş: tane sık
 	tm.albedo_color = Color(0.8, 0.78, 0.75)
+	var kose: PackedVector3Array = st.commit_to_arrays()[Mesh.ARRAY_VERTEX]
 	KIR._ag(tas, st, tm, "Tas")
-	_tas_bezi(tas)
+	_tas_bezi(tas, kose.slice(2 * 19 * 29, 3 * 19 * 29))
 	_dip = Node3D.new()
 	tas.add_child(_dip)
 	KIR.dip_golgesi(_dip, [[Vector3(0, 0.014, 0), 1.25, 1.35, 0.0]])
@@ -631,40 +632,56 @@ func _isaret_kur(alan: Node3D) -> void:
 			c.queue_free()
 
 
-## Taş yığınına sarılı al bez (yalnız taş, moloz arasında uzaktan seçilmiyordu); iki ucu gidilecek yöne sarkar
-func _tas_bezi(tas: Node3D) -> void:
+const BEZLI := Vector3(-0.01, 0.368, 0.0)        # bezin sarıldığı üçüncü taş: yeri, yarıçapları
+const BEZLI_R := Vector3(0.21, 0.09, 0.24)
+
+
+## Yığının üçüncü taşına sarılı al bez (yalnız taş, moloz arasında uzaktan seçilmiyordu). kose: o taşın köşeleri (KIR.kaya:
+## 19 sıra × 29 sütun); bez taşın kendi yüzünü izler. İki ucu gidilecek yöne, alttaki taşın üstünden sarkar.
+func _tas_bezi(tas: Node3D, kose: PackedVector3Array) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var al := Color("a83a28")
-	var b0 := 0
-	# [sütun, satır, nokta(u: boy 0..1, v: en 0..1)]
-	var sar := func(u: float, v: float) -> Vector3:
-		var a := u * TAU
-		var r := lerpf(1.06, 0.93, v) + 0.022 * sin(a * 7.0 + v * 3.0) + 0.05 * sin(v * PI)
-		return Vector3(sin(a) * 0.215 * r, 0.375 + v * 0.13 + 0.018 * sin(a * 2.0 + 0.6), cos(a) * 0.245 * r)
-	var uclar: Array = []
-	for uc: Array in [[-0.07, 0.36, 0.4], [0.075, 0.27, 2.1]]:
-		uclar.append(func(u: float, v: float) -> Vector3:
-			var en := lerpf(0.03, 0.075, smoothstep(0.0, 0.5, u))
-			var kv := sin(v * 9.0 + u * 3.0 + float(uc[2]))
-			var boy: float = float(uc[1]) * (1.0 - 0.12 * absf(sin(v * 7.0 + float(uc[2]))))
-			return Vector3(float(uc[0]) * smoothstep(0.0, 0.6, u) * 1.5 + (v - 0.5) * 2.0 * en, 0.455 - u * boy, 0.262 + 0.2 * smoothstep(0.0, 1.0, u) + 0.014 * kv * u))
-	for p: Array in [[36, 5, sar], [10, 7, uclar[0]], [10, 7, uclar[1]]]:
-		var nu: int = p[0]
-		var nv: int = p[1]
+	var b0 := [0]
+	var yama := func(nu: int, nv: int, uv: Vector2, f: Callable) -> void:
 		for j in nv + 1:
 			for i in nu + 1:
 				var u := float(i) / nu
 				var v := float(j) / nv
-				st.set_color(al.darkened(0.16 + 0.12 * sin(u * 40.0 + v * 5.0)))
-				st.set_uv(Vector2(u * (1.6 if nu > 20 else 0.4), v * 0.2))
-				st.add_vertex((p[2] as Callable).call(u, v))
+				st.set_color(al.darkened(0.16 + 0.12 * sin(u * uv.x * 26.0 + v * 5.0)))
+				st.set_uv(Vector2(u, v) * uv)
+				st.add_vertex(f.call(u, v))
 		for j in nv:
 			for i in nu:
-				var q := b0 + j * (nu + 1) + i
+				var q: int = int(b0[0]) + j * (nu + 1) + i
 				for k: int in [q, q + 1, q + nu + 1, q + 1, q + nu + 2, q + nu + 1]:
 					st.add_index(k)
-		b0 += (nu + 1) * (nv + 1)
+		b0[0] = int(b0[0]) + (nu + 1) * (nv + 1)
+	# taşın yüzünde, k. sütunda, y yüksekliğindeki nokta (dışa pay kadar)
+	var yuz := func(k: int, y: float, pay: float) -> Vector3:
+		for h in 18:
+			var p := kose[h * 29 + k]
+			var q := kose[(h + 1) * 29 + k]
+			if p.y >= y and q.y <= y:
+				var w := p.lerp(q, (p.y - y) / maxf(p.y - q.y, 0.0001))
+				var d := Vector3(w.x - BEZLI.x, 0, w.z - BEZLI.z)
+				return Vector3(w.x, y, w.z) + d.normalized() * pay
+		return BEZLI
+	yama.call(28, 6, Vector2(1.6, 0.13), func(u: float, v: float) -> Vector3:
+		var a := u * TAU
+		var y := BEZLI.y - 0.046 + v * 0.088 + 0.008 * sin(a * 2.0 + 0.6)
+		return yuz.call(int(round(u * 28.0)), y, 0.015 + 0.004 * sin(a * 5.0 + v * 9.0)))
+	var on: Vector3 = yuz.call(7, BEZLI.y, 0.02)        # önü (+Z): düğümün yeri
+	yama.call(10, 6, Vector2(0.12, 0.08), func(u: float, v: float) -> Vector3:
+		return on + Vector3(sin(v * PI) * cos(u * TAU) * 0.034, cos(v * PI) * 0.03, sin(v * PI) * sin(u * TAU) * 0.022))
+	var iz := [Vector2(0.0, 0.0), Vector2(0.05, 0.012), Vector2(0.072, 0.066), Vector2(0.106, 0.121), Vector2(0.143, 0.15), Vector2(0.225, 0.172)]
+	for uc: Array in [[-0.13, 1.0, 0.4], [0.1, 0.78, 2.1]]:                   # yana, boyu, kıvrımı
+		yama.call(8, 12, Vector2(0.14, 0.3), func(u: float, v: float) -> Vector3:
+			var t := v * float(uc[1]) * (1.0 - 0.09 * absf(sin(u * 7.0 + float(uc[2])))) * (iz.size() - 1)
+			var i := mini(int(t), iz.size() - 2)
+			var p: Vector2 = (iz[i] as Vector2).lerp(iz[i + 1], t - i)
+			var en := lerpf(0.022, 0.05, smoothstep(0.0, 0.45, v))
+			return on + Vector3(float(uc[0]) * smoothstep(0.0, 1.0, v) + (u - 0.5) * 2.0 * en, -p.x, p.y + 0.008 + 0.007 * sin(u * 9.0 + v * 4.0 + float(uc[2])) * v))
 	KIR._ag(tas, st, KIR.Mutfak.bez_mat(true), "Yon_Bezi")
 
 
