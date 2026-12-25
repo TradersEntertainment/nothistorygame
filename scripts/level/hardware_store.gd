@@ -269,12 +269,14 @@ static func build_van(parent: Node3D, pos: Vector3, rot_y: float) -> Node3D:
 		for side: int in [-1, 1]:
 			# G26b: yazı camın değil kasanın gövde panelinin üstünde (DÜZELTME 22). Yer model ölçüsünden: yazı kasanın 12 cm açığında duruyor,
 			# başı arka çamurluğun üstüne biniyordu; şimdi iki tekerlek arasındaki düz sacda
-			for y: Array in [["UI_SIGN8_VAN", -0.0625, 0.2102, 40, "18233c", 1.30], ["UI_SIGN8_VAN_SUB", -0.0985, 0.2098, 22, "0b1120", 1.10]]:
+			for y: Array in [["UI_SIGN8_VAN", -0.0625, 0.2102, 40, "ece6d6", 1.30], ["UI_SIGN8_VAN_SUB", -0.0985, 0.2098, 22, "ddd8ca", 1.10]]:
 				var yz: float = preload("res://scripts/level/minibus_kasa.gd").yan_z(-0.004, y[1]) + 0.0012
 				var a: Vector3 = vx * Vector3(-0.004, y[1], yz)
 				var b: Vector3 = vx * Vector3(-0.004, y[1], -yz)
 				var yp := a if signf(a.x) == signf(side) else b
-				Props.label(van, TranslationServer.translate(y[0]), yp, y[3], Color(String(y[4])), Vector3(0, 90 * side, 0), y[5]).double_sided = false
+				var yl := Props.label(van, TranslationServer.translate(y[0]), yp, y[3], Color(String(y[4])), Vector3(0, 90 * side, 0), y[5])
+				yl.double_sided = false
+				yl.shaded = true      # boya gibi ışığı alsın: gece lacivert yazı gri sacda kendiliğinden parlıyordu
 		var colm := Props.solid(van, Vector3(1.9, 2.0, 5.4), Vector3(0, 1.0, 0.4), Color(0, 0, 0, 0))
 		colm.get_child(0).visible = false
 		return van
@@ -494,8 +496,9 @@ func _raf_eski(r: Rect2, c: Vector3, rng: RandomNumberGenerator, box_cols: Array
 func _build_counter() -> void:
 	if Hirdavat.acik():
 		Props.solid(self, Vector3(1.0, 1.05, 3.2), COUNTER_POS + Vector3(0, 0.525, 0), Color.WHITE).get_child(0).visible = false
-		var gk := Props.box(self, Vector3(0.24, 0.085, 0.01), COUNTER_POS + Vector3(-0.055, 1.355, -0.95), Color("6ff2c8"), Vector3(0, 90, 0), 0.9)
-		gk.material_override = Props.mat(Color("5fe0b4"), 1.1, false, "", false)
+		var gk := Props.box(self, Vector3(0.215, 0.050, 0.004), COUNTER_POS + Vector3(-0.1235, 1.391, -1.16), Color("6ff2c8"), Vector3(0, 90, 0), 0.9)
+		gk.material_override = Props.mat(Color("3fae86"), 0.8, false, "", false)
+		Props.label(self, "0,00", COUNTER_POS + Vector3(-0.1262, 1.391, -1.16), 20, Color("0c2a1e"), Vector3(0, -90, 0), 0.13)
 	else:
 		Props.solid(self, Vector3(1.0, 1.05, 3.2), COUNTER_POS + Vector3(0, 0.525, 0), Color("7a5a3a"))
 		Props.box(self, Vector3(1.1, 0.06, 3.3), COUNTER_POS + Vector3(0, 1.08, 0), Color("5a4028"))
