@@ -264,6 +264,56 @@ static func _post(st: SurfaceTool, rng: RandomNumberGenerator, p: Vector3, en: f
 					st.add_vertex(q[0])
 
 
+## Dövme demir: çekiç çukurları, isli koyu lekeler, yer yer pas; parlaklığı donuk ve kırık (parlak plastik gibi duruyordu).
+## Köşe rengiyle çarpılır, kaş bandı pirinç kalır
+static var _demir: StandardMaterial3D
+static func _dovme_demir() -> StandardMaterial3D:
+	if _demir != null:
+		return _demir
+	var n := 128
+	var cek := FastNoiseLite.new()      # çekiç yüzünün bıraktığı yassı çukurlar
+	cek.noise_type = FastNoiseLite.TYPE_CELLULAR
+	cek.seed = 14
+	cek.frequency = 0.075
+	cek.cellular_return_type = FastNoiseLite.RETURN_DISTANCE
+	var is_ := FastNoiseLite.new()
+	is_.seed = 53
+	is_.frequency = 0.024
+	is_.fractal_octaves = 4
+	var ci := cek.get_seamless_image(n, n)
+	var ii := is_.get_seamless_image(n, n)
+	var renk := Image.create(n, n, false, Image.FORMAT_RGB8)
+	var puruz := Image.create(n, n, false, Image.FORMAT_L8)
+	for y in n:
+		for x in n:
+			var c := ci.get_pixel(x, y).r
+			var l := ii.get_pixel(x, y).r
+			var pas := smoothstep(0.6, 0.78, l)
+			var t := 0.44 + 0.26 * l - 0.13 * (1.0 - c)
+			renk.set_pixel(x, y, Color(t, t, t * 1.02).lerp(Color(0.5, 0.33, 0.22), pas * 0.65))
+			puruz.set_pixel(x, y, Color.WHITE * clampf(0.5 + 0.22 * (1.0 - c) + 0.35 * pas, 0.0, 1.0))
+	renk.generate_mipmaps()
+	puruz.generate_mipmaps()
+	ci.convert(Image.FORMAT_RGBA8)
+	ci.bump_map_to_normal_map(2.0)
+	ci.generate_mipmaps()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.albedo_texture = ImageTexture.create_from_image(renk)
+	m.normal_enabled = true
+	m.normal_texture = ImageTexture.create_from_image(ci)
+	m.normal_scale = 0.55
+	m.metallic = 0.8
+	m.metallic_specular = 0.5
+	m.roughness = 1.0
+	m.roughness_texture = ImageTexture.create_from_image(puruz)
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE * 4.5
+	_demir = m
+	return m
+
+
 ## Yere düşmüş miğfer (ASCI 44: kesik koniydi). yuvarlak: Bizans kubbesi, kaşı bantlı; değilse sivri tepeli çiçak.
 ## pos: miğferin karnı; rot_deg.x ~100: yan yatmış, ağzı yana bakar, içi görünür
 static func migfer(parent: Node3D, pos: Vector3, rot_deg: Vector3, yuvarlak := false) -> Node3D:
@@ -286,4 +336,7 @@ static func migfer(parent: Node3D, pos: Vector3, rot_deg: Vector3, yuvarlak := f
 	if yuvarlak:      # burunluk
 		of.kutu(Transform3D(Basis(), Vector3(0, -0.115, -0.122)), Vector3(0.024, 0.1, 0.007), 0.003, c, "parlak")
 	of.kur(g)
+	var kabuk := g.get_node_or_null("Ofis_parlak") as MeshInstance3D
+	if kabuk:
+		kabuk.material_override = _dovme_demir()
 	return g
