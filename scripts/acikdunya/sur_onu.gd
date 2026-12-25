@@ -21,6 +21,7 @@ var _ikinci := false
 var _adam: Node3D
 var _agiz: Node3D               # yakında gerçek savunan yoksa sesin çıktığı yer
 var _yazi_t := 0.0
+var _yazili := false            # uyarı şu an ekranda
 
 
 func _init(kural) -> void:
@@ -44,10 +45,7 @@ func isle(dt: float, p: Vector3, kk: int) -> void:
 		y.kusku = minf(ESIK_YAYLIM if kk == Yer.YASAK else 60.0, y.kusku + (DURAN if not yaklasti else (YAKLASAN_UYARILI if y.kademe == DUR else YAKLASAN)) * dt)
 	else:
 		y.kusku = maxf(0.0, y.kusku - 9.0 * dt)
-	if _yazi_t > 0.0:
-		_yazi_t -= dt
-		if _yazi_t <= 0.0:
-			y._qte_yaz("")
+	_yazi_isle(dt)
 	match y.kademe:
 		SAKIN, BAKIS:
 			if y.kusku >= y.ESIK_DUR and gordu:
@@ -58,7 +56,6 @@ func isle(dt: float, p: Vector3, kk: int) -> void:
 					_ok_at(q, _onune(q, p, 2.6), 0.5)
 				if kk == Yer.YASAK:      # yalnız seslenilen (yan tutmayan, gece şehirli) düşman değildir, ok da atılmaz: yazı yok
 					_yazi_t = 3.2
-					y._qte_yaz(y._yazi("UI_KURAL_SUR", "UI_TRESPASS_WARN" if String(y._kisi.get("taraf", "")) == "O" else ""))
 				y.durduruldu.emit(_adam, String(y.bolge.get("id", "")))
 			elif y.kusku >= y.ESIK_BAK:
 				y._kademe_ol(BAKIS)
@@ -75,13 +72,32 @@ func isle(dt: float, p: Vector3, kk: int) -> void:
 				y._kademe_ol(BAKIS)
 
 
+## Uyarı yazısı 3,2 sn durur. Konuşma ya da seçenek kutusu açıkken yazılmaz (aynı yerde duruyorlar), kapanınca gelir
+func _yazi_isle(dt: float) -> void:
+	if _yazi_t <= 0.0:
+		return
+	var kutu: bool = y.hud.line_open or y.hud.is_choosing()
+	if kutu == _yazili:
+		_yazili = not kutu
+		y._qte_yaz("" if kutu else y._yazi("UI_KURAL_SUR", "UI_TRESPASS_WARN" if String(y._kisi.get("taraf", "")) == "O" else ""))
+	if _yazili:
+		_yazi_t -= dt
+	if _yazi_t <= 0.0 or y.kademe != DUR and y.kademe != BAKIS:
+		_yazi_sil()
+
+
+func _yazi_sil() -> void:
+	_yazi_t = 0.0
+	_yazili = false
+	y._qte_yaz("")
+
+
 ## Oyuncu bölgeden çıktı
 func cik() -> void:
 	if _z == INF:
 		return
 	_z = INF
-	_yazi_t = 0.0
-	y._qte_yaz("")
+	_yazi_sil()
 	if y.kademe == DUR:
 		y.kusku = minf(y.kusku, 30.0)
 		y._kademe_ol(BAKIS)
@@ -180,7 +196,7 @@ func _yaylim(q: Vector3, p: Vector3) -> void:
 	y.player.frozen = true
 	if y.player.zone_focus == y.ETKILESIM:
 		y.player.zone_focus = ""
-	y._qte_yaz("")
+	_yazi_sil()
 	Audio.sfx("war_cry", -10.0, 0.95)
 	for i in 9:
 		var a := TAU * i / 9.0 + randf_range(-0.25, 0.25)
@@ -199,7 +215,10 @@ func _yaylim(q: Vector3, p: Vector3) -> void:
 	var c: Vector3 = y._cikis_bul()
 	if not y._yakin_mi(c):      # gece ordugâh da kâğıt soruyor: geldiği yana, okun yetişmediği yere
 		c = p + Vector3(p.x - q.x, 0, p.z - q.z).normalized() * 26.0
-	var to: Vector3 = _yere(c, p.y + 1.0) + Vector3(0, 0.05, 0)
+	var w: Vector3 = y._cerceve * c          # ovanın yüzü: yükseklik hendeğin dibinden alınınca toprağın altına bırakıyordu
+	w.y = maxf(w.y, 0.0)
+	c = y._cerceve.affine_inverse() * w
+	var to: Vector3 = _yere(c, c.y) + Vector3(0, 0.05, 0)
 	y.player.global_position = to
 	y.player.velocity = Vector3.ZERO
 	y.player.face(Vector3(q.x, to.y + 1.6, q.z))

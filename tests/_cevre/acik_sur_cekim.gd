@@ -138,7 +138,7 @@ func _ready() -> void:
 		while _yk._busy:
 			await get_tree().process_frame
 		await bekle(0.6)
-		say("dinlemedi, can %.0f→%.0f yakalanma=%d" % [hp, pl.hp, _yk.caught])
+		say("dinlemedi, can %.0f→%.0f yakalanma=%d · %s" % [hp, pl.hp, _yk.caught, "ovada" if dz().y > -1.0 and dz().z > 43.0 else "YANLIŞ YER"])
 		await kare("5_geri_cekildi")
 	if "ic" in isler:      # surun içi: nöbetçi aynı yandan gelir
 		_yk.sustur()
