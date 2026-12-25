@@ -89,6 +89,7 @@ func _ready() -> void:
 	walls.assault_mode = true
 	add_child(walls)
 	SavasAlani.hendek.call_deferred(walls)
+	SavasAlani.rampa.call_deferred(walls)
 	walls.set_repair(LandWalls.STAGES - 3)
 	_build_walls_scene()
 	# Hücum ovası temiz çayır gibiydi: çamur yollar, çukurlar, kırık kalaslar (bölüklerin, siperlerin ve yolun üstü boş)

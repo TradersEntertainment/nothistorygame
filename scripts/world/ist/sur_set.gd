@@ -35,6 +35,7 @@ var ofs := Vector3.ZERO:            # SurOyun yereli → bölüm çerçevesi
 	set(v):
 		ofs = v
 		_ob_var = false
+var dokuntu_y := Callable()          # hendek iç duvarı dibindeki döküntünün yüksekliği (SavasAlani._dokuntu); yoksa boş
 var _moloz: Array = []              # moloz boy kesiti (çerçeve z, y)
 var _engel: Array = []              # çerçevede Rect2 (x/z)
 ## HIZ A2: donmuş kesitin zemin sorularında her çağrıda yeniden hesaplanan değerleri (hendek yakaları, yükseklikler, geçişler) bir
@@ -382,6 +383,8 @@ func zemin_y(x: float, z: float) -> float:
 				yy = maxf(yy, ova_y() + 0.04)
 	elif z > zm1 and z < zm1 + 0.9:
 		yy = ova_y() + 0.02
+	if dokuntu_y.is_valid():
+		yy = maxf(yy, dokuntu_y.call(x, z))
 	var m := _moloz_ust(x, z)
 	return maxf(yy, m) if m > -INF else yy
 

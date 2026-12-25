@@ -345,6 +345,121 @@ static func sur_dibi(parent: Node3D, y: float, z1: float, x0: float, x1: float, 
 	l.position = Vector3(0, 1.7, 0)
 
 
+## Hendek iç duvarının dibine yığılmış döküntü: gediğin iki yanında dudağa dek çıkan geniş moloz yamacı, uzakta duvar dibinde
+## irili ufaklı koniler; gediğin önünde yıkılmış alçak ön duvarın iki ucuna yaslanan yığınlar. Yoksa hendeğin iç yüzü boydan boya
+## cetvelle çizilmiş karanlık bir bant, rampanın üst yarısı da kutu gibi kesik duruyordu. Tek ağ, kendi çarpışmasıyla;
+## yüksekliği SurSet.zemin_y de bilir (dokuntu_y). ts: taş serpmesine eklenir.
+static func _dokuntu(kok: Node3D, sur, rng: RandomNumberGenerator, ts: Array) -> void:
+	var zh: float = sur.hendek_z0()
+	var dudak: float = sur.teras_y()
+	var dip: float = sur.hendek_dip_y()
+	var MD := dudak - dip
+	var nz := Moloz._nz(91, 0.11)
+	var ADIM := 0.6
+	var X0 := -42.0
+	var n := int(84.0 / ADIM)
+	var koni: Array = []
+	var cx := X0
+	while cx < 42.0:
+		var kh := MD * rng.randf_range(0.12, 0.42)
+		koni.append([cx, kh, kh * rng.randf_range(1.8, 2.8) + 2.8])
+		cx += rng.randf_range(3.0, 7.0)
+	var hs := PackedFloat32Array()
+	for i in n + 1:
+		var x := X0 + i * ADIM
+		var h := 1.55 + 1.5 * nz.get_noise_2d(x * 2.0, 3.0) + 0.5 * nz.get_noise_2d(x * 7.0, 15.0)      # duvar dibi hiçbir yerde cetvel gibi bitmesin
+		for k: Array in koni:
+			h = maxf(h, float(k[1]) * (1.0 - smoothstep(0.0, 1.0, absf(x - float(k[0])) / float(k[2]))))
+		h = maxf(h, MD * 1.02 - maxf(0.0, absf(x) - 8.3) * 0.74 + nz.get_noise_2d(x * 3.0, 40.0) * 1.5 * smoothstep(7.4, 10.0, absf(x)))
+		hs.append(minf(h, MD))
+	var boy := func(h: float) -> float: return h * 0.95 + 0.5
+	var y_al := func(x: float, z: float) -> float:
+		var fi := (x - X0) / ADIM
+		if fi < 0.0 or fi >= float(n) or z < zh:
+			return -INF
+		var i := int(fi)
+		var h := lerpf(hs[i], hs[i + 1], fi - i)
+		var t := (z - zh) / float(boy.call(h))
+		return dip + h * pow(1.0 - t, 1.15) if t < 1.0 else -INF
+	sur.dokuntu_y = y_al
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var SIRA := 11
+	for i in n + 1:
+		var x := X0 + i * ADIM
+		var h := hs[i]
+		var ust := h > MD - 0.5
+		for j in SIRA + 2:
+			var p: Vector3
+			if j < 2:      # dudağın üstüne taşan kısım: kapak taşının düz çizgisini örter
+				p = Vector3(x, dudak - 0.12 if j == 0 else dudak + 0.27 + nz.get_noise_2d(x * 9.0, 7.0) * 0.12, zh - (1.5 if j == 0 else 0.75)) if ust else Vector3(x, dip + h, zh - 0.05)
+			else:
+				var t := float(j - 2) / (SIRA - 1)
+				p = Vector3(x + nz.get_noise_2d(x * 8.0, t * 60.0) * 0.4, dip - 0.18 + (h + 0.18) * pow(1.0 - t, 1.15), zh - 0.05 + float(boy.call(h)) * t)
+				p.y += (nz.get_noise_2d(x * 12.0, p.z * 12.0) * 0.55 + nz.get_noise_2d(x * 4.0, p.z * 4.0) * 0.5) * sin(t * PI) * clampf(h / 2.0, 0.2, 1.0)
+				p.z += nz.get_noise_2d(x * 5.0, 80.0) * 0.8 * t
+				if ust and j == 2:
+					p.y = dudak + 0.19
+			st.add_vertex(p)
+	var en := SIRA + 2
+	for i in n:
+		for j in en - 1:
+			var a := i * en + j
+			for q: int in [a, a + en, a + en + 1, a, a + en + 1, a + 1]:
+				st.add_index(q)
+	# yıkık ön duvar uçlarına yaslanan yığınlar
+	var taban := (n + 1) * en
+	for g: Dictionary in sur.gecisler():
+		if String(g["tur"]) != "dolgu" or absf(float(g["x"])) > 3.0:
+			continue
+		for s: float in [-1.0, 1.0]:
+			var xe: float = float(g["x"]) + s * (float(g["en"]) + 0.6) * 0.5
+			for u in 8:
+				for k in 23:
+					var a := TAU * k / 22.0
+					var r := u / 7.0
+					var v := Vector3(cos(a) * r * (3.6 if cos(a) * s > 0.0 else 2.1), 0, sin(a) * r * (1.9 if sin(a) > 0.0 else 2.4))
+					v *= 1.0 + 0.35 * r * nz.get_noise_2d(cos(a) * 14.0 + s * 30.0, sin(a) * 14.0)
+					v.y = 1.95 * pow(cos(r * PI * 0.5), 1.4) + nz.get_noise_2d(v.x * 9.0 + s * 50.0, v.z * 9.0) * 0.9 * (1.0 - r) - 0.12 * r
+					v += Vector3(xe + s * 0.35, dudak, zh - 1.35)
+					if v.z > zh:      # dudaktan taşan etek yamaca iner (hendeğin üstünde sivri bir saçak gibi asılı kalıyordu)
+						v.y = minf(v.y, maxf(y_al.call(v.x, v.z), dip) - 0.06)
+					st.add_vertex(v)
+			for u in 7:
+				for k in 22:
+					var a := taban + u * 23 + k
+					for q: int in [a, a + 23, a + 24, a, a + 24, a + 1]:
+						st.add_index(q)
+			taban += 8 * 23
+			for i in 16:
+				var a := rng.randf() * TAU
+				var r := sqrt(rng.randf()) * 0.95
+				ts.append([Vector3(xe + s * 0.35 + cos(a) * r * 2.2, dudak + 1.95 * pow(cos(r * PI * 0.5), 1.4) - 0.1, zh - 1.35 + sin(a) * r * 1.3), rng.randf_range(0.18, 0.62), rng.randf() < 0.2])
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Toprak_HendekDokuntu"
+	mi.mesh = st.commit()
+	Zemin.kutu_zemin(mi, Color("644b33"), "kusatma", {"c_kaya": Color("574a3a")})
+	mi.set_meta("no_walk", true)
+	kok.add_child(mi)
+	var govde := StaticBody3D.new()
+	govde.name = "Toprak_HendekDokuntu_Carp"
+	var cs := CollisionShape3D.new()
+	var sh := ConcavePolygonShape3D.new()
+	sh.backface_collision = true
+	sh.set_faces(mi.mesh.get_faces())
+	cs.shape = sh
+	govde.add_child(cs)
+	kok.add_child(govde)
+	for i in 210:      # yamacın taşları: iriler dibe yuvarlanmış
+		var x := rng.randf_range(-30.0, 30.0) if i % 3 else rng.randf_range(5.0, 14.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+		var h := hs[clampi(int((x - X0) / ADIM), 0, n)]
+		var t := pow(rng.randf(), 0.75)
+		var z := zh + float(boy.call(h)) * t * 1.08
+		var y: float = maxf(y_al.call(x, z), dip)
+		ts.append([Vector3(x, y - 0.03, z), rng.randf_range(0.1, 0.26) + 0.42 * t * pow(rng.randf(), 2.0), rng.randf() < 0.22])
+
+
 ## Gedikten hendeğe inen moloz yolunun üstü: yarısı gömülü kalaslar, devrilmiş toprak sepetleri, saplanmış oklar, dudakta
 ## ve sur dibinde dökülmüş iri taşlar. ates: gediğin yanında yanan kiriş yığını (gece odağı; gölgesiz tek ışık).
 static func rampa(walls: Node3D, ates := false, tohum := 22) -> void:
@@ -358,14 +473,21 @@ static func rampa(walls: Node3D, ates := false, tohum := 22) -> void:
 	walls.add_child(kok)
 	var zs: float = sur.dis_sur_z1()
 	var zh: float = sur.hendek_z0()
+	# 22o'da hendek dolgusu gece kurulur: sur.dolgu_y onu baştan var sayar (kalas ve sepetler hendeğin üstünde havada kalıyordu)
+	var dolu := float(walls.get("dolgu")) > 0.5 if walls.get("dolgu") != null else true
 	var yy := func(x: float, z: float) -> float:
-		return maxf(maxf(sur._moloz_ust(x, z), sur._taban(z)), sur.dolgu_y(x, z))
+		var y: float = maxf(sur._moloz_ust(x, z), sur._taban(z))
+		if dolu:
+			return maxf(y, sur.dolgu_y(x, z))
+		return maxf(y, sur.dokuntu_y.call(x, z)) if sur.dokuntu_y.is_valid() else y
 	var yer := func(z0: float, z1: float, x0: float, x1: float) -> Vector3:
 		var x := rng.randf_range(x0, x1) * (1.0 if rng.randf() < 0.5 else -1.0)
 		var z := rng.randf_range(z0, z1)
 		if absf(z - zh) < 0.8:
 			z = zh + 1.2
 		return Vector3(x, yy.call(x, z), z)
+	var ts: Array = []
+	_dokuntu(kok, sur, rng, ts)
 	var kl: Array = []
 	for i in 15:
 		var p: Vector3 = yer.call(zs + 1.0, zh + 10.0, 1.2, 4.4)
@@ -383,7 +505,6 @@ static func rampa(walls: Node3D, ates := false, tohum := 22) -> void:
 		var bz := bx.cross(Vector3.UP).normalized()
 		kl.append([Mutfak.kalas_xf(Vector3(uz, rng.randf_range(0.04, 0.09), rng.randf_range(0.1, 0.22)), (u + v) * 0.5 + Vector3(0, 0.03, 0),
 			Basis(bx, bz.cross(bx), bz)), Color("5e4830").darkened(rng.randf() * 0.45)])
-	var ts: Array = []
 	# Dudakta ve dış surun dibinde dökülmüş iri taşlar: üst rampayla alt rampanın birleştiği çizgi molozla örtülür
 	for i in 46:
 		var x := rng.randf_range(1.3, 5.6) * (1.0 if rng.randf() < 0.5 else -1.0)
