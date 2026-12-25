@@ -621,6 +621,7 @@ func _build_wedding() -> Person:
 	Dugun.cinar(wedding, Vector3(-7.4, 0, 7.0), 6.2)
 	BitkiKit.govde(wedding, Vector3(-7.4, 0, 7.0), 0.3, 2.6)
 	Dugun.agac_dibi(wedding, Vector3(-7.4, 0, 7.0))
+	preload("res://scripts/level/avlu_esya.gd").kur(wedding)      # ön zemin: seksek, oyuncak, gazoz kasası, serpantin
 	# Sahne: tahta kürsü, davulcu, zurnacı, klarnetçi; direkte hoparlör
 	Dugun.kursu(wedding, Vector3(0, 0, -8.6), Vector2(4.4, 1.9), 0.3)
 	var band := [[-1.2, "davul"], [0.0, "zurna"], [1.2, "klarnet"]]
@@ -692,6 +693,9 @@ func _build_wedding() -> Person:
 		if i == 0:
 			_add_mendil(d)
 		_halay.append(d)
+	var he: Node = preload("res://scripts/level/halay_el.gd").new()      # avuç avuca el ele
+	he.set("bolum", self)
+	wedding.add_child(he)
 	_process(0.0)
 	# Koşuşan iki çocuk (halkanın dışında)
 	for ci in 2:

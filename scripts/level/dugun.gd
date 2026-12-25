@@ -170,7 +170,7 @@ void fragment() {
 	vec2 yb = fract(g) - 0.5;
 	float bo = dot(yb, vec2(sin(ac), cos(ac)));
 	float cat = abs(dot(yb, vec2(cos(ac), -sin(ac))) + (h2(no + 31.0) - 0.5) * 0.4 + (g2(vec2(bo * 5.0, ton * 40.0)) - 0.5) * 0.16 + (g2(vec2(bo * 23.0, ton * 70.0)) - 0.5) * 0.035) * 2.86;
-	c *= 1.0 - 0.48 * smoothstep(0.0035 + fwidth(cat), 0.0008, cat) * step(0.55, h2(no + 9.0)) * smoothstep(0.62, 0.35, g2(vec2(bo * 3.0, 8.0 + ton * 9.0)));
+	c *= 1.0 - 0.34 * smoothstep(0.0020 + fwidth(cat), 0.0004, cat) * step(0.74, h2(no + 9.0)) * smoothstep(0.62, 0.35, g2(vec2(bo * 3.0, 8.0 + ton * 9.0)));
 	float leke = smoothstep(0.52, 0.70, fb(yp * 0.42 + 9.0));
 	c *= 1.0 - 0.24 * leke;
 	float nokta = smoothstep(0.55, 0.95, g2(yp * 3.1 + 40.0)) * smoothstep(0.35, 0.80, g2(yp * 7.3));
@@ -178,7 +178,7 @@ void fragment() {
 	float dv = 10.0 - max(abs(yp.x), abs(yp.y));
 	c *= mix(0.66, 1.0, smoothstep(0.3, 1.6, dv + l * 2.0));
 	float yk = clamp(1.25 - length(fwidth(yp)) / 0.016, 0.0, 1.0);
-	float yog = 0.34 * exp(-dot(yp - vec2(0.2, -1.8), yp - vec2(0.2, -1.8)) * 0.050) + 0.26 * exp(-dot(yp - vec2(5.8, -6.2), yp - vec2(5.8, -6.2)) * 0.22);
+	float yog = 0.36 * exp(-dot(yp - vec2(0.2, -0.4), yp - vec2(0.2, -0.4)) * 0.026) + 0.26 * exp(-dot(yp - vec2(5.8, -6.2), yp - vec2(5.8, -6.2)) * 0.22);
 	yog *= smoothstep(0.30, 0.62, fb(yp * 0.9 + 21.0)) * 1.5;
 	for (int j = 0; j < 2; j++) {
 		float s = j == 0 ? 0.075 : 0.112;
@@ -435,6 +435,7 @@ static func masa(ata: Node3D, c: Vector3, s: Vector2, r: RandomNumberGenerator, 
 		for sz: float in [-1.0, 1.0]:
 			o.kutu(_t(Vector3(sx * (s.x * 0.5 - 0.12), 0.36, sz * (s.y * 0.5 - 0.1))), Vector3(0.055, 0.72, 0.055), 0.008, Color("7a5434"))
 	o.kutu(_t(Vector3(0, 0.735, 0)), Vector3(s.x, 0.035, s.y), 0.008, Color("7a5434"))
+	o.golge(Vector3(0, 0.001, 0), 0.0, s.x - 0.1, s.y - 0.1, 0.60, 0.30)      # örtünün altı loş
 	Mutfak.masa_ortusu(k, Vector3(0, 0.757, 0), s, 0.34, Color("f3efe6"), Color("d8d0c0") if gelin else Color("b8564a"))
 	Mutfak.kati(k, Vector3(s.x, 0.76, s.y), Vector3(0, 0.38, 0))
 	var y := 0.768
