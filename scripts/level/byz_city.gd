@@ -617,6 +617,30 @@ func _build_sky() -> void:
 
 
 ## Gün batımı (Bölüm 12B · Son Akşam): alçak, turuncu güneş; mor-turuncu gökyüzü.
+## Göğü hava durumuna boyar (yağmur, sis, akşam). Kit göğü (ist_gok) gölgelendiricidir ve motorun sisini almaz: bölümler eski
+## _sky_mat'i boyayınca fırtınada da siste de gök masmavi kalıyordu. bulut: küme örtüsü, tavan: kapalı fırtına tavanı (0–1).
+func gok_boya(tepe: Color, ufuk: Color, isik: Color, golge: Color, bulut := 0.0, tavan := 0.0) -> void:
+	if _env == null or _env.sky == null:
+		return
+	var m := _env.sky.sky_material as ShaderMaterial
+	if m == null:
+		return
+	var v := func(c: Color) -> Vector3:
+		var l := c.srgb_to_linear()
+		return Vector3(l.r, l.g, l.b)
+	# Ortam ışığı da bölümün verdiği renkten: gölgelendirici göğün ışığı küresel ışığa (isik.gd) geçmez, kapalı havada sokak zifiri kalırdı
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	m.set_shader_parameter("tepe", v.call(tepe))
+	m.set_shader_parameter("orta", v.call(tepe.lerp(ufuk, 0.5)))
+	m.set_shader_parameter("ufuk", v.call(ufuk))
+	m.set_shader_parameter("pus", v.call(ufuk))
+	m.set_shader_parameter("isik_renk", v.call(isik))
+	m.set_shader_parameter("golge_renk", v.call(golge))
+	m.set_shader_parameter("hale_renk", v.call(isik))
+	for a: Array in [["hale", 0.0], ["ufuk_ates", 0.0], ["ufuk_isi", 0.0], ["kume", bulut], ["sirus", bulut * 0.6], ["obek", 0.0], ["tavan", tavan]]:
+		m.set_shader_parameter(a[0], a[1])
+
+
 func make_sunset() -> void:
 	_sky_mat.sky_top_color = Color("3a3a78")
 	_sky_mat.sky_horizon_color = Color("f0a060")
@@ -683,6 +707,8 @@ func make_night() -> void:
 	_env.fog_density = 0.008
 	_env.ambient_light_energy = 0.15
 	BizansIc.isik("gece", _we, _sun, _disk)
+	if _env.sky != null and _env.sky.sky_material is ShaderMaterial:
+		_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR      # gölgelendirici göğün ışığı isik.gd'ye geçmiyor: gölge simsiyahtı
 
 
 var _ground_mat: StandardMaterial3D
@@ -1133,15 +1159,15 @@ static func aya_exterior(host: Node3D) -> void:
 			for bb in [b1, b2]:
 				Props.set_pattern(bb, dark_brick, "brick")
 				bb.set_meta("no_climb", true)
-			Props.prism(host, Vector3(4.2, 1.4, 3.8), bp + Vector3(0, 12.7, 0), lead, Vector3(0, 90, 0))
-			Props.prism(host, Vector3(2.8, 1.2, 3.4), bp + Vector3(-sx * 0.6, 19.1, 0), lead, Vector3(0, 90, 0))
+			Props.prism(host, Vector3(4.2, 1.4, 3.8), bp + Vector3(0, 12.7, 0), lead, Vector3(0, 90, 0)).material_override = Ayasofya.kursun_mat()
+			Props.prism(host, Vector3(2.8, 1.2, 3.4), bp + Vector3(-sx * 0.6, 19.1, 0), lead, Vector3(0, 90, 0)).material_override = Ayasofya.kursun_mat()
 			Props.box(host, Vector3(0.12, 1.4, 0.7), bp + Vector3(sx * 2.02, 8.0, 0), Color("2a2a30"))
 	# Çatı kenarlarında kurşun eğik çatılar (yan nefler): dışta 16 m, timpanona doğru yükselir
 	for sx in [-1, 1]:
 		var z0 := -12.0
 		var z1 := 12.0 if sx > 0 else 4.0     # güneybatıda rampanın çatıya çıktığı yer açık kalır
 		var lr := Props.ramp(host, ay + Vector3(sx * 17.0, 16.0, (z0 + z1) * 0.5), ay + Vector3(sx * 12.0, 17.8, (z0 + z1) * 0.5), z1 - z0, lead)
-		lr.get_child(0).material_override = Props.mat(lead.lightened(0.05), 0.0, false, "", true)
+		lr.get_child(0).material_override = Ayasofya.kursun_mat()
 		# Uçlarda tuğla alınlık (üçgen): eğik çatının altı açık bir levha gibi görünmesin
 		for zz in [z0, z1]:
 			var gm := PrismMesh.new()
@@ -1172,15 +1198,7 @@ static func aya_exterior(host: Node3D) -> void:
 	(skirt.mesh as CylinderMesh).cap_bottom = false
 	# Kontursuz: kontur kabuğu (ters yüzler) içeriden koyu bir kubbe gibi görünüyordu
 	_dome_shell(Props.ball(host, 11.1, ay + Vector3(0, 19.5, 0), lead, Vector3(1.0, 0.42, 1.0), 40), lead)
-	for k in 20:
-		# Kaburgalar: kubbe yüzeyinde ince açık çizgiler
-		var a := TAU * k / 20.0
-		for j in 3:
-			var el := 0.38 + j * 0.38
-			var rr := 11.1 * cos(el)
-			var hy := 11.1 * 0.42 * sin(el)
-			Props.box(host, Vector3(0.12, 0.08, 2.0), ay + Vector3(sin(a) * rr, 19.5 + hy + 0.03, cos(a) * rr), lead.lightened(0.18),
-				Vector3(rad_to_deg(atan2(0.42 * cos(el), sin(el))), rad_to_deg(a), 0))
+	# Kaburgalar artık kurşunun kendi dikişleri (kursun_kubbe.gd); 60 küçük kutu kubbeden kopuk tahta gibi duruyordu
 	# Ana eksende iki büyük yarım kubbe, onlara yaslanan küçük yarım kubbeler (eksedralar); hepsi çatının içinde kalır
 	for s in [-1, 1]:
 		# İçeri düşen parçalar kesilir (ana kubbenin ve yarım kubbenin içinden gri hilal gibi görünüyorlardı)
@@ -1208,7 +1226,7 @@ static func aya_exterior(host: Node3D) -> void:
 			var tw := Props.solid(host, Vector3(5, 19, 5), ay + Vector3(sx * 16.0, 9.5, s * 16.0), pink)
 			Props.set_pattern(tw, brick.darkened(0.06), "brick")
 			tw.set_meta("no_climb", true)
-			Props.prism(host, Vector3(5.2, 1.4, 5.2), ay + Vector3(sx * 16.0, 19.7, s * 16.0), lead)
+			Props.prism(host, Vector3(5.2, 1.4, 5.2), ay + Vector3(sx * 16.0, 19.7, s * 16.0), lead).material_override = Ayasofya.kursun_mat()
 	Props.box(host, Vector3(0.2, 2.5, 0.2), ay + Vector3(0, 25.3, 0), Color("d8b040"))
 	Props.box(host, Vector3(1.4, 0.2, 0.2), ay + Vector3(0, 26.0, 0), Color("d8b040"))
 
@@ -1232,7 +1250,7 @@ func _build_small_skyline() -> void:
 		for k in 8:
 			var a := TAU * k / 8.0
 			Props.box(_k, Vector3(0.4, 1.0, 0.1), p + Vector3(sin(a) * 2.42, 8.2, cos(a) * 2.42), Color("2a2a30"), Vector3(0, rad_to_deg(a), 0))
-		Props.ball(_k, 2.5, p + Vector3(0, 9.2, 0), Color("7a8594"), Vector3(1, 0.7, 1), 12)
+		KUBBE.giydir(Props.ball(_k, 2.5, p + Vector3(0, 9.2, 0), Color("7a8594"), Vector3(1, 0.7, 1), 24), 2.5)
 		Props.box(_k, Vector3(0.12, 1.0, 0.12), p + Vector3(0, 11.3, 0), Color("d8b040"))
 		Props.box(_k, Vector3(0.6, 0.12, 0.12), p + Vector3(0, 11.5, 0), Color("d8b040"))
 		Props.prism(_k, Vector3(8.6, 1.6, 10.6), p + Vector3(0, 7.8, 0), Color("b0603c"))      # ASCI 44: düz üçgendi
@@ -1391,7 +1409,10 @@ static func _dome_shell(mi: MeshInstance3D, col: Color, kes: Array = [], ay := V
 					st.set_normal(n[i + j])
 					st.add_vertex(v[i + j])
 		mi.mesh = st.commit()
-	mi.material_override = Props.mat(col.darkened(0.25), 0.0, false, "", false)
+	KUBBE.giydir(mi, sm.radius)      # kurşun levhalar (düz griydi)
+
+
+const KUBBE := preload("res://scripts/level/kursun_kubbe.gd")
 
 
 ## Aralıklı barikat: size/pos boyunca ~9 m'lik kalas perdeler, aralarında 3,5 m geçit. Perdeler katı (2,6 m),
@@ -2275,6 +2296,7 @@ func _build_giust_yeri(x: float) -> void:
 ## hub'ın kendi işleri (Giustiniani'nin iskelesi, çıkış kapısının nöbetçileri, meşaleleri ve etkileşimi) aynı yerde.
 func _build_walls_yeni() -> void:
 	sur_hub = SurHub.kur(self, {"kapi_acik": true, "sehir_alt": true})
+	preload("res://scripts/world/ist/sur_oturtma_ag.gd").doseme(self, Rect2(BOLME_X, -48.0, SurHub.HUB_IC_X + 1.0 - BOLME_X, 70.0))
 	_build_giust_yeri(34.0)
 	var g := EXIT_POS
 	var fx := SurHub.HUB_IC_X

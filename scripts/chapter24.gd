@@ -419,12 +419,14 @@ func _storm(on: bool, hail_on := false) -> void:
 	if sm and on:
 		sm.sky_top_color = Color("3a4050")
 		sm.sky_horizon_color = Color("6a7080")
+	if on:
+		city.gok_boya(Color("3a4050"), Color("6a7080"), Color("8a92a0"), Color("4a5160"), 0.0, 1.0)
 	var sun := city.get("_sun") as DirectionalLight3D
 	if sun and on:
 		sun.light_energy = 0.12
 		sun.shadow_enabled = false       # bulut altında keskin güneş gölgesi olmaz
 	if e and on:
-		e.ambient_light_energy = 0.55
+		e.ambient_light_energy = 0.45
 		e.fog_density = 0.028
 
 
@@ -482,6 +484,7 @@ func _fog() -> void:
 		e.fog_density = 0.045
 		e.fog_sky_affect = 0.9
 		e.ambient_light_color = Color("b0b0b0")
+		e.ambient_light_energy = 0.45
 	# Koyu siste gök de sistir (Look fog_sky_affect'i 0,15'e çekiyordu: sis duvarının üstünde masmavi gök kalıyordu)
 	var sm := city.get("_sky_mat") as ProceduralSkyMaterial
 	if sm:
@@ -492,6 +495,7 @@ func _fog() -> void:
 		sm.sky_horizon_color = Color("c8c8c8")
 		sm.ground_horizon_color = Color("c8c8c8")
 		sm.ground_bottom_color = Color("a8a8a6")
+	city.gok_boya(Color("b8babd"), Color("c8c8c8"), Color("d0d0d0"), Color("b0b2b5"))
 	var sun := city.get("_sun") as DirectionalLight3D
 	if sun:
 		sun.light_energy = 0.4
@@ -503,10 +507,12 @@ func _evening() -> void:
 		e.fog_density = 0.012
 		e.fog_light_color = Color("4a4050")
 		e.ambient_light_color = Color("6a6078")
+		e.ambient_light_energy = 0.7
 	var sm := city.get("_sky_mat") as ProceduralSkyMaterial
 	if sm:
 		sm.sky_top_color = Color("2a2a48")
 		sm.sky_horizon_color = Color("8a5a60")
+	city.gok_boya(Color("2a2a48"), Color("8a5a60"), Color("a87468"), Color("3c3450"), 0.7)
 	var sun := city.get("_sun") as DirectionalLight3D
 	if sun:
 		sun.light_energy = 0.15
