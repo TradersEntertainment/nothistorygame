@@ -450,7 +450,8 @@ class Dolgu extends Node3D:
 		var dip := dy - MD
 		var plato := zm0 + adim * (zm1 - zm0)
 		var sev := MD / tan(deg_to_rad(32.0))
-		var pts: Array = [Vector2(zm0 - 1.2, dy + 0.04), Vector2(zm0, dy + 0.02)]
+		# Yakın dudakta toprak kapak taşının üstünden aşar (taş +0,12 m: dolguyu boydan boya kesen kara çizgi kalıyordu)
+		var pts: Array = [Vector2(zm0 - 1.7, dy + 0.03), Vector2(zm0 - 0.9, dy + 0.19), Vector2(zm0 + 0.1, dy + 0.19), Vector2(zm0 + 1.1, dy + 0.02)]
 		if adim >= 1.0:
 			pts.append(Vector2(zm1, dy + 0.02))
 			pts.append(Vector2(zm1 + 1.2, dy + 0.04))

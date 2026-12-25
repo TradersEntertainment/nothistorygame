@@ -405,7 +405,7 @@ func _dolgu_uzak(f: float) -> void:
 	var sev := MD / tan(deg_to_rad(32.0))
 	var pts: Array = []
 	if _dolgu_f >= 1.0:
-		pts = [Vector2(zm0 - 1.2, dy + 0.04), Vector2(zm0, dy + 0.02), Vector2(zm1, dy + 0.02), Vector2(zm1 + 1.2, dy + 0.04)]
+		pts = [Vector2(zm0 - 1.7, dy + 0.03), Vector2(zm0 - 0.9, dy + 0.19), Vector2(zm0 + 0.1, dy + 0.19), Vector2(zm0 + 1.1, dy + 0.02), Vector2(zm1, dy + 0.02), Vector2(zm1 + 1.2, dy + 0.04)]
 	else:
 		pts = [Vector2(maxf(plato - sev, zm0 + 0.05), dip + 0.02 + maxf(0.0, MD - (plato - zm0 - 0.05) * MD / sev)),
 			Vector2(minf(plato + 0.3, zm1 - 0.1), dy), Vector2(zm1, dy + 0.02), Vector2(zm1 + 1.2, dy + 0.04)]

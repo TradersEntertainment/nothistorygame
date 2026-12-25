@@ -154,7 +154,7 @@ static func gece(tree: SceneTree) -> void:
 ## Hendek dolgusu, dibi ve kıyısı ovanın kendi toprağıyla (Zemin): taş yığını dokusu eğimde mermer damarı gibi uzuyor, kıyı
 ## açık gri kalas gibi duruyordu. Yalnız malzeme değişir. kok: sur sahnesi
 static func hendek(kok: Node) -> void:
-	for e: Array in [["HendekToprak", Color("7a6a50")], ["HendekRampa", Color("5f5140")], ["Toprak_HendekKiyi", Color("655a42")]]:
+	for e: Array in [["HendekToprak", Color("7a6a50")], ["HendekRampa", Color("9a8562")], ["Toprak_HendekKiyi", Color("655a42")]]:
 		for m in kok.find_children(e[0], "MeshInstance3D", true, false):
 			Zemin.kutu_zemin(m, e[1], "kusatma", {"c_kaya": Color("574a3a")})      # dik yüz açık kaya rengine dönüp beyaz akıntı gibi duruyordu
 	# Surlar arası (peribolos), teras ve sur dibi etekleri: uzak arazi malzemesi yakından bulanık kum lekesiydi

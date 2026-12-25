@@ -749,58 +749,69 @@ static func _saz() -> Mesh:
 ## rampa: üstü düz yürüme şeridi, yanları yumuşak eğimle dibe iner; köşe normalli, toprak renkli. xa: dipteki uç, xb:
 ## yaka hizasındaki uç (y0 + rise), z: şerit ortası, w: şerit eni. Çarpışma surlar.gd'deki görünmez kama.
 static func rampa(p: Node3D, xa: float, xb: float, z: float, y0: float, rise: float, w: float, tohum: int) -> void:
-	var nx := 10
-	var kes := [-w * 0.5 - 2.6, -w * 0.5 - 1.0, -w * 0.5, 0.0, w * 0.5, w * 0.5 + 1.0, w * 0.5 + 2.6]
+	# Dökülmüş toprağın kendi eğimi (~50°): yanlar ve yaka ucu yüksekliğe göre açılan yuvarlak bir etekle dibe karışır.
+	# Eskiden 6 m'lik yığının yanı 2,6 m'de, ucu 2,2 m'de iniyordu: 22 ve 22o'da hendek dolgusunun iki yanından keskin
+	# kenarlı kara dişler çıkıyordu.
+	const EGIM := 1.2
+	const BURUN := 0.9
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.frequency = 0.38
+	var yon := signf(xb - xa)
+	var boy := absf(xb - xa)
+	var oran := [-1.0, -0.8, -0.58, -0.36, -0.15, 0.0, 0.0, 0.0, 0.15, 0.36, 0.58, 0.8, 1.0]
+	var orta := 6
+	var R := rise / EGIM + BURUN
+	var us: Array = []
+	var na := maxi(10, int(boy / 1.1))
+	for i in na + 1:
+		us.append(boy * i / na)
+	for e: float in [0.08, 0.2, 0.36, 0.54, 0.72, 0.88, 1.0]:
+		us.append(boy + R * e)
 	var rows: Array = []
 	var cols: Array = []
-	for i in nx + 1:
-		var t := float(i) / nx
-		var x := lerpf(xa, xb, t)
-		var yt := y0 + rise * t
+	for i in us.size():
+		var u: float = us[i]
+		var h := rise * minf(u / boy, 1.0)
+		var e := maxf(u - boy, 0.0)
+		var yan := (h / EGIM + BURUN) if e <= 0.0 else sqrt(maxf(R * R - e * e, 0.0))
 		var r: Array = []
 		var c: Array = []
-		for j in kes.size():
-			var zz: float = kes[j]
-			var dz := maxf(absf(zz) - w * 0.5, 0.0)
-			var k := clampf(dz / 2.6, 0.0, 1.0)
-			var y := lerpf(yt, y0 - 0.05, k * k * (3.0 - 2.0 * k)) + (_hash(tohum + i, j) - 0.5) * 0.1
+		for j in oran.size():
+			var dz: float = absf(oran[j]) * yan
+			var zz := (signf(j - orta) * w * 0.5) + float(oran[j]) * yan
+			var dd := sqrt(e * e + dz * dz)
+			var x := xa + yon * u
+			var y := y0 + h + (_hash(tohum + i, j) - 0.5) * 0.06
+			if dd > 0.0:
+				var yr := h - dd * EGIM
+				y = y0 - 0.16 + 0.5 * (yr + sqrt(yr * yr + 0.36))
+				y += nz.get_noise_2d(x * 1.6, zz * 1.6) * 0.75 * clampf(dd / 1.4, 0.0, 1.0) * clampf(yr / 1.2, 0.0, 1.0)
 			r.append(Vector3(x, y, z + zz))
-			c.append(TOPRAK.lerp(CAMUR, _hash(tohum * 3 + i, j)) if k < 0.5 else CAMUR.lerp(TOPRAK2, 0.4))
+			c.append(TOPRAK.lerp(CAMUR, _hash(tohum * 3 + i, j)) if dd < 1.4 else CAMUR.lerp(TOPRAK2, 0.4 * _hash(tohum * 5 + i, j)))
 		rows.append(r)
 		cols.append(c)
-	# Yaka ucu dik bir levhayla kapanıyordu (22o, 26o: hendekte 6 m'lik gri duvar): toprak öbür yana da akar, dibe iner
-	for i in range(1, 6):
-		var ut := i / 5.0
-		var r: Array = []
-		for j in kes.size():
-			var u: Vector3 = rows[nx][j]
-			r.append(Vector3(xb + signf(xb - xa) * 2.2 * ut + (_hash(tohum + 40 + i, j) - 0.5) * 0.25, lerpf(u.y, y0 - 0.09, ut * ut * (3.0 - 2.0 * ut)), u.z))
-		rows.append(r)
-		cols.append((cols[nx] as Array).duplicate())
-	nx += 5
 	var nrm := _izgara_normal(rows)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in nx:
-		for j in kes.size() - 1:
-			_ucgen_n(st, [rows[i][j], rows[i][j + 1], rows[i + 1][j], rows[i + 1][j], rows[i][j + 1], rows[i + 1][j + 1]],
+	var kati := PackedVector3Array()      # etek de basılınca katı (yürünen şeridin çarpışması surlar.gd'deki kama)
+	for i in rows.size() - 1:
+		for j in oran.size() - 1:
+			var vv := [rows[i][j], rows[i][j + 1], rows[i + 1][j], rows[i + 1][j], rows[i][j + 1], rows[i + 1][j + 1]]
+			_ucgen_n(st, vv,
 				[cols[i][j], cols[i][j + 1], cols[i + 1][j], cols[i + 1][j], cols[i][j + 1], cols[i + 1][j + 1]],
 				[nrm[i][j], nrm[i][j + 1], nrm[i + 1][j], nrm[i + 1][j], nrm[i][j + 1], nrm[i + 1][j + 1]])
-	# TUR-7: uçlar kapalı (yaka ucunda omzun altı açık kalıyor, içten bakınca açık gri üçgen okunuyordu): kesit dibe
-	# kadar koyu döküm toprakla örülür
-	var koyu := CAMUR.lerp(TOPRAK2, 0.5)
-	koyu.a = 0.15
-	for uc: int in [0, nx]:
-		var r: Array = rows[uc]
-		var dn := Vector3(signf(xa - xb) if uc == 0 else signf(xb - xa), 0.15, 0.0).normalized()
-		for j in kes.size() - 1:
-			var p0: Vector3 = r[j]
-			var p1: Vector3 = r[j + 1]
-			var q0 := Vector3(p0.x, y0 - 0.08, p0.z)
-			var q1 := Vector3(p1.x, y0 - 0.08, p1.z)
-			if p0.y - q0.y < 0.03 and p1.y - q1.y < 0.03:
-				continue
-			_ucgen_n(st, [p0, p1, q1, p0, q1, q0], [koyu, koyu, koyu, koyu, koyu, koyu], [dn, dn, dn, dn, dn, dn])
+			if i >= na or j < orta - 1 or j > orta:
+				kati.append_array(PackedVector3Array(vv))
+	var sh := ConcavePolygonShape3D.new()
+	sh.backface_collision = true
+	sh.set_faces(kati)
+	var cs := CollisionShape3D.new()
+	cs.shape = sh
+	var govde := StaticBody3D.new()
+	govde.name = "HendekRampa_Carp"
+	govde.add_child(cs)
+	p.add_child(govde)
 	var mi := MeshInstance3D.new()
 	mi.name = "HendekRampa"
 	mi.mesh = st.commit()
