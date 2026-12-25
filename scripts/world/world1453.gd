@@ -534,7 +534,7 @@ static func bake(list: Array, top: Node3D, xf: Transform3D, parent: Node3D, node
 					key = "uv|%d" % bm.get_instance_id()
 					gmat = bm
 				elif bm.albedo_texture and bm.uv1_triplanar and bm.uv1_world_triplanar and not flat:
-					key = "%s|%s" % [bm.albedo_texture.get_rid(), bm.uv1_scale]
+					key = "%s|%s%s" % [bm.albedo_texture.get_rid(), bm.uv1_scale, "|siva" if bm.has_meta("siva") else ""]
 					if not groups.has(key):
 						var gm := bm.duplicate() as StandardMaterial3D
 						gm.albedo_color = Color.WHITE

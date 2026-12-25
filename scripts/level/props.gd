@@ -61,6 +61,7 @@ static func mat(color: Color, emission := 0.0, transparent := false, pattern := 
 				m.uv1_scale = Vector3(0.3, 0.3, 0.3)
 			"cobble":
 				m.uv1_scale = Vector3(0.4, 0.4, 0.4)
+				m.set_meta("kaldirim", 1)      # isik.gd: ton dalgası, derz toprağı ve otu, saman (kaldirim.gd)
 			"flagstone":
 				m.uv1_scale = Vector3(0.3, 0.3, 0.3)
 			"ashlar":
@@ -906,8 +907,11 @@ static func cati_dizi(size: Vector3, renk: Color) -> Array:
 		var e1 := Vector3(sx * hx, -hy, hz)
 		var u1 := size.z / KIREMIT_M
 		var v1 := L / KIREMIT_M
-		uc.call(r0, r1, e1, n, Vector2(0, 0), Vector2(u1, 0), Vector2(u1, v1), 1.0)
-		uc.call(r0, e1, e0, n, Vector2(0, 0), Vector2(u1, v1), Vector2(0, v1), 1.0)
+		if _duz_kiremit:
+			uc.call(r0, r1, e1, n, Vector2(0, 0), Vector2(u1, 0), Vector2(u1, v1), 1.0)
+			uc.call(r0, e1, e0, n, Vector2(0, 0), Vector2(u1, v1), Vector2(0, v1), 1.0)
+		else:
+			_kiremit_sira(V, N, U, C, r0, asagi, n, size.z, L, renk, sx)
 		# saçakta kiremit uçları: dokunun sütunlarıyla aynı aralık
 		var ar := KIREMIT_M / 8.0
 		for k in int(size.z / ar):
@@ -950,6 +954,79 @@ static func cati_dizi(size: Vector3, renk: Color) -> Array:
 	uc.call(Vector3(-hx, -hy, -hz), Vector3(hx, -hy, -hz), Vector3(hx, -hy, hz), Vector3.DOWN, kt, kt, kt, 0.35)
 	uc.call(Vector3(-hx, -hy, -hz), Vector3(hx, -hy, hz), Vector3(-hx, -hy, hz), Vector3.DOWN, kt, kt, kt, 0.35)
 	return [V, N, U, C]
+
+
+static var _duz_kiremit := OS.has_environment("KIREMIT0")
+
+## Kabartmalı kiremit yüzeyi: her sütun yarım yuvarlak (üç yüz, yumuşak normal), sütun kimi sırada kesilip üst üste biner,
+## sütunlar bir iki santim kaymış ve ton ton. (Yüz dümdüzdü: kiremit, düz levhaya basılmış resim gibi duruyordu.)
+static func _kiremit_sira(V: PackedVector3Array, N: PackedVector3Array, U: PackedVector2Array, C: PackedColorArray, r0: Vector3, asagi: Vector3,
+		n: Vector3, en: float, L: float, renk: Color, yon: float) -> void:
+	var ar := KIREMIT_M / 8.0
+	var sr := KIREMIT_M / 4.0      # dokunun bir kiremit sırası
+	var sut := maxi(1, ceili(en / ar))
+	var z := Vector3(0, 0, 1)
+	for k in sut:
+		var o := fposmod(sin(k * 12.9898 + yon * 4.1 + en * 3.7) * 43758.5, 1.0)
+		var o2 := fposmod(o * 57.31, 1.0)
+		var za := k * ar
+		var zb := minf(za + ar, en)
+		var by := 0.040 + 0.014 * o      # sırt yüksekliği
+		var t0 := 0.0
+		var ilk := true
+		while t0 < L - 0.01:
+			var say := 2 + int(o2 * 5.0) if not ilk else 1 + int(o * 5.0)
+			ilk = false
+			o2 = fposmod(o2 * 91.7 + 0.13, 1.0)
+			var t1 := minf(t0 + say * sr, L)
+			if L - t1 < sr * 0.8:
+				t1 = L
+			var ton := 0.86 + 0.26 * o2
+			var kc := Color(renk.r * ton, renk.g * ton * (0.97 + 0.05 * o), renk.b * ton)
+			var k1 := 0.022 if t1 < L else 0.008      # parçanın alt ucu kalkık: alttakinin üstüne biner
+			var p := r0 + asagi * t0
+			var q := r0 + asagi * t1
+			for m in 3:
+				var f0 := m / 3.0
+				var f1 := (m + 1) / 3.0
+				var h0 := sin(PI * f0) * by
+				var h1 := sin(PI * f1) * by
+				var y0 := z * lerpf(za, zb, f0)
+				var y1 := z * lerpf(za, zb, f1)
+				var n0 := (n + z * (f0 * 2.0 - 1.0) * 0.95).normalized()
+				var n1 := (n + z * (f1 * 2.0 - 1.0) * 0.95).normalized()
+				var a := p + y0 + n * h0
+				var b := p + y1 + n * h1
+				var c := q + y1 + n * (h1 + k1)
+				var d := q + y0 + n * (h0 + k1)
+				var ua := Vector2(lerpf(za, zb, f0), t0) / KIREMIT_M
+				var ub := Vector2(lerpf(za, zb, f1), t0) / KIREMIT_M
+				var uc := Vector2(ub.x, t1 / KIREMIT_M)
+				var ud := Vector2(ua.x, t1 / KIREMIT_M)
+				if yon < 0.0:      # Godot: saat yönü ön yüz
+					V.append(a); V.append(b); V.append(c); V.append(a); V.append(c); V.append(d)
+					N.append(n0); N.append(n1); N.append(n1); N.append(n0); N.append(n1); N.append(n0)
+					U.append(ua); U.append(ub); U.append(uc); U.append(ua); U.append(uc); U.append(ud)
+				else:
+					V.append(a); V.append(c); V.append(b); V.append(a); V.append(d); V.append(c)
+					N.append(n0); N.append(n1); N.append(n1); N.append(n0); N.append(n0); N.append(n1)
+					U.append(ua); U.append(uc); U.append(ub); U.append(ua); U.append(ud); U.append(uc)
+				for _i in 6:
+					C.append(kc)
+				if t1 < L:      # binen ucun koyu kesiti
+					var e := q + y1 + n * h1 - asagi * 0.004
+					var g := q + y0 + n * h0 - asagi * 0.004
+					var kk := Color(kc.r * 0.35, kc.g * 0.33, kc.b * 0.33)
+					var ut := Vector2(0.06, 0.12)
+					if yon < 0.0:
+						V.append(d); V.append(c); V.append(e); V.append(d); V.append(e); V.append(g)
+					else:
+						V.append(d); V.append(e); V.append(c); V.append(d); V.append(g); V.append(e)
+					for _i in 6:
+						N.append(asagi)
+						U.append(ut)
+						C.append(kk)
+			t0 = t1
 
 
 static func cati_ag(size: Vector3, renk: Color) -> ArrayMesh:

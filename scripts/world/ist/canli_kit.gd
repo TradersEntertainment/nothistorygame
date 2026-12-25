@@ -256,7 +256,7 @@ static func tanim(tur: String) -> Dictionary:
 		"kopek":
 			return {"H": 0.56, "L": 0.6, "W": 0.15, "D": 0.3, "prof": PROF_KOPEK, "leg": 0.038, "pati": true,
 				"neck": [0.15, 38.0, 42.0, Vector2(0.1, 0.12), Vector2(0.075, 0.08)],
-				"head": [0.22, 18.0, 0.08, 0.08, 0.042, 0.045], "kulak": ["kopek", 0.1, 0.055],
+				"head": [0.265, 20.0, 0.074, 0.078, 0.034, 0.036], "kulak": ["kopek", 0.125, 0.052],
 				"kuyruk": ["kalkik", 0.3, 0.03], "coat": Color("8a6a46"), "post": [Color("8a6a46"), Color("a89a80"), Color("5a4a3a"), Color("c8a468")],
 				"burun": Color("1a1414"), "toynak": Color("3a3028"), "koyu": 0.12}
 		"kedi":
@@ -434,6 +434,8 @@ static func parcalar(tur: String, opt := {}) -> Dictionary:
 		hr[0] = _rg(poll - hdir * hl * 0.25, hw * 0.8, hdp * 0.8, bas_renk)
 	_tb(bs, [0, 1, 2], hr, "h", true, true)
 	var side := Vector3.RIGHT
+	if tur == "kopek":
+		_el(bs, [0], poll + hdir * hl * 1.0 + hup * md * 0.42, Vector3(0.018, 0.013, 0.014), burun, "g")      # siyah burun derisi, uzun ağızlığın ucunda
 	if tur == "kedi":
 		_el(bs, [0], poll + hdir * hl * 1.0 + hup * md * 0.3, Vector3(0.007, 0.005, 0.006), burun, "g")
 	for sx: float in [-1.0, 1.0]:
@@ -504,6 +506,11 @@ static func parcalar(tur: String, opt := {}) -> Dictionary:
 		var kr: Array = [_rg(kb, kw * 0.35, kw * 0.6, kc), _rg(kb + kdir * klen * 0.45, kw * 0.3, kw, kc), _rg(kb + kdir * klen * (0.85 if pointy else 0.9), kw * 0.2, kw * (0.45 if pointy else 0.8), kc)]
 		if kl[0] == "kedi":      # sivri üçgen kulak (yuvarlak fare kulağıydı)
 			kr = [_rg(kb - kdir * klen * 0.15, kw * 0.45, kw, kc), _rg(kb + kdir * klen * 0.4, kw * 0.32, kw * 0.68, kc), _rg(kb + kdir * klen, kw * 0.08, kw * 0.08, kc)]
+		if kl[0] == "kopek":      # dibi dik, ucu dışa ve öne sarkan üçgen kulak (kısa yuvarlak kulakla fareye benziyordu)
+			kb += hdir * hl * -0.04 + side * sx * hw * 0.12
+			kr = [_rg(kb - Vector3(0, klen * 0.12, 0), kw * 0.4, kw * 0.85, kc), _rg(kb + Vector3(sx * 0.26, 0.42, 0.02) * klen, kw * 0.26, kw * 0.95, kc),
+				_rg(kb + Vector3(sx * 0.58, 0.34, 0.12) * klen, kw * 0.22, kw * 0.78, kc.darkened(0.08)), _rg(kb + Vector3(sx * 0.80, -0.12, 0.2) * klen, kw * 0.16, kw * 0.48, kc.darkened(0.14)),
+				_rg(kb + Vector3(sx * 0.88, -0.55, 0.26) * klen, kw * 0.06, kw * 0.08, kc.darkened(0.2))]
 		_tb(kk, [0, 1], kr, "k", true, true, 0.6, 0.0, [], Vector3.BACK if absf(kdir.x) < 0.8 else Vector3.UP)
 	# --- kuyruk
 	var ky: Array = T["kuyruk"]

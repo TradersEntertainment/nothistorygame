@@ -328,7 +328,7 @@ static func anahtar(m: BaseMaterial3D) -> String:
 		emis, tri, m.texture_filter, int(m.texture_repeat), int(m.albedo_texture != null), int(m.metallic_texture != null) * (1 + m.metallic_texture_channel), int(m.roughness_texture != null) * (1 + m.roughness_texture_channel),
 		int(m.normal_enabled and m.normal_texture != null), int(m.ao_enabled and m.ao_texture != null) * (1 + m.ao_texture_channel + 5 * int(m.ao_on_uv2)),
 		int(m.grow), fade, int(m.has_meta("kisi_isik")) + int(m.backlight_enabled) * 2 + int(m.has_meta("is_yaprak")) * 4,
-		(1 + m.detail_blend_mode) if m.detail_enabled and m.detail_albedo != null else 0]
+		(1 + m.detail_blend_mode) if m.detail_enabled and m.detail_albedo != null else 0] + ("k" if KALDIRIM.var_mi(m) else ("s" if KALDIRIM.siva_mi(m) else ""))
 
 
 func _taban(m: BaseMaterial3D) -> void:
@@ -347,6 +347,8 @@ func _taban(m: BaseMaterial3D) -> void:
 		_kod[k] = sh
 		sayac["golgelendirici"] += 1
 	RenderingServer.material_set_shader(m.get_rid(), sh.get_rid())
+	if KALDIRIM.var_mi(m) or KALDIRIM.siva_mi(m):
+		RenderingServer.material_set_param(m.get_rid(), "is_gur", (load(KALDIRIM.GURULTU) as Texture2D).get_rid())
 	if m.has_meta("kisi_isik"):
 		RenderingServer.material_set_param(m.get_rid(), "is_kisi", m.get_meta("kisi_isik"))
 	sayac["malzeme"] += 1
@@ -354,6 +356,8 @@ func _taban(m: BaseMaterial3D) -> void:
 
 const SUZGEC := ["filter_nearest", "filter_linear", "filter_nearest_mipmap", "filter_linear_mipmap", "filter_nearest_mipmap_anisotropic", "filter_linear_mipmap_anisotropic"]
 const KANAL := ["vec4(1.0, 0.0, 0.0, 0.0)", "vec4(0.0, 1.0, 0.0, 0.0)", "vec4(0.0, 0.0, 1.0, 0.0)", "vec4(0.0, 0.0, 0.0, 1.0)", "vec4(0.3333333, 0.3333333, 0.3333333, 0.0)"]
+
+const KALDIRIM := preload("res://scripts/level/kaldirim.gd")
 
 ## BaseMaterial3D'nin aynı adlı parametrelerle yazılmış eşi + ortak ışık
 static func kod(m: BaseMaterial3D) -> String:
@@ -400,13 +404,18 @@ static func kod(m: BaseMaterial3D) -> String:
 		s += "uniform vec4 backlight : source_color;\n"
 	if tri:
 		s += "uniform float uv1_blend_sharpness;\nvarying vec3 is_p;\nvarying vec3 is_w;\n"
-		s += "vec4 is_tri(sampler2D d, vec3 w, vec3 p) { return texture(d, p.xy) * w.z + texture(d, p.xz) * w.y + texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n"
+		s += KALDIRIM.TRI if KALDIRIM.var_mi(m) or KALDIRIM.siva_mi(m) else "vec4 is_tri(sampler2D d, vec3 w, vec3 p) { return texture(d, p.xy) * w.z + texture(d, p.xz) * w.y + texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n"
 	# Ayrıntı katmanı (zemin.gd: döşemenin dünya ölçekli kir/ton dalgası): ikinci uv, dünya triplanarı
 	var det := m.detail_enabled and m.detail_albedo != null
 	if det:
 		s += "uniform sampler2D texture_detail_albedo : source_color, %s;\nuniform vec3 uv2_scale;\nuniform vec3 uv2_offset;\nuniform float uv2_blend_sharpness;\nvarying vec3 is_p2;\nvarying vec3 is_w2;\n" % su
 		if not tri:
 			s += "vec4 is_tri(sampler2D d, vec3 w, vec3 p) { return texture(d, p.xy) * w.z + texture(d, p.xz) * w.y + texture(d, p.zy * vec2(-1.0, 1.0)) * w.x; }\n"
+	var kald: bool = KALDIRIM.var_mi(m)      # taş kaldırım: ton, toprak, ot, saman (kaldirim.gd)
+	if kald:
+		s += KALDIRIM.ISLEV
+	elif KALDIRIM.siva_mi(m):
+		s += KALDIRIM.SIVA
 	s += bildir(m.has_meta("kisi_isik"))
 	s += "void vertex() {\n"
 	if det:
@@ -431,10 +440,16 @@ static func kod(m: BaseMaterial3D) -> String:
 	if m.vertex_color_use_as_albedo:
 		s += "	at *= COLOR;\n"
 	s += "	ALBEDO = albedo.rgb * at.rgb;\n"
+	if kald:
+		s += "	float is_kpur = roughness;\n" + KALDIRIM.CAGRI
+	elif KALDIRIM.siva_mi(m):
+		s += KALDIRIM.SIVA_CAGRI
 	if det:
 		s += "	vec4 dt = is_tri(texture_detail_albedo, is_w2, is_p2);\n	ALBEDO = mix(ALBEDO, %s, dt.a);\n" % ["dt.rgb", "ALBEDO + dt.rgb", "ALBEDO - dt.rgb", "ALBEDO * dt.rgb", "dt.rgb"][m.detail_blend_mode]
 	s += "	METALLIC = metallic%s;\n" % (" * dot(%s, %s)" % [ornekle.call("texture_metallic"), KANAL[m.metallic_texture_channel]] if m.metallic_texture else "")
 	s += "	ROUGHNESS = roughness%s;\n" % (" * dot(%s, %s)" % [ornekle.call("texture_roughness"), KANAL[m.roughness_texture_channel]] if m.roughness_texture else "")
+	if kald:
+		s += "	ROUGHNESS = is_kpur;\n"
 	s += "	SPECULAR = specular;\n"
 	if m.normal_enabled and m.normal_texture:
 		s += "	NORMAL_MAP = %s.rgb;\n	NORMAL_MAP_DEPTH = normal_scale;\n" % ornekle.call("texture_normal")

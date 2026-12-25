@@ -760,8 +760,8 @@ func _build_ground() -> void:
 	for sx: float in [-0.21, 0.21]:
 		var gz := -16.0
 		while gz < 18.0:
-			var L := rt.randf_range(0.5, 1.05)
-			tl.append([Vector3(sx + rt.randf_range(-0.015, 0.015), -0.13, gz + L * 0.5), Vector3(0.17, rt.randf_range(0.142, 0.156), L - 0.03), rt.randf_range(-1.6, 1.6), Color("8d8370").darkened(rt.randf_range(0.0, 0.22))])
+			var L := rt.randf_range(0.3, 0.62)      # uzun kahverengi taşlar yere yatmış kalas gibi okunuyordu
+			tl.append([Vector3(sx + rt.randf_range(-0.03, 0.03), -0.13, gz + L * 0.5), Vector3(0.17, rt.randf_range(0.142, 0.156), L - 0.05), rt.randf_range(-1.6, 1.6), Color("a59c8a").darkened(rt.randf_range(0.0, 0.22))])
 			gz += L
 	for sx: float in [-4.1, 4.1]:
 		var gz := -12.0
@@ -835,7 +835,7 @@ func _house(pos: Vector3, length: float, depth: float, height: float, front: int
 	bm.size = Vector3(depth + over, up_h, length)
 	upper.mesh = bm
 	upper.position = Vector3(front * over / 2.0, gf + up_h / 2.0, 0)
-	upper.material_override = Props.mat(plaster, 0.0, false, "plaster")
+	upper.material_override = Kaldirim.sivali(Props.mat(plaster, 0.0, false, "plaster"))
 	# Üst kat ve çatı katıdır: serbest tırmanmada (6b) duvara tutunulur, çatıda yürünür. Çatının çarpışması duvarların
 	# hizasında biter (saçak çıkıntısı tırmananı tavan gibi tutmasın), sırtı görünen kiremidin biraz altında.
 	var ub := StaticBody3D.new()
@@ -919,10 +919,9 @@ func _house(pos: Vector3, length: float, depth: float, height: float, front: int
 		Props.ball(h, 0.025, Vector3(lx, 2.44, lz), Color("ffc060"), Vector3(1, 2.2, 1), 5, 1.2)
 	# Devşirme mermer (spolia): kapının iki yanında antik sütun parçaları ve mermer lento
 	if rng.randf() < 0.45:
-		for sd in [-0.72, 0.72]:
-			Props.cyl(h, 0.09, 1.95, Vector3(fx + front * 0.1, 0.97, dz + sd), Color("e4ded2"), Vector3.ZERO, 8)
-			Props.box(h, Vector3(0.24, 0.12, 0.24), Vector3(fx + front * 0.1, 1.98, dz + sd), Color("d8d0c0"))
-		Props.box(h, Vector3(0.2, 0.16, 1.7), Vector3(fx + front * 0.1, 2.12, dz), Color("e0d8c8"))
+		# (soluk kutu lento kemerli kapının önünde kapı çerçevesi gibi duruyordu: kalktı; sütunlar gerçek antik gövde)
+		for sd in [-0.98, 0.98]:
+			Cephe.sutun(h, Vector3(fx + front * 0.16, 0.0, dz + sd), 0.1, 1.95 if sd < 0.0 else 1.3, sd > 0.0)
 
 
 ## İki evin arasındaki dar sokağın üstünde taş-tuğla payanda kemeri (kutu ve silindirdi)
@@ -1124,7 +1123,7 @@ static func aya_exterior(host: Node3D) -> void:
 		var tan := Basis(Vector3.UP, deg_to_rad(rot)).x
 		# Saçak = çatının korkuluğu (katı): iç yüzü duvarın iç yüzünde, dışa taşmaz (tırmanan oyuncu altına sıkışmasın);
 		# üstü kurşun çatıdan 0.6 m yüksek
-		Props.solid(host, Vector3(35.1, 0.7, 1.05), ay + nrm * 16.525 + Vector3(0, 16.7, 0), Color("ecdcc4"), Vector3(0, rot, 0))
+		Props.solid(host, Vector3(34.1 if side % 2 == 0 else 32.0, 0.7, 1.05), ay + nrm * 16.525 + Vector3(0, 16.7, 0), Color("ecdcc4"), Vector3(0, rot, 0))
 		if side % 2 == 1:
 			Props.box(host, Vector3(34.4, 0.4, 0.5), ay + nrm * 17.05 + Vector3(0, 8.0, 0), Color("e4d4bc"), Vector3(0, rot, 0))
 		for row in [[11.8, 2.6, 1.0], [4.4, 3.0, 1.3]]:
@@ -1413,6 +1412,8 @@ static func _dome_shell(mi: MeshInstance3D, col: Color, kes: Array = [], ay := V
 
 
 const KUBBE := preload("res://scripts/level/kursun_kubbe.gd")
+const Cephe := preload("res://scripts/level/cephe.gd")
+const Kaldirim := preload("res://scripts/level/kaldirim.gd")
 
 
 ## Aralıklı barikat: size/pos boyunca ~9 m'lik kalas perdeler, aralarında 3,5 m geçit. Perdeler katı (2,6 m),
@@ -1667,7 +1668,8 @@ func _reserved(x: float, z: float, pad: float) -> bool:
 
 
 func _fill_mat(color: Color, pattern: String) -> StandardMaterial3D:
-	return Props.mat(color, 0.0, false, pattern, false)
+	var m := Props.mat(color, 0.0, false, pattern, false)
+	return Kaldirim.sivali(m) as StandardMaterial3D if pattern == "plaster" else m
 
 
 func _fbox(size: Vector3, pos: Vector3, m: Material, rot_y := 0.0, solid := false) -> void:

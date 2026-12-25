@@ -22,6 +22,7 @@ extends RefCounted
 ## Şehirde toplu kullanım: mesh(v, tip, lod) ile pişmiş ağ, shapes(v, tip) ile çarpışma (IstSehir).
 
 # ---------------------------------------------------------------- palet (ISTANBUL_GORUNUS §2; görünen renkler)
+const SIVA := preload("res://scripts/level/kaldirim.gd")
 const P_TAS := [Color("868070"), Color("7b7566"), Color("8d8673"), Color("756f60")]          # kireçtaşı / kesme taş
 const P_SIVA := [Color("978b73"), Color("938870"), Color("9b907a"), Color("8b7f68"), Color("90826b"), Color("867860")]
 const P_BADANA := [Color("a19987"), Color("9b9380"), Color("a49d8b")]                       # kirli kireç beyazı
@@ -932,6 +933,9 @@ static func _block(host: Node3D, size: Vector3, pos: Vector3, col: Color, patter
 	var b := Props.solid(host, size, pos, Color.WHITE if pattern != "" else col)
 	if pattern != "":
 		Props.set_pattern(b, _dk(col, pattern), pattern)
+		if pattern == "plaster":      # dış sıva: çatlak, yağmur izi, dökülme (kaldirim.gd)
+			var bm := b.get_child(0) as MeshInstance3D
+			bm.material_override = SIVA.sivali(bm.material_override)
 	return b
 
 
@@ -1172,21 +1176,35 @@ static func _tas(host: Node3D, boy: Vector3, yer: Vector3, renk: Color, der := V
 	Props.box(host, boy, yer, renk.darkened(h * 0.16).lightened((1.0 - h) * 0.08), der)
 
 
-## Taş-tuğla söve ve kemer: yanlarda bir uzun bir kısa taş, üstte taş ve ikili tuğla dizili yarım daire kemer.
+## Taş söve ve tam tuğla kemer: yanlarda bir uzun bir kısa, yıpranmış taş; üstte kesintisiz ışınsal tuğla dizisi, ortada kilit taşı.
+## (Kemer bir taş bir tuğla dizisiydi: taşı duvarla aynı renkte kalınca kapının üstünde kopuk üç tuğla parçası görünüyordu.)
 ## Ağzın ortası x, tabanı y0; yarım genişlik r, düz bölümün boyu h. z: duvar yüzü
 static func _sove(host: Node3D, x: float, y0: float, r: float, h: float, z: float, tas: Color, kalin := 0.17) -> void:
 	var n := maxi(2, roundi(h / 0.3))
+	var kir := Color(tas.r * 0.84, tas.g * 0.80, tas.b * 0.72)      # duvardan koyu ve sıcak: söve duvardan ayrılır
 	for sd: float in [-1.0, 1.0]:
 		for i in n:
-			var w := kalin * (1.35 if (i + int(sd > 0)) % 2 == 0 else 0.95)
-			_tas(host, Vector3(w, h / n - 0.012, 0.13), Vector3(x + sd * (r + w * 0.5), y0 + (i + 0.5) * h / n, z + 0.035), tas)
-	var m := maxi(7, roundi(PI * r / 0.13)) | 1
+			var o := fposmod(sin(x * 12.9 + i * 78.2 + sd * 3.7 + y0) * 4375.8, 1.0)
+			var w := kalin * ((1.5 if (i + int(sd > 0)) % 2 == 0 else 0.95) + (o - 0.5) * 0.3)
+			_tas(host, Vector3(w, h / n - 0.008 - 0.012 * o, 0.12 + 0.03 * o), Vector3(x + sd * (r + w * 0.5), y0 + (i + 0.5) * h / n, z + 0.03),
+				kir.lightened(0.1 * o), Vector3(0, 0, (o - 0.5) * 1.6))
+	# tuğla: 7-8 cm'lik ışınsal dizi, arası harç; dışta ince ikinci sıra (yatık tuğla) kemeri çerçeveler
+	var boy := kalin * 1.35
+	var m := maxi(9, roundi(PI * (r + boy * 0.5) / 0.088)) | 1
 	for i in m:
 		var a := PI * (i + 0.5) / m
-		var tugla := i % 2 == 1
-		var c := P_TUGLA if tugla else tas
-		_tas(host, Vector3(kalin * (1.0 if tugla else 1.12), PI * (r + kalin * 0.5) / m - 0.01, 0.12 if tugla else 0.14),
-			Vector3(x + cos(a) * (r + kalin * 0.5), y0 + h + sin(a) * (r + kalin * 0.5), z + 0.035), c, Vector3(0, 0, rad_to_deg(a)))
+		var kilit := i == m / 2 and r > 0.4
+		var o := fposmod(sin(x * 7.3 + i * 41.7 + y0 * 3.1) * 9631.7, 1.0)
+		var uz := boy * (1.22 if kilit else 0.94 + 0.1 * o)
+		_tas(host, Vector3(uz, PI * (r + boy * 0.5) / m * (1.0 if kilit else 0.84), 0.16 if kilit else 0.12 + 0.015 * o),
+			Vector3(x + cos(a) * (r + uz * 0.5), y0 + h + sin(a) * (r + uz * 0.5), z + 0.035),
+			kir.lightened(0.12) if kilit else P_TUGLA.lerp(Color("6e3a2a") if o < 0.4 else Color("9c5a40"), 0.55 * absf(o - 0.4)), Vector3(0, 0, rad_to_deg(a)))
+	if r > 0.4:
+		var d := r + boy * 1.08
+		var q := maxi(7, roundi(PI * d / 0.27))
+		for i in q:
+			var a := PI * (i + 0.5) / q
+			_tas(host, Vector3(0.05, PI * d / q - 0.014, 0.15), Vector3(x + cos(a) * d, y0 + h + sin(a) * d, z + 0.035), P_TUGLA.darkened(0.12), Vector3(0, 0, rad_to_deg(a)))
 
 
 ## Dökülmüş sıva: düzensiz kenarlı leke, altından tuğla örgü görünür
