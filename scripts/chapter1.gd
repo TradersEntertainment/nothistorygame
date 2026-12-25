@@ -186,9 +186,8 @@ func _run() -> void:
 	hud.update_bag(GameState.bag)
 	_update_bag_objective()
 	_flash_prompt(GameState.tr_pad("UI_FEZ_HINT"), 5.0)
-	# "Şimdi çanta..." talimatı başta (sondaydı: hedef çıktıktan ~12 sn sonra söyleniyordu; ikinci sıradayken de kostüm
-	# şakasını ortadan bölüyordu: "Ama kostümcü..." Hikmet'in "Hiç yakışmadı"sına cevaptır)
-	hud.say_chain([["SPK_HIKMET", "D1_H_13"], ["SPK_HIKMET", "D1_H_10"], ["SPK_TOLGA", "D1_T_11"], ["SPK_HIKMET", "D1_H_12"]])
+	# "Şimdi çanta..." talimatı ikinci sırada (sondaydı: hedef çıktıktan ~12 sn sonra söyleniyordu). Seslendirilmiş sıra: değiştirme
+	hud.say_chain([["SPK_HIKMET", "D1_H_10"], ["SPK_HIKMET", "D1_H_13"], ["SPK_TOLGA", "D1_T_11"], ["SPK_HIKMET", "D1_H_12"]])
 	hud.marker.hide_near = 1.2      # eşyalar küçük ve yan yana: işaret biraz daha yakına kadar kalır
 	await _wait_bag_full()
 	hud.marker.hide_near = YAKIN
