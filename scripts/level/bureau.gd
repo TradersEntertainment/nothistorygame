@@ -2136,13 +2136,17 @@ func _ld_tubes() -> void:
 		# Tek tek boyunduruk halkaları
 		for k in 6:
 			Props.cyl(self, 0.085, 0.14, Vector3(x, y, -7.0 - k * 14.0), C_BRASS.darkened(0.3), Vector3(90, 0, 0), 8)
-	# Dirsekler: ofis kapısı çevresi ve birkaç oda açıklığı (boru aşağı sarkar)
+	# Üst kata çıkışlar: borudan tavana, iki ucu bilezikli (aşağı sarkan kütüklerin ucu havada bitiyordu)
 	for e in [[-1.35, 3.15, -0.3], [-1.35, 3.15, -6.4], [1.35, 3.05, -0.3], [1.35, 3.05, -20.7]]:
 		var ex: float = e[0]
 		var ey: float = e[1]
 		var ez: float = e[2]
-		Props.cyl(self, 0.07, 0.75, Vector3(ex, ey - 0.375, ez), C_BRASS, Vector3.ZERO, 8)
-		Props.ball(self, 0.09, Vector3(ex, ey, ez), C_BRASS.darkened(0.15), Vector3.ONE, 8)
+		var bo := COR_H - ey
+		Props.cyl(self, 0.07, bo, Vector3(ex, ey + bo * 0.5, ez), C_BRASS, Vector3.ZERO, 14)
+		Props.cyl(self, 0.088, 0.24, Vector3(ex, ey, ez), C_BRASS.darkened(0.25), Vector3(90, 0, 0), 14)
+		Props.cyl(self, 0.13, 0.022, Vector3(ex, COR_H - 0.011, ez), C_BRASS.darkened(0.15), Vector3.ZERO, 18)
+		for q in 6:
+			Props.cyl(self, 0.011, 0.014, Vector3(ex + cos(q * PI / 3.0) * 0.106, COR_H - 0.028, ez + sin(q * PI / 3.0) * 0.106), C_METAL, Vector3.ZERO, 6)
 
 
 func _ld_capsules() -> void:
@@ -2461,6 +2465,10 @@ func _ld_clerks() -> void:
 	add_child(_ld_cemal)
 	_ld_cemal.set_meta("el_hedef", [Vector3(0.075, 0.885, 0.34), Vector3(-0.075, 0.885, 0.34)])      # avuçlar tuşların üstünde
 	_ld_cemal.set_activity("write_desk")      # sandalyede, masada yazar ("write" yere bağdaş kurmuş yazandır: yerde oturuyordu)
+	var de: Node = preload("res://scripts/level/daktilo_el.gd").new()      # parmaklar tuşlarda
+	de.set("kisi", _ld_cemal)
+	de.set("makine", Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(-1.17, 0.755 if Esya.acik() else 0.80, -2.30)))
+	_ld_cemal.add_child(de)
 	_reg("bur_cemal", Vector3(0.9, 1.8, 1.0), Vector3(-1.4, 0.9, -2.3), "UI_BUR_TALK", _ld_cemal_talk, null, false)
 	# Kurye Zeki + servis arabası
 	_ld_zeki = Person.new({"coat": Color("2f5f8a"), "pants": Color("4a4038"), "hair": Color("2a1a10"), "hat": "courier",
@@ -4195,7 +4203,7 @@ const _FG := [
 	["ein", "SPK_EINSTEIN", Vector3(11.0, 0, -40.0), -45.0, {"coat": Color("7a7468"), "pants": Color("4a4a48"), "hair": Color("f2f0ea"), "hair_style": "curly", "mustache": true, "face": {"mustache": "walrus", "bags": true, "wrinkles": true}, "skin": Color("ecc0a0")}, "EINSTEIN", "EINSTEIN"],
 	["hit", "SPK_HITLER", Vector3(-8.0, 0, -7.9), -90.0, {"coat": Color("5a5040"), "pants": Color("3a3630"), "hair": Color("2a2018"), "hair_style": "swept", "mustache": true, "face": {"mustache": "toothbrush", "brow_tilt": 10.0}, "skin": Color("e8c0a0")}, "HITLER", "HITLER"],
 	["gen", "SPK_GENGHIS", Vector3(-3.4, 0, -5.45), 41.0, {"coat": Color("223050"), "pants": Color("2a2420"), "hair": Color("1a1410"), "hair_style": "short", "beard": true, "face": {"beard": "goatee", "brow_tilt": 13.0, "chin": 0.45, "lid": 0.35}, "skin": Color("d9a07a")}, "CENGİZ HAN", "GENGHIS KHAN"],
-	["col", "SPK_COLUMBUS", Vector3(5.6, 0, -20.1), -105.0, {"coat": Color("2a4a3a"), "pants": Color("3a3a30"), "hat": "soft_beret", "hair": Color("d8d4c8"), "hair_style": "long", "skin": Color("e8b894")}, "KOLOMB", "COLUMBUS"],
+	["col", "SPK_COLUMBUS", Vector3(5.6, 0, -19.65), -105.0, {"coat": Color("2a4a3a"), "pants": Color("3a3a30"), "hat": "soft_beret", "hair": Color("d8d4c8"), "hair_style": "long", "skin": Color("e8b894")}, "KOLOMB", "COLUMBUS"],
 	["sul", "SPK_SULEYMAN", Vector3(1.0, 0, -32.55), -60.0, {"coat": Color("c9a24a"), "pants": Color("3a2a1a"), "robe": Color("c9a24a"), "hair_style": "short", "beard": true, "mustache": true, "hair": Color("3a2a1e"), "skin": Color("e0b08a"), "face": {"beard": "full", "nose": "hook"}}, "SÜLEYMAN", "SULEIMAN"],
 	["gui", "SPK_GUIDE", Vector3(8.5, 0, -52.3), -30.0, {"coat": Color("c8ccd4"), "pants": Color("2a8a8a"), "skirt": true, "hair": Color("d84a8a"), "hair_style": "short", "skin": Color("e0a882")}, "REHBER", "GUIDE"],
 	["rob", "SPK_ROBOT", Vector3(-7.9, 0, -4.4), 135.0, {"coat": Color("9aa4ae"), "pants": Color("7a848e"), "hat": "robot", "hair": Color("8a949e"), "skin": Color("b8c2cc")}, "STAJYER", "INTERN"],
