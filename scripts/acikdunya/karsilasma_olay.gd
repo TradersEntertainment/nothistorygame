@@ -444,6 +444,8 @@ static func _hattat_kur(m: Node3D, o: Olay) -> void:
 # ---------------------------------------------------------------- adımlar
 
 static func tik(m: Node3D, o: Olay, dt: float) -> void:
+	if o.v.get("istek", false):
+		_istek(m, o)
 	match o.ad:
 		"keci": _t_keci(m, o, dt)
 		"araba": _t_araba(m, o, dt)
@@ -903,11 +905,21 @@ static func etkilesim(m: Node3D, o: Olay, ad: String) -> void:
 			_konustu(m, o)
 
 
+## Kişi konuşurken basılan E: susunca, oyuncu hâlâ yanındaysa yerine getirilir
+static func _istek(m: Node3D, o: Olay) -> void:
+	if o.uzak(o.v["a"]) > 4.0:
+		o.v["istek"] = false
+	elif o.sozler.is_empty() and not o.pl.frozen and not m._hud.street_busy():
+		_konustu(m, o)
+
+
 static func _konustu(m: Node3D, o: Olay) -> void:
 	var a: Node3D = o.v["a"]
 	var n := int(o.v.get("konustu", 0))
 	if not o.sozler.is_empty() or m._hud.street_busy():
+		o.v["istek"] = not m._hud.line_open      # kişi hâlâ konuşuyor: basış yutulmaz, susunca işlenir (_istek)
 		return
+	o.v["istek"] = false
 	o.v["konustu"] = n + 1
 	match o.ad:
 		"satici":
