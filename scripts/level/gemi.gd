@@ -295,8 +295,13 @@ static func _govde_ag(ks: Array, renk: Color, bant: Color, bant_y: float) -> Arr
 					var zk := zz + (0.0 if yuz > 0.0 else -yz * kal)
 					ag.dort(Vector3(-x0, y0 + 0.012, zk), Vector3(x0, y0 + 0.012, zk), Vector3(x1, y1, zk), Vector3(-x1, y1, zk), Vector3(0, 0, yz * yuz), cc if yuz > 0.0 else ic, Vector2(0.3, 1.2))
 				ag.dort(Vector3(-x0, y0, zz + yz * 0.002), Vector3(x0, y0, zz + yz * 0.002), Vector3(x0, y0 + 0.014, zz + yz * 0.002), Vector3(-x0, y0 + 0.014, zz + yz * 0.002), Vector3(0, 0, yz), cc.darkened(0.5), Vector2(0.02, 1.2))
+				# Derzin içi de kapalı: kayığın içinden kıç tahtalarının arasından deniz görünüyordu (19o)
+				var zi := zz - yz * (kal + 0.002)
+				ag.dort(Vector3(-x0, y0, zi), Vector3(x0, y0, zi), Vector3(x0, y0 + 0.014, zi), Vector3(-x0, y0 + 0.014, zi), Vector3(0, 0, -yz), ic.darkened(0.55), Vector2(0.1, 0.02))
 			ag.dort(Vector3(-q.x - gk * 0.7, q.y + gk, zz + yz * gk), Vector3(q.x + gk * 0.7, q.y + gk, zz + yz * gk), Vector3(q.x + gk * 0.7, q.y + gk, zz - yz * (kal + gk)), Vector3(-q.x - gk * 0.7, q.y + gk, zz - yz * (kal + gk)), Vector3.UP, kup, Vector2(1.0, 0.1))
 			ag.dort(Vector3(-q.x - gk * 0.7, q.y + gk, zz + yz * gk), Vector3(q.x + gk * 0.7, q.y + gk, zz + yz * gk), Vector3(q.x + gk * 0.7, q.y - gk * 0.6, zz + yz * gk), Vector3(-q.x - gk * 0.7, q.y - gk * 0.6, zz + yz * gk), Vector3(0, 0, yz), kup.darkened(0.08), Vector2(1.0, 0.1))
+			var zk2 := zz - yz * (kal + gk)
+			ag.dort(Vector3(-q.x, q.y + gk, zk2), Vector3(q.x, q.y + gk, zk2), Vector3(q.x, q.y - gk * 0.6, zk2), Vector3(-q.x, q.y - gk * 0.6, zk2), Vector3(0, 0, -yz), kup.darkened(0.12), Vector2(1.0, 0.1))
 		if uc == 1:
 			parca.reverse()
 		if uc == 0:
@@ -309,6 +314,8 @@ static func _govde_ag(ks: Array, renk: Color, bant: Color, bant_y: float) -> Arr
 	# Omurga ve bodoslamalar: tek dikdörtgen kesitli kiriş
 	var om := renk.darkened(0.28)
 	var gnl := maxf(bw, minf(minf((S[0] as Vector3).x, (S[M] as Vector3).x) + 0.02, bw * 1.8))
+	var son := yol.size() - 1
+	var inc := func(k: int) -> float: return lerpf(0.42, 1.0, smoothstep(0.0, 4.0, float(mini(k, son - k))))
 	for k in yol.size() - 1:
 		var a: Vector3 = yol[k]
 		var b: Vector3 = yol[k + 1]
@@ -316,16 +323,32 @@ static func _govde_ag(ks: Array, renk: Color, bant: Color, bant_y: float) -> Arr
 		var dis := t.cross(Vector3.RIGHT)      # gövdenin dışına
 		if t.length_squared() < 0.5:
 			continue
-		var x := Vector3(gnl, 0, 0)
+		# Uca doğru incelir (baştan bakınca pruvanın ucunda siyah kutu gibi duruyordu)
+		var xa := Vector3(gnl * inc.call(k), 0, 0)
+		var x := Vector3(gnl * inc.call(k + 1), 0, 0)
 		var dd := dis * bw
 		var uz := Vector2(0.15, a.distance_to(b) / 1.3)
-		ag.dort(a - x + dd, a + x + dd, b + x + dd, b - x + dd, dis, om, uz)
-		ag.dort(a - x - dd, a + x - dd, b + x - dd, b - x - dd, -dis, om, uz)
-		ag.dort(a + x - dd, a + x + dd, b + x + dd, b + x - dd, Vector3.RIGHT, om.lightened(0.05), uz)
-		ag.dort(a - x - dd, a - x + dd, b - x + dd, b - x - dd, Vector3.LEFT, om.lightened(0.05), uz)
+		ag.dort(a - xa + dd, a + xa + dd, b + x + dd, b - x + dd, dis, om, uz)
+		ag.dort(a - xa - dd, a + xa - dd, b + x - dd, b - x - dd, -dis, om, uz)
+		ag.dort(a + xa - dd, a + xa + dd, b + x + dd, b + x - dd, Vector3.RIGHT, om.lightened(0.05), uz)
+		ag.dort(a - xa - dd, a - xa + dd, b - x + dd, b - x - dd, Vector3.LEFT, om.lightened(0.05), uz)
 	for tepe in 2:
+		# Başlık: pahlı, yuvarlatılmış uç
 		var p: Vector3 = yol[0] if tepe == 0 else yol[yol.size() - 1]
-		ag.dort(p + Vector3(-gnl, 0, -bw), p + Vector3(gnl, 0, -bw), p + Vector3(gnl, 0, bw), p + Vector3(-gnl, 0, bw), Vector3.UP, om.lightened(0.15), Vector2(0.1, 0.1))
+		var hx: float = gnl * inc.call(0)
+		var alt := [hx, bw]
+		for kat: Array in [[1.22, 1.16, 0.0], [1.22, 1.16, 0.55], [0.8, 0.78, 1.05], [0.0, 0.0, 1.2]]:
+			var ust := [hx * float(kat[0]), bw * float(kat[1])]
+			var y0 := float(alt[2]) if alt.size() > 2 else 0.0
+			var y1 := float(kat[2]) * bw
+			for f in 4:
+				var kose := [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]
+				var c0: Vector2 = kose[f]
+				var c1: Vector2 = kose[(f + 1) % 4]
+				var nn := Vector3((c0.x + c1.x) * 0.5, 0.35 if y1 > y0 and float(ust[0]) < float(alt[0]) else 0.0, (c0.y + c1.y) * 0.5).normalized()
+				ag.dort(p + Vector3(c0.x * alt[0], y0, c0.y * alt[1]), p + Vector3(c1.x * alt[0], y0, c1.y * alt[1]),
+					p + Vector3(c1.x * ust[0], y1, c1.y * ust[1]), p + Vector3(c0.x * ust[0], y1, c0.y * ust[1]), nn, om.lightened(0.1), Vector2(0.1, 0.06))
+			alt = [ust[0], ust[1], y1]
 	return ag.bitir()
 
 
