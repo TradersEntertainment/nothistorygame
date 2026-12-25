@@ -11,6 +11,21 @@ var head: Node3D
 var arm_l: Node3D
 var halay_offset := 0.0      # halayda/alkışta ritim kayması (herkes aynı vuruşta ama kıpır kıpır)
 var halay_bpm := 104.0
+## Halayın ortak vuruşu (rad): sahnenin saati (level/halay_el.gd) sürer, herkes aynı vuruşta basar; hız değişince vuruş kesilmez.
+## Saat yoksa (15: tek başına oynayan Hikmet) kişi kendi vuruşunu biriktirir. Önceden herkes kendi rastgele _t'siyle oynuyordu
+static var halay_faz := 0.0
+static var halay_kare := -99
+var _hfaz := -1.0
+
+func _halay_vurus(delta: float) -> float:
+	if Engine.get_process_frames() - halay_kare <= 2:
+		_hfaz = halay_faz
+	else:
+		if _hfaz < 0.0:
+			_hfaz = _t * TAU * halay_bpm / 60.0 * 0.5
+		_hfaz += delta * TAU * halay_bpm / 60.0 * 0.5
+	return _hfaz
+
 var arm_r: Node3D
 var leg_l: Node3D
 var leg_r: Node3D
@@ -978,8 +993,9 @@ func _jplan_metin(metin: String, sure: float, anahtar: String) -> void:
 ## yarı yarıya bir; metinsizde jest ve dinlenme sırayla): öbekler hece sayısı (+ soru/ünlem, + "ben/biz") ağırlığıyla seçilir;
 ## seçilmeyen öbekte eller dinlenir. Vuruş yalnız jest yapan elde.
 func _jplan_obekler(obekler: Array, sure: float) -> void:
-	var r_dolu := beam_arm or (_held != null and not _held_read)       # Rig 'r' kolu fenerde/eşyada: jest 'l' eliyle
-	var l_dolu := tuck_l
+	var r_dolu := beam_arm or (_held != null and not _held_read) \
+			or (not _doluel0 and _held == null and _el_dolu(1))       # Rig 'r' kolu fenerde/eşyada: jest 'l' eliyle
+	var l_dolu := tuck_l or (not _doluel0 and _el_dolu(0))
 	# W19 FX-A: satır başındaki kısa öbek ("Yönetmelik" 0,04-0,66, "Bay Tolga." 0-0,82, "Nihat Bey." 0,02-0,56 sn) aşağıdaki
 	# 0,6 sn tutma süzgecinde düşüyor, ilk jest ikinci öbekle kalkıyordu (tests/_fxa/plan_olc: ilk kalkış D3_R_13 0,60,
 	# D3_M_05 0,46, D10A_N_01 1,04 sn; şerit s43/a3 riza konus2 jr 0,5 sn'de). Konuşan insan ilk sözcükte kalkan eli kısa
@@ -1051,7 +1067,7 @@ func _jplan_obekler(obekler: Array, sure: float) -> void:
 		var ns: int = o[2]
 		var nk: String = o[3]
 		var gi := -1
-		if secili.has(k) and _jart < 2:
+		if secili.has(k) and _jart < 2 and (_doluel0 or not r_dolu or not l_dolu):      # iki eli dolu olan yalnız başıyla anlatır
 			# "ben/biz" öbeği iki el almaz (D43O_F_02 "Biz çocuk değiliz": %10'luk iki el gi 6'nın önüne geçti, sonra_a6)
 			if not r_dolu and not l_dolu and ns >= 6 and (k > 0 or _jgenel or (EL_DILI and sure >= 2.6)) and not (o[5] and JP_POZ) \
 					and ((nk == "?" and randf() < 0.45) or randf() < (float(_el_dili()["iki"]) if EL_DILI else 0.1)):
@@ -1409,7 +1425,8 @@ func _konus_jest(delta: float, yalniz_sol := false) -> void:
 				continue
 			# Ortam sohbetinde (figüran) eli dolu kol jest yapmaz: mızraklı nöbetçi arkadaşıyla konuşurken iki kolunu kaldırıp
 			# mızrağı yatırıyordu (36b poterna). Baş ve gövde konuşmayı sürdürür
-			if ((_holding[1] and jel != "l") or (_holding[0] and jel != "r")) and owner != null and owner.get("chatting") == true and owner.get("talking") != true:
+			if ((_holding[1] and jel != "l") or (_holding[0] and jel != "r")) and owner != null \
+					and ((not _doluel0 and _held == null) or (owner.get("chatting") == true and owner.get("talking") != true)):
 				continue
 			gi = int(j[2])
 			var bc := int(j[4]) if j.size() > 4 else 0
@@ -1960,7 +1977,10 @@ func update(delta: float, talking: bool, busy: bool, ext := true) -> void:
 	if JP_ACIK and model_kol:
 		_jest_satir(talking)
 	gk = Vector3.ZERO
+	_bakti = false
 	_update_core(delta, talking, busy)
+	if stare_t > 0.0 and not _bakti:
+		_bakan_bas(delta, talking or busy or lock > 0)
 	if JESTESYA and is_instance_valid(_jest_esya) and body != null:
 		_jest_esya.basis = (_jest_esya.get_parent() as Node3D).global_basis.orthonormalized().inverse() \
 				* body.global_basis.orthonormalized() * _jest_dik
@@ -2318,6 +2338,11 @@ const YURUMEZ_IS := ["sit", "sit_ground", "write", "row", "swim", "ride", "halay
 const OTURAN_IS := ["sit", "sit_ground", "write", "row", "ride", "whittle", "read_ground", "doze", "write_desk", "sit_astride"]
 
 func _update_core(delta: float, talking: bool, busy: bool) -> void:
+	if _uyku_z and activity != "doze" and body:
+		body.position.z = lerpf(body.position.z, 0.0, clampf(delta * 6.0, 0.0, 1.0))
+		if absf(body.position.z) < 0.002:
+			body.position.z = 0.0
+			_uyku_z = false
 	_t += delta
 	_dt = delta
 	var k := clampf(delta * 8.0, 0.0, 1.0)
@@ -2334,18 +2359,23 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 		_last_pos = gp
 		_hiz_dt = 0.0
 	# Göz kırpma
-	if eyes and _eyes_shut > 0.0:
-		_eyes_shut -= delta
-		eyes.scale.y = 0.06
-	elif eyes:
-		_blink_t -= delta
-		if _blink_t <= 0.0:
-			_blink_t = randf_range(2.2, 5.5)
-			eyes.scale.y = 0.12
-		elif eyes.scale.y < _m_eye:
-			eyes.scale.y = minf(_m_eye, eyes.scale.y + delta * 9.0)
+	if eyes:
+		var goz := eyes.scale
+		var yeni := goz      # değişmeyen ölçü düğüme yazılmaz (açık duran gözde her kare yazılıyordu)
+		if _eyes_shut > 0.0:
+			_eyes_shut -= delta
+			yeni.y = 0.06
 		else:
-			eyes.scale.y = lerpf(eyes.scale.y, _m_eye, clampf(delta * 6.0, 0.0, 1.0))
+			_blink_t -= delta
+			if _blink_t <= 0.0:
+				_blink_t = randf_range(2.2, 5.5)
+				yeni.y = 0.12
+			elif goz.y < _m_eye:
+				yeni.y = minf(_m_eye, goz.y + delta * 9.0)
+			else:
+				yeni.y = lerpf(goz.y, _m_eye, clampf(delta * 6.0, 0.0, 1.0))
+		if yeni != goz:
+			eyes.scale = yeni
 	# İfade: hedefe yumuşakça geçer; replik bitince (mood "") nötre döner
 	var mt: Array = MOODS.get(mood, MOODS[""])
 	var km := clampf(delta * 5.0, 0.0, 1.0)
@@ -2355,8 +2385,14 @@ func _update_core(delta: float, talking: bool, busy: bool) -> void:
 	mouth_x = lerpf(mouth_x, mt[3], km)
 	if brows and lock == 0:
 		var by := 0.012 * absf(sin(_t * 2.3)) if talking else 0.0
-		brows.position.y = lerpf(brows.position.y, _brow_y0 + by + _m_brow, k)
-		brows.rotation.z = _m_roll
+		var kas := brows.position
+		var kas_y := Vector3(kas.x, lerpf(kas.y, _brow_y0 + by + _m_brow, k), kas.z)
+		if kas_y != kas:
+			brows.position = kas_y
+		var kas_d := brows.rotation
+		var kas_dy := Vector3(kas_d.x, kas_d.y, _m_roll)
+		if kas_dy != kas_d:
+			brows.rotation = kas_dy
 	if lock == 1 and not busy and talking and model_kol and _held != null and not _held_read and not tuck_l and arm_l != null \
 			and activity == "" and not _tutjest0:
 		# inceleme15 (12, Nihat formu gösterirken konuşuyor: "kollar kaskatı, jest yok"): sağ elde gösterilen eşya varken
@@ -2784,6 +2820,7 @@ var is_alet: Node3D = null
 var is_dinlen := false        # işi var ama vuracak yeri yok (WallFight._is_kur): alet elinde bekler
 var is_uc := Vector3.ZERO      # aletin vuran ucu (aletin yereli; görünen ağından ölçülür)
 var _vr_ag := 0                # ölçülen görünen ağ (model sonradan takılır: GDeri kavrama)
+var _vr_olcu: Array = []       # is_uc'un ölçüldüğü ağlar ve alete göre yerleri (değişmediyse köşeler yeniden okunmaz)
 var _vr_don := 0.0             # gövdenin köke göre son dönüşü (kare kare)
 var _vr_w := 0.0               # beklemeden vuruşa geçiş ağırlığı
 var _vr := []                  # vuruş açıları [omuz x, omuz z, dirsek x, gövde y dönüşü] ve hedefi
@@ -2844,15 +2881,26 @@ func _vurus_var() -> bool:
 func _vurus_uc() -> void:
 	var inv := is_alet.global_transform.affine_inverse()
 	var v := PackedVector3Array()
+	var olcu: Array = []
 	_vr_ag = 0
 	for m in is_alet.find_children("*", "MeshInstance3D", true, false):
 		var mi := m as MeshInstance3D
 		if mi.mesh == null or not mi.is_visible_in_tree():
 			continue
 		_vr_ag += int(mi.get_instance_id() % 1000003)
-		var x := inv * mi.global_transform
-		for si in mi.mesh.get_surface_count():
-			var a := mi.mesh.surface_get_arrays(si)
+		olcu.append([mi.mesh, inv * mi.global_transform])
+	# Aynı ağlar alete göre aynı yerdeyse uç da aynıdır (hedef değişince ya da kişi dönünce köşeler baştan okunuyordu)
+	var ayni := not olcu.is_empty() and olcu.size() == _vr_olcu.size()
+	for i in (olcu.size() if ayni else 0):
+		ayni = ayni and olcu[i][0] == _vr_olcu[i][0] and (olcu[i][1] as Transform3D).is_equal_approx(_vr_olcu[i][1])
+	if ayni:
+		return
+	_vr_olcu = olcu
+	for o: Array in olcu:
+		var ag: Mesh = o[0]
+		var x: Transform3D = o[1]
+		for si in ag.get_surface_count():
+			var a := ag.surface_get_arrays(si)
 			if not a.is_empty() and a[Mesh.ARRAY_VERTEX] != null:
 				for q: Vector3 in a[Mesh.ARRAY_VERTEX]:
 					v.append(x * q)
@@ -3105,7 +3153,7 @@ func _push_arms(k: float) -> void:
 
 
 ## Eli kişinin yerelindeki noktaya uzatır (omuz-dirsek-avuç, iki kemik): dirsek aşağıda ve dışarıda kalır.
-func _el_uzan(kol: Node3D, dirsek: Node3D, hedef: Vector3, k: float) -> void:
+func _el_uzan(kol: Node3D, dirsek: Node3D, hedef: Vector3, k: float, kz := 0.06) -> void:
 	if kol == null or dirsek == null:
 		return
 	var ust: Node3D = kol.get_parent()
@@ -3117,7 +3165,7 @@ func _el_uzan(kol: Node3D, dirsek: Node3D, hedef: Vector3, k: float) -> void:
 		var av: Array = gd.avuc("r" if kol == arm_r else "l")
 		if (av[1] as Vector3).is_finite():
 			var kay: Vector3 = kol.get_meta("uzan_kay", Vector3.ZERO)
-			kay = (kay + (dg - (av[1] as Vector3)) * 0.06).limit_length(0.35)
+			kay = (kay + (dg - (av[1] as Vector3)) * kz).limit_length(0.35)
 			kol.set_meta("uzan_kay", kay)
 			dg += kay
 	var h: Vector3 = ust.global_transform.affine_inverse() * dg - s
@@ -3133,7 +3181,48 @@ func _el_uzan(kol: Node3D, dirsek: Node3D, hedef: Vector3, k: float) -> void:
 	_elbow(dirsek, -e, k)
 
 
+## Giyilen modelin kendi omzu ve kol boyuyla uzanış: geri besleme birikmediği için hızlı el yolunda (haç) el yana kaçmaz.
+## Dönüş kapanışı: [omuz (dünya), üst kol, ön kol + avuç (m)]; model yoksa boş
+func _model_kol(sol: bool) -> Array:
+	var gd := owner.get_node_or_null("GDeri")
+	if gd == null or not gd.has_method("giyili") or not gd.giyili():
+		return []
+	var sk := gd.get("skel") as Skeleton3D
+	for z: Dictionary in gd.get("_zincir"):
+		if z["tur"] == "kol" and z["yan"] == ("l" if sol else "r"):
+			var o: Array = []
+			for i in 2:
+				o.append(sk.global_transform * sk.get_bone_global_pose(int(z["kem"][i])).origin)
+			var av: Vector3 = gd.avuc("l" if sol else "r")[1]
+			if not av.is_finite():
+				return []
+			return [o[0], (o[1] as Vector3).distance_to(o[0]), (o[1] as Vector3).distance_to(av)]
+	return []
+
+
+func _el_uzan_m(kol: Node3D, dirsek: Node3D, hedef: Vector3, k: float) -> void:
+	var m := _model_kol(kol == arm_l)
+	if m.is_empty():
+		_el_uzan(kol, dirsek, hedef, k)
+		return
+	var ust: Node3D = kol.get_parent()
+	var ters := ust.global_transform.affine_inverse()
+	var olc := ters.basis.get_scale().y
+	var h: Vector3 = ters * (owner.global_transform * hedef) - ters * (m[0] as Vector3)
+	var l1: float = m[1] * olc
+	var l2: float = m[2] * olc
+	var d := clampf(h.length(), absf(l1 - l2) + 0.02, l1 + l2 - 0.005)
+	var e := PI - acos(clampf((l1 * l1 + l2 * l2 - d * d) / (2.0 * l1 * l2), -1.0, 1.0))
+	var q := Quaternion(Vector3(0, -l1 - l2 * cos(e), l2 * sin(e)).normalized(), h.normalized())
+	q = Quaternion(h.normalized(), (signf(kol.position.x) if absf(kol.position.x) > 0.01 else 1.0) * DIRSEK_DIS) * q
+	kol.quaternion = kol.quaternion.slerp(q, k)
+	_elbow(dirsek, -e, k)
+
+
 static var DIRSEK_DIS := 0.5
+## Alkış: avuçların buluştuğu yer (orta çizgiden yana, omuzdan aşağı, öne) ve her elin açılması (m)
+static var ALKIS := Vector3(0.018, 0.22, 0.31)
+const ALKIS_AC := 0.13
 
 
 func _elbow(n: Node3D, a: float, k := 1.0) -> void:
@@ -3165,7 +3254,13 @@ const BAGDAS_DIZ := 2.629
 ## 0.99.144 inceleme13 (28o Fatih atta konuşurken, iki ajan 4/4): binici konuşma jestine geçip dizgini bırakıyordu (kol
 ## omuz hizasında öne dümdüz, el açık; dizgin avucun altından geçiyordu). Eyerde eller dizginde kalır
 const NEFES := {"nefesli": [Vector3(0.03, 1.44, 0.27), Vector3(-0.03, 1.33, 0.38)], "kamera": [Vector3(0.095, 1.55, 0.24), Vector3(-0.095, 1.55, 0.24)]}
-const HOLD_WHILE_TALKING := ["hold_paper", "nefesli", "kamera", "push", "hands_behind", "doze", "sit_astride", "ride"]
+const HOLD_WHILE_TALKING := ["hold_paper", "nefesli", "kamera", "push", "hands_behind", "doze", "sit_astride", "ride", "halay", "halay_lead"]
+
+## İki elin arasında taşınan sini (Person "between_hands"): kollar konuşma ya da tepki için inerse sini karnın içine giriyor (17e Radu)
+func _yuk_elde() -> bool:
+	var c = owner.get("_carried") if owner != null else null
+	return c is Node3D and is_instance_valid(c) and (c as Node3D).has_meta("between_hands")
+
 
 
 ## ASCI 44: gündelik duruş (HALK_POZ). Canlıda anlatan el söze göre oynar, dinleyenin başı arada sallanır, göğe bakan salınır;
@@ -3191,6 +3286,8 @@ func _halk_poz(p: Array, k: float) -> void:
 			var yr: Vector3 = body.global_position if body.is_inside_tree() else Vector3.ZERO
 			_halk_c = absi(hash(Vector2i(roundi(yr.x * 5.0), roundi(yr.z * 5.0))))
 			halk_ayna = _halk_c % 2 == 1 and not _esyali(elbow_l) and not _esyali(elbow_r) and (arm_shield == null)
+			if _dik_tutar(1) and not _el_dolu(0):
+				halk_ayna = true      # sağında asa olan öbür eliyle anlatır
 		_t *= 0.82 + 0.07 * float(_halk_c / 2 % 6)
 		var gn := 0.8 + 0.09 * float(_halk_c / 12 % 5)
 		g = Vector3(g.x * gn, g.y, g.z * gn)
@@ -3216,6 +3313,14 @@ func _halk_poz(p: Array, k: float) -> void:
 	var sal := sin(_t * 0.7) * 0.02
 	var el := 0.0
 	var ell := 0.0      # aynalı kişide anlatan kol soldur
+	var dik_l := _dik_tutar(0)
+	var dik_r := _dik_tutar(1)
+	if dik_l:
+		kl = Vector3(-0.05, 0.0, -0.12)
+		d.x = -0.22
+	if dik_r:
+		kr = Vector3(-0.05, 0.0, 0.12)
+		d.y = -0.22
 	if activity in ["sohbet_el", "sohbet_iki_el"]:
 		el = sin(_t * 2.3) * 0.14 + sin(_t * 3.7 + 1.0) * 0.08
 	elif activity == "sohbet_gul":
@@ -3234,6 +3339,10 @@ func _halk_poz(p: Array, k: float) -> void:
 	if halk_ayna and not _halk0:
 		ell = el
 		el = ob
+	if dik_l:
+		ell = 0.0
+	if dik_r:
+		el = 0.0
 	arm_l.rotation = arm_l.rotation.lerp(kl + Vector3(ell, 0, 0), k)
 	arm_r.rotation = arm_r.rotation.lerp(kr + Vector3(el, 0, 0), k)
 	_elbow(elbow_l, d.x - ell * (0.8 if halk_ayna else 1.25), k)
@@ -3286,6 +3395,8 @@ func _otur_kol(k: float, delta: float, tablo: Array = OTUR_CESIT) -> void:
 		head.rotation = head.rotation.lerp(hed, clampf(delta * 2.4, 0.0, 1.0))
 
 
+var _uyku_z := false      # "doze" gövdeyi 56 cm geri aldı: iş bitince geri gelir (kişi bastığı yerin gerisinde kalıyordu)
+
 func _activity(delta: float, talking: bool, k: float) -> bool:
 	if activity == "ride":
 		# Eyerde: bacaklar iki yana açık ve aşağıda, dizler hafif bükük; atın adımıyla gövde hafifçe sallanır
@@ -3308,6 +3419,7 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 		if activity == "doze":
 			body.position.y = lerpf(body.position.y, drop + 0.69 * (1.0 - cos(lean)), k)
 			body.position.z = lerpf(body.position.z, -0.69 * sin(lean), k)
+			_uyku_z = true
 		var bagdas := activity in BAGDAS
 		if bagdas:
 			# 0.99.139 BAĞDAŞ: uyluklar dışa-öne neredeyse yatay, baldırlar öbür uyluğun altına yatay girer (dizler dışta,
@@ -3327,7 +3439,7 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 		var kb := 1.45 if activity in ["sit", "row", "whittle", "doze", "write_desk", "sit_astride"] else (BAGDAS_DIZ if bagdas else 2.3)
 		_knee(knee_l, kb, k)
 		_knee(knee_r, kb, k)
-	if (talking and not activity in HOLD_WHILE_TALKING) or arm_l == null or arm_r == null:
+	if (talking and not activity in HOLD_WHILE_TALKING and not (activity == "carry" and _yuk_elde())) or arm_l == null or arm_r == null:
 		# Konuşurken oturuş sürer, kollar ve baş normal konuşma jestine döner (elindekini bırakamayanlar hariç)
 		return false
 	var t := _t
@@ -3368,7 +3480,7 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 		"halay", "halay_lead":
 			# Halay (halay_bpm, varsayılan 104 vuruş/dk): omuz omuza, serçe parmaklar komşunun elinde (kollar yana ve omuz hizasında),
 			# her vuruşta dizler kırılır, omuzlar titrer; iki adım sağa bir adım sola. Halaybaşı sağ elinde mendil sallar.
-			var beat := t * TAU * halay_bpm / 60.0 * 0.5 + halay_offset
+			var beat := _halay_vurus(delta) + halay_offset
 			var dip := maxf(0.0, sin(beat * 2.0))
 			body.position.y = lerpf(body.position.y, -0.04 * dip, k * 2.0)
 			body.rotation.z = sin(beat * 4.0) * 0.05
@@ -3389,15 +3501,17 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 				# Mendil dıştaki boş elde: komşuya yakın kol kalkıyor, dış kol havada açık duruyordu
 				arm_l.rotation = Vector3(-2.7, 0, -0.35 - sin(t * 9.0) * 0.35)
 				_elbow(elbow_l, -0.25 + sin(t * 9.0) * 0.2)
-			if head:
+			if talking:
+				_hold_head(delta, true)      # halayın başında konuşan Hikmet oynamayı bırakmaz (13)
+			elif head:
 				head.rotation = head.rotation.lerp(Vector3(-0.05 + dip * 0.05, sin(beat * 0.5) * 0.2, 0), k)
 		"clap":
 			# Alkış: eller göğüs önünde, ritimle birleşir
-			var c := absf(sin(t * TAU * halay_bpm / 60.0 * 0.5 + halay_offset))
-			arm_r.rotation = Vector3(-1.05, 0, 0.1 + c * 0.35)
-			arm_l.rotation = Vector3(-1.05, 0, -0.1 - c * 0.35)
-			_elbow(elbow_r, -0.9)
-			_elbow(elbow_l, -0.9)
+			# (kollar iki yana açıktı, vuruşta daha da açılıyordu: avuçlar hiç birleşmiyordu)
+			var c := absf(sin(_halay_vurus(delta) + halay_offset))
+			var om := arm_r.position.y
+			_el_uzan(arm_r, elbow_r, Vector3(ALKIS.x + c * ALKIS_AC, om - ALKIS.y, ALKIS.z), minf(1.0, k * 2.5))
+			_el_uzan(arm_l, elbow_l, Vector3(-ALKIS.x - c * ALKIS_AC, om - ALKIS.y + 0.02, ALKIS.z + 0.01), minf(1.0, k * 2.5))
 			body.position.y = lerpf(body.position.y, sin(t * 5.4) * 0.008, k)
 		"row":
 			if row_phase <= ROW_REST + 0.5:
@@ -3707,7 +3821,7 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 				var br := sin(_t * 1.7)
 				body.position.y = lerpf(body.position.y, br * 0.012, k)
 				body.rotation.z = lerpf(body.rotation.z, sin(_t * 0.5) * 0.03, k)
-			return false if head == null else _idle_head(delta)
+			return false if head == null else _hold_head(delta, talking)
 		_:
 			return false
 	return true
@@ -3824,6 +3938,26 @@ var _glance_t := 0.0
 var _glance_on := false
 
 
+## Tuhaflık görenin (stare_t: StreetEye) başı işi ne olursa olsun döner: oturan, sohbet eden, elleri arkada, yük taşıyan kişide
+## bakma isteği hiç okunmuyor ve silinmiyordu (iş bitince, olay geçmişken bakıyordu)
+var _bakti := false            # bu karede _player_glance bakış isteğini işledi
+var _bakis := Vector3.ZERO
+var _bakis_t := -9.0
+
+func _bakan_bas(delta: float, mesgul: bool) -> void:
+	var b := _player_glance()
+	if not _bakti:
+		stare_t -= delta
+		return
+	if mesgul or b == Vector3.INF or activity in ["nefesli", "kamera"]:
+		return
+	if _t - _bakis_t > delta * 2.5:
+		_bakis = head.rotation
+	_bakis_t = _t
+	_bakis = _bakis.lerp(b, 1.0 - exp(-5.0 * delta))
+	head.rotation = _bakis
+
+
 func _player_glance() -> Vector3:
 	if head == null or owner == null or not owner.is_inside_tree():
 		return Vector3.INF
@@ -3840,6 +3974,7 @@ func _player_glance() -> Vector3:
 	# Sokak gözü (StreetEye): tuhaflık gören 30 m'ye kadar, omzunun üstünden de dönüp bakar
 	if stare_t > 0.0:
 		stare_t -= owner.get_process_delta_time()
+		_bakti = true
 		if flat > 0.4 and flat < 30.0:
 			return Vector3(clampf(-atan2(d.y, flat), -0.35, 0.3), clampf(atan2(d.x, d.z), -1.3, 1.3), 0.0)
 	# Bakış ara sıra kesilir (hep dik dik bakmasın): yakınken 3-6 sn bakar, 1-3 sn bırakır
@@ -4126,7 +4261,8 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 			# El ağza/buruna gider: yudum (bardak), yeme (bir tane), koklama (boş el)
 			# "sip_su": 1453'te su, kil bardaktan. Elinde testi olan ondan içer (_hand_prop ikinci eşya açmaz)
 			# Sağ eli dolu olan (7'nin mızraklı nöbetçileri) sol eliyle içer: bardak mızrağın üstüne biniyordu
-			var sol := elbow_l != null and arm_l != null and kind != "sniff" and _held == null and _el_dolu(1) and not _el_dolu(0)
+			var sol := elbow_l != null and arm_l != null and kind != "sniff" and _held == null and _el_dolu(1) and not _el_dolu(0) \
+					and not elbow_r.get_children().any(func(c: Node) -> bool: return c.has_meta("icilen"))
 			var kol := arm_l if sol else arm_r
 			var dirsek := elbow_l if sol else elbow_r
 			var prop := _hand_prop({"sip": "cup", "sip_su": "su", "eat": "bite"}.get(kind, ""), sol)
@@ -4496,9 +4632,9 @@ func _emote_yeni(kind: String) -> void:
 	# Tek kollu tepki (el sallama, işaret, yüz, çene): çoğunlukla anatomik SAĞ el (bebeğin arm_l'si; arm_r modelin sol
 	# kolu). Sağ elde eşya (_held), fener ya da koltuk altında eşya varsa boş el
 	_em_sol = randf() < 0.75
-	if _held != null or beam_arm:
+	if _held != null or beam_arm or (not _doluel0 and _el_dolu(1) and not _el_dolu(0)):
 		_em_sol = true
-	elif tuck_l:
+	elif tuck_l or (not _doluel0 and _el_dolu(0)):
 		_em_sol = false
 	var tw := owner.create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.set_speed_scale(_em_hiz)
@@ -4507,9 +4643,29 @@ func _emote_yeni(kind: String) -> void:
 	var acik := kind == "surprise" and not _fxd0
 	if acik:
 		irk_acik += 1      # W20 FX-D: irkilen el açık (GDeri _fxd_parmak); dönüş başlayınca kapanmaya başlar
+	# Dik eşya tutan kol tepkiye katılmaz: tepki o kolun yerine boş bir düğümü oynatır
+	var kol0 := [arm_l, elbow_l, arm_r, elbow_r]
+	var bos: Array[Node3D] = []
+	if not kind in DIK_SERBEST:
+		var yuk := not _doluel0 and _yuk_elde()
+		if yuk or _dik_tutar(1):
+			arm_r = _yedek_kol(arm_r, bos)
+			elbow_r = _yedek_kol(elbow_r, bos)
+		if yuk or _dik_tutar(0):
+			arm_l = _yedek_kol(arm_l, bos)
+			elbow_l = _yedek_kol(elbow_l, bos)
+	if not bos.is_empty():
+		dik_kilit += 1
 	if not _emote_yeni_tw(kind, tw):
 		_emote_tw(kind, tw)
+	arm_l = kol0[0]
+	elbow_l = kol0[1]
+	arm_r = kol0[2]
+	elbow_r = kol0[3]
 	await tw.finished
+	for b in bos:
+		if is_instance_valid(b):
+			b.queue_free()
 	if acik:
 		irk_acik = maxi(0, irk_acik - 1)
 	if is_instance_valid(owner) and owner.is_inside_tree() and _em_aktif == 1 and _em_kol:
@@ -4517,6 +4673,8 @@ func _emote_yeni(kind: String) -> void:
 		await dw.finished
 	_em_aktif -= 1
 	lock -= 1
+	if not bos.is_empty():
+		dik_kilit -= 1
 	if govde:
 		emote_govde -= 1
 	if _em_aktif == 0:
@@ -4808,6 +4966,17 @@ func _emote_yeni_tw(kind: String, tw: Tween) -> bool:
 	var zs: float = tek[2]
 	var sol := K == arm_l
 	match kind:
+		"cross_self" when elbow_l != null and not elbow_l.has_meta("bos_kol") and not _el_dolu(0):
+			_hac_n = []
+			tw.tween_method(_hac, 0.0, 1.0, HAC_SN).set_trans(Tween.TRANS_LINEAR)
+			if head:
+				tw.parallel().tween_property(head, "rotation:x", 0.24, HAC_SN * 0.45).set_delay(HAC_SN * 0.2)
+		"cross_self":      # sağ eli dolu: yalnız başını eğer
+			if head:
+				tw.tween_property(head, "rotation:x", 0.28, 0.4)
+				tw.tween_interval(0.35)
+			else:
+				tw.tween_interval(0.5)
 		"surprise" when not _fxd0 and not _fxa0:
 			# W20 FX-D: W19 FX-A pozu (baskın el göğse, öbürü uyluk önüne, biraz geç) _fxd_irk_e eğrisiyle; tutuş IRK_TUT
 			var O: Node3D = arm_r if K == arm_l else arm_l
@@ -5284,6 +5453,76 @@ func hold_yokla() -> void:
 					_holding[side] = false
 
 
+## GÖNDER DİK: asa, sancak, mızrak, meşale ön kola bağlıdır; kol jestle ya da tepkiyle kalkınca gönder baş aşağı dönüyordu (10h
+## elçisinin beyaz bayrağı ayağının dibindeydi). Yalnız hold_item eşyası (_held) dolu sayılıyordu. Eli dolu kol konuşma jestine,
+## dik eşya tutan kol tepkiye ve sohbet duruşuna katılmaz; öbür el anlatır. GDERI_DOLUEL0=1: eskisi
+static var _doluel0 := OS.has_environment("GDERI_DOLUEL0")
+var dik_kilit := 0      # süren tepkilerden dolu kola dokunmayanlar (GDeri._dinlen: bu kilitte meşale dik durmayı sürdürür)
+const DIK_ESYA := ["spear", "rod", "torch", "axe", "pick", "sap", "sopa"]
+const DIK_SERBEST := ["swing", "stamp", "sip", "sip_su", "eat", "sniff"]      # eldekiyle yapılan ya da boş eli kendi seçen
+
+## HAÇ ÇIKARMA: kişinin kendi SAĞ eli (bebeğin arm_l'si; kişi +Z'ye bakar) alnına, göğsüne, sonra Ortodoks sırasıyla sağ omzuna, sol
+## omzuna değer. Eski tween sol koldaydı ve el orta çizgiye hiç varmıyordu (7 Niko). Yerler modelin baş kemiğine göre
+const HAC_SN := 2.1
+const HAC_AN := [0.0, 0.24, 0.31, 0.47, 0.53, 0.69, 0.74, 0.92, 1.0]      # varış ve bekleyiş anları (0–1)
+static var HAC_YER := [Vector3(0.0, 0.06, 0.2), Vector3(0.0, -0.36, 0.24), Vector3(-0.13, -0.2, 0.2), Vector3(0.12, -0.2, 0.22)]
+var _hac_n: Array = []
+
+func _hac(t: float) -> void:
+	if arm_l == null or elbow_l == null:
+		return
+	if _hac_n.is_empty() or t <= 0.0:
+		var gd := owner.get_node_or_null("GDeri")
+		var bas := head.global_position if head else arm_l.global_position + Vector3(0, 0.15, 0)
+		var el := _em_bebek_el(elbow_l)
+		if gd != null and gd.has_method("giyili") and gd.giyili():
+			var sk := gd.get("skel") as Skeleton3D
+			var bi := sk.find_bone("Head") if sk else -1
+			if bi >= 0:
+				bas = sk.global_transform * sk.get_bone_global_pose(bi).origin
+			var av: Array = gd.avuc("l")
+			if (av[1] as Vector3).is_finite():
+				el = av[1]
+		_hac_n = [owner.to_local(el)]
+		for y: Vector3 in HAC_YER:
+			_hac_n.append(owner.to_local(bas) + y)
+	var p: Vector3 = _hac_n[4]
+	for i in 4:
+		var a: float = HAC_AN[i * 2]
+		var b: float = HAC_AN[i * 2 + 1]
+		if t < b:
+			var u := smoothstep(a, b, t)
+			p = (_hac_n[i] as Vector3).lerp(_hac_n[i + 1], u) + Vector3(0, 0, (0.1 if i == 0 else 0.03) * sin(PI * u))
+			break
+		elif t < float(HAC_AN[i * 2 + 2]):
+			p = _hac_n[i + 1]
+			break
+	_el_uzan_m(arm_l, elbow_l, p, 1.0)
+
+
+func _dik_tutar(side: int) -> bool:
+	var el := elbow_l if side == 0 else elbow_r
+	if _doluel0 or el == null:
+		return false
+	for c in el.get_children():
+		if c is Node3D and (c as Node3D).visible and not c.is_queued_for_deletion() \
+				and (c.has_meta("tool_kind") or str(c.get_meta("esya_tur", "")) in DIK_ESYA):
+			return true
+	return false
+
+
+func _yedek_kol(k: Node3D, liste: Array[Node3D]) -> Node3D:
+	if k == null:
+		return null
+	var b := Node3D.new()
+	b.name = "BosKol"
+	b.set_meta("bos_kol", true)
+	body.add_child(b)
+	b.rotation = k.rotation
+	liste.append(b)
+	return b
+
+
 func _el_dolu(side: int) -> bool:
 	var el := elbow_l if side == 0 else elbow_r
 	if el == null:
@@ -5329,7 +5568,7 @@ func _prop_kaldir(n) -> void:
 func _hand_prop(kind: String, sol := false) -> Node3D:
 	# Bir el iki şey tutmaz: elde eşya (hold_item) varken hareketin kâğıdı/bardağı açılmaz (0.99.144: 12'de Nihat formu
 	# gösterirken konuşma hareketi "offer" ikinci bir kâğıt açıyordu; o kâğıt gizli bebeğin elinde havada duruyordu)
-	if kind == "" or elbow_r == null or _held != null or (_el_dolu(1) and not sol):      # asa, sancak, testi: _held sayılmaz ama el doludur
+	if kind == "" or elbow_r == null or elbow_r.has_meta("bos_kol") or _held != null or (_el_dolu(1) and not sol):      # asa, sancak, testi: _held sayılmaz ama el doludur
 		return null
 	var n := Node3D.new()
 	(elbow_l if sol else elbow_r).add_child(n)

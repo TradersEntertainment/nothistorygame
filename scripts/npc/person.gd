@@ -65,6 +65,7 @@ var _rest := {}             # Unclip.rest_settle: durunca görünen zemine oturu
 var face_spec: Dictionary = {}
 var face_id := ""      # tasarlanmış yüzün adı ("fatih", "niko"...): konuşana kamera çevrilirken bulunur
 static var _look_count: Dictionary = {}
+static var _look_sahne := 0            # sayacın tutulduğu sahne: bölüm yeniden açılınca aynı kişi aynı yüzle gelsin
 var _kit := 0          # aynı görünüşlü askerler arasında miğfer/zırh çeşidi (tohumdan)
 ## Asker zırhı ("helm" giyenlerde kendiliğinden): "" (kendiliğinden seçilir), "gambeson", "mail", "plate", "none"
 var armor := ""
@@ -77,6 +78,10 @@ var gderi_p: Dictionary = {}
 func _init(p := {}) -> void:
 	gderi_p = p
 	var seed := hash(str(p))
+	var agac := Engine.get_main_loop() as SceneTree
+	if agac and agac.current_scene and agac.current_scene.get_instance_id() != _look_sahne:
+		_look_sahne = agac.current_scene.get_instance_id()
+		_look_count.clear()
 	var n: int = _look_count.get(seed, 0)
 	_look_count[seed] = n + 1
 	child = p.get("child", false)
@@ -1498,7 +1503,7 @@ func _ambient_chat(delta: float) -> void:
 	if chatting:
 		# Konuşma biter: dinleyen bazen güler ya da başını sallar
 		chatting = false
-		if _chat_with and is_instance_valid(_chat_with) and randf() < 0.45:
+		if _chat_with and is_instance_valid(_chat_with) and _chat_with._sohbete_uygun() and randf() < 0.45:
 			_chat_with.emote(["nod", "laugh", "shrug"][randi() % 3])
 		_chat_with = null
 		_chat_t = randf_range(5.0, 12.0)
@@ -1509,8 +1514,8 @@ func _ambient_chat(delta: float) -> void:
 	for n in get_tree().get_nodes_in_group("persons"):
 		var p := n as Person
 		if p == null or p == self or not p.is_visible_in_tree() or p.look_target or p.talking or p.chatting or p._busy \
-				or p.has_meta("garrison") or p.has_meta("no_chat"):
-			continue   # nöbetteki asker ve törendeki erkân sohbete dalmaz
+				or p.has_meta("garrison") or p.has_meta("no_chat") or not p._sohbete_uygun():
+			continue   # nöbetteki asker, törendeki erkân, iş başındaki ve yürüyüp geçen sohbete dalmaz
 		var d := p.global_position.distance_to(global_position)
 		if d < bd:
 			bd = d
@@ -1522,6 +1527,14 @@ func _ambient_chat(delta: float) -> void:
 		best._chat_t = _chat_t + 0.5
 	else:
 		_chat_t = randf_range(6.0, 14.0)
+
+
+## Sohbet eşi olabilir mi: eli boş (ayakta ya da oturuyor), yürümüyor, yatan ya da düşen değil
+func _sohbete_uygun() -> bool:
+	if rig == null or rig.speed > 0.2 or has_meta("corpse") or has_meta("yigilma") or has_meta("airborne"):
+		return false
+	var i := rig.activity if rig.activity != "" else activity
+	return i == "" or i.begins_with("sit") or i in ["bagdas", "sirt_dayali", "otur_kutuk", "otur_sandik", "otur_eyer", "otur_tabure"]
 
 
 ## Bir noktaya en yakın karakter (eşya gösterince, selfie'de tepki için).
@@ -1709,24 +1722,44 @@ static func _apply(node: Node, m: Material) -> void:
 ## Bir noktaya dön (yalnız yatay: karakter eğilmez; look_at karakteri öne/arkaya yatırıyordu).
 ## Hikâye karakteri olmayan herkes (yoldan geçenler, askerler, halk) konuşulabilir ve eşya gösterilebilir:
 ## yakınında kendi etkileşim alanı yoksa kişiyle birlikte hareket eden "npc:crowd" alanı eklenir (SideEvents).
+var _ct_tur := 0
+
 func _crowd_talk() -> void:
+	_ct_tur += 1
+	var tur := _ct_tur            # yeniden çağrılırsa bekleyen eski tur bırakır
 	for i in 2:
 		if not is_inside_tree():
 			return
 		await get_tree().process_frame
-	if not is_inside_tree() or not visible or face_id != "" or has_meta("spk") or has_meta("no_talk") or get_meta("hologram", false):
-		return
+	# Dibinde başkasının konuşma alanı varken alan kurulmaz; ayrılınca (yürüyen komşu) yeniden bakılır, oyuncu yakındayken
+	while tur == _ct_tur:
+		if not is_inside_tree() or not visible or face_id != "" or has_meta("spk") or has_meta("no_talk") or get_meta("hologram", false):
+			return
+		if not _konusma_komsusu():
+			break
+		while true:
+			await get_tree().create_timer(randf_range(1.2, 2.0)).timeout
+			if not is_inside_tree() or tur != _ct_tur:
+				return
+			var pl := get_tree().get_first_node_in_group("player") as Node3D
+			if pl != null and pl.global_position.distance_squared_to(global_position) < 100.0:
+				break
+	if tur == _ct_tur:
+		Props.interactable(self, "npc:crowd", Vector3(0.9, 1.9, 0.9), Vector3(0, 0.95, 0))
+
+
+func _konusma_komsusu() -> bool:
 	var here := global_position
 	# HIZ 44: her kişi bütün sahne ağacını tarıyordu (büyük şehirde kişi başına 13 ms, 16 kişi aynı karede 218 ms):
 	# Props.interactable'ın grubu
 	var sahne := get_tree().current_scene
 	for n in get_tree().get_nodes_in_group("interact_govde"):
 		var b := n as Node3D
-		if not String(b.name).begins_with("Interact_") or not sahne.is_ancestor_of(b):
-			continue
-		if Vector2(b.global_position.x - here.x, b.global_position.z - here.z).length() < 2.2:
-			return
-	Props.interactable(self, "npc:crowd", Vector3(0.9, 1.9, 0.9), Vector3(0, 0.95, 0))
+		if absf(b.global_position.y - 0.95 - here.y) > 1.5 or Vector2(b.global_position.x - here.x, b.global_position.z - here.z).length() >= 2.2:
+			continue          # alanın ortası belde (0,95 m); 1,5 m aşağıdaki (surun dibi) ya da yukarıdaki sayılmaz
+		if String(b.name).begins_with("Interact_") and sahne != null and sahne.is_ancestor_of(b):
+			return true
+	return false
 
 
 ## Kuşanılanı bırakır (düğüm adıyla: "Bow"): elden kaldırılır.
@@ -1843,18 +1876,12 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			sm.initial_velocity_min = 0.2
 			sm.initial_velocity_max = 0.45
 			sm.gravity = Vector3(0, 0.15, 0)
-			sm.scale_amount_min = 0.5
-			sm.scale_amount_max = 1.4
-			# 0.99.141 (Fable: köşeli duman topları): altı kenarlı küre yerine yumuşak yuvarlak billboard (Vfx.smoke_wisp gibi);
-			# yükseldikçe büyür ve söner
+			# 0.99.141 (Fable: köşeli duman topları): altı kenarlı küre yerine yumuşak yuvarlak billboard (Vfx.smoke_wisp gibi)
 			var smm := QuadMesh.new()
 			smm.size = Vector2(0.13, 0.13)
 			smm.material = Vfx._soft_mat(Color(0.86, 0.86, 0.88, 0.45))
+			smm.material.billboard_keep_scale = true      # doğmamış parçacık görünmez (_soft_mat)
 			sm.mesh = smm
-			var sc := Curve.new()
-			sc.add_point(Vector2(0.0, 0.4))
-			sc.add_point(Vector2(1.0, 2.2))
-			sm.scale_amount_curve = sc
 			sm.color_ramp = Vfx._grad([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.75), Color(1, 1, 1, 0.3), Color(1, 1, 1, 0.0)])
 			cs.add_child(sm)
 		"fanari":
@@ -2715,7 +2742,24 @@ func leave(away_from: Vector3, dist := 5.0, secs := 3.0, hide := false) -> void:
 		dist = maxf(0.0, eye.distance_to(hit["position"]) - 0.6)
 	face_toward(global_position + dir)
 	var tw := create_tween()
-	tw.tween_property(self, "global_position", global_position + dir * dist, secs * maxf(dist, 0.5) / 5.0)
+	var bas := global_position
+	if is_nan(Unclip.floor_y(self, bas, 0.6, 0.6)):
+		tw.tween_property(self, "global_position", bas + dir * dist, secs * maxf(dist, 0.5) / 5.0)      # çarpışmasız zemin
+	else:
+		# Ayağı zemini izler (eğim, basamak); önü 0,6 m'den derine iniyorsa (rıhtım kenarı, sur) orada durur
+		var dur := [false]
+		var adim := func(u: float) -> void:
+			if dur[0]:
+				return
+			var q := bas + dir * dist * u
+			q.y = global_position.y
+			var fy := Unclip.floor_y(self, q, 0.6, 0.6)
+			if is_nan(fy) or is_nan(Unclip.floor_y(self, q + dir * 0.35, 0.8, 0.8)):
+				dur[0] = true
+				return
+			q.y = fy
+			global_position = q
+		tw.tween_method(adim, 0.0, 1.0, secs * maxf(dist, 0.5) / 5.0)
 	if hide:
 		tw.tween_callback(func(): visible = false)
 	await tw.finished
