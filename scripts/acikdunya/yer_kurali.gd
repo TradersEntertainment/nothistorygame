@@ -37,6 +37,7 @@ const ESIK_DUR := 45.0
 const ESIK_KOV := 80.0
 const UYARI_SN := 3.0           # yasak yerde "Dur!"dan kovalamaya kadar en az bu kadar (koşan beklemez): geri dönmeye vakit kalır
 const ETKILESIM := "yer_kurali:gizle"
+const ACIK_M := 0.5              # nöbetçinin bir kerede denediği yol (m); ince duvar da atlanamaz (gövde 0,22)
 const KOV_HIZ := 4.7            # oyuncunun koşusundan (5.2) az: kaçılabilir
 const NOBET := {"JAN": "O", "OSMSOL": "O", "AZAP": "O", "BYZSOL": "B", "GENMERC": "G"}
 const AF := 12.0                # salındıktan sonra kimse üstüne gelmez (sn)
@@ -119,6 +120,7 @@ var _gizli := {}
 var _gizli_gorundu := false
 var _giz_t := 0.0
 var _it_t := 0.0
+var _kalk := false
 var _istem := ""
 var _sur: RefCounted            # sur önü: uyarı ve ok surun üstünden (sur_onu.gd)
 
@@ -987,7 +989,7 @@ func _catch() -> void:
 
 func _kadro_hazirla(dt: float, kk: int) -> void:
 	_kadro_t -= dt
-	if _kadro_t > 0.0 or bolge.is_empty() and kademe == SAKIN:
+	if _kadro_t > 0.0 or bolge.is_empty() and kademe <= BAKIS:
 		return
 	var l: Array = _kadro.get(_son_sahip, [])
 	var gerek := 3 if kk >= Yer.IZIN or kademe >= DUR else (1 if kusku > 10.0 else 0)
@@ -1213,7 +1215,8 @@ func _dursun(k: Dictionary) -> void:
 		g.look_target = player
 
 
-## Bir adım; vardıysa true. Yön 0,12 sn'de bir bulunur (katıların çevresinden), zemin de o sırada ölçülür.
+## Bir adım; vardıysa true. Yön en geç 0,12 sn'de bir ve denenen yol (ACIK_M) bitince yeniden bulunur (katıların çevresinden),
+## zemin de o sırada ölçülür: takılan karede nöbetçi denenmemiş yere, duvarın ötesine sıçramaz.
 func _yuru(k: Dictionary, hedef: Vector3, hiz: float, dur: float, delta: float) -> bool:
 	var g: Person = k["n"]
 	var to := hedef - g.global_position
@@ -1236,17 +1239,19 @@ func _yuru(k: Dictionary, hedef: Vector3, hiz: float, dur: float, delta: float) 
 			k["yan_t"] = 0.9
 		k["kon"] = g.global_position
 		k["kon_t"] = 0.0
-	if float(k["yol_t"]) <= 0.0:
+	var adim := minf(minf(hiz * delta, u), ACIK_M)
+	if float(k["yol_t"]) <= 0.0 or float(k.get("acik", 0.0)) < adim:
 		k["yol_t"] = 0.12
 		var d := to / u
 		if float(k["yan_t"]) > 0.0:
 			d = d.rotated(Vector3.UP, float(k["yan"]))
-		var ileri := maxf(0.45, hiz * 0.14)
-		k["yon"] = Unclip.free_step(g, d * ileri).normalized()
-		var fy := Unclip.floor_y(g, g.global_position + (k["yon"] as Vector3) * ileri * 0.6, 0.9, 2.5)
+		k["yon"] = Unclip.free_step(g, d * ACIK_M).normalized()
+		var fy := Unclip.floor_y(g, g.global_position + (k["yon"] as Vector3) * ACIK_M * 0.6, 0.9, 2.5)
 		if not is_nan(fy):
 			k["y"] = fy
-	var np: Vector3 = g.global_position + (k["yon"] as Vector3) * minf(hiz * delta, u)
+		k["acik"] = ACIK_M
+	k["acik"] = float(k["acik"]) - adim
+	var np: Vector3 = g.global_position + (k["yon"] as Vector3) * adim
 	np.y = move_toward(g.global_position.y, float(k["y"]), 5.0 * delta)
 	g.global_position = np
 	return false
@@ -1348,6 +1353,7 @@ func _gir(s: Dictionary) -> void:
 	_gizli = s
 	_giz_t = 0.0
 	_it_t = 0.0
+	_kalk = false
 	player.velocity = Vector3.ZERO
 	player.pinned = true
 	player.global_position = s["yer"]
@@ -1368,7 +1374,10 @@ func _gizli_kare(delta: float) -> void:
 	_giz_t += delta
 	var it := Input.get_vector("move_left", "move_right", "move_forward", "move_back").length() if InputMap.has_action("move_left") else 0.0
 	_it_t = _it_t + delta if it > 0.5 else 0.0
-	if _giz_t > 0.4 and (Input.is_action_just_pressed("jump") or _it_t > 0.35):
+	# Zıplama tuşu bırakılınca kalkar: basılıyken serbest kalsa kalkmakla kalmaz, bir de zıplar
+	if _giz_t > 0.4 and Input.is_action_just_pressed("jump"):
+		_kalk = true
+	if (_kalk and not Input.is_action_pressed("jump")) or (_giz_t > 0.4 and _it_t > 0.35):
 		_cik(true)
 
 

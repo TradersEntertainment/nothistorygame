@@ -271,9 +271,15 @@ func _yasak_yer() -> void:
 	await _bekle(0.8, func() -> bool: return false)
 	var oturdu: bool = pl.pinned and pl.seated and yk.gizli() and pl.eye_height < 1.2
 	Input.action_press("jump")
-	await _bekle(0.6, func() -> bool: return not pl.pinned)
+	await _bekle(0.3, func() -> bool: return false)
 	Input.action_release("jump")
-	_say("sıraya oturdu, kalktı", oturdu and not pl.pinned and not pl.seated and absf(pl.global_position.y) < 0.3, " ".join(iz))
+	var kalkti := await _bekle(0.6, func() -> bool: return not pl.pinned)
+	var tepe := [pl.global_position.y]
+	await _bekle(0.8, func() -> bool:
+		tepe[0] = maxf(tepe[0], pl.global_position.y)
+		return false)
+	_say("sıraya oturdu, kalktı, zıplamadı", oturdu and kalkti and not pl.seated and absf(pl.eye_height - pl.eye_rest) < 0.05 and tepe[0] < 0.3,
+		"oturdu %s, kalktı %s, en yüksek %.2f m, göz %.2f · %s" % [oturdu, kalkti, tepe[0], pl.eye_height, " ".join(iz)])
 	(b["dugum"] as Node).queue_free()
 	# 8) Trespass yerine: içeri giren yakalanıp güvenli yere bırakılır
 	yk.queue_free()
@@ -311,25 +317,29 @@ func _butce() -> void:
 		var p := Person.new({"coat": Color("8a6a4a")})
 		p.set_meta("no_talk", true)
 		add_child(p)
+		p.process_mode = Node.PROCESS_MODE_DISABLED      # kendi işi kareyi 100 ms'ye çıkarmasın; kuralın taradığı kişi sayısı aynı
 		p.global_position = Vector3(-30 + (i % 20) * 3.0, 0, 40 + (i / 20) * 2.5)
 	await _git(Vector3(0, 0, 12), 3.0, 8.0)
 	await _bekle(20.0, func() -> bool: return yk.kademe == YK.KOVALAMA)
 	l.append(await _olc("kovalanan (160 kişilik kalabalıkta)", Vector3(60, 0, 10), 8.0, 5.2))
+	_dokum()
 	var en := 0.0
 	var yz := ""
 	for x: Array in l:
 		en = maxf(en, x[1])
-		yz += "%s ort %.0f us, ortanca %d, yüzde 95'i %d altı, en uzun %d; " % x
+		yz += "%s ort %.0f us, ortanca %d, yüzde 95'i %d altı, en uzun %d, saniyede %.0f kare; " % x
 	_say("kare bütçesi (ortalama 300 us altı)", en < 300.0, yz)
 
 
 func _olc(ad: String, hedef: Vector3, sn: float, hiz := 3.0) -> Array:
 	yk.us_l = PackedInt32Array()
+	var b0 := Time.get_ticks_usec()
 	if hedef == Vector3.INF:
 		await _bekle(sn, func() -> bool: return false)
 	else:
 		await _git(hedef, hiz, sn)
 	var u: PackedInt32Array = yk.us_l
+	var hizi := u.size() * 1e6 / (Time.get_ticks_usec() - b0)
 	u.sort()
 	var t := 0.0
 	# Makine doluyken işletim sistemi süreci birkaç kez durduruyor: en uzun %2 ortalamaya katılmaz (ayrıca yazılır)
@@ -337,4 +347,35 @@ func _olc(ad: String, hedef: Vector3, sn: float, hiz := 3.0) -> Array:
 	var son := maxi(1, int(n * 0.98))
 	for i in son:
 		t += u[i]
-	return [ad, t / son, u[n / 2], u[int(n * 0.95)], u[-1]]
+	return [ad, t / son, u[n / 2], u[int(n * 0.95)], u[-1], hizi]
+
+
+## Kovalama karesinin parçaları: hangisi kaç us (gerçek kişi modeliyle)
+func _dokum() -> void:
+	var g: Person = null
+	var kt: Dictionary = {}
+	for x: Dictionary in yk._kadro.get(yk._son_sahip, []):
+		if String(x["gorev"]) != "yok":
+			g = x["n"]
+			kt = x
+			break
+	if g == null:
+		return
+	var y0 := g.global_position
+	var kaydir := func() -> void: g.global_position += Vector3(0.001, 0, 0)
+	var l := {"konum yaz": kaydir, "yol dene": func() -> void: Unclip.free_step(g, Vector3(0.4, 0, 0)),
+		"zemin": func() -> void: Unclip.floor_y(g, y0, 0.9, 2.5), "adım": func() -> void: yk._yuru(kt, y0 + Vector3(9, 0, 0), 4.7, 1.0, 0.0),
+		"görüş": func() -> void: yk._bakan(), "tara": func() -> void:
+			yk._tara_basla()
+			yk._tara_adim(), "düşün": func() -> void: yk._dusun(0.0, pl.global_position), "kadro": func() -> void: yk._kadro_yurut(0.0),
+		"göz çiz": func() -> void: yk._goz.goster(0.8, 4, false), "sayaç": func() -> void: yk._kov_yaz(0.5, true)}
+	var yz := ""
+	for ad: String in l:
+		var u := PackedInt32Array()
+		for i in 41:
+			var t0 := Time.get_ticks_usec()
+			(l[ad] as Callable).call()
+			u.append(Time.get_ticks_usec() - t0)
+		u.sort()
+		yz += "%s %d, " % [ad, u[20]]
+	printerr("DOKUM (us, ortanca) " + yz)
