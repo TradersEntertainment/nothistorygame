@@ -24,7 +24,7 @@ const TURLER := {
 	"okculuk": {"mg": "archery", "baslik": "MG_ARC_TITLE", "gecer": 50, "yildiz": [58, 70], "odul": 6, "govde": Vector3(2.6, 1.0, 2.6), "boy": Vector3(1.8, 2.0, 1.4)},
 	"kazan": {"mg": "cauldron", "baslik": "MG_CAUL_TITLE", "gecer": 80, "yildiz": [88, 95], "odul": 6, "govde": Vector3(0, 0.8, 0), "boy": Vector3(1.8, 1.6, 1.8)},
 	"mangala": {"mg": "mangala", "baslik": "MG_MAN_TITLE", "gecer": 25, "yildiz": [29, 34], "odul": 8, "govde": Vector3(0, 0.8, 0), "boy": Vector3(1.4, 1.2, 1.4), "mevcut": true},
-	"pazarlik": {"mg": "haggle_urban", "baslik": "MG_HAG_TITLE_URBAN", "gecer": 1, "yildiz": [15, 30], "odul": 4, "govde": Vector3(0, 1.0, 0), "boy": Vector3(1.8, 1.8, 1.4)},
+	"pazarlik": {"mg": "haggle_urban", "gecer": 1, "yildiz": [30, 42], "odul": 4, "govde": Vector3(0, 1.0, 0), "boy": Vector3(1.8, 1.8, 1.4)},
 	"kilic": {"baslik": "UI_DRILL_SPAR", "gecer": 1, "yildiz": [55, 78], "odul": 8, "govde": Vector3(0, 1.0, -0.9), "boy": Vector3(1.4, 2.0, 1.4)},
 	"top": {"baslik": "UI_ARENA_CANNON", "gecer": 50, "yildiz": [70, 90], "odul": 10, "govde": Vector3(0, 0.8, 0.5), "boy": Vector3(1.4, 1.5, 1.8), "atis": 3},
 	"tufek": {"baslik": "UI_ARENA_GUN", "gecer": 40, "yildiz": [60, 100], "odul": 8, "govde": Vector3(3.9, 0.9, 2.6), "boy": Vector3(1.9, 1.6, 1.4), "atis": 5},
@@ -187,7 +187,7 @@ func isim() -> String:
 	var y := _yazi("ad_yan_" + tur)
 	if y != "":
 		return y
-	y = tr(str(_t.get("baslik", "")))
+	y = tr("MG_HAG_TITLE_" + satici.to_upper() if tur == "pazarlik" else str(_t.get("baslik", "")))
 	if y.contains("%"):
 		y = y.get_slice(":", 0) if y.contains(":") else y.get_slice(" · ", 0)
 	return y

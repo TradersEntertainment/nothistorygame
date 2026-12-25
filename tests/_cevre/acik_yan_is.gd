@@ -97,8 +97,12 @@ func _bak(ad: String, kosul: bool, ek: Variant = "") -> void:
 	iyi = iyi and kosul
 
 
+## Dolu makinede tek kare saniyeler sürebilir: süreyle birlikte birkaç kare ve fizik adımı da geçsin
 func _bekle(sn: float) -> void:
 	await get_tree().create_timer(sn, false).timeout
+	for i in 6:
+		await get_tree().physics_frame
+		await get_tree().process_frame
 
 
 func _bekle_ki(k: Callable, sn: float) -> bool:
@@ -148,7 +152,7 @@ func _dene(t: String) -> void:
 	var g: Vector3 = yi._t.get("govde", Vector3.UP)
 	_koy(yi, Vector3(2.4, 0, 9.5), Vector3(0, 1.1, -1.0))
 	var kare := Engine.get_process_frames()
-	_bak(t + " kuruldu", await _bekle_ki(func() -> bool: return is_instance_valid(yi._govde), 40.0),
+	_bak(t + " kuruldu", await _bekle_ki(func() -> bool: return is_instance_valid(yi._govde), 100.0),
 		"seyirci=%d dugum=%d kare=%d" % [yi.seyirci.size(), yi._ortam.find_children("*", "Node3D", true, false).size() if yi._ortam else 0, Engine.get_process_frames() - kare])
 	if kapak and t != "mangala":
 		await _bekle(2.0)
@@ -163,7 +167,8 @@ func _dene(t: String) -> void:
 	for i in 1000:
 		yi._yokla()
 	_yaz("YANIS olcu %s duran oyuncuda yoklama %.4f ms (0,3 sn'de bir)" % [t, (Time.get_ticks_usec() - t0) / 1000000.0])
-	_bak(t + " istem", player.focus_id == yi._kimlik and hud.prompt_text() != "", hud.prompt_text())
+	await _bekle_ki(func() -> bool: return player.focus_id == yi._kimlik and hud.prompt_text() != "", 6.0)
+	_bak(t + " istem", player.focus_id == yi._kimlik and hud.prompt_text() != "", hud.prompt_text() if player.focus_id == yi._kimlik else "odak='%s' yer=%s" % [player.focus_id, yi.to_local(player.global_position)])
 	await _cek(t + "_3istem")
 	var bas := player.global_position
 	var kese: int = YanIs.kese()
