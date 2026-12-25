@@ -138,7 +138,9 @@ func _build_end_walls() -> void:
 		Props.box(self, Vector3(1.5, 0.25, 30.0), Vector3(wx, 6.55, -13.2), stone.darkened(0.12))
 		var z := -27.9
 		while z < 1.4:
-			Props.make_solid(Props.box(self, Vector3(1.3, 0.9, 0.7), Vector3(wx, 7.1, z), stone.darkened(0.05)))
+			var dz := Props.box(self, Vector3(1.3, 0.9, 0.7), Vector3(wx, 7.1, z), Color.WHITE)
+			Props.set_pattern(dz, stone.darkened(0.05), "ashlar")
+			Props.make_solid(dz)
 			z += 1.4
 		# Kapı: koyu kemerli oyuk, demir kuşaklı kapalı kanatlar, üstünde Ceneviz arması (beyaz üstüne kırmızı haç)
 		var gz := -12.0
@@ -163,11 +165,13 @@ func _build_end_walls() -> void:
 			Props.box(self, Vector3(0.12, 0.9, 0.3), Vector3(wx - sgn * 2.82, 3.0 + i * 2.2, tz), Color("2a2622"))
 		for cx: float in [-1.4, 0.0, 1.4]:
 			for cz: float in [-1.6, 1.6]:
-				Props.make_solid(Props.box(self, Vector3(0.7, 0.9, 0.7), Vector3(wx - sgn * 1.0 + cx, 9.95, tz + cz), stone.darkened(0.08)))
+				var mz := Props.box(self, Vector3(0.7, 0.9, 0.7), Vector3(wx - sgn * 1.0 + cx, 9.95, tz + cz), Color.WHITE)
+				Props.set_pattern(mz, stone.darkened(0.08), "ashlar")      # kulenin taşından (düz krem küptü)
+				Props.make_solid(mz)
 		Props.cyl(self, 0.05, 3.0, Vector3(wx - sgn * 1.0, 11.0, tz), Color("5a4028"), Vector3.ZERO, 6)
-		Props.box(self, Vector3(0.04, 0.8, 1.3), Vector3(wx - sgn * 1.0, 12.0, tz + 0.66), Color("f2eee4"))
-		Props.box(self, Vector3(0.05, 0.8, 0.16), Vector3(wx - sgn * 1.0, 12.0, tz + 0.66), Color("c0392b"))
-		Props.box(self, Vector3(0.05, 0.16, 1.3), Vector3(wx - sgn * 1.0, 12.0, tz + 0.66), Color("c0392b"))
+		# Ceneviz sancağı: kıvrılan kumaş (üst üste üç düz kutuydu)
+		preload("res://scripts/world/ist/kumas.gd").bayrak(self, Vector3(wx - sgn * 1.0, 12.4, tz + 0.04), Vector3.BACK, 1.3, 0.8, Color("f4f1ea"),
+				[[0.0, 0.4, 1.0, 0.6, Color("c0392b")], [0.42, 0.0, 0.56, 1.0, Color("c0392b")]], 12, "Sancak")
 
 
 func _build_water() -> void:
