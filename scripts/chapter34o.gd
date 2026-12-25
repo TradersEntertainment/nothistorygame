@@ -117,7 +117,7 @@ func _worker(coat: Color, hat := "bork") -> Person:
 	var w := Person.new({"coat": coat, "pants": Color("e8e0d0"), "hat": hat, "mustache": true, "skin": Color("c89070")})
 	# Karda çalışan herkes aynı ince gömlekli adamdı: paltolu usta, kalfa ve ocakta terleyen işçi karışık
 	_isci_n += 1
-	w.set_meta("gderi_tip", ["osm_deveci", "osm_esnaf", "osm_isci"][_isci_n % 3])
+	w.set_meta("gderi_tip", ["osm_deveci", "osm_esnaf", "osm_azap"][_isci_n % 3])      # osm_isci karda yalınayak çarıklıydı
 	w.set_meta("no_talk", true)
 	add_child(w)
 	return w
@@ -143,7 +143,7 @@ func _build_people() -> void:
 		w.give_tool("mallet")          # yayma P4: tokmak pozunda eli boştu
 		_workers.append(w)
 	mason = Person.new({"coat": Color("8a7a60"), "pants": Color("e8e0d0"), "hat": "turban", "beard": true, "hair": Color("b8b4a8"), "skin": Color("c89070")})
-	mason.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
+	mason.set_meta("gderi_tip", "osm_esnaf")      # G25b: kadro modeli tipi (karda çizme)
 	mason.set_meta("spk", "SPK_MASON")
 	add_child(mason)
 	mason.position = _gy(EdirneYard.CHUTE_TOP + Vector3(1.6, 0, -1.4))

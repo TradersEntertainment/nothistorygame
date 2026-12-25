@@ -188,10 +188,14 @@ func _snow_col(x: float, z: float, y: float, steep: float) -> Color:
 	c = c.lerp(Color("9a907c"), clampf((patch - 0.82) * 2.2, 0.0, 0.45))
 	c = c.lerp(Color("e4e8ee"), clampf(steep * 2.0, 0.0, 0.3))
 	# Avluda çiğnenmiş çamurlu kar
-	var trod := (1.0 - smoothstep(9.0, 16.0, Vector2(x, z * 0.8).length()))
+	var trod := (1.0 - smoothstep(8.0, 18.0, Vector2(x, z * 0.8).length() + 2.2 * sin(x * 0.61 + z * 0.23) * sin(z * 0.47 - x * 0.19) + 0.9 * sin(x * 1.7 + z * 1.1)))
 	c = c.lerp(C_CAMUR, trod * 0.62)
-	if absf(x) < PIT_HX + 1.3 and absf(z) < PIT_HZ + 1.3:
-		return Color("5c4735")      # çukurun kesiti toprak (dik yüzü karlı kaya dokusu alıyordu)
+	var kd := maxf(absf(x) - PIT_HX, absf(z) - PIT_HZ)
+	if kd < 1.1:
+		return C_CAMUR      # çukurun kesiti toprak (dik yüzü karlı kaya dokusu alıyordu)
+	# çamur kara doğru yer yer dil dil erir (bir karoda keskin bitiyordu)
+	var dil := sin(x * 0.83 + z * 0.37) * sin(z * 0.71 - x * 0.29 + 1.3) + 0.5 * sin(x * 1.9 - z * 1.3)
+	c = c.lerp(C_CAMUR, (1.0 - smoothstep(1.1, 4.6, kd + dil * 0.9)) * 0.85)
 	# Buz
 	if Vector2(x - POND.x, z - POND.z).length() < POND_R:
 		c = Color("b8d4e4")
@@ -200,12 +204,13 @@ func _snow_col(x: float, z: float, y: float, steep: float) -> Color:
 
 func _ground() -> void:
 	var hf := func(x: float, z: float) -> float:
-		return ground_y(x, z)
+		# görünen dik kesit bir karo dışarıda, ağız kalaslarının altında: kısa uçlarda toprak kaplamanın önüne taşıp uzuyordu
+		return PIT_Y if absf(x) < PIT_HX and absf(z) < PIT_HZ + 0.5 else ground_y(x, z)
 	var cf := func(x: float, z: float, y: float, steep: float) -> Color:
 		return _snow_col(x, z, y, steep)
 	# Yakın alan: 1 m ızgara, çarpışma aynı ızgaradan
 	load("res://scripts/level/zemin.gd").yore("kar", self)      # ZEMİN: yöre paleti (Şubat, kar)
-	var near := LowPoly.terrain(-60.0, 60.0, -70.0, 100.0, 120, 170, hf, cf)
+	var near := LowPoly.terrain(-60.0, 60.0, -70.0, 100.0, 120, 170, hf, cf, 0.85)
 	if OS.has_environment("KAR0"):
 		near.material_override = LowPoly.vertex_color_material()
 	add_child(near)
@@ -214,7 +219,7 @@ func _ground() -> void:
 	# Uzak alan: dört şerit (kaba)
 	for r: Array in [[-600.0, -60.0, -400.0, 600.0, 54, 100], [60.0, 600.0, -400.0, 600.0, 54, 100],
 			[-60.0, 60.0, 100.0, 600.0, 24, 100], [-60.0, 60.0, -400.0, -70.0, 12, 33]]:
-		var far := LowPoly.terrain(r[0], r[1], r[2], r[3], r[4], r[5], hf, cf)
+		var far := LowPoly.terrain(r[0], r[1], r[2], r[3], r[4], r[5], hf, cf, 1.0)
 		if OS.has_environment("KAR0"):
 			far.material_override = LowPoly.vertex_color_material()
 		add_child(far)
@@ -268,7 +273,12 @@ func _height_body(x0: float, x1: float, z0: float, z1: float, step: float) -> vo
 
 func _pit() -> void:
 	# Kenarları kütükle desteklenmiş (kazık + yatay kalaslar); taban çamur
-	Props.box(self, Vector3(PIT_HX * 2.0, 0.1, PIT_HZ * 2.0), Vector3(0, PIT_Y + 0.05, 0), Color("4a3a2c"))
+	preload("res://scripts/level/karadan_kit.gd").taze_toprak(self, Vector3(0, PIT_Y + 0.06, 0), Vector2(PIT_HX * 2.0 - 0.1, PIT_HZ * 2.0 - 0.1), Color("4a3a2c"), 341)
+	# Kaplama: üst üste binen, boyları, renkleri ve taşkınlığı ayrı kalaslar; arada kabuklu kazık (düz kahverengi levha ve dört çubuktu)
+	var kr := RandomNumberGenerator.new()
+	kr.seed = 3419
+	var kl: Array = []
+	var kd: Array = []
 	for side in 4:
 		var along_x := side < 2
 		var s := -1.0 if side % 2 == 0 else 1.0
@@ -276,16 +286,29 @@ func _pit() -> void:
 		var n := 4 if along_x else 8
 		# Kalasların ardı tahta kaplı (arazinin dik kesitinde kaya dokusu uzuyordu)
 		var kap := Vector3(len, -PIT_Y - 0.1, 0.05) if along_x else Vector3(0.05, -PIT_Y - 0.1, len)
-		Props.box(self, kap, Vector3(0, PIT_Y * 0.5 - 0.05, s * (PIT_HZ - 0.02)) if along_x else Vector3(s * (PIT_HX - 0.02), PIT_Y * 0.5 - 0.05, 0), C_WOOD.darkened(0.42))
-		for k in 4:
-			var y := PIT_Y + 0.5 + k * 0.95
-			var pos := Vector3(0, y, s * (PIT_HZ - 0.08)) if along_x else Vector3(s * (PIT_HX - 0.08), y, 0)
-			var sz := Vector3(len, 0.32, 0.16) if along_x else Vector3(0.16, 0.32, len)
-			Props.box(self, sz, pos, C_WOOD.darkened(0.08 * (k % 2)))
+		Props.box(self, kap, Vector3(0, PIT_Y * 0.5 - 0.05, s * (PIT_HZ - 0.02)) if along_x else Vector3(s * (PIT_HX - 0.02), PIT_Y * 0.5 - 0.05, 0), Color("2a2019"))
+		var y := PIT_Y + 0.02
+		while y < -0.2:
+			var h := minf(kr.randf_range(0.2, 0.34), -0.1 - y)
+			var t0 := -len * 0.5
+			while t0 < len * 0.5 - 0.05:
+				var u := kr.randf_range(1.5, 3.1)
+				if len * 0.5 - t0 - u < 0.8:
+					u = len * 0.5 - t0
+				var ic := 0.085 + kr.randf_range(0.0, 0.035)      # duvardan içeri
+				var ton := C_WOOD.lightened(kr.randf() * 0.14).darkened(kr.randf() * 0.34).lerp(Color("5b5348"), kr.randf() * 0.35)
+				ton = ton.darkened(0.3 * (1.0 - smoothstep(PIT_Y, PIT_Y + 1.5, y)))      # dibe doğru ıslak
+				var yer := t0 + u * 0.5
+				kl.append([Vector3(u - 0.02, h - 0.014, 0.07) if along_x else Vector3(0.07, h - 0.014, u - 0.02),
+						Vector3(yer, y + h * 0.5, s * (PIT_HZ - ic)) if along_x else Vector3(s * (PIT_HX - ic), y + h * 0.5, yer), ton])
+				t0 += u
+			y += h
 		for k in n + 1:
-			var t := -len * 0.5 + len * k / n
-			var pos := Vector3(t, PIT_Y * 0.5, s * (PIT_HZ - 0.2)) if along_x else Vector3(s * (PIT_HX - 0.2), PIT_Y * 0.5, t)
-			Props.cyl(self, 0.12, -PIT_Y + 0.4, pos, C_WOOD.darkened(0.2), Vector3.ZERO, 6)
+			var t := (-len * 0.5 + len * k / n) * 0.985 + kr.randf_range(-0.05, 0.05)
+			var pos := Vector3(t, 0, s * (PIT_HZ - 0.24)) if along_x else Vector3(s * (PIT_HX - 0.24), 0, t)
+			kd.append([pos + Vector3(0, PIT_Y - 0.1, 0), pos + Vector3(kr.randf_range(-0.03, 0.03), kr.randf_range(0.02, 0.2), kr.randf_range(-0.03, 0.03)), kr.randf_range(0.095, 0.13)])
+	Mutfak.kalaslar(self, kl)
+	Mutfak.direkler(self, kd, C_WOOD.darkened(0.12), 343)
 	# Çukurun ağzında kalas çerçeve (katı, üstü zemin hizasında): arazi 1 m'lik ızgarada çukura doğru eğimleniyordu,
 	# kenarda duran oyuncu ve işçiler yarı boşlukta kalıyordu
 	var rim := 1.0
@@ -337,7 +360,7 @@ func _toprak_set(x0: float) -> void:
 		var t := Color("6d5644").lerp(Color("54402f"), 0.5 + 0.5 * nz.get_noise_2d(x * 2.3 + 9.0, z * 2.3))
 		var kar := clampf(0.35 + nz.get_noise_2d(x * 1.3 + 40.0, z * 1.3) * 2.2 - steep * 1.6, 0.0, 1.0)
 		return t.lerp(C_SNOW, kar)
-	var mi := LowPoly.terrain(x0 - 1.9, x0 + 1.9, -6.6, 6.6, 20, 60, h, c)
+	var mi := LowPoly.terrain(x0 - 1.9, x0 + 1.9, -6.6, 6.6, 20, 60, h, c, 1.0)
 	mi.remove_from_group("lp_terrain")
 	mi.set_meta("no_walk", true)
 	add_child(mi)
