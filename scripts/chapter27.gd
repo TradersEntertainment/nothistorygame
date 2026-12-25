@@ -209,6 +209,10 @@ func _build_ceremony() -> void:
 	var floor := Props.solid(extra, Vector3(24.0, 0.4, 22.0), CER + Vector3(0, -0.2, 4.0), Color(0, 0, 0, 0))
 	floor.get_child(0).visible = false
 	floor.set_meta("ground", true)
+	# Öğle güneşi: alçak ikindi ışığında evlerin gölgesi masanın ve paşanın üstündeydi, güneş boş kule duvarına vuruyordu
+	for n in galata.get_children():
+		if n is DirectionalLight3D:
+			(n as DirectionalLight3D).rotation_degrees = Vector3(-57, -34, 0)
 	# Tören masası: çatma ayaklı kalın masa, üstünde yanlardan sarkan kırmızı örtü (içi dolu tahta bloktu)
 	var table := Props.solid(extra, Vector3(1.6, 0.8, 0.8), CER + Vector3(0, 0.4, -0.6), Color("5a3a22"))
 	table.name = "CerTable"
@@ -270,7 +274,8 @@ func _build_ceremony() -> void:
 			"beard": i != 1, "hair": Color("6a6a6a"), "robe": [Color("3a3a5a"), Color("5a4a2a"), Color("2a4a3a")][i], "n": 95 + i})
 		e.set_meta("gderi_tip", "ceneviz_tuccar")      # G25b: kadro modeli tipi
 		if Esya.acik():
-			_cesit(e, [["ceneviz_tuccar", 0, 0], ["latin_kaptan", 0, 1], ["ceneviz_tuccar", 0, 5]][i])
+			# Dört ileri gelen aynı bereli gençti: fermanı ak saçlı noter okur, şişman sakallı şarapçı ile lacivertli kaptan konuşur
+			e.set_meta("gderi_model", ["galata_noter", "galata_sarapci", "latin_kaptan_c"][i])
 		e.set_meta("no_talk", true)
 		e.set_meta("no_chat", true)
 		extra.add_child(e)

@@ -40,7 +40,7 @@ vec3 ts_orgu(vec2 p) {
 
 // sıvanın kalktığı yer: 1 sıva, 0 çıplak taş
 float ts_siva(vec2 p) {
-	float n = ts_n(p * 0.16 + ts_tohum * 0.37) * 1.5 + ts_n(p * 0.71 + 0.2) * 0.55 + ts_n(p * 2.9) * 0.16;
+	float n = ts_n(p * 0.16 + ts_tohum * 0.37) * 1.5 + ts_n(p * 0.71 + 0.2) * 0.36 + ts_n(p * 2.9) * 0.09;
 	n += 0.10 * smoothstep(2.2, 0.0, p.y) + dokuk;
 	return 1.0 - smoothstep(siva_esik, siva_esik + 0.012, n);
 }
@@ -88,7 +88,7 @@ void fragment() {
 		// kılcal çatlak
 		float ct = abs(ts_n(p * 0.27 + 0.15) - 0.01);
 		s *= 1.0 - 0.30 * (1.0 - smoothstep(0.0, 0.0045, ct)) * smoothstep(0.0, 0.05, ts_n(p * 0.09 + 0.8)) * yakin;
-		r = mix(r * 0.92, s, sv);
+		r = mix(mix(r, s, 0.30) * 0.94, s, sv);      // dökük yer keskin kara leke değil: üstünde ince sıva kalıntısı
 	}
 	if (a.y < 0.6) {
 		// ince yağmur izi (altı kısa, seyrek), dipte çamur sıçraması ve yosun
