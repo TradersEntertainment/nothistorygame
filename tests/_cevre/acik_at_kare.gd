@@ -1,7 +1,7 @@
 extends Node
 ## Binilebilir atın kareleri: bölümün içinde düz bir yer bulur, at ve bağlama yeri kurar, bindirir, sürer; oyuncunun gözünden
 ## ve dışarıdan çeker, kapatır.
-##   ET=at_kare SURE=700 bash C:/oyun/arac/kapak.sh 17o --bekle=20 --kodbekle=500 --kod='var n = load("res://tests/_cevre/acik_at_kare.gd").new()|n.ch = ch|ch.get_tree().root.add_child(n)'
+##   ET=at_kare SURE=700 bash C:/oyun/arac/kapak.sh 43o --bekle=20 --kodbekle=500 --kod='var n = load("res://tests/_cevre/acik_at_kare.gd").new()|n.ch = ch|ch.get_tree().root.add_child(n)'
 ## Çıktı: C:/oyun/kare/kapak/at_*.jpg
 const Binek := preload("res://scripts/acikdunya/binek.gd")
 
@@ -88,6 +88,11 @@ func yer_bul(o: Vector3) -> Array:
 
 func at_su(p: Vector3) -> bool:
 	return at != null and at._su(p)
+
+
+func _process(_d: float) -> void:
+	if pl != null and pl.frozen:
+		pl.frozen = false            # bölümün açılışı deneme sürerken Tolga'yı kilitlemesin
 
 
 func _ready() -> void:

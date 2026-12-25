@@ -271,14 +271,12 @@ func _eller_kur() -> void:
 			ic = -ic
 		var P := Basis(-bas, -ic, -on)
 		r.yerlestir(P, kol, yum)
-		if ad == "":
-			r.set_process(false)
+		# Parmak oynamıyor: el kemikleri bir kez yazılır. (Eskiden yarım saniye işleyip kapanıyordu; eller o sırada gizli olduğundan
+		# parmaklar hiç kapanmıyor, dizgin açık avuçta duruyordu.)
+		if r.model_mi():
+			r._senkron()
+		r.set_process(false)
 		_el.append(r)
-	# duruş oturduktan sonra el kemikleri her kare okunmaz (parmak oynamıyor)
-	get_tree().create_timer(0.5).timeout.connect(func() -> void:
-		for r: Node in _el:
-			if is_instance_valid(r):
-				r.set_process(false))
 
 
 
@@ -426,7 +424,7 @@ func yenile(delta: float, cek := 0.0, uzan := 0.0, don := 0.0) -> void:
 	if _binili:
 		var a: Vector3 = (_yum[0] as Vector3) + (_el_kok[0] as Node3D).position + (_bas_yon[0] as Vector3) * 0.036
 		var b: Vector3 = (_yum[1] as Vector3) + (_el_kok[1] as Node3D).position + (_bas_yon[1] as Vector3) * 0.036
-		_egri(2, a, a + Vector3(-0.02, 0.05, -0.02), b + Vector3(0.02, 0.05, -0.02), b)
+		_egri(2, a, a + Vector3(-0.03, -0.012, 0.008), b + Vector3(0.03, -0.012, 0.008), b)      # iki yumruk arasında hafif sarkar (yukarı kavis yapıyordu)
 	if _halka != Vector3.INF:
 		var h := inv * _halka
 		var u: Vector3 = g[0].lerp(g[1], 0.5) + Vector3(0, -0.05, -0.03)

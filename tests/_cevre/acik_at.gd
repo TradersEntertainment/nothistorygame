@@ -197,10 +197,11 @@ func _donus() -> void:
 		if k[1]:
 			_tus("sprint", true)
 		await _bekle(5.0)
+		var y00: float = at.yon()
+		var b0 := pl.rotation.y
 		_tus("move_left", true)
 		await _bekle(1.5)
 		var y0: float = at.yon()
-		var b0 := pl.rotation.y
 		var tur := 0.0
 		var once: float = y0
 		for i in 60:
@@ -210,7 +211,13 @@ func _donus() -> void:
 		await get_tree().process_frame
 		var r: float = at.hiz() / maxf(absf(tur), 0.001)
 		_bak("donus_" + str(k[0]), tur > 0.0 and r > float(k[2]) and r < float(k[3]), "yaricap %.1f m, %.2f rad/sn" % [r, tur])
-		_bak("bakis_tasinir_" + str(k[0]), absf(wrapf(pl.rotation.y - b0 - tur, -PI, PI)) < 0.12, "sapma %.3f" % wrapf(pl.rotation.y - b0 - tur, -PI, PI))
+		# bakış kare başına yazılır: dönüş bitip kareler yetişince karşılaştırılır
+		_tus("move_left", false)
+		await _bekle(1.5)
+		await get_tree().process_frame
+		var top := wrapf(at.yon() - y00, -PI, PI)
+		var sap := wrapf(pl.rotation.y - b0 - top, -PI, PI)
+		_bak("bakis_tasinir_" + str(k[0]), absf(sap) < 0.1 and absf(top) > 0.3, "at %.2f rad dondu, sapma %.3f" % [top, sap])
 		_birak_tuslar()
 	# W + bakış: at Tolga'nın baktığı yöne döner, bakış sabit kalır
 	await _basla(Vector3(-200, 0, -200))
