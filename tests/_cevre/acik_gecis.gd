@@ -69,6 +69,11 @@ class Surucu extends Node:
 			if a.begins_with("bolum="):
 				b = a.trim_prefix("bolum=")
 		for i in b:
+			if i in "34" and get_tree().current_scene.scene_file_path != BEN:      # önceki parça "bölümde" bitmiş olabilir
+				GameState.flags.erase("acik_donus")
+				get_tree().change_scene_to_file(BEN)
+				await get_tree().create_timer(0.3).timeout
+				get_tree().current_scene.hud.set_fade(0.0)
 			await [_bir, _iki, _uc, _dort, _bes, _alti, _yedi, _sekiz][int(i) - 1].call()
 		print("GECISDENE SONUC iyi=%d kotu=%d" % [n_iyi, n_kotu])
 		get_tree().quit(0 if n_kotu == 0 else 1)
@@ -157,7 +162,10 @@ class Surucu extends Node:
 				await d.get_tree().process_frame
 				is_n[0] += 1
 		surec.call()
-		d.player.add_to_group("persons")
+		var kisi := Node3D.new()                         # oyuncuyu kişi kümesine koymak olmaz: Player kişilerden itilir, kendi kendini iter
+		d.add_child(kisi)
+		kisi.position = Vector3(8, 0, 8)
+		kisi.add_to_group("persons")
 		d.player.camera.rotation.x = -0.1
 		var g: Node = GECIS.gec(IC, {"tur": "kapi", "yon": 0.0, "esik": Vector3(0, 0, -5), "sakla": true})
 		await g.bitti
@@ -185,12 +193,12 @@ class Surucu extends Node:
 		var p3: Player = s.player
 		bak("uyanan_yurur", not p3.frozen and p3.move_mode == "walk" and is_equal_approx(p3.eye_height, Player.EYE), "goz=%.2f" % p3.eye_height)
 		bak("uyanan_basi_dik", absf(p3.camera.rotation.x) < 0.1, "%.3f" % p3.camera.rotation.x)
-		bak("uyanan_kumesinde", get_tree().get_nodes_in_group("player") == [p3] and p3.is_in_group("persons") and s.can_process() and s.hud.process_mode == d_kip and s.get_parent() == get_tree().root)
+		bak("uyanan_kumesinde", get_tree().get_nodes_in_group("player") == [p3] and kisi.is_in_group("persons") and s.can_process() and s.hud.process_mode == d_kip and s.get_parent() == get_tree().root)
 		n0 = is_n[0]
 		await get_tree().create_timer(0.2).timeout
 		bak("uyanan_isi_surer", is_n[0] > n0 and p3.camera.is_current())
 		d.remove_meta("sur")
-		p3.remove_from_group("persons")
+		kisi.free()
 		bak("uyanan_bolum_no", GameState.current_chapter == 9 and not GameState.flags.has("acik_sakli"))
 
 	## 4: dünyadaki kapı: dışarı yürüyen geçmez, içeri yürüyen geçer; nöbetçi oyalar

@@ -191,13 +191,18 @@ func bekleme(sn: float) -> void:
 			_golge_x += sin(_t * 0.55) * 0.004 * minf(dt, 0.12) * 8.0
 	if _ipucu:
 		_ipucu.modulate.a = move_toward(_ipucu.modulate.a, 0.9 if sn > 3.0 else 0.0, minf(dt, 0.25) * 1.2)
+		# Bölümün başlığı yazılıyorsa ipucu çekilir: ikisi ekranın aynı yerinde, üst üste biniyordu
+		var h := get_tree().get_first_node_in_group("hud") if is_inside_tree() else null
+		var kart: Variant = h.get("_card") if h else null
+		if kart is Control and (kart as Control).get_child_count() > 0:
+			_ipucu.modulate.a = 0.0
 
 
 func ipucu_kapat() -> void:
 	_golge_hedef = 0.0
 	if _ipucu:
 		var tw := _ipucu.create_tween()
-		tw.tween_property(_ipucu, "modulate:a", 0.0, 0.3)
+		tw.tween_property(_ipucu, "modulate:a", 0.0, 0.1)
 
 
 ## Bölümün HUD'unda karartmanın yerine geçer: karartmanın örttüğü her şeyi örter, başlık yazısı ve menü üstünde kalır

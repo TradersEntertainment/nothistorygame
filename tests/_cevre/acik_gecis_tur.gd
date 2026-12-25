@@ -7,8 +7,10 @@ const KAPI := preload("res://scripts/acikdunya/gecis_kapisi.gd")
 const CIZIM := preload("res://scripts/acikdunya/ortu_cizim.gd")
 const YER := "C:/oyun/kare/ajan/gecis/"
 const OTAG := "res://scenes/chapter12.tscn"
+const KANAT_YON := 90.0            # modelin eni z boyunca: kapı boşluğa enine dursun
 var ch: Node
 var _t0 := 0
+var _kor := DisplayServer.get_name() == "headless"      # görüntüsüz: yalnız kapı, uyuma ve dönüş denenir
 
 
 func bak(ad: String, k: bool, ek: Variant = "") -> void:
@@ -16,6 +18,8 @@ func bak(ad: String, k: bool, ek: Variant = "") -> void:
 
 
 func kare(ad: String) -> void:
+	if _kor:
+		return
 	await RenderingServer.frame_post_draw
 	var im := get_viewport().get_texture().get_image()
 	im.resize(960, 540, Image.INTERPOLATE_LANCZOS)
@@ -43,7 +47,7 @@ func izle(g: Node, ad: String) -> void:
 	await kare(ad + "_2kapali")
 	await g.acildi
 	for i in 3:
-		while is_instance_valid(g) and g.evre == 4 and g._p < [0.25, 0.5, 0.75][i]:
+		while is_instance_valid(g) and g.evre == g.Evre.ACILIR and g._p < [0.25, 0.5, 0.75][i]:
 			await get_tree().process_frame
 		await kare("%s_3acil%d" % [ad, i])
 	if is_instance_valid(g):
@@ -73,13 +77,14 @@ func _ready() -> void:
 	var hud: Hud = ch.get("hud")
 	while hud._fade.color.a > 0.02 and Time.get_ticks_msec() - _t0 < 60000:
 		await get_tree().process_frame
-	await _yuk_olc()
+	if not _kor:
+		await _yuk_olc()
 	# 1: dünyadaki kapı. Oyuncu 26 m öteden gelir; o yol 9 sn sürer (bu sırada ön yükleme), son 2,5 m'yi yürür
-	var d := Vector3(1.2, ThraceRoad.ground_y(1.2, -40.0), -40.0)
+	var d := _bos_yer(pl)
 	var mil := Node3D.new()
 	ch.add_child(mil)
 	mil.global_position = d + Vector3(-0.55, 0, 0)
-	GModel.koy(mil, "istanbul2026_apartman_kapisi", Vector3(0.55, 0, 0), 0.0, {"uyum": "boy", "boy": 2.3})
+	GModel.koy(mil, "istanbul2026_apartman_kapisi", Vector3(0.55, 0, 0), KANAT_YON, {"uyum": "boy", "boy": 2.3})
 	var k: Node3D = KAPI.kur(ch, Transform3D(Basis.IDENTITY, d), OTAG, {"tur": "kapi", "sakla": true, "jump": false, "kanat": mil,
 		"kanat_aci": Vector3(0, 85, 0), "nobetci": null})
 	var g_: Array = [null]
@@ -91,7 +96,7 @@ func _ready() -> void:
 	var ty := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - ty < 9000:
 		await get_tree().process_frame
-	bak("on yukleme", GECIS.hazir_mi(OTAG), "ms=%d oran=%.2f dosya=%d" % [GECIS._yuk.ms, GECIS._yuk.oran(), GECIS._yuk._tut.size()])
+	bak("on yukleme", _kor or GECIS.hazir_mi(OTAG), "ms=%d oran=%.2f dosya=%d" % [GECIS._yuk.ms, GECIS._yuk.oran(), GECIS._yuk._tut.size()])
 	await kare("kapi_0once")
 	var model0 := GModel.istenen.keys()
 	pl.frozen = false
@@ -112,6 +117,10 @@ func _ready() -> void:
 	bak("35o ayni", get_tree().current_scene == ch and GameState.current_chapter == 35, GameState.current_chapter)
 	await yurur_mu("donunce yurur")
 	await kare("donus_5yurudu")
+	if _kor:
+		print("GECISTUR bitti %.0f" % ((Time.get_ticks_msec() - _t0) / 1000.0))
+		get_tree().quit()
+		return
 	# 3: iskele örtüsüyle kuyuya; bölüm bölümden sakla'sız girilince dönüş yeri yazılmaz
 	GameState.flags.erase("acik_donus")
 	g = GECIS.gec("res://scenes/chapter10l.tscn", {"tur": "tekne", "oyala": "yok", "jump": false})
@@ -122,6 +131,17 @@ func _ready() -> void:
 	await izle(g, "egil")
 	print("GECISTUR bitti %.0f" % ((Time.get_ticks_msec() - _t0) / 1000.0))
 	get_tree().quit()
+
+
+## Kapının önünde ve arkasında 5 m boş olan ilk yer (konvoyun arabaları, kalas yığını yolda duruyor)
+func _bos_yer(pl: Player) -> Vector3:
+	for z: float in [-22.0, -26.0, -30.0]:
+		for x: float in [1.2, 5.0, 8.0, 11.0, -6.0, -9.0, -12.0]:
+			var y := ThraceRoad.ground_y(x, z)
+			if not pl.test_move(Transform3D(Basis.IDENTITY, Vector3(x, y + 0.25, z + 3.0)), Vector3(0, 0, -5.0)):
+				print("GECISTUR kapi yeri %.1f, %.1f" % [x, z])
+				return Vector3(x, y, z)
+	return Vector3(1.2, ThraceRoad.ground_y(1.2, -30.0), -30.0)
 
 
 ## Örtünün ekran kartına ve ana iş parçacığına yükü: örtüsüz ve örtülü 24'er kare

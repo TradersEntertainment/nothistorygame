@@ -463,10 +463,7 @@ func _bekle_adim(d: float) -> void:
 	if evre != Evre.ORTULU or _c == null or not _c.visible:
 		return
 	var now := Time.get_ticks_msec()
-	var ara := now - _son_ciz
-	nabiz_en_ms = maxi(nabiz_en_ms, ara)
-	if ara > 700 and OS.get_environment("YUKLEME_IZ") != "":      # ölçüm: donmayı bitiren nabzı kim attı
-		print("GECISIZ %d ms " % ara, get_stack().slice(2, 9).map(func(y: Dictionary) -> String: return "%s:%d" % [String(y["source"]).get_file(), y["line"]]))
+	nabiz_en_ms = maxi(nabiz_en_ms, now - _son_ciz)
 	_son_ciz = now
 	cizim_n += 1
 	var sn := (now - _kapali_t) / 1000.0
