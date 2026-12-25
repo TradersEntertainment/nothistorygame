@@ -324,6 +324,8 @@ func _build(it: Dictionary, lod: int, bol := false) -> void:
 	if it.has("make"):
 		(it["make"] as Callable).call(n, lod)
 	else:
+		if v2:
+			n.set_meta("zemin", _yama_yer(it["pos"], float(it["yaw"])))      # düzlüğün dışına taşan parça kendi yerinin zeminine oturur
 		if it.has("gm"):
 			# G24: gövde G-model (aşağıda, paletten ve kurşundan SONRA); kurucunun yerine zemin eteği
 			_gm_etek(n, it, lod)

@@ -325,6 +325,87 @@ static func _arch(n: Node3D, c: Vector3, w: float, h: float, nrm: Vector3, lit: 
 		Props.box(n, sill, c + Vector3(0, -0.09, 0) + nrm * 0.12, STONE.lightened(0.1))
 
 
+static var _oda: ShaderMaterial
+
+## Zemin kat açıklıklarının ardındaki oda (tek düzlem, ek ağ yok): kalın duvarın yanağı, iki renk badanalı arka duvar, niş, döşeme, kirişli
+## tavan, masa ve asılı kandil. UV: açıklığın yereli (m; x ortadan, y eşikten), renk: r güç, g kandilin yeri, b niş (1: içeri açılmış kapı).
+## (Eskiden yalnız bulanık turuncu bir lekeydi: içeride mekân yoktu.)
+static func _oda_mat() -> ShaderMaterial:
+	if _oda == null:
+		var sh := Shader.new()
+		sh.code = """
+shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled;
+varying vec3 l;
+varying vec3 nn;
+void vertex() {
+	l = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz - VERTEX;
+	nn = NORMAL;
+}
+float kemer(vec2 q) { return step(abs(q.x), 1.2) * step(0.0, q.y) * (q.y < 2.2 ? 1.0 : step(length(vec2(q.x, q.y - 2.2)), 1.2)); }
+void fragment() {
+	vec3 L = normalize(l);
+	vec3 n = normalize(nn);
+	vec3 rd = vec3(-dot(L, vec3(n.z, 0.0, -n.x)), -L.y, max(dot(L, n), 0.06));
+	vec3 ro = vec3(UV, 0.0);
+	float tit = 0.92 + 0.08 * sin(TIME * 3.1 + COLOR.g * 40.0 + sin(TIME * 7.3));
+	float guc = COLOR.r * tit;
+	vec3 lp = vec3((COLOR.g - 0.5) * 2.4, 1.95, 1.9);
+	vec3 col;
+	if (kemer(ro.xy + rd.xy / rd.z * 0.42) < 0.5) {
+		float d = 0.0;      // yanağın neresi: dışa yakın karanlık, içe yakın kandil vurur
+		for (int i = 1; i < 6; i++) { d += kemer(ro.xy + rd.xy / rd.z * 0.42 * float(i) / 6.0); }
+		col = vec3(0.50, 0.38, 0.25) * (0.03 + guc * 0.34 * d / 5.0);
+	} else {
+		float tx = ((rd.x > 0.0 ? 1.95 : -1.95) - ro.x) / (abs(rd.x) < 1e-4 ? 1e-4 : rd.x);
+		float ty = ((rd.y > 0.0 ? 3.6 : 0.0) - ro.y) / (abs(rd.y) < 1e-4 ? 1e-4 : rd.y);
+		float tz = 3.8 / rd.z;
+		float m = min(tx, min(ty, tz));
+		vec3 h = ro + rd * m;
+		vec3 N = vec3(0.0, 0.0, -1.0);
+		vec3 badana = h.y < 1.05 ? vec3(0.40, 0.14, 0.09) : vec3(0.66, 0.52, 0.35);
+		badana = mix(badana, vec3(0.80, 0.62, 0.30), smoothstep(0.045, 0.03, abs(h.y - 1.05)));
+		col = badana;
+		if (m == tz) {
+			vec2 q = vec2(h.x - (COLOR.b - 0.5) * 1.6, h.y);
+			float nis = step(abs(q.x), 0.40) * step(1.2, q.y) * (q.y < 1.95 ? 1.0 : step(length(vec2(q.x, q.y - 1.95)), 0.40));
+			col = mix(col, vec3(0.20, 0.12, 0.08), nis);
+		} else if (m == ty) {
+			N = vec3(0.0, rd.y > 0.0 ? -1.0 : 1.0, 0.0);
+			if (rd.y > 0.0) { col = mix(vec3(0.30, 0.19, 0.11), vec3(0.13, 0.08, 0.05), step(0.5, fract(h.z / 0.55))); }
+			else {
+				vec2 k = floor(vec2(h.x, h.z) / 0.42);
+				col = mix(vec3(0.50, 0.38, 0.26), vec3(0.30, 0.17, 0.12), mod(k.x + k.y, 2.0));
+				col *= 0.6 + 0.4 * smoothstep(0.0, 0.03, min(fract(h.x / 0.42), fract(h.z / 0.42)));
+			}
+		} else { N = vec3(-sign(rd.x), 0.0, 0.0); }
+		float tm = 2.7 / rd.z;      // duvar dibindeki örtülü masa
+		vec3 g = ro + rd * tm;
+		float mx = (0.5 - COLOR.g) * 2.2;
+		if (tm < m && g.y < 0.82 && abs(g.x - mx) < 0.75) { m = tm; h = g; N = vec3(0.0, 0.0, -1.0); col = g.y > 0.72 ? vec3(0.62, 0.50, 0.36) : vec3(0.34, 0.10, 0.09) * (0.75 + 0.25 * sin(g.x * 34.0)); }
+		if (COLOR.b > 0.95 && rd.x < 0.0) {      // içeri açılmış kanat
+			float tk = (-1.14 - ro.x) / rd.x;
+			vec3 a = ro + rd * tk;
+			if (tk > 0.0 && tk < m && a.z > 0.3 && a.z < 1.5 && a.y < 2.9) { m = tk; h = a; N = vec3(1.0, 0.0, 0.0); col = vec3(0.42, 0.27, 0.16) * (0.7 + 0.3 * step(0.06, fract(a.z / 0.295))); if (abs(a.y - 0.45) < 0.045 || abs(a.y - 1.95) < 0.045) { col = vec3(0.12); } }
+		}
+		vec3 d = lp - h;
+		float d2 = dot(d, d);
+		col *= vec3(1.0, 0.66, 0.36) * guc * (0.07 + 1.55 * max(dot(N, d) / sqrt(d2), 0.0) / (0.45 + d2));
+		float tz2 = lp.z / rd.z;      // kandilin zinciri
+		vec3 z = ro + rd * tz2;
+		if (tz2 < m && abs(z.x - lp.x) < 0.012 && z.y > lp.y) { col *= 0.2; }
+		float tl = dot(lp - ro, rd);
+		vec3 e = lp - ro - rd * tl;
+		if (tl < m) { col += guc * (vec3(1.0, 0.80, 0.45) * exp(-dot(e, e) / 0.004) + vec3(1.0, 0.52, 0.18) * exp(-dot(e, e) / 0.12) * 0.16); }
+	}
+	ALBEDO = col + vec3(0.010, 0.008, 0.010);
+}
+"""
+		_oda = ShaderMaterial.new()
+		_oda.shader = sh
+	return _oda
+
+
 ## Sarayın kabartması (yalnız lod 0, tek ağ): köşelerde iki yöne dönüşümlü taşan yontma taş, pencerelerin çevresinde duvardan
 ## taşan taş-tuğla dönüşümlü kemer ve söve, zemin katta sütun başlıklarından kalkan kemerli revak. Eskiden desen düz duvar
 ## kâğıdı gibi, sütunlar kemersiz ve başlıksız duvarın önünde boşta duruyordu.
@@ -346,25 +427,18 @@ static func _zemin_kat(n: Node3D, z0: float, z1: float, gece: bool) -> void:
 			var x := -10.0 + k * 4.0
 			var t: String = tur[k]
 			var guc: float = ([0.45, 0.9, 1.0, 0.3, 0.0, 0.65][k] if side > 0.0 else [0.3, 0.0, 0.7, 1.0, 0.4, 0.8][k]) * (1.0 if gece else 0.16)
-			if t != "kapi":      # içerinin ışığı: kandilin çevresi sıcak, kemerin kıyısı karanlık; altta döşeme çizgisi
-				var o := Vector3(x + [0.35, -0.3, 0.15, -0.4, 0.0, 0.25][k], Y0 + 1.75, zf + side * 0.066)
-				var cev: Array = [Vector3(x - R, Y0, o.z), Vector3(x, Y0, o.z), Vector3(x + R, Y0, o.z), Vector3(x + R, Y0 + 1.2, o.z)]
-				for q in 9:
-					cev.append(Vector3(x + cos(PI * q / 8.0) * R, ym + sin(PI * q / 8.0) * R, o.z))
-				cev.append(Vector3(x - R, Y0 + 1.2, o.z))
-				var hal: Array = [[0.0, Color(0.95, 0.62, 0.26)], [0.16, Color(0.72, 0.38, 0.13)], [0.5, Color(0.3, 0.14, 0.055)], [1.0, Color(0.055, 0.032, 0.026)]]
-				for h in 3:
-					for q in cev.size():
-						var a: Vector3 = cev[q]
-						var b: Vector3 = cev[(q + 1) % cev.size()]
-						var ca := (hal[3][1] as Color).lerp(hal[h][1], guc if h < 3 else 0.0)
-						var cb := (hal[3][1] as Color).lerp(hal[h + 1][1], guc)
-						var p := [o.lerp(a, hal[h][0]), o.lerp(b, hal[h][0]), o.lerp(b, hal[h + 1][0]), o.lerp(a, hal[h + 1][0])]
-						var c := [ca, ca, cb, cb]
-						for i: int in [0, 1, 2, 0, 2, 3]:
-							ic.set_color(c[i])
-							ic.set_normal(nrm)
-							ic.add_vertex(p[i])
+			if t != "kapi":      # açıklığın ardındaki oda: gölgelendirici duvarı, döşemeyi, kandili göz açısına göre çizer (_oda_mat)
+				var o := Vector3(x, Y0 + 1.6, zf + side * 0.066)
+				var cev: Array = [Vector3(x - R, Y0, o.z), Vector3(x + R, Y0, o.z)]
+				for q in 13:
+					cev.append(Vector3(x + cos(PI * q / 12.0) * R, ym + sin(PI * q / 12.0) * R, o.z))
+				var kc := Color(guc, 0.5 + [0.3, -0.25, 0.1, -0.35, 0.0, 0.2][k], 1.0 if t == "aralik" else [0.2, 0.7, 0.0, 0.5, 0.0, 0.35][k])
+				for q in cev.size():
+					for p: Vector3 in [o, cev[q], cev[(q + 1) % cev.size()]]:
+						ic.set_color(kc)
+						ic.set_normal(nrm)
+						ic.set_uv(Vector2((p.x - x) * side, p.y - Y0))
+						ic.add_vertex(p)
 			if t == "izgara":      # dövme demir parmaklık: dik çubuklar, üç yatay kuşak
 				for q in 7:
 					var dx := -0.99 + q * 0.33
@@ -372,10 +446,11 @@ static func _zemin_kat(n: Node3D, z0: float, z1: float, gece: bool) -> void:
 				for y: float in [Y0 + 0.5, Y0 + 1.35, Y0 + 2.2]:
 					ag.kutu(Vector3(x, y, zf + side * 0.11), Vector3.RIGHT, nrm, R * 2.0, 0.055, 0.05, demir.darkened(0.15))
 				continue
-			for s: float in [-1.0, 1.0]:      # iki kanat: dörder kalas, iki demir kuşak, halka; "aralik"ta sol kanat dışa açık
-				var acik := t == "aralik" and s < 0.0
+			for s: float in [-1.0, 1.0]:      # iki kanat: dörder kalas, iki demir kuşak, halka; "aralik"ta bir kanat içeri açık (_oda_mat çizer; dışa açılınca basamağın üstünde boşta duruyordu)
+				if t == "aralik" and s * side < 0.0:
+					continue
 				var mente := Vector3(x + s * R, 0, zf + side * 0.09)
-				var ey := Vector3(-s, 0, 0).rotated(Vector3.UP, s * side * 1.18) if acik else Vector3(-s, 0, 0)      # menteşeden kanadın ucuna
+				var ey := Vector3(-s, 0, 0)      # menteşeden kanadın ucuna
 				var yz := ey.cross(Vector3.UP).normalized()
 				if yz.z * side < 0.0:
 					yz = -yz
@@ -403,16 +478,11 @@ static func _zemin_kat(n: Node3D, z0: float, z1: float, gece: bool) -> void:
 			for j in 5:      # eşiğe çıkan basamaklar (kemerin tabanı yerden 1 m yukarıda)
 				var d0 := 0.0 if j == 0 else 0.36 + (j - 1) * 0.29
 				ag.kutu(Vector3(x, 0, zf + side * d0), Vector3.RIGHT, nrm, 2.3, 0.98 - j * 0.2, 0.36 if j == 0 else 0.29, tas.darkened(0.06 + 0.07 * (j % 3)))
-	ag.mesh_ekle(n, load("res://scripts/level/moloz.gd").tas_mat(), "SarayZeminKat")
+	ag.mesh_ekle(n, load("res://scripts/level/moloz.gd").kirik_mat(), "SarayZeminKat")      # yontma izli taş (düz boya mor gri kutu gibiydi)
 	var mi := MeshInstance3D.new()
 	mi.name = "SarayIcIsik"
 	mi.mesh = ic.commit()
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = m
+	mi.material_override = _oda_mat()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("no_walk", true)
 	n.add_child(mi)
@@ -553,7 +623,7 @@ static func _kabartma(n: Node3D, W: float, H: float, z0: float, z1: float, zc: f
 					ag.tri(p0, p1, tepe, nrm + ((p0 + p1) * 0.5 - m) * 1.6, (tugla if q % 2 == 0 else tas.lightened(0.08)).darkened(0.07 * e))
 			for s: float in [-0.36, 0.3]:      # frizi çerçeveleyen iki silme
 				ag.kutu(o + t * w * 0.5 + Vector3(0, fy + s, 0), t, nrm, w + 0.1, 0.075, 0.09, tas.darkened(0.06))
-	ag.mesh_ekle(n, load("res://scripts/level/moloz.gd").tas_mat(), "SarayKabartma")
+	ag.mesh_ekle(n, load("res://scripts/level/moloz.gd").kirik_mat(), "SarayKabartma")
 
 
 static func palace(n: Node3D, lod: int, gece: bool) -> void:

@@ -492,6 +492,29 @@ static func _dunya_xf(n: Node3D) -> Array:
 	return [true, ZEMIN.xf_dunya * acc]
 
 
+## Şehirdeki dilimin dünya dönüşümü: [var mı, dönüşüm] (kesim sahnelerinde IstGeo'nun yüksekliği geçersizdir: yok)
+static func _temel_xf(host: Node3D, root: Node3D) -> Array:
+	return _dunya_xf(root) if IstSehir.v2 and not _kesimde(host) else [false, Transform3D()]
+
+
+## x0…x1 × z0…z1 ayak izinde arazi tabanın `esik` m'sinden aşağıdaysa altına araziye inen taş temel (en çok 8 m'lik parçalar)
+static func _alt_temel(p: Node3D, xw: Array, x0: float, x1: float, z0: float, z1: float, esik: float, col: Color, lod: int) -> void:
+	if not xw[0] or lod >= 2:
+		return
+	var xf: Transform3D = xw[1]
+	var n := maxi(1, ceili((x1 - x0) / 8.0))
+	for i in n:
+		var a := lerpf(x0, x1, float(i) / n)
+		var b := lerpf(x0, x1, float(i + 1) / n)
+		var alt := 0.0
+		for t: float in [0.0, 0.5, 1.0]:
+			for z: float in [z0, (z0 + z1) * 0.5, z1]:
+				var w := xf * Vector3(lerpf(a, b, t), 0.0, z)
+				alt = minf(alt, IstGeo.h(w.x, w.z) - w.y)
+		if alt < esik:
+			_s(p, Vector3(a, maxf(alt, -16.0) - 0.6, z0), Vector3(b, -0.03, z1), col, "ashlar", lod, true)
+
+
 ## Dış bölgenin (hendek kuşağı) kademesi: hendeğin dış yakasında arazi dilim tabanından ne kadar aşağıda (ortanca;
 ## 0 … −14 m; 1,5 m'den azsa 0). xf: dilim kökünün dünya dönüşümü.
 static func dis_dy(xf: Transform3D, L: float, k: float) -> float:
@@ -589,10 +612,14 @@ static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Di
 	# teras levhaları kalktı (düz gri levha / kalınlığı görünen yatay yüzey olmasın); yerlerinde arazinin 0,12 m altında
 	# yalnız dikiş arkalığı. Duvar altları 3 m'lik temel (arazi dilim ucunda komşu tabana geçerken alt kenar görünmesin).
 	_s(root, Vector3(x0, -3.0, zi0 - 4.0), Vector3(x1, sehir_alt, zi0), Color("7a6650"), "dirt", lod)
+	var ag_xf := _temel_xf(host, root)
 	# (temel levhaları duvar yüzlerinden 0,15 m içeride: dış kademe uzatmasıyla aynı düzlemde z-çakışması yapıp dış
 	# surun dışında "beyaz/gri levha" bandı çiziyordu)
 	_s(root, Vector3(x0, -3.5, zi0 + 0.15), Vector3(x1, -0.02, zi1 - 0.15), stone.darkened(0.2), "dirt", lod)
 	_s(root, Vector3(x0, -3.0, zi1), Vector3(x1, -0.12, zo0), C_EARTH, "dirt", lod)
+	# kıyıya inen uçta (Mermer Kule) zemin tabanın 3 m'den de aşağısında: levhaların ve merdivenlerin altı boşta görünüyordu
+	for pz: Vector2 in [Vector2(zi0 - 3.98, zi0), Vector2(zi0 + 0.05, zi1 - 0.05), Vector2(zi1, zo0), Vector2(zo0 + 0.05, zo1 - 0.05)]:
+		_alt_temel(root, ag_xf, x0, x1, pz.x, pz.y, -2.6, stone.darkened(0.08), lod)
 	_s(root, Vector3(x0, -3.5, zo0 + 0.15), Vector3(x1, -0.02, zo1 - 0.15), stone.darkened(0.2), "dirt", lod)
 	# SUR-4: dış bölge (parateikhion, hendek, set) araziye iner: dilim tabanı iç surun hattındaki ortanca yükseklikte;
 	# arazi dışa doğru düşüyorsa hendek kuşağı 6 m'lik oyuk yerine yerden yüksek bir set üstünde kalıyordu (sahip_03).
@@ -731,10 +758,12 @@ static func _run_ic(host: Node3D, L: float, k: float, lod: int, seed: int, o: Di
 			_stairs_x(root, float(lay["in_x0"]), 1.0, zi0 - 0.9, 1.8, 0.0, HW, n_in, float(lay["in_tread"]), stone.lightened(0.06), lod)
 			# üst sahanlık: duvar kenarına yaslı, duvar üstüyle aynı yükseklik
 			_s(root, Vector3(float(lay["in_x1"]), 0, zi0 - 1.8), Vector3(float(lay["in_x1"]) + 1.4, HW, zi0), stone.lightened(0.06), "flagstone", lod)
+			_alt_temel(root, ag_xf, float(lay["in_x0"]), float(lay["in_x1"]) + 1.4, zi0 - 1.8, zi0, -0.2, stone, lod)
 		if lay.has("out_x0"):
 			var n_out: int = lay["out_n"]
 			_stairs_x(root, float(lay["out_x0"]), 1.0, zo0 - 0.9, 1.8, 0.0, OH, n_out, 0.42, stone.lightened(0.06), lod)
 			_s(root, Vector3(float(lay["out_x1"]), 0, zo0 - 1.8), Vector3(float(lay["out_x1"]) + 1.0, OH, zo0), stone.lightened(0.06), "flagstone", lod)
+			_alt_temel(root, ag_xf, float(lay["out_x0"]), float(lay["out_x1"]) + 1.0, zo0 - 1.8, zo0, -0.2, stone, lod)
 	# ---- mazgallar (tek MultiMesh)
 	mer = mer.filter(func(t) -> bool: return t is Transform3D and _ic((t as Transform3D).origin.x))
 	if lod == 0 and mer.size() > 0:
