@@ -456,6 +456,10 @@ static func masa(ata: Node3D, c: Vector3, s: Vector2, r: RandomNumberGenerator, 
 		for x: float in [-0.62, 0.62]:
 			_karanfil(o, Vector3(x, y, 0.12), r)
 	o.kur(k)
+	for mi: Node in k.get_children():
+		# Pasta, vazo ve bardaklar tek ağda: ortak temas gölgesi hepsinin altına koca bir gri dikdörtgen koyuyordu
+		if String(mi.name) in ["Ofis_mat", "Ofis_parlak", "Ofis_cam"]:
+			mi.set_meta("is_golgesiz", true)
 
 
 static func _gazoz(o: Ofis, p: Vector3, renk: Color) -> void:
