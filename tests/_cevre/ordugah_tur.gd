@@ -165,6 +165,9 @@ func _b18() -> void:
 
 func _b31o() -> void:
 	var c: Node3D = ch.city
+	if c == null:
+		print("TUR 31o cadde henuz kurulmadi")
+		return
 	await _cek("tson", Vector3(0, 1.65, -76), Vector3(0, 1.0, -100), 60.0, c)
 	print("TUR 31o sokak ucu isin: ", _isin(Vector3(0, 1.2, -80), Vector3(0, 1.2, -92.5), c))
 	var g: Callable = c._zemin

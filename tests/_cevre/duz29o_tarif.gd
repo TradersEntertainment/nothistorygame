@@ -20,7 +20,53 @@ func _ready() -> void:
 	ch = get_parent()
 	pl = ch.player
 	DirAccess.make_dir_recursive_absolute(O)
-	_oyna()
+	get_tree().current_scene = ch      # konuşana dönen kamera (Hud._focus_speaker) bölümü current_scene'de arar
+	if OS.get_environment("DUZ29O") == "2":
+		_kisa()
+	else:
+		_oyna()
+
+
+## Kısa tur: yanaşınca bakış, bordaya ve yukarı atılan kancanın uçuşu, Baltaoğlu'nun kancası (oyuncu yerinde)
+func _kisa() -> void:
+	var c: Node3D = ch.carrack
+	await _bekle(func(): return ch.phase == "row", 60.0)
+	await _sn(0.5)
+	ch._d = 82.0
+	await _bekle(func(): return not ch.meter.enabled, 20.0)
+	await _sn(1.3)
+	await _kare("t01_yanasti")
+	atla = true
+	await _bekle(func(): return ch.phase == "hooks", 60.0)
+	atla = false
+	await _sn(1.0)
+	for a: Array in [["t02_borda", Vector3(-3.6, 3.4, -1.0)], ["t03_yukari", Vector3(-3.6, 9.0, -1.0)]]:
+		pl.face(c.to_global(a[1]))
+		ch.hud.visible = false
+		_bas(KEY_E)
+		await _bekle(func(): return ch._ucan > 0, 5.0)
+		for k in 5:
+			await _sn(0.13)
+			await _kare("%s_%d" % [a[0], k])
+		ch.hud.visible = true
+		await _sn(1.4)
+	print("DUZ atilan ", ch.hooks_thrown, " tutan ", ch.hooks_caught)
+	Engine.time_scale = 12.0
+	await _bekle(func(): return pl.frozen, 30.0)
+	Engine.time_scale = 1.0
+	atla = true
+	await _bekle(func(): return ch.phase == "climb", 20.0)
+	atla = false
+	await _sn(0.2)
+	await _kare("t04_balta_kanca1")
+	await _sn(0.15)
+	await _kare("t04_balta_kanca2")
+	await _sn(0.3)
+	await _kare("t05_ip_tuttu")
+	await _bekle(func(): return ch.hud.line_open, 10.0)
+	await _sn(1.0)
+	await _kare("t06_konusana_dondu")
+	get_tree().quit()
 
 
 func _tus(k: Key, bas: bool) -> void:

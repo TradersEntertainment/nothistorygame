@@ -61,6 +61,8 @@ func _holo_kare(loc: String, ad: String, kay: Vector3) -> void:
 	await _kare(ad)
 	await _sn(1.2)
 	await _kare(ad + "2")
+	while ch.get_children().any(func(k: Node) -> bool: return k.has_meta("hologram")):
+		await get_tree().process_frame
 	ch._busy = false
 	pl.frozen = false
 
@@ -95,7 +97,30 @@ func _kare_a() -> void:
 	await _kare("a_saat1630")
 
 
+## Önlüklü hologram (mutfak yolu) şehirde de çekilebilir: kendi zemininde, oyuncunun 1,7 m önünde
+func _onluk_kare() -> void:
+	for i in 2:
+		var h := Person.new({"face": "tolga", "coat": Color("23262d"), "pants": Color("23262d"), "skin": Color("e6ad88"),
+			"hat": ["none", "fez"][i], "apron": Color("e8e2d4")})
+		h.position = pl.global_position + pl.global_transform.basis * Vector3(-0.5 + i, -0.05, -1.7)
+		ch.add_child(h)
+		await get_tree().process_frame
+		ch._holo_boya(h)
+		h.rotation.y = pl.rotation.y + [0.9, -0.5][i]
+		h.emote("stir_cup")
+	pl.face(pl.global_position + pl.global_transform.basis * Vector3(0, 1.0, -1.7))
+	await _sn(0.8)
+	await _kare("b_onluk")
+	await _sn(1.0)
+	await _kare("b_onluk2")
+	for k in ch.get_children():
+		if k.has_meta("hologram"):
+			k.queue_free()
+	await _sn(0.2)
+
+
 func _kare_b() -> void:
+	await _onluk_kare()
 	var c := ByzCity.CELL_START
 	await _yerles(c + Vector3(4.6, 0.05, 1.0), c + Vector3(0, 1.0, 0))
 	await _kare("b_hucre")

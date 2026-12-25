@@ -269,6 +269,12 @@ func _s_esya() -> void:
 	print("IZLE esya kitap Fatih'te t=%.1f" % t)
 	await _kare("kitap")
 	await _satirda("D12_F_FRANK", 60.0)
+	_gec = false
+	for i in 5:
+		await _sn(2.2)
+		await _kare("son_donus%d" % i)
+		print("IZLE esya sayfa=%s yolda=%s satir=%s" % [ch.hall.page.position.snapped(Vector3.ONE * 0.1), ch._geri_yolda, _satir.keys().back()])
+	_gec = true
 	print("IZLE esya hepsi bitti t=%.1f enhiz=%.2f %s serbest=%s" % [t, _hiz, _hiz_yer, ch.player.free_look])
 	await _sn(0.6)
 	await _kare("frenk")

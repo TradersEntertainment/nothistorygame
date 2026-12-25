@@ -236,6 +236,8 @@ func _run() -> void:
 		await get_tree().process_frame
 	meter.enabled = false            # yanaştı: gösterge ve hedef kalkar, süren söz oturduğu yerde dinlenir
 	hud.set_objective("")
+	if hud.chain_busy():             # önü karakanın bordası: söz bitene dek tahtaya bakılıyordu
+		_bak(balta.global_position + Vector3(0, 1.5, 0), 0.9)
 	while hud.chain_busy():          # kürek sözler bitmeden biterse sonraki replik üst üste binmesin
 		await get_tree().process_frame
 	phase = "alongside"

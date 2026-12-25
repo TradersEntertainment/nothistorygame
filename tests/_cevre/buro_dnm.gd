@@ -1,20 +1,20 @@
 extends Node3D
-## buro: hırdavat, minibüs ve çuval kuruluyor mu (betik hatası araması)
+## buro: tören zemini, düğün önü ve çuval kuruluyor mu (betik hatası araması)
 func _ready() -> void:
-	var t := Time.get_ticks_msec()
-	var s: Node3D = load("res://scripts/level/hardware_store.gd").new()
-	add_child(s)
-	print("DNM dukkan ", Time.get_ticks_msec() - t, " ms, dugum ", s.find_children("*", "", true, false).size())
-	t = Time.get_ticks_msec()
+	var T: GDScript = load("res://scripts/level/toren.gd")
 	var n := Node3D.new()
 	add_child(n)
-	load("res://scripts/level/buro_esya.gd").leblebi_cuvali(n, Vector3(20, 0, 20))
-	print("DNM cuval ", Time.get_ticks_msec() - t, " ms")
-	for q: Node in n.find_children("*", "MeshInstance3D", true, false):
-		print("DNM  ", q.name, " ", (q as MeshInstance3D).get_aabb())
-	for q: Node in s.find_children("*", "MeshInstance3D", true, false):
-		var m := (q as MeshInstance3D).mesh
-		if m and m.get_faces().size() > 180000:
-			print("DNM agir ", q.get_path(), " ", m.get_faces().size() / 3)
+	T.zemin(n, Vector3(8, 0, -50.8))
+	T.askerler(n, Vector3(8, 0, -50.8))
+	for q in n.get_children():
+		print("DNM ", q.name, " ", q.get_class())
+	await get_tree().process_frame
+	await get_tree().process_frame
+	for q in n.find_children("Spear", "Node3D", true, false):
+		print("DNM mizrak tam_dik=", q.get_meta("tam_dik", false), " eksen=", (q as Node3D).global_basis.y.snappedf(0.001))
+	var a := Node3D.new()
+	add_child(a)
+	load("res://scripts/level/avlu_esya.gd").kur(a)
+	print("DNM avlu ", a.get_child_count())
 	print("DNM bitti")
 	get_tree().quit()

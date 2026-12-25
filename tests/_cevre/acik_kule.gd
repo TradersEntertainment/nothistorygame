@@ -230,6 +230,10 @@ func _inis(v: Node3D) -> void:
 	if tur == "":
 		_yaz("KULE bilgi  %s inis yok (cikis=%s): geldigi yoldan iner" % [y, v.kayit["cikis"]])
 		return
+	if v.kayit.has("ic"):
+		var ice: float = ((v.inis["yer"] as Vector3) - (v.kayit["tepe"] as Vector3)).dot(v.kayit["ic"])
+		var dipte: float = ((v.kayit["dip"] as Vector3) - (v.kayit["tepe"] as Vector3)).dot(v.kayit["ic"])
+		_bak(ice > 1.5 and dipte > 0.0, "%s inis sehir yaninda: %.1f m iceride (merdivenin dibi %.1f m)" % [y, ice, dipte])
 	var ust := player.global_position.y
 	player.global_position = (v.kenar as Vector3) + Vector3(0, 0.1, 0)
 	player.velocity = Vector3.ZERO

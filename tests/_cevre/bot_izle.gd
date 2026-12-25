@@ -59,7 +59,7 @@ func kos() -> void:
 	get_tree().node_added.connect(_eklendi)
 	gozcu = Thread.new()
 	gozcu.start(_gozle)
-	GameState.autotest = true
+	GameState.autotest = not "--botsuz" in OS.get_cmdline_user_args()
 	GameState.change_scene("res://scenes/chapter%s.tscn" % b, false)
 	var t0 := Time.get_ticks_msec()
 	while true:
@@ -71,3 +71,24 @@ func kos() -> void:
 			sc.get("phase") if sc else "?", sc.get("_busy") if sc else "?", pl.global_position.snappedf(0.1) if is_instance_valid(pl) else "-",
 			pl.frozen if is_instance_valid(pl) else "-", String(hud._objective.text).left(50) if is_instance_valid(hud) else "-",
 			hud.get("simdiki") if is_instance_valid(hud) else "-"])
+		for q in OS.get_cmdline_user_args():
+			if q.begins_with("--yakin=") and sc:
+				_kisiler(sc, q.get_slice("=", 1).split_floats(","))
+
+
+## --yakin=x,z,r: o noktanın çevresinde kim var, ne yapıyor, hangi düğümün altında ("BK …")
+func _kisiler(sc: Node, d: PackedFloat64Array) -> void:
+	for n: Node in sc.find_children("*", "Node3D", true, false):
+		if not (n is Person or n is Soldier):
+			continue
+		var p: Vector3 = n.global_position
+		if Vector2(p.x - d[0], p.z - d[1]).length() > d[2]:
+			continue
+		var ust := ""
+		var k: Node = n.get_parent()
+		while k != null and k != sc:
+			ust += "<" + String(k.name)
+			k = k.get_parent()
+		var rg: Variant = n.get("rig")
+		print("BK %s yer=%s gorunur=%s is=%s kilit=%s spk=%s kurucu=%s meta=%s" % [n.name, p.snappedf(0.1), n.is_visible_in_tree(),
+			rg.get("activity") if rg else "?", rg.get("lock") if rg else "?", n.get_meta("spk", ""), ust, n.get_meta_list()])

@@ -170,11 +170,16 @@ void fragment() {
 	float t = floor(UV.x / 1.18);
 	c *= 0.9 + 0.13 * h1(vec2(t, 5.0));
 	vec2 q = vec2(UV.x, UV.y) * 2.3 + t * 7.0;
+	// Damar: ince, yer yer kaybolan boz teller ve geniş, sönük bulut (kalın çatlak çizgisi gibi duruyordu)
 	float d = abs(gur(q + 1.7 * gur(q * 0.8)) - 0.5);
-	c = mix(c, vec3(0.43, 0.43, 0.42), 0.42 * (1.0 - smoothstep(0.0, 0.055, d)));
+	float d2 = abs(gur(q * 2.7 + 2.1 * gur(q * 1.9 + 4.0)) - 0.5);
+	c *= 0.95 + 0.08 * gur(q * 0.55 + 3.0);
+	c = mix(c, vec3(0.50, 0.495, 0.48), 0.26 * (1.0 - smoothstep(0.0, 0.02, d)) * smoothstep(0.35, 0.65, gur(q * 0.9 + 8.0)));
+	c = mix(c, vec3(0.55, 0.54, 0.51), 0.16 * (1.0 - smoothstep(0.0, 0.03, d2)) * smoothstep(0.4, 0.7, gur(q * 1.4 + 2.0)));
 	c *= 0.93 + 0.12 * gur(wp.xz * 9.0 + wp.y * 11.0);
 	float dz = abs(fract(UV.x / 1.18) - 0.5) * 1.18;
-	c *= mix(0.42, 1.0, smoothstep(0.0, 0.011, 0.59 - dz));
+	float dpx = max(fwidth(UV.x), 0.0005);
+	c *= mix(1.0 - 0.45 * clamp(0.006 / dpx, 0.0, 1.0), 1.0, smoothstep(0.0, 0.005 + dpx, 0.59 - dz));      // taşların derzi: saç kalınlığı
 	c = mix(c, vec3(0.27, 0.25, 0.185), 0.65 * (1.0 - smoothstep(0.0, 0.1 + 0.07 * gur(vec2(UV.x * 5.0, 2.0)), COLOR.r)));      // dipte toprak
 	c = mix(c, vec3(0.16, 0.20, 0.13), 0.75 * COLOR.g * (0.6 + 0.4 * gur(vec2(UV.x * 7.0, 9.0))));      // su çizgisinde yosun
 	ALBEDO = c;
@@ -223,8 +228,9 @@ varying vec2 yer;
 //GUR
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; yer = VERTEX.xz; }
 float yuk(vec2 p) {
-	float r = length(p);
-	float h = 0.010 * sin(r * 19.0 - TIME * 6.5) * exp(-r * 0.75);
+	// Halkalar kusursuz daire değil: rüzgârla eğrilir, kırılır, kenara varmadan söner
+	float r = length(p) + 0.16 * (gur(p * 1.7 + vec2(TIME * 0.21, -TIME * 0.13)) - 0.5) + 0.05 * (gur(p * 5.3 - TIME * 0.3) - 0.5);
+	float h = 0.009 * sin(r * 19.0 - TIME * 6.5 + 1.3 * gur(p * 0.9)) * exp(-r * 1.15) * (0.35 + 0.9 * gur(p * 2.3 + 11.0 - TIME * 0.17));
 	h += 0.006 * sin(dot(p, vec2(5.1, 3.2)) + TIME * 1.7) + 0.005 * sin(dot(p, vec2(-3.7, 6.4)) + TIME * 2.1);
 	h += 0.012 * (gur(p * 3.1 + vec2(TIME * 0.35, -TIME * 0.22)) - 0.5);
 	return h;

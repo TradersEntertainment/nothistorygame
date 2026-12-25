@@ -29,7 +29,10 @@ static func tara(kok: Node, cift := false) -> void:
 			if v == null or nr == null or (nr as PackedVector3Array).is_empty():
 				continue
 			var k: int = (ix.size() if ix != null and ix.size() > 0 else v.size()) / 3
-			var adim := maxi(1, k / 400)
+			var adim := maxi(1, k / 400) | 1
+			var cl = a[Mesh.ARRAY_COLOR]
+			var hs := {}
+			var py := []
 			var ters := 0
 			var say := 0
 			var i := 0
@@ -42,9 +45,14 @@ static func tara(kok: Node, cift := false) -> void:
 					say += 1
 					if c.normalized().dot(nr[q[0]] + nr[q[1]] + nr[q[2]]) > 0.3:
 						ters += 1
+						if cl != null and cl.size() > 0:
+							var h: String = (cl[q[0]] as Color).to_html(false)
+							hs[h] = int(hs.get(h, 0)) + 1
+						if py.size() < 5:
+							py.append((v[q[0]] as Vector3).snappedf(0.01))
 				i += adim
 			top += 1
 			if say >= 4 and ters > say * 0.25:
 				var yer: Vector3 = (n as Node3D).global_position if n.is_inside_tree() else Vector3.ZERO
-				print("TERS%s %d/%d ucgen=%d %s y=%s" % ["C" if (m is BaseMaterial3D and (m as BaseMaterial3D).cull_mode != BaseMaterial3D.CULL_BACK) or m is ShaderMaterial else "", ters, say, k, str(n.get_path()).right(110), yer.snappedf(0.1)], " | ", (n.global_transform * n.get_aabb()) if n.is_inside_tree() else n.get_aabb(), " ", (m.albedo_color.to_html(false) if m is BaseMaterial3D else str(m)), " ", (m.next_pass != null) if m else "", " ata=", n.get_parent().get_meta_list(), " ", n.get_parent().get_child_count())
+				print("TERS%s %d/%d ucgen=%d %s y=%s" % ["C" if (m is BaseMaterial3D and (m as BaseMaterial3D).cull_mode != BaseMaterial3D.CULL_BACK) or m is ShaderMaterial else "", ters, say, k, str(n.get_path()).right(110), yer.snappedf(0.1)], " | ", (n.global_transform * n.get_aabb()) if n.is_inside_tree() else n.get_aabb(), " ", (m.albedo_color.to_html(false) if m is BaseMaterial3D else str(m)), " ", (m.next_pass != null) if m else "", " ata=", n.get_parent().get_meta_list(), " ", n.get_parent().get_child_count(), " renk=", hs if hs.size() < 9 else hs.size(), " yer=", py)
 	print("TERS bitti ag=%d" % top)

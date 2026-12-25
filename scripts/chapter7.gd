@@ -876,8 +876,10 @@ void fragment() {
 ## Kişinin modeli (GDeri) ilk _process'inde giyilir; malzeme ondan önce konunca bebeğe gidiyor, hologram renkli, gerçek Tolga
 ## gibi duruyordu. Önce model giydirilir, sonra boyanır
 func _holo_boya(holo: Person) -> void:
-	load("res://scripts/npc/g_deri.gd").hemen(holo)
+	var gd: Node3D = load("res://scripts/npc/g_deri.gd").hemen(holo)
 	holo.set_meta("hologram", true)
+	if gd and holo.apron.a > 0.0:
+		_onluk_giydir(gd, holo.apron)
 	var g := Shader.new()
 	g.code = HOLO_KOD
 	for n in holo.find_children("*", "MeshInstance3D", true, false):
@@ -901,6 +903,84 @@ func _holo_boya(holo: Person) -> void:
 				m.set_shader_parameter("doku", t)
 				m.set_shader_parameter("dokulu", 1.0)
 			mi.set_surface_override_material(i, m)
+
+
+## "Önlük takmış": Tolga'nın modelinde önlük yok, hologram önlüksüz çıkıyordu. Göğüslük, etek, boyun ve bel bağı modelin
+## iskeletine bağlı kumaş olarak giydirilir. Satır: yükseklik, öndeki en ileri nokta, yana kavis, yarı en (model ölçüsü)
+func _onluk_giydir(gd: Node3D, renk: Color) -> void:
+	var govde: MeshInstance3D = null
+	var sk: Skeleton3D = null
+	for n in gd.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.skin != null and mi.get_node_or_null(mi.skeleton) is Skeleton3D:
+			govde = mi
+			sk = mi.get_node(mi.skeleton)
+			break
+	if govde == null:
+		return
+	var sira := {}
+	for i in govde.skin.get_bind_count():
+		var ad := str(govde.skin.get_bind_name(i))
+		sira[ad if ad != "" else sk.get_bone_name(govde.skin.get_bind_bone(i))] = i
+	if not (sira.has("Pelvis") and sira.has("Spine01") and sira.has("Spine02")):
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var kose := func(p: Vector3, n: Vector3) -> void:
+		var a := smoothstep(0.46, 0.56, p.y)
+		var b := smoothstep(0.56, 0.66, p.y)
+		st.set_normal(n)
+		st.set_bones(PackedInt32Array([sira["Pelvis"], sira["Spine01"], sira["Spine02"], 0]))
+		st.set_weights(PackedFloat32Array([1.0 - a, a * (1.0 - b), a * b, 0.0]))
+		st.add_vertex(p)
+	# Dış yüz ve iç yüz: a-b alt kenar, c-d üst kenar
+	var dort := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+		var n: Vector3 = (b - a).cross(c - a).normalized()
+		if n.dot(Vector3((a.x + d.x) * 0.5 + 0.02, 0.0, (a.z + d.z) * 0.5)) < 0.0:
+			n = -n
+		var duz := (b - a).cross(c - a).dot(n) < 0.0      # ön yüz saat yönünde
+		for t: Array in ([[a, b, c], [b, d, c]] if duz else [[a, c, b], [b, c, d]]):
+			for p: Vector3 in t:
+				kose.call(p, n)
+			for k in [0, 2, 1]:
+				kose.call(t[k] - n * 0.003, -n)
+	var satir: Array = [[0.285, 0.118, 2.0, 0.108], [0.35, 0.118, 2.2, 0.114], [0.42, 0.120, 2.6, 0.118], [0.48, 0.128, 3.4, 0.120],
+		[0.535, 0.133, 4.0, 0.120], [0.55, 0.133, 4.0, 0.092], [0.58, 0.129, 4.2, 0.076], [0.62, 0.118, 4.4, 0.070],
+		[0.66, 0.105, 3.8, 0.066], [0.705, 0.091, 3.2, 0.062]]
+	for y in satir.size() - 1:
+		for k in 10:
+			var p: Array[Vector3] = []
+			for u: Array in [[y, k], [y, k + 1], [y + 1, k], [y + 1, k + 1]]:
+				var r: Array = satir[u[0]]
+				var z: float = r[3] * (u[1] / 5.0 - 1.0)
+				# Eteğin kumaşı hafif dalgalı; bele çıktıkça düzelir
+				var dalga: float = sin(u[1] * 1.9 + 0.6) * 0.005 * clampf((0.50 - r[0]) / 0.2, 0.0, 1.0)
+				p.append(Vector3(r[1] - r[2] * z * z + dalga, r[0], z))
+			dort.call(p[0], p[1], p[2], p[3])
+	# Boyun bağı: göğüslüğün iki üst köşesinden ense arkasına
+	var yol: Array[Vector3] = [Vector3(0.079, 0.700, 0.056), Vector3(0.064, 0.735, 0.054), Vector3(0.052, 0.770, 0.050),
+		Vector3(0.020, 0.800, 0.050), Vector3(-0.020, 0.808, 0.046), Vector3(-0.050, 0.802, 0.028), Vector3(-0.060, 0.800, 0.0)]
+	for yan: float in [1.0, -1.0]:
+		for i in yol.size() - 1:
+			var a := Vector3(yol[i].x, yol[i].y, yol[i].z * yan)
+			var b := Vector3(yol[i + 1].x, yol[i + 1].y, yol[i + 1].z * yan)
+			dort.call(a - Vector3(0, 0, 0.006), b - Vector3(0, 0, 0.006), a + Vector3(0, 0, 0.006), b + Vector3(0, 0, 0.006))
+	# Bel bağı: eteğin iki ucundan arkaya
+	for i in 15:
+		var u0 := deg_to_rad(56.0 + i * 248.0 / 15.0)
+		var u1 := deg_to_rad(56.0 + (i + 1) * 248.0 / 15.0)
+		var r0 := 0.132 + 0.012 * absf(sin(u0))
+		var r1 := 0.132 + 0.012 * absf(sin(u1))
+		dort.call(Vector3(cos(u0) * r0, 0.528, sin(u0) * r0), Vector3(cos(u1) * r1, 0.528, sin(u1) * r1),
+			Vector3(cos(u0) * r0, 0.542, sin(u0) * r0), Vector3(cos(u1) * r1, 0.542, sin(u1) * r1))
+	var o := MeshInstance3D.new()
+	o.name = "Onluk"
+	o.mesh = st.commit()
+	o.material_override = Props.mat(renk)
+	o.skin = govde.skin
+	govde.get_parent().add_child(o)
+	o.transform = govde.transform
+	o.skeleton = o.get_path_to(sk)
 
 
 ## Hologramın elindeki iş: hücrede form okur, termos takasında termosu uzatır, eşya göstermeden yamak olduysa yıkadığı kâseye bakar

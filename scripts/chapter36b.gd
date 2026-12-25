@@ -1656,6 +1656,9 @@ func _back_inside() -> void:
 		var po = (walls as SurSetSahne).kesim["parca"].get("poterna")
 		if po != null:
 			po.ac(false, false)      # içeride: poterna arkalarından kapandı
+			# Dış surun örtücüsü kapı boşluğunu da kaplıyor: kanat içeriden çizilmiyor, kapalı kapı açık görünüyordu
+			for g in po.kanat.find_children("*", "GeometryInstance3D", true, false):
+				(g as GeometryInstance3D).ignore_occlusion_culling = true
 	# İçeride: peribolos, kapının arkası. Adamlar sayılır.
 	player.global_position = Vector3(LANE_X + 0.6, 0.05, 9.0)
 	giust.global_position = Vector3(LANE_X - 1.2, 0.0, 10.2)

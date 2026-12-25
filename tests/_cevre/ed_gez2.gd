@@ -43,6 +43,8 @@ func _ready() -> void:
 		ch.hud.set_underwater(false)
 	for s: String in liste:
 		var p := s.split(",")
+		if p[0] == "KAL":
+			continue
 		if p[0] == "TARA":                        # zemin boşluğu taraması (ed_zemin.gd)
 			var ds: Array = get_tree().root.find_children("*", "SiegeField", true, false)
 			for i in 9000:
@@ -97,6 +99,11 @@ func _ready() -> void:
 			continue
 		await _cek(kp, pl, cam, p[0], x * _nok(float(p[1]), float(p[2]), p[5]), x * _nok(float(p[3]), float(p[4]), p[6]), float(p[7]))
 	print("GEZ bitti")
+	if "KAL" in liste:                      # kapak_aday --tur: sıradaki bölüme geçilecek, oyun kapanmasın
+		get_tree().paused = false
+		cam.queue_free()
+		queue_free()
+		return
 	get_tree().quit()
 
 

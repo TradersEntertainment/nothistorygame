@@ -289,14 +289,15 @@ static func _mizrak_ag(boy: float, r: float) -> Array:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var orta := Vector3(0, h1, 0)
 	for tri: Array in [[B, F, L], [B, R, F], [B, K, R], [B, L, K], [T, L, F], [T, F, R], [T, R, K], [T, K, L]]:
-		# Yüz normali dışa (ucun ekseninden uzağa): sarım yönünden bağımsız
+		# Yüz normali dışa (ucun ekseninden uzağa); sarım da ona uyar (Godot: ön yüz saat yönünde). Ters sarımda iki yüzlü malzeme
+		# normali çeviriyor, demir uç ışığın öbür yanından aydınlanıyordu
 		var a: Vector3 = tri[0]
 		var b: Vector3 = tri[1]
 		var c: Vector3 = tri[2]
 		var n := (b - a).cross(c - a).normalized()
 		if n.dot((a + b + c) / 3.0 - orta) < 0.0:
 			n = -n
-		for v: Vector3 in tri:
+		for v: Vector3 in ([a, c, b] if (b - a).cross(c - a).dot(n) > 0.0 else [a, b, c]):
 			st.set_normal(n)
 			st.add_vertex(v)
 	var uc := st.commit()

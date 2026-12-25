@@ -178,7 +178,7 @@ static func _dairede(p: Vector2, dd: Array) -> bool:
 
 ## Sahnede KURULU yapılardan nokta satırları: {"id", "tepe" (ayak), "dip" (çıkışın başladığı yer), "yol" [ara noktalar],
 ## "cikis": "rampa"|"basamak"|"yamac"|"dip", "tur": söz türü, "orta" (kameranın dolaştığı eksen), "yor", "bak"}; hepsi sahne
-## (global) koordinatında. "dip" çıkışı: o yapının tepesine bugün çıkış yok, bakış yapının dibinden başlar.
+## (global) koordinatında. "ic": surlarda şehir yanı; iniş yalnız o yana kurulur (iki sur arasında kapalı kalınmaz). "dip" çıkışı: o yapının tepesine bugün çıkış yok, bakış yapının dibinden başlar.
 static func noktalar(sahne: Node) -> Array:
 	var out: Array = []
 	var yigin: Array = [[sahne, 0]]
@@ -211,6 +211,8 @@ static func _satir(out: Array, d: Dictionary, x: Transform3D) -> void:
 	d["yol"] = yol
 	for k: String in ["tepe", "dip", "orta", "bak"]:
 		d[k] = x * (d[k] as Vector3)
+	if d.has("ic"):
+		d["ic"] = (x.basis * (d["ic"] as Vector3)).normalized()
 	out.append(d)
 
 
@@ -323,7 +325,7 @@ static func _v2_kapi(it: Dictionary, h: Node3D, id_: String, kapi: String, out: 
 		return
 	var ust: Vector3 = cl[1][1]
 	_satir(out, {"id": id_, "tur": "ust", "cikis": "basamak", "dip": cl[0][0], "yol": [cl[0][1]], "tepe": ust + Vector3(0, 0, 0.6),
-		"orta": ust + Vector3(0, 11.0, 0), "yor": 4.0, "bak": Vector3(ust.x, 0, 200)}, h.global_transform)
+		"orta": ust + Vector3(0, 11.0, 0), "yor": 4.0, "bak": Vector3(ust.x, 0, 200), "ic": Vector3(0, 0, -1)}, h.global_transform)
 
 
 ## Bozdoğan: iki uçta taş merdiven, üstte su yolu; bakış yeri şehre yakın uçtan dörtte bir içeride
@@ -359,7 +361,7 @@ static func _v2_galata(it: Dictionary, h: Node3D, out: Array) -> void:
 	var u: Vector3 = cl[0][1]
 	var t := Vector3(u.x, u.y, 0.1)
 	_satir(out, {"id": "galata", "tur": "ust", "cikis": "basamak", "dip": cl[0][0], "yol": [u], "tepe": t,
-		"orta": t + Vector3(0, 12.0, 0), "yor": 4.0, "bak": Vector3(u.x, 0, 160)}, h.global_transform)
+		"orta": t + Vector3(0, 12.0, 0), "yor": 4.0, "bak": Vector3(u.x, 0, 160), "ic": Vector3(0, 0, signf((cl[0][0] as Vector3).z - t.z))}, h.global_transform)
 
 
 static var _rumeli := {}
@@ -628,9 +630,11 @@ func _yere(kn: Vector3, y: Vector3, d: float) -> Dictionary:
 	return {"p": p}
 
 
-## Zemin mi (dam, saçak, su değil): v2'de arazinin yüksekliğiyle, eski sahnelerde çıkışın dibiyle karşılaştırılır
+## Zemin mi (dam, saçak, su değil; surda şehir yanı): v2'de arazinin yüksekliğiyle, eski sahnelerde çıkışın dibiyle karşılaştırılır
 func _yer_mi(p: Vector3) -> bool:
 	var dip: Vector3 = kayit["dip"]
+	if kayit.has("ic") and (p - (kayit["tepe"] as Vector3)).dot(kayit["ic"]) < 1.5:
+		return false
 	if IstSehir.v2 and is_instance_valid(IstSehir.active) and yer != "rumeli":
 		var q := (IstSehir.active.get_parent() as Node3D).global_transform.affine_inverse() * p
 		return absf(IstGeo.h(q.x, q.z) - q.y) < 0.9 and not IstGeo.su(q.x, q.z)
