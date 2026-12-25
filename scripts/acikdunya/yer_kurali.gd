@@ -151,6 +151,7 @@ static func trespass_gibi(sahne: Node, p_player: Player, p_hud: Hud, p_inside :=
 
 
 func _ready() -> void:      # Trespass'ın üç hazır savunucusu kurulmaz: nöbetçi bölgenin sahibine göre, gerekince kurulur
+	add_to_group("yer_kurali")
 	_goz = Goz.new()
 	hud.add_child(_goz)
 	player.interacted.connect(_etkilesim)
@@ -163,8 +164,18 @@ func _exit_tree() -> void:
 			g.queue_free()
 	if is_instance_valid(_goz):
 		_goz.queue_free()
-	if is_instance_valid(player) and player.zone_focus == ETKILESIM:
+	if not is_instance_valid(player):
+		return
+	if player.zone_focus == ETKILESIM:
 		player.zone_focus = ""
+	# Yakalanırken ya da saklanırken kaldırılırsa oyuncu donuk, ekran karanlık kalmasın
+	if not _gizli.is_empty():
+		_cik(false)
+	if _busy:
+		player.frozen = false
+		if is_instance_valid(hud) and hud.is_inside_tree():
+			hud.clear_card()
+			hud.fade_to(0.0, 0.3)
 
 
 # ================================================================ dışarıya açık
@@ -263,6 +274,12 @@ func _kare(delta: float) -> void:
 			_qte_yaz("")
 		if _kov_kutu:
 			_kov_yaz(0.0, false)
+		# Ara sahnenin ve düellonun içinde bizim nöbetçimiz dikilip durmaz; iş baştan başlar
+		if (kademe != SAKIN or _acik_kadro) and (hud.cinematic or player.combat):
+			kusku = 0.0
+			_kademe_ol(SAKIN)
+			_hepsi_sil()
+			_goz.goster(0.0, SAKIN)
 		return
 	_af = maxf(0.0, _af - delta)
 	if not _gizli.is_empty():
@@ -472,7 +489,7 @@ func _tara_adim() -> void:
 ## Oyuncuyu gören en yakın nöbetçi (sahnenin askeri ya da bizimki); görüş: uzaklık, yüzünün döndüğü yan, aradaki duvar
 func _bakan() -> Node3D:
 	_goren_u = INF
-	if not _gizli.is_empty() and String(_gizli["tur"]) == "saman" and not _gizli_gorundu:
+	if _samanda():
 		return null
 	var adaylar: Array = []
 	var pp := player.global_position
@@ -501,6 +518,11 @@ func _bakan() -> Node3D:
 	return null
 
 
+## Samana görülmeden girdi mi
+func _samanda() -> bool:
+	return not _gizli.is_empty() and String(_gizli["tur"]) == "saman" and not _gizli_gorundu
+
+
 func _goruyor(n: Node3D) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(n.global_position + Vector3(0, 1.6, 0), player.global_position + Vector3(0, maxf(0.6, player.eye_height - 0.1), 0), 1)
 	q.exclude = [player.get_rid()]
@@ -520,6 +542,8 @@ func _supheyi_isle(dt: float, kk: int, kizgin: float) -> void:
 		return
 	if _af > 0.0:
 		kusku = maxf(0.0, kusku - 30.0 * dt)
+		return
+	if kademe <= BAKIS and (hud.line_open or hud.is_choosing()):      # biriyle konuşurken üstüne gelinmez
 		return
 	var art := 0.0
 	if _goren != null:
@@ -839,13 +863,16 @@ func _kov_isle(dt: float, p: Vector3, kk: int) -> void:
 	var uzak := en > 13.0
 	if (_goren == null or en > 24.0) and uzak:
 		_kayip += dt * (2.0 if not _gizli.is_empty() else 1.0)
-	elif not _gizli.is_empty() and String(_gizli["tur"]) == "saman" and not _gizli_gorundu:
+	elif _samanda():
 		_kayip += dt * 2.0
 	else:
 		_kayip = maxf(0.0, _kayip - dt)
 	_ayri_t = _ayri_t + dt if kk <= Yer.GOZ and String(bolge.get("tur", "")) != "" or bolge.is_empty() else 0.0
 	if _kayip > 5.0 or (_ayri_t > 9.0 and en > 6.0):
 		_ara()
+		return
+	if _samanda():      # yanından geçer, bulamaz
+		_tut = 0.0
 		return
 	for k: Dictionary in _kadro.get(_son_sahip, []):
 		if String(k["gorev"]) == "kova" and _yatay(k["n"], p) < 1.45 and absf((k["n"] as Node3D).global_position.y - p.y) < 1.4 and _goruyor(k["n"]):

@@ -265,7 +265,14 @@ func _yasak_yer() -> void:
 	await _git(Vector3(0, 0, 12), 3.0, 8.0)
 	ok = await _bekle(40.0, func() -> bool: return yk.caught == 1 and not yk._busy)
 	_say("Trespass bağlantısıyla aynı", ok and pl.global_position.distance_to(Vector3(-9, 0, -9)) < 1.0 and yk is Trespass)
-	# 9) kalabalığa karışma
+	# 9) yakalanırken kural kaldırılırsa oyuncu donuk, ekran karanlık kalmaz
+	await _yeni(yasak)
+	await _git(Vector3(0, 0, 14), 3.0, 8.0)
+	ok = await _bekle(60.0, func() -> bool: return "yakalandi" in iz)
+	yk.queue_free()
+	await _bekle(1.5, func() -> bool: return false)
+	_say("yakalanırken kaldırıldı", ok and not pl.frozen and not hud.is_faded())
+	# 10) kalabalığa karışma
 	await _yeni({"sahip": "O", "O": [Yer.GOZ, Yer.GOZ], "kagit": [], "kilik": true}, {"kalabalik": func(_p: Vector3) -> int: return 4})
 	await _git(Vector3(0, 0, 8), 3.0, 5.0)
 	await _bekle(0.5, func() -> bool: return false)
