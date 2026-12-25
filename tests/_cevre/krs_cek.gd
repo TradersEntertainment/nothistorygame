@@ -108,7 +108,7 @@ func _aday_say() -> void:
 func _kendi() -> void:
 	k.ayar.erase("gece")
 	k.acik = true
-	k._sayac = 0.5
+	k._sayac = k._aralik
 	Input.action_press("move_forward")
 	var son := Time.get_ticks_msec() + 25000
 	while k.canli() == "" and Time.get_ticks_msec() < son:
@@ -171,8 +171,12 @@ func _olay(ad: String) -> void:
 	if ad == "tellal":
 		k.ayarla({"donem": "conq", "bolum": "31o"})
 	pl.frozen = false
-	var yakin := 9.0 if t.has("yol") else 3.4
+	var yakin := 9.0 if t.has("yol") else (3.4 if ad == "araba" else 2.3)
 	var y := _yer(pl.global_position, float(t["r"]), yakin)
+	for i in 12:      # yürüyenlerin yolu açık bir yer
+		if y.is_empty() or not t.has("yol") or k.hat_bul(y[0], 8.0).size() > 3:
+			break
+		y = _yer(pl.global_position + Vector3(randf_range(-14, 14), 0, randf_range(-14, 14)), float(t["r"]), yakin)
 	if y.is_empty():
 		_yaz("%s yer yok" % ad)
 		return

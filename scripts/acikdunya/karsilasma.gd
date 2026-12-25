@@ -24,6 +24,7 @@ const YB := preload("res://scripts/acikdunya/yer_bolgeleri.gd")
 const YOL_YOL := "res://scripts/acikdunya/yol.gd"
 const GUN_YOL := "res://scripts/acikdunya/gun_akisi.gd"
 const YAN_YOL := "res://scripts/acikdunya/yan_is.gd"
+const KADRO := "res://assets/models/g/kadro/%s.glb"
 const GRUP := "yol_karsilasma"
 const SON := ":krs"                # etkileşim kimliklerinin soneki: baştaki ad Quests ve Hud.show_reaction'ın tanıdığı kişi olabilir ("dervish:krs")
 const YAKIN := 26.0                # olay en az bu uzaklıkta kurulur
@@ -197,12 +198,19 @@ func _donem(cag: String, v: Array) -> String:
 	return "conq" if not v.is_empty() and v[0] + v[1] / 24.0 >= GOK.gun(29, 5) + 8.0 / 24.0 else cag
 
 
-## Verilmediyse gece mi: akan gün → bitmiş bölümde takvim → sahnenin sokak hayatı → takvim
+## Verilmediyse gece mi: akan gün → sahnedeki ordugâhın ya da şehrin görünen ışığı → bitmiş bölümde takvim → sokak hayatı → takvim
 func _gece_mi(b: String) -> bool:
 	if ResourceLoader.has_cached(GUN_YOL):
 		var g: Variant = load(GUN_YOL).get("ornek")
 		if is_instance_valid(g):
 			return bool(g.call("gece_mi"))
+	for n in _pl.get_parent().get_children():      # 43o akşamüstü başlar, gece biter: oyuncunun gördüğü gök geçerli
+		if n is CampDay:
+			return (n as CampDay).gece
+		if n is ByzCity:
+			var gunes: Variant = n.get("_sun")
+			if is_instance_valid(gunes):
+				return not (gunes as Node3D).visible
 	var m := _yol_evre() == 1
 	var v := _vakit(b, m)
 	var goz: Node = _hud.street_eye if _hud else null
@@ -302,6 +310,14 @@ func _onden(t: Dictionary) -> void:
 		var y := EsyaModel.dosya(a)
 		if not _istek.has(y) and EsyaModel.var_mi(a) and ResourceLoader.load_threaded_request(y, "", true) == OK:
 			_istek[y] = null
+	# Kişilerin gövdeleri de: her biri ilk kurulduğu karede diskten okunuyordu (tellalın karesi 260 ms)
+	var c := _baglam()
+	var ad: String = OL.TABLO.find_key(t)
+	var osm: bool = c["yer"] == "CAMP" or c["donem"] == "pre" or (c["donem"] == "conq" and ad in ["devriye", "tellal"])
+	for a: String in (OL.KADRO.get(ad, [[], []]) as Array)[0 if osm else 1]:
+		var y := KADRO % a
+		if not _istek.has(y) and not ResourceLoader.has_cached(y) and ResourceLoader.exists(y) and ResourceLoader.load_threaded_request(y) == OK:
+			_istek[y] = null
 
 
 func _yuklendi(t: Dictionary) -> bool:
@@ -309,7 +325,8 @@ func _yuklendi(t: Dictionary) -> bool:
 		if _istek[y] == null:
 			if ResourceLoader.load_threaded_get_status(y) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 				return false
-			_istek[y] = ResourceLoader.load_threaded_get(y)
+			var d := ResourceLoader.load_threaded_get(y)
+			_istek[y] = d if d != null else false      # okunamadıysa bir daha sorulmaz
 	return GModel.hazir_mi(t.get("model", []))
 
 
@@ -359,7 +376,7 @@ func yerel_y(kok: Node3D, x: float, z: float) -> float:
 	return kok.to_local(Vector3(0, zemin(kok.to_global(Vector3(x, 0.4, z))), 0)).y
 
 
-## Boş, düz, üstü açık, kuru yer mi: evetse zemine oturmuş nokta, değilse INF
+## Boş, düz, üstü açık, kuru, çevresi de aynı düzeyde yer mi: evetse zemine oturmuş nokta, değilse INF
 func _uygun_yer(q: Vector3, r: float) -> Vector3:
 	var gy := _pl.global_position.y
 	var h := _isin(Vector3(q.x, gy + 6.0, q.z), Vector3(q.x, gy - 14.0, q.z))
@@ -385,6 +402,12 @@ func _uygun_yer(q: Vector3, r: float) -> Vector3:
 	_sorgu.exclude = [_pl.get_rid()]
 	if not get_world_3d().direct_space_state.intersect_shape(_sorgu, 1).is_empty():
 		return Vector3.INF
+	# Dam, çadır tepesi, rıhtım kenarı: birkaç adım ötesi boşluksa oraya kurulmaz (duvar boşluk sayılmaz)
+	for k in 6:
+		var a := k * TAU / 6.0 + 0.3
+		var s := Vector3(p.x + cos(a) * (r + 2.2), ust + 1.2, p.z + sin(a) * (r + 2.2))
+		if _isin(Vector3(p.x, ust + 1.2, p.z), s).is_empty() and _isin(s, s + Vector3(0, -2.5, 0)).is_empty():
+			return Vector3.INF
 	for g in ["persons", "soldiers"]:
 		for n in get_tree().get_nodes_in_group(g):
 			if (n as Node3D).global_position.distance_squared_to(p) < (r + 1.2) * (r + 1.2):
@@ -458,7 +481,8 @@ func _yer_bul(t: Dictionary, gizli := true) -> Dictionary:
 	return {} if h.is_empty() else {"p": p, "hat": h}
 
 
-## Yürüyenlerin yolu: ağ varsa ağdan, yoksa oyuncunun yanından geçen düz çizginin açık kısmı. en_az metreden kısaysa boş
+## Yürüyenlerin yolu: ağ varsa ağdan, yoksa oyuncunun yanından geçen düz çizginin açık kısmı; o kapalıysa rastgele bir yönün.
+## en_az metreden kısaysa boş
 func hat_bul(p: Vector3, en_az: float) -> PackedVector3Array:
 	var gp := _pl.global_position
 	var yon := Vector3(gp.x - p.x, 0, gp.z - p.z)
@@ -476,6 +500,15 @@ func hat_bul(p: Vector3, en_az: float) -> PackedVector3Array:
 			ara = y["nokta"]
 	if ara.size() < 2:
 		ara = PackedVector2Array([Vector2(p.x, p.z), Vector2(yan.x, yan.z), Vector2(hedef.x, hedef.z)])
+	var h := _cizgi(p, ara, en_az)
+	if h.is_empty():      # ağsız şehirde düz çizgi hep bir eve çarpıyor, devriye hiç çıkmıyordu
+		var s := p + yon.rotated(Vector3.UP, randf_range(-1.4, 1.4)) * maxf(24.0, en_az + 1.0)
+		h = _cizgi(p, PackedVector2Array([Vector2(p.x, p.z), Vector2(s.x, s.z)]), en_az)
+	return h
+
+
+## Çizginin baştan kesintisiz yürünen kısmı (zemine oturmuş noktalar)
+func _cizgi(p: Vector3, ara: PackedVector2Array, en_az: float) -> PackedVector3Array:
 	var out := PackedVector3Array([p])
 	var son := p
 	var boy := 0.0
@@ -659,6 +692,9 @@ func temizle() -> void:
 		if is_instance_valid(n):
 			n.queue_free()
 	o.birak()
+	for y: String in _istek.keys():      # gövdeleri giyen tutuyor; giyilmeyen bellekte kalmasın
+		if _istek[y] != null and y.begins_with(KADRO.get_base_dir()):
+			_istek.erase(y)
 
 
 # ---------------------------------------------------------------- söz, istem, karşılık

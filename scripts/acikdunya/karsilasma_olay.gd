@@ -22,7 +22,14 @@ const TABLO := {
 	"hattat": {"tur": "yan", "yer": ["CAMP"], "donem": ["siege"], "r": 2.0, "gece": false, "tolga": true, "model": ["edirne_yazi_masasi"]},
 	# Tellalın tek sözü 31o'nun (30 Mayıs) fermanı: 39o'da (29 Mayıs akşamı) bir gün erken duyuluyordu
 	"tellal": {"tur": "yuruyen", "yer": ["BYZ"], "donem": ["conq"], "bolum": ["31o"], "r": 1.6, "yol": 16.0, "gece": false},
-	"ulak": {"tur": "yuruyen", "yer": ["CAMP"], "donem": ["siege"], "r": 2.0, "yol": 46.0, "gece": false},
+	"ulak": {"tur": "yuruyen", "yer": ["CAMP"], "donem": ["siege"], "r": 2.0, "yol": 32.0, "gece": false},
+}
+## Olayın kişilerinin giydiği gövdeler [Osmanlı, Bizans]: önden okunur (karsilasma.gd _onden)
+const KADRO := {
+	"keci": [["osm_sarikli_sivil"], ["biz_erkek3"]], "araba": [["osmanli_isci"], ["hamal2"]], "satici": [["asker_yeniceri_mavi"], ["balikci", "biz_erkek3"]],
+	"devriye": [["asker_yeniceri_mavi"], ["biz_mizrakci2", "biz_muhafiz2"]], "cocuk": [[], ["biz_cocuk", "biz_kadin3"]], "balikci": [[], ["balikci"]],
+	"dervis": [["dervis"], []], "kedi": [[], ["biz_cocuk"]], "hamal": [[], ["hamal2"]], "hattat": [["osm_ulema"], []],
+	"tellal": [["osm_sarikli_sivil", "osmanli_isci"], []], "ulak": [["asker_yeniceri_kirmizi"], []],
 }
 const AKCE := {"keci": 3, "araba": 4, "hamal": 2, "top": 2}
 
@@ -219,7 +226,7 @@ static func kur(ad: String, m: Node3D, o: Olay) -> Array:
 			o.faz = "batik"
 			return [func(): _araba_kur(m, o), func():
 				v["sahip"] = _koy(m, o, "osm_isci" if osm else "hamal", ARABA_ADAM, 0.0, -90.0, 2, "6b5a3c")
-				Stage.grip_hold(v["sahip"], v["araba"], [Vector3(0.9, 0.31, -0.3), Vector3(0.9, 0.31, 0.3)], -1.0, 0.16, {"eksen": Vector3.RIGHT, "r": 0.024})]
+				Stage.grip_hold(v["sahip"], v["araba"], ARABA_KOL, -1.0, ARABA_EGIL, {"eksen": Vector3(0.86, -0.5, 0), "r": 0.034})]
 		"satici":
 			o.faz = "kavga"
 			if o.c["yer"] == "CAMP":
@@ -230,7 +237,7 @@ static func kur(ad: String, m: Node3D, o: Olay) -> Array:
 				v["a"] = _koy(m, o, "biz_sivil" if gal else "biz_balikci", -0.85, 0.0, 90.0, 3, "5a3a4a" if gal else "")
 				if not gal:
 					(v["a"] as Node3D).carry("basket")
-					_balik_yigini((v["a"] as Node3D).get("_carried"), Vector3(0, 0.045, 0), 0.19, 3)
+					_balik_yigini((v["a"] as Node3D).get("_carried"), Vector3(0, 0.07, 0), 0.18, 3)
 				_kose(m, o, -1.35, -0.75, 2 if gal else 0), func():
 				v["b"] = _koy(m, o, "biz_sivil", 0.85, 0.0, -90.0, 4, "4a5a6a")
 				_kose(m, o, 1.35, -0.7, 1)
@@ -276,7 +283,7 @@ static func kur(ad: String, m: Node3D, o: Olay) -> Array:
 			return [func():
 				v["a"] = _koy(m, o, "biz_balikci", 0.0, 0.0, 0.0, 9)
 				(v["a"] as Node3D).carry("basket")
-				_balik_yigini((v["a"] as Node3D).get("_carried"), Vector3(0, 0.045, 0), 0.19, 5)
+				_balik_yigini((v["a"] as Node3D).get("_carried"), Vector3(0, 0.07, 0), 0.18, 5)
 				_alan(o, o.kok, "fishmonger", Vector3(1.2, 1.9, 1.2), o.kok.to_local((v["a"] as Node3D).global_position) + Vector3(0, 0.95, 0))]
 		"dervis":
 			o.faz = "otur"
@@ -341,8 +348,10 @@ static func _keci_kur(m: Node3D, o: Olay) -> void:
 	_alan(o, g, "keci", Vector3(1.0, 1.1, 1.3), Vector3(0, 0.5, 0))
 
 
-const ARABA_ADAM := 1.08        # sahibinin arabaya uzaklığı (kolların ucunda durur)
-const ARABA_ACI := 19.0         # kollar kalkıkken kasanın eğimi
+const ARABA_ADAM := 0.96        # sahibinin arabaya uzaklığı (kolların arasında, ucunda durur)
+const ARABA_ACI := 25.0         # kollar kalkıkken kasanın eğimi: 19 derecede uçlar 65 cm'de kalıyor, el kola yetişmiyordu
+const ARABA_EGIL := 0.28        # iterken öne eğilmesi (radyan)
+const ARABA_KOL: Array = [Vector3(0.82, 0.335, -0.265), Vector3(0.82, 0.335, 0.265)]      # modelin kol sapı (arabanın yereli)
 
 ## Kasa eğilince dingil de iner: tekerleğin zeminde kalması için gereken yükseklik (dingil x -0,31, yarıçap 0,365)
 static func _teker_y(aci: float) -> float:
@@ -562,7 +571,7 @@ static func _t_araba(m: Node3D, o: Olay, dt: float) -> void:
 					o.v["cagri"] = true
 					Audio.sfx_at("heave_shout", s, -6.0)
 			if tutuyor or it > 0.0 or o.v.get("cubuk", false):
-				m._hud.set_red_progress(it, " ")
+				m._hud.set_red_progress(it, m.yazi("UI_KRS_CUBUK", " "))
 				o.v["cubuk"] = it > 0.0
 			o.v["it"] = it
 			# Yüklendikçe tekerlek yerinden oynar, bırakınca geri oturur

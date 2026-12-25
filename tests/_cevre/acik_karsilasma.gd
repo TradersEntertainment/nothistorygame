@@ -269,6 +269,27 @@ func _gece_eli() -> void:
 		var er: Array = k.olay().v["er"]
 		var uc: Node = er[0].find_child("TorchTip" if y == "CAMP" else "Fanari", true, false)
 		_bak(uc != null and uc.get_child_count() > 0 and er[1].find_child("Spear*", true, false) != null, "gece devriyesi %s: öndekinde %s, ikincide mızrak" % [y, uc.name if uc else "YOK"])
+	# Arabanın sahibi kolları gerçekten tutuyor mu: omuzdan sapa kol boyu yetiyor mu, elinin kemiği sapa ne kadar yakın
+	for y in ["CAMP", "BYZ"]:
+		k.ayarla({"yer": y, "donem": "siege", "gece": false})
+		k.cagir("araba", Vector3(0, 0, -20))
+		await _hazir_bekle()
+		await _sn(1.2)
+		var v: Dictionary = k.olay().v
+		var acik: float = Stage.grip(v["sahip"], v["araba"], OL.ARABA_KOL, {"eksen": Vector3(0.86, -0.5, 0), "r": 0.034})
+		var el := []
+		for sk: Skeleton3D in v["sahip"].find_children("*", "Skeleton3D", true, false):
+			for b in sk.get_bone_count():
+				if sk.get_bone_name(b).to_lower().contains("hand") and not sk.get_bone_name(b).to_lower().contains("thumb"):
+					var w: Vector3 = sk.global_transform * sk.get_bone_global_pose(b).origin
+					el.append("%s %.2f" % [sk.get_bone_name(b), minf(w.distance_to(v["araba"].to_global(OL.ARABA_KOL[0])), w.distance_to(v["araba"].to_global(OL.ARABA_KOL[1])))])
+		_bak(acik < 0.02, "araba %s: kolun yetmediği %.3f m, sap yerden %.2f m, el kemiği sapa %s" % [y, acik, v["araba"].to_global(OL.ARABA_KOL[0]).y, el])
+	# Dam: üstü düz, boş; ama çevresi boşluk
+	_kutu(Vector3(9, 3, 9), Vector3(40, 1.5, 0))
+	var dam := get_child(get_child_count() - 1)
+	await _sn(0.2)
+	_bak(not k._uygun_yer(Vector3(40, 0, 0), 2.8).is_finite() and k._uygun_yer(Vector3(-20, 0, 0), 2.8).is_finite(), "3 m yüksek damın üstüne kurulmuyor, düz yere kuruluyor")
+	dam.queue_free()
 	k.temizle()
 	k.ayarla({"yer": "BYZ", "donem": "siege", "gece": false})
 
@@ -336,6 +357,9 @@ func _olaylar() -> void:
 		pl.rotation = Vector3.ZERO
 		await _sn(0.2)
 		var once := get_tree().get_node_count()
+		var eski := {}
+		for n in get_tree().root.find_children("*", "", true, false):
+			eski[n.get_instance_id()] = true
 		var t0 := Time.get_ticks_msec()
 		if not k.cagir(ad, Vector3(0, 0, -32) if ad != "ulak" else Vector3(0, 0, -56)):
 			_bak(false, ad + ": kurulamadı")
@@ -368,6 +392,10 @@ func _olaylar() -> void:
 		var kalan := get_tree().get_node_count() - once
 		_bak(son.get(ad, "") == plan[ad] and kalkti and k.get_child_count() == 0 and yuk < 0.25,
 			"%-8s sonuç=%s karşılık=%s kişi=%d kurulum=%d ms yerden en çok %.2f m kalkti=%s kalan düğüm=%d söz=%s" % [ad, son.get(ad, "-"), odul.get(ad, "-"), kisi, kur_ms, yuk, kalkti, kalan, dendi])
+		if kalan > 3:      # kalan düğümler kimin: karşılaşmanın mı, ekranın mı
+			for n in get_tree().root.find_children("*", "", true, false):
+				if not eski.has(n.get_instance_id()) and eski.has(n.get_parent().get_instance_id()):
+					_yaz("    kalan: %s (%s) +%d" % [get_tree().root.get_path_to(n), n.get_class(), n.find_children("*", "", true, false).size()])
 		k.temizle()
 	Engine.time_scale = 1.0
 	if not secili.is_empty():
