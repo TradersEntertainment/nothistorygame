@@ -561,7 +561,7 @@ func devriye_dene(k: Kayik, c: Kayik) -> void:
 	await sn(0.3)
 	await c.bin_()
 	Engine.time_scale = 6.0
-	var g := Kayik.devriye_kur(self, o, [Vector3(0, 0, 50), Vector3(0, 0, 100)], {"tayfa": false})
+	var g := Kayik.devriye_kur(self, o, [Vector3(0, 0, 42), Vector3(-4, 0, 42)], {"tayfa": false, "hiz": 0.3})
 	var dv: Dictionary = o.devriyeler[-1]
 	var cevap := ["don"]
 	o.karar = func(_g: Node3D) -> String: return cevap[0]
