@@ -277,11 +277,14 @@ func _build_gate() -> void:
 	if Mutfak.acik():
 		_agil_kapisi()
 	# Mangal
-	if Mutfak.kazan(self, Vector3(0, 0, GATE_Z + 2.2), 0.72, 0.0, {"ates": false, "ayak": 0.3, "icerik": Color(0, 0, 0, 0), "doygunluk": 0.35, "ton": Color(0.5, 0.48, 0.46)}) != null:
-		pass
-	elif not Mutfak.acik() or GModel.koy(self, "kazan", Vector3(0, 0, GATE_Z + 2.2), 0.0, {"boy": 0.8, "kat": "metal", "doygunluk": 0.4, "ton": Color(0.5, 0.48, 0.46)}) == null:
+	if Mutfak.acik():      # üç ayaklı demir mangal, içinde köz (ağzına dek dolu kara kazanın üstünde alev yanıyordu)
+		var ml := Mutfak.demir_mangal(self, Vector3(0, 0, GATE_Z + 2.2), 5, 0.95)
+		(ml.get_parent() as Node3D).scale = Vector3.ONE * 1.3
+		ml.set_meta("base", 0.95)
+		lights.append(ml)
+	else:
 		Props.cyl(self, 0.35, 0.5, Vector3(0, 0.5, GATE_Z + 2.2), Color("3a3a3a"), Vector3.ZERO, 8, 0.45)
-	lights.append(Night.campfire(self, Vector3(0, 0.75, GATE_Z + 2.2), 0.4))
+		lights.append(Night.campfire(self, Vector3(0, 0.75, GATE_Z + 2.2), 0.4))
 	hasan = Soldier.new(Color("b3262d"), "stand", "bork")
 	hasan.set_meta("spk", "SPK_HASAN")
 	hasan.position = HASAN_POS

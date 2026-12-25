@@ -1208,17 +1208,20 @@ func _act_end() -> void:
 	nihat.set_meta("no_ground", true)
 	vista.add_child(nihat)
 	var tw_box := Node3D.new()
-	tw_box.position = Vector3(0, 1.0, 0.35)
+	tw_box.position = Vector3(0, 1.0, 0.44)
 	nihat.add_child(tw_box)
 	Props.box(tw_box, Vector3(0.42, 0.14, 0.32), Vector3.ZERO, Color("1f2426"))
 	Props.box(tw_box, Vector3(0.28, 0.2, 0.01), Vector3(0, 0.16, -0.12), Color("efe9d8"), Vector3(-10, 0, 0))
 	# Daktilo, önündeki kütüğün üstünde (iki kutuydu ve havada duruyordu)
-	if Mutfak.acik() and GModel.koy(tw_box, "buro_daktilo", Vector3(0, -0.08, 0.02), 0.0, {"uyum": "boy", "boy": 0.27, "kat": "metal"}) != null:
+	if Mutfak.acik():
 		for c in tw_box.get_children():
 			if c is MeshInstance3D:
 				c.visible = false
+		preload("res://scripts/level/buro_koridor.gd").daktilo(tw_box, Vector3(0, -0.08, 0.02), PI)      # tuşlar Nihat'a bakar
 		Mutfak.coklu(tw_box, "esya/el/esya_kutuk", [Mutfak.direk(Vector3(0, -1.06, 0.02), Vector3(0.01, -0.08, 0.02), 0.25)])
 	nihat.visible = false
+	if Mutfak.acik():
+		nihat.set_activity("carry")      # iki eli tuşların üstünde (eli belinde yazıyordu)
 	nihat.rotation.y = atan2(far.x - top.x, far.z - top.z)
 	# Nihat'ı ay ışığı gibi soğuk bir ışık ve arkadan sıcak bir kenar ışığı aydınlatır
 	var key := OmniLight3D.new()
