@@ -472,6 +472,60 @@ func _bayrak_dibi(p: Vector3) -> void:
 	Mutfak.kati(z, Vector3(1.6, 1.8, 0.7), Vector3(0.47, 0.9, 0.35))
 
 
+## Meydanın önü (6, 7, 9, 10 çağırır): doğuş yerinden bakınca geniş, çıplak topraktı. Solda yükü indirilen erzak kağnısı,
+## sağda kilimde oturanlar ve göğü gösteren iki arkadaş, kenarda su arabası. Doğuş yerinden (0, 4) mutfağa, Tercüman'a,
+## hattata ve otağa giden dört hat açık kalır: eşya bu hatların arasındaki üçgenlerde durur.
+func meydan_doldur() -> void:
+	if not Mutfak.acik():
+		return
+	var k := Node3D.new()
+	k.name = "ErzakKagnisi"
+	k.position = Vector3(-3.1, 0, -2.95)
+	k.rotation_degrees.y = -80.0
+	add_child(k)
+	GModel.koy(k, "kagni2", Vector3(0, 0, 0.85), 0.0, GModel.gercek_hedef("kagni2", {"kat": "ahsap", "carpan": 0.85}))
+	Mutfak.kati(k, Vector3(1.8, 1.2, 2.1), Vector3(0, 0.6, 0))
+	Mutfak.kati(k, Vector3(0.3, 0.8, 1.7), Vector3(0, 0.4, 1.85))
+	for i in 4:      # kasadaki çuvallar
+		Mutfak.esya(k, "esya_barut_torbasi", Vector3([-0.28, 0.3, -0.26, 0.05][i], [0.76, 0.76, 0.76, 1.14][i], [-0.6, -0.55, 0.1, -0.4][i]),
+			Vector3(0.52, 0.44, 0.46), i * 73.0, {"doygunluk": 0.45, "ton": [Color(0.95, 0.88, 0.74), Color(0.84, 0.76, 0.62)][i % 2]})
+	Mutfak.cuval(self, Vector3(-4.35, 0, -1.55), Vector3(0.56, 0.5, 0.5), 30.0)
+	Mutfak.cuval(self, Vector3(-3.85, 0, -1.35), Vector3(0.54, 0.46, 0.5), 105.0, Color(0.84, 0.76, 0.62))
+	Mutfak.sandik(self, Vector3(-2.05, 0, -1.55), Vector3(0.72, 0.5, 0.5), 14.0)
+	# Yükü indiren hamal ile sayan arkadaşı (canlı: konuşur, ağırlık değiştirir)
+	var hamal := _meydan_kisi({"coat": Color("7a5a3a"), "pants": Color("3a2a1e"), "hat": "turban", "mustache": true}, Vector3(-2.85, 0, -1.35), Vector3(-4.6, 0, -0.6), "")
+	hamal.carry("sack")
+	_meydan_kisi({"coat": Color("2f5fa8"), "pants": Color("2a2a30"), "hat": "bork", "mustache": true}, Vector3(-4.75, 0, -0.85), Vector3(-2.85, 0, -1.35), "sohbet_el")
+	# Kilimde iki kişi yemek yer, laflar; arkalarında ikisi gökyüzünü izler
+	Mutfak.hali(self, Vector3(3.15, 0.012, -2.0), 24.0, Vector2(2.1, 1.35))
+	Mutfak.esya(self, "esya/el/esya_testi", Vector3(3.3, 0.02, -2.42), Vector3(0.2, 0.34, 0.2), 40.0)
+	for i in 2:
+		Mutfak.esya(self, "esya/el/esya_corba_kasesi", Vector3(3.0 + i * 0.3, 0.03, -1.92 - i * 0.1), Vector3(0.17, 0.075, 0.17), i * 90.0)
+	var l: Array = []
+	for i in 2:
+		var q: Vector3 = [Vector3(2.5, 0, -2.22), Vector3(3.8, 0, -1.72)][i]
+		var sp: Dictionary = ([Scenery._H_KIRMIZI, Scenery._H_AZAP][i] as Dictionary).duplicate()
+		sp["pose"] = "sit_ground"
+		l.append([Transform3D(Basis(Vector3.UP, atan2(3.15 - q.x, -1.97 - q.z)), q), sp])
+	Crowd.idle_vary(Crowd.place(self, l, false, true), {"max_mm": 2, "turn": 0.25})
+	_meydan_kisi({"coat": Color("3a6b3a"), "pants": Color("3a2a1e"), "hat": "bork", "mustache": true}, Vector3(2.35, 0, -3.35), Vector3(4.6, 0, -9.0), "goge_isaret")
+	_meydan_kisi({"coat": Color("8a6a4a"), "pants": Color("2a2a30"), "hat": "turban", "beard": true, "mustache": true}, Vector3(3.2, 0, -3.5), Vector3(4.9, 0, -9.0), "goge_bak")
+	# Kenarda su arabası (Tercüman yolunun dışında)
+	GModel.koy(self, "ordugah_su_arabasi", Vector3(7.7, 0, 0.5), 24.0, {"ayak": Vector2(2.7, 2.4), "kat": "ahsap", "doygunluk": 0.6, "ton": Color(0.72, 0.78, 0.76)})
+	Mutfak.kati(self, Vector3(2.2, 1.6, 1.6), Vector3(7.7, 0.8, 0.5), 24.0)
+
+
+func _meydan_kisi(gorunus: Dictionary, p: Vector3, bak: Vector3, is_adi: String) -> Person:
+	var s := Person.new(gorunus)
+	s.set_meta("gderi_tip", "osm_asker")
+	s.position = p
+	s.rotation.y = atan2(bak.x - p.x, bak.z - p.z)
+	add_child(s)
+	if is_adi != "":
+		s.set_activity(is_adi)
+	return s
+
+
 func _post(pos: Vector3, h: float) -> void:
 	var b := Props.solid(self, Vector3(0.18, h, 0.18), pos + Vector3(0, h * 0.5, 0), Color.WHITE)
 	b.get_child(0).visible = false

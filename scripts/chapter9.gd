@@ -79,6 +79,7 @@ func _ready() -> void:
 	player.show_remote(true)
 	day = CampDay.new()
 	add_child(day)
+	day.meydan_doldur()
 	day.goat.chase = player
 	day.kadri.look_target = player
 	day.lutfi.look_target = player
