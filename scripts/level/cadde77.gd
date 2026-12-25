@@ -683,7 +683,7 @@ static func acente(ata: Node3D, ferit: Vector3, ziyaret: Vector3, masa_t: Vector
 	Props.label(ata, "FERİT BEY · MÜDÜR", fd + Vector3(0.08, 0.84, 0.345), 14, Color("2a2a2a"), Vector3(-20, 0, 0), 0.33)
 	o.cay(fd + Vector3(0.36, 0.8, 0.1), 0.6)
 	o.kalemlik(fd + Vector3(-0.38, 0.8, -0.28))
-	koltuk77(o, Vector3(ferit.x, 0, ferit.z - 0.13), 0.0)
+	koltuk77(o, Vector3(ferit.x, 0, ferit.z - 0.21), 0.0)
 	sandalye(ata, Vector3(ziyaret.x, 0, ziyaret.z + 0.15), PI)
 	sandalye(ata, Vector3(ziyaret.x - 1.25, 0, ziyaret.z - 0.2), PI - 0.7)
 	# Tolga'nın boş masası (batı duvarı) ve kâtibin masası (doğu duvarı)

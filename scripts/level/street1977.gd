@@ -295,7 +295,7 @@ func _build_people() -> void:
 	# Acente: Ferit Bey (oturur, yüzü kapıya) ve kâtip (daktilonun başında)
 	ferit = Person.new({"face": CharKit.random_face(hash(str(MANAGER_LOOK))), "coat": Color("4a4038"), "pants": Color("2a2a30"), "glasses": true,
 		"hair": Color("1a1410"), "mustache": true, "skin": Color("e0b08a")})
-	ferit.position = FERIT_POS
+	ferit.position = FERIT_POS - Vector3(0, 0, 0.08)      # elleri kucağında: masanın kenarına girmesin
 	ferit.set_meta("no_unclip", true)
 	ferit.set_meta("spk", "SPK_AGENCY")
 	add_child(ferit)
@@ -308,6 +308,7 @@ func _build_people() -> void:
 	clerk.set_meta("no_unclip", true)
 	clerk.set_meta("no_talk", true)
 	add_child(clerk)
+	clerk.set_meta("el_hedef", [Vector3(0.075, 0.930, 0.37), Vector3(-0.075, 0.930, 0.37)])      # avuçlar daktilonun tuşlarında
 	clerk.set_activity("write_desk")      # elleri daktiloda (masadan uzakta, elleri kucağında oturuyordu)
 	# Yayalar: çarşı filesiyle bir teyze, okul önlüklü iki çocuk, sohbet eden iki adam (kaldırımda, oyuncunun yolunda değil)
 	var walkers := [
