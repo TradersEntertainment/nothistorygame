@@ -340,11 +340,14 @@ func _build() -> void:
 			"mustache": true, "apron": Color("6a5a40"), "skin": Color("d9a07a")})
 		p.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
 		p.set_meta("no_talk", true)
-		p.position = TOWER + Vector3(-1.2 + i * 1.2, 0, 3.2)     # kulenin tabanının dışında (içine gömülmeden)
-		p.rotation.y = PI
+		# kulenin tabanının dışında (içine gömülmeden). Üçü yan yana aynı işi aynı duruşla yapmasın: biri yontar, biri çakar,
+		# üçüncüsü bütün gün çalışmış, yere çökmüş soluklanıyor
+		p.position = TOWER + [Vector3(-1.75, 0, 3.25), Vector3(-0.15, 0, 3.4), Vector3(1.9, 0, 3.75)][i]
+		p.rotation.y = PI + [0.45, -0.3, 2.5][i]
 		add_child(p)
-		p.set_activity("chop")
-		p.give_tool("axe")       # yayma P6: marangoz baltasıyla yontar (boş elle havayı dövüyordu)
+		p.set_activity(["chop", "hammer", "sit_ground"][i])
+		if i < 2:
+			p.give_tool(["axe", "hammer"][i])       # yayma P6: marangoz baltasıyla yontar (boş elle havayı dövüyordu)
 		carpenters.append(p)
 
 
