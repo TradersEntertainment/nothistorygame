@@ -353,16 +353,30 @@ func _build_slope() -> void:
 	for side in [-1, 1]:
 		Props.box(_track_deco, Vector3(0.3, 0.32, LENGTH + 33.0), Vector3(side * (WIDTH / 2.0 - 0.15), 0.16, (32.0 - LENGTH - 1.0) / 2.0), beam_c)
 	# Enine yağlı kütükler: kalın, yuvarlak, parlak; uçlarında açık kesit ve iki yanında takoz
+	# Oylama 2 ("gri boru gibi"): düz, gök yansıtan silindirler yerine budaklı, hafif eğri, damarlı tomruk (tek ağ)
 	var s := -31.0
+	var tomruk: Array = []
+	var yontma: bool = MUTFAK.acik()
 	while s < LENGTH:
 		if absf(s + 5.6) > 0.9:      # baş ile ana yolun ek yeri
 			var lc := log_c.lerp(Color("7e5634"), rng.randf())
-			Props.cyl(_track_gloss, 0.22, WIDTH - 0.75, Vector3(0, 0.13, -s), lc, Vector3(0, 0, 90), 10)
+			if yontma:
+				var yr := (WIDTH - 0.75) * 0.5
+				var yon := 1.0 if tomruk.size() % 2 == 0 else -1.0      # kalın uç bir sağda bir solda
+				tomruk.append([Vector3(-yr * yon, 0.13, -s), Vector3(yr * yon, 0.13, -s + 0.05 * sin(s * 1.9)), 0.215 + 0.012 * sin(s * 3.3), false, lc.darkened(0.1 + 0.12 * absf(sin(s * 2.1)))])
+			else:
+				Props.cyl(_track_gloss, 0.22, WIDTH - 0.75, Vector3(0, 0.13, -s), lc, Vector3(0, 0, 90), 10)
 			for side in [-1, 1]:
+				if yontma:
+					for dz: float in [-0.3, 0.3]:
+						Props.prism(_track_deco, Vector3(0.26, 0.14, 0.22), Vector3(side * (WIDTH / 2.0 - 0.62), 0.08, -s + dz), Color("6e5234"), Vector3(0, 90, 0))
+					continue
 				Props.cyl(_track_deco, 0.17, 0.03, Vector3(side * (WIDTH - 0.75) / 2.0, 0.13, -s), Color("d8b98a"), Vector3(0, 0, 90), 10)
 				for dz: float in [-0.3, 0.3]:
 					Props.prism(_track_deco, Vector3(0.26, 0.14, 0.22), Vector3(side * (WIDTH / 2.0 - 0.62), 0.08, -s + dz), Color("6e5234"), Vector3(0, 90, 0))
 		s += 2.6
+	if not tomruk.is_empty():
+		MUTFAK.direkler(track, tomruk, log_c, 1453).name = "Tomruklar"
 	# Yağ izi: her şeritte kesik kesik koyu, parlak şerit (kadırganın kızağının sürüklediği iç yağı)
 	for lx: float in LANES:
 		var z0 := rng.randf_range(2.0, 6.0)
@@ -854,7 +868,9 @@ func _build_sides() -> void:
 					prop.add_child(fc)
 				1:
 					MUTFAK.esya(prop, "seri/sandik", Vector3.ZERO, Vector3(0.84, 0.6, 0.64), 0.0, {"doygunluk": 0.3, "ton": Color(0.8, 0.7, 0.58)})
-					MUTFAK.esya(prop, "seri/sandik", Vector3(0.1, 0.6, 0), Vector3(0.6, 0.45, 0.5), 15.0, {"doygunluk": 0.3, "ton": Color(0.86, 0.76, 0.62)})
+					# Kapağı bombeli modelin üstüne ikinci sandık yamuk oturuyordu: küçük sandık yanında yerde, büyüğün üstünde çuval
+					MUTFAK.esya(prop, "seri/sandik", Vector3(0.86, 0, 0.12), Vector3(0.6, 0.45, 0.5), 24.0, {"doygunluk": 0.3, "ton": Color(0.86, 0.76, 0.62)})
+					MUTFAK.cuval(prop, Vector3(-0.04, 0.55, 0.0), Vector3(0.56, 0.36, 0.44), 12.0)
 				2:
 					# Düz siyah silindirdi: kızağa sürülen iç yağının kovası
 					MUTFAK.esya(prop, "esya/el/esya_yag_kovasi", Vector3.ZERO, Vector3(0.42, 0.42, 0.42), 0.0)
@@ -3090,23 +3106,31 @@ static func kutuk_xf(parent: Node3D, r: float, L: float, xf: Transform3D, renk :
 	var ek: Array = acc.get_meta("ek")
 	var r1 := r * 0.94
 	var tur := 2.0 * PI * r
+	# Gövde düz boru değil: ara halkalarda budak, çöküntü ve hafif eğrilik (oylama 2: "gri boru gibi"); iki alın eski yerinde
 	var hal: Array = []
-	for j in 2:
-		var y := -L * 0.5 + L * j
-		var rr := r if j == 0 else r1
+	var ara := clampi(roundi(L / 0.4), 2, 7)
+	var tz := xf.origin.x * 3.1 + xf.origin.y * 5.3 + xf.origin.z * 1.7 + L
+	for j in ara + 1:
+		var t := float(j) / ara
+		var y := -L * 0.5 + L * t
+		var ic := sin(PI * t)
+		var ox := r * 0.13 * ic * sin(tz)
+		var oz := r * 0.13 * ic * cos(tz * 1.3)
 		var halka: Array = []
 		for k in KUTUK_SEG + 1:
 			var a := TAU * k / KUTUK_SEG
+			var rr := lerpf(r, r1, t) * (1.0 + minf(ic * 3.0, 1.0) * (0.045 * sin(j * 2.4 + tz) + 0.04 * sin(a * 3.0 + j * 1.9 + tz) + 0.025 * sin(a * 5.0 - j * 2.7)))
 			var nn := Vector3(cos(a), (r - r1) / L, sin(a)).normalized()
-			halka.append([Vector3(cos(a) * rr, y, sin(a) * rr), nn, Vector2(KD_KABUK + 0.01 + (1.0 / 3.0 - 0.02) * k / KUTUK_SEG, (y + L * 0.5) / tur)])
+			halka.append([Vector3(cos(a) * rr + ox, y, sin(a) * rr + oz), nn, Vector2(KD_KABUK + 0.01 + (1.0 / 3.0 - 0.02) * k / KUTUK_SEG, (y + L * 0.5) / tur)])
 		hal.append(halka)
-	for k in KUTUK_SEG:
-		var a0: Array = hal[0][k]
-		var a1: Array = hal[0][k + 1]
-		var b0: Array = hal[1][k]
-		var b1: Array = hal[1][k + 1]
-		for q: Array in [a0, b0, a1, a1, b0, b1]:
-			ek.append([xf * (q[0] as Vector3), (nb * (q[1] as Vector3)).normalized(), q[2], tint])
+	for j in ara:
+		for k in KUTUK_SEG:
+			var a0: Array = hal[j][k]
+			var a1: Array = hal[j][k + 1]
+			var b0: Array = hal[j + 1][k]
+			var b1: Array = hal[j + 1][k + 1]
+			for q: Array in [a0, b0, a1, a1, b0, b1]:
+				ek.append([xf * (q[0] as Vector3), (nb * (q[1] as Vector3)).normalized(), q[2], tint])
 	# alınlar (kutupsal: halka bölgesinin ortası merkez)
 	for j in 2:
 		var y := -L * 0.5 + L * j
