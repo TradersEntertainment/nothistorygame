@@ -519,8 +519,9 @@ func _toplama() -> void:
 	yk._goz.goster(0.15, 0)
 	var acik: bool = yk._goz.visible and yk._goz.get_index() < hud._fade.get_index()
 	pl.frozen = true
-	await _bekle(0.2, func() -> bool: return false)
-	_say("göz karartmanın altında, ara sahnede kapalı", acik and not yk._goz.visible)
+	for i in 4:      # süre değil kare sayılır: yavaş makinede 0,2 sn tek kareye sığıyor, kuralın karesi henüz işlememiş oluyordu
+		await get_tree().process_frame
+	_say("göz karartmanın altında, ara sahnede kapalı", acik and not yk._goz.visible, "açıktı %s, kapandı %s" % [acik, not yk._goz.visible])
 	pl.frozen = false
 	# 20) kalabalık: yerin kendi askeri sayılmaz, halk sayılır
 	await _yeni(goz)
