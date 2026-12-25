@@ -343,7 +343,8 @@ func _build_breach_set() -> void:
 			for c in sk.get_children():
 				if c is MeshInstance3D:
 					(c as MeshInstance3D).visible = false
-			var sm := GModel.koy(mn, "siper", Vector3(0, 0, SIPER_MODEL_Z), 0.0, {"on": "+x", "yaw": 180.0, "uyum": "ayak", "ayak": Vector2(2.4, 2.0)})
+			var sm := GModel.koy(mn, "siper", Vector3(0, 0, SIPER_MODEL_Z), 0.0, {"on": "+x", "yaw": 180.0, "uyum": "ayak", "ayak": Vector2(2.4, 2.0),
+				"ton": Color(0.6, 0.6, 0.58), "doygunluk": 0.42})      # meşale yanında parlak kırmızı-turuncu plastik gibiydi: havada bozarmış meşe
 			if sm != null:
 				sm.scale = Vector3(1.0, SIPER_BOY_K, 1.0)
 				# Model tek ağ: kutusu panelden öne (şehre) 1 m uzanan ince desteklerin boşluğunu da kapsar; kutu testi (meshhidden)
@@ -352,6 +353,12 @@ func _build_breach_set() -> void:
 				# sınanır, ince destekler denetimin kendi kuralıyla (ince direk bir yüzü örtemez) zaten sayılmaz.
 				for mi in sm.find_children("*", "MeshInstance3D", true, false):
 					(mi as Node).get_parent().set_meta("dressing", true)
+					for si in ((mi as MeshInstance3D).mesh.get_surface_count() if (mi as MeshInstance3D).mesh else 0):
+						var bm := (mi as MeshInstance3D).get_active_material(si) as BaseMaterial3D      # GModel'in bu tona özel kopyası
+						if bm:
+							bm.roughness = 1.0
+							bm.metallic = 0.0
+							bm.metallic_specular = 0.12
 				continue
 			sk.free()
 		var sh := Props.solid(mn, Vector3(2.4, 2.2, 0.2), Vector3(0, 1.3, 1.0), C_WOOD.darkened(0.35))

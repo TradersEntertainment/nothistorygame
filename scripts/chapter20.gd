@@ -240,6 +240,8 @@ func _build() -> void:
 		chaos.avoid += sur.peribolos_engelleri()
 		for m: Vector3 in sur.siperler():
 			chaos.avoid.append([m + Vector3(0, 0, 0.6), 2.0])
+		chaos.avoid.append([Vector3(-3.6, 0, 5.0), 3.2])
+		SavasAlani.yakin_artik(self, Vector3(-3.6, 0, 5.0))      # açılışta oyuncunun önü bomboştu
 	chaos.avoid_lines = [[sur.depo(), sur.gedik_onu(), 1.6], [arrows_p, archers_p, 1.4]]
 	add_child(chaos)
 	if GameState.autotest and not sur.eski_mi:

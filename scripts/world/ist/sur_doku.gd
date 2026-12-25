@@ -448,8 +448,18 @@ void fragment() {
 		// derz: toz/toprak dolu, yer yer otlanmış (yalnız derzde; döşemenin üstü yeşil değil)
 		vec3 dz = mix(harc * vec3(0.74, 0.68, 0.58), vec3(0.2, 0.21, 0.13) * kat, smoothstep(0.62, 0.8, vn(P * 1.9 + 5.0)) * 0.55);
 		vec3 dc = mix(dz, dos, dj);
-		c = mix(tas * (0.8 + 0.2 * tn), dc, yat_y);
-		bh = ((dj - 1.0) * 0.012 + (kenar - 1.0) * 0.006 + (dn2 - 0.5) * 0.002 - catd * 0.002 - kirk * 0.008) * yat_y;
+		// eğik yüz (kule kaidesinin omzu): düz boyalı üçgenler gibiydi → yontma kapak taşları: blok blok ton, keski izi, dik derz,
+		// yağmurun yığdığı toprak
+		float eu = u / 1.1 + 0.37;
+		float es = h21(vec2(floor(eu), 7.0));
+		vec2 ep = vec2(u, y * 1.5);
+		vec2 eyz = tas_yuz(ep, es * 3.1, es);
+		float ej = (0.5 - abs(fract(eu) - 0.5)) * 1.1 + (vn(ep * 9.0) - 0.5) * 0.012;
+		float ed = mix(1.0, smoothstep(0.006, 0.026, ej), ince);
+		vec3 ec = tas * (0.74 + 0.34 * es) * (1.0 + eyz.x * yakin) * (0.86 + 0.28 * vn(ep * 1.9 + 3.0)) * mix(0.5, 1.0, ed);
+		ec = mix(ec, vec3(0.25, 0.195, 0.135) * kat, smoothstep(0.42, 0.78, vn(ep * vec2(1.3, 2.2) + 19.0)) * 0.6 * orta);
+		c = mix(ec, dc, yat_y);
+		bh = ((dj - 1.0) * 0.012 + (kenar - 1.0) * 0.006 + (dn2 - 0.5) * 0.002 - catd * 0.002 - kirk * 0.008) * yat_y + (eyz.y + (ed - 1.0) * 0.012) * (1.0 - yat_y);
 		bk = yakin;
 	}
 	// TUR-10: döküntü taşı (köşe alfası 0,5; sur_kule._moloz_tas): yerde yatan yuvarlanmış taş. Duvar deseni (yerde tuğla
