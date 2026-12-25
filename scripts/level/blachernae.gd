@@ -202,6 +202,11 @@ func build_guards(gaps: Array, inner_open := true) -> void:
 		var g := Props.solid(self, Vector3(b - a, 3.0, 0.3), Vector3((a + b) * 0.5, WALK_Y + 1.5, WALL_Z1 - 0.1), Color.WHITE)
 		g.get_child(0).visible = false
 		g.set_meta("no_climb", true)
+	if not eski:
+		var bos: Array = [[-8.6, -4.4]]      # merdiven başı
+		for tx: float in TOWERS:
+			bos.append([tx - 4.7, tx + 4.7])
+		preload("res://scripts/level/savas_alani.gd").tirabzan(self, -58.0, 58.0, WALK_Y, WALL_Z0 + 0.14, bos)
 	# İç kenar: merdiven başında açıklık (Bizans tarafı iner); Osmanlı bölümünde kapalı (şehre inilmez)
 	for seg: Vector2 in ([Vector2(-60.0, -7.4), Vector2(-4.6, 60.0)] if inner_open else [Vector2(-60.0, 60.0)]):
 		var g2 := Props.solid(self, Vector3(seg.y - seg.x, 3.0, 0.3), Vector3((seg.x + seg.y) * 0.5, WALK_Y + 1.5, WALL_Z0 + 0.1), Color.WHITE)
