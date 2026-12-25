@@ -59,6 +59,12 @@ var _chain_s := 0.0
 var _throw_t := 0.0
 var _throws := 0
 var _chickens := 0
+const SON_ATIS_X := 10.0          # 4b: rıhtımda buraya varana "Son atış" hemen gelir (Sinerji her oyuncunun peşine takılır)
+var _son_ucuyor := false          # o tavuk havada: kapı sahnesi yere inmesini bekler
+var _ucan := 0                    # havadaki eşya sayısı
+var _sinerji_soz := false         # Tolga tavuğa henüz ad koymadı (Niko'nun sözü bitsin)
+var _tavuk_soz := 0               # söylenen tavuk sözü sayısı
+var _telsiz_sus := false          # 4a: yakalanınca telsiz konuşmasının kalanı söylenmez
 var sinerji: Chicken
 var _vista_lights: Array = []
 
@@ -188,17 +194,27 @@ func _run_4a() -> void:
 	# Kaçış hemen başlar: Hikmet'le konuşma telsizden, oyuncu sinsice ilerlerken akar (eskiden üç replik donuk)
 	_guard_t = WATCH_TIME - 1.0
 	hud.set_objective(tr("UI_OBJ4A_ESCAPE"), Vector3(0, 1.2, Camp.ESCAPE_Z))
-	Lore.scatter(self, "4")
+	# Sayfalar ağılın içinde: yürünebilir yer taraması kapıdan ordugâha taşıyor, üçü de kaçış çizgisinin ötesine düşüyordu
+	Lore.scatter(self, "4", [Vector3(8.8, 0.01, 4.5), Vector3(-8.8, 0.01, -4.0), Vector3(5.5, 0.01, -10.5)])
 	player.frozen = false
 	phase = "sneak"
 	_hint_4a()
-	hud.say_chain([["SPK_HIKMET", "D4A_H_02"], ["SPK_TOLGA", "D4A_T_03"], ["SPK_TOLGA", "D4A_T_04"]])
+	_telsiz([["SPK_HIKMET", "D4A_H_02"], ["SPK_TOLGA", "D4A_T_03"], ["SPK_TOLGA", "D4A_T_04"]])
 	if GameState.autotest and GameState.autotest_variant in ["item", "caught", "fez", "wet"]:
 		_confront()
 	while _outcome == "":
 		await get_tree().process_frame
 	while _busy:
 		await get_tree().process_frame
+
+
+## Yürürken telsiz konuşması. Yakalanınca çalan satır biter, kalanı söylenmez: ikizler Tolga'nın önünde 10 sn'den uzun
+## susuyor, bu sırada Tolga "Birbirlerine bir şey soruyorlar" diyordu.
+func _telsiz(lines: Array) -> void:
+	for l: Array in lines:
+		if _telsiz_sus:
+			return
+		await hud.say_chain([l])
 
 
 ## Nasıl geçileceği ipucu ilk tartışma başlayana dek ekranda kalır: telsiz konuşması sürerken (~17 sn) nöbetçiler
@@ -227,7 +243,7 @@ func _sneak_step(delta: float) -> void:
 		_guard_t = 0.0
 		_set_arguing(false)
 	if GameState.autotest and _arguing and GameState.autotest_variant in ["", "market", "next"]:
-		player.global_position = Vector3(0, 0.05, Camp.ESCAPE_Z + 1.0)
+		_bot_kapidan_yuru()
 	# Kaçış
 	if player.global_position.z > Camp.ESCAPE_Z:
 		_escaped_4a()
@@ -237,6 +253,21 @@ func _sneak_step(delta: float) -> void:
 		if _sees(g):
 			_confront()
 			return
+
+
+## Test kapıdan yürüyerek geçer (çizginin ötesine ışınlanıyordu: kapının geçilemez olduğu görülmüyordu)
+var _bot_i := -1
+func _bot_kapidan_yuru() -> void:
+	if _bot_i < 0:
+		_bot_i = 0
+		player.global_position = Vector3(0, 0.05, Camp.GATE_Z - 1.6)
+		player.move_mode = "script"
+	var yol := [Vector3(0, 0, Camp.GATE_Z + 1.3), Vector3(1.3, 0, Camp.GATE_Z + 2.4), Vector3(1.3, 0, Camp.ESCAPE_Z + 2.0)]
+	var d: Vector3 = yol[_bot_i] - player.global_position
+	d.y = 0.0
+	if d.length() < 0.3 and _bot_i < yol.size() - 1:
+		_bot_i += 1
+	player.script_velocity = d.normalized() * Player.WALK
 
 
 func _set_arguing(on: bool) -> void:
@@ -270,7 +301,8 @@ func _sees(g: Soldier) -> bool:
 	var to := player.global_position - g.global_position
 	to.y = 0.0
 	var d := to.length()
-	if d < 1.4:
+	# Tartışırken yalnız sürtüneni fark ederler: kapının ortası ikisine 1,0 m, 1,4 m'de aralarından kimse geçemiyordu
+	if d < (0.7 if _arguing else 1.4):
 		return true
 	if _arguing or d > VIEW_RANGE:
 		return false
@@ -349,7 +381,11 @@ func _confront() -> void:
 	if _busy or _outcome != "":
 		return
 	_busy = true
+	_telsiz_sus = true
 	player.frozen = true
+	if _bot_i >= 0:
+		player.script_velocity = Vector3.ZERO
+		player.move_mode = "walk"
 	_set_arguing(false)
 	camp.nobet_durusu(false)
 	await _close_in()
@@ -358,7 +394,7 @@ func _confront() -> void:
 	var fez_on: bool = GameState.flags.get("fez", true)
 	await _say("SPK_HASAN", "D4A_HA_STOP" if fez_on else "D4A_HA_STOP_NOFEZ")
 	await _say("SPK_HUSEYIN", "D4A_HU_STOP")
-	if GameState.flags.get("wet", false):
+	if GameState.flags.get("wet", false) and not _wet_noted:      # bir kez şaşırırlar
 		_wet_noted = true
 		await _say("SPK_HUSEYIN", "D4A_HU_WET")
 		await _say("SPK_HASAN", "D4A_HA_WET")
@@ -448,7 +484,7 @@ func _hand_over(item: String) -> void:
 		if g and g.rig:
 			var m := Items.build(item)
 			m.scale = Vector3.ONE * 0.6
-			g.rig.hold_item(m, item == "cube")
+			g.rig.hold_item(m, item == "cube", false)      # termos elde kendi çevresinde dönüp duruyordu
 	elif item in ["chickpeas", "cologne"]:
 		# Leblebi ve kolonya da eline uzanır: avuçlar/yer, kolonyayı koklar (eşya Tolga'nın elinden sessizce siliniyordu)
 		var g2: Soldier = camp.hasan if item == "chickpeas" else camp.huseyin
@@ -533,25 +569,25 @@ func _guards_defeated(item: String) -> void:
 
 
 func _walk_to(to: Vector3) -> void:
-	player.face(Vector3(to.x, 1.5, to.z + 4.0))
-	if GameState.autotest:
-		player.global_position = to
-		return
-	var mode := player.move_mode
-	player.move_mode = "script"
-	player.frozen = false
-	var t := 0.0
-	while t < 6.0:
-		var d := Vector3(to.x - player.global_position.x, 0.0, to.z - player.global_position.z)
-		if d.length() < 0.3:
-			break
-		player.script_velocity = d.normalized() * Player.WALK
+	# Yol sandıkları, çiti ve ikizleri dolaşıp kapıdan geçer (düz çizgide yürüyordu: ağılın sağ yarısında çite dayanıp
+	# 12 sn yerinde sayıyor, "Otağ" sözünü çitin içinde söylüyordu)
+	var bak := Vector3(to.x, 1.5, to.z + 4.0)
+	var engel: Array[Node] = []
+	if not Stage.fast():
+		for g: Soldier in [camp.hasan, camp.huseyin]:
+			engel.append(Mutfak.kati(camp, Vector3(0.55, 1.8, 0.55), camp.to_local(g.global_position) + Vector3(0, 0.9, 0)))
 		await get_tree().physics_frame
-		if not get_tree().paused:
-			t += get_physics_process_delta_time()
-	player.script_velocity = Vector3.ZERO
-	player.move_mode = mode
+		await get_tree().physics_frame
+	await Stage.walk_player(player, to, 0.0, bak)
+	for e in engel:
+		e.queue_free()
 	player.frozen = true
+	if Vector2(player.global_position.x - to.x, player.global_position.z - to.z).length() > 1.2:
+		# Yine de takıldıysa söz yanlış yerde söylenmesin: kısa kararmada varır
+		await hud.fade_to(1.0, 0.3)
+		player.global_position = to
+		player.face(bak)
+		await hud.fade_to(0.0, 0.3)
 
 
 func _back_to_start(caught: bool) -> void:
@@ -577,6 +613,9 @@ func _escaped_4a() -> void:
 	_busy = true
 	_outcome = "4a.1"
 	player.frozen = true
+	if _bot_i >= 0:
+		player.script_velocity = Vector3.ZERO
+		player.move_mode = "walk"
 	player.face(Vector3(0, 1.5, Camp.GATE_Z))
 	await _say("SPK_HASAN", "D4A_HA_END")
 	await _say("SPK_HUSEYIN", "D4A_HU_END")
@@ -599,10 +638,13 @@ func _dishes() -> void:
 	hud.set_objective("")
 	await hud.card([[tr("UI_CH4A_DISHES"), 30, Color("f2e6c9")]], 1.6)
 	hud.clear_card()
-	# Bulaşık dağı: kazanlar ve tencereler
+	# Bulaşık dağı: kazanlar ve tencereler. Ağılın dışında, batı çitinin arkasında, Kadri'nin tentesinin önünde: nöbetçi
+	# "Bu sefer çadır yok. Mutfağa" diyor, sahne aynı ağılda, esir çadırının dibinde açılıyordu. Oyuncunun sırtı çite dönük
 	var pile := Node3D.new()
-	pile.position = Vector3(-6.5, 0, -8.0)
+	pile.position = Vector3(-14.4, 0, 0.4)
+	pile.rotation.y = PI * 0.5
 	camp.add_child(pile)
+	_kadri_tentesi(pile)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var yeni := Mutfak.acik() and GModel.var_mi("kazan")
@@ -615,11 +657,11 @@ func _dishes() -> void:
 	# Konuşan Aşçıbaşı Kadri: önlüklü, bulaşık dağının yanında (kendi cümlelerini söylemesi için sahnede olmalı)
 	var kadri := Person.new({"face": "kadri", "coat": Color("f3efe4"), "pants": Color("6a5a48"), "hat": "cook", "mustache": true,
 		"hair": Color("2a1e14"), "apron": Color("e8e2d4"), "skin": Color("d9a07a")})
-	kadri.position = Vector3(-7.7, 0, -7.5)
+	kadri.position = pile.transform * Vector3(-1.2, 0, 0.5)
 	camp.add_child(kadri)
-	player.global_position = Vector3(-7.0, 0.05, -5.2)
-	# Kadri bulaşık dağının solunda, ikisi birlikte kadrajda (sağdaki çadır Kadri'yi örtüyordu)
-	player.face(Vector3(-7.3, 1.2, -7.8))
+	player.global_position = pile.global_transform * Vector3(-0.5, 0.05, 2.8)
+	# Kadri bulaşık dağının solunda, ikisi birlikte kadrajda
+	player.face(pile.global_transform * Vector3(-0.8, 1.2, 0.2))
 	kadri.face_toward(player.global_position)
 	if not Scenery.HALK0:
 		kadri.give_tool("ladle")      # elinde kepçe, ocağın başında (kolları sarkık dimdik duruyordu)
@@ -628,6 +670,40 @@ func _dishes() -> void:
 	await _t("D4A_T_DISHES")
 	await _say("SPK_KADRI", "D4A_K_DISHES2")
 	GameState.meet("kadri")         # bulaşıkta tanışıldı (12B'de "Kadri'yi tanımıyor" sayılıyordu)
+
+
+## Bulaşığın ardında Kadri'nin tentesi: tezgâhta ekmek ve sebze, altında çuval, fıçı ve odun; direkte fener.
+func _kadri_tentesi(k: Node3D) -> void:
+	if not Mutfak.acik():
+		Night.tent(k, Vector3(1.6, 0, -4.2), 2.0)
+		return
+	Mutfak.tente(k, Vector3(0.3, 0, -3.7), Vector2(4.4, 2.6))
+	var o := Vector3(0.5, 0, -3.5)
+	GModel.koy(k, "ordugah_tezgah", o, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2}))
+	var b := Mutfak.Boya.new()
+	for q: Array in [[-0.9, 0.0, 0.0, 0.3], [-0.62, 0.0, -0.08, 1.2], [-0.76, 0.085, -0.03, 2.1]]:
+		Mutfak.somun(b, o + Vector3(q[0], 0.9 + float(q[1]), q[2]), q[3])
+	Mutfak.lahana(b, o + Vector3(0.8, 0.9, 0.0), 0.4)
+	Mutfak.lahana(b, o + Vector3(0.55, 0.9, -0.12), 1.9, 0.88)
+	for i in 4:
+		Mutfak.sogan(b, o + Vector3(0.2 + 0.09 * (i % 3), 0.9, 0.12 + 0.05 * (i % 2)), i * 1.7)
+	for i in 2:
+		Mutfak.heveng(b, k, Vector3(-1.5 + i * 0.35, 3.0, -2.4), 0.7 - 0.12 * i)
+	for q: Array in [[Vector3(1.95, -0.03, -2.75), 15.0, 1.1, "a8824a", "7a5626"], [Vector3(2.0, -0.03, -3.4), 130.0, 1.0, "c4b494", "a8987a"]]:
+		Mutfak.esya(k, "esya_barut_torbasi", q[0], Vector3(0.54, 0.66, 0.5) * float(q[2]), q[1], {"ton": Color(0.86, 0.74, 0.56)})
+		Mutfak.tane(b, (q[0] as Vector3) + Vector3(0, 0.62 * float(q[2]), 0), 0.165 * float(q[2]), 0.07, Color(q[3]), Color(q[4]))
+	b.kur(k, "TenteErzak")
+	Mutfak.fici(k, Vector3(-1.35, 0, -4.4), 40.0)
+	Mutfak.fici(k, Vector3(-0.6, 0, -4.55), 200.0, 0.92)
+	Mutfak.esya(k, "esya_fener", Vector3(1.0, 2.36, -2.4), Vector3(0.22, 0.36, 0.22), 20.0)
+	Stage.rope(k, Vector3(1.0, 3.02, -2.4), Vector3(1.0, 2.7, -2.4), 0.0, 0.008, Color("8a7048"))
+	Flame.glow(k, Vector3(1.0, 2.52, -2.4), 0.7, 0.45, Color("ffe0a0"), Color("ff9a3a"))
+	var l := OmniLight3D.new()
+	l.position = Vector3(1.0, 2.3, -2.6)
+	l.light_color = Color("ffb060")
+	l.light_energy = 1.1
+	l.omni_range = 4.5
+	k.add_child(l)
 
 
 ## ASCI 44: bulaşık dağı 26 düz silindirdi (gri ve turuncu kütük yığını gibi). Şimdi yan yatmış isli kazanlar, üst üste kâseler,
@@ -687,9 +763,11 @@ func _run_4b() -> void:
 	await hud.fade_to(0.0, 0.6)
 	await _t("D4B_T_01")
 	await _t("D4B_T_01_DAY")          # 2.3 sabah zincirde bitiyordu, 4b gece başlıyor: aradaki gün
-	await _h("D4B_H_02")
-	if "selfie" in GameState.bag:
-		await _t("D4B_T_SELFIE")
+	# Son söz dengede söylenir: 30 sn donuk konuşmanın ardından gelen oynanış daha erken başlar. Sıra aynı: selfie çubuğu
+	# varsa Hikmet önce konuşur, çubuk sözü yürürken gelir. Ayak üstü söz (bark): düşünce çığlık onu keser.
+	var cubuk := "selfie" in GameState.bag
+	if cubuk:
+		await _h("D4B_H_02")
 	hud.set_objective(tr("UI_OBJ4B_CHAIN"))
 	_flash_prompt(GameState.tr_pad("UI_HINT4B"), 5.0)
 	var meter := BalanceMeter.new()
@@ -700,8 +778,13 @@ func _run_4b() -> void:
 	meter.position = Vector2((vp.x - meter.size.x) / 2.0, vp.y * 0.24)   # hedef kutusunun altında (üstüne biniyordu)
 	phase = "balance"
 	# Selfie çubuğu denge sırığı olur: elde tutulur
-	if "selfie" in GameState.bag:
+	if cubuk:
 		player.show_prop("pole", 600.0)
+		hud.bark("SPK_TOLGA", "D4B_T_SELFIE", 4.0)
+	else:
+		Audio.sfx("radio_beep", -12.0, 1.2)
+		Audio.sfx("radio_static", -16.0)
+		hud.bark("SPK_HIKMET", "D4B_H_02", 5.0)
 	while phase == "balance":
 		await get_tree().process_frame
 	player.balance_arms(INF)
@@ -730,7 +813,8 @@ func _run_4b() -> void:
 	await _say("SPK_NIKO", "D4B_N_03" if GameState.flags.get("fez", true) else "D4B_N_03_NOFEZ")
 	walls.niko.remove_meta("afar")
 	player.face(Vector3(SeaWalls.GATE_X, 1.8, -1.5))
-	Lore.scatter(self, "4")
+	# Sayfalar rıhtımda, kapı sahnesini başlatan çizgiden önce
+	Lore.scatter(self, "4", [Vector3(-2.0, SeaWalls.QUAY_Y + 0.01, -1.0), Vector3(6.0, SeaWalls.QUAY_Y + 0.01, -1.0), Vector3(13.5, SeaWalls.QUAY_Y + 0.01, -1.0)])
 	player.frozen = false
 	_throw_t = 0.6
 	phase = "quay"
@@ -779,10 +863,10 @@ func _balance_step(delta: float) -> void:
 		phase = "walked"
 	# Niko lafı
 	var progress := _chain_s / total
-	if progress > 0.15 and not GameState.flags.has("_n1"):
+	if progress > 0.4 and not GameState.flags.has("_n1"):       # Hikmet'in 6 sn'lik sözü bitmiş olur
 		GameState.flags["_n1"] = true
 		hud.bark("SPK_NIKO", "D4B_N_01" if GameState.flags.get("fez", true) else "D4B_N_01_NOFEZ", 3.5)
-	elif progress > 0.55 and not GameState.flags.has("_n2"):
+	elif progress > 0.68 and not GameState.flags.has("_n2"):
 		GameState.flags["_n2"] = true
 		hud.bark("SPK_NIKO", "D4B_N_02", 3.5)
 
@@ -796,7 +880,12 @@ func _quay_step(delta: float) -> void:
 	n.position.x = lerpf(n.position.x, px + 3.0, clampf(delta * 1.5, 0.0, 1.0))
 	if GameState.autotest:
 		player.global_position = Vector3(SeaWalls.GATE_X - 1.0, SeaWalls.QUAY_Y + 0.05, -1.2)
-	if px > SeaWalls.GATE_X - 1.8:
+	# Dört tavuğu bekleyen yok (yedinci atış 11. sn'de, yol 5 sn): kapıya yaklaşana son tavuk hemen atılır. Havada eşya ya
+	# da süren söz varsa bekler; kapıya dek sıra gelmezse _gate'te atılır.
+	if px > SON_ATIS_X and _chickens < 4 and _ucan == 0 and not hud.is_talking():
+		_throw_t = 1.8
+		_throw(true)
+	if px > SeaWalls.GATE_X - 1.8 and not _son_ucuyor:
 		phase = "gate_reached"
 		return
 	if player.global_position.y < SeaWalls.QUAY_Y - 0.6:
@@ -804,31 +893,48 @@ func _quay_step(delta: float) -> void:
 		GameState.flags["fell_quay"] = true
 		phase = "fallen"
 		return
+	if _sinerji_soz and not hud.is_talking():
+		_sinerji_soz = false
+		hud.bark("SPK_TOLGA", "D4B_T_SINERJI", 3.5)
 	_throw_t -= delta
 	if _throw_t <= 0.0:
 		_throw_t = 1.8
 		_throw()
 
 
-## Atış repliği: her replik bir kez (her 1,8 sn'de aynı cümle tekrar etmesin)
+## Atış repliği: her replik bir kez (her 1,8 sn'de aynı cümle tekrar etmesin). Söz sözü kesmez (incir ve kalkan hep
+## ortasından kesiliyordu; uyarıyı kırmızı halka ve uçuş sesi verir) ve sıraya girmez: konuşma sürerken atılanın sözü
+## bir sonrakinde gelir. Söylendiyse true.
 var _barked := {}
-func _throw_bark(key: String) -> void:
-	if _barked.has(key):
-		return
+func _throw_bark(key: String) -> bool:
+	if _barked.has(key) or _sinerji_soz or _son_ucuyor or hud.is_talking():
+		return false
 	_barked[key] = true
-	hud.bark("SPK_NIKO", key, 1.6, true)      # uyarı atışa yetişsin: önceki sözü beklemez
+	hud.bark("SPK_NIKO", key, 1.6)
+	return true
 
 
 ## Niko bir şey fırlatır: yere düşeceği yer 1.1 sn önceden kırmızı halkayla belli olur.
-func _throw() -> void:
-	_throws += 1
+## zorla: sırası gelmeden atılan son tavuk (Sinerji). Fazladan atıştır: oyuncunun yanına düşer, darbe saymaz.
+func _throw(zorla := false) -> void:
+	if not zorla:
+		_throws += 1
 	var kinds := ["chicken", "sack", "chicken", "shield", "chicken", "sack", "chicken", "shield", "sack"]
 	var kind: String = kinds[(_throws - 1) % kinds.size()]
+	if zorla:
+		kind = "chicken"
+		_chickens = 3
 	if kind == "chicken" and _chickens >= 4:
 		kind = "sack"
+	var son := kind == "chicken" and _chickens == 3
+	if son:
+		_son_ucuyor = true
+	_ucan += 1
 	var lead := player.velocity * 0.9
 	lead.y = 0.0
 	var target := player.global_position + lead
+	if zorla:
+		target += Vector3(1.3, 0, -1.3 if target.z > -1.5 else 1.3)
 	target.x = clampf(target.x, -3.0, SeaWalls.GATE_X + 1.0)
 	target.z = clampf(target.z, SeaWalls.WALL_Z + 0.5, -0.4)
 	target.y = SeaWalls.QUAY_Y + 0.02
@@ -843,7 +949,10 @@ func _throw() -> void:
 			var c := Chicken.new()
 			c.flapping = true
 			obj = c
-			_throw_bark("D4B_N_THROW_CHICKEN_%d" % mini(_chickens, 4))
+			if son:
+				hud.bark("SPK_NIKO", "D4B_N_THROW_CHICKEN_4", 1.6, true)
+			elif _throw_bark("D4B_N_THROW_CHICKEN_%d" % (_tavuk_soz + 1)):
+				_tavuk_soz += 1
 		"sack":
 			obj = Node3D.new()
 			Props.ball(obj, 0.32, Vector3(0, 0.25, 0), Color("b89a6a"), Vector3(1, 0.8, 1), 7)
@@ -865,11 +974,14 @@ func _throw() -> void:
 		obj.rotation.x = f * 6.0 if kind != "chicken" else 0.0, 0.0, 1.0, dur)
 	await tw.finished
 	marker.queue_free()
-	if phase != "quay":
+	_ucan -= 1
+	if son:
+		_son_ucuyor = false
+	if phase != "quay" and not zorla:
 		obj.queue_free()
 		return
 	var d := Vector2(player.global_position.x - target.x, player.global_position.z - target.z).length()
-	if d < 0.95:
+	if d < 0.95 and not zorla:
 		hits += 1
 		player.shake(1.0)
 		preload("res://scripts/ui/tutanak.gd").yaz("tavuk", 1.0)
@@ -877,7 +989,8 @@ func _throw() -> void:
 		if hits == 2:
 			hit_key = {"chicken": "D4B_T_HIT_2_CHICKEN", "shield": "D4B_T_HIT_2_SHIELD"}.get(kind, "D4B_T_HIT_2")
 		Audio.sfx("land_thud", -6.0)
-		hud.bark("SPK_TOLGA", hit_key, 1.8, true)
+		if not son or hits >= 3:      # "Son atış. ...Tavuk? Nereye gidiyorsun sen?" ortasından kesilmesin
+			hud.bark("SPK_TOLGA", hit_key, 1.8, true)
 		if hits >= 3:
 			# Üçüncü darbe: rıhtımdan denize, kollar savrulur
 			_busy = true
@@ -893,12 +1006,12 @@ func _throw() -> void:
 		var c := obj as Chicken
 		c.flapping = false
 		c.rotation.y = randf() * TAU
-		if _chickens >= 4 and sinerji == null and _outcome != "4b.3":
+		if son and sinerji == null and _outcome != "4b.3":
 			# Dördüncü tavuk geri dönmez: Tolga'nın peşine takılır
 			sinerji = c
 			sinerji.follow = player
 			GameState.flags["sinerji"] = true
-			hud.bark("SPK_TOLGA", "D4B_T_SINERJI", 3.5)
+			_sinerji_soz = true
 		else:
 			var back := create_tween()
 			back.tween_property(c, "global_position", Vector3(target.x + 1.0, target.y, SeaWalls.WALL_Z + 0.3), 0.8)
@@ -909,14 +1022,42 @@ func _throw() -> void:
 		fade.tween_callback(obj.queue_free)
 
 
+## Bakış bir noktaya yumuşakça döner
+func _bak(p: Vector3, sn: float) -> void:
+	if Stage.fast():
+		player.face(p)
+		return
+	var goz := player.camera.global_position
+	var ilk := goz - player.camera.global_transform.basis.z * maxf(0.5, goz.distance_to(p))
+	var tw := create_tween()
+	tw.tween_method(func(f: float): player.face(ilk.lerp(p, f)), 0.0, 1.0, sn).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
+
 func _gate() -> void:
 	phase = "gate"
 	player.frozen = true
 	hud.set_objective("")
 	var n := walls.niko
+	if _chickens < 4:
+		# Son atışa rıhtımda sıra gelmedi: Tolga Niko'ya bakar, tavuk yanına düşer
+		while hud.is_talking():
+			await get_tree().process_frame
+		await _bak(n.global_position + Vector3(0, 1.5, 0), 0.6)
+		await _throw(true)
+	if _sinerji_soz and is_instance_valid(sinerji):
+		# Hızlı yürüyen kapıya söz bitmeden varır: Niko'nun sözü biter, Tolga yanındaki tavuğa bakıp adını koyar
+		_sinerji_soz = false
+		sinerji.follow = null
+		await _bak(sinerji.global_position + Vector3(0, 0.25, 0), 0.5)
+		await _t("D4B_T_SINERJI")
+		sinerji.follow = player
 	# Niko surun tepesinden kule merdiveniyle iner: iniş karartmada geçer (anında ışınlanmıyor)
 	await hud.fade_to(1.0, 0.5)
 	n.position = Vector3(SeaWalls.GATE_X, SeaWalls.QUAY_Y, SeaWalls.WALL_Z + 0.5)
+	# Oyuncu surun dibine girmiş ya da Niko'nun ineceği yerde duruyorsa kapının önüne alınır
+	if player.global_position.z < SeaWalls.WALL_Z + 0.35 or player.global_position.distance_to(n.global_position) < 1.5:
+		player.global_position = Vector3(SeaWalls.GATE_X - 1.7, SeaWalls.QUAY_Y + 0.05, -1.3)
 	player.face(n.global_position + Vector3(0, 1.4, 0))
 	await hud.fade_to(0.0, 0.6)
 	await _eclipse()
@@ -931,10 +1072,16 @@ func _gate() -> void:
 	var c := await hud.choose(keys, 0.0, keys.size() - 1)
 	if c >= 0 and c < GameState.bag.size():
 		var item: String = GameState.bag[c]
+		# Eşya ele alınır, Niko'ya uzatılır (elde leblebi dururken Niko "Venedik işi ayna" diyordu)
+		player.hold_now(item)
+		await _wait(0.4)
+		player.hand_gesture("show")
 		await _say("SPK_NIKO", "D4B_NIKO_" + ITEM_EMOJI_KEY[item])
 		if item == "chickpeas":
 			GameState.flags["niko_friend"] = true
 			GameState.spend("chickpeas", "niko_leb_4b")
+			await _wait(1.4)             # avucuna dökülür (Player._give_chickpeas)
+		player.hold_default()
 		Quests.menuden(hud, "niko", item)
 	# ⏱ Fes kararı Niko'nun önünde
 	await _say("SPK_NIKO", "D4B_N_HAT")
@@ -1028,9 +1175,24 @@ func _eclipse() -> void:
 		await _wait(left)
 	await _t("D4B_T_ECLIPSE_1")
 	await _say("SPK_NIKO", "D4B_N_ECLIPSE_2")
-	# Telefon feneri: kısa, beyaz bir ışık
+	# Işığı oyuncu yakar: söylediği eşya elinde görünür (elde leblebi varken "fenerimi açıyorum" diyordu)
+	var ek := _light_suffix()
+	await _isik_iste(tr({"": "UI_PHONE_TORCH", "_LIGHTER": Items.name_key("lighter"), "_REMOTE": "UI_HELD_REMOTE"}[ek]))
+	var secim := [GameState.flags.get("held_item", ""), GameState.flags.get("held_item_scene", "")]      # oyuncunun kendi seçimi
+	if ek == "_REMOTE":
+		player.select_item(0, true)
+	else:
+		player.hold_now("phone" if ek == "" else "lighter")
+	await _wait(0.4)                 # el inip eşyayı alır; önce çağrılınca alev yakılacak çakmağı bulamıyordu
+	Audio.sfx("ui_confirm", -12.0)
+	if ek == "_LIGHTER":
+		player.cakmak_yak(12.0, false)
+	elif ek == "":
+		for ps in player.find_children("PhoneScreen", "", true, false):
+			(ps as PhoneScreen).show_torch(12.0)      # ekranda fener sekmesi (harita açık duruyordu)
+	# Telefon feneri: kısa, beyaz bir ışık (çakmağınki alev renginde)
 	var flash := OmniLight3D.new()
-	flash.light_color = Color("e8f0ff")
+	flash.light_color = Color("ffb060") if ek == "_LIGHTER" else Color("e8f0ff")
 	flash.light_energy = 3.0
 	flash.omni_range = 7.0
 	player.add_child(flash)
@@ -1039,6 +1201,9 @@ func _eclipse() -> void:
 	await _say("SPK_NIKO", "D4B_N_ECLIPSE_3")
 	flash.queue_free()
 	await _t("D4B_T_ECLIPSE_3" + _light_suffix())
+	GameState.flags["held_item"] = secim[0]
+	GameState.flags["held_item_scene"] = secim[1]
+	player.hold_default()
 	GameState.flags["eclipse_seen"] = true
 	GameState.paradox += 5
 	if is_instance_valid(moon):
@@ -1046,7 +1211,23 @@ func _eclipse() -> void:
 	player.face(walls.niko.global_position + Vector3(0, 1.4, 0))
 
 
+## "[E] Fener / Çakmak / Telsiz-Kumanda" istemi: basılınca döner. Basmayan da takılmaz (12 sn).
+func _isik_iste(ad: String) -> void:
+	hud.set_prompt("[E] " + ad)
+	var t := 0.0
+	while t < 12.0:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		t += get_process_delta_time()
+		if Input.is_action_just_pressed("interact"):
+			break
+	hud.set_prompt("")
+
+
 func _fell() -> void:
+	if is_instance_valid(sinerji):
+		sinerji.follow = null
 	# Suya giriş: sıçrama, iki halka, damlalar ve ses (eskiden yalnız ses ve kararma)
 	var fwd := -player.camera.global_transform.basis.z
 	var wp := player.global_position + Vector3(fwd.x, 0, fwd.z).normalized() * 1.6      # tur 2: halka kadrajda
@@ -1076,6 +1257,9 @@ func _fell() -> void:
 	walls.niko.face_toward(player.global_position)      # kararma açılınca sırtı dönük konuşmasın
 	player.camera.rotation.z = 0.0
 	GameState.flags["wet"] = true
+	if is_instance_valid(sinerji):      # peşinden gelen tavuk da içeride (dünyayı boydan boya uçup duvardan giriyordu)
+		sinerji.global_position = cell.global_position + Vector3(-0.8, 0.0, 0.9)
+		sinerji.rotation.y = 2.4
 	await hud.fade_to(0.0, 0.6)
 	await _say("SPK_NIKO", "D4B_N_CELL")
 	await _t("D4B_T_CELL")
@@ -1088,6 +1272,7 @@ func _hucre(cell: Node3D) -> void:
 	Props.solid(cell, Vector3(4, 0.2, 4), Vector3(0, -0.1, 0), Color("5a5a5e"))
 	for w in [[Vector3(4, 3, 0.2), Vector3(0, 1.5, -2)], [Vector3(0.2, 3, 4), Vector3(-2, 1.5, 0)], [Vector3(0.2, 3, 4), Vector3(2, 1.5, 0)]]:
 		Props.set_pattern(Props.solid(cell, w[0], w[1], Color("6d6a64")), Color("6d6a64"), "wall")
+	Mutfak.kati(cell, Vector3(4, 3, 0.1), Vector3(0, 1.5, 2.0))      # kilitli parmaklık: içinden koridora yürünüyordu
 	for i in 9:
 		Props.cyl(cell, 0.04, 2.8, Vector3(-1.8 + i * 0.45, 1.4, 2.0), Color("3a3a3e"), Vector3.ZERO, 5)
 	Props.box(cell, Vector3(1.4, 0.2, 0.8), Vector3(-1.1, 0.1, -1.4), Color("c8a860"))
@@ -1472,6 +1657,9 @@ func _autotest_report() -> void:
 		printerr("AUTOTEST: ıslak Tolga anılmadı (%s)" % _wet_noted)
 	if not ok:
 		printerr("AUTOTEST: beklenen sonuç %s, gelen %s" % [expected, _outcome])
+	if GameState.autotest_variant in ["chain", "nofez"] and not GameState.flags.get("sinerji", false):
+		ok = false
+		printerr("AUTOTEST: Sinerji Tolga'nın peşine takılmadı")
 	if GameState.chapter_outcomes.get(4, "") != _outcome:
 		ok = false
 		printerr("AUTOTEST: bölüm sonucu kaydedilmedi")
