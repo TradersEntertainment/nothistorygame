@@ -18,6 +18,11 @@ extends Node3D
 
 const YARD_AT := Vector3(-16.0, 0.0, -20.0)
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
+const Zemin := preload("res://scripts/level/zemin.gd")
+const Kir := preload("res://scripts/level/kir_esya.gd")
+const Cephe := preload("res://scripts/level/cephe.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Kosk := preload("res://scripts/level/saray_kosk.gd")
 const GIUST_AT := Vector3(3.4, 0.0, 6.2)
 const LEON_LOOK := {"coat": Color("5a6a7a"), "pants": Color("3a2a22"), "hat": "helm", "mustache": true, "beard": false}
 const GIUST_LOOK := {"face": "giustiniani", "coat": Color("8a8e96"), "pants": Color("3a3a40"), "hat": "condottiero",
@@ -170,21 +175,34 @@ func _mahalle() -> void:
 	for s: float in [-1.0, 1.0]:
 		for k in 3:
 			koy.call(Vector3(s * (36.0 + r.randf_range(-1.0, 1.5)), 0, 20.0 - k * 11.0), Vector3(s, 0, r.randf_range(-0.12, 0.12)), 4 + k * 3 + int(s))
+	# Yanlarda arka sıra: mahallenin iki ucunda ufka kadar boş ova görünüyordu
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = 4259
+	for s: float in [-1.0, 1.0]:
+		for k in 4:
+			koy.call(Vector3(s * (54.0 + r2.randf_range(-1.5, 1.5)), 0, 21.0 - k * 12.0), Vector3(s, 0, r2.randf_range(-0.1, 0.1)), 6 + k * 4 + int(s))
 	var y := yard.global_position.y - 0.05
 	# Şehrin kendi ev kiti (IstEvler): yakın sıra ayrıntılı, arka sıra sade
 	var eski_v2 := IstSehir.v2
 	IstSehir.v2 = true
 	var liste := IstEvler.ornekler(2) + IstEvler.ornekler(3)
+	var dipler: Array = []      # [ev, yarım ölçü, arka mı]
 	for h: Dictionary in l:
 		var v: int = liste[int(h["v"]) % liste.size()]
-		var arka: bool = yard.to_local(Vector3((h["c"] as Vector2).x, 0, (h["c"] as Vector2).y)).z > 45.0
+		var yl := yard.to_local(Vector3((h["c"] as Vector2).x, 0, (h["c"] as Vector2).y))
+		var arka: bool = yl.z > 45.0 or absf(yl.x) > 50.0 and yl.z < 26.0
 		var m := MeshInstance3D.new()
 		m.name = "SurDibiEvi"
 		m.mesh = IstEvler.mesh(v, "dukkan" if int(h["v"]) % 5 == 0 else "sira", 1 if arka else 0)
 		var a: Vector2 = h["away"]
 		m.transform = Transform3D(Basis(Vector3.UP, atan2(-a.x, -a.y)), Vector3((h["c"] as Vector2).x, y, (h["c"] as Vector2).y))
 		add_child(m)
+		var kb := m.mesh.get_aabb()
+		dipler.append([m.transform * Vector3(kb.get_center().x, 0, kb.get_center().z), Vector2(kb.size.x, kb.size.z) * 0.5, m.transform.basis, arka, v, "dukkan" if int(h["v"]) % 5 == 0 else "sira", m.transform])
+	_yan_duvarlar(dipler)
 	IstSehir.v2 = eski_v2
+	_sokak(dipler)
+	_sokak_hayati(dipler)
 	var xf := [[], [], []]
 	var rk := [[], [], []]
 	for k in 34:
@@ -199,9 +217,238 @@ func _mahalle() -> void:
 		var c := yard.at(q)
 		(xf[t] as Array).append(Transform3D(Basis(Vector3.UP, r.randf() * TAU).scaled(Vector3.ONE * r.randf_range(0.75, 1.15)), Vector3(c.x, y - 0.05, c.z)))
 		(rk[t] as Array).append(Color.WHITE.darkened(r.randf() * 0.18))
+	for k in 44:      # mahallenin dış kenarı: ağaçlar ufkun boş çizgisini örter
+		var q := Vector3((1.0 if k % 2 else -1.0) * r2.randf_range(63.0, 74.0), 0, -18.0 + k * 1.9 + r2.randf_range(-1.5, 1.5))
+		if k >= 34:
+			q = Vector3(-66.0 + (k - 34) * 14.0 + r2.randf_range(-4.0, 4.0), 0, r2.randf_range(64.0, 72.0))
+		var t: int = [0, 1, 2, 1, 0][k % 5]
+		var c := yard.at(q)
+		(xf[t] as Array).append(Transform3D(Basis(Vector3.UP, r2.randf() * TAU).scaled(Vector3.ONE * r2.randf_range(0.85, 1.25)), Vector3(c.x, y - 0.1, c.z)))
+		(rk[t] as Array).append(Color.WHITE.darkened(r2.randf() * 0.2))
 	for t in 3:
 		if not (xf[t] as Array).is_empty():
 			Scenery.scatter(self, Scenery.AgacKume.ag(["servi", "cinar", "cali"][t], [7.5, 6.5, 1.6][t]), xf[t], rk[t]).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
+## Evlerin açıkta kalan yan duvarları (kitte dümdüz boş): pencere, çatkı, dökülmüş sıva, çatlak, saçak altı akıntı lekesi,
+## üç duvarda sarmaşık. Tek ağ; bitişikteki evin kapattığı yan atlanır
+func _yan_duvarlar(dipler: Array) -> void:
+	var d := Dressing.new(4261)
+	var r := RandomNumberGenerator.new()
+	r.seed = 4261
+	var leke: Array = []
+	var sarma := 0
+	for i in dipler.size():
+		var e: Array = dipler[i]
+		if bool(e[3]):
+			continue
+		var bo: Vector3 = IstEvler.dims(e[4])      # cephe, saçak, derinlik
+		var p := IstEvler.plan(bo.x, bo.z, bo.y, IstEvler._tohum(e[4], e[5]), e[5])
+		var t: Transform3D = e[6]
+		for s: float in [-1.0, 1.0]:
+			if s > 0.0 and bool(p["merdiven"]):
+				continue
+			# Duvarın komşu evin örtmediği en uzun parçası (geride duran komşu yalnız arka yarıyı kapatıyor)
+			var acik := Vector2.ZERO      # [başı, boyu]
+			var bas := 0.0
+			var ADIM := bo.z / 24.0
+			for q in 25:
+				var z := -bo.z * 0.5 + (q + 0.5) * ADIM
+				var w := t * Vector3(s * (bo.x * 0.5 + 0.7), 0, z)
+				var kapali := q == 24
+				for j in dipler.size():
+					if j != i and not kapali:
+						var b2: Vector3 = IstEvler.dims(dipler[j][4])
+						var u := (dipler[j][6] as Transform3D).affine_inverse() * w
+						kapali = absf(u.x) < b2.x * 0.5 + 0.1 and absf(u.z) < b2.z * 0.5 + (0.8 if u.z > 0.0 else 0.1)
+				if kapali:
+					if q * ADIM - bas > acik.y:
+						acik = Vector2(bas, q * ADIM - bas)
+					bas = (q + 1) * ADIM
+			if acik.y < 2.4:
+				continue
+			var en := acik.y
+			var n := (t.basis.x * s).normalized()
+			var yuz := t * Vector3(s * bo.x * 0.5, 0, -bo.z * 0.5 + acik.x + en * 0.5)
+			d.at(yuz, atan2(n.x, n.z))
+			Cephe.yan_duvar(d, r, en, bo.y, float(p["gf"]), p["ahsap"], p["kepenk"], p["ust"], int(p["bicim"]) == 3)
+			var yb := Basis(Vector3.UP, atan2(n.x, n.z))
+			leke.append(Transform3D(yb * Basis.from_scale(Vector3(en - 0.06, 1.5, 1)), yuz + n * 0.006 + Vector3(0, bo.y - 0.76, 0)))
+			leke.append(Transform3D(yb * Basis(Vector3.BACK, PI) * Basis.from_scale(Vector3(en - 0.06, 1.1, 1)), yuz + n * 0.007 + Vector3(0, 0.55, 0)))
+			var uz := yard.to_local(yuz)
+			if sarma < 3 and uz.z < 42.0 and absf(uz.x) < 26.0 and r.randf() < 0.55:
+				sarma += 1
+				Kosk.sarmasik(self, yuz + yb * Vector3(en * (0.3 if sarma % 2 else -0.3), 0, 0) + n * 0.03, n, 2.6, bo.y - 1.1, 40 + sarma)
+	d.at(Vector3.ZERO)
+	d.build(self)
+	Cephe.is_lekeleri(self, "is_ust", leke, 0.4)
+
+
+## Sokağın gündelik hâli (yol geniş ve bomboştu): çuvallı kağnı, el arabası, kapı önlerinde testiler, tavuklar, gölgelik altında
+## küpler; eşiğini süpüren kadın, laflayan iki komşu, sepet taşıyan adam
+func _sokak_hayati(dipler: Array) -> void:
+	var yer := func(x: float, z: float) -> Vector3:
+		return yard.at(Vector3(x, 0.012 + 0.05 * smoothstep(20.0, 34.0, z) + 0.05 * smoothstep(2.0, 12.0, maxf(absf(x) - 12.0, maxf(z - 13.0, 0.0))), z))
+	var k := Node3D.new()
+	k.name = "SokakKagnisi"
+	add_child(k)
+	k.global_position = yer.call(4.2, 22.4)
+	k.rotation.y = 1.32
+	if GModel.var_mi("kagni2"):
+		GModel.koy(k, "kagni2", Vector3(0, 0, 0.85), 0.0, GModel.gercek_hedef("kagni2", {"kat": "ahsap", "carpan": 0.85}))
+		Mutfak.kati(k, Vector3(1.8, 1.2, 2.1), Vector3(0, 0.6, 0))
+		Mutfak.kati(k, Vector3(0.3, 0.8, 1.7), Vector3(0, 0.4, 1.85))
+		for i in 4:
+			Mutfak.esya(k, "esya_barut_torbasi", Vector3([-0.28, 0.3, -0.26, 0.05][i], [0.76, 0.76, 0.76, 1.14][i], [-0.6, -0.55, 0.1, -0.4][i]),
+				Vector3(0.52, 0.44, 0.46), i * 73.0, {"doygunluk": 0.45, "ton": [Color(0.95, 0.88, 0.74), Color(0.84, 0.76, 0.62)][i % 2]})
+	if GModel.koy(self, "el_arabasi", yer.call(-13.4, 26.3), 64.0, {"uyum": "boy", "boy": 0.82, "kat": "ahsap", "doygunluk": 0.5, "ton": Color(0.9, 0.84, 0.76)}) != null:
+		Mutfak.kati(self, Vector3(1.3, 0.8, 1.3), (yer.call(-13.4, 26.3) as Vector3) + Vector3(0, 0.4, 0))
+	# Kapı önlerinde ikişer üçer testi, küp ve sepet (tür başına tek çoklu ağ)
+	var testi: Array = []
+	var comlek: Array = []
+	var r := RandomNumberGenerator.new()
+	r.seed = 4267
+	var ev := -1
+	for i in dipler.size():
+		var e: Array = dipler[i]
+		if bool(e[3]):
+			continue
+		var bo: Vector3 = IstEvler.dims(e[4])
+		var t: Transform3D = e[6]
+		var yl := yard.to_local(t.origin)
+		if absf(yl.x) > 30.0:
+			continue
+		if ev < 0 and yl.x > 6.0:
+			ev = i
+		var sx := -1.0 if i % 2 else 1.0
+		for q in 2 + i % 3:
+			var c := t * Vector3(sx * (bo.x * 0.5 - 0.35 - q * 0.42), 0, bo.z * 0.5 + 0.32 + 0.1 * (q % 2))
+			var h := r.randf_range(0.36, 0.52)
+			c.y = (yer.call(0.0, yard.to_local(c).z) as Vector3).y + h * 0.5 - 0.012
+			(testi if (q + i) % 3 else comlek).append(Transform3D(Basis(Vector3.UP, r.randf() * TAU) * Basis.from_scale(Vector3(h * 0.66, h, h * 0.66) if (q + i) % 3 else Vector3(h * 0.84, h * 0.78, h * 0.84)), c - Vector3(0, 0.0 if (q + i) % 3 else h * 0.11, 0)))
+	Mutfak.coklu(self, "esya/el/esya_testi", testi, {"duz": true, "doygunluk": 0.62, "ton": Color(0.86, 0.8, 0.74)})
+	Mutfak.coklu(self, "esya/esya_toprak_comlek", comlek, {"duz": true, "doygunluk": 0.68, "ton": Color(0.88, 0.83, 0.77)})
+	# Bir evin yan duvarına kurulmuş gölgelik: altında küpler ve sepet
+	if ev >= 0:
+		var bo: Vector3 = IstEvler.dims(dipler[ev][4])
+		var t: Transform3D = dipler[ev][6]
+		var ic := t.affine_inverse() * (yer.call(0.0, 24.0) as Vector3)
+		var s := signf(ic.x)
+		var c := t * Vector3(s * (bo.x * 0.5 + 1.1), 0, bo.z * 0.5 - 1.9)
+		c.y = (yer.call(0.0, yard.to_local(c).z) as Vector3).y
+		var g := Mutfak.golgelik(self, c, Vector2(2.5, 1.8), Color("a8906a"), 1.0, 7)
+		var n := t.basis.x * s
+		g.rotation.y = atan2(n.x, n.z)
+		for q: Array in [["esya_fici", -0.75, -0.35, Vector3(0.52, 0.72, 0.52)], ["esya_sepet", -0.1, -0.45, Vector3(0.46, 0.34, 0.46)], ["esya_sepet", 0.45, -0.3, Vector3(0.4, 0.3, 0.4)], ["esya_toprak_comlek", 0.92, -0.4, Vector3(0.36, 0.4, 0.36)]]:
+			Mutfak.esya(g, q[0], Vector3(q[1], 0.0, q[2]), q[3], float(q[1]) * 190.0)
+	# Tavuklar (yaklaşınca kaçışır; yakalanmaz)
+	for i in 5:
+		var hen := Chicken.new()
+		var m: Vector3 = yer.call(-3.5 + 1.1 * (i % 3), 22.6 + 0.9 * (i / 3))
+		var a: Vector3 = yer.call(-7.0, 20.6)
+		var b: Vector3 = yer.call(1.2, 26.4)
+		hen.yard = Rect2(minf(a.x, b.x), minf(a.z, b.z), absf(a.x - b.x), absf(a.z - b.z))
+		hen._catch_cd = 1.0e9
+		add_child(hen)
+		hen.global_position = m
+	# Komşular
+	var kisi := func(renk: Color, p: Vector3, bak: Vector3, ek: Dictionary) -> Person:
+		var o := {"coat": renk, "pants": Color("3a3230"), "skin": Color("d8b090")}
+		o.merge(ek, true)
+		var q := Person.new(o)
+		q.set_meta("no_talk", true)
+		q.set_meta("gderi_tip", "biz_sivil")
+		add_child(q)
+		q.global_position = p
+		q.face_toward(bak)
+		return q
+	var kadin: Person = kisi.call(Color("6a5a7a"), yer.call(-7.6, 26.6), yer.call(-6.4, 25.4), {"skirt": true, "hat": "bun", "hair": Color("3a2a1e")})
+	kadin.set_activity("sweep")
+	kadin.give_tool("broom")
+	var k1: Vector3 = yer.call(6.6, 21.6)
+	var k2: Vector3 = yer.call(7.5, 22.3)
+	(kisi.call(Color("5a6a4a"), k1, k2, {"beard": true}) as Person).set_activity("sohbet_el")
+	(kisi.call(Color("7a4a3a"), k2, k1, {"mustache": true, "beard": false, "hair": Color("4a3626")}) as Person).set_activity("sohbet_dinle")
+	var yol: Array[Vector3] = []
+	for i in 7:
+		yol.append(yer.call(-22.0 + i * 6.4, 24.6 if i % 2 else 26.0))
+	var tas: Person = kisi.call(Color("4a5a6a"), yol[1], yol[2], {"beard": true, "hair": Color("6a5a4a")})
+	tas.set_meta("walker", true)
+	tas.carry("basket")
+	var w := Walker.new()
+	w.nodes = yol
+	w.seed_value = 4271
+	w.space_owner = self
+	w.person = tas
+	add_child(w)
+
+
+## Sur dibi mahallesinin yeri: evlerin önünden geçen toprak sokak, meydana inen yol, kapı patikaları, duvar diplerinde
+## toprak, aralarda ot ve çiçek (meydanla evlerin arası dümdüz tek renk yeşil levhaydı)
+func _sokak(dipler: Array) -> void:
+	var mat := Zemin.kopya("sehir")
+	mat.set_shader_parameter("ipucu", Color("7f8857"))
+	var c0 := yard.global_position
+	var alan := Rect2(c0.x - 78.0, c0.z - 78.0, 156.0, 156.0)
+	var a := Zemin.asinma_baslat(null, alan, 0.4, mat)
+	var w := func(x: float, z: float) -> Vector2:
+		var v := yard.at(Vector3(x, 0, z))
+		return Vector2(v.x, v.z)
+	var cadde := PackedVector2Array()
+	for k in 14:
+		cadde.append(w.call(-65.0 + k * 10.0, 25.4 + 1.1 * sin(k * 1.7)))
+	Zemin.asinma_yol(a, cadde, 5.4)
+	Zemin.asinma_yol(a, cadde, 2.0, Zemin.CAMUR, 0.45)
+	Zemin.asinma_yol(a, PackedVector2Array([w.call(0.4, 11.0), w.call(-0.5, 17.0), w.call(0.6, 25.0)]), 4.4)
+	for s: float in [-1.0, 1.0]:
+		Zemin.asinma_yol(a, PackedVector2Array([w.call(s * 30.0, 25.0), w.call(s * 31.0, 8.0), w.call(s * 30.4, -6.0), w.call(s * 22.0, -12.0), w.call(s * 9.0, -9.0)]), 3.0, Zemin.YOL, 0.85)
+	for d: Array in dipler:
+		var o := Vector2((d[0] as Vector3).x, (d[0] as Vector3).z)
+		var b: Basis = d[2]
+		var y: Vector2 = d[1]
+		var on := Vector2(b.z.x, b.z.z).normalized()
+		Zemin.asinma_kutu(a, o, y, atan2(b.x.z, b.x.x), 1.1)
+		if not bool(d[3]):
+			Zemin.asinma_cizgi(a, o + on * y.y, o + on * (y.y + 5.0), 2.6, Zemin.YOL, 0.9)      # kapıdan sokağa
+			Zemin.asinma_daire(a, o + on * (y.y + 0.8), 2.4, Zemin.YOL, 0.8)
+	mat.set_shader_parameter("asinma", ImageTexture.create_from_image(a["img"]))
+	mat.set_shader_parameter("asinma_alan", Vector4(alan.position.x, alan.position.y, alan.size.x, alan.size.y))
+	mat.set_shader_parameter("asinma_acik", 1.0)
+	# Yer ağı: meydanın toprağının altından başlar, uzakta hafif yükselir, dış kenarda yere iner
+	const N := 78
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in N + 1:
+		for i in N + 1:
+			var x := lerpf(-76.0, 76.0, float(i) / N)
+			var z := lerpf(-21.0, 74.0, float(j) / N)
+			var u := maxf(absf(x) - 12.0, maxf(z - 13.0, 0.0))
+			var ken := minf(76.0 - absf(x), minf(z + 21.0, 74.0 - z))
+			st.set_color(Color.WHITE)
+			st.set_normal(Vector3.UP)
+			st.add_vertex(yard.at(Vector3(x, 0.008 + 0.05 * smoothstep(2.0, 12.0, u) + 0.05 * smoothstep(20.0, 34.0, z) - 0.5 * (1.0 - smoothstep(0.0, 2.0, ken)), z)))
+	for j in N:
+		for i in N:
+			var q := j * (N + 1) + i
+			for k: int in [q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1]:
+				st.add_index(k)
+	var mi := MeshInstance3D.new()
+	mi.name = "MahalleYeri"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("zemin", true)
+	add_child(mi)
+	var im: Image = a["img"]
+	var bos := func(x: float, z: float) -> bool:
+		var l := yard.to_local(Vector3(x, 0, z))
+		if absf(l.x) < 14.0 and l.z < 15.5:
+			return false
+		var p := im.get_pixel(clampi(int((x - alan.position.x) / 0.4), 0, im.get_width() - 1), clampi(int((z - alan.position.y) / 0.4), 0, im.get_height() - 1))
+		return maxf(p.r, p.a) < 0.35
+	var u0: Vector2 = w.call(-40.0, -10.0)
+	var u1: Vector2 = w.call(40.0, 32.0)
+	Kir.ortu(self, Rect2(Vector2(minf(u0.x, u1.x), minf(u0.y, u1.y)), (u1 - u0).abs()), yard.global_position.y + 0.03, 4255, bos, 3.2)
 
 
 func _climber_home() -> void:
@@ -610,4 +857,3 @@ func _t12_engel() -> void:
 			n += 1
 			print("T12_42B engel_cakisma %s" % r)
 	print("T12_42B meydan=%s cakisma=%d sehir_ofs=%s ic_yuz_z=%.2f" % [m, n, S, float(sur.d["zi0"]) + sur.ofs.z])
-
