@@ -63,6 +63,7 @@ func _ready() -> void:
 	meter = RowMeter.new()
 	hud.add_child(meter)
 	meter.stroke.connect(_on_stroke)
+	hud.line_shown.connect(func(k: String) -> void: _son_soz = k)
 	balance = BalanceMeter.new()
 	balance.visible = false
 	hud.add_child(balance)
@@ -71,6 +72,7 @@ func _ready() -> void:
 	add_child(level)
 	level.mola(true)          # köprü kurulurken konvoy bekler: ip adamları mola verir
 	_build_people()
+	set_meta("at_isit", HayvanModel.isit("at", Horse.H))      # Karaca Bey atıyla gelir: model oyun ortasında kurulurken takılmasın
 	if GameState.autotest:
 		Engine.time_scale = 3.0
 	if GameState.shots_dir != "":
@@ -151,6 +153,26 @@ func _run() -> void:
 	await _slope()
 	await _night()
 	await _end_chapter()
+
+
+# ================================================================ söz sırası
+
+var _son_soz := ""       # ekrana en son gelen replik
+
+
+## Süren ayak üstü sözün sesi bitene dek bekler (menüde sayılmaz; otomatik testte ses çalmaz, beklemez)
+func _ses_bitsin() -> void:
+	while get_tree().paused or (hud._bark_busy and hud._voice.playing):
+		await get_tree().process_frame
+
+
+## Kaybolmaması gereken ayak üstü söz: önündeki ses ne kadar sürerse sürsün onun ardından söylenir, evre değiştiyse
+## söylenmez (hud.bark 6 sn'den uzun bekleyen sözü bayat sayıp atıyor)
+func _sirada(spk: String, key: String, secs: float) -> void:
+	var evre := phase
+	await _ses_bitsin()
+	if phase == evre:
+		hud.bark(spk, key, secs)
 
 
 # ================================================================ 1. taşkın
@@ -556,6 +578,8 @@ var _leg_ring_t := 0.0
 
 
 func _process(delta: float) -> void:
+	if is_instance_valid(_at):
+		_at_adim(delta)
 	# Akıntı sehpa ayaklarına çarpar: ayakların dibinde aralıklı köpük halkası (yayma P4; eskiden durgun beyaz disk)
 	_leg_ring_t -= delta
 	# 3. tur: yalnız oyuncu köprüye yakınken (26 m) ve seyrek: saniyede en çok ~2 halka (her biri 1,1 sn yaşar)
@@ -672,7 +696,11 @@ func _fall_in() -> void:
 	kazik.queue_free()
 	player.release_both()
 	player.stow_hands(false)
-	hud.bark("SPK_DULGER" if lost else "SPK_TOLGA", "D35O_D_FISHED" if lost else "D35O_T_SWEPT", 4.0)
+	# Süre bittiyse ya da söz bitmeden bitecekse kurtarma sözü söylenmez: "Vakit doldu, konvoy geldi!" onun sesini
+	# beklerken düşüyordu (kalaslar neden gevşek, köprü neden kırıldı hiç söylenmiyordu)
+	var soz := "D35O_D_FISHED" if lost else "D35O_T_SWEPT"
+	if camur or _bridge_left > GameState.voice_len(hud.voice_stream(soz)) + 0.5:
+		hud.bark("SPK_DULGER" if lost else "SPK_TOLGA", soz, 4.0)
 	if camur:
 		if el_gizli:
 			player.show_remote(false)
@@ -730,7 +758,7 @@ func _crossing() -> void:
 	level.update_convoy(s)
 	player.free_look = true
 	await hud.fade_to(0.0, 0.4)
-	hud.bark("SPK_DROVER", "D35O_DR_01", 4.0)
+	_sirada("SPK_DROVER", "D35O_DR_01", 4.0)      # köprü bitince söylenen iki sözün ardında 8 sn bekleyip düşüyordu
 	var creaked := false
 	while s < S_MUD:
 		await get_tree().process_frame
@@ -772,7 +800,7 @@ func _bridge_breaks(s: float) -> void:
 	Audio.sfx("splash", 2.0, 0.8)
 	Fx.trauma(0.5)
 	level.update_convoy(s, 0.2)
-	hud.bark("SPK_DULGER", "D35O_D_BREAK", 4.5)
+	hud.bark("SPK_DULGER", "D35O_D_BREAK", 4.5, true)      # teker düşerken bağırır, süren sözü beklemez
 	for m: Person in level.men:
 		m.set_activity("lean")
 	await get_tree().create_timer(3.5, false).timeout
@@ -978,7 +1006,10 @@ func _heave(good: bool) -> void:
 		print("SLIP %d" % slips) if GameState.autotest else null
 		_row = maxf(0.0, _row - 1.0)
 		Audio.sfx("land_thud", -6.0, 0.6)
-		hud.bark("SPK_URBAN", "D35O_U_SLIP" if _bundles_set < _bundles_needed else "D35O_U_SLIP_TIME", 2.5)
+		# Halatı koparan üçüncü çekişte yalnız "HALAT! Yana!": "Zamansız çektin" sözünün (3,6 sn) ardına düşüyor, 0,8 sn'lik
+		# kaçma süresi çoktan bitmiş oluyordu
+		if good or _tension < 2:
+			hud.bark("SPK_URBAN", "D35O_U_SLIP" if _bundles_set < _bundles_needed else "D35O_U_SLIP_TIME", 2.5)
 		if not good:
 			_tension += 1
 			if _tension == 2:
@@ -987,7 +1018,7 @@ func _heave(good: bool) -> void:
 				_tension = 0
 				_whip_t = 0.8
 				hud.set_qte(tr("UI_HINT35O_SNAP"))
-				hud.bark("SPK_URBAN", "D35O_U_SNAP", 2.0)
+				hud.bark("SPK_URBAN", "D35O_U_SNAP", 2.0, true)
 				Audio.sfx("kick_metal", 0.0, 0.5)
 		return
 	var step := 1.5 if level.sink < 0.44 else 1.0
@@ -1158,6 +1189,7 @@ func _slope() -> void:
 	var t := 0.0
 	var bump_t := 3.5
 	_karaca_gecti = false
+	_urktu = false
 	var transfer_t := -1.0
 	var slips_before := slips
 	var smoke_t := 0.0
@@ -1167,6 +1199,7 @@ func _slope() -> void:
 			continue
 		var dt := get_process_delta_time()
 		t += dt
+		_yokus_t = t
 		# İbre: yerçekimi sağa iter; E basılıyken sola (sık)
 		var holding := Input.is_action_pressed("interact")
 		if GameState.autotest:
@@ -1195,8 +1228,9 @@ func _slope() -> void:
 		level.update_convoy(s)
 		level.spin_wheels((0.85 + 0.55 * balance.value) * dt)
 		_brake_lay(transfer_t < 0.0, holding)
-		# Karaca Bey geçer: atın ürkmesi ibreyi bir kez sert iter (sözleri ve ürkme 14. sn'den, at 3 sn önce yola çıkar)
-		if not _karaca_gecti and t > 11.0:
+		# Karaca Bey gelir: at 8,5. sn'de yola çıkar, sözleri 11,5'te başlar (üç söz 16-19 sn sürer: 30. sn'deki kazık
+		# aktarmasından önce biter); atın ürkmesi 17. sn'de ibreyi bir kez sert iter
+		if not _karaca_gecti and t > 8.5:
 			_karaca_gecti = true
 			_karaca()
 		# Aktarma
@@ -1242,13 +1276,13 @@ func _slope() -> void:
 					o.bellow()
 				if not _tight_warned:
 					_tight_warned = true
-					hud.bark("SPK_URBAN", "D35O_U_TIGHT", 3.0)
+					hud.bark("SPK_URBAN", "D35O_U_TIGHT", 3.0, true)      # ipten önceki tek uyarı: sohbeti beklemez
 					balance.value = 0.0
 				else:
 					slips += 1
 					snaps += 1
 					print("ROPE_SNAP %d" % snaps) if GameState.autotest else null
-					hud.bark("SPK_URBAN", "D35O_U_SNAP", 2.5)
+					hud.bark("SPK_URBAN", "D35O_U_SNAP", 2.5, true)
 					await _slide(s)
 		else:
 			_red_l = 0.0
@@ -1277,14 +1311,22 @@ func _post_pos() -> Vector3:
 	return _gy(ThraceRoad.POST1 if _post == 1 else ThraceRoad.POST2)
 
 
+const AT_DUR := 51.5           # Karaca Bey'in atı burada durur: Urban'ın karşısı, kilitli oyuncunun görüşünde
+
+var _yokus_t := 0.0
 var _karaca_gecti := false
-var _karaca_soz := false       # ilk sözünü söyledi mi
+var _karaca_soz := false       # ilk sözü sonuna kadar duyuldu mu
 var _karaca_no := 0            # kaçıncı geçiş: yarıda kesilen geçişin bekleyen sözleri düşer
+var _karaca_durur := false     # sohbet bitene dek Urban'ın karşısında bekler
+var _urktu := false
 var _at: Horse
+var _at_z := 0.0
+var _at_v := 0.0
 
 
-## Karaca Bey ordudan Edirne'ye döner: yokuşu tırısla çıkar, Urban'a yaklaşırken konuşur (ilk söz 38 m'de, sonuncusu tam
-## yanında; eskiden 50 m öteden başlıyordu), çamurun yanından köprüye iner
+## Karaca Bey ordudan Edirne'ye döner: yokuşu tırısla çıkar, 38 m'den seslenir, Urban'ın karşısında dizgin çeker; sohbet
+## bitince yola devam eder, çamurun yanından köprüye iner. (Hiç durmadan geçiyordu: sözler sesleri yüzünden sıraya
+## girince sonuncusu Urban'ı 10-28 m geçtikten sonra, oyuncunun arkasında söyleniyordu.)
 func _karaca() -> void:
 	var h := Horse.new(Color("3a2a1a"), Color("2a4a8a"))
 	add_child(h)
@@ -1292,19 +1334,51 @@ func _karaca() -> void:
 	r.set_meta("spk", "SPK_KARACA")
 	h.mount(r)
 	_at = h
+	_at_z = 95.0
+	_at_v = 4.0
+	_karaca_durur = true
 	_karaca_soz = false
 	_karaca_no += 1
-	_at_koy(h, 95.0)
-	h.speed = 4.0
-	var tw := h.create_tween()
-	tw.tween_method(func(z: float): _at_koy(h, z), 95.0, -60.0, 155.0 / 4.0)
-	tw.tween_callback(h.queue_free)
-	_karaca_sonra(3.0, func():
+	_at_adim(0.0)
+	_karaca_sonra(3.0, _karaca_konus)
+	_karaca_sonra(8.5, _spook)
+
+
+## Üç söz birbirinin sesini bekler (sabit saatle isteniyordu). Kazık aktarması yaklaştıysa kalan söz ondan sonraya kalır
+func _karaca_konus() -> void:
+	var no := _karaca_no
+	urban.look_target = _at
+	for soz: Array in [["SPK_KARACA", "D35O_K_01"], ["SPK_URBAN", "D35O_U_K1"], ["SPK_KARACA", "D35O_K_02"]]:
+		var sn := GameState.voice_len(hud.voice_stream(soz[1]))
+		while no == _karaca_no and _post == 1 and _yokus_t + sn > 31.5:
+			await get_tree().process_frame
+		await _ses_bitsin()
+		if no != _karaca_no:
+			return
+		hud.bark(soz[0], soz[1], 3.5)
+		await get_tree().create_timer(1.0, false).timeout
+		await _ses_bitsin()
+		if no != _karaca_no:
+			return
 		_karaca_soz = true
-		hud.bark("SPK_KARACA", "D35O_K_01", 4.5))
-	_karaca_sonra(7.8, func(): hud.bark("SPK_URBAN", "D35O_U_K1", 4.0))
-	_karaca_sonra(12.2, func(): hud.bark("SPK_KARACA", "D35O_K_02", 3.5))
-	_karaca_sonra(6.0, _spook)
+	_karaca_durur = false
+	urban.look_target = player
+
+
+## At her karede: Urban'ın karşısına yaklaşınca yavaşlar, dururken ona doğru döner; sohbet bitince yine tırıs
+func _at_adim(dt: float) -> void:
+	var hedef := 4.0
+	if _karaca_durur:
+		hedef = clampf((_at_z - AT_DUR) * 0.7, 0.0, 4.0)
+		if hedef < 0.3:
+			hedef = 0.0
+	_at_v = move_toward(_at_v, hedef, dt * 3.0)
+	_at_z -= _at_v * dt
+	_at.speed = _at_v
+	_at_koy(_at, _at_z)
+	_at.rotation.y -= 0.6 * (1.0 - _at_v / 4.0)
+	if _at_z < -60.0:
+		_karaca_kaldir()
 
 
 ## Atın yolu: yokuşta yolun solu, düzde yola girer, köprüden geçer
@@ -1323,13 +1397,16 @@ func _karaca_sonra(sn: float, f: Callable) -> void:
 
 
 func _karaca_kaldir() -> void:
+	_karaca_no += 1
+	urban.look_target = player
 	if is_instance_valid(_at):
 		_at.queue_free()
 	_at = null
 
 
 func _spook() -> void:
-	if phase == "slope":
+	if phase == "slope" and not _urktu:
+		_urktu = true
 		balance.value += 0.45
 
 
@@ -1345,7 +1422,7 @@ func _slide(s: float) -> void:
 	var ilk := slides == 1
 	if ilk:
 		_karaca_no += 1      # yoldaki Karaca Bey'in bekleyen sözleri ve atın ürkmesi bunun üstüne binmesin
-		hud.bark("SPK_URBAN", "D35O_U_SLIDE", 4.0)
+		_kayma_sozu()
 	else:
 		Audio.sfx("ship_haul", -4.0, 0.7)
 		for k in level.oxen.size():
@@ -1360,7 +1437,7 @@ func _slide(s: float) -> void:
 		balance.visible = false
 		if is_instance_valid(_at):
 			_karaca_kaldir()
-			_karaca_gecti = _karaca_soz      # sözüne başlamadan kesildiyse yola yeniden çıkar
+			_karaca_gecti = _karaca_soz      # ilk sözü bitmeden kesildiyse yola yeniden çıkar
 		Audio.sfx("ship_haul", -8.0, 0.9)
 	level.update_convoy(s, 0.0)
 	for m: Person in level.men:
@@ -1368,8 +1445,18 @@ func _slide(s: float) -> void:
 	balance.value = 0.0
 	if ilk:
 		await get_tree().create_timer(1.4, false).timeout
+		await _ses_bitsin()      # "bir gün kaybettik" karanlıkta biter, sonra ertesi gün açılır
 		balance.visible = true
 		await hud.fade_to(0.0, 0.8)
+
+
+## "Kaydı... yan hendeğe" gün geçişinin tek açıklaması: hep duyulur. Sohbetin ortasındaysa sözü keser, sırada bekleyenler
+## düşer (onları beklerken 6 sn'yi aşıp hiç söylenmiyordu); Urban'ın kendi haykırışı ("Sık!", "Halat!") biter
+func _kayma_sozu() -> void:
+	if not _son_soz in ["D35O_U_RUN", "D35O_U_SNAP"]:
+		await hud.cut_voice()
+	await _ses_bitsin()
+	hud.bark("SPK_URBAN", "D35O_U_SLIDE", 4.0)
 
 
 # ================================================================ 4. gece konağı
