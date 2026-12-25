@@ -383,7 +383,8 @@ static func _yakin(p: Vector3, avoid: Array) -> bool:
 ## Ordugâh: halka biçiminde yüzlerce çadır, köşkler, ağaçlar, uzak askerler, atlar ve duman sütunları.
 ## avoid: Rect2 listesi (x, z) — oynanan alan ve yollar boş kalır.
 ## solid false: çarpışmasız (uzak dolgu; yürünmeyen yerler: yüklemeyi yavaşlatmaz)
-static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: int, avoid: Array, height: Callable, seed := 1453, night := false, solid := true) -> void:
+## havuz: aynı parent'a kurulan birkaç ordugâhın uzak siluetleri birlikte (Crowd.place'in havuz'u; sonunda Crowd.uzak_kur)
+static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: int, avoid: Array, height: Callable, seed := 1453, night := false, solid := true, havuz = null) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
 	# G26b: eski dünyanın (SiegeField) ordugâhında bölümün düz alanı (SiegeField.flat_rects = keep, dünya ekseni; ordugâh
@@ -480,7 +481,7 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 		if _blocked(p, gizle):
 			continue
 		figs.append_array(kume if HALK0 else _halk_kumesi(p, n, height, seed * 7919 + i))
-	var halk := Crowd.place(parent, figs, true, solid)
+	var halk := Crowd.place(parent, figs, true, solid, havuz)
 	if not HALK0:
 		# Oyuncunun gezdiği yere yakın kümeler arada bir döner, birbirine bakar (uzaktakinin dönüşü görünmez)
 		Crowd.idle_vary(halk.filter(func(m: MultiMeshInstance3D) -> bool:
@@ -616,6 +617,46 @@ static func smoke_column(parent: Node3D, pos: Vector3, night := false) -> void:
 	p.scale_amount_curve = sc
 	p.add_to_group("scenery_smoke")
 	parent.add_child(p)
+	p.add_child(DumanUykusu.new())
+
+
+## HIZ (43o denetimi): CPUParticles3D yalnız gizliyken durur; kadraj dışındaki 75-80 ordugâh sütunu her karede işlemcide
+## yürüyordu. Sütun hiçbir görüntüde yokken durur, görününce kaldığı yerden sürer (sütun hep dolu). İlk karelerde hep işlenir:
+## `preprocess` ilk işlenen karede çalışır, o kareden önce durdurulan sütun dönünce boş görünürdü. Kutu dumanın bütün yolunu alır
+## (7 sn'de 12 m yükselir, rüzgârla 6 m kayar, topak 3 m; dünya yönünde kaydığı için dört yana eşit).
+class DumanUykusu extends VisibleOnScreenNotifier3D:
+	var _n := 0
+
+	func _init() -> void:
+		aabb = AABB(Vector3(-13.0, -4.0, -13.0), Vector3(26.0, 26.0, 26.0))
+		process_mode = Node.PROCESS_MODE_PAUSABLE      # ana düğüm durunca bu durmaz
+
+	func _ready() -> void:
+		if DisplayServer.get_name() == "headless":      # başsız sunucu görünürlük bildirmez
+			set_process(false)
+			return
+		screen_entered.connect(_uyan)
+		screen_exited.connect(_uyu)
+		visibility_changed.connect(func() -> void:
+			_uyan()
+			_n = 0
+			set_process(true))
+
+	func _process(_delta: float) -> void:
+		if not is_visible_in_tree():
+			return
+		_n += 1
+		if _n > 4:
+			set_process(false)
+			if not is_on_screen():
+				_uyu()
+
+	func _uyan() -> void:
+		get_parent().process_mode = Node.PROCESS_MODE_INHERIT
+
+	func _uyu() -> void:
+		if _n > 4:
+			get_parent().process_mode = Node.PROCESS_MODE_DISABLED
 
 
 ## Ağaç kümeleri (servi ve çınar) bir halka üzerinde.

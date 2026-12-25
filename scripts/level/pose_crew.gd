@@ -20,7 +20,7 @@ const CYCLES := {
 const MAX_FLYING := 28
 
 var _hidden := Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -200, 0))
-var _men: Array = []            # {"xf", "kind", "j", "cycle", "step", "t", "dur", "group", "lag", "reach", "shown", "slot"}
+var _men: Array = []            # {"xf", "kind", "j", "cycle", "step", "dur" (ilk süre), "group", "lag", "reach", "shown", "slot"}
 ## anahtar -> {"spec", "n", "mm": {poz: MultiMesh}, "mi": {poz: MultiMeshInstance3D}, "at": {poz: [o pozdaki kişiler]}}
 ## Sıkı yerleşim: bir poz ağında yalnız o pozdakiler çizilir (ilk visible_instance_count yuva). Eskiden herkes her poz
 ## ağında vardı, o pozda olmayanlar 1 mm'ye küçültülüp yerin 200 m altına konuyordu: görünmüyor ama her poz ağı bütün
@@ -32,6 +32,10 @@ var _time := 0.0
 var _flying: Array = []         # [MeshInstance3D, hız, kalan süre, yer yüksekliği]
 var _rock: Mesh
 var _built := false
+## HIZ: bölüksüz kişilerin sıradaki poz değişimi (_time), küçükten büyüğe, ve o kişinin sırası: her karede herkes dolaşılmaz
+var _vade := PackedFloat64Array()
+var _vade_i := PackedInt32Array()
+var _bolukcu := PackedInt32Array()      # bölüktekilerin sıraları
 
 
 func _init(seed := 0) -> void:
@@ -47,7 +51,7 @@ func add(xf: Transform3D, spec: Dictionary, cycle: String, group := -1, reach :=
 	var k: Dictionary = _kinds[key]
 	var steps: Array = CYCLES[cycle]
 	var st := _rng.randi() % steps.size()
-	_men.append({"xf": xf, "kind": key, "j": int(k["n"]), "cycle": cycle, "step": st, "t": 0.0,
+	_men.append({"xf": xf, "kind": key, "j": int(k["n"]), "cycle": cycle, "step": st,
 		"dur": _rng.randf_range(0.0, float(steps[st][2])), "group": group, "lag": _rng.randf_range(0.0, 0.35), "reach": reach,
 		"shown": "#none", "slot": -1})
 	k["n"] = int(k["n"]) + 1
@@ -128,9 +132,20 @@ func build() -> void:
 				k["at"] = {}
 			(k["mi"] as Dictionary)[pose] = mi
 			(k["at"] as Dictionary)[pose] = []
-	for m: Dictionary in _men:
+	for i in _men.size():
+		var m: Dictionary = _men[i]
 		_show(m, str(CYCLES[m["cycle"]][int(m["step"])][0]))
+		if int(m["group"]) >= 0:
+			_bolukcu.append(i)
+		else:
+			_vade_ekle(i, _time + float(m["dur"]))
 	_built = true
+
+
+func _vade_ekle(i: int, vade: float) -> void:
+	var y := _vade.bsearch(vade, false)
+	_vade.insert(y, vade)
+	_vade_i.insert(y, i)
 
 
 func _show(m: Dictionary, pose: String) -> void:
@@ -187,23 +202,28 @@ func _process(delta: float) -> void:
 			gr["t"] = 0.0
 			gr["dur"] = _rng.randf_range(float(steps[gr["step"]][1]), float(steps[gr["step"]][2]))
 			gr["at"] = _time
-	for m: Dictionary in _men:
+	# Bu karede poz değiştirecekler; sıra numarasıyla işlenir (rastgele sayılar aynı sırayla çekilsin)
+	var sira := PackedInt32Array()
+	while not _vade.is_empty() and _vade[0] <= _time:
+		sira.append(_vade_i[0])
+		_vade.remove_at(0)
+		_vade_i.remove_at(0)
+	for i in _bolukcu:
+		var m: Dictionary = _men[i]
+		var gr: Dictionary = _groups[m["group"]]
+		if (gr["step"] if _time - float(gr["at"]) >= float(m["lag"]) else gr["prev"]) != int(m["step"]):
+			sira.append(i)
+	sira.sort()
+	for i in sira:
+		var m: Dictionary = _men[i]
 		var steps: Array = CYCLES[m["cycle"]]
-		var g: int = m["group"]
-		if g >= 0:
-			var gr: Dictionary = _groups[g]
-			var st: int = gr["step"] if _time - float(gr["at"]) >= float(m["lag"]) else gr["prev"]
-			if st != int(m["step"]):
-				m["step"] = st
-				_enter(m, steps[st])
-			continue
-		m["t"] = float(m["t"]) + delta
-		if float(m["t"]) >= float(m["dur"]):
-			var st := (int(m["step"]) + 1) % steps.size()
-			m["step"] = st
-			m["t"] = 0.0
-			m["dur"] = _rng.randf_range(float(steps[st][1]), float(steps[st][2]))
-			_enter(m, steps[st])
+		if int(m["group"]) >= 0:
+			var gr: Dictionary = _groups[m["group"]]
+			m["step"] = gr["step"] if _time - float(gr["at"]) >= float(m["lag"]) else gr["prev"]
+		else:
+			m["step"] = (int(m["step"]) + 1) % steps.size()
+			_vade_ekle(i, _time + _rng.randf_range(float(steps[m["step"]][1]), float(steps[m["step"]][2])))
+		_enter(m, steps[m["step"]])
 	_fly(delta)
 
 

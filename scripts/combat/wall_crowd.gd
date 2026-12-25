@@ -105,8 +105,10 @@ func _convert(scene: Node3D, box: AABB, side: String, cap: int, avoid: Array) ->
 		for it: Array in (sl[1] as Array).duplicate():
 			var twin = (it[0] as Node).get_meta("crowd_twin") if (it[0] as Node).has_meta("crowd_twin") else null
 			if twin is MultiMeshInstance3D and is_instance_valid(twin):
-				(sl[1] as Array).append([twin, it[1], (twin as MultiMeshInstance3D).multimesh.get_instance_transform(it[1])])
-				_hide(twin, it[1])
+				# siluet birkaç yakın kümenin ortak eşi (Crowd.uzak_kur): bu kümenin kişileri orada kayık sırada
+				var ti: int = int(it[1]) + int((it[0] as Node).get_meta("crowd_twin_i", 0))
+				(sl[1] as Array).append([twin, ti, (twin as MultiMeshInstance3D).multimesh.get_instance_transform(ti)])
+				_hide(twin, ti)
 
 
 ## Figürü olmayan bir okçu ekler (43O: dronu görüp burca/sokağa koşan savunucu); finish() onu da kaldırır

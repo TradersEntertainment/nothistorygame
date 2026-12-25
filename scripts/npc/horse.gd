@@ -102,6 +102,7 @@ func eyer_kasi() -> Vector3:
 ## Biniciyi eyere oturtur.
 func mount(p: Person) -> void:
 	rider = p
+	# Fatih'in atı baştan Horse.new(renk, örtü, "at_sultan") kurulur; "at" gelirse burada değiştirilir (model iki kez kurulur)
 	if _hm and _sultan_mi(p) and tur == "at":
 		tur = "at_sultan"
 		var par := _hm.get_parent()
@@ -111,6 +112,8 @@ func mount(p: Person) -> void:
 		par.add_child(_hm)
 		eyer = _hm.eyer_y()
 		eyer_z = _hm.eyer_z()
+	if _hm:
+		_hm.hep_isle = true      # binici eyer kemiğine, dizgin geme bağlı
 	if p.get_parent():
 		p.get_parent().remove_child(p)
 	add_child(p)
@@ -213,8 +216,49 @@ func _oturus_olc() -> void:
 ## kesitli tüp, deri malzeme, dış hatsız (ince kayışta dış hat kalın görünür). Kamera 40 m'den uzaksa güncellenmez.
 var _dizgin: MeshInstance3D
 var _dz_mat: StandardMaterial3D
+var _dz_goz: VisibleOnScreenNotifier3D
+var _dz_bekle := 3                     # görünürlük ilk karelerde bilinmez: kurulur
+static var _bassiz := DisplayServer.get_name() == "headless"
+static var _dz_duz := OS.has_environment("GDERI_DIZGIN_YOL0")      # eski düz sarkık tüp (karşılaştırma)
+
+## At (dizginin bütün uzanabileceği yerle) hiçbir görüntüde yok mu; kutu her yana 3 m büyük
+func _dizgin_ekran_disi() -> bool:
+	if _bassiz:
+		return false
+	if _dz_goz == null:
+		_dz_goz = VisibleOnScreenNotifier3D.new()
+		_dz_goz.name = "DizginGoz"
+		_dz_goz.aabb = AABB(Vector3(-3.6, -3.0, -4.4), Vector3(7.2, 9.0, 9.4))
+		add_child(_dz_goz)
+		var bekle := func() -> void: _dz_bekle = 3
+		visibility_changed.connect(bekle)
+		tree_entered.connect(bekle)
+		RenderingServer.frame_pre_draw.connect(_dizgin_kesme)
+	if _dz_bekle > 0:
+		_dz_bekle -= 1
+		return false
+	return not _dz_goz.is_on_screen()
+
+
+## Çizimden hemen önce: kamera bu karede ata döndüyse (kesme, hızlı dönüş) dizgin ilk karede de yerinde olsun
+func _dizgin_kesme() -> void:
+	if not _dz_atlandi or not is_inside_tree() or not is_visible_in_tree():
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var o := global_transform * Vector3(0.0, 1.5, 0.3)
+	for p: Plane in cam.get_frustum():
+		if p.distance_to(o) > 3.5:
+			return
+	_dz_bekle = 3
+	_dizgin_guncelle()
+
+
+var _dz_atlandi := false      # yalnız kadraj dışı diye kurulmadı
 
 func _dizgin_guncelle() -> void:
+	_dz_atlandi = false
 	if rider == null or not is_instance_valid(rider) or rider.get_parent() != self or not is_visible_in_tree():
 		if _dizgin:
 			_dizgin.visible = false
@@ -225,11 +269,16 @@ func _dizgin_guncelle() -> void:
 		if _dizgin:
 			_dizgin.visible = false
 		return
+	if _dizgin_ekran_disi():
+		_dz_atlandi = true
+		if _dizgin:
+			_dizgin.visible = false
+		return
 	if _dizgin == null:
 		_dizgin = MeshInstance3D.new()
 		_dizgin.name = "Dizgin"
 		_dizgin.top_level = true
-		_dizgin.mesh = ImmediateMesh.new()
+		_dizgin.mesh = ArrayMesh.new()
 		_dizgin.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_dizgin.set_meta("birlik_yok", true)
 		_dz_mat = StandardMaterial3D.new()
@@ -241,9 +290,10 @@ func _dizgin_guncelle() -> void:
 		add_child(_dizgin)
 	_dizgin.visible = true
 	_dizgin.global_transform = Transform3D.IDENTITY
-	var im := _dizgin.mesh as ImmediateMesh
-	im.clear_surfaces()
-	im.surface_begin(Mesh.PRIMITIVE_TRIANGLES, _dz_mat)
+	# İki dizgin tek yüzeyde: köşeler dizilere yazılır, bir kez yüklenir (köşe köşe kurulum at başına karede 1560 motor çağrısıydı)
+	var V := PackedVector3Array()
+	var N := PackedVector3Array()
+	var I := PackedInt32Array()
 	# W17B: eşya tutan elden (36b mızraklı atlı: mızrak bebeğin r elinde) dizgin geçmez; iki dizgin de boş ele gider
 	var dolu: Array = rider.rig._holding if rider.rig != null else [false, false]
 	for yan: String in ["l", "r"]:
@@ -257,8 +307,12 @@ func _dizgin_guncelle() -> void:
 			continue
 		var el: Vector3 = ((av[0] as Vector3) + (av[1] as Vector3)) * 0.5
 		var gem := _hm.gem_konumu(-1.0 if yan == "l" else 1.0)
-		if OS.has_environment("GDERI_DIZGIN_YOL0"):
-			_tup(im, gem, el, 0.009, 0.06)
+		if _dz_duz:
+			var duz: Array[Vector3] = []
+			for i in 9:
+				var t := i / 8.0
+				duz.append(gem.lerp(el, t) + Vector3(0, -DIZGIN_SARK * 4.0 * t * (1.0 - t), 0))
+			_tup_yol(V, N, I, duz, DIZGIN_R)
 		else:
 			# dizgin yumruğa serçenin altından girer, içinde boğum hattı boyunca sürer (GDeri.dizgin_ucu); el ekseninin
 			# noktasında bitince yakın elin sırtında duruyordu
@@ -266,8 +320,18 @@ func _dizgin_guncelle() -> void:
 			var yol := _dizgin_yol(gem, el if uc.is_empty() else uc[0], -1.0 if yan == "l" else 1.0)
 			if not uc.is_empty():
 				yol.insert(0, uc[1])
-			_tup_yol(im, yol, DIZGIN_R)
-	im.surface_end()
+			_tup_yol(V, N, I, yol, DIZGIN_R)
+	var am := _dizgin.mesh as ArrayMesh
+	am.clear_surfaces()
+	if I.is_empty():
+		return
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = V
+	arr[Mesh.ARRAY_NORMAL] = N
+	arr[Mesh.ARRAY_INDEX] = I
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	am.surface_set_material(0, _dz_mat)
 
 
 ## W17B DİZGİN YOLU (28o 1on34 "uzak yumrukta dizgin yok"): dizgin gemden yumruğa düz sarkık tüptü, boynun İÇİNDEN geçiyordu
@@ -308,63 +372,21 @@ func _dizgin_yol(gem: Vector3, el: Vector3, sg: float) -> Array[Vector3]:
 	return pts
 
 
-## Noktalardan geçen yuvarlak tüp (5 kenar; halkalar noktalarda paylaşılır, eklemde açıklık yok)
-static func _tup_yol(im: ImmediateMesh, pts: Array[Vector3], r: float) -> void:
+## Noktalardan geçen yuvarlak tüpü dizilere ekler (5 kenar; halkalar noktalarda paylaşılır, eklemde açıklık yok)
+static func _tup_yol(V: PackedVector3Array, N: PackedVector3Array, I: PackedInt32Array, pts: Array[Vector3], r: float) -> void:
 	var K := 5
-	var halka: Array = []
+	var ilk := V.size()
 	for i in pts.size():
 		var d := (pts[mini(i + 1, pts.size() - 1)] - pts[maxi(i - 1, 0)]).normalized()
 		var s := d.cross(Vector3.UP).normalized() if absf(d.y) < 0.95 else Vector3.RIGHT
 		var u := s.cross(d).normalized()
-		var h: Array[Vector3] = []
 		for k in K:
 			var a := TAU * k / K
-			h.append(s * cos(a) + u * sin(a))
-		halka.append(h)
+			var n := s * cos(a) + u * sin(a)
+			N.append(n)
+			V.append(pts[i] + n * r)
 	for i in pts.size() - 1:
-		var p0 := pts[i]
-		var p1 := pts[i + 1]
-		var h0: Array[Vector3] = halka[i]
-		var h1: Array[Vector3] = halka[i + 1]
 		for k in K:
-			var k1 := (k + 1) % K
-			var a := h0[k]
-			var b := h1[k]
-			var c := h1[k1]
-			var d := h0[k1]
-			im.surface_set_normal(a)
-			im.surface_add_vertex(p0 + a * r)
-			im.surface_set_normal(b)
-			im.surface_add_vertex(p1 + b * r)
-			im.surface_set_normal(c)
-			im.surface_add_vertex(p1 + c * r)
-			im.surface_set_normal(a)
-			im.surface_add_vertex(p0 + a * r)
-			im.surface_set_normal(c)
-			im.surface_add_vertex(p1 + c * r)
-			im.surface_set_normal(d)
-			im.surface_add_vertex(p0 + d * r)
-
-
-## a'dan b'ye sarkık yuvarlak tüp (8 parça, 5 kenar)
-static func _tup(im: ImmediateMesh, a: Vector3, b: Vector3, r: float, sark: float) -> void:
-	var N := 8
-	var pts: Array[Vector3] = []
-	for i in N + 1:
-		var t := float(i) / N
-		pts.append(a.lerp(b, t) + Vector3(0, -sark * 4.0 * t * (1.0 - t), 0))
-	var K := 5
-	for i in N:
-		var p0 := pts[i]
-		var p1 := pts[i + 1]
-		var d := (p1 - p0).normalized()
-		var s := d.cross(Vector3.UP).normalized() if absf(d.y) < 0.95 else Vector3.RIGHT
-		var u := s.cross(d).normalized()
-		for k in K:
-			var a0 := TAU * k / K
-			var a1 := TAU * (k + 1) / K
-			var n0 := s * cos(a0) + u * sin(a0)
-			var n1 := s * cos(a1) + u * sin(a1)
-			for q: Array in [[p0, n0], [p1, n0], [p1, n1], [p0, n0], [p1, n1], [p0, n1]]:
-				im.surface_set_normal(q[1])
-				im.surface_add_vertex((q[0] as Vector3) + (q[1] as Vector3) * r)
+			var a := ilk + i * K + k
+			var d := ilk + i * K + (k + 1) % K
+			I.append_array([a, a + K, d + K, a, d + K, d])

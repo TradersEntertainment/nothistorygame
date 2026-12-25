@@ -87,9 +87,17 @@ func guncelle(delta: float) -> void:
 	_yaz()
 
 
+var _son_dy := INF
+var _son_eg := INF
+
+## Duran hayvanda değer değişmez: yazılmaz (yazım bütün alt düğümlere "taşındı" bildirir)
 func _yaz() -> void:
-	dugum.position.y = dy
-	dugum.rotation.x = -egim
+	if absf(dy - _son_dy) > 0.0001 or _son_dy == INF:
+		_son_dy = dy
+		dugum.position.y = dy
+	if absf(egim - _son_eg) > 0.0001 or _son_eg == INF:
+		_son_eg = egim
+		dugum.rotation.x = -egim
 
 
 ## Ebeveyn uzayındaki p'nin altındaki görünen zemin, köke (ref_y) göre; bulunmazsa 0 (kök zeminde sayılır) ve

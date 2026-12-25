@@ -1029,6 +1029,25 @@ static func _kiremit_sira(V: PackedVector3Array, N: PackedVector3Array, U: Packe
 			t0 = t1
 
 
+## Çatının yürüme yüzü (WorldWalk): aynı ölçüde beşik çatı, üçgenleri 8 (kabartmalı kiremitle tek çatı 46-71 bin üçgen
+## çarpışmaydı). Eğimler kiremit sırtlarının ortalaması kadar (KIREMIT_SIRT) dışarıda: ayak kiremide gömülmez.
+const KIREMIT_SIRT := 0.04
+
+static func cati_sade(size: Vector3) -> PackedVector3Array:
+	var h := size * 0.5
+	var n := Vector2(size.y, h.x).normalized() * KIREMIT_SIRT      # sağ eğimin dışa payı (x, y)
+	var tepe := h.y + KIREMIT_SIRT * Vector2(h.x, size.y).length() / h.x
+	var out := PackedVector3Array()
+	for sx: float in [-1.0, 1.0]:
+		var e := Vector3(sx * (h.x + n.x), -h.y + n.y, h.z)
+		out.append_array([Vector3(0, tepe, -h.z), Vector3(0, tepe, h.z), e, Vector3(0, tepe, -h.z), e, Vector3(e.x, e.y, -h.z)])
+	for sz: float in [-1.0, 1.0]:
+		out.append_array([Vector3(-h.x, -h.y, sz * h.z), Vector3(h.x, -h.y, sz * h.z), Vector3(0, tepe, sz * h.z)])
+	out.append_array([Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, -h.z), Vector3(h.x, -h.y, h.z),
+		Vector3(-h.x, -h.y, -h.z), Vector3(h.x, -h.y, h.z), Vector3(-h.x, -h.y, h.z)])
+	return out
+
+
 static func cati_ag(size: Vector3, renk: Color) -> ArrayMesh:
 	var d := cati_dizi(size, cati_renk(renk))
 	var arr := []
@@ -1039,6 +1058,7 @@ static func cati_ag(size: Vector3, renk: Color) -> ArrayMesh:
 	arr[Mesh.ARRAY_COLOR] = d[3]
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	am.set_meta("yuru_yuz", cati_sade(size))
 	return am
 
 

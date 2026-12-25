@@ -209,6 +209,8 @@ static func _bake(n: Node3D, after: Callable) -> ArrayMesh:
 			var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
 			var vc: PackedColorArray = arr[Mesh.ARRAY_COLOR] if arr[Mesh.ARRAY_COLOR] != null else PackedColorArray()
 			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			if mi.has_meta("pisen_renk"):      # dokulu hayvan (tavuk_model.gd, dort_ayak.gd): rengini dokusundan verir
+				vc = (mi.get_meta("pisen_renk") as Callable).call()
 			var sm := mi.get_surface_override_material(si) as StandardMaterial3D
 			var st := tint
 			if m == null and sm == null and mi.mesh.surface_get_material(si) is StandardMaterial3D:
@@ -338,8 +340,11 @@ static func _far_mesh(spec: Dictionary) -> ArrayMesh:
 
 ## items: [[Transform3D, spec], ...]. Hücre ve ağ türüne göre gruplar; her grup için yakın (gerçek model) ve uzak
 ## (siluet) MultiMesh kurar. far := false ise uzak katman kurulmaz (hep gerçek model). Kurulan düğümleri döndürür.
-static func place(parent: Node3D, items: Array, far := true, solid := false) -> Array:
+## havuz: verilirse siluetler kurulmaz, bu sözlükte toplanır; aynı parent'a yapılan bütün çağrılardan sonra uzak_kur çağrılır
+## (üst üste binen iki ordugâh katmanı tek siluet kümesi olur).
+static func place(parent: Node3D, items: Array, far := true, solid := false, havuz = null) -> Array:
 	var groups := {}
+	var uzak: Dictionary = havuz if havuz is Dictionary else {}
 	for it in items:
 		var xf: Transform3D = it[0]
 		var spec: Dictionary = it[1]
@@ -364,14 +369,61 @@ static func place(parent: Node3D, items: Array, far := true, solid := false) -> 
 			var h := minf(nm.get_aabb().size.y, 1.75)
 			Scenery.solidify(near, AABB(Vector3(-0.25, 0.0, -0.22), Vector3(0.5, h, 0.44)), xs, 1.0)
 		if far:
-			near.visibility_range_end = NEAR
-			near.visibility_range_end_margin = 10.0
-			var f := Scenery.scatter(parent, _far_mesh(spec), xs, [], Scenery._vc_mat())
-			f.visibility_range_begin = NEAR
-			f.visibility_range_begin_margin = 10.0
-			near.set_meta("crowd_twin", f)
-			out.append(f)
+			_uzak_ekle(uzak, near, spec, xs)
+	if far and not (havuz is Dictionary):
+		out.append_array(uzak_kur(parent, uzak))
 	return out
+
+
+## HIZ (43o denetimi): siluet yalnız tarafa ve kaftana bakar (_far_mesh), ama başlık, silah ve duruş başına ayrı küme
+## kuruluyordu: aynı görünen siluetler 2-3 kat çizimdi. Siluet hücre|taraf|kaftan başına tek küme; yakın kümeler onun
+## görünürlük çocuğu (visibility_parent): siluet yakın diye gizliyken (kutu ortasına NEAR) çizilirler, geçişte kimse iki kez ya da
+## hiç çizilmez. Yakın kümenin kendi kutusu kadraj ayıklamasında kullanılmaya devam eder.
+static var _uzak_mal: StandardMaterial3D
+
+## havuz: hücre|taraf|kaftan → [siluet ağı, [dönüşümler], [[yakın küme, ilk sırası]…]]
+static func _uzak_ekle(havuz: Dictionary, near: MultiMeshInstance3D, spec: Dictionary, xs: Array) -> void:
+	var o: Vector3 = (xs[0] as Transform3D).origin
+	var fm := _far_mesh(spec)
+	var k := "%d|%d|%d" % [floori(o.x / CELL), floori(o.z / CELL), fm.get_instance_id()]
+	if not havuz.has(k):
+		havuz[k] = [fm, [], []]
+	(havuz[k][2] as Array).append([near, (havuz[k][1] as Array).size()])
+	(havuz[k][1] as Array).append_array(xs)
+
+
+## Toplanan siluetleri kurar (yakın kümelerle aynı parent). Yakın kümenin metaları: "crowd_twin" siluet düğümü, "crowd_twin_i"
+## o kümenin ilk kişisinin siluetteki sırası.
+static func uzak_kur(parent: Node3D, havuz: Dictionary) -> Array:
+	if _uzak_mal == null:
+		_uzak_mal = Scenery._vc_mat()
+	var out: Array = []
+	for k in havuz:
+		var e: Array = havuz[k]
+		var f := Scenery.scatter(parent, e[0], e[1], [], _uzak_mal)
+		f.visibility_range_begin = NEAR
+		f.visibility_range_begin_margin = 10.0
+		# Kutu sabit: WallCrowd / RearLife bir kişiyi yerin altına saklayınca geçiş uzaklığı bütün küme için kaymasın
+		var ab := f.multimesh.get_aabb()
+		if ab.has_volume():
+			f.custom_aabb = ab.grow(1.2)
+		for y: Array in e[2]:
+			var n := y[0] as MultiMeshInstance3D
+			n.set_meta("crowd_twin", f)
+			n.set_meta("crowd_twin_i", y[1])
+			n.visibility_parent = n.get_path_to(f)
+		out.append(f)
+	havuz.clear()
+	return out
+
+
+## Yakın küme kam'dan bakınca çizilebilir mi (silueti olmayan küme her uzaklıkta çizilir)
+static func yakin_cizilir(n: MultiMeshInstance3D, kam: Vector3) -> bool:
+	var f = n.get_meta("crowd_twin") if n.has_meta("crowd_twin") else null
+	if not (f is MultiMeshInstance3D) or not is_instance_valid(f) or not (f as Node3D).is_inside_tree() \
+			or not (f as GeometryInstance3D).custom_aabb.has_volume():
+		return true
+	return kam.distance_to((f as Node3D).global_transform * (f as GeometryInstance3D).custom_aabb.get_center()) < NEAR + 15.0
 
 
 ## Yardımcı: Osmanlı / Bizans spec'i (renk sırası ve silah dönüşümlü).
@@ -441,6 +493,11 @@ static func _vary_mm_next(mmi: MultiMeshInstance3D, opts: Dictionary) -> void:
 		return
 	sonra(mmi, randf_range(2.0, 4.0), func():
 		if not is_instance_valid(mmi) or not mmi.is_inside_tree():
+			return
+		# HIZ (43o denetimi): gizli ya da yalnız silueti çizilen kümede dönüş yazılmaz, sıradaki yoklama kurulur
+		var cam := mmi.get_viewport().get_camera_3d()
+		if not mmi.is_visible_in_tree() or (cam and not yakin_cizilir(mmi, cam.global_position)):
+			_vary_mm_next(mmi, opts)
 			return
 		var base: Array = mmi.get_meta("vary_base", [])
 		var busy: Dictionary = mmi.get_meta("vary_busy", {})

@@ -58,6 +58,7 @@ var _info: Label
 var _brand: Label
 var _cross: Control
 var _noise: ColorRect
+var _parazit := -1.0
 var _hand: ColorRect
 var _warn: Label
 var _shape: SphereShape3D
@@ -478,7 +479,12 @@ func _update_ui() -> void:
 	_rec.visible = fmod(_blink, 1.2) < 0.8
 	var home := Vector2(global_position.x, global_position.z)
 	_info.text = tr("UI_DRONE_INFO") % [int(round(battery)), altitude(), home.length()]
-	(_noise.material as ShaderMaterial).set_shader_parameter("amount", clampf(static_amt + (0.25 if battery < 15.0 else 0.0), 0.0, 1.0))
+	# Parazit yokken tam ekran saydam katman çizilmez; ölçü yalnız değişince yazılır
+	var parazit := clampf(static_amt + (0.25 if battery < 15.0 else 0.0), 0.0, 1.0)
+	_noise.visible = parazit > 0.0
+	if parazit != _parazit:
+		_parazit = parazit
+		(_noise.material as ShaderMaterial).set_shader_parameter("amount", parazit)
 	if not dead:
 		if fenced:
 			_warn.text = tr("UI_DRONE_FENCE")

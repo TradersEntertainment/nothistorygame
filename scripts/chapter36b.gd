@@ -105,6 +105,7 @@ func _ready() -> void:
 	walls.set_repair(LandWalls.STAGES)
 	walls.dawn_to(0.05, 0.01)
 	_build()
+	set_meta("at_isit", HayvanModel.isit("at", Horse.H))      # sipahiler sonda atla çıkar: model oyun ortasında kurulurken takılmasın
 	if GameState.autotest:
 		Engine.time_scale = 3.0
 	if GameState.shots_dir != "":
@@ -998,7 +999,7 @@ func _retreat() -> void:
 	_walk_bridge(giust, TOPLAN + (Vector3(-2.6, 0, 0.5) if sur.eski_mi else Vector3(-2.4, 0, 0.8)), 4.2, true, -0.45)
 	# Leon bölümün asıl kararı: adıyla işaretlenir (hedef yalnız "Poternaya dön" diyordu; kapıya varınca bölüm bitiyordu)
 	hud.set_objective(tr("UI_OBJ36_BACK"), RETURN + Vector3(0, 1.6, 0), 1.6,
-		[[func(): return leon if not _leon_follow and is_instance_valid(leon) and leon.visible else null, tr("UI_OBJ36_LEON"), 1.0]],
+		[[func(): return leon if not _leon_follow and is_instance_valid(leon) and leon.visible else null, GameState.pad_text(tr("UI_OBJ36_LEON")), 1.0]],
 		tr("UI_OBJ36_POSTERN"))
 	_ride_t = 0.0
 	if GameState.autotest:
