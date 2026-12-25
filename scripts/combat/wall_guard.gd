@@ -51,7 +51,8 @@ func _process(delta: float) -> void:
 	# Yumuşak dönüş: gövde oyuncuya
 	var want := atan2(to.x, to.z)
 	rotation.y = lerp_angle(rotation.y, want, clampf(delta * 5.0, 0.0, 1.0))
-	if active and d < REACH and absf(to.y) < 1.6 and _cool <= 0.0 and not player.is_down:
+	# Kıpırdayamayan oyuncu (replik, ara sahne) dürtülmez: Gunner'daki kuralla aynı
+	if active and d < REACH and absf(to.y) < 1.6 and _cool <= 0.0 and not player.is_down and not player.frozen:
 		_poke(Vector3(to.x, 0.0, to.z).normalized())
 
 
@@ -65,7 +66,7 @@ func _poke(dir: Vector3) -> void:
 	if soldier._arm_r:
 		soldier._arm_r.rotation.x = -1.5
 	await tw.finished
-	if is_instance_valid(player) and player.global_position.distance_to(global_position) < REACH + 0.5 and not player.is_down:
+	if is_instance_valid(player) and player.global_position.distance_to(global_position) < REACH + 0.5 and not player.is_down and not player.frozen:
 		player.hurt(damage, global_position + Vector3(0, 1.4, 0))
 		player.stagger(0.35)
 		Audio.sfx("land_thud", -6.0, 1.2)

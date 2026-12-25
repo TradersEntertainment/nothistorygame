@@ -160,7 +160,7 @@ for v in "" "=nophoto" "=hold" "=hold_box" "=hold23" "=hold3" "=warn_notrust" "=
 run --chapter=17 --autotest=osm
 for v in "" "=slow" "=kadri" "=alone"; do run --chapter=17o --autotest$v; done
 for v in "" "=silent" "=hooks_ok" "=hooks_bad"; do run --chapter=19o --autotest$v; done
-for v in "" "=wide" "=lose" "=hot" "=hot_taped" "=hot_tape" "=named" "=flawed" "=edirne" "=edirne_ok"; do run --chapter=20o --autotest$v; done
+for v in "" "=wide" "=lose" "=hot" "=hot_taped" "=hot_tape" "=hot_bang" "=named" "=flawed" "=edirne" "=edirne_ok"; do run --chapter=20o --autotest$v; done
 for v in "" "=smoke" "=lose" "=ear"; do run --chapter=21o --autotest$v; done
 for v in "" "=late" "=lose" "=twins_late" "=blakh_ok" "=blakh_bad"; do run --chapter=22o --autotest$v; done
 for v in "" "=late" "=thermos" "=tea" "=menu" "=eclipse"; do run --chapter=24o --autotest$v; done
@@ -179,8 +179,8 @@ for v in "" "=bad" "=miss" "=dive"; do run --chapter=43o --autotest$v; done
 for v in "" "=lose" "=edirne" "=edirne_ok"; do run --chapter=28o --autotest$v; done
 for v in "" "=lose"; do run --chapter=29 --autotest$v; done
 for v in "" "=lose" "=bridge_ok" "=bridge_bad"; do run --chapter=30 --autotest$v; done
-# stonehit: dört taşın dördü isabet, merdivende yere düşme (arkadaş notu: "üç kez düştüm, dördüncüde çöktü")
-for v in "" "=lose" "=sprint" "=stonehit"; do run --chapter=30o --autotest$v; done
+# stonehit: dört taşın dördü isabet, merdivende yere düşme (arkadaş notu: "üç kez düştüm, dördüncüde çöktü"); kuledus: dalgalar kazanılır, yalnız kuledeki düello kaybedilir (kulenin dibine değil çalıya düşer)
+for v in "" "=lose" "=sprint" "=stonehit" "=kuledus"; do run --chapter=30o --autotest$v; done
 for v in "" "=late" "=cracked" "=gunner" "=named" "=council_ok" "=council_bad"; do run --chapter=32o --autotest$v; done
 for v in "" "=lose" "=trespass"; do run --chapter=37o --autotest$v; done
 for v in "" "=lose" "=hooks_ok" "=hooks_bad"; do run --chapter=38o --autotest$v; done

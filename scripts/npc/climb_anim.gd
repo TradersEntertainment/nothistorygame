@@ -261,7 +261,8 @@ func _refresh() -> void:
 		_r = _u.cross(-_f).normalized()      # tırmananın sağı (yüzü merdivene dönük)
 		_len = float(ladder.get("height"))
 		rung0 = 0.3
-		gap = Ladder.RUNG
+		var ar = ladder.get("aralik")
+		gap = float(ar) if ar != null else Ladder.RUNG
 		width = Ladder.WIDTH
 		return
 	var b := _line_base

@@ -166,6 +166,7 @@ func point_blank(aim := 1.2) -> bool:
 	var s0 := shots
 	var h0 := hits
 	state = "aim"
+	_dive_arm(true)      # "Yana atıl (Boşluk + A/D)" uyarısı burada da doğru olsun (yalnız zıplanıyordu)
 	_t = aim
 	_aim_from = player.global_position
 	_spark.visible = true
@@ -179,6 +180,7 @@ func point_blank(aim := 1.2) -> bool:
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		wt += get_process_delta_time()
+	_dive_arm(false)
 	state = "done"
 	_spark.visible = false
 	_fuse.light_energy = 0.0
@@ -496,8 +498,9 @@ class _Warn extends Control:
 		var tp := Vector2(c.x - w * 0.5, vs.y * 0.33)
 		# Düelloda yana atılma yok (A/D vuruş yönü): eski uyarı
 		var key := "UI_GUNNER_WARN_DUEL" if gunner._killcam() or gunner.get_tree().get_first_node_in_group("active_duel") else "UI_GUNNER_WARN"
-		draw_string_outline(font, tp, tr(key), HORIZONTAL_ALIGNMENT_CENTER, w, fs, 8, Color(0, 0, 0, 0.75 * pulse))
-		draw_string(font, tp, tr(key), HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(1.0, 0.35, 0.2, 1.0))
+		var yazi := GameState.pad_text(tr(key))        # kolda "(A + L◀▶)"
+		draw_string_outline(font, tp, yazi, HORIZONTAL_ALIGNMENT_CENTER, w, fs, 8, Color(0, 0, 0, 0.75 * pulse))
+		draw_string(font, tp, yazi, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(1.0, 0.35, 0.2, 1.0))
 		var p := gunner._muzzle()
 		var local := cam.global_transform.basis.inverse() * (p - cam.global_position)
 		if local.z < 0.0:
