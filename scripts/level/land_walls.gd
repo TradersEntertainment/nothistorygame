@@ -1226,6 +1226,9 @@ func make_day() -> void:
 	moon.light_color = Color("fff4e0")
 	moon.light_energy = 1.2
 	moon.rotation_degrees = Vector3(-48, 150, 0)
+	for c in get_children():
+		if c is SkyBody:
+			(c as SkyBody).gunduz_cevir = true      # gündüz göğünde lekeli dolunay asılı kalıyordu: güneş diski
 	if field:
 		field.set_mode("day")
 	for l in lights:
