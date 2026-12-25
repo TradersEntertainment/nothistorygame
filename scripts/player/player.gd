@@ -984,6 +984,9 @@ func disable_climb() -> void:
 	if traversal:
 		traversal.cancel()
 	can_climb = false
+	var hk := get_tree().get_first_node_in_group("hud") as Hud if is_inside_tree() else null
+	if hk:      # halkayı yalnız tırmanma açıkken Traversal sürer: yarım halka takılı kalıyordu
+		hk.set_stamina(1.0, false, false)
 
 
 ## Yana atılma: tüfekçi nişan alırken (dive_ready > 0) Boşluk + A/D. Sahibi (27 Kasım): "dodgelamak için sağa kayınca
@@ -1352,6 +1355,10 @@ func _animate_free_hand(delta: float, spd: float) -> void:
 		curl = -85.0
 		if _both_r == Vector3.INF or _sag_eksen != Vector3.ZERO:
 			sap = free_eksen
+		elif _avuc_ust:      # yatık yük iki avucun üstünde: avuç yukarı, parmaklar altından
+			roll = AVUC_SOL.x
+			tilt = AVUC_SOL.y
+			curl = -22.0
 	elif _flail_t <= 0.0 and cam_held:
 		# Makine sol avucun üstünde durur (bilek yanındayken el gövdenin içinde kalıyordu): avuç yukarı, parmaklar önden çıkar
 		var alt := _cam.position + _cam.basis * _cam_taban()
@@ -1516,7 +1523,7 @@ func keep_drawn_blade(sword: Node3D, shield: Node3D, stowed: Array, hand_back: b
 	# Kılıç aşağıda, ucu öne; kalkan sol altta: dövüş duruşu değil, yürürken tutuş. Kabza ve el kadrajın altında, yalnız
 	# namlu görünür (kabza yukarıda, bilek ters dönmüş duruyordu)
 	for pr: Array in [[sword, Vector3(0.3, -0.5, -0.42), Vector3(-68, 8, -10)], [shield, Vector3(-0.46, -0.64, -0.55), Vector3(-10, 0, 8)]]:
-		var n := pr[0] as Node3D
+		var n: Node3D = pr[0] as Node3D if is_instance_valid(pr[0]) else null
 		if n == null or not is_instance_valid(n):
 			continue
 		n.visible = true
@@ -2113,7 +2120,7 @@ func down(telsiz := true) -> void:
 		await hud.fade_to(0.85, 0.5, Color(0.25, 0.0, 0.0))
 	if telsiz and hud and hud.has_method("bark"):
 		hud.bark("SPK_NIHAT", "D_DOWNED_N_%d" % (1 + (downs - 1) % 3), 3.0)
-	await get_tree().create_timer(1.2 if not GameState.autotest else 0.3).timeout
+	await get_tree().create_timer(1.2 if not GameState.autotest else 0.3, false).timeout
 	if not is_inside_tree():
 		return
 	Audio.stinger("heart")
@@ -3192,9 +3199,9 @@ func selfie_shot(hud: Hud, who: String) -> void:
 	var pose := Person.nearest(get_tree(), global_position + fwd * 1.8 + Vector3(0, 1.0, 0), 3.0, me)
 	if pose:
 		pose.emote(["wave", "cheer"][randi() % 2])
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.35, false).timeout
 	await hud.snap_photo(who)
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.5, false).timeout
 	camera.make_current()
 	cam.queue_free()
 	me.queue_free()
@@ -3866,6 +3873,7 @@ func hold_both(left: Vector3, right: Vector3, target: Node3D = null) -> void:
 		release_both()
 		return
 	_sag_eksen = Vector3.ZERO
+	_avuc_ust = false
 	if _both_r == Vector3.INF and rig and rig.palm:
 		if _scanner:
 			_scanner.visible = false          # Nihat: iki el tutarken tarayıcı cepte (parmaklar içinden geçmesin)
@@ -3887,6 +3895,60 @@ func hold_both(left: Vector3, right: Vector3, target: Node3D = null) -> void:
 	_hold_both_points()
 
 
+## Yatık, geniş yük (katlı kaftan, önlük) iki avucun üstünde: hold_both'un avuç yukarı hâli. Noktalar yükün altında, iki yan kenarda
+var _avuc_ust := false
+const AVUC_SOL := Vector2(165.0, 8.0)      # yuvarlanma, eğim (derece): başparmak dışa, yükün yan kenarında
+static var AVUC_SAG := Quaternion(Vector3(0, 0, 1), deg_to_rad(-165.0)) * Quaternion(Vector3(1, 0, 0), deg_to_rad(8.0))
+
+func avuclarla(l: Vector3, r: Vector3, hedef: Node3D = null) -> void:
+	hold_both(l, r, hedef)
+	_avuc_ust = _both_r != Vector3.INF
+
+
+## Katlı giysi elden ele (Handover.take_from: 10h, 6, 9). Kör tur 3: "katlı giysi elden kopuk, havada dik duran kare levhaya dönüyor":
+## model değişiyor, dik çevriliyor, eller değmiyordu. Aynı model yatık kalır: oyuncunun iki avucu altına girer (tut sn), veren
+## bırakır (birak), giysi avuçlarla göğse gelir, bekler, avuçlarla birlikte iner
+func giysi_al(model: Node3D, birak: Callable, bekle: float) -> void:
+	sheathe_blade(true)
+	_stow(true)
+	var kb := _yerel_kutu(model)
+	var o := kb.get_center()
+	var kx := camera.global_basis.inverse() * model.global_basis.orthonormalized()
+	var en_x := absf(kx.x.x) >= absf(kx.z.x)      # modelin hangi ekseni oyuncunun soluna-sağına uzanıyor
+	var yon := signf(kx.x.x if en_x else kx.z.x)
+	if yon == 0.0:
+		yon = 1.0
+	var kol := (Vector3(kb.size.x, 0, 0) if en_x else Vector3(0, 0, kb.size.z)) * 0.36 * yon
+	var alt := Vector3(o.x, kb.position.y - 0.022, o.z)
+	avuclarla(alt - kol, alt + kol, model)
+	await get_tree().create_timer(0.38, false).timeout      # avuçlar altına girer: iki taraf bir an birlikte tutar
+	if not is_instance_valid(model) or not model.is_inside_tree() or not is_inside_tree():
+		release_both()
+		_stow(false)
+		return
+	var gt := model.global_transform
+	model.get_parent().remove_child(model)
+	camera.add_child(model)
+	model.set_meta("transient", true)
+	model.global_transform = gt
+	birak.call()
+	# Oyuncunun önünde: yatık, üstü biraz oyuncuya dönük, yanı ekrana koşut
+	var x := Vector3.RIGHT * yon
+	var dik := Vector3.UP.rotated(Vector3.RIGHT, 0.3)
+	var son := Basis(x, dik, x.cross(dik)) if en_x else Basis(dik.cross(x), dik, x)
+	var tw := create_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(model, "position", Vector3(0.0, -0.27, -0.56) - son * o, 0.55)
+	tw.tween_property(model, "quaternion", son.get_rotation_quaternion(), 0.55)
+	tw.chain().tween_interval(bekle)
+	tw.chain().tween_property(model, "position", Vector3(0.0, -0.72, -0.46) - son * o, 0.35).set_ease(Tween.EASE_IN)
+	await tw.finished
+	if is_instance_valid(model):
+		model.queue_free()
+	if is_inside_tree():
+		release_both()
+		_stow(false)
+
+
 ## hold_both'u bırakır: sol el iner, sağ el eski tutuşuna döner, eşya cepten çıkar.
 func release_both() -> void:
 	if _both_r == Vector3.INF:
@@ -3894,6 +3956,7 @@ func release_both() -> void:
 	_both_l = Vector3.INF
 	_both_r = Vector3.INF
 	_sag_eksen = Vector3.ZERO
+	_avuc_ust = false
 	_both_target = null
 	free_hold = Vector3.INF
 	var bs := hand.get_node_or_null("BothSleeve") if hand else null
@@ -3935,7 +3998,7 @@ func _hold_both_tick(delta: float) -> void:
 	hand.position = hand.position.lerp(pts[1], w)
 	var aim := hand.position - Vector3(0.2, -0.45, 0.12)        # sağ omuz (FREE_SHOULDER'ın aynası)
 	if aim.length() > 0.01:
-		var q := _sag_q(hand.position, _sag_eksen)
+		var q := _sag_q(hand.position, _sag_eksen) if not _avuc_ust else Quaternion(Basis.looking_at(aim.normalized(), Vector3.UP)) * AVUC_SAG
 		hand.quaternion = hand.quaternion.slerp(q, w)
 	if rig and rig.palm:
-		rig.curl(-85.0)
+		rig.curl(-85.0 if not _avuc_ust else -22.0)

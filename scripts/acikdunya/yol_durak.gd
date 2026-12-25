@@ -82,7 +82,7 @@ func _gorunen() -> void:
 		k.name = "Oturak"
 		add_child(k)
 		k.global_position = o - _ileri(yon) * 0.10
-		Mutfak.coklu(k, "esya/el/esya_kutuk", [Mutfak.direk(-yan * 0.52 + Vector3(0, 0.145, 0), yan * 0.52 + Vector3(0, 0.145, 0), 0.158, 0.7)])
+		preload("res://scripts/level/kutuk.gd").kur(k, [[-yan * 0.52 + Vector3(0, 0.145, 0), yan * 0.52 + Vector3(0, 0.145, 0), 0.158]], 7)      # uzatılan hazır modelin kabuğu sünüyordu
 
 
 ## Biten bölümün aynı ateşe koyduğu E noktası (24o'da askerle konuşma) artık boş: bakışı tutup "ateşin başına otur"u örtmesin

@@ -444,6 +444,11 @@ static func onbellek_yaz(ad: String, imza: String, veri: Variant, arka := false)
 static var _arka_isler: Array = []
 
 
+## Tek dosya, arka iş parçacığında (veri düz: nesne taşımaz, çağıran bir daha değiştirmez)
+static func arka_yaz(yol: String, veri: Variant) -> void:
+	_arka_isler.append(WorkerThreadPool.add_task(_dosya_yaz.bind(yol, veri), false, "ist_onbellek_dosya"))
+
+
 static func _dosya_yaz(yol: String, veri: Variant) -> void:
 	var gecici := yol + ".yaz"
 	var f := FileAccess.open_compressed(gecici, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)

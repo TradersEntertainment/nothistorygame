@@ -101,6 +101,7 @@ func _ready() -> void:
 	walls.set_repair(LandWalls.STAGES)
 	gun = walls.build_great_gun()
 	SavasAlani.topcu_yeri(gun)
+	SavasAlani.set_nobeti.call_deferred(self, [-20.5, -23.5, -27.5, -30.5, -34.5, -38.5, -42.0, -46.5])      # setin nöbetçileri ve kazıcıları
 	SavasAlani.zemin.call_deferred(gun, Vector2(gun.position.x, gun.position.z))      # ova maskesi kurulunca
 	drill = GunDrill.new()
 	hud.add_child(drill)

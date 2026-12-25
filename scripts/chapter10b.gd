@@ -782,6 +782,8 @@ func _fire() -> void:
 	var wait_t := 0.0
 	while not _face_urban_done and wait_t < 2.0:      # Tolga geri çekilip dönmeden Urban konuşmaya başlamasın
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		wait_t += get_process_delta_time()
 	await _say("SPK_URBAN", "D10B_U_EARS")
 	await _wait(1.0)

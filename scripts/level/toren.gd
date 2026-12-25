@@ -46,8 +46,9 @@ static func giydir(galata: Node3D, kule: Vector3) -> void:
 		var kut := mi.mesh as BoxMesh      # cephesiz köşe evlerinin de duvarı (düz beyaz kalıyordu)
 		if (b.has_meta("facade") or (kut != null and eski.albedo_texture == sva and kut.size.y > 3.0)) and uz < 34.0:
 			i += 1
-			var sv := eski.albedo_color.lerp(Color("d9c6a4"), 0.45)
-			mi.material_override = _mat(Color("a89a86"), sv, true, Vector3.ZERO, float(i % 7) * 1.37, [0.0, 0.03, -0.03, 0.05, 0.01][i % 5])
+			# Her evin sıvası ve altından çıkanı ayrı: kireç, aşı boyası, boz; altında moloz taş ya da tuğla. Çoğu ev bakımlı
+			var sv := eski.albedo_color.lerp([Color("d9c6a4"), Color("d2a878"), Color("d8d2c4"), Color("cfa08a"), Color("dcc890")][i % 5], 0.62)
+			mi.material_override = _mat([Color("a89a86"), Color("b98d70"), Color("a39a8c"), Color("b09a7c")][i % 4], sv, true, Vector3.ZERO, float(i % 7) * 1.37, [-0.02, -0.16, -0.09, -0.20, -0.05][i % 5])
 		elif eski.albedo_texture == moloz and uz < 13.0:
 			if uz > 3.4 and uz < 4.6 and b is StaticBody3D:
 				mi.material_override = _mat(Color("a59b8a"), Color.WHITE, false, Vector3(kule.x, kule.z, 4.2), 0.0)
@@ -191,6 +192,31 @@ static func _poz(p: Node3D, a: String) -> void:
 	p.rig.activity = a
 
 
+## Masanın önündeki döşeme: sabah yıkanmış taşların kurumamış lekesi ve kovası, yem küfesinden dökülen saman, arpaya inmiş
+## güvercinler (yaklaşınca havalanır). Ön orta boş ve düzdü
+static func zemin(ata: Node3D, c: Vector3) -> void:
+	for q: Array in [[Vector3(1.55, 0.010, 3.05), Vector2(2.3, 1.35), 0.35, 1.7], [Vector3(-2.35, 0.010, 2.55), Vector2(1.3, 0.8), -0.5, 4.2]]:
+		var mi := MeshInstance3D.new()
+		mi.name = "IslakLeke"
+		var pm := PlaneMesh.new()
+		pm.size = q[1]
+		mi.mesh = pm
+		var m := ShaderMaterial.new()
+		m.shader = preload("res://scripts/level/islak_leke.gdshader")
+		m.set_shader_parameter("doku", Dressing.siva_doku())
+		m.set_shader_parameter("to", q[3])
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = c + (q[0] as Vector3)
+		mi.rotation.y = q[2]
+		ata.add_child(mi)
+	Mutfak.kova(ata, c + Vector3(2.62, 0, 2.62), 0.15, 0.27, Color("5f7476"))
+	var IZ := preload("res://scripts/level/zemin_iz.gd")
+	IZ.saman(ata, [[c + Vector3(-0.95, 0, 3.25), 0.55, 46], [c + Vector3(-1.75, 0, 3.75), 0.42, 22], [c + Vector3(-0.2, 0, 2.55), 0.5, 14], [c + Vector3(0.7, 0, 4.2), 0.7, 10]], 27)
+	Mutfak.tane_dokuntu(ata, c + Vector3(0.15, 0.0, 2.05), 0.34, 0.06, Color("c79a55"), 27)
+	preload("res://scripts/level/kus_suru.gd").kur(ata, [c + Vector3(-0.12, 0, 2.22), c + Vector3(0.32, 0, 1.86), c + Vector3(0.62, 0, 2.30), c + Vector3(-0.42, 0, 1.78), c + Vector3(1.02, 0, 1.72), c + Vector3(0.12, 0, 2.62)], {"ur": 2.2, "seed": 27})
+
+
 ## Yeniçeriler: dış ikisi mızraklı nöbetçi, iç ikisinden biri elleri arkada kalabalığa, öbürü eli kuşağında masaya bakar
 static func askerler(ata: Node3D, c: Vector3) -> void:
 	for q: Array in [[Vector3(-2.75, 0, -1.75), Color("b3262d"), "mizrak", Vector3(-1.4, 0, 9)], [Vector3(-1.95, 0, -2.25), Color("3a6b3a"), "arka", Vector3(-3.5, 0, 6)],
@@ -200,6 +226,13 @@ static func askerler(ata: Node3D, c: Vector3) -> void:
 		_bak(g, c + (q[0] as Vector3), c + (q[3] as Vector3))
 		if q[2] == "mizrak":
 			g.equip("spear")
+			var dik := func() -> void:      # nöbette mızrak tam dik (4° öne, 3° dışa yatıktı; kadrajda ucu duvara giriyor gibiydi)
+				for m: Node in g.find_children("Spear", "Node3D", true, false):
+					m.set_meta("tam_dik", true)
+			if g.is_node_ready():
+				dik.call()
+			else:
+				g.ready.connect(dik, CONNECT_ONE_SHOT)
 		elif q[2] == "arka":
 			_poz(g, "hands_behind")
 
@@ -229,12 +262,12 @@ static func halk(ata: Node3D, c: Vector3, e: Array, h: Array, masa_ust: float) -
 	_bak(e[2], c + Vector3(3.45, 0, 0.45), c + Vector3(2.5, 0, 0.8))
 	_poz(e[2], "sohbet_el")
 	# 0 ile 2 tartışıyor (biri iki elini açmış)
-	_bak(h[0], c + Vector3(-2.15, 0, 2.05), c + Vector3(-2.95, 0, 2.55))
+	_bak(h[0], c + Vector3(-2.75, 0, 1.05), c + Vector3(-3.55, 0, 1.45))
 	_poz(h[0], "sohbet_iki_el")
-	_bak(h[2], c + Vector3(-2.95, 0, 2.55), c + Vector3(-2.1, 0, 2.0))
+	_bak(h[2], c + Vector3(-3.55, 0, 1.50), c + Vector3(-2.7, 0, 1.0))
 	_poz(h[2], "sohbet_el")
 	# 1: çocuğunun elini tutan anne (çocuk koridor yanında)
-	_bak(h[1], c + Vector3(2.35, 0, 2.55), c + Vector3(-0.4, 0, -1.4))
+	_bak(h[1], c + Vector3(3.55, 0, 1.85), c + Vector3(-0.4, 0, -1.4))
 	var cc := Person.new({"coat": Color("a8763e"), "pants": Color("4a4034"), "child": true, "hair": Color("4a3020"), "skin": Color("ecc4a0"), "n": 141})
 	cc.set_meta("gderi_tip", "biz_cocuk")
 	cc.set_meta("no_talk", true)
@@ -243,11 +276,11 @@ static func halk(ata: Node3D, c: Vector3, e: Array, h: Array, masa_ust: float) -
 	_bak(cc, h[1].position + h[1].transform.basis.x.normalized() * 0.46 + h[1].transform.basis.z.normalized() * 0.08, c + Vector3(-0.2, 0, -1.4))
 	el.el_ele(h[1], "r", cc, "l")
 	# 3: gemici kuleye bakıyor; 4: hamal sandığıyla durmuş; 5: sepetli kadın
-	_bak(h[3], c + Vector3(3.35, 0, 1.95), c + Vector3(0.5, 0, -6.0))
+	_bak(h[3], c + Vector3(4.55, 0, 0.95), c + Vector3(0.5, 0, -6.0))
 	_poz(h[3], "goge_bak")
-	_bak(h[4], c + Vector3(-3.75, 0, 1.15), c + Vector3(-0.6, 0, -1.0))
+	_bak(h[4], c + Vector3(-4.55, 0, 0.15), c + Vector3(-0.6, 0, -1.0))
 	(h[4] as Person).carry("crate")
-	_bak(h[5], c + Vector3(3.95, 0, 3.05), c + Vector3(0.0, 0, -1.2))
+	_bak(h[5], c + Vector3(4.95, 0, 2.25), c + Vector3(0.0, 0, -1.2))
 	(h[5] as Person).carry("basket")
 	# 6: tüccar elleri arkada; 7: değneğine dayanan yaşlı; 8: kollarını kavuşturmuş tek kişi; 9: yanındakinin kulağına söyleyen kadın
 	_bak(h[6], c + Vector3(-3.55, 0, 3.55), c + Vector3(-0.4, 0, -1.4))

@@ -44,6 +44,8 @@ static func rig_of(node: Node) -> Rig:
 static var ELLE := not OS.has_environment("GDERI_OYUNCUYA0")
 ## Uzanan elden oyuncunun eline kalan yol (sn): 1-1,4 m'de duran verenin eli buluşmaya varır, kalan ≤ 0,2 m
 const ELLE_SN := 0.2
+## İki avuçla taşınan, yatık duran yumuşak eşya (Player.giysi_al)
+const KATLI := ["kaftan", "apron"]
 
 
 ## Karşıdaki eşyayı uzatır, Tolga alır: önce onun elinde görünür, Tolga'ya doğru gelir, sonra Tolga'nın elinde
@@ -78,6 +80,22 @@ static func take_from(scene: Node3D, player: Player, node: Node3D, model: Node3D
 				if not is_instance_valid(model) or not model.get_parent():
 					elle = false
 				dest = player.camera.global_transform * Vector3(0.0, -0.25, -0.8)
+			if elle and kind in KATLI and is_instance_valid(model) and model.get_parent():
+				# Katlı giysi: aynı model iki avuçtan iki avuca, yatık (Player.giysi_al); veren boşalan ellerini indirip baş eğer
+				Audio.sfx("cloth", -12.0, 1.3)
+				var selam := func():
+					if is_instance_valid(gp) and not gp.talking:
+						gp.emote("nod")
+				var birak := func():
+					if is_instance_valid(rg):
+						rg.release_item()
+						rg._hold_check = 1
+					if is_instance_valid(gp):
+						gp._el_karis_bas(Person.DEVIR_BIRAK)
+						gp._uzat_birak(Person.DEVIR_BIRAK, true)
+						gp.get_tree().create_timer(Person.DEVIR_BIRAK + 0.1, false).timeout.connect(selam)
+				await player.giysi_al(model, birak, hold)
+				return
 			if is_instance_valid(model) and model.get_parent():
 				var gt := model.global_transform
 				model.get_parent().remove_child(model)

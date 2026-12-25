@@ -780,6 +780,9 @@ func _rope_between(n: Node3D, a: Vector3, b: Vector3) -> void:
 	n.global_transform = Transform3D(Basis(side, up * len, fwd), (a + b) * 0.5)
 
 
+## Yanan odadaki yaşlı adam (Rig.poz_ek; son iki sayı gövdenin yeri): dizleri yerde, gövdesi öne kapanmış
+const YIGIK := [0.98, -1.86, -1.74, 2.42, 2.3, -1.22, -1.0, -0.12, -2.2, -0.36, -0.085, -0.57]
+
 func _fire() -> void:
 	phase = "fire"
 	await hud.say("SPK_PRIEST", "D39O_PR_FIRE")
@@ -791,9 +794,10 @@ func _fire() -> void:
 	old_man.set_meta("climber", true)
 	add_child(old_man)
 	old_man.global_position = city.fire_room + Vector3(-1.0, 0.0, -1.6)
-	# Dumanın altında iki büklüm çömelmiş, sağ eli ağzında, sol eliyle yere tutunur, isli (yangının ortasında sakin bağdaş kuruyordu)
+	# Dumanın altında dizlerinin üstüne yığılmış, öne kapanmış: sol eli yerde, sağ kolu ağzında, isli (yangının dibinde eli yüzünde,
+	# telefonla konuşur gibi sakin oturuyordu)
 	old_man.set_activity("crouch")
-	old_man.rig.poz_ek = [0.36, -1.5, -1.35, 2.3, 2.1, -0.75, -1.25, -0.45, -2.15, -0.38]
+	old_man.rig.poz_ek = YIGIK.duplicate()
 	old_man.rig.mood = "worried"
 	get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
 		if is_instance_valid(old_man):
@@ -833,7 +837,7 @@ func _fire() -> void:
 			var stoop := Input.is_action_pressed("dive") or GameState.autotest
 			player.eye_height = lerpf(player.eye_height, 0.9 if stoop else Player.EYE, dt * 8.0)
 			if e:      # duman tavanda toplanır: ayakta göz gözü görmez, eğilince önü açılır
-				e.fog_density = lerpf(e.fog_density, 0.05 if stoop else 0.24, minf(1.0, dt * 5.0))
+				e.fog_density = lerpf(e.fog_density, 0.03 if stoop else 0.08, minf(1.0, dt * 5.0))      # asıl duman: Petrion._duman_ortusu
 				e.fog_light_color = e.fog_light_color.lerp(Color("2a2422"), minf(1.0, dt * 5.0))
 				e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.42, minf(1.0, dt * 5.0))
 				e.ambient_light_color = e.ambient_light_color.lerp(Color("5a6a98"), minf(1.0, dt * 5.0))
@@ -844,7 +848,7 @@ func _fire() -> void:
 			player._show_hp()
 			if not _man_follow and is_instance_valid(old_man) and not old_man.rig.poz_ek.is_empty():
 				var o2 := fmod(roof_left, 2.0)      # öksürük: 2 sn'de bir, gövdesi üç kez sarsılır
-				old_man.rig.poz_ek[0] = 0.36 + 0.17 * absf(sin(o2 * 8.0)) * smoothstep(1.1, 1.9, o2)
+				old_man.rig.poz_ek[0] = float(YIGIK[0]) + 0.15 * absf(sin(o2 * 8.0)) * smoothstep(1.1, 1.9, o2)
 			if fmod(roof_left, 2.0) < dt:
 				Audio.sfx("cough", -10.0, 0.8)
 				Fx.edge(Color("8a1c10"), 0.5, 0.6)

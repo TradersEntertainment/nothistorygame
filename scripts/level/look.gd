@@ -132,7 +132,8 @@ static func apply_env(we: WorldEnvironment, q: int) -> void:
 			sm.sky_horizon_color = sm.sky_horizon_color.lerp(cfg[3], 0.35).lightened(0.1)
 			sm.ground_horizon_color = sm.sky_horizon_color
 			sm.sky_curve = 0.12
-			sm.ground_curve = 0.05
+			# Ortam ışığı gökten değilse ufkun altı ufuk renginde kalır: arazinin bittiği yerde göğün dibi kara bant okunuyordu
+			sm.ground_curve = 0.05 if e.ambient_light_source == Environment.AMBIENT_SOURCE_SKY else 0.6
 			sm.sun_angle_max = 20.0
 
 	# Renk düzeltmesi: gölgeler serin, ışıklar sıcak (iki tonlu), sahnenin kendi paleti

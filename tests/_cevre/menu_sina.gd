@@ -150,7 +150,7 @@ func _bolumler(taraf: String, ad: String) -> void:
 	await _kare()
 
 
-func kos() -> void:
+func kos(kisa := false) -> void:
 	await _kare(3)
 	var bassiz := DisplayServer.get_name() == "headless"
 	GameState.autotest = GameState.autotest or bassiz      # kayıt ve ayar yazılmasın
@@ -160,6 +160,10 @@ func kos() -> void:
 	if bassiz:
 		get_window().size = Vector2i(1280, 720)
 	await _bolumler("O", "osmanli")
+	if kisa:
+		print("SINA kisa %s" % ("PASS" if iyi else "FAIL"))
+		get_tree().quit()
+		return
 	if bassiz:
 		await _bolumler("B", "bizans")
 		get_window().content_scale_factor = 1.25

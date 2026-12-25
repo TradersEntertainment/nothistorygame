@@ -117,19 +117,12 @@ func _battle_damage() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1453
 	var d := Dressing.new(1453)
-	var dark := Color("2e2a25")
-	var soot := Color("5e584e")
-	var chip := Color("a89c86")
-	var hit := func(p: Vector3, nz: float, r: float) -> void:
-		# p: yüzeydeki nokta, nz: yüzeyin dışa bakan yönü (+1 ova, -1 şehir), r: oyuk yarıçapı
-		# Yüzeyle aynı düzlemde, ince (ışıkta yuvarlak kabarcık gibi parlamasın): koyu oyuk, çevresinde soluk kırık taş
-		# halkası, dışa yayılan çatlaklar. Is ve taş kırıntısı topu yok (gece ateş ışığında açık lekeler gibi görünüyordu).
-		d.box(Vector3(r * 1.9, r * 1.6, 0.02), p + Vector3(0, 0, nz * 0.012), soot, Vector3(0, 0, rng.randf_range(-25.0, 25.0)))
-		d.box(Vector3(r * 1.1, r * 1.0, 0.03), p + Vector3(0, -r * 0.05, nz * 0.02), dark, Vector3(0, 0, 45.0 + rng.randf_range(-15.0, 15.0)))
-		for k in 4:
-			var a := rng.randf_range(-PI, PI)
-			var ln := rng.randf_range(0.8, 1.8) * r * 1.6
-			d.box(Vector3(0.05, ln, 0.025), p + Vector3(cos(a) * (r + ln * 0.5), sin(a) * (r + ln * 0.5), nz * 0.02), dark, Vector3(0, 0, rad_to_deg(a) + 90.0))
+	# Gülle oyuğu yeni surdakiyle aynı (IstSurlarAyrinti._oyuk: derin çanak, kırık kenar, çatlak); eskisi baklava biçimli levha ile
+	# çubuklardı, gündüz arenada yıldız çıkartması gibi duruyordu. Bütün yüzler +z'ye (ovaya) bakıyor.
+	var oyuk = IstSurlar.KULE.Ag.new()
+	var dok: Array = []      # sur dibine düşen taşlar
+	var hit := func(p: Vector3, _nz: float, r: float) -> void:
+		IstSurlarAyrinti._oyuk(oyuk, p, r * 0.8, rng)
 	# Dış sur (ova yüzü z = OUTER_Z1): gedik ve kuleler dışında
 	var placed := 0
 	while placed < 16:
@@ -141,8 +134,9 @@ func _battle_damage() -> void:
 		hit.call(Vector3(x, y, OUTER_Z1), 1.0, r)
 		# Sur dibinde düşen taşlar
 		for k in 5:
-			d.ball(rng.randf_range(0.18, 0.4), Vector3(x + rng.randf_range(-1.4, 1.4), 0.1, OUTER_Z1 + rng.randf_range(0.3, 1.8)),
-				chip.darkened(rng.randf_range(0.1, 0.4)), Vector3(1.2, 0.7, 1.0), 5)
+			var sc := rng.randf_range(0.28, 0.62)
+			dok.append(Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf() * TAU, rng.randf())).scaled(Vector3(sc * 1.2, sc * 0.7, sc)),
+				Vector3(x + rng.randf_range(-1.4, 1.4), sc * 0.16, OUTER_Z1 + rng.randf_range(0.3, 1.8))))
 		placed += 1
 	# Dış sur kulelerinin ön yüzü (z = OUTER_Z1 + 5.1)
 	for sx: float in [-1.0, 1.0]:
@@ -164,6 +158,8 @@ func _battle_damage() -> void:
 		d.box(Vector3(rng.randf_range(2.2, 3.4), 0.8, 0.12), Vector3(x, OUTER_H + 0.5, OUTER_Z1 - 0.2), C_WOOD.darkened(0.25))
 		d.cyl(0.32, 0.8, Vector3(x + 1.0, OUTER_H + 0.4, OUTER_Z1 - 0.7), C_WOOD.darkened(0.1), Vector3.ZERO, 8)
 	d.build(self)
+	oyuk.mesh_ekle(self, IstSurlarAyrinti._iz_mat(), "Tas_GulleIzi", false)
+	Scenery.scatter(self, IstSurlar.KULE.kaya_mesh(), dok, [], load("res://scripts/world/ist/sur_gorunus.gd").kaya_tas_mat())
 
 
 func _wall(size: Vector3, pos: Vector3, color := C_STONE) -> StaticBody3D:
@@ -207,9 +203,11 @@ func _build_ground() -> void:
 				x0 += len + 2.4
 	else:
 		# Set ile hendek yüzü arasında 0,7 m'lik yarık vardı, alçak duvar da katı değildi: hendeğe düşülüyordu
-		Props.solid(self, Vector3(100, 1.2, 0.75), Vector3(0, -0.62, 19.35), Color("6e6452"))
+		Props.set_pattern(Props.solid(self, Vector3(100, 1.2, 0.75), Vector3(0, -0.62, 19.35), Color("6e6452")), Color("6e6452"), "dirt")
 		for sx: float in [-1.0, 1.0]:
-			Props.solid(self, Vector3(bw, 1.6, 0.8), Vector3(sx * (TONGUE_W * 0.5 + bw * 0.5), 0.6, 19.2), C_STONE.darkened(0.1))
+			# taş örgü (alçak duvar ve hendeğin iki yüzü desensiz, düz krem kutuydu: arenada surun dibinde boydan boya)
+			var alcak := Props.solid(self, Vector3(bw, 1.6, 0.8), Vector3(sx * (TONGUE_W * 0.5 + bw * 0.5), 0.6, 19.2), Color.WHITE)
+			Props.set_pattern(alcak, C_STONE.darkened(0.1), "ashlar")
 	# Hendek dibi kalın (üstü -2,9): merdivenden 11 m düşen oyuncu 20 cm'lik dibin içinden geçip haritanın altına
 	# düşüyordu (Bölüm 26o)
 	load("res://scripts/level/zemin.gd").kutu_zemin(Props.solid(self, Vector3(100, 1.2, 17.0), Vector3(0, -3.5, 27.5), Color.WHITE), Color("4a4234"), "kusatma",
@@ -219,13 +217,15 @@ func _build_ground() -> void:
 	# Hendeğin iki yüzü katı (eskiden yalnız görüntüydü: dış yüzün içinden geçip hendek dibinin bittiği yerde
 	# boşluğa düşülüyordu; Bölüm 20, 22, 25, 26, 31o)
 	# İç yüz gediğin önünde açık: moloz dili oradan hendeğe iner
-	Props.box(self, Vector3(TONGUE_W, 3.0, 0.6), Vector3(BREACH.x, -1.5, 20.0), C_STONE.darkened(0.3))
+	Props.set_pattern(Props.box(self, Vector3(TONGUE_W, 3.0, 0.6), Vector3(BREACH.x, -1.5, 20.0), Color.WHITE), C_STONE.darkened(0.3), "ashlar")
 	for sx: float in [-1.0, 1.0]:
 		var x0 := BREACH.x + sx * TONGUE_W * 0.5
 		var x1 := sx * 50.0
-		var scarp := Props.solid(self, Vector3(absf(x1 - x0), 3.0, 0.6), Vector3((x0 + x1) * 0.5, -1.5, 20.0), C_STONE.darkened(0.3))
+		var scarp := Props.solid(self, Vector3(absf(x1 - x0), 3.0, 0.6), Vector3((x0 + x1) * 0.5, -1.5, 20.0), Color.WHITE)
+		Props.set_pattern(scarp, C_STONE.darkened(0.3), "ashlar")
 		scarp.set_meta("no_climb", true)
-	var counter := Props.solid(self, Vector3(100, 3.0, 0.6), Vector3(0, -1.5, 36.0), Color("4a4436"))
+	var counter := Props.solid(self, Vector3(100, 3.0, 0.6), Vector3(0, -1.5, 36.0), Color.WHITE)
+	Props.set_pattern(counter, C_STONE.darkened(0.45), "ashlar")
 	counter.set_meta("no_climb", true)
 	# Hendekten çıkış: iki uçta, iki yüze yaslı taş rampalar (dünyanın hendeğinde de her ~80 m'de bir)
 	for sx: float in [-1.0, 1.0]:
@@ -478,7 +478,7 @@ func _build_breach() -> void:
 	Props.set_pattern(slope, Color("6a5e4e"), "rubble")
 	slope.set_meta("ground", true)
 	# Tepeden dışarı (hendeğe, ovaya) inilebilir: her yer yürünür
-	Props.box(self, Vector3(BREACH_W, 1.6, 3.0), b + Vector3(0, 0.55, 0.6), Color("5a5244"), Vector3(-12, 0, 0))
+	Props.set_pattern(Props.box(self, Vector3(BREACH_W, 1.6, 3.0), b + Vector3(0, 0.55, 0.6), Color.WHITE, Vector3(-12, 0, 0)), Color("5a5244"), "rubble")
 	# Barikat aşamaları (1453'te gediği kapatan aceleye getirilmiş set): 0-3 içi moloz ve toprak dolu fıçılar,
 	# 4-5 toprak sepetleri (gabion) ve arkalarında toprak tabya, 6-7 sıkı dizilmiş kalın kütüklerden, iple bağlı
 	# kazık perde, 8-9 dışa (düşmana) dönük sivri uçlu çapraz kazıklar. (Eskiden 6-7 ince yatay tahtaydı.)
@@ -585,6 +585,7 @@ func _build_rubble() -> void:
 	# dilin altından, hendeğin dibinden yürüyordu
 	Props.make_solid(tongue).set_meta("ground", true)
 	# Yamacın üstünde dağınık iri kesme taşlar ve devrik mazgallar
+	var kaya: Array = []
 	for i in 60:
 		var t := rng.randf()
 		var z := lerpf(b.z - 5.5, b.z + 8.0, t)
@@ -598,7 +599,7 @@ func _build_rubble() -> void:
 			var gy := outside_y(x, z)
 			yy = gy + (yy - 0.1) * 0.15
 		var sz := Vector3(rng.randf_range(0.35, 1.1), rng.randf_range(0.25, 0.6), rng.randf_range(0.3, 0.8))
-		var tone := rng.randf_range(0.1, 0.45)
+		rng.randf()      # (eski kutunun tonu: taşların yeri değişmesin)
 		var rot := Vector3(rng.randf_range(-35, 35), rng.randf_range(0, 180), rng.randf_range(-35, 35))
 		if z >= OUTER_Z0 and absf(x - b.x) < 2.0:
 			continue      # gediğin tepesinden geçen yol (Bölüm 26: Sultan'ın atı ve maiyeti) açık kalsın
@@ -611,14 +612,15 @@ func _build_rubble() -> void:
 				sz *= 0.55
 			rot = Vector3(rot.x * 0.15, rot.y, rot.z * 0.15)
 			yy = rubble_y(x, z) - sz.y * 0.3
-		Props.box(self, sz, Vector3(x, yy, z), Color("9a8a72").darkened(tone), rot)
+		kaya.append(Transform3D(Basis.from_euler(rot * (PI / 180.0)) * Basis.from_scale(sz * 1.12), Vector3(x, yy, z)))
 	for i in 5:
 		var bp := b + Vector3(rng.randf_range(-3.5, 3.5), rng.randf_range(0.8, 2.2), rng.randf_range(-1.5, 3.0))
 		var br := Vector3(rng.randf_range(-60, 60), rng.randf_range(0, 90), rng.randf_range(-70, 70))
 		# Yamaca gömülü (oyuncunun yürüdüğü yerde içinden geçilmesin; dışarıda katmanların üstünde havada durmasın).
 		# İçeride 0,35 m gömülü: dönük blok yamaçtan en çok ~0,2 m taşar (eskiden 0,4 m taşıyor, bacaklar içinden geçiyordu)
 		bp.y = rubble_y(bp.x, bp.z) - (0.35 if bp.z < BREACH.z + 0.75 else -0.2)      # tepedeki korkuluğa (z 15,75) kadar yürünür
-		Props.box(self, Vector3(1.1, 0.9, 0.7), bp, Color("a4927a").darkened(0.25), br)
+		kaya.append(Transform3D(Basis.from_euler(br * (PI / 180.0)) * Basis.from_scale(Vector3(1.2, 1.0, 0.8)), bp))
+	Scenery.scatter(self, IstSurlar.KULE.kaya_mesh(), kaya, [], load("res://scripts/world/ist/sur_gorunus.gd").kaya_tas_mat())
 	# Kırık kirişler ve çitin kalıntısı: yamacın üstünde yatık
 	for i in 4:
 		var len := rng.randf_range(2.0, 3.6)

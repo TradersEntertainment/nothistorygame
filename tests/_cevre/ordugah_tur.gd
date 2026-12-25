@@ -26,8 +26,6 @@ func basla(ilk: Node, liste: String) -> void:
 				aday = n
 	get_tree().root.add_child(kam)
 	var l := liste.split(",")
-	if "38o" in l:
-		l.append_array(PackedStringArray(["22x", "30x", "17ox"]))
 	for i in l.size():
 		bol = l[i]
 		if i > 0:
@@ -59,6 +57,7 @@ func _cek(ad: String, c: Vector3, b: Vector3, fov := 60.0, kok: Node3D = null) -
 		pl.collision_layer = 0
 		pl.collision_mask = 0
 		pl.visible = false
+		pl.process_mode = Node.PROCESS_MODE_DISABLED      # bölümün kendi akışı oyuncuyu çözünce boşluğa düşüp duruyordu
 		pl.global_position = c - Vector3(0, 1.6, 0)
 		if pl.camera:
 			kam.cull_mask = pl.camera.cull_mask
@@ -71,7 +70,9 @@ func _cek(ad: String, c: Vector3, b: Vector3, fov := 60.0, kok: Node3D = null) -
 		(e as CanvasLayer).visible = false
 	await _bekle(1.3)
 	kam.current = true
-	await RenderingServer.frame_post_draw
+	print("TUR cekiyor ", bol, " ", ad)
+	await get_tree().process_frame
+	await get_tree().process_frame
 	get_viewport().get_texture().get_image().save_jpg(CIK.path_join("%s_%s.jpg" % [bol, ad]), 0.94)
 	print("KAPAK %s %s" % [bol, ad])
 

@@ -349,16 +349,13 @@ static func ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod: int,
 			var kus := Props.box(host, Vector3(L + 0.04, 0.24, 0.05), Vector3(0, y, zz + 0.002), P_TUGLA)
 			# Dokunun kendisi kızıl: tuğla rengiyle çarpılınca duvarın öbür tuğla sıralarının yanında kıpkırmızı şerit oluyordu
 			Props.set_pattern(kus, Color(0.40, 0.31, 0.28), "brick")
-	# Ahşap çıkma: üst katta dikme ve kuşak (ahşap iskelet)
+	# Ahşap çıkma: üst kat baştan başa sıvalı; ağaç yalnız köşe tahtalarında ve sıvanın içinden ince görünen iki hatılda (pencere
+	# altı, saçak altı). Açıkta dikmeler ve çapraz payandalar Orta Avrupa çatkı evi gibi duruyordu, İstanbul'da böyle ev yoktu
 	if int(p["bicim"]) == 3 and H > gf + 0.1 and lod == 0:
-		var nd := maxi(2, int(L / 1.6))
-		for i in nd + 1:
-			var xx := -L * 0.5 + 0.07 + i * (L - 0.14) / nd
-			_th.k(Vector3(0.15, H - gf - 0.1, 0.07), Vector3(xx, gf + (H - gf) * 0.5, fz + over + 0.02), p["ahsap"])
-			if i < nd:      # köşe payandası
-				var ad := (L - 0.14) / nd
-				_th.k(Vector3(0.11, minf(1.5, ad * 1.05), 0.055), Vector3(xx + ad * 0.5, gf + 0.62, fz + over + 0.018), p["ahsap"], Vector3(0, 0, (-1.0 if i % 2 == 0 else 1.0) * 48.0))
-		_th.k(Vector3(L, 0.14, 0.075), Vector3(0, gf + (H - gf) * 0.5, fz + over + 0.022), p["ahsap"])
+		for sx: float in [-1.0, 1.0]:
+			_th.k(Vector3(0.12, H - gf - 0.1, 0.05), Vector3(sx * (L * 0.5 - 0.055), gf + (H - gf) * 0.5, fz + over + 0.012), p["ahsap"])
+		for y: float in [gf + 0.46, H - 0.34]:
+			_th.k(Vector3(L - 0.2, 0.09, 0.03), Vector3(0, y, fz + over + 0.004), (p["ahsap"] as Color).lightened(0.08))
 	# Korniş ve kat kirişi
 	if cati == "kiremit" or cati == "harap":
 		Props.box(host, Vector3(L + 0.1, 0.07 if lod == 0 else 0.16, 0.14), Vector3(0, H - (0.055 if lod == 0 else 0.1), fz + over), _dk(P_TUGLA, ""))
@@ -1176,7 +1173,9 @@ static func mesh(v: int, tip: String, lod: int) -> Mesh:
 		ob_say["okundu"] = int(ob_say.get("okundu", 0)) + 1
 		ob_say["us"] = int(ob_say.get("us", 0)) + Time.get_ticks_usec() - t0
 		return om
-	var m := _mesh_kur(v, tip, lod)
+	var kur := _mesh_kur(v, tip, lod, false)
+	var m := kur.mesh
+	kur.free()
 	LoadingScreen.nabiz("ev_kur")
 	_mesh_cache[key] = m
 	_ob_mesh_yaz(v, tip, lod, m)
@@ -1186,8 +1185,41 @@ static func mesh(v: int, tip: String, lod: int) -> Mesh:
 	return m
 
 
+## Açık dünya P7: istenen ev ağlarının önbellekte olmayanları toplu kurulur (ilk açılış, güncellemeden sonraki açılış): köşe
+## birleştirme ve uzaklık ağları iş parçacıklarında yürür. Ağlar mesh()'in tek tek kurduğuyla aynıdır, mesh() sonra bunları verir.
+## anahtarlar: "ev|v|tip"; lodlar: istenen katmanlar
+static func hazirla(anahtarlar: Array, lodlar: Array) -> void:
+	var t0 := Time.get_ticks_usec()
+	var bek := {}
+	for k: String in anahtarlar:
+		if not k.begins_with("ev|"):
+			continue
+		var p := k.split("|")
+		for lod: int in lodlar:
+			var key := "%s|%s|%d" % [p[1], p[2], lod]
+			if _mesh_cache.has(key) or bek.has(key):
+				continue
+			LoadingScreen.nabiz("ev_oku")
+			var om := _ob_mesh_oku(int(p[1]), p[2], lod)
+			if om != null:
+				_mesh_cache[key] = om
+				ob_say["okundu"] = int(ob_say.get("okundu", 0)) + 1
+				continue
+			bek[key] = [int(p[1]), p[2], lod, _mesh_kur(int(p[1]), p[2], lod, true)]
+	World1453.ertele_bitir()
+	for key: String in bek:
+		LoadingScreen.nabiz("ev_yaz")
+		var b: Array = bek[key]
+		var m := (b[3] as MeshInstance3D).mesh
+		(b[3] as Node).free()
+		_mesh_cache[key] = m
+		_ob_mesh_yaz(b[0], b[1], b[2], m)
+	ob_say["kuruldu"] = int(ob_say.get("kuruldu", 0)) + bek.size()
+	ob_say["us"] = int(ob_say.get("us", 0)) + Time.get_ticks_usec() - t0
+
+
 # ---------------------------------------------------------------- DOKU-4: pişmiş ev ağlarının disk önbelleği
-## Ağ (yüzey dizileri + LOD'lar) user://ist_onbellek/ev/ altında .res; malzeme gömülmez: yüzey başına imza
+## Ağ (yüzey dizileri + LOD'lar) user://ist_onbellek/ev/ altında .ag ([imzalar, ArrayMesh._surfaces]; arka planda yazılır); malzeme gömülmez: yüzey başına imza
 ## ("D": Dressing ortak malzemesi; "T|desen|ölçek": desen dokulu üçdüzlemli malzeme) metada; okurken desen
 ## Props'tan yeniden alınır (oturum içinde imza başına TEK malzeme: çizim çağrısı birleşir). Tanınmayan malzeme varsa
 ## o ağ yazılmaz. İmza: bu dosyanın, Props'un ve bake'in md5'i.
@@ -1202,7 +1234,7 @@ static func _ob_yol(v: int, tip: String, lod: int) -> String:
 	if _ob_imza == "":
 		_ob_imza = IstSokak.onbellek_imza(["res://scripts/world/ist/evler.gd", "res://scripts/world/ist/cati.gd", "res://scripts/level/props.gd",
 			"res://scripts/world/world1453.gd", "res://scripts/world/ist/hizli_pisir.gd", "res://scripts/level/dressing.gd", "res://scripts/level/agac_kume.gd", Props.outlines] + IstEvModel.imza_parcalari())     # G29 (DÜZELTME 3)
-	return IstSokak.ONBELLEK_DIR + "ev/%s%s_%d_%s_%d.res" % [_ob_imza, "v2" if IstSehir.v2 else "", v, tip, lod]
+	return IstSokak.ONBELLEK_DIR + "ev/%s%s_%d_%s_%d.ag" % [_ob_imza, "v2" if IstSehir.v2 else "", v, tip, lod]
 
 
 static func _ob_mesh_oku(v: int, tip: String, lod: int) -> Mesh:
@@ -1211,13 +1243,15 @@ static func _ob_mesh_oku(v: int, tip: String, lod: int) -> Mesh:
 	var yol := _ob_yol(v, tip, lod)
 	if not FileAccess.file_exists(yol):
 		return null
-	var m := ResourceLoader.load(yol, "ArrayMesh", ResourceLoader.CACHE_MODE_IGNORE) as ArrayMesh
-	if m == null or not m.has_meta("ob_mat"):
+	var veri: Variant = IstSokak._dosya_oku(yol)
+	if not (veri is Array) or (veri as Array).size() != 2:
 		return null
+	var m := ArrayMesh.new()
+	m.set("_surfaces", veri[1])
 	if not _ob_dokundu:
 		_ob_dokundu = true
 		IstSokak.onbellek_dokun("ev", _ob_imza)
-	var sig: PackedStringArray = m.get_meta("ob_mat")
+	var sig: PackedStringArray = veri[0]
 	if sig.size() != m.get_surface_count():
 		return null
 	for i in sig.size():
@@ -1275,10 +1309,9 @@ static func _ob_mesh_yaz(v: int, tip: String, lod: int, m: Mesh) -> void:
 		if desen == "":
 			return
 		sig.append("T|%s|%s" % [desen, var_to_str(bm.uv1_scale)])
-	var kopya := am.duplicate() as ArrayMesh
-	for i in kopya.get_surface_count():
-		kopya.surface_set_material(i, null)
-	kopya.set_meta("ob_mat", sig)
+	var yuz: Array = am.get("_surfaces")
+	for d: Dictionary in yuz:
+		d.erase("material")
 	DirAccess.make_dir_recursive_absolute(IstSokak.ONBELLEK_DIR + "ev")
 	if not _ob_temiz:
 		# eski imzalı ev ağları (kod değişmiş) silinir; oturumda bir kez
@@ -1286,8 +1319,8 @@ static func _ob_mesh_yaz(v: int, tip: String, lod: int, m: Mesh) -> void:
 		# G19: en son kullanılan IstSokak.ONBELLEK_SAKLA imza kalır (sokak.gd onbellek_buda)
 		IstSokak.onbellek_dokun("ev", _ob_imza)
 		IstSokak.onbellek_buda("ev", _ob_imza, "ev/", func(fn: String) -> String:
-			return fn.substr(0, 20) if fn.length() > 21 and fn.ends_with(".res") else "")
-	ResourceSaver.save(kopya, _ob_yol(v, tip, lod), ResourceSaver.FLAG_COMPRESS)
+			return fn.substr(0, 20) if fn.length() > 21 and (fn.ends_with(".ag") or fn.ends_with(".res")) else "")
+	IstSokak.arka_yaz(_ob_yol(v, tip, lod), [sig, yuz])
 	# yazılanın da aynı paylaşılan malzemeleri kullanması (çizim çağrısı birleşsin) okunanla aynı görünüş verir
 	for i in sig.size():
 		var mt2 := _ob_mat_kur(sig[i])
@@ -1442,7 +1475,8 @@ static func _dokuk(host: Node3D, x: float, y: float, z: float, en: float, boy: f
 		host.add_child(mi)
 
 
-static func _mesh_kur(v: int, tip: String, lod: int) -> Mesh:
+## Kurulan ağ dönen düğümde (çağıran siler). ertele: uzaklık ağları iş parçacığında (World1453.ertele_bitir'den sonra hazır)
+static func _mesh_kur(v: int, tip: String, lod: int, ertele: bool) -> MeshInstance3D:
 	var tmp := Node3D.new()
 	if tip.begins_with("c_"):
 		IstCati.build_parca(tmp, v, tip, lod)          # çatı rotası parçası (kalas, merdiven, bakış kulesi, saman)
@@ -1456,11 +1490,12 @@ static func _mesh_kur(v: int, tip: String, lod: int) -> Mesh:
 	var holder := Node3D.new()
 	# Desensiz parça (ahşap, tuğla kuşağı, söve) sade sıva malzemesinde, sRGB renkle: eskiden kapı ve kirişe de taş sırası
 	# dokusu giriyor, renkleri ağarıyor ve tanınmayan malzeme yüzünden ağlar diske yazılmıyordu (her açılışta ~10 sn)
-	var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ev", 0.02 if lod == 0 else 0.03, 0, lod >= 2, World1453.srgb_mat(Dressing._material()) if lod < 2 else null)
-	var m := mi.mesh
+	var mi := World1453.bake(list, tmp, Transform3D.IDENTITY, holder, "Ev", 0.02 if lod == 0 else 0.03, 0, lod >= 2, World1453.srgb_mat(Dressing._material()) if lod < 2 else null,
+			false, true, ertele)
+	holder.remove_child(mi)
 	holder.free()
 	tmp.free()
-	return m
+	return mi
 
 
 ## Örneğin çarpışma şekilleri (yerel): [[Shape3D, Transform3D], …] — ev() ile aynı plan

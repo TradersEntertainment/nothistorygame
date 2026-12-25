@@ -10,6 +10,7 @@ var _a := {}
 var _t0 := 0
 var _iz: FileAccess
 var _gor := {}
+var _kn := 0
 var _adlar: Array = []      # [[Script, ad, yol]]
 
 
@@ -51,6 +52,9 @@ func _ready() -> void:
 		_a.erase("kademe")
 		await _zincir((_a["zincir2"] as String).split(","))
 	_satir("son")
+	if _a.has("soy"):
+		await _soy()
+		_satir("soyuldu")
 	get_tree().quit()
 
 
@@ -65,10 +69,15 @@ func _sahne(b: String) -> void:
 	GameState.change_scene("res://scenes/chapter%s.tscn" % b, false)
 	for k in 3:
 		await get_tree().process_frame
+	var hazir := 0
 	for k in 2400:
 		var c := get_tree().current_scene
-		if c != null and c.is_node_ready() and not GameState.changing:
-			return
+		if c != null and c.is_node_ready():
+			if hazir == 0:
+				hazir = Time.get_ticks_msec()
+				_satir("hazir %s (degisiyor=%s)" % [b, GameState.changing])
+			if not GameState.changing or Time.get_ticks_msec() - hazir > 40000:
+				return
 		await get_tree().process_frame
 
 
@@ -97,6 +106,11 @@ func _zincir(bl: PackedStringArray) -> void:
 			await _bekle(10.0)
 			_satir("dur " + b)
 		_golge_say(b)
+		_cesit_say(b)
+		if _a.has("kare") and DisplayServer.get_name() != "headless":      # aynı bölüm zincirde ikinci kez gelince görüntü aynı mı
+			_kn += 1
+			DirAccess.make_dir_recursive_absolute(_a["kare"])
+			get_viewport().get_texture().get_image().save_jpg("%s/%02d_%s.jpg" % [_a["kare"], _kn, b], 0.9)
 		get_tree().unload_current_scene()
 		for k in 20:
 			await get_tree().process_frame
@@ -254,6 +268,57 @@ func _sondaj3() -> void:
 		_satir("s3 tur%d silindi" % tur)
 
 
+## Ağaçtaki malzemelerin gölgelendirici çeşitleri (görüntüsüz de çalışır): hazır malzeme anahtarları, her basamağın kaç değeri var
+func _cesit_say(b: String) -> void:
+	var ik: Object = load("res://scripts/level/isik.gd").new()
+	var gor := {}
+	var std := {}      # anahtar → [malzeme sayısı, örnek yol]
+	var kod := {}
+	var sira: Array = [get_tree().current_scene]
+	while not sira.is_empty():
+		var n: Node = sira.pop_back()
+		sira.append_array(n.get_children(true))
+		if not n is GeometryInstance3D:
+			continue
+		var l: Array = [n.material_override, n.material_overlay]
+		var ag: Mesh = n.mesh if n is MeshInstance3D else (n.multimesh.mesh if n is MultiMeshInstance3D and n.multimesh else null)
+		if ag != null and n.material_override == null:
+			for i in ag.get_surface_count():
+				l.append(n.get_active_material(i) if n is MeshInstance3D else ag.surface_get_material(i))
+		for m: Material in l:
+			while m != null and not gor.has(m):
+				gor[m] = true
+				if m is BaseMaterial3D:
+					var k := str(ik.anahtar(m))
+					if not std.has(k):
+						std[k] = [0, "%s %s" % [m.resource_path.get_file() if m.resource_path != "" else m.resource_name, str(get_tree().current_scene.get_path_to(n)).right(70)]]
+					std[k][0] += 1
+				elif m is ShaderMaterial and m.shader != null:
+					var h: int = m.shader.code.hash()
+					if not kod.has(h):
+						kod[h] = [0, {}, m.shader.resource_path + " " + m.shader.code.replace("shader_type spatial;", "").replace("\n", " ").strip_edges().left(110)]
+					kod[h][0] += 1
+					kod[h][1][m.shader] = true
+				m = m.next_pass
+	ik.free()
+	var basamak := {}      # sıra no → {değer: anahtar sayısı}
+	for k: String in std:
+		for i in k.length():
+			if not basamak.has(i):
+				basamak[i] = {}
+			basamak[i][k[i]] = int(basamak[i].get(k[i], 0)) + 1
+	_yaz("BLK CESIT %s malzeme=%d std_anahtar=%d kod=%d shader_nesnesi=%d" % [b, gor.size(), std.size(), kod.size(), kod.values().reduce(func(t: int, e: Array) -> int: return t + e[1].size(), 0)])
+	var bs := ""
+	for i in basamak:
+		if basamak[i].size() > 1:
+			bs += " [%d]%s" % [i, str(basamak[i]).replace(" ", "")]
+	_yaz("BLK   basamak" + bs)
+	for k: String in std:
+		_yaz("BLK   std %s x%d %s" % [k, std[k][0], std[k][1]])
+	for h in kod:
+		_yaz("BLK   kod x%d nesne=%d %s" % [kod[h][0], kod[h][1].size(), kod[h][2]])
+
+
 ## Açık bölümde kaç gölgelendirici var, kaçı aynı kodun ayrı kopyası
 func _golge_say(b: String) -> void:
 	var ik: Node = load("res://scripts/level/isik.gd").ornek
@@ -381,6 +446,37 @@ func _dokum() -> Dictionary:
 			_ekle(r, "N TextureRect", _boy(n.texture, 0), 1)
 	_gor = {}
 	return r
+
+
+## Koşunun SONUNDA: statik kapları tek tek boşaltıp gerçek bellek farkını ölçer (tahmin değil). Oyun bundan sonra kullanılmaz.
+func _soy() -> void:
+	_gor = {}
+	if _adlar.is_empty():
+		_topla("res://scripts")
+	var l: Array = []
+	for e: Array in _adlar:
+		var v: Variant = (e[0] as Script).get(e[1])
+		if (v is Dictionary or v is Array) and v.size() > 0 and not v.is_read_only():
+			_gor = {}
+			l.append([_boy(v, 0), e[2] + "." + e[1], v, v.size()])
+	var ik: Node = load("res://scripts/level/isik.gd").ornek
+	if ik != null:
+		ik.set_process(false)
+		for ad in ["_yamali", "_es", "_cikan", "_kod", "_bitti", "_hepsi", "_tara", "_bakilan"]:
+			l.append([1 << 40, "Isik." + ad, ik.get(ad), ik.get(ad).size()])
+	_gor = {}
+	l.sort_custom(func(x: Array, z: Array) -> bool: return x[0] > z[0])
+	var r: Array = []
+	for i in mini(l.size(), 220):
+		var s0 := Performance.get_monitor(Performance.MEMORY_STATIC)
+		var v0 := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)
+		l[i][2].clear()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		r.append([(s0 - Performance.get_monitor(Performance.MEMORY_STATIC)) / MB, (v0 - Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED)) / MB, l[i][1], l[i][3]])
+	r.sort_custom(func(x: Array, z: Array) -> bool: return x[0] + x[1] > z[0] + z[1])
+	for i in mini(40, r.size()):
+		_yaz("BLK SOY sabit %.1f video %.1f  %s (%d)" % r[i])
 
 
 func _ekle(r: Dictionary, k: String, b: int, n: int) -> void:

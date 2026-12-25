@@ -184,7 +184,7 @@ func _build() -> void:
 		add_child(p)
 		crowd.append(p)
 	kid = Person.new({"coat": Color("c8603a"), "pants": Color("3a3a5a"), "hair": Color("5a3a1e"), "skin": Color("f0c8a0"), "child": true})
-	kid.scale = Vector3.ONE * 0.6
+	kid.scale = Vector3.ONE * 0.8      # gerçek çocuk modeli zaten küçük: 0,6 ile 90 cm'lik kişi çıkıyordu
 	kid.position = KID_POS
 	kid.visible = false
 	kid.set_meta("no_talk", true)
@@ -232,11 +232,17 @@ func _sacak() -> void:
 	var eg := Basis(Vector3.BACK, deg_to_rad(10.0))
 	var o := Vector3(0.1, 2.6, 0)
 	var d: Array = []
+	# Direkler kaldırımda, taş altlık üstünde; cadde yanı payandayla taşar (iki ince direk caddenin içine dikilmişti)
+	var taslar: Array = []
 	for sz: float in [-1.5, 1.5]:
-		d.append([Vector3(-0.97, -0.1, sz), Vector3(-0.95, 2.36, sz), 0.075])
-		d.append([Vector3(-0.95, 1.75, sz), Vector3(-0.95, 2.34, sz * 0.62), 0.042])
-		d.append([Vector3(-0.95, 1.95, sz), Vector3(-0.45, 2.44, sz), 0.042])
-	d.append([Vector3(-0.95, 2.36, -1.75), Vector3(-0.95, 2.38, 1.75), 0.07])
+		d.append([Vector3(-0.02, 0.26, sz), Vector3(-0.02, 2.44, sz), 0.085])
+		d.append([Vector3(-0.02, 1.78, sz), Vector3(-0.02, 2.42, sz * 0.60), 0.045])
+		d.append([Vector3(-0.02, 1.52, sz), Vector3(-0.88, 2.31, sz), 0.05])
+		d.append([Vector3(-0.02, 1.95, sz), Vector3(0.48, 2.54, sz), 0.042])
+		taslar.append([Vector3(0.33, 0.34, 0.33), Vector3(-0.02, 0.13, sz), 0.62])
+	load("res://scripts/level/mekan_doku.gd").yontma(s, taslar, 0.0)
+	d.append([Vector3(-0.02, 2.44, -1.75), Vector3(-0.02, 2.46, 1.75), 0.07])
+	d.append([Vector3(-0.95, 2.35, -1.75), Vector3(-0.95, 2.37, 1.75), 0.05])
 	d.append([Vector3(1.12, 2.72, -1.75), Vector3(1.12, 2.72, 1.75), 0.06])
 	for k in 5:
 		var z := -1.5 + k * 0.75

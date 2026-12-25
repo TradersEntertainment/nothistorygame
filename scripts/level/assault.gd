@@ -30,6 +30,7 @@ var sur: SurSet = null
 ## kacin, ±2,1 m). build()'den önce verilir; varsayılan boş: aynı yerleşim.
 var merdiven_kacin: Array = []
 var _ova: Node3D = self
+const UcanIz := preload("res://scripts/level/ucan_iz.gd")
 const VOLLEY_FLIGHT := 2.4        # okun havada kaldığı süre (yüksek yay, dik iniş)
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
@@ -313,13 +314,13 @@ static func kirik_ok_mesh() -> ArrayMesh:
 	return _kirik_mesh
 
 
-## Saplanmış okun duruşu. p: zemine girdiği nokta, yon: uçuşun yatay yönü. Alçalma 38-58 derece, yönü ±9 derece sapar,
+## Saplanmış okun duruşu. p: zemine girdiği nokta, yon: uçuşun yatay yönü. Alçalma 28-74 derece, yönü ±17 derece sapar,
 ## kimi sığ kimi derin; yatan: kayıp yere yatanların oranı. Hepsi aynı dik açıda durunca ok tarlası çit gibi okunuyordu.
-static func sapli(p: Vector3, yon: Vector3, rn: RandomNumberGenerator, yatan := 0.1, kirik := false, derin := Vector2(0.09, 0.3)) -> Transform3D:
+static func sapli(p: Vector3, yon: Vector3, rn: RandomNumberGenerator, yatan := 0.1, kirik := false, derin := Vector2(0.06, 0.38)) -> Transform3D:
 	var y := Vector3(yon.x, 0, yon.z)
 	y = Vector3.BACK if y.length() < 0.01 else y.normalized()
-	y = y.rotated(Vector3.UP, clampf(rn.randfn(0.0, 0.16), -0.45, 0.45))
-	var eg := deg_to_rad(clampf(rn.randfn(47.0, 5.5), 38.0, 58.0))
+	y = y.rotated(Vector3.UP, clampf(rn.randfn(0.0, 0.3), -0.7, 0.7))
+	var eg := deg_to_rad(clampf(rn.randfn(49.0, 11.0), 28.0, 74.0))
 	var gir := rn.randf_range(derin.x, derin.y)
 	if not kirik and rn.randf() < yatan:
 		y = y.rotated(Vector3.UP, rn.randf_range(-1.3, 1.3))
@@ -451,11 +452,15 @@ func _army() -> void:
 				var p := b + Vector3(-5.6 + i * 1.6 + rng.randf_range(-0.2, 0.2), 0, -3.2 + j * 1.6 + rng.randf_range(-0.2, 0.2))
 				if _oblocked(p.x, p.z) or _topta(p) or p.z < _pavez_z(p.x) + 1.7:
 					continue
+				# Saf cetvelle çizilmiş değil: kimi öne çıkmış, kimi yanındakine dönmüş, omuz omuza sokulmuş (çizim sayısı aynı)
+				var h1 := fposmod(sin(p.x * 12.9898 + p.z * 78.233) * 43758.5, 1.0)
+				var h2 := fposmod(h1 * 91.7, 1.0)
+				p += Vector3((h1 - 0.5) * 0.7, 0, (h2 - 0.5) * 0.7)
 				p.y = _oy(p.x, p.z)
 				(dolu[j] as Array).append(i)
 				# Aynı birlikte de giysi tek tip değil: iki-üç ton karışık, silah sırası sıraya göre
 				_army_pts.append(p)
-				army.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.15, 0.15)).scaled(Vector3.ONE * rng.randf_range(0.95, 1.08)), p),
+				army.append([Transform3D(Basis(Vector3.UP, PI + rng.randf_range(-0.15, 0.15) + (h2 - 0.5) * 0.7 + (1.5 * signf(h2 - 0.5) if h1 > 0.9 else 0.0)).scaled(Vector3.ONE * rng.randf_range(0.93, 1.09)), p),
 					{"side": "O", "coat": coats[(i * 3 + j * 5 + rng.randi() % 2) % coats.size()], "hat": kind["hat"], "arm": arms[j % arms.size()]}])
 		# Her sıra ayrı alçak kutu: saflar arasından yürünür, askerin içinden geçilmez
 		for j in 5:
@@ -1174,7 +1179,9 @@ func _fire_gun(gd: Dictionary) -> void:
 	if _yeni():
 		hit = Vector3(hit.x, lerpf(sur.teras_y(), sur.dis_yol_y(), rng.randf_range(0.35, 0.85)), sur.dis_sur_z1() + 0.2)
 	hit.x = _away_from_quiet(hit.x)
-	var ball := Props.ball(self, 0.35, mp + fwd * 2.0, Color("2a2624"), Vector3.ONE, 6)
+	var ball := Props.ball(self, 0.32, mp + fwd * 2.0, Color("3c3834"), Vector3.ONE, 12)
+	Vfx.iz(ball)
+	ball.add_child(UcanIz.new(0.32, true))
 	var peak := (mp + hit) * 0.5 + Vector3(0, 10.0, 0)
 	var start := ball.global_position
 	_ucan.append(ball)
@@ -1373,11 +1380,15 @@ func _lob(from: Vector3) -> void:
 	hit.x = _away_from_quiet(hit.x)
 	if _yeni():
 		hit = _lob_yeri(hit.x)
-	var stone := Props.ball(self, 0.4, from, Color("8a8478"), Vector3.ONE, 6)
+	var stone := Props.ball(self, 0.38, from, Color("5c564c"), Vector3(1.15, 0.85, 1.0), 7)
+	Vfx.iz(stone)
+	stone.add_child(UcanIz.new(0.36))
 	var peak := (from + hit) * 0.5 + Vector3(0, 28.0, 0)
 	_ucan.append(stone)
 	var tb := stone.create_tween()
-	tb.tween_method(func(k: float): stone.global_position = from.lerp(peak, k).lerp(peak.lerp(hit, k), k), 0.0, 1.0, 2.6)
+	tb.tween_method(func(k: float):
+		stone.global_position = from.lerp(peak, k).lerp(peak.lerp(hit, k), k)
+		stone.rotation = Vector3(k * 11.0, k * 4.0, 0), 0.0, 1.0, 2.6)
 	tb.tween_callback(func():
 		Vfx.dust(self, hit, 1.6)
 		for k in 4:
@@ -1895,7 +1906,7 @@ func _update_flying(delta: float) -> void:
 				n.queue_free()
 			elif is_arrow:
 				# Uçla toprağa saplanır; duruşu sapli() verir. Yanmayanların bir kısmı çarpınca kırılır
-				var kir := not n.has_node(^"Flame") and _ok_rn.randf() < 0.12
+				var kir := not n.has_node(^"Flame") and _ok_rn.randf() < 0.2
 				n.global_transform = sapli(Vector3(n.global_position.x, ground, n.global_position.z), v, _ok_rn, 0.1, kir)
 				_saplan(n, kir)
 			else:

@@ -645,6 +645,8 @@ func _fall_in() -> void:
 	var ring_t := 0.0
 	while tw.is_running():
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		ring_t -= get_process_delta_time()
 		if ring_t <= 0.0:
 			ring_t = 0.3

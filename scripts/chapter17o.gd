@@ -123,6 +123,7 @@ func _build() -> void:
 	var noise := FastNoiseLite.new()
 	noise.seed = 1704
 	noise.frequency = 0.04
+	var kusak_kit: GDScript = load("res://scripts/level/kenar_kusagi.gd")
 	var lf := func(x: float, z: float) -> float:
 		var dx := maxf(0.0, WALK.position.x - x) + maxf(0.0, x - WALK.end.x)
 		var dz := maxf(0.0, WALK.position.y - z)
@@ -133,7 +134,12 @@ func _build() -> void:
 		if in_world:
 			# Kenarlarda dünyanın arazisiyle buluşur (Kasımpaşa sırtları, Galata tepesi)
 			var wp := World1453.to_world("springs", Vector3(x, 0, z))
-			var wh := HornWorld.north_h(wp.x, wp.z, true) - World1453.region("springs").origin.y
+			var wh := HornWorld.north_h(wp.x, wp.z, true)
+			# Bitiş çizgisinde dünyanın çizilen (iri ızgaralı) yüzeyi: kıyıda dünyanın kumsalı cetvelle kesilmiş dil gibi çıkıyordu
+			var kenar := minf(minf(x + 170.0, 120.0 - x), z + 190.0)
+			if kenar < 45.0:
+				wh = lerpf(float(kusak_kit.dunya_y(wp.x, wp.z)), wh, smoothstep(0.0, 45.0, kenar))
+			wh -= World1453.region("springs").origin.y
 			h = lerpf(h, wh, smoothstep(40.0, 95.0, r))
 		return h
 	var lcf := func(x: float, z: float, y: float, steep: float) -> Color:
@@ -149,7 +155,7 @@ func _build() -> void:
 	var tx1 := 120.0 if in_world else 200.0
 	add_child(LowPoly.solid(LowPoly.terrain(-170.0, tx1, -190.0, 8.0, 74, 50, lf, lcf)))      # vadi yürünür
 	if in_world:      # vadinin yanları ve ardı dünyanın sırtlarına bağlanır (kenarda uçurum vardı)
-		load("res://scripts/level/kenar_kusagi.gd").kur(self, "springs", Rect2(-170.0, -190.0, tx1 + 170.0, 190.0), lf, lcf)
+		kusak_kit.kur(self, "springs", Rect2(-170.0, -190.0, tx1 + 170.0, 190.0), lf, lcf)
 	if in_world:
 		world = World1453.build(self, "springs", [Rect2(-168.0, -188.0, tx1 + 166.0, 194.0)], true)
 	# Suya inen ıslak kum ve kıyıda köpük (düz, boyasız bir levhaydı)

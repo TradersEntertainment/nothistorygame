@@ -172,6 +172,8 @@ static func _sablon_of(ad: String) -> Array:
 		var temiz := _kopuk_temizle(ad, mi.mesh)
 		if temiz == null:
 			continue
+		if ad == "ordugah_tezgah":      # gri ve oluklu, sac gibi okunuyordu: tahta dokusu, düz üst yüz
+			temiz = load("res://scripts/level/tezgah_tahta.gd").sablon(temiz, mats)
 		out.append({"mesh": temiz, "xf": xf, "mats": mats})
 		var b := xf * temiz.get_aabb()
 		ab = b if ilk else ab.merge(b)
@@ -422,12 +424,15 @@ static func _mat_of(ad: String, m: Material, sk: String, s: float, lod: int, si:
 	var kirmizi: Color = hedef.get("kirmizi", Color.WHITE)
 	# doygunluk: hedefteki (yerleşime özel; ör. Küçük Ayasofya'nın soldurulması) yoksa katalogdaki
 	var dy := float(hedef.get("doygunluk", (katalog().get(ad, {}) as Dictionary).get("doygunluk", 1.0)))
-	var key := "%s|%s|%d|%s|%d|%d|%s|%s|%.2f" % [ad, sk, mini(lod, 1), gece, si, m.get_instance_id(), ton.to_html(), kirmizi.to_html(), dy]
+	var doku := String(hedef.get("doku", ""))      # yerleşime özel albedo dokusu (ör. unlu mutfak tezgâhı)
+	var key := "%s|%s|%d|%s|%d|%d|%s|%s|%.2f%s" % [ad, sk, mini(lod, 1), gece, si, m.get_instance_id(), ton.to_html(), kirmizi.to_html(), dy, doku]
 	if _mat.has(key):
 		return _mat[key]
 	var d := (m as BaseMaterial3D).duplicate() as BaseMaterial3D
 	# G26b (DÜZELTME 9/23): ton (albedo çarpanı; çadır/sancak çeşidi) ve katalog `doygunluk` (dokunun HSV doygunluğu
 	# bir kez düşürülür, dosya değişmez; aşırı turuncu/pembe modeller)
+	if doku != "" and ResourceLoader.exists(doku):
+		d.albedo_texture = load(doku)
 	if ton != Color.WHITE:
 		d.albedo_color = Color(d.albedo_color.r * ton.r, d.albedo_color.g * ton.g, d.albedo_color.b * ton.b, d.albedo_color.a)
 	if dy < 0.999 and d.albedo_texture != null:
@@ -757,6 +762,10 @@ static func yuzey_y(ad: String, hedef: Dictionary, x: float, z: float, y0: float
 static func koy(parent: Node3D, ad: String, pos: Vector3, yaw_deg: float, hedef: Dictionary, lod := 0) -> Node3D:
 	if not acik() or not var_mi(ad):
 		return null
+	if ad == "ordugah_kilim_yatak" and hedef.has("ayak"):      # modeli oda takımı: yere serilince kırmızı topaklar oluyordu
+		return load("res://scripts/level/yatak.gd").kur(parent, pos, yaw_deg, hedef["ayak"])
+	if ad == "otag_ici_rahle" and hedef.has("boy"):      # modelin altı yırtık ağdı; okuyan yanı ham modelde +x, burada −z
+		return load("res://scripts/level/rahle.gd").kur(parent, pos, yaw_deg + (0.0 if String(hedef.get("on", "-z")) == "+x" else -90.0), hedef["boy"])
 	var h := Node3D.new()
 	h.name = "GM_" + ad
 	h.set_meta("gm_ad", ad)      # aynı adlı ikinci düğümü Godot yeniden adlandırıyor: aramalar ada değil buna bakar

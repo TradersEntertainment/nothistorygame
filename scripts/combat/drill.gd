@@ -440,7 +440,7 @@ func _demo_kick() -> void:
 		await w.arrived
 	teacher.face_toward(partner.global_position)
 	var f := teacher.global_position - partner.global_position
-	partner.rotation.y = atan2(f.x, f.z)
+	partner.global_rotation.y = atan2(f.x, f.z)      # eş, döndürülmüş meydanın çocuğu
 	player.face((teacher.global_position + partner.global_position) * 0.5 + Vector3(0, 1.1, 0))
 	await scene.get_tree().create_timer(0.35, false).timeout
 	_snap("kick_demo_0", 0.08)
@@ -680,8 +680,8 @@ func finishing() -> void:
 			print("DRILL finisher step=%s kind=%s wrong=%d" % [step, kind, wrong])
 		await scene.get_tree().create_timer(0.6, false).timeout
 		player.frozen = true
-		if kind == "" or (kind != step and not (step == "slash" and kind == "bash")):
-			await _say_h("fin_skip")      # başka hamleyle geçildi: ayakta saplanan "Yerdeyken de mi?" demesin
+		if kind == "" or (kind != step and step != "slash"):
+			await _say_h("fin_skip")      # başka hamleyle geçildi: ayakta saplanan "Yerdeyken de mi?" demesin (kesiş sözü hepsine uyar)
 		else:
 			await hud.say(partner_spk, _key("p_fin_" + step))
 			if step == "slash" and kind == "bash":

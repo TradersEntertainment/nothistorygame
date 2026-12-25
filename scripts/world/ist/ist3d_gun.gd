@@ -8,7 +8,7 @@ extends RefCounted
 
 const GOK := "res://assets/models/g/halic/gok/"      # Haliç ekibinin göğü: bütün oyunun göğü bu olacak (GOZ_ARA11 madde 4)
 ## Caddenin gök payı. Akşam: gök güneşe doğru ayarlı; güneşin tersine bakan caddede tepe öğle mavisiydi, alacanın külrengi morca mavisine çekildi.
-const GOK_PAY := {"gunduz_duman": {"yumusak": 0.3, "kume": 1.0, "sirus": 0.6},
+const GOK_PAY := {"gunduz": {"yumusak": 0.25}, "gunduz_duman": {"yumusak": 0.3, "kume": 1.0, "sirus": 0.6},
 	"aksam": {"tepe": Vector3(0.105, 0.130, 0.255), "orta": Vector3(0.190, 0.172, 0.262), "yumusak": 0.3, "obek": 0.14, "sirus": 1.15}, "gece": {"yumusak": 0.3}}
 
 # GUN BASI (tools/ist3d/gun_yaz.py)
@@ -104,6 +104,8 @@ static func ortama(kip: String, we: WorldEnvironment, gunes: DirectionalLight3D,
 			var Gok: GDScript = load(GOK + "ist_gok.gd")
 			Gok.yol = GOK                                               # KARAR 3'te büyütüldü, gökte patlardı. Ortam ışığı renkten geliyor (Night): gök değişince kişiler değişmez
 			var gm: ShaderMaterial = Gok.kur(e, kip, gunes)
+			if kip == "firtina":
+				load("res://scripts/level/gok.gd").dikissiz(gm.shader)
 			for ad: String in GOK_PAY.get(kip, {}):
 				gm.set_shader_parameter(ad, GOK_PAY[kip][ad])
 	if gunes != null:

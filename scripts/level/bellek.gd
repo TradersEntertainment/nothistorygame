@@ -26,7 +26,7 @@ const LISTE := {
 	"res://scripts/level/ayasofya_model.gd": ["_mal"],
 	"res://scripts/level/mekan_doku.gd": ["_mat", "_tas_mat"],
 	"res://scripts/world/world1453.gd": ["_srgb_mat"],
-	"res://scripts/world/ist/gorsel_dil.gd": ["_cache"],
+	"res://scripts/world/ist/gorsel_dil.gd": ["_cache", "_shaders", "_enj"],
 	"res://scripts/world/ist/ev_model.gd": ["_ag", "_mat_ton", "_uzak"],
 	"res://scripts/world/ist/evler.gd": ["_mesh_cache", "_ob_mat"],
 	"res://scripts/world/ist/bizans_ic_kit.gd": ["_mal"],

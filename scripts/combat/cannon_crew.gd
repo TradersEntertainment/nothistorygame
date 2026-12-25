@@ -56,6 +56,16 @@ var falya: Node3D                 # varsa fitil alevi bu düğümde yanar (yoksa
 ## kalır. İsabet ölçüsü yine ova düzlemini kestiği yerden alınır (nişanın zorluğu aynı).
 var zemin: Callable
 var ok_acc := 1.0                 # bölümün isabet saydığı doğruluk: üstündeki atışa "Kısa kaldı" denmez
+## Bölüm isabeti güllenin düştüğü yere göre kendisi sayıyorsa (33o, 34o): gerçek hedef ve çevresindeki sınır (m, yatay).
+## `target` o zaman yalnız nişan yeridir (yürüyen geminin önü). Ekrandaki yazı, yön ve metre gerçek hedefe göre ölçülür;
+## sonuç `counted`ta durur, bölüm de onu okur: yazı ile ustanın sözü aynı ölçüden çıkar
+var real_target: Callable
+var ok_dist := 0.0
+var counted := false              # son gülle bölümce isabet mi
+## (önceki yer, şimdiki yer) -> Vector3: gülle geminin gövdesine girdiyse girdiği nokta, yoksa INF. Verilirse nişan yerinin
+## çevresindeki küre aranmaz (33o: gülle geminin önündeki boşlukta patlıyor, kıça gelen gövdenin içinden geçiyordu)
+var hull: Callable
+var hit_water := false            # hedef suyun yüzü (33o uyarı atışı): isabette kıymık patlaması değil su sütunu
 var miss_dir := ""                # son gülle hedefe göre: short | long | left | right (ustanın sözü buna göre)
 var aim_mark := true              # nişan alırken hedefin üstünde işaret (33o'da kapalı: hedef yürüyen geminin önü)
 ## Topu yamaklar doldurur (32o: 17o'da fustayı vuran nişancı): adımlar kendiliğinden ilerler, oyuncu yalnız nişan alır
@@ -225,6 +235,7 @@ func begin(p_power := 1.0) -> void:
 	_aiming = false
 	last_impact = Vector3.INF
 	miss_dir = ""
+	counted = false
 	_tune_speed()
 	player.frozen = false
 	player.speed_mult = 1.0
@@ -854,12 +865,18 @@ func _fly(delta: float) -> void:
 			h = get_world_3d().direct_space_state.intersect_ray(q)
 		if not h.is_empty():
 			_ball.global_position = h["position"]
-			_impact(_duzlem == Vector3.INF and _ball.global_position.distance_to(t) < hit_radius * 1.5)
+			_impact(hull.is_valid() or (_duzlem == Vector3.INF and _ball.global_position.distance_to(t) < hit_radius * 1.5))
 			return
+		if hull.is_valid():
+			var borda: Vector3 = hull.call(from, _ball.global_position)
+			if borda != Vector3.INF:
+				_ball.global_position = borda
+				_impact(true)
+				return
 		# Adım boyunca en yakın nokta: düşük kare hızında bir alt adım 4 m'yi buluyor, gülle hedefin içinden geçip
 		# ötesine düşüyordu (8 FPS'te 34O isabetli atış ıska sayılıyordu)
 		var near := Geometry3D.get_closest_point_to_segment(t, from, _ball.global_position)
-		if _duzlem == Vector3.INF and near.distance_to(t) < hit_radius:
+		if not hull.is_valid() and _duzlem == Vector3.INF and near.distance_to(t) < hit_radius:
 			_ball.global_position = near
 			_impact(true)
 			return
@@ -908,7 +925,10 @@ func _impact(hit: bool) -> void:
 	_ball.queue_free()
 	_ball = null
 	last_impact = p
-	var t: Vector3 = target.call()
+	var t: Vector3 = real_target.call() if real_target.is_valid() else target.call()
+	if ok_dist > 0.0:
+		counted = Vector2(p.x - t.x, p.z - t.z).length() < ok_dist
+		hit = hit and counted
 	var olcu := _duzlem if _duzlem != Vector3.INF and not hit else p
 	var miss := Vector2(olcu.x - t.x, olcu.z - t.z).length()
 	if GameState.autotest or GameState.shots_dir != "":
@@ -917,6 +937,8 @@ func _impact(hit: bool) -> void:
 	if (GameState.autotest or GameState.shots_dir != "") and _pred_fire != Vector3.INF and not hit and p.distance_to(_pred_fire) > 2.0:
 		print("WARN_CREW_PREDICT at=%s predicted=%s" % [p.snapped(Vector3.ONE * 0.1), _pred_fire.snapped(Vector3.ONE * 0.1)])
 	var acc := 1.0 if hit else clampf(1.0 - (miss - hit_radius) / tolerance, 0.0, 0.8)
+	if ok_dist <= 0.0:
+		counted = acc >= ok_acc
 	# Kısa mı uzun mu yandan mı: namlu hattına göre
 	var m := muzzle.global_position
 	var to_t := Vector2(t.x - m.x, t.z - m.z)
@@ -926,15 +948,19 @@ func _impact(hit: bool) -> void:
 	miss_dir = ("right" if yan > 0.0 else "left") if absf(yan) > absf(along) else ("short" if along < 0.0 else "long")
 	if hit:
 		_say(tr("UI_CREW_HIT"))
-		# İsabet: kıymık ve toz patlaması, küçük alev
-		Vfx.explosion(get_parent(), p, 0.7)
-		Vfx.dust(get_parent(), p + Vector3(0, 0.5, 0), 1.0)
-		Audio.sfx("explosion_small", -3.0)
+		if hit_water:
+			_splash(Vector3(p.x, ground_y, p.z))
+			Audio.sfx("splash", -2.0)
+		else:
+			# İsabet: kıymık ve toz patlaması, küçük alev
+			Vfx.explosion(get_parent(), p, 0.7)
+			Vfx.dust(get_parent(), p + Vector3(0, 0.5, 0), 1.0)
+			Audio.sfx("explosion_small", -3.0)
 		# İsabet anı ağır çekimde: güllenin vurduğu yer görülsün
 		Fx.slowmo(0.35, 0.7, 0.4)
 		Audio.stinger("kill", -4.0)
 	else:
-		if acc >= ok_acc:      # bölüm isabet sayıyor (sur yıkılır, usta "İsabet!" der): ekran "Kısa kaldı" demesin
+		if counted:            # bölüm isabet sayıyor (sur yıkılır, usta "İsabet!" der): ekran "Kısa kaldı" demesin
 			_say(tr("UI_CREW_HIT"))
 		elif miss_dir in ["left", "right"]:
 			_say(tr("UI_CREW_WIDE") % int(absf(yan)), MISS_T)
@@ -1242,8 +1268,23 @@ func _spawn_supply(kind: String, p: Vector3) -> void:
 ## ordugâhtaki yığını); barut: ağzı bağlı barut torbaları; tapa: hasır sepet ve içinde saman tapalar (tapa sepeti modeli yok).
 func _supply_model(b: Node3D, kind: String) -> void:
 	match kind:
-		"ball":
-			EsyaModel.degistir(b, "mekan2/gulle_yigini2", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(1, 0, 0)})
+		"ball":      # altta iki sıra üçer, üstlerindeki çukurlara oturan iki gülle; çevresi kalas (hazır yığında gülleler üst üste dengede duruyordu)
+			if not EsyaModel.var_mi("esya_gulle"):
+				return
+			for c in b.get_children():
+				c.queue_free()
+			var yer: Array = []
+			for k in 6:
+				yer.append(Vector3(-0.405 + (k % 3) * 0.405, 0.2, -0.2025 + (k / 3) * 0.405))
+			for k in 2:
+				yer.append(Vector3(-0.2025 + k * 0.405, 0.486, 0))
+			load("res://scripts/world/ist/surlar_ayrinti.gd")._gulleler(b, yer, 0.2)
+			var kl: Array = []
+			var mut = load("res://scripts/level/mutfak.gd")
+			for s: float in [-1.0, 1.0]:
+				kl.append([mut.kalas_xf(Vector3(1.42, 0.12, 0.09), Vector3(0, 0.06, s * 0.46)), Color("5e4630")])
+				kl.append([mut.kalas_xf(Vector3(1.0, 0.12, 0.09), Vector3(s * 0.67, 0.05, 0), Vector3(0, 90, 0)), Color("6a5034")])
+			mut.kalaslar(b, kl)
 		"powder":
 			if EsyaModel.degistir(b, "esya_barut_torbasi", {"e": [Vector3(1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 1, 0),
 					"kutu": AABB(Vector3(-0.62, 0, -0.3), Vector3(0.55, 0.62, 0.55))}) == null:

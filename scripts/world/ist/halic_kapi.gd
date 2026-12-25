@@ -74,7 +74,7 @@ static func build(host: Node3D, k: float, lod: int, which: String) -> void:
 	K.slab(root, mx - 0.9, mx + 0.9, TD * 0.5, TD * 0.5 + 0.34 * n, -2.0, 0.02, Color("b4a384"), "ashlar").name = "MerdivenTemel"
 	# Kapı kanatları (kuşatmada kapalı: birinin içinde küçük kapı; değilse geçit duvarlarına yaslı) ve eşik
 	KANAT.kur(root, Vector3(0, 0, -TD * 0.5 + 0.9), 0.0, gw, gh, IstSehir.kapilar_kapali(), lod, 17.0 if which == "fener" else 31.0)
-	Props.set_pattern(Props.solid(root, Vector3(gw, 0.1, TD + 0.2), Vector3(0, 0.05, 0), Color("a89878")), Color("a89878"), "flagstone")
+	Props.set_pattern(Props.solid(root, Vector3(gw, 0.6, TD + 0.2), Vector3(0, -0.2, 0), Color("a89878")), Color("a89878"), "flagstone")
 	if which == "petrion":
 		# Haç kabartması ve Meryem ikonu nişi (Petrion: Rum mahallesi)
 		Props.box(root, Vector3(0.18, 1.1, 0.08), Vector3(0, gh + 1.1, TD * 0.5 + 0.08), Color("b8932f"))

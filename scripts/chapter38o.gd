@@ -212,6 +212,8 @@ func _t11_esik() -> void:
 	var t := 0.0
 	while t < 3.0:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 		if player.ladder != null:
 			tutundu += 1
@@ -778,6 +780,8 @@ func _crew_mantle(cl: Person, ca: Node, k: int) -> void:
 	var limit := 12.0
 	while is_instance_valid(ca) and is_instance_valid(ladder) and not ca.at_top() and limit > 0.0:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		limit -= get_process_delta_time()
 	if not is_instance_valid(cl) or not is_instance_valid(ladder):
 		return

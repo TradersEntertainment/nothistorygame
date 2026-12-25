@@ -166,7 +166,7 @@ void fragment() {
 		float to = h1(vec2(i + 30.0, 12.0));
 		float dm = gur(vec2(uv.x * 62.0 + 3.0 * gur(vec2(uv.x * 9.0, uv.y * 1.3 + to * 9.0)), uv.y * 1.7 + to * 40.0));
 		float dm2 = gur(vec2(uv.x * 150.0, uv.y * 5.0 + to * 20.0));
-		c = mix(vec3(0.40, 0.29, 0.19), vec3(0.29, 0.205, 0.135), dm * 0.75 + dm2 * 0.25) * (0.82 + 0.34 * to);
+		c = mix(vec3(0.56, 0.42, 0.29), vec3(0.42, 0.305, 0.205), dm * 0.75 + dm2 * 0.25) * (0.82 + 0.34 * to);
 		c = mix(c, vec3(0.45, 0.40, 0.33), 0.35 * smoothstep(0.6, 0.0, uv.y) + 0.12 * kaba);
 		float kn = min(f, w - f);
 		c *= mix(0.30, 1.0, smoothstep(0.002, 0.009, kn));
@@ -237,7 +237,7 @@ void fragment() {
 		}
 	}
 	c *= COLOR.r;
-	ALBEDO = pow(clamp(c, 0.0, 1.0), vec3(2.2));
+	ALBEDO = min(pow(clamp(c, 0.0, 1.0), vec3(2.2)) * 1.22, vec3(0.86));      // cephe kuzeye bakar, gün boyu gölgede: karanlık kalmasın
 	ROUGHNESS = rg;
 	METALLIC = mt;
 	SPECULAR = p == 3 ? 0.6 : 0.3;

@@ -853,10 +853,17 @@ static func _model_birikim(tur: String, lod: int, opt: Dictionary) -> Acc:
 	var dc := HayvanModel.don_carpan(tur, opt.get("renk", Color.WHITE)) if boya and yeni else Color.WHITE
 	var hedef: Color = opt.get("renk", Color.WHITE)
 	var plum := maxf(HayvanModel.post_rengi(String(HayvanModel.MODEL[tur])).get_luminance(), 0.02)
+	var at_yeni := tur == "at" and not HayvanModel.AT0
+	var ara := hedef.srgb_to_linear().lerp(hedef, 0.5)
 	for i in src.c.size():
 		var k := src.c[i]
 		if not boya:
 			c[i] = k
+			continue
+		if at_yeni:      # yakın atla aynı kural (HayvanModel.at_shader): gövde dona döner; yele, bacak, eyer dokudaki renginde
+			var kl := k.srgb_to_linear()
+			var ol := clampf(kl.get_luminance() / HayvanModel.AT_POST_LUM, 0.25, 1.4)
+			c[i] = kl.lerp(Color(minf(ara.r * ol, 1.0), minf(ara.g * ol, 1.0), minf(ara.b * ol, 1.0)), HayvanModel.at_agirlik(kl)).linear_to_srgb()
 			continue
 		# doygun piksel (eyer, örtü) boyanmaz
 		var w := 1.0 - smoothstep(0.5, 0.75, k.s)

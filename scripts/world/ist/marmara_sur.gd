@@ -264,6 +264,7 @@ static func _yeni_gorunus(root: Node3D, length: float, d: Dictionary, xs: Array,
 	# korkuluklar (eski _parapets ile aynı bölme: kule + kule basamakları dışında kalan şeritler)
 	var gs := g.duplicate()
 	gs["s"] = -1.0
+	gs["zf"] = -T * 0.5        # kapı kemeri, sövesi ve kitabesi şehir yüzünde (deniz yüzünde duvarla çakışıp titriyordu)
 	gs["kz"] = -T * 0.5
 	gs["PT"] = 0.4
 	gs["PH"] = 1.05
@@ -345,7 +346,8 @@ static func _gate(root: Node3D, gx: float, H: float, T: float, lod: int, kapali 
 		return
 	if _yeni:
 		# kapı süsü deniz kaleminden (kapi_kemer); eşik taşı
-		IstMk.V(root, Vector3(GATE_W + 0.6, 0.04, T + 1.2), Vector3(gx, 0.0, 0), IstMk.STONE_DK, "flagstone")
+		# yamaçta şehir yanındaki ucu ince tahta gibi havada kalıyordu: taş yarım metre toprağa iner
+		IstMk.V(root, Vector3(GATE_W + 0.6, 0.54, T + 1.2), Vector3(gx, -0.5, 0), IstMk.STONE_DK, "flagstone")
 		return
 	# mermer lento kirişi + boşaltma kemeri + dolgu (tympanum)
 	IstMk.V(root, Vector3(GATE_W + 0.7, 0.4, 0.14), Vector3(gx, gh - 0.4, T * 0.5 + 0.07), IstMk.MARBLE, "marble")
@@ -559,13 +561,13 @@ static func kapi_onu(root: Node3D, T: float, lod: int, tohum: int, liman := fals
 	for s: float in [-1.0, 1.0]:
 		IstMk.CY(root, 0.17, 0.62, Vector3(s * (hw - 0.9), 0.0, bz - 0.75), IstMk.STONE_DK, "marble", 9, true)
 	Stage.rope_coil(root, Vector3(-signf(ix) * (hw - 1.5), 0.05, bz - 1.3), 0.26, 3.0, 0.03)
-	# bağlı kayık (iskelenin yanında, suda): küreği içinde
+	# bağlı kayık (iskelenin yanında, suda): boş, kürekleri içinde (kürek çekenlerin kürekleri iskelenin tahtasını deliyordu)
 	var ky := Node3D.new()
 	ky.name = "BagliKayik"
 	ky.position = Vector3(ix + signf(ix) * 2.15, -0.55, bz + 4.6)
 	ky.rotation.y = 0.06 * (tohum % 3 - 1)
 	root.add_child(ky)
-	IstGemiler.build_gemi(ky, "sandal", "balik", 1.0, 0)
+	IstGemiler.build_gemi(ky, "sandal", "balik_bagli", 1.0, 0)
 
 
 static func _parapets(root: Node3D, d: Dictionary, x0: float, x1: float, xs: Array, gap_x0: float, gap_x1: float, lod: int) -> void:

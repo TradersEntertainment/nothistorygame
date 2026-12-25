@@ -286,7 +286,7 @@ func _waiting_crowd() -> void:
 				# Gazete, adam yerine oturunca eline geçer: eşya gövdeyi kilitliyor, oturuş yarım kalıp bankın içinde ayakta duruyordu
 				pp.visible = false
 				p.add_child(pp)
-				get_tree().create_timer(1.4).timeout.connect(func() -> void:
+				get_tree().create_timer(1.4, false).timeout.connect(func() -> void:
 					if is_instance_valid(p) and is_instance_valid(pp):
 						pp.visible = true
 						p.hold_item(pp, true))

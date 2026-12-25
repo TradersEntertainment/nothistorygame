@@ -57,6 +57,14 @@ func _ready() -> void:
 					r = float(it["r"])
 					yaw = float(it["yaw"])
 					on = true
+		elif ad.begins_with("dik"):               # sokak örtüsünün kaba arazi ağından en çok kaldırıldığı yer ("dik0", "dik1"…)
+			if md != null:
+				if _dik.is_empty():
+					_dik_bul(md)
+				var no := int(ad.substr(3))
+				if no < _dik.size():
+					c = _dik[no]
+					r = 6.0
 		elif ad.begins_with("oge:"):
 			if md != null:
 				for ck in md._cells:
@@ -91,7 +99,7 @@ func _ready() -> void:
 		# önce yakına: katman kurulsun
 		var ilk := c + Vector3(0, 6, r + 6.0)
 		_koy(cam, pl, X * ilk, X * c)
-		await get_tree().create_timer(5.0).timeout
+		await get_tree().create_timer(4.0).timeout
 		var sec := ilk
 		var puan := -1e9
 		var sp := cam.get_world_3d().direct_space_state
@@ -117,10 +125,36 @@ func _ready() -> void:
 				puan = pu
 				sec = q
 		_koy(cam, pl, X * sec, X * (c + Vector3(0, 0.8, 0)))
-		await get_tree().create_timer(2.5).timeout
+		await get_tree().create_timer(2.0).timeout
 		await kp._cek("v_" + ad.replace(":", "_") + ("" if uz == 1.0 else "_uzak"), X * sec, X * (c + Vector3(0, 0.8, 0)), 72.0, ch)
 	print("GEZ bitti")
 	get_tree().quit()
+
+
+var _dik: Array = []
+
+func _dik_bul(md: Node3D) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 9
+	var ad: Array = []
+	for n in 60000:
+		var k: int = rn.randi() % int(md.sk.nx * md.sk.nz)
+		if not md.sk.occ[k] in [1, 6]:
+			continue
+		var c: Vector2 = md.sk.cell_c(k % md.sk.nx, k / md.sk.nx)
+		var v: Vector3 = md._kaldirma(c.x, c.y, md._zy(c.x, c.y))
+		var y: float = (v.x + v.z) / v.y * 4.0
+		if y > 0.5:
+			ad.append([y, c])
+	ad.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	print("GEZ dik aday=%d" % ad.size())
+	for e: Array in ad:
+		var c: Vector2 = e[1]
+		if _dik.all(func(q: Vector3) -> bool: return Vector2(q.x, q.z).distance_to(c) > 150.0):
+			print("GEZ dik%d kalkma=%.2f %s" % [_dik.size(), e[0], c])
+			_dik.append(Vector3(c.x, 0, c.y))
+		if _dik.size() >= 4:
+			return
 
 
 func _koy(cam: Camera3D, pl: Node3D, a: Vector3, b: Vector3) -> void:

@@ -1,10 +1,12 @@
 extends RefCounted
 ## Yan iş noktasına boş yer arar (YanIs.yer_bul). Dekorun bastığı her daire (AYAK: kütük, davulcu, tezgâh, hedef) tek tek
 ## sınanır: düz mü, katı bir şey ya da kişi var mı. Atış hattı (HAT) baştan sona boş olmalı; oturanlar, Soldier'lar ve donmuş
-## kalabalık (Crowd.place) da sayılır. bul() karelere yayılır: kare başına en çok ms. Dönen: kur()'a verilecek yer ya da null.
+## kalabalık (Crowd.place) da sayılır. bul() karelere yayılır: kare başına en çok ms, yavaş karede karenin onda biri (yoksa dolu makinede dakikalar sürüyordu).
+## Dönen: kur()'a verilecek yer ya da null.
 
 const H := 8.0      # kişi ızgarasının gözü
 const PAY := 0.6    # kişinin yarı eni
+const ARA := 60.0   # iki nokta arası: aynı anda tek dekor durur, yakın olurlarsa oyuncu değiş tokuşu görür (yer yoksa vazgeçilir)
 
 ## [x, z, yarıçap], noktanın yerelinde: yan_is_ortam.gd'nin (ve kazanda mini oyunun) kişi ve eşya koyduğu yerler
 const AYAK := {
@@ -29,35 +31,64 @@ static func yaricap(ayak: Array) -> float:
 	return r
 
 
-## dolu: başka noktalar [{"yer": Transform3D, "r": yarıçap, "hat": [yarı en, boy] ya da []}]
-static func bul(kok: Node3D, ayak: Array, hat: Array, merkez: Vector3, uzak: float, dolu: Array, ms: float) -> Variant:
+## dolu: başka noktalar [{"yer": Transform3D, "r": yarıçap, "hat": [yarı en, boy] ya da []}]. Merkezden dışa halka halka bakar;
+## kacin: dekorun da atış hattının da girmeyeceği alanlar (Rect2, dünya x-z: meydan, otağ yolu). 60 m'den ötede aday aralığı 4 yerine 8 m. Sıra ucuzdan pahalıya: kişi listesi, merkez dairesi (yön bağımsız, bir kez), hat, ayaklar.
+static func bul(kok: Node3D, ayak: Array, hat: Array, merkez: Vector3, uzak: float, dolu: Array, ms: float, kacin: Array = [], ara := ARA) -> Variant:
 	var agac := kok.get_tree()
 	var uzay := kok.get_world_3d().direct_space_state
 	var kisi := kisiler(agac)
 	var r := yaricap(ayak)
+	var orta: Array = ayak[0] if ayak[0][0] == 0.0 and ayak[0][1] == 0.0 else [0.0, 0.0, 1.5]
+	var kalan := ayak.slice(1) if orta == ayak[0] else ayak
 	var saat := Time.get_ticks_usec()
-	for h in range(0, int(uzak / 4.0) + 1):
-		var n := maxi(1, h * 5)
+	var pay := ms * 1000.0
+	var h := 0.0
+	while h <= uzak:
+		var adim := 4.0 if h < 60.0 else 8.0
+		var n := maxi(1, roundi(TAU * h / adim))
 		for i in n:
-			var p := merkez + Vector3(cos(TAU * i / n), 0, sin(TAU * i / n)) * h * 4.0
-			var z := _zemin(uzay, p, 30.0, 60.0)
-			if is_nan(z) or absf(z - merkez.y) > maxf(2.5, h * 0.4):      # dam ve kule tepesi yer sayılmaz
-				continue
-			p.y = z
-			if _biri(kisi, p, 1.6) or not _bos(uzay, p, 1.5):
-				continue
+			var p := merkez + Vector3(cos(TAU * i / n), 0, sin(TAU * i / n)) * h
 			var a0 := atan2(merkez.x - p.x, merkez.z - p.z)      # giriş aranan merkeze bakar, atış ondan uzağa
+			if _yasak(p, r, kacin) or dolu.any(func(o: Dictionary) -> bool: return Vector2(o["yer"].origin.x - p.x, o["yer"].origin.z - p.z).length() < ara):
+				continue
 			for k in 16:
-				if ms > 0.0 and Time.get_ticks_usec() - saat > ms * 1000.0:
+				if ms > 0.0 and Time.get_ticks_usec() - saat > pay:
 					await agac.process_frame
 					if not is_instance_valid(kok) or not kok.is_inside_tree():
 						return null
 					uzay = kok.get_world_3d().direct_space_state
+					pay = maxf(ms * 1000.0, minf(kok.get_process_delta_time(), 0.3) * 100000.0)
 					saat = Time.get_ticks_usec()
+				if k == 0:
+					var z := _zemin(uzay, p, 30.0, 60.0)
+					if is_nan(z) or absf(z - merkez.y) > maxf(2.5, h * 0.1):      # dam ve kule tepesi yer sayılmaz
+						break
+					p.y = z
+					if not _sigar(uzay, kisi, Transform3D(Basis(), p), [orta]):
+						break
 				var yer := Transform3D(Basis(Vector3.UP, a0 + TAU / 16.0 * ceili(k / 2.0) * (1 if k % 2 else -1)), p)
-				if not _carpar(yer, r, hat, dolu) and _sigar(uzay, kisi, yer, ayak) and (hat.is_empty() or _hat_acik(uzay, kisi, yer, hat)):
+				if not _carpar(yer, r, hat, dolu) and _hat_serbest(yer, hat, kacin) and (hat.is_empty() or _hat_acik(uzay, kisi, yer, hat)) and _sigar(uzay, kisi, yer, kalan):
 					return yer
+		h += adim
+	if ara > 0.0 and not dolu.is_empty():
+		return await bul(kok, ayak, hat, merkez, uzak, dolu, ms, kacin, 0.0)
 	return null
+
+
+static func _yasak(p: Vector3, r: float, kacin: Array) -> bool:
+	for a: Rect2 in kacin:
+		if a.grow(r).has_point(Vector2(p.x, p.z)):
+			return true
+	return false
+
+
+static func _hat_serbest(yer: Transform3D, hat: Array, kacin: Array) -> bool:
+	if hat.is_empty() or kacin.is_empty():
+		return true
+	for i in ceili(float(hat[1]) / 4.0) + 1:
+		if _yasak(yer * Vector3(0, 0, -4.0 * i), hat[0], kacin):
+			return false
+	return true
 
 
 ## Bu yer hâlâ uygun mu (elle yazılmış ya da eskiden bulunmuş yer için)

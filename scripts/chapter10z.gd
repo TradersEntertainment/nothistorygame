@@ -521,11 +521,8 @@ func _ziyafet_yeri() -> void:
 	var y := GModel.yuzey_y("otag_ici_sofra", hs, 0.0, 0.0, 3.0)
 	y = 0.36 if y == -INF else y + 0.035
 	# Ayaklığın üstünde ondan geniş dövme bakır sini (0,57 m yarıçap): kâseler dar tablanın kenarından taşıp havada duruyordu
-	var sini := EsyaModel.sini_tepsi(0.54)
-	if sini:
-		sini.position = Vector3(0, y, 0)
-		k.add_child(sini)
-		y += 0.012
+	preload("res://scripts/level/sini.gd").kur(k, Vector3(0, y, 0), 0.57)
+	y += 0.012
 	_sofra_y = y
 	MU.kati(k, Vector3(0.95, 0.4, 0.95), Vector3(0, 0.2, 0))      # oyuncu sofranın üstünden yürümesin
 	var b: RefCounted = MU.Boya.new()
@@ -540,7 +537,7 @@ func _ziyafet_yeri() -> void:
 		MU.esya(k, "esya/el/esya_corba_kasesi", Vector3(cos(a) * 0.41, y, sin(a) * 0.41), Vector3(0.15, 0.065, 0.15), i * 71.0)
 		MU.esya(k, "esya/el/esya_tahta_kasik", Vector3(cos(a + 0.3) * 0.385, y, sin(a + 0.3) * 0.385), Vector3(0.2, 0.024, 0.044), -rad_to_deg(a) + 8.0, {"ana": ""})
 	for i in 4:
-		MU.pide(b, Vector3(-0.2, y + i * 0.024, 0.31), i * 1.7, 0.72)
+		MU.pide(b, Vector3(-0.2 + [0.0, 0.014, -0.012, 0.02][i], y + i * 0.0235, 0.31 + [0.0, -0.012, 0.01, 0.006][i]), i * 1.7, [0.76, 0.69, 0.73, 0.64][i])      # elle açılmış: boyları ayrı
 	MU.somun(b, Vector3(-0.33, y, -0.2), 0.7, 0.8)
 	# Yemiş: saplı elmalar, taçlı bütün nar ve ikiye ayrılmış nar (düz kırmızı-sarı toplar domates sanılıyordu)
 	for i in 3:
@@ -588,8 +585,8 @@ func _ziyafet_yeri() -> void:
 		Flame.glow(k, f + Vector3(-sx * 0.3, 1.45, 0), 0.9, 0.5, Color("ffe0a0"), Color("ff9a3a"))
 	var l := OmniLight3D.new()
 	l.position = Vector3(0, 1.7, -0.7)
-	l.light_color = Color("ffb868")
-	l.light_energy = 1.5
+	l.light_color = Color("ffd3a0")      # her şey turuncu-pembeye boyanıyordu (kör oylama 3)
+	l.light_energy = 1.35
 	l.omni_range = 5.5
 	l.shadow_enabled = false
 	k.add_child(l)

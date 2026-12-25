@@ -264,7 +264,7 @@ static func horse_mesh() -> ArrayMesh:
 const AT_YAKIN := 32.0
 const AT_ORTA := 105.0
 
-static func _at_sirasi(parent: Node3D, xf: Array, renk: Array, solid: bool) -> void:
+static func _at_sirasi(parent: Node3D, xf: Array, renk: Array, solid: bool, gece := false) -> void:
 	if xf.is_empty():
 		return
 	var uzak := scatter(parent, horse_mesh(), xf, renk, null, 0.8 if solid else 0.0)
@@ -281,7 +281,7 @@ static func _at_sirasi(parent: Node3D, xf: Array, renk: Array, solid: bool) -> v
 		c.v = minf(c.v, 0.78)
 		boy.get_or_add(c, []).append(xf[i])
 	for c: Color in boy:
-		hayvan_katman(parent, "at", "dur", boy[c], Kit.at_malzemesi(c), kutu, uzak)
+		hayvan_katman(parent, "at", "dur", boy[c], Kit.at_malzemesi(c, gece), kutu, uzak)
 
 
 ## Duran hayvanların yakın ve orta katmanı (gerçek modelden pişmiş, dokulu ağ); uzak: aynı hayvanların hafif ağı, katmanlar
@@ -716,7 +716,7 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 			q.y = (on + ar) * 0.5
 			horses.append(_t(q, Vector3(-atan2(on - ar, 1.2), a, 0)))      # sıraya dik, yan yana (burun kuyruğa diziliyor, iç içe giriyorlardı)
 			hcols.append([Color("6a4a2c"), Color("3a2a1e"), Color("c8b8a0"), Color("8a6a4a")][rng.randi() % 4])
-		_at_sirasi(parent, horses, hcols, solid)
+		_at_sirasi(parent, horses, hcols, solid, night)
 	# Duman sütunları (ocaklar)
 	for i in 10:
 		var a := rng.randf() * TAU

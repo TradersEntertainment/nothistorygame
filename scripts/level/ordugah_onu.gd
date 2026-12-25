@@ -26,6 +26,14 @@ static func kur(p: Node3D, gy: Callable) -> void:
 			[[1.6, 124.0], [6.0, 127.0], [9.4, 127.4], [15.0, 131.0]]]:
 		var pts: Array = y.map(func(q: Array) -> Vector2: return Vector2(q[0], q[1]))
 		OvaYolu.iz(kok, pts, gy, 80 + int(absf(float((y[0] as Array)[0])) * 10.0) + y.size())
+	# Yolun iki yanı boş topraktı (kör oylama 3): çiğnenmiş patika, mola verenler, sökülmüş çadır, indirilmiş yük
+	var on := preload("res://scripts/level/on_plan.gd")
+	on.patika(kok, [Vector2(0.2, 104.5), Vector2(0.5, 115.0), Vector2(-0.4, 126.0), Vector2(0.3, 137.0), Vector2(0.0, 147.0)], gy, 51)
+	on.patika(kok, [Vector2(0.4, 117.0), Vector2(5.2, 121.2), Vector2(11.0, 122.6), Vector2(16.5, 121.0)], gy, 52)
+	on.mola(kok, Vector2(8.6, 124.7), -2.2, gy, 7, 2)
+	on.yuk(kok, Vector2(7.6, 119.9), -1.6, gy, 8)
+	on.cadir_yeri(kok, Vector2(-8.4, 116.4), 0.4, gy, 9)
+	on.yuk(kok, Vector2(-7.6, 127.6), 1.5, gy, 3)
 	# Ateş başları: sağda siperin hemen ardında, solda pazara yakın (açık yönleri yola bakar)
 	for a: Array in [[10.2, 113.4, PI, 81, 3], [-11.0, 123.6, 0.15, 84, 2]]:
 		var at: Vector3 = yer.call(a[0], a[1])
@@ -75,15 +83,18 @@ static func kur(p: Node3D, gy: Callable) -> void:
 	if GModel.acik() and GModel.var_mi("asker_cadiri2"):
 		var hd := GModel.gercek_hedef("asker_cadiri2", {"on": "+x", "kat": "kumas"})
 		var xs: Array = []
-		for i in 6:
-			var sx := -1.0 if i % 2 == 0 else 1.0
-			var q: Vector3 = yer.call(sx * (18.6 + 1.7 * fposmod(i * 0.43, 1.0)), 108.0 + (i / 2) * 7.2 + (1.6 if i % 2 else 0.0), -0.05)
-			xs.append(Transform3D(Basis(Vector3.UP, (0.0 if sx < 0.0 else PI) + 0.35 * sin(i * 2.1)).scaled(Vector3.ONE * (0.94 + 0.14 * fposmod(i * 0.37, 1.0))), q))
-		# ikisi eskimiş, boz bez (altısı da aynı ak çadırdı)
-		GModel.coklu(kok, "asker_cadiri2", hd, [xs[0], xs[3], xs[4], xs[5]], false)
-		var eski := hd.duplicate()
-		eski["ton"] = Color(0.80, 0.73, 0.60)
-		GModel.coklu(kok, "asker_cadiri2", eski, [xs[1], xs[2]], false)
+		# Tek sıra, eşit aralık yok: ikişer üçer öbek, boyları ve yönleri ayrı (kör oylama 3)
+		for c: Array in [[-18.8, 107.8, 1.0, 0.2], [-23.6, 110.4, 0.86, -0.5], [-20.6, 119.4, 1.12, 0.45], [-25.9, 121.6, 0.92, 0.0],
+				[18.6, 108.9, 0.92, 2.8], [23.2, 111.2, 1.14, 3.5], [19.7, 117.4, 0.86, 2.6], [25.4, 119.0, 1.0, 3.3], [18.9, 125.6, 1.08, 3.0]]:
+			xs.append(Transform3D(Basis(Vector3.UP, c[3]).scaled(Vector3.ONE * float(c[2])), yer.call(c[0], c[1], -0.05)))
+		# Üç ayrı bez: ak, boz, eskimiş
+		for t: Array in [[Color(1, 1, 1), [0, 3, 5, 7]], [Color(0.80, 0.73, 0.60), [1, 2, 8]], [Color(0.9, 0.85, 0.74), [4, 6]]]:
+			var bez := hd.duplicate()
+			if t[0] != Color(1, 1, 1):
+				bez["ton"] = t[0]
+			GModel.coklu(kok, "asker_cadiri2", bez, (t[1] as Array).map(func(i: int) -> Transform3D: return xs[i]), false)
+		on.yuk(kok, Vector2(16.4, 112.4), -1.2, gy, 12)
+		on.yuk(kok, Vector2(-16.9, 113.6), 1.4, gy, 5)
 		cadir_katisi(kok, xs)
 	_yolu_ac()
 

@@ -116,6 +116,11 @@ static func yuz(e: Dictionary, x0: float, x1: float, zf: float, s: float, y: flo
 			for k: Array in kes:
 				dk = minf(dk, minf(absf(x - (float(k[0]) - 0.6)), absf(x - (float(k[1]) + 0.6))))
 			var ink := smoothstep(0.0, 3.0, dk)
+			# Kesimin uçları: komşu kesim başka tohumla kuruluyor, iki eteğin boyu tutmuyor, arada altı görünen dik bir
+			# yarık kalıyordu (21, x −32). İki uçta aynı boya ve ene iner
+			var ucta := smoothstep(0.0, 3.0, minf(x - x0, x1 - x))
+			h0 = lerpf(0.42, h0, ucta)
+			W = lerpf((en_min + en_max) * 0.5, W, ucta)
 			h0 *= ink
 			for k: Array in duz:
 				var dd := maxf(float(k[0]) - x, x - float(k[1]))
@@ -123,7 +128,7 @@ static func yuz(e: Dictionary, x0: float, x1: float, zf: float, s: float, y: flo
 			W = maxf(W * lerpf(0.45, 1.0, ink), 0.5)
 			for cc: float in [-0.35, 0.0, 0.35, 0.8, W * 0.45, W * 0.7, W]:
 				var t := clampf(cc / W, 0.0, 1.0)
-				var yy := h0 + 0.05 if cc < 0.0 else h0 * pow(1.0 - t, 1.6) * (1.0 + (_h(roundi(x * 5.0), roundi(cc * 9.0)) - 0.5) * 0.3)
+				var yy := h0 + 0.05 if cc < 0.0 else h0 * pow(1.0 - t, 1.6) * (1.0 + (_h(roundi(x * 5.0), roundi(cc * 9.0)) - 0.5) * 0.3 * ucta)
 				if cc >= W:
 					yy = -0.03
 				row.append([cc, yy])

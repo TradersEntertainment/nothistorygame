@@ -93,6 +93,11 @@ func _ready() -> void:
 	walls.set_repair(LandWalls.STAGES - 3)
 	_build_walls_scene()
 	SavasAlani.siper_onu.call_deferred(self, OO)      # Hasan'ın ateşinden kovayla gelinen yolun iki yanı
+	if not sur.eski_mi:      # surun dibindeki yangınların ışığı: sur düz lacivert bir şeritti
+		var sz := sur.dis_sur_z1() + 0.12
+		var sy := sur.teras_y()
+		SavasAlani.sur_isi(self, [[Vector3(-31, sy + 1.0, sz), 9.0, 0.5], [Vector3(-15, sy + 0.4, sz), 7.5, 0.62], [Vector3(-3.5, sy + 1.4, sz), 6.5, 0.45],
+			[Vector3(10.5, sy + 0.6, sz), 8.0, 0.6], [Vector3(25, sy + 1.2, sz), 7.0, 0.5], [Vector3(39, sy + 0.5, sz), 9.0, 0.55]], sy, sur.dis_yol_y() + 1.6)
 	# Hücum ovası temiz çayır gibiydi: çamur yollar, çukurlar, kırık kalaslar (bölüklerin, siperlerin ve yolun üstü boş)
 	SavasAlani.hucum.call_deferred(self, _ova(Vector3.ZERO).y, Rect2(-30.0, 38.2 + OO.z, 60.0, 34.0), 26, func(p: Vector3) -> bool:
 		for q: Vector3 in SQUADS + O_COVERS + [O_WATER, O_LADDERS]:

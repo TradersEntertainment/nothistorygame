@@ -16,6 +16,9 @@ static func environment(parent: Node3D, fog := 0.012) -> DirectionalLight3D:
 	sm.sky_horizon_color = Color("2a3560")
 	sm.ground_horizon_color = Color("1c2238")
 	sm.ground_bottom_color = Color("0a0d18")
+	# Ufkun altı ufuk renginde kalır: arazinin bittiği yerde (22: surun ucu ile sırt arası) göğün dibi kara dikdörtgen okunuyordu.
+	# Bu göğü kullanan şafak ve gündüzler yalnız ufuk rengini değiştiriyor, dip kara kalıyordu. Ortam ışığı sabit renkten: ışık aynı
+	sm.ground_curve = 0.6
 	sm.sky_energy_multiplier = 1.0
 	sm.sun_angle_max = 5.0
 	sky.sky_material = sm
@@ -200,10 +203,12 @@ static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := tru
 		sirik.material_override = _sirik_mat
 		if not kayit.is_empty():
 			kayit[2] = sirik
-		mf.esya(parent, "esya_mesale", pos + Vector3(0.0, height - 0.52, 0.07), Vector3(0.15, 0.66, 0.15), pos.x * 90.0)
-		Stage.rope_wrap(parent, pos + Vector3(0.006, height - 0.42, 0.03), 0.075, 0.0, 0.13, 4.0, 0.011, Color("a08256"))
+		mf.esya(parent, "esya_mesale", pos + Vector3(0.0, height - 0.52, 0.054), Vector3(0.15, 0.66, 0.15), pos.x * 90.0)
+		# sapı direğe iki yerden kalın iple bağlı (tek ince tel gibi duruyor, meşale havada sanılıyordu)
+		Stage.rope_wrap(parent, pos + Vector3(0.008, height - 0.47, 0.012), 0.063, 0.0, 0.085, 5.0, 0.019, Color("7a6040"))
+		Stage.rope_wrap(parent, pos + Vector3(0.010, height - 0.29, 0.012), 0.062, 0.0, 0.068, 4.0, 0.019, Color("7a6040"), 1.0)
 		# Zifte batırılmış bez sarılı baş: alev onu kavrar (oylama 1: alev ince fitilin ucunda ayrı bir damlaydı)
-		var bas := pos + Vector3(0.0, height - 0.06, 0.07)
+		var bas := pos + Vector3(0.0, height - 0.06, 0.054)
 		Stage.rope_wrap(parent, bas, 0.05, 0.0, 0.2, 5.0, 0.028, Color("4a3524"))
 		Stage.rope_wrap(parent, bas, 0.028, 0.01, 0.21, 4.0, 0.03, Color("2a1c12"), 1.5)
 		Flame.add(alev, bas + Vector3(0, 0.03, 0), 0.4, 0.66, 1.1)

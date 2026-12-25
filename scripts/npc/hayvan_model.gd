@@ -2176,6 +2176,14 @@ float at_agirlik(vec3 c) {
 }
 
 """
+## Aynı ağırlığın betik hâli (köşe rengine pişen uzak atlar; CanliKit). c: doğrusal renk
+static func at_agirlik(c: Color) -> float:
+	var mx := maxf(c.r, maxf(c.g, c.b))
+	var d := mx - minf(c.r, minf(c.g, c.b))
+	var ton := (c.g - c.b) / maxf(d, 0.0001) / 6.0 if c.r >= mx - 0.0001 else 1.0
+	return smoothstep(0.02, 0.035, ton) * (1.0 - smoothstep(0.085, 0.105, ton)) * smoothstep(0.45, 0.6, d / maxf(mx, 0.0001)) * smoothstep(0.18, 0.32, mx)
+
+
 static var AT0 := OS.has_environment("GDERI_AT0")
 static var _at_sh := {}
 

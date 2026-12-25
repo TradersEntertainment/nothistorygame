@@ -489,8 +489,10 @@ static func sarili(parent: Node3D, a: Vector3, b: Vector3, r: float, bez := Colo
 
 
 ## Çarmıh: direğin başından bordaya inen halatlar ve ip basamakları; tek ağ. gruplar: [[tepe, [alt noktalar…]], …]
-static func carmih(parent: Node3D, gruplar: Array, r := 0.022, renk := Color("5a4a34")) -> MeshInstance3D:
+## Halatlar üç kordonlu ip dokusuyla (Stage.rope_material): tahta damarlı düz boruydu, yakından bambu merdiven gibi duruyordu.
+static func carmih(parent: Node3D, gruplar: Array, r := 0.022, renk := Color("6b5940")) -> MeshInstance3D:
 	var ag := Ag.new()
+	var teg := PackedFloat32Array()
 	var ip := func(a: Vector3, b: Vector3, rr: float) -> void:
 		var y := (b - a).normalized()
 		var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.UP).normalized()
@@ -502,8 +504,10 @@ static func carmih(parent: Node3D, gruplar: Array, r := 0.022, renk := Color("5a
 				var d := x * cos(an) + z * sin(an)
 				ag.v.append((a if j == 0 else b) + d * rr)
 				ag.n.append(d)
-				ag.c.append(renk)
-				ag.u.append(Vector2(i * 0.1, j * a.distance_to(b) / 1.3))
+				ag.c.append(renk if rr > r * 0.8 else renk.lightened(0.1))
+				ag.u.append(Vector2(i / 5.0, j * a.distance_to(b) / (rr * Stage.ROPE_ADIM)))
+				var te := z * cos(an) - x * sin(an)
+				teg.append_array([te.x, te.y, te.z, 1.0])
 		ag.izgara(ilk, 2, 6, false)
 	for g: Array in gruplar:
 		var tepe: Vector3 = g[0]
@@ -518,7 +522,18 @@ static func carmih(parent: Node3D, gruplar: Array, r := 0.022, renk := Color("5a
 			var t := k * 0.42 / boy
 			for m in alt.size() - 1:
 				ip.call((alt[m] as Vector3).lerp(tepe, t), (alt[m + 1] as Vector3).lerp(tepe, t), r * 0.6)
-	return _koy(parent, ag, Mutfak.damar_mat(), "Carmih")
+	var ar: Array = []
+	ar.resize(Mesh.ARRAY_MAX)
+	ar[Mesh.ARRAY_VERTEX] = ag.v
+	ar[Mesh.ARRAY_NORMAL] = ag.n
+	ar[Mesh.ARRAY_TANGENT] = teg
+	ar[Mesh.ARRAY_COLOR] = ag.c
+	ar[Mesh.ARRAY_TEX_UV] = ag.u
+	ar[Mesh.ARRAY_INDEX] = ag.i
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ar)
+	var mi := _koy(parent, Ag.new(), Stage.rope_material(), "Carmih", am)
+	return mi
 
 
 ## Küçük geminin direği: direk, eğik seren, latin yelken (açık ya da sarılı), çarmıh, flama. dip: direğin güvertedeki yeri; kıç +z.
@@ -668,10 +683,10 @@ static func _iki_yuz() -> StandardMaterial3D:
 	return _iki
 
 
-static func _koy(parent: Node3D, ag: Ag, m: Material, ad: String) -> MeshInstance3D:
+static func _koy(parent: Node3D, ag: Ag, m: Material, ad: String, hazir: ArrayMesh = null) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = ad
-	mi.mesh = ag.bitir()
+	mi.mesh = hazir if hazir else ag.bitir()
 	mi.material_override = m
 	mi.set_meta("no_walk", true)
 	parent.add_child(mi)

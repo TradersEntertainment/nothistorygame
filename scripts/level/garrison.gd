@@ -430,7 +430,10 @@ static func fire_ring(parent: Node3D, c: Vector3, n: int, seed: int, lit := true
 	var o := acik if not is_nan(acik) else (-PI * 0.5 * signf(c.x) if absf(c.x) > 4.0 else rng.randf() * TAU)
 	var mut: GDScript = load("res://scripts/level/mutfak.gd")
 	if lit:
-		light = Night.campfire(root, c, 0.95)
+		light = Night.campfire(root, c, 0.78)      # alev bel boyu: ardındakinin yüzünü ve meşale direğini yalamasın
+		light.light_energy = 2.3
+		light.omni_range = 9.5
+		light.set_meta("base", light.light_energy)
 	elif mut.acik():
 		var oc := Node3D.new()
 		oc.position = c
@@ -445,8 +448,8 @@ static func fire_ring(parent: Node3D, c: Vector3, n: int, seed: int, lit := true
 	for k in n:
 		var standing := k == 0
 		# iki kişi dipte kilimde, ikisi yanlarda, ayaktaki arkada ateşe dönük: hepsi birbirini görür
-		var a: float = o + PI + yon * (0.0 if standing else [0.46, -0.46, 2.02, -2.02, 2.5, -2.5][(k - 1) % 6]) + rng.randf_range(-0.06, 0.06)
-		var r := 2.2 if standing else rng.randf_range(1.44, 1.54)
+		var a: float = o + PI + yon * (0.0 if standing else [0.42, -0.42, 2.02, -2.02, 2.5, -2.5][(k - 1) % 6]) + rng.randf_range(-0.04, 0.04)
+		var r := 2.75 if standing else (rng.randf_range(1.92, 2.0) if k < 3 else rng.randf_range(1.58, 1.68))      # dipte oturan alevin içinde gibiydi
 		var p := c + Vector3(sin(a), 0, cos(a)) * r
 		var d := man(root, p, a + PI + (0.0 if standing else rng.randf_range(-0.3, 0.3)), seed + k, "spear" if standing else "", "" if standing else "sit_ground")
 		if k == 3:
@@ -457,6 +460,8 @@ static func fire_ring(parent: Node3D, c: Vector3, n: int, seed: int, lit := true
 				mut.coklu(root, "silah/silah_mizrak", [mut.direk(sp - yer + Vector3(0, 0.03, 0), sp + yer + Vector3(0, 0.03, 0), 0.045)])
 			else:
 				Props.cyl(root, 0.022, 2.5, sp + Vector3(0, 0.05, 0), Color("6a4a2c"), Vector3(90, rad_to_deg(a + PI * 0.5), 0), 5)
+		if not standing and d.rig != null:      # eller dizde, kucakta kavuşuk, biri dizde: geriye yaslananın kolu ateş başında boşta duruyordu
+			d.rig.otur_cesit = [2, 0, 1][(k + seed) % 3]
 		d.set_meta("fire_ring", true)
 	return light
 

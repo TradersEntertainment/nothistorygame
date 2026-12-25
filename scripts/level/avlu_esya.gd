@@ -102,7 +102,7 @@ static func _top(o: Ofis, p: Vector3, k: float) -> void:
 		for i in 5:
 			var a := -PI * 0.5 + PI * (b + i / 4.0) / 5.0
 			pr.append([maxf(0.0, cos(a)) * k, sin(a) * k])
-		o.torna(t, pr, renk[b], 28, "parlak")
+		o.torna(t, pr, renk[b].darkened(0.06), 28, "mat")      # oynanmaktan matlaşmış plastik
 	o.golge(p, 0.0, 0.07, 0.07, 0.62, 0.09)
 
 

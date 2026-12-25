@@ -4,12 +4,20 @@ var ks: Array = []
 var cam: Camera3D
 
 func _ready() -> void:
-	GameState.autotest = true
+	print("KUREK hazir ", Time.get_ticks_msec())
 	cam = Camera3D.new()
 	add_child(cam)
-	var g := SeaBattle.war_galley(self, Vector3.ZERO, 0.0)
+	var g := Node3D.new()
+	add_child(g)
+	var kur: Array = []
+	for i in 6:
+		var sx := 1.0 if i % 2 == 0 else -1.0
+		var oar := OarGrip.make_oar(g, Vector3(sx * 1.8, SeaBattle.GALLEY_DECK + 0.45, -4.0 + (i / 2) * 1.6), sx, 1.0, 4.0, 0.04, Vector2(0.7, 0.22), 0.0)
+		oar.set_meta("bench", i)
+		kur.append(oar)
+	g.set_meta("oars", kur)
+	SeaBattle.add_rowers(g, 1.0, false)
 	SeaBattle.add_rowers(g, -1.0, true)
-	SeaBattle.add_rowers(g, 1.0, true, [], "turban")
 	for r in g.get_meta("rowers", []):
 		ks.append(["kadirga", r])
 	var b := Node3D.new()
@@ -37,11 +45,14 @@ func _ready() -> void:
 	cam.global_position = Vector3(4, 3, 6)
 	cam.look_at(Vector3(1, 1.5, 0))
 	cam.make_current()
-	await get_tree().create_timer(3.0).timeout
-	for d: Array in [["dinlen", Rig.ROW_REST], ["basta", 0.02], ["orta", 0.2], ["bitis", 0.41], ["geri", 0.7]]:
+	print("KUREK kuruldu ", Time.get_ticks_msec())
+	for t in 5:
+		await get_tree().create_timer(0.6).timeout
+		_yaz("t%.1f" % ((t + 1) * 0.6))
+	for d: Array in [["dinlen", Rig.ROW_REST], ["basta", 0.02], ["bitis", 0.41]]:
 		for k in ks:
 			k[1].rig.row_phase = d[1]
-		await get_tree().create_timer(1.6).timeout
+		await get_tree().create_timer(1.0).timeout
 		_yaz(d[0])
 	get_tree().quit()
 
@@ -77,4 +88,8 @@ func _yaz(ne: String) -> void:
 				var kol := (float(z["a"]) + float(z["b"])) * sk.global_basis.get_scale().x
 				var d := H - P
 				s += " el-sap=%.2f el-hedef=%.2f omuz-hedef=%.2f kol=%.2f tur=%s" % [(d - A * d.dot(A)).length(), d.length(), om.distance_to(P), kol, z.get("kv_tur", "-")]
+		var ut: Vector3 = (r.rig.temas[0][2] if not (r.rig.temas[0] as Array).is_empty() else Vector3.RIGHT)
+		s += " | omuzfark=%.2f hedeffark=%.2f u=%s ph=%.2f w=%.2f" % [(r.rig.arm_l.global_position - r.rig.arm_r.global_position).dot(ut), ((r.rig.temas[0][1] as Vector3) - (r.rig.temas[1][1] as Vector3)).dot(ut) if not (r.rig.temas[0] as Array).is_empty() and not (r.rig.temas[1] as Array).is_empty() else 9.0, ut.snapped(Vector3.ONE * 0.01), r.rig.row_phase, og._w]
+		if ne.begins_with("t") and ks.find(k) > 2 and k[0] == "kadirga":
+			continue
 		print(s)

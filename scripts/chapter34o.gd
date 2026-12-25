@@ -1176,8 +1176,8 @@ func _test_shot() -> void:
 	player.global_position = _gy(Vector3(2.8, 0, -1.0)) + Vector3(0, 0.05, 0)
 	player.face(level.gun.global_position)
 	urban.position = _gy(Vector3(-2.2, 0, -5.4))
+	_setup_crew()      # perde açılmadan: makara sehpası, barut ve tapa oyuncunun önünde birden beliriyordu
 	await hud.fade_to(0.0, 0.8)
-	_setup_crew()
 	drill.start(0.3, 0.16)
 	# Doldururken Sultan ve Urban konuşur (bark)
 	var lines := [["SPK_FATIH", "D34O_F_01"], ["SPK_URBAN", "D34O_U_F1"], ["SPK_FATIH", "D34O_F_02"], ["SPK_URBAN", "D34O_U_F2"],
@@ -1212,7 +1212,9 @@ func _test_shot() -> void:
 		Vfx.explosion(self, at + Vector3(0, 1.0, 0), 1.6)
 		preload("res://scripts/level/karadan_kit.gd").krater(self, at, 1.35, Color("5a4634"), 34)      # savrulmuş toprak halkası (düz kahverengi diskti)
 	await get_tree().create_timer(2.5, false).timeout
-	hud.bark("SPK_URBAN", "D34O_U_HIT" if hit else "D34O_U_SHORT", 4.0)
+	# "Kısa düştü" yalnız gerçekten kısa düşene; uzun ve yandan ıskada yönü ekrandaki ölçü söyler
+	if hit or at == Vector3.INF or crew.miss_dir == "short":
+		hud.bark("SPK_URBAN", "D34O_U_HIT" if hit else "D34O_U_SHORT", 4.0)
 	await get_tree().create_timer(2.0, false).timeout
 	hud.bark("SPK_FATIH", "D34O_F_03", 4.0)
 	await _photo_sultan()
@@ -1241,6 +1243,8 @@ func _setup_crew() -> void:
 	else:
 		crew.target = func() -> Vector3: return post
 	crew.hit_radius = 3.0            # direğin kendisi; isabet sayımı düştüğü yere göre (HIT_DIST)
+	crew.real_target = func() -> Vector3: return level.post.global_position
+	crew.ok_dist = HIT_DIST          # ekrandaki yazı da aynı sınırla: 20 m öteye düşene "Kısa kaldı" yazıp "Direğin dibine!" denmesin
 	crew.tolerance = 120.0
 	crew.ground_y = -20.0
 	crew.load_radius = 3.0

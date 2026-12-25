@@ -123,6 +123,13 @@ static func build(root: Node3D, lay: Dictionary, o: Dictionary) -> void:
 		var ox: float = otx[j]
 		if not IstSurlar._ic(ox):
 			continue
+		# gediğin yıktığı kule kurulmuyor (IstSurlar._run_ic'teki koşulun aynısı): fıçısı ve güllesi havada kalıyordu (22, 18)
+		var yikik := false
+		for gx in o.get("gedik", []):
+			if absf(float(gx) - ox) < float(o.get("gedik_w", IstSurlar.GEDIK_W)) * 0.5 + float(d["OTW"]) * 0.5 + 1.0:
+				yikik = true
+		if yikik:
+			continue
 		if j % 2 == 0:
 			_balls(root, ox + 0.5, d["OTH"], zo0 + 1.2, 3, rng)
 		else:
@@ -206,8 +213,8 @@ float gn(vec2 p) {
 }
 // oyuğun merkezden uzaklığı (1: kenar); kenar yönle ve taş sırasıyla değişir
 float uzak(vec2 p) {
-	float R = 0.46 + (gn(normalize(p + vec2(0.0001)) * 1.9 + s) - 0.5) * 0.44;
-	return length(p * vec2(0.9, 1.08)) / R + (gn(p * 6.3 + s * 1.7) - 0.5) * 0.34;
+	float R = 0.47 + (gn(normalize(p + vec2(0.0001)) * 1.5 + s) - 0.5) * 0.24;      // yayvan, ezik daire (kollu biçim yıldız gibi okunuyordu)
+	return length(p * vec2(0.9, 1.08)) / R + (gn(p * 6.3 + s * 1.7) - 0.5) * 0.22;
 }
 // derinlik: kırık kırık basamaklı çanak
 float derin(vec2 p) {
@@ -248,12 +255,12 @@ void fragment() {
 	vec3 n = normalize(vec3((derin(p + e.xy) - derin(p - e.xy)) / 0.07, (derin(p + e.yx) - derin(p - e.yx)) / 0.07, 0.8));
 	float b = gn(p * 11.0 + s) * 0.6 + gn(p * 23.0 + s) * 0.4;
 	// taze kırık taş → içte harçlı moloz çekirdek; dip gölgede
-	vec3 c = mix(vec3(0.27, 0.235, 0.19), vec3(0.15, 0.122, 0.096), smoothstep(0.05, 0.4, dr)) * (0.68 + 0.64 * b);
-	c *= 1.0 - 0.72 * smoothstep(0.04, 0.42, max(dr, z));
+	vec3 c = mix(vec3(0.42, 0.37, 0.30), vec3(0.25, 0.205, 0.16), smoothstep(0.05, 0.4, dr)) * (0.68 + 0.64 * b);
+	c *= 1.0 - 0.5 * smoothstep(0.08, 0.46, max(dr, z));      // dibi seçilir: gece kapkara leke kalıyordu
 	c *= 1.0 - 0.45 * smoothstep(0.1, 0.9, n.y * -1.0) * ic;      // üst dudağın altı
 	// kopmuş yüz: oyuğun çevresinde ince, düzensiz sıyrık
 	float syr = smoothstep(1.62, 1.02, q + (gn(l * 9.0 + s) - 0.5) * 0.9) * (1.0 - ic);
-	vec3 cs = vec3(0.235, 0.21, 0.175) * (0.75 + 0.5 * b);
+	vec3 cs = vec3(0.36, 0.325, 0.27) * (0.75 + 0.5 * b);      // yeni kopmuş açık taş
 	// çatlaklar
 	float ct = 0.0;
 	for (int k = 0; k < 5; k++) {

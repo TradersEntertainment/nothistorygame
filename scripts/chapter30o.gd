@@ -1031,6 +1031,8 @@ func _retreat() -> void:
 	var dus := 0.0                     # havadaysa (kule merdiveninden bıraktı) ayağı yere değsin
 	while not player.is_on_floor() and dus < 2.5:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		dus += get_process_delta_time()
 	if player.global_position.y > Blachernae.WALK_Y - 2.0:
 		await _flee_down()
@@ -1221,7 +1223,7 @@ func _flee_down() -> void:
 			rt.player = player
 	# Muhafızlar mazgallara: aşağıya taş atar, bakar
 	for i in chasers.size():
-		var s := chasers[i][0] as Soldier
+		var s: Soldier = chasers[i][0] as Soldier if is_instance_valid(chasers[i][0]) else null
 		if is_instance_valid(s):
 			s.face_toward(s.global_position + Vector3(0, 0, 5.0))
 			if s.rig:
@@ -1276,7 +1278,7 @@ func _flee_loop(chasers: Array) -> void:
 		# Muhafızlar: öndeki oyuncunun peşinde; oyuncu merdivendeyse öndeki merdivenin başına (iter), ötekiler arkasında
 		var near := _walk_people(chasers)
 		for c: Array in chasers:
-			var s := c[0] as Soldier
+			var s: Soldier = c[0] as Soldier if is_instance_valid(c[0]) else null
 			if not is_instance_valid(s):
 				continue
 			var want: Vector3
@@ -1292,7 +1294,7 @@ func _flee_loop(chasers: Array) -> void:
 		if on_walk and t > 1.2:
 			var by: Soldier = null
 			for c: Array in chasers:
-				var s := c[0] as Soldier
+				var s: Soldier = c[0] as Soldier if is_instance_valid(c[0]) else null
 				if is_instance_valid(s) and Vector2(s.global_position.x - pp.x, s.global_position.z - pp.z).length() < 0.85:
 					by = s
 			if by == null and t > (14.0 if GameState.autotest else 32.0):
@@ -1568,6 +1570,8 @@ func _azap_pop(s: Soldier) -> void:
 	var u := 0.0
 	while u < 1.0:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		if not is_instance_valid(s):
 			return
 		u = minf(u + get_process_delta_time() / 1.3, 1.0)
@@ -1585,6 +1589,8 @@ func _azap_slide(s: Soldier, end: Vector3) -> void:
 		sca.sliding = true          # basamaklara basmadan: eller dikmelerde kayar
 	while u < 1.0:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		if not is_instance_valid(s):
 			return
 		u = minf(u + get_process_delta_time() / 1.1, 1.0)
@@ -1605,6 +1611,8 @@ func _run_off(s: Soldier, end: Vector3, speed: float) -> void:
 	var walked := 0.0
 	while is_instance_valid(s):
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		var p := s.global_position
 		var to := Vector3(end.x - p.x, 0.0, end.z - p.z)
 		if to.length() < 0.15:

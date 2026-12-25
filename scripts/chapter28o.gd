@@ -1732,6 +1732,14 @@ func _batarya_cevresi() -> void:
 	at.position = yer.call(-17.5, 128.9)
 	Mutfak.yer_ocagi(at, 0.42, 2831)
 	Mutfak.catma(kok, yer.call(-21.6, 129.6), 4)
+	# Ovanın ön planı: ateş başına inen çiğnenmiş patika, sökülmüş çadırın ipleri ve kazıkları, indirilmiş yük, mola verenler
+	var on := preload("res://scripts/level/on_plan.gd")
+	var oz := O.z
+	on.patika(kok, [Vector2(-1.0, 139.4 + oz), Vector2(-7.5, 137.6 + oz), Vector2(-12.4, 134.2 + oz), Vector2(-16.2, 131.0 + oz)], _gyf, 41)
+	on.patika(kok, [Vector2(-7.5, 137.6 + oz), Vector2(-15.0, 139.6 + oz), Vector2(-25.0, 138.8 + oz)], _gyf, 42)
+	on.cadir_yeri(kok, Vector2(-14.6, 136.7 + oz), 0.6, _gyf, 6)
+	on.mola(kok, Vector2(-9.6, 133.4 + oz), 0.5, _gyf, 7, 2)
+	on.yuk(kok, Vector2(-19.6, 134.4 + oz), 1.0, _gyf, 9)
 	# Don yağı kazanı, dolu kovalar: yalnız çekme gününde (kızak yolunun kalasları bununla yağlanır)
 	_haul_ek = Node3D.new()
 	add_child(_haul_ek)

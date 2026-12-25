@@ -612,6 +612,74 @@ static func ada(parent: Node3D, pos: Vector3, r: float, h: float, tohum: int) ->
 	return g
 
 
+## Haliç zincirinin kütük hattı: kaba yontulmuş, ıslanmış koyu kütükler (boyları, eğimleri ayrı), her birinde iki demir kuşak,
+## üstlerinden geçen iri baklalı zincir, aralarda suya sarkar. secim: hangi kütükler (sıra → bool); düz pembe silindirlerdi.
+static func zincir_hatti(parent: Node3D, a: Vector3, b: Vector3, n: int, secim: Callable, ad := "ZincirHatti") -> Node3D:
+	var g := Node3D.new()
+	g.name = ad
+	parent.add_child(g)
+	var yon := (b - a).normalized()
+	var kut: Array = []
+	var ag := Gemi.Ag.new()
+	var xf: Array = []
+	var onceki := Vector3.INF
+	var sayac := 0
+	for k in n:
+		var kim := fposmod(sin(k * 12.9898) * 43758.5453, 1.0)      # sıradan bağımsız: ayrı kurulan parçalar birbirini tutar
+		var kim2 := fposmod(sin(k * 78.233 + 4.0) * 12543.123, 1.0)
+		if not bool(secim.call(k)):
+			onceki = Vector3.INF
+			continue
+		var p := a.lerp(b, (k + 0.5) / n) + Vector3(0, 0.06 * (kim - 0.5), 0)
+		var d := yon.rotated(Vector3.UP, 0.09 * (kim2 - 0.5)).rotated(yon.cross(Vector3.UP), 0.03 * (kim - 0.5))
+		var L := 2.45 + 0.25 * kim2
+		var r := 0.41 + 0.08 * kim
+		kut.append([p - d * L, p + d * L, r, 0.0, Color("54402c").lerp(Color("6b5a45"), kim2).darkened(0.12 * kim)])
+		for s: float in [-1.0, 1.0]:      # demir kuşak ve üstünde halka
+			var m := p + d * s * (1.55 + 0.2 * kim)
+			silindir(ag, m - d * 0.07, m + d * 0.07, r * 1.1, r * 1.09, Color("4a3a30").lerp(Color("6e4630"), kim2 * 0.7), 14)
+			silindir(ag, m - d * 0.045, m + d * 0.045, r * 1.13, r * 1.13, Color("3a322c"), 14)
+			silindir(ag, m + Vector3(0, r * 1.05, 0), m + Vector3(0, r * 1.05 + 0.17, 0), 0.05, 0.05, Color("3a322c"), 6)
+		var ust := Vector3(0, r * 1.09 + 0.05, 0)
+		var yol: Array = [p - d * (L - 0.1) + ust, p - d * 1.5 + ust, p + d * 1.5 + ust, p + d * (L - 0.1) + ust]
+		if onceki != Vector3.INF:
+			var or_ := (onceki + (yol[0] as Vector3)) * 0.5
+			yol.push_front(Vector3(or_.x, p.y - 0.02, or_.z))
+			yol.push_front(onceki)
+		onceki = yol[-1]
+		for q in yol.size() - 1:
+			var q0: Vector3 = yol[q]
+			var q1: Vector3 = yol[q + 1]
+			var z := (q1 - q0).normalized()
+			var x := Vector3.UP.cross(z).normalized()
+			var y := z.cross(x)
+			var ns := maxi(1, int(round(q0.distance_to(q1) / 0.44)))
+			for j in ns:
+				var bs := Basis(x, y, z) if sayac % 2 == 0 else Basis(y, -x, z)
+				xf.append(Transform3D(bs * Basis.from_scale(Vector3(1.0, 1.35, 1.65)), q0.lerp(q1, (j + 0.5) / ns)))
+				sayac += 1
+	if kut.is_empty():
+		return g
+	Mutfak.direkler(g, kut, Color("5a4632"), 371).name = "Kutukler"
+	var ku: MeshInstance3D = Gemi._koy(g, ag, demir_mat(), "KutukKusagi")
+	ku.visibility_range_end = 260.0
+	var t := TorusMesh.new()
+	t.inner_radius = 0.1
+	t.outer_radius = 0.19
+	t.rings = 9
+	t.ring_segments = 5
+	var rk: Array = []
+	for i in xf.size():
+		rk.append(Color("4a423b").lerp(Color("6b4a36"), fposmod(i * 0.618, 1.0) * 0.6))
+	var mi: MultiMeshInstance3D = Scenery.scatter(g, t, xf, rk, demir_mat())
+	mi.name = "Baklalar"
+	mi.visibility_range_end = 180.0
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	ku.set_meta("no_walk", true)
+	return g
+
+
 ## Kıyı köpüğü: hf'nin suyu kestiği yerde kara çevresini dolaşan, dışa doğru sönen beyaz şerit
 static func kiyi_kopugu(g: Node3D, hf: Callable, R: float, y: float) -> void:
 	var ag := Gemi.Ag.new()
@@ -1587,6 +1655,9 @@ void fragment() {
 	float px = length(fwidth(wp));
 	float yakin = clamp(1.5 - px * 7.0, 0.0, 1.0);
 	float ay = abs(wn.y);
+	// Saydamlığı 0,5–1 arası köşeler: eteğin üst kenarı. Kuru ota döner ve öbek öbek seyrelir (yamaca çizgi gibi dayanıyordu)
+	float sey = COLOR.a > 0.5 ? clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0) : 0.0;
+	if (sey > 0.02 && gur(wp.xz * 1.1) * 0.45 + gur(wp.xz * 3.7 + 9.0) * 0.35 + gur(wp.xz * 11.0) * 0.2 < sey * 0.86 - 0.06) { discard; }
 	if (COLOR.a < 0.5) {      // ahşap (kıyı kulübesi): tahta boyunca ince damar, güneş yanığı
 		vec2 yd = normalize(wn.xz + vec2(1e-4, 0.0));
 		vec2 ag = ay < 0.42 ? vec2(dot(wp.xz, vec2(-yd.y, yd.x)), wp.y) : wp.zx;
@@ -1634,6 +1705,15 @@ void fragment() {
 		} else {
 			c = mix(c, vec3(0.36, 0.33, 0.27), yakin * 0.7 * step(0.80, gur(wp.xz * 5.2 + 11.0)) * (1.0 - ot));
 		}
+		// Uzaktan (yarım kilometre) ince doku ortalamaya iner, yamaç tek renk levha kalıyordu: kuru ot açıklığı, fundalık, tarla
+		float uz = smoothstep(240.0, 480.0, length(wp - CAMERA_POSITION_WORLD));
+		if (uz > 0.0) {
+			float ac = smoothstep(0.46, 0.66, gur(wp.xz * vec2(0.075, 0.03) + 2.0) * 0.65 + gur(wp.xz * vec2(0.21, 0.08)) * 0.35);
+			float fu = smoothstep(0.54, 0.7, gur(wp.xz * vec2(0.16, 0.07) + 31.0));
+			c = mix(c, vec3(0.44, 0.38, 0.22), uz * ac * 0.62);
+			c *= 1.0 - uz * fu * 0.5;
+		}
+		c = mix(c, vec3(0.40, 0.355, 0.19) * (0.72 + 0.5 * ufak), smoothstep(0.0, 0.7, sey) * 0.75);
 	}
 	ALBEDO = c;
 	ROUGHNESS = 1.0;

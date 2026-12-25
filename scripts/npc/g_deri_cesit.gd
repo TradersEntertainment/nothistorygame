@@ -99,6 +99,23 @@ static func _sahne(kisi: Node3D) -> void:
 		_doku.clear()
 
 
+## Kör tur 3 ("Cenevizlilerin hepsi aynı burun", "iki kareli sarıklı usta aynı yüz", "iki kürekçi aynı sarık"): tipin tek modeli varsa ya
+## da sahne modeli elle yazdıysa (gderi_model, gderi_tohum) yan yana iki aynı adam kalıyordu, yalnız kumaş rengi değişiyordu.
+## Yakında (≈ 6 m) aynı adam varsa buradan başka yüz, sakal ve başlık seçilir. Yalnız adsız 1453 figüranları. Kişi "gderi_sabit" imiyle
+## dışarıda kalır (aynı kişinin sahneden sahneye süren hâli)
+const KARDES := {
+	"ceneviz_tuccar": ["latin_kaptan_v", "latin_kaptan_c", "latin_halk_1", "latin_halk_2"],
+	"latin_kaptan_c": ["latin_kaptan_v", "ceneviz_tuccar", "latin_halk_1"], "latin_kaptan_v": ["latin_kaptan_c", "ceneviz_tuccar", "latin_halk_1"],
+	"latin_halk_1": ["latin_halk_2", "venedik_denizci"], "latin_halk_2": ["latin_halk_1", "venedik_denizci"],
+	"venedik_denizci": ["latin_halk_1", "latin_halk_2", "balikci"], "balikci": ["venedik_denizci", "latin_halk_1"],
+	"osmanli_isci": ["azap3c", "deveci", "azap3b", "azap3a"], "deveci": ["osmanli_isci", "azap3b", "azap3a", "azap3c"],
+	"azap3a": ["azap3b", "azap3c", "osmanli_isci", "deveci"], "azap3b": ["azap3a", "azap3c", "deveci", "osmanli_isci"],
+	"azap3c": ["azap3a", "azap3b", "osmanli_isci", "deveci"], "osm_sarikli_sivil": ["azap3b", "osm_kalpak"], "osm_kalpak": ["osm_sarikli_sivil", "azap3b"],
+	"asker_yeniceri_kirmizi": ["asker_yeniceri_yesil"], "asker_yeniceri_mavi": ["asker_yeniceri_yesil"], "asker_yeniceri_yesil": ["asker_yeniceri_kirmizi"],
+}
+const KARDES_CEZA := 0.13
+static var KARDES_AC := not OS.has_environment("GDERI_KARDES0")
+
 ## [model adı, doku no (0 kendi dokusu), boy çarpanı]. adaylar: aynı tipin öbür modelleri; hazir: yüklü modeller (oyun
 ## sırasında doğan kişi yalnız yüklü model ve dokudan seçer: takılma olmasın)
 static func sec(kisi: Node3D, ad: String, adaylar: Array, tohum: int, figuran: bool, hazir: Dictionary) -> Array:
@@ -128,6 +145,11 @@ static func sec(kisi: Node3D, ad: String, adaylar: Array, tohum: int, figuran: b
 		for a in adaylar:
 			if not a in modeller and (yukleniyor or hazir.has(a)):
 				modeller.append(a)
+	var tip_say := modeller.size()
+	if KARDES_AC and (kisi is Person or kisi is Soldier) and KARDES.has(ad) and not kisi.has_meta("gderi_sabit") and komsu.any(func(k: Array) -> bool: return k[1] == ad):
+		for a: String in KARDES[ad]:
+			if not a in modeller and (yukleniyor or hazir.has(a)):
+				modeller.append(a)
 	var en := [ad, 0]
 	var en_c := INF
 	for mi in modeller.size():
@@ -138,7 +160,7 @@ static func sec(kisi: Node3D, ad: String, adaylar: Array, tohum: int, figuran: b
 			if r > 0 and not yukleniyor and not _doku.has("%s|%d" % [m, r]):
 				_iste(m, r)
 				continue
-			var c := 0.02 * j + (0.12 if mi > 0 else 0.0)
+			var c := 0.02 * j + (0.12 if mi > 0 else 0.0) + (KARDES_CEZA - 0.12 + 0.01 * (mi - tip_say) if mi >= tip_say else 0.0)
 			for k: Array in komsu:
 				if k[1] == m:
 					c += float(k[0]) * (1.0 if int(k[2]) == r else 0.3)

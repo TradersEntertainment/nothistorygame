@@ -13,6 +13,7 @@ extends Node3D
 ## açılıp kapatılır (kuralları bu blokta değişmedi). Satırlar "YANIS ok|HATA …", sonda YANIS PASS/FAIL.
 
 const YanIs := preload("res://scripts/acikdunya/yan_is.gd")
+const MEYDAN := [Rect2(-26, -36, 52, 62), Rect2(-9, -92, 18, 60), Rect2(-22, -84, 44, 30)]      # CampDay._build_scenery'nin boş bıraktığı yerler
 const DIZIN := "C:/oyun/kare/ajan/yan_is/"
 
 var kapak := false
@@ -271,7 +272,7 @@ func _yer(t: String) -> Transform3D:
 		return yr
 	var t0 := Time.get_ticks_msec()
 	var k0 := Engine.get_process_frames()
-	var b: Variant = await YanIs.yer_bul(ev, "kazan" if t == "mangala" else t, bas_yer, 240.0 if t == "top" else 130.0)
+	var b: Variant = await YanIs.yer_bul(ev, "kazan" if t == "mangala" else t, bas_yer, 240.0 if t == "top" else 130.0, 2.0, MEYDAN)
 	_bak(t + " yer_bul", b != null, "%s  %d ms, %d kare" % [b.origin if b != null else "yok", Time.get_ticks_msec() - t0, Engine.get_process_frames() - k0])
 	if b == null:
 		return Transform3D()
@@ -402,7 +403,7 @@ func _mantik(yalniz := "") -> void:
 	for a in GameState.stats.keys():
 		if str(a).begins_with("yi_"):
 			GameState.stats.erase(a)
-	for m: String in ["yer", "iptal", "kilic", "kapali", "ikiz", "gorev", "kol"]:
+	for m: String in ["yer", "iptal", "kilic", "kapali", "ikiz", "gorev", "kol", "ordugah"]:
 		if yalniz in ["", m]:
 			await call("_m_" + m)
 
@@ -695,3 +696,38 @@ func _m_kol() -> void:
 	yi.iptal()
 	yi.queue_free()
 	await _bekle(0.3)
+
+
+## Gerçek ordugâh (24o, 43o, 25'in serbest gezisi) görüntüsüz kurulur: üç talime yer var mı, arama ne kadar sürüyor
+func _m_ordugah() -> void:
+	ev.get_child(0).queue_free()      # düz zemin
+	var d := CampDay.new()
+	d.in_world = false
+	ev.add_child(d)
+	await _bekle(6.0)
+	player.global_position = CampDay.KADRI_FRONT + Vector3(0.8, 1.0, 2.0)
+	player.global_position.y = CampDay.height(player.global_position.x, player.global_position.z) + 0.05
+	d.serbest_ac(ev)
+	await _bekle(1.0)
+	_bak("ordugah: hazir uc nokta", YanIs.noktalar(get_tree()).size() >= 3, YanIs.noktalar(get_tree()).map(func(x) -> String: return x["ad"]))
+	var t0 := Time.get_ticks_usec()
+	var g: Dictionary = YanIs.Yer.kisiler(get_tree())
+	var kac := 0
+	for v: Array in g.values():
+		kac += v.size()
+	_yaz("YANIS olcu ordugah kisi listesi %d kisi %.1f ms" % [kac, (Time.get_ticks_usec() - t0) / 1000.0])
+	var kacin := MEYDAN
+	var yerler: Array[Vector3] = []
+	for t: String in ["kilic", "tufek", "top"]:
+		t0 = Time.get_ticks_usec()
+		var hep: Variant = await YanIs.yer_bul(ev, t, player.global_position, 240.0 if t == "top" else 130.0, 0.0, kacin)      # tek solukta: işlemci süresi
+		var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		var k0 := Engine.get_process_frames()
+		var t1 := Time.get_ticks_msec()
+		var yr: Variant = await YanIs.yer_bul(ev, t, player.global_position, 240.0 if t == "top" else 130.0, 2.0, kacin)
+		_bak("ordugah: " + t, yr != null and hep == yr and not kacin.any(func(a: Rect2) -> bool: return a.has_point(Vector2(yr.origin.x, yr.origin.z))) \
+				and not yerler.any(func(q: Vector3) -> bool: return q.distance_to(yr.origin) < 55.0), "%s yon=%.2f uzaklik=%.0f m, islemci %.0f ms, yayilinca %d ms %d kare" % [yr.origin if yr != null else "yok",
+			yr.basis.get_euler().y if yr != null else 0.0, player.global_position.distance_to(yr.origin) if yr != null else 0.0, ms, Time.get_ticks_msec() - t1, Engine.get_process_frames() - k0])
+		if yr != null:
+			YanIs.kur(ev, t, yr, {"ad": "ord_" + t})
+			yerler.append(yr.origin)

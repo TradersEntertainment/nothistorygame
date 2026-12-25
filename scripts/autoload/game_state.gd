@@ -1109,6 +1109,7 @@ func read_slot(i: int) -> Dictionary:
 
 func save_slot(i: int) -> void:
 	if not _saving_disabled():
+		yol_gd().kazanc_yaz()      # açık dünyada yoldaysa kesedeki akçe ve çanta da yuvaya girer (yolda değilse bir şey yapmaz)
 		_write(SLOT_PATH % i, run_data())
 
 

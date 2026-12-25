@@ -878,7 +878,10 @@ static func dis_kule(p: Node3D, g: Dictionary, lod: int) -> void:
 							var e := (pd[j] - pd[i]).normalized()
 							tas.quad_auto(_v3(q[0], OTH), _v3(q[1], OTH), _v3(q[1], OTH + PARAPET_H), _v3(q[0], OTH + PARAPET_H), Vector3(e.x, 0, e.y) * (1.0 if float(q[2]) == float(pc[0]) else -1.0))
 		_kapak(tas, pi, OTH, true)
-		_disler(tas, pd, pi, OTH + PARAPET_H, seed, gaps, hasar, false)
+		# şehir yüzünde (kenar 0) korkuluk yok: diş de yok (iki diş terasın 1,2 m üstünde havada duruyordu)
+		var dis_bos := gaps.duplicate()
+		dis_bos[0] = [[-9.0, 9.0]]
+		_disler(tas, pd, pi, OTH + PARAPET_H, seed, dis_bos, hasar, false)
 		# ok yarıkları ve silme altı pencere
 		for i in poly.size():
 			var a := poly[i]

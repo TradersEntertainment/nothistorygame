@@ -43,12 +43,14 @@ static func kapi(d: Dressing, r: RandomNumberGenerator, x: float, w: float, h: f
 	# Şimdi: harç zeminli dişli taş söve, kesintisiz tuğla kemer (iki sıra), ortada kilit taşı, üstünde ince silme.
 	var harc := tas.darkened(0.42)
 	var n := maxi(3, int(h / 0.45))
+	var sv: Array = []
 	for sx: float in [-1.0, 1.0]:
 		d.box(Vector3(0.2, h, 0.1), Vector3(x + sx * (w * 0.5 + 0.1), h * 0.5, 0.045), harc)
 		for k in n:
 			var g := 0.2 + 0.07 * (k % 2)
-			d.box(Vector3(g, h / n - 0.022, 0.18), Vector3(x + sx * (w * 0.5 + g * 0.5), (k + 0.5) * h / n, 0.045), tas.darkened(0.04 + r.randf() * 0.14))
+			sv.append([Vector3(g, h / n - 0.022, 0.18), Vector3(x + sx * (w * 0.5 + g * 0.5), (k + 0.5) * h / n, 0.045), tas.darkened(0.04 + r.randf() * 0.14)])
 		d.box(Vector3(0.32, 0.09, 0.22), Vector3(x + sx * (w * 0.5 + 0.13), h - 0.02, 0.055), tas.lightened(0.05))      # üzengi taşı: kemer buna oturur
+	_yontma(d, sv)
 	for k in maxi(7, int(w * 6.5)) | 1:
 		r.randf()      # çağıranın üreteci eskisi kadar ilerlesin (sahnenin dizilimi değişmesin)
 	var rk := RandomNumberGenerator.new()
@@ -87,19 +89,30 @@ static func kapi(d: Dressing, r: RandomNumberGenerator, x: float, w: float, h: f
 ## Zemin sırası: yer yer oynak kesme taşlar. bos: [x0, x1] kapı boşluğu (taş konmaz)
 static func subasman(d: Dressing, r: RandomNumberGenerator, x0: float, x1: float, h: float, tas := TAS, bos := Vector2(99, 99)) -> void:
 	var x := x0
+	var l: Array = []
 	while x < x1 - 0.08:
 		var w := minf(r.randf_range(0.42, 0.85), x1 - x)
 		if x + w < bos.x or x > bos.y:
-			d.box(Vector3(w - 0.025, h * r.randf_range(0.9, 1.06), 0.13 + r.randf() * 0.04), Vector3(x + w * 0.5, h * 0.5, 0.03), tas.darkened(r.randf() * 0.2))
+			l.append([Vector3(w - 0.025, h * r.randf_range(0.9, 1.06), 0.13 + r.randf() * 0.04), Vector3(x + w * 0.5, h * 0.5, 0.0), tas.darkened(r.randf() * 0.2)])
 		x += w
+	if not l.is_empty():
+		_yontma(d, l)
 
 
-## Köşe taşları (iki kenarda, şaşırtmalı)
+## Yontma taşlar (duvarın kendi taş dokusu, pahlı, çevresi harçlı): l = [[boy, yer, renk], …], çerçevenin yerelinde. Tek ağ
+static func _yontma(d: Dressing, l: Array) -> void:
+	var t: Array = l.map(func(s: Array) -> Array: return [s[0], s[1], clampf(0.42 + (s[2] as Color).get_luminance() * 0.98, 0.3, 1.06)])
+	d._isler.append([d._frame, func(n: Node3D) -> void: load("res://scripts/level/mekan_doku.gd").yontma(n, t)])
+
+
+## Köşe taşları (iki kenarda, şaşırtmalı). Duvardan 1,6 cm taşar (4,7 cm taşan, bulanık lekeli düz kutulardı)
 static func koseler(d: Dressing, r: RandomNumberGenerator, yari: float, y0: float, y1: float, tas := TAS) -> void:
+	var l: Array = []
 	for sx: float in [-1.0, 1.0]:
 		for k in int((y1 - y0) / 0.36):
 			var kw := 0.44 if k % 2 == 0 else 0.27
-			d.box(Vector3(kw, 0.335, 0.07), Vector3(sx * (yari - kw * 0.5), y0 + (k + 0.5) * 0.36, 0.012), tas.lightened(r.randf() * 0.1))
+			l.append([Vector3(kw, 0.336, 0.08), Vector3(sx * (yari - kw * 0.5), y0 + (k + 0.5) * 0.36, -0.024), tas.lightened(r.randf() * 0.1)])
+	_yontma(d, l)
 
 
 static func kusak(d: Dressing, r: RandomNumberGenerator, x0: float, x1: float, y: float, sira := 2, renk := TUGLA) -> void:
@@ -405,7 +418,7 @@ static func catlak(d: Dressing, r: RandomNumberGenerator, x: float, y: float, bo
 
 
 ## Ev kitinin (IstEvler) açıkta kalan yan duvarı dümdüz boştu: kat kirişi ve kiriş başları, kepenkli pencereler, zemin katta
-## parmaklıklı ışık deliği, dökülmüş sıva, çatlak. D: duvarın eni, H: saçak, gf: zemin kat; cati: ahşap çatkılı üst kat
+## parmaklıklı ışık deliği, dökülmüş sıva, çatlak. D: duvarın eni, H: saçak, gf: zemin kat; cati: ahşap çıkmalı üst kat (köşe tahtası, hatıl)
 static func yan_duvar(d: Dressing, r: RandomNumberGenerator, D: float, H: float, gf: float, agac: Color, kepenk: Color, siva: Color, cati := false) -> void:
 	var y2 := D * 0.5
 	if H > gf + 0.5:
@@ -427,12 +440,11 @@ static func yan_duvar(d: Dressing, r: RandomNumberGenerator, D: float, H: float,
 		var y0 := gf + 0.1 + fl * 2.7
 		var y1 := minf(y0 + 2.6, H - 0.12)
 		if cati:
-			for x: float in [-y2 + 0.09, y2 - 0.09, (px[0] as float) - 0.95, (px[-1] as float) + 0.95]:
-				d.box(Vector3(0.15, y1 - y0, 0.06), Vector3(clampf(x, -y2 + 0.09, y2 - 0.09), (y0 + y1) * 0.5, 0.015), agac.darkened(r.randf() * 0.12))
-			for s: float in [-1.0, 1.0]:
-				var gx := absf(s * (y2 - 0.12) - ((px[-1] if s > 0.0 else px[0]) as float) - s * 0.95)
-				if gx > 0.5:
-					d.box(Vector3(0.13, Vector2(gx, y1 - y0).length() - 0.1, 0.05), Vector3(s * (y2 - 0.12 - gx * 0.5), (y0 + y1) * 0.5, 0.01), agac.darkened(0.08), Vector3(0, 0, s * rad_to_deg(atan2(gx, y1 - y0))))
+			# köşe tahtaları ve ince hatıllar (dikme ve çapraz payanda Orta Avrupa evi gibi duruyordu)
+			for x: float in [-y2 + 0.07, y2 - 0.07]:
+				d.box(Vector3(0.12, y1 - y0, 0.05), Vector3(x, (y0 + y1) * 0.5, 0.008), agac.darkened(r.randf() * 0.12))
+			for y: float in [y0 + 0.36, y1 - 0.2]:
+				d.box(Vector3(D - 0.26, 0.09, 0.03), Vector3(0, y, 0.002), agac.lightened(0.08))
 		else:
 			for k in 2:
 				var x := r.randf_range(-y2 + 0.8, y2 - 0.8)

@@ -2,7 +2,7 @@ extends RefCounted
 ## Taş kaldırım (Props "cobble"): bütün oyunun sokakları aynı 2,5 m'lik deseni aynı parlaklıkta yineliyordu. Işık kitaplığı
 ## (isik.gd kod()) bu parçayı desenin gölgelendiricisine ekler; malzeme StandardMaterial3D kalır (ıslaklık kodu onu değiştirir).
 ## Yalnız üst yüzde: dönük ikinci desen bölge bölge (dikiş toprakla kapanır), iki ölçekli ton, derzde toprak ve ot, toprağa gömülen
-## çökük taşlar, nemli yama, ince taş ve yakında saman. Ek yük: üç doku okuması. KALDIRIM0=1: eski görünüş.
+## çökük taşlar, nemli yama, ince taş ve yakında saman. Ek yük: üç doku okuması, yakında bir de kabartı için. KALDIRIM0=1: eski görünüş.
 
 static var acik := not OS.has_environment("KALDIRIM0")
 const GURULTU := "res://assets/textures/zemin_gurultu.png"
@@ -15,22 +15,31 @@ vec3 is_kaldirim(vec3 at, vec3 renk, sampler2D desen, vec2 uv, float olc, float 
 	vec4 b = texture(is_gur, p / 13.0);
 	vec4 k = texture(is_gur, vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) / 2.6 + 0.31);
 	float sec = b.r + (k.r - 0.5) * 0.22;
-	vec3 t2 = texture(desen, vec2(-uv.y, uv.x) * 0.87 + vec2(0.37, 0.61)).rgb;
+	vec3 t2 = texture(desen, vec2(-uv.y, uv.x) * 1.38 + vec2(0.37, 0.61)).rgb;      // ikinci bölge daha ufak taşlı (her yer aynı boydaydı)
+	float mip = log2(max(length(dFdx(uv)), length(dFdy(uv))) * float(textureSize(desen, 0).x) + 0.0001);
 	vec3 t = mix(at, t2, smoothstep(0.485, 0.515, sec));
 	float dikis = 1.0 - smoothstep(0.0, 0.05, abs(sec - 0.5));
 	float l = dot(t, vec3(0.2126, 0.7152, 0.0722));
 	float derz = 1.0 - smoothstep(0.28, 0.42, l);      // değerler sRGB (isik.gd ALBEDO'yu sonda doğrusala çevirir): derz ~0,24, taş ~0,55
 	float yakin = 1.0 - smoothstep(9.0, 26.0, uzak);
+	// kabartı: taşın bir kenarı ışık, öbür kenarı gölge alır (döşeme yere serilmiş resim gibi düzdü)
+	float kab = 0.0;
+	if (uzak < 18.0) {
+		vec2 u2 = uv + vec2(0.0085, 0.006);
+		vec3 y2 = sec < 0.5 ? textureLod(desen, u2, max(mip, 0.0)).rgb : textureLod(desen, vec2(-u2.y, u2.x) * 1.38 + vec2(0.37, 0.61), max(mip + 0.46, 0.0)).rgb;
+		kab = clamp(l - dot(y2, vec3(0.2126, 0.7152, 0.0722)), -0.28, 0.20) * (1.0 - smoothstep(5.0, 18.0, uzak));
+	}
 	// taşın tonu: 4-6 m'lik geniş dalga, taş boyunda leke; bir bölüm sıcak, bir bölüm soğuk
 	t *= (0.70 + 0.60 * b.g) * (0.86 + 0.30 * k.g);
 	t *= mix(vec3(1.06, 1.0, 0.90), vec3(0.93, 1.0, 1.07), smoothstep(0.35, 0.65, k.r * 0.5 + b.r * 0.5));
 	// toprak önce derze, sonra taşın üstüne yayılır: yer yer gömülmüş, çökmüş taş
 	vec3 toprak = vec3(0.500, 0.432, 0.340) * (0.80 + 0.40 * k.g);
 	float ort = smoothstep(0.46, 0.84, (1.0 - b.g) * 0.78 + (k.r - 0.5) * 0.28 + derz * 0.16 + dikis * 0.10 + 0.08);
-	t = mix(t, toprak * mix(1.0, 0.76, derz), max(ort * 0.78, derz * 0.88));      // derz kuru toprak dolu (siyah çizgi çatlak çamur gibi okunuyordu)
+	t = mix(t, toprak * mix(1.0, 0.86, derz), max(ort * 0.78, derz * 0.88));      // derz kuru toprak dolu (siyah çizgi çatlak çamur gibi okunuyordu)
 	// derzde ot ve yosun, kümeler hâlinde
 	float ot = derz * smoothstep(0.55, 0.68, b.r * 0.55 + k.g * 0.45) * (1.0 - ort * 0.5);
 	t = mix(t, vec3(0.290, 0.330, 0.170) * (0.8 + 0.5 * k.b), ot * 0.75);
+	t *= 1.0 + kab * 1.0 * (1.0 - 0.55 * ort);
 	// nemli, koyu yama
 	float nem = smoothstep(0.58, 0.76, b.g * 0.75 + (1.0 - k.r) * 0.25);
 	t *= 1.0 - 0.15 * nem;

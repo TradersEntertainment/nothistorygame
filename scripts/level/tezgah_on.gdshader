@@ -62,9 +62,9 @@ void fragment() {
 		float bel = exp(-pow((to_w.y - 0.86) * 9.0, 2.0));
 		// kenarda cila gitmiş, açık ağaç
 		float as = smoothstep(0.012, 0.0, kenar - az * 0.045 - 0.006 * (alt + bel)) * smoothstep(-0.05, 0.10, az + 0.10 * alt + 0.06 * bel);
-		as = max(as, smoothstep(0.13, 0.20, az + 0.09 * alt) * 0.8);
-		vec3 ham = vec3(0.420, 0.270, 0.145) * (1.0 + n2 * 2.0 + n3);
-		r = mix(r, ham, clamp(as, 0.0, 1.0) * 0.80);
+		as = max(as, smoothstep(0.165, 0.26, az + 0.09 * alt) * 0.55);
+		vec3 ham = vec3(0.340, 0.205, 0.108) * (1.0 + n2 * 2.0 + n3);
+		r = mix(r, ham, clamp(as, 0.0, 1.0) * 0.62);
 		pur = mix(pur, 0.86, as);
 		// ayakkabı: kara lastik çizgileri, ezik
 		for (int k = 0; k < 3; k++) {

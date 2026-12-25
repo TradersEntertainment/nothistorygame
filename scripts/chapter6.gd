@@ -1284,6 +1284,7 @@ func _labyrinth_fail() -> void:
 	# Zindan gerçekten görünsün: hücrede uyanır, Niko parmaklığın önünde (karanlıkta konuşulmasın)
 	var surdan := not _icte(player.global_position)
 	player.global_position = ByzCity.CELL_START + Vector3(0, 0.05, 0)
+	city.hucre_kapat()      # zindana atılan Tolga'nın hücresinin kapısı ardına kadar açık duruyordu
 	if surdan:
 		await city.alan_gecis(player.global_position)      # hücre 440 m içeride: zemin çarpışması orada kurulsun
 	city.niko.position = ByzCity.NIKO_CELL

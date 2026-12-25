@@ -119,7 +119,7 @@ func _wake(i: int) -> void:
 	if sp.has("crew"):
 		_pc(sp).suppress(int(sp["crew"]), true)
 	for ref: Array in sp.get("still", []):
-		var mmi := ref[0] as MultiMeshInstance3D
+		var mmi: MultiMeshInstance3D = ref[0] as MultiMeshInstance3D if is_instance_valid(ref[0]) else null
 		if is_instance_valid(mmi):
 			if not st.has("saved"):
 				st["saved"] = []
@@ -159,7 +159,7 @@ func _release(i: int) -> void:
 	if str(sp["do"]) == "spar":
 		_live.erase(i)
 		return
-	var p := st["p"] as Person
+	var p: Person = st["p"] as Person if is_instance_valid(st["p"]) else null
 	if is_instance_valid(st.get("walk")):
 		(st["walk"] as Node).queue_free()
 	if is_instance_valid(st.get("load")):
@@ -169,7 +169,7 @@ func _release(i: int) -> void:
 	if sp.has("crew"):
 		_pc(sp).suppress(int(sp["crew"]), false)
 	for ref: Array in st.get("saved", []):
-		var mmi := ref[0] as MultiMeshInstance3D
+		var mmi: MultiMeshInstance3D = ref[0] as MultiMeshInstance3D if is_instance_valid(ref[0]) else null
 		if is_instance_valid(mmi):
 			mmi.multimesh.set_instance_transform(int(ref[1]), ref[2])
 			_kutu(mmi, int(ref[1]), true)
@@ -184,7 +184,7 @@ func _tick(i: int, st: Dictionary, delta: float) -> void:
 	if st.has("duels"):
 		_leash(st, delta)
 		return
-	var p := st["p"] as Person
+	var p: Person = st["p"] as Person if is_instance_valid(st["p"]) else null
 	if not is_instance_valid(p) or p.rig == null:
 		return
 	var sp: Dictionary = spots[i]
@@ -324,7 +324,7 @@ func _hauler(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> void:
 				var ld := st["load"] as Node3D
 				ld.global_position = p.global_position + p.global_basis.z * 0.6 + Vector3(0, 0.15, 0)
 				var stay := ld
-				get_tree().create_timer(6.0).timeout.connect(func():
+				get_tree().create_timer(6.0, false).timeout.connect(func():
 					if is_instance_valid(stay):
 						stay.queue_free())
 				st.erase("load")
@@ -387,7 +387,7 @@ func _wake_spar(i: int) -> void:
 ## Çift talim yerinden uzaklaşmasın (yan adımlarla kayıp gidiyorlardı; TrainingYard'daki gibi)
 func _leash(st: Dictionary, delta: float) -> void:
 	for dd in st["duels"]:
-		var d := dd as Duelist
+		var d: Duelist = dd as Duelist if is_instance_valid(dd) else null
 		if not is_instance_valid(d):
 			continue
 		var home: Vector3 = d.get_meta("home")
@@ -575,7 +575,7 @@ func _arrow(from: Vector3, to: Vector3, t: float, outgoing: bool, delay := 0.0) 
 func _fly(delta: float) -> void:
 	for k in range(_flying.size() - 1, -1, -1):
 		var a: Array = _flying[k]
-		var n := a[0] as Node3D
+		var n: Node3D = a[0] as Node3D if is_instance_valid(a[0]) else null
 		if not is_instance_valid(n):
 			_flying.remove_at(k)
 			continue
@@ -634,7 +634,7 @@ func _oil_lever(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> void
 
 
 func _pour(lever: Person, c: Dictionary) -> void:
-	var pivot := c["pivot"] as Node3D
+	var pivot: Node3D = c["pivot"] as Node3D if is_instance_valid(c["pivot"]) else null
 	var node := c["node"] as Node3D
 	if not is_instance_valid(pivot) or pivot.has_meta("pouring"):
 		return
@@ -679,7 +679,7 @@ func _pour(lever: Person, c: Dictionary) -> void:
 	st.tween_interval(1.2)
 	st.tween_property(stream, "scale", Vector3(0.05, length, 0.05), 0.35)
 	st.tween_callback(stream.queue_free)
-	get_tree().create_timer(0.6).timeout.connect(func():
+	get_tree().create_timer(0.6, false).timeout.connect(func():
 		if not is_inside_tree():
 			return
 		var cam := get_viewport().get_camera_3d()
@@ -690,7 +690,7 @@ func _pour(lever: Person, c: Dictionary) -> void:
 			Vfx.dust(self, to_local(from.lerp(to, 0.25 + k * 0.25)), 0.3)
 		Vfx.dust(self, to_local(to) + Vector3(0, 0.3, 0), 1.2)
 		var puff := Vfx.steam(self, to_local(to) + Vector3(0, 0.2, 0))
-		get_tree().create_timer(4.0).timeout.connect(func():
+		get_tree().create_timer(4.0, false).timeout.connect(func():
 			if is_instance_valid(puff):
 				puff.queue_free()))
 
@@ -756,7 +756,7 @@ func _oil_carrier(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> vo
 			var ci := int(sp.get("cauldron", -1))
 			if ci >= 0 and ci < oil.size() and is_instance_valid(oil[ci]["node"]):
 				var puff := Vfx.steam(oil[ci]["node"], Vector3(0, 1.3, 0))
-				get_tree().create_timer(2.0).timeout.connect(func():
+				get_tree().create_timer(2.0, false).timeout.connect(func():
 					if is_instance_valid(puff):
 						puff.queue_free())
 			p.rig.activity = ""

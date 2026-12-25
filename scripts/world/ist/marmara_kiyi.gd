@@ -165,12 +165,11 @@ static func build_ahirkapi(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	var fx := 6.4
 	var fz := -T * 0.5 - 0.02
 	var fy := 0.35
-	IstMk.S(root, Vector3(3.2, 3.4, 0.7), Vector3(fx, fy - 0.4, fz - 0.35), IstMk.MARBLE, "marble")
-	IstMk.V(root, Vector3(1.6, 1.8, 0.06), Vector3(fx, fy + 0.5, fz - 0.7 - 0.03), IstMk.DARK)
-	IstMk.ARCH(root, Vector3(fx, fy + 2.3, fz - 0.74), 0.8, 0.3, 0.1, IstMk.MARBLE_GREY, "marble", 9)
-	IstMk.CYR(root, 0.06, 0.4, Vector3(fx, fy + 1.1, fz - 0.9), IstMk.STONE_DK, Vector3(90, 0, 0), "", 6)
-	IstMk.S(root, Vector3(2.4, 0.9, 1.2), Vector3(fx, fy - 0.4, fz - 1.3), IstMk.MARBLE_GREY, "marble")
-	IstMk.V(root, Vector3(2.0, 0.04, 0.8), Vector3(fx, fy + 0.5, fz - 1.3), Color("4a86a0"))
+	# meydanlardaki duvar çeşmesinin aynısı (eskisinin nişi kara bir levhaydı, açık kapı sanılıyordu)
+	var cs := IstMk.root(root, "KapiCesmesi")
+	cs.position = Vector3(fx, fy - 0.06, fz - 0.62)
+	cs.rotation.y = PI
+	Ayrinti.build("cesme", cs, 1.25, 0)
 	# rıhtımda fener direği
 	IstMk.CY(root, 0.09, 3.2, Vector3(-4.6, 0.0, T * 0.5 + 1.2), IstMk.WOOD_DK, "wood", 6, true)
 	Props.cyl(root, 0.1, 0.26, Vector3(-4.6, 3.22, T * 0.5 + 1.2), IstMk.DARK, Vector3.ZERO, 8, 0.19)      # demir sepet
@@ -385,6 +384,17 @@ static func climbs_kayikhane(k: float = 0.5) -> Array:
 
 
 # ============================================================= AĞ SEHPALARI ======================================
+## Parçanın dibindeki en alçak zemin (host yerelinde; IstSehir'in "zemin" işlevi yoksa 0)
+static func _zm(host: Node3D, x: float, z: float, r: float) -> float:
+	var fn: Callable = host.get_meta("zemin", Callable())
+	if not fn.is_valid():
+		return 0.0
+	var y: float = fn.call(x, z)
+	for o: Vector2 in [Vector2(-r, -r), Vector2(r, -r), Vector2(-r, r), Vector2(r, r)]:
+		y = minf(y, float(fn.call(x + o.x, z + o.y)))
+	return clampf(y, -2.5, 1.0)
+
+
 static func build_agsehpa(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	var root := IstMk.root(host, "AgSehpalari")
 	if lod >= 2:
@@ -413,9 +423,9 @@ static func build_agsehpa(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	IstMk.CY(root, 0.08, 2.0, Vector3(10.4, 1.2, 0.8), IstMk.WOOD_DK, "wood", 6, true)
 	DON.ag_yigini(root, Vector3(9.2, 1.2, -0.6), Vector3(1.0, 0.45, 0.9), 8)
 	IstMk.CY(root, 0.2, 0.45, Vector3(9.6, 1.2, 0.6), IstMk.WOOD, "wood", 8, true)
-	# yerde: indirilmiş ağ yığını, kova
-	DON.ag_yigini(root, Vector3(-5.0, 0.0, 6.5), Vector3(2.4, 0.42, 1.6), 14)
-	IstMk.CY(root, 0.25, 0.4, Vector3(-2.0, 0.0, 6.2), IstMk.WOOD, "wood", 8, true)
+	# yerde: indirilmiş ağ yığını, kova (düzlüğün dışında kalırlar: kendi yerlerinin zeminine oturur, yarım metre havadaydılar)
+	DON.ag_yigini(root, Vector3(-5.0, _zm(host, -5.0, 6.5, 1.1) - 0.03, 6.5), Vector3(2.4, 0.42, 1.6), 14)
+	IstMk.CY(root, 0.25, 0.4, Vector3(-2.0, _zm(host, -2.0, 6.2, 0.2), 6.2), IstMk.WOOD, "wood", 8, true)
 
 
 static func perches_agsehpa(k: float = 0.5) -> Array:

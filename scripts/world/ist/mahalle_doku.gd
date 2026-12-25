@@ -30,8 +30,8 @@ const R_MESE := Color("8c8270")
 const R_YOL := Color("8a8372")
 const SOKAK_IZ := preload("res://scripts/world/ist/sokak_iz.gd")
 const MODEL := preload("res://scripts/world/ist/ayrinti_model.gd")
-const R_TOPRAK := Color("8a785c")
-const R_CAMUR := Color("75654e")
+const R_TOPRAK := Color("96876e")
+const R_CAMUR := Color("82745e")
 const R_AVLU := Color("83775f")
 const R_SAVUNMA := Color("8a7d67")
 
@@ -153,12 +153,19 @@ func zemin_y(k: int, x: float, z: float) -> float:
 	return _zy(x, z) + (0.035 if _dolgu_k.has(k) else 0.0)
 
 
+## Zemin katmanının yakındaki yüksekliği: oyuncunun bastığı arazi ağının (6 m) 6 cm üstü. Kaba ağların (150 m'den uzakta 12 m,
+## 700 m'den uzakta 24 m'lik hücreler) farkı _kaldirma ile normale yazılır, gölgelendirici yalnız uzakta ekler: hepsi buraya
+## katılınca yokuşlarda sokak, avlu ve üstündeki eşya yerden 0,5–2,2 m yukarıda duruyor, kenarından toprak sarkıyordu.
 func _zy(x: float, z: float) -> float:
-	var y := IstGeo.h(x, z)
-	y = maxf(y, _bol_h(_yh6, 6.0, _gn.x, x, z))
-	y = maxf(y, _bol_h(_yh12, 12.0, _gn.y, x, z))
-	y = maxf(y, _bol_h(_yh24, 24.0, _gn.z, x, z))
-	return y + 0.06
+	return maxf(IstGeo.h(x, z), _bol_h(_yh6, 6.0, _gn.x, x, z)) + 0.06
+
+
+const KALDIR_EN := 4.0
+## Normalin içinde iki kaldırma payı: x orta uzaklık (12 m ağ), z uzak (24 m ağ). y: _zy'nin verdiği yükseklik
+func _kaldirma(x: float, z: float, y: float) -> Vector3:
+	var o := maxf(_bol_h(_yh12, 12.0, _gn.y, x, z) + 0.06 - y, 0.0)
+	var u := maxf(_bol_h(_yh24, 24.0, _gn.z, x, z) + 0.06 - y - o, 0.0)
+	return Vector3(minf(o / KALDIR_EN, 1.0), 1.0, minf(u / KALDIR_EN, 1.0)).normalized()
 
 
 ## Hücre türü: 0 yok, 1 taş (döşeme), 2 kaldırım, 3 toprak, 4 savunma, 5 avlu
@@ -297,18 +304,21 @@ func _zemin_hesapla() -> Dictionary:
 	ys.resize(nx * nz)
 	var cs := PackedColorArray()
 	cs.resize(nx * nz)
+	var kl := PackedVector3Array()
+	kl.resize(nx * nz)
 	for k in nx * nz:
 		if (k & 16383) == 0:
 			LoadingScreen.nabiz("doku")
 		if w[k] > 0.0:
 			var cc := sk.cell_c(k % nx, k / nx)
 			ys[k] = _zy(cc.x, cc.y)
+			kl[k] = _kaldirma(cc.x, cc.y, ys[k])
 			# G22b: dolgu hücreleri (eski hub dairesi): bölümde arazi hub düzleminin 5 cm altında (IstBaglama yaması), uçuşta
 			# 12 cm (IstGeo.duzle); zemin katmanı ikisinin de üstünde kalsın
 			if ek_yok.has(k):
 				ys[k] += 0.035
 			cs[k] = _renk(tur[k], cc) if tur[k] != 0 else R_KIYI
-	var gruplar := {}                 # Vector2i → 4 × [verts, cols]: taş içi, toprak içi, taş kıyısı, toprak kıyısı
+	var gruplar := {}                 # Vector2i → 4 × [verts, cols, kaldırma]: taş içi, toprak içi, taş kıyısı, toprak kıyısı
 	var n_kare := 0
 	var G := IstSokak.G
 	for j in nz - 1:
@@ -324,7 +334,7 @@ func _zemin_hesapla() -> Dictionary:
 			if not gruplar.has(ck):
 				gruplar[ck] = []
 				for q in 4:
-					(gruplar[ck] as Array).append([PackedVector3Array(), PackedColorArray()])
+					(gruplar[ck] as Array).append([PackedVector3Array(), PackedColorArray(), PackedVector3Array()])
 			var cen := Vector2((ck.x + 0.5) * ZEMIN_HUCRE, (ck.y + 0.5) * ZEMIN_HUCRE)
 			var q0 := p0 - cen
 			var ws_en := maxf(maxf(ws[ks[0]], ws[ks[1]]), maxf(ws[ks[2]], ws[ks[3]]))
@@ -338,10 +348,16 @@ func _zemin_hesapla() -> Dictionary:
 				var g: Array = gruplar[ck][kat if (ws_az if kat == 0 else w_az) > 0.93 else kat + 2]
 				var vv: PackedVector3Array = g[0]
 				var cc: PackedColorArray = g[1]
+				var nn: PackedVector3Array = g[2]
 				var pv: Array = []
 				var pc: Array = []
 				for q in 4:
 					var kq: int = ks[q]
+					if kl[kq] == Vector3.ZERO:      # payı 0 olan dış köşe: yüksekliği hesaplanmamıştı (y 0), örtünün kenarı yere kadar damlıyordu
+						var dc := sk.cell_c(kq % nx, kq / nx)
+						ys[kq] = _zy(dc.x, dc.y)
+						kl[kq] = _kaldirma(dc.x, dc.y, ys[kq])
+						cs[kq] = R_KIYI
 					var tq := tur[kq]
 					var c := cs[kq]
 					if kat == 0:
@@ -357,8 +373,10 @@ func _zemin_hesapla() -> Dictionary:
 				for f: int in [0, 1, 2, 0, 2, 3]:
 					vv.append(pv[f])
 					cc.append(pc[f])
+					nn.append(kl[ks[f]])
 				g[0] = vv
 				g[1] = cc
+				g[2] = nn
 			n_kare += 1
 	stats["zemin_kare"] = n_kare
 	return gruplar
@@ -377,13 +395,10 @@ func _zemin_kur(gruplar: Dictionary) -> void:
 			var vv: PackedVector3Array = g[0]
 			if vv.is_empty():
 				continue
-			var nn := PackedVector3Array()
-			nn.resize(vv.size())
-			nn.fill(Vector3.UP)
 			var arr := []
 			arr.resize(Mesh.ARRAY_MAX)
 			arr[Mesh.ARRAY_VERTEX] = vv
-			arr[Mesh.ARRAY_NORMAL] = nn
+			arr[Mesh.ARRAY_NORMAL] = g[2]          # kaldırma payı (gölgelendirici normali yukarı çevirir)
 			arr[Mesh.ARRAY_COLOR] = g[1]
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 			am.surface_set_material(am.get_surface_count() - 1, _zm[idx])
@@ -428,7 +443,10 @@ uniform vec3 carpan = vec3(1.0);
 uniform vec3 gok = vec3(0.0);
 uniform vec3 toprak : source_color = vec3(0.52, 0.44, 0.34);
 varying vec3 wp;
-void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	//KALDIR
+}
 void fragment() {
 	vec2 p = wp.xz;
 	vec2 g1 = texture(gurultu, p / 13.0).rg;
@@ -450,14 +468,21 @@ void fragment() {
 """
 const TAS_KIYI := "float a = COLOR.a + ((g1.x - 0.5) * 0.45 + (g2.x - 0.5) * 0.4 - derz * 0.08) * (1.0 - 0.7 * smoothstep(60.0, 260.0, uz)); if (a < 0.42) discard;"
 const TOPRAK_KIYI := "{ float ka = COLOR.a + ((W.x - 0.5) * 0.6 + (T.y - 0.5) * 0.35) * (1.0 - 0.7 * smoothstep(60.0, 260.0, dist)); if (ka < 0.38) discard; }"
+## Uzakta arazinin kaba ağı sokağın üstüne çıkmasın diye katman yükselir (yakında payı sıfır)
+const KALDIR_KOD := """{
+		float ku = distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xz, CAMERA_POSITION_WORLD.xz);
+		vec2 kp = NORMAL.xz / max(NORMAL.y, 0.2) * 4.0;      // KALDIR_EN
+		VERTEX.y += kp.x * smoothstep(70.0, 135.0, ku) + kp.y * smoothstep(450.0, 660.0, ku);
+		NORMAL = vec3(0.0, 1.0, 0.0);
+	}"""
 const R_KIYI := Color("7b6e52")      # toprağın dış kıyısı: kuru toprağa karışır (yeşili küçük yamaları ve taşlarını turkuaza boyuyordu)
 
 
 ## Döşeme malzemesi (kapi_yolu.gd de kullanır). kiyi: köşe alfasıyla eriyen kenar
-static func tas_malzeme(kiyi := false) -> ShaderMaterial:
+static func tas_malzeme(kiyi := false, kaldir := false) -> ShaderMaterial:
 	var sm := ShaderMaterial.new()
 	var ks := Shader.new()
-	ks.code = TAS_KOD.replace("//KIYI", TAS_KIYI if kiyi else "")
+	ks.code = TAS_KOD.replace("//KIYI", TAS_KIYI if kiyi else "").replace("//KALDIR", KALDIR_KOD if kaldir else "")
 	sm.shader = ks
 	var dt := dosek_tex()
 	var da := World1453._avg(dt)
@@ -471,7 +496,7 @@ static func tas_malzeme(kiyi := false) -> ShaderMaterial:
 
 func _zemin_mat(tas: bool, kiyi := false) -> Material:
 	if tas:
-		return tas_malzeme(kiyi)
+		return tas_malzeme(kiyi, true)
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.vertex_color_is_srgb = true
@@ -496,10 +521,12 @@ func _zemin_mat(tas: bool, kiyi := false) -> Material:
 		zm.set_shader_parameter("ot_carpan", 0.6)
 		zm.set_shader_parameter("cakil_carpan", 0.3)      # her odun yığınının altı arnavut kaldırımı gibiydi
 		zm.set_shader_parameter("cignenme", 0.85)
+		zm.set_shader_parameter("c_toprak", Color("8c7a62"))      # sokak toprağı arazinin tozlu tonunda: kaldırım boyunca kızıl kahve bir şerit uzanıyordu
 		# alçak güneşte taş ve evler gibi aydınlansın (düz Lambert zemini mor-siyah bırakıyordu)
 		var zs := Shader.new()
 		zs.code = (zm.shader as Shader).code.replace("diffuse_lambert", "diffuse_toon").replace("//YAMA_KENAR", (TOPRAK_KIYI if kiyi else "") + "\n\tEMISSION = clamp(c, vec3(0.0), vec3(1.0)) * gok;") \
-			.replace("uniform float kar = 0.0;", "uniform vec3 gok = vec3(0.0);\nuniform float kar = 0.0;")
+			.replace("uniform float kar = 0.0;", "uniform vec3 gok = vec3(0.0);\nuniform float kar = 0.0;") \
+			.replace("void vertex() {", "void vertex() {\n" + KALDIR_KOD)
 		zm.shader = zs
 		return zm
 	return m

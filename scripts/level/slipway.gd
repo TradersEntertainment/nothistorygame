@@ -793,7 +793,8 @@ void fragment() {
 	float r = clamp(1.0 - dot(d, d), 0.0, 1.0);
 	float drift = 0.85 + 0.15 * sin(TIME * 0.1 + UV.x * 6.0);
 	ALBEDO = tint.rgb * mix(vec3(1.0), vec3(0.07, 0.09, 0.14), gece);      // ışıksız gölgelendirici: gece beyaz parlamasın
-	ALPHA = r * r * 0.32 * drift * yogun;
+	// Yatık dörtgene yandan bakınca ince, boydan boya açık bir çizgi oluyordu (denizdeki göz suya yakın): o açıda söner
+	ALPHA = r * r * 0.32 * drift * yogun * smoothstep(0.03, 0.22, abs(dot(NORMAL, VIEW)));
 }"""
 	var m := ShaderMaterial.new()
 	m.shader = sh

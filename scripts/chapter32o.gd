@@ -162,6 +162,7 @@ func _ready() -> void:
 	Trespass.attach(self, player, hud)
 	_save_night()
 	walls.make_day()
+	get_tree().create_timer(0.3).timeout.connect(func() -> void: load("res://scripts/level/savas_alani.gd").pus_ac(walls))
 	walls.field.bombard = true
 	walls.set_repair(LandWalls.STAGES - 2)       # gedikte gece örülmüş barikat
 	gun = walls.build_great_gun()
@@ -1365,11 +1366,11 @@ func _guns() -> void:
 	player.global_position = gun.position + Vector3(3.2, 0.05, 7.4)
 	topcu.face_toward(player.global_position)
 	player.face(topcu.global_position + Vector3(0, 1.5, 0))
-	await hud.fade_to(0.0, 0.6)
 	# Bölüm 17o: Koco'nun fustasını Tolga'nın güllesi vurduysa Ali onu nişancısı olarak hatırlar
 	_marksman = GameState.flags.get("siege_gun_hit", false)
 	if _marksman:
-		_yamak_kur()
+		_yamak_kur()      # perde açılmadan: yamaklar Ali konuşurken namlunun ağzında birden beliriyordu
+	await hud.fade_to(0.0, 0.6)
 	await hud.say("SPK_TOPCU", "D32O_TP_01_HIT" if _marksman else "D32O_TP_01")
 	await hud.say("SPK_TOLGA", "D32O_T_TP1")
 	await hud.say("SPK_TOPCU", "D32O_TP_02")
@@ -2064,6 +2065,8 @@ func _yuru_surucu() -> void:
 	var bekle := 0.0
 	while phase == "rungs" and rungs < RUNGS:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		bekle += get_process_delta_time()
 		if _rung_iyi:
 			var r0 := rungs + bad_rungs

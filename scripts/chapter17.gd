@@ -710,6 +710,8 @@ func _coco_hit() -> void:
 	while boat_d < _total - REST_BACK:
 		boat_d = move_toward(boat_d, _total - REST_BACK, 3.0 * get_process_delta_time())
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 	await get_tree().create_timer(1.2, false).timeout
 	await hud.say("SPK_TOLGA", "D17_T_HIT")
 

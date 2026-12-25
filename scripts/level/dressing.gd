@@ -776,22 +776,13 @@ func cart(p: Vector3) -> void:
 
 
 func well(p: Vector3) -> void:
-	var s := _pick(STONE).lerp(Color("857a66"), 0.62)      # yeni kesilmiş ak mermer gibi parlıyordu: güneş ve el yemiş taş
+	_pick(STONE)      # rastgele sıra aynı kalsın
 	# ASCI 44: düz silindir bilezik yerine şaşırtmalı üç sıra kesme taş, aşınmış bilezik, çıkrık, ip ve kova.
 	# Kendi rastgelesi: çağıranın dizilimi değişmesin
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(p.snapped(Vector3.ONE * 0.01))
-	cyl(0.72, 0.012, p + Vector3(0, 0.788, 0), Color("0c1216"), Vector3.ZERO, 24)      # karanlık ağız dolgu silindirin üstünde (altında kalınca kuyu taşla dolu görünüyordu)
-	cyl(0.86, 0.78, p + Vector3(0, 0.39, 0), s.darkened(0.45), Vector3.ZERO, 24)
-	for kat in 3:
-		for k in 13:
-			var a := TAU * (k + 0.5 * (kat % 2)) / 13.0
-			var h := 0.245
-			box(Vector3(0.405, h - 0.015 - r.randf() * 0.02, 0.14 + r.randf() * 0.05), p + Vector3(sin(a) * 0.84, 0.125 + kat * 0.25, cos(a) * 0.84),
-				s.darkened(r.randf() * 0.24).lerp(Color("5d6147"), [0.34, 0.12, 0.0][kat] * (0.6 + 0.4 * sin(k * 1.9))), Vector3(0, rad_to_deg(a), 0))
-	for k in 11:
-		var a := TAU * k / 11.0
-		box(Vector3(0.49 + r.randf() * 0.03, 0.13, 0.27), p + Vector3(sin(a) * 0.82, 0.81, cos(a) * 0.82), s.lightened(0.06 + r.randf() * 0.08), Vector3(0, rad_to_deg(a), 0))
+	# Ağız: 44b avlusuyla ortak parça (şaşırtmalı kutu taşlar, içinde siyah disk vardı): kaba yontu taş, ip oluğu, yosun, içi derin
+	_isler.append([_frame * Transform3D(Basis(), p), load("res://scripts/level/kuyu_agzi.gd").kur.bind(4401 + posmod(hash(p.snapped(Vector3.ONE * 0.01)), 3), {"R": 0.92, "r": 0.7, "h": 0.87})])
 	for sx: float in [-0.8, 0.8]:
 		box(Vector3(0.13, 1.75, 0.13), p + Vector3(sx, 1.72, 0), Color("6b4a2e").darkened(r.randf() * 0.12))
 		for sz: float in [-1.0, 1.0]:
@@ -846,7 +837,10 @@ func firewood(p: Vector3) -> void:
 			cyl(0.1, 1.1, p + Vector3(-0.4 + k * 0.2 + row * 0.1, 0.1 + row * 0.18, 0.3), Color("7a5a3a").darkened(rng.randf() * 0.2), Vector3(90, rng.randf_range(-6, 6), 0), 6)
 	box(Vector3(0.9, 0.06, 0.06), p + Vector3(0, 0.3, 0.86), Color("6b4a2e"))
 	_sessiz = false
-	solid(Vector3(1.1, 0.6, 1.1), p + Vector3(0, 0.3, 0.3))
+	if Mutfak.acik() and not kagni:
+		solid(Vector3(1.15, 0.6, 0.48), p + Vector3(0, 0.3, 0.25))
+	else:
+		solid(Vector3(1.1, 0.6, 1.1), p + Vector3(0, 0.3, 0.3))
 
 
 func pot_plant(p: Vector3, big := false) -> void:

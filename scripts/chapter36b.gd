@@ -902,6 +902,8 @@ func _burn_phase() -> void:
 	while bekle < 8.0 and not _walking.is_empty():
 		bekle += get_process_delta_time()
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 	await hud.say("SPK_GIUST", "D36_G_BURN")
 	await _take_torch()
 	await hud.say("SPK_TOLGA", "D36_T_TORCH")
@@ -1329,7 +1331,7 @@ func _atlilar(delta: float) -> void:
 	var kosan := 0
 	var yakin := INF
 	for i in riders.size():
-		var h := riders[i] as Horse
+		var h: Horse = riders[i] as Horse if is_instance_valid(riders[i]) else null
 		if not is_instance_valid(h):
 			continue
 		if _donen.has(i):

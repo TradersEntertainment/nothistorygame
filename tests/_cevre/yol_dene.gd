@@ -1,12 +1,13 @@
 extends "res://tests/_cevre/yol_p3_tam.gd"
 ## YOL BOTU: 24o'nun bitişinden 25'in ilk sözüne kadar oyunu oyuncunun gözünden, gerçek tuşla yürüyerek oynar ve yolun yedi hâlini
 ## sınar. Yol açık/kapalı kuralı zorlanmaz: ekranda koşan oyunda nasılsa öyle.
-##   bash C:/oyun/arac/yolbot.sh        (üç ayrı açılış, aynı kayıt klasörü: 1, 4, 2; --asama=3: 43O.2, aranan Tolga)
+##   bash C:/oyun/arac/yolbot.sh        (dört ayrı açılış, aynı kayıt klasörü: 1, 4, 2, 5; --asama=3: 43O.2, aranan Tolga)
 ## --asama=1  24o biter → ateş → 43o (otağdaki görev bölümün kendi botuyla oynanır) → çadır → 25 → mutfak, ilk söz      (1. hâl)
 ##            menü sayfaları, "Yolun başına dön" (6), yuvaya yazma
 ## --asama=4  1'in yazdığı yuvadan açma (4), yolda pencere kapatma (3'ün ilk yarısı)
-## --asama=2  "Devam et" (3), yolda ana menüye çıkıp devam (2), "Yolu geç", yol parçası olmayan eski kayıt (5),
-##            Vaka Dosyası'ndan geri dönüş (7), girdap satırı (küçük sahte bölümlerle), tablonun tarihleri
+## --asama=2  "Devam et" (3), yolda ana menüye çıkıp devam (2), "Yolu geç"
+## --asama=5  yol parçası olmayan eski kayıt (5), Vaka Dosyası'ndan geri dönüş (7), girdap satırı (küçük sahte bölümlerle),
+##            tablonun tarihleri
 ## --asama=tarih  yalnız tarihler (başsız koşar)
 ## Satırlar "YP …"; kareler C:/oyun/kare/ajan/acikdunya/
 const KARE := "C:/oyun/kare/ajan/acikdunya/"
@@ -121,6 +122,7 @@ func _menu(ad: String, basilacak: Array) -> void:
 ## Dinlenme yerinde gerçek E; yeni bölüm oynanana dek bekler, süreleri yazar
 func _uyu(m: Node, on: String, n_ad: String) -> Node:
 	var pl: Player = m.player
+	await _kadar(func() -> bool: return pl.focus_id == Y.ODAK and m.hud.prompt_text() != "", 4.0)
 	await _bek(0.4)
 	_bak(on + " durakta istem", pl.focus_id == Y.ODAK and m.hud.prompt_text() != "", [pl.focus_id, m.hud.prompt_text(), pl.global_position])
 	await _cek(on + "_durak")
@@ -153,9 +155,13 @@ func _yukle(d: Dictionary, n_ad: String, bolum := -1) -> Node:
 	var eski := _sc()
 	var t := Time.get_ticks_msec()
 	GameState.load_run(d, bolum)
-	var ok := await _kadar(func() -> bool: return _sc() != eski and _sc() != null, 200.0)
+	var ok := await _kadar(func() -> bool: return _sc() != eski and _sc() != null, 450.0)
 	ok = ok and await _acildi(n_ad, 200.0)
 	await _kadar(func() -> bool: return GameState._loader == null or not is_instance_valid(GameState._loader) or not GameState._loader.visible, 30.0)
+	# Kurulumdan sonraki ilk kare saniyeler sürebilir, süre tek karede dolar: perde gerçekten silinsin, ardından 12 kare çizilsin
+	await _kadar(func() -> bool: return not GameState.get_children().any(func(x: Node) -> bool: return x is LoadingScreen), 60.0)
+	for i in 12:
+		await get_tree().process_frame
 	await _bek(1.0)
 	_yaz("%s yüklendi %d ms" % [n_ad, Time.get_ticks_msec() - t], ok)
 	return _sc()
@@ -189,7 +195,9 @@ func _kos() -> void:
 			"4":
 				await _dort()
 			"2":
-				await _iki(T)
+				await _iki()
+			"5":
+				await _bes(T)
 			"3":
 				await _uc(T)
 			"isik":
@@ -272,7 +280,7 @@ func _bir(T: GDScript) -> void:
 	_bak("6 yolun başına dönüldü (yükleme yok)", _sc() == m and Y.evre() == 1 and _yer(pl.global_position, bas) < 0.8 and not get_tree().paused, [bas, pl.global_position])
 	kareler.clear()
 	await _yollar(pl, [Vector3(-8.0, 0, -1.0)])
-	await _yuru(pl, s["durak"]["yer"], 1.9, 25.0, func() -> bool: return pl.focus_id == Y.ODAK)
+	await _yuru(pl, s["durak"]["yer"], 1.0, 25.0, func() -> bool: return pl.zone_focus == Y.ODAK)
 	sozler.clear()
 	var n := await _uyu(m, "c_ates", "chapter43o")
 	pl = n.player
@@ -321,7 +329,7 @@ func _bir(T: GDScript) -> void:
 	await _cek("h_cadira")
 	await _yollar(pl, [Vector3(-6.0, 0, 4.0), Vector3(-14.0, 0, 9.5)])
 	s = T.kimlik("43o>25")
-	await _yuru(pl, s["durak"]["yer"], 1.6, 40.0, func() -> bool: return pl.focus_id == Y.ODAK)
+	await _yuru(pl, s["durak"]["yer"], 1.0, 40.0, func() -> bool: return pl.zone_focus == Y.ODAK)
 	n = await _uyu(n, "i_cadir", "chapter25")
 	await _mutfak("1", n, true)
 
@@ -372,7 +380,7 @@ func _mutfak(ad: String, n: Node, kare: bool) -> void:
 
 # ------------------------------------------------------------------ 2: kayıtlar
 
-func _iki(T: GDScript) -> void:
+func _iki() -> void:
 	onek = "2_"
 	var au := GameState.read_auto()
 	_bak("3 pencere yolda kapandı: kayıtta yol var", au.get("yol", {}).get("id", "") == "43o>25" and int(au.get("chapter", 0)) == 25, au.get("yol", {}))
@@ -401,10 +409,14 @@ func _iki(T: GDScript) -> void:
 	sozler.clear()
 	await _kadar(func() -> bool: return not sozler.is_empty(), 20.0)
 	_bak("\"Yolu geç\"ten sonra 25 başladı", n.phase == "tray" and not sozler.is_empty(), sozler.map(func(x: Array) -> String: return x[0]))
+
+
+func _bes(T: GDScript) -> void:
+	onek = "5_"
 	# 5: yol parçası olmayan eski kayıt
 	var yu := GameState.read_slot(1)
 	yu.erase("yol")
-	n = await _yukle(yu, "chapter25")
+	var n := await _yukle(yu, "chapter25")
 	await _kadar(func() -> bool: return n.phase == "tray", 20.0)
 	_bak("5 eski kayıt: 25 bugünkü gibi mutfakta açıldı", n.phase == "tray" and not Y.yolda() and _yer(n.player.global_position, CampDay.KITCHEN_SPAWN) < 1.5, n.player.global_position)
 	await _cek("c_eski_kayit")
@@ -413,7 +425,7 @@ func _iki(T: GDScript) -> void:
 	var eski := _sc()
 	GameState.rewind_to(43)
 	await _kadar(func() -> bool: return _sc() != eski and _sc() != null, 200.0)
-	ok = await _acildi("chapter43o", 200.0)
+	var ok := await _acildi("chapter43o", 200.0)
 	n = _sc()
 	await _kadar(func() -> bool: return not sozler.is_empty() and sozler[-1][0] == "D43O_N_01", 40.0)
 	_bak("7 Vaka Dosyası'ndan 43o: yol çıkmadı, bölüm kendi başından", ok and not Y.yolda() and not n._yolda and n.player.frozen and _yer(n.player.global_position, Vector3(0.6, 0, -27.0)) < 1.0,
@@ -486,7 +498,7 @@ func _uc(T: GDScript) -> void:
 	_yaz("43O.2 yakalandıktan sonra", [pl.global_position, pl.frozen, Y.evre(), m.hud._objective.text])
 	await _cek("d_sonra")
 	await _yollar(pl, [Vector3(-24.5, 0, -12.0), Vector3(-25.5, 0, -1.0), Vector3(-25.5, 0, 9.5)])
-	await _yuru(pl, s["durak"]["yer"], 1.6, 40.0, func() -> bool: return pl.focus_id == Y.ODAK)
+	await _yuru(pl, s["durak"]["yer"], 1.0, 40.0, func() -> bool: return pl.zone_focus == Y.ODAK)
 	var n := await _uyu(m, "e_cadir", "chapter25")
 	_bak("43O.2 25'te çadırın önünde", Y.evre() == 3 and not is_instance_valid(Y._d._kural), n.player.global_position)
 	await _cek("f_uyandi")

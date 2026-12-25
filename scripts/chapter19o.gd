@@ -343,6 +343,8 @@ func _meet() -> void:
 		brig_d = move_toward(brig_d, MEET_BRIG, 6.0 * get_process_delta_time())
 		boat_d = move_toward(boat_d, _total, 3.0 * get_process_delta_time())
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 	var at: Array = _along(BRIG_PATH, MEET_BRIG)
 	var side := (at[1] as Vector3).cross(Vector3.UP).normalized()
 	var to := (at[0] as Vector3) - side * 5.0
@@ -466,6 +468,8 @@ func _chase() -> void:
 	while brig_d > 0.0:
 		brig_d = move_toward(brig_d, 0.0, 6.0 * get_process_delta_time())
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 	if gap < 14.0:
 		await hud.say("SPK_PATROL", "D19O_R_CLOSE")
 	var end_line := "D19O_T_END_TOLD" if told else ("D19O_T_END_WISH" if wished else "D19O_T_END")

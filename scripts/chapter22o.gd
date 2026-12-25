@@ -884,6 +884,7 @@ func _make_night() -> void:
 	e.fog_density = 0.006
 	walls.moon.light_color = Color("bccaf0")
 	walls.moon.light_energy = 0.95
+	walls.moon.shadow_opacity = 0.62      # yanık kulenin iskelet gölgesi rampayı kapkara çizgilerle bölüyordu
 	walls.moon.rotation_degrees = Vector3(-34, -20, 0)
 	if walls.field:
 		walls.field.set_mode("night")
@@ -1197,6 +1198,7 @@ func _dawn() -> void:
 	for c in _crew:              # deri ustaları işini bitirdi (gece kule boşalır; yangında yalnız marangozlar): karartmada çekilirler
 		c.visible = false
 	walls.make_dawn(2.0)          # 35 sn'lik ağarma sonraki gece sahnesine kadar sürüyordu: şafak 2 sn'de oturur
+	walls.moon.shadow_opacity = 1.0
 	_show_levels(4)
 	for ch in chains:            # hendek doldu: zincir dağıldı
 		ch.visible = false
@@ -1868,6 +1870,7 @@ func _run_shots() -> void:
 	for ch in chains:
 		ch.visible = false
 	walls.make_dawn(0.01)
+	walls.moon.shadow_opacity = 1.0
 	player.global_position = TOWER + Vector3(0, 13.55, -1.2)
 	var y := LandWalls.OUTER_H if sur.eski_mi else sur.dis_yol_y()
 	var wc := WallCrowd.make(self, player, _sur_kutusu(), "B", 22, 7)
@@ -1953,6 +1956,8 @@ func _yuru() -> void:
 		Input.action_press("interact")
 		while hides == h0 and t < 20.0:
 			await get_tree().process_frame
+			while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+				await get_tree().process_frame
 			t += get_process_delta_time()
 		Input.action_release("interact")
 		print("TASIMA22OYURU deri=%d sure=%.1f odak=%s" % [hides, t, player.focus_id])
@@ -1991,6 +1996,7 @@ func _dawn_kare() -> void:
 	for c in _crew:
 		c.visible = false
 	walls.make_dawn(0.01)
+	walls.moon.shadow_opacity = 1.0
 	_show_levels(4)
 	for ch in chains:
 		ch.visible = false

@@ -42,9 +42,9 @@ static func su_ficisi(parent: Node3D, pos: Vector3, r := 0.48, h := 1.02) -> voi
 	parent.add_child(mi)
 	if _su_mat == null:
 		_su_mat = StandardMaterial3D.new()
-		_su_mat.albedo_color = Color("2f3d36")
-		_su_mat.roughness = 0.06
-		_su_mat.metallic_specular = 0.7
+		_su_mat.albedo_color = Color("26332e")
+		_su_mat.roughness = 0.2      # gündüz göğü olduğu gibi yansıtınca fıçının ağzında beyaz kapak gibi duruyordu
+		_su_mat.metallic_specular = 0.32
 	var su := MeshInstance3D.new()
 	var c := CylinderMesh.new()
 	c.top_radius = r * 0.86
@@ -342,6 +342,28 @@ static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohu
 			var siv: float = l[3] if uc == 1 and l.size() > 3 else 0.0
 			if siv > 0.0:
 				n += _balta_ucu(st, n, m, x, y, z, rr, siv, ton, rn)
+				continue
+			if l.size() > 4 and l[4] != null:      # odun: ağızda koyu kabuk halkası, içi açık öz odun (düz gri kesitler taş yığını sanılıyordu)
+				var oz := ton.lerp(Color("cda878"), 0.66)
+				for hk in 2:
+					for i in SEG + 1:
+						var an := TAU * i / SEG
+						st.set_color(ton.darkened(0.12) if hk == 0 else oz)
+						st.set_uv(Vector2(0.5 + cos(an) * 0.05, 0.5 + sin(an) * 0.05))
+						st.set_normal(nn)
+						st.add_vertex(m + (x * cos(an + don) + z * sin(an + don)) * rr * (1.0 if hk == 0 else 0.86))
+				st.set_color(oz.darkened(0.2))
+				st.set_uv(Vector2(0.5, 0.5))
+				st.set_normal(nn)
+				st.add_vertex(m)
+				var ic := n + SEG + 1
+				for i in SEG:
+					var uclu := [ic + i, n + i, n + i + 1, ic + i, n + i + 1, ic + i + 1, ic + SEG + 1, ic + i, ic + i + 1]
+					if uc == 0:
+						uclu.reverse()
+					for k: int in uclu:
+						st.add_index(k)
+				n += SEG * 2 + 3
 				continue
 			for i in SEG + 1:
 				var an := TAU * i / SEG
@@ -796,7 +818,8 @@ static func _ag(parent: Node3D, st: SurfaceTool, m: Material, ad: String) -> Mes
 # ---------------------------------------------------------------- tabela, çit
 
 ## İki ağaç direğe çakılmış iki tahta: yazı iki yüzde de okunur (direk yazının önünden geçmez)
-static func tabela(parent: Node3D, pos: Vector3, text: String, rot := 0.0) -> void:
+## asma > 0: direksiz, o yükseklikteki kirişten iki iple sarkar; asma < 0: kirişin üstüne dikilir (tentenin alnına; ayaklı levha mutfağın önünü kapatıyordu)
+static func tabela(parent: Node3D, pos: Vector3, text: String, rot := 0.0, asma := 0.0) -> void:
 	var kok := Node3D.new()
 	kok.name = "Tabela"
 	kok.position = pos
@@ -805,10 +828,20 @@ static func tabela(parent: Node3D, pos: Vector3, text: String, rot := 0.0) -> vo
 	var en := 0.99
 	var dr: Array = []
 	for s: float in [-1.0, 1.0]:
+		if asma > 0.0:
+			Stage.rope(kok, Vector3(s * 0.8, 1.72, 0.032), Vector3(s * 0.74, asma + 0.05, 0.0), 0.0, 0.012, Color("a08256"))
+			Stage.rope(kok, Vector3(s * 0.8, 1.72, -0.032), Vector3(s * 0.74, asma + 0.05, 0.0), 0.0, 0.012, Color("a08256"))
+			Stage.rope_wrap(kok, Vector3(s * 0.74, asma, 0), 0.07, 0.0, 0.05, 2.0, 0.012, Color("a08256"))
+			continue
+		if asma < 0.0:      # tezgâh gölgeliğinin ön kirişine bağlı iki kısa dikme (levha tentenin üstünde)
+			dr.append([Vector3(s * 0.8, 1.44, -0.05), Vector3(s * 0.81, 2.26 + s * 0.04, -0.05), 0.035])
+			Stage.rope_wrap(kok, Vector3(s * 0.8, 1.5, -0.03), 0.06, 0.0, 0.07, 2.5, 0.011, Color("a08256"))
+			continue
 		dr.append([Vector3(s * en, -0.12, 0), Vector3(s * (en + 0.02), 2.36 + s * 0.05, 0), 0.05])
 		kati(kok, Vector3(0.14, 2.2, 0.14), Vector3(s * en, 1.1, 0))
 		Stage.rope_wrap(kok, Vector3(s * (en + 0.012), 1.86, 0), 0.056, 0.0, 0.07, 2.5, 0.012, Color("a08256"))
-	direkler(kok, dr, Color("7a5a3a"), hash(text))
+	if not dr.is_empty():
+		direkler(kok, dr, Color("7a5a3a"), hash(text))
 	for k in 2:
 		esya(kok, "esya_kalas", Vector3(0, 1.70 + k * 0.232, 0), Vector3(2.0, 0.272, 0.045), 180.0 * k, {"ana": "", "ton": Color(0.74, 0.58, 0.45)})
 	for yuz: float in [0.0, 180.0]:
@@ -1363,7 +1396,7 @@ static func mal(b: Boya, parent: Node3D, o: Vector3, tur: String, on := -1.0, to
 
 ## Pazar tezgâhı bütünü: sehpalı masa, yollu gölgelik, malı ve dibindeki sepet (Dressing.stall; müşteri +z yanında)
 static func tezgah_kur(k: Node3D, renk: Color, tur: String, tohum := 1) -> void:
-	GModel.koy(k, "ordugah_tezgah", Vector3.ZERO, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.1}))
+	GModel.koy(k, "ordugah_tezgah", Vector3.ZERO, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.1, "doku": "res://assets/textures/ordugah/tezgah_mutfak.res" if tur == "ekmek" else ""}))
 	golgelik(k, Vector3(0, 0, -0.1), Vector2(2.4, 1.7), renk, 1.0, tohum)
 	var y := GModel.yuzey_y("ordugah_tezgah", GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.1}), 0.0, 0.0, 3.0)
 	var b := Boya.new()
@@ -1579,7 +1612,7 @@ static func pazar(parent: Node3D, renk: Array, tezgah := false) -> void:
 	for i in 5:
 		var p := Vector3(-8.0 + i * 4.0, 0, 17.0)
 		if tezgah:
-			GModel.koy(parent, "ordugah_tezgah", p, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2}))
+			GModel.koy(parent, "ordugah_tezgah", p, 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2, "doku": "res://assets/textures/ordugah/tezgah_mutfak.res" if tur[i] == "ekmek" else ""}))
 		golgelik(parent, p + Vector3(0, 0, 0.2), Vector2(2.5, 1.75), renk[i], -1.0, 70 + i)
 		mal(b, parent, p + Vector3(0, 0.9, 0), tur[i], -1.0, 60 + i)
 		dip(b, parent, p + Vector3(1.5 if i % 2 else -1.5, 0, -0.35), tur[i], 80 + i)
@@ -1820,7 +1853,7 @@ static func ates_basi(parent: Node3D, p: Vector3, acik_yon: float, tohum := 1, k
 	coklu(parent, "esya/el/esya_kutuk", kut)
 	for i in 2:
 		var a: float = arka + [-0.42, 0.46][i]
-		GModel.koy(parent, "ordugah_kilim_yatak", yer.call(a, 1.52, 0.012), -rad_to_deg(a) + 90.0 + rn.randf_range(-8, 8), {"ayak": Vector2(1.5, 0.85), "kat": "kumas"})
+		GModel.koy(parent, "ordugah_kilim_yatak", yer.call(a, 1.7, 0.012), -rad_to_deg(a) + 90.0 + rn.randf_range(-8, 8), {"ayak": Vector2(1.5, 0.85), "kat": "kumas"})
 	esya(parent, "esya/el/esya_testi", yer.call(arka + 0.03, 1.72), Vector3(0.22, 0.38, 0.22), rn.randf() * 360.0)
 	esya(parent, "esya_kazan", yer.call(arka - 0.95, 0.74), Vector3(0.34, 0.26, 0.34), rn.randf() * 360.0)
 	for i in 2:
@@ -1832,9 +1865,9 @@ static func ates_basi(parent: Node3D, p: Vector3, acik_yon: float, tohum := 1, k
 	for i in mini(kisi, 3):
 		# Ayaktaki, kütüğün ucunun dışında ve yanda: kütüğün içinden çıkmasın, alevi örtmesin (kör oylama 3)
 		var a: float = arka + [-0.42, 0.46, -2.05][i]
-		var q: Vector3 = yer.call(a, [1.56, 1.56, 2.0][i])
+		var q: Vector3 = yer.call(a, [1.7, 1.7, 2.05][i])      # oturanın uzattığı el alevin içine giriyordu
 		var sp: Dictionary = (tur[(tohum + i * 2) % tur.size()] as Dictionary).duplicate()
-		sp["pose"] = "sit_ground" if i < 2 else ["sohbet_iki_el", "goge_bak", "sohbet_el", "goge_isaret"][tohum % 4]
+		sp["pose"] = "sit_ground" if i < 2 else ["sohbet_iki_el", "goge_bak", "sohbet_iki_el", "goge_isaret"][tohum % 4]      # "sohbet_el" tek başına boş yumruk gibi duruyordu
 		l.append([Transform3D(Basis(Vector3.UP, atan2(p.x - q.x, p.z - q.z) + [0.4, -0.4, 0.2][i]), q), sp])
 	Crowd.idle_vary(Crowd.place(parent, l, false, false), {"max_mm": 2, "turn": 0.25})
 	Crowd.yumusak(parent, l)
@@ -1914,12 +1947,18 @@ static func yer_ocagi(kok: Node3D, r: float, tohum := 1, yanik := true) -> void:
 
 ## Köz yatağı: kül lekesi, kararmış kömürler, aralarında kızaran közler (düz turuncu küre ya da disk yerine)
 ## sik: kömür sayısının katı (dolu mangal: 3)
+static var _kul_mat: StandardMaterial3D
+
+
 static func koz_yatagi(kok: Node3D, y: float, r: float, tohum := 1, sonmus := false, sik := 1.0) -> void:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = tohum
 	var kul := MeshInstance3D.new()
 	kul.mesh = Nature.detail_mesh("ash")
-	kul.material_override = Nature._soft(false)
+	if _kul_mat == null:      # ateşin dibinde kül is karası ve kahverengidir (gece ay ışığında ak mavi kâğıt gibi parlıyordu)
+		_kul_mat = Nature._soft(false).duplicate() as StandardMaterial3D
+		_kul_mat.albedo_color = Color(0.60, 0.51, 0.43)
+	kul.material_override = _kul_mat
 	kul.scale = Vector3(r * 3.1, 1.0, r * 3.1)
 	kul.position.y = y + 0.012
 	kul.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

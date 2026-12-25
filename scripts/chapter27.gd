@@ -264,6 +264,7 @@ func _build_ceremony() -> void:
 	podesta.rotate_y(PI)
 	# Paşanın iki yanında börklü yeniçeriler (ikisi mızraklı nöbetçi). Dördü aynı pozda ikişer ikişer duruyordu
 	Toren.askerler(extra, CER)
+	Toren.zemin(extra, CER)
 	Toren.giydir(galata, Galata.TOWER)
 	Toren.sokak(extra, Galata.TOWER)
 	Toren.masa(extra, CER + Vector3(0, 0.80, -0.6))

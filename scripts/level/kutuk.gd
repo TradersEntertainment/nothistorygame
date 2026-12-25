@@ -51,7 +51,7 @@ static func kur(parent: Node3D, liste: Array, tohum := 1) -> MeshInstance3D:
 		for j in sira:
 			for i in SEG:
 				var q := n + j * (SEG + 1) + i
-				for v: int in [q, q + SEG + 1, q + 1, q + 1, q + SEG + 1, q + SEG + 2]:
+				for v: int in [q, q + 1, q + SEG + 1, q + 1, q + SEG + 2, q + SEG + 1]:
 					st.add_index(v)
 		n += (sira + 1) * (SEG + 1)
 		for uc in 2:      # kesik yüz: halkalar
@@ -77,7 +77,8 @@ static func kur(parent: Node3D, liste: Array, tohum := 1) -> MeshInstance3D:
 			for h in hc:
 				for i in SEG:
 					var q := m + h * (SEG + 1) + i
-					for v: int in ([q, q + 1, q + SEG + 1, q + 1, q + SEG + 2, q + SEG + 1]):
+					# iki ucun dış yüzü ters yönde: b ucunun kesiği görünmüyor, kütüğün içi boş duruyordu
+					for v: int in ([q, q + 1, q + SEG + 1, q + 1, q + SEG + 2, q + SEG + 1] if uc == 0 else [q, q + SEG + 1, q + 1, q + 1, q + SEG + 1, q + SEG + 2]):
 						su.add_index(v)
 			m += (hc + 1) * (SEG + 1)
 	st.generate_normals()
@@ -137,7 +138,7 @@ static func kabuk() -> StandardMaterial3D:
 	for i in W * H:
 		var v := absf(a[i] / 127.5 - 1.0 + (b[i] / 127.5 - 1.0) * 0.32)
 		var y := clampf(v * 3.4, 0.0, 1.0)                                    # 0: yarığın dibi
-		y *= 1.0 - 0.45 * clampf(1.0 - absf(b[i] / 127.5 - 1.0) * 7.0, 0.0, 1.0)
+		y *= 1.0 - 0.24 * clampf(1.0 - absf(b[i] / 127.5 - 1.0) * 7.0, 0.0, 1.0)
 		y = clampf(y * (0.78 + c[i] * 0.0016), 0.0, 1.0)
 		yuk[i] = int(y * 255.0)
 		var k := 0.16 + 0.84 * y

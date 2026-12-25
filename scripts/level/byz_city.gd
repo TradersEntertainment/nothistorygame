@@ -577,6 +577,9 @@ func _build_cell() -> void:
 ## İçeride mahkûm varken kapı kapalı (Bölüm 7 "Kaçamaz"): kitin ağında kanat menteşesinden dışa açılmış duruyor, geçit ardına kadar
 ## açıktı. Kanat menteşe ekseninde kapatılır, üstündeki boşluğa demir, geçide çarpışma konur
 func hucre_kapat() -> void:
+	if has_meta("hucre_kapali"):      # açık dünyada aynı şehirde 6b.3 ve 7: kanat ikinci kez çevrilmez
+		return
+	set_meta("hucre_kapali", true)
 	var c := CELL_START
 	var kok: Node3D = saray_kok if saray_kok != null else self
 	var mi := find_child("zindan_ic", true, false) as MeshInstance3D
@@ -728,6 +731,8 @@ func gok_boya(tepe: Color, ufuk: Color, isik: Color, golge: Color, bulut := 0.0,
 	m.set_shader_parameter("hale_renk", v.call(isik))
 	for a: Array in [["hale", 0.0], ["ufuk_ates", 0.0], ["ufuk_isi", 0.0], ["kume", bulut], ["sirus", bulut * 0.6], ["obek", 0.0], ["tavan", tavan]]:
 		m.set_shader_parameter(a[0], a[1])
+	if tavan > 0.0:
+		load("res://scripts/level/gok.gd").dikissiz(m.shader)
 
 
 func make_sunset() -> void:

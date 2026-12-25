@@ -289,9 +289,11 @@ func _dam(side: float, z: float, y: float, i: int) -> void:
 	d.at(Vector3(side * (HALF + 6.35), y, z + side * ([1.8, -1.6, 2.4, -1.4][i % 4] as float)), -side * PI * 0.5)
 	match i % 4:
 		0: d._c_firewood()
-		1: d._c_baskets()
 		2: d._c_pots()
-		3: d._c_baskets()
+		_:      # sivri dipli amfora damda kendi başına durmaz: yalnız sepetler
+			d.basket(Vector3(-0.3, 0, 0.3))
+			d.basket(Vector3(0.35, 0, 0.35))
+			d.solid(Vector3(1.2, 0.45, 0.6), Vector3(0.02, 0.22, 0.32))
 
 
 func _cephe_bitir() -> void:
@@ -357,6 +359,15 @@ func _oda(side: float, z: float, h: float) -> void:
 			var l := minf(r.randf_range(1.6, 3.4), 6.8 - x)
 			kl.append([Vector3(l - 0.012, 0.04, 0.285), yer.call(x + l * 0.5, 0.002 + r.randf() * 0.005, -3.55 + k * 0.296), ag.darkened(r.randf() * 0.2), Vector3(0, r.randf_range(-0.2, 0.2), 0)])
 			x += l
+	# Duvarların ağacı: köşe ve ara dikmeler, bel hizasında hatıl, süpürgelik (çıplak gri duvar beton gibi, köşesi bıçak gibi duruyordu)
+	var kb := h - ROOM_Y - 0.19
+	for q: Array in [[6.72, -3.61], [6.72, 3.61], [6.75, -0.18], [3.3, -3.64], [2.2, 3.64], [5.3, 3.64]]:
+		kl.append([Vector3(0.17, kb, 0.17), yer.call(q[0], kb * 0.5, q[1]), ag.darkened(0.46 + r.randf() * 0.12)])
+	for y: float in [0.07, 1.04]:
+		var en := 0.15 if y < 0.5 else 0.12
+		kl.append([Vector3(0.06, en, 7.2), yer.call(6.78, y, 0.0), ag.darkened(0.5)])
+		for sz: float in [-1.0, 1.0]:
+			kl.append([Vector3(6.5, en, 0.06), yer.call(3.5, y, sz * 3.68), ag.darkened(0.44 + r.randf() * 0.1)])
 	for k in 8:      # tavan kirişleri
 		kl.append([Vector3(6.6, 0.2, 0.16), yer.call(3.5, h - ROOM_Y - 0.29, -3.3 + k * 0.94), ag.darkened(0.42 + r.randf() * 0.1)])
 	# yatak: ayak ucu ve baş ucu tahtası, yan kirişler
@@ -560,58 +571,92 @@ func _kiris_alevi(kl: Array) -> Array:
 	return o
 
 
-## Odanın üst yarısını dolduran duman: üç kat dalgalı örtü (tek ağ). Eğilen oyuncu altından görür; ateşin üstünde kızıl
-func _duman_ortusu(n: Node3D, side: float, z: float, ates: Vector3) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var N := 12
-	for kat in 3:
-		var y := ROOM_Y + 1.98 + kat * 0.34
-		for i in N + 1:
-			for j in N + 1:
-				st.set_color(Color(kat / 2.0, 0, 0))
-				st.set_uv(Vector2(float(i) / N, float(j) / N))
-				st.add_vertex(Vector3(side * (HALF + 0.22 + 6.55 * i / N), y, z - 3.64 + 7.28 * j / N))
-		for i in N:
-			for j in N:
-				var q := kat * (N + 1) * (N + 1) + i * (N + 1) + j
-				for k: int in [q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1]:
-					st.add_index(k)
-	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, shadows_disabled;
+## Odanın üst yarısını dolduran kalın duman. Üç ince yatay yaprak oyuncunun gözünden hiç görünmüyordu: Tolga "göremiyorum" derken
+## oda apaçıktı. Artık bakış ışınının dumanın içinde kaldığı yol hesaplanır (yatak_model.gd HUZME gibi; örnekleme kumu yok): ayakta
+## göz gözü görmez, eğilince (göz 0,9 m) dalgalı alt yüzünün altından döşeme, adam ve ateş görünür. Yalnız oyuncu odadayken çizilir.
+const DUMAN := """shader_type spatial;
+render_mode unshaded, blend_mix, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
+uniform sampler2D derinlik : hint_depth_texture, filter_nearest, repeat_disable;
+uniform sampler2D gur : filter_linear_mipmap, repeat_enable;
+uniform vec3 kutu_a;
+uniform vec3 kutu_b;
 uniform vec3 ates;
-varying vec3 wp;
-float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(mix(h(i), h(i + vec2(1, 0)), u.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), u.x), u.y); }
-void vertex() {
-	VERTEX.y += 0.09 * sin(VERTEX.x * 1.7 + TIME * 0.8 + COLOR.r * 3.0) + 0.08 * sin(VERTEX.z * 2.1 - TIME * 0.6 + COLOR.r * 5.0);
-	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+uniform float alt;
+varying vec3 dn;
+void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float birik(float y, float a, float b) {      // a'da başlayıp b'de tam yoğunluğa varan dumanın y'ye kadar toplamı
+	float u = clamp(y, a, b) - a;
+	return u * u / (2.0 * (b - a)) + max(y - b, 0.0);
 }
+float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 void fragment() {
-	vec2 p = wp.xz * 0.9 + vec2(COLOR.r * 7.0, 0.0);
-	vec2 k = vec2(TIME * 0.16, -TIME * 0.11);
-	float g = n2(p + k) * 0.55 + n2(p * 2.3 - k * 1.7) * 0.3 + n2(p * 5.1 + k * 2.6) * 0.15;
-	float yakin = exp(-dot(wp.xz - ates.xz, wp.xz - ates.xz) * 0.16);
-	ALBEDO = mix(vec3(0.050, 0.042, 0.040), vec3(0.50, 0.17, 0.05), yakin * (0.35 + 0.5 * g));
-	ALPHA = smoothstep(0.22, 0.72, g + 0.14 * COLOR.r) * mix(0.55, 0.8, COLOR.r) * smoothstep(0.15, 0.9, length(wp - CAMERA_POSITION_WORLD));
-	vec2 kn = smoothstep(vec2(0.0), vec2(0.11), UV) * smoothstep(vec2(1.0), vec2(0.89), UV);      // duvarla kesişen kenar çizgi olmasın
-	ALPHA *= kn.x * kn.y;
+	vec3 g = INV_VIEW_MATRIX[3].xyz;
+	vec3 v = normalize(dn - g);
+	vec4 d = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, texture(derinlik, SCREEN_UV).x) * 2.0 - 1.0, 1.0);
+	vec3 t1 = (kutu_a - g) / v;
+	vec3 t2 = (kutu_b - g) / v;
+	vec3 lo = min(t1, t2);
+	vec3 hi = max(t1, t2);
+	float ta = max(max(lo.x, lo.y), max(lo.z, 0.0));
+	float tb = min(min(hi.x, hi.y), min(hi.z, length(d.xyz / d.w)));
+	float L = max(tb - ta, 0.0);
+	float vy = abs(v.y) < 0.001 ? 0.001 : v.y;
+	// dumanın alt yüzü: ağır ağır dalgalanır, sarkar
+	float tc = clamp((alt - g.y) / vy, ta, max(tb, ta));
+	vec2 k = (g + v * tc).xz;
+	float dal = texture(gur, k * 0.17 + TIME * vec2(0.012, -0.008)).g * 0.65 + texture(gur, k * 0.43 - TIME * vec2(0.021, 0.013)).r * 0.35;
+	float a = alt + (dal - 0.5) * 0.7;
+	float b = a + 0.45;
+	float ya = g.y + v.y * ta;
+	float yb = g.y + v.y * tb;
+	float yol = abs(yb - ya) > 0.02 ? (birik(yb, a, b) - birik(ya, a, b)) / (yb - ya) * L : clamp((0.5 * (ya + yb) - a) / (b - a), 0.0, 1.0) * L;
+	float s0 = ya > a ? ta : tc;
+	float s1 = yb > a ? tb : tc;
+	// içindeki kıvrımlar
+	float kat = 0.0;
+	for (int i = 0; i < 4; i++) {
+		vec3 p = g + v * mix(s0, s1, (float(i) + 0.5) * 0.25);
+		kat += texture(gur, p.xz * 0.21 + p.y * vec2(0.33, -0.24) + TIME * vec2(-0.022, 0.016) * (1.0 + 0.3 * float(i))).b * 0.25;
+	}
+	kat = smoothstep(0.30, 0.70, kat);
+	float gec = 1.0 - exp(-yol * mix(0.75, 1.55, kat));
+	// ateş dumanı içinden aydınlatır; aradaki duman ışığı yutar
+	float tf = clamp(dot(ates - g, v), min(s0, s1), max(s0, s1));
+	vec3 u = g + v * tf - ates;
+	float isik = exp(-0.16 * abs(tf - s0)) / (1.0 + dot(u, u) * 0.62) * (0.62 + 0.6 * kat) * (0.93 + 0.07 * sin(TIME * 7.3) * sin(TIME * 4.1 + 1.7));
+	vec3 c = mix(vec3(0.032, 0.027, 0.025), vec3(0.062, 0.052, 0.047), kat) + vec3(0.58, 0.205, 0.055) * isik;
+	ALBEDO = max(c + (h3(vec3(FRAGCOORD.xy, 1.0)) - 0.5) / 512.0, vec3(0.0));
+	ALPHA = clamp(gec, 0.0, 1.0);
 }
 """
+
+var _duman_h: MeshInstance3D = null
+
+func _duman_ortusu(n: Node3D, side: float, z: float, ates: Vector3) -> void:
+	var a := Vector3(minf(side * (HALF + 0.2), side * (HALF + 6.86)), ROOM_Y, z - 3.74)
+	var b := Vector3(maxf(side * (HALF + 0.2), side * (HALF + 6.86)), ROOM_Y + 3.0, z + 3.74)
+	var sh := Shader.new()
+	sh.code = DUMAN
 	var m := ShaderMaterial.new()
 	m.shader = sh
-	m.set_shader_parameter("ates", ates)
-	var mi := MeshInstance3D.new()
-	mi.name = "Duman"
-	mi.mesh = st.commit()
-	mi.material_override = m
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.set_meta("no_bake", true)
-	mi.set_meta("no_walk", true)
-	n.add_child(mi)
+	m.render_priority = 20      # alevlerin önünde: duman onların üstünü örter
+	m.set_shader_parameter("gur", load("res://assets/textures/zemin_gurultu.png"))
+	m.set_shader_parameter("kutu_a", a)
+	m.set_shader_parameter("kutu_b", b)
+	m.set_shader_parameter("ates", ates + Vector3(0, 1.0, 0))
+	m.set_shader_parameter("alt", ROOM_Y + 1.16)
+	var bm := BoxMesh.new()
+	bm.size = b - a
+	_duman_h = MeshInstance3D.new()
+	_duman_h.name = "Duman"
+	_duman_h.mesh = bm
+	_duman_h.material_override = m
+	_duman_h.position = (a + b) * 0.5
+	_duman_h.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_duman_h.visible = false
+	_duman_h.set_meta("no_bake", true)
+	_duman_h.set_meta("no_walk", true)
+	n.add_child(_duman_h)
 
 
 ## Cumbanın görünüşü (gövdeler aynı kalır): dikmeli, kalas kaplı yan yüzler, döşeme kalasları ve kirişleri, eliböğründeler,
@@ -698,6 +743,8 @@ func yangin() -> Node3D:
 ## Oyuncu yanan odadayken dışarıdaki yangının (gölgesiz) ışıkları içeri sızmasın; sokağa dönünce geri gelir
 var _dis_yangin: Array = []
 func oda_isigi(icerde: bool) -> void:
+	if is_instance_valid(_duman_h):
+		_duman_h.visible = icerde
 	for q: Array in _dis_yangin:
 		if is_instance_valid(q[0]):
 			(q[0] as OmniLight3D).set_meta("base", float(q[1]) * (0.07 if icerde else 1.0))

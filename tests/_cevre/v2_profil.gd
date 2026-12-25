@@ -1,7 +1,7 @@
 extends Node
 ## AÇIK DÜNYA P7 — v2 kurulumunun iki büyük kalemi: anıt ön pişirmesi ve ordugâhın uzak ağı. Eski ve yeni pişirme AYNI süreçte,
 ## aynı parçalarda yan yana: süre ve çıktı eşitliği (köşe, dizin, yer, yön, renk, uzaklık ağları).
-## bassiz.sh res://tests/_cevre/v2_profil.tscn [adim=4] [is=anit|ordu|isin (ordusil=1)] [ev=1: önce soğuk ev ağının parçaları]
+## bassiz.sh res://tests/_cevre/v2_profil.tscn [adim=4] [is=anit|ordu|isin (ordusil=1)] [kur=1: anıt başına kurma süresi, iki kez] [ev=1: önce soğuk ev ağının parçaları]
 const ESKI := preload("res://tests/_cevre/v2/eski_pisir.gd")
 const HIZLI := preload("res://scripts/world/ist/hizli_pisir.gd")
 var a := {}
@@ -27,13 +27,16 @@ func _kos() -> void:
 	var t0 := Time.get_ticks_msec()
 	if a.has("ev"):
 		_ev()
-	_doku()
 	if a.get("is", "anit") == "anit":
 		var sr := ByzCity.SUR_RECT
 		sr.size.x = IstBaglama.SurHub.HUB_IC_X - sr.position.x
 		World1453.build(sah, "byz_walls", [sr, ByzCity.saray_rect()], false)
 		print("PROFIL v2_hafif_ms=%d" % (Time.get_ticks_msec() - t0))
-		_anit()
+		if a.has("kur"):
+			_kur()
+		else:
+			_anit()
+		_doku()
 	elif a["is"] == "isin":
 		_isin(sah)
 	else:
@@ -344,19 +347,54 @@ func _ev() -> void:
 				_say("ev_l%d yaz" % lod, Time.get_ticks_usec() - t)
 				h.free()
 				tmp.free()
+	# toplu hazırlanan ve diskten okunan ağ, tek tek kurulanla aynı mı
+	var an: Array = []
+	for tip: String in ["sira", "dukkan", "harap", "latin", "teras", "kule"]:
+		for v in [3, 11, 25, 46]:
+			an.append("ev|%d|%s" % [v, tip])
+	IstEvler._mesh_cache.clear()
+	var kip := IstSokak.onbellek_kip
+	IstSokak.onbellek_kip = "yaz"            # okuma, yaz
+	var t0 := Time.get_ticks_usec()
+	IstEvler.hazirla(an, [0, 1, 2])
+	var t1 := Time.get_ticks_usec()
+	IstSokak.onbellek_bekle()
+	IstSokak.onbellek_kip = ""
+	var fark := 0
+	var tek := 0
+	var oku := 0
+	for k: String in an:
+		for lod in 3:
+			var q := k.split("|")
+			var t := Time.get_ticks_usec()
+			var tk := IstEvler._mesh_kur(int(q[1]), q[2], lod, false)
+			tek += Time.get_ticks_usec() - t
+			t = Time.get_ticks_usec()
+			var dm := IstEvler._ob_mesh_oku(int(q[1]), q[2], lod)
+			oku += Time.get_ticks_usec() - t
+			var f := _fark(tk.mesh, IstEvler._mesh_cache["%s|%s|%d" % [q[1], q[2], lod]])
+			var g := "disk yok" if dm == null else _fark(tk.mesh, dm)
+			if f != "" or g != "":
+				fark += 1
+				print("PROFIL FARK EV %s l%d toplu=%s disk=%s" % [k, lod, f, g])
+			tk.free()
+	IstSokak.onbellek_kip = kip
+	print("PROFIL ev toplu=%.0f ms tek=%.0f ms (yazma haric) okuma=%.0f ms n=%d farkli=%d" % [(t1 - t0) / 1000.0, tek / 1000.0, oku / 1000.0, an.size() * 3, fark])
 	for k: String in ist:
 		print("PROFIL %-22s %.0f" % [k, ist[k] / (1.0 if k.ends_with("parca") else 1000.0)])
 	ist.clear()
 
 
-## Desen dokusunun palete çevrilmesi: tek parça (eski yol) ile şeritli iş parçacıklı yol aynı süreçte
+## Desen dokusunun palete çevrilmesi: kurulumda çevrilen her doku, tek parça çevrimle (eski yol) piksel piksel aynı mı
 func _doku() -> void:
 	var fark := 0
+	var n := 0
 	var us := [0, 0]
-	for d: String in ["flagstone", "cobble", "brick", "ashlar"]:
-		var t: Texture2D = Props._pattern_tex(d)
-		if t == null:
+	for d: Variant in Props._noise_cache:
+		var t: Texture2D = Props._noise_cache[d] as Texture2D
+		if t == null or not (t is ImageTexture) or not IstSehir.ESER._palet_tex.has(t.get_rid()):
 			continue
+		n += 1
 		var img := t.get_image().duplicate() as Image
 		if img.is_compressed():
 			img.decompress()
@@ -365,13 +403,15 @@ func _doku() -> void:
 		IstSehir.ESER._tex_serit(img)
 		us[0] += Time.get_ticks_usec() - z
 		img.generate_mipmaps()
+		var y: Texture2D = IstSehir.ESER._palet_tex[t.get_rid()]
+		IstSehir.ESER._palet_tex.erase(t.get_rid())
 		z = Time.get_ticks_usec()
-		var y := IstSehir.ESER._tex_of(t).get_image()
+		IstSehir.ESER._tex_of(t)
 		us[1] += Time.get_ticks_usec() - z
-		if img.get_data() != y.get_data():
+		if img.get_data() != y.get_image().get_data():
 			fark += 1
-		print("PROFIL doku %s %s boy=%s" % [d, "AYNI" if img.get_data() == y.get_data() else "FARKLI", img.get_size()])
-	print("PROFIL doku tek=%.0f ms serit=%.0f ms farkli=%d" % [us[0] / 1000.0, us[1] / 1000.0, fark])
+			print("PROFIL doku FARKLI %s boy=%s" % [d, img.get_size()])
+	print("PROFIL doku n=%d tek=%.0f ms serit=%.0f ms farkli=%d" % [n, us[0] / 1000.0, us[1] / 1000.0, fark])
 
 
 ## Ordugâhın uzak ağı diskten gelince yakın katmanın ilk kurulumu uzuyor mu (uzak kurulum ortak modelleri ısıtıyordu)?
@@ -398,3 +438,54 @@ func _isin(sah: Node3D) -> void:
 			l.append([snappedf(ms, 0.1), i, y.items[i]["kind"]])
 		l.sort_custom(func(p: Array, q: Array) -> bool: return p[0] > q[0])
 		print("PROFIL isin lod=%d oge=%d toplam_ms=%.0f enb=%s" % [lod, l.size(), top, l.slice(0, 10)])
+
+
+## Anıtların kurucuları tek tek, arka arkaya iki kez: ilk seferin fazlası bir kerelik ısınma (doku, ortak ağ), ikincisi asıl kurma
+func _kur() -> void:
+	var s := IstSehir.active
+	var mo := {}
+	var l: Array = []
+	var top := [0.0, 0.0]
+	for it: Dictionary in s.items:
+		var mod := String(it.get("mod", ""))
+		var id := String(it["id"])
+		if it.has("hat") or id.begins_with("kose_") or not it.has("script") or it.has("gm") or IstBaglama.atlanabilir_mi(it):
+			continue
+		if mod == "v2" and not id.begins_with("mese_") and not id in ["ayasofya", "blakherna", "bozdogan", "zincir", "hub_sehir", "hub_saray", "meydan_aya_cevre"]:
+			continue
+		for lod: int in [1, 0]:
+			var u := [0.0, 0.0, 0.0, 0.0]
+			var dug := 0
+			for k in 2:
+				var n := Node3D.new()
+				(it["holder"] as Node3D).add_child(n)
+				var t := Time.get_ticks_usec()
+				if it.has("make"):
+					(it["make"] as Callable).call(n, lod)
+				else:
+					(it["script"] as GDScript).call("build_" + id, n, float(it["k"]), lod)
+				u[k] = (Time.get_ticks_usec() - t) / 1000.0
+				t = Time.get_ticks_usec()
+				if s._paletli(it):
+					IstSehir.ESER.palet(n)
+				u[2 + k] = (Time.get_ticks_usec() - t) / 1000.0
+				dug = n.find_children("*", "Node", true, false).size()
+				n.free()
+			var m: Array = mo.get_or_add("%s_l%d" % [mod, lod], [0, 0.0, 0.0, 0.0, 0.0, 0])
+			m[0] += 1
+			for k in 4:
+				m[1 + k] += u[k]
+			m[5] += dug
+			top[0] += u[0] + u[2]
+			top[1] += u[1] + u[3]
+			l.append([snappedf(u[1] + u[3], 0.1), snappedf(u[0] + u[2], 0.1), id, lod, dug])
+	print("PROFIL kur n=%d ilk=%.0f ikinci=%.0f ms" % [l.size(), top[0], top[1]])
+	for k: String in mo:
+		var m: Array = mo[k]
+		print("PROFIL kurmod %-20s n=%d kur=%.0f/%.0f palet=%.0f/%.0f dugum=%d" % [k, m[0], m[1], m[2], m[3], m[4], m[5]])
+	l.sort_custom(func(p: Array, q: Array) -> bool: return p[0] > q[0])
+	for e: Array in l.slice(0, 30):
+		print("PROFIL kurenb ", e)
+	l.sort_custom(func(p: Array, q: Array) -> bool: return p[1] - p[0] > q[1] - q[0])
+	for e: Array in l.slice(0, 15):
+		print("PROFIL isinma ", e)

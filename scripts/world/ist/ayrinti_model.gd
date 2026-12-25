@@ -588,7 +588,7 @@ static func _kur(id: String, h: Node3D, c: int) -> bool:
 		"gabyon":
 			_gabyon(h, [[Vector3.ZERO, 0.32, 0.88]])
 		"yer_yatagi":
-			_e(h, "ordugah_kilim_yatak", Vector3(0.85, 0.22, 1.9), Vector3.ZERO, 0.0, {"doygunluk": 0.6})
+			load("res://scripts/level/yatak.gd").kur(h, Vector3.ZERO, 0.0, Vector2(0.85, 1.9))
 		"kamp_atesi":
 			M.sur_ocagi(h, 0.5)
 		"mangal":

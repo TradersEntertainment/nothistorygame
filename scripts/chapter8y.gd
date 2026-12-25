@@ -1052,6 +1052,7 @@ func _build_market() -> void:
 		pk.transform = Transform3D(Basis(Vector3.UP, PI), Vector3(0, _gy(py.x, py.z), CAMP_Z0))
 		add_child(pk)
 		Mutfak.pazar(pk, awning, true)
+		Mutfak.tabela(pk, Vector3(0, 1.0, 16.28), "PAZAR", 180.0, -1.0)      # ordugâhtakiyle aynı yerde: orta tezgâhın üstünde
 	for i in 5:
 		var p := _camp(-8.0 + i * 4.0, 17.0)
 		p.y = _gy(p.x, p.z)
@@ -1083,9 +1084,7 @@ func _build_market() -> void:
 	# "PAZAR" tabelası (iki yüzü yazılı) ve meydanın sancağı
 	var sp := _camp(-2.5, 7.2)
 	sp.y = _gy(sp.x, sp.z)
-	if yeni:
-		Mutfak.tabela(self, sp, "PAZAR", 180.0)
-	else:
+	if not yeni:
 		Props.cyl(self, 0.05, 2.2, sp + Vector3(0, 1.1, 0), Color("4a3020"), Vector3.ZERO, 5)
 		Props.box(self, Vector3(1.8, 0.45, 0.06), sp + Vector3(0, 2.0, 0), Color("c8a868"))
 		Props.label(self, "PAZAR", sp + Vector3(0, 2.0, -0.035), 36, Color("2a1a10"), Vector3(0, 180, 0), 1.6)
@@ -1943,6 +1942,8 @@ func _radio() -> void:
 	var t := 0.0
 	while (hud.is_talking() or hud.chain_busy()) and t < 10.0:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 	Audio.sfx("radio_beep", -8.0)
 	_radio_done = true
@@ -2268,6 +2269,8 @@ func _wait_until(f: Callable, limit := 60.0) -> void:
 	var t := 0.0
 	while not bool(f.call()) and t < limit:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 
 

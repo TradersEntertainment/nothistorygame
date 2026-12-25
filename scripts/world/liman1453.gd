@@ -120,17 +120,23 @@ static func _kontoskalion(parent: Node3D, d: Dressing, ag, rn: RandomNumberGener
 			ag.quad(_n(s0, ON, y0), _n(s1, ON, y0), _n(s1, ON, y1), _n(s0, ON, y1), disa, TAS.darkened(0.26 - 0.06 * r + 0.06 * _h(i, r)))
 		ag.kutu(_n((s0 + s1) * 0.5, ON - 0.35, KORDON), _yon(1, 0), disa, ds - 0.05, 0.14, 0.7, TAS.lightened(0.05).darkened(0.08 * _h(i, 8.0)), true)
 		var nw := 9
-		for j in nw:
+		for j in nw + 1:
 			var q: Array = []
 			for c: Vector2i in [Vector2i(0, j), Vector2i(1, j), Vector2i(1, j + 1), Vector2i(0, j + 1)]:
-				# (döşeme zeminle yükselir: düz kurulunca kapının dibinde ot kamaları taşı deliyordu)
+				# (döşeme zeminle yükselir: düz kurulunca kapının dibinde ot kamaları taşı deliyordu). Son sıra (nw + 1) aynı
+				# yükseklikte yamacın içine girer: arka kenar yerden 1 m yukarıda bitiyor, yukarıdan altındaki su görünüyordu
 				var qs := s0 + c.x * ds
-				var qw := lerpf(ON, float(arka[i + c.x]) - 0.5, float(c.y) / nw)
-				q.append(_n(qs, qw, KORDON if c.y == 0 else float(doseme.call(qs, qw))))
+				var qw := lerpf(ON, float(arka[i + c.x]) - 0.5, minf(float(c.y) / nw, 1.0))
+				var qy: float = KORDON if c.y == 0 else float(doseme.call(qs, qw))
+				q.append(_n(qs, qw - (2.4 if c.y > nw else 0.0), qy))
 			ag.quad(q[0], q[1], q[2], q[3], Vector3.UP, TAS.darkened(0.05 + 0.15 * _h(i, j)))
-	for e: float in [-1.0, 1.0]:
-		var w0: float = arka[0] if e < 0.0 else arka[n]
-		ag.quad(_n(e * YARI, w0, -4.6), _n(e * YARI, ON, -4.6), _n(e * YARI, ON, KORDON), _n(e * YARI, w0, KORDON), _yon(e, 0), TAS.darkened(0.2))
+			if j == nw:      # yamaç yer yer daha alçaksa boşluk kalmasın
+				ag.quad(q[3] - Vector3(0, 2.2, 0), q[2] - Vector3(0, 2.2, 0), q[2], q[3], -disa, TAS.darkened(0.2))
+			for e: int in [0, 1]:      # yan yüzler döşemenin kenarına kadar
+				if i == (0 if e == 0 else n - 1):
+					var qa: Vector3 = q[0 if e == 0 else 1]
+					var qb: Vector3 = q[3 if e == 0 else 2]
+					ag.quad(Vector3(qa.x, -4.6, qa.z), Vector3(qb.x, -4.6, qb.z), qb, qa, _yon(e * 2 - 1, 0), TAS.darkened(0.2))
 	# Kapıdan rıhtıma: yamacı çapraz keser (dik inmez)
 	_tas_yol(ag, [Vector2(0, 1.2), Vector2(4, 7), Vector2(12, 14), Vector2(18, 21), Vector2(19, 30)], 2.2,
 		func(s: float, w: float) -> float: return maxf(_yer(s, w) + 0.06, KORDON - 0.02))

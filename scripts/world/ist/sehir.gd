@@ -1700,6 +1700,7 @@ func _on_pisir() -> void:
 	for c: Dictionary in _cells0:
 		for key: String in c["groups"]:
 			anahtar[key] = true
+	IstEvler.hazirla(anahtar.keys().filter(func(k: String) -> bool: return not IstEvModel.model_mi(k)), [0])
 	for key: String in anahtar:
 		LoadingScreen.nabiz("on_pisir")
 		if not IstEvModel.model_mi(key):             # G29: model evin yakın prosedürel ağı çizilmez (ön yükleme hazirla'da)
@@ -4396,6 +4397,10 @@ func _alt_goster(o: Dictionary) -> void:
 
 ## v2 katmanları: uzak (lod 2) hücre başına TEK ağ (bütün ev örnekleri birleşik), orta MultiMesh, yakın akışla
 func _layers2(g0: Dictionary, g1: Dictionary, g2: Dictionary) -> void:
+	var evler := {}
+	for ck: Vector2i in g1:
+		evler.merge(g1[ck])
+	IstEvler.hazirla(evler.keys(), [1, 2])   # açık dünya P7: eksik ev ağları toplu (iş parçacıkları)
 	IstEvModel.hazirla(g1, _isik)            # G29: ev3 model eşlemesi (ya hep ya hiç) + gece pencere levhaları modele
 	var uzak := {}
 	for ck: Vector2i in g2:

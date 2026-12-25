@@ -36,6 +36,7 @@ const BOYA := {
 	"osmanli_yesil": [Color("2e5a3a"), Color("d8c8a0")],
 	"tuccar": [Color("3e5478"), Color("c8b890")],
 	"balik": [Color("3e6a5a"), Color("d8d0b8")],
+	"balik_bagli": [Color("3e6a5a"), Color("d8d0b8")],        # iskeleye bağlı boş kayık (yalnız "sandal")
 }
 
 static var _onbellek := {}
@@ -728,6 +729,18 @@ static func _balikci(k: MeshKit, bay: String, lod: int, acik: bool) -> void:
 static func _sandal(k: MeshKit, bay: String, lod: int) -> void:
 	_govde(k, "sandal", bay)
 	var yd := deck_y("sandal")
+	if bay == "balik_bagli":
+		# bağlı kayıkta kimse yok: oturaklar, dört kürek içeride oturakların üstünde yan yana
+		for z: float in [-0.44, 1.36]:
+			_kutu(k, Vector3(0, yd + 0.27, z), Vector3(1.4, 0.06, 0.28), SH_DECK.darkened(0.1))
+		if lod == 0:
+			for i in 4:
+				var x := (-0.44 if i < 2 else 0.3) + (i % 2) * 0.13
+				var a := Vector3(x, yd + 0.335, -1.05 + i * 0.05)
+				var b := Vector3(x + 0.03, yd + 0.335, 1.75 + i * 0.05)
+				_rod(k, a, b, 0.03, SH_DECK.darkened(0.2))
+				_kutu(k, a + Vector3(0, 0, -0.2), Vector3(0.12, 0.04, 0.46), SH_DECK.darkened(0.12))
+		return
 	if lod == 0:
 		# iki kürekçi: oturakta, kıça dönük, ayakları önünde; her elde bir kürek topacı, kürek borda üstünden suya iner
 		for z: float in [-0.9, 0.9]:

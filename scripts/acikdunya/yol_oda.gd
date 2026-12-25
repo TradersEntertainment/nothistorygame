@@ -342,9 +342,8 @@ static func _izgara(nx: int, ny: int) -> ArrayMesh:
 
 ## Yer yatağı: hazır kilim yatak; üstünde bacakların, ayakların kabarttığı yün yorgan
 func _yatak(kok: Node3D) -> void:
-	var ky := _model(kok, "res://assets/models/g/ordugah/ordugah_kilim_yatak.glb", 0, Vector3(0.95, 0.9, 0.82))
-	if ky:
-		ky.transform = Transform3D(Basis.from_scale(Vector3(-1.12, 0.42, -1.92)), Vector3(-0.42, 0.10, 0.05))
+	# Dokuma kilim, baş ucunda dürülmüş battaniye ("ordugah_kilim_yatak" modeli kilim değil, kırmızı topaklar ve sehpa parçaları)
+	load("res://scripts/level/yatak.gd").kur(kok, Vector3(-0.42, 0.01, 0.05), 180.0, Vector2(1.12, 1.92))
 	var g := FastNoiseLite.new()
 	g.seed = 12
 	g.frequency = 2.6

@@ -31,6 +31,8 @@ const L := [
 	["har3", "w", "", Vector3(-2341, 1.8, -289), Vector3(-2347, 2.6, -300), 72.0],
 	["har4", "w", "", Vector3(-2370, 1.8, -290), Vector3(-2364, 1.6, -300), 72.0],
 	["har5", "w", "", Vector3(-2392, 1.8, -288), Vector3(-2398, 2.0, -300), 72.0],
+	["kul1", "i", "marmara_suru_78", Vector3(-20, 101.6, 26), Vector3(-32, 102.0, 6), 70.0],
+	["asp1", "i", "aspar", Vector3(-46, 1.8, 34), Vector3(-35, 1.5, 26), 74.0],
 	["isk2", "w", "abs", Vector3(-1002, 14, -1196), Vector3(-1028, 4, -1178), 60.0],
 	["zin3", "w", "abs", Vector3(-28, 9, -292), Vector3(-54, 5, -262), 60.0],
 ]
@@ -87,10 +89,10 @@ func _ready() -> void:
 		var p := []
 		for v: Vector3 in [k[3], k[4]]:
 			var w := t * Vector3(v.x, 0, v.z)
-			w.y = v.y if k[2] == "abs" else IstGeo.h(w.x, w.z) + v.y
+			w.y = v.y if k[2] == "abs" else (v.y - 100.0 if v.y > 90.0 else IstGeo.h(w.x, w.z) + v.y)
 			p.append(X * w)
 		_koy(cam, pl, p[0], p[1])
-		await get_tree().create_timer(9.0 if k[1] != "w" else 6.0).timeout
+		await get_tree().create_timer(6.0 if k[1] != "w" else 5.0).timeout
 		print("YI2GEZ %s goz=%s zemin=%.2f taban=%.2f" % [k[0], X.affine_inverse() * (p[0] as Vector3), (X.affine_inverse() * (p[0] as Vector3)).y - (k[3] as Vector3).y, t.origin.y])
 		await kp._cek("y_" + String(k[0]), p[0], p[1], float(k[5]), ch)
 	print("YI2GEZ bitti")

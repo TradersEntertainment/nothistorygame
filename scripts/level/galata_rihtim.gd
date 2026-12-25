@@ -43,16 +43,28 @@ static func kur(g: Node3D) -> void:
 	D.call("balya_yigini", k, Vector3(11.3, 0.5, 0.5), 1, 1, 1, Color("b89a78"))
 	Mutfak.kati(k, Vector3(2.0, 0.55, 1.2), Vector3(11.6, 0.27, 0.35))
 	Mutfak.kati(k, Vector3(1.0, 0.5, 0.6), Vector3(11.3, 0.75, 0.5))
-	Mutfak.sandik(k, Vector3(9.75, 0, 0.45), Vector3(0.95, 0.56, 0.6), -8.0)
+	Mutfak.sandik(k, Vector3(10.22, 0, 0.45), Vector3(0.7, 0.5, 0.52), -4.0)
 	Mutfak.cuval(k, Vector3(12.95, 0, -0.35), Vector3(0.6, 0.62, 0.5), 25.0)
 	Mutfak.cuval(k, Vector3(10.35, 0, -0.45), Vector3(0.56, 0.52, 0.5), 80.0, Color(0.84, 0.74, 0.6))
 	# Amforalar denklere yaslı; yerde çapa; babaların dibinde halat
 	var Gemi: GDScript = load("res://scripts/level/gemi.gd")
 	var ag: RefCounted = Gemi.get("Ag").new()
 	for i in 4:
-		D.call("amfora", ag, Vector3(8.35 + i * 0.36, 0.0, 0.3 - 0.05 * (i % 2)), i * 1.3, 0.92 + 0.05 * (i % 3), [Color("b5794c"), Color("a86e48"), Color("bd8a5e")][i % 3], 9.0)
-	Mutfak.direkler(k, [[Vector3(8.1, 0.62, 0.52), Vector3(9.72, 0.62, 0.52), 0.035], [Vector3(8.16, 0, 0.56), Vector3(8.16, 0.72, 0.54), 0.04],
-		[Vector3(9.2, 0, 0.6), Vector3(9.2, 0.72, 0.54), 0.04]], Color("5f4830"), 92)
+		D.call("amfora", ag, Vector3(8.28 + i * 0.42, 0.06, 0.32 - 0.02 * (i % 2)), i * 1.3, 0.92 + 0.05 * (i % 3), [Color("b5794c"), Color("a86e48"), Color("bd8a5e")][i % 3], 3.0)
+	D.call("amfora", ag, Vector3(9.35, 0.2, -0.72), -1.15, 0.94, Color("a86e48"), 90.0)      # biri samanın üstünde yatık
+	# Sivri dipli küp kendi kendine durmaz: belinden tutan iki sıra ray, aralarında bölme çıtası, dibinde kalas ve saman
+	var sh: Array = []
+	for z: float in [0.05, 0.6]:
+		sh.append([Vector3(7.98, 0.46, z), Vector3(9.84, 0.46, z), 0.034])
+		sh.append([Vector3(8.0, 0.12, z), Vector3(9.82, 0.12, z), 0.028])
+		for x: float in [8.04, 9.78]:
+			sh.append([Vector3(x, 0, z), Vector3(x, 0.62, z), 0.04])
+	for i in 5:
+		sh.append([Vector3(8.07 + i * 0.42, 0.49, 0.0), Vector3(8.07 + i * 0.42, 0.49, 0.65), 0.022])
+	Mutfak.direkler(k, sh, Color("6e5438"), 92)
+	Mutfak.esya(k, "esya_kalas", Vector3(8.91, 0.0, 0.32), Vector3(1.7, 0.06, 0.3), 0.0, {"ana": "", "ton": Color(0.72, 0.6, 0.48)})
+	Mutfak.kati(k, Vector3(1.9, 0.9, 0.6), Vector3(8.9, 0.45, 0.32))
+	Nature.ground_detail(k, Rect2(8.0, -1.1, 2.0, 1.75), "straw", 34.0, 93, func(_x: float, _z: float) -> float: return 0.005)
 	D.call("capa", ag, Transform3D(Basis(Vector3.UP, 1.9), Vector3(5.2, -0.02, 0.1)), 0.9)
 	Gemi.call("_koy", k, ag, Gemi.call("_iki_yuz"), "RihtimYuku")
 	for q: Array in [[Vector3(6.75, 0, -0.05), 0.34, 4, 1.0], [Vector3(-7.2, 0, 0.75), 0.3, 3, 2.6], [Vector3(25.1, 0, 0.35), 0.38, 5, 0.3], [Vector3(-24.9, 0, 0.45), 0.32, 4, 4.0]]:

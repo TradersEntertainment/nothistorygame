@@ -146,6 +146,8 @@ func _dostlari_dagit() -> void:
 	var t := 0.0
 	while t < 6.0 and is_inside_tree() and get_viewport().get_camera_3d() != player.camera:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 	await get_tree().process_frame
 	if not is_inside_tree():
@@ -173,11 +175,15 @@ func _kamera_bekci() -> void:
 	var sure := 0.0
 	while is_inside_tree():
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		if player == null or not is_instance_valid(player):
 			continue
 		var simdi := get_viewport().get_camera_3d() == player.camera
 		if simdi and not onceki:
 			await get_tree().process_frame      # gizlenenler bir kare içinde geri gelir
+			while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+				await get_tree().process_frame
 			_ic_ice_ayir()
 		onceki = simdi
 		sure += get_process_delta_time()
@@ -192,7 +198,7 @@ func _kamera_bekci() -> void:
 func _katidan_cikar() -> void:
 	var pp := player.global_position
 	for n in get_children():
-		var d := n as Duelist
+		var d: Duelist = n as Duelist if is_instance_valid(n) else null
 		if d == null or not is_instance_valid(d) or d.is_queued_for_deletion() or not d.is_visible_in_tree() or not d.alive():
 			continue
 		if bool(d.get("_falling")) or not (d.get("_climb") as Dictionary).is_empty() or d.global_position.distance_to(pp) > 36.0:
@@ -1522,6 +1528,8 @@ func _alarm_loop(b: Node3D, lights: Array[OmniLight3D], plates: Array[Label3D]) 
 	var quake := 0.4
 	while _alarm_on and is_instance_valid(b):
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		if not _alarm_on or not is_instance_valid(b):
 			break
 		var dt := get_process_delta_time()
@@ -2232,6 +2240,8 @@ func _isidore_column() -> void:
 		if GameState.autotest or t > 12.0 or isidore.global_position.distance_to(player.global_position) < 6.0:
 			walking = false
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 	isidore.look_target = player
 	await get_tree().create_timer(_dd(0.6), false).timeout
 	var met: bool = GameState.flags.get("met_isidore", false)
@@ -2282,6 +2292,8 @@ func _isidore_column() -> void:
 					if p.position.z > -7.0 + _co.z:
 						p.visible = false
 			await get_tree().process_frame
+			while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+				await get_tree().process_frame
 	go.call()
 
 
@@ -2406,6 +2418,8 @@ func _ride_loop(horse: Horse, retinue: Array[Node3D], points: Array, my: int) ->
 						side_dir = -side_dir
 					player.global_position += side_dir * 1.2 * dt
 				await get_tree().process_frame
+				while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+					await get_tree().process_frame
 				continue
 			_blocked_t = 0.0
 			horse.speed = spd
@@ -2435,6 +2449,8 @@ func _ride_loop(horse: Horse, retinue: Array[Node3D], points: Array, my: int) ->
 					r.position = cur
 					r.rotation.y = lerp_angle(r.rotation.y, horse.rotation.y, clampf(dt * 4.0, 0.0, 1.0))
 			await get_tree().process_frame
+			while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+				await get_tree().process_frame
 	if is_instance_valid(horse):
 		horse.speed = 0.0
 	if my == _ride_id:
@@ -2472,7 +2488,7 @@ func _refugees() -> void:
 			p.set_meta("no_talk", true)
 			p.set_meta("no_yield", true)
 			if child:
-				p.scale = Vector3.ONE * 0.6
+				p.scale = Vector3.ONE * 0.8      # gerçek çocuk modeli zaten küçük: 0,6 ile 90 cm'lik kişi çıkıyordu
 			p.position = AYA + c + Vector3(cos(a), 0, sin(a)) * (0.55 if child else 0.8)
 			p.rotation.y = atan2(-cos(a), -sin(a))        # ortaya (mumlara) dönük
 			add_child(p)

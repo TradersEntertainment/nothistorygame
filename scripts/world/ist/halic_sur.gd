@@ -126,6 +126,7 @@ static func _yeni_gorunus(root: Node3D, d: Dictionary, gates: Array, gw: Array, 
 	edges.append(L * 0.5)
 	var gs := g.duplicate()
 	gs["s"] = 1.0
+	gs["zf"] = T * 0.5         # kapı kemeri ve kitabesi şehir yüzünde (deniz yüzünde duvarla çakışıp titriyordu)
 	gs["kz"] = T * 0.5
 	var stair_x: float = L * 0.29
 	for i in range(0, edges.size(), 2):
@@ -179,7 +180,7 @@ static func _gate_dressing(root: Node3D, gx: float, w: float, gh: float, T: floa
 			Props.box(root, Vector3(0.12, 0.5, 0.1), Vector3(gx, gh + 0.9, T * 0.5 + 0.1), Color("b8932f"))
 			Props.box(root, Vector3(0.36, 0.1, 0.1), Vector3(gx, gh + 0.95, T * 0.5 + 0.1), Color("b8932f"))
 		# eşik taşı
-		Props.set_pattern(Props.solid(root, Vector3(w, 0.1, T + 0.2), Vector3(gx, 0.05, 0), Color("a89878")), Color("a89878"), "flagstone")
+		Props.set_pattern(Props.solid(root, Vector3(w, 0.6, T + 0.2), Vector3(gx, -0.2, 0), Color("a89878")), Color("a89878"), "flagstone")
 
 
 static func _parapets(root: Node3D, d: Dictionary, gates: Array, gw: Array) -> void:

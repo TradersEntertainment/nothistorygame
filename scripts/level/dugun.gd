@@ -113,6 +113,7 @@ static func _duvar(ata: Node3D, boy: Vector3, p: Vector3, renk: Color) -> void:
 	mi.position = p
 	mi.material_override = duvar_mat(renk)
 	mi.set_meta("no_bake", true)
+	mi.set_meta("siva", true)
 	ata.add_child(mi)
 
 
@@ -272,15 +273,28 @@ static func cephe(yan: Node3D, no: int, r: RandomNumberGenerator, giris := false
 		d.box(Vector3(YARI, 0.75, 0.09), Vector3(xc, 0.375, 0.045), Color("8f8778"))
 		d.box(Vector3(YARI, 0.06, 0.13), Vector3(xc, 0.78, 0.065), Color("a9a08e"))
 		for kat in range(1, 4):
-			d.box(Vector3(YARI, 0.2, 0.07), Vector3(xc, kat * 3.0 - 0.1, 0.035), boya.lightened(0.16))
-		d.box(Vector3(YARI + 0.1, 0.16, 0.5), Vector3(xc, h - 0.1, 0.2), boya.lightened(0.2))
-		d.box(Vector3(YARI + 0.02, 0.1, 0.34), Vector3(xc, h - 0.23, 0.14), boya.darkened(0.12))
+			d.box(Vector3(YARI, 0.2, 0.07), Vector3(xc, kat * 3.0 - 0.1, 0.035), boya.darkened([0.0, 0.22, 0.42, 0.55][kat]))
+		d.box(Vector3(YARI + 0.1, 0.16, 0.5), Vector3(xc, h - 0.1, 0.2), boya.darkened(0.50))
+		d.box(Vector3(YARI + 0.02, 0.1, 0.34), Vector3(xc, h - 0.23, 0.14), boya.darkened(0.60))
 		# yağmur borusu ve kelepçeleri
 		var bx := x0 + 0.22
 		o.boru(Vector3(bx, 0.15, 0.13), Vector3(bx, h - 0.25, 0.13), 0.05, Color("8a9094"), "mat", 10)
 		o.boru(Vector3(bx, 0.15, 0.13), Vector3(bx, 0.05, 0.28), 0.05, Color("8a9094"), "mat", 10)
 		for k in 4:
 			o.kutu(_t(Vector3(bx, 0.9 + k * 2.6, 0.09)), Vector3(0.15, 0.05, 0.16), 0.008, DEMIR)
+		# elektrik ve anten kabloları: damdan inip kat boyunca sarkarak giden, çivilerle tutturulmuş
+		var kr := Color("1d1b19")
+		for q: Array in [[x0 + 3.55, 5.72, h - 0.3, x0 + 9.4], [x0 + 6.75, 2.72, 5.72, x0 + 0.5]]:
+			o.boru(Vector3(q[0], q[2], 0.030), Vector3(q[0] + 0.03, q[1], 0.026), 0.009, kr, "mat", 5)
+			var onc := Vector3(q[0] + 0.03, q[1], 0.026)
+			for k in range(1, 13):
+				var tt := k / 12.0
+				var sn := Vector3(lerpf(q[0], q[3], tt), float(q[1]) - 0.035 * absf(sin(tt * PI * 4.0)), 0.026)
+				o.boru(onc, sn, 0.008, kr, "mat", 5)
+				onc = sn
+			o.kutu(_t(Vector3(q[0] + 0.02, q[1], 0.045)), Vector3(0.11, 0.13, 0.06), 0.01, Color("4c4a45"))
+		# cephe boyunca ampul dizisi: her birinin altında duvarda ışık havuzu
+		duvar_ampul(yan, o, Vector3(x0 + 0.5, 2.70, 0.42), Vector3(x0 + YARI - 0.4, 2.70, 0.42), b)
 		# anten ve baca (1977: çubuk televizyon antenleri)
 		var ax := xc + r.randf_range(-3.0, 3.0)
 		o.boru(Vector3(ax, h, -0.6), Vector3(ax, h + 2.4, -0.6), 0.02, Color("9aa0a4"), "parlak", 6)
@@ -366,10 +380,80 @@ static func ampuller(ata: Node3D, o: Ofis, a: Vector3, b: Vector3, sark: float, 
 		var s := SurfaceTool.new()
 		am.mesh = _ampul_ag()
 		am.position = p - Vector3(0, 0.055, 0)
+		isik_yer.append(p - Vector3(0, 0.125, 0))
 		am.material_override = Props.mat(c, 2.6, false, "", false)
 		am.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		ata.add_child(am)
 		i += 1
+
+
+static var isik_yer: Array = []      # avlunun bütün ampulleri (dünya): havuz() duvarlara verir
+static var _amp_mat: StandardMaterial3D
+
+
+## Duvar önünde ampul dizisi: altı ampul tek ağda, aralarında tel, uçlarda ve ortada kanca
+static func duvar_ampul(yan: Node3D, o: Ofis, a: Vector3, b: Vector3, k0: int) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var kaynak := _ampul_ag().surface_get_arrays(0)
+	var v: PackedVector3Array = kaynak[Mesh.ARRAY_VERTEX]
+	var orta := a.lerp(b, 0.5)
+	var i := 0
+	for q: Array in [[a, orta], [orta, b]]:
+		for p: Vector3 in tel(o, q[0], q[1], 0.13, 3):
+			o.torna(_t(p - Vector3(0, 0.055, 0)), [[0.0, 0.0], [0.016, 0.0], [0.016, 0.055], [0.0, 0.055]], Color("26221e"), 9)
+			var c: Color = [Color("ffdf9a"), Color("ffc98a"), Color("ffe6b0")][(i + k0) % 3]
+			for w: Vector3 in v:
+				st.set_color(c)
+				st.add_vertex(w + p - Vector3(0, 0.055, 0))
+			isik_yer.append(yan.transform * (p - Vector3(0, 0.125, 0)))
+			i += 1
+	for p: Vector3 in [a, orta, b]:
+		o.boru(p, Vector3(p.x, p.y + 0.03, 0.0), 0.008, DEMIR, "mat", 6)
+	if _amp_mat == null:
+		_amp_mat = StandardMaterial3D.new()
+		_amp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_amp_mat.vertex_color_use_as_albedo = true
+		_amp_mat.vertex_color_is_srgb = true
+		_amp_mat.albedo_color = Color(2.6, 2.6, 2.6)
+	var mi := MeshInstance3D.new()
+	mi.name = "DuvarAmpul"
+	mi.mesh = st.commit()
+	mi.material_override = _amp_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_bake", true)
+	yan.add_child(mi)
+
+
+## Ampullerin duvarda bıraktığı ışık havuzları: her duvara en yakın 24 ampul verilir (gölgelendiricide; ek ışık düğümü yok)
+static func havuz(ata: Node3D) -> void:
+	for n in ata.find_children("*", "MeshInstance3D", true, false):
+		if not n.has_meta("siva"):
+			continue
+		var mi := n as MeshInstance3D
+		var bm := mi.mesh as BoxMesh
+		var es := mi.material_override as ShaderMaterial
+		if bm == null or es == null:
+			continue
+		var xf := mi.global_transform
+		var yuz := bm.size.z * 0.5
+		var l: Array = []
+		for p: Vector3 in isik_yer:
+			var q := xf.affine_inverse() * p
+			var on := q.z - yuz
+			if on > 0.0 and on < 6.0:
+				l.append([on + maxf(absf(q.x) - bm.size.x * 0.5, 0.0) * 1.5, p])
+		l.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+		var pk := PackedVector3Array()
+		for k in mini(24, l.size()):
+			pk.append(l[k][1])
+		var say := pk.size()
+		while pk.size() < 24:
+			pk.append(Vector3(0, -100, 0))
+		var m := es.duplicate() as ShaderMaterial
+		m.set_shader_parameter("amp", pk)
+		m.set_shader_parameter("amp_say", say)
+		mi.material_override = m
 
 
 static var _amp: ArrayMesh
@@ -508,13 +592,13 @@ static func sandalye(ata: Node3D, p: Vector3, yaw: float) -> void:
 
 
 ## Balkondan balkona çamaşır ipi: tel, mandallı çamaşırlar
-static func camasir(ata: Node3D, a: Vector3, b: Vector3, r: RandomNumberGenerator) -> void:
+static func camasir(ata: Node3D, a: Vector3, b: Vector3, r: RandomNumberGenerator, adet := 9) -> void:
 	var o := Ofis.new()
 	var s := SurfaceTool.new()
 	s.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var yon := (b - a).normalized()
 	var on := yon.cross(Vector3.UP)
-	var q := tel(o, a, b, 0.22, 9, 0.004, Color("c8c4ba"))
+	var q := tel(o, a, b, 0.22 if adet > 6 else 0.05, adet, 0.004, Color("c8c4ba"))
 	for i in q.size():
 		if r.randf() < 0.25:
 			continue

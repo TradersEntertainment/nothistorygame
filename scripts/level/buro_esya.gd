@@ -1536,6 +1536,36 @@ static func cekmece(b: Node3D, p: Vector3) -> void:
 
 
 ## Ağzı kıvrık çul çuval, içi tepeleme leblebi; dibine dökülmüş taneler. p: zemin
+## Kumaşa basılacak damga: yazı bir kez küçük tuvale çizilir, çulun gölgelendiricisi ipliklerin üstüne soluk boya olarak basar
+static func _damga(b: Node3D, yazi: String) -> Texture2D:
+	if TranslationServer.get_locale().begins_with("en") and Props.LABEL_EN.has(yazi):
+		yazi = Props.LABEL_EN[yazi]
+	var sv := SubViewport.new()
+	sv.name = "Damga"
+	sv.size = Vector2i(768, 240)
+	sv.disable_3d = true
+	sv.render_target_update_mode = SubViewport.UPDATE_ONCE
+	var zem := ColorRect.new()
+	zem.color = Color.BLACK
+	zem.size = Vector2(768, 240)
+	sv.add_child(zem)
+	var l := Label.new()
+	l.text = yazi
+	l.size = Vector2(768, 240)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var fo: Font = Props.sign_font()
+	var bo := 170
+	while bo > 40 and fo.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, bo).x > 730.0:
+		bo -= 6
+	l.add_theme_font_override("font", fo)
+	l.add_theme_font_size_override("font_size", bo)
+	l.add_theme_color_override("font_color", Color.WHITE)
+	sv.add_child(l)
+	b.add_child(sv)
+	return sv.get_texture()
+
+
 static func leblebi_cuvali(b: Node3D, p: Vector3) -> void:
 	var o := Ofis.new()
 	o.golge(p, 0.0, 0.62, 0.62, 0.6, 0.26)
@@ -1544,34 +1574,70 @@ static func leblebi_cuvali(b: Node3D, p: Vector3) -> void:
 	m.shader = preload("res://scripts/level/cul.gdshader")
 	m.set_shader_parameter("doku", Dressing.siva_doku())
 	var st := _bas()
-	var N := 44
-	# kesit: dipte yayvan, belde şiş, ağızda dışa kıvrılan iki kat
-	var pr := [[0.0, 0.0], [0.30, 0.0], [0.395, 0.030], [0.425, 0.10], [0.432, 0.22], [0.420, 0.36], [0.392, 0.50], [0.366, 0.60], [0.362, 0.68], [0.378, 0.735], [0.412, 0.752], [0.440, 0.728], [0.438, 0.685], [0.420, 0.655], [0.412, 0.668], [0.404, 0.70], [0.372, 0.715], [0.345, 0.690], [0.338, 0.62]]
+	const N := 96
+	# kesit: dipte yayvan, belde şiş, boyunda büzgülü; ağız dışa katlanıp gövdeye değer. Yumuşak eğriden sık örneklenir (gövde köşeliydi)
+	var kb := PackedVector2Array([Vector2(0.0, 0.0), Vector2(0.24, 0.0), Vector2(0.365, 0.012), Vector2(0.415, 0.060), Vector2(0.436, 0.150), Vector2(0.434, 0.260), Vector2(0.420, 0.370),
+		Vector2(0.396, 0.480), Vector2(0.370, 0.580), Vector2(0.356, 0.660), Vector2(0.362, 0.722), Vector2(0.386, 0.748), Vector2(0.408, 0.736), Vector2(0.417, 0.700), Vector2(0.415, 0.655), Vector2(0.404, 0.632), Vector2(0.376, 0.640)])
+	var pr := PackedVector2Array([Vector2.ZERO])
+	for k in kb.size() - 1:
+		var bol := 1 if k == 0 else 4
+		for q in range(1, bol + 1):
+			pr.append(kb[k].cubic_interpolate(kb[k + 1], kb[maxi(k - 1, 0)], kb[mini(k + 2, kb.size() - 1)], float(q) / bol))
+	var kat0 := 1 + 4 * 9      # bu sıradan sonrası dışa katlanan ağız
+	var gur := FastNoiseLite.new()
+	gur.seed = 16
+	gur.frequency = 1.0
+	gur.fractal_octaves = 2
 	var nk := func(j: int, i: int) -> Vector3:
 		var a := TAU * (i % N) / N
-		var r: float = pr[j][0]
-		var y: float = pr[j][1]
-		var f := smoothstep(0.02, 0.30, y)
-		var kv := 0.016 * sin(a * 9.0 + 1.3 * sin(y * 7.0)) * f + 0.022 * sin(a * 3.0 + y * 5.0) * f + 0.010 * sin(a * 17.0 + y * 21.0) * f
-		return p + Vector3(cos(a) * (r + kv * minf(1.0, r * 4.0)), y + 0.014 * sin(a * 4.0 + 0.7) * smoothstep(0.5, 0.7, y), sin(a) * (r + kv * minf(1.0, r * 4.0)))
-	var yol := [0.0]      # kesit boyunca uzunluk (doku metreyle döşenir)
+		var r: float = pr[j].x
+		var y: float = pr[j].y
+		var f := smoothstep(0.02, 0.22, y) if j < kat0 else 1.0
+		var c := cos(a)
+		var d := sin(a)
+		# iri yığılma, dikey kumaş kırışığı, boyna doğru sıklaşan büzgü
+		var kv := 0.020 * gur.get_noise_3d(c * 1.3, y * 2.2, d * 1.3) + 0.0135 * gur.get_noise_3d(c * 5.0 + 9.0, y * 3.4 + c * 1.4, d * 5.0)
+		kv += 0.0062 * sin(a * 21.0 + 3.0 * gur.get_noise_2d(c * 2.0, d * 2.0 + y * 2.0)) * smoothstep(0.38, 0.62, y)
+		kv += 0.0050 * gur.get_noise_3d(c * 11.0, y * 15.0, d * 11.0 + 4.0)
+		var sark := 0.0
+		if j >= kat0:      # katlanan ağzın eteği düz çember değil
+			sark = 0.030 * gur.get_noise_2d(c * 2.6 + 3.0, d * 2.6) * smoothstep(0.748, 0.640, y)
+		var yy := y + sark + 0.016 * sin(a * 2.0 + 0.7) * smoothstep(0.45, 0.72, y) + 0.008 * gur.get_noise_2d(c * 3.0, d * 3.0 + 7.0) * smoothstep(0.5, 0.7, y)
+		var rr := r + kv * f * minf(1.0, r * 4.0)
+		return p + Vector3(c * rr * 1.03, yy, d * rr * 0.98)
+	var yol := PackedFloat32Array([0.0])      # kesit boyunca uzunluk (doku metreyle döşenir)
 	for j in range(1, pr.size()):
-		yol.append(float(yol[j - 1]) + Vector2(pr[j][0], pr[j][1]).distance_to(Vector2(pr[j - 1][0], pr[j - 1][1])))
+		yol.append(yol[j - 1] + pr[j].distance_to(pr[j - 1]))
+	var yazi_y := 0.0
+	for j in pr.size():
+		if pr[j].y < 0.375 and j < kat0:
+			yazi_y = yol[j]
+	m.set_shader_parameter("yazi", _damga(b, "LEBLEBİ"))
+	m.set_shader_parameter("yazi_y", yazi_y)
+	var kose := PackedVector3Array()
+	for j in pr.size():
+		for i in N + 1:
+			kose.append(nk.call(j, i))
+	for j in pr.size():
+		var y: float = pr[j].y
+		for i in N + 1:
+			var a := TAU * i / N
+			st.set_uv(Vector2(a * 0.42, yol[j]))
+			var ic_k := 0.62 if j < kat0 and y > 0.60 else 1.0      # katlanan ağzın altı gölgede
+			var k := (0.95 + 0.05 * sin(a * 21.0) * smoothstep(0.38, 0.62, y)) * lerpf(0.70, 1.0, smoothstep(0.0, 0.12, y)) * lerpf(1.0, ic_k, smoothstep(0.58, 0.66, y))
+			st.set_color(Color(k, k, k))
+			st.set_smooth_group(0)
+			st.add_vertex(kose[j * (N + 1) + i])
 	for j in pr.size() - 1:
 		for i in N:
-			for e: Array in [[j, i], [j + 1, i], [j + 1, i + 1], [j, i], [j + 1, i + 1], [j, i + 1]]:
-				var a := TAU * (int(e[1]) % N) / N
-				var y: float = pr[e[0]][1]
-				st.set_uv(Vector2(TAU * int(e[1]) / N * 0.42, yol[e[0]]))
-				var k := 0.86 + 0.14 * sin(a * 9.0 + 1.3 * sin(y * 7.0)) - 0.30 * (1.0 - smoothstep(0.0, 0.14, y))
-				st.set_smooth_group(0)
-				st.set_color(Color(k, k, k))
-				st.add_vertex(nk.call(e[0], e[1]))
+			var e := j * (N + 1) + i
+			for q: int in [e, e + N + 1, e + N + 2, e, e + N + 2, e + 1]:
+				st.add_index(q)
 	st.generate_normals()
 	_bitir(b, st, "LeblebiCuval", m, true)
 	# taneler: tek ağın çok kopyası
 	var t := Ofis.new()
-	t.torna(Transform3D.IDENTITY, [[0.0, -0.92], [0.62, -0.72], [0.98, -0.10], [0.86, 0.52], [0.48, 0.84], [0.16, 1.02], [0.0, 1.06]], Color.WHITE, 8)
+	t.torna(Transform3D.IDENTITY, [[0.0, -0.94], [0.40, -0.86], [0.76, -0.60], [0.97, -0.16], [0.97, 0.22], [0.80, 0.58], [0.50, 0.82], [0.22, 0.93], [0.10, 1.05], [0.0, 1.08]], Color.WHITE, 12)
 	var ag: ArrayMesh = (t._al("mat") as SurfaceTool).commit()
 	var gm := StandardMaterial3D.new()
 	gm.vertex_color_use_as_albedo = true
@@ -1584,19 +1650,46 @@ static func leblebi_cuvali(b: Node3D, p: Vector3) -> void:
 		var r := 0.345 * sqrt((k + 0.5) / 620.0)
 		var a := k * 2.39996
 		xf.append(Vector3(cos(a) * r, 0.690 + 0.135 * (1.0 - pow(r / 0.345, 2.0)) + rng.randf_range(-0.006, 0.006), sin(a) * r))
-	for k in 110:      # dökülenler: çuvalın dibinde sık, uzakta seyrek
-		var r := 0.46 + 0.85 * pow(rng.randf(), 2.2)
-		var a := rng.randf_range(-0.9, 2.6)
-		xf.append(Vector3(cos(a) * r, 0.011, sin(a) * r))
+	var yerde0 := xf.size()
+	for q: Array in [[0.62, 0.50, 0.075, 34], [1.75, 0.53, 0.060, 24], [2.35, 0.66, 0.050, 15], [-0.35, 0.55, 0.055, 17], [1.15, 0.86, 0.060, 11]]:      # öbek öbek dökülmüş; öbeğin ortası iki kat
+		for k in int(q[3]):
+			var ro := float(q[2]) * sqrt(rng.randf()) * (1.0 + 0.9 * float(rng.randf() < 0.25))
+			var ao := rng.randf() * TAU
+			var kat := 0.019 if ro < float(q[2]) * 0.42 and rng.randf() < 0.5 else 0.0
+			xf.append(Vector3(cos(q[0]) * float(q[1]) + cos(ao) * ro, 0.0095 + kat, sin(q[0]) * float(q[1]) + sin(ao) * ro))
+	for k in 26:      # tek tük yuvarlananlar
+		var r := 0.50 + 0.80 * pow(rng.randf(), 1.6)
+		var a := rng.randf_range(-0.9, 2.9)
+		xf.append(Vector3(cos(a) * r, 0.0095, sin(a) * r))
+	# yerdekilerin temas gölgesi: tek çok kopyalı yumuşak leke
+	var gst := _bas()
+	for i in 12:
+		for w: Array in [[0.0, 0.0, 0.62], [1.0, float(i), 0.0], [1.0, float(i + 1), 0.0]]:
+			gst.set_color(Color(0, 0, 0, w[2]))
+			gst.set_normal(Vector3.UP)
+			gst.add_vertex(Vector3(cos(TAU * float(w[1]) / 12.0), 0, sin(TAU * float(w[1]) / 12.0)) * float(w[0]))
+	var gmm := MultiMesh.new()
+	gmm.transform_format = MultiMesh.TRANSFORM_3D
+	gmm.mesh = gst.commit()
+	gmm.instance_count = xf.size() - yerde0
+	for k in xf.size() - yerde0:
+		var q: Vector3 = xf[yerde0 + k]
+		gmm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(0.021, 1, 0.017)), p + Vector3(q.x - 0.004, 0.0035, q.z - 0.004)))
+	var gmi := MultiMeshInstance3D.new()
+	gmi.name = "LeblebiGolge"
+	gmi.multimesh = gmm
+	gmi.material_override = Ofis.malzeme("golge")
+	gmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b.add_child(gmi)
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
 	mm.mesh = ag
 	mm.instance_count = xf.size()
 	for k in xf.size():
-		var bs := Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)).scaled(Vector3.ONE * rng.randf_range(0.0105, 0.0140))
+		var bs := Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)).scaled(Vector3.ONE * rng.randf_range(0.0088, 0.0118))
 		mm.set_instance_transform(k, Transform3D(bs, p + (xf[k] as Vector3)))
-		mm.set_instance_color(k, Color("e2c07a").lerp(Color("c99a52"), rng.randf()).lightened(0.12 * rng.randf()))
+		mm.set_instance_color(k, Color("cf9f55").lerp(Color("a8702f"), rng.randf() * 0.85))
 	var mi := MultiMeshInstance3D.new()
 	mi.name = "Leblebiler"
 	mi.multimesh = mm

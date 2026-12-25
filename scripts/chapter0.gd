@@ -32,7 +32,7 @@ const STAGE_YENI := Vector3(-3.0, 0.0, 8.6)
 const GIUST_YENI := Vector3(-4.6, 0.0, 11.0)
 ## Savunucu sırası (6 kişi): işçilerin (barikatın dibi, x ±2,4 z 11,3) önünde ve aralarında, taşıyıcıların varış yerini
 ## (gedik önü, x 0, z 10,4) açık bırakarak; işçilere ≥ 1,1 m (ilk denemede x −2,3: VISAUDIT overlap … WallFight{hammer})
-const SAVUNUCU_YENI := [Vector3(-5.75, 0, 10.3), Vector3(-3.2, 0, 10.4), Vector3(-1.3, 0, 10.8), Vector3(1.3, 0, 10.8),
+const SAVUNUCU_YENI := [Vector3(-4.9, 0, 10.05), Vector3(-3.2, 0, 10.4), Vector3(-1.3, 0, 10.8), Vector3(1.3, 0, 10.8),
 	Vector3(3.3, 0, 10.5), Vector3(2.4, 0, 10.1)]
 ## Bölüm sabiti: true → eski set (geri dönüş; komut satırında --eskisur ile de)
 const ESKI_SUR := false
@@ -43,9 +43,11 @@ const EK_MERDIVEN_YENI := [{"x": 6.4, "uzat": 1.8}, {"x": 14.4, "uzat": 1.4}, {"
 ## Yeni sette açılış kadrajındaki yaralılar ve koşanlar (BattleExtras şeridi): [a, b, en, koşan, yatan, siperde, (yalnız ad)].
 ## Taşıyıcı şeridi (depo → gedik önü) ve oyuncunun yolu (START → LINE) dışında: dış surun eteği önü, gediğin iki yanı (kadrajın
 ## sağı ve solu; tests/_ist/tasima4_kadraj.gd ile seçildi)
-const SERIT_YENI_EK := [[Vector3(-10.2, 0, 11.2), Vector3(-6.9, 0, 11.4), 0.8, 2, 4, 0, 3150], [Vector3(7.4, 0, 12.4), Vector3(10.6, 0, 12.5), 0.8, 1, 3, 0, 3160],
+const SERIT_YENI_EK := [[Vector3(-10.9, 0, 11.4), Vector3(-8.2, 0, 11.7), 0.6, 0, 4, 0, 3150], [Vector3(7.4, 0, 12.4), Vector3(10.6, 0, 12.5), 0.8, 1, 3, 0, 3160],
 	[Vector3(-7.0, 0, 12.5), Vector3(-4.9, 0, 12.8), 0.6, 0, 3, 0, 3170],       # donma karesinde patlamanın 3 m dışı (yakındakiler gizlenir)
 	[Vector3(-7.0, 0, 2.9), Vector3(-5.2, 0, 3.3), 0.5, 0, 3, 0, 3180]]         # donma karesinin sağı, kalas yığınının yanı (yoldan ≥ 2,2 m)
+## Gedikten sızanlarla göğüs göğüse çarpışan iki çift (Osmanlı, savunucu): gediğin solunda ve sağında, oyuncunun yolundan ≥ 2,5 m
+const CARPISAN_YENI := [[Vector3(-7.75, 0, 10.55), Vector3(-6.15, 0, 10.35)], [Vector3(6.45, 0, 9.65), Vector3(4.85, 0, 9.4)]]
 ## Yeni sette donma karesinde kameradan bu uzaklığın (m) ötesindeki figüranlar gizlenir (bütçe; bkz. _freeze)
 const DONMA_UZAK_YENI := 22.0
 ## Yeni sette donma kadrajının sağındaki iç kulenin batı yüzüne (x −2,8) dayalı merdiven: ayak, tepe (oyuncu yolundan ≥ 2 m)
@@ -66,6 +68,7 @@ var assault: Assault
 var player: Player
 var hud: Hud
 var giust: Person
+var _carpisan: Array[Duelist] = []
 var phase := "intro"
 var _carry: Node3D
 var _shield: Node3D
@@ -131,6 +134,9 @@ func _build() -> void:
 	giust.position = LandWalls.on_rubble(LandWalls.BREACH + Vector3(-4.2, 0, -3.0)) if sur.eski_mi else sur.on_rubble(GIUST_YENI)
 	world.add_child(giust)
 	giust.look_target = player
+	if not sur.eski_mi:
+		BattleExtras.kilic_ver(giust)
+		_carpistir()
 	for i in 6:
 		var d := Person.new({"coat": [Color("7a2a24"), Color("5a6a7a"), Color("8a8e96")][i % 3], "pants": Color("3a2a22"), "hat": "helm",
 			"beard": i % 2 == 0, "mustache": true, "n": 40 + i})
@@ -228,6 +234,8 @@ func _build() -> void:
 		chaos.avoid_lines.append([sur.depo(), sur.gedik_onu(), 1.6])        # taşıyıcı şeridi
 		chaos.avoid.append([stage_p + Vector3(-5.8, 0, 1.3), 2.4])           # donan karenin patlama yeri
 		chaos.avoid.append([Vector3(-3.6, 0, 5.0), 3.2])
+		for c: Array in CARPISAN_YENI:
+			chaos.avoid.append([((c[0] as Vector3) + c[1]) * 0.5, 2.0])
 		preload("res://scripts/level/savas_alani.gd").yakin_artik(world, Vector3(-3.6, 0, 5.0), 0.0, 31)      # açılışta oyuncunun önü bomboştu
 	world.add_child(chaos)
 	if GameState.autotest and not sur.eski_mi:
@@ -362,6 +370,8 @@ func _run() -> void:
 	hud.show_controls(true, "UI_CONTROLS_CH0")
 	_first_step_hint()
 	hud.set_objective(tr("UI_OBJ0_ARROWS"), line_p + Vector3(0, 1.4, 0))
+	if not sur.eski_mi:
+		_emir_ver()
 	hud.bark("SPK_GIUST", "D0_G_ARROWS", 5.0)
 	get_tree().create_timer(5.4, false).timeout.connect(func():
 		if phase == "run":
@@ -378,12 +388,63 @@ func _run() -> void:
 	await _rewind()
 
 
+## Gerçek düello yapay zekâsıyla çarpışan çiftler (talimdeki gibi can gitmez: sahne boyunca sürer)
+func _carpistir() -> void:
+	for i in CARPISAN_YENI.size():
+		var cift: Array[Duelist] = []
+		for k in 2:
+			var look := BattleExtras.osm_look(1 + i * 3) if k == 0 else {"coat": [Color("7a2a24"), Color("5a6a7a")][i], "pants": Color("3a2a22"),
+				"hat": "helm", "beard": i == 0, "mustache": true, "n": 960 + i}
+			var d := Duelist.new(look, "kilij" if k == 0 else "spathion", 0.62 + 0.1 * k, (i + k) % 2 == 1)
+			d.practice = true
+			d.max_hp = 99999.0
+			d.hp = d.max_hp
+			d.damage = 0.0
+			d.set_meta("no_talk", true)
+			d.body.set_meta("no_audit", true)
+			d.position = sur.on_rubble(CARPISAN_YENI[i][k])
+			d.set_meta("home", d.position)
+			world.add_child(d)
+			cift.append(d)
+		cift[0].target = cift[1]
+		cift[1].target = cift[0]
+		_carpisan.append_array(cift)
+
+
+## Çarpışanlar yerlerinden kaymaz (yan adımla oyuncunun yoluna, yaralıların üstüne varırlardı)
+func _carpisan_tut(delta: float) -> void:
+	for d in _carpisan:
+		if is_instance_valid(d):
+			var off: Vector3 = d.position - d.get_meta("home")
+			off.y = 0.0
+			if off.length() > 0.6:
+				d.position -= off.normalized() * minf(off.length() - 0.6, delta * 2.4)
+
+
+## Giustiniani kılıcını çekmiş, bir gediği bir adamlarını göstererek emir yağdırır (savaşın ortasında eli belinde duruyordu)
+func _emir_ver() -> void:
+	var bakis := Node3D.new()
+	world.add_child(bakis)
+	var k := 0
+	while phase == "run" and is_instance_valid(giust):
+		if k % 3 == 0:
+			giust.look_target = player
+		else:
+			bakis.global_position = [sur.on_rubble(Vector3(0.6, 0, 14.5)), sur.on_rubble(CARPISAN_YENI[0][0])][k % 3 - 1] + Vector3(0, 1.4, 0)
+			giust.look_target = bakis
+		giust.emote(["point", "swing", "point", "cheer"][k % 4])
+		k += 1
+		await get_tree().create_timer(2.3, false).timeout
+
+
 ## Köşedeki kontrol satırı ilk kez oynayana küçük kalıyordu: ilk adıma (2 m) ya da 10 sn'ye kadar ekranın ortasında da durur
 func _first_step_hint() -> void:
 	# Yer yazısı ("29 Mayıs 1453 · gece 01.30") kaybolana kadar bekler: ortadaki ipucu onun üstüne biniyordu
 	var w := 0.0
 	while _place.modulate.a > 0.05 and w < 6.0 and player.global_position.distance_to(start_p) < 2.0:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		w += get_process_delta_time()
 	if phase != "run" or player.global_position.distance_to(start_p) >= 2.0:
 		return
@@ -391,6 +452,8 @@ func _first_step_hint() -> void:
 	var t := 0.0
 	while phase == "run" and t < 10.0 and player.global_position.distance_to(start_p) < 2.0:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 	hud.set_qte("")
 
@@ -418,6 +481,7 @@ func _nudge() -> void:
 func _process(delta: float) -> void:
 	if _place_age >= 0.0:
 		_place_age += delta
+	_carpisan_tut(delta)
 	if phase != "run":
 		return
 	# Oklar oyuncunun çevresine yağar (üstüne değil: yakınına saplanır)
@@ -425,7 +489,7 @@ func _process(delta: float) -> void:
 	if _volley_t <= 0.0:
 		_volley_t = randf_range(2.2, 3.4)
 		var p := player.global_position + Vector3(randf_range(-5, 5), 0, randf_range(1.5, 6.0))
-		assault.volley(Vector3(p.x, 0, p.z), 3.5, 18, true)
+		assault.volley(Vector3(p.x, 0, p.z), 4.5, 9, true)
 		Audio.sfx("whoosh_fly", -14.0, 1.4)
 	var d := Vector2(player.global_position.x - line_p.x, player.global_position.z - line_p.z).length()
 	if d < 3.0:
@@ -471,6 +535,10 @@ func _hit() -> void:
 ## Kare donar: Tolga havada, arkasında patlama; renk solar; isim yazısı; Tolga seyirciye konuşur; Nihat araya girer.
 func _freeze() -> void:
 	phase = "freeze"
+	for d in _carpisan:      # biri patlamanın içinde, öbürü kameranın ardında
+		if is_instance_valid(d):
+			d.queue_free()
+	_carpisan.clear()
 	# Sabit kadraj (oyuncunun durduğu yerden bağımsız): peribolos boyunca bakılır; solda dış sur ve gedik, sağda iç sur,
 	# Tolga ortada havada ve kameraya doğru savrulmuş, patlama arkasında (sur koridorunun derinliğinde)
 	var tp := stage_p + Vector3(0, 0.6, 0)

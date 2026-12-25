@@ -2,6 +2,7 @@ extends Node3D
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Cephe := preload("res://scripts/level/cephe.gd")
+const KuyuAgzi := preload("res://scripts/level/kuyu_agzi.gd")
 ## Bölüm 44 (yalnız Bizans tarafı) — Sarnıç (Tolga · 26 Mayıs 1453, Ayasofya'nın batısı, toprağın altı).
 ## docs/BOLUM_YEREBATAN.md (araştırma ve tasarım).
 ##
@@ -259,7 +260,9 @@ func _build_yard() -> void:
 	_yard_well = Node3D.new()
 	_yard_well.position = WELL
 	yard.add_child(_yard_well)
-	_yard_well.add_child(_well_curb())
+	# Ağız ortak parçadan: elle yontulmuş taş örgü, ip oluklu ağız taşları, dibinde yosun ve ıslaklık; içi gerçekten derin
+	# (döşeme levhası ağzın içinden geçiyordu: eğilip bakınca 80 cm aşağıda avlu taşı görünüyordu)
+	KuyuAgzi.kur(_yard_well, 4431, {"yer_y": 0.04, "dip": -9.0, "ip": Vector2(0.1, 0.0)})
 	var curb := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var cyl := CylinderShape3D.new()
@@ -269,12 +272,7 @@ func _build_yard() -> void:
 	cs.position = Vector3(0, 0.4, 0)
 	curb.add_child(cs)
 	_yard_well.add_child(curb)
-	for sx: float in [-0.7, 0.7]:
-		Props.cyl(_yard_well, 0.06, 2.0, Vector3(sx, 1.0, 0), Color("6a4a2c"), Vector3.ZERO, 6)
-	Props.cyl(_yard_well, 0.05, 1.6, Vector3(0, 1.95, 0), Color("6a4a2c"), Vector3(0, 0, 90), 6)
-	Props.cyl(_yard_well, 0.12, 0.12, Vector3(0, 1.95, 0), Color("4a3422"), Vector3(0, 0, 90), 10)
-	var rope := Props.cyl(_yard_well, 0.016, 3.4, Vector3(0.1, 0.25, 0), Color("8a7450"), Vector3.ZERO, 5)          # makaradan kuyunun karanlığına iner
-	rope.name = "Rope"
+	KuyuAgzi.makara(_yard_well)      # ip, makaranın oluğundan (x 0,1) ağza iner; öteki ucu dikmeye bağlı
 	Props.interactable(yard, "well", Vector3(1.8, 1.6, 1.8), WELL + Vector3(0, 0.8, 0))
 	eudokia = Person.new({"coat": Color("4a4a5a"), "pants": Color("3a3028"), "robe": Color("3a3a48"), "skirt": true,
 		"hat": "scarf", "scarf": Color("2a2a30"), "hair": Color("b0aca4"), "skin": Color("e0b896")})
@@ -284,67 +282,11 @@ func _build_yard() -> void:
 	neighbors.append(eudokia)
 	if _kid_on:
 		kid = Person.new({"coat": Color("c8603a"), "pants": Color("3a3a5a"), "hair": Color("5a3a1e"), "skin": Color("f0c8a0"), "child": true})
-		kid.scale = Vector3.ONE * 0.6
+		kid.scale = Vector3.ONE * 0.8      # gerçek çocuk modeli zaten küçük: 0,6 ile 90 cm'lik kişi çıkıyordu
 		kid.set_meta("spk", "SPK_KID")        # Venedikli Marco (Bölüm 24)
 		kid.position = EUDOKIA_AT + Vector3(0.9, 0, 0.4)
 		add_child(kid)
 		neighbors.append(kid)
-
-
-## Avlu kuyusunun bileziği: yuvarlak (20 kenar), üst kenarı iki yandan pahlı; ağzın içinde örme taş iç duvar aşağı doğru
-## kararır (düz siyah disk "boyalı" okunuyordu: denetim 3 k01). Dipte 3 m aşağıda koyu su parıltısı.
-func _well_curb() -> MeshInstance3D:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rings := [[-0.02, 0.76], [0.74, 0.76], [0.8, 0.71], [0.81, 0.64], [0.78, 0.59], [0.7, 0.57], [-0.5, 0.57], [-1.6, 0.56], [-3.0, 0.55], [-3.0, 0.0]]
-	var n := 20
-	for k in rings.size() - 1:
-		var ya: float = rings[k][0]
-		var ra: float = rings[k][1]
-		var yb: float = rings[k + 1][0]
-		var rb: float = rings[k + 1][1]
-		for s in n:
-			var a0 := TAU * s / n
-			var a1 := TAU * (s + 1) / n
-			var q := [Vector3(sin(a0) * ra, ya, cos(a0) * ra), Vector3(sin(a1) * ra, ya, cos(a1) * ra),
-				Vector3(sin(a1) * rb, yb, cos(a1) * rb), Vector3(sin(a0) * rb, yb, cos(a0) * rb)]
-			for i: int in [0, 1, 2, 0, 2, 3]:
-				st.set_uv(Vector2(float(s) / n, 0.0))
-				st.add_vertex(q[i])
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var sh := Shader.new()
-	sh.code = """
-shader_type spatial;
-render_mode cull_disabled;
-varying vec3 lp;
-float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-void vertex() { lp = VERTEX; }
-void fragment() {
-	float r = length(lp.xz);
-	float a = atan(lp.x, lp.z);
-	// Örme taş: dışta açık kireç taşı, ağzın içinde sıra sıra taş, harç derzi; aşağı indikçe ıslak ve karanlık
-	float row = floor(lp.y / 0.2);
-	float x = a * r / 0.34 + mod(row, 2.0) * 0.5;
-	vec2 f = vec2(fract(x), fract(lp.y / 0.2));
-	float joint = 1.0 - smoothstep(0.03, 0.08, f.x) * smoothstep(0.97, 0.92, f.x) * smoothstep(0.04, 0.1, f.y) * smoothstep(0.96, 0.9, f.y);
-	vec3 stone = mix(vec3(0.62, 0.57, 0.48), vec3(0.72, 0.67, 0.56), h(vec2(floor(x), row)));
-	vec3 col = mix(stone, stone * 0.62, joint * 0.8);
-	float depth = clamp(-lp.y / 2.2, 0.0, 1.0);
-	float inner = 1.0 - smoothstep(0.585, 0.6, r);
-	col = mix(col, col * vec3(0.5, 0.52, 0.48), inner * smoothstep(0.75, 0.3, lp.y));
-	col *= 1.0 - 0.95 * depth;
-	if (lp.y < -2.95) { col = vec3(0.02, 0.03, 0.035); }
-	ALBEDO = col;
-	ROUGHNESS = 0.9 - 0.4 * depth;
-}
-"""
-	var m := ShaderMaterial.new()
-	m.shader = sh
-	mi.material_override = m
-	mi.name = "Curb"
-	return mi
 
 
 # ================================================================ akış
@@ -581,6 +523,8 @@ func _dark() -> void:
 	var t := 0.0
 	while not light_on:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 		if GameState.autotest and t > 0.6:
 			_toggle_light()
@@ -611,6 +555,8 @@ func _to_boat() -> void:
 	var t := 0.0
 	while phase == "swim":
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 		# Uzun süre yaklaşamayan: kayık yüzerek gelmez ama ip yanına uzanır (yaklaşınca biner)
 		if player.global_position.distance_to(boat.global_position) < 2.0 and t > 1.0:
@@ -706,6 +652,8 @@ func _ev_fish() -> void:
 	Audio.sfx("splash", -16.0, 1.9)
 	while t < dur and is_instance_valid(mi):
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		var dt := get_process_delta_time()
 		t += dt
 		var k0 := t / dur

@@ -701,32 +701,17 @@ static func zincir_kapisi(walls: SeaWalls, z0: float, z1: float) -> Node3D:
 	var hw: Node3D = walls.world.horn
 	var a: Vector3 = World1453.LANDMARKS["chain_s"]
 	var b: Vector3 = World1453.LANDMARKS["chain_n"]
-	var alan := AABB(Vector3(b.x - 5.0, -4.0, a.z - 5.0), Vector3(a.x - b.x + 10.0, 5.0, b.z - a.z + 10.0))
-	var eski: Array = []
-	for c in hw.get_children():
-		if not c.has_meta("dressing"):
-			continue
-		for m in c.get_children():
-			if m is MeshInstance3D and (m as MeshInstance3D).mesh and alan.encloses((m as MeshInstance3D).get_aabb()):
-				eski.append(m)
-	if eski.is_empty():
+	var eski := hw.get_node_or_null("ZincirHatti") as Node3D
+	if eski == null:
 		return null
-	for m: MeshInstance3D in eski:
-		m.visible = false
-	var sabit := Dressing.new(371)
-	sabit.chunk = 240.0
-	var kapi := Dressing.new(372)
-	kapi.chunk = 240.0
+	eski.visible = false
 	var yer := World1453.region("horn_chain").affine_inverse()
-	var yaw := rad_to_deg(atan2(b.x - a.x, b.z - a.z))
 	var n := int(a.distance_to(b) / 6.0)
-	for k in n:
-		var p := a.lerp(b, (k + 0.5) / n)
-		var z := (yer * p).z
-		(kapi if z > z0 and z < z1 else sabit).cyl(0.45, 5.2, Vector3(p.x, -1.35, p.z), Color("5a4030"), Vector3(90, yaw, 0), 8)
-	sabit.build(hw)
-	var g := Node3D.new()
-	g.name = "ZincirKapisi"
-	hw.add_child(g)
-	kapi.build(g)
-	return g
+	var kapida := func(k: int) -> bool:
+		var z := (yer * a.lerp(b, (k + 0.5) / n)).z
+		return z > z0 and z < z1
+	var DON = load("res://scripts/level/donanma.gd")
+	var a1 := Vector3(a.x, -1.35, a.z)
+	var b1 := Vector3(b.x, -1.35, b.z)
+	DON.zincir_hatti(hw, a1, b1, n, func(k: int) -> bool: return not bool(kapida.call(k)), "ZincirSabit")
+	return DON.zincir_hatti(hw, a1, b1, n, kapida, "ZincirKapisi")

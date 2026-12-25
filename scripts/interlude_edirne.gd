@@ -132,7 +132,7 @@ func run(h: Node3D, hd: Hud, pl: Player, bu: Bureau, ni: Person, bo: Node3D) -> 
 # ================================================================ yardımcılar
 
 func _wait(s: float) -> void:
-	await get_tree().create_timer(s).timeout
+	await get_tree().create_timer(s, false).timeout
 
 
 ## Sahne arası nefes: oyunda s saniye, otomatik testte bir an.
@@ -156,7 +156,7 @@ func _step_to(p: Person, target: Vector3, near := true) -> void:
 		p.face_toward(player.global_position)
 
 func _beat(s: float) -> void:
-	await get_tree().create_timer(0.05 if GameState.autotest else s).timeout
+	await get_tree().create_timer(0.05 if GameState.autotest else s, false).timeout
 
 
 func _p(local: Vector3) -> Vector3:
@@ -247,6 +247,8 @@ func _walk(who: Person, path: Array, spd := 1.3, direct := false) -> void:
 	var at := 0.0
 	while is_instance_valid(who) and who.has_meta("airborne") and at < 1.5:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		at += get_process_delta_time()
 	if not is_instance_valid(who):
 		return
@@ -318,6 +320,8 @@ func _go_together(who: Person, path: Array, player_to: Vector3, obj_key: String)
 	var t := 0.0
 	while player.global_position.distance_to(_p(player_to)) > 2.2 and t < 25.0:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 	hud.set_objective("")
 	player.frozen = true
@@ -326,6 +330,8 @@ func _go_together(who: Person, path: Array, player_to: Vector3, obj_key: String)
 	var w := 0.0
 	while not runner.done and w < 6.0:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		w += get_process_delta_time()
 	var far := player.global_position.distance_to(_p(player_to)) > 2.2
 	if not runner.done or far:
@@ -358,6 +364,8 @@ func _until(r: Run, limit := 20.0) -> void:
 	var t := 0.0
 	while not r.done and t < limit:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 
 
@@ -393,7 +401,7 @@ func _turn_to(who: Node3D, secs := 0.45) -> void:
 func _snap(name: String, settle := 0.35, look: Node3D = null, look_y := -1.0, fov := 0.0) -> void:
 	if not _shot.is_valid():
 		return
-	await get_tree().create_timer(settle).timeout
+	await get_tree().create_timer(settle, false).timeout
 	if look and is_instance_valid(look):
 		if look_y >= 0.0:
 			player.face(look.global_position + Vector3(0, look_y, 0))
@@ -773,6 +781,8 @@ func _lesson() -> void:
 	var t := 0.0
 	while not _rod_done and t < 12.0:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 	mehmed.look_target = null
 	mehmed.face_toward(gurani.global_position)
@@ -905,6 +915,8 @@ func _fetch_rod() -> void:
 	var tu := 0.0
 	while float(gurani.get("_uzan_w")) < 0.97 and tu < 2.5:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		tu += get_process_delta_time()
 	var gdu = gurani.get_node_or_null("GDeri")
 	if gdu and gdu.has_method("el_konumu"):
@@ -932,6 +944,8 @@ func _rod_qte() -> bool:
 		var tq := 0.0
 		while _shot.is_valid() and gurani.rig.arm_r.rotation.x > -2.3 and tq < 0.8:
 			await get_tree().process_frame
+			while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+				await get_tree().process_frame
 			tq += get_process_delta_time()
 		await _snap("09_swing", 0.0, gurani, 1.3)
 		await _wait(0.2)
@@ -940,6 +954,8 @@ func _rod_qte() -> bool:
 		var t := 0.0
 		while t < 1.1:
 			await get_tree().process_frame
+			while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+				await get_tree().process_frame
 			t += get_process_delta_time()
 			if not swung and t > 0.3:
 				swung = true
@@ -976,6 +992,8 @@ func _library() -> void:
 	var tr_ := 0.0
 	while _shot.is_valid() and float(mehmed.get("_uzan_w")) < 0.97 and tr_ < 2.0:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		tr_ += get_process_delta_time()
 	await _snap("11_shelf", 0.02, mehmed, 1.0)
 	await _wait(0.3 if GameState.autotest else 0.5)
@@ -1192,6 +1210,8 @@ func _hostages() -> void:
 		var ta := 0.0
 		while is_instance_valid(radu) and radu.rig.activity != "aim" and ta < 3.0:
 			await get_tree().process_frame
+			while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+				await get_tree().process_frame
 			ta += get_process_delta_time()
 		await _snap("20_archery", 0.3, radu, 1.0, 38.0)      # dar açı: Radu 9 m'de 150 piksel kalıyordu
 		await _snap("21_vlad_whittle", 0.1, vlad, 0.55)
@@ -1440,6 +1460,8 @@ func _cook(skewers: Array[Node3D], meat: StandardMaterial3D, onion: StandardMate
 	var snaps := [0.0, 0.5, 0.95]
 	while h < seconds:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		var dt := get_process_delta_time()
 		var turning := Input.is_action_pressed("interact") or GameState.autotest
 		if turning:
@@ -1715,6 +1737,8 @@ func _escape() -> void:
 		var t := 0.0
 		while t < 40.0:
 			await get_tree().process_frame
+			while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+				await get_tree().process_frame
 			var dt := get_process_delta_time()
 			t += dt
 			var lp := palace.to_local(player.global_position)

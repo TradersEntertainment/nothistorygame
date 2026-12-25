@@ -12,7 +12,8 @@ const OCAK_YOL := "res://scripts/world/ist/ordugah_ocak.gd"
 ## Sokağın ve ordugâhın saate göre kalabalığı: sabah işi, öğle molası, ikindi canlılığı, yatsıdan sonra yalnız nöbetçiler
 const PAY := [[0.0, 0.16], [4.0, 0.14], [5.0, 0.35], [6.5, 0.8], [9.0, 1.0], [12.0, 0.92], [13.0, 0.78], [15.0, 0.95], [17.5, 1.0], [19.5, 0.72], [21.0, 0.42], [22.5, 0.24], [24.0, 0.16]]
 ## Gece uyanık kalanın işi (Person.set_activity adları); uyuyanlar çadırına, evine çekilir
-const GECE_IS := ["sit_ground", "doze", "sohbet_dinle", "sit_ground", "whittle"]
+## (doze masa, whittle tabure ister: sokakta kişi havada oturuyordu)
+const GECE_IS := ["sit_ground", "sohbet_dinle", "sit_ground"]
 
 enum { ISIK, ALEV, TABAN, TUR, K, ESIK_A, ESIK_S, OLCEK, OCAK }
 

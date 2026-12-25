@@ -510,10 +510,9 @@ func _dignitaries() -> void:
 ## sessizce atılıyor, Firuz'un atış emri ve Urban'ın öğüdü duyulmuyordu). Beklenmeden çağrılır: oyun sürer.
 ## l: [[kim, anahtar, sn], ...]; fazlar: sözün geçerli olduğu evreler; atis: fitil yanınca kalan sözler susar.
 func _sirayla(l: Array, fazlar: Array, atis := false) -> void:
-	var onceki := crew      # büyük topta küçük topun tayfası hâlâ duruyor: onun "done"u sayılmaz
 	for s: Array in l:
 		await hud._wait_bark_voice(12.0)
-		if not is_inside_tree() or not (phase in fazlar) or (atis and is_instance_valid(crew) and crew != onceki and crew.state in ["fly", "done"]):
+		if not is_inside_tree() or not (phase in fazlar) or (atis and is_instance_valid(crew) and crew.state in ["fly", "done"]):
 			return
 		hud.bark(s[0], s[1], s[2])
 
@@ -1273,11 +1272,11 @@ func _warn_shot() -> void:
 	player.global_position = Bogaz.SMALL_GUN + Vector3(1.6, 0.05, -2.0)
 	player.face(rizzo.global_position + Vector3(0, 6.0, 0))
 	firuz.position = Bogaz.SMALL_GUN + Vector3(-2.0, 0, -1.5)
+	_setup_crew(level.small_gun, false)      # perde açılmadan: barut, tapa ve gülle yığını 3,5 sn sonra birden beliriyordu
 	await hud.fade_to(0.0, 0.8)
 	_sirayla([["SPK_FIRUZ", "D33O_FZ_SHIP", 3.0], ["SPK_RIZZO", "D33O_RZ_01", 3.5], ["SPK_FIRUZ", "D33O_FZ_WARN", 4.0],
 		["SPK_TOLGA", "D33O_T_WARN", 4.0]], ["warn"], true)
 	await get_tree().create_timer(3.5, false).timeout
-	_setup_crew(level.small_gun, false)
 	var left := WARN_TIME
 	crew.objective_head = tr("UI_OBJ33O_WARN") % ceili(left)
 	drill.start(0.3, 0.18)
@@ -1298,15 +1297,14 @@ func _warn_shot() -> void:
 		var at: Vector3 = drill.last_impact
 		if _variant() == "wide":
 			at = rizzo.global_position + Vector3(0, 2.0, 0)
-		var ring := _ring_pos()
 		if at != Vector3.INF and Vector2(at.x - rizzo.global_position.x, at.z - rizzo.global_position.z).length() < 12.0:
 			warn = "hit"
-		elif at != Vector3.INF and Vector2(at.x - ring.x, at.z - ring.z).length() < 9.0:
+		elif crew.counted:      # halkanın 9 m çevresi; ekrandaki yazı da aynı ölçüden
 			warn = "ok"
 		else:
 			warn = "miss"
-		if at != Vector3.INF:
-			_splash(at, 6.0 if warn == "ok" else 2.5)
+		if at != Vector3.INF:      # su sütununu top ekibi kaldırdı (aynı yerde ikincisi fışkırıyordu): burada köpük ve halkalar
+			Vfx.water_entry(self, at, 0.0, 2.4 if warn == "ok" else 1.0)
 		hud.bark("SPK_FIRUZ", {"ok": "D33O_FZ_WARN_OK", "hit": "D33O_FZ_WARN_HIT", "miss": "D33O_FZ_WARN_MISS"}[warn], 3.5)
 	print("WARN %s" % warn) if GameState.autotest else null
 	await get_tree().create_timer(2.0, false).timeout
@@ -1343,9 +1341,17 @@ func _setup_crew(gun: Node3D, is_big: bool) -> void:
 	if is_big:
 		crew.target = func() -> Vector3: return rizzo.global_position + Vector3(SHIP_SPEED * 4.8, 0.0, 0)
 		crew.hit_radius = 9.0
+		# İsabet: gülle geminin merkezine 12 m'den yakın, bordaya ya da suya değdiği yerde ölçülür
+		crew.real_target = func() -> Vector3: return rizzo.global_position
+		crew.ok_dist = 12.0
+		crew.hull = _borda
 	else:
 		crew.target = func() -> Vector3: return _ring_pos() + Vector3(SHIP_SPEED * 2.65, 0, 0)
 		crew.hit_radius = 5.0
+		# Gülle düştükten 0,6 sn sonraki halka: su burnun önünde bu sırada yükselir
+		crew.real_target = func() -> Vector3: return _ring_pos() + Vector3(SHIP_SPEED * 0.6, 0, 0)
+		crew.ok_dist = 9.0
+		crew.hit_water = true
 	crew.tolerance = 30.0
 	crew.ground_y = 0.0
 	crew.load_radius = 2.6 if not is_big else 3.4
@@ -1374,6 +1380,14 @@ func _setup_crew(gun: Node3D, is_big: bool) -> void:
 var _recoil_hit := false
 
 
+## Güllenin Rizzo'nun gövdesine girdiği nokta (su kesiminden küpeşteye), değmediyse INF
+func _borda(a: Vector3, b: Vector3) -> Vector3:
+	var x := SeaBattle.RAIL_X + 0.1
+	var g := AABB(Vector3(-x, -1.0, -11.2), Vector3(x * 2.0, SeaBattle.RAIL_TOP + 1.0, 22.4))
+	var n: Variant = g.intersects_segment(rizzo.to_local(a), rizzo.to_local(b))
+	return rizzo.to_global(n) if n != null else Vector3.INF
+
+
 # ================================================================ 4. büyük top
 
 func _big_gun() -> void:
@@ -1385,9 +1399,9 @@ func _big_gun() -> void:
 	urban.look_target = player
 	player.global_position = Bogaz.BIG_GUN + Vector3(2.0, 0.05, -3.0)
 	player.face(urban.global_position + Vector3(0, 1.5, 0))
+	_setup_crew(level.big_gun, true)      # sahne buraya geçerken: malzeme yığınları 2,5 sn sonra birden beliriyordu
 	_sirayla([["SPK_FIRUZ", "D33O_FZ_BIG", 3.0], ["SPK_URBAN", "D33O_U_01", 4.5], ["SPK_TOLGA", "D33O_T_URBAN", 3.5]], ["big"], true)
 	await get_tree().create_timer(2.5, false).timeout
-	_setup_crew(level.big_gun, true)
 	crew.objective_head = tr("UI_OBJ33O_BIG")
 	drill.start(0.3, 0.16)
 	var t := 0.0
@@ -1401,7 +1415,7 @@ func _big_gun() -> void:
 	if drill.active:
 		drill.stop()
 	var at: Vector3 = drill.last_impact
-	big = at != Vector3.INF and Vector2(at.x - rizzo.global_position.x, at.z - rizzo.global_position.z).length() < 12.0
+	big = crew.counted
 	if _variant() == "wide":
 		big = false
 	if _recoil_hit:
@@ -1411,7 +1425,8 @@ func _big_gun() -> void:
 	if big:
 		hud.bark("SPK_URBAN", "D33O_U_HIT", 3.0)
 	else:
-		hud.bark("SPK_URBAN", "D33O_U_MISS", 3.0)
+		if at != Vector3.INF and at.x < rizzo.global_position.x:      # "Kıçının arkasına!": yalnız gülle geminin gerisine düştüyse
+			hud.bark("SPK_URBAN", "D33O_U_MISS", 3.0)
 		await get_tree().create_timer(2.0, false).timeout
 		Audio.sfx("cannon", 0.0, 0.9)
 		Vfx.explosion(self, Bogaz.BIG_GUN + Vector3(14.0, 2.0, 2.0), 1.4)

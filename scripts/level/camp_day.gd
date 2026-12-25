@@ -1040,7 +1040,10 @@ func _build_kitchen() -> void:
 		Mutfak.tente(self, c, Vector2(6.0, 4.0), Color("c2b08a"), Color("8a2b22"), [Vector2(-1.8, -0.8), Vector2(0.0, -0.8), Vector2(1.8, -0.8)])
 	else:
 		_pavilion(c, Vector2(6.0, 4.0), Color("e0d4b8"), Color("8a2b22"))
-	_sign(Vector3(-9.0, 0, -3.8), "MUTFAK", 45.0)
+	if yeni:      # tentenin doğu alnına asılı: ayaklı levha tezgâhı ve kazanları örtüyordu (kör oylama 3)
+		Mutfak.tabela(self, c + Vector3(3.0, 0.52, 0), "MUTFAK", 90.0, 2.5)
+	else:
+		_sign(Vector3(-9.0, 0, -3.8), "MUTFAK", 45.0)
 	# Kazanlar ve ocak
 	for i in 3:
 		var p := c + Vector3(-1.8 + i * 1.8, 0, -0.8)
@@ -1065,7 +1068,7 @@ func _build_kitchen() -> void:
 	# kesme tahtası 0,905'te); çarpışma kutusu modelin boyunda, mallar onun üstünde (×0,84 sıkıştırıldı)
 	var tz := Props.solid(self, Vector3(3.0, 0.9, 0.8), c + Vector3(0, 0.45, 1.4), Color("8a6440"))
 	var gsk := 1.0
-	if GModel.koy(self, "ordugah_tezgah", c + Vector3(0, 0, 1.4), 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2})) != null:
+	if GModel.koy(self, "ordugah_tezgah", c + Vector3(0, 0, 1.4), 90.0, GModel.gercek_hedef("ordugah_tezgah", {"kat": "ahsap", "carpan": 1.2, "doku": "res://assets/textures/ordugah/tezgah_mutfak.res"})) != null:
 		tz.get_child(0).visible = false
 		tz.scale = Vector3(0.8, 1.0, 1.0)
 		gsk = 0.84
@@ -1259,7 +1262,8 @@ func _build_interpreter() -> void:
 		Mutfak.esya(self, "esya_acik_kitap_kirmizi", c + Vector3(-0.05, 0.75, 2.2), Vector3(0.42, 0.05, 0.3), 184.0)
 		GModel.koy(self, "edirne_divit_hokka", c + Vector3(0.42, 0.75, 2.15), 200.0, {"boy": 0.12, "kat": "metal"})
 		Mutfak.esya(self, "esya_kalas", c + Vector3(0, 0.36, 2.69), Vector3(1.66, 0.34, 0.035), 0.0, {"ana": "", "ton": Color(1.3, 1.2, 1.05)})
-		Props.label(self, "7 DİL · 1 TERCÜMAN", c + Vector3(0, 0.53, 2.712), 30, Color("e4d6b0"), Vector3.ZERO, 1.4)
+		if load("res://scripts/level/el_yazi.gd").yaz(self, "7 DİL · 1 TERCÜMAN", c + Vector3(0, 0.53, 2.714), 1.4, 0.15, Color("f3e4bd")) == null:
+			Props.label(self, "7 DİL · 1 TERCÜMAN", c + Vector3(0, 0.53, 2.712), 30, Color("e4d6b0"), Vector3.ZERO, 1.4)
 	for i in (0 if tm else 4):
 		Props.cyl(self, 0.05, 0.5, c + Vector3(-0.6 + i * 0.35, 0.8, 2.0), Color("efe6cf"), Vector3(0, 0, 90), 6)
 	# "7 dil" tabelası: masanın önüne asılı (havada durmasın, Lütfi'nin yüzünü de örtmesin)
@@ -1676,7 +1680,10 @@ func _build_archery() -> void:
 # ---------------------------------------------------------------- Y · pazar
 
 func _build_market() -> void:
-	_sign(Vector3(-2.5, 0, 7.2), "PAZAR", 0.0)
+	if Mutfak.acik() and EsyaModel.var_mi("esya_sepet"):      # orta tezgâhın gölgeliğinin üstünde (boş çayırda tek başına duruyordu)
+		Mutfak.tabela(self, Vector3(0, 1.0, 16.28), "PAZAR", 180.0, -1.0)
+	else:
+		_sign(Vector3(-2.5, 0, 7.2), "PAZAR", 0.0)
 	# Tente bezi: bitki boyalı keten (kök boya, çivit, cehri, zeytin) ve boyasız ham bez
 	var awning := [Color("8a4a3a"), Color("56627a"), Color("a0804e"), Color("64704e"), Color("b8ab8e")]
 	var yeni := Mutfak.acik() and EsyaModel.var_mi("esya_sepet")
@@ -2009,7 +2016,19 @@ func _build_ruts() -> void:
 	var oy := load("res://scripts/level/ova_yolu.gd") as GDScript
 	var gy := func(x: float, z: float) -> float: return CampDay.height(x, z)
 	oy.call("iz", self, [Vector2(0.2, -59.0), Vector2(0.2, -43.0), Vector2(0.2, -27.0), Vector2(-1.5, -14.0), Vector2(-6.0, -4.2), Vector2(-10.5, -2.6)], gy, 700)
+	_on_plan(gy)
 	oy.call("iz", self, [Vector2(-27.0, 31.0), Vector2(-16.0, 24.0), Vector2(-4.0, 21.8), Vector2(6.0, 22.2), Vector2(16.0, 24.5), Vector2(28.0, 31.0)], gy, 712)
+
+
+## Ordugâh ön planı (kör oylama 3: "karenin alt yarısı boş toprak"): meydandan mutfağa ve pazara çiğnenmiş patikalar, yol
+## kenarında mola verenler, sökülmüş çadırın kazıkları ve ipleri, indirilmiş yük. Yürüyüş çizgileri boş
+func _on_plan(gy: Callable) -> void:
+	var on := load("res://scripts/level/on_plan.gd") as GDScript
+	on.call("patika", self, [Vector2(0.1, 11.5), Vector2(-0.1, 3.6), Vector2(-2.3, 1.6), Vector2(-5.2, -0.9), Vector2(-8.4, -4.0), Vector2(-12.6, -5.0)], gy, 31)
+	on.call("patika", self, [Vector2(9.5, 14.8), Vector2(4.6, 12.3), Vector2(0.1, 12.2), Vector2(-5.5, 13.2), Vector2(-12.0, 16.5)], gy, 32)
+	on.call("mola", self, Vector2(-7.9, 1.2), 1.9, gy, 5, 2)
+	on.call("yuk", self, Vector2(-10.9, 3.7), 1.9, gy, 4)
+	on.call("cadir_yeri", self, Vector2(-2.1, 5.8), 0.5, gy, 3)
 
 
 ## Şerit: path (yerel, y yok sayılır) boyunca step m'de bir örnek; genişlik w (gürültüyle 0,6-1,4 kat), yanlara savrulma;
@@ -2044,13 +2063,14 @@ func _ribbon(st: SurfaceTool, path: Array, w: float, col: Color, a: float, nz: F
 			var v := c + lat * (hw * f)
 			v.y = CampDay.height(v.x, v.z) + lift
 			var al := ca * (1.0 if absf(f) < 0.1 else (0.85 if absf(f) < 0.9 else 0.0))
-			row.append([v, Color(cc.r, cc.g, cc.b, clampf(al, 0.0, 1.0))])
+			var egik := Vector3.UP if w >= 0.5 or w < 0.2 or absf(f) > 0.9 or f == 0.0 else (Vector3.UP - lat * signf(f) * 0.9).normalized()      # oluğun yanakları
+			row.append([v, Color(cc.r, cc.g, cc.b, clampf(al, 0.0, 1.0)), egik])
 		if not prev.is_empty():
 			for f in 4:
 				for tri: Array in [[prev[f], prev[f + 1], row[f]], [prev[f + 1], row[f + 1], row[f]]]:
 					for vv: Array in tri:
 						st.set_color(vv[1])
-						st.set_normal(Vector3.UP)
+						st.set_normal(vv[2])
 						st.add_vertex(vv[0])
 		prev = row
 

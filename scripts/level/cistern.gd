@@ -62,6 +62,9 @@ var _cellar_door_light: OmniLight3D
 var _rope_ladder: MeshInstance3D
 var _exit_shaft_mat: ShaderMaterial
 var _kiler_kapi_mat: ShaderMaterial
+var _kiler_gunes: SpotLight3D      # kapıdan eğik giren güneş (gölgesiz, dar koni) ve havadaki hüzmesi
+var _kiler_huzme: MeshInstance3D
+const KILER_GUNES := 5.5
 var _gun_son := -1.0
 
 
@@ -1100,6 +1103,7 @@ func _build_cellar(c: Vector3, crown: float) -> void:
 	# Kuyu bileziği: yuvarlak, üst kenarı pahlı alçak taş halka (dört düz taş üstten "boş bej levha" gibi okunuyordu,
 	# denetim 3 k21); yanında yere indirilmiş tahta kapak
 	_bilezik(Vector3(c.x, y0, c.z))
+	_kuyu_dosemesi(Vector3(c.x, y0, c.z))
 	_kiler_esya(c, y0, W, H, hole)
 	# Bacada demir basamaklar (kuzey yüzde): paslı, kalın
 	var top := crown - 0.3      # ip merdiven ilk demir basamağa bağlı (27 cm aşağıda boşlukta başlıyordu)
@@ -1277,7 +1281,7 @@ void fragment() {
 	_cellar_glow.append(patch)
 	cellar_light = OmniLight3D.new()
 	cellar_light.light_color = Color("ffe2b8")
-	cellar_light.light_energy = 0.55
+	cellar_light.light_energy = 0.36      # oda baştan başa aynı parlaklıktaydı: ışık kapıdan gelir, dip ve köşeler loş
 	cellar_light.omni_range = 10.0
 	cellar_light.omni_attenuation = 0.6
 	cellar_light.shadow_enabled = false
@@ -1287,13 +1291,222 @@ void fragment() {
 	add_child(cellar_light)
 	_cellar_door_light = OmniLight3D.new()
 	_cellar_door_light.light_color = Color("fff0d8")
-	_cellar_door_light.light_energy = 1.9      # gün ışığı kapıdan girer: kapı yanı aydınlık, dip loş
-	_cellar_door_light.omni_range = 4.2
+	_cellar_door_light.light_energy = 1.0      # güneşin vurduğu döşemeden yansıyan ışık (güneşin kendisi: _kiler_gunesi)
+	_cellar_door_light.omni_range = 3.6
 	_cellar_door_light.shadow_enabled = false
-	_cellar_door_light.position = Vector3(c.x, y0 + 1.3, c.z + hw - 0.35)
+	_cellar_door_light.position = Vector3(c.x - 0.15, y0 + 0.75, c.z + hw - 0.55)
 	_cellar_door_light.visible = false
 	_cellar_door_light.name = "CellarDoorLight"
 	add_child(_cellar_door_light)
+	_kiler_gunesi(Vector3(c.x, y0, c.z), hw, H)
+
+
+## Kapıdan eğik giren sabah güneşi: dar ışık konisi kuyunun bileziğine ve döşemeye vurur; havadaki toz hüzmeyi görünür kılar.
+## Hüzme yatak_model.gd HUZME'nin yöntemi: kapı boşluğunun ışını dışbükey cisim, bakışın içinde kaldığı yol hesaplanır (örnekleme yok).
+func _kiler_gunesi(o: Vector3, hw: float, H: float) -> void:
+	var yon := Vector3(-0.24, -0.62, -0.75).normalized()
+	_kiler_gunes = SpotLight3D.new()
+	_kiler_gunes.name = "KilerGunesi"
+	_kiler_gunes.light_color = Color("ffdca4")
+	_kiler_gunes.light_energy = KILER_GUNES
+	_kiler_gunes.spot_range = 7.0
+	_kiler_gunes.spot_attenuation = 0.5
+	_kiler_gunes.spot_angle = 15.0
+	_kiler_gunes.spot_angle_attenuation = 0.8
+	_kiler_gunes.shadow_enabled = false
+	var kapi := o + Vector3(-0.02, 1.0, hw)
+	_kiler_gunes.visible = false
+	add_child(_kiler_gunes)
+	_kiler_gunes.transform = Transform3D(Basis.looking_at(yon, Vector3.UP), kapi - yon * 2.6)
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode unshaded, blend_add, cull_front, depth_draw_never, depth_test_disabled, shadows_disabled, fog_disabled;
+uniform sampler2D derinlik : hint_depth_texture, filter_nearest, repeat_disable;
+uniform vec3 oda;
+uniform vec3 yon;
+uniform float zw;
+uniform float guc = 1.0;
+varying vec3 dn;
+void vertex() { dn = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float h3(vec3 p) { p = fract(p * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+float gur(vec3 p) {
+	vec3 i = floor(p);
+	vec3 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+		mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+void kes(float a, float b, inout vec2 t) {      // a + b*t >= 0
+	if (abs(b) < 1e-6) { if (a < 0.0) { t.y = t.x - 1.0; } return; }
+	float q = -a / b;
+	if (b > 0.0) { t.x = max(t.x, q); } else { t.y = min(t.y, q); }
+}
+void fragment() {
+	vec3 g = INV_VIEW_MATRIX[3].xyz;
+	vec3 v = normalize(dn - g);
+	vec4 d = INV_PROJECTION_MATRIX * vec4(vec3(SCREEN_UV, texture(derinlik, SCREEN_UV).x) * 2.0 - 1.0, 1.0);
+	float tm = length(d.xyz / d.w);
+	vec3 o = g - oda;
+	vec2 s = yon.xy / yon.z;
+	vec2 a = o.xy - s * (o.z - zw);
+	vec2 b = v.xy - s * v.z;
+	float top = 0.0;
+	for (int k = 0; k < 5; k++) {      // iç içe beş kapı boşluğu: kenar yumuşak
+		float e = float(k) * 0.045 - 0.05;
+		vec4 r = vec4(-0.49 + e, 0.06 + e, 0.45 - e, 1.97 - e);
+		vec2 t = vec2(0.0, tm);
+		kes(a.x - r.x, b.x, t); kes(r.z - a.x, -b.x, t); kes(a.y - r.y, b.y, t); kes(r.w - a.y, -b.y, t);
+		kes(zw - o.z, -v.z, t); kes(o.y, v.y, t); kes(o.z + zw, v.z, t);
+		vec3 p = o + v * (0.5 * (t.x + t.y));
+		top += max(t.y - t.x, 0.0) * exp(-0.35 * (zw - p.z)) * (0.66 + 0.68 * gur(p * 3.1 + vec3(TIME * 0.05, -TIME * 0.03, TIME * 0.02)));
+	}
+	float ca = dot(v, -yon);      // toz ışığı ileri saçar: kapıya bakınca hüzme belirginleşir
+	vec3 c = vec3(1.0, 0.78, 0.47) * (1.0 - exp(-top / 5.0 * 0.21 * (0.55 + 0.9 * smoothstep(-0.2, 0.9, ca)))) * guc;
+	ALBEDO = max(c + (h3(vec3(FRAGCOORD.xy, 1.0)) - 0.5) / 512.0, vec3(0.0));
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.render_priority = 10
+	m.set_shader_parameter("oda", o)
+	m.set_shader_parameter("yon", yon)
+	m.set_shader_parameter("zw", hw)
+	_kiler_huzme = MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(hw * 2.0, H, hw * 2.0)
+	_kiler_huzme.mesh = bm
+	_kiler_huzme.material_override = m
+	_kiler_huzme.position = o + Vector3(0, H * 0.5, 0)
+	_kiler_huzme.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_kiler_huzme.visible = false
+	_kiler_huzme.name = "KilerHuzmesi"
+	add_child(_kiler_huzme)
+
+
+## Kilerin sıvası: malanın dalgası, alttan yürüyen nem, kılcal çatlak, bir iki gerçek dökülme (tuğlası görünür) ve ışığın ulaşmadığı
+## köşelerin loşluğu. Hazır sıva deseni 2 m'de bir aynı kahverengi lekeyi damga gibi yineliyordu.
+var _kiler_siva_mat: ShaderMaterial
+
+func _kiler_siva(o: Vector3, hw: float, H: float) -> ShaderMaterial:
+	if _kiler_siva_mat:
+		return _kiler_siva_mat
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+uniform sampler2D gur : filter_linear_mipmap, repeat_enable;
+uniform vec3 oda;
+uniform float yari;
+uniform float boy;
+varying vec3 wp;
+varying vec3 wn;
+float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+void vertex() {
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz - oda;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	bool yanda = abs(wn.x) > abs(wn.z);
+	float u = yanda ? wp.z : wp.x;
+	vec2 p = vec2(u, wp.y);
+	vec2 of = vec2(yanda ? 3.7 : 0.4, 0.0) + 5.3 * step(0.0, wn.x + wn.z);
+	vec4 b = texture(gur, p / 5.7 + of);
+	vec4 k = texture(gur, vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) / 1.55 + of);
+	vec4 i = texture(gur, vec2(p.x * 0.9 + p.y * 0.43, p.y * 0.9 - p.x * 0.43) / 0.37 + of);
+	vec3 c = vec3(0.475, 0.385, 0.255) * (0.72 + 0.50 * b.g) * (0.86 + 0.26 * k.r) * (0.94 + 0.12 * i.g);
+	c *= mix(vec3(1.05, 1.0, 0.91), vec3(0.96, 1.0, 1.05), smoothstep(0.35, 0.65, k.g * 0.5 + b.r * 0.5));
+	// mala izi: yatık, geniş yaylar
+	c *= 0.95 + 0.10 * texture(gur, vec2(p.x / 2.3 + 0.35 * sin(p.y * 3.0), p.y / 0.55) + of).b;
+	// alttan yürüyen nem: eğri büğrü ön, üst kıyısında tuz çiçeği
+	float on = 0.62 + 0.55 * (b.r - 0.5) * 2.0 * 0.6 + 0.16 * (k.b - 0.5);
+	float nem = smoothstep(on + 0.10, on - 0.16, wp.y);
+	c = mix(c, c * vec3(0.56, 0.52, 0.45), nem);
+	c = mix(c, vec3(0.56, 0.52, 0.44), 0.34 * smoothstep(0.09, 0.0, abs(wp.y - on - 0.02)) * smoothstep(0.42, 0.66, i.r * 0.5 + k.g * 0.5));
+	// kılcal çatlak
+	float cg = texture(gur, vec2(p.x / 1.9, p.y / 4.6) + of * 1.7).g;
+	c *= 1.0 - 0.42 * (1.0 - smoothstep(0.002, 0.007 + fwidth(cg), abs(cg - 0.5))) * smoothstep(0.52, 0.64, k.b);
+	// dökülme: iri ve az; altından tuğla sırası
+	float ds = b.b * 0.86 + k.r * 0.14;
+	float dok = smoothstep(0.655, 0.665, ds);
+	vec2 t = vec2(p.x / 0.27, p.y / 0.078);
+	t.x += 0.5 * mod(floor(t.y), 2.0);
+	vec2 f = abs(fract(t) - 0.5);
+	float harc = max(smoothstep(0.36, 0.41, f.y), smoothstep(0.455, 0.475, f.x));
+	vec3 tug = mix(vec3(0.30, 0.125, 0.07) * (0.8 + 0.4 * h(floor(t))), vec3(0.36, 0.30, 0.21), harc) * (0.8 + 0.4 * i.r);
+	c = mix(c, tug, dok);
+	c *= 1.0 - 0.45 * smoothstep(0.635, 0.655, ds) * (1.0 - smoothstep(0.665, 0.70, ds));
+	// ışığın girmediği köşeler, tavan altı, döşeme dibi ve odanın dibi
+	float kose = mix(0.42, 1.0, smoothstep(0.0, 0.85, yari - abs(u)));
+	float tv = mix(0.45, 1.0, smoothstep(0.0, 0.75, boy - wp.y));
+	float dp = mix(0.6, 1.0, smoothstep(0.0, 0.4, wp.y));
+	c *= kose * tv * dp * mix(0.66, 1.0, smoothstep(-yari, yari * 0.7, wp.z));
+	ALBEDO = c;
+	ROUGHNESS = mix(0.95, 0.72, nem);
+	SPECULAR = 0.15;
+}
+"""
+	_kiler_siva_mat = ShaderMaterial.new()
+	_kiler_siva_mat.shader = sh
+	_kiler_siva_mat.set_shader_parameter("gur", load("res://assets/textures/zemin_gurultu.png"))
+	_kiler_siva_mat.set_shader_parameter("oda", o)
+	_kiler_siva_mat.set_shader_parameter("yari", hw)
+	_kiler_siva_mat.set_shader_parameter("boy", H)
+	return _kiler_siva_mat
+
+
+## Kuyunun çevresi: bileziği saran, su damlayınca çürümesin diye konmuş yassı taşlar (tahta döşeme kuyunun ağzında birden bitiyordu)
+func _kuyu_dosemesi(o: Vector3) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 4433
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ucgen := func(a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
+		if (b - a).cross(c - a).dot(n) > 0.0:      # Godot'ta ön yüz saat yönünde
+			var q := b
+			b = c
+			c = q
+		for v: Vector3 in [a, b, c]:
+			st.set_normal(n)
+			st.add_vertex(o + v)
+	var a0 := 0.0
+	while a0 < TAU - 0.12:
+		var gen := minf(r.randf_range(0.26, 0.42), TAU - a0)
+		var dis := r.randf_range(1.2, 1.36)
+		var y := r.randf_range(0.016, 0.026)
+		var ton := Color("7d7363").darkened(r.randf() * 0.3)
+		var islak := 0.42 * smoothstep(0.2, 0.9, sin(a0 * 1.5 + 0.7))
+		var yz := func(a: float, rr: float, yy: float) -> Vector3: return Vector3(sin(a) * rr, yy, cos(a) * rr)
+		const P := 5
+		for k in P:
+			var u0 := lerpf(a0 + 0.014, a0 + gen - 0.014, float(k) / P)
+			var u1 := lerpf(a0 + 0.014, a0 + gen - 0.014, float(k + 1) / P)
+			var d0 := dis - 0.05 * pow(absf(float(k) / P * 2.0 - 1.0), 3.0)      # köşeleri yuvarlak
+			var d1 := dis - 0.05 * pow(absf(float(k + 1) / P * 2.0 - 1.0), 3.0)
+			st.set_color(ton.darkened(islak))
+			ucgen.call(yz.call(u0, 0.93, y), yz.call(u1, 0.93, y), yz.call(u1, d1, y), Vector3.UP)
+			ucgen.call(yz.call(u0, 0.93, y), yz.call(u1, d1, y), yz.call(u0, d0, y), Vector3.UP)
+			var n := (yz.call((u0 + u1) * 0.5, 1.0, 0.6) as Vector3).normalized()
+			st.set_color(ton.darkened(0.3))
+			ucgen.call(yz.call(u0, d0, y), yz.call(u1, d1, y), yz.call(u1, d1 + 0.014, -0.02), n)
+			ucgen.call(yz.call(u0, d0, y), yz.call(u1, d1 + 0.014, -0.02), yz.call(u0, d0 + 0.014, -0.02), n)
+		a0 += gen
+	# taşların arası: koyu, nemli toprak
+	for k in 48:
+		st.set_color(Color("2c261f"))
+		var u0 := TAU * k / 48.0
+		var u1 := TAU * (k + 1) / 48.0
+		ucgen.call(Vector3(sin(u0) * 0.9, 0.007, cos(u0) * 0.9), Vector3(sin(u1) * 0.9, 0.007, cos(u1) * 0.9), Vector3(sin(u1) * 1.2, 0.007, cos(u1) * 1.2), Vector3.UP)
+		ucgen.call(Vector3(sin(u0) * 0.9, 0.007, cos(u0) * 0.9), Vector3(sin(u1) * 1.2, 0.007, cos(u1) * 1.2), Vector3(sin(u0) * 1.2, 0.007, cos(u0) * 1.2), Vector3.UP)
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.62
+	m.metallic_specular = 0.3
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = m
+	mi.name = "KuyuDosemesi"
+	add_child(mi)
 
 
 ## Kuyu bileziği (dokusuz gri simitti): tek parça oyma taş; altta ve üstte silme, kırık kenarlar, ağzın içinde ipin yüzyıllarca
@@ -1475,9 +1688,9 @@ func _kiler_esya(c: Vector3, y0: float, W: float, H: float, hole: float) -> void
 			[Vector3(c.x - (hw + 0.5) * 0.5, 0, c.z + hw), Vector3(hw - 0.5, 0, 0.2)], [Vector3(c.x + (hw + 0.5) * 0.5, 0, c.z + hw), Vector3(hw - 0.5, 0, 0.2)]]:
 		var pc: Vector3 = spec[0]
 		var sz: Vector3 = spec[1]
-		Props.set_pattern(Props.box(self, Vector3(sz.x, H, sz.z), Vector3(pc.x, y0 + H * 0.5, pc.z), Color.WHITE), Color("a8987c"), "plaster")
+		Props.box(self, Vector3(sz.x, H, sz.z), Vector3(pc.x, y0 + H * 0.5, pc.z), Color.WHITE).material_override = _kiler_siva(Vector3(c.x, y0, c.z), hw, H)
 		Props.set_pattern(Props.box(self, Vector3(sz.x + 0.03, 0.42, sz.z + 0.03), Vector3(pc.x, y0 + 0.21, pc.z), Color.WHITE), Color("7a6c56"), "ashlar")
-	Props.set_pattern(Props.box(self, Vector3(1.0, H - 2.1, 0.2), Vector3(c.x, y0 + 2.1 + (H - 2.1) * 0.5, c.z + hw), Color.WHITE), Color("a8987c"), "plaster")
+	Props.box(self, Vector3(1.0, H - 2.1, 0.2), Vector3(c.x, y0 + 2.1 + (H - 2.1) * 0.5, c.z + hw), Color.WHITE).material_override = _kiler_siva(Vector3(c.x, y0, c.z), hw, H)
 	# Turşu küpleri: dipte çıplak pişmiş toprak, üstte akıtma sır; ağızda iple bağlı bez
 	var sir := [Color("8a4e28"), Color("56683c"), Color("a8763c"), Color("6e3a22"), Color("94804c")]
 	var kb := Mutfak.Boya.new()
@@ -1504,8 +1717,8 @@ func _kiler_esya(c: Vector3, y0: float, W: float, H: float, hole: float) -> void
 	var kmi := kb.kur(self, "TursuKupleri")
 	var gm := (Mutfak.Boya.erzak_mat()).duplicate() as StandardMaterial3D
 	gm.specular_mode = BaseMaterial3D.SPECULAR_SCHLICK_GGX
-	gm.roughness = 0.62      # 0,34 plastik gibi parlıyordu
-	gm.metallic_specular = 0.28
+	gm.roughness = 0.8      # 0,34 plastik gibi parlıyordu
+	gm.metallic_specular = 0.16
 	kmi.material_override = gm
 	# Kirişe asılı hevenkler: örgü sap çevresinde sarmal dizilmiş başlar
 	for k in 5:
@@ -1520,16 +1733,18 @@ func _kiler_esya(c: Vector3, y0: float, W: float, H: float, hole: float) -> void
 			var yy := tepe - ip - 0.03 - t * 0.66
 			bz.torna(Transform3D(Basis.from_euler(Vector3(0.35 * sin(b * 2.1), 0, 0.35 * cos(b * 2.1))), Vector3(px, yy - 0.03, c.z - 1.2)), [Vector2(0.013, 0), Vector2(0.017, 0.035), Vector2(0.012, 0.07)], func(_t: float, a: float, g: float) -> Color: return Color("ab9562").darkened(clampf(0.15 + 0.2 * sin(a * 4.0) + g * 0.4, 0.0, 0.5)), 7)
 			var a := b * 2.4 + k
-			var rr := (0.022 if sar else 0.03) * (0.75 + 0.35 * sin(t * PI))
+			var rr := (0.033 if sar else 0.044) * (0.75 + 0.35 * sin(t * PI))      # başlar iç içe giriyordu
 			var yer := Vector3(px + sin(a) * rr, yy - 0.05, c.z - 1.2 + cos(a) * rr)
 			var eg := Basis(Vector3(cos(a), 0, -sin(a)), 0.75)
 			var o := r.randf_range(0.85, 1.12)
 			if sar:
 				bz.torna(Transform3D(eg.scaled(Vector3.ONE * o), yer), [Vector2(0, 0.002), Vector2(0.012, 0), Vector2(0.026, 0.008), Vector2(0.031, 0.02), Vector2(0.027, 0.034), Vector2(0.014, 0.046), Vector2(0.007, 0.056), Vector2(0.005, 0.07)],
-					func(t2: float, a2: float, g: float) -> Color: return Color("e2d8c2").lerp(Color("a88a90"), clampf(0.3 * sin(a2 * 7.0) + g * 0.5, 0.0, 0.5)).darkened(0.22 * smoothstep(0.25, 0.0, t2)), 16, 0.02, 7)
+					# diş diş, kâğıt kabuklu; mor damarlı, dibi köklü ve kirli
+					func(t2: float, a2: float, g: float) -> Color: return Color("cfc3a8").lerp(Color("8f6b74"), clampf(0.38 * sin(a2 * 11.0 + b) + g * 0.8, 0.0, 0.6)).darkened(clampf(0.5 * smoothstep(0.22, 0.0, t2) + 0.2 * smoothstep(0.72, 1.0, t2) + 0.14 * sin(a2 * 7.0), 0.0, 0.6)), 22, 0.05, 7)
 			else:
 				bz.torna(Transform3D(eg.scaled(Vector3.ONE * o), yer), [Vector2(0, 0), Vector2(0.012, 0.002), Vector2(0.034, 0.012), Vector2(0.045, 0.03), Vector2(0.043, 0.048), Vector2(0.029, 0.064), Vector2(0.012, 0.076), Vector2(0.006, 0.09)],
-					func(t2: float, a2: float, g: float) -> Color: return Color("84451a").lerp(Color("b26e30"), 0.5 + 0.5 * sin(a2 * 5.0 + g * 4.0)).darkened(0.25 * smoothstep(0.2, 0.0, t2)), 14, 0.02)
+					# her baş ayrı tonda; dikine lifli kuru kabuk, yer yer soyulmuş, dibi ve sapı kara
+					func(t2: float, a2: float, g: float) -> Color: return (Color("6e3a18") if b % 4 == 0 else (Color("7d5226") if b % 3 == 0 else Color("85491f"))).lerp(Color("a8763f"), clampf(0.35 + 0.4 * sin(a2 * 13.0 + b) + g * 1.2, 0.0, 0.85)).darkened(clampf(0.4 * smoothstep(0.18, 0.0, t2) + 0.35 * smoothstep(0.66, 0.95, t2), 0.0, 0.5)), 26, 0.03)
 	bz.kur(self, "KilerErzak")
 	var d := Dressing.new(4422)
 	for k in 3:
@@ -1556,6 +1771,9 @@ func cellar_on(on: bool, door := true) -> void:
 	if _cellar_glow.size() > 2:
 		_cellar_glow[1].visible = on
 		_cellar_glow[2].visible = on and door
+	if _kiler_gunes:
+		_kiler_gunes.visible = on and door
+		_kiler_huzme.visible = on and door
 
 
 ## İp merdiveni salar: tepesinden aşağı uzanır (secs sn; 0: hemen)
@@ -2492,6 +2710,8 @@ func _process(delta: float) -> void:
 		_agiz_mat().set_shader_parameter("gun", daylight)
 		if _kiler_kapi_mat:
 			_kiler_kapi_mat.set_shader_parameter("gun", daylight)
+			_kiler_gunes.light_energy = KILER_GUNES * daylight
+			(_kiler_huzme.material_override as ShaderMaterial).set_shader_parameter("guc", daylight)
 
 
 # ================================================================ çarpışma

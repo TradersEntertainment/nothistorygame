@@ -565,6 +565,41 @@ func _konuk(p: Person, no: int, ad := "") -> void:
 		p.set_meta("gderi_model", ad)
 
 
+## Balkondaki komşunun işi (hepsi elleri önde kenetli, manken gibi duruyordu): 1 iki eli korkulukta aşağı eğilmiş, 2 çayını içiyor,
+## 3 ipten çamaşır topluyor, 4 bir eli korkulukta el sallayan/alkışlayan
+func _balkon_is(el: Node, side: Node3D, nb: Person, by: Vector3, no: int, alkis: bool, pay: float) -> void:
+	var xf := side.transform
+	var dis := xf.basis.z.normalized()
+	var x := by.x
+	match no % 4:
+		1:
+			nb.position = Vector3(x, by.y, 0.58)
+			for s: Array in [["l", 0.24], ["r", -0.20]]:
+				el.dayan(nb, s[0], xf * Vector3(x + float(s[1]), by.y + 1.008, 0.955), (dis + xf.basis.x.normalized() * float(s[1]) * -0.9).normalized(), 0.75)
+			Crowd.sonra(nb, 0.6, func() -> void:
+				if is_instance_valid(nb) and nb.rig != null:
+					nb.rig.bel_egim = 0.42)
+		2:
+			nb.position = Vector3(x, by.y, 0.52)
+			nb.rotation.y = 0.45
+			el.dayan(nb, "l", xf * Vector3(x + 0.34, by.y + 1.008, 0.955), dis, 0.75)
+			nb.hold_item(Handover.tea_glass(), false, false)
+		3:
+			nb.position = Vector3(x + 0.1, by.y, 0.42)
+			var cr := RandomNumberGenerator.new()
+			cr.seed = 77 + no
+			Dugun.camasir(side, Vector3(x - 1.16, by.y + 1.86, 0.90), Vector3(x + 1.16, by.y + 1.86, 0.90), cr, 4)
+			nb.carry("basket")
+		_:
+			nb.position = Vector3(x, by.y, 0.55)
+			if alkis:
+				nb.set_activity("clap")
+				nb.rig.halay_offset = pay
+			else:
+				nb.rotation.y = -0.4
+				el.dayan(nb, "r", xf * Vector3(x - 0.30, by.y + 1.008, 0.955), dis, 0.75)
+
+
 ## 1977 · mahalle düğünü: apartmanların arasındaki avlu; balkonlardan bakan komşular, ampul dizileri ve bayrak
 ## süsleri, sahnede davul-zurna ve klarnet, gelin ile damadın masası, halay, çay bardakları, koşuşan çocuklar,
 ## fotoğrafçı. Köşede taburesinde oturan genç Hikmet (siyah saç, kalın gözlük) ve ona bakan sarı elbiseli kız.
@@ -582,11 +617,14 @@ func _build_wedding() -> Person:
 		if c is WorldEnvironment:
 			var e: Environment = (c as WorldEnvironment).environment
 			e.ambient_light_color = Color("c9a884")
-			e.ambient_light_energy = 0.42
+			e.ambient_light_energy = 0.36
 			e.glow_intensity = 0.55
 		elif c is DirectionalLight3D:
 			(c as DirectionalLight3D).light_energy *= 0.55      # avluda ay ışığı ampullerden baskındı (mor yarım gölgeler)
 	Dugun.zemin(wedding)
+	Dugun.isik_yer.clear()
+	var balkon_el := preload("res://scripts/level/el_sabit.gd").new()
+	wedding.add_child(balkon_el)
 	# Avluyu çeviren apartmanlar: üç katlı cepheler, ışıklı pencereler, balkonlar (sahne tarafı: kuzey)
 	var sides := [[Vector3(0, 0, -10), 0.0], [Vector3(-10, 0, 0), PI / 2.0], [Vector3(10, 0, 0), -PI / 2.0], [Vector3(0, 0, 10), PI]]
 	var rng := RandomNumberGenerator.new()
@@ -611,9 +649,9 @@ func _build_wedding() -> Person:
 			nb.set_meta("no_audit", true)
 			nb.set_meta("no_talk", true)
 			side.add_child(nb)
-			if rng.randf() < 0.5:
-				nb.set_activity("clap")
-				nb.rig.halay_offset = rng.randf() * 0.4
+			var alkis := rng.randf() < 0.5
+			var pay := rng.randf() * 0.4 if alkis else 0.0
+			_balkon_is(balkon_el, side, nb, by, komsu, alkis, pay)
 	# Telde sallanan renkli ampuller ve flamalar (ampuller havada, telsizdi)
 	var ipler := Ofis.new()
 	for k in 4:
@@ -627,6 +665,7 @@ func _build_wedding() -> Person:
 		l.omni_range = 9.0
 		wedding.add_child(l)
 	ipler.kur(wedding)
+	Dugun.havuz(wedding)
 	Dugun.camasir(wedding, Vector3(-9.0, 7.6, 3.4), Vector3(-9.0, 7.6, 9.0), rng)
 	Dugun.camasir(wedding, Vector3(9.0, 7.4, 2.6), Vector3(9.0, 7.4, 8.6), rng)
 	# Avlunun köşesinde çınar

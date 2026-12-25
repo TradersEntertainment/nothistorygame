@@ -950,7 +950,7 @@ static func _set_malzeme() -> StandardMaterial3D:
 			var hn := FastNoiseLite.new()
 			hn.seed = 47
 			hn.noise_type = FastNoiseLite.TYPE_CELLULAR
-			hn.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB
+			hn.cellular_return_type = FastNoiseLite.RETURN_DISTANCE      # ters çevrilir: yuvarlak kesekler (çatlak ağı düz sıva gibi okunuyordu)
 			hn.frequency = 0.034
 			hn.fractal_octaves = 3
 			hn.fractal_gain = 0.55
@@ -963,6 +963,7 @@ static func _set_malzeme() -> StandardMaterial3D:
 			dt.seamless = true
 			dt.generate_mipmaps = true
 			dt.noise = hn
+			dt.invert = true
 			if kabart:
 				dt.as_normal_map = true
 				dt.bump_strength = 9.0
@@ -1003,6 +1004,7 @@ func _trench() -> void:
 						sm.material_override = _set_malzeme()
 						sm.position = Vector3(seg_start + (k + 0.5) * l / pn, 0, RAMPART_Z)
 						sm.set_meta("no_bake", true)
+						sm.add_to_group("kusatma_seti")
 						add_child(sm)
 						if absf(sm.position.x + 12.0) < l / pn * 0.5 + 50.0:
 							_set_ayrinti(sm, set_l)
@@ -2118,4 +2120,5 @@ func _fire(g: Dictionary) -> void:
 	if ball == null:
 		ball = top
 	Vfx.iz(ball)
+	ball.add_child(preload("res://scripts/level/ucan_iz.gd").new(0.3, true))
 	_flying.append([ball, mp, hit, 0.0, clampf(mp.distance_to(hit) / 70.0, 0.9, 2.2)])

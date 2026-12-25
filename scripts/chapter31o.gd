@@ -520,7 +520,10 @@ func _build_burnt_house() -> void:
 		if Vector2(mp.x - 3.1, mp.z - WINDOW.z).length() > 0.85:
 			dm.append([mp, lerpf(0.36, 0.13, u) * kr.randf_range(0.7, 1.2), k % 3 == 0])
 	Moloz.serp(_stage, dm, kr, "Kapi_Molozu")
-	Mutfak.kalaslar(_stage, [[Vector3(0.18, 0.2, 2.1), Vector3(HX0 - 0.55, 0.62, zc + 0.75), KOMUR, Vector3(-34, 14, 0)], [Vector3(0.13, 0.14, 1.5), Vector3(HX0 - 0.72, 0.34, zc + 0.25), KOMUR.darkened(0.2), Vector3(-12, -62, 10)],
+	# İki büyük mertek dibi molozda, üst ucu kapının yanındaki duvara dayalı (biri ortasından, havada çapraz duruyordu)
+	var dayali := func(a: Vector3, b: Vector3, en: float, renk: Color) -> Array:
+		return [Mutfak.kalas_xf(Vector3(en, en * 1.1, a.distance_to(b)), (a + b) * 0.5, Basis.looking_at((b - a).normalized(), Vector3.UP)), renk]
+	Mutfak.kalaslar(_stage, [dayali.call(Vector3(HX0 - 1.22, 0.06, zc + 1.0), Vector3(HX0 - 0.1, 1.72, zc + 1.32), 0.17, KOMUR), dayali.call(Vector3(HX0 - 0.95, 0.1, zc + 1.55), Vector3(HX0 - 0.09, 1.02, zc + 1.16), 0.13, KOMUR.darkened(0.2)),
 		[Vector3(0.16, 0.05, 1.7), Vector3(HX0 - 0.95, 0.16, zc + 1.35), KOMUR.lightened(0.08), Vector3(6, 40, 5)]])
 	var up := 3.0
 	var top := ROOM_Y + up

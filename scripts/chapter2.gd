@@ -1500,6 +1500,8 @@ func _seize_release_lock(guards: Array[Node3D]) -> void:
 		if not busy or not is_instance_valid(player):
 			break
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 	if is_instance_valid(player):
 		player.look_lock = false
@@ -1508,6 +1510,8 @@ func _seize_release_lock(guards: Array[Node3D]) -> void:
 		print("SEIZE_LOCK walk_secs=%.2f total_secs=%.2f" % [t, (Time.get_ticks_msec() - _lock_t0) / 1000.0])
 	while _seize_following and is_instance_valid(player):
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		var k := clampf(get_process_delta_time() * 8.0, 0.0, 1.0)
 		for i in guards.size():
 			var g := guards[i]
@@ -1554,6 +1558,8 @@ func _seize_done(guards: Array[Node3D]) -> void:
 		if not busy:
 			return
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 
 
@@ -1592,6 +1598,8 @@ func _seize_audit(guards: Array[Node3D], seconds: float, hands: Array[Node3D] = 
 	_seize_grip = [0.0, 0.0]
 	while t < seconds:
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 		t += get_process_delta_time()
 		if not is_instance_valid(player) or player.camera == null:
 			break
@@ -1807,6 +1815,8 @@ func _chain_scripted(start: Vector3, cp: Vector3) -> bool:
 			await rise.finished
 			break
 		await get_tree().process_frame
+		while is_inside_tree() and get_tree().paused:      # menüde süre işlemez
+			await get_tree().process_frame
 	hud.set_qte("")
 	if not dived:
 		player.shake(1.2)

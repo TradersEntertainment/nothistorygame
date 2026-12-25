@@ -207,7 +207,8 @@ func _build_pen() -> void:
 		GModel.koy(self, "ordugah_kilim_yatak", TENT_SPAWN + Vector3(-0.35, 0, -1.5), 90.0, {"ayak": Vector2(0.9, 1.8), "kat": "kumas"})
 	else:
 		Props.box(self, Vector3(1.3, 0.35, 0.05), TENT_SPAWN + Vector3(0, 1.75, -0.35), Color("8a6a44"))
-	Props.label(self, "FRENK CASUSU", TENT_SPAWN + Vector3(0, 1.75, -0.32), 30, Color("e4d6b0") if yeni else Color("2a1a10"), Vector3.ZERO, 1.2)
+	if not yeni or load("res://scripts/level/el_yazi.gd").yaz(self, "FRENK CASUSU", TENT_SPAWN + Vector3(0, 1.75, -0.318), 1.16, 0.17, Color("f3e4bd")) == null:
+		Props.label(self, "FRENK CASUSU", TENT_SPAWN + Vector3(0, 1.75, -0.32), 30, Color("e4d6b0") if yeni else Color("2a1a10"), Vector3.ZERO, 1.2)
 	for i in (0 if yeni else 6):
 		Props.box(self, Vector3(0.5, 0.08, 0.3), TENT_SPAWN + Vector3(-0.8 + (i % 3) * 0.6, 0.04, -1.0 - (i / 3) * 0.4), Color("c8a860"), Vector3(0, i * 25, 0))
 	lights.append(Night.campfire(self, Vector3(-6.0, 0, -1.0), 0.8))
@@ -382,7 +383,8 @@ func _build_gate() -> void:
 	if Mutfak.acik() and EsyaModel.var_mi("esya_kalas"):
 		Mutfak.direkler(self, [[Vector3(2.6, -0.2, GATE_Z + 7.06), Vector3(2.62, 2.42, GATE_Z + 7.06), 0.07]], Color("7a5a3a"), 5)
 		Mutfak.esya(self, "esya_kalas", Vector3(3.2, 1.92, GATE_Z + 7.0), Vector3(1.66, 0.36, 0.05), 180.0, {"ana": "", "ton": Color(1.25, 1.15, 1.0), "egim": Vector3(0, 0, -4)})
-		Props.label(self, "OTAĞ →", Vector3(3.2, 2.075, GATE_Z + 6.955), 34, Color("e4d6b0"), Vector3(0, 180, -4), 1.3)
+		if load("res://scripts/level/el_yazi.gd").yaz(self, "OTAĞ →", Vector3(3.2, 2.085, GATE_Z + 6.965), 1.3, 0.2, Color("f3e4bd"), Vector3(0, 180, -4)) == null:
+			Props.label(self, "OTAĞ →", Vector3(3.2, 2.075, GATE_Z + 6.955), 34, Color("e4d6b0"), Vector3(0, 180, -4), 1.3)
 	else:
 		Props.cyl(self, 0.06, 2.4, Vector3(2.6, 1.2, GATE_Z + 7.0), Color("4a3020"), Vector3.ZERO, 5)
 		Props.box(self, Vector3(1.6, 0.4, 0.06), Vector3(3.2, 2.1, GATE_Z + 7.0), Color("8a6a44"), Vector3(0, 180, -4))

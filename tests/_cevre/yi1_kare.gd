@@ -6,6 +6,7 @@ var pl: Player
 var mod := "hepsi"          # hepsi | kamp | sehir | sur
 var c: Camera3D
 var _t0 := 0
+var _atla := false           # bu kare önceki koşuda çekildi
 var ordu: Node = null       # ordugâhın yöneticisi (kendi kuyruğu var)
 
 
@@ -77,6 +78,9 @@ func zem(p: Vector3, ust := 5.0) -> float:
 
 ## T: öğenin v2 dönüşümü; kam/hed öğe yerelinde (kam.y göz yüksekliği yerden; mutlak = true ise öğe yerelinde y)
 func cek(ad: String, T: Transform3D, kam: Vector3, hed: Vector3, fov := 65.0, mutlak := false, ek := 0.0, gece := false) -> void:
+	_atla = FileAccess.file_exists(YER + ad + ".jpg")
+	if _atla:
+		return
 	var k := T * kam
 	c.global_position = kx() * k
 	c.look_at(kx() * (T * hed))
@@ -107,7 +111,8 @@ func cek(ad: String, T: Transform3D, kam: Vector3, hed: Vector3, fov := 65.0, mu
 	get_viewport().get_texture().get_image().save_jpg(YER + ad + ".jpg", 0.92)
 	if gece:
 		_gece(false)
-	print("YI1 KARE %s sn=%.1f kam=%s" % [ad, (Time.get_ticks_msec() - t) / 1000.0, k.snapped(Vector3.ONE * 0.1)])
+	print("YI1 KARE %s sn=%.1f kam=%s bellek=%.0f bos=%.0f MB" % [ad, (Time.get_ticks_msec() - t) / 1000.0, k.snapped(Vector3.ONE * 0.1),
+		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, float(OS.get_memory_info()["free"]) / 1048576.0])
 
 
 func oge(parca: String) -> Transform3D:
@@ -130,6 +135,8 @@ func kamp_oge(id: String) -> Transform3D:
 
 ## Oyuncu boyunda kapsül buraya sığıyor mu (T yereli, y yerden)
 func sig(ad: String, T: Transform3D, pts: Array) -> void:
+	if _atla:
+		return
 	var s := CapsuleShape3D.new()
 	s.radius = 0.32
 	s.height = 1.7
@@ -147,6 +154,8 @@ func sig(ad: String, T: Transform3D, pts: Array) -> void:
 
 
 func yuks(ad: String, T: Transform3D, a: Vector3, b: Vector3, n: int) -> void:
+	if _atla:
+		return
 	var o: Array = []
 	for i in n + 1:
 		var p := T * a.lerp(b, float(i) / n)
@@ -269,9 +278,7 @@ func nokta(ad: String, a: Array) -> void:
 func _sehir() -> void:
 	await nokta("d01_ahir_ic", [-32.19, 3.71, 222.51, -33.08, 2.60, 239.25])
 	await nokta("d02_ahir_dis", [-32.47, 1.90, 261.80, -33.08, 2.80, 239.25])
-	await nokta("d03_buk_ic", [-92.45, 3.95, 237.71, -106.01, 2.77, 267.03])
-	await nokta("d04_buk_dis", [-120.01, 3.00, 304.35, -106.01, 2.97, 267.03])
-	await nokta("d05_yeni_ic", [-822.96, 3.24, 260.28, -835.70, 2.76, 286.92])
+	await nokta("d05_yeni_ic", [-828.0, 3.24, 274.8, -835.70, 2.76, 286.92])
 	await nokta("d06_yeni_dis", [-848.43, 1.90, 313.56, -835.70, 2.96, 286.92])
 	await nokta("d07_cibali_ic", [-627.68, 3.87, -623.08, -611.67, 2.68, -628.07])
 	await nokta("d08_cibali_dis", [-590.73, 1.90, -636.46, -611.67, 2.88, -628.07])
@@ -319,6 +326,8 @@ func _sehir() -> void:
 
 ## Kalabalık sokakta 12 sn: üç kare, kare süresi
 func _halk(ad: String, T: Transform3D) -> void:
+	if _atla:
+		return
 	var sure: Array = []
 	var t := Time.get_ticks_msec()
 	var son := Time.get_ticks_usec()

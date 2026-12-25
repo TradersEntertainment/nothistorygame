@@ -139,14 +139,14 @@ static func _cinar(c: int) -> ArrayMesh:
 			m = Vector3(yt.x, m.y, yt.y)
 		var r: float = uc[i][1]
 		yp.cekirdek(m, Vector3(r * 0.5, r * 0.36, r * 0.5), y1.darkened(0.3), 0.5, 6, 4)
-		for q in 30:
-			var y := 1.0 - 2.0 * (q + 0.5) / 30.0
+		for q in 52:      # küçük demetler, kenarda tek tük taşan sürgün: taç kenarı kesilmiş kâğıt gibi sert değil, dantelli
+			var y := 1.0 - 2.0 * (q + 0.5) / 52.0
 			var a := q * 2.39996 + i * 1.3 + rn.randf_range(-0.3, 0.3)
 			var dd := Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
 			var yatik := (dd * 0.8 + Vector3(rn.randf_range(-0.8, 0.8), rn.randf_range(0.0, 1.1), rn.randf_range(-0.8, 0.8))).normalized()
 			var yan := yatik.cross(Vector3.UP if absf(yatik.y) < 0.92 else Vector3.RIGHT).normalized().rotated(yatik, rn.randf() * TAU)
 			var us := y2.lerp(y1, rn.randf() * 0.5)
-			yp.kart(m + dd * Vector3(r, r * 0.72, r) * rn.randf_range(0.6, 0.98), dd, yan, yatik.cross(yan), rn.randf_range(0.36, 0.52), y1.darkened(0.08), us, tm, 0.9)
+			yp.kart(m + dd * Vector3(r, r * 0.72, r) * (rn.randf_range(1.0, 1.24) if q % 6 == 0 else rn.randf_range(0.55, 0.98)), dd, yan, yatik.cross(yan), rn.randf_range(0.17, 0.26) if q % 6 == 0 else rn.randf_range(0.26, 0.4), y1.darkened(0.08), us, tm, 0.9)
 	var am := ag.bitir()
 	am.surface_set_material(0, _mat("kabuk", KABUK))
 	var ya := yp.bitir(Kume.mat())
@@ -563,8 +563,8 @@ static func cit(parent: Node3D, c: Vector3, boy: Vector3, tohum := 1) -> void:
 	gv.set_meta("no_walk", true)
 	var xf: Array = []
 	var rk: Array = []
-	var say := int(L * 340.0)
-	var ic := int(L * 130.0)      # iç kat: iri, koyu, sık yaprak; dıştakilerin arasından düz gövde değil bunlar görünür
+	var say := int(L * 470.0)      # küçük ve sık yaprak, budanmış düz yüz (iri yapraklar kesilmiş kâğıt gibi duruyordu)
+	var ic := int(L * 150.0)      # iç kat: iri, koyu, sık yaprak; dıştakilerin arasından düz gövde değil bunlar görünür
 	var yeni := Color("7d9a45")
 	for k in say + 60 + ic:
 		var icte: bool = k >= say + 60
@@ -593,10 +593,10 @@ static func cit(parent: Node3D, c: Vector3, boy: Vector3, tohum := 1) -> void:
 			else:
 				p = Vector2(lerpf((ks[2] as Vector2).x, (ks[5] as Vector2).x, rn.randf()), (ks[3] as Vector2).y)
 				n = Vector3.UP
-		var sap := 0.18 if icte else 0.42
+		var sap := 0.18 if icte else 0.32
 		var yon := (n + Vector3(rn.randfn(0.0, sap), rn.randfn(0.0 if icte else 0.12, sap * 0.9), rn.randfn(0.0, sap))).normalized()
 		var yk := yon.cross(Vector3.UP if absf(yon.y) < 0.9 else Vector3.RIGHT).normalized()
-		var o := rn.randf_range(1.7, 2.3) if icte else rn.randf_range(0.85, 1.5)
+		var o := rn.randf_range(1.5, 2.0) if icte else rn.randf_range(0.66, 1.12)
 		var bs := Basis(yk, yon.cross(yk), yon).rotated(yon, rn.randf() * TAU).scaled(Vector3.ONE * o)
 		xf.append(Transform3D(bs, bas + u * s + v * p.x * (0.8 if icte else rn.randf_range(0.93, 1.02)) + Vector3(0, p.y * (0.92 if icte else 1.0) - 0.012, 0)))
 		var r := Color("2f5a1a").lerp(Color("3f7024"), rn.randf()) if icte else Color("36561f").lerp(Color("5a7a30"), rn.randf()).lerp(yeni, 0.55 * rn.randf() * smoothstep(0.25, 0.5, p.y))

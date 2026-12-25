@@ -1056,8 +1056,9 @@ static func _teker_izi(parent: Node3D, path: Array, height: Callable, seed := 3)
 			var sil := smoothstep(0.0, 1.2, u) * smoothstep(0.0, 1.2, boy - u) * clampf(0.75 + nz.get_noise_2d(u * 0.6, 90.0 + yan * 9.0) * 1.1, 0.12, 1.0)
 			for k: Array in kesit:
 				var w := p + s * (yan + sal + float(k[0]))
+				var ky := float(k[0])      # yanaklar içe, sırtlar dışa eğik ışık alır: boya şeridi değil çukur
 				st.set_color(Color((k[1] as Color).r, (k[1] as Color).g, (k[1] as Color).b, float(k[2]) * sil))
-				st.set_normal(Vector3.UP)
+				st.set_normal((Vector3.UP + s * signf(ky) * (-0.9 if absf(ky) < 0.1 else (0.4 if absf(ky) < 0.15 else 0.0))).normalized())
 				st.add_vertex(Vector3(w.x, float(height.call(w.x, w.z)) + 0.02, w.z))
 		for i in n:
 			for k in kesit.size() - 1:

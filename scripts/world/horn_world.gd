@@ -1671,6 +1671,8 @@ func _horn_shore() -> void:
 			DON.gemi_katisi(self, yk, "kayik")
 	var yamac := {"cali": [], "servi": [], "cinar": [], "defne": [], "incir": []}
 	_ciplak_yamac(vis, yamac)
+	if region_name == "slipway":
+		_karsi_yamac(vis, yamac, z_top, cache, avoid)
 	DON.bitkiler(self, bitki)
 	if not (bitki["kaya"] as Array).is_empty():
 		var kr := RandomNumberGenerator.new()
@@ -1918,6 +1920,70 @@ func _rihtim_canli(vis: Callable, sfree: Callable, qfree: Callable, z_top: float
 	d.build(self)
 
 
+## 2'de denizden bakılan karşı kıyı: surla su arası yüzlerce metre tek renk, bomboş şeritti. Öbek öbek ağaç (çınar, incir,
+## sıra servi) ve rıhtım yolunun gerisinde balıkçı kulübeleri; kapıların, kulelerin ve iskelelerin önü açık kalır.
+func _karsi_yamac(vis: Callable, bitki: Dictionary, z_top: float, cache: Dictionary, acik: Array) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 2453
+	var bos := func(z: float, pay: float) -> bool:
+		for q: float in acik:
+			if absf(q - z) < pay:
+				return false
+		return true
+	var xf: Array = []
+	var z := z_top - 6.0
+	while z > World1453.SHORE_END_Z + 30.0:
+		z -= rn.randf_range(9.0, 26.0)
+		var a := Landmarks1453.shore_line(int((z_top - z) / Landmarks1453.SH_STEP), z_top, World1453.SEA_Y, vis, cache)
+		if not bool(a.ok) or not _free(-715.0, z, 14.0):
+			continue
+		var x0: float = float(a.xb) + 3.5
+		var x1: float = World1453.HORN_S_X - 5.0
+		if x1 - x0 < 4.0:
+			continue
+		var tur := rn.randf()
+		if tur < 0.26 and bool(bos.call(z, 7.0)):      # kulübe: kapısı rıhtım yoluna bakar
+			var hz: float = z
+			var hx: float = float(a.xb) + 2.6
+			var alt := INF
+			for q: Vector2 in [Vector2(-1.9, -2.2), Vector2(1.9, -2.2), Vector2(-1.9, 2.2), Vector2(1.9, 2.2)]:
+				alt = minf(alt, float(vis.call(hx + q.x, hz + q.y)))
+			xf.append(Transform3D(Basis(Vector3.UP, rn.randf_range(-0.12, 0.12)).scaled(Vector3(1.15, 1.25, 1.3) * rn.randf_range(0.95, 1.35)), Vector3(hx, maxf(alt + 0.45, float(a.yq) - 0.1), hz)))
+		var n := rn.randi_range(1, 4)
+		for k in n:
+			var q := Vector3(lerpf(x0, x1, sqrt(rn.randf())), 0, z + rn.randf_range(-6.0, 6.0))
+			if not bool(bos.call(q.z, 4.5)):
+				continue
+			q.y = float(vis.call(q.x, q.z)) + 0.35
+			var boy := rn.randf_range(6.0, 9.5) if tur < 0.62 else (rn.randf_range(7.5, 11.5) if tur < 0.8 else rn.randf_range(3.2, 5.2))
+			var cins := "cinar" if tur < 0.62 else ("servi" if tur < 0.8 else "incir")
+			(bitki[cins] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3.ONE * boy), q))
+	if xf.is_empty():
+		return
+	var k := MeshKit.new()
+	var kr := RandomNumberGenerator.new()
+	kr.seed = 79
+	Landmarks1453._sh_hut(k, Vector3.ZERO, kr)
+	for i in k.c.size():
+		k.c[i] = k.c[i].srgb_to_linear().lightened(0.12)
+	var km := ArrayMesh.new()
+	km.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Landmarks1453.front_faces(k.arrays()))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = km
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "KarsiKulubeler"
+	mi.multimesh = mm
+	mi.material_override = DON.kiyi_mat()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 900.0
+	mi.set_meta("no_walk", true)
+	add_child(mi)
+
+
 ## İskele döşemesi: x boyunca uzanan iskelenin enine kalasları. c: üst yüzün 2,5 cm altı
 static func _doseme(l: Array, c: Vector3, L: float, w: float, tohum: int) -> void:
 	var rn := RandomNumberGenerator.new()
@@ -2042,6 +2108,8 @@ func _kuzey_etegi() -> void:
 			var cim := Color("5e6a3e").lerp(Color("7a7048"), clampf(0.5 + 0.5 * sin(x * 0.011 + z * 0.007), 0.0, 1.0) * 0.5) * (1.0 + 0.16 * maxf(0.0, k - 5.0))
 			var ot := clampf([0.0, 0.0, 0.0, 0.22, 0.62, 0.92, 1.0, 1.0][k] + 0.3 * nz.get_noise_2d(x * 5.0, z * 5.0), 0.0, 1.0) if k > 2 else 0.0
 			ag.c.append((RENK[k] as Color).srgb_to_linear().lerp(cim, ot).darkened(0.12 + 0.12 * nz.get_noise_2d(x * 8.0, z * 11.0)))
+			if k > 3:
+				ag.c[-1].a = [0.96, 0.84, 0.68, 0.51][k - 4]      # kuru ota karışır, kenarı seyrelir (KIYI)
 			ag.u.append(Vector2(x, z))
 			if k < 5:
 				kg.v.append(Vector3(x, y, z))
@@ -2356,11 +2424,7 @@ func _chain() -> void:
 	d.chunk = 240.0
 	var a: Vector3 = World1453.LANDMARKS["chain_s"]
 	var b: Vector3 = World1453.LANDMARKS["chain_n"]
-	var yaw := rad_to_deg(atan2(b.x - a.x, b.z - a.z))
-	var n := int(a.distance_to(b) / 6.0)
-	for k in n:
-		var p := a.lerp(b, (k + 0.5) / n)
-		d.cyl(0.45, 5.2, Vector3(p.x, -1.35, p.z), Color("5a4030"), Vector3(90, yaw, 0), 8)
+	DON.zincir_hatti(self, Vector3(a.x, -1.35, a.z), Vector3(b.x, -1.35, b.z), int(a.distance_to(b) / 6.0), func(_k: int) -> bool: return true)
 	# Zincirin ardında (Haliç'in içinde) Venedik ve Ceneviz gemileri (29 Mayıs'ta kaçtılar: 31o'da yoklar)
 	var ships := Landmarks1453.italian_ships(self)
 	var by := {"carrack_genoa": [], "carrack_venice": []}

@@ -408,7 +408,9 @@ static func _bant(st: SurfaceTool, pts: PackedVector3Array, bas: int, son: int, 
 		for f: float in [-1.0, -0.45, 0.45, 1.0]:
 			var v := m + lat * (hw * f)
 			v.y = float(gy.call(v.x, v.z)) + (0.045 if w > 1.0 else 0.055)
-			sira.append([v, Color(kc.r, kc.g, kc.b, al if absf(f) < 0.9 else 0.0)])
+			# Oluğun iki yanağı içe eğik ışık alır: düz boya şeridi değil çukur görünür (kör oylama 3)
+			var egik := Vector3.UP if w >= 0.5 or w < 0.2 or absf(f) > 0.9 else (Vector3.UP - lat * signf(f) * 0.9).normalized()
+			sira.append([v, Color(kc.r, kc.g, kc.b, al if absf(f) < 0.9 else 0.0), egik])
 		_dik(st, once, sira)
 		cizdi = cizdi or not once.is_empty()
 		once = sira
@@ -421,7 +423,7 @@ static func _dik(st: SurfaceTool, once: Array, sira: Array) -> void:
 	for f in sira.size() - 1:
 		for vv: Array in [once[f], once[f + 1], sira[f], once[f + 1], sira[f + 1], sira[f]]:
 			st.set_color(vv[1])
-			st.set_normal(Vector3.UP)
+			st.set_normal(vv[2] if vv.size() > 2 else Vector3.UP)
 			st.add_vertex(vv[0])
 
 

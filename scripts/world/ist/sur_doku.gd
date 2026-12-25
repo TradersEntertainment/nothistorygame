@@ -220,7 +220,7 @@ void fragment() {
 		float P = 2.5;
 		float B = 0.42;
 		float nk = 5.0;
-		float kh = 0.42;    // taş sırası
+		float kh = 0.347;    // taş sırası (altı sıra; 42 cm'lik, 1,6 m'ye varan bloklar yakın kuleyi oyuncak ölçeğinde gösteriyordu)
 		if (tur > 0.5 && tur < 1.5) { P = 3.4; B = 0.30; nk = 3.0; kh = 0.56; }
 		if (tur > 1.5) { P = 1e6; B = 0.0; kh = 0.46; }
 		float yy = y + 0.37;
@@ -304,8 +304,9 @@ void fragment() {
 		float si = floor(sy / kh);
 		float sf = fract(sy / kh);
 		float ci = si + per * 11.0;
-		float bl = 0.85 + 0.75 * h21(vec2(ci, 3.1));
-		if (tur > 1.5) { bl = 1.15; }
+		float bl = 0.45 + 0.5 * h21(vec2(ci, 3.1));
+		if (tur > 0.5) { bl = 0.65 + 0.6 * h21(vec2(ci, 3.1)); }
+		if (tur > 1.5) { bl = 0.9; }
 		float off = h21(vec2(ci, 9.7)) * bl;
 		float bx = u + off;
 		if (orta > 0.0) { bx += (vn(vec2(u * 0.9, y * 2.1) + 9.0) - 0.5) * 0.05 * orta; }

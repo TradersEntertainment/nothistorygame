@@ -100,8 +100,6 @@ func _build() -> void:
 	# Çul çuval: aşağıda geniş, ağzı açık ve kıvrık, içi tepeleme leblebi
 	if Esya.acik():
 		Esya.leblebi_cuvali(self, SACK)
-		for e: float in [0.0, 180.0]:      # boyayla basılmış yazı: çuvalın karnına yatık
-			Props.label(self, "LEBLEBİ", SACK + Vector3(0, 0.36, 0.462 if e == 0.0 else -0.462), 26, Color("5a3a24"), Vector3(-5.0 if e == 0.0 else 5.0, e, 0), 0.42)
 	else:
 		var sk := Props.cyl(self, 0.42, 0.7, SACK + Vector3(0, 0.35, 0), Color.WHITE, Vector3.ZERO, 10, 0.34)
 		Props.set_pattern(sk, Color("b89868"), "wood")

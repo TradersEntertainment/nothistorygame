@@ -176,10 +176,10 @@ static func kese_ver(n: int) -> void:
 
 ## Türün dekorunun ve atış hattının gerçekten sığdığı en yakın yer: kur()'a verilecek dönüşüm; yoksa null (o iş orada kurulmaz).
 ## Beklenir (await): arama karelere yayılır, kare başına en çok ms. Perde kapalıyken ms = 0 verilirse tek karede biter.
-static func yer_bul(kok: Node3D, p_tur: String, merkez: Vector3, uzak := 110.0, ms := 2.0) -> Variant:
+static func yer_bul(kok: Node3D, p_tur: String, merkez: Vector3, uzak := 110.0, ms := 2.0, kacin: Array = []) -> Variant:
 	var dolu := kok.get_tree().get_nodes_in_group(GRUP).filter(func(n: Node) -> bool: return n._ozgun and not n.is_queued_for_deletion()) \
 		.map(func(n: Node) -> Dictionary: return {"yer": n.global_transform, "r": Yer.yaricap(ayak(n.tur)), "hat": hat(n.tur)})
-	return await Yer.bul(kok, ayak(p_tur), hat(p_tur), merkez, uzak, dolu, ms)
+	return await Yer.bul(kok, ayak(p_tur), hat(p_tur), merkez, uzak, dolu, ms, kacin)
 
 
 static func ayak(p_tur: String) -> Array:

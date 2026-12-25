@@ -811,7 +811,7 @@ func _build_stalls() -> void:
 	var kid := Person.new({"coat": Color("c8603a"), "pants": Color("3a3a5a"), "hair": Color("5a3a1e"), "skin": Color("f0c8a0"), "child": true})
 	kid.set_meta("gderi_tip", "biz_cocuk")      # G25b: kadro modeli tipi
 	kid.position = FISH + Vector3(-3.4, 0, -2.6)
-	kid.scale = Vector3.ONE * 0.6
+	kid.scale = Vector3.ONE * 0.8      # gerçek çocuk modeli zaten küçük: 0,6 ile 90 cm'lik kişi çıkıyordu
 	kid.add_to_group("cat_owner")
 	add_child(kid)
 	Props.interactable(self, "npc:kid", Vector3(0.9, 1.4, 0.9), kid.position + Vector3(0, 0.7, 0))

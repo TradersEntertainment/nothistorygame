@@ -2,7 +2,7 @@ extends RefCounted
 ## Taş döşemenin toprakta biten kenarı: döşeme cetvelle kesilmiş gibi dümdüz bitiyordu (24 ve açık dünyada sarayın sokağı).
 ## Kenardan dışarı kopmuş, toprağa yarı gömülü taşlar taşar; içeri doğru da toprak girintili çıkıntılı yayılır.
 const MD := preload("res://scripts/level/mekan_doku.gd")
-const TAS := Color("9c9280")
+const TAS := Color("8f836c")
 const TOPRAK := Color(0.50, 0.435, 0.345)
 const GORUS := 90.0
 
@@ -82,11 +82,14 @@ static func _tas(st: SurfaceTool, c: Vector3, r: float, rng: RandomNumberGenerat
 		kenar.append(Vector3(c.x + q.x * 1.05, c.y - 0.10, c.z + q.y * 1.05))
 	var m := Vector3(c.x, y + 0.004, c.z)
 	var t := rng.randf_range(0.78, 1.06)
-	st.set_color(Color(t, t * rng.randf_range(0.96, 1.0), t * rng.randf_range(0.90, 1.0)))
+	var renk := Color(t, t * rng.randf_range(0.95, 1.0), t * rng.randf_range(0.86, 0.96))
+	var dip := Color(renk.r * 0.56, renk.g * 0.50, renk.b * 0.42)      # yanı toprağa bulanmış (ak, köşeli kâğıt parçaları gibi duruyordu)
 	for i in n:
 		var j := (i + 1) % n
-		for v: Vector3 in [m, ust[i], ust[j], ust[i], kenar[i], kenar[j], ust[i], kenar[j], ust[j]]:
-			st.add_vertex(v)
+		var q := [m, ust[i], ust[j], ust[i], kenar[i], kenar[j], ust[i], kenar[j], ust[j]]
+		for s in 9:
+			st.set_color(dip if s in [4, 5, 7] else (renk if s == 0 else renk.darkened(0.12)))
+			st.add_vertex(q[s])
 
 
 ## Toprağın yayılması: kenarı gürültüyle dağılan yarı saydam toz

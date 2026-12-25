@@ -626,6 +626,7 @@ func _zemin_izleri(flat: Callable) -> void:
 	wm.roughness = 0.08
 	wm.metallic_specular = 0.9
 	wm.metallic = 0.25
+	wm.cull_mode = BaseMaterial3D.CULL_DISABLED      # ağın üçgenleri alta bakıyor (zemin.gd): su hiç görünmüyordu
 	var bi := Scenery.scatter(self, Z._ag("birikinti"), su, [], wm)
 	bi.name = "Birikinti"
 	bi.set_meta("no_walk", true)
@@ -654,13 +655,13 @@ func _tasi(p: Person, a: Vector3, b: Vector3) -> void:
 	await get_tree().process_frame
 	while is_instance_valid(p) and p.is_inside_tree():
 		await Stage.walk_on_ground(p, b, duz, 1.35)
-		await get_tree().create_timer(1.2).timeout
+		await get_tree().create_timer(1.2, false).timeout
 		if not is_instance_valid(p):
 			return
 		p._carried.visible = false
 		p.set_activity("")
 		await Stage.walk_on_ground(p, a, duz, 1.5)
-		await get_tree().create_timer(1.6).timeout
+		await get_tree().create_timer(1.6, false).timeout
 		if not is_instance_valid(p):
 			return
 		p._carried.visible = true
