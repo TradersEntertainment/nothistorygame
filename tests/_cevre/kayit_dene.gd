@@ -117,7 +117,8 @@ func _sema_menusu(hud: Hud) -> void:
 	_bak("şemada Kaydet: yuvada sıradaki bölüm", String(yuva.get("sonraki", {}).get("path", "")) == SIRADAKI
 		and yuva["sonraki"]["outcomes"].get(9, "") == "9.2" and int(yuva["sonraki"]["flags"].get("iz", 0)) == 99)
 	await _bekle(0.5)
-	_bak("kaydettikten sonra sayfa ekrana sığıyor", hud._menu._panel.size.y < 520.0, hud._menu._panel.size)
+	_bak("kaydettikten sonra sayfa ekrana sığıyor", hud._menu._panel.get_global_rect().end.y <= hud.get_viewport().get_visible_rect().size.y,
+		[hud._menu._panel.get_global_rect(), hud.get_viewport().get_visible_rect().size])
 	hud._menu.picked.emit("resume", 0)
 	await _bekle(0.5)
 	_bak("Devam: şema sürüyor", hud._menu == null and not get_tree().paused and GameState.sema_bekliyor and sema.is_inside_tree())

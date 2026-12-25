@@ -719,7 +719,7 @@ func show_chapters(data: Dictionary) -> void:
 		card.add_child(pic)
 		var title := chapter_title(n, _scene_of(data, n))
 		var sn := Siege.number_of(n, taraf)
-		var b := _button(("%s  " % (str(sn) if sn > 0 else GameState.display_no(n))) + (title if open else "· · ·"), func():
+		var b := _button(("%s  " % (str(sn) if sn > 0 else GameState.display_no(n))) + (title.get_slice(" (", 0) if open else "· · ·"), func():
 			_confirm(tr("UI_MENU_REWIND_CONFIRM") % title, func(): picked.emit("chapter", n)), open, card, 14)
 		b.custom_minimum_size = Vector2(200, 0)
 		b.clip_text = true
@@ -771,7 +771,7 @@ func _kart_komsulari(acik: Array, sutun: int, geri: Button) -> void:
 
 ## Kayıt yuvaları: kaydet (save = true) ya da yükle. Yüklemede yuvaların altında "↺" satırları: eski bir bölüme dönmeden
 ## (ya da başka kayıt yüklemeden) önceki oyunun kopyaları (GameState._onceki_yedekle).
-func show_slots(save: bool) -> void:
+func show_slots(save: bool, alt_yazi := "") -> void:
 	_clear(false)
 	_label(tr("UI_MENU_SAVE") if save else tr("UI_MENU_LOAD"), 34, C_CREAM, title_font)
 	_label(tr("UI_YOL_SAVE_NOTE" if save and GameState.yol_gd().yolda() else "UI_MENU_SAVE_NOTE"), 16, C_DIM)
@@ -791,8 +791,7 @@ func show_slots(save: bool) -> void:
 					GameState.save_slot(slot)
 					Audio.sfx("save", -6.0)
 					Audio.sfx("stamp", -6.0)
-					show_slots(true)
-					_label(tr("UI_MENU_SAVED"), 18, C_ACCENT).custom_minimum_size.x = 420.0      # eni belli olsun: yoksa sayfa bir an harf harf sarılan yazıya göre uzayıp ekranın altına taşıyordu
+					show_slots(true, tr("UI_MENU_SAVED"))
 				if d.is_empty():
 					do_save.call()
 				else:
@@ -801,6 +800,8 @@ func show_slots(save: bool) -> void:
 			_button(text, func(): picked.emit("load", slot), not d.is_empty(), null, 20)
 	_spacer(6)
 	_button(tr("UI_MENU_BACK"), show_root)
+	if alt_yazi != "":
+		_label(alt_yazi, 18, C_ACCENT)      # sayfa kapanmadan önce: sonra eklenen yazı ölçülmeden yerleşiyor, panel ekranın altına taşıyordu
 	_finish_page()
 
 
