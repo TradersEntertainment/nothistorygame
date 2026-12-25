@@ -1261,11 +1261,8 @@ func _warn_shot() -> void:
 func _splash(at: Vector3, h: float) -> void:
 	Audio.sfx("splash", 0.0, 0.7)
 	Vfx.water_entry(self, at, 0.0, clampf(h * 0.4, 1.0, 2.4))      # dibinde köpük, halka, damla (yayma P3)
-	var col := Props.cyl(self, 0.8, h, Vector3(at.x, h * 0.5, at.z), Color(0.9, 0.95, 1.0, 0.7), Vector3.ZERO, 10, 0.3)
-	col.material_override = Props.mat(Color(0.9, 0.95, 1.0, 0.7), 0.2, true, "", false)
-	var tw := col.create_tween()
-	tw.tween_property(col, "scale", Vector3(1.6, 0.05, 1.6), 1.2)
-	tw.tween_callback(col.queue_free)
+	# fışkırıp dağılan su (düz, parlak bir silindirdi)
+	preload("res://scripts/level/donanma.gd").su_sutunu(self, Vector3(at.x, 0.0, at.z), h * 1.35)
 
 
 func _setup_crew(gun: Node3D, is_big: bool) -> void:
