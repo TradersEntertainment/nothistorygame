@@ -14,6 +14,9 @@ extends Node3D
 ##   --autotest[=wide|fall]   (varsayılan 33O.1)
 
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
+const Kit := preload("res://scripts/level/karadan_kit.gd")
 const STONES := 4
 const CRANE_TIME := 240.0
 const ROW_TIME := 60.0
@@ -124,10 +127,56 @@ func _build_people() -> void:
 		u.rotation.y = 0.0
 		u.set_activity("hammer")
 		# Çekiç elde, önünde yontulan taş (yayma P3: aletsiz havaya vuruyorlardı)
-		var blk := Props.box(self, Vector3(0.7, 0.62, 0.5), u.position + Vector3(0, 0.31, 0.66), Bogaz.C_STONE.darkened(0.04))
-		Props.set_pattern(blk, Bogaz.C_STONE.darkened(0.14), "ashlar")
+		Kit.yontma(self, [[u.position + Vector3(0, 0, 0.66), Vector3(0.7, 0.62, 0.5), 4.0 - 9.0 * k, Bogaz.C_STONE.darkened(0.14)]])
 		u.give_tool("hammer")
 		_masons_top.append(u)
+	_build_santiye()
+
+
+## Rıhtımın şantiye canlılığı: taş yontan, harç karan, sırtında yük taşıyan, mola veren işçiler (kulenin dibi bomboştu)
+func _build_santiye() -> void:
+	var y := Bogaz.QUAY_Y
+	# [yer, yön (derece), tip, iş, alet]
+	var l: Array = [
+		[Vector3(-10.9, y, -8.6), 180.0, "osm_isci", "hammer", "hammer"],
+		[Vector3(-4.3, y, -7.2), 235.0, "osm_azap", "stir", "paddle"],
+		[Vector3(-15.6, y, -6.4), 60.0, "osm_deveci", "sit_ground", ""],
+		[Vector3(-14.5, y, -5.0), 165.0, "osm_isci", "sit_ground", ""],
+		[Vector3(9.6, y, -11.8), 205.0, "osm_deveci", "arms_folded", ""],
+		[Vector3(10.4, y, -13.4), 330.0, "osm_azap", "", ""],
+	]
+	for i in l.size():
+		var w := Person.new({"coat": [Color("8a6a4a"), Color("6a5040"), Color("7a6a50")][i % 3], "pants": Color("e8e0d0"), "hat": "turban", "mustache": true, "beard": i % 2 == 0,
+			"skin": [Color("c89070"), Color("b8805e"), Color("d0a07c")][i % 3]})
+		w.set_meta("gderi_tip", l[i][2])
+		w.set_meta("no_talk", true)
+		add_child(w)
+		w.position = l[i][0]
+		w.rotation.y = deg_to_rad(l[i][1])
+		if l[i][3] != "":
+			w.set_activity(l[i][3])
+		if l[i][4] == "hammer":
+			w.give_tool("hammer")
+			var on_ := w.basis.z
+			Kit.yontma(self, [[w.position + on_ * 0.68, Vector3(0.78, 0.6, 0.54), l[i][1] + 5.0, Bogaz.C_STONE.darkened(0.12)]])
+			Mutfak.kati(self, Vector3(0.78, 0.6, 0.54), w.position + on_ * 0.68 + Vector3(0, 0.3, 0), l[i][1])
+		elif l[i][4] == "paddle":
+			w.give_tool("paddle", {"aim": Vector3(-0.1, 0.5, 0.75)})
+	# Mola verenlerin arasında azık: testi, kâse, ekmek sepeti
+	Mutfak.esya(self, "esya/el/esya_testi", Vector3(-14.75, y, -6.05), Vector3(0.21, 0.36, 0.21), 40.0)
+	Mutfak.esya(self, "esya/el/esya_corba_kasesi", Vector3(-15.05, y, -5.75), Vector3(0.17, 0.075, 0.17), 10.0)
+	Mutfak.esya(self, "esya_sepet", Vector3(-15.35, y, -5.45), Vector3(0.44, 0.36, 0.44), 25.0)
+	# Taş kızağı: yontulmuş iki blok, ahşap kızak ve çekme halatı; yanında çivi ve kama küfesi
+	var kz := Vector3(9.2, y, -9.6)
+	Mutfak.direkler(self, [[kz + Vector3(-0.42, 0.09, -1.1), kz + Vector3(-0.42, 0.12, 1.15), 0.09], [kz + Vector3(0.42, 0.09, -1.1), kz + Vector3(0.42, 0.12, 1.15), 0.09],
+		[kz + Vector3(-0.6, 0.21, -0.75), kz + Vector3(0.6, 0.21, -0.75), 0.06], [kz + Vector3(-0.6, 0.21, 0.0), kz + Vector3(0.6, 0.21, 0.02), 0.06],
+		[kz + Vector3(-0.6, 0.21, 0.78), kz + Vector3(0.6, 0.21, 0.76), 0.06]], Color("6a4a2c"), 91)
+	Kit.yontma(self, [[kz + Vector3(0.02, 0.26, -0.42), Vector3(0.95, 0.5, 0.66), 3.0, Bogaz.C_STONE.darkened(0.16)], [kz + Vector3(-0.03, 0.26, 0.34), Vector3(0.9, 0.46, 0.68), -4.0, Bogaz.C_STONE.darkened(0.1)]])
+	Mutfak.kati(self, Vector3(1.1, 0.8, 2.2), kz + Vector3(0, 0.4, 0))
+	Stage.rope(self, kz + Vector3(-0.42, 0.14, 1.12), kz + Vector3(-0.1, 0.03, 2.5), 0.05, 0.02)
+	Stage.rope(self, kz + Vector3(0.42, 0.14, 1.12), kz + Vector3(-0.1, 0.03, 2.5), 0.05, 0.02)
+	Stage.rope_coil(self, kz + Vector3(-0.15, 0.03, 2.85), 0.32, 3.0, 0.022)
+	Mutfak.toprak_kufe(self, kz + Vector3(1.15, 0, 0.5), Vector3(0.55, 0.45, 0.55), 30.0, Color("b8b0a0"), 92)
 
 
 var _turners: Array[Person] = []
@@ -358,8 +407,7 @@ func _drop_tool(at: Vector3) -> void:
 	var bucket := Node3D.new()
 	add_child(bucket)
 	bucket.position = target + Vector3(0, 8.0, 0.4)
-	Props.cyl(bucket, 0.18, 0.3, Vector3.ZERO, Color("6a4a2c"), Vector3.ZERO, 8, 0.22)
-	Props.cyl(bucket, 0.17, 0.02, Vector3(0, 0.15, 0), Color("a8a49a"), Vector3.ZERO, 8)
+	Mutfak.kova(bucket, Vector3(0, -0.16, 0), 0.2, 0.34, Color("b8b0a0"))
 	await get_tree().create_timer(1.2, false).timeout
 	var tw := bucket.create_tween()
 	tw.tween_property(bucket, "position:y", target.y - 0.3, 0.6).set_ease(Tween.EASE_IN)
@@ -534,7 +582,10 @@ func _crane() -> void:
 				Fx.trauma(0.3)
 				Vfx.dust(self, _stone.global_position, 0.6)
 				for k in 3:
-					var ch := Props.box(self, Vector3(0.2, 0.15, 0.2), _stone.global_position, Bogaz.C_STONE)
+					var ch := Node3D.new()
+					add_child(ch)
+					ch.global_position = _stone.global_position
+					Kit.yontma(ch, [[Vector3(0, -0.07, 0), Vector3(0.22, 0.14, 0.17), k * 50.0, Bogaz.C_STONE]], true)
 					var ct := ch.create_tween()
 					ct.tween_property(ch, "position", ch.position + Vector3(randf_range(-2, 2), -12.0, randf_range(-1, 2)), 1.2).set_ease(Tween.EASE_IN)
 					ct.tween_callback(ch.queue_free)
@@ -628,12 +679,17 @@ func _guide_lay(stone_pt: Vector3, pull: float) -> void:
 func _new_stone() -> void:
 	_stone = Node3D.new()
 	add_child(_stone)
-	var b := Props.box(_stone, Vector3(1.2, 0.7, 0.9), Vector3.ZERO, Bogaz.C_STONE)
-	Props.set_pattern(b, Bogaz.C_STONE.darkened(0.1), "ashlar")     # dokusuz taş güneşte düz beyaz bir kutu gibiydi
+	var b := Node3D.new()      # yontulmuş, köşeleri kırık yapı taşı (keskin kenarlı bir kutuydu)
+	_stone.add_child(b)
+	Kit.yontma(b, [[Vector3(0, -0.35, 0), Vector3(1.2, 0.7, 0.9), 0.0, Bogaz.C_STONE.darkened(0.1)]], true)
 	b.set_meta("stone", true)
 	# Kıskaç: taşın iki yanındaki oyuklara geçen demir kollar
+	var kis: Array = []
 	for sx: float in [-1.0, 1.0]:
-		Props.box(_stone, Vector3(0.06, 0.6, 0.1), Vector3(sx * 0.62, 0.3, 0), Color("3a3a40"), Vector3(0, 0, sx * 15.0))
+		kis.append([Vector3(sx * 0.6, -0.06, 0), Vector3(sx * 0.7, 0.1, 0), 0.03])
+		kis.append([Vector3(sx * 0.7, 0.09, 0), Vector3(-sx * 0.06, 0.62, 0.03 * sx), 0.028])
+	kis.append([Vector3(0, 0.57, -0.07), Vector3(0, 0.57, 0.07), 0.04])
+	Mutfak.direkler(_stone, kis, Color("3a3a40"), 339)
 	_stone.global_position = Bogaz.ARM_TIP + Vector3(0, -(Bogaz.ARM_TIP.y - Bogaz.QUAY_Y - 1.2), 0)
 
 
@@ -911,6 +967,62 @@ func _board() -> void:
 	hud.set_objective("")
 
 
+## Kenevir balyası: çuval bezine sarılı, köşeleri yumuşak, halatların sıktığı yerde boğumlu (düz bir kutuydu). Tabanı y 0
+func _balya(n: Node3D, h: float, tohum: int) -> void:
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.frequency = 1.6
+	var yari := Vector3(0.5, h * 0.5, 0.4)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var N := 14
+	var nokta := func(yon: Vector3) -> Vector3:
+		# Üst elips (p 5): kutuya yakın ama köşesi yuvarlak; iki halat hizasında (x ±0,24) içeri çekilir
+		var q := yon.abs()
+		var r := pow(pow(q.x, 5.0) + pow(q.y, 5.0) + pow(q.z, 5.0), -0.2)
+		var p := yon * r * yari
+		var bog := 0.0
+		for hx: float in [-0.24, 0.24]:
+			bog = maxf(bog, exp(-pow((p.x - hx) / 0.055, 2.0)))
+		p *= Vector3(1.0, 1.0 - 0.075 * bog, 1.0 - 0.075 * bog)
+		p += yon * nz.get_noise_3dv(p * 2.2) * 0.045
+		p.y = maxf(p.y, -yari.y)
+		return p + Vector3(0, yari.y, 0)
+	for f in 6:
+		var u: Vector3 = [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.DOWN, Vector3.BACK, Vector3.FORWARD][f]
+		var a := Vector3(u.y, u.z, u.x)
+		var b := u.cross(a)
+		for i in N:
+			for j in N:
+				for q: Vector2i in [Vector2i(0, 0), Vector2i(1, 1), Vector2i(1, 0), Vector2i(0, 0), Vector2i(0, 1), Vector2i(1, 1)]:
+					var s := float(i + q.x) / N * 2.0 - 1.0
+					var t := float(j + q.y) / N * 2.0 - 1.0
+					var p: Vector3 = nokta.call((u + a * s + b * t).normalized())
+					st.set_color(Color("b49c6c").darkened(clampf(0.12 - nz.get_noise_3dv(p * 5.0) * 0.4, 0.0, 0.4)))
+					st.set_uv(Vector2(s, t) * 0.8 + Vector2(0.5, 0.5))
+					st.set_smooth_group(0)
+					st.add_vertex(p)
+	st.index()
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Balya"
+	mi.mesh = st.commit()
+	mi.material_override = Mutfak.bez_mat(false)
+	n.add_child(mi)
+	for hx: float in [-0.24, 0.24]:
+		var pts: Array = []
+		for k in 25:
+			var w := TAU * k / 24.0
+			var p: Vector3 = nokta.call(Vector3(0.0, sin(w) * yari.z, cos(w) * yari.y).normalized())
+			pts.append(Vector3(hx, (p.y - yari.y) * 0.95 + yari.y, p.z * 0.95) )
+		var ip := MeshInstance3D.new()
+		ip.set_meta("rope", [0.016, Color("8a7040")])
+		ip.set_meta("no_walk", true)
+		ip.material_override = Stage.rope_material()
+		n.add_child(ip)
+		Stage.rope_to(ip, pts)
+
+
 func _build_cargo() -> void:
 	var items := [["fish", Vector3(-1.4, 0, -2.0), "barrel"], ["hemp_1", Vector3(1.2, 0, -3.0), "bale"], ["hemp_2", Vector3(1.4, 0, -1.4), "bale"],
 		["hemp_3", Vector3(-1.2, 0, -4.2), "bale"], ["honey", Vector3(-1.6, 0, 3.2), "jars"], ["wine", Vector3(1.4, 0, 3.4), "barrel"]]
@@ -920,22 +1032,48 @@ func _build_cargo() -> void:
 		n.position = (it[1] as Vector3) + Vector3(0, SeaBattle.CARRACK_DECK, 0)
 		match String(it[2]):
 			"barrel":
-				Props.cyl(n, 0.4, 0.95, Vector3(0, 0.48, 0), Color("6a4a2c"), Vector3.ZERO, 10)
+				if Mutfak.esya(n, "esya_fici", Vector3.ZERO, Vector3(0.76, 0.95, 0.76), n.position.x * 40.0) == null:
+					Props.cyl(n, 0.4, 0.95, Vector3(0, 0.48, 0), Color("6a4a2c"), Vector3.ZERO, 10)
 			"bale":
-				Props.box(n, Vector3(1.0, 0.7, 0.8), Vector3(0, 0.35, 0), Color("b8a060"))
-				for k in 2:
-					Props.box(n, Vector3(1.02, 0.05, 0.05), Vector3(0, 0.2 + k * 0.3, 0.41), Color("6a5030"))
+				_balya(n, 0.7, int(n.position.z * 10.0))
 			"jars":
 				for k in 3:
-					Props.cyl(n, 0.2, 0.5, Vector3(-0.4 + k * 0.4, 0.25, 0), Color("a8683a"), Vector3.ZERO, 8, 0.12)
+					if Mutfak.esya(n, "esya/el/esya_testi", Vector3(-0.42 + k * 0.42, 0, 0.1 * (k % 2)), Vector3(0.36, 0.52, 0.36), k * 65.0) == null:
+						Props.cyl(n, 0.2, 0.5, Vector3(-0.4 + k * 0.4, 0.25, 0), Color("a8683a"), Vector3.ZERO, 8, 0.12)
 		Props.interactable(n, it[0], Vector3(1.4, 1.2, 1.4), Vector3(0, 0.5, 0))
 		_cargo[it[0]] = n
 	# Saklı sandık: hafif balyanın altında
-	var crate := Props.box(_cargo["hemp_2"], Vector3(0.9, 0.4, 0.7), Vector3(0, -0.15, 0), Color("5a3e26"))
-	crate.visible = false
+	_ok_sandigi(_cargo["hemp_2"])
+
+
+## Balyanın altındaki kaçak: kapağı sökülmüş tahta sandık, içinde sıra sıra arbalet oku (kısa kalın sap, demir uç, deri kanat).
+## Güverteye gömülü düz kutu ve beş gri çubuktu.
+func _ok_sandigi(n: Node3D) -> void:
+	var crate := Node3D.new()
 	crate.name = "Crate"
-	for k in 5:
-		Props.cyl(crate, 0.012, 0.6, Vector3(-0.3 + k * 0.15, 0.22, 0), Color("8a8a8a"), Vector3(90, 0, 0), 4)
+	crate.visible = false
+	n.add_child(crate)
+	var c := Color("7a5a38")
+	var ks: Array = [[Vector3(0.92, 0.03, 0.56), Vector3(0, 0.03, 0), c.darkened(0.2)]]
+	for s: float in [-1.0, 1.0]:
+		for k in 2:
+			ks.append([Vector3(0.96, 0.155, 0.026), Vector3(0, 0.1 + k * 0.16, s * 0.29), c.lightened(0.05 * k)])
+			ks.append([Vector3(0.026, 0.155, 0.555), Vector3(s * 0.467, 0.1 + k * 0.16, 0), c.darkened(0.06 * k)])
+			ks.append([Vector3(0.05, 0.32, 0.03), Vector3(s * 0.4, 0.18, (k * 2 - 1) * 0.317), c.darkened(0.12)])
+		ks.append([Vector3(0.94, 0.024, 0.28), Vector3(-0.02 * s, 0.17 + s * 0.13, 0.4 + 0.0 * s), c.lightened(0.08), Vector3(-68, 0, 0)])      # sökülmüş kapak sandığa dayalı
+	Mutfak.kalaslar(crate, ks)
+	var ok: Array = []
+	var kan: Array = []
+	for kat in 3:
+		for k in 15:
+			var x := -0.42 + k * 0.06 + (0.03 if kat % 2 == 1 else 0.0)
+			var y := 0.235 + kat * 0.026
+			var on := 1.0 if (k + kat) % 2 == 0 else -1.0      # baş-ayak dizilir
+			ok.append([Vector3(x, y, -0.2 * on), Vector3(x, y, 0.15 * on), 0.0085, 0.0, Color("a5824f")])
+			ok.append([Vector3(x, y, 0.145 * on), Vector3(x, y, 0.19 * on), 0.0125, 0.045, Color("55575c")])
+			kan.append([Vector3(0.036, 0.0025, 0.085), Vector3(x, y, -0.145 * on), Color("8c6a48")])
+	Mutfak.direkler(crate, ok, Color("a5824f"), 338)
+	Mutfak.kalaslar(crate, kan)
 
 
 func _hold() -> void:
@@ -1262,7 +1400,11 @@ func _sink() -> void:
 	Audio.sfx("explosion_big", -4.0, 0.8)
 	var hole := rizzo.to_global(Vector3(-SeaBattle.RAIL_X, 2.0, 0.0))
 	for k in 8:
-		var pl := Props.box(self, Vector3(0.2, 0.08, 1.2), hole, Color("4a3424"))
+		var pl := Node3D.new()      # kırık borda kalası
+		add_child(pl)
+		pl.position = hole
+		pl.rotation.y = randf_range(-0.6, 0.6)
+		Mutfak.kalaslar(pl, [[Vector3(0.2, 0.06, randf_range(0.7, 1.3)), Vector3.ZERO, Color("5a4230").lightened(randf() * 0.12), Vector3(randf_range(-6, 6), 0, randf_range(-12, 12))]])
 		var tw := pl.create_tween()
 		tw.tween_property(pl, "position", hole + Vector3(randf_range(-3, -1), randf_range(0.5, 2.5), randf_range(-2, 2)), 0.6)
 		tw.tween_property(pl, "position:y", 0.1, 0.8).set_ease(Tween.EASE_IN)
@@ -1432,7 +1574,9 @@ func _on_interact(id: String) -> void:
 			for c in n2.get_children():
 				if c.name != "Crate" and c is MeshInstance3D:
 					var t2 := (c as Node3D).create_tween()
-					t2.tween_property(c, "position", (c as Node3D).position + Vector3(0.6, 0.9, 0.4), 0.4)
+					var y0 := (c as Node3D).position      # kaldırılır, yana bırakılır (havada asılı kalıyordu)
+					t2.tween_property(c, "position", y0 + Vector3(-0.1, 0.75, 0.6), 0.4).set_ease(Tween.EASE_OUT)
+					t2.tween_property(c, "position", y0 + Vector3(-0.15, 0.0, 1.12), 0.35).set_ease(Tween.EASE_IN)
 			n2.get_node("Crate").visible = true
 			hidden_found = true
 			Audio.sfx("door_open", -8.0, 1.3)

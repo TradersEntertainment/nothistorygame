@@ -44,6 +44,51 @@ static func leke(parent: Node3D, at: Vector3, boy: Vector2, renk: Color, yaw := 
 	return mi
 
 
+static var _kopuk_mat := {}
+
+
+## Akan suda kazığın, kayanın çevresindeki köpük: önünde ince halka, ardında dağılan iz (akıntı +x). boy: x, z (m)
+static func kopuk(parent: Node3D, at: Vector3, boy: Vector2, guc := 0.6) -> MeshInstance3D:
+	if not _kopuk_mat.has(guc):
+		var nz := FastNoiseLite.new()
+		nz.seed = 17
+		nz.frequency = 0.085
+		var N := 96
+		var im := Image.create(N, N, false, Image.FORMAT_LA8)
+		for j in N:
+			for i in N:
+				var u := (i + 0.5) / N * 2.0 - 1.0
+				var v := (j + 0.5) / N * 2.0 - 1.0
+				var r := Vector2((u + 0.35) * 1.8, v).length()
+				var a := smoothstep(0.2, 0.32, r) * (1.0 - smoothstep(0.34, 0.62, r))
+				if u > -0.35:
+					var t := (u + 0.35) / 1.35
+					var iz := exp(-pow((absf(v) - 0.28 - 0.35 * t) / (0.1 + 0.12 * t), 2.0)) + 0.45 * exp(-pow(v / 0.22, 2.0))
+					a = maxf(a, iz * (1.0 - smoothstep(0.15, 0.95, t)) * smoothstep(0.24, 0.34, r))
+				a *= smoothstep(-0.35, 0.3, nz.get_noise_2d(i * 0.6, j * 1.6)) * (1.0 - smoothstep(0.8, 1.0, maxf(absf(u), absf(v))))
+				im.set_pixel(i, j, Color(1, 1, 1, clampf(a, 0.0, 1.0)))
+		im.generate_mipmaps()
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = ImageTexture.create_from_image(im)
+		m.albedo_color = Color(0.93, 0.93, 0.88, guc)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.roughness = 1.0
+		m.metallic_specular = 0.1
+		_kopuk_mat[guc] = m
+	var mi := MeshInstance3D.new()
+	mi.name = "Kopuk"
+	var pm := PlaneMesh.new()
+	pm.size = boy
+	mi.mesh = pm
+	mi.material_override = _kopuk_mat[guc]
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	mi.set_meta("no_bake", true)
+	parent.add_child(mi)
+	mi.position = at
+	return mi
+
+
 static var _yontma_mat := {}
 
 
