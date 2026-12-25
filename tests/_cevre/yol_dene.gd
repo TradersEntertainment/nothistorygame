@@ -346,6 +346,20 @@ func _dort() -> void:
 	GameState.flags["kese"] = 47
 
 
+## O noktanın çevresinde kim var, elinde ne işi var, hangi düğümün altında (elleri boş duran kişiyi bulmak için)
+func _kimler(ad: String, sc: Node, yer: Vector3, r: float) -> void:
+	for x: Node in sc.find_children("*", "Node3D", true, false):
+		if not (x is Person or x is Soldier) or not x.is_visible_in_tree() or _yer(x.global_position, yer) > r:
+			continue
+		var ust := ""
+		var k := x.get_parent()
+		while k != null and k != sc:
+			ust += "<" + String(k.name)
+			k = k.get_parent()
+		var rg: Variant = x.get("rig")
+		_yaz(ad + " yakındaki kişi", [x.global_position.snappedf(0.1), rg.get("activity") if rg else "?", rg.get("lock") if rg else "?", x.get_meta("spk", ""), ust, x.get_meta_list()])
+
+
 ## 25: çadırdan mutfağa yürür, varınca başlık canlı görüntüde yazar, bölüm ilk sözünü söyler
 func _mutfak(ad: String, n: Node, kare: bool) -> void:
 	var pl: Player = n.player
@@ -372,6 +386,7 @@ func _mutfak(ad: String, n: Node, kare: bool) -> void:
 	await _kadar(func() -> bool: return n.phase == "tray" and not sozler.is_empty(), 25.0)
 	_bak(ad + " tepsi elde, 25'in İLK SÖZÜ", n.phase == "tray" and n.tray != null and not sozler.is_empty() and sozler[0][0] == "D25O_N_01", sozler.map(func(x: Array) -> String: return x[0]))
 	_bak(ad + " yolda ve varışta kararma yok", perde < 0.05, perde)
+	_kimler(ad, n, CampDay.KITCHEN_SPAWN, 4.5)
 	perde = -1.0
 	if kare:
 		await _cek("n_ilk_soz")
@@ -472,6 +487,8 @@ func _uc(T: GDScript) -> void:
 	var m := await _baslat("chapter43o", "yol_p3_43o.gd")
 	var s: Dictionary = T.kimlik("43o2>25")
 	var pl: Player = m.player
+	await _kadar(func() -> bool: return m.hud._fade.color.a < 0.01, 20.0)      # bölümün kendi açılış kararması bitsin
+	await _bek(0.5)
 	perde = 0.0
 	m.bitir()
 	await _bek(1.8)
@@ -486,7 +503,15 @@ func _uc(T: GDScript) -> void:
 	if is_instance_valid(k):
 		k.kademe_degisti.connect(func(_a: int, y: int, _b: String) -> void: gorulen[0] = maxi(gorulen[0], y))
 		k.yakalandi.connect(func(_b: String) -> void: gorulen[1] += 1)
-	await _yuru(pl, Vector3(-6.0, 0, -18.0), 1.5, 14.0, func() -> bool: return pl.frozen)
+	# Dökümhanenin arasına girmeden açık yerdeki en yakın askere doğru
+	var asker: Node3D = null
+	for x: Node in m.find_children("*", "", true, false):
+		if x is Soldier and x.is_visible_in_tree() and x.global_position.z > -20.0 and (asker == null or _yer(x.global_position, pl.global_position) < _yer(asker.global_position, pl.global_position)):
+			asker = x
+	_yaz("43O.2 yürünen asker", asker.global_position if asker else "yok")
+	await _yollar(pl, [Vector3(-20.5, 0, -21.0)])
+	if asker:
+		await _yuru(pl, asker.global_position, 3.0, 20.0, func() -> bool: return pl.frozen or gorulen[0] >= 3)
 	await _cek("b_meydanda")
 	var t := Time.get_ticks_msec()
 	while Time.get_ticks_msec() - t < 30000 and gorulen[1] == 0:
@@ -507,6 +532,7 @@ func _uc(T: GDScript) -> void:
 	await _yollar(n.player, [Vector3(-13.0, 0, 7.0)])
 	await _yuru(n.player, s["varis"]["yer"], 0.6, 40.0, func() -> bool: return Y.evre() == 0)
 	await _kadar(func() -> bool: return n.phase == "tray" and not sozler.is_empty(), 25.0)
+	_kimler("43O.2", n, CampDay.KITCHEN_SPAWN, 4.5)
 	_bak("43O.2 25 başladı", n.phase == "tray" and not sozler.is_empty() and perde < 0.05, [perde, sozler.map(func(x: Array) -> String: return x[0])])
 
 

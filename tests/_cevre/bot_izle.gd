@@ -56,6 +56,8 @@ func kos() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--izle="):
 			b = a.get_slice("=", 1)
+		if a.begins_with("--yan="):
+			GameState.flags["siege_side"] = a.get_slice("=", 1)
 	get_tree().node_added.connect(_eklendi)
 	gozcu = Thread.new()
 	gozcu.start(_gozle)
@@ -70,7 +72,7 @@ func kos() -> void:
 		print("BI %.0f sn kare=%d evre=%s mesgul=%s yer=%s donuk=%s hedef=%s soz=%s" % [(Time.get_ticks_msec() - t0) / 1000.0, kare,
 			sc.get("phase") if sc else "?", sc.get("_busy") if sc else "?", pl.global_position.snappedf(0.1) if is_instance_valid(pl) else "-",
 			pl.frozen if is_instance_valid(pl) else "-", String(hud._objective.text).left(50) if is_instance_valid(hud) else "-",
-			hud.get("simdiki") if is_instance_valid(hud) else "-"])
+			hud.get("simdiki").get("anahtar", "") if is_instance_valid(hud) else "-"])
 		for q in OS.get_cmdline_user_args():
 			if q.begins_with("--yakin=") and sc:
 				_kisiler(sc, q.get_slice("=", 1).split_floats(","))
