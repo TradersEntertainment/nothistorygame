@@ -62,21 +62,28 @@ var convoy_s := CONVOY_WAIT
 var sink := 0.0                       # öndeki arabanın çamura gömülmesi (0..0.5 m)
 
 
+## Derenin ekseni köprüden uzaklaştıkça kıvrılır (vadi boyunca cetvelle çizilmiş kanal gibi ufka uzanıyordu); |x| < 40 düz
+static func dere_z(x: float) -> float:
+	var ax := absf(x)
+	return signf(x) * 20.0 * smoothstep(40.0, 150.0, ax) + 7.0 * sin(x * 0.03) * smoothstep(60.0, 130.0, ax)
+
+
 static func ground_y(x: float, z: float) -> float:
 	var h := 0.0
 	# Vadi yamaçları
 	h += 18.0 * smoothstep(22.0, 95.0, absf(x))
 	# Arkada (Edirne yönü) hafif sırt
 	h += 4.0 * smoothstep(-40.0, -130.0, z)
-	# Dere yatağı
-	var ch := 1.0 - smoothstep(7.0, 9.6, absf(z))
+	# Dere yatağı: köprüde dar ve dik kıyılı, yamaçlara doğru genişler (tepeyi 2,6 m'de dimdik kesen bir yarıktı)
+	var ch := 1.0 - smoothstep(7.0, 9.6 + 30.0 * smoothstep(24.0, 95.0, absf(x)), absf(z - dere_z(x)))
 	h = lerpf(h, BED_Y, ch)
 	# Yokuş
 	h -= SLOPE_DROP * smoothstep(SLOPE_Z0, SLOPE_Z1, z)
 	# Yokuşta yol kenarı hendekleri
 	if z > SLOPE_Z0 - 2.0 and z < SLOPE_Z1 + 4.0:
 		var ax := absf(x)
-		h -= 0.7 * (smoothstep(3.3, 3.8, ax) * (1.0 - smoothstep(4.4, 4.9, ax)))
+		# geniş, yuvarlak kenarlı, derinliği değişen hendek (bıçakla kesilmiş dik yarıktı)
+		h -= (0.55 + 0.12 * sin(z * 0.37 + x)) * smoothstep(3.1, 4.6, ax) * (1.0 - smoothstep(4.9, 6.6, ax)) * smoothstep(SLOPE_Z0 - 2.0, SLOPE_Z0 + 3.0, z) * (1.0 - smoothstep(SLOPE_Z1 - 1.0, SLOPE_Z1 + 4.0, z))
 	# Çamur düzlüğünde hafif çukur
 	h -= 0.18 * (1.0 - smoothstep(2.0, 9.0, Vector2(x, z - MUD_Z).length()))
 	return h
@@ -304,7 +311,7 @@ func _col(x: float, z: float, y: float, steep: float) -> Color:
 		c = C_ROAD.darkened(0.06 * (0.5 + 0.5 * sin(z * 0.9)))
 		if absf(absf(x) - 1.3) < 0.25:
 			c = c.darkened(0.18)     # teker izleri
-	if absf(z) < 9.6:
+	if absf(z - dere_z(x)) < 9.6:
 		c = Color("6a5638").lerp(Color("7a6a44"), clampf(0.5 + 0.5 * sin(x * 0.4), 0.0, 1.0) * 0.4)
 		return c.darkened(clampf(steep * 0.2, 0.0, 0.12))
 	if Vector2(x, z - MUD_Z).length() < 9.0:
@@ -332,7 +339,10 @@ func _ground() -> void:
 	add_child(near)
 	near.set_meta("solid_terrain", true)    # aynı ızgaradan yükseklik gövdesi var (ikinci üçgen gövde gerekmez)
 	_height_body(-40.0, 40.0, -80.0, 180.0, 1.0)
-	for r: Array in [[-500.0, -40.0, -400.0, 600.0, 46, 100], [40.0, 500.0, -400.0, 600.0, 46, 100],
+	# Yan araziler üç parça: derenin geçtiği şerit yakın arazi gibi 1 m aralıklı (10 m'lik ızgara yatağı daraltıyor, x ±40'ta
+	# iki arazinin arasından gök görünüyordu)
+	for r: Array in [[-500.0, -40.0, -400.0, -46.0, 46, 36], [-500.0, -40.0, -46.0, 20.0, 46, 66], [-500.0, -40.0, 20.0, 600.0, 46, 58],
+			[40.0, 500.0, -400.0, -20.0, 46, 38], [40.0, 500.0, -20.0, 46.0, 46, 66], [40.0, 500.0, 46.0, 600.0, 46, 56],
 			[-40.0, 40.0, 180.0, 600.0, 8, 42], [-40.0, 40.0, -400.0, -80.0, 8, 32]]:
 		var far := LowPoly.terrain(r[0], r[1], r[2], r[3], r[4], r[5], hf, cf)
 		add_child(far)
@@ -373,9 +383,9 @@ func _stream() -> void:
 	# düzlem ve üstünde beyaz köpük kutularıydı: uzaktan çamurlu bir yol ve şerit çizgisi gibi görünüyordu.
 	var w := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(300.0, 17.0)
-	pm.subdivide_width = 150
-	pm.subdivide_depth = 8
+	pm.size = Vector2(900.0, 84.0)      # kıvrılan, genişleyen yatağı kıyıya kadar doldurur; köprüde fazlası toprağın altında
+	pm.subdivide_width = 300
+	pm.subdivide_depth = 36
 	w.mesh = pm
 	w.position = Vector3(0, WATER_Y, 0)
 	w.name = "Stream"
@@ -390,7 +400,7 @@ func _stream() -> void:
 	sh.set_shader_parameter("wave_height", 0.06)
 	sh.set_shader_parameter("calm_inner", 0.0)
 	sh.set_shader_parameter("calm_outer", 1.0)
-	sh.set_shader_parameter("shore_z", -8.4)
+	sh.set_shader_parameter("shore_z", -999.0)      # düz köpük çizgisi kıvrılan derede suyun ortasından geçerdi; kıyı köpüğü _details'te
 	sh.set_shader_parameter("foam_width", 0.6)
 	sh.set_shader_parameter("ripple", 0.22)
 	sh.set_shader_parameter("glint", 0.6)
@@ -407,41 +417,84 @@ func _bridge() -> void:
 		var t := Node3D.new()
 		add_child(t)
 		t.position = Vector3(0, 0, tz)
+		var ay: Array = []
 		for sx: float in [-1.6, 1.6]:
-			Props.cyl(t, 0.16, BEAM_Y - BED_Y, Vector3(sx, (BEAM_Y + BED_Y) * 0.5 - 0.15, 0), C_WOOD.darkened(0.15), Vector3.ZERO, 8)
-			var foam := Props.cyl(t, 0.42, 0.03, Vector3(sx, WATER_Y + 0.03, 0), Color("e8e0d0"), Vector3.ZERO, 10)
-			foam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		Props.solid(t, Vector3(4.2, 0.22, 0.3), Vector3(0, BEAM_Y - 0.28, 0), C_WOOD)
-		for sx: float in [-1.0, 1.0]:
-			Props.box(t, Vector3(0.1, 2.6, 0.1), Vector3(sx * 0.8, -1.2, 0), C_WOOD.darkened(0.2), Vector3(0, 0, sx * 36))
+			ay.append([Vector3(sx * 1.05, BED_Y - 0.25, 0), Vector3(sx, BEAM_Y - 0.13, 0), 0.155])
+			Kit.kopuk(t, Vector3(sx * 1.03 + 0.42, WATER_Y + 0.06, 0), Vector2(2.4, 1.3))      # kazığın akıntı ardındaki köpüğü (beyaz tabaktı)
+		var bk := Props.solid(t, Vector3(4.2, 0.22, 0.3), Vector3(0, BEAM_Y - 0.28, 0), C_WOOD)
+		(bk.get_child(0) as Node3D).visible = false
+		bk.set_meta("ground", true)      # görünen kirişle aynı yükseklik: üstünde duran kişi buraya basar (Unclip.standable)
+		# Yuvarlak kazıklar, iki yanından makas gibi bağlayan çapraz sırıklar (düz çıta kutulardı)
+		for s: float in [-1.0, 1.0]:
+			ay.append([Vector3(-1.72 * s, WATER_Y + 0.08, 0.19 * s), Vector3(1.66 * s, BEAM_Y - 0.5, 0.19 * s), 0.055])
+		Mutfak.direkler(t, ay, C_WOOD.lightened(0.02), 350 + int(tz * 2.0))
+		Mutfak.kalaslar(t, [[Vector3(4.24, 0.22, 0.3), Vector3(0, BEAM_Y - 0.28, 0), C_WOOD.lightened(0.04), Vector3(0, tz * 0.25, 0)]])
 		trestle_nodes.append(t)
-	# İki kiriş (yürünür)
+	# İki kiriş (yürünür); görünen: sehpaların üstünde birbirine eklenmiş üçer kalın kiriş
+	var ki: Array = []
 	for bx: float in [-BEAM_X, BEAM_X]:
 		var b := Props.solid(self, Vector3(0.35, 0.24, BEAM_Z * 2.0), Vector3(bx, BEAM_Y - 0.12, 0), C_WOOD.lightened(0.05))
 		b.set_meta("no_climb", true)
+		(b.get_child(0) as Node3D).visible = false
+		b.set_meta("ground", true)
+		var yon := signf(bx)
+		for e: Array in [[-BEAM_Z, -1.6, 0.05], [-1.6, 4.8, 0.11], [4.8, BEAM_Z, 0.0]]:
+			var boy: float = e[1] - e[0]
+			ki.append([Vector3(0.345, 0.24, boy - 0.02), Vector3(bx, BEAM_Y - 0.12, yon * (float(e[0]) + boy * 0.5)), C_WOOD.lightened(float(e[2]))])
 	# Dülgerlerin iskele tahtası: kirişlerin arasında, sehpa başlıklarına oturur, boydan boya (oyuncu kalası bunun
 	# üstünden taşır; kalın: üstüne konan kalas oyuncuyu aşağı itemesin)
 	var cw := Props.solid(self, Vector3(0.8, 0.2, BEAM_Z * 2.0), Vector3(0, BEAM_Y - 0.1, 0), C_WOOD.lightened(0.16))
 	cw.set_meta("no_climb", true)
+	(cw.get_child(0) as Node3D).visible = false
+	cw.set_meta("ground", true)
+	# üç sıra tahta, ekleri şaşırtmalı; altından çakılı kuşaklar
+	for k in 3:
+		var z0 := -BEAM_Z
+		var z1 := -BEAM_Z + [4.1, 5.8, 2.9][k] as float
+		var j := 0
+		while z0 < BEAM_Z - 0.05:
+			z1 = minf(z1, BEAM_Z)
+			ki.append([Vector3(0.262, 0.1, z1 - z0 - 0.015), Vector3((k - 1) * 0.268, BEAM_Y - 0.051 - 0.004 * ((k + j) % 2), (z0 + z1) * 0.5),
+					C_WOOD.lightened(0.12 + 0.05 * ((k * 2 + j) % 3)), Vector3(0, 0, 0.7 * ((k + j) % 3 - 1))])
+			z0 = z1
+			z1 += 5.75
+			j += 1
 	for k in 9:
-		Props.box(self, Vector3(0.82, 0.008, 0.04), Vector3(0, BEAM_Y + 0.002, -BEAM_Z + 1.0 + k * 1.95), C_WOOD.darkened(0.3))
+		ki.append([Vector3(0.84, 0.07, 0.14), Vector3(0, BEAM_Y - 0.14, -BEAM_Z + 1.0 + k * 1.95), C_WOOD.darkened(0.2)])
+	Mutfak.kalaslar(self, ki)
 	# Kıyı ayakları: taş, üstü döşemeyle bir hizada (kıyıdan köprüye basamaksız çıkılır; konvoy da bu yükseklikte yürür)
 	for sz: float in [-1.0, 1.0]:
 		_kiyi_ayagi(sz)
 	# Kalaslar: yakın kıyıda, yolun solunda yığılı (oyuncu taşır); her yuvada bağ direği
+	var bd: Array = []
 	for i in PLANKS.size():
 		var pz: float = PLANKS[i]
 		lash_posts.append(Vector3(LASH_X, BEAM_Y + 0.35, pz))
-		Props.cyl(self, 0.07, 0.6, Vector3(LASH_X, BEAM_Y + 0.12, pz), C_WOOD.darkened(0.25), Vector3.ZERO, 6)
+		bd.append([Vector3(LASH_X, BEAM_Y - 0.24, pz), Vector3(LASH_X, BEAM_Y + 0.43, pz), 0.066])
 		var p := Node3D.new()
 		add_child(p)
 		p.position = PILE + Vector3(0.04 * (i % 2), 0.17 + i * 0.105, -0.05 * i)
 		p.rotation.y = deg_to_rad(1.5 * ((i * 7) % 5 - 2))
-		Props.box(p, Vector3(2.9, 0.1, PLANK_LEN - 0.08), Vector3.ZERO, C_WOOD.lightened(0.12 + 0.02 * (i % 3)))
+		# döşeme takımı: yan yana sekiz tahta, altında kirişlerin arasına giren iki kuşak (tek düz levhaydı)
+		var dt: Array = []
+		var en := (PLANK_LEN - 0.08) / 8.0
+		for k in 8:
+			var kay := 0.035 * float((k * 5 + i * 3) % 4 - 1)
+			dt.append([Vector3(2.88 - absf(kay), 0.07, en - 0.012), Vector3(kay * 0.5, 0.015, -(PLANK_LEN - 0.08) * 0.5 + en * (k + 0.5)),
+					C_WOOD.lightened(0.08 + 0.035 * float((k * 3 + i) % 5))])
+		for sx: float in [-0.56, 0.56]:
+			dt.append([Vector3(0.13, 0.034, PLANK_LEN - 0.3), Vector3(sx, -0.034, 0), C_WOOD.darkened(0.15)])
+		Mutfak.kalaslar(p, dt)
 		planks.append(p)
+	# bağ direklerini taşıyan boyuna sırık: sehpa başlıklarına oturur (direkler suyun üstünde boşlukta duruyordu)
+	for e: Array in [[-BEAM_Z - 0.1, -1.45], [-1.75, 4.95], [4.65, BEAM_Z + 0.1]]:
+		bd.append([Vector3(LASH_X, BEAM_Y - 0.105, e[0]), Vector3(LASH_X, BEAM_Y - 0.105, e[1]), 0.062])
+	Mutfak.direkler(self, bd, C_WOOD.darkened(0.05), 356)
 	# Yığının altında iki takoz; yığın katı (içinden geçilmez), kalas aldıkça alçalır
+	var tk: Array = []
 	for sz: float in [-0.8, 0.8]:
-		Props.box(self, Vector3(3.0, 0.12, 0.2), PILE + Vector3(0, 0.06, sz), C_WOOD.darkened(0.35))
+		tk.append([PILE + Vector3(-1.5, 0.06, sz), PILE + Vector3(1.5, 0.06, sz + 0.04), 0.06])
+	Mutfak.direkler(self, tk, C_WOOD.darkened(0.2), 357)
 	_pile_body = StaticBody3D.new()
 	_pile_body.set_meta("esya", 0)      # kalaslar ayrı düğümde: yürüyen kişi yığının çevresinden dolaşsın (Stage._dolas)
 	var pcs := CollisionShape3D.new()
@@ -461,6 +514,7 @@ func _kiyi_ayagi(sz: float) -> void:
 	var zc := sz * (BEAM_Z + 0.65)
 	var govde := Props.solid(self, Vector3(4.0, 1.4, 1.5), Vector3(0, ust - 0.7, zc), Color("5e584e"))
 	(govde.get_child(0) as Node3D).visible = false
+	govde.set_meta("ground", true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3530 + int(sz)
 	# taş örgü: suya bakan yüz ve iki yan; sıralar şaşırtmalı, taşlar hafif girintili çıkıntılı
@@ -496,6 +550,7 @@ func _kiyi_ayagi(sz: float) -> void:
 	var b := Vector3(0, ground_y(0, z1) - 0.02, z1)
 	var rb := Props.ramp(self, a, b, 4.2, C_ROAD)
 	(rb.get_child(0) as Node3D).visible = false
+	rb.set_meta("ground", true)
 	rb.set_meta("no_climb", true)
 	var y_al := func(xl: float, z: float) -> float:
 		var u := clampf((absf(z) - absf(z0)) / RAMPA, 0.0, 1.0)
@@ -665,9 +720,12 @@ func _camp() -> void:
 			tp.x = 14.0
 		tents.append(Night.tent(self, Vector3(tp.x, ground_y(tp.x, tp.z), tp.z), 1.8, Color("d8cbb0"), Color("6a2a22")))
 	# Öküz kazıkları sırası
+	var okz: Array = []
 	for k in 10:
 		var sp := Vector3(-14.0 + k * 1.6, 0, STAKES_Z)
-		Props.cyl(self, 0.05, 0.8, Vector3(sp.x, ground_y(sp.x, sp.z) + 0.4, sp.z), C_WOOD.darkened(0.2), Vector3.ZERO, 5)
+		sp.y = ground_y(sp.x, sp.z)
+		okz.append([sp + Vector3(0, -0.1, 0), sp + Vector3(0.03 * (k % 3 - 1), 0.82, 0), 0.05])
+	Mutfak.direkler(self, okz, C_WOOD, 358)
 	# Koru
 	Scenery.trees(self, GROVE, 2.0, 14.0, 22, [], func(x: float, z: float) -> float: return ground_y(x, z), 3503)
 
@@ -703,7 +761,8 @@ func _horizon() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3505
 	# Dört beş mezra: öbek öbek kerpiç ev, iki katlı konak, saz çatılı ahır (yamaca serpilmiş iki metrelik beyaz küplerdi)
-	for m: Vector3 in [Vector3(92, 0, -30), Vector3(-104, 0, 20), Vector3(118, 0, 96), Vector3(-88, 0, 128), Vector3(104, 0, 186), Vector3(-126, 0, 205)]:
+	# (dereye yakın ikisi yatağın genişleyen kıyısının gerisinde)
+	for m: Vector3 in [Vector3(92, 0, -68), Vector3(-104, 0, 66), Vector3(118, 0, 100), Vector3(-88, 0, 128), Vector3(104, 0, 186), Vector3(-126, 0, 205)]:
 		var kac := rng.randi_range(6, 9)
 		for i in kac:
 			var a := TAU * i / kac + rng.randf_range(-0.35, 0.35)
@@ -713,7 +772,8 @@ func _horizon() -> void:
 			var yon := (Vector3(m.x, 0, m.z) - Vector3(p.x, 0, p.z)) if i % 3 == 0 else Vector3(-signf(p.x), 0, rng.randf_range(-0.5, 0.5))
 			xs.append([p, atan2(yon.x, yon.z), 2 if i % 4 == 3 else (1 if rng.randf() < 0.3 else 0)])
 	_koy = Kit.koy(self, xs, 3505)
-	Scenery.trees(self, Vector3(0, 0, 60), 30.0, 160.0, 120, [Rect2(-12.0, -60.0, 24.0, 260.0), Rect2(-40.0, -12.0, 80.0, 24.0)],
+	Scenery.trees(self, Vector3(0, 0, 60), 30.0, 160.0, 120, [Rect2(-12.0, -60.0, 24.0, 260.0), Rect2(-40.0, -12.0, 80.0, 24.0),
+			Rect2(-70.0, -24.0, 140.0, 48.0), Rect2(-400.0, -62.0, 330.0, 90.0), Rect2(70.0, -28.0, 330.0, 90.0)],      # derenin yatağı
 		func(x: float, z: float) -> float: return ground_y(x, z), 3506)
 
 
@@ -1193,8 +1253,8 @@ func _details() -> void:
 	Nature.ground_detail(self, Rect2(-14.0, -9.5, 28.0, 2.2), "tall_grass", 0.3, 3522, hf,
 		func(x: float, _z: float) -> bool: return absf(x) > 3.0)
 	var bank_keep := func(x: float, _z: float) -> bool: return absf(x) > 2.3
-	Nature.shore_band(self, Vector3(-14.0, 0, -9.8), Vector3(14.0, 0, -9.8), Vector3(0, 0, 1), WATER_Y, hf, 3523, bank_keep)
-	Nature.shore_band(self, Vector3(-14.0, 0, 9.8), Vector3(14.0, 0, 9.8), Vector3(0, 0, -1), WATER_Y, hf, 3524, bank_keep)
+	Nature.shore_band(self, Vector3(-36.0, 0, -9.8), Vector3(36.0, 0, -9.8), Vector3(0, 0, 1), WATER_Y, hf, 3523, bank_keep)
+	Nature.shore_band(self, Vector3(-36.0, 0, 9.8), Vector3(36.0, 0, 9.8), Vector3(0, 0, -1), WATER_Y, hf, 3524, bank_keep)
 	# Gece konağı: kazık sırasında saman ve toynak izi
 	Nature.ground_detail(self, Rect2(-16.0, STAKES_Z - 1.0, 18.0, 5.0), "straw", 0.8, 3525, hf)
 	Nature.ground_detail(self, Rect2(-16.0, STAKES_Z - 2.0, 18.0, 6.0), "hoofprint", 0.4, 3526, hf)

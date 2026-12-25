@@ -467,15 +467,19 @@ static func detail_mesh(kind: String) -> Mesh:
 				var a := rng.randf() * TAU
 				var d := rng.randf_range(0.5, 0.68)
 				_soft_blob(st, rng, Vector2(cos(a) * d, sin(a) * d * 0.75), rng.randf_range(0.07, 0.14), 9, 0.4)
-		"mud", "grease", "foam", "wet", "ash":
+		"foam":
+			# Köpük: dört küçük, ortası dolu kenarı eriyen öbek (tek keskin çokgen kâğıt parçası gibiydi)
+			for k in 4:
+				_soft_blob(st, rng, Vector2(-0.42 + k * 0.28 + rng.randf_range(-0.08, 0.08), rng.randf_range(-0.14, 0.14)), rng.randf_range(0.12, 0.24), 7, 0.95)
+		"mud", "grease", "wet", "ash":
 			# Düzensiz yassı leke (yarıçap ~0,5), ortası biraz kabarık; kenarı köşe rengiyle saydamlaşır (tur 3: eskiden
 			# keskin kenarlı düz turuncu/bej çokgen, zeminde levha gibi duruyordu)
 			var n := 13
 			var ring: Array[Vector2] = []
 			for i in n:
 				var a := TAU * i / n
-				var r := rng.randf_range(0.36, 0.55) * (1.0 if kind != "foam" else rng.randf_range(0.5, 1.0))
-				ring.append(Vector2(cos(a) * r, sin(a) * r * (0.7 if kind != "foam" else 0.35)))
+				var r := rng.randf_range(0.36, 0.55)
+				ring.append(Vector2(cos(a) * r, sin(a) * r * 0.7))
 			Vfx._soft_poly(st, Vector2.ZERO, ring, 0.5, 0.0, 0.012)
 		"footprint", "snow_print":
 			# Bir çift çıplak ayak / çizme izi (sol-sağ, yürüyüş yönünde, adım arası): ortak ayak izi biçimi, kenarı yumuşak
@@ -674,9 +678,10 @@ static func _foam() -> StandardMaterial3D:
 	if _foam_mat == null:
 		_foam_mat = StandardMaterial3D.new()
 		_foam_mat.vertex_color_use_as_albedo = true
-		_foam_mat.albedo_color = Color(1, 1, 1, 0.5)
+		_foam_mat.albedo_color = Color(1, 1, 1, 0.7)
 		_foam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_foam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_foam_mat.vertex_color_is_srgb = true
+		_foam_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED      # ışığı sahneden alır (ışıksızdı: gece kıyıda bembeyaz parlıyordu)
 		_foam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return _foam_mat
 

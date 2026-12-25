@@ -15,6 +15,7 @@ extends Node3D
 ##   35O.1 toplam kayma ≤ 1 ve köprü kırılmadı · 35O.2 aksi
 ##   --autotest[=slip]   (varsayılan 35O.1)
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const BRIDGE_TIME := 240.0
 const ROW_GOAL := 12.0
 const SLOPE_TIME := 75.0
@@ -108,9 +109,9 @@ func _build_people() -> void:
 		var pm: Person = carpenters[k]
 		pm.position = Vector3(-1.95, ThraceRoad.BEAM_Y - 0.17, -4.8 if k == 1 else 4.8)
 		pm.face_toward(pm.position + Vector3(-5, 0, 0))
-		pm.set_activity("thrust_a")
+		pm.set_meta("no_chat", true)      # gözü suda: sohbete dönmez
 		_pole_men.append(pm)
-		_poles.append(_make_pole())
+		_poles.append(_make_pole(pm))
 	# Karşı kıyı ayağında çivi çakan dülger
 	var hm := Person.new({"coat": Color("6a5a40"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")})
 	hm.set_meta("no_talk", true)
@@ -226,7 +227,8 @@ func _bridge() -> void:
 			late = true
 	loose = _plank_state.count("loose")
 	for c: Person in carpenters:
-		c.set_activity("")
+		if not c in _pole_men:      # sırıkçının sırığı elinde kalır
+			c.set_activity("")
 	if late:
 		# Usta kıyıdan bağırır (oyuncu köprünün neresindeyse; yüzü görünmeyebilir)
 		hud.bark("SPK_DULGER", "D35O_D_LASH_BAD", 6.0)
@@ -500,11 +502,9 @@ func _pole_push(lg: Dictionary) -> void:
 	var n: Node3D = lg["n"]
 	if man:
 		# Kanca kütüğe uzanır, adam ileri abanır, sonra geri çekilir
-		man.set_activity("thrust_b")
 		man.set_meta("pole_tgt", n.global_position + Vector3(0, 0.3, 0))
 		get_tree().create_timer(0.8, false).timeout.connect(func():
 			if is_instance_valid(man):
-				man.set_activity("thrust_a")
 				man.remove_meta("pole_tgt"))
 	get_tree().create_timer(0.35, false).timeout.connect(func():
 		if is_instance_valid(n):
@@ -512,15 +512,27 @@ func _pole_push(lg: Dictionary) -> void:
 			Audio.sfx("splash", -6.0, 1.2))
 
 
-## Kancalı sırık: elde değil sahnede durur, her karede sağ bilekten hedefe (dere yukarısında su ya da kütük) uzanır.
-## Ele takılı sırık kolun pozuyla dönüp köprüye ya da göğe bakıyordu.
-func _make_pole() -> Node3D:
-	var pole := Node3D.new()
-	add_child(pole)
-	Props.cyl(pole, 0.026, 3.4, Vector3(0, 1.2, 0), Color("7a5a36"), Vector3.ZERO, 6)
-	Props.cyl(pole, 0.032, 0.14, Vector3(0, 2.86, 0), Color("3a3634"), Vector3.ZERO, 6, 0.0)
-	Props.box(pole, Vector3(0.022, 0.13, 0.022), Vector3(0.045, 2.92, 0), Color("3a3634"), Vector3(0, 0, -38))
-	return pole
+
+## Hedef noktası (dere yukarısında su ya da kütük)
+func _pole_tgt(pm: Person) -> Vector3:
+	return pm.get_meta("pole_tgt", Vector3(pm.global_position.x - 2.9, ThraceRoad.WATER_Y + 0.12, pm.global_position.z))
+
+
+## Kancalı sırık: iki elle kavranan alet (Items "two": manivela tutuşu), her karede hedefe döner. Eskiden sahnede ayrı bir çubuktu,
+## gizli bebeğin bileğini izliyordu: görünen eller boşlukta, sırık belin yanından geçiyordu.
+func _make_pole(pm: Person) -> Node3D:
+	var t := pm.give_tool("handspike", {"aim": _pole_tgt(pm), "aim_world": true})
+	if t == null:
+		return null
+	for g in t.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).visible = false      # manivelanın kendisi görünmez, tutuş noktaları kalır
+	var kol := Node3D.new()
+	kol.name = "Sirik"
+	t.add_child(kol)
+	Mutfak.direkler(kol, [[Vector3(0, 0, -0.2), Vector3(0, 0, 3.3), 0.025]], Color("8a6a42"), 351)
+	Mutfak.direkler(kol, [[Vector3(0, 0, 3.22), Vector3(0, 0, 3.4), 0.032, 0.1], [Vector3(0, 0, 3.33), Vector3(0, -0.09, 3.38), 0.013],
+			[Vector3(0, -0.085, 3.385), Vector3(0, -0.11, 3.28), 0.011, 0.03]], Color("4a4644"), 352)
+	return t
 
 
 var _leg_ring_t := 0.0
@@ -536,16 +548,8 @@ func _process(delta: float) -> void:
 		var sx := -1.6 if randf() < 0.5 else 1.6
 		Vfx.water_ring(level, Vector3(sx + 0.25, ThraceRoad.WATER_Y + 0.02, tz), ThraceRoad.WATER_Y + 0.02, 0.2, 0.75, 1.1, 0.4)
 	for k in mini(_pole_men.size(), _poles.size()):
-		var pm := _pole_men[k]
-		var hand := pm.global_position + Vector3(-0.35, 1.0, 0.18)
-		var er: Node3D = pm.get("_elbow_r")
-		if er:
-			var wr := er.find_child("Wrist", false, false) as Node3D
-			hand = (wr if wr else er).global_position + (Vector3.ZERO if wr else Vector3(0, -0.28, 0))
-		var tgt: Vector3 = pm.get_meta("pole_tgt", Vector3(pm.global_position.x - 2.9, ThraceRoad.WATER_Y + 0.15, pm.global_position.z))
-		var y := (tgt - hand).normalized()
-		var x := y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
-		_poles[k].global_transform = Transform3D(Basis(x, y, x.cross(y)), hand)
+		if _poles[k] != null and is_instance_valid(_poles[k]):
+			_poles[k].set_meta("tool_aim", _pole_tgt(_pole_men[k]))
 
 
 # ---- dereye düşüş
@@ -1634,7 +1638,7 @@ func _run_shots() -> void:
 		cv.look_at(Vector3(-1.5, 0.0, -3.5), Vector3.UP)
 		await get_tree().create_timer(0.6, false).timeout
 		await _shot_png("c35o_d1_polemen.png")
-		_pole_men[0].set_activity("thrust_b")
+
 		await get_tree().create_timer(0.6, false).timeout
 		await _shot_png("c35o_d2_push.png")
 		cv.global_position = Vector3(3.0, 1.8, -14.5)
