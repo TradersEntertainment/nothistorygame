@@ -72,5 +72,44 @@ for w, p in sorted(who):
     if 'PHOTO_' + w.upper() not in rows:
         print('EKSIK_ALTYAZI', 'PHOTO_' + w.upper(), p)
         bad += 1
+# Eşya kullanımının metni "USE_" + ad: spend/give/gain/lose... çağrısındaki ad. Metni yoksa oyun GameState.USE_YAKIN'deki
+# yakın metni gösterir; orada da yoksa ekranda yer adı yerine çizgi çıkar.
+def argumanlar(src, i):
+    """i: açılan parantezin ardı; üst düzey virgüllerle ayrılmış argümanlar"""
+    out, der, bas, tirnak = [], 0, i, False
+    for j in range(i, len(src)):
+        c = src[j]
+        if c == '"':
+            tirnak = not tirnak
+        elif tirnak:
+            continue
+        elif c in '([{':
+            der += 1
+        elif c in ')]}':
+            if der == 0:
+                out.append(src[bas:j])
+                return out
+            der -= 1
+        elif c == ',' and der == 0:
+            out.append(src[bas:j])
+            bas = j + 1
+    return out
+yer = {'spend': 1, 'gain': 1, 'lose': 1, 'note_use': 1, 'pocket_use': 1, 'pocket_add': 1, 'give': 2, 'pocket_give': 2}
+yakin = re.search(r'const USE_YAKIN := \{(.*?)\}', open('scripts/autoload/game_state.gd', encoding='utf-8').read(), re.S)
+yakin = set(re.findall(r'"([a-z0-9_]+)":', yakin.group(1) if yakin else ''))
+for p in sorted(glob.glob('scripts/**/*.gd', recursive=True)):
+    src = open(p, encoding='utf-8').read()
+    for m in re.finditer(r'GameState\.(%s)\(' % '|'.join(yer), src):
+        arg = argumanlar(src, m.end())
+        if len(arg) <= yer[m.group(1)]:
+            continue
+        ifade = arg[yer[m.group(1)]].strip()
+        adlar = re.findall(r':\s*"([a-z0-9_]+)"', ifade) if ifade.startswith('{') else (
+            re.findall(r'^"([a-z0-9_]+)"$', ifade) or re.findall(r'"([a-z0-9_]+)"(?=\s+if\s|$)', ifade))
+        for ad in adlar:
+            if ad == 'test' or 'USE_' + ad.upper() in rows:      # 'test': yalnız test botunun harcadığı şarj
+                continue
+            print('YAKIN_METIN' if ad in yakin else 'EKSIK_KULLANIM', 'USE_' + ad.upper(), p)
+            bad += ad not in yakin
 print('anahtar:', len(used), 'sorun:', bad)
 sys.exit(1 if bad else 0)
