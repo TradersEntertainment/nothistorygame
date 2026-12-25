@@ -2154,7 +2154,8 @@ func _devriye_bak(dv: Dictionary, g: Node3D, d: float, _seyrek_mi: bool) -> void
 				dv["ses_t"] = 7.0
 				_uzak_ses("whistle", g, 0.0)
 				_uyari("dur")
-			if u < 25.0:
+			# Bölümün kendi gemisi (yolsuz) kayığa gelmez: uzaktan sorar, yoksa duran kayık sonsuza dek beklerdi
+			if u < 25.0 or (dv["yol"] as Array).is_empty():
 				# Duran kayık sorgulanır; yanı başında kaçmayı sürdüren (toplam 7 sn) yakalanır
 				if not kaciyor:
 					dv["dur"] = float(dv["dur"]) + d

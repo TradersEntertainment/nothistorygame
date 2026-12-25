@@ -1,6 +1,6 @@
 extends Node3D
 ## Kayık yolu mantık denemesi: bash C:/oyun/arac/bassiz.sh res://tests/_cevre/acik_kayik.tscn
-## Sonuna "onarim" yazılırsa yalnız ikinci bölüm koşar (kayıt, düşme, iki kayık, bedel, katı, devriye, gerçek tuş)
+## Sonuna "onarim" yazılırsa yalnız ikinci bölüm koşar (kayıt, düşme, iki kayık, bedel, katı), "devriye" yazılırsa üçüncüsü (devriye, gerçek tuş)
 ## Kıyı z=0'da, su +z'ye derinleşir; iki iskele (Batı x=-30, Doğu x=60), zincir x=20'de z 60–100 arası.
 const Kayik := preload("res://scripts/acikdunya/kayik_yol.gd")
 
@@ -85,8 +85,18 @@ func _ready() -> void:
 	Kayik.iskele_kur(self, o, "Dogu", Vector3(60, 0.78, -1.5), Vector3(0, 0, 1), 11.0)
 	de("iki iskele, ikişer yer", o.iskeleler["Bati"].size() == 2 and o.iskeleler["Dogu"].size() == 2, str(o.iskeleler["Bati"][0]["yer"]))
 	de("bağlama yeri suda", o.der(o.iskeleler["Bati"][0]["yer"].x, o.iskeleler["Bati"][0]["yer"].z) > 1.0)
-	if "onarim" in OS.get_cmdline_user_args():
-		await onarim()
+	var sec := OS.get_cmdline_user_args()
+	if "onarim" in sec or "devriye" in sec:
+		Engine.time_scale = 6.0
+		var k2 := kayik_yap("k", false)      # sahneye ÖNCE eklenen kendi kayığı
+		var c2 := kayik_yap("c", true)
+		k2.iskeleye_koy("Bati")
+		c2.iskeleye_koy("Bati")
+		await sn(0.4)
+		if "onarim" in sec:
+			await onarim(k2, c2)
+		if "devriye" in sec:
+			await devriye_dene(k2, c2)
 		print("SONUC tamam=%d hata=%d" % [ok, kotu])
 		get_tree().quit()
 		return
@@ -414,16 +424,10 @@ func duvar(boy: Vector3, yer: Vector3) -> StaticBody3D:
 	return b
 
 
-func onarim() -> void:
-	Engine.time_scale = 6.0
+func onarim(k: Kayik, c: Kayik) -> void:
 	var ww := SahteYuru.new()
 	add_child(ww)
 	ww.add_to_group("world_walk")
-	var k := kayik_yap("k", false)      # sahneye ÖNCE eklenen kendi kayığı
-	var c := kayik_yap("c", true)
-	k.iskeleye_koy("Bati")
-	c.iskeleye_koy("Bati")
-	await sn(0.4)
 
 	# --- 6: başka kayıktayken binilmez, kendi kayığıyla yanaşan müşteri sayılmaz
 	pl.global_position = k._yer["cikis"]
@@ -545,18 +549,24 @@ func onarim() -> void:
 	t1 = Time.get_ticks_usec()
 	de("7c yol yoksa boş", r.is_empty() and c._neden == "zincir", "%.1f ms" % ((t1 - t0) / 1000.0))
 	o.zincir.pop_back()
-	await sn(0.3)
+	await c.in_()
+	c.koy(Vector3(-30, 0, 100))
 
+
+func devriye_dene(k: Kayik, c: Kayik) -> void:
 	# --- 3, 4: iki kayık, devriye; kayıkçı durur, "don" denince geri götürür
+	c.iskeleye_koy("Dogu")
+	k.iskeleye_koy("Bati")
+	pl.global_position = c._yer["cikis"]
+	await sn(0.3)
+	await c.bin_()
 	Engine.time_scale = 6.0
-	var g := Kayik.devriye_kur(self, o, [Vector3(0, 0, 70), Vector3(0, 0, 120)], {"tayfa": false})
+	var g := Kayik.devriye_kur(self, o, [Vector3(0, 0, 50), Vector3(0, 0, 100)], {"tayfa": false})
 	var dv: Dictionary = o.devriyeler[-1]
 	var cevap := ["don"]
 	o.karar = func(_g: Node3D) -> String: return cevap[0]
-	olay.clear()
 	hud.set_qte("")
 	k._uyan()
-	c.gotur("Bati")
 	await kadar(func() -> bool: return c.tekne.global_position.x < 30.0, 60.0)
 	o.yasak = func(p: Vector3) -> bool: return p.x < 40.0
 	de("3 ikinci kayıktaki oyuncu görülür", await kadar(func() -> bool: return "c:devriye gordu" in olay, 30.0), "şüphe %.2f uzaklık %.0f %s" % [dv["suphe"], g.global_position.distance_to(c.tekne.global_position), olay])
@@ -586,13 +596,11 @@ func onarim() -> void:
 	var kacis := [0.0]
 	var son_t := [k._t]
 	await kadar(func() -> bool:
-		var uzak := g.global_position.distance_to(k.tekne.global_position)
-		if uzak < 25.0 and absf(k.hiz) >= 0.7:
+		if absf(k.hiz) >= 0.7:
 			kacis[0] += k._t - son_t[0]
 		son_t[0] = k._t
-		if uzak < 16.0:      # hep yanı başında kalsın
-			g.global_position += (g.global_position - k.tekne.global_position).normalized() * 1.0
-		return "k:devriye yakaladi" in olay, 60.0)
+		g.global_position = k.tekne.global_position + Vector3(18, 0, 0)      # hep yanı başında
+		return "k:devriye yakaladi" in olay, 40.0)
 	de("10 kaçma süresi 7 sn", "k:devriye yakaladi" in olay and absf(kacis[0] - 7.0) < 1.2, "%.1f sn %s" % [kacis[0], olay])
 	cevap[0] = "yakala"
 	k.girdi_disari = {"yok": true}
@@ -640,4 +648,3 @@ func onarim() -> void:
 	await sn(0.3)
 	GameState.pad = kol
 	de("kol: RT sağ kürek, eşya kullanılmaz", don < -0.4 and yutuldu, "%.2f rad, kaçan olay %d" % [don, say.n])
-	print("FPS_SURE kapandı")
