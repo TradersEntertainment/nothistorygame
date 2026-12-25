@@ -276,7 +276,7 @@ static func build_van(parent: Node3D, pos: Vector3, rot_y: float) -> Node3D:
 		for side: int in [-1, 1]:
 			# G26b: yazı camın değil kasanın gövde panelinin üstünde (DÜZELTME 22). Yer model ölçüsünden: yazı kasanın 12 cm açığında duruyor,
 			# başı arka çamurluğun üstüne biniyordu; şimdi iki tekerlek arasındaki düz sacda
-			for y: Array in [["UI_SIGN8_VAN", -0.0625, 0.2102, 40, "18233c", 1.30], ["UI_SIGN8_VAN_SUB", -0.0985, 0.2098, 22, "2a3142", 1.10]]:
+			for y: Array in [["UI_SIGN8_VAN", -0.0625, 0.2102, 40, "18233c", 1.30], ["UI_SIGN8_VAN_SUB", -0.0985, 0.2098, 22, "0b1120", 1.10]]:
 				var a: Vector3 = vx * Vector3(-0.004, y[1], y[2] + 0.0008)
 				var b: Vector3 = vx * Vector3(-0.004, y[1], -float(y[2]) - 0.0008)
 				var yp := a if signf(a.x) == signf(side) else b
