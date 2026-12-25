@@ -428,7 +428,9 @@ func _lift() -> void:
 	# Asansör (v0.99.6): kabine girilir, kadran 2026'yı bulur, kapı kapanır, girdap; eskiden yalnız ağarıyordu
 	await bureau.ride_lift(player, hud, null, "2026", "", tr("UI_JUMP_CAP_3"), false)
 	await hud.fade_to(1.0, 0.1, Color.WHITE)
+	GameState.kurulum_perdesi_ac(scene_file_path, "garaj", false)      # beyaz kararma altında: yalnız nabız
 	_load_garage()
+	GameState.kurulum_perdesi_kapat()
 	await hud.card([[tr("UI_CH3_GARAGE"), 30, Color("1d2330")]], 1.8)
 	hud.clear_card()
 	await _arrival()
@@ -1878,6 +1880,12 @@ func _telsiz_koy() -> void:
 		_radio = telsiz_kur()
 		add_child(_radio)
 		_radio.position = TEA_TABLE + Vector3(0.18, masa_y(), -0.12)
+		if FXE_MASA and is_instance_valid(_masa):
+			# Sandığın oyuncu tarafındaki üst tahtasında durur, yüzü oyuncuya (tahta üstü 0,670; eskisi kenar pervazının dışında,
+			# 4 cm havadaydı). Sandığın +Z'si Hikmet'e bakar
+			var ust := Transform3D(Basis(Vector3.UP, _masa.rotation.y), TEA_TABLE)
+			_radio.position = ust * Vector3(-0.1, masa_y() - 0.05, -0.085)
+			_radio.rotation.y = _masa.rotation.y + PI
 
 
 ## Sorgunun ortasında tezgâhtaki Telsiz-Kumanda cızırdar: 1453'ten Tolga. Hikmet "radyo tiyatrosu" diye atlar.
