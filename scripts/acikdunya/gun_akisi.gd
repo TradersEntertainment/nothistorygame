@@ -932,7 +932,9 @@ func ay_evresi() -> float:
 
 
 func saat_yazi() -> String:
-	return "%02d.%02d" % [int(saat), int(fposmod(saat, 1.0) * 60.0)]
+	var d := int(saat * 60.0 + 0.01) % 1440      # 5,2999999 da 05.18'dir
+	@warning_ignore("integer_division")
+	return "%02d.%02d" % [d / 60, d % 60]
 
 
 func kalabalik_ekle(kisiler: Array, o := {}) -> void:
