@@ -1893,6 +1893,15 @@ func _init(p_owner: Node3D, parts: Dictionary) -> void:
 	Kumas.ayarla()
 
 
+## Kelime parçası başka bir kelimeden mi geliyor: "gül" → "gülle", "sad" (İngilizce) → "sadece, masada"
+static func _yanlis_parca(notes: String, at: int, w: String) -> bool:
+	if w == "gül":
+		return notes.substr(at, 5) == "gülle"
+	var once := notes.substr(at - 1, 1) if at > 0 else " "
+	var sonra := notes.substr(at + w.length(), 1)
+	return not (once in [" ", "("] and sonra in ["", " ", ",", ".", ";", "l"])
+
+
 ## Replikten yüz ifadesi: önce sahne notu ("(Gülerek)", "(Sinirle)"...), sonra noktalama ve kim konuştuğu.
 ## Tolga'nın varsayılanı gergin/endişeli (sesi öyle), sert karakterler ünlemde kızgın görünür.
 static func mood_of(speaker_key: String, text: String) -> String:
@@ -1902,7 +1911,7 @@ static func mood_of(speaker_key: String, text: String) -> String:
 	var body := RegEx.create_from_string("\\([^)]*\\)|\\[[^\\]]*\\]").sub(text, "", true).strip_edges()
 	var low := body.to_lower()
 	for pair in [["happy", ["gül", "sırıt", "keyif", "sevin", "neşe", "laugh", "grin", "smil", "chuckl"]],
-			["angry", ["kız", "sinir", "öfke", "bağır", "hiddet", "haykır", "angr", "furious", "shout", "yell", "snap"]],
+			["angry", ["kızg", "kızar", "kızd", "kızıyor", "sinir", "öfke", "bağır", "hiddet", "haykır", "angr", "furious", "shout", "yell", "snap"]],
 			["surprised", ["şaşır", "şaşkın", "irkil", "dehşet", "panik", "korku", "shock", "surpris", "panic", "startl", "horrif"]],
 			["sad", ["üzgün", "iç çek", "gözleri dol", "hüzün", "boynu", "sad", "sigh", "tear", "gloom"]],
 			["skeptic", ["şüphe", "kaşını", "süz", "suspic", "eyebrow", "doubt", "squint"]]]:
@@ -1910,6 +1919,8 @@ static func mood_of(speaker_key: String, text: String) -> String:
 			var at := notes.find(w)
 			if at < 0:
 				continue
+			if w in ["gül", "sad"] and _yanlis_parca(notes, at, w):
+				continue      # "gülle", "sadece" yüz ifadesi değildir
 			# Olumsuz fiil sayılmaz: "(gülümsemez)", "(kızmadan)"
 			var end := notes.find(" ", at)
 			var word := notes.substr(at, (end if end >= 0 else notes.length()) - at).rstrip(",.;")
@@ -3159,14 +3170,52 @@ const HOLD_WHILE_TALKING := ["hold_paper", "nefesli", "kamera", "push", "hands_b
 
 ## ASCI 44: gündelik duruş (HALK_POZ). Canlıda anlatan el söze göre oynar, dinleyenin başı arada sallanır, göğe bakan salınır;
 ## kalabalıkta (Crowd._pose) son kare pişer.
+## ÇEŞİT: aynı duruştaki komşular tıpatıp ve aynı anda kıpırdıyordu. Kişinin yerinden: yarısı aynalı (eli dolu olan değil), eğimi ve hızı
+## az farklı, sohbette dinlenen eli yanında ya da kuşağında (eskiden boşa öne uzanıyordu); göğü gösteren kol arada iner.
+## GDERI_CESIT=0: eskisi
+var halk_ayna := false
+var _halk_c := -1
+static var _halk0 := OS.get_environment("GDERI_CESIT") == "0"
+
 func _halk_poz(p: Array, k: float) -> void:
 	var g: Vector3 = p[0]
 	var b: Vector3 = p[1]
 	var kl: Vector3 = p[2]
 	var kr: Vector3 = p[3]
 	var d: Vector2 = p[4]
+	var bx: Vector2 = p[5]
+	var dz: Vector2 = p[6]
+	var _t := self._t
+	if not _halk0:
+		if _halk_c < 0:
+			var yr: Vector3 = body.global_position if body.is_inside_tree() else Vector3.ZERO
+			_halk_c = absi(hash(Vector2i(roundi(yr.x * 5.0), roundi(yr.z * 5.0))))
+			halk_ayna = _halk_c % 2 == 1 and not _esyali(elbow_l) and not _esyali(elbow_r) and (arm_shield == null)
+		_t *= 0.82 + 0.07 * float(_halk_c / 2 % 6)
+		var gn := 0.8 + 0.09 * float(_halk_c / 12 % 5)
+		g = Vector3(g.x * gn, g.y, g.z * gn)
+		b = Vector3(b.x * gn, b.y * (2.0 - gn), b.z * gn)
+		bx *= gn
+		if activity == "sohbet_el":      # anlatmayan el: yanda ya da kuşağın önünde
+			var yanda := _halk_c / 60 % 2 == 0
+			kl = Vector3(-0.06, 0.0, -0.1) if yanda else Vector3(-0.28, 0.5, 0.0)
+			d.x = -0.3 if yanda else -1.12
+		elif activity == "goge_isaret":
+			var in_ := smoothstep(0.1, 0.5, sin(_t * 0.55))      # başta gösterir (donuk kalabalık da), sonra kol iner, yine kalkar
+			kr = kr.lerp(Vector3(-0.1, 0.0, 0.12), in_)
+			d.y = lerpf(d.y, -0.3, in_)
+		if halk_ayna:
+			g = Vector3(g.x, -g.y, -g.z)
+			b = Vector3(b.x, -b.y, -b.z)
+			var es := kl
+			kl = Vector3(kr.x, -kr.y, -kr.z)
+			kr = Vector3(es.x, -es.y, -es.z)
+			d = Vector2(d.y, d.x)
+			bx = Vector2(bx.y, bx.x)
+			dz = Vector2(dz.y, dz.x)
 	var sal := sin(_t * 0.7) * 0.02
 	var el := 0.0
+	var ell := 0.0      # aynalı kişide anlatan kol soldur
 	if activity in ["sohbet_el", "sohbet_iki_el"]:
 		el = sin(_t * 2.3) * 0.14 + sin(_t * 3.7 + 1.0) * 0.08
 	elif activity == "sohbet_gul":
@@ -3175,15 +3224,20 @@ func _halk_poz(p: Array, k: float) -> void:
 	body.rotation.x = lerpf(body.rotation.x, g.x + (el * 0.5 if activity == "sohbet_gul" else 0.0), k)
 	body.rotation.z = lerpf(body.rotation.z, g.z + sal, k)
 	if leg_l:
-		leg_l.rotation = leg_l.rotation.lerp(Vector3(p[5].x, 0, -0.07 - sal), k)
+		leg_l.rotation = leg_l.rotation.lerp(Vector3(bx.x, 0, -0.07 - sal), k)
 	if leg_r:
-		leg_r.rotation = leg_r.rotation.lerp(Vector3(p[5].y, 0, 0.07 - sal), k)
-	_knee(knee_l, p[6].x, k)
-	_knee(knee_r, p[6].y, k)
-	arm_l.rotation = arm_l.rotation.lerp(kl + Vector3(-el * 0.8 if activity == "sohbet_iki_el" else 0.0, 0, 0), k)
+		leg_r.rotation = leg_r.rotation.lerp(Vector3(bx.y, 0, 0.07 - sal), k)
+	_knee(knee_l, dz.x, k)
+	_knee(knee_r, dz.y, k)
+	var ob := -el * 0.8 if activity == "sohbet_iki_el" else 0.0      # öbür kol
+	ell = ob
+	if halk_ayna and not _halk0:
+		ell = el
+		el = ob
+	arm_l.rotation = arm_l.rotation.lerp(kl + Vector3(ell, 0, 0), k)
 	arm_r.rotation = arm_r.rotation.lerp(kr + Vector3(el, 0, 0), k)
-	_elbow(elbow_l, d.x + (el if activity == "sohbet_iki_el" else 0.0), k)
-	_elbow(elbow_r, d.y - el * 0.8, k)
+	_elbow(elbow_l, d.x - ell * (0.8 if halk_ayna else 1.25), k)
+	_elbow(elbow_r, d.y - el * (1.25 if halk_ayna else 0.8), k)
 	body.position.y = lerpf(body.position.y, sin(_t * 1.6) * 0.006, k)
 	if head:
 		head.rotation = head.rotation.lerp(b + Vector3(bas, sin(_t * 0.43) * 0.1, 0), k * 0.6)
@@ -3200,13 +3254,21 @@ const OTUR_CESIT := [
 	[Vector3(-0.26, 0.46, -0.02), Vector3(-0.5, -0.06, 0.32), Vector2(-0.98, -0.38), Vector2(0.1, 0.05)],
 	[Vector3(-0.5, 0.05, -0.28), Vector3(0.5, 0.0, 0.3), Vector2(-0.42, -0.08), Vector2(-0.16, -0.05)],
 ]
+## ÇEŞİT: taburede, bankta, iskemlede oturan iki elini avucu yukarı boşta tutuyordu (2'nin gemicisi). Ön kol uyluğun üstüne iner: eller
+## dizde, kucakta kavuşuk, biri dizde öbürü kucakta. Elinde eşyası olan eski duruşunda kalır
+const SIT_CESIT := [
+	[Vector3(-0.2, 0.0, -0.15), Vector3(-0.17, 0.0, 0.17), Vector2(-0.98, -0.94), Vector2(0.04, 0.0)],
+	[Vector3(-0.34, 0.42, -0.03), Vector3(-0.36, -0.42, 0.03), Vector2(-0.9, -0.96), Vector2(0.15, 0.0)],
+	[Vector3(-0.2, 0.46, -0.03), Vector3(-0.18, -0.03, 0.18), Vector2(-1.06, -0.92), Vector2(0.07, 0.03)],
+	[Vector3(-0.13, 0.4, -0.05), Vector3(-0.12, -0.44, 0.04), Vector2(-1.0, -1.06), Vector2(0.0, -0.02)],
+]
 var otur_cesit := -1      # -1: kişinin yerinden seçilir
 
-func _otur_kol(k: float, delta: float) -> void:
+func _otur_kol(k: float, delta: float, tablo: Array = OTUR_CESIT) -> void:
 	if otur_cesit < 0:
 		var y: Vector3 = body.global_position if body.is_inside_tree() else Vector3.ZERO
 		otur_cesit = absi(int(floor(y.x * 3.7) * 31 + floor(y.z * 2.9) * 17)) % OTUR_CESIT.size()
-	var o: Array = OTUR_CESIT[otur_cesit]
+	var o: Array = tablo[otur_cesit]
 	var ev := float(otur_cesit) * 1.7
 	var nef := sin(_t * 1.5 + ev) * 0.012
 	body.rotation.x = lerpf(body.rotation.x, (o[3] as Vector2).x + nef, k)
@@ -3419,6 +3481,9 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			var yer := activity == "sit_ground"
 			if yer and OTUR44:
 				_otur_kol(k, delta)
+				return true
+			if not yer and not _halk0 and not _holding[0] and not _holding[1] and not _esyali(elbow_l) and not _esyali(elbow_r):
+				_otur_kol(k, delta, SIT_CESIT)
 				return true
 			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.5, 0, 0.22) if yer else Vector3(-0.35, 0, 0.15), k)
 			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.5, 0, -0.22) if yer else Vector3(-0.35, 0, -0.15), k)
@@ -4057,12 +4122,19 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 				tw.parallel().tween_property(head, "rotation:x", 0.2, 0.3)
 			tw.tween_interval(0.7 if kind == "bow" else 1.2)
 			tw.tween_property(body, "rotation:x", 0.0, 0.35).set_trans(Tween.TRANS_SINE)
-		"sip", "eat", "sniff":
+		"sip", "eat", "sniff", "sip_su":
 			# El ağza/buruna gider: yudum (bardak), yeme (bir tane), koklama (boş el)
-			var prop := _hand_prop("cup" if kind == "sip" else ("bite" if kind == "eat" else ""))
-			tw.tween_property(arm_r, "rotation", Vector3(-1.15, 0, -0.3), 0.25)
-			if elbow_r:
-				tw.parallel().tween_property(elbow_r, "rotation:x", -2.0, 0.25)
+			# "sip_su": 1453'te su, kil bardaktan. Elinde testi olan ondan içer (_hand_prop ikinci eşya açmaz)
+			# Sağ eli dolu olan (7'nin mızraklı nöbetçileri) sol eliyle içer: bardak mızrağın üstüne biniyordu
+			var sol := elbow_l != null and arm_l != null and kind != "sniff" and _held == null and _el_dolu(1) and not _el_dolu(0)
+			var kol := arm_l if sol else arm_r
+			var dirsek := elbow_l if sol else elbow_r
+			var prop := _hand_prop({"sip": "cup", "sip_su": "su", "eat": "bite"}.get(kind, ""), sol)
+			if kind == "sip_su":
+				kind = "sip"
+			tw.tween_property(kol, "rotation", Vector3(-1.15, 0, 0.3 if sol else -0.3), 0.25)
+			if dirsek:
+				tw.parallel().tween_property(dirsek, "rotation:x", -2.0, 0.25)
 			if head:
 				tw.parallel().tween_property(head, "rotation:x", -0.12 if kind == "sip" else 0.05, 0.25)
 			if kind == "sip":
@@ -4070,9 +4142,9 @@ func _emote_tw(kind: String, tw: Tween) -> void:
 			var reps := 2 if kind == "eat" else 1
 			for i in reps:
 				tw.tween_interval(0.35)
-				if kind == "eat" and elbow_r:
-					tw.tween_property(elbow_r, "rotation:x", -1.4, 0.15)
-					tw.tween_property(elbow_r, "rotation:x", -2.0, 0.15)
+				if kind == "eat" and dirsek:
+					tw.tween_property(dirsek, "rotation:x", -1.4, 0.15)
+					tw.tween_property(dirsek, "rotation:x", -2.0, 0.15)
 			tw.tween_interval(0.5 if kind != "eat" else 0.2)
 			if prop:
 				tw.tween_callback(_prop_kaldir.bind(prop))
@@ -5229,9 +5301,22 @@ func _el_dolu(side: int) -> bool:
 ## kavrama tablosundan tutar. GDERI_JESTESYA0=1: eskisi
 static var JESTESYA := not OS.has_environment("GDERI_JESTESYA0") and not OS.has_environment("GDERI_ESYA380")
 const JEST_ESYA := {"cup": ["duz", 0.0], "bite": ["lokma", 0.0], "phone": ["duz", -32.0], "paper": ["duz", 0.0],
-	"paper_oku": ["duz", 40.0], "pen": ["kalem", 73.0]}
+	"paper_oku": ["duz", 40.0], "pen": ["kalem", 73.0], "su": ["duz", 0.0]}
 var _jest_esya: Node3D
 var _jest_dik := Basis.IDENTITY
+
+
+## 1977 ve sonrasının kişisi mi: zaman yolcuları ya da Büro, garaj, 2026 ve 1977 sahnelerinin insanları
+func _yeni_cag() -> bool:
+	var o: Node = body
+	while o != null:
+		if o.is_class("Node3D") and str(o.get_meta("spk", "")) in ["SPK_NIHAT", "SPK_HIKMET", "SPK_TOLGA"]:
+			return true
+		var b: Script = o.get_script()
+		if b != null and b.resource_path.get_file() in ["hikmet.gd", "player.gd", "bureau.gd", "garage.gd", "monday.gd", "hardware_store.gd", "street1977.gd", "dugun.gd"]:
+			return true
+		o = o.get_parent()
+	return false
 
 
 ## Hareketin el eşyası (_hand_prop) hareket bitince kalkar; sayım hemen yenilenir (hold_yokla)
@@ -5241,13 +5326,13 @@ func _prop_kaldir(n) -> void:
 	hold_yokla()
 
 
-func _hand_prop(kind: String) -> Node3D:
+func _hand_prop(kind: String, sol := false) -> Node3D:
 	# Bir el iki şey tutmaz: elde eşya (hold_item) varken hareketin kâğıdı/bardağı açılmaz (0.99.144: 12'de Nihat formu
 	# gösterirken konuşma hareketi "offer" ikinci bir kâğıt açıyordu; o kâğıt gizli bebeğin elinde havada duruyordu)
-	if kind == "" or elbow_r == null or _held != null:
+	if kind == "" or elbow_r == null or _held != null or (_el_dolu(1) and not sol):      # asa, sancak, testi: _held sayılmaz ama el doludur
 		return null
 	var n := Node3D.new()
-	elbow_r.add_child(n)
+	(elbow_l if sol else elbow_r).add_child(n)
 	hold_yokla()
 	n.position = Vector3(0, -0.29, 0.04)
 	if JESTESYA and JEST_ESYA.has(kind):
@@ -5263,6 +5348,9 @@ func _hand_prop(kind: String) -> Node3D:
 			var glass := Props.cyl(n, 0.028, 0.09, Vector3(0, -0.005, 0), Color(1, 1, 1, 0.3), Vector3.ZERO, 12, 0.022)
 			glass.material_override = Props.mat(Color(0.92, 0.96, 1.0, 0.3), 0.0, true, "", false)
 			EsyaModel.k38(n, "esya_cay_bardagi", {"e": EsyaModel._DUZ_E, "k": Vector3(0, 1, 0)})
+		"su":
+			Props.cyl(n, 0.034, 0.09, Vector3(0, -0.01, 0), Color("a8643c"), Vector3.ZERO, 12, 0.03)
+			EsyaModel.k38_el(n, "kil_bardak")
 		"bite":
 			Props.ball(n, 0.025, Vector3.ZERO, Color("d9b98a"), Vector3.ONE, 6)
 			EsyaModel.k38_el(n, "lokma")
@@ -5289,6 +5377,11 @@ func _hand_prop(kind: String) -> Node3D:
 				return n
 			Props.box(n, Vector3(0.2, 0.004, 0.26), Vector3(0, -0.02, 0.1), Color("efe6cf"))
 			EsyaModel.k38_el(n, "not_yapragi", Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(0, -0.02, 0.1)))
+		"pen" when not _yeni_cag():
+			# 1444 ve 1453'te kamış kalem (şehzade ve kâtipler dolma kalemle yazıyordu); ucu -Y'de, dolma kalemle aynı yöne yatar
+			var kd := Basis(Vector3.RIGHT, deg_to_rad(-20))
+			Props.cyl(n, 0.0015, 0.16, Vector3(0, -0.02, 0.03), Color("6a4a2c"), Vector3(-20, 0, 0), 6, 0.005)
+			EsyaModel.k38_el(n, "kamis_kalem", Transform3D(kd, Vector3(0, -0.02, 0.03)))
 		"pen":
 			Props.cyl(n, 0.006, 0.14, Vector3(0, -0.02, 0.03), Color("2a2a30"), Vector3(70, 0, 0), 5)
 			EsyaModel.k38_el(n, "dolma_kalem", Transform3D(Basis(Vector3.RIGHT, deg_to_rad(70)), Vector3(0, -0.02, 0.03)))

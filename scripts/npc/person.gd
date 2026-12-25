@@ -585,6 +585,17 @@ func _berretta() -> void:
 	Kumas.isaretle(Props.box(_body, Vector3(0.12, 0.5, 0.04), Vector3(0.14, 1.05, -0.26), Color("1a1a1e")), Kumas.ETEK, ROBE_UST, ROBE_BOY)
 
 
+## ELİ BOŞ İŞÇİ: iş hareketi verilip aleti unutulan kişi havayı dövüyor, boş kazan karıştırıyordu (21o'nun kazıcısı, 31o'da Kadri,
+## Bizans'ın ikon ressamı). Yarım saniye sonra eli hâlâ boşsa işin kendi aletini alır. "elbos" meta'sı: bilerek boş
+const IS_ALETI := {"hammer": "hammer", "chop": "axe", "dig": "shovel", "sweep": "broom", "saw": "saw", "stir": "ladle", "paint": "brush"}
+
+func _alet_yokla(a: String) -> void:
+	if activity != a or rig == null or not _tools.is_empty() or rig._el_dolu(0) or rig._el_dolu(1) or has_meta("elbos") \
+			or get_meta("spk", "") == "SPK_NECMI":      # büronun çaycısına 1453'ün kepçesi verilmez
+		return
+	give_tool("pickaxe" if a == "chop" and get_meta("gderi_tip", "") == "madenci" else str(IS_ALETI[a]))
+
+
 ## Sürekli iş hareketi (Rig.activity): sit, sit_ground, stir, hammer, write, paint, carry, whittle.
 ## Araçlı işlerde araç ele geçer, iş bitince bırakılır: write (sağ elde kalem, sol elde defter), whittle (sol elde
 ## yontulan sopa, sağ elde çakı; çekişlerde talaş düşer, sopanın ucu sivrilir).
@@ -598,6 +609,8 @@ func set_activity(a: String) -> void:
 		rig.activity = a
 	if _elbow_r == null:
 		return
+	if IS_ALETI.has(a) and is_inside_tree():
+		get_tree().create_timer(0.5, false).timeout.connect(_alet_yokla.bind(a))
 	match a:
 		"write":
 			# 0.99.140: defter kucakta açık (okuma kitabı gibi: GDeri dizlerin üstüne indirir, sol el kenarında), kamış kalem

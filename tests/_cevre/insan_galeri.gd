@@ -4,6 +4,7 @@ extends Node
 var _c: Camera3D
 var _a := {}
 
+var ch0: Node      # kapak.sh --kod='var g = load("res://tests/_cevre/insan_galeri.gd").new()|g.ch0 = ch|ch.get_tree().root.add_child(g)'
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -15,6 +16,10 @@ func _ready() -> void:
 	GameState.settings["quality"] = 3
 	GameState.apply_settings()
 	seed(1453)
+	if ch0 != null:      # kapak.sh içinden (--kod): bölümü o açtı
+		await _cekim(ch0, _a.get("bolum", "9"))
+		OS.kill(OS.get_process_id())
+		return
 	for b: String in String(_a.get("bolum", "9")).split(","):
 		await _bolum(b)
 	OS.kill(OS.get_process_id())      # kapanış çökmesi sırayı dakikalarca tutuyordu; kayıt yok, yalnız kare
@@ -32,6 +37,14 @@ func _bolum(b: String) -> void:
 		if g.reload() == OK:
 			g.k(ch, pl)
 		await get_tree().create_timer(float(_a.get("kodbekle", "3"))).timeout
+	await _cekim(ch, b)
+	_c.queue_free()
+	ch.queue_free()
+	await get_tree().create_timer(1.0).timeout
+
+
+func _cekim(ch: Node, b: String) -> void:
+	var pl: Node3D = ch.get("player")
 	_c = Camera3D.new()
 	_c.far = 3000.0
 	if pl and pl.get("camera"):
@@ -59,6 +72,13 @@ func _bolum(b: String) -> void:
 	for k: Node3D in sec1:
 		for x in acl:
 			sec.append([k, float(x)])
+	# --el=1: elinde bir şey olan ya da iş yapan kişinin iki eli yakından (önce sağ, sonra sol)
+	if _a.has("el"):
+		sec = []
+		for k: Node3D in sec1:
+			if _elde(k):
+				sec.append([k, 0.0, "R_Hand"])
+				sec.append([k, 0.0, "L_Hand"])
 	var yk := _a.has("yakin")
 	var W := 300
 	var H := 540
@@ -89,6 +109,13 @@ func _bolum(b: String) -> void:
 		_c.fov = 40.0
 		_c.global_position = kp + iyi * uz + Vector3(0, 1.4, 0)
 		_c.look_at(kp + Vector3(0, 1.3 if yk else 0.92, 0))
+		if kx.size() > 2:
+			var sk: Skeleton3D = k.get_node("GDeri").skel
+			var hp := sk.global_transform * sk.get_bone_global_pose(sk.find_bone(kx[2])).origin
+			var yn := k.global_basis.x.normalized() * signf((hp - kp).dot(k.global_basis.x))
+			_c.fov = 34.0
+			_c.global_position = hp + (on * 0.75 + yn * 0.55 + Vector3(0, 0.35, 0)).normalized() * 0.95
+			_c.look_at(hp)
 		_c.current = true
 		if pl:
 			pl.global_position = _c.global_position - Vector3(0, 1.6, 0)
@@ -122,9 +149,20 @@ func _bolum(b: String) -> void:
 			printerr("ZEMINFARK %s %s is=%s yer=%.2f,%.2f,%.2f carp=%.2f ag=%.2f %s" % [b, _model(k), _is(k), p.x, p.y, p.z, cz, my - p.y,
 				str(Unclip.mz_son.get_path()).right(110) if is_instance_valid(Unclip.mz_son) else "-"])
 	printerr("GALERI BITTI ", b, " kisi=", kac, "/", ks.size())
-	_c.queue_free()
-	ch.queue_free()
-	await get_tree().create_timer(1.0).timeout
+
+
+func _elde(k: Node) -> bool:
+	var g := k.get_node_or_null("GDeri")
+	var r: Variant = k.get("rig")
+	if g == null or g.get("skel") == null or not r is Object:
+		return false
+	if _is(k) != "" or k.has_meta("armed") or r.get("arm_shield") != null and is_instance_valid(r.get("arm_shield")):
+		return true
+	for e in ["elbow_l", "elbow_r"]:
+		var n: Variant = r.get(e)
+		if n is Node and (n as Node).find_children("*", "", true, false).any(func(x: Node) -> bool: return x.has_meta("esya_tur") or x.has_meta("tool_kind")):
+			return true
+	return false
 
 
 func _model(k: Node) -> String:
@@ -134,4 +172,5 @@ func _model(k: Node) -> String:
 
 func _is(k: Node) -> String:
 	var r: Variant = k.get("rig")
-	return str((r as Object).get("activity")) if r is Object else ""
+	var i := str((r as Object).get("activity")) if r is Object else ""
+	return i if i != "" or not k is Soldier or (k as Soldier).pose == "stand" else (k as Soldier).pose

@@ -1,0 +1,139 @@
+extends RefCounted
+## ÇEŞİT (kör eleştiri: "yan yana duran aynı adamlar"): figüranın modelini, kumaş rengini ve boyunu yakınındakilere bakarak seçer.
+## Kumaş rengi: model başına en çok iki ek doku (kadro/<ad>_c1.jpg, _c2.jpg; C:/oyun/arac/kadro/cesit_boya.py): yüz, el ve deri
+## aynı, dolama, kuşak, şalvar ve sarık başka kök boyada. Konuşan kişi (spk) hep kendi modeli, dokusu ve boyuyla durur.
+## Seçim doğuş sırasına bağlı, rastgele sayı çekmez: aynı sahne her açılışta aynı. GDERI_CESIT=0: eskisi.
+
+const DIZIN := "res://assets/models/g/kadro/"
+## Komşu yarıçapı (m): bu uzaklıkta aynı görünen iki kişi ceza yazar, yakın olan daha çok
+const YARICAP := 16.0
+## Figüranın boy çarpanı (1,79–1,88 m'lik kadroda ± birkaç santim)
+const BOYLAR := [1.0, 0.965, 1.018, 0.982, 0.95]
+static var ACIK := OS.get_environment("GDERI_CESIT") != "0"
+
+static var _say := {}          # ad → ek doku sayısı
+static var _doku := {}         # "ad|n" → Texture2D (yalnız bu sahneninkiler)
+static var _kayit: Array = []  # [kisi (weakref), konum, ad, doku no, boy no]
+static var _sid := 0
+
+
+static func _yol(ad: String, n: int) -> String:
+	return "%s%s_c%d.jpg" % [DIZIN, ad, n]
+
+
+## Kaynak gerçekten yüklenebilir mi. ResourceLoader.exists, içe aktarması yarım dosyaya (.import'unda path= yok) da "var" diyor:
+## load null dönüyor, o çeşidi alan herkes dokusuz bembeyaz çıkıyordu (25 Aralık, 15 koşu). Burada .import'un gösterdiği dosya aranır.
+static var _haz := {}
+
+static func hazir(yol: String) -> bool:
+	if OS.get_thread_caller_id() != OS.get_main_thread_id():      # iş parçacığı sözlüğe dokunmaz
+		return _hazir_mi(yol)
+	if not _haz.has(yol):
+		_haz[yol] = _hazir_mi(yol)
+	return _haz[yol]
+
+
+static func _hazir_mi(yol: String) -> bool:
+	if not ResourceLoader.exists(yol):
+		return false
+	var cf := ConfigFile.new()
+	if cf.load(yol + ".import") != OK:
+		return true      # içe aktarılmayan tür (.res, .tres)
+	if not cf.has_section("remap"):
+		return false
+	for k: String in cf.get_section_keys("remap"):
+		if k == "path" or k.begins_with("path."):
+			if FileAccess.file_exists(str(cf.get_value("remap", k, ""))):
+				return true
+	return false
+
+
+static func doku_say(ad: String) -> int:
+	if not _say.has(ad):
+		var n := 0
+		while n < 2 and hazir(_yol(ad, n + 1)):
+			n += 1
+		_say[ad] = n
+	return _say[ad]
+
+
+## Yüklenemezse null döner ve o modelin renk çeşidi kapanır; çağıran kişinin kendi dokusunu bırakır
+static func doku(ad: String, n: int) -> Texture2D:
+	var k := "%s|%d" % [ad, n]
+	if not _doku.has(k):
+		var t := load(_yol(ad, n)) as Texture2D
+		if t == null:
+			_say[ad] = 0
+			return null
+		_doku[k] = t
+	return _doku[k]
+
+
+static func _sahne(kisi: Node3D) -> void:
+	var t := kisi.get_tree()
+	var id := t.current_scene.get_instance_id() if t and t.current_scene else 0
+	if id != _sid:
+		_sid = id
+		_kayit.clear()
+		_doku.clear()
+
+
+## [model adı, doku no (0 kendi dokusu), boy çarpanı]. adaylar: aynı tipin öbür modelleri; hazir: yüklü modeller (oyun
+## sırasında doğan kişi yalnız yüklü model ve dokudan seçer: takılma olmasın)
+static func sec(kisi: Node3D, ad: String, adaylar: Array, tohum: int, figuran: bool, hazir: Dictionary) -> Array:
+	if not ACIK or ad == "":
+		return [ad, 0, 1.0]
+	_sahne(kisi)
+	var p := kisi.global_position
+	var yukleniyor := LoadingScreen.current != null or Engine.get_process_frames() < 4 or OS.has_environment("GDERI_CESIT_HEP")
+	if not figuran:
+		_kayit.append([weakref(kisi), p, ad, 0, 0])
+		return [ad, 0, 1.0]
+	var komsu: Array = []
+	var i := _kayit.size() - 1
+	while i >= 0:
+		var o = (_kayit[i][0] as WeakRef).get_ref()
+		if o == null or (o as Node).is_queued_for_deletion():
+			_kayit.remove_at(i)
+		elif o != kisi:
+			var d: float = (_kayit[i][1] as Vector3).distance_to(p)
+			if d < YARICAP:
+				komsu.append([1.0 - 0.75 * d / YARICAP, _kayit[i][2], _kayit[i][3], _kayit[i][4]])
+		i -= 1
+	var modeller: Array = [ad]
+	if not kisi.has_meta("gderi_tohum") and not kisi.has_meta("gderi_model"):
+		for a in adaylar:
+			if not a in modeller and (yukleniyor or hazir.has(a)):
+				modeller.append(a)
+	var en := [ad, 0]
+	var en_c := INF
+	for mi in modeller.size():
+		var m: String = modeller[mi]
+		var n := doku_say(m) + 1
+		for j in n:
+			var r := (tohum / 5 + j) % n      # tohum döndürür: komşusu olmayan da hep aynı dokuyu giymesin
+			if r > 0 and not yukleniyor and not _doku.has("%s|%d" % [m, r]):
+				continue
+			var c := 0.02 * j + (0.12 if mi > 0 else 0.0)
+			for k: Array in komsu:
+				if k[1] == m:
+					c += float(k[0]) * (1.0 if int(k[2]) == r else 0.3)
+			if c < en_c - 0.0001:
+				en_c = c
+				en = [m, r]
+	if int(en[1]) > 0 and doku(str(en[0]), int(en[1])) == null:      # yüklenemedi: kendi dokusuyla kalır
+		en[1] = 0
+	var bn := tohum % BOYLAR.size()
+	var b_c := INF
+	var b_en := bn
+	for j in BOYLAR.size():
+		var r := (bn + j) % BOYLAR.size()
+		var c := 0.01 * j
+		for k: Array in komsu:
+			if int(k[3]) == r:
+				c += float(k[0])
+		if c < b_c:
+			b_c = c
+			b_en = r
+	_kayit.append([weakref(kisi), p, en[0], en[1], b_en])
+	return [en[0], en[1], BOYLAR[b_en]]

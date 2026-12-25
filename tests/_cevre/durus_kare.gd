@@ -9,6 +9,8 @@ var an: PackedStringArray = ["5"]
 var on := "d"
 var dok := false      # --dok=1: çizilen ağ, ağırlıklar ve kemik pozları <klasör>/<ad>.*.bin (etek işini oyunsuz denemek için)
 var goz := 1.0        # --goz=0.7: yakın karelerin baktığı yükseklik (oturanlar için)
+var el := false       # --el=1: iki elin yakın karesi (<on>_e<k>R, <on>_e<k>L)
+var olc := false      # --olc=1: kare yerine kemik açıları (DURUSOLC satırları): bütün kadroda kambur, bükük diz, açık kol taraması
 var cam: Camera3D
 
 
@@ -22,6 +24,13 @@ func _ready() -> void:
 		elif a.begins_with("--on="): on = a.substr(5)
 		elif a.begins_with("--dok="): dok = true
 		elif a.begins_with("--goz="): goz = a.substr(6).to_float()
+		elif a.begins_with("--el="): el = true
+		elif a.begins_with("--olc="): olc = true
+	if olc and get_tree().current_scene != self:      # kapak.sh içinden (--kod): bölümün üstünde, yalnız ölçü
+		position = Vector3(0, 400, 0)
+		Props.solid(self, Vector3(90, 0.2, 20), Vector3(0, -0.1, 0), Color("a89c88"))
+		_kur()
+		return
 	GameState.settings["quality"] = 3
 	GameState.apply_settings()
 	var we := WorldEnvironment.new()
@@ -42,6 +51,10 @@ func _ready() -> void:
 	cam = Camera3D.new()
 	add_child(cam)
 	cam.current = true
+	_kur()
+
+
+func _kur() -> void:
 	for k in kim.size():
 		var p := Person.new({"coat": Color("7a5a3a"), "hat": "none", "mustache": true, "seed": k * 7 + 3})
 		p.set_meta("gderi_model", kim[k])
@@ -80,6 +93,10 @@ func _cek() -> void:
 		while t < s.to_float():
 			await get_tree().process_frame
 			t += get_process_delta_time()
+		if olc:
+			for k in kim.size():
+				_olc_yaz(get_node("k%d_%s" % [k, kim[k]]), kim[k], s)
+			continue
 		cam.fov = 26.0
 		var d := en / (2.0 * tan(deg_to_rad(13.0)) * 16.0 / 9.0) + 0.3
 		cam.look_at_from_position(Vector3(0, 1.3, d), Vector3(0, 1.0, 0))
@@ -87,12 +104,23 @@ func _cek() -> void:
 		# yandan: her kişiyi ayrı, aynı karede yan yana görmek için kamera eğik
 		cam.look_at_from_position(Vector3(d * 0.72, 1.4, d * 0.72), Vector3(0, 1.0, 0))
 		await _kaydet("%s_%s_capraz" % [on, s])
+	if olc:
+		print("DURUSOLC BITTI ", kim.size())
+		OS.kill(OS.get_process_id())
+		return
 	for k in kim.size():
 		cam.fov = 30.0
 		var p := get_node("k%d_%s" % [k, kim[k]]) as Node3D
 		var f := p.global_basis.z.rotated(Vector3.UP, 0.3)
 		cam.look_at_from_position(p.position + f * 2.7 + Vector3(0, goz + 0.4, 0), p.position + Vector3(0, goz, 0))
 		await _kaydet("%s_y%d" % [on, k])
+		if el and p.get_node_or_null("GDeri"):
+			var sk: Skeleton3D = p.get_node("GDeri").skel
+			for yn: String in ["R", "L"]:
+				var hp := sk.global_transform * sk.get_bone_global_pose(sk.find_bone(yn + "_Hand")).origin
+				var dis := p.global_basis.x.normalized() * signf((hp - p.global_position).dot(p.global_basis.x))
+				cam.look_at_from_position(hp + (p.global_basis.z * 0.75 + dis * 0.55 + Vector3(0, 0.35, 0)).normalized() * 0.95, hp)
+				await _kaydet("%s_e%d%s" % [on, k, yn])
 		if dok:
 			_dok(p, kim[k])
 	get_tree().quit()
@@ -125,3 +153,36 @@ func _dok(p: Node3D, ad: String) -> void:
 		f.store_string(JSON.stringify(l))
 		print("DURUSDOK ", ad, " kose=", (ar[Mesh.ARRAY_VERTEX] as PackedVector3Array).size())
 		return
+
+
+## Açılar (derece): kol dışa (omuz-dirsek, önden düşeyden), kol öne, dirsek bükülmesi, diz bükülmesi, gövde öne (+) / geriye (-), boyun öne
+func _olc_yaz(p: Node3D, ad: String, t: String) -> void:
+	var g := p.get_node_or_null("GDeri")
+	if g == null or g.get("skel") == null:
+		print("DURUSOLC %s %s modelsiz" % [ad, t])
+		return
+	var sk: Skeleton3D = g.skel
+	var inv := p.global_transform.affine_inverse()
+	var k := func(b: String) -> Vector3:
+		var i := sk.find_bone(b)
+		return inv * (sk.global_transform * sk.get_bone_global_pose(i)).origin if i >= 0 else Vector3.INF
+	var r := PackedStringArray()
+	for y: String in ["L_", "R_"]:
+		var o: Vector3 = k.call(y + "Upperarm")
+		var e: Vector3 = k.call(y + "Forearm")
+		var h: Vector3 = k.call(y + "Hand")
+		var u := e - o
+		var f := h - e
+		r.append("kol%s=%.0f/%.0f dirsek=%.0f" % [y[0], rad_to_deg(atan2(u.x * signf(o.x), -u.y)), rad_to_deg(atan2(u.z, -u.y)), rad_to_deg(u.angle_to(f))])
+		var a: Vector3 = k.call(y + "Thigh")
+		var c: Vector3 = k.call(y + "Calf")
+		var ay: Vector3 = k.call(y + "Foot")
+		r.append("diz%s=%.0f" % [y[0], rad_to_deg((c - a).angle_to(ay - c))])
+	var pl: Vector3 = k.call("Pelvis")
+	var nk: Vector3 = k.call("NeckTwist01")
+	if nk == Vector3.INF:
+		nk = k.call("Neck")
+	var hd: Vector3 = k.call("Head")
+	var gv := nk - pl
+	var by := hd - nk
+	print("DURUSOLC %s %s %s govde=%.0f yana=%.0f boyun=%.0f" % [ad, t, " ".join(r), rad_to_deg(atan2(gv.z, gv.y)), rad_to_deg(atan2(gv.x, gv.y)), rad_to_deg(atan2(by.z, by.y))])

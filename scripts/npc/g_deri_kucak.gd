@@ -38,7 +38,7 @@ static func var_mi(ad: String) -> bool:
 
 
 ## Kişinin oturuşu değişince (otur: bağdaş yerine oturdu mu) örtüyü koyar ya da kaldırır; değişmediyse iş yok
-static func uygula(model: Node3D, ad: String, otur: bool, gece: bool, ton: Color) -> void:
+static func uygula(model: Node3D, ad: String, otur: bool, gece: bool, ton: Color, ces := 0) -> void:
 	if otur == (model.get_meta("kucak_acik", false) as bool):
 		return
 	if not var_mi(ad):
@@ -80,7 +80,7 @@ static func uygula(model: Node3D, ad: String, otur: bool, gece: bool, ton: Color
 				om.visibility_range_end = mi.visibility_range_end
 				om.set_meta("birlik_yok", true)
 				om.set_meta("gderi", ad.trim_suffix("_isk"))
-				om.material_override = _malzeme(mi, ad, gece, ton)
+				om.material_override = _malzeme(mi, ad, gece, ton, ces)
 				mi.get_parent().add_child(om)
 				om.skeleton = mi.skeleton
 
@@ -209,21 +209,34 @@ static func _ortu_ag(mi: MeshInstance3D, ad: String) -> Mesh:
 	return m
 
 
+static func _resim(b64: String) -> Image:
+	if b64 == "":
+		return null
+	var img := Image.new()
+	if img.load_jpg_from_buffer(Marshalls.base64_to_raw(b64)) != OK or img.is_empty():
+		return null
+	img.generate_mipmaps()
+	return img
+
+
 ## Kişinin kendi malzemesinin eşi (g_deri.gd _malzeme): yalnız dokusu eteğin açılımı
-static func _malzeme(mi: MeshInstance3D, ad: String, gece: bool, ton: Color) -> Material:
-	var key := "%s|%d|%s" % [ad, int(gece), ton.to_html()] + Isik.ek()
+static func _malzeme(mi: MeshInstance3D, ad: String, gece: bool, ton: Color, ces: int) -> Material:
+	var key := "%s|%d|%s|%d" % [ad, int(gece), ton.to_html(), ces] + Isik.ek()
+	var dk := "%s|%d" % [ad, ces]
 	if _malz.has(key):
 		return _malz[key]
-	if not _doku.has(ad):
-		var img := Image.new()
-		img.load_jpg_from_buffer(Marshalls.base64_to_raw(str(_oku(ad)["doku"])))
-		img.generate_mipmaps()
-		_doku[ad] = ImageTexture.create_from_image(img)
+	if not _doku.has(dk):
+		var v := _oku(ad)
+		var img: Image = _resim(str(v.get("doku_c%d" % ces, ""))) if ces > 0 else null      # ÇEŞİT: kişinin kumaş rengi
+		if img == null:
+			img = _resim(str(v.get("doku", "")))      # yoksa ya da bozuksa örtünün kendi dokusu
+		_doku[dk] = ImageTexture.create_from_image(img) if img != null else null
 	var src := mi.mesh.surface_get_material(0) as BaseMaterial3D
 	var mm: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
 	mm.next_pass = null
 	mm.normal_enabled = false
-	mm.albedo_texture = _doku[ad]
+	if _doku[dk] != null:      # hiçbiri okunamadıysa kişinin kendi dokusu kalır (asla dokusuz)
+		mm.albedo_texture = _doku[dk]
 	mm.albedo_color = mm.albedo_color * ton
 	mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 	mm.specular_mode = BaseMaterial3D.SPECULAR_TOON

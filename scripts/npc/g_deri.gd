@@ -25,6 +25,7 @@ const Kavrama := preload("res://scripts/npc/kavrama.gd")
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
 const Kumas43 := preload("res://scripts/npc/g_deri_kumas.gd")
 const Kucak := preload("res://scripts/npc/g_deri_kucak.gd")
+const Cesit := preload("res://scripts/npc/g_deri_cesit.gd")
 const AyakDenet := preload("res://scripts/npc/ayak_denet.gd")
 const GAyak := preload("res://scripts/npc/g_ayak.gd")
 const Durus := preload("res://scripts/npc/g_deri_durus.gd")
@@ -325,6 +326,7 @@ var _faz := 0
 var _acc := 0.0
 var _guncel := true
 var _ton := 0           # figüran ton çeşidi (Esleme.TONLAR; 0 nötr)
+var _ces := 0           # figüranın kumaş dokusu (g_deri_cesit.gd; 0 modelin kendi dokusu)
 var _zorla := false     # poz_aktar: görünürlük/seyreltme atlanır
 ## G44 GÖRÜNÜR: gizliyken animasyon ilerliyor, aktarım yapılmıyordu; seyreltilen kişi yeniden görününce sırası gelene dek (5 kareye
 ## kadar) ham pozla çiziliyordu (yük taşıyanın dirseği 35-50° yanlış; 37o'da 110 kez). Görünen kişi o karede tam güncellenir; atlanan
@@ -1986,9 +1988,18 @@ func _kur() -> void:
 		queue_free()
 		return
 	_ton = Esleme.ton(Esleme.tohum(kisi)) if bool(c[2]) else 0
+	# ÇEŞİT: yan yana aynı adam durmasın (model, kumaş rengi, boy komşulara göre)
+	var ces := Cesit.sec(kisi, ad, Esleme.son_aday, Esleme.tohum(kisi), bool(c[2]) and not Esleme._konusan(kisi), _sahne)
+	ad = ces[0]
+	_ces = ces[1]
 	var ps: PackedScene = _sahne.get(ad)
 	if ps == null:
-		ps = load("res://assets/models/g/kadro/%s.glb" % ad)
+		ps = load("res://assets/models/g/kadro/%s.glb" % ad) as PackedScene
+		if ps == null:      # model yüklenemedi: yarım kurulmaz, eski bebek görünür kalır
+			_yok_satiri(kisi, "yuklenemedi=" + ad)
+			ad = ""
+			queue_free()
+			return
 		_sahne[ad] = ps
 	model = ps.instantiate() as Node3D
 	model.name = "GDeriModel"
@@ -2031,6 +2042,8 @@ func _kur() -> void:
 			olcek *= COCUK_BOY
 		elif ad in ASKER_MODEL:
 			olcek *= BOY_ASKER
+		if not ad in Esleme.COCUK_MODEL:
+			olcek *= float(ces[2])
 	rig.model_kol = true
 	_ayna_kur()
 	model.rotation.y = -PI * 0.5
@@ -6108,7 +6121,7 @@ func _govde(p: Vector3) -> Vector3:
 func _malzeme() -> void:
 	var sc := olcek * kisi.scale.x * rig.body.scale.x
 	var gece := _gece()
-	var anahtar := "%s|%d|%s|%d|%d" % [ad, roundi(sc * 20.0), Props.outlines, _ton, int(gece)] + Isik.ek()
+	var anahtar := "%s|%d|%s|%d|%d|%d" % [ad, roundi(sc * 20.0), Props.outlines, _ton, int(gece), _ces] + Isik.ek()
 	for n in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		mi.set_meta("birlik_yok", true)
@@ -6121,6 +6134,10 @@ func _malzeme() -> void:
 				var mm: BaseMaterial3D = src.duplicate() if src else StandardMaterial3D.new()
 				if _ton > 0:
 					mm.albedo_color = mm.albedo_color * (Esleme.TONLAR[_ton] as Color)
+				if _ces > 0 and mm.albedo_texture and mm.albedo_texture.resource_path.get_file().begins_with(ad + "_Color"):
+					var cd := Cesit.doku(ad, _ces)
+					if cd != null:      # yoksa kendi dokusu kalır (asla dokusuz)
+						mm.albedo_texture = cd
 				mm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 				mm.vertex_color_use_as_albedo = true      # 0.99.140: el teni (EL_TON) köşe renginde; rengi olmayan ağda beyaz
 				mm.specular_mode = BaseMaterial3D.SPECULAR_TOON
@@ -9464,7 +9481,8 @@ func _fxd_parmak() -> void:
 					bh[bc - 1] = 1.0
 				var bs: Vector3 = z.get("jbic", Vector3.ZERO)
 				z["jbic"] = bs.move_toward(bh, dt / 0.2)
-		if not _sohbetel0 and SOHBET_EL.has(rig.activity) and (SOHBET_EL[rig.activity][0] as String).contains(z["yan"]):
+		if not _sohbetel0 and SOHBET_EL.has(rig.activity) and (SOHBET_EL[rig.activity][0] as String).contains(
+				z["yan"] if not rig.halk_ayna else ("l" if z["yan"] == "r" else "r")):
 			h = 0.2 + 0.18 * (0.5 + 0.5 * sin(_t_sohbet + float(get_instance_id() % 63) * 0.1))      # söze göre biraz açılıp gevşer
 			z["jbic"] = (z.get("jbic", Vector3.ZERO) as Vector3).move_toward(SOHBET_EL[rig.activity][1], dt / 0.2)
 		var kos := 0.0 if irk or not KOSU_EL else float(z.get("sl_w", 0.0)) * smoothstep(0.0, 1.0, _sl_k)      # G43 KOŞU ELİ
@@ -9558,7 +9576,7 @@ var _el_tur := 0
 var _el_on := {}
 
 func _el_tur_sec() -> void:
-	if ad in ONDE_MODEL or not _dogal44:
+	if not _dogal44 or (ad in ONDE_MODEL and not kisi.has_meta("el_tur")):
 		return
 	if OS.has_environment("GDERI_ELTUR"):      # deneme: herkes aynı el duruşunda
 		_el_tur = int(OS.get_environment("GDERI_ELTUR"))
@@ -11505,10 +11523,10 @@ func _yont_yerlestir() -> void:
 			kisi.add_child(_yont_kopya)
 			var tip = kisi.get("_tip")
 			for c in st.get_children():
-				if c is MeshInstance3D:
-					var d := (c as MeshInstance3D).duplicate() as MeshInstance3D
+				if c is Node3D:      # gerçek sopa modeli MeshInstance3D değil bir kök düğüm: kopyalanmıyor, yontan elinde sopasız kalıyordu
+					var d := (c as Node3D).duplicate() as Node3D
 					_yont_kopya.add_child(d)
-					d.transform = (c as MeshInstance3D).transform
+					d.transform = (c as Node3D).transform
 					if c == tip:
 						_yont_uc_kopya = d
 			st.visible = false
@@ -13191,7 +13209,7 @@ func _kucak_sina() -> void:
 			Kucak.uygula(model, _kucak_on, false, false, Color.WHITE)
 		_kucak_on = otur
 		if otur != "":
-			Kucak.uygula(model, otur, true, _gece(), (Esleme.TONLAR[_ton] as Color) if _ton > 0 else Color.WHITE)
+			Kucak.uygula(model, otur, true, _gece(), (Esleme.TONLAR[_ton] as Color) if _ton > 0 else Color.WHITE, _ces)
 
 
 func _guncelle() -> void:

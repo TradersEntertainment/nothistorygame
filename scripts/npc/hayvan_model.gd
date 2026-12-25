@@ -59,7 +59,7 @@ static func acik() -> bool:
 
 ## Tür modele geçti mi (bayrak açık, tür GIT'te, model dosyası var)
 static func var_mi(tur: String) -> bool:
-	return acik() and tur in GIT and MODEL.has(tur) and GModel.dosya_var(DIZIN % MODEL[tur])
+	return acik() and tur in GIT and MODEL.has(tur) and preload("res://scripts/npc/g_deri_cesit.gd").hazir(DIZIN % MODEL[tur])
 
 
 ## Yeni model düğümü. H: cidago (m). opt: renk (Color; boyanır), poz ("dur" | "otla" | "yat").

@@ -789,6 +789,8 @@ static func _collect(pivot: Node, n: Node, pivots: Array, keep: Array, out: Arra
 	for c in n.get_children():
 		if c in pivots or c in keep:
 			continue
+		if c.has_meta("esya_tur"):      # eldeki modelli eşya bebeğin ağına katılmaz: bebek gizlenince o da kayboluyordu (2'nin yağ kovası)
+			continue
 		if c is MeshInstance3D:
 			var mi := c as MeshInstance3D
 			var m := mi.material_override as StandardMaterial3D

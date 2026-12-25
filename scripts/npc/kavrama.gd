@@ -1450,7 +1450,9 @@ static func _kabza_olc(w: Node3D, zc := 0.0) -> Array:
 static func model_yukle(anahtar: String) -> void:
 	var g := str((MODEL.get(anahtar, {}) as Dictionary).get("glb", ""))
 	if g != "" and not _ps.has(g) and ResourceLoader.exists(g):
-		_ps[g] = load(g)
+		var y := load(g) as PackedScene
+		if y != null:
+			_ps[g] = y
 
 
 ## Tablodaki eşyaya modeli takar; yordamsal ağları gizler. Dönüş: takılan model ya da null.
@@ -1478,7 +1480,9 @@ static func model_tak(node: Node3D, anahtar: String) -> Node3D:
 	if ps == null:
 		if not ResourceLoader.exists(t["glb"]):
 			return null
-		ps = load(t["glb"])
+		ps = load(t["glb"]) as PackedScene
+		if ps == null:      # yüklenemedi: yordamsal eşya görünür kalır
+			return null
 		_ps[t["glb"]] = ps
 	var gizlenen: Array = []
 	for c in node.find_children("*", "MeshInstance3D", true, false):

@@ -6,6 +6,7 @@ extends RefCounted
 ## "model iste" ya da "bilerek"). Tablo elle, karelere bakılarak kuruldu (docs/_kanit_karakter25b/rapor.md). Yanlış
 ## tarafa/döneme düşen model HATA sayılır: belirsiz kişi kuran dosyada tip metası almadıkça eski bebekte kalır.
 
+const Cesit := preload("res://scripts/npc/g_deri_cesit.gd")
 const KATALOG := "res://assets/models/g/kadro/kadro_katalog.json"
 
 ## Adlı konuşanlar: spk → model. Modeli henüz gelmemiş adlılar "" (eski bebek; genel tipe DÜŞMEZ: Hasan sıradan
@@ -181,11 +182,12 @@ static func katalog() -> Dictionary:
 
 
 static func var_mi(ad: String) -> bool:
-	return ad != "" and katalog().has(ad) and GModel.dosya_var("res://assets/models/g/kadro/%s.glb" % ad)
+	return ad != "" and katalog().has(ad) and Cesit.hazir("res://assets/models/g/kadro/%s.glb" % ad)
 
 
 ## Kişinin modeli ("" yok), gerekçesi ve figüran mı (figürana kod tarafında ton çeşidi verilir): [ad, neden, figuran]
 static func coz(n: Node3D) -> Array:
+	son_aday = []
 	var c := _coz(n)
 	if YENISI.has(str(c[0])):
 		var y := guncel(str(c[0]))
@@ -361,7 +363,9 @@ static func tohum(n: Node3D) -> int:
 	return absi(h)
 
 
-## Aynı tipte birden çok aday: kişinin tohumundan seçim
+## Aynı tipte birden çok aday: kişinin tohumundan seçim. son_aday: bu seçimin öbür adayları (g_deri_cesit.gd komşusuna bakıp değiştirir)
+static var son_aday: Array = []
+
 static func _sec(n: Node3D, adaylar: Array) -> String:
 	var var_olan: Array = []
 	for a in adaylar:
@@ -372,6 +376,7 @@ static func _sec(n: Node3D, adaylar: Array) -> String:
 		var yuzlu := var_olan.filter(func(a): return not a in YUZSUZ)
 		if not yuzlu.is_empty():
 			var_olan = yuzlu
+	son_aday = var_olan
 	if var_olan.is_empty():
 		return ""
 	return var_olan[tohum(n) % var_olan.size()]
