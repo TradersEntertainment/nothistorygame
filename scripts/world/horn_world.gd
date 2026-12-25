@@ -287,8 +287,10 @@ func _city_east() -> void:
 	var hf := func(x: float, z: float) -> float: return _dogu_h(x, z)
 	var ccf := func(x: float, z: float, y: float, steep: float) -> Color:
 		var c := Color("7a7050").lerp(Color("5a6a40"), clampf(0.5 + 0.5 * sin(x * 0.05 - z * 0.04), 0.0, 1.0) * 0.6)
-		if y < -0.6:
-			c = Color("66623f")      # sur dibindeki yamaç: ot ve toprak (köşeler 30 m arayla: kum rengi bütün yamacı boyuyordu)
+		if x < World1453.HORN_S_X:
+			c = Color("42572e").lerp(Color("4f5c30"), 0.5 + 0.5 * sin(z * 0.05))      # surun dışındaki yamaç otlu (köşeler 30 m arayla: kıyının kum rengi bütün yamacı boyuyordu)
+		elif y < -0.6:
+			c = Color("66623f")
 		return c.darkened(clampf(steep * 0.5, 0.0, 0.25))
 	add_child(LowPoly.terrain(-760.0, 760.0, -1780.0, -700.0, 52, 36, hf, ccf))
 	LoadingScreen.nabiz("horn.city.arazi")
@@ -882,7 +884,7 @@ func _ciplak_yamac(vis: Callable, bitki: Dictionary) -> void:
 		while x > World1453.HORN_S_X - 34.0:
 			var q := Vector3(x + rn.randf_range(-0.9, 0.9), 0, z + rn.randf_range(-1.0, 1.0))
 			q.y = vis.call(q.x, q.z)
-			if not _free(q.x, q.z, 0.8) and q.y < World1453.SEA_Y + 2.8:
+			if not _free(q.x, q.z, 0.8) and q.y < World1453.SEA_Y + 1.3:
 				x -= 2.6             # oynanış alanının içinde yalnız kenardan taşan tümsek örtülür; bölümün rıhtımına dokunma
 				continue
 			if q.y < World1453.SEA_Y + 0.25:
@@ -892,9 +894,9 @@ func _ciplak_yamac(vis: Callable, bitki: Dictionary) -> void:
 			var r := rn.randf()
 			if r < 0.04 and bas - x > 4.0:
 				(bitki["cinar"] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3.ONE * rn.randf_range(3.0, 4.6)), q - Vector3(0, 0.2, 0)))
-			elif r < 0.62:
-				(bitki["cali"] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3(1.25, 1.0, 1.25) * rn.randf_range(0.9, 2.1)), q - Vector3(0, 0.15, 0)))
-			elif r < 0.7:
+			elif r < 0.74:
+				(bitki["cali"] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3(1.25, 1.0, 1.25) * rn.randf_range(0.9, 2.5)), q - Vector3(0, 0.15, 0)))
+			elif r < 0.8:
 				tas.append([q - Vector3(0, 0.12, 0), rn.randf_range(0.4, 1.1), false])
 			x -= 2.6
 	if not tas.is_empty():

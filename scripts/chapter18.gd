@@ -148,10 +148,10 @@ func _build() -> void:
 		for z2: float in [-1.4, 0.0, 1.4]:
 			kalas.append([fy.call(spec[0], spec[1]), Vector3(2.1, 0.06, 0.09), Vector3(0, 0.005, z2), Color("5a4028")])
 		dd.solid(Vector3(2.1, 0.25, 3.8), Vector3(-0.02, 0.125, 0))      # istifin içinden yürünmesin (üstüne çıkılır)
-		dd.rope_coil(Vector3(1.8, 0, 1.4))
-	dd.at(Vector3(12.0, 0.3, -22.0), 0.4)
+		Stage.rope_coil(self, (fy.call(spec[0], spec[1]) as Transform3D) * Vector3(1.8, 0, 1.4), 0.3, 4.0, 0.028)
+	dd.at(Vector3(15.4, 0.3, -22.8), 0.4)      # (dülgerin tomruğu tezgâhın altında kalıyordu)
 	dd.solid(Vector3(2.4, 0.86, 0.9), Vector3(0, 0.43, 0))      # tezgâh: üç kalas tabla, dört eğik ayak, üstünde yontulan tahta
-	var ty: Transform3D = fy.call(Vector3(12.0, 0.3, -22.0), 0.4)
+	var ty: Transform3D = fy.call(Vector3(15.4, 0.3, -22.8), 0.4)
 	for m in 3:
 		kalas.append([ty, Vector3(2.4, 0.07, 0.29), Vector3(0.02 * m, 0.82, -0.3 + m * 0.3), Color("7a5634").darkened(0.06 * m)])
 	for k in 4:
@@ -204,7 +204,7 @@ func _build() -> void:
 					for i in 7:
 						for m in 2:
 							kalas.append([yer, Vector3(3.6 - 0.15 * ((i + m) % 3), 0.08, 0.25), Vector3(-0.14 + m * 0.28, 0.1 + i * 0.11, 0.06 * sin(i * 2.0 + m)), Color("9a7248").darkened(((i + m) % 3) * 0.07), Vector3(0, 90, 0)])
-					sd.rope_coil(Vector3(1.2, 0, 0.8))
+					Stage.rope_coil(self, yer * Vector3(1.2, 0, 0.8), 0.3, 3.5, 0.03)
 				_:
 					if not sd.gmodel("kagni2", Vector3(0, 0, 0.85), 0.0, GModel.gercek_hedef("kagni2", {"kat": "ahsap", "carpan": 0.85})):
 						sd.box(Vector3(1.6, 0.14, 2.6), Vector3(0, 0.75, 0), Horn.WOOD)
@@ -833,7 +833,7 @@ func _finish_bridge() -> void:
 				Stage.grip_hold(_pushers[i], cannon, [Vector3(gx - 0.22, 0.98, -1.97), Vector3(gx + 0.22, 0.98, -1.97)], -1.0, 0.42,
 						{"r": 0.055, "kay": Vector3(0, 0, 0.02), "it": true}))
 	_ground_pushers(tw)
-	player.global_position = Vector3(-3.0, 0.05, SHORE_Z - 2.0)     # top kıyıdan geçerken oyuncunun üstüne gelmesin
+	player.global_position = Vector3(-3.0, GROUND_Y + 0.05, SHORE_Z - 2.0)     # top kıyıdan geçerken oyuncunun üstüne gelmesin
 	player.face(head + Vector3(0, 1.0, 0))        # top köprü başından geçerken kadrajda (işçilerin arkasında kayboluyordu)
 	await hud.say("SPK_TOLGA", "D18_T_CANNON")
 	if tw.is_running():   # replik uzun okunduysa hareket çoktan bitmiştir (bitmiş tweeni beklemek sonsuza dek takılır)

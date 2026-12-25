@@ -53,6 +53,9 @@ static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector
 		parent.add_child(w)
 	else:
 		w.free()
+		if with_shore:
+			HornWorld.kuru = Rect2(-E + 6.0, -E + 6.0, E * 2.0 - 12.0, E - 16.0)      # kıyının altında su yok (z −10'a dek)
+			HornWorld.kuru_sahibi = parent.get_instance_id()
 	# --- Arazi: Osmanlı kıyısı ve karşı yamaç
 	var scf := func(x: float, z: float, y: float, steep: float) -> Color:
 		var g := Color("5e7040").lerp(Color("8a8050"), clampf(0.5 + 0.5 * sin(x * 0.037 + z * 0.029), 0.0, 1.0) * 0.5)
