@@ -20,6 +20,8 @@ const FATIH_AT := Vector3(11.0, 0.0, -16.2)
 const FOUNDRY := Vector3(13.0, 0.0, -26.5)
 const GOAT_TENT := Vector3(19.0, 0.0, -12.0)
 const POUR_SPEED := 0.55
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
 const SPEAKERS := {"urban": "SPK_URBAN", "fatih": "SPK_FATIH", "kadri": "SPK_KADRI", "rider": "SPK_RIDER",
 	"hasan": "SPK_HASAN", "huseyin": "SPK_HUSEYIN"}
 
@@ -44,7 +46,7 @@ var tolga_double: Person
 var _crucible: Node3D
 var _stream: MeshInstance3D
 var _molds: Array[MeshInstance3D] = []
-var _ball: MeshInstance3D
+var _ball: Node3D
 var _cine: Camera3D
 
 
@@ -117,12 +119,153 @@ func _cannon_dir() -> Vector3:
 	return (day.cannon.global_transform.basis * Vector3(0, 0, 1)).normalized()
 
 
+## Döküm ocağı: iki sıra yontma taş, kenarında taş dudak, içinde kor yatağı ve alevler; yanda körük, odun ve kömür küfesi
+## (tahta sandık üstünde ışıyan sarı levhaydı). Çarpışması çağıranın kutusu.
+func _ocak_kur(f: Vector3) -> void:
+	var o := Node3D.new()
+	o.name = "DokumOcagi"
+	o.position = f + Vector3(0, 0, -1.2)
+	add_child(o)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 1453
+	var ton := [Color("8d8272"), Color("9a8d79"), Color("7c7265"), Color("a0937f")]
+	var bl: Array = []
+	for kat in 3:
+		var y: float = [-0.04, 0.38, 0.76][kat]
+		var h: float = [0.42, 0.38, 0.16][kat]
+		var t: float = [0.3, 0.3, 0.36][kat]
+		for yan in 4:      # ön, arka, sol, sağ
+			var uz: float = 2.44 if yan < 2 else 1.64 - 2.0 * t
+			var x := -uz * 0.5
+			while x < uz * 0.5 - 0.02:
+				var en := minf(rn.randf_range(0.34, 0.62), uz * 0.5 - x)
+				if uz * 0.5 - x - en < 0.2:
+					en = uz * 0.5 - x
+				var m := x + en * 0.5
+				var is_: Color = ton[rn.randi() % 4]
+				if kat == 2:
+					is_ = is_.darkened(0.38)      # üst sıra is tutmuş
+				var p := Vector3(m, y, (0.82 - t * 0.5) * (1.0 if yan == 0 else -1.0)) if yan < 2 else Vector3((1.22 - t * 0.5) * (-1.0 if yan == 2 else 1.0), y, m)
+				var b := Vector3(en - 0.015, h - 0.01, t) if yan < 2 else Vector3(t, h - 0.01, en - 0.015)
+				bl.append([p, b, rn.randf_range(-1.5, 1.5), is_])
+				x += en
+	Moloz.blok(o, bl)
+	var kum := Moloz.dolgu(o, Vector3(0, 0.76, 0), 0.62, 0.05, Color("2b2420"), 10, 7)
+	kum.scale = Vector3(1.5, 1.0, 0.92)
+	for i in 2:
+		var k := Node3D.new()
+		k.position = Vector3(-0.42 + i * 0.84, 0.8, 0.0)
+		o.add_child(k)
+		Mutfak.koz_yatagi(k, 0.0, 0.46, 11 + i)
+	Mutfak.ates_kume(o, 0.8, 0.5, 0.34, 1.2)
+	# Körük: iki ağaç kapak, arası deri körük, ucu demir boru (ocağın batı yüzünden girer)
+	var kr := Node3D.new()
+	kr.position = Vector3(-2.02, 0.0, -0.35)
+	o.add_child(kr)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ks := 7
+	for yan: float in [-1.0, 1.0]:
+		for i in ks:
+			var y0 := lerpf(0.42, 0.78, float(i) / ks)
+			var y1 := lerpf(0.42, 0.78, float(i + 1) / ks)
+			var s0 := 0.27 - (0.05 if i % 2 == 0 else 0.0)
+			var s1 := 0.27 - (0.05 if i % 2 == 1 else 0.0)
+			var a := [Vector3(-0.5, y0, yan * s0), Vector3(-0.5, y1, yan * s1), Vector3(0.45, 0.42 + (y1 - 0.42) * 0.25, yan * s1 * 0.35), Vector3(0.45, 0.42 + (y0 - 0.42) * 0.25, yan * s0 * 0.35)]
+			for v: int in [0, 1, 2, 0, 2, 3]:
+				st.set_color(Color("6b4329").darkened(0.12 * (i % 2)))
+				st.add_vertex(a[v])
+	for i in ks:      # arka yüz
+		var y0 := lerpf(0.42, 0.78, float(i) / ks)
+		var y1 := lerpf(0.42, 0.78, float(i + 1) / ks)
+		var s0 := 0.27 - (0.05 if i % 2 == 0 else 0.0)
+		var s1 := 0.27 - (0.05 if i % 2 == 1 else 0.0)
+		var a := [Vector3(-0.5, y0, -s0), Vector3(-0.5, y1, -s1), Vector3(-0.5, y1, s1), Vector3(-0.5, y0, s0)]
+		for v: int in [0, 1, 2, 0, 2, 3]:
+			st.set_color(Color("5d3a24").darkened(0.12 * (i % 2)))
+			st.add_vertex(a[v])
+	st.generate_normals()
+	var dm := StandardMaterial3D.new()
+	dm.vertex_color_use_as_albedo = true
+	dm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	dm.roughness = 0.8
+	var dmi := MeshInstance3D.new()
+	dmi.mesh = st.commit()
+	dmi.material_override = dm
+	kr.add_child(dmi)
+	Mutfak.kalaslar(kr, [
+		[Vector3(1.02, 0.045, 0.58), Vector3(-0.02, 0.4, 0), Color("7a5a3a")],
+		[Vector3(1.04, 0.045, 0.58), Vector3(-0.02, 0.665, 0), Color("86643f"), Vector3(0, 0, -15.0)]])
+	var di: Array = []
+	for sx: float in [-0.42, 0.36]:
+		for sz: float in [-0.22, 0.22]:
+			di.append([Vector3(sx, -0.08, sz * 1.15), Vector3(sx, 0.39, sz), 0.035])
+	di.append([Vector3(-0.5, 0.82, 0), Vector3(-1.02, 0.98, 0), 0.024])
+	Mutfak.direkler(kr, di, Color("6d5034"), 5)
+	Mutfak.direkler(kr, [[Vector3(0.42, 0.46, 0), Vector3(0.94, 0.74, 0.12), 0.035]], Color("3a3634"), 6)
+	Mutfak.kati(kr, Vector3(1.1, 0.8, 0.6), Vector3(-0.02, 0.4, 0))
+	# Odun istifi, kömür küfesi, maşa
+	var od: Array = []
+	for i in 9:
+		var s := 0 if i < 4 else (1 if i < 7 else 2)
+		var j: int = i - [0, 4, 7][s]
+		var z := -0.2 + j * 0.17 + s * 0.085
+		od.append(Mutfak.direk(Vector3(1.52, 0.08 + s * 0.145, z), Vector3(2.38, 0.08 + s * 0.145, z + rn.randf_range(-0.03, 0.03)), 0.085, i * 1.3))
+	Mutfak.coklu(o, "esya/el/esya_kutuk", od)
+	Mutfak.toprak_kufe(o, Vector3(1.72, 0, -0.78), Vector3(0.6, 0.5, 0.6), 30.0, Color("1c1917"), 9)
+	Mutfak.kati(o, Vector3(1.0, 0.5, 1.1), Vector3(1.95, 0.25, -0.35))
+	Mutfak.tabela(self, f + Vector3(0, 0, -2.75), "DÖKÜMHANE")
+
+
+## Çatlağa sarılan koli bandı: namlunun yuvarlağına oturan dört çapraz şerit (düz levhaydı)
+func _bant_sar(crack: Node3D) -> void:
+	if not (GModel.acik() and GModel.var_mi("esya_bombard_namlu")):
+		Props.box(day.cannon, Vector3(0.1, 0.62, 1.0), crack.position + Vector3(0.02, 0, 0), Color("c8a468"), Vector3(0, 0, 25))
+		return
+	var ku := GModel.kutu("esya_bombard_namlu").size
+	var nr: float = ku.y * 7.2 / ku.z * 0.5
+	var cp := crack.position
+	var a0 := asin(clampf(cp.x / nr, -0.95, 0.95))
+	var ey := cp.y + 0.06 - cos(a0) * nr
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for s in 5:
+		var kay := -0.36 + s * 0.18
+		var egri: float = [0.16, -0.2, 0.1, -0.13, 0.19][s]
+		var r := nr + 0.022 + s * 0.0025
+		var ba := a0 - 0.62 - 0.05 * (s % 3)
+		var bb := a0 + 0.6 + 0.06 * ((s * 2) % 3)
+		for i in 12:
+			var p: Array = []
+			for k: Array in [[i, -0.048], [i + 1, -0.048], [i + 1, 0.048], [i, 0.048]]:
+				var t := lerpf(ba, bb, float(k[0]) / 12.0)
+				p.append([Vector3(sin(t) * r, ey + cos(t) * r, cp.z + kay + egri * (t - a0) + float(k[1])), Vector3(sin(t), cos(t), 0)])
+			for v: int in [0, 1, 2, 0, 2, 3]:
+				st.set_normal(p[v][1])
+				st.set_color(Color("c39a5c").lightened(0.05 * (s % 2)))
+				st.add_vertex(p[v][0])
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.28
+	var mi := MeshInstance3D.new()
+	mi.name = "KoliBandi"
+	mi.mesh = st.commit()
+	mi.material_override = m
+	day.cannon.add_child(mi)
+
+
 func _build_field() -> void:
 	# Dökümhane: ocak, pota, üç toprak kalıp
 	var f := FOUNDRY
-	Props.solid(self, Vector3(2.4, 0.9, 1.6), f + Vector3(0, 0.45, -1.2), Color("6a5040"))      # ocak katı
-	var glow := Props.box(self, Vector3(1.4, 0.2, 0.9), f + Vector3(0, 0.95, -1.2), Color("ff7a2a"), Vector3.ZERO, 2.0)
-	glow.material_override = Props.mat(Color("ff7a2a"), 2.5, false, "", false)
+	if Mutfak.acik():
+		Mutfak.kati(self, Vector3(2.4, 0.9, 1.6), f + Vector3(0, 0.45, -1.2))
+		_ocak_kur(f)
+	else:
+		Props.solid(self, Vector3(2.4, 0.9, 1.6), f + Vector3(0, 0.45, -1.2), Color("6a5040"))      # ocak katı
+		var glow := Props.box(self, Vector3(1.4, 0.2, 0.9), f + Vector3(0, 0.95, -1.2), Color("ff7a2a"), Vector3.ZERO, 2.0)
+		glow.material_override = Props.mat(Color("ff7a2a"), 2.5, false, "", false)
+		Props.label(self, "DÖKÜMHANE", f + Vector3(0, 2.6, -2.05), 30, Color("f2e6c9"), Vector3.ZERO, 2.4)
 	var fl := OmniLight3D.new()
 	fl.position = f + Vector3(0, 1.6, -1.2)
 	fl.light_color = Color("ff9a4a")
@@ -164,7 +307,6 @@ func _build_field() -> void:
 		fill.material_override = Props.mat(Color("ffb040"), 2.0, false, "", false)
 		fill.visible = false
 		_molds.append(fill)
-	Props.label(self, "DÖKÜMHANE", f + Vector3(0, 2.6, -2.05), 30, Color("f2e6c9"), Vector3.ZERO, 2.4)
 	# Topçular
 	for i in 3:
 		var g := Soldier.new(Color("7a5a2a"), "stand", "turban")
@@ -196,7 +338,10 @@ func _build_field() -> void:
 	tolga_double.visible = false
 	add_child(tolga_double)
 	# Gülle
-	_ball = Props.ball(self, 0.45, Vector3.ZERO, Color("4a4a50"), Vector3.ONE, 10)
+	_ball = Node3D.new()
+	add_child(_ball)
+	if Mutfak.esya(_ball, "esya_gulle", Vector3(0, -0.45, 0), Vector3.ONE * 0.9) == null:
+		Props.ball(_ball, 0.45, Vector3.ZERO, Color("4a4a50"), Vector3.ONE, 10)
 	_ball.visible = false
 	Props.interactable(self, "urban", Vector3(1.3, 2.2, 1.3), URBAN_AT + Vector3(0, 1.1, 0))
 
@@ -514,7 +659,7 @@ func _prepare() -> void:
 			GameState.spend("tape", "cannon_10b")
 			var crack := day.cannon.get_node_or_null("Crack")
 			if crack:
-				Props.box(day.cannon, Vector3(0.1, 0.62, 1.0), (crack as Node3D).position + Vector3(0.02, 0, 0), Color("c8a468"), Vector3(0, 0, 25))
+				_bant_sar(crack as Node3D)
 			# Yerine döner; Fatih'i oradan görür (çatlağın dibinde gülle yığını Fatih'in yüzünü kapatıyordu)
 			await Stage.walk_player(player, TOLGA_AT, 0.0, FATIH_AT + Vector3(0, 1.6, 0))
 			await _say("SPK_FATIH", "D10B_F_TAPE")
@@ -817,10 +962,27 @@ func _explosion() -> void:
 	_ear_ring(false)
 	Audio.music("camp_day", 1.5)
 	# Enkaz: topun yerinde kararmış bir krater, dağılmış tahtalar
-	Props.cyl(self, 2.6, 0.04, CANNON + Vector3(0, 0.02, 0), Color("2a2420"), Vector3.ZERO, 14)
-	for i in 6:
-		var a := i * 1.1
-		Props.box(self, Vector3(1.2, 0.12, 0.3), CANNON + Vector3(cos(a) * 4.0, 0.06, sin(a) * 4.0), Color("4a3020"), Vector3(0, rad_to_deg(a), 0))
+	if Mutfak.acik():      # siyah diskti: savrulmuş toprağın dişli çukuru, yanık kalas kırıkları, taş ve kesekler
+		var ck := MeshInstance3D.new()
+		ck.mesh = Mutfak.cukur_ag()
+		ck.material_override = Mutfak.cukur_mat()
+		ck.position = CANNON + Vector3(0, 0.02, 0)
+		ck.scale = Vector3(3.1, 1.6, 2.8)
+		add_child(ck)
+		var kr: Array = []
+		for i in 11:
+			var a := i * 1.13
+			var u := 2.7 + fmod(i * 1.7, 2.1)
+			kr.append([Vector3(0.6 + fmod(i * 0.37, 0.8), 0.07 + 0.02 * (i % 3), 0.17 + 0.03 * (i % 4)), CANNON + Vector3(cos(a) * u, 0.05 + 0.02 * (i % 3), sin(a) * u), Color("4a3020").darkened(0.12 * (i % 4)), Vector3(0, rad_to_deg(a) + i * 23.0, 6.0 * ((i % 3) - 1))])
+		Mutfak.kalaslar(self, kr)
+		for i in 5:
+			var a := i * 1.31 + 0.4
+			Moloz.topak(self, CANNON + Vector3(cos(a) * 3.2, 0.0, sin(a) * 3.0), 0.34 + 0.08 * (i % 3), Color("4c3b2a"), 3 + i)
+	else:
+		Props.cyl(self, 2.6, 0.04, CANNON + Vector3(0, 0.02, 0), Color("2a2420"), Vector3.ZERO, 14)
+		for i in 6:
+			var a := i * 1.1
+			Props.box(self, Vector3(1.2, 0.12, 0.3), CANNON + Vector3(cos(a) * 4.0, 0.06, sin(a) * 4.0), Color("4a3020"), Vector3(0, rad_to_deg(a), 0))
 	for p in [urban, hasan, huseyin] + gunners:
 		Vfx.soot(p)
 		if p.has_method("emote"):
