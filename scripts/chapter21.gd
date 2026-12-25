@@ -131,8 +131,11 @@ func _build() -> void:
 	add_child(grant)
 	grant.look_target = player
 	# Grant'in kendi kapları (sırada bekleyen, boş)
-	for i in 4:
-		Props.cyl(self, 0.22, 0.12, Vector3(-5.2 + i * 0.5, 0.06, 1.8 if sur.eski_mi else GRANT_KAP_Z_YENI), Color("9a6a40"), Vector3.ZERO, 10, 0.27)
+	var kz: float = 1.8 if sur.eski_mi else GRANT_KAP_Z_YENI
+	if Mutfak.acik():
+		_grant_yeri(Vector3(-4.45, 0, kz))
+	for i in (0 if Mutfak.acik() else 4):
+		Props.cyl(self, 0.22, 0.12, Vector3(-5.2 + i * 0.5, 0.06, kz), Color("9a6a40"), Vector3.ZERO, 10, 0.27)
 	# Telefon deprem ölçeri (sağ alt): titreşim çizgisi ve sıcaklık çubuğu
 	_meter = Control.new()
 	_meter.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -157,6 +160,31 @@ func _build() -> void:
 				kotu += 1
 				print("TASIMA21ENGEL %s %s" % [ad, noktalar[ad]])
 		print("TASIMA21ENGEL OZET nokta=%d engelde=%d" % [noktalar.size(), kotu])
+
+
+## Grant'in iş yeri: çuval bezinin üstünde sıra bekleyen çanaklar, su testisi ve kovası; iki yanda, sur dibinde lağıma inecek
+## destek kütükleri, topraktan boşalmış küfeler, kürek ve kazma. Hepsi çarpışmasız, yolun dışında.
+func _grant_yeri(o: Vector3) -> void:
+	var y := Node3D.new()
+	y.name = "GrantYeri"
+	y.position = o
+	add_child(y)
+	var by := Mutfak.Boya.new()
+	for i in 4:
+		Mutfak.kase(by, Vector3(-0.75 + i * 0.5, 0.012, 0.04 * (i % 2)), i * 1.7, 2.7, false, i)
+	by.kur(y, "Canaklar")
+	Mutfak.esya(y, "esya/el/esya_testi", Vector3(-1.32, 0, 0.1), Vector3(0.3, 0.44, 0.3), 30.0)
+	Mutfak.kova(y, Vector3(-1.72, 0, -0.12), 0.17, 0.3, Color("2c3a40"))
+	var od: Array = []
+	for i in 7:
+		var s := 0 if i < 4 else (1 if i < 6 else 2)
+		var j: int = i - [0, 4, 6][s]
+		var z := 0.28 - j * 0.19 - s * 0.095
+		od.append([Vector3(2.2 + 0.06 * (i % 3), 0.085 + s * 0.16, z), Vector3(4.35 + 0.08 * (i % 2), 0.085 + s * 0.16, z + 0.02), 0.085])
+	Mutfak.direkler(y, od, Color("7a5836"), 211)
+	Mutfak.toprak_kufe(y, Vector3(4.95, 0, 0.1), Vector3(0.56, 0.48, 0.56), 20.0)
+	Mutfak.toprak_kufe(y, Vector3(-2.35, 0, -0.1), Vector3(0.52, 0.46, 0.52), 75.0, Color("5a4630"), 8)
+	Moloz.topak(y, Vector3(-3.1, 0, -0.05), 0.55, Color("56442f"), 5)
 
 
 ## Karşı lağım: dar, destekli, mumlu bir tünel ve sonunda kazı yüzü.
@@ -338,6 +366,31 @@ func _update_objective() -> void:
 		hud.set_objective(tr("UI_OBJ21_BOWLS") % bowls_left)
 
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
+
+## Dinleme çanağı: çarkta çekilmiş, halka dipli, ağzı sırlı toprak kâse (düz turuncu diskti)
+func _canak(b: Node3D) -> void:
+	if not Mutfak.acik():
+		Props.cyl(b, 0.22, 0.12, Vector3(0, 0.06, 0), Color("9a6a40"), Vector3.ZERO, 10, 0.27)
+		return
+	var by := Mutfak.Boya.new()
+	Mutfak.kase(by, Vector3.ZERO, bowls.size() * 1.3, 2.9, false, bowls.size())
+	by.kur(b, "Canak")
+
+
+func _canak_su(b: Node3D) -> MeshInstance3D:
+	var su := Props.cyl(b, 0.246, 0.006, Vector3(0, 0.166 if Mutfak.acik() else 0.115, 0), Color("4a78a8"), Vector3.ZERO, 30)
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.22, 0.27, 0.28, 0.72)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.05
+	m.metallic_specular = 0.9
+	su.material_override = m
+	su.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return su
+
+
 func _place_bowl(at: Vector3) -> void:
 	if bowls_left <= 0 or phase != "bowls":
 		return
@@ -345,9 +398,9 @@ func _place_bowl(at: Vector3) -> void:
 	var b := Node3D.new()
 	b.position = Vector3(at.x, 0.0, at.z)
 	add_child(b)
-	Props.cyl(b, 0.22, 0.12, Vector3(0, 0.06, 0), Color("9a6a40"), Vector3.ZERO, 10, 0.27)
-	var water := Props.cyl(b, 0.2, 0.01, Vector3(0, 0.115, 0), Color("4a78a8"), Vector3.ZERO, 12)
-	var ripple := Props.ring(b, 0.05, 0.08, Vector3(0, 0.125, 0), Color("c8e0f8"), Vector3(90, 0, 0))
+	_canak(b)
+	var water := _canak_su(b)
+	var ripple := Props.ring(b, 0.05, 0.08, Vector3(0, 0.172 if Mutfak.acik() else 0.125, 0), Color("c8e0f8"), Vector3(90, 0, 0))
 	var d := Vector2(at.x - MINE.x, at.z - MINE.z).length()
 	var strength := clampf(1.0 - d / 10.0, 0.0, 1.0)
 	bowls.append({"node": b, "water": water, "ripple": ripple, "strength": strength})
@@ -410,9 +463,9 @@ func _found() -> void:
 		var b := Node3D.new()
 		b.position = MINE
 		add_child(b)
-		Props.cyl(b, 0.22, 0.12, Vector3(0, 0.06, 0), Color("9a6a40"), Vector3.ZERO, 10, 0.27)
-		var water := Props.cyl(b, 0.2, 0.01, Vector3(0, 0.115, 0), Color("4a78a8"), Vector3.ZERO, 12)
-		var ripple := Props.ring(b, 0.05, 0.08, Vector3(0, 0.125, 0), Color("c8e0f8"), Vector3(90, 0, 0))
+		_canak(b)
+		var water := _canak_su(b)
+		var ripple := Props.ring(b, 0.05, 0.08, Vector3(0, 0.172 if Mutfak.acik() else 0.125, 0), Color("c8e0f8"), Vector3(90, 0, 0))
 		bowls.append({"node": b, "water": water, "ripple": ripple, "strength": 1.0})
 	# Tespit karesi: dalgalanan kap
 	var best: Dictionary = bowls[0]
@@ -580,7 +633,10 @@ func _tunnel_fight() -> void:
 	# Tolga yere çöker; kap başının üstünden gediğe uçar
 	var duck := create_tween()
 	duck.tween_property(player, "eye_height", 0.9, _d(0.25))
-	var pot := Props.ball(self, 0.13, grant.global_position + Vector3(0, 1.5, 0), Color("8a5a38"), Vector3(1, 1.1, 1), 8)
+	var pot: Node3D = Mutfak.esya(self, "esya_toprak_comlek", Vector3.ZERO, Vector3(0.28, 0.27, 0.28)) if Mutfak.acik() else null
+	if pot == null:
+		pot = Props.ball(self, 0.13, Vector3.ZERO, Color("8a5a38"), Vector3(1, 1.1, 1), 8)
+	pot.global_position = grant.global_position + Vector3(0, 1.5, 0)
 	var p0 := pot.global_position
 	var p1 := _face.global_position + Vector3(0.1, 0.9, -0.6)
 	Audio.sfx("whoosh_fly", -6.0, 0.9)
@@ -941,9 +997,14 @@ func _build_tunnel_life() -> void:
 		var puddle := Props.cyl(self, 0.35, 0.01, TUN + Vector3(0.4 - absf(z) * 0.03, 0.005, z), Color("3a4450"), Vector3.ZERO, 12)
 		puddle.material_override = Props.mat(Color("3a4450"), 0.0, false, "", false)
 	for i in 2:
-		Props.cyl(self, 0.22, 0.3, TUN + Vector3(-0.8, 0.15, -TUN_LEN + 1.6 + i * 0.6), Color("8a6a40"), Vector3.ZERO, 8, 0.26)
-	Props.cyl(self, 0.025, 1.3, TUN + Vector3(0.85, 0.65, -TUN_LEN + 2.2), Color("6a4a2c"), Vector3(0, 0, 12), 5)
-	Props.box(self, Vector3(0.25, 0.02, 0.3), TUN + Vector3(0.98, 0.04, -TUN_LEN + 2.2), Color("5a5a60"), Vector3(0, 0, 12))
+		var kp := TUN + Vector3(-0.72, 0.0, -TUN_LEN + 1.6 + i * 0.62)
+		if Mutfak.acik():
+			Mutfak.toprak_kufe(self, kp, Vector3(0.52, 0.46, 0.52), i * 70.0)
+		else:
+			Props.cyl(self, 0.22, 0.3, kp + Vector3(-0.08, 0.15, 0), Color("8a6a40"), Vector3.ZERO, 8, 0.26)
+	# Duvara yaslı kürek (düz levhaydı)
+	if Mutfak.esya(self, "esya_kurek", TUN + Vector3(0.82, 0.0, -TUN_LEN + 2.2), Vector3(0.24, 1.35, 0.1), -90.0, {"ana": "y"}) == null:
+		Props.cyl(self, 0.025, 1.3, TUN + Vector3(0.85, 0.65, -TUN_LEN + 2.2), Color("6a4a2c"), Vector3(0, 0, 12), 5)
 
 
 ## Yüzün ardındaki kazı: kazma vuruşu, yüzden ve tavandan toz; Tolga'ya yaklaştıkça yüksek.
@@ -1057,9 +1118,12 @@ func _seal_with_fire() -> void:
 	var pile := Node3D.new()
 	add_child(pile)
 	pile.global_position = TUN + Vector3(0, 0, face_z + 0.9)
-	for k in 9:
-		var b := Props.cyl(pile, 0.22, 1.2, Vector3(-0.8 + (k % 3) * 0.8, 0.22 + (k / 3) * 0.32, -0.3 + (k / 3) * 0.1), Color("7a6a3a"), Vector3(0, 0, 90), 6)
-		b.rotation_degrees.y = randf_range(-20, 20)
+	for k in 9:      # çalı demetleri (altıgen kütüklerdi): bağlı dal yığını
+		var bp := Vector3(-0.8 + (k % 3) * 0.8, (k / 3) * 0.32, -0.3 + (k / 3) * 0.1)
+		var ry := randf_range(-20, 20)
+		if Mutfak.esya(pile, "ortu_dal_yigini", bp, Vector3(1.25, 0.44, 0.5), ry, {"doygunluk": 0.6}) == null:
+			var b := Props.cyl(pile, 0.22, 1.2, bp + Vector3(0, 0.22, 0), Color("7a6a3a"), Vector3(0, 0, 90), 6)
+			b.rotation_degrees.y = ry
 	Props.cyl(pile, 0.9, 0.02, Vector3(0, 0.01, 0.8), Color("141010"), Vector3.ZERO, 12)     # dökülen zift
 	for i in men.size():
 		var m := men[i]
@@ -1152,7 +1216,7 @@ func _process(delta: float) -> void:
 		var r: MeshInstance3D = bw["ripple"]
 		var k := fmod(_t * (0.8 + s * 2.2), 1.0)
 		r.scale = Vector3.ONE * (0.4 + k * 2.2 * (0.3 + s))
-		(bw["water"] as Node3D).position.y = 0.115 + sin(_t * 30.0) * 0.004 * s
+		(bw["water"] as Node3D).position.y = (0.166 if Mutfak.acik() else 0.115) + sin(_t * 30.0) * 0.004 * s
 	if phase == "bowls":
 		var d := Vector2(player.global_position.x - MINE.x, player.global_position.z - MINE.z).length()
 		_heat = lerpf(_heat, clampf(1.0 - d / 14.0, 0.0, 1.0), delta * 3.0)

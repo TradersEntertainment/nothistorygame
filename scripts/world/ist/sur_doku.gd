@@ -194,6 +194,17 @@ void fragment() {
 		vec3 ocs = mix(tas * 0.95, tc, orta);
 		c = mix(ocs, harc * 0.62, oj * 0.85);
 		float eb = oew * 1.6;
+		// yakında (oyuncu dişe 0,5 m'de): dane, su yeniği çukurcuk, taştan taşa yön değiştiren keski izi, kılcal çatlak
+		float oya = otn2 * 3.1;
+		vec2 oyd = vec2(cos(oya), sin(oya));
+		vec2 oq = vec2(u, y);
+		float oolk = smoothstep(0.52, 0.8, vn(vec2(dot(oq, oyd) * 46.0, dot(oq, vec2(-oyd.y, oyd.x)) * 7.0) + otn * 19.0));
+		float odan = vn(oq * 34.0 + 5.0);
+		float ocuk = smoothstep(0.62, 0.86, vn(oq * 13.0 + 11.0 + osi));
+		float ocat = (1.0 - smoothstep(0.0, 0.035, abs(vn(oq * 3.1 + 61.0) - 0.5))) * step(0.6, otn);
+		c *= 1.0 + ((odan - 0.5) * 0.3 - oolk * 0.16 - ocuk * 0.3 - ocat * 0.3) * yakin * (1.0 - oj);
+		bh = ((odan - 0.5) * 0.004 - oolk * 0.003 - ocuk * 0.006 - ocat * 0.003) * (1.0 - oj) - oj * 0.008;
+		bk = yakin;
 		egim2 = vec2(smoothstep(eb, 0.0, (1.0 - obf) * obl + opur) - smoothstep(eb, 0.0, obf * obl + opur),
 			smoothstep(eb, 0.0, (1.0 - osf) * okh + opur) - smoothstep(eb, 0.0, osf * okh + opur)) * 0.75 * ince;
 	} else if (dikey > 0.5) {

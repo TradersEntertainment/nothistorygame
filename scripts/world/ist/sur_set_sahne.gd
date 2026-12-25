@@ -15,6 +15,7 @@ extends LandWalls
 
 const SurOyun := preload("res://scripts/world/ist/sur_oyun.gd")
 const KULE := preload("res://scripts/world/ist/sur_kule.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
 
 var sur: SurSet
 var kesim_id := "mesoteikhion"
@@ -184,6 +185,10 @@ func _build_depot() -> void:
 		if c is StaticBody3D:
 			c.set_meta("ground", true)
 	_depo_yigin(d, pile)
+	var eski := get_node_or_null("DepoToprak") as MeshInstance3D
+	if eski != null:      # (kenarı yere bıçak gibi kesilen düz kubbeydi)
+		eski.visible = false
+		_toprak_tumsegi(d + Vector3(0.4, 0.0, 0.2))
 	_kalas_yigini(d + Vector3(3.8, 0.0, -0.4))
 	for b: Array in [[Vector3(2.0, 1.9, 0.76), Vector3(-1.8, 0.95, -0.6)], [Vector3(1.16, 0.45, 1.16), Vector3(2.1, 0.23, 1.2)],
 			[Vector3(3.2, 0.82, 0.36), Vector3(3.8, 0.41, -0.38)]]:
@@ -192,6 +197,68 @@ func _build_depot() -> void:
 	Props.interactable(self, "pile_barrel", Vector3(2.4, 2.0, 1.6), d + Vector3(-1.8, 1.0, -0.4))
 	Props.interactable(self, "pile_earth", Vector3(2.4, 1.6, 2.4), d + Vector3(0.9, 0.8, 0.5))
 	Props.interactable(self, "pile_plank", Vector3(3.4, 1.2, 1.4), d + Vector3(3.8, 0.6, -0.3))
+
+
+## Kazıdan çıkan toprak: kürekle atılmış iki tepeli yığın; eteği içbükey ve düzensiz, yere incelerek karışır (zeminin kendi
+## malzemesi, köşe renginde taze nemli toprak), üstünde ve dibinde kesekler.
+func _toprak_tumsegi(o: Vector3) -> void:
+	var nz := FastNoiseLite.new()
+	nz.seed = 21
+	nz.frequency = 1.0
+	var bic := func(x: float, z: float) -> float:
+		var a := atan2(z, x)
+		var r := Vector2(x / 1.95, z / 1.6).length() / (1.0 + 0.13 * sin(a * 3.0 + 0.7) + 0.08 * sin(a * 5.0 + 2.1))
+		var t := clampf(1.0 - r, 0.0, 1.0)
+		var h := 0.86 * pow(t, 1.35) * (1.0 + 0.25 * t)
+		h += 0.2 * exp(-(pow(x + 0.75, 2.0) + pow(z - 0.35, 2.0)) / 0.16) * smoothstep(0.0, 0.3, t)
+		var k := smoothstep(0.0, 0.25, t)
+		return h + (nz.get_noise_2d(x * 2.6, z * 2.6) * 0.09 + nz.get_noise_2d(x * 9.0, z * 9.0) * 0.035) * k - 0.05 * (1.0 - smoothstep(0.0, 0.12, t))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var H := 18
+	var S := 44
+	for h in H + 1:
+		var u := float(h) / H * 1.24
+		for k in S + 1:
+			var a := TAU * k / S
+			var x := cos(a) * u * 1.95
+			var z := sin(a) * u * 1.6
+			var y: float = bic.call(x, z)
+			var e := 0.05
+			st.set_normal(Vector3(bic.call(x - e, z) - bic.call(x + e, z), 2.0 * e, bic.call(x, z - e) - bic.call(x, z + e)).normalized())
+			var c := Color("5e4a35").lerp(Color("7c664a"), clampf(0.45 + 0.9 * nz.get_noise_2d(x * 1.9 + 7.0, z * 1.9), 0.0, 1.0))
+			c = c.lerp(Color("85735a"), smoothstep(0.72, 1.1, u)).darkened(0.12 * maxf(0.0, nz.get_noise_2d(x * 7.0, z * 7.0)))
+			c.a = 0.02
+			st.set_color(c)
+			st.add_vertex(Vector3(x, y, z))
+	for h in H:
+		for k in S:
+			var a := h * (S + 1) + k
+			var c := a + S + 1
+			for q: int in [a, c, c + 1, a, c + 1, a + 1]:
+				st.add_index(q)
+	var mi := MeshInstance3D.new()
+	mi.name = "Toprak_Depo"
+	mi.mesh = st.commit()
+	mi.material_override = preload("res://scripts/world/ist/sur_oturtma_ag.gd").etek_malzeme()
+	mi.position = o
+	mi.set_meta("no_walk", true)
+	add_child(mi)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 9
+	var xf: Array = [[], []]
+	var rk: Array = [[], []]
+	for i in 54:
+		var a := rn.randf() * TAU
+		var u := rn.randf_range(0.25, 1.22)
+		var x := cos(a) * u * 1.95
+		var z := sin(a) * u * 1.6
+		var b := rn.randf_range(0.03, 0.1) * (1.25 if u < 0.9 else 0.8)
+		(xf[i % 2] as Array).append(Transform3D(Basis.from_euler(Vector3(rn.randf() * TAU, rn.randf() * TAU, 0)) * Basis.from_scale(Vector3(b, b * 0.7, b * 0.85)),
+			Vector3(x, maxf(0.0, bic.call(x, z)) + b * 0.1, z)))
+		(rk[i % 2] as Array).append(Color("6a543c").lightened(rn.randf() * 0.12).darkened(rn.randf() * 0.2))
+	for i in 2:
+		Scenery.scatter(mi, Moloz.taslar()[i + 1], xf[i], rk[i], Moloz.tas_mat()).set_meta("no_walk", true)
 
 
 ## Kalas yığını (deponun sağı): tek tek kalaslar, boyları/genişlikleri/renkleri farklı, kenarları pahlı (kesit sekizgen),

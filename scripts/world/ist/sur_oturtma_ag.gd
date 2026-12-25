@@ -10,6 +10,7 @@ extends RefCounted
 
 const OTURTMA := preload("res://scripts/world/ist/sur_oturtma.gd")
 const KULE := preload("res://scripts/world/ist/sur_kule.gd")
+const KUME := preload("res://scripts/level/agac_kume.gd")
 
 static var _ot: ArrayMesh
 static var _cali: ArrayMesh
@@ -173,6 +174,8 @@ static func _doldur(e: Dictionary, pts: Array, s: float) -> void:
 				col.a = lerpf(0.04, uc.a, tk)
 			cr.append(col)
 		cols.append(cr)
+	if e.has("ince"):
+		_ince(e["ince"], xf, ra, rb, cols)
 	for k in m - 1:
 		var a: Vector3 = ra[k]
 		var b: Vector3 = ra[k + 1]
@@ -199,6 +202,32 @@ static func _doldur(e: Dictionary, pts: Array, s: float) -> void:
 			elif q == 2 and hz2 < 0.12:
 				var sc2 := 0.7 + 0.8 * tt
 				(e["cali"] as Array).append(Transform3D(Basis(Vector3.UP, hz2 * TAU).scaled(Vector3(sc2, sc2 * (0.7 + 0.3 * hz), sc2)), p - Vector3(0, 0.08, 0)))
+
+
+## Döşemenin üstüne yayılan eteğin görünen ağı (hub, 8y): kesitler arası beşe bölünür, dış yarısı gürültüyle iner çıkar;
+## toprak taşın üstünde cetvelle kesilmiş üçgen değil, düzensiz bir kıyıyla biter. Çarpışma kaba ağda kalır.
+static func _ince(st: SurfaceTool, xf: Transform3D, ra: Array, rb: Array, cols: Array) -> void:
+	var m := ra.size()
+	var N := 5
+	var p: Array = []
+	var c: Array = []
+	for q in N + 1:
+		var t := float(q) / N
+		var pr: Array = []
+		var cr: Array = []
+		for k in m:
+			var v := (ra[k] as Vector3).lerp(rb[k], t)
+			var w := xf * v
+			var g := sin(w.x * 2.3 + w.z * 1.1) * 0.4 + sin(w.x * 1.2 - w.z * 3.1 + 1.3) * 0.35 + sin(w.x * 5.9 + w.z * 4.7) * 0.25
+			v.y += g * [0.0, 0.0, 0.01, 0.025, 0.05, 0.06, 0.0][mini(k, 6)]
+			pr.append(v)
+			cr.append((cols[0][k] as Color).lerp(cols[1][k], t))
+		p.append(pr)
+		c.append(cr)
+	for q in N:
+		for k in m - 1:
+			_tri(st, p[q][k], p[q][k + 1], p[q + 1][k], c[q][k], c[q][k + 1], c[q + 1][k])
+			_tri(st, p[q][k + 1], p[q + 1][k + 1], p[q + 1][k], c[q][k + 1], c[q + 1][k + 1], c[q + 1][k])
 
 
 static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color) -> void:
@@ -419,32 +448,34 @@ static func ot_mesh() -> ArrayMesh:
 	return _ot
 
 
-## Çalı: düzensiz, alçak yuvarlak öbek (köşeleri oynatılmış küre; birkaç tutam)
+## Çalı: üç alçak öbek; içi koyu, dışı sık yaprak kümesi (agac_kume dokusu), dipten çıkan ince dallar. Eskisi düz renkli
+## köşeli toplardı ("zeytin yeşili kaya"). Kendi malzemesiyle gelir (Scenery.scatter ve _mm onu kullanır).
 static func cali_mesh() -> ArrayMesh:
 	if _cali != null:
 		return _cali
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var g := KUME.Ag.new()
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 77
+	var y1 := Color("4d5232")
+	var y2 := Color("7f7c50")
+	var dal := Color("5d4c39")
 	for b in 3:
-		var sm := SphereMesh.new()
-		sm.radius = 0.45 - b * 0.08
-		sm.height = 0.7 - b * 0.12
-		sm.radial_segments = 7
-		sm.rings = 4
-		var arr := sm.get_mesh_arrays()
-		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-		var off := Vector3((b - 1) * 0.35, 0.25 - b * 0.03, (_h(b, 2) - 0.5) * 0.5)
-		for k in ix.size():
-			var v := vs[ix[k]]
-			var hh := fposmod(sin(snappedf(v.x, 0.01) * 21.3 + snappedf(v.y, 0.01) * 51.1 + snappedf(v.z, 0.01) * 17.9 + b) * 9341.7, 1.0)
-			var vv := v * (0.75 + 0.45 * hh) + off
-			var g := 0.75 + 0.35 * hh
-			# TUR-7: tozlu zeytin-kahve (fosforlu yeşil top okunuyordu)
-			st.set_color(Color(0.30 * g, 0.31 * g, 0.19 * g).lerp(Color(0.36, 0.31, 0.22), 0.25 * hh))
-			st.add_vertex(vv)
-	st.generate_normals()
-	_cali = st.commit()
+		var m := Vector3((b - 1) * 0.33, 0.27 - b * 0.03, (_h(b, 2) - 0.5) * 0.45)
+		var r := 0.36 - b * 0.05
+		g.cekirdek(m, Vector3(r * 0.6, r * 0.5, r * 0.6), y1.darkened(0.45), 0.1, 6, 4)
+		for d in 3:
+			var an := d * 2.1 + b
+			g.dal(Vector3(m.x * 0.6 + cos(an) * 0.05, -0.06, m.z * 0.6 + sin(an) * 0.05), m + Vector3(cos(an) * r * 0.6, r * 0.45, sin(an) * r * 0.6), 0.016, 0.006, dal, 4)
+		for q in 22:
+			var y := 1.0 - 1.55 * (q + 0.5) / 22.0
+			var an: float = q * 2.39996 + b * 1.3 + rn.randf_range(-0.25, 0.25)
+			var k := sqrt(maxf(0.0, 1.0 - y * y))
+			var dd := Vector3(cos(an) * k, y, sin(an) * k)
+			var yatik := (dd + Vector3(rn.randf_range(-0.7, 0.7), rn.randf_range(-0.5, 0.5), rn.randf_range(-0.7, 0.7))).normalized()
+			var yan := yatik.cross(Vector3.UP if absf(yatik.y) < 0.92 else Vector3.RIGHT).normalized().rotated(yatik, rn.randf() * TAU)
+			g.kart(m + dd * Vector3(r, r * 0.74, r) * (0.86 if q % 3 != 0 else 0.62), dd, yan, yatik.cross(yan), r * rn.randf_range(0.36, 0.52),
+				y1.darkened(0.25), y2.lerp(y1, rn.randf() * 0.5), Vector3(0, 0.15, 0), 0.12)
+	_cali = g.bitir(KUME.mat())
 	return _cali
 
 
@@ -495,6 +526,9 @@ static func kur(root: Node3D, lay: Dictionary, lod: int, xw: Array, dy: float, k
 		"xf": xw[1] if xw[0] else Transform3D(), "dunya": bool(xw[0]) and not OTURTMA.kusak.is_empty(),
 		"ot": [], "tas": [], "cali": [], "_px": 0.0, "yasak": kes.get("yasak", []), "ox": _kesim_ox(root),
 		"kapi": kes.get("kapi", [])}
+	if lod == 0 and IstSurlar.sehir_alt < -0.2:
+		e["ince"] = SurfaceTool.new()
+		(e["ince"] as SurfaceTool).begin(Mesh.PRIMITIVE_TRIANGLES)
 	var zi0: float = d["zi0"]
 	var zi1: float = d["zi1"]
 	var zo0: float = d["zo0"]
@@ -559,6 +593,8 @@ static func kur(root: Node3D, lay: Dictionary, lod: int, xw: Array, dy: float, k
 			body.name = "SurDibiEtekGovde"
 			var cs := CollisionShape3D.new()
 			cs.shape = mi.mesh.create_trimesh_shape()
+			if e.has("ince"):
+				mi.mesh = (e["ince"] as SurfaceTool).commit()
 			body.add_child(cs)
 			root.add_child(body)
 		sayac["etek"] = int(sayac["etek"]) + 1
@@ -583,4 +619,4 @@ static func kur(root: Node3D, lay: Dictionary, lod: int, xw: Array, dy: float, k
 		_mm(root, ot_mesh(), e["ot"], _ot_mat, "SurDibiOt")
 		# TUR-7: düşmüş taş ince taneli kireçtaşı (kaya üstünde blok deseni ahşap damarı gibi okunuyordu)
 		_mm(root, KULE.kaya_mesh(), e["tas"], load("res://scripts/world/ist/sur_gorunus.gd").kaya_tas_mat(), "SurDibiTas")
-		_mm(root, cali_mesh(), e["cali"], _ot_mat, "SurDibiCali")
+		_mm(root, cali_mesh(), e["cali"], KUME.mat(), "SurDibiCali")

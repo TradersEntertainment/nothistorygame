@@ -377,6 +377,54 @@ static func gedik(parent: Node3D, p: Vector3, yan := -1.0) -> void:
 	Moloz.serp(parent, y, r, "GedikTas")
 
 
+static var _temel: ShaderMaterial
+
+
+## Toprağın içinden yeni çıkmış sur temeli: murç izli kireçtaşı, kenarlarına ve derzlerine toprak sıvanmış (taşlar yıkanmış
+## gibi düz ve tertemizdi)
+static func _temel_mat() -> ShaderMaterial:
+	if _temel == null:
+		var sh := Shader.new()
+		sh.code = """shader_type spatial;
+render_mode diffuse_toon, specular_disabled;
+uniform sampler2D doku : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D gurultu : hint_default_white, filter_linear_mipmap, repeat_enable;
+varying vec3 yer;
+varying vec3 wp;
+varying vec3 wn;
+void vertex() {
+	yer = abs(VERTEX) * 2.0;
+	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+float yuk(vec2 p) { return dot(texture(doku, p).rgb, vec3(0.34, 0.5, 0.16)); }
+void fragment() {
+	vec3 a = abs(wn);
+	vec2 p = a.y > a.x && a.y > a.z ? wp.xz : (a.x > a.z ? wp.zy : wp.xy);
+	float h = yuk(p / 0.9);
+	float hx = yuk(p / 0.9 + vec2(0.006, 0.0)) - h;
+	float hy = yuk(p / 0.9 + vec2(0.0, 0.006)) - h;
+	vec2 g = texture(gurultu, p / 0.85).rg;
+	vec2 g2 = texture(gurultu, p.yx / 0.27 + 0.3).rg;
+	float orta = yer.x + yer.y + yer.z - max(yer.x, max(yer.y, yer.z)) - min(yer.x, min(yer.y, yer.z));
+	float kenar = smoothstep(0.72, 1.02, orta);
+	vec3 c = pow(COLOR.rgb, vec3(2.2)) * (0.62 + 0.75 * smoothstep(0.05, 0.4, h)) * (0.84 + 0.32 * g2.x);
+	float t = smoothstep(0.5, 0.74, g.x * 0.62 + g2.y * 0.3 + kenar * 0.3);
+	vec3 toprak = vec3(0.19, 0.115, 0.062) * (0.6 + 0.8 * g2.x);
+	ALBEDO = mix(c, toprak, t * 0.86);
+	vec3 ux = a.x > a.z && a.x > a.y ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+	vec3 uy = a.y > a.x && a.y > a.z ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(wn - (ux * hx + uy * hy) * 5.0), 0.0)).xyz);
+	ROUGHNESS = 1.0;
+}
+"""
+		_temel = ShaderMaterial.new()
+		_temel.shader = sh
+		_temel.set_shader_parameter("doku", load(DOKU))
+		_temel.set_shader_parameter("gurultu", load("res://assets/textures/zemin_gurultu.png"))
+	return _temel
+
+
 ## Kazı yüzü: oyuk, kazma yenikli toprak; dibinde yığın, küfe ve kürek. Düğümün z = +0,2'si yüzün önü
 static func yuz(f: Node3D) -> void:
 	var yer := func(u: float, v: float) -> Vector3:
@@ -646,6 +694,9 @@ static func oda(s: Node3D, ch: Vector3) -> OmniLight3D:
 			xx += ww
 		y += hh
 	Moloz.blok(k, bl, "SurTemeli")
+	for n in k.get_children():
+		if n is MultiMeshInstance3D and String(n.name).begins_with("SurTemeli"):
+			(n as MultiMeshInstance3D).material_override = _temel_mat()
 	# ahşap iskelet: iki takım büyük destek
 	for z: float in [1.35, -1.05]:
 		for t: float in [-1.0, 1.0]:
@@ -675,7 +726,12 @@ static func oda(s: Node3D, ch: Vector3) -> OmniLight3D:
 		var a := r.randf() * TAU
 		o.torna(Transform3D(Basis(), D + Vector3(cos(a) * rr, 0.320, sin(a) * rr)), [[0.0, 0.0], [0.0075, 0.004], [0.0075, 0.010], [0.0, 0.015]], Color("d9b56a").darkened(r.randf() * 0.2), 7)
 	# duvara dayalı kazma ve kürekler
-	for q in 3:
+	var hazir := Mutfak.acik() and EsyaModel.var_mi("esya_kazma") and EsyaModel.var_mi("esya_kurek")
+	if hazir:
+		for q in 3:
+			Mutfak.esya(k, "esya_kurek" if q == 1 else "esya_kazma", Vector3(-1.98 + q * 0.06, 0.0, -0.18 - q * 0.3), Vector3.ONE * (1.32 if q == 1 else 1.12 + 0.05 * q), 90.0 + 14.0 * (q - 1),
+				{"k": Vector3(0, 1, 0), "ana": "y", "egim": Vector3(3.0 * (q - 1), 0, 9.5)})
+	for q in (0 if hazir else 3):
 		var a := Vector3(-2.05 + q * 0.22, 0.02, -0.30 - q * 0.20)
 		var b := Vector3(-2.22 + q * 0.03, 1.12 + 0.06 * q, -0.42 - q * 0.20)
 		o.boru(a, b, 0.017, Color("a07a4a"), "mat", 8)
