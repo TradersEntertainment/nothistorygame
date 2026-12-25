@@ -26,6 +26,7 @@ var OFS := Vector3.ZERO
 var YOL := Vector4(32.3, 34.9, -14.9, -5.7)
 var YOL_X := 33.4
 const SurHub := preload("res://scripts/world/ist/sur_set_hub.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 
 var city: ByzCity
 var player: Player
@@ -71,7 +72,7 @@ func _ready() -> void:
 	if env:
 		env.fog_light_color = Color("b86a48")
 		env.fog_density = 0.006
-		env.ambient_light_energy = 0.28
+		env.ambient_light_energy = 0.42      # 0.28: alçak güneşte yatay zemin kömür gibi kalıyordu
 	# İmparator surun üstünde, iki mazgalın arasından dışarıya (ordugâha) bakar. G22: bölünmüş hub'da İmparator iç mahallede
 	# (saray_kok) kurulur: surda doğrudan city'nin altına alınır (konum tweeni sur çerçevesinde)
 	if city.emperor.get_parent() != city:
@@ -208,7 +209,8 @@ func _build_wall_walk_yeni() -> void:
 	# Sancak: kapı kulesinin tepesinde, direk kulenin döşemesine basar (kumaş: kutu levha değil)
 	var fp := DOOR + Vector3(0.0, 0.0, 2.2)
 	fp.y = SurHub.h(Vector3(0, float(SurHub.arayuz().d["HT"]), 0)).y
-	Props.cyl(self, 0.06, 5.0, fp + Vector3(0, 2.5, 0), Color("5a4028"), Vector3.ZERO, 6)
+	Mutfak.direkler(self, [[fp - Vector3(0, 0.05, 0), fp + Vector3(0.02, 5.05, 0), 0.055]], Color("6a4c30"), 4)
+	Props.ball(self, 0.085, fp + Vector3(0.02, 5.1, 0), Color("c79a3a"), Vector3(1, 1.15, 1), 14)
 	var flag := Node3D.new()
 	flag.position = fp + Vector3(0, 4.8, 0)
 	add_child(flag)
@@ -319,15 +321,26 @@ func _build_camp_view_yeni() -> void:
 	var ova_x := SurHub.h(Vector3(0, 0, float(a.d["zm1"]))).x + 3.0
 	var dx := ova_x - 62.0
 	var zp := -70.0
+	var kaz: Array = []      # sivri kazık çit: tek ağ (217 ayrı çubuktu)
 	while zp < 60.0:
 		var px := 62.0 + dx
-		Props.cyl(self, 0.12, 2.2, Vector3(px, _oy(px, zp) + 1.1, zp), Color("5a4028"), Vector3(0, 0, randf_range(-4, 4)), 5)
+		var y0 := _oy(px, zp)
+		kaz.append([Vector3(px, y0 - 0.3, zp), Vector3(px + randf_range(-0.12, 0.12), y0 + randf_range(1.95, 2.35), zp + randf_range(-0.08, 0.08)), 0.12, 0.3])
 		zp += 0.6
+	Mutfak.direkler(self, kaz, Color("6a4c30"), 12)
 	for bz: float in [-30.0, -8.0, 16.0]:
 		var by := _oy(66.0 + dx, bz)
-		# toprak tabya (kutu değil: alçak yığın) ve top
-		Props.ball(self, 2.6, Vector3(66.0 + dx, by - 0.4, bz), Color("7a6440"), Vector3(1.0, 0.42, 1.7), 10)
-		EsyaModel.bombard(self, Vector3(66.3 + dx, by + 0.55, bz), -90.0, 1.7)
+		# toprak tabya: yığma set (ön yüzü sura bakar), iki yanında toprak dolu sepet siperler, gerisinde top (top topağın üstündeydi)
+		var ts := MeshInstance3D.new()
+		ts.mesh = Mutfak.toprak_set(9.0, 31 + int(bz))
+		ts.material_override = Mutfak.cukur_mat()
+		ts.transform = Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis.from_scale(Vector3(1.0, 0.55, 0.6)), Vector3(65.0 + dx, by - 0.1, bz))
+		add_child(ts)
+		var sp: Array = []
+		for s: float in [-3.6, -2.7, -1.8, 1.8, 2.7, 3.6]:
+			sp.append(Transform3D(Basis.from_scale(Vector3(0.44, 1.25, 0.44)), Vector3(65.4 + dx + absf(s) * 0.1, by + 0.35, bz + s)))
+		Mutfak.sepetler(self, sp)
+		EsyaModel.bombard(self, Vector3(68.6 + dx, _oy(68.6 + dx, bz) + 0.05, bz), -90.0, 1.7)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1453
 	var colors := [Color("d8cbb0"), Color("c8b894"), Color("e0d4b8"), Color("b8a888")]
@@ -338,9 +351,11 @@ func _build_camp_view_yeni() -> void:
 		var t := Night.tent(self, p, rng.randf_range(1.8, 3.4), colors[i % 4], bands[i % 4])
 		t.rotation.y = rng.randf() * TAU
 	var oy := _oy(170.0 + dx, -10.0)
-	Props.cyl(self, 9.0, 6.0, Vector3(170 + dx, oy + 3.0, -10), Color("b3262d"), Vector3.ZERO, 16)
-	Props.cyl(self, 9.4, 5.0, Vector3(170 + dx, oy + 8.5, -10), Color("c8323a"), Vector3.ZERO, 16, 0.4)
-	Props.ball(self, 0.8, Vector3(170 + dx, oy + 11.5, -10), Color("d8b040"), Vector3.ONE, 8)
+	# Otağ: işlemeli yuvarlak padişah çadırı (kırmızı silindir ve koniydi)
+	if GModel.koy(self, "otag3", Vector3(170 + dx, oy - 0.2, -10), 90.0, GModel.gercek_hedef("otag3", {"on": "+x", "kat": "kumas", "carpan": 1.15})) == null:
+		Props.cyl(self, 9.0, 6.0, Vector3(170 + dx, oy + 3.0, -10), Color("b3262d"), Vector3.ZERO, 16)
+		Props.cyl(self, 9.4, 5.0, Vector3(170 + dx, oy + 8.5, -10), Color("c8323a"), Vector3.ZERO, 16, 0.4)
+		Props.ball(self, 0.8, Vector3(170 + dx, oy + 11.5, -10), Color("d8b040"), Vector3.ONE, 8)
 	for i in 64:
 		var x := 66.0 + pow(rng.randf(), 0.8) * 214.0
 		var p := Vector3(x + dx, 0.0, rng.randf_range(-140.0, 120.0))
@@ -349,10 +364,8 @@ func _build_camp_view_yeni() -> void:
 		fire.position = p
 		add_child(fire)
 		var sz := 1.0 + (x - 66.0) / 214.0 * 1.6
-		var fl := Props.ball(fire, 0.7 * sz, Vector3(0, 0.7 * sz, 0), Color("ffa040"), Vector3(1.0, 1.7, 1.0), 6, 5.0)
-		fl.material_override = Props.mat(Color("ffa040"), 5.0, false, "", false)
-		var core := Props.ball(fire, 0.4 * sz, Vector3(0, 0.55 * sz, 0), Color("fff0a0"), Vector3(1.0, 1.5, 1.0), 6, 6.0)
-		core.material_override = Props.mat(Color("fff0a0"), 6.0, false, "", false)
+		Mutfak.ates_kume(fire, 0.0, 0.62 * sz, 2.1 * sz, 2.4)      # alev dilleri (parlak sarı yumurtaydı)
+		Flame.glow(fire, Vector3(0, 0.8 * sz, 0), 3.4 * sz, 0.8)
 		fire.scale = Vector3.ONE * 0.01
 		_fires.append(fire)
 		if i % 5 == 0:
