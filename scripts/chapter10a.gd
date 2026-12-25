@@ -263,8 +263,8 @@ func _build_archive() -> void:
 			smd = GModel.koy(a, "arsiv_samdan", Vector3(p.x, 0, p.z), 0.0, {"uyum": "boy", "boy": p.y, "kat": "metal"})
 		if smd == null:
 			Props.cyl(a, 0.04, 0.2, p, Color("f4f1ea"), Vector3.ZERO, 6)
-			var fl := Props.ball(a, 0.04, p + Vector3(0, 0.14, 0), Color("ffd070"), Vector3(1, 1.6, 1), 6, 3.0)
-			fl.material_override = Props.mat(Color("ffd070"), 3.0, false, "", false)
+			var fl := Flame.tongue(a, p + Vector3(0, 0.09, 0), 0.07, 0.15)      # parlak top yerine mum alevi
+			fl.material_override = Flame.mat("flame", 2.2, Color("fff6cc"), Color("ffa634"))
 		var l := OmniLight3D.new()
 		l.position = p + Vector3(0, 0.3, 0)
 		l.light_color = Color("ffc070")
