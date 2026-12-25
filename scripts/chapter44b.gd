@@ -686,14 +686,7 @@ func _ev_fish() -> void:
 	mm.instance_count = n
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	var fm := StandardMaterial3D.new()
-	fm.albedo_color = Color("c8b88a")
-	fm.metallic = 0.45
-	fm.roughness = 0.3
-	fm.emission_enabled = true
-	fm.emission = Color("5e5640")
-	fm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mi.material_override = fm
+	mi.material_override = cis.call("carp_mat")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	var f := _fwd()
@@ -990,22 +983,44 @@ func p_flat(v: Vector3) -> Vector3:
 	return Vector3(v.x, 0, v.z)
 
 
-## Kırık kemer: a–b boyunca suya inen tuğla kütlesi (yarısı suda)
+## Kırık kemer: a–b boyunca suya inen örme kütle. Harçla tutmuş tuğla öbekleri kemer kavisinde dizilir (tek parça düz bir
+## kirişti), araları kopuk; yanlarında suyun yüzünde takılı kalmış tek tuğlalar. Engelin yeri ve genişliği aynı
 func _fall_slab(a: Vector3, b: Vector3, col: Color) -> void:
 	var mid := (a + b) * 0.5
 	var len := _flat(b - a)
-	var slab := Props.box(cis, Vector3(0.8, 0.7, len), Vector3(mid.x, CisternLevel.IMPOST_Y + 1.6, mid.z), col)
-	slab.look_at_from_position(slab.position, Vector3(b.x, slab.position.y, b.z), Vector3.UP)
-	slab.rotate_object_local(Vector3.FORWARD, randf_range(-0.25, 0.25))
-	slab.rotate_object_local(Vector3.RIGHT, randf_range(-0.12, 0.12))
-	slab.material_override = cis.call("brick_mat")          # örme tuğla (düz turuncu kutu değil)
+	var slab := Node3D.new()
+	cis.add_child(slab)
+	slab.look_at_from_position(Vector3(mid.x, CisternLevel.IMPOST_Y + 1.6, mid.z), Vector3(b.x, CisternLevel.IMPOST_Y + 1.6, b.z), Vector3.UP)
+	slab.rotate_object_local(Vector3.FORWARD, randf_range(-0.14, 0.14))
+	slab.rotate_object_local(Vector3.RIGHT, randf_range(-0.05, 0.05))
+	var obek: Array = []
+	var tek: Array = []
+	var ton: Array = []
+	var ton2: Array = []
+	var n := maxi(3, int(len / 0.52))
+	for k in n:
+		var t := (k + 0.5) / n
+		var kavis := sin(PI * t) * 0.2 - 0.1
+		for sx: float in [-1.0, 1.0]:
+			var bs := Basis.from_euler(Vector3(_vis_rng.randf_range(-0.22, 0.22) + cos(PI * t) * 0.3, PI * 0.5 + _vis_rng.randf_range(-0.2, 0.2), _vis_rng.randf_range(-0.25, 0.25)))
+			obek.append(Transform3D(bs.scaled(Vector3.ONE * _vis_rng.randf_range(0.9, 1.15)), Vector3(sx * 0.2, kavis - 0.02 * k * sx, (t - 0.5) * len)))
+			ton.append(Color.WHITE.lerp(col, 0.25).darkened(_vis_rng.randf() * 0.18))
+		for j in 2:
+			tek.append(Transform3D(Basis.from_euler(Vector3(_vis_rng.randf() * 3.0, _vis_rng.randf() * 6.0, _vis_rng.randf() * 3.0)),
+				Vector3(_vis_rng.randf_range(-0.34, 0.34), kavis + _vis_rng.randf_range(0.12, 0.2), (t - 0.5) * len + _vis_rng.randf_range(-0.25, 0.25))))
+			ton2.append(Color.WHITE.darkened(_vis_rng.randf() * 0.2))
+	Scenery.scatter(slab, _chunk_mesh(4), obek, ton, _chunk_mat())
+	Scenery.scatter(slab, _chunk_mesh(0), tek, ton2, _chunk_mat())
 	var tw := slab.create_tween()
 	# Suya gömülür: yalnız sırtı (≈ 0,15 m) su üstünde kalır
-	tw.tween_property(slab, "position:y", CisternLevel.WATER_Y - 0.2, 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(slab, "position:y", CisternLevel.WATER_Y - 0.06, 0.9).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	for k in 3:
-		var bit := Props.box(cis, Vector3(0.4, 0.3, 0.5), a.lerp(b, randf()) + Vector3(randf_range(-0.6, 0.6), CisternLevel.WATER_Y - 0.02, randf_range(-0.6, 0.6)),
-			col.lerp(Color("b8a890"), 0.4), Vector3(randf() * 40, randf() * 180, randf() * 40))
-		bit.material_override = cis.call("brick_mat")
+		var bit := MeshInstance3D.new()
+		bit.mesh = _chunk_mesh(4)
+		bit.material_override = _chunk_mat()
+		bit.position = a.lerp(b, randf()) + Vector3(randf_range(-0.6, 0.6), CisternLevel.WATER_Y - 0.02, randf_range(-0.6, 0.6))
+		bit.rotation_degrees = Vector3(randf() * 40, randf() * 180, randf() * 40)
+		cis.add_child(bit)
 		bit.visible = false
 		get_tree().create_timer(0.9, false).timeout.connect(func(): if is_instance_valid(bit): bit.visible = true)
 
@@ -1383,8 +1398,10 @@ func _build_boats() -> void:
 	_torch_flame = Node3D.new()
 	yboat.add_child(_torch_flame)
 	_torch_flame.position = Vector3(0.35, 1.7, -1.2)
-	Props.cyl(yboat, 0.03, 1.4, Vector3(0.35, 1.05, -1.2), Color("5a3a22"), Vector3.ZERO, 5)
-	Flame.blaze(_torch_flame, 0.16, 0.6, Vector3.ZERO)
+	_mesale_sirik(yboat, Vector3(0.35, 0.35, -1.2), 1.4)
+	# Alev sarılı başın ortasından çıkar, sırığın dibinden değil (iki dil sırığın yanından aşağı sarkıyordu)
+	Mutfak.ates_kume(_torch_flame, -0.06, 0.085, 0.46, 1.5)
+	Flame.glow(_torch_flame, Vector3(0, 0.2, 0), 1.3, 0.5, Color("ffd890"), Color("ff7a20"))
 	_torch_light = OmniLight3D.new()
 	_torch_light.light_color = Color("ff9a40")
 	_torch_light.light_energy = 2.4
@@ -1396,6 +1413,32 @@ func _build_boats() -> void:
 	yakovos = _make_yakovos()
 	yboat.add_child(yakovos)
 	_place_yakovos()
+
+
+## Kayık meşalesi: yontma sırık, başında demir kollar arasında ziftli bez sargı (ucu yanık), dibi oturağa bağlı
+func _mesale_sirik(kok: Node3D, dip: Vector3, boy: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_hcyl(st, dip, 0.032, boy, Color("5a3a22"), 10, 0.027)
+	var bas := dip + Vector3(0, boy, 0)
+	for k in 7:      # sargı: üst üste binen kalın bez halkaları, yukarı doğru kömürleşir
+		var t := k / 6.0
+		_hcyl(st, bas + Vector3(sin(k * 2.4) * 0.006, -0.16 + k * 0.036, cos(k * 2.4) * 0.006), 0.062 + 0.012 * sin(PI * (t * 0.8 + 0.15)), 0.044, Color("6a5236").lerp(Color("16100c"), smoothstep(0.1, 0.75, t)), 12, 0.056 + 0.012 * sin(PI * (t * 0.8 + 0.2)))
+	for k in 3:
+		var a := TAU * k / 3.0
+		_hbox(st, bas + Vector3(cos(a) * 0.076, -0.08, sin(a) * 0.076), Vector3(0.012, 0.24, 0.012), Color("26211d"))
+	_hcyl(st, bas + Vector3(0, -0.19, 0), 0.05, 0.03, Color("26211d"), 12)
+	for k in 3:      # oturağa kendir bağ
+		_hcyl(st, dip + Vector3(0, 0.03 + k * 0.022, 0), 0.043, 0.02, Color("9a835e"), 10)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 0.9
+	mi.material_override = m
+	mi.name = "MesaleSirik"
+	kok.add_child(mi)
 
 
 func _make_yakovos() -> Person:
