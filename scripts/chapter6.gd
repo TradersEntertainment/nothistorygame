@@ -1573,8 +1573,8 @@ func _hand_to(npc: String, item: String) -> Person:
 ## Model Tolga'nın önünden karşıdakinin eline geçer (Person: receive_item; Soldier: rig.hold_item).
 func _pass_to(node: Node3D, model: Node3D) -> void:
 	var from := player.camera.global_transform * Vector3(0.05, -0.2, -0.6)
-	if node is Person:
-		await (node as Person).receive_item(model, from)
+	if node is Person:      # elden ele (eşya havada uçuyordu)
+		await Handover.pass_to(self, player, node, model)
 	elif node is Soldier and (node as Soldier).rig:
 		add_child(model)
 		model.global_position = from
@@ -1598,24 +1598,7 @@ func _release(node: Node3D) -> void:
 ## Karşıdaki bir eşyayı uzatır, Tolga alır: eşya önce onun elinde görünür, Tolga'ya doğru gelir, sonra Tolga'nın
 ## elindedir (show_prop kind).
 func _take_from(node: Node3D, model: Node3D, kind: String) -> void:
-	if node is Person and not _instant():
-		var p := node as Person
-		p.hold_item(model, false, false)
-		await _wait(0.9)
-		var gt := model.global_transform
-		model.get_parent().remove_child(model)
-		add_child(model)
-		model.global_transform = gt
-		p.release_item()
-		var tw := create_tween()
-		Handover.audit_distance(model, model.global_position, player.camera.global_transform * Vector3(0.0, -0.25, -0.8))
-		tw.tween_property(model, "global_position", player.camera.global_transform * Vector3(0.0, -0.25, -0.8), 0.4).set_trans(Tween.TRANS_SINE)
-		while tw.is_valid() and tw.is_running():
-			await get_tree().process_frame
-	model.queue_free()
-	Audio.sfx("cloth" if kind == "kaftan" else "paper_tear", -12.0, 1.3)
-	player.show_prop(kind, 1.8)
-	await _wait(1.2)
+	await Handover.take_from(self, player, node, model, kind)      # elden ele (eşya verenin göğsünden kameraya uçuyordu)
 
 
 ## Kaftan giyilir: elden sonra Tolga kendini görür (outfit_view); bayrak ondan sonra yazılırsa _process tekrar oynatmaz.

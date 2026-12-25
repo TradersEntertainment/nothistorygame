@@ -330,6 +330,11 @@ static func fire_ring(parent: Node3D, c: Vector3, n: int, seed: int, lit := true
 	var light: OmniLight3D = null
 	if lit:
 		light = Night.campfire(root, c, 0.8)
+	elif load("res://scripts/level/mutfak.gd").acik():
+		var oc := Node3D.new()
+		oc.position = c
+		root.add_child(oc)
+		load("res://scripts/level/mutfak.gd").yer_ocagi(oc, 0.42, seed, false)
 	else:
 		Props.cyl(root, 0.55, 0.1, c + Vector3(0, 0.05, 0), Color("3a3430"), Vector3.ZERO, 10)
 		for k in 3:
@@ -348,7 +353,11 @@ static func fire_ring(parent: Node3D, c: Vector3, n: int, seed: int, lit := true
 		if not standing and k % 3 == 1:
 			# Mızrağı yanında yere yatırılmış
 			var sp := p + Vector3(sin(a + 0.6), 0, cos(a + 0.6)) * 0.55
-			Props.cyl(root, 0.022, 2.5, sp + Vector3(0, 0.05, 0), Color("6a4a2c"), Vector3(90, rad_to_deg(a + 0.6 + PI * 0.5), 0), 5)
+			var yer := Vector3(sin(a + 0.6 + PI * 0.5), 0, cos(a + 0.6 + PI * 0.5)) * 1.2
+			if EsyaModel.var_mi("silah/silah_mizrak"):
+				load("res://scripts/level/mutfak.gd").coklu(root, "silah/silah_mizrak", [load("res://scripts/level/mutfak.gd").direk(sp - yer + Vector3(0, 0.03, 0), sp + yer + Vector3(0, 0.03, 0), 0.045)])
+			else:
+				Props.cyl(root, 0.022, 2.5, sp + Vector3(0, 0.05, 0), Color("6a4a2c"), Vector3(90, rad_to_deg(a + 0.6 + PI * 0.5), 0), 5)
 		d.set_meta("fire_ring", true)
 	return light
 
