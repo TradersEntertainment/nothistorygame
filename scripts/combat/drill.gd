@@ -72,6 +72,7 @@ func setup(p_scene: Node3D, p_hud: Hud, p_player: Player, p_yard: TrainingYard, 
 func _process(delta: float) -> void:
 	_t += delta
 	_bark_t = maxf(0.0, _bark_t - delta)
+	_halkada_tut(delta)
 	if _snap_dir != "":
 		_snap_watch()
 
@@ -187,6 +188,20 @@ func place_player(local: Vector3, look: Node3D) -> void:
 		player.global_position = to
 		if look:
 			player.face(look.global_position + Vector3(0, 1.45, 0))
+
+
+## Dövüşürken geri itilen arkadaş halkanın içinde kalır: itile itile kenara varıyor, bacağı ip kazığının ve samanın içine
+## giriyordu. Yalnız yeri düzeltilir (vuruş, süre, can aynı); halkanın dışına yürüyen (selama gelen) kişiye dokunmaz.
+const HALKA_PAY := 1.6
+
+func _halkada_tut(delta: float) -> void:
+	if duel == null or not duel.active or partner == null or not is_instance_valid(partner) or not partner.is_inside_tree() or partner.state == Duelist.St.DEAD:
+		return
+	var l := yard.to_local(partner.global_position) - TrainingYard.RING
+	l.y = 0.0
+	var d := l.length()
+	if d > TrainingYard.RING_R - HALKA_PAY and d < TrainingYard.RING_R + 0.6:
+		partner.global_position -= yard.global_transform.basis * (l / d) * minf(d - TrainingYard.RING_R + HALKA_PAY, 2.5 * delta)
 
 
 func _home_partner() -> void:
