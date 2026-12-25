@@ -109,14 +109,22 @@ static func _goster(hud: Node, ad: String, no: int, gecikme: float) -> void:
 	damga.size = damga.get_combined_minimum_size()
 	damga.pivot_offset = damga.size * 0.5
 	damga.rotation = -0.14
-	var x := vs.x - en - 34.0 * k
+	var hiz := 0.2 if GameState.autotest else 1.0
+	if gecikme > 0.0:
+		await hud.get_tree().create_timer(gecikme * hiz, false).timeout
+		if not is_instance_valid(kart):
+			return
+	# Sağda Tarih Defteri sayfası açıksa tutanak soldan gelir (üstüne binip yazısını örtüyordu)
+	var sayfa = hud.get("_lore_panel")
+	var sol: bool = is_instance_valid(sayfa) and (sayfa as Control).visible
+	var x := 34.0 * k if sol else vs.x - en - 34.0 * k
+	var dis := -en - 60.0 if sol else vs.x + 60.0
 	var y := clampf(vs.y * 0.44 - boy.y * 0.5, vs.y * 0.17, vs.y * 0.6)
-	kart.position.y = y
+	kart.position = Vector2(dis, y)
 	damga.position = Vector2(x + en - damga.size.x - 16.0 * k, y + boy.y - damga.size.y - 12.0 * k)
 	damga.scale = Vector2.ONE * 2.4
-	var hiz := 0.2 if GameState.autotest else 1.0
 	var tw := kat.create_tween()
-	tw.tween_interval(0.01 + gecikme * hiz)
+	tw.tween_interval(0.01)
 	tw.tween_callback(func(): Audio.sfx("paper_tear", -14.0, 1.25))
 	tw.tween_property(kart, "position:x", x, 0.45 * hiz).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(kart, "rotation", 0.022, 0.45 * hiz)
@@ -130,8 +138,8 @@ static func _goster(hud: Node, ad: String, no: int, gecikme: float) -> void:
 	tw.tween_property(kart, "rotation", 0.035, 0.05 * hiz)
 	tw.tween_property(kart, "rotation", 0.022, 0.1 * hiz)
 	tw.tween_interval(4.2 * hiz)
-	tw.tween_property(kart, "position:x", vs.x + 60.0, 0.4 * hiz).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(damga, "position:x", vs.x + 60.0 + en - damga.size.x - 16.0 * k, 0.4 * hiz).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(kart, "position:x", dis, 0.4 * hiz).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(damga, "position:x", dis + en - damga.size.x - 16.0 * k, 0.4 * hiz).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(kat.queue_free)
 
 

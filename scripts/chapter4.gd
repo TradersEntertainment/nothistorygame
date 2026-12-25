@@ -125,7 +125,7 @@ func _process(delta: float) -> void:
 		var on: bool = not GameState.flags.get("fez", true)
 		GameState.flags["fez"] = on
 		hud.set_fez(on)
-	if phase not in ["done", "vista", "intro"] and Input.is_action_just_pressed("red_button"):
+	if phase not in ["done", "vista", "intro"] and hud._pressed("red_button"):      # haritayı kapatan B sayılmaz
 		_red_after_warranty()
 	match phase:
 		"sneak":
@@ -476,7 +476,9 @@ func _item_cost(item: String) -> void:
 			GameState.spend("chickpeas", "guards_leb_4a")
 			GameState.flags["guards_got_leb"] = true      # 7: "Bize de leblebi getirdi" yalnız bu yolda
 		"cologne": GameState.spend("cologne", "guards_cologne_4a")
-		"cube": GameState.give("cube", "guards", "cube_huseyin_4a")
+		"cube":
+			GameState.flags["cube_one_face"] = false      # "...Daha kötü oldu": küp karışık kalır, yüzü Hüseyin sonra çözer
+			GameState.give("cube", "guards", "cube_huseyin_4a")
 
 
 ## Verilen eşya nöbetçinin elinde görünür (termos ikisinde, küp Hüseyin'de); Tolga'nın eli kumandaya döner.
@@ -999,13 +1001,13 @@ func _throw(zorla := false) -> void:
 	var target := player.global_position + lead
 	if zorla:
 		target += Vector3(1.3, 0, -1.3 if target.z > -1.5 else 1.3)
-		if _kapida():      # duran oyuncunun baktığı yere: halkayı ve tavuğu görür
+		if _kapida():      # duran oyuncunun baktığı yere, altyazı kutusunun üstünde kalacak uzaklığa: halkayı ve tavuğu görür
 			var bak := -player.camera.global_transform.basis.z
-			target = player.global_position + Vector3(bak.x, 0, bak.z).normalized() * 2.4
-			if target.x > SeaWalls.GATE_X + 0.4 or target.z > -0.4:
-				target = player.global_position + Vector3(-1.6, 0, -0.8)
-	target.x = clampf(target.x, -3.0, SeaWalls.GATE_X + 1.0)
+			target = player.global_position + Vector3(bak.x, 0, bak.z).normalized() * 3.6
+	target.x = clampf(target.x, -3.0, SeaWalls.GATE_X + (2.3 if zorla else 1.0))
 	target.z = clampf(target.z, SeaWalls.WALL_Z + 0.5, -0.4)
+	if zorla and Vector2(target.x - player.global_position.x, target.z - player.global_position.z).length() < 1.2:
+		target.x = player.global_position.x - 1.6
 	target.y = SeaWalls.QUAY_Y + 0.02
 	var marker := Props.ring(walls, 0.45, 0.6, target + Vector3(0, 0.02, 0), Color("ff3b30"), Vector3.ZERO, 2.0)
 	marker.material_override = Props.mat(Color("ff3b30"), 2.0, false, "", false)
@@ -1084,6 +1086,7 @@ func _throw(zorla := false) -> void:
 				sinerji.follow = player
 			GameState.flags["sinerji"] = true
 			_sinerji_soz = true
+			Audio.sfx("chicken", -10.0, 1.1)
 		else:
 			var back := create_tween()
 			back.tween_property(c, "global_position", Vector3(target.x + 1.0, target.y, SeaWalls.WALL_Z + 0.3), 0.8)
