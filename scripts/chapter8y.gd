@@ -794,6 +794,20 @@ func _build_field() -> void:
 	goat.zemin = Callable(self, "_gy")      # 0.99.126: ova yeni surda 3,5 m aşağıda (keçi havada yürüyordu)
 	add_child(goat)
 	# Kovalanmaz (kaçarken kaldırdığı toz bulutu yürüyüşü örtüyordu); kendi alanında otlar
+	_kargalar()
+
+
+## Ölü bölgenin kargaları: döküntünün başında eşinir, Tolga yaklaşınca havalanır (uzun yürüyüşte bakacak canlı bir şey)
+func _kargalar() -> void:
+	const KUS := preload("res://scripts/level/kus_suru.gd")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 881
+	for g: Array in [[Vector2(-8.6, 60.5), 5], [Vector2(-5.4, 70.5), 4], [Vector2(5.0, 91.5), 6]]:
+		var y: Array = []
+		for i in int(g[1]):
+			var c: Vector2 = g[0] + Vector2(rng.randf_range(-1.7, 1.7), rng.randf_range(-1.7, 1.7))
+			y.append(Vector3(c.x, _gy(c.x, c.y), c.y))
+		KUS.kur(self, y, {"tur": "karga", "ur": 6.0, "seed": int(g[1]) * 31})
 
 
 ## Yere saplı oklar: üç çeşit (tam ok, kısa/dik saplanmış, kırılmış yatık), kümeler hâlinde (yaylım ateşinin düştüğü yer)
