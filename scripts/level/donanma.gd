@@ -760,7 +760,7 @@ static func venedik_sancagi(parent: Node3D, ust: Vector3, yon: Vector3, L := 1.7
 static func fici_yatik(parent: Node3D, pos: Vector3, r: float, h: float, renk := Color("7a5634"), eksen := Vector3(90, 0, 0)) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "Fici"
-	mi.mesh = Props.fici_ag(r, h, renk)
+	mi.mesh = fici_ince(absi(int(pos.x * 7.0 + pos.y * 11.0 + pos.z * 5.0)) % 2, r, h, renk)
 	mi.material_override = Props.fici_mat()
 	mi.position = pos
 	mi.rotation_degrees = eksen
@@ -1294,6 +1294,18 @@ void fragment() {
 """
 static var _kopuk_s: Shader
 
+## Kıyı köpüğünün malzemesi: toprağın üstüne serilen şeride verilir, köpük suyun değdiği çizgiyi kendisi bulur (su_y dünya y'si)
+static func kopuk_mat(su_y: float, dalga: float) -> ShaderMaterial:
+	if _kopuk_s == null:
+		_kopuk_s = Shader.new()
+		_kopuk_s.code = KOPUK_SH
+	var km := ShaderMaterial.new()
+	km.shader = _kopuk_s
+	km.set_shader_parameter("su_y", su_y)
+	km.set_shader_parameter("dalga", dalga)
+	return km
+
+
 ## Suya inen kumsal (düz levha yerine): kuru topraktan ıslak kuma koyulaşan, kıvrımlı kenarlı yatık yüzey; kıyıda ileri geri
 ## giden köpük. Kıyı x boyunca, su +z yönünde. z_su: su çizgisinin ortalama yeri, su_y: su yüzü, kuru: üstteki toprak rengi.
 ## egri(x): su çizgisine eklenen kayma (burun, koy). Döndürür: yüzeyin yüksekliği (x, z → y, parent uzayı)
@@ -1314,13 +1326,7 @@ static func kumsal(parent: Node3D, x0: float, x1: float, z0: float, z_su: float,
 		return c.darkened(0.06 + 0.06 * nz.get_noise_2d(x * 11.0, z * 11.0))
 	var nx := clampi(int((x1 - x0) / 0.9), 8, 260)
 	parent.add_child(LowPoly.terrain(x0, x1, z0, z_su + 3.6, nx, 12, hf, cf))
-	if _kopuk_s == null:
-		_kopuk_s = Shader.new()
-		_kopuk_s.code = KOPUK_SH
-	var km := ShaderMaterial.new()
-	km.shader = _kopuk_s
-	km.set_shader_parameter("su_y", su_y + (parent.global_position.y if parent.is_inside_tree() else 0.0))
-	km.set_shader_parameter("dalga", dalga)
+	var km := kopuk_mat(su_y + (parent.global_position.y if parent.is_inside_tree() else 0.0), dalga)
 	var ag := Gemi.Ag.new()
 	var n := nx
 	for i in n + 1:
@@ -1724,6 +1730,133 @@ static func sepet_toplu(parent: Node3D, l: Array) -> void:
 		mi.name = "OrguSepet" if m == _sepet_ag else "SepetMeyve"
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		mi.visibility_range_end = 110.0
+
+
+## Üst üste sarılmış halat kangalı (kat: sarım katı; her katta dış ve iç halka), ucu yere sarkıp uzar. Tek katlı sarmal
+## yerde yassı paspas gibi duruyordu
+static func kangal(parent: Node3D, p: Vector3, r := 0.5, kat := 4, kal := 0.05, renk := Color("b89a6a"), yon := 0.0) -> MeshInstance3D:
+	var yol: Array = []
+	var N := 20
+	for j in kat:
+		for i in N * 2:
+			var t := float(i) / N      # 0..2: önce bir halka, sonra öteki
+			var ic := smoothstep(0.86, 1.14, t)
+			if j % 2 == 1:
+				ic = 1.0 - ic
+			var a := yon + (j * 2 + t) * TAU
+			var rr := r - ic * kal * 1.95 + 0.3 * kal * sin(a * 2.0 + j * 1.9) + 0.2 * kal * sin(a * 5.0 + j)
+			yol.append(p + Vector3(cos(a) * rr, kal * (1.0 + 1.72 * j) + 0.22 * kal * sin(a * 3.0 + j * 2.3), sin(a) * rr))
+	var b := Basis(Vector3.UP, -yon)
+	for q: Vector3 in [Vector3(r + kal * 1.2, kal * (1.72 * kat - 1.2), r * 0.42), Vector3(r + kal * 2.3, kal * 0.95 * kat, r * 0.7), Vector3(r + kal * 3.2, kal, r * 1.05), Vector3(r * 1.12 + kal * 2.0, kal, r * 1.6), Vector3(r * 0.8, kal, r * 2.15), Vector3(r * 0.65, kal, r * 2.7)]:
+		yol.append(p + b * q)
+	var mi := MeshInstance3D.new()
+	mi.name = "Kangal"
+	mi.set_meta("no_walk", true)
+	mi.mesh = Stage.rope_mesh(yol, kal, renk)
+	mi.material_override = Stage.rope_material()
+	parent.add_child(mi)
+	return mi
+
+
+## Yakından bakılan fıçı: 22 tahta, yuvarlak kapak (Props.fici_ag'ın kapağı köşeli, tahtası kabaydı). tur: 0 düz kapak ve
+## yanında tıkaç, 1 kapağında kuşak tahtası, 2 ağzı açık, içi katran
+static var _fici_ince := {}
+static func fici_ince(tur: int, r := 0.41, h := 1.2, renk := Color("6b4a2e")) -> ArrayMesh:
+	var key := "%d|%.3f|%.3f|%s" % [tur, r, h, renk.to_html()]
+	if _fici_ince.has(key):
+		return _fici_ince[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 900 + tur
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dort := func(p: Array, n: Array, k: Color) -> void:
+		for u: Array in [[0, 1, 2], [0, 2, 3]]:
+			var ters: bool = ((p[u[1]] as Vector3) - p[u[0]]).cross((p[u[2]] as Vector3) - p[u[0]]).dot(n[u[0]]) > 0.0
+			for i: int in ([u[0], u[2], u[1]] if ters else u):
+				st.set_color(k)
+				st.set_normal(n[i])
+				st.add_vertex(p[i])
+	var yar := func(v: float) -> float: return r * (0.985 - 0.115 * v * v)
+	var hal := func(a: float, rr: float, y: float) -> Vector3: return Vector3(cos(a) * rr, y, sin(a) * rr)
+	const N := 22
+	var dv := [-1.0, -0.66, -0.33, 0.0, 0.33, 0.66, 1.0]
+	var pay := [0.0, 0.07, 0.93, 1.0]
+	var dr := [0.976, 1.0, 1.0, 0.976]
+	for i in N:
+		var ton := renk.darkened(rng.randf() * 0.24).lightened(rng.randf() * 0.08)
+		for j in 6:
+			for y in 3:
+				var p: Array = []
+				var n: Array = []
+				for k: Array in [[y, j], [y + 1, j], [y + 1, j + 1], [y, j + 1]]:
+					var a := TAU * (i + float(pay[k[0]])) / N
+					var v: float = dv[k[1]]
+					p.append(hal.call(a, float(yar.call(v)) * float(dr[k[0]]), v * h * 0.5))
+					n.append(Vector3(cos(a), 0.2 * v, sin(a)).normalized())
+				dort.call(p, n, ton.darkened(0.42 if y != 1 else (0.1 if j == 0 else 0.0)))
+		var a0 := TAU * i / N
+		var a1 := TAU * (i + 1) / N
+		var am := (a0 + a1) * 0.5
+		for s: float in [-1.0, 1.0]:
+			var ro: float = float(yar.call(1.0)) * 0.99
+			var ri := ro - 0.026
+			var yy := s * h * 0.5
+			var de := 0.3 if tur == 2 and s > 0.0 else 0.045
+			var yk := [Vector3(0, s, 0), Vector3(0, s, 0), Vector3(0, s, 0), Vector3(0, s, 0)]
+			dort.call([hal.call(a0, ro, yy), hal.call(a1, ro, yy), hal.call(a1, ri, yy), hal.call(a0, ri, yy)], yk, ton.lightened(0.08))
+			var ice := -Vector3(cos(am), 0, sin(am))
+			dort.call([hal.call(a0, ri, yy), hal.call(a1, ri, yy), hal.call(a1, ri, yy - s * de), hal.call(a0, ri, yy - s * de)], [ice, ice, ice, ice], ton.darkened(0.45))
+	var rk: float = float(yar.call(1.0)) * 0.99 - 0.024
+	for s: float in [-1.0, 1.0]:
+		var acik := tur == 2 and s > 0.0
+		var ky := s * (h * 0.5 - (0.3 if acik else 0.045))
+		var ust := [Vector3(0, s, 0), Vector3(0, s, 0), Vector3(0, s, 0), Vector3(0, s, 0)]
+		for k in 6:
+			var tk := Color("14110f") if acik else renk.darkened(0.05 + rng.randf() * 0.22)
+			for m in 7:      # 0 ve 6: tahtanın derze inen koyu kenarı
+				var x0: float = -rk + 2.0 * rk * (k + [0.0, 0.03, 0.22, 0.41, 0.59, 0.78, 0.97][m]) / 6.0
+				var x1: float = -rk + 2.0 * rk * (k + [0.03, 0.22, 0.41, 0.59, 0.78, 0.97, 1.0][m]) / 6.0
+				var z0 := sqrt(maxf(rk * rk - x0 * x0, 0.0))
+				var z1 := sqrt(maxf(rk * rk - x1 * x1, 0.0))
+				dort.call([Vector3(x0, ky, -z0), Vector3(x1, ky, -z1), Vector3(x1, ky, z1), Vector3(x0, ky, z0)], ust, tk if acik else tk.darkened(0.55 if m in [0, 6] else 0.0))
+	var dm := Color("4a4644")
+	for v: float in [-0.93, -0.72, -0.36, 0.36, 0.72, 0.93]:
+		var bh := (0.05 if absf(v) > 0.8 else 0.036) / h
+		var dk := dm.darkened(rng.randf() * 0.25).lerp(Color("5e4436"), rng.randf() * 0.4)
+		for i in 28:
+			var a0 := TAU * i / 28.0
+			var a1 := TAU * (i + 1) / 28.0
+			var n0 := Vector3(cos(a0), 0, sin(a0))
+			var n1 := Vector3(cos(a1), 0, sin(a1))
+			var ra: float = float(yar.call(v - bh)) + 0.007
+			var rb: float = float(yar.call(v + bh)) + 0.007
+			var ya := (v - bh) * h * 0.5
+			var yb := (v + bh) * h * 0.5
+			dort.call([hal.call(a0, ra, ya), hal.call(a1, ra, ya), hal.call(a1, rb, yb), hal.call(a0, rb, yb)], [n0, n1, n1, n0], dk)
+			dort.call([hal.call(a0, rb, yb), hal.call(a1, rb, yb), hal.call(a1, rb - 0.02, yb), hal.call(a0, rb - 0.02, yb)], [Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP], dk.lightened(0.1))
+			dort.call([hal.call(a0, ra, ya), hal.call(a1, ra, ya), hal.call(a1, ra - 0.02, ya), hal.call(a0, ra - 0.02, ya)], [Vector3.DOWN, Vector3.DOWN, Vector3.DOWN, Vector3.DOWN], dk.darkened(0.3))
+	if tur == 1:      # kapağı tutan kuşak tahtası (iki ucu çemberin altında)
+		for s: float in [-1.0, 1.0]:
+			var y0 := s * (h * 0.5 - 0.045)
+			var y1 := s * (h * 0.5 - 0.014)
+			var L := rk * 0.97
+			var tk := renk.lightened(0.05)
+			dort.call([Vector3(-L, y1, -0.05), Vector3(L, y1, -0.05), Vector3(L, y1, 0.05), Vector3(-L, y1, 0.05)], [Vector3(0, s, 0), Vector3(0, s, 0), Vector3(0, s, 0), Vector3(0, s, 0)], tk)
+			for z: float in [-0.05, 0.05]:
+				var nz := Vector3(0, 0, signf(z))
+				dort.call([Vector3(-L, y0, z), Vector3(L, y0, z), Vector3(L, y1, z), Vector3(-L, y1, z)], [nz, nz, nz, nz], tk.darkened(0.3))
+	else:      # karnında ahşap tıkaç
+		for i in 10:
+			var a0 := TAU * i / 10.0
+			var a1 := TAU * (i + 1) / 10.0
+			var x := r + 0.012
+			var c0 := Vector3(0, cos(a0) * 0.032, sin(a0) * 0.032)
+			var c1 := Vector3(0, cos(a1) * 0.032, sin(a1) * 0.032)
+			dort.call([Vector3(x, 0, 0), Vector3(x, 0, 0) + c0, Vector3(x, 0, 0) + c1, Vector3(x, 0, 0)], [Vector3.RIGHT, Vector3.RIGHT, Vector3.RIGHT, Vector3.RIGHT], Color("b08a58"))
+			dort.call([Vector3(r - 0.02, 0, 0) + c0, Vector3(r - 0.02, 0, 0) + c1, Vector3(x, 0, 0) + c1, Vector3(x, 0, 0) + c0], [c0.normalized(), c1.normalized(), c1.normalized(), c0.normalized()], Color("8a683e"))
+	var m2 := st.commit()
+	_fici_ince[key] = m2
+	return m2
 
 
 ## Dövme demir çapa, yere yatık: gövde yerel +z boyunca (1,7 m), kollar +z ucunda x yönünde, ağaç çiposu halka ucunda dik

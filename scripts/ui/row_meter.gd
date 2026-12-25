@@ -50,6 +50,10 @@ func _process(delta: float) -> void:
 	var p := get_parent()
 	var up: bool = p != null and p.has_method("is_talking") and p.is_talking()
 	offset_top = -260.0 if up else -150.0
+	# İki satırlık ani uyarı kutusu göstergenin üstüne biniyordu: kutu uzunsa gösterge hemen altına iner
+	var uy: Control = p.get("_qte") if p != null else null
+	if uy and uy.visible and not up:
+		offset_top = clampf(uy.get_global_rect().end.y + 8.0 - get_viewport_rect().size.y, -150.0, -62.0)
 	offset_bottom = offset_top + 54.0
 	var before := phase
 	phase = fmod(phase + delta / PERIOD, 1.0)

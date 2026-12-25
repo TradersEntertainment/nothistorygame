@@ -459,19 +459,25 @@ static func fici_dagi(fici: Array, yer: Transform3D, tur: int, t := 0) -> Array:
 ## Kıyı istifleri: çemberli gerçek fıçılar tek örnekli çizim, kalaslar tek ağ. kalas: [yer, boy, konum, renk, egim]
 static func _yigin(parent: Node3D, fici: Array, kalas: Array) -> void:
 	if not fici.is_empty():
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = Props.fici_ag(0.41, 1.2, WOOD)
-		mm.instance_count = fici.size()
+		# Hepsi aynı modelin kopyasıydı, kapağı köşeliydi: iki ayrı ince fıçı (tıkaçlı ve kuşak tahtalı), beş ton
+		var ayri := [[], []]
 		for i in fici.size():
-			mm.set_instance_transform(i, fici[i])
-			mm.set_instance_color(i, [Color.WHITE, Color(0.9, 0.86, 0.8), Color(1.0, 0.9, 0.76), Color(0.7, 0.66, 0.62), Color(0.82, 0.8, 0.78)][(i * 7 + i / 5) % 5])      # yeni, eski, katranlı
-		var mi := MultiMeshInstance3D.new()
-		mi.name = "FiciDagi"
-		mi.multimesh = mm
-		mi.material_override = Props.fici_mat()
-		parent.add_child(mi)
+			(ayri[(i * 5 + i / 3) % 2] as Array).append(i)
+		for tur in 2:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = DON.fici_ince(tur, 0.41, 1.2, WOOD)
+			mm.instance_count = (ayri[tur] as Array).size()
+			for n in mm.instance_count:
+				var i: int = ayri[tur][n]
+				mm.set_instance_transform(n, fici[i])
+				mm.set_instance_color(n, [Color.WHITE, Color(0.9, 0.86, 0.8), Color(1.0, 0.9, 0.76), Color(0.7, 0.66, 0.62), Color(0.82, 0.8, 0.78)][(i * 7 + i / 5) % 5])      # yeni, eski, katranlı
+			var mi := MultiMeshInstance3D.new()
+			mi.name = "FiciDagi"
+			mi.multimesh = mm
+			mi.material_override = Props.fici_mat()
+			parent.add_child(mi)
 	var l: Array = []
 	for k: Array in kalas:
 		var yer: Transform3D = k[0]

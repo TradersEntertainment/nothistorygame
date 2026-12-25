@@ -21,6 +21,8 @@ uniform float glint = 0.8;
 // Akarsu: kırışıklık ve pırıltı akış yönünde kayar; akıntı yönünde uzamış köpük çizgileri (0: kapalı, deniz)
 uniform vec2 flow = vec2(0.0, 0.0);
 uniform float streaks = 0.0;
+// Rüzgârın kırdığı dalga tepelerinde seyrek köpük (durgun dere ve göllerde kendiliğinden kapanır)
+uniform float kopuk = 0.5;
 
 varying vec3 world_pos;
 varying float wave;
@@ -64,21 +66,34 @@ void fragment() {
 	// İnce kırışıklıklar: dünya koordinatında küçük dalgacıkların eğimi normale eklenir
 	vec2 q = world_pos.xz - flow * TIME;
 	float t = TIME;
-	// ASCI 44: üç sinüsün eğimi denizi kaplayan düzenli koyu benek (leopar deseni) veriyordu. Yönleri ve boyları ayrı yedi
-	// dalgacık, gürültüyle bükülmüş zeminde; piksele sığmayan dalgacık söner (uzakta kaynama yok), rüzgâr öbek öbek eser
-	vec2 bk = q + (vec2(vnoise(q * 0.13 + t * 0.06), vnoise(q * 0.13 + 19.7 - t * 0.05)) - 0.5) * 7.0;
+	// ASCI 44: dalgacıklar 7 m'lik gürültüyle bükülüyordu: yüzey ağaç damarı gibi uzamış gri lekelere katlanıyordu (plastik
+	// deniz). Şimdi sivri tepeli on bir dalgacık (9 m'den 25 cm'ye), her biri bir sonrakini tepesine doğru çeker; piksele
+	// sığmayan söner (uzakta kaynama yok, iş de azalır), rüzgâr öbek öbek eser
+	vec2 bk = q + (vec2(vnoise(q * 0.11 + t * 0.05), vnoise(q * 0.11 + 19.7 - t * 0.04)) - 0.5) * 1.6;
 	float px = max(length(dFdx(q)), length(dFdy(q)));
+	float ruzgar = 0.55 + 0.9 * vnoise(q * 0.03 + t * 0.02);
 	vec2 egim = vec2(0.0);
-	float kk = 0.75;
-	for (int i = 0; i < 7; i++) {
+	float tepe = 0.0;
+	float kk = 1.05;
+	float ag = 0.42;
+	for (int i = 0; i < 11; i++) {
+		float son = 1.0 - smoothstep(0.35, 1.4, kk * px);
+		if (son <= 0.0) {
+			break;
+		}
 		float fi = float(i);
-		float aci = 0.9 + sin(fi * 2.399 + 0.7) * 1.25;
+		float aci = 0.9 + sin(fi * 2.399 + 0.7) * 1.35;
 		vec2 yn = vec2(cos(aci), sin(aci));
-		egim += yn * cos(dot(yn, bk) * kk - t * sqrt(kk) * 1.7 + fi * 1.9) * (1.0 - smoothstep(0.35, 1.4, kk * px));
-		kk *= 1.62;
+		float fz = dot(yn, bk) * kk - t * sqrt(kk) * 1.9 + fi * fi * 1.7;
+		float e = exp(sin(fz) - 1.0);
+		float d = e * cos(fz) * ag;
+		egim += yn * d * son;
+		bk -= yn * d * 0.4 / kk;
+		tepe += e * ag * son * step(fi, 4.5);
+		kk *= 1.4;
+		ag = i < 4 ? ag * 1.24 : ag * 0.93;      // uzun dalga hafif: yatay bakışta uzamış leke olmasın
 	}
-	float ruzgar = 0.45 + 1.1 * vnoise(q * 0.035 + t * 0.02);
-	egim *= 0.075 * ruzgar;
+	egim *= 0.42 * ruzgar;
 	vec3 rip_w = normalize(vec3(-egim.x, 1.0, -egim.y));
 	vec3 rip_v = normalize((VIEW_MATRIX * vec4(rip_w, 0.0)).xyz);
 	NORMAL = normalize(mix(NORMAL, rip_v, ripple));
@@ -94,6 +109,8 @@ void fragment() {
 		vec3 col = mix(shallow_color.rgb, deep_color.rgb, dist);
 		// Dalga tepeleri biraz açık
 		col = mix(col, shallow_color.rgb * 1.25, smoothstep(0.6, 1.3, wave) * 0.5);
+		col = mix(col, shallow_color.rgb * 1.2, smoothstep(1.5, 2.7, tepe) * 0.35);
+		col *= 0.88 + 0.16 * ruzgar;
 		// Kıyı köpüğü: kıyı çizgisine yakın, dalgayla titreşen şerit
 		float to_shore = world_pos.z - shore_z;
 		float foam = smoothstep(foam_width, 0.0, abs(to_shore + sin(world_pos.x * 0.4 + TIME * 1.5) * 0.8));
@@ -104,10 +121,23 @@ void fragment() {
 			float n = vnoise(sq) * 0.65 + vnoise(sq * 2.3 + 7.1) * 0.35;
 			col = mix(col, foam_color.rgb, smoothstep(0.66, 0.86, n) * streaks);
 		}
+		// Kırılan tepeler: rüzgâra dik, parçalı, kısa köpük çizgileri
+		float kg = kopuk * smoothstep(0.1, 0.3, wave_height);
+		if (kg > 0.0) {
+			vec2 rz = vec2(dot(q, vec2(0.62, 0.78)), dot(q, vec2(-0.78, 0.62)));
+			float obek = vnoise(vec2(rz.x * 0.34 - t * 0.35, rz.y * 0.12 + 3.0)) * 0.7 + vnoise(rz * vec2(0.9, 0.35) - vec2(t * 0.5, 0.0)) * 0.3;
+			float parca = vnoise(q * 3.1 + t * 0.3) * 0.6 + vnoise(q * 7.3 - t * 0.4) * 0.4;
+			float kir = smoothstep(0.6, 0.76, obek + (tepe - 1.6) * 0.08) * smoothstep(0.42, 0.62, parca);
+			foam = max(foam, kir * kg);
+			col = mix(col, foam_color.rgb, kir * kg);
+		}
 		// Fresnel: uzağa/yatay bakınca su gökyüzünü yansıtır, ayağımızın dibinde derin rengini gösterir
 		vec3 fr_n = normalize(mix(up_n, NORMAL, 0.62));      // yatay bakışta yansıma dalga dalga kapkara/bembeyaz atlamasın
 		float fr = pow(1.0 - clamp(dot(fr_n, VIEW), 0.0, 1.0), 3.0);
-		col = mix(col, sky_tint.rgb, fr * fresnel_strength * (1.0 - foam));
+		// Yansıyan yön göğün neresine bakıyorsa o renk: ufukta açık, tepede koyu mavi (tek düz gri değil)
+		float ry = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, fr_n), 0.0)).y;
+		vec3 gok = mix(sky_tint.rgb * 1.03, sky_tint.rgb * vec3(0.5, 0.71, 0.92), smoothstep(0.06, 0.6, ry));
+		col = mix(col, gok, clamp(fr * fresnel_strength * 1.15, 0.0, 1.0) * (1.0 - foam));
 		// Güneş pırıltısı: seyrek, titreşen parlak noktalar (dalga tepelerinde daha çok)
 		vec2 gq = (world_pos.xz - flow * TIME) * 2.5 + vec2(sin(TIME * 0.7), cos(TIME * 0.6)) * 2.0;
 		vec2 gp = floor(gq);

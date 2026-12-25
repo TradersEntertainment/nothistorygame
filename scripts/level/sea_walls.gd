@@ -122,7 +122,7 @@ func _build_quay() -> void:
 	# Rıhtımda fıçılar, ağlar, halatlar
 	for x in [3.0, 8.5, 12.0]:
 		var fc := MeshInstance3D.new()      # çıtalı, çemberli dik fıçı (düz silindirdi)
-		fc.mesh = Props.fici_ag(0.35, 0.9, Color("7a5634"))
+		fc.mesh = load("res://scripts/level/donanma.gd").fici_ince(0, 0.35, 0.9, Color("7a5634"))
 		fc.material_override = Props.fici_mat()
 		fc.transform = Transform3D(Basis(Vector3.UP, x * 1.7), Vector3(x, QUAY_Y + 0.45, -2.4))
 		add_child(fc)

@@ -148,7 +148,7 @@ func _build() -> void:
 		for z2: float in [-1.4, 0.0, 1.4]:
 			kalas.append([fy.call(spec[0], spec[1]), Vector3(2.1, 0.06, 0.09), Vector3(0, 0.005, z2), Color("5a4028")])
 		dd.solid(Vector3(2.1, 0.25, 3.8), Vector3(-0.02, 0.125, 0))      # istifin içinden yürünmesin (üstüne çıkılır)
-		Stage.rope_coil(self, (fy.call(spec[0], spec[1]) as Transform3D) * Vector3(1.8, 0, 1.4), 0.3, 4.0, 0.028)
+		DON.kangal(self, (fy.call(spec[0], spec[1]) as Transform3D) * Vector3(1.8, 0, 1.4), 0.32, 4, 0.034, Color("b89a6a"), spec[1])
 	dd.at(Vector3(15.4, 0.3, -22.8), 0.4)      # (dülgerin tomruğu tezgâhın altında kalıyordu)
 	dd.solid(Vector3(2.4, 0.86, 0.9), Vector3(0, 0.43, 0))      # tezgâh: üç kalas tabla, dört eğik ayak, üstünde yontulan tahta
 	var ty: Transform3D = fy.call(Vector3(15.4, 0.3, -22.8), 0.4)
@@ -229,7 +229,20 @@ func _build() -> void:
 	# Alanın içi: arkada (çadırların önünde) bekleyen iki bölük, kıyıda iki yanda köprüyü seyreden askerler
 	for sx: float in [-1.0, 1.0]:
 		var c := Vector3(sx * 17.0, GROUND_Y, -27.0)
-		for i in 6:
+		# Soldaki bölük mola vermiş: iki halka oturan, aralarında ayakta birkaç kişi (iki bölük de aynı sıradaydı)
+		if sx < 0.0 and not Scenery.HALK0:
+			var mola: Array = []
+			for h: Array in [[c + Vector3(-2.5, 0, -1.3), 1.25, 5, 0.4], [c + Vector3(2.3, 0, -1.9), 1.15, 4, 1.1]]:
+				for i in int(h[2]):
+					var a := float(h[3]) + TAU * i / float(h[2]) + 0.2 * sin(i * 2.7)
+					var yn := Vector3(sin(a), 0, cos(a))
+					mola.append([Transform3D(Basis(Vector3.UP, atan2(-yn.x, -yn.z)), (h[0] as Vector3) + yn * (float(h[1]) + 0.1 * sin(i * 3.0)))])
+			Crowd.place(self, Scenery.ates_halkasi(mola), true, false)
+			sd.at(c + Vector3(-2.5, 0, -1.3), 0.0).hearth(Vector3.ZERO)
+			sd.at(c + Vector3(2.3, 0, -1.9), 0.3).sacks(Vector3.ZERO)
+			for q: Vector3 in [Vector3(-0.1, 0, -0.2), Vector3(0.5, 0, -1.1), Vector3(-4.6, 0, -0.4), Vector3(4.4, 0, -0.5), Vector3(4.1, 0, -1.5)]:
+				crowd.append([Transform3D(Basis(Vector3.UP, q.x * 1.3), c + q), Color("3a6b3a")])
+		for i in (0 if sx < 0.0 and not Scenery.HALK0 else 6):
 			for j in 3:
 				crowd.append([Transform3D(Basis(Vector3.UP, rng.randf_range(-0.12, 0.12)),
 					c + Vector3((i - 2.5) * 1.4 + rng.randf_range(-0.1, 0.1), 0, -j * 1.5)), Color("3a6b3a") if sx < 0.0 else Color("b3262d")])
@@ -404,8 +417,15 @@ func _is_alani(fici: Array, kalas: Array) -> void:
 			for sz: float in [-0.3, 0.3]:
 				ayak.append([kp + kb * Vector3(sx * 0.86, -0.08, z + sz), kp + kb * Vector3(sx * 0.7, 0.6, z), 0.04])
 	d.at(kp, 0.95).solid(Vector3(1.7, 1.5, 4.4), Vector3(0, 0.75, 0))
-	alet.call(kp + kb * Vector3(1.2, 0, 0.5), kb * Vector3(-1, 0, 0), "brush", "paint", Color("8a6a4a"))
-	alet.call(kp + kb * Vector3(-1.36, 0, -0.5), kb * Vector3(1, 0, 0), "mallet", "hammer", Color("6a4a3a"))
+	alet.call(kp + kb * Vector3(1.2, 0, 0.5), kb * Vector3(-1, 0, 0), "hammer", "hammer", Color("8a6a4a"))      # fırçalı duruşta el boş kalıyordu
+	alet.call(kp + kb * Vector3(-1.36, 0, -0.5), kb * Vector3(1, 0, 0), "hammer", "hammer", Color("6a4a3a"))
+	# Kalafat demirleri tekneye çakılı, zift kabı ve üstüpü tomarı sehpanın dibinde
+	var demir: Array = []
+	for z: float in [0.12, 0.34, -0.7]:
+		demir.append([kp + kb * Vector3(0.6 if z > 0.0 else -0.6, 1.04, z), kp + kb * Vector3(0.84 if z > 0.0 else -0.84, 1.12, z + 0.03), 0.014])
+	MU.direkler(self, demir, Color("4a4644"), 1833)
+	DON.kangal(self, kp + kb * Vector3(-1.5, 0, 0.5), 0.15, 3, 0.026, Color("a08a60"), 1.0)
+	Stage._st_bucket(self, kp + kb * Vector3(-1.35, 0, -1.25), Color("1a1612"))
 	Stage._st_bucket(self, kp + kb * Vector3(1.3, 0, -0.35), Color("1a1612"))
 	DON.Gemi.kurekler(self, [[kp + kb * Vector3(-2.5, 0.05, -1.7), kp + kb * Vector3(-2.35, 0.05, 1.6)], [kp + kb * Vector3(-2.7, 0.05, -1.5), kp + kb * Vector3(-2.75, 0.05, 1.8)]], 0.03, Color("9a7a50"))
 	# Çemberi çakılan fıçı: iki takozun üstünde yatık, iki yanında tokmaklı iki fıçıcı; yanında bitmişler
@@ -414,12 +434,19 @@ func _is_alani(fici: Array, kalas: Array) -> void:
 	fici.append(Transform3D(fb * Basis(Vector3.RIGHT, PI * 0.5), fp + Vector3(0, 0.47, 0)))
 	for z: float in [-0.36, 0.36]:
 		kalas.append([Transform3D(fb, fp), Vector3(1.0, 0.09, 0.12), Vector3(0, 0.03, z), Color("5a4028")])
-	alet.call(fp + fb * Vector3(0.92, 0, 0.2), fb * Vector3(-1, 0, 0), "mallet", "hammer", Color("8a6a4a"))
-	alet.call(fp + fb * Vector3(-0.92, 0, -0.25), fb * Vector3(1, 0, 0), "mallet", "hammer", Color("6a4a3a"))
+	alet.call(fp + fb * Vector3(0.92, 0, 0.2), fb * Vector3(-1, 0, 0), "hammer", "hammer", Color("8a6a4a"))      # tokmağın başı kütük kadardı
+	alet.call(fp + fb * Vector3(-0.92, 0, -0.25), fb * Vector3(1, 0, 0), "hammer", "hammer", Color("6a4a3a"))
 	d.at(fp, 0.35).solid(Vector3(0.9, 0.9, 1.3), Vector3(0, 0.45, 0))
 	for i in 3:
 		var q := fp + fb * Vector3(-0.6 + i * 0.88, 0, -1.9 - 0.25 * (i % 2))
-		fici.append(Transform3D(Basis(Vector3.UP, i * 2.0), q + Vector3(0, 0.6, 0)))
+		if i == 1:      # ortadakinin kapağı daha takılmadı: içi ziftlenmiş, kapağı yanına dayalı
+			var af := MeshInstance3D.new()
+			af.mesh = DON.fici_ince(2, 0.41, 1.2, Horn.WOOD)
+			af.material_override = Props.fici_mat()
+			af.transform = Transform3D(Basis(Vector3.UP, 0.7), q + Vector3(0, 0.6, 0))
+			add_child(af)
+		else:
+			fici.append(Transform3D(Basis(Vector3.UP, i * 2.0), q + Vector3(0, 0.6, 0)))
 		d.at(q).solid(Vector3(0.75, 1.2, 0.75), Vector3(0, 0.6, 0))
 	# Katran kazanını karıştıran
 	alet.call(Vector3(-15.0, G, -22.95), Vector3(0, 0, 1), "ladle", "stir", Color("8a6a4a"))
@@ -433,8 +460,17 @@ func _is_alani(fici: Array, kalas: Array) -> void:
 	kisi.append_array(Scenery.ates_halkasi(halka))
 	d.at(at + Vector3(0.6, 0, -3.3), 0.5).firewood(Vector3.ZERO)
 	# Palamar kangalları (köprüyü bağlayan kalın halat)
-	for s: Array in [[Vector3(-9.6, G, -8.6), 0.6, 5.0, 0.055], [Vector3(-8.2, G, -7.7), 0.48, 4.0, 0.05], [Vector3(7.7, G, -14.2), 0.62, 5.0, 0.055], [Vector3(9.1, G, -14.9), 0.5, 4.0, 0.05], [Vector3(-5.6, G, -15.0), 0.55, 4.5, 0.05]]:
-		Stage.rope_coil(self, s[0], s[1], s[2], s[3])
+	for s: Array in [[Vector3(-9.6, G, -8.6), 0.58, 5, 0.055], [Vector3(-8.0, G, -7.6), 0.46, 3, 0.05], [Vector3(7.7, G, -14.0), 0.6, 6, 0.055], [Vector3(9.4, G, -14.9), 0.48, 4, 0.05], [Vector3(-5.6, G, -15.0), 0.54, 4, 0.05]]:
+		DON.kangal(self, s[0], s[1], s[2], s[3], Color("b89a6a").darkened(0.05 * (int(absf((s[0] as Vector3).x)) % 3)), (s[0] as Vector3).x)
+		d.at(s[0]).solid(Vector3(float(s[1]) * 1.7, 0.09 * float(s[2]), float(s[1]) * 1.7), Vector3(0, 0.045 * float(s[2]), 0))
+	# Kampın ortası boştu: çadırların önünde ikinci ocak, başında oturanlar
+	var oo := Vector3(1.6, G, -25.6)
+	d.at(oo, 0.6).hearth(Vector3.ZERO)
+	var halka2: Array = []
+	for a: float in [0.1, 1.2, 2.5, 3.6, 5.2]:
+		var y := Vector3(sin(a), 0, cos(a))
+		halka2.append([yer.call(oo + y * (1.7 + 0.12 * sin(a * 3.0)), -y)])
+	kisi.append_array(Scenery.ates_halkasi(halka2))
 	# Yüklenen kağnı; yanında iki fıçı ve konuşan üç kişi
 	var ka := Vector3(-6.2, G, -23.4)
 	if d.at(ka, 0.5).gmodel("kagni2", Vector3.ZERO, 0.0, GModel.gercek_hedef("kagni2", {"kat": "ahsap", "carpan": 0.9})):
@@ -516,11 +552,84 @@ func _is_alani(fici: Array, kalas: Array) -> void:
 	Nature.ground_detail(self, Rect2(-24.0, -36.0, 48.0, 6.0), "grass", 0.8, 1827, flat)
 	for sx: float in [-1.0, 1.0]:
 		Nature.ground_detail(self, Rect2(sx * 24.6 - 1.4, -30.0, 2.8, 28.0), "grass", 1.1, 1828 + int(sx), flat)
+	_zemin_izleri(flat)
 	# Gidip gelenler: istiften kıyıya fıçı, dülgere kalas
-	for s: Array in [["barrel", Vector3(-20.8, G, -10.4), Vector3(-9.8, G, -6.6), Color("8a6a4a")], ["plank", Vector3(20.6, G, -13.2), Vector3(9.4, G, -12.2), Color("7a5a3a")]]:
+	for s: Array in [["barrel", Vector3(-20.8, G, -10.4), Vector3(-9.8, G, -6.6), Color("8a6a4a")], ["plank", Vector3(20.6, G, -13.2), Vector3(9.4, G, -12.2), Color("7a5a3a")], ["sack", Vector3(-3.6, G, -22.2), Vector3(-2.6, G, -7.4), Color("6a4a3a")]]:
 		var p: Person = Stage._st_person(self, s[3], "turban", s[1])
 		p.carry(s[0])
 		_tasi(p, s[1], s[2])
+
+
+## Zemin (üçüncü tur): bütün alan tek renk çakıldı. Aşınma maskesine ayakla sıkışmış yollar, araba yolunda çamur, ıslak
+## yamalar, ocak dibinde is, istif ve çadır diplerinde kararma boyanır; üstüne teker izi, su birikintisi, kırık tahta, ot öbeği
+func _zemin_izleri(flat: Callable) -> void:
+	var Z: GDScript = load("res://scripts/level/zemin.gd")
+	var yollar: Array = [      # [noktalar, en, kanal, güç]
+		[[Vector2(-12, -34), Vector2(-9.5, -26), Vector2(-3.6, -18), Vector2(-2.4, -10), Vector2(-0.4, -3)], 2.4, Z.YOL, 1.0],
+		[[Vector2(12, -33), Vector2(11.5, -27.6), Vector2(3.2, -21), Vector2(2.0, -11), Vector2(0.6, -3)], 2.2, Z.YOL, 1.0],
+		[[Vector2(-23, -10.9), Vector2(-15.5, -8.4), Vector2(-9, -6.2), Vector2(-1.5, -4.2)], 1.8, Z.YOL, 0.95],
+		[[Vector2(23, -11.5), Vector2(16, -12.9), Vector2(9.4, -12.2), Vector2(4.5, -7.8), Vector2(1, -4)], 1.8, Z.YOL, 0.95],
+		[[Vector2(-23, -4.6), Vector2(-12, -4.0), Vector2(-3, -3.6)], 1.5, Z.YOL, 0.8],
+		[[Vector2(-21, -21.2), Vector2(-14.5, -19.4), Vector2(-8.5, -20.6), Vector2(-3.8, -18.5)], 1.6, Z.YOL, 0.85],
+		[[Vector2(-6.4, -26.5), Vector2(-4.7, -21), Vector2(-3.4, -14), Vector2(-1.9, -8), Vector2(-0.8, -3.6)], 1.5, Z.CAMUR, 0.62],
+		[[Vector2(22.5, -21.3), Vector2(14.5, -13.4), Vector2(8.6, -8.4), Vector2(3.4, -5.4)], 1.4, Z.CAMUR, 0.6]]
+	var ns := FastNoiseLite.new()
+	ns.seed = 1840
+	ns.frequency = 0.17
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 1841
+	var yolda := func(x: float, z: float, pay: float) -> bool:
+		var q := Vector2(x, z)
+		for y: Array in yollar:
+			for i in (y[0] as Array).size() - 1:
+				if Geometry2D.get_closest_point_to_segment(q, y[0][i], y[0][i + 1]).distance_to(q) < float(y[1]) * 0.5 + pay:
+					return true
+		return false
+	var a: Dictionary = Z._sahne
+	if not a.is_empty():
+		for y: Array in yollar:
+			Z.asinma_yol(a, PackedVector2Array(y[0]), y[1], y[2], y[3])
+		# Islak yamalar: su fıçısı, katran kazanı ve kayık altı, kıyıya yakın sızıntı, yolun çukurları
+		for c: Array in [[9.8, -28.4, 1.9], [-12.4, -16.0, 1.7], [-13.6, -21.4, 1.5], [-5.2, -13.0, 1.6], [3.1, -14.6, 1.9], [4.4, -9.2, 1.3], [-17.6, -6.4, 2.0], [12.6, -5.2, 2.2],
+				[18.2, -3.4, 2.4], [-11.2, -3.2, 1.8], [-20.5, -2.6, 2.2], [8.4, -2.6, 1.6], [-2.6, -22.8, 1.5], [14.2, -25.4, 1.6]]:
+			Z.asinma_daire(a, Vector2(c[0], c[1]), c[2], Z.CAMUR, 0.95)
+			Z.asinma_daire(a, Vector2(c[0] + c[2] * 0.8, c[1] + 0.5), float(c[2]) * 0.6, Z.CAMUR, 0.8)
+		for c: Array in [[-19.4, -14.0, 1.7], [-15.0, -22.0, 1.5], [1.6, -25.6, 1.6], [-19.5, -28.3, 1.4], [18.8, -20.2, 1.3]]:      # yanan ve sönmüş ocaklar
+			Z.asinma_daire(a, Vector2(c[0], c[1]), c[2], Z.IS, 1.0)
+		for c: Array in [[13, -9, 2.3], [16.5, -16, 2.3], [9, -25, 2.6], [9.4, -19.4, 1.9], [8, -10.4, 1.5], [-14, -11.6, 1.9], [-6.2, -23.4, 1.9], [15.4, -22.8, 1.6]]:
+			Z.asinma_daire(a, Vector2(c[0], c[1]), c[2], Z.TEMAS, 0.75)
+		Z.asinma_uygula(a)
+	Nature.trail(self, [Vector3(-6.0, 0, -25.5), Vector3(-4.6, 0, -20.5), Vector3(-3.4, 0, -14.0), Vector3(-2.2, 0, -8.6), Vector3(-1.0, 0, -4.2)], "wheel_ruts", flat, 1.2, 31)
+	Nature.trail(self, [Vector3(21.5, 0, -20.8), Vector3(14.6, 0, -13.6), Vector3(9.0, 0, -8.5), Vector3(4.4, 0, -5.8)], "wheel_ruts", flat, 1.2, 32)
+	# Teker çukurlarında ve ıslak yamalarda sığ su
+	var su: Array = []
+	for c: Array in [[-4.95, -21.2, 0.5], [-3.0, -13.2, 0.42], [3.3, -14.7, 0.75], [10.4, -10.3, 0.5], [12.8, -5.0, 0.85], [-17.4, -6.2, 0.8], [9.3, -27.9, 0.6], [18.4, -3.3, 0.9], [-11.0, -3.0, 0.65]]:
+		su.append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3(float(c[2]) * 1.35, 1.0, c[2])), Vector3(c[0], GROUND_Y + 0.016, c[1])))
+	var wm := StandardMaterial3D.new()
+	wm.vertex_color_use_as_albedo = true
+	wm.roughness = 0.08
+	wm.metallic_specular = 0.9
+	wm.metallic = 0.25
+	var bi := Scenery.scatter(self, Z._ag("birikinti"), su, [], wm)
+	bi.name = "Birikinti"
+	bi.set_meta("no_walk", true)
+	# Kırık tahta, yonga: dülgerlerin ve istiflerin çevresinde
+	var kirik: Array = []
+	for i in 46:
+		var m: Array = [[13.6, -20.6, 3.2], [15.0, -11.6, 3.0], [-12.0, -13.4, 3.2], [-7.6, -13.2, 2.6], [7.4, -22.6, 2.8], [6.2, -9.6, 2.4], [-20.8, -18.0, 2.6]][i % 7]
+		var w := rn.randf() * TAU
+		var o := Vector3(float(m[0]) + cos(w) * float(m[2]) * sqrt(rn.randf()), GROUND_Y + 0.012, float(m[1]) + sin(w) * float(m[2]) * sqrt(rn.randf()))
+		kirik.append([Vector3(rn.randf_range(0.18, 0.95), 0.028, rn.randf_range(0.05, 0.19)), o, Color("a07a50").lerp(Color("6e5a44"), rn.randf()), Basis.from_euler(Vector3(rn.randf_range(-0.05, 0.05), rn.randf() * TAU, rn.randf_range(-0.04, 0.04)))])
+	MU.kalaslar(self, kirik)
+	for c: Array in [[12.8, -20.8], [15.2, -10.2], [-12.4, -10.2], [5.9, -22.4], [-11.6, -15.6], [15.4, -21.8]]:
+		Nature.ground_detail(self, Rect2(float(c[0]) - 1.5, float(c[1]) - 1.5, 3.0, 3.0), "chips", 4.5, 1850 + int(c[0]), flat)
+	for c: Array in [[9.4, -19.4, 2.4], [11.9, -18.4, 1.6], [-6.4, -23.2, 2.4], [-19.4, -10.8, 1.6]]:
+		Nature.ground_detail(self, Rect2(float(c[0]) - float(c[2]), float(c[1]) - float(c[2]), float(c[2]) * 2.0, float(c[2]) * 2.0), "straw", 1.6, 1860 + int(c[0]), flat)
+	# Ot: çiğnenmeyen yerde öbek öbek; taş: kenarlarda
+	var otlu := func(x: float, z: float) -> bool: return ns.get_noise_2d(x, z) > 0.2 and not yolda.call(x, z, 0.5) and (absf(x) > 3.4 or z < -9.0)
+	Nature.ground_detail(self, Rect2(-23.5, -33.0, 47.0, 31.0), "grass", 4.5, 1870, flat, otlu, 5000)
+	Nature.ground_detail(self, Rect2(-23.5, -33.0, 47.0, 31.0), "cobble_weed", 3.0, 1871, flat, func(x: float, z: float) -> bool: return ns.get_noise_2d(x + 3.0, z) > 0.12 and not yolda.call(x, z, 0.2), 5000)
+	Nature.ground_detail(self, Rect2(-23.5, -33.0, 47.0, 31.0), "stone", 0.35, 1872, flat, func(x: float, z: float) -> bool: return ns.get_noise_2d(x, z + 40.0) > 0.26 and not yolda.call(x, z, 0.6) and absf(x) > 5.0)
 
 
 ## Yükünü b'ye götürür, boş döner
