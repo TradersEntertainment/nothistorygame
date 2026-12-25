@@ -5432,6 +5432,11 @@ const KOL_ASTAR_RENK := 0.3
 ## değil (kara kapakla yen arasındaki koyu geçiş de astarda kalır; açık süs boyanmaz).
 const KOL_ASTAR_ORNEK := 24
 const KOL_ASTAR_KES := 1.5
+## Yen içi düz ve koyu: yalnız ele dönük kapak boyanınca geniş yenin (Tercüman Lütfi, 10h) içinde boyanmamış kara üçgenler
+## kalıyordu. Kapağa bitişik, yüzü içeri dönük (dışa bakan bilek silindiri değil) kara köşeler de astara katılır; yen astarı
+## dış yüzün KOL_ASTAR_TON katı (etek astarından koyu: yenin içine ışık girmez)
+const KOL_ASTAR_TON := 0.5
+const KOL_ASTAR_IC := 1.0
 
 func _kol_astar(arr: Array, malz: Material, bone_of: Array, m: Transform3D) -> void:
 	if not (malz is BaseMaterial3D) or (malz as BaseMaterial3D).albedo_texture == null:
@@ -5479,6 +5484,7 @@ func _kol_astar(arr: Array, malz: Material, bone_of: Array, m: Transform3D) -> v
 		if bpv == 0:
 			return
 		var aday: Array[int] = []        # yen ucunda ele dönük kapak
+		var ic_l := {}                    # yenin içeri dönük yüzü: köşe → parlaklık
 		var lum := PackedFloat32Array()
 		var renk := PackedFloat32Array()  # kapak köşesinin doygunluğu ((en büyük − en küçük kanal) / en büyük)
 		var dis_l: Array = []             # yenin dış yüzü: [parlaklık, köşe, renk kutusu, ton kutusu, renk]
@@ -5501,7 +5507,9 @@ func _kol_astar(arr: Array, malz: Material, bone_of: Array, m: Transform3D) -> v
 			var dis := not kapak and wf >= 0.5 and t > -0.7 * boy and t < -0.25 * boy \
 					and n.dot((p - Geometry3D.get_closest_point_to_segment(p, F, H)).normalized()) > 0.3
 			var el_ten := wh >= 0.95 and t > 0.2 * boy
-			if not kapak and not dis and not el_ten:
+			var ic := not kapak and not dis and t > -KOL_ASTAR_IC * boy and t < 0.1 * boy and wh < KOL_ASTAR_EL \
+					and n.dot((p - F - ax * (p - F).dot(ax)).normalized()) < 0.25
+			if not kapak and not dis and not el_ten and not ic:
 				continue
 			var c := img.get_pixel(int(fposmod(uv[k].x, 1.0) * (iw - 1)), int(fposmod(uv[k].y, 1.0) * (ih - 1)))
 			var l := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
@@ -5510,6 +5518,8 @@ func _kol_astar(arr: Array, malz: Material, bone_of: Array, m: Transform3D) -> v
 				lum.append(l)
 				var cmx := maxf(c.r, maxf(c.g, c.b))
 				renk.append((cmx - minf(c.r, minf(c.g, c.b))) / cmx if cmx > 0.03 else 0.0)
+			elif ic:
+				ic_l[k] = l
 			elif dis:
 				var s := maxf(c.r + c.g + c.b, 0.03)
 				dis_l.append([l, k, int(c.r * 3.99) * 16 + int(c.g * 3.99) * 4 + int(c.b * 3.99),
@@ -5542,15 +5552,60 @@ func _kol_astar(arr: Array, malz: Material, bone_of: Array, m: Transform3D) -> v
 			if OS.has_environment("GDERI_ASTARIZ"):
 				print("KOLASTARIZ ad=%s yan=%s renkli kapak, astar yok (koyu=%d renkli=%d)" % [ad, kok.substr(0, 1), koyu.size(), renkli])
 			continue
+		if not koyu.is_empty() and not ic_l.is_empty():
+			_kol_astar_ic(arr, koyu, ic_l, esik)
 		# Karışık üçgenler dokunun kara–açık sınırından bölünür (_astar_kes)
 		var kes := minf(esik * KOL_ASTAR_KES, (esik + float(orta[0])) * 0.5)
-		var az := _astar_kes(arr, koyu, uv[int(orta[1])], img, kes)
+		var az := _astar_kes(arr, koyu, uv[int(orta[1])], img, kes, KOL_ASTAR_TON)
 		if OS.has_environment("GDERI_ASTARIZ"):
 			print("KOLASTARIZ ad=%s yan=%s aday=%d koyu=%d astar=%d yeni=%d dis=%d esik=%.3f kes=%.3f astar_l=%.3f" % [ad,
 				kok.substr(0, 1), aday.size(), koyu.size(), az[0], az[1], dis_l.size(), esik, kes, float(orta[0])])
 
 
-static func _astar_kes(arr: Array, koyu: Dictionary, astar_uv: Vector2, img: Image, kes: float) -> Array:
+## koyu'ya, ona üçgenlerle (aynı yerdeki köşeler bir sayılır) bitişik kara iç yüz köşelerini ekler
+static func _kol_astar_ic(arr: Array, koyu: Dictionary, ic_l: Dictionary, esik: float) -> void:
+	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	if not (arr[Mesh.ARRAY_INDEX] is PackedInt32Array):
+		return
+	var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var yer := {}                  # köşe yeri → oradaki kara köşeler
+	for k: int in ic_l:
+		if float(ic_l[k]) < esik:
+			var a: Array = yer.get_or_add(v[k].snapped(Vector3.ONE * 0.0001), [])
+			a.append(k)
+	var kom := {}                  # yer → komşu yerler
+	for ti in ix.size() / 3:
+		var q: Array[Vector3] = []
+		var say := 0
+		for j in 3:
+			var k := ix[ti * 3 + j]
+			q.append(v[k].snapped(Vector3.ONE * 0.0001))
+			if koyu.has(k) or (ic_l.has(k) and float(ic_l[k]) < esik):
+				say += 1
+		if say < 2:
+			continue
+		for j in 3:
+			var a: Array = kom.get_or_add(q[j], [])
+			a.append(q[(j + 1) % 3])
+			a.append(q[(j + 2) % 3])
+	var kuyruk: Array[Vector3] = []
+	var gorulen := {}
+	for k: int in koyu:
+		var p := v[k].snapped(Vector3.ONE * 0.0001)
+		if not gorulen.has(p):
+			gorulen[p] = true
+			kuyruk.append(p)
+	while not kuyruk.is_empty():
+		var p: Vector3 = kuyruk.pop_back()
+		for k: int in yer.get(p, []):
+			koyu[k] = true
+		for r: Vector3 in kom.get(p, []):
+			if not gorulen.has(r) and yer.has(r):
+				gorulen[r] = true
+				kuyruk.append(r)
+
+
+static func _astar_kes(arr: Array, koyu: Dictionary, astar_uv: Vector2, img: Image, kes: float, ton := ASTAR_TON) -> Array:
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	if not (arr[Mesh.ARRAY_INDEX] is PackedInt32Array) or not (arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array):
 		return [0, 0]
@@ -5672,7 +5727,7 @@ static func _astar_kes(arr: Array, koyu: Dictionary, astar_uv: Vector2, img: Ima
 	for h: int in hepsi:
 		uv2[h] = astar_uv
 		var c0 := cl[h]
-		cl[h] = Color(c0.r * ASTAR_TON, c0.g * ASTAR_TON, c0.b * ASTAR_TON, c0.a)
+		cl[h] = Color(c0.r * ton, c0.g * ton, c0.b * ton, c0.a)
 	arr[Mesh.ARRAY_TEX_UV] = uv2
 	arr[Mesh.ARRAY_COLOR] = cl
 	return [hepsi.size(), tarif.size() * 2]
@@ -6526,6 +6581,9 @@ static var _dik0 := OS.has_environment("GDERI_DIK0")
 const DIK_DUR := -0.02      # ayakta en çok bu kadar geri (rad, -1,1°)
 const DIK_YURU := 0.03      # yürürken/koşarken en az bu kadar öne
 const DIK_EN := 0.2
+## Boşta klibi 15 sn'de bir ortalamadan 3,5° geri, 4,5° öne sallanıyor (bütün modellerde aynı): geri ucunda omuzlar 4,5° geride kalıp
+## kişi "geriye yaslanık" okunuyordu. Geri yatış bu sınırda yumuşakça durur, öne salınım aynı kalır
+const DIK_GERI := -0.035
 const DIK_KEMIK := ["Waist", "Spine01", "NeckTwist01", "L_Clavicle", "R_Clavicle"]
 var _dik_d := 0.0             # dinlenmeye uygulanan düzeltme (rad; profil önbelleğinin anahtarında)
 var _dik_g := {}              # onarımdan ÖNCEKİ dinlenmede kemiğin ebeveyninin küresel dönüşü (klip izleri aynı eksende)
@@ -6579,18 +6637,21 @@ func _dik_klip() -> void:
 			continue
 		var iz := _klip_iz(an)
 		var top := 0.0
-		const N := 16
+		var N := 24 if an_ad == "idle" else 16
+		var eg := PackedFloat32Array()
 		for k in N:
 			var t := an.length * (float(k) + 0.5) / N
 			var gv := Vector3.ZERO
 			for y in ["L_", "R_"]:
 				gv += (_klip_fk(an, iz, t, y + "Upperarm") - _klip_fk(an, iz, t, y + "Thigh")) * 0.5
-			top += atan2(gv.dot(_dik_on), gv.y)
+			eg.append(atan2(gv.dot(_dik_on), gv.y))
+			top += eg[k]
 		var d := clampf((DIK_YURU if an_ad in ["walk", "run"] else DIK_DUR) - top / N, 0.0, DIK_EN)
 		an.set_meta("gderi_dik", d)
 		if OS.has_environment("GDERI_DBG"):
 			print("GDERI dik %s/%s ort=%.1f° d=%.1f° (dinlenme %.1f°)" % [ad, an_ad, rad_to_deg(top / N), rad_to_deg(d), rad_to_deg(_dik_d)])
-		if d < 0.002:
+		var sinir: bool = an_ad == "idle" and Array(eg).min() + d < DIK_GERI
+		if d < 0.002 and not sinir:
 			continue
 		for n: String in DIK_KEMIK:
 			if not iz.has(n + "|r"):
@@ -6598,6 +6659,11 @@ func _dik_klip() -> void:
 			var q := _dik_ek(n, d)
 			var i: int = iz[n + "|r"]
 			for k in an.track_get_key_count(i):
+				if sinir:
+					var u := fposmod(an.track_get_key_time(i, k) / an.length * N - 0.5, float(N))
+					var e := lerpf(eg[int(u) % N], eg[(int(u) + 1) % N], u - floorf(u)) + d
+					var x := DIK_GERI - e
+					q = _dik_ek(n, d + (x + sqrt(x * x + 0.0001)) * 0.5)
 				an.track_set_key_value(i, k, (q * (an.track_get_key_value(i, k) as Quaternion)).normalized())
 
 
@@ -12096,8 +12162,51 @@ func _yassi_taban(hn: Node3D) -> Array:
 				sonuc = [Vector3(ab.get_center().x, ab.position.y, ab.get_center().z)]
 			else:
 				sonuc = []
+	if IKI_EL_YUK and not m.has_meta("iki_el_tepsi") and not m.has_meta("tek_el"):
+		var yk := _yuk_kutu(m, inv, sc)
+		if yk.size() > 1:
+			m.set_meta("iki_el_tepsi", yk[1])
+			if sonuc.is_empty():
+				sonuc = [yk[0]]
 	m.set_meta("_fxc_yassi", sonuc)
 	return sonuc
+
+
+## Elde taşınan geniş, yatık yük (katlı kaftan, bohça, sini, tepsi) tek elle tutulmaz: Tercüman Lütfi'nin katlı kaftanı (10h) sağ
+## elinin üstünde havada duruyor, öbür eli yanında boşlukta kalıyordu. Görünen ağların birleşik kutusu en az IKI_EL_EN boyunda,
+## IKI_EL_DAR eninde ve eninin yarısından alçaksa yük iki avucun üstündedir (_tepsi_el). Tek elde kalması istenen eşyada "tek_el"
+## metası. Döner: [tabanın ortası (düğüm uzayı), yarı boy (m)] ya da boş
+const IKI_EL_EN := 0.27
+const IKI_EL_DAR := 0.2
+static var IKI_EL_YUK := not OS.has_environment("GDERI_IKIELYUK0")
+
+func _yuk_kutu(m: Node3D, inv: Transform3D, sc: Vector3) -> Array:
+	var ab := AABB()
+	var var_mi := false
+	for c in [m] + m.find_children("*", "MeshInstance3D", true, false):
+		var mi := c as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var g: Node = mi
+		var gizli := false
+		while g is Node3D and g != m.get_parent():
+			gizli = gizli or not (g as Node3D).visible
+			g = g.get_parent()
+		if gizli:
+			continue
+		var a := mi.get_aabb()
+		for i in 8:
+			var q: Vector3 = inv * (mi.global_transform * a.get_endpoint(i))
+			ab = ab.expand(q) if var_mi else AABB(q, Vector3.ZERO)
+			var_mi = true
+	if not var_mi:
+		return []
+	var b := ab.size * sc
+	var dar := minf(b.x, b.z)
+	var en := maxf(b.x, b.z)
+	if en < IKI_EL_EN or dar < IKI_EL_DAR or b.y > dar * 0.62 or b.y < 0.012:
+		return []
+	return [Vector3(ab.get_center().x, ab.position.y, ab.get_center().z), minf(b.x * 0.5, 0.26)]
 
 
 ## W20 FX-E (3. tur, #3c): sallanan iş aletinin kişisi her karede güncellenir. Alet bebeğin dirseğinin çocuğu; seyreltilen
@@ -12175,7 +12284,11 @@ func _tepsi_iki_mi() -> bool:
 	if not FX3E_TEPSI:
 		return false
 	var hn := rig._held
-	return hn != null and is_instance_valid(hn) and hn.get_child_count() > 0 and hn.get_child(0).has_meta("iki_el_tepsi")
+	if hn == null or not is_instance_valid(hn) or hn.get_child_count() == 0 or rig._held_read:
+		return false
+	if IKI_EL_YUK and not hn.get_child(0).has_meta("_fxc_yassi"):
+		_yassi_taban(hn)
+	return hn.get_child(0).has_meta("iki_el_tepsi")
 
 
 func _kol_z(yan: String) -> Dictionary:
@@ -14188,7 +14301,9 @@ func _kavrama(z: Dictionary, el: Node3D, skel_inv: Transform3D, hdf_bebek: Vecto
 		# Yassı eşya (tepsi, tabak, katlı kaftan): avuç altta düz, parmaklar açık. İnce sap çapında kavrayış parmakları
 		# tepsinin içinden bardakların arasına büküyordu (0.99.142: gösterilen eşya gövdeye göre dik)
 		var genis := minf(kutu.size.x, kutu.size.z)
-		if kutu.size.y < genis * 0.45:
+		# Dolu gövdeli kutu eşya da (Büro'nun makinesi, "dolu_taban"): el altından tutar. Ortadan 4 cm aşağısı gövdenin içi:
+		# parmaklar objektiften dışarı çıkıyordu (17)
+		if kutu.size.y < genis * 0.45 or (node.get_child_count() > 0 and node.get_child(0).has_meta("dolu_taban")):
 			r_s = maxf(r_s, genis * 0.8 / olc)
 			z["kv_yassi"] = true
 		# Dönen/çapraz eşyada kutunun altı boşlukta kalabilir: ortadan en çok 4 cm aşağısı
@@ -15424,7 +15539,7 @@ func _yaprak_kivir(node: Node3D, tutan := 0, ek := 0) -> void:
 					var n := (to_l.basis * (N as PackedVector3Array)[i]).normalized()
 					n[ek] -= f * n.z
 					n = n.normalized()
-					(N as PackedVector3Array)[i] = (from_l.basis * n).normalized()
+					N[i] = (from_l.basis * n).normalized()
 			arr[Mesh.ARRAY_VERTEX] = V
 			if nv:
 				arr[Mesh.ARRAY_NORMAL] = N

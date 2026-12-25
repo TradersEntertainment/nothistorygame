@@ -103,6 +103,8 @@ const TABLO := {
 	"kalem": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.005, "sec": "yakin", "boy": 0.3, "gercek": 0.3},
 	"rulo": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.041, "sec": "yakin", "boy": 0.45, "gercek": 0.45},
 	"sise": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.026, "sec": "yakin", "boy": 0.12, "gercek": 0.12},
+	# Termos (Items.build, eldeki boyu 0,6): kökü dibinde, gövde yerel Y; yumruk gövdenin ortasını yandan sarar
+	"termos": {"tur": "guc", "eksen": Vector3.UP, "a": 0.06, "b": 0.15, "r": 0.046, "sec": "yakin", "boy": 0.29, "gercek": 0.29},
 	"sise_boyun": {"tur": "guc", "eksen": Vector3.UP, "a": -0.02, "b": 0.02, "r": 0.016, "sec": "yakin", "boy": 0.3, "gercek": 0.3},
 	"durbun": {"tur": "guc", "eksen": Vector3.UP, "a": -0.02, "b": 0.02, "r": 0.023, "sec": "yakin", "boy": 0.34, "gercek": 0.34},
 	"lamba": {"tur": "guc", "eksen": Vector3.UP, "a": 0.0, "b": 0.0, "r": 0.02, "sec": "yakin", "boy": 0.36, "gercek": 0.36},
@@ -1220,7 +1222,9 @@ static func esya_bul(el: Node3D, rig: Rig, gizli: Array) -> Array:
 			return ["bucket", c]
 		# Rig.hold_item kabı (ele verilen belge, kitap, tomar, küçük eşya): düz tutuş, avuç yukarı, eşyanın altında
 		if rig != null and c == rig.get("_held"):
-			return ["duz", c]
+			# Eşyanın kendi tutuşu (Items.build "kavra" metası: termos gövdesinden sarılır), yoksa düz tutuş
+			var kv := str(c.get_child(0).get_meta("kavra", "")) if c.get_child_count() > 0 else ""
+			return [kv if TABLO.has(kv) else "duz", c]
 	return []
 
 
