@@ -9696,8 +9696,16 @@ const BEL_YUK := 0.13          # m, kalça ekleminin üstünde
 const KUSAK_YUK := 0.1
 var _el_tur := 0
 var _el_on := {}
+## ASCI 44 (sahibi: "dimdik boş duran asker olmasın"): bir elinde yay, mızrak ya da kılıç olanın boş eli yanında dümdüz sarkıyordu; artık
+## belinde ya da kuşağında durur, ara sıra iner. Kalkanlı, törende tam dik duran ve iki eli dolu olan değişmez. Karede görülene dek kapalı: GDERI_TEKEL1=1 açar
+static var _tekel44 := OS.has_environment("GDERI_TEKEL1")
+const TEK_EL := {"l": [1, 3], "r": [2, 4]}      # eşyayı tutan kol -> öbür elin EL_TUR sıraları
+var _tek := ""
 
 func _el_tur_sec() -> void:
+	if _tek != "":
+		_el_tur = TEK_EL[_tek][_fxd_onde_rng.randi() % 2]
+		return
 	if not _dogal44 or (ad in ONDE_MODEL and not kisi.has_meta("el_tur")):
 		return
 	if OS.has_environment("GDERI_ELTUR"):      # deneme: herkes aynı el duruşunda
@@ -9745,19 +9753,35 @@ func _fxd_onde(katman1: bool) -> void:
 			and not rig._holding[1] and rig.lock - rig.emote_govde <= 0 and rig.emote_hazir <= 0 and _anim != "walk" \
 			and _anim != "run" and rig.speed <= YURU_ESIK and not (katman1 and _anim in KOL_SERBEST) \
 			and not (not katman1 and rig._fid_left > 0.0)
+		var silahli := _tekel44 and _dogal44 and kisi.has_meta("armed") and rig.arm_shield == null
+		var tek := ""
+		if silahli:
+			ok = ok and rig.activity == ""
+			akt = -1
 		if not _ondec0:
 			# W20 FX-D ELLER ÖNDE ÇEŞİT: _kol_sark/_k1_mi'nin kalkan, kiriş, tutulan eşya ve taşıma koşulları da
 			ok = ok and rig.shield_up == 0 and not rig.beam_arm and rig._held == null
 			for m in ONDE_IM:
-				ok = ok and not kisi.has_meta(m)
+				ok = ok and (not kisi.has_meta(m) or (silahli and m == "armed"))
 			# Eli halatta, merdivende, eşyada olan (etkinliği boş olsa da) kişinin kolları kendi tutuşunda kalır
 			if ok and _halat_var():
 				ok = false
 			if ok and not katman1:
 				for z: Dictionary in _zincir:
 					if z["tur"] == "kol" and (z.get("ik_bu", false) or z.get("tutun", false)):
+						if silahli and tek == "" and not z.get("tutun", false):
+							tek = z["yan"]
+							continue
 						ok = false
 						break
+			if silahli:
+				ok = ok and tek != "" and not (ad in EL_BOLYEN or ad in ONDE_MODEL or _el_pelerinli())
+				if ok and tek != _tek and _fxd_ow > 0.0:
+					ok = false      # eşya öbür ele geçti: kol önce iner
+				elif ok and tek != _tek:
+					_tek = tek
+					if _fxd_onde_rng != null:
+						_el_tur_sec()
 			var konus: bool = kisi.get("talking") == true or kisi.get("chatting") == true
 			_fxd_onde_sus = 0.0 if konus else _fxd_onde_sus + dt
 			_fxd_onde_t += dt
@@ -14759,7 +14783,7 @@ func _dinlen(z: Dictionary, tur: String, node: Node3D, el: Node3D, t: Dictionary
 	# ASCI 44 (26: hücumda uçlar yere bakıyordu): koşu adımının bir yarısında (run_a) ve sıçrayışta ön kol 100°'yi geçer, ağırlık 0'a
 	# düşer, sap ön kolun ardına, yere dönerdi. Koşan mızraklı sapı hep omzunun önünde, gövdesiyle birlikte öne yatık taşır
 	var kos_mz := tur == "spear" and rig.lock <= rig.dik_kilit and (rig.activity in KOSU_POZ or rig.activity == "leap" or (rig.yuruyor and rig.activity == ""))
-	if kos_mz and not _mzkos0:
+	if (kos_mz or (tur == "spear" and rig.activity == "crouch" and rig.lock <= rig.dik_kilit)) and not _mzkos0:      # siperde çömelen de dik tutar
 		w = 1.0
 	# W20 FX-E: yumuşatılan ağırlık yalnız dönüşte; kaydırma (sap dibini yere/omza çekme) ham ağırlığı aşmaz. Kaydırma
 	# dinlenme yönündeki sapa göre kurulmuş (eksen boyu 1/max(eks.y, 0,2)); kol başın üstündeyken yumuşak ağırlıkla
