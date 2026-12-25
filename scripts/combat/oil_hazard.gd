@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 		var foot := ladder.global_position + ladder.front_dir() * 0.9
 		if is_instance_valid(pourer):
 			_tip_pot()
-			_live = fight.pour_from(_pot.global_position + Vector3(0, 0.05, 0.25), foot, 1) > 0.0
+			_live = fight.pour_from(pourer.to_global(Vector3(0, 1.56, 0.74)), foot, 1) > 0.0
 		else:
 			_live = fight.pour(cauldron, foot, 1) > 0.0
 	if _poured and _live and not _hurt and _t >= WARN + HIT_FROM and _t <= WARN + HIT_TO:
@@ -125,7 +125,7 @@ func _lift_pot() -> void:
 	_pot.position = Vector3(0, 1.5, 0.36)
 	_pot.rotation = Vector3.ZERO
 	_pot.create_tween().tween_property(_pot, "position", Vector3(0, 1.74, 0.42), 0.5).set_trans(Tween.TRANS_SINE)
-	Stage.grip_hold(pourer, _pot, [Vector3(-0.32, 0, 0), Vector3(0.32, 0, 0)], -1.0, 0.0, {"eksen": Vector3.RIGHT, "r": 0.02})
+	Stage.grip_hold(pourer, _pot, [Vector3(-0.32, 0, 0), Vector3(0.32, 0, 0)], -1.0, 0.06, {"eksen": Vector3.RIGHT, "r": 0.02})
 	Audio.sfx("fuse_burn", -8.0, 0.6)
 
 
