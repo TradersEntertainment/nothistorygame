@@ -13,6 +13,8 @@ extends Node3D
 ##   --eskisur[=20]   eski set (LandWalls) — geri dönüş anahtarı (karar 13); anahtarsız: yeni İstanbul kara suru,
 ##                    Mesoteikhion kesimi (SurSetSahne + bölüm bağdaştırıcısı SurSet; docs/SUR_SOZLESME.md)
 
+const SavasAlani := preload("res://scripts/level/savas_alani.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 const NIGHT := 170.0
 const ASSAULT_AT := 0.52       # gecenin bu oranında hücum
@@ -108,6 +110,7 @@ func _ready() -> void:
 		archers_p = ARCHERS_YENI
 		arrows_p = ARROWS_YENI
 	add_child(walls)
+	SavasAlani.hendek.call_deferred(walls)
 	if GameState.autotest:
 		_ceset = SurSetSahne.ceset_sayac(self, sur)
 	var t_set := Time.get_ticks_usec()
@@ -780,12 +783,14 @@ func _gun_step(at: Vector3) -> Node3D:
 	body.get_child(0).visible = false
 	var wood := Color("8a6a44")
 	var dark := Color("6a4a2c")
+	var kl: Array = []      # damarlı kalaslar, tek çizim (on ayrı düz kutuydu)
 	for k in 4:
-		Props.box(n, Vector3(1.3, 0.045, 0.2), c + Vector3(0, h - 0.0225, -0.33 + k * 0.22), wood.darkened(0.04 * (k % 2)))
+		kl.append([Mutfak.kalas_xf(Vector3(1.3 - 0.04 * (k % 3), 0.045, 0.2), c + Vector3(0.01 * (k % 2), h - 0.0225, -0.33 + k * 0.22)), wood.darkened(0.08 * ((k * 3) % 4))])
 	for sx: float in [-0.5, 0.5]:
-		Props.box(n, Vector3(0.09, 0.08, 0.86), c + Vector3(sx, h - 0.085, 0), dark)
+		kl.append([Mutfak.kalas_xf(Vector3(0.09, 0.08, 0.86), c + Vector3(sx, h - 0.085, 0)), dark])
 		for sz: float in [-0.36, 0.36]:
-			Props.box(n, Vector3(0.08, h - 0.12, 0.08), c + Vector3(sx, (h - 0.12) * 0.5, sz), dark)
+			kl.append([Mutfak.kalas_xf(Vector3(0.08, h - 0.12, 0.08), c + Vector3(sx, (h - 0.12) * 0.5, sz)), dark])
+	Mutfak.kalaslar(n, kl)
 	n.set_meta("ust", Vector3(at.x, sur.dis_yol_y() + h + 0.05, on_z - 0.05))
 	return n
 
