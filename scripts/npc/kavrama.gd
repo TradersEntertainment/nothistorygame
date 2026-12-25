@@ -1511,7 +1511,8 @@ static func model_tak(node: Node3D, anahtar: String) -> Node3D:
 		_ps[t["glb"]] = ps
 	var gizlenen: Array = []
 	for c in node.find_children("*", "MeshInstance3D", true, false):
-		if (c as MeshInstance3D).visible:
+		# Alev ve halesi eşyanın yordamsal parçası değil: meşale modeli takılınca alev de gizleniyor, taşıyan sönük sopa tutuyordu
+		if (c as MeshInstance3D).visible and not ((c as MeshInstance3D).mesh in [Flame.flame_mesh(), Flame.glow_mesh()]):
 			(c as MeshInstance3D).visible = false
 			gizlenen.append(c)
 	var w := ps.instantiate() as Node3D

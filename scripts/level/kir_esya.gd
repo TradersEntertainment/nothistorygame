@@ -738,12 +738,14 @@ static func isle(kisi: Node3D, koyu := 0.72) -> void:
 			(q as MeshInstance3D).material_overlay = m
 
 
-## Kişinin elindeki meşaleyi yakar. Ayrıntılı meşale modeli takılınca (Kavrama.model_tak) eşyanın kendi alevi de
-## gizleniyor, meşale gece yarısı sönük duruyordu; bu alev çoklu ağ olduğu için gizlenmez.
+## Kişinin elindeki meşaleyi yakar: eşyanın düz alevinin yerine yakından bakılan, kıvrılan alev (ikisi üst üste binmesin)
 static func mesale(kisi: Node3D) -> void:
 	var t := kisi.find_child("Torch", true, false) as Node3D
 	if t == null:
 		return
+	for c in t.get_children():
+		if c.has_meta("flame"):
+			c.queue_free()
 	var mi := yangin(t, 0.8, 0.055, 0.34)
 	var m := (mi.material_override as ShaderMaterial).duplicate() as ShaderMaterial
 	m.set_shader_parameter("gezer", 1.0)
