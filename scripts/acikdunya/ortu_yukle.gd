@@ -1,5 +1,5 @@
 extends Node
-## Örtülü geçişin arka plan yükleyicisi: oyuncu kapıya yürürken sıradaki bölümün sahnesi, kişi modelleri ve istenen dosyalar
+## Örtülü geçişin arka plan yükleyicisi: oyuncu kapıya yürürken sıradaki bölümün sahnesi, kişi ve dünya modelleri, istenen dosyalar
 ## iş parçacığında belleğe alınır; bölüm kurulurken `load` diskten değil bellekten döner.
 ## Arayüz: iste(yol, dosyalar) · hazir() · oran() 0–1 · birak() (yeni bölüm açıldı ya da vazgeçildi).
 ## Aynı anda en çok ES dosya (yürüyen oyunun çekirdekleri boş kalsın). Kuyruk bitince _process durur: boşta sıfır iş.
@@ -32,8 +32,12 @@ func iste(p_yol: String, dosyalar: Array = []) -> void:
 		_t0 = Time.get_ticks_msec()
 		ms = 0
 		_ekle(p_yol)
-		for a: String in LISTE.KISI.get(p_yol.get_file().get_basename(), []):
+		var bolum := p_yol.get_file().get_basename()
+		for a: String in LISTE.KISI.get(bolum, []):
 			_ekle(KADRO % a)
+		for k: String in LISTE.KURAN.get(bolum, []):
+			for a: String in LISTE.MODEL[k]:
+				_ekle(GModel.yol(a))
 	for d in dosyalar:
 		_ekle(String(d))
 	if DisplayServer.get_name() == "headless":
@@ -43,7 +47,7 @@ func iste(p_yol: String, dosyalar: Array = []) -> void:
 
 
 func _ekle(d: String) -> void:
-	if _tut.has(d) or d in _bekleyen or d in _suren or not ResourceLoader.exists(d):
+	if d == "" or _tut.has(d) or d in _bekleyen or d in _suren:
 		return
 	_bekleyen.append(d)
 	_hepsi += 1
@@ -67,7 +71,7 @@ func _process(_d: float) -> void:
 		return                     # karede en çok bir dosya teslim alınır
 	while _suren.size() < ES and not _bekleyen.is_empty():
 		var d2: String = _bekleyen.pop_front()
-		if ResourceLoader.load_threaded_request(d2) == OK:
+		if ResourceLoader.exists(d2) and ResourceLoader.load_threaded_request(d2) == OK:      # varlık sorusu burada: 60'ı birden bir kareyi tutardı
 			_suren.append(d2)
 		else:
 			_hepsi -= 1
