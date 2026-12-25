@@ -598,11 +598,11 @@ func _dershane() -> void:
 	Props.box(self, Vector3(2.2, 0.7, 0.05), c + Vector3(0, FLOOR_H + 2.3, hz - 0.33), Color("1e3a30"))
 	Props.label(self, "RABBİ ZİDNÎ İLMÂ", c + Vector3(0, FLOOR_H + 2.3, hz - 0.36), 26, Color("e8d090"), Vector3(0, 180, 0), 2.0)
 	rod = Node3D.new()
-	rod.position = c + Vector3(2.4, FLOOR_H + 1.8, hz - 0.36)
-	rod.rotation_degrees = Vector3(0, 0, 70)
+	rod.position = c + Vector3(2.4, FLOOR_H + 1.72, hz - 0.37)
+	rod.rotation_degrees = Vector3(0, 0, 90)      # yatay (eğik ince çubuk havada duruyor sanılıyordu)
 	add_child(rod)
-	Props.cyl(rod, 0.014, 1.05, Vector3.ZERO, Color("8a6a40"), Vector3.ZERO, 5)
-	Props.box(self, Vector3(0.12, 0.05, 0.1), c + Vector3(2.4, FLOOR_H + 1.78, hz - 0.33), C_WOOD_DARK)
+	Kosk.degnek(rod)
+	Kosk.degnek_askisi(self, rod.position, c.z + hz - 0.3)
 
 
 ## Rahle: X biçimli alçak kitap sehpası, üstünde açık kitap.
@@ -1640,14 +1640,11 @@ func _dershane_yeni() -> void:
 		{"kat": "ahsap", "gomme": 0.0, "carpan": 2.0})
 	# Değnek: duvarda iki ahşap çivinin üstünde
 	rod = Node3D.new()
-	rod.position = c + Vector3(2.4, FLOOR_H + 1.8, hz - 0.36)
-	rod.rotation_degrees = Vector3(0, 0, 70)
+	rod.position = c + Vector3(2.4, FLOOR_H + 1.72, hz - 0.37)
+	rod.rotation_degrees = Vector3(0, 0, 90)      # yatay (eğik ince çubuk havada duruyor sanılıyordu)
 	add_child(rod)
-	Props.cyl(rod, 0.014, 1.05, Vector3.ZERO, Color("8a6a40"), Vector3.ZERO, 5)
-	var ax := Vector3(-sin(deg_to_rad(70.0)), cos(deg_to_rad(70.0)), 0)
-	for s: float in [-0.3, 0.3]:
-		var pp := rod.position + ax * s + Vector3(0, -0.027, 0)
-		EdirneDoku.silindir(self, 0.012, 0.11, Vector3(pp.x, pp.y, c.z + hz - 0.3 - 0.055), C_WOOD_DARK, "wood", 6).rotation_degrees = Vector3(90, 0, 0)
+	Kosk.degnek(rod)
+	Kosk.degnek_askisi(self, rod.position, c.z + hz - 0.3)
 
 
 ## Model yönleri (stüdyo karelerine göre ayarlanır)

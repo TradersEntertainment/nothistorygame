@@ -691,6 +691,12 @@ static func baba(parent: Node3D, pos: Vector3, r := 0.2, h := 0.72) -> void:
 			var q: Vector3 = ag.v[i]
 			var k := 1.0 + 0.025 * sin(q.x * 5.0 + q.y * 9.0) + 0.02 * sin(q.z * 11.0 - q.y * 6.0)
 			ag.v[i] = Vector3(q.x * k, q.y, q.z * k)
+		var top := {}      # aşınmış taş: keskin halkalar yumuşasın (aynı yerdeki yüzlerin normali ortalanır)
+		for i in ag.v.size():
+			var a := Vector3i((ag.v[i] as Vector3) * Vector3(60, 60, 60))
+			top[a] = (top.get(a, Vector3.ZERO) as Vector3) + ag.n[i]
+		for i in ag.v.size():
+			ag.n[i] = (ag.n[i] * 0.35 + (top[Vector3i((ag.v[i] as Vector3) * Vector3(60, 60, 60))] as Vector3).normalized()).normalized()
 		_baba = ag.bitir()
 		_tas_m = StandardMaterial3D.new()
 		_tas_m.vertex_color_use_as_albedo = true
@@ -1358,7 +1364,12 @@ void fragment() {
 	float px = length(fwidth(wp));
 	float yakin = clamp(1.5 - px * 7.0, 0.0, 1.0);
 	float ay = abs(wn.y);
-	if (min(c.r, min(c.g, c.b)) > 0.62 && ay > 0.9) {
+	if (COLOR.a < 0.5) {      // ahşap (kıyı kulübesi): tahta boyunca ince damar, güneş yanığı
+		vec2 yd = normalize(wn.xz + vec2(1e-4, 0.0));
+		vec2 ag = ay < 0.42 ? vec2(dot(wp.xz, vec2(-yd.y, yd.x)), wp.y) : wp.zx;
+		float dm = gur(vec2(ag.x * 1.3, ag.y * 34.0)) * 0.6 + gur(vec2(ag.x * 3.1, ag.y * 85.0)) * 0.4;
+		c *= mix(1.0, 0.66 + 0.62 * dm, yakin) * (0.84 + 0.3 * gur(ag * 1.7 + 5.0));
+	} else if (min(c.r, min(c.g, c.b)) > 0.62 && ay > 0.9) {
 		float d = gur(wp.xz * 0.9 + vec2(TIME * 0.12, -TIME * 0.07)) * 0.6 + gur(wp.xz * 2.7 - vec2(TIME * 0.2, 0.0)) * 0.4;
 		if (d < 0.5 + 0.09 * sin(TIME * 0.9 + wp.z * 0.21)) { discard; }
 		c = vec3(0.62, 0.68, 0.70);
@@ -1400,10 +1411,11 @@ static func kiyi_mat() -> ShaderMaterial:
 
 
 ## Yaprak kümeli çalı, servi, incir: yer {"cali": [Transform3D], "servi": [...], "cinar": [...]} (ölçek 1 = bir metre boy)
-static func bitkiler(parent: Node3D, yer: Dictionary, uzak := 900.0) -> void:
+## "defne" ve "incir" kitten gelir; renkler verilirse örnek renkleri ondan seçilir (güneş arkadan gelen yamaçta açık tonlar)
+static func bitkiler(parent: Node3D, yer: Dictionary, uzak := 900.0, renkler: Array = []) -> void:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 41
-	for t: Array in [["cali", 1.2], ["servi", 7.0], ["cinar", 6.5]]:
+	for t: Array in [["cali", 1.2], ["servi", 7.0], ["cinar", 6.5], ["defne", 4.2], ["incir", 5.0]]:
 		var l: Array = yer.get(t[0], [])
 		if l.is_empty():
 			continue
@@ -1412,7 +1424,11 @@ static func bitkiler(parent: Node3D, yer: Dictionary, uzak := 900.0) -> void:
 		for x: Transform3D in l:
 			xf.append(Transform3D(x.basis.scaled(Vector3.ONE / float(t[1])), x.origin))
 			rk.append(Color.WHITE.darkened(rn.randf_range(0.0, 0.28)))
-		var mi: MultiMeshInstance3D = Scenery.scatter(parent, Scenery.AgacKume.ag(t[0], t[1]), xf, rk)
+			if not renkler.is_empty():
+				rk[-1] = (renkler[rn.randi() % renkler.size()] as Color) * rn.randf_range(0.88, 1.06) * (0.62 if t[0] == "incir" else 1.0)      # incirin yaprağı kitte zaten açık
+		var kit: Dictionary = preload("res://scripts/level/bitki_kit.gd").TUR
+		var ag_: ArrayMesh = Scenery.AgacKume.kit_ag(t[0], kit[t[0]], 1) if t[0] in ["defne", "incir"] else Scenery.AgacKume.ag(t[0], t[1])
+		var mi: MultiMeshInstance3D = Scenery.scatter(parent, ag_, xf, rk)
 		mi.name = "Kiyi_" + String(t[0])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = uzak
@@ -1589,12 +1605,166 @@ static func amfora(ag, p: Vector3, yaw := 0.0, k := 1.0, renk := Color("b5794c")
 			silindir(ag, xf * (y[i] as Vector3), xf * (y[i + 1] as Vector3), 0.021 * k, 0.021 * k, renk.darkened(0.06), 6)
 
 
-## Balık sepeti: hasır sepet, içinde yan yana yatık balıklar
+## Yol boyunca hortum (dal, ip): renkler yol noktalarına sırayla dağılır
+static func hortum(ag, yol: Array, r: float, renkler: Array, seg := 6, kapali := false) -> void:
+	var i0: int = ag.v.size()
+	var n := yol.size()
+	for i in n:
+		var p: Vector3 = yol[i]
+		var o: Vector3 = yol[i - 1] if i > 0 else (yol[n - 2] if kapali else p)
+		var s: Vector3 = yol[i + 1] if i < n - 1 else (yol[1] if kapali else p)
+		var on := (s - o).normalized()
+		var ya := on.cross(Vector3.UP if absf(on.y) < 0.9 else Vector3.RIGHT).normalized()
+		var us := ya.cross(on)
+		var c: Color = renkler[i % renkler.size()]
+		for k in seg + 1:
+			var a := TAU * k / seg
+			var nn := ya * cos(a) + us * sin(a)
+			ag.v.append(p + nn * r)
+			ag.n.append(nn)
+			ag.c.append(c.darkened(0.22) if nn.y < -0.3 else c)
+			ag.u.append(Vector2.ZERO)
+	ag.izgara(i0, n, seg + 1, false)
+
+
+static var _sepet_ag: ArrayMesh
+static var _meyve_ag: ArrayMesh
+static var _sarim_ag: ArrayMesh
+
+## Söğüt örgüsü sepet (boy 0,3, ağız yarıçapı 0,31): on yedi dikme, aralarından bir önden bir arkadan geçen tek sarmal
+## dal, burma ağız, iki kulp
+static func sepet_ag() -> ArrayMesh:
+	if _sepet_ag != null:
+		return _sepet_ag
+	var ag := Gemi.Ag.new()
+	const H := 0.3
+	const D := 17
+	var rr := func(y: float) -> float: return lerpf(0.215, 0.305, pow(clampf(y / H, 0.0, 1.0), 0.75))
+	var dal := [Color("9c7748"), Color("a8834f"), Color("94703f"), Color("8a673a"), Color("a27c4a"), Color("7f5d34"), Color("9a7546")]
+	var yol: Array = []
+	var tur := 9
+	for i in tur * 34 + 1:
+		var a := i / 34.0 * TAU
+		var y := 0.018 + (H - 0.03) * i / (tur * 34.0)
+		var r: float = float(rr.call(y)) + 0.0105 * cos(a * D * 0.5)
+		yol.append(Vector3(cos(a) * r, y, sin(a) * r))
+	hortum(ag, yol, 0.0162, dal, 6)
+	for k in D:      # dikmeler
+		var a := TAU * k / D
+		var l: Array = []
+		for j in 4:
+			var y := j / 3.0 * H
+			l.append(Vector3(cos(a) * float(rr.call(y)), y, sin(a) * float(rr.call(y))))
+		hortum(ag, l, 0.0085, [Color("6f5130")], 5)
+	for f in 2:      # burma ağız
+		var l: Array = []
+		for i in 52:
+			var a := TAU * i / 51.0
+			var b := a * 12.0 + f * PI
+			l.append(Vector3(cos(a), 0, sin(a)) * (0.305 + 0.013 * cos(b)) + Vector3(0, H + 0.013 * sin(b), 0))
+		hortum(ag, l, 0.0135, [Color("8d6a3c"), Color("a07a46")], 6)
+	for sx: float in [-1.0, 1.0]:      # kulplar
+		for f in 2:
+			var l: Array = []
+			for i in 11:
+				var t := i / 10.0
+				l.append(Vector3(sx * (0.31 + 0.03 * sin(t * PI) + 0.008 * cos(t * 14.0 + f * PI)), H - 0.02 + 0.1 * sin(t * PI), lerpf(-0.09, 0.09, t) + 0.008 * sin(t * 14.0 + f * PI)))
+			hortum(ag, l, 0.0095, [Color("8a673a"), Color("9c7748")], 5)
+	# İç astar ve taban: dalların arasından öte taraf görünmesin
+	torna(ag, Transform3D.IDENTITY, [Vector2(0.0, 0.012), Vector2(0.2, 0.012), Vector2(0.255, 0.12), Vector2(0.289, H)], Color("4a3520"), D)
+	_sepet_ag = ag.bitir()
+	return _sepet_ag
+
+
+## Sepetin içindeki on üç meyve: yumuşak yüzlü, sapı çukurunda (renk: örnek rengi)
+static func meyve_ag() -> ArrayMesh:
+	if _meyve_ag != null:
+		return _meyve_ag
+	var ag := Gemi.Ag.new()
+	var pr := [Vector2(0.0, -0.86), Vector2(0.4, -0.88), Vector2(0.78, -0.58), Vector2(0.98, -0.08), Vector2(0.95, 0.36), Vector2(0.72, 0.7), Vector2(0.4, 0.84), Vector2(0.16, 0.76), Vector2(0.0, 0.62)]
+	var yer: Array = []
+	for k in 8:
+		yer.append(Vector3(cos(k * TAU / 8.0) * 0.195, 0.268 + 0.012 * sin(k * 2.0), sin(k * TAU / 8.0) * 0.195))
+	for k in 4:
+		yer.append(Vector3(cos(k * TAU / 4.0 + 0.4) * 0.088, 0.322 + 0.01 * sin(k * 3.0), sin(k * TAU / 4.0 + 0.4) * 0.088))
+	yer.append(Vector3(0.01, 0.385, 0.0))
+	for k in yer.size():
+		var b := Basis.from_euler(Vector3(0.9 * sin(k * 2.3), k * 1.7, 0.9 * cos(k * 3.1)))
+		var r := 0.074 + 0.006 * sin(k * 1.9)
+		var ton := Color.WHITE.darkened(0.1 + 0.1 * sin(k * 2.7))
+		var i0: int = ag.v.size()
+		for j in pr.size():
+			var o: Vector2 = pr[maxi(j - 1, 0)]
+			var s: Vector2 = pr[mini(j + 1, pr.size() - 1)]
+			var tg := (s - o).normalized()
+			for m in 13:
+				var a := TAU * m / 12.0
+				var q: Vector2 = pr[j]
+				ag.v.append((yer[k] as Vector3) + b * Vector3(cos(a) * q.x, q.y, sin(a) * q.x) * r)
+				ag.n.append(b * Vector3(cos(a) * tg.y, -tg.x, sin(a) * tg.y).normalized())
+				ag.c.append(ton.darkened(0.3 if j > 6 or j < 1 else 0.06 * absf(sin(m * 1.3 + k))))
+				ag.u.append(Vector2.ZERO)
+		ag.izgara(i0, pr.size(), 13, false)
+		silindir(ag, (yer[k] as Vector3) + b * Vector3(0, 0.6, 0) * r, (yer[k] as Vector3) + b * Vector3(0.12, 1.15, 0.05) * r, 0.005, 0.004, Color("4a3624"), 5)
+	_meyve_ag = ag.bitir()
+	return _meyve_ag
+
+
+## Dressing'in toplu sepetleri: [[dönüşüm, meyve rengi], …]
+static func sepet_toplu(parent: Node3D, l: Array) -> void:
+	if l.is_empty():
+		return
+	var xs: Array = []
+	var rk: Array = []
+	for e: Array in l:
+		xs.append(e[0])
+		rk.append((e[1] as Color).darkened(0.12))
+	for m: ArrayMesh in [sepet_ag(), meyve_ag()]:
+		var mi: MultiMeshInstance3D = Scenery.scatter(parent, m, xs, [] if m == _sepet_ag else rk, Gemi._iki_yuz())
+		mi.name = "OrguSepet" if m == _sepet_ag else "SepetMeyve"
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.visibility_range_end = 110.0
+
+
+## Dressing'in toplu iskele babaları: yontma taş, boynunda dolanmış halat ve yere sarkan ucu
+static func baba_toplu(parent: Node3D, xs: Array) -> void:
+	if xs.is_empty():
+		return
+	if _baba == null:
+		var ge := Node3D.new()      # taşın ağı ve malzemesi bir kez kurulsun
+		baba(ge, Vector3.ZERO)
+		ge.free()
+	if _sarim_ag == null:
+		var yol: Array = []
+		for i in 43:
+			var a := i / 42.0 * TAU * 3.0
+			yol.append(Vector3(cos(a) * 0.197, 0.355 + 0.1 * i / 42.0, sin(a) * 0.197))
+		yol.append_array([Vector3(0.23, 0.38, 0.06), Vector3(0.245, 0.24, 0.1), Vector3(0.27, 0.1, 0.14), Vector3(0.34, 0.03, 0.21), Vector3(0.47, 0.025, 0.3), Vector3(0.62, 0.025, 0.3), Vector3(0.75, 0.025, 0.22)])
+		_sarim_ag = Stage.rope_mesh(yol, 0.026, Color("b89a6a"))
+	var tas: Array = []
+	for x: Transform3D in xs:
+		tas.append(x * Transform3D(Basis.from_scale(Vector3(0.21, 0.72, 0.21)), Vector3.ZERO))
+	for i in 2:
+		var mi: MultiMeshInstance3D = Scenery.scatter(parent, _baba if i == 0 else _sarim_ag, tas if i == 0 else xs, tas.map(func(_x: Transform3D) -> Color: return Color(0.68, 0.63, 0.54)) if i == 0 else [], _tas_m if i == 0 else Stage.rope_material())
+		mi.name = "Babalar" if i == 0 else "BabaHalati"
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mi.visibility_range_end = 420.0 if i == 0 else 90.0
+
+
+## Balık sepeti: örgü sepet, içinde yan yana yatık balıklar
 static func balik_sepeti(parent: Node3D, p: Vector3, tohum := 1) -> void:
-	Mutfak.esya(parent, "esya_sepet", p, Vector3(0.56, 0.24, 0.56), tohum * 37.0)
+	var se: MeshInstance3D = MeshInstance3D.new()
+	se.name = "BalikSepeti"
+	se.mesh = sepet_ag()
+	se.material_override = Gemi._iki_yuz()
+	se.transform = Transform3D(Basis(Vector3.UP, tohum * 0.65).scaled(Vector3(1.05, 0.8, 1.05)), p)
+	parent.add_child(se)
+	var ot := Gemi.Ag.new()      # balıkların altındaki ıslak yosun
+	torna(ot, Transform3D(Basis(), p), [Vector2(0.27, 0.1), Vector2(0.25, 0.145), Vector2(0.12, 0.165), Vector2(0.0, 0.17)], Color("39412a"), 13)
+	Gemi._koy(parent, ot, Gemi._iki_yuz(), "Yosun")
 	var b: RefCounted = Mutfak.Boya.new()
-	for i in 9:
-		Mutfak.balik(b, p + Vector3(-0.14 + (i % 3) * 0.13 + 0.03 * sin(i * 2.7), 0.185 + 0.03 * (i / 3), -0.02 + 0.05 * sin(i * 4.1)), PI * 0.5 + 0.5 * sin(i * 1.9 + tohum), 0.9)
+	for i in 12:
+		Mutfak.balik(b, p + Vector3(-0.15 + (i % 4) * 0.1 + 0.02 * sin(i * 2.7), 0.18 + 0.026 * (i / 4), 0.045 * sin(i * 4.1)), PI * 0.5 + 0.45 * sin(i * 1.9 + tohum), 0.72)
 	b.kur(parent, "SepetBalik")
 
 

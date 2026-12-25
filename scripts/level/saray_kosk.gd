@@ -382,3 +382,41 @@ static func dikme(ks: Array, ts: Array, taban: Vector3, h: float, yon: Vector3, 
 static func dikme_kur(parent: Node3D, ks: Array, ts: Array) -> void:
 	Mutfak.kalaslar(parent, ks)
 	preload("res://scripts/level/moloz.gd").blok(parent, ts, "DikmeKaide")
+
+## Hocanın değneği (yerel Y boyunca, ortası kökte, 1,1 m): kızılcık dalı, budaklı ve hafif eğri; topuzlu başı, deri sarılı
+## tutağı, bileğe geçen sırım halkası
+static func degnek(kok: Node3D) -> void:
+	var don: GDScript = load("res://scripts/level/donanma.gd")
+	var ag: RefCounted = Gemi.Ag.new()
+	var ahsap := Color("8a5a34")
+	var yer := func(t: float) -> Vector3: return Vector3(0.012 * sin(t * PI) + 0.003 * sin(t * 17.0), 0.55 - t * 1.1, 0.004 * sin(t * 9.0))
+	for i in 14:
+		var a := i / 14.0
+		var b := (i + 1) / 14.0
+		var bud := 0.0028 if i in [4, 7, 9, 12] else 0.0
+		don.silindir(ag, yer.call(a), yer.call(b), lerpf(0.0195, 0.0125, a) + bud, lerpf(0.0195, 0.0125, b) + (0.0028 if i + 1 in [4, 7, 9, 12] else 0.0), ahsap.darkened(0.1 * absf(sin(i * 2.3))), 10)
+	don.torna(ag, Transform3D(Basis(), Vector3(0, 0.53, 0)), [Vector2(0.018, 0.0), Vector2(0.024, 0.012), Vector2(0.035, 0.035), Vector2(0.036, 0.055), Vector2(0.026, 0.078), Vector2(0.0, 0.086)], ahsap.darkened(0.18), 12)
+	for i in 9:      # deri sarım
+		don.torna(ag, Transform3D(Basis(Vector3(0, 0, 1), 0.12), (yer.call(0.13 + i * 0.0125) as Vector3)), [Vector2(0.019, -0.008), Vector2(0.0235, -0.004), Vector2(0.0235, 0.004), Vector2(0.019, 0.008)], Color("5a2f22").lightened(0.05 * (i % 2)), 10)
+	var oa := Vector3(0, 0.42, 0.02)
+	var hal: Array = []
+	for i in 13:      # sırım halka: yatay asılıyken aşağı (yerel +X) sarkar
+		var a := TAU * i / 12.0
+		hal.append(oa + Vector3(-0.055 + 0.075 * -cos(a) - 0.02, 0.035 * sin(a), 0.004 * sin(a * 2.0)))
+	for i in 12:
+		don.silindir(ag, hal[i], hal[i + 1], 0.0035, 0.0035, Color("4a281c"), 5)
+	Gemi._koy(kok, ag, Gemi._iki_yuz(), "Degnek")
+
+
+## Değneğin asıldığı iki oyma çengel (o: değneğin ortası, z_duvar: duvar yüzü; oda -z yanında)
+static func degnek_askisi(parent: Node3D, o: Vector3, z_duvar: float) -> void:
+	var don: GDScript = load("res://scripts/level/donanma.gd")
+	var ag: RefCounted = Gemi.Ag.new()
+	var c := Color("4a3020")
+	for sx: float in [-0.3, 0.3]:
+		var x := o.x + sx
+		don.kutu(ag, Transform3D(Basis(), Vector3(x, o.y - 0.02, z_duvar - 0.012)), Vector3(0.075, 0.17, 0.028), c, 0.008)
+		var yol := [Vector3(x, o.y - 0.045, z_duvar - 0.02), Vector3(x, o.y - 0.04, o.z + 0.0), Vector3(x, o.y - 0.03, o.z - 0.03), Vector3(x, o.y + 0.02, o.z - 0.045)]
+		for i in 3:
+			don.silindir(ag, yol[i], yol[i + 1], 0.016 - i * 0.002, 0.014 - i * 0.002, c.lightened(0.06), 8)
+	Gemi._koy(parent, ag, Gemi._iki_yuz(), "DegnekAskisi")
