@@ -272,7 +272,8 @@ func _build_sky() -> void:
 	var sun := DirectionalLight3D.new()
 	# 22 Nisan sabahı: alçak (29°), sıcak, sarı-turuncu güneş; gölgeler eskisinden (34°) uzun. Güneşi yokuşun tepesine
 	# (kaçanın arkasına) almak gölge geçişinin çizdiğini iki katına çıkarıyordu (perf: gölge payı %15 → %28); yönü korundu.
-	sun.rotation_degrees = Vector3(-29, 150, 0)
+	# (yerel -z güney, -x doğu: 150° öğleden sonranın güneybatısıydı; 210° yokuş eksenine göre aynası, güneydoğu.)
+	sun.rotation_degrees = Vector3(-29, 210, 0)
 	sun.light_color = Color("ffd7a6")
 	sun.light_energy = 1.35
 	sun.shadow_enabled = true
@@ -384,7 +385,12 @@ func _build_slope() -> void:
 			# Şerit kızağın ucunda biter (tur 3, sonda: son şerit 12 m'ye dek kızağın eğiminde uzayıp suya giriyordu; sualtından
 			# bakınca tepede koyu, keskin kenarlı büyük bir yamuk levha olarak görünen buydu)
 			var ln := minf(rng.randf_range(5.0, 14.0), LENGTH - 1.0 - z0)
-			Props.box(_track_gloss, Vector3(rng.randf_range(0.6, 1.1), 0.014, ln), Vector3(lx + rng.randf_range(-0.25, 0.25), 0.008, -(z0 + ln * 0.5)), Color("6a4c2c"))
+			var yw := rng.randf_range(0.6, 1.1)
+			var yx := lx + rng.randf_range(-0.25, 0.25)
+			if yontma:
+				_yag_izi(yx, z0, ln, yw)
+			else:
+				Props.box(_track_gloss, Vector3(yw, 0.014, ln), Vector3(yx, 0.008, -(z0 + ln * 0.5)), Color("6a4c2c"))
 			z0 += ln + rng.randf_range(2.0, 7.0)
 	# Yer yer yenilenmiş (açık renk) ve kırık (iki parça, uçları kalkık) kalaslar
 	for i in 16:
@@ -425,14 +431,38 @@ var _track_gloss: Node3D
 var _track_deco: Node3D
 
 
+## Tahtaya sinmiş iç yağı: kenarı girintili, genişliği değişen koyu ıslak iz (düz kenarlı levhaydı)
+func _yag_izi(x: float, z0: float, ln: float, w: float) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	var n := maxi(4, int(ln / 0.3))
+	var once: Array = []
+	for i in n + 1:
+		var z := z0 + ln * i / n
+		var uc := minf(1.0, minf(i, n - i) / 3.0)
+		var en: Array = []
+		for sx: float in [-1.0, 1.0]:
+			en.append(Vector3(x + sx * w * 0.5 * uc * (0.62 + 0.5 * absf(sin(z * 2.3 + sx * 1.7 + x)) - 0.22 * sin(z * 7.1 + sx * 4.0)), 0.011, -z))
+		if not once.is_empty():
+			for q: Vector3 in [once[0], en[0], en[1], once[0], en[1], once[1]]:
+				st.set_uv(Vector2(q.x, q.z))
+				st.add_vertex(q)
+		once = en
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = Props.mat(Color("49321c"))
+	_track_gloss.add_child(mi)
+
+
 ## Kızak yolunun süsü tek ağa pişer (kütükler ve yağ izi parlak malzemeyle ayrı): ~250 parça, 3-4 çizim.
 func _bake_track() -> void:
 	Props.bake_static(_track_gloss, _track_gloss.get_children())
 	for c in _track_gloss.get_children():
 		if c is MeshInstance3D and (c as MeshInstance3D).material_override is StandardMaterial3D:
 			var m := (c as MeshInstance3D).material_override as StandardMaterial3D
-			m.roughness = 0.35
-			m.metallic_specular = 0.6
+			m.roughness = 0.6 if MUTFAK.acik() else 0.35      # 0,35 gökyüzünü yansıtıyor, yağ izi kalasta beyaz kâğıt gibi duruyordu
+			m.metallic_specular = 0.3 if MUTFAK.acik() else 0.6
 	Props.bake_static(_track_deco, _track_deco.get_children())
 
 
@@ -722,6 +752,8 @@ func _build_sides() -> void:
 			var tent := Node3D.new()
 			_tent(tent, rng.randf() > 0.5)
 			var ty := rng.randf_range(-20, 20)
+			var yol0 := _side_xz(10.0 + i * 20.0, side, 0.0) - xz2
+			ty += rad_to_deg(atan2(-yol0.x, -yol0.y))      # kapısı kızak yoluna bakar
 			tent.rotation_degrees.y = ty
 			# Yamaçta merkezden oturan çadırın bir yanı havada kalıyordu (uzaktan havada beyaz bir levha gibi): en alçak
 			# köşeye oturur, yokuş yukarı yanı toprağa girer; altında düzlenmiş toprak (koyu yayvan taban)
@@ -732,7 +764,14 @@ func _build_sides() -> void:
 					low = minf(low, surface_h(xz2.x + q.x, xz2.y + q.z))
 			tent.position = Vector3(xz2.x, low - 0.05, xz2.y)
 			add_child(tent)
-			Props.cyl(tent, 1.75, 0.9, Vector3(0, -0.38, 0), Color("6e5638"), Vector3.ZERO, 9, 1.95)
+			if tent.has_meta("model"):      # 4 m'lik gerçek çadır: yamaca kesilmiş, kenarı dökülmüş toprak set
+				var hi := -INF
+				for a in 8:
+					hi = maxf(hi, surface_h(xz2.x + cos(a * TAU / 8.0) * 1.9, xz2.y + sin(a * TAU / 8.0) * 1.9))
+				tent.position.y = lerpf(low - 0.05, hi, 0.35)
+				Props.cyl(tent, 4.3, 1.7, Vector3(0, -0.83, 0), Color("55592f"), Vector3.ZERO, 26, 2.2)      # otlu, yatık etek
+			else:
+				Props.cyl(tent, 1.75, 0.9, Vector3(0, -0.38, 0), Color("6e5638"), Vector3.ZERO, 9, 1.95)
 		# Kızak ekipleri (ne yaptıkları uzaktan anlaşılsın):
 		#   ırgat: dört asker kolları iterek dönen makarayı çevirir, halat kızağa iner
 		#   yağcı: kovadan kızak kütüklerine iç yağı atar ("yağlı kızak")
@@ -1473,6 +1512,11 @@ func _cypress(parent: Node3D, h: float) -> void:
 ## Ordu çadırı: yuvarlak gövde, renkli kuşak, sivri dam, kapı (Scenery.tent_mesh). Eskiden düz beyaz prizma: yamaçta
 ## yandan bakınca havada asılı beyaz bir levha gibi okunuyordu.
 func _tent(parent: Node3D, red: bool) -> void:
+	# Düz beyaz koni ve simsiyah kapı yerine ordugâhtaki gerçek asker çadırları (4, 6, 7'dekiyle aynı)
+	var ad := "asker_cadiri2" if red else "cadir_koni"
+	if MUTFAK.acik() and GModel.koy(parent, ad, Vector3.ZERO, 0.0, GModel.gercek_hedef(ad, {"on": "+x" if red else "-z", "kat": "kumas"})) != null:
+		parent.set_meta("model", true)
+		return
 	var mi := MeshInstance3D.new()
 	mi.mesh = Scenery.tent_mesh(Color("b3262d") if red else Color("2f6a9a"))
 	if _tent_mat == null:
@@ -2081,6 +2125,14 @@ func _shore_barrel(at: Vector3, lying: bool, yaw: float) -> void:
 	g.position = Vector3(at.x, base_y - 0.02, at.z)
 	g.rotation_degrees.y = yaw
 	var h := 0.8
+	if MUTFAK.acik():      # düz turuncu silindir ve kutu çıtalardı: karınlı, tahta tahta, çemberli gerçek fıçı (tek ağ)
+		var mi := MeshInstance3D.new()
+		mi.mesh = Props.fici_ag(0.34, h, Color("6f5034"))
+		mi.material_override = Props.fici_mat()
+		mi.position = Vector3(0.4, 0.33, 0) if lying else Vector3(0, h * 0.5, 0)
+		mi.rotation_degrees.z = 90.0 if lying else 0.0
+		g.add_child(mi)
+		return
 	var wood := Color("8a5f3a")
 	var body := Node3D.new()
 	g.add_child(body)

@@ -240,7 +240,7 @@ const DETAIL := {
 	"stone": [0.12, 0.45, Color("7e7a6e"), Color("b2aa96"), false, "rock"],
 	"pebble": [0.04, 0.12, Color("8a8478"), Color("c8bfae"), false, "rock"],
 	"shore_rock": [0.45, 0.95, Color("6a665c"), Color("8c8676"), false, "rock"],      # suyun kenarında yarı batık kaya
-	"chips": [0.35, 0.7, Color("b89a6a"), Color("d8c090"), true, ""],
+	"chips": [0.35, 0.7, Color("8a6c42"), Color("b4935f"), true, ""],      # güneşte beyaz kâğıt kırpığı gibi parlıyordu
 	"mud": [0.7, 1.9, Color("57442f"), Color("735d43"), true, ""],
 	"grease": [0.5, 1.2, Color("241808"), Color("3a2810"), true, "gloss"],
 	"footprint": [0.9, 1.1, Color("3e2e1e"), Color("54402c"), true, ""],      # biraz açık (kara delik gibiydi)
