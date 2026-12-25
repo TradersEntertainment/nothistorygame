@@ -149,13 +149,15 @@ func _kur(ayar: Dictionary) -> void:
 	set_process(true)
 
 
-## Kuyuya düşülmez: ağzın çevresinde bel hizası sınır. Döşemeye rampadan çıkılır, aşağı oradan bakılır
+## Kuyuya düşülmez: ağzın çevresinde bel hizası sınır. Döşemeye rampadan çıkılır, aşağı oradan bakılır; döşemeden
+## sıçrayanın aşacağı yanlar (sağ, ön, döşemenin kıyısı) baş hizasında
 func _sinir() -> void:
 	var zd := _zc + 0.50      # döşemenin kuyu yanı
 	for q: Array in [[-EN - 0.11, 0.0, 0.14, uz], [EN + 0.11, 0.0, 0.14, uz], [0.0, 0.0, EN * 2.0 + 0.3, 0.14], [-0.72, uz, 1.05, 0.14],
 			[0.52, zd, 1.55, 0.10], [-0.24, (zd + uz) * 0.5, 0.10, uz - zd]]:
 		var dik: bool = float(q[3]) > 0.5
-		Mutfak.kati(self, Vector3(q[2], 1.15, q[3]), Vector3(q[0], 0.55, float(q[1]) + (float(q[3]) * 0.5 if dik and float(q[1]) == 0.0 else 0.0)))
+		var boy := 1.15 if float(q[0]) < -1.0 or (float(q[1]) == 0.0 and not dik) else 1.95
+		Mutfak.kati(self, Vector3(q[2], boy, q[3]), Vector3(q[0], boy * 0.5 - 0.025, float(q[1]) + (float(q[3]) * 0.5 if dik and float(q[1]) == 0.0 else 0.0)))
 	Mutfak.kati(self, Vector3(1.62, 0.36, uz + 0.16 - zd), Vector3(0.54, 0.205, (zd + uz + 0.16) * 0.5))
 
 
