@@ -12,7 +12,7 @@ extends Node3D
 ##      Yarıda ipi ikinci kazığa aktar (6 sn). Kırmızı sağda 1 sn → kayma (hendek); solda 1,5 sn iki kez → ip kopar.
 ##   4. Gece konağı: kurt; üç öküz ipini koparıp kaçar. İpin ucunu yakala (E), ibreyi ortada tut (A/D) 4 sn, adını söyle (E).
 ##      Tespit: meşaleler arasında top.
-##   35O.1 toplam kayma ≤ 1 ve köprü kırılmadı · 35O.2 aksi
+##   35O.1 yokuşta kayma yok ve köprü kırılmadı · 35O.2 aksi
 ##   --autotest[=slip]   (varsayılan 35O.1)
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
@@ -21,6 +21,7 @@ const ROW_GOAL := 12.0
 const SLOPE_TIME := 75.0
 const NIGHT_TIME := 120.0
 const S_MUD := ThraceRoad.MUD_Z + 1.6
+const CROSS_S0 := -34.0       # konvoy geçişe köprünün 16 m gerisinden başlar (öndeki çift s + 17,9'da)
 const S_SLOPE0 := 61.4
 const S_SLOPE1 := 126.0
 
@@ -100,6 +101,7 @@ func _build_people() -> void:
 			c.set_meta("spk", "SPK_DULGER")
 		else:
 			c.set_meta("no_talk", true)
+			c.set_meta("gderi_tip", ["osm_azap", "osm_deveci"][k - 1])      # iki sırıkçı ve çekiççi üç eş yeniçeriydi
 		add_child(c)
 		c.position = _gy(Vector3(-5.6, 0, -10.2))
 		c.look_target = player if k == 0 else null
@@ -115,6 +117,7 @@ func _build_people() -> void:
 	# Karşı kıyı ayağında çivi çakan dülger
 	var hm := Person.new({"coat": Color("6a5a40"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")})
 	hm.set_meta("no_talk", true)
+	hm.set_meta("gderi_tip", "osm_isci")      # köprüyü dülger ve işçiler kurar (börklü yeniçeriydi)
 	add_child(hm)
 	# 3. tur: yakın kıyı ayağında, oyuncunun başlangıçta baktığı yerde (karşı kıyıda seçilmiyordu); ayak başlığına çivi çakar
 	hm.position = Vector3(1.45, ThraceRoad.BEAM_Y + 0.1, -(ThraceRoad.BEAM_Z + 0.4))
@@ -207,9 +210,13 @@ func _bridge() -> void:
 		if _check_fall():
 			continue
 		_bridge_interact(dt)
+	hud.set_objective("")
+	# Süre oyuncu deredeyken bittiyse önce kurtarma biter (konvoyla üst üste biniyor, oyuncu yanlış kıyıda, öküzlerin
+	# yolunda serbest kalıyordu)
+	while _falling:
+		await get_tree().process_frame
 	hud.set_prompt("")
 	hud.set_qte("")
-	hud.set_objective("")
 	hud.set_red_progress(0.0)
 	_ghost.visible = false
 	if _carry_plank != null:
@@ -229,6 +236,9 @@ func _bridge() -> void:
 	for c: Person in carpenters:
 		if not c in _pole_men:      # sırıkçının sırığı elinde kalır
 			c.set_activity("")
+	# Usta ve çekiççi konvoyun yolundan çekilir (öküzler ve arabalar içlerinden geçiyordu)
+	_yol_ac(carpenters[0], Vector3(-5.6, 0, -10.2))
+	_yol_ac(carpenters[3], Vector3(4.2, 0, -10.8))
 	if late:
 		# Usta kıyıdan bağırır (oyuncu köprünün neresindeyse; yüzü görünmeyebilir)
 		hud.bark("SPK_DULGER", "D35O_D_LASH_BAD", 6.0)
@@ -237,6 +247,13 @@ func _bridge() -> void:
 		hud.bark("SPK_TOLGA", "D35O_T_BRIDGE", 4.0)
 		await get_tree().create_timer(2.0, false).timeout
 	player.frozen = true
+
+
+## Kişi yolun kenarındaki yerine yürür, sonra köprüye bakar
+func _yol_ac(c: Person, p: Vector3) -> void:
+	await Stage.approach(c, _gy(p), 0.0, 2.0, Vector3.ZERO, func(x: float, z: float) -> float: return ThraceRoad.road_y(x, z))
+	if is_instance_valid(c):
+		c.face_toward(Vector3(0, c.global_position.y, -6.0))
 
 
 ## Hedef işareti: taşırken boş yuva, bağlanmamış kalas varsa direği, yoksa yığın
@@ -557,10 +574,11 @@ func _process(delta: float) -> void:
 var _falling := false
 
 
-## Köprüden ya da kıyıdan dereye inen oyuncu (su yüzünün altına inince) akıntıya kapılır
+## Köprüden ya da kıyıdan dereye inen oyuncu (su yüzünün altına inince) akıntıya kapılır. Kıyı girintili (koylarda su
+## 11 m'ye varır): |z| < 24'te bu kadar alçak tek yer dere yatağıdır
 func _check_fall() -> bool:
 	var pp := player.global_position
-	if pp.y < ThraceRoad.WATER_Y + 0.35 and absf(pp.z) < ThraceRoad.BEAM_Z + 0.6:
+	if pp.y < ThraceRoad.WATER_Y + 0.35 and absf(pp.z) < 24.0:
 		_fall_in()
 		return true
 	return false
@@ -576,8 +594,16 @@ func _fall_in() -> void:
 	hud.set_prompt("")
 	hud.set_red_progress(0.0)
 	_ghost.visible = false
+	# Çamur evresinde düşen karşı kıyıdan çekilir, arabanın yanına döner (dik kıyıdan çıkılmıyor, bölüm bitmiyordu)
+	var camur := phase == "mud"
+	var tutus := player.free_hold
+	var el_gizli := not player._hand_shown
+	var olcer := meter.enabled
+	meter.enabled = false
 	var lost := _carry_plank != null
 	_drop_carried()
+	if camur and is_instance_valid(_held):
+		_held.visible = false      # demet kurtarma boyunca görünmez, sonra yine elde (demetler sayılı)
 	var start := player.global_position
 	var water := Vector3(start.x - 0.4, ThraceRoad.WATER_Y - 0.6, clampf(start.z, -6.0, 6.0))
 	# Suya giriş (yayma P4): sıçrama, halkalar, damlalar; eller boşalır (eskiden toz bulutu ve ses)
@@ -594,15 +620,25 @@ func _fall_in() -> void:
 		if ring_t <= 0.0:
 			ring_t = 0.3
 			Vfx.water_ring(self, player.global_position, ThraceRoad.WATER_Y, 0.3, 1.8, 1.4, 0.6)
-	# Yakın kıyıdan ip atılır: kıyıdaki kazıktan oyuncunun iki eline
-	var bank := Vector3(water.x + 13.0, ThraceRoad.ground_y(water.x + 13.0, -9.6) + 0.1, -9.6)
+	if el_gizli:
+		player.show_remote(true)      # hey-yap'ta gizli olan sağ el ipi tutar
+	# Kıyıdan ip atılır (köprüde yakın, çamurda karşı kıyı): kıyıdaki kazıktan oyuncunun iki eline
+	var bx := water.x + 13.0
+	var bz := 9.6 if camur else -9.6
+	while absf(bz) < 22.0 and ThraceRoad.ground_y(bx, bz) < ThraceRoad.WATER_Y + 1.0:      # koyda kıyı daha geride
+		bz += signf(bz) * 0.4
+	var bank := Vector3(bx, ThraceRoad.ground_y(bx, bz) + 0.1, bz)
+	var kz := _gy(Vector3(bx + 0.4, 0, bz + signf(bz) * 0.9))      # ipin bağlı olduğu kazık (ucu havada duruyordu)
+	var kazik := Node3D.new()
+	add_child(kazik)
+	Mutfak.direkler(kazik, [[kz + Vector3(0, -0.2, 0), kz + Vector3(0.05, 0.95, 0), 0.07]], Color("6a4a2c"), 353)
 	var rope := _tube_node(Color("c8b080"))
 	player.face(bank + Vector3(0, 0.6, 0))           # ip önden gelsin (yandan gelince kameranın dibinden geçiyordu)
 	var swim_rope := func() -> void:
 		var hl := Vector3(-0.12, -0.16, -0.58)
 		var hr := Vector3(0.1, -0.19, -0.5)
 		player.hold_both(hl, hr)
-		var a := bank + Vector3(0, 1.0, 0)
+		var a := kz + Vector3(0.03, 0.72, 0)
 		var f := _fists()
 		var b: Vector3 = f[0]
 		# Elden çıkan parça kameradan en az 25-60 cm önde ve aşağıda: önce önde suya yakın bir noktaya, oradan kıyıya
@@ -624,24 +660,52 @@ func _fall_in() -> void:
 			break
 	hud.set_prompt("")
 	var t2 := 0.0
-	while t2 < 2.0:
+	while t2 < 1.7:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		t2 += get_process_delta_time()
 		player.global_position = player.global_position.lerp(bank, minf(1.0, get_process_delta_time() * 2.5))
 		swim_rope.call()
+	await hud.fade_to(1.0, 0.3)      # aşağıdaki kıyıdan köprü başına kararmada (göz önünde ışınlanıyordu)
 	rope.queue_free()
+	kazik.queue_free()
 	player.release_both()
 	player.stow_hands(false)
 	hud.bark("SPK_DULGER" if lost else "SPK_TOLGA", "D35O_D_FISHED" if lost else "D35O_T_SWEPT", 4.0)
-	# Köprü başına (yığının yanına) dönülür, yüz köprüye
-	player.global_position = _gy(Vector3(1.2, 0, -11.2)) + Vector3(0, 0.1, 0)
-	_face_bridge()
+	if camur:
+		if el_gizli:
+			player.show_remote(false)
+		player.global_position = _gy(MUD_START) + Vector3(0, 0.1, 0)
+		player.face(_front_wheel() + Vector3(0, 0.8, 0))
+		if _carry and is_instance_valid(_held):
+			_held.visible = true
+			player.free_hold = tutus
+			player.speed_mult = 0.7
+		meter.phase = 0.0
+		meter.enabled = olcer
+	else:
+		# Köprü başına (yığının yanına) dönülür, yüz köprüye
+		player.global_position = _gy(Vector3(1.2, 0, -11.2)) + Vector3(0, 0.1, 0)
+		_face_bridge()
+	hud.fade_to(0.0, 0.35)
 	# Islak çıkış: giysiden damlar, ayak altında birikinti, ıslak ayak izleri
 	Vfx.water_exit(player, func(x: float, z: float) -> float: return ThraceRoad.ground_y(x, z), 6.0)
 	player.frozen = false
 	_falling = false
+
+
+## Bakışı yumuşakça noktaya çevirir (farenin o sıradaki hareketine eklenir); nokta zaten görüşteyse dokunmaz
+func _bak(p: Vector3, secs := 0.7) -> void:
+	var to := p - player.global_position
+	var turn := wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI)
+	if absf(turn) < 0.6:
+		return
+	var son := {"e": 0.0}
+	var tw := create_tween()
+	tw.tween_method(func(e: float) -> void:
+		player.rotation.y += (e - float(son["e"])) * turn
+		son["e"] = e, 0.0, 1.0, secs).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Yüz köprüye döner (açılışta ve dereden çıkınca)
@@ -651,14 +715,22 @@ func _face_bridge() -> void:
 
 # ---- konvoy geçer
 
+const MUD_START := Vector3(5.0, 0, 13.0)      # karşı kıyıda, konvoyun yolunun sağı
+
 func _crossing() -> void:
 	phase = "crossing"
-	player.global_position = _gy(Vector3(5.0, 0, 13.0)) + Vector3(0, 0.05, 0)
+	# Karşı kıyıya kararmada geçilir (göz önünde ışınlanıyordu); konvoy köprüye yakından başlar (ilk 6 sn boş köprüye
+	# bakılıyordu) ve geçerken oyuncu çevresine bakabilir
+	await hud.fade_to(1.0, 0.4)
+	player.global_position = _gy(MUD_START) + Vector3(0, 0.05, 0)
 	player.face(Vector3(0, 1.0, -6.0))
+	urban.global_position = _gy(Vector3(-3.6, 0, S_MUD + 2.0))
 	level.mola(false)
-	level.update_convoy(ThraceRoad.CONVOY_WAIT)
+	var s := CROSS_S0
+	level.update_convoy(s)
+	player.free_look = true
+	await hud.fade_to(0.0, 0.4)
 	hud.bark("SPK_DROVER", "D35O_DR_01", 4.0)
-	var s := ThraceRoad.CONVOY_WAIT
 	var creaked := false
 	while s < S_MUD:
 		await get_tree().process_frame
@@ -678,6 +750,7 @@ func _crossing() -> void:
 				Audio.sfx("ship_haul", -2.0, 0.7)
 				hud.bark("SPK_DULGER", "D35O_D_CREAK", 3.5)
 	level.update_convoy(S_MUD)
+	player.free_look = false
 
 
 func _bridge_breaks(s: float) -> void:
@@ -721,6 +794,7 @@ var _bundles_set := 0
 var _carry := false
 var _held: Node3D
 var _row := 0.0
+var _row_g := 0.0        # arabanın göründüğü yer: çekiş 0,4 sn'ye yayılır (tek karede 1,5 m atlıyordu)
 var _tension := 0
 var _whip_t := -1.0
 var _mud_t := 0.0
@@ -732,26 +806,30 @@ func _mud() -> void:
 	_bundles_needed = 4 if broke else 3
 	_mud_t = 0.0
 	player.frozen = false
+	_bak(_front_wheel())
 	player.stow_hands(true)        # 3. tur: çamurda eşya cepte (çalı demeti taşırken ve çekerken elde leblebi vardı)
 	var hands_hidden := false
 	hud.bark("SPK_URBAN", "D35O_U_01", 4.5)
-	urban.global_position = _gy(Vector3(-3.6, 0, S_MUD + 2.0))
 	get_tree().create_timer(5.0, false).timeout.connect(func(): hud.bark("SPK_TOLGA", "D35O_T_MUD", 3.5))
 	meter.enabled = true
 	meter.phase = 0.0
 	var bot_t := 0.0
 	var bad_left := 3 if _variant() == "slip" else 0
+	var bot_dere := _variant() == "slip"      # =slip: çamurda da bir kez dereye iner
 	while _row < ROW_GOAL:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
+		if _falling or _check_fall():
+			continue
 		var dt := get_process_delta_time()
 		_mud_t += dt
 		level.sink = 0.45 * minf(1.0, _mud_t / 30.0) if _bundles_set < _bundles_needed else level.sink
-		level.update_convoy(S_MUD + _row)
+		level.update_convoy(S_MUD + _row_ilerle(dt))
 		# Otomatik test: RowMeter kendiliğinden basar; demetler yerleşmeden çekmesin
 		if GameState.autotest:
 			meter.enabled = _bundles_set >= _bundles_needed
+		_ritim(meter.enabled)
 		if not hands_hidden and _bundles_set >= _bundles_needed and not _carry:
 			hands_hidden = true
 			player.show_remote(false)      # hey-yap: eller görünmez (çeken ekip halatta)
@@ -781,8 +859,11 @@ func _mud() -> void:
 					if not _carry:
 						player.global_position = _gy(ThraceRoad.BUNDLES + Vector3(-1.2, 0, 0)) + Vector3(0, 0.05, 0)
 						_take_bundle()
+					elif bot_dere:
+						bot_dere = false
+						player.global_position = _gy(Vector3(5.0, 0, 7.0))
 					else:
-						player.global_position = wheel + Vector3(-1.4, -wheel.y + ThraceRoad.ground_y(wheel.x - 1.4, wheel.z) + 0.05, 0.6)
+						player.global_position = _gy(wheel + Vector3(signf(wheel.x) * 1.2, 0, -1.0)) + Vector3(0, 0.05, 0)
 						_place_bundle()
 			else:
 				if _whip_t >= 0.0:
@@ -794,11 +875,16 @@ func _mud() -> void:
 				else:
 					player.global_position = _gy(Vector3(-5.5, 0, S_MUD + _row - 4.0)) + Vector3(0, 0.05, 0)
 	meter.enabled = false
+	_ritim(false)
 	hud.set_prompt("")
 	hud.set_objective("")
 	hud.set_qte("")
 	hud.bark("SPK_URBAN", "D35O_U_FREE", 3.5)
-	await get_tree().create_timer(2.5, false).timeout
+	while _row_g < _row:      # son çekişin yolu
+		await get_tree().process_frame
+		if not get_tree().paused:
+			level.update_convoy(S_MUD + _row_ilerle(get_process_delta_time()))
+	await get_tree().create_timer(2.1, false).timeout
 	player.frozen = true
 	if hands_hidden:
 		player.show_remote(true)
@@ -806,10 +892,27 @@ func _mud() -> void:
 	# bir an elde görünüyordu.
 
 
+## Öndeki arabanın oyuncudan yana tekeri (araba artık katı: yalnız sol teker sayılsa bütün konvoy dolaşılırdı)
 func _front_wheel() -> Vector3:
 	var w: Node3D = level.wagons[0]
 	# G30: kağnı modelinde tekerlek yeri arabanın metasında (iki tekerlekli, dingil ortada)
-	return w.global_position + (w.get_meta("on_teker", Vector3(-1.2, 0.0, 1.6)) as Vector3)
+	var o: Vector3 = w.get_meta("on_teker", Vector3(-1.2, 0.0, 1.6))
+	o.x = absf(o.x) if player.global_position.x > w.global_position.x else -absf(o.x)
+	return w.global_position + o
+
+
+## Çekişin yolunu görünüşe yayar: 1,5 m 0,4 sn'de; tekerler onunla döner
+func _row_ilerle(dt: float) -> float:
+	var once := _row_g
+	_row_g = move_toward(_row_g, _row, dt * 3.75)
+	level.spin_wheels(_row_g - once)
+	return _row_g
+
+
+## Ritim göstergesi açıkken Space yalnız halatı çeker, zıplatmaz (Player.ritim_tusu varsa; ortak_istek.md)
+func _ritim(on: bool) -> void:
+	if "ritim_tusu" in player:
+		player.set("ritim_tusu", on)
 
 
 func _take_bundle() -> void:
@@ -889,7 +992,6 @@ func _heave(good: bool) -> void:
 		return
 	var step := 1.5 if level.sink < 0.44 else 1.0
 	_row += step
-	level.spin_wheels(step)
 	for m: Person in level.men:
 		m.set_activity("lean")
 	get_tree().create_timer(0.6, false).timeout.connect(_men_idle)
@@ -1055,9 +1157,8 @@ func _slope() -> void:
 	balance.value = 0.0
 	var t := 0.0
 	var bump_t := 3.5
-	var karaca_done := false
+	_karaca_gecti = false
 	var transfer_t := -1.0
-	var horse: Horse
 	var slips_before := slips
 	var smoke_t := 0.0
 	while t < SLOPE_TIME and s < S_SLOPE1:
@@ -1094,10 +1195,10 @@ func _slope() -> void:
 		level.update_convoy(s)
 		level.spin_wheels((0.85 + 0.55 * balance.value) * dt)
 		_brake_lay(transfer_t < 0.0, holding)
-		# Karaca Bey geçer: atın ürkmesi ibreyi bir kez sert iter
-		if not karaca_done and t > 14.0:
-			karaca_done = true
-			horse = _karaca()
+		# Karaca Bey geçer: atın ürkmesi ibreyi bir kez sert iter (sözleri ve ürkme 14. sn'den, at 3 sn önce yola çıkar)
+		if not _karaca_gecti and t > 11.0:
+			_karaca_gecti = true
+			_karaca()
 		# Aktarma
 		if _post == 1 and t > 30.0 and transfer_t < 0.0:
 			transfer_t = 0.0
@@ -1116,6 +1217,10 @@ func _slope() -> void:
 				_post = 2
 				transfer_t = -1.0
 				player.frozen = true
+				if not near:      # süre doldu: ip onu kazığa çeker (nerede duruyorsa orada donup kalıyordu)
+					var yer := _gy(ThraceRoad.POST2 + Vector3(0.8, 0, -1.0)) + Vector3(0, 0.05, 0)
+					create_tween().tween_property(player, "global_position", yer, clampf(player.global_position.distance_to(yer) / 8.0, 0.3, 1.2))
+				_bak(Vector3(0, 0, 76.0))      # bundan sonra yine kilitli: konvoya dönük olsun
 				hud.set_prompt("")
 				Audio.sfx("ship_haul", -6.0, 1.1)
 		else:
@@ -1162,8 +1267,7 @@ func _slope() -> void:
 	if is_instance_valid(_brake_coil):
 		_brake_coil.queue_free()
 	player.release_both()
-	if horse:
-		horse.queue_free()
+	_karaca_kaldir()
 	if slips == slips_before:
 		hud.bark("SPK_URBAN", "D35O_U_SLOPE_OK", 4.0)       # yokuşta tek kayma yok (çamurdaki geri kaymalar sayılmaz)
 	await get_tree().create_timer(2.5, false).timeout
@@ -1173,22 +1277,55 @@ func _post_pos() -> Vector3:
 	return _gy(ThraceRoad.POST1 if _post == 1 else ThraceRoad.POST2)
 
 
-func _karaca() -> Horse:
+var _karaca_gecti := false
+var _karaca_soz := false       # ilk sözünü söyledi mi
+var _karaca_no := 0            # kaçıncı geçiş: yarıda kesilen geçişin bekleyen sözleri düşer
+var _at: Horse
+
+
+## Karaca Bey ordudan Edirne'ye döner: yokuşu tırısla çıkar, Urban'a yaklaşırken konuşur (ilk söz 38 m'de, sonuncusu tam
+## yanında; eskiden 50 m öteden başlıyordu), çamurun yanından köprüye iner
+func _karaca() -> void:
 	var h := Horse.new(Color("3a2a1a"), Color("2a4a8a"))
 	add_child(h)
 	var r := Person.new({"coat": Color("2a4a8a"), "pants": Color("e8e0d0"), "hat": "kalpak", "beard": true, "mustache": true, "skin": Color("c89070")})
 	r.set_meta("spk", "SPK_KARACA")
 	h.mount(r)
-	h.position = _gy(Vector3(-6.0, 0, 95.0))
-	h.rotation.y = PI
-	h.speed = 2.0
+	_at = h
+	_karaca_soz = false
+	_karaca_no += 1
+	_at_koy(h, 95.0)
+	h.speed = 4.0
 	var tw := h.create_tween()
-	tw.tween_method(func(k: float): h.position = _gy(Vector3(-6.0, 0, lerpf(95.0, 30.0, k))), 0.0, 1.0, 26.0)
-	hud.bark("SPK_KARACA", "D35O_K_01", 4.5)
-	get_tree().create_timer(4.8, false).timeout.connect(func(): hud.bark("SPK_URBAN", "D35O_U_K1", 4.0))
-	get_tree().create_timer(9.2, false).timeout.connect(func(): hud.bark("SPK_KARACA", "D35O_K_02", 3.5))
-	get_tree().create_timer(3.0, false).timeout.connect(_spook)
-	return h
+	tw.tween_method(func(z: float): _at_koy(h, z), 95.0, -60.0, 155.0 / 4.0)
+	tw.tween_callback(h.queue_free)
+	_karaca_sonra(3.0, func():
+		_karaca_soz = true
+		hud.bark("SPK_KARACA", "D35O_K_01", 4.5))
+	_karaca_sonra(7.8, func(): hud.bark("SPK_URBAN", "D35O_U_K1", 4.0))
+	_karaca_sonra(12.2, func(): hud.bark("SPK_KARACA", "D35O_K_02", 3.5))
+	_karaca_sonra(6.0, _spook)
+
+
+## Atın yolu: yokuşta yolun solu, düzde yola girer, köprüden geçer
+func _at_koy(h: Horse, z: float) -> void:
+	var x := -6.0 * smoothstep(14.0, 32.0, z)
+	var x2 := -6.0 * smoothstep(14.0, 32.0, z - 0.5)
+	h.position = Vector3(x, ThraceRoad.road_y(x, z), z)
+	h.rotation.y = atan2(x2 - x, -0.5)
+
+
+func _karaca_sonra(sn: float, f: Callable) -> void:
+	var no := _karaca_no
+	get_tree().create_timer(sn, false).timeout.connect(func():
+		if no == _karaca_no:
+			f.call())
+
+
+func _karaca_kaldir() -> void:
+	if is_instance_valid(_at):
+		_at.queue_free()
+	_at = null
 
 
 func _spook() -> void:
@@ -1196,7 +1333,8 @@ func _spook() -> void:
 		balance.value += 0.45
 
 
-## Kayma: araba yan hendeğe kayar, 10° yatar; adamlar halata asılır, çıkarılır
+## Kayma: araba yan hendeğe kayar, 10° yatar; adamlar halata asılır, çıkarılır. İlkinde "sabaha kadar çıkarırız" denir ve
+## kararmayla gün geçer (söz her kayışta yineleniyor, araba 5 sn sonra aynı ışıkta yürüyordu); sonrakiler sözsüz
 func _slide(s: float) -> void:
 	slips += 1
 	slides += 1
@@ -1204,15 +1342,34 @@ func _slide(s: float) -> void:
 	_red_r = 0.0
 	Fx.trauma(0.6)
 	Audio.sfx("rumble", -2.0, 0.8)
-	hud.bark("SPK_URBAN", "D35O_U_SLIDE", 4.0)
+	var ilk := slides == 1
+	if ilk:
+		_karaca_no += 1      # yoldaki Karaca Bey'in bekleyen sözleri ve atın ürkmesi bunun üstüne binmesin
+		hud.bark("SPK_URBAN", "D35O_U_SLIDE", 4.0)
+	else:
+		Audio.sfx("ship_haul", -4.0, 0.7)
+		for k in level.oxen.size():
+			if k % 3 == 0:
+				level.oxen[k].bellow()
 	level.update_convoy(s, 0.17)
 	for m: Person in level.men:
 		m.set_activity("lean")
-	await get_tree().create_timer(5.0, false).timeout
+	await get_tree().create_timer(4.2 if ilk else 5.0, false).timeout
+	if ilk:
+		await hud.fade_to(1.0, 0.8)
+		balance.visible = false
+		if is_instance_valid(_at):
+			_karaca_kaldir()
+			_karaca_gecti = _karaca_soz      # sözüne başlamadan kesildiyse yola yeniden çıkar
+		Audio.sfx("ship_haul", -8.0, 0.9)
 	level.update_convoy(s, 0.0)
 	for m: Person in level.men:
 		m.set_activity("")
 	balance.value = 0.0
+	if ilk:
+		await get_tree().create_timer(1.4, false).timeout
+		balance.visible = true
+		await hud.fade_to(0.0, 0.8)
 
 
 # ================================================================ 4. gece konağı
@@ -1230,6 +1387,7 @@ func _night() -> void:
 	level.make_night()
 	level.light_camp()
 	level.update_convoy(S_SLOPE1 + 2.0)
+	level.mola(true)          # konakta ip bırakılır: adamlar oturur (öküzler yatmışken on ikisi de ipi geriyordu)
 	for o: Ox in level.oxen:
 		o.lie(true)
 	Audio.ambience("night_camp")
@@ -1244,7 +1402,14 @@ func _night() -> void:
 	Audio.sfx("rumble", -14.0, 1.6)
 	hud.bark("SPK_DROVER", "D35O_DR_SPOOK", 5.0)
 	# Dört öküz ipini koparır: üçü oyuncuya (ateş, çadırlar, koru), biri arabacıya
-	var goals := [level.fires[0].position, level.tents[1].position, ThraceRoad.GROVE, ThraceRoad.CAMP + Vector3(14.0, 0, 30.0)]
+	# Her birinin yolu kazıkların, çadırların, ateşlerin ve yatan öküzlerin arasından (düz hedefleri ateşin ve çadırın ta
+	# içiydi, ikisi başka bir çadırın da içinden geçiyordu)
+	var c := ThraceRoad.CAMP
+	var yollar := [
+		[c + Vector3(-13.2, 0, 12.0), c + Vector3(-13.0, 0, 6.0), c + Vector3(-13.0, 0, 0.5)],
+		[c + Vector3(-8.4, 0, 12.0), c + Vector3(-7.0, 0, 8.0), c + Vector3(-6.0, 0, 0.5)],
+		[c + Vector3(-5.2, 0, 11.0), c + Vector3(-3.4, 0, 10.7), c + Vector3(1.6, 0, 10.8), ThraceRoad.GROVE],
+		[c + Vector3(14.0, 0, 30.0)]]
 	var names := ["Sarıkız", "Karabaş", "Benekli", ""]
 	for k in 4:
 		var o: Ox = level.camp_oxen[1 + k * 2]
@@ -1252,7 +1417,7 @@ func _night() -> void:
 		var end := Node3D.new()
 		add_child(end)
 		Props.ball(end, 0.08, Vector3.ZERO, Color("b89a6a"), Vector3.ONE, 6)
-		_runners.append({"o": o, "goal": goals[k], "state": "run", "rope": rope, "end": end, "name": names[k], "drover": k == 3, "t": 0.0})
+		_runners.append({"o": o, "yol": yollar[k], "i": 0, "state": "run", "rope": rope, "end": end, "name": names[k], "drover": k == 3, "t": 0.0})
 		o.bellow()
 	phase = "night"
 	player.frozen = false
@@ -1280,8 +1445,9 @@ func _night() -> void:
 	_hold = {}
 	hud.set_prompt("")
 	for r: Dictionary in _runners:
-		if r["state"] != "calm":
-			r["state"] = "calm"
+		r["state"] = "calm"
+		(r["rope"] as Node3D).visible = false      # son yakalananın ipi havada donup kalıyordu
+		(r["end"] as Node3D).visible = false
 	player.frozen = true
 	hud.set_objective("")
 	hud.bark("SPK_DROVER", "D35O_DR_03", 4.5)
@@ -1317,13 +1483,12 @@ func _tick_runners(dt: float) -> void:
 		r["t"] = float(r["t"]) + dt
 		match String(r["state"]):
 			"run":
-				var g: Vector3 = r["goal"]
-				var to := Vector3(g.x, 0, g.z) - Vector3(o.position.x, 0, o.position.z)
-				var spd := 2.0 if to.length() > 3.0 else 0.6
+				var to := _kosu_to(r, o)
+				var spd := 2.0 if to.length() > 3.0 or int(r["i"]) < (r["yol"] as Array).size() - 1 else 0.6
 				var dir := to.normalized() if to.length() > 0.5 else Vector3(sin(float(r["t"])), 0, cos(float(r["t"])))
 				var np := o.position + dir * spd * dt
 				o.position = _gy(np)
-				o.rotation.y = atan2(dir.x, dir.z)
+				o.rotation.y = lerp_angle(o.rotation.y, atan2(dir.x, dir.z), minf(1.0, dt * 5.0))
 				if r["drover"] and float(r["t"]) > 7.0:
 					r["state"] = "calm"
 					o.bellow()
@@ -1331,9 +1496,11 @@ func _tick_runners(dt: float) -> void:
 					prompt = "UI_PROMPT35O_OX"
 			"held":
 				# Tutulan öküz yavaşlar; oyuncu ipin ucunda
-				var g2: Vector3 = r["goal"]
-				var dir2 := (Vector3(g2.x, 0, g2.z) - Vector3(o.position.x, 0, o.position.z)).normalized()
-				o.position = _gy(o.position + dir2 * 0.5 * dt)
+				var to2 := _kosu_to(r, o)
+				if to2.length() > 0.5:
+					var dir2 := to2.normalized()
+					o.position = _gy(o.position + dir2 * 0.5 * dt)
+					o.rotation.y = lerp_angle(o.rotation.y, atan2(dir2.x, dir2.z), minf(1.0, dt * 2.0))
 		var back := -Vector3(sin(o.rotation.y), 0, cos(o.rotation.y))
 		var side := Vector3(-back.z, 0, back.x)
 		# Kopan ipin ucu öküzün yanında, arkasında yerde sürünür (eskiden gövdenin içinden geçiyordu)
@@ -1344,10 +1511,24 @@ func _tick_runners(dt: float) -> void:
 			(r["rope"] as Node3D).visible = true
 		else:
 			(r["rope"] as Node3D).visible = false
+			end.visible = false
 	if not _hold.is_empty():
 		_hold_tick(dt)
 	else:
 		hud.set_prompt(tr(prompt) if prompt != "" else "")
+
+
+## Kaçan öküzün yolundaki sıradaki noktaya giden yatay vektör (ara noktaya yarım metre kalınca sonrakine geçer)
+func _kosu_to(r: Dictionary, o: Ox) -> Vector3:
+	var yol: Array = r["yol"]
+	var i: int = r["i"]
+	var to: Vector3 = yol[i] - o.position
+	to.y = 0.0
+	if i < yol.size() - 1 and to.length() < 0.5:
+		r["i"] = i + 1
+		to = yol[i + 1] - o.position
+		to.y = 0.0
+	return to
 
 
 ## Kaçan öküzün ipi (yayma P4): yularından (başın yanı) boynunun yanından iner. Tutulmamışsa ön bacakların yanında
@@ -1381,6 +1562,7 @@ func _runner_rope(r: Dictionary, o: Ox, back: Vector3, side: Vector3) -> void:
 		var g1 := _gy(base + side * 0.62) + Vector3(0, 0.04, 0)
 		var g2 := _gy(base + back * 1.3 + side * 0.7) + Vector3(0, 0.04, 0)
 		pts.append_array([g0, g1, g2, (r["end"] as Node3D).global_position + Vector3(0, -0.04, 0)])
+		pts = ThraceRoad._yumusat(pts, 5)      # yere yumuşak kavisle iner (cetvelle kırılmış gibi köşeliydi)
 	_tube(r["rope"], pts, 0.016)
 
 
@@ -1408,7 +1590,7 @@ func _grab() -> void:
 func _release_runner() -> void:
 	player.release_both()
 	for r: Dictionary in _runners:
-		(r["end"] as Node3D).visible = true
+		(r["end"] as Node3D).visible = r["state"] == "run"
 
 
 func _hold_tick(dt: float) -> void:
@@ -1564,7 +1746,7 @@ func _make_chart() -> Flowchart:
 			c.seen[n["id"]] = true
 	c.footer_lines = [
 		Grade.finish("35o"),
-		tr("UI_CH35O_STATS") % [loose, swept, slips, caught, 3, Siege.page_count(), Siege.page_total()],
+		tr("UI_CH35O_STATS") % [loose, swept, slides, caught, 3, Siege.page_count(), Siege.page_total()],
 		tr("UI_FLOW_LEGEND"),
 		GameState.tr_pad("UI_FLOW_CONTINUE"),
 	]

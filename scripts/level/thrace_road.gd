@@ -148,7 +148,7 @@ func _process(delta: float) -> void:
 		_mola_t = randf_range(1.6, 3.2)
 		var m := men[randi() % men.size()]
 		if m.activity == "" and m.rig:
-			m.rig.emote(["sip", "facepalm", "nod", "laugh"][randi() % 4])
+			m.rig.emote(["sip_su", "facepalm", "nod", "laugh"][randi() % 4])
 
 
 var _mola_t := 2.0
@@ -212,7 +212,9 @@ static func _yumusat(p: Array, n: int) -> Array:
 ## Konvoy köprüyü beklerken mola: adamlar ipi bırakır; kimi yere oturur, kimi arabaya yaslanıp dirsek dinlendirir, kimi yanındakiyle
 ## konuşur. Eskiden on iki adam da ipi gererek kıpırtısız dikiliyordu.
 var _mola_n: Node3D
+var _mola_say := 0
 func mola(on: bool) -> void:
+	_mola_say += 1
 	for i in men.size():
 		var m := men[i]
 		if on:
@@ -222,12 +224,17 @@ func mola(on: bool) -> void:
 		else:
 			m.remove_meta("mola")
 			m.set_activity("")
-			if i < _man_handles.size():
-				Stage.grip_hold(m, _man_handles[i], [Vector3(0.13, 0, 0), Vector3(-0.13, 0, 0)])
 	update_convoy(convoy_s)
 	if is_instance_valid(_mola_n):
 		_mola_n.queue_free()
 	if not on:
+		# İp ayağa kalkınca ele alınır: hemen tutunca duruş kilitleniyor, molada oturanlar bütün yolu oturarak kayıyordu
+		var say := _mola_say
+		get_tree().create_timer(0.7, false).timeout.connect(func():
+			if say != _mola_say:
+				return
+			for i in mini(men.size(), _man_handles.size()):
+				Stage.grip_hold(men[i], _man_handles[i], [Vector3(0.13, 0, 0), Vector3(-0.13, 0, 0)]))
 		return
 	# Azık: oturanların önünde kilim, testi, kâse, ekmek sepeti
 	_mola_n = Node3D.new()
@@ -679,11 +686,16 @@ func _mud() -> void:
 	su.set_meta("no_bake", true)
 	add_child(su)
 	for k in 6:
-		var b := Props.cyl(self, 0.32, 1.6, BUNDLES + Vector3((k % 3) * 0.7 - 0.7, ground_y(BUNDLES.x, BUNDLES.z) + 0.3 + (k / 3) * 0.55, 0), Color("7a6a3a"), Vector3(90, 0, 0), 7)
+		# Her demet kendi yerinin zeminine oturur ve eğimine yatar (yığın çukura inen yerde yarım metre havada duruyordu)
+		var bx := BUNDLES.x + (k % 3) * 0.7 - 0.7 + (0.18 if k > 2 else 0.0)
+		var y0 := ground_y(bx, BUNDLES.z - 0.75)
+		var y1 := ground_y(bx, BUNDLES.z + 0.75)
+		var b := Props.cyl(self, 0.32, 1.6, Vector3(bx, (y0 + y1) * 0.5 + 0.24 + (k / 3) * 0.47, BUNDLES.z), Color("7a6a3a"), Vector3(90, 0, 0), 7)
 		var kat := Props.make_solid(b, 0.9)      # yığının içinden yürünmesin; alınınca kalkar
 		var d := Node3D.new()      # elde taşınanla aynı çalı demeti modeli (düz silindirdi)
 		add_child(d)
 		d.position = b.position
+		d.rotation.x = -atan2(y1 - y0, 1.5)
 		remove_child(b)
 		d.add_child(b)
 		b.position = Vector3.ZERO
@@ -714,7 +726,8 @@ func _slope() -> void:
 
 func _camp() -> void:
 	var c := CAMP
-	for fp: Vector3 in [c + Vector3(-7.0, 0, -4.0), c + Vector3(6.0, 0, 4.0), c + Vector3(-2.0, 0, 12.0)]:
+	# Üçüncü ateş öküz sırasının 4 m gerisinde (sıranın önündeydi: sekizinci öküzün başı alevin üstündeydi)
+	for fp: Vector3 in [c + Vector3(-7.0, 0, -4.0), c + Vector3(6.0, 0, 4.0), c + Vector3(-7.0, 0, 19.0)]:
 		var p := Vector3(fp.x, ground_y(fp.x, fp.z), fp.z)
 		var fire := Node3D.new()
 		add_child(fire)
@@ -733,7 +746,11 @@ func _camp() -> void:
 		okz.append([sp + Vector3(0, -0.1, 0), sp + Vector3(0.03 * (k % 3 - 1), 0.82, 0), 0.05])
 	Mutfak.direkler(self, okz, C_WOOD, 358)
 	# Koru
-	Scenery.trees(self, GROVE, 2.0, 14.0, 22, [], func(x: float, z: float) -> float: return ground_y(x, z), 3503)
+	var koru := func(r: RandomNumberGenerator) -> Vector3:
+		var a := r.randf() * TAU
+		var u := sqrt(r.randf_range(0.03, 1.0)) * 14.0
+		return GROVE + Vector3(sin(a) * u, 0, cos(a) * u)
+	Kit.bahar_koru(self, 26, koru, [], func(x: float, z: float) -> float: return ground_y(x, z), [0.72, 0.0, 0.28], 3503)
 
 
 ## Gece: ateşler yanar, öküzler kazıklarda
@@ -778,9 +795,29 @@ func _horizon() -> void:
 			var yon := (Vector3(m.x, 0, m.z) - Vector3(p.x, 0, p.z)) if i % 3 == 0 else Vector3(-signf(p.x), 0, rng.randf_range(-0.5, 0.5))
 			xs.append([p, atan2(yon.x, yon.z), 2 if i % 4 == 3 else (1 if rng.randf() < 0.3 else 0)])
 	_koy = Kit.koy(self, xs, 3505)
-	Scenery.trees(self, Vector3(0, 0, 60), 30.0, 160.0, 120, [Rect2(-12.0, -60.0, 24.0, 260.0), Rect2(-40.0, -12.0, 80.0, 24.0),
-			Rect2(-70.0, -24.0, 140.0, 48.0), Rect2(-400.0, -62.0, 330.0, 90.0), Rect2(70.0, -28.0, 330.0, 90.0)],      # derenin yatağı
-		func(x: float, z: float) -> float: return ground_y(x, z), 3506)
+	# Mart: yaz yeşili çınar ve servi yerine yapraksız meşe koruları, köylerin çevresinde çiçekte erik ve badem, çalı
+	var dere := [Rect2(-12.0, -60.0, 24.0, 260.0), Rect2(-40.0, -12.0, 80.0, 24.0),
+			Rect2(-70.0, -24.0, 140.0, 48.0), Rect2(-400.0, -62.0, 330.0, 90.0), Rect2(70.0, -28.0, 330.0, 90.0)]      # derenin yatağı
+	var hf := func(x: float, z: float) -> float: return ground_y(x, z)
+	var nz := FastNoiseLite.new()
+	nz.seed = 3506
+	nz.frequency = 0.022
+	var kir := func(r: RandomNumberGenerator) -> Vector3:
+		var p := Vector3.ZERO
+		for i in 6:      # koru koru: gürültünün yüksek yeri aranır
+			var a := r.randf() * TAU
+			var u := sqrt(r.randf_range(0.03, 1.0)) * 170.0
+			p = Vector3(sin(a) * u, 0, 60.0 + cos(a) * u)
+			if nz.get_noise_2d(p.x, p.z) > 0.12:
+				break
+		return p
+	Kit.bahar_koru(self, 130, kir, dere, hf, [0.62, 0.05, 0.33], 3507)
+	var bahce := func(r: RandomNumberGenerator) -> Vector3:
+		var m: Vector3 = [Vector3(92, 0, -68), Vector3(-104, 0, 66), Vector3(118, 0, 100), Vector3(-88, 0, 128), Vector3(104, 0, 186), Vector3(-126, 0, 205)][r.randi() % 6]
+		var a := r.randf() * TAU
+		var u := r.randf_range(26.0, 38.0)
+		return m + Vector3(cos(a) * u, 0, sin(a) * u)
+	Kit.bahar_koru(self, 34, bahce, dere, hf, [0.15, 0.7, 0.15], 3508)
 
 
 # ---------------------------------------------------------------- konvoy
@@ -819,6 +856,7 @@ func _build_convoy() -> void:
 		var w := Node3D.new()
 		add_child(w)
 		if kagni and _kagni_kur(w, k == 0):
+			_araba_kati(w, Vector3(0, 0.95, 0.08))
 			wagons.append(w)
 			convoy.append({"n": w, "d": -1.6 - k * 3.15, "x": 0.0, "kind": "wagon"})
 			continue
@@ -843,6 +881,7 @@ func _build_convoy() -> void:
 		Props.ring(w, 0.05, 0.08, Vector3(0, 0.62, 2.07), Color("3a3a40"), Vector3(90, 0, 0))
 		if k > 0:
 			Props.bake_static(w, w.get_children())      # dönmeyen arabalar tek ağ (çizim sayısı)
+		_araba_kati(w, Vector3(0, 0.95, 0))
 		wagons.append(w)
 		convoy.append({"n": w, "d": -1.6 - k * 3.15, "x": 0.0, "kind": "wagon"})
 	# Şahi: kızakta, arabaların üstünde (zincirle bağlı)
@@ -857,6 +896,22 @@ func _build_convoy() -> void:
 		_top_eski()
 	# İki yanda ip tutan adamlar
 	_ip_adamlari()
+
+
+## Arabanın katısı: tekerleriyle 2,4 m en, 2,75 m boy, üstündeki topla 1,9 m (oyuncu tonlarca tuncun içinden yürüyüp
+## geçiyordu). Arabayla taşınır. Üstündeki Şahi arabalardan dar olduğundan ayrı kutu istemez.
+func _araba_kati(w: Node3D, orta: Vector3) -> void:
+	var b := StaticBody3D.new()
+	b.name = "ArabaBody"
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(2.4, 1.9, 2.75)
+	cs.shape = bs
+	cs.position = orta
+	b.add_child(cs)
+	b.set_meta("no_climb", true)
+	b.set_meta("esya", 0)      # yürüyen kişi arabanın çevresinden dolaşsın (Stage._dolas)
+	w.add_child(b)
 
 
 ## G30c: Şahi'nin (model) konvoy düğümündeki z kaydırması (m)
@@ -1261,9 +1316,78 @@ func _details() -> void:
 	var bank_keep := func(x: float, _z: float) -> bool: return absf(x) > 2.3
 	Nature.shore_band(self, Vector3(-36.0, 0, -9.8), Vector3(36.0, 0, -9.8), Vector3(0, 0, 1), WATER_Y, hf, 3523, bank_keep)
 	Nature.shore_band(self, Vector3(-36.0, 0, 9.8), Vector3(36.0, 0, 9.8), Vector3(0, 0, -1), WATER_Y, hf, 3524, bank_keep)
+	_koprubasi()
+	# Yolun iki kenarı: çiğnenmiş toprak çimene dil dil taşar, kenarda ot öbekleri (yol çimenden cetvelle ayrılmıştı)
+	for sx: float in [-1.0, 1.0]:
+		var ser := Rect2(minf(sx * 2.7, sx * 4.5), -56.0, 1.8, 46.0)
+		Nature.ground_detail(self, ser, "mud", 0.5, 3530 + int(sx), hf)
+		Nature.ground_detail(self, ser, "grass", 1.5, 3533 + int(sx), hf)
+		Nature.ground_detail(self, ser, "pebble", 0.9, 3536 + int(sx), hf)
+		ser.position.y = 10.4
+		ser.size.y = 100.0
+		Nature.ground_detail(self, ser, "mud", 0.4, 3539 + int(sx), hf)
+		Nature.ground_detail(self, ser, "grass", 1.0, 3552 + int(sx), hf, func(x: float, z: float) -> bool: return Vector2(x, z - MUD_Z).length() > 9.0)
 	# Gece konağı: kazık sırasında saman ve toynak izi
 	Nature.ground_detail(self, Rect2(-16.0, STAKES_Z - 1.0, 18.0, 5.0), "straw", 0.8, 3525, hf)
 	Nature.ground_detail(self, Rect2(-16.0, STAKES_Z - 2.0, 18.0, 6.0), "hoofprint", 0.4, 3526, hf)
+
+
+## Köprü başındaki dülger yeri (kör tur: yakın kıyı boş çimendi). Yolun (konvoy ve ip adamları, |x| < 4,4) dışında: sehpada
+## yontulan kiriş, kütük istifi, alet sandığı, yedek halat; solda geceyi burada geçirenlerin ateşi. Çamurda yedek takozlar
+func _koprubasi() -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3541
+	var yer := func(x: float, z: float, y := 0.0) -> Vector3: return Vector3(x, ground_y(x, z) + y, z)
+	var hf := func(x: float, z: float) -> float: return ground_y(x, z)
+	# Sehpa ve kiriş
+	var s0: Vector3 = yer.call(7.6, -13.2)
+	var ay: Array = []
+	for sx: float in [-1.1, 1.1]:
+		for sz: float in [-1.0, 1.0]:
+			ay.append([s0 + Vector3(sx, -0.06, sz * 0.42), s0 + Vector3(sx, 0.74, -sz * 0.16), 0.045])
+	Mutfak.direkler(self, ay, Color("6d5438"), 3542)
+	Mutfak.direkler(self, [[s0 + Vector3(-1.9, 0.8, 0.02), s0 + Vector3(1.85, 0.8, -0.02), 0.2]], Color("a07f55"), 3543)
+	Mutfak.kati(self, Vector3(3.6, 1.0, 0.7), s0 + Vector3(0, 0.5, 0))
+	Mutfak.esya(self, "esya/esya_balta", s0 + Vector3(0.75, 1.0, 0.0), Vector3(0.24, 0.1, 0.72), 68.0)
+	# İstif: kabuklu kütükler, iki yanında kazık
+	var i0: Vector3 = yer.call(11.6, -15.4)
+	var ist: Array = []
+	for i in 9:
+		var kat := 0 if i < 4 else (1 if i < 7 else 2)
+		var oz: float = (float(i - int([0, 4, 7][kat])) - (3 - kat) * 0.5) * 0.4
+		ist.append([i0 + Vector3(-1.9 + rn.randf_range(-0.25, 0.2), 0.16 + kat * 0.33, oz), i0 + Vector3(1.9 + rn.randf_range(-0.2, 0.25), 0.16 + kat * 0.33, oz + rn.randf_range(-0.04, 0.04)), rn.randf_range(0.165, 0.195)])
+	for sx: float in [-1.2, 1.2]:
+		for sz: float in [-1.0, 1.0]:
+			ist.append([i0 + Vector3(sx, -0.2, sz * 0.86), i0 + Vector3(sx, 0.95, sz * 0.9), 0.05])
+	Mutfak.direkler(self, ist, Color("6b543a"), 3544)
+	Mutfak.kati(self, Vector3(3.9, 1.0, 1.7), i0 + Vector3(0, 0.5, 0))
+	# Kıyıya indirilmiş yedek kirişler, halatlar, alet sandığı, çivi küfesi
+	var yd: Array = []
+	for i in 3:
+		yd.append([yer.call(5.0 + rn.randf_range(-0.15, 0.15), -12.0 + i * 0.36, 0.09), yer.call(8.9 + rn.randf_range(-0.3, 0.3), -11.5 + i * 0.3, 0.09), 0.1])
+	Mutfak.direkler(self, yd, Color("80643f"), 3545)
+	Stage.rope_coil(self, yer.call(4.75, -13.2, 0.04), 0.42, 4.0, 0.034)
+	Stage.rope_coil(self, yer.call(4.78, -13.18, 0.105), 0.38, 3.5, 0.034, Color("a8895a"))
+	var a0: Vector3 = yer.call(5.4, -14.6)
+	Mutfak.sandik(self, a0, Vector3(0.95, 0.5, 0.55), -14.0)
+	Mutfak.kati(self, Vector3(0.95, 0.5, 0.6), a0 + Vector3(0, 0.25, 0), -14.0)
+	Mutfak.esya(self, "esya_sepet", yer.call(6.35, -14.9), Vector3(0.46, 0.36, 0.46), 30.0)
+	Mutfak.su_ficisi(self, yer.call(5.1, -16.2), 0.42, 0.95)
+	Mutfak.esya(self, "esya/el/esya_testi", yer.call(5.75, -16.4), Vector3(0.24, 0.4, 0.24), 15.0)
+	Nature.ground_detail(self, Rect2(4.8, -15.0, 6.0, 3.8), "chips", 2.2, 3546, hf)
+	# Dülgerlerin ateşi
+	var o0: Vector3 = yer.call(-11.4, -16.6)
+	Mutfak.ates_basi(self, o0, PI * 0.35, 7, 3, hf)
+	var at := Node3D.new()
+	add_child(at)
+	at.position = o0
+	Mutfak.yer_ocagi(at, 0.42, 3547)
+	Mutfak.catma(self, yer.call(-15.0, -15.2), 5)
+	Nature.ground_detail(self, Rect2(-15.0, -20.0, 8.0, 8.0), "straw", 0.5, 3548, hf)
+	# Çamurun başında yedek takoz, kürek ve su fıçısı
+	var t0: Vector3 = yer.call(8.2, 21.6)
+	Mutfak.su_ficisi(self, t0, 0.42, 0.95)
+	Mutfak.direkler(self, [[yer.call(7.0, 22.8, 0.12), yer.call(8.9, 23.3, 0.12), 0.13], [yer.call(7.1, 23.1, 0.12), yer.call(8.8, 23.65, 0.12), 0.12], [yer.call(7.05, 22.98, 0.35), yer.call(8.85, 23.45, 0.35), 0.12]], Color("6b543a"), 3549)
 
 
 ## Konvoyu yola oturt: s = öndeki arabanın önünün z'si. Her parça kendi z'sinde zemine oturur, arabalar eğime göre eğilir.
