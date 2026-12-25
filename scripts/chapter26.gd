@@ -20,6 +20,7 @@ extends Node3D
 ##   yakalanıp sonu kaçırdıysa (25.2) söyleyecek bir şeyi yoktur; iki azap çıkar.
 ##   --autotest[=nophoto|hold|hold_box|hold23|hold3|warn_notrust|lighter|isidore|kasim|candle|council_ok|council_bad]   (varsayılan: 26.1)
 
+const SavasAlani := preload("res://scripts/level/savas_alani.gd")
 const BattleExtras := preload("res://scripts/level/battle_extras.gd")
 ## TAŞIMA-8: Bölüm 26 yeni Mesoteikhion surunda (SurSet/SurSetSahne). Geri dönüş: `--eskisur` ya da `--eskisur=26`, ya
 ## da bu sabit true. 26o bu dosyadan türer ve kendi _ready'sinde eski seti kurar: `sur` varsayılanı ESKİ bağdaştırıcıdır
@@ -100,6 +101,7 @@ func _ready() -> void:
 		_yeni_yerler()
 	walls.assault_mode = true
 	add_child(walls)
+	SavasAlani.hendek.call_deferred(walls)
 	walls.set_repair(LandWalls.STAGES)
 	# HIZ 44: hücumda ve düellolarda ilk kez görünenler
 	preload("res://scripts/npc/g_deri.gd").on_yukle(["asker_yeniceri", "osm_sarikli_er", "azap3a", "azap3b", "azap3c", "sipahi", "biz_mizrakci", "biz_muhafiz"], ["sword", "spathion", "bow", "shield_osm", "shield_biz"])
@@ -1490,7 +1492,7 @@ func _alarm_loop(b: Node3D, lights: Array[OmniLight3D], plates: Array[Label3D]) 
 
 ## Tavandan (ya da Nihat'ın dosyasından) dökülen bir kâğıt: dönerek yere iner, orada kalır.
 func _paper(b: Node3D, from: Vector3, scatter := false) -> void:
-	var p := Props.box(b, Vector3(0.21, 0.004, 0.29), from, Color("efe9d8"), Vector3(randf_range(-40, 40), randf_range(0, 360), 0))
+	var p := SavasAlani.kagit(b, from, Vector3(randf_range(-40, 40), randf_range(0, 360), 0))
 	var to := from + Vector3(randf_range(-1.2, 1.2) if scatter else randf_range(-0.4, 0.4), 0, randf_range(-1.2, 1.2) if scatter else 0.0)
 	to.y = 0.02
 	var tw := p.create_tween().set_parallel()
@@ -2403,12 +2405,12 @@ func _refugees() -> void:
 				p.rig.lock += 1
 				p._head.rotation.x = -0.6                   # kubbeye bakar: melek bekler
 			k += 1
-		# Ortada mumlar
+		# Ortada mumlar (tek ağ)
+		var mg := Ayasofya.Model.Ag.new()
 		for j in 3:
 			var cp := AYA + c + Vector3(rng.randf_range(-0.2, 0.2), 0, rng.randf_range(-0.2, 0.2))
-			Props.cyl(self, 0.025, 0.2 + j * 0.05, cp + Vector3(0, 0.1, 0), Color("f4ecd0"), Vector3.ZERO, 6)
-			var fl := Props.ball(self, 0.02, cp + Vector3(0, 0.24 + j * 0.05, 0), Color("ffd070"), Vector3(1, 1.8, 1), 5, 3.0)
-			fl.material_override = Props.mat(Color("ffd070"), 4.0, false, "", false)
+			Ayasofya.Model.mum(mg, cp, 0.02, 0.2 + j * 0.05)      # erimiş kenarlı mum, fitil, alev (altı köşeli çubuk ve toptu)
+		mg.kur(self, "AyaYerMumu", 40.0)
 		var l := OmniLight3D.new()
 		l.position = AYA + c + Vector3(0, 0.6, 0)
 		l.light_color = Color("ffb060")
@@ -2500,9 +2502,9 @@ func _candle_stand() -> void:
 	for k in (0 if yeni else 9):
 		var a := k * TAU / 9.0
 		Props.cyl(self, 0.014, 0.04, stand + Vector3(sin(a) * 0.35, 1.08, cos(a) * 0.35), Color("e8dcc0"), Vector3.ZERO, 5)
-	Props.cyl(self, 0.012, 0.16, stand + Vector3(0, 1.14, 0), Color("f4ecd0"), Vector3.ZERO, 5)
-	var fl := Props.ball(self, 0.022, stand + Vector3(0, 1.25, 0), Color("ffc860"), Vector3(1, 1.6, 1), 5, 3.0)
-	fl.material_override = Props.mat(Color("ffc860"), 3.0, false, "", false)
+	var mg := Ayasofya.Model.Ag.new()
+	Ayasofya.Model.mum(mg, stand + Vector3(0, 1.055, 0), 0.012, 0.2)      # Tolga'nın uzun mumu (beş köşeli çubuk ve toptu)
+	mg.kur(self, "AyaTolgaMumu", 40.0)
 	var cl := OmniLight3D.new()
 	cl.position = stand + Vector3(0, 1.4, 0)
 	cl.light_color = Color("ffc070")
