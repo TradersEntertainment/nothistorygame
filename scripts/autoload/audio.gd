@@ -1,5 +1,6 @@
 extends Node
-## Müzik ve ses efektleri. Müzik sahneye göre kendiliğinden seçilir (bölüm → parça),
+## Müzik ve ses efektleri. Müzik sahneye göre kendiliğinden seçilir (bölüm → parça; sahne dosyasındaki music, ambience,
+## steps meta alanları tablodan önce gelir: chapter8y.tscn),
 ## sahneler istediğinde music()/sfx() ile değiştirir. Dosya yoksa sessizce geçer.
 
 const MUSIC_DIR := "res://assets/audio/music/"
@@ -51,6 +52,7 @@ var _ambience_name := "none"        # başlangıçta hiçbir şey çalmıyor (""
 var _sfx: Array[AudioStreamPlayer] = []
 var _cache: Dictionary = {}
 var _scene_path := ""
+var _scene_id := 0        # aynı bölüm yeniden açılınca ("Tekrar oyna", "Bölümün başına dön") yol aynı kalır, sahne değişir
 var step_surface := "stone"
 
 
@@ -76,8 +78,9 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	# Sahne değişince bölümün müziğine geç
 	var scene := get_tree().current_scene
-	if scene == null or scene.scene_file_path == _scene_path:
+	if scene == null or scene.get_instance_id() == _scene_id:
 		return
+	_scene_id = scene.get_instance_id()
 	_scene_path = scene.scene_file_path
 	var key := _scene_path.get_file().get_basename()
 	# Önceki sahnenin uzun efektleri (kalabalık uğultusu, patlama kuyruğu) yeni sahneye taşmasın
@@ -292,9 +295,14 @@ func held() -> bool:
 
 
 ## Tek seferlik efekt. Ayak sesi gibi varyasyonlu olanlar için ad "_1".."_4" olmadan verilir.
+var _sfx_tek := {}      # ad → tek dosyası var mı (yoksa _1.._4); her çağrıda diske sorulmaz
+
+
 func sfx(name: String, volume_db := -6.0, pitch := 1.0) -> void:
 	var path := SFX_DIR + name + ".ogg"
-	if not ResourceLoader.exists(path):
+	if not _sfx_tek.has(name):
+		_sfx_tek[name] = ResourceLoader.exists(path)
+	if not _sfx_tek[name]:
 		path = SFX_DIR + "%s_%d.ogg" % [name, randi_range(1, 4)]
 	var s := _load(path, false)
 	if s == null:

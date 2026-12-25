@@ -17,6 +17,7 @@ const MAX_CELLS := 5000
 
 var key := ""
 var fixed: Array = []
+var yakin: Array = []
 var _items: Array[Node3D] = []
 var _hud: Node
 var _player: Node3D
@@ -36,7 +37,8 @@ static func found_count() -> int:
 
 ## Sahneye sayfaları dağıtır. Sahnenin "player" ve "hud" değişkenleri kullanılır. Anahtar PAGES'te yoksa bir şey yapmaz.
 ## fixed: sayfaların bir kısmı belli yerlere (ör. çatılara: yerden yürüyerek ulaşılamaz); kalanı yerde dağıtılır.
-static func scatter(scene: Node3D, chapter_key: String, fixed: Array = []) -> Lore:
+## yakin: verilen yere en yakın, yürüyerek ulaşılan hücreye konacak sayfalar (yeri kabaca belli, zemini bilinmeyen yol).
+static func scatter(scene: Node3D, chapter_key: String, fixed: Array = [], yakin: Array = []) -> Lore:
 	if not PAGES.has(chapter_key) or not ("player" in scene) or scene.player == null:
 		return null
 	for c in scene.get_children():
@@ -45,6 +47,7 @@ static func scatter(scene: Node3D, chapter_key: String, fixed: Array = []) -> Lo
 	var l := Lore.new()
 	l.key = chapter_key
 	l.fixed = fixed
+	l.yakin = yakin
 	l._player = scene.player
 	l._hud = scene.hud if "hud" in scene else null
 	scene.add_child(l)
@@ -59,7 +62,7 @@ func _place() -> void:
 		return
 	var spots: Array[Vector3] = []
 	for f: Vector3 in fixed:
-		spots.append(f)
+		spots.append(_yere(f))
 	spots.append_array(_pick_spots(maxi(int(PAGES[key]) - fixed.size(), 0)))
 	for i in spots.size():
 		var id := "%s_%d" % [key, i + 1]
@@ -67,7 +70,7 @@ func _place() -> void:
 			continue
 		_items.append(_make_page(id, spots[i]))
 	if GameState.autotest:
-		print("LORE key=%s placed=%d" % [key, spots.size()])
+		print("LORE key=%s placed=%d yer=%s" % [key, spots.size(), spots])
 		if not _items.is_empty():
 			_collect(_items[0])      # arayüz yolu testte de çalışsın
 
@@ -88,6 +91,11 @@ func _process(delta: float) -> void:
 			continue
 		if Vector2(p.x - it.global_position.x, p.z - it.global_position.z).length() < 1.1 and absf(p.y - it.global_position.y) < 1.6:
 			_collect(it)
+
+
+## Bu bölümde alınacak sayfa kalmadı mı
+func bitti() -> bool:
+	return _items.is_empty()
 
 
 func _collect(it: Node3D) -> void:
@@ -130,6 +138,13 @@ func _make_page(id: String, at: Vector3) -> Node3D:
 
 
 # ---------------------------------------------------------------- yer seçimi
+
+## Elle verilen yer zemine oturur (rulolar yerden 30 cm yukarıda duruyordu); altında zemin yoksa verildiği gibi kalır.
+func _yere(p: Vector3) -> Vector3:
+	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.8, 0), p + Vector3(0, -2.5, 0), 1, [(_player as CollisionObject3D).get_rid()])
+	var h := _player.get_world_3d().direct_space_state.intersect_ray(q)
+	return p if h.is_empty() else (h.position as Vector3) + Vector3(0, 0.01, 0)
+
 
 func _pick_spots(count: int) -> Array[Vector3]:
 	var space := _player.get_world_3d().direct_space_state
@@ -183,7 +198,15 @@ func _pick_spots(count: int) -> Array[Vector3]:
 				cands.append(c)
 	var out: Array[Vector3] = []
 	var chosen: Array[Vector2i] = []
-	for i in count:
+	for y: Vector3 in yakin:
+		var en := k0
+		for c: Vector2i in floor_y:
+			if not c in chosen and Vector2(c.x - y.x, c.y - y.z).length_squared() < Vector2(en.x - y.x, en.y - y.z).length_squared():
+				en = c
+		chosen.append(en)
+		cands.erase(en)
+		out.append(Vector3(en.x * STEP, float(floor_y[en]) + 0.01, en.y * STEP))
+	for i in count - yakin.size():
 		var best := Vector2i.ZERO
 		var best_s := -1.0
 		for c in cands:

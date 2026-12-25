@@ -307,6 +307,7 @@ func _build_field() -> void:
 			var lad := Ladder.new(boy, 15.0, Color("6a4a2c"))
 			lad.position = Vector3(PLANK_X + sx, dip, sur.hendek_z0() + (boy - 0.7) * sin(deg_to_rad(15.0)) + 0.1)
 			add_child(lad)
+			_hendek_merdiven[signf(sx)] = lad.position
 	Scenery.ground_detail(self, Rect2(-30.0, 37.5 + O.z, 60.0, 70.0), 380, func(_x: float, _z: float) -> float: return O.y, Color("2e3a24"), 3701)
 	# Kalas yığını (ekip buradan alır)
 	for k in 3:
@@ -408,6 +409,9 @@ func _run() -> void:
 	await hud.say("SPK_NIHAT", "D37O_N_01")
 	# Urban'ın sözleri oyuncu serbestken söylenir (bataryada, düşme yok)
 	player.frozen = false
+	# Tarih Defteri: ikisi bataryada (ateşin ardı, Turgut'un arkası), biri kalas yığınının yanındaki meşalenin dibinde.
+	# Oyuncu yalnız buralarda serbest dolaşır (zil alınana ve kalas kalkana dek süre yok).
+	Lore.scatter(self, "37o", [gun.position + Vector3(10.6, 0, 8.4), PLANK_PILE + Vector3(-2.2, 0, 3.0), gun.position + Vector3(-4.6, 0, 11.6)])
 	hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_URBAN"), urban, 1.9)
 	hud.say_chain([["SPK_TOLGA", "D37O_T_01"], ["SPK_URBAN", "D37O_U_01"], ["SPK_TOLGA", "D37O_T_U1"], ["SPK_URBAN", "D37O_U_02"]])
 	while hud.chain_busy():
@@ -668,6 +672,7 @@ func _place_squad(c: Vector3) -> void:
 
 var _plank_down := false
 var _carrying_plank := false
+var _hendek_merdiven := {}      # -1 / 1 (kalasın solu, sağı) → hendekten çıkılan merdivenin dibi
 
 
 func _plank_phase() -> void:
@@ -741,14 +746,17 @@ func _plank_phase() -> void:
 				fell_once = true
 				balance.visible = false
 				player.camera.rotation.z = 0.0
-				player.global_position.x = PLANK_X + signf(_bal) * 1.2
+				var yan := signf(_bal)
+				player.global_position.x = PLANK_X + yan * 1.2
 				_bal = 0.0
 				Audio.sfx("land_thud", -2.0, 0.7)
 				hud.bark("SPK_AZAPBASI", "D37O_AB_FALL", 3.0)
 				await get_tree().create_timer(1.0, false).timeout
 				player.hurt(20.0, Vector3.INF, true)
 				hud.bark("SPK_TOLGA", "D37O_T_FALL", 3.0)
-				hud.set_objective(tr("UI_OBJ37O_CLIMBOUT"), Vector3(PLANK_X, _far_y() + 0.5, FAR_Z))
+				# İşaret düşülen yandaki merdivenin dibinde (hendeğin duvarına tırmanılmıyor)
+				hud.set_objective(tr("UI_OBJ37O_CLIMBOUT"), (_hendek_merdiven[yan] as Vector3) + Vector3(0, 1.2, 0)
+					if _hendek_merdiven.has(yan) else Vector3(PLANK_X, _far_y() + 0.5, FAR_Z))
 				if GameState.autotest:
 					await get_tree().create_timer(1.5, false).timeout
 					player.global_position = Vector3(PLANK_X + 1.4, _far_y() + 0.05, FAR_Z - 0.4)
