@@ -74,6 +74,7 @@ const C_GOLD := Color("ffd24a")
 const C_OK := Color("3f7a3a")
 
 var final_id := ""
+var _alt: Array = []      # alt çubuğun düğmeleri
 var outcomes: Dictionary = {}
 var flags: Dictionary = {}
 var _font_title: Font
@@ -305,9 +306,9 @@ func _build() -> void:
 	foot.add_theme_constant_override("separation", 10)
 	root.add_child(foot)
 	_label(tr("UI_RV_FOOT"), 12, Color(1, 1, 1, 0.5), foot).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_button(tr("UI_RV_JOURNEY"), func(): finished.emit("journey", 0), foot)
-	_button(tr("UI_RV_MAP"), func(): OS.shell_open("https://tradersentertainment.github.io/nothistorygamedemo/story.html?lang=" + TranslationServer.get_locale().substr(0, 2)), foot)
-	_button(tr("UI_RV_MENU"), func(): finished.emit("menu", 0), foot)
+	_alt.append(_button(tr("UI_RV_JOURNEY"), func(): finished.emit("journey", 0), foot))
+	_alt.append(_button(tr("UI_RV_MAP"), func(): OS.shell_open("https://tradersentertainment.github.io/nothistorygamedemo/story.html?lang=" + TranslationServer.get_locale().substr(0, 2)), foot))
+	_alt.append(_button(tr("UI_RV_MENU"), func(): finished.emit("menu", 0), foot))
 	_focus_top.call_deferred()
 
 
@@ -320,6 +321,45 @@ func _focus_top() -> void:
 		await get_tree().process_frame
 		for sc in find_children("*", "ScrollContainer", true, false):
 			(sc as ScrollContainer).scroll_vertical = 0
+	_komsular()
+
+
+## Kol/ok tuşuyla gezinme: Godot'nun yakınlık araması uzun listede atlıyor, alttaki üç düğmeye hiç inmiyordu. Sütunlar
+## (yolun, sol kartlar, sağ kartlar) yukarıdan aşağı sıralı; en alttan alt çubuğa inilir.
+func _komsular() -> void:
+	var sut: Array = []
+	for sc in find_children("*", "ScrollContainer", true, false):
+		var sol: Array = []
+		var sag: Array = []
+		var orta := (sc as Control).get_global_rect().get_center().x
+		var iki: bool = (sc as Node).get_child(0) is GridContainer
+		for b in (sc as Node).find_children("*", "Button", true, false):
+			(sag if iki and (b as Control).get_global_rect().position.x > orta else sol).append(b)
+		sut.append_array([sol, sag])
+	sut = sut.filter(func(l: Array) -> bool: return not l.is_empty())
+	var bag := func(a: Control, yon: String, b: Control) -> void:
+		a.set("focus_neighbor_" + yon, a.get_path_to(b))
+	for si in sut.size():
+		var l: Array = sut[si]
+		for i in l.size():
+			bag.call(l[i], "top", l[maxi(i - 1, 0)])
+			bag.call(l[i], "bottom", l[i + 1] if i < l.size() - 1 else _alt[mini(si, _alt.size() - 1)])
+			for yan: Array in [["left", si - 1], ["right", si + 1]]:
+				var hedef: Control = l[i]
+				if int(yan[1]) >= 0 and int(yan[1]) < sut.size():
+					var en := INF
+					for o: Control in sut[int(yan[1])]:
+						var dy := absf(o.global_position.y - (l[i] as Control).global_position.y)
+						if dy < en:
+							en = dy
+							hedef = o
+				bag.call(l[i], str(yan[0]), hedef)
+	for i in _alt.size():
+		if not sut.is_empty():
+			bag.call(_alt[i], "top", (sut[mini(i, sut.size() - 1)] as Array).back())
+		bag.call(_alt[i], "bottom", _alt[i])
+		bag.call(_alt[i], "left", _alt[maxi(i - 1, 0)])
+		bag.call(_alt[i], "right", _alt[mini(i + 1, _alt.size() - 1)])
 
 
 ## Sol: bu oyunda finali etkileyen kararlar, her birinden yeniden oynama.

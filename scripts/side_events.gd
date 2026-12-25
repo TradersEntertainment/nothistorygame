@@ -86,7 +86,7 @@ static func interact(id: String, hud: Hud) -> void:
 		var who_p := Person.nearest(hud.get_tree(), _focus_point(hud), 2.5)
 		if who_p:
 			who_p.talking = true
-			hud.get_tree().create_timer(2.5).timeout.connect(func():
+			Crowd.sonra(who_p, 2.5, func():
 				if is_instance_valid(who_p):
 					who_p.talking = false)
 		return
@@ -109,7 +109,7 @@ static func interact(id: String, hud: Hud) -> void:
 		var p := Person.nearest(hud.get_tree(), _focus_point(hud), 2.5)
 		if p:
 			p.talking = true
-			hud.get_tree().create_timer(2.5).timeout.connect(func():
+			Crowd.sonra(p, 2.5, func():
 				if is_instance_valid(p):
 					p.talking = false)
 		return

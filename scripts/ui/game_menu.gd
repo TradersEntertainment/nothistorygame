@@ -147,6 +147,21 @@ func _layout() -> void:
 	_panel.position = Vector2(x, maxf(20.0, (vs.y - ps.y) * 0.5))
 
 
+## Kolda uzun sayfa kaydırma: sağ çubuk her listede; içinde odaklanacak düğmesi olmayan listede (yan görevler, başarımlar)
+## sol çubuk ve D-pad de (odak yalnız "Geri"de duruyor, liste hiç kaymıyordu)
+func _process(delta: float) -> void:
+	if not GameState.pad or not is_visible_in_tree():
+		return
+	var sag := Input.get_axis("look_up", "look_down")
+	var sol := Input.get_axis("ui_up", "ui_down")
+	if absf(sag) + absf(sol) < 0.2:
+		return
+	var od := get_viewport().gui_get_focus_owner()
+	for sc: ScrollContainer in _box.find_children("*", "ScrollContainer", true, false):
+		var v := sag if od != null and sc.is_ancestor_of(od) else (sag if absf(sag) > absf(sol) else sol)
+		sc.scroll_vertical += int(round(v * 900.0 * minf(delta, 0.05)))
+
+
 func _input(event: InputEvent) -> void:
 	if _waiting_action != "" and event is InputEventKey and event.pressed and not event.echo:
 		get_viewport().set_input_as_handled()
@@ -167,6 +182,13 @@ func _input(event: InputEvent) -> void:
 				_waiting_action = ""
 				show_keys()          # takas edilen eylemin düğmesi de yenilensin
 				return
+		if is_instance_valid(_waiting_button):
+			_waiting_button.text = GameState.key_name(_waiting_action)
+		_waiting_action = ""
+		return
+	if _waiting_action != "" and event is InputEventJoypadButton and event.pressed:
+		# Klavye tuşu beklerken kol düğmesi: vazgeçilir (bekleyiş açık kalıp sonraki tuşu yutuyordu)
+		get_viewport().set_input_as_handled()
 		if is_instance_valid(_waiting_button):
 			_waiting_button.text = GameState.key_name(_waiting_action)
 		_waiting_action = ""
@@ -394,7 +416,7 @@ func show_root() -> void:
 		_wrap_list(first_btn)
 		_spacer(6)
 		_label(tr("SPK_HIKMET") + ": " + tr(_hikmet_line()), 18, Color("ffc98a"))
-		_label(tr("UI_MENU_KEYS"), 14, C_DIM)
+		_label("▲▼ + A · B: " + tr("UI_MENU_KEYS").get_slice(": ", 1) if GameState.pad else tr("UI_MENU_KEYS"), 14, C_DIM)
 		if GameState.guncelleyici != null:
 			_bant = GameState.guncelleyici.bant()
 			add_child(_bant)
@@ -418,7 +440,7 @@ func show_root() -> void:
 		_button(tr("UI_MENU_QUIT"), func(): picked.emit("quit", 0))
 		_wrap_list(first_btn)
 		_spacer(4)
-		var c := _label(tr("UI_CONTROLS"), 14, C_DIM)
+		var c := _label(GameState.tr_pad("UI_CONTROLS"), 14, C_DIM)
 		c.custom_minimum_size = Vector2(420, 0)
 	_finish_page()
 

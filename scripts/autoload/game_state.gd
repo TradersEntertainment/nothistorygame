@@ -1847,6 +1847,12 @@ func _setup_inputs() -> void:
 		JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]
 	for i in range(1, 10):
 		_bind("choice_%d" % i, [KEY_0 + i, KEY_KP_0 + i], [], [pad_choice[i - 1]] if i <= 6 else [])
+	# Godot 4.4'ün hazır arayüz eylemlerinde kol düğmesi yok: menülerde odak geziyor ama A hiçbir düğmeye basmıyordu
+	for u: Array in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var jb := InputEventJoypadButton.new()
+		jb.button_index = u[1]
+		if not InputMap.action_has_event(u[0], jb):
+			InputMap.action_add_event(u[0], jb)
 
 
 func _bind(action: String, keys: Array, mouse_buttons: Array = [], joy_buttons: Array = [], joy_axes: Array = []) -> void:

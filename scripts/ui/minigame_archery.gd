@@ -771,4 +771,4 @@ func _draw_nisan(c: Vector2, f: Font) -> void:
 	# İlk okta ne yapılacağı nişangâhın altında
 	if _arrow == 0 and _time > 0.8:
 		var a := clampf((_time - 0.8) * 2.0, 0.0, 1.0)
-		_yazi(f, c + Vector2(-200, 92), tr("MG_ARC_K_SHOOT"), 21, Color(C_CREAM, a * (0.75 + 0.25 * sin(_time * 5.0))), 400.0)
+		_yazi(f, c + Vector2(-200, 92), "A · " + tr("MG_ARC_K_SHOOT").get_slice(" (", 0) if GameState.pad else tr("MG_ARC_K_SHOOT"), 21, Color(C_CREAM, a * (0.75 + 0.25 * sin(_time * 5.0))), 400.0)

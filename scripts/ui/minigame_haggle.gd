@@ -353,7 +353,7 @@ func _draw_area() -> void:
 ## Fiyat cetveli: sağda ilk fiyat, solda yeşil hedef; asılı etiket satıcının istediği. Altında sabır fitili.
 func _draw_fiyat(f: Font, tf: Font) -> void:
 	var s := area.size
-	var en := minf(s.x * 0.4, 620.0)
+	var en := minf(s.x * 0.36, 580.0)      # başlık ile cetvel arasında nefes payı
 	var x := (s.x - en) * 0.5
 	var y := 24.0
 	var lo := _start * 0.4
@@ -363,7 +363,7 @@ func _draw_fiyat(f: Font, tf: Font) -> void:
 	area.draw_style_box(_kutu(Color("3f8f5a"), Color(0, 0, 0, 0), 7, 0), Rect2(x, y + 4, hd - x, 14))
 	area.draw_line(Vector2(hd, y - 5), Vector2(hd, y + 27), C_CREAM, 3.0)
 	if yer.call(_ask_g) - 72.0 > hd - 20.0:      # etiket hedefin üstüne gelince yazı kalkar (üst üste binmesin)
-		_yazi(f, Vector2(x, y + 45), "≤ " + tr("MG_HAG_AKCE") % int(_start * 0.6), 18, Color("b8f5c4"), hd - x)
+		_yazi(f, Vector2(x, y + 55), "≤ " + tr("MG_HAG_AKCE") % int(_start * 0.6), 18, Color("b8f5c4"), hd - x)
 	# Son teklif: cetvelde ince işaret
 	if _teklif >= 0.0 and not _over:
 		var a := clampf(4.0 - _teklif_t, 0.0, 1.0)
@@ -383,8 +383,8 @@ func _draw_fiyat(f: Font, tf: Font) -> void:
 	area.draw_string(tf, Vector2(-66, 52), tr("MG_HAG_AKCE") % int(round(_ask_g)), HORIZONTAL_ALIGNMENT_CENTER, 132, 26, Color("2a6a3a") if yesil else C_INK)
 	area.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# Sabır fitili
-	var fy := y + 104.0
-	_yazi(f, Vector2(x - 230, fy + 6), tr("MG_HAG_PATIENCE"), 18, C_CREAM.lerp(Color("ff7a5a"), _sabir_f), 218.0, HORIZONTAL_ALIGNMENT_RIGHT)
+	var fy := y + 112.0
+	_yazi(f, Vector2(x - 246, fy + 6), tr("MG_HAG_PATIENCE"), 18, C_CREAM.lerp(Color("ff7a5a"), _sabir_f), 218.0, HORIZONTAL_ALIGNMENT_RIGHT)
 	area.draw_line(Vector2(x, fy), Vector2(x + en, fy), Color(0.05, 0.03, 0.02, 0.6), 9.0, true)
 	var uc := x + en * _sabir_g / 100.0
 	var az := _sabir_g < 35.0

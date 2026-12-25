@@ -1559,7 +1559,7 @@ func _phone_light() -> void:
 	_torch.position = Vector3(0.1, -0.15, -0.3)
 	camera.add_child(_torch)
 	var t := _torch
-	get_tree().create_timer(8.0, false).timeout.connect(func():
+	Crowd.sonra(t, 8.0, func():
 		if is_instance_valid(t):
 			t.queue_free())
 
@@ -2625,7 +2625,6 @@ func show_prop(kind: String, hold := 2.4) -> void:
 			# Meşale (fitili yakmak): sap, yağlı bez, alev ve ışık
 			Props.cyl(item, 0.016, 0.42, Vector3(0, -0.1, 0), Color("6a4a2c"), Vector3.ZERO, 6)
 			Props.cyl(item, 0.03, 0.08, Vector3(0, 0.13, 0), Color("3a2a1c"), Vector3.ZERO, 6)
-			Props.ball(item, 0.05, Vector3(0, 0.2, 0), Color("ffb040"), Vector3(1.0, 1.6, 1.0), 6, 3.0)
 			var fl := OmniLight3D.new()
 			fl.light_color = Color("ff9a40")
 			fl.omni_range = 4.0
@@ -2723,6 +2722,9 @@ func show_prop(kind: String, hold := 2.4) -> void:
 					# Uzun şişe ve termos sağ altta, daha küçük: ekranın ortasını boydan boya kapatıyordu (Bölüm 9 kapı)
 					target = Vector3(0.06, -0.11, -0.32)
 	EsyaModel.goster(item, kind)          # G28: yeni modeller açıkken modeli olan türler Tripo modeliyle
+	if kind == "torch":      # alev modelden sonra (goster gölgelendiricili ağı ilkel sayıp kaldırır); halesiz: eli örtmesin
+		Flame.tongue(item, Vector3(0, 0.12, 0), 0.12, 0.23, 2.0)
+		Flame.tongue(item, Vector3(0.008, 0.12, 0.004), 0.08, 0.14, 2.0)
 	Props.strip_outlines(item)
 	item.set_meta("kutu", _yerel_kutu(item))      # 0.99.140: sol el eşyanın kendi sol alt köşesinden tutar
 	Audio.sfx("paper_tear" if kind != "tea" else "land_pot", -18.0, 1.6)
@@ -3435,14 +3437,13 @@ func _self_use(item: String, hud: Hud) -> void:
 		"lighter":
 			Audio.sfx("fuse_burn", -16.0, 1.6)
 			hand_gesture("show")
-			var fl := Props.ball(_held_model, 0.05, Vector3(0, 0.24, 0), Color("ffb040"), Vector3(1, 1.8, 1), 6, 3.0)
-			fl.material_override = Props.mat(Color("ffb040"), 4.0, false, "", false)
+			var fl := Flame.tongue(_held_model, Vector3(0, 0.15, 0), 0.07, 0.17, 2.0)
 			var l := OmniLight3D.new()
 			l.light_color = Color("ffb060")
 			l.light_energy = 1.5
 			l.omni_range = 3.0
 			_held_model.add_child(l)
-			get_tree().create_timer(2.5, false).timeout.connect(func():
+			Crowd.sonra(_held_model, 2.5, func():
 				if is_instance_valid(fl):
 					fl.queue_free()
 				if is_instance_valid(l):
@@ -3451,7 +3452,7 @@ func _self_use(item: String, hud: Hud) -> void:
 			hand_gesture("mouth" if item == "thermos" else "rub")
 			Audio.sfx("tea_sip" if item == "thermos" else "splash", -10.0 if item == "thermos" else -18.0, 1.0 if item == "thermos" else 1.8)
 			var st := Vfx.steam(get_parent(), global_position + Vector3(0, eye_height - 0.2, 0) - global_transform.basis.z * 0.5)
-			get_tree().create_timer(1.8, false).timeout.connect(func():
+			Crowd.sonra(st, 1.8, func():
 				if is_instance_valid(st):
 					st.queue_free())
 		"chickpeas":
@@ -3492,7 +3493,7 @@ func _self_use(item: String, hud: Hud) -> void:
 			hand_gesture("show")
 			Audio.sfx("paper_tear", -8.0, 0.8)
 			var strip := Props.box(_held_model, Vector3(0.04, 0.002, 0.16), Vector3(0, 0.05, -0.09), Color("c98a3a"))
-			get_tree().create_timer(1.6, false).timeout.connect(func():
+			Crowd.sonra(strip, 1.6, func():
 				if is_instance_valid(strip):
 					strip.queue_free())
 		"powerbank":

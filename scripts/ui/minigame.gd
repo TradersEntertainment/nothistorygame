@@ -101,6 +101,7 @@ func _ready() -> void:
 	setup()
 	area.draw.connect(_kart_denetle)      # oyunun kendi çiziminden sonra çalışır
 	add_to_group("mini_oyun")
+	GameState.pad_changed.connect(_pad_degisti)
 	var h := get_tree().get_first_node_in_group("hud")
 	if h and alt_pay > 0.0:
 		h.set("alt_pay", alt_pay)
@@ -261,7 +262,16 @@ func status(text: String) -> void:
 
 
 ## Alttaki tuş rozetleri: [["1", "Leblebi"], ["E", "Devam"], ...]
+var _tuslar: Array = []
+
+
+## Oyuncu oyunun ortasında kola (ya da klavyeye) geçerse rozetler yenilenir
+func _pad_degisti(_on: bool) -> void:
+	keys(_tuslar)
+
+
 func keys(list: Array) -> void:
+	_tuslar = list
 	for c in _chips.get_children():
 		c.queue_free()
 	for k in list:
@@ -286,7 +296,7 @@ func keys(list: Array) -> void:
 		kp.add_child(kl)
 		h.add_child(kp)
 		var tl := Label.new()
-		tl.text = tr(str(k[1]))
+		tl.text = tr(str(k[1])).get_slice(" (", 0) if GameState.pad else tr(str(k[1]))      # kolda "(ya da fare)" yazılmaz
 		tl.add_theme_font_size_override("font_size", 16)
 		tl.add_theme_color_override("font_color", C_CREAM)
 		h.add_child(tl)
@@ -490,6 +500,7 @@ func _yazi(f: Font, p: Vector2, t: String, boy: int, c: Color, en := -1.0, hiza 
 
 
 func _rozet(c: Vector2, t: String, col: Color, parla := 0.0, en := 38.0) -> void:
+	t = GameState.key_hint(t)      # kolda rakam yerine kol düğmesi
 	var r := Rect2(c - Vector2(en, 36) * 0.5, Vector2(en, 36))
 	area.draw_style_box(_kutu(Color(0.09, 0.06, 0.04, 0.9).lerp(col, parla * 0.7), col, 8), r)
 	area.draw_string(ThemeDB.fallback_font, r.position + Vector2(0, 26), t, HORIZONTAL_ALIGNMENT_CENTER, en, 21, C_CREAM)

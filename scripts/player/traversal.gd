@@ -215,7 +215,7 @@ func _grab(hit: Dictionary) -> bool:
 		if hud:
 			var hint := TranslationServer.translate("UI_CLIMB_HINT_PAD" if GameState.pad else "UI_CLIMB_HINT")
 			hud.set_prompt(hint)
-			p.get_tree().create_timer(6.0).timeout.connect(func():
+			Crowd.sonra(hud, 6.0, func():
 				if is_instance_valid(hud) and hud._prompt.text == hint:
 					hud.set_prompt(""))
 	return true

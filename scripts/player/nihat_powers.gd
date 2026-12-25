@@ -392,7 +392,7 @@ func _check_landmarks() -> void:
 			h.bark("SPK_NIHAT", "D_LM_" + str(lm.id), 6.0)
 		if LANDMARK_IDS.all(func(i: String) -> bool: return book.has(i)) and not GameState.flags.get("nihat_seyyah", false):
 			GameState.flags["nihat_seyyah"] = true
-			get_tree().create_timer(6.5).timeout.connect(func():
+			Crowd.sonra(h, 6.5, func():
 				if is_instance_valid(h) and not h.is_talking():
 					h.bark("SPK_NIHAT", "D_NIHAT_SEYYAH", 5.0))
 		return
@@ -871,14 +871,14 @@ func _witness(p: Node3D) -> void:
 	if seen_here == 1:
 		GameState.flags["buro_baskisi"] = int(GameState.flags.get("buro_baskisi", 0)) + 1
 		if h:
-			get_tree().create_timer(1.2).timeout.connect(func():
+			Crowd.sonra(h, 1.2, func():
 				if is_instance_valid(h) and not h.is_talking():
 					h.bark("SPK_NIHAT", "D_NIHAT_SEEN_1", 3.5))
 	if seen_here == LEGEND_AT and not GameState.flags.get("flying_legend", false):
 		GameState.flags["flying_legend"] = true
 		GameState.bump_stat("flying_legend")
 		if h:
-			get_tree().create_timer(4.0).timeout.connect(func():
+			Crowd.sonra(h, 4.0, func():
 				if is_instance_valid(h) and not h.is_talking():
 					h.bark("SPK_NIHAT", "D_NIHAT_LEGEND", 4.0))
 	witnessed.emit(p)
