@@ -238,14 +238,16 @@ func _tracks() -> void:
 	# 3. tur: karda çamur yaması kirli leke gibiydi; yerine sık kar izi. Kül yalnız ocak ağızlarının önünde, seyrek
 	Nature.ground_detail(self, Rect2(-7.0, -10.0, 14.0, 20.0), "snow_print", 0.7, 3402, hf, out_pit)
 	Nature.ground_detail(self, Rect2(FURNACE.x - 3.0, FURNACE.z + 1.0, 14.0, 2.5), "ash", 0.5, 3403, hf)
-	Nature.trail(self, [FURNACE + Vector3(-3.0, 0, 3.0), Vector3(3.0, 0, -6.0), Vector3(0, 0, -6.0)], "snow_print", hf, 0.6, 3404, 0.5)
-	Nature.trail(self, [CHUTE_BOT + Vector3(2.0, 0, 0), Vector3(-6.0, 0, -1.0), Vector3(-3.0, 0, 0)], "snow_print", hf, 0.6, 3405, 0.6)
-	Nature.trail(self, [WIND_REAR + Vector3(1.6, 0, 0), WIND_FRONT + Vector3(1.6, 0, 0)], "snow_print", hf, 0.6, 3406, 0.4)
+	# İz yolları kalas çerçevenin (kenarı 1 m) dışında biter ve çamurlu çizme izidir: çamurun ve kalasın üstünde beyaz yassı
+	# lekeler duruyordu
+	Nature.trail(self, [FURNACE + Vector3(-3.0, 0, 3.0), Vector3(3.4, 0, -7.4), Vector3(0, 0, -7.4)], "footprint", hf, 0.6, 3404, 0.5)
+	Nature.trail(self, [CHUTE_BOT + Vector3(2.0, 0, 0), Vector3(-7.0, 0, -1.0)], "footprint", hf, 0.6, 3405, 0.6)
+	Nature.trail(self, [WIND_REAR + Vector3(1.6, 0, 0), WIND_FRONT + Vector3(1.6, 0, 0)], "footprint", hf, 0.6, 3406, 0.4)
 	# Avlunun geri kalanı: ip hattı boyunca, oluğun dibinde ve gülle ölçülen yerde seyrek iz ve çiğnenmiş kar
 	Nature.ground_detail(self, Rect2(-34.0, -24.0, 62.0, 52.0), "snow_print", 0.16, 3407, hf, out_pit)
 	Nature.ground_detail(self, Rect2(CHUTE_BOT.x - 6.0, CHUTE_BOT.z - 4.0, 12.0, 12.0), "snow_print", 0.8, 3408, hf)
-	Nature.trail(self, [Vector3(ROPE_X0, 0, ROPE_Z + 1.2), Vector3(ROPE_X1, 0, ROPE_Z + 1.2)], "snow_print", hf, 0.55, 3409, 0.5)
-	Nature.trail(self, [CHUTE_TOP + Vector3(2.0, 0, 0), CHUTE_BOT + Vector3(2.0, 0, 0), Vector3(-PIT_HX - 1.0, 0, 0)], "snow_print", hf, 0.6, 3410, 0.4)
+	Nature.trail(self, [Vector3(ROPE_X0, 0, ROPE_Z + 1.2), Vector3(ROPE_X1, 0, ROPE_Z + 1.2)], "footprint", hf, 0.55, 3409, 0.5)
+	Nature.trail(self, [CHUTE_TOP + Vector3(2.0, 0, 0), CHUTE_BOT + Vector3(2.0, 0, 0), Vector3(-PIT_HX - 4.6, 0, 0)], "footprint", hf, 0.6, 3410, 0.4)
 
 
 func _height_body(x0: float, x1: float, z0: float, z1: float, step: float) -> void:
@@ -359,6 +361,7 @@ func _toprak_set(x0: float) -> void:
 	var c := func(x: float, z: float, y: float, steep: float) -> Color:
 		var t := Color("6d5644").lerp(Color("54402f"), 0.5 + 0.5 * nz.get_noise_2d(x * 2.3 + 9.0, z * 2.3))
 		var kar := clampf(0.35 + nz.get_noise_2d(x * 1.3 + 40.0, z * 1.3) * 2.2 - steep * 1.6, 0.0, 1.0)
+		kar = smoothstep(0.4, 0.6, kar)      # yarı karlı ton zemin dokusunda mavi beyaz çakıl çıkıyordu
 		return t.lerp(C_SNOW, kar)
 	var mi := LowPoly.terrain(x0 - 1.9, x0 + 1.9, -6.6, 6.6, 20, 60, h, c, 1.0)
 	mi.remove_from_group("lp_terrain")
@@ -408,21 +411,72 @@ func _frame() -> void:
 		for k in 4:
 			# G38: elle çevrilen çark kolları yontma ağaç (kutuydu)
 			var sb := Basis(Vector3.RIGHT, k * PI * 0.25)
-			if Slipway.kutuk_xf(hub, 0.043, 1.5, Transform3D(sb, Vector3.ZERO), Color("8a6440")) == null:
+			Slipway.kutuk_ertele = k < 3      # HIZ: dört kolun ağı bir kez, sonuncuyla kurulur
+			var kol := Slipway.kutuk_xf(hub, 0.043, 1.5, Transform3D(sb, Vector3.ZERO), Color("8a6440"))
+			Slipway.kutuk_ertele = false
+			if kol == null:
 				var spoke := Props.box(hub, Vector3(0.08, 1.5, 0.08), Vector3.ZERO, C_WOOD.lightened(0.05))
 				spoke.basis = sb
 		drums.append(hub)
-		# Mandal dişlisi ve mandal
-		Props.cyl(w, 0.42, 0.06, Vector3(-0.95, 1.05, 0), Color("4a4a50"), Vector3(0, 0, 90), 16)
+		# Mandal dişlisi (tamburla döner) ve mandal: dişsiz mavi gri bir disk, üstünde havada duran bir çubuktu
+		_disli(hub, Vector3(-2.02, 0, 0))
+		var dm := SurfaceTool.new()
+		dm.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_demir(dm, [Vector3(-0.92, 1.1, 0.12), Vector3(-0.97, 1.32, 0.2), Vector3(-1.03, 1.5, 0.31), Vector3(-1.05, 1.57, 0.36)], func(t: float) -> float: return 0.03 - 0.008 * t)
+		_demir(dm, [Vector3(-1.13, 1.55, 0.35), Vector3(-0.98, 1.55, 0.35)], func(_t: float) -> float: return 0.03)
+		var ayk := MeshInstance3D.new()
+		ayk.mesh = dm.commit()
+		ayk.material_override = Props.mat(Color("3b3734"))
+		w.add_child(ayk)
 		var pawl := Node3D.new()
 		pawl.position = Vector3(-1.05, 1.55, 0.35)
 		w.add_child(pawl)
-		Props.box(pawl, Vector3(0.06, 0.08, 0.6), Vector3(0, 0, -0.3), Color("3a3a40"))
+		var pm := SurfaceTool.new()
+		pm.begin(Mesh.PRIMITIVE_TRIANGLES)
+		_demir(pm, [Vector3(0, 0, 0.09), Vector3(0, 0.012, -0.12), Vector3(0, 0.012, -0.36), Vector3(0, -0.012, -0.52), Vector3(0, -0.05, -0.6)],
+			func(t: float) -> float: return lerpf(0.034, 0.02, t))
+		var pmi := MeshInstance3D.new()
+		pmi.mesh = pm.commit()
+		pmi.material_override = Props.mat(Color("37332f"))
+		pawl.add_child(pmi)
 		pawl.rotation.x = -0.6
 		pawls.append(pawl)
 	# yayma P4: halka halka demir zincir (eskiden koyu düz çubuk)
 	for i in 6:
 		chains.append(Stage.chain(self, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.09, Color("3a3a40")))
+
+
+## Mandal dişlisi: testere dişli dövme demir çark, dört kollu (eksen X)
+func _disli(parent: Node3D, pos: Vector3) -> void:
+	const DIS := 18
+	const KAL := 0.028
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nk := func(a: float, r: float, x: float) -> Vector3: return Vector3(x, cos(a) * r, sin(a) * r)
+	var dort := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> void:
+		var ters := (b - a).cross(c - a).dot(n) > 0.0      # Godot: ön yüz saat yönünde
+		for v: Vector3 in ([a, c, b, a, d, c] if ters else [a, b, c, a, c, d]):
+			st.set_normal(n)
+			st.add_vertex(v)
+	for i in DIS:
+		var a0 := TAU * i / DIS
+		var a1 := TAU * (i + 1) / DIS
+		var am := (a0 + a1) * 0.5
+		for s: float in [-1.0, 1.0]:      # iki yüz: çember
+			dort.call(nk.call(a0, 0.29, s * KAL), nk.call(a0, 0.36, s * KAL), nk.call(a1, 0.43, s * KAL), nk.call(a1, 0.29, s * KAL), Vector3(s, 0, 0))
+		var d := Vector3(0, cos(am), sin(am))
+		dort.call(nk.call(a0, 0.36, -KAL), nk.call(a0, 0.36, KAL), nk.call(a1, 0.43, KAL), nk.call(a1, 0.43, -KAL), d)      # dişin sırtı
+		dort.call(nk.call(a1, 0.36, -KAL), nk.call(a1, 0.36, KAL), nk.call(a1, 0.43, KAL), nk.call(a1, 0.43, -KAL), Vector3(0, -sin(a1), cos(a1)))      # dişin alnı
+		dort.call(nk.call(a0, 0.29, -KAL), nk.call(a0, 0.29, KAL), nk.call(a1, 0.29, KAL), nk.call(a1, 0.29, -KAL), -d)      # çemberin içi
+	for i in 4:      # kollar
+		var a := TAU * i / 4.0 + 0.3
+		_demir(st, [nk.call(a, 0.05, 0.0), nk.call(a, 0.18, 0.0), nk.call(a, 0.31, 0.0)], func(_t: float) -> float: return 0.026)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = Props.mat(Color("423e3a"))
+	mi.position = pos
+	parent.add_child(mi)
+	Props.cyl(parent, 0.085, 0.13, pos, Color("35312d"), Vector3(0, 0, 90), 12)
 
 
 ## Tamburdaki zincir sarımı: halkaların yan yana sırtları (tek çoklu ağ; tamburun yerelinde, eksen Y)
@@ -439,7 +493,10 @@ func _sarim(parent: Node3D, r: float, boy: float) -> void:
 
 ## Zincirleri namlunun kuşaklarına göre yeniden çiz (namlu her kalktığında)
 func update_chains() -> void:
-	var bands := [gun.to_global(Vector3(0, BARREL_R, BAND_Z)), gun.to_global(Vector3(0, BARREL_R, -BAND_Z))]
+	if askilar.is_empty():
+		for bz: float in [BAND_Z, -BAND_Z]:
+			askilar.append(_aski(bz))
+	var bands := [askilar[0].to_global(Vector3(0, KANCA_GOZ, 0)), askilar[1].to_global(Vector3(0, KANCA_GOZ, 0))]
 	# gun π döndüğü için yerel +z dünyada −z: arka kuşak bands[0]
 	for s in 2:
 		var zs := -1.0 if s == 0 else 1.0
@@ -450,6 +507,92 @@ func update_chains() -> void:
 		Stage.chain_to(chains[s * 3], [band, pul])
 		Stage.chain_to(chains[s * 3 + 1], Stage.sag_points(pul, end, 0.04, 6))
 		Stage.chain_to(chains[s * 3 + 2], Stage.sag_points(end, wp, 0.06, 8))
+
+
+## Yükün askısı: namluyu (kalıp dururken kalıbı) alttan saran zincir ilmek, iki ucu bir halkada, halka çengelde. Eskiden
+## zincir namlunun sırtında boşta bitiyordu. Namluyla birlikte kalkar; `chains`e de girer (kızakta hepsi birden çözülür).
+const KANCA_GOZ := 0.47      # askı kökünden (halkanın ortası) çengelin gözüne
+
+var askilar: Array[Node3D] = []
+
+
+func _aski(bz: float) -> Node3D:
+	var ilmek := Stage.chain(gun, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.085, Color("35312f"), 0.2)
+	ilmek.set_meta("bz", bz)
+	chains.append(ilmek)
+	var kok := Node3D.new()
+	ilmek.add_child(kok)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Halka (dikine, çengelin ağzına oturur), çengel (gözden iner, kıvrılır, ucu incelir), üstte göz
+	var hal: Array = []
+	for i in 17:
+		var a := TAU * i / 16.0
+		hal.append(Vector3(0, sin(a) * 0.12, cos(a) * 0.085))
+	_demir(st, hal, func(_t: float) -> float: return 0.02)
+	var cen: Array = [Vector3(0, 0.42, 0), Vector3(0, 0.36, 0), Vector3(-0.02, 0.31, 0), Vector3(-0.07, 0.265, 0)]
+	for i in 14:
+		var a := deg_to_rad(150.0 + i * 19.0)
+		cen.append(Vector3(cos(a) * 0.105, 0.2 + sin(a) * 0.105, 0))
+	cen.append(Vector3(0.135, 0.29, 0))
+	_demir(st, cen, func(t: float) -> float: return lerpf(0.026, 0.04, smoothstep(0.1, 0.5, t)) * (1.0 - 0.75 * smoothstep(0.72, 1.0, t)))
+	var goz: Array = []
+	for i in 13:
+		var a := TAU * i / 12.0
+		goz.append(Vector3(sin(a) * 0.055, KANCA_GOZ - 0.01 + cos(a) * 0.055, 0))
+	_demir(st, goz, func(_t: float) -> float: return 0.018)
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = Props.mat(Color("3b3532"))
+	mi.rotation.y = 0.5
+	kok.add_child(mi)
+	_aski_boy(ilmek, kok)
+	return kok
+
+
+## İlmeğin boyu: kalıp dururken kilin, kırılınca tuncun çevresinden geçer
+func _aski_boy(ilmek: MultiMeshInstance3D, kok: Node3D) -> void:
+	var bz: float = ilmek.get_meta("bz")
+	var kil := false
+	for c in clay:
+		if c != null and is_instance_valid(c) and absf(c.position.z - bz) < 0.7:
+			kil = true
+	var r := BARREL_R + (0.36 if kil else 0.09)
+	var d := r + 0.78
+	kok.position = Vector3(0, d + 0.1, bz)
+	var teg := acos(r / d)
+	var yol: Array = [Vector3(0.03, d, bz)]
+	for i in 25:
+		var a := lerpf(teg, TAU - teg, i / 24.0)
+		yol.append(Vector3(sin(a) * r, cos(a) * r, bz))
+	yol.append(Vector3(-0.03, d, bz))
+	Stage.chain_to(ilmek, yol)
+
+
+## Dövme demir çubuk: yol boyunca kalınlığı değişen yuvarlak boru
+func _demir(st: SurfaceTool, yol: Array, kal: Callable) -> void:
+	const N := 8
+	var onceki: Array = []
+	var yan := Vector3.ZERO
+	for i in yol.size():
+		var t: Vector3 = ((yol[mini(i + 1, yol.size() - 1)] as Vector3) - (yol[maxi(i - 1, 0)] as Vector3)).normalized()
+		if yan == Vector3.ZERO:
+			yan = t.cross(Vector3.RIGHT if absf(t.x) < 0.9 else Vector3.UP).normalized()
+		yan = (yan - t * yan.dot(t)).normalized()
+		var dik := t.cross(yan)
+		var r: float = kal.call(float(i) / (yol.size() - 1))
+		var hal: Array = []
+		for k in N:
+			var a := TAU * k / N
+			var n := yan * cos(a) + dik * sin(a)
+			hal.append([(yol[i] as Vector3) + n * r, n])
+		if not onceki.is_empty():
+			for k in N:
+				var k2 := (k + 1) % N
+				for v: Array in [onceki[k], hal[k], hal[k2], onceki[k], hal[k2], onceki[k2]]:
+					st.set_normal(v[1])
+					st.add_vertex(v[0])
+		onceki = hal
 
 
 # ---------------------------------------------------------------- namlu
@@ -579,6 +722,9 @@ func break_clay(i: int) -> void:
 	# ayrılır; parçalar yarı gömülü, üstlerinde kar serpintisi (eskiden karın ortasında sert kenarlı açık kahve çokgen)
 	tw.tween_callback(func(): _shatter(c, land))
 	clay[i] = null
+	for a in askilar:      # kil düşünce ilmek tunca oturur
+		_aski_boy(a.get_parent(), a)
+	update_chains()
 	Vfx.dust(self, gp, 0.35)
 	Vfx.steam(self, gp + Vector3(0, 0.1, 0))
 	Audio.sfx("land_pot", -6.0, 0.7)
