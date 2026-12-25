@@ -29,7 +29,11 @@ const SAPMA_SOKAK := 12.0        # m: bu kadar uzaklaşınca (0,6 sn) yol yenide
 const SAPMA_KIR := 24.0
 const ISARET_UZAK := 38.0        # m: dönemecin işareti bu yakınlıkta belirir
 
-var kip := "yaya"
+var kip := "yaya":               # ata, kayığa binince değişir: yol yeniden aranır
+	set(v):
+		if v != kip:
+			kip = v
+			_kuyruk = true
 var kayikci := true              # yürüyerek yol yoksa iskeleden kayıkla tarif et
 var isaretler := true            # dünyadaki dönemeç işaretleri
 var hud: Hud
