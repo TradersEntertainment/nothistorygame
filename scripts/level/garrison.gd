@@ -445,6 +445,11 @@ static func fire_ring(parent: Node3D, c: Vector3, n: int, seed: int, lit := true
 			Props.cyl(root, 0.05, 0.7, c + Vector3(0, 0.1, 0), Color("2a2018"), Vector3(80, k * 60, 0), 5)
 	mut.ates_basi(root, c, atan2(cos(o), sin(o)), seed, 0)      # oturma kütüğü, kilim, odun yığını, testi, kâse (yalnız eşya)
 	var yon := 1.0 if posmod(seed, 2) == 0 else -1.0
+	if mut.acik():      # kütüğe dayalı iki kalkan (ateşin önü bomboştu)
+		for q: Array in [[1.52, 1.98, 0.36], [-1.12, 2.0, 0.33]]:
+			var ka := o + PI + yon * float(q[0])
+			var kd := Vector3(sin(ka), 0, cos(ka))
+			mut.kalkan(root, c + kd * float(q[1]), kd, float(q[2]))
 	for k in n:
 		var standing := k == 0
 		# iki kişi dipte kilimde, ikisi yanlarda, ayaktaki arkada ateşe dönük: hepsi birbirini görür
