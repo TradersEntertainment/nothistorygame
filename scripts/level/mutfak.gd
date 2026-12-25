@@ -1661,17 +1661,29 @@ static func sepet_ag() -> ArrayMesh:
 				for k: int in [p, p + 1, p + SEG + 1, p + 1, p + SEG + 2, p + SEG + 1]:
 					st.add_index(k)
 		n += 3 * (SEG + 1)
-	for k in KAZIK:      # kazık uçları ağzın üstünde, boyları farklı
-		var a := TAU * (k + 0.25) / KAZIK
-		var c := Vector3(cos(a), 0, sin(a)) * 0.98
+	for i in 17:      # içindeki toprak, dalların arasından koyu görünür (yakından bakınca küfenin içi boştu, arkası görünüyordu)
+		var a := TAU * i / 16.0
+		var d := Vector3(cos(a), 0, sin(a))
+		for y: float in [0.0, 0.96]:
+			st.set_color(Color("33281b").lerp(Color("4a3b28"), y))
+			st.set_normal(d)
+			st.add_vertex(d * 0.895 + Vector3(0, y, 0))
+	for i in 16:
+		var p := n + i * 2
+		for k: int in [p, p + 2, p + 1, p + 2, p + 3, p + 1]:
+			st.add_index(k)
+	n += 34
+	for k in KAZIK:      # kazıklar dipten ağzın üstüne, dallar bir önünden bir ardından geçer (yalnız uçları vardı, havada duruyordu)
+		var a := TAU * k / KAZIK
+		var c := Vector3(cos(a), 0, sin(a)) * 0.965
 		var ust := rn.randf_range(1.02, 1.1)
 		for h in 2:
 			for i in 5:
 				var b := TAU * i / 5.0
 				var d := Vector3(cos(b), 0, sin(b))
-				st.set_color(Color("5c4329").lightened(0.25 * h))
+				st.set_color(Color("5f4c34").lightened(0.16 * h))
 				st.set_normal(d)
-				st.add_vertex(c + d * (0.055 if h == 0 else 0.035) + Vector3(0, 0.8 if h == 0 else ust, 0))
+				st.add_vertex(c + d * (0.046 if h == 0 else 0.036) + Vector3(0, ust * h, 0))
 		for i in 5:
 			var p := n + i
 			var q := n + (i + 1) % 5
@@ -1680,18 +1692,26 @@ static func sepet_ag() -> ArrayMesh:
 		for v: int in [n + 5, n + 6, n + 7, n + 5, n + 7, n + 8, n + 5, n + 8, n + 9]:
 			st.add_index(v)
 		n += 10
-	for j in 5:      # toprak: düzensiz tümsek
-		for i in 15:
-			var a := TAU * i / 14.0
-			var r: float = [0.96, 0.8, 0.55, 0.28, 0.0][j]
-			var y: float = [0.9, 1.03, 1.13, 1.17, 1.18][j] + (0.05 * sin(a * 3.0 + j * 2.0) + 0.03 * sin(a * 5.0 + 1.0) if j < 4 else 0.0)
-			st.set_color(Color("5f4d36").darkened(0.16 * absf(sin(a * 4.0 + j * 1.7))))
-			st.set_normal(Vector3(cos(a) * r, 1.0 - r * 0.45, sin(a) * r).normalized())
-			st.add_vertex(Vector3(cos(a) * r, y, sin(a) * r))
-	for j in 4:
-		for i in 14:
-			var p := n + j * 15 + i
-			for v: int in [p, p + 1, p + 15, p + 1, p + 16, p + 15]:
+	# toprak: yumuşak, topaklı tümsek (sivri çadır tepeleri gibiydi)
+	var nz := FastNoiseLite.new()
+	nz.seed = 15
+	nz.frequency = 1.0
+	var boy := func(x: float, z: float) -> float:
+		return 0.93 + 0.2 * (1.0 - minf(x * x + z * z, 1.0)) + 0.07 * nz.get_noise_2d(x * 1.6, z * 1.6) + 0.022 * nz.get_noise_2d(x * 6.5 + 9.0, z * 6.5)
+	for j in 8:
+		for i in 23:
+			var a := TAU * i / 22.0
+			var r: float = [0.965, 0.88, 0.76, 0.62, 0.47, 0.31, 0.15, 0.0][j]
+			var x := cos(a) * r
+			var z := sin(a) * r
+			var y: float = boy.call(x, z)
+			st.set_color(Color("6a573d").lerp(Color("4b3b28"), clampf(0.45 + nz.get_noise_2d(x * 5.0 + 3.0, z * 5.0) * 1.1, 0.0, 1.0)))
+			st.set_normal(Vector3(y - float(boy.call(x + 0.05, z)), 0.05, y - float(boy.call(x, z + 0.05))).normalized())
+			st.add_vertex(Vector3(x, y, z))
+	for j in 7:
+		for i in 22:
+			var p := n + j * 23 + i
+			for v: int in [p, p + 1, p + 23, p + 1, p + 24, p + 23]:
 				st.add_index(v)
 	_sepet_ag = st.commit()
 	return _sepet_ag

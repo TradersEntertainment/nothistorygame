@@ -173,6 +173,7 @@ func _ready() -> void:
 	_build_field()
 	_build_people()
 	_build_camp()
+	_top_basi()
 	if GameState.autotest:
 		Engine.time_scale = 3.0
 	if GameState.shots_dir != "":
@@ -1253,6 +1254,50 @@ func _setup_gun_crew() -> void:
 	drill.bind(gun_crew)
 
 
+## Büyük topun çevresi (kör tur: topçubaşı bomboş ovada tek başınaydı): surları gösteren, konuşan, soluklanan topçular (her
+## biri başka duruşta), sünger suyu, kilim ve azık, silah çatması, yedek halat, kalas. Barutun yanında ateş yakılmaz.
+func _top_basi() -> void:
+	var k := Node3D.new()
+	k.name = "TopBasi"
+	add_child(k)
+	k.transform = gun.transform
+	var l: Array = []
+	for a: Array in [[6.1, -2.7, 0.35, Scenery._H_KIRMIZI, "goge_isaret"], [7.0, -1.7, PI * 0.93, Scenery._H_AZAP, "goge_bak"],
+			[-5.0, 1.0, -0.35, Scenery._H_MAVI, "sohbet_el"], [-5.5, 2.5, 2.8, Scenery._H_ISCI, "sohbet_dinle"],
+			[-6.9, 6.5, 0.9, Scenery._H_AZAP, "sit_ground"], [-5.5, 7.8, -2.4, Scenery._H_YESIL, "sit_ground"]]:
+		var sp: Dictionary = (a[3] as Dictionary).duplicate()
+		sp["pose"] = a[4]
+		var yon: float = a[2] if a[4] != "goge_isaret" else PI - 0.2      # +z önü: surlar −z'de
+		l.append([Transform3D(Basis(Vector3.UP, yon), Vector3(a[0], 0, a[1])), sp])
+		if a[4] == "sit_ground":
+			GModel.koy(k, "ordugah_kilim_yatak", Vector3(a[0], 0.012, a[1]), rad_to_deg(yon) + 4.0, {"ayak": Vector2(1.5, 0.85), "kat": "kumas"})
+	Crowd.idle_vary(Crowd.place(k, l, false, true), {"max_mm": 2, "turn": 0.25})
+	Mutfak.esya(k, "esya/el/esya_testi", Vector3(-6.75, 0, 7.75), Vector3(0.23, 0.38, 0.23), 30.0)
+	for i in 2:
+		Mutfak.esya(k, "esya/el/esya_corba_kasesi", Vector3(-6.1 - 0.32 * i, 0, 7.0 + 0.24 * i), Vector3(0.17, 0.075, 0.17), i * 70.0)
+	Mutfak.esya(k, "esya_sepet", Vector3(-7.7, 0, 7.4), Vector3(0.46, 0.36, 0.46), 25.0)
+	Mutfak.su_ficisi(k, Vector3(-4.7, 0, -1.7), 0.46, 1.0)      # namluyu serinleten sünger suyu
+	Mutfak.kova(k, Vector3(-4.0, 0, -1.3), 0.18, 0.31, Color("4a5a5c"))
+	Mutfak.kova(k, Vector3(-5.3, 0, -1.05), 0.18, 0.31, Color("4a5a5c"))
+	Mutfak.catma(k, Vector3(8.6, 0, 6.2), 8)
+	Mutfak.catma(k, Vector3(10.4, 0, 7.4), 9)
+	Stage.rope_coil(k, Vector3(6.6, 0.03, 2.2), 0.44, 4.0, 0.038)
+	Stage.rope_coil(k, Vector3(6.62, 0.1, 2.22), 0.4, 3.5, 0.038, Color("a8895a"))
+	var ks: Array = []
+	for i in 7:
+		ks.append([Vector3(3.2 + 0.1 * (i % 3), 0.09, 0.34), Vector3(9.4 + 0.06 * ((i * 2) % 3), 0.05 + 0.1 * (i / 3), 0.6 + (i % 3) * 0.37 + 0.18 * (i / 6)), Color("6e5236").darkened(0.06 * ((i * 3) % 4)), Vector3(0, 86.0 + (i % 3) * 2.0, 0)])
+	for i in ks.size():      # boyu z'ye uzanan istif: yan yana x'te
+		ks[i][1] = Vector3(9.0 + (i % 3) * 0.37 + 0.18 * (i / 6), 0.05 + 0.1 * (i / 3), 0.9 + 0.05 * (i % 2))
+	Mutfak.kalaslar(k, ks)
+	Mutfak.kati(k, Vector3(1.2, 0.35, 3.3), Vector3(9.4, 0.17, 0.9))
+	var hy: float = k.global_position.y
+	var h := func(_x: float, _z: float) -> float: return hy
+	var g := k.global_position
+	for t: Array in [["straw", 0.16], ["camp_mud", 0.07], ["grass", 0.45], ["tall_grass", 0.03], ["pebble", 0.6]]:
+		Nature.ground_detail(self, Rect2(g.x - 13.0, g.z - 4.0, 27.0, 20.0), t[0], t[1], 3260 + int(t[1] * 100.0), h,
+			func(x: float, z: float) -> bool: return absf(x - g.x) > 3.4 or z - g.z > 7.0)
+
+
 func _guns() -> void:
 	phase = "guns"
 	await hud.fade_to(1.0, 0.6)
@@ -1534,6 +1579,53 @@ func _arife_kur() -> void:
 			Mutfak.direkler(self, [[ot - yan * 0.62, ot + yan * 0.5, 0.2]], Color("5e4a34"), 700 + int(a[0]))
 	for k: Array in [[2, 2.7, 1.9], [4, -2.6, 2.1]]:
 		Mutfak.catma(self, _fire_spots[k[0]].global_position + Vector3(k[1], 0, k[2]), 3 + int(k[0]))
+	_ates_esya()
+
+
+## Ateşlerin çevresi yaşanan yer: oturanın altında kilim, közün yanında bakraç ve testi, kâseler, odun yığını, heybe, dayalı kalkan;
+## ateşlerin arasında ayakta konuşan ikişer er (ocaklar çıplak toprakta tek başınaydı). Yalnız görünüş, çarpışmasız.
+func _ates_esya() -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3232
+	var kok := Node3D.new()
+	kok.name = "AtesEsya"
+	add_child(kok)
+	for p in _arife:
+		if p.activity in ["sit_ground", "read_ground"]:
+			GModel.koy(kok, "ordugah_kilim_yatak", p.position + Vector3(0, 0.012, 0), rad_to_deg(p.rotation.y) + rn.randf_range(-9, 9), {"ayak": Vector2(1.5, 0.85), "kat": "kumas"})
+	var kut: Array = []
+	var ayakta: Array = []
+	for i in _fire_spots.size():
+		var f: Vector3 = _fire_spots[i].global_position
+		var yer := func(a: float, r: float, y := 0.0) -> Vector3: return f + Vector3(cos(deg_to_rad(a)) * r, y, sin(deg_to_rad(a)) * r)
+		var don := rn.randf_range(-10.0, 10.0)
+		Mutfak.esya(kok, "esya_kazan", yer.call(172.0 + don, 0.98), Vector3(0.36, 0.28, 0.36), rn.randf() * 360.0)
+		Mutfak.esya(kok, "esya/el/esya_testi", yer.call(84.0 + don, 1.62), Vector3(0.23, 0.38, 0.23), rn.randf() * 360.0)
+		for a: float in [74.0, 101.0]:
+			Mutfak.esya(kok, "esya/el/esya_corba_kasesi", yer.call(a + don, 1.2 + rn.randf_range(-0.08, 0.1)), Vector3(0.17, 0.075, 0.17), rn.randf() * 360.0)
+		for s in 6:      # odun yığını: üç, iki, bir
+			var kat := 0 if s < 3 else (1 if s < 5 else 2)
+			var c: Vector3 = yer.call(-28.0 + don, 2.0, 0.075 + kat * 0.125)
+			var t := Vector3(cos(0.6 + i), 0, sin(0.6 + i))
+			var yan := Vector3(-t.z, 0, t.x) * ((s - int([0, 3, 5][kat]) - (2 - kat) * 0.5) * 0.155)
+			kut.append(Mutfak.direk(c + yan - t * 0.36, c + yan + t * (0.36 + rn.randf_range(-0.05, 0.05)), 0.07, rn.randf() * 3.0))
+		Mutfak.esya(kok, "esya_barut_torbasi", yer.call(122.0 + don, 2.35), Vector3(0.5, 0.42, 0.36), rn.randf() * 360.0, {"doygunluk": 0.45, "ton": [Color(0.8, 0.62, 0.5), Color(0.62, 0.66, 0.56)][i % 2]})
+		if i % 2 == 1:
+			Mutfak.catma(kok, yer.call(62.0 + don, 2.9), 20 + i)
+		var o: Vector3 = yer.call([52.0, 118.0][i % 2], 3.9)      # ayaktakiler: yüz yüze iki er
+		var e := Vector3(0.7, 0, 0).rotated(Vector3.UP, rn.randf() * TAU)
+		for s: float in [-1.0, 1.0]:
+			var q := o + e * s
+			var sp: Dictionary = ([Scenery._H_KIRMIZI, Scenery._H_AZAP, Scenery._H_MAVI, Scenery._H_YESIL, Scenery._H_AZAP][(i * 2 + int(s > 0.0)) % 5] as Dictionary).duplicate()
+			sp["pose"] = [["sohbet_iki_el", "sohbet_dinle"], ["sohbet_el", "sohbet_gul"], ["goge_isaret", "goge_bak"]][i % 3][int(s > 0.0)]
+			ayakta.append([Transform3D(Basis(Vector3.UP, atan2(o.x - q.x, o.z - q.z)), q), sp])
+	Mutfak.coklu(kok, "esya/el/esya_kutuk", kut)
+	Crowd.idle_vary(Crowd.place(kok, ayakta, false, false), {"max_mm": 2, "turn": 0.25})
+	var h := func(_x: float, _z: float) -> float: return O.y
+	var orta := (_fire_spots[0].global_position + _fire_spots[-1].global_position) * 0.5
+	var kutu := Rect2(orta.x - 30.0, orta.z - 5.0, 60.0, 14.0)
+	for k: Array in [["straw", 0.12], ["camp_mud", 0.06], ["grass", 0.5], ["pebble", 0.5]]:
+		Nature.ground_detail(kok, kutu, k[0], k[1], 3240 + int(k[1] * 100.0), h)
 
 
 ## Sükût: ateşler kısılır, ordu susar. Hasan'ın ateşi; seçim 26o'nun ilk Hasan repliğini belirler.
