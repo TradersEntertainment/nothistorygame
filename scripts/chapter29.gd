@@ -599,15 +599,24 @@ func _esya_dustu(n: Node) -> void:
 		return
 	var w := n as Node3D
 	var l := carrack.to_local(w.global_position)
-	if absf(l.x) > SeaBattle.RAIL_X + 0.5 or l.y > SeaBattle.RAIL_TOP + 1.0:
-		return                                  # denize giden
-	var x := signf(l.x) * minf(absf(l.x), SeaBattle.RAIL_X - 0.5)
-	var ust := DECK + (SeaBattle.STEP_H if absf(x) > SeaBattle.RAIL_X - 0.81 else 0.0)
-	if l.y < ust + 0.15:
+	var x := absf(l.x)
+	var y := DECK
+	if x > SeaBattle.RAIL_X + 0.5:
+		if l.x > 0.0 or l.y < SeaBattle.GALLEY_DECK + 0.5:
+			return
+		x = SeaBattle.RAIL_X + 1.6              # küpeşteden aşan aşağıdaki kadırgaya düşer
+		y = SeaBattle.GALLEY_DECK
+	elif x > SeaBattle.RAIL_X - 0.81:
+		if l.y < DECK + SeaBattle.STEP_H - 0.15:
+			x = SeaBattle.RAIL_X - 1.1          # basamağın içinde kalan güverteye
+		else:
+			x = minf(x, SeaBattle.RAIL_X - 0.5)
+			y = DECK + SeaBattle.STEP_H
+	if absf(l.y - y) < 0.15 and absf(absf(l.x) - x) < 0.02:
 		return
-	var yere := carrack.to_global(Vector3(x, ust + 0.05, l.z))
+	var yere := carrack.to_global(Vector3(signf(l.x) * x, y + 0.05, l.z))
 	var tw := w.create_tween()
-	tw.tween_property(w, "global_position", yere, 0.3).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(w, "global_position", yere, 0.3 if y >= DECK else 0.8).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_QUAD)
 	tw.tween_callback(Audio.sfx.bind("kick_metal", -16.0, 0.7))
 
 
