@@ -17,6 +17,7 @@ extends Node3D
 
 const DON := preload("res://scripts/level/donanma.gd")
 const STONE := Color("cdbd9e")
+const NEF_DUZ := Transform3D(Vector3(-1.2, 0, 0), Vector3(0, 1.2, 0), Vector3(0, 0, -1.2), Vector3.ZERO)      # nefin başı -z, sade ağınki +z
 const DARK_ARCH := Color("3a3034")     # kemer açıklıkları, pencereler (uzaktan karanlık iç)
 
 var region_name := ""
@@ -105,11 +106,50 @@ func _plane(x0: float, x1: float, z0: float, z1: float, sub := 0) -> void:
 
 
 var _water_mat: ShaderMaterial
+## Bölümün kurduğu düz kıyı (bölge yerelinde; Horn.build yazar): altında su yok. Zemini sudan 0,3 m yüksek, dalga tepesi
+## uzakta 0,45 m: ordugâhın ortasında çadırların dibinde mavi göletler beliriyordu
+static var kuru := Rect2()
+static var kuru_sahibi := 0      # kıyıyı kuran düğüm: bölüm kapandıysa kesik geçersiz
+
+
+## Haliç'in suyu 4 m ızgara; kuru dikdörtgen ızgara çizgilerinden kesilir (parçalar aynı köşelerde buluşur, dalgada dikiş açılmaz)
+func _halic_suyu() -> void:
+	var x0 := -1000.0
+	var z0 := -1700.0
+	var w := World1453.HORN_S_X - x0
+	var h := 560.0 - z0
+	var nx := int(w / 4.0) + 1
+	var nz := int(h / 4.0) + 1
+	var sx := w / nx
+	var sz := h / nz
+	var i0 := 0
+	var i1 := 0
+	var j0 := 0
+	var j1 := 0
+	if kuru.size != Vector2.ZERO and is_instance_id_valid(kuru_sahibi):
+		var k: Rect2 = World1453.world_rect(World1453.region(region_name), kuru)
+		i0 = clampi(ceili((k.position.x - x0) / sx), 0, nx)
+		i1 = clampi(floori((k.end.x - x0) / sx), 0, nx)
+		j0 = clampi(ceili((k.position.y - z0) / sz), 0, nz)
+		j1 = clampi(floori((k.end.y - z0) / sz), 0, nz)
+		kuru = Rect2()
+	if i1 <= i0 or j1 <= j0:
+		_plane(x0, World1453.HORN_S_X, z0, 560.0, 4)
+		return
+	for p: Array in [[0, nx, 0, j0], [0, nx, j1, nz], [0, i0, j0, j1], [i1, nx, j0, j1]]:
+		var a: int = p[1] - p[0]
+		var b: int = p[3] - p[2]
+		if a <= 0 or b <= 0:
+			continue
+		_plane(x0 + p[0] * sx, x0 + p[1] * sx, z0 + p[2] * sz, z0 + p[3] * sz)
+		var pm := (get_child(get_child_count() - 1) as MeshInstance3D).mesh as PlaneMesh
+		pm.subdivide_width = a - 1
+		pm.subdivide_depth = b - 1
 
 
 func _water() -> void:
 	# Haliç (kuzey kıyının toprağı suyun üstüne biner)
-	_plane(-1000.0, World1453.HORN_S_X, -1700.0, 560.0, 4)
+	_halic_suyu()
 	# Boğaz ve burnun ötesi: akıntı güneye (dünya +x), suda uzun köpük izleri
 	_plane(-3200.0, 3600.0, -4200.0, -1700.0)
 	var bm := (_water_mat as ShaderMaterial).duplicate() as ShaderMaterial
@@ -152,7 +192,17 @@ static func north_surf(x: float, z: float) -> float:
 
 
 static func east_surf(x: float, z: float) -> float:
-	return LowPoly.surface_y(x, z, -760.0, 760.0, -1780.0, -700.0, 52, 36, func(px: float, pz: float) -> float: return World1453.city_ground(px, pz))
+	return LowPoly.surface_y(x, z, -760.0, 760.0, -1780.0, -700.0, 52, 36, func(px: float, pz: float) -> float: return _dogu_h(px, pz))
+
+
+## Doğu şehrinin zemini. Haliç kıyısının bitişiyle burun arasında sur çapraz gider; o surun denize bakan yanı eskiden şehir
+## yüksekliğinde kalıp surun önünde çıplak toprak bir piramit yapıyordu: artık suya iner
+static func _dogu_h(x: float, z: float) -> float:
+	var h := World1453.city_ground(x, z)
+	var a := Vector2(World1453.HORN_S_X, World1453.SHORE_END_Z)
+	var y := (Vector2(World1453.TIP.x, World1453.TIP.z) - a).normalized()
+	var d := (Vector2(x, z) - a).dot(Vector2(y.y, -y.x))
+	return lerpf(h, minf(h, -4.0), smoothstep(0.0, 14.0, d))
 
 
 static func asia_surf(x: float, z: float) -> float:
@@ -184,6 +234,8 @@ func _north_shore() -> void:
 	d.chunk = 240.0
 	var nd := Dressing.new(332)
 	nd.chunk = 240.0
+	var cad: Array = []
+	var cadr: Array = []
 	for i in 420:
 		var z := rng.randf_range(-1250.0, 760.0)
 		var shore := World1453.horn_n_x(z)
@@ -192,11 +244,12 @@ func _north_shore() -> void:
 			continue
 		var y := north_surf(x, z)
 		var c: Color = [Color("e8dcc0"), Color("d8c8a0"), Color("c8262f"), Color("e0d4b8")][i % 4]
-		# Osmanlı çadırı (Night.tent biçimi: yuvarlak keçe gövde, sivri tepe, bant): eskiden üçgen prizma kutular
-		d.cyl(2.4, 1.6, Vector3(x, y + 0.8, z), c, Vector3.ZERO, 8)
-		d.cyl(2.55, 2.0, Vector3(x, y + 2.6, z), c.darkened(0.08), Vector3.ZERO, 8, 0.05)
+		# Osmanlı çadırı: saçaklı, kuşaklı, gergi ipli tek ağ (üst üste iki düz silindirdi)
+		cad.append(Transform3D(Basis(Vector3.UP, fposmod(i * 2.39996, TAU)).scaled(Vector3.ONE * (0.92 + 0.2 * fposmod(i * 0.618, 1.0))), Vector3(x, y - 0.05, z)))
+		cadr.append(c)
 		if i % 3 == 0:
 			nd.glow(Vector3(1.0, 1.2, 1.0), Vector3(x + 4.0, y + 0.8, z), Color("ffa040"))
+	DON.cadirlar(self, cad, cadr)
 	# Pınarlar Vadisi: kıyıya çekilmiş kadırgalar (kızak yolundan gelenler) ve kızak yolu; 22 Nisan'dan önce yoklar
 	var sp: Vector3 = World1453.LANDMARKS["springs"]
 	var fleet := Landmarks1453.fleet_in_horn(self)
@@ -231,11 +284,11 @@ func _north_shore() -> void:
 # ---------------------------------------------------------------- şehrin doğu yarısı
 
 func _city_east() -> void:
-	var hf := func(x: float, z: float) -> float: return World1453.city_ground(x, z)
+	var hf := func(x: float, z: float) -> float: return _dogu_h(x, z)
 	var ccf := func(x: float, z: float, y: float, steep: float) -> Color:
 		var c := Color("7a7050").lerp(Color("5a6a40"), clampf(0.5 + 0.5 * sin(x * 0.05 - z * 0.04), 0.0, 1.0) * 0.6)
 		if y < -0.6:
-			c = Color("8a7a58")
+			c = Color("66623f")      # sur dibindeki yamaç: ot ve toprak (köşeler 30 m arayla: kum rengi bütün yamacı boyuyordu)
 		return c.darkened(clampf(steep * 0.5, 0.0, 0.25))
 	add_child(LowPoly.terrain(-760.0, 760.0, -1780.0, -700.0, 52, 36, hf, ccf))
 	LoadingScreen.nabiz("horn.city.arazi")
@@ -274,6 +327,7 @@ func _city_east() -> void:
 	LoadingScreen.nabiz("horn.city.kilise")
 	# Tarihî yapılar (Landmarks1453): Aya İrini, Augustaion, forumlar, manastırlar, limanlar, Altınkapı...
 	Landmarks1453.build(self, _free, region_name)
+	_iskele_gemileri()
 	sub.call("landmarks")
 	# Mese'nin revakları
 	_porticoes()
@@ -758,12 +812,14 @@ func _horn_shore() -> void:
 		add_child(qm)
 	# İskeleler: rıhtımın önünden suya uzanır
 	var pi := 0
+	var dk: Array = []
 	for pz2: float in piers:
 		var xw := Landmarks1453.shore_xw(pz2, World1453.SEA_Y, vis)
 		if is_inf(xw) or xw < -758.0:
 			continue
 		var y := World1453.SEA_Y + 1.1
-		d.box(Vector3(34.0, 0.45, 4.0), Vector3(xw - 15.0, y, pz2), Color("7a5634"))
+		d.box(Vector3(34.0, 0.4, 3.7), Vector3(xw - 15.0, y - 0.025, pz2), Color("4f3823"))
+		_doseme(dk, Vector3(xw - 15.0, y + 0.2, pz2), 34.0, 4.12, int(pz2))      # enine kalaslar (düz levhaydı)
 		for j in 6:
 			for sz: float in [-1.0, 1.0]:
 				d.cyl(0.22, 4.0, Vector3(xw - 1.0 - j * 5.8, y - 1.6, pz2 + sz * 1.8), Color("4a3422"), Vector3.ZERO, 5)
@@ -787,12 +843,98 @@ func _horn_shore() -> void:
 	var root := d.build(self)
 	for mi in root.find_children("*", "MeshInstance3D", false, false):
 		(mi as MeshInstance3D).visibility_range_end = 900.0
+	if not dk.is_empty():
+		var km := DON.Mutfak.kalaslar(self, dk)
+		km.name = "IskeleKalas"
+		km.visibility_range_end = 900.0
+		km.set_meta("no_walk", true)
+	_ciplak_yamac(vis, bitki)
 	DON.bitkiler(self, bitki)
 	for kind: String in ["row", "fisher"]:
 		if not (boats[kind] as Array).is_empty():
-			var bm := Scenery.scatter(self, Landmarks1453.ship_mesh(kind), boats[kind], [], Landmarks1453.ship_material())
-			bm.name = "MooredBoats"
-			bm.visibility_range_end = 900.0
+			DON.gemi_kume(self, boats[kind], "kayik", Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * 1.2), Vector3(0, 0.05, 0)), Landmarks1453.ship_mesh(kind), Landmarks1453.ship_material(), 160.0, 900.0, 160.0, "MooredBoats")
+
+
+## İskele döşemesi: x boyunca uzanan iskelenin enine kalasları. c: üst yüzün 2,5 cm altı
+static func _doseme(l: Array, c: Vector3, L: float, w: float, tohum: int) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 900 + absi(tohum)
+	var x := -L * 0.5
+	while x < L * 0.5 - 0.1:
+		var en := minf(rn.randf_range(0.36, 0.5), L * 0.5 - x)
+		l.append([Vector3(en - 0.025, 0.06, w + rn.randf_range(-0.12, 0.14)), c + Vector3(x + en * 0.5, rn.randf_range(-0.006, 0.006), rn.randf_range(-0.04, 0.04)), Color("8a6843").darkened(rn.randf_range(0.0, 0.3))])
+		x += en
+
+
+## Bölümün oynanış alanının iki ucunda rıhtım kaplaması biter, surun dibinde çıplak toprak yamaç kalırdı (Haliç'ten kum
+## piramidi gibi görünüyordu): sık çalı, yer yer incir, su kıyısında düşük kaya
+func _ciplak_yamac(vis: Callable, bitki: Dictionary) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 7431
+	var tas: Array = []
+	var z := -330.0
+	while z > World1453.SHORE_END_Z - 40.0:
+		z -= 2.4
+		if _free(-715.0, z, 20.0):
+			continue
+		var x := World1453.HORN_S_X - 2.6
+		var bas := x
+		while x > World1453.HORN_S_X - 34.0:
+			var q := Vector3(x + rn.randf_range(-0.9, 0.9), 0, z + rn.randf_range(-1.0, 1.0))
+			q.y = vis.call(q.x, q.z)
+			if not _free(q.x, q.z, 0.8) and q.y < World1453.SEA_Y + 2.8:
+				x -= 2.6             # oynanış alanının içinde yalnız kenardan taşan tümsek örtülür; bölümün rıhtımına dokunma
+				continue
+			if q.y < World1453.SEA_Y + 0.25:
+				if q.y > World1453.SEA_Y - 0.9:
+					tas.append([Vector3(q.x, q.y - 0.1, q.z), rn.randf_range(0.5, 1.5), false])
+				break
+			var r := rn.randf()
+			if r < 0.04 and bas - x > 4.0:
+				(bitki["cinar"] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3.ONE * rn.randf_range(3.0, 4.6)), q - Vector3(0, 0.2, 0)))
+			elif r < 0.62:
+				(bitki["cali"] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3(1.25, 1.0, 1.25) * rn.randf_range(0.9, 2.1)), q - Vector3(0, 0.15, 0)))
+			elif r < 0.7:
+				tas.append([q - Vector3(0, 0.12, 0), rn.randf_range(0.4, 1.1), false])
+			x -= 2.6
+	if not tas.is_empty():
+		preload("res://scripts/level/moloz.gd").serp(self, tas, rn, "KiyiKaya")
+
+
+## Venedik, Amalfi ve Ceneviz iskeleleri: som ahşap kutu gövdenin üstüne kalas döşeme, yanlarına yatay kütükler, üstüne yük;
+## yanında yatan nefler yakında gerçek gemi (Landmarks1453'ün sade ağı 430 m'den ötede kalır)
+func _iskele_gemileri() -> void:
+	for n: Node in get_children():
+		if n is MultiMeshInstance3D and String(n.name).begins_with("QuayShips"):
+			var mm := (n as MultiMeshInstance3D).multimesh
+			var yer: Array = []
+			for i in mm.instance_count:
+				yer.append((n as Node3D).transform * mm.get_instance_transform(i))
+			var vn: bool = mm.mesh != Landmarks1453.ship_mesh("carrack_genoa")
+			DON.gemi_kume(self, yer, "koka_venedik" if vn else "koka_demirli", NEF_DUZ, mm.mesh, Landmarks1453.ship_material(), 430.0, 1400.0, 130.0, "RihtimNef")
+			n.queue_free()
+	var l: Array = []
+	var fic: Array = []
+	for ad: String in ["quay_venice", "quay_amalfi", "quay_genoa"]:
+		var p: Vector3 = World1453.LANDMARKS[ad]
+		if not _free(p.x, p.z, 26.0):
+			continue
+		var c := Vector3(World1453.HORN_S_X - 32.0, World1453.SEA_Y + 1.6, p.z + 16.0)
+		_doseme(l, c + Vector3(0, 0.035, 0), 40.1, 6.3, int(p.z))
+		for k in 5:
+			for sz: float in [-1.0, 1.0]:
+				for j in 5:
+					l.append([Vector3(8.06, 0.36, 0.2), c + Vector3(-16.0 + j * 8.0 + 0.4 * (k % 2), -0.24 - k * 0.38, sz * 3.04), Color("5e452c").darkened(0.05 * ((j + k * 2) % 4) + (0.22 if k > 2 else 0.0))])
+			l.append([Vector3(0.2, 0.36, 6.1), c + Vector3(-20.04, -0.24 - k * 0.38, 0), Color("5a4129").darkened(0.05 * (k % 3) + (0.22 if k > 2 else 0.0))])
+		for k in 7:
+			fic.append(Transform3D(Basis(Vector3.UP, k * 1.9), c + Vector3(-9.0 + (k % 4) * 0.78, 0.55, -1.9 + (k / 4) * 0.8)))
+		DON.balya_yigini(self, c + Vector3(4.5, 0.06, 1.6), 3, 2, 2, Color("b8a47c"))
+	if not l.is_empty():
+		var km := DON.Mutfak.kalaslar(self, l)
+		km.name = "RihtimKalas"
+		km.visibility_range_end = 900.0
+		km.set_meta("no_walk", true)
+		load("res://scripts/level/horn.gd")._yigin(self, fic, [])
 
 
 func _marmara_walls() -> void:
@@ -849,9 +991,8 @@ func _chain() -> void:
 	d.build(self)
 	for kind: String in by:
 		if not (by[kind] as Array).is_empty():
-			var mi := Scenery.scatter(self, Landmarks1453.ship_mesh(kind), by[kind], [], Landmarks1453.ship_material())
-			mi.name = "ChainShips"
-			mi.visibility_range_end = 1400.0
+			# Yakında gerçek nef (sarılı yelken, çarmıh, kasara, sancak), uzakta sade ağ
+			DON.gemi_kume(self, by[kind], "koka_venedik" if kind == "carrack_venice" else "koka_demirli", NEF_DUZ, Landmarks1453.ship_mesh(kind), Landmarks1453.ship_material(), 430.0, 1400.0, 130.0, "ChainShips")
 
 
 # ---------------------------------------------------------------- Blakherna (uzak siluet)

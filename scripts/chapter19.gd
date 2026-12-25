@@ -146,6 +146,7 @@ func _build_ship() -> void:
 		var c := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a"), Color("8a7a5a"), Color("4a4a5a")][i], "pants": Color("3a3028"),
 			"hat": "turban", "beard": i % 2 == 0, "mustache": true})
 		c.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
+		preload("res://scripts/level/donanma.gd").tayfa(c, i)      # beşi de aynı adamdı
 		c.set_meta("no_talk", true)
 		c.position = Vector3(-0.8 + (i % 2) * 1.6, DECK_Y, -4.2 + i * 1.2 if i < 4 else 1.8)   # beşincisi oyuncunun koltuğunda (z 0,5) değil, arkasında
 		ship.add_child(c)
@@ -190,10 +191,11 @@ func _build_patrol() -> void:
 	], Color("3a2a1c"), Color("7e2420"), 0.9))
 	for k in 2:
 		var tz := -0.6 + k * 1.4
-		Props.box(patrol, Vector3(1.9, 0.07, 0.28), Vector3(0, 0.62, tz), Color("5a4028"))
+		preload("res://scripts/level/mutfak.gd").kalaslar(patrol, [[Vector3(1.96, 0.06, 0.28), Vector3(0, 0.62, tz), Color("6a4c30")]])
 		var rower := Person.new({"coat": [Color("b3262d"), Color("6a4a3a")][k], "pants": Color("e8e0d0"), "hat": "turban",
 			"mustache": true, "skin": Color("d9a07a")})
 		rower.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
+		preload("res://scripts/level/donanma.gd").tayfa(rower, k + 1)
 		rower.set_meta("no_talk", true)
 		rower.position = Vector3(0, 0.4, tz)
 		patrol.add_child(rower)
@@ -212,13 +214,14 @@ func _build_patrol() -> void:
 	patrol_reis.position = Vector3(0, 0.6, -1.5)
 	patrol.add_child(patrol_reis)
 	var lamp := OmniLight3D.new()
-	lamp.position = Vector3(0, 2.2, -2.0)
+	lamp.position = Vector3(0, 2.25, -2.75)
 	lamp.light_color = Color("ffb060")
 	lamp.light_energy = 2.0
 	lamp.omni_range = 10.0
 	patrol.add_child(lamp)
-	var lm := Props.ball(patrol, 0.18, Vector3(0, 2.0, -2.0), Color("ffb040"), Vector3.ONE, 6, 3.0)
-	lm.material_override = Props.mat(Color("ffb040"), 3.0, false, "", false)
+	# Fener baştaki direğin tepesinde, demir kafesli (reisin yanında havada duran parlak küreydi)
+	preload("res://scripts/level/mutfak.gd").direkler(patrol, [[Vector3(0, 0.55, -3.0), Vector3(0, 1.95, -3.0), 0.035]], Color("5a3e26"), 9)
+	preload("res://scripts/level/donanma.gd").fener(patrol, Vector3(0, 1.95, -3.0), 0.12, true, 0.8)
 	patrol.position = Vector3(45, 0, 70)
 	patrol.visible = false
 	Vfx.wake(patrol, 0.0, {"stern": Vector3(0, 0, 3.6), "bow": Vector3(0, 0, -4.2), "width": 1.6})
@@ -457,8 +460,11 @@ func _build_sea() -> void:
 	for i in 5:
 		var a := rng.randf_range(0.6, 2.4) * (1.0 if i % 2 == 0 else -1.0)
 		var r := rng.randf_range(160.0, 320.0)
-		var p := Vector3(sin(a) * r, -2.0, cos(a) * r)
-		Props.cyl(sea, rng.randf_range(20.0, 45.0), rng.randf_range(14.0, 30.0), p + Vector3(0, 6.0, 0), Color("8a9a6a"), Vector3.ZERO, 9, 0.35)
+		var p := Vector3(sin(a) * r, 0.0, cos(a) * r)
+		# Kireçtaşı yarlı, makili ada, kıyısında köpük (dokuz kenarlı düz koniydi)
+		preload("res://scripts/level/donanma.gd").ada(sea, p, rng.randf_range(26.0, 50.0), rng.randf_range(12.0, 25.0), 190 + i)
+	# Geminin ardına takılmış martılar
+	load("res://scripts/level/gulls.gd").make(sea, Vector3(4.0, 0, -8.0), 7, 20.0, 13.0, 19)
 	horizon = Node3D.new()
 	horizon.position = Vector3(0, 2.0, -400.0)
 	sea.add_child(horizon)

@@ -517,18 +517,31 @@ static func detail_mesh(kind: String) -> Mesh:
 			bm.size = Vector3(1.2, 0.04, 0.18)
 			_append(st, bm, Transform3D(Basis(Vector3.UP, 0.1), Vector3(0, 0.02, 0)), Color.WHITE)
 		"wrack":
-			# Kıyıya vurmuş yosun: birkaç yassı kıvrık şerit
-			for k in 4:
+			# Kıyıya vurmuş yosun: bir çizgi boyunca dolaşmış ince teller; ucu sivrilen, kıvrılan, yer yer yapraklı (köşeli
+			# kalın şeritlerdi, yaprak yeşili harfler gibi duruyordu)
+			for k in 13:
 				var a := rng.randf() * TAU
-				var c := Vector3(rng.randf_range(-0.2, 0.2), 0.01, rng.randf_range(-0.2, 0.2))
-				var d := Vector3(cos(a), 0, sin(a))
-				var side := Vector3(-d.z, 0, d.x) * 0.04
-				var prev := c
-				for j in 4:
-					var nx: Vector3 = prev + d * 0.12 + side * sin(j * 1.7) * 2.0
-					_tri(st, prev - side, nx + side, nx - side, Color.WHITE)
-					_tri(st, prev - side, prev + side, nx + side, Color.WHITE)
-					prev = nx
+				var p := Vector3(rng.randf_range(-0.34, 0.34), 0.004 + 0.0025 * k, rng.randf_range(-0.12, 0.12))
+				var don := rng.randf_range(-0.55, 0.55)
+				var en := rng.randf_range(0.006, 0.013)
+				var ton := Color.WHITE * rng.randf_range(0.6, 1.35)
+				ton.a = 1.0
+				var adim := rng.randi_range(6, 9)
+				for j in adim:
+					var u := float(j) / adim
+					var u2 := float(j + 1) / adim
+					var d0 := Vector3(cos(a), 0, sin(a))
+					a += don + 0.35 * sin(j * 1.9 + k)
+					var d1 := Vector3(cos(a), 0, sin(a))
+					var q := p + d0 * 0.052 + Vector3(0, 0.006 * sin(u * PI), 0)
+					var s0 := Vector3(-d0.z, 0, d0.x) * en * (1.0 - u * 0.75)
+					var s1 := Vector3(-d1.z, 0, d1.x) * en * (1.0 - u2 * 0.75)
+					_tri(st, p - s0, q + s1, q - s1, ton)
+					_tri(st, p - s0, p + s0, q + s1, ton)
+					if (j + k) % 3 == 1:      # yaprakçık
+						var yn := s1.normalized() * (1.0 if j % 2 == 0 else -1.0)
+						_tri(st, p, q, (p + q) * 0.5 + yn * 0.03 + d0 * 0.02, ton * 1.1)
+					p = q
 		"hoofprint":
 			# At izi (yayma P0): dört küçük yuvarlak nal izi, yürüyüş düzeninde (ön-arka, sol-sağ), kenarı yumuşak
 			for q: Vector2 in [Vector2(-0.1, 0.42), Vector2(0.1, 0.12), Vector2(-0.1, -0.2), Vector2(0.1, -0.48)]:

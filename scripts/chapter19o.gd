@@ -17,6 +17,7 @@ const MEET_BRIG := 38.0     # brigantinin yolu üzerinde karşılaşma noktası 
 const SPOT_AT := 0.55
 const DECK_Y := 0.75
 const BRIG_DECK := 1.0
+const DON := preload("res://scripts/level/donanma.gd")
 
 var walls: SeaWalls
 var player: Player
@@ -137,15 +138,20 @@ func _place(n: Node3D, path: Array, d: float, flip := false) -> void:
 func _kayik(ours: bool) -> Node3D:
 	var g := Node3D.new()
 	add_child(g)
-	g.add_child(LowPoly.hull([
+	var ks := [
 		{"z": -4.4, "w": 0.06, "top": 1.3, "bottom": 0.6},
 		{"z": -2.0, "w": 1.0, "top": 1.0, "bottom": -0.2},
 		{"z": 1.0, "w": 1.1, "top": 0.95, "bottom": -0.25},
 		{"z": 3.8, "w": 0.7, "top": 1.3, "bottom": 0.3},
-	], Color("3a2a1c"), Color("7e2420"), 0.9))
-	Props.box(g, Vector3(1.8, 0.06, 7.0), Vector3(0, DECK_Y - 0.03, 0), Color("8a6a4a"))
+	]
+	g.add_child(LowPoly.hull(ks, Color("3a2a1c"), Color("7e2420"), 0.9))
+	# Dip tahtaları ve oturaklar gövdenin içine göre kesilmiş kalas (tek geniş levhaydı)
+	preload("res://scripts/level/gemi.gd").guverte(g, ks, DECK_Y, -3.4, 3.6, Color("8a6a4a"), 0.08, 191)
+	var otu: Array = []
 	for z: float in [-1.2, 1.0]:
-		Props.box(g, Vector3(1.8, 0.08, 0.3), Vector3(0, DECK_Y + 0.4, z + 0.25), Color("6a4a2c"))
+		otu.append([Vector3(1.86, 0.06, 0.3), Vector3(0, DECK_Y + 0.41, z + 0.25), Color("7a5a38")])
+		for ax: float in [-0.8, 0.0, 0.8]:
+			otu.append([Vector3(0.26, 0.38, 0.05), Vector3(ax, DECK_Y + 0.19, z + 0.25), Color("5a3e26"), Vector3(0, 90, 0)])
 		for s: float in [-1.0, 1.0]:
 			# Tolga sağ sırada: brigantin sağdan yanaşır, reise bakarken yanında kürekçi olmaz
 			var mine := ours and s > 0.0 and z > 0.0
@@ -153,6 +159,7 @@ func _kayik(ours: bool) -> Node3D:
 				var r := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a")][(rowers.size() + int(z)) % 3],
 					"pants": Color("e8e0d0"), "hat": "bork" if s > 0.0 else "turban", "mustache": true})
 				r.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
+				DON.tayfa(r, rowers.size())
 				r.set_meta("no_talk", true)
 				r.position = Vector3(s * 0.45, DECK_Y, z)
 				g.add_child(r)
@@ -172,9 +179,10 @@ func _kayik(ours: bool) -> Node3D:
 	lamp.light_energy = 2.0
 	lamp.omni_range = 12.0
 	g.add_child(lamp)
-	Props.cyl(g, 0.03, 1.2, Vector3(0, DECK_Y + 0.8, -3.4), Color("5a3e26"), Vector3.ZERO, 4)
-	var lm := Props.ball(g, 0.16, Vector3(0, 1.95, -3.4), Color("ffb040"), Vector3.ONE, 6, 3.0)
-	lm.material_override = Props.mat(Color("ffb040"), 3.0, false, "", false)
+	# Fener direğin tepesinde demir kafesli gemi feneri (parlayan küreydi)
+	preload("res://scripts/level/mutfak.gd").kalaslar(g, otu)
+	preload("res://scripts/level/mutfak.gd").direkler(g, [[Vector3(0, DECK_Y, -3.4), Vector3(0, 1.72, -3.4), 0.035]], Color("5a3e26"), 9)
+	DON.fener(g, Vector3(0, 1.72, -3.4), 0.12, true, 0.8)
 	if ours:
 		reis = Soldier.new(Color("2f5fa8"), "stand", "bork")
 		reis.set_meta("spk", "SPK_PATROL")
@@ -211,6 +219,7 @@ func _build_ship() -> void:
 		var c := Person.new({"coat": [Color("6a5040"), Color("5a6a7a"), Color("7a4a3a"), Color("8a7a5a"), Color("4a4a5a")][i], "pants": Color("3a3028"),
 			"hat": "turban", "beard": i % 2 == 0, "mustache": true})
 		c.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
+		DON.tayfa(c, i + 1)
 		c.set_meta("no_talk", true)
 		# Reisin (x 1, z 0.6) devriyeye (-X) bakan hattı boş kalır: sonuncusu kıça geçer
 		c.position = Vector3(-0.8 + (i % 2) * 1.6, BRIG_DECK, -4.2 + i * 1.2 if i < 4 else 2.6)

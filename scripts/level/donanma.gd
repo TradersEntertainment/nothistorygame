@@ -468,6 +468,14 @@ static func _tur(g: Node3D, tur: String) -> void:
 			kadirga(g, {"tohum": 6, "acik": true, "renk": Color("4a3a2a"), "bant": Color("a08038"), "tente": Color("7a2a2a"), "serit": Color("d8c8a0"), "bayrak": Color("7a2a2a"), "hilal": false})
 		"koka":
 			nao(g, KOKA_KS, 2.4, {"renk": Color("4a3524"), "bant": Color("8a6a34"), "bant_y": 2.9, "direk": 0.8, "acik": true, "kasara": true})
+		"koka_demirli", "koka_venedik":      # zincirin ardında, iskelede yatan nef: yelkenleri sarılı, direğinde sancağı
+			var vn := tur == "koka_venedik"
+			nao(g, KOKA_KS, 2.4, {"renk": Color("503826") if vn else Color("43301f"), "bant": Color("a8842e") if vn else Color("8a2a24"), "bant_y": 2.9, "direk": 0.8, "kasara": true})
+			var ds := Vector3(0, 18.7, -1.4)
+			if vn:
+				venedik_sancagi(g, ds, Vector3.BACK, 2.6, 1.5)
+			else:
+				preload("res://scripts/world/ist/kumas.gd").bayrak(g, ds, Vector3.BACK, 2.6, 1.5, Color("ece6d8"), [[0.0, 0.41, 1.0, 0.59, Color("b02028")], [0.42, 0.0, 0.56, 1.0, Color("b02028")]], 16, "Sancak", 0.0, false)
 		"kayik":
 			kayik_ic(g, Color("5a4028"), Color("7a5a34"), {"tohum": 4})
 		"kayik_kurek":
@@ -1588,3 +1596,98 @@ static func balik_sepeti(parent: Node3D, p: Vector3, tohum := 1) -> void:
 	for i in 9:
 		Mutfak.balik(b, p + Vector3(-0.14 + (i % 3) * 0.13 + 0.03 * sin(i * 2.7), 0.185 + 0.03 * (i / 3), -0.02 + 0.05 * sin(i * 4.1)), PI * 0.5 + 0.5 * sin(i * 1.9 + tohum), 0.9)
 	b.kur(parent, "SepetBalik")
+
+
+# ---------------------------------------------------------------- kovadan savrulan su
+
+const SAVUR := """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled, blend_mix, depth_draw_never;
+uniform vec3 nereden;
+uniform vec3 nereye;
+uniform float t = 0.0;
+uniform float gun = 1.0;
+varying float sol;
+void vertex() {
+	// COLOR.rgb: varış sapması (0..1), COLOR.a: gecikme; UV: dörtgenin köşesi; UV2: (yarıçap, uzama)
+	float k = clamp(t * 1.55 - COLOR.a * 0.55, 0.0, 1.0);
+	vec3 son = nereye + (COLOR.rgb - 0.5) * vec3(1.3, 0.7, 1.3);
+	vec3 orta = (nereden + son) * 0.5 + vec3(0.0, 1.1 + (COLOR.g - 0.5) * 0.5, 0.0);
+	vec3 p = mix(mix(nereden, orta, k), mix(orta, son, k), k);
+	vec3 hiz = normalize(mix(orta - nereden, son - orta, k) + vec3(0.0001));
+	vec3 bak = normalize(CAMERA_POSITION_WORLD - p);
+	vec3 yan = normalize(cross(hiz, bak));
+	float r = UV2.x * mix(0.55, 1.35, k);
+	p += yan * (UV.x - 0.5) * 2.0 * r + hiz * (UV.y - 0.5) * 2.0 * r * UV2.y;
+	VERTEX = p;
+	sol = smoothstep(0.0, 0.06, k) * (1.0 - smoothstep(0.9, 1.0, k));
+}
+void fragment() {
+	vec2 q = (UV - 0.5) * 2.0;
+	float d = dot(q, q);
+	float par = smoothstep(0.35, 0.0, length(q - vec2(-0.3, 0.25)));
+	vec3 c = mix(vec3(0.17, 0.22, 0.30), vec3(0.72, 0.82, 0.88), gun);
+	ALBEDO = c + vec3(mix(0.16, 0.35, gun)) * par;
+	ALPHA = sol * (1.0 - smoothstep(0.35, 1.0, d)) * mix(0.38, 0.8, COLOR.b);
+}
+"""
+
+static var _savur_ag: ArrayMesh
+static var _savur_sh: Shader
+
+## Kovadan savrulan su: iri dilin ardında uzayan yüz damla, yayı çizip ateşe düşer (açık mavi yedi toptu). Tek çizim
+static func su_savur(parent: Node3D, nereden: Vector3, nereye: Vector3, sure := 0.6) -> void:
+	if _savur_ag == null:
+		var rn := RandomNumberGenerator.new()
+		rn.seed = 17
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 110:
+			var iri := i < 26
+			var c := Color(rn.randfn(0.5, 0.14 if iri else 0.24), rn.randf(), rn.randf(), rn.randf_range(0.0, 0.45) if iri else rn.randf())
+			var b := Vector2(rn.randf_range(0.07, 0.12), rn.randf_range(1.8, 3.0)) if iri else Vector2(rn.randf_range(0.012, 0.035), rn.randf_range(1.4, 4.0))
+			for q: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
+				st.set_color(c)
+				st.set_uv(q)
+				st.set_uv2(b)
+				st.add_vertex(Vector3.ZERO)
+		_savur_ag = st.commit()
+		_savur_sh = Shader.new()
+		_savur_sh.code = SAVUR.replace("VERTEX = p;", "VERTEX = (inverse(MODEL_MATRIX) * vec4(p, 1.0)).xyz;")
+	var m := ShaderMaterial.new()
+	m.shader = _savur_sh
+	m.set_shader_parameter("nereden", nereden)
+	m.set_shader_parameter("nereye", nereye)
+	m.set_shader_parameter("gun", Flame._day)
+	var mi := MeshInstance3D.new()
+	mi.name = "SavrulanSu"
+	mi.mesh = _savur_ag
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	parent.add_child(mi)
+	mi.custom_aabb = mi.global_transform.affine_inverse() * AABB(nereden, Vector3.ZERO).expand(nereye).grow(2.5)
+	var tw := mi.create_tween()
+	tw.tween_method(func(t: float) -> void: m.set_shader_parameter("t", t), 0.0, 1.0, sure)
+	tw.tween_callback(mi.queue_free)
+
+
+## Uzak gemi kümeleri, iki basamaklı: yakında gerçek gemi (gemiler), uzakta sade ağ. hucre: küme boyu (m)
+static func gemi_kume(parent: Node3D, yerler: Array, tur: String, duzelt: Transform3D, uzak_ag: Mesh, uzak_mat: Material, yakin := 430.0, uzak := 1400.0, hucre := 130.0, ad := "Gemiler") -> void:
+	var gr := {}
+	for x: Transform3D in yerler:
+		var k := Vector2i(floori(x.origin.x / hucre), floori(x.origin.z / hucre))
+		if not gr.has(k):
+			gr[k] = []
+		gr[k].append(x)
+	for k: Vector2i in gr:
+		var y: Array = []
+		for x: Transform3D in gr[k]:
+			y.append(x * duzelt)
+		var g := gemiler(parent, y, tur)
+		for c: Node in g.get_children():
+			(c as GeometryInstance3D).visibility_range_end = yakin
+		var u := Scenery.scatter(parent, uzak_ag, gr[k], [], uzak_mat)
+		u.name = ad
+		u.visibility_range_begin = yakin
+		u.visibility_range_end = uzak
+		u.set_meta("no_walk", true)

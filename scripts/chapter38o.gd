@@ -108,7 +108,7 @@ func _ready() -> void:
 	balance.label_text = GameState.tr_pad("UI_BAL38O")
 	balance.visible = false
 	hud.add_child(balance)
-	balance.place_bottom(190.0)      # tırmanan tayfanın altında, altyazı kutusunun üstünde
+	balance.place_bottom(104.0)      # tırmanan tayfanın ve ÇATAL uyarısının (ortanın 120–180 altı) altında; ibre uyarının yazısını örtüyordu
 	moon = Night.environment(self, 0.004)
 	moon.rotation_degrees = Vector3(-30, 150, 0)
 	for c in get_children():
@@ -119,6 +119,7 @@ func _ready() -> void:
 	world = World1453.build(self, "horn_wall_o", [Rect2(-Horn.WORLD_E, -12.0, Horn.WORLD_E * 2.0, WALL_Z + 14.0)], true)
 	_build_wall()
 	_build_boat()
+	Vfx.wake(galley, 0.0, {"stern": Vector3(0, 0, 9.4), "bow": Vector3(0, 0, -10.6), "width": 3.2, "far": 60.0})      # fusta suda iz bırakmıyordu
 	_build_ships()
 	_build_paths()
 	guards = WallGuard.spawn_all(self, _guard_spots, player)
@@ -279,24 +280,26 @@ func _build_wall() -> void:
 	if not eski:
 		_yeni_sur(gizli, esik, yol, kule_kutu, rihtim)
 	for bx: float in [BOLLARD.x, BOLLARD.x + 7.0]:
-		Props.make_solid(Props.cyl(self, 0.18, 0.7, Vector3(bx, QUAY_Y + 0.35, BOLLARD.z), Color("3a3a40"), Vector3.ZERO, 8))
+		var bb := Props.cyl(self, 0.18, 0.7, Vector3(bx, QUAY_Y + 0.35, BOLLARD.z), Color("3a3a40"), Vector3.ZERO, 8)
+		Props.make_solid(bb)
+		bb.visible = false
+		preload("res://scripts/level/donanma.gd").baba(self, Vector3(bx, QUAY_Y, BOLLARD.z), 0.19, 0.72)
 	gate_l = Node3D.new()
 	gate_l.position = Vector3(GATE_X - 1.5, QUAY_Y, WALL_Z - 2.25)
 	add_child(gate_l)
-	Props.box(gate_l, Vector3(1.5, 4.0, 0.12), Vector3(0.75, 2.0, 0), Color("5a3e26"))
+	if eski:
+		Props.box(gate_l, Vector3(1.5, 4.0, 0.12), Vector3(0.75, 2.0, 0), Color("5a3e26"))
 	gate_r = Node3D.new()
 	gate_r.position = Vector3(GATE_X + 1.5, QUAY_Y, WALL_Z - 2.25)
 	add_child(gate_r)
-	Props.box(gate_r, Vector3(1.5, 4.0, 0.12), Vector3(-0.75, 2.0, 0), Color("4a3220"))
+	if eski:
+		Props.box(gate_r, Vector3(1.5, 4.0, 0.12), Vector3(-0.75, 2.0, 0), Color("4a3220"))
 	if not eski:
 		# TAŞIMA 11: kanatlarda demir kuşaklar ve çiviler (SeaWalls kapısıyla aynı dil; düz tahta levha okunuyordu)
 		for kn: Array in [[gate_l, 1.0], [gate_r, -1.0]]:
 			var lf: Node3D = kn[0]
 			var sx: float = kn[1]
-			for yy: float in [0.6, 2.0, 3.4]:
-				Props.box(lf, Vector3(1.5, 0.1, 0.03), Vector3(sx * 0.75, yy, -0.075), Color("3a3a3e"))
-				for k in 4:
-					Props.ball(lf, 0.03, Vector3(sx * (0.2 + k * 0.37), yy, -0.095), Color("2a2a2e"), Vector3.ONE, 4)
+			preload("res://scripts/level/donanma.gd").kapi_kanadi(lf, 1.5, 4.0, sx)
 	Props.interactable(self, "bollard", Vector3(1.0, 1.0, 1.0), BOLLARD + Vector3(0, 0.5, 0))      # rıhtım yolunu kapatmasın
 	# Kazan: yürüyüş yolunun deniz kenarında, merdivenin yanında; denize döndürülür
 	fight = WallFight.new()
@@ -434,7 +437,8 @@ func _build_ships() -> void:
 		ships.append(s)
 	for i in 3:
 		var g := SeaBattle.war_galley(self, Vector3(60.0 + i * 12.0, 0, 22.0 + (i % 2) * 6.0), -PI * 0.5, false, false)
-		Props.box(g, Vector3(0.04, 1.0, 1.6), Vector3(0, DECK + 9.4, -3.8), Color("c8a030"))      # Venedik: kırmızı-altın
+		preload("res://scripts/level/donanma.gd").venedik_sancagi(g, Vector3(0, DECK + 9.9, -3.0), Vector3.BACK)
+		SeaBattle.tayfa_kalabalik(g, [g], true)
 		ships.append(g)
 	for s in ships:
 		s.visible = false
@@ -1291,8 +1295,8 @@ func _dawn() -> void:
 		# Sisin içinde kalmasın (200 m'de kare dışında/puslu kalıyordu): kara surlarının Haliç ucundaki kulelere
 		var p := Vector3(-70.0 - k * 16.0, 20.0 + k * 3.0, WALL_Z + 24.0 + k * 8.0)
 		# 160-200 m ötede seçilsin diye büyük (eskiden 2 m'lik bayrak kadrajda nokta kadardı)
-		Props.cyl(self, 0.4, 16.0, p, Color("4a3420"), Vector3.ZERO, 5)
-		Props.box(self, Vector3(0.2, 6.0, 9.5), p + Vector3(0, 5.0, 4.75), Color("b3262d"))
+		Props.cyl(self, 0.22, 16.0, p, Color("4a3420"), Vector3.ZERO, 9)
+		preload("res://scripts/world/ist/kumas.gd").bayrak(self, p + Vector3(0, 7.8, 0), Vector3.BACK, 9.0, 5.6, Color("b3262d"), [], 16, "BurcSancagi", 0.0, true)      # dalgalanan bez (kutu levhaydı)
 	# Fusta kapının önündeki rıhtıma yanaşır (sancak tarafı rıhtıma)
 	galley.global_position = Vector3(GATE_X - 1.0, 0.0, QUAY.position.y - SeaBattle.GALLEY_RAIL_X - 0.5)
 	galley.rotation = Vector3(0, -PI * 0.5, 0)
@@ -1726,8 +1730,21 @@ func _petrion() -> void:
 
 # ---------------------------------------------------------------- 4. kovalamaca
 
+## Kovalamacanın yolu: surun önünden sonra Haliç'in güney kıyısı (dünyanın rıhtımı) kuzeye çıkar; düz gidince tekne ve
+## kaçan gemiler rıhtımın içinden geçiyordu. x ilerledikçe suyun ortasına açılan kayma ve eğimi.
+func _yol_kay(x: float) -> float:
+	return -44.0 * smoothstep(70.0, 230.0, x)
+
+
+func _yol_don(x: float) -> float:
+	return -PI * 0.5 - atan((_yol_kay(x + 4.0) - _yol_kay(x - 4.0)) / 8.0)
+
+
 func _chase() -> void:
 	phase = "chase"
+	var gemi_z: Array = []
+	for s in ships:
+		gemi_z.append(s.global_position.z)
 	if is_instance_valid(_banner):
 		_banner.queue_free()          # Petrion panosu kovalamada ekranda kalıyordu
 	_oars(true)
@@ -1786,6 +1803,7 @@ func _chase() -> void:
 	var dodges := 0
 	var shots := 0
 	var lane := 0.0
+	var serit := 0.0
 	while t < 42.0:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
@@ -1799,9 +1817,15 @@ func _chase() -> void:
 				chase_good += 1       # son tablodaki "Kürek x/20" yalnız gece kürek bölümünü sayar
 		var speed := (3.0 + 3.0 * meter.speed_factor()) * (1.0 - 0.1 * _broken)
 		galley.global_position.x += speed * dt
-		galley.global_position.z = lerpf(galley.global_position.z, 30.0 + lane, dt * 2.0)
+		var kay := _yol_kay(galley.global_position.x)
+		serit = lerpf(serit, lane, dt * 2.0)
+		galley.global_position.z = 30.0 + kay + serit
+		galley.rotation.y = _yol_don(galley.global_position.x)
 		for i in ships.size():
-			ships[i].global_position.x += (8.5 if i < 2 else 7.5) * dt
+			var gx: float = ships[i].global_position.x + (8.5 if i < 2 else 7.5) * dt
+			ships[i].global_position.x = gx
+			ships[i].global_position.z = float(gemi_z[i]) + _yol_kay(gx)
+			ships[i].rotation.y = _yol_don(gx)
 		SeaBattle.row_oars(galley, meter.phase, true)
 		_seat()
 		if GameState.autotest and not cam.done and t > 4.0:
@@ -1817,12 +1841,12 @@ func _chase() -> void:
 			# Pruva +x'e bakar: sağ +z, sol −z. Halka teknenin önündeki yolda (z sabit), sola/sağa kırınca tekne ondan ayrılır.
 			ring_side = -1 if randf() < 0.5 else 1
 			ring_t = 0.0
-			ring = Props.ring(self, 1.2, 1.6, Vector3(galley.global_position.x + 6.0, 0.05, 30.0 + ring_side * 2.2), Color("f4f1ea"), Vector3.ZERO)
+			ring = Props.ring(self, 1.2, 1.6, Vector3(galley.global_position.x + 6.0, 0.05, 30.0 + _yol_kay(galley.global_position.x + 6.0) + ring_side * 2.2), Color("f4f1ea"), Vector3.ZERO)
 			hud.set_qte(GameState.tr_pad("UI_QTE38O_RING_R" if ring_side > 0 else "UI_QTE38O_RING_L"))
 		if ring_t >= 0.0:
 			ring_t += dt
 			if is_instance_valid(ring):
-				ring.global_position = Vector3(galley.global_position.x + 6.0, 0.05, 30.0 + ring_side * 2.2)
+				ring.global_position = Vector3(galley.global_position.x + 6.0, 0.05, 30.0 + _yol_kay(galley.global_position.x + 6.0) + ring_side * 2.2)
 				ring.scale = Vector3.ONE * (1.0 + ring_t * 0.4)
 			var choice := 0
 			if Input.is_action_just_pressed("move_left"):
@@ -1837,7 +1861,7 @@ func _chase() -> void:
 			if ring_t >= 2.0:
 				# Su sütunu: halkanın yerinde; tekne o yana kırdıysa (ya da kırmadıysa) yakından geçer
 				var hit := (lane == 0.0) or signf(lane) == float(ring_side)
-				var at := Vector3(galley.global_position.x + 6.0, 0.0, 30.0 + ring_side * 2.2)
+				var at := Vector3(galley.global_position.x + 6.0, 0.0, 30.0 + _yol_kay(galley.global_position.x + 6.0) + ring_side * 2.2)
 				# Gülle suya: sıçrama, iki halka, damla (yayma P3: ateş topu ve toz bulutuydu)
 				Vfx.water_entry(self, at, 0.0, 1.6)
 				Vfx.water_drops(self, at, 0.0, 10, 4.0, 0.04)

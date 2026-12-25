@@ -222,6 +222,21 @@ func _build() -> void:
 				fn.transform = yer[t][k]
 				add_child(fn)
 				DON.fener(fn, Vector3(0, 3.35, 6.95), 0.17)
+	# Gemi nöbeti: başta denizi gözleyen, ortada usulca konuşan ikili, oturakta dinlenen (kadırgalar bomboştu)
+	var tayfa: Array = []
+	var sira := 0
+	for t in 2:
+		for x: Transform3D in yer[t]:
+			sira += 1
+			var bas := Transform3D(Basis(Vector3.UP, PI + 0.3 * sin(sira * 2.1)), Vector3(0.15 * sin(sira * 3.7), DON.KADIRGA_GUVERTE, -6.1))
+			tayfa.append([x * bas, Scenery._H_AZAP.merged({"pose": "sit_ground" if sira % 3 == 0 else "sohbet_dinle"})])
+			if sira % 2 == 0:
+				var z := -1.6 - 0.5 * (sira % 4)
+				tayfa.append([x * Transform3D(Basis(Vector3.UP, 0.12), Vector3(0.0, DON.KADIRGA_GUVERTE + 0.295, z)), Scenery._H_ISCI.merged({"pose": "sohbet_el"})])
+				tayfa.append([x * Transform3D(Basis(Vector3.UP, PI - 0.1), Vector3(0.03, DON.KADIRGA_GUVERTE + 0.295, z + 0.95)), Scenery._H_AZAP.merged({"pose": "sohbet_dinle"})])
+			else:
+				tayfa.append([x * Transform3D(Basis(Vector3.UP, 2.4), Vector3(0.0, DON.KADIRGA_GUVERTE + 0.295, 0.6)), Scenery._H_KIRMIZI.merged({"pose": "sit_ground"})])
+	Crowd.place(self, tayfa, true)
 	# Kova yığını (su kıyısında)
 	for i in 5:
 		if MU.esya(self, "esya_kova", BUCKETS + Vector3(-0.6 + (i % 3) * 0.44, 0, (i / 3) * 0.44), Vector3(0.4, 0.42, 0.4), i * 67.0) == null:
@@ -347,7 +362,6 @@ func _build_valley_camp(lf: Callable) -> void:
 		Rect2(-400.0, -2.0, 800.0, 400.0), Rect2(-180.0, -30.0, 120.0, 200.0)]
 	Scenery.camp(self, Vector3(10, 0, -40), 30.0, 150.0, 320, avoid, lf, 1705, true)
 	Scenery.trees(self, Vector3(10, 0, -40), 25.0, 170.0, 140, avoid, lf, 1706)
-	var glow := Props.mat(Color("ffb050"), 4.0, false, "", false)
 	var fires: Array = []
 	for i in 120:
 		var a := rng.randf() * TAU
@@ -355,11 +369,9 @@ func _build_valley_camp(lf: Callable) -> void:
 		var p := Vector3(10.0 + sin(a) * r, 0, -40.0 + cos(a) * r)
 		if Scenery._blocked(p, avoid):
 			continue
-		p.y = lf.call(p.x, p.z) + 0.3
+		p.y = lf.call(p.x, p.z)
 		fires.append(Scenery._t(p, Vector3.ZERO, Vector3.ONE * rng.randf_range(0.8, 1.6)))
-	var fm := Scenery._ball(0.35)
-	fm.material = glow
-	Scenery.scatter(self, fm, fires, []).material_override = glow
+	DON.atesler(self, fires)      # taş halkalı, odunlu, alevli (yerden 30 cm yukarıda duran parlak kürelerdi)
 
 
 ## Orta top: elle doldurma, nişan, balistik atış (CannonCrew). Malzeme yerleri bataryanın arkasında.
@@ -815,24 +827,7 @@ func _npc_throw(b: Node3D) -> void:
 
 ## Su yayı: kovadan savrulan damlalar parabolle ateşe düşer.
 func _water_arc(from: Vector3, to: Vector3) -> void:
-	var drop_m := Props.mat(Color("8ec8f0"), 0.4, false, "", false)
-	for k in 7:
-		var d := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = randf_range(0.07, 0.13)
-		sm.height = sm.radius * 2.0
-		sm.radial_segments = 6
-		sm.rings = 3
-		d.mesh = sm
-		d.material_override = drop_m
-		d.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(d)
-		d.global_position = from
-		var end := to + Vector3(randf_range(-0.5, 0.5), 0, randf_range(-0.5, 0.5))
-		var peak := (from + end) * 0.5 + Vector3(0, 1.2, 0)
-		var tw := create_tween()
-		tw.tween_method(func(t: float): d.global_position = from.lerp(peak, t).lerp(peak.lerp(end, t), t), 0.0, 1.0, 0.45 + k * 0.03)
-		tw.tween_callback(d.queue_free)
+	DON.su_savur(self, from, to)
 
 
 ## Yangın biraz söner: buhar, ses; her tam birimde bir alev kaybolur, ışık azalır.

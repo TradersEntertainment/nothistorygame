@@ -121,27 +121,32 @@ func _build_quay() -> void:
 		load(DENIZ_YOL).rihtim(_gor, GATE_X - 22.0, GATE_X + 3.0, QUAY_Z, WALL_Z, QUAY_Y, -2.6, {"lod": 0, "tohum": 422}, [false, true])
 	# Rıhtımda fıçılar, ağlar, halatlar
 	for x in [3.0, 8.5, 12.0]:
-		Props.cyl(self, 0.35, 0.9, Vector3(x, QUAY_Y + 0.45, -2.4), Color("6a4a2c"), Vector3.ZERO, 8)
-	Props.box(self, Vector3(1.4, 0.25, 1.0), Vector3(6.0, QUAY_Y + 0.12, -2.3), Color("8a7a5a"), Vector3(0, 12, 0))
-	Props.ring(self, 0.2, 0.35, Vector3(10.0, QUAY_Y + 0.05, -1.0), Color("b89a6a"))
+		var fc := MeshInstance3D.new()      # çıtalı, çemberli dik fıçı (düz silindirdi)
+		fc.mesh = Props.fici_ag(0.35, 0.9, Color("7a5634"))
+		fc.material_override = Props.fici_mat()
+		fc.transform = Transform3D(Basis(Vector3.UP, x * 1.7), Vector3(x, QUAY_Y + 0.45, -2.4))
+		add_child(fc)
+	DON.ag_yigini(self, Vector3(6.0, QUAY_Y, -2.35), Vector3(1.35, 0.34, 0.95), 6)      # ağ yığını (boz kutuydu)
+	Stage.rope_coil(self, Vector3(10.0, QUAY_Y, -1.0), 0.32, 4.0, 0.026)
 	# Sur dibinde sığ, çarpışmasız eşyalar (rıhtım dar: yol açık kalır), surda fenerler, suda bağlı kayıklar
 	var d := Dressing.new(422)
 	d.chunk = 160.0
+	var am := preload("res://scripts/level/gemi.gd").Ag.new()
 	var x := -4.0
 	var k := 0
 	while x < GATE_X - 2.0:
 		if absf(x - 3.0) > 0.8 and absf(x - 8.5) > 0.8 and absf(x - 12.0) > 0.8 and absf(x - 6.0) > 1.0:
 			d.at(Vector3(x, QUAY_Y, WALL_Z + 0.05), 0.0)
 			match k % 5:
-				0: d.net(Vector3(0, 0, 0.05))
+				0: DON.ag_yigini(self, Vector3(x, QUAY_Y, WALL_Z + 0.38), Vector3(0.95, 0.24, 0.62), k + 3)
 				1:
-					d.rope_coil(Vector3(0, 0, 0.35))
-					d.amphora(Vector3(0.6, 0, 0.25))
-				2: d.fish_basket(Vector3(0, 0, 0.3))
+					Stage.rope_coil(self, Vector3(x, QUAY_Y, WALL_Z + 0.42), 0.28, 4.0, 0.026)
+					DON.amfora(am, Vector3(x + 0.6, QUAY_Y, WALL_Z + 0.32), 0.4, 0.95, Color("b5794c"), -7.0)
+				2: DON.balik_sepeti(self, Vector3(x, QUAY_Y, WALL_Z + 0.4), k)
 				3:
-					d.amphora(Vector3(-0.2, 0, 0.25))
-					d.amphora(Vector3(0.25, 0, 0.25))
-				_: d.basket(Vector3(0, 0, 0.3))
+					DON.amfora(am, Vector3(x - 0.22, QUAY_Y, WALL_Z + 0.32), 1.2, 1.0, Color("a86a42"), -7.0)
+					DON.amfora(am, Vector3(x + 0.27, QUAY_Y, WALL_Z + 0.33), -0.5, 0.92, Color("bd8658"), -8.0)
+				_: DON.balik_sepeti(self, Vector3(x, QUAY_Y, WALL_Z + 0.4), k)
 			if k % 2 == 0:
 				d.wall_lantern(2.6)
 			k += 1
@@ -149,6 +154,8 @@ func _build_quay() -> void:
 	for bx in [1.0, 6.0, 11.0, 15.5]:
 		DON.baba(self, Vector3(bx, QUAY_Y, -0.35))
 	d.build(self)
+	if not am.v.is_empty():
+		preload("res://scripts/level/gemi.gd")._koy(self, am, preload("res://scripts/level/gemi.gd")._iki_yuz(), "RihtimAmfora")
 	for bp in [Vector3(7.0, WATER_Y, 2.6), Vector3(12.5, WATER_Y, 3.0)]:
 		DON.kayik(self, bp, PI / 2.0 + randf_range(-0.2, 0.2), 0.82, Color("5a3a22"), Color("3a5a8a"), {"tohum": int(bp.x)})
 
@@ -423,10 +430,14 @@ func _build_gate() -> void:
 	# İki yanda demir fenerler
 	for sx: float in [-1.0, 1.0]:
 		var lp := g + Vector3(sx * (hw + 0.95), 2.4, 0.45)
-		Props.box(self, Vector3(0.06, 0.06, 0.45), lp + Vector3(0, 0.2, -0.2), Color("2a2a2e"))
-		Props.cyl(self, 0.12, 0.3, lp, Color("2a2a2e"), Vector3.ZERO, 6, 0.08)
-		var fl := Props.ball(self, 0.07, lp, Color("ffb850"), Vector3(1, 1.4, 1), 6)
-		fl.material_override = Props.mat(Color("ffb850"), 3.0, false, "", false)
+		# Duvara çakılı demir kolda asılı kafesli fener (siyah silindirin içinde parlayan toptu)
+		var kol = preload("res://scripts/level/gemi.gd").Ag.new()
+		var dm := Color("35322f")
+		DON.silindir(kol, lp + Vector3(0, 0.27, -0.44), lp + Vector3(0, 0.29, 0.04), 0.018, 0.013, dm, 7)
+		DON.silindir(kol, lp + Vector3(0, 0.02, -0.44), lp + Vector3(0, 0.27, -0.1), 0.012, 0.012, dm, 6)
+		DON.silindir(kol, lp + Vector3(0, 0.29, 0.0), lp + Vector3(0, 0.22, 0.0), 0.007, 0.007, dm, 5)
+		preload("res://scripts/level/gemi.gd")._koy(self, kol, DON.demir_mat(), "FenerKolu")
+		DON.fener(self, lp + Vector3(0, -0.24, 0), 0.105, true, 0.6)
 	lights.append(Night.torch(self, g + Vector3(hw + 2.2, 0, 0.5), 2.2))
 	Props.interactable(self, "gate", Vector3(2.4, 3.0, 1.2), g + Vector3(0, 1.5, 0.6))
 
@@ -487,12 +498,11 @@ func _kapi_kanatlar(g: Vector3, hw: float, spring: float) -> void:
 		var leaf := Node3D.new()
 		leaf.position = g + Vector3(sx * hw, 0, 0.12)
 		add_child(leaf)
-		Props.box(leaf, Vector3(hw, spring, 0.12), Vector3(-sx * hw / 2.0, spring / 2.0, 0), Color("5a3a22"))
-		for yy: float in [0.5, 1.4, 2.3]:
-			Props.box(leaf, Vector3(hw, 0.1, 0.15), Vector3(-sx * hw / 2.0, yy, 0.01), Color("3a3a3e"))
-			for k in 3:
-				Props.ball(leaf, 0.035, Vector3(-sx * (0.2 + k * 0.35), yy, 0.09), Color("2a2a2e"), Vector3.ONE, 4)
-		Props.ring(leaf, 0.07, 0.1, Vector3(-sx * (hw - 0.22), 1.25, 0.1), Color("8a7040"), Vector3(90, 0, 0))
+		# Dik kalaslar, arkada kuşak, önde dövme demir, çivi ve halka (düz kutu levhaydı); dış yüzü denize (+z)
+		var ic := Node3D.new()
+		ic.rotation.y = PI
+		leaf.add_child(ic)
+		DON.kapi_kanadi(ic, hw, spring, sx, Color("5a3a22"), 1.25)
 		gate_leaves.append(leaf)
 
 
@@ -524,5 +534,5 @@ func _build_far_side() -> void:
 		if Vector2(p.x, p.z).distance_to(Vector2(-30.0, 206.0)) < 44.0:
 			continue
 		p.y = hf.call(p.x, p.z) + 1.0
-		lights_mm.append(Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(0.35, 0.6)), p))
-	Scenery.scatter(self, Scenery._ball(1.0), lights_mm, [], Props.mat(Color("ffb040"), 3.0, false, "", false))
+		lights_mm.append(Transform3D(Basis.from_scale(Vector3.ONE * rng.randf_range(1.5, 2.6)), p))
+	Flame.scatter_glows(self, lights_mm, 0.9)      # uzak ocakların ışığı (düz parlak kürelerdi)

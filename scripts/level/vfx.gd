@@ -1127,13 +1127,15 @@ static func water_ring(parent: Node, pos: Vector3, water_y: float, r0 := 0.4, r1
 	var ring := MeshInstance3D.new()
 	ring.mesh = _ring_mesh
 	var m := StandardMaterial3D.new()
-	m.albedo_color = Color(0.95, 0.98, 1.0, alpha)
+	# Işıksız malzeme: gece bembeyaz parlıyordu; köpük gecenin ışığına iner
+	m.albedo_color = Color(Color(0.27, 0.35, 0.52).lerp(Color(0.95, 0.98, 1.0), Flame._day), alpha)
 	m.vertex_color_use_as_albedo = true
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	ring.material_override = m
+	ring.rotation.y = pos.x * 7.3 + pos.z * 3.1
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(ring)
 	ring.global_position = Vector3(pos.x, water_y + 0.06, pos.z)
@@ -1154,15 +1156,18 @@ static func _soft_ring_mesh() -> ArrayMesh:
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var radii := [0.7, 0.86, 1.0]
 	var alphas := [0.0, 1.0, 0.0]
-	var n := 28
+	var n := 56
+	# Köpük yer yer kopuk, kenarı kıvrımlı (pergelle çizilmiş gibi kusursuz halkaydı)
+	var kop := func(a: float) -> float: return clampf(0.62 + 0.34 * sin(a * 3.0 + 0.6) + 0.3 * sin(a * 7.0 + 2.1) + 0.2 * sin(a * 13.0), 0.08, 1.0)
+	var kiv := func(a: float) -> float: return 1.0 + 0.022 * sin(a * 5.0 + 1.0) + 0.016 * sin(a * 11.0)
 	for i in n:
 		var a0 := TAU * i / n
 		var a1 := TAU * (i + 1) / n
 		for r in 2:
 			var pts: Array = []
 			for q: Array in [[r, a0], [r + 1, a0], [r, a1], [r, a1], [r + 1, a0], [r + 1, a1]]:
-				var rr: float = radii[q[0]]
-				pts.append([Vector3(cos(q[1]) * rr, 0.0, sin(q[1]) * rr), float(alphas[q[0]])])
+				var rr: float = radii[q[0]] * float(kiv.call(q[1]))
+				pts.append([Vector3(cos(q[1]) * rr, 0.0, sin(q[1]) * rr), float(alphas[q[0]]) * float(kop.call(q[1]))])
 			for p: Array in pts:
 				st.set_color(Color(1, 1, 1, p[1]))
 				st.set_normal(Vector3.UP)
