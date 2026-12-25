@@ -16,6 +16,7 @@ extends Node3D
 ##   --autotest[=lose|edirne|edirne_ok]   (varsayılan: 28O.1; =lose: kütük beklemeden bir kez çekilir;
 ##   edirne: 34O.2 + 35O.2, edirne_ok: 34O.1 + 35O.1)
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const STAKES := 4
 const HAUL_FROM := -3.0       # kızağın x'i (bataryanın arkasındaki yol boyunca, +x'e çekilir)
 const HAUL_TO := 9.0           # LandWalls.CANNON.x
@@ -172,8 +173,15 @@ static func gy(x: float, z: float) -> float:
 func _build_stakes() -> void:
 	var pile := Vector3(18.0, 0, 120.5) + O
 	pile.y = gy(pile.x, pile.z)
-	for i in 7:
-		Props.cyl(self, 0.09, 2.2, pile + Vector3(-0.6 + (i % 4) * 0.4, 0.15 + (i / 4) * 0.2, 0), Color("8a6a44"), Vector3(90, 0, 90), 6)
+	# Yontulmuş, sivri uçlu kazıklar yan yana, üst üste (yedisi aynı çizgide iç içeydi)
+	var yk: Array = []
+	for i in 12:
+		var sira := 0 if i < 5 else (1 if i < 9 else 2)
+		var kz: float = (i - [0, 5, 9][sira]) * 0.2 - [0.4, 0.3, 0.2][sira]
+		var ky := 0.1 + sira * 0.165
+		var kx := randf_range(-0.12, 0.12)
+		yk.append([pile + Vector3(-1.05 + kx, ky, kz + randf_range(-0.02, 0.02)), pile + Vector3(0.95 + kx, ky + randf_range(-0.01, 0.02), kz + randf_range(-0.04, 0.04)), 0.085, 0.3])
+	Mutfak.direkler(self, yk, Color("8a6844"), 281)
 	Props.interactable(self, "stakes", Vector3(2.0, 1.2, 1.4), pile + Vector3(0, 0.5, 0))
 	for i in STAKES:
 		var h := Node3D.new()
@@ -189,15 +197,7 @@ func _build_stakes() -> void:
 func _build_sled() -> void:
 	sled = Node3D.new()
 	add_child(sled)
-	var wood := Color("6a4a2c")
-	Props.box(sled, Vector3(9.0, 0.45, 2.4), Vector3(0, 0.75, 0), wood)
-	for x: float in [-3.6, 0.0, 3.6]:
-		Props.box(sled, Vector3(0.4, 0.3, 2.8), Vector3(x, 1.0, 0), wood.darkened(0.25))
-	var bronze := Color("8c5e26")
-	Props.cyl(sled, 0.62, 4.6, Vector3(-1.9, 1.75, 0), bronze, Vector3(0, 0, 90), 14)
-	Props.cyl(sled, 0.52, 3.8, Vector3(2.3, 1.68, 0), bronze.lightened(0.05), Vector3(0, 0, 90), 14, 0.48)
-	Props.cyl(sled, 0.7, 0.3, Vector3(0.38, 1.75, 0), bronze.darkened(0.2), Vector3(0, 0, 90), 14)
-	Props.ring(sled, 0.32, 0.52, Vector3(4.22, 1.68, 0), bronze.darkened(0.3), Vector3(0, 0, 90))
+	_kizak_govde()
 	for x: float in ROLLER_SLOTS:
 		_rollers.append(_roller(sled, Vector3(x, 0.26, 0)))
 	# Çeken bölükler: kızağın ön köşelerinden iki halat; adamlar iki halatın arasında, yüzleri kızağa dönük, kendi
@@ -227,13 +227,95 @@ func _build_sled() -> void:
 				"fx": HAUL_FROM, "wait": -1.0, "side": side})
 			_teams.append(s)
 	Props.interactable(sled, "roller_front", Vector3(1.4, 1.2, 3.0), Vector3(5.3, 0.6, 0))
-	# Kızağın kalası ve namlusu tek ağ (çizim sayısı; makara kütükleri ayrı döner)
-	var still: Array = []
-	for c in sled.get_children():
-		if c is MeshInstance3D:
-			still.append(c)
-	Props.bake_static(sled, still)
 	_place_sled()
+	_yagli_yol()
+
+
+## Kızağın gövdesi: iki ağır kiriş (burunları yukarı yontulu), enine traversler, namlu yatağı ve takozlar, demir kuşaklar;
+## üstünde ordugâhtaki tunç namlunun aynısı, halatla bağlı. (Tek dev kutunun üstünde iki sarı silindirdi.)
+func _kizak_govde() -> void:
+	var ks: Array = []
+	var mese := Color("6a4a2c")
+	for s: float in [-1.0, 1.0]:
+		ks.append([Vector3(8.2, 0.44, 0.42), Vector3(-0.2, 0.75, s * 0.92), mese])
+		ks.append([Vector3(0.95, 0.36, 0.4), Vector3(4.2, 0.84, s * 0.92), mese.darkened(0.06), Vector3(0, 0, 14)])      # burun
+		ks.append([Vector3(7.6, 0.2, 0.36), Vector3(-0.2, 0.69, s * 0.46), mese.darkened(0.2)])
+	for x: float in [-3.7, -2.2, -0.6, 1.0, 2.5, 3.75]:
+		ks.append([Vector3(0.34, 0.26, 2.7), Vector3(x, 1.04, 0), mese.darkened(0.12 + 0.05 * (int(absf(x) * 2.0) % 3)), Vector3(0, randf_range(-1.0, 1.0), 0)])
+	var nm := Node3D.new()
+	nm.name = "Namlu"
+	nm.position = Vector3(0, 1.75, 0)
+	nm.rotation.y = -PI * 0.5        # ağzı çekiş yönünde
+	sled.add_child(nm)
+	Props.cyl(nm, 0.62, 8.2, Vector3.ZERO, Color("8c5e26"), Vector3(90, 0, 0), 16)
+	var yc := 0.62
+	if EsyaModel.degistir(nm, "esya_bombard_namlu", {"e": [Vector3(-1, 0, 0), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "y": "merkez"}) != null:
+		var ab := EsyaModel.kutu(nm)
+		yc = ab.size.x * 0.5
+		nm.position.y = 1.12 - ab.position.y      # en kalın yeri traverslere oturur
+	for x: float in [-2.9, 0.2, 3.1]:
+		for s: float in [-1.0, 1.0]:      # namluyu iki yandan sıkan takozlar
+			ks.append([Vector3(0.5, 0.3, 0.42), Vector3(x, 1.27, s * minf(yc * 0.86, 1.1)), mese.lightened(0.08), Vector3(s * 32.0, 0, 0)])
+	Mutfak.kalaslar(sled, ks)
+	# bağ halatları: namlunun üstünden iki kirişe
+	for x: float in [-3.36, -0.97, 1.74]:      # takozların ve traverslerin arasından
+		# Namlu kuyruğa doğru incelir: halat o yerdeki kalınlığa oturur (en kalın yerin çemberinde havada yay gibi duruyordu)
+		var rx := _namlu_r(nm, x, yc) + 0.028
+		var yol: Array = []
+		for i in 21:
+			var a := lerpf(-0.45, PI + 0.45, i / 20.0)
+			yol.append(Vector3(x, nm.position.y + sin(a) * rx, cos(a) * rx))
+		# kirişin dış yüzünden aşağı, altından içeri (uçları ahşabın içinden fırlıyordu)
+		for q: Vector2 in [Vector2(1.012, 1.13), Vector2(0.95, 1.172), Vector2(0.75, 1.172), Vector2(0.52, 1.165), Vector2(0.495, 1.09), Vector2(0.495, 0.75)]:
+			yol.push_front(Vector3(x, q.x, q.y))
+			yol.append(Vector3(x, q.x, -q.y))
+		for o: float in [0.0, 0.075]:
+			var ip := Stage.rope(sled, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.03, Color("a8895a"))
+			Stage.rope_to(ip, yol.map(func(q: Vector3) -> Vector3: return q + Vector3(o, 0, 0)))
+
+
+## Namlunun kızak x'indeki yarıçapı: ağın o dilimdeki köşelerinden (ince kuşak ve kulp çıkıntıları sayılmasın diye %85'lik)
+func _namlu_r(nm: Node3D, x: float, yoksa: float) -> float:
+	var rs: Array[float] = []
+	for n in nm.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var t := Transform3D.IDENTITY
+		var p: Node = mi
+		while p != null and p != sled:
+			t = (p as Node3D).transform * t
+			p = p.get_parent()
+		for v: Vector3 in mi.mesh.get_faces():
+			var q := t * v
+			if absf(q.x - x) < 0.22 and q.y > nm.position.y:
+				rs.append(Vector2(q.y - nm.position.y, q.z).length())
+	if rs.size() < 8:
+		return yoksa
+	rs.sort()
+	return rs[int((rs.size() - 1) * 0.85)]
+
+
+## Kızak yolu: kütüklerin üstünde döndüğü, don yağı sürülmüş iki sıra kalas; yağ aralara taşmış (top çamura gömülmesin diye
+## yol böyle döşenirdi). Yalnız çekme sahnesinde.
+var _yol_n: Node3D
+func _yagli_yol() -> void:
+	_yol_n = Node3D.new()
+	add_child(_yol_n)
+	var ks: Array = []
+	var x := HAUL_FROM - 7.0
+	while x < HAUL_TO + 6.5:
+		var L := randf_range(2.6, 3.4)
+		for s: float in [-1.0, 1.0]:
+			for k in 2:
+				var p := Vector3(x + L * 0.5 + randf_range(-0.1, 0.1), 0, HAUL_Z + s * (0.72 + k * 0.4))
+				p.y = gy(p.x, p.z) - 0.005
+				ks.append([Vector3(L - 0.04, 0.07, 0.36), p, Color("4a3826").lightened(randf() * 0.14), Vector3(0, randf_range(-0.7, 0.7), 0)])
+		var tr := Vector3(x, 0, HAUL_Z)
+		tr.y = gy(tr.x, tr.z) - 0.05
+		ks.append([Vector3(0.24, 0.1, 3.1), tr, Color("5a4430").darkened(randf() * 0.2), Vector3(0, randf_range(-3.0, 3.0), 0)])
+		x += L
+	Mutfak.kalaslar(_yol_n, ks)
 
 
 ## Makara kütüğü: ekseni kızağın enine (z); kabuğunda koyu bir şerit ve uçlarında demir bilezik (yuvarlandığı görünsün:
@@ -242,7 +324,23 @@ func _roller(parent: Node3D, pos: Vector3) -> Node3D:
 	var r := Node3D.new()
 	parent.add_child(r)
 	r.position = pos
+	# Kabuklu kütük, iki ucunda çakılı çember (on kenarlı düz boru ve iki çıtaydı); budakları dönüşü gösterir
 	Props.cyl(r, 0.26, 3.0, Vector3.ZERO, Color("8a6a44"), Vector3(90, 0, 0), 10)
+	if EsyaModel.k38_el(r, "kutuk", Transform3D(Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(1.18, 1.875, 1.18)), Vector3.ZERO)) != null:
+		for z: float in [-1.36, 1.36]:
+			var cb := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.245
+			tm.outer_radius = 0.285
+			tm.rings = 24
+			tm.ring_segments = 6
+			cb.mesh = tm
+			cb.material_override = Props.mat(Color("3a3634"))
+			cb.position = Vector3(0, 0, z)
+			cb.rotation.x = PI * 0.5
+			cb.scale = Vector3(1, 1.6, 1)
+			r.add_child(cb)
+		return r
 	Props.box(r, Vector3(0.07, 0.05, 2.9), Vector3(0, 0.25, 0), Color("4a3622"))
 	Props.box(r, Vector3(0.07, 0.05, 2.9), Vector3(0, -0.25, 0), Color("4a3622"))
 	for z: float in [-1.42, 1.42]:
@@ -505,6 +603,11 @@ func _heave(good: bool, perfect := false) -> void:
 	# Kızağın kayakları toz kaldırır
 	for z: float in [-1.1, 1.1]:
 		Vfx.dust(self, sled.to_global(Vector3(-4.2, 0.1, z)), 0.5)
+	# Topuklarını toprağa gömen halatçıların ayağından da
+	for i in 3:
+		var hs := _teams[randi() % _teams.size()]
+		if is_instance_valid(hs):
+			Vfx.dust(self, hs.global_position + Vector3(-0.35, 0.05, 0), 0.32)
 	if to >= HAUL_FROM + _next_roller and to < HAUL_TO - 0.5:
 		_next_roller += _roller_every
 		need_roller = true
@@ -572,10 +675,17 @@ func _first_shot() -> void:
 	gun = walls.build_great_gun()
 	# Mevzinin arkası açık (kızak oradan girdi): yanlarda ip çit; build_great_gun'ın görünmez sınırı artık görünür
 	for sx: float in [-3.3, 21.3]:
+		var ck: Array = []
 		for i in 5:
-			Props.cyl(self, 0.07, 1.2, Vector3(sx, 0.6, 121.4 + i * 2.05) + O, Color("5a4630"), Vector3.ZERO, 6)
-		for y: float in [0.55, 1.0]:
-			Props.box(self, Vector3(0.035, 0.035, 8.3), Vector3(sx, y, 125.5) + O, Color("8a7050"))
+			var cp := Vector3(sx, 0, 121.4 + i * 2.05) + O
+			cp.y = gy(cp.x, cp.z)
+			ck.append([cp + Vector3(0, -0.25, 0), cp + Vector3(randf_range(-0.05, 0.05), 1.2, randf_range(-0.05, 0.05)), 0.06])
+			if i > 0:
+				for y: float in [0.55, 1.0]:
+					var bp := Vector3(sx, 0, 121.4 + (i - 1) * 2.05) + O
+					bp.y = gy(bp.x, bp.z)
+					Stage.rope(self, bp + Vector3(0, y, 0), cp + Vector3(0, y, 0), randf_range(0.05, 0.13), 0.02, Color("9a7e54"))
+		Mutfak.direkler(self, ck, Color("6a4e32"), 282)
 	_setup_gun_crew()
 	urban.global_position = gun.position + Vector3(4.8, 0, 4.4)
 	horse.visible = true
@@ -669,11 +779,53 @@ func _scar(at: Vector3) -> void:
 	var p := Vector3(at.x, clampf(at.y, 1.5, LandWalls.OUTER_H - 1.0), LandWalls.OUTER_Z1 + 0.02)
 	if not sur.eski_mi:
 		p = Vector3(at.x, clampf(at.y, sur.teras_y() + 1.5, sur.dis_yol_y() - 1.0), sur.dis_sur_z1() + 0.02)
-	Props.box(self, Vector3(1.8, 1.5, 0.03), p, Color("5e584e"), Vector3(0, 0, randf_range(-20, 20)))
-	Props.box(self, Vector3(1.0, 0.9, 0.04), p + Vector3(0, 0, 0.01), Color("2e2a25"), Vector3(0, 0, 45))
-	for k in 5:
-		var a := randf_range(-PI, PI)
-		Props.box(self, Vector3(0.06, randf_range(1.0, 2.2), 0.03), p + Vector3(cos(a) * 1.2, sin(a) * 1.2, 0.015), Color("2e2a25"), Vector3(0, 0, rad_to_deg(a) + 90.0))
+	# Tek ağ: kenarı kırık, içi koyu huni (normaller içe eğik: oyuk gibi gölgelenir), dışına incelen çatlaklar (iki düz kareydi)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var N := 26
+	var hal: Array = [[1.0, Color("9a9282"), 0.35], [0.78, Color("b4ab98"), 0.9], [0.5, Color("5c554a"), 1.1], [0.24, Color("2c2823"), 0.5], [0.0, Color("1e1b18"), 0.0]]
+	var rr: Array = []
+	for i in N:
+		rr.append(1.15 + 0.32 * sin(i * 2.7 + p.x) + randf_range(-0.24, 0.24))
+	var kose := func(h: int, i: int) -> Vector3:
+		var a := TAU * (i % N) / N
+		var r: float = rr[i % N] * float(hal[h][0]) * (1.0 + (0.0 if h == 0 else 0.12 * sin(i * 3.1 + h * 2.0)))
+		return Vector3(cos(a) * r, sin(a) * r * 0.86, 0.03 if h > 0 else 0.0)
+	for h in hal.size() - 1:
+		for i in N:
+			for q: Array in [[h, i], [h + 1, i], [h, i + 1], [h, i + 1], [h + 1, i], [h + 1, i + 1]]:
+				var a := TAU * (int(q[1]) % N) / N
+				var eg: float = hal[q[0]][2]
+				st.set_normal(Vector3(-cos(a) * eg, -sin(a) * eg, 1.0).normalized())
+				st.set_color((hal[q[0]][1] as Color).darkened(0.12 * float((int(q[1]) * 7) % 3)))
+				st.add_vertex(kose.call(q[0], q[1]))
+	for k in 7:
+		var a := TAU * k / 7.0 + randf_range(-0.3, 0.3)
+		var u := Vector3(cos(a), sin(a), 0)
+		var c := u * 0.8
+		var w := randf_range(0.05, 0.09)
+		for j in 4:
+			var d := (u + Vector3(-u.y, u.x, 0) * randf_range(-0.7, 0.7)).normalized()
+			var c2 := c + d * randf_range(0.3, 0.6)
+			var w2 := w * 0.62 if j < 3 else 0.0
+			var yn := Vector3(-d.y, d.x, 0)
+			for v: Vector3 in [c - yn * w, c + yn * w, c2 + yn * w2, c - yn * w, c2 + yn * w2, c2 - yn * w2]:
+				st.set_normal(Vector3.BACK)
+				st.set_color(Color("2e2a25"))
+				st.add_vertex(v + Vector3(0, 0, 0.022))
+			c = c2
+			w = w2
+	var mi := MeshInstance3D.new()
+	mi.name = "GulleYarasi"
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	mi.global_position = p
 
 
 func _setup_gun_crew() -> void:
@@ -1027,6 +1179,7 @@ func _process(delta: float) -> void:
 func _haul_show(on: bool) -> void:
 	_herd_show(on)
 	sled.visible = on
+	_yol_n.visible = on
 	for t in _teams:
 		t.visible = on
 	for r in _ropes:

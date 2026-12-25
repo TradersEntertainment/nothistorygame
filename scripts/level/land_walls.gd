@@ -1243,10 +1243,15 @@ func build_great_gun() -> Node3D:
 		b.get_child(0).visible = false
 		b.set_meta("no_climb", true)
 		b.set_meta("ball_through", true)
+	# arka ip çit: kabuklu kazıklar, aralarında sarkan iki sıra halat (22 m'lik iki düz çıtaydı)
+	var ck: Array = []
 	for i in 9:
-		Props.cyl(g, 0.07, 1.2, Vector3(-11.0 + i * 2.75, 0.6, 11.6), C_WOOD.darkened(0.2), Vector3.ZERO, 6)
-	for y: float in [0.55, 1.0]:
-		Props.box(g, Vector3(22.0, 0.035, 0.035), Vector3(0, y, 11.6), Color("8a7050"))
+		var cx := -11.0 + i * 2.75
+		ck.append([Vector3(cx, -0.25, 11.6), Vector3(cx + 0.03 * sin(i * 2.1), 1.2, 11.6 + 0.03 * cos(i * 1.7)), 0.065])
+		if i > 0:
+			for y: float in [0.55, 1.0]:
+				Stage.rope(g, Vector3(cx - 2.75, y, 11.6), Vector3(cx, y, 11.6), 0.09 + 0.05 * absf(sin(i * 1.3 + y)), 0.02, Color("9a7e54"))
+	Mutfak.direkler(g, ck, C_WOOD.darkened(0.2), 283)
 	return g
 
 
@@ -1348,8 +1353,11 @@ func _great_gun_model() -> Node3D:
 		_tahta(g, Vector3(0.45, 5.6, 0.45), Vector3(sx * 4.25, 2.8, fz), C_WOOD.darkened(0.3))
 		_tahta(g, Vector3(0.3, 0.3, 2.2), Vector3(sx * 4.25, 1.2, fz + 1.0), C_WOOD.darkened(0.3), Vector3(35, 0, 0))   # payanda
 		Props.cyl(g, 0.28, 0.2, Vector3(sx * 3.2, 5.45, fz), Color("3a3634"), Vector3(0, 0, 90), 10)   # makara
-		# Halat: makaradan arkadaki bocurgata
-		Props.cyl(g, 0.035, 6.2, Vector3(sx * 3.2, 3.05, fz + 2.2), Color("b89a68"), Vector3(-42, 0, 0), 4)
+		# Halat: makaradan arkadaki bağlama babasına iner, babaya sarılır (havada biten düz çubuktu)
+		var baba := Vector3(sx * 3.35, 0, fz + 3.5)
+		Mutfak.direkler(g, [[baba + Vector3(0, -0.3, 0.1), baba + Vector3(0, 0.95, -0.03), 0.1]], C_WOOD.darkened(0.25), 28 + int(sx))
+		Stage.rope(g, Vector3(sx * 3.2, 5.48, fz + 0.26), baba + Vector3(0, 0.66, -0.08), 0.16, 0.026, Color("a8895a"))
+		Stage.rope_wrap(g, baba, 0.125, 0.52, 0.72, 3.0, 0.026, Color("a8895a"))
 		# Gabionlar: iki sıra, üst üste
 		for k in 3:
 			for lvl in 2:
@@ -1369,14 +1377,40 @@ func _great_gun_model() -> Node3D:
 	screen.position = Vector3(0, hinge_y, fz)
 	g.add_child(screen)
 	var wood := C_WOOD.darkened(0.25)
-	for i in 7:
-		_tahta(screen, Vector3(1.04, 4.1, 0.34), Vector3(-3.15 + i * 1.05, -2.05, 0), wood.darkened(0.06 * (i % 3)))
+	# Dar, boyu ve rengi ayrı kalaslar; topçuya bakan yüzde yatay kuşaklar ve çapraz bağlar (yedi geniş düz levhaydı)
+	var sr := RandomNumberGenerator.new()
+	sr.seed = 1454
+	for i in 19:
+		var hk := 4.1 + sr.randf_range(-0.14, 0.12)
+		_tahta(screen, Vector3(0.37, hk, 0.25 + sr.randf_range(-0.03, 0.03)), Vector3(-3.483 + i * 0.387, -hk * 0.5, sr.randf_range(-0.015, 0.015)),
+			wood.darkened(sr.randf_range(0.0, 0.26)).lightened(sr.randf_range(0.0, 0.1)), Vector3(0, 0, sr.randf_range(-0.35, 0.35)))
+	for by: float in [-0.42, -2.05, -3.68]:
+		_tahta(screen, Vector3(7.36, 0.32, 0.13), Vector3(0, by, 0.2), wood.darkened(0.22))
+		var civi := MultiMesh.new()
+		civi.transform_format = MultiMesh.TRANSFORM_3D
+		var cm := SphereMesh.new()
+		cm.radius = 0.034
+		cm.height = 0.05
+		cm.radial_segments = 6
+		cm.rings = 3
+		civi.mesh = cm
+		civi.instance_count = 19
+		for i in 19:
+			civi.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(-3.483 + i * 0.387, by + (0.07 if i % 2 == 0 else -0.07), 0.27)))
+		var cmi := MultiMeshInstance3D.new()
+		cmi.multimesh = civi
+		cmi.material_override = Props.mat(Color("2a2624"))
+		cmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		screen.add_child(cmi)
+	for sx: float in [-1.0, 1.0]:
+		for k in 2:
+			_tahta(screen, Vector3(3.65, 0.24, 0.1), Vector3(sx * 1.85, -1.235 - k * 1.63, 0.185), wood.darkened(0.12), Vector3(0, 0, sx * (20.5 if k == 0 else -20.5)))
 	for by: float in [-0.5, -2.0, -3.6]:
 		Props.box(screen, Vector3(7.4, 0.2, 0.08), Vector3(0, by, -0.2), Color("3a3634"))   # demir kuşak
 		for i in 12:
 			Props.ball(screen, 0.05, Vector3(-3.3 + i * 0.6, by, -0.25), Color("2a2624"), Vector3.ONE, 5)   # çivi başları
 	for sx: float in [-1.0, 1.0]:
-		Props.cyl(screen, 0.03, 0.9, Vector3(sx * 3.2, -3.7, -0.3), Color("b89a68"), Vector3(-20, 0, 0), 4)   # halat bağı
+		Stage.rope(screen, Vector3(sx * 3.2, -3.72, -0.3), Vector3(sx * 3.2, 1.1, -0.27), 0.0, 0.026, Color("a8895a"))   # alt kenardan makaraya
 	# Barut, tapa, gülle yığınları
 	for i in 4:
 		if EsyaModel.acik() and EsyaModel.var_mi("esya_barut_fici"):
