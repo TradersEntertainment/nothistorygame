@@ -173,6 +173,116 @@ func _build_yeni_gecit() -> void:
 	_fener(_yerde(TOPLAN + Vector3(-0.15, 0, 2.95)), 1.5, 8.5)
 	_fener(_yerde(TOPLAN + Vector3(3.6, 0, 1.55)), 1.1, 6.5)
 	_fener(RETURN + Vector3(-0.95, 0.0, 0.12), 0.9, 6.0)
+	_sur_dibi()
+
+
+## Oyuncunun ilk baktığı duvar ve dibi: boydan boya tek desen, önü çıplak topraktı. Sonradan örülmüş devşirme taş yamalar, su
+## izleri, çatlaklarda gebre otu (kapari); dibinde düşmüş taş, tuğla, ot; adamların duvara dayalı kalkan ve mızrakları, ok sandığı,
+## zift fıçısı. Yalnız görünüş; basamak ve köprüye giden yol boş kalır.
+func _sur_dibi() -> void:
+	var Kit := preload("res://scripts/level/karadan_kit.gd")
+	var Mut := preload("res://scripts/level/mutfak.gd")
+	var yz := RETURN.z - 0.65
+	var kok := Node3D.new()
+	kok.name = "SurDibi"
+	add_child(kok)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3607
+	var yer := func(dx: float, dz: float) -> Vector3: return _yerde(Vector3(TOPLAN.x + dx, TOPLAN.y, yz + dz))
+	var bos := func(x: float, z: float) -> bool: return (x < LANE_X - 1.6 or x > TOPLAN.x - 0.1) and z < yz + 3.2
+	# Devşirme taş yamalar: sıra sıra, duvardan bir parmak taşkın
+	var bl: Array = []
+	for c: Array in [[1.5, 1.9, 4, 5], [6.6, 0.8, 5, 4], [-7.4, 1.2, 4, 5], [10.6, 2.6, 3, 4]]:
+		var y := TOPLAN.y + float(c[1])
+		for s in int(c[2]):
+			var h := rn.randf_range(0.2, 0.36)
+			var x := TOPLAN.x + float(c[0]) + rn.randf_range(-0.55, 0.55)
+			for k in int(c[3]) - rn.randi_range(0, 2):
+				var w := rn.randf_range(0.3, 0.78)
+				bl.append([Vector3(x + w * 0.5, y, yz - 0.06 + rn.randf_range(-0.015, 0.012)), Vector3(w - 0.025, h - 0.022, 0.2), rn.randf_range(-1.2, 1.2),
+						[Color("6b6254"), Color("585044"), Color("64523f"), Color("7a705e"), Color("4e483c")][rn.randi() % 5]])
+				x += w
+			y += h
+	Kit.yontma(kok, bl, false, "Devsirme")
+	# Su ve is izleri, dipte nem: kenarı saydam ince şeritler (tek ağ)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 30:
+		var x := TOPLAN.x + rn.randf_range(-11.0, 13.0)
+		var ust := TOPLAN.y + rn.randf_range(2.2, 6.2)
+		var boy := rn.randf_range(1.0, 3.4)
+		var en := rn.randf_range(0.12, 0.42)
+		var ak := i % 6 == 5      # kireç kusması
+		var renk := Color(0.62, 0.6, 0.54) if ak else Color(0.07, 0.065, 0.05)
+		var a0 := (0.28 if ak else 0.55) * rn.randf_range(0.6, 1.0)
+		var kay := 0.0
+		for j in 5:
+			var t0 := j / 5.0
+			var t1 := (j + 1) / 5.0
+			var k1 := kay + rn.randf_range(-0.05, 0.05)
+			var e0 := en * (1.0 - 0.55 * t0)
+			var e1 := en * (1.0 - 0.55 * t1)
+			var s0 := a0 * minf(1.0, t0 * 6.0 + 0.15) * (1.0 - t0)
+			var s1 := a0 * (1.0 - t1)
+			for sx: float in [-1.0, 1.0]:
+				var p: Array = [[Vector3(x + kay, ust - boy * t0, 0), s0], [Vector3(x + kay + sx * e0, ust - boy * t0, 0), 0.0],
+						[Vector3(x + k1, ust - boy * t1, 0), s1], [Vector3(x + k1 + sx * e1, ust - boy * t1, 0), 0.0]]
+				for q: int in ([0, 1, 2, 1, 3, 2] if sx > 0.0 else [0, 2, 1, 1, 2, 3]):
+					st.set_normal(Vector3.BACK)
+					st.set_color(Color(renk.r, renk.g, renk.b, float(p[q][1])))
+					st.add_vertex((p[q][0] as Vector3) + Vector3(0, 0, yz + 0.045))
+			kay = k1
+	var iz := MeshInstance3D.new()
+	iz.name = "SuIzi"
+	iz.mesh = st.commit()
+	var im := StandardMaterial3D.new()
+	im.vertex_color_use_as_albedo = true
+	im.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	im.cull_mode = BaseMaterial3D.CULL_DISABLED
+	im.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	iz.material_override = im
+	iz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	iz.set_meta("no_walk", true)
+	kok.add_child(iz)
+	# Çatlaklardan sarkan kapari öbekleri
+	var Kume := preload("res://scripts/level/agac_kume.gd")
+	if Kume.acik():
+		var xs: Array = []
+		var cs: Array = []
+		for i in 15:
+			var o := Vector3(TOPLAN.x + rn.randf_range(-10.0, 12.0), TOPLAN.y + rn.randf_range(1.5, 5.5), yz + 0.02)
+			for k in rn.randi_range(1, 3):
+				var s := rn.randf_range(0.28, 0.62)
+				xs.append(Transform3D(Basis(Vector3.RIGHT, rn.randf_range(1.5, 2.1)) * Basis(Vector3.UP, rn.randf() * TAU) * Basis.from_scale(Vector3(s, s * 0.6, s)),
+						o + Vector3(rn.randf_range(-0.3, 0.3), -0.22 * k, 0)))
+				cs.append(Color(0.7, 0.78, 0.62).lerp(Color(0.95, 0.95, 0.8), rn.randf()))
+		Scenery.scatter(kok, Kume.ag("cali", 0.8), xs, cs, Nature._detail()).set_meta("no_walk", true)
+	# Dibinde düşmüş taş ve tuğla (çoğu duvara yaslanık), ot
+	var ts: Array = []
+	for i in 74:
+		var dx := rn.randf_range(-11.5, 13.0)
+		var dz := 0.06 + pow(rn.randf(), 2.2) * 2.4
+		var p: Vector3 = yer.call(dx, dz)
+		if not bos.call(p.x, p.z) or (dx > 1.2 and dx < 5.2 and dz > 0.42):
+			continue
+		ts.append([p, lerpf(rn.randf_range(0.16, 0.46), rn.randf_range(0.06, 0.16), smoothstep(0.2, 1.3, dz)), rn.randf() < 0.3])
+	preload("res://scripts/level/moloz.gd").serp(kok, ts, rn, "SurDibi_Tas")
+	var h := func(x: float, z: float) -> float: return _yerde(Vector3(x, TOPLAN.y, z)).y
+	Nature.ground_detail(kok, Rect2(TOPLAN.x - 11.5, yz + 0.08, 24.0, 0.75), "tall_grass", 2.6, 3608, h, bos)
+	Nature.ground_detail(kok, Rect2(TOPLAN.x - 11.5, yz + 0.8, 24.0, 2.3), "grass", 1.6, 3609, h, bos)
+	Nature.ground_detail(kok, Rect2(TOPLAN.x - 11.5, yz + 0.2, 24.0, 3.0), "pebble", 2.2, 3610, h, bos)
+	# Adamların duvara dayalı silahı ve baskın eşyası
+	for k: Array in [[1.75, 0.2], [4.75, 0.26], [5.3, 0.16]]:
+		Mut.kalkan(kok, yer.call(k[0], 0.36), Vector3(0.12, 0, 1), k[1], 0.66)
+	var mz: Array = []
+	for dx: float in [4.95, 5.12, 5.7]:
+		mz.append(Mut.direk(yer.call(dx, 0.62), yer.call(dx + 0.12, 0.07) + Vector3(0, 2.3, 0), 0.045, dx))
+	Mut.coklu(kok, "silah/silah_mizrak", mz)
+	Mut.esya(kok, "esya_ok_sandigi", yer.call(6.35, 0.5), Vector3(0.85, 0.34, 0.4), 6.0)
+	Mut.fici(kok, yer.call(7.5, 0.55), 20.0)
+	Mut.fici(kok, yer.call(8.2, 0.7), 75.0, 0.86)
+	Mut.esya(kok, "esya/el/esya_testi", yer.call(6.95, 0.86), Vector3(0.24, 0.36, 0.24), 40.0)
+	Mut.esya(kok, "esya/el/esya_halat_kangali", yer.call(5.95, 1.05), Vector3(0.52, 0.14, 0.52), 0.0)
 
 
 ## Yere konmuş gemici feneri: model, içinde küçük alev, gölgesiz sıcak ışık
