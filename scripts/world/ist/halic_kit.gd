@@ -3,6 +3,7 @@ extends RefCounted
 ## Haliç parçası ortak yardımcıları: katı kutu, basamak, MultiMesh sırası, ahşap/taş ayrıntıları.
 ## Kural: görünen kütle katıdır (Props.solid); küçük süs çarpışmasızdır. İnsan ölçüleri k'den bağımsızdır.
 
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const STONE := Color("c4b494")
 const STONE_D := Color("a99a7c")
 const BRICK := Color("9a5a40")
@@ -114,13 +115,14 @@ static func barrel_stack(p: Node3D, pos: Vector3, nx: int, nz: int, layers: int)
 	var hh := 0.9 * layers
 	var b := blk(p, Vector3(w, hh - 0.02, d), pos + Vector3(0, (hh - 0.02) * 0.5, 0), TIMBER_D)
 	b.name = "FicStack"
+	(b.get_child(0) as Node3D).visible = false
+	var xf: Array = []      # çemberli gerçek fıçılar tek örnekli çizim (düz silindirlerin ortasında koyu bir kutu duruyordu)
 	for l in layers:
 		for i in nx:
 			for j in nz:
 				var o := Vector3((i + 0.5) * 0.72 - w * 0.5, 0.9 * l, (j + 0.5) * 0.72 - d * 0.5)
-				var c := Props.cyl(p, 0.34, 0.9, pos + o + Vector3(0, 0.45, 0), TIMBER if (i + j + l) % 2 == 0 else Color("7a5a38"), Vector3.ZERO, 8, 0.3)
-				c.position.y += 0.0
-	# yığının tepe örtüsü: kutu içinde kalır, fıçı üstleri dışa taşar -> iki cm pay bırakıldı
+				xf.append(Transform3D(Basis(Vector3.UP, (i * 3 + j * 5 + l * 7) * 1.3).scaled(Vector3(0.86, 0.75, 0.86)), pos + o + Vector3(0, 0.45, 0)))
+	Horn._yigin(p, xf, [])
 
 
 ## Balya yığını (kumaş, yün): katı blok + şerit görünümü
@@ -128,21 +130,38 @@ static func bale_stack(p: Node3D, pos: Vector3, nx: int, nz: int, layers: int, c
 	var w := nx * 1.0
 	var d := nz * 0.6
 	var hh := 0.5 * layers
-	blk(p, Vector3(w, hh, d), pos + Vector3(0, hh * 0.5, 0), col)
-	for l in layers - 1:
-		Props.box(p, Vector3(w + 0.04, 0.03, d + 0.04), pos + Vector3(0, 0.5 * (l + 1), 0), IRON)
-	for i in nx:
-		Props.box(p, Vector3(0.04, hh + 0.02, d + 0.05), pos + Vector3((i + 0.5) - w * 0.5, hh * 0.5, 0), Color("6a4a2c"))
+	var b := blk(p, Vector3(w, hh, d), pos + Vector3(0, hh * 0.5, 0), col)
+	(b.get_child(0) as Node3D).visible = false
+	preload("res://scripts/level/donanma.gd").balya_yigini(p, pos, nx, nz, layers, col)
 
 
 ## Sandık yığını (tırmanma basamağı): kademeli, her kademe 0,5 m
 static func crate_steps(p: Node3D, base: Vector3, dir: Vector3, n: int) -> Array:
 	var d := dir.normalized()
 	var ang := rad_to_deg(atan2(d.x, d.z))
+	var kl: Array = []
 	for i in n:
 		var h := 0.5 * (i + 1)
-		blk(p, Vector3(1.3, h, 1.0), base + d * (1.0 * i + 0.5) + Vector3(0, h * 0.5, 0), Color("8a6a40") if i % 2 == 0 else Color("7a5a38"), "wood", Vector3(0, ang, 0))
+		var b := blk(p, Vector3(1.3, h, 1.0), base + d * (1.0 * i + 0.5) + Vector3(0, h * 0.5, 0), Color("8a6a40") if i % 2 == 0 else Color("7a5a38"), "wood", Vector3(0, ang, 0))
+		(b.get_child(0) as Node3D).visible = false
+		var yer := Transform3D(Basis(Vector3.UP, deg_to_rad(ang)), base + d * (1.0 * i + 0.5))
+		for k in i + 1:
+			_kasa(kl, yer * Transform3D(Basis(Vector3.UP, 0.03 * sin(i * 3.0 + k * 5.0)), Vector3(0, 0.5 * k, 0)), Color("8a6a40").darkened(0.07 * ((i + k) % 3)))
+	Mutfak.kalaslar(p, kl)
 	return [base - d * 0.4, base + d * (n - 0.5) + Vector3(0, 0.5 * n, 0)]
+
+
+## Kalas çakma yük sandığı (1,3 × 0,5 × 1,0): yanlarda aralıklı tahtalar, köşelerde çıta, üstte kapak
+static func _kasa(kl: Array, yer: Transform3D, c: Color) -> void:
+	var ek := func(boy: Vector3, k: Vector3, renk: Color) -> void: kl.append([yer * Mutfak.kalas_xf(boy, k), renk])
+	for s: float in [-1.0, 1.0]:
+		for q in 3:
+			ek.call(Vector3(1.27, 0.148, 0.03), Vector3(0, 0.085 + q * 0.158, s * 0.475), c.darkened(0.05 * ((q + int(s)) % 3)))
+			ek.call(Vector3(0.03, 0.148, 0.92), Vector3(s * 0.62, 0.085 + q * 0.158, 0), c.darkened(0.06 * ((q + 1) % 3)))
+		for t: float in [-1.0, 1.0]:
+			ek.call(Vector3(0.075, 0.47, 0.03), Vector3(s * 0.595, 0.24, t * 0.5), c.darkened(0.24))
+	for q in 5:
+		ek.call(Vector3(1.3, 0.03, 0.188), Vector3(0.006 * (q % 2), 0.483, -0.394 + q * 0.197), c.lightened(0.05).darkened(0.05 * ((q * 2) % 3)))
 
 
 ## Kemerli kapı çerçevesi görseli (cephe düzleminde, +z'ye bakan): açıklık w x h, y0 tabanda
@@ -209,14 +228,7 @@ static func door(p: Node3D, pos: Vector3, dir_z := 1.0, w := 1.2, h := 2.2, col 
 
 ## Su yüzeyi + deniz tabanı (altında yürünür taban: suya düşen çıkabilir). x0..x1, z0..z1, su yüzeyi y=0
 static func sea(p: Node3D, x0: float, x1: float, z0: float, z1: float, depth := 1.6) -> void:
-	var w := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(absf(x1 - x0), absf(z1 - z0))
-	w.mesh = pm
-	var m := Props.mat(Color(0.25, 0.45, 0.55, 0.78), 0.0, true, "", false)
-	w.material_override = m
-	w.position = Vector3((x0 + x1) * 0.5, -0.35, (z0 + z1) * 0.5)
-	p.add_child(w)
+	preload("res://scripts/level/donanma.gd").liman_suyu(p, Vector2(absf(x1 - x0), absf(z1 - z0)), Vector3((x0 + x1) * 0.5, -0.35, (z0 + z1) * 0.5))
 	slab(p, x0, x1, z0, z1, -depth - 0.5, -depth, Color("6a6a5a"), "cobble")
 
 
@@ -224,13 +236,13 @@ static func sea(p: Node3D, x0: float, x1: float, z0: float, z1: float, depth := 
 static func jetty(p: Node3D, z0: float, z1: float, x: float, y: float, w: float, col := Color("7a5a38")) -> void:
 	var b := blk(p, Vector3(w, 0.18, absf(z1 - z0)), Vector3(x, y - 0.09, (z0 + z1) * 0.5), col, "wood")
 	b.name = "Jetty"
+	(b.get_child(0) as Node3D).visible = false
 	var n := int(absf(z1 - z0) / 2.4) + 1
-	var xf: Array = []
+	var kz: Array = []
 	for i in n:
-		var z := minf(z0, z1) + i * 2.4
-		for s in [-1.0, 1.0]:
-			xf.append(Transform3D(Basis.IDENTITY, Vector3(x + s * (w * 0.5 - 0.12), (y - 1.8) * 0.5, z)))
-	multi(p, cyl_mesh(0.14, y + 1.8, 6), xf, TIMBER_D, "wood")
+		kz.append(-absf(z1 - z0) * 0.5 + 0.12 + i * 2.4)
+	# Kalas döşeme, kirişler, kazıklar, payandalar (tek parça levha ve altı köşe çubuklardı)
+	preload("res://scripts/level/donanma.gd").iskele(p, Vector3(x, y, (z0 + z1) * 0.5), w, absf(z1 - z0), kz, int(absf(x)) + 1, col)
 	# kenar halat/korkuluk yok (iskele yaya yolu açık); bağlama babaları
 	for i in range(0, n, 2):
 		var z2 := minf(z0, z1) + i * 2.4

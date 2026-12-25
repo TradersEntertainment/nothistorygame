@@ -4,24 +4,13 @@ extends RefCounted
 ## balık pazarı. Yerel: merkez kıyı hattının ortası, deniz -z, zemin y=0, rıhtım üstü y=0,4.
 
 const K = preload("res://scripts/world/ist/halic_kit.gd")
+const DON := preload("res://scripts/level/donanma.gd")
+const MU := preload("res://scripts/level/mutfak.gd")
 const QY := 0.4
 
 
 static func _boat(p: Node3D, pos: Vector3, yaw: float, sc: float, hull_col: Color) -> void:
-	var boat := Node3D.new()
-	boat.position = pos
-	boat.rotation.y = yaw
-	boat.scale = Vector3.ONE * sc
-	p.add_child(boat)
-	boat.add_child(LowPoly.hull([
-		{"z": -2.8, "w": 0.05, "top": 0.75, "bottom": 0.35},
-		{"z": -1.8, "w": 0.6, "top": 0.55, "bottom": -0.05},
-		{"z": 0.5, "w": 0.75, "top": 0.5, "bottom": -0.1},
-		{"z": 2.0, "w": 0.6, "top": 0.55, "bottom": -0.05},
-		{"z": 2.6, "w": 0.35, "top": 0.7, "bottom": 0.2},
-	], hull_col, Color("3a5a8a"), 0.4))
-	Props.box(boat, Vector3(1.1, 0.06, 0.3), Vector3(0, 0.4, 0.3), Color("7a5a38"))
-	Props.box(boat, Vector3(1.0, 0.06, 0.3), Vector3(0, 0.4, -0.9), Color("7a5a38"))
+	DON.kayik_liman(p, pos, yaw, sc * 1.1, hull_col)      # oturaklı, kürekli, halatlı kayık (iki kutu oturaklı boş gövdeydi)
 	# katı gövde: suya batmış, rıhtıma yaslı kayık (kutu hacmi; üstü 0,5*sc)
 	var sb := Props.solid(p, Vector3(1.4 * sc, 0.62 * sc, 5.0 * sc), pos + Vector3(0, 0.2 * sc, 0), hull_col, Vector3(0, rad_to_deg(yaw), 0))
 	sb.visible = false
@@ -66,46 +55,36 @@ static func _crane(p: Node3D, pos: Vector3) -> void:
 	# Taban kasası + iki dikme + çıkrık tekerleği (insan basar) + yatay kiriş; iki katı dikme arası ≥ 2,4 m
 	var base := K.blk(p, Vector3(5.0, 0.6, 4.0), pos + Vector3(0, 0.3, 0), Color("7a5a38"), "wood")
 	base.name = "VincTaban"
+	(base.get_child(0) as Node3D).visible = false
+	# Taban: iki yanda üst üste dört kalın kiriş, üstte kalas döşeme (düz kutuydu)
+	var tk: Array = []
+	for k in 4:
+		var kr := Color("6a4d30").lerp(Color("7f6040"), fposmod(k * 0.37 + pos.x * 0.1, 1.0))
+		for sz: float in [-1.0, 1.0]:
+			tk.append([Vector3(4.96 - 0.1 * (k % 2), 0.125, 0.2), pos + Vector3(0.05 * (k % 2), 0.066 + k * 0.128, sz * 1.88), kr.darkened(0.06 * (k % 3))])
+		for sx: float in [-1.0, 1.0]:
+			tk.append([Vector3(0.2, 0.125, 3.9 + 0.08 * (k % 2)), pos + Vector3(sx * 2.38, 0.066 + k * 0.128, 0), kr.darkened(0.05 + 0.05 * (k % 2))])
+	for k in 17:
+		tk.append([Vector3(0.285, 0.075, 4.02 + 0.05 * sin(k * 2.7)), pos + Vector3(-2.36 + k * 0.295, 0.563, 0.02 * sin(k * 1.9)), Color("7a5a38").lerp(Color("93724a"), fposmod(k * 0.618, 1.0))])
+	MU.kalaslar(p, tk)
 	var by := pos.y + 0.6
 	for s in [-1.0, 1.0]:
 		K.blk(p, Vector3(0.4, 6.0, 0.4), pos + Vector3(s * 1.8, by - pos.y + 3.0, -1.2), K.TIMBER_D, "wood")
 		K.blk(p, Vector3(0.4, 6.0, 0.4), pos + Vector3(s * 1.8, by - pos.y + 3.0, 1.2), K.TIMBER_D, "wood")
-	# Çıkrık tekerleği (dikey halka, yarıçap 2.2, kollar) iki dikme arasında, yarısı yere gömülü değil: zeminden 0.7 üstte
-	var wheel_c := pos + Vector3(0, by - pos.y + 2.9, 0)
-	Props.ring(p, 1.9, 2.2, wheel_c, K.TIMBER, Vector3(0, 90, 0))
-	for a in 6:
-		Props.box(p, Vector3(0.1, 0.1, 4.2), wheel_c, K.TIMBER, Vector3(a * 30, 0, 0)).rotation_degrees = Vector3(a * 30, 90, 0)
-	Props.cyl(p, 0.18, 3.6, wheel_c, K.TIMBER_D, Vector3(0, 0, 90), 8)
-	# Kol (jib): kuleden denize taşan ahşap kol, ucunda makara ve sarkan halat+kanca
-	var jib_start := pos + Vector3(0, by - pos.y + 6.2, 0)
-	Props.box(p, Vector3(0.3, 0.3, 7.5), jib_start + Vector3(0, 0, -2.8), K.TIMBER_D, Vector3(-4, 0, 0))
-	Props.box(p, Vector3(0.18, 0.18, 4.0), jib_start + Vector3(0, -1.6, -1.0), K.TIMBER, Vector3(-38, 0, 0))
-	Props.box(p, Vector3(0.03, 5.6, 0.03), jib_start + Vector3(0, -2.8, -6.2), Color("c9b68a"))
-	Props.cyl(p, 0.2, 0.15, jib_start + Vector3(0, 0.0, -6.2), K.IRON, Vector3(0, 0, 90), 8)
+	# Çark, kol, çatı, halat ve yük: tek ağ (halka, altı kutu kol ve çubuk ipti)
+	DON.vinc(p, Vector3(pos.x, by, pos.z), K.TIMBER)
 
 
 static func _ship(p: Node3D, pos: Vector3, plank_x: float) -> void:
 	# Gemi iskeleye paralel (boyu z ekseninde), iskele kenarından 1,5 m açıkta; gemiden iskeleye 1,6 m'lik tahta köprü
 	var ship := Node3D.new()
 	ship.position = pos
-	ship.scale = Vector3.ONE * 3.4
 	p.add_child(ship)
 	# ASCI 44: gövde gerçek boyunda örülür (tahta eni doğru çıksın), köke küçültülerek asılır
 	var ks: Array = []
 	for q: Array in [[-2.9, 0.2, 1.1, 0.2], [-2.0, 0.7, 0.75, -0.1], [0.0, 0.85, 0.66, -0.25], [2.0, 0.7, 0.74, -0.1], [2.8, 0.4, 0.95, 0.15]]:
 		ks.append({"z": q[0] * 3.4, "w": q[1] * 3.4, "top": q[2] * 3.4, "bottom": q[3] * 3.4})
-	var gv := LowPoly.hull(ks, Color("5a3a22"), Color("a8842e"), 1.55)
-	gv.scale = Vector3.ONE / 3.4
-	ship.add_child(gv)
-	Props.box(ship, Vector3(1.4, 0.04, 4.8), Vector3(0, 0.6, 0), Color("8a6a40"))
-	Props.box(ship, Vector3(1.2, 0.5, 1.1), Vector3(0, 0.88, 1.9), Color("6a4a2c"))
-	Props.box(ship, Vector3(1.0, 0.4, 0.9), Vector3(0, 0.85, -2.1), Color("6a4a2c"))
-	Props.cyl(ship, 0.04, 3.4, Vector3(0, 2.3, -0.3), K.TIMBER_D, Vector3.ZERO, 6)
-	Props.cyl(ship, 0.03, 2.2, Vector3(0, 1.7, 1.7), K.TIMBER_D, Vector3.ZERO, 6)
-	Props.cyl(ship, 0.025, 2.2, Vector3(0, 3.4, -0.3), K.TIMBER, Vector3(0, 0, 90), 6)
-	Props.cyl(ship, 0.06, 1.9, Vector3(0, 3.28, -0.3), Color("e8e0c8"), Vector3(0, 0, 90), 8)
-	Props.box(ship, Vector3(0.03, 0.5, 0.01), Vector3(0, 3.7, -0.3), Color("a82a2a"))
-	Props.box(ship, Vector3(0.012, 0.012, 3.2), Vector3(0, 2.0, -1.8), Color("3a2a1a"), Vector3(-36, 0, 0))
+	DON.nao(ship, ks, 0.6 * 3.4)      # güverte, ambar, ırgat, sarılı yelkenler, çarmıh (kutu kasaralar ve çubuk direklerdi)
 	var deck_top := 0.6 * 3.4
 	var hull_block := Props.solid(p, Vector3(4.2, deck_top + 0.5, 18.0), pos + Vector3(0, (deck_top - 0.5) * 0.5, 0.0), Color("5a3a22"))
 	hull_block.visible = false
@@ -146,13 +125,7 @@ static func build_neorion(host: Node3D, k: float, lod: int) -> void:
 	# Havuz tabanı: batı yarı kumla dolu (y -0,05, yürünür), doğu yarı sığ su (-0,9)
 	K.slab(root, -w, 0.0, -d, d, -1.6, -0.02, Color("c9b88a"), "rubble").name = "KumBati"
 	K.slab(root, 0.0, w, -d, d, -1.7, -0.9, Color("6a6a5a"), "cobble").name = "TabanDogu"
-	var wm := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(w, d * 2.0)
-	wm.mesh = pm
-	wm.material_override = Props.mat(Color(0.25, 0.45, 0.55, 0.78), 0.0, true, "", false)
-	wm.position = Vector3(w * 0.5, -0.3, 0)
-	root.add_child(wm)
+	DON.liman_suyu(root, Vector2(w, d * 2.0), Vector3(w * 0.5, -0.3, 0))
 	# Denize açılan ağız: kuzeyde 10 m; deniz
 	K.sea(root, -w - ring_w, w + ring_w, -d - ring_w - 40.0, -d - ring_w, 1.6)
 	# Rıhtım uçlarından basamaklar: şehir yüzünden sığ kumsala çıkış
@@ -167,19 +140,33 @@ static func build_neorion(host: Node3D, k: float, lod: int) -> void:
 		K.blk(root, Vector3(1.2, 4.0 - i * 0.6, 3.0), Vector3(ax + 2.0, 2.0 - i * 0.3, -d - ring_w * 0.5), Color("b8a888"), "ashlar").name = "TersaneAyak"
 		Props.box(root, Vector3(4.8, 0.5, 3.1), Vector3(ax, 3.8 - i * 0.6 + 0.0, -d - ring_w * 0.5), Color("a99a7c"))
 	# Yığılmış tomruk ve tahta (tersane malzemesi): iki katı yığın, ağ ve halat kangalları
-	K.blk(root, Vector3(5.0, 0.7, 1.6), Vector3(-w * 0.2, 0.35, d * 0.7), Color("7a5a38"), "wood").name = "TahtaYigin"
-	K.blk(root, Vector3(4.0, 0.7, 1.4), Vector3(-w * 0.2, 1.05, d * 0.7), Color("8a6a40"), "wood")
-	K.blk(root, Vector3(2.0, 0.5, 1.2), Vector3(-w * 0.2 - 3.2, 0.25, d * 0.7), Color("8a6a40"), "wood")
+	var tk: Array = []      # istif edilmiş kalaslar (üç düz kutuydu; çarpışmaları aynen)
+	for t: Array in [[Vector3(5.0, 0.7, 1.6), Vector3(-w * 0.2, 0.35, d * 0.7)], [Vector3(4.0, 0.7, 1.4), Vector3(-w * 0.2, 1.05, d * 0.7)], [Vector3(2.0, 0.5, 1.2), Vector3(-w * 0.2 - 3.2, 0.25, d * 0.7)]]:
+		var tb0: Vector3 = t[0]
+		var tm: Vector3 = t[1]
+		var gv := K.blk(root, tb0, tm, Color("7a5a38"), "wood")
+		gv.name = "TahtaYigin"
+		(gv.get_child(0) as Node3D).visible = false
+		var ks := int(round(tb0.y / 0.1))
+		var es := int(round(tb0.z / 0.27))
+		for y in ks:
+			for e in es:
+				var q := (y * 5 + e * 3) % 7
+				tk.append([Vector3(tb0.x - 0.05 * q, tb0.y / ks - 0.012, tb0.z / es - 0.014), tm + Vector3(0.05 * (q % 3 - 1), -tb0.y * 0.5 + (y + 0.5) * tb0.y / ks, -tb0.z * 0.5 + (e + 0.5) * tb0.z / es), Color("86663e").darkened(0.045 * q)])
+	MU.kalaslar(root, tk)
 	for j in 5:
-		Props.ring(root, 0.18, 0.34, Vector3(-w * 0.8 + j * 1.2, 0.05, d * 0.45), Color("b89a6a"))
-	# Batık/yarı gömülü eski teknenin kaburgaları (kumda; yalnız görsel kaburgalar)
-	for j in 6:
-		Props.box(root, Vector3(0.1, 0.9, 0.1), Vector3(-w * 0.45 + j * 0.8, 0.45, -d * 0.7 + sin(j * 0.9) * 0.9), K.TIMBER_D, Vector3(0, 0, (j - 2.5) * 9))
-	Props.box(root, Vector3(0.14, 0.14, 5.0), Vector3(-w * 0.45 + 2.0, 0.12, -d * 0.7), K.TIMBER_D)
+		Stage.rope_coil(root, Vector3(-w * 0.8 + j * 1.2, 0.0, d * 0.45), 0.3, 3.0, 0.03)
+	# Yarı gömülü eski teknenin omurgası ve kaburgaları (kumda; altı dik çubuktu)
+	DON.batik(root, Vector3(-w * 0.45 + 2.0, 0.0, -d * 0.7), 0.5, 6.4, 5)
 	# Moloz ve ot
+	var mol: Array = []
 	for j in 14:
 		var rx := -w + 1.0 + fmod(j * 5.3, w - 2.0)
-		Props.box(root, Vector3(0.5, 0.2, 0.4), Vector3(rx, 0.04, -d + 2.0 + fmod(j * 3.1, d * 1.6)), Color("857a60"), Vector3(0, j * 41, 0))
+		for q in 3:
+			mol.append([Vector3(rx + 0.34 * sin(j + q * 2.1), -0.02, -d + 2.0 + fmod(j * 3.1, d * 1.6) + 0.34 * cos(j * 2.0 + q * 2.1)), [0.46, 0.27, 0.17][q], (j + q) % 4 == 0])
+	var mr := RandomNumberGenerator.new()
+	mr.seed = 1454
+	preload("res://scripts/level/moloz.gd").serp(root, mol, mr)
 	# Bağlama babaları
 	var xf: Array = []
 	for i in 8:
@@ -218,31 +205,48 @@ static func build_balik(host: Node3D, k: float, lod: int) -> void:
 	# Merkezde taş balık havuzu/tezgâhı (sağlam, tırmanılır 0,9 yüksek)
 	var tank := K.blk(root, Vector3(4.0, 0.9, 2.0), Vector3(0, 0.51, 7.0), Color("b4a384"), "ashlar")
 	tank.name = "BalikTezgah"
-	for j in 6:
-		var fx := -1.4 + j * 0.56
-		Props.ball(root, 0.2, Vector3(fx, 1.0, 7.0 + (j % 2) * 0.4 - 0.2), Color("8a9aa8") if j % 2 == 0 else Color("a8b0b8"), Vector3(1.8, 0.7, 0.7), 6)
+	var tb: RefCounted = MU.Boya.new()
+	for s: float in [-1.0, 1.0]:
+		MU.mal(tb, root, Vector3(s * 0.95, 0.97, 7.0), "balik", -s, 61 + int(s))
+	tb.kur(root, "HavuzBaligi")
 	# Kurutma ağları: iki direk + ağ sırası
 	for s in [-1.0, 1.0]:
 		Props.cyl(root, 0.09, 3.0, Vector3(s * (w - 1.0), 1.5, 12.5), K.TIMBER_D, Vector3.ZERO, 6)
-	Props.box(root, Vector3(w * 2.0 - 2.0, 0.08, 0.08), Vector3(0, 2.95, 12.5), K.TIMBER_D)
-	for j in 10:
-		Props.box(root, Vector3(1.4, 1.5, 0.03), Vector3(-w + 2.0 + j * (w * 2.0 - 4.0) / 9.0, 2.2, 12.5), Color("8a7a5a"))
+	for j in 5:
+		Props.cyl(root, 0.06, 2.95, Vector3(-w + 1.0 + (j + 0.5) * (w * 2.0 - 2.0) / 5.0, 1.48, 12.62), K.TIMBER_D, Vector3.ZERO, 7)
+	DON.balik_agi(root, Vector3(-w + 1.0, 2.95, 12.5), Vector3(-0.6, 2.95, 12.5), 1.7, 3)
+	DON.balik_agi(root, Vector3(0.6, 2.95, 12.5), Vector3(w - 1.0, 2.95, 12.5), 1.5, 8)
 	# Tabure/sepet/leğen
 	for j in 7:
-		Props.cyl(root, 0.32, 0.3, Vector3(-w + 1.5 + j * 4.0, 0.21, 1.2 + (j % 3) * 0.7), Color("a07a44"), Vector3.ZERO, 8, 0.26)
+		if MU.esya(root, ["esya_sepet", "esya_kova", "esya_sepet"][j % 3], Vector3(-w + 1.5 + j * 4.0, 0.06, 1.2 + (j % 3) * 0.7), Vector3(0.5, 0.42, 0.5), j * 50.0) == null:
+			Props.cyl(root, 0.32, 0.3, Vector3(-w + 1.5 + j * 4.0, 0.21, 1.2 + (j % 3) * 0.7), Color("a07a44"), Vector3.ZERO, 8, 0.26)
 
 
 static func _stall(p: Node3D, pos: Vector3, awn: Color) -> void:
 	# Tezgâh (katı, 0,9 yüksek) + 4 direk + kumaş tente (3 m üstte) + sepetler
 	var tb := K.blk(p, Vector3(3.0, 0.9, 1.1), pos + Vector3(0, 0.45, 0), Color("8a6a40"), "wood")
 	tb.name = "Tezgah"
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			Props.cyl(p, 0.06, 2.9, pos + Vector3(sx * 1.55, 1.45, sz * 0.9), K.TIMBER_D, Vector3.ZERO, 6)
-	Props.box(p, Vector3(3.6, 0.06, 2.2), pos + Vector3(0, 2.95, 0.0), awn, Vector3(8, 0, 0))
-	for i in 6:
-		Props.box(p, Vector3(0.3, 0.08, 0.5), pos + Vector3(-1.2 + i * 0.48, 0.94, 0.0), Color("9aa8b4") if i % 2 == 0 else Color("b8a890"))
-	Props.cyl(p, 0.3, 0.28, pos + Vector3(1.9, 0.2, 1.0), Color("a07a44"), Vector3.ZERO, 8, 0.25)
+	(tb.get_child(0) as Node3D).visible = false
+	# Kalın tahta üst, önü yarıya dek tahta perdeli, altı açık sehpa (düz kutuydu)
+	var tk: Array = []
+	for k in 4:
+		tk.append([Vector3(3.0 + 0.04 * sin(k * 2.3), 0.055, 0.268), pos + Vector3(0.015 * sin(k * 5.1), 0.872, -0.41 + k * 0.274), Color("8a6a40").lerp(Color("a5835a"), fposmod(k * 0.618, 1.0))])
+	for sx: float in [-1.36, 0.0, 1.36]:
+		for sz: float in [-0.42, 0.42]:
+			tk.append([Vector3(0.1, 0.85, 0.1), pos + Vector3(sx, 0.425, sz), Color("5e4329")])
+		tk.append([Vector3(0.09, 0.09, 0.94), pos + Vector3(sx, 0.79, 0), Color("664a2e")])
+		tk.append([Vector3(0.07, 0.07, 0.9), pos + Vector3(sx, 0.2, 0), Color("5a4028")])
+	for k in 3:
+		for sz: float in [-0.485, 0.485]:
+			tk.append([Vector3(2.9 - 0.03 * k, 0.15, 0.026), pos + Vector3(0.01 * k, 0.75 - k * 0.162, sz), Color("7a5c3a").lerp(Color("957650"), fposmod(k * 0.37 + sz, 1.0))])
+	MU.kalaslar(p, tk)
+	# Sarkık çizgili bez gölgelik, buz gibi dizili balık, dibinde kova (dört çubuk, levha tente ve altı kutuydu)
+	var th := int(pos.x * 7.0 + pos.z * 3.0)
+	MU.golgelik(p, pos, Vector2(3.1, 1.9), awn.lerp(Color("8a7a60"), 0.2), -1.0, th)
+	var b: RefCounted = MU.Boya.new()
+	MU.mal(b, p, pos + Vector3(0, 0.905, 0.0), "balik", -1.0, th)
+	MU.dip(b, p, pos + Vector3(1.9, 0, -0.9), "balik", th)
+	b.kur(p, "Balik")
 
 
 static func perches_balik(k: float) -> Array:

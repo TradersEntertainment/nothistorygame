@@ -710,7 +710,7 @@ static func baba(parent: Node3D, pos: Vector3, r := 0.2, h := 0.72) -> void:
 
 ## Kapı kanadı (menteşesi kökte, sx yönüne uzanır; dış yüzü -z): dik kalaslar, arkada kuşak kirişleri ve çapraz payanda,
 ## önde üç dövme demir kuşak, iri başlı çiviler, halka.
-static func kapi_kanadi(k: Node3D, w: float, h: float, sx: float, renk := Color("5a3e26")) -> void:
+static func kapi_kanadi(k: Node3D, w: float, h: float, sx: float, renk := Color("5a3e26"), halka_y := -1.0) -> void:
 	var l: Array = []
 	var n := maxi(4, roundi(w / 0.24))
 	for i in n:
@@ -725,7 +725,7 @@ static func kapi_kanadi(k: Node3D, w: float, h: float, sx: float, renk := Color(
 		kutu(ag, Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(sx * w * 0.5, h * y, -0.055)), Vector3(0.022, 0.12, w * 0.98), dm, 0.005)
 		for i in n:
 			torna(ag, Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), Vector3(sx * (i + 0.5) * w / n, h * y, -0.066)), [Vector2(0.036, 0.0), Vector2(0.028, 0.018), Vector2(0.0, 0.03)], dm.lightened(0.08), 8)
-	var o := Vector3(sx * (w - 0.2), h * 0.36, -0.075)
+	var o := Vector3(sx * (w - 0.2), h * 0.36 if halka_y < 0.0 else halka_y, -0.075)
 	for i in 10:
 		var a0 := TAU * i / 10.0
 		var a1 := TAU * (i + 1) / 10.0
@@ -1248,28 +1248,42 @@ float n2(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
 }
+uniform float su_y = 0.0;
+uniform float dalga = 0.35;
+varying float derin;      // o noktada suyun derinliği (m); 0: suyun ucu
+varying vec2 yer;
 void vertex() {
-	// UV: metre (kıyı boyu, kıyıdan suya); dalga dili ileri geri gider
-	VERTEX.z += 0.22 * sin(TIME * 0.8 + UV.x * 0.21) + 0.1 * sin(TIME * 1.3 + UV.x * 0.63);
+	// Suyun yüzü water.gdshader ile aynı dalgada: köpük her an gerçekten suyun toprağa değdiği çizgide durur
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec2 p = w.xz;
+	float d = sin(p.x * 0.13 + TIME * 1.1) * 0.5 + sin(p.y * 0.19 - TIME * 0.8) * 0.35 + sin((p.x + p.y) * 0.06 + TIME * 0.5) * 0.6 + sin((p.x - p.y) * 0.31 + TIME * 1.7) * 0.15;
+	float su = su_y + d * dalga * mix(0.12, 1.0, smoothstep(5.0, 28.0, length(p - INV_VIEW_MATRIX[3].xz)));
+	derin = su - w.y;
+	VERTEX.y += max(derin, 0.0) + 0.028;
+	yer = p;
 	NORMAL = vec3(0.0, 1.0, 0.0);
 }
 void fragment() {
-	float v = UV.y + 0.35 * (n2(vec2(UV.x * 0.7, TIME * 0.12)) - 0.5);
-	float n = n2(vec2(UV.x * 2.6 + TIME * 0.1, v * 5.0 - TIME * 0.25)) * 0.6 + n2(vec2(UV.x * 7.3, v * 13.0 - TIME * 0.4)) * 0.4;
-	float kenar = smoothstep(0.02, 0.1, v) * (1.0 - smoothstep(0.14, 0.42, v));
-	float ikinci = smoothstep(0.62, 0.72, v) * (1.0 - smoothstep(0.74, 0.95, v)) * 0.55;
-	float ag = smoothstep(0.42, 0.62, n);
-	ALPHA = clamp(kenar * (0.35 + 0.65 * ag) + ikinci * ag, 0.0, 0.85);
-	ALBEDO = vec3(0.86, 0.91, 0.94);
+	// dil: ucu ileri geri giden ince su; ardında dantel gibi dağılan köpük, sığda toprağı gösteren bulanık su
+	float d = derin + 0.022 + 0.026 * sin(TIME * 0.8 + yer.x * 0.21) + 0.012 * sin(TIME * 1.3 + yer.x * 0.63) + 0.03 * (n2(yer * 0.9 + vec2(TIME * 0.05, 0.0)) - 0.5);
+	float n = n2(yer * vec2(2.6, 3.4) + vec2(TIME * 0.1, -TIME * 0.2)) * 0.6 + n2(yer * vec2(7.3, 8.6) - vec2(0.0, TIME * 0.3)) * 0.4;
+	float ic = smoothstep(0.0, 0.006, d);
+	float uc = ic * (1.0 - smoothstep(0.012, 0.04, d));
+	float dantel = ic * (1.0 - smoothstep(0.03, 0.2, d)) * smoothstep(0.46, 0.6, n);
+	float cizgi = smoothstep(0.17, 0.2, d) * (1.0 - smoothstep(0.21, 0.27, d)) * smoothstep(0.5, 0.64, n) * 0.6;
+	float kopuk = clamp(uc * (0.45 + 0.55 * smoothstep(0.35, 0.6, n)) + dantel * 0.8 + cizgi, 0.0, 0.9);
+	float sig = ic * (1.0 - smoothstep(0.02, 0.34, d)) * 0.62;
+	ALPHA = max(kopuk, sig);
+	ALBEDO = mix(vec3(0.20, 0.21, 0.165), vec3(0.84, 0.89, 0.91), kopuk / max(ALPHA, 0.001) * step(0.001, kopuk));
 	ROUGHNESS = 1.0;
 }
 """
-static var _kopuk_m: ShaderMaterial
+static var _kopuk_s: Shader
 
 ## Suya inen kumsal (düz levha yerine): kuru topraktan ıslak kuma koyulaşan, kıvrımlı kenarlı yatık yüzey; kıyıda ileri geri
 ## giden köpük. Kıyı x boyunca, su +z yönünde. z_su: su çizgisinin ortalama yeri, su_y: su yüzü, kuru: üstteki toprak rengi.
 ## egri(x): su çizgisine eklenen kayma (burun, koy). Döndürür: yüzeyin yüksekliği (x, z → y, parent uzayı)
-static func kumsal(parent: Node3D, x0: float, x1: float, z0: float, z_su: float, su_y: float, kuru: Color, tohum := 1, islak := Color("3b3226"), egri := Callable()) -> Callable:
+static func kumsal(parent: Node3D, x0: float, x1: float, z0: float, z_su: float, su_y: float, kuru: Color, tohum := 1, islak := Color("3b3226"), egri := Callable(), dalga := 0.35) -> Callable:
 	var nz := FastNoiseLite.new()
 	nz.seed = tohum
 	nz.frequency = 0.05
@@ -1286,24 +1300,27 @@ static func kumsal(parent: Node3D, x0: float, x1: float, z0: float, z_su: float,
 		return c.darkened(0.06 + 0.06 * nz.get_noise_2d(x * 11.0, z * 11.0))
 	var nx := clampi(int((x1 - x0) / 0.9), 8, 260)
 	parent.add_child(LowPoly.terrain(x0, x1, z0, z_su + 3.6, nx, 12, hf, cf))
-	if _kopuk_m == null:
-		_kopuk_m = ShaderMaterial.new()
-		var sh := Shader.new()
-		sh.code = KOPUK_SH
-		_kopuk_m.shader = sh
+	if _kopuk_s == null:
+		_kopuk_s = Shader.new()
+		_kopuk_s.code = KOPUK_SH
+	var km := ShaderMaterial.new()
+	km.shader = _kopuk_s
+	km.set_shader_parameter("su_y", su_y + (parent.global_position.y if parent.is_inside_tree() else 0.0))
+	km.set_shader_parameter("dalga", dalga)
 	var ag := Gemi.Ag.new()
 	var n := nx
 	for i in n + 1:
 		var x := lerpf(x0, x1, float(i) / n)
 		var s: float = su.call(x)
-		for k in 4:
-			var v := k / 3.0
-			ag.v.append(Vector3(x, su_y + 0.05, s - 0.25 + v * 2.2))
+		for k in 9:
+			var v := k / 8.0
+			var kz := s - 1.0 + v * 3.6
+			ag.v.append(Vector3(x, float(hf.call(x, kz)), kz))
 			ag.n.append(Vector3.UP)
 			ag.c.append(Color.WHITE)
 			ag.u.append(Vector2(x, v))
-	ag.izgara(0, n + 1, 4, false)
-	var mi: MeshInstance3D = Gemi._koy(parent, ag, _kopuk_m, "KiyiKopugu")
+	ag.izgara(0, n + 1, 9, false)
+	var mi: MeshInstance3D = Gemi._koy(parent, ag, km, "KiyiKopugu")
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("no_walk", true)
 	return hf
@@ -1392,3 +1409,182 @@ static func bitkiler(parent: Node3D, yer: Dictionary, uzak := 900.0) -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = uzak
 		mi.set_meta("no_walk", true)
+
+
+# ---------------------------------------------------------------- liman yükü (halic_kit)
+
+static var _balya_m: Material
+
+## Balya yığını (yün, kumaş): bezine sarılı, urganla boğulmuş, urganların arasında kabaran denkler. pos: yığının taban ortası;
+## nx × 1,0 m, nz × 0,6 m, kat × 0,5 m. Tek ağ; çarpışması çağıranın
+static func balya_yigini(parent: Node3D, pos: Vector3, nx: int, nz: int, kat: int, renk: Color) -> void:
+	var ag := Gemi.Ag.new()
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 911 + nx * 7 + nz * 3 + kat + int(absf(pos.x) * 10.0)
+	for l in kat:
+		for i in nx:
+			for j in nz:
+				var o := Vector3((i + 0.5) - nx * 0.5, 0.5 * l + 0.25, (j + 0.5) * 0.6 - nz * 0.3)
+				_balya(ag, Transform3D(Basis.from_euler(Vector3(0, rn.randf_range(-0.05, 0.05), rn.randf_range(-0.02, 0.02))), o), Vector3(0.485, 0.25, 0.29) * rn.randf_range(0.97, 1.02), renk.darkened(rn.randf() * 0.16), rn)
+	if _balya_m == null:
+		var m := Gemi._iki_yuz().duplicate() as Material
+		m.next_pass = null
+		_balya_m = m
+	var mi: MeshInstance3D = Gemi._koy(parent, ag, _balya_m, "Balya")
+	mi.position = pos
+
+
+static func _balya(ag: Gemi.Ag, xf: Transform3D, r: Vector3, renk: Color, rn: RandomNumberGenerator) -> void:
+	var ilk := ag.v.size()
+	var su := 21      # x boyunca halka
+	var sv := 17      # çevre
+	var fz := rn.randf() * TAU
+	for i in su:
+		var t := -1.0 + 2.0 * i / (su - 1)
+		var uc := pow(maxf(1.0 - pow(absf(t), 7.0), 0.0), 0.32)      # uçlar yastık gibi yuvarlanır
+		var bog := 0.0
+		for b: float in [-0.52, 0.0, 0.52]:
+			bog = maxf(bog, exp(-pow((t - b) / 0.05, 2.0)))
+		for k in sv:
+			var a := TAU * k / (sv - 1)
+			var c := cos(a)
+			var s := sin(a)
+			var q := pow(pow(absf(c), 5.0) + pow(absf(s), 5.0), -0.2)      # köşeleri yumuşak dörtgen kesit
+			var kir := 0.018 * sin(t * 23.0 + fz + 2.0 * sin(a * 3.0)) * (1.0 - bog) + 0.012 * sin(a * 9.0 + t * 7.0 + fz)
+			var y := (1.0 - 0.07 * bog + kir) * uc * q
+			var p := Vector3(t * r.x, s * y * r.y, c * y * r.z)
+			var nn := Vector3(signf(t) * pow(absf(t), 9.0) * 1.4, s * absf(s) / r.y * r.z, c * absf(c)).normalized()
+			ag.v.append(xf * p)
+			ag.n.append((xf.basis * nn).normalized())
+			ag.c.append(renk.darkened(0.42 * bog + clampf(-kir * 9.0, 0.0, 0.22) + 0.12 * float(s < -0.5)))
+			ag.u.append(Vector2(t, a))
+	ag.izgara(ilk, su, sv, true)
+	for b: float in [-0.52, 0.0, 0.52]:
+		var on := Vector3.INF
+		for k in 21:
+			var a := TAU * k / 20.0
+			var q := pow(pow(absf(cos(a)), 5.0) + pow(absf(sin(a)), 5.0), -0.2) * 0.955
+			var p := xf * Vector3(b * r.x, sin(a) * q * r.y, cos(a) * q * r.z)
+			if on != Vector3.INF:
+				silindir(ag, on, p, 0.013, 0.013, Color("8a6e40") if k % 2 == 0 else Color("a58a58"), 5)
+			on = p
+
+
+## Liman ağızlarındaki su: water.gdshader'ın durgun hâli (düz mavi saydam levhaydı)
+static func liman_suyu(parent: Node3D, boy: Vector2, pos: Vector3) -> MeshInstance3D:
+	var w := MeshInstance3D.new()
+	w.name = "LimanSuyu"
+	var pm := PlaneMesh.new()
+	pm.size = boy
+	pm.subdivide_width = clampi(int(boy.x / 3.0), 1, 60)
+	pm.subdivide_depth = clampi(int(boy.y / 3.0), 1, 40)
+	w.mesh = pm
+	if _liman_su == null:
+		_liman_su = ShaderMaterial.new()
+		_liman_su.shader = load("res://assets/shaders/water.gdshader")
+		_liman_su.set_shader_parameter("wave_height", 0.07)
+		_liman_su.set_shader_parameter("shore_z", 1.0e6)
+	w.material_override = _liman_su
+	w.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	w.position = pos
+	parent.add_child(w)
+	return w
+
+
+static var _liman_su: ShaderMaterial
+
+
+# ---------------------------------------------------------------- ordugâh ateşi (uzak ve orta uzaklık)
+
+static var _ates_ag: ArrayMesh
+
+## Dağınık ordugâh ateşleri (havada duran parlak kürelerdi): taş halka, çatılmış yanık odunlar, üstünde alev ve sıcak ışıma.
+## xs: [Transform3D (tabanı yerde), …]; üç çizim, ışık yok
+static func atesler(parent: Node3D, xs: Array) -> void:
+	if xs.is_empty():
+		return
+	if _ates_ag == null:
+		var ag := Gemi.Ag.new()
+		var rn := RandomNumberGenerator.new()
+		rn.seed = 77
+		for i in 9:
+			var a := TAU * i / 9.0 + rn.randf_range(-0.12, 0.12)
+			var r := rn.randf_range(0.1, 0.15)
+			torna(ag, Transform3D(Basis(Vector3.UP, a * 2.3).scaled(Vector3(1.25, 0.8, 1.0)), Vector3(cos(a) * 0.52, 0.0, sin(a) * 0.52)), [Vector2(r * 0.95, -0.05), Vector2(r, r * 0.4), Vector2(r * 0.72, r * 1.05), Vector2(0.0, r * 1.25)], Color("5a5650").darkened(rn.randf() * 0.35), 6)
+		for i in 6:
+			var a := TAU * i / 6.0 + rn.randf_range(-0.2, 0.2)
+			var d := Vector3(cos(a), 0, sin(a))
+			silindir(ag, d * 0.42 + Vector3(0, 0.03, 0), d * -0.05 + Vector3(0, rn.randf_range(0.3, 0.4), 0), 0.05, 0.035, Color("2c2018").darkened(rn.randf() * 0.4), 6)
+		_ates_ag = ag.bitir()
+	var mi: MultiMeshInstance3D = Scenery.scatter(parent, _ates_ag, xs, [], Gemi._iki_yuz())
+	mi.name = "AtesYeri"
+	mi.visibility_range_end = 130.0
+	mi.set_meta("no_walk", true)
+	var al: Array = []
+	for x: Transform3D in xs:
+		var k := x.basis.get_scale().x
+		al.append(Transform3D(Basis.from_scale(Vector3.ONE * k * 0.9), x.origin + Vector3(0, 0.08, 0)))
+	Flame.scatter_glows(parent, al, 0.75)
+	Flame.scatter_flames(parent, al, 1.5)
+
+
+static var _cadir: ArrayMesh
+
+## Uzak ordugâh çadırı: dik etek, saçaklı ve içe çökük külah, kuşak, aralık kapı, sekiz gergi ipi, direk ucu.
+## Taban orijinde, yarıçap 2,4 m; rengi örnek rengiyle çarpılır (yan yana iki düz silindirdi)
+static func cadir_ag() -> ArrayMesh:
+	if _cadir:
+		return _cadir
+	var ag := Gemi.Ag.new()
+	var ak := Color(1, 1, 1)
+	var ku := Color(0.66, 0.24, 0.2)
+	torna(ag, Transform3D.IDENTITY, [Vector2(2.46, -0.3), Vector2(2.42, 0.22), Vector2(2.36, 1.22), Vector2(2.36, 1.5), Vector2(2.66, 1.42), Vector2(2.6, 1.6), Vector2(1.72, 2.12), Vector2(0.98, 2.82), Vector2(0.42, 3.62), Vector2(0.09, 4.2)],
+		ak, 16, [Color(0.62, 0.57, 0.5), ak, ku, Color(0.6, 0.57, 0.52), ku, Color(0.95, 0.94, 0.92), Color(0.9, 0.89, 0.87), Color(0.84, 0.83, 0.8), Color(0.78, 0.75, 0.7)])
+	silindir(ag, Vector3(0, 4.1, 0), Vector3(0, 4.85, 0), 0.05, 0.035, Color(0.36, 0.26, 0.18), 5)
+	torna(ag, Transform3D(Basis(), Vector3(0, 4.8, 0)), [Vector2(0.0, 0.0), Vector2(0.11, 0.09), Vector2(0.05, 0.22), Vector2(0.0, 0.42)], Color(0.85, 0.66, 0.26), 6)
+	# Aralık kapı: karanlık iç, iki yana toplanmış perde
+	ag.dort(Vector3(-0.42, -0.1, 2.44), Vector3(0.42, -0.1, 2.44), Vector3(0.12, 1.32, 2.405), Vector3(-0.12, 1.32, 2.405), Vector3.BACK, Color(0.1, 0.08, 0.06))
+	for sx: float in [-1.0, 1.0]:
+		silindir(ag, Vector3(sx * 0.47, -0.1, 2.42), Vector3(sx * 0.13, 1.36, 2.43), 0.1, 0.05, Color(0.8, 0.77, 0.7), 5)
+	for i in 8:
+		var a := TAU * (i + 0.5) / 8.0
+		var d := Vector3(sin(a), 0, cos(a))
+		silindir(ag, d * 2.62 + Vector3(0, 1.5, 0), d * 3.9 + Vector3(0, -0.15, 0), 0.022, 0.022, Color(0.5, 0.43, 0.32), 3)
+		silindir(ag, d * 3.95 + Vector3(0, 0.2, 0), d * 3.85 + Vector3(0, -0.3, 0), 0.05, 0.04, Color(0.34, 0.25, 0.17), 4)
+	_cadir = ag.bitir()
+	return _cadir
+
+
+## Çadır kümeleri: xs [Transform3D], renkler [Color]; bölge bölge çoklu ağ (görünmeyen kesit çizilmez)
+static func cadirlar(parent: Node3D, xs: Array, renkler: Array, hucre := 260.0) -> void:
+	var gr := {}
+	for i in xs.size():
+		var o: Vector3 = (xs[i] as Transform3D).origin
+		var k := Vector2i(floori(o.x / hucre), floori(o.z / hucre))
+		if not gr.has(k):
+			gr[k] = [[], []]
+		gr[k][0].append(xs[i])
+		gr[k][1].append(renkler[i])
+	for k: Vector2i in gr:
+		Scenery.scatter(parent, cadir_ag(), gr[k][0], gr[k][1]).name = "Cadirlar"
+
+
+## Rıhtım amforası: sivri dipli gövde, dar boyun, iki kulp, mantar tıpa (top ve kutuydu). ag'a ekler; egim: yaslanma (derece)
+static func amfora(ag, p: Vector3, yaw := 0.0, k := 1.0, renk := Color("b5794c"), egim := 0.0) -> void:
+	var xf := Transform3D((Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, deg_to_rad(egim))).scaled(Vector3.ONE * k), p)
+	torna(ag, xf, [Vector2(0.035, 0.0), Vector2(0.06, 0.05), Vector2(0.15, 0.22), Vector2(0.205, 0.42), Vector2(0.21, 0.56), Vector2(0.17, 0.68), Vector2(0.085, 0.77), Vector2(0.066, 0.9), Vector2(0.092, 0.95), Vector2(0.092, 0.985), Vector2(0.05, 0.99)],
+		renk, 14, [renk.darkened(0.3), renk.darkened(0.2), renk.darkened(0.07), renk, renk.lightened(0.06), renk.lightened(0.03), renk, renk.darkened(0.05), renk.lightened(0.08), renk.darkened(0.1)])
+	torna(ag, xf, [Vector2(0.052, 0.96), Vector2(0.05, 1.005), Vector2(0.0, 1.012)], Color("8a6a46"), 10)
+	for sx: float in [-1.0, 1.0]:
+		var y := [Vector3(sx * 0.07, 0.915, 0), Vector3(sx * 0.15, 0.9, 0), Vector3(sx * 0.175, 0.8, 0), Vector3(sx * 0.145, 0.69, 0)]
+		for i in 3:
+			silindir(ag, xf * (y[i] as Vector3), xf * (y[i + 1] as Vector3), 0.021 * k, 0.021 * k, renk.darkened(0.06), 6)
+
+
+## Balık sepeti: hasır sepet, içinde yan yana yatık balıklar
+static func balik_sepeti(parent: Node3D, p: Vector3, tohum := 1) -> void:
+	Mutfak.esya(parent, "esya_sepet", p, Vector3(0.56, 0.24, 0.56), tohum * 37.0)
+	var b: RefCounted = Mutfak.Boya.new()
+	for i in 9:
+		Mutfak.balik(b, p + Vector3(-0.14 + (i % 3) * 0.13 + 0.03 * sin(i * 2.7), 0.185 + 0.03 * (i / 3), -0.02 + 0.05 * sin(i * 4.1)), PI * 0.5 + 0.5 * sin(i * 1.9 + tohum), 0.9)
+	b.kur(parent, "SepetBalik")

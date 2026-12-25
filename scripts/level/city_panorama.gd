@@ -42,6 +42,8 @@ const AQUEDUCT_Z := 288.0
 const BLACHERNAE := Vector3(-200.0, 0, 150.0)
 const GALATA_TOWER := Vector3(-452.0, 0, 396.0)
 const CHAIN_Z := 458.0
+const DON := preload("res://scripts/level/donanma.gd")
+const Gemi := preload("res://scripts/level/gemi.gd")
 
 const C_GROUND := Color("8a7c5c")
 const C_BRICK := Color("9a4e36")
@@ -525,7 +527,9 @@ static func _galata(root: Node3D, night: Node3D) -> void:
 	# Kulede gece: galeride nöbetçi fenerleri
 	for i in 4:
 		var ang := TAU * i / 4.0 + 0.4
-		Props.ball(night, 0.35, t + Vector3(cos(ang) * 8.4, 46.8, sin(ang) * 8.4), Color("ffc060"), Vector3.ONE, 8, 4.0)
+		var fp := t + Vector3(cos(ang) * 8.4, 46.8, sin(ang) * 8.4)
+		DON.fener(night, fp - Vector3(0, 0.6, 0), 0.32, true, 0.0)      # kafesli fener ve halesi (parlayan küreydi)
+		Flame.glow(night, fp, 3.2, 0.8)
 	# --- Surlar ve burçlar
 	var towers: Array = []
 	for seg in [[GALATA_TOWER, GALATA_A], [GALATA_TOWER, GALATA_B], [GALATA_A, GALATA_B]]:
@@ -690,33 +694,16 @@ static func _galata(root: Node3D, night: Node3D) -> void:
 	mi.name = "Galata"
 	root.add_child(mi)
 	# Ceneviz gemileri (koka: yüksek borda, kıç ve baş kasarası, tek direk, kırmızı haçlı kare yelken) ve kayıklar
+	var koka: Array = []
+	var kayik: Array = []
 	for i in 5:
-		_cog(root, Vector3(GALATA_SHORE + rng.randf_range(38.0, 70.0), 0.15, GALATA_A.z + 20.0 + i * 40.0 + rng.randf_range(-6.0, 6.0)), rng.randf_range(-0.3, 0.3))
+		var kp := Vector3(GALATA_SHORE + rng.randf_range(38.0, 70.0), 0.15, GALATA_A.z + 20.0 + i * 40.0 + rng.randf_range(-6.0, 6.0))
+		koka.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)), kp))
 	for i in 8:
 		var bp := Vector3(GALATA_SHORE + rng.randf_range(14.0, 32.0), 0.15, rng.randf_range(GALATA_A.z, GALATA_B.z))
-		var boat := Node3D.new()
-		boat.position = bp
-		boat.rotation.y = rng.randf() * TAU
-		root.add_child(boat)
-		Props.box(boat, Vector3(1.4, 0.5, 4.2), Vector3(0, 0.2, 0), Color("5a3a22"))
-		Props.box(boat, Vector3(1.1, 0.1, 3.8), Vector3(0, 0.46, 0), Color("8a6a44"))
-
-
-static func _cog(root: Node3D, p: Vector3, yaw: float) -> void:
-	var n := Node3D.new()
-	n.position = p
-	n.rotation.y = yaw
-	root.add_child(n)
-	Props.box(n, Vector3(6.0, 3.2, 20), Vector3(0, 1.2, 0), Color("4a3222"))
-	Props.box(n, Vector3(5.6, 0.3, 19.6), Vector3(0, 2.8, 0), Color("8a6a44"))
-	Props.box(n, Vector3(6.2, 2.4, 5.0), Vector3(0, 3.8, -8.0), Color("5a3a22"))
-	Props.box(n, Vector3(5.4, 1.6, 3.4), Vector3(0, 3.4, 8.6), Color("5a3a22"))
-	Props.cyl(n, 0.3, 18.0, Vector3(0, 11.0, 0.5), Color("5a4028"), Vector3.ZERO, 6)
-	Props.box(n, Vector3(9.0, 0.25, 0.25), Vector3(0, 17.0, 0.5), Color("5a4028"))
-	Props.box(n, Vector3(8.4, 7.0, 0.1), Vector3(0, 13.4, 0.7), Color("f2efe6"))
-	Props.box(n, Vector3(1.2, 7.0, 0.12), Vector3(0, 13.4, 0.72), Color("c8262f"))
-	Props.box(n, Vector3(8.4, 1.2, 0.12), Vector3(0, 14.2, 0.72), Color("c8262f"))
-	Props.box(n, Vector3(0.05, 1.0, 1.6), Vector3(0, 20.6, 0.5), Color("f2efe6"))
+		kayik.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), bp))
+	DON.gemiler(root, koka, "koka")
+	DON.gemiler(root, kayik, "kayik")
 
 
 ## Galata'nın insanları (tanıklar): rıhtımda tüccarlar ve hamallar, Podesta'nın önünde muhafızlar ve bir noter.
@@ -949,14 +936,37 @@ static func chain(root: Node3D, a: Vector3, b: Vector3, sag := 10.0) -> void:
 	for i in n + 1:
 		var t := float(i) / n
 		pts.append(a.lerp(b, t) + side * sin(t * PI) * sag)
+	var ag := Gemi.Ag.new()
+	var bakla: Array = []
 	for i in n + 1:
 		var q: Vector3 = pts[i]
-		var d := (b - a).normalized()
-		Props.cyl(root, 0.55, 4.6, q + Vector3(0, 0.25, 0), Color("6a4a2a"), Vector3(0, rad_to_deg(atan2(-d.z, d.x)), 90), 8)
+		var nq: Vector3 = pts[mini(i + 1, n)] if i < n else q + (q - (pts[i - 1] as Vector3))
+		var dir := (nq - q).normalized()
+		DON.silindir(ag, q + Vector3(0, 0.22, 0) - dir * 2.3, q + Vector3(0, 0.22, 0) + dir * 2.3, 0.56, 0.5, Color("6a4a2a").darkened(0.06 * (i % 4)), 12)
+		for s: float in [-1.5, 1.5]:
+			DON.silindir(ag, q + Vector3(0, 0.22, 0) + dir * (s - 0.09), q + Vector3(0, 0.22, 0) + dir * (s + 0.09), 0.6, 0.6, Color("35322f"), 12)
 		if i < n:
-			var nq: Vector3 = pts[i + 1]
-			var dir := nq - q
-			Props.box(root, Vector3(dir.length(), 0.18, 0.18), (q + nq) * 0.5 + Vector3(0, 0.75, 0), Color("2a2a2e"), Vector3(0, rad_to_deg(atan2(-dir.z, dir.x)), 0))
+			# Baklalar: bir yatık bir dik, kütükten kütüğe hafif sarkan zincir (tek uzun demir kirişti)
+			var L := q.distance_to(nq)
+			var m := int(L / 0.62)
+			for k in m:
+				var t := (k + 0.5) / m
+				var bas := Basis(dir.cross(Vector3.UP).normalized(), Vector3.UP, dir)
+				if k % 2 == 1:
+					bas = bas * Basis(Vector3(0, 0, 1), PI * 0.5)
+				bakla.append(Transform3D(bas, q.lerp(nq, t) + Vector3(0, 0.84 - 0.7 * sin(t * PI) * minf(L * 0.06, 1.0), 0)))
+	Gemi._koy(root, ag, Gemi._iki_yuz(), "ZincirKutukleri")
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = DON.bakla_ag()
+	mm.instance_count = bakla.size()
+	for k in bakla.size():
+		mm.set_instance_transform(k, bakla[k])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Zincir"
+	mi.multimesh = mm
+	mi.material_override = DON.demir_mat()
+	root.add_child(mi)
 
 
 ## Haliç: ağzında yüzen kütüklere bağlı demir zincir, içeride Hristiyan gemileri; kıyıda iskeleler.
@@ -982,18 +992,8 @@ static func _ship(root: Node3D, p: Vector3, yaw: float, sail: Color, flag: Color
 	n.position = p
 	n.rotation.y = yaw
 	root.add_child(n)
-	Props.box(n, Vector3(3.6, 1.6, 22), Vector3(0, 0.6, 0), Color("4a3222"))
-	Props.prism(n, Vector3(3.6, 1.6, 4), Vector3(0, 0.6, 12.5), Color("4a3222"), Vector3(90, 0, 0))
-	Props.box(n, Vector3(3.2, 0.3, 21), Vector3(0, 1.5, 0), Color("8a6a44"))
-	for k in 10:
-		for sx in [-1, 1]:
-			Props.box(n, Vector3(3.0, 0.12, 0.12), Vector3(sx * 3.2, 0.8, -8.0 + k * 1.8), Color("6a5236"), Vector3(0, 0, sx * -18.0))
-	Props.cyl(n, 0.2, 14.0, Vector3(0, 8.5, 2.0), Color("5a4028"), Vector3.ZERO, 6)
-	Props.prism(n, Vector3(0.1, 11.0, 9.0), Vector3(0, 9.0, 3.0), sail, Vector3(0, 90, 0))
-	# TUR-12: kıç bayrağı kendi direğinde (eskiden direksiz, güvertenin 1,3 m üstünde asılı 5 cm'lik kutu), ince çift
-	# yüzlü, rüzgârda dalgalanır
-	Props.cyl(n, 0.05, 2.75, Vector3(0, 2.95, -9.0), Color("5a4028"), Vector3.ZERO, 5)
-	preload("res://scripts/world/ist/kumas.gd").bayrak(n, Vector3(0, 4.1, -9.0), Vector3.FORWARD, 2.0, 1.2, flag, [], 7)
+	# Yelkeni açık gerçek kadırga (kutu gövde, çubuk kürek ve düz prizma yelkendi); ağlar bütün gemilerde ortak
+	DON.gemiler(n, [Transform3D(Basis.from_scale(Vector3.ONE * 1.35), Vector3(0, -0.35, 0))], "osm_yelken" if flag.is_equal_approx(Color("c8262f")) else "venedik_yelken")
 
 
 ## Boğaz: şehrin burnunun önünde Osmanlı donanması (kırmızı sancaklı kadırgalar), karşıda Asya kıyısı.

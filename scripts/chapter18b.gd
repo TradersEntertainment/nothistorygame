@@ -8,6 +8,7 @@ extends Node3D
 ##   18B.1 Köprüye isabet (en az bir) · 18B.2 Gülleler suya düştü
 ##   --autotest[=miss]   (varsayılan: 18B.1)
 
+const DON := preload("res://scripts/level/donanma.gd")
 const SHOTS := 3
 const WALL_Z := 62.0
 const WALK_Y := 9.6
@@ -84,19 +85,30 @@ func _build() -> void:
 	# Haliç: su, karşıda Osmanlı kıyısı (tepeler, ordugâh, köprü malzemesi, kadırgalar); bu yanda Haliç surları ve şehir
 	Horn.build(self, WALL_Z, Rect2(), Vector2(-20.0, 20.0), 1811, true)
 	World1453.build(self, "horn_bridge", [Rect2(-Horn.WORLD_E, -Horn.WORLD_E, Horn.WORLD_E * 2.0, Horn.WORLD_E + WALL_Z + 3.0)], false)
-	# Köprünün kıyı başı: çalışan ve bekleyen askerler, fıçı yığını
+	# Köprünün kıyı başı: Haliç'in kumsalı burada bir dil gibi suya uzanır (su çizgisi 5 m gerideydi: köprü suda başlıyor, fıçı
+	# istifi ve başındaki adam suyun içinde duruyordu); üstünde kısa iskele ve kalas rampa (18. bölümdeki köprü başı)
+	var kum := Node3D.new()
+	kum.position.y = 0.33
+	add_child(kum)
+	_kum_h = DON.kumsal(kum, -34.0, 34.0, -9.5, 2.4, 0.03 - 0.33, Color("6e5e42"), 18, Color("3b3226"), func(x: float) -> float: return -7.0 * smoothstep(10.0, 30.0, absf(x)))
+	DON.iskele(self, Vector3(0, DECK_Y, 0.5), 5.0, 3.0, [1.3], 18, Color("8a6440"))
+	Props.set_pattern(Props.ramp(self, Vector3(0, kum_y(0.0, -3.4), -3.4), Vector3(0, DECK_Y, -1.0), 4.6, Color.WHITE), Color("8a6440"), "wood")
+	# Çalışan ve bekleyen askerler, fıçı yığını
 	var dd := Dressing.new(1812)
 	for row in 3:
 		for k in 5 - row:
-			dd.cyl(0.4, 1.2, Vector3(-7.5 + k * 0.82 + row * 0.41, 0.4 + row * 0.7, -3.0), Color("7a5634"), Vector3(90, 0, 0), 10)
+			DON.fici_yatik(self, Vector3(-7.5 + k * 0.82 + row * 0.41, kum_y(-6.0, -5.0) + 0.4 + row * 0.7, -5.0), 0.41, 1.2)
+	var ky: Array = []
 	for i in 7:
-		dd.box(Vector3(0.5, 0.1, 3.6), Vector3(6.0, 0.35 + i * 0.12, -3.5), Color("9a7248"))
+		for m in 2:
+			ky.append([Vector3(3.6 - 0.15 * ((i + m) % 3), 0.08, 0.26), Vector3(5.86 + m * 0.28, kum_y(6.0, -5.5) + 0.05 + i * 0.11, -5.5 + 0.06 * sin(i * 2.0 + m)), Color("9a7248").darkened(0.07 * ((i + m) % 4)), Vector3(0, 90.0 + 1.5 * sin(i * 1.7), 0)])
+	preload("res://scripts/level/mutfak.gd").kalaslar(self, ky)
 	dd.build(self)
 	var men: Array = []
 	if not Scenery.HALK0:      # ASCI 44: 2,6 m arayla dizili sekiz kişi yerine üç küme (konuşan, oturan, köprüyü gösteren)
 		var halk: Array = []
 		for i in 3:
-			halk.append_array(Scenery._halk_kumesi(Vector3(-8.5 + i * 7.6, 0.3, -6.4 - (i % 2) * 1.6), [3, 2, 3][i], func(_x: float, _z: float) -> float: return 0.3, 1816 + i, 0.0))
+			halk.append_array(Scenery._halk_kumesi(Vector3(-9.5 + i * 8.6, 0.3, -7.6 - (i % 2) * 1.6), [3, 2, 3][i], func(x: float, z: float) -> float: return kum_y(x, z), 1816 + i, 0.0))
 		Crowd.idle_vary(Crowd.place(self, halk, true, false), {"max_mm": 3, "turn": 0.25})
 	for i in (8 if Scenery.HALK0 else 0):
 		men.append([Transform3D(Basis(Vector3.UP, randf() * TAU), Vector3(-10.0 + i * 2.6, 0.3, -6.0 - (i % 3) * 1.5)), Horn.COATS[i % 6]])
@@ -107,10 +119,20 @@ func _build() -> void:
 		s.position = Vector3(0, 0, BRIDGE_Z0 + SEC_LEN * (i + 0.5))
 		add_child(s)
 		for sx: float in [-1.3, 1.3]:
-			Props.cyl(s, 0.55, 2.2, Vector3(sx, 0.15, 0), Color("7a5634"), Vector3(90, 0, 0), 12)
-		for k in 6:
-			Props.box(s, Vector3(4.2, 0.1, 0.46), Vector3(0, DECK_Y, -1.2 + k * 0.49), Color("9a7248").darkened((k % 3) * 0.06))
+			DON.fici_yatik(s, Vector3(sx, 0.15, 0), 0.57, 2.2)
+		DON.kopru_doseme(s, DECK_Y + 0.005, SEC_LEN, i)
+		for zz: float in [-0.6, 0.6]:
+			var bg := Node3D.new()
+			bg.position = Vector3(0, -0.085, zz)      # döşemenin altında: halat kalasların üstünden çıkmasın
+			s.add_child(bg)
+			DON.kopru_bagi(bg)
+		for sx: float in [-2.15, 2.15]:
+			DON.korkuluk(s, Vector3(sx, DECK_Y, 0), SEC_LEN, 0.9, i * 2 + int(sx > 0.0))
 		sections.append(s)
+	# Martılar: korkuluk dikmelerine ve fıçı istifine konmuş, su üstünde dönen
+	load("res://scripts/level/gulls.gd").make(self, Vector3(-16.0, 0, 34.0), 8, 20.0, 15.0, 181)
+	load("res://scripts/level/gulls.gd").konan(self, [[Vector3(-2.15, DECK_Y + 0.955, BRIDGE_Z0 + SEC_LEN * 5 + 0.06), -1.2], [Vector3(2.15, DECK_Y + 0.955, BRIDGE_Z0 + SEC_LEN * 3 + 0.06), 0.9],
+		[Vector3(-5.86, kum_y(-6.0, -5.0) + 2.62, -5.0), 0.3]], 181)
 	bridge_gun = Node3D.new()
 	bridge_gun.position = Vector3(0, DECK_Y, BRIDGE_Z0 + SEC_LEN * (SECTIONS - 1))
 	add_child(bridge_gun)
@@ -189,6 +211,14 @@ func _build() -> void:
 			cols.append(Garrison.COATS[far.size() % Garrison.COATS.size()])
 			x += randf_range(3.0, 6.5)
 	Garrison.far_men(self, far, cols)
+
+
+var _kum_h: Callable
+
+## Kıyı başının zemini: kumsalın yüzeyi ile Haliç kıyısının (Horn, 0,35) yükseği
+func kum_y(x: float, z: float) -> float:
+	var h := lerpf(0.35, -1.2, clampf((z + 6.0) / 6.0, 0.0, 1.0))
+	return maxf(h, float(_kum_h.call(x, z)) + 0.33) if z > -9.5 else 0.36
 
 
 # ================================================================ akış
