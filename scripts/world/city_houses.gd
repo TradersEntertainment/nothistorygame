@@ -76,6 +76,12 @@ void fragment() {
 		c *= 0.72 + 0.5 * h1(vec2(floor(u / 0.6), floor(wp.y / 0.44))) * ince + 0.25 * (1.0 - ince);
 		c *= 0.7 + 0.5 * gur(vec2(u * 0.35, wp.y * 0.5) + kok.xz);
 		c *= ev3 > 0.78 ? vec3(0.52, 0.72, 0.86) : (ev3 > 0.5 ? vec3(0.74, 0.8, 0.8) : (ev3 > 0.25 ? vec3(1.12, 1.18, 1.1) : vec3(1.0)));
+		// Güneş vuran damlar tek ve çiğ kırmızıydı: yıllanmış kiremit (solmuş turuncu, esmer), her yedi evden birinde boz tahta örtü
+		float lm = dot(c, vec3(0.42, 0.44, 0.14));
+		c = mix(vec3(1.2, 1.0, 0.78) * lm, c, 0.6);
+		if (h1(floor(kok.zx * 2.0) + 71.0) < 0.14) {
+			c = lm * vec3(1.3, 1.16, 0.92) * (0.8 + 0.4 * h1(vec2(floor(u / 0.24), floor(wp.y / 0.5))) * ince);
+		}
 		c = mix(c, vec3(0.10, 0.11, 0.05), (ev3 > 0.5 ? 0.6 : 0.35) * smoothstep(0.55, 0.85, gur(vec2(u, wp.y * 1.4) * 0.6 + kok.zx)));
 	} else if (tur > 0.9) {
 		c *= 0.66 + 0.22 * ev;
