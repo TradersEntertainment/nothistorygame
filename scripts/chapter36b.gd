@@ -168,6 +168,29 @@ func _build_yeni_gecit() -> void:
 		var lad := Ladder.new(boy, 15.0, Color("6a4a2c"))
 		lad.position = Vector3(LANE_X + sx, dip, sur.hendek_z0() + (boy - 0.7) * sin(deg_to_rad(15.0)) + 0.1)
 		add_child(lad)
+	# Gecenin ışık odağı: adamların arasında yere konmuş örtülü fener (yüzler alttan sıcak, sur dibi okunur) ve kapının içinde
+	# asılı kandil. Baskın sessiz: meşale yok. (Giustiniani lacivert karanlıkta tek başına dikiliyordu.)
+	_fener(_yerde(TOPLAN + Vector3(-0.15, 0, 2.95)), 1.5, 8.5)
+	_fener(_yerde(TOPLAN + Vector3(3.6, 0, 1.55)), 1.1, 6.5)
+	_fener(RETURN + Vector3(-0.95, 0.0, 0.12), 0.9, 6.0)
+
+
+## Yere konmuş gemici feneri: model, içinde küçük alev, gölgesiz sıcak ışık
+func _fener(p: Vector3, guc: float, menzil: float) -> void:
+	var f := Node3D.new()
+	add_child(f)
+	f.global_position = p
+	preload("res://scripts/level/mutfak.gd").esya(f, "esya_fener", Vector3.ZERO, Vector3(0.21, 0.36, 0.21), p.x * 50.0)
+	Flame.glow(f, Vector3(0, 0.17, 0), 0.55, 0.8)
+	var l := OmniLight3D.new()
+	l.position = Vector3(0, 0.55, 0)
+	l.light_color = Color("ffab58")
+	l.light_energy = guc
+	l.omni_range = menzil
+	l.omni_attenuation = 1.1
+	f.add_child(l)
+	l.set_meta("base", guc)
+	walls.lights.append(l)
 
 
 func _build_eski_gecit() -> void:
@@ -205,7 +228,11 @@ func _build_ova(oy: float) -> void:
 	var Ortak := preload("res://scripts/level/mutfak.gd")
 	Ortak.kati(self, Vector3(26.0, 0.38, 1.6), Vector3(LANE_X, oy + 0.19, TRENCH_Z - 1.2))
 	preload("res://scripts/level/moloz.gd").toprak_set(self, 26.6, 0.42, 2.0, Vector3(LANE_X, oy, TRENCH_Z - 1.2), earth, 36)
-	Props.box(self, Vector3(26.0, 0.04, 1.4), Vector3(LANE_X, oy + 0.02, TRENCH_Z + 0.4), Color("2a241e"))     # kazılan hendek (koyu)
+	# Kazılan yer: taze, nemli toprak, iki yanında kürekle atılmış sırt (dümdüz koyu bir levhaydı); aralarda toprak öbekleri
+	var Kit := preload("res://scripts/level/karadan_kit.gd")
+	Kit.taze_toprak(self, Vector3(LANE_X, oy, TRENCH_Z + 0.45), Vector2(26.0, 1.9), Color("5e4a36"), 361)
+	for k in 5:
+		preload("res://scripts/level/moloz.gd").topak(self, Vector3(LANE_X - 8.0 + k * 4.0 + 0.3 * sin(k * 2.0), oy, TRENCH_Z + 1.35), 0.55 + 0.1 * (k % 3), Color("5e4a36"), 40 + k)
 	var sp: Array = []
 	for k in 9:
 		var gp := Vector3(LANE_X - 12.0 + k * 3.0, oy + 0.34, TRENCH_Z - 1.2 + 0.08 * sin(k * 2.0))
@@ -215,7 +242,7 @@ func _build_ova(oy: float) -> void:
 	for i in MANTLETS.size():
 		_mantlets.append(_mantlet(MANTLETS[i], i))
 	for k in 3:
-		Night.torch(self, Vector3(LANE_X - 9.0 + k * 9.0, oy, TRENCH_Z + 1.4), 1.8, k == 1)
+		Night.torch(self, Vector3(LANE_X - 9.0 + k * 9.0, oy, TRENCH_Z + 1.4), 1.8, true)      # üçü de aydınlatır: karşı siper uzaktan ışıklı hedef
 	# Kazıcılar (çarpışma başlayınca kalkıp kılıca sarılırlar: yerlerinden WaveRunner'ın rakipleri koşar)
 	for i in 6:
 		var dg := Person.new({"coat": [Color("8a6a4a"), Color("6a4a3a"), Color("7a5a3a")][i % 3], "pants": Color("e8e0d0"), "hat": "turban",
