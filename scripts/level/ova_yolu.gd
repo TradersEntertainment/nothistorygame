@@ -314,7 +314,7 @@ static func _katir(g: Node3D, yl: Callable, tohum: int) -> void:
 	for z: float in [-0.28, 0.14]:
 		Stage.rope(d, Vector3(-0.5, 1.12, z), Vector3(0.0, 1.45, z), -0.03, 0.013)
 		Stage.rope(d, Vector3(0.0, 1.45, z), Vector3(0.5, 1.12, z), -0.03, 0.013)
-	Mutfak.esya(d, "esya/el/esya_hasir_rulo", Vector3(0, 1.36, -0.08), Vector3(0.24, 0.24, 0.95), 0.0)
+	Mutfak.coklu(d, "esya/el/esya_hasir_rulo", [Mutfak.direk(Vector3(0, 1.48, -0.555), Vector3(0, 1.48, 0.395), 0.12, 0.6)])      # modelin uzun ekseni y
 	for i in 3:
 		Mutfak.cuval(g, _v(yl, [0.9, 1.5, 1.15][i], [1.0, 0.85, 1.5][i]), Vector3(0.58, 0.54, 0.5) * ([1.0, 0.9, 1.06][i] as float), i * 65.0 + tohum)
 	Mutfak.esya(g, "esya_sepet", _v(yl, 0.25, 1.35), Vector3(0.5, 0.38, 0.5), tohum * 31.0)

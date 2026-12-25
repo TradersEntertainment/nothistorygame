@@ -36,6 +36,12 @@ static func _v(yl: Callable, x: float, z: float, h := 0.0) -> Vector3:
 	return Vector3(x, float(yl.call(x, z)) + h, z)
 
 
+## Yatık hasır rulosu (modelin uzun ekseni y: kutusuna uzatılınca yan duran yassı bir diske dönüyordu). c: ekseninin ortası
+static func _hasir(g: Node3D, c: Vector3, boy: float, r: float, derece: float) -> void:
+	var y := Vector3(sin(deg_to_rad(derece)), 0, cos(deg_to_rad(derece))) * boy * 0.5
+	Mutfak.coklu(g, "esya/el/esya_hasir_rulo", [Mutfak.direk(c - y, c + y, r, 0.6)])
+
+
 static func patika(p: Node3D, yol: Array, gy: Callable, tohum := 1, nal := true) -> void:
 	if not Mutfak.acik() or yol.size() < 2:
 		return
@@ -80,7 +86,7 @@ static func mola(p: Node3D, q: Vector2, yon: float, gy: Callable, tohum := 1, ki
 	Mutfak.esya(g, "esya/el/esya_corba_kasesi", _v(yl, -ay * 0.62, -0.1, 0.03), Vector3(0.17, 0.07, 0.17), 30.0)
 	Mutfak.esya(g, "esya/el/esya_corba_kasesi", _v(yl, -ay * 0.1, 0.24, 0.03), Vector3(0.17, 0.07, 0.17), 140.0)
 	Mutfak.esya(g, "esya/el/esya_testi", _v(yl, -ay * 1.35, -0.75), Vector3(0.22, 0.38, 0.22), tohum * 40.0)
-	Mutfak.esya(g, "esya/el/esya_hasir_rulo", _v(yl, -ay * 1.15, 0.85, 0.13), Vector3(0.26, 0.26, 1.0), 70.0 + tohum * 9.0)
+	_hasir(g, _v(yl, -ay * 1.15, 0.85, 0.13), 1.0, 0.13, 70.0 + tohum * 9.0)
 	Nature.ground_detail(g, Rect2(-1.9, -1.2, 3.8, 2.7), "straw", 6.0, tohum, yl)
 	var tur: Array = [Scenery._H_ISCI, Scenery._H_YESIL, Scenery._H_AZAP, Scenery._H_KIRMIZI]
 	var l: Array = []
@@ -166,7 +172,7 @@ static func yuk(p: Node3D, q: Vector2, yon: float, gy: Callable, tohum := 1) -> 
 	var b := Mutfak.Boya.new()
 	Mutfak.sepet_dolu(b, _v(yl, ay * 0.55, 0.52), 0.5, 0.34, tohum % 2)
 	b.kur(g, "OnSebze")
-	Mutfak.esya(g, "esya/el/esya_hasir_rulo", _v(yl, ay * 0.85, -0.3, 0.63), Vector3(0.24, 0.24, 0.9), 14.0 * ay + 90.0)
+	_hasir(g, _v(yl, ay * 0.85, -0.3, 0.75), 0.9, 0.12, 14.0 * ay + 90.0)
 	load("res://scripts/level/donanma.gd").kangal(g, _v(yl, -ay * 0.75, 0.62, 0.01), 0.2, 3, 0.02)
 	Mutfak.kati(g, Vector3(1.0, 0.7, 0.9), _v(yl, -ay * 0.25, -0.1, 0.35))
 	Mutfak.kati(g, Vector3(0.95, 0.5, 0.56), sy + Vector3(0, 0.25, 0), 14.0 * ay)
