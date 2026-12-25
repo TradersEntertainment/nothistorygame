@@ -1294,7 +1294,7 @@ static func _perde() -> Vector3:
 ## Işıkta görünen yağmur: bütün açıklığa eşit yağar; her damlanın parlaklığını çevresindeki ışıklar (lamba, vitrin, tamirhane) verir.
 ## Aynı çizimde yere çarpan damlanın sıçraması ve saçaktan damlayan su da var (köşe renginin alfası: 1 yağmur, 0,5 damlayan, 0 sıçrama).
 const YAGMUR_ISIK := """shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_add;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_add, fog_disabled;
 uniform vec4 yer[10];                 // xyz, güç
 uniform vec3 renk[10];
 varying vec3 isik;
@@ -1399,7 +1399,7 @@ static func yagmur_isikli(g: Node3D) -> void:
 
 ## Lambanın altındaki ışık konisi: yağan suyun saçtığı ışık. Dikey eksende göze döner, tek çizim.
 const KONI := """shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_add;
+render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled, blend_add, fog_disabled;
 varying float uz;
 void vertex() {
 	vec3 m = MODEL_MATRIX[3].xyz;

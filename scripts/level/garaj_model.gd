@@ -684,7 +684,7 @@ static func _tepe_lambasi(g: Garage) -> void:
 	c.rings = 18
 	var sh := Shader.new()
 	sh.code = """shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, fog_disabled;
 void fragment() {
 	vec3 n = normalize(NORMAL);
 	float f = pow(1.0 - clamp(dot(n, normalize(VIEW)), 0.0, 1.0), 2.5);
@@ -1198,7 +1198,7 @@ void light() {}"""
 
 ## Çekirdeğin çevresindeki ışıklı hava (kameraya dönük, toplanır; halkaların arkasında kalır)
 const KOD_HALE := """shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabled;
+render_mode unshaded, blend_add, depth_draw_never, shadows_disabled, cull_disabled, fog_disabled;
 void vertex() {
 	float o = length(MODEL_MATRIX[0].xyz);
 	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0] * o, INV_VIEW_MATRIX[1] * o, INV_VIEW_MATRIX[2] * o, MODEL_MATRIX[3]);
