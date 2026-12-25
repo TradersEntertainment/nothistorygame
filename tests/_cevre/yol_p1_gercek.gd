@@ -148,8 +148,17 @@ func _kos() -> void:
 	if hemen:
 		for i in 4:
 			await _bek(2.0)
-			_yaz("çıkışta kart: evre, konum, donuk, ekran, hedef", [Y.evre(), pl.global_position, pl.frozen, n.hud._fade.color.a, n.hud._objective.text])
+			_yaz("çıkışta kart: evre, konum, donuk, ekran, söz, hedef", [Y.evre(), pl.global_position, pl.frozen, n.hud._fade.color.a, n.hud.chain_busy(), n.hud._objective.text])
 			await _cek("p1_6%s_cikis" % "abcd"[i])
+		# Bölümün kendi yürüyüşü: telsiz sürerken otağa yürür; son sözde hedef açılmalı, varınca sahne başlamalı
+		var yv: Vector3 = satir["varis"]["yer"]
+		for ara: Vector3 in [Vector3(-6.0, 0, 1.0), Vector3(4.5, 0, 0.0), Vector3(5.0, 0, -9.0), Vector3(4.0, 0, -17.0), yv]:
+			await _yuru(pl, ara, 1.4, 25.0, func() -> bool: return pl.frozen)
+		_yaz("otağa vardı: konum, söz, hedef", [pl.global_position, n.hud.chain_busy(), n.hud._objective.text])
+		await _kadar(func() -> bool: return pl.frozen, 40.0)
+		_yaz("bölümün sahnesi başladı", [pl.frozen, n.phase])
+		await _bek(1.5)
+		await _cek("p1_7_otag")
 		_yaz("bitti kare=%d" % n_kare)
 		get_tree().quit()
 		return
