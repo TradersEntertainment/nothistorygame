@@ -72,6 +72,11 @@ func _ready() -> void:
 	Audio.voice_space("outdoor")
 	moon = Night.environment(self, 0.008)
 	moon.rotation_degrees = Vector3(-30, 150, 0)
+	# 12 Mayıs gece yarısı ay ince hilaldi ve batmıştı (dolunay 22 Mayıs): ay diski görünmez, gece ışığı aynı kalır
+	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY      # gök malzemesinin kendi çizdiği disk de
+	for c in get_children():
+		if c is SkyBody:
+			(c as SkyBody).visible = false
 	if not eski:
 		_gor = Node3D.new()
 		_gor.name = "BlakGorunus"
@@ -184,6 +189,7 @@ func _korkuluk() -> void:
 			preload("res://scripts/level/zemin.gd").kutu_zemin(m, Color("9a8c70"))
 	if saray:
 		preload("res://scripts/level/savas_alani.gd").pencereler(saray)
+		preload("res://scripts/level/savas_alani.gd").saray_onu(self, WALL_Z0, -16.0)
 
 ## Yürüyüş yolunun korkulukları: dış kenarda (merdiven açıklıkları hariç) ve iç kenarda (merdiven başı hariç)
 func build_guards(gaps: Array, inner_open := true) -> void:
@@ -519,6 +525,15 @@ func _wall_works(skip: Array, rng: RandomNumberGenerator) -> void:
 	var nd := Dressing.new(1207)
 	var zi := WALL_Z0 + 0.55
 	var men: Array = []
+	# Oyuncunun yakınındaki işler (|x| < 36) gerçek eşyayla: kırık atma taşı, sacayağında yağ kazanı, sepette ok demeti ve
+	# korkuluğa yaslı kalkan, demir mangal (küre taş, kütük gibi demet ve havada eğik duran düz kırmızı daire vardı)
+	var MU := preload("res://scripts/level/mutfak.gd")
+	var is_kok := Node3D.new()
+	is_kok.name = "SurIsleri"
+	is_kok.set_meta("no_bake", true)
+	add_child(is_kok)
+	var atma: Array = []
+	var sepet: Array = []
 	var x := -57.0
 	var k := 0
 	while x < 57.0:
@@ -531,7 +546,31 @@ func _wall_works(skip: Array, rng: RandomNumberGenerator) -> void:
 				busy = true
 		if not busy:
 			var y := WALK_Y
-			match k % 5:
+			var tur := k % 5
+			if not eski and absf(x) < 36.0 and tur != 3:
+				var yer := Vector3(x, y, zi)
+				match tur:
+					0:
+						for i in 30:
+							var r := 0.6 * sqrt(rng.randf())
+							var a := rng.randf() * TAU
+							atma.append([yer + Vector3(cos(a) * r * 1.2, 0.3 * maxf(0.0, 1.0 - r / 0.55) * rng.randf_range(0.6, 1.0), sin(a) * r * 0.55), rng.randf_range(0.13, 0.26), false])
+					1:
+						MU.kazan(is_kok, yer + Vector3(0, 0, 0.1), 0.8, k * 40.0, {"icerik": Color(0, 0, 0, 0), "doygunluk": 0.25, "ton": Color(0.42, 0.4, 0.39)})
+						var yag := Props.cyl(is_kok, 0.32, 0.015, yer + Vector3(0, 0.8, 0.1), Color("7a4a16"), Vector3.ZERO, 22)
+						yag.material_override = Props.mat(Color("8a5418"), 0.35, false, "", false)
+					2:
+						for i in 2:
+							var sp := yer + Vector3(-0.45 + i * 0.62, 0.21, -0.02 + 0.06 * i)
+							sepet.append(Transform3D(Basis(Vector3.UP, i * 1.3) * Basis.from_scale(Vector3(0.27, 0.42, 0.27)), sp))
+							var ok: Node3D = BattleExtras.arrow_bundle(is_kok)
+							ok.position = sp + Vector3(0, 0.29, 0)
+							ok.basis = Basis(Vector3.BACK, 0.1 - i * 0.2) * Basis(Vector3.RIGHT, PI * 0.5)
+						MU.kalkan(is_kok, Vector3(x + 1.15, y, WALL_Z0 + 0.44), Vector3.BACK, 0.36, 0.7)
+					4:
+						MU.demir_mangal(is_kok, yer, k + 3).queue_free()      # ışığı yok: yolun meşaleleri yeter, nesne başına ışık sınırı dolmasın
+				tur = 9
+			match tur:
 				0:      # taş yığını (aşağı atılacak)
 					for i in 7:
 						d.ball(rng.randf_range(0.18, 0.3), Vector3(x + rng.randf_range(-0.5, 0.5), y + 0.15 + (i / 4) * 0.25, zi + rng.randf_range(-0.2, 0.25)),
@@ -557,10 +596,14 @@ func _wall_works(skip: Array, rng: RandomNumberGenerator) -> void:
 			k += 1
 		x += rng.randf_range(3.6, 5.2)
 	d.build(self)
+	if not atma.is_empty():
+		preload("res://scripts/level/moloz.gd").serp(is_kok, atma, rng, "Tas_Atma")
+	if not sepet.is_empty():
+		MU.sepetler(is_kok, sepet)
 	Flame.from_glow_boxes(nd.build(self))     # kazanların altındaki ateşler kutu değil alev
 	if not men.is_empty():
 		Garrison.far_men(self, men, Garrison.COATS)
-	# Kulelerde sancaklar (çift başlı kartal: kırmızı üstüne altın) ve kule tepesinde okçular
+	# Kulelerde sancaklar (Palaiologos: kırmızı üstüne altın haç ve dört B) ve kule tepesinde okçular
 	var tm: Array = []
 	for tx: float in TOWERS:
 		var top := WALL_H + 5.0
@@ -573,12 +616,28 @@ func _wall_works(skip: Array, rng: RandomNumberGenerator) -> void:
 			var kb := Node3D.new()
 			kb.position = Vector3(tx, top + 4.8, WALL_Z1 + 1.6)
 			add_child(kb)
-			preload("res://scripts/world/ist/kumas.gd").bayrak(kb, Vector3.ZERO, Vector3.BACK, 2.4, 1.6, Color("8a1a2a"), [], 8, "Sancak")
+			preload("res://scripts/world/ist/kumas.gd").bayrak(kb, Vector3.ZERO, Vector3.BACK, 2.4, 1.6, Color("8a1a2a"), palaiologos(), 8, "Sancak")
 		if absf(tx - quiet_tower) < 1.0:
 			continue
 		for s2: float in [-2.4, 0.0, 2.4]:
 			tm.append(Transform3D(Basis(Vector3.UP, rng.randf_range(-0.3, 0.3)), Vector3(tx + s2, top, WALL_Z1 + 4.4)))
 	Garrison.far_men(self, tm, Garrison.COATS)
+
+
+## Palaiologos sancağının deseni (bayrak yamaları, 0…1; 12b'deki sancağın aynısı): altın haç, dört köşesinde dört B. Direk
+## yanındaki ikisi aynalı: bez iki yüzünden de aynı okunur.
+static func palaiologos() -> Array:
+	var al := Color("e0b030")
+	var out: Array = [[0.0, 0.44, 1.0, 0.56, al], [0.46, 0.0, 0.54, 1.0, al]]
+	for sag: bool in [false, true]:
+		for v0: float in [0.08, 0.64]:
+			for q: Array in [[0.0, 0.0, 0.26, 1.0], [0.0, 0.0, 0.84, 0.16], [0.0, 0.42, 0.84, 0.58], [0.0, 0.84, 0.84, 1.0],
+					[0.74, 0.1, 1.0, 0.44], [0.74, 0.56, 1.0, 0.9]]:
+				var a: float = q[0] if sag else 1.0 - float(q[2])
+				var b: float = q[2] if sag else 1.0 - float(q[0])
+				var u0 := 0.67 if sag else 0.15
+				out.append([u0 + a * 0.18, v0 + float(q[1]) * 0.28, u0 + b * 0.18, v0 + float(q[3]) * 0.28, al])
+	return out
 
 
 ## Sur dibinde kırık hücum merdiveni (yeni set): iki yan direk ve basamaklar, ortasından kırık (bir yarısı 8–14° kalkık,
