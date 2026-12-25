@@ -336,6 +336,7 @@ static func _ayak_izi(parent: Node3D, x: float, z0: float, z1: float, yol: Calla
 ## moloz: kırık sur taşı bol; değilse döküm toprak (az taş, birkaç dal).
 static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, omuz: float, y_al: Callable, taban: Callable, col: Color,
 		ad: String, moloz: bool, yelpaze := 0.0) -> MeshInstance3D:
+	var dolgu := not moloz and ad != "Toprak_Rampa"      # hendeğe doldurulan toprak set (Trakya yolunun rampası eskisi gibi)
 	var tohum := 700 + int(absf(z0) * 7.0) + int(absf(x))
 	var nz := _nz(tohum, 0.45)
 	var ny := _nz(tohum + 3, 0.16)
@@ -361,7 +362,7 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 		var u := absf(xl) / W
 		return y + (nz.get_noise_2d(xl * 2.2, z * 2.2) * 0.1 + 0.015) * kk + (ny.get_noise_2d(xl * 2.0, z * 2.0) * 0.16 * smoothstep(0.35, 0.7, u)) * kk \
 				- (0.09 * smoothstep(W0 * 0.8, W0, absf(xl)) + 0.2 * smoothstep(W0, W0 + 0.5, absf(xl))) * (1.0 - kk) + ny.get_noise_2d(xl * 7.0, z * 7.0) * 0.09 * (1.0 - kk) \
-				- (float(yarik.call(xl, z)) * 0.17 * kk if moloz else 0.0)      # kenarı girintili (pergelle çizilmiş gibiydi)
+				- (float(yarik.call(xl, z)) * (0.17 if moloz else 0.11) * kk if moloz or dolgu else 0.0)      # kenarı girintili (pergelle çizilmiş gibiydi)
 	var ys := PackedFloat32Array()
 	for j in nz_ + 1:
 		var z := lerpf(z0, z1, float(j) / nz_)
@@ -394,6 +395,15 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 				var ton := 0.94 + ny.get_noise_2d(xl * 4.0, z * 4.0) * 0.4
 				renk = Color(renk.r * ton, renk.g * ton, renk.b * ton).srgb_to_linear()
 				renk = Color(minf(renk.r / RAMPA_IPUCU.r, 1.0), minf(renk.g / RAMPA_IPUCU.g, 1.0), minf(renk.b / RAMPA_IPUCU.b, 1.0))
+			elif dolgu:      # sepet sepet dökülmüş toprak: kuru açık, kızıl kil ve nemli koyu yamalar; ortada çiğnenmiş çamur yol
+				var iz: float = float(yol.call(xl, z)) + nz.get_noise_2d(xl * 3.0, z * 3.0) * 0.5
+				var kuru := smoothstep(-0.02, 0.24, nz.get_noise_2d(xl * 0.9 + 70.0, z * 0.7) + nz.get_noise_2d(xl * 3.4, z * 3.0) * 0.2)
+				var kil := smoothstep(0.1, 0.3, nz.get_noise_2d(xl * 0.8 - 90.0, z * 0.9)) * (1.0 - kuru)
+				renk = Color("54452f").lerp(Color("786749"), kuru * 0.85).lerp(Color("6a4a33"), kil * 0.6)
+				renk = renk.lerp(Color("3f3428"), 0.8 * (1.0 - smoothstep(0.35, 1.5, iz)))
+				renk = renk.darkened(0.3 * float(yarik.call(xl, z)))
+				renk = renk.srgb_to_linear()
+				renk = Color(minf(renk.r / RAMPA_IPUCU.r, 1.0), minf(renk.g / RAMPA_IPUCU.g, 1.0), minf(renk.b / RAMPA_IPUCU.b, 1.0))
 			st.set_color(renk)
 			st.add_vertex(Vector3(x + xl, ys[j * (nx + 1) + i], z))
 	for j in nz_:
@@ -414,13 +424,13 @@ static func tumsek(parent: Node3D, x: float, z0: float, z1: float, hw: float, om
 	mi.mesh = st.commit()
 	# Ovanın toprak dili (çakıl, çatlak): eski moloz dokusu eğimde mermer damarı gibi uzuyor, gece açık gri örtü okunuyordu
 	# Moloz rampada ton köşe renginden gelir (ipucu yalnız üst sınır); yuvarlak çakıl dokusu kısılı: her yer aynı çakıl okunuyordu
-	if moloz:
+	if moloz or dolgu:
 		preload("res://scripts/level/zemin.gd").kutu_zemin(mi, RAMPA_IPUCU.linear_to_srgb(), "kusatma", {"c_kaya": Color("574a3a"), "c_cakil": Color("7d705d"), "cakil_carpan": 0.1})
 	else:
 		preload("res://scripts/level/zemin.gd").kutu_zemin(mi, Color("54452f"), "kusatma", {"c_kaya": Color("574a3a")})
 	mi.set_meta("no_walk", true)
 	parent.add_child(mi)
-	if moloz:
+	if moloz or dolgu:
 		_ayak_izi(parent, x, z0, z1, yol, yy, taban, tohum)
 	# taşlar: sırtta küçük kırıklar (yürünen yer), omuz ve eteklerde iri bloklar
 	var rng := RandomNumberGenerator.new()
