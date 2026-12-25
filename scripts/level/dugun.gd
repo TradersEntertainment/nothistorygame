@@ -5,6 +5,7 @@ extends RefCounted
 
 const Ofis := preload("res://scripts/level/ofis.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Kume := preload("res://scripts/level/agac_kume.gd")
 
 const YARI := 10.0            # avlunun yarı eni
 const CERCEVE := Color("ece4d2")
@@ -43,7 +44,7 @@ static func _pencere(o: Ofis, st: SurfaceTool, x: float, y: float, w: float, h: 
 	for s: float in [-1.0, 1.0]:
 		o.kutu(_t(Vector3(x + s * (w * 0.5 - 0.03), y, 0.05)), Vector3(0.075, h, 0.11), 0.012, dogr)
 		o.kutu(_t(Vector3(x, y + s * (h * 0.5 - 0.03), 0.05)), Vector3(w, 0.075, 0.11), 0.012, dogr)
-	o.kutu(_t(Vector3(x, y - 0.1, 0.055)), Vector3(0.055, h - 0.3, 0.07), 0.01, dogr)
+	o.kutu(_t(Vector3(x, y - 0.155, 0.055)), Vector3(0.055, h - 0.41, 0.07), 0.01, dogr)      # orta kayıt vasistasın kaydında biter (ucu camın önünde boşta kalıyordu)
 	o.kutu(_t(Vector3(x, y + h * 0.5 - 0.36, 0.055)), Vector3(w - 0.08, 0.05, 0.07), 0.01, dogr)
 	o.kutu(_t(Vector3(x, y - h * 0.5 - 0.05, 0.09)), Vector3(w + 0.22, 0.065, 0.24), 0.014, Color("d9d3c6"))
 	# söve
@@ -143,6 +144,70 @@ static func siva_mat(renk: Color, olcek: float) -> StandardMaterial3D:
 	return m
 
 
+const AVLU := """shader_type spatial;
+render_mode diffuse_burley, specular_schlick_ggx;
+// Avlu şapı: ano ano ton farkı, saç teli çatlak, derz ve duvar dibi kiri, süpürülüp yıkanmış koyu lekeler; ortada düğünün konfetisi
+uniform sampler2D doku : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+varying vec2 yp;
+float h2(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float g2(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+float fb(vec2 q) { return g2(q) * 0.5 + g2(q * 2.1 + 3.7) * 0.27 + g2(q * 4.3 + 9.1) * 0.15 + g2(q * 8.7) * 0.08; }
+void vertex() { yp = VERTEX.xz; }
+void fragment() {
+	vec2 g = yp / 2.86; vec2 no = floor(g);
+	float ton = h2(no);
+	float l = texture(doku, yp * 0.045).g - 0.68;
+	float k = texture(doku, yp * 0.9 + ton).g - 0.68;
+	float inc = texture(doku, yp * 5.0).g - 0.68;
+	vec3 c = vec3(0.415, 0.368, 0.292) * (0.80 + 0.36 * ton) * mix(vec3(1.0), vec3(1.05, 0.98, 0.88), h2(no + 5.0));
+	c *= 1.0 + l * 0.9 + k * 0.45 + inc * 0.30;
+	vec2 f = abs(fract(g) - 0.5);
+	float e = (0.5 - max(f.x, f.y)) * 2.86;
+	c *= mix(0.72, 1.0, smoothstep(0.0, 0.10 + 0.20 * k, e));
+	// çatlak: bazı anolarda baştan başa tek kırık hat (gürültünün eş çizgisi kıvrılıp kapanan ip gibi duruyordu)
+	float ac = h2(no + 21.0) * 3.1416;
+	vec2 yb = fract(g) - 0.5;
+	float bo = dot(yb, vec2(sin(ac), cos(ac)));
+	float cat = abs(dot(yb, vec2(cos(ac), -sin(ac))) + (h2(no + 31.0) - 0.5) * 0.4 + (g2(vec2(bo * 5.0, ton * 40.0)) - 0.5) * 0.16 + (g2(vec2(bo * 23.0, ton * 70.0)) - 0.5) * 0.035) * 2.86;
+	c *= 1.0 - 0.48 * smoothstep(0.0035 + fwidth(cat), 0.0008, cat) * step(0.55, h2(no + 9.0)) * smoothstep(0.62, 0.35, g2(vec2(bo * 3.0, 8.0 + ton * 9.0)));
+	float leke = smoothstep(0.52, 0.70, fb(yp * 0.42 + 9.0));
+	c *= 1.0 - 0.24 * leke;
+	float nokta = smoothstep(0.55, 0.95, g2(yp * 3.1 + 40.0)) * smoothstep(0.35, 0.80, g2(yp * 7.3));
+	c *= 1.0 - 0.20 * nokta;
+	float dv = 10.0 - max(abs(yp.x), abs(yp.y));
+	c *= mix(0.66, 1.0, smoothstep(0.3, 1.6, dv + l * 2.0));
+	float yk = clamp(1.25 - length(fwidth(yp)) / 0.016, 0.0, 1.0);
+	float yog = 0.34 * exp(-dot(yp - vec2(0.2, -1.8), yp - vec2(0.2, -1.8)) * 0.050) + 0.26 * exp(-dot(yp - vec2(5.8, -6.2), yp - vec2(5.8, -6.2)) * 0.22);
+	yog *= smoothstep(0.30, 0.62, fb(yp * 0.9 + 21.0)) * 1.5;
+	for (int j = 0; j < 2; j++) {
+		float s = j == 0 ? 0.075 : 0.112;
+		vec2 q = yp / s + float(j) * 13.7; vec2 i = floor(q);
+		float r = h2(i + 3.0);
+		if (r < yog) {
+			vec2 u = (fract(q) - 0.5 - 0.25 * (vec2(h2(i + 1.0), h2(i + 2.0)) - 0.5)) * s;
+			float a = h2(i + 4.0) * 6.283; u = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a))) * u;
+			float ic = step(abs(u.x), 0.0065) * step(abs(u.y), 0.0125);
+			float t = h2(i + 6.0);
+			vec3 rk = t < 0.22 ? vec3(0.55, 0.03, 0.03) : t < 0.42 ? vec3(0.75, 0.70, 0.60) : t < 0.60 ? vec3(0.72, 0.42, 0.04) : t < 0.78 ? vec3(0.05, 0.22, 0.48) : t < 0.9 ? vec3(0.06, 0.32, 0.12) : vec3(0.62, 0.16, 0.28);
+			c = mix(c, rk * (0.75 + 0.35 * h2(i + 8.0)), ic * yk);
+		}
+	}
+	ALBEDO = c;
+	ROUGHNESS = mix(0.92, 0.58, leke);
+	SPECULAR = 0.28;
+}
+"""
+static var _avlu_m: ShaderMaterial
+static func _avlu_mat() -> ShaderMaterial:
+	if _avlu_m == null:
+		_avlu_m = ShaderMaterial.new()
+		_avlu_m.shader = Shader.new()
+		_avlu_m.shader.code = AVLU
+		_avlu_m.set_shader_parameter("doku", Dressing.siva_doku())
+	return _avlu_m
+
+
 ## Beton avlu: derzli şap, ortada ızgaralı su gideri, duvar dibinde bordür
 static func zemin(ata: Node3D) -> void:
 	Mutfak.kati(ata, Vector3(20, 0.2, 20), Vector3(0, -0.1, 0))
@@ -151,7 +216,7 @@ static func zemin(ata: Node3D) -> void:
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(20, 20)
 	mi.mesh = pm
-	mi.material_override = duvar_mat(Color("8a8478"), true)
+	mi.material_override = _avlu_mat()
 	mi.set_meta("no_bake", true)
 	ata.add_child(mi)
 	var o := Ofis.new()
@@ -365,6 +430,7 @@ static func masa(ata: Node3D, c: Vector3, s: Vector2, r: RandomNumberGenerator, 
 	k.position = c
 	ata.add_child(k)
 	var o := Ofis.new()
+	o.agac = true
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
 			o.kutu(_t(Vector3(sx * (s.x * 0.5 - 0.12), 0.36, sz * (s.y * 0.5 - 0.1))), Vector3(0.055, 0.72, 0.055), 0.008, Color("7a5434"))
@@ -375,8 +441,8 @@ static func masa(ata: Node3D, c: Vector3, s: Vector2, r: RandomNumberGenerator, 
 	var n := int(s.x / 0.6)
 	for i in n:
 		var x := -s.x * 0.5 + (i + 0.5) * s.x / n
-		o.cay(Vector3(x + r.randf_range(-0.06, 0.06), y, -s.y * 0.24), r.randf() * TAU)
-		o.cay(Vector3(x + 0.12 + r.randf_range(-0.05, 0.05), y, s.y * 0.27), r.randf() * TAU)
+		o.cay(Vector3(x + r.randf_range(-0.06, 0.06), y, -s.y * 0.24), r.randf() * 360.0)
+		o.cay(Vector3(x + 0.12 + r.randf_range(-0.05, 0.05), y, s.y * 0.27), r.randf() * 360.0)
 	for i in n - 1:
 		var x := -s.x * 0.5 + (i + 1.0) * s.x / n
 		_gazoz(o, Vector3(x + r.randf_range(-0.05, 0.05), y, r.randf_range(-0.1, 0.02)), [Color("2f7a44"), Color("c7a35a"), Color("7a3a1c")][r.randi() % 3])
@@ -421,10 +487,11 @@ static func _karanfil(o: Ofis, p: Vector3, r: RandomNumberGenerator) -> void:
 
 ## 1970'lerin tahta sandalyesi (oturak tepesi 0,45)
 static func sandalye(ata: Node3D, p: Vector3, yaw: float) -> void:
-	var g := GModel.koy(ata, "mekan2/tahta_sandalye_1977", p, rad_to_deg(yaw), {"boy": 0.86})
+	var g := Mutfak.esya(ata, "mekan2/tahta_sandalye_1977", p, Vector3(0.44, 0.9, 0.48), rad_to_deg(yaw) - 90.0)      # cadde77.sandalye ile aynı
 	if g != null:
 		return
 	var o := Ofis.new()
+	o.agac = true
 	var t := _t(p, yaw)
 	o.kutu(t * _t(Vector3(0, 0.435, 0)), Vector3(0.4, 0.035, 0.4), 0.012, Color("8a5c36"))
 	for sx: float in [-1.0, 1.0]:
@@ -482,7 +549,15 @@ static func camasir(ata: Node3D, a: Vector3, b: Vector3, r: RandomNumberGenerato
 ## Betonun içinde taş çevrili toprak yatak (ağaç betondan çıkmasın)
 static func agac_dibi(ata: Node3D, p: Vector3, r := 0.85) -> void:
 	var o := Ofis.new()
-	o.torna(_t(p), [[0.0, 0.035], [r * 0.5, 0.05], [r, 0.02], [r, 0.0]], Color("4a3a2a"), 28)
+	o.torna(_t(p), [[r, 0.0], [r, 0.045], [r * 0.72, 0.075], [r * 0.4, 0.13], [0.0, 0.16]], Color("5a4632"), 28)
+	for i in 34:      # toprağın üstünde kesek, çakıl ve dökülmüş yaprak
+		var ka := i * 2.39996
+		var kr := r * sqrt((i + 6.0) / 42.0) * 0.96
+		var ky := lerpf(0.128, 0.05, clampf((kr / r - 0.4) / 0.55, 0.0, 1.0))
+		if i % 3 == 0:
+			o.torna(_t(p + Vector3(cos(ka) * kr, ky + 0.002, sin(ka) * kr), ka * 3.0, Vector3(0.16, 0, 0.12)), [[0.0, 0.0], [0.040, 0.003], [0.012, 0.007], [0.0, 0.007]], [Color("7a6236"), Color("5f5a34"), Color("7e5a34")][(i / 3) % 3], 5)
+		else:
+			o.kutu(_t(p + Vector3(cos(ka) * kr, ky, sin(ka) * kr), ka * 2.0, Vector3(0.2, 0, 0.3)), Vector3(0.05, 0.034, 0.042) * (0.7 + 0.12 * (i % 5)), 0.014, Color("6b563e").darkened(0.09 * (i % 4)))
 	for i in 15:
 		var a := i * TAU / 15.0
 		o.kutu(_t(p + Vector3(cos(a) * (r + 0.06), 0.05, sin(a) * (r + 0.06)), -a + PI * 0.5), Vector3(0.36, 0.15, 0.15), 0.025, Color("b3aa98").darkened(0.07 * (i % 3)))
@@ -515,3 +590,79 @@ static func hoparlor(ata: Node3D, p: Vector3, h := 4.2) -> void:
 		o.torna(t, [[0.0, -0.12], [0.06, -0.12], [0.065, 0.0], [0.035, 0.02], [0.045, 0.16], [0.09, 0.3], [0.19, 0.42], [0.2, 0.425], [0.185, 0.415], [0.08, 0.29], [0.03, 0.14], [0.0, 0.12]], Color("9aa29c"), 22)
 	o.kur(ata)
 	Mutfak.kati(ata, Vector3(0.3, h, 0.3), p + Vector3(0, h * 0.5, 0))
+
+
+## Avlunun çınarı: kalın, kabuğu alacalı pul pul dökülen gövde, kıvrılarak incelen dallar, uçlarında yaprak kümeleri.
+## (Kitteki ağacın düz boru dalları kesik uçlarıyla yaprağın dışına çıkıyordu.) Çarpışması yok: çağıran kurar
+static func cinar(ata: Node3D, p: Vector3, boy := 6.0) -> void:
+	var g := Kume.Ag.new()
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 1977
+	var tep := Vector3(0.10, boy * 0.36, -0.06)
+	_dal(g, Vector3(0, -0.15, 0), Vector3(-0.09, boy * 0.20, 0.05), tep, 0.30, 0.185, 64, 40)
+	var ob: Array = []
+	for i in 9:      # ana dallar: gövdenin tepesinden dışa ve yukarı
+		var a := i * 2.39996 + 0.4
+		var dis := Vector3(cos(a), 0, sin(a))
+		var ust := i % 3 == 0
+		var uc := tep + dis * (boy * (0.13 if ust else 0.255)) + Vector3(0, boy * (0.42 if ust else rn.randf_range(0.17, 0.30)), 0)
+		var bas := tep - Vector3(0, 0.10 + 0.07 * (i % 4), 0)
+		_dal(g, bas, bas + dis * boy * 0.09 + Vector3(0, boy * (0.16 if ust else 0.07), 0), uc, 0.115 if ust else 0.092, 0.012, 14, 9)
+		ob.append([uc, boy * (0.165 if ust else 0.150)])
+		for q in 2:      # yan sürgün
+			var y := a + (0.75 if q == 0 else -0.65)
+			var orta := bas.lerp(uc, 0.55) + dis * 0.05
+			var uc2 := orta + Vector3(cos(y), 0.55 + 0.3 * q, sin(y)) * boy * 0.125
+			_dal(g, orta, orta.lerp(uc2, 0.5) + Vector3(0, 0.06, 0), uc2, 0.034, 0.007, 8, 6)
+			ob.append([uc2 + Vector3(0, 0.08, 0), boy * 0.105])
+	var orta_t := tep + Vector3(0, boy * 0.28, 0)
+	var alt := Color("2c4220")
+	var ust_r := Color("86a04c")
+	for o: Array in ob:
+		var m: Vector3 = o[0]
+		var r: float = o[1]
+		g.cekirdek(m + Vector3(0, r * 0.12, 0), Vector3(r * 0.60, r * 0.50, r * 0.60), alt.darkened(0.25), 0.5)
+		var N := int(16.0 + r * 34.0)
+		for i in N:
+			var y := 1.0 - 2.0 * (i + 0.5) / N
+			var a: float = i * 2.39996 + rn.randf_range(-0.3, 0.3)
+			var d := Vector3(cos(a) * sqrt(1.0 - y * y), y, sin(a) * sqrt(1.0 - y * y))
+			var yatik := (d + Vector3(rn.randf_range(-0.8, 0.8), rn.randf_range(-0.5, 0.6), rn.randf_range(-0.8, 0.8))).normalized()
+			var yan := yatik.cross(Vector3.UP if absf(yatik.y) < 0.92 else Vector3.RIGHT).normalized().rotated(yatik, rn.randf() * TAU)
+			g.kart(m + d * Vector3(r, r * 0.82, r) * rn.randf_range(0.62, 0.95), d, yan, yatik.cross(yan), r * rn.randf_range(0.42, 0.60), alt, ust_r.lerp(Color("a3a552"), rn.randf() * 0.4), orta_t, 0.9)
+	var mi := MeshInstance3D.new()
+	mi.name = "Cinar"
+	mi.mesh = g.bitir(Kume.mat())
+	mi.position = p
+	mi.set_meta("no_bake", true)
+	ata.add_child(mi)
+
+
+## Eğri, incelen dal: a → c, b denetim noktası; kabuk çınar gibi alacalı (kül, krem, zeytin pullar)
+static func _dal(g: Kume.Ag, a: Vector3, b: Vector3, c: Vector3, ra: float, rb: float, halka: int, seg: int) -> void:
+	var i0 := g.v.size()
+	var x := Vector3.ZERO
+	for j in halka + 1:
+		var t := float(j) / halka
+		var o := a.lerp(b, t).lerp(b.lerp(c, t), t)
+		var y := (b - a).lerp(c - b, t).normalized()
+		if j == 0:
+			x = y.cross(Vector3.FORWARD if absf(y.z) < 0.9 else Vector3.UP).normalized()
+		x = (x - y * x.dot(y)).normalized()
+		var z := x.cross(y)
+		for i in seg:
+			var an := TAU * i / seg
+			var d := x * cos(an) + z * sin(an)
+			var pn := sin(an * 3.0 + t * 7.0 + a.x * 9.0) * 0.5 + sin(an * 2.0 - t * 11.0 + 1.7) * 0.5
+			var r := lerpf(ra, rb, pow(t, 0.8)) * (1.0 + 0.055 * pn + (0.55 * pow(1.0 - minf(t * 4.5, 1.0), 2.0) * (0.75 + 0.35 * sin(an * 4.0 + 0.6)) if ra > 0.2 else 0.0))
+			var kx := an + 0.55 * sin(t * 19.0 + an * 2.0) + 0.3 * sin(t * 47.0 - an)      # eğrilmiş alan: pullar düzenli benek gibi dizilmesin
+			var ks := sin(kx * 3.0 + t * 17.0) + 0.9 * sin(kx * 5.0 - t * 29.0 + 2.0) + 0.7 * sin(kx * 2.0 + t * 53.0 + 4.0)
+			# pul pul: komşu tonlar yumuşak geçer, koyu ile açık yan yana gelip kaplan postuna dönmez
+			var rk := Color("9d957a").lerp(Color("b5ab8b"), smoothstep(0.2, 1.1, ks)).lerp(Color("878066"), smoothstep(-0.5, -1.6, ks))
+			g.nokta(o + d * r, d, rk.darkened(0.25 * (1.0 - smoothstep(0.0, 0.10, t)) if ra > 0.2 else 0.10), Vector2.ZERO, 0.0, 0.25 * t if ra < 0.2 else 0.0)
+	for j in halka:
+		for i in seg:
+			var p0 := i0 + j * seg + i
+			var q0 := i0 + j * seg + (i + 1) % seg
+			for k: int in [p0, p0 + seg, q0, q0, p0 + seg, q0 + seg]:
+				g.ix.append(k)

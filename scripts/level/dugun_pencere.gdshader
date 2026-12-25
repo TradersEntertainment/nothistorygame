@@ -32,13 +32,23 @@ void fragment() {
 	ic = mix(ic, duv * 0.3, cer);
 	vec3 kum = mix(vec3(0.96, 0.86, 0.66), vec3(0.93, 0.74, 0.52), h(t + 7.0));
 	vec3 acik = mix(ic, kum * pile * (0.55 + 0.5 * par), max(perde * 0.86, firfir));
-	vec3 kar = mix(vec3(0.035, 0.045, 0.07), vec3(0.16, 0.17, 0.2) * pile, max(perde * tul * 0.8, firfir));
+	// karanlık oda: tül avlunun ılık ışığını alır, ortası koyu; camda karşı cephe ve ampul dizisi yansır
+	vec3 kar = mix(vec3(0.030, 0.030, 0.036) * (1.3 - 0.6 * u.y), vec3(0.34, 0.29, 0.23) * pile, max(max(perde, 0.25 * step(0.5, h(t + 9.0))) * tul, firfir) * 0.85);
+	vec3 yan_isik = vec3(0.0);
+	for (int k = 0; k < 6; k++) {
+		float q = float(k);
+		vec2 m = vec2(fract(h(t + 11.0) + q * 0.19), 0.24 + 0.10 * cos((q / 5.0 - 0.5) * 2.6) + 0.05 * h(t + 12.0));
+		vec2 dd = (u - m) * vec2(1.0, 1.25);
+		yan_isik += vec3(1.0, 0.66, 0.32) * exp(-dot(dd, dd) * 2600.0) * 0.85;
+	}
+	vec2 kc = abs(fract(vec2(u.x * 2.0 + h(t + 13.0), u.y * 1.7)) - 0.5);
+	yan_isik += vec3(0.30, 0.17, 0.07) * step(max(kc.x * 1.4, kc.y), 0.20) * 0.16 * step(0.4, h(t + 14.0 + floor(u.x * 2.0 + h(t + 13.0))));
 	if (v_c.b > 0.5) {
 		float buz = 0.95;
 		acik = mix(acik, duv * (0.55 + 0.5 * par), 0.45) * buz;
 	}
 	ALBEDO = mix(kar, acik * 0.35, isik);
-	EMISSION = acik * isik * 1.35;
+	EMISSION = acik * isik * 1.35 + yan_isik * (1.0 - isik);
 	ROUGHNESS = 0.14;
 	if (isik > 0.25 && isik < 0.7) {      // gündüz: içerisi karanlık, tül aydınlık, camda göğün yansıması
 		vec3 g = mix(vec3(0.045, 0.05, 0.06), vec3(0.74, 0.71, 0.64) * pile, max(perde * tul, firfir) * 0.9);

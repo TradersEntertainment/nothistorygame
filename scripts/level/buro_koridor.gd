@@ -322,6 +322,7 @@ static func lambalar(b: Node3D, yerler: Array) -> void:
 
 static func kirisler(b: Node3D) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var c := Color("4a2c1c")
 	for i in 17:
 		var z := -0.5 - 5.0 * i

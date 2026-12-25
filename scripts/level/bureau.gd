@@ -1563,7 +1563,8 @@ func _build_corridor() -> void:
 		for d in DOORS:
 			if int(d[0]) == side:
 				gaps.append([float(d[1]) + 0.52, float(d[1]) - 0.52])
-				_wall(Vector3(0.2, COR_H - 2.34, 1.04), Vector3(side * (COR_W / 2 + 0.1), 2.34 + (COR_H - 2.34) / 2.0, float(d[1])), C_COR_WALL)
+				# iki yanda 3 cm duvarın içine girer, yarım milim geride (desen dünya ölçüsünde, çakışan yüz aynı renk): tam birleşince kapının üstünde saç teli gibi siyah dikiş görünüyordu
+				_wall(Vector3(0.2, COR_H - 2.34, 1.10), Vector3(side * (COR_W / 2 + 0.1004), 2.34 + (COR_H - 2.34) / 2.0, float(d[1])), C_COR_WALL)
 		gaps.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
 		for seg in _solid_ranges(0.0, z1, gaps):
 			_cor_wall(side, seg[0], seg[1])

@@ -15,6 +15,7 @@ extends Node3D
 ##   1977'de, T3; sicil_*: dosyaya kuşatma sayfaları konur; recruit_bad: kötü sicille öneri)
 ## Nihat raporu masasında yazar: masanın arkasından dolaşıp sandalyesine oturur, daktilonun başında kalır.
 
+const Esya := preload("res://scripts/level/buro_esya.gd")
 var bureau: Bureau
 var player: Player
 var hud: Hud
@@ -135,8 +136,12 @@ func _waiting_room() -> void:
 	tolga_npc.rotation.y = -PI / 2.0
 	tolga_npc.look_target = player
 	add_child(tolga_npc)
-	Props.box(self, Vector3(0.5, 0.45, 2.4), Vector3(1.55, 0.22, -46.0), Color("6a4a30"))
-	Props.label(self, "4.582.119", Vector3(1.9, 2.3, -46.0), 40, Color("ffd08a"), Vector3(0, -90, 0), 1.2)
+	if Esya.acik():
+		Esya.bank(self, Vector3(1.57, 0, -45.6), -90.0, 2.4)
+		Esya.numarator(self, Vector3(2.0, 2.3, -46.0), -90.0, 1.5, 0.42)
+	else:
+		Props.box(self, Vector3(0.5, 0.45, 2.4), Vector3(1.55, 0.22, -46.0), Color("6a4a30"))
+	Props.label(self, "4.582.119", Vector3(1.878 if Esya.acik() else 1.9, 2.3, -46.0), 40, Color("ffd08a"), Vector3(0, -90, 0), 1.2)
 	tolga_npc.rig.activity = "sit"
 	_waiting_crowd()
 	Audio.ambience("crowd_camp")        # her çağdan sıra bekleyenlerin uğultusu (yalnız floresan vardı)
@@ -248,8 +253,12 @@ func _mufide_at_door() -> void:
 ## ("Burada biri 1204'ten beri bekliyormuş"); karşı bankta bir keşiş, peçeli bir kadın, 1920'lerden şapkalı bir adam.
 ## Duvarda numaratör: şu an 117. Tolga 4.582.119.
 func _waiting_crowd() -> void:
-	Props.box(self, Vector3(0.5, 0.45, 2.6), Vector3(1.55, 0.22, -50.0), Color("6a4a30"))
-	Props.box(self, Vector3(0.5, 0.45, 2.6), Vector3(-1.55, 0.22, -49.4), Color("6a4a30"))
+	if Esya.acik():
+		Esya.bank(self, Vector3(1.57, 0, -50.0), -90.0, 2.6)
+		Esya.bank(self, Vector3(-1.57, 0, -49.4), 90.0, 2.6)
+	else:
+		Props.box(self, Vector3(0.5, 0.45, 2.6), Vector3(1.55, 0.22, -50.0), Color("6a4a30"))
+		Props.box(self, Vector3(0.5, 0.45, 2.6), Vector3(-1.55, 0.22, -49.4), Color("6a4a30"))
 	var who := [
 		[Vector3(1.4, 0, -44.9), -PI / 2.0, {"coat": Color("e8e4d8"), "pants": Color("7a7a80"), "hat": "helm", "beard": true, "skin": Color("e8c0a0")}, "cross"],
 		[Vector3(1.4, 0, -49.3), -PI / 2.0, {"coat": Color("3a3028"), "robe": Color("3a3028"), "pants": Color("3a3028"), "hat": "hood", "beard": true, "skin": Color("d8b090")}, ""],
@@ -266,20 +275,29 @@ func _waiting_crowd() -> void:
 		p.rotation.y = e[1]
 		p.set_meta("no_talk", true)
 		add_child(p)
-		p.rig.activity = "sit"
+		p.set_activity("sit")      # yalnız rig'e yazılınca gazete eline verilen adam ayağa kalkıp bankın içinde duruyordu
 		match e[3]:
 			"cross" when not (load("res://scripts/npc/g_deri.gd") as GDScript).acik():      # modelli şövalyenin cüppesinde haç zaten dikili
 				Props.box(p, Vector3(0.07, 0.4, 0.02), Vector3(0, 1.05, 0.25), Color("b3262d"))
 				Props.box(p, Vector3(0.26, 0.07, 0.02), Vector3(0, 1.13, 0.25), Color("b3262d"))
 			"paper":
 				var pp := Node3D.new()
-				Props.box(pp, Vector3(0.36, 0.26, 0.01), Vector3.ZERO, Color("f4f1ea"))
-				EsyaModel.k38(pp, "esya_gazete", EsyaModel.GAZETE_YAN)
-				p.hold_item(pp, true)
+				Esya.gazete_el(pp, 14)
+				# Gazete, adam yerine oturunca eline geçer: eşya gövdeyi kilitliyor, oturuş yarım kalıp bankın içinde ayakta duruyordu
+				pp.visible = false
+				p.add_child(pp)
+				get_tree().create_timer(1.4).timeout.connect(func() -> void:
+					if is_instance_valid(p) and is_instance_valid(pp):
+						pp.visible = true
+						p.hold_item(pp, true))
 	# Numaratör: kırmızı rakamlar, siyah kutu
-	Props.box(self, Vector3(0.1, 0.5, 1.2), Vector3(-1.9, 2.4, -44.8), Color("15171c"))
-	Props.label(self, "117", Vector3(-1.84, 2.4, -44.8), 64, Color("ff3a2a"), Vector3(0, 90, 0), 0.9)
-	Props.label(self, "ŞU ANKİ NUMARA", Vector3(-1.84, 2.8, -44.8), 22, Color("f2e6c9"), Vector3(0, 90, 0), 1.2)
+	if Esya.acik():
+		Esya.numarator(self, Vector3(-2.0, 2.62, -44.8), 90.0, 1.2, 0.5)      # duvar lambasının üstünde (abajuru rakamların önüne giriyordu)
+		Esya.levha(self, Vector3(-1.996, 3.0, -44.8), 90.0, 1.24, 0.17)
+	else:
+		Props.box(self, Vector3(0.1, 0.5, 1.2), Vector3(-1.9, 2.4, -44.8), Color("15171c"))
+	Props.label(self, "117", Vector3(-1.878, 2.62, -44.8) if Esya.acik() else Vector3(-1.84, 2.4, -44.8), 64, Color("ff3a2a"), Vector3(0, 90, 0), 0.9)
+	Props.label(self, "ŞU ANKİ NUMARA", Vector3(-1.972, 3.0, -44.8) if Esya.acik() else Vector3(-1.84, 2.8, -44.8), 22, Color("f2e6c9"), Vector3(0, 90, 0), 1.2)
 
 
 func _desk() -> void:

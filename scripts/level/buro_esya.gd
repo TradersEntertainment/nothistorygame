@@ -119,6 +119,7 @@ static func _raptiye(o: Ofis, xf: Transform3D, renk: Color) -> void:
 static func pano(b: Node3D, p: Vector3, yaw: float, kagitlar: Array, ipler := false, serit := false) -> void:
 	var t := _t(p, yaw)
 	var o := Ofis.new()
+	o.agac = true
 	var st := _bas()
 	var W := 0.98
 	var H := 0.74
@@ -470,7 +471,7 @@ static func cay_tezgahi(b: Node3D, x: float, y: float) -> void:
 	for i in 4:
 		o.cay(Vector3(x + 0.02 * (i % 2), y, -5.30 - 0.15 * i), 40.0 + i * 25.0)
 	# bakır tepsi, içinde boş bardaklar
-	o.torna(_t(Vector3(x + 0.18, y, -5.98)), [[0.0, 0.004], [0.150, 0.004], [0.168, 0.018], [0.172, 0.018], [0.156, 0.0], [0.0, 0.0]], Color("bc6e3c"), 40, "metal")
+	o.torna(_t(Vector3(x + 0.18, y, -5.98)), [[0.0, 0.0], [0.156, 0.0], [0.172, 0.018], [0.168, 0.018], [0.150, 0.004], [0.0, 0.004]], Color("bc6e3c"), 40, "metal")
 	for k in 5:
 		var a := k * TAU / 5.0
 		var q := Vector3(x + 0.18 + cos(a) * 0.09, y + 0.004, -5.98 + sin(a) * 0.09)
@@ -487,6 +488,7 @@ static func cay_tezgahi(b: Node3D, x: float, y: float) -> void:
 ## Arka duvar: teneke çay kutuları (konsollu raf), kara tahta fiyat levhası, takvim. x: duvarın iç yüzü
 static func cay_duvari(b: Node3D, x: float) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var st := _bas()
 	var t := _t(Vector3(x, 0, 0), -90.0)      # yerel +z odaya (−x), yerel x = dünya z
 	var ry := 1.25
@@ -543,6 +545,62 @@ static func gazete(mi: MeshInstance3D) -> void:
 		sayfa(st, x * _t(Vector3(0, 0, 0.004)) if s < 0.0 else x * _t(Vector3(0, 0, -0.004), 180.0), "gazete", Vector2(0.40, 0.50), 0.02, 0.022 * -s)
 	mi.mesh = st.commit()
 	mi.material_override = kagit_mal()
+
+
+## Elde okunan katlı gazete: üst üste üç yaprak, ortası hafif çukur, iki yüzü baskılı (başlık, manşet, resim, sütunlar).
+## Kitteki gazete koyu gri bir levhaydı; okuyan adam tablet tutuyor gibi duruyordu. Yazılar mürekkep çizgisi: okunur söz yok
+static func gazete_el(n: Node3D, tohum := 1) -> void:
+	var o := Ofis.new()
+	var b := 0.55
+	var kg := Color("e4dcc8")
+	for k in 3:
+		o.kutu(Transform3D(Basis(Vector3.BACK, 0.014 * (k - 1)), Vector3(0.002 * (k - 1), 0.002 * (1 - k), 0.0034 * (k - 1))), Vector3(0.40, 0.29, 0.0026), 0.0011, kg.darkened(0.06 * absf(k - 1.0)), "mat", Vector2(b, 0.0), 8)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 53 + tohum
+	var s := o._al("mat")
+	var mur := Color("3a3733")
+	for y: float in [-1.0, 1.0]:
+		var bas := func(x0: float, x1: float, y0: float, y1: float, c: Color) -> void:
+			var N := maxi(1, ceili((x1 - x0) / 0.05))
+			for i in N:
+				var q: Array = []
+				var m: Array = []
+				for w: Vector2 in [Vector2(i, 0), Vector2(i + 1, 0), Vector2(i + 1, 1), Vector2(i, 1)]:
+					var x := lerpf(x0, x1, w.x / N)
+					q.append(Vector3(x * y, lerpf(y0, y1, w.y), b * x * x + y * 0.0062))
+					m.append(Vector3(-2.0 * b * x * y, 0, 1).normalized() * y)
+				o._ucgen(s, [q[0], q[1], q[2]], [m[0], m[1], m[2]], c)
+				o._ucgen(s, [q[0], q[2], q[3]], [m[0], m[2], m[3]], c)
+		var satir := func(x0: float, x1: float, yy: float, kal: float, c: Color) -> void:      # kelime kelime kesik satır
+			var x := x0
+			while x < x1 - kal:
+				var w := minf(kal * rn.randf_range(1.6, 5.0), x1 - x)
+				bas.call(x, x + w, yy, yy + kal, c)
+				x += w + kal * 0.7
+		if y > 0.0:
+			bas.call(-0.186, -0.070, 0.098, 0.134, Color("a8322a"))
+			satir.call(-0.178, -0.078, 0.108, 0.016, kg)
+			satir.call(-0.058, 0.186, 0.114, 0.014, mur)
+			satir.call(-0.058, 0.120, 0.099, 0.005, mur.lightened(0.2))
+		else:
+			satir.call(-0.186, 0.186, 0.116, 0.011, mur)
+		bas.call(-0.186, 0.186, 0.0915, 0.0930, mur)
+		satir.call(-0.186, 0.186, 0.066, 0.016, mur)
+		var rx := -0.186 if y > 0.0 else 0.0
+		bas.call(rx, rx + 0.180, -0.050, 0.052, Color("8d887c"))      # resim: gök, ufuk, iki koyu kütle
+		bas.call(rx + 0.004, rx + 0.176, -0.046, -0.012, Color("56524a"))
+		bas.call(rx + 0.030, rx + 0.062, -0.040, 0.026, Color("2f2d2a"))
+		bas.call(rx + 0.096, rx + 0.150, -0.034, 0.010, Color("3d3a35"))
+		for k in 4:
+			var x0 := -0.186 + k * 0.0945
+			var ust := 0.052
+			if x0 >= rx - 0.02 and x0 < rx + 0.16:
+				ust = -0.058
+			var yy := ust
+			while yy > -0.134:
+				bas.call(x0, x0 + 0.0865 * (1.0 if rn.randf() < 0.8 else rn.randf_range(0.4, 0.8)), yy, yy + 0.0030, mur.lightened(0.28))
+				yy -= 0.0072
+	o.kur(n)
 
 
 ## Çelik arşiv rafı ve kolileri: delikli köşebent dikmeler, kıvrık kenarlı raflar, çapraz gergi; bantlı, etiketli koliler.
@@ -644,6 +702,7 @@ static func _raf_esyasi(o: Ofis, p: Vector3, no: int) -> void:
 ## Cam fanuslu müze kaidesi: mermer taban ve başlık silmesi, kadife yastık, telefon, pirinç levha. p: zemin
 static func fanus(b: Node3D, p: Vector3) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var mr := Color("d9d3c4")
 	o.golge(p, 0.0, 0.56, 0.56, 0.6, 0.18)
 	for q: Array in [[0.05, 0.66, 0.10], [0.125, 0.60, 0.05], [0.875, 0.60, 0.05], [0.945, 0.67, 0.09]]:
@@ -760,6 +819,7 @@ static func sandalet(b: Node3D, p: Vector3) -> void:
 ## Tel kafes: sandık üstünde, saman yataklı, içinde tavuk. p: zemin
 static func kafes(b: Node3D, p: Vector3) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var s := Vector3(0.90, 0.50, 0.62)
 	sandik(o, p, s, Color("6e4c30"))
 	var y0 := s.y + 0.016
@@ -906,6 +966,7 @@ static func hoparlor(b: Node3D, p: Vector3, yaw: float) -> void:
 ## Kayıt masası: ceviz, pano yüzlü, pirinç kulplu; yazıcı -z tarafında oturur, ön yüz +z (yaw)
 static func kayit_masasi(b: Node3D, p: Vector3, yaw: float, w: float) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var t := _t(p, yaw)
 	var c := Color("5c3822")
 	o.golge(p, yaw, w, 0.50, 0.55, 0.16)
@@ -928,6 +989,7 @@ static func kayit_masasi(b: Node3D, p: Vector3, yaw: float, w: float) -> void:
 ## dosyalar. Tutamaklar y 0.98, z ±0.46 (Zeki'nin elleri oraya göre)
 static func araba(c: Node3D) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var kr := KROM
 	for sx: float in [-0.24, 0.24]:
 		for sz: float in [-0.44, 0.44]:
@@ -951,7 +1013,7 @@ static func araba(c: Node3D) -> void:
 	for g in 5:
 		o.cay(Vector3(-0.15 + (g % 3) * 0.13, 0.788, -0.33 + (g / 3) * 0.12), g * 40.0)
 	# alt raf: simit tepsisi
-	o.torna(_t(Vector3(-0.02, 0.284, -0.23)), [[0.0, 0.004], [0.165, 0.004], [0.178, 0.020], [0.182, 0.020], [0.170, 0.0], [0.0, 0.0]], Color("b8743a"), 28, "parlak")
+	o.torna(_t(Vector3(-0.02, 0.284, -0.23)), [[0.0, 0.0], [0.170, 0.0], [0.182, 0.020], [0.178, 0.020], [0.165, 0.004], [0.0, 0.004]], Color("b8743a"), 28, "parlak")
 	for k in 9:
 		var a := k * TAU / 5.0
 		var m := _t(Vector3(-0.02 + cos(a) * (0.085 if k < 5 else 0.05), 0.303 + 0.026 * (k / 5), -0.23 + sin(a) * (0.085 if k < 5 else 0.05)), k * 50.0, Vector3(4 * (k % 3), 0, 3 * (k % 2)))
@@ -986,6 +1048,7 @@ static func ceket(b: Node3D, p: Vector3, yaw: float, renk: Color) -> void:
 ## Teşkilat şeması: pervazlı büyük levha. p: duvar yüzü
 static func sema(b: Node3D, p: Vector3, yaw: float) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var st := _bas()
 	var t := _t(p, yaw)
 	o.golge_x(t * _one(Vector3(0, -0.02, 0.004)), 1.60, 1.10, 0.45, 0.07)
@@ -1000,6 +1063,7 @@ static func sema(b: Node3D, p: Vector3, yaw: float) -> void:
 ## Yönetmelik levhaları: kabartma pirinç plakalar, vidalı. yerler: [z, y, renk]
 static func yonetmelik(b: Node3D, x: float, yerler: Array) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var orta := Vector3.ZERO
 	for q: Array in yerler:
 		var t := _t(Vector3(x, q[1], q[0]), -90.0)
@@ -1093,6 +1157,7 @@ static func asansor_kanadi(kanat: Node3D, dis: float) -> void:
 ## Asansörün tarih paneli: pirinç gövde, vidalar, kol yatağı ve kırmızı topuzlu kol. p: duvar yüzü, önü +x
 static func tarih_paneli(b: Node3D, cark: Node3D, p: Vector3) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var t := _t(p, 90.0)
 	o.golge_x(t * _one(Vector3(0, -0.02, 0.003)), 0.50, 0.68, 0.5, 0.06)
 	o.kutu(t * _t(Vector3(0, 0, 0.036)), Vector3(0.50, 0.68, 0.072), 0.022, PIRINC, "metal")
@@ -1126,6 +1191,7 @@ static func tarih_paneli(b: Node3D, cark: Node3D, p: Vector3) -> void:
 ## Başdenetçi masasının yüzü: yan aynalar, tablalı pervazlar, süpürgelik (gövde katıları Bureau'nun)
 static func basdenetci(dr: Node3D) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var c := Color("5c3822")
 	o.golge(Vector3(0, 0, 0), 0.0, 2.3, 1.05, 0.55, 0.2)
 	o.kutu(_t(Vector3(0, 0.842, 0)), Vector3(2.44, 0.012, 1.14), 0.005, c.lightened(0.10), "parlak")
@@ -1183,6 +1249,7 @@ static func bitki(b: Node3D, p: Vector3, boy: float, tohum: int) -> void:
 ## Çıtalı ahşap bekleme bankı: döküm ayaklar, yuvarlatılmış çıtalar. p: oturak ortasının yerdeki izi, yaw: baktığı yön (+z)
 static func bank(b: Node3D, p: Vector3, yaw: float, boy: float) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var t := _t(p, yaw)
 	var c := Color("7d5432")
 	var d := Color("26282b")
@@ -1255,6 +1322,7 @@ static func kilim(b: Node3D, en: float, boy: float) -> void:
 ## Bodrum kapağı: demir çemberli kalaslar, menteşeler, halka kulp. 1,1 x 0,9 m, yerelde y 0 = zemin
 static func bodrum_kapagi(b: Node3D) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var c := Color("5a4230")
 	o.kutu(_t(Vector3(0, 0.006, 0)), Vector3(1.10, 0.012, 0.92), 0.004, Color("131214"))
 	for i in 6:
@@ -1386,6 +1454,7 @@ static func saha_kapisi(b: Node3D) -> void:
 ## Üç ayaklı tahta tabure (oturak tepesi h)
 static func tabure(b: Node3D, p: Vector3, h := 0.42) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var c := Color("7a5030")
 	o.golge(p, 0.0, 0.30, 0.30, 0.5, 0.12)
 	o.torna(_t(p + Vector3(0, h - 0.038, 0)), [[0.0, 0.0], [0.172, 0.0], [0.184, 0.010], [0.186, 0.026], [0.176, 0.036], [0.120, 0.034], [0.0, 0.030]], c, 28, "parlak")
@@ -1401,6 +1470,7 @@ static func tabure(b: Node3D, p: Vector3, h := 0.42) -> void:
 ## Üç ayaklı küçük sehpa, dantel örtü, ince belli çay(lar). bos: bardaklar boş
 static func cay_sehpasi(b: Node3D, p: Vector3, iki := false) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var c := Color("6b4428")
 	o.golge(p, 0.0, 0.34, 0.34, 0.5, 0.12)
 	o.torna(_t(p + Vector3(0, 0.540, 0)), [[0.0, 0.0], [0.190, 0.0], [0.202, 0.008], [0.204, 0.018], [0.194, 0.026], [0.0, 0.025]], c, 32, "parlak")
@@ -1446,6 +1516,7 @@ static func dosya(b: Node3D, p: Vector3, yaw: float, en := 0.36, boy := 0.26, re
 ## Tezgâh altından çekilmiş çekmece: açık kutu, içinde eski kâğıtlar ve sararmış zarf. p: ortası; yüzü +x
 static func cekmece(b: Node3D, p: Vector3) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var c := Color("7a5030")
 	o.kutu(_t(p + Vector3(0, -0.060, 0)), Vector3(0.48, 0.012, 0.46), 0.003, c.darkened(0.3))
 	for s: float in [-1.0, 1.0]:
@@ -1760,6 +1831,7 @@ static func _dort(o: Ofis, tur: String, t: Transform3D, p: Array, n: Array, c: C
 
 ## Önü pahlı levha, arka yüzü yok (yüzlerce kez tekrarlanan çekmece yüzü için az üçgen). Yerelde +Z'ye bakar
 static func _pahli(o: Ofis, t: Transform3D, w: float, h: float, d: float, r: float, c: Color, tur := "mat") -> void:
+	tur = o._ag(tur, c, t, Vector3(w, h, d))
 	var a: Array = [Vector3(-w, -h, 0) * 0.5, Vector3(w, -h, 0) * 0.5, Vector3(w, h, 0) * 0.5, Vector3(-w, h, 0) * 0.5]
 	var ic: Array = []
 	for q: Vector3 in a:
@@ -1774,6 +1846,7 @@ static func _pahli(o: Ofis, t: Transform3D, w: float, h: float, d: float, r: flo
 		_dort(o, tur, t, [a[i] + e, a[j] + e, ic[j], ic[i]], [eg, eg, eg, eg], c.lightened(0.06))
 	var z := Vector3.BACK
 	_dort(o, tur, t, ic, [z, z, z, z], c)
+	o._ax = Vector3.ZERO
 
 
 ## Kartoteks çekmecesinin yüzü: boyalı sac, pirinç etiket yuvası ve kart, çukur pirinç kulp
@@ -1912,6 +1985,7 @@ static func arsivin_arsivi(d: Node3D, w: float, h: float) -> void:
 ## Raylı arşiv merdiveni (kayan düğümün altında): ceviz yanlar, yuvarlak basamaklar, sahanlık, pirinç kancalar, tekerler
 static func arsiv_merdiveni(rig: Node3D) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var eg := Basis(Vector3.BACK, deg_to_rad(6.0))
 	for s: float in [-0.33, 0.33]:
 		o.kutu(Transform3D(eg, Vector3(-0.14, 1.37, s)), Vector3(0.066, 2.66, 0.030), 0.010, CEVIZ, "parlak")
@@ -1933,6 +2007,7 @@ static func arsiv_merdiveni(rig: Node3D) -> void:
 ## Odanın sabit parçaları: pirinç üst ray ve ayakları, yer rayı, demir çıkış kapısı, dosyanın durduğu kürsü
 static func arsiv_sabit(b: Node3D, kursu: Vector3) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	o.boru(Vector3(-6.755, 2.75, -23.40), Vector3(-6.755, 2.75, -14.20), 0.017, PIRINC, "metal", 14)
 	for k in 9:
 		var z := -23.2 + k * 1.10
@@ -1987,6 +2062,7 @@ static func arsiv_sabit(b: Node3D, kursu: Vector3) -> void:
 ## arması. p: kapının dibi (duvar yüzü), kapı yaw yönüne bakar; geniş 1,9, yüksek 3 m. İsim levhası alınlıkta (y 2,51)
 static func mudur_kapisi(b: Node3D, p: Vector3, yaw: float) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var t := _t(p, yaw) * Transform3D(Basis.from_scale(Vector3(0.92, 0.90, 1.0)), Vector3.ZERO)      # niş 2,0 m geniş, açıklık 2,72 m yüksek
 	var k1 := Color("8a5638")
 	var k2 := Color("9c6644")
@@ -2114,6 +2190,7 @@ static func aski_borusu(b: Node3D, a: Vector3, c: Vector3, tavan: float) -> void
 ## Duvar rafı: ceviz tahta, pirinç kenar, dökme konsollar. p: tahtanın ortası, duvar yaw yönünün tersinde
 static func duvar_rafi(b: Node3D, p: Vector3, yaw: float, en: float, derin: float) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var t := _t(p, yaw)
 	o.kutu(t, Vector3(en, 0.036, derin), 0.010, CEVIZ, "parlak")
 	o.kutu(t * _t(Vector3(0, 0, derin * 0.5 + 0.002)), Vector3(en - 0.02, 0.014, 0.008), 0.003, PIRINC, "metal")

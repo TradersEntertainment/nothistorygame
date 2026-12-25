@@ -143,19 +143,144 @@ func _build_street() -> void:
 
 
 ## Zaman Bürosu'nun gri minibüsü (Bölüm 5'tekinin aynısı), projektörüyle.
+## Minibüs modelinin boyası ve camları. Model tek renk kil gibiydi: içi dışı bej, camı yok, arka penceresi boyalı, lastiği gri.
+## Ölçüler modelin kendi biriminden (ön +x, boy 1 birim); vn_ öneki ortak ışık kodundaki kısa adlarla çakışmasın diye
+const VAN_BOYA := """shader_type spatial;
+uniform sampler2D vn_doku : source_color, filter_linear_mipmap;
+varying vec3 vn_yer;
+void vertex() { vn_yer = VERTEX; }
+void fragment() {
+	vec3 vn_t = texture(vn_doku, UV).rgb;
+	float vn_yan = abs(vn_yer.z);
+	float vn_l = dot(vn_t, vec3(0.33));
+	bool vn_isik = vn_t.r > vn_t.b * 1.6 && vn_t.r > 0.10;
+	vec3 vn_k = mix(vec3(vn_l), vn_t, 0.35) * vec3(1.28, 1.38, 1.50);
+	float vn_pur = 0.34;
+	float vn_par = 0.55;
+	// kapı ve panel aralıkları biraz koyulaşır, etek çamurludur
+	vn_k *= mix(0.62, 1.0, smoothstep(0.045, 0.13, vn_l));
+	float vn_kir = smoothstep(-0.05, -0.16, vn_yer.y + 0.012 * sin(vn_yer.x * 47.0) * sin(vn_yer.x * 21.0 + 1.0));
+	vn_k = mix(vn_k, vec3(0.115, 0.100, 0.082), vn_kir * 0.55);
+	vn_pur = mix(vn_pur, 0.8, vn_kir);
+	if (vn_yan > 0.150 && vn_yer.y > -0.031 && vn_yer.y < -0.016 && vn_yer.x > -0.455 && vn_yer.x < 0.43) { vn_k = vec3(0.030, 0.075, 0.190); }
+	if ((vn_yer.x > 0.415 && vn_yer.y < -0.088) || (vn_yer.x < -0.438 && vn_yer.y < -0.083) || (vn_yer.y < -0.142)) { vn_k = vec3(0.040, 0.042, 0.046) * (0.6 + vn_l * 1.6); vn_pur = 0.72; vn_par = 0.35; }
+	if (vn_yer.x > 0.455 && vn_yer.y > -0.066 && vn_yer.y < -0.004) { vn_k = vn_t; }      // ızgara ve farlar kendi dokusu
+	if (vn_isik) { vn_k = vn_t * 1.15; vn_pur = 0.22; }
+	// tekerlek: kara lastik, çelik jant
+	vec2 vn_d1 = vn_yer.xy - vec2(-0.2605, -0.160);
+	vec2 vn_d2 = vn_yer.xy - vec2(0.2555, -0.162);
+	float vn_r = min(length(vn_d1), length(vn_d2));
+	if (vn_r < 0.0835 && vn_yan > 0.150 && vn_yan < 0.2145) {
+		vn_k = vn_r > 0.0475 ? vec3(0.022, 0.022, 0.024) * (0.7 + 0.5 * smoothstep(0.050, 0.075, vn_r)) : vn_t * 1.25;
+		vn_pur = vn_r > 0.0475 ? 0.85 : 0.42;
+	}
+	// iç: karanlık döşeme (dışarıyla aynı bejdi)
+	float vn_en = 0.207 - 0.205 * max(vn_yer.y - 0.05, 0.0) - 0.0035;
+	if (vn_yer.y > 0.058 && vn_yer.y < 0.196 && vn_yan < vn_en - 0.004 && vn_yer.x > -0.452 && vn_yer.x < 0.262 + (0.19 - vn_yer.y) * 0.80) { vn_k = vn_t * 0.16; vn_pur = 0.9; vn_par = 0.2; }
+	// arka cam
+	if (vn_yer.x < -0.445 && vn_yer.y > 0.079 && vn_yer.y < 0.1815 - vn_yan * 0.04 && vn_yan < 0.1435 - (vn_yer.y - 0.079) * 0.07) {
+		vn_k = vec3(0.022, 0.028, 0.034);
+		vn_pur = 0.10;
+		vn_par = 0.75;
+	}
+	ALBEDO = vn_k;
+	ROUGHNESS = vn_pur;
+	SPECULAR = vn_par;
+}
+"""
+## Cam: koyu, gökyüzünü ve sokağın ışığını eğik bakınca yansıtır; içeride koltuk başı seçilir gibi
+const VAN_CAM := """shader_type spatial;
+varying vec3 vn_yer;
+void vertex() { vn_yer = VERTEX; }
+void fragment() {
+	float vn_f = pow(1.0 - clamp(dot(normalize(NORMAL), VIEW), 0.0, 1.0), 3.0);
+	float vn_serit = smoothstep(0.020, 0.0, abs(fract((vn_yer.x + vn_yer.y * 0.9) * 3.1) - 0.45) - 0.06);
+	vec3 vn_k = mix(vec3(0.034, 0.041, 0.052), vec3(0.150, 0.172, 0.208), smoothstep(0.05, 0.19, vn_yer.y));
+	vn_k += vec3(0.05, 0.055, 0.062) * vn_serit * smoothstep(0.06, 0.16, vn_yer.y);
+	ALBEDO = mix(vn_k, vec3(0.20, 0.22, 0.26), vn_f * 0.7) * COLOR.rgb;
+	ROUGHNESS = 0.07;
+	SPECULAR = 0.8;
+}
+"""
+static var _van_mt: Dictionary = {}
+
+
+## Boyayı verir, camları takar; dönen: model biriminden minibüsün yereline dönüşüm
+static func _van_giydir(kok: Node3D, van: Node3D) -> Transform3D:
+	var mi: MeshInstance3D = null
+	for c: Node in kok.find_children("*", "MeshInstance3D", true, false):
+		mi = c as MeshInstance3D
+		break
+	if mi == null or mi.mesh == null:
+		return Transform3D()
+	var xf := Transform3D()
+	var d: Node = mi
+	while d != null and d != van:
+		xf = (d as Node3D).transform * xf
+		d = d.get_parent()
+	if _van_mt.is_empty():
+		for k: Array in [["boya", VAN_BOYA], ["cam", VAN_CAM]]:
+			var m := ShaderMaterial.new()
+			m.shader = Shader.new()
+			m.shader.code = k[1]
+			_van_mt[k[0]] = m
+	var es := mi.get_active_material(0) as BaseMaterial3D
+	if es != null and es.albedo_texture != null:
+		var by: ShaderMaterial = _van_mt["boya"]
+		by.set_shader_parameter("vn_doku", es.albedo_texture)
+		by.next_pass = es.next_pass
+		mi.set_surface_override_material(0, by)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dort := func(q: Array, nn: Vector3, c: Color) -> void:
+		var ters: bool = ((q[1] as Vector3) - (q[0] as Vector3)).cross((q[2] as Vector3) - (q[0] as Vector3)).dot(nn) > 0.0
+		for i: int in ([0, 2, 1, 0, 3, 2] if ters else [0, 1, 2, 0, 2, 3]):
+			st.set_normal(nn)
+			st.set_color(c)
+			st.add_vertex(q[i])
+	var yz := func(x: float, y: float, pay: float) -> float: return 0.1768 + (0.18 - y) * 0.15 - maxf(x - 0.12, 0.0) * 0.05 + pay
+	for s: float in [-1.0, 1.0]:
+		var nn := Vector3(0, 0.15, s).normalized()
+		# arka yan cam (dışta, bütün açıklığı örter) ve ortasındaki sürgü çıtası
+		dort.call([Vector3(-0.421, 0.0545, s * yz.call(-0.42, 0.0545, 0.0016)), Vector3(0.0625, 0.0545, s * yz.call(0.06, 0.0545, 0.0016)), Vector3(0.0625, 0.1795, s * yz.call(0.06, 0.1795, 0.0016)), Vector3(-0.408, 0.1795, s * yz.call(-0.4, 0.1795, 0.0016))], nn, Color.WHITE)
+		for cx: float in [-0.056, -0.205]:
+			dort.call([Vector3(cx - 0.006, 0.0545, s * yz.call(cx, 0.0545, 0.0026)), Vector3(cx + 0.006, 0.0545, s * yz.call(cx, 0.0545, 0.0026)), Vector3(cx + 0.006, 0.1795, s * yz.call(cx, 0.1795, 0.0026)), Vector3(cx - 0.006, 0.1795, s * yz.call(cx, 0.1795, 0.0026))], nn, Color(0.25, 0.25, 0.25))
+		# ön kapı camı: çerçevenin içinde
+		dort.call([Vector3(0.132, 0.058, s * yz.call(0.132, 0.058, -0.003)), Vector3(0.303, 0.058, s * yz.call(0.303, 0.058, -0.003)), Vector3(0.245, 0.183, s * yz.call(0.245, 0.183, -0.003)), Vector3(0.124, 0.183, s * yz.call(0.124, 0.183, -0.003))], nn, Color.WHITE)
+	# ön cam: ortası bombeli
+	var on := func(y: float, z: float) -> Vector3: return Vector3(0.267 + (0.19 - y) * 0.80 - 0.30 * z * z, y, z)
+	for k in 6:
+		var a := -1.0 + k / 3.0
+		var b := a + 1.0 / 3.0
+		dort.call([on.call(0.064, a * 0.166), on.call(0.064, b * 0.166), on.call(0.193, b * 0.151), on.call(0.193, a * 0.151)], Vector3(0.78, 0.62, (a + b) * 0.09).normalized(), Color.WHITE)
+	var cm := MeshInstance3D.new()
+	cm.name = "VanCam"
+	cm.mesh = st.commit()
+	cm.material_override = _van_mt["cam"]
+	cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cm.set_meta("no_walk", true)
+	cm.set_meta("no_bake", true)
+	mi.add_child(cm)
+	return xf
+
+
 static func build_van(parent: Node3D, pos: Vector3, rot_y: float) -> Node3D:
 	var van := Node3D.new()
 	van.position = pos
 	van.rotation_degrees.y = rot_y
 	parent.add_child(van)
 	# G26: gri minibüs G-modeli (önü +z; kasanın iki yanında büro yazısı); çarpışma aynı kutu
-	if GModel.koy(van, "istanbul2026_gri_minibus", Vector3(0, 0, 0.4), 180.0, {"on": "+x", "ayak": Vector2(2.0, 5.3), "boy": 2.3, "kat": "metal", "gece": true}) != null:
-		for side in [-1, 1]:
-			# G26b: yazı camın değil kasanın gövde panelinin üstünde (y 0,6–0,9; DÜZELTME 22)
-			var tx2 := Props.label(van, TranslationServer.translate("UI_SIGN8_VAN"), Vector3(side * 1.02, 0.84, -0.2), 40, Color("1d2330"), Vector3(0, 90 * side, 0), 2.2)
-			tx2.double_sided = false
-			var tx3 := Props.label(van, TranslationServer.translate("UI_SIGN8_VAN_SUB"), Vector3(side * 1.02, 0.64, -0.2), 22, Color("3a3f48"), Vector3(0, 90 * side, 0), 1.8)
-			tx3.double_sided = false
+	var vm := GModel.koy(van, "istanbul2026_gri_minibus", Vector3(0, 0, 0.4), 180.0, {"on": "+x", "ayak": Vector2(2.0, 5.3), "boy": 2.3, "kat": "metal", "gece": true})
+	if vm != null:
+		var vx := _van_giydir(vm, van)
+		for side: int in [-1, 1]:
+			# G26b: yazı camın değil kasanın gövde panelinin üstünde (DÜZELTME 22). Yer model ölçüsünden: yazı kasanın 12 cm açığında duruyor,
+			# başı arka çamurluğun üstüne biniyordu; şimdi iki tekerlek arasındaki düz sacda
+			for y: Array in [["UI_SIGN8_VAN", -0.0625, 0.2102, 40, "18233c", 1.30], ["UI_SIGN8_VAN_SUB", -0.0985, 0.2098, 22, "2a3142", 1.10]]:
+				var a: Vector3 = vx * Vector3(-0.004, y[1], y[2] + 0.0008)
+				var b: Vector3 = vx * Vector3(-0.004, y[1], -float(y[2]) - 0.0008)
+				var yp := a if signf(a.x) == signf(side) else b
+				Props.label(van, TranslationServer.translate(y[0]), yp, y[3], Color(String(y[4])), Vector3(0, 90 * side, 0), y[5]).double_sided = false
 		var colm := Props.solid(van, Vector3(1.9, 2.0, 5.4), Vector3(0, 1.0, 0.4), Color(0, 0, 0, 0))
 		colm.get_child(0).visible = false
 		return van

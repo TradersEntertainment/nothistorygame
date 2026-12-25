@@ -95,6 +95,7 @@ static func sutun(b: Node3D, o: Ofis, p: Vector3) -> void:
 ## Kabuğun ayrıntısı: lento, korniş, tavan kirişleri, dev pencerenin doğraması, pencere altı sedir, aplikler, bankolar
 static func kabuk(b: Node3D) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	for cz: float in [-38.5, -42.5, -46.5, -50.5, -54.5]:
 		sutun(b, o, Vector3(2.0, 0, cz))
 	# lento: üç kademe, altın çizgi
@@ -368,6 +369,7 @@ static func _bez(kok: Vector3, d: Vector3, r: float, a0: float, a1: float, n: in
 
 static func bobin(b: Node3D, cp: Vector3) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	o.torna(_t(cp), [[0.52, 0.0], [0.54, 0.05], [0.5, 0.09], [0.48, 0.22], [0.52, 0.26], [0.52, 0.3], [0.0, 0.3]], CEVIZ, 36)
 	o.torna(_t(cp), [[0.505, 0.1], [0.51, 0.115], [0.5, 0.13]], PIRINC, 36, "metal")
 	for k in 7:      # birincil sarım: huni gibi açılan bakır boru
@@ -387,7 +389,7 @@ static func bobin(b: Node3D, cp: Vector3) -> void:
 		var a := TAU * k / 12.0 - PI * 0.5
 		hal.append([0.27 + cos(a) * 0.095, 1.78 + sin(a) * 0.095])
 	o.torna(_t(cp), hal, Color("c4c9d0"), 40, "parlak")
-	o.torna(_t(cp), [[0.19, 1.77], [0.0, 1.76]], Color("9aa0a8"), 24, "parlak")
+	o.torna(_t(cp), [[0.0, 1.76], [0.19, 1.77]], Color("9aa0a8"), 24, "parlak")
 	o.torna(_t(cp), [[0.19, 1.79], [0.0, 1.8]], Color("9aa0a8"), 24, "parlak")
 	o.torna(_t(cp), [[0.03, 1.79], [0.03, 1.87], [0.06, 1.885], [0.08, 1.91], [0.092, 1.945], [0.092, 1.98], [0.08, 2.012], [0.055, 2.037], [0.025, 2.05], [0.0, 2.052]], PIRINC, 32, "metal")
 	_levha(o, cp + Vector3(0.0, 0, 0.75), 0.0)
@@ -404,6 +406,7 @@ static func _levha(o: Ofis, p: Vector3, yaw: float) -> void:
 
 static func gramofon(b: Node3D, gp: Vector3, disk: Node3D) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	o.kutu(_t(gp + Vector3(0, 0.735, 0)), Vector3(0.66, 0.035, 0.56), 0.012, CEVIZ)
 	o.kutu(_t(gp + Vector3(0, 0.67, 0)), Vector3(0.56, 0.1, 0.46), 0.012, CEVIZ_K)
 	for x: float in [-0.25, 0.25]:
@@ -457,6 +460,7 @@ static func saksi(b: Node3D, tp: Vector3) -> void:
 
 static func kum_kasa(b: Node3D, hp: Vector3) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	for y: float in [0.0, 2.2]:
 		o.torna(_t(hp + Vector3(0, y, 0)), [[0.52, 0.0], [0.56, 0.03], [0.56, 0.06], [0.5, 0.09], [0.48, 0.11], [0.0, 0.11]], CEVIZ, 36)
 		o.torna(_t(hp + Vector3(0, y + 0.045, 0)), [[0.558, -0.012], [0.57, 0.0], [0.558, 0.012]], PIRINC, 36, "metal")
@@ -491,6 +495,7 @@ static func kum(n: Node3D, ust: bool) -> void:
 
 static func duvar_saati(b: Node3D, c: Vector3, kol: Node3D, i: int) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	var y := Transform3D(Basis(Vector3.RIGHT, PI * 0.5), c + Vector3(0, 0, -0.03))
 	o.torna(y, [[0.6, 0.0], [0.62, 0.04], [0.6, 0.075], [0.55, 0.085], [0.52, 0.06], [0.505, 0.05]], [PIRINC, Color("a9743a"), Color("b9bcc0"), PIRINC, Color("8a5a34")][i], 44, "parlak")
 	o.torna(y, [[0.51, 0.048], [0.0, 0.05]], Color("f3eddc"), 44)
@@ -522,6 +527,7 @@ static func ip(b: Node3D, p: Array) -> void:
 ## Sarmal maketin masası: oymalı ayak, kalın ceviz tabla, çuha, pirinç kenar
 static func maket_masasi(b: Node3D, c: Vector3) -> void:
 	var o := Ofis.new()
+	o.agac = true
 	o.torna(_t(c), [[1.24, 0.0], [1.26, 0.07], [1.18, 0.12], [1.12, 0.16], [1.1, 0.72], [1.18, 0.78], [1.28, 0.84], [1.3, 0.9]], CEVIZ_K, 64)
 	for k in 16:
 		var y := Basis(Vector3.UP, TAU * (k + 0.5) / 16.0)

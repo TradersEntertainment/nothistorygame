@@ -49,11 +49,9 @@ static func malzeme(tur: String) -> Material:
 		m.vertex_color_is_srgb = true
 		m.roughness = {"mat": 0.82, "parlak": 0.32, "cam": 0.08, "golge": 1.0, "ahsap": 0.42}[tur]
 		m.metallic_specular = {"mat": 0.35, "parlak": 0.6, "cam": 0.7, "golge": 0.0, "ahsap": 0.45}[tur]
-		if tur == "ahsap":      # cilalı ağaç: damar dokusu köşe rengiyle çarpılır (yerel üç düzlem izdüşümü, damar dikey)
+		if tur == "ahsap":      # cilalı ağaç: damar dokusu köşe rengiyle çarpılır, damar parçanın uzun ekseni boyunca (UV: _damar)
 			m.albedo_texture = Props.agac_doku()
-			m.albedo_color = Color(1.12, 1.12, 1.12)
-			m.uv1_triplanar = true
-			m.uv1_scale = Props.AGAC_OLCEK[1]
+			m.albedo_color = Color(1.14, 1.14, 1.14)
 			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		if tur == "cam":
 			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -81,13 +79,70 @@ func kur(ebeveyn: Node3D) -> void:
 
 # ---------------------------------------------------------------- temel ağlar
 
+## Ağaç damarı: agac = true yapılan yığında ceviz, meşe renkli parçalar "ahsap" malzemesine geçer (plastik gibi düz kahverengiydi).
+## Yalnız mobilya kuran işlevlerde açılır; şapka, çanta gibi kahverengi eşya etkilenmez
+var agac := false
+var _ax := Vector3.ZERO          # damarın yönü (parçanın uzun ekseni); sıfırsa UV yazılmaz
+var _ao := Vector3.ZERO
+var _kay := Vector2.ZERO         # parçadan parçaya değişen başlangıç: yan yana iki tahta aynı damarı taşımaz
+var _tor := false
+var _ters := Transform3D.IDENTITY
+
+
+static func agac_renk(c: Color) -> bool:
+	var t := c.h * 360.0
+	return t >= 14.0 and t <= 36.0 and c.s >= 0.15 and c.s <= 0.75 and c.v >= 0.12 and c.v <= 0.66
+
+
+func _ag(tur: String, renk: Color, xf: Transform3D, boy: Vector3, donuk := false) -> String:
+	_ax = Vector3.ZERO
+	if tur != "ahsap":
+		if not agac or not tur in ["mat", "parlak"] or boy[boy.max_axis_index()] < 0.10 or not agac_renk(renk):
+			return tur
+	_ax = xf.basis[1 if donuk else boy.max_axis_index()].normalized()
+	_ao = xf.origin
+	_kay = Vector2(fposmod(_ao.dot(Vector3(3.17, 5.71, 2.39)), 1.0), fposmod(_ao.dot(Vector3(7.13, 2.93, 4.47)), 1.0))
+	_tor = donuk
+	if donuk:
+		_ters = xf.affine_inverse()
+	return "ahsap"
+
+
+func _damar(p: Array, n: Vector3) -> Array:
+	var r: Array = []
+	if _tor:
+		var ilk := INF
+		for q: Vector3 in p:
+			var y := _ters * q
+			var a := atan2(y.z, y.x)
+			a = a if ilk == INF else ilk + wrapf(a - ilk, -PI, PI)
+			if ilk == INF:
+				ilk = a
+			r.append(Vector2((q - _ao).dot(_ax) * 0.32 + _kay.x, a * 0.14 + _kay.y))
+		return r
+	var c := n.cross(_ax)
+	var u := _ax
+	var k := 0.32
+	if c.length() < 0.35:      # uç kesiti: enine damar
+		u = n.cross(Vector3.UP if absf(n.y) < 0.9 else Vector3.RIGHT).normalized()
+		c = n.cross(u)
+		k = 2.6
+	c = c.normalized()
+	for q: Vector3 in p:
+		r.append(Vector2((q - _ao).dot(u) * k + _kay.x, (q - _ao).dot(c) * 2.6 + _kay.y))
+	return r
+
+
 func _ucgen(s: SurfaceTool, p: Array, n: Array, c: Color) -> void:
 	# ön yüz saat yönü: köşe sırası normale göre düzeltilir
 	var g: Vector3 = ((p[1] as Vector3) - p[0]).cross((p[2] as Vector3) - p[0])
 	if g.length_squared() < 1e-14:
 		return
 	var ters := g.dot((n[0] as Vector3) + n[1] + n[2]) > 0.0
+	var uv: Array = [] if _ax == Vector3.ZERO else _damar(p, ((n[0] as Vector3) + n[1] + n[2]).normalized())
 	for i: int in ([0, 2, 1] if ters else [0, 1, 2]):
+		if not uv.is_empty():
+			s.set_uv(uv[i])
 		s.set_color(c)
 		s.set_normal(n[i])
 		s.add_vertex(p[i])
@@ -95,6 +150,7 @@ func _ucgen(s: SurfaceTool, p: Array, n: Array, c: Color) -> void:
 
 ## Kenarı yuvarlatılmış kutu. bukum: x² ile z'ye (sırtlık, ekran), y² ile z'ye eğrilik; bol: eğrilik için ara kesit sayısı
 func kutu(xf: Transform3D, boy: Vector3, r: float, renk: Color, tur := "mat", bukum := Vector2.ZERO, bol := 1) -> void:
+	tur = _ag(tur, renk, xf, boy)
 	var s := _al(tur)
 	var h := boy * 0.5
 	r = minf(r, minf(h.x, minf(h.y, h.z)) * 0.98)
@@ -129,10 +185,12 @@ func kutu(xf: Transform3D, boy: Vector3, r: float, renk: Color, tur := "mat", bu
 						ns.append(nb * n)
 					_ucgen(s, [ps[0], ps[1], ps[2]], [ns[0], ns[1], ns[2]], renk)
 					_ucgen(s, [ps[0], ps[2], ps[3]], [ns[0], ns[2], ns[3]], renk)
+	_ax = Vector3.ZERO
 
 
 ## Çevrilmiş kesit: prof = [[yarıçap, y], …] aşağıdan yukarı (dış yüz)
 func torna(xf: Transform3D, prof: Array, renk: Color, n := 14, tur := "mat") -> void:
+	tur = _ag(tur, renk, xf, Vector3(0, float(prof[-1][1]) - float(prof[0][1]), 0), true)
 	var s := _al(tur)
 	var nb := xf.basis.orthonormalized()
 	# Kesitin yön vektörleri: 40 dereceden az kırılan komşu dilimler yumuşak geçer (bardak, çan, çaydanlık kuşak kuşaktı)
@@ -166,6 +224,7 @@ func torna(xf: Transform3D, prof: Array, renk: Color, n := 14, tur := "mat") -> 
 			var p3 := xf * (d0 * float(b[0]) + Vector3.UP * float(b[1]))
 			_ucgen(s, [p0, p1, p2], [n0, n1, n2], renk)
 			_ucgen(s, [p0, p2, p3], [n0, n2, n3], renk)
+	_ax = Vector3.ZERO
 
 
 ## İki nokta arası boru
