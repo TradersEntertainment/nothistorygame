@@ -197,7 +197,9 @@ func _yer_ver(e: float, goz: Transform3D) -> void:
 ## Başlığın kenarı (Hud.fez) gözün önündedir: kamera gökteyken görünmez, göze girerken gelir. visible bölümün durumudur, ellenmez
 func _fes(v: float) -> void:
 	if is_instance_valid(_hud) and is_instance_valid(_hud.fez):
-		_hud.fez.modulate.a = v
+		var y: Object = _hud.fez.get("_yuzey")      # başlık kendi katmanında çizilir: Hud.fez'in saydamlığı ona geçmez
+		if is_instance_valid(y):
+			(y as CanvasItem).modulate.a = v
 
 
 ## Bulutun yoğunluğu: örtülü geçişin süresi değişmez (oyuncunun serbest kalması ona bağlı), yalnız eğrisi. Bu düğüm sonra

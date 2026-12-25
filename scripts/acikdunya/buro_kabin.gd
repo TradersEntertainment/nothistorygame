@@ -316,8 +316,6 @@ func yazilar(kalkis: String, varis: String) -> void:
 		_serit.queue_free()
 	_serit = SubViewport.new()
 	_serit.disable_3d = true
-	# Üç sütun: bu motor iç görüntülerin 2B içeriğini ana pencerenin temel boyunda (1280×720) keser; tek uzun sütunda 9. yıldan
-	# sonrası (varış tarihi de) çizilmiyordu
 	_serit.size = Vector2i(HUCRE.x * SUTUN, HUCRE.y * SATIR)
 	_serit.render_target_update_mode = SubViewport.UPDATE_ONCE
 	add_child(_serit)
@@ -325,6 +323,14 @@ func yazilar(kalkis: String, varis: String) -> void:
 	z.color = Color("1a1510")
 	z.size = Vector2(_serit.size)
 	_serit.add_child(z)
+	# Önce bütün çizgiler, sonra bütün yazılar. Bir yazı bir çizgi dizilince (her öğe ayrı çizim grubu) bir kez çizilen bu
+	# görüntüde ilk 18 öğeden sonrası çıkmıyordu: 9. yıldan sonrası, varış tarihi de boş kalıyordu
+	for i in l.size():
+		var c := ColorRect.new()      # hücrelerin arasındaki ince çizgi
+		c.color = Color("6a4c1c")
+		c.position = Vector2(HUCRE.x * (i / SATIR), HUCRE.y * (i % SATIR))
+		c.size = Vector2(HUCRE.x, 2)
+		_serit.add_child(c)
 	for i in l.size():
 		var y := Label.new()
 		y.text = String(l[i])
@@ -341,11 +347,6 @@ func yazilar(kalkis: String, varis: String) -> void:
 		y.position = yer
 		y.size = Vector2(HUCRE)
 		_serit.add_child(y)
-		var c := ColorRect.new()      # hücrelerin arasındaki ince çizgi
-		c.color = Color("6a4c1c")
-		c.position = yer
-		c.size = Vector2(HUCRE.x, 2)
-		_serit.add_child(c)
 	_kad.set_shader_parameter("serit", _serit.get_texture())
 	_kad.set_shader_parameter("adet", float(_adet))
 	kadran(0.0)
