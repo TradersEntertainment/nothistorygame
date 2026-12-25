@@ -330,7 +330,7 @@ func build(parent: Node3D) -> Node3D:
 				GModel.koy(root, String(gd[0]), xf.origin, rad_to_deg(xf.basis.get_euler().y), gd[1])
 			"kumas":
 				# TUR-12: banner_pole kumaşı (rüzgârda dalgalanan bayrak; çarpışmasız)
-				preload("res://scripts/world/ist/kumas.gd").bayrak(root, xf.origin, xf.basis.x, n[2][1], n[2][2], n[2][0], n[2][3], 7)
+				preload("res://scripts/world/ist/kumas.gd").bayrak(root, xf.origin, xf.basis.x, n[2][1], n[2][2], n[2][0], n[2][3], 7 if n[2].size() < 5 else 14, "Bayrak", 0.0, false, false, n[2].size() > 4)
 	if not props.is_empty():
 		Kit.batch(root, props)
 	if not crowd.is_empty():
@@ -1164,14 +1164,8 @@ func sancak(p: Vector3, boy: float, L: float, H: float, color: Color) -> void:
 	ball(0.12, p + Vector3(0, boy + 0.1, 0), Color("c8a040"))
 	cyl(0.035, 0.3, p + Vector3(0, boy + 0.32, 0), Color("c8a040"), Vector3.ZERO, 5, 0.1)
 	var beyaz := color.v > 0.8 and color.s < 0.2      # beyaz sancak al kenarlı ve al şeritli (düz beyaz: teslim bayrağı gibi)
-	var ser := Color("9c2b24") if beyaz else Color("d9c48a")
-	# Ortada çintemani: üç benek (oylama 1: iki şerit "=" işareti gibi, yer tutucu sanılıyordu)
-	var ya: Array = [[0.0, 0.0, 1.0, 0.07, ser], [0.0, 0.93, 1.0, 1.0, ser], [0.93, 0.0, 1.0, 1.0, ser]]
-	var k := H / L
-	for q: Vector2 in [Vector2(0.48, 0.33), Vector2(0.48 - 0.17 * k, 0.63), Vector2(0.48 + 0.17 * k, 0.63)]:
-		for s: Vector2 in [Vector2(0.05, 0.115), Vector2(0.085, 0.085), Vector2(0.115, 0.05)]:
-			ya.append([q.x - s.x * k, q.y - s.y, q.x + s.x * k, q.y + s.y, ser])
-	kumas(p + Vector3(0, boy - 0.12, 0), L, H, Color("e6dfcc") if beyaz else color, ya)
+	# Kenar suyu ve ortada yana dönük tek hilal gölgelendiricide çizilir (oylama 3: iki benek ile şerit uzaktan gülen surat gibiydi)
+	_nodes.append(["kumas", _frame * Transform3D(Basis.IDENTITY, p + Vector3(0, boy - 0.12, 0)), [Color("e6dfcc") if beyaz else color, L, H, [], true]])
 
 
 ## Damarlı, pahlı kalas (box ile aynı ölçüler: tam boy, merkez, derece). Kapalıysa düz kutu
