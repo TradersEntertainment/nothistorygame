@@ -286,6 +286,7 @@ func _build_fleet() -> void:
 				l2.append(yer[i])
 		DON.filo(self, l2, func(o: Node3D) -> void: DON.kadirga(o, {"tohum": t + 1} if t == 0 else
 			{"tohum": 2, "tente": Color("4a5a3a"), "serit": Color("cfc09a"), "renk": Color("46321f"), "bant": Color("8a6a2a")}), "Donanma%d" % t)
+	DON.fener_yansimasi(self, [yer[1] * Vector3(0, 3.5, 7.4), yer[4] * Vector3(0, 3.5, 7.4), yer[7] * Vector3(0, 3.5, 7.4)], 0.0)
 	for i in 9:
 		var g := Node3D.new()
 		g.transform = yer[i]
@@ -398,7 +399,9 @@ func _run() -> void:
 		bureau = null
 		nihat = null
 		await get_tree().process_frame
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "halic")      # Büro'dan sonra siyahta (bölüm buradan açılıyorsa açılış perdesi durur)
 	_build_horn()
+	await GameState.kurulum_perdesi_kapat()
 	Audio.music("walls_night", 1.5)
 	Audio.ambience("amb_sea_night")
 	Audio.voice_space("outdoor")             # Haliç açık deniz (Büro'nun oda yankısı kalıyordu)
@@ -483,7 +486,9 @@ func _met_nihat() -> bool:
 
 
 func _prologue() -> void:
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "buro")
 	_build_bureau()
+	await GameState.kurulum_perdesi_kapat()
 	# Yaratıcı menüsünün ara bölüm kartı (bureau_jump: edirne): tanışma, sözleşme ve kamera geçilir, doğrudan kalibrasyon
 	var jump := str(GameState.flags.get("bureau_jump", ""))
 	GameState.flags.erase("bureau_jump")
@@ -944,6 +949,7 @@ func _dawn() -> void:
 	hud.clear_card()
 	# Rıhtım, şafak: kayık surun dibinde; gök ağarır (kart "şafak" derken gece kalıyordu)
 	Night.dawn(walls)
+	DON.isik_gucu(0.3)      # gün ağarınca duvar fenerlerinin ışığı solar
 	boat_d = 0.0
 	_place_boat(boat, 0.0)
 	player.global_position = Vector3(1.5, SeaWalls.QUAY_Y + 0.05, -1.4)     # rıhtımın üstü (x -5..20); -8 rıhtımın dışında, suya düşülüyordu
@@ -1382,7 +1388,8 @@ func _give_camera() -> void:
 	var cam := Items.bureau_camera()
 	cam.scale = Vector3.ONE * 1.25             # elde gösterirken okunur boyda (Nihat artık yakında); Tolga'nın eline gelince gerçek boyuna iner
 	Audio.sfx("wood_creak", -14.0, 1.8)        # masanın çekmecesi
-	nihat.hold_item(cam)
+	nihat.hold_item(cam, false, false)         # yürürken elinde topaç gibi dönüyordu: merceği Tolga'ya dönük durur
+	cam.rotation.y = PI
 	# Makine elde, Nihat masadan Tolga'nın önüne yürür (makine 2,3 m havada uçuyordu)
 	var to := player.global_position
 	to.y = nihat.global_position.y

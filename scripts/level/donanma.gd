@@ -762,6 +762,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 uniform float su = 0.0;      // 0: duvardaki ışık havuzu, 1: sudaki yansıma
 uniform vec3 renk = vec3(1.0, 0.47, 0.15);
 uniform float guc = 1.0;     // şafakta söner
+uniform vec4 kara = vec4(0.0);      // w 1: xy yönünde z'den berisi kıyıdır, yansıma kuma taşmaz
 varying vec2 b;
 varying vec3 w;
 varying float uzak;
@@ -796,7 +797,8 @@ void fragment() {
 		float g = 1.0 - abs(b.x - 0.5) * 2.0;
 		float s = smoothstep(0.0, 0.35, b.y) * (1.0 - smoothstep(0.55, 1.0, b.y));
 		float kir = smoothstep(0.42, 0.72, n2(vec2(w.x * 0.9 + w.z * 0.6, w.z * 1.4 - w.x * 0.9) * 1.3 + vec2(TIME * 0.7, -TIME * 1.1)) * 0.65 + n2(w.xz * 4.0 + TIME) * 0.35);
-		ALBEDO = renk * g * g * s * kir * tit * uzak * 0.85 * guc;
+		float suda = kara.w > 0.5 ? smoothstep(0.0, 0.9, dot(w.xz, kara.xy) - kara.z) : 1.0;
+		ALBEDO = renk * g * g * s * kir * tit * uzak * 0.85 * guc * suda;
 	} else {
 		vec2 q = (b - vec2(0.5, 0.56)) * 2.0;
 		float m = length(q * vec2(1.0, q.y > 0.0 ? 1.25 : 0.85));
@@ -823,7 +825,9 @@ static func _isik_mat(su: float) -> ShaderMaterial:
 ## Sur fenerlerinin taşa ve suya düşen ışığının gücü (1 gece; şafakta azalır)
 static func isik_gucu(v: float) -> void:
 	for su: float in [0.0, 1.0]:
-		_isik_mat(su).set_shader_parameter("guc", v)
+		_isik_mat(su)
+	for m: ShaderMaterial in _isik_m.values():
+		m.set_shader_parameter("guc", v)
 
 
 ## Sur yüzünde demir kola asılı fenerler: arkasındaki taşa sıcak ışık düşer, önündeki suda kırık yansıması uzar (ışık düğümü
@@ -854,16 +858,21 @@ static func sur_fenerleri(parent: Node3D, yerler: Array, su_y := NAN) -> void:
 	_isik_yuzleri(parent, ys, 1.0, "FenerYansimasi")
 
 
-## Gemi fenerleri ve kıyı ateşlerinin sudaki kırık yansıması (ışık düğümü yok). yerler: parent uzayında ışık noktaları
-static func fener_yansimasi(parent: Node3D, yerler: Array, su_y: float) -> void:
+## Gemi fenerleri ve kıyı ateşlerinin sudaki kırık yansıması (ışık düğümü yok). yerler: parent uzayında ışık noktaları;
+## kara: (yön x, yön z, eşik, 1): bakan kıyıdaysa yansıma kumsala taşmasın (dünya uzayı)
+static func fener_yansimasi(parent: Node3D, yerler: Array, su_y: float, kara := Vector4.ZERO) -> void:
+	if kara.w > 0.5 and not _isik_m.has(kara):
+		var km := _isik_mat(1.0).duplicate() as ShaderMaterial
+		km.set_shader_parameter("kara", kara)
+		_isik_m[kara] = km
 	isik_gucu(1.0)
 	var ys: Array = []
 	for p: Vector3 in yerler:
 		ys.append(Transform3D(Basis(Vector3.RIGHT, Vector3.UP * maxf(0.4, p.y - su_y), Vector3.BACK), Vector3(p.x, su_y + 0.16, p.z)))
-	_isik_yuzleri(parent, ys, 1.0, "FenerYansimasi")
+	_isik_yuzleri(parent, ys, 1.0, "FenerYansimasi", _isik_m[kara] if kara.w > 0.5 else null)
 
 
-static func _isik_yuzleri(parent: Node3D, yer: Array, su: float, ad: String) -> void:
+static func _isik_yuzleri(parent: Node3D, yer: Array, su: float, ad: String, malzeme: Material = null) -> void:
 	if yer.is_empty():
 		return
 	var qm := QuadMesh.new()
@@ -878,7 +887,7 @@ static func _isik_yuzleri(parent: Node3D, yer: Array, su: float, ad: String) -> 
 	var mi := MultiMeshInstance3D.new()
 	mi.name = ad
 	mi.multimesh = mm
-	mi.material_override = _isik_mat(su)
+	mi.material_override = malzeme if malzeme else _isik_mat(su)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.extra_cull_margin = 120.0
 	mi.set_meta("no_walk", true)
