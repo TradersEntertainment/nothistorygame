@@ -1741,8 +1741,8 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			Props.ball(lp, 0.08, Vector3.ZERO, Color("a0603a"), Vector3(1.0, 0.55, 1.25), 8)
 			Props.cyl(lp, 0.022, 0.1, Vector3(0, 0.0, 0.1), Color("8a5030"), Vector3(80, 0, 0), 6)
 			Props.cyl(lp, 0.012, 0.08, Vector3(0, 0.02, -0.1), Color("8a5030"), Vector3(-40, 0, 0), 5)
-			var fl := Props.ball(lp, 0.03, Vector3(0, 0.06, 0.15), Color("ffd070"), Vector3(1, 2.0, 1), 6, 3.0)
-			fl.material_override = Props.mat(Color("ffd070"), 4.0, false, "", false)
+			var fl := Flame.tongue(lp, Vector3(0, 0.01, 0.15), 0.055, 0.12)      # parlak top yerine fitil alevi
+			fl.material_override = Flame.mat("flame", 2.2, Color("fff6cc"), Color("ffa634"))
 			fl.name = "Flame"
 			var ll := OmniLight3D.new()
 			ll.name = "Light"
@@ -1750,8 +1750,8 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			# G38: pişmiş toprak kandil modeli gerçek boyda (~22 cm; ilkeli 45 cm'di), kulpu tutuş noktasında, alev emziğin ağzında
 			if EsyaModel.k38(lp, "esya_kandil", {"e": [Vector3(0, 0, -1), Vector3(0, 1, 0)], "k": Vector3(0, 0, 1), "keep": ["Flame"],
 					"kutu": AABB(Vector3(-0.06, -0.022, -0.16), Vector3(0.12, 0.08, 0.16))}) != null:
-				fl.scale = Vector3.ONE * 0.55
-				fl.position = Vector3(0, 0.033, -0.012)
+				fl.scale = Vector3(0.036, 0.075, 0.036)
+				fl.position = Vector3(0, 0.004, -0.012)
 			ll.light_color = Color("ffb060")
 			ll.light_energy = 1.8
 			ll.omni_range = 5.5

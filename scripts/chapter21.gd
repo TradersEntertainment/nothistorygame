@@ -932,6 +932,7 @@ func _d(sec: float) -> float:
 
 
 const MUM_HALKA := Vector3(0.095, 0.0, 0.0)      # mumluğun parmak halkası (model uzayı)
+const MUM_ALEV := Vector2(0.05, 0.1)             # alevin eni ve boyu (_candle uzayı)
 
 ## Tolga'nın mumu: sol elde, küçük pirinç tabakta (eskiden kameraya yapışık havada duruyordu); alev titrer, ışığı yakını
 ## aydınlatır. Sağ elde eşya kalır.
@@ -943,8 +944,8 @@ func _give_candle() -> void:
 	player.camera.add_child(_candle)
 	Props.cyl(_candle, 0.07, 0.015, Vector3.ZERO, Color("b8903a"), Vector3.ZERO, 10)
 	Props.cyl(_candle, 0.022, 0.12, Vector3(0, 0.065, 0), Color("f0e6c8"), Vector3.ZERO, 8)
-	_candle_flame = Props.ball(_candle, 0.018, Vector3(0, 0.15, 0), Color("ffd070"), Vector3(1, 2.2, 1), 6, 3.0)
-	_candle_flame.material_override = Props.mat(Color("ffd070"), 4.0, false, "", false)
+	_candle_flame = Flame.tongue(_candle, Vector3(0, 0.112, 0), MUM_ALEV.x, MUM_ALEV.y)      # parlak yumurtaydı: titreyen mum alevi
+	_candle_flame.material_override = Flame.mat("flame", 2.2, Color("fff6cc"), Color("ffa634"))
 	_candle_light = OmniLight3D.new()
 	_candle_light.position = Vector3(0, 0.2, 0)
 	_candle_light.light_color = Color("ffb868")
@@ -1141,9 +1142,9 @@ func _seal_with_fire() -> void:
 	grant.global_position = TUN + Vector3(0.7, 0, face_z + 5.0)
 	grant.rotation.y = PI
 	torch.global_position = grant.global_position + Vector3(0.3, 1.2, -0.3)
-	Props.cyl(torch, 0.03, 0.6, Vector3.ZERO, Color("5a3a22"), Vector3.ZERO, 5)
-	var tf := Props.ball(torch, 0.09, Vector3(0, 0.34, 0), Color("ffb040"), Vector3(1, 1.6, 1), 6, 3.0)
-	tf.material_override = Props.mat(Color("ffb040"), 4.0, false, "", false)
+	if Mutfak.esya(torch, "esya_mesale", Vector3(0, -0.33, 0), Vector3(0.15, 0.66, 0.15)) == null:
+		Props.cyl(torch, 0.03, 0.6, Vector3.ZERO, Color("5a3a22"), Vector3.ZERO, 5)
+	Flame.add(torch, Vector3(0, 0.27, 0), 0.24, 0.44, 0.9)      # parlak top yerine dalgalı alev
 	var tl := OmniLight3D.new()
 	tl.light_color = Color("ff9a40")
 	tl.light_energy = 2.0
@@ -1232,7 +1233,7 @@ func _process(delta: float) -> void:
 		var air := clampf(d / 10.0, 0.35, 1.0)
 		var flick := 0.85 + sin(_t * 23.0) * 0.08 + sin(_t * 37.0) * 0.06 + randf() * 0.05
 		_candle_light.light_energy = 1.25 * air * flick
-		_candle_flame.scale = Vector3(1.0, 2.2 * air * flick, 1.0)
+		_candle_flame.scale = Vector3(MUM_ALEV.x, MUM_ALEV.y * air * flick, MUM_ALEV.x)
 	if _taps_on:
 		_tap_t -= delta
 		if _tap_t <= 0.0:

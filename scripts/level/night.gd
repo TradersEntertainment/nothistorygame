@@ -94,11 +94,11 @@ static func campfire(parent: Node3D, pos: Vector3, size := 1.0) -> OmniLight3D:
 			ts.append(Transform3D(Basis(Vector3.UP, i * 1.9) * Basis.from_scale(Vector3(b, b * 0.72, b * 1.1) * size), Vector3(cos(a) * 0.52, 0.05, sin(a) * 0.52) * size))
 		Mutfak.coklu(f, "esya_tas", ts, {"doygunluk": 0.25, "ton": Color(0.6, 0.53, 0.46)})
 		var od: Array = []
-		for i in 4:
-			var a := TAU * i / 4.0 + 0.5
-			var u := Vector3(cos(a), 0, sin(a)) * 0.4 * size
-			od.append(Mutfak.direk(u + Vector3(0, 0.03 * size, 0), Vector3(-u.x * 0.18, 0.24 * size, -u.z * 0.18), 0.062 * size, i * 1.1))
-		Mutfak.coklu(f, "esya/el/esya_kutuk", od)
+		for i in 5:
+			var a := TAU * i / 5.0 + 0.5 + 0.22 * sin(i * 2.7)
+			var u := Vector3(cos(a), 0, sin(a)) * (0.43 + 0.05 * (i % 2)) * size
+			od.append(Mutfak.direk(u + Vector3(0, 0.03 * size, 0), Vector3(-u.x * 0.16, (0.17 + 0.035 * (i % 3)) * size, -u.z * 0.16), (0.055 + 0.008 * (i % 3)) * size, i * 1.1))
+		Mutfak.yanan_odun(f, od)
 	for i in (0 if yeni else 8):
 		var a := TAU * i / 8.0
 		Props.ball(f, 0.14 * size, Vector3(cos(a), 0.05, sin(a)) * 0.5 * size, Color("5a5a5e"), Vector3(1, 0.7, 1), 6)
@@ -135,6 +135,8 @@ static func campfire(parent: Node3D, pos: Vector3, size := 1.0) -> OmniLight3D:
 	return light
 
 
+static var _sirik_mat: StandardMaterial3D
+
 ## Meşale: direk, alev ve ışık.
 ## alev: verilirse alevler bu düğüme kurulur (yakılana dek gizli tutulabilen sönük meşale; parent ile aynı yerde durmalı)
 static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := true, alev: Node3D = null) -> OmniLight3D:
@@ -145,7 +147,16 @@ static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := tru
 	var mf: GDScript = load("res://scripts/level/mutfak.gd")
 	if mf.acik() and EsyaModel.var_mi("esya_mesale") and height > 1.2:      # ASCI 44: beşgen çubuk ve siyah kutu yerine yontma direğe bağlı meşale
 		dr.visible = false
-		mf.direkler(parent, [[pos + Vector3(0, -0.12, 0), pos + Vector3(0.012, height - 0.2, 0), 0.046]], Color("6e5238"), int(pos.x * 13.0 + pos.z * 7.0) + 3)
+		var sirik: MeshInstance3D = mf.direkler(parent, [[pos + Vector3(0, -0.12, 0), pos + Vector3(0.012, height - 0.2, 0), 0.046]], Color("8a6a48"), int(pos.x * 13.0 + pos.z * 7.0) + 3)
+		# Işık sırığın tam tepesinde: gövdesi hiç aydınlanmıyor, gece düz siyah boru gibi duruyordu. Alevin yerden seken sıcağı
+		if _sirik_mat == null:
+			_sirik_mat = mf.damar_mat().duplicate()
+			_sirik_mat.emission_enabled = true
+			_sirik_mat.emission = Color(0.52, 0.34, 0.2)
+			_sirik_mat.emission_energy_multiplier = 0.72
+			_sirik_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+			_sirik_mat.emission_texture = _sirik_mat.albedo_texture
+		sirik.material_override = _sirik_mat
 		mf.esya(parent, "esya_mesale", pos + Vector3(0.0, height - 0.52, 0.07), Vector3(0.15, 0.66, 0.15), pos.x * 90.0)
 		Stage.rope_wrap(parent, pos + Vector3(0.006, height - 0.42, 0.03), 0.075, 0.0, 0.13, 4.0, 0.011, Color("a08256"))
 		# Zifte batırılmış bez sarılı baş: alev onu kavrar (oylama 1: alev ince fitilin ucunda ayrı bir damlaydı)

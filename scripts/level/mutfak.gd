@@ -1244,8 +1244,8 @@ static func ocak(parent: Node3D, xf: Transform3D) -> void:
 	for i in 5:
 		var a := TAU * i / 5.0 + 0.5
 		var u := Vector3(cos(a), 0, sin(a)) * 0.44
-		od.append(direk(u + Vector3(0, 0.04, 0), Vector3(-u.x * 0.12, 0.17, -u.z * 0.12), 0.05, i * 1.1))
-	coklu(kok, "esya/el/esya_kutuk", od)
+		od.append(direk(u + Vector3(0, 0.04, 0), Vector3(-u.x * 0.12, 0.17, -u.z * 0.12), 0.056, i * 1.1))
+	yanan_odun(kok, od)
 	if kazan(kok, Vector3.ZERO, 0.72, 35.0, {"ates": false, "ayak": 0.26}) == null:
 		GModel.koy(kok, "kazan", Vector3.ZERO, 35.0, {"boy": 0.82, "kat": "metal"})
 	koz_yatagi(kok, 0.0, 0.3, int(absf(xf.origin.x * 5.0 + xf.origin.z * 3.0)) + 1)
@@ -1264,8 +1264,8 @@ static func sur_ocagi(kok: Node3D, r := 0.5) -> void:
 	for i in 5:
 		var a := TAU * i / 5.0 + 0.5
 		var u := Vector3(cos(a), 0, sin(a)) * r * 0.8
-		od.append(direk(u + Vector3(0, 0.05, 0), Vector3(-u.x * 0.12, 0.16, -u.z * 0.12), 0.05, i * 1.1))
-	coklu(kok, "esya/el/esya_kutuk", od)
+		od.append(direk(u + Vector3(0, 0.05, 0), Vector3(-u.x * 0.12, 0.16, -u.z * 0.12), 0.056, i * 1.1))
+	yanan_odun(kok, od)
 	koz_yatagi(kok, 0.0, r * 0.6, 7)
 	ates_kume(kok, 0.05, r * 0.66, 0.58)
 
@@ -1282,13 +1282,15 @@ static func yag_kazani(pot: Node3D, cap: float) -> void:
 ## Kazan altı ateşi: tek tek duran ince diller (mum dizisi gibiydi) yerine iç içe geçen geniş, boyları ayrı alevler.
 ## y: dip, r: ateşin yarıçapı, h: en uzun dilin boyu
 static func ates_kume(kok: Node3D, y: float, r: float, h: float, energy := 1.4) -> void:
-	var xf: Array = []      # çoklu ağ: ocak başına tek çizim (eskiden 5–6)
-	for i in 10:      # ortada uzun, kenarda kısa ve dar diller; aralarında boşluk (hepsi aynı boydayken dantel saçak gibiydi)
+	# Oylama 2: on ince dil "düz, sivri sarı şeritler" gibi yan yana duruyordu. Geniş, birbirine karışan altı alev: ortada iki
+	# gövde, çevresinde alçak dört yalım. Ocak başına yine tek çizim.
+	var xf: Array = []
+	for i in 6:
 		var a := i * 2.399 + 0.5
-		var u := sqrt((i + 0.2) / 10.0)
-		var boy := h * (1.0 - 0.5 * u) * (0.5 + 0.5 * absf(sin(i * 2.17 + 0.6)))
-		var en := r * (0.95 - 0.35 * u) * (0.85 + 0.2 * (i % 3))
-		xf.append(Transform3D(Basis.from_scale(Vector3(en, boy, en)), Vector3(cos(a) * u * r, y, sin(a) * u * r)))
+		var u := 0.12 + 0.16 * i if i < 2 else 0.62 + 0.12 * (i % 3)
+		var boy: float = h * ([1.12, 0.84][i] if i < 2 else 0.42 + 0.13 * ((i * 2) % 3))
+		var en: float = r * ([1.75, 1.45][i] if i < 2 else 1.0 + 0.12 * (i % 2))
+		xf.append(Transform3D(Basis.from_scale(Vector3(minf(en, boy * 1.15), boy, minf(en, boy * 1.15))), Vector3(cos(a) * u * r, y, sin(a) * u * r)))
 	Flame.scatter_flames(kok, xf, energy)
 
 
@@ -1363,6 +1365,37 @@ static func catma(parent: Node3D, p: Vector3, tohum := 1) -> void:
 	kati(k, Vector3(1.1, 1.8, 1.1), Vector3(0, 0.9, 0), 0.0)
 
 
+static var _koz_odun := {}
+
+
+## Ateşteki kütükler (xf: direk(dış uç, ateşteki uç, r)): dış ucu kabuklu, ateşe giren ucu kömürleşmiş, çatlağından kor görünen.
+static func yanan_odun(kok: Node3D, xf: Array, yanik := true) -> void:
+	var once := kok.get_child_count()
+	coklu(kok, "esya/el/esya_kutuk", xf, {"ton": Color(0.92, 0.84, 0.76)})
+	for i in range(once, kok.get_child_count()):
+		var mi := kok.get_child(i) as MultiMeshInstance3D
+		if mi == null:
+			continue
+		if not _koz_odun.has(yanik):
+			var t := (xf[0] as Transform3D).affine_inverse() * mi.multimesh.get_instance_transform(0)
+			var m := ShaderMaterial.new()
+			m.shader = preload("res://scripts/level/koz_odun.gdshader")
+			m.set_shader_parameter("boy_ekseni", Vector4(t.basis.x.y, t.basis.y.y, t.basis.z.y, t.origin.y))
+			m.set_shader_parameter("kor", 1.0 if yanik else 0.0)
+			_koz_odun[yanik] = m
+		# Kömür katı: aynı ağ, kıl payı kalın (material_overlay eşdüzlem kalıp görünmüyordu)
+		var kat := MultiMeshInstance3D.new()
+		var mm := mi.multimesh.duplicate() as MultiMesh
+		for j in xf.size():
+			var t0 := (xf[j] as Transform3D).affine_inverse() * mi.multimesh.get_instance_transform(j)
+			mm.set_instance_transform(j, (xf[j] as Transform3D) * Transform3D(Basis.from_scale(Vector3(1.05, 1.012, 1.05)), Vector3.ZERO) * t0)
+		kat.multimesh = mm
+		kat.material_override = _koz_odun[yanik]
+		kat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		kat.set_meta("no_bake", true)
+		kok.add_child(kat)
+
+
 ## Yer ocağı: çevresinde yarı gömülü taşlar, ortada köz (yanan: alev; sönmüş: kül ve yarı yanmış odun). Eskiden siyah disk ve çapraz kalaslardı
 static func yer_ocagi(kok: Node3D, r: float, tohum := 1, yanik := true) -> void:
 	var rn := RandomNumberGenerator.new()
@@ -1381,8 +1414,8 @@ static func yer_ocagi(kok: Node3D, r: float, tohum := 1, yanik := true) -> void:
 	for i in 4:
 		var a := i * TAU / 4.0 + rn.randf_range(-0.35, 0.35)
 		var u := Vector3(cos(a), 0, sin(a))
-		od.append([u * r * 0.98 + Vector3(0, 0.05, 0), u * r * 0.1 + Vector3(0, r * 0.3, 0), r * rn.randf_range(0.075, 0.105), true, Color("2a211b") if i % 2 == 0 else Color("3d2d20")])
-	direkler(kok, od, Color("33271e"), tohum)
+		od.append(direk(u * r * 1.02 + Vector3(0, 0.05, 0), -u * r * 0.08 + Vector3(0, r * 0.3, 0), r * rn.randf_range(0.1, 0.135), rn.randf() * 3.0))
+	yanan_odun(kok, od, yanik)
 	if yanik:
 		ates_kume(kok, 0.05, r * 0.62, r * 1.7, 1.4)
 
@@ -1611,7 +1644,7 @@ static func sepet_ag() -> ArrayMesh:
 	var n := 0
 	var ton: Array = []
 	for j in SIRA:
-		ton.append(Color("8f7146").lerp(Color("6b4f2f"), rn.randf()).lightened(rn.randf_range(0.0, 0.1)))
+		ton.append(Color("7a6a4e").lerp(Color("54452f"), rn.randf()).lightened(rn.randf_range(0.0, 0.07)))      # kurumuş, boz dal (meşale ışığında turuncu plastikti)
 	for j in SIRA:      # her sıra kendi yuvarlak dalı: alt ve üst kenarı içeride (oyuk gölgesi), ortası dışarıda
 		for h in 3:
 			for i in SEG + 1:
@@ -1784,7 +1817,7 @@ static func kazan(parent: Node3D, pos: Vector3, cap: float, yaw := 0.0, opts := 
 			var a := TAU * i / 6.0 + 0.7
 			var u := Vector3(cos(a), 0, sin(a)) * r * (1.02 if i % 2 == 0 else 0.86)
 			od.append(direk(u + Vector3(0, 0.05, 0), Vector3(-u.x * 0.15, 0.1 + 0.03 * (i % 3), -u.z * 0.15), 0.045, i * 1.1))
-		coklu(kok, "esya/el/esya_kutuk", od)
+		yanan_odun(kok, od)
 		koz_yatagi(kok, 0.0, r * 0.72, int(absf(pos.x * 5.0 + pos.z * 3.0)) + 1)
 		ates_kume(kok, 0.06, r * 0.92, lh * 1.75, 1.15)      # kazanın dibini yalayan alevler
 	return kok
