@@ -33,6 +33,18 @@ var cracks := 0
 var _acc := 0.0
 var _photo := ""
 var _t := 0.0
+var bridge_men: Array[Soldier] = []
+var _konan: MultiMeshInstance3D        # korkulukta ve istifte duran martılar
+## Surdaki mızraklıların ortak işareti (reserve_loop): kendi kendine ilerlemez, karşı ateşte hep birlikte çökerler
+var _siper := {"phase": "idle", "t": 0.0, "dur": 1.0e9, "at": -100.0}
+var _dedi := {}                        # bu bölümde söylenmiş replikler
+var _dosemede := false                 # son gülle köprünün döşemesine düştü
+var _yatik := {}                       # köprü bölümü → döşemesine düşen gülle sayısı
+var _catlaklar: Array[MeshInstance3D] = []
+var _catlak_yer: Node3D                # topçunun eğilip baktığı yer
+var _sepet: Node3D
+var _usta_t := 0.0
+var _dusus := 0.0
 
 
 func _ready() -> void:
@@ -77,13 +89,17 @@ func _build() -> void:
 	we.environment = e
 	add_child(we)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-45, 120, 0)
+	sun.rotation_degrees = Vector3(-50, 30, 0)      # öğle: güneş güneyde, şehrin üstünde (18. bölümdeki gibi; kuzeyde, Osmanlı kıyısının üstündeydi)
 	sun.light_energy = 1.0
 	sun.shadow_enabled = true
 	add_child(sun)
 	SkyBody.attach(self, sun)
 	# Haliç: su, karşıda Osmanlı kıyısı (tepeler, ordugâh, köprü malzemesi, kadırgalar); bu yanda Haliç surları ve şehir
+	# Su çizgisi dört yüz metre cetvelle çekilmiş gibiydi: köprü başının iki yanında koylar ve burunlar
+	var koy := func(x: float) -> float: return smoothstep(26.0, 52.0, absf(x)) * (2.6 * sin(x * 0.062 + 0.7) + 1.5 * sin(x * 0.151 + 2.0) - 2.6)
+	Horn.kiyi_egri = koy
 	Horn.build(self, WALL_Z, Rect2(), Vector2(-20.0, 20.0), 1811, true)
+	Horn.kiyi_egri = Callable()
 	World1453.build(self, "horn_bridge", [Rect2(-Horn.WORLD_E, -Horn.WORLD_E, Horn.WORLD_E * 2.0, Horn.WORLD_E + WALL_Z + 3.0)], false)
 	# Köprünün kıyı başı: Haliç'in kumsalı burada bir dil gibi suya uzanır (su çizgisi 5 m gerideydi: köprü suda başlıyor, fıçı
 	# istifi ve başındaki adam suyun içinde duruyordu); üstünde kısa iskele ve kalas rampa (18. bölümdeki köprü başı)
@@ -91,6 +107,8 @@ func _build() -> void:
 	kum.position.y = 0.33
 	add_child(kum)
 	_kum_h = DON.kumsal(kum, -34.0, 34.0, -9.5, 2.4, 0.03 - 0.33, Color("6e5e42"), 18, Color("3b3226"), func(x: float) -> float: return -7.0 * smoothstep(10.0, 30.0, absf(x)))
+	for s: float in [-1.0, 1.0]:      # iki yanda kumsalın devamı (koyları izler), kıyısında köpük
+		DON.kumsal(kum, minf(s * 33.0, s * 170.0), maxf(s * 33.0, s * 170.0), -15.5, -4.6, 0.03 - 0.33, Color("6e5e42"), 18, Color("3b3226"), koy)
 	DON.iskele(self, Vector3(0, DECK_Y, 0.5), 5.0, 3.0, [1.3], 18, Color("8a6440"))
 	Props.set_pattern(Props.ramp(self, Vector3(0, kum_y(0.0, -3.4), -3.4), Vector3(0, DECK_Y, -1.0), 4.6, Color.WHITE), Color("8a6440"), "wood")
 	# Çalışan ve bekleyen askerler, fıçı yığını
@@ -131,7 +149,7 @@ func _build() -> void:
 		sections.append(s)
 	# Martılar: korkuluk dikmelerine ve fıçı istifine konmuş, su üstünde dönen
 	load("res://scripts/level/gulls.gd").make(self, Vector3(-16.0, 0, 34.0), 8, 20.0, 15.0, 181)
-	load("res://scripts/level/gulls.gd").konan(self, [[Vector3(-2.15, DECK_Y + 0.955, BRIDGE_Z0 + SEC_LEN * 5 + 0.06), -1.2], [Vector3(2.15, DECK_Y + 0.955, BRIDGE_Z0 + SEC_LEN * 3 + 0.06), 0.9],
+	_konan = load("res://scripts/level/gulls.gd").konan(self, [[Vector3(-2.15, DECK_Y + 0.955, BRIDGE_Z0 + SEC_LEN * 5 + 0.06), -1.2], [Vector3(2.15, DECK_Y + 0.955, BRIDGE_Z0 + SEC_LEN * 3 + 0.06), 0.9],
 		[Vector3(-5.86, kum_y(-6.0, -5.0) + 2.62, -5.0), 0.3]], 181)
 	bridge_gun = Node3D.new()
 	bridge_gun.position = Vector3(0, DECK_Y, BRIDGE_Z0 + SEC_LEN * (SECTIONS - 1))
@@ -141,6 +159,7 @@ func _build() -> void:
 		var s := Soldier.new([Color("8a6a4a"), Color("6a4a3a"), Color("b3262d")][i], "stand", "turban")
 		s.position = bridge_gun.position + Vector3(-1.6 + i * 1.6, 0, -2.0)
 		add_child(s)
+		bridge_men.append(s)
 	# Haliç surunun bu kesimi: gövde, yürüyüş yolu, mazgallar, yan kuleler
 	# TAŞIMA 11: çarpışma kutuları aynı; yeni kipte görünüş deniz suru kalemiyle (_yeni_sur), `--eskisur` eskisi
 	var eski := SurSet.eski_istendi("18b")
@@ -191,16 +210,28 @@ func _build() -> void:
 	gunner.rotation.y = PI * 0.8
 	add_child(gunner)
 	gunner.look_target = player
+	_catlak_yer = Node3D.new()
+	_catlak_yer.position = Vector3(-1.35, WALK_Y, WALL_Z - 1.6)
+	add_child(_catlak_yer)
+	# Korkuluğun dibinde boş sepet: ilk karşı ateşte sarsıntıdan devrilir
+	_sepet = Node3D.new()
+	_sepet.position = Vector3(2.15, WALK_Y + 0.02, WALL_Z - 1.6)
+	add_child(_sepet)
+	var sp := MeshInstance3D.new()
+	sp.mesh = DON.sepet_ag()
+	sp.material_override = DON.Gemi._iki_yuz()
+	sp.scale = Vector3.ONE * 1.25
+	_sepet.add_child(sp)
 	# Surda savunanlar: topun iki yanında okçular ve mızraklılar (köprüye bakar), kule tepelerinde gözcüler;
 	# iki yanda Haliç surunun devamı boyunca sık nöbetçi sırası (uzak)
 	var k := 0
 	for x: float in [-11.5, -8.6, -5.8, 5.6, 8.4, 11.3]:
-		Garrison.man(self, Vector3(x, WALK_Y, WALL_Z - 1.2 + (k % 2) * 0.3), PI + (0.12 if x < 0.0 else -0.12), 180 + k,
+		_nobetci(Vector3(x, WALK_Y, WALL_Z - 1.2 + (k % 2) * 0.3), PI + (0.12 if x < 0.0 else -0.12), 180 + k,
 			["bow", "spear_shield", "bow"][k % 3])
 		k += 1
 	for sx: float in [-1.0, 1.0]:
 		for j in 2:
-			Garrison.man(self, Vector3(sx * 17.0 - 1.2 + j * 2.4, WALK_Y + 5.0, WALL_Z - 0.8), PI, 190 + k, ["bow", "spear"][j])
+			_nobetci(Vector3(sx * 17.0 - 1.2 + j * 2.4, WALK_Y + 5.0, WALL_Z - 0.8), PI, 190 + k, ["bow", "spear"][j])
 			k += 1
 	var far: Array = []
 	var cols: Array = []
@@ -211,6 +242,13 @@ func _build() -> void:
 			cols.append(Garrison.COATS[far.size() % Garrison.COATS.size()])
 			x += randf_range(3.0, 6.5)
 	Garrison.far_men(self, far, cols)
+
+
+## Haliç surundaki nöbetçi: önü su, merdiven dayayan yok (oklar suya batar, kimse boşluğa mızrak dürtmez)
+func _nobetci(at: Vector3, yaw: float, i: int, arm: String) -> void:
+	for c in Garrison.man(self, at, yaw, i, arm, "", "", true).get_children():
+		if c.get("wall") == true:
+			c.set("group", _siper)
 
 
 var _kum_h: Callable
@@ -241,18 +279,41 @@ func _run() -> void:
 		player.global_position = gun.position + Vector3(0.0, 0.05, 1.7)
 		player.face(bridge_gun.global_position + Vector3(0, 1.0, 0))
 		var big := await hud.choose(["UI_C18B_SMALL", "UI_C18B_BIG"], 0.0, 0 if GameState.autotest_variant == "miss" else 1)
-		hud.set_objective(tr("UI_OBJ18B_LOAD") % [shot + 1, SHOTS])
+		gun_crew.objective_head = tr("UI_OBJ18B_LOAD") % [shot + 1, SHOTS]      # adım ipucunun üstünde ve nişanda durur
+		_dosemede = false
 		drill.start(0.3 + shot * 0.1, 0.18, 1.0 if big == 1 else 0.72)
 		while drill.active:
 			await get_tree().process_frame
+			await _surdan_dustu(get_process_delta_time())
 		if GameState.autotest and GameState.autotest_variant == "miss":
 			_acc = 0.2      # test: ıskalayan atış (bot kusursuz nişan alır)
 		hud.set_objective("")
 		await _fire(big == 1)
 		if shot < SHOTS - 1:
-			await _reply()
+			await _reply(shot)
 	await _photo_step()
 	await _end_chapter()
+
+
+## Yolun şehir yanı açık (oradan atlanır), ama aşağıdan yukarı çıkış yok: topu doldururken düşen oyuncu kısa bir kararmayla
+## topun başına döner, elindeki torba ya da gülle durur. Eskiden doldurma sonsuza dek bekliyordu
+func _surdan_dustu(delta: float) -> void:
+	if get_tree().paused:
+		return
+	if player.frozen or player.global_position.y > WALK_Y - 3.0:
+		_dusus = 0.0
+		return
+	_dusus += delta
+	if _dusus < 0.15 or (not player.is_on_floor() and _dusus < 1.6):
+		return
+	_dusus = 0.0
+	player.frozen = true
+	await hud.fade_to(1.0, 0.35)
+	player.velocity = Vector3.ZERO
+	player.global_position = gun.position + Vector3(0, 0.05, 1.7)
+	player.face(bridge_gun.global_position + Vector3(0, 1.0, 0))
+	await hud.fade_to(0.0, 0.5)
+	player.frozen = false
 
 
 ## Küçük Bizans topu: elle doldurma ve nişan (CannonCrew). Barut, tapa, tokmak yürüyüş yolunda.
@@ -278,6 +339,10 @@ func _setup_gun_crew() -> void:
 	gun_crew.pitch_min = -20.0
 	gun_crew.pitch_max = 20.0
 	gun_crew.yaw_limit = 20.0
+	gun_crew.on_ground = _dosemeye_dustu
+	gun_crew.before_fire = func() -> void:      # fitil yanarken köprüye bakar, top patlayınca irkilir
+		gunner.look_target = bridge_gun
+		get_tree().create_timer(0.55, false).timeout.connect(func() -> void: gunner.emote("surprise"))
 	gun_crew.setup()
 	drill.bind(gun_crew)
 
@@ -286,7 +351,7 @@ func _setup_gun_crew() -> void:
 ## gövde x −20…20, z 62–65 (dış yüz 62,00), tepe 9,6; yol taşı z 59,5–63,5, y 9,32–9,62 (gövdenin 2,5 m önüne taşan konsol:
 ## altı kademeli taş bingilerle dolu); korkuluk + dişler yolun dış kenarında (eski diş dizisi −19 + 2,5 k, görünmez korkuluğun
 ## hizası; dişler çarpışmasız); topun mazgalında (x −0,9…0,4) korkuluk açık; kuleler x ±17 (6,2 × 6,2, tepe 14,6).
-## Bingiler diş hizasında (−1,5 ve 1,0'da: topun altındaki çatlak işaretleri x −0,85…0,35, z 61,65 açıkta kalır).
+## Bingiler diş hizasında (−1,5 ve 1,0'da).
 func _yeni_sur(govde: StaticBody3D, yol: StaticBody3D, kule_kutu: Array) -> void:
 	var D := load("res://scripts/world/ist/deniz_set.gd")
 	D.gizle(govde)
@@ -318,13 +383,202 @@ func _yeni_sur(govde: StaticBody3D, yol: StaticBody3D, kule_kutu: Array) -> void
 	print("DENIZSET birlestir=%d" % nb)
 
 
-## Büyük barutun geri tepmesi mazgalın dibini çatlatır: kalıcı koyu çatlak çizgileri (yalnız sayaçta vardı)
+## Büyük barutun geri tepmesi mazgalın dibini çatlatır: topun iki yanında döşemeye, mazgalın iki yanındaki dişin iç yüzüne
+## yürüyen dört çatlak; her çok barutlu atışta uzar ve açılır (eskiden yolun altında çiziliyordu, oyuncu hiçbirini göremiyordu)
 func _crack_mark(n: int) -> void:
-	var base := gun.global_position + Vector3(0, -0.55, 1.05)
-	for i in 2 + n:
-		var c := Props.box(self, Vector3(0.03, randf_range(0.25, 0.5), 0.02), Vector3.ZERO, Color("2a2420"),
-			Vector3(0, 0, randf_range(-40.0, 40.0)))
-		c.global_position = base + Vector3(randf_range(-0.6, 0.6), randf_range(-0.2, 0.2), 0)
+	var y0 := WALK_Y + 0.03
+	var zi := WALL_Z - 1.99      # korkuluğun iç yüzü z 60,00
+	var yer: Array = [      # başlangıç, gidiş yönü, yüzeyin yönü, üçüncü atıştaki boyu, dalların yanı (dişte mazgal boşluğuna taşmasın; 0: iki yan)
+		[Vector3(-1.1, y0, zi + 0.01), Vector3(-0.25, 0, 1.0), Vector3.UP, 2.3, 0.0],
+		[Vector3(0.6, y0, zi + 0.01), Vector3(0.4, 0, 1.0), Vector3.UP, 1.5, 0.0],
+		[Vector3(-1.1, y0 - 0.01, zi), Vector3(-0.36, 1.0, 0), Vector3.BACK, 1.1, 1.0],
+		[Vector3(0.6, y0 - 0.01, zi), Vector3(0.42, 1.0, 0), Vector3.BACK, 1.0, -1.0]]
+	var k1 := minf(n, SHOTS) / SHOTS
+	var k0 := minf(n - 1, SHOTS) / SHOTS
+	for i in yer.size():
+		if _catlaklar.size() <= i:
+			var mi := MeshInstance3D.new()
+			mi.name = "SurCatlak"
+			var m := StandardMaterial3D.new()
+			m.vertex_color_use_as_albedo = true
+			m.vertex_color_is_srgb = true
+			m.roughness = 1.0
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+			mi.material_override = m
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(mi)
+			_catlaklar.append(mi)
+		var c := _catlaklar[i]
+		var y: Array = yer[i]
+		var tw := c.create_tween()
+		tw.tween_method(func(k: float) -> void: c.mesh = _catlak_ag(y[0], y[1], y[2], float(y[3]) * k, 0.022 + 0.036 * k, 180 + i, float(y[4])), maxf(k0, 0.04), k1, 0.45)
+	for sx: float in [-1.1, 0.6]:
+		Vfx.dust(self, Vector3(sx, WALK_Y + 0.12, zi + 0.15), 0.35)
+
+
+## İncelen, kırık hatlı çatlak ve dalları tek ağda; yüzeye yatık. Aynı tohum hep aynı yolu çizer: boyu artınca olduğu yerden uzar
+static func _catlak_ag(o: Vector3, yon: Vector3, n: Vector3, boy: float, en: float, tohum: int, dal_yan := 0.0) -> ArrayMesh:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum
+	var xf := Transform3D(Basis(yon.normalized(), n.cross(yon.normalized()), n), o)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var ana: Array = [[Vector2.ZERO, en, rn.randf(), rn.randf()]]      # [yer, en, iki kenarın kırıklığı]
+	var dallar: Array = []
+	var p := Vector2.ZERO
+	var yol := 0.0
+	var taraf := 1.0
+	for j in 30:      # ana hat: kısa, sağa sola kırılan parçalar; dallar buradan ayrılır
+		var a := taraf * rn.randf_range(0.15, 0.7)
+		var d := rn.randf_range(0.06, 0.15)
+		var dal := rn.randf()
+		var dal_a := rn.randf_range(0.6, 1.1)
+		var k0 := rn.randf()
+		var k1 := rn.randf()
+		taraf = -taraf if rn.randf() < 0.75 else taraf
+		if yol >= boy:
+			continue
+		d = minf(d, boy - yol)
+		if dal < 0.3 and j > 0:
+			var kb := minf((boy - yol) * 0.5, 0.42)
+			var kn := en * 0.5 * (1.0 - yol / boy)
+			var kol: Array = [[p, kn, 0.5, 0.5]]
+			var q := p
+			for i in 4:
+				q += Vector2.from_angle((dal_yan if dal_yan != 0.0 else -signf(a)) * dal_a + (0.35 if i % 2 == 0 else -0.35)) * kb * 0.25
+				kol.append([q, kn * (0.75 - i * 0.25), k0, k1])
+			dallar.append(kol)
+		p += Vector2(cos(a), sin(a)) * d
+		yol += d
+		ana.append([p, en * pow(1.0 - yol / boy, 0.8), k0, k1])
+	for kol: Array in dallar:
+		_catlak_serit(st, xf, kol)
+	_catlak_serit(st, xf, ana)
+	return st.commit()
+
+
+## Çatlağın bir kolu: birbirine eklenen parçalar; koyu yarık, bir yanında kopmuş taşın açık yüzü, öbür yanında ince gölge
+static func _catlak_serit(st: SurfaceTool, xf: Transform3D, l: Array) -> void:
+	var kes: Array = []
+	for i in l.size():
+		var y := ((l[mini(i + 1, l.size() - 1)][0] as Vector2) - (l[maxi(i - 1, 0)][0] as Vector2)).orthogonal().normalized()
+		var w: float = l[i][1]
+		var a: float = l[i][2]
+		var b: float = l[i][3]
+		var c: Vector2 = l[i][0]
+		var s0 := c - y * w * lerpf(0.25, 0.65, a)
+		var s1 := c + y * w * lerpf(0.25, 0.65, b)
+		kes.append([s0 - y * w * lerpf(0.05, 0.75, b), s0, s1, s1 + y * w * 0.22])
+	for i in kes.size() - 1:
+		for k: Array in [[0, 1, Color("85796a"), 0.0], [2, 3, Color("4c443a"), 0.0], [1, 2, Color("17130f"), 0.002]]:
+			for q: Array in [[i, k[0]], [i, k[1]], [i + 1, k[1]], [i, k[0]], [i + 1, k[1]], [i + 1, k[0]]]:
+				var v: Vector2 = kes[q[0]][q[1]]
+				st.set_normal(xf.basis.z)
+				st.set_color(k[2])
+				st.add_vertex(xf * Vector3(v.x, v.y, float(k[3])))
+
+
+## Gülle köprünün döşemesine indi (hedef uçtaki top: ıska sayılır). Suya düşmüş gibi köpük fışkırmaz: kıymık savrulur, o bölüm
+## biraz yatar. Suya inmiş bölümde altı zaten su; askerlerin ve topun durduğu son iki bölüm yatmaz.
+func _dosemeye_dustu(p: Vector3) -> bool:
+	_dosemede = absf(p.x) < 2.3 and p.z > BRIDGE_Z0 and p.z < BRIDGE_Z0 + SEC_LEN * SECTIONS
+	if not _dosemede:
+		return false
+	var i := clampi(int((p.z - BRIDGE_Z0) / SEC_LEN), 0, SECTIONS - 1)
+	var s := sections[i]
+	if s.position.y < -0.5:
+		return false
+	var yer := Vector3(p.x, DECK_Y + 0.1, p.z)
+	Vfx._burst(self, yer, 46, _kiymik(), Vfx._grad([Color("8a6440"), Color("6a4a2e"), Color("3e2c1c")]), 2.1, Vector2(5.0, 13.0), 62.0,
+		Vector3(0, -11.0, 0), Vector2(0.5, 1.7))      # 40 m öteden seçilsin: kopan tahta boyunda
+	Vfx.dust(self, yer, 1.8)
+	Vfx.water_ring(self, p, 0.03, 0.8, 3.6, 1.6, 0.5)
+	Audio.sfx("explosion_small", -8.0, 1.2)
+	Audio.sfx("wood_creak", -4.0, 0.85)
+	if i >= SECTIONS - 2:
+		_askerler_irkil()
+		return true
+	_yatik[i] = int(_yatik.get(i, 0)) + 1
+	var tw := create_tween().set_parallel()
+	tw.tween_property(s, "position:y", -0.09 * _yatik[i], 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(s, "rotation:z", 0.075 * _yatik[i] * (-1.0 if p.x > 0.0 else 1.0), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if i in [5, 3]:      # korkuluğuna konmuş martı kaçtı (yatan bölümün üstünde havada kalmasın)
+		_konan.multimesh.set_instance_transform(0 if i == 5 else 1, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -5.0, 0)))
+	return true
+
+
+static var _kiymik_ag: ArrayMesh
+
+## Kırık kalastan kopan kıymık: iki ucu sivrilen, üç yüzlü ince dil (birim boy)
+static func _kiymik() -> ArrayMesh:
+	if _kiymik_ag == null:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var o := [Vector3(0.075, 0.0, -0.12), Vector3(-0.06, 0.03, -0.05), Vector3(-0.01, -0.045, 0.1)]
+		for uc: Vector3 in [Vector3(0.02, 0.0, -0.5), Vector3(-0.03, 0.01, 0.5)]:
+			for j in 3:
+				var a: Vector3 = o[j]
+				var b: Vector3 = o[(j + 1) % 3]
+				var nn := (b - a).cross(uc - a).normalized()
+				nn = nn if nn.dot(a + b) > 0.0 else -nn
+				for q: Vector3 in [a, b, uc]:
+					st.set_normal(nn)
+					st.set_color(Color.WHITE)
+					st.add_vertex(q)
+		_kiymik_ag = st.commit()
+		var m := Vfx._mat(Color.WHITE).duplicate() as StandardMaterial3D
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_kiymik_ag.surface_set_material(0, m)
+	return _kiymik_ag
+
+
+## Köprüdeki üç asker: duraklar topun yerine göredir (z −: kıyı yanı); herkes kendi yanında koşar, sonunda sura döner
+func _askerler_kos(yollar: Array, hiz := 2.7) -> void:
+	for i in bridge_men.size():
+		var s := bridge_men[i]
+		if s.has_meta("kosu") and (s.get_meta("kosu") as Tween).is_valid():
+			(s.get_meta("kosu") as Tween).kill()
+		var tw := s.create_tween()
+		s.set_meta("kosu", tw)
+		var son := s.position
+		for y: Vector3 in yollar[i]:
+			var h := bridge_gun.position + y
+			tw.tween_property(s, "position", h, maxf(son.distance_to(h) / hiz, 0.05))
+			son = h
+		tw.tween_callback(func() -> void:
+			var r0 := s.rotation.y
+			s.create_tween().tween_method(func(k: float) -> void: s.rotation.y = lerp_angle(r0, 0.0, k), 0.0, 1.0, 0.35))
+
+
+## Yanlarına gülle düştü: irkilir, topun iki yanına ve arkasına sığınırlar
+func _askerler_irkil() -> void:
+	for s in bridge_men:
+		s.emote("surprise")
+	await get_tree().create_timer(0.8, false).timeout
+	_askerler_kos([[Vector3(-1.5, 0, -0.5)], [Vector3(0.1, 0, -1.9)], [Vector3(1.5, 0, -0.3)]])
+
+
+## Topçunun repliği bu bölümde bir kez söylenir; aynısı gerekirse yerine yalnız tepkisi görünür (üç atışta aynı söz iki üç kez
+## baştan çalıyordu)
+func _usta_der(anahtar: String, tepki := "nod") -> void:
+	gunner.look_target = player
+	if _dedi.has(anahtar):
+		gunner.emote(tepki)
+		await get_tree().create_timer(1.5 if not GameState.autotest else 0.05, false).timeout
+		return
+	_dedi[anahtar] = true
+	await hud.say("SPK_DEFENDER", anahtar)
+
+
+## Topçu çatlağa döner, eğilip bakar; sonra doğrulup konuşur
+func _usta_catlaga() -> void:
+	gunner.look_target = _catlak_yer
+	await get_tree().create_timer(0.5 if not GameState.autotest else 0.05, false).timeout
+	gunner.set_activity("lean_down")
+	await get_tree().create_timer(1.3 if not GameState.autotest else 0.05, false).timeout
+	gunner.set_activity("")
+	gunner.look_target = player
+	await get_tree().create_timer(0.35 if not GameState.autotest else 0.05, false).timeout
 
 
 func _fire(big: bool) -> void:
@@ -344,13 +598,15 @@ func _fire(big: bool) -> void:
 		if not drill.physical:
 			Audio.sfx("explosion_small", -4.0)     # elle nişanda isabet sesini top ekibi zaten çalar (iki kez patlıyordu)
 		Audio.sfx_at("wood_creak", bridge_gun, -2.0)
-		var s := sections[SECTIONS - 1 - mini(hits, 3)]
+		# Topun ve askerlerin durduğu son iki bölüm sağlam kalır, gerisindekiler sırayla suya iner (üstlerindekiler havada kalıyordu)
+		var s := sections[SECTIONS - 2 - mini(hits, 3)]
 		var tw := create_tween()
 		tw.tween_property(s, "position:y", -0.8, 1.0)          # 27 m'den okunsun: daha çok çöker ve yatar
 		tw.parallel().tween_property(s, "rotation:z", 0.28 * (1 if hits % 2 == 0 else -1), 1.0)
 		Vfx.dust(self, s.global_position + Vector3(0, 0.5, 0), 1.2)
 		Audio.sfx("splash", -6.0, 0.8)
-		await hud.say("SPK_DEFENDER", "D18B_G_HIT_%d" % mini(hits, 2))
+		_askerler_irkil()
+		await _usta_der("D18B_G_HIT_%d" % mini(hits, 2), "cheer")
 	else:
 		if not drill.physical:
 			Vfx.dust(self, at, 0.8)
@@ -360,11 +616,14 @@ func _fire(big: bool) -> void:
 		if drill.physical and drill.last_impact != Vector3.INF:
 			var gz: float = gun.global_position.z
 			short = absf(drill.last_impact.z - gz) < absf(bridge_gun.global_position.z - gz) - 3.0
-		await hud.say("SPK_DEFENDER", ("D18B_G_SHORT_BIG" if big else "D18B_G_SHORT") if short else "D18B_G_MISS")
+		if _dosemede:      # döşemeye indi: "köprünün yanından geçti" denmez
+			gunner.emote("shrug")
+			await get_tree().create_timer(1.6 if not GameState.autotest else 0.05, false).timeout
+		else:
+			await _usta_der(("D18B_G_SHORT_BIG" if big else "D18B_G_SHORT") if short else "D18B_G_MISS", "facepalm")
 	if big:
 		# Büyük barut: geri tepme surun taşlarını oynatır
 		cracks += 1
-		Vfx.dust(self, gun.global_position + Vector3(0, -0.4, 0.8), 0.6)
 		_crack_mark(cracks)
 		if cracks == 1:
 			preload("res://scripts/ui/tutanak.gd").yaz("sur1", 0.5)
@@ -372,20 +631,50 @@ func _fire(big: bool) -> void:
 			preload("res://scripts/ui/tutanak.gd").yaz("sur3", 0.5)
 		Audio.sfx("land_thud", -2.0, 0.6)
 		Audio.sfx("cave_in", -10.0, 1.3)        # sur taşları oynar
-		await hud.say("SPK_DEFENDER", "D18B_G_CRACK_%d" % mini(cracks, 2))
+		await _usta_catlaga()
+		await _usta_der("D18B_G_CRACK_%d" % mini(cracks, 2), "facepalm")
 
 
-## Köprüdeki top karşılık verir: gülle surun dibine çarpar.
-func _reply() -> void:
+## Köprüdeki top karşılık verir: gülle surun dibinde suya iner, sütunu korkuluğun üstünden görünür. İlkinde sarsıntı boş sepeti
+## devirir, ikincisinden sonra köprüdekiler topu yeniden doldurmak için koşuşur.
+func _reply(n: int) -> void:
+	gunner.look_target = bridge_gun
 	await get_tree().create_timer(0.6, false).timeout
 	Vfx.explosion(self, bridge_gun.global_position + Vector3(0, 1.0, 2.0), 0.6)
 	Audio.sfx("cannon", -8.0, 0.9)
 	await get_tree().create_timer(1.0, false).timeout
-	Vfx.dust(self, Vector3(randf_range(-6, 6), 3.0, WALL_Z - 0.6), 1.0)
+	var sx := randf_range(-3.5, 3.5)
+	DON.su_sutunu(self, Vector3(sx, 0.03, WALL_Z - 9.0), 13.0)
+	Vfx.dust(self, Vector3(sx, WALK_Y + 0.6, WALL_Z - 1.9), 0.45)      # korkuluktan harç dökülür
 	Audio.sfx("explosion_big", -6.0)
+	Audio.sfx("splash", -5.0, 0.75)
 	player.shake(0.5)
-	hud.bark("SPK_TOLGA", "D18B_T_REPLY", 2.5)
-	await get_tree().create_timer(1.0, false).timeout
+	_siper_al("cover")
+	if n == 0:
+		_sepeti_devir()
+	else:
+		_askerler_kos([[Vector3(-1.5, 0, -2.6), Vector3(-1.5, 0, 0.6), Vector3(-1.5, 0, -0.5)], [Vector3(0.5, 0, -2.3), Vector3(-0.6, 0, -2.4), Vector3(0.1, 0, -1.9)],
+			[Vector3(1.5, 0, -2.0), Vector3(1.5, 0, 0.9), Vector3(1.5, 0, -0.3)]])
+	if not _dedi.has("D18B_T_REPLY"):
+		_dedi["D18B_T_REPLY"] = true
+		hud.bark("SPK_TOLGA", "D18B_T_REPLY", 2.5)
+	await get_tree().create_timer(1.0 if n == 0 else 1.8, false).timeout
+	_siper_al("idle")
+	gunner.look_target = player
+
+
+## Surdaki mızraklılar: "cover" hep birlikte kalkanın altına çöker, "idle" doğrulur
+func _siper_al(evre: String) -> void:
+	_siper["phase"] = evre
+	_siper["at"] = GameState.play_time
+
+
+## Sepet ağzı oyuncuya dönük yana yatar (yan yüzü döşemeye oturur)
+func _sepeti_devir() -> void:
+	var tw := _sepet.create_tween().set_parallel()
+	tw.tween_property(_sepet, "rotation:x", deg_to_rad(73.0), 0.5).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(_sepet, "position", _sepet.position + Vector3(0, 0.257, 0.3), 0.5).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	Audio.sfx("land_pot", -8.0, 0.7)
 
 
 func _photo_step() -> void:
@@ -400,14 +689,17 @@ func _photo_step() -> void:
 	cam.cone_deg = 10.0
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()
+	gunner.look_target = bridge_gun
 	var t := 0.0
 	while not cam.done and t < (3.0 if GameState.autotest else 40.0):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		t += get_process_delta_time()
+		await _surdan_dustu(get_process_delta_time())
 	cam.stop()
 	player.frozen = true
+	gunner.look_target = player
 	hud.set_objective("")
 	await hud.say("SPK_DEFENDER", "D18B_G_END_HIT" if hits > 0 else "D18B_G_END_MISS")
 	await hud.say("SPK_TOLGA", "D18B_T_END")
@@ -418,6 +710,13 @@ func _photo_step() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	# Tolga topu doldururken topçu köprüyü gözler, arada dönüp ona bakar (üç atış boyunca kımıldamadan onu seyrediyordu)
+	if drill and drill.active and gun_crew.state != "fly":
+		_usta_t -= delta
+		if _usta_t <= 0.0:
+			var kopruye := gunner.look_target == player
+			gunner.look_target = bridge_gun if kopruye else player
+			_usta_t = randf_range(4.0, 7.0) if kopruye else randf_range(1.2, 2.2)
 
 
 # ================================================================ bölüm sonu

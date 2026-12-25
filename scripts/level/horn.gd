@@ -20,16 +20,20 @@ const DON := preload("res://scripts/level/donanma.gd")
 ## Çalışma alanının zemin rengi (çiğnenmiş toprak); çayır isteyen bölüm build'den önce değiştirir, sonra geri koyar
 const IS_YERI := Color("6e5e42")
 static var is_yeri := IS_YERI
+static var kiyi_egri := Callable()      # x → su çizgisinin karaya kayması (≤ 0): koylar. Verilmezse kıyı düz (bölüm kendi kumsalını örter)
 static var yamac_yumusak := 0.0      # kıyı arazisinin köşe yumuşaklığı (LowPoly.terrain yumusak)
 
 static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector2.ZERO, seed := 18, world := false, no_city := false, with_shore := true) -> void:
 	var E := WORLD_E if world else 700.0
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
+	var koy := kiyi_egri
+	var kx := int(E / 10.0) if not koy.is_valid() else int(E / 2.5)      # koyların kıvrımı on metrelik ızgarada kayboluyordu
+	var kn := (40 if not world else 22) if not koy.is_valid() else 72
 	var shore := func(x: float, z: float) -> float:
 		var hills := 0.35 + smoothstep(-8.0, -120.0, z) * (12.0 + 7.0 * sin(x * 0.012 + 0.4) + 4.0 * cos(x * 0.027 + z * 0.013))
 		hills += smoothstep(-160.0, -460.0, z) * 24.0
-		hills = lerpf(hills, -1.2, clampf((z + 6.0) / 6.0, 0.0, 1.0))      # kumsal suya iner
+		hills = lerpf(hills, -1.2, clampf((z + 6.0 - (minf(float(koy.call(x)), 0.0) if koy.is_valid() else 0.0)) / 6.0, 0.0, 1.0))      # kumsal suya iner
 		if work.size == Vector2.ZERO:
 			return hills
 		var d := maxf(maxf(work.position.x - x, x - work.end.x), maxf(work.position.y - z, z - work.end.y))
@@ -70,7 +74,7 @@ static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector
 	var shore_side := not world or with_shore
 	load("res://scripts/level/zemin.gd").yore("kiyi", parent, {"su_y": 0.0, "ipucu_guc": 0.35})      # ZEMİN: yöre paleti, kıyı bantları
 	if shore_side:
-		parent.add_child(LowPoly.solid(LowPoly.terrain(-E, E, -E if world else -520.0, 0.5, int(E / 10.0), 40 if not world else 22, shore, scf, yamac_yumusak)))
+		parent.add_child(LowPoly.solid(LowPoly.terrain(-E, E, -E if world else -520.0, 0.5, kx, kn, shore, scf, yamac_yumusak)))
 	var bcf := func(x: float, z: float, y: float, steep: float) -> Color:
 		# Şehir zemini: toprak sokaklar, arada bostan ve bahçe lekeleri
 		return Color("8e7c5c").lerp(Color("6a7446"), clampf(0.5 + 0.5 * sin(x * 0.05 - z * 0.04), 0.0, 1.0) * 0.4).darkened(clampf(steep * 0.5, 0.0, 0.25))
@@ -83,8 +87,8 @@ static func build(parent: Node3D, wall_z: float, work: Rect2, wall_gap := Vector
 	if shore_side:
 		# Çadırlar, ağaçlar, eşyalar görünen kıyı arazisine oturur (ızgara köşeleri arasında analitik yükseklik sapar)
 		var sz0 := -E if world else -520.0
-		var snx := int(E / 10.0)
-		var snz := 40 if not world else 22
+		var snx := kx
+		var snz := kn
 		var surf := func(x: float, z: float) -> float:
 			return LowPoly.surface_y(x, z, -E, E, sz0, 0.5, snx, snz, shore)
 		_ottoman_shore(parent, work, surf, rng, world)
@@ -294,6 +298,7 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 		Scenery.trees(parent, Vector3(0, 0, -260), 40.0, 300.0, 260, avoid, hf, 18305)
 		for sx: float in [-1.0, 1.0]:
 			Scenery.trees(parent, Vector3(sx * 470.0, 0, -200), 20.0, 220.0, 150, avoid, hf, 18306 + int(sx))
+	_yamac_ortusu(parent, work, hf, E)
 	# Kıyı boyunca: fıçı dağları, kalas istifleri, halat, tezgâh, araba, çadır; askerler ve işçiler
 	var d := Dressing.new(183)
 	d.chunk = 160.0
@@ -376,6 +381,32 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 		var bz := rng.randf_range(4.0, 12.0)
 		kay.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU), Vector3(bx, 0, bz)))
 	kayiklar(parent, kay)
+
+
+## Ordugâhın ardındaki yamaç dümdüz, tek renk bir perdeydi: öbek öbek kuru çalı, defne ve yerden çıkan kaya. Kendi rastgele
+## sırası var (çadırların ve askerlerin yeri değişmez).
+static func _yamac_ortusu(parent: Node3D, work: Rect2, hf: Callable, E: float) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 1907
+	var bitki := {"cali": [], "defne": []}
+	var tas: Array = []
+	for o in 74:
+		var c := Vector2(rn.randf_range(-E + 12.0, E - 12.0), rn.randf_range(-minf(205.0, E - 10.0), -52.0))
+		var gen := rn.randf_range(2.0, 7.5)
+		for k in rn.randi_range(4, 11):
+			var q := c + Vector2.from_angle(rn.randf() * TAU) * gen * sqrt(rn.randf()) * Vector2(1.7, 0.8)      # eşyükseltiye yatık öbek
+			if work.size != Vector2.ZERO and work.grow(7.0).has_point(q):
+				continue
+			var y: float = hf.call(q.x, q.y)
+			var r := rn.randf()
+			if r < 0.72:
+				(bitki["cali"] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3(1.25, rn.randf_range(0.7, 1.05), 1.25) * rn.randf_range(0.4, 1.15)), Vector3(q.x, y - 0.06, q.y)))
+			elif r < 0.78:
+				(bitki["defne"] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3.ONE * rn.randf_range(1.5, 2.6)), Vector3(q.x, y - 0.1, q.y)))
+			else:
+				tas.append([Vector3(q.x, y - 0.12, q.y), rn.randf_range(0.3, 0.95), false])
+	DON.bitkiler(parent, bitki, 520.0, [Color(1.2, 1.1, 0.72), Color(1.05, 1.05, 0.78), Color(1.32, 1.12, 0.66), Color(0.95, 1.05, 0.8)])
+	preload("res://scripts/level/moloz.gd").serp(parent, tas, rn, "YamacKayasi")
 
 
 ## [Transform3D, kaftan rengi] listesi → her renk bir MultiMesh (uzak askerler). Mızraklılar nöbette; ötekiler ikişer

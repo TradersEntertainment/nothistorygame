@@ -8,6 +8,7 @@ var _state := "rest"
 var _arrows: Array = []     # [MeshInstance3D, hız, kalan süre, yer yüksekliği]
 ## Okun düştüğü uzaklık (m, önüne). İç surdakiler (Garrison) dış surun üstünden ovaya atar: daha uzak.
 var reach := Vector2(16.0, 32.0)
+var su := false               # önü su (Haliç suru, 18b): düşen ok dikine saplanıp durmaz, küçük bir sıçramayla batar
 var hedef := Vector3.INF      # verilirse (talim nişangâhı, dünya noktası) ok düz gider ve hedefe saplanır
 var _esya: Node3D             # son bulunan "Bow" (HIZ A12: her karede bütün iskelet aranmasın)
 
@@ -59,7 +60,7 @@ func _loose(p: Person) -> void:
 	fwd = fwd.normalized() if fwd.length() > 0.1 else Vector3.BACK
 	var from := p.global_position + Vector3(0, 1.45, 0) + fwd * 0.5
 	var to := p.global_position + fwd * randf_range(reach.x, reach.y) + p.global_basis.x * randf_range(-5.0, 5.0)
-	to.y = Assault.ground_y(to.x, to.z)
+	to.y = 0.0 if su else Assault.ground_y(to.x, to.z)
 	var t := randf_range(1.5, 2.1) if reach.x > 24.0 else randf_range(1.3, 1.9)
 	var v := (to - from) / t
 	v.y = (to.y - from.y + 0.5 * 9.8 * t * t) / t
@@ -115,6 +116,12 @@ func _fly(delta: float) -> void:
 			if float(a[4]) <= 0.0:      # nişangâha saplandı
 				n.global_position = (a[5] as Vector3) - v.normalized() * 0.25
 				a[1] = Vector3.ZERO
+		elif su and n.global_position.y <= float(a[3]):
+			var sahne := get_tree().current_scene
+			Vfx.water_drops(sahne, n.global_position, float(a[3]), 9, 3.0, 0.035)
+			Vfx.water_ring(sahne, n.global_position, float(a[3]), 0.1, 0.8, 1.1, 0.55)
+			n.queue_free()
+			_arrows.remove_at(k)
 		elif n.global_position.y <= float(a[3]):
 			n.global_position.y = float(a[3])
 			n.global_position -= v.normalized() * 0.18

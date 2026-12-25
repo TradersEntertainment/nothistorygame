@@ -8,8 +8,9 @@ const COATS := [Color("7a2a24"), Color("5a6a7a"), Color("8a8e96"), Color("4a3a2e
 const ARMS := ["spear", "bow", "spear_shield", "spear", "bow", ""]
 
 
-## Tek savunucu. yaw: +Z'den (karakterin önü) dönüş.
-static func man(parent: Node3D, pos: Vector3, yaw: float, i: int, arm := "spear", act := "", model := "") -> Person:
+## Tek savunucu. yaw: +Z'den (karakterin önü) dönüş. su: surun önü deniz (18b): okçu uzağa, suya atar; mızraklı aşağı dürtüp
+## taş atmaz (merdiven dayayan yok), bakınır ve karşı ateşte çöker.
+static func man(parent: Node3D, pos: Vector3, yaw: float, i: int, arm := "spear", act := "", model := "", su := false) -> Person:
 	var d := Person.new({"coat": COATS[i % COATS.size()], "pants": [Color("3a2a22"), Color("2a2a30"), Color("4a3a2a")][i % 3],
 		"hat": "helm", "beard": i % 3 != 1, "mustache": i % 2 == 0, "n": i})
 	d.set_meta("gderi_tip", "biz_okcu" if arm == "bow" else "biz_asker")      # G25b: kadro modeli tipi
@@ -26,10 +27,19 @@ static func man(parent: Node3D, pos: Vector3, yaw: float, i: int, arm := "spear"
 		d.set_activity(act)
 	# Dış surdaki (ovaya bakan) canlı okçu gerçekten atar: yayı gerer, nişan alır, oku bırakır
 	if arm == "bow" and pos.z > 10.0 and pos.y > 5.0:
-		d.add_child(preload("res://scripts/npc/archer_loop.gd").new())
+		var okcu := preload("res://scripts/npc/archer_loop.gd").new()
+		if su:
+			okcu.su = true
+			okcu.reach = Vector2(26.0, 34.0)
+		d.add_child(okcu)
 	# Dış surdaki mızraklı da boş durmaz: aşağı dürter, taş atar, eğilip bakar, yer değiştirir
 	if arm in ["spear", "spear_shield"] and pos.z > 10.0 and pos.y > 5.0:
-		d.add_child(preload("res://scripts/npc/spear_loop.gd").new())
+		if su:
+			var bakan := preload("res://scripts/npc/reserve_loop.gd").new()
+			bakan.wall = true
+			d.add_child(bakan)
+		else:
+			d.add_child(preload("res://scripts/npc/spear_loop.gd").new())
 	return d
 
 
