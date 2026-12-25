@@ -10,6 +10,8 @@ extends Node3D
 
 const MUTFAK := preload("res://scripts/level/mutfak.gd")
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
+const Moloz := preload("res://scripts/level/moloz.gd")
+const Kit := preload("res://scripts/level/karadan_kit.gd")
 const SLOPE_DEG := 7.0
 const LENGTH := 130.0
 const WIDTH := 9.0
@@ -557,21 +559,37 @@ func _build_guard_post(end: Vector3) -> void:
 	var base := Vector3(end.x + 33.0, water_y + 0.2, end.z + 3.5)
 	base.y = maxf(water_y + 0.2, surface_h(base.x, base.z))      # görünen zemine (kumsal ya da yamaç eteği)
 	# Çardak: dört direk, hasır dam
-	for dx: float in [-1.4, 1.4]:
-		for dz: float in [-1.1, 1.1]:
-			Props.cyl(post, 0.07, 2.3, base + Vector3(dx, 1.15, dz), Color("6b4a2e"), Vector3.ZERO, 6)
-	Props.box(post, Vector3(3.4, 0.14, 2.8), base + Vector3(0, 2.32, 0), Color("c9b07a"), Vector3(0, 0, 5))
-	Props.box(post, Vector3(3.5, 0.06, 2.9), base + Vector3(0, 2.42, 0), Color("a88e5a"), Vector3(0, 0, 5))
-	Props.box(post, Vector3(1.6, 0.4, 0.5), base + Vector3(0.3, 0.2, 0.6), Color("8a6440"))     # sedir
+	# Kutu dam ve kutu sedirdi: kazıklara gerili branda, altında kalas sedir, testi ve kâse
+	var ek := Node3D.new()
+	add_child(ek)
+	MUTFAK.tente(ek, base, Vector2(2.8, 2.2), Color("c2ae84"), Color("7a3a28"))
+	var sd := base + Vector3(0.3, 0, 0.6)
+	MUTFAK.kalaslar(ek, [[Vector3(1.7, 0.045, 0.17), sd + Vector3(0, 0.42, -0.18), Color("7a5a3a")], [Vector3(1.66, 0.045, 0.17), sd + Vector3(0.01, 0.42, 0.0), Color("85633f")],
+		[Vector3(1.7, 0.045, 0.17), sd + Vector3(0, 0.42, 0.18), Color("6e5033")]])
+	MUTFAK.direkler(ek, [[sd + Vector3(-0.7, -0.05, -0.2), sd + Vector3(-0.66, 0.41, -0.14), 0.035], [sd + Vector3(-0.7, -0.05, 0.2), sd + Vector3(-0.66, 0.41, 0.14), 0.035],
+		[sd + Vector3(0.7, -0.05, -0.2), sd + Vector3(0.66, 0.41, -0.14), 0.035], [sd + Vector3(0.7, -0.05, 0.2), sd + Vector3(0.66, 0.41, 0.14), 0.035]], Color("5f4329"), 51)
+	MUTFAK.esya(ek, "esya/el/esya_testi", sd + Vector3(0.62, 0.44, 0.02), Vector3(0.2, 0.34, 0.2), 30.0)
+	MUTFAK.esya(ek, "esya/el/esya_corba_kasesi", sd + Vector3(0.3, 0.44, 0.06), Vector3(0.17, 0.075, 0.17), 0.0)
 	# Nöbet ateşi: taş halkası, kütükler, kor; üstünde ince duman
 	var fire := base + Vector3(-3.2, 0, -1.6)
 	fire.y = maxf(water_y + 0.2, surface_h(fire.x, fire.z))
-	for a in 7:
-		var ang := TAU * a / 7.0
-		Props.ball(post, 0.14, fire + Vector3(cos(ang) * 0.42, 0.06, sin(ang) * 0.42), Color("7a766c"), Vector3(1, 0.7, 1), 6)
-	for a in 3:
-		Props.cyl(post, 0.06, 0.7, fire + Vector3(0, 0.12, 0), Color("4a3422"), Vector3(80, a * 60.0, 0), 6)
-	Props.box(post, Vector3(0.3, 0.06, 0.3), fire + Vector3(0, 0.04, 0), Color("d4601e"))
+	var tr := RandomNumberGenerator.new()
+	tr.seed = 77
+	var ts: Array = []
+	for a in 9:
+		var ang := TAU * a / 9.0
+		ts.append([fire + Vector3(cos(ang) * 0.47, -0.01, sin(ang) * 0.47), tr.randf_range(0.17, 0.25), false])
+	Moloz.serp(ek, ts, tr, "OcakTasi")
+	var od: Array = []
+	for a in 6:
+		var ang := TAU * a / 6.0 + 0.3
+		od.append([fire + Vector3(cos(ang) * 0.36, 0.02, sin(ang) * 0.36), fire + Vector3(-cos(ang) * 0.05, 0.3 + 0.05 * (a % 3), -sin(ang) * 0.05), 0.042])
+	MUTFAK.direkler(ek, od, Color("4a3422"), 52)
+	var kor := Node3D.new()
+	kor.name = "NobetAtesi"
+	ek.add_child(kor)
+	kor.position = fire
+	MUTFAK.koz_yatagi(kor, 0.0, 0.3, 53)
 	# Çekili kayıklar (biri ters, biri yan yatık) ve kuruyan ağ
 	for k in 2:
 		var bp := base + Vector3(4.0 + k * 3.2, -0.05, -1.4 + k * 0.6)
@@ -586,9 +604,8 @@ func _build_guard_post(end: Vector3) -> void:
 		hull.rotation = Vector3(0, 0.6 + k * 0.5, 0.0 if k == 0 else 0.35)
 		post.add_child(hull)
 		Props.cyl(post, 0.025, 2.2, bp + Vector3(0.9, 0.12, 0.2), Color("c9a878"), Vector3(0, 30.0 + k * 40.0, 88), 4)
-	for dx: float in [0.0, 2.4]:
-		Props.cyl(post, 0.05, 1.9, base + Vector3(-1.0 + dx, 0.95, 2.6), Color("6b4a2e"), Vector3.ZERO, 5)
-	Props.box(post, Vector3(2.3, 1.2, 0.03), base + Vector3(0.2, 1.15, 2.6), Color("6a6448"))
+	MUTFAK.direkler(ek, [[base + Vector3(-1.03, -0.2, 2.6), base + Vector3(-1.0, 1.95, 2.6), 0.05], [base + Vector3(1.43, -0.2, 2.62), base + Vector3(1.4, 1.95, 2.6), 0.05]], Color("6b4a2e"), 54)
+	Kit.balik_agi(ek, base + Vector3(-1.0, 1.82, 2.6), base + Vector3(1.4, 1.82, 2.6), 1.3, Color("8a7f5c"), 55)      # düz levhaydı
 	Stage.rope(post, base + Vector3(-1.0, 1.85, 2.6), base + Vector3(1.4, 1.85, 2.6), 0.08, 0.018)
 	Props.bake_static(post, post.get_children().filter(func(c): return not (c is MeshInstance3D and (c as MeshInstance3D).has_meta("rope"))))
 	# Karakoldan kıyı boyunca çiğnenmiş patika (askerler buradan gelir)
@@ -1342,13 +1359,20 @@ func _build_work_stations() -> void:
 			0:
 				# Yağ kazanı: üç taşın üstünde kara kazan, içi sarı iç yağı, altında kor; iki kova
 				var kz := gp + along * 0.6
-				for a in 3:
-					var ang := TAU * a / 3.0
-					Props.ball(props, 0.16, kz + Vector3(cos(ang) * 0.32, 0.08, sin(ang) * 0.32), Color("6e6a62"), Vector3(1, 0.7, 1), 6)
+				var kt: Array = []
+				for a in 5:
+					var ang := TAU * a / 5.0
+					kt.append([kz + Vector3(cos(ang) * 0.36, 0.0, sin(ang) * 0.36), 0.24 + 0.05 * (a % 2), false])
+				var ktr := RandomNumberGenerator.new()      # istasyonların rastgele dizisi değişmesin
+				ktr.seed = 70 + k
+				Moloz.serp(self, kt, ktr, "OcakTasi")
 				if not _is_koy("esya_kazan", Transform3D(Basis(Vector3.UP, kz.z), kz)):
 					Props.cyl(props, 0.34, 0.42, kz + Vector3(0, 0.38, 0), Color("2a2622"), Vector3.ZERO, 10, 0.4)
-				Props.cyl(props, 0.33, 0.03, kz + Vector3(0, 0.6, 0), Color("e8cf7a"), Vector3.ZERO, 10)
-				Props.box(props, Vector3(0.36, 0.08, 0.36), kz + Vector3(0, 0.07, 0), Color("c4521e"), Vector3(0, 30, 0))
+				Props.cyl(props, 0.33, 0.03, kz + Vector3(0, 0.6, 0), Color("e8cf7a"), Vector3.ZERO, 22)
+				var kor := Node3D.new()      # kazanın altında köz yatağı (turuncu kutuydu)
+				add_child(kor)
+				kor.position = kz
+				MUTFAK.koz_yatagi(kor, 0.0, 0.27, 60 + k)
 				for b in 2:
 					var bp := gp + along * (-0.5 - b * 0.45) + to_track * 0.3
 					if _is_koy("esya/el/esya_yag_kovasi", Transform3D(Basis(Vector3.UP, b * 1.7), bp)):
@@ -1439,15 +1463,14 @@ var _tent_mat: StandardMaterial3D
 ## Irgat: dikme makara, dört itme kolu ve kolları iterek dönen dört asker ("Turn" döner).
 func _capstan(coat: Color) -> Node3D:
 	var root := Node3D.new()
-	Props.cyl(root, 0.5, 0.12, Vector3(0, 0.06, 0), Color("6f5a3e"), Vector3.ZERO, 10)
+	# Irgat tabanı: çapraz iki kalın kiriş (yassı diskti); tambur yontma kütük, halatı sarılı
+	MUTFAK.kalaslar(root, [[Vector3(1.5, 0.13, 0.24), Vector3(0, 0.05, 0), Color("6f5a3e"), Vector3(0, 45, 0)], [Vector3(1.5, 0.13, 0.24), Vector3(0, 0.09, 0), Color("63503a"), Vector3(0, -45, 0)]])
 	var turn := Node3D.new()
 	turn.name = "Turn"
 	root.add_child(turn)
-	Props.cyl(turn, 0.28, 1.1, Vector3(0, 0.6, 0), Color("7a5232"), Vector3.ZERO, 10)
-	Props.cyl(turn, 0.3, 0.25, Vector3(0, 0.55, 0), Color("c9b48a"), Vector3.ZERO, 10)
+	MUTFAK.direkler(turn, [[Vector3(0, 0.1, 0), Vector3(0, 1.18, 0), 0.27]], Color("7a5232"), 61)
 	# Makaraya sarılan halatın turları (halat buradan kızağa iner)
-	for k in 3:
-		Props.ring(turn, 0.29, 0.35, Vector3(0, 0.45 + k * 0.08, 0), Color("b89a6a"))
+	Stage.rope_wrap(turn, Vector3.ZERO, 0.295, 0.4, 0.68, 6.0, 0.028)
 	for k in 4:
 		var a := k * PI / 2.0
 		var d := Vector3(sin(a), 0, cos(a))
@@ -1528,15 +1551,13 @@ func _build_ship() -> void:
 		{"z": 7.7, "w": 0.85, "top": 2.9, "bottom": 1.1},
 	], Color("5b3a22"), Color("7e2420"), 1.78)
 	body.add_child(hull)
-	# Güverte, kıç köşkü, küpeşte bandı ve küpeşte üstünde boyalı kalkanlar
-	Props.box(body, Vector3(2.9, 0.1, 12.0), Vector3(0, 1.85, -0.6), Color("b08a5c"))
-	Props.box(body, Vector3(2.3, 0.8, 2.0), Vector3(0, 2.3, 5.8), Color("6b4428"))
-	Props.box(body, Vector3(2.5, 0.12, 2.2), Vector3(0, 2.76, 5.8), Color("c9a24a"))
-	for side: float in [-1.0, 1.0]:
-		Props.box(body, Vector3(0.08, 0.22, 11.0), Vector3(side * 1.55, 2.02, -0.8), Color("c9a24a"))
-		for i in 6:
-			var shc: Color = [Color("b3262d"), Color("e8d27a"), Color("2f5fa8")][i % 3]
-			Props.cyl(body, 0.19, 0.04, Vector3(side * 1.6, 2.12, -4.6 + i * 1.6), shc, Vector3(0, 0, 90), 10)
+	# Güverte kalasları, tenteli kıç köşkü, bordayı izleyen küpeşte ve boyalı kalkanlar: KadirgaKosk (gövdeyle ölçeklenir,
+	# birleşik ağdan ayrı: damarlı ahşap ve kumaş kendi malzemesinde)
+	var ust := Node3D.new()
+	ust.name = "UstYapi"
+	ust.scale = body.scale
+	ship.add_child(ust)
+	preload("res://scripts/level/kadirga_kosk.gd").kur(ust)
 	Props.ball(body, 0.18, Vector3(0, 3.35, 7.2), Color("ffcf6a"), Vector3.ONE, 8, 2.5)
 	Props.cyl(body, 0.04, 0.5, Vector3(0, 3.05, 7.2), Color("3a2a1a"), Vector3.ZERO, 4)
 	# Mahmuz yok (tur 3): pruvadan öne uzanan koyu sopa (sonda: gövdenin "Mahmuz" silindiri; kameraya doğru uzandığı
@@ -1546,6 +1567,10 @@ func _build_ship() -> void:
 	# Kürekler içeri alınmış: karada çekilen kadırgada kürekler güverteye yatırılır, iki demet hâlinde bağlanır. Eskiden
 	# borda dışına fırlayan 20 çubuk uzaktan kafes/V, yakından yerden çıkan sopalar gibi görünüyordu; bordanın dışında
 	# artık hiçbir şey yok.
+	# Kürek: sapa doğru incelen yontma sırık + yassı pala; demetler üç yerden urganla sarılı (krem rengi düz disklerdi)
+	var kurek: Array = []
+	var pala: Array = []
+	var bag: Array = []
 	for side: float in [-1.0, 1.0]:
 		var bx := side * 0.78
 		for i in 9:
@@ -1553,10 +1578,28 @@ func _build_ship() -> void:
 			var lay := i / 3
 			var ox := bx + (row - 1) * 0.1 + lay * 0.05 * side
 			var oy := 1.95 + lay * 0.085
-			Props.cyl(body, 0.045, 7.2, Vector3(ox, oy, -1.6 + (i % 2) * 0.3), Color("c9a878"), Vector3(90, 0, 0), 5)
-			Props.box(body, Vector3(0.2, 0.035, 0.75), Vector3(ox, oy, -5.4 + (i % 2) * 0.3), Color("b8946a"))
+			var kz := (i % 2) * 0.3 + (row - 1) * 0.07
+			kurek.append([Vector3(ox, oy, -5.1 + kz), Vector3(ox + 0.012 * (row - 1), oy + 0.01 * (i % 2), 1.95 + kz), 0.034])
+			pala.append([Vector3(0.17, 0.03, 0.95), Vector3(ox, oy, -5.45 + kz), Color("a5835a").darkened(0.05 * (i % 4)), Vector3(0, 0, (i % 3 - 1) * 5.0)])
 		for z: float in [-3.6, -0.6, 1.6]:
-			Props.cyl(body, 0.2, 0.07, Vector3(bx, 2.03, z), Color("8a7048"), Vector3(90, 0, 0), 8)
+			bag.append([bx, side, z])
+	MUTFAK.direkler(ust, kurek, Color("a8865c"), 83)
+	MUTFAK.kalaslar(ust, pala)
+	for b: Array in bag:
+		var bx: float = b[0]
+		var sd: float = b[1]
+		var bz: float = b[2]
+		var kose: Array[Vector2] = [Vector2(bx - 0.1, 1.95), Vector2(bx + 0.1, 1.95), Vector2(bx + 0.1 + sd * 0.1, 2.12), Vector2(bx - 0.1 + sd * 0.1, 2.12)]
+		var hal: Array = []
+		for t in 81:      # halat demetin dış çizgisini sarar (yay gibi üstünde duruyordu)
+			var yon := Vector2.from_angle(t * TAU / 20.0)
+			var en := kose[0]
+			for k: Vector2 in kose:
+				if k.dot(yon) > en.dot(yon) + 0.0001:
+					en = k
+			var q := en + yon * 0.044
+			hal.append(Vector3(q.x, q.y, bz + (t / 80.0 - 0.5) * 0.14))
+		Stage.rope_to(Stage.rope(ust, hal[0], hal[1], 0.0, 0.013), hal)
 	# Direk, latin yelkenin çubuğu ve sarılı yelken, bayraklar (direk tepesinde uzun flama)
 	# Yüksek direk (açılışta tepede küçük görünüyordu): direk 12,5 m, gözcü sepeti, çubuk ve sarılı yelken
 	# ASCI 44: silindir yelken ve havada duran levha bayraklar vardı; galata/17'deki sarılı latin takım
