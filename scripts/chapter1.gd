@@ -10,10 +10,34 @@ extends Node3D
 
 const Esya := preload("res://scripts/level/buro_esya.gd")
 const RED_HOLD_SECONDS := 3.0
+const YAKIN := 1.5          # hedef işareti bu kadar yakında gizlenir (m)
+const HIKMET_ISARET := Vector3(0, 2.1, 0)      # Hikmet'in başının üstü: 1,6'da işaret yüzüne biniyordu
+
+## Bu bölümün Tolga'sı: Hikmet uzatana kadar Telsiz-Kumanda onda yoktur. Player kumandayı hep elde/cepte sayar: çanta
+## boşken tekerlek onu yatak odasında bile ele getiriyor, köşede "Elde: Telsiz-Kumanda" yazıyordu. Verilene dek
+## eşya sırasının 0. gözü boş eldir.
+class IlkTolga extends Player:
+	var kumanda_var := false
+
+	func remote_out() -> bool:
+		return kumanda_var and super()
+
+	func select_item(i: int, take := true) -> void:
+		if not kumanda_var and clampi(i, 0, GameState.bag.size()) == 0:
+			if _hand_shown:
+				toggle_hands_free()
+			return
+		super(i, take)
+
+	func toggle_hands_free() -> void:
+		super()
+		if not kumanda_var:
+			hands_free = false      # cepte kumanda yok: ikinci basış boş eli kaldırmaz
+
 
 var garage: Garage
 var hikmet: Hikmet
-var player: Player
+var player: IlkTolga
 var hud: Hud
 
 var phase := "intro"   # intro, explore, bag, remote, panel, platform, departing, done
@@ -31,10 +55,11 @@ func _ready() -> void:
 	garage = Garage.new()
 	garage.outside = true       # gece üç, yağmurlu sokak; kepenk yarıya kadar açık
 	add_child(garage)
+	garage.set_item_visible("phone", false)      # telefon Tolga'nın: yatak odasında elindeydi, kostümle birlikte tezgâha konur
 	hikmet = Hikmet.new()
 	hikmet.position = Garage.HIKMET_POS
 	add_child(hikmet)
-	player = Player.new()
+	player = IlkTolga.new()
 	player.position = Garage.SPAWN_POS
 	add_child(player)
 	hikmet.look_target = player
@@ -90,10 +115,12 @@ func _run() -> void:
 	var card := [[tr("UI_CH1_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH1_SUB"), 20, Color(1, 1, 1, 0.7)]]
 	if GameState.after_prologue:
 		GameState.after_prologue = false
-		card.push_front([tr("UI_CH0_BACK"), 30, Color("ffd24a")])
+		# Başlığın altında: hud.card bölüm başlığını ilk satırdan tanır (44 punto); üstteyken kapak resmi çıkmıyordu
+		card.insert(1, [tr("UI_CH0_BACK"), 30, Color("ffd24a")])
 	await hud.card(card, 1.8)
 	hud.clear_card()
 	_capture_mouse()
+	hud.marker.hide_near = YAKIN      # oda ve garaj küçük: 4 m'lik gizlemede hedeflerin hiçbiri işaretlenmiyordu
 	# Önce yatak odası: gece üçte Hikmet arar, Tolga'yı yatağından kaldırır (terlik pencereden gelir)
 	await _bedroom()
 	player.global_position = Garage.SPAWN_POS
@@ -105,7 +132,7 @@ func _run() -> void:
 	# girdisiz): artık yanına yürünür, konuşma orada başlar.
 	player.frozen = false
 	hud.show_controls(true, "UI_CONTROLS_CH1")
-	hud.set_objective(tr("UI_OBJ_HIKMET"), hikmet.global_position + Vector3(0, 1.6, 0))
+	hud.set_objective(tr("UI_OBJ_HIKMET"), hikmet.global_position + HIKMET_ISARET)
 	hikmet.talking = true
 	hud.bark("SPK_HIKMET", "D1_H_01", 4.2)
 	get_tree().create_timer(4.2, false).timeout.connect(func(): hikmet.talking = false)
@@ -128,14 +155,15 @@ func _run() -> void:
 	# oyuncu "hedefler önemsiz, beklemek lazım" diye öğreniyordu)
 	await _wait_near(Garage.PLATFORM_POS, 1.7)
 
-	# Kostüm: konuşma oyuncu serbestken akar (makineye, terliğe, garaja bakabilir)
+	# Terlik ve kostüm: konuşma oyuncu serbestken akar (makineye, oklu terliğe, garaja bakabilir). Terliğin iki sözü
+	# makinenin başında: oyuncu okun yanına kendi yürür (eskiden donuk dinleniyordu, yürüyüşün sebebi yoktu)
 	hud.show_controls(false)
 	hud.set_objective(tr("UI_OBJ_LISTEN_HIKMET"))
 	if GameState.autotest:
 		player.face(hikmet.global_position + Vector3(0, 1.3, 0))      # test botu konuşana baksın (oyuncu serbest: kendi bakar)
 	# İngilizce seslendirmede Tolga belgesel lafını ilk replikte söylüyor ("I've watched twenty
 	# documentaries!"); bu iki ara replik yalnız Türkçede var
-	var costume: Array = [["SPK_TOLGA", "D1_T_07"]]
+	var costume: Array = [["SPK_TOLGA", "D1_T_DEMO_3"], ["SPK_HIKMET", "D1_H_DEMO_4"], ["SPK_TOLGA", "D1_T_07"]]
 	if not TranslationServer.get_locale().begins_with("en"):
 		costume.append_array([["SPK_HIKMET", "D1_H_07B"], ["SPK_TOLGA", "D1_T_07C"]])
 	costume.append_array([["SPK_HIKMET", "D1_H_08"], ["SPK_TOLGA", "D1_T_09"]])
@@ -158,11 +186,12 @@ func _run() -> void:
 	hud.update_bag(GameState.bag)
 	_update_bag_objective()
 	_flash_prompt(GameState.tr_pad("UI_FEZ_HINT"), 5.0)
-	# "Şimdi çanta..." talimatı ikinci sırada (sondaydı: hedef çıktıktan ~12 sn sonra söyleniyordu)
-	hud.say_chain([["SPK_HIKMET", "D1_H_10"], ["SPK_HIKMET", "D1_H_13"], ["SPK_TOLGA", "D1_T_11"], ["SPK_HIKMET", "D1_H_12"]])
-	hud.marker.hide_near = 1.2      # garaj küçük: 4 m'lik gizleme eşyaların çoğunu işaretsiz bırakıyordu
+	# "Şimdi çanta..." talimatı başta (sondaydı: hedef çıktıktan ~12 sn sonra söyleniyordu; ikinci sıradayken de kostüm
+	# şakasını ortadan bölüyordu: "Ama kostümcü..." Hikmet'in "Hiç yakışmadı"sına cevaptır)
+	hud.say_chain([["SPK_HIKMET", "D1_H_13"], ["SPK_HIKMET", "D1_H_10"], ["SPK_TOLGA", "D1_T_11"], ["SPK_HIKMET", "D1_H_12"]])
+	hud.marker.hide_near = 1.2      # eşyalar küçük ve yan yana: işaret biraz daha yakına kadar kalır
 	await _wait_bag_full()
-	hud.marker.hide_near = ObjectiveMarker.HIDE_NEAR
+	hud.marker.hide_near = YAKIN
 
 	# Telsiz-Kumanda
 	phase = "remote"
@@ -173,16 +202,8 @@ func _run() -> void:
 	player.frozen = true
 	player.face(hikmet.global_position + Vector3(0, 1.3, 0))
 	await _h("D1_H_15")
-	await _h("D1_H_16")
-	# Hikmet uzatır, Tolga alır (kumanda elde kendiliğinden beliriyordu)
-	if hikmet.get("rig"):
-		Stage.reach(hikmet, Stage.player_arm(player), 0.5)
-	player.reach_grab(hikmet.global_position + Vector3(0, 1.1, 0))
-	player.hand_gesture("reach")
-	await Handover.wait(self, 0.6)
-	player.release_grab()         # kumandayı alan el çekilir (sol el bölüm boyunca Hikmet'e uzanık kalıyordu)
+	await _kumanda_teslim()
 	remote_given = true
-	player.show_remote(true)
 	hud.set_signal(GameState.telsiz_bag)
 	# Düğmelerin anlatımı oyuncu serbestken (29 sn donuktu); aşama "remote" kaldıkça R, panel ve çanta etkisiz:
 	# anlatım bitmeden yanlışlıkla erken dönüş olmaz
@@ -215,6 +236,56 @@ func _run() -> void:
 	await _departure()
 
 
+## "Bak: bu taraf telsiz, bu taraf kumanda": kumanda Hikmet'in elinde görünür (boş kolunu uzatıyordu); uzatır, Tolga'nın
+## sağ eli boş kalkar, kumanda avucuna geçer (show_remote açık ele bir şey yapmıyordu: elde çanta eşyası kalıyordu).
+func _kumanda_teslim() -> void:
+	var kumanda := _kumanda_kopya()
+	player.select_item(0)         # elde çanta eşyası varsa cebe girer (kumanda daha yok: el boşalır)
+	hikmet.rig.hold_item(kumanda, false, false)
+	# GDeri tuttuğu eşyayı dirseğin çocuk sayısı değişince arar: terlikten kalan sayıyla aynı olmasın (el boş kalıyordu)
+	var sayac := Node3D.new()
+	sayac.set_meta("not_held", true)
+	hikmet.rig.elbow_r.add_child(sayac)
+	if is_instance_valid(hikmet.rig._held):
+		hikmet.rig._held.set_meta("esya_tur", "sise")      # yumruk gövdeyi sarar (Kavrama; türsüz eşya açık avucun üstünde duruyor)
+	await _h("D1_H_16")
+	Stage.reach(hikmet, Stage.player_arm(player), 0.6)
+	await Handover.wait(self, 0.4)
+	player._stow(true)            # avuç, kumanda gelene kadar boş
+	player.kumanda_var = true
+	player.select_item(0)
+	if is_instance_valid(kumanda) and kumanda.is_inside_tree():
+		kumanda.reparent(self)
+		hikmet.rig.release_item()
+		var from := kumanda.global_position
+		var tw := create_tween()
+		tw.tween_method(func(k: float) -> void:
+			kumanda.global_position = from.lerp(player.camera.global_transform * Vector3(0.19, -0.15, -0.5), smoothstep(0.0, 1.0, k)),
+			0.0, 1.0, 0.05 if Handover.instant() else 0.35)
+		await tw.finished
+		kumanda.queue_free()
+	player._stow(false)
+	sayac.queue_free()
+
+
+## Karşıdakinin elinde duran kumanda: gövdesinin altından tutulur, tuşları ve kırmızı düğmesi yumruğun üstünde.
+func _kumanda_kopya() -> Node3D:
+	var n := Node3D.new()
+	var govde := player._remote_model.duplicate() as Node3D
+	govde.visible = true
+	govde.rotation_degrees = Vector3(76, 0, 0)
+	govde.position = -(govde.basis * Vector3(0, -0.026, -0.03))
+	n.add_child(govde)
+	return n
+
+
+## Kırmızı düğme bırakılır: çubuk söner, başparmak kalkar (R basılıyken panele ya da platforma geçilirse çubuk donuyordu).
+func _kirmizi_birak() -> void:
+	red_hold = 0.0
+	hud.set_red_progress(0.0)
+	player.press_red(0.0)
+
+
 func _departure() -> void:
 	phase = "departing"
 	# Bölüm 3'te Nihat'ın Paradoks İzi kalkış anını görür: fes başta mıydı, cepte mi
@@ -224,7 +295,8 @@ func _departure() -> void:
 	player.frozen = true
 	hud.set_objective("")
 	hud.show_controls(false)
-	hud.set_red_progress(0.0)
+	hud.toggle_bag(false)         # açık çanta kalkış boyunca ekranda kalıyordu (Tab bu aşamada çalışmaz)
+	_kirmizi_birak()
 	player.face(garage.panel_node.global_position + Vector3(0, 1.2, 0))
 	# Makine ısınır
 	var tw := create_tween().set_parallel()
@@ -329,7 +401,12 @@ func _bedroom() -> void:
 	await look.call(ph, 0.2 if fast else 1.3)
 	hud.set_prompt(tr("UI_PROMPT_BED_PHONE"))
 	var t := 0.0
-	while not fast and t < 9.0 and not Input.is_action_just_pressed("interact"):
+	while not fast and t < 9.0:
+		if get_tree().paused:      # süre akmaz, menüde basılan E telefonu açmaz (ilk replik menünün arkasında çalıyordu)
+			await get_tree().process_frame
+			continue
+		if hud._pressed("interact"):
+			break
 		t += get_process_delta_time()
 		await get_tree().process_frame
 	hud.set_prompt("")
@@ -551,9 +628,7 @@ func _slipper_demo() -> void:
 	hikmet.look_target = null
 	await _wait_seconds(0.4)
 	await _h("D1_H_DEMO_2")
-	await _t("D1_T_DEMO_3")
-	hikmet.look_target = player
-	await _h("D1_H_DEMO_4")
+	hikmet.look_target = player      # D1_T_DEMO_3 ve D1_H_DEMO_4 makinenin başında söylenir (_run)
 
 
 ## Kalkışta odadaki kâğıtlar (mantar panodan kopan notlar) ve terlik girdaba savrulur.
@@ -720,7 +795,8 @@ func _early_end() -> void:
 	phase = "done"
 	player.frozen = true
 	hud.show_controls(false)
-	hud.set_red_progress(0.0)
+	hud.toggle_bag(false)
+	_kirmizi_birak()
 	hud.set_objective("")
 	await hud.fade_to(1.0, 0.25, Color.WHITE)
 	await _wait_seconds(0.8)
@@ -755,6 +831,7 @@ func _end_chapter() -> void:
 		"next":
 			GameState.change_scene("res://scenes/chapter2.tscn")
 		"replay":
+			GameState.skip_title = true      # yoksa _run başlık ekranını açar, "Yeni oyun" da Bölüm 0'a gider
 			GameState.replay_scene()
 		_:
 			get_tree().quit()
@@ -820,7 +897,7 @@ func _process(delta: float) -> void:
 		if player.focus_id in ["hikmet", "mirror"]:
 			_on_focus(player.focus_id)
 
-	if fez_unlocked and phase not in ["departing", "done"] and Input.is_action_just_pressed("fez"):
+	if fez_unlocked and phase not in ["departing", "kick", "done"] and Input.is_action_just_pressed("fez"):
 		_set_fez(not fez_on)
 
 	if phase in ["bag", "panel", "platform"] and Input.is_action_just_pressed("bag"):
@@ -830,6 +907,11 @@ func _process(delta: float) -> void:
 		for i in 5:
 			if Input.is_action_just_pressed("choice_%d" % (i + 1)) and i < GameState.bag.size():
 				_put_back(i)
+
+	# Tuş takımından çıkış: hud._input klavyenin her tuşunu yutuyor, Esc ne kapatıyor ne duraklatıyordu
+	if _panel_busy and hud._keypad_active and Input.is_action_just_pressed("pause"):
+		hud._keypad_value = ""
+		hud._keypad_active = false
 
 	# Kırmızı düğme: Telsiz-Kumanda verildikten sonra, kalkıştan önce ve diyalog sırasında değil
 	if remote_given and phase in ["panel", "platform"] and not _panel_busy:
@@ -861,7 +943,7 @@ func _on_focus(id: String) -> void:
 		else:
 			var it := id.trim_prefix("item:")
 			hud.set_prompt(tr("UI_PROMPT_TAKE") % tr(Items.name_key(it)) + "\n" + tr("UI_PROMPT_QUEST") % [tr(Quests.title_key(it)), tr(Quests.hint_key(it))])
-	elif id == "panel" and phase == "panel":
+	elif id == "panel" and phase == "panel" and not _panel_busy:      # tuş takımı açıkken istem altında kalıyordu
 		hud.set_prompt(tr("UI_PROMPT_PANEL"))
 	elif id == "hikmet" and phase == "bag" and GameState.bag.size() >= 5:
 		hud.set_prompt(tr("UI_PROMPT_BAG_READY"))
@@ -882,6 +964,7 @@ func _on_interact(id: String) -> void:
 		hud.bark("SPK_TOLGA", "D1_T_MIRROR_FEZ" if fez_on else "D1_T_MIRROR", 3.5)
 	elif id == "hikmet" and phase == "bag" and GameState.bag.size() >= 5:
 		_bag_ready = true
+		hud.toggle_bag(false)      # çanta açıkken "Hazırım" tepkisiz kalıyordu (_wait_bag_full kapanmasını bekler)
 	elif id == "hikmet" and phase not in ["intro", "departing", "done"] and not hud.is_talking():
 		var lines := ["D1_H_IDLE_1", "D1_H_IDLE_2", "D1_H_IDLE_3"]
 		if fez_on:
@@ -893,7 +976,7 @@ func _on_interact(id: String) -> void:
 
 func _pick(id: String) -> void:
 	if GameState.bag.size() >= 5:
-		hud.bark("SPK_HIKMET", "D1_H_14")
+		_esya_sozu("D1_H_14", 4.0)
 		return
 	if id in GameState.bag:
 		return
@@ -903,9 +986,30 @@ func _pick(id: String) -> void:
 	hud.update_bag(GameState.bag)
 	_update_bag_objective()
 	if GameState.bag.size() == 5:
-		hud.bark("SPK_HIKMET", "D1_H_14", 4.5)
+		_esya_sozu("D1_H_14", 4.5)
 	else:
-		hud.bark("SPK_HIKMET", Items.comment_key(id), 4.5)
+		_esya_sozu(Items.comment_key(id), 4.5)
+
+
+## Hikmet'in çanta sözü. Kostüm konuşması sürerken alınan eşyanın yorumu kayboluyordu (bark 6 sn'den uzun bekleyeni
+## atar): son alınanınki saklanır, konuşma bitince söylenir.
+var _bekleyen_soz: Array = []
+
+
+func _esya_sozu(key: String, secs: float) -> void:
+	if not hud.chain_busy():
+		hud.bark("SPK_HIKMET", key, secs)
+		return
+	var bekleyen_var := not _bekleyen_soz.is_empty()
+	_bekleyen_soz = [key, secs]
+	if bekleyen_var:
+		return
+	while hud.chain_busy():
+		await get_tree().process_frame
+	var soz := _bekleyen_soz
+	_bekleyen_soz = []
+	if phase == "bag":
+		hud.bark("SPK_HIKMET", soz[0], soz[1])
 
 
 func _put_back(index: int) -> void:
@@ -914,7 +1018,10 @@ func _put_back(index: int) -> void:
 	garage.set_item_visible(id, true)
 	hud.update_bag(GameState.bag)
 	_update_bag_objective()
-	hud.bark("SPK_HIKMET", "HIKMET_ITEM_BACK", 3.0)
+	# Eldeki eşya geri konduysa el boşalır, sıra kaydıysa elde tutulan eşyanın gözü yenilenir (eşya hem rafta hem elde
+	# duruyor, sağ tık başka eşyayı kullanıyordu). Sinyal değil doğrudan çağrı: "kaybettin" bildirimi çıkmasın
+	player._on_bag_changed(id, "lose", "")
+	_esya_sozu("HIKMET_ITEM_BACK", 3.0)
 
 
 func _use_panel() -> void:
@@ -923,8 +1030,16 @@ func _use_panel() -> void:
 	_panel_busy = true
 	player.frozen = true
 	hud.set_prompt("")
+	hud.toggle_bag(false)
+	_kirmizi_birak()
 	while true:
 		var v := await hud.keypad("1453")
+		if v == "":
+			# Vazgeçti (Esc / Start, _process): aşama "panel" kalır, E ile yeniden girilir
+			player.frozen = false
+			_panel_busy = false
+			_on_focus(player.focus_id)
+			return
 		if v == "1453":
 			break
 		elif v == "1977":
@@ -961,6 +1076,7 @@ func _t(key: String) -> void:
 func _dress_up() -> void:
 	player.set_pyjama(false)
 	garage.set_folded_pyjama(true)
+	garage.set_item_visible("phone", true)      # pijamanın cebinden çıkanlar tezgâhta
 	_set_fez(true)
 	fez_unlocked = true
 
@@ -981,7 +1097,7 @@ func _update_bag_objective() -> void:
 	if phase != "bag":
 		return
 	if GameState.bag.size() >= 5:
-		hud.set_objective(GameState.tr_pad("UI_OBJ_BAG_FULL"), hikmet.global_position + Vector3(0, 1.6, 0))
+		hud.set_objective(GameState.tr_pad("UI_OBJ_BAG_FULL"), hikmet.global_position + HIKMET_ISARET)
 		return
 	var ids: Array = []
 	for id: String in Items.IDS:
@@ -1133,7 +1249,7 @@ func _run_shots() -> void:
 	player.face(hikmet.global_position + Vector3(0, 1.3, 0))
 	await get_tree().create_timer(0.3, false).timeout
 	await _shot("03c_canta_dolu.png")
-	hud.marker.hide_near = ObjectiveMarker.HIDE_NEAR
+	hud.marker.hide_near = YAKIN
 	player.frozen = was_frozen
 
 	# 4. Zamanatör ve Telsiz-Kumanda
@@ -1141,6 +1257,7 @@ func _run_shots() -> void:
 	phase = "panel"
 	hud.set_objective(tr("UI_OBJ_PANEL"), garage.panel_node, 1.1)
 	hud.set_signal(2)
+	player.kumanda_var = true
 	player.show_remote(true)
 	player.global_position = Vector3(1.6, 0, 1.2)
 	player.face(Vector3(-0.2, 1.3, -1.6))
