@@ -485,6 +485,7 @@ func _scene_nihat() -> void:
 		nihat.set_meta("no_unclip", true)
 		add_child(nihat)
 		nihat.set_activity("sit")
+		_makam_koltugu(nihat.position)
 	_desk_files()
 	if N == "N4" and bureau.mufide:
 		# İstifada boş masanın başında Saniye konuşur: kadrajda (kapıda, kameranın arkasındaydı)
@@ -1534,6 +1535,13 @@ func _title(key: String) -> void:
 	hud.set_fade(1.0)
 	await hud.card([[tr(key), 30, Color("f2e6c9")]], 1.6)
 	hud.clear_card()
+
+
+## Nihat'ın altındaki makam koltuğu: odanın modelindeki koltuk masanın yanında duruyor, o havada oturuyordu
+func _makam_koltugu(p: Vector3) -> void:
+	var o: RefCounted = preload("res://scripts/level/ofis.gd").new()
+	preload("res://scripts/level/cadde77.gd").koltuk77(o, Vector3(p.x, 0, p.z + 0.06), PI)
+	o.kur(bureau)
 
 
 func _nihat_person() -> Person:
