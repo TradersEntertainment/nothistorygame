@@ -135,6 +135,32 @@ func _build_people() -> void:
 
 ## Rıhtımın şantiye canlılığı: taş yontan, harç karan, sırtında yük taşıyan, mola veren işçiler (kulenin dibi bomboştu)
 func _build_santiye() -> void:
+	var once := get_child_count()
+	_build_santiye_isi()
+	for i in range(once, get_child_count()):
+		_agustos.append(get_child(i))
+
+
+## Kasımda kalkan şantiye eşyası (_toll)
+var _agustos: Array[Node] = []
+
+
+## Kule ağustosta bitti: kasımda devletliler, ustalar ve işçiler, kızak, sepet gitmiş olur (yalnız taşçı ustası kalır). Düzey,
+## iskeleyi ve çıkrığı kendi kaldırır (Bogaz._santiye_kaldir).
+func _agustos_bitti() -> void:
+	for n in get_children():
+		if n is Person and n != mason:
+			n.queue_free()
+	for n in _agustos:
+		if is_instance_valid(n) and not n.is_queued_for_deletion():
+			n.queue_free()
+	_agustos.clear()
+	_turners.clear()
+	_masons_top.clear()
+
+
+func _build_santiye_isi() -> void:
+	add_child(load("res://scripts/level/karadan_hamal.gd").new())      # uzak rıhtımda sırık hamalları, kum çeken, kızak çekenler
 	var y := Bogaz.QUAY_Y
 	# [yer, yön (derece), tip, iş, alet]
 	var l: Array = [
@@ -728,6 +754,7 @@ func _toll() -> void:
 	phase = "toll"
 	await hud.fade_to(1.0, 0.8)
 	level.make_november()
+	_agustos_bitti()
 	await hud.card([[tr("UI_CH33O_TOLL"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
 	# Firuz rıhtımda; Ceneviz gemisi yelkeni inik, akıntıyla sürükleniyor
