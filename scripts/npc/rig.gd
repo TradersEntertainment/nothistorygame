@@ -1910,6 +1910,23 @@ func _init(p_owner: Node3D, parts: Dictionary) -> void:
 	_blink_t = randf_range(0.5, 4.0)
 	Ayak.ayarla()
 	Kumas.ayarla()
+	if p_owner != null:
+		p_owner.set_meta("rig_bekci", Bekci.new(self))
+
+
+## BELLEK44: Ayak ve Kumas rig'i, rig de onları tutar; başvuru sayacı bu döngüyü çözemez, silinen her kişinin rig'i oyun
+## kapanana dek bellekte kalıyordu. Bekçi kişinin metasında durur, kişi silinince döngüyü koparır (kişi ağaçtan çıkıp
+## başka yere takılırsa dokunmaz: ayak kilidi sürer).
+class Bekci:
+	var r: WeakRef
+	func _init(rg: Rig) -> void:
+		r = weakref(rg)
+	func _notification(ne: int) -> void:
+		if ne == NOTIFICATION_PREDELETE:
+			var rg: Rig = r.get_ref() if r else null
+			if rg != null:
+				rg.ayak = null
+				rg.kumas = null
 
 
 ## Kelime parçası başka bir kelimeden mi geliyor: "gül" → "gülle", "sad" (İngilizce) → "sadece, masada"

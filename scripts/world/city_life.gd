@@ -179,11 +179,25 @@ func yenile(bolum: Node, gece_mi: bool) -> void:
 		for d: Node3D in [ag.body, ag.stall]:
 			if is_instance_valid(d):
 				d.queue_free()
+	_bag_kopar()
 	agents.clear()
 	_stall_slots.clear()
 	_built = 0
 	_last_pw = Vector3.INF
 	_make_agents()
+
+
+## BELLEK44: konuşan çiftler (mate) ve devriye ile çavuşu (squad, leader) birbirini tutar; şehir silinirken bağ koparılır
+func _bag_kopar() -> void:
+	for ag in agents:
+		ag.mate = null
+		ag.leader = null
+		ag.squad = []
+
+
+func _notification(ne: int) -> void:
+	if ne == NOTIFICATION_PREDELETE:
+		_bag_kopar()
 
 
 ## Kuşatma gecesi: az sivil, fener taşıyanlar; gündüz pazar kalabalığı. Fethin ardı: halk evlerinde, sokakta devriye

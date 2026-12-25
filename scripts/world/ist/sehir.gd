@@ -4452,14 +4452,15 @@ static var _mkeys := {}
 static func _mat_key(m: Material) -> String:
 	if m == null:
 		return "null"
-	if _mkeys.has(m):
-		return _mkeys[m]
+	var kim := m.get_instance_id()      # malzemenin kendisi anahtar olunca (dokularıyla) bellekte kalıyordu
+	if _mkeys.has(kim):
+		return _mkeys[kim]
 	var k := str(m.get_instance_id())
 	if m is BaseMaterial3D:
 		var bm := m as BaseMaterial3D
 		k = "%s|%s|%s|%s|%s|%s" % [bm.albedo_texture.get_rid() if bm.albedo_texture else "-", bm.uv1_scale, bm.uv1_triplanar,
 			bm.vertex_color_use_as_albedo, bm.albedo_color if not bm.vertex_color_use_as_albedo else Color.WHITE, bm.next_pass != null]
-	_mkeys[m] = k
+	_mkeys[kim] = k
 	return k
 
 

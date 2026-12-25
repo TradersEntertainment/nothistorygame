@@ -850,9 +850,11 @@ static func attach(dunya: Node3D, gece := false, nisan20 := false, lod := 0) -> 
 		adim.append(func() -> void:
 			if not is_instance_valid(kok):
 				tree.process_frame.disconnect(adim[0])
+				adim.clear()      # kendini tutan işlev bellekte kalmasın
 				return
 			if isler.is_empty():
 				tree.process_frame.disconnect(adim[0])
+				adim.clear()
 				var top := 0
 				for c in kok.get_children():
 					top += int(c.get_meta("gemi_sayisi", 0))

@@ -717,8 +717,9 @@ static func _kumas_pisir(n: MeshInstance3D, si: int, t: Transform3D, nb: Basis, 
 static func _avg(tex: Texture2D) -> Color:
 	if tex == null:
 		return Color.WHITE
-	if _tex_avg.has(tex):
-		return _tex_avg[tex]
+	var kim := tex.get_instance_id()      # dokunun kendisi anahtar olunca biten bölümlerin dokuları bellekte kalıyordu
+	if _tex_avg.has(kim):
+		return _tex_avg[kim]
 	var img := tex.get_image()
 	if img == null or img.is_empty():
 		return Color.WHITE
@@ -733,5 +734,5 @@ static func _avg(tex: Texture2D) -> Color:
 			c += img.get_pixel(int((i + 0.5) * img.get_width() / 24.0), int((j + 0.5) * img.get_height() / 24.0))
 			n += 1
 	c /= float(n)
-	_tex_avg[tex] = c
+	_tex_avg[kim] = c
 	return c

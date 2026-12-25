@@ -627,6 +627,13 @@ func _exit_tree() -> void:
 			ag.adim_is = []
 
 
+## BELLEK44: konuşan çiftler birbirini tutar (mate); şehir silinirken bağ koparılır, yoksa kişilerin ağ dizileri bellekte kalır
+func _notification(ne: int) -> void:
+	if ne == NOTIFICATION_PREDELETE:
+		for ag in agents:
+			ag.mate = null
+
+
 func _prop_for(ag: Agent) -> Node3D:
 	if ag.prop == null:
 		match ag.prol:

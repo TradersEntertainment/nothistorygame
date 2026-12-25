@@ -1238,11 +1238,20 @@ func change_scene(path: String, jump := true) -> void:
 	Audio.voice_space("outdoor")
 	LoadingScreen.olcum_ac("sahne", true)       # G19: YUKLEMEAUDIT (yalnız ölçüm kipinde)
 	if autotest or shots_dir != "" or DisplayServer.get_name() == "headless" or not ResourceLoader.exists(path):
+		_onbellek_supur()
 		yol_gd().sahne_bosaliyor()
 		get_tree().change_scene_to_file.call_deferred(path)
 		_unlock_after_change()
 	else:
 		_change_with_loader(path)
+
+
+## BELLEK44: önbelleklerde biten bölümün kullanmadığı (daha eski bölümlerden kalan) model, ağ ve malzemeler bırakılır
+## (scripts/level/bellek.gd); yoksa her bölümün modelleri oyun kapanana dek bellekte birikiyordu
+func _onbellek_supur() -> void:
+	var r: Array = preload("res://scripts/level/bellek.gd").supur()
+	if int(r[0]) > 0:
+		print("BELLEK supur kayit=%d ms=%d" % r)
 
 
 ## Perdesiz değişimde (test, çekim) bayrak iki kare sonra iner: Godot 4.4'te scene_changed sinyali yok, bayrak
@@ -1269,6 +1278,7 @@ func _change_with_loader(path: String) -> void:
 	# Hud'a ve bölüm yönetmenine (Edirne) sesleniyordu (yüzlerce hata; Windows'ta "bölümün başına dön" ve "kaldığım
 	# yerden devam et" çökmesi). Silinmiş nesnenin bekleyen işi uyanınca sessizce düşer.
 	var t_bos := Time.get_ticks_msec()
+	_onbellek_supur()
 	yol_gd().sahne_bosaliyor()
 	get_tree().unload_current_scene()
 	LoadingScreen.olcum_bosalt(Time.get_ticks_msec() - t_bos)
