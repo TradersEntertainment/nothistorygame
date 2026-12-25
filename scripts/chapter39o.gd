@@ -791,7 +791,13 @@ func _fire() -> void:
 	old_man.set_meta("climber", true)
 	add_child(old_man)
 	old_man.global_position = city.fire_room + Vector3(-1.0, 0.0, -1.6)
-	old_man.set_activity("sit_ground")
+	# Dumanın altında iki büklüm çömelmiş, sağ eli ağzında, sol eliyle yere tutunur, isli (yangının ortasında sakin bağdaş kuruyordu)
+	old_man.set_activity("crouch")
+	old_man.rig.poz_ek = [0.36, -1.5, -1.35, 2.3, 2.1, -0.75, -1.25, -0.45, -2.15, -0.38]
+	old_man.rig.mood = "worried"
+	get_tree().create_timer(0.6, false).timeout.connect(func() -> void:
+		if is_instance_valid(old_man):
+			Kir.isle(old_man))
 	Props.interactable(old_man, "oldman", Vector3(1.4, 1.6, 1.4), Vector3(0, 0.8, 0))
 	await hud.say("SPK_TOLGA", "D39O_T_FIRE")
 	player.frozen = false
@@ -803,6 +809,8 @@ func _fire() -> void:
 	var e := _env()
 	var fog0 := e.fog_density if e else 0.0
 	var fogc := e.fog_light_color if e else Color.BLACK
+	var amb0 := e.ambient_light_energy if e else 0.0
+	var ambc := e.ambient_light_color if e else Color.BLACK
 	while roof_left > 0.0 and not _lowered:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
@@ -816,6 +824,9 @@ func _fire() -> void:
 			if e and not inside:
 				create_tween().set_parallel().tween_property(e, "fog_density", fog0, 0.6)
 				e.fog_light_color = fogc
+				e.ambient_light_energy = amb0
+				e.ambient_light_color = ambc
+			city.oda_isigi(inside)
 			if inside:
 				hud.bark("SPK_TOLGA", "D39O_T_SMOKE", 3.0)
 		if inside:
@@ -823,10 +834,20 @@ func _fire() -> void:
 			player.eye_height = lerpf(player.eye_height, 0.9 if stoop else Player.EYE, dt * 8.0)
 			if e:      # duman tavanda toplanır: ayakta göz gözü görmez, eğilince önü açılır
 				e.fog_density = lerpf(e.fog_density, 0.05 if stoop else 0.24, minf(1.0, dt * 5.0))
-				e.fog_light_color = e.fog_light_color.lerp(Color("4a3428"), minf(1.0, dt * 5.0))
-			player.hurt((1.0 if stoop else 2.0) * dt * (0.5 if late else 1.0), Vector3.INF, true)
+				e.fog_light_color = e.fog_light_color.lerp(Color("2a2422"), minf(1.0, dt * 5.0))
+				e.ambient_light_energy = lerpf(e.ambient_light_energy, 0.3, minf(1.0, dt * 5.0))
+				e.ambient_light_color = e.ambient_light_color.lerp(Color("5a6a98"), minf(1.0, dt * 5.0))
+			# Duman aynı hızla can götürür; ama player.hurt her karede çağrılınca kızıl hasar perdesi hiç sönmüyor, bütün oda
+			# kırmızı-pembe görünüyordu. Can elle düşer, kenardaki kızıl perde yalnız öksürükle, kısa gelir
+			player.hp = maxf(0.0, player.hp - (1.0 if stoop else 2.0) * dt * (0.5 if late else 1.0))
+			player._hurt_t = 0.0
+			player._show_hp()
+			if not _man_follow and is_instance_valid(old_man) and not old_man.rig.poz_ek.is_empty():
+				var o2 := fmod(roof_left, 2.0)      # öksürük: 2 sn'de bir, gövdesi üç kez sarsılır
+				old_man.rig.poz_ek[0] = 0.36 + 0.17 * absf(sin(o2 * 8.0)) * smoothstep(1.1, 1.9, o2)
 			if fmod(roof_left, 2.0) < dt:
 				Audio.sfx("cough", -10.0, 0.8)
+				Fx.edge(Color("8a1c10"), 0.5, 0.6)
 		else:
 			player.eye_height = lerpf(player.eye_height, Player.EYE, dt * 8.0)
 		hud.set_objective((tr("UI_OBJ39O_FIRE") % ceili(roof_left)) if not inside else (tr("UI_OBJ39O_SMOKE") if not _man_follow else tr("UI_OBJ39O_LOWER")),
@@ -839,6 +860,7 @@ func _fire() -> void:
 				_drop_tile(p)
 		# Adam kolundan tutulunca yanında yürür
 		if _man_follow:
+			old_man.rig.poz_ek = []
 			old_man.set_activity("")
 			var to := player.global_position + (player.global_position - old_man.global_position).normalized() * -0.9
 			old_man.global_position = old_man.global_position.move_toward(Vector3(to.x, Petrion.ROOM_Y, to.z), dt * 1.2)
@@ -887,6 +909,9 @@ func _fire() -> void:
 	if e:
 		create_tween().tween_property(e, "fog_density", fog0, 0.6)
 		e.fog_light_color = fogc
+		e.ambient_light_energy = amb0
+		e.ambient_light_color = ambc
+	city.oda_isigi(false)
 	player.eye_height = Player.EYE
 	hud.set_objective("")
 	player.frozen = true
@@ -921,6 +946,7 @@ func _fire() -> void:
 		if is_instance_valid(f):
 			(f as Node3D).queue_free()
 	Vfx.smolder(city, Vector3(fh.x - 3.0, 6.4, fh.z), 1.4, false)
+	old_man.rig.poz_ek = []
 	old_man.set_activity("sit_ground")
 	old_man.global_position = Vector3(-1.5, 0.0, fh.z + 3.0)
 	player.global_position = Vector3(0.6, 0.05, fh.z + 4.0)

@@ -34,6 +34,8 @@ var activity := ""
 ## G37: ayakta belden öne eğilme (rad) ve kalçanın alçalması (m); modelde GDeri._bel_egil çizer, bebeğin gövdesi dik kalır
 var bel_egim := 0.0
 var bel_cok := 0.0
+## Donuk duruşun (STATIC_POSES) bu kişiye özel hâli, aynı sırayla 10 sayı (39o: çömelmiş, eli ağzında öksüren adam). Boşsa tablo
+var poz_ek: Array = []
 ## Kalkan başın üstünde (ok yağmuru): 0 yok, 1 sol kol (sağ el serbest: kova), 2 iki kol. Yürürken de sürer.
 var shield_up := 0
 ## W20 FX-F ANİ DÖNÜŞ: GDeri'nin gövdeye (body) yazdığı dikey eksen farkı (rad): kişinin kökü tek karede dönünce gövde
@@ -3276,7 +3278,7 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 		_hamle(k)
 		return true
 	if STATIC_POSES.has(activity):
-		var sp: Array = STATIC_POSES[activity]
+		var sp: Array = STATIC_POSES[activity] if poz_ek.is_empty() else poz_ek
 		body.rotation.x = lerpf(body.rotation.x, sp[0], k)
 		body.rotation.z = lerpf(body.rotation.z, 0.0, k)
 		if absf(body.rotation.y - yaw_ofs) > 5e-5:      # "hamle"den kalan dönüş (yaw_ofs: GDeri'nin payı korunur)

@@ -653,6 +653,82 @@ static func yangin(kok: Node3D, y: float, r: float, h: float, energy := 1.15) ->
 	return mi
 
 
+## Çok kaynaklı yangın tek ağda (tek çizim). liste: [[yer, yarıçap, boy], …]
+static func yangin_coklu(kok: Node3D, liste: Array, energy := 1.15) -> MultiMeshInstance3D:
+	var mi := yangin(kok, 0.0, 1.0, 1.0, energy)
+	var bir: Array = []
+	for i in mi.multimesh.instance_count:
+		bir.append(mi.multimesh.get_instance_transform(i))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = Flame.flame_mesh()
+	mm.instance_count = liste.size() * bir.size()
+	var kt := AABB(liste[0][0], Vector3.ZERO)
+	for j in liste.size():
+		var l: Array = liste[j]
+		var o := Vector3(l[1], l[2], l[1])
+		for i in bir.size():
+			var t: Transform3D = bir[i]
+			mm.set_instance_transform(j * bir.size() + i, Transform3D(Basis.from_scale(Vector3(t.basis.x.x, t.basis.y.y, t.basis.z.z) * o), (l[0] as Vector3) + t.origin.rotated(Vector3.UP, j * 1.3) * o))
+		kt = kt.merge(AABB((l[0] as Vector3) - Vector3(o.x * 2.2, 0.1, o.x * 2.2), Vector3(o.x * 4.4, o.y * 1.3 + 0.2, o.x * 4.4)))
+	mm.custom_aabb = kt
+	mi.multimesh = mm
+	return mi
+
+
+## Eşyanın dibine yumuşak temas gölgesi (duman ışığında sandık havada duruyor gibiydi). liste: [[yer, en, boy, dönüş], …]
+static var _golge_mat: StandardMaterial3D = null
+static func dip_golgesi(parent: Node3D, liste: Array) -> void:
+	if _golge_mat == null:
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		g.colors = PackedColorArray([Color(0, 0, 0, 0.78), Color(0, 0, 0, 0.62), Color(0, 0, 0, 0)])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		_golge_mat = StandardMaterial3D.new()
+		_golge_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_golge_mat.albedo_texture = t
+		_golge_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_golge_mat.render_priority = -1
+	var xf: Array = []
+	for l: Array in liste:
+		xf.append(Transform3D(Basis(Vector3.UP, float(l[3])) * Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3(l[1], l[2], 1.0)), l[0]))
+	var mi := Scenery.scatter(parent, QuadMesh.new(), xf, [], _golge_mat)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+
+
+## Kişinin yüzüne ve giysisine is bulaştırır (üstüne ince lekeli bir kat; kendi malzemesi değişmez)
+static func isle(kisi: Node3D, koyu := 0.72) -> void:
+	var nz := FastNoiseLite.new()
+	nz.seed = 71
+	nz.frequency = 0.012
+	nz.fractal_octaves = 4
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.34, 0.62])
+	g.colors = PackedColorArray([Color(1, 1, 1, 0.16), Color(1, 1, 1, koyu)])
+	var t := NoiseTexture2D.new()
+	t.width = 256
+	t.height = 256
+	t.seamless = true
+	t.noise = nz
+	t.color_ramp = g
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.055, 0.045, 0.04)
+	m.albedo_texture = t
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3.ONE * 2.2
+	m.roughness = 1.0
+	m.metallic_specular = 0.0
+	for q in kisi.find_children("*", "MeshInstance3D", true, false):
+		if (q as MeshInstance3D).is_visible_in_tree():
+			(q as MeshInstance3D).material_overlay = m
+
+
 ## Kişinin elindeki meşaleyi yakar. Ayrıntılı meşale modeli takılınca (Kavrama.model_tak) eşyanın kendi alevi de
 ## gizleniyor, meşale gece yarısı sönük duruyordu; bu alev çoklu ağ olduğu için gizlenmez.
 static func mesale(kisi: Node3D) -> void:

@@ -309,11 +309,16 @@ func _oda(side: float, z: float, h: float) -> void:
 			kl.append([Vector3(0.065, 0.7, 0.065), mt + Vector3(sx * 0.23, 0.35, sz * 0.42), ag.darkened(0.15)])
 		kl.append([Vector3(0.035, 0.08, 0.84), mt + Vector3(sx * 0.23, 0.64, 0), ag.darkened(0.12)])
 	Mutfak.kati(self, Vector3(0.6, 0.75, 1.0), mt + Vector3(0, 0.37, 0))
-	var isk := Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, PI * 0.5), yer.call(1.75, 0.2, -0.15))
-	kl.append([isk * Mutfak.kalas_xf(Vector3(0.36, 0.035, 0.36), Vector3(0, 0.2, 0)), ag])
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			kl.append([isk * Mutfak.kalas_xf(Vector3(0.04, 0.4, 0.04), Vector3(sx * 0.14, 0.0, sz * 0.14)), ag.darkened(0.2)])
+	# devrik üç ayaklı tabure (kareden bakınca düz bir kutu gibi duruyordu): yuvarlak oturak kenarı üstünde, ayaklar yana uzanır
+	var tb: Vector3 = yer.call(1.75, 0.2, -0.15)
+	var te := Vector3(0.88, 0, 0.47).normalized()
+	var ty := te.cross(Vector3.UP)
+	var ta: Array = [[tb, tb + te * 0.05, 0.175, 1, ag]]
+	for q in 3:
+		var a := -PI * 0.5 + q * TAU / 3.0
+		var yn := Vector3.UP * sin(a) + ty * cos(a)
+		ta.append([tb + te * 0.04 + yn * 0.1, tb + te * 0.42 + yn * 0.165, 0.02, 1, ag.darkened(0.18)])
+	Mutfak.direkler(self, ta, ag, 11)
 	# yan duvarda iki gözlü raf
 	for y: float in [1.25, 1.72]:
 		kl.append([Vector3(1.7, 0.04, 0.24), yer.call(3.6, y, 3.57), ag.darkened(0.08)])
@@ -324,8 +329,9 @@ func _oda(side: float, z: float, h: float) -> void:
 	for e: Array in [["esya_testi", 3.05, 1.27, 3.56, Vector3(0.2, 0.3, 0.2), 30.0], ["esya_toprak_comlek", 3.5, 1.27, 3.56, Vector3(0.2, 0.22, 0.2), 80.0], ["esya_testi", 4.1, 1.74, 3.56, Vector3(0.18, 0.27, 0.18), 200.0], ["esya_corba_kasesi", 3.4, 1.74, 3.56, Vector3(0.18, 0.09, 0.18), 0.0],
 			["esya_testi", 0.6, 0.765, -0.02, Vector3(0.17, 0.25, 0.17), 120.0], ["esya_corba_kasesi", 0.55, 0.765, -0.42, Vector3(0.19, 0.09, 0.19), 0.0]]:
 		Mutfak.esya(self, e[0], yer.call(e[1], e[2], e[3]), e[4], e[5])
-	Mutfak.sandik(self, yer.call(6.42, 0.02, 0.45), Vector3(0.95, 0.52, 0.5), 90.0, Color(0.62, 0.5, 0.4))
+	Mutfak.sandik(self, yer.call(6.42, 0.0, 0.45), Vector3(0.95, 0.52, 0.5), 90.0, Color(0.62, 0.5, 0.4))
 	Kir.yer_bezleri(self, [[yer.call(3.3, 0.02, 0.75), 0.25, Vector2(2.3, 1.5), Color("74332c")]], 3937)
+	Kir.dip_golgesi(self, [[yer.call(6.42, 0.034, 0.45), 0.95, 1.4, 0.0], [yer.call(6.2, 0.034, 2.1), 1.5, 2.6, 0.0], [yer.call(0.62, 0.034, -0.35), 0.95, 1.5, 0.0], [yer.call(1.9, 0.034, -0.07), 0.75, 0.6, 0.5]])
 	Kir.sayfalar(self, [[yer.call(0.66, 0.76, -0.62), 0.3], [yer.call(1.5, 0.025, -0.95), 1.4], [yer.call(2.2, 0.025, -0.6), 2.6]], 3938)
 
 
@@ -338,7 +344,13 @@ func _oda_yangini(n: Node3D, side: float, z: float) -> void:
 	var yer := func(dx: float, y: float, dz: float) -> Vector3: return Vector3(side * (HALF + dx), ROOM_Y + y, z + dz)
 	var ko := Color("241d19")
 	var kl: Array = []
-	for k: Array in [[3.9, 5.2, 1.3, -2.7, Vector3(0, side * 24.0, -side * 38.0)], [3.2, 6.0, 1.15, -2.2, Vector3(0, side * 62.0, -side * 40.0)], [1.6, 5.4, 0.2, -3.2, Vector3(0, 12, 4)], [1.3, 5.7, 0.32, -2.6, Vector3(0, -48, -7)], [1.1, 4.9, 0.14, -2.9, Vector3(0, 70, 2)]]:
+	# Çöken iki kiriş: dibi molozda, üst ucu duvara dayalı (V biçiminde havaya kalkmış, tavana değmeden duruyorlardı)
+	for q: Array in [[yer.call(5.0, 0.22, -3.2), yer.call(6.7, 2.12, -1.95)], [yer.call(4.6, 0.1, -2.6), yer.call(6.45, 1.0, -3.58)]]:
+		var u: Vector3 = (q[1] as Vector3) - (q[0] as Vector3)
+		var bx := u.normalized()
+		var bz := bx.cross(Vector3.UP).normalized()
+		kl.append([Vector3(u.length(), 0.17, 0.15), ((q[0] as Vector3) + (q[1] as Vector3)) * 0.5, ko.lightened(r.randf() * 0.06), Basis(bx, bz.cross(bx), bz).get_euler() * (180.0 / PI)])
+	for k: Array in [[1.6, 5.4, 0.2, -3.2, Vector3(0, 12, 4)], [1.3, 5.7, 0.32, -2.6, Vector3(0, -48, -7)], [1.1, 4.9, 0.14, -2.9, Vector3(0, 70, 2)]]:
 		kl.append([Vector3(k[0], 0.17, 0.15), yer.call(k[1], k[2], k[3]), ko.lightened(r.randf() * 0.06), k[4]])
 	kl.append([Vector3(0.34, 0.17, 1.36), yer.call(0.06, 1.78, -2.0), ko, Vector3.ZERO])      # pencerenin yanık üst kirişi: alev buradan yükselir
 	Mutfak.kalaslar(self, kl)
@@ -352,22 +364,44 @@ func _oda_yangini(n: Node3D, side: float, z: float) -> void:
 		if p.z > z - 3.6 and absf(p.x) < HALF + 6.7:
 			ser.append([p + Vector3(0, Kir.tumsek_h(u) * 0.34 + 0.03, 0), r.randf_range(0.06, 0.2), k % 4 != 0])
 	Moloz.serp(self, ser, r, "Tavan_Yikinti")
-	for a: Array in [[yer.call(5.9, 0.26, -2.9), 0.62, 1.7], [yer.call(6.45, 0.05, -1.3), 0.4, 1.15], [yer.call(3.9, 0.03, -3.45), 0.36, 0.95]] + _kiris_alevi(kl):
-		var o := Node3D.new()
-		o.position = a[0]
-		n.add_child(o)
-		Kir.yangin(o, 0.0, a[1], a[2])
-		Flame.glow(o, Vector3(0, float(a[2]) * 0.4, 0), float(a[2]) * 2.0, 0.28, Color("ffd890"), Color("ff7a20"))
+	# Köşeyi baştan başa saran tek yangın (duvar dibinde beş ayrı öbekti): dipten duvara tırmanır, kirişlere ve tavana sarar
+	var ates: Array = [[yer.call(5.9, 0.26, -2.9), 0.8, 2.2], [yer.call(6.5, 0.04, -2.0), 0.5, 1.7], [yer.call(6.52, 0.03, -1.15), 0.5, 1.6], [yer.call(6.56, 0.03, -0.45), 0.3, 0.8],
+		[yer.call(4.85, 0.06, -3.45), 0.48, 1.7], [yer.call(3.95, 0.03, -3.5), 0.46, 1.45], [yer.call(3.2, 0.03, -3.52), 0.28, 0.75],
+		[yer.call(6.66, 1.05, -2.45), 0.34, 1.15], [yer.call(6.66, 0.95, -1.55), 0.27, 0.95], [yer.call(5.35, 1.0, -3.6), 0.34, 1.15], [yer.call(4.4, 0.85, -3.6), 0.25, 0.9]]
+	Kir.yangin_coklu(n, ates + _kiris_alevi(kl))
+	var tavan: Array = [[yer.call(6.35, 2.12, -2.75), 0.36, 0.55], [yer.call(6.45, 2.15, -1.75), 0.26, 0.45]]
+	for q: Array in [[5.6, -3.3, 0.32], [4.9, -3.3, 0.26], [4.15, -3.3, 0.2], [5.85, -2.36, 0.3], [5.1, -2.36, 0.22], [6.2, -1.42, 0.2]]:      # tavan kirişleri boyunca
+		tavan.append([yer.call(q[0], 2.2, q[1]), q[2], float(q[2]) * 1.5])
+	Kir.yangin_coklu(n, tavan)
+	for a: Array in [ates[0], ates[2], ates[5]]:
+		Flame.glow(n, (a[0] as Vector3) + Vector3(0, float(a[2]) * 0.35, 0), 1.1, 0.28, Color("ffd890"), Color("ff7a20"))      # büyük hale duvarı kesip keskin üçgen bırakıyordu
+	# Yananlar: duvara dayalı ve yerde kömürleşmiş tahtalar, diplerinde kor
+	var yk: Array = []
+	for q: Array in [[Vector3(6.6, 0, -1.45), Vector3(6.74, 1.25, -1.3)], [Vector3(6.55, 0, -1.0), Vector3(6.74, 0.95, -1.12)], [Vector3(6.2, 0.05, -0.75), Vector3(6.7, 0.07, -1.75)], [Vector3(6.15, 0.1, -1.6), Vector3(6.68, 0.05, -0.6)],
+			[Vector3(4.25, 0, -3.4), Vector3(4.1, 1.15, -3.64)], [Vector3(3.75, 0, -3.42), Vector3(3.85, 0.85, -3.64)], [Vector3(3.2, 0.05, -3.3), Vector3(4.3, 0.06, -3.55)], [Vector3(4.5, 0.05, -3.1), Vector3(5.3, 0.12, -3.5)]]:
+		var a: Vector3 = yer.call(q[0].x, q[0].y + 0.03, q[0].z)
+		var b: Vector3 = yer.call(q[1].x, q[1].y + 0.03, q[1].z)
+		var by := (b - a).normalized()
+		var bz := by.cross(Vector3.RIGHT if absf(by.x) < 0.8 else Vector3.UP).normalized()
+		yk.append([Transform3D(Basis(by * a.distance_to(b), bz * 0.04, by.cross(bz) * 0.16), (a + b) * 0.5), ko.lightened(r.randf() * 0.05)])
+	Mutfak.kalaslar(self, yk)
+	for q: Array in [[6.42, -1.2, 0.26], [3.95, -3.32, 0.24]]:
+		var kk := Node3D.new()
+		kk.position = yer.call(q[0], 0.0, q[1])
+		n.add_child(kk)
+		Mutfak.koz_yatagi(kk, 0.03, q[2], 41 + int(q[0]))
 	var ky := Node3D.new()
 	ky.position = ty
 	n.add_child(ky)
 	Mutfak.koz_yatagi(ky, 0.3, 0.45, 39)
+	# Sıcak ışık yalnız ateşin çevresinde: oda soğuk ve loş kalır (bütün oda tek ton patlak pembeydi)
 	var l := OmniLight3D.new()
-	l.light_color = Color("ff8030")
-	l.light_energy = 2.4
-	l.set_meta("base", 2.4)
-	l.omni_range = 6.5
-	l.position = yer.call(5.2, 1.3, -2.5)
+	l.light_color = Color("ff8a3a")
+	l.light_energy = 2.3
+	l.set_meta("base", 2.3)
+	l.omni_range = 4.6
+	l.omni_attenuation = 1.5
+	l.position = yer.call(5.3, 0.9, -2.45)
 	n.add_child(l)
 	lights.append(l)
 	Vfx.smolder(n, yer.call(5.2, 1.7, -2.4), 0.8, true, true)
@@ -382,6 +416,33 @@ func _oda_yangini(n: Node3D, side: float, z: float) -> void:
 	for q: Array in [[yer.call(6.77, 1.5, -2.6), ic * PI * 0.5, 2.2, 2.9], [yer.call(5.6, 1.5, -3.67), 0.0, 2.4, 2.9], [yer.call(6.77, 1.2, -1.2), ic * PI * 0.5, 1.5, 2.3], [yer.call(3.9, 1.2, -3.67), 0.0, 1.4, 2.2],
 			[yer.call(-0.06, 2.35, -2.0), ic * PI * 0.5, 1.7, 1.9], [yer.call(-0.06, 0.15, 0.0), ic * PI * 0.5, 1.9, 1.9], [yer.call(-0.06, 2.9, 3.05), ic * PI * 0.5, 1.1, 1.7]]:
 		dil.append(Transform3D(Basis(Vector3.UP, float(q[1])) * Basis.from_scale(Vector3(q[2], q[3], 1)), q[0]))
+	# Bütün duvarlarda ince is: dışarıdaki (gölgesiz) yangın ışıkları içeri sızıyor, ak sıvayı pembe pembe parlatıyordu
+	var iz := Gradient.new()
+	iz.set_color(0, Color(0.10, 0.07, 0.055, 0.86))
+	iz.set_color(1, Color(0.17, 0.12, 0.09, 0.42))
+	var iz2 := GradientTexture2D.new()
+	iz2.gradient = iz
+	iz2.fill_from = Vector2(0.5, 0.0)
+	iz2.fill_to = Vector2(0.5, 1.0)
+	iz2.width = 8
+	iz2.height = 64
+	var im := StandardMaterial3D.new()
+	im.albedo_texture = iz2
+	im.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	im.roughness = 1.0
+	im.metallic_specular = 0.0
+	im.render_priority = -1
+	var ix: Array = []
+	for q: Array in [[yer.call(6.79, 1.46, 0), ic * PI * 0.5, 7.4], [yer.call(3.5, 1.46, -3.69), 0.0, 6.6], [yer.call(3.5, 1.46, 3.69), PI, 6.6]]:
+		ix.append(Transform3D(Basis(Vector3.UP, float(q[1])) * Basis.from_scale(Vector3(float(q[2]), 2.94, 1)), q[0]))
+	var imi := Scenery.scatter(self, QuadMesh.new(), ix, [], im)
+	imi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	imi.set_meta("no_walk", true)
+	# Duvarın geri kalanında yumuşak is perdesi: tavandan tabana solar (üstteki koyu bant düz bir çizgiyle bitiyordu)
+	var perde: Array = []
+	for t: Transform3D in ust.slice(0, 12):
+		perde.append(Transform3D(t.basis * Basis.from_scale(Vector3(1.0, 1.5, 1.0)), t.origin - Vector3(0, 0.62, 0) + t.basis.z.normalized() * 0.008))
+	Cephe.is_lekeleri(self, "is_ust", perde, 0.55)
 	Cephe.is_lekeleri(self, "is_ust", ust, 0.9)
 	Cephe.is_lekeleri(self, "is_dil", dil, 0.9)
 
@@ -523,6 +584,7 @@ func yangin() -> Node3D:
 		l.position = a[0]
 		n.add_child(l)
 		lights.append(l)
+		_dis_yangin.append([l, float(a[1])])
 	_oda_yangini(n, signf(fx), fz)
 	n.tree_exiting.connect(func() -> void:
 		for c in n.get_children():
@@ -530,6 +592,14 @@ func yangin() -> Node3D:
 	Vfx.smolder(n, Vector3(fx - ic * 2.4, 8.4, fz), 2.4, true, true)
 	Vfx.smolder(n, Vector3(fx + ic * 0.1, ROOM_Y + 2.2, fz - 2.0), 0.7, true, true)
 	return n
+
+
+## Oyuncu yanan odadayken dışarıdaki yangının (gölgesiz) ışıkları içeri sızmasın; sokağa dönünce geri gelir
+var _dis_yangin: Array = []
+func oda_isigi(icerde: bool) -> void:
+	for q: Array in _dis_yangin:
+		if is_instance_valid(q[0]):
+			(q[0] as OmniLight3D).set_meta("base", float(q[1]) * (0.07 if icerde else 1.0))
 
 
 func _church() -> void:
