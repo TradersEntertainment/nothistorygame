@@ -12,8 +12,8 @@ extends Control
 ##   {"ch": 15, "flag": "recalled_1977", "val": true, "key": ...}   finalde verilen bir karar (bayrak; T3'ün 1977'si)
 ## Ek anahtarlar: "veya": "bayrak" (sonuç yerine bu bayrak da olur) · "dunya": true (dünya herhangi bir yoldan değişmiş
 ## olsun, dalın dünyası da sayılır) · "bos": true ("not" adımında bölüm hiç oynanmamış da olabilir) · "eger": {17: ["17.1"],
-## "bayrak": true} (adım yalnız bunların hepsi doğruyken aranır) · "sus": true (yalnız oyuncuyu durduran adımsa yazılır;
-## "eger"li adımlar hep böyle). "rv_" bayrakları _kayittan'da kurulur.
+## "bayrak": true} (adım yalnız bunların hepsi doğruyken aranır) · "sus": true (tuttuysa yazılmaz, bu oyunda
+## tutmadıysa yazılır; "eger"li adımlar hep böyle). "rv_" bayrakları _kayittan'da kurulur.
 ## Koşullar chapter15._named_final ve bölüm geçişleriyle (chapter9/11 _next_scene) aynı olmalı: bütün adımları ✓ olan kart
 ## o finalin kendisidir. Adımlar oynanış sırasında yazılır.
 
@@ -689,6 +689,20 @@ func _build_missed(parent: Control) -> void:
 		_final_card(grid, it)
 
 
+## Bu oyunda tutmayan sessiz adım: hedef o olmasa da kartta yazılır, yoksa oyuncu hedefi düzeltip aynı finale döner. Hiç
+## oynanmamış bölümün yasağı yazılmaz (tutuklanan oyuncu 13'ü görmedi: orada bir şeyi yanlış yapmış değil).
+func _sessiz_engel(step: Dictionary) -> bool:
+	return outcomes.has(int(step["ch"])) and not step_ok(step, outcomes, flags)
+
+
+## Nihat'ın istenen seçeneğini yalnız Hikmet'in 1453'te kalması (13.5) mı kapatıyor: istifa (14.4) onsuz çıkmaz. Hedef 13'ten
+## önceki bir adımsa bu da ayrıca yazılır.
+func _hikmet_kaldi(step: Dictionary) -> bool:
+	if not step.get("nihat", false) or str(outcomes.get(13, "")) != "13.5" or step_ok(step, outcomes, flags):
+		return false
+	return not "14.2" in step["ok"] or _nihat_chapter(step["ok"], outcomes, flags) == 13
+
+
 func _final_card(grid: GridContainer, it: Dictionary) -> void:
 	var fid: String = it["id"]
 	var route: Array = ROUTES[fid]
@@ -724,10 +738,16 @@ func _final_card(grid: GridContainer, it: Dictionary) -> void:
 	if gap == -2:
 		_label(tr("UI_RV_SECRET"), 12, Color(1, 1, 1, 0.6), v)
 		return
-	# Rota: tutan adımlar ✓, ilk tutmayan → (değiştirilecek karar), sonrakiler ·
+	# Rota: tutan adımlar ✓, ilk değiştirilecek karar →, sonrakiler ve tutmayan öbür koşullar ·
+	var sessiz := {}      # aynı yazı iki koşuldan gelebilir (night_shift'te 7.2)
 	for i in route.size():
 		if i != gap and (route[i].get("sus", false) or route[i].has("eger")):
-			continue      # sessiz koşul: yalnız oyuncuyu durduran oysa yazılır
+			var engel := _step_text(route[i], route_side(route))
+			if not _sessiz_engel(route[i]) or sessiz.has(engel) or gap >= 0 and engel == _step_text(route[gap], route_side(route)):
+				continue
+			sessiz[engel] = true
+		if i != gap and _hikmet_kaldi(route[i]):
+			_label("· " + _step_text({"ch": 13, "not": ["13.5"]}), 12, Color(1, 1, 1, 0.6), v)
 		var mark := "→" if i == gap else ("✓" if (gap < 0 or i < gap) and step_ok(route[i], outcomes, flags) else "·")
 		var col := Color(0.55, 0.85, 0.6) if mark == "✓" else (Color.WHITE if mark == "→" else Color(1, 1, 1, 0.6))
 		_label("%s %s" % [mark, _step_text(route[i], route_side(route))], 12, col, v)
