@@ -331,7 +331,8 @@ static func _yer_yaz(e: Dictionary, zemin: float) -> void:
 static func _pelerin_par(ad: String) -> Dictionary:
 	if not _pel_par.has(ad):
 		var r := {}
-		var d = JSON.parse_string(FileAccess.get_file_as_string(DIZIN + ad + ".json"))
+		var yol := DIZIN + ad + ".json"      # kumaş verisi olmayan kişi (çoğu ünlü): boş dosya okunup günlüğe hata yazılıyordu
+		var d = JSON.parse_string(FileAccess.get_file_as_string(yol)) if FileAccess.file_exists(yol) else null
 		if d is Dictionary and d.has("pelerin") and int(d.get("surum", 0)) == SURUM:
 			var p: Dictionary = d["pelerin"]
 			var nk: Array = []
