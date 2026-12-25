@@ -551,6 +551,36 @@ func _toplama() -> void:
 	yk._ops["taraf"] = "O"
 	yk._kisi_yenile()
 	_say("yakalanma kartı tarafa göre", kb != tr("UI_TRESPASS_CAUGHT") and yk._kart(false, true, "B") == tr("UI_TRESPASS_CAUGHT") and yk._kart(false, false, "B") != tr("UI_TRESPASS_CAUGHT"), "'%s'" % kb)
+	# 22) altyazıdaki ad konuşanın kendisi: gören sarıklı azapsa "Yeniçeri" yazılmaz
+	await _yeni({"sahip": "O", "B": [Yer.IZIN, Yer.IZIN], "kagit": [], "kilik": false})
+	await _git(Vector3(0, 0, 8), 3.0, 5.0)
+	var adlar: Array = []
+	for hat: String in ["azap", "bork"]:
+		var p := Person.new({"coat": Color("8a5a3a"), "hat": hat})
+		p.set_meta("no_talk", true)
+		add_child(p)
+		p.global_position = pl.global_position + Vector3(0, 0, 3)
+		await _bekle(20.0, func() -> bool: return not hud.street_busy())
+		yk._soyle(p, "dur", true)
+		await get_tree().process_frame
+		adlar.append(hud.last_line_name)
+		p.free()
+	_say("altyazıdaki ad konuşanın kendisi", adlar == ["UI_STREET_AZAP", "UI_STREET_JAN"], str(adlar))
+	# 23) çadır: karanlıktaki yazı gibi arkasında salınır; arkası doluysa önünde
+	await _yeni(yasak)
+	var cadir: Node3D = yk.nobetci_cadiri("B", Vector3(30, 0, -12), 0.0)
+	var yerler: Array = []
+	for dolu: bool in [false, true]:
+		if dolu:
+			Props.solid(self, Vector3(3, 2.4, 1.6), Vector3(30, 1.2, -15.4), Color("8a8a80"))
+			await get_tree().physics_frame
+			await get_tree().physics_frame
+		await _git(Vector3(0, 0, 14), 3.0, 8.0)
+		await yk._catch()
+		await _bekle(8.0, func() -> bool: return not yk._busy)
+		yerler.append(roundi(pl.global_position.z * 10.0))
+	cadir.queue_free()
+	_say("çadırın arkasında, doluysa önünde salınır", yerler == [-154, -86], str(yerler))
 
 
 func _butce() -> void:

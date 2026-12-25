@@ -1,7 +1,7 @@
 extends RefCounted
 ## SAKLANMA YERLERİ: dönemine uygun tahta sıra, saman yüklü kağnı ve nöbetçi çadırı kurar (yalnız model ve çarpışma; kural yer_kurali.gd'de).
 ## Arayüz (static): bank(ust, yer, aci) / saman_arabasi(ust, yer, aci) -> {"tur", "yer", "yon", "goz", "giris", "dugum"} (dünya koordinatı);
-##   nobetci_cadiri(ust, yer, aci) -> {"dugum", "on"} (on: kapının 2,6 m önü). aci derece; ön yüz +z.
+##   nobetci_cadiri(ust, yer, aci) -> {"dugum", "on", "arka"} (on: kapının önü, arka: yakalananın salındığı yer). aci derece; ön yüz +z.
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Tel := preload("res://scripts/level/talim_model.gd")
@@ -62,4 +62,4 @@ static func nobetci_cadiri(ust: Node3D, yer: Vector3, aci := 0.0) -> Dictionary:
 	var k := _kok(ust, "NobetciCadiri", yer, aci)
 	if GModel.koy(k, "asker_cadiri2", Vector3.ZERO, 0.0, GModel.gercek_hedef("asker_cadiri2", {"on": "+x", "yaw": 180.0, "kat": "kumas"})) != null:
 		Mutfak.kati(k, Vector3(3.0, 2.2, 3.0), Vector3(0, 1.1, 0))
-	return {"dugum": k, "on": k.global_transform * Vector3(0, 0, 3.4)}
+	return {"dugum": k, "on": k.global_transform * Vector3(0, 0, 3.4), "arka": k.global_transform * Vector3(0, 0, -3.4)}

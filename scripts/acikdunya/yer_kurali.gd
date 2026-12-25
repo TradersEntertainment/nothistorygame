@@ -71,6 +71,7 @@ var olc := false                # ölçüm: kare başına mikrosaniye us_l'de bi
 var us_l := PackedInt32Array()
 
 var _ops := {}
+var _cadir_on := {}            # taraf -> çadırın önü (arkası doluysa orada salınır)
 var _cerceve := Transform3D.IDENTITY
 var _cerceve_oto := true
 var _kisi := {}
@@ -280,7 +281,8 @@ func saman_arabasi(yer: Vector3, aci := 0.0) -> Dictionary:
 func nobetci_cadiri(sahip: String, yer: Vector3, aci := 0.0) -> Node3D:
 	var s := Sakla.nobetci_cadiri(get_parent() as Node3D, yer, aci)
 	var c: Dictionary = _ops.get("cadir", {})
-	c[sahip] = s["on"]
+	c[sahip] = s["arka"]      # karanlıktaki yazı "Nöbetçi çadırının arkası" der; arkası doluysa önünde salınır
+	_cadir_on[sahip] = s["on"]
 	_ops["cadir"] = c
 	return s["dugum"]
 
@@ -1111,6 +1113,8 @@ func _catch(disari := false) -> void:
 		var c: Dictionary = _ops.get("cadir", {})
 		if c.has(sahip):
 			to = c[sahip]
+			if _cadir_on.has(sahip) and Unclip.in_solid(player, to + Vector3(0, 0.9, 0), 0.35):
+				to = _cadir_on[sahip]
 			cadirli = true
 		elif bolge.get("cadir") is Vector3:
 			to = _cerceve.affine_inverse() * (bolge["cadir"] as Vector3)
@@ -1451,7 +1455,13 @@ func _soyle(kim: Node3D, ne: String, kesin := false) -> void:
 	if ne == "kova" and String(_kisi.get("kilik", "sade")) != "sade":      # "Frenk casusu!": yalnız Frenk kılığındayken
 		return
 	_soz_t = 3.0
-	hud.witness_bark(kim, s[1], s[0], s[2])
+	# Altyazıdaki ad konuşanın kendisi: gören sarıklı azapsa "Yeniçeri" yazılmaz (kendi nöbetçimizin adı tablodaki gibi)
+	var ad: String = s[1]
+	if _kayit_of(kim).is_empty():
+		var rol: String = SideEvents.street_role(kim, SideEvents.street_ctx(get_tree(), gece()))
+		if String(NOBET.get(rol, "")) == _sahip():
+			ad = SideEvents.role_label(rol)
+	hud.witness_bark(kim, ad, s[0], s[2])
 
 
 ## Yeni ekran yazısı metin tablosuna girene dek eldeki en yakın yazı
