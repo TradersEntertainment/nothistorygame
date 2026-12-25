@@ -24,7 +24,7 @@ static func satirlar() -> Array:
 			var g := load(yol) as GDScript
 			var t: Variant = g.get_script_constant_map().get("SATIR", []) if g else []
 			if t is Array:
-				_hepsi.append_array(t)
+				_hepsi.append_array((t as Array).duplicate(true))      # const dizi salt okunurdur; yol yerleri zemine oturtur
 	return _hepsi
 
 
@@ -34,10 +34,12 @@ static func deneme(liste: Array) -> void:
 	_hepsi = liste.duplicate(true)
 
 
-static func bul(m: String, sonuc: String) -> Dictionary:
+## n verilirse yalnız o bölüme götüren satır (aynı sonuç iki ayrı bölüme gidebilir: 11.2 → 12, 12b ya da 13)
+static func bul(m: String, sonuc: String, n := "") -> Dictionary:
 	var ad := m.get_file().get_basename()
+	var hedef := n.get_file().get_basename()
 	for s: Dictionary in satirlar():
-		if String(s.get("m", "")) != ad:
+		if String(s.get("m", "")) != ad or (hedef != "" and String(s.get("n", "")) != hedef):
 			continue
 		var so: Array = s.get("sonuc", [])
 		if so.is_empty() or sonuc in so:

@@ -1927,10 +1927,7 @@ func _toast(text: String, color: Color, seconds: float, _y := 90.0) -> void:
 		move_child(p, _fade.get_index())      # bildirim karartmanın altında kalır (siyah karede parlak duruyordu)
 	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	# Alt alta: iki satırlık bildirim bir sonrakinin üstüne binmesin
-	var y := 90.0
-	for t in _toasts:
-		if is_instance_valid(t):
-			y += t.get_combined_minimum_size().y + 8.0
+	var y := _toast_y()
 	_toasts.append(p)
 	p.tree_exited.connect(func(): _toasts.erase(p))
 	if not is_inside_tree():
@@ -1953,13 +1950,24 @@ func _toast(text: String, color: Color, seconds: float, _y := 90.0) -> void:
 	tw.tween_callback(p.queue_free)
 
 
-## Hazır bir kartı bildirim sütununun başına koyar (Siege.kose_karti): sonradan gelen rozetler altına dizilir, süresi
-## dolunca sağa çekilir.
+## Bildirim sütununda sıradaki boş yer
+func _toast_y() -> float:
+	var y := 90.0
+	for t in _toasts:
+		if is_instance_valid(t):
+			y += t.get_combined_minimum_size().y + 8.0 + float(t.get_meta("pay", 0.0))
+	return y
+
+
+## Hazır bir kartı bildirim sütununa koyar (Siege.kose_karti): sonradan gelen rozetler altına dizilir, süresi dolunca sağa
+## çekilir. Üstünde "Elde: …" satırına pay bırakır.
 func kose_koy(p: Control, seconds: float) -> void:
 	add_child(p)
 	if _fade:
 		move_child(p, _fade.get_index())
-	_toasts.push_front(p)
+	var y := _toast_y() + (22.0 if _toasts.is_empty() else 0.0)
+	p.set_meta("pay", 22.0 if _toasts.is_empty() else 0.0)
+	_toasts.append(p)
 	p.tree_exited.connect(func(): _toasts.erase(p))
 	p.modulate.a = 0.0
 	await get_tree().process_frame
@@ -1968,7 +1976,7 @@ func kose_koy(p: Control, seconds: float) -> void:
 		return
 	p.reset_size()
 	var x := get_viewport().get_visible_rect().size.x - p.size.x - 24.0
-	p.position = Vector2(x + 60.0, 90.0)
+	p.position = Vector2(x + 60.0, y)
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, 0.3)
 	tw.parallel().tween_property(p, "position:x", x, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
