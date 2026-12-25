@@ -48,7 +48,7 @@ func face(xf: Transform3D, w: float, h: float, col: Color) -> void:
 
 
 ## Beşik çatı: taban s.x × s.z, mahya x ekseni boyunca, yükseklik s.y. xf: tabanın merkezi.
-func gable(xf: Transform3D, s: Vector3, col: Color) -> void:
+func gable(xf: Transform3D, s: Vector3, col: Color, alinlik := Color(0, 0, 0, 0)) -> void:      # alinlik: kalkan duvarının rengi (saydam: çatının koyusu)
 	var hx := s.x * 0.5
 	var hz := s.z * 0.5
 	var a := Vector3(-hx, 0, hz)
@@ -59,7 +59,7 @@ func gable(xf: Transform3D, s: Vector3, col: Color) -> void:
 	var r1 := Vector3(hx, s.y, 0)
 	_quad(xf, a, b, r1, r0, col)
 	_quad(xf, d, e, r0, r1, col.darkened(0.08))
-	var wall := col.darkened(0.25)
+	var wall := alinlik if alinlik.a > 0.0 else col.darkened(0.25)
 	_tri(xf, b, d, r1, wall)
 	_tri(xf, e, a, r0, wall)
 

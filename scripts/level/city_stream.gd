@@ -12,7 +12,7 @@ const CELL := 64.0
 const LOAD_R := 110.0
 const DROP_R := 210.0
 
-static var _mat: StandardMaterial3D
+static var _mat: Material
 static var _glass: StandardMaterial3D
 
 ## Vector2i -> {lots, far, win, detail, center}
@@ -31,12 +31,48 @@ static func key_of(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / CELL), floori(p.z / CELL))
 
 
+## Uzak evlerin tek malzemesi: köşe rengi; kiremit renkli eğik yüzeyde oluklu sıralar, evden eve ve yama yama değişen tonlar
+## (kiremit, toprak, saman, yosun). Eskiden bütün çatılar düz kırmızıydı. Ağ ve çizim sayısı aynı.
+const CATI := """shader_type spatial;
+render_mode cull_disabled;
+varying vec3 wp;
+varying vec3 wn;
+float h(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(mat3(MODEL_MATRIX) * NORMAL); }
+void fragment() {
+	vec3 c = COLOR.rgb;
+	float ny = abs(wn.y);
+	if (ny > 0.3 && ny < 0.985 && c.r > c.g * 1.45 && c.g > c.b * 0.95) {
+		vec2 e = normalize(wn.xz * sign(wn.y) + vec2(1e-5, 0.0));
+		float s = dot(wp.xz, e) / ny;
+		float u = dot(wp.xz, vec2(-e.y, e.x));
+		float px = length(fwidth(wp));
+		float yakin = clamp(1.3 - px * 5.0, 0.0, 1.0);
+		float ev = n2(wp.xz * 0.085 + 4.0);
+		c *= vec3(0.94, 1.45, 1.45);
+		c = mix(c, vec3(dot(c, vec3(0.45, 0.4, 0.15))) * vec3(1.35, 0.98, 0.70), smoothstep(0.25, 0.65, ev) * 0.85);
+		c = mix(c, c * vec3(0.70, 0.66, 0.62), smoothstep(0.50, 0.85, n2(wp.xz * 0.11 + 31.0)) * 0.7);
+		float sr = floor(s / 0.36);
+		float t = h(vec2(floor(u / 0.24), sr));
+		float yama = n2(vec2(u * 0.55, s * 0.8) + 9.0);
+		c *= mix(1.0, 0.78 + 0.44 * t, yakin) * (0.76 + 0.46 * yama);
+		float ol = 0.5 + 0.5 * cos(u / 0.24 * TAU);
+		c *= mix(0.88, (0.74 + 0.40 * ol) * mix(0.66, 1.0, smoothstep(0.0, 0.09, fract(s / 0.36) * 0.36)), yakin);
+		c = mix(c, vec3(0.15, 0.155, 0.085), 0.4 * smoothstep(0.62, 0.86, n2(vec2(u * 0.9, s * 0.6) + 17.0)));
+	}
+	ALBEDO = c;
+	ROUGHNESS = 0.9;
+}
+"""
+
+
 static func materials() -> void:
 	if _mat == null:
-		_mat = StandardMaterial3D.new()
-		_mat.vertex_color_use_as_albedo = true
-		_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_mat.roughness = 0.9
+		_mat = ShaderMaterial.new()
+		(_mat as ShaderMaterial).shader = Shader.new()
+		(_mat as ShaderMaterial).shader.code = CATI
 		_glass = StandardMaterial3D.new()
 		_glass.albedo_color = Color("2a2430")
 		_glass.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -391,7 +427,7 @@ static func house(k: MeshKit, g: MeshKit, lot: Dictionary, boxes: Array, hulls: 
 	else:
 		var rt := _at(xf, 0, H, rz)
 		if roll < 0.75:
-			k.gable(rt, rs, tile)
+			k.gable(rt, rs, tile, (stone if gen else tone).darkened(0.06))      # kalkan duvarı sıvalı: kiremit yalnız eğik yüzde
 		else:
 			k.hip(rt, rs, tile)
 		# Saçak altı
