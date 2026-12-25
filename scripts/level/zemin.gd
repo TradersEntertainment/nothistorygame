@@ -471,13 +471,13 @@ static func _ag(tur: String) -> ArrayMesh:
 	rng.seed = tur.hash()
 	match tur:
 		"ot":
-			# sık, kısa çimen kümesi: 70 cm'lik öbekte otuz ince yaprak, ortası gür kenarı seyrek (beş kalın yapraklı tek tutam
+			# sık, kısa çimen kümesi: 54 cm'lik öbekte 36 ince yaprak, ortası gür kenarı seyrek (beş kalın yapraklı tek tutam
 			# çimene saplanmış diken gibi okunuyordu)
-			for i in 30:
+			for i in 36:
 				var a := TAU * i * 0.618 + rng.randf_range(-0.3, 0.3)
-				var u := sqrt((i + 0.5) / 30.0)
+				var u := sqrt((i + 0.5) / 36.0)
 				var d := Vector3(cos(a), 0, sin(a)).rotated(Vector3.UP, rng.randf_range(-0.9, 0.9))
-				var b := Vector3(cos(a), 0, sin(a)) * 0.35 * u
+				var b := Vector3(cos(a), 0, sin(a)) * 0.27 * u
 				var hh := lerpf(0.21, 0.075, u) * rng.randf_range(0.75, 1.3)
 				var yan := Vector3(-d.z, 0, d.x) * rng.randf_range(0.006, 0.010)
 				var eg := rng.randf_range(0.25, 0.75)
@@ -751,8 +751,9 @@ class Ortu extends Node3D:
 		if _ot_mat == null:
 			var base: Shader = load("res://assets/shaders/grass.gdshader")
 			var sh := Shader.new()
-			# (kısa kümenin normali yukarı bakar: arka yüzde çevrilince yaprakların yarısı kapkara çıkardı)
-			sh.code = base.code.replace("BACKLIGHT = vec3(0.25, 0.3, 0.15);", "BACKLIGHT = vec3(0.07, 0.08, 0.04);").replace("NORMAL = -NORMAL;", "")
+			# (arka yüzün normalini motor kendisi çevirir; asıl koddaki satır onu geri alır. O satır silinince yaprakların yarısı
+			# kapkara çıkıyordu)
+			sh.code = base.code.replace("BACKLIGHT = vec3(0.25, 0.3, 0.15);", "BACKLIGHT = vec3(0.07, 0.08, 0.04);")
 			_ot_mat = ShaderMaterial.new()
 			_ot_mat.shader = sh
 		return _ot_mat
