@@ -288,6 +288,12 @@ static func damar_mat() -> StandardMaterial3D:
 	return m
 
 
+## Kesik ağzın dokusu: lifler merkezin çevresinde döner, yıl halkası olur (düz okununca kesitte sünen dikey çizgiler vardı).
+## an: açı, r: merkezden uzaklık (m); v açıyla gidip geri gelir, dikişte kırılmaz
+static func _alin_uv(an: float, r: float, kay: float) -> Vector2:
+	return Vector2(r / 0.42 + kay, absf(an / PI - 1.0) * 0.1 + kay * 0.37)
+
+
 ## Yontulmuş ağaç direkler, tek ağ. liste: [[a, b, yarıçap], …] (parent'ın yerelinde); hafif eğri, budaklı, uçları kesik.
 ## Dördüncü değer: b ucunda baltayla yontulmuş sivrinin boyu (kazık çit); beşinci: bu direğin rengi (null: renk); altıncı true:
 ## gemi direği (a güvertede: ziftli dip, ip sargıları, ip aşınması, koçboynuzu)
@@ -349,36 +355,39 @@ static func direkler(parent: Node3D, liste: Array, renk := Color("8a6844"), tohu
 					for i in SEG + 1:
 						var an := TAU * i / SEG
 						st.set_color(ton.darkened(0.12) if hk == 0 else oz)
-						st.set_uv(Vector2(0.5 + cos(an) * 0.05, 0.5 + sin(an) * 0.05))
+						st.set_uv(_alin_uv(an, rr * (1.0 if hk == 0 else 0.86), don))
 						st.set_normal(nn)
 						st.add_vertex(m + (x * cos(an + don) + z * sin(an + don)) * rr * (1.0 if hk == 0 else 0.86))
-				st.set_color(oz.darkened(0.2))
-				st.set_uv(Vector2(0.5, 0.5))
-				st.set_normal(nn)
-				st.add_vertex(m)
+				for i in SEG:
+					st.set_color(oz.darkened(0.2))
+					st.set_uv(_alin_uv(TAU * (i + 0.5) / SEG, 0.0, don))
+					st.set_normal(nn)
+					st.add_vertex(m)
 				var ic := n + SEG + 1
 				for i in SEG:
-					var uclu := [ic + i, n + i, n + i + 1, ic + i, n + i + 1, ic + i + 1, ic + SEG + 1, ic + i, ic + i + 1]
+					var uclu := [ic + i, n + i, n + i + 1, ic + i, n + i + 1, ic + i + 1, ic + SEG + 1 + i, ic + i, ic + i + 1]
 					if uc == 0:
 						uclu.reverse()
 					for k: int in uclu:
 						st.add_index(k)
-				n += SEG * 2 + 3
+				n += SEG * 3 + 2
 				continue
 			for i in SEG + 1:
 				var an := TAU * i / SEG
 				st.set_color(ton.lightened(0.25))
-				st.set_uv(Vector2(0.5 + cos(an) * 0.05, 0.5 + sin(an) * 0.05))
+				st.set_uv(_alin_uv(an, rr, don))
 				st.set_normal(nn)
 				st.add_vertex(m + (x * cos(an + don) + z * sin(an + don)) * rr)
-			st.set_color(ton.lightened(0.1))
-			st.set_uv(Vector2(0.5, 0.5))
-			st.set_normal(nn)
-			st.add_vertex(m)
 			for i in SEG:
-				for k: int in ([n + SEG + 1, n + i + 1, n + i] if uc == 0 else [n + SEG + 1, n + i, n + i + 1]):
+				st.set_color(ton.darkened(0.08))
+				st.set_uv(_alin_uv(TAU * (i + 0.5) / SEG, 0.0, don))
+				st.set_normal(nn)
+				st.add_vertex(m)
+			for i in SEG:
+				var o := n + SEG + 1 + i
+				for k: int in ([o, n + i + 1, n + i] if uc == 0 else [o, n + i, n + i + 1]):
 					st.add_index(k)
-			n += SEG + 2
+			n += SEG * 2 + 1
 	var mi := MeshInstance3D.new()
 	mi.name = "Direkler"
 	mi.set_meta("birlesik", true)
