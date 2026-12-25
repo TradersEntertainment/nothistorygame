@@ -10,6 +10,10 @@ var pl: Player
 var hud: Hud
 var m := Vector3(0, 0, -36)
 var _yk: Node
+var a: Dictionary
+var b: Dictionary
+var c: Node3D
+var on: Vector3
 var _t0 := 0
 
 
@@ -115,10 +119,20 @@ func _ready() -> void:
 	hud.set_fez(false)
 	var goz3 := [Yer.GOZ, Yer.GOZ]
 	await _kur({"sahip": "O", "B": goz3, "kagit": [], "kilik": false})
-	var a: Dictionary = _yk.saman_arabasi(yere(m + Vector3(2.5, 0, 0)), 0.0)
-	var b: Dictionary = _yk.bank(yere(m + Vector3(-3.4, 0, 0)), 90.0)
-	var c: Node3D = _yk.nobetci_cadiri("O", yere(m + Vector3(-1.0, 0, -14.0)), 0.0)
-	var on: Vector3 = _yk._ops["cadir"]["O"]
+	a = _yk.saman_arabasi(yere(m + Vector3(2.5, 0, 0)), 0.0)
+	b = _yk.bank(yere(m + Vector3(-3.4, 0, 0)), 90.0)
+	c = _yk.nobetci_cadiri("O", yere(m + Vector3(-1.0, 0, -14.0)), 0.0)
+	on = _yk._ops["cadir"]["O"]
+	await _nobet()      # önce hareketli kısım: makine dolunca koşu yarıda kalabiliyor
+	await _kur({"sahip": "O", "B": goz3, "kagit": [], "kilik": false})
+	_yk.gizle_ekle(a)
+	_yk.gizle_ekle(b)
+	await _yerler()
+	print("KURCEK bitti")
+	get_tree().quit()
+
+
+func _yerler() -> void:
 	# Kağnı: dışarıdan dört yan
 	koy(m + Vector3(0, 0, 12), m)
 	var cam := Camera3D.new()
@@ -187,6 +201,9 @@ func _ready() -> void:
 	await kare("10_sirada")
 	await tus(KEY_E)
 	await bekle(0.6)
+
+
+func _nobet() -> void:
 	# Kâğıtsız: dur, eşlik. Bölümün telsiz sözü bitsin (konuşanın üstüne gelinmez)
 	var sus := Time.get_ticks_msec()
 	var bas := sus
@@ -252,5 +269,8 @@ func _ready() -> void:
 	pl.face(c.global_position + Vector3(0, 1.2, 0))
 	await bekle(0.4)
 	await kare("20_cadira_bakis")
-	print("KURCEK bitti")
-	get_tree().quit()
+	await bekle(4.0)
+	_nobetciye_bak()
+	await bekle(0.6)
+	say("çadırdan sonra kademe %d" % _yk.kademe)
+	await kare("21_cadirdan_eslik")
