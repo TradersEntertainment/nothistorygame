@@ -281,6 +281,11 @@ static func _coz(n: Node3D) -> Array:
 		# ASCI 44: 1453'te tipsiz sarıklı eski bebekte kalıyordu (41o azapları, 19 ve 38o devriyesi); cüppeli olan esnaf
 		if hat == "turban" and GameState.current_chapter >= 8:
 			return [_sec(n, TIP["osm_esnaf"] if (n as Person).robe.a > 0.0 else TIP["osm_azap"]), "hat=turban", true]
+		# Türü yazılmamış, 1453 başlıklı son kişiler: kimse eski bebeğe düşmesin (çağdaş sahnelerde bu başlıklar yok)
+		var son_tip := str({"hood": "biz_kesis", "plume": "ceneviz_tuccar", "berretta": "ceneviz_tuccar",
+			"scarf": "biz_kadin" if (n as Person).skirt else "osm_isci", "bun": "biz_kadin"}.get(hat, ""))
+		if son_tip != "" and GameState.current_chapter >= 8 and TIP.has(son_tip) and not (TIP[son_tip] as Array).is_empty():
+			return [_sec(n, TIP[son_tip]), "hat=" + hat, true]
 		return ["", "hat=" + hat]
 	if n is Soldier:
 		var sh := str((n as Soldier).hat)
@@ -288,6 +293,8 @@ static func _coz(n: Node3D) -> Array:
 			return [_sec(n, [yeniceri((n as Soldier).coat)]), "soldier hat=bork", true]
 		if SOLDIER_SAPKA.has(sh):
 			return [_sec(n, SOLDIER_SAPKA[sh]), "soldier hat=" + sh, true]
+		if sh in ["", "none"]:      # başı açık er (siperde soyunmuş kazıcı): ordugâh işçisi
+			return [_sec(n, TIP["osm_isci"]), "soldier başı açık", true]
 		return ["", "soldier hat=" + sh]
 	if n is Hikmet:
 		# G27: Hikmet'in modeli (pijama, hırka, gözlük; yüzü sözlük olduğundan YUZ tablosuna düşmez)
