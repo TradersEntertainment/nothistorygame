@@ -703,7 +703,8 @@ func _mud() -> void:
 		var a: Vector3 = gy.call(p.x, p.z)
 		var ex: Vector3 = (gy.call(p.x + 0.8, p.z) - a).normalized()
 		var ez: Vector3 = (gy.call(p.x, p.z + 0.8) - a).normalized()
-		Nature._append_soft(st, ek.commit(), Transform3D(Basis(ex, ez.cross(ex).normalized(), ez), a))
+		# −ex: lekenin üçgenleri alta bakıyor, birikintiler yukarıdan hiç görünmüyordu
+		Nature._append_soft(st, ek.commit(), Transform3D(Basis(-ex, ez.cross(ex).normalized(), ez), a))
 	var su := MeshInstance3D.new()
 	su.name = "Birikinti"
 	su.mesh = st.commit()
@@ -1404,6 +1405,23 @@ func _details() -> void:
 				z += 2.0
 			Zm.asinma_yol(mask, yol, 0.5, Zm.CAMUR, float(hat[1]))
 	Zm.asinma_uygula(mask)
+	# Su kenarında yarı gömülü dere taşları: kıyı çizgisi bıçakla kesilmiş gibiydi. Yer: arazinin su yüzünü kestiği z
+	var tr := RandomNumberGenerator.new()
+	tr.seed = 3551
+	var tas: Array = []
+	for sx: float in [-1.0, 1.0]:
+		for i in 74:
+			var x := tr.randf_range(-44.0, 44.0)
+			var secim := tr.randf()
+			var r := tr.randf_range(0.10, 0.24) if secim < 0.8 else tr.randf_range(0.3, 0.52)
+			if absf(x) < 3.4 or sin(x * 0.42 + sx * 1.7) + 0.5 * sin(x * 1.1) < -0.35:      # öbek öbek; köprü altı boş
+				continue
+			var z := dere_z(x) + sx * 5.0
+			while absf(z - dere_z(x)) < 34.0 and ground_y(x, z) < WATER_Y - 0.04:
+				z += sx * 0.12
+			z += sx * tr.randf_range(-0.5, 0.35)
+			tas.append([Vector3(x, minf(ground_y(x, z), WATER_Y + 0.2) - r * 0.28, z), r, false])
+	Moloz.serp(self, tas, tr, "DereTasi")
 	# Kereste yerinden köprü başına yonga ve talaş
 	Nature.ground_detail(self, Rect2(-6.6, -16.4, 9.4, 5.6), "chips", 1.6, 3549, hf, func(x: float, z: float) -> bool: return sin(x * 1.3 + 0.6) + sin(z * 1.7) + 0.5 * sin(x * 3.1 - z * 2.3) > 0.2)
 	# Yokuş kenarı taşları (eskiden 30 ayrı top)
