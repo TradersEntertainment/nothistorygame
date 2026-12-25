@@ -278,15 +278,15 @@ static func _fici_ag() -> ArrayMesh:
 		return _fici
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var N := 12
+	var N := 20      # 12 dilim ağızda ve karında köşeli okunuyordu (26'nın ilk karesi)
 	var y0 := -0.475
 	var H := 0.92
 	var halkalar: Array = []     # [y, r, renk çarpanı (çember koyu)]
 	# bütçe: 12 dilim × 6 bant + kapak ≈ 180 üçgen (eski 4 silindir: 160)
-	var ys := [0.0, 0.05, 0.085, 0.5, 0.915, 0.95, 1.0]
+	var ys := [0.0, 0.05, 0.085, 0.27, 0.31, 0.5, 0.69, 0.73, 0.915, 0.95, 1.0]
 	for t: float in ys:
 		var r := 0.27 + 0.06 * sin(t * PI)          # karın
-		var cember := (t >= 0.049 and t <= 0.086) or (t >= 0.914 and t <= 0.951)
+		var cember := (t >= 0.049 and t <= 0.086) or (t >= 0.914 and t <= 0.951) or (t > 0.26 and t < 0.32) or (t > 0.68 and t < 0.74)
 		halkalar.append([y0 + t * H, r + (0.006 if cember else 0.0), cember])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1453
@@ -303,7 +303,7 @@ static func _fici_ag() -> ArrayMesh:
 		for k in halkalar.size() - 1:
 			var A: Array = halkalar[k]
 			var B: Array = halkalar[k + 1]
-			var cem: bool = A[2] and B[2]
+			var cem: bool = A[2] and B[2] and float(B[0]) - float(A[0]) < 0.05      # yalnız dar bantlar çember
 			var c: Color = demir if cem else ahsap * float(tahta[i])
 			c.a = 1.0
 			var p00 := Vector3(cos(a0) * A[1], A[0], sin(a0) * A[1])
@@ -311,8 +311,15 @@ static func _fici_ag() -> ArrayMesh:
 			var p10 := Vector3(cos(a0) * B[1], B[0], sin(a0) * B[1])
 			var p11 := Vector3(cos(a1) * B[1], B[0], sin(a1) * B[1])
 			var nm := Vector3(cos((a0 + a1) * 0.5), (float(A[1]) - float(B[1])) / maxf(float(B[0]) - float(A[0]), 0.01), sin((a0 + a1) * 0.5)).normalized()
-			_ftri(st, p00, p11, p10, nm, c)
-			_ftri(st, p00, p01, p11, nm, c)
+			# Yuvarlak gövde: köşe normali (iki yandan ortalama); her tahtanın kenarı derz gibi koyu
+			var n0 := Vector3(cos(a0), nm.y, sin(a0)).normalized()
+			var n1 := Vector3(cos(a1), nm.y, sin(a1)).normalized()
+			var kc := c if cem else c * 0.72
+			kc.a = 1.0
+			for u: Array in [[p00, n0, kc], [p11, n1, c], [p10, n0, kc], [p00, n0, kc], [p01, n1, c], [p11, n1, c]]:
+				st.set_color(u[2])
+				st.set_normal(u[1])
+				st.add_vertex(u[0])
 	# gömme kapak (üst; 3 cm içeride), koyu tahta
 	var yk := y0 + H - 0.03
 	var rk := 0.255
@@ -370,6 +377,36 @@ static func _stauroma(root: Node3D, x: float, z: float, y: float, rng: RandomNum
 
 
 static func _scaffold(root: Node3D, x: float, z: float, h: float, dy := 0.0) -> void:
+	if AYR.acik():
+		# yuvarlak direkler, çapraz bağlar, aralıklı kalas döşeme, sağlam merdiven (kutu direk ve çıtaydı)
+		var ds: Array = []
+		for sx: float in [-1.0, 1.0]:
+			for dz: float in [0.1, 1.3]:
+				ds.append([Vector3(x + sx, dy - 0.15, z + dz), Vector3(x + sx, h + 1.35, z + dz), 0.065])
+			for lvl: float in [0.4, 0.8, 1.0]:
+				ds.append([Vector3(x + sx, h * lvl, z + 0.02), Vector3(x + sx, h * lvl, z + 1.42), 0.05])
+			ds.append([Vector3(x + sx * 1.06, dy + 0.3, z + 0.1), Vector3(x + sx * 1.06, h * 0.8, z + 1.3), 0.035])
+		for lvl: float in [0.4, 0.8, 1.0]:
+			for dz: float in [0.1, 1.3]:
+				ds.append([Vector3(x - 1.18, h * lvl - 0.07, z + dz + 0.06), Vector3(x + 1.18, h * lvl - 0.07, z + dz + 0.06), 0.045])
+		ds.append([Vector3(x - 1.0, dy + 0.4, z + 1.38), Vector3(x + 1.0, h * 0.78, z + 1.38), 0.035])
+		ds.append([Vector3(x - 1.0, h + 1.05, z + 1.36), Vector3(x + 1.0, h + 1.05, z + 1.36), 0.035])
+		if dy >= -0.5:
+			for sx: float in [-0.28, 0.28]:
+				ds.append([Vector3(x + sx, -0.1, z + 2.35), Vector3(x + sx, h * 0.86, z + 1.45), 0.035])
+			for r in int(h * 0.8 / 0.32):
+				var t := (r + 0.8) * 0.32 / (h * 0.86)
+				ds.append([Vector3(x - 0.31, h * 0.86 * t, lerpf(z + 2.32, z + 1.45, t)), Vector3(x + 0.31, h * 0.86 * t, lerpf(z + 2.32, z + 1.45, t)), 0.02])
+		var g := Node3D.new()
+		g.name = "Iskele"
+		g.set_meta("no_walk", true)
+		root.add_child(g)
+		MUT.direkler(g, ds, C_WOOD, int(absf(x)) + 3)
+		var kl: Array = []
+		for pz in 5:
+			kl.append([MUT.kalas_xf(Vector3(2.5 + 0.12 * (pz % 3), 0.05, 0.22), Vector3(x + 0.04 * (pz % 2), h * 0.8 + 0.07, z + 0.2 + pz * 0.245)), C_WOOD.lightened(0.06).darkened(0.07 * ((pz * 2) % 3))])
+		MUT.kalaslar(g, kl)
+		return
 	# TUR-7: direkler terasın zeminine iner (dış kademe dy < 0 iken havada başlıyordu)
 	for sx in [-1.0, 1.0]:
 		for dz in [0.0, 1.2]:
@@ -388,7 +425,35 @@ static func _scaffold(root: Node3D, x: float, z: float, h: float, dy := 0.0) -> 
 		Props.box(root, Vector3(0.62, 0.04, 0.05), Vector3(x, 0.4 + r * h * 0.1, z + 1.9 - r * h * 0.032), C_WOOD)
 
 
+const AYR := preload("res://scripts/world/ist/ayrinti_model.gd")      # gerçek modelli eşya (altıgen gülle, kutu mancınık yerine)
+const MUT := preload("res://scripts/level/mutfak.gd")
+
+## Taş gülleler (yerleri verilen; tek çoklu ağ)
+static func _gulleler(root: Node3D, yer: Array, r: float) -> void:
+	var xs: Array = []
+	for i in yer.size():
+		xs.append(Transform3D(Basis.from_euler(Vector3(i * 1.7, i * 2.3, i * 0.9)) * Basis.from_scale(Vector3.ONE * r * 2.0), yer[i]))
+	var g := Node3D.new()
+	g.name = "Tas_Gulle"
+	g.set_meta("no_walk", true)
+	root.add_child(g)
+	MUT.coklu(g, "esya_gulle", xs, {"duz": true, "doygunluk": 0.6})
+
+
+static func _model_var() -> bool:
+	return AYR.acik() and EsyaModel.var_mi("esya_gulle")
+
+
 static func _hut(root: Node3D, x: float, y: float, z: float, rng: RandomNumberGenerator) -> void:
+	var kl := AYR.ornek("nobetci_kulubesi") if AYR.acik() else null
+	if kl != null:
+		kl.position = Vector3(x, y, z)
+		kl.rotation.y = PI      # açık yüzü sur yoluna (−z)
+		root.add_child(kl)
+		var kt := Props.cyl(root, 0.95, 1.9, Vector3(x, y + 0.95, z), C_WOOD, Vector3.ZERO, 10)
+		Props.make_solid(kt, 0.9)
+		kt.visible = false
+		return
 	# SUR-5: yuvarlak nöbetçi barınağı (kutu değil): taş dipli ahşap gövde, konik saz/kiremit çatı, karanlık kapı boşluğu
 	var r := 0.95
 	Props.cyl(root, r + 0.06, 0.5, Vector3(x, y + 0.25, z), Color("8a7f6c"), Vector3.ZERO, 10)
@@ -406,6 +471,29 @@ static func _balls(root: Node3D, x: float, y: float, z: float, n: int, rng: Rand
 	var r := 0.22
 	var base := Props.solid(root, Vector3(n * r * 2.2 + 0.2, 0.12, n * r * 2.2 * 0.8 + 0.2), Vector3(x, y + 0.06, z), Color("8a7a60"))
 	var yy := y + 0.12 + r
+	if _model_var():
+		# taban: iki kiriş üstünde kalaslar (parlak düz levhaydı); gülleler taş dokulu, iki sıra derin istif
+		(base.get_child(0) as Node3D).visible = false
+		var en := n * r * 2.2 + 0.2
+		var kl: Array = []
+		for k in 5:
+			kl.append([MUT.kalas_xf(Vector3(en, 0.05, 0.2), Vector3(x, y + 0.095, z - 0.42 + k * 0.21)), C_WOOD.darkened(0.06 * ((k * 3) % 4))])
+		for sx: float in [-0.36, 0.36]:
+			kl.append([MUT.kalas_xf(Vector3(0.12, 0.07, 1.1), Vector3(x + sx * en, y + 0.035, z)), C_WOOD.darkened(0.25)])
+		var kn := Node3D.new()
+		kn.set_meta("no_walk", true)
+		root.add_child(kn)
+		MUT.kalaslar(kn, kl)
+		var yer: Array = []
+		for row in n:
+			for sira in 2:
+				var cnt := n - row
+				if row == n - 1 and sira == 1:
+					continue
+				for i in cnt:
+					yer.append(Vector3(x + (i - (cnt - 1) * 0.5) * r * 2.02, yy + row * r * 1.62, z + (sira - 0.5) * r * 2.02 * (1.0 if row < n - 1 else 0.0)))
+		_gulleler(root, yer, r)
+		return
 	for row in n:
 		var cnt := n - row
 		for i in cnt:
@@ -422,6 +510,14 @@ static func _flag(root: Node3D, x: float, y: float, z: float, c1: Color, c2: Col
 
 static func _mangonel(root: Node3D, x: float, y: float, z: float) -> void:
 	# Alçak, gerili mancınık: iki ayak, eksen, uzun kol ve ağırlık sandığı (çatı üstü)
+	if AYR.acik():
+		var mk := Node3D.new()
+		mk.position = Vector3(x, y, z)
+		mk.set_meta("no_walk", true)
+		root.add_child(mk)
+		if AYR._e(mk, "mancinik", Vector3(1.7, 2.2, 3.6), Vector3.ZERO, 0.0, {"doygunluk": 0.6}) != null:
+			return
+		mk.free()
 	var w := C_WOOD.darkened(0.1)
 	for sx in [-1.0, 1.0]:
 		Props.box(root, Vector3(0.16, 1.9, 0.16), Vector3(x + sx * 0.8, y + 0.95, z - 0.45), w, Vector3(0, 0, -sx * 14.0))
@@ -519,6 +615,10 @@ static func _beden(root: Node3D, lay: Dictionary, sd: int, stone: Color) -> void
 					kaya.append(Transform3D(Basis.from_euler(Vector3(rng.randf(), rng.randf() * TAU, rng.randf())).scaled(Vector3(sc, sc * 0.8, sc)), Vector3(ex + rng.randf_range(-0.6, 0.6), HW + sc * 0.35 + (0.25 if k > 5 else 0.0), zp + rng.randf_range(-0.3, 0.3))))
 			1:
 				# kazan (yuvarlak, demir) üç ayaklı ocak üstünde
+				var kz := MUT.kazan(root, Vector3(ex, HW, zp), 0.84, ex * 40.0, {"ayak": 0.34, "ates": false, "icerik": Color("1d1712"), "ton": Color(0.62, 0.58, 0.55), "doygunluk": 0.4})
+				if kz != null:
+					kz.set_meta("no_walk", true)
+					continue
 				Props.ball(root, 0.42, Vector3(ex, HW + 0.62, zp), Color("2e2c2a"), Vector3(1.0, 0.7, 1.0), 10)
 				Props.cyl(root, 0.44, 0.06, Vector3(ex, HW + 0.86, zp), Color("3a3634"), Vector3.ZERO, 10)
 				for k in 3:
@@ -530,11 +630,24 @@ static func _beden(root: Node3D, lay: Dictionary, sd: int, stone: Color) -> void
 				# ok sepetleri (yuvarlak hasır) ve içinde oklar
 				for k in 2:
 					var bxp := ex + k * 0.7
-					Props.cyl(root, 0.22, 0.75, Vector3(bxp, HW + 0.375, zp), Color("8a6a40"), Vector3.ZERO, 8, 0.26)
+					var sp := MUT.esya(root, "esya_sepet", Vector3(bxp, HW, zp), Vector3(0.52, 0.72, 0.52), k * 50.0, {"doygunluk": 0.7})
+					if sp == null:
+						Props.cyl(root, 0.22, 0.75, Vector3(bxp, HW + 0.375, zp), Color("8a6a40"), Vector3.ZERO, 8, 0.26)
+					else:
+						sp.set_meta("no_walk", true)
 					for m in 5:
 						Props.cyl(root, 0.012, 0.85, Vector3(bxp + rng.randf_range(-0.12, 0.12), HW + 0.95, zp + rng.randf_range(-0.12, 0.12)), Color("6a5a3a"), Vector3(rng.randf_range(-8, 8), 0, rng.randf_range(-8, 8)), 3)
 			_:
 				# taş gülle yığını (yuvarlak)
+				if _model_var():
+					var yer: Array = []
+					for k in 11:      # 3 × 2 + 2 × 2 + 1
+						var kat := 0 if k < 6 else (1 if k < 10 else 2)
+						var j := k if kat == 0 else k - 6
+						var kol := 3 if kat == 0 else 2
+						yer.append(Vector3(ex + ((j % kol) - (kol - 1) * 0.5) * 0.41, HW + 0.2 + kat * 0.31, zp - 0.02 + ((j / kol) - 0.5) * 0.41) if kat < 2 else Vector3(ex, HW + 0.82, zp - 0.02))
+					_gulleler(root, yer, 0.2)
+					continue
 				for k in 7:
 					var row := 0 if k < 4 else (1 if k < 6 else 2)
 					Props.ball(root, 0.2, Vector3(ex + (k - (1.5 if row == 0 else (4.5 if row == 1 else 6.0))) * 0.4 + row * 0.0, HW + 0.2 + row * 0.33, zp), Color("6e6a62"), Vector3.ONE, 7)

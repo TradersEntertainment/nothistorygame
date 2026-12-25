@@ -106,9 +106,9 @@ func setup() -> void:
 		get_parent().add_child(st)
 		var rp: Vector3 = supplies["rammer"]
 		st.global_position = Vector3(rp.x, _floor_y(rp) if player else rp.y, rp.z)
-		for sx: float in [-0.45, 0.45]:
-			Props.cyl(st, 0.05, 1.5, Vector3(sx, 0.75, 0.35), Color("5a4028"), Vector3.ZERO, 6)
-		Props.cyl(st, 0.04, 1.1, Vector3(0, 1.45, 0.35), Color("5a4028"), Vector3(0, 0, 90), 6)
+		# Yontma iki kazık ve üstlerine oturan kiriş, tek ağ (altı köşeli düz borulardı)
+		preload("res://scripts/level/mutfak.gd").direkler(st, [[Vector3(-0.47, -0.1, 0.36), Vector3(-0.44, 1.52, 0.34), 0.05],
+			[Vector3(0.46, -0.1, 0.34), Vector3(0.45, 1.5, 0.36), 0.047], [Vector3(-0.6, 1.46, 0.35), Vector3(0.6, 1.44, 0.35), 0.038]], Color("6a4a2e"), 5)
 		_rammer_prop = _rammer_mesh()
 		get_parent().add_child(_rammer_prop)
 		_rammer_prop.global_position = supplies["rammer"] + Vector3(0, 1.4, 0)
