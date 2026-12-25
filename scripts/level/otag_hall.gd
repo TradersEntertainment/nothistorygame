@@ -49,7 +49,7 @@ func _build_env() -> void:
 	e.background_color = Color("1a0c08")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("a0603a")
-	e.ambient_light_energy = 0.45
+	e.ambient_light_energy = 0.25
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.glow_enabled = true
 	e.glow_intensity = 0.6
@@ -64,6 +64,16 @@ func _build_env() -> void:
 	sun.light_energy = 3.0
 	sun.light_color = Color("ffe8c0")
 	add_child(sun)
+	# Tahtın odak ışığı (oylama 2: göz tahta gitmiyordu; oda baştan başa aynı parlaklıktaydı): tepe açıklığından eğik düşen, gölgesiz
+	var odak := SpotLight3D.new()
+	odak.position = Vector3(0, 7.6, -1.2)
+	odak.spot_angle = 17.0
+	odak.spot_angle_attenuation = 0.7
+	odak.spot_range = 14.0
+	odak.light_energy = 13.0
+	odak.light_color = Color("ffe2a8")
+	add_child(odak)
+	odak.look_at_from_position(odak.position, Vector3(0, 1.7, -RADIUS + 1.9), Vector3.UP)
 
 
 ## Girişten görünen dışarısı: ordugâh (OtagDisi); kapalıysa eski parlak levha
@@ -193,7 +203,7 @@ func _tent_dokulu() -> void:
 		Props.solid(self, Vector3(0.3, 5, RADIUS * 2), Vector3(s * RADIUS * 0.9, 2.5, 0), Color(0, 0, 0, 0)).get_child(0).visible = false
 	Props.solid(self, Vector3(RADIUS * 2, 5, 0.3), Vector3(0, 2.5, -RADIUS * 0.9), Color(0, 0, 0, 0)).get_child(0).visible = false
 	# Tavan: koni (duvarın üst ucundan tepe açıklığına), altından görünür
-	MekanDoku.koni(self, RADIUS + 0.05, 0.6, 5.0, 9.0, 48, "otag_tavan", Color(0.95, 0.9, 0.88))
+	_dilimli_tavan()
 	# İki taşıyıcı direk: ahşap (dokulu silindir), tepede yaldızlı topuz (koninin yüzeyine değer)
 	for sx in [-2.6, 2.6]:
 		var top_y := 5.0 + (RADIUS + 0.05 - absf(sx)) / (RADIUS + 0.05 - 0.6) * 4.0
@@ -221,6 +231,9 @@ func _tent_dokulu() -> void:
 			Props.cyl(self, 0.16, 0.36, lp + Vector3(0, 0.2, 0), Color("d8b040"), Vector3.ZERO, 8)
 			var glow := Props.ball(self, 0.13, lp + Vector3(0, 0.2, 0), Color("ffc070"), Vector3.ONE, 8, 3.0)
 			glow.material_override = Props.mat(Color("ffc070"), 3.0, false, "", false)
+		else:      # oylama 2 ("fenerler sönük"): camın içinde yanan fitil ve sıcak hale
+			Flame.tongue(self, lp + Vector3(0, 0.17, 0), 0.1, 0.2, 1.8)
+			Flame.glow(self, lp + Vector3(0, 0.27, 0), 1.15, 0.85)
 		Props.cyl(self, 0.02, tavan_y - ust + 0.1, Vector3(lp.x, (ust + tavan_y) * 0.5, lp.z), Color("4a3a24"), Vector3.ZERO, 4)
 		var l := OmniLight3D.new()
 		l.position = lp + Vector3(0, 0.35, 0)
@@ -229,6 +242,62 @@ func _tent_dokulu() -> void:
 		l.omni_range = 7.0
 		add_child(l)
 		lights.append(l)
+
+
+## Çadır tavanı on altı dilimdir: dilimlerin arası dikişli ve sırma kordonlu, kumaş iki dikiş arasında kendi ağırlığıyla sarkar
+## (oylama 2: tek düz desenli koni duvar kâğıdı gibiydi). Desenin adımı MekanDoku.koni ile aynı.
+func _dilimli_tavan() -> void:
+	const N := 16
+	const SUT := 8
+	const SIRA := 12
+	var r0 := RADIUS + 0.05
+	var r1 := 0.6
+	var y0 := 5.0
+	var y1 := 9.0
+	var eg := Vector2(r0 - r1, y1 - y0).length()
+	var k: float = float(MekanDoku.KARO.get("otag_tavan", 2.0))
+	var tekrar := maxf(1.0, roundf(TAU * r0 / k))
+	var ic := Vector2(-(y1 - y0), r1 - r0) / eg      # (r, y): içeri ve aşağı
+	var nokta := func(i: int, u: float, t: float) -> Array:
+		var a := TAU * (i + u) / N
+		var r := lerpf(r0, r1, t)
+		var sark := 0.13 * (TAU * r / N) * sin(PI * u) * sin(PI * clampf(t * 0.94 + 0.03, 0.0, 1.0))
+		var rr := r + ic.x * sark
+		var kose := smoothstep(0.0, 0.26, minf(u, 1.0 - u))
+		return [Vector3(sin(a) * rr, lerpf(y0, y1, t) + ic.y * sark, cos(a) * rr), Vector2(tekrar * (i + u) / N, eg / k * (1.0 - t)), Color.WHITE * lerpf(0.5, 1.0, kose)]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var kordon: Array = []
+	for i in N:
+		for x in SUT:
+			for y in SIRA:
+				var a: Array = nokta.call(i, float(x) / SUT, float(y) / SIRA)
+				var b: Array = nokta.call(i, float(x + 1) / SUT, float(y) / SIRA)
+				var c: Array = nokta.call(i, float(x) / SUT, float(y + 1) / SIRA)
+				var d: Array = nokta.call(i, float(x + 1) / SUT, float(y + 1) / SIRA)
+				for v: Array in [a, b, d, a, d, c]:
+					var cc: Color = v[2]
+					cc.a = 1.0
+					st.set_color(cc)
+					st.set_uv(v[1])
+					st.add_vertex(v[0])
+		var p0: Vector3 = nokta.call(i, 0.0, 0.0)[0]
+		var p1: Vector3 = nokta.call(i, 0.0, 1.0)[0]
+		var oa := TAU * i / N
+		var of := Vector3(sin(oa) * ic.x, ic.y, cos(oa) * ic.x) * 0.03
+		kordon.append([p0 + of, p1 + of, 0.026])
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "DilimliTavan"
+	mi.mesh = st.commit()
+	var m := MekanDoku.mat("otag_tavan", Color(0.95, 0.9, 0.88), true).duplicate() as StandardMaterial3D
+	m.vertex_color_use_as_albedo = true
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	preload("res://scripts/level/mutfak.gd").direkler(self, kordon, Color("b8893a"), 16)
+	Props.ring(self, RADIUS - 0.1, RADIUS - 0.03, Vector3(0, 4.98, 0), Color("b8893a"))
 
 
 ## Pileli, sarkan kumaş levha (perde, zokak, sancak bezi): a → b arası, y0 … y1. Desen dokusu MekanDoku'dan; iki yüzlü.
@@ -403,16 +472,17 @@ func _build_throne() -> void:
 	if dokulu():
 		var zw := -sqrt(RADIUS * RADIUS - 1.5 * 1.5) + 0.12
 		# Sırığa asılı ağır kumaş: üstte halkalı sırık, hafif kıvrım, altta sırma püskül şeridi (düz bir levhaydı)
-		pileli(self, Vector3(-1.5, 0, zw), Vector3(1.5, 0, zw), 1.3, 4.3, "otag_tavan", Color(1.0, 0.86, 0.86), {"pile": 1.1, "derin": 0.035, "aski": 6, "sark": 0.045, "karo": 1.5, "dik": 2.0})
+		pileli(self, Vector3(-1.5, 0, zw), Vector3(1.5, 0, zw), 1.3, 4.76, "otag_tavan", Color(1.0, 0.86, 0.86), {"pile": 1.1, "derin": 0.035, "aski": 6, "sark": 0.045, "karo": 1.5, "dik": 2.0})
 		var MK2 := preload("res://scripts/level/mutfak.gd")
-		MK2.direkler(self, [[Vector3(-1.66, 4.34, zw + 0.02), Vector3(1.66, 4.34, zw + 0.02), 0.035]], Color("b8893a"), 4)
+		# Sırık duvar kemerlerinin sivri uçlarının üstünde (4,3'teyken iki beyaz uç perdenin ardından çıkıyordu)
+		MK2.direkler(self, [[Vector3(-1.66, 4.8, zw + 0.02), Vector3(1.66, 4.8, zw + 0.02), 0.035]], Color("b8893a"), 4)
 		var ps: Array = []
 		for i in 50:
 			var px := -1.47 + i * 0.06
 			ps.append([Vector3(px, 1.33, zw + 0.03), Vector3(px + 0.004 * sin(i * 2.1), 1.19 + 0.008 * sin(i * 1.3), zw + 0.03), 0.014])
 		ps.append([Vector3(-1.5, 1.335, zw + 0.035), Vector3(1.5, 1.335, zw + 0.035), 0.02])
 		MK2.direkler(self, ps, Color("c79a3a"), 6)
-		_madalyon(Vector3(0, 3.72, zw + 0.045))      # Sultan'ın başının üstünde (3,0'da başında hale gibi duruyordu)
+		_madalyon(Vector3(0, 3.78, zw + 0.05))      # Sultan'ın başının üstünde (3,0'da başında hale gibi duruyordu)
 	else:
 		Props.box(self, Vector3(3.0, 3.0, 0.05), t + Vector3(0, 2.8, -1.9), Color("8a1c24"))
 		_madalyon(t + Vector3(0, 3.0, -1.875))
@@ -497,16 +567,28 @@ func _build_people() -> void:
 		guards.append(g)
 	# Divan: yan halılarda ayakta vezirler ve ulema (ortaya bakar); kapıdan tahta giden yolun iki yanında muhafızlar
 	var robes := [Color("2f4a6a"), Color("3a6b3a"), Color("f0e8d8"), Color("6a4a2c"), Color("5a2a4a"), Color("2a5a5a")]
+	# Oylama 3: altısı da aynı duruşta, aynı boyda, cetvelle dizilmişti. Her birinin eli, boyu, ağırlığı ve döndüğü yer kendine göre;
+	# öndekiler tahta, arkadakiler yarı yarıya ortaya bakar. [el duruşu (GDeri.EL_TUR), boy, tahta dönüş (rad), yer kayması]
+	var durus := [[0, 1.04, 0.62, Vector2(0.1, -0.2)], [3, 0.98, 0.35, Vector2(-0.15, 0.1)], [4, 0.95, 0.2, Vector2(-0.25, 0.25)],
+		[0, 1.01, 0.72, Vector2(0.2, 0.0)], [3, 0.97, 0.5, Vector2(0.1, 0.35)], [0, 1.03, 0.1, Vector2(0.0, -0.3)]]
 	for i in 6:
 		var side := -1.0 if i % 2 == 0 else 1.0
+		var du: Array = durus[i]
 		var v := Person.new({"coat": robes[i], "pants": Color("2a2a30"), "hat": "vizier" if i < 4 else "turban", "beard": true,
 			"mustache": true, "robe": robes[i], "hair": [Color("6a6a6a"), Color("2a1e14"), Color("8a8a8a")][i % 3], "skin": Color("d9a07a"), "n": i})
 		v.set_meta("gderi_tip", "osm_vezir" if i < 4 else "osm_ulema")      # G25b: kadro modeli tipi
+		v.set_meta("gderi_model", ["vezir", "vezir2", "vezir2", "vezir", "osm_ulema", "osm_sarikli_sivil"][i])      # altı kişi, dört ayrı giysi (hepsi yeşil kaftanlıydı)
 		v.set_meta("no_talk", true)
 		v.set_meta("no_chat", true)     # huzurda sohbet edilmez
-		v.position = Vector3(side * (5.9 + (i / 4) * 0.7), 0, -0.9 + ((i % 4) / 2) * 1.8)      # arka sıra ön sıranın ardında (yan sandıkların içinde değil)
-		v.rotation.y = -side * PI * 0.5
+		v.set_meta("el_tur", du[0])
+		v.scale = Vector3.ONE * float(du[1])
+		var ka: Vector2 = du[3]
+		v.position = Vector3(side * (5.9 + (i / 4) * 0.7) + ka.x, 0, -0.9 + ((i % 4) / 2) * 1.8 + ka.y)      # arka sıra ön sıranın ardında (yan sandıkların içinde değil)
+		v.rotation.y = -side * (PI * 0.5 + float(du[2]))
 		add_child(v)
+		if i == 5 and EsyaModel.acik() and EsyaModel.var_mi("esya_sehzade_defteri"):      # defterdarın koltuğunda defteri
+			v.tuck(EsyaModel.kur("esya_sehzade_defteri", AABB(Vector3(-0.095, -0.03, -0.135), Vector3(0.19, 0.06, 0.27)),
+				{"e": [Vector3(0, 0, 1), Vector3(0, 1, 0)], "k": Vector3(1, 1, 1), "y": "merkez"}))
 	for i in 4:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var g := Soldier.new([Color("b3262d"), Color("2f5fa8")][i / 2], "stand", "bork")
@@ -600,50 +682,18 @@ func page_don(hedef: Vector3) -> void:
 ## Sancak bezindeki altın madalyon (p: bezin ön yüzünde merkez; +z odaya doğru). inceleme14 (10a/12 Fatih yakın kareleri):
 ## basık 10 dilimli küre tahtın ardında köşeli turuncu bir sekizgen gibi görünüyordu; yuvarlak kenarlı, kabartmalı disk
 func _madalyon(p: Vector3) -> void:
-	# Sırma işli şemse: 16 dilimli dış yaprak, bordo iç göbek, sekiz yapraklı çiçek (düz sarı disk tabak gibi duruyordu)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var altin := Color("c2902e")
-	var koyu := Color("8a5f1c")
-	var bordo := Color("6a1218")
-	_dilim_halka(st, 16, 0.40, 0.56, 0.0, 0.016, koyu, altin)
-	_dilim_halka(st, 32, 0.405, 0.43, 0.014, 0.022, altin.lightened(0.12), koyu)
-	_dilim_halka(st, 32, 0.33, 0.355, 0.012, 0.018, bordo, bordo.lightened(0.08))
-	_dilim_halka(st, 8, 0.13, 0.31, 0.016, 0.034, altin, altin.lightened(0.15))
-	_dilim_halka(st, 8, 0.05, 0.17, 0.032, 0.046, bordo.lightened(0.1), bordo, PI / 8.0)
-	_dilim_halka(st, 12, 0.03, 0.05, 0.044, 0.058, altin.lightened(0.1), altin.lightened(0.2))
-	st.generate_normals()
+	# Oylama 2 ("düz sarı daire"): kabartma halkalar uzaktan tek altın diske karışıyordu. Şemse gölgelendiricide çizilir.
 	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.5
-	m.metallic = 0.25
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var q := QuadMesh.new()
+	q.size = Vector2(0.92, 0.92 * 1.45)
+	mi.mesh = q
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/level/semse.gdshader")
 	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.position = p
 	mi.set_meta("no_bake", true)
 	add_child(mi)
-
-
-## Göbekten sivri uçlu yapraklarla açılan işleme halkası: n dilim, ic yarıçapı dolu, dis yaprak ucu; ortası kabarık
-func _dilim_halka(st: SurfaceTool, n: int, ic: float, dis: float, z0: float, z1: float, renk: Color, orta: Color, faz := 0.0) -> void:
-	var alt := 8
-	var N := n * alt
-	for i in N:
-		var uc: Array = []
-		for q in 2:
-			var a := float(i + q) / N * TAU + faz
-			var t := absf(fposmod(float(i + q) / alt, 1.0) - 0.5) * 2.0      # 0: yaprak ekseni, 1: iki yaprak arası
-			var r := lerpf(dis, ic, pow(t, 1.7))
-			uc.append([Vector3(sin(a) * r, cos(a) * r, z0), Vector3(sin(a) * r * 0.72, cos(a) * r * 0.72, lerpf(z1, z0, t * 0.7)), t])
-		var o := Vector3(0, 0, z1)
-		for d: Array in [[o, uc[0][1], uc[1][1], orta], [uc[0][1], uc[0][0], uc[1][0], renk], [uc[0][1], uc[1][0], uc[1][1], renk]]:
-			for k in 3:
-				var koyulas: float = 0.0 if k == 0 else 0.22 * float(uc[mini(k - 1, 1)][2])
-				st.set_color((d[3] as Color).darkened(koyulas))
-				st.add_vertex(d[k])
 
 
 ## W19M onarım (Ö1, çürütücü mv1: 12'de iç oğlanı→Fatih el arası 0,27-0,60): sunuş yeri (yerel) Fatih'in o anki yerine göre,
