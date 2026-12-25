@@ -638,11 +638,16 @@ static func shore(parent: Node3D) -> Dictionary:
 	var army: Array = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2004
+	var in_kiyi := world_shift != 0.0
 	for i in 46:
 		var x := rng.randf_range(30.0, 120.0)
 		var z := rng.randf_range(186.0, 204.0) + world_shift
 		if Vector2(x, z).distance_to(Vector2(66.0, 194.0 + world_shift)) < 5.0:      # Sultan'ın ardı açık
 			continue
+		if in_kiyi and i % 3 == 1:      # üçte biri suya inmiş, üçer dörder öbek (hepsi sırtta tek sıra noktaydı); Sultan'ın iki yanı açık
+			var ob := (i / 3) % 4
+			x = [46.0, 52.5, 88.0, 94.0][ob] + rng.randf_range(-1.7, 1.7)
+			z = [169.0, 175.0, 167.5, 174.0][ob] + rng.randf_range(-1.5, 1.5) + world_shift
 		var s := Soldier.new([Color("2f5fa8"), Color("b3262d"), Color("e8e0d0"), Color("3a6b3a")][i % 4], "stand",
 			["bork", "turban", "bork", "helm"][i % 4])
 		s.set_meta("no_talk", true)
