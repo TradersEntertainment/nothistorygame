@@ -3319,12 +3319,12 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			var sh := sin(beat * 4.0) * 0.06
 			arm_l.rotation = Vector3(-0.35 + sh, 0, -1.15)
 			_elbow(elbow_l, -0.7)
+			arm_r.rotation = Vector3(-0.35 - sh, 0, 1.15)
+			_elbow(elbow_r, -0.7)
 			if activity == "halay_lead":
-				arm_r.rotation = Vector3(-2.7, 0, 0.35 + sin(t * 9.0) * 0.35)
-				_elbow(elbow_r, -0.25 + sin(t * 9.0) * 0.2)
-			else:
-				arm_r.rotation = Vector3(-0.35 - sh, 0, 1.15)
-				_elbow(elbow_r, -0.7)
+				# Mendil dıştaki boş elde: komşuya yakın kol kalkıyor, dış kol havada açık duruyordu
+				arm_l.rotation = Vector3(-2.7, 0, -0.35 - sin(t * 9.0) * 0.35)
+				_elbow(elbow_l, -0.25 + sin(t * 9.0) * 0.2)
 			if head:
 				head.rotation = head.rotation.lerp(Vector3(-0.05 + dip * 0.05, sin(beat * 0.5) * 0.2, 0), k)
 		"clap":

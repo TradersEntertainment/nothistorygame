@@ -426,6 +426,8 @@ func _wrong_year_scene() -> void:
 	for d in [young, _girl]:
 		d.set_meta("no_yield", true)
 	young.set_meta("mendil", true)
+	if lead.has_node("Mendil"):
+		lead.get_node("Mendil").queue_free()      # mendil el değiştirir (eskisinin elinde de kalıyordu)
 	_add_mendil(young)
 	for d in [young, _girl]:
 		d.rig.halay_bpm = 88.0
@@ -503,13 +505,13 @@ func _flash() -> void:
 	tw.tween_property(_flash_light, "light_energy", 0.0, 0.35)
 
 
-## Halaybaşının mendili: sağ elinde kırmızı bir mendil.
+## Halaybaşının mendili: dıştaki boş elinde, bir ucundan tuttuğu kırmızı basma mendil; kol sallandıkça dalgalanır (level/mendil.gd).
 func _add_mendil(p: Person) -> void:
-	var arm: Node3D = p.rig.arm_r if p.rig else null
-	if arm == null:
+	if p.rig == null or p.rig.arm_l == null:
 		return
-	var m := Props.box(arm, Vector3(0.22, 0.02, 0.22), Vector3(0, -0.62, 0.06), Color("d8262f"), Vector3(0, 0, 25))
-	m.name = "Mendil"
+	var m: MeshInstance3D = preload("res://scripts/level/mendil.gd").new()
+	m.set("kisi", p)
+	p.add_child(m)
 
 
 ## Zurna / klarnet: dudaktan öne aşağı uzanır, iki el borunun üstünde (eskiden boru göğsün önünde havada, kollar yanda).
