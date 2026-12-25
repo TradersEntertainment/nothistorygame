@@ -237,11 +237,75 @@ static func horse_mesh() -> ArrayMesh:
 
 
 ## Uzaktaki kule ya da ev (ufuk dolgusu).
+## Birim uzak ev (taban ±0,5, duvar üstü y 1): taş zemin kat, sıvalı ve az çıkmalı üst kat, kapı, kepenkli pencereler, saçaklı kırma
+## kiremit çatı, baca. ASCI 44: uzaktaki bütün köy ve mahalleler ak küp + dört dilimli koniydi. Pencereler duvar ızgarasının
+## gözleridir (üstüne konmuş levha değil: uzakta titremez). Renkler doğrusal; örnek rengi hepsini çarpar.
+static var _ev_agi: ArrayMesh
 static func house_mesh() -> ArrayMesh:
-	return merged([
-		[_boxm(Vector3(1, 1, 1)), _t(Vector3(0, 0.5, 0)), Color.WHITE],
-		[_cyl(0.75, 0.4, 0.02, 4), _t(Vector3(0, 1.2, 0), Vector3(0, PI / 4.0, 0), Vector3(1, 1, 1)), Color(0.75, 0.32, 0.25)],
-	])
+	if _ev_agi != null:
+		return _ev_agi
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dort := func(a: Vector3, b: Vector3, c: Vector3, d: Vector3, renk: Color) -> void:
+		# a sol alt, b sağ alt, c sağ üst, d sol üst (dışarıdan bakınca)
+		var n := (b - a).cross(d - a).normalized()
+		for v: Vector3 in [a, c, b, a, d, c]:
+			st.set_color(renk)
+			st.set_normal(n)
+			st.add_vertex(v)
+	var siva := Color(0.56, 0.5, 0.41)
+	var tas := Color(0.34, 0.31, 0.26)
+	var ahsap := Color(0.13, 0.085, 0.055)
+	var cam := Color(0.035, 0.035, 0.04)
+	var kepenk := Color(0.16, 0.11, 0.07)
+	# sıra: [alt y, üst y, [x sınırları], [renkler]]; aynı renkli komşu gözler tek dörtgen (kuşatma sahnesinde 2600 ev var)
+	var P := [-0.5, -0.36, -0.3, -0.2, -0.14, 0.14, 0.2, 0.3, 0.36, 0.5]
+	var pr := [siva, kepenk, cam, kepenk, siva, kepenk, cam, kepenk, siva]
+	for yuz in 4:
+		var bs := Basis(Vector3.UP, yuz * PI * 0.5)
+		var on := yuz % 2 == 0
+		var ust_z := 0.535 if on else 0.5
+		var sira: Array = [[0.0, 0.42, [-0.5, -0.07, 0.07, 0.5], [tas, ahsap, tas]] if yuz == 0 else [0.0, 0.42, [-0.5, 0.5], [tas.darkened(0.05 * yuz)]],
+			[0.42, 0.46, [-0.5, 0.5], [ahsap]], [0.46, 0.58, [-0.5, 0.5], [siva]],
+			[0.58, 0.84, P, pr] if on else [0.58, 0.84, [-0.5, -0.07, 0.07, 0.5], [siva, cam, siva]], [0.84, 1.0, [-0.5, 0.5], [siva]]]
+		for j in sira.size():
+			var r: Array = sira[j]
+			var za := ust_z if j >= 2 else 0.5
+			var zb := ust_z if j >= 1 else 0.5
+			for i in (r[3] as Array).size():
+				dort.call(bs * Vector3(r[2][i], r[0], za), bs * Vector3(r[2][i + 1], r[0], za), bs * Vector3(r[2][i + 1], r[1], zb), bs * Vector3(r[2][i], r[1], zb), r[3][i])
+	# yandaki çıkma boşluğu (üst katın 3,5 cm'lik yan yüzü)
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var k: Array = [Vector3(0.5 * sx, 0.46, 0.5 * sz), Vector3(0.5 * sx, 0.46, 0.535 * sz), Vector3(0.5 * sx, 1.0, 0.535 * sz), Vector3(0.5 * sx, 1.0, 0.5 * sz)]
+			if sx * sz > 0.0:
+				k = [k[1], k[0], k[3], k[2]]
+			dort.call(k[0], k[1], k[2], k[3], siva.darkened(0.1))
+	# kırma çatı: saçak, iki kiremit kuşağı, mahya
+	var kir := Color(0.36, 0.125, 0.075)
+	var e := 0.6
+	var h0 := 0.97
+	var ort := 0.34
+	var hm := 1.17
+	var mh := 0.17
+	var ht := 1.34
+	var alt := [Vector3(-e, h0, e), Vector3(e, h0, e), Vector3(e, h0, -e), Vector3(-e, h0, -e)]
+	var orta := [Vector3(-ort - 0.04, hm, ort - 0.04), Vector3(ort + 0.04, hm, ort - 0.04), Vector3(ort + 0.04, hm, -ort + 0.04), Vector3(-ort - 0.04, hm, -ort + 0.04)]
+	var tep := [Vector3(-mh, ht, 0.0), Vector3(mh, ht, 0.0), Vector3(mh, ht, 0.0), Vector3(-mh, ht, 0.0)]
+	for k in 4:
+		var q := (k + 1) % 4
+		dort.call(alt[k], alt[q], orta[q], orta[k], kir.darkened(0.12 if k % 2 == 0 else 0.22))
+		dort.call(orta[k], orta[q], tep[q], tep[k], kir.lightened(0.03 if k % 2 == 0 else 0.0))
+		var ic0: Vector3 = alt[k] * Vector3(0.8, 1.0, 0.8)
+		var ic1: Vector3 = alt[q] * Vector3(0.8, 1.0, 0.8)
+		dort.call(ic0, ic1, alt[q], alt[k], ahsap)
+	for k in 4:
+		var bb := Basis(Vector3.UP, k * PI * 0.5)
+		var o := Vector3(0.24, 0, -0.12)
+		dort.call(o + bb * Vector3(-0.045, 1.1, 0.045), o + bb * Vector3(0.045, 1.1, 0.045), o + bb * Vector3(0.045, 1.42, 0.045), o + bb * Vector3(-0.045, 1.42, 0.045), tas)
+	dort.call(Vector3(0.195, 1.42, -0.075), Vector3(0.285, 1.42, -0.075), Vector3(0.285, 1.42, -0.165), Vector3(0.195, 1.42, -0.165), cam)
+	_ev_agi = st.commit()      # ~100 üçgen
+	return _ev_agi
 
 
 # ---------------------------------------------------------------- sahne parçaları
