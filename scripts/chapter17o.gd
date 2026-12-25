@@ -215,6 +215,7 @@ func _build() -> void:
 	DON.filo(self, yer[0], func(o: Node3D) -> void: DON.kadirga(o, {"tohum": 1}), "Donanma0")
 	DON.filo(self, yer[1], func(o: Node3D) -> void: DON.kadirga(o,
 		{"tohum": 2, "tente": Color("4a5a3a"), "serit": Color("cfc09a"), "renk": Color("46321f"), "bant": Color("8a6a2a")}), "Donanma1")
+	var isiklar: Array = []
 	for t in 2:
 		for k in yer[t].size():
 			if (k + t) % 2 == 0:
@@ -222,6 +223,8 @@ func _build() -> void:
 				fn.transform = yer[t][k]
 				add_child(fn)
 				DON.fener(fn, Vector3(0, 3.35, 6.95), 0.17)
+				isiklar.append(fn.transform * Vector3(0, 3.5, 7.4))
+	DON.fener_yansimasi(self, isiklar, WATER_Y, Vector4(0, 1, 2.6, 1))
 	# Gemi nöbeti: başta denizi gözleyen, ortada usulca konuşan ikili, oturakta dinlenen (kadırgalar bomboştu)
 	var tayfa: Array = []
 	var sira := 0
@@ -526,12 +529,14 @@ func _run() -> void:
 	for shot in 2:
 		phase = "drill"
 		await hud.say("SPK_TOPCU", "D17O_A_LOAD_%d" % (shot + 1))
-		hud.set_objective(tr("UI_OBJ17O_GUN"))
+		gun_crew.objective_head = tr("UI_OBJ17O_GUN")
 		drill.start(0.3 + shot * 0.15, 0.2)
 		while drill.active:
 			await get_tree().process_frame
 		hud.set_objective("")
 		await _shot(shot)
+		if _coco_sunk:      # ilk gülle tam isabet: batmış gemiye ikinci atış yok
+			break
 	await _fire_step()
 	await _dawn()
 	await _end_chapter()
@@ -558,6 +563,11 @@ func _on_fired(acc: float) -> void:
 	_last_acc = acc
 
 
+## Fustayı Tolga'nın güllesi vurdu mu. Elle atışta yalnız gerçek çarpma (17 m açığa düşen gülle de isabet sayılıyordu)
+func _vurdu() -> bool:
+	return _last_acc >= (0.99 if drill.physical else 0.6)
+
+
 func _shot(n: int) -> void:
 	# Elle atışta (CannonCrew) alev, duman, geri tepme ve güllenin düştüğü yer zaten gösterildi
 	if not drill.physical:
@@ -566,19 +576,27 @@ func _shot(n: int) -> void:
 		player.shake(0.6)
 		await get_tree().create_timer(1.0, false).timeout
 	var hitp := coco_boat.global_position
-	if n == 0:
+	# İlk atış tam isabetse gemi o anda batar ("İSABET!" yazıp patlayan gemiye "Yakın! Bir daha!" deniyordu)
+	if n == 0 and not (drill.physical and _vurdu()):
 		if not drill.physical:
 			Vfx.explosion(self, hitp + Vector3(randf_range(-6, 6), 0.3, randf_range(-6, 6)), 0.5)
 			Audio.sfx("splash", -2.0)
-		await hud.say("SPK_TOPCU", "D17O_A_NEAR" if _last_acc >= 0.5 else "D17O_A_MISS")
+		# "Nişanı sola" yalnız gülle sağa kaçtıysa; öteki ıskada yönü ekrandaki ölçü söyler
+		if _last_acc >= 0.5:
+			await hud.say("SPK_TOPCU", "D17O_A_NEAR")
+		elif not drill.physical or gun_crew.miss_dir == "right":
+			await hud.say("SPK_TOPCU", "D17O_A_MISS")
+		else:
+			await get_tree().create_timer(1.6, false).timeout
 		return
-	if drill.physical and _last_acc < 0.6:
+	if drill.physical and not _vurdu():
 		# Iskaladık: yandaki top ateşler ve Coco'nun fustasını o vurur
 		await get_tree().create_timer(0.6, false).timeout
 		Audio.sfx("cannon", -2.0, 0.9)
 		Vfx.explosion(self, GUN + Vector3(4.0, 1.3, 2.4), 0.8)
 		await get_tree().create_timer(1.3, false).timeout
-	# İkinci atış: Coco'nun fustası vurulur (tarih). Kimin topuyla olduğunu isabet belirler.
+		hitp = coco_boat.global_position      # fusta o arada yol aldı
+	# Coco'nun fustası vurulur (tarih). Kimin topuyla olduğunu isabet belirler.
 	Vfx.explosion(self, hitp + Vector3(0, 0.6, 0), 1.2)
 	Audio.sfx("explosion_big", -2.0)
 	var fire := OmniLight3D.new()
@@ -601,8 +619,8 @@ func _shot(n: int) -> void:
 	tw.tween_property(coco_boat, "rotation:x", deg_to_rad(-20), 5.0)
 	tw.tween_property(coco_boat, "position:y", -3.0, 7.0)
 	tw.tween_property(fire, "light_energy", 0.0, 7.0)
-	GameState.flags["siege_gun_hit"] = _last_acc >= 0.6
-	await hud.say("SPK_TOPCU", "D17O_A_HIT_YOU" if _last_acc >= 0.6 else "D17O_A_HIT_OTHER")
+	GameState.flags["siege_gun_hit"] = _vurdu()
+	await hud.say("SPK_TOPCU", "D17O_A_HIT_YOU" if _vurdu() else "D17O_A_HIT_OTHER")
 	await hud.say("SPK_TOLGA", "D17O_T_HIT")
 
 
@@ -869,6 +887,7 @@ func _dawn() -> void:
 	if _fire_light:
 		_fire_light.light_energy = 0.0
 	Night.dawn(self)                    # şafak kartından sonra gök ağarır (gece kalıyordu)
+	DON.isik_gucu(0.25)                 # fenerlerin sudaki ışığı da solar
 	if _fire_snd:
 		_fire_snd.stop()
 	if _smoke and quick:

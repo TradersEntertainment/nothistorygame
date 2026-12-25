@@ -47,8 +47,28 @@ var hoist_prompt := ""            # boş değilse gülle elle taşınmaz: namlu 
 var hoist_time := 2.5
 var ram_needed := RAM_GOOD        # tokmakta gereken iyi vuruş (34o: büyük gülle sıkışırsa 6)
 var on_aim: Callable             # nişana geçilince (ör. siperlik kalkar: sur görünsün)
-var before_fire: Callable         # ateşten hemen önce (ör. Urban'ın topunda ahşap siper indirilir)
+var before_fire: Callable         # ateşten hemen önce (ör. Urban'ın topunda ahşap siper kaldırılır)
+var on_blast: Callable            # namlu patladığı anda (parlama, duman: fitil bitmeden ateş almasın)
 var after_fire: Callable
+var falya: Node3D                 # varsa fitil alevi bu düğümde yanar (yoksa muylunun biraz gerisinde)
+## Karada atılan top (20o, 28o, 32o, arena): (x, z) -> y, yerin gerçek yüksekliği. Verilmezse güllenin düştüğü düzlem
+## sudur (su sütunu, şapırtı). Verilirse gülle ova düzleminin altına, hendeğin dibine kadar iner; toprak savrulur, krater
+## kalır. İsabet ölçüsü yine ova düzlemini kestiği yerden alınır (nişanın zorluğu aynı).
+var zemin: Callable
+var ok_acc := 1.0                 # bölümün isabet saydığı doğruluk: üstündeki atışa "Kısa kaldı" denmez
+var miss_dir := ""                # son gülle hedefe göre: short | long | left | right (ustanın sözü buna göre)
+var aim_mark := true              # nişan alırken hedefin üstünde işaret (33o'da kapalı: hedef yürüyen geminin önü)
+## Topu yamaklar doldurur (32o: 17o'da fustayı vuran nişancı): adımlar kendiliğinden ilerler, oyuncu yalnız nişan alır
+var helped := false
+var on_help: Callable             # (adım): bölüm yamakları canlandırır; doldurma bitince "aim" ile çağrılır
+var help_from := Vector3.INF      # yamağın malzemeyi uzattığı yer (dünya)
+const HELP_T := {"powder": 1.6, "wad": 0.9, "ball": 1.2, "ram": 1.6}
+var _help_t := 0.0
+## Bölümün kendi hedefi ("… nişan al (atış 1/3)"): doluysa adım ipucunun üstünde ilk satırda durur, nişan alırken de kalır ve işaret
+## hedefi gösterir. Boşsa eskisi gibi yalnız adım ipucu yazılır (bölümün drill.start'tan önceki yazısı aynı karede eziliyordu)
+var objective_head := ""
+## (Vector3) -> bool: ıskanın düştüğü yeri bölüm kendisi gösterdiyse true (18b: köprünün döşemesi; içinden su sütunu çıkmaz)
+var on_ground: Callable
 
 var state := "idle"               # powder | wad | ball | ram | aim | fly | done | idle
 var carrying := ""
@@ -71,6 +91,7 @@ var _ball: Node3D
 var _vel := Vector3.ZERO          # ateşteki hız (uçuş kapalı biçimde: _ball_at)
 var _p0 := Vector3.ZERO           # ateşteki konum (namlunun ağzı)
 var _fly_t := 0.0
+var _duzlem := Vector3.INF        # güllenin ova düzlemini kestiği nokta (karada: isabet ölçüsü)
 var _trail_t := 0.0
 var _rest_fwd := Vector3.FORWARD
 var _corr := Basis.IDENTITY
@@ -203,9 +224,14 @@ func begin(p_power := 1.0) -> void:
 	yaw = 0.0
 	_aiming = false
 	last_impact = Vector3.INF
+	miss_dir = ""
 	_tune_speed()
 	player.frozen = false
 	player.speed_mult = 1.0
+	if helped:
+		_help_t = HELP_T["powder"]
+		if on_help.is_valid():
+			on_help.call("powder")
 	_update_marker()
 	if GameState.autotest:
 		_auto.call_deferred()
@@ -226,6 +252,15 @@ func end() -> void:
 	_hoist_ball = null
 	_hoist_t = 0.0
 	carrying = ""
+	# Gülle havadayken bırakıldıysa (süre doldu): gülle havada asılı, kamera orada kalmasın
+	if is_instance_valid(_ball):
+		_ball.queue_free()
+	_ball = null
+	if is_instance_valid(_bcam):
+		_bcam.queue_free()
+		if player and is_instance_valid(player.camera):
+			player.camera.current = true
+	_bcam = null
 	if _marker:
 		_marker.visible = false
 	if _land:
@@ -249,6 +284,8 @@ func step_index() -> int:
 
 ## Şu anki adımın açıklaması (GunDrill ekranda gösterir).
 func hint() -> String:
+	if helped and state in ITEMS + ["ram"]:
+		return tr("UI_CREW_GO_AIM")
 	match state:
 		"powder", "wad", "ball":
 			if state == "ball" and hoist_prompt != "":
@@ -268,6 +305,8 @@ func hint() -> String:
 
 
 func _spot() -> Vector3:
+	if helped and state in ITEMS + ["ram"]:
+		return aim_spot
 	match state:
 		"powder", "wad", "ball":
 			if state == "ball" and hoist_prompt != "":
@@ -283,7 +322,7 @@ func _spot() -> Vector3:
 func _update_marker() -> void:
 	if _marker == null:
 		return
-	var on := state in ["powder", "wad", "ball", "ram", "aim"] and not _aiming
+	var on := state in ["powder", "wad", "ball", "ram", "aim"] and not _aiming and not (state == "aim" and master_aims)
 	_marker.visible = on
 	if on:
 		var sp := _spot()
@@ -293,8 +332,25 @@ func _update_marker() -> void:
 			_marker.global_transform = Transform3D(Basis.looking_at(fwd, Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3.ONE * 0.42), muzzle.global_position + fwd * 0.05)
 		else:
 			_marker.global_transform = Transform3D(Basis.IDENTITY, Vector3(sp.x, _floor_y(sp) + 0.06, sp.z))
-		if hud:
-			hud.set_objective(hint(), sp + Vector3(0, 1.0, 0))
+	_yaz_hedef()
+
+
+## Hedef satırı: üstte bölümün görevi (objective_head), altında şu anki adım ve yerinin işareti. Nişanda, ateşte ve nişanı
+## usta alırken yalnız görev kalır ("Topun arkasına geç" yazısı nişan boyunca duruyordu).
+func _yaz_hedef() -> void:
+	if hud == null or state in ["idle", "done"]:
+		return
+	if _aiming or state == "fly" or (state == "aim" and master_aims):
+		hud.set_objective(objective_head, target.call() if _aiming and aim_mark and objective_head != "" else null)
+	else:
+		hud.set_objective(hint() if objective_head == "" else objective_head + "\n" + hint(), _spot() + Vector3(0, 1.0, 0))
+
+
+## Bölümün görev satırını tazele (saniye sayan bölüm: 33o); adım ipucu ve işareti yerinde kalır
+func set_head(metin: String) -> void:
+	if metin != objective_head:
+		objective_head = metin
+		_yaz_hedef()
 
 
 func _floor_y(p: Vector3) -> float:
@@ -327,10 +383,18 @@ func _process(delta: float) -> void:
 		return
 	if _marker and _marker.visible and not _spot().is_equal_approx(muzzle.global_position):
 		_marker.rotate_y(delta * 1.5)
+	if helped and state in ["powder", "wad", "ball", "ram"]:
+		hud.set_prompt("")
+		_help_t -= delta
+		if _help_t <= 0.0:
+			_help_step()
+		if drill:
+			drill.queue_redraw()
+		return
 	var pressed := Input.is_action_just_pressed("interact") and _cooldown <= 0.0
 	if state == "ball" and hoist_prompt != "":
 		var near_h := _near(muzzle.global_position, load_radius + 1.0)
-		hud.set_prompt(("[E] " + tr(hoist_prompt)) if near_h else "")
+		hud.set_prompt(tr(hoist_prompt) if near_h else "")      # metin tuşu kendisi söylüyor ("E basılı: …")
 		if near_h and Input.is_action_pressed("interact"):
 			_hoist(delta)
 		if drill:
@@ -359,7 +423,7 @@ func _process(delta: float) -> void:
 			else:
 				var near := _near(muzzle.global_position, load_radius)
 				ram_phase = fmod(ram_phase + delta * 0.9, 1.0) if near else 0.0
-				hud.set_prompt("" if near else "[E] " + tr("UI_CREW_LOAD"))
+				hud.set_prompt(("[E] " + tr("UI_GUN_RAM")) if near else "")      # tersti: uzaktayken yazıyor, namluda susuyordu
 				if near and pressed:
 					_ram_stroke()
 		"aim":
@@ -371,8 +435,9 @@ func _process(delta: float) -> void:
 				if near and pressed:
 					_start_aim()
 			else:
-				var yi := Input.get_axis("move_left", "move_right")
-				var pi := Input.get_axis("move_back", "move_forward")
+				# Kolda sağ çubuk da çevirir (ipucu "R" diyordu, yalnız sol çubuk çalışıyordu)
+				var yi := clampf(Input.get_axis("move_left", "move_right") + Input.get_axis("look_left", "look_right"), -1.0, 1.0)
+				var pi := clampf(Input.get_axis("move_back", "move_forward") + Input.get_axis("look_down", "look_up"), -1.0, 1.0)
 				yaw = clampf(yaw - yi * 14.0 * delta, -yaw_limit, yaw_limit)
 				elev = clampf(elev + pi * 7.0 * delta, pitch_min, pitch_max)
 				_apply_aim()
@@ -444,6 +509,12 @@ func _load() -> void:
 	n.get_parent().remove_child(n)
 	get_parent().add_child(n)
 	n.global_position = gp
+	_surul(n, item)
+	_advance()
+
+
+## Malzeme namlunun ağzına gider, içeri kayar
+func _surul(n: Node3D, item: String) -> void:
 	var fwd := -muzzle.global_basis.z
 	var tw := create_tween()
 	tw.tween_property(n, "global_position", muzzle.global_position + fwd * 0.15, 0.35).set_trans(Tween.TRANS_SINE)
@@ -453,7 +524,24 @@ func _load() -> void:
 	Audio.sfx("land_pot" if item != "ball" else "land_thud", -8.0, [0.8, 1.1, 0.7][ITEMS.find(item)])
 	if item == "powder":
 		Vfx.dust(get_parent(), muzzle.global_position + fwd * 0.3, 0.25)
+
+
+## Yamakların doldurduğu topta sıradaki adım biter: malzeme elden namluya gider, tokmak üç kez vurur
+func _help_step() -> void:
+	if state in ITEMS:
+		var n := _item_mesh(state)
+		get_parent().add_child(n)
+		var fwd := -muzzle.global_basis.z
+		n.global_position = help_from if help_from != Vector3.INF else muzzle.global_position + fwd * 1.1 + fwd.cross(Vector3.UP).normalized() * 1.1
+		_surul(n, state)
 	_advance()
+	_help_t = float(HELP_T.get(state, 0.0))
+	if state == "ram":
+		ram_good = ram_needed
+		for i in 3:
+			get_tree().create_timer(0.25 + 0.5 * i, false).timeout.connect(Audio.sfx.bind("land_thud", -8.0, 0.95 + i * 0.1))
+	if on_help.is_valid():
+		on_help.call(state)
 
 
 func _ram_stroke() -> void:
@@ -572,12 +660,13 @@ func _master_shot() -> void:
 # ---------------------------------------------------------------- nişan ve atış
 
 func _start_aim() -> void:
-	if on_aim.is_valid():
-		on_aim.call()
 	_aiming = true
 	player.frozen = true
 	hud.set_prompt("")
 	_marker.visible = false
+	_yaz_hedef()
+	if on_aim.is_valid():
+		on_aim.call()
 	_sight.visible = true
 	_apply_aim()
 
@@ -609,6 +698,11 @@ func _ball_at(p0: Vector3, v0: Vector3, t: float) -> Vector3:
 	return p0 + v0 * t + Vector3(0, -0.5 * G * t * t, 0)
 
 
+## Güllenin düşeceği yükseklik: suda ve düz ovada ground_y; karada hendeğin üstündeyse dibi
+func _zemin_y(p: Vector3) -> float:
+	return minf(ground_y, float(zemin.call(p.x, p.z))) if zemin.is_valid() and p.y <= ground_y else ground_y
+
+
 ## Güllenin yolu, uçuştaki gibi (_fly): aynı yay, aynı çarpışma. Dönüş: [yay noktaları, düşüş noktası].
 func _predict() -> Array:
 	var d := _dir()
@@ -632,8 +726,9 @@ func _predict() -> Array:
 		if not h.is_empty():
 			pts.append(h["position"])
 			return [pts, h["position"]]
-		if nxt.y <= ground_y:
-			var k := (pos.y - ground_y) / maxf(pos.y - nxt.y, 0.001)
+		var gy := _zemin_y(nxt)
+		if nxt.y <= gy:
+			var k := (pos.y - gy) / maxf(pos.y - nxt.y, 0.001)
 			var g := pos.lerp(nxt, clampf(k, 0.0, 1.0))
 			pts.append(g)
 			return [pts, g]
@@ -682,11 +777,18 @@ func _fire() -> void:
 		drill.queue_redraw()
 	if before_fire.is_valid():
 		await before_fire.call()
+		if state != "fly":      # beklerken bölüm topu bıraktı (süre doldu): atış yok
+			return
 	var fuse := preload("res://scripts/level/flame.gd").tongue(get_parent(), Vector3.ZERO, 0.14, 0.26, 2.2)      # falya alevi (sarı toptu)
-	fuse.global_position = pivot.global_position + Vector3(0, 0.5, 0) - _dir() * 0.8
+	fuse.global_position = falya.global_position if is_instance_valid(falya) else pivot.global_position + Vector3(0, 0.5, 0) - _dir() * 0.8
 	Audio.sfx("fuse_burn", -6.0)
 	await get_tree().create_timer(0.55, false).timeout
-	fuse.queue_free()
+	if is_instance_valid(fuse):
+		fuse.queue_free()
+	if state != "fly":
+		return
+	if on_blast.is_valid():
+		on_blast.call()
 	var d := _dir()
 	# Az barut: daha kısık, daha tiz patlama (18B'de iki barut miktarı aynı duyuluyordu)
 	Audio.sfx("cannon", lerpf(-7.0, 0.0, clampf(power, 0.0, 1.0)), lerpf(1.3, 1.0, clampf(power, 0.0, 1.0)))
@@ -708,6 +810,7 @@ func _fire() -> void:
 	_vel = d * speed * power
 	_p0 = _ball.global_position
 	_fly_t = 0.0
+	_duzlem = Vector3.INF
 	if ball_cam:
 		_bcam = Camera3D.new()
 		_bcam.fov = 58.0
@@ -742,19 +845,25 @@ func _fly(delta: float) -> void:
 			h = get_world_3d().direct_space_state.intersect_ray(q)
 		if not h.is_empty():
 			_ball.global_position = h["position"]
-			_impact(_ball.global_position.distance_to(t) < hit_radius * 1.5)
+			_impact(_duzlem == Vector3.INF and _ball.global_position.distance_to(t) < hit_radius * 1.5)
 			return
 		# Adım boyunca en yakın nokta: düşük kare hızında bir alt adım 4 m'yi buluyor, gülle hedefin içinden geçip
 		# ötesine düşüyordu (8 FPS'te 34O isabetli atış ıska sayılıyordu)
 		var near := Geometry3D.get_closest_point_to_segment(t, from, _ball.global_position)
-		if near.distance_to(t) < hit_radius:
+		if _duzlem == Vector3.INF and near.distance_to(t) < hit_radius:
 			_ball.global_position = near
 			_impact(true)
 			return
-		if _ball.global_position.y <= ground_y or _fly_t > 12.0:
+		var bp := _ball.global_position
+		if _duzlem == Vector3.INF and bp.y <= ground_y:
+			_duzlem = from.lerp(bp, (from.y - ground_y) / (from.y - bp.y)) if from.y > ground_y and bp.y < ground_y else bp
+		var gy := _zemin_y(bp)
+		if bp.y <= gy or _fly_t > 12.0:
 			# Zemine düştüğü yer: bu adımın zemini kestiği nokta (öngörü de öyle hesaplar; adımın sonu zeminin altındaydı)
-			if _ball.global_position.y < ground_y and from.y > ground_y:
-				_ball.global_position = from.lerp(_ball.global_position, (from.y - ground_y) / (from.y - _ball.global_position.y))
+			if bp.y < gy and from.y > gy:
+				_ball.global_position = from.lerp(bp, (from.y - gy) / (from.y - bp.y))
+			elif bp.y < gy and zemin.is_valid():
+				_ball.global_position = Vector3(from.x, maxf(from.y, _zemin_y(from)), from.z)      # hendeğin karşı yakasına çarptı
 			_impact(false)
 			return
 	if _bcam and _ball:
@@ -787,13 +896,21 @@ func _impact(hit: bool) -> void:
 	_ball = null
 	last_impact = p
 	var t: Vector3 = target.call()
-	var miss := Vector2(p.x - t.x, p.z - t.z).length()
+	var olcu := _duzlem if _duzlem != Vector3.INF and not hit else p
+	var miss := Vector2(olcu.x - t.x, olcu.z - t.z).length()
 	if GameState.autotest or GameState.shots_dir != "":
 		print("CREW impact hit=%s at=%s target=%s t=%.2f speed=%.1f elev=%.1f yaw=%.1f" % [hit, p.snapped(Vector3.ONE * 0.1), t.snapped(Vector3.ONE * 0.1), _fly_t, speed, elev, yaw])
 	# Nişandaki düşüş halkası güllenin gerçek düşüşünü göstermeli (hedefe isabet yolu kesmediyse)
 	if (GameState.autotest or GameState.shots_dir != "") and _pred_fire != Vector3.INF and not hit and p.distance_to(_pred_fire) > 2.0:
 		print("WARN_CREW_PREDICT at=%s predicted=%s" % [p.snapped(Vector3.ONE * 0.1), _pred_fire.snapped(Vector3.ONE * 0.1)])
 	var acc := 1.0 if hit else clampf(1.0 - (miss - hit_radius) / tolerance, 0.0, 0.8)
+	# Kısa mı uzun mu yandan mı: namlu hattına göre
+	var m := muzzle.global_position
+	var to_t := Vector2(t.x - m.x, t.z - m.z)
+	var to_p := Vector2(p.x - m.x, p.z - m.z)
+	var along := to_p.dot(to_t.normalized()) - to_t.length()
+	var yan := to_t.normalized().cross(to_p)      # + sağ
+	miss_dir = ("right" if yan > 0.0 else "left") if absf(yan) > absf(along) else ("short" if along < 0.0 else "long")
 	if hit:
 		_say(tr("UI_CREW_HIT"))
 		# İsabet: kıymık ve toz patlaması, küçük alev
@@ -804,19 +921,19 @@ func _impact(hit: bool) -> void:
 		Fx.slowmo(0.35, 0.7, 0.4)
 		Audio.stinger("kill", -4.0)
 	else:
-		# Kısa mı uzun mu yandan mı: namlu hattına göre
-		var m := muzzle.global_position
-		var to_t := Vector2(t.x - m.x, t.z - m.z)
-		var to_p := Vector2(p.x - m.x, p.z - m.z)
-		var along := to_p.dot(to_t.normalized()) - to_t.length()
-		var side := absf(to_t.normalized().cross(to_p))
-		if side > absf(along):
-			_say(tr("UI_CREW_WIDE") % int(side))
-		elif along < 0.0:
-			_say(tr("UI_CREW_SHORT") % int(-along))
+		if acc >= ok_acc:      # bölüm isabet sayıyor (sur yıkılır, usta "İsabet!" der): ekran "Kısa kaldı" demesin
+			_say(tr("UI_CREW_HIT"))
+		elif miss_dir in ["left", "right"]:
+			_say(tr("UI_CREW_WIDE") % int(absf(yan)), MISS_T)
+		elif miss_dir == "short":
+			_say(tr("UI_CREW_SHORT") % int(-along), MISS_T)
 		else:
-			_say(tr("UI_CREW_LONG") % int(along))
-		if p.y <= ground_y + 0.5:
+			_say(tr("UI_CREW_LONG") % int(along), MISS_T)
+		if on_ground.is_valid() and on_ground.call(p):
+			pass
+		elif zemin.is_valid() and p.y <= _zemin_y(p) + 0.5:
+			_toprak(Vector3(p.x, minf(float(zemin.call(p.x, p.z)), p.y + 0.6), p.z))
+		elif p.y <= ground_y + 0.5:
 			_splash(Vector3(p.x, ground_y, p.z))
 			Audio.sfx("splash", -2.0)
 		else:
@@ -826,6 +943,8 @@ func _impact(hit: bool) -> void:
 	if _bcam:
 		_release_cam(p)
 	await get_tree().create_timer(0.6 if not GameState.autotest else 0.05, false).timeout
+	if state != "done":      # bölüm bu arada topu bıraktı
+		return
 	if after_fire.is_valid():
 		after_fire.call()
 	_stow_hands(false)
@@ -851,9 +970,22 @@ func _splash(p: Vector3) -> void:
 	preload("res://scripts/level/donanma.gd").su_sutunu(get_parent(), p, 8.0)      # fışkıran su (parlak düz silindirdi)
 
 
-func _say(text: String) -> void:
+## Karaya düşen gülle: savrulan toprak, ağır küt sesi, yerde krater (kuru ovadan su fışkırıyordu)
+func _toprak(p: Vector3) -> void:
+	last_impact = p
+	Vfx.dust(get_parent(), p + Vector3(0, 0.3, 0), 1.8)
+	Vfx.explosion(get_parent(), p, 0.35)
+	preload("res://scripts/level/karadan_kit.gd").krater(get_parent(), p, 0.85, Color("5a4a34"), int(absf(p.x * 7.0 + p.z * 3.0)))
+	Audio.sfx("land_thud", 0.0, 0.6)
+	Audio.sfx("explosion_small", -8.0, 0.7)
+
+
+const MISS_T := 2.4               # ölçü yazısı okunacak kadar kalır (liste kapandıktan sonra da: GunDrill)
+
+
+func _say(text: String, sure := 1.6) -> void:
 	feedback = text
-	_feedback_t = 1.6
+	_feedback_t = sure
 	if drill:
 		drill.queue_redraw()
 
@@ -864,7 +996,10 @@ func _auto() -> void:
 	if GameState.flags.get("trailer", false):
 		await _auto_paced()
 		return
-	for item in ITEMS:
+	while helped and state in ITEMS + ["ram"]:
+		await get_tree().process_frame
+		_help_step()
+	for item in ITEMS if not helped else []:
 		await get_tree().process_frame
 		if item == "ball" and hoist_prompt != "":
 			for i in 40:
@@ -873,10 +1008,11 @@ func _auto() -> void:
 			continue
 		_take(item)
 		_load()
-	_take("rammer")
-	for i in ram_needed:
-		ram_phase = 0.5
-		_ram_stroke()
+	if not helped:
+		_take("rammer")
+		for i in ram_needed:
+			ram_phase = 0.5
+			_ram_stroke()
 	await get_tree().process_frame
 	if master_aims:
 		await _master_shot()
@@ -895,7 +1031,10 @@ func _auto_paced() -> void:
 	var g := pivot.get_parent() as Node3D
 	var mz := g.to_local(muzzle.global_position)
 	var front := g.to_global(Vector3(2.7, 0.0, mz.z + 0.9))     # ağzın yanında (önündeki siperliğe bakmasın)
-	for item in ITEMS + ["rammer"]:
+	while helped and state in ITEMS + ["ram"]:
+		await _pause(_help_t)
+		_help_step()
+	for item in ITEMS + ["rammer"] if not helped else []:
 		if item == "ball" and hoist_prompt != "":
 			for i in 40:
 				_hoist(hoist_time / 40.0)

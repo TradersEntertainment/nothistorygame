@@ -70,9 +70,11 @@ func start(drift := 0.35, band_w := 0.18, power := 1.0) -> void:
 
 func stop() -> void:
 	active = false
-	visible = false
 	if crew:
 		crew.end()
+	# "Kısa kaldı: 20 m" süresini doldurur (liste kapanınca o da siliniyordu, okunmuyordu)
+	visible = crew != null and crew.feedback != ""
+	queue_redraw()
 
 
 func current() -> String:
@@ -81,6 +83,9 @@ func current() -> String:
 
 func _process(delta: float) -> void:
 	if not active:
+		if visible:
+			visible = is_instance_valid(crew) and crew.feedback != ""
+			queue_redraw()
 		return
 	_t += delta
 	_bas = maxf(0.0, _bas - delta * 5.0)
@@ -141,10 +146,12 @@ func _auto() -> void:
 
 
 func _draw() -> void:
-	if not active:
-		return
 	var vs := size
 	var font := get_theme_default_font()
+	if not active:
+		if is_instance_valid(crew):
+			_draw_olcu(font, vs)
+		return
 	# Adım listesi (sağda)
 	var en := 296.0
 	var r0 := Rect2(vs.x - en - 24.0, vs.y * 0.3 - 40.0, en, 58.0 + (STEPS.size() + 1) * 32.0)
@@ -207,5 +214,10 @@ func _draw_crew(font: Font, vs: Vector2) -> void:
 			for a: float in [0.0, PI * 0.5, PI, PI * 1.5]:
 				var d := Vector2(cos(a), sin(a))
 				draw_line(c + d * 9.0, c + d * 20.0, w[0], w[1], true)
+	_draw_olcu(font, vs)
+
+
+## "İSABET!", "Kısa kaldı: 20 m", "Oturdu!": ekranın ortasının üstünde
+func _draw_olcu(font: Font, vs: Vector2) -> void:
 	if crew.feedback != "":
 		G.yazi(self, font, Vector2(vs.x * 0.5 - 420, vs.y * 0.42), crew.feedback, 32, Color("ffd070"), 840.0)

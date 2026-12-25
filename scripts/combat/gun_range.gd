@@ -59,6 +59,8 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 		await scene.get_tree().process_frame
 		if WaveRunner.gone(scene):
 			return {"shots": 0, "hits": 0, "missed": 0, "reached": 0}
+		if scene.get_tree().paused:      # duraklatmada sayaç akmaz, koşanlar ilerlemez
+			continue
 		# Takılan karede (yükleme, ağır sahne) koşanlar metrelerce ilerlemesin: hedefler nişan alınamadan kaçıyordu
 		# (26 hold_lose: üç atış beklenirken iki)
 		var dt := minf(scene.get_process_delta_time(), 0.05)

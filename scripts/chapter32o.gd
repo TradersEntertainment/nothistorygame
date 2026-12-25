@@ -16,7 +16,7 @@ const Kit := preload("res://scripts/level/karadan_kit.gd")
 ##   32O.1 Hendek doldu, barikat yarıldı · 32O.2 Hendek yarım kaldı, gece azaplar bitirdi
 ##   Bölüm 20o'da büyük top iki kez çatladıysa Ali onu anar: o gün susar (gun_cracks); şeritliyse şeridiyle konuşur.
 ##   17o'da Koco'nun fustasını Tolga'nın güllesi vurduysa (siege_gun_hit) Ali onu nişancı diye karşılar: dolumu yamaklar
-##   yapar, ateş anı Tolga'nındır (nişan bandı geniş). 10B'de Urban'ın topuna ad konduysa Ali o adı sorar.
+##   yapar, Tolga yalnız nişan alır (isabet eşiği herkesle aynı). 10B'de Urban'ın topuna ad konduysa Ali o adı sorar.
 ##   Dallanma v3: dün geceki meclisin (25) izi. Meclisi sonuna kadar dinleyen yamağı (25.1) Kadri korur: yamağı ilk demeti
 ##   hendeğe atmıştır (beşi kalır). Nöbetçiye iki kez yakalanan (25.2) azar işitir, demetlerin hepsi kendisinindir.
 ##   --autotest[=late|cracked|gunner|named|council_ok|council_bad]   (varsayılan: 32O.1; =late: dört demette durur, toplar ıskalar;
@@ -94,7 +94,6 @@ var _gun_line := ""               # Ali'nin büyük top repliği (20o'daki çatl
 var _marksman := false            # 17o'da fustayı vuran gülle Tolga'nındı: Ali ona nişanı bırakır
 var _named_line := false          # 10B'de konan ad anıldı
 ## Nişancıya verilen fazladan nişan bandı (17o'da fustayı vuran)
-const MARKSMAN_BAND := 0.06
 var _outcome := ""
 var _photo := ""
 var _acc := 0.0
@@ -486,13 +485,7 @@ func _build_camp() -> void:
 			var a := k * 1.3 + i
 			od.append([Vector3(cos(a) * 0.3, 0.05, sin(a) * 0.3), Vector3(-cos(a) * 0.24, 0.12, -sin(a) * 0.24), 0.018])
 		Mutfak.direkler(n, od, Color("5a4129"), 60 + i)
-		var ot: Array = []
-		for k in 9:
-			var a := k * TAU / 9.0
-			ot.append([Vector3(cos(a) * 0.66, 0.0, sin(a) * 0.66), 0.17 + 0.05 * sin(k * 2.3 + i), k % 3 == 0])
-		var orr := RandomNumberGenerator.new()
-		orr.seed = 70 + i
-		Moloz.serp(n, ot, orr, "OcakTasi")
+		Mutfak.ocak_taslari(n, 0.62, 10, 70 + i)
 		Props.interactable(n, "fire_%d" % i, Vector3(1.8, 1.4, 1.8), Vector3(0, 0.7, 0))
 		_fire_spots.append(n)
 	# Öteki bölümlerdeki Kadri'nin kendisi: aşçı başlığı, önlük, yüzü (portredeki görünüşle aynı)
@@ -928,7 +921,7 @@ func _light_fire(i: int) -> void:
 	if n.has_meta("lit"):
 		return
 	n.set_meta("lit", true)
-	_fire_lights.append(Night.campfire(self, n.global_position, 1.0))
+	_fire_lights.append(Night.campfire(self, n.global_position, 1.0, false))
 	fires_lit += 1
 	Audio.sfx("fuse_burn", -6.0, 0.9)
 	if fires_lit == 1:
@@ -1233,6 +1226,7 @@ func _setup_gun_crew() -> void:
 	gun_crew.recoil_node = gun
 	gun_crew.aim_spot = gun.to_global(Vector3(0, 0, 8.5))
 	gun_crew.aim_back = 13.5
+	gun_crew.aim_side = 2.6          # namlunun yanında: dev namlu barikata bakışı kapatmasın (20o)
 	gun_crew.supplies = {"powder": gun.to_global(Vector3(-2.7, 0, 2.2)), "ball": gun.to_global(Vector3(3.8, 0, -0.5)),
 		"wad": gun.to_global(Vector3(-2.8, 0, 5.6)), "rammer": gun.to_global(Vector3(2.8, 0, 5.6))}
 	gun_crew.spawn = ["wad"]
@@ -1240,14 +1234,17 @@ func _setup_gun_crew() -> void:
 	gun_crew.hit_radius = 5.0
 	gun_crew.tolerance = 16.0
 	gun_crew.ground_y = 0.0 if sur.eski_mi else sur.ova_y()      # yeni ova 3,6 m aşağıda (0'da gülle namludan çıkınca "yere düşüyordu")
+	gun_crew.ok_acc = 0.5            # bölümün isabet eşiği: "İsabet!" denirken ekran "Kısa kaldı" yazmaz
+	gun_crew.zemin = sur.dis_zemin_y  # kara: düşen gülle toprak savurur, hendeğin dibine kadar iner
 	gun_crew.load_radius = 3.2
 	gun_crew.design_elev = 5.0
 	gun_crew.pitch_min = -2.0
 	gun_crew.pitch_max = 14.0
 	gun_crew.yaw_limit = 6.0
-	gun_crew.before_fire = func():
-		await get_tree().create_timer(walls.gun_screen(true, 0.7 if not GameState.autotest else 0.02), false).timeout
-		walls.fire_flash()
+	# Nişana geçerken siperlik halatlarla kalkar: oyuncu barikatı görür (kapalı kalasa bakarak nişan alıyordu)
+	gun_crew.on_aim = func(): walls.gun_screen(true, 0.7 if not GameState.autotest else 0.02)
+	# Parlama ve duman topun sesiyle aynı anda (fitil yanmadan önce parlıyordu)
+	gun_crew.on_blast = func(): walls.fire_flash()
 	gun_crew.after_fire = func():
 		pass
 	gun_crew.setup()
@@ -1313,6 +1310,8 @@ func _guns() -> void:
 	await hud.fade_to(0.0, 0.6)
 	# Bölüm 17o: Koco'nun fustasını Tolga'nın güllesi vurduysa Ali onu nişancısı olarak hatırlar
 	_marksman = GameState.flags.get("siege_gun_hit", false)
+	if _marksman:
+		_yamak_kur()
 	await hud.say("SPK_TOPCU", "D32O_TP_01_HIT" if _marksman else "D32O_TP_01")
 	await hud.say("SPK_TOLGA", "D32O_T_TP1")
 	await hud.say("SPK_TOPCU", "D32O_TP_02")
@@ -1334,9 +1333,10 @@ func _guns() -> void:
 		phase = "drill"
 		player.global_position = gun.position + Vector3(3.0, 0.05, 6.0)
 		player.face(_gedik() + Vector3(0, 4.0, 0))
-		hud.set_objective(tr("UI_OBJ32O_LOAD") % [shot + 1, SHOTS])
-		# Nişancı (17o): dolumu yamaklar yapar, Tolga yalnız ateş anını seçer; bant geniştir
-		drill.start(0.25 + shot * 0.1, 0.16 + (MARKSMAN_BAND if _marksman else 0.0))
+		gun_crew.objective_head = tr("UI_OBJ32O_LOAD") % [shot + 1, SHOTS]
+		# Nişancı (17o): dolumu yamaklar yapar, Tolga yalnız nişan alır
+		gun_crew.helped = _marksman
+		drill.start(0.25 + shot * 0.1, 0.16)
 		while drill.active:
 			await get_tree().process_frame
 		if GameState.autotest and late:
@@ -1371,9 +1371,46 @@ func _fire() -> void:
 	if hit:
 		hits += 1
 		walls.set_repair(maxi(0, LandWalls.STAGES - 2 - hits * 3))
+		for y in _yamaklar:
+			y.emote("cheer")
 		await hud.say("SPK_TOPCU", "D32O_TP_HIT_1" if hits == 1 else "D32O_TP_HIT_2")
+	elif not drill.physical or gun_crew.miss_dir == "long":
+		await hud.say("SPK_TOPCU", "D32O_TP_MISS")      # "Uzun düştü … namluyu indir": yalnız gülle hedefi aştıysa
 	else:
-		await hud.say("SPK_TOPCU", "D32O_TP_MISS")
+		await get_tree().create_timer(1.6, false).timeout      # kısa ve yandan ıskada yönü ekrandaki ölçü söyler
+
+
+## 17o'nun nişancısına Ali iki yamak verir: biri barut kepçesiyle, biri tokmakla namlunun ağzında çalışır, nişanda
+## namlunun önünden çekilirler. Yerler topun yerelinde (ağız z -4,6; siperlik z -6,5).
+var _yamaklar: Array[Soldier] = []
+const YAMAK_IS := [Vector3(1.8, 0, -5.5), Vector3(-1.8, 0, -5.5)]
+const YAMAK_BEKLE := [Vector3(4.5, 0, -3.8), Vector3(-5.0, 0, -3.4)]
+
+
+func _yamak_kur() -> void:
+	for i in 2:
+		var s := Soldier.new([Color("6a4a3a"), Color("8a6a4a")][i], "stand", ["azap", "turban"][i])
+		s.set_meta("no_talk", true)
+		add_child(s)
+		s.global_position = gun.to_global(YAMAK_IS[i])
+		Stage.face(s, gun_crew.muzzle.global_position)
+		_yamaklar.append(s)
+	gun_crew.on_help = _yamak_adim
+	gun_crew.help_from = gun.to_global(Vector3(1.35, 1.25, -5.4))
+	_yamak_adim("ball")
+
+
+func _yamak_adim(adim: String) -> void:
+	var agiz := gun_crew.muzzle.global_position
+	var dik := Vector3(0.25, 3.0, 0.6)
+	var yer := func(_x: float, _z: float) -> float: return gun.global_position.y
+	if adim in ["powder", "aim"]:
+		for i in 2:
+			Stage.walk_on_ground(_yamaklar[i], gun.to_global((YAMAK_IS if adim == "powder" else YAMAK_BEKLE)[i]), yer, 2.4, agiz)
+	gun_crew._crew_tool(_yamaklar[0], "powder_ladle", agiz if adim in ["powder", "wad"] else dik, adim in ["powder", "wad"])
+	gun_crew._crew_tool(_yamaklar[1], "rammer", agiz if adim == "ram" else dik, adim == "ram")
+	for t in _yamaklar[1].find_children("Tool_rammer", "Node3D", true, false):
+		t.set_meta("tool_ram", adim == "ram")
 
 
 func _cool_step() -> void:
@@ -1470,7 +1507,7 @@ func _evening() -> void:
 	for i in FIRES:
 		if not _fire_spots[i].has_meta("lit"):
 			_fire_spots[i].set_meta("lit", true)
-			_fire_lights.append(Night.campfire(self, _fire_spots[i].global_position, 1.0))
+			_fire_lights.append(Night.campfire(self, _fire_spots[i].global_position, 1.0, false))
 	hud.set_objective("")
 	_drop_carry()
 	Audio.intensity(1, "walls_night")
@@ -1868,7 +1905,7 @@ func _run_shots() -> void:
 
 func _light_fire_quiet(i: int) -> void:
 	_fire_spots[i].set_meta("lit", true)
-	_fire_lights.append(Night.campfire(self, _fire_spots[i].global_position, 1.0))
+	_fire_lights.append(Night.campfire(self, _fire_spots[i].global_position, 1.0, false))
 
 
 # ================================================================ yürüyüş kanıtı (=yuru) ve kareler (=kare) — TAŞIMA-7

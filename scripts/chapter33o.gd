@@ -1223,14 +1223,15 @@ func _warn_shot() -> void:
 	hud.bark("SPK_TOLGA", "D33O_T_WARN", 4.0)
 	_setup_crew(level.small_gun, false)
 	var left := WARN_TIME
-	hud.set_objective(tr("UI_OBJ33O_WARN") % ceili(left))
+	crew.objective_head = tr("UI_OBJ33O_WARN") % ceili(left)
 	drill.start(0.3, 0.18)
-	while drill.active and left > 0.0:
+	# Fitil yandıysa süre kesmez: atılmış gülle sayılır (havada asılı kalıyor, atış ıska yazılıyordu)
+	while drill.active and (left > 0.0 or crew.state in ["fly", "done"]):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
-		left -= get_process_delta_time()
-		hud.set_objective(tr("UI_OBJ33O_WARN") % ceili(maxf(left, 0.0)))
+		left = maxf(left - get_process_delta_time(), 0.0)
+		crew.set_head(tr("UI_OBJ33O_WARN") % ceili(left))      # altında adım ipucu ve işareti durur (her karede siliniyordu)
 	hud.set_objective("")
 	if drill.active:
 		drill.stop()
@@ -1296,6 +1297,7 @@ func _setup_crew(gun: Node3D, is_big: bool) -> void:
 	crew.pitch_min = -6.0
 	crew.pitch_max = 16.0
 	crew.yaw_limit = 40.0
+	crew.aim_mark = false            # hedef yürüyen geminin önü: işaret değil düşüş halkası gösterir
 	if is_big:
 		crew.before_fire = func():
 			# Arkadan çekil: 2 sn içinde topun arkasındaki kırmızı alandan çık
@@ -1332,11 +1334,12 @@ func _big_gun() -> void:
 	await get_tree().create_timer(2.5, false).timeout
 	hud.bark("SPK_TOLGA", "D33O_T_URBAN", 3.5)
 	_setup_crew(level.big_gun, true)
+	crew.objective_head = tr("UI_OBJ33O_BIG")
 	drill.start(0.3, 0.16)
 	var t := 0.0
 	# Gemi topun dönebildiği açının dışına çıkmadan (x ~ büyük topun 120 m ötesi) atış yapılmış olmalı; sonra Urban
 	# öbür topla ateşler (gemi o sırada hâlâ menzilde)
-	while drill.active and t < 75.0 and rizzo.global_position.x < Bogaz.BIG_GUN.x + 120.0:
+	while drill.active and ((t < 75.0 and rizzo.global_position.x < Bogaz.BIG_GUN.x + 120.0) or crew.state in ["fly", "done"]):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
