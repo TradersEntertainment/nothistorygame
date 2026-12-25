@@ -832,11 +832,11 @@ func _h3_version() -> void:
 	if "lighter" in GameState.bag:
 		player.hold_now("lighter")
 		await _wait(0.4)
+		player.cakmak_yak(1.6)
 		player.hand_gesture("reach")
 		Audio.sfx("fuse_burn", -8.0, 1.4)
 		Vfx.sparks(self, camp.cannon.global_position + Vector3(0, 1.1, 0), 0.6)      # fitil tutuşur (yalnız ses vardı)
 		await _wait(0.6)
-		player.cakmak_yak(1.6)
 	await _hold_qte("UI_CH13_FIRE", "interact", 1.5, true, "UI_CH13_FIRE_BAR")
 	camp.fire_cannon(GameState.autotest)
 	player.shake(1.2)
