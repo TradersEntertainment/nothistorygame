@@ -104,34 +104,54 @@ static func kese_ver(n: int) -> void:
 
 ## Çevresinde r metre boş ve düz bir yer arar (halka halka, en çok uzak metre); yoksa INF. Nokta yerleştirirken kullanılır.
 static func bos_yer(kok: Node3D, merkez: Vector3, r: float, uzak := 60.0) -> Vector3:
+	for p in _halkalar(merkez, uzak):
+		var z := _bos_zemin(kok, p, r)
+		if z != Vector3.INF:
+			return z
+	return Vector3.INF
+
+
+## Boş yeri açık atış hattıyla birlikte arar (boy 0: hat aranmaz, giriş merkeze bakar): kur()'a verilecek dönüşüm; yoksa null
+static func yer_ara(kok: Node3D, merkez: Vector3, r: float, boy := 0.0, uzak := 90.0) -> Variant:
+	for p in _halkalar(merkez, uzak):
+		var z := _bos_zemin(kok, p, r)
+		if z == Vector3.INF:
+			continue
+		var y := atan2(merkez.x - z.x, merkez.z - z.z) if boy <= 0.0 else yon_bul(kok, z, boy)
+		if not is_nan(y):
+			return Transform3D(Basis(Vector3.UP, y), z)
+	return null
+
+
+static func _halkalar(merkez: Vector3, uzak: float) -> Array[Vector3]:
+	var l: Array[Vector3] = []
+	for h in range(0, int(uzak / 4.0) + 1):
+		for k in maxi(1, h * 5):
+			var a := TAU * k / maxi(1, h * 5)
+			l.append(merkez + Vector3(cos(a), 0, sin(a)) * h * 4.0)
+	return l
+
+
+## p'nin altındaki zemin, r metre çevresi düz ve boşsa; değilse INF
+static func _bos_zemin(kok: Node3D, p: Vector3, r: float) -> Vector3:
 	var uzay := kok.get_world_3d().direct_space_state
+	var z := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 30, 0), p - Vector3(0, 30, 0), 1))
+	if z.is_empty():
+		return Vector3.INF
+	p = z["position"]
+	for i in 8:
+		var u := p + Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0)) * r
+		var y := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(u + Vector3(0, 3, 0), u - Vector3(0, 3, 0), 1))
+		if y.is_empty() or absf((y["position"] as Vector3).y - p.y) > 0.35:
+			return Vector3.INF
 	var sekil := CylinderShape3D.new()
 	sekil.radius = r
 	sekil.height = 2.4
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = sekil
 	q.collision_mask = 1
-	for h in range(0, int(uzak / 4.0) + 1):
-		for k in maxi(1, h * 5):
-			var a := TAU * k / maxi(1, h * 5)
-			var p := merkez + Vector3(cos(a), 0, sin(a)) * h * 4.0
-			var z := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3(0, 30, 0), p - Vector3(0, 30, 0), 1))
-			if z.is_empty():
-				continue
-			p = z["position"]
-			var duz := true
-			for i in 8:
-				var u := p + Vector3(cos(TAU * i / 8.0), 0, sin(TAU * i / 8.0)) * r
-				var y := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(u + Vector3(0, 3, 0), u - Vector3(0, 3, 0), 1))
-				if y.is_empty() or absf((y["position"] as Vector3).y - p.y) > 0.35:
-					duz = false
-					break
-			if not duz:
-				continue
-			q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 1.75, 0))
-			if uzay.intersect_shape(q, 1).is_empty():
-				return p
-	return Vector3.INF
+	q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 1.75, 0))
+	return p if uzay.intersect_shape(q, 1).is_empty() else Vector3.INF
 
 
 ## p'den boy metre önü açık ve düze yakın bir yön arar (top, tüfek, okçuluk hattı): noktanın y dönüşü; yoksa NAN

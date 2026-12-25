@@ -18,6 +18,7 @@ var hud: Hud
 var iyi := true
 var son := []
 var merkez := Vector3.ZERO
+var bas_yer := Vector3.ZERO           # bölümde: aramanın merkezi (oyuncunun serbest kaldığı yer)
 var uzak := Vector3(0, 0.05, 150)
 var _f: FileAccess
 
@@ -64,9 +65,8 @@ func kos(ch: Node, turler: String) -> void:
 			await get_tree().process_frame
 		await get_tree().create_timer(0.2).timeout
 	_yaz("YANIS serbest gezi: %s, %.0f sn sürdü" % [ch.get("phase"), (Time.get_ticks_msec() - t0) / 1000.0])
-	var alan := YanIs.bos_yer(ev, Vector3(-40, 0, 40), 8.0, 90.0)
-	_bak("bos_yer bulundu", alan != Vector3.INF, alan)
-	merkez = alan if alan != Vector3.INF else player.global_position
+	bas_yer = player.global_position
+	merkez = bas_yer
 	uzak = merkez + Vector3(100, 0, 60)
 	var h := ev.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(uzak + Vector3(0, 40, 0), uzak - Vector3(0, 40, 0), 1))
 	uzak = (h["position"] if not h.is_empty() else uzak) + Vector3(0, 0.1, 0)
@@ -134,6 +134,24 @@ func _koy(yi: Node3D, p: Vector3, bak: Vector3) -> void:
 func _dene(t: String) -> void:
 	son = []
 	player.frozen = false
+	var boy: float = {"okculuk": 11.0, "tufek": 34.0, "top": 58.0}.get(t, 0.0)
+	var yon := 0.6
+	if kapak:      # her türe bölümün içinde gerçek boş yer
+		var yr: Variant = null
+		for r: float in [8.0, 6.5, 5.0]:
+			if yr == null:
+				yr = YanIs.yer_ara(ev, bas_yer, r, boy, 110.0)
+		_bak(t + " yer_ara", yr != null, yr.origin if yr != null else "yok")
+		if yr == null:
+			return
+		merkez = yr.origin
+		yon = yr.basis.get_euler().y
+		uzak = merkez + (Vector3(-110, 0, 0) if merkez.x > 0.0 else Vector3(110, 0, 0))
+		var h := ev.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(uzak + Vector3(0, 40, 0), uzak - Vector3(0, 40, 0), 1))
+		uzak = (h["position"] if not h.is_empty() else uzak) + Vector3(0, 0.1, 0)
+	elif boy > 0.0:
+		yon = YanIs.yon_bul(ev, merkez, boy)
+		_bak(t + " yon", not is_nan(yon), yon)
 	player.global_position = uzak
 	player.velocity = Vector3.ZERO
 	await _bekle(0.7)
@@ -144,10 +162,7 @@ func _dene(t: String) -> void:
 		m.global_position = merkez
 		Props.interactable(m, "mg:mangala", Vector3(1.4, 1.2, 1.4), Vector3(0, 0.8, 0))
 	var ikiz := Props.interactable(ev, "mg:archery", Vector3.ONE, merkez + Vector3(30, 1, 30)) if t == "okculuk" else null
-	var boy: float = {"okculuk": 11.0, "tufek": 34.0, "top": 58.0}.get(t, 0.0)
-	var yon := YanIs.yon_bul(ev, merkez, boy) if boy > 0.0 else 0.6
-	_bak(t + " yon", not is_nan(yon), yon)
-	var yi: Node3D = YanIs.kur(ev, t, Transform3D(Basis(Vector3.UP, 0.6 if is_nan(yon) else yon), merkez), {"ad": "dene_" + t})
+	var yi: Node3D = YanIs.kur(ev, t, Transform3D(Basis(Vector3.UP, yon), merkez), {"ad": "dene_" + t})
 	yi.bitti.connect(func(a: String, p: int, k: bool, o: int) -> void: son = [a, p, k, o])
 	await _bekle(0.5)
 	_bak(t + " uzakta kurulmaz", yi._ortam == null and yi._govde == null)
