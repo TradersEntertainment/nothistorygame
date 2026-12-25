@@ -12,7 +12,9 @@ extends Node3D
 const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
 const Kit := preload("res://scripts/level/karadan_kit.gd")
+const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
 const QUAY_Y := 1.0
+const OCAK := Vector3(-18.6, QUAY_Y, -9.4)      # işçilerin ateşi (mola verenler başında oturur)
 const QUAY_HALF := 255.0        # rıhtımın yarı uzunluğu (x): arazinin bütün genişliği
 const TOWER := Vector3(0.0, 0.0, -32.0)
 const TOWER_R := 9.0
@@ -167,7 +169,29 @@ func _ground() -> void:
 		Mutfak.kati(self, Vector3(1.1, 1.05, 1.5), p + Vector3(0, 0.52, 0))
 		if k % 2 == 1:
 			Mutfak.kati(self, Vector3(1.0, 0.5, 0.7), p + Vector3(0, 1.3, 0))
-	Kit.yontma(self, bloklar)
+	# Yarısı ocaktan geldiği gibi kaba, yarısı yontulmuş; dipte döküntü (iki düz kutu gibi duruyorlardı)
+	var kaba_l: Array = []
+	var ince_l: Array = []
+	var dokuntu: Array = []
+	var kr := RandomNumberGenerator.new()
+	kr.seed = 3370
+	for i in bloklar.size():
+		var b: Array = bloklar[i]
+		if i % 5 == 2:
+			ince_l.append(b)
+			continue
+		b[1] = (b[1] as Vector3) * Vector3(kr.randf_range(0.86, 1.08), 1.0, kr.randf_range(0.9, 1.1))
+		b[2] = float(b[2]) + kr.randf_range(-9.0, 9.0)
+		b[3] = (b[3] as Color).lerp([Color("b9a98a"), Color("9a9484"), Color("a08a6a")][kr.randi() % 3], 0.5)
+		kaba_l.append(b)
+	for k in 5:
+		var p := Vector3(-14.0 + k * 3.2, QUAY_Y, -12.0 + (k % 2) * 1.6)
+		for i in 7:
+			var a := kr.randf() * TAU
+			dokuntu.append([p + Vector3(cos(a) * kr.randf_range(0.7, 1.15), -0.02, sin(a) * kr.randf_range(0.9, 1.3)), kr.randf_range(0.08, 0.24), false])
+	Kit.kaba(self, kaba_l)
+	Kit.yontma(self, ince_l)
+	Moloz.serp(self, dokuntu, kr, "BlokDokuntu")
 	Mutfak.yalak(self, Transform3D(Basis.IDENTITY, Vector3(-6.0, QUAY_Y, -8.0)), false, Vector3(2.2, 0.48, 1.1))      # harç teknesi
 	Mutfak.kati(self, Vector3(2.2, 0.48, 1.1), Vector3(-6.0, QUAY_Y + 0.24, -8.0))
 	# Şantiyenin zemini (yayma P3: düz petek taş): taş yığınlarının, iskelenin ve harç teknesinin çevresinde yontu kırığı,
@@ -185,6 +209,147 @@ func _ground() -> void:
 	harc.material_override = Moloz.toprak_mat(Color("b8b0a0"))
 	harc.position = Vector3(-6.0, QUAY_Y + 0.41, -8.0)
 	add_child(harc)
+	_rihtim_dolgu()
+
+
+## Rıhtımın kenarı ve işi (kör tur: bomboş taş düzlük, düz desenli yüz, çimle taş cetvelle ayrılmış): kapak taşları, suya inen
+## yosunlu örgü, usturmaça kazıkları; kireç öbeği, kereste yeri, gemiden inmiş yük, işçi ocağı, taş kırığı yığını
+func _rihtim_dolgu() -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3350
+	# Kapak taşları: boyları ayrı, denize altı santim taşar
+	var kapak: Array = []
+	var x := -126.0
+	while x < 126.0:
+		var u := rn.randf_range(0.95, 1.75)
+		kapak.append([Vector3(x + u * 0.5, QUAY_Y - 0.36, -0.84 + rn.randf_range(-0.02, 0.02)), Vector3(u - 0.015, 0.385 + rn.randf() * 0.016, 0.8), rn.randf_range(-0.5, 0.5),
+				C_STONE.darkened(0.2 + rn.randf() * 0.14)])
+		x += u
+	Kit.yontma(self, kapak, false, "RihtimKapak")
+	# Suya inen yüz: üç sıra yontma taş, su çizgisine doğru yosunlu ve koyu
+	var yuz: Array = []
+	for s in 3:
+		x = -126.0 - s * 0.4
+		while x < 126.0:
+			var u := rn.randf_range(0.65, 1.35)
+			var ton := C_STONE.darkened(0.26 + rn.randf() * 0.16).lerp(Color("3f4630"), [0.16, 0.62, 0.86][s])
+			yuz.append([Vector3(x + u * 0.5, 0.215 - s * 0.42, -0.63 + rn.randf_range(-0.03, 0.03)), Vector3(u - 0.02, 0.41, 0.32), rn.randf_range(-1.0, 1.0), ton])
+			x += u
+	var once := get_child_count()
+	Kit.yontma(self, yuz, false, "RihtimYuz")
+	for i in range(once, get_child_count()):
+		(get_child(i) as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Usturmaça kazıkları (yanaşan kayık taşa sürtmesin), boyunlarında halat
+	var kz: Array = []
+	for k in 30:
+		var fx := -114.4 + k * 7.6 + rn.randf_range(-0.8, 0.8)
+		if fx > 9.5 and fx < 14.5:      # kayığın yanaştığı yer
+			continue
+		kz.append([Vector3(fx, -1.7, -0.27), Vector3(fx + rn.randf_range(-0.07, 0.07), QUAY_Y + rn.randf_range(0.14, 0.4), -0.31), rn.randf_range(0.1, 0.14)])
+		if absf(fx) < 34.0:
+			Stage.rope_wrap(self, Vector3(fx, QUAY_Y - 0.12, -0.3), 0.15, 0.0, 0.08, 3.0, 0.016)
+	Mutfak.direkler(self, kz, Color("4b3b2a"), 3351)
+	# Taş döşemeyle yamaç arasında çiğnenmiş toprak dili (sınır düz bir çizgiydi)
+	var nz := FastNoiseLite.new()
+	nz.seed = 3352
+	nz.frequency = 0.16
+	nz.fractal_octaves = 3
+	var h := func(px: float, pz: float) -> float:
+		var sinir := -14.9 + nz.get_noise_2d(px, 0.0) * 2.6
+		var k := smoothstep(sinir + 0.8, sinir - 0.7, pz)
+		return ground_y(px, minf(pz, -16.2)) - 0.09 + (0.14 + nz.get_noise_2d(px * 6.0, pz * 6.0) * 0.05) * k * smoothstep(-18.9, -17.8, pz)
+	var c := func(px: float, pz: float, _y: float, _s: float) -> Color:
+		var t := Color("7d6a4c").lerp(Color("63523a"), clampf(0.5 + nz.get_noise_2d(px * 4.0, pz * 4.0), 0.0, 1.0))
+		return t.lerp(Color("6a7a44"), smoothstep(-16.0, -18.2, pz + nz.get_noise_2d(px * 3.0 + 50.0, pz * 3.0) * 2.0) * 0.8)
+	var dil := LowPoly.terrain(-128.0, 128.0, -19.0, -12.4, 320, 12, h, c, 1.0)
+	var ortu := dil.get_node_or_null("ZeminOrtu")      # kıyı bitkisi (saz, süsen) taş rıhtımın kenarında sıra sıra bitiyordu
+	if ortu != null:
+		dil.remove_child(ortu)
+		ortu.free()
+	dil.remove_from_group("lp_terrain")
+	dil.set_meta("no_walk", true)
+	dil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(dil)
+	var qy := func(_x: float, _z: float) -> float: return QUAY_Y
+	var kenar := func(px: float, pz: float) -> float: return maxf(QUAY_Y, float(h.call(px, pz)))
+	Nature.ground_detail(self, Rect2(-110.0, -18.4, 220.0, 4.2), "grass", 0.9, 3353, kenar, func(px: float, pz: float) -> bool: return pz < -15.0 + nz.get_noise_2d(px, 0.0) * 2.6 and not (px > -11.0 and px < 5.6))
+	Nature.ground_detail(self, Rect2(-110.0, -18.4, 220.0, 5.5), "pebble", 0.7, 3354, kenar)
+	Nature.ground_detail(self, Rect2(-24.0, -13.0, 52.0, 11.5), "pebble", 0.28, 3355, qy)
+	# Döşemede işin izi: dökülmüş kireç ve harç, çamurlu ayak yolu, fıçı ve kova çevresinde ıslaklık (taş tertemizdi)
+	var izler: Array = []
+	for t: Array in [[-6.4, -6.9, 3.4, 1.5, 0], [-2.6, -8.3, 2.6, 1.8, 0], [1.0, -8.2, 4.4, 3.2, 0], [-4.6, -12.6, 2.4, 3.6, 1], [-3.6, -15.2, 3.4, 3.0, 1], [4.0, -12.2, 4.6, 2.4, 1],
+			[9.4, -12.6, 3.6, 2.6, 1], [15.2, -10.6, 6.0, 3.0, 1], [-15.0, -6.2, 3.4, 2.6, 1], [-18.4, -9.2, 4.4, 3.6, 1], [-2.4, -6.3, 1.9, 1.5, 2], [3.4, -2.4, 3.0, 1.3, 2], [12.0, -1.9, 3.6, 1.4, 2],
+			[-10.6, -9.4, 2.6, 2.0, 0], [20.8, -12.2, 5.0, 3.4, 0], [8.8, -7.4, 1.6, 3.6, 1]]:
+		izler.append([Vector3(t[0], QUAY_Y + 0.006 + 0.001 * (int(absf(t[0]) * 3.0) % 5), t[1]), Vector2(t[2], t[3]), LEKE_RENK[t[4]], t[0] * 1.7])
+	_uzak_rihtim(izler)
+	Kit.lekeler(self, izler)
+	# Dikmelerin dibinde sıkıştırma taşları (sırıklar toprağa saplanmış gibi durmuyordu)
+	var dip: Array = []
+	for px: float in [-10.0, -6.0, -2.0, 2.0]:
+		for pz: float in [-23.2, -19.4]:
+			for i in 6:
+				var a := TAU * i / 6.0 + rn.randf_range(-0.3, 0.3)
+				var q := Vector3(px + cos(a) * 0.24, 0, pz + sin(a) * 0.24)
+				q.y = float(h.call(q.x, q.z)) if q.z > -19.0 else ground_y(q.x, q.z)
+				dip.append([q - Vector3(0, 0.03, 0), rn.randf_range(0.13, 0.24), false])
+	Moloz.serp(self, dip, rn, "DikmeDibi")
+	# Kireç öbeği: harç karanın yanında; küreği saplı, yanında dolu çuval ve kireç fıçıları, su fıçısı
+	var kp := Vector3(1.3, QUAY_Y, -8.6)
+	Moloz.dolgu(self, kp, 1.15, 0.46, Color("cfc8b6"), 9, 3356)
+	Mutfak.kati(self, Vector3(1.6, 0.4, 1.6), kp + Vector3(0, 0.2, 0))
+	Mutfak.fici(self, kp + Vector3(1.75, 0, -0.55), 20.0)
+	Mutfak.fici(self, kp + Vector3(2.3, 0, 0.25), 95.0)
+	Mutfak.cuval(self, kp + Vector3(-1.35, 0, -1.0), Vector3(0.62, 0.4, 0.44), 25.0)
+	Mutfak.cuval(self, kp + Vector3(-0.75, 0, -1.4), Vector3(0.6, 0.42, 0.42), -40.0)
+	Mutfak.su_ficisi(self, Vector3(-2.3, QUAY_Y, -6.7), 0.44, 0.98)
+	Mutfak.kova(self, Vector3(-2.85, QUAY_Y, -6.1), 0.17, 0.3, Color("4a5a5c"))
+	# Kereste yeri: iskele sırıkları istifte, sehpada yontulan kiriş, dibinde yonga
+	var iy := Vector3(15.4, QUAY_Y, -12.0)
+	var ist: Array = []
+	for i in 9:
+		var kat := 0 if i < 4 else (1 if i < 7 else 2)
+		var oz: float = (float(i - int([0, 4, 7][kat])) - (3 - kat) * 0.5) * 0.33
+		ist.append([iy + Vector3(-2.2 + rn.randf_range(-0.25, 0.2), 0.15 + kat * 0.27, oz), iy + Vector3(2.2 + rn.randf_range(-0.2, 0.3), 0.15 + kat * 0.27, oz + rn.randf_range(-0.03, 0.03)), rn.randf_range(0.135, 0.16)])
+	for sx: float in [-1.4, 1.4]:
+		for sz: float in [-1.0, 1.0]:
+			ist.append([iy + Vector3(sx, -0.05, sz * 0.72), iy + Vector3(sx, 0.85, sz * 0.75), 0.045])
+	Mutfak.direkler(self, ist, Color("7b603f"), 3357)
+	Mutfak.kati(self, Vector3(4.5, 0.85, 1.5), iy + Vector3(0, 0.42, 0))
+	var sh := Vector3(15.0, QUAY_Y, -9.5)
+	var ay: Array = []
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			ay.append([sh + Vector3(sx, 0.0, sz * 0.4), sh + Vector3(sx, 0.76, -sz * 0.15), 0.045])
+	Mutfak.direkler(self, ay, Color("6a5236"), 3358)
+	Mutfak.kalaslar(self, [[Vector3(3.6, 0.22, 0.26), sh + Vector3(0.1, 0.8, 0), Color("a08256")]])
+	Mutfak.kati(self, Vector3(3.6, 1.0, 0.7), sh + Vector3(0, 0.5, 0))
+	Mutfak.esya(self, "esya/esya_balta", sh + Vector3(-0.7, 0.92, 0.0), Vector3(0.24, 0.1, 0.72), 75.0)
+	Nature.ground_detail(self, Rect2(sh.x - 2.6, sh.z - 1.5, 5.2, 3.0), "chips", 2.4, 3359, qy)
+	# Kayıktan inmiş yük: fıçılar, çuvallar, sandık, halat
+	var yk := Vector3(3.7, QUAY_Y, -3.0)
+	Mutfak.fici(self, yk, 0.0)
+	Mutfak.fici(self, yk + Vector3(0.75, 0, 0.12), 70.0)
+	Mutfak.fici(self, yk + Vector3(0.3, 0, -0.68), 140.0)
+	Mutfak.sandik(self, yk + Vector3(-1.35, 0, -0.25), Vector3(1.0, 0.52, 0.6), 9.0)
+	Mutfak.cuval(self, yk + Vector3(-1.4, 0.52, -0.22), Vector3(0.62, 0.34, 0.44), 14.0)
+	Mutfak.cuval(self, yk + Vector3(-2.35, 0, -0.1), Vector3(0.64, 0.42, 0.46), -20.0)
+	Stage.rope_coil(self, yk + Vector3(-1.5, 0.03, 0.85), 0.4, 4.0, 0.03)
+	Mutfak.esya(self, "esya/el/esya_testi", yk + Vector3(-0.45, 0, 0.35), Vector3(0.24, 0.4, 0.24), 60.0)
+	# İşçilerin ocağı: üç taş üstünde kazan, çevresinde kütük, kilim, kâse
+	var oc := OCAK
+	Mutfak.ates_basi(self, oc, PI * 0.2, 3, 0)
+	var at := Node3D.new()
+	add_child(at)
+	at.position = oc
+	Mutfak.yer_ocagi(at, 0.4, 3360)
+	# Kuleden artan taş kırığı
+	var yer: Array = []
+	for i in 26:
+		var a := rn.randf() * TAU
+		var r := sqrt(rn.randf()) * 1.7
+		yer.append([Vector3(20.8 + cos(a) * r * 1.3, QUAY_Y - 0.03 + maxf(0.0, 1.0 - r / 1.5) * 0.42 * rn.randf(), -12.4 + sin(a) * r), rn.randf_range(0.16, 0.42), rn.randf() < 0.4])
+	Moloz.serp(self, yer, rn, "TasKirigi")
+	Mutfak.kati(self, Vector3(3.0, 0.7, 2.2), Vector3(20.8, QUAY_Y + 0.35, -12.4))
 
 
 func _water() -> void:
@@ -226,11 +391,110 @@ func _water() -> void:
 	Moloz.serp(self, kaya, kr, "Kaya")
 
 
+const LEKE_RENK := [Color(0.80, 0.77, 0.69, 0.42), Color(0.27, 0.21, 0.14, 0.5), Color(0.13, 0.12, 0.10, 0.42)]      # kireç, çamur, ıslaklık
+
+
+## Rıhtımın iki ucu (30–115 m; düz kahverengi bir şeritti): bağlı kayıklar, indirilmiş yük, taş ve kereste istifi, iş başında ya da
+## konuşan işçiler, ıslak taş. Yükler çoklu ağda: her cins tek çizim. izler: leke listesine eklenir
+func _uzak_rihtim(izler: Array) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3395
+	var fc: Array = []
+	var cv: Array = []
+	var sn: Array = []
+	var tas: Array = []
+	var tom: Array = []
+	var kisi: Array = []
+	var koy := func(l: Array, p: Vector3, boy: Vector3, yaw: float) -> void:
+		l.append(Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(boy), p + Vector3(0, boy.y * 0.5, 0)))
+	var xs := [-29.0, -39.5, -50.0, -62.0, -75.0, -90.0, -107.0, 37.0, 48.0, 60.5, 74.0, 90.0, 108.0]
+	for k in xs.size():
+		for sira in 2:
+			var o := Vector3(float(xs[k]) + rn.randf_range(-1.5, 1.5) + sira * 4.6, QUAY_Y, -3.4 - rn.randf() * 1.4 if sira == 0 else -10.6 - rn.randf() * 1.6)
+			match (k + sira * 2) % 4:
+				0:
+					for i in 6:
+						var b := rn.randf_range(0.9, 1.05)
+						koy.call(fc, o + Vector3((i % 3 - 1) * 0.8 + 0.3 * (i / 3) + rn.randf_range(-0.05, 0.05), 0, (i / 3) * 0.76), Vector3(0.7, 0.95, 0.7) * b, rn.randf() * TAU)
+					koy.call(cv, o + Vector3(-1.5, 0, 0.5), Vector3(0.66, 0.44, 0.46), rn.randf() * TAU)
+					Mutfak.kati(self, Vector3(2.6, 0.95, 1.5), o + Vector3(0.1, 0.47, 0.38))
+				1:
+					for i in 7:
+						var kat := 0 if i < 4 else (1 if i < 6 else 2)
+						tas.append([o + Vector3((i % 2 - 0.5) * 1.12 if kat < 2 else 0.1, kat * 0.5, ([-0.4, -0.4, 0.42, 0.42, 0.0, 0.05, 0.02][i])), Vector3(rn.randf_range(0.9, 1.08), 0.5, rn.randf_range(0.66, 0.78)),
+								rn.randf_range(-9.0, 9.0), C_STONE.darkened(0.08 + rn.randf() * 0.2)])
+					Mutfak.kati(self, Vector3(2.2, 1.1, 1.6), o + Vector3(0, 0.55, 0))
+				2:
+					for i in 9:
+						var kat := 0 if i < 4 else (1 if i < 7 else 2)
+						var oz: float = (float(i - int([0, 4, 7][kat])) - (3 - kat) * 0.5) * 0.33
+						tom.append([o + Vector3(-2.1 + rn.randf_range(-0.3, 0.2), 0.15 + kat * 0.27, oz), o + Vector3(2.1 + rn.randf_range(-0.2, 0.3), 0.15 + kat * 0.27, oz + rn.randf_range(-0.04, 0.04)), rn.randf_range(0.13, 0.165)])
+					Mutfak.kati(self, Vector3(4.3, 0.85, 1.5), o + Vector3(0, 0.42, 0))
+				3:
+					koy.call(sn, o, Vector3(1.05, 0.56, 0.62), rn.randf_range(-0.2, 0.2))
+					koy.call(sn, o + Vector3(1.2, 0, 0.15), Vector3(0.92, 0.5, 0.58), rn.randf_range(-0.3, 0.3))
+					koy.call(sn, o + Vector3(0.45, 0.55, 0.02), Vector3(0.9, 0.46, 0.55), rn.randf_range(-0.2, 0.2))
+					for i in 4:
+						koy.call(cv, o + Vector3(-0.95 - 0.5 * (i % 2), 0.36 * (i / 3), -0.35 + 0.42 * (i % 3)), Vector3(0.66, 0.4, 0.46), rn.randf() * TAU)
+					Mutfak.kati(self, Vector3(3.2, 0.9, 1.1), o + Vector3(0, 0.45, 0))
+			izler.append([o + Vector3(rn.randf_range(-1.0, 1.0), 0.004 + 0.002 * sira, 0.8), Vector2(rn.randf_range(4.0, 7.0), rn.randf_range(2.4, 3.6)), LEKE_RENK[1], rn.randf_range(-0.3, 0.3)])
+			# İşçiler: yükün yanında ikişer (biri anlatır, biri dinler), birkaçı oturmuş
+			if (k + sira) % 2 == 0:
+				var kp := o + Vector3(rn.randf_range(2.2, 2.8), 0, rn.randf_range(0.6, 1.3))
+				var yon := rn.randf() * TAU
+				var tip: Array = [["osm_isci", "osm_azap"], ["osm_deveci", "osm_isci"], ["osm_esnaf", "osm_deveci"]][k % 3]
+				var poz: Array = [["sohbet_iki_el", "dinle"], ["sohbet_el", "goge_bak"], ["sit_ground", "sit_ground"]][(k + sira * 2) % 3]
+				for i in 2:
+					var d := Vector3(sin(yon), 0, cos(yon)) * (0.55 if i == 0 else -0.55)
+					kisi.append([Transform3D(Basis(Vector3.UP, atan2(-d.x, -d.z) + rn.randf_range(-0.25, 0.25)), kp + d), {"side": "C", "coat": [Color("8a6a4a"), Color("6a5040"), Color("7a6a50"), Color("4a5a6a")][(k + i) % 4], "hat": "turban", "tip": tip[i], "pose": poz[i]}])
+		# Kenarda ıslak taş: kayıktan inen, kovadan dökülen su
+		izler.append([Vector3(float(xs[k]) + rn.randf_range(-2.0, 3.0), QUAY_Y + 0.009, -1.9), Vector2(rn.randf_range(5.0, 9.0), 2.0), LEKE_RENK[2], 0.0])
+		izler.append([Vector3(float(xs[k]) + rn.randf_range(1.0, 5.0), QUAY_Y + 0.011, -7.4), Vector2(rn.randf_range(6.0, 11.0), rn.randf_range(1.4, 2.4)), LEKE_RENK[1], rn.randf_range(-0.12, 0.12)])
+	Mutfak.coklu(self, "esya_fici", fc)
+	Mutfak.coklu(self, "esya_barut_torbasi", cv, {"duz": true, "doygunluk": 0.45, "ton": Color(0.95, 0.88, 0.74)})
+	Mutfak.coklu(self, "seri/sandik", sn, {"duz": true, "doygunluk": 0.25, "ton": Color(0.74, 0.66, 0.56)})
+	Kit.kaba(self, tas, "UzakTas")
+	Mutfak.direkler(self, tom, Color("7b603f"), 3396)
+	Crowd.idle_vary(Crowd.place(self, kisi, false, false), {"max_mm": 4, "turn": 0.25})
+	# Rıhtıma bağlı yük kayıkları: oturakları, yatık kürekleri, içinde yük; baştan ve kıçtan halatla kazığa
+	var govde := LowPoly.hull([{"z": -3.4, "w": 0.1, "top": 0.95, "bottom": 0.4}, {"z": -1.0, "w": 1.0, "top": 0.75, "bottom": -0.1}, {"z": 1.4, "w": 0.95, "top": 0.75, "bottom": -0.1},
+			{"z": 3.4, "w": 0.1, "top": 1.0, "bottom": 0.5}], Color("4a3422"), Color("6a4a2c"), 0.6)
+	var otur: Array = []
+	var kurek: Array = []
+	var kazik: Array = []
+	var yuk: Array = []
+	for i in 8:
+		var bx: float = [-27.0, -37.5, -55.0, -71.0, -99.0, 42.0, 56.0, 84.0][i]
+		var t := Transform3D(Basis(Vector3.UP, PI * 0.5 + rn.randf_range(-0.05, 0.05)), Vector3(bx, -0.15, 1.05 + rn.randf() * 0.2))
+		var g := govde.duplicate() as Node3D
+		add_child(g)
+		g.transform = t
+		g.set_meta("no_walk", true)
+		for oz: float in [-1.5, 0.1, 1.6]:
+			otur.append([Vector3(1.7, 0.05, 0.24), t * Vector3(0, 0.5, oz), Color("8a6a46").darkened(rn.randf() * 0.2), Vector3(0, rad_to_deg(t.basis.get_euler().y), 0)])
+		for s: float in [-1.0, 1.0]:
+			kurek.append([t * Vector3(s * 0.42, 0.57, -2.0), t * Vector3(s * 0.5, 0.6, 1.9), 0.03])
+		if i % 2 == 0:
+			yuk.append(Transform3D(t.basis * Basis.from_scale(Vector3(0.62, 0.42, 0.46)), t * Vector3(0.1, 0.24, 0.85)))
+			yuk.append(Transform3D(t.basis * Basis.from_scale(Vector3(0.6, 0.4, 0.44)), t * Vector3(-0.2, 0.23, -0.7)))
+		for s: float in [-1.0, 1.0]:
+			var kz := Vector3(bx + s * 4.3, QUAY_Y, -1.25)
+			kazik.append([kz - Vector3(0, 0.1, 0), kz + Vector3(0.02, 0.62, 0), 0.15])
+			Stage.rope(self, t * Vector3(0, 0.86, s * 3.1), kz + Vector3(0, 0.42, 0.1), 0.12, 0.024)
+	govde.free()
+	Mutfak.kalaslar(self, otur)
+	Mutfak.direkler(self, kurek, Color("9a7a52"), 3397)
+	Mutfak.direkler(self, kazik, Color("54422f"), 3398)
+	Mutfak.coklu(self, "esya_barut_torbasi", yuk, {"duz": true, "doygunluk": 0.45, "ton": Color(0.9, 0.82, 0.68)})
+
+
 ## Halil Paşa'nın kulesi: dolu silindir gövde (katı), tepede döşeme ve mazgal halkası; ön mazgalda dört taşlık yuva
 func _tower() -> void:
 	var body := Props.cyl(self, TOWER_R, TOP_Y - QUAY_Y, TOWER + Vector3(0, (TOP_Y + QUAY_Y) * 0.5, 0), Color.WHITE, Vector3.ZERO, 24)
 	# Hisar moloz taş örgüdür (kesme taş ve tuğla hatılı Bizans surunun işi)
 	Props.set_pattern(body, C_STONE.lightened(0.3), "rubble")
+	body.visible = false      # çarpışması kalır; görünen: şevli, lekeli, hatıl delikli örgü (düz boru gibiydi)
+	Kit.orgu_kule(self, TOWER, TOWER_R, QUAY_Y - 0.1, TOP_Y, C_STONE.lightened(0.3), 3371, 0.16)
 	_mazgal_pencere(TOWER, TOWER_R, [[-2.2, 9.2], [-0.75, 5.4], [0.55, 10.6], [0.95, 6.2], [2.1, 9.6]])
 	Props.make_solid(body)
 	body.set_meta("no_climb", true)
@@ -257,6 +521,9 @@ func _tower() -> void:
 		# Yamaca basamak basamak tırmanan parçalar: her parça kendi en alçak zeminine kadar iner, üstte mazgallar
 		var yaw := rad_to_deg(atan2(b.x - a.x, b.z - a.z))
 		var n := 10
+		var perde: Array = []
+		var eksik := RandomNumberGenerator.new()
+		eksik.seed = 3372 + int(b.x)
 		for k in n:
 			var p0 := a.lerp(b, float(k) / n)
 			var p1 := a.lerp(b, float(k + 1) / n)
@@ -267,9 +534,20 @@ func _tower() -> void:
 			var w := Props.box(self, Vector3(3.0, top - lo, seg), Vector3(mid.x, (top + lo) * 0.5, mid.z), Color.WHITE, Vector3(0, yaw, 0))
 			Props.set_pattern(w, C_STONE.lightened(0.22), "rubble")
 			Props.make_solid(w)          # perde duvarın içinden yürünmez
+			w.visible = false
+			perde.append([mid, yaw, 3.0, seg, lo, top, lo + 2.0])
+			if k >= 6:      # uçta örgü sürüyor: diş yok, sıralar yarım, taşlar üstünde bekliyor (sur çizgisi cetvel gibiydi)
+				for j in 7:
+					if eksik.randf() < 0.3:
+						continue
+					var mq := p0.lerp(p1, (j + 0.5) / 7.0)
+					for s in 1 + eksik.randi() % 3:
+						dis_t.append([Vector3(mq.x, top - 0.02 + s * 0.42, mq.z), Vector3(eksik.randf_range(1.6, 2.8), 0.42, seg / 7.0 * eksik.randf_range(0.8, 1.0)), yaw + eksik.randf_range(-3.0, 3.0), C_STONE.darkened(0.06 + eksik.randf() * 0.2)])
+				continue
 			for j in 3:
 				var mp := p0.lerp(p1, (j + 0.5) / 3.0)
 				dis_t.append([Vector3(mp.x, top - 0.02, mp.z), Vector3(3.2, 1.0 + 0.12 * ((j + k) % 3), 1.0), yaw, C_STONE.darkened(0.1 + 0.05 * ((j * 2 + k) % 3))])
+		Kit.orgu_duvar(self, perde, C_STONE.lightened(0.24), 3373 + int(b.x))
 	Kit.yontma(self, dis_t, false, "SurDis")
 
 
@@ -371,19 +649,19 @@ func _scaffold() -> void:
 	for i in 3:
 		var w := Person.new({"coat": [Color("8a6a4a"), Color("6a5040"), Color("7a6a50")][i], "pants": Color("e8e0d0"), "hat": "turban" if i % 2 == 0 else "bork",
 			"mustache": true, "beard": i == 1, "skin": Color("c89070")})
-		w.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
+		w.set_meta("gderi_tip", ["osm_isci", "osm_azap", "osm_deveci"][i])      # üçü üç ayrı kişi (aynı model yan yanaydı)
 		w.set_meta("no_talk", true)
 		if i == 0:
 			w.set_meta("spk", "SPK_SOLDIER")      # merdivene en yakın işçi: "Merdiven gitti! Adam düştü!"
 			shouter = w
 		add_child(w)
-		w.position = Vector3(-1.0 + i * 1.4, DECK2_Y, z0 + 1.0)
-		w.rotation.y = PI
+		w.position = Vector3([-1.0, 0.5, 1.95][i], DECK2_Y, z0 + [1.0, 1.55, 0.95][i])
+		w.rotation.y = PI + [0.0, 0.75, -0.3][i]
 		w.set_activity(["hammer", "stir", "hammer"][i])
 		# Elde alet (yayma P3: aletsiz havaya vuruyorlardı): ikisi çekiçle kulenin yüzündeki taşı düzeltir, biri yanındaki
 		# teknede harç karıştırır
 		if i == 1:
-			var tub := w.position + Vector3(0.55, 0.0, -0.35)       # kişinin yerelinde (−0,55, 0, 0,35): sol önü
+			var tub := w.position + w.basis * Vector3(-0.55, 0.0, 0.35)       # kişinin sol önü
 			Mutfak.kova(self, tub, 0.27, 0.62, Color("b8b0a0"))
 			w.give_tool("paddle", {"aim": Vector3(-0.55, 0.62, 0.35)})
 		else:
@@ -457,10 +735,23 @@ func _rivals() -> void:
 		var gy := ground_y(c.x, c.z)
 		var b := Props.cyl(self, r, h, Vector3(c.x, gy + h * 0.5 - 1.0, c.z), Color.WHITE, Vector3.ZERO, 20)
 		Props.set_pattern(b, C_STONE.lightened(0.24), "rubble")
+		b.visible = false
+		Kit.orgu_kule(self, c, r, gy - 1.0, gy + h - 1.0, C_STONE.lightened(0.26), 3380 + int(c.x), 0.7, 4.5)
+		# Tepesi örülüyor: sıralar dönerek yükselir, kenarda bekleyen taş (kapağı cetvelle kesilmiş silindirdi)
+		var sira: Array = []
+		var or_ := RandomNumberGenerator.new()
+		or_.seed = 3385 + int(c.x)
+		for i in 26:
+			var a := TAU * i / 26.0
+			for s in clampi(int(4.2 * fposmod(a + 0.9, TAU) / TAU + or_.randf_range(-0.4, 0.6)), 0, 4):
+				sira.append([Vector3(c.x + sin(a) * (r - 0.62), gy + h - 1.02 + s * 0.45, c.z + cos(a) * (r - 0.62)), Vector3(TAU * r / 26.0 * or_.randf_range(0.86, 0.98), 0.45, or_.randf_range(0.95, 1.2)), rad_to_deg(a) + or_.randf_range(-2.0, 2.0), C_STONE.darkened(0.04 + or_.randf() * 0.18)])
+		Kit.yontma(self, sira, false, "KuleSira")
 		_mazgal_pencere(Vector3(c.x, gy, c.z), r, [[-0.8, h * 0.62], [0.35, h * 0.38], [0.9, h * 0.66]])
 		Props.make_solid(b)
 		for x: float in [-4.0, 0.0, 4.0]:
-			d.cyl(0.09, h * 0.8, Vector3(c.x + x, gy + h * 0.4, c.z + r + 1.0), Color("6a4a2c"), Vector3.ZERO, 6)
+			# Dikme yamaçta kendi zeminine iner (kulenin ortasının yüksekliğinden başlıyor, altı metrelerce havada kalıyordu)
+			var alt := ground_y(c.x + x, c.z + r + 1.0) - 0.4
+			d.cyl(0.09, gy + h * 0.8 - alt, Vector3(c.x + x, (gy + h * 0.8 + alt) * 0.5, c.z + r + 1.0), Color("6a4a2c"), Vector3.ZERO, 6)
 		for y in range(3, int(h * 0.8), 3):
 			d.box(Vector3(9.0, 0.12, 1.2), Vector3(c.x, gy + y, c.z + r + 1.0), C_WOOD)
 		d.box(Vector3(0.25, 0.25, 7.0), Vector3(c.x, gy + h + 2.5, c.z + r - 1.5), Color("6a4a2c"))
@@ -689,7 +980,65 @@ func _far_shore() -> void:
 	var hf := func(x: float, z: float) -> float:
 		return ground_y(x, z)
 	Scenery.camp(self, Vector3(0, 0, -150), 60.0, 120.0, 90, [Rect2(-60.0, -100.0, 120.0, 90.0)], hf, 3301)
-	Scenery.trees(self, Vector3(0, 0, -160), 40.0, 200.0, 80, [Rect2(-90.0, -110.0, 180.0, 100.0), Rect2(-300.0, -17.5, 600.0, 120.0)], hf, 3302)      # rıhtımda ve denizin içinde servi duruyordu
+	_yamac_agaclari()
+
+
+## Rumeli yamacının bitkisi: koru koru fıstık çamı, ıhlamur, çınar, servi; aralarında zeytin, defne, böğürtlen. Surun önü ağaçsızdır
+## (ok ve top görüşü), yalnız alçak çalı (altı ağaç tek sıra, düz renkti)
+func _yamac_agaclari() -> void:
+	var nz := FastNoiseLite.new()
+	nz.seed = 3390
+	nz.frequency = 0.021
+	nz.fractal_octaves = 2
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3391
+	# tür: [boy çarpanı alt, üst]
+	var tur := {"fistik_cami": Vector2(0.55, 0.95), "ihlamur": Vector2(0.5, 0.9), "cinar": Vector2(0.4, 0.65), "servi": Vector2(0.55, 1.0), "zeytin": Vector2(0.7, 1.1), "defne": Vector2(0.8, 1.3), "cali": Vector2(0.8, 1.9)}
+	var xf := {}
+	var rk := {}
+	for t: String in tur:
+		xf[t] = []
+		rk[t] = []
+	var dikili: Array = []      # büyük ağaçların yeri: üst üste binmesin
+	for i in 3000:
+		var x := rn.randf_range(-240.0, 240.0)
+		var z := -18.5 - pow(rn.randf(), 1.3) * 190.0
+		# Perde duvarın hattı: kuleden (±9, −34) yamaca (±70, −60); içi ve dibi ağaçsız
+		var sur_z := -34.0 - clampf((absf(x) - 9.0) / 61.0, 0.0, 1.0) * 25.0
+		var surda := absf(x) < 92.0
+		if surda and (z < sur_z + 3.5 or absf(x) < 16.0):
+			continue
+		var koru := nz.get_noise_2d(x, z)
+		var t := "cali"
+		if surda:
+			if rn.randf() > 0.09 + maxf(0.0, koru) * 0.3:
+				continue
+			t = "cali" if rn.randf() < 0.8 else "defne"
+		elif koru > 0.04:
+			t = ["fistik_cami", "ihlamur", "cinar", "servi", "defne", "cali", "cali"][rn.randi() % 7]
+		else:
+			if rn.randf() > 0.16:
+				continue
+			t = ["zeytin", "defne", "cali", "cali", "servi"][rn.randi() % 5]
+		var ara: float = {"fistik_cami": 6.5, "ihlamur": 6.0, "cinar": 7.0, "servi": 3.0, "zeytin": 5.0, "defne": 2.4, "cali": 1.5}[t]
+		var bos := true
+		for o: Vector3 in dikili:
+			if Vector2(o.x - x, o.y - z).length() < (ara + o.z) * 0.5:
+				bos = false
+				break
+		if not bos:
+			continue
+		dikili.append(Vector3(x, z, ara))
+		var s := rn.randf_range((tur[t] as Vector2).x, (tur[t] as Vector2).y)
+		(xf[t] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU) * Basis.from_scale(Vector3(s * rn.randf_range(0.88, 1.14), s, s * rn.randf_range(0.88, 1.14))), Vector3(x, ground_y(x, z) - 0.12, z)))
+		var ton := rn.randf_range(1.0, 1.3)
+		var pus := smoothstep(45.0, 210.0, Vector2(x, z).length())      # uzaktaki ağaç havada solar (tepeler kapkara, sertti)
+		(rk[t] as Array).append(Color(ton * rn.randf_range(0.94, 1.0) * (1.0 + 0.45 * pus), ton * (1.0 + 0.42 * pus), ton * rn.randf_range(0.84, 0.98) * (1.0 + 0.95 * pus)))
+		if dikili.size() > 420:
+			break
+	for t: String in tur:
+		if not (xf[t] as Array).is_empty():
+			Scenery.scatter(self, BitkiKit.agac(t, 1), xf[t], rk[t]).set_meta("no_walk", true)
 
 
 ## İki nokta (dünya) arasında ip; her karede yeniden konumlanabilir. yayma P0: make_rope'un düğümünde Stage'in

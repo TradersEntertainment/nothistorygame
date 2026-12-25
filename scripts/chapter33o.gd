@@ -111,7 +111,7 @@ func _build_people() -> void:
 	# Çıkrığı çeviren iki işçi (rıhtımda)
 	for sx: float in [-1.0, 1.0]:
 		var w := Person.new({"coat": Color("7a6a50"), "pants": Color("e8e0d0"), "hat": "turban", "mustache": true, "skin": Color("c89070")})
-		w.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
+		w.set_meta("gderi_tip", "osm_deveci" if sx < 0.0 else "osm_isci")      # G25b: kadro modeli tipi (iki eş işçiydi)
 		w.set_meta("no_talk", true)
 		add_child(w)
 		w.position = Bogaz.DRUM + Vector3(sx * 1.6, 0, 0.0)
@@ -120,7 +120,7 @@ func _build_people() -> void:
 	# Kule tepesinde iki usta (harç, tokmak)
 	for k in 2:
 		var u := Person.new({"coat": Color("8a6a4a"), "pants": Color("e8e0d0"), "hat": "turban", "beard": k == 0, "skin": Color("c89070")})
-		u.set_meta("gderi_tip", "osm_isci")      # G25b: kadro modeli tipi
+		u.set_meta("gderi_tip", "osm_isci" if k == 0 else "osm_azap")      # G25b: kadro modeli tipi
 		u.set_meta("no_talk", true)
 		add_child(u)
 		u.position = Bogaz.TOWER + Vector3(-3.0 + k * 6.0, Bogaz.TOP_Y, Bogaz.TOWER_R - 2.6)
@@ -138,10 +138,10 @@ func _build_santiye() -> void:
 	var y := Bogaz.QUAY_Y
 	# [yer, yön (derece), tip, iş, alet]
 	var l: Array = [
-		[Vector3(-10.9, y, -8.6), 180.0, "osm_isci", "hammer", "hammer"],
-		[Vector3(-4.3, y, -7.2), 235.0, "osm_azap", "stir", "paddle"],
-		[Vector3(-15.6, y, -6.4), 60.0, "osm_deveci", "sit_ground", ""],
-		[Vector3(-14.5, y, -5.0), 165.0, "osm_isci", "sit_ground", ""],
+		[Vector3(-10.9, y, -8.6), 180.0, "osm_azap", "hammer", "hammer"],
+		[Vector3(-4.3, y, -7.2), 235.0, "osm_deveci", "stir", "paddle"],
+		[Bogaz.OCAK + Vector3(-1.42, 0, -0.3), 90.0, "osm_esnaf", "sit_ground", ""],      # ateşin başında, kilimde, yüzü ateşe dönük
+		[Bogaz.OCAK + Vector3(-0.66, 0, -1.3), 18.0, "osm_isci", "sit_ground", ""],
 		[Vector3(9.6, y, -11.8), 205.0, "osm_deveci", "arms_folded", ""],
 		[Vector3(10.4, y, -13.4), 330.0, "osm_azap", "", ""],
 	]
@@ -162,10 +162,8 @@ func _build_santiye() -> void:
 			Mutfak.kati(self, Vector3(0.78, 0.6, 0.54), w.position + on_ * 0.68 + Vector3(0, 0.3, 0), l[i][1])
 		elif l[i][4] == "paddle":
 			w.give_tool("paddle", {"aim": Vector3(-0.1, 0.5, 0.75)})
-	# Mola verenlerin arasında azık: testi, kâse, ekmek sepeti
-	Mutfak.esya(self, "esya/el/esya_testi", Vector3(-14.75, y, -6.05), Vector3(0.21, 0.36, 0.21), 40.0)
-	Mutfak.esya(self, "esya/el/esya_corba_kasesi", Vector3(-15.05, y, -5.75), Vector3(0.17, 0.075, 0.17), 10.0)
-	Mutfak.esya(self, "esya_sepet", Vector3(-15.35, y, -5.45), Vector3(0.44, 0.36, 0.44), 25.0)
+	# Mola verenlerin yanında ekmek sepeti (testi ve kâse ocak başında)
+	Mutfak.esya(self, "esya_sepet", Bogaz.OCAK + Vector3(-2.05, 0, -1.25), Vector3(0.44, 0.36, 0.44), 25.0)
 	# Taş kızağı: yontulmuş iki blok, ahşap kızak ve çekme halatı; yanında çivi ve kama küfesi
 	var kz := Vector3(9.2, y, -9.6)
 	Mutfak.direkler(self, [[kz + Vector3(-0.42, 0.09, -1.1), kz + Vector3(-0.42, 0.12, 1.15), 0.09], [kz + Vector3(0.42, 0.09, -1.1), kz + Vector3(0.42, 0.12, 1.15), 0.09],
@@ -782,6 +780,8 @@ func _build_boat() -> void:
 		var r := Person.new({"coat": [Color("8a6a4a"), Color("6a5040")][k], "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "skin": Color("c89070")})
 		r.set_meta("spk", "SPK_ROWER")
 		r.set_meta("no_talk", true)
+		if k == 1:
+			r.set_meta("gderi_tip", "osm_azap")      # iki kürekçi eş yeniçeriydi
 		boat.add_child(r)
 		# Kıça (Tolga'ya) bakar, her elinde bir kürek; ıskarmozlar küpeştede, yarım metre kıç tarafında (OarGrip:
 		# kürekler kürekçinin gövdesine yapışık değil, ıskarmozda döner, eller sapın ucunda)
@@ -1467,9 +1467,9 @@ func _coast() -> void:
 		c.global_transform = w
 		c.set_activity("")
 		c.global_position = Vector3(28.0 + i * 0.8, Bogaz.QUAY_Y, -1.6)
-		var s := Soldier.new(Color("b3262d"), "stand", "bork")
+		var s := Soldier.new(Color("b3262d") if i % 2 == 0 else Color("6a4a3a"), "stand", ["bork", "azap", "bork", "turban"][i])
 		add_child(s)
-		s.position = c.position + Vector3(0.6, 0, -0.4)
+		s.position = c.position + Vector3(0.6, 0, -0.4 - 0.25 * (i % 2))
 		s.equip("spear")
 		for n: Node3D in [c, s]:
 			var from := n.position
