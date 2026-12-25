@@ -219,6 +219,8 @@ func _sur_kur_v2() -> void:
 	for c in _stage.get_children():
 		if c is WorldEnvironment:
 			_env = c
+		elif c is SkyBody:
+			(c as SkyBody).gunduz_cevir = true
 	# LandWalls.make_day'in gündüzü (aynı değerler)
 	var e := _env.environment
 	var sm := e.sky.sky_material as ProceduralSkyMaterial
@@ -236,6 +238,7 @@ func _sur_kur_v2() -> void:
 	_sun.rotation_degrees = Vector3(-48, 150, 0)
 	IstBaglama.gece = false
 	v2_kok = IstBaglama.build(_stage, IstBaglama.B31O, [IstBaglama.OYUN_31O], false)
+	_sokak_ucu_ac(Rect2(-29.0, -154.0, 60.0, 56.0))
 	# görünmez döşeme: v2 arazisi akışla katılaşır; oyuncu ondan önce de bassın (8y _build_ground_yeni). Cadde döşemesi
 	# (FallenCity) z −4,2'den başlar; kapı eşiğiyle arası ve caddenin başı
 	var b := Props.solid(_stage, Vector3(24, 0.6, 44.0), Vector3(0, -0.03 - 0.3, -26.0), Color.WHITE)
@@ -243,6 +246,28 @@ func _sur_kur_v2() -> void:
 	if GameState.autotest:
 		print("T13_31O sur=yeni_v2 bolge=%s kur_ms=%.0f v2_ms=%.0f hub_ms=%.0f" % [IstBaglama.aktif_bolge, (Time.get_ticks_usec() - t0) / 1000.0,
 			IstBaglama.kurulum_ms, float(sur_hub["ms"].get("hub_ms", 0.0))])
+
+
+## Caddenin ucundaki bostan ve bahçelerin yeri (FallenCity._sokak_sonu): şehrin oraya düşen tekil ev ve süsleri kalkar
+## (IstBaglama._temizle'nin yolu; büyük parçalar, sur ve arazi kalır)
+func _sokak_ucu_ac(alan: Rect2) -> void:
+	var s := IstSehir.active
+	if s == null:
+		return
+	var ad: Array = []
+	for i in range(s.items.size() - 1, -1, -1):
+		var it: Dictionary = s.items[i]
+		var r := float(it.get("r", 0.0))
+		var p: Vector3 = it["pos"]
+		if r > 26.0 or String(it.get("hat", "")) == "kara_suru" or not IstBaglama.yerel_icinde(alan.grow(r * 0.4), p.x, p.z):
+			continue
+		it["want"] = 99
+		var h = it.get("holder")
+		if h is Node and is_instance_valid(h):
+			(h as Node).queue_free()
+		s.items.remove_at(i)
+		ad.append("%s/%.0f" % [it.get("id", ""), r])
+	print("SOKAK_UCU kalkan=%d %s" % [ad.size(), ad.slice(0, 24)])
 
 
 ## TAŞIMA-13 ölçümü (otomatik oyun): düğüm sayısı ve bellek (evre geçişinde v2 temiz kalkıyor mu)
@@ -256,6 +281,7 @@ var _t_kur := 0
 
 
 func _house_phase() -> void:
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "ev")      # sur açılışta kuruldu, yıkık cadde ve ev burada
 	phase = "house"
 	if _stage == null:
 		_olc("once")
@@ -285,6 +311,7 @@ func _house_phase() -> void:
 	player.face(Vector3(0, 1.6, -40.0))
 	player.show_remote(true)             # Tolga'nın eli açık (bölüm boyunca kapalıydı)
 	_capture_mouse()
+	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 1.0)
 	Audio.ambience("amb_city_day")
 	await hud.say("SPK_NIHAT", "D31O_N_01")
@@ -456,7 +483,21 @@ func _build_burnt_house() -> void:
 	var d := HZ1 - HZ0
 	var zc := (HZ0 + HZ1) * 0.5
 	Props.set_pattern(Props.solid(_stage, Vector3(w, ROOM_Y, d), Vector3(HX0 + w * 0.5, ROOM_Y * 0.5, zc), Color.WHITE), c, "plaster")
-	Props.box(_stage, Vector3(0.1, 2.3, 1.4), Vector3(HX0 - 0.02, 1.15, zc), soot)                 # çökük kapı
+	# Kapının ardı: is içinde oda; yanık kanattan kalan, tepesi kömürleşmiş tahtalar sövede asılı (düz kahverengi levhaydı)
+	var yf := Transform3D(Basis(Vector3.UP, -PI * 0.5), Vector3(HX0, 0, zc))
+	Kir.ic_derinlik(_stage, [[yf * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.045)), 1.4, 2.2, 0.4, 0, 23]], 1.6)
+	var kt: Array = []
+	for q in 4:
+		var kb: float = [2.02, 1.74, 1.22, 0.7][q]
+		kt.append([yf * Mutfak.kalas_xf(Vector3(0.185, kb, 0.045), Vector3(-0.6 + q * 0.19, kb * 0.5, 0.1 + 0.012 * (q % 2)), Vector3(0, 0, [0.0, -1.0, 1.5, -2.5][q])), Color("4a3526").lerp(KOMUR, 0.25 * q)])
+	for y: float in [0.42, 1.5]:
+		kt.append([yf * Mutfak.kalas_xf(Vector3(0.62 if y < 1.0 else 0.4, 0.1, 0.035), Vector3(-0.4 if y < 1.0 else -0.5, y, 0.145), Vector3(0, 0, 1.5)), Color("3c2c21")])
+	# Kat döşemesinin duvardan çıkan kiriş uçları: kapının ve deliğin çevresi kömür
+	for q in 9:
+		var bx := -3.75 + q * 0.94
+		kt.append([yf * Mutfak.kalas_xf(Vector3(0.14, 0.15, 0.5 + 0.12 * ((q * 3) % 4)), Vector3(bx, ROOM_Y - 0.14, 0.1), Vector3(3.0 * ((q % 3) - 1), 2.0 * ((q % 2) * 2 - 1), 0)), KOMUR.lerp(Color("5a4332"), clampf(absf(bx) / 4.0 - 0.15, 0.0, 0.8))])
+	kt.append([yf * Mutfak.kalas_xf(Vector3(d - 0.1, 0.17, 0.1), Vector3(0, ROOM_Y + 0.03, 0.03), Vector3.ZERO), Color("46352a")])
+	Mutfak.kalaslar(_stage, kt)
 	# Kapının dibinde çöken molozlar ve kömür kirişler (altı iri düz kutuydu; Kadri'nin durduğu pencere dibi açık)
 	var kr := RandomNumberGenerator.new()
 	kr.seed = 3102
@@ -493,13 +534,40 @@ func _build_burnt_house() -> void:
 	yd.at(Vector3(HX0, 0, zc), -PI * 0.5)
 	CEPHE.subasman(yd, yr, -d * 0.5 + 0.05, d * 0.5 - 0.05, 0.5, CEPHE.TAS, Vector2(-0.8, 0.8))
 	CEPHE.kapi(yd, yr, 0.0, 1.4, 2.2, soot, true)
+	# Kocaman boş sıva yüzeyi: köşe taşı, tuğla hatıl, yanmış pencereler, dökük sıva, çatlak (kendi üreteci: yr'nin sırası aynı)
+	var dr := RandomNumberGenerator.new()
+	dr.seed = 3106
+	CEPHE.koseler(yd, dr, d * 0.5, 0.52, ROOM_Y - 0.1)
+	for k in 7:
+		yd.box(Vector3(0.44 if k % 2 == 0 else 0.27, 0.335, 0.07), Vector3(-d * 0.5 + (0.22 if k % 2 == 0 else 0.135), ROOM_Y + 0.35 + k * 0.36, 0.012), CEPHE.TAS.darkened(0.08 * (k % 3) + 0.05 * k))
+	for sx: float in [-1.0, 1.0]:
+		CEPHE.kusak(yd, dr, 1.05 if sx > 0.0 else -d * 0.5 + 0.46, d * 0.5 - 0.46 if sx > 0.0 else -1.05, 1.32, 3)
+		CEPHE.pencere(yd, dr, sx * 2.72, 2.25, 0.66, 0.84, Color("33261d"), Color("4a3527"), 38.0 if sx > 0.0 else -1.0)
+	for q: Array in [[1.75, 2.35, 0.42, 0.34], [3.35, 0.95, 0.62, 0.26], [-1.75, 2.62, 0.4, 0.3], [-3.3, 0.98, 0.7, 0.28], [-2.75, 4.75, 0.78, 0.5], [0.85, 5.25, 0.62, 0.42], [-3.45, 5.75, 0.4, 0.3]]:
+		CEPHE.dokuk(yd, dr, q[0], q[1], q[2], q[3])
+	for q: Array in [[1.35, 3.1, 0.9], [3.55, 2.9, 1.1], [-3.7, 3.0, 1.2], [-2.0, 2.0, 0.6], [-2.1, 5.9, 1.2], [1.6, 6.0, 0.8], [0.2, 4.7, 0.7]]:
+		CEPHE.catlak(yd, dr, q[0], q[1], q[2])
+	# Yan duvarlar (aralıktan görünen çıplak sıva)
+	for s: float in [-1.0, 1.0]:
+		yd.at(Vector3(HX0 + w * 0.5, 0, HZ1 if s > 0.0 else HZ0), 0.0 if s > 0.0 else PI)
+		CEPHE.subasman(yd, dr, -w * 0.5 + 0.05, w * 0.5 - 0.05, 0.5)
+		CEPHE.koseler(yd, dr, w * 0.5, 0.52, top - 0.4)
+		CEPHE.kusak(yd, dr, -w * 0.5 + 0.46, w * 0.5 - 0.46, 1.32, 3)
+		CEPHE.kusak(yd, dr, -w * 0.5 + 0.46, w * 0.5 - 0.46, ROOM_Y - 0.12, 2)
+		for q: Array in [[-2.1, 2.3, 0.62, 0.42], [1.2, 0.98, 0.7, 0.28], [-1.2, 4.7, 0.7, 0.45], [2.0, 5.2, 0.55, 0.4], [-2.5, 5.6, 0.4, 0.3]]:
+			CEPHE.dokuk(yd, dr, float(q[0]) * s, q[1], q[2], q[3])
+		for q: Array in [[-1.3, 3.1, 1.0], [-2.7, 3.0, 0.8], [0.6, 3.0, 1.2], [-1.9, 6.0, 0.9]]:
+			CEPHE.catlak(yd, dr, float(q[0]) * s, q[1], q[2])
 	yd.at(Vector3.ZERO)
 	yd.build(_stage)
 	var cb := Basis(Vector3.UP, -PI * 0.5)
 	CEPHE.is_lekeleri(_stage, "is_ust", range(4).map(func(k: int) -> Transform3D:
 		return Transform3D(cb * Basis.from_scale(Vector3(d * 0.25, 1.8, 1)), Vector3(HX0 - 0.03, top - 0.9, HZ0 + (k + 0.5) * d * 0.25))), 0.9)
 	CEPHE.is_lekeleri(_stage, "is_dil", [Transform3D(cb * Basis.from_scale(Vector3(2.4, 2.6, 1)), Vector3(HX0 - 0.035, 3.7, zc)),
-		Transform3D(cb * Basis.from_scale(Vector3(1.9, 1.5, 1)), Vector3(HX0 - 0.04, ROOM_Y + 2.4, WINDOW.z))], 0.9)
+		Transform3D(cb * Basis.from_scale(Vector3(1.9, 1.5, 1)), Vector3(HX0 - 0.04, ROOM_Y + 2.4, WINDOW.z)),
+		Transform3D(cb * Basis.from_scale(Vector3(1.3, 1.7, 1)), Vector3(HX0 - 0.036, 3.3, zc + 2.72)), Transform3D(cb * Basis.from_scale(Vector3(1.2, 1.5, 1)), Vector3(HX0 - 0.036, 3.2, zc - 2.72))], 0.9)
+	CEPHE.is_lekeleri(_stage, "is_ust", [-1.0, 1.0].map(func(s: float) -> Transform3D:      # dipten yükselen nem ve kir
+		return Transform3D(cb * Basis(Vector3.BACK, PI) * Basis.from_scale(Vector3(3.1, 1.2, 1)), Vector3(HX0 - 0.032, 1.1, zc + s * 2.6))), 0.45)
 	var ck: Array = []
 	for k in 4:
 		ck.append([Vector3(w, 0.2, 0.22), Vector3(HX0 + w * 0.5, top - 0.3, HZ0 + 1.5 + k * 2.0), KOMUR.darkened(0.1), Vector3(randf_range(-10, 10), 0, randf_range(-14, 14))])
@@ -674,7 +742,7 @@ func _cadde_hayati() -> void:
 		kn.append([Vector3(0.84, 0.035, 0.13), tz + Vector3(0, 0.817, sz), Color("63472c")])
 	Mutfak.kalaslar(_stage, kn)
 	Mutfak.kati(_stage, Vector3(0.95, 0.85, 1.95), tz + Vector3(0, 0.42, 0))
-	var usta: Person = yeni.call("biz_sivil", Color("7a4a3a"), tz + Vector3(0.05, 0, -1.45), tz, {"beard": true})
+	var usta: Person = yeni.call("hamal", Color("7a4a3a"), tz + Vector3(0.05, 0, -1.45), tz, {"beard": true, "pants": Color("2a2a30")})      # iş başında pelerin giyilmez
 	usta.set_activity("hammer")
 	usta.give_tool("hammer")
 	usta.is_hedefi(tz + Vector3(0.0, 0.84, -0.62))
@@ -1023,11 +1091,11 @@ func _kazma_birak() -> void:
 
 
 func _eyup_phase() -> void:
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "eyup", player)      # G19: siyah kararma altında perde
 	phase = "eyup"
 	if GameState.autotest:
 		print("T12_31O asama=eyup surset_etkin_temiz=%s" % (SurSet.etkin == null))
 	_olc("eyup")
-	GameState.kurulum_perdesi_ac(scene_file_path, "eyup", true, player)      # G19: siyah kararma altında perde
 	_stage = Node3D.new()
 	add_child(_stage)
 	_day_env(_stage, Vector3(-30, 160, 0))
@@ -1039,9 +1107,9 @@ func _eyup_phase() -> void:
 	Horn.yamac_yumusak = 0.0
 	World1453.build(_stage, "eyup", [Rect2(-Horn.WORLD_E, -Horn.WORLD_E, Horn.WORLD_E * 2.0, Horn.WORLD_E + 140.0)], false)
 	_build_eyup()
-	GameState.kurulum_perdesi_kapat()
 	player.global_position = Vector3(-4.0, 0.35, -8.0)
 	player.face(aksem.global_position + Vector3(0, 1.5, 0))
+	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 1.0)
 	await hud.say("SPK_NIHAT", "D31O_N_03")
 	await hud.say("SPK_DERVISH", "D31O_DV_01")
@@ -1364,11 +1432,11 @@ func _aya() -> Vector3:
 
 
 func _scaffold_phase() -> void:
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "aya", player)      # G19: siyah kararma altında perde
 	phase = "scaff"
 	if GameState.autotest:
 		print("T12_31O asama=aya surset_etkin_temiz=%s" % (SurSet.etkin == null))
 	_olc("aya")
-	GameState.kurulum_perdesi_ac(scene_file_path, "aya", true, player)      # G19: siyah kararma altında perde
 	_stage = Node3D.new()
 	add_child(_stage)
 	bcity = ByzCity.new()
@@ -1420,9 +1488,9 @@ func _scaffold_phase() -> void:
 		items.append([Transform3D(Basis(Vector3.UP, PI + randf_range(-0.4, 0.4)), Vector3(a.x - 10.0 + (i % 10) * 2.2, 0, fz + 9.0 + (i / 10) * 1.6)),
 			{"side": "C" if i % 3 == 0 else "O", "coat": [Color("6a5040"), Color("2e4a7a"), Color("e8e0d0"), Color("7a2a24")][i % 4], "hat": "turban" if i % 2 == 0 else "bork", "arm": ""}])
 	Crowd.idle_vary(Crowd.place(_stage, items), {"max_mm": 3, "turn": 0.25})
-	GameState.kurulum_perdesi_kapat()
 	player.global_position = Vector3(sx - 4.0, 0.05, fz + 6.0)
 	player.face(carpenter.global_position + Vector3(0, 1.5, 0))
+	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 1.0)
 	await hud.say("SPK_NIHAT", "D31O_N_05")
 	await hud.say("SPK_SOLDIER", "D31O_CARP_01")
