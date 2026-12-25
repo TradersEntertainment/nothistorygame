@@ -420,3 +420,239 @@ static func degnek_askisi(parent: Node3D, o: Vector3, z_duvar: float) -> void:
 		for i in 3:
 			don.silindir(ag, yol[i], yol[i + 1], 0.016 - i * 0.002, 0.014 - i * 0.002, c.lightened(0.06), 8)
 	Gemi._koy(parent, ag, Gemi._iki_yuz(), "DegnekAskisi")
+
+
+# ---------------------------------------------------------------- kör oylama 3: taş yol, kiremit sıraları, avlunun insanları
+
+const TAS_KOD := """
+shader_type spatial;
+render_mode diffuse_toon, specular_disabled;
+varying vec3 w;
+//GUR
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = w.xz + w.y * vec2(0.7, 0.3);
+	float a = gur(p * 2.1), b = gur(p * 9.0 + 4.0), c = gur(p * 38.0);
+	vec3 k = COLOR.rgb * (0.84 + 0.2 * a) * (0.88 + 0.22 * b) * (0.9 + 0.2 * c);
+	k = mix(k, k * vec3(0.62, 0.6, 0.54), smoothstep(0.7, 0.82, gur(p * 5.3 + 11.0)) * 0.55);      // oyuk ve kir
+	k = mix(k, vec3(0.33, 0.37, 0.2), smoothstep(0.62, 0.8, gur(p * 1.3 + 31.0)) * smoothstep(0.45, 0.7, b) * 0.25);      // yosun
+	ALBEDO = pow(k, vec3(1.7)) * 1.08;
+	ROUGHNESS = 0.9;
+}
+"""
+
+
+## Taş yol: eğri kesilmiş tek tek taşlar, araları toprak; dış kenarı girintili (çimin sınırı bıçak gibiydi, taşlar bulanık ve
+## iki metreydi). alanlar: [Rect2 (xz)…]; y: çimin yüksekliği
+static func tas_yol(parent: Node3D, alanlar: Array, y: float, renk: Color, tohum := 7) -> MeshInstance3D:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var uc := func(a: Vector3, b: Vector3, c: Vector3, n: Vector3, k: Color) -> void:
+		var ters := (b - a).cross(c - a).dot(n) > 0.0
+		for v: Vector3 in ([a, c, b] if ters else [a, b, c]):
+			st.set_color(k)
+			st.set_normal(n)
+			st.add_vertex(v)
+	for al: Rect2 in alanlar:
+		var uzun_x := al.size.x > al.size.y
+		var L := maxf(al.size.x, al.size.y)
+		var W := minf(al.size.x, al.size.y)
+		var s := 0.0
+		while s < L - 0.05:
+			var d := rng.randf_range(0.4, 0.66)
+			if L - s - d < 0.3:
+				d = L - s
+			var t := 0.0
+			while t < W - 0.02:
+				var e := rng.randf_range(0.42, 0.86)
+				if W - t - e < 0.34:
+					e = W - t
+				var dis0 := t < 0.01
+				var dis1 := t + e > W - 0.01
+				# kenar taşı içeri ya da dışarı taşar, bazısı eksik (yerinde ot)
+				if (dis0 or dis1) and rng.randf() < 0.07:
+					t += e
+					continue
+				var t0 := t + (rng.randf_range(-0.12, 0.1) if dis0 else 0.008)
+				var t1 := t + e - (rng.randf_range(-0.12, 0.1) if dis1 else 0.008)
+				var s0 := s + 0.008
+				var s1 := s + d - 0.008
+				var kp := 0.02 + rng.randf() * 0.045
+				var poli: Array = [Vector2(s0 + kp, t0), Vector2(s1 - kp, t0), Vector2(s1, t0 + kp), Vector2(s1, t1 - kp), Vector2(s1 - kp, t1), Vector2(s0 + kp, t1), Vector2(s0, t1 - kp), Vector2(s0, t0 + kp)]
+				var ust: Array = []
+				var alt: Array = []
+				var orta := Vector2((s0 + s1) * 0.5, (t0 + t1) * 0.5)
+				var h := y + 0.02 + rng.randf() * 0.012
+				var eg := Vector2(rng.randf_range(-0.012, 0.012), rng.randf_range(-0.012, 0.012))
+				for q: Vector2 in poli:
+					var j := q + Vector2(rng.randf_range(-0.022, 0.022), rng.randf_range(-0.022, 0.022))
+					var ic := j + (orta - j).normalized() * 0.022
+					for u: Array in [[ic, h + (ic - orta).dot(eg), ust], [j, y - 0.01, alt]]:
+						var z: Vector2 = u[0]
+						(u[2] as Array).append(Vector3(al.position.x + z.x, u[1], al.position.y + z.y) if uzun_x else Vector3(al.position.x + z.y, u[1], al.position.y + z.x))
+				var m := Vector3(al.position.x + orta.x, h, al.position.y + orta.y) if uzun_x else Vector3(al.position.x + orta.y, h, al.position.y + orta.x)
+				var k := renk.darkened(rng.randf() * 0.2).lerp(Color("b4aca0"), rng.randf() * 0.5)
+				for i in 8:
+					var i2 := (i + 1) % 8
+					uc.call(m, ust[i], ust[i2], Vector3.UP, k)
+					var yn: Vector3 = ((alt[i] as Vector3) + alt[i2] - 2.0 * m) * Vector3(1, 0, 1)
+					yn = (yn.normalized() + Vector3.UP * 0.6).normalized()
+					uc.call(ust[i], alt[i], alt[i2], yn, k.darkened(0.3))
+					uc.call(ust[i], alt[i2], ust[i2], yn, k.darkened(0.3))
+				t += e
+			s += d
+	var mi := MeshInstance3D.new()
+	mi.name = "TasYol"
+	mi.mesh = st.commit()
+	mi.material_override = _mat("tasyol", TAS_KOD)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	parent.add_child(mi)
+	return mi
+
+
+static var _kiremit_ag: ArrayMesh
+
+## Bir alaturka kiremit: aşağı doğru genişleyen yarım oluk (boyu +z, sırtı +y), alt ucunda et kalınlığı
+static func _kiremit() -> ArrayMesh:
+	if _kiremit_ag:
+		return _kiremit_ag
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const M := 6
+	for i in M:
+		var a0 := PI * i / M
+		var a1 := PI * (i + 1) / M
+		var d0 := Vector3(-cos(a0), sin(a0) * 0.86, 0)
+		var d1 := Vector3(-cos(a1), sin(a1) * 0.86, 0)
+		var u0 := d0 * 0.074
+		var u1 := d1 * 0.074
+		var b0 := d0 * 0.094 + Vector3(0, 0.012, 0.42)
+		var b1 := d1 * 0.094 + Vector3(0, 0.012, 0.42)
+		for v: Array in [[u0, d0, 1.0], [u1, d1, 1.0], [b1, d1, 1.0], [u0, d0, 1.0], [b1, d1, 1.0], [b0, d0, 1.0],
+				[b0, Vector3.BACK, 0.8], [b1, Vector3.BACK, 0.8], [b1 - d1 * 0.02, Vector3.BACK, 0.8], [b0, Vector3.BACK, 0.8], [b1 - d1 * 0.02, Vector3.BACK, 0.8], [b0 - d0 * 0.02, Vector3.BACK, 0.8],
+				[b0 - d0 * 0.02, Vector3.BACK, 0.16], [b1 - d1 * 0.02, Vector3.BACK, 0.16], [Vector3(0, 0.01, 0.37), Vector3.BACK, 0.12]]:
+			st.set_color(Color(v[2], v[2], v[2]))
+			st.set_normal((v[1] as Vector3).normalized())
+			st.add_vertex(v[0])
+	_kiremit_ag = st.commit()
+	return _kiremit_ag
+
+
+## Kırma çatı, tek tek kiremitle: dört eğim, her birinde üst üste binen kiremit sıraları, sırtlarda ve tepede mahya, saçakta tahta
+## alın. Üçgen çatının alnına da kiremit dokusu basılıydı. olcu: (x, yükseklik, z); yer: ortası (prizma gibi)
+static func kirma_cati(parent: Node3D, olcu: Vector3, yer: Vector3, renk := Color("bd7a58"), tohum := 5) -> Node3D:
+	var g := Node3D.new()
+	g.name = "KirmaCati"
+	g.position = yer
+	parent.add_child(g)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum
+	var hx := olcu.x * 0.5
+	var hz := olcu.z * 0.5
+	var hy := olcu.y * 0.5
+	var k := minf(hx, hz)      # sırtlar planda 45°
+	var tx := hx - k
+	var tz := hz - k
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var yuz := func(p: Array, n: Vector3, c: Color) -> void:
+		for i in p.size() - 2:
+			var a: Vector3 = p[0]
+			var b: Vector3 = p[i + 1]
+			var d: Vector3 = p[i + 2]
+			var ters := (b - a).cross(d - a).dot(n) > 0.0
+			for v: Vector3 in ([a, d, b] if ters else [a, b, d]):
+				st.set_color(c)
+				st.set_normal(n)
+				st.add_vertex(v)
+	var yerler: Array = []
+	var tonlar: Array = []
+	var koy := func(o: Vector3, asagi: Vector3, n: Vector3, olc: float) -> void:
+		var z := asagi.normalized()
+		var x := n.cross(z).normalized()
+		yerler.append(Transform3D(Basis(x * olc, z.cross(x).normalized() * olc, z), o))
+		var t := rng.randf()
+		tonlar.append(renk.darkened(0.3 * rng.randf()) if t < 0.7 else (renk.lightened(0.14) if t < 0.9 else renk.lerp(Color("6e6a58"), 0.55)))
+	var alt := renk.darkened(0.62)
+	for y: Array in [[Vector3(1, 0, 0), hx, hz, tz], [Vector3(-1, 0, 0), hx, hz, tz], [Vector3(0, 0, 1), hz, hx, tx], [Vector3(0, 0, -1), hz, hx, tx]]:
+		var d: Vector3 = y[0]
+		var yan := Vector3(-d.z, 0, d.x)
+		var uz: float = y[2]
+		var tp: float = y[3]
+		var sac := d * float(y[1]) + Vector3(0, -hy, 0)
+		var tepe := d * (float(y[1]) - k) + Vector3(0, hy, 0)
+		var asagi := d * k + Vector3(0, -olcu.y, 0)
+		var LL := asagi.length()
+		var n := (d * olcu.y + Vector3.UP * k).normalized()
+		yuz.call([sac - yan * uz, sac + yan * uz, tepe + yan * tp, tepe - yan * tp], n, alt)
+		# saçak alnı ve altı
+		yuz.call([sac - yan * uz, sac + yan * uz, sac + yan * uz - Vector3(0, 0.1, 0), sac - yan * uz - Vector3(0, 0.1, 0)], d, Color("4e321e"))
+		var ns := int(uz * 2.0 / 0.205)
+		var ar := uz * 2.0 / ns
+		for i in ns:
+			var u := -uz + (i + 0.5) * ar
+			var tam := clampf((uz - absf(u)) / k, 0.0, 1.0)      # bu sütunun boyu / eğimin boyu
+			var bs := LL * tam
+			var m := int(ceil(bs / 0.34))
+			for j in m:
+				var ust := bs - (j + 1) * 0.34 - 0.0      # saçaktan yukarı ölçülür
+				var s := j * 0.34 + 0.4                    # kiremidin üst ucunun saçağa uzaklığı
+				if s > bs + 0.26:
+					continue
+				var o := sac + yan * (u + rng.randf_range(-0.008, 0.008)) - asagi.normalized() * (s - 0.07) + n * (0.012 + rng.randf() * 0.006)
+				koy.call(o, asagi.rotated(n, rng.randf_range(-0.03, 0.03)), n, 1.0)
+	# Mahyalar: dört sırt ve tepe
+	for sx: float in [-1.0, 1.0]:
+		for sz: float in [-1.0, 1.0]:
+			var a := Vector3(sx * tx, hy, sz * tz)
+			var b := Vector3(sx * hx, -hy, sz * hz)
+			var v := b - a
+			var n := v.cross(Vector3(-sz * sx * v.z * sx, 0, v.x * sz * sx)).normalized()
+			n = (Vector3.UP - v.normalized() * v.normalized().dot(Vector3.UP)).normalized()
+			var boyu := v.length() - 0.38      # son mahya saçak köşesinde biter (havada dışarı taşıyordu)
+			var m := int(boyu / 0.33)
+			for j in m + 1:
+				koy.call(a + v.normalized() * (boyu * j / m) + n * 0.055, v, n, 1.4)
+	var tv := Vector3(0, 0, tz * 2.0) if tz > tx else Vector3(tx * 2.0, 0, 0)
+	var tm := int(tv.length() / 0.33)
+	for j in tm:
+		koy.call(Vector3(0, hy + 0.05, 0) - tv * 0.5 + tv * (float(j) / tm), tv, Vector3.UP, 1.45)
+	yuz.call([Vector3(-hx, -hy - 0.1, -hz), Vector3(hx, -hy - 0.1, -hz), Vector3(hx, -hy - 0.1, hz), Vector3(-hx, -hy - 0.1, hz)], Vector3.DOWN, Color("5a3c24"))
+	var govde := MeshInstance3D.new()
+	govde.name = "CatiAlti"
+	govde.mesh = st.commit()
+	govde.material_override = _mat("cati", TAS_KOD.replace("vec3(0.33, 0.37, 0.2)", "k"))
+	g.add_child(govde)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = _kiremit()
+	mm.instance_count = yerler.size()
+	for i in yerler.size():
+		mm.set_instance_transform(i, yerler[i])
+		mm.set_instance_color(i, tonlar[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Kiremitler"
+	mi.multimesh = mm
+	mi.material_override = _mat("cati", TAS_KOD.replace("vec3(0.33, 0.37, 0.2)", "k"))
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.add_child(mi)
+	return g
+
+
+## Avlunun insanları: çimde kilimde karşılıklı ders çalışan iki talebe, lale tarhını çapalayan bahçıvan, yolu süpüren hizmetkâr, seki
+## başında konuşan iki lala. Hepsi donmuş kalabalık ağı (iş yükü yok)
+static func avlu_kisileri(parent: Node3D) -> void:
+	var Crowd: GDScript = load("res://scripts/npc/crowd.gd")
+	var bak := func(p: Vector3, y: Vector3) -> Transform3D: return Transform3D(Basis(Vector3.UP, atan2(y.x, y.z)), p)
+	var l: Array = []
+	for k: Array in [
+			[Vector3(-5.9, 0.03, 4.4), Vector3(1, 0, 0.1), "turban", "", "sit_ground", Color("2e6a4a")], [Vector3(-4.5, 0.03, 4.5), Vector3(-1, 0, -0.1), "turban", "", "sit_ground", Color("2f5fa8")],
+			[Vector3(10.7, 0, -9.3), Vector3(1, 0, 0), "turban", "tool:shovel", "dig", Color("8a6a4a")],
+			[Vector3(1.55, 0, -13.2), Vector3(-1, 0, 0.3), "turban", "tool:broom", "sweep", Color("6a4a3a")],
+			[Vector3(-6.6, 0, -6.6), Vector3(1, 0, 0.35), "turban", "", "sohbet_el", Color("7a2e4a")], [Vector3(-5.5, 0, -6.2), Vector3(-1, 0, -0.35), "turban", "", "hands_behind", Color("3a5a6a")]]:
+		l.append([bak.call(k[0], k[1]), {"side": "O", "coat": k[5], "hat": k[2], "arm": k[3], "pose": k[4]}])
+	Crowd.place(parent, l, true, true)

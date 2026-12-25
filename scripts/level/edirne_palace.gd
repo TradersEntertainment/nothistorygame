@@ -1208,18 +1208,32 @@ func _zemin() -> void:
 	_asinma = Zemin.asinma_baslat(self, Rect2(_w(-WALL_X, WALL_Z0), Vector2(WALL_X * 2.0, WALL_Z1 - WALL_Z0)), 0.25, cm)
 	# Taş yollar: havuzdan dört yöne; havuz çevresi döşeme. Yollar havuz döşemesinin kenarında başlar (üst üste binen eş
 	# düzlemli levha yok). Kenarlarında çiğnenmiş çim şeridi.
-	var tas := Zemin.doseme_kir(EdirneDoku.kabuk(C_PATH, "flagstone").duplicate() as StandardMaterial3D)
+	var taslar: Array = []
 	for p: Array in [[Vector3(0, 0.004, 8.0), Vector3(2.0, 0.02, 9.0)], [Vector3(0, 0.004, -11.0), Vector3(2.0, 0.02, 15.0)],
 			[Vector3(9.25, 0.004, 1.0), Vector3(9.5, 0.02, 2.0)], [Vector3(-9.25, 0.004, -1.0), Vector3(9.5, 0.02, 2.0)],
 			# havuz çevresi: kenar taşlarının dışında dört şerit (havuzun içi dip düzlemi)
 			[Vector3(0, 0.004, 2.775), Vector3(POOL_SIZE.x + 3.0, 0.02, 1.45)], [Vector3(0, 0.004, -2.775), Vector3(POOL_SIZE.x + 3.0, 0.02, 1.45)],
 			[Vector3(3.775, 0.004, 0), Vector3(1.45, 0.02, 4.1)], [Vector3(-3.775, 0.004, 0), Vector3(1.45, 0.02, 4.1)]]:
-		var b := Props.box(self, p[1], p[0], C_PATH)
-		b.material_override = tas
-		b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var c: Vector3 = p[0]
 		var s: Vector3 = p[1]
+		taslar.append(Rect2(c.x - s.x * 0.5, c.z - s.z * 0.5, s.x, s.z))
+		if s.x > s.z:      # taşların arası ve kenarı: basılmış toprak
+			_asin_cizgi(Vector2(c.x - s.x * 0.5, c.z), Vector2(c.x + s.x * 0.5, c.z), s.z + 0.3, Zemin.YOL, 1.0)
+		else:
+			_asin_cizgi(Vector2(c.x, c.z - s.z * 0.5), Vector2(c.x, c.z + s.z * 0.5), s.x + 0.3, Zemin.YOL, 1.0)
 		_asin_kutu(Vector2(c.x, c.z), Vector2(s.x * 0.5, s.z * 0.5), 0.35)
+	Kosk.tas_yol(self, taslar, 0.0, C_PATH.darkened(0.08))
+	var duz := func(_x: float, _z: float) -> float: return 0.0
+	var cimde := func(pay: float) -> Callable:
+		return func(x: float, z: float) -> bool:
+			for r: Rect2 in taslar:
+				if r.grow(pay).has_point(Vector2(x, z)):
+					return false
+			return not Rect2(-POOL_SIZE.x * 0.5 - 0.3, -POOL_SIZE.y * 0.5 - 0.3, POOL_SIZE.x + 0.6, POOL_SIZE.y + 0.6).has_point(Vector2(x, z)) and not (x > LIB.x - 5.2 and absf(z - LIB.z) < 5.2) and not (z > 11.0 and absf(x) < 5.6) and Vector2(x - READ_SPOT.x, z - READ_SPOT.z).length() > 1.9 and Vector2(x + 5.2, z - 4.45).length() > 1.7
+	# Çim üç boyutlu: yol kenarlarında sık, açıkta seyrek ot tutamı
+	Nature.ground_detail(self, Rect2(-14.0, -14.0, 28.0, 25.0), "grass", 7.0, 1441, duz, cimde.call(0.05), 7000)
+	for r: Rect2 in taslar:
+		Nature.ground_detail(self, r.grow(0.28), "grass", 9.0, 1442 + int(r.position.x * 3.0 + r.position.y), duz, cimde.call(-0.06), 900)
 	# Yürüme çizgileri: kütüphane köşkünden avluya (şehzadenin yolu), kapıdan havuza
 	_asin_cizgi(Vector2(12.4, 1.0), Vector2(6.5, -3.8), 1.0, Zemin.YOL, 0.55)
 	_asin_cizgi(Vector2(6.5, -3.8), Vector2(-5.0, -3.8), 1.0, Zemin.YOL, 0.45)
@@ -1494,6 +1508,17 @@ func _bahce() -> void:
 		var hb := _kati(hz, hc + Vector3(0, hz.y * 0.5, 0))
 		hb.set_meta("no_climb", true)
 	LoadingScreen.nabiz("edirne_simsir")
+	if not Scenery.HALK0:
+		Kosk.avlu_kisileri(self)
+		var kl := _koy("otag_ici_hali2", Vector3(-5.2, 0, 4.45), 90.0, {"carpan": 1.8 / 6.0, "kat": "kumas", "gomme": -0.003})
+		if kl:
+			kl.scale = Vector3(1.0, 0.02 / maxf(_olcu("otag_ici_hali2", {"carpan": 1.8 / 6.0}).y, 0.001), 1.0)
+		_koy("otag_ici_rahle", Vector3(-5.2, 0.02, 4.45), 90.0, {"uyum": "boy", "boy": 0.35, "kat": "ahsap", "gomme": 0.0})
+		var dt := Dressing.new(1444)
+		dt.at(Vector3(7.1, 0, -4.75), 0.3).amphora(Vector3.ZERO)
+		dt.at(Vector3(7.6, 0, -4.6), 1.2).amphora(Vector3.ZERO)
+		dt.at(Vector3(11.0, 0, -8.2), 0.7).amphora(Vector3.ZERO)
+		dt.build(self)
 	# Taş sekiler: havuza bakan iki seki
 	for bx: float in [-7.8, 7.8]:
 		_koy("edirne_tas_seki", Vector3(bx, 0, -5.6), SEKI_YAW, {"kat": "tas", "gomme": 0.04})
@@ -1602,7 +1627,7 @@ func _dershane_yeni() -> void:
 		Kosk.dikme(ks, ts, c + Vector3(s * 1.6, FLOOR_H, -hz + 0.2), 3.15, Vector3.RIGHT, Color("6a4527"))
 	EdirneDoku.kutu(self, Vector3(DERS_SIZE.x + 1.6, 0.3, DERS_SIZE.y + 1.6), c + Vector3(0, FLOOR_H + 3.3, 0), C_WOOD_DARK, "wood")
 	Kosk.dikme_kur(self, ks, ts)
-	EdirneDoku.cati(self, Vector3(DERS_SIZE.x + 2.0, 1.4, DERS_SIZE.y + 2.0), c + Vector3(0, FLOOR_H + 4.15, 0)).material_override = Props.cati_mat()      # oluklu kiremit ağı zaten var; düz boya örtüyordu
+	Kosk.kirma_cati(self, Vector3(DERS_SIZE.x + 2.0, 1.7, DERS_SIZE.y + 2.0), c + Vector3(0, FLOOR_H + 4.3, 0))      # oluklu kiremit ağı zaten var; düz boya örtüyordu
 	# Basamak (güney): kesme taş
 	EdirneDoku.kati(self, Vector3(2.4, FLOOR_H * 0.5, 0.5), c + Vector3(0, FLOOR_H * 0.25, -hz - 0.25), C_STONE, "ashlar")
 	_asin_kutu(Vector2(c.x, c.z), Vector2(hx, hz), 0.9)
@@ -1700,7 +1725,7 @@ func _kutuphane() -> void:
 		Kosk.dikme(ks, ts, c + Vector3(-hx + 0.15, fy, s * (hz - 0.15)), LIB_H - 0.3, Vector3.BACK, Color("6a4527"), s > 0.0, s < 0.0)
 	Kosk.dikme_kur(self, ks, ts)
 	EdirneDoku.kutu(self, Vector3(LIB_SIZE.x + 1.4, 0.3, LIB_SIZE.y + 1.4), c + Vector3(0, fy + LIB_H + 0.1, 0), C_WOOD_DARK, "wood")
-	EdirneDoku.cati(self, Vector3(LIB_SIZE.x + 1.8, 1.4, LIB_SIZE.y + 1.8), c + Vector3(0, fy + LIB_H + 0.95, 0), Vector3(0, 90, 0)).material_override = Props.cati_mat()
+	Kosk.kirma_cati(self, Vector3(LIB_SIZE.x + 1.8, 1.7, LIB_SIZE.y + 1.8), c + Vector3(0, fy + LIB_H + 1.1, 0), Color("bd7a58"), 6)
 	EdirneDoku.kutu(self, Vector3(0.2, 0.3, LIB_SIZE.y - 0.6), Vector3(x0 + 0.1, fy + LIB_H - 0.15, c.z), C_WOOD_DARK, "wood")
 	_asin_kutu(Vector2(c.x, c.z), Vector2(hx, hz), 0.9)
 	# Boyalı tavan ve madalyon
