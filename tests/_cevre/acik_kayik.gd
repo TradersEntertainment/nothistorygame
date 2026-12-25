@@ -427,12 +427,14 @@ func duvar(boy: Vector3, yer: Vector3) -> StaticBody3D:
 
 ## Eski dünyanın şehir kıyısı: derinlik görünen toprağı bilir, iskele surun dibine değil rıhtımın önüne kurulur
 func kiyi_dene() -> void:
+	var eski := SiegeField.world_on
+	SiegeField.world_on = true      # dünya kurulu sayılsın: kıyının suya inişi yalnız o zaman hesaplanır
 	var g := Kayik.ortam_eski(World1453.region("galata"))
 	var l: Array = []
 	for x: float in [-80.0, -34.0, 0.0, 30.0]:
 		l.append(snappedf(Kayik.kiyi_bul(g, Vector3(x, 0, 60), Vector3(0, 0, 1), 700.0).z, 0.1))
 	de("şehir kıyısı surun önünde", l.max() < 206.0 and l.min() > 140.0, "kıyı z %s (sur 213)" % [l])
-	for z: float in [-1200.0, -1285.0, -1322.0, -900.0, -500.0]:
+	for z: float in [-1285.0, -900.0, -500.0]:
 		var satir := ""
 		for x in range(-790, -699, 6):
 			satir += " %d:%.1f" % [x, HornWorld.kiyi_surf(x, z)]
@@ -441,11 +443,13 @@ func kiyi_dene() -> void:
 	for i in 1000:
 		g.der(-34.0 + (i % 40) * 0.1, 185.0)
 	print("DERINLIK kıyıda %.4f ms" % ((Time.get_ticks_usec() - t0) / 1000000.0))
+	SiegeField.world_on = eski
 
 
 func onarim(k: Kayik, c: Kayik) -> void:
 	kiyi_dene()
 	if "kiyi" in OS.get_cmdline_user_args():
+		print("SONUC tamam=%d hata=%d" % [ok, kotu])
 		get_tree().quit()
 		return
 	var ww := SahteYuru.new()
