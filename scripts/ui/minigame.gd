@@ -397,6 +397,7 @@ func _el_kaldir(pl: Player) -> void:
 
 ## Bölümün göstergeleri (hedef, küçük harita, çanta) oyun bitene dek görünmez; seçim ve altyazı kutusuna dokunulmaz
 func _hud_sus(hud: Node) -> void:
+	_on_ac()
 	if hud == null:
 		return
 	for c in hud.get_children():
@@ -404,6 +405,43 @@ func _hud_sus(hud: Node) -> void:
 			(c as CanvasItem).visible = false
 			if not c in _hud_gizli:
 				_hud_gizli.append(c)
+
+
+## Oyunun önü açık kalır (her karede): elde tutulan tespit makinesi iner (kartların arkasından beyaz kutu çıkıyordu),
+## kamerayla iş arasına giren yaya geçene dek görünmez (börklü yeniçeri kepçenin önünde duruyordu).
+var _on_gizli: Array = []
+var _on_yayasiz := true      # false: yayaya dokunma (okçuluk: Hasan ve talimdekiler zaten kenarda)
+
+
+func _on_ac() -> void:
+	if _kok == null or not is_inside_tree():
+		return
+	var pl := get_tree().get_first_node_in_group("player") as Player
+	if pl and pl._cam and is_instance_valid(pl._cam) and pl._cam.visible:
+		_gizle(pl._cam)
+	if not _on_yayasiz or Engine.get_process_frames() % 5 != 0:
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var ileri := (-cam.global_basis.z * Vector3(1, 0, 1)).normalized()
+	for grup in ["persons", "soldiers", "persons_hikmet"]:
+		for n: Node3D in get_tree().get_nodes_in_group(grup):
+			var gizli := n in _on_gizli
+			if not gizli and (not n.visible or _kok.is_ancestor_of(n) or n == get("_kisi")):
+				continue
+			var v := (n.global_position - cam.global_position) * Vector3(1, 0, 1)
+			var u := v.dot(ileri)
+			var yan := (v - ileri * u).length()
+			var pay := 0.35 if gizli else 0.0
+			var onde := u > -0.45 - pay and u < 1.6 + pay and yan < 0.55 + maxf(u, 0.0) * 0.45 + pay and absf(n.global_position.y - cam.global_position.y) < 3.4
+			if onde and not gizli:
+				_gizle(n)
+				_on_gizli.append(n)
+			elif gizli and not onde:
+				n.visible = true
+				_on_gizli.erase(n)
+				_gizli.erase(n)
 
 
 func _gizle(n: Node3D) -> void:
@@ -422,6 +460,7 @@ func _sahne_topla() -> void:
 		if is_instance_valid(n):
 			n.visible = true
 	_gizli.clear()
+	_on_gizli.clear()
 	_hud_gizli.clear()
 	if is_instance_valid(_kok):
 		_kok.queue_free()

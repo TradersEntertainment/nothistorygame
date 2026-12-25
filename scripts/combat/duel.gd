@@ -1566,6 +1566,7 @@ func _killcam_begin(e: Duelist, dir: Vector3) -> bool:
 	if hud:
 		_fin_hud_cine = hud.cinematic
 		hud.set_cinematic(true)
+		hud.bitirici = true
 	visible = false
 	if sword_pivot:
 		sword_pivot.visible = false
@@ -1695,6 +1696,8 @@ func _end_killcam() -> void:
 	if not killcam:
 		return
 	killcam = false
+	if _hud():
+		_hud().bitirici = false
 	var pl_ok := player != null and is_instance_valid(player)
 	if _fin_cam and is_instance_valid(_fin_cam):
 		# Kamerayı yalnız hâlâ bizimkiyse geri ver (bölüm bu arada kendi kamerasına geçtiyse dokunma)

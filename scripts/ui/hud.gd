@@ -588,6 +588,19 @@ var dovus := false:
 		_dovus_tw.tween_property(_objective_box, "position:y", 96.0 if v else 70.0, 0.25)
 
 
+## Bitirici kamerası: hedef kutusu ve bildirimler çekilir; bu sırada gelen bildirim kamera dönünce çıkar
+var bitirici := false:
+	set(v):
+		if v == bitirici:
+			return
+		bitirici = v
+		if _objective_box:
+			_objective_box.modulate.a = 0.0 if v else 1.0
+		for t in _toasts:
+			if is_instance_valid(t):
+				t.visible = not v
+
+
 ## Mini oyun sürerken telsiz seçimi gelirse oyun bekler: 1–4 hem teklif hem seçenekti
 func _mini_bekle() -> void:
 	for m in get_tree().get_nodes_in_group("mini_oyun"):
@@ -1775,6 +1788,8 @@ var _toasts: Array[Control] = []
 
 ## Sağ üstte rozet; aynı anda birden çoksa alt alta dizilir.
 func _toast(text: String, color: Color, seconds: float, _y := 90.0) -> void:
+	while bitirici and is_inside_tree():
+		await get_tree().process_frame
 	var p := _panel()
 	var l := _label(text, 20, color)
 	# Uzun bildirim ("… verildi: Ayasofya'da saray halkının arasında; …") satıra bölünür

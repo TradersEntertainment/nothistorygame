@@ -181,15 +181,15 @@ func _draw() -> void:
 		G.oluk(self, r)
 		G.bolge(self, r, clampf(target * 0.5 + 0.5 - band * 0.5, 0.0, 1.0), clampf(target * 0.5 + 0.5 + band * 0.5, 0.0, 1.0), G.YESIL, 0.9 if tam else 0.2)
 		G.ibre(self, r, r.position.x + r.size.x * (aim * 0.5 + 0.5), G.KREM.lerp(G.ALTIN, float(tam)), 0.4 if tam else 0.0)
-		G.yazi(self, font, r.position + Vector2(-100, -24), tr("UI_GUN_AIM_HINT"), 18, G.KREM, r.size.x + 200.0)
+		G.yazi(self, font, r.position + Vector2(-100, -24), GameState.pad_text(tr("UI_GUN_AIM_HINT")), 18, G.KREM, r.size.x + 200.0)
 	else:
-		G.yazi(self, font, Vector2(vs.x * 0.5 - 300, vs.y * 0.66 - 4.0 * _bas), tr("UI_GUN_PRESS"), 21, G.KREM.lerp(G.ALTIN, _bas), 600.0)
+		G.yazi(self, font, Vector2(vs.x * 0.5 - 300, vs.y * 0.66 - 4.0 * _bas), GameState.pad_text(tr("UI_GUN_PRESS")), 21, G.KREM.lerp(G.ALTIN, _bas), 600.0)
 
 
 ## Elle doldurma: şu anki adımın ipucu, sıkıştırma ritim çubuğu, nişanda yükseklik/yön, isabet bilgisi.
 func _draw_crew(font: Font, vs: Vector2) -> void:
 	if crew.state == "aim" and crew._aiming:
-		G.yazi(self, font, Vector2(vs.x * 0.5 - 420, vs.y * 0.74), crew.hint(), 20, G.KREM, 840.0)
+		G.yazi(self, font, Vector2(vs.x * 0.5 - 420, vs.y * 0.74), GameState.pad_text(crew.hint()), 20, G.KREM, 840.0)
 	if crew.state == "ram" and crew.carrying == "rammer":
 		var r := Rect2(Vector2(vs.x * 0.5 - 200, vs.y * 0.64), Vector2(400, 18))
 		G.oluk(self, r)

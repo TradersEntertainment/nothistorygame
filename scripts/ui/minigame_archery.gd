@@ -139,6 +139,7 @@ func _sahne_kur() -> void:
 			alan = b as Node3D
 	_kok = Node3D.new()
 	_kok.name = "OkOyunu"
+	_on_yayasiz = false
 	ev.add_child(_kok)
 	if alan:
 		var xf := (alan.get_parent() as Node3D).global_transform.orthonormalized()
