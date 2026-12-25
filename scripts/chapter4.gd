@@ -957,9 +957,25 @@ func _soz_gec() -> void:
 
 ## Kapıda ad koyma: tavuk düştüğü yerde, oyuncunun önünde durur; söz bitince peşine takılır
 func _ad_koy() -> void:
+	var c := sinerji
+	var y0 := c.position.y
+	var d := player.global_position - c.global_position
+	c.rotation.y = atan2(d.x, d.z)
+	# Üç kez kanat çırpıp zıplar: yerde dururken altyazı kutusunun ardında kalıyordu
+	c.flapping = true
+	var tw := c.create_tween().set_loops(3)
+	tw.tween_property(c, "position:y", y0 + 0.75, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(c, "position:y", y0, 0.24).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	tw.tween_interval(0.45)
+	tw.finished.connect(func() -> void: c.flapping = false)
 	await hud.say_chain([["SPK_TOLGA", "D4B_T_SINERJI"]])
-	if is_instance_valid(sinerji) and _outcome == "":
-		sinerji.follow = player
+	if not is_instance_valid(c):
+		return
+	tw.kill()
+	c.flapping = false
+	if _outcome == "":
+		c.position.y = y0
+		c.follow = player
 
 
 ## Tavuğun adı söylendi, sesin son yarım saniyesi: kararma sözün ardındaki soluğu beklemez
