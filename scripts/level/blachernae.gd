@@ -587,6 +587,8 @@ func night_assault(skip: Array, ottoman_side := true) -> void:
 		# Bölümün kendi zemini (x ±70, z 65,8'e dek) düz; ötesi dünyanın inip çıkan arazisi: ordu y 0'da kurulunca güney
 		# ucundakiler toprağa gömülü, kuzey ucundakiler havadaydı
 		var kay := World1453.region("blachernae").origin
+		for ky: Rect2 in SiegeField.KUYU_YERI:
+			army.ates_bos.append(Rect2(ky.position - Vector2(kay.x, kay.z), ky.size).grow(0.5))
 		army.ground = func(gx2: float, gz2: float) -> float:
 			return 0.0 if absf(gx2) <= 70.0 and gz2 <= WALL_Z1 + 61.2 else SiegeField.surf(gx2 + kay.x, gz2 + kay.z)
 	army.wall_z = WALL_Z1

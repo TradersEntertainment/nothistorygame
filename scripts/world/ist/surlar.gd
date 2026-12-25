@@ -973,7 +973,13 @@ static func _ic_gecit_tas(ag: Object, px: float, zi0: float, zi1: float, rng: Ra
 	var harc := Color(0.33, 0.30, 0.26, KESME_A)
 	for sx: float in [-1.0, 1.0]:
 		var xh := px + sx * (r - 0.003)
-		ag.quad(Vector3(xh, -0.02, z1), Vector3(xh, -0.02, z0), Vector3(xh, hs, z0), Vector3(xh, hs, z1), Vector3(-sx, 0, 0), harc)
+		ag.quad(Vector3(xh, -0.02, z1), Vector3(xh, -0.02, z0), Vector3(xh, hs + 0.008, z0), Vector3(xh, hs + 0.008, z1), Vector3(-sx, 0, 0), harc)
+		for hk in 3:      # tonozun üzengisinde de: oradaki derzden açıklığın dik kesimi görünüyordu
+			var h0 := 0.008 + hk * 0.045
+			var h1 := h0 + 0.045
+			var x0 := px + sx * minf(sqrt(r * r - h0 * h0) + 0.0005, r - 0.0005)
+			var x1 := px + sx * minf(sqrt(r * r - h1 * h1) + 0.0005, r - 0.0005)
+			ag.quad(Vector3(x0, hs + h0, z1), Vector3(x0, hs + h0, z0), Vector3(x1, hs + h1, z0), Vector3(x1, hs + h1, z1), Vector3(-sx, 0, 0), harc)
 		var y := -0.02
 		while y < hs - 0.02:
 			var hh := minf(rng.randf_range(0.27, 0.38), hs - y)

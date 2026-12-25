@@ -34,6 +34,7 @@ const GORUS := 40.0          # bundan uzakta karanlık: orada belirip kaybolmak 
 const COATS := [Color("d8cfb8"), Color("8a3a2e"), Color("6a5a48"), Color("3e4c68"), Color("b3262d"), Color("2e6a3a")]
 const HATS := ["bork", "bork", "turban", "helmet", "bork", "turban"]
 
+var ates_bos: Array = []      # Rect2: arkadaki büyük ateşlerin düşmeyeceği yer (lağım kuyusunun ağzı)
 var _run: Array = []          # [from, to, speed, phase(0..1), bekleme(sn; >0 sur dibinde çömelmiş), yön (1 sura, −1 geri), dönüş açısı]
 ## [[ağ: a, m, b, çömelik], [indeks], meşaleli, [düğüm…]]. Sıkı yerleşim (PoseCrew gibi): kişi yalnız kendi pozunun ağında,
 ## ilk visible_instance_count yuvada; boş ağ çizilmez. Eskiden herkes dört ağda birden çiziliyordu (üçü 1 mm'ye küçük, y −200'de).
@@ -245,7 +246,9 @@ func _fires() -> void:
 	while x < field.end.x - 10.0:
 		var p := Vector3(x + rng.randf_range(-4.0, 4.0), 0, field.end.y - rng.randf_range(2.0, 10.0))
 		p.y = ground.call(p.x, p.z)
-		if n % 3 == 0:
+		if ates_bos.any(func(r: Rect2) -> bool: return r.has_point(Vector2(p.x, p.z))):
+			pass
+		elif n % 3 == 0:
 			Night.campfire(self, p, 1.4)
 		else:
 			Night.campfire(self, p, 1.9).queue_free()      # odunu, taşı, közü var; gerçek ışık yalnız üçte birinde
