@@ -424,6 +424,350 @@ static func degnek_askisi(parent: Node3D, o: Vector3, z_duvar: float) -> void:
 
 # ---------------------------------------------------------------- kör oylama 3: taş yol, kiremit sıraları, avlunun insanları
 
+# ---------------------------------------------------------------- şimşir çit, sarmaşık, avlu duvarı
+
+const YAPRAK_KOD := """
+shader_type spatial;
+render_mode cull_disabled, diffuse_lambert_wrap, specular_disabled;
+varying float dip;
+void vertex() {
+	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	dip = length(VERTEX);
+	VERTEX.xy += 0.0035 * sin(TIME * 1.7 + w.x * 3.0 + w.zx * 2.0) * smoothstep(0.0, 0.06, dip);
+}
+void fragment() {
+	if (!FRONT_FACING) { NORMAL = -NORMAL; }
+	ALBEDO = COLOR.rgb * mix(0.55, 1.12, smoothstep(0.0, 0.065, dip));      // sürgünün dibi gölgede
+	BACKLIGHT = COLOR.rgb * 0.35;
+	ROUGHNESS = 0.85;
+}
+"""
+
+static var _yaprak_ag := {}
+
+## tur 0: şimşir sürgünü (küçük oval yapraklar, +z'ye uzar), tur 1: beş loplu sarmaşık yaprağı (yüzü +z)
+static func _yaprak(tur: int) -> ArrayMesh:
+	if _yaprak_ag.has(tur):
+		return _yaprak_ag[tur]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var uc := func(a: Vector3, b: Vector3, c: Vector3) -> void:
+		var n := (b - a).cross(c - a).normalized()
+		if n.z < 0.0:
+			n = -n
+		n = (n * 0.45 + Vector3(0, 0, 1)).normalized()
+		for v: Vector3 in [a, b, c]:
+			st.set_normal((n + Vector3(v.x, v.y, 0) * 4.0).normalized())
+			st.set_color(Color.WHITE)
+			st.add_vertex(v)
+	if tur == 0:
+		for k in 7:
+			var a := k * 2.4
+			var egim := 0.95 - 0.13 * k
+			var d := Vector3(cos(a) * sin(egim), sin(a) * sin(egim), cos(egim))
+			var yan := d.cross(Vector3(0, 0, 1)).normalized() if k < 6 else Vector3.RIGHT
+			var o := Vector3(0, 0, 0.004 * k)
+			var L := 0.05 + 0.006 * (k % 3)
+			var or_ := o + d * L * 0.5 - Vector3(0, 0, 0.006)
+			uc.call(o, or_ + yan * 0.017, o + d * L)
+			uc.call(o, o + d * L, or_ - yan * 0.017)
+	else:
+		var p := [Vector2(0, -0.045), Vector2(0.034, -0.052), Vector2(0.03, -0.02), Vector2(0.066, 0.004), Vector2(0.03, 0.018), Vector2(0, 0.082),
+			Vector2(-0.03, 0.018), Vector2(-0.066, 0.004), Vector2(-0.03, -0.02), Vector2(-0.034, -0.052)]
+		for k in p.size():
+			var a: Vector2 = p[k]
+			var b: Vector2 = p[(k + 1) % p.size()]
+			uc.call(Vector3(0, 0, 0.012), Vector3(a.x, a.y, -absf(a.x) * 0.22), Vector3(b.x, b.y, -absf(b.x) * 0.22))
+	_yaprak_ag[tur] = st.commit()
+	return _yaprak_ag[tur]
+
+
+static func _yaprak_kumesi(parent: Node3D, tur: int, xf: Array, rk: Array, ad: String, uzak := 0.0) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = _yaprak(tur)
+	mm.instance_count = xf.size()
+	for i in xf.size():
+		mm.set_instance_transform(i, xf[i])
+		mm.set_instance_color(i, (rk[i] as Color).srgb_to_linear())
+	var mi := MultiMeshInstance3D.new()
+	mi.name = ad
+	mi.multimesh = mm
+	mi.material_override = _mat("yaprak", YAPRAK_KOD)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	if uzak > 0.0:
+		mi.visibility_range_end = uzak
+	parent.add_child(mi)
+
+
+## Budanmış şimşir çit (pürüzsüz yeşil boruydu): makasla düzlenmiş köşeli kesit, dışı tek tek yaprak sürgünü; yer yer seyrelmiş,
+## içinden dalları görünen boşluklar. c: tabanın ortası, boy: (x, yükseklik, z), uzun kenar çitin yönü
+static func cit(parent: Node3D, c: Vector3, boy: Vector3, tohum := 1) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 6100 + tohum
+	var L := maxf(boy.x, boy.z)
+	var hw := minf(boy.x, boy.z) * 0.5
+	var u := Vector3.RIGHT if boy.x > boy.z else Vector3.BACK
+	var v := Vector3(u.z, 0, -u.x)
+	var bos: Array = []      # [yer, yarı en, derinlik]
+	for k in maxi(1, int(round(L / 2.6))):
+		bos.append([rn.randf_range(0.7, L - 0.7), rn.randf_range(0.1, 0.24), rn.randf_range(0.55, 1.0)])
+	var doluluk := func(s: float) -> float:
+		var d := 1.0
+		for b: Array in bos:
+			d = minf(d, 1.0 - float(b[2]) * (1.0 - smoothstep(float(b[1]) * 0.45, float(b[1]) * 1.5, absf(s - float(b[0])))))
+		return d
+	var kesit := func(s: float) -> Array:      # [Vector2(yan, y)…] soldan dibe, tepeden sağa
+		var d: float = doluluk.call(s)
+		var uca := smoothstep(0.0, 0.1, minf(s, L - s))
+		var w := hw * lerpf(0.42, 0.93 + 0.05 * sin(s * 2.3 + tohum) + 0.03 * sin(s * 7.1), d) * lerpf(0.86, 1.0, uca)
+		var h := boy.y * lerpf(0.5, 1.0 + 0.035 * sin(s * 1.7 + tohum * 2.0) + 0.02 * sin(s * 5.3), d) * lerpf(0.95, 1.0, uca)
+		return [Vector2(-w * 0.72, 0.05), Vector2(-w * 0.96, 0.16), Vector2(-w, h - 0.05), Vector2(-w + 0.045, h), Vector2(w - 0.045, h), Vector2(w, h - 0.05), Vector2(w * 0.96, 0.16), Vector2(w * 0.72, 0.05)]
+	var bas := c - u * L * 0.5
+	var ag := Gemi.Ag.new()
+	var ns := int(L / 0.12) + 1
+	for i in ns + 1:
+		var s := L * i / ns
+		var ks: Array = kesit.call(s)
+		for q: Vector2 in ks:
+			ag.v.append(bas + u * s + v * q.x * 0.86 + Vector3(0, q.y * 0.94, 0))
+			ag.n.append((v * q.x * 3.0 + Vector3(0, q.y - boy.y * 0.4, 0)).normalized())
+			ag.c.append(Color("0c1408").lightened(0.03 * rn.randf()))      # yaprakların arası: gölge (açıkken pürüzsüz boru görünüyordu)
+			ag.u.append(Vector2(s, q.y))
+	ag.izgara(0, ns + 1, 8, false)
+	for uc in 2:      # uçların kapağı
+		var i0: int = 0 if uc == 0 else ns * 8
+		var o: int = ag.v.size()
+		ag.v.append(bas + u * (0.0 if uc == 0 else L) + Vector3(0, boy.y * 0.45, 0))
+		ag.n.append(-u if uc == 0 else u)
+		ag.c.append(Color("0c1408"))
+		ag.u.append(Vector2.ZERO)
+		for k in 8:
+			ag.i.append_array(PackedInt32Array([o, i0 + k, i0 + (k + 1) % 8]))
+	for b: Array in bos:      # boşlukta görünen gövdeler
+		for k in 5:
+			var s0 := float(b[0]) + rn.randf_range(-0.16, 0.16)
+			var p0 := bas + u * s0 + v * rn.randf_range(-0.04, 0.04)
+			_cubuk(ag, p0 - Vector3(0, 0.05, 0), p0 + Vector3(0, 0.42, 0) + v * rn.randf_range(-0.12, 0.12) + u * rn.randf_range(-0.1, 0.1), 0.011, Color("5b4a33"))
+	var gv: MeshInstance3D = Gemi._koy(parent, ag, Gemi._iki_yuz(), "CitGovde")
+	gv.set_meta("no_walk", true)
+	var xf: Array = []
+	var rk: Array = []
+	var say := int(L * 300.0)
+	var yeni := Color("7d9a45")
+	for k in say + 60:
+		var uca: bool = k >= say
+		var s := rn.randf() * L if not uca else (0.0 if k % 2 == 0 else L)
+		var d: float = doluluk.call(s)
+		if not uca and rn.randf() > lerpf(0.4, 1.0, d):
+			continue
+		var ks: Array = kesit.call(s)
+		var p: Vector2
+		var n: Vector3
+		if uca:
+			var w: float = (ks[5] as Vector2).x
+			p = Vector2(rn.randf_range(-w, w), rn.randf_range(0.08, (ks[3] as Vector2).y))
+			n = -u if s == 0.0 else u
+		else:
+			var t := rn.randf()      # yanlar ve tepe, boylarıyla orantılı
+			if t < 0.42:
+				var y := rn.randf_range(0.06, (ks[2] as Vector2).y)
+				p = Vector2((ks[2] as Vector2).x * lerpf(0.8, 1.0, smoothstep(0.05, 0.2, y)), y)
+				n = -v
+			elif t < 0.84:
+				var y := rn.randf_range(0.06, (ks[5] as Vector2).y)
+				p = Vector2((ks[5] as Vector2).x * lerpf(0.8, 1.0, smoothstep(0.05, 0.2, y)), y)
+				n = v
+			else:
+				p = Vector2(lerpf((ks[2] as Vector2).x, (ks[5] as Vector2).x, rn.randf()), (ks[3] as Vector2).y)
+				n = Vector3.UP
+		var yon := (n + Vector3(rn.randfn(0.0, 0.42), rn.randfn(0.12, 0.38), rn.randfn(0.0, 0.42))).normalized()
+		var yk := yon.cross(Vector3.UP if absf(yon.y) < 0.9 else Vector3.RIGHT).normalized()
+		var o := rn.randf_range(0.85, 1.5)
+		var bs := Basis(yk, yon.cross(yk), yon).rotated(yon, rn.randf() * TAU).scaled(Vector3.ONE * o)
+		xf.append(Transform3D(bs, bas + u * s + v * p.x * rn.randf_range(0.93, 1.02) + Vector3(0, p.y - 0.012, 0)))
+		var r := Color("36561f").lerp(Color("5a7a30"), rn.randf()).lerp(yeni, 0.55 * rn.randf() * smoothstep(0.25, 0.5, p.y))
+		rk.append((Color("8a7a3a") if rn.randf() < 0.025 else r).darkened(0.32 * (1.0 - smoothstep(0.05, 0.35, p.y))))
+	_yaprak_kumesi(parent, 0, xf, rk, "CitYaprak")
+
+
+static func _cubuk(ag: Gemi.Ag, a: Vector3, b: Vector3, r: float, renk: Color) -> void:
+	var don: GDScript = load("res://scripts/level/donanma.gd")
+	don.silindir(ag, a, b, r, r * 0.55, renk, 5)
+
+
+## Duvara tırmanan sarmaşık: dipten çıkan kıvrık gövdeler, çatallanan sürgünler, boyunca yapraklar. o: duvar dibinde ortası,
+## n: duvardan dışarı yön, en: yayıldığı en, boy: tırmandığı boy
+static func sarmasik(parent: Node3D, o: Vector3, n: Vector3, en: float, boy: float, tohum := 1) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 7300 + tohum
+	var sag := Vector3.UP.cross(n)
+	var ag := Gemi.Ag.new()
+	var xf: Array = []
+	var rk: Array = []
+	var dal: Array = []      # [x, y, açı, kalan boy, kalınlık]
+	for k in 5:
+		dal.append([rn.randf_range(-0.35, 0.35) * en * 0.5, 0.0, rn.randfn(0.0, 0.35), boy * rn.randf_range(0.7, 1.15), 0.024])
+	var sayac := 0
+	while not dal.is_empty() and sayac < 60:
+		sayac += 1
+		var q: Array = dal.pop_front()
+		var x: float = q[0]
+		var y: float = q[1]
+		var a: float = q[2]
+		var kal: float = q[3]
+		var r: float = q[4]
+		var top := kal
+		while kal > 0.0:
+			var ad := 0.16
+			a = clampf(a + rn.randfn(0.0, 0.3) - x / en * 0.22, -1.35, 1.35)
+			var x1 := x + sin(a) * ad
+			var y1 := y + cos(a) * ad
+			if y1 > boy or absf(x1) > en * 0.55:
+				break
+			var t := kal / top
+			_cubuk(ag, o + sag * x + Vector3(0, y, 0) + n * 0.015, o + sag * x1 + Vector3(0, y1, 0) + n * 0.015, r * (0.35 + 0.65 * t), Color("574733"))
+			for j in 5 if y1 > 0.35 else 1:
+				var yx := lerpf(x, x1, rn.randf()) + rn.randfn(0.0, 0.1)
+				var yy := lerpf(y, y1, rn.randf()) + rn.randfn(0.0, 0.1)
+				if yy < 0.05 or yy > boy + 0.06:
+					continue
+				var yon := (n + sag * rn.randfn(0.0, 0.32) + Vector3(0, rn.randfn(0.28, 0.25), 0)).normalized()
+				var yk := Vector3.UP.cross(yon).normalized()
+				var bs := Basis(yk, yon.cross(yk), yon).rotated(yon, PI + rn.randfn(0.0, 0.55)).scaled(Vector3.ONE * rn.randf_range(0.7, 1.35))
+				xf.append(Transform3D(bs, o + sag * yx + Vector3(0, yy, 0) + n * rn.randf_range(0.03, 0.11)))
+				var c := Color("2f4c22").lerp(Color("5c7a34"), rn.randf())
+				rk.append(c.lerp(Color("8f9c48"), 0.6) if rn.randf() < 0.1 else (Color("7a4a2c") if rn.randf() < 0.03 else c))
+			if rn.randf() < 0.13 and kal > 0.8 and dal.size() < 24:
+				dal.append([x1, y1, a + (0.8 if rn.randf() < 0.5 else -0.8), kal * rn.randf_range(0.5, 0.85), r * 0.6])
+			x = x1
+			y = y1
+			kal -= ad
+	var g: MeshInstance3D = Gemi._koy(parent, ag, Gemi._iki_yuz(), "SarmasikDali")
+	g.set_meta("no_walk", true)
+	_yaprak_kumesi(parent, 1, xf, rk, "Sarmasik")
+
+
+## Payanda: uzun avlu duvarını bölen, yontma taş sıralarından örülmüş, tepesi eğik kapaklı destek. o: duvar yüzünde dibi, n: dışarı
+static func payanda(ag: Gemi.Ag, o: Vector3, n: Vector3, h: float, tohum := 1) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 8100 + tohum
+	var don: GDScript = load("res://scripts/level/donanma.gd")
+	var sag := Vector3.UP.cross(n)
+	var b := Basis(sag, Vector3.UP, n)
+	var y := -0.1
+	var sira := 0
+	while y < h - 0.05:
+		var sh := minf(rn.randf_range(0.27, 0.36), h - y)
+		var cik := lerpf(0.62, 0.4, clampf(y / h, 0.0, 1.0))
+		var w := 0.96
+		var bol := 0.5 + (0.16 if sira % 2 == 0 else -0.16)
+		for k in 2:
+			var en := w * (bol if k == 0 else 1.0 - bol)
+			var x := -w * 0.5 + (en * 0.5 if k == 0 else w - en * 0.5)
+			don.kutu(ag, Transform3D(b, o + sag * x + Vector3(0, y + sh * 0.5, 0) + n * (cik * 0.5 - 0.05 + rn.randf_range(-0.008, 0.012))), Vector3(en - 0.014, sh - 0.014, cik + 0.1),
+				Color("cdbf9f").lerp(Color("a8997c"), rn.randf()), 0.022)
+		y += sh
+		sira += 1
+	don.kutu(ag, Transform3D(b * Basis(Vector3.RIGHT, 0.62), o + Vector3(0, h + 0.12, 0) + n * 0.16), Vector3(1.08, 0.12, 0.66), Color("b9ab8c"), 0.03)
+
+
+## Duvar çeşmesi: sivri kemerli mermer ayna taşı, bronz lüle, akan su, yalak; yanında testi. o: duvar yüzünde dibi, n: dışarı
+static func duvar_cesmesi(parent: Node3D, o: Vector3, n: Vector3) -> void:
+	var don: GDScript = load("res://scripts/level/donanma.gd")
+	var sag := Vector3.UP.cross(n)
+	var b := Basis(sag, Vector3.UP, n)
+	var ag := Gemi.Ag.new()
+	var mer := Color("d9d3c4")
+	don.kutu(ag, Transform3D(b, o + Vector3(0, 1.0, 0) + n * 0.05), Vector3(1.5, 2.0, 0.16), mer.darkened(0.12), 0.03)
+	for s: float in [-1.0, 1.0]:      # iki yanda söve
+		don.kutu(ag, Transform3D(b, o + sag * s * 0.78 + Vector3(0, 0.95, 0) + n * 0.1), Vector3(0.24, 1.9, 0.3), mer, 0.035)
+		don.kutu(ag, Transform3D(b, o + sag * s * 0.78 + Vector3(0, 1.94, 0) + n * 0.12), Vector3(0.32, 0.12, 0.38), mer.lightened(0.15), 0.03)
+	var nk := 11      # sivri kemerin taşları (iki merkezli)
+	for k in nk:
+		var t := (k + 0.5) / nk * 2.0 - 1.0
+		var a := (1.0 - absf(t)) * 1.16
+		var x := signf(t) * (cos(a) * 1.06 - 0.28) if t != 0.0 else 0.0
+		var y := 2.0 + sin(a) * 0.92
+		var don_a := -signf(t) * (PI * 0.5 - a)
+		don.kutu(ag, Transform3D(b * Basis(Vector3.BACK, don_a), o + sag * x + Vector3(0, y, 0) + n * 0.12), Vector3(0.25, 0.27, 0.32), mer.darkened(0.16 if k % 2 == 0 else 0.0), 0.02)
+	don.kutu(ag, Transform3D(b, o + Vector3(0, 2.33, 0) + n * 0.03), Vector3(1.24, 0.85, 0.12), Color("9fb2ae"), 0.02)      # kemerin aynası
+	don.kutu(ag, Transform3D(b, o + Vector3(0, 0.98, 0) + n * 0.15), Vector3(0.52, 0.72, 0.08), mer.lightened(0.2), 0.04)
+	# Yalak: dört kenarı ve dibi
+	for q: Array in [[Vector3(0, 0.2, 0.32), Vector3(1.3, 0.2, 0.62)], [Vector3(0, 0.4, 0.6), Vector3(1.3, 0.24, 0.12)], [Vector3(-0.6, 0.4, 0.34), Vector3(0.12, 0.24, 0.5)], [Vector3(0.6, 0.4, 0.34), Vector3(0.12, 0.24, 0.5)]]:
+		don.kutu(ag, Transform3D(b, o + b * (q[0] as Vector3)), q[1], mer.darkened(0.06), 0.03)
+	don.torna(ag, Transform3D(b * Basis(Vector3.RIGHT, PI * 0.5 + 0.12), o + Vector3(0, 1.08, 0) + n * 0.16), [Vector2(0.0, 0.0), Vector2(0.06, 0.0), Vector2(0.06, 0.02), Vector2(0.022, 0.03), Vector2(0.02, 0.17), Vector2(0.03, 0.19), Vector2(0.0, 0.19)], Color("9a6a30"), 10)
+	Gemi._koy(parent, ag, _mat("duvar_tasi", DUVAR_TAS), "DuvarCesmesi")
+	var su := MeshInstance3D.new()
+	su.name = "CesmeSuyu"
+	var ip := Gemi.Ag.new()
+	var p0 := o + Vector3(0, 1.06, 0) + n * 0.35
+	for k in 6:
+		var a0 := p0 + n * 0.018 * k - Vector3(0, 0.0034 * k * k * 5.0, 0)
+		var a1 := p0 + n * 0.018 * (k + 1) - Vector3(0, 0.0034 * (k + 1) * (k + 1) * 5.0, 0)
+		don.silindir(ip, a0, a1, 0.011, 0.01, Color(0.82, 0.92, 0.96), 6)
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.8, 0.92, 0.97, 0.6)
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.roughness = 0.1
+	su.mesh = ip.bitir()
+	su.material_override = sm
+	parent.add_child(su)
+	var yz := havuz_suyu(parent, o + Vector3(0, 0.43, 0) + n * 0.33, Vector2(1.08 if absf(sag.x) > 0.5 else 0.46, 0.46 if absf(sag.x) > 0.5 else 1.08))
+	yz.name = "YalakSuyu"
+
+
+const DUVAR_TAS := """
+shader_type spatial;
+render_mode diffuse_toon, specular_disabled;
+varying vec3 w;
+//GUR
+void vertex() { w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = vec2(w.x + w.z, w.y) + w.zy * vec2(0.13, 0.21);
+	float a = gur(p * 2.1), b = gur(p * 9.0 + 4.0), c = gur(p * 38.0);
+	vec3 k = COLOR.rgb * (0.86 + 0.2 * a) * (0.9 + 0.18 * b) * (0.92 + 0.16 * c);
+	k = mix(k, k * vec3(0.6, 0.57, 0.5), smoothstep(0.62, 0.85, gur(vec2(p.x * 5.0, p.y * 0.8) + 11.0)) * 0.45);      // akıntı izi
+	k = mix(k, vec3(0.10, 0.12, 0.05), 0.55 * smoothstep(0.55, 0.0, w.y) * smoothstep(0.35, 0.7, a));      // dipte yosun
+	ALBEDO = k;
+	ROUGHNESS = 0.92;
+}
+"""
+
+
+## Avlu duvarının iç yüzü baştan sona aynı taştı: payandalar, üstlerine tırmanan sarmaşıklar, kuzeybatıda duvar çeşmesi.
+## x: doğu-batı duvarının iç yüzü, zk: kuzey duvarının iç yüzü
+## Döner: çarpışma kutuları [[boy, orta]…]
+static func duvar_susu(parent: Node3D, x: float, zk: float) -> Array:
+	var kati: Array = []
+	var ag := Gemi.Ag.new()
+	var i := 0
+	for px: float in [-18.6, -10.4, -6.0, 6.0, 10.4, 18.6]:
+		payanda(ag, Vector3(px, 0, zk), Vector3.FORWARD, 3.5, i)
+		kati.append([Vector3(1.0, 3.5, 0.6), Vector3(px, 1.75, zk - 0.3)])
+		i += 1
+	for pz: float in [-14.2, -7.6, 8.2, 14.6]:
+		payanda(ag, Vector3(x, 0, pz), Vector3.LEFT, 3.5, i)
+		kati.append([Vector3(0.6, 3.5, 1.0), Vector3(x - 0.3, 1.75, pz)])
+		i += 1
+	for pz: float in [2.6, 9.4, 15.6]:
+		payanda(ag, Vector3(-x, 0, pz), Vector3.RIGHT, 3.5, i)
+		kati.append([Vector3(0.6, 3.5, 1.0), Vector3(-x + 0.3, 1.75, pz)])
+		i += 1
+	var mi: MeshInstance3D = Gemi._koy(parent, ag, _mat("duvar_tasi", DUVAR_TAS), "Payandalar")
+	mi.set_meta("no_walk", true)
+	i = 0
+	for s: Array in [[Vector3(-14.4, 0, zk), Vector3.FORWARD, 3.4, 4.3], [Vector3(-8.0, 0, zk), Vector3.FORWARD, 2.6, 4.0], [Vector3(8.3, 0, zk), Vector3.FORWARD, 3.0, 4.4], [Vector3(16.6, 0, zk), Vector3.FORWARD, 3.0, 3.4],
+			[Vector3(x, 0, -11.0), Vector3.LEFT, 3.6, 4.4], [Vector3(x, 0, 11.4), Vector3.LEFT, 3.4, 4.2], [Vector3(-x, 0, 6.2), Vector3.RIGHT, 3.4, 4.3], [Vector3(-x, 0, 17.6), Vector3.RIGHT, 2.6, 3.6]]:
+		sarmasik(parent, s[0], s[1], s[2], s[3], i)
+		i += 1
+	duvar_cesmesi(parent, Vector3(13.2, 0, zk), Vector3.FORWARD)
+	kati.append([Vector3(1.9, 2.6, 0.7), Vector3(13.2, 1.3, zk - 0.35)])
+	return kati
+
+
 const TAS_KOD := """
 shader_type spatial;
 render_mode diffuse_toon, specular_disabled;
@@ -616,6 +960,13 @@ static func kirma_cati(parent: Node3D, olcu: Vector3, yer: Vector3, renk := Colo
 			var m := int(boyu / 0.33)
 			for j in m + 1:
 				koy.call(a + v.normalized() * (boyu * j / m) + n * 0.055, v, n, 1.4)
+			# Mahyanın altındaki harç: saçak köşesinde altı boş kalıp havada duruyordu
+			var yd := n.cross(v.normalized())
+			var son := a + v.normalized() * (v.length() - 0.03)
+			var harc := Color("9c8d74")
+			for yy: float in [-1.0, 1.0]:
+				yuz.call([a + yd * yy * 0.15 - n * 0.06, son + yd * yy * 0.15 - n * 0.06, son + yd * yy * 0.075 + n * 0.1, a + yd * yy * 0.075 + n * 0.1], (yd * yy + n * 0.4).normalized(), harc)
+			yuz.call([son - yd * 0.15 - n * 0.06, son + yd * 0.15 - n * 0.06, son + yd * 0.075 + n * 0.1, son - yd * 0.075 + n * 0.1], v.normalized(), harc)
 	var tv := Vector3(0, 0, tz * 2.0) if tz > tx else Vector3(tx * 2.0, 0, 0)
 	var tm := int(tv.length() / 0.33)
 	for j in tm:
