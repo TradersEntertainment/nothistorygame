@@ -113,8 +113,9 @@ func _lift_pot() -> void:
 	if not is_instance_valid(_pot):
 		_pot = Node3D.new()
 		pourer.add_child(_pot)
-		Props.cyl(_pot, 0.2, 0.32, Vector3.ZERO, Color("2e2c2a"), Vector3.ZERO, 10, 0.17)
-		var oil_top := Props.cyl(_pot, 0.18, 0.02, Vector3(0, 0.15, 0), Color("d89a3a"), Vector3.ZERO, 10)
+		if WallFight.MUTFAK.esya(_pot, "esya_kazan", Vector3(0, -0.16, 0), Vector3(0.42, 0.32, 0.42), 0.0, {"doygunluk": 0.25, "ton": Color(0.42, 0.4, 0.39)}) == null:
+			Props.cyl(_pot, 0.2, 0.32, Vector3.ZERO, Color("2e2c2a"), Vector3.ZERO, 16, 0.17)
+		var oil_top := Props.cyl(_pot, 0.17, 0.015, Vector3(0, 0.12, 0), Color("d89a3a"), Vector3.ZERO, 18)
 		oil_top.material_override = Props.mat(Color("d89a3a"), 1.2, false, "", false)
 		Vfx.steam(_pot, Vector3(0, 0.3, 0))
 	_pot.visible = true

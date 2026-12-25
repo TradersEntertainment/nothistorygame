@@ -48,8 +48,8 @@ func add_cauldron(pos: Vector3, seed := 0) -> Dictionary:
 	c.add_child(light)
 	# Demir sehpa ve devrilebilen kazan (pivot: ön kulplar, sur tarafı)
 	for sx: float in [-0.6, 0.6]:
-		Props.cyl(c, 0.04, 1.2, Vector3(sx, 0.6, 0.35), Color("3a3a40"), Vector3.ZERO, 5)
-	Props.cyl(c, 0.03, 1.3, Vector3(0, 1.15, 0.35), Color("3a3a40"), Vector3(0, 0, 90), 5)
+		Props.cyl(c, 0.035, 1.2, Vector3(sx, 0.6, 0.35), Color("3a3a40"), Vector3.ZERO, 10)
+	Props.cyl(c, 0.028, 1.3, Vector3(0, 1.15, 0.35), Color("3a3a40"), Vector3(0, 0, 90), 10)
 	var pivot := Node3D.new()
 	pivot.position = Vector3(0, 1.1, 0.35)
 	c.add_child(pivot)
@@ -108,28 +108,23 @@ func pour_from(from: Vector3, target: Vector3, burn_count := 1) -> float:
 ## Yağ şeridi from → to (delay sonra açılır), dibinde sıçrama, duman ve yananlar. origin: dökülen yerin "içerisi" (yananlar
 ## ondan uzağa kaçar).
 func _stream(from: Vector3, to: Vector3, burn_count: int, origin: Vector3, delay: float) -> void:
+	# Kızgın yağ: kabın ağzından kavisle düşen, aşağıda parçalanan akış. Başı iner, sonunda kuyruğu kopup düşer
+	# (ucu ucuna gerilmiş düz, saydam bir boruydu: ışın kılıcı gibi duruyordu)
 	var stream := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.09
-	cm.bottom_radius = 0.22
-	cm.height = 1.0
-	stream.mesh = cm
-	# Koyu kehribar, az saydam, hafif ışıklı: kızgın yağ. Önce çok saydam ve sönüktü, gece hiç görünmüyordu ("dökülen yağ
-	# görünmüyor"); daha önce de parlak sarı ve opaktı, uzaktan ışın kılıcı gibi duruyordu: ikisinin arası.
-	stream.material_override = Props.mat(Color(0.62, 0.36, 0.09, 0.84), 0.8, true, "", false)
+	stream.mesh = _akis_ag(to - from)
+	var sm := ShaderMaterial.new()
+	sm.shader = _akis_golge()
+	sm.set_shader_parameter("bas", 0.0)
+	sm.set_shader_parameter("son", -0.2)
+	stream.material_override = sm
 	stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(stream)
-	var mid := (from + to) * 0.5
-	var up := (from - to).normalized()
-	var side := up.cross(Vector3.RIGHT).normalized() if absf(up.dot(Vector3.RIGHT)) < 0.9 else up.cross(Vector3.FORWARD).normalized()
-	var length := from.distance_to(to)
-	stream.global_transform = Transform3D(Basis(side.cross(up), up, side), mid)
-	stream.scale = Vector3(0.05, length, 0.05)
+	stream.global_transform = Transform3D(Basis.IDENTITY, from)
 	var st := create_tween()
 	st.tween_interval(delay)
-	st.tween_property(stream, "scale", Vector3(1, length, 1), 0.2)
-	st.tween_interval(1.1)
-	st.tween_property(stream, "scale", Vector3(0.05, length, 0.05), 0.35)
+	st.tween_property(sm, "shader_parameter/bas", 1.25, 0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	st.tween_interval(0.95)
+	st.tween_property(sm, "shader_parameter/son", 1.25, 0.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	st.tween_callback(stream.queue_free)
 	# Şerit boyunca buhar ve damlalar (kızgın yağ havada tüter)
 	get_tree().create_timer(delay + 0.15, false).timeout.connect(func():
@@ -152,6 +147,83 @@ func _stream(from: Vector3, to: Vector3, burn_count: int, origin: Vector3, delay
 			var at := _burn_spot(to, lat, away)
 			if at.is_finite():
 				burn(at, Color(0, 0, 0, 0), away))
+
+
+## Akışın ağı: d boyunca düşen kavis; ağızda yassı ve ince, aşağıda yayvan. UV.y yol (0 ağız, 1 dip)
+static func _akis_ag(d: Vector3) -> ArrayMesh:
+	var yatay := Vector3(d.x, 0.0, d.z)
+	var on := yatay.normalized() if yatay.length() > 0.05 else Vector3(0, 0, 1)
+	var yan := on.cross(Vector3.UP).normalized()
+	const N := 12
+	const M := 22
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in M + 1:
+		var t := float(j) / M
+		var c := yatay * (1.0 - pow(1.0 - t, 1.7)) + Vector3(0, d.y * (0.12 * t + 0.88 * t * t), 0)
+		var teg := (yatay * 1.7 * pow(1.0 - t, 0.7) + Vector3(0, d.y * (0.12 + 1.76 * t), 0)).normalized()
+		var ust := yan.cross(teg).normalized()
+		var en := lerpf(0.17, 0.12, smoothstep(0.0, 0.35, t)) + 0.24 * t * t
+		var kal := lerpf(0.04, 0.09, smoothstep(0.0, 0.35, t)) + 0.2 * t * t
+		for i in N + 1:
+			var a := TAU * i / N
+			var n := (yan * cos(a) / en + ust * sin(a) / kal).normalized()
+			st.set_normal(n)
+			st.set_uv(Vector2(float(i) / N, t))
+			st.add_vertex(c + yan * cos(a) * en + ust * sin(a) * kal)
+	for j in M:
+		for i in N:
+			var q := j * (N + 1) + i
+			for k: int in [q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1]:
+				st.add_index(k)
+	return st.commit()
+
+
+static var _akis_sh: Shader
+static func _akis_golge() -> Shader:
+	if _akis_sh == null:
+		_akis_sh = Shader.new()
+		_akis_sh.code = """
+shader_type spatial;
+render_mode cull_back, specular_disabled;
+uniform float bas = 0.0;
+uniform float son = -0.2;
+float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+float gn(vec2 p, float sx) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	float a = h21(vec2(mod(i.x, sx), i.y)); float b = h21(vec2(mod(i.x + 1.0, sx), i.y));
+	float c = h21(vec2(mod(i.x, sx), i.y + 1.0)); float d = h21(vec2(mod(i.x + 1.0, sx), i.y + 1.0));
+	return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+void vertex() {
+	float v = UV.y;
+	VERTEX += NORMAL * (sin(v * 26.0 - TIME * 17.0) * 0.022 + sin(v * 11.0 - TIME * 9.0 + UV.x * 6.283) * 0.03) * smoothstep(0.05, 0.5, v);
+}
+void fragment() {
+	float v = UV.y;
+	// iplikler akis boyunca uzar (enine halkalar bambu gibi duruyordu)
+	float kay = sin(v * 9.0 - TIME * 5.0) * 0.5;
+	float n = gn(vec2(UV.x * 14.0 + kay, v * 17.0 - TIME * 11.0), 14.0);
+	float n2 = gn(vec2(UV.x * 30.0 + kay * 2.0, v * 44.0 - TIME * 26.0), 30.0);
+	float doku = n * 0.5 + n2 * 0.5;
+	// asagida akis iplik iplik ayrilir
+	float kop = -0.02 + smoothstep(0.1, 1.0, v) * 0.46;
+	float k = smoothstep(kop - 0.06, kop + 0.08, doku);
+	float ucu = v + (doku - 0.5) * 0.22;
+	k *= step(ucu, bas) * step(son, ucu);
+	if (k < 0.02) { discard; }
+	float yuz = abs(dot(normalize(NORMAL), VIEW));
+	k *= smoothstep(0.0, 0.4, yuz + (doku - 0.5) * 0.8);      // kenari sert levha degil, sacakli
+	vec3 koyu = vec3(0.15, 0.075, 0.02);
+	vec3 acik = vec3(0.62, 0.40, 0.14);
+	float isi = clamp(doku * 1.15 - 0.15 + pow(1.0 - yuz, 2.0) * 0.45, 0.0, 1.0);
+	ALBEDO = mix(koyu, acik, isi);
+	EMISSION = mix(vec3(0.10, 0.042, 0.008), vec3(0.85, 0.46, 0.13), isi * isi) * 0.85;
+	ROUGHNESS = 0.6;
+	ALPHA = k * mix(0.96, 0.8, v);
+}
+"""
+	return _akis_sh
 
 
 # ---------------------------------------------------------------- yanan saldıranlar
