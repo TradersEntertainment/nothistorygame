@@ -19,7 +19,7 @@ const FOOD_SCALE := {
 	"Knife": 0.14, "Lettuce_Whole": 0.16, "Lettuce": 0.16, "Mushroom": 0.06, "Plate": 0.14, "Plate2": 0.14,
 	"Spoon": 0.12, "Steak": 0.14, "Turnip": 0.1, "Bottle1": 0.2, "Sausage_Cooked": 0.14,
 }
-const FRUIT := ["Apple", "Apple_Green", "Orange", "Turnip", "Eggplant", "Carrot", "Lettuce_Whole", "Mushroom"]
+const FRUIT := ["Apple", "Apple_Green", "Apple", "Turnip", "Turnip", "Apple_Green", "Lettuce_Whole", "Mushroom"]      # portakal, turuncu havuç, patlıcan yok (Nisan 1453)
 const HORSE_HEIGHT := 2.15      # başı dik duran atın kulak ucu yüksekliği (m); model buna ölçeklenir
 
 static var _cache := {}
