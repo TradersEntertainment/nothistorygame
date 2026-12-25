@@ -42,6 +42,17 @@ float vn(vec2 p) {
 	return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
+// Yakından taş yüzü (p metre): x = renk farkı (-/+), y = yükseklik (m). Dane iki boyda ve yönsüz, çukurcuk 1-2 cm ve seyrek,
+// tarak izi KISA (1,5'e 4 cm) ve yalnız yer yer. ASCI 44: 20 cm'lik uzun oluk ve 8 cm'lik çukur ateş ışığında tahta damarı ve
+// budağı gibi okunuyordu.
+vec2 tas_yuz(vec2 p, float ac, float s) {
+	vec2 d = vec2(cos(ac), sin(ac));
+	float dane = vn(p * 74.0 + s) * 0.55 + vn(p * 29.0 + 5.0) * 0.45 - 0.5;
+	float iz = smoothstep(0.55, 0.85, vn(vec2(dot(p, d) * 66.0, dot(p, vec2(-d.y, d.x)) * 25.0) + s * 19.0)) * smoothstep(0.45, 0.75, vn(p * 2.7 + 17.0 + s));
+	float cuk = smoothstep(0.74, 0.92, vn(p * 41.0 + 11.0 + s));
+	return vec2(dane * 0.26 - iz * 0.09 - cuk * 0.2, dane * 0.0013 - iz * 0.0007 - cuk * 0.0011);
+}
+
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -121,14 +132,9 @@ void fragment() {
 		hcol *= mix(vec3(0.97, 0.99, 1.02), vec3(1.04, 1.0, 0.93), h21(vec2(sid * 7.0, 2.0)));
 		// kaba yontu: taştan taşa değişen yönde kısa paralel keski oluğu (yakında)
 		float ya = sid * 3.1;
-		vec2 yd = vec2(cos(ya), sin(ya));
-		float yon = vn(vec2(dot(hp, yd) * 34.0, dot(hp, vec2(-yd.y, yd.x)) * 5.0) + sid * 19.0);
-		float olk = smoothstep(0.55, 0.8, yon);
-		float dane = vn(hp * 26.0);
-		float cuk = smoothstep(0.66, 0.9, vn(hp * 9.0 + 11.0));
-		hcol *= 1.0 + 0.16 * (dane - 0.5) * yakin;
-		hcol *= 1.0 - 0.12 * olk * yakin;
-		hcol *= 1.0 - 0.14 * cuk * ince;                                                    // çukurcuk
+		vec2 hyz = tas_yuz(hp, ya, sid);
+		hcol *= 1.0 + hyz.x * yakin;
+		hcol *= 1.0 - 0.1 * smoothstep(0.7, 0.9, vn(hp * 9.0 + 11.0)) * ince;               // su yeniği (yalnız ton)
 		float ust = smoothstep(0.5, 0.95, abs(gnr.y));
 		float hl1 = smoothstep(0.66, 0.8, vn(hp * 5.3 + 7.0 + COLOR.r * 13.0));
 		hcol = mix(hcol, tas * vec3(1.16, 1.1, 0.92), hl1 * (0.3 + 0.2 * ust) * orta);       // açık sarımsı gri liken
@@ -143,7 +149,7 @@ void fragment() {
 		// taşın alt yüzü (taşkın kenarın altı) gölgede: göz hizasında açık şerit okunmasın
 		hcol *= mix(1.0, 0.55, smoothstep(-0.4, -0.8, gnr.y));
 		c = hcol;
-		bh = (dane - 0.5) * 0.004 - olk * 0.0035 - cuk * 0.004 - cat * 0.003;
+		bh = hyz.y - cat * 0.002;
 		bk = yakin;
 	} else if (dikey > 0.5 && orgu > 0.5) {
 		// TUR-11: ince taş örgü (mazgal dişi, korkuluk): "dişin önü düz tek ton levha" (0,42 m'lik sur sırası 0,6 m'lik dişe hiç
@@ -195,15 +201,11 @@ void fragment() {
 		c = mix(ocs, harc * 0.62, oj * 0.85);
 		float eb = oew * 1.6;
 		// yakında (oyuncu dişe 0,5 m'de): dane, su yeniği çukurcuk, taştan taşa yön değiştiren keski izi, kılcal çatlak
-		float oya = otn2 * 3.1;
-		vec2 oyd = vec2(cos(oya), sin(oya));
 		vec2 oq = vec2(u, y);
-		float oolk = smoothstep(0.52, 0.8, vn(vec2(dot(oq, oyd) * 46.0, dot(oq, vec2(-oyd.y, oyd.x)) * 7.0) + otn * 19.0));
-		float odan = vn(oq * 34.0 + 5.0);
-		float ocuk = smoothstep(0.62, 0.86, vn(oq * 13.0 + 11.0 + osi));
-		float ocat = (1.0 - smoothstep(0.0, 0.035, abs(vn(oq * 3.1 + 61.0) - 0.5))) * step(0.6, otn);
-		c *= 1.0 + ((odan - 0.5) * 0.3 - oolk * 0.16 - ocuk * 0.3 - ocat * 0.3) * yakin * (1.0 - oj);
-		bh = ((odan - 0.5) * 0.004 - oolk * 0.003 - ocuk * 0.006 - ocat * 0.003) * (1.0 - oj) - oj * 0.008;
+		vec2 oyz = tas_yuz(oq, otn2 * 3.1, otn);
+		float ocat = (1.0 - smoothstep(0.0, 0.02, abs(vn(oq * 3.1 + 61.0) - 0.5))) * step(0.8, otn);
+		c *= 1.0 + (oyz.x - ocat * 0.22) * yakin * (1.0 - oj);
+		bh = (oyz.y - ocat * 0.0015) * (1.0 - oj) - oj * 0.008;
 		bk = yakin;
 		egim2 = vec2(smoothstep(eb, 0.0, (1.0 - obf) * obl + opur) - smoothstep(eb, 0.0, obf * obl + opur),
 			smoothstep(eb, 0.0, (1.0 - osf) * okh + opur) - smoothstep(eb, 0.0, osf * okh + opur)) * 0.75 * ince;
