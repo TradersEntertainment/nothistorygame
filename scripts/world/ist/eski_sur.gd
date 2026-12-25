@@ -293,7 +293,8 @@ class Yakin extends Node:
 		var pl := get_tree().get_first_node_in_group("player") as Node3D
 		if pl == null:
 			return
-		var p := Vector2(pl.global_position.x, pl.global_position.z)
+		var yp := kok.to_local(pl.global_position)      # hattın kendi çerçevesi: ordugâhta dünya 418 m ötede ve dönük
+		var p := Vector2(yp.x, yp.z)
 		var en := YAKIN_M
 		for d: Dictionary in liste:
 			if not d.has("host"):
@@ -305,6 +306,7 @@ class Yakin extends Node:
 					d["host"] = d["kaba"]
 					d.erase("kaba")
 					kok.add_child(d["host"])
+					EskiSurS._kapi_sade(kok, d, true)
 			elif u < en:
 				en = u
 				_is = {"d": d, "i": 0}
@@ -331,13 +333,24 @@ class Yakin extends Node:
 		d["kaba"] = eski
 		d["host"] = _is["h"]
 		(_is["h"] as Node3D).visible = true
+		EskiSurS._kapi_sade(kok, d, false)
 		_is = {}
 
-	func _exit_tree() -> void:
+	## Ağaç dışındaki kaba dilimler sur gerçekten silinirken gider (bölümden bölüme taşınan dünyada ağaçtan çıkış yetmez)
+	func _notification(ne: int) -> void:
+		if ne != NOTIFICATION_PREDELETE:
+			return
 		for d: Dictionary in liste:
 			if d.has("kaba") and is_instance_valid(d["kaba"]):
-				(d["kaba"] as Node).queue_free()
+				(d["kaba"] as Node).free()
 				d.erase("kaba")
+
+
+## Ayrıntılı dilim kendi kemerini ve tavanını getirir: kapının kaba dilim için kurduğu gizlenir
+static func _kapi_sade(kok: Node3D, d: Dictionary, sade: bool) -> void:
+	var k := kok.get_node_or_null("KaraKapisi_" + String(d["id"])) if String(d["id"]) != "" else null
+	if k != null:
+		k.call("sade_goster", sade)
 
 
 ## Dilimin [pen.x, pen.y) aralığı, ayrıntılı (lod 0)

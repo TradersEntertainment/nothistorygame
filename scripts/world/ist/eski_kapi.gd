@@ -42,6 +42,7 @@ var acik := false
 var _o := {}
 var _mentese: Array = []       # [düğüm, yan (±1), kapalı x'i]
 var _toplu: Array = []         # kapalı ve duran kanatların tek ağı (sur başına bir)
+var _sade: Array = []           # kaba dilim için kurulan kemer ve tavan
 var _arka: Node3D
 var _kopru: Node3D
 var _tw: Tween
@@ -176,6 +177,13 @@ func _cephe() -> void:
 		mi.visibility_range_end = 220.0
 		mi.set_meta("no_walk", true)
 		add_child(mi)
+		_sade.append(mi)
+
+
+## Dilim ayrıntılı kurulunca kemer ve tavan ondan gelir (EskiSur.Yakin)
+func sade_goster(on: bool) -> void:
+	for mi: MeshInstance3D in _sade:
+		mi.visible = on
 
 
 static func _kati(ebeveyn: Node3D, boy: Vector3, yer: Vector3) -> void:

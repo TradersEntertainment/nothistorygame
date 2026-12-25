@@ -43,6 +43,7 @@ func _ready() -> void:
 	for i in 20:
 		await get_tree().process_frame
 	pl.frozen = false
+	await hud.fade_to(0.0, 0.05)
 	Engine.time_scale = 3.0
 	GameState.flags["siege_side"] = "O"
 	GameState.flags["fez"] = false
