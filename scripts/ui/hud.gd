@@ -1171,8 +1171,8 @@ func _process(delta: float) -> void:
 	if _crosshair == null:
 		return
 	tus.adim()
-	# Konuşurken yapılan işte (istem ekranda) nişangâh kalır: oyuncu neye bastığını görsün
-	var gizle: bool = (line_open and tus.e != TUS.IS) or GameState.shots_dir != "" or GameState.dialog_shots_dir != ""
+	# Konuşurken yapılan işte (istem ekranda) nişangâh kalır: oyuncu neye bastığını görsün; başlık ekranında nokta yazının üstüne düşüyordu
+	var gizle: bool = _in_title or (line_open and tus.e != TUS.IS) or GameState.shots_dir != "" or GameState.dialog_shots_dir != ""
 	_crosshair.modulate.a = move_toward(_crosshair.modulate.a, 0.0 if gizle else 1.0, delta * 6.0)
 	_istem_tick(delta)
 	_mini_bekle()
