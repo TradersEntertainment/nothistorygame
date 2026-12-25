@@ -1410,6 +1410,68 @@ func _far_shore() -> void:
 		return ground_y(x, z)
 	Scenery.camp(self, Vector3(0, 0, -150), 60.0, 120.0, 90, [Rect2(-60.0, -100.0, 120.0, 90.0), Rect2(-92.0, -90.0, 32.0, 80.0), Rect2(60.0, -98.0, 34.0, 88.0)], hf, 3301)      # surun içine ve hattına çadır kurulmaz
 	_yamac_agaclari()
+	_yamac_yuzu()
+
+
+## Yamacın yüzü: yarı gömülü kaya öbekleri, diplerinde alçak çalı, rıhtımdan hisar kapısına ve yamaç boyunca koruya giden
+## ayak yolu (yamaç rıhtımdan bomboş, yumuşak bir örtü gibi görünüyordu)
+func _yamac_yuzu() -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3395
+	# Ayak yolları (aşınma maskesi): kapıya döne döne çıkar, öteki kıyı boyunca koruya girer
+	var ka := TOWER + Vector3(-TOWER_R, 0, -2.0)
+	var kapi := ka.lerp(Vector3(-70.0, 0, -58.0), 0.25)
+	var yollar := [
+		PackedVector2Array([Vector2(-33.0, -16.4), Vector2(-35.5, -20.5), Vector2(-33.5, -25.0), Vector2(-28.5, -28.5), Vector2(kapi.x + 1.6, kapi.z + 4.6), Vector2(kapi.x + 0.9, kapi.z + 2.6)]),
+		PackedVector2Array([Vector2(-35.5, -20.5), Vector2(-46.0, -24.5), Vector2(-61.0, -26.0), Vector2(-79.0, -31.5), Vector2(-101.0, -33.0), Vector2(-128.0, -41.0), Vector2(-165.0, -44.0)])]
+	var Zm: GDScript = load("res://scripts/level/zemin.gd")
+	var maske: Dictionary = Zm._sahne_al(Zm._kok(self), Rect2(-170.0, -60.0, 180.0, 60.0))
+	var iz: Array = []      # yolun üstüne kaya, çalı gelmesin
+	for yol: PackedVector2Array in yollar:
+		var ince := PackedVector2Array()
+		for i in yol.size() - 1:
+			var p0 := yol[maxi(i - 1, 0)]
+			var p3 := yol[mini(i + 2, yol.size() - 1)]
+			for k in 8:
+				ince.append(yol[i].cubic_interpolate(yol[i + 1], p0, p3, k / 8.0))
+		ince.append(yol[yol.size() - 1])
+		Zm.asinma_yol(maske, ince, 1.0, Zm.YOL, 0.62)
+		iz.append_array(Array(ince))
+	Zm.asinma_uygula(maske)
+	var tas: Array = []
+	var xf: Array = []
+	var rk: Array = []
+	for i in 46:
+		var x := rn.randf_range(-190.0, 120.0) if i > 15 else rn.randf_range(-88.0, -20.0)      # rıhtımdan görünen yüz daha dolu
+		var z := -19.0 - pow(rn.randf(), 1.2) * (60.0 if i > 15 else 26.0)
+		var en := rn.randf_range(1.6, 4.4)
+		for j in rn.randi_range(5, 11):
+			# damar yamaca yan uzanır; ortada iri, kıyıda ufak
+			var u := rn.randf_range(-1.0, 1.0)
+			var q := Vector2(x + u * en, z + rn.randf_range(-0.35, 0.35) * en + u * 0.5)
+			var sur_z := -34.0 - clampf((absf(q.x) - 9.0) / 61.0, 0.0, 1.0) * 25.0
+			if q.y > -17.4 or (absf(q.x) < 92.0 and q.y < sur_z + 3.2) or absf(q.x) < 13.0:
+				continue
+			var yolda := false
+			for o: Vector2 in iz:
+				if o.distance_squared_to(q) < 2.6:
+					yolda = true
+					break
+			if yolda:
+				continue
+			var y := ground_y(q.x, q.y)
+			if j > 2 and rn.randf() < 0.42:
+				var s := rn.randf_range(0.32, 0.62)
+				xf.append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU) * Basis.from_scale(Vector3(s * rn.randf_range(1.0, 1.5), s * rn.randf_range(0.7, 1.0), s * rn.randf_range(1.0, 1.4))), Vector3(q.x, y - 0.06, q.y)))
+				rk.append(_koru_ton("cali", rn.randf_range(0.82, 1.0), rn.randf(), 0.1))
+				continue
+			var r := lerpf(rn.randf_range(0.7, 1.5), rn.randf_range(0.16, 0.45), clampf(absf(u) + rn.randf_range(-0.25, 0.35), 0.0, 1.0))
+			tas.append([Vector3(q.x, y - r * 0.24, q.y), r, false])
+			if r > 0.75:
+				Mutfak.kati(self, Vector3(r * 1.0, r * 0.7, r * 0.8), Vector3(q.x, y + r * 0.05, q.y))
+	Moloz.serp(self, tas, rn, "YamacKaya", Color(0.92, 0.89, 0.82))
+	if not xf.is_empty():
+		Scenery.scatter(self, _koru_agaci("cali"), xf, rk).set_meta("no_walk", true)
 
 
 ## Boğaz korusunun meşeleri (bitki kitinde yok): kısa kalın gövde; yayvan, bodur çok gövdeli ve dik taç. Yaz sonunun tozlu yeşili
