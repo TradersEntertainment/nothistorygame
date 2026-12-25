@@ -1090,7 +1090,13 @@ static func _build_moat(root: Node3D, lay: Dictionary, lod: int, stone: Color, o
 	for sg in _segs(x0, x1, pcut):
 		_s(root, Vector3(sg[0], 0, zm0 - 1.8), Vector3(sg[1], 1.6, zm0 - 0.9), stone.darkened(0.08), "ashlar", lod, true)
 		if lod == 0 and sg[1] - sg[0] > 1.0:
-			_d(root, Vector3(sg[0], 1.6, zm0 - 1.75), Vector3(sg[1], 1.72, zm0 - 0.95), stone.darkened(0.04), "ashlar")
+			# başlık dilim penceresine kırpılır ve en çok 10 m'lik parçalarla döşenir: tek uzun parça ortasına göre elenince
+			# başlık hiç çizilmiyor, dişler 12 cm havada kalıyordu
+			var ba := maxf(sg[0], pencere.x)
+			var bb := minf(sg[1], pencere.y)
+			var bn := maxi(1, ceili((bb - ba) / 10.0))
+			for bi in bn:
+				_d(root, Vector3(lerpf(ba, bb, float(bi) / bn), 1.6, zm0 - 1.75), Vector3(lerpf(ba, bb, float(bi + 1) / bn), 1.72, zm0 - 0.95), stone.darkened(0.04), "ashlar")
 			# mazgallı hendek duvarı (SUR-4): dişler 1,0 × 0,6 m, 1,8 m arayla
 			var mn := floori((float(sg[1]) - float(sg[0])) / 1.8)
 			for mi2 in mn:
