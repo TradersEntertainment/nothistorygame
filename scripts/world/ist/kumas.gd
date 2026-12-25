@@ -63,7 +63,7 @@ static func _renk(u: float, v: float, taban: Color, yamalar: Array) -> Color:
 ## kat: true ise sabit (gölgelendiricisiz) çift yüz (uzak LOD ağları için), false ise kip 1 (dalgalanır).
 static func bayrak_diz(v: PackedVector3Array, n: PackedVector3Array, c: PackedColorArray, uv: PackedVector2Array,
 		uv2: PackedVector2Array, ust: Vector3, yon: Vector3, L: float, H: float, taban: Color, yamalar: Array = [],
-		nx := 8, kat := false, cift := false, catal := 0.0, koken := false, hilal := false, yerel := false) -> void:
+		nx := 8, kat := false, cift := false, catal := 0.0, koken := false, hilal := false, yerel := false, cintemani := false) -> void:
 	var d := Vector3(yon.x, 0.0, yon.z)
 	d = d.normalized() if d.length() > 0.001 else Vector3(0, 0, 1)
 	var eu: Array = []
@@ -100,7 +100,7 @@ static func bayrak_diz(v: PackedVector3Array, n: PackedVector3Array, c: PackedCo
 					v.append(P.call(uu, ww))
 					n.append(-fn if arka else fn)
 					var cc := col.darkened(0.08) if arka else col
-					cc.a = 0.5 if hilal else 1.0
+					cc.a = 0.5 if hilal else (0.3 if cintemani else 1.0)
 					c.append(cc)
 					if kat:
 						uv.append(Vector2(0.0, KIP_SABIT))
@@ -118,9 +118,10 @@ static func bayrak_diz(v: PackedVector3Array, n: PackedVector3Array, c: PackedCo
 ## Döner: MeshInstance3D (adı "Bayrak"; çarpışmasız, gölge verir).
 ## yerel: bayrak sahne rüzgârına değil kendi kurulduğu yöne uçar (duvara/gövdeye yakın bayrak duvarın içine dönmesin)
 ## catal: kırlangıç kuyruğu derinliği (0…0,5, L'nin oranı); hilal: Osmanlı hilali (beyaz; parça gölgelendiricisinde keskin)
+## cintemani: bölük sancağı (kenar suyu, ortada tek hilal; o da parça gölgelendiricisinde)
 static func bayrak(parent: Node3D, ust: Vector3, yon: Vector3, L: float, H: float, taban: Color, yamalar: Array = [],
-		nx := 8, ad := "Bayrak", catal := 0.0, hilal := false, yerel := false) -> MeshInstance3D:
-	var key := "%s|%s|%s|%s|%s|%d|%s|%s|%s" % [yon.snapped(Vector3.ONE * 0.01), L, H, taban.to_html(), str(yamalar), nx, catal, hilal, yerel]
+		nx := 8, ad := "Bayrak", catal := 0.0, hilal := false, yerel := false, cintemani := false) -> MeshInstance3D:
+	var key := "%s|%s|%s|%s|%s|%d|%s|%s|%s|%s" % [yon.snapped(Vector3.ONE * 0.01), L, H, taban.to_html(), str(yamalar), nx, catal, hilal, yerel, cintemani]
 	var am: ArrayMesh = _meshes.get(key)
 	if am == null:
 		var v := PackedVector3Array()
@@ -128,7 +129,7 @@ static func bayrak(parent: Node3D, ust: Vector3, yon: Vector3, L: float, H: floa
 		var c := PackedColorArray()
 		var uv := PackedVector2Array()
 		var uv2 := PackedVector2Array()
-		bayrak_diz(v, n, c, uv, uv2, Vector3.ZERO, yon, L, H, taban, yamalar, nx, false, false, catal, true, hilal, yerel)
+		bayrak_diz(v, n, c, uv, uv2, Vector3.ZERO, yon, L, H, taban, yamalar, nx, false, false, catal, true, hilal, yerel, cintemani)
 		am = _dizi_ag(v, n, c, uv, uv2)
 		# gölgelendirici bayrağı her yöne çevirebilir: sınır kutusu direğin çevresinde L yarıçaplı
 		am.custom_aabb = AABB(Vector3(-L - 0.3, -H - L * 0.4 - 0.3, -L - 0.3), Vector3(2.0 * L + 0.6, H + L * 0.4 + 0.6, 2.0 * L + 0.6))

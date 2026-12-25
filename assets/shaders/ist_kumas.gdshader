@@ -20,17 +20,20 @@ uniform float lod_son = 110.0;
 uniform bool renk_srgb = true;
 uniform vec3 carpan = vec3(1.0);
 
-varying vec3 v_desen;     // x: u (m), y: v (m, üstten), z: hilal (1) / yok (0)
+varying vec3 v_desen;     // x: u (m), y: v (m, üstten), z: H (hilal) / −H (çintemani) / 0 (yok)
+varying float v_boy;      // bayrağın boyu L (m)
 
 void vertex() {
 	float kip = UV.y;
 	v_desen = vec3(UV.x, 0.0, 0.0);
+	v_boy = 0.0;
 	vec2 an = UV2;
 	vec3 W = normalize(vec3(ruzgar.x, 0.0, ruzgar.z) + vec3(1e-4, 0.0, 0.0));
 	if (kip > 9.5) {
 		// direk ekseni ağın kökeninde (tek bayrak düğümü); UV2 = (v, ±H): H < 0 → yerel yön (kurulduğu yöne uçar)
 		float Hh = abs(UV2.y);
-		v_desen = vec3(UV.x, UV2.x * Hh, COLOR.a < 0.75 ? Hh : 0.0);
+		v_desen = vec3(UV.x, UV2.x * Hh, COLOR.a < 0.4 ? -Hh : (COLOR.a < 0.75 ? Hh : 0.0));
+		v_boy = UV.y - 10.0;
 		if (UV2.y < 0.0 && length(VERTEX.xz) > 0.001) {
 			vec3 yw = (MODEL_MATRIX * vec4(VERTEX.x, 0.0, VERTEX.z, 0.0)).xyz;
 			W = normalize(vec3(yw.x, 0.0, yw.z) + vec3(1e-5, 0.0, 0.0));
@@ -97,9 +100,30 @@ void fragment() {
 		vec2 q = vec2(v_desen.x, v_desen.y);
 		float d1 = length(q - vec2(0.46, 0.46) * H) - 0.26 * H;
 		float d2 = length(q - vec2(0.555, 0.435) * H) - 0.222 * H;
-		if (d1 < 0.0 && d2 > 0.0) {
-			c = vec3(0.94, 0.925, 0.88);
-		}
+		float kp = max(fwidth(q.x), fwidth(q.y)) + 0.0004;
+		c = mix(c, vec3(0.94, 0.925, 0.88), smoothstep(kp, -kp, d1) * smoothstep(-kp, kp, d2));
+	} else if (v_desen.z < -0.01) {
+		// Bölük sancağı: işlemeli kenar suyu ve ağzı uçuşan uca bakan tek büyük hilal. Her uzaklıkta keskin. (Oylama 3: üç
+		// benekli çintemani uzaktan gülen surat gibi okunuyordu.)
+		float H = -v_desen.z;
+		vec2 q = v_desen.xy;
+		float kp = max(fwidth(q.x), fwidth(q.y)) + 0.0004;
+		vec3 ser = min(c.r, min(c.g, c.b)) > 0.6 ? vec3(0.61, 0.17, 0.14) : vec3(0.86, 0.75, 0.5);
+		float ke = min(min(q.y, H - q.y), v_boy - q.x);
+		float m = smoothstep(0.06 * H + kp, 0.06 * H - kp, ke);
+		m = max(m, smoothstep(kp, -kp, abs(ke - 0.092 * H) - 0.008 * H));
+		// Kenar suyu: iki çizginin arasında sıralı küçük baklavalar
+		float bx = (q.y < 0.14 * H || q.y > 0.86 * H) ? q.x : q.y;
+		float ba = abs(fract(bx / (0.085 * H)) - 0.5) * 0.085 * H + abs(ke - 0.128 * H);
+		m = max(m, smoothstep(kp, -kp, ba - 0.02 * H) * step(ke, 0.152 * H));
+		vec2 o = vec2(v_boy * 0.46, 0.5 * H);
+		float dis = length(q - o) - 0.285 * H;
+		float ic = length(q - o - vec2(0.105, 0.0) * H) - 0.235 * H;
+		m = max(m, smoothstep(kp, -kp, dis) * smoothstep(-kp, kp, ic));
+		c = mix(c, ser, m * 0.94);
+		// Dokuma: yakında iplik, uzakta kendiliğinden söner
+		float yak = 1.0 - smoothstep(0.0012, 0.0045, kp);
+		c *= 1.0 + yak * (0.05 * sin(q.x * 640.0) + 0.05 * sin(q.y * 640.0) - 0.1 * m * (0.5 + 0.5 * sin((q.x + q.y) * 420.0)));
 	}
 	if (renk_srgb) {
 		c = mix(pow((c + vec3(0.055)) * (1.0 / 1.055), vec3(2.4)), c * (1.0 / 12.92), lessThan(c, vec3(0.04045)));

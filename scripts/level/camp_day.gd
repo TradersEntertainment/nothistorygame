@@ -508,11 +508,158 @@ func meydan_doldur() -> void:
 		sp["pose"] = "sit_ground"
 		l.append([Transform3D(Basis(Vector3.UP, atan2(3.15 - q.x, -1.97 - q.z)), q), sp])
 	Crowd.idle_vary(Crowd.place(self, l, false, true), {"max_mm": 2, "turn": 0.25})
-	_meydan_kisi({"coat": Color("3a6b3a"), "pants": Color("3a2a1e"), "hat": "bork", "mustache": true}, Vector3(2.35, 0, -3.35), Vector3(4.6, 0, -9.0), "goge_isaret")
-	_meydan_kisi({"coat": Color("8a6a4a"), "pants": Color("2a2a30"), "hat": "turban", "beard": true, "mustache": true}, Vector3(3.2, 0, -3.5), Vector3(4.9, 0, -9.0), "goge_bak")
+	_meydan_kisi({"coat": Color("3a6b3a"), "pants": Color("3a2a1e"), "hat": "bork", "mustache": true}, Vector3(-1.75, 0, -6.2), Vector3(2.6, 0, -12.0), "goge_isaret")
+	_meydan_kisi({"coat": Color("8a6a4a"), "pants": Color("2a2a30"), "hat": "turban", "beard": true, "mustache": true}, Vector3(-2.6, 0, -6.5), Vector3(1.9, 0, -12.0), "goge_bak")
+	_meydan_zemini()
 	# Kenarda su arabası (Tercüman yolunun dışında)
 	GModel.koy(self, "ordugah_su_arabasi", Vector3(7.7, 0, 0.5), 24.0, {"ayak": Vector2(2.7, 2.4), "kat": "ahsap", "doygunluk": 0.6, "ton": Color(0.72, 0.78, 0.76)})
 	Mutfak.kati(self, Vector3(2.2, 1.6, 1.6), Vector3(7.7, 0.8, 0.5), 24.0)
+
+
+## Meydanın ön zemini (oylama 2: "boş, düz toprak"): erzak kağnısının ve su arabasının tekerlek izleri, kağnıdan dökülen ve
+## kilimin çevresine saçılan saman, ayak değmeyen yerlerde kısa ot öbekleri. Hepsi çoklu ağ, çarpışmasız.
+func _meydan_zemini() -> void:
+	var hf := func(x: float, z: float) -> float: return CampDay.height(x, z)
+	var nz := FastNoiseLite.new()
+	nz.seed = 77
+	nz.frequency = 0.11
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Kağnının geldiği yol: kapıdan gelir, kilimin önünden dönüp yükün indirildiği yere varır (yumuşak eğri)
+	var egri := Curve3D.new()
+	for q: Array in [[Vector3(5.4, 0, 13.0), Vector3(-0.6, 0, -2.2)], [Vector3(2.7, 0, 6.0), Vector3(-0.8, 0, -2.0)], [Vector3(0.45, 0, 0.3), Vector3(-0.8, 0, -1.5)], [Vector3(-2.0, 0, -2.75), Vector3(-1.4, 0, -0.1)]]:
+		egri.add_point(q[0], -(q[1] as Vector3), q[1])
+	var yol: Array = Array(egri.tessellate_even_length(5, 0.35))
+	# Çiğnene çiğnene tozlanmış yürüme yolları: çakılı toprak örter (otağa, mutfağa, Tercüman'a)
+	for y: Array in [[Vector3(0.2, 0, 9.0), Vector3(-0.1, 0, 3.6), Vector3(0.15, 0, -1.0), Vector3(-0.2, 0, -6.0), Vector3(0.1, 0, -12.0)],
+			[Vector3(-0.1, 0, 3.6), Vector3(-2.3, 0, 1.6), Vector3(-5.2, 0, -0.9), Vector3(-8.6, 0, -4.6)], [Vector3(0.1, 0, 3.6), Vector3(2.4, 0, 1.75), Vector3(5.0, 0, -1.0), Vector3(8.8, 0, -4.4)]]:
+		for q: float in [-0.5, 0.0, 0.5]:
+			_ribbon(st, y, 0.98, Color("8d7350"), 0.44, nz, 0.35, Vector3(q, 0, 0), 940 + int(q * 4.0))
+	for sx: float in [-0.6, 0.6]:
+		# Dar oluk, dibi koyu; dış kenarında kabaran kuru toprak
+		var t := 910 + int(sx * 10.0)
+		_ribbon(st, yol, 0.3, Color("7a5f40"), 0.62, nz, 0.3, Vector3(sx, 0, 0), t)
+		_ribbon(st, yol, 0.1, Color("46331f"), 0.7, nz, 0.3, Vector3(sx, 0, 0), t)
+		_ribbon(st, yol, 0.09, Color("b79a70"), 0.5, nz, 0.3, Vector3(sx + 0.17, 0, 0), t)
+	var mi := MeshInstance3D.new()
+	mi.name = "MeydanIzleri"
+	mi.mesh = st.commit()
+	mi.material_override = Nature._soft(false)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	mi.set_meta("soft", true)
+	add_child(mi)
+	var kagni := Vector2(-3.2, -1.7)
+	var kilim := Vector2(3.15, -2.0)
+	Nature.ground_detail(self, Rect2(-7.0, -5.0, 13.0, 9.0), "straw", 9.0, 641, hf, func(x: float, z: float) -> bool:
+		var q := Vector2(x, z)
+		var k := maxf(1.0 - q.distance_to(kagni) / 3.4, 0.7 * (1.0 - q.distance_to(kilim) / 2.4))
+		return k > 0.0 and nz.get_noise_2d(x * 6.0, z * 6.0) * 0.5 + 0.5 < k * 1.15)
+	Nature.ground_detail(self, Rect2(-10.0, -6.0, 20.0, 15.0), "grass", 2.6, 642, hf, func(x: float, z: float) -> bool:
+		var q := Vector2(x, z)
+		if q.distance_to(kilim) < 1.6 or absf(x) < 1.1 + 0.6 * nz.get_noise_2d(z * 3.0, 5.0):
+			return false
+		return nz.get_noise_2d(x * 1.6 + 40.0, z * 1.6) > (0.1 if q.length() > 5.5 else 0.22))
+	# Elle konmuş eşya (alçak, çarpışmasız; yürüyüş çizgilerinin arasında). Kurulacak çadırın kazıkları, tokmağı, ipi
+	var kz: Array = []
+	for i in 7:
+		var o := Vector3(2.05 + (i % 4) * 0.085, 0.04 + (i / 4) * 0.065, 1.25 + (i % 3) * 0.03)
+		var d := Vector3(sin(0.5 + (i % 3 - 1) * 0.16), 0, cos(0.5 + (i % 3 - 1) * 0.16)) * 0.24
+		kz.append(Mutfak.direk(o - d, o + d, 0.033, i * 1.3))
+	kz.append(Mutfak.direk(Vector3(2.62, 0.035, 0.78), Vector3(2.98, 0.035, 1.1), 0.033, 0.4))
+	Mutfak.coklu(self, "esya/el/esya_kazik", kz)
+	Mutfak.coklu(self, "esya_tokmak", [Mutfak.direk(Vector3(1.62, 0.06, 1.02), Vector3(1.74, 0.09, 1.5), 0.075, 0.3)])
+	load("res://scripts/level/donanma.gd").kangal(self, Vector3(2.75, 0.01, 1.62), 0.2, 3, 0.022)
+	# Kağnıdan inen erzak: soğan küfesi, yuvarlanan birkaç soğan, dökülen arpaya üşüşen güvercinler (yaklaşınca havalanırlar)
+	var er := Mutfak.Boya.new()
+	Mutfak.esya(self, "esya_sepet", Vector3(-3.05, 0, -0.35), Vector3(0.5, 0.34, 0.5), 20.0)
+	for i in 9:
+		Mutfak.sogan(er, Vector3(-3.05, 0.23 + 0.05 * float(i == 8), -0.35) + (Vector3(cos(i * 0.79), 0, sin(i * 0.79)) * (0.14 if i < 8 else 0.0)), i, 1.0, Vector3(0.3 * sin(i * 2.0), 0, 0.3 * cos(i * 3.0)))
+	for q: Vector3 in [Vector3(-2.62, 0.0, -0.05), Vector3(-2.45, 0.0, -0.42), Vector3(-2.8, 0.0, 0.22)]:
+		Mutfak.sogan(er, q, q.x * 9.0, 1.0, Vector3(1.2, 0, 0.4))
+	er.kur(self, "MeydanErzak")
+	GModel.koy(self, "saman_yigini2", Vector3(-1.85, -0.04, -4.05), 40.0, GModel.gercek_hedef("saman_yigini2", {"kat": "bitki", "carpan": 0.32}))
+	Mutfak.fici(self, Vector3(-1.35, 0, -3.3), 40.0, 0.88)
+	Mutfak.kova(self, Vector3(-0.95, 0, -2.75), 0.15, 0.27, Color("5f7476"))
+	preload("res://scripts/level/kus_suru.gd").kur(self, [Vector3(-1.62, 0, 0.2), Vector3(-1.5, 0, 0.72), Vector3(-2.35, 0, 1.0), Vector3(-1.85, 0, 1.12), Vector3(-2.75, 0, 0.7)], {"ur": 2.4, "seed": 6})
+	# Delinip devrilmiş çuvaldan dökülen arpa (güvercinler bunun başında)
+	preload("res://scripts/level/moloz.gd").dolgu(self, Vector3(-1.98, -0.015, 0.52), 0.36, 0.085, Color("a88a4c"), 0, 9)
+	Mutfak.esya(self, "esya_barut_torbasi", Vector3(-2.42, 0.2, 0.18), Vector3(0.46, 0.56, 0.4), 52.0, {"egim": Vector3(84, 0, 0), "doygunluk": 0.45, "ton": Color(0.84, 0.76, 0.62)})
+	_meydan_isleri()
+	_meydan_obekleri()
+
+
+## Ön alanda iş görenler (oylama 4: "ön yarı bomboş çakıl"): kütüğe oturmuş çadır kazığı yontan er, su arabasının yanında odun
+## yaran er, ikisinin arasında ocağın kokusuna gelmiş köpek
+func _meydan_isleri() -> void:
+	var y := Vector3(1.98, 0, 0.3)
+	var yontan := _meydan_kisi({"coat": Color("8a5a34"), "pants": Color("3a2a1e"), "hat": "turban", "beard": true, "mustache": true}, y, y + Vector3(-0.5, 0, 3.0), "whittle")
+	yontan.set_meta("no_chat", true)
+	var ark := Vector3(0.5, 0, -3.0).normalized()
+	var ot := y + ark * 0.04 + Vector3(0, 0.17, 0)
+	Mutfak.direkler(self, [[ot - ark.cross(Vector3.UP) * 0.5, ot + ark.cross(Vector3.UP) * 0.62, 0.2]], Color("5e4a34"), 811)
+	var o := Vector3(5.0, 0, 0.75)
+	var yon := Vector3(-0.62, 0, 0.55).normalized()
+	var yaran := _meydan_kisi({"coat": Color("6a6a4a"), "pants": Color("2a2a30"), "hat": "turban", "mustache": true}, o, o + yon, "chop")
+	yaran.set_meta("no_chat", true)
+	var kut := o + yon * 0.82
+	GModel.koy(self, "edirne_kutuk_tabure", kut, 40.0, {"boy": 0.55, "ayak": Vector2(0.62, 0.62), "kat": "ahsap"})
+	Mutfak.kati(self, Vector3(0.55, 0.55, 0.55), kut + Vector3(0, 0.275, 0))
+	yaran.give_tool("axe", {"activity": "chop"})
+	var hd := kut + Vector3(0, 0.8, 0)      # balta kütüğün üstündeki odunun tepesine iner
+	yaran.is_hedefi(global_transform * hd if is_inside_tree() else hd)
+	var od: Array = [Mutfak.direk(kut + Vector3(0, 0.53, 0), kut + Vector3(0.02, 0.8, 0.01), 0.075, 0.4)]
+	for i in 9:      # yarılmış odunlar kütüğün dibinde
+		var a := 0.5 + i * 0.62
+		var c := kut + Vector3(cos(a) * (0.5 + 0.12 * (i % 3)), 0.055 + 0.09 * float(i % 4 == 3), sin(a) * (0.5 + 0.12 * (i % 3)))
+		var d := Vector3(sin(a * 2.3), 0.0, cos(a * 2.3)) * 0.19
+		od.append(Mutfak.direk(c - d, c + d, 0.055, i * 1.1))
+	Mutfak.coklu(self, "esya/el/esya_kutuk", od)
+	var hf := func(x: float, z: float) -> float: return CampDay.height(x, z)
+	Nature.ground_detail(self, Rect2(0.6, -0.4, 5.4, 3.0), "chips", 11.0, 643, hf, func(x: float, z: float) -> bool:
+		var q := Vector2(x, z)
+		return q.distance_to(Vector2(1.9, 0.75)) < 0.55 or q.distance_to(Vector2(kut.x, kut.z)) < 0.95)
+	preload("res://scripts/level/kopek.gd").kur(self, Vector3(2.95, 0, -0.45), -2.5)
+	Mutfak.kati(self, Vector3(0.3, 0.55, 0.7), Vector3(2.95, 0.27, -0.45), rad_to_deg(-2.5))
+
+
+## Meydanın orta alanı (oylama 3: "geniş ve boş"): kilimdekilerin yemek ateşi, mutfağın doğusunda bölük ateşi, hattatın ardında
+## kışlık odun, saman ve kap kacak. Yürüyüş hatları (otağ yolu |x| < 1,3; mutfak, Tercüman ve topçu çizgileri) açık.
+func _meydan_obekleri() -> void:
+	Mutfak.ocak(self, Transform3D(Basis(Vector3.UP, 0.6), Vector3(1.98, 0, -0.95)))
+	Mutfak.kati(self, Vector3(0.95, 0.6, 0.95), Vector3(1.98, 0.3, -0.95))
+	var od: Array = []
+	for i in 6:
+		var c := Vector3(1.28 + (i % 3) * 0.135 + (i / 3) * 0.07, 0.06 + (i / 3) * 0.105, -1.95 + (i % 2) * 0.03)
+		var d := Vector3(sin(0.35 + (i % 3 - 1) * 0.07), 0, cos(0.35 + (i % 3 - 1) * 0.07)) * 0.27
+		od.append(Mutfak.direk(c - d, c + d, 0.062, i * 1.7))
+	Mutfak.coklu(self, "esya/el/esya_kutuk", od)
+	# Bölük ateşi: iki kütük, yer yatakları, odun, tencere; başında oturanlar
+	var at := Vector3(-6.0, 0, -8.8)
+	var ab := Node3D.new()
+	ab.position = at
+	add_child(ab)
+	Mutfak.yer_ocagi(ab, 0.42, 88)
+	Mutfak.kati(self, Vector3(0.9, 0.5, 0.9), at + Vector3(0, 0.25, 0))
+	Mutfak.ates_basi(self, at, 1.14, 9, 2, CampDay.height)
+	# Hattatın ardındaki yük: odun istifi, saman, fıçı, küfe, dürülü hasırlar
+	var yk := Node3D.new()
+	yk.name = "MeydanYuku"
+	yk.position = Vector3(6.2, 0, -9.3)
+	yk.rotation_degrees.y = -24.0
+	add_child(yk)
+	Mutfak.odun_istifi(yk, Vector3(1.7, 0.72, 0.8), 12)
+	Mutfak.kati(yk, Vector3(1.8, 0.75, 0.85), Vector3(0, 0.37, 0))
+	GModel.koy(yk, "saman_yigini2", Vector3(-1.35, -0.05, -0.5), 15.0, GModel.gercek_hedef("saman_yigini2", {"kat": "bitki", "carpan": 0.5}))
+	Mutfak.fici(yk, Vector3(1.35, 0, 0.1), 15.0, 0.95)
+	Mutfak.esya(yk, "esya_sepet", Vector3(0.75, 0, 0.78), Vector3(0.5, 0.36, 0.5), 50.0)
+	var hs: Array = []
+	for i in 3:
+		var hc := Vector3(-0.38 + i * 0.04, 0.1 + float(i == 2) * 0.165, 0.74 - i * 0.2 * float(i < 2) - 0.1 * float(i == 2))
+		var hd := Vector3(0.5, 0, 0.03 - i * 0.03)
+		hs.append(Mutfak.direk(hc - hd, hc + hd, 0.1, i * 1.3))
+	Mutfak.coklu(yk, "esya/el/esya_hasir_rulo", hs)
+	Mutfak.esya(yk, "esya_kazan", Vector3(0.2, 0.72, 0), Vector3(0.42, 0.3, 0.42), 30.0)
 
 
 func _meydan_kisi(gorunus: Dictionary, p: Vector3, bak: Vector3, is_adi: String) -> Person:
