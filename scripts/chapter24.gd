@@ -102,6 +102,7 @@ const Moloz := preload("res://scripts/level/moloz.gd")
 func _build() -> void:
 	# Sedye: iki uzun sırık, üstünde kırmızı örtülü taht ve Hodegetria ikonası (Meryem ve Çocuk, altın zemin)
 	litter = Node3D.new()
+	litter.position = ROUTE_A      # bölüm kartı dururken de yolun başında (0,0,0'da saray eşyasının içindeydi)
 	add_child(litter)
 	# Sırıklar taşıyıcıların sağ omzunda (omuz 1.43 m): eskiden 1.25 m'de gövdelerinin ortasından geçiyordu
 	if Mutfak.acik():
@@ -159,6 +160,7 @@ func _build() -> void:
 		p.set_meta("no_talk", true)
 		p.set_meta("no_yield", true)
 		p.set_meta("slot", c[1])
+		p.position = ROUTE_A + Vector3(-(c[1] as Vector2).x, 0, (c[1] as Vector2).y)
 		add_child(p)
 		if c[0] != "":
 			p.equip(c[0])
@@ -177,6 +179,8 @@ func _build() -> void:
 		var row := i / 4
 		var in_row := mini(4, 14 - row * 4)
 		p.set_meta("slot", Vector2((i % 4 - (in_row - 1) * 0.5) * 0.8 + rng.randf_range(-0.1, 0.1), -3.4 - row * 1.0 + rng.randf_range(-0.15, 0.15)))
+		var sl: Vector2 = p.get_meta("slot")
+		p.position = ROUTE_A + Vector3(-sl.x, 0, sl.y)
 		add_child(p)
 		crowd.append(p)
 	kid = Person.new({"coat": Color("c8603a"), "pants": Color("3a3a5a"), "hair": Color("5a3a1e"), "skin": Color("f0c8a0"), "child": true})
@@ -478,6 +482,16 @@ func _fog() -> void:
 		e.fog_density = 0.045
 		e.fog_sky_affect = 0.9
 		e.ambient_light_color = Color("b0b0b0")
+	# Koyu siste gök de sistir (Look fog_sky_affect'i 0,15'e çekiyordu: sis duvarının üstünde masmavi gök kalıyordu)
+	var sm := city.get("_sky_mat") as ProceduralSkyMaterial
+	if sm:
+		sm.set_meta("look_done", true)
+		sm.set_meta("bulutsuz", true)
+		sm.sky_cover = null
+		sm.sky_top_color = Color("b4b7bb")
+		sm.sky_horizon_color = Color("c8c8c8")
+		sm.ground_horizon_color = Color("c8c8c8")
+		sm.ground_bottom_color = Color("a8a8a6")
 	var sun := city.get("_sun") as DirectionalLight3D
 	if sun:
 		sun.light_energy = 0.4
@@ -994,6 +1008,15 @@ func _fog_day() -> void:
 	_monk.global_position = Vector3(mspot.x, FOG_START.y, mspot.z)
 	_monk.set_meta("no_ground", true)    # rest_settle buradaki görünür döşeme kenarına (20 cm) oturtmasın
 	_monk.look_target = player
+	# Avlunun güvercinleri: sisin içinde eşinir, yaklaşınca havalanır (14 sn'lik bekleyişte bakacak canlı bir şey)
+	const KUS := preload("res://scripts/level/kus_suru.gd")
+	var krng := RandomNumberGenerator.new()
+	krng.seed = 2424
+	for g: Vector3 in [FOG_START + Vector3(-1.6, 0, -7.0), FOG_START + Vector3(3.2, 0, -13.0)]:
+		var yer: Array = []
+		for i in 7:
+			yer.append(Vector3(g.x + krng.randf_range(-1.9, 1.9), FOG_START.y, g.z + krng.randf_range(-1.5, 1.5)))
+		KUS.kur(self, yer, {"seed": int(absf(g.z)), "kacis": Vector3(1.0, 0, 0.5)})
 	# Oyun alanı: şehir sokakları ve Ayasofya avlusu (rampa kulesi, çatı: kubbedeki ışık oradan tespit edilir)
 	player.enable_climb([Rect2(-36, -58, 70, 76), Rect2(-37, -105, 46, 47)])
 	await hud.fade_to(0.0, 1.2)

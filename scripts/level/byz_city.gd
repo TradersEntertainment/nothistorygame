@@ -929,12 +929,12 @@ func _ara_kemer(p: Vector3) -> void:
 ## Sekizgen mermer havuz: kaideli, silmeli tekne; ortada yivli sütun, kase, su tüküren ağızlar (düz silindirlerdi)
 func _cesme(fc: Vector3) -> void:
 	var o := OfisKit.new()
-	var mr := Color("cfc8b8")
+	var mr := Color("c2baa8")
 	var don := Basis(Vector3.UP, PI / 8.0)
 	o.torna(Transform3D(don, fc), [[2.16, 0.0], [2.16, 0.12], [2.04, 0.16], [1.98, 0.22], [1.98, 0.5], [2.03, 0.56], [2.1, 0.6], [2.1, 0.72],
 		[2.05, 0.74], [1.76, 0.74], [1.73, 0.7], [1.73, 0.2]], mr, 8)
 	for k in 8:      # köşe plasterleri ve ayna taşları
-		var a := TAU * (k + 0.5) / 8.0
+		var a := TAU * k / 8.0      # yüzün ortası (köşelere geliyordu, yarısı taşın içine gömülüydü)
 		var b := Basis(Vector3.UP, a)
 		o.kutu(Transform3D(b, fc + b * Vector3(0, 0.36, 1.835)), Vector3(1.0, 0.24, 0.03), 0.008, mr.darkened(0.1))
 		o.torna(Transform3D(Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, PI * 0.5), fc + b * Vector3(0, 0.36, 1.85)), [[0.09, 0.0], [0.08, 0.02], [0.03, 0.035], [0.0, 0.04]], mr.lightened(0.05), 14)
@@ -944,7 +944,11 @@ func _cesme(fc: Vector3) -> void:
 	for k in 12:     # sütunun yivleri
 		var a := TAU * k / 12.0
 		o.kutu(Transform3D(Basis(Vector3.UP, a), fc + Vector3(sin(a) * 0.212, 1.25, cos(a) * 0.212)), Vector3(0.03, 1.26, 0.02), 0.008, mr.darkened(0.12))
+	var ilk := _k.get_child_count()
 	o.kur(_k)
+	for i in range(ilk, _k.get_child_count()):      # düz beyaz plastik değil, taş dokulu mermer
+		if _k.get_child(i) is MeshInstance3D:
+			(_k.get_child(i) as MeshInstance3D).material_override = preload("res://scripts/level/moloz.gd").tas_mat()
 	for q: Array in [[1.74, 0.6, 8], [0.74, 2.455, 28]]:
 		var su := Props.cyl(_k, q[0], 0.02, fc + Vector3(0, q[1], 0), Color("3f6a72"), Vector3(0, 22.5, 0), q[2])
 		var sm := StandardMaterial3D.new()
@@ -1031,11 +1035,15 @@ func _build_street() -> void:
 	# Güvercinler
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1453
+	# (kanatları açık, 0,86 m boyunda ve kıpırtısız duruyorlardı: gerçek boyda, eşinen, yaklaşınca havalanan sürü)
+	var gk: Array = []
 	for k in 9:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(2.4, 3.6)
 		var gp := fc + Vector3(sin(a) * r, 0.1, cos(a) * r)
-		_hayvan("guvercin", Vector3(gp.x, 0.0, gp.z), rng.randf() * TAU)
+		rng.randf()
+		gk.append(Vector3(gp.x, 0.0, gp.z))
+	preload("res://scripts/level/kus_suru.gd").kur(_k, gk, {"ur": 3.0})
 	# Pazar tezgâhları (meydanın iki yanında)
 	var aw := [Color("b3262d"), Color("d8b040"), Color("3a6a9a"), Color("5a8a4a")]
 	var goods := [Color("e0a020"), Color("6a2a4a"), Color("d86a3a"), Color("8aa84a"), Color("e8e0cc")]
@@ -2050,8 +2058,9 @@ func _build_life() -> void:
 		person.rotation.y = randf_range(-PI, PI) if k > 3 else (PI / 2.0 if pp[0].x < 0 else -PI / 2.0)
 		_k.add_child(person)
 	# Kedi (çeşmenin kenarında)
-	var cat := Vector3(1.9, 0.72, -15.2)
-	_hayvan("kedi", cat, 0.6)
+	# (kenarın köşesinden taşıyordu: patileri havadaydı) Oturan kedi, doğu yüzünün ortasında
+	if GModel.koy(_k, "kedi", Vector3(1.77, 0.74, -15.85), 70.0, {"boy": 0.38}) == null:
+		_hayvan("kedi", Vector3(1.77, 0.74, -15.85), 0.0)
 
 
 # ---------------------------------------------------------------- kançılarya (labirent)

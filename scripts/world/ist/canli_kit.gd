@@ -262,7 +262,7 @@ static func tanim(tur: String) -> Dictionary:
 		"kedi":
 			return {"H": 0.26, "L": 0.32, "W": 0.085, "D": 0.14, "prof": PROF_KOPEK, "leg": 0.022, "pati": true,
 				"neck": [0.05, 40.0, 50.0, Vector2(0.06, 0.065), Vector2(0.05, 0.055)],
-				"head": [0.09, 6.0, 0.065, 0.058, 0.03, 0.028], "kulak": ["kedi", 0.06, 0.04],
+				"head": [0.082, 6.0, 0.056, 0.052, 0.024, 0.021], "kulak": ["kedi", 0.052, 0.024],
 				"kuyruk": ["kedi", 0.28, 0.018], "coat": Color("d8843a"), "post": [Color("d8843a"), Color("6a6a70"), Color("e8e2d4"), Color("3a3430")],
 				"burun": Color("d86a6a"), "toynak": Color("3a3028"), "koyu": 0.05, "kisa_bas": true}
 	return tanim("okuz")
@@ -421,6 +421,8 @@ static func parcalar(tur: String, opt := {}) -> Dictionary:
 	var muz := bas_renk.lerp(burun, 0.35) if tur in ["at", "okuz", "manda", "keci", "kopek", "kedi"] else burun
 	if tur in ["katir", "esek"]:
 		muz = burun
+	elif tur == "kedi":
+		muz = bas_renk.lightened(0.35)      # açık renk ağızlık; pembe yalnız burnun ucu (bütün yüz pembe hortumdu)
 	var hr: Array = []
 	hr.append(_rg(poll - hdir * hl * 0.08 + hup * hdp * 0.05, hw * 0.72, hdp * 0.72, bas_renk))
 	hr.append(_rg(poll + hdir * hl * 0.16, hw, hdp * 0.95, bas_renk, hdp * 1.05))
@@ -432,6 +434,8 @@ static func parcalar(tur: String, opt := {}) -> Dictionary:
 		hr[0] = _rg(poll - hdir * hl * 0.25, hw * 0.8, hdp * 0.8, bas_renk)
 	_tb(bs, [0, 1, 2], hr, "h", true, true)
 	var side := Vector3.RIGHT
+	if tur == "kedi":
+		_el(bs, [0], poll + hdir * hl * 1.0 + hup * md * 0.3, Vector3(0.007, 0.005, 0.006), burun, "g")
 	for sx: float in [-1.0, 1.0]:
 		# göz
 		var ep: Vector3 = poll + hdir * hl * 0.2 + side * sx * hw * 0.86 + hup * hdp * 0.18
@@ -498,6 +502,8 @@ static func parcalar(tur: String, opt := {}) -> Dictionary:
 		var kc := bas_renk.darkened(0.05)
 		var pointy: bool = kl[0] in ["dik", "kopek", "kedi", "uzun"]
 		var kr: Array = [_rg(kb, kw * 0.35, kw * 0.6, kc), _rg(kb + kdir * klen * 0.45, kw * 0.3, kw, kc), _rg(kb + kdir * klen * (0.85 if pointy else 0.9), kw * 0.2, kw * (0.45 if pointy else 0.8), kc)]
+		if kl[0] == "kedi":      # sivri üçgen kulak (yuvarlak fare kulağıydı)
+			kr = [_rg(kb - kdir * klen * 0.15, kw * 0.45, kw, kc), _rg(kb + kdir * klen * 0.4, kw * 0.32, kw * 0.68, kc), _rg(kb + kdir * klen, kw * 0.08, kw * 0.08, kc)]
 		_tb(kk, [0, 1], kr, "k", true, true, 0.6, 0.0, [], Vector3.BACK if absf(kdir.x) < 0.8 else Vector3.UP)
 	# --- kuyruk
 	var ky: Array = T["kuyruk"]
@@ -556,8 +562,8 @@ static func parcalar(tur: String, opt := {}) -> Dictionary:
 		_tb(ust, [2], [_rg(Vector3(x, belly + 0.08, z), lr * 1.1, lr * 1.2, bacak_renk), _rg(Vector3(x, 0.0, z), lr * 0.6, lr * 0.6, alt_renk)], "l", false, false)
 		var alt := _p(parts, "d%d" % i, "b%d" % i, knee)
 		var fz := z + (0.0 if on else -L * 0.04)
-		var fet := maxf(0.06, H * 0.075)
-		var dr: Array = [_rg(knee + Vector3(0, -0.005, 0), lr * (0.74 if on else 0.66), lr * 0.8, bacak_renk),
+		var fet := maxf(0.06, H * 0.075) if not pati else lr * 0.7      # pati bileğe değer (kedi ve köpeğin patisi bacaktan kopuktu)
+		var dr: Array = [_rg(knee + Vector3(0, lr * 0.25, 0), lr * (0.74 if on else 0.66), lr * 0.8, bacak_renk),
 			_rg(Vector3(x, lerpf(knee_y, fet, 0.5), (kz + fz) * 0.5), lr * 0.55, lr * 0.62, bacak_renk.lerp(alt_renk, 0.3)),
 			_rg(Vector3(x, fet, fz), lr * 0.62, lr * 0.66, alt_renk)]
 		if pati:
