@@ -24,6 +24,7 @@ const Kavrama := preload("res://scripts/npc/kavrama.gd")
 ## G31 yüz (konuşma, ifade, göz kırpma): çalışma kodu ayrı dosyada; burada yalnız kancalar
 const Yuz := preload("res://scripts/npc/g_deri_yuz.gd")
 const Kumas43 := preload("res://scripts/npc/g_deri_kumas.gd")
+const Kucak := preload("res://scripts/npc/g_deri_kucak.gd")
 const AyakDenet := preload("res://scripts/npc/ayak_denet.gd")
 const GAyak := preload("res://scripts/npc/g_ayak.gd")
 const Durus := preload("res://scripts/npc/g_deri_durus.gd")
@@ -13172,6 +13173,16 @@ func _etek43_atla() -> void:
 		skel.notification(Skeleton3D.NOTIFICATION_UPDATE_SKELETON)
 
 
+## KUCAK ÖRTÜSÜ (g_deri_kucak.gd): bağdaşa yerleşince konur, kalkmaya başlayınca kaldırılır
+var _kucak_on := false
+
+func _kucak_sina() -> void:
+	var otur := rig.activity in Rig.BAGDAS and _og_t < 0.0 and rig.body.position.y < -0.187
+	if otur != _kucak_on:
+		_kucak_on = otur
+		Kucak.uygula(model, ad, otur, _gece(), (Esleme.TONLAR[_ton] as Color) if _ton > 0 else Color.WHITE)
+
+
 func _guncelle() -> void:
 	if not _dirsek.is_empty():
 		_dirsek_don()
@@ -13180,6 +13191,8 @@ func _guncelle() -> void:
 		_yen_guncelle()
 	if not _etek43.is_empty():
 		Kumas43.etek_guncelle(skel, _etek43, kisi.global_position.y)
+	if Kucak.ACIK:
+		_kucak_sina()
 	# Çizim öncesinde (frame_pre_draw) yazılan poz bu karede çizilsin: iskelet hemen güncellenir. Başsızda aktarım
 	# karenin başında (process_frame): ertelenen güncelleme aynı karede zaten çalışır, ikinci kez yapılmaz.
 	if not _bassiz:

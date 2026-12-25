@@ -41,7 +41,7 @@ func _bolum(b: String) -> void:
 	var pp := pl.global_position if pl else Vector3.ZERO
 	var ks: Array = []
 	for n in get_tree().root.find_children("*", "Node3D", true, false):
-		if (n is Person or n is Soldier) and (n as Node3D).is_visible_in_tree() and (not _a.has("ad") or String(n.name).to_lower().contains(_a["ad"]) or _model(n).contains(_a["ad"])):
+		if (n is Person or n is Soldier) and (n as Node3D).is_visible_in_tree() and (not _a.has("is") or _is(n) in String(_a["is"]).split(";")) and (not _a.has("ad") or String(n.name).to_lower().contains(_a["ad"]) or _model(n).contains(_a["ad"])):
 			ks.append(n)
 	ks.sort_custom(func(x: Node3D, y: Node3D) -> bool: return x.global_position.distance_to(pp) < y.global_position.distance_to(pp))
 	# Aynı model ve aynı iş en çok iki kez
