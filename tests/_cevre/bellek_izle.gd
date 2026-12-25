@@ -5,8 +5,10 @@ extends Node
 ##  ET=bellek kapak.sh "/../../tests/_cevre/bellek_izle" --adet=0 --bekle=9999 --izle=… : aynı iş pencerede
 ## --dur=<sn> bölüm başına bekleme, --ilk=<sn> ilk dökümden önceki yerleşme, --kademe=1: kapanınca önbellek dökümü
 const MB := 1048576.0
+const PLAN := "D:/oyun_gecici/bellek44/plan.txt"
 var _a := {}
 var _t0 := 0
+var _iz: FileAccess
 var _gor := {}
 var _adlar: Array = []      # [[Script, ad, yol]]
 
@@ -17,19 +19,33 @@ func _ready() -> void:
 		var i := s.find("=")
 		if s.begins_with("--") and i > 0:
 			_a[s.substr(2, i - 2)] = s.substr(i + 1)
+	if not _a.has("plan") and DisplayServer.get_name() != "headless" and FileAccess.file_exists(PLAN):
+		_a["plan"] = PLAN
+	if _a.has("plan"):      # kuyrukta beklerken karar değişebilir: "ad=değer" satırları başlarken okunur
+		for s in FileAccess.get_file_as_string(_a["plan"]).split("\n", false):
+			_a[s.get_slice("=", 0).strip_edges()] = s.substr(s.find("=") + 1).strip_edges()
+		_yaz("BLK plan %s" % _a)
+	if _a.has("supur"):
+		load("res://scripts/level/bellek.gd").acik = _a["supur"] == "1"
 	if get_tree().current_scene == self:
 		reparent.call_deferred(get_tree().root)
 		await get_tree().process_frame
 		await get_tree().process_frame
 	_t0 = Time.get_ticks_msec()
-	print("BLK pid=%d surum=%s surucu=%s" % [OS.get_process_id(), "ayikla" if OS.is_debug_build() else "yayin", DisplayServer.get_name()])
+	_yaz("BLK pid=%d surum=%s surucu=%s" % [OS.get_process_id(), "ayikla" if OS.is_debug_build() else "yayin", DisplayServer.get_name()])
 	GameState.settings["quality"] = 3
 	GameState.apply_settings()
 	_satir("bos")
+	if _a.has("sondaj"):
+		await _sondaj()
 	if _a.has("izle"):
 		await _izle(_a["izle"])
-	elif _a.has("zincir"):
+	if _a.has("zincir"):
 		await _zincir((_a["zincir"] as String).split(","))
+	if _a.has("zincir2"):      # aynı koşuda ikinci tur, süpürge açık
+		load("res://scripts/level/bellek.gd").acik = true
+		_a.erase("kademe")
+		await _zincir((_a["zincir2"] as String).split(","))
 	_satir("son")
 	get_tree().quit()
 
@@ -86,7 +102,46 @@ func _zincir(bl: PackedStringArray) -> void:
 			_buyuk(d, "KALAN " + b) if on.is_empty() else _fark(on, d, {}, {})
 			on = d
 		for n in get_tree().root.get_children():
-			print("BLK kok: ", n.name, " ", n.get_class(), " ", _dugum_alt(n))
+			_yaz("BLK kok: %s %s %d" % [n.name, n.get_class(), _dugum_alt(n)])
+
+
+func _yaz(t: String) -> void:
+	print(t)
+	if _a.has("iz"):      # günlük boruda bekletilirse de okunabilsin
+		if _iz == null:
+			_iz = FileAccess.open(_a["iz"], FileAccess.WRITE)
+		_iz.store_line(t)
+		_iz.flush()
+
+
+## Sürücü payı: 40 adet 2048² mip'li doku (sıkıştırmasız ve sıkıştırılmış) ayrılmış bellekte ne kadar tutuyor, silinince dönüyor mu
+func _sondaj() -> void:
+	for f: int in [Image.FORMAT_RGBA8, Image.FORMAT_DXT5]:
+		var im := Image.create(2048, 2048, true, Image.FORMAT_RGBA8)
+		im.fill(Color(0.3, 0.5, 0.7))
+		im.generate_mipmaps()
+		if f != Image.FORMAT_RGBA8:
+			im.compress(Image.COMPRESS_S3TC)
+		await _bekle(4.0)
+		_satir("sondaj once bicim=%d boy=%.1fMB" % [im.get_format(), im.get_data_size() / MB])
+		var t: Array = []
+		for i in 40:
+			t.append(ImageTexture.create_from_image(im))
+			await get_tree().process_frame
+		await _bekle(4.0)
+		_satir("sondaj 40 doku (cizilmedi)")
+		var kap := Control.new()
+		get_tree().root.add_child(kap)
+		for x: Texture2D in t:
+			var r := TextureRect.new()
+			r.texture = x
+			kap.add_child(r)
+		await _bekle(4.0)
+		_satir("sondaj 40 doku (cizildi)")
+		kap.free()
+		t.clear()
+		await _bekle(4.0)
+		_satir("sondaj silindi")
 
 
 func _bekle(sn: float) -> void:
@@ -94,7 +149,7 @@ func _bekle(sn: float) -> void:
 
 
 func _satir(ad: String) -> void:
-	print("BLK %s t=%.0f unix=%.0f sabit=%.0f nesne=%d kaynak=%d dugum=%d yetim=%d | video=%.0f doku=%.0f tampon=%.0f fps=%d" % [ad, (Time.get_ticks_msec() - _t0) / 1000.0,
+	_yaz("BLK %s t=%.0f unix=%.0f sabit=%.0f nesne=%d kaynak=%d dugum=%d yetim=%d | video=%.0f doku=%.0f tampon=%.0f fps=%d" % [ad, (Time.get_ticks_msec() - _t0) / 1000.0,
 		Time.get_unix_time_from_system(), Performance.get_monitor(Performance.MEMORY_STATIC) / MB, Performance.get_monitor(Performance.OBJECT_COUNT),
 		Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / MB, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / MB, Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / MB, Engine.get_frames_per_second()])
@@ -348,9 +403,9 @@ func _buyuk(d: Dictionary, ad: String) -> void:
 		l.append([d[k][0], k, d[k][1]])
 		top += int(d[k][0])
 	l.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
-	print("BLK DOKUM %s toplam=%.0f MB" % [ad, top / MB])
+	_yaz("BLK DOKUM %s toplam=%.0f MB" % [ad, top / MB])
 	for e: Array in l.slice(0, int(_a.get("satir", "30"))):
-		print("BLK   %8.2f MB  %6d  %s" % [e[0] / MB, e[2], e[1]])
+		_yaz("BLK   %8.2f MB  %6d  %s" % [e[0] / MB, e[2], e[1]])
 
 
 func _fark(d0: Dictionary, d1: Dictionary, n0: Dictionary, n1: Dictionary) -> void:
@@ -360,13 +415,13 @@ func _fark(d0: Dictionary, d1: Dictionary, n0: Dictionary, n1: Dictionary) -> vo
 		if absi(d1[k][0] - e[0]) > 20000 or absi(d1[k][1] - e[1]) > 20:
 			l.append([d1[k][0] - e[0], k, d1[k][1] - e[1]])
 	l.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
-	print("BLK FARK (artan alanlar)")
+	_yaz("BLK FARK (artan alanlar)")
 	for e: Array in l.slice(0, int(_a.get("satir", "30"))):
-		print("BLK   %+8.2f MB  %+6d  %s" % [e[0] / MB, e[2], e[1]])
+		_yaz("BLK   %+8.2f MB  %+6d  %s" % [e[0] / MB, e[2], e[1]])
 	var g: Array = []
 	for k: String in n1:
 		if absi(int(n1[k]) - int(n0.get(k, 0))) > 2:
 			g.append([int(n1[k]) - int(n0.get(k, 0)), k])
 	g.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 	for e: Array in g.slice(0, 15):
-		print("BLK dugum %+d %s" % [e[0], e[1]])
+		_yaz("BLK dugum %+d %s" % [e[0], e[1]])
