@@ -183,6 +183,7 @@ void fragment() {
 	topr *= 1.0 - 0.14 * smoothstep(0.55, 0.8, W.y * 0.5 + (1.0 - O.y) * 0.5) * (1.0 - acik * 0.4);
 	topr = mix(topr, c_cakil.rgb * clamp(L / max(lum(c_cakil.rgb), 0.01), 0.6, 1.3), gri * (1.0 - yesil) * 0.25);
 	vec3 d_cakil = dk_oran(4, p, kar_k);
+	d_cakil = mix(vec3(lum(d_cakil)), d_cakil, 0.4);      // dokunun mavi taşları oranda katlanıp turkuaza kaçıyordu
 	float cak_k = clamp(gri * (1.0 - yesil) * 0.6 + acik * 0.3 + 0.8 * smoothstep(0.42, 0.58, Q.x * 0.6 + W.x * 0.4), 0.0, 1.0);   // çatlak toprak dokusu her yerde değil: sıkışmış ince taşlı yerle bölünür
 	cak_k *= cakil_carpan;
 	vec3 d_topr = mix(cak_k < 0.996 ? dk_oran(2, p, kar_k) : vec3(1.0), d_cakil, cak_k);
