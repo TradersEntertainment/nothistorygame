@@ -2,7 +2,7 @@ extends Node
 ## Kapı eşiğinde oyalanma: sıradaki bölüm daha bellekte değilse (ya da çağıran isterse) örtü kapanmadan önce olan küçük iş.
 ## Oyuncu yürümez ama etrafa bakar; sahne canlı kalır. Yeni ses ve söz yok: kumaş ve terlik sesi oyunun kendi sesleri.
 ##   "nobetci": kapıdaki nöbetçi (Person ya da Soldier) yaklaşır, omuzdan bele iki yanı yoklar, başını sallar, yerine döner.
-##   "silkele": Tolga ayağına bakar, terliğinin tozunu silker.
+##   "silkele": Tolga ayağına bakar, tozunu silker.
 ## Arayüz: basla(oyuncu, kip, nobetci) · dur() eldeki hareket biter ve toplanır · bitti (değişken) · tur_n (yapılan tur)
 
 var bitti := true
