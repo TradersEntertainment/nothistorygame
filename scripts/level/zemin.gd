@@ -27,10 +27,10 @@ const YORELER := {
 		"kuruluk": 0.36, "cignenme": 0.0},
 	"ordugah": {"c_ot": Color("5b6b2e"), "c_ot2": Color("4a5a25"), "c_kuru": Color("8c7f4c"), "c_toprak": Color("76593b"),
 		"c_camur": Color("423325"), "c_cakil": Color("888070"), "c_kum": Color("b09c7c"), "c_kaya": Color("7a7468"),
-		"kuruluk": 0.5, "cignenme": 0.4},
+		"kuruluk": 0.5, "cignenme": 0.4, "cakil_carpan": 0.06, "ordugah": 1.0},      # haftalarca oturulmuş yer: ayak ve nal izi, ezik ot, saman, eski ocak külü
 	"kusatma": {"c_ot": Color("5a6831"), "c_ot2": Color("495628"), "c_kuru": Color("867c51"), "c_toprak": Color("6e533a"),
 		"c_camur": Color("3d3027"), "c_cakil": Color("847c70"), "c_kum": Color("ac9a7c"), "c_kaya": Color("767066"),
-		"kuruluk": 0.5, "cignenme": 0.45, "cakil_carpan": 0.3},      # çiğnenmiş çayır (arnavut kaldırımı gibi okunuyordu)
+		"kuruluk": 0.5, "cignenme": 0.45, "cakil_carpan": 0.08, "ordugah": 0.8},      # çiğnenmiş çayır (arnavut kaldırımı gibi okunuyordu)
 	"kiyi": {"c_ot": Color("596d32"), "c_ot2": Color("465d29"), "c_kuru": Color("8e8355"), "c_toprak": Color("786148"),
 		"c_camur": Color("42352a"), "c_cakil": Color("8e877a"), "c_kum": Color("b8a684"), "c_kaya": Color("7e786e"),
 		"kuruluk": 0.3, "cignenme": 0.1},
@@ -95,6 +95,7 @@ static func _yore_uygula(ad: String) -> void:
 	m.set_shader_parameter("su_y", -10000.0)
 	m.set_shader_parameter("su_z", Vector2(-1000000.0, 1000000.0))
 	m.set_shader_parameter("cakil_carpan", 1.0)
+	m.set_shader_parameter("ordugah", 0.0)
 	ayarla(y)
 
 
@@ -108,6 +109,9 @@ static func ayarla(p: Dictionary) -> void:
 static func kopya(ad: String) -> ShaderMaterial:
 	var m := malzeme().duplicate() as ShaderMaterial
 	var y: Dictionary = YORELER.get(ad, YORELER["trakya"])
+	if not y.has("ordugah"):      # etkin yöre ordugâhsa izi buraya geçmesin
+		m.set_shader_parameter("ordugah", 0.0)
+		m.set_shader_parameter("cakil_carpan", 1.0)
 	for k: String in y.keys():
 		m.set_shader_parameter(k, y[k])
 	return m

@@ -555,6 +555,44 @@ static func _tahil_doku(t: Texture2D, renk: Color) -> Texture2D:
 	return it
 
 
+## Ak üstüne mavi çizgili tabağın kabı toprak rengine boyanır (emaye kantin tabağı gibi duruyordu); yemeğin kendisi değişmez
+static func _kap_doku(t: Texture2D, renk: Color) -> Texture2D:
+	var key := "kap|%d|%s" % [t.get_instance_id(), renk.to_html()]
+	if _soluk.has(key):
+		return _soluk[key]
+	var img := t.get_image()
+	if img == null:
+		_soluk[key] = t
+		return t
+	img = img.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.clear_mipmaps()
+	img.convert(Image.FORMAT_RGB8)
+	if img.get_width() > 256:
+		img.resize(256, 256 * img.get_height() / img.get_width(), Image.INTERPOLATE_LANCZOS)
+	var d := img.get_data()
+	for i in range(0, d.size(), 3):
+		var r := d[i]
+		var b := d[i + 2]
+		if r + b < 90:
+			continue
+		var k := 0.0
+		if b > r + 24:
+			k = 0.62 + r * 0.0012                      # mavi kuşak: koyu sırlı kenar
+		elif r - b < 52 and r > 96:
+			k = 0.5 + r * 0.0022                       # ak yüz: açık toprak
+		if k > 0.0:
+			d[i] = mini(int(renk.r * 255.0 * k), 255)
+			d[i + 1] = mini(int(renk.g * 255.0 * k), 255)
+			d[i + 2] = mini(int(renk.b * 255.0 * k), 255)
+	img = Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGB8, d)
+	img.generate_mipmaps()
+	var it := ImageTexture.create_from_image(img)
+	_soluk[key] = it
+	return it
+
+
 ## Çarpışma: model noktaları (dönüşüm gömülü) yatayda 2×2 bölünür, her çeyreğin dışbükey kabuğu (iç avlu/geçit
 ## dolmasın diye tek kabuk değil). Model + ölçek + açı başına paylaşılan şekiller.
 static func _sekiller(ad: String, xf: Transform3D) -> Array:

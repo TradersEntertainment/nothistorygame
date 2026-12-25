@@ -321,13 +321,19 @@ void fragment() {
 		float yd = 1.0 - smoothstep(24.0, 60.0, dist);
 		if (doku_var > 0.5) {
 			float kar_k = smoothstep(0.41, 0.59, W.x * 0.6 + O.y * 0.4);
-			float ck = smoothstep(0.42, 0.58, Q.x * 0.6 + W.x * 0.4);
+			// ezilmiş yer (ordugâh, sur dibi, toprak yol) dere yatağı gibi çakıl değil: taş tek tük, yer yer ayak/toynak izi, ezik kuru ot
+			float ck = smoothstep(0.42, 0.58, Q.x * 0.6 + W.x * 0.4) * (1.0 - 0.9 * smoothstep(0.25, 0.7, ciplak));
+			float ez = smoothstep(0.25, 0.7, ciplak) * cip;
+			float w3 = ez * 0.62 * smoothstep(0.47, 0.60, W.y * 0.55 + Q.y * 0.45);
+			float w1e = ez * 0.55 * smoothstep(0.49, 0.62, W.x * 0.5 + O.y * 0.5) * (1.0 - w3);
 			vec3 o = vec3(0.0);
 			vec3 nt = vec3(0.0);
 			float w2 = (1.0 - ot_m) * (1.0 - ck), w4 = (1.0 - ot_m) * ck, w1 = ot_m;
 			if (w2 > 0.004) { o += dk_oran(2, p, kar_k) * w2; nt += dk_normal(2, p, kar_k) * w2; } else { o += vec3(w2); }
-			if (w4 > 0.004) { o += dk_oran(4, p, kar_k) * w4; nt += dk_normal(4, p, kar_k) * w4; } else { o += vec3(w4); }
+			if (w4 > 0.004) { vec3 dc = dk_oran(4, p, kar_k); o += mix(vec3(lum(dc)), dc, 0.4) * w4; nt += dk_normal(4, p, kar_k) * w4; } else { o += vec3(w4); }
 			if (w1 > 0.004) { o += dk_oran(1, p, kar_k) * w1; nt += dk_normal(1, p, kar_k) * w1; } else { o += vec3(w1); }
+			if (w3 > 0.004) { o = mix(o, vec3(lum(dk_oran(3, p, kar_k))) * vec3(1.03, 1.0, 0.95), w3); nt = mix(nt, dk_normal(3, p, kar_k), w3); }
+			if (w1e > 0.004) { o = mix(o, dk_oran(1, p, 1.0 - kar_k), w1e); nt = mix(nt, dk_normal(1, p, 1.0 - kar_k), w1e); }
 			c *= mix(vec3(1.0), o, 0.62 * yd * (1.0 - kaya_m));
 			NORMAL = normalize((VIEW_MATRIX * vec4(normalize(wnor + vec3(nt.x, 0.0, nt.y) * doku_kabartma * 0.85 * yd), 0.0)).xyz);
 		}

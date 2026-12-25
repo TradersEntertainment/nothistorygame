@@ -1071,6 +1071,8 @@ static func _malzeme(inst: Node3D, ad: String, opts := {}) -> void:
 					mm.albedo_texture = GModel._soluk_doku(mm.albedo_texture, dy)
 				if ic != Color.BLACK and mm.albedo_texture != null:
 					mm.albedo_texture = GModel._tahil_doku(mm.albedo_texture, ic)
+				if ad.ends_with("esya_yahni_tabagi") and mm.albedo_texture != null:
+					mm.albedo_texture = GModel._kap_doku(mm.albedo_texture, Color("b57f55"))
 				m = mm
 				_malz[key] = m
 			mi.set_surface_override_material(i, m)
