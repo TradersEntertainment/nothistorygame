@@ -346,7 +346,7 @@ func _ziyafet_yeri() -> void:
 	k.position = Vector3(SOFRA.x, CampDay.height(SOFRA.x, SOFRA.z), SOFRA.z)
 	k.rotation.y = 0.3
 	add_child(k)
-	MU.hali(k, Vector3(0, 0.018, 0), 0.0, Vector2(4.6, 3.6))
+	MU.hali(k, Vector3(0, 0.018, 0), 0.0, Vector2(4.6, 3.6), {"doygunluk": 0.5, "ton": Color(0.82, 0.76, 0.7)})      # fener ışığında şeker kırmızısı parlıyordu
 	# Sofra için meydandaki çatılmış mızraklar kaldırıldı (halıya giriyordu)
 	for c in day.find_children("*Catma*", "Node3D", false, false):
 		c.queue_free()
@@ -354,23 +354,35 @@ func _ziyafet_yeri() -> void:
 	GModel.koy(k, "otag_ici_sofra", Vector3(0, 0.03, 0), 0.0, hs)
 	var y := GModel.yuzey_y("otag_ici_sofra", hs, 0.0, 0.0, 3.0)
 	y = 0.36 if y == -INF else y + 0.035
+	# Ayaklığın üstünde ondan geniş dövme bakır sini (0,57 m yarıçap): kâseler dar tablanın kenarından taşıp havada duruyordu
+	var sini := EsyaModel.sini_tepsi(0.54)
+	if sini:
+		sini.position = Vector3(0, y, 0)
+		k.add_child(sini)
+		y += 0.012
 	var b: RefCounted = MU.Boya.new()
-	# Sofranın üstü: ortada iki sahan, çevrede kâseler, pide destesi, somun, elma ve ayva
+	# Sofranın üstü: ortada iki sahan, her oturanın önünde bir kâse ve kaşık, pide destesi, somun, yemiş
 	for i in 2:
 		var s := _plate_model()
 		s.position = Vector3(-0.13 + i * 0.27, y + 0.012, -0.03 + i * 0.05)
 		s.rotation.y = i * 1.9
 		k.add_child(s)
-	for i in 5:
-		var a := i * TAU / 5.0 + 0.6
-		MU.esya(k, "esya/el/esya_corba_kasesi", Vector3(cos(a) * 0.36, y, sin(a) * 0.36), Vector3(0.15, 0.065, 0.15), i * 71.0)
-		MU.esya(k, "esya/el/esya_tahta_kasik", Vector3(cos(a + 0.28) * 0.4, y, sin(a + 0.28) * 0.4), Vector3(0.2, 0.024, 0.044), -rad_to_deg(a) + 8.0, {"ana": ""})
 	for i in 4:
-		MU.pide(b, Vector3(-0.02, y + i * 0.024, 0.27), i * 1.7, 0.72)
-	for i in 6:
-		MU.elma(b, Vector3(0.03 + (i % 3) * 0.075, y + 0.05 * float(i / 3), -0.27 + 0.04 * float(i / 3)), i * 1.1, 0.95, i % 3)
+		var a: float = [2.7, 0.35, 1.5, -PI * 0.5][i]
+		MU.esya(k, "esya/el/esya_corba_kasesi", Vector3(cos(a) * 0.41, y, sin(a) * 0.41), Vector3(0.15, 0.065, 0.15), i * 71.0)
+		MU.esya(k, "esya/el/esya_tahta_kasik", Vector3(cos(a + 0.3) * 0.385, y, sin(a + 0.3) * 0.385), Vector3(0.2, 0.024, 0.044), -rad_to_deg(a) + 8.0, {"ana": ""})
+	for i in 4:
+		MU.pide(b, Vector3(-0.2, y + i * 0.024, 0.31), i * 1.7, 0.72)
+	MU.somun(b, Vector3(-0.33, y, -0.2), 0.7, 0.8)
+	# Yemiş: saplı elmalar, taçlı bütün nar ve ikiye ayrılmış nar (düz kırmızı-sarı toplar domates sanılıyordu)
+	for i in 3:
+		MU.elma(b, Vector3(0.14 + i * 0.088, y, -0.285 - 0.03 * float(i == 1)), 0.4 + i * 1.7, 0.92, 0)
+	MU.elma(b, Vector3(0.27, y + 0.055, -0.275), 2.3, 0.88, 0)
+	MU.elma(b, Vector3(0.38, y, -0.2), 0.9, 1.05, 2)
+	MU.nar_yarim(b, Vector3(0.285, y + 0.004, -0.17), 0.7, 1.1, Vector3(0.3, 0, -0.12))
+	MU.nar_yarim(b, Vector3(0.17, y + 0.004, -0.18), 2.4, 1.1, Vector3(0.24, 0, 0.2))
 	# Minderler ve davetliler (paşa, molla, yeniçeri ağası): baş minder (−z, büyük) boş
-	GModel.koy(k, "edirne_minder", Vector3(0, 0.02, -1.22), 0.0, {"ayak": Vector2(1.25, 0.95), "kat": "kumas", "gomme": 0.0})
+	GModel.koy(k, "edirne_minder", Vector3(0, 0.02, -1.22), 0.0, {"ayak": Vector2(1.25, 0.95), "kat": "kumas", "gomme": 0.0, "doygunluk": 0.6, "ton": Color(0.72, 0.62, 0.58)})
 	var konuk := [[2.7, "osm_vezir", "vizier", Color("3a6b3a")], [0.35, "osm_ulema", "turban", Color("3a4a5a")], [1.5, "osm_vezir", "vizier", Color("6a4a2c")]]
 	for i in konuk.size():
 		var q: Array = konuk[i]
@@ -378,6 +390,8 @@ func _ziyafet_yeri() -> void:
 		var yer := Vector3(cos(a) * 1.22, 0.0, sin(a) * 1.05)
 		var kisi := Person.new({"coat": q[3], "robe": q[3], "pants": Color("2a2a30"), "hat": q[2], "beard": true, "mustache": true, "hair": Color("4a4038"), "skin": Color("d9a07a"), "n": i + 3})
 		kisi.set_meta("gderi_tip", q[1])
+		kisi.set_meta("gderi_model", ["vezir", "osm_ulema", "osm_sarikli_sivil"][i])      # iki paşa aynı kürkün içinde ikiz gibiydi
+		kisi.scale = Vector3.ONE * [1.02, 0.97, 0.99][i]
 		kisi.set_meta("no_talk", true)
 		kisi.set_meta("no_chat", true)
 		kisi.position = yer + Vector3(0, 0.03, 0)

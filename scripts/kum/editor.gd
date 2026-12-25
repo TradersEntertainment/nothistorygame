@@ -868,6 +868,12 @@ func _baslik_yaz() -> void:
 func _durum_yaz(s: String) -> void:
 	if _durum:
 		_durum.text = s
+		# Tek satıra sığmayan ipucunun sonu kesiliyordu: punto sığana dek küçülür
+		var en := get_viewport().get_visible_rect().size.x - 16.0
+		var fs := 16
+		while fs > 12 and _durum.get_theme_font("font").get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > en:
+			fs -= 1
+		_durum.add_theme_font_size_override("font_size", fs)
 
 
 func _secilen_nokta_turu() -> String:

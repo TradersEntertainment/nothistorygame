@@ -1558,8 +1558,9 @@ func _update(ag: Agent, delta: float) -> void:
 			rg.update(ag.rig_dt, talk, false, near)
 			var m := ag.mouth
 			if m:
-				m.scale.y = 0.22 * (1.0 + (absf(sin(_time * 11.0)) * 0.7 if talk else 0.0) * 2.8)
-				m.scale.x = rg.mouth_x
+				var dudak := Vector3(rg.mouth_x, 0.22 * (1.0 + (absf(sin(_time * 11.0)) * 0.7 if talk else 0.0) * 2.8), m.scale.z)
+				if dudak != m.scale:
+					m.scale = dudak
 		ag.rig_dt = 0.0
 
 

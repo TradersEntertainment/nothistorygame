@@ -244,6 +244,9 @@ static func bowl() -> Node3D:
 const ANIMALS := [["dog", 2], ["cat", 2], ["hen", 4], ["donkey", 2]]
 
 
+const DortAyak := preload("res://scripts/npc/dort_ayak.gd")
+
+
 static func animal(kind: String, seed: int) -> Node3D:
 	var r := RandomNumberGenerator.new()
 	r.seed = 733 + seed * 17
@@ -270,6 +273,13 @@ static func animal(kind: String, seed: int) -> Node3D:
 			tur = "esek"
 			opt["takim"] = ["yuk", "yular"]
 	opt["renk"] = fur
+	# Gerçek köpek ve eşek modeli (dort_ayak.gd): yordamsal gövde yakından fareye benziyordu
+	if tur in ["kopek", "esek"] and DortAyak.hazir(tur):
+		var ko := DortAyak.yeni(tur, float(preload("res://scripts/world/ist/canli_kit.gd").tanim(tur)["H"]), fur)
+		n.add_child(ko)
+		n.set_meta("hm", ko)
+		n.set_meta("legs", [])
+		return n
 	# G30: gerçek modele geçen tür (eşek, köpek) modelle; yürüme hızı konum farkından (animate), ayak kaymasız
 	if HayvanModel.var_mi(tur):
 		var hm := HayvanModel.yeni(tur, float(preload("res://scripts/world/ist/canli_kit.gd").tanim(tur)["H"]), {"renk": fur})
@@ -296,7 +306,7 @@ static func animate(n: Node3D, t: float, moving: bool) -> void:
 		var dt := t - lt
 		if dt > 0.0:
 			var v := Vector2(n.position.x - lp.x, n.position.z - lp.z).length() / dt if moving else 0.0
-			(hm as HayvanModel).hiz = lerpf((hm as HayvanModel).hiz, v, 0.35)
+			hm.hiz = lerpf(hm.hiz, v, 0.35)
 		n.set_meta("lp", n.position)
 		n.set_meta("lt", t)
 		return

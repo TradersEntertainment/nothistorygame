@@ -46,7 +46,16 @@ var _es: Array = []               # merdiven başına aynı kayıtlar, _climb s�
 static var _fxb0 := OS.has_environment("GDERI_FXB0")
 var _guns: Array = []             # {node, muzzle, timer}
 var _flying: Array = []           # [node, vel, life]
-var _stuck: Array = []            # [node, life]
+## Yere saplanan oklar (HIZ): ok saplanınca kendi düğümünden, aynı duruşla OK_GOZ m'lik gözün çoklu ağına geçer (ağ, malzeme,
+## gölge aynı; ok başına bir çizim yerine göz başına bir). Göz küçüktür: ışıklar nesne başına seçilir. Yanan ok alevi
+## sönene dek düğüm kalır (alev ışığını isik.gd düğümden tanır, alevin evresi örnek sırasına bağlıdır), sonra göze geçer.
+const OK_OMUR := 18.0             # saplı okun yerde kaldığı süre (sn)
+const OK_ALEV := 3.0              # yanan ok saplandıktan sonra bu kadar yanar
+const OK_GOZ := 4.0
+var _sap_t := 0.0
+var _stuck: Array = []            # saplanma sırasıyla {"an", "xf", "n" (yalnız yanarken: düğümü), "g" (gözü), "i" (gözdeki sırası)}
+var _sap_yanan: Array = []        # bunlardan hâlâ yananlar, aynı sırayla
+var _ok_goz := {}                 # Vector3i → {"n": MultiMeshInstance3D, "mm": MultiMesh, "ok": [kayıtlar]}
 var _defender_nodes: Array[Node3D] = []
 var _ladder_nodes: Array[Node3D] = []
 var _army_pts: Array[Vector3] = []
@@ -440,6 +449,28 @@ func _run_pos(r: Array, t: float) -> Vector3:
 	return path[path.size() - 1]
 
 
+## _run_pos(r, t) ile _run_pos(r, t2) tek geçişte (t2 ≥ t: çoğu zaman aynı parçada). Yalnız çoklu çizgi yol (r[4]).
+## Döner: t'deki yer; t2'deki yer _run_ileri'de. HIZ: yol başından iki kez taranıyordu
+var _run_ileri := Vector3.ZERO
+func _run_pos_ileri(r: Array, t: float, t2: float) -> Vector3:
+	var path: Array = r[4]
+	var boy: PackedFloat64Array = r[6]
+	var want := clampf(t, 0.0, 1.0) * float(r[5])
+	var want2 := clampf(t2, 0.0, 1.0) * float(r[5])
+	var son := path.size() - 2
+	var k := 0
+	while k < son and want > boy[k]:
+		want -= boy[k]
+		want2 -= boy[k]
+		k += 1
+	var p := (path[k] as Vector3).lerp(path[k + 1], clampf(want / maxf(boy[k], 0.001), 0.0, 1.0))
+	while k < son and want2 > boy[k]:
+		want2 -= boy[k]
+		k += 1
+	_run_ileri = (path[k] as Vector3).lerp(path[k + 1], clampf(want2 / maxf(boy[k], 0.001), 0.0, 1.0))
+	return p
+
+
 ## Koşanın yolunun boyu
 func _run_len(r: Array) -> float:
 	return (r[0] as Vector3).distance_to(r[1]) if r.size() <= 4 else float(r[5])
@@ -577,10 +608,10 @@ func _update_runner(mms: Array, cnt: Array, boxes: Array, i: int, delta: float, 
 			# Sura/gediğe vardı: savunanlar düşürür (yok olmaz, yerde kalır)
 			r[3] = 1.0
 			_down[i] = DOWN_TIME
-		var p := _run_pos(r, float(r[3]))
+		var p := _run_pos(r, float(r[3])) if r.size() <= 4 else _run_pos_ileri(r, float(r[3]), minf(float(r[3]) + 0.4 / maxf(d, 1.0), 1.0))
 		if r.size() > 4:
 			# yön: yolun o anki parçası
-			var ah := _run_pos(r, minf(float(r[3]) + 0.4 / maxf(d, 1.0), 1.0))
+			var ah := _run_ileri
 			if Vector2(ah.x - p.x, ah.z - p.z).length() > 0.01:
 				yaw = atan2(ah.x - p.x, ah.z - p.z)
 		var gy := ground_y(p.x, p.z)
@@ -1629,24 +1660,81 @@ func _update_flying(delta: float) -> void:
 				# Uçla toprağa saplanır: gövdenin yarısı dışarıda, iniş açısıyla
 				var dir := v.normalized()
 				n.global_position = Vector3(n.global_position.x, ground, n.global_position.z) - dir * 0.18
-				_stuck.append([n, 18.0])
+				_saplan(n)
 			else:
 				n.queue_free()
 
 
+## Hepsinin ömrü aynı ve kayıtlar saplanma sırasıyla durur: yalnız baştakilere bakmak yeter.
 func _update_stuck(delta: float) -> void:
-	for k in range(_stuck.size() - 1, -1, -1):
-		_stuck[k][1] = float(_stuck[k][1]) - delta
-		# Yanan ok saplandıktan sonra birkaç saniye yanar, söner
-		if float(_stuck[k][1]) < 15.0 and is_instance_valid(_stuck[k][0]):
-			var fl := (_stuck[k][0] as Node).get_node_or_null("Flame") as Node3D
-			if fl:
-				fl.queue_free()
-		if float(_stuck[k][1]) <= 0.0:
-			var n: Node3D = _stuck[k][0]
-			if is_instance_valid(n):
-				n.queue_free()
-			_stuck.remove_at(k)
+	_sap_t += delta
+	# Yanan ok saplandıktan sonra birkaç saniye yanar, söner
+	while not _sap_yanan.is_empty() and _sap_t - float(_sap_yanan[0]["an"]) > OK_ALEV:
+		_goze_al(_sap_yanan.pop_front())
+	while not _stuck.is_empty() and _sap_t - float(_stuck[0]["an"]) >= OK_OMUR:
+		_gozden_al(_stuck.pop_front())
+
+
+func _saplan(n: Node3D) -> void:
+	var k := {"an": _sap_t, "xf": n.transform, "n": n, "g": Vector3i.ZERO, "i": -1}
+	_stuck.append(k)
+	if n.has_node(^"Flame"):
+		_sap_yanan.append(k)
+	else:
+		_goze_al(k)
+
+
+## Okun düğümü kalkar, aynı dönüşümle bulunduğu gözün çoklu ağına yazılır (aynı karede: ok ne iki kez çizilir ne kaybolur)
+func _goze_al(k: Dictionary) -> void:
+	if is_instance_valid(k["n"]):
+		(k["n"] as Node).queue_free()
+	k["n"] = null
+	var xf: Transform3D = k["xf"]
+	var a := Vector3i((xf.origin / OK_GOZ).floor())
+	if not _ok_goz.has(a):
+		var yeni := MultiMesh.new()
+		yeni.transform_format = MultiMesh.TRANSFORM_3D
+		yeni.mesh = arrow_mesh()
+		yeni.instance_count = 16
+		yeni.custom_aabb = AABB(Vector3(a) * OK_GOZ, Vector3.ONE * OK_GOZ).grow(0.6)      # okun ucu gözden en çok 0,52 m taşar
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = yeni
+		mi.material_override = _mat()
+		add_child(mi)
+		_ok_goz[a] = {"n": mi, "mm": yeni, "ok": []}
+	var mm: MultiMesh = _ok_goz[a]["mm"]
+	var ok: Array = _ok_goz[a]["ok"]
+	k["g"] = a
+	k["i"] = ok.size()
+	ok.append(k)
+	if ok.size() > mm.instance_count:      # yer büyüyünce örnekler sıfırlanır: hepsi yeniden yazılır
+		mm.instance_count = mm.instance_count * 2
+		for i in ok.size():
+			mm.set_instance_transform(i, ok[i]["xf"])
+	else:
+		mm.set_instance_transform(int(k["i"]), xf)
+	mm.visible_instance_count = ok.size()
+
+
+## Süresi dolan ok: gözün son oku onun yerine geçer; boşalan göz silinir
+func _gozden_al(k: Dictionary) -> void:
+	if int(k["i"]) < 0:
+		if is_instance_valid(k["n"]):
+			(k["n"] as Node).queue_free()
+		_sap_yanan.erase(k)
+		return
+	var g: Dictionary = _ok_goz[k["g"]]
+	var ok: Array = g["ok"]
+	var son: Dictionary = ok.pop_back()
+	if ok.is_empty():
+		(g["n"] as Node).queue_free()
+		_ok_goz.erase(k["g"])
+		return
+	if not is_same(son, k):
+		son["i"] = k["i"]
+		ok[int(k["i"])] = son
+		(g["mm"] as MultiMesh).set_instance_transform(int(k["i"]), son["xf"])
+	(g["mm"] as MultiMesh).visible_instance_count = ok.size()
 
 
 # ---------------------------------------------------------------- duman
@@ -1692,9 +1780,13 @@ func victory() -> void:
 		if is_instance_valid(f[0]):
 			(f[0] as Node).queue_free()
 	_flying.clear()
-	for f in _stuck:
-		if is_instance_valid(f[0]):
-			(f[0] as Node).queue_free()
+	for k: Dictionary in _sap_yanan:
+		if is_instance_valid(k["n"]):
+			(k["n"] as Node).queue_free()
+	_sap_yanan.clear()
+	for g: Dictionary in _ok_goz.values():
+		(g["n"] as Node).queue_free()
+	_ok_goz.clear()
 	_stuck.clear()
 
 

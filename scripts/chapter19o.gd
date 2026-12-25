@@ -77,15 +77,19 @@ func _ready() -> void:
 	for i in 2:
 		fleet.append(_kayik(false))
 		fleet[i].visible = false
+		DON.gizli_tayfa_uyut(fleet[i])
 	_build_ship()
 	# Hamza Bey'in donanması: Haliç'in ağzının dışında demirli kadırgalar (fenerleri yanık), aralarında kayıklar
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1903
+	var kad: Array = []
 	for i in 16:
 		var gp := Vector3(rng.randf_range(150.0, 330.0), 0, rng.randf_range(60.0, 230.0))
-		Horn.galley(self, gp, rng.randf_range(-0.6, 0.6) + PI * 0.5, true)
+		kad.append([gp, rng.randf_range(-0.6, 0.6) + PI * 0.5])
+	var kay: Array = []
 	for i in 6:
-		Horn.rowboat(self, Vector3(rng.randf_range(130.0, 260.0), 0, rng.randf_range(70.0, 200.0)), rng.randf() * TAU)
+		kay.append([Vector3(rng.randf_range(130.0, 260.0), 0, rng.randf_range(70.0, 200.0)), rng.randf() * TAU])
+	Horn.demirli_filo(self, kad, kay)
 	_set_path(PATROL_PATH)
 	_place(boat, _path, 0.0)
 	_place(ship, BRIG_PATH, 0.0)
@@ -242,22 +246,8 @@ func _world_env() -> Environment:
 
 
 func _make_dawn() -> void:
-	var e := _world_env()
-	if e == null:
-		return
-	if e.sky and e.sky.sky_material is ProceduralSkyMaterial:
-		var sm := e.sky.sky_material as ProceduralSkyMaterial
-		sm.sky_top_color = Color("4a5a8a")
-		sm.sky_horizon_color = Color("f0a878")
-		sm.ground_horizon_color = Color("a07868")
-	e.ambient_light_color = Color("c8a8a0")
-	e.ambient_light_energy = 0.8
-	e.fog_light_color = Color("c89880")
-	for c in walls.get_children():
-		if c is DirectionalLight3D:
-			(c as DirectionalLight3D).light_color = Color("ffc890")
-			(c as DirectionalLight3D).light_energy = 0.9
-			(c as DirectionalLight3D).rotation_degrees = Vector3(-12, -70, 0)
+	preload("res://scripts/level/night.gd").dawn(walls)
+	DON.isik_gucu(0.3)      # fenerlerin sudaki ve duvardaki ışığı solar
 
 
 # ================================================================ akış

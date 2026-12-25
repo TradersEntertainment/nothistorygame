@@ -461,6 +461,7 @@ func _calibration() -> void:
 # ================================================================ 1 havuz
 
 func _enter_palace() -> void:
+	_bat_hazirla()
 	palace = EdirnePalace.new()
 	palace.position = ORIGIN
 	host.add_child(palace)
@@ -564,7 +565,9 @@ func _radu_archery() -> void:
 
 
 func _arrive() -> void:
+	GameState.kurulum_perdesi_ac(host.scene_file_path, "edirne", false)      # beyaz kararma altında: yalnız nabız
 	_enter_palace()
+	GameState.kurulum_perdesi_kapat()
 	# Çarpışmalar bir sonraki fizik karesinde gelir: önce bekle, sonra havuzun üstüne
 	await get_tree().physics_frame
 	await get_tree().physics_frame
@@ -1563,9 +1566,35 @@ func _legend() -> void:
 ## Rehine odalarının duvarına düşen yarasa gölgesi: mangalın ışığında kanat çırpar (Tolga'nın el gölgesi).
 ## Yarasa silueti (256×128, alfa): gövde, kulaklı baş, üç tırtıllı kanat kenarı; kenarlar 3×3 örneklemeyle yumuşak.
 static var _bat_tex: ImageTexture
+static var _bat_is := -1
+static var _bat_kutu: Array[Image] = []
+
+
+## HIZ: resim (32.768 nokta, noktada 9 örnek) saraya girilirken işçi iş parçacığında hazırlanır (blades.gd _sap_dokusu
+## gibi); gölge oyununun başladığı karede üretiliyor, oyun takılıyordu.
+static func _bat_hazirla() -> void:
+	if _bat_tex or _bat_is >= 0:
+		return
+	_bat_is = WorkerThreadPool.add_task(func() -> void: _bat_kutu.append(_bat_resmi()), false, "yarasa")
+	(Engine.get_main_loop() as SceneTree).root.tree_exiting.connect(func() -> void: _bat_bekle(), CONNECT_ONE_SHOT)      # iş sürerken çıkılırsa
+
+
+static func _bat_bekle() -> void:
+	if _bat_is >= 0:
+		WorkerThreadPool.wait_for_task_completion(_bat_is)
+		_bat_is = -1
+
+
 static func _bat_doku() -> ImageTexture:
 	if _bat_tex:
 		return _bat_tex
+	_bat_bekle()
+	_bat_tex = ImageTexture.create_from_image(_bat_resmi() if _bat_kutu.is_empty() else _bat_kutu[0])
+	_bat_kutu.clear()
+	return _bat_tex
+
+
+static func _bat_resmi() -> Image:
 	var W := 256
 	var H := 128
 	var img := Image.create_empty(W, H, false, Image.FORMAT_RGBA8)
@@ -1593,8 +1622,7 @@ static func _bat_doku() -> ImageTexture:
 						kap += 1
 			img.set_pixel(px, py, Color(1, 1, 1, kap / 9.0))
 	img.generate_mipmaps()
-	_bat_tex = ImageTexture.create_from_image(img)
-	return _bat_tex
+	return img
 
 
 func _bat_shadow() -> Node3D:

@@ -110,6 +110,7 @@ var wall_crew: PoseCrew         # kuşatma günlerinde dış surun okçuları (o
 var wall_archers: Array = []    # [dönüşüm, wall_crew dizini, kaftan]: RearLife yakında gerçek okçu yapar
 var wall_watch: Array = []      # [dönüşüm, spec, [[mmi, i], ...]]: surdaki öteki savunanlar (yakında canlanır)
 var _flag_spots: Array = []
+var _ova_dolu: Array = []      # [[yer, yarıçap] …]: bölükler, ateşler, topçu çadırları (ova_yolu boş yer arar)
 
 
 var _prof_t := 0
@@ -174,6 +175,9 @@ func build() -> void:
 	await _step("_walkers_build()")
 	_camp()
 	await _step("_camp()")
+	if not lite and not assault:
+		preload("res://scripts/level/ova_yolu.gd").ova(self, _ova_dolu)      # araba izi, su yolu, at yeri, odun, dinlenen küme
+		await _step("ova_yolu")
 	_otag()
 	await _step("_otag()")
 	if not world:
@@ -551,7 +555,7 @@ func _wall_extension() -> void:
 				var fc := Color("8a1a2a") if rng.randf() < 0.5 else Color("d8b040")
 				if not yk:
 					d.box(Vector3(0.12, 3.2, 0.12), Vector3(wx, h + 2.6, 0.0), Color("3a2a1e"))
-					fd.box(Vector3(0.03, 1.1, 1.6), Vector3(wx, h + 3.6, 0.8), fc)
+					_byz_sancak(fd, Vector3(wx, h + 4.15, 0.0), fc)
 					_flag_spots.append(Vector3(wx, h + 3.6, 0.8))
 				else:
 					# sancak yeni kalemin iç kulesinin tepesinde (çekim sırası aynı; kule x'leri kalemin)
@@ -560,7 +564,7 @@ func _wall_extension() -> void:
 					if tp != null:
 						var q: Vector3 = tp
 						d.box(Vector3(0.12, 3.2, 0.12), q + Vector3(0, 1.6, 0), Color("3a2a1e"))
-						fd.box(Vector3(0.03, 1.1, 1.6), q + Vector3(0, 2.6, 0.8), fc)
+						_byz_sancak(fd, q + Vector3(0, 3.15, 0.0), fc)
 						_flag_spots.append(q + Vector3(0, 2.6, 0.8))
 			var ox := sx * (tx + 27.5)
 			if absf(ox) < b0 - 6.0 and not yk:
@@ -719,6 +723,12 @@ func _horn_end() -> void:
 
 
 func _exit_tree() -> void:
+	if preload("res://scripts/acikdunya/emanet.gd").tasinir(self):
+		return            # dünya sıradaki bölüme taşınıyor: düz alanlar, tek harita ayarı kalır
+	genel_sifirla()
+
+
+static func genel_sifirla() -> void:
 	flat_rects = []
 	flat_y = -0.03
 	flat_blend = 0.0
@@ -1467,6 +1477,7 @@ func _troops() -> void:
 		blocks.append(p)
 	var men: Array = []
 	for b: Vector3 in blocks:
+		_ova_dolu.append([b, 8.5])
 		var coat: Color = COATS[rng.randi() % COATS.size()]
 		var face := PI + rng.randf_range(-0.12, 0.12)
 		var bb := Basis(Vector3.UP, face)
@@ -1504,6 +1515,7 @@ func _troops() -> void:
 			continue
 		p.y = surf(p.x, p.z)
 		fire_xf.append(p)
+		_ova_dolu.append([p, 2.4])
 		fires.glow(Vector3(0.7, 0.9, 0.7), p + Vector3(0, 0.45, 0), Color("ffa030"))
 		fires.glow(Vector3(0.4, 1.3, 0.4), p + Vector3(0, 0.7, 0), Color("ffd070"))
 		ash.cyl(0.6, 0.12, p + Vector3(0, 0.06, 0), Color("3a3430"), Vector3.ZERO, 8)
@@ -1535,6 +1547,7 @@ func _saf(i: int, j: int, cols: int, rows: int, faz: float) -> Vector3:
 ## Sancaklı bölük (cols x rows, 1.6 m arayla), sura (-Z) bakar; bölümler kendi alanlarının yanını doldurmak için
 ## koyar (genel dolgu bölüm alanını boş bırakır).
 func formation(c: Vector3, coat: Color, cols := 8, rows := 5, flag := Color("b3262d")) -> void:
+	preload("res://scripts/level/ova_yolu.gd").ac(self, Rect2(c.x - cols * 0.8 - 1.0, c.z - rows * 0.8 - 1.0, cols * 1.6 + 2.0, rows * 1.6 + 2.0))
 	var men: Array = []
 	for i in cols:
 		for j in rows:
@@ -1567,7 +1580,9 @@ func _walkers_build() -> void:
 			var b := _walk_point(a)
 			var w := {"mm": mm, "i": i, "a": a, "b": b, "k": rng.randf(), "speed": rng.randf_range(1.1, 1.6), "phase": rng.randf() * TAU}
 			_walkers.append(w)
+			_parca_olc(w)
 			_place_walker(w)
+	_yuru_goz_kur()
 
 
 func _near_gap(x: float, r: float) -> bool:
@@ -1608,24 +1623,60 @@ func _walk_point(from := Vector3.INF) -> Vector3:
 
 
 func _place_walker(w: Dictionary) -> void:
-	var a: Vector3 = w["a"]
-	var b: Vector3 = w["b"]
-	var p := a.lerp(b, float(w["k"]))
+	var p := (w["a"] as Vector3).lerp(w["b"], float(w["k"]))
 	p.y = surf(p.x, p.z) + absf(sin(_t * 6.0 + float(w["phase"]))) * 0.06
-	var dir := b - a
-	(w["mm"] as MultiMesh).set_instance_transform(int(w["i"]), Transform3D(Basis(Vector3.UP, atan2(dir.x, dir.z)), p))
+	(w["mm"] as MultiMesh).set_instance_transform(int(w["i"]), Transform3D(w["bas"], p))
+
+
+## HIZ: yolun parçasının boyu ve yönü yalnız parça değişince hesaplanır (her karede hesaplanıyordu)
+func _parca_olc(w: Dictionary) -> void:
+	var dir := (w["b"] as Vector3) - (w["a"] as Vector3)
+	w["l"] = maxf(dir.length(), 1.0)
+	w["bas"] = Basis(Vector3.UP, atan2(dir.x, dir.z))
 
 
 func _update_walkers(delta: float) -> void:
 	for w: Dictionary in _walkers:
-		var a: Vector3 = w["a"]
-		var b: Vector3 = w["b"]
-		var l := maxf(a.distance_to(b), 1.0)
-		w["k"] = float(w["k"]) + delta * float(w["speed"]) / l
+		w["k"] = float(w["k"]) + delta * float(w["speed"]) / float(w["l"])
 		if float(w["k"]) >= 1.0:
-			w["a"] = b
-			w["b"] = _walk_point(b)
+			w["a"] = w["b"]
+			w["b"] = _walk_point(w["a"])
 			w["k"] = 0.0
+			_parca_olc(w)
+	# HIZ: yürüdükleri alan hiçbir görüntüde yokken yol ilerler, yalnız örnek yazımı (ve zemin sorgusu) atlanır
+	_yuru_atla = _yuru_goz != null and not _yuru_goz.is_on_screen()
+	if not _yuru_atla:
+		for w: Dictionary in _walkers:
+			_place_walker(w)
+
+
+## Gidip gelenlerin alanı (_walk_point: x en çok ±410, z 100-148)
+const YURU_KUTU := AABB(Vector3(-430.0, -30.0, 90.0), Vector3(860.0, 70.0, 68.0))
+var _yuru_goz: VisibleOnScreenNotifier3D
+var _yuru_atla := false
+
+func _yuru_goz_kur() -> void:
+	if DisplayServer.get_name() == "headless":      # başsız sunucu görünürlük bildirmez
+		return
+	_yuru_goz = VisibleOnScreenNotifier3D.new()
+	_yuru_goz.aabb = YURU_KUTU
+	add_child(_yuru_goz)
+	RenderingServer.frame_pre_draw.connect(_yuru_kesme)
+
+
+## Çizimden hemen önce: kamera bu karede alana döndüyse herkes daha ilk karede yerinde
+func _yuru_kesme() -> void:
+	if not _yuru_atla or not is_inside_tree() or not is_visible_in_tree():
+		return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	var kutu := global_transform * YURU_KUTU
+	for p: Plane in cam.get_frustum():
+		if p.distance_to(kutu.get_support(-p.normal)) > 0.0:
+			return
+	_yuru_atla = false
+	for w: Dictionary in _walkers:
 		_place_walker(w)
 
 
@@ -1638,13 +1689,15 @@ func _camp() -> void:
 	if lite:
 		Scenery.camp(_smoke_root, Vector3(0, 0, 380), 0.0, 280.0, 600, avoid, surf, 14531, true, false)
 	else:
-		Scenery.camp(_smoke_root, Vector3(0, 0, 380), 0.0, 280.0, 1100, avoid, surf, 14531, true)
-		Scenery.camp(_smoke_root, Vector3(-420, 0, 360), 0.0, 230.0, 480, avoid, surf, 14532, true)
-		Scenery.camp(_smoke_root, Vector3(420, 0, 360), 0.0, 230.0, 480, avoid, surf, 14533, true)
+		var uzak := {}      # altı ordugâhın siluetleri birlikte: üst üste binen iki katman aynı hücrede tek çizim
+		Scenery.camp(_smoke_root, Vector3(0, 0, 380), 0.0, 280.0, 1100, avoid, surf, 14531, true, true, uzak)
+		Scenery.camp(_smoke_root, Vector3(-420, 0, 360), 0.0, 230.0, 480, avoid, surf, 14532, true, true, uzak)
+		Scenery.camp(_smoke_root, Vector3(420, 0, 360), 0.0, 230.0, 480, avoid, surf, 14533, true, true, uzak)
 		# Sıklaştırma: uzak, çarpışmasız ikinci katman (yükleme süresini büyütmez)
-		Scenery.camp(_smoke_root, Vector3(0, 0, 420), 60.0, 300.0, 900, avoid, surf, 24531, true, false)
-		Scenery.camp(_smoke_root, Vector3(-430, 0, 380), 30.0, 240.0, 450, avoid, surf, 24532, true, false)
-		Scenery.camp(_smoke_root, Vector3(430, 0, 380), 30.0, 240.0, 450, avoid, surf, 24533, true, false)
+		Scenery.camp(_smoke_root, Vector3(0, 0, 420), 60.0, 300.0, 900, avoid, surf, 24531, true, false, uzak)
+		Scenery.camp(_smoke_root, Vector3(-430, 0, 380), 30.0, 240.0, 450, avoid, surf, 24532, true, false, uzak)
+		Scenery.camp(_smoke_root, Vector3(430, 0, 380), 30.0, 240.0, 450, avoid, surf, 24533, true, false, uzak)
+		Crowd.uzak_kur(_smoke_root, uzak)
 	if not assault:
 		_gunners_camp()
 	Scenery.trees(self, Vector3(0, 0, 520), 60.0, 370.0, 300, avoid, surf, 14534)
@@ -1669,6 +1722,7 @@ func _gunners_camp() -> void:
 		Vector3(-40, 0, 156), Vector3(-26, 0, 160), Vector3(6, 0, 158), Vector3(22, 0, 157), Vector3(40, 0, 161), Vector3(56, 0, 156)]
 	for i in tents.size():
 		var tp: Vector3 = tents[i]
+		_ova_dolu.append([tp, 3.4])
 		tp.y = surf(tp.x, tp.z)
 		var t := Night.tent(self, tp, rng.randf_range(1.9, 2.8), colors[i % 4], bands[(i * 3) % 4])
 		t.rotation.y = rng.randf() * TAU
@@ -1689,6 +1743,7 @@ func _gunners_camp() -> void:
 		[Vector3(40, 0, 136), "_c_spears"], [Vector3(-4, 0, 152), "_c_firewood"], [Vector3(-46, 0, 144), "_c_sacks"],
 		[Vector3(52, 0, 152), "_c_crates"], [Vector3(62, 0, 149), "_c_barrel_pile"], [Vector3(-52, 0, 152), "_c_armory"]]
 	for sp in spots:
+		_ova_dolu.append([sp[0], 2.2])
 		d.at(sp[0], rng.randf() * TAU)
 		d.call(sp[1])
 	# Gülle arabaları (iki tekerlek, üstünde taş gülleler) ve önlerinde öküz
@@ -1700,6 +1755,7 @@ func _gunners_camp() -> void:
 	for k in 3:
 		var p := Vector3([-20.0, 24.0, 48.0][k], 0, [140.0, 139.0, 138.0][k])
 		d.at(p, rng.randf_range(-0.4, 0.4))
+		_ova_dolu.append([p + Vector3(0, 0, -2.5), 5.0])
 		var gk := gm_ok and d.gmodel("kagni2", Vector3(0, 0, -0.85), 180.0, GModel.gercek_hedef("kagni2", {"kat": "ahsap", "carpan": 0.85, "kabuk": true}))
 		if gk:
 			arabalar.append(d._frame)
@@ -1838,6 +1894,13 @@ func victory() -> void:
 			[0.4, 0.32, 0.62, 0.68, Color("e6dfcc")]])
 	d.build(self)
 	bombard = false
+
+
+## Kuledeki Bizans sancağı: rüzgârda dalgalanan bez (düz kutu levhaydı). Kırmızısı Palaiologos (altın haç, dört B),
+## sarısı kırmızı haçlı. ust: direkteki üst köşe
+func _byz_sancak(fd: Dressing, ust: Vector3, renk: Color) -> void:
+	var kr := Color("8a1a2a")
+	fd.kumas(ust, 1.6, 1.1, renk, Blachernae.palaiologos() if renk.is_equal_approx(kr) else [[0.0, 0.44, 1.0, 0.56, kr], [0.46, 0.0, 0.54, 1.0, kr]])
 
 
 ## "night": ateşler yanar, bölükler çadırda · "dawn": ateşler hâlâ yanar, bölükler dizilmiş · "day": ateş yok.

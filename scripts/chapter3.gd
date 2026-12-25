@@ -1459,6 +1459,21 @@ func _yuru(hedef: Vector3, en_cok: float) -> void:
 			t += get_physics_process_delta_time()
 
 
+## "Buyurun. Çay." derken uzattığı bardak tepsidekilerden biridir (tepside ikisi dururken elinde üçüncüsü beliriyordu).
+## Hareket (Rig "offer_cup") replik ekrana gelince başlar, 1,4 sn sürer.
+func _ikram_bardagi() -> void:
+	if GameState.autotest or _tea.size() < 2:
+		return
+	var satir := ""
+	while satir != "D3_H_24":
+		satir = await hud.line_shown
+	var sag := player.global_basis.x
+	var b: Node3D = _tea[0] if sag.dot(_tea[0].global_position) > sag.dot(_tea[1].global_position) else _tea[1]
+	b.visible = false
+	await _wait(1.45)
+	b.visible = true
+
+
 ## Çay yolu: bardağı tepsiden oyuncu alır (E), Nihat "Çayınızı alırım" derken yudumlar. Seçimden bölüm sonuna 50 sn boyunca
 ## oyuncunun yapacağı hiçbir şey yoktu; bardak elinde kendiliğinden beliriyordu. Basmayan 8 sn sonra yine alır.
 func _bardak_al() -> void:
@@ -1539,6 +1554,7 @@ func _interrogation() -> void:
 	_set_persuade(PERSUADE_BASE + (TRACE_BONUS if trace else 0.0))
 	if trace:
 		hud.bark("SPK_NIHAT", "D3_N_TRACE_BONUS", 2.5)
+	_ikram_bardagi()
 	await _h("D3_H_24")
 	if _hikmet_saw_fly:
 		await _h("D3_H_SAW_FLY_2")

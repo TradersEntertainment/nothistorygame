@@ -209,7 +209,7 @@ func _ground() -> void:
 	var cf := func(x: float, z: float, y: float, steep: float) -> Color:
 		return _snow_col(x, z, y, steep)
 	# Yakın alan: 1 m ızgara, çarpışma aynı ızgaradan
-	load("res://scripts/level/zemin.gd").yore("kar", self)      # ZEMİN: yöre paleti (Şubat, kar)
+	load("res://scripts/level/zemin.gd").yore("kar", self, {"cakil_carpan": 0.25})      # ZEMİN: yöre paleti (Şubat, kar); çiğnenmiş çamur, arnavut kaldırımı değil
 	var near := LowPoly.terrain(-60.0, 60.0, -70.0, 100.0, 120, 170, hf, cf, 0.85)
 	if OS.has_environment("KAR0"):
 		near.material_override = LowPoly.vertex_color_material()
@@ -342,9 +342,15 @@ func _gizli_kati(boy: Vector3, pos: Vector3, rot := Vector3.ZERO) -> StaticBody3
 
 ## Direk dibinde rüzgârın yığdığı kar: topaklı alçak öbek (düz beyaz diskti)
 func _kar_obek(pos: Vector3, r: float, h := 0.16) -> void:
-	var n := Moloz.dolgu(self, pos, r, h, C_SNOW, 0, 5 + int(absf(pos.x * 7.0 + pos.z * 3.0)))
-	for c in n.get_children():
-		(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Tek yuvarlak alçı tepsisi gibi okunuyordu: rüzgâr yönünde uzun ana öbek, eteğinde küçük ikincisi
+	var t := 5 + int(absf(pos.x * 7.0 + pos.z * 3.0))
+	var a := 0.5 + fposmod(sin(t * 7.7) * 91.3, 1.0) * 0.7
+	for k in 2:
+		var n := Moloz.dolgu(self, pos + (Vector3.ZERO if k == 0 else Vector3(cos(a), -0.02, -sin(a)) * r * 1.05), r * (1.0 if k == 0 else 0.7), h * (1.0 if k == 0 else 0.5), C_SNOW, 0, t + k * 31)
+		n.rotation.y = a
+		n.scale = Vector3(1.45, 1.0, 0.86)
+		for c in n.get_children():
+			(c as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Çukurdan çıkan toprak: karla yer yer örtülü, topaklı alçak set (yassı topun kesiti karda köşeli kahverengi lekeydi)
@@ -807,8 +813,29 @@ func _komur() -> void:
 		var kp := FURNACE + Vector3(-3.0 + k * 1.2, 0.0, 3.4)
 		var kt := Props.ball(self, 1.1, kp, Color("2a2626"), Vector3(1.2, 0.6, 1.0), 7)
 		Props.make_solid(kt)
-		if GModel.koy(self, "edirne_komur_yigini", kp, k * 70.0, {"ayak": Vector2(2.3, 2.0), "boy": 0.75, "kat": "tas"}) != null:
-			kt.visible = false
+		kt.visible = false
+	# Odun kömürü: alçak öbek üstünde irili ufaklı yanmış dal parçaları, çevresi kurumlu (altıgen lacivert kayalardı, dibinde kara tepsi)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3470
+	var dal: Array = []
+	for k in 3:
+		var kp := FURNACE + Vector3(-3.0 + k * 1.2, 0.0, 3.4)
+		kp.y = ground_y(kp.x, kp.z)
+		var r: float = [1.15, 0.95, 1.05][k]
+		var n := Moloz.dolgu(self, kp - Vector3(0, 0.05, 0), r, 0.52 + 0.1 * (k % 2), Color("24211f"), 0, 3471 + k)
+		n.scale = Vector3(1.12, 1.0, 0.92)
+		n.rotation.y = k * 1.3
+		for i in 85:
+			var a := rn.randf() * TAU
+			var u := sqrt(rn.randf()) * 1.18
+			var q := kp + Vector3(cos(a) * u * r, 0, sin(a) * u * r)
+			var yk := (0.5 + 0.1 * (k % 2)) * maxf(0.0, 1.0 - u * u * 0.86) - 0.03
+			if u > 1.0:
+				yk = 0.0
+			var yon := Vector3(rn.randf_range(-1, 1), rn.randf_range(-0.35, 0.45), rn.randf_range(-1, 1)).normalized()
+			var b := rn.randf_range(0.06, 0.2) * (1.0 if u < 1.0 else 0.6)
+			dal.append([q + Vector3(0, yk + 0.02, 0) - yon * b, q + Vector3(0, yk + 0.05, 0) + yon * b, rn.randf_range(0.022, 0.055)])
+	Mutfak.direkler(self, dal, Color("35302d"), 3475)
 
 
 func _chute() -> void:

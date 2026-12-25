@@ -15,11 +15,23 @@ void fragment() {
 	float inc = texture(doku, p * 5.0).g - 0.68;
 	vec3 r = renk * (1.0 + l * 0.42 + k * 0.16 + inc * 0.12);
 	if (ic < 0.5 && a.y < 0.6) {
-		// yağmur isi: geniş, seyrek, dalgalı akıntı (sık dikey çizgiler duvarı ahşap kaplama gibi gösteriyordu)
-		float sal = (texture(doku, p * 0.11).g - 0.68) * 0.9;
-		float is = texture(doku, vec2(p.x * 0.17 + sal * 0.12, p.y * 0.022 + 0.3)).g - 0.70;
-		float yer_ = smoothstep(-0.06, 0.10, texture(doku, p * vec2(0.061, 0.047) + 0.37).g - 0.68);
-		r *= 1.0 - clamp(is * 1.7, 0.0, 0.24) * yer_ * smoothstep(1.0, 4.0, p.y);
+		// yağmur isi: ince, kısa, seyrek izler; her birinin boyu ve başı ayrı (geniş akıntı duvarı boya dökülmüş gibi gösteriyordu)
+		float iz = 0.0;
+		for (int q = 0; q < 2; q++) {
+			float bo = q == 0 ? 0.31 : 0.13;
+			float kx = p.x / bo + float(q) * 5.3 + (texture(doku, vec2(p.x * 0.05, p.y * 0.21)).g - 0.816) * 0.5;
+			float ky = p.y / 2.9 + fract(sin(floor(kx) * 12.99) * 437.5);
+			float h = fract(sin(floor(kx) * 78.23 + floor(ky) * 37.7) * 4375.5);
+			float en = abs(fract(kx) - 0.5) / mix(0.10, 0.34, fract(h * 7.0));
+			float boy = fract(ky);
+			iz += step(0.66, h) * exp(-en * en * 2.4) * smoothstep(1.0, 0.96, boy) * smoothstep(1.0 - mix(0.25, 0.85, fract(h * 13.0)), 1.0, boy) * (q == 0 ? 0.13 : 0.10);
+		}
+		r *= 1.0 - iz * smoothstep(-0.10, 0.06, texture(doku, p * vec2(0.13, 0.4)).g - 0.816) * smoothstep(0.8, 2.6, p.y);
+		// eskiden kalan yama ve kılcal çatlak
+		float ym = smoothstep(0.070, 0.085, texture(doku, p * 0.083 + 0.51).g - 0.816);
+		r = mix(r, r * vec3(1.07, 1.06, 1.04), ym);
+		float ct = abs(texture(doku, p * 0.21 + 0.15).g - 0.826);
+		r *= 1.0 - 0.26 * (1.0 - smoothstep(0.0, 0.0035, ct)) * smoothstep(0.02, 0.07, texture(doku, p * 0.07 + 0.8).g - 0.816) * clamp(1.4 - length(fwidth(p)) * 90.0, 0.0, 1.0);
 		float kir = smoothstep(1.5 + l * 3.0, 0.1, p.y);
 		r = mix(r, r * vec3(0.72, 0.66, 0.58), kir * 0.75);
 	}

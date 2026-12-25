@@ -9,6 +9,10 @@ var bounds := Rect2(-6, 4, 12, 10)     # x, z alanı
 var chase: Node3D                       # yaklaşınca kaçacağı kişi
 var follow: Node3D                      # peşine takıldığı kişi (Bölüm 9, 8.4: pijamalı Hikmet'i kovalar)
 var caught := false
+## Yakalandı ve bölüm onu yürütüyor (6a: tüccara götürülür): sekmenin ortasında havada kalmaz, yere iner; yer değiştirdiği
+## hızda adım atar, durunca bacakları düzelir. Kapalıyken yakalanan keçi eskisi gibi donuk (10B onu havaya uçuruyor).
+var goturulen := false
+var _son := Vector3.INF
 var _target := Vector3.ZERO
 var _t := 0.0
 var _legs: Array[Node3D] = []
@@ -18,7 +22,8 @@ var _ah    # AyakHayvan: gövdenin zemine uyumu (eğim, yükseklik)
 ## Zemin yüksekliği (ebeveyn yereli x, z → y). Boşsa zemin y 0 (eski davranış). 0.99.126: 8y'nin ovası yeni surda 3,5 m
 ## aşağıda, keçiler y 0'da havada yürüyordu.
 var zemin := Callable()
-var _hm: HayvanModel
+var _hm      # HayvanModel ya da DortAyak (ikisinde de hiz, ayak_z)
+const DortAyak := preload("res://scripts/npc/dort_ayak.gd")
 const H := 0.72
 
 
@@ -29,11 +34,12 @@ func _taban() -> float:
 func _ready() -> void:
 	if zemin.is_valid():
 		position.y = _taban()
-	if HayvanModel.var_mi("keci"):
-		_hm = HayvanModel.yeni("keci", H, {})
+	var gercek := DortAyak.hazir("keci")      # kara kıl keçisi; yürüyüşü kendi kuruyor
+	if gercek or HayvanModel.var_mi("keci"):
+		_hm = DortAyak.yeni("keci", H) if gercek else HayvanModel.yeni("keci", H, {})
 		_hm.name = "Body"
 		add_child(_hm)
-		var az := _hm.ayak_z()
+		var az: Vector2 = _hm.ayak_z()
 		_ah = AyakHayvan.kur(self, [_hm], az.x, az.y)
 		_pick_target()
 		return
@@ -54,12 +60,34 @@ func _pick_target() -> void:
 	_target = Vector3(randf_range(bounds.position.x, bounds.end.x), 0, randf_range(bounds.position.y, bounds.end.y))
 
 
+## Götürülürken: zemine iner, bacaklar gerçek yatay hıza göre salınır
+func _goturulur(delta: float) -> void:
+	_t += delta
+	var eg := 0.0
+	if _ah:
+		_ah.guncelle(delta)
+		eg = _ah.egim
+	var gp := global_position
+	var hiz := 0.0
+	if _son != Vector3.INF and delta > 0.0:
+		hiz = Vector2(gp.x - _son.x, gp.z - _son.z).length() / delta
+	_son = gp
+	position.y = lerpf(position.y, _taban(), clampf(delta * 8.0, 0.0, 1.0))
+	if _hm:
+		_hm.hiz = hiz
+	for i in _legs.size():
+		var a := sin(_t * 14.0 + i * PI) * 0.5 * clampf(hiz / 1.6, 0.0, 1.0) + eg
+		_legs[i].rotation.x = lerpf(_legs[i].rotation.x, a, clampf(delta * 14.0, 0.0, 1.0))
+
+
 var _bleat_t := randf_range(6.0, 14.0)
 
 
 func _process(delta: float) -> void:
 	if caught:
-		if _hm:
+		if goturulen:
+			_goturulur(delta)
+		elif _hm:
 			_hm.hiz = 0.0
 		return
 	_t += delta

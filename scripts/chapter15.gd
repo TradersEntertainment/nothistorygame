@@ -327,6 +327,7 @@ func _cam(pos: Vector3, look: Vector3) -> void:
 ## 1. Hikmet'in garajı
 func _scene_garage() -> void:
 	await _title("UI_CH15_S1")
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "garaj")
 	garage = Garage.new()
 	add_child(garage)
 	garage.spin = 0.0
@@ -424,6 +425,7 @@ func _scene_garage() -> void:
 	# Tutuklu Tolga (11.1) Bekleme Salonu'ndan Büro'ya alındı (T4): pencere hiç açılmadı, "servise yetişti" denmez
 	if key == "D15_G_H1" and T == "T4" and GameState.flags.get("tolga_arrested", false):
 		key = "D15_G_T4_ARREST"
+	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
 	if T == "T3" and hikmet:
 		await _garage_1977(hikmet)
@@ -472,6 +474,7 @@ func _scene_garage() -> void:
 ## 2. Nihat'ın masası
 func _scene_nihat() -> void:
 	await _title("UI_CH15_S2")
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "buro")
 	bureau = Bureau.new()
 	add_child(bureau)
 	Audio.music("bureau", 1.0)
@@ -492,6 +495,7 @@ func _scene_nihat() -> void:
 		bureau.mufide.position = Vector3(1.35, 0, 3.6)
 		bureau.mufide.face_toward(Vector3(-0.4, 0, 2.6))     # masanın yanında, yarı kameraya dönük (masa görünsün)
 	_cam(Vector3(0.9, 0.0, 1.8), Vector3(0, 1.3, 4.6))
+	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
 	var key: String = {"N1": "D15_N_N1", "N2": "D15_N_N2", "N3": "D15_N_N3", "N4": "D15_N_N4"}[N]
 	if T == "T4":
@@ -532,8 +536,10 @@ func _scene_nihat() -> void:
 ## 3. Servis ve ofis
 func _scene_monday() -> void:
 	await _title("UI_CH15_S3")
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "pazartesi")
 	monday = Monday.new(W, fixed)
 	monday.final_id = final_id
+	monday.wall_tape = _wall_tape()
 	add_child(monday)
 	# Durak
 	_cam(Monday.STOP + Vector3(1.5, 0.0, 6.0), Monday.STOP + Vector3(2.5, 2.4, -4.2))
@@ -541,6 +547,7 @@ func _scene_monday() -> void:
 		var old := _nihat_person()
 		old.position = Monday.STOP + Vector3(-4.9, 0.13, -2.9)
 		add_child(old)
+	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
 	Audio.voice_space("outdoor")          # durak dışarıda (ofisin oda yankısı vardı)
 	Audio.sfx_at("machine_spin", monday.bus, -8.0)       # servisin motoru (otobüs sessizdi)
@@ -656,7 +663,6 @@ func _hatira() -> void:
 	var c := await hud.choose(ops, 0.0, 0, "UI_CH15_HATIRA")
 	if c >= 0 and c < l.size():
 		_hatira_ad = l[c]
-		GameState.flags["final_desk"] = _hatira_ad
 		var n := Items.build(_hatira_ad)
 		add_child(n)
 		n.global_position = Vector3.ZERO
@@ -701,13 +707,16 @@ func _siege_question() -> void:
 
 ## 3b. Eşyaların Akıbeti: garajdan çıkan her eşyanın yolculuğu ve 2026'daki izi (ItemFates).
 func _item_fates() -> void:
-	var rows := ItemFates.rows()
+	# 1453'te, Büro'da ya da 1977'de kalanın eşyası 2026'da elinde görünmez (13'ün bayrağı yetmez: 11.1 burada çözülür)
+	var tolga_burada: bool = T in ["T1", "T4"] or (T == "T3" and recalled)
+	var hikmet_burada: bool = H != "H3"
+	var rows := ItemFates.rows(tolga_burada, hikmet_burada)
 	if rows.size() <= 2:
 		return
 	if GameState.autotest:
 		for id in ItemFates.items():
 			var j := ItemFates.journey(id)
-			print("FATES %s end=%s steps=%s trace=%s" % [id, j["end"], ",".join(j["steps"]), ItemFates.trace(id) != ""])
+			print("FATES %s end=%s steps=%s trace=%s" % [id, j["end"], ",".join(j["steps"]), ItemFates.trace(id, tolga_burada, hikmet_burada) != ""])
 	await _paper(rows, 9.0, 820.0)
 
 
@@ -895,6 +904,7 @@ func _tune_1977() -> bool:
 ## Yolda kahvehanenin radyosu ve cepteki telsiz cızırdar (2026'dan Hikmet). Mülakattan sonra telsiz net çeker: karar.
 func _scene_1977() -> void:
 	await _title("UI_CH15_S3_1977")
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "1977")
 	street = Street1977.new()
 	add_child(street)
 	hud.set_cinematic(false)
@@ -907,6 +917,7 @@ func _scene_1977() -> void:
 	player.set_holding_remote(false)
 	Audio.music("tender", 2.0)
 	Audio.ambience("amb_city_day")
+	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 1.0)
 	await _t("D15_Y_T_01")
 	await _t("D15_Y_T_02")
@@ -1090,6 +1101,7 @@ func _recall_ending() -> void:
 	player.gravity_on = false
 	hud.set_cinematic(true)
 	Audio.ambience("")
+	GameState.kurulum_perdesi_ac(scene_file_path, "garaj_donus", false)      # beyaz kararma altında: yalnız nabız
 	garage = Garage.new()
 	add_child(garage)
 	garage.spin = 2.0
@@ -1106,6 +1118,7 @@ func _recall_ending() -> void:
 	# Platformun önü (Bölüm 13'teki gibi): makinenin borusu ve halkası kadrajın ortasını kapatıyordu
 	_cam(Garage.PLATFORM_POS.lerp(Garage.SPAWN_POS, 0.4) + Vector3(0, 0.05, 0), Garage.SPAWN_POS + Vector3(0, 1.4, 0))
 	hikmet.look_target = player
+	GameState.kurulum_perdesi_kapat()
 	Audio.sfx("machine_jump", -6.0)
 	await hud.fade_to(0.0, 1.2, Color.WHITE)
 	var tw := create_tween()
@@ -1128,10 +1141,12 @@ func _recall_ending() -> void:
 	hikmet.queue_free()
 	# Ofis: toplantının sonu
 	await _title("UI_CH15_S3_LATE")
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "ofis")
 	monday = Monday.new(W, fixed)
 	monday.final_id = final_id
 	add_child(monday)
 	_cam(Monday.MEET_CAM, monday.manager.global_position + Vector3(0, 1.2, 0))
+	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
 	for c in monday.colleagues:
 		c.look_target = player          # geç kalan herkesin bakışını toplar
@@ -1214,6 +1229,7 @@ func _stay_ending(missed: bool) -> void:
 	Audio.music("", 1.0)                  # 1977'nin şarkısı burada susar; radyo açılınca yeniden çalar
 	# 2026: Hikmet tezgâhın çekmecesini açar
 	await _title("UI_CH15_S1_2026")
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "garaj_2026")
 	garage = Garage.new()
 	add_child(garage)
 	garage.spin = 0.0
@@ -1234,6 +1250,7 @@ func _stay_ending(missed: bool) -> void:
 	add_child(hikmet)
 	hikmet.face_toward(dr)
 	_cam(Vector3(-1.2, 0.0, 1.75), Vector3(-2.75, 1.0, 0.3))
+	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
 	await _say("SPK_HIKMET", "D15_S7_H_1", hikmet)
 	# Tezgâha bir adım, çekmeceye uzanır; zarf çekmeceden eline geçer (poliçe elinde beliriyordu)
@@ -1588,7 +1605,9 @@ func _autotest_report() -> void:
 			and ItemFates.journey("guest_pass")["end"] == "kept" and ItemFates.trace("guest_pass") == tr("FATE26_GUEST_PASS_PASS_25") \
 			and ItemFates.journey("lighter")["end"] == "kept" and ItemFates.trace("lighter") == tr("FATE26_LIGHTER_GIUST_BACK_26") \
 			and ItemFates.journey("tezkire")["end"] == "kept" and ItemFates.trace("tezkire") == tr("FATE26_TEZKIRE_ISIDORE_26") \
-			and ItemFates.journey("thermos")["end"] == "given" and ItemFates.trace("thermos") == tr("FATE26_THERMOS_KADRI_SOUP_24O")
+			and ItemFates.journey("thermos")["end"] == "given" and ItemFates.trace("thermos") == tr("FATE26_THERMOS_KADRI_SOUP_24O") \
+			and ItemFates.trace("lighter", false) == "" and ItemFates.trace("cologne", false) == "" and ItemFates.trace("guest_pass", false) == "" \
+			and ItemFates.trace("tezkire", false, false) == tr("FATE26_TEZKIRE_ISIDORE_26") and ItemFates.trace("tape", false, false) != ""
 	# İnsanların Akıbeti: yalnız Tolga'nın dokunduğu kişiler, adımları oynanış sırasıyla; Bizans tarafı iki kâğıt
 	var people := {}
 	for p: Dictionary in PeopleFates.people():

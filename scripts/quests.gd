@@ -167,6 +167,7 @@ static func menuden(hud: Hud, target: String, item: String) -> void:
 ## Albümdeki fotoğrafların yolları (en yeni önce).
 static func album() -> Array[String]:
 	var out: Array[String] = []
+	Hud.foto_bekle()      # az önce çekilen fotoğraf arka planda yazılıyor olabilir
 	if not DirAccess.dir_exists_absolute(ALBUM_DIR):
 		return out
 	var files := DirAccess.get_files_at(ALBUM_DIR)

@@ -558,6 +558,9 @@ func _label(text: String, size: int, color: Color, font: Font = null, align := H
 
 ## Seçilen bölümü hazırlar ve açar (varsayılan çanta ve önceki sonuçlarla).
 static func launch(scene: String, setup: Dictionary) -> void:
+	GameState.deneme_kosusu = true      # hikâyenin otomatik kaydını ("Devam et") ezmesin
+	if scene.get_file() == "chapter1.tscn":
+		GameState.skip_title = true      # yoksa Bölüm 1 kartı başlık ekranını yeniden açar
 	if setup.has("arena"):
 		GameState.flags["arena_side"] = setup["arena"]
 	elif setup.has("siege"):

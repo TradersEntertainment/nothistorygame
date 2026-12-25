@@ -230,7 +230,7 @@ func _build_camp() -> void:
 			Props.box(cube, Vector3(0.09, 0.09, 0.09), Vector3.ZERO, Color("1a1a1a"))
 			for i in 9:
 				Props.box(cube, Vector3(0.026, 0.026, 0.003), Vector3(-0.03 + (i % 3) * 0.03, -0.03 + (i / 3) * 0.03, 0.046), cols[(i * 5) % 6])
-			var kup := EsyaModel.kup() if EsyaModel.K38 else null
+			var kup := EsyaModel.kup(true) if EsyaModel.K38 else null      # "Bir yüzü tamam"
 			if kup != null:
 				kup.scale = Vector3.ONE * 0.5          # çantadaki küple aynı model, 9 cm
 				kup.position = Vector3(0, -0.062, 0)

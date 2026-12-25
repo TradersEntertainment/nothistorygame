@@ -18,6 +18,9 @@ const MAX_CELLS := 5000
 var key := ""
 var fixed: Array = []
 var yakin: Array = []
+## Sözün neredeyse hiç susmadığı, geri dönülmeyen yolda açılır (4b rıhtımı): sayfa konuşma sürerken de alınır. Kart sağda
+## açılır; konuşanın o yanda durmadığı yerde kullan.
+var sozde_al := false
 var _items: Array[Node3D] = []
 var _hud: Node
 var _player: Node3D
@@ -87,7 +90,7 @@ func _process(delta: float) -> void:
 		var glint: Node3D = it.get_node("Glint")
 		glint.scale = Vector3.ONE * (0.8 + 0.35 * sin(_t * 3.0 + it.position.x))
 		# Konuşma sürerken toplanmaz: kart konuşanın üstünde açılıyordu (replik bitince, sayfa hâlâ ayak dibindeyse alınır)
-		if _hud and _hud.has_method("is_talking") and _hud.is_talking():
+		if not sozde_al and _hud and _hud.has_method("is_talking") and _hud.is_talking():
 			continue
 		if Vector2(p.x - it.global_position.x, p.z - it.global_position.z).length() < 1.1 and absf(p.y - it.global_position.y) < 1.6:
 			_collect(it)

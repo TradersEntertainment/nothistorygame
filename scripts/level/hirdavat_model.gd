@@ -291,15 +291,79 @@ static func asili(o: Ofis, rng: RandomNumberGenerator) -> void:
 			z += rng.randf_range(0.55, 0.85)
 
 
+## Tezgâhın müşteri yüzü (−x): çerçeve ve aynalar gerçek parça, kaplaması damarlı, kenarı aşınmış, dibi ayakkabı izli (tezgah_on.gdshader);
+## üstünde bantla tutturulmuş anahtarcı afişi ve kancadan sarkan fiyat kartları. (Düz kahverengi levhalardı.)
+static func _tezgah_onu(s: Node3D, c: Vector3) -> void:
+	var f := Ofis.new()
+	var DIK := Color(0.2, 0, 0)
+	var YAT := Color(0.4, 0, 0)
+	var AYNA := Color(0.6, 0, 0)
+	f.kutu(Transform3D(Basis(), c + Vector3(0.004, 0.50, 0)), Vector3(0.932, 0.92, 3.14), 0.008, DIK)
+	f.kutu(Transform3D(Basis(), c + Vector3(-0.012, 0.05, 0)), Vector3(0.92, 0.10, 3.12), 0.004, Color(0.8, 0, 0))
+	f.kutu(Transform3D(Basis(), c + Vector3(-0.472, 0.898, 0)), Vector3(0.026, 0.112, 3.14), 0.005, YAT)
+	f.kutu(Transform3D(Basis(), c + Vector3(-0.472, 0.150, 0)), Vector3(0.026, 0.100, 3.14), 0.005, YAT)
+	for k in 8:
+		f.kutu(Transform3D(Basis(), c + Vector3(-0.4715, 0.521, clampf(-1.54 + k * 0.44, -1.5275, 1.5275))), Vector3(0.0255, 0.642, 0.085), 0.005, DIK)
+	for k in 7:
+		var z := -1.32 + k * 0.44
+		f.kutu(Transform3D(Basis(), c + Vector3(-0.468, 0.521, z)), Vector3(0.022, 0.560, 0.272), 0.010, AYNA)      # kabarık ayna
+		for e: float in [-1.0, 1.0]:      # çevresinde yarım yuvarlak çıta
+			f.boru(c + Vector3(-0.468, 0.206, z + e * 0.171), c + Vector3(-0.468, 0.836, z + e * 0.171), 0.0070, DIK, "mat", 8)
+			f.boru(c + Vector3(-0.468, 0.521 + e * 0.315, z - 0.171), c + Vector3(-0.468, 0.521 + e * 0.315, z + 0.171), 0.0070, YAT, "mat", 8)
+	var on := Node3D.new()
+	on.name = "TezgahOnu"
+	s.add_child(on)
+	f.kur(on)
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://scripts/level/tezgah_on.gdshader")
+	m.set_shader_parameter("doku", Dressing.siva_doku())
+	m.set_shader_parameter("to_kok", (s.global_transform * c) if s.is_inside_tree() else c)
+	for mi: MeshInstance3D in on.find_children("*", "MeshInstance3D", true, false):
+		mi.material_override = m
+	# Afiş: köşesi kıvrık, dört yanı bantlı
+	var o := Ofis.new()
+	var ab := Basis(Vector3.RIGHT, 0.030)
+	var ap := c + Vector3(-0.4825, 0.545, -0.88)
+	o.kutu(Transform3D(ab, ap), Vector3(0.0016, 0.40, 0.285), 0.0006, Color("f1e7c8"))
+	o.kutu(Transform3D(ab, ap + ab * Vector3(-0.0012, 0.135, 0)), Vector3(0.0010, 0.105, 0.265), 0.0004, Color("b3261e"))
+	o.kutu(Transform3D(ab, ap + ab * Vector3(-0.0012, -0.176, 0)), Vector3(0.0010, 0.022, 0.265), 0.0004, Color("1f3c6e"))
+	for y: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			o.kutu(Transform3D(ab * Basis(Vector3.RIGHT, 0.78 * y * z), ap + ab * Vector3(-0.0016, y * 0.197, z * 0.139)), Vector3(0.0008, 0.030, 0.062), 0.0003, Color("d9c58a"), "parlak")
+	var hal := Color("23211f")      # anahtar resmi
+	for i in 14:
+		var a0 := TAU * i / 14.0
+		var a1 := TAU * (i + 1) / 14.0
+		o.boru(ap + ab * Vector3(-0.0022, 0.012 + sin(a0) * 0.034, -0.062 + cos(a0) * 0.034), ap + ab * Vector3(-0.0022, 0.012 + sin(a1) * 0.034, -0.062 + cos(a1) * 0.034), 0.0052, hal, "mat", 5)
+	o.boru(ap + ab * Vector3(-0.0022, 0.012, -0.028), ap + ab * Vector3(-0.0022, 0.012, 0.098), 0.0052, hal, "mat", 5)
+	for z: float in [0.058, 0.074, 0.092]:
+		o.boru(ap + ab * Vector3(-0.0022, 0.012, z), ap + ab * Vector3(-0.0022, -0.016, z), 0.0048, hal, "mat", 5)
+	# Fiyat kartları: üst kayıta çakılı çividen ipiyle sarkar
+	var kart := [["DÜBEL 100'LÜ", "45 TL", 0.00, "f3d64a"], ["KOLİ BANDI", "60 TL", 0.44, "f4efe0"], ["SİLİKON", "110 TL", 0.88, "f3d64a"], ["AMPUL", "35 TL", -0.44, "f4efe0"]]
+	for k in kart.size():
+		var q: Array = kart[k]
+		var kp := c + Vector3(-0.4905, 0.768 - 0.012 * (k % 2), float(q[2]) + 0.012 * (k % 3))
+		var kb := Basis(Vector3.RIGHT, [0.05, -0.07, 0.03, -0.04][k])
+		var civi := kp + Vector3(0.002, 0.112, 0)
+		o.boru(civi + Vector3(0.010, 0, 0), civi - Vector3(0.006, 0, 0), 0.0030, Color("9a9ea4"), "parlak", 6)
+		for z: float in [-1.0, 1.0]:
+			o.boru(civi - Vector3(0.003, 0, 0), kp + kb * Vector3(0, 0.040, z * 0.050), 0.0011, Color("e6dfcc"), "mat", 4)
+		o.kutu(Transform3D(kb, kp), Vector3(0.0022, 0.092, 0.145), 0.0008, Color(String(q[3])))
+		for t: Array in [[q[0], 0.024, 22, "26221e", 0.128], [q[1], -0.016, 44, "a81f18", 0.120]]:
+			var l := Props.label(s, t[0], kp + kb * Vector3(-0.0022, t[1], 0), t[2], Color(String(t[3])), Vector3(0, -90, 0), t[4])
+			l.double_sided = false
+			l.outline_size = 0
+	o.kur(s)
+	for t: Array in [["ANAHTAR", 0.150, 40, "fbf3dc", 0.235], ["YAPILIR", 0.112, 30, "fbf3dc", 0.180], ["ev · dükkân · asma kilit", -0.062, 16, "2a2622", 0.230], ["5 DAKİKADA HAZIR", -0.110, 22, "1f3c6e", 0.225]]:
+		var l := Props.label(s, t[0], ap + ab * Vector3(-0.0032, t[1], 0), t[2], Color(String(t[3])), Vector3(0, -90, 0), t[4])
+		l.rotation = (Basis(Vector3.RIGHT, 0.030) * Basis(Vector3.UP, -PI * 0.5)).get_euler()
+		l.double_sided = false
+		l.outline_size = 0
+
+
 ## Tezgâh: çakma lambrili ahşap ön, camlı üst göz, üstünde kırk yılın eşyası
 static func tezgah(s: Node3D, o: Ofis, c: Vector3, rng: RandomNumberGenerator) -> void:
-	var ah := Color("6e4426")
-	o.kutu(Transform3D(Basis(), c + Vector3(0, 0.50, 0)), Vector3(0.94, 0.92, 3.14), 0.010, ah)
-	o.kutu(Transform3D(Basis(), c + Vector3(0, 0.05, 0)), Vector3(0.90, 0.10, 3.10), 0.004, Color("2c1c12"))
-	for k in 7:      # müşteri yüzü (−x): pervazlı aynalar
-		var z := -1.32 + k * 0.44
-		o.kutu(Transform3D(Basis(), c + Vector3(-0.478, 0.50, z)), Vector3(0.020, 0.72, 0.36), 0.008, ah.lightened(0.10))
-		o.kutu(Transform3D(Basis(), c + Vector3(-0.490, 0.50, z)), Vector3(0.018, 0.56, 0.24), 0.007, ah.darkened(0.12))
+	_tezgah_onu(s, c)
 	o.kutu(Transform3D(Basis(), c + Vector3(-0.01, 1.00, 0)), Vector3(1.04, 0.055, 3.26), 0.018, Color("54331c"))
 	o.kutu(Transform3D(Basis(), c + Vector3(0, 1.080, 0)), Vector3(1.08, 0.050, 3.30), 0.016, Color("7a4c2a"), "parlak")
 	var y := c.y + 1.106

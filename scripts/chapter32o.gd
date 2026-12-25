@@ -173,6 +173,7 @@ func _ready() -> void:
 	_build_people()
 	_build_camp()
 	_top_basi()
+	set_meta("at_isit", HayvanModel.isit("at_sultan", Horse.H))      # Sultan akşam atıyla gelir: model oyun ortasında kurulurken takılmasın
 	if GameState.autotest:
 		Engine.time_scale = 3.0
 	if GameState.shots_dir != "":
@@ -568,27 +569,29 @@ func _herald() -> void:
 	hud.set_objective(tr("UI_OBJ32O_WALK"), azap.global_position + Vector3(0, 2.0, 0))
 	var tw := herald.create_tween()
 	tw.tween_property(herald, "position:x", 22.0, 22.0)
+	tw.tween_callback(func():
+		if herald.rig:
+			herald.rig.activity = "")      # hattın ucunda durur (yerinde yürüyordu)
 	herald.rotation.y = PI * 0.5
 	if herald.rig:
 		herald.rig.activity = "walk"
 	var t := 0.0
 	var k := 0
-	while player.global_position.distance_to(azap.global_position) > 3.2 or k < 3:
+	# Üçüncü söz (TL_03) burada değil, _ditch'in başında: ikincisi uzun, azaba doğruca yürüyende bekleyip atılıyordu
+	while player.global_position.distance_to(azap.global_position) > 3.2 or t < 10.0:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
 		t += get_process_delta_time()
-		if k < 3 and t > 1.0 + k * 4.5:
-			match k:
-				0: hud.bark("SPK_HERALD", "D32O_TL_01", 4.2)
-				1: hud.bark("SPK_HERALD", "D32O_TL_02", 4.2)
-				_: hud.bark("SPK_HERALD", "D32O_TL_03", 4.2)
+		if k < 2 and t > 1.0 + k * 4.5:
+			hud.bark("SPK_HERALD", "D32O_TL_01" if k == 0 else "D32O_TL_02", 4.2)
 			k += 1
 		if GameState.autotest and t > 14.0 and not _yuru_on():
 			player.global_position = azap.global_position + Vector3(0, 0.05, 2.4)
 	hud.set_objective("")
 	player.frozen = true
 	player.face(azap.global_position + Vector3(0, 1.6, 0))
+	await hud._wait_bark_voice(4.0)      # tellalın sözü bitsin (say en çok 8 sn bekliyor, İngilizcede sonu kesiliyordu)
 	await hud.say("SPK_TOLGA", "D32O_T_02")
 	# Blakherna'yı hatırlayan azap: sırtında taşındıysa (30O.1) teşekkür, kâtip yerde kalıp esir düştüyse (30O.2) şaşkınlık
 	match Siege.outcome(30):
@@ -611,6 +614,7 @@ func _ditch() -> void:
 		_throw_in("bundle")
 		hud.bark("SPK_AZAP", "D32O_AZ_25_BUNDLE", 3.0)
 	player.frozen = false
+	hud.bark("SPK_HERALD", "D32O_TL_03", 4.2)      # tellal hâlâ hatta; ilk ok yaylımı 8. saniyede
 	Lore.scatter(self, "32o")
 	_update_objective()
 	var t := 0.0
@@ -626,6 +630,8 @@ func _ditch() -> void:
 			await _bot_ditch(late)
 			if late and bundles >= 4:
 				t = limit
+	while _tasiniyor:
+		await get_tree().process_frame
 	_drop_carry()
 	if _fire_t >= 0.0:
 		_greek_fire_end(true)
@@ -698,24 +704,45 @@ func _covered() -> bool:
 
 
 ## Okla yere düşen kâtibi azap sırtına alıp mantonun arkasına taşır ("seni ben taşırım"). Bayrak 31o'ya gider.
+## Düşüş (Player.down) 2,5 sn sürer, taşıma ondan uzun: oyuncu taşıma bitene kadar kilitli (yaylım da durur).
+var _tasiniyor := false
+
 func _azap_carry() -> void:
 	GameState.flags["azap_carried_32o"] = true
 	if not is_instance_valid(azap):
 		return
+	_tasiniyor = true
+	player.frozen = true
+	if not player.is_down:
+		player.down()
 	var pl := player.global_position
 	var cov := _nearest_cover(pl)
-	var from := azap.position
-	var mid := Vector3(pl.x, O.y, pl.z + 0.9)           # azap önce kâtibin yanına çöker
 	var rest := Vector3(cov.x, O.y, cov.z + 1.4)        # mantonun arkası: oklar orada değmez
+	var yon := Vector3(rest.x - pl.x, 0, rest.z - pl.z)
+	yon = yon.normalized() if yon.length() > 0.5 else Vector3(0, 0, -1)
+	var mid := Vector3(pl.x, O.y, pl.z) + yon * 0.9     # azap önce kâtibin yanına çöker
+	var yer := azap.global_position
+	await get_tree().create_timer(0.5, false).timeout    # ekran kararırken: uzaktaki azap yakına gelmiş olur
+	if yer.distance_to(mid) > 4.0:
+		azap.global_position = mid + (yer - mid).normalized() * 3.0
+	await Stage.approach(azap, mid, 0.0, 3.4)
+	Stage.face(azap, rest)
+	player.face(rest + yon * 6.0 + Vector3(0, 1.3, 0))
+	var from := azap.global_position
 	var tw := create_tween()
-	tw.tween_method(func(k: float) -> void: azap.position = from.lerp(mid, k), 0.0, 1.0, 1.0)
-	tw.tween_method(func(k: float) -> void: _carry_to(mid.lerp(rest, k)), 0.0, 1.0, 2.4)
+	tw.tween_method(func(k: float) -> void: _carry_to(from.lerp(rest, k), yon), 0.0, 1.0, clampf(from.distance_to(rest) / 4.0, 1.8, 5.0))
+	await tw.finished
+	while player.is_down:
+		await get_tree().process_frame
+	player.frozen = false
+	_tasiniyor = false
+	Stage.approach(azap, yer, 0.0, 2.0)                  # yerine döner
 
 
-## Azap yürürken kâtip sırtında (yerde yatan oyuncu azabın arkasına taşınır)
-func _carry_to(at: Vector3) -> void:
-	azap.position = at
-	player.global_position = at + Vector3(0.0, 0.05, 0.7)
+## Azap yürürken kâtip sırtında: göz azabın omzunun üstünde
+func _carry_to(at: Vector3, yon: Vector3) -> void:
+	azap.global_position = at
+	player.global_position = at - yon * 0.7 + Vector3(yon.z, 0, -yon.x) * 0.24 + Vector3(0, 0.12, 0)
 
 
 func _nearest_cover(p: Vector3) -> Vector3:
@@ -990,8 +1017,12 @@ func _process(delta: float) -> void:
 				arrows += 1
 				player.stagger(0.8)
 				player.hurt(30.0, Vector3(player.global_position.x, _sur_ust_y(), _sur_dis_z()))
-				hud.bark("SPK_TOLGA", "D32O_T_HIT_1" if arrows == 1 else "D32O_T_HIT_2", 3.0)
-				if carrying == "bundle" and player.is_down:
+				# Elinde demetle açıkta yenen üçüncü ok yere serer (can iki yaylım arasında dolduğu için hiç düşülmüyordu).
+				# O okta Tolga'nın 7 sn'lik sözü söylenmez, azabınkini düşürürdü.
+				var serer: bool = carrying == "bundle" and (player.is_down or (arrows >= 3 and not GameState.flags.get("azap_carried_32o", false)))
+				if not serer:
+					hud.bark("SPK_TOLGA", "D32O_T_HIT_1" if arrows == 1 else "D32O_T_HIT_2", 3.0)
+				else:
 					_drop_carry()
 					# "Sıra bende" yalnız Blakherna'da Tolga onu taşıdıysa (30O.1)
 					hud.bark("SPK_AZAP", "D32O_AZ_DOWN" if Siege.outcome(30) == "30O.1" else "D32O_AZ_DOWN_NEW", 3.0)
@@ -1517,7 +1548,7 @@ func _evening() -> void:
 
 func _sultan() -> void:
 	phase = "sultan"
-	horse = Horse.new(Color("e4e0d8"))
+	horse = Horse.new(Color("e4e0d8"), Color("b3262d"), "at_sultan")
 	add_child(horse)
 	sultan = Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true,
 		"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")})
@@ -1879,7 +1910,7 @@ func _run_shots() -> void:
 	walls.field.bombard = false
 	for i in FIRES:
 		_light_fire_quiet(i)
-	horse = Horse.new(Color("e4e0d8"))
+	horse = Horse.new(Color("e4e0d8"), Color("b3262d"), "at_sultan")
 	add_child(horse)
 	sultan = Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true,
 		"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")})

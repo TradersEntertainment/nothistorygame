@@ -328,6 +328,10 @@ func _update_marks() -> void:
 	var cam := player.camera
 	var show := flying and not player.frozen and cam != null
 	var here := player.global_position
+	if not show:
+		for m: Label in _marks:
+			m.visible = false
+		return
 	# Yalnız en yakın dört hedef: ufuk yazıyla dolmasın
 	var near: Array = []
 	for lm in landmarks:
@@ -338,7 +342,7 @@ func _update_marks() -> void:
 	for i in _marks.size():
 		var m: Label = _marks[i]
 		var lm: Dictionary = landmarks[i] if i < landmarks.size() else {}
-		if not show or lm.is_empty() or lm.seen or not near.has(lm):
+		if lm.is_empty() or lm.seen or not near.has(lm):
 			m.visible = false
 			continue
 		var p: Vector3 = lm.pos
@@ -347,7 +351,7 @@ func _update_marks() -> void:
 			m.visible = false
 			continue
 		var sp := cam.unproject_position(p)
-		m.text = tr("UI_LM_MARK") % [tr("LM_" + str(lm.id)), int(d)]
+		m.text = tr("UI_LM_MARK") % [_lm_ad(str(lm.id)), int(d)]
 		m.reset_size()
 		m.position = sp - Vector2(m.size.x * 0.5, m.size.y * 0.5)
 		# Uzaktakiler soluk: yakındaki hedef öne çıksın
@@ -369,6 +373,12 @@ func _thin_fog(delta: float) -> void:
 	_env.fog_density = lerpf(_env.fog_density, lerpf(_fog0, minf(_fog0, ucus_sis), k), clampf(delta * 1.5, 0.0, 1.0))
 
 
+## Yapının adı. Bu ikisi haritada ve keşif kartında başka adla geçiyordu ("Pammakaristos Kilisesi" / "… Manastırı"):
+## seyir defteri haritadaki adı kullanır.
+func _lm_ad(id: String) -> String:
+	return tr("LM_%s_NAME" % id.to_upper() if id in ["khora", "pammakaristos"] else "LM_" + id)
+
+
 func _check_landmarks() -> void:
 	var here := player.global_position
 	for lm in landmarks:
@@ -381,7 +391,7 @@ func _check_landmarks() -> void:
 		GameState.flags["nihat_landmarks"] = book
 		GameState.flags["lm_%s" % str(lm.id)] = true
 		Audio.sfx("radio_beep", -8.0, 1.4)
-		_toast.text = tr("UI_LM_FOUND") % [tr("LM_" + str(lm.id)), book.size(), maxi(LANDMARK_IDS.size(), landmarks.size())]
+		_toast.text = tr("UI_LM_FOUND") % [_lm_ad(str(lm.id)), book.size(), maxi(LANDMARK_IDS.size(), landmarks.size())]
 		var tw := create_tween()
 		tw.tween_property(_toast, "modulate:a", 1.0, 0.4)
 		tw.tween_interval(3.5)
@@ -430,6 +440,8 @@ func set_flying(on: bool) -> void:
 	flying = on
 	player.gravity_on = not on
 	if on:
+		if player.is_inside_tree():
+			_alt_olc()
 		ensure_flight_solids()
 	if on and _board == null:
 		_board = HoverRig.make(player)
@@ -457,9 +469,71 @@ func set_flying(on: bool) -> void:
 ## oyuncu oralara varamadığı için gerekmiyordu; uçan Nihat çatının içine iniyor, üst katın ve kulenin içinden geçiyordu.
 ## Uçuş her başladığında taranır (daha önce bakılanlar işaretlidir; sahne değişince yeni kurulanlar eklenir). Yerdekilere
 ## dokunulmaz: yürüyüş değişmez. Fizik denetimi (FLYGHOST) aynı ölçüleri kullanır.
+## HIZ: bütün sahne bir kez gezilir. Sonraki kalkışlarda yalnız o gün gizli olduğu için atlanan dallar ve o günden sonra
+## eklenen düğümler taranır (eskiden her kalkışta ağaç baştan sona geziliyordu; bakılanlar zaten işaretliydi).
 const FLY_SOLID_MIN := 0.8        # en küçük boyu (m)
 const FLY_SOLID_VOL := 6.0        # hacmi (m³)
 const FLY_SOLID_ABOVE := 2.0      # en alttaki zeminden yüksekliği (m)
+
+
+var _tara_kok: Node             # bir kez baştan sona gezilen sahne
+var _tara_kalan: Array = []     # sonra bakılacaklar: gizli dallar, yeni eklenen düğümler
+var _tara_ust: Node             # listeye son giren dal: içine eklenenler onunla gezilir
+var _tara_engel: Node           # son rastlanan taranmayan dal: akan şehrin düğümleri tek soruyla elenir
+
+
+## Taranmayan dal: arayüz, oyuncu, kişiler ve çarpışmasını kendi kuran dünya
+func _tara_dur(n: Node) -> bool:
+	# İstanbul v2 kendi çarpışmasını akışla kurar (IstBaglama): binlerce düğümü taramak kalkışta takılma yapıyordu
+	return n is CanvasItem or n == player or n.is_in_group("persons") or n.is_in_group("soldiers") or n.has_meta("ucus_tarama_yok")
+
+
+func _tara_ekle(n: Node) -> void:
+	if (is_instance_valid(_tara_engel) and _tara_engel.is_ancestor_of(n)) or (is_instance_valid(_tara_ust) and _tara_ust.is_ancestor_of(n)):
+		return
+	var a := n
+	while a != null and a != _tara_kok:
+		if _tara_dur(a):
+			_tara_engel = a
+			return
+		a = a.get_parent()
+	if a != null:
+		_tara_ust = n
+		_tara_kalan.append(n)
+
+
+## Bu kalkışta gezilecek dallar: [[düğüm, uzak manzara mı]]
+func _tara_basla(root: Node) -> Array:
+	var bekleyen := _tara_kalan
+	_tara_kalan = []
+	_tara_ust = null
+	if root != _tara_kok:
+		_tara_kok = root
+		if not get_tree().node_added.is_connected(_tara_ekle):
+			get_tree().node_added.connect(_tara_ekle)
+		return [[root, false]]
+	var kume := {}
+	for n in bekleyen:
+		if is_instance_valid(n):
+			kume[n] = true
+	var out: Array = []
+	for n: Node in kume:
+		if not n.is_inside_tree() or kume.has(n.get_parent()):
+			continue      # üst düğümü de listede: onunla birlikte gezilir
+		var far := false
+		var gizli := false
+		var a := n.get_parent()
+		while a != null and a != root and not _tara_dur(a):
+			far = far or a.has_meta("far_scenery")
+			gizli = gizli or (a is Node3D and not (a as Node3D).visible)
+			a = a.get_parent()
+		if a != root:
+			continue
+		if gizli:
+			_tara_kalan.append(n)
+		else:
+			out.append([n, far or root.has_meta("far_scenery")])
+	return out
 
 
 func ensure_flight_solids() -> int:
@@ -472,17 +546,15 @@ func ensure_flight_solids() -> int:
 	var made := 0
 	# [düğüm, uzak manzara mı]: "far_scenery" işaretli dalın (uçarak varılan şehir silueti, surlar, anıtlar, ordugâhın
 	# ötesindeki zemin) yere oturan parçaları da katı olur: yürüyerek oraya varılmaz
-	var stack: Array = [[root, false]]
+	var stack := _tara_basla(root)
 	while not stack.is_empty():
 		var top: Array = stack.pop_back()
 		var n: Node = top[0]
 		var far: bool = top[1] or n.has_meta("far_scenery")
-		if n is CanvasItem or n == player or n.is_in_group("persons") or n.is_in_group("soldiers"):
-			continue
-		# İstanbul v2 kendi çarpışmasını akışla kurar (IstBaglama): binlerce düğümü taramak kalkışta takılma yapıyordu
-		if n.has_meta("ucus_tarama_yok"):
+		if _tara_dur(n):
 			continue
 		if n is Node3D and not (n as Node3D).visible:
+			_tara_kalan.append(n)
 			continue
 		for c in n.get_children():
 			stack.append([c, far])
@@ -615,7 +687,7 @@ func set_cloak(on: bool) -> void:
 func _veil_material() -> ShaderMaterial:
 	var sh := Shader.new()
 	sh.code = """shader_type canvas_item;
-uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
 uniform float k = 0.0;
 void fragment() {
 	vec2 uv = SCREEN_UV;
@@ -725,14 +797,19 @@ func fly(delta: float) -> void:
 	player.camera.rotation.z = lerpf(player.camera.rotation.z, -input.x * 0.1, clampf(delta * 4.0, 0.0, 1.0))
 
 
-func _physics_process(delta: float) -> void:
-	if player == null:
-		return
-	# Yere olan yükseklik
+## Yere olan yükseklik
+func _alt_olc() -> void:
 	var from := player.global_position + Vector3.UP * 0.2
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 200.0, 1, [player.get_rid()])
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
 	_alt = (from.y - (hit["position"] as Vector3).y) if not hit.is_empty() else 200.0
+
+
+func _physics_process(delta: float) -> void:
+	if player == null:
+		return
+	if flying:      # HIZ: _alt yalnız uçarken okunur (yerdeyken de her adımda 200 m'lik ışın atılıyordu)
+		_alt_olc()
 	if landing:
 		# Formlar paraşüt olur: yavaşça süzülür
 		player.velocity.y = maxf(player.velocity.y, -3.5)

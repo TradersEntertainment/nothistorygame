@@ -104,7 +104,7 @@ func _ready() -> void:
 	SavasAlani.hendek.call_deferred(walls)
 	walls.set_repair(LandWalls.STAGES)
 	# HIZ 44: hücumda ve düellolarda ilk kez görünenler
-	preload("res://scripts/npc/g_deri.gd").on_yukle(["asker_yeniceri", "osm_sarikli_er", "azap3a", "azap3b", "azap3c", "sipahi", "biz_mizrakci", "biz_muhafiz"], ["sword", "spathion", "bow", "shield_osm", "shield_biz"])
+	preload("res://scripts/npc/g_deri.gd").on_yukle(["asker_yeniceri_kirmizi", "osm_sarikli_er", "azap3a", "azap3b", "azap3c", "sipahi", "biz_mizrakci", "biz_muhafiz"], ["sword", "spathion", "bow", "shield_osm", "shield_biz"])
 	_build_walls_scene()
 	if GameState.autotest and GameState.autotest_variant in ["yuru", "kare"]:
 		_t8_yuru()
@@ -228,10 +228,12 @@ func _bosa_al(who: Node3D) -> bool:
 
 func _ic_ice_ayir(kalici := false) -> void:
 	var pp := player.global_position
+	var menzil := 36.0 if kalici else 30.0
 	var who: Array[Node3D] = []
 	for n in get_tree().get_nodes_in_group("persons") + get_tree().get_nodes_in_group("soldiers"):
 		var p := n as Node3D
-		if p == null or not p.is_visible_in_tree() or p in who or p.has_meta("corpse") or p.has_meta("no_audit") or Unclip.lying(p):
+		# HIZ: en ucuz ve en çok eleyen denetim (uzaklık) başta
+		if p == null or p.global_position.distance_to(pp) >= menzil or not p.is_visible_in_tree() or p in who or p.has_meta("corpse") or p.has_meta("no_audit") or Unclip.lying(p):
 			continue
 		# denetimin (Hud._crowd_audit) saydıkları: ayakta, binmemiş, oturmayan
 		if p is Soldier and (p as Soldier).pose != "stand":
@@ -246,7 +248,7 @@ func _ic_ice_ayir(kalici := false) -> void:
 				at = true
 				break
 			q = q.get_parent()
-		if not at and p.global_position.distance_to(pp) < (36.0 if kalici else 30.0):
+		if not at:
 			who.append(p)
 	# kalici (sürekli bekçi): yalnız bir önceki bakışta da iç içe olan çift ayrılır
 	var simdi := {}
@@ -683,6 +685,7 @@ func _rubble_y(x: float, z: float) -> float:
 
 func _run() -> void:
 	hud.set_fade(1.0)
+	_dalga_hazirla(_dalga_sayisi(1), 1)
 	await hud.card([[tr("UI_CH26_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH26_SUB"), 20, Color(1, 1, 1, 0.7)]], 3.0)
 	hud.clear_card()
 	player.global_position = sur.dogus()
@@ -750,6 +753,10 @@ func _apply_autotest_setup() -> void:
 			o[25] = "25.2" if GameState.autotest_variant == "council_bad" else "25.1"
 
 
+func _dalga_sayisi(n: int) -> int:
+	return 6 + n * 5
+
+
 func _wave_start(n: int) -> void:
 	# Gece ilerledikçe doğu ağarır (dalgalar boyunca kademe kademe; şafak üçüncü dalgada): eskiden gece gece kalıp
 	# 3. dalgada bir anda sabah oluyordu
@@ -759,7 +766,7 @@ func _wave_start(n: int) -> void:
 	Audio.intensity(mini(n, 2), "walls_night")
 	for i in ladders.size():
 		ladders[i].visible = i < n + 2
-	_spawn_attackers(6 + n * 5, n)
+	_spawn_attackers(_dalga_sayisi(n), n)
 	hud.bark("SPK_LOOKOUT", "D26_L_WAVE_%d" % n, 3.5)
 	_pour_loop("wave%d" % n)
 
@@ -820,16 +827,59 @@ func _spawn_attackers(count: int, wave: int) -> void:
 	for a in attackers:
 		a.queue_free()
 	attackers.clear()
-	var coat: Color = [Color("8a6a4a"), Color("6a4a3a"), Color("2f5fa8")][wave - 1]
+	var hazir: Array[Soldier] = []
+	if _hazir_dalga == wave:
+		hazir = _hazir
+	else:
+		for s in _hazir:
+			s.queue_free()
+	_hazir = []
+	_hazir_dalga = 0          # hâlâ kuruluyorsa durur, eksiği burada tamamlanır
 	for i in count:
-		var s := Soldier.new(coat, "stand", "bork" if wave == 3 else "turban")
-		# Kendi şeridinde (hepsi hendekte z 24'te durur: rastgele x'te ikisi aynı yere varıp iç içe duruyordu)
-		s.position = Vector3(lerpf(-16.0, 20.0, (i + 0.5) / count) + randf_range(-0.5, 0.5), 0, randf_range(40, 70)) + sur.ova_ofs()
-		if not sur.eski_mi:
-			s.position.y = sur.zemin_y(s.position.x, s.position.z)
-		s.rotation.y = PI
-		add_child(s)
+		var s: Soldier = hazir[i] if i < hazir.size() else _saldiran(count, wave, i)
+		s.visible = true
+		s.process_mode = Node.PROCESS_MODE_INHERIT
 		attackers.append(s)
+
+
+## HIZ: dalganın askerleri dalga başlamadan (kararmış ekranda ya da konuşma sürerken), `ara` karede bir, gizli kurulur;
+## _spawn_attackers hepsini aynı karede gösterir (21 asker perde açıldıktan sonra tek karede kuruluyordu). `attackers`a
+## girmedikleri için yürümezler; modelini giyenin (GDeri ilk işlemesinde giydirir) işlemesi de gösterilene dek durur.
+var _hazir: Array[Soldier] = []
+var _hazir_dalga := 0
+
+func _dalga_hazirla(count: int, wave: int, ara := 1) -> void:
+	for s in _hazir:          # kullanılmadan kalmış başka dalga
+		s.queue_free()
+	_hazir = []
+	_hazir_dalga = wave
+	await get_tree().process_frame      # kare başında kurulan asker o karede işlenir (modelini giyer), sonraki kare başında durur
+	while _hazir_dalga == wave and _hazir.size() < count:
+		var s := _saldiran(count, wave, _hazir.size())
+		s.visible = false
+		_hazir.append(s)
+		for k in ara:
+			await get_tree().process_frame
+		if _hazir_dalga == wave and is_instance_valid(s):
+			s.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _saldiran(count: int, wave: int, i: int) -> Soldier:
+	var coat: Color = [Color("8a6a4a"), Color("6a4a3a"), Color("2f5fa8")][wave - 1]
+	var s := Soldier.new(coat, "stand", "bork" if wave == 3 else "turban")
+	# Kendi şeridinde (hepsi hendekte z 24'te durur: rastgele x'te ikisi aynı yere varıp iç içe duruyordu)
+	s.position = Vector3(lerpf(-16.0, 20.0, (i + 0.5) / count) + randf_range(-0.5, 0.5), 0, randf_range(40, 70)) + sur.ova_ofs()
+	if not sur.eski_mi:
+		s.position.y = sur.zemin_y(s.position.x, s.position.z)
+	s.rotation.y = PI
+	add_child(s)
+	_saldiran_yeri(s)
+	return s
+
+
+## 26o yerini kalabalığa göre seçer
+func _saldiran_yeri(_s: Soldier) -> void:
+	pass
 
 
 ## Çantada kolonya ya da bant varsa Tolga yaraya onu kullanabilir (eşya kullanımı: eskiden yalnız seyrediliyordu).
@@ -918,6 +968,7 @@ func _wave1() -> void:
 	thrown_off += int(r1.get("thrown", 0))
 	player.frozen = true
 	await hud.fade_to(1.0, 0.35)
+	_dalga_hazirla(_dalga_sayisi(2), 2)
 	player.global_position = back
 	await hud.fade_to(0.0, 0.35)
 	await _repelled("D26_G_REPELLED_1")
@@ -1062,9 +1113,11 @@ func _gun_dawn() -> void:
 			path = [Vector3(x0, 0, sur.hendek_z1() - 0.5), Vector3(x0 * 0.4, 0, sur.hendek_z(0.25)), Vector3(x0 * 0.15, 0, sur.dis_sur_z1() + 1.0)]
 		runners.append({"coat": Color("2f5fa8"), "hat": "bork", "path": path, "delay": i * 1.9})
 	player.face(gun_look)
+	var atis := {"runners": runners, "ground": LandWalls.outside_y if sur.eski_mi else sur.dis_zemin_y,
+		"speed": 2.4, "objective": tr("UI_OBJ26_GUN") % 4, "look": gun_look}
+	atis["hazir"] = await GunRange.hazirla(self, player, atis)
 	await hud.fade_to(0.0, 0.35)
-	var res: Dictionary = await GunRange.run(self, hud, player, {"runners": runners, "ground": LandWalls.outside_y if sur.eski_mi else sur.dis_zemin_y,
-		"speed": 2.4, "objective": tr("UI_OBJ26_GUN") % 4, "look": gun_look})
+	var res: Dictionary = await GunRange.run(self, hud, player, atis)
 	gun_shots = res["shots"]
 	gun_hits = res["hits"]
 	_gun_missed = res["missed"]
@@ -1079,6 +1132,7 @@ func _gun_dawn() -> void:
 func _wave3() -> void:
 	phase = "wave3"
 	await hud.fade_to(1.0, 0.6)
+	_dalga_hazirla(_dalga_sayisi(3), 3)
 	walls.make_dawn(0.01)
 	await hud.card([[tr("UI_CH26_DAWN"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
@@ -1335,6 +1389,7 @@ func _bureau_alarm() -> void:
 	await hud.play_jump({"from": Siege.date_label(26), "to": tr("UI_JUMP_BUREAU"), "glitch": true, "secs": 1.3,
 		"caption": tr("UI_JUMP_CAP_ALARM")})
 	await hud.fade_to(1.0, 0.2, Color.WHITE)
+	GameState.kurulum_perdesi_ac(scene_file_path, "buro_alarm", false)      # beyaz kararma altında: yalnız nabız
 	var b := Bureau.new()
 	b.position = Vector3(0, -400, 0)
 	add_child(b)
@@ -1393,6 +1448,7 @@ func _bureau_alarm() -> void:
 	nihat.tuck(file)      # koltuğunun altında (yanında havada gidiyordu)
 	_alarm_on = true
 	_alarm_loop(b, lights, plates)
+	GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.25, Color.WHITE)
 	var run := nihat.create_tween()
 	_alarm_tweens.append(run)
@@ -1538,6 +1594,8 @@ func _hold() -> void:
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ26_HOLD_PHOTO"), target.global_position)
 	cam = TespitCam.new(player, hud, target, "siege26")
+	var kare := tr("UI_OBJ26_HOLD_PHOTO").get_slice(": ", 1)
+	cam.kare_adi = kare.left(1).to_upper() + kare.substr(1)      # "Ayasofya'da Sultan" yazıyordu: bu yolda şehir düşmedi
 	hud.add_child(cam)
 	cam.max_dist = 30.0
 	cam.cone_deg = 16.0
@@ -1753,19 +1811,29 @@ func _bearer_spot(dir: Vector3, i: int) -> Vector3:
 	return p
 
 
+var _zemin_q: PhysicsRayQueryParameters3D      # HIZ: her çağrıda (yürüyen her saldıran, her kare) yeniden kurulmaz
+
 func _visible_floor(p: Vector3) -> float:
-	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), p + Vector3(0, -1.6, 0), 1)
+	if _zemin_q == null:
+		_zemin_q = PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.ZERO, 1)
+	var q := _zemin_q
+	q.from = p + Vector3(0, 1.0, 0)
+	q.to = p + Vector3(0, -1.6, 0)
+	var disi: Array[RID] = []
+	q.exclude = disi
+	var uzay := get_world_3d().direct_space_state
 	# Üstte yatan komutanın ve kalabalığın gövde parçaları çok: 6 denemede zemine inilemiyor, NAN dönüyordu (taşıyıcı
 	# moloz formülünün yarım metre yüksek değerinde, havada kalıyordu)
 	for i in 24:
-		var h := get_world_3d().direct_space_state.intersect_ray(q)
+		var h := uzay.intersect_ray(q)
 		if h.is_empty():
 			break
 		# Yalnız görünen sabit zemin (yerde yatan komutanın, taşıyanların gövdesi değil)
 		# (komutanın ve kalabalığın gövde parçaları da StaticBody: denetçi gibi kişinin parçası zemin sayılmaz)
 		if h["collider"] is StaticBody3D and Unclip.visible_body(h["collider"]) and not _person_part(h["collider"]):
 			return (h["position"] as Vector3).y
-		q.exclude = q.exclude + [(h["collider"] as CollisionObject3D).get_rid()]
+		disi.append((h["collider"] as CollisionObject3D).get_rid())
+		q.exclude = disi
 	return NAN
 
 
@@ -1819,7 +1887,7 @@ func _entry_stage() -> Dictionary:
 			Props.ball(bp, 0.12, Vector3(0, 5.1, 0), Color("d8b040"), Vector3.ONE, 6)
 			preload("res://scripts/world/ist/kumas.gd").bayrak(bp, Vector3(0, 4.88, -0.04 * side), Vector3(0, 0, -side), 2.0, 1.3, Color("b3262d") if k == 0 else Color("2e6a3a"), [], 8, "Sancak")
 			line.append(bp)
-	var horse := Horse.new(Color("e4e0d8"))
+	var horse := Horse.new(Color("e4e0d8"), Color("b3262d"), "at_sultan")
 	add_child(horse)
 	var sultan := Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true,
 		"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")})
@@ -1879,7 +1947,7 @@ func _entry_stage_yeni() -> Dictionary:
 		Props.ball(bp, 0.12, Vector3(0, 5.1, 0), Color("d8b040"), Vector3.ONE, 6)
 		preload("res://scripts/world/ist/kumas.gd").bayrak(bp, Vector3(0, 4.88, -0.04 * side), Vector3(0, 0, -side), 2.0, 1.3, Color("b3262d") if side < 0.0 else Color("2e6a3a"), [], 8, "Sancak")
 		line.append(bp)
-	var horse := Horse.new(Color("e4e0d8"))
+	var horse := Horse.new(Color("e4e0d8"), Color("b3262d"), "at_sultan")
 	add_child(horse)
 	var sultan := Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true,
 		"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")})
@@ -1965,6 +2033,7 @@ func _entry() -> void:
 		(mn as Node3D).position.y = -0.9
 		# Yolun kenarına savrulmuş: yol boyunca dizilen yeniçeriler devrik kalkanın içinde durmasın
 		(mn as Node3D).position.x = signf((mn as Node3D).position.x) * 10.5
+	GameState.kurulum_perdesi_ac(scene_file_path, "giris", false)      # beyaz kararma altında: yalnız nabız
 	var st := _entry_stage()
 	var line: Array[Node3D] = st["line"]
 	var horse: Horse = st["horse"]
@@ -1995,6 +2064,7 @@ func _entry() -> void:
 		r.position.z -= 8.0
 		r.position.y = _entry_ground(r.position)
 	_trail = [horse.position]
+	GameState.kurulum_perdesi_kapat()
 	await hud.card([[tr("UI_CH26_ENTRY"), 26, Color("f2e6c9")]], 2.0)
 	hud.clear_card()
 	var outside := [Vector3(0, 0, 30.0), Vector3(0, 0.1, 20.0), Vector3(0, 2.3, 15.0)]
@@ -2739,6 +2809,7 @@ func _process(delta: float) -> void:
 		# ve hendek iç yüzünün önünde; eşik eski z 24'te kalınca hendek duvarının içine yürüyorlardı: VISAUDIT insolid, WALKTHRU)
 		var dur_z := 24.0 if sur.eski_mi else sur.hendek_z(0.25)
 		var askerler: Array[Node] = []      # HIZ A8: küme kare başına bir kez (ilk yürüyen saldıranda) alınır
+		var asker_yer := PackedVector3Array()      # yerleri de; bu döngüde yalnız saldıranlar oynar, oynayanın kaydı tazelenir
 		for a in attackers:
 			if a.position.z > dur_z and a.visible:
 				# Hemen önünde (0,6 m içinde) duran biri varsa bekler (hendekte üst üste birikmesinler)
@@ -2754,16 +2825,16 @@ func _process(delta: float) -> void:
 				# Başka bir askerle (merdiven bölüğü, düşen, önceki dalgadan kalan) iç içe yürümesin: yana açılır
 				if askerler.is_empty():
 					askerler = get_tree().get_nodes_in_group("soldiers")
+					for o in askerler:
+						asker_yer.append((o as Node3D).global_position)
 				var ag := a.global_position
-				for o in askerler:
-					var on := o as Node3D
-					if on == a:
-						continue
-					var og := on.global_position
+				var ben := askerler.find(a)
+				for i in askerler.size():
+					var og := asker_yer[i]
 					var dx := ag.x - og.x
 					var dz := ag.z - og.z
 					# uzaklık önce, görünürlük sonra; kayma birikir: a'nın yeri her kaymadan sonra yeniden okunur
-					if dx * dx + dz * dz < 0.25 and absf(ag.y - og.y) < 1.0 and on.is_visible_in_tree():
+					if dx * dx + dz * dz < 0.25 and i != ben and absf(ag.y - og.y) < 1.0 and (askerler[i] as Node3D).is_visible_in_tree():
 						a.position.x += (1.0 if dx >= 0.0 else -1.0) * (0.5 - sqrt(dx * dx + dz * dz))
 						ag = a.global_position
 				# Hendeğe iner (eskiden hendeğin üstünde, havada yürüyorlardı)
@@ -2772,6 +2843,8 @@ func _process(delta: float) -> void:
 				var fy := _visible_floor(a.global_position)
 				if not is_nan(fy):
 					a.global_position.y = fy
+				if ben >= 0:
+					asker_yer[ben] = a.global_position
 	if phase == "wave2" and not player.frozen:
 		_gun_t -= delta
 		if not _warn and _gun_t <= 4.0:
@@ -2817,7 +2890,8 @@ func _on_focus(id: String) -> void:
 		"pile_barrel", "pile_earth", "pile_plank":
 			hud.set_prompt(tr("UI_PROMPT20_TAKE") % tr("UI_ITEM20_" + id.trim_prefix("pile_").to_upper()) if phase == "wave2" and carrying == "" else "")
 		"breach":
-			hud.set_prompt(tr("UI_PROMPT26_GIVE") if carrying != "" else "")
+			# İkinci dalgada fıçı, toprak, kalas barikata konur (kimseye verilmez)
+			hud.set_prompt("" if carrying == "" else tr("UI_PROMPT20_PUT" if phase == "wave2" else "UI_PROMPT26_GIVE"))
 		"block_0", "block_1":
 			hud.set_prompt(tr("UI_PROMPT26_BLOCK") if phase == "wave3" else "")
 		_:
@@ -3301,7 +3375,7 @@ func _t8_yuru() -> void:
 	await _t8_bekle(1.0)
 	await _t8_yb("kapi", Vector3(float(ro["x"]) + 1.2, 0, float(ro["ic_z0"]) - 2.2), Vector3(float(ro["x"]), 2.4, float(ro["ic_z1"])))
 	if kare:
-		var horse := Horse.new(Color("e4e0d8"))
+		var horse := Horse.new(Color("e4e0d8"), Color("b3262d"), "at_sultan")
 		add_child(horse)
 		var sultan := Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true,
 			"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")})

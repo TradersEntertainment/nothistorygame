@@ -768,10 +768,10 @@ static func _duvar_isi(host: Node3D, p: Dictionary) -> void:
 			var o := rn.randf_range(0.02, 0.055)
 			var q := u + b * 0.5 - uz * 0.5
 			if yuz == 0:
-				_tas(host, Vector3(b - 0.015, h, 0.1), Vector3(q, h * 0.5 - 0.02, D * 0.5 + o - 0.05), tas)
+				_ktas(host, Vector3(b - 0.015, h, 0.1), Vector3(q, h * 0.5 - 0.02, D * 0.5 + o - 0.05), tas)
 			else:
 				var s := -1.0 if yuz == 1 else 1.0
-				_tas(host, Vector3(0.1, h, b - 0.015), Vector3(s * (L * 0.5 + o - 0.05), h * 0.5 - 0.02, q), tas)
+				_ktas(host, Vector3(0.1, h, b - 0.015), Vector3(s * (L * 0.5 + o - 0.05), h * 0.5 - 0.02, q), tas)
 			u += b
 	# köşe taşları: bir uzun bir kısa (sıvalı ve moloz duvarda)
 	if int(p["bicim"]) != 0:
@@ -785,7 +785,7 @@ static func _duvar_isi(host: Node3D, p: Dictionary) -> void:
 				var uzun := (i + int(s > 0)) % 2 == 0
 				var bx := 0.44 if uzun else 0.24
 				var bz := 0.24 if uzun else 0.44
-				_tas(host, Vector3(bx, h - 0.014, bz), Vector3(s * (L * 0.5 + 0.022 - bx * 0.5), y + h * 0.5, D * 0.5 + 0.022 - bz * 0.5), P_TAS[2])
+				_ktas(host, Vector3(bx, h - 0.014, bz), Vector3(s * (L * 0.5 + 0.022 - bx * 0.5), y + h * 0.5, D * 0.5 + 0.022 - bz * 0.5), P_TAS[2])
 			y += h
 			i += 1
 	# sıvası dökülmüş yerler
@@ -1176,6 +1176,17 @@ static func _tas(host: Node3D, boy: Vector3, yer: Vector3, renk: Color, der := V
 	Props.box(host, boy, yer, renk.darkened(h * 0.16).lightened((1.0 - h) * 0.08), der)
 
 
+## Yontma taş (köşe, temel, söve): kenarı pahlı, yüzü lekeli. (Düz kutuydu: duvara yapıştırılmış gri levha gibi duruyordu.)
+static func _ktas(host: Node3D, boy: Vector3, yer: Vector3, renk: Color, der := Vector3.ZERO) -> void:
+	var h := floorf(fposmod(sin(yer.x * 41.3 + yer.y * 17.7 + yer.z * 9.1) * 9631.7, 1.0) * 6.0) / 6.0      # altı ton (malzeme önbelleği şişmesin)
+	var m := MeshInstance3D.new()
+	m.mesh = load("res://scripts/level/moloz.gd").taslar(true)[int(fposmod(h * 24.0 + yer.y * 3.0, 4.0))]
+	m.transform = Transform3D(Basis.from_euler(der * PI / 180.0) * Basis.from_scale(boy * 1.03), yer)
+	var c := Color(renk.r * 1.19, renk.g * 1.04, renk.b * 0.93).darkened(h * 0.2)      # duvarın sıcak taşına yakın
+	m.material_override = Props.mat(c, 0.0, false, "plaster", false)
+	host.add_child(m)
+
+
 ## Taş söve ve tam tuğla kemer: yanlarda bir uzun bir kısa, yıpranmış taş; üstte kesintisiz ışınsal tuğla dizisi, ortada kilit taşı.
 ## (Kemer bir taş bir tuğla dizisiydi: taşı duvarla aynı renkte kalınca kapının üstünde kopuk üç tuğla parçası görünüyordu.)
 ## Ağzın ortası x, tabanı y0; yarım genişlik r, düz bölümün boyu h. z: duvar yüzü
@@ -1186,7 +1197,7 @@ static func _sove(host: Node3D, x: float, y0: float, r: float, h: float, z: floa
 		for i in n:
 			var o := fposmod(sin(x * 12.9 + i * 78.2 + sd * 3.7 + y0) * 4375.8, 1.0)
 			var w := kalin * ((1.5 if (i + int(sd > 0)) % 2 == 0 else 0.95) + (o - 0.5) * 0.3)
-			_tas(host, Vector3(w, h / n - 0.008 - 0.012 * o, 0.12 + 0.03 * o), Vector3(x + sd * (r + w * 0.5), y0 + (i + 0.5) * h / n, z + 0.03),
+			_ktas(host, Vector3(w, h / n - 0.008 - 0.012 * o, 0.12 + 0.03 * o), Vector3(x + sd * (r + w * 0.5), y0 + (i + 0.5) * h / n, z + 0.03),
 				kir.lightened(0.1 * o), Vector3(0, 0, (o - 0.5) * 1.6))
 	# tuğla: 7-8 cm'lik ışınsal dizi, arası harç; dışta ince ikinci sıra (yatık tuğla) kemeri çerçeveler
 	var boy := kalin * 1.35

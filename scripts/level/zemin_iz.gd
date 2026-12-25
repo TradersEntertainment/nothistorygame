@@ -259,7 +259,7 @@ static func itilmis(ata: Node3D, p: Vector3, ic: Vector2, en: float, boy: float,
 		for j in M:
 			var a := i * (M + 1) + j
 			var b := a + M + 1
-			for v: int in [a, b, a + 1, a + 1, b, b + 1]:
+			for v: int in [a, a + 1, b, a + 1, b + 1, b]:
 				st.add_index(v)
 	st.generate_normals()
 	var mi := MeshInstance3D.new()

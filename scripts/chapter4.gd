@@ -54,6 +54,7 @@ var _arguing := false
 var _argue_idx := 0
 var _busy := false
 var _tilt := 0.0
+var _isinma := false              # 4b: açılış sözü sürüyor; Tolga zincirin başında durur, ibre çalışır, düşülmez
 var _tilt_v := 0.0
 var _chain_s := 0.0
 var _throw_t := 0.0
@@ -64,6 +65,8 @@ var _son_ucuyor := false          # o tavuk havada: kapı sahnesi yere inmesini 
 var _ucan := 0                    # havadaki eşya sayısı
 var _sinerji_soz := false         # Tolga tavuğa henüz ad koymadı (Niko'nun sözü bitsin)
 var _tavuk_soz := 0               # söylenen tavuk sözü sayısı
+var _kapi_hedef := false          # rıhtım: hedef yazısı kapıda "Dinle: Niko" oldu
+var _geciliyor := false           # süren söz tuşla geçiliyor (sesi sönüyor)
 var _telsiz_sus := false          # 4a: yakalanınca telsiz konuşmasının kalanı söylenmez
 var sinerji: Chicken
 var _vista_lights: Array = []
@@ -763,11 +766,6 @@ func _run_4b() -> void:
 	await hud.fade_to(0.0, 0.6)
 	await _t("D4B_T_01")
 	await _t("D4B_T_01_DAY")          # 2.3 sabah zincirde bitiyordu, 4b gece başlıyor: aradaki gün
-	# Son söz dengede söylenir: 30 sn donuk konuşmanın ardından gelen oynanış daha erken başlar. Sıra aynı: selfie çubuğu
-	# varsa Hikmet önce konuşur, çubuk sözü yürürken gelir. Ayak üstü söz (bark): düşünce çığlık onu keser.
-	var cubuk := "selfie" in GameState.bag
-	if cubuk:
-		await _h("D4B_H_02")
 	hud.set_objective(tr("UI_OBJ4B_CHAIN"))
 	_flash_prompt(GameState.tr_pad("UI_HINT4B"), 5.0)
 	var meter := BalanceMeter.new()
@@ -777,14 +775,18 @@ func _run_4b() -> void:
 	var vp := get_viewport().get_visible_rect().size
 	meter.position = Vector2((vp.x - meter.size.x) / 2.0, vp.y * 0.24)   # hedef kutusunun altında (üstüne biniyordu)
 	phase = "balance"
-	# Selfie çubuğu denge sırığı olur: elde tutulur
-	if cubuk:
+	# Son sözler zincirin başında, denge denenirken söylenir (_isinma): oynanış 30 sn donuk konuşmanın ardından daha erken
+	# başlar, söz de düşen oyuncunun çığlığıyla ortasından kesilmez. Yürüyüş ve düşme söz bitince başlar.
+	_isinma = true
+	await _h("D4B_H_02")
+	if "selfie" in GameState.bag:
+		# Selfie çubuğu denge sırığı olur: elde tutulur
 		player.show_prop("pole", 600.0)
 		hud.bark("SPK_TOLGA", "D4B_T_SELFIE", 4.0)
-	else:
-		Audio.sfx("radio_beep", -12.0, 1.2)
-		Audio.sfx("radio_static", -16.0)
-		hud.bark("SPK_HIKMET", "D4B_H_02", 5.0)
+		while hud.is_talking():
+			await get_tree().process_frame
+			_soz_gec()
+	_isinma = false
 	while phase == "balance":
 		await get_tree().process_frame
 	player.balance_arms(INF)
@@ -805,7 +807,7 @@ func _run_4b() -> void:
 	player.camera.rotation.z = 0.0
 	player.face(Vector3(SeaWalls.GATE_X, 1.8, -1.5))
 	Audio.step_surface = "stone"
-	hud.set_objective(tr("UI_OBJ4B_GATE"), Vector3(SeaWalls.GATE_X, SeaWalls.QUAY_Y + 1.4, SeaWalls.WALL_Z + 0.5))
+	_kapi_hedefi()
 	# Niko surun tepesinden seslenir: ona bakılır, sonra kapıya
 	player.face(walls.niko.global_position + Vector3(0, 1.4, 0))
 	await hud.fade_to(0.0, 0.4)
@@ -814,7 +816,9 @@ func _run_4b() -> void:
 	walls.niko.remove_meta("afar")
 	player.face(Vector3(SeaWalls.GATE_X, 1.8, -1.5))
 	# Sayfalar rıhtımda, kapı sahnesini başlatan çizgiden önce
-	Lore.scatter(self, "4", [Vector3(-2.0, SeaWalls.QUAY_Y + 0.01, -1.0), Vector3(6.0, SeaWalls.QUAY_Y + 0.01, -1.0), Vector3(13.5, SeaWalls.QUAY_Y + 0.01, -1.0)])
+	var sayfa := Lore.scatter(self, "4", [Vector3(-2.0, SeaWalls.QUAY_Y + 0.01, -1.0), Vector3(6.0, SeaWalls.QUAY_Y + 0.01, -1.0), Vector3(13.5, SeaWalls.QUAY_Y + 0.01, -1.0)])
+	if sayfa:
+		sayfa.sozde_al = true         # rıhtımda söz hiç susmuyor: üstünden geçilen sayfa alınmıyordu
 	player.frozen = false
 	_throw_t = 0.6
 	phase = "quay"
@@ -830,7 +834,8 @@ func _balance_step(delta: float) -> void:
 	if _busy:
 		return
 	var total := SeaWalls.CHAIN_START.distance_to(SeaWalls.CHAIN_END)
-	_chain_s += delta * 1.8
+	if not _isinma:
+		_chain_s += delta * 1.8
 	var t := GameState.play_time      # duraklatmada akmaz
 	var noise := sin(t * 1.3) * 0.9 + sin(t * 2.9 + 1.0) * 0.6 + sin(t * 0.7 + 2.0) * 0.5
 	if "selfie" in GameState.bag:
@@ -839,11 +844,14 @@ func _balance_step(delta: float) -> void:
 	if GameState.autotest:
 		input = 0.0 if GameState.autotest_variant == "fall" else -clampf(_tilt * 3.0 + _tilt_v, -1.0, 1.0)
 	# D ibreyi sağa, A sola iter: sola kayan ibreyi D ile ortaya getir
-	_tilt_v += (noise * 0.9 + _tilt * 1.1 + input * 2.6) * delta
+	_tilt_v += ((noise * 0.9 + _tilt * 1.1) * (0.35 if _isinma else 1.0) + input * 2.6) * delta
 	_tilt_v *= pow(0.97, delta * 60.0)      # sönüm kare hızından bağımsız (60 fps'deki eski değer)
 	_tilt += _tilt_v * delta
 	if GameState.autotest and GameState.autotest_variant == "fall":
 		_tilt += delta * 0.8
+	if _isinma and absf(_tilt) > 0.45:
+		_tilt = signf(_tilt) * 0.45      # yürüyüş toparlanabilir bir eğimle başlar
+		_tilt_v = 0.0
 	var m := hud.get_node_or_null("Balance") as BalanceMeter
 	if m:
 		m.value = _tilt
@@ -863,10 +871,10 @@ func _balance_step(delta: float) -> void:
 		phase = "walked"
 	# Niko lafı
 	var progress := _chain_s / total
-	if progress > 0.4 and not GameState.flags.has("_n1"):       # Hikmet'in 6 sn'lik sözü bitmiş olur
+	if progress > 0.15 and not GameState.flags.has("_n1"):
 		GameState.flags["_n1"] = true
 		hud.bark("SPK_NIKO", "D4B_N_01" if GameState.flags.get("fez", true) else "D4B_N_01_NOFEZ", 3.5)
-	elif progress > 0.68 and not GameState.flags.has("_n2"):
+	elif progress > 0.55 and not GameState.flags.has("_n2"):
 		GameState.flags["_n2"] = true
 		hud.bark("SPK_NIKO", "D4B_N_02", 3.5)
 
@@ -880,26 +888,76 @@ func _quay_step(delta: float) -> void:
 	n.position.x = lerpf(n.position.x, px + 3.0, clampf(delta * 1.5, 0.0, 1.0))
 	if GameState.autotest:
 		player.global_position = Vector3(SeaWalls.GATE_X - 1.0, SeaWalls.QUAY_Y + 0.05, -1.2)
-	# Dört tavuğu bekleyen yok (yedinci atış 11. sn'de, yol 5 sn): kapıya yaklaşana son tavuk hemen atılır. Havada eşya ya
-	# da süren söz varsa bekler; kapıya dek sıra gelmezse _gate'te atılır.
-	if px > SON_ATIS_X and _chickens < 4 and _ucan == 0 and not hud.is_talking():
-		_throw_t = 1.8
-		_throw(true)
-	if px > SeaWalls.GATE_X - 1.8 and not _son_ucuyor:
-		phase = "gate_reached"
-		return
 	if player.global_position.y < SeaWalls.QUAY_Y - 0.6:
 		_outcome = "4b.3"
 		GameState.flags["fell_quay"] = true
 		phase = "fallen"
 		return
-	if _sinerji_soz and not hud.is_talking():
+	# Kapıda atış durur, kalan sözler (son tavuk, Sinerji) oyuncu serbestken söylenir ve tuşla geçilir; kapı sahnesi
+	# ardından başlar. Oyuncu burada 14 sn donuk bekliyordu.
+	var kapida := _kapida()
+	if kapida and _chickens >= 4 and not _son_ucuyor and not _sinerji_soz and not hud.is_talking() and not hud.chain_busy():
+		phase = "gate_reached"
+		return
+	if kapida != _kapi_hedef:
+		_kapi_hedef = kapida
+		if kapida:
+			walls.niko.set_meta("afar", true)
+			hud.set_objective(tr("UI_OBJ_LISTEN_TO") % tr("SPK_NIKO"), walls.niko, 1.9)
+		else:
+			_kapi_hedefi()
+	if kapida:
+		_soz_gec()
+	# Dört tavuğu bekleyen yok (yedinci atış 11. sn'de, yol 5 sn): kapıya yaklaşana son tavuk hemen atılır. Havada eşya ya
+	# da süren ses varsa bekler.
+	if px > SON_ATIS_X and _chickens < 4 and _ucan == 0 and _sustu():
+		_throw_t = 1.8
+		_throw(true)
+	if _sinerji_soz and _sustu():
 		_sinerji_soz = false
-		hud.bark("SPK_TOLGA", "D4B_T_SINERJI", 3.5)
+		if kapida:
+			_ad_koy()
+		else:
+			sinerji.follow = player
+			hud.bark("SPK_TOLGA", "D4B_T_SINERJI", 3.5)
+	if kapida or hud.chain_busy():
+		_throw_t = maxf(_throw_t, 0.9)
+		return
 	_throw_t -= delta
 	if _throw_t <= 0.0:
 		_throw_t = 1.8
 		_throw()
+
+
+## Oyuncu kapının önünde (atış buraya gelmez)
+func _kapida() -> bool:
+	return phase == "quay" and player.global_position.x > SeaWalls.GATE_X - 1.8
+
+
+func _kapi_hedefi() -> void:
+	hud.set_objective(tr("UI_OBJ4B_GATE"), Vector3(SeaWalls.GATE_X, SeaWalls.QUAY_Y + 1.4, SeaWalls.WALL_Z + 0.5))
+
+
+## Söz bitti mi. Kısa sözün altyazısı sesinden 1 sn uzun durur ("Ay!"): sıradaki söz onu beklemez.
+func _sustu() -> bool:
+	return not _geciliyor and not hud.line_open and (not hud.is_talking() or (hud._bark_busy and not hud._voice.playing))
+
+
+## Süren ayak üstü sözü oyuncu tuşla geçer (Boşluk zıplatır, geçmez)
+func _soz_gec() -> void:
+	if _geciliyor or hud.line_open or not hud.is_talking() or get_tree().paused:
+		return
+	if hud._pressed("advance") and (player.frozen or not Input.is_action_just_pressed("jump")):
+		_geciliyor = true
+		await hud.cut_voice()
+		_geciliyor = false
+
+
+## Kapıda ad koyma: tavuk düştüğü yerde, oyuncunun önünde durur; söz bitince peşine takılır
+func _ad_koy() -> void:
+	await hud.say_chain([["SPK_TOLGA", "D4B_T_SINERJI"]])
+	if is_instance_valid(sinerji) and _outcome == "":
+		sinerji.follow = player
 
 
 ## Atış repliği: her replik bir kez (her 1,8 sn'de aynı cümle tekrar etmesin). Söz sözü kesmez (incir ve kalkan hep
@@ -935,6 +993,11 @@ func _throw(zorla := false) -> void:
 	var target := player.global_position + lead
 	if zorla:
 		target += Vector3(1.3, 0, -1.3 if target.z > -1.5 else 1.3)
+		if _kapida():      # duran oyuncunun baktığı yere: halkayı ve tavuğu görür
+			var bak := -player.camera.global_transform.basis.z
+			target = player.global_position + Vector3(bak.x, 0, bak.z).normalized() * 2.4
+			if target.x > SeaWalls.GATE_X + 0.4 or target.z > -0.4:
+				target = player.global_position + Vector3(-1.6, 0, -0.8)
 	target.x = clampf(target.x, -3.0, SeaWalls.GATE_X + 1.0)
 	target.z = clampf(target.z, SeaWalls.WALL_Z + 0.5, -0.4)
 	target.y = SeaWalls.QUAY_Y + 0.02
@@ -949,7 +1012,9 @@ func _throw(zorla := false) -> void:
 			var c := Chicken.new()
 			c.flapping = true
 			obj = c
-			if son:
+			if son and _kapida():
+				hud.say_chain([["SPK_NIKO", "D4B_N_THROW_CHICKEN_4"]])
+			elif son:
 				hud.bark("SPK_NIKO", "D4B_N_THROW_CHICKEN_4", 1.6, true)
 			elif _throw_bark("D4B_N_THROW_CHICKEN_%d" % (_tavuk_soz + 1)):
 				_tavuk_soz += 1
@@ -981,7 +1046,7 @@ func _throw(zorla := false) -> void:
 		obj.queue_free()
 		return
 	var d := Vector2(player.global_position.x - target.x, player.global_position.z - target.z).length()
-	if d < 0.95 and not zorla:
+	if d < 0.95 and not zorla and not _kapida():
 		hits += 1
 		player.shake(1.0)
 		preload("res://scripts/ui/tutanak.gd").yaz("tavuk", 1.0)
@@ -1009,7 +1074,8 @@ func _throw(zorla := false) -> void:
 		if son and sinerji == null and _outcome != "4b.3":
 			# Dördüncü tavuk geri dönmez: Tolga'nın peşine takılır
 			sinerji = c
-			sinerji.follow = player
+			if not _kapida():
+				sinerji.follow = player
 			GameState.flags["sinerji"] = true
 			_sinerji_soz = true
 		else:
@@ -1022,36 +1088,12 @@ func _throw(zorla := false) -> void:
 		fade.tween_callback(obj.queue_free)
 
 
-## Bakış bir noktaya yumuşakça döner
-func _bak(p: Vector3, sn: float) -> void:
-	if Stage.fast():
-		player.face(p)
-		return
-	var goz := player.camera.global_position
-	var ilk := goz - player.camera.global_transform.basis.z * maxf(0.5, goz.distance_to(p))
-	var tw := create_tween()
-	tw.tween_method(func(f: float): player.face(ilk.lerp(p, f)), 0.0, 1.0, sn).set_trans(Tween.TRANS_SINE)
-	await tw.finished
-
-
 func _gate() -> void:
 	phase = "gate"
 	player.frozen = true
 	hud.set_objective("")
 	var n := walls.niko
-	if _chickens < 4:
-		# Son atışa rıhtımda sıra gelmedi: Tolga Niko'ya bakar, tavuk yanına düşer
-		while hud.is_talking():
-			await get_tree().process_frame
-		await _bak(n.global_position + Vector3(0, 1.5, 0), 0.6)
-		await _throw(true)
-	if _sinerji_soz and is_instance_valid(sinerji):
-		# Hızlı yürüyen kapıya söz bitmeden varır: Niko'nun sözü biter, Tolga yanındaki tavuğa bakıp adını koyar
-		_sinerji_soz = false
-		sinerji.follow = null
-		await _bak(sinerji.global_position + Vector3(0, 0.25, 0), 0.5)
-		await _t("D4B_T_SINERJI")
-		sinerji.follow = player
+	n.remove_meta("afar")
 	# Niko surun tepesinden kule merdiveniyle iner: iniş karartmada geçer (anında ışınlanmıyor)
 	await hud.fade_to(1.0, 0.5)
 	n.position = Vector3(SeaWalls.GATE_X, SeaWalls.QUAY_Y, SeaWalls.WALL_Z + 0.5)

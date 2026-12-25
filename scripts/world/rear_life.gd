@@ -212,13 +212,29 @@ func _tick(i: int, st: Dictionary, delta: float) -> void:
 			_glance(p, st, delta)
 
 
+## HIZ: mızrak düğümü kişinin üstünde saklanır (reserve_loop.gd gibi); her kare bütün iskelette adıyla aranıyordu
+static func _mizrak(p: Person) -> Node3D:
+	var m: Variant = p.get_meta(&"talim_mizrak", 0)
+	if is_instance_valid(m) and (m as Node).name == &"Spear" and p.is_ancestor_of(m):
+		return m
+	var y := p.find_child("Spear", true, false) as Node3D
+	p.set_meta(&"talim_mizrak", y)
+	return y
+
+
+## HIZ: dönüşü bitmiş kişiye (kalan açı 0,1 derece) dönüş yeniden yazılmaz: her yazış bütün alt düğümleri yeniliyordu
+static func _don(p: Person, want: float, k: float) -> void:
+	if absf(angle_difference(p.rotation.y, want)) > 0.002:
+		p.rotation.y = lerp_angle(p.rotation.y, want, k)
+
+
 ## Bölük talimi: çavuşun komutuyla (bölüğün ortak saati) üç dört kez dürt, dur, nefes al. Herkes biraz geç kalır.
 func _drill_thrust(p: Person, sp: Dictionary) -> void:
 	var g := int(sp.get("group", 0))
 	var beat := float(sp.get("beat", 4.2))
 	var ph := fmod(_time + float(sp.get("off", float(g % 7) * 0.53)) - float(sp.get("lag", 0.0)), beat)
 	var work := beat * 0.48          # kendi temposunda: bir süre soluklanır, sonra üç dört kez dürter
-	var mz := p.find_child("Spear", true, false) as Node3D
+	var mz := _mizrak(p)
 	if MizrakHamle.olur(p, mz):
 		# G38: dürtüşü herkes kendi temposunda yapar (MizrakHamle); bölük birlikte başlar, birlikte soluklanır
 		if not p.has_meta("mizrak_hamle"):
@@ -234,11 +250,10 @@ func _drill_thrust(p: Person, sp: Dictionary) -> void:
 		want = "thrust_a"           # hazır ol: mızrak yatar
 	if p.rig.activity != want:
 		p.rig.activity = want
-	var sp_node := p.find_child("Spear", true, false) as Node3D
 	if want != "":
-		_spear_level(p, sp_node, 0.25 if want == "thrust_b" else -0.35)
+		_spear_level(p, mz, 0.25 if want == "thrust_b" else -0.35)
 	else:
-		_spear_rest(sp_node)
+		_spear_rest(mz)
 
 
 ## Kalkan talimi: "ok!" komutunda bölük kalkanın altına çöker, sonra kalkar
@@ -379,7 +394,7 @@ func _instructor(p: Person, sp: Dictionary, st: Dictionary, delta: float) -> voi
 		return
 	var at: Vector3 = st.get("at", Vector3.INF)
 	if at != Vector3.INF:
-		p.rotation.y = lerp_angle(p.rotation.y, atan2(at.x - p.position.x, at.z - p.position.z), clampf(delta * 3.0, 0.0, 1.0))
+		_don(p, atan2(at.x - p.position.x, at.z - p.position.z), clampf(delta * 3.0, 0.0, 1.0))
 	st["t"] = float(st["t"]) - delta
 	if float(st["t"]) > 0.0:
 		return
@@ -406,7 +421,7 @@ func _idle(p: Person, st: Dictionary, delta: float) -> void:
 		return
 	st["t"] = float(st["t"]) - delta
 	var want: float = st.get("look", float(st["yaw"]))
-	p.rotation.y = lerp_angle(p.rotation.y, want, clampf(delta * 2.0, 0.0, 1.0))
+	_don(p, want, clampf(delta * 2.0, 0.0, 1.0))
 	if float(st["t"]) > 0.0:
 		return
 	var r := _rng.randf()
@@ -428,7 +443,7 @@ func _glance(p: Person, st: Dictionary, delta: float) -> void:
 	if float(st["t"]) <= 0.0:
 		st["look"] = float(st["yaw"]) + _rng.randf_range(-0.35, 0.35)
 		st["t"] = _rng.randf_range(3.0, 7.0)
-	p.rotation.y = lerp_angle(p.rotation.y, float(st.get("look", st["yaw"])), clampf(delta * 1.5, 0.0, 1.0))
+	_don(p, float(st.get("look", st["yaw"])), clampf(delta * 1.5, 0.0, 1.0))
 
 
 # ---------------------------------------------------------------- sur üstü
@@ -453,7 +468,7 @@ func _duck(p: Person, st: Dictionary, delta: float) -> bool:
 func _wall_watch(p: Person, st: Dictionary, delta: float) -> void:
 	st["t"] = float(st["t"]) - delta
 	var want: float = st.get("look", float(st["yaw"]))
-	p.rotation.y = lerp_angle(p.rotation.y, want, clampf(delta * 2.0, 0.0, 1.0))
+	_don(p, want, clampf(delta * 2.0, 0.0, 1.0))
 	if float(st["t"]) > 0.0:
 		return
 	if p.rig.activity == "lean_down":

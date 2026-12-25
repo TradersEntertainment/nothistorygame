@@ -71,8 +71,10 @@ func fly_to(target: Vector3, speed := 7.0) -> void:
 	landed.emit()
 
 
-## İzni bırakır: kâğıt yere süzülür (dünyaya taşınır), düğümü döndürür.
-func drop_paper() -> Node3D:
+## İzni bırakır: kâğıt süzülür (dünyaya taşınır), düğümü döndürür. zemin_y: oyuncunun bastığı yerin yüksekliği; kâğıt
+## onun 0,9 m üstünde (masa, el hizası) durur. Dünya y 0,9'a iniyordu: surdaki parçanın zemini ~7,6 m yukarıda, kâğıt
+## masanın ve toprağın içinden batıyordu.
+func drop_paper(zemin_y := 0.0) -> Node3D:
 	var p := paper
 	var gp := p.global_transform
 	_head.remove_child(p)
@@ -80,6 +82,6 @@ func drop_paper() -> Node3D:
 	p.global_transform = gp
 	paper = null
 	var tw := p.create_tween().set_parallel(true)
-	tw.tween_property(p, "global_position", gp.origin + Vector3(0.4, -gp.origin.y + 0.9, 0.5), 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(p, "global_position", Vector3(gp.origin.x + 0.4, zemin_y + 0.9, gp.origin.z + 0.5), 0.9).set_trans(Tween.TRANS_SINE)
 	tw.tween_property(p, "rotation_degrees", Vector3(80, 200, 10), 0.9)
 	return p

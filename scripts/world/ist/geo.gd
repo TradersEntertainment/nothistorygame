@@ -50,6 +50,7 @@ static var _h := PackedFloat32Array()
 static var _b := PackedByteArray()
 static var _hazir := false
 static var _yerler: Array = []
+static var surum := 0                      # h()'yi değiştiren her kayıtta artar (düzlük, yama, öteleme): IstDunya eski çarpışma satırlarını ancak aynı sürümde kullanır
 static var _duz: Array = []                # [Vector2 merkez, yarıçap, y, geçiş]
 static var _duz_izg := {}                  # Vector2i(64 m hücre) → [indeks]
 
@@ -216,6 +217,7 @@ static func h(x: float, z: float) -> float:
 static func duzle(merkez: Vector2, yaricap: float, y: float, gecis := -1.0) -> void:
 	if gecis < 0.0:
 		gecis = maxf(4.0, yaricap * 0.6)
+	surum += 1
 	var idx := _duz.size()
 	_duz.append([merkez, yaricap, y, gecis])
 	var R := yaricap + gecis
@@ -226,7 +228,26 @@ static func duzle(merkez: Vector2, yaricap: float, y: float, gecis := -1.0) -> v
 				_duz_izg[key] = []
 			_duz_izg[key].append(idx)
 
+## Oyun alanının döşemesi: [merkez, yarıçap, y]. Uzak ayrıntı düzeyindeki arazi ağının (12–48 m hücre) köşesi düzlüğün dışında kalıp
+## yukarıda durunca dev üçgen döşemeyi kesiyor, bölüm açılırken ince ağ gelene dek sokakta düz kenarlı kara bir kama görünüyordu (24, 10g).
+static var _plaka: Array = []
+
+static func plaka_ekle(merkez: Vector2, yaricap: float, y: float) -> void:
+	_plaka.append([merkez, yaricap, y])
+
+
+## Kaba ağın yüksekliği: döşemeye değebilecek üçgenlerin köşesi döşemenin altında kalır (ince ağ h() okur, değişmez)
+static func h_kaba(x: float, z: float, hucre: float) -> float:
+	var y := h(x, z)
+	for p: Array in _plaka:
+		if (p[0] as Vector2).distance_to(Vector2(x, z)) < float(p[1]) + hucre * 1.5:
+			y = minf(y, p[2])
+	return y
+
+
 static func duzle_temizle() -> void:
+	surum += 1
+	_plaka.clear()
 	_duz.clear()
 	_duz_izg.clear()
 
@@ -241,6 +262,7 @@ static var dislanan: Array = []
 static var deniz_yok: Array = []
 
 static func yama_ekle(merkez: Vector2, r_ic: float, r_dis: float, fn: Callable) -> void:
+	surum += 1
 	_yama.append([merkez, r_ic, maxf(r_dis, r_ic + 1.0), fn])
 
 static func _yama_uygula(x: float, z: float, y: float) -> float:
@@ -289,6 +311,7 @@ static func kaydir(o: Vector2) -> void:
 	_yerler.clear()
 	duzle_temizle()
 	_yama.clear()
+	surum += 1
 	dislanan.clear()
 	deniz_yok.clear()
 

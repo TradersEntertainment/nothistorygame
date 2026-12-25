@@ -309,8 +309,9 @@ func _process(delta: float) -> void:
 		Unclip.walk_audit(self)
 	Unclip.rest_settle(self, _rest, delta)
 	if _mouth:
-		_mouth.scale.y = 0.22 * (1.0 + (LipSync.mouth(_t, delta) * 2.8 if talking else 0.0))
-		_mouth.scale.x = rig.mouth_x if rig else 1.0
+		var dudak := Vector3(rig.mouth_x if rig else 1.0, 0.22 * (1.0 + (LipSync.mouth(_t, delta) * 2.8 if talking else 0.0)), _mouth.scale.z)
+		if dudak != _mouth.scale:
+			_mouth.scale = dudak
 	if pose != _poz_son:
 		_poz_don = POZ_DON if POZDON and pose == "stand" else 0.0
 		_poz_son = pose

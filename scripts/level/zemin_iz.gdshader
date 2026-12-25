@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode unshaded, blend_mul, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 // Toprağa basılmış iz: altındaki zemini karartır (kendi rengi yok, gölgede ve gecede de zeminle aynı ışığı alır).
 // serit 0: çoklu ağ, INSTANCE_CUSTOM.r tür (0 çarık, 1 nal, 2 kuş ayağı, 3 kedi patisi), g güç. serit 1: tekerlek izi (UV.y metre).
 uniform float serit = 0.0;
@@ -44,15 +44,15 @@ float zi_sekil(vec2 p, float tur) {
 	return q;
 }
 void fragment() {
-	float g1 = texture(doku, zi_wp.xz * 2.6).g - 0.68;
-	float g2 = texture(doku, zi_wp.xz * 11.0).g - 0.68;
+	float g1 = texture(doku, zi_wp.xz * 2.6).g - 0.816;
+	float g2 = texture(doku, zi_wp.xz * 11.0).g - 0.816;
 	vec3 r = vec3(1.0);
 	if (serit > 0.5) {
 		float x = (UV.x - 0.5) * 0.30;
 		float d = abs(x + g1 * 0.05) - 0.042 - g2 * 0.03;
 		float ic = 1.0 - smoothstep(-0.010, 0.008, d);
 		float ok = smoothstep(0.004, -0.030, x * sign(zi_l.x) * -1.0 - 0.010) ;
-		float kop = smoothstep(-0.075, 0.03, texture(doku, vec2(UV.y * 0.09, 0.37)).g - 0.68 + g1 * 0.4);
+		float kop = smoothstep(-0.075, 0.03, texture(doku, vec2(UV.y * 0.09, 0.37)).g - 0.816 + g1 * 0.4);
 		float ez = (1.0 - smoothstep(0.03, 0.13, abs(x))) * 0.16;
 		float a = COLOR.a * kop;
 		r = mix(vec3(1.0), vec3(0.70, 0.66, 0.61) * (1.0 + g2 * 0.8), clamp(ic * mix(0.62, 1.0, ok) + ez, 0.0, 1.0) * a);
@@ -68,5 +68,7 @@ void fragment() {
 		r = mix(vec3(1.0), vec3(0.76, 0.72, 0.66) * (1.0 + g2 * 0.8), clamp(ic + ez, 0.0, 1.0) * zi_c.y);
 		r *= 1.0 - 0.42 * gol * zi_c.y;
 	}
-	ALBEDO = clamp(r, vec3(0.0), vec3(1.0));
+	// çarpma karışımı gece ton eşlemesinden geçince bütün kareyi karartıyordu: siyahın saydamlığı
+	ALBEDO = vec3(0.0);
+	ALPHA = clamp(1.0 - dot(r, vec3(0.32, 0.45, 0.23)), 0.0, 0.85);
 }

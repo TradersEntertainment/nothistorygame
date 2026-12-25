@@ -45,6 +45,7 @@ func _ready() -> void:
 	galata = Galata.new()
 	galata.rowboat = true      # Tolga'nın teşekkür ettiği kayık ve kürekçi (yalnız bu bölümde)
 	add_child(galata)
+	preload("res://scripts/level/galata_rihtim.gd").kur(galata)      # rıhtımın kıyısı boştu: ağ, denk, halat, sepet, martı
 	for id in galata.npcs:
 		(galata.npcs[id] as Person).look_target = player
 	if GameState.autotest:

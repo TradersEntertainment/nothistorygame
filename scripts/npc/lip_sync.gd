@@ -199,6 +199,13 @@ static func _yukle(dil: String) -> void:
 	yukleme_bayt = _veri.size()
 
 
+## Dudak verisini önden okur (yükleme perdesi altında; yoksa ilk konuşmada okunur)
+static func hazirla() -> void:
+	var dil := TranslationServer.get_locale().substr(0, 2)
+	if dil != _dil:
+		_yukle(dil)
+
+
 ## Satırın hizalanmış vizem çizelgesi ({} yoksa): {"t": PackedFloat32Array sn, "v": vizem, "g": hece şiddeti 0–255,
 ## "z": ses zarfı (0–255, "zms" aralıkla)}
 static func cizelge(anahtar: String) -> Dictionary:

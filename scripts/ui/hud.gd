@@ -254,6 +254,7 @@ func _ready() -> void:
 	# Yeni sahne kuruldu: önceki sahneden kalan duraklatma ya da geçiş durumu taşınmasın
 	if not LoadingScreen.kapsam_acik():       # G19: bölüm ortası kurulum sürerken bayrak inmez
 		GameState.changing = false
+	GameState.cikista_kaydet = ""
 	get_tree().paused = false
 	# Vaka Dosyası'ndan bir finale gitmek için dönüldüyse bölüm başında hedefi hatırlat
 	if not GameState.review_goal.is_empty() and not GameState.autotest:
@@ -473,7 +474,11 @@ func _ready() -> void:
 	_keypad_display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_keypad_display.custom_minimum_size = Vector2(420, 90)
 	kv.add_child(_keypad_display)
-	kv.add_child(_label(tr("UI_KEYPAD_HINT"), 14, Color(1, 1, 1, 0.6)))
+	var ipucu := _label(tr("UI_KEYPAD_HINT"), 14, Color(1, 1, 1, 0.6))
+	ipucu.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # tek satır kutuyu 650 birime açıyor, kutu sağa kayıyordu
+	ipucu.custom_minimum_size.x = 420.0
+	ipucu.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kv.add_child(ipucu)
 	_keypad_box.visible = false
 	add_child(_keypad_box)
 
@@ -765,6 +770,7 @@ func map_ready() -> bool:
 
 ## Harita açıkken HUD sahneyle birlikte giderse (bölüm değişimi) bekleyen open_world_map hiç sürmez: duraklatma kalkmalı
 func _exit_tree() -> void:
+	foto_bekle()
 	tus.birak()
 	if _world_map != null and is_inside_tree():
 		get_tree().paused = false
@@ -851,7 +857,7 @@ func _show_review_goal() -> void:
 	box.offset_top = 96
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var l := Label.new()
-	l.text = tr("UI_RV_GOAL") % [tr("UI_CH15_FINAL_" + str(g.get("final", "")).to_upper()), str(g.get("step", ""))]
+	l.text = (tr("UI_RV_GOAL") % [tr("UI_CH15_FINAL_" + str(g.get("final", "")).to_upper()), str(g.get("step", ""))]).rstrip(" ·")      # adım boşsa yalnız final
 	l.add_theme_font_size_override("font_size", 20)
 	l.add_theme_color_override("font_color", Color("f2e6c9"))
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -911,6 +917,13 @@ func _hedef_yaz(text: String) -> void:
 	# Uzun hedef sağ üstteki "Elde: …" ipucunun altına kadar uzanıyordu: 540 px'i geçen satır kelime sınırından bölünür
 	var f := _objective.get_theme_font("font")
 	var fs := _objective.get_theme_font_size("font_size")
+	# HIZ: birçok bölüm hedefi her kare yazar. Yazı aynıysa bölünmesi de aynıdır, ölçülmez; reset_size boyu en küçük boya
+	# eşitler, zaten eşitse işi yoktur (seçenek satırı değişince boy yine yenilenir)
+	if text == _hedef_son and f == _hedef_f and fs == _hedef_fs and _objective.text == _hedef_bolunmus:
+		if _objective_box.size != _objective_box.get_combined_minimum_size():
+			_objective_box.reset_size()
+		_place_chase()
+		return
 	var out: PackedStringArray = []
 	for line in text.split("\n"):
 		var cur := ""
@@ -923,8 +936,18 @@ func _hedef_yaz(text: String) -> void:
 				cur = t
 		out.append(cur)
 	_objective.text = "\n".join(out)
+	_hedef_son = text
+	_hedef_f = f
+	_hedef_fs = fs
+	_hedef_bolunmus = _objective.text
 	_objective_box.reset_size()
 	_place_chase()
+
+
+var _hedef_son := ""         # _hedef_yaz'ın son yazdığı (tuş adları çevrilmiş) yazı, yazı tipi, boyu ve bölünmüş hali
+var _hedef_f: Font
+var _hedef_fs := 0
+var _hedef_bolunmus := ""
 
 
 ## Birden çok hedefin hepsi (seçenekler ya da toplanacaklar) ayrı renkli işaret olsun: set_objective'in choices'ı.
@@ -971,16 +994,15 @@ func spot(ids: Variant, skip := Callable()) -> Callable:
 		return best
 
 
+## HIZ: bütün sahneyi değil, Props.interactable'ın grubunu gezer (grup ağaç sırasındadır: ilk bulunan aynı). Bulunamayan hedef
+## 0,4 sn'de bir bütün sahneyi baştan sona geziyordu.
 static func _find_interact(node: Node, id: String, live := false) -> Node3D:
 	if node == null:
 		return null
-	if node is Node3D and node.has_meta("interact_id") and str(node.get_meta("interact_id")) == id \
-			and (not live or _interact_live(node as Node3D)):
-		return node
-	for c in node.get_children():
-		var r := _find_interact(c, id, live)
-		if r:
-			return r
+	for n in node.get_tree().get_nodes_in_group("interact_govde"):
+		if n is Node3D and str(n.get_meta("interact_id", "")) == id and node.is_ancestor_of(n) \
+				and (not live or _interact_live(n as Node3D)):
+			return n
 	return null
 
 
@@ -996,7 +1018,7 @@ static func _interact_live(n: Node3D) -> bool:
 func set_prompt(text: String) -> void:
 	# Kol kullanılıyorsa "E · ..." istemleri kol düğmesiyle gösterilir
 	_istem_ham = text
-	text = GameState.pad_text(text)        # kolda tuş adları kol düğmesiyle ([E] → [X], Space → A)
+	text = GameState.istem_text(text)      # kolda tuş adları kol düğmesiyle ([E] → [X], Space → A); atanmış tuş kendi adıyla
 	_prompt.text = text
 
 
@@ -1067,6 +1089,7 @@ func _istem_ciz() -> void:
 
 
 var _istem_tuslu := false
+var _istem_k: Array = []      # son çizimdeki değerler
 
 
 func _istem_tick(delta: float) -> void:
@@ -1081,7 +1104,12 @@ func _istem_tick(delta: float) -> void:
 	_prompt.self_modulate.a = 0.0 if (_istem_tuslu and var_mi) or sus else _istem_t
 	_istem_zemin.visible = var_mi and _prompt.visible
 	if _istem_zemin.visible:
-		_istem_zemin.queue_redraw()
+		# HIZ: _istem_ciz'in okuduğu bir şey değişince çizilir (istem dururken her karede yeniden çiziliyordu)
+		var k := [_prompt.text, _istem_t, _prompt.modulate.a, _prompt.position, _prompt.size, _prompt.get_line_count(), _prompt.get_line_height(),
+			_prompt.get_theme_font("font"), _prompt.get_theme_font_size("font_size"), get_viewport().get_screen_transform(), get_viewport().get_visible_rect().size]
+		if k != _istem_k:
+			_istem_k = k
+			_istem_zemin.queue_redraw()
 	var n := move_toward(_nisan_t, 1.0 if var_mi else 0.0, delta * 8.0)
 	if n != _nisan_t:
 		_nisan_t = n
@@ -1106,18 +1134,18 @@ var _controls_key := "UI_CONTROLS"
 ## Kontrol kartı. key: bölümün o anda geçerli tuşlarını anlatan metin (kol sürümü key_PAD).
 func show_controls(on: bool, key := "UI_CONTROLS") -> void:
 	_controls_key = key
-	_controls.text = GameState.tr_pad(key)
+	_controls.text = GameState.tus_satiri(key)
 	_controls.visible = on
 
 
 func _on_pad_changed(_on: bool) -> void:
 	if _controls.visible:
-		_controls.text = GameState.tr_pad(_controls_key)
+		_controls.text = GameState.tus_satiri(_controls_key)
 	# Ekranda duran hedef, istem ve "Elde…" satırı da öbür aygıtın tuşlarıyla yazılır (eskiden sıradaki değişikliğe dek kalıyordu)
 	if _hedef_ham != "":
 		_hedef_yaz(GameState.pad_text(_hedef_ham))
 	if _istem_ham != "" and _prompt.text != "":
-		_prompt.text = GameState.pad_text(_istem_ham)
+		_prompt.text = GameState.istem_text(_istem_ham)
 	if _held_label != null:
 		set_held(_held, _held_item)
 
@@ -1150,6 +1178,7 @@ func _process(delta: float) -> void:
 
 
 func set_cinematic(on: bool) -> void:
+	var zaten := cinematic
 	cinematic = on
 	_bag_strip.visible = not on
 	_signal_box.visible = not on and _signal_on
@@ -1158,7 +1187,8 @@ func set_cinematic(on: bool) -> void:
 		_held_label.visible = not on
 	# Sinematik kamerada fesin püskülü (birinci şahıs katmanı) görünmez
 	if on:
-		_fez_before_cine = fez.visible
+		if not zaten or fez.visible:      # sinematikken ikinci kez açılınca başındaki fes unutuluyordu (Tolga fessiz görünüyordu)
+			_fez_before_cine = fez.visible
 		fez.visible = false
 	elif _fez_before_cine:
 		fez.visible = true
@@ -1213,7 +1243,11 @@ func set_signal(level: int) -> void:
 		_signal_bars[i].color = C_ACCENT if i < level else Color(1, 1, 1, 0.18)
 
 
+var _qte_ham := ""      # tuş adları çevrilmeden (tus_sahibi E'nin işte olduğunu bundan anlar)
+
+
 func set_qte(text: String) -> void:
+	_qte_ham = text
 	text = GameState.pad_text(text)        # kolda yırtma tuşu X, Space → A
 	_qte.text = text
 	_qte.visible = text != ""
@@ -1227,6 +1261,14 @@ func _qte_yerles() -> void:
 		return
 	var f := _qte.get_theme_font("font")
 	var fs := _qte.get_theme_font_size("font_size")
+	# HIZ: her kare aynı uyarıyı yazan bölümlerde ölçüm ve yerleşim, sonuç üst üste iki kez aynı çıkınca yinelenmez (ilk
+	# hesap kelime kaydırmanın eski genişliğiyle yapılabiliyor). Yazı, ekran boyu ya da kutu değişirse baştan
+	var girdi := [_qte.text, f, fs, get_viewport().get_visible_rect().size]
+	var once := [_qte.size, _qte.position, _qte.custom_minimum_size]
+	if girdi != _qte_girdi or once != _qte_cikti:
+		_qte_ayni = 0
+	elif _qte_ayni >= 2:
+		return
 	var w := 36.0
 	for satir in _qte.text.split("\n"):
 		w = maxf(w, f.get_string_size(satir, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 36.0 + 12.0)
@@ -1236,6 +1278,15 @@ func _qte_yerles() -> void:
 	_qte.reset_size()
 	var c := get_viewport().get_visible_rect().size * 0.5
 	_qte.position = c + Vector2(-w * 0.5, 120)
+	_qte_cikti = [_qte.size, _qte.position, _qte.custom_minimum_size]
+	_qte_girdi = girdi
+	if _qte_cikti == once:
+		_qte_ayni += 1
+
+
+var _qte_girdi: Array = []
+var _qte_cikti: Array = []
+var _qte_ayni := 0
 
 
 var _chase_track: Control
@@ -1439,7 +1490,7 @@ func update_bag(bag: Array) -> void:
 		for id in pk:
 			names.append(tr(Items.name_key(id)))
 		_bag_list.add_child(_label(tr("UI_BAG_POCKET") % " · ".join(names), 16, Color("ffd24a")))
-	_bag_list.add_child(_label(tr("UI_BAG_LOCKED") if bag_locked else GameState.tr_pad("UI_BAG_HINT"), 13, Color(1, 1, 1, 0.6)))
+	_bag_list.add_child(_label(tr("UI_BAG_LOCKED") if bag_locked else GameState.tus_satiri("UI_BAG_HINT"), 13, Color(1, 1, 1, 0.6)))
 	_place_bag_box.call_deferred()
 
 
@@ -1462,7 +1513,7 @@ func _on_bag_changed(item: String, event: String, use: String) -> void:
 		update_bag(GameState.bag)
 		_bag_strip.visible = vis
 	var nm := tr(Items.name_key(item))
-	var where := tr("USE_" + use.to_upper())
+	var where: String = GameState.use_text(use)
 	match event:
 		"spend":
 			_toast(tr("UI_ITEM_SPENT") % [nm, charge_text(item, GameState.charge(item))], C_ACCENT, 3.2)
@@ -1690,7 +1741,7 @@ func show_reaction(target: String, item: String) -> void:
 		var c: Array = REACT_CHARS[who]
 		# Tekrar oynayan (bir final görmüş) oyuncuya ana karakterlerden arada yeni espri
 		var rk := "REACT_%s_REPLAY" % c[0]
-		if not GameState.finals_seen.is_empty() and randf() < 0.35 and tr(rk + "_1") != rk + "_1":
+		if FinalReview.seen_count() > 0 and randf() < 0.35 and tr(rk + "_1") != rk + "_1":
 			var ri := int(_replay_i.get(rk, 0))
 			_replay_i[rk] = ri + 1
 			var k2 := "%s_%d" % [rk, ri % 5 + 1]
@@ -1902,6 +1953,31 @@ func _toast(text: String, color: Color, seconds: float, _y := 90.0) -> void:
 	tw.tween_callback(p.queue_free)
 
 
+## Hazır bir kartı bildirim sütununun başına koyar (Siege.kose_karti): sonradan gelen rozetler altına dizilir, süresi
+## dolunca sağa çekilir.
+func kose_koy(p: Control, seconds: float) -> void:
+	add_child(p)
+	if _fade:
+		move_child(p, _fade.get_index())
+	_toasts.push_front(p)
+	p.tree_exited.connect(func(): _toasts.erase(p))
+	p.modulate.a = 0.0
+	await get_tree().process_frame
+	await get_tree().process_frame      # satırlara bölünen yazının boyu ikinci karede bellidir
+	if not is_inside_tree() or not is_instance_valid(p):
+		return
+	p.reset_size()
+	var x := get_viewport().get_visible_rect().size.x - p.size.x - 24.0
+	p.position = Vector2(x + 60.0, 90.0)
+	var tw := p.create_tween()
+	tw.tween_property(p, "modulate:a", 1.0, 0.3)
+	tw.parallel().tween_property(p, "position:x", x, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(seconds)
+	tw.tween_property(p, "modulate:a", 0.0, 0.5)
+	tw.parallel().tween_property(p, "position:x", x + 60.0, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_callback(p.queue_free)
+
+
 ## Selfie: arayüzü bir kareliğine gizleyip ekranı çeker, albüme kaydeder, flaş ve polaroid gösterir.
 ## Son çekilen kare (tespit makinesinin baskısı bunu gösterir).
 var last_snap: Image
@@ -1924,7 +2000,7 @@ func snap_photo(who: String, polaroid := true) -> String:
 	_watermark(img)
 	var stamp := Time.get_datetime_string_from_system().replace(":", "-")
 	var path := Quests.ALBUM_DIR + "%s_%s.png" % [stamp, who]
-	img.save_png(path)
+	_foto_yaz(img.duplicate(), path)
 	# Tespit karesi selfie değil: eskiden her kuşatma karesi "selfies" sayıyordu, on bölümde "Tarihle Selfie" kendiliğinden açılıyordu
 	GameState.bump_stat("photo_mode_shots" if who == "photo" else ("tespit_shots" if who.begins_with("siege") else "selfies"))
 	Audio.sfx("camera", -4.0)
@@ -1940,8 +2016,29 @@ func snap_photo(who: String, polaroid := true) -> String:
 	return path
 
 
+## HIZ: PNG'nin sıkıştırılıp yazılması arka planda (oyun flaştan önce donuyordu). Önce ".tmp" ada yazılır, bitince adını alır:
+## albüm yarım dosyayı görmez. foto_bekle süren yazımı bitirtir: albüm okunmadan, sahne ve oyun kapanmadan önce.
+static var _foto_is: Array[int] = []
+
+static func _foto_yaz(img: Image, path: String) -> void:
+	foto_bekle()
+	_foto_is.append(WorkerThreadPool.add_task(func() -> void:
+		if img.save_png(path + ".tmp") == OK:
+			DirAccess.rename_absolute(path + ".tmp", path)))
+
+
+static func foto_bekle() -> void:
+	for i in _foto_is:
+		WorkerThreadPool.wait_for_task_completion(i)
+	_foto_is.clear()
+
+
+static var _wm: Array = []      # [en, küçültülmüş logo, şerit]
+
+
 ## Köşedeki fotoğraf kartı: beyaz çerçeve, altında "Tolga ve <kişi> · 1453" (tespitte "Tespit · <kare> · 1453").
-func show_polaroid(who: String) -> void:
+## kare: PHOTO_<kim> yerine yazılacak ad (aynı makine o yolda başka bir şey çektiyse).
+func show_polaroid(who: String, kare := "") -> void:
 	if last_snap == null or not is_inside_tree():
 		return
 	var img := last_snap
@@ -1961,7 +2058,14 @@ func show_polaroid(who: String) -> void:
 	pic.custom_minimum_size = Vector2(300, 200)
 	col.add_child(pic)
 	var cap := Label.new()
-	cap.text = (tr("UI_SIEGE_CAPTION") if who.begins_with("siege") else tr("UI_PHOTO_CAPTION")) % tr("PHOTO_" + who.to_upper())
+	cap.text = (tr("UI_SIEGE_CAPTION") if who.begins_with("siege") else tr("UI_PHOTO_CAPTION")) \
+		% (kare if kare != "" else tr("PHOTO_" + who.to_upper()))
+	if who == "siege33o":
+		cap.text = cap.text.replace("1453", "1452")      # Boğazkesen'in uyarı atışı 26 Kasım 1452
+	# Uzun altyazı kartı genişletip ekranın sağından taşıyordu: resmin eninde, gerekirse iki satır
+	cap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cap.custom_minimum_size.x = 300.0
+	cap.size.x = 300.0
 	cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap.add_theme_color_override("font_color", Color("1d2330"))
 	cap.add_theme_font_size_override("font_size", 16)
@@ -1978,22 +2082,26 @@ func show_polaroid(who: String) -> void:
 
 ## Albüm fotoğrafının sağ alt köşesine oyunun logosu (paylaşılan her fotoğraf oyunu tanıtsın).
 func _watermark(img: Image) -> void:
-	var tex := load("res://assets/art/posters/logo_wm.png") as Texture2D
-	if tex == null:
-		return
-	var logo := tex.get_image()
-	if logo == null:
-		return
-	logo.decompress()
-	logo.convert(Image.FORMAT_RGBA8)
-	img.convert(Image.FORMAT_RGBA8)
 	var w := int(img.get_width() * 0.22)
-	var h := int(w * logo.get_height() / float(logo.get_width()))
-	logo.resize(w, h, Image.INTERPOLATE_BILINEAR)
-	# Okunsun diye arkasına yarı saydam koyu şerit
 	var pad := int(w * 0.04)
-	var bg := Image.create(w + pad * 2, h + pad * 2, false, Image.FORMAT_RGBA8)
-	bg.fill(Color(0.08, 0.09, 0.12, 0.55))
+	if _wm.is_empty() or int(_wm[0]) != w:
+		var tex := load("res://assets/art/posters/logo_wm.png") as Texture2D
+		if tex == null:
+			return
+		var lg := tex.get_image()
+		if lg == null:
+			return
+		lg.decompress()
+		lg.convert(Image.FORMAT_RGBA8)
+		var h := int(w * lg.get_height() / float(lg.get_width()))
+		lg.resize(w, h, Image.INTERPOLATE_BILINEAR)
+		# Okunsun diye arkasına yarı saydam koyu şerit
+		var serit := Image.create(w + pad * 2, h + pad * 2, false, Image.FORMAT_RGBA8)
+		serit.fill(Color(0.08, 0.09, 0.12, 0.55))
+		_wm = [w, lg, serit]
+	var logo: Image = _wm[1]
+	var bg: Image = _wm[2]
+	img.convert(Image.FORMAT_RGBA8)
 	var at := Vector2i(img.get_width() - bg.get_width() - pad, img.get_height() - bg.get_height() - pad)
 	img.blend_rect(bg, Rect2i(Vector2i.ZERO, bg.get_size()), at)
 	img.blend_rect(logo, Rect2i(Vector2i.ZERO, logo.get_size()), at + Vector2i(pad, pad))
@@ -3465,6 +3573,13 @@ func voice_stream(text_key: String) -> AudioStream:
 	return null
 
 
+## Söylenmeden atılan ayak üstü söz ses denetiminde yazılır (--audioaudit): hikâyenin tek açıklaması olan söz kaybolmasın
+func _bark_atildi(anahtar: String, neden: String) -> void:
+	var ad := GameState.get_node_or_null("AudioAudit") as AudioAudit
+	if ad:
+		ad._report("drop_line", anahtar, neden)
+
+
 ## Engellemeyen replik: kendi kendine kaybolur (eşya yorumları gibi).
 ## interrupt = true: çalan sözü bekleme, hemen söyle (çığlık, darbe anı).
 func bark(speaker_key: String, text_key: String, seconds := 4.0, interrupt := false) -> void:
@@ -3491,10 +3606,12 @@ func bark(speaker_key: String, text_key: String, seconds := 4.0, interrupt := fa
 	if gen != _cut_gen:
 		return      # beklerken ses olayla kesildi (suya çarpma vb.): bayat söz söylenmez
 	if waited > 6.0 and not interrupt:
+		_bark_atildi(text_key, "bekleme=%.1f" % waited)
 		return      # an geçti: "anteni aldın" sözü parça çoktan saklandıktan sonra gelmesin
 	if interrupt and _voice.playing:
 		AudioAudit.cut_ok_until = Time.get_ticks_msec() + 400     # çığlık, darbe: bilerek keser
 	if line_open:
+		_bark_atildi(text_key, "replik surerken")
 		return      # açık bir replik hâlâ sürüyor: ayak üstü söz onun sesini ve altyazısını kesmesin (atlanır)
 	_bark_id += 1
 	var my_id := _bark_id
@@ -3869,6 +3986,13 @@ func _input(event: InputEvent) -> void:
 # ---------------------------------------------------------------- karartma ve kartlar
 
 func fade_to(alpha: float, seconds: float, color := Color.BLACK) -> void:
+	# Açık dünya (acikdunya/yol.gd): bölüm sonu kararması yok, oyuncu serbest kalacak; varışta ışınlama geri alınır
+	if GameState.yol_gd().kararma(self, alpha):
+		clear_transient()
+		return
+	if alpha <= 0.05:
+		var ysc := get_parent()
+		GameState.yol_gd().geri_koy(ysc.get("player") as Player if ysc else null)
 	_fade.color = Color(color.r, color.g, color.b, _fade.color.a)
 	if alpha >= 0.95:
 		clear_transient()
@@ -3893,6 +4017,9 @@ func set_fade(alpha: float, color := Color.BLACK) -> void:
 
 ## Siyah ekranda ortalanmış satırlar. lines: [[metin, boyut, renk], ...]
 func card(lines: Array, hold: float) -> void:
+	# Açık dünya: oyuncu göreve yürüyorsa ilk kart kapıdır; varınca başlık canlı görüntünün üstünde yazar
+	if await GameState.yol_gd().kart_kapisi(self, lines):
+		return
 	clear_card()
 	clear_transient()
 	# Bölüm başlığı (44 pt ilk satır): kapak resmi arkada, yazı alt üçte birde. Nihat sayfadan sayfaya çektiyse önce
@@ -3904,6 +4031,7 @@ func card(lines: Array, hold: float) -> void:
 		await play_jump(j)
 	if is_title:
 		_show_cover()
+	var sigan := get_viewport().get_visible_rect().size.x - 100.0
 	for spec in lines:
 		var l := _label(Siege.fill_number(String(spec[0])), spec[1], spec[2] if spec.size() > 2 else Color.WHITE)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -3911,6 +4039,12 @@ func card(lines: Array, hold: float) -> void:
 			l.add_theme_font_override("font", _title_font)
 		l.modulate.a = 0.0
 		_card.add_child(l)
+		# Ekrandan uzun satır iki yandan kesiliyordu (finallerin cümleleri): yalnız o, dengeli satırlara bölünür
+		var en := l.get_minimum_size().x
+		if en > sigan:
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.custom_minimum_size.x = minf(sigan, en / ceilf(en / sigan) * 1.15)
+			l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		if not _fast():
 			_tw().tween_property(l, "modulate:a", 1.0, 0.6)
 	# Osmanlı tarafı: başlığın altında önceki bölümün kısa özeti (hikâye kopmasın)
@@ -4245,6 +4379,8 @@ var _typed_t := 0.0
 
 func title_screen() -> int:
 	_in_title = true
+	GameState.deneme_kosusu = false      # başlığa dönüldü: Yaratıcı Menüsü'nün denemesi bitti
+	GameState.review_goal = {}           # Vaka Dosyası'nın hedefi o oyunundu: yeni oyunda, denemede çıkmasın
 	var r := await _title_flow()
 	if is_instance_valid(_ver_label):
 		_ver_label.queue_free()
@@ -4366,7 +4502,7 @@ func intro_notice() -> void:
 	for k in INTRO_EXAMPLES:
 		add_card_line("· " + tr(k), 18, Color(1, 1, 1, 0.85))
 	add_card_line("", 8)
-	add_card_line(tr("UI_INTRO_FLOW"), 16, C_ACCENT)
+	add_card_line(GameState.pad_text(tr("UI_INTRO_FLOW")), 16, C_ACCENT)      # kolda "Start → Bölümler"
 	add_card_line(tr("UI_PRESS_ANY"), 16, Color(1, 1, 1, 0.55))
 	for c in _card.get_children():
 		(c as Label).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -4569,18 +4705,23 @@ func spin_newspaper(tex: Texture2D, hold: float) -> void:
 
 ## Bölüm sonu akış şeması. "next", "replay" ya da "quit" döner.
 func show_flowchart(chart: Flowchart, can_continue := false) -> String:
-	Audio.music("flowchart")
-	Audio.ambience("none")
 	var scene := get_tree().current_scene
 	var pl = scene.get("player") if scene else null
 	if pl is Player:
 		(pl as Player).sheathe_blade(true)      # bölüm bitti: savaşta elde kalan kılıç kınına
 	_held_audit(scene)
+	var yola: bool = can_continue and GameState.yol_gd().acik_mi()
 	if chart.strip == null and scene != null:
 		var digits := scene.scene_file_path.get_file().get_basename().trim_prefix("chapter").to_int()
 		var sp := ART + "flow/ch%d.png" % digits
 		if digits > 0 and ResourceLoader.exists(sp):
 			chart.strip = load(sp)
+	# Açık dünya: şema ekranı kaplamaz, menüde durur; sıradaki bölümü yine bölümün kendi "next" dalı ister
+	if yola and GameState.yol_gd().sema_sakla(chart):
+		GameState.sema_ac(true)
+		return "next"
+	Audio.music("flowchart")
+	Audio.ambience("none")
 	add_child(chart)
 	move_child(chart, get_child_count() - 1)
 	if _fast():
@@ -4591,9 +4732,13 @@ func show_flowchart(chart: Flowchart, can_continue := false) -> String:
 		await get_tree().create_timer(4.0, false).timeout
 		return "quit"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if can_continue:
+		GameState.sema_ac(true)      # buradan çıkan oyuncu bitirdiği bölümü kaybetmez (GameState.cikista_kaydet)
 	await get_tree().create_timer(0.4, false).timeout
 	while true:
 		await get_tree().process_frame
+		if GameState.cikista_kaydet != "":
+			return "next"        # menüden ya da pencereden çıkılıyor: bölüm sıradaki yolu kurar, change_scene kaydedip çıkar
 		if get_tree().paused:
 			continue        # menü açıkken akış şeması tuşlara tepki vermesin (Devam et/Ayarlar sonraki bölüme atmasın)
 		if can_continue and _pressed("continue"):
@@ -4602,7 +4747,10 @@ func show_flowchart(chart: Flowchart, can_continue := false) -> String:
 		if _pressed("red_button"):
 			return "replay"
 		if _pressed("quit"):
-			return "quit"
+			if not can_continue:
+				return "quit"
+			GameState.cikista_kaydet = "cik"
+			return "next"
 	return "quit"
 
 
@@ -4642,18 +4790,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		open_world_map()
 		return
 	if event.is_action_pressed("pause") and not _keypad_active and not _title_active and _menu == null and _photo == null \
-			and get_node_or_null("PlaytestSurvey") == null \
+			and get_node_or_null("PlaytestSurvey") == null and not menu_kapali \
 			and _world_map == null and not GameState.changing and is_inside_tree():
 		_set_paused(true)
 		get_viewport().set_input_as_handled()
 
 
 var _mouse_before_pause := Input.MOUSE_MODE_CAPTURED
+## Kendi Esc/Start tuşu olan kart açık (Sonsuz Kuşatma'nın sonucu): duraklatma menüsü araya girmez
+var menu_kapali := false
 
 
 ## Pencere odağı kaybedilince (Alt+Tab, Steam katmanı) oynanıştaysa duraklatma menüsü açılır. Testlerde, ekran
 ## görüntüsü modunda, başlık akışında, akış şemasında ve Vaka Dosyası'nda açılmaz; Esc'nin koşulları da aranır.
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		foto_bekle()
 	if what != NOTIFICATION_APPLICATION_FOCUS_OUT or not is_inside_tree():
 		return
 	# Bildirim kökten yayılırken bu düğüm ve ataları çocuk eklemeye kapalıdır: menü burada eklenirse ağaca giremez
@@ -4677,7 +4829,7 @@ func _focus_lost() -> void:
 	print("ODAK: pencere odağı kaybedildi, oyun duraklatıldı (menü açık)")
 	if GameState.autotest or GameState.shots_dir != "" or GameState.dialog_shots_dir != "" or GameState.changing:
 		return
-	if get_tree().paused or _in_title or _title_active or _keypad_active or _menu != null or _photo != null \
+	if get_tree().paused or menu_kapali or _in_title or _title_active or _keypad_active or _menu != null or _photo != null \
 			or _world_map != null or get_node_or_null("PlaytestSurvey") != null:
 		return
 	for c in get_children():
@@ -4726,8 +4878,12 @@ func _set_paused(on: bool) -> void:
 				GameState.bug_report()
 			"chapter":
 				GameState.rewind_to(arg)
+			"restart":
+				GameState.restart_chapter()
 			"load":
 				GameState.load_run(GameState.read_slot(arg))
+			"main_menu" when GameState.sema_bekliyor:
+				GameState.cikista_kaydet = "menu"      # bölüm bitti: show_flowchart sıradaki bölümü kaydettirip menüye döner
 			"main_menu":
 				# Önce kararır ve yazı çıkar (ağır bölümün kapanması bir iki saniye sürer: oyun dondu/çöktü sanılmasın),
 				# sonra sahne değişir
@@ -4738,6 +4894,8 @@ func _set_paused(on: bool) -> void:
 				await get_tree().process_frame
 				GameState.skip_title = false
 				GameState.change_scene("res://scenes/chapter1.tscn")
+			"quit" when GameState.sema_bekliyor:
+				GameState.cikista_kaydet = "cik"
 			"quit":
 				if not await GameState.quit_game():
 					_set_paused(true)       # Geri: duraklatma menüsü yeniden açılır

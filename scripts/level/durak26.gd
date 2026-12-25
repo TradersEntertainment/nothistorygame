@@ -417,14 +417,13 @@ static func tekerlek(o: Ofis, p: Vector3, e: float, r: float) -> void:
 	o.torna(t, [[r * 0.14, 0.112], [r * 0.12, 0.126], [0.0, 0.127]], Color("8f9498"), 14, "parlak")
 
 
-## Personel servisi: beyaz minibüs, yanında lacivert şerit, ön ve arka camda "SERVİS 14:53" (burnu +x)
+## Personel servisi: Büro minibüsüyle aynı model, beyaz boyalı, kendi plakasıyla; arka camında yazı (burnu +x)
 static func servis(ata: Node3D) -> void:
-	Mutfak.esya(ata, "istanbul2026/istanbul2026_gri_minibus", Vector3.ZERO, Vector3(5.9, 2.55, 2.15), 0.0, {"doygunluk": 0.0, "ton": Color(2.5, 2.45, 2.35)})
+	var cam := preload("res://scripts/level/hardware_store.gd").servis_minibusu(ata)
+	if cam != Vector3.ZERO:
+		Props.label(ata, "SERVİS 14:53", cam, 30, Color("e8e2d2"), Vector3(0, -90, 0), 1.0)
 	var o := Ofis.new()
 	o.golge(Vector3(0, 0.002, 0), 0.0, 5.2, 1.8, 0.62, 0.32)
-	for x: float in [-1.526, 1.56]:      # beyaza boyanınca lastikler de ağarıyordu: üstüne koyu lastik ve jant
-		for e: float in [-1.0, 1.0]:
-			tekerlek(o, Vector3(x, 0.37, e * 0.925), e, 0.37)
 	o.kur(ata)
 
 

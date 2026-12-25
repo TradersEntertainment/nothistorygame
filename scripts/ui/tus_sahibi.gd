@@ -79,7 +79,7 @@ func _bak(simdi: int) -> Array:
 	var kol := GameState.pad
 	# Oyuncu serbestken akan konuşmada Space yalnız zıplatır (aynı basış repliği de kesiyordu); E, Enter ve tık geçer
 	var b := KONUSMA
-	if ritim or _b_re.search(qte) != null or (kol and qte.contains("A")):
+	if ritim or _b_re.search(qte) != null or (qte != "" and _b_re.search(hud._qte_ham) != null) or (kol and qte.contains("A")):
 		b = IS
 	elif acik and not donuk:
 		b = IS
@@ -90,7 +90,7 @@ func _bak(simdi: int) -> Array:
 
 
 func _bak_e(donuk: bool, pay: bool, qte: String, b: int) -> Array:
-	if hud.konusurken_is or _e_var(qte) or _gosterge_acik():
+	if hud.konusurken_is or _e_var(qte) or (qte != "" and _e_var(hud._qte_ham)) or _gosterge_acik():
 		return [IS, b, KONUSMA]
 	# Kaçış, dövüş, mini oyun: kilit yok
 	if (_pl != null and _pl.combat) or (hud._chase_box.visible and not donuk) or hud.mini_oyun_acik():

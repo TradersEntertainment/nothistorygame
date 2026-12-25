@@ -95,6 +95,20 @@ static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int) -> 
 	if bulunan.size() < n * 0.9:
 		push_warning("KUMAS43 %s: model değişmiş (%d/%d köşe tuttu), giysi düzeltmesi uygulanmadı" % [ad, bulunan.size(), n])
 		return false
+	# UÇ DÜZELTME ("uc"): modele işlenmiş testere dişi şal ucu ve sivri pelerin köşesi düzgün eğriye çekilir. Kayma konuma bağlıdır,
+	# GLB değişmez (değişse yukarıdaki köşe eşleşmesi kopar). Üreten: arac/kadro/etek_duz.py
+	if d.has("uc"):
+		var un := int(d["uc"]["n"])
+		var uh := Marshalls.base64_to_raw(str(d["uc"]["veri"])).decompress(un * 12, FileAccess.COMPRESSION_DEFLATE)
+		var us := {}
+		for i in (un if uh.size() == un * 12 else 0):
+			us[((uh.decode_s16(i * 12) + 32768) << 32) | ((uh.decode_s16(i * 12 + 2) + 32768) << 16) | (uh.decode_s16(i * 12 + 4) + 32768)] = i
+		for k in v.size():
+			var i: int = us.get(_anahtar(v[k]), -1)
+			if i < 0:
+				i = _komsu(us, v[k])
+			if i >= 0:
+				v[k] += Vector3(uh.decode_s16(i * 12 + 6), uh.decode_s16(i * 12 + 8), uh.decode_s16(i * 12 + 10)) / KAT
 	# Ağırlık
 	var kem: Array = d["kemik"]
 	var bag_of := PackedInt32Array()

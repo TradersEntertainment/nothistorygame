@@ -614,6 +614,14 @@ func _line_for(c: Dictionary, role: String, side: String) -> String:
 	return key
 
 
+## Gündüz "Gece sur dibinde ışık yakılmaz", gece "güneş çarpar" denmez: kişi o sırada yalnız jest yapar. Şehir hayatı
+## yoksa günün saati bilinmez, söz atlanmaz.
+func _saate_uymaz(k: String) -> bool:
+	if _cl == null or not is_instance_valid(_cl):
+		return false
+	return (k == "DST_ODD_PHONE_B_1" and not is_night()) or (k == "DST_ODD_FEZ_O_1" and is_night())
+
+
 ## Önekin satırlarından kişinin konuşmacısına (yoksa aynı öbeğe) uyan biri; uymazsa ""
 func _pick_line(prefix: String, my_spk: String) -> String:
 	if my_spk == "":
@@ -625,7 +633,7 @@ func _pick_line(prefix: String, my_spk: String) -> String:
 		var k: String = pr[1]
 		if not k.begins_with(prefix):
 			continue
-		if prefix.contains("_CLIMB_") or not SideEvents._has(k):
+		if prefix.contains("_CLIMB_") or not SideEvents._has(k) or _saate_uymaz(k):
 			continue
 		if pr[0] == my_spk:
 			exact.append(k)

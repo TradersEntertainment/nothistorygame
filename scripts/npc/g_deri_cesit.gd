@@ -85,7 +85,7 @@ static func sec(kisi: Node3D, ad: String, adaylar: Array, tohum: int, figuran: b
 		return [ad, 0, 1.0]
 	_sahne(kisi)
 	var p := kisi.global_position
-	var yukleniyor := LoadingScreen.current != null or Engine.get_process_frames() < 4 or OS.has_environment("GDERI_CESIT_HEP")
+	var yukleniyor := (LoadingScreen.current != null and not LoadingScreen.yerlesiyor) or Engine.get_process_frames() < 4 or OS.has_environment("GDERI_CESIT_HEP")
 	if not figuran:
 		_kayit.append([weakref(kisi), p, ad, 0, 0])
 		return [ad, 0, 1.0]

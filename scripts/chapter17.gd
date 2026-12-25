@@ -399,7 +399,9 @@ func _run() -> void:
 		bureau = null
 		nihat = null
 		await get_tree().process_frame
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "halic")      # Büro'dan sonra siyahta (bölüm buradan açılıyorsa açılış perdesi durur)
 	_build_horn()
+	await GameState.kurulum_perdesi_kapat()
 	Audio.music("walls_night", 1.5)
 	Audio.ambience("amb_sea_night")
 	Audio.voice_space("outdoor")             # Haliç açık deniz (Büro'nun oda yankısı kalıyordu)
@@ -484,7 +486,9 @@ func _met_nihat() -> bool:
 
 
 func _prologue() -> void:
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "buro")
 	_build_bureau()
+	await GameState.kurulum_perdesi_kapat()
 	# Yaratıcı menüsünün ara bölüm kartı (bureau_jump: edirne): tanışma, sözleşme ve kamera geçilir, doğrudan kalibrasyon
 	var jump := str(GameState.flags.get("bureau_jump", ""))
 	GameState.flags.erase("bureau_jump")

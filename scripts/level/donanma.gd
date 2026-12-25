@@ -488,6 +488,23 @@ const TAYFA_MODEL := ["osmanli_isci", "azap3a", "azap3c", "deveci", "azap3b"]
 const LATIN_MODEL := ["venedik_denizci", "latin_halk_1", "balikci", "latin_halk_2"]
 
 
+## HIZ: gizli duran geminin tayfası (gemi: görünürlüğü sonradan açılacak kök) görünene dek işlenmez: kişiler görünmezken de her
+## karede canlandırılıyordu. Kurulup yerleşsinler diye ilk 2 saniye işlenirler; gemi görünür olunca aynı anda uyanırlar.
+## Yalnız kişiler durur (gemi düğümü ve çarpışması durmaz).
+static func gizli_tayfa_uyut(gemi: Node3D) -> void:
+	await gemi.get_tree().create_timer(2.0, false).timeout
+	if not is_instance_valid(gemi) or not gemi.is_inside_tree():
+		return
+	var kisiler := gemi.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is Person or n is Soldier)
+	var ayar := func() -> void:
+		var mod := Node.PROCESS_MODE_INHERIT if gemi.is_visible_in_tree() else Node.PROCESS_MODE_DISABLED
+		for k in kisiler:
+			if is_instance_valid(k) and gemi.is_ancestor_of(k):
+				(k as Node).process_mode = mod
+	ayar.call()
+	gemi.visibility_changed.connect(ayar)
+
+
 ## Yan yana oturan gemiciler ayrı ayrı adamlar olsun: sıra numarasına göre model (kurulurken, ağaca girmeden çağrılır)
 static func tayfa(p: Node, i: int, latin := false) -> void:
 	var l: Array = LATIN_MODEL if latin else TAYFA_MODEL

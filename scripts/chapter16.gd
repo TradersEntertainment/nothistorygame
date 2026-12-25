@@ -115,6 +115,7 @@ func _build() -> void:
 			Props.ball(self, 0.05, SACK + Vector3(cos(a) * (0.6 + i * 0.04), 0.05, sin(a) * (0.6 + i * 0.04)), Color("e8d8a8"), Vector3.ONE, 5)
 		Props.label(self, "LEBLEBİ", SACK + Vector3(0, 0.4, 0.43), 26, Color("5a3a24"), Vector3(-6, 0, 0), 0.6)
 		Props.label(self, "LEBLEBİ", SACK + Vector3(0, 0.4, -0.43), 26, Color("5a3a24"), Vector3(6, 180, 0), 0.6)
+	_yer_izleri()
 	# Hasan ile Hüseyin: Tolga'yı omuzlarında taşıyorlar (yanlış anlamış, "hasta" sanıyorlar)
 	hasan = Soldier.new(Color("b3262d"), "stand", "bork")
 	hasan.set_meta("spk", "SPK_HASAN")
@@ -138,6 +139,35 @@ func _build() -> void:
 	var kk: Dictionary = preload("res://scripts/world/ist/canli_kit.gd").dugum("kedi", {"renk": Color("e08a3a"), "H": 0.34, "lod": 0, "birlestir": ["kulak", "boyun", "bas", "d"], "golge": false})
 	cat.add_child(kk["root"])
 	_place_actors(0.0)
+
+
+## Meydanın toprağı düz boş levhaydı (göz tavuk boyunda, yere çok yakın): çuvalı getiren arabanın izi, çarık, nal, tavuk ve kedi
+## izleri, saman, yarı gömülü taş, kırık testi ile ip. Hepsi çarpışmasız.
+func _yer_izleri() -> void:
+	var Iz := preload("res://scripts/level/zemin_iz.gd")
+	var g: Vector3 = Iz.gunes(day)
+	var hf := func(x: float, z: float) -> float: return CampDay.height(x, z)
+	Iz.teker(self, [Vector3(-19.0, 0, 17.5), Vector3(-11.0, 0, 15.6), Vector3(-4.2, 0, 14.2), Vector3(2.0, 0, 11.6), Vector3(8.0, 0, 6.5), Vector3(13.0, 0, 0.5)], g, hf)
+	Iz.teker(self, [Vector3(-15.0, 0, 6.0), Vector3(-6.0, 0, 5.2), Vector3(3.0, 0, 2.4), Vector3(9.0, 0, -4.0), Vector3(12.5, 0, -12.0)], g, hf, 1.18)
+	var l: Array = []
+	Iz.yuru(l, [Vector3(4.0, 0, 14.0), Vector3(0.6, 0, 13.4), Vector3(-2.2, 0, 13.3)], 0, 161)
+	Iz.yuru(l, [Vector3(-2.0, 0, 11.6), Vector3(1.6, 0, 9.4), Vector3(6.0, 0, 3.0), Vector3(9.8, 0, -4.8)], 0, 162)
+	Iz.yuru(l, [Vector3(-3.6, 0, 11.6), Vector3(-5.4, 0, 7.0), Vector3(-4.2, 0, 1.0), Vector3(0.6, 0, -5.0), Vector3(8.6, 0, -7.6)], 0, 163, 0.7)
+	Iz.yuru(l, [Vector3(-13.0, 0, 12.0), Vector3(-7.0, 0, 11.0), Vector3(-1.0, 0, 7.4), Vector3(5.0, 0, 6.6), Vector3(12.0, 0, 8.0)], 0, 164, 0.7)
+	Iz.yuru(l, [Vector3(-19.0, 0, 17.6), Vector3(-11.0, 0, 15.7), Vector3(-4.2, 0, 14.3), Vector3(2.0, 0, 11.7), Vector3(8.0, 0, 6.6), Vector3(13.0, 0, 0.6)], 1, 165, 0.9)
+	Iz.yuru(l, [START, Vector3(-8.0, 0, 8.6), Vector3(-6.6, 0, 9.8), Vector3(-4.0, 0, 11.4), Vector3(-3.7, 0, 12.0)], 2, 166, 0.95)
+	Iz.yuru(l, [Vector3(-2.4, 0, 13.3), Vector3(-1.0, 0, 11.8), Vector3(1.4, 0, 8.6), Vector3(4.0, 0, 3.4), Vector3(8.6, 0, -4.4), Vector3(10.4, 0, -6.4)], 2, 167, 0.9)
+	Iz.yuru(l, [Vector3(13.0, 0, -5.4), Vector3(11.8, 0, -6.2), Vector3(10.4, 0, -7.6), Vector3(9.2, 0, -6.6), Vector3(11.0, 0, -5.6), Vector3(12.8, 0, -7.0)], 3, 168, 0.95)
+	Iz.izler(self, l, g, hf)
+	var dip := SACK + Vector3(0, 0, 0)
+	Iz.saman(self, [[dip, 1.5, 150], [dip + Vector3(-1.6, 0, 1.6), 1.0, 90], [START + Vector3(1.2, 0, -0.9), 1.6, 130], [Vector3(-6.6, 0, 9.4), 1.3, 90], [Vector3(-1.0, 0, 6.6), 2.2, 110],
+		[Vector3(3.6, 0, 9.8), 1.8, 90], [Vector3(6.4, 0, 1.6), 1.7, 90], [REMOTE + Vector3(-1.0, 0, 0.9), 1.5, 110], [REMOTE + Vector3(1.6, 0, -1.4), 1.2, 70]], 1601, Color("a58a55"), Color("d6bf88"), Vector2(0.05, 0.16), hf)
+	Iz.tas(self, [[dip + Vector3(0.4, 0, 0.6), 2.6, 46, 0.012, 0.055], [START + Vector3(1.0, 0, -0.5), 2.6, 46, 0.012, 0.06], [Vector3(-5.0, 0, 6.6), 3.6, 60, 0.014, 0.085], [Vector3(2.4, 0, 6.4), 3.8, 60, 0.014, 0.08],
+		[Vector3(7.4, 0, -1.2), 3.4, 50, 0.014, 0.08], [REMOTE, 2.8, 56, 0.012, 0.06]], 1602, hf)
+	Iz.dokuntu(self, Vector3(-7.7, 0, 8.6), 1603)
+	Iz.dokuntu(self, Vector3(3.1, 0, 7.3), 1604)
+	Iz.dokuntu(self, REMOTE + Vector3(-2.3, 0, 1.5), 1605)
+
 
 
 ## Devriye: Hasan ile Hüseyin (Tolga omuzlarında) sahanın ortasında gidip gelir; kedi kumandanın çevresinde döner.
@@ -404,6 +434,7 @@ func _garage_epilogue() -> void:
 		if c is Node3D and c != player:
 			c.queue_free()
 	await get_tree().process_frame
+	GameState.kurulum_perdesi_ac(scene_file_path, "garaj", false)      # beyaz kararma altında: yalnız nabız
 	var garage := Garage.new()
 	add_child(garage)
 	garage.spin = 1.0
@@ -431,6 +462,7 @@ func _garage_epilogue() -> void:
 		player.hand.visible = true
 	player.show_remote(true)
 	player.select_item(0)
+	GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 1.2, Color.WHITE)
 	create_tween().tween_property(garage, "spin", 0.0, 2.0)
 	hk.talking = true

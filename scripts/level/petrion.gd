@@ -690,7 +690,8 @@ func set_door_damage(stage: int) -> void:
 		var kn: Node3D = church_l if k % 2 == 0 else church_r
 		var cr := Kir.balta_yarigi(kn, Transform3D(Basis(Vector3.UP, PI * 0.5) * Basis(Vector3.BACK, deg_to_rad(16.0 * (k - 1))), Vector3(0.105, 1.35 + k * 0.22, (0.75 if k % 2 == 0 else -0.62) + 0.1 * k)), 0.95 - k * 0.1, 39 + k)
 		door_crack.append(cr)
-	if stage >= 3:
+	# Çağıran (39o) her kare çağırır: kanatlar hedefine 0,1 derece kala yeni tween kurulmaz, başlamış olanlar tam yerine götürür
+	if stage >= 3 and (absf(church_l.rotation.y - deg_to_rad(-80.0)) > 0.0017 or absf(church_r.rotation.y - deg_to_rad(80.0)) > 0.0017):
 		var tw := create_tween().set_parallel()
 		tw.tween_property(church_l, "rotation:y", deg_to_rad(-80.0), 0.5)
 		tw.tween_property(church_r, "rotation:y", deg_to_rad(80.0), 0.5)

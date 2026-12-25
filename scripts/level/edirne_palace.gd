@@ -1498,16 +1498,12 @@ func _bahce() -> void:
 		var hz: Vector3 = hs[1]
 		var ln := maxf(hz.x, hz.z)
 		var dir := Vector3(1, 0, 0) if hz.x > hz.z else Vector3(0, 0, 1)
-		var n := maxi(1, int(ceil((ln - 0.05) / 1.9)))
-		var yaw := (0.0 if _uzun_x("edirne_simsir_bordur") else 90.0) + (0.0 if dir.x > 0.5 else 90.0)
-		for k in n:
-			var t := 0.0 if n == 1 else float(k) / (n - 1)
-			var pc := hc + dir * lerpf(-ln * 0.5 + 1.0, ln * 0.5 - 1.0, t) if ln >= 2.0 else hc
-			_koy("edirne_simsir_bordur", pc, yaw + (180.0 if k % 2 == 1 else 0.0), {"kat": "bitki", "gomme": 0.05,
-				"carpan": 1.0 if ln >= 2.0 else ln / 2.0})
+		Kosk.cit(self, hc, hz, int(ln * 10.0 + hc.x + dir.x))      # model pürüzsüz boru gibiydi
 		var hb := _kati(hz, hc + Vector3(0, hz.y * 0.5, 0))
 		hb.set_meta("no_climb", true)
 	LoadingScreen.nabiz("edirne_simsir")
+	for k: Array in Kosk.duvar_susu(self, WALL_X - 0.4, WALL_Z1 - 0.4):      # payanda ve çeşmenin çarpışması
+		_kati(k[0], k[1]).set_meta("no_climb", true)
 	if not Scenery.HALK0:
 		Kosk.avlu_kisileri(self)
 		var kl := _koy("otag_ici_hali2", Vector3(-5.2, 0, 4.45), 90.0, {"carpan": 1.8 / 6.0, "kat": "kumas", "gomme": -0.003})

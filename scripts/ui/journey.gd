@@ -160,6 +160,8 @@ func _card_of(o: String) -> String:
 func _mark_path() -> void:
 	var taken := {}
 	for ch in outcomes:
+		if FinalReview.skipped(int(ch), outcomes):      # 10A.1 ve 10G.1 Bölüm 11'i oynatmadan sonuç yazar: haritada gidilmiş görünmesin
+			continue
 		var o := str(outcomes[ch])
 		var cid := _card_of(o)
 		if cid == "":
@@ -601,6 +603,8 @@ func _draw_overlay() -> void:
 		if _done and pr.size() == 3:
 			hint = "L: %s · LT / RT: %s · %s" % [pr[0].get_slice(": ", 1), pr[1].get_slice(": ", 1), pr[2]]
 		hint = GameState.pad_text(hint).trim_suffix(" / tık").trim_suffix(" / click")
+	else:
+		hint = GameState.pad_text(hint)      # atanmış etkileşim tuşu kendi adıyla
 	draw_rect(Rect2(0, size.y - 42, size.x, 42), Color(1, 1, 1, 0.55))
 	draw_string(_font, Vector2(0, size.y - 16), hint, HORIZONTAL_ALIGNMENT_CENTER, size.x, 15, Color(C_TEXT, 0.8))
 

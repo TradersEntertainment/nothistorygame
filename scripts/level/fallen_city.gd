@@ -14,9 +14,12 @@ extends Node3D
 
 const Cephe := preload("res://scripts/level/cephe.gd")
 const MUTFAK := preload("res://scripts/level/mutfak.gd")
+const KARADAN := preload("res://scripts/level/karadan_kit.gd")
 const KUMAS := preload("res://scripts/world/ist/kumas.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
 const Kir := preload("res://scripts/level/kir_esya.gd")
+const AYA := preload("res://scripts/level/ayasofya_model.gd")
+const ZEMIN := preload("res://scripts/level/zemin.gd")
 const KOMUR := Color("2c2521")
 const STREET := 4.5            # caddenin yarı genişliği (evlerin cephesi x ±4.5)
 const Z0 := -4.4
@@ -63,6 +66,9 @@ func _ready() -> void:
 	_palace()
 	_street_clutter()
 	_end_line()
+	if not v2:
+		_ova()
+	_sokak_sonu()
 	_leke_bitir()
 	_d.at(Vector3.ZERO)
 	_d.build(self)
@@ -123,8 +129,12 @@ func _ground() -> void:
 		Props.set_pattern(Props.solid(self, Vector3(30, 0.4, z0 - z1), Vector3(0, -0.19, (z0 + z1) * 0.5), Color.WHITE), Color("7a6a54"), "cobble")
 	else:
 		Props.set_pattern(Props.solid(self, Vector3(70, 0.4, 52), Vector3(0, -0.19, -68.0), Color.WHITE), Color("7a6a54"), "cobble")
+		if yer != Vector3.ZERO:      # evlerin ve kilisenin dibi sur dibine kadar (yolun yanında düz yeşil levha görünüyordu)
+			var z0 := LandWalls.INNER_Z0 - 0.2
+			Props.set_pattern(Props.solid(self, Vector3(30, 0.4, z0 + 42.0), Vector3(0, -0.19, (z0 - 42.0) * 0.5), Color.WHITE), Color("7a6a54"), "cobble")
 	# Cadde taşları: ortada daha açık, iki yanda oluk
-	Props.set_pattern(Props.box(self, Vector3(STREET * 2.0 - 1.0, 0.02, absf(Z1 - Z0)), Vector3(0, 0.01, (Z0 + Z1) * 0.5), Color.WHITE), Color("b0a080"), "cobble")
+	var zs := Z1 - 7.9      # v2: döşemenin sonuna kadar (sınır çizgisi sokağın ağzını boydan boya kesiyordu)
+	Props.set_pattern(Props.box(self, Vector3(STREET * 2.0 - 1.0, 0.02, absf(zs - Z0)), Vector3(0, 0.01, (Z0 + zs) * 0.5), Color.WHITE), Color("b0a080"), "cobble")
 	for sx: float in [-1.0, 1.0]:
 		Props.box(self, Vector3(0.25, 0.03, absf(Z1 - Z0)), Vector3(sx * (STREET - 0.6), 0.015, (Z0 + Z1) * 0.5), Color("4a4236"))
 
@@ -173,6 +183,38 @@ func _row(side: float) -> void:
 			blk.get_child(0).visible = false
 			blk.set_meta("no_climb", true)
 		z -= gap
+
+
+## Zemin katın geniş düz sıvası: yer yer dökülmüş, altından tuğla sıraları görünür (kapıdan ve pencereden uzakta).
+## Kendi üreteci var: sahnenin dizilimi değişmez.
+func _dokuk_siva(length: float, dx: float, wx: float, tohum := 0) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 7100 + _houses + tohum
+	var yer: Array = []
+	for k in 9:
+		var x := -length * 0.5 + 0.9 + r.randf() * (length - 1.8)
+		var en := r.randf_range(0.45, 0.95)
+		if absf(x - dx) < 0.95 + en or absf(x - wx) < 0.5 + en or yer.size() > 2:
+			continue
+		var uzak := true
+		for q: Vector2 in yer:
+			uzak = uzak and absf(q.x - x) > q.y + en + 0.3
+		if not uzak:
+			continue
+		yer.append(Vector2(x, en))
+		var y0: float = float([0.95, 1.45, 2.15][yer.size() % 3]) + r.randf_range(-0.2, 0.2)
+		var boy := r.randf_range(0.28, 0.5)
+		var n := int(boy * 2.0 / 0.075)
+		for i in n:
+			var v := (i + 0.5) / n * 2.0 - 1.0
+			var yari := en * sqrt(1.0 - v * v) * r.randf_range(0.72, 1.08)
+			var kay := r.randf_range(-0.05, 0.05)
+			_d.box(Vector3(yari * 2.0 + 0.05, 0.078, 0.02), Vector3(x + kay, y0 + v * boy, 0.008), Color("8f8370").darkened(0.12))
+			var bx := -yari + (0.115 if i % 2 == 0 else 0.0) * 0.5
+			while bx < yari - 0.06:
+				var bw := minf(0.225, yari - bx)
+				_d.box(Vector3(bw - 0.018, 0.056, 0.03), Vector3(x + kay + bx + bw * 0.5, y0 + v * boy, 0.01), Cephe.TUGLA.lightened(0.1).darkened(r.randf() * 0.32))
+				bx += 0.235
 
 
 ## İki katlı ev: taban kesme taş, üstü sıvalı. state: "sooted" (çatılı, pencere üstleri kurumlu), "burnt" (çatısız,
@@ -259,6 +301,17 @@ func _house(center: Vector3, side: float, length: float, h: float, state: String
 			_d.box(Vector3(0.7, 0.08, 0.14), Vector3(wx, 1.59, 0.06), Cephe.TAS.lightened(0.05))
 			for q in 3:
 				_d.cyl(0.012, 0.55, Vector3(wx - 0.15 + q * 0.15, 1.9, 0.06), Color("3a3532"), Vector3.ZERO, 6)
+		_dokuk_siva(length, dx, wx)
+		# Yan duvarlar (aradan görünen geniş boş sıva): köşe taşları, dökük sıva
+		for sx: float in [-1.0, 1.0]:
+			_d.at(face + Basis(Vector3.UP, -side * PI * 0.5) * Vector3(sx * length * 0.5, 0, -depth * 0.5), -side * PI * 0.5 + sx * PI * 0.5)
+			var yr := RandomNumberGenerator.new()
+			yr.seed = 8200 + _houses * 2 + int(sx)
+			Cephe.subasman(_d, yr, -depth * 0.5 + 0.05, depth * 0.5 - 0.05, 0.5, Cephe.TAS)
+			Cephe.koseler(_d, yr, depth * 0.5, 0.52, h - 0.1, Cephe.TAS)
+			Cephe.kusak(_d, yr, -depth * 0.5 + 0.3, depth * 0.5 - 0.3, 2.95)
+			_dokuk_siva(depth, 99.0, 99.0, 400 + int(sx) * 60)
+		_d.at(face, -side * PI * 0.5)
 		# yere serilmiş kanat: beş kalas, iki kuşak (tek düz levhaydı)
 		var ky := rng.randf_range(-25, 25)
 		var kn := Transform3D(Basis(Vector3.UP, -side * PI * 0.5), face) * Transform3D(Basis(Vector3.UP, deg_to_rad(ky)), Vector3(dx + 0.2, 0.0, 1.1))
@@ -266,6 +319,30 @@ func _house(center: Vector3, side: float, length: float, h: float, state: String
 			_komur.append([kn * MUTFAK.kalas_xf(Vector3(0.19, 0.05, 1.86 - 0.13 * ((q * 3) % 4)), Vector3(-0.4 + q * 0.2, 0.04, 0.0)), Color("7a5636").darkened(0.08 * ((q * 2) % 3))])
 		for q: float in [-0.6, 0.55]:
 			_komur.append([kn * MUTFAK.kalas_xf(Vector3(0.96, 0.05, 0.13), Vector3(0, 0.085, q)), Color("5e4128")])
+	else:
+		# Yarı yıkık evin ayakta kalan duvarları da çıplak, tek renk levhaydı: köşe taşı, dökük sıva, üstte is
+		var cr := RandomNumberGenerator.new()
+		cr.seed = 8600 + _houses
+		Cephe.koseler(_d, cr, length * 0.5, 0.52, hh - 0.45, Cephe.TAS)
+		# Geniş sıva yüzeyi: tuğla hatıl, içi yanmış pencere, büyük dökükler, tepeden inen çatlaklar
+		Cephe.kusak(_d, cr, -length * 0.5 + 0.46, length * 0.5 - 0.46, 1.42, 3)
+		var px := length * (0.17 if _houses % 2 == 0 else -0.17)
+		Cephe.pencere(_d, cr, px, 2.12, 0.62, 0.74, Color("3a2a20"), Color("4a3527"), -1.0, Cephe.TAS)
+		_is(face, side, "is_dil", Vector3(px, 2.95, 0.05), Vector2(1.0, 1.2), cr.randf_range(-6, 6))
+		Cephe.dokuk(_d, cr, -px * 1.45, 2.15, cr.randf_range(0.8, 1.05), cr.randf_range(0.42, 0.55))
+		Cephe.dokuk(_d, cr, px + (0.95 if px < 0.0 else -0.95) * 0.35, 1.02, 0.62, 0.3)
+		for k in 4:
+			Cephe.catlak(_d, cr, (k - 1.5) * length * 0.23 + cr.randf_range(-0.2, 0.2), hh - cr.randf_range(0.3, 0.7), cr.randf_range(0.7, 1.3))
+		_is(face, side, "is_ust", Vector3(0, hh - 0.75, 0.05), Vector2(length, 1.5))
+		for sx: float in [-1.0, 1.0]:
+			_d.at(face + Basis(Vector3.UP, -side * PI * 0.5) * Vector3(sx * length * 0.5, 0, -depth * 0.5), -side * PI * 0.5 + sx * PI * 0.5)
+			Cephe.subasman(_d, cr, -depth * 0.5 + 0.05, depth * 0.5 - 0.05, 0.5, Cephe.TAS)
+			Cephe.koseler(_d, cr, depth * 0.5, 0.52, hh - 0.45, Cephe.TAS)
+			Cephe.kusak(_d, cr, -depth * 0.5 + 0.46, depth * 0.5 - 0.46, 1.42, 3)
+			Cephe.dokuk(_d, cr, sx * 1.1, 2.1, 0.9, 0.45)
+			Cephe.catlak(_d, cr, -sx * 0.9, hh - 0.5, 1.1)
+			_dokuk_siva(depth, 99.0, 99.0, 940 + int(sx) * 20)
+		_d.at(face, -side * PI * 0.5)
 	# Askerlerin diktiği sancak (evi alan asker işaret koyar)
 	if state != "collapsed" and rng.randf() < 0.45:
 		var x := rng.randf_range(-length * 0.3, length * 0.3)
@@ -345,11 +422,13 @@ func _church() -> void:
 	Cephe.kubbe(_d, kr, 2.8, false)
 	# Kapı kanatları sökülmüş, basamakta
 	Props.solid(self, Vector3(1.6, 0.3, 4.0), Vector3(fx + 0.8, 0.15, CHURCH.z), Color.WHITE).get_child(0).visible = false      # basamak: üstüne çıkılır
+	# İki sıra uzun mermer taş (uçları çarpık kesik moloz bloklarıydı: papaz yarım bir taşın üstünde oturuyor gibiydi)
 	var bas: Array = []
 	for i in 2:
-		for k in 5:
-			bas.append([Vector3(fx + 0.4 + i * 0.8, 0.0, CHURCH.z - 1.6 + k * 0.8 + (0.12 if i == 1 and k in [1, 3] else 0.0)), Vector3(0.81, 0.30 - 0.012 * ((k + i) % 3), 0.81), 0.0, Cephe.TAS.darkened(0.1 + 0.05 * ((k * 2 + i) % 4))])
-	Moloz.blok(self, bas, "Basamak")
+		var ek: Array = [[-2.0, -0.72, 0.62, 2.0], [-2.0, -1.62, 0.02, 1.3, 2.0]][i]
+		for k in ek.size() - 1:
+			bas.append([Vector3(fx + 0.4 + i * 0.8, 0.0, CHURCH.z + (float(ek[k]) + float(ek[k + 1])) * 0.5), Vector3(0.792, 0.302 - 0.005 * ((k + i) % 2), float(ek[k + 1]) - float(ek[k]) - 0.008), 0.0, Cephe.TAS.darkened(0.08 + 0.05 * ((k * 2 + i) % 3))])
+	Kir.basamak(self, bas, 3107)
 	var kan := Props.solid(self, Vector3(0.1, 2.2, 1.1), Vector3(fx + 1.6, 0.35, CHURCH.z + 1.9), Color.WHITE)      # sökülmüş kanat: üstüne basılır
 	kan.rotation_degrees = Vector3(0, 20, 78)
 	kan.get_child(0).visible = false
@@ -411,18 +490,43 @@ func _palace() -> void:
 		_komur.append([Vector3(8.0, 0.22, 0.2), Vector3(c.x, 11.4, c.z - 6.0 + k * 3.0), KOMUR, Vector3(rng.randf_range(-12, 12), 0, rng.randf_range(-10, 10))])
 	fires.append(Vfx.smolder(self, c + Vector3(0, 11.2, 0), 2.0, true, true))
 	# Revak: dört sütun, biri devrik ve kırık (is görmüş mermer; bembeyaz alçı gibi parlıyordu)
-	var isli := Props.mat(Color("ada18c"), 0.0, false, "marble")
+	# Gövdeler damarlı Marmara mermeri, başlıklar oymalı sepet (düz bej borular gibi duruyordu)
+	var isli := StandardMaterial3D.new()
+	isli.albedo_texture = AYA.mal("beyaz").albedo_texture
+	isli.albedo_color = Color("c4b69e")
+	isli.uv1_triplanar = true
+	isli.uv1_world_triplanar = true
+	isli.uv1_scale = Vector3.ONE * 0.45
+	isli.roughness = 0.62
+	var rv := Node3D.new()
+	rv.name = "Revak"
+	rv.position = Vector3(PALACE.x - 1.6, 0, PALACE.z)
+	add_child(rv)
+	var rg = AYA.Ag.new()
 	for k in 4:
 		var z := PALACE.z - 5.4 + k * 3.6
 		if k == 2:
 			# Devrik sütunun çarpışması görünen gövdesinin kendisi (eskiden z boyunca düz kutuydu, sütun ise x'e yakın
 			# yatıyor: sütunun yanında görünmez engel, üstünde boşluk)
-			Props.make_solid(Props.cyl(self, 0.26, 3.4, Vector3(PALACE.x - 1.8, 0.28, z + 0.6), Color("b4a892"), Vector3(0, 30, 90), 24))
+			var dv := Props.cyl(self, 0.24, 2.9, Vector3(PALACE.x - 1.8, 0.26, z + 0.6), Color("b4a892"), Vector3(0, 30, 90), 24)
+			dv.material_override = isli
+			var dx := dv.transform
+			Props.make_solid(dv)
+			# kırık uçları: kopan yerde kaba taş yüzey
+			for s: float in [-1.0, 1.0]:
+				for q in 5:
+					var a := q * TAU / 5.0 + s
+					_tas.append(Transform3D(dx.basis * Basis.from_euler(Vector3(q * 1.3, q * 2.1, s)) * Basis.from_scale(Vector3(0.2, 0.15, 0.18)), dx * Vector3(cos(a) * 0.12, s * 1.45, sin(a) * 0.12)))
 			Cephe.sutun(self, Vector3(PALACE.x - 1.6, 0, z), 0.25, 0.8, true).material_override = isli
 		else:
-			Cephe.sutun(self, Vector3(PALACE.x - 1.6, 0, z), 0.25, 4.05).material_override = isli
+			AYA.sutun(rg, "beyaz", Vector3(0, 0, z - PALACE.z), 0.24, 3.88)
 			var col2 := Props.solid(self, Vector3(0.55, 3.8, 0.55), Vector3(PALACE.x - 1.6, 1.9, z), Color.WHITE)
 			col2.get_child(0).visible = false
+	rg.kur(rv, "Revak")
+	for m: MeshInstance3D in rv.get_children():
+		var sm := (m.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+		sm.albedo_color = Color("c9bba3")      # yangının isi
+		m.material_override = sm
 	# Revakın üst örtüsü: yontma levhalar, kurumlu (tek parça bembeyaz düz levhaydı; 31o'da oyuncu üstünde yürür)
 	var ort: Array = []
 	for i in 2:
@@ -568,6 +672,10 @@ func _skyline() -> void:
 	for i in 140:
 		var sx := -1.0 if i % 2 == 0 else 1.0
 		var p := Vector3(sx * rng.randf_range(13.0, 70.0), 0, rng.randf_range(-10.0, -240.0))
+		if p.z < -92.0:      # caddenin ucundan görünen yer: yakını ev kitinden (_ova), oyuncak evler yalnız sisin ardında
+			p.z -= 105.0
+			p.x *= 1.9
+			p.y = _zemin(p.x, p.z) - 0.4
 		xf.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3.ONE * rng.randf_range(0.9, 1.6)), p))
 		cols.append([Color("d8b89a"), Color("c8a888"), Color("b89878"), Color("e0c8a8")][i % 4])
 	Scenery.scatter(self, Scenery.house_mesh(), xf, cols)
@@ -640,3 +748,302 @@ func _people() -> void:
 		var yon: Vector3 = (d[1] as Vector3) - (d[0] as Vector3)
 		ob.append([Transform3D(Basis(Vector3.UP, atan2(yon.x, yon.z)), d[0]), {"side": "O", "coat": d[3], "hat": "bork", "arm": "", "pose": d[2]}])
 	Crowd.place(self, ob, false, true)
+
+
+## Caddenin ardındaki zeminin yüksekliği (v2 arazisi, caddenin kendi çerçevesinde)
+func _zemin(x: float, z: float) -> float:
+	if not v2:      # Bölüm 26: kendi arazimiz (_ova), şehrin tepelerine doğru yükselir
+		var d := -96.0 - z
+		if d <= 0.0:
+			return 0.0
+		return 11.0 * smoothstep(25.0, 210.0, d) + 1.6 * sin(x * 0.043 + 1.3) * sin(z * 0.037) * smoothstep(10.0, 90.0, d) \
+			+ 5.0 * smoothstep(40.0, 150.0, absf(x)) * smoothstep(0.0, 70.0, d)
+	var g := IstBaglama.v2(Vector3(x, 0, z) + position)
+	return IstBaglama.yerel(Vector3(g.x, IstGeo.h(g.x, g.z), g.z)).y - position.y
+
+
+## Caddenin sonu düz çim ovaydı. 1453'te surun içi böyleydi: seyrek evler arasında yıkık bahçe duvarları, bostanlar, zeytin ve
+## incir ağaçları, küçük bir mahalle kilisesi. Oyuncu buraya giremez (_end_line); çarpışma yok.
+func _sokak_sonu() -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 3108
+	var yol := func(z: float) -> float: return 2.6 * sin((z + 93.0) * 0.055)
+	# Toprak yol: kenarı otların arasına karışır, ortasında ot sırtı
+	var nz := FastNoiseLite.new()
+	nz.seed = 3109
+	nz.frequency = 0.35
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pr := [[-3.1, 0.0], [-2.3, 0.75], [-1.1, 1.0], [0.0, 0.6], [1.1, 1.0], [2.3, 0.75], [3.1, 0.0]]
+	var ns := 46
+	for j in ns + 1:
+		var z := -93.4 - j * 1.3
+		var cx: float = yol.call(z)
+		for q: Array in pr:
+			var x: float = cx + float(q[0]) * (1.0 + 0.35 * nz.get_noise_2d(float(q[0]) * 3.0, z))
+			var g := nz.get_noise_2d(x * 3.0, z * 2.0)
+			var c := Color("8d7a5c").darkened(0.16 + 0.22 * g)
+			c.a = clampf(float(q[1]) * (0.95 + 0.6 * g), 0.0, 1.0) * smoothstep(0.0, 3.0, float(j) + 1.0) * smoothstep(0.0, 6.0, float(ns - j))
+			st.set_color(c)
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(x, _zemin(x, z) + 0.045, z))
+	for j in ns:
+		for i in 6:
+			var p := j * 7 + i
+			for v: int in [p, p + 7, p + 1, p + 1, p + 7, p + 8]:
+				st.add_index(v)
+	# Taş döşemenin bittiği yer: toprak taşların üstüne dalga dalga taşar (cetvelle kesilmiş gibiydi)
+	var kb0 := (ns + 1) * 7
+	var kn := 72
+	for i in kn + 1:
+		var x := lerpf(-15.6, 15.6, float(i) / kn)
+		var dal := nz.get_noise_2d(x * 1.1, 70.0) * 2.6 + nz.get_noise_2d(x * 4.0, 90.0) * 0.8
+		for q: Array in [[-90.9 + dal, 0.0], [-91.9 + dal * 0.8, 0.8], [-93.4, 1.0], [-94.6, 1.0], [-96.6 + dal * 0.4, 0.0]]:
+			var z: float = q[0]
+			var c := Color("85775a").darkened(0.14 + 0.24 * nz.get_noise_2d(x * 3.0, z * 2.0)).lerp(Color("6f7446"), 0.35 * smoothstep(1.5, 6.0, absf(x)))
+			c.a = q[1]
+			st.set_color(c)
+			st.set_normal(Vector3.UP)
+			st.add_vertex(Vector3(x, maxf(_zemin(x, z), 0.02 if z > -94.05 else -1.0) + 0.028, z))
+	for i in kn:
+		for j in 4:
+			var p := kb0 + i * 5 + j
+			for v: int in [p, p + 5, p + 1, p + 1, p + 5, p + 6]:
+				st.add_index(v)
+	var ym := StandardMaterial3D.new()
+	ym.vertex_color_use_as_albedo = true
+	ym.vertex_color_is_srgb = true
+	ym.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ym.cull_mode = BaseMaterial3D.CULL_DISABLED
+	ym.roughness = 1.0
+	ym.metallic_specular = 0.0
+	var ymi := MeshInstance3D.new()
+	ymi.name = "ToprakYol"
+	ymi.mesh = st.commit()
+	ymi.material_override = ym
+	ymi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ymi.set_meta("no_walk", true)
+	add_child(ymi)
+	# Yıkık bahçe duvarları: [baş, son, baştaki ve sondaki boy, kapı boşluğu (0–1 aralığı)]
+	var dv: Array = []
+	for w: Array in [[Vector2(-6.4, -95.2), Vector2(-7.6, -112.0), 0.75, 1.25, Vector2(0.42, 0.56)], [Vector2(-7.6, -112.0), Vector2(-25.0, -113.6), 1.5, 0.9, Vector2(0.55, 0.62)],
+			[Vector2(6.6, -95.4), Vector2(9.6, -111.5), 1.2, 0.7, Vector2(0.6, 0.72)], [Vector2(9.6, -111.5), Vector2(25.0, -108.5), 1.0, 1.6, Vector2(0.3, 0.36)],
+			[Vector2(13.0, -99.0), Vector2(20.5, -98.0), 2.9, 1.3, Vector2(0.4, 0.52)], [Vector2(13.0, -99.0), Vector2(13.9, -105.6), 3.1, 1.0, Vector2(9, 9)],
+			[Vector2(-9.0, -118.0), Vector2(-5.2, -137.0), 1.1, 0.6, Vector2(0.1, 0.25)]]:
+		var a: Vector2 = w[0]
+		var b: Vector2 = w[1]
+		var L := a.distance_to(b)
+		var yon := rad_to_deg(atan2(b.x - a.x, b.y - a.y))
+		var s := 0.0
+		while s < L - 0.2:
+			var boy := minf(rn.randf_range(0.45, 1.05), L - s)
+			var t := (s + boy * 0.5) / L
+			var m := a.lerp(b, t)
+			s += boy
+			var g: Vector2 = w[4]
+			var y := _zemin(m.x, m.y)
+			var hh := lerpf(w[2], w[3], t) * clampf(0.82 + nz.get_noise_2d(m.x * 1.6 + 40.0, m.y * 1.6) * 1.3 + rn.randf_range(-0.12, 0.12), 0.18, 1.35)
+			if t > g.x and t < g.y:
+				hh = 0.0
+			elif absf(t - g.x) * L < 1.2 or absf(t - g.y) * L < 1.2:
+				hh *= 0.6
+			if hh > 0.12:
+				dv.append([Vector3(m.x, 0, m.y), yon, 0.4 + rn.randf() * 0.06, boy + 0.03, y - 0.5, y + hh, y])
+			var dik := Vector2(b.y - a.y, a.x - b.x).normalized()
+			for k in (2 if hh > 0.12 else 1):      # tepede oynak, dibinde dökülmüş taşlar
+				var bt := rn.randf_range(0.16, 0.34)
+				var ust := k == 0 and hh > 0.12
+				var p := m + dik * (rn.randf_range(-0.1, 0.1) if ust else (rn.randf_range(0.4, 1.3) * (1.0 if rn.randf() < 0.6 else -1.0)))
+				_tas.append(Transform3D(Basis.from_euler(Vector3(rn.randf_range(-0.25, 0.25), rn.randf() * TAU, rn.randf_range(-0.25, 0.25))) * Basis.from_scale(Vector3(bt, bt * 0.62, bt * 0.85)), Vector3(p.x, y + (hh if ust else 0.0) + bt * 0.2, p.y)))
+	KARADAN.orgu_duvar(self, dv, Color("a2947c"), 3110, 0.0)
+	# Bostan: karık karık çapalanmış toprak, sıralarında lahana, soğan, bakla
+	var sb := SurfaceTool.new()
+	sb.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sx := {"lahana": [], "sogan": [], "bakla": []}
+	var sr := {"lahana": [], "sogan": [], "bakla": []}
+	var tb := 0
+	for al: Array in [[Rect2(-20.5, -111.0, 11.4, 13.4), 0.76], [Rect2(10.6, -124.5, 9.0, 11.5), 0.8]]:
+		var ar: Rect2 = al[0]
+		var ad: float = al[1]
+		var nx := int(ar.size.x / ad) * 4
+		var nzz := int(ar.size.y / 0.9)
+		for j in nzz + 1:
+			for i in nx + 1:
+				var x := ar.position.x + ar.size.x * i / nx
+				var z := ar.position.y + ar.size.y * j / nzz
+				var kenar := minf(minf(i, nx - i) / 3.0, minf(j, nzz - j) / 1.0)
+				var tepe := 0.5 - 0.5 * cos(TAU * i / 4.0)
+				var g := nz.get_noise_2d(x * 5.0, z * 5.0)
+				sb.set_color(Color("5a4632").lightened(0.16 * tepe).darkened(0.12 + 0.3 * absf(g)))
+				sb.add_vertex(Vector3(x + 0.05 * g, _zemin(x, z) + lerpf(-0.12, 0.05 + 0.13 * tepe + 0.05 * g, clampf(kenar, 0.0, 1.0)), z + 0.2 * g))
+		for j in nzz:
+			for i in nx:
+				var p := tb + j * (nx + 1) + i
+				for v: int in [p, p + nx + 1, p + 1, p + 1, p + nx + 1, p + nx + 2]:
+					sb.add_index(v)
+		tb += (nx + 1) * (nzz + 1)
+		for i in int(ar.size.x / ad):
+			var tur: String = ["lahana", "sogan", "bakla", "lahana", "sogan"][(i / 2) % 5]
+			var ara: float = {"lahana": 0.56, "sogan": 0.24, "bakla": 0.42}[tur]
+			var x := ar.position.x + ar.size.x * (i + 0.5) / int(ar.size.x / ad)
+			for k in int((ar.size.y - 1.2) / ara):
+				if rn.randf() < 0.13:
+					continue      # sökülmüş, çiğnenmiş
+				var z := ar.position.y + 0.6 + k * ara + rn.randf_range(-0.05, 0.05)
+				var b := rn.randf_range(0.8, 1.25)
+				(sx[tur] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3.ONE * b), Vector3(x + rn.randf_range(-0.05, 0.05), _zemin(x, z) + 0.15, z)))
+				(sr[tur] as Array).append(Color.WHITE.darkened(rn.randf() * 0.2))
+	sb.generate_normals()
+	var bm := StandardMaterial3D.new()
+	bm.vertex_color_use_as_albedo = true
+	bm.vertex_color_is_srgb = true
+	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bm.roughness = 1.0
+	bm.metallic_specular = 0.0
+	var bmi := MeshInstance3D.new()
+	bmi.name = "Bostan"
+	bmi.mesh = sb.commit()
+	bmi.material_override = bm
+	bmi.set_meta("no_walk", true)
+	add_child(bmi)
+	for tur: String in sx:
+		var mi := Scenery.scatter(self, Kir.sebze_ag(tur), sx[tur], sr[tur], Kir.cicek_mat())
+		mi.name = "Bostan_" + tur
+		mi.set_meta("no_walk", true)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Meyve ağaçları
+	var AGAC := load("res://scripts/level/bitki_kit.gd")
+	for t: Array in [["incir", [Vector2(-9.8, -114.8), Vector2(18.6, -103.5), Vector2(8.6, -128.0)]], ["zeytin", [Vector2(16.0, -110.6), Vector2(-15.5, -116.2), Vector2(-21.0, -119.0), Vector2(22.5, -114.0), Vector2(3.8, -143.0)]],
+			["nar", [Vector2(9.0, -99.2), Vector2(-8.6, -97.2), Vector2(-4.4, -127.5)]], ["dut", [Vector2(-18.0, -141.0), Vector2(24.0, -128.0)]]]:
+		var xf: Array = []
+		var rk: Array = []
+		for p: Vector2 in t[1]:
+			var b := rn.randf_range(0.8, 1.1)
+			xf.append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3(b, b * rn.randf_range(0.9, 1.08), b)), Vector3(p.x, _zemin(p.x, p.y) - 0.08, p.y)))
+			rk.append(Color.WHITE.darkened(rn.randf() * 0.16))
+		var ami := Scenery.scatter(self, AGAC.agac(t[0], 1), xf, rk)
+		ami.set_meta("no_walk", true)
+		ami.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	# Mahalle kilisesi: tuğla-taş gövde, kiremit çatıdan yükselen pencereli kasnak ve kurşun kubbe
+	var kc := Vector2(-13.5, -131.0)
+	var ky := _zemin(kc.x, kc.y)
+	var kyaw := 0.42
+	var kb := Basis(Vector3.UP, kyaw)
+	var km := Vector3(kc.x, ky, kc.y)
+	var gov := Props.solid(self, Vector3(8.0, 7.2, 10.0), km + Vector3(0, 3.0, 0), Color.WHITE)
+	gov.rotation.y = kyaw
+	Props.set_pattern(gov, Color("fff0e6"), "brick")
+	gov.set_meta("facade", true)
+	_d.at(km + kb * Vector3(0, 0, 5.0), kyaw)
+	Cephe.kilise(_d, rn, 8.0, 6.6, 1.5, 2.4)
+	_ic.append([_d._frame * Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.022)), 1.5, 2.4, 0.0, 1, 11])
+	for s: float in [-1.0, 1.0]:
+		_d.at(km + kb * Vector3(s * 4.0, 0, 0), kyaw + s * PI * 0.5)
+		for y: float in [1.35, 2.75, 4.15, 5.55]:
+			Cephe.kusak(_d, rn, -4.95, 4.95, y, 4)
+		for x: float in [-2.6, 0.0, 2.6]:
+			Cephe.kemerli(_d, rn, x, 3.0, 0.62, 1.2)
+		_d.box(Vector3(10.2, 0.2, 0.36), Vector3(0, 6.5, 0.1), Cephe.TAS)
+	_d.at(km, kyaw)
+	_d.prism(Vector3(8.7, 1.25, 10.7), Vector3(0, 7.2, 0), Color("a8583a"))
+	_d.at(km + Vector3(0, 6.7, 0), kyaw)
+	Cephe.kubbe(_d, rn, 2.25)
+	# Uzak ev kümesi (şehrin kendi ev kiti, sade katman)
+	var eski := IstSehir.v2
+	IstSehir.v2 = true
+	var ev: Array = IstEvler.ornekler(1) + IstEvler.ornekler(2)
+	var i_ev := 0
+	for e: Array in [[Vector2(14.5, -130.0), Vector2(-0.6, 1.0)], [Vector2(21.5, -134.5), Vector2(-0.35, 1.0)], [Vector2(7.6, -139.0), Vector2(-0.25, 1.0)], [Vector2(-1.6, -149.0), Vector2(0.1, 1.0)],
+			[Vector2(-23.5, -127.0), Vector2(1.0, 0.8)], [Vector2(15.5, -147.0), Vector2(-0.3, 1.0)], [Vector2(-11.0, -152.0), Vector2(0.3, 1.0)], [Vector2(27.0, -120.0), Vector2(-1.0, 0.4)]]:
+		var m := MeshInstance3D.new()
+		m.name = "UzakEv"
+		m.mesh = IstEvler.mesh(ev[(i_ev * 5 + 2) % ev.size()], "sira", 1)
+		var p: Vector2 = e[0]
+		var y: Vector2 = e[1]
+		m.transform = Transform3D(Basis(Vector3.UP, atan2(y.x, y.y)), Vector3(p.x, _zemin(p.x, p.y) - 0.1, p.y))
+		m.set_meta("no_walk", true)
+		add_child(m)
+		i_ev += 1
+	IstSehir.v2 = eski
+	# Bostan kapısında yüklü kağnı
+	if GModel.var_mi("kagni2"):
+		GModel.koy(self, "kagni2", Vector3(-4.7, _zemin(-4.7, -101.8), -101.8), 14.0, {"uyum": "olcek", "olcek": 3.1 / maxf(0.01, GModel.kutu("kagni2").size.z)})
+	Kir.ortu(self, Rect2(-24.0, -112.5, 48.0, 18.0), _zemin(0, -100.0) - 0.01, 3112, func(x: float, z: float) -> bool:
+		return absf(x - float(yol.call(z))) > 2.2 and not Rect2(-20.8, -111.4, 12.0, 14.2).has_point(Vector2(x, z)), 1.6)
+
+
+## Bölüm 26'da caddenin ardında yer yoktu: gökyüzünün mor alt yarısı düz bir deniz gibi görünüyor, uzak evler onun üstünde
+## yüzüyordu. Şehrin tepelerine yükselen toprak ve otluk, üstünde seyrek evler, serviler, zeytinler.
+func _ova() -> void:
+	var mat: ShaderMaterial = ZEMIN.kopya("sehir")
+	mat.set_shader_parameter("ipucu", Color("857f58"))
+	var zl: Array[float] = [-93.8, -95.0, -96.5, -98.5]
+	while zl[-1] > -345.0:
+		zl.append(zl[-1] - lerpf(3.0, 9.0, clampf((-zl[-1] - 98.0) / 200.0, 0.0, 1.0)))
+	const N := 72
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z: float in zl:
+		for i in N + 1:
+			var u := lerpf(-1.0, 1.0, float(i) / N)
+			var x := signf(u) * (absf(u) * 70.0 + pow(absf(u), 3.0) * 150.0)
+			st.set_color(Color.WHITE)
+			st.add_vertex(Vector3(x, _zemin(x, z) - (0.02 if z > -94.0 else 0.0), z))
+	for j in zl.size() - 1:
+		for i in N:
+			var q := j * (N + 1) + i
+			for k: int in [q, q + N + 1, q + 1, q + 1, q + N + 1, q + N + 2]:
+				st.add_index(k)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "SehirOvasi"
+	mi.mesh = st.commit()
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	add_child(mi)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 2609
+	var dolu: Array[Vector2] = []
+	var bos := func(p: Vector2, r: float) -> bool:
+		return not dolu.any(func(q: Vector2) -> bool: return q.distance_to(p) < r)
+	# Evler: şehrin ev kiti, öbek öbek (her örnek bir çizim)
+	var eski := IstSehir.v2
+	IstSehir.v2 = true
+	var ev: Array = IstEvler.ornekler(1) + IstEvler.ornekler(2)
+	for t in 5:
+		var xf: Array = []
+		for k in 40:
+			var p := Vector2(rn.randf_range(-105.0, 105.0), rn.randf_range(-158.0, -245.0))
+			if xf.size() >= 9 or not bos.call(p, 11.0):
+				continue
+			dolu.append(p)
+			xf.append(Transform3D(Basis(Vector3.UP, atan2(-p.x * 0.6, 60.0) + rn.randf_range(-0.5, 0.5)), Vector3(p.x, _zemin(p.x, p.y) - 0.35, p.y)))
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = IstEvler.mesh(ev[(t * 7 + 3) % ev.size()], "sira", 1)
+		mm.instance_count = xf.size()
+		for i in xf.size():
+			mm.set_instance_transform(i, xf[i])
+		var em := MultiMeshInstance3D.new()
+		em.name = "TepeEvleri"
+		em.multimesh = mm
+		em.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		em.set_meta("no_walk", true)
+		add_child(em)
+	IstSehir.v2 = eski
+	var AGAC := load("res://scripts/level/bitki_kit.gd")
+	for t: Array in [["servi", 26], ["zeytin", 22], ["incir", 12]]:
+		var xf: Array = []
+		var rk: Array = []
+		for k in 160:
+			var p := Vector2(rn.randf_range(-100.0, 100.0), rn.randf_range(-140.0, -250.0))
+			if xf.size() >= int(t[1]) or (absf(p.x) < 28.0 and p.y > -156.0) or not bos.call(p, 6.0):
+				continue
+			dolu.append(p)
+			var b := rn.randf_range(0.75, 1.15)
+			xf.append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU).scaled(Vector3(b, b * rn.randf_range(0.9, 1.1), b)), Vector3(p.x, _zemin(p.x, p.y) - 0.1, p.y)))
+			rk.append(Color.WHITE.darkened(rn.randf() * 0.2))
+		var am := Scenery.scatter(self, AGAC.agac(t[0], 2), xf, rk)
+		am.set_meta("no_walk", true)
+		am.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

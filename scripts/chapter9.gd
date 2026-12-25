@@ -436,7 +436,8 @@ func _offer(npc: String, auto: int) -> void:
 	if c == 0:
 		await _say(spk, "D9_%s_YES" % up)
 		await _accept_action(npc)
-		await _t("D9_T_%s_YES" % up)
+		if npc != "urban" or GameState.has_item("phone"):      # "hesap makinesi %1'de": telefonu olmayan söylemez
+			await _t("D9_T_%s_YES" % up)
 		_set_outcome(RESULT[npc])
 	else:
 		_declined[npc] = true
@@ -584,11 +585,11 @@ func _gate(auto: int) -> void:
 func _cube_back() -> void:
 	if GameState.given_to("cube") != "guards":
 		return
+	GameState.flags["cube_one_face"] = true                        # model bundan sonra bir yüzü tamam (EsyaModel.kup)
 	huseyin.rig.hold_item(_item_model("cube"), false, false)       # küp Hüseyin'in elinde, "Al, kutun"
 	await _say("SPK_HUSEYIN", "D9_HU_CUBE_BACK")
 	await _say("SPK_HASAN", "D9_HA_CUBE_BACK")
 	if GameState.gain("cube", "cube_back_9"):
-		GameState.flags["cube_one_face"] = true
 		await _take_from(huseyin, _item_model("cube"), "cube")
 		await _t("D9_T_CUBE_BACK")
 	else:
@@ -757,7 +758,10 @@ func _end_chapter() -> void:
 func _farewell() -> void:
 	await hud.fade_to(1.0, 0.6)
 	var key := "UI_CH9_END_" + _outcome.replace(".", "_")
-	await hud.card([[tr(key), 30, Color("f2e6c9")], [tr(key + "_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.6)
+	var alt := tr(key + "_SUB")
+	if _outcome == "9.2" and not GameState.has_item("phone"):
+		alt = alt.get_slice(". ", 0).trim_suffix(".") + "."      # "Hesap makinesi %1.": yalnız telefonu olana
+	await hud.card([[tr(key), 30, Color("f2e6c9")], [alt, 20, Color(1, 1, 1, 0.7)]], 2.6)
 	hud.clear_card()
 
 

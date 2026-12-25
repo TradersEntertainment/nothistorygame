@@ -723,11 +723,15 @@ func _fall_in() -> void:
 	_falling = false
 
 
-## Bakışı yumuşakça noktaya çevirir (farenin o sıradaki hareketine eklenir); nokta zaten görüşteyse dokunmaz
-func _bak(p: Vector3, secs := 0.7) -> void:
+## Bakışı yumuşakça noktaya çevirir (farenin o sıradaki hareketine eklenir); nokta zaten görüşteyse dokunmaz.
+## kilitli: ardından bakış kilitli kalacak, her durumda tam noktaya (yükseliş açısı da) çevrilir
+func _bak(p: Vector3, secs := 0.7, kilitli := false) -> void:
 	var to := p - player.global_position
 	var turn := wrapf(atan2(-to.x, -to.z) - player.rotation.y, -PI, PI)
-	if absf(turn) < 0.6:
+	if kilitli:
+		create_tween().tween_property(player.camera, "rotation:x", atan2(to.y - player.eye_height, Vector2(to.x, to.z).length()), secs) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	elif absf(turn) < 0.6:
 		return
 	var son := {"e": 0.0}
 	var tw := create_tween()
@@ -1183,6 +1187,9 @@ func _slope() -> void:
 	await hud.say("SPK_TOLGA", "D35O_T_SLOPE")
 	phase = "slope"
 	player.frozen = true
+	# Konuşma bakışı Urban'a çevirip orada bırakıyordu: 30 sn boyunca konvoy sağ kenarda, ibre Urban'ın yüzünde, gelen
+	# Karaca Bey görüş dışında kalıyordu
+	_bak(_gy(Vector3(0, 0, 70)) + Vector3(0, 1.0, 0), 0.7, true)
 	balance.visible = true
 	balance.show_keys = false
 	balance.value = 0.0
@@ -1254,7 +1261,7 @@ func _slope() -> void:
 				if not near:      # süre doldu: ip onu kazığa çeker (nerede duruyorsa orada donup kalıyordu)
 					var yer := _gy(ThraceRoad.POST2 + Vector3(0.8, 0, -1.0)) + Vector3(0, 0.05, 0)
 					create_tween().tween_property(player, "global_position", yer, clampf(player.global_position.distance_to(yer) / 8.0, 0.3, 1.2))
-				_bak(Vector3(0, 0, 76.0))      # bundan sonra yine kilitli: konvoya dönük olsun
+				_bak(_gy(Vector3(0, 0, 76.0)) + Vector3(0, 1.0, 0), 0.7, true)      # bundan sonra yine kilitli: konvoya dönük olsun
 				hud.set_prompt("")
 				Audio.sfx("ship_haul", -6.0, 1.1)
 		else:
@@ -1311,7 +1318,6 @@ func _post_pos() -> Vector3:
 	return _gy(ThraceRoad.POST1 if _post == 1 else ThraceRoad.POST2)
 
 
-const AT_DUR := 51.5           # Karaca Bey'in atı burada durur: Urban'ın karşısı, kilitli oyuncunun görüşünde
 
 var _yokus_t := 0.0
 var _karaca_gecti := false
@@ -1321,6 +1327,7 @@ var _karaca_durur := false     # sohbet bitene dek Urban'ın karşısında bekle
 var _urktu := false
 var _at: Horse
 var _at_z := 0.0
+var _at_dur := 51.5            # atın durduğu yer: Urban'ın karşısı, kazık başında kilitli oyuncunun görüşünde
 var _at_v := 0.0
 
 
@@ -1337,6 +1344,7 @@ func _karaca() -> void:
 	_at_z = 95.0
 	_at_v = 4.0
 	_karaca_durur = true
+	_at_dur = 51.5 if _yokus_t < 12.0 else 57.5      # ertesi gün yeniden geldiyse sohbet ikinci kazıkta biter
 	_karaca_soz = false
 	_karaca_no += 1
 	_at_adim(0.0)
@@ -1369,7 +1377,7 @@ func _karaca_konus() -> void:
 func _at_adim(dt: float) -> void:
 	var hedef := 4.0
 	if _karaca_durur:
-		hedef = clampf((_at_z - AT_DUR) * 0.7, 0.0, 4.0)
+		hedef = clampf((_at_z - _at_dur) * 0.7, 0.0, 4.0)
 		if hedef < 0.3:
 			hedef = 0.0
 	_at_v = move_toward(_at_v, hedef, dt * 3.0)

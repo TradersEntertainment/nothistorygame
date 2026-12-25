@@ -460,7 +460,7 @@ func _kadri_to_fire(i: int) -> void:
 		var tw := create_tween()          # ateşe yürür (yerinde beliriyordu)
 		tw.tween_property(k, "global_position", to, 0.05 if Handover.instant() else clampf(k.global_position.distance_to(to) / 1.6, 0.6, 4.0))
 		tw.tween_callback(k.face_toward.bind(_gy(f)))
-		k.hold_item(Items.build("thermos"))
+		k.hold_item(Items.build("thermos"), false, false)
 		kadri_fire = true
 		return
 

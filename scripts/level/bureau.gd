@@ -3019,7 +3019,7 @@ func _rb_appeals() -> void:
 
 
 func _rb_display() -> void:
-	_say(_next("bur_display", ["BUR_DISPLAY", "BUR_DISPLAY_2"]))
+	_say(_next("bur_display", ["BUR_DISPLAY", "BUR_DISPLAY_2", "BUR_GHOST", "BUR_GHOST_3"]))
 	Audio.sfx("radio_beep", -12.0)
 
 
@@ -4638,7 +4638,8 @@ var _amb_bub_on := false     # atışma yazısı gösterilmeli mi (uzaklık ayr�
 const AMB_YAZI_EN := 7.0     # bu uzaklıktan ötede yazı gizli, ses sürer
 var _amb_who: Person
 var _amb_looked: Array = []  # bakışı karşısındakine çevrilenler (atışma bitince serbest)
-var _wait_said := false      # bekleme salonuna ilk girişte Nihat'ın açıklaması (ziyaret başına bir kez)
+var _wait_said := false      # şu an salonda ve söz söylendi (çıkınca sıfırlanır)
+var _wait_n := 0      # bekleme salonuna ilk girişte Nihat'ın açıklaması (ziyaret başına bir kez)
 
 
 func _amb_setup() -> void:
@@ -4816,14 +4817,18 @@ func _amb_quiet() -> void:
 
 
 ## Bekleme salonu = Tarihe İtiraz Birimi. Kullanıcı: "tarihi figürler neden sıra bekliyor, açık ve net değil".
-## Duvarda birimin levhası; Nihat salona ilk girişinde ne olduğunu söyler (ziyaret başına bir kez, yalnız Nihat).
+## Duvarda birimin levhası; Nihat salona girince ne olduğunu söyler (yalnız Nihat). Bölüm 3'te her yeni girişte sıradaki
+## açıklama (üç tane, sonra susar): ikinci ve üçüncüsü hiç duyulmuyordu. Sonraki bölümlerde ziyaret başına bir kez.
 func _wait_check(pp: Vector3) -> void:
-	if _wait_said or pp.x > -3.0 or pp.z > -3.6 or pp.z < -11.4:
+	if pp.x > -1.8 or pp.z > -2.4 or pp.z < -12.6:
+		_wait_said = false      # salondan çıktı (sınırda gidip gelmek yeni giriş sayılmaz)
+	if _wait_said or _wait_n >= (3 if _fg_tier() == 1 else 1) or pp.x > -3.0 or pp.z > -3.6 or pp.z < -11.4:
 		return
 	if player.hand_style != "nihat" or _fg_busy or (hud != null and hud.line_open):
 		return
 	_wait_said = true
-	_say("BUR_WAIT_N_%d" % _fg_tier(), 7.0)
+	_wait_n += 1
+	_say("BUR_WAIT_N_%d" % (_wait_n if _fg_tier() == 1 else _fg_tier()), 7.0)
 
 
 func _wait_sign() -> void:
@@ -4851,9 +4856,14 @@ const _FG_T1 := {"nap": ["BUR_FG_NAP_1", "@", "BUR_FG_NAP_2"], "hit": ["BUR_FG_H
 	"cae": ["BUR_FG_CAE_1", "@", "BUR_FG_CAE_2"], "shk": ["BUR_FG_SHK_1", "@", "BUR_FG_SHK_2"]}
 
 
+## Bölüm 3'te söylenmeyenler: kuşatmayı ya da Tolga'nın yolculuğunu anar (daha olmadı)
+const _FG_SONRA := ["NAP_V2_2", "EIN_V3_1", "GUI_V3_2", "POL_V2_1", "GAL_V2_2", "CUR_V2_2", "MOZ_V2_2", "SIN_V2_1", "NAS_V2_2",
+	"GAG_V2_2"]
+
+
 func _fg_lines(id: String) -> Array:
 	var up := id.to_upper()
-	var t1: Array = _FG_T1.get(id, [])
+	var t1: Array = (_FG_T1.get(id, []) as Array).duplicate()      # sabit dizi: sonuna eklenir
 	if t1.is_empty():
 		for i in range(1, 4):
 			var k := "BUR_FG_%s_%d" % [up, i]
@@ -4862,12 +4872,22 @@ func _fg_lines(id: String) -> Array:
 	var out: Array = []
 	for t in range(_fg_tier(), 1, -1):
 		for i in range(1, 3):
-			out.append("BUR_FG_%s_V%d_%d" % [up, t, i])
+			var kv := "BUR_FG_%s_V%d_%d" % [up, t, i]
+			if tr(kv) != kv:      # altı konuğun ikinci ziyaret sözü yok: anahtarın adı yazılıyordu
+				out.append(kv)
+	if _fg_tier() == 1 and id != "hit":
+		# İlk ziyaretin sözleri bitince başa dönmez, ikinci ve üçüncünün sözleriyle sürer: Büro'da serbest gezilen tek
+		# bölüm bu, 80 söz pratikte duyulmuyordu (tes, edi, sok, dio, new, evl için böyle metin yok)
+		for t in [2, 3]:
+			for i in range(1, 3):
+				var k := "%s_V%d_%d" % [up, t, i]
+				if not (k in _FG_SONRA) and tr("BUR_FG_" + k) != "BUR_FG_" + k:
+					t1.append("BUR_FG_" + k)
 	return out + t1
 
 
 func _fg_talk(id: String) -> void:
-	if _fg_busy:
+	if _fg_busy or (hud != null and hud.line_open):      # konuşma sürerken ağzı oynuyor, sesi gelmiyordu
 		return
 	var n := _count("bur_fg_" + id) + 1
 	_cycles["bur_fg_" + id] = n

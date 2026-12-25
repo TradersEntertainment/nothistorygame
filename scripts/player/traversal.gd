@@ -44,6 +44,7 @@ var _was_floor := true
 var _last_floor := Vector3.ZERO
 var _last_inside := Vector3.ZERO
 var _was_inside := false
+var _onceki_yer := Vector3.INF
 var _phase := 0.0
 var _hand_sign := 1.0
 var _hands: Array[Node3D] = []
@@ -216,7 +217,7 @@ func _grab(hit: Dictionary) -> bool:
 			var hint := TranslationServer.translate("UI_CLIMB_HINT_PAD" if GameState.pad else "UI_CLIMB_HINT")
 			hud.set_prompt(hint)
 			Crowd.sonra(hud, 6.0, func():
-				if is_instance_valid(hud) and hud._prompt.text == hint:
+				if is_instance_valid(hud) and hud._istem_ham == hint:      # ekrandaki yazı atanmış tuşla değişmiş olabilir
 					hud.set_prompt(""))
 	return true
 
@@ -459,6 +460,11 @@ func _inside(pos: Vector3) -> bool:
 ## Çatıdayken ya da havadayken oyun alanının dışına çıkılmaz (yerde seviyenin kendi duvarları var).
 func _keep_inside() -> void:
 	var pos := p.global_position
+	# Bir karede 6 m'den çok yer değiştiren ışınlanmıştır: sınır yeni yerinden başlar (zemini yüksek parçaya ışınlanan
+	# oyuncu eski sınırın içine geri atılıyordu: 6b'de 440 m)
+	if _onceki_yer != Vector3.INF and Vector2(pos.x - _onceki_yer.x, pos.z - _onceki_yer.z).length() > 6.0:
+		_was_inside = false
+	_onceki_yer = pos
 	if _inside(pos):
 		_last_inside = pos
 		_was_inside = true
@@ -466,6 +472,7 @@ func _keep_inside() -> void:
 	if not _was_inside or (pos.y < ROOF_Y and state == ""):
 		return
 	p.global_position = Vector3(_last_inside.x, pos.y, _last_inside.z)
+	_onceki_yer = p.global_position
 	p.velocity.x = 0.0
 	p.velocity.z = 0.0
 

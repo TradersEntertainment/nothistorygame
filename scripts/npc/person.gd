@@ -1246,8 +1246,10 @@ func _process(delta: float) -> void:
 			chatting = false
 			rotation.y = lerp_angle(rotation.y, atan2(mv.x, mv.z), clampf(delta * 8.0, 0.0, 1.0))
 	var mouth_open := LipSync.mouth(_t, delta) if talking else (absf(sin(_t * 11.0)) * 0.7 if chatting else 0.0)
-	_mouth.scale.y = 0.22 * (1.0 + mouth_open * 2.8)
-	_mouth.scale.x = rig.mouth_x if rig else 1.0
+	# Değişmeyen ölçü yazılmaz (susan kişide dudak düğümü her kare iki kez yazılıyordu)
+	var dudak := Vector3(rig.mouth_x if rig else 1.0, 0.22 * (1.0 + mouth_open * 2.8), _mouth.scale.z)
+	if dudak != _mouth.scale:
+		_mouth.scale = dudak
 	# Dik dur: bir sahne karakteri yatırdıysa (look_at) biri takip edilirken yavaşça doğrulur.
 	# Küçük baş sallama (0.25 rad altı) bozulmaz.
 	if look_target and not _busy and (absf(rotation.x) > 0.25 or absf(rotation.z) > 0.25):
@@ -1308,7 +1310,8 @@ func _clear_way(delta: float) -> void:
 	# (17e: Vlad taburesinden kalkarken sevinçle sıçrayan Radu havada yana kaydı; CI "VISAUDIT float walking").
 	_cw_dt += delta
 	var mounted := false
-	var q: Node = get_parent()
+	# Kımıldamayan karede ata bakılmaz: yer değişimi iki hesapta da sıfırdır
+	var q: Node = get_parent() if gp != last or lp != _last_lpos else null
 	while q != null:
 		if q is Horse:
 			mounted = true
@@ -1918,7 +1921,8 @@ func equip(kind: String, shield_color := Color("7a2a24")) -> void:
 			Props.ball(st, 0.036, Vector3(0, sboy - 0.71, 0), Color("c9a24a"), Vector3(1, 1.15, 1), 10)
 			Props.cyl(st, 0.022, 0.05, Vector3(0, sboy - 0.76, 0), Color("c9a24a"), Vector3.ZERO, 10)
 			if bayrakli:
-				load("res://scripts/world/ist/kumas.gd").bayrak(st, Vector3(0, sboy - 0.79, 0), Vector3.BACK, 0.8, 0.56, shield_color, [], 8, "Sancak")
+				load("res://scripts/world/ist/kumas.gd").bayrak(st, Vector3(0, sboy - 0.79, 0), Vector3(1.0, 0, -0.35), 0.8, 0.56, shield_color, [], 8, "Sancak",
+						0.0, false, true)      # dışa-geriye uçar: sahne rüzgârıyla dönünce taşıyanın yüzünü örtüyordu (10h)
 			Props.strip_outlines(st)
 		"torch":
 			var tc := Node3D.new()

@@ -178,18 +178,19 @@ static func _dolas_ara(who: Node3D, from: Vector3, to: Vector3, ground: Callable
 	var bitti := {}
 	var acik := {}
 	var sira: Array[Vector2i] = [ilk]
+	var sira_f := PackedFloat64Array([Vector2(ilk - son).length()])      # HIZ: toplam değer (g + kuş uçuşu) saklı; her adımda bütün liste için yeniden hesaplanmaz
 	var say := 0
 	while not sira.is_empty() and say < dugum:
 		say += 1
 		var en := 0
 		var en_f := INF
-		for i in sira.size():
-			var f: float = float(g[sira[i]]) + Vector2(sira[i] - son).length()
-			if f < en_f:
-				en_f = f
+		for i in sira_f.size():
+			if sira_f[i] < en_f:
+				en_f = sira_f[i]
 				en = i
 		var u: Vector2i = sira[en]
 		sira.remove_at(en)
+		sira_f.remove_at(en)
 		if u == son:
 			break
 		bitti[u] = true
@@ -204,8 +205,12 @@ static func _dolas_ara(who: Node3D, from: Vector3, to: Vector3, ground: Callable
 					continue
 				var c: float = float(g[u]) + Vector2(dx, dz).length()
 				if c < float(g.get(v, INF)):
+					var top := c + Vector2(v - son).length()
 					if not g.has(v):
 						sira.append(v)
+						sira_f.append(top)
+					else:
+						sira_f[sira.find(v)] = top      # kapanmamış (bitti'de olmayan) düğüm hep listededir
 					g[v] = c
 					ata[v] = u
 	if not ata.has(son):
@@ -757,23 +762,41 @@ static var ROPE_BUKUM := not OS.has_environment("GDERI_HALATDOKU0")
 static var ROPE_DOKU := ROPE_BUKUM and not OS.has_environment("GDERI_HALATAG0")
 const ROPE_ADIM := 2.33      # dokunun bir boyu (bir kordonun yeri) / ip yarıçapı
 
+static var _boru_sira := {}      # HIZ: halka sayısı → üçgen sırası (yalnız halka sayısına bağlı)
+static var _boru_cs := PackedFloat64Array()      # yüzlerin cos'u, ardından sin'i
+
 static func _rope_boru(pts: Array, r: float, col: Color) -> ArrayMesh:
 	const YUZ := 8
+	if _boru_cs.is_empty():
+		var cs := PackedFloat64Array()
+		for k in YUZ + 1:
+			cs.append(cos(TAU * k / YUZ))
+		for k in YUZ + 1:
+			cs.append(sin(TAU * k / YUZ))
+		_boru_cs = cs
 	var hp := PackedVector3Array()
 	for i in pts.size() - 1:
 		var a: Vector3 = pts[i]
 		var b: Vector3 = pts[i + 1]
 		var m := maxi(1, int(ceil(a.distance_to(b) / 0.25)))
 		for k in m:
-			hp.append(a.lerp(b, float(k) / m))
+			if k < 2 or k == m - 1:      # HIZ: düz parçanın ortasındaki halkalar aynı doğru üstünde, aynı yönde: ilk ve son ara halka yeter
+				hp.append(a.lerp(b, float(k) / m))
 	hp.append(pts[-1])
 	var n := hp.size()
+	var kose := (n + 2) * (YUZ + 1)
 	var v := PackedVector3Array()
+	v.resize(kose)
 	var nr := PackedVector3Array()
+	nr.resize(kose)
 	var tg := PackedFloat32Array()
+	tg.resize(kose * 4)
 	var uv := PackedVector2Array()
+	uv.resize(kose)
 	var cl := PackedColorArray()
-	var ix := PackedInt32Array()
+	cl.resize(kose)
+	cl.fill(col)
+	var s := 0
 	var onceki := Vector3.ZERO
 	var yol := 0.0
 	# Uçlar yuvarlatılmış: baştan ve sondan birer dar halka
@@ -792,22 +815,34 @@ static func _rope_boru(pts: Array, r: float, col: Color) -> ArrayMesh:
 		var ust := yan.cross(t).normalized()
 		var uc := -1.0 if h == 0 else 1.0 if h == n + 1 else 0.0
 		var rr := r * (0.35 if uc != 0.0 else 1.0)
+		var tas := t * uc * r * 0.4
+		var egim := t * uc * 2.0
+		var boy := (yol + uc * r * 0.4) / (r * ROPE_ADIM)
 		for k in YUZ + 1:
-			var ang := TAU * k / YUZ
-			var d := yan * cos(ang) + ust * sin(ang)
-			v.append(p + d * rr + t * uc * r * 0.4)
-			nr.append((d + t * uc * 2.0).normalized())
-			var te := ust * cos(ang) - yan * sin(ang)
-			tg.append_array(PackedFloat32Array([te.x, te.y, te.z, 1.0]))
-			uv.append(Vector2(float(k) / YUZ, (yol + uc * r * 0.4) / (r * ROPE_ADIM)))
-			cl.append(col)
-	for h in n + 1:
-		for k in YUZ:
-			var q := h * (YUZ + 1) + k
-			ix.append_array(PackedInt32Array([q, q + 1, q + YUZ + 2, q, q + YUZ + 2, q + YUZ + 1]))
-	for uc in [0, (n + 1) * (YUZ + 1)]:      # uç kapakları
-		for k in range(1, YUZ - 1):
-			ix.append_array(PackedInt32Array([uc, uc + k + 1, uc + k] if uc == 0 else [uc, uc + k, uc + k + 1]))
+			var co := _boru_cs[k]
+			var si := _boru_cs[YUZ + 1 + k]
+			var d := yan * co + ust * si
+			v[s] = p + d * rr + tas
+			nr[s] = (d + egim).normalized()
+			var te := ust * co - yan * si
+			var q4 := s * 4
+			tg[q4] = te.x
+			tg[q4 + 1] = te.y
+			tg[q4 + 2] = te.z
+			tg[q4 + 3] = 1.0
+			uv[s] = Vector2(float(k) / YUZ, boy)
+			s += 1
+	if not _boru_sira.has(n):
+		var yeni := PackedInt32Array()
+		for h in n + 1:
+			for k in YUZ:
+				var q := h * (YUZ + 1) + k
+				yeni.append_array(PackedInt32Array([q, q + 1, q + YUZ + 2, q, q + YUZ + 2, q + YUZ + 1]))
+		for uc in [0, (n + 1) * (YUZ + 1)]:      # uç kapakları
+			for k in range(1, YUZ - 1):
+				yeni.append_array(PackedInt32Array([uc, uc + k + 1, uc + k] if uc == 0 else [uc, uc + k, uc + k + 1]))
+		_boru_sira[n] = yeni
+	var ix: PackedInt32Array = _boru_sira[n]
 	var arr := []
 	arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = v
@@ -1295,6 +1330,17 @@ static func chain(parent: Node3D, a: Vector3, b: Vector3, sag := 0.1, link := 0.
 static func chain_to(mmi: MultiMeshInstance3D, pts: Array) -> void:
 	if not is_instance_valid(mmi) or pts.size() < 2:
 		return
+	# HIZ: noktalar değişmediyse (rope_to gibi) bakla bakla yeniden dizilmez: duran zincir her karede baştan diziliyordu
+	var last: Array = mmi.get_meta("chain_pts", [])
+	if last.size() == pts.size():
+		var same := true
+		for i in pts.size():
+			if (last[i] as Vector3).distance_squared_to(pts[i]) > 0.000004:      # 2 mm
+				same = false
+				break
+		if same:
+			return
+	mmi.set_meta("chain_pts", pts.duplicate())
 	var link: float = mmi.get_meta("chain", 0.09)
 	var gap := link * 1.12
 	var total := 0.0

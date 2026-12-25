@@ -567,12 +567,17 @@ static func kur(root: Node3D, cami: bool) -> void:
 	_zemin(root)
 	for sx: float in [-1.0, 1.0]:
 		_yan(root, sx)
+		LoadingScreen.nabiz("ayasofya_model")
 	for sz: float in [-1.0, 1.0]:
 		_uc(root, sz)
+		LoadingScreen.nabiz("ayasofya_model")
 	_kule(root)
+	LoadingScreen.nabiz("ayasofya_model")
 	_kubbe(root)
+	LoadingScreen.nabiz("ayasofya_model")
 	_apsis(root, cami)
 	_narteks(root)
+	LoadingScreen.nabiz("ayasofya_model")
 	if not cami:
 		_templon(root)
 		_ambon(root)

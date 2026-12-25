@@ -525,7 +525,9 @@ static func _tool_pose(who: Node3D, t: Node3D) -> void:
 		if t.has_meta("tool_aim_world"):
 			aim = who.to_local(aim)
 		var line := _tool_line(kind, ph, aim, t.get_meta("tool_ram", false))
-		var a := who.to_global(line[0])
+		var ucu: Vector3 = line[0]
+		ucu.z = maxf(ucu.z, float(t.get_meta("tool_on_z", 0.0)))      # öne eğilenin karnı sapın ucunu ve elleri yutmasın (GDeri._iki_el_on ölçer)
+		var a := who.to_global(ucu)
 		var b := who.to_global(line[1])
 		z = b - a
 		if z.length() < 0.05:

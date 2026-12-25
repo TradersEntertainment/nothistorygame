@@ -35,6 +35,10 @@ static func rock_material() -> StandardMaterial3D:
 			_rock_mat.albedo_texture = _kaya_doku()
 			_rock_mat.uv1_triplanar = true
 			_rock_mat.uv1_scale = Vector3.ONE * 1.7
+			# Pürüz: yüzü cilalı plastik gibi dümdüz ışık alıyordu
+			_rock_mat.normal_enabled = true
+			_rock_mat.normal_texture = _kaya_puruz()
+			_rock_mat.normal_scale = 1.0
 	return _rock_mat
 
 
@@ -67,6 +71,32 @@ static func _kaya_doku() -> Texture2D:
 	return ImageTexture.create_from_image(im)
 
 
+## Kayanın pürüzü (normal haritası): iri girinti, ince tane, yarık
+static func _kaya_puruz() -> Texture2D:
+	var nz := FastNoiseLite.new()
+	nz.seed = 9
+	nz.frequency = 0.018
+	nz.fractal_octaves = 5
+	var a := nz.get_seamless_image(256, 256)
+	nz.seed = 33
+	nz.frequency = 0.09
+	nz.fractal_octaves = 3
+	var b := nz.get_seamless_image(256, 256)
+	a.convert(Image.FORMAT_L8)
+	b.convert(Image.FORMAT_L8)
+	var da := a.get_data()
+	var db := b.get_data()
+	for i in da.size():
+		var v := 40 + int(da[i]) / 2 + int(db[i]) / 3
+		v -= maxi(0, 26 - absi(int(da[i]) - 118) * 5)      # yarık
+		da[i] = clampi(v, 0, 255)
+	var im := Image.create_from_data(256, 256, false, Image.FORMAT_L8, da)
+	im.convert(Image.FORMAT_RGBA8)
+	im.bump_map_to_normal_map(7.0)
+	im.generate_mipmaps(true)
+	return ImageTexture.create_from_image(im)
+
+
 static func _yontma_kaya(seed: int, kutu: AABB) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 700 + seed
@@ -92,9 +122,9 @@ static func _yontma_kaya(seed: int, kutu: AABB) -> ArrayMesh:
 			var c := d.dot(p.normal)
 			if c > 0.05:
 				var h := p.d / c
-				var k := clampf(0.5 + 0.5 * (r - h) / 0.1, 0.0, 1.0)      # aşınmış kenar
-				r = lerpf(r, h, k) - 0.1 * k * (1.0 - k)
-		vs[i] = d * r * (1.0 + 0.05 * nz.get_noise_3dv(d * 2.0) + 0.025 * nz.get_noise_3dv(d * 6.0))
+				var k := clampf(0.5 + 0.5 * (r - h) / 0.055, 0.0, 1.0)      # aşınmış kenar (0,1 patates gibi yuvarlıyordu)
+				r = lerpf(r, h, k) - 0.055 * k * (1.0 - k)
+		vs[i] = d * r * (1.0 + 0.07 * nz.get_noise_3dv(d * 2.0) + 0.05 * nz.get_noise_3dv(d * 6.0))
 		ab = AABB(vs[i], Vector3.ZERO) if i == 0 else ab.expand(vs[i])
 	for i in vs.size():
 		vs[i] = kutu.position + (vs[i] - ab.position) / ab.size * kutu.size

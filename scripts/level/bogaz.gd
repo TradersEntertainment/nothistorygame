@@ -156,7 +156,7 @@ func _ground() -> void:
 		return ground_y(x, minf(z, -16.2))
 	# Yamaç katıdır: iskeleden, kuleden ya da rıhtımın arkasından düşen yamaca basar (eskiden yalnız görüntüydü,
 	# içinden geçilip haritanın altına düşülüyordu)
-	load("res://scripts/level/zemin.gd").yore("kiyi", self, {"su_y": 0.0})      # ZEMİN: yöre paleti, kıyı bantları
+	load("res://scripts/level/zemin.gd").yore("kiyi", self, {"su_y": 0.0, "cakil_carpan": 0.4})      # ZEMİN: yöre paleti, kıyı bantları
 	var slope := LowPoly.terrain(-260.0, 260.0, -260.0, -15.0, 52, 30, hf, cf)
 	add_child(slope)
 	LowPoly.solid(slope)
@@ -330,7 +330,8 @@ func _rihtim_dolgu() -> void:
 	Moloz.serp(self, dip, rn, "DikmeDibi")
 	# Kireç öbeği: harç karanın yanında; küreği saplı, yanında dolu çuval ve kireç fıçıları, su fıçısı
 	var kp := Vector3(1.3, QUAY_Y, -8.6)
-	Moloz.dolgu(self, kp, 1.15, 0.46, Color("cfc8b6"), 9, 3356)
+	Kit.kum_yigini(self, kp, 1.35, 0.52, Color("cfc8b6"), 3356)
+	Kit.lekeler(self, [[kp + Vector3(0.15, 0.014, 0.1), Vector2(4.2, 3.6), Color(0.8, 0.77, 0.69, 0.7), 0.6]])
 	Mutfak.kati(self, Vector3(1.6, 0.4, 1.6), kp + Vector3(0, 0.2, 0))
 	Mutfak.fici(self, kp + Vector3(1.75, 0, -0.55), 20.0)
 	Mutfak.fici(self, kp + Vector3(2.3, 0, 0.25), 95.0)
@@ -496,7 +497,7 @@ func _rihtim_yolu(izler: Array) -> void:
 	for k in 2:
 		var h: Vector3 = HARC[k]
 		var q: Vector3 = KUM[k]
-		Moloz.dolgu(sn, q, 1.2, 0.62, Color("b39a6c"), 0, 3420 + k)
+		Kit.kum_yigini(sn, q, 1.5, 0.68, Color("bfa676"), 3420 + k)
 		Mutfak.kati(sn, Vector3(1.6, 0.5, 1.6), q + Vector3(0, 0.25, 0))
 		izler.append([q + Vector3(0.1, 0.015, 0.4), Vector2(4.4, 3.6), Color(0.66, 0.56, 0.38, 0.75), 0.4])
 		izler.append([h + Vector3(0.0, 0.016, 0.3), Vector2(3.0, 2.2), Color(0.74, 0.71, 0.64, 0.6), 0.0])

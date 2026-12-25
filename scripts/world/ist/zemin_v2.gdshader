@@ -50,12 +50,14 @@ varying vec3 wpos;
 varying vec3 wnor;
 varying float ly;
 varying vec2 lxz;
+varying float uc;                   // sur dibi eteğinin dış ucu (UV2.x: 0 gövde … 1 uç); öbür ağlarda 0
 uniform float dik_yan = 0.0;
 // Yakında el boyaması toprak/çakıl/kuru ot dokusu ve kabartması (ortak zeminle aynı dizi; v2 yalnız gürültüyle boyanıyordu)
 uniform sampler2DArray d_renk : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2DArray d_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float doku_var = 0.0;
 uniform float doku_kabartma = 0.9;
+uniform float ova_ot = 0.0;       // açık ovada ezilmeden kalmış ot adaları (zemin_isik.gd; sokakta 0)
 uniform vec3 gok = vec3(0.0);     // alacakaranlıkta gökten ek pay (byz_city.zemin_gok)
 
 float lum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
@@ -87,6 +89,7 @@ void vertex() {
 	wnor = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	ly = VERTEX.y;
 	lxz = VERTEX.xz;
+	uc = UV2.x;
 }
 
 // iki ölçekte, döndürülmüş örnek (yalnız yumuşak kanallar R, G)
@@ -115,7 +118,7 @@ vec3 dokuntu(vec3 c, vec2 p, float dist, float ciplak, float kume, float isik) {
 	vec2 f = fract(g) - 0.5 + (fract(h * vec2(37.0, 91.0)) - 0.5) * 0.35;
 	vec2 q = vec2(f.x * y.x - f.y * y.y, f.x * y.y + f.y * y.x) * vec2(2.1, 5.0);
 	float r = length(q);
-	float iz = step(0.62 - 0.35 * kume, h) * ciplak * son;
+	float iz = step(0.76 - 0.36 * kume, h) * ciplak * son;
 	c *= 1.0 - 0.17 * (1.0 - smoothstep(0.45, 0.80, r)) * iz;
 	c *= 1.0 + 0.16 * smoothstep(0.62, 0.85, r) * (1.0 - smoothstep(0.85, 1.12, r)) * smoothstep(-0.1, 0.4, q.y) * iz;
 	// ince taş: hücre başına bir, boy ve ton rastgele, alt yanında gölge
@@ -126,7 +129,7 @@ vec3 dokuntu(vec3 c, vec2 p, float dist, float ciplak, float kume, float isik) {
 	float ry = 0.05 + 0.13 * h2 * h2;
 	float var = step(0.80 - 0.25 * kume, h) * son * (0.35 + 0.65 * ciplak);
 	c *= 1.0 - 0.35 * (1.0 - smoothstep(ry, ry + 0.07, length(f - vec2(0.03, 0.045)))) * var;
-	c = mix(c, vec3(0.31, 0.28, 0.225) * isik * (0.65 + 0.7 * fract(h * 31.0)), (1.0 - smoothstep(ry - 0.02, ry + px * 2.0, length(f))) * var * 0.9);
+	c = mix(c, vec3(0.35, 0.32, 0.265) * isik * (0.70 + 0.7 * fract(h * 31.0)), (1.0 - smoothstep(ry - 0.02, ry + px * 2.0, length(f))) * var * 0.9);
 	// saman: öbek öbek ince çizgi
 	g = p / 0.38; h = kh(floor(g) + 41.0); h2 = fract(h * 29.0);
 	y = normalize(vec2(h, h2) - 0.5 + 0.001);
@@ -141,6 +144,10 @@ void fragment() {
 		float tn = 1.0 - smoothstep(0.004, 0.014, fwidth(wpos.x) + fwidth(wpos.z));      // ince kırıntı yalnız yakında (uzakta titremesin)
 		float kir = dn(wpos.xz * 1.3) * 0.40 + dn(wpos.xz * 4.5 + 7.0) * 0.16 + dn(wpos.xz * 17.0) * 0.18 + mix(0.13, dn(wpos.xz * 58.0) * 0.26, tn);
 		if (wpos.y - doseme_y < 0.012 + 0.34 * smoothstep(0.30, 0.78, kir)) { discard; }
+	}
+	if (uc > 0.02) {      // eteğin ucu üçgen üçgen (testere dişi) bitiyordu: kırıntılanıp seyrelir
+		float ku = dn(wpos.xz * 1.1 + 3.0) * 0.42 + dn(wpos.xz * 3.7 + 11.0) * 0.26 + dn(wpos.xz * 14.0) * 0.20 + dn(wpos.xz * 47.0) * 0.12;
+		if (ku < mix(-0.15, 0.98, uc)) { discard; }
 	}
 	// ASCI 44: döküm yığınlarının dik yanında doku aşağı doğru sakız gibi uzuyordu: dik yüzde yükseklik de örneğe girer
 	vec2 p = (wpos.xz + wnor.xz * wpos.y * dik_yan * smoothstep(0.12, 0.42, 1.0 - wnor.y)) / olcek;
@@ -199,7 +206,10 @@ void fragment() {
 	vec3 ezik = mix(c_toprak.rgb * vec3(1.1, 1.03, 0.98), c_cakil.rgb * 0.92, 0.3) * (0.84 + 0.32 * Q.y) * (0.9 + 0.22 * O.x);
 	ezik = mix(ezik, c_kuru.rgb * 0.95, smoothstep(0.55, 0.8, W.x) * 0.3);
 	ezik = mix(ezik, c_camur.rgb * 1.3, smoothstep(0.62, 0.82, 1.0 - W.x) * 0.35);
-	topr = mix(topr, ezik, ciplak * 0.7);
+	// (ordugâhın önü tek ton koyu kahveydi) tozlu açık sırtlar ile nemli koyu çanaklar öbek öbek ayrılır
+	float toz = smoothstep(0.43, 0.60, O.x * 0.5 + Q.y * 0.3 + W.x * 0.2);
+	ezik = mix(ezik * vec3(0.80, 0.78, 0.77), mix(ezik * 1.30, c_kum.rgb * 0.88, 0.34), toz);
+	topr = mix(topr, ezik, ciplak * 0.8);
 
 	// ---- ot ↔ toprak sınırı: ipucunun yeşilliği + bükme + çiğnenme + öbekler
 	float otluk = yesil + bukme;
@@ -209,7 +219,8 @@ void fragment() {
 	otluk += smoothstep(0.62, 0.8, O.y) * 0.45 * (1.0 - acik * 0.55) * (1.0 - cignenme * 0.5);   // toprakta ot öbekleri
 	otluk -= smoothstep(0.25, 0.6, egim) * 0.9;                                  // dik yer: toprak/kaya
 	otluk -= ciplak * (0.85 - 0.35 * smoothstep(0.62, 0.85, O.y + (W.x - 0.5) * 0.4));       // v2: çıplak yerde ot yalnız kenar öbeklerinde
-	otluk += ciplak * 0.55 * smoothstep(0.6, 0.78, O.y * 0.55 + Q.y * 0.3 + W.x * 0.15);        // v2: ezilmemiş ot adaları
+	otluk += ciplak * 0.60 * smoothstep(0.55, 0.70, O.y * 0.55 + Q.y * 0.3 + W.x * 0.15);       // v2: ezilmemiş ot adaları
+	otluk += ciplak * ova_ot * smoothstep(0.54, 0.66, O.y * 0.55 + Q.y * 0.3 + W.x * 0.15);
 	float ot_m = smoothstep(0.44, 0.56, otluk);
 	ot_m = mix(yesil, ot_m, orta) * ot_carpan;
 	vec3 c = mix(topr, ot, ot_m);

@@ -362,25 +362,7 @@ func _floor_dokulu() -> void:
 	var rugs := [[Vector3(0, 0.012, 0.5), Vector2(9.0, 5.0)], [Vector3(-4.6, 0.014, 0), Vector2(5.0, 2.8)], [Vector3(4.6, 0.014, 0), Vector2(5.0, 2.8)]]
 	for r: Array in rugs:
 		var sz: Vector2 = r[1]
-		var m := MekanDoku.zemin(self, r[0], sz, "kilim", Color.WHITE, 1.0, 90.0)
-		# UV: u uzun kenar boyunca eni kadar karoyla, v en boyunca tek karo (bordür iki uzun kenarda)
-		var st := SurfaceTool.new()
-		st.create_from(m.mesh, 0)
-		var arr := (m.mesh as ArrayMesh).surface_get_arrays(0)
-		# yük altında yarım yüklenmiş kaynakta yüzey dizisi boş gelebilir (QA: tam136, tam139)
-		if arr.size() <= Mesh.ARRAY_VERTEX or not (arr[Mesh.ARRAY_VERTEX] is PackedVector3Array):
-			continue
-		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-		var uv := PackedVector2Array()
-		var c: Vector3 = r[0]
-		for v in vs:
-			var lz := v.z - c.z
-			var lx := v.x - c.x
-			uv.append(Vector2((lz + sz.x * 0.5) / sz.y, (lx + sz.y * 0.5) / sz.y))
-		arr[Mesh.ARRAY_TEX_UV] = uv
-		var am := ArrayMesh.new()
-		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-		m.mesh = am
+		MekanDoku.kilim(self, (r[0] as Vector3) * Vector3(1, 0, 1) + Vector3(0, 0.002, 0), sz, 90.0)      # bordürü dört kenarda, uçları saçaklı
 
 
 func _build_floor() -> void:
@@ -542,6 +524,8 @@ func _build_people() -> void:
 		"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")})
 	fatih.position = THRONE + Vector3(0, 0.7, -0.5)
 	fatih.scale = Vector3(1.08, 1.08, 1.08)
+	fatih.set_meta("el_tur", 3)      # bir eli kuşağında, öbürü salık; gövde hafif yana dönük (tahtın önünde dimdik, eller kavuşuk put gibiydi)
+	fatih.rotation.y = 0.24
 	# W19M onarım (Ö1): sunmaya gelen iç oğlanı tahttaki Sultan'ı yana itiyordu (Person yana çekilme): 12'de Fatih tahtın
 	# 0,74-0,80 m yanına kayıyor (mv1 s12n), sunuş yeri onu izleyince her sunuşta 0,36-0,47 m daha kayıyordu (r12n3); iç oğlanı
 	# Fatih'in sol yanında kalıp el arası 0,27-0,60 oluyordu. Sultan yerinden itilmez. GDERI_TAHTYER0=1: eski

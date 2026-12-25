@@ -1234,6 +1234,7 @@ func make_day() -> void:
 	for l in lights:
 		if l is OmniLight3D:
 			(l as OmniLight3D).light_energy = 0.0
+	Night.mesaleler(self, false)
 
 
 ## Urban'ın büyük topu yakından oynanacaksa (Bölüm 20o): döşemenin kenarlarına görünmez duvar, arkaya ip çit.

@@ -101,6 +101,8 @@ static func blocked(ch: Node3D, p: Vector3) -> bool:
 			continue
 		var inv: Transform3D = e[1]
 		var la: AABB = (e[2] as AABB).grow(-0.01)
+		if la.size.x <= 0.0 or la.size.y <= 0.0 or la.size.z <= 0.0:
+			continue          # 2 cm'den ince levha ve bez: içine girilmez (kutunun boyu eksiye düşüp günlüğe hata yazıyordu)
 		var inside := 0
 		for pt in pts:
 			var lp: Vector3 = inv * pt
@@ -482,6 +484,8 @@ static func on_mesh(ch: Node3D, p: Vector3) -> bool:
 	var pf := Engine.get_process_frames()
 	var kok: Node = tree.current_scene if tree.current_scene else tree.root
 	if f != _stand_frame or pf != _stand_pframe or kok.get_instance_id() != _stand_scene:
+		if _hazir_ag_ustunde(kok, p):
+			return true
 		_stand_frame = f
 		_stand_pframe = pf
 		_stand_scene = kok.get_instance_id()
@@ -508,6 +512,40 @@ static func on_mesh(ch: Node3D, p: Vector3) -> bool:
 		var la: AABB = e[2]
 		if la.has_point(inv * lo) and not la.has_point(inv * hi):
 			return true
+	return false
+
+
+## on_mesh'in kısa yolu: görünen ağ zemini aramasının hazır ızgarasındaki (_mz_*) adaylar aynı sınamadan geçer. Yalnız "evet"
+## kesindir (aday tam taramanın da listesine girerdi: atalarında kişi ve gizli düğüm yok); bulunamazsa bütün ağaç taranır.
+static func _hazir_ag_ustunde(kok: Node, p: Vector3) -> bool:
+	if _mz_list.is_empty() or _mz_sc != kok:
+		return false
+	var lo := p + Vector3(0, -0.04, 0)
+	var hi := p + Vector3(0, 0.25, 0)
+	for kume: Array in [_mz_idx.get(Vector2i(floori(p.x / _MZ_IDX), floori(p.z / _MZ_IDX)), _MZ_YOK),
+			_mz_idx_b.get(Vector2i(floori(p.x / 16.0), floori(p.z / 16.0)), _MZ_YOK), _mz_buyuk]:
+		for ei: int in kume:
+			var o = _mz_list[ei][1]
+			if o == null or not is_instance_valid(o):
+				continue
+			var m := o as MeshInstance3D
+			if m == null or m.mesh == null or not m.is_inside_tree():
+				continue
+			var gt := m.global_transform
+			var yer := m.get_aabb()
+			var ab := gt * yer
+			if ab.size.x > 40.0 or ab.size.z > 40.0 or p.x < ab.position.x or p.x > ab.end.x or p.z < ab.position.z or p.z > ab.end.z \
+					or lo.y > ab.end.y or lo.y < ab.position.y:
+				continue
+			var inv := gt.affine_inverse()
+			var la := yer.grow(0.02)
+			if not la.has_point(inv * lo) or la.has_point(inv * hi):
+				continue
+			var n: Node = m
+			while n != null and not _is_char(n) and not (n is Node3D and not (n as Node3D).visible):
+				if n == kok:
+					return true
+				n = n.get_parent()
 	return false
 
 
@@ -746,6 +784,7 @@ const _MZ_HUCRE := 1.0
 ## G34c: aday ağ ızgarası 2 m (8 m'de 26'da sorgu başına ~180 aday ağın kutusu betikle sınanıyordu: sorgu 150 µs)
 const _MZ_IDX := 2.0
 const _MZ_UCGEN_EN := 20000
+const _MZ_YOK: Array = []
 
 ## Aday ağ listesinin tazelenmesi KARELERE BÖLÜNÜR: 10 sn'de bir bütün sahne tek karede taranıyordu (26'da 30–40 ms'lik takılma).
 ## Karede _MZ_DILIM düğüm gezilir. Bilinen ağ (kimliği ve dönüşümü aynı) atlanır; yeni ya da yer değiştirmiş ağ sona eklenir (eski
@@ -838,61 +877,62 @@ static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> flo
 	var best := NAN
 	var lo := p.y - down
 	var hi := p.y + up
-	var adaylar: Array = (_mz_idx.get(Vector2i(floori(p.x / _MZ_IDX), floori(p.z / _MZ_IDX)), []) as Array) \
-		+ (_mz_idx_b.get(Vector2i(floori(p.x / 16.0), floori(p.z / 16.0)), []) as Array) + _mz_buyuk
-	mz_say[2] += adaylar.size()
-	for ei: int in adaylar:
-		var e: Array = _mz_list[ei]
-		if e[1] == null or not is_instance_valid(e[1]):
-			continue
-		var m := e[1] as MeshInstance3D
-		if m == null or not m.is_inside_tree():
-			continue
-		# G34c: liste 30 sn'de bir tazelendiği için yer değiştiren (26'da yükselen hendek dolgusu) ya da ağı değişen
-		# kaydın kutusu burada tazelenir (yatay ızgara hücresi eski kalabilir; dolgu dikeyde yükseliyor)
-		var gt := m.global_transform
-		if not (e[2] as Transform3D).is_equal_approx(gt) or e[3] != m.mesh:
-			if m.mesh == null:
+	# Üç aday listesi sırayla gezilir (tek listede birleştirilince her sorguda kopyalanıyordu)
+	for kume: Array in [_mz_idx.get(Vector2i(floori(p.x / _MZ_IDX), floori(p.z / _MZ_IDX)), _MZ_YOK),
+			_mz_idx_b.get(Vector2i(floori(p.x / 16.0), floori(p.z / 16.0)), _MZ_YOK), _mz_buyuk]:
+		mz_say[2] += kume.size()
+		for ei: int in kume:
+			var e: Array = _mz_list[ei]
+			if e[1] == null or not is_instance_valid(e[1]):
 				continue
-			e[0] = gt * m.get_aabb()
-			e[2] = gt
-			e[3] = m.mesh
-		var ab: AABB = e[0]
-		if p.x < ab.position.x or p.x > ab.end.x or p.z < ab.position.z or p.z > ab.end.z or ab.end.y < lo or ab.position.y > hi:
-			continue
-		if m == null or not m.is_inside_tree() or not m.is_visible_in_tree() or absf(m.global_transform.basis.determinant()) < 1e-6:
-			continue
-		var gr := _mz_izgara(m.mesh)
-		if gr.is_empty():
-			continue
-		var inv := m.global_transform.affine_inverse()
-		var a := inv * Vector3(p.x, hi, p.z)
-		var b := inv * Vector3(p.x, lo, p.z)
-		var faces: PackedVector3Array = gr["f"]
-		var g: Dictionary = gr["g"]
-		var hc: float = gr["h"]
-		# G34c: hücre listeleri kopyalanmadan (büyük üçgen listesi her sorguda kopyalanıyordu) ve ışının iki ucu aynı
-		# hücredeyse bir kez (çoğunlukla aynı: üçgenler iki kez sınanıyordu)
-		var h0 := Vector2i(floori(a.x / hc), floori(a.z / hc))
-		var h1 := Vector2i(floori(b.x / hc), floori(b.z / hc))
-		var listeler: Array = [gr["b"]]
-		if g.has(h0):
-			listeler.append(g[h0])
-		if h1 != h0 and g.has(h1):
-			listeler.append(g[h1])
-		mz_say[0] += 1
-		for liste: Array in listeler:
-			mz_say[1] += liste.size()
-			for ti: int in liste:
-				var hit = Geometry3D.segment_intersects_triangle(a, b, faces[ti * 3], faces[ti * 3 + 1], faces[ti * 3 + 2])
-				if hit == null:
+			var m := e[1] as MeshInstance3D
+			if m == null or not m.is_inside_tree():
+				continue
+			# G34c: liste 30 sn'de bir tazelendiği için yer değiştiren (26'da yükselen hendek dolgusu) ya da ağı değişen
+			# kaydın kutusu burada tazelenir (yatay ızgara hücresi eski kalabilir; dolgu dikeyde yükseliyor)
+			var gt := m.global_transform
+			if not (e[2] as Transform3D).is_equal_approx(gt) or e[3] != m.mesh:
+				if m.mesh == null:
 					continue
-				var y := (m.global_transform * (hit as Vector3)).y
-				if y < lo - 0.01 or y > hi + 0.01:
-					continue
-				if is_nan(best) or y > best:
-					best = y
-					mz_son = m
+				e[0] = gt * m.get_aabb()
+				e[2] = gt
+				e[3] = m.mesh
+			var ab: AABB = e[0]
+			if p.x < ab.position.x or p.x > ab.end.x or p.z < ab.position.z or p.z > ab.end.z or ab.end.y < lo or ab.position.y > hi:
+				continue
+			if m == null or not m.is_inside_tree() or not m.is_visible_in_tree() or absf(m.global_transform.basis.determinant()) < 1e-6:
+				continue
+			var gr := _mz_izgara(m.mesh)
+			if gr.is_empty():
+				continue
+			var inv := m.global_transform.affine_inverse()
+			var a := inv * Vector3(p.x, hi, p.z)
+			var b := inv * Vector3(p.x, lo, p.z)
+			var faces: PackedVector3Array = gr["f"]
+			var g: Dictionary = gr["g"]
+			var hc: float = gr["h"]
+			# G34c: hücre listeleri kopyalanmadan (büyük üçgen listesi her sorguda kopyalanıyordu) ve ışının iki ucu aynı
+			# hücredeyse bir kez (çoğunlukla aynı: üçgenler iki kez sınanıyordu)
+			var h0 := Vector2i(floori(a.x / hc), floori(a.z / hc))
+			var h1 := Vector2i(floori(b.x / hc), floori(b.z / hc))
+			var listeler: Array = [gr["b"]]
+			if g.has(h0):
+				listeler.append(g[h0])
+			if h1 != h0 and g.has(h1):
+				listeler.append(g[h1])
+			mz_say[0] += 1
+			for liste: Array in listeler:
+				mz_say[1] += liste.size()
+				for ti: int in liste:
+					var hit = Geometry3D.segment_intersects_triangle(a, b, faces[ti * 3], faces[ti * 3 + 1], faces[ti * 3 + 2])
+					if hit == null:
+						continue
+					var y := (m.global_transform * (hit as Vector3)).y
+					if y < lo - 0.01 or y > hi + 0.01:
+						continue
+					if is_nan(best) or y > best:
+						best = y
+						mz_son = m
 	return best
 
 

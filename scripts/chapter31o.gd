@@ -319,9 +319,10 @@ func _house_phase() -> void:
 	# Caddeden aşağı yürü: Kadri'nin kazanı (bark), tellal (yürüyerek gelir, bark)
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ31O_WALK"), PALACE_FRONT + Vector3(0, 1.6, 0))
+	# Ferman yürüyüşün başında (tellal ileriden geliyor): z -46'da istenince Kadri'nin sözünün ardında kalıp atılıyordu
+	hud.bark("SPK_HERALD", "D31O_HR_01", 5.0)
 	var t := 0.0
 	var said_k := false
-	var said_h := false
 	while player.global_position.z > -56.0 and t < 60.0:
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
@@ -331,9 +332,6 @@ func _house_phase() -> void:
 		if not said_k and player.global_position.z < -40.0:
 			said_k = true
 			hud.bark("SPK_KADRI", "D31O_K_LADLE", 3.5)
-		if not said_h and player.global_position.z < -46.0:
-			said_h = true
-			hud.bark("SPK_HERALD", "D31O_HR_01", 5.0)
 		if GameState.autotest:
 			player.global_position = player.global_position.move_toward(Vector3(1.0, 0.05, -57.0), dt * 6.0)
 	player.frozen = true
@@ -1897,40 +1895,50 @@ func _fix_mat() -> void:
 	mats_done += 1
 	hud.bark("SPK_DERVISH", "D31O_DV_OK" if absf(_mat_yaw) <= 4.0 else "D31O_DV_TURN", 2.0)
 	# Hasırın üstüne bir saf yürüyerek gelir, oturur
-	var c: Vector3 = _mat_slots[i][0]
-	var q := deg_to_rad(QIBLA_DEG)
-	var across := Vector3(cos(q), 0, sin(q))
 	for k in 3:
-		var pr := Person.new({"coat": [Color("e8e0d0"), Color("6a5040"), Color("2e4a7a")][k], "pants": Color("e8e0d0"), "hat": "turban" if k != 1 else "bork",
-			"beard": k == 0, "mustache": true})
-		pr.set_meta("gderi_tip", "osm_asker")      # G25b: kadro modeli tipi
-		pr.set_meta("no_talk", true)
-		_stage.add_child(pr)
-		# Kapıdan sırayla (aynı noktada doğup iç içe başlamasınlar), saf yerine yürüyerek (yoldakilerin içinden geçmez)
-		# Önceki saf kapıda bekliyorsa (yolu oyuncu kesmiş) onun üstünde doğmaz, bir adım içeride doğar (kaos koşusu;
-		# geri, kapı ayağına doğru değil)
-		var spawn := _aya() + Vector3(-1.6 + k * 1.6, 0, 15.0)
-		for step in 6:
-			if not Unclip.crowded(pr, spawn, 0.45):
-				break
-			spawn.z -= 0.9
-		pr.global_position = spawn
-		var dst := c + across * (-0.8 + k * 0.8)
-		var wk := Walker.go(pr, dst, 1.6)
-		wk.arrived.connect(func():
-			if is_instance_valid(pr):
-				var at := Vector3(dst.x, pr.global_position.y, dst.z)
-				if not Unclip.in_solid(pr, at) and not Unclip.crowded(pr, at, 0.45):
-					pr.global_position = at       # yürüyüş kısa kaldıysa yerine oturur (kürsünün, başkasının içine değil)
-				pr.rotation.y = PI - q
-				if not _kamet:
-					pr.set_meta("safta", true)
-					pr.set_activity("sit_ground"))
-		_rows.append(pr)
+		_saf_kisi(k, _mat_slots[i][0])
 	_active_mat = null
 	_active_slot = -1
 	_mat_yaw = 0.0
 	player.frozen = false
+
+
+## Safın k. kişisi. HIZ: üçü aynı karede kurulup giydirilince oyun her hasırda takılıyordu; ilki hemen, öbür ikisi sonraki
+## iki karede doğar (sıra ve yerler aynı).
+func _saf_kisi(k: int, c: Vector3) -> void:
+	var st := _stage
+	for _i in k:
+		await get_tree().process_frame
+		if not is_instance_valid(st) or st != _stage:
+			return
+	var q := deg_to_rad(QIBLA_DEG)
+	var across := Vector3(cos(q), 0, sin(q))
+	var pr := Person.new({"coat": [Color("e8e0d0"), Color("6a5040"), Color("2e4a7a")][k], "pants": Color("e8e0d0"), "hat": "turban" if k != 1 else "bork",
+		"beard": k == 0, "mustache": true})
+	pr.set_meta("gderi_tip", "osm_asker")      # G25b: kadro modeli tipi
+	pr.set_meta("no_talk", true)
+	_stage.add_child(pr)
+	# Kapıdan sırayla (aynı noktada doğup iç içe başlamasınlar), saf yerine yürüyerek (yoldakilerin içinden geçmez)
+	# Önceki saf kapıda bekliyorsa (yolu oyuncu kesmiş) onun üstünde doğmaz, bir adım içeride doğar (kaos koşusu;
+	# geri, kapı ayağına doğru değil)
+	var spawn := _aya() + Vector3(-1.6 + k * 1.6, 0, 15.0)
+	for step in 6:
+		if not Unclip.crowded(pr, spawn, 0.45):
+			break
+		spawn.z -= 0.9
+	pr.global_position = spawn
+	var dst := c + across * (-0.8 + k * 0.8)
+	var wk := Walker.go(pr, dst, 1.6)
+	wk.arrived.connect(func():
+		if is_instance_valid(pr):
+			var at := Vector3(dst.x, pr.global_position.y, dst.z)
+			if not Unclip.in_solid(pr, at) and not Unclip.crowded(pr, at, 0.45):
+				pr.global_position = at       # yürüyüş kısa kaldıysa yerine oturur (kürsünün, başkasının içine değil)
+			pr.rotation.y = PI - q
+			if not _kamet:
+				pr.set_meta("safta", true)
+				pr.set_activity("sit_ground"))
+	_rows.append(pr)
 
 
 func _on_focus(id: String) -> void:

@@ -16,6 +16,7 @@ extends Node3D
 
 const Esya := preload("res://scripts/level/buro_esya.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const Toren := preload("res://scripts/level/toren.gd")
 const SPEAKERS := {"wine": "SPK_WINE", "notary": "SPK_NOTARY", "fishmonger": "SPK_FISHMONGER", "captain": "SPK_CAPTAIN",
 	"double": "SPK_DOUBLE"}
 const UNDECIDED := ["wine", "notary", "fishmonger"]
@@ -98,7 +99,7 @@ func _known_galata() -> bool:
 const KUYRUK := [["ceneviz_tuccar", 0, 0], ["biz_kadin", 0, 0], ["latin_halk", 0, 0], ["biz_erkek", 1, 0], ["biz_kadin", 1, 2],
 	["latin_halk", 1, 3], ["biz_erkek", 2, 1], ["biz_kadin", 2, 0]]
 const HALK := [["latin_halk", 0, 0], ["biz_kadin", 0, 3], ["biz_erkek", 0, 0], ["venedik_denizci", 0, 0], ["hamal", 0, 0],
-	["biz_kadin", 1, 0], ["ceneviz_tuccar", 0, 2], ["biz_erkek", 1, 5], ["latin_halk", 1, 2], ["biz_kadin", 2, 2]]
+	["biz_kadin", 1, 0], ["latin_kaptan", 1, 2], ["biz_erkek", 1, 5], ["latin_halk", 1, 2], ["biz_kadin", 2, 2]]
 
 
 static func _cesit(p: Node3D, q: Array) -> void:
@@ -257,12 +258,13 @@ func _build_ceremony() -> void:
 	zaganos.rotate_y(PI)
 	podesta.look_at_from_position(podesta.position, zaganos.position, Vector3.UP)
 	podesta.rotate_y(PI)
-	# Paşanın iki yanında börklü yeniçeriler
-	for x: float in [-2.6, -1.8, 2.6, 3.4]:
-		var g := Soldier.new(Color("b3262d") if x < 0.0 else Color("2f5fa8"), "stand", "bork")
-		g.position = CER + Vector3(x, 0, -1.9)
-		extra.add_child(g)
-	# Ceneviz ileri gelenleri (podestanın arkasında) ve meydandaki halk
+	# Paşanın iki yanında börklü yeniçeriler (ikisi mızraklı nöbetçi). Dördü aynı pozda ikişer ikişer duruyordu
+	Toren.askerler(extra, CER)
+	Toren.giydir(galata, Galata.TOWER)
+	Toren.sokak(extra, Galata.TOWER)
+	Toren.masa(extra, CER + Vector3(0, 0.80, -0.6))
+	# Ceneviz ileri gelenleri ve meydandaki halk: yerlerini ve işlerini Toren.halk verir
+	var ileri: Array = []
 	for i in 3:
 		var e := Person.new({"coat": [Color("3a3a5a"), Color("5a4a2a"), Color("2a4a3a")][i], "pants": Color("2a2a30"), "hat": "plume",
 			"beard": i != 1, "hair": Color("6a6a6a"), "robe": [Color("3a3a5a"), Color("5a4a2a"), Color("2a4a3a")][i], "n": 95 + i})
@@ -271,10 +273,8 @@ func _build_ceremony() -> void:
 			_cesit(e, [["ceneviz_tuccar", 0, 0], ["latin_kaptan", 0, 1], ["ceneviz_tuccar", 0, 5]][i])
 		e.set_meta("no_talk", true)
 		e.set_meta("no_chat", true)
-		e.position = CER + Vector3(2.4 + i * 0.8, 0, 0.8 + (i % 2) * 0.5)
-		e.look_at_from_position(e.position, zaganos.position, Vector3.UP)
-		e.rotate_y(PI)
 		extra.add_child(e)
+		ileri.append(e)
 	var halk: Array = []
 	for i in 10:
 		var c := Person.new({"coat": Galata.GAL_PEOPLE[i % 6]["coat"], "pants": Color("3a3a3a"), "skirt": i % 4 == 1,
@@ -284,15 +284,12 @@ func _build_ceremony() -> void:
 			_cesit(c, HALK[i])
 		c.set_meta("no_talk", true)
 		c.set_meta("no_chat", true)
-		# İki yanda toplanır, ortada oyuncunun durduğu yere doğru bir koridor kalır
-		var side := -1.0 if i % 2 == 0 else 1.0
-		c.position = CER + Vector3(side * (1.9 + (i / 2 % 3) * 0.9), 0, 2.2 + (i / 6) * 1.2 + (i / 2 % 3) * 0.35)
-		c.look_at_from_position(c.position, zaganos.position, Vector3.UP)
-		c.rotate_y(PI)
 		extra.add_child(c)
 		halk.append(c)
+	# İki yanda toplanır, ortada oyuncunun durduğu yere doğru bir koridor kalır
+	Toren.halk(extra, CER, ileri, halk, 0.80)
 	# Meydan kıpırdar (yayma P2: ahitname okunurken herkes dimdik ve kımıltısızdı): aralıklı jest, baş uzatma, fısıldaşma
-	Crowd.idle_vary(halk)
+	Crowd.idle_vary(halk, {"emotes": ["nod", "whisper", "shrug", "cross_self", "nod"]})
 
 
 ## Gitmeye karar veren kişi oyuncudan uzağa yürür; ama o yön alçak bir engele (balıkçının tezgâhı, 0,9 m) çıkıyorsa
@@ -513,6 +510,7 @@ func _epilogue() -> void:
 	zaganos = null
 	podesta = null
 	await get_tree().process_frame
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "buro")
 	bureau = Bureau.new()
 	add_child(bureau)
 	Audio.music("bureau")
@@ -542,6 +540,7 @@ func _epilogue() -> void:
 	player.global_position = Bureau.SPAWN_POS + Vector3(0, 0.05, 0)
 	player.face(nihat.global_position + Vector3(0, 1.5, 0))
 	nihat.face_toward(player.global_position)      # kararma açılınca sırtı dönük konuşmasın
+	await GameState.kurulum_perdesi_kapat()
 	await hud.card([[tr("UI_CH26_WED"), 26, Color("f2e6c9")]], 2.0)
 	hud.clear_card()
 	await hud.fade_to(0.0, 1.0)

@@ -7,6 +7,8 @@ const CK = preload("res://scripts/world/ist/canli_kit.gd")
 
 var _t := 0.0
 var _body: Node3D
+var _kit: Node3D          # yürüyen gövde
+var _otur: Node3D         # oturan gövde (gerçek model); yoksa null
 var _tail: Node3D
 var _state := "hiding"     # hiding, following, home
 var _owner_node: Node3D
@@ -20,7 +22,12 @@ func _ready() -> void:
 	add_child(_body)
 	# CANLI (kalite notu 32): kedi canli_kit'ten (kesit halkalı ince gövde, yuvarlak baş, dik kulak, kıvrık kuyruk)
 	var kit: Dictionary = CK.dugum("kedi", {"renk": Color("d8843a"), "lod": 0, "birlestir": ["kulak"], "golge": false})
-	_body.add_child(kit["root"])
+	_kit = kit["root"]
+	_body.add_child(_kit)
+	# Köşede beklerken ve sahibinin yanında oturur (gerçek kedi modeli, aynı sarman)
+	_otur = preload("res://scripts/npc/kucuk_hayvan.gd").kedi_dugum(0.26, Color("d8843a"))
+	if _otur:
+		_body.add_child(_otur)
 	_tail = (kit["p"] as Dictionary)["kuyruk"]
 	_ah = AyakHayvan.kur(self, [_body], 0.0, 0.0)
 
@@ -29,6 +36,12 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _ah:
 		_ah.guncelle(delta)
+	if _otur:
+		# Evine varınca önce yerine yürür, sonra oturur
+		var otur := _state == "hiding" or _state == "home" and _owner_node != null \
+				and Vector2(_owner_node.global_position.x + 0.6 - global_position.x, _owner_node.global_position.z + 0.5 - global_position.z).length() < 0.12
+		_otur.visible = otur
+		_kit.visible = not otur
 	_tail.rotation.z = sin(_t * (6.0 if _state == "following" else 2.0)) * 0.5
 	if _owner_node == null:
 		_owner_node = get_tree().get_first_node_in_group("cat_owner") as Node3D

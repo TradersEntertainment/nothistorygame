@@ -1205,7 +1205,6 @@ func _tower_gun() -> void:
 	player.global_position = top
 	var y := LandWalls.OUTER_H if sur.eski_mi else sur.dis_yol_y()
 	player.face(Vector3(TOWER.x, y + 1.2, (LandWalls.OUTER_Z0 if sur.eski_mi else sur.dis_sur_z0()) + 1.2))
-	await hud.fade_to(0.0, 0.4)
 	var peek: Array = []
 	# Gediğin iki yanındaki sağlam sur (eskiden ikisi gediğin boşluğunda, havada duruyordu)
 	var xs := [-11.5, -8.5, 8.2, 11.2]
@@ -1213,9 +1212,12 @@ func _tower_gun() -> void:
 		peek.append({"coat": [Color("7a2a24"), Color("8a8e96"), Color("5a6a7a"), Color("6a5a3a")][i], "hat": "helm",
 			"pos": Vector3(LandWalls.walk_x(xs[i]), y, LandWalls.OUTER_Z1 - 0.75) if sur.eski_mi
 				else Vector3(_mazgal_x(xs[i]), y, sur.dis_yol_on_z()), "face": top, "phase": i * 0.9})
-	var res: Dictionary = await GunRange.run(self, hud, player, {"peek": peek, "limit": 28.0,
+	var atis := {"peek": peek, "limit": 28.0,
 		"crowd_box": _sur_kutusu(), "objective": tr("UI_OBJ20O_GUN") % 4,
-		"look": Vector3(TOWER.x, y + 1.2, LandWalls.OUTER_Z1 if sur.eski_mi else sur.dis_sur_z1())})
+		"look": Vector3(TOWER.x, y + 1.2, LandWalls.OUTER_Z1 if sur.eski_mi else sur.dis_sur_z1())}
+	atis["hazir"] = await GunRange.hazirla(self, player, atis)      # surdakiler kararmış ekranda kurulur
+	await hud.fade_to(0.0, 0.4)
+	var res: Dictionary = await GunRange.run(self, hud, player, atis)
 	gun_shots = res["shots"]
 	gun_hits = res["hits"]
 	GameState.bump_stat("osm_tower_gun", gun_hits, true)
@@ -1351,6 +1353,7 @@ func _fire_night() -> void:
 	await tw2.finished
 	await hud.say("SPK_TOLGA", "D22O_T_END")
 	await hud.say("SPK_NIHAT", "D22O_N_END")
+	GameState.flags["hasan_carried"] = _duel_won and saved < 3      # düello kaybedilince Hasan kimseyi indirmez (26o)
 	_outcome = "22O.1" if saved >= 3 else "22O.2"
 	Siege.record(22, _photo, "SIEGE_NOTE_22O_%s" % _outcome.split(".")[1])
 

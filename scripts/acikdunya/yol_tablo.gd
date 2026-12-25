@@ -1,0 +1,60 @@
+extends RefCounted
+## AÇIK DÜNYA · YOLUN TABLOSU. Yalnız veri. Bir satır = "M bitince N'e oyuncu kendisi gider" (PLAN.md 4.2). Satır yoksa o geçiş
+## bugünkü gibidir (kâğıt, kararma, şema, yükleme). Her paket kendi satırlarını ayrı dosyada tutar: yol_satir_p3.gd, _p5, _p6,
+## _p7, _p8; içinde `const SATIR := [ {…}, … ]`. Dosya yoksa atlanır, bir satır silinince yalnız o geçiş eski hâline döner.
+##
+## SATIR: "id" "43o>25" · "m" "chapter43o" · "sonuc" [] (boş: hepsi; ["43O.1"]) · "n" "chapter25" · "bitis" [ay günü, ay, saat]
+##   "durak" {"tur": "cadir"|"ates"|"kapi"|"tekne"|"buro"|"kisi"|"yok", "yer": Vector3, "yon": yaw, "r": 2.2}   yerler DÜNYA konumu
+##   "emanet" "camp" (dünya ayakta) | "" (tam kurulum) · "cikis" {"yer", "yon"} N'de uyandığı yer
+##   "varis" {"yer", "r": 3.0, "kart": "varis"|"cikis"}   "cikis": başlık hemen yazar, bölümün kendi yürüyüşü oynanır
+##   "kip" "yaya" · "icerik" ["yan_is", "karsilasma"] · "yazi_m", "yazi_n" hedef yazısının anahtarı · "ek" {} ortulu_gecis'e
+const DOSYALAR := ["yol_satir_p3.gd", "yol_satir_p5.gd", "yol_satir_p6.gd", "yol_satir_p7.gd", "yol_satir_p8.gd"]
+
+static var _hepsi: Array = []
+static var _okundu := false
+
+
+static func satirlar() -> Array:
+	if not _okundu:
+		_okundu = true
+		for d: String in DOSYALAR:
+			var yol := "res://scripts/acikdunya/" + d
+			if not ResourceLoader.exists(yol):
+				continue
+			var g := load(yol) as GDScript
+			var t: Variant = g.get_script_constant_map().get("SATIR", []) if g else []
+			if t is Array:
+				_hepsi.append_array(t)
+	return _hepsi
+
+
+## Denemeler kendi satırını verir (dosyadakilerin yerine); [] tabloyu boşaltır
+static func deneme(liste: Array) -> void:
+	_okundu = true
+	_hepsi = liste.duplicate(true)
+
+
+static func bul(m: String, sonuc: String) -> Dictionary:
+	var ad := m.get_file().get_basename()
+	for s: Dictionary in satirlar():
+		if String(s.get("m", "")) != ad:
+			continue
+		var so: Array = s.get("sonuc", [])
+		if so.is_empty() or sonuc in so:
+			return s
+	return {}
+
+
+static func n_icin(n: String) -> Dictionary:
+	var ad := n.get_file().get_basename()
+	for s: Dictionary in satirlar():
+		if String(s.get("n", "")) == ad:
+			return s
+	return {}
+
+
+static func kimlik(id: String) -> Dictionary:
+	for s: Dictionary in satirlar():
+		if String(s.get("id", "")) == id:
+			return s
+	return {}

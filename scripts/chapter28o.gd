@@ -142,7 +142,7 @@ func _ready() -> void:
 	_haul_show(false)        # Şahi 6 Nisan'da daha yolda: kızak ve çeken bölük 11 Nisan'da görünür (açılışta duruyordu)
 	_build_oxen()
 	_build_ground()
-	horse = Horse.new(Color("e4e0d8"))
+	horse = Horse.new(Color("e4e0d8"), Color("b3262d"), "at_sultan")
 	add_child(horse)
 	sultan = Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true,
 		"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")})
@@ -709,7 +709,7 @@ func _first_shot() -> void:
 		"34O.1":
 			gun_crew.tolerance = 24.0
 			await hud.say("SPK_URBAN", "D28O_U_EDIRNE_OK")
-	hud.set_objective(tr("UI_OBJ28O_LOAD_MASTER") if _master else tr("UI_OBJ28O_LOAD"))
+	gun_crew.objective_head = tr("UI_OBJ28O_LOAD_MASTER") if _master else tr("UI_OBJ28O_LOAD")
 	drill.start(0.25, 0.16)
 	while drill.active:
 		await get_tree().process_frame
@@ -734,7 +734,13 @@ func _first_shot() -> void:
 	Audio.sfx("explosion_big", -8.0)
 	if hit:
 		_scar(at)
-	await hud.say("SPK_URBAN", "D28O_U_HIT" if hit else "D28O_U_MISS")
+	var dz := drill.last_impact.z
+	if hit:
+		await hud.say("SPK_URBAN", "D28O_U_HIT")
+	elif not drill.physical or dz == INF or (dz > sur.dis_sur_z1() + 1.0 and dz < sur.hendek_z1() + 6.0):
+		await hud.say("SPK_URBAN", "D28O_U_MISS")      # "Hendek.": yalnız gülle surun önüne düştüyse
+	else:
+		await get_tree().create_timer(1.6, false).timeout
 	# Tespit: surdaki ilk toz bulutu (vurmadıysa da kaydedilir: ilk atış)
 	var target := Node3D.new()
 	add_child(target)
@@ -838,6 +844,7 @@ func _setup_gun_crew() -> void:
 	gun_crew.recoil_node = gun
 	gun_crew.aim_spot = gun.to_global(Vector3(0, 0, 8.5))
 	gun_crew.aim_back = 13.5
+	gun_crew.aim_side = 2.6          # namlunun yanında: dev namlu sura bakışı kapatmasın (20o)
 	gun_crew.supplies = {"powder": gun.to_global(Vector3(-2.7, 0, 2.2)), "ball": gun.to_global(Vector3(3.8, 0, -0.5)),
 		"wad": gun.to_global(Vector3(-2.8, 0, 5.6)), "rammer": gun.to_global(Vector3(2.8, 0, 5.6))}
 	gun_crew.spawn = ["wad"]
@@ -845,6 +852,8 @@ func _setup_gun_crew() -> void:
 	gun_crew.hit_radius = 5.0
 	gun_crew.tolerance = 16.0
 	gun_crew.ground_y = 0.0 if sur.eski_mi else sur.ova_y()      # yeni ova 3,6 m aşağıda (32o'da gülle namluda "yere düşüyordu")
+	gun_crew.ok_acc = 0.5            # bölümün isabet eşiği: "İsabet!" denirken ekran "Kısa kaldı" yazmaz
+	gun_crew.zemin = sur.dis_zemin_y  # kara: düşen gülle toprak savurur, hendeğin dibine kadar iner
 	gun_crew.load_radius = 3.2
 	gun_crew.design_elev = 5.0
 	gun_crew.pitch_min = -2.0
@@ -854,8 +863,10 @@ func _setup_gun_crew() -> void:
 	# kalkıyordu; nişan alırken önü kapalıydı.
 	gun_crew.on_aim = func(): walls.gun_screen(true, 0.7 if not GameState.autotest else 0.02)
 	gun_crew.before_fire = func():
-		await get_tree().create_timer(walls.gun_screen(true, 0.7 if not GameState.autotest else 0.02), false).timeout
-		walls.fire_flash()
+		if gun_crew.master_aims:      # nişanı Urban alıyorsa siperlik daha kapalı
+			await get_tree().create_timer(walls.gun_screen(true, 0.7 if not GameState.autotest else 0.02), false).timeout
+	# Parlama ve duman topun sesiyle aynı anda (fitil yanmadan önce parlıyordu)
+	gun_crew.on_blast = func(): walls.fire_flash()
 	gun_crew.after_fire = func():
 		pass     # siperlik fire_flash'ten sonra kendiliğinden iner
 	gun_crew.ball_cam = true       # ilk gülle: kamera gülleyi sura kadar izler

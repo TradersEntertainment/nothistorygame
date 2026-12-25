@@ -205,7 +205,73 @@ func _build() -> void:
 	glow.light_color = Color("b8d8ff")
 	glow.light_energy = 1.2
 	glow.omni_range = 4.0
+	glow.light_specular = 0.12      # kanadın üstünde beyaz top gibi parlıyordu
 	door.add_child(glow)
+	_kapi_cevresi()
+
+
+## Kapı boş bozkıra çakılmış gibiydi: eşiğin çevresinde itilmiş toprak, dışa yatmış ezik ot, aralıktan yere düşen ışık, gürültüye
+## gelmiş iki kişi (biri kandiliyle eğilmiş bakıyor, öbürü yanındakine kapıyı anlatıyor).
+func _kapi_cevresi() -> void:
+	var Iz := preload("res://scripts/level/zemin_iz.gd")
+	var hf := func(x: float, z: float) -> float: return CampDay.height(x, z)
+	var k: Vector3 = door.position
+	Iz.itilmis(self, k, Vector2(0.82, 0.32), 0.62, 0.15, Color("6b563c"), 11)
+	Iz.tas(self, [[k + Vector3(-1.1, 0, -0.5), 0.6, 14, 0.02, 0.07], [k + Vector3(1.2, 0, 0.2), 0.6, 14, 0.02, 0.08], [k + Vector3(0, 0, -1.6), 1.7, 34, 0.012, 0.05]], 1101, hf)
+	Iz.saman(self, [[k, 2.3, 760]], 1102, Color("4d5c2e"), Color("8a8650"), Vector2(0.10, 0.26), hf, true, 0.34)
+	Iz.saman(self, [[k + Vector3(0, 0, -1.0), 2.4, 160]], 1103, Color("a58a55"), Color("cbb37c"), Vector2(0.05, 0.14), hf)
+	Nature.ground_detail(self, Rect2(k.x - 3.6, k.z - 3.2, 7.2, 6.4), "grass", 7.0, 1104, hf, func(x: float, z: float) -> bool:
+		var d := Vector2(x - k.x, z - k.z).length()
+		return d > 2.0 and d < 3.6 and not (absf(x - k.x - 0.9) < 0.7 and z < k.z))
+	var l: Array = []
+	Iz.yuru(l, [k + Vector3(0.2, 0, -0.5), k + Vector3(0.7, 0, -1.6), k + Vector3(0.9, 0, -2.3)], 0, 1105)
+	Iz.yuru(l, [k + Vector3(7.0, 0, -2.0), k + Vector3(4.0, 0, -0.6), k + Vector3(2.2, 0, 0.1)], 0, 1106)
+	Iz.yuru(l, [k + Vector3(-6.5, 0, -3.0), k + Vector3(-4.0, 0, -0.8), k + Vector3(-2.4, 0, 0.0)], 0, 1107)
+	Iz.izler(self, l, Vector3(0.3, 0.8, -0.5).normalized(), hf)
+	# Işık: gölgesiz dar spot otu ve toprağı aydınlatır, ince leke iki kanadın arasını yere çizer
+	var sp := SpotLight3D.new()
+	sp.position = Vector3(0, 2.2, -0.2)
+	sp.rotation_degrees = Vector3(-62.0, 0, 0)
+	sp.light_color = Color("cfe2ff")
+	sp.light_energy = 1.35
+	sp.light_specular = 0.2
+	sp.spot_range = 4.6
+	sp.spot_angle = 44.0
+	sp.spot_attenuation = 1.1
+	door.add_child(sp)
+	var im := ShaderMaterial.new()
+	im.shader = preload("res://scripts/level/kapi_isik.gdshader")
+	im.set_shader_parameter("doku", Dressing.siva_doku())
+	for yon: float in [-1.0, 1.0]:
+		var mi := MeshInstance3D.new()
+		mi.name = "KapiIsigi"
+		var q := PlaneMesh.new()
+		q.size = Vector2(3.0, 2.8)
+		mi.mesh = q
+		mi.material_override = im
+		mi.position = Vector3(0, 0.022, yon * (0.33 + 1.4))
+		mi.rotation.y = 0.0 if yon > 0.0 else PI
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("no_walk", true)
+		mi.set_meta("is_golgesiz", true)
+		door.add_child(mi)
+	# Meraklılar
+	var kisi: Array = []
+	for q: Array in [["osm_azap", Vector3(2.05, 0, 0.45), Color("6a4a34"), "azap"], ["osm_isci", Vector3(-2.15, 0, 0.55), Color("4a5a3a"), "turban"], ["osm_isci", Vector3(-2.95, 0, -0.05), Color("7a6a4a"), "turban"]]:
+		var p := Person.new({"coat": q[2], "pants": Color("3a342c"), "hat": q[3], "mustache": true, "n": 1100 + kisi.size()})
+		p.set_meta("gderi_tip", q[0])
+		p.set_meta("no_talk", true)
+		p.set_meta("no_chat", true)
+		add_child(p)
+		p.look_at_from_position(k + (q[1] as Vector3), Vector3(k.x, 0, k.z - 0.1) if kisi.size() != 1 else k + Vector3(-2.7, 0, -0.1), Vector3.UP)
+		p.rotate_y(PI)
+		kisi.append(p)
+	(kisi[0] as Person).equip("lamp")
+	(kisi[1] as Person).set_activity("sohbet_el")
+	(kisi[2] as Person).set_activity("goge_siper")
+	Crowd.sonra(self, 0.8, func() -> void:
+		if is_instance_valid(kisi[0]) and kisi[0].rig:
+			kisi[0].rig.bel_egim = 0.32)
 
 
 # ================================================================ ana akış
@@ -749,7 +815,7 @@ func _make_chart() -> Flowchart:
 		if n.get("outcome", false) and GameState.has_seen(n["id"]):
 			c.seen[n["id"]] = true
 	c.footer_lines = [
-		tr("UI_CH11_STATS") % [int(_loyalty()), int(GameState.flags.get("buro_baskisi", 0)), int(GameState.flags.get("hn_rel", 0))],
+		Flowchart.iliski(tr("UI_CH11_STATS")) % [int(_loyalty()), int(GameState.flags.get("buro_baskisi", 0)), Flowchart.iliski_adi()],
 		tr("UI_FLOW_LEGEND"),
 		Siege.next_line("UI_FLOW11_NEXT_WAIT") if _outcome == "11.1" else (tr("UI_FLOW_NEXT_SIEGE") if _next_scene().ends_with("chapter17.tscn") else tr("UI_FLOW11_NEXT_13") if _next_scene().ends_with("chapter13.tscn") else (tr("UI_FLOW11_NEXT_12B") if _next_scene().ends_with("chapter12b.tscn") else tr("UI_FLOW11_NEXT"))),
 		GameState.tr_pad("UI_FLOW_CONTINUE"),

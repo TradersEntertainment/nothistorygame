@@ -301,7 +301,7 @@ func _give_tray() -> void:
 	for k in 4:
 		Props.cyl(tray, 0.05, 0.1, Vector3(-0.15 + k * 0.1, 0.06, 0.05 * (k % 2)), Color("c8e0f0"), Vector3.ZERO, 8)
 	Props.strip_outlines(tray)
-	EsyaModel.cay_servisi(tray, 0.29, 4)      # G38: dövme sini, dört ince belli bardak
+	EsyaModel.kase_tepsisi(tray, 0.29, ["kil_bardak", "kil_bardak", "kil_bardak"])      # şerbet kil bardakta (ince belli cam çay bardağıydı: 1453'te yok)
 
 
 func _listen_phase() -> void:
@@ -611,6 +611,7 @@ func _liturgy() -> void:
 		_night = null
 	guards.clear()
 	await get_tree().process_frame
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "ayasofya")      # siyah kararma altında: Ayasofya parçası baştan kurulur
 	Audio.ambience("amb_church")          # Ayasofya: ayin sessizliği (kubbenin uğultusu; boşlukta konuşuluyordu)
 	Audio.music("")             # ordugâh gecesinin müziği ayinde de çalıyordu
 	Audio.step_surface = "stone"
@@ -670,6 +671,7 @@ func _liturgy() -> void:
 	var yeni: bool = Ayasofya.Model.acik()
 	if yeni:
 		Ayasofya.Model.mumluk(self, stand, 9, 25)
+		_mumluk_kumu(stand)
 	else:
 		Props.cyl(self, 0.05, 1.0, stand + Vector3(0, 0.5, 0), Color("c8a040"), Vector3.ZERO, 6)
 		Props.cyl(self, 0.5, 0.08, stand + Vector3(0, 1.02, 0), Color("c8a040"), Vector3.ZERO, 16)
@@ -698,6 +700,7 @@ func _liturgy() -> void:
 	var palace: bool = GameState.flags.get("pass_palace", false) and GameState.in_pocket("guest_pass")
 	player.global_position = AYA + (Vector3(2.0, 0.05, 6.5) if palace else Vector3(-4.0, 0.05, 9.0))
 	player.face(AYA + Vector3(0, 5.0, -8.0))
+	await GameState.kurulum_perdesi_kapat()
 	await hud.card([[tr("UI_CH25_AYA"), 26, Color("f2e6c9")]], 2.0)
 	hud.clear_card()
 	await hud.fade_to(0.0, 1.5)
@@ -829,6 +832,29 @@ func _cistern_neighbor() -> void:
 	_cistern_spoke = true
 
 
+## Mumluğun kumu: tepsi düz altın bir tabak gibi okunuyordu, mumlar üstünde havada duruyor sanılıyordu. Engebeli kum, her
+## mumun dibinde erimiş mum birikintisi ve kumdan çıkan bitmiş mum dipleri (sıra ve tohum mumluk() ile aynı).
+func _mumluk_kumu(p: Vector3) -> void:
+	preload("res://scripts/level/moloz.gd").dolgu(self, p + Vector3(0, 1.052, 0), 0.478, 0.014, Color("8f7a58"), 0, 25)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 25 * 7919
+	var g = Ayasofya.Model.Ag.new()
+	var mum := Color("e6d9b4")
+	for k in 9:
+		var a := TAU * (k + rn.randf_range(-0.2, 0.2)) / 9
+		var u := 0.35 * (1.0 if k % 3 else 0.62)
+		rn.randf_range(0.14, 0.26)
+		var xf := Transform3D(Basis(Vector3.UP, a * 3.0) * Basis.from_scale(Vector3(1.0, 1.0, 0.72 + 0.09 * (k % 4))), p + Vector3(sin(a) * u, 1.054, cos(a) * u))
+		g.torna("mum", xf, [Vector3(0.044, 0.0, 0), Vector3(0.040, 0.013, 0), Vector3(0.026, 0.021, 0), Vector3(0.0155, 0.034, 0), Vector3(0.012, 0.055, 0)], 12, 1.0, mum.darkened(0.06 * (k % 3)))
+	for k in 7:
+		var a := TAU * (k + 0.5) / 7.0 + 0.3
+		var u := 0.2 + 0.2 * fposmod(k * 0.37, 1.0)
+		var q := p + Vector3(sin(a) * u, 1.05, cos(a) * u)
+		Ayasofya.Model.mum(g, q, 0.013, 0.028 + 0.012 * (k % 3), false)
+		g.torna("mum", Transform3D(Basis.IDENTITY, q + Vector3(0, 0.004, 0)), [Vector3(0.032, 0.0, 0), Vector3(0.028, 0.012, 0), Vector3(0.0135, 0.021, 0)], 10, 1.0, mum.darkened(0.16))
+	g.kur(self, "MumlukKumu", 14.0)
+
+
 func _build_marco(stand: Vector3) -> void:
 	var mother := Person.new({"coat": Color("6a4a5a"), "pants": Color("3a2a2a"), "skirt": true, "hat": "scarf", "scarf": Color("8a6a4a"),
 		"skin": Color("f0c8a0"), "n": 2540})
@@ -918,7 +944,8 @@ func _make_chart() -> Flowchart:
 		if n.get("outcome", false) and GameState.has_seen(n["id"]):
 			c.seen[n["id"]] = true
 	c.footer_lines = [
-		tr("UI_CH25_STATS") % [caught, Siege.page_count(), Siege.page_total()],
+		# Bizans tarafında gizlenme yok: "Görülme: 0" yazılmaz
+		tr("UI_CH26_STATS") % [Siege.page_count(), Siege.page_total()] if byz else tr("UI_CH25_STATS") % [caught, Siege.page_count(), Siege.page_total()],
 		tr("UI_FLOW_LEGEND"),
 		GameState.tr_pad("UI_FLOW_CONTINUE"),
 	]

@@ -510,6 +510,7 @@ func _otag() -> void:
 	await hud.fade_to(1.0, 0.8)
 	await hud.card([[tr("UI_CH10A_OTAG"), 28, Color("f2e6c9")], [tr("UI_CH10A_OTAG_SUB"), 18, Color(1, 1, 1, 0.7)]], 2.2)
 	hud.clear_card()
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "otag")
 	archive.visible = false
 	_env.queue_free()
 	hall = OtagHall.new()
@@ -524,6 +525,7 @@ func _otag() -> void:
 	nihat.hold_item(Handover.form_model(), true, false)
 	# Nihat formu gösterirken ve iç oğlanı alıp götürürken oyuncunun eli ve eşyası kadrajdan iner (formu örtüyordu)
 	player.tuck_hand(true)
+	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 0.8)
 	await _n("D10A_N_OTAG_1")
 	# "(Formu alır, okur)": form Nihat'ın elinden Fatih'e geçer

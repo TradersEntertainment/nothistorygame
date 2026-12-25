@@ -71,6 +71,7 @@ func begin(p: Player, h: Hud) -> void:
 	hud = h
 	_rng.seed = 1453
 	active = true
+	GameState.toggle_birak(["gun_aim"])      # aç/kapa ayarında önceki sağ tıklar nişanı açık bırakmasın
 	player.combat = true
 	_hand_back = player._hand_shown
 	player.show_remote(false)

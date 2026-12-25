@@ -223,6 +223,7 @@ class Poterna extends Node3D:
 	var _zf := 0.0
 	func kur_ic(a: RefCounted, px: float) -> void:
 		ic = true
+		var gecit := bool(a.gecit)
 		var d: Dictionary = a.d
 		x = px
 		var zf := float(d["zi1"])
@@ -255,7 +256,8 @@ class Poterna extends Node3D:
 				Vector3(x - w * 0.5, -0.115, zb), Vector3.UP, ton[j].darkened(0.2))
 		kag0.quad(Vector3(x - w * 0.5, -0.13, zf - D + 0.012), Vector3(x + w * 0.5, -0.13, zf - D + 0.012),
 			Vector3(x + w * 0.5, hs, zf - D + 0.012), Vector3(x - w * 0.5, hs, zf - D + 0.012), Vector3.BACK, Color(0.06, 0.055, 0.05))
-		kag0.mesh_ekle(self, Props.mat(Color("2a231d"), 0.0, false, ""), "Tas_PoternaGecit", false)
+		if not gecit:      # gerçek geçitte (SurOyun.gecit) taş örgü sur dilimiyle kurulur: IstSurlar._ic_gecit_tas
+			kag0.mesh_ekle(self, Props.mat(Color("2a231d"), 0.0, false, ""), "Tas_PoternaGecit", false)
 		var esik := StaticBody3D.new()
 		esik.name = "Tas_PoternaEsik_Carp"
 		var cs := CollisionShape3D.new()
@@ -285,6 +287,17 @@ class Poterna extends Node3D:
 			for i in 6:
 				dag.kutu(Vector3(0.12 + i * (w - 0.3) / 5.0, yy - 0.012, 0.017), Vector3.RIGHT, Vector3.BACK, 0.024, 0.024, 0.012)
 		dag.mesh_ekle(kanat, Props.mat(Color("3a3634"), 0.0, false, ""), "Demir_PoternaKusak")
+		if gecit:      # geçidin içinden görünen arka yüz: iki kuşak tahtası, çapraz destek ve sürgü
+			var sag = KULE.Ag.new()
+			for yy: float in [0.26, 1.42]:
+				sag.kutu(Vector3((w - 0.06) * 0.5, yy, -0.135), Vector3.RIGHT, Vector3.BACK, w - 0.14, 0.13, 0.04, Color(0.82, 0.78, 0.72))
+			sag.quad(Vector3(0.1, 0.39, -0.128), Vector3(0.26, 0.39, -0.128), Vector3(w - 0.14, 1.42, -0.128), Vector3(w - 0.3, 1.42, -0.128), Vector3.FORWARD, Color(0.76, 0.72, 0.66))
+			sag.kutu(Vector3(w - 0.5, 0.92, -0.175), Vector3.RIGHT, Vector3.BACK, 0.72, 0.09, 0.06, Color(0.92, 0.88, 0.8))
+			sag.mesh_ekle(kanat, Props.mat(C_WOOD.darkened(0.2), 0.0, false, "wood"), "Ahsap_PoternaArka")
+			var bag = KULE.Ag.new()
+			for xx: float in [w - 0.74, w - 0.3]:
+				bag.kutu(Vector3(xx, 0.89, -0.19), Vector3.RIGHT, Vector3.BACK, 0.045, 0.15, 0.1)
+			bag.mesh_ekle(kanat, Props.mat(Color("3a3634"), 0.0, false, ""), "Demir_PoternaSurgu")
 		kanat_govde = StaticBody3D.new()
 		var kc := CollisionShape3D.new()
 		var kb := BoxShape3D.new()

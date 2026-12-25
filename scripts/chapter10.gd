@@ -213,12 +213,38 @@ func _kanat(leaf: Node3D, s: float) -> void:
 	Props.ring(leaf, 0.055, 0.075, Vector3(-s * 1.8, 1.32, 0.105), Color("3a3634"), Vector3(90, 0, 0))
 
 
+## Kapının önü (oylama 3: geniş, boş toprak): Ağa'ya giden halı yolluk, devecinin indirdiği yük ve samanı, terzinin kumaş
+## topları ve sandığı. Yürüyüş hattı (|x| < 1,3) açık; yolluk çarpışmasız.
+func _kapi_onu() -> void:
+	var mk := preload("res://scripts/level/mutfak.gd")
+	for i in 2:
+		var z := GATE_Z + 2.5 + i * 2.72
+		var g := mk.hali(self, Vector3(0, _gy(z) + 0.012, z), 90.0, Vector2(2.7, 1.55))
+		if g:
+			g.basis = Basis(Vector3.RIGHT, -atan((_gy(z + 1.3) - _gy(z - 1.3)) / 2.6)) * g.basis
+	for q: Array in [[Vector3(-5.5, 0, -44.9), Vector3(0.66, 0.56, 0.56), 20.0, Color(0.95, 0.88, 0.74)], [Vector3(-5.95, 0, -44.2), Vector3(0.6, 0.5, 0.54), 100.0, Color(0.84, 0.76, 0.62)],
+			[Vector3(-5.2, 0, -44.15), Vector3(0.56, 0.48, 0.5), 60.0, Color(0.9, 0.8, 0.66)]]:
+		mk.cuval(self, _at(q[0]), q[1], q[2], q[3])
+	GModel.koy(self, "saman_yigini2", _at(Vector3(-4.7, 0, -47.3)) - Vector3(0, 0.04, 0), 30.0, GModel.gercek_hedef("saman_yigini2", {"kat": "bitki", "carpan": 0.42}))
+	mk.kova(self, _at(Vector3(-3.7, 0, -46.9)), 0.16, 0.28, Color("5f7476"))
+	# Terzi: sandığının üstünde dürülü kumaşlar
+	var ts := _at(Vector3(-4.25, 0, -40.0))      # tuğun kuyruğu sandığa değmesin
+	mk.sandik(self, ts, Vector3(0.95, 0.46, 0.52), 24.0)
+	for i in 5:
+		var kat := 1 if i > 2 else 0
+		var yn := Basis(Vector3.UP, deg_to_rad(24.0 + (i % 3 - 1) * 3.0)) * Vector3(0.41 - 0.025 * (i % 2), 0, 0)
+		var o := ts + Basis(Vector3.UP, deg_to_rad(24.0)) * Vector3(0.02 * i - 0.04, 0.53 + kat * 0.125, (i % 3 - 1) * 0.15 + kat * 0.075)
+		mk.coklu(self, "esya/el/esya_hasir_rulo", [mk.direk(o - yn, o + yn, 0.07, i * 1.1)],
+			{"ton": [Color(0.75, 0.2, 0.18), Color(0.24, 0.36, 0.62), Color(0.85, 0.7, 0.3), Color(0.25, 0.5, 0.34), Color(0.6, 0.24, 0.42)][i]})
+
+
 func _build_gate() -> void:
 	var gz := GATE_Z - 1.2
 	var gy := _gy(gz)
 	var yeni := MekanDoku.var_mi("otag_kumas") and EsyaModel.var_mi("esya_kalas")
 	if yeni:
 		_kapi_yeni(gz, gy)
+		_kapi_onu()
 	# Ahşap kapı çerçevesi, sancaklar, kapı kanatları
 	for s in ([] if yeni else [-1, 1]):
 		Props.cyl(self, 0.18, 4.4, Vector3(s * 2.2, gy + 2.2, gz), Color("6a4028"), Vector3.ZERO, 8)

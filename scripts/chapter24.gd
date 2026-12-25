@@ -457,11 +457,12 @@ func _particles(n: int, size: Vector3, col: Color, grav: float, life: float) -> 
 
 ## Tek harita: alay sur tarafındaki caddedeydi; sisli gün Ayasofya'nın gerçek yerinde (hub'ın Ayasofya parçası).
 ## Eski parça hemen ağaçtan çıkar (dünyanın paylaşılan zemin ayarları yeni parçayla karışmasın).
+## Perdeyi çağıran kapatır (GameState.kurulum_perdesi_kapat): sis ve kişiler de altında kurulsun.
 func _to_ayasofya() -> void:
 	if city.part == "aya":
 		return
-	# G19: siyah kararma altında kısa yükleme perdesi (eşzamanlı; çekim yolunda yalnız nabız)
-	GameState.kurulum_perdesi_ac(scene_file_path, "ayasofya", GameState.shots_dir == "", player)
+	# G19: siyah kararma altında yükleme perdesi (çekim yolunda yalnız nabız)
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "ayasofya", player)
 	var old := city
 	remove_child(old)
 	old.queue_free()
@@ -472,7 +473,6 @@ func _to_ayasofya() -> void:
 	city = ByzCity.new()
 	city.part = "aya"
 	add_child(city)
-	GameState.kurulum_perdesi_kapat()
 
 
 func _fog() -> void:
@@ -549,7 +549,6 @@ func _run() -> void:
 		niko.talking = false
 		await hud.say("SPK_TOLGA", "D24_T_NK_01")
 		player.face(litter.global_position + Vector3(0, 1.6, -4.0))
-	Lore.scatter(self, "24")
 	player.frozen = false
 	phase = "carry"
 	meter.visible = true
@@ -898,7 +897,6 @@ func _kid_step() -> void:
 	hud.bark("SPK_KID", "D24_K_HELP", 3.0)
 	player.face(kid.global_position + Vector3(0, 0.9, 0))
 	var body := Props.interactable(kid, "kid", Vector3(1.0, 1.6, 1.0), Vector3(0, 0.8, 0))
-	Lore.scatter(self, "24")
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ24_KID"), KID_POS + Vector3(0, 1.0, 0))
 	var t := total
@@ -1001,7 +999,7 @@ func _fog_day() -> void:
 	for p in _cleared:
 		if is_instance_valid(p):
 			p.visible = true          # alay geçti: halk sokağa döner
-	_to_ayasofya()
+	await _to_ayasofya()
 	# Yeni ortam (Look: gece/gündüz pusu, gök) bu karenin sonunda kurulur; sis ayarı ondan sonra yazılmalı, yoksa
 	# sis sessizce ezilip açık mavi gök kalıyordu
 	await get_tree().process_frame
@@ -1025,14 +1023,25 @@ func _fog_day() -> void:
 		KUS.kur(self, yer, {"seed": int(absf(g.z)), "kacis": Vector3(1.0, 0, 0.5)})
 	# Oyun alanı: şehir sokakları ve Ayasofya avlusu (rampa kulesi, çatı: kubbedeki ışık oradan tespit edilir)
 	player.enable_climb([Rect2(-36, -58, 70, 76), Rect2(-37, -105, 46, 47)])
+	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 1.2)
 	await hud.say("SPK_TOLGA", "D24_T_FOG")
 	await hud.say("SPK_NIHAT", "D24_N_FOG")
 	phase = "fog"
-	Lore.scatter(self, "24")
+	# Tarih sayfaları yalnız burada: serbest gezilen tek yer sisli avlu (ilk caddeye dağılınca kimse alamıyordu).
+	# Konstantin Sütunu'nun arkası, rampa kulesinin kapısının yanı, avlunun doğu ucu
+	var sayfa := Lore.scatter(self, "24", [], [Vector3(-24.8, 0, -54.6), Vector3(-24.4, 0, -63.4), Vector3(4.5, 0, -64.0)])
 	player.frozen = false
 	hud.set_objective(tr("UI_OBJ24_WAIT"))
-	await get_tree().create_timer(2.0 if GameState.autotest else 14.0, false).timeout
+	# Akşam 40 sn sonra; sayfalar bitince (en erken 14. sn) ya da oyuncu çatıya çıkınca erken gelir
+	var gez := 0.0
+	while gez < (2.0 if GameState.autotest else 40.0) and player.global_position.y < 12.0:
+		await get_tree().process_frame
+		if get_tree().paused:
+			continue
+		gez += get_process_delta_time()
+		if gez > 14.0 and (sayfa == null or sayfa.bitti()):
+			break
 	_evening()
 	# Işık kubbenin üstünden tepesine doğru yükselir (kaynaklarda: "tepeye çıktı ve kayboldu")
 	dome_light.visible = true
@@ -1193,7 +1202,8 @@ func _run_shots() -> void:
 	player.camera.make_current()
 	hud.visible = true
 	meter.visible = false
-	_to_ayasofya()
+	await _to_ayasofya()
+	GameState.kurulum_perdesi_kapat()
 	await get_tree().process_frame     # Look'un ertelenmiş ortam kurulumu bitsin (bkz. _fog_day)
 	_fog()
 	_evening()

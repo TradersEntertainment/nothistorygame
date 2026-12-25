@@ -495,6 +495,7 @@ static func house(parent: Node3D, pos: Vector3, yaw: float, bays: int, floors: i
 			piece(root, nm, Transform3D(Basis.IDENTITY, Vector3(x, y, 0)))
 			if ground and b == door_bay:
 				piece(root, "Door_2_Round", Transform3D(Basis.IDENTITY, Vector3(x - 0.53, y, -0.1)))
+				piece(root, "DoorFrame_Round_Brick", Transform3D(Basis.IDENTITY, Vector3(x, y, 0)))      # örme söve ve kemer: kapı sıvaya açılmış çıplak delikti
 			if shut != "":
 				piece(root, "Window_%s_Round1" % ("Wide" if shut.contains("Wide") else "Thin"), Transform3D(Basis.IDENTITY, Vector3(x, y, -0.05)))
 				piece(root, shut, Transform3D(Basis.IDENTITY, Vector3(x, y, 0)))

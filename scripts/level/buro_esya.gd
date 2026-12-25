@@ -1540,15 +1540,9 @@ static func leblebi_cuvali(b: Node3D, p: Vector3) -> void:
 	var o := Ofis.new()
 	o.golge(p, 0.0, 0.62, 0.62, 0.6, 0.26)
 	o.kur(b)
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/art/desen/hasir.webp")
-	m.albedo_color = Color("d9b98a")
-	m.vertex_color_use_as_albedo = true
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3.ONE * 5.5
-	m.roughness = 1.0
-	m.metallic_specular = 0.05
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var m := ShaderMaterial.new()      # sık çul dokuma, dikiş, yama, kir (hasır dokusu iri ekose kumaş gibi duruyordu)
+	m.shader = preload("res://scripts/level/cul.gdshader")
+	m.set_shader_parameter("doku", Dressing.siva_doku())
 	var st := _bas()
 	var N := 44
 	# kesit: dipte yayvan, belde şiş, ağızda dışa kıvrılan iki kat
@@ -1560,11 +1554,15 @@ static func leblebi_cuvali(b: Node3D, p: Vector3) -> void:
 		var f := smoothstep(0.02, 0.30, y)
 		var kv := 0.016 * sin(a * 9.0 + 1.3 * sin(y * 7.0)) * f + 0.022 * sin(a * 3.0 + y * 5.0) * f + 0.010 * sin(a * 17.0 + y * 21.0) * f
 		return p + Vector3(cos(a) * (r + kv * minf(1.0, r * 4.0)), y + 0.014 * sin(a * 4.0 + 0.7) * smoothstep(0.5, 0.7, y), sin(a) * (r + kv * minf(1.0, r * 4.0)))
+	var yol := [0.0]      # kesit boyunca uzunluk (doku metreyle döşenir)
+	for j in range(1, pr.size()):
+		yol.append(float(yol[j - 1]) + Vector2(pr[j][0], pr[j][1]).distance_to(Vector2(pr[j - 1][0], pr[j - 1][1])))
 	for j in pr.size() - 1:
 		for i in N:
 			for e: Array in [[j, i], [j + 1, i], [j + 1, i + 1], [j, i], [j + 1, i + 1], [j, i + 1]]:
 				var a := TAU * (int(e[1]) % N) / N
 				var y: float = pr[e[0]][1]
+				st.set_uv(Vector2(TAU * int(e[1]) / N * 0.42, yol[e[0]]))
 				var k := 0.86 + 0.14 * sin(a * 9.0 + 1.3 * sin(y * 7.0)) - 0.30 * (1.0 - smoothstep(0.0, 0.14, y))
 				st.set_smooth_group(0)
 				st.set_color(Color(k, k, k))

@@ -26,6 +26,9 @@ var poterna_acik := false
 ## TAŞIMA-8 (Bölüm 26): iç surda poterna (SurOyun.ic_poterna) ve Romanos yan diliminde açılır kanatlar (karar 11-A).
 ## add_child'dan önce verilir; varsayılan false (öteki bölümlerin kurulumu aynı).
 var ic_poterna := false
+## AÇIK DÜNYA (42b→36b): iç poternanın ardı karanlık oyuk değil, surun içinden ŞEHRE AÇILAN gerçek geçit (ic_poterna'yı da açar;
+## yeri SurSet.ic_gecit_yol, kanat ic_poterna_ac). Varsayılan false: kurulum bugünkü. `--icgecit` denemede her bölümde açar.
+var ic_gecit := false
 var romanos_kanat := false
 var romanos_kopru := false
 ## TAŞIMA-8: kesimin çarpışma gövdeleri "görünür duvar" sayılsın (meta "wall"). Gövdelerin görünen ağı pişirmede kardeş
@@ -46,6 +49,11 @@ var depo_kaydir := Vector3.ZERO
 func _enter_tree() -> void:
 	if sur == null:
 		sur = SurSet.yeni(kesim_id, intact)      # intact (eski setin 28o/36b seçeneği) → sağlam sur kipi (TAŞIMA-7)
+	if OS.get_cmdline_user_args().has("--icgecit"):
+		ic_gecit = true
+	if ic_gecit:
+		ic_poterna = true
+		sur.a.gecit = true
 	SurSet.etkin = sur
 	# Bu setin zemin ve duvar gövdelerinin görünen ağı pişirilmiş kardeş düğümde (gövdenin çocuğu değil): Duelist'in düşüşü
 	# (_fall_tick) onları görünmez sayıp içinden geçiyordu (atılan düellocu y −128'e; tasima4 §3). Bölüm düğümü bu metayı
@@ -96,7 +104,7 @@ func _ready() -> void:
 	add_child(cer)
 	kesim = SurOyun.kur(kesim_id, {"ebeveyn": cer, "dunya": false, "asama": 1, "dolgu": dolgu, "kalas": kalas,
 		"poterna_acik": poterna_acik, "merdiven": [], "saglam": sur.saglam,
-		"ic_poterna": ic_poterna, "romanos_kanat": romanos_kanat, "romanos_kopru": romanos_kopru})
+		"ic_poterna": ic_poterna, "ic_gecit": ic_gecit, "romanos_kanat": romanos_kanat, "romanos_kopru": romanos_kopru})
 	ms = (kesim["ms"] as Dictionary).duplicate()
 	gedik_onarim = kesim["parca"].get("gedik")
 	if govde_gorunur:
@@ -159,6 +167,9 @@ func _orticuler() -> void:
 	for yn in a.kesim["yan"]:
 		if String(yn["secenek"]) != "SurDilimi":
 			acik.append([float(yn["x"]) - 4.5, float(yn["x"]) + 4.5])      # kapı koşusunun kapısı (orta)
+	if ic_gecit:
+		var gx := float((a.ic_poterna() as Dictionary)["x"])
+		acik.append([gx - 1.0, gx + 1.0])      # geçidin içinden öbür yan görünür
 	var kok: Node3D = get_node("SurCerceve")
 	var o := Node3D.new()
 	o.name = "Orticuler"

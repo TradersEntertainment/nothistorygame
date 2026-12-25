@@ -13,6 +13,7 @@ var player: Player
 var hud: Hud
 var target: Node3D
 var who := ""
+var kare_adi := ""                   # fotoğraf kartının altyazısı PHOTO_<kim>'den ayrıysa (26.3: komutan ve İmparator)
 var max_dist := 80.0
 var cone_deg := 9.0
 var active := false
@@ -156,7 +157,7 @@ func _shoot() -> void:
 		await get_tree().create_timer(1.8).timeout        # makine dönsün, baskı yuvadan çıksın, kare belirsin
 		if _player_ok():
 			player.camera_hold(false)
-		hud.show_polaroid(who)                            # makine inince köşede baskının kendisi
+		hud.show_polaroid(who, kare_adi)                            # makine inince köşede baskının kendisi
 	done = true
 	active = false
 	_busy = false

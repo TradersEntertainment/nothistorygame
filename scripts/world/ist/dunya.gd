@@ -66,6 +66,8 @@ var _col_body: StaticBody3D
 var _col_shape: CollisionShape3D
 var _col_center := Vector2(INF, INF)
 var _col_job: Dictionary = {}
+var _col_veri := PackedFloat32Array()      # kurulu ızgara (_col_center'da) ve hesaplandığı IstGeo.surum; -1: kullanılmaz
+var _col_surum := -1
 var _tur_cache := {}
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -1212,7 +1214,7 @@ func _carpisma_kur() -> void:
 func _col_is(p2: Vector2) -> Dictionary:
 	var d := PackedFloat32Array()
 	d.resize((COL_N + 1) * (COL_N + 1))
-	return {"c": _snap(p2, COL_STEP), "row": 0, "data": d}
+	return {"c": _snap(p2, COL_STEP), "row": 0, "data": d, "surum": IstGeo.surum}
 
 
 func _carpisma_ilerle(bitis: int) -> void:
@@ -1220,11 +1222,23 @@ func _carpisma_ilerle(bitis: int) -> void:
 	var data: PackedFloat32Array = _col_job["data"]
 	var W := COL_N + 1
 	var half := COL_N * COL_STEP * 0.5
+	# HIZ: yeni ızgaranın eskisiyle örtüşen noktaları kopyalanır, yalnız yeni şerit hesaplanır. Merkezler COL_STEP'in tam
+	# katı olduğundan aynı nokta aynı girdidir; arazi kaydı bu arada değiştiyse (surum) hepsi hesaplanır.
+	var kay := Vector2i.ZERO
+	var eski := _col_veri.size() == data.size() and _col_center.is_finite() and _col_surum == IstGeo.surum
+	if eski:
+		kay = Vector2i(roundi((c.x - _col_center.x) / COL_STEP), roundi((c.y - _col_center.y) / COL_STEP))
 	while _col_job["row"] < W:
 		var j: int = _col_job["row"]
 		var z := c.y - half + j * COL_STEP
+		var ej := j + kay.y
+		var ortak := eski and ej >= 0 and ej < W
 		for i in W:
-			data[j * W + i] = IstGeo.h(c.x - half + i * COL_STEP, z)
+			var ei := i + kay.x
+			if ortak and ei >= 0 and ei < W:
+				data[j * W + i] = _col_veri[ej * W + ei]
+			else:
+				data[j * W + i] = IstGeo.h(c.x - half + i * COL_STEP, z)
 		_col_job["row"] = j + 1
 		if Time.get_ticks_usec() > bitis:
 			_col_job["data"] = data
@@ -1233,6 +1247,8 @@ func _carpisma_ilerle(bitis: int) -> void:
 	hm.map_data = data
 	_col_shape.position = Vector3(c.x, 0.0, c.y)
 	_col_center = c
+	_col_veri = data
+	_col_surum = _col_job["surum"] if _col_job["surum"] == IstGeo.surum else -1
 	_col_job = {}
 
 

@@ -113,8 +113,9 @@ func _process(delta: float) -> void:
 	var open := LipSync.mouth(_t, delta) if talking else 0.0
 	_mustache.position.y = -0.1 + open * 0.03
 	if _mouth:
-		_mouth.scale.y = 0.22 * (1.0 + open * 2.8)
-		_mouth.scale.x = rig.mouth_x if rig else 1.0
+		var dudak := Vector3(rig.mouth_x if rig else 1.0, 0.22 * (1.0 + open * 2.8), _mouth.scale.z)
+		if dudak != _mouth.scale:
+			_mouth.scale = dudak
 	# Hedefe dön
 	if look_target and not _busy:
 		var to := look_target.global_position - global_position

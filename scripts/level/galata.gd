@@ -108,8 +108,15 @@ func _build_ground() -> void:
 	load("res://scripts/level/zemin.gd").doseme_kir_dugum(rihtim)      # ZEMİN: kir/aşınma
 	# Rıhtım duvarı
 	Props.set_pattern(Props.solid(self, Vector3(90, 1.6, 1.2), Vector3(0, -0.82, 0.6), Color.WHITE), Color("a89880"), "ashlar")
+	var baba_yeni: bool = preload("res://scripts/level/mutfak.gd").acik()
+	var babalar: Array = []
 	for x in range(-40, 41, 8):
-		Props.make_solid(Props.cyl(self, 0.22, 0.7, Vector3(x, 0.35, 0.9), Color("5a4a3a"), Vector3.ZERO, 8))      # rıhtım babası katı
+		var bb := Props.cyl(self, 0.22, 0.7, Vector3(x, 0.35, 0.9), Color("5a4a3a"), Vector3.ZERO, 8)
+		Props.make_solid(bb)      # rıhtım babası katı
+		bb.visible = not baba_yeni
+		babalar.append(Transform3D(Basis(Vector3.UP, 2.2 + sin(x * 1.7) * 0.6), Vector3(x, 0, 0.9)))
+	if baba_yeni:      # düz kısa silindirdi: devşirme sütundan yontma taş baba, boynunda halat
+		load("res://scripts/level/donanma.gd").baba_toplu(self, babalar)
 	# Rıhtımın su kenarı (düşülmesin); sokağın uçları Ceneviz surlarının kapılarından dünyanın Galata'sına açılır
 	for spec in [[Vector3(90, 3, 0.3), Vector3(0, 1.5, 1.3)]]:
 		var w := Props.solid(self, spec[0], spec[1], Color(0, 0, 0, 0))
@@ -879,3 +886,4 @@ func _build_people() -> void:
 		add_child(g)
 		fatih_guards.append(g)
 	lights.append(Night.torch(self, GANGWAY + Vector3(-2.2, 0, -0.4), 2.2))
+	Night.mesaleler(self, false)      # Galata hep gündüz: iskele meşalesi sönük durur

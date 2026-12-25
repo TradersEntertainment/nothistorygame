@@ -211,7 +211,10 @@ func _tolga_moment() -> void:
 			place = "camp"
 	# G19: beyaz kararma altında koyu perde yok, yalnız nabız (kurulum kapsamı). Şehir (v2 ByzCity) ~30 sn sürüyor:
 	# yarım dakikalık boş beyaz ekran yerine yükleme perdesi (kalkınca altından beyaz kararma görünür)
-	GameState.kurulum_perdesi_ac(scene_file_path, "tolga_" + place, place == "city", player)
+	if place == "city":
+		await GameState.kurulum_perdesi_bekle(scene_file_path, "tolga_" + place, player)
+	else:
+		GameState.kurulum_perdesi_ac(scene_file_path, "tolga_" + place, false, player)
 	if place == "camp" and not kitchen:      # mutfak (12.5, 10Z) ordugâhın içinde: önce o (bu dal mutfağı hiç bırakmıyordu)
 		camp = CampDay.new()
 		add_child(camp)
@@ -248,7 +251,7 @@ func _tolga_moment() -> void:
 		_place_audio("audience", "crowd_camp")
 		player.global_position = OtagHall.TOLGA_SPOT + Vector3(0, 0.05, 0)
 		player.face(hall.fatih.global_position + Vector3(0, 1.6, 0))
-	GameState.kurulum_perdesi_kapat()
+	await GameState.kurulum_perdesi_kapat()
 	# Gıdak (Bölüm 16) yalnız mutfakta: ordugâhta yeniçeriler Tolga'yı oradan taşır. Otağ ya da şehir/Galata'da
 	# kalmış Tolga'yı yeniçerilerin omzunda 16'ya taşımak tutarsız olurdu.
 	_gidak = kitchen and (GameState.flags.get("sinerji", false) or GameState.autotest_variant == "gidak")
@@ -444,6 +447,7 @@ func _wrong_year_scene() -> void:
 	player.gravity_on = false
 	player.show_remote(false)      # elleri halayda: kumanda cepte
 	_tolga_in_halay = true
+	_tolga_t = 0.0
 	await hud.fade_to(0.0, 0.8, Color.WHITE)
 	await _wait(3.5)
 	# Düğün fotoğrafçısı: flaş
@@ -463,6 +467,7 @@ var _halay_ang := 0.0
 var _halay_speed := 0.12
 var _halay_join := -1.0
 var _tolga_in_halay := false
+var _tolga_t := 0.0
 var _flash_light: OmniLight3D
 const HALAY_C := Vector3(0.6, 0, -0.6)
 const HALAY_R := 2.9
@@ -493,7 +498,15 @@ func _process(delta: float) -> void:
 		var pos := HALAY_C + Vector3(sin(a), 0, cos(a)) * HALAY_R
 		pos.y = 0.05 + maxf(0.0, sin(GameState.play_time * TAU * 88.0 / 60.0)) * -0.04
 		player.global_position = pos
-		player.face(HALAY_C + Vector3(sin(a - 1.4), 0, cos(a - 1.4)) * HALAY_R + Vector3(0, 1.3, 0))
+		# Önce kendisine uzanan ele bakar, sonra başını kaldırıp halkanın karşısındakileri görür
+		_tolga_t += delta
+		var karsi := HALAY_C + Vector3(sin(a - 1.4), 0, cos(a - 1.4)) * HALAY_R + Vector3(0, 1.3, 0)
+		var son = _halay.back()
+		if is_instance_valid(son):
+			var el: Vector3 = (son as Person).global_position.lerp(pos, 0.35)
+			el.y = 1.08
+			karsi = el.lerp(karsi, smoothstep(1.3, 2.7, _tolga_t))
+		player.face(karsi)
 
 
 func _flash() -> void:
@@ -758,6 +771,7 @@ func _build_wedding() -> Person:
 # ---------------------------------------------------------------- depo (8.3)
 
 func _depot_version() -> void:
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "depo")
 	bureau = Bureau.new()
 	add_child(bureau)
 	Audio.music("bureau", 0.8)
@@ -767,6 +781,7 @@ func _depot_version() -> void:
 	player.face(bureau.riza.global_position + Vector3(0, 1.4, 0))
 	bureau.riza.look_target = player
 	_capture_mouse()
+	await GameState.kurulum_perdesi_kapat()
 	await hud.fade_to(0.0, 1.0)
 	await _h("D13_H_DEPOT_1")
 	var nihat_open: bool = GameState.flags.get("nihat_joined", false) or GameState.flags.get("nihat_rulefree", false) \
@@ -790,7 +805,7 @@ func _depot_version() -> void:
 # ---------------------------------------------------------------- 1453 (8.4)
 
 func _h3_version() -> void:
-	GameState.kurulum_perdesi_ac(scene_file_path, "h3_ordugah", true, player)      # G19: başlık kartından sonra, siyahta
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "h3_ordugah", player)      # G19: başlık kartından sonra, siyahta
 	camp = CampDay.new()
 	add_child(camp)
 	camp.goat.chase = null
@@ -805,7 +820,7 @@ func _h3_version() -> void:
 	# Döküm ocağının kubbesi Urban'ı örtmesin: oyuncu topun yanında, Urban'la arası açık
 	player.global_position = CampDay.URBAN_POS + Vector3(3.6, 0.05, 0.4)
 	player.face(hikmet_npc.global_position + Vector3(0, 1.4, 0))
-	GameState.kurulum_perdesi_kapat()
+	await GameState.kurulum_perdesi_kapat()
 	player.show_remote(true)
 	_capture_mouse()
 	await hud.fade_to(0.0, 1.0)

@@ -84,11 +84,37 @@ void fragment() {
 		yan_isik += vec3(1.0, 0.66, 0.32) * exp(-dot(dd, dd) * 2600.0) * 0.85;
 	}
 	vec2 kc = abs(fract(vec2(u.x * 2.0 + h(t + 13.0), u.y * 1.7)) - 0.5);
-	yan_isik += vec3(0.30, 0.17, 0.07) * step(max(kc.x * 1.4, kc.y), 0.20) * 0.16 * step(0.4, h(t + 14.0 + floor(u.x * 2.0 + h(t + 13.0))));
+	yan_isik += vec3(0.30, 0.17, 0.07) * step(max(kc.x * 1.4, kc.y), 0.20) * 0.30 * step(0.4, h(t + 14.0 + floor(u.x * 2.0 + h(t + 13.0))));
 	if (v_c.b > 0.5) {
 		float buz = 0.95;
 		acik = mix(acik, duv * (0.55 + 0.5 * par), 0.45) * buz;
 	}
+	// karanlık camın arkası: perdesiyle ya da storuyla ayrılan oda, kapı aralığından gelen sönük ışık, pervazda saksı ve kavanoz; camda
+	// göğün ve karşı damın yansıması (hepsi düz lacivert levhaydı)
+	float per2 = oda == 4.0 ? stor : max(perde * tul, firfir);
+	vec3 per_k = mix(vec3(0.42, 0.34, 0.25), mix(vec3(0.40, 0.22, 0.16), vec3(0.26, 0.32, 0.24), step(0.5, h(t + 50.0))), step(0.62, h(t + 51.0)));
+	// kimi karanlık pencerede perde çekili, kiminde yarıya kadar örtülü
+	float cek = h(t + 58.0);
+	float ort_x = cek < 0.34 ? 1.0 : (cek < 0.60 ? smoothstep(0.02, -0.02, (h(t + 59.0) < 0.5 ? u.x : 1.0 - u.x) - mix(0.42, 0.66, h(t + 60.0)) - 0.02 * sin(u.y * 5.0 + t)) : 0.0);
+	float per3 = max(clamp(per2, 0.0, 1.0) * 0.85, ort_x * 0.94);
+	kar = mix(kar, per_k * pile * mix(0.85, 0.55, u.y), per3);
+	float kp = h(t + 52.0) < 0.45 ? 1.0 : 0.0;
+	float kpx = mix(0.30, 0.70, h(t + 53.0));
+	float aral = kp * (1.0 - smoothstep(0.045, 0.060, abs(u.x - kpx))) * smoothstep(0.22, 0.24, u.y) * (1.0 - per2) * (1.0 - ort_x);
+	yan_isik += vec3(0.42, 0.23, 0.09) * aral * 0.55 + vec3(0.20, 0.10, 0.04) * kp * exp(-abs(u.x - kpx) * 7.0) * (1.0 - max(per2 * 0.6, ort_x * 0.8)) * 0.45;
+	float dam = 0.42 + 0.16 * (step(0.5, fract(u.x * 1.3 + h(t + 54.0))) - 0.5) + 0.05 * step(0.86, fract(u.x * 3.1 + h(t + 55.0)));
+	vec3 gokk = mix(vec3(0.060, 0.050, 0.085), vec3(0.150, 0.085, 0.070), smoothstep(0.0, dam, u.y));
+	float fre = 0.55 * smoothstep(0.02, -0.02, u.y - dam) * (1.0 - per2 * 0.55);
+	yan_isik += gokk * fre;
+	yan_isik += kar * vec3(1.0, 0.80, 0.55) * per3 * 0.62;      // perde avlunun ampullerinden ışık alır
+	float sx = mix(0.20, 0.78, h(t + 56.0));
+	vec2 sk = u - vec2(sx, 0.985);
+	float sak = step(abs(sk.x), 0.060 - sk.y * -0.10) * step(-0.085, sk.y);
+	float yap = step(length((u - vec2(sx, 0.845)) * vec2(1.0, 1.15)) + 0.022 * sin(atan(u.y - 0.845, u.x - sx) * 7.0 + t), 0.088);
+	float ot = step(0.45, h(t + 57.0)) * (v_c.b > 0.5 ? 0.0 : 1.0);
+	kar = mix(kar, vec3(0.050, 0.085, 0.035), yap * ot);
+	kar = mix(kar, vec3(0.22, 0.105, 0.060), sak * ot);
+	yan_isik *= 1.0 - 0.8 * max(yap, sak) * ot;
 	ALBEDO = mix(kar, acik * 0.35, isik);
 	EMISSION = acik * isik * 1.35 + yan_isik * (1.0 - isik);
 	ROUGHNESS = 0.14;

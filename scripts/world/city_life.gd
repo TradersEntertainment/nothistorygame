@@ -164,6 +164,28 @@ static func opts_for(parent: Node, night_build: bool) -> Dictionary:
 	return {"era": era, "night": night_build, "density": density_for(era, night_build), "chapter": ch}
 
 
+## Dünya sıradaki bölüme emanetle geçti (CampDay.al): dönem, gece ve yoğunluk o bölümünki olur. Sokak ağı aynı kalır;
+## dönem ya da vakit değiştiyse kişiler yeniden kurulur (fener taşıyanlar gündüz gezmesin)
+func yenile(bolum: Node, gece_mi: bool) -> void:
+	var o := opts_for(bolum, gece_mi)
+	density = o["density"]
+	if o["era"] == era and gece_mi == night:
+		return
+	era = o["era"]
+	night = gece_mi
+	if agents.is_empty():
+		return              # kurulum sürüyor: _setup sonunda yeni değerlerle kurar
+	for ag in agents:
+		for d: Node3D in [ag.body, ag.stall]:
+			if is_instance_valid(d):
+				d.queue_free()
+	agents.clear()
+	_stall_slots.clear()
+	_built = 0
+	_last_pw = Vector3.INF
+	_make_agents()
+
+
 ## Kuşatma gecesi: az sivil, fener taşıyanlar; gündüz pazar kalabalığı. Fethin ardı: halk evlerinde, sokakta devriye
 static func density_for(era_name: String, is_night: bool) -> float:
 	if era_name == "siege":
@@ -783,10 +805,12 @@ func _separate(delta: float) -> void:
 	for ag in agents:
 		if ag.active:
 			var c := Vector2i(floori(ag.pos.x), floori(ag.pos.z))
-			if grid.has(c):
-				(grid[c] as Array).append(ag)
-			else:
+			var l: Variant = grid.get(c)
+			if l == null:
 				grid[c] = [ag]
+			else:
+				(l as Array).append(ag)
+	var bos: Array = []
 	var cap := 2.5 * delta
 	for ag in agents:
 		if not ag.active:
@@ -797,7 +821,7 @@ func _separate(delta: float) -> void:
 		var onto: Agent = null       # iç içe girdiği (0,35 m) biri
 		for dx in range(-1, 2):
 			for dz in range(-1, 2):
-				for o in grid.get(c + Vector2i(dx, dz), []):
+				for o in grid.get(c + Vector2i(dx, dz), bos):
 					if o == ag or absf(o.pos.y - ag.pos.y) > 1.0:
 						continue
 					var rel := Vector3(ag.pos.x - o.pos.x, 0, ag.pos.z - o.pos.z)
@@ -905,15 +929,21 @@ func _turn_back(ag: Agent) -> void:
 	ag.turn_cd = 4.0
 
 
+var _sep_q: PhysicsPointQueryParameters3D      # tek sorgu nesnesi; oyuncu değişirse dışlanan yenilenir
+var _sep_kim: Node3D
+
+
 func _sep_open(p: Vector3) -> bool:
 	if _space == null:
 		_space = get_world_3d().direct_space_state
-	var q := PhysicsPointQueryParameters3D.new()
-	q.collision_mask = 1
-	if _player is CollisionObject3D:
-		q.exclude = [(_player as CollisionObject3D).get_rid()]
-	q.position = _g(p + Vector3(0, 0.9, 0))
-	return _space.intersect_point(q, 1).is_empty()
+	if _sep_q == null or _sep_kim != _player:
+		_sep_q = PhysicsPointQueryParameters3D.new()
+		_sep_q.collision_mask = 1
+		_sep_kim = _player
+		if _player is CollisionObject3D:
+			_sep_q.exclude = [(_player as CollisionObject3D).get_rid()]
+	_sep_q.position = _g(p + Vector3(0, 0.9, 0))
+	return _space.intersect_point(_sep_q, 1).is_empty()
 
 
 ## Yarıçap dışındakiler havuza döner; havuzdakiler oyuncunun çevresinde (görmediği yerde) doğar
@@ -1530,8 +1560,9 @@ func _update(ag: Agent, delta: float) -> void:
 			var m := ag.mouth
 			if m:
 				var open := LipSync.mouth(_time, ag.rig_dt) if ext_talk else (absf(sin(_time * 11.0)) * 0.7 if talk else 0.0)
-				m.scale.y = 0.22 * (1.0 + open * 2.8)
-				m.scale.x = rg.mouth_x
+				var dudak := Vector3(rg.mouth_x, 0.22 * (1.0 + open * 2.8), m.scale.z)
+				if dudak != m.scale:
+					m.scale = dudak
 		ag.rig_dt = 0.0
 
 

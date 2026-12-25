@@ -282,9 +282,11 @@ static func _cizgi(p: Node3D, boy: Vector3, at: Vector3, c: Color) -> void:
 
 ## Rubik küpü (KARAR 2: prosedürel kalır, katmanları döner): siyah plastik gövde, kenarları yuvarlatılmış renkli
 ## çıkartmalar. Kutu yasağının istisnası (eşyanın kendisi küp). Boyu ve kökü eskisiyle aynı (0,186 m, köken tabanda).
-static func kup() -> Node3D:
+## bir_yuz: Hüseyin'in çözdüğü yüz (7 ve sonrası: cube_one_face) tek renk; ön yüz (+Z), elde bakana dönük olan.
+static func kup(bir_yuz := false) -> Node3D:
 	if not acik():
 		return null
+	bir_yuz = bir_yuz or GameState.flags.get("cube_one_face", false)
 	var n := Node3D.new()
 	n.name = "Item_cube"
 	var gov := MeshInstance3D.new()
@@ -305,7 +307,12 @@ static func kup() -> Node3D:
 		for i in 9:
 			var m := MeshInstance3D.new()
 			m.mesh = plate
-			m.material_override = _duz(faces[rng.randi_range(0, 5)], 0.75)
+			var renk := rng.randi_range(0, 5)
+			if bir_yuz and f == 4:
+				renk = 0
+			elif bir_yuz and renk == 0:
+				renk = 1 + i % 5      # çözülen yüzün rengi öbür yüzlerde kalmaz (dokuz sarı da önde)
+			m.material_override = _duz(faces[renk], 0.75)
 			var lp := Vector3(((i % 3) - 1) * 0.0615, ((i / 3) - 1) * 0.0615, 0.0)
 			m.transform = Transform3D(b, c0 + nrm * 0.0925 + b * lp)
 			n.add_child(m)
@@ -653,6 +660,7 @@ static func kase_tepsisi(n: Node3D, r: float, kaseler: Array) -> Array:
 
 ## Askerin su testisi: kök gövdenin ortası; boynundan kavranır (el boyuna, gövde altta asılı)
 static func testi(jug: Node3D) -> void:
+	jug.set_meta("icilen", true)      # elinde testi olan ondan içer (Rig "sip": öbür ele bardak verilmez)
 	if k38_el(jug, "testi", Transform3D(Basis.IDENTITY, Vector3(0, -0.12, 0))) == null:
 		return
 	jug.position += Vector3(0, 0.05, -0.03)         # boyun avuçta
@@ -831,16 +839,27 @@ static func kur(ad: String, hedef: AABB, opts := {}) -> Node3D:
 	return root
 
 
+## HIZ: eşya elde her değiştiğinde modelin bütün köşeleri yeniden geziliyordu, sonuç hep aynı
+static var _sinir_sakla := {}      # ad → {dönüş: [alt köşe, üst köşe]}
+static var _yuz_sakla := {}        # [ad, dönüşüm, yer, yarıçap, yön] → on_yuz
+
 ## Modelin kök uzayındaki dönüşümü: eksen eşleme, kutuya ölçek ve öteleme.
 static func oturt(ad: String, hedef: AABB, opts := {}) -> Transform3D:
 	var R := _donus(opts.get("e", []), ad, str(opts.get("ana", "")))
 	var v := _koseler(ad)
 	var lo := Vector3.INF
 	var hi := -Vector3.INF
-	for q in v:
-		var p := R * q
-		lo = lo.min(p)
-		hi = hi.max(p)
+	var sinir: Dictionary = _sinir_sakla.get_or_add(ad, {})
+	if sinir.has(R):
+		lo = sinir[R][0]
+		hi = sinir[R][1]
+	else:
+		for q in v:
+			var p := R * q
+			lo = lo.min(p)
+			hi = hi.max(p)
+		if not v.is_empty():
+			sinir[R] = [lo, hi]
 	var sz := hi - lo
 	var k: Vector3 = opts.get("k", Vector3.ZERO)
 	if k == Vector3.ZERO:
@@ -1042,12 +1061,19 @@ static func on_yuz(root: Node3D, x: float, y: float, r := 0.012, yon := 1.0) -> 
 		return INF
 	var ad := str(root.get_meta("esya_ad", root.get_meta("esya_tur", "")))
 	var t: Transform3D = inst.get_meta("tam", inst.transform)
+	var anahtar := [ad, t, x, y, r, yon]
+	if _yuz_sakla.has(anahtar):
+		return _yuz_sakla[anahtar]
 	var best := -INF
-	for q in _koseler(ad):
+	var ks := _koseler(ad)
+	for q in ks:
 		var p := t * q
 		if absf(p.x - x) < r and absf(p.y - y) < r:
 			best = maxf(best, p.z * yon)
-	return best * yon if best > -INF else INF
+	var son := best * yon if best > -INF else INF
+	if not ks.is_empty():
+		_yuz_sakla[anahtar] = son
+	return son
 
 
 ## Yazı levhası: modelin ön yüzüne (z = on_yuz) oturan ince levha; yazılar ve çizgiler onun üstüne. Levhanın dört

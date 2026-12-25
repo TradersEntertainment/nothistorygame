@@ -641,6 +641,18 @@ func ic_poterna() -> Vector3:
 	return Vector3(float(p["x"]) + ofs.x, 0.0, float(p["yuz_z"]) + ofs.z)
 
 
+## AÇIK DÜNYA: iç surun gerçek geçidinden yürüyüş, şehirden peribolosa (SurSetSahne.ic_gecit ile kurulduysa): [şehir yanı 5 m
+## önü, şehir eşiği, geçidin ortası, peribolos eşiği, peribolosta 3,4 m]. Kapı kapalı kurulur: SurSetSahne.ic_poterna_ac(true).
+## Geçit yoksa (ya da eski sette) boş dizi.
+func ic_gecit_yol() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if eski_mi or not bool(a.gecit):
+		return out
+	for p: Dictionary in (a.ic_poterna() as Dictionary)["yol"]:
+		out.append((p["yerel"] as Vector3) + ofs)
+	return out
+
+
 ## TAŞIMA-8: Romanos kapısı (karar 11-A; kesim sahnesinde kuzey yan dilim). {"x" (kapı ortası), "en", "ic_z0" (iç surun
 ## şehir yüzü), "ic_z1" (peribolos yüzü), "dis_z0", "dis_z1", "ic_esik" (şehir yanı eşik önü), "peri" (koridorun
 ## ortası), "dis_esik" (dış sur kapısının ova yanı), "teras_y"}. Eski: tek iç kapı x 0 (LandWalls.open_inner_gate).

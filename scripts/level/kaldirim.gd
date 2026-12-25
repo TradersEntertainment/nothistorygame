@@ -71,7 +71,7 @@ vec3 is_siva(vec3 c, vec3 yer, vec3 w, float uzak) {
 	vec3 t = c * (0.74 + 0.52 * b.g) * (0.90 + 0.20 * k.g);
 	t *= mix(vec3(1.05, 1.0, 0.92), vec3(0.95, 1.0, 1.03), smoothstep(0.35, 0.65, k.r * 0.4 + b.g * 0.6));
 	// yağmur ve is izi: dikeyde uzayan leke
-	vec4 izk = texture(is_gur, vec2((p.x + (k.b - 0.5) * 0.30) / 1.9, p.y / 13.0) + 0.71);
+	vec4 izk = texture(is_gur, vec2((p.x + (k.b - 0.5) * 0.10) / 2.6, p.y / 11.0) + 0.71, 3.0);      // +3 düzey: ince tane çatlağı kıvırcık kıl gibi kırıyordu
 	float iz = izk.r;
 	t *= 1.0 - 0.17 * smoothstep(0.56, 0.80, iz) * (0.6 + 0.4 * b.r);
 	// kılcal çatlak: dikeyde uzayan dokunun orta çizgisi (yukarıdan aşağı kıvrılarak iner; ilk hâli harita eğrisi gibi halkaydı)

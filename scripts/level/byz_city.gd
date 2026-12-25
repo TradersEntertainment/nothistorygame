@@ -222,6 +222,7 @@ func _ready() -> void:
 		_build_ayasofya_climb()
 		LoadingScreen.nabiz("byzcity")
 		Ayasofya.build(_k)
+		LoadingScreen.nabiz("byzcity")
 	_build_fill()
 	LoadingScreen.nabiz("byzcity")
 	if part == "all":
@@ -238,6 +239,7 @@ func _ready() -> void:
 		_build_hub_people()
 		_k = self
 		LoadingScreen.nabiz("byzcity")
+	Night.mesaleler(self, false)      # şehir gündüz kurulur; make_sunset ve make_night yakar
 	if bolunmus:
 		_dress_bolunmus()
 		# İç ağırlıklı bölüm: iç grup sahne kökenine (Dressing.auto ve servi dikimi fizik karesini bekler: öteleme ondan önce)
@@ -642,6 +644,7 @@ func gok_boya(tepe: Color, ufuk: Color, isik: Color, golge: Color, bulut := 0.0,
 
 
 func make_sunset() -> void:
+	Night.mesaleler(self, true)
 	_sky_mat.sky_top_color = Color("3a3a78")
 	_sky_mat.sky_horizon_color = Color("f0a060")
 	_sky_mat.ground_horizon_color = Color("c07850")
@@ -696,6 +699,7 @@ func zemin_gok(k: Color, toon := false) -> void:
 
 ## Gece (Bölüm 10H "O gece"): güneş ve gökteki disk söner, gök koyulaşır. Kalabalık ve sokak yerinde kalır.
 func make_night() -> void:
+	Night.mesaleler(self, true)
 	_sun.visible = false
 	for c in get_children():
 		if c is SkyBody:
@@ -770,6 +774,13 @@ func _build_ground() -> void:
 			tl.append([Vector3(sx + rt.randf_range(-0.02, 0.02), -0.16, gz + L * 0.5), Vector3(rt.randf_range(0.33, 0.39), rt.randf_range(0.262, 0.29), L - 0.03), rt.randf_range(-1.5, 1.5), Color("a39880").darkened(rt.randf_range(0.0, 0.24))])
 			gz += L
 	MOLOZ.blok(_k, tl, "Kenar_Tasi")
+	# (oluk ve kenar taşları düz, pürüzsüz levhaydı: lekeli, aşınmış yüz)
+	var ktm := Props.mat(Color(1.35, 1.32, 1.26), 0.0, false, "plaster", false).duplicate() as StandardMaterial3D
+	ktm.vertex_color_use_as_albedo = true
+	ktm.vertex_color_is_srgb = true
+	for n in _k.get_children():
+		if n is MultiMeshInstance3D and String(n.name).begins_with("Kenar_Tasi"):
+			(n as MultiMeshInstance3D).material_override = ktm
 	# G43: kenar taşı katı (12 cm): çarpışması yoktu, caddeyi enine geçenin (keşiş, hamal) ayağı taşın içine giriyordu; ayak ışını
 	# artık taşın üstünü görüyor, oyuncu alçak basamak olarak çıkar (Player.step_up)
 	for sx in [-4.1, 4.1]:

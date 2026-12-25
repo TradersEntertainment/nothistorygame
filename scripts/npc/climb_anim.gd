@@ -120,7 +120,7 @@ static var _fxb0 := OS.has_environment("GDERI_FXB0")      # W19 FX-B geri dönü
 
 ## Kişi üzerindeki tırmanma animasyonu (yoksa null)
 static func of(p_who: Node3D) -> Node:
-	return p_who.get_node_or_null("ClimbAnim") if is_instance_valid(p_who) else null
+	return p_who.get_node_or_null(^"ClimbAnim") if is_instance_valid(p_who) else null      # ^: yol her karede metinden kurulmasın
 
 
 ## Genel eğik hat (Ladder düğümü olmayan merdivenler): base/top dip ve tepe; front tırmananın durduğu yön (merdivenden

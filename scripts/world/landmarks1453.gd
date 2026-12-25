@@ -252,7 +252,7 @@ static func _augustaion(d: Dressing, p: Vector3) -> void:
 	for k in 6:
 		d.cyl(1.47, 0.35, Vector3(0, 7.4 + k * 4.2, 0), BRONZE.darkened(0.2), Vector3.ZERO, 12)
 	d.box(Vector3(3.6, 1.4, 3.6), Vector3(0, 30.1, 0), MARBLE)
-	# At (−z'ye, doğuya bakar) ve süvari: elinde haçlı küre
+	# At (−z'ye, doğuya bakar) ve süvari. Elindeki haçlı küre 1453'ten önce düşmüştü (Nihat da söylüyor; yeni şehirde de yok)
 	var y := 30.8
 	d.box(Vector3(1.4, 1.5, 3.8), Vector3(0, y + 2.4, 0), BRONZE)
 	for lx: float in [-0.45, 0.45]:
@@ -266,8 +266,6 @@ static func _augustaion(d: Dressing, p: Vector3) -> void:
 	d.ball(0.42, Vector3(0, y + 5.5, 0.2), BRONZE.lightened(0.05), Vector3.ONE, 8)
 	d.cyl(0.25, 0.9, Vector3(0, y + 6.3, 0.2), GOLD, Vector3.ZERO, 6, 2.2)              # tüylü miğfer (toupha)
 	d.box(Vector3(0.28, 0.28, 1.6), Vector3(0.6, y + 4.6, -0.6), BRONZE)
-	d.ball(0.4, Vector3(0.6, y + 4.9, -1.5), GOLD, Vector3.ONE, 8)
-	d.box(Vector3(0.1, 0.6, 0.1), Vector3(0.6, y + 5.5, -1.5), GOLD)
 
 
 ## Yerebatan Sarnıcı girişi: dört sütunlu, piramit çatılı köşk; ortasında aşağı inen merdivenin karanlık ağzı

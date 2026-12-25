@@ -1,0 +1,852 @@
+extends Node
+## AÇIK DÜNYA · YOLUN YÖNETMENİ. M görevi biter; ekran kararmaz, oyuncu olduğu yerde serbest kalır, sıradaki görevin (N) yerine kendisi
+## gider. Hangi geçişin böyle olduğu yol_tablo.gd'dedir; satır yoksa ya da yol kapalıysa hiçbir şey değişmez (kâğıt, kararma, şema).
+##   M biter → M_SERBEST: M'nin betiği uyur, oyuncu dolaşır, hedef dinlenme yeri (satırın "durak"ı)
+##   E       → ORTU: ortulu_gecis örtüyü indirir, dünya emanete alınır, olağan sahne değişimi olur
+##   N kurulur, başlık kartında durur → N_YOLU: oyuncu "cikis"te uyanır, N'nin betiği uyur, hedef görevin yeri ("varis")
+##   varınca → başlık canlı görüntünün üstünde yazar, kart döner, bölüm kendi akışıyla sürer; bölümün ışınlaması geri alınır
+## GameState'in çocuğudur (sahne değişse de yaşar), ilk yolda kurulur. Kayıt, sonuç ve son bayraklarına dokunmaz: yalnız GameState'in
+## var olan "sonraki" kaydı kullanılır, yanına "yol" parçası eklenir (durum). Ses üretmez.
+## DENEME: YOL.zorla = 1 (aç) / 0 (kapat) / -1 (kural), TABLO.deneme([satır]); komut satırında --yol açar, --yol=0 kapatır.
+
+enum Evre { YOK, M_SERBEST, ORTU, N_YOLU }
+
+signal serbest(m: Node)
+signal vardi(n: Node)
+
+const TABLO := preload("res://scripts/acikdunya/yol_tablo.gd")
+const GECIS_YOL := "res://scripts/acikdunya/ortulu_gecis.gd"
+const EMANET_YOL := "res://scripts/acikdunya/emanet.gd"
+const DURAK_YOL := "res://scripts/acikdunya/yol_durak.gd"
+const GUN_YOL := "res://scripts/acikdunya/gun_akisi.gd"
+const ODAK := "yol:durak"
+## Durağın türü → örtü (ortulu_gecis HAREKET) ve istem. "buro" ve "kisi" satırlarını P8 kendi ek'iyle verir
+const TUR := {"cadir": "cadir", "ates": "sis", "kapi": "kapi", "tekne": "tekne", "egil": "egil", "buro": "kapi", "kisi": "sis", "yok": "sis"}
+const ISTEM := {"cadir": "UI_YOL_SLEEP", "ates": "UI_PROMPT39O_SIT", "tekne": "UI_YOL_BOATMAN"}
+const GERI_M := 8.0            # bölüm oyuncuyu bundan yakına koyduysa geldiği yerde kalır; uzaksa kısa göz kırpma
+const HAVADA := 2.0            # sn: yere değmeyen oyuncu son sağlam yere döner
+
+static var zorla := -1
+static var _d: Node            # yönetmen
+static var _arg := -2          # --yol: -2 bakılmadı, -1 yok, 0 kapat, 1 aç
+static var _sema := {}         # saklanan şemanın alanları (menü gösterir)
+static var _yuklenen := ""     # kayıttan gelen satır kimliği: N açılınca oyuncu yolda uyanır
+
+var _evre := Evre.YOK
+var _s := {}                   # süren satır
+var _m: Node                   # biten bölüm
+var _n: Node                   # sıradaki bölüm
+var _pl: Player
+var _hud: Hud
+var _kapanis: Hud              # sonucu köşe kartında gösterilen bölümün HUD'u: kararması ve şeması beklenmez
+var _uyuyan := {}              # uyutulan bölümün eski hâli
+var _bekci: Node               # başlık kartında bekleyen coroutine bu düğümün sinyalini bekler (HUD silinirse o da düşer)
+var _satirlar: Array = []
+var _geri := {}                # karttan sonra geri konacak yer
+var _donuk := false
+var _bas := Transform3D.IDENTITY      # yolun başı (Yolun başına dön)
+var _saglam := Vector3.INF
+var _hava := 0.0
+var _govde: Node3D             # durağın E alanı
+var _istem := ""
+var _mesgul := false           # dinlenme sahnesi sürüyor
+var _t := 0.0
+var _erken := false
+var _n_kaydi := 0.0            # "cikis" satırında N'nin ilk otomatik kaydına da yol yazılsın
+var _kayittan := false
+var _kars: Node
+
+
+# ------------------------------------------------------------------ dışarıya açık
+
+static func acik_mi() -> bool:
+	if zorla >= 0:
+		return zorla == 1
+	if _arg == -2:
+		_arg = -1
+		for a in OS.get_cmdline_user_args():
+			if a == "--yol" or a.begins_with("--yol="):
+				_arg = 0 if a == "--yol=0" else 1
+	if _arg >= 0:
+		return _arg == 1
+	return bool(GameState.settings.get("yol", true)) and not (GameState.autotest or GameState.exitcheck or GameState.shots_dir != "" \
+		or GameState.deneme_kosusu or DisplayServer.get_name() == "headless")
+
+
+## Yönetmen düğümü (serbest, vardi sinyalleri); henüz yola çıkılmadıysa null
+static func dugum() -> Node:
+	return _d if is_instance_valid(_d) else null
+
+
+static func yolda() -> bool:
+	return evre() != Evre.YOK
+
+
+static func evre() -> int:
+	return _d._evre if is_instance_valid(_d) else Evre.YOK
+
+
+static func satir() -> Dictionary:
+	return _d._s if yolda() else {}
+
+
+static func oyuncu() -> Player:
+	return _d._pl if yolda() and is_instance_valid(_d._pl) else null
+
+
+## M bölümü bu sonuçla bitince yola çıkılır mı. Kuşatmada sıradaki bölüm önceden (yan etkisiz) sorulur: kaza rotası ya da tutulan
+## şehir başka bölüme götürüyorsa false (kâğıt ve şema bugünkü gibi görünür)
+static func satir_var(m_yol: String, sonuc: String) -> bool:
+	if not acik_mi() or yolda():
+		return false
+	var s := TABLO.bul(m_yol, sonuc)
+	if s.is_empty():
+		return false
+	var no := m_yol.get_file().get_basename().trim_prefix("chapter").to_int()
+	return not no in Siege.ORDER or _ad(Siege.next_peek(no)) == String(s["n"])
+
+
+## Sonuç köşe kartına yazıldı (Siege.show_page): bu HUD'un bölüm sonu kararması ve şeması artık beklenmez
+static func kapanis(hud: Hud) -> void:
+	_al()._kapanis = hud
+
+
+## change_scene çağırır (kayıt yazılmış, anket bitmiş). true: sahne değişmez, oyuncu serbest
+static func basla(sahne: Node, hedef_yol: String) -> bool:
+	if not acik_mi() or yolda():
+		return false
+	var ok := false
+	if sahne != null and sahne.is_inside_tree():
+		var s := TABLO.bul(sahne.scene_file_path, String(GameState.son_sonuc.get("id", "")) if GameState.son_sonuc.get("yol", "") == sahne.scene_file_path else "")
+		if not s.is_empty() and String(s["n"]) == _ad(hedef_yol):
+			ok = _al()._m_basla(sahne, s)
+	if not ok and is_instance_valid(_d):
+		_d._kapanis = null
+	return ok
+
+
+## Hud.card'ın ilk satırında beklenir. true: başlık canlı görüntüde gösterildi, karanlık kart açılmaz
+static func kart_kapisi(hud: Hud, satirlar: Array) -> bool:
+	if not is_instance_valid(_d) or _d._evre != Evre.ORTU:
+		return false
+	var n := hud.get_parent()
+	if n == null or _ad(n.scene_file_path) != String(_d._s.get("n", "")) or not _d._n_basla(n, hud, satirlar):
+		return false
+	if _d._bekci != null:
+		await Signal(_d._bekci, "birak")
+	return true
+
+
+## Bölüm sonundaki kararma yok sayılsın mı
+static func kararma(hud: Hud, alfa: float) -> bool:
+	return alfa >= 0.95 and is_instance_valid(_d) and _d._evre == Evre.YOK and is_instance_valid(_d._kapanis) and _d._kapanis == hud
+
+
+## Karttan sonraki ilk fade_to(0.0): bölümün ışınladığı oyuncu geldiği yere döner
+static func geri_koy(p_oyuncu: Player) -> void:
+	if is_instance_valid(_d) and not _d._geri.is_empty():
+		_d._geri_koy(p_oyuncu)
+
+
+## Akış şeması ekranı kaplamaz, menüde durur. true: Hud.show_flowchart hemen "next" döner
+static func sema_sakla(chart: Flowchart) -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var sc := tree.current_scene
+	if sc == null or not satir_var(sc.scene_file_path, String(GameState.son_sonuc.get("id", ""))):
+		return false
+	var sira := Siege.recap(sc.scene_file_path, "NEXT")
+	_sema = {"nodes": chart.nodes.duplicate(true), "edges": chart.edges.duplicate(true), "taken": chart.taken.duplicate(),
+		"seen": chart.seen.duplicate(), "title_text": Siege.fill_number(chart.title_text), "strip": chart.strip, "sirada": sira,
+		"footer_lines": chart.footer_lines.filter(func(l: String) -> bool: return l != GameState.tr_pad("UI_FLOW_CONTINUE")).map(
+			func(l: String) -> String: return Siege.fill_number(l))}
+	chart.queue_free()
+	return true
+
+
+## Son bölümün şeması, her çağrıda yeni düğüm (çağıran ekler ve siler); yoksa null
+static func saklanan_sema() -> Flowchart:
+	if _sema.is_empty():
+		return null
+	var c := Flowchart.new()
+	for k: String in ["nodes", "edges", "taken", "seen", "title_text", "strip", "sirada"]:
+		c.set(k, _sema[k])
+	c.footer_lines.assign(_sema["footer_lines"])
+	return c
+
+
+## "Yolu geç": oyuncuyu bir sonraki durağa koyar (dinlenme yeri, sonra görevin yeri)
+static func gec() -> void:
+	if not yolda() or _d._mesgul:
+		return
+	var h: Dictionary = _d._s.get("durak" if _d._evre == Evre.M_SERBEST else "varis", {})
+	if _d._evre == Evre.ORTU or not h.has("yer"):
+		return
+	_d._koy_goz(h["yer"], float(h.get("yon", _d._pl.global_rotation.y if is_instance_valid(_d._pl) else 0.0)))
+
+
+## "Yolun başına dön": yükleme yok, yalnız yer
+static func basa_don() -> void:
+	if yolda() and not _d._mesgul and _d._evre != Evre.ORTU:
+		_d._koy_goz(_d._bas.origin, _d._bas.basis.get_euler().y)
+
+
+## Kayda eklenecek parça ({}: yolda değil). "m": biten bölümün yolunda, "n": sıradakinin yolunda; ikisinde de N açılır
+static func durum() -> Dictionary:
+	return _d._durum() if is_instance_valid(_d) else {}
+
+
+static func durum_yukle(d: Dictionary) -> void:
+	_yuklenen = String(d.get("id", "")) if acik_mi() else ""
+
+
+# ------------------------------------------------------------------ GameState'in çağırdıkları
+
+## Sahne gerçekten değişiyor (change_scene kapıyı geçti)
+static func degisiyor(yol: String) -> void:
+	var yuk := _yuklenen
+	_yuklenen = ""
+	if yuk != "":
+		var s := TABLO.kimlik(yuk)
+		if not s.is_empty() and String(s["n"]) == _ad(yol) and ResourceLoader.exists(yol):
+			_al()._sifirla()
+			_d._s = s
+			_d._evre = Evre.ORTU
+			_d._kayittan = true
+			_d._t = 0.0
+			return
+	if not is_instance_valid(_d):
+		return
+	if _d._evre in [Evre.M_SERBEST, Evre.ORTU] and _ad(yol) == String(_d._s.get("n", "")) and _d._n == null:
+		GameState._sonraki_yaz(yol)        # yolda kazanılan akçe ve eşya da sıradaki bölüme gitsin
+		_d._ortuye_gir()
+		return
+	if _d._evre == Evre.M_SERBEST and _ad(yol) == "chapter1":
+		kaydet()                             # ana menüye çıkılıyor
+	_d._sifirla()
+
+
+## Eski sahne silinmeden hemen önce: ayakta kalacak dünya emanete alınır
+static func sahne_bosaliyor() -> void:
+	if evre() == Evre.ORTU and String(_d._s.get("emanet", "")) != "" and is_instance_valid(_d._m) and ResourceLoader.exists(EMANET_YOL):
+		load(EMANET_YOL).tut(_d._m)
+
+
+## Yolda çıkılıyor (menü, pencere): sıradaki bölümün başı son bayraklarla yeniden yazılır
+static func kaydet() -> void:
+	if evre() == Evre.M_SERBEST:
+		GameState._sonraki_yaz("res://scenes/%s.tscn" % _d._s["n"])
+
+
+# ------------------------------------------------------------------ yönetmen
+
+static func _ad(yol: String) -> String:
+	return yol.get_file().get_basename()
+
+
+static func _al() -> Node:
+	if not is_instance_valid(_d):
+		_d = (load("res://scripts/acikdunya/yol.gd") as GDScript).new()
+		_d.name = "Yol"
+		_d.process_mode = Node.PROCESS_MODE_PAUSABLE      # GameState hep çalışır; yol menü açıkken durur
+		GameState.add_child(_d)
+	return _d
+
+
+func _durum() -> Dictionary:
+	if _evre == Evre.YOK and _n_kaydi <= 0.0:
+		return {}
+	var d := {"id": String(_s.get("id", "")), "evre": "m" if _evre == Evre.M_SERBEST or (_evre == Evre.ORTU and _n == null) else "n"}
+	if ResourceLoader.has_cached(GUN_YOL):
+		var g: Variant = load(GUN_YOL).get("ornek")
+		if is_instance_valid(g):
+			d["vakit"] = g.call("vakit")
+	return d
+
+
+func _sifirla() -> void:
+	_icerik(false)
+	if is_instance_valid(_govde):
+		_govde.queue_free()
+	if is_instance_valid(_pl):
+		if _pl.zone_focus == ODAK:
+			_pl.zone_focus = ""
+		for c in [[_pl.focus_changed, _odak], [_pl.interacted, _etkilesim]]:
+			if (c[0] as Signal).is_connected(c[1]):
+				(c[0] as Signal).disconnect(c[1])
+	if ResourceLoader.has_cached(EMANET_YOL):
+		load(EMANET_YOL).birak()
+	_evre = Evre.YOK
+	_s = {}
+	_m = null
+	_n = null
+	_pl = null
+	_hud = null
+	_kapanis = null
+	_uyuyan = {}
+	_bekci = null
+	_geri = {}
+	_govde = null
+	_istem = ""
+	_mesgul = false
+	_erken = false
+	_kayittan = false
+	_n_kaydi = 0.0
+	_saglam = Vector3.INF
+	_hava = 0.0
+
+
+static func _bul(sahne: Node, kume: String, ad: String) -> Node:
+	var v: Variant = sahne.get(ad)
+	if v is Node and is_instance_valid(v):
+		return v
+	for n in sahne.get_tree().get_nodes_in_group(kume):
+		if sahne.is_ancestor_of(n) and not n.is_queued_for_deletion():
+			return n
+	return null
+
+
+## Bölümün kökü uyur: adımları, girişleri ve oyuncudan dinlediği sinyaller durur. Çocukları (dünya, kişiler) yaşar
+func _uyut(k: Node) -> void:
+	var b: Array = []
+	for sig: String in ["focus_changed", "interacted", "item_used", "hurt_taken", "downed", "fell_off"]:
+		for c: Dictionary in _pl.get_signal_connection_list(sig):
+			var cb: Callable = c["callable"]
+			if cb.get_object() == k:
+				_pl.disconnect(sig, cb)
+				b.append([sig, cb, int(c["flags"])])
+	_uyuyan = {"kok": k, "adim": k.is_processing(), "fizik": k.is_physics_processing(), "giris": k.is_processing_input(),
+		"giris2": k.is_processing_unhandled_input(), "giris3": k.is_processing_unhandled_key_input(), "bag": b, "esya": _pl.item_handler}
+	k.set_process(false)
+	k.set_physics_process(false)
+	k.set_process_input(false)
+	k.set_process_unhandled_input(false)
+	k.set_process_unhandled_key_input(false)
+	_pl.item_handler = Callable()
+
+
+func _uyandir() -> void:
+	var u := _uyuyan
+	_uyuyan = {}
+	if u.is_empty() or not is_instance_valid(u["kok"]):
+		return
+	var k: Node = u["kok"]
+	k.set_process(u["adim"])
+	k.set_physics_process(u["fizik"])
+	k.set_process_input(u["giris"])
+	k.set_process_unhandled_input(u["giris2"])
+	k.set_process_unhandled_key_input(u["giris3"])
+	if is_instance_valid(_pl):
+		for c: Array in u["bag"]:
+			if not _pl.is_connected(c[0], c[1]):
+				_pl.connect(c[0], c[1], c[2])
+		if not _pl.item_handler.is_valid():
+			_pl.item_handler = u["esya"]
+
+
+# ------------------------------------------------------------------ M: serbest kalış ve dinlenme yeri
+
+func _m_basla(sahne: Node, s: Dictionary) -> bool:
+	var pl := _bul(sahne, "player", "player") as Player
+	var hud := _bul(sahne, "hud", "hud") as Hud
+	if pl == null or hud == null or not pl.is_inside_tree() or not (s.get("durak", {}) as Dictionary).has("yer"):
+		return false
+	var kart := _kapanis == null
+	_sifirla()
+	_s = s
+	_m = sahne
+	_pl = pl
+	_hud = hud
+	_evre = Evre.M_SERBEST
+	_t = 0.0
+	if kart:
+		Siege.kose_karti(hud, 0, _sonuc_yazi())      # dosya sayfası olmayan bölüm: yalnız sonuç ve sıradaki
+	_uyut(sahne)
+	_hud.set_cinematic(false)
+	_hud.clear_transient()
+	_hud.clear_card()
+	if _hud._fade.color.a > 0.01:
+		_hud._tw().tween_property(_hud._fade, "color:a", 0.0, 0.9)      # karartarak biten bölüm: perde yerinde açılır
+	_pl.camera.make_current()
+	_pl.sheathe_blade(true)
+	_pl.combat = false
+	_pl.lock_target = null
+	_pl.look_lock = false
+	if _pl.move_mode == "script":
+		_pl.move_mode = "walk"
+		_pl.script_velocity = Vector3.ZERO
+	_pl.pinned = false
+	_pl.frozen = false
+	_bas = _pl.global_transform
+	_fare()
+	var d: Dictionary = _s["durak"]
+	d["yer"] = _yere(d["yer"])
+	_durak_kur(sahne, Evre.M_SERBEST)
+	if not bool(d.get("oto", false)):
+		var r := minf(float(d.get("r", 2.2)), 1.2)
+		_govde = Props.interactable(sahne, ODAK, Vector3(r * 1.5, 1.4, r * 1.5), Vector3.ZERO)
+		_govde.global_position = (d["yer"] as Vector3) + Vector3(0, 0.7, 0)
+	_pl.focus_changed.connect(_odak)
+	_pl.interacted.connect(_etkilesim)
+	_hud.set_objective(_yazi(String(_s.get("yazi_m", "UI_YOL_REST"))), (d["yer"] as Vector3) + Vector3(0, 1.4, 0))
+	_icerik(true)
+	_onden()
+	print("YOL %s serbest" % _s.get("id", ""))
+	serbest.emit(sahne)
+	return true
+
+
+func _sonuc_yazi() -> String:
+	for n: Dictionary in _sema.get("nodes", []):
+		if n.get("outcome", false) and (_sema["taken"] as Dictionary).has(n["id"]):
+			return GameState.fill_outcomes(tr(String(n["key"])))
+	return ""
+
+
+## N'nin dosyaları ve kişi modelleri oyuncu dolaşırken arka planda okunur
+func _onden() -> void:
+	if ResourceLoader.exists(GECIS_YOL) and DisplayServer.get_name() != "headless":
+		load(GECIS_YOL).hazirla("res://scenes/%s.tscn" % _s["n"], _s.get("ek", {}))
+
+
+func _durak_kur(ebeveyn: Node, e: int) -> void:
+	var g := _durak_gd("kur")
+	if g == null or not (ebeveyn is Node3D):
+		return
+	# N'de çıkılan yer: aynı durağın (çadırın) kapısı, "cikis"in yerinde
+	var d: Dictionary = (_s["durak"] as Dictionary).duplicate()
+	if e == Evre.N_YOLU:
+		d.merge(_s["cikis"], true)
+	g.call("kur", ebeveyn, d, {"evre": e, "bitis": _s.get("bitis", []), "satir": _s})
+
+
+static func _durak_gd(islev: String) -> GDScript:
+	if not ResourceLoader.exists(DURAK_YOL):
+		return null
+	var g := load(DURAK_YOL) as GDScript
+	if g == null or not g.can_instantiate():
+		return null
+	for m: Dictionary in g.get_script_method_list():
+		if m["name"] == islev:
+			return g
+	return null
+
+
+func _process(dt: float) -> void:
+	_t += dt
+	_n_kaydi = maxf(0.0, _n_kaydi - dt)
+	match _evre:
+		Evre.M_SERBEST:
+			_m_adim(dt)
+		Evre.ORTU:
+			_ortu_adim()
+		Evre.N_YOLU:
+			_n_adim(dt)
+
+
+func _m_adim(dt: float) -> void:
+	if not _gecerli(_m) or _mesgul:
+		return
+	_tasi_kurtar(dt)
+	var d: Dictionary = _s["durak"]
+	var uz := _yatay(_pl.global_position, d["yer"])
+	var yakin := uz < float(d.get("r", 2.2)) and absf(_pl.global_position.y - (d["yer"] as Vector3).y) < 2.5 and not _pl.frozen
+	if bool(d.get("oto", false)):
+		if yakin:
+			_dinlen()
+		return
+	# Durağın yanındayken bakmadan da E olur; ama başka bir şeye (kazan, kişi) bakıyorsa onunki geçer
+	var baska := false
+	if yakin and _pl._ray and _pl._ray.is_colliding():
+		var c := _pl._ray.get_collider()
+		baska = c != null and c.has_meta("interact_id") and String(c.get_meta("interact_id")) != ODAK
+	if yakin and not baska and _pl.zone_focus == "":
+		_pl.zone_focus = ODAK
+	elif (not yakin or baska) and _pl.zone_focus == ODAK:
+		_pl.zone_focus = ""
+	# Dinlenmeden görevin yerine gelen oyuncuya bir kez söylenir (aynı dünya ayaktaysa)
+	var v: Dictionary = _s.get("varis", {})
+	if not _erken and String(_s.get("emanet", "")) != "" and v.has("yer") and uz > 6.0 and _t > 6.0 \
+			and _yatay(_pl.global_position, v["yer"]) < float(v.get("r", 3.0)) + 1.0:
+		_erken = true
+		_hud._toast(_yazi("UI_YOL_EARLY"), Hud.C_ACCENT, 6.0)
+
+
+func _odak(id: String) -> void:
+	if not is_instance_valid(_hud):
+		return
+	if id == ODAK and _evre == Evre.M_SERBEST:
+		var d: Dictionary = _s["durak"]
+		_hud.set_prompt(_yazi(String(d.get("istem", ISTEM.get(String(d.get("tur", "cadir")), "UI_PROMPT31O_SIT")))))
+		_istem = _hud.prompt_text()
+	elif _istem != "":
+		if _hud.prompt_text() == _istem:
+			_hud.set_prompt("")
+		_istem = ""
+
+
+func _etkilesim(id: String) -> void:
+	if id == ODAK and _evre == Evre.M_SERBEST and not _pl.frozen:
+		_dinlen()
+
+
+func _dinlen() -> void:
+	if _mesgul or GameState.changing or not _gecerli(_m):
+		return
+	_mesgul = true
+	_pl.zone_focus = ""
+	_odak("")
+	_hud.set_objective("")
+	_icerik(false)
+	if is_instance_valid(_govde):
+		_govde.queue_free()
+		_govde = null
+	var d: Dictionary = _s["durak"]
+	var ek := {"tur": String(TUR.get(String(d.get("tur", "cadir")), "sis")), "donus": false, "jump": false}
+	if d.has("yon"):
+		ek["yon"] = float(d["yon"])
+	ek.merge(_s.get("ek", {}), true)
+	var g := _durak_gd("dinlen")
+	if g:
+		var m := _m
+		var r: Variant = await g.call("dinlen", _pl, _hud, _s)
+		if _m != m or _evre != Evre.M_SERBEST or not _gecerli(m):
+			return            # dinlenirken menüden çıkıldı
+		if r is Dictionary:
+			ek.merge(r, true)
+	var o: Node = load(GECIS_YOL).gec("res://scenes/%s.tscn" % _s["n"], ek)
+	if o == null:
+		# Örtü açılamadı (sahne zaten değişiyor): olağan geçiş
+		_mesgul = false
+		GameState.change_scene("res://scenes/%s.tscn" % _s["n"], false)
+
+
+# ------------------------------------------------------------------ örtünün altı
+
+func _ortuye_gir() -> void:
+	_evre = Evre.ORTU
+	_t = 0.0
+
+
+func _ortu_adim() -> void:
+	if GameState.changing:
+		_t = 0.0
+		return
+	var sc := get_tree().current_scene
+	# N kuruldu ama başlık kartı açmadı (tablo yanlış bölümü gösteriyor): bugünkü akış sürer
+	if _t > 4.0 and sc != null and sc.is_node_ready():
+		push_warning("YOL %s: başlık kartı gelmedi, yol kapandı" % _s.get("id", ""))
+		_sifirla()
+
+
+# ------------------------------------------------------------------ N: uyanış, son yol, varış
+
+func _n_basla(n: Node, hud: Hud, satirlar: Array) -> bool:
+	var pl := _bul(n, "player", "player") as Player
+	var c: Dictionary = _s.get("cikis", {})
+	var v: Dictionary = _s.get("varis", {})
+	var hemen := String(v.get("kart", "varis")) == "cikis"
+	if pl == null or not c.has("yer") or not (hemen or v.has("yer")):
+		_sifirla()
+		return false
+	_n = n
+	_m = null
+	_pl = pl
+	_hud = hud
+	_satirlar = satirlar
+	_mesgul = false
+	_erken = false
+	_t = 0.0
+	GameState.pending_jump = {}
+	hud.clear_card()
+	hud.clear_transient()
+	_koy(c["yer"], float(c.get("yon", 0.0)))
+	_bas = _pl.global_transform
+	_durak_kur(n, Evre.N_YOLU)
+	_kuruldu(n)
+	if hemen:
+		# Bölümün kendi yürüyüşü oynanır: kart hemen döner, bölüm oyuncuyu nereye koyarsa koysun çıkışta kalır
+		_geri_al(true)
+		_n_kaydi = 1.0
+		_baslik_ortuden_sonra(hud, satirlar)
+		_bekci = null
+		_evre = Evre.YOK
+		vardi.emit(n)
+		return true
+	_evre = Evre.N_YOLU
+	_donuk = _pl.frozen
+	_uyut(n)
+	hud.set_fade(0.0)
+	_pl.frozen = false
+	if _pl.hand_style == "tolga":
+		_pl.show_remote(true)
+	_fare()
+	hud.set_objective(_yazi(String(_s.get("yazi_n", ""))), (v["yer"] as Vector3) + Vector3(0, 1.4, 0))
+	_icerik(true)
+	_bekci = Node.new()
+	_bekci.name = "YolBekci"
+	_bekci.add_user_signal("birak")
+	hud.add_child(_bekci)
+	return true
+
+
+## N'nin _ready'si bitince: istenmeyen emanet silinir, yer belliyse oyuncu gerçek zemine oturur
+func _kuruldu(n: Node) -> void:
+	while is_instance_valid(n) and not n.is_node_ready():
+		await get_tree().process_frame
+	if ResourceLoader.has_cached(EMANET_YOL):
+		load(EMANET_YOL).birak()
+	if not is_instance_valid(n) or _n != n or _evre != Evre.N_YOLU:
+		return
+	n.set_process(false)
+	n.set_physics_process(false)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if _n != n or _evre != Evre.N_YOLU or not _gecerli(n):
+		return
+	var y := _yere(_pl.global_position)
+	if absf(y.y - _pl.global_position.y) > 0.3:
+		_pl.global_position = y + Vector3(0, 0.05, 0)
+	_bas = _pl.global_transform
+	var v: Dictionary = _s["varis"]
+	v["yer"] = _yere(v["yer"])
+	_hud.set_objective(_yazi(String(_s.get("yazi_n", ""))), (v["yer"] as Vector3) + Vector3(0, 1.4, 0))
+
+
+func _n_adim(dt: float) -> void:
+	if not _gecerli(_n):
+		return
+	_tasi_kurtar(dt)
+	if GameState.changing or not _n.is_node_ready() or _t < 0.4:
+		return
+	var v: Dictionary = _s["varis"]
+	if _yatay(_pl.global_position, v["yer"]) < float(v.get("r", 3.0)) and absf(_pl.global_position.y - (v["yer"] as Vector3).y) < 3.0:
+		_varis()
+
+
+func _varis() -> void:
+	var hud := _hud
+	var n := _n
+	_evre = Evre.YOK
+	_icerik(false)
+	hud.set_objective("")
+	hud.clear_transient()
+	_geri_al(false)
+	_pl.frozen = _donuk
+	_pl.velocity = Vector3.ZERO
+	_uyandir()
+	GameState.yol_kaydi_sil()
+	print("YOL %s vardı (%.0f sn)" % [_s.get("id", ""), _t])
+	vardi.emit(n)
+	_baslik(hud, _satirlar, _kayittan)
+	var b := _bekci
+	_bekci = null
+	await get_tree().create_timer(1.5, false).timeout
+	if is_instance_valid(b):
+		b.queue_free()
+		b.emit_signal("birak")
+
+
+func _geri_al(hep: bool) -> void:
+	_geri = {"yer": _pl.global_position, "yaw": _pl.global_rotation.y, "egim": _pl.camera.rotation.x, "hep": hep, "ms": Time.get_ticks_msec()}
+
+
+func _geri_koy(p: Player) -> void:
+	var g := _geri
+	_geri = {}
+	if p == null or p != _pl or not p.is_inside_tree() or Time.get_ticks_msec() - int(g["ms"]) > 20000:
+		return
+	var uz := _yatay(p.global_position, g["yer"])
+	if uz > GERI_M and not bool(g["hep"]):
+		if is_instance_valid(_hud):
+			_hud.set_fade(1.0)            # uzağa kondu: bölümün kendi açılışı kısa bir göz kırpma olur
+		return
+	# Bölümün baktırdığı nokta (konuşacağı kişi) korunur: baş geldiği yönden oraya yumuşakça döner
+	var hedef := p.camera.global_position - p.camera.global_basis.z * 4.0
+	p.global_position = g["yer"]
+	p.velocity = Vector3.ZERO
+	var yaw: float = g["yaw"]
+	var egim: float = g["egim"]
+	if p.frozen and not bool(g["hep"]):
+		p.rotation.y = yaw
+		p.camera.rotation.x = egim
+		var goz := p.global_position + Vector3(0, p.eye_height, 0)
+		var yon := hedef - goz
+		var y2 := yaw + wrapf(atan2(-yon.x, -yon.z) - yaw, -PI, PI)
+		var e2 := clampf(atan2(yon.y, Vector2(yon.x, yon.z).length()), -1.2, 1.2)
+		var tw := p.create_tween().set_parallel(true)
+		tw.tween_property(p, "rotation:y", y2, 0.7).set_trans(Tween.TRANS_SINE)
+		tw.tween_property(p.camera, "rotation:x", e2, 0.7).set_trans(Tween.TRANS_SINE)
+	else:
+		p.rotation.y = yaw
+		p.camera.rotation.x = egim
+
+
+# ------------------------------------------------------------------ canlı başlık
+
+## Örtü hâlâ kapalıysa başlık açılınca yazar
+func _baslik_ortuden_sonra(hud: Hud, satirlar: Array) -> void:
+	var kay := _kayittan
+	var g: Variant = load(GECIS_YOL).suren()
+	if is_instance_valid(g):
+		await (g as Node).acildi
+	else:
+		await get_tree().create_timer(0.8).timeout
+	if is_instance_valid(hud) and hud.is_inside_tree():
+		_baslik(hud, satirlar, kay)
+
+
+## Bölümün adı canlı görüntünün üstünde: üst üçte birde, arkasında yumuşak koyu bant; oyuncuyu durdurmaz, 4 sn sonra çekilir
+func _baslik(hud: Hud, satirlar: Array, ozet: bool) -> void:
+	var vs := hud.get_viewport().get_visible_rect().size
+	var kok := Control.new()
+	kok.name = "YolBaslik"
+	kok.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kok.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	g.colors = PackedColorArray([Color(0, 0, 0, 0.0), Color(0.03, 0.02, 0.015, 0.62), Color(0, 0, 0, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 8
+	gt.height = 128
+	var bant := TextureRect.new()
+	bant.texture = gt
+	bant.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bant.stretch_mode = TextureRect.STRETCH_SCALE
+	bant.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kok.add_child(bant)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	kok.add_child(v)
+	for i in satirlar.size():
+		var spec: Array = satirlar[i]
+		var l := hud._label(Siege.fill_number(String(spec[0])), int(spec[1]), spec[2] if spec.size() > 2 else Color.WHITE)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = vs.x * 0.86
+		if int(spec[1]) >= 34 and hud._title_font != null:
+			l.add_theme_font_override("font", hud._title_font)
+		hud._outline(l, 6)
+		v.add_child(l)
+	# Kayıttan dönen oyuncu önceki bölümü yeni bitirmedi: karttaki kısa özet burada da durur
+	var once := Siege.recap(_ad_yol(hud), "PREV") if ozet else ""
+	if once != "":
+		var rl := hud._label(tr("UI_RECAP_PREV_HEAD") + " " + once, 19, Color(1, 1, 1, 0.85))
+		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		rl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rl.custom_minimum_size.x = vs.x * 0.86
+		hud._outline(rl, 5)
+		v.add_child(rl)
+	hud.add_child(kok)
+	kok.modulate.a = 0.0
+	await get_tree().process_frame
+	if not is_instance_valid(kok) or not kok.is_inside_tree():
+		return
+	v.position = Vector2(vs.x * 0.07, vs.y * 0.15)
+	bant.position = Vector2(0, v.position.y - 44.0)
+	bant.size = Vector2(vs.x, v.size.y + 88.0)
+	Audio.sfx("stamp", -16.0, 0.8)
+	var tw := kok.create_tween()
+	tw.tween_property(kok, "modulate:a", 1.0, 0.6)
+	tw.tween_interval(4.0 + (2.5 if once != "" else 0.0))
+	tw.tween_property(kok, "modulate:a", 0.0, 0.9)
+	tw.tween_callback(kok.queue_free)
+
+
+static func _ad_yol(hud: Hud) -> String:
+	return hud.get_parent().scene_file_path if hud.get_parent() else ""
+
+
+# ------------------------------------------------------------------ yolun içeriği
+
+## Karşılaşmalar ve var olan yan iş noktaları yalnız yoldayken açıktır
+func _icerik(on: bool) -> void:
+	var ic: Array = _s.get("icerik", [])
+	if is_instance_valid(_kars):
+		_kars.queue_free()
+	_kars = null
+	if not is_inside_tree() or not is_instance_valid(_hud):
+		return
+	if "yan_is" in ic:
+		for y in get_tree().get_nodes_in_group("yan_is"):
+			y.call("ac", on)
+	if on and "karsilasma" in ic and ResourceLoader.exists("res://scripts/acikdunya/karsilasma.gd"):
+		_kars = load("res://scripts/acikdunya/karsilasma.gd").kur(_hud, _s.get("karsilasma", {}))
+		_kars.call("ac", true)
+
+
+# ------------------------------------------------------------------ yer
+
+func _gecerli(sahne: Node) -> bool:
+	return is_instance_valid(sahne) and sahne.is_inside_tree() and is_instance_valid(_pl) and _pl.is_inside_tree() and is_instance_valid(_hud)
+
+
+static func _yatay(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## Verilen noktanın altındaki zemin: önce hemen altı, yoksa yukarıdan
+func _yere(p: Vector3) -> Vector3:
+	if not is_instance_valid(_pl) or not _pl.is_inside_tree():
+		return p
+	var uzay := _pl.get_world_3d().direct_space_state
+	for ara: Vector2 in [Vector2(1.4, 5.0), Vector2(4.0, 14.0), Vector2(60.0, 60.0)]:
+		var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, ara.x, 0), p - Vector3(0, ara.y, 0), 1, [_pl.get_rid()])
+		var h := uzay.intersect_ray(q)
+		if not h.is_empty():
+			return h["position"]
+	return p
+
+
+func _koy(yer: Vector3, yaw: float) -> void:
+	_pl.global_position = yer + Vector3(0, 0.05, 0)
+	_pl.velocity = Vector3.ZERO
+	_pl.global_rotation.y = yaw
+	_pl.camera.rotation.x = 0.0
+	_saglam = Vector3.INF
+	_hava = 0.0
+
+
+## Menüden yer değiştirme: kısa göz kırpma
+func _koy_goz(yer: Vector3, yaw: float) -> void:
+	if not _gecerli(_m if _evre == Evre.M_SERBEST else _n):
+		return
+	_hud.set_fade(1.0)
+	_koy(_yere(yer), yaw)
+	_hud._tw().tween_property(_hud._fade, "color:a", 0.0, 0.45)
+
+
+## İki saniye yere değmeyen oyuncu (çatlağa sıkışma, harita kenarı) son sağlam bastığı yere döner
+func _tasi_kurtar(dt: float) -> void:
+	if _pl.is_on_floor():
+		_hava = 0.0
+		if not _pl.is_on_wall():
+			_saglam = _pl.global_position
+		return
+	if _pl.frozen or _pl.pinned or _pl.floating or _pl.ladder != null or _pl.move_mode != "walk" or _pl.powers != null \
+			or (_pl.traversal != null and _pl.traversal.state != ""):
+		_hava = 0.0
+		return
+	_hava += dt
+	if _hava > HAVADA and _saglam != Vector3.INF:
+		_pl.global_position = _saglam + Vector3(0, 0.15, 0)
+		_pl.velocity = Vector3.ZERO
+		_hava = 0.0
+		print("YOL_KURTAR %s" % _saglam)
+
+
+func _yazi(anahtar: String) -> String:
+	return "" if anahtar == "" else GameState.tr_pad(anahtar)
+
+
+static func _fare() -> void:
+	if not GameState.autotest and GameState.shots_dir == "":
+		load("res://scripts/autoload/fare.gd").kilitle()
+
+
+func _exit_tree() -> void:
+	if _d == self:
+		_d = null

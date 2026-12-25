@@ -158,7 +158,7 @@ func _tus_yaz(kol: bool) -> void:
 	if mode == "main":
 		_tus_yazi.text = "▲▼ + A · B: " + tr("UI_MENU_KEYS").get_slice(": ", 1) if kol else tr("UI_MENU_KEYS")
 	else:
-		_tus_yazi.text = GameState.tr_pad("UI_CONTROLS")
+		_tus_yazi.text = GameState.tus_satiri("UI_CONTROLS")
 	_layout.call_deferred()
 
 
@@ -361,7 +361,7 @@ func show_arena() -> void:
 	_button(tr("UI_MENU_ARENA_B") + "   ·   " + tr("UI_ARENA_BEST") % int(GameState.stats.get("arena_best_B", 0)), func(): picked.emit("arena", 0))
 	_button(tr("UI_MENU_ARENA_O") + "   ·   " + tr("UI_ARENA_BEST") % int(GameState.stats.get("arena_best_O", 0)), func(): picked.emit("arena", 1))
 	_spacer(6)
-	_label(tr("UI_DUEL_HINT"), 14, C_DIM)
+	_label(GameState.pad_text(tr("UI_DUEL_HINT")), 14, C_DIM)
 	_button(tr("UI_MENU_BACK"), show_root)
 	_finish_page()
 
@@ -412,8 +412,7 @@ func show_root() -> void:
 		_spacer(4)
 		first_btn = _box.get_child_count()
 		if not _auto.is_empty():
-			var n := int(_auto["chapter"])
-			_button(tr("UI_MENU_CONTINUE") + "   ·   " + chapter_title(n, _scene_of(_auto, n)), func(): picked.emit("continue", 0))
+			_button(tr("UI_MENU_CONTINUE") + "   ·   " + _kayit_yeri(_auto), func(): picked.emit("continue", 0))
 		_button(tr("UI_MENU_NEW"), func():
 			if _auto.is_empty():
 				picked.emit("new", 0)
@@ -438,22 +437,39 @@ func show_root() -> void:
 			add_child(_bant)
 	else:
 		_label(tr("UI_PAUSE"), 36, C_ACCENT, title_font)
-		_label(chapter_title(GameState.current_chapter, _scene_of(GameState.run_data(), GameState.current_chapter)) + "   ·   " + _time_text(GameState.play_time), 16, C_DIM)
+		# Kayıtsız sahnede (Sonsuz Kuşatma, açılıştaki gedik) current_chapter 1'dir: garajın adı yazılmaz
+		var kayitsiz := GameState.kayitsiz_sahne()
+		var yer := chapter_title(GameState.current_chapter, _scene_of(GameState.run_data(), GameState.current_chapter))
+		if kayitsiz == "arena":
+			yer = tr("UI_ARENA_TITLE_" + str(GameState.flags.get("arena_side", "B")))
+		elif kayitsiz != "":
+			yer = tr("UI_CH0_PLACE").get_slice("\n", 0)
+		_label(yer + "   ·   " + _time_text(GameState.play_time), 16, C_DIM)
 		_spacer(2)
 		first_btn = _box.get_child_count()
 		_button(tr("UI_MENU_RESUME"), func(): picked.emit("resume", 0))
-		_button(tr("UI_MENU_PHOTO"), func(): picked.emit("photo", 0))
+		_button(tr("UI_MENU_PHOTO").replace("F2", GameState.key_name("photo_mode")), func(): picked.emit("photo", 0))
 		_button(tr("UI_MENU_BUG"), func(): picked.emit("bug", 0))
 		_button(tr("UI_MENU_RESTART"), func():
-			_confirm(tr("UI_MENU_RESTART_CONFIRM"), func(): picked.emit("chapter", GameState.current_chapter)))
+			_confirm(tr("UI_MENU_RESTART_CONFIRM"), func(): picked.emit("restart", 0)))
 		_button(tr("UI_MENU_CHAPTERS"), func(): show_chapters(GameState.run_data()), GameState.current_chapter > 1)
-		_button(tr("UI_MENU_SAVE"), func(): show_slots(true), not GameState._saving_disabled())
+		if kayitsiz != "arena":      # Sonsuz Kuşatma hikâye değildir: yuvaya boş koşu yazılıyordu
+			_button(tr("UI_MENU_SAVE"), func(): show_slots(true), not GameState._saving_disabled())
 		_button(tr("UI_MENU_LOAD"), func(): show_slots(false), _any_slot())
 		_button(tr("UI_MENU_QUESTS") + "   ·   %d/%d" % [Quests.done_count(), Quests.LIST.size()], show_quests)
 		_button(tr("UI_MENU_ACH") + "   ·   %d/%d" % [Achievements.unlocked_count(), Achievements.LIST.size()], show_achievements)
 		_settings_row()
-		_button(tr("UI_MENU_MAIN"), func(): _confirm(tr("UI_MENU_MAIN_CONFIRM"), func(): picked.emit("main_menu", 0)))
-		_button(tr("UI_MENU_QUIT"), func(): picked.emit("quit", 0))
+		# Bölüm bittiyse (akış şeması) çıkarken sıradaki bölüm kaydedilir: kaybolan bir şey yok, sorulmaz
+		_button(tr("UI_MENU_MAIN"), func():
+			if GameState.sema_bekliyor:
+				picked.emit("main_menu", 0)
+			else:
+				_confirm(tr("UI_MENU_MAIN_CONFIRM"), func(): picked.emit("main_menu", 0)))
+		_button(tr("UI_MENU_QUIT"), func():
+			if GameState.sema_bekliyor or kayitsiz != "" or GameState.deneme_kosusu:
+				picked.emit("quit", 0)
+			else:
+				_confirm("%s?\n%s" % [tr("UI_MENU_QUIT"), tr("UI_MENU_SAVE_NOTE")], func(): picked.emit("quit", 0)))
 		_wrap_list(first_btn)
 		_spacer(4)
 		_tus_yazi = _label("", 14, C_DIM)
@@ -498,8 +514,17 @@ static func _scene_of(data: Dictionary, n: int) -> String:
 	return String((data["snapshots"][n] as Dictionary).get("scene", ""))
 
 
+## Kayıt yüklenince açılacak bölümün adı (bölüm bitince çıkıldıysa sıradaki bölüm)
+static func _kayit_yeri(d: Dictionary) -> String:
+	var s: Dictionary = d.get("sonraki", {})
+	if not s.is_empty():
+		return chapter_title(int(s["chapter"]), String(s["path"]))
+	var n := int(d["chapter"])
+	return chapter_title(n, _scene_of(d, n))
+
+
 func _any_slot() -> bool:
-	for i in range(1, GameState.SLOTS + 1):
+	for i in range(1, GameState.SLOTS + GameState.ONCEKI + 1):
 		if not GameState.read_slot(i).is_empty():
 			return true
 	return false
@@ -600,18 +625,21 @@ func show_chapters(data: Dictionary) -> void:
 		first.grab_focus.call_deferred()
 
 
-## Kayıt yuvaları: kaydet (save = true) ya da yükle.
+## Kayıt yuvaları: kaydet (save = true) ya da yükle. Yüklemede yuvaların altında "↺" satırları: eski bir bölüme dönmeden
+## (ya da başka kayıt yüklemeden) önceki oyunun kopyaları (GameState._onceki_yedekle).
 func show_slots(save: bool) -> void:
 	_clear(false)
 	_label(tr("UI_MENU_SAVE") if save else tr("UI_MENU_LOAD"), 34, C_CREAM, title_font)
 	_label(tr("UI_MENU_SAVE_NOTE"), 16, C_DIM)
-	for i in range(1, GameState.SLOTS + 1):
+	for i in range(1, GameState.SLOTS + (0 if save else GameState.ONCEKI) + 1):
 		var d := GameState.read_slot(i)
-		var text := tr("UI_MENU_SLOT") % i + "   ·   "
+		if i > GameState.SLOTS and d.is_empty():
+			continue
+		var text := (tr("UI_MENU_SLOT") % i if i <= GameState.SLOTS else "↺") + "   ·   "
 		if d.is_empty():
 			text += tr("UI_MENU_SLOT_EMPTY")
 		else:
-			text += "%s   ·   %s   ·   %s" % [chapter_title(int(d["chapter"]), _scene_of(d, int(d["chapter"]))), str(d.get("date", "")).substr(0, 16).replace("T", " "), _time_text(float(d.get("play_time", 0.0)))]
+			text += "%s   ·   %s   ·   %s" % [_kayit_yeri(d), str(d.get("date", "")).substr(0, 16).replace("T", " "), _time_text(float(d.get("play_time", 0.0)))]
 		var slot := i
 		if save:
 			_button(text, func():
@@ -678,7 +706,7 @@ func show_quests() -> void:
 		_label(tr("UI_TUT_MENU") % preload("res://scripts/ui/tutanak.gd").kayitlar().size(), 18, C_ACCENT)
 	_label(tr("UI_QUEST_ALBUM") % pics.size(), 20, C_CREAM)
 	if pics.is_empty():
-		_label(tr("UI_QUEST_ALBUM_EMPTY"), 15, C_DIM)
+		_label(GameState.pad_text(tr("UI_QUEST_ALBUM_EMPTY")), 15, C_DIM)
 	else:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 10)
@@ -946,7 +974,7 @@ func _set_slider(col: VBoxContainer, label_key: String, key: String, lo: float, 
 
 func _set_check(col: VBoxContainer, label_key: String, key: String) -> void:
 	var c := CheckButton.new()
-	c.text = tr(label_key)
+	c.text = tr(label_key).replace("F3", GameState.key_name("fps_toggle"))      # atanmış tuş
 	c.add_theme_font_size_override("font_size", 19)
 	c.add_theme_color_override("font_color", C_CREAM)
 	c.button_pressed = bool(GameState.settings[key])

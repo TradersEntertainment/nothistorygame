@@ -17,6 +17,11 @@ var _body: Node3D
 var _head: Node3D
 var _wings: Array[Node3D] = []
 const AyakHayvan := preload("res://scripts/npc/ayak_hayvan.gd")
+const Gercek := preload("res://scripts/npc/tavuk_model.gd")
+var don := ""            # tüy rengi (tavuk_model.gd DON); boşsa tek tavuk ak, sürüdekiler yerine göre ayrı
+var _sk: Skeleton3D      # gerçek modelin iskeleti (yoksa yordamsal gövde)
+var _son := Vector3.INF
+var _adim := 0.0
 var _ah    # AyakHayvan: gövdenin zemine uyumu (eğim, yükseklik)
 
 
@@ -26,12 +31,22 @@ func _ready() -> void:
 	add_child(_body)
 	# CANLI (kalite notu 32): tavuk canli_kit'ten (kesit halkalı gövde ve boyun, ibik, sakal, gaga, kuyruk yelpazesi,
 	# kanatlar ayrı pivotta); kutu yok. Arayüz aynı: _body, _head, _wings (z ekseninde çırpar).
-	var kit: Dictionary = CK.dugum("tavuk", {"lod": 0, "golge": false})
-	_body.add_child(kit["root"])
-	var p: Dictionary = kit["p"]
-	_head = p["bas"]
-	_wings.append(p["kanat_l"])
-	_wings.append(p["kanat_r"])
+	if Gercek.hazir():
+		if don == "":
+			don = "ak" if not yard.has_area() and not String(name).begins_with("Tavuk") else ["kestane", "koyu", "ak", "sari"][absi(roundi(position.x * 7.0) + roundi(position.z * 3.0) + get_index()) % 4]
+		_sk = Gercek.kur(_body, don)
+		_head = Node3D.new()      # bas ve kanatlar: dönüşleri iskelete yazılan vekiller (arayüz aynı)
+		_body.add_child(_head)
+		for i in 2:
+			_wings.append(Node3D.new())
+			_body.add_child(_wings[i])
+	else:
+		var kit: Dictionary = CK.dugum("tavuk", {"lod": 0, "golge": false})
+		_body.add_child(kit["root"])
+		var p: Dictionary = kit["p"]
+		_head = p["bas"]
+		_wings.append(p["kanat_l"])
+		_wings.append(p["kanat_r"])
 	_ah = AyakHayvan.kur(self, [_body], 0.0, 0.0)
 
 
@@ -61,6 +76,25 @@ func _process(delta: float) -> void:
 		global_position.y = lerpf(global_position.y, follow.global_position.y, clampf(delta * 6.0, 0.0, 1.0))
 	elif not flapping:
 		_body.position.y = absf(sin(_t * 2.0)) * 0.01
+	if _sk:
+		_iskelet(delta)
+
+
+## Vekillerin dönüşü kemiklere; yürüyünce bacaklar yolun uzunluğuna göre sırayla adım atar, durunca toplanır
+func _iskelet(delta: float) -> void:
+	_sk.set_bone_pose_rotation(Gercek.BAS, Quaternion.from_euler(_head.rotation))
+	for i in 2:
+		_sk.set_bone_pose_rotation(Gercek.KANAT_L + i, Quaternion.from_euler(_wings[i].rotation))
+	var yol := 0.0
+	if _son != Vector3.INF:
+		yol = Vector2(global_position.x - _son.x, global_position.z - _son.z).length()
+	_son = global_position
+	var yurur := yol > 0.1 * delta and yol < 6.0 * delta
+	_adim = fposmod(_adim + yol * 22.0, TAU) if yurur else 0.0
+	for i in 2:
+		var h := sin(_adim + PI * i) * 0.6 if yurur else 0.0
+		var q := _sk.get_bone_pose_rotation(Gercek.BACAK_L + i)
+		_sk.set_bone_pose_rotation(Gercek.BACAK_L + i, q.slerp(Quaternion(Vector3.RIGHT, h), clampf(delta * 18.0, 0.0, 1.0)))
 
 
 var _moving := false

@@ -43,6 +43,8 @@ func build() -> void:
 	prof.call("water")
 	_north_shore()
 	prof.call("north_shore")
+	_kuzey_etegi()
+	prof.call("kuzey_etegi")
 	_city_east()
 	prof.call("city_east")
 	_horn_walls()
@@ -110,6 +112,23 @@ var _water_mat: ShaderMaterial
 ## uzakta 0,45 m: ordugâhın ortasında çadırların dibinde mavi göletler beliriyordu
 static var kuru := Rect2()
 static var kuru_sahibi := 0      # kıyıyı kuran düğüm: bölüm kapandıysa kesik geçersiz
+
+
+## Gece yaprağın yeşili söner, mavileşir (ay ışığında fosforlu yeşil duruyordu). `night` bayrağına bakılmaz: 38o ve 29 gece
+## ortamıyla kurulup gündüze döner; göğün gerçek rengi sahne açılınca okunur
+func _gece_yapragi() -> void:
+	await get_tree().create_timer(0.3).timeout
+	if not is_inside_tree():
+		return
+	var e := get_viewport().find_world_3d().environment
+	var gok := e.sky.sky_material as ProceduralSkyMaterial if e and e.sky else null
+	if gok == null or gok.sky_top_color.get_luminance() > 0.15:
+		return
+	for c in get_children():
+		if c is MultiMeshInstance3D and String(c.name).begins_with("Kiyi_") and (c as MultiMeshInstance3D).multimesh.use_colors:
+			var mm := (c as MultiMeshInstance3D).multimesh
+			for i in mm.instance_count:
+				mm.set_instance_color(i, mm.get_instance_color(i).lerp(Color.WHITE * 0.95, 0.5) * Color(0.78, 0.68, 0.8))
 
 
 ## Haliç'in suyu 4 m ızgara; kuru dikdörtgen ızgara çizgilerinden kesilir (parçalar aynı köşelerde buluşur, dalgada dikiş açılmaz)
@@ -330,6 +349,7 @@ func _city_east() -> void:
 	LoadingScreen.nabiz("horn.city.kilise")
 	# Tarihî yapılar (Landmarks1453): Aya İrini, Augustaion, forumlar, manastırlar, limanlar, Altınkapı...
 	Landmarks1453.build(self, _free, region_name)
+	LoadingScreen.nabiz("horn.city.anit")
 	_iskele_gemileri()
 	sub.call("landmarks")
 	# Mese'nin revakları
@@ -923,6 +943,7 @@ func _horn_shore() -> void:
 				var km := (c as MultiMeshInstance3D).multimesh
 				for i in km.instance_count:
 					km.set_instance_color(i, km.get_instance_color(i) * Color(0.72, 0.68, 0.58))
+	_gece_yapragi()
 	DON.bitkiler(self, yamac, 900.0, [Color(1.26, 1.24, 1.05), Color(1.12, 1.2, 0.98), Color(1.3, 1.18, 0.88), Color(1.0, 1.1, 1.0), Color(1.2, 1.26, 1.1)])
 	for kind: String in ["row", "fisher"]:
 		if not (boats[kind] as Array).is_empty():
@@ -1200,6 +1221,127 @@ func _ciplak_yamac(vis: Callable, bitki: Dictionary) -> void:
 		preload("res://scripts/level/moloz.gd").serp(self, tas, rn, "KiyiKaya")
 
 
+## Haliç'in kuzey yakası 40 m'lik ızgaranın çıplak, tek renk perdesiydi; kıyısı suya cetvelle çizilmiş gibi giriyordu (29'da
+## ordunun durduğu yamaç, 38o ve 39o'da karşı yaka). Bölgenin karşısına düşen kesimde: girintili çakıl kıyı, köpük, su
+## çizgisinde kaya, yamaçta öbek öbek çalı, defne, incir. Ordunun ve Sultan'ın yolunun (sea_battle.shore) üstü boş kalır.
+func _kuzey_etegi() -> void:
+	if not region_name in ["horn_chain", "petrion", "horn_wall_o", "horn_bridge", "springs"]:
+		return
+	var o := World1453.to_world(region_name, Vector3.ZERO)
+	var ordu := Rect2(-972.0, -1582.0, 72.0, 122.0) if region_name == "horn_chain" else Rect2()
+	var gc: Vector3 = World1453.LANDMARKS["galata_center"]
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 9137
+	var nz := FastNoiseLite.new()
+	nz.seed = 91
+	nz.frequency = 0.05
+	const S := [-3.4, -1.3, -0.2, 0.8, 2.0, 3.6, 5.6, 8.4]
+	const YUK := [0.0, 0.08, 0.13, 0.16, 0.17, 0.15, 0.1, -0.3]
+	const RENK := [Color("2a2a22"), Color("3a362a"), Color("4c4536"), Color("75694f"), Color("7f7355"), Color("726c46"), Color("646839"), Color("5e6636")]
+	var ag := DON.Gemi.Ag.new()
+	var kg := DON.Gemi.Ag.new()
+	var tas: Array = []
+	var bitki := {"cali": [], "defne": [], "incir": []}
+	var dizi := 0
+	var z := o.z + 380.0
+	while z > o.z - 380.0:
+		z -= 2.0
+		# Su çizgisi: kabaca bul, ikiye bölerek kesinleştir
+		var a := World1453.horn_n_x(z) + 30.0
+		var b := INF
+		var k0 := 0
+		while k0 < 14:
+			if north_surf(a, z) > World1453.SEA_Y:
+				b = a
+				break
+			a -= 4.0
+			k0 += 1
+		if b == INF or k0 == 0 or not _free(b, z, 14.0):
+			dizi = 0
+			continue
+		a = b + 4.0
+		for t in 5:
+			var m := (a + b) * 0.5
+			if north_surf(m, z) > World1453.SEA_Y:
+				b = m
+			else:
+				a = m
+		var girinti := 1.9 * nz.get_noise_2d(z, 0.0) + 0.8 * nz.get_noise_2d(z * 4.0, 7.0)
+		var ys: Array = []
+		for k in S.size():
+			var x: float = b - float(S[k]) - girinti - 0.5 * nz.get_noise_2d(z * 7.0, k * 9.0)
+			var sade := 0.3 if ordu.has_point(Vector2(x, z)) else 1.0
+			var y := north_surf(x, z) + float(YUK[k]) * (sade if YUK[k] > 0.0 else 1.0) + 0.14 * sade * nz.get_noise_2d(x * 14.0, z * 14.0)
+			ys.append(y)
+			ag.v.append(Vector3(x, y, z))
+			ag.n.append(Vector3.UP)
+			# Üst sütunlar yamacın kendi rengine karışır (koyu şerit açık çayıra testere dişi gibi dayanıyordu)
+			var cim := Color("5e6a3e").lerp(Color("7a7048"), clampf(0.5 + 0.5 * sin(x * 0.011 + z * 0.007), 0.0, 1.0) * 0.5)
+			var ot := clampf([0.0, 0.0, 0.0, 0.22, 0.62, 0.92, 1.0, 1.0][k] + 0.3 * nz.get_noise_2d(x * 5.0, z * 5.0), 0.0, 1.0) if k > 2 else 0.0
+			ag.c.append((RENK[k] as Color).srgb_to_linear().lerp(cim, ot).darkened(0.12 + 0.12 * nz.get_noise_2d(x * 8.0, z * 11.0)))
+			ag.u.append(Vector2(x, z))
+			if k < 5:
+				kg.v.append(Vector3(x, y, z))
+				kg.n.append(Vector3.UP)
+				kg.c.append(Color.WHITE)
+				kg.u.append(Vector2(k, dizi))
+		var i0: int = ag.v.size() - S.size()
+		for k in S.size():
+			var q0: Vector3 = ag.v[i0 + maxi(k - 1, 0)]
+			var q1: Vector3 = ag.v[i0 + mini(k + 1, S.size() - 1)]
+			ag.n[i0 + k] = Vector3((q1.y - q0.y) / maxf(0.4, q0.x - q1.x) + 0.3 * nz.get_noise_2d(z * 16.0, k * 31.0), 1.0, 0.3 * nz.get_noise_2d(k * 31.0, z * 16.0)).normalized()
+		dizi += 1
+		if dizi > 1:
+			ag.izgara(i0 - S.size(), 2, S.size(), false)
+			kg.izgara(kg.v.size() - 10, 2, 5, false)
+		# Su çizgisinde öbek öbek kaya
+		if nz.get_noise_2d(z * 2.2, 55.0) > 0.12 and not ordu.has_point(Vector2(b, z)):
+			for k in 3:
+				var tx := b - girinti + rn.randf_range(-1.8, 2.6)
+				var tz := z + rn.randf_range(-1.0, 1.0)
+				tas.append([Vector3(tx, north_surf(tx, tz) - 0.1, tz), rn.randf_range(0.3, 0.95) * (1.6 if k == 0 and rn.randf() < 0.3 else 1.0), false])
+	if ag.i.is_empty():
+		return
+	# Yamaç: öbekler kıyıya yakın sık, tepeye doğru seyrek
+	for i in 190:
+		var cz := o.z + rn.randf_range(-370.0, 370.0)
+		var ic := 9.0 + 260.0 * pow(rn.randf(), 1.6)
+		var cx := World1453.horn_n_x(cz) - ic
+		if Vector2(cx - gc.x, cz - gc.z).length() < 165.0:
+			continue
+		var gen := rn.randf_range(2.5, 9.0)
+		for k in rn.randi_range(4, 10):
+			var q := Vector2(cx, cz) + Vector2.from_angle(rn.randf() * TAU) * gen * sqrt(rn.randf()) * Vector2(0.8, 1.7)
+			if ordu.has_point(q) or not _free(q.x, q.y, 6.0):
+				continue
+			var y := north_surf(q.x, q.y)
+			if y < World1453.SEA_Y + 0.7:
+				continue
+			var r := rn.randf()
+			var d := Basis(Vector3.UP, rn.randf() * TAU)
+			if r < 0.66:
+				(bitki["cali"] as Array).append(Transform3D(d.scaled(Vector3(1.0, rn.randf_range(0.85, 1.25), 1.0) * rn.randf_range(0.6, 1.9)), Vector3(q.x, y - 0.12, q.y)))
+			elif r < 0.84:
+				(bitki["defne"] as Array).append(Transform3D(d.scaled(Vector3.ONE * rn.randf_range(1.6, 3.4)), Vector3(q.x, y - 0.15, q.y)))
+			elif r < 0.89:
+				(bitki["incir"] as Array).append(Transform3D(d.scaled(Vector3.ONE * rn.randf_range(2.6, 4.4)), Vector3(q.x, y - 0.2, q.y)))
+			else:
+				tas.append([Vector3(q.x, y - 0.12, q.y), rn.randf_range(0.35, 1.2), false])
+	DON.bitkiler(self, bitki, 700.0)
+	preload("res://scripts/level/moloz.gd").serp(self, tas, rn, "KuzeyKayasi")
+	var km: ShaderMaterial = DON.kopuk_mat(World1453.SEA_Y, 0.35)
+	var ki: MeshInstance3D = DON.Gemi._koy(self, kg, km, "KuzeyKopugu")
+	ki.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ki.set_meta("no_walk", true)
+	var su_yeri := func() -> void:
+		if is_instance_valid(self) and is_inside_tree():
+			km.set_shader_parameter("su_y", to_global(Vector3(0, World1453.SEA_Y, 0)).y)
+	su_yeri.call_deferred()
+	var mi: MeshInstance3D = DON.Gemi._koy(self, ag, DON.kiyi_mat(), "KuzeyEtegi")
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+
+
 ## Çıplak yamacın suya inen eteği: otuz metrelik düz yüz suya cetvelle çizilmiş gibi giriyordu. Su çizgisini izleyen, kenarı
 ## girintili şerit: suyun altında koyu çamur, üstünde ıslak çakıl, yukarıda ota karışan toprak (üst kenarı zeminin altına dalar)
 func _yamac_etegi(vis: Callable) -> void:
@@ -1287,6 +1429,7 @@ func _iskele_gemileri() -> void:
 			var vn: bool = mm.mesh != Landmarks1453.ship_mesh("carrack_genoa")
 			DON.gemi_kume(self, yer, "koka_venedik" if vn else "koka_demirli", NEF_DUZ, mm.mesh, Landmarks1453.ship_material(), 430.0, 1400.0, 130.0, "RihtimNef")
 			n.queue_free()
+			LoadingScreen.nabiz("horn.city.rihtim_gemi")
 	var l: Array = []
 	var fic: Array = []
 	for ad: String in ["quay_venice", "quay_amalfi", "quay_genoa"]:
@@ -1303,6 +1446,7 @@ func _iskele_gemileri() -> void:
 		for k in 7:
 			fic.append(Transform3D(Basis(Vector3.UP, k * 1.9), c + Vector3(-9.0 + (k % 4) * 0.78, 0.55, -1.9 + (k / 4) * 0.8)))
 		DON.balya_yigini(self, c + Vector3(4.5, 0.06, 1.6), 3, 2, 2, Color("b8a47c"))
+		LoadingScreen.nabiz("horn.city.rihtim")
 	if not l.is_empty():
 		var km := DON.Mutfak.kalaslar(self, l)
 		km.name = "RihtimKalas"

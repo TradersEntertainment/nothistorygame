@@ -115,7 +115,7 @@ func _ready() -> void:
 		_ceset = SurSetSahne.ceset_sayac(self, sur)
 	var t_set := Time.get_ticks_usec()
 	# HIZ 44: hücumda ve gedikteki düelloda ilk kez görünenler
-	preload("res://scripts/npc/g_deri.gd").on_yukle(["asker_yeniceri", "osm_sarikli_er", "azap3a", "azap3b", "azap3c", "sipahi"], ["sword", "spathion", "bow", "shield_osm", "shield_biz"])
+	preload("res://scripts/npc/g_deri.gd").on_yukle(["asker_yeniceri_kirmizi", "osm_sarikli_er", "azap3a", "azap3b", "azap3c", "sipahi"], ["sword", "spathion", "bow", "shield_osm", "shield_biz"])
 	_build()
 	if GameState.autotest:
 		# kurulum ölçümü (karar 12): set (sur + ova + dekor) ve bölümün kendi kurulumu (kişiler, hücum, garnizon)
@@ -830,11 +830,13 @@ func _gun_phase() -> void:
 		runners.append({"coat": [Color("8a6a4a"), Color("6a4a3a"), Color("b3262d"), Color("7a5a3a")][i], "hat": "turban",
 			"path": path, "delay": i * 2.2})
 	player.face(look)
+	var atis := {"runners": runners, "ground": LandWalls.outside_y if sur.eski_mi else sur.dis_zemin_y,
+		"objective": tr("UI_OBJ20_GUN") % 4, "look": look}
+	atis["hazir"] = await GunRange.hazirla(self, player, atis)      # koşanlar kararmış ekranda, gizli kurulur
 	await hud.fade_to(0.0, 0.35)
 	hud.bark("SPK_GIUST", "D20_G_GUN_GO", 3.0)
 	_gun_on = true
-	var res: Dictionary = await GunRange.run(self, hud, player, {"runners": runners, "ground": LandWalls.outside_y if sur.eski_mi else sur.dis_zemin_y,
-		"objective": tr("UI_OBJ20_GUN") % 4, "look": look})
+	var res: Dictionary = await GunRange.run(self, hud, player, atis)
 	_gun_on = false
 	gun_shots = res["shots"]
 	gun_hits = res["hits"]

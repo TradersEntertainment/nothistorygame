@@ -320,6 +320,7 @@ var _gate_block: StaticBody3D
 const CITY_RAMP_X := -3.4
 const INNER_RAMP_END := -17.0      # batı kulesinin (x −17,9) hemen önü
 var city_ramp_top := Vector3.ZERO  # yürüyüş yolundaki ağzı (gezinti işareti)
+var city_ramp_end := Vector3.ZERO  # şehrin düzlüğündeki ucu
 
 
 func _build_paths() -> void:
@@ -357,6 +358,7 @@ func _build_paths() -> void:
 	var r2 := Props.ramp(self, Vector3(CITY_RAMP_X, WALK_Y + 0.02, WALL_Z + 1.6), end + Vector3(0, 0.05, 0.5), 2.4, Color.WHITE)
 	Props.set_pattern(r2, stone, "cobble")
 	city_ramp_top = Vector3(CITY_RAMP_X, WALK_Y + 0.8, WALL_Z + 2.6)
+	city_ramp_end = end
 
 
 const VIEW_BENCH := -1.5       # oturulan yerin bakış yönündeki ilk sıra (teknenin yerelinde)
@@ -442,6 +444,7 @@ func _build_ships() -> void:
 		ships.append(g)
 	for s in ships:
 		s.visible = false
+		preload("res://scripts/level/donanma.gd").gizli_tayfa_uyut(s)
 
 
 # ================================================================ akış
@@ -1196,6 +1199,11 @@ func _explore() -> void:
 	var aya := aya0
 	var top := ladder.top_exit()
 	player.frozen = false
+	# Tarih Defteri: biri sur yolunda, biri şehre inen rampanın ucunda, biri Ayasofya'ya giden yolda (kendi hâline
+	# bırakılınca biri su kıyısına, surun dibine düşüyordu)
+	var uc := city_ramp_end if city_ramp_end != Vector3.ZERO else Vector3(CITY_RAMP_X, WALK_Y, WALL_Z + 30.0)
+	var yon := Vector3(aya0.x - uc.x, 0, aya0.z - uc.z).normalized()
+	Lore.scatter(self, "38o", [], [Vector3(-13.0, WALK_Y, WALL_Z + 0.5), uc + Vector3(2.4, 0, 3.0), uc + yon * 34.0])
 	_phase_banner("UI_B38O_EXPLORE_T", "UI_B38O_EXPLORE", 7.0)
 	hud.bark("SPK_NIHAT", "D38O_N_AYA", 6.0)
 	var t := 0.0
@@ -1221,10 +1229,12 @@ func _explore() -> void:
 		# Hedef: önce merdiven (inilecek yer), sonra Ayasofya; altında dönüş tuşu ve boruya kalan süre
 		var key := "UI_OBJ38O_AYA_DONE" if aya_seen else ("UI_OBJ38O_AYA" if down or stair == Vector3.ZERO else "UI_OBJ38O_STAIR")
 		var txt := _fmt(key, _mmss(limit - t))
+		if GameState.pad:
+			txt = txt.replace("Start:", "B:")      # Start duraklatma menüsünü açar, A zıplatır: boru kolda B'de
 		if txt != last_obj:
 			last_obj = txt
 			hud.set_objective(txt, aya if key != "UI_OBJ38O_STAIR" else stair)
-		if Input.is_action_just_pressed("continue") and t > 1.0:
+		if t > 1.0 and hud._pressed("red_button" if GameState.pad else "continue"):
 			break        # oyuncu döndü: boru erken
 		if GameState.autotest:
 			# Bot: rampanın ağzına, oradan rampadan şehrin düzlüğüne yürür
@@ -1310,7 +1320,7 @@ func _dawn() -> void:
 		# öğlen kovalamasında sıralarına dönerler
 		if is_instance_valid(r) and (r.position - stand_at).length() < 2.6:
 			r.set_meta("seat_pos", r.position)
-			r.hide()
+			_kurekci_sakla(r)
 			_ashore.append(r)
 		else:
 			keep_r.append(r)
@@ -1364,7 +1374,7 @@ func _dawn() -> void:
 		tw.tween_callback(r.remove_meta.bind("climber"))
 		tw.tween_property(r, "global_position", Vector3(gx, QUAY_Y, lane), absf(from.x - gx) / 2.2 + 0.1)
 		tw.tween_property(r, "global_position", Vector3(gx, QUAY_Y, WALL_Z), (WALL_Z - lane) / 2.2)
-		tw.tween_callback(r.hide)
+		tw.tween_callback(_kurekci_sakla.bind(r))
 	galley.set_meta("rowers", [])
 	await hud.say("SPK_PATROL", "D38O_R_04")
 
@@ -1396,6 +1406,12 @@ func _break_oar(side: int) -> void:
 	Audio.sfx("chop", -4.0, 0.8)          # kürek çatırdar
 
 
+## HIZ: gizlenen kürekçi öğlene (_crew_back) dek işlenmez
+func _kurekci_sakla(r: Person) -> void:
+	r.hide()
+	r.process_mode = Node.PROCESS_MODE_DISABLED
+
+
 ## Öğlen kovalaması: karaya çıkan tayfadan beşi sıralarına döner (Tolga'yla altı kürek; reis "Altı" diyor, eskiden
 ## tekne kürekçisizdi). Kürek kavrayışları (OarGrip) kürekçinin üstünde kaldığından aynı küreği çekerler.
 func _crew_back(n: int) -> void:
@@ -1413,6 +1429,7 @@ func _crew_back(n: int) -> void:
 		r.position = r.get_meta("seat_pos", r.position)
 		r.rotation = Vector3.ZERO
 		r.show()
+		r.process_mode = Node.PROCESS_MODE_INHERIT
 		r.set_activity("row")
 		r.rig.row_phase = Rig.ROW_REST
 		back.append(r)

@@ -196,8 +196,10 @@ static func _doldur(e: Dictionary, pts: Array, s: float) -> void:
 		var b: Vector3 = ra[k + 1]
 		var c: Vector3 = rb[k]
 		var d: Vector3 = rb[k + 1]
-		_tri(st, a, b, c, cols[0][k], cols[0][k + 1], cols[1][k])
-		_tri(st, b, d, c, cols[0][k + 1], cols[1][k + 1], cols[1][k])
+		var u0 := _yatis(k, m)
+		var u1 := _yatis(k + 1, m)
+		_tri(st, a, b, c, cols[0][k], cols[0][k + 1], cols[1][k], u0, u1, u0)
+		_tri(st, b, d, c, cols[0][k + 1], cols[1][k + 1], cols[1][k], u1, u1, u0)
 		e["n"] = int(e["n"]) + 2
 	# saçılan döküntü ve bitki (yalnız yakın)
 	if int(e["lod"]) == 0:
@@ -241,11 +243,22 @@ static func _ince(st: SurfaceTool, xf: Transform3D, ra: Array, rb: Array, cols: 
 		c.append(cr)
 	for q in N:
 		for k in m - 1:
-			_tri(st, p[q][k], p[q][k + 1], p[q + 1][k], c[q][k], c[q][k + 1], c[q + 1][k])
-			_tri(st, p[q][k + 1], p[q + 1][k + 1], p[q + 1][k], c[q][k + 1], c[q + 1][k + 1], c[q + 1][k])
+			var u0 := _yatis(k, m)
+			var u1 := _yatis(k + 1, m)
+			_tri(st, p[q][k], p[q][k + 1], p[q + 1][k], c[q][k], c[q][k + 1], c[q + 1][k], u0, u1, u0)
+			_tri(st, p[q][k + 1], p[q + 1][k + 1], p[q + 1][k], c[q][k + 1], c[q + 1][k + 1], c[q + 1][k], u1, u1, u0)
 
 
-static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color) -> void:
+## Eteğin ucu arazinin ışığını alır (normal yukarı döner): alçak güneşte dışa eğik uç kararıp aydınlık arazide testere dişi
+## gibi üçgen üçgen seçiliyordu (12b şafağı). Renk zaten aynıydı.
+## Uç köşesi (son satır) 10 döner: _tri onu tam yatık sayar ve UV2 ile işaretler (kırıntı yalnız son şeritte)
+static func _yatis(k: int, m: int) -> float:
+	if k >= m - 1:
+		return 10.0
+	return smoothstep(0.35, 0.80, float(k) / maxf(m - 1, 1))
+
+
+static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color, cb: Color, cc: Color, ua := 0.0, ub := 0.0, uc := 0.0) -> void:
 	var n := (b - a).cross(c - a)
 	if n.length_squared() < 1e-10:
 		return
@@ -256,10 +269,14 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ca: Color,
 		var tc := cb
 		cb = cc
 		cc = tc
+		var tu := ub
+		ub = uc
+		uc = tu
 	var nn := -(b - a).cross(c - a).normalized()
-	for p in [[a, ca], [b, cb], [c, cc]]:
+	for p in [[a, ca, ua], [b, cb, ub], [c, cc, uc]]:
 		st.set_color(p[1])
-		st.set_normal(nn)
+		st.set_uv2(Vector2(1.0 if float(p[2]) > 5.0 else 0.0, 0.0))      # uç: gölgelendirici kırıntılayarak bitirir (zemin_v2 "uc")
+		st.set_normal(nn.lerp(Vector3.UP, minf(p[2], 1.0)).normalized())
 		st.add_vertex(p[0])
 
 

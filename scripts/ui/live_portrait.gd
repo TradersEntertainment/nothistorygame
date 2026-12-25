@@ -13,12 +13,64 @@ const FRAME := 0.2
 ## Açı seçerken kişilerden bırakılan pay: kıl payı açık açı, kişiler hafifçe sallanınca (rastgele faz) kapanıyordu; CI'da
 ## PORTRAITCHECK bu yüzden düştü (yerelde 200 denemede 15). Önce payla açık açı aranır, hiçbiri yoksa paysız.
 const PAD := 0.05
+## Modelin baş kemiği kafatasının dibindedir: bakılan nokta (AIM_UP eklenmeden) bunun bu kadar üstünde
+const BAS_PAY := 0.113
 
 var target: Node3D
 var box: Control          # altyazı kutusu: kapanınca çekim durur
 var _cam: Camera3D
 var _swing := Vector2(0.0, 1.0)     # yüzün önü kapalıysa: başın çevresindeki açı ve uzaklık çarpanı (swing)
 var _check_t := 0.0
+var _son_id := 0                    # son gösterilen kişi ve kartın kapandığı an: aynı kişinin art arda sözlerinde açı değişmez
+var _son_ms := 0
+var _sakin := Sakin.new()
+var _kapali := 0                    # seçili açı kaç denetimdir kapalı
+var _ac := true                     # açı bu karede yeniden seçilsin (yeni kişi)
+
+## Kart kamerası sakin mi (25 Aralık, sahibi: "sol alttaki konuşma baloncuklarında karakterler çok titriyor"). Kamera her
+## karede başın düğümüne kilitliydi: konuşurken başın her sallanışı kamerayı da oynatıyor, seyrek güncellenen kişide
+## (GDeri._seyrek) model eski yerinde kalırken kamera gidiyordu; kartta hem yüz hem arkası titriyordu. PORTRE_ESKI=1: eski
+static var SAKIN := not OS.has_environment("PORTRE_ESKI")
+
+
+## Kameranın bakış noktası gövdenin köküne bağlıdır (yürüyenle, gemiyle birlikte gecikmesiz gider); başın köke göre yeri
+## ve gövdenin dönüşü süzülür: küçük sallanış kamerayı hiç oynatmaz, oturma ve dönme yumuşak izlenir.
+class Sakin extends RefCounted:
+	const PAY := 0.008           # başın köke göre bu kadar (m) oynaması kamerayı oynatmaz
+	const PAY_ACI := 0.07        # gövdenin bu kadar (rad) dönmesi de
+	const SURE := 0.13           # yerin süzme süresi (sn): kazan karıştıranın gövdesi izlenir, kare kare titreme süzülür
+	const SURE_ACI := 0.4        # dönüşünki
+	const KES := 0.7             # bundan büyük sıçrama (m): yeni kare, kesme
+	var _rel := Vector3.INF
+	var _off := Vector3.ZERO
+	var _up := Vector3.UP
+
+	func sifirla() -> void:
+		_rel = Vector3.INF
+
+	## p: LivePortrait.pose biçiminde [konum, bakılan nokta, yukarı]; kok: kişinin kökü
+	func poz(p: Array, kok: Vector3, delta: float) -> Array:
+		var rel: Vector3 = (p[1] as Vector3) - kok
+		var off: Vector3 = (p[0] as Vector3) - (p[1] as Vector3)
+		var up: Vector3 = p[2]
+		if not _rel.is_finite() or rel.distance_to(_rel) > KES or up.dot(_up) < 0.5:
+			_rel = rel
+			_off = off
+			_up = up
+		else:
+			var k := 1.0 - exp(-delta / SURE)
+			var ka := 1.0 - exp(-delta / SURE_ACI)
+			var d := rel - _rel
+			var l := d.length()
+			if l > PAY:
+				_rel += d * ((l - PAY) / l) * k
+			var a := _off.angle_to(off)
+			if a > 2.4:
+				_off = off
+			elif a > PAY_ACI:
+				_off = _off.slerp(off, (a - PAY_ACI) / a * ka)
+			_up = _up.slerp(up, k).normalized() if _up.angle_to(up) > 0.001 else up
+		return [kok + _rel + _off, kok + _rel, _up]
 
 
 func _init() -> void:
@@ -34,8 +86,13 @@ func _init() -> void:
 	add_child(_cam)
 
 
-## Kişinin baş düğümü (Rig.head) ya da gövdenin 1.6 m yukarısı.
+## Kişinin baş düğümü (Rig.head) ya da gövdenin 1.6 m yukarısı. Kişi modelini giymişse (GDeri) görünen modelin başı: eski bebek
+## altında ayrı sallanıyor, ona bakan kart kamerasında yüz karenin içinde 40 piksel gezip titriyordu.
 static func head_of(n: Node3D) -> Vector3:
+	var g = n.get_node_or_null("GDeri") if SAKIN else null
+	if g and g.get("skel") is Skeleton3D and int(g.get("_bas_i")) >= 0 and (g.skel as Skeleton3D).is_inside_tree():
+		var t: Transform3D = (g.skel as Skeleton3D).global_transform * (g.skel as Skeleton3D).get_bone_global_pose(int(g._bas_i))
+		return t.origin + n.global_transform.basis.y * BAS_PAY
 	var r = n.get("rig")
 	if r is Rig and (r as Rig).head and (r as Rig).head.is_inside_tree():
 		return (r as Rig).head.global_position + Vector3(0, 0.02, 0)
@@ -50,7 +107,15 @@ func show_for(n: Node3D, main: Viewport) -> bool:
 		return false
 	world_3d = main.world_3d
 	_check_t = 0.0
-	_place()
+	if not SAKIN or n.get_instance_id() != _son_id or Time.get_ticks_msec() - _son_ms > 1500:
+		_sakin.sifirla()
+		_ac = true
+	_son_id = n.get_instance_id()
+	_son_ms = Time.get_ticks_msec()
+	var g = n.get_node_or_null("GDeri")
+	if g and "_seyrek_t" in g:
+		g._seyrek_t = 0.0        # kişi uzaktaysa seyrek güncelleniyordu: karttayken her karede
+	_place(0.0)
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	return true
 
@@ -67,15 +132,30 @@ func _process(delta: float) -> void:
 		stop()
 		return
 	_check_t -= delta
-	_place()
+	_son_ms = Time.get_ticks_msec()
+	_place(delta)
 
 
 ## Kamera yüzün önünde (DIST), hafif yandan ve göz hizasının biraz üstünden (ortak "görüntülü arama" açısı).
-func _place() -> void:
+func _place(delta: float) -> void:
 	var p := pose(target)
+	if SAKIN:
+		p = _sakin.poz(p, target.global_position, delta)
 	if _check_t <= 0.0:
 		_check_t = 0.25
-		_swing = swing(target, p)
+		# Seçilen açı açık kaldıkça kalır: çeyrek saniyede bir yeniden seçilince önünden biri geçtikçe kamera açıdan açıya
+		# sıçrıyordu (tek karede 39 piksel). Kapanan açı iki denetim üst üste kapalıysa değişir.
+		if not SAKIN or _ac:
+			_swing = swing(target, p)
+			_ac = false
+			_kapali = 0
+		elif blocker(target, swung(p, _swing), p[1]) == null:
+			_kapali = 0
+		else:
+			_kapali += 1
+			if _kapali >= 2:
+				_swing = swing(target, p)
+				_kapali = 0
 	_cam.global_position = swung(p, _swing)
 	_cam.look_at(p[1], p[2])
 

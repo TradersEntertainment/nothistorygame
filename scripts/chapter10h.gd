@@ -82,6 +82,7 @@ func _apply_autotest_setup() -> void:
 func _tasima10_yuru() -> void:
 	var BOT := load("res://tests/_ist/tasima9_bot.gd")
 	city.make_night()
+	Night.mesaleler(self, true)
 	# sokaklar boyunca: ana cadde (x 2,5), doğu-batı caddesi (z −14), iskelenin güneyinden sura, gedik; geri ve kapı yolu
 	# G22: bölünmüşte gecenin yolu sur parçasında başlar (doğu-batı caddesinin sur ağzı)
 	var bas := ByzCity.START + Vector3(0, 0.05, 0)
@@ -160,6 +161,7 @@ func _build() -> void:
 		Props.cyl(_stockade, 0.35, 0.8, k + Vector3(-1.0, 1.2, 0), Color("7a5030"), Vector3.ZERO, 10)
 	Props.interactable(self, "gedik", Vector3(1.4, 2.6, 3.0), k + Vector3(-0.9, 1.3, 0))
 	city.lights.append(Night.torch(self, k + Vector3(-1.2, 0, 1.8), 2.4))
+	Night.mesaleler(self, false)      # heyet gündüz gelir; gece görevlerinde yanar
 
 
 const Mutfak := preload("res://scripts/level/mutfak.gd")
@@ -501,6 +503,7 @@ func _private() -> void:
 func _night() -> void:
 	await hud.fade_to(1.0, 0.6)
 	city.make_night()      # gece: gökyüzü ve güneş gündüzden kalmasın (eskiden yalnız ekran karartılıyordu)
+	Night.mesaleler(self, true)
 	await hud.card([[tr("UI_CH10H_NIGHT"), 30, Color("f2e6c9")], [tr("UI_CH10H_NIGHT_SUB"), 18, Color(1, 1, 1, 0.7)]], 2.4)
 	hud.clear_card()
 	theodoros.visible = false

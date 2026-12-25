@@ -713,16 +713,21 @@ func _predict() -> Array:
 	var space := get_world_3d().direct_space_state
 	var dt := 1.0 / 30.0
 	var t := 0.0
+	var kendi: Array[RID] = [player.get_rid()]
+	var q := PhysicsRayQueryParameters3D.create(pos, pos)      # HIZ: yayın her adımında (en çok 360) yeniden kurulmaz
+	q.exclude = kendi
 	while t < 12.0:
 		var nxt := _ball_at(p0, v0, t + dt)
-		var q := PhysicsRayQueryParameters3D.create(pos, nxt)
-		q.exclude = [player.get_rid()]
+		q.from = pos
+		q.to = nxt
 		var h := space.intersect_ray(q)
 		var guard := 0
 		while not h.is_empty() and h["collider"] is Node and (h["collider"] as Node).has_meta("ball_through") and guard < 4:
 			q.exclude = q.exclude + [(h["collider"] as CollisionObject3D).get_rid()]
 			h = space.intersect_ray(q)
 			guard += 1
+		if guard > 0:
+			q.exclude = kendi
 		if not h.is_empty():
 			pts.append(h["position"])
 			return [pts, h["position"]]

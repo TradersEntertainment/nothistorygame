@@ -224,6 +224,7 @@ func _build_patrol() -> void:
 	preload("res://scripts/level/donanma.gd").fener(patrol, Vector3(0, 1.95, -3.0), 0.12, true, 0.8)
 	patrol.position = Vector3(45, 0, 70)
 	patrol.visible = false
+	preload("res://scripts/level/donanma.gd").gizli_tayfa_uyut(patrol)
 	Vfx.wake(patrol, 0.0, {"stern": Vector3(0, 0, 3.6), "bow": Vector3(0, 0, -4.2), "width": 1.6})
 
 
@@ -536,6 +537,7 @@ func _return() -> void:
 	sea.queue_free()
 	sea = null
 	await get_tree().process_frame
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "donus")      # siyah kararma altında: sur ve liman yeniden kurulur
 	walls = SeaWalls.new()
 	walls.bolum = "19"     # TAŞIMA 11: --eskisur seçimi (SurSet.eski_istendi)
 	walls.in_world = true
@@ -548,6 +550,7 @@ func _return() -> void:
 	walls.niko.look_target = player
 	player.global_position = ship.to_global(Vector3(0.0, DECK_Y + 0.05, 0.0))
 	player.face(walls.niko.global_position + Vector3(0, 1.5, 0))
+	await GameState.kurulum_perdesi_kapat()
 	await hud.card([[tr("UI_CH19_BACK"), 26, Color("f2e6c9")]], 2.0)
 	hud.clear_card()
 	await hud.fade_to(0.0, 1.0)

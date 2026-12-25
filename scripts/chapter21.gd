@@ -185,6 +185,8 @@ func _grant_yeri(o: Vector3) -> void:
 	Mutfak.toprak_kufe(y, Vector3(4.95, 0, 0.1), Vector3(0.56, 0.48, 0.56), 20.0)
 	Mutfak.toprak_kufe(y, Vector3(-2.35, 0, -0.1), Vector3(0.52, 0.46, 0.52), 75.0, Color("5a4630"), 8)
 	Moloz.topak(y, Vector3(-3.1, 0, -0.05), 0.55, Color("56442f"), 5)
+	# Gece çalışılan yerin ışığı: kapların başında dikili meşale (Grant ve ardındaki sur kapkara duruyordu)
+	walls.lights.append(Night.torch(y, Vector3(1.72, 0, 0.42), 2.0))
 
 
 ## Karşı lağım: dar, destekli, mumlu bir tünel ve sonunda kazı yüzü.

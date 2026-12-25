@@ -19,6 +19,9 @@ var _grad: Gradient
 var _cache := {}          # imza -> kopya
 var _cur: Node3D
 var _cur_kind := ""
+var _son_id := 0
+var _son_ms := 0
+var _sakin := LivePortrait.Sakin.new()      # kopya kameraya, kamera kopyanın başına bakıyordu: ikisi birbirini oynatıp titretiyordu
 
 
 func _init() -> void:
@@ -107,7 +110,12 @@ func show_for(speaker_key: String, tint := Color("8ecbff"), soot := false) -> bo
 	n.process_mode = Node.PROCESS_MODE_INHERIT
 	_talk(n, true)
 	_grad.set_color(0, tint.darkened(0.45).lerp(Color("4a5260"), 0.35))
-	_place()
+	# Aynı kişi art arda konuşurken kamera yeniden ortalanmaz (her yeni cümlede yüz bir karede yana sıçrıyordu)
+	if _son_id != n.get_instance_id() or Time.get_ticks_msec() - _son_ms > 1500:
+		_sakin.sifirla()
+	_son_id = n.get_instance_id()
+	_son_ms = Time.get_ticks_msec()
+	_place(0.0)
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	return true
 
@@ -177,13 +185,14 @@ func _talk(n: Node3D, on: bool) -> void:
 		n.set("flapping", false)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if render_target_update_mode == SubViewport.UPDATE_DISABLED or _cur == null:
 		return
 	if not is_instance_valid(_cur) or (box and not box.visible):
 		stop()
 		return
-	_place()
+	_son_ms = Time.get_ticks_msec()
+	_place(delta)
 	# Konuşan cihazın ızgarası sesle parlar (ses ölçülemiyorsa ritmik)
 	var g = _cur.get_meta("grille") if _cur.has_meta("grille") else null
 	if g is MeshInstance3D:
@@ -195,7 +204,7 @@ func _process(_delta: float) -> void:
 
 ## Kamera yüzün önünde, hafif yandan ve göz hizasının biraz üstünden (LivePortrait ile aynı "görüntülü arama" açısı;
 ## başlığın tepesi de kareye girer); fon başın arkasında. Cihaz ve tavuk biraz daha uzaktan, ortadan çekilir.
-func _place() -> void:
+func _place(delta: float) -> void:
 	var h: Vector3
 	var dist := LivePortrait.DIST
 	match _cur_kind:
@@ -212,6 +221,8 @@ func _place() -> void:
 			h = LivePortrait.head_of(_cur) + LivePortrait.AIM_UP
 			if _cur.get("child"):
 				dist *= 1.25       # çocuğun kafası gövdesine göre büyük: kare dolmasın
+	if LivePortrait.SAKIN:
+		h = _sakin.poz([h + Vector3.BACK * dist, h, Vector3.UP], _cur.global_position, delta)[1]
 	_cam.global_position = h + Vector3.BACK * dist + Vector3(0.16, 0.06, 0)
 	_cam.look_at(h, Vector3.UP)
 	_eye.global_position = _cam.global_position

@@ -496,7 +496,7 @@ func _make_chart() -> Flowchart:
 		if n.get("outcome", false) and GameState.has_seen(n["id"]):
 			c.seen[n["id"]] = true
 	c.footer_lines = [
-		tr("UI_CH11_STATS") % [int(GameState.flags.get("sadakat", 60)), int(GameState.flags.get("buro_baskisi", 0)), int(GameState.flags.get("hn_rel", 0))],
+		Flowchart.iliski(tr("UI_CH11_STATS")) % [int(GameState.flags.get("sadakat", 60)), int(GameState.flags.get("buro_baskisi", 0)), Flowchart.iliski_adi()],
 		tr("UI_FLOW_LEGEND"),
 		tr("UI_FLOW14_NEXT"),
 		GameState.tr_pad("UI_FLOW_CONTINUE"),

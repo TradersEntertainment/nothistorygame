@@ -24,6 +24,8 @@ var done := false
 var shapes := 0
 var boxes := 0
 var tris := 0
+var _en_cok: Array = []       # yalnız WORLD_PROF: [[üçgen, düğüm yolu]…]
+var _prof := OS.has_environment("WORLD_PROF")
 var _sea_y := 0.0             # sahne çerçevesinde deniz yüzü
 var _land := Vector3.INF      # oyuncunun sudan önceki son güvenli yeri (sahne)
 var _land_body: Node3D        # o yer hareketli bir şeyin (gemi güvertesi) üstündeyse: oraya göre
@@ -105,8 +107,13 @@ func _build() -> void:
 	done = true
 	# Kurulum sürerken gizlenen kaynaklar (kurulum karelere yayılır)
 	sync()
-	if OS.has_environment("WORLD_PROF") or GameState.autotest:
+	if _prof or GameState.autotest:
 		print("WORLDWALK region=%s shapes=%d boxes=%d tris=%d ms=%d" % [world.region_name, shapes, boxes, tris, Time.get_ticks_msec() - t0])
+	if _prof:
+		_en_cok.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+		for e: Array in _en_cok.slice(0, 10):
+			print("WORLDWALK_EN_COK ucgen=%d %s" % e)
+		_en_cok.clear()
 
 
 ## Çoklu ağ örneğinin dönüşümü: kurulumda yazılan "xforms" (başsız sunucu MultiMesh dönüşümünü saklamaz) ya da MultiMesh
@@ -219,7 +226,11 @@ func _mesh(mi: MeshInstance3D, inv: Transform3D) -> void:
 	if _in_keep(ab.get_center()) and ab.size.x < 200.0 and ab.size.z < 200.0:
 		return
 	var faces := PackedVector3Array()
-	for s in mi.mesh.get_surface_count():
+	# Kabartmalı kiremit çatı: çarpışma sade yüzden (Props.cati_sade); çizilen ağ aynı
+	var sade: bool = mi.mesh.has_meta("yuru_yuz")
+	if sade:
+		faces = mi.mesh.get_meta("yuru_yuz")
+	for s in (0 if sade else mi.mesh.get_surface_count()):
 		if mi.material_override == null and _skip_mat(mi.mesh.surface_get_material(s)):
 			continue
 		var arr := mi.mesh.surface_get_arrays(s)
@@ -231,16 +242,16 @@ func _mesh(mi: MeshInstance3D, inv: Transform3D) -> void:
 		if idx.is_empty():
 			faces.append_array(v)
 		else:
-			for k in idx:
-				faces.append(v[k])
+			var ilk := faces.size()
+			faces.resize(ilk + idx.size())
+			for k in idx.size():
+				faces[ilk + k] = v[idx[k]]
 	if faces.is_empty():
 		return
 	# Ölçek/eğiklik varsa üçgenlere işlenir (ölçekli içbükey şekil güvenilmez)
 	var sc := xf.basis.get_scale()
 	if absf(sc.x - 1.0) > 0.01 or absf(sc.y - 1.0) > 0.01 or absf(sc.z - 1.0) > 0.01:
-		for i in faces.size():
-			faces[i] = xf * faces[i]
-		_add_faces(faces, Transform3D.IDENTITY)
+		_add_faces(xf * faces, Transform3D.IDENTITY)
 	else:
 		_add_faces(faces, xf.orthonormalized())
 
@@ -288,6 +299,8 @@ func _add_faces(faces: PackedVector3Array, xf: Transform3D) -> void:
 		_src[own] = _cur
 	shapes += 1
 	tris += faces.size() / 3
+	if _prof:
+		_en_cok.append([faces.size() / 3, str((_cur as Node).get_path()) if _cur is Node else "?"])
 
 
 # ---------------------------------------------------------------- su
@@ -389,5 +402,7 @@ func _floor_body() -> Node3D:
 
 
 func _exit_tree() -> void:
+	if preload("res://scripts/acikdunya/emanet.gd").tasinir(self):
+		return            # dünya sıradaki bölüme taşınıyor: katılar onunla gider
 	if is_instance_valid(body):
 		body.queue_free()

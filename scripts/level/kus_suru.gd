@@ -77,21 +77,22 @@ func _process(dt: float) -> void:
 			2: _in(d, dt)
 
 
-func _yakinda(at: Vector3, goz: Vector3, r: float) -> Vector3:
+func _yakinda(at: Vector3, goz: Vector3, r: float, kisiler: Array[Node]) -> Vector3:
 	if Vector2(at.x - goz.x, at.z - goz.z).length() < r and absf(goz.y - at.y) < 4.0:
 		return goz
-	for o in get_tree().get_nodes_in_group("persons"):
+	for o in kisiler:
 		var k := o as Node3D
-		if k and k.is_visible_in_tree() and k.global_position.distance_squared_to(at) < r * r * 0.16:
+		if k and k.global_position.distance_squared_to(at) < r * r * 0.16 and k.is_visible_in_tree():
 			return k.global_position
 	return Vector3.INF
 
 
 func _urkut(goz: Vector3) -> void:
+	var kisiler := get_tree().get_nodes_in_group("persons")      # kuş başına değil, bir kez
 	for d: Dictionary in _k:
 		var n: Node3D = d["n"]
 		if int(d["hal"]) == 0 and float(d["bekle"]) <= 0.0:
-			var kim := _yakinda(n.global_position, goz, ur)
+			var kim := _yakinda(n.global_position, goz, ur, kisiler)
 			if kim != Vector3.INF:
 				# biri havalanınca yakınındakiler de kalkar
 				for e: Dictionary in _k:
@@ -99,7 +100,7 @@ func _urkut(goz: Vector3) -> void:
 						e["bekle"] = 0.02 + _rng.randf() * 0.45
 						e["v"] = _yon((e["n"] as Node3D).global_position, kim)
 				return
-		elif int(d["hal"]) == 1 and float(d["t"]) > 14.0 and _yakinda(to_global(d["ev"]), goz, ur * 2.2) == Vector3.INF:
+		elif int(d["hal"]) == 1 and float(d["t"]) > 14.0 and _yakinda(to_global(d["ev"]), goz, ur * 2.2, kisiler) == Vector3.INF:
 			d["hal"] = 2
 			d["t"] = 0.0
 			n.visible = true

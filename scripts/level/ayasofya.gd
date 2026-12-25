@@ -32,10 +32,13 @@ static func build(city: Node3D) -> void:
 	city.add_child(root)
 	_shell_walls(root)
 	_narthex(root)
+	LoadingScreen.nabiz("ayasofya")
 	_floor(root)
 	_piers_and_arcades(root)
+	LoadingScreen.nabiz("ayasofya")
 	_domes(root)
 	_apse(root)
+	LoadingScreen.nabiz("ayasofya")
 	# Fetihten sonra (31o, 1 Haziran ilk Cuma) nef saflara açılmış: templon, ambon ve Bizans cemaati (papaz, muhafız)
 	# yok. Eskiden duruyorlardı; hasır sıraları ambonun merdiveninin üstüne düşüyor, cemaat kürsünün içine yürüyordu.
 	var cami: bool = CityLife.chapter_of(city) in MOSQUE_CHAPTERS
@@ -49,7 +52,9 @@ static func build(city: Node3D) -> void:
 				(n as GeometryInstance3D).visible = false
 		for n in root.find_children("*", "OmniLight3D", true, false):
 			(n as OmniLight3D).light_energy *= 0.55      # yeni taş ve mozaik açık renkli: eski güç kireç gibi parlatıyordu
+		LoadingScreen.nabiz("ayasofya")
 		Model.kur(root, cami)
+		LoadingScreen.nabiz("ayasofya_model")
 	if not cami:
 		_people(root)
 	# Uzaktan çizilmesin (içeri girince görünür): kabuk dışındaki her şey iç mekân

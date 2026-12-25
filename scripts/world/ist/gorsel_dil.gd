@@ -1148,7 +1148,12 @@ func _hayat_duzen() -> bool:
 				cells[key] = b
 		if ad == "cadir":
 			for v: Dictionary in kt.views:
-				v["mesh"] = alacik()
+				var yakin := bool(v.get("yakin", false))
+				v["mesh"] = cadir_yakin() if yakin else alacik()
+				if yakin:
+					v["mat"] = cadir_bez(v["mat"])
+					if v.has("mmi"):
+						(v["mmi"] as MultiMeshInstance3D).material_override = v["mat"]
 				if v.has("mm"):
 					(v["mm"] as MultiMesh).mesh = v["mesh"]
 	# TUR-6 (KUTU YASAĞI, "küp eşya = 0"): kutu katmanının (sandık, yük, tezgâh, baca, direk, ip) düz birim küpü yuvarlak
@@ -1194,6 +1199,156 @@ func _cadir_renk(c: Color, olcek2: float, x: float, z: float) -> Color:
 	if c.s > 0.3:
 		r = r.lerp(renk("devetuyu"), 0.5)
 	return r
+
+
+## YAKIN çadır (≈ 120 m içinde): alacığın bez hâli. On iki ip saçağı çeker, arası sarkar; dilimli saçak, kirli etek, iki
+## yana toplanmış kapı perdesi, kazıklı ipler. (Alaçık yakında kapısız, düz gri bir koni gibi duruyordu.) Ölçü aynı.
+static func cadir_yakin() -> ArrayMesh:
+	if _cache.has("cadir_yakin"):
+		return _cache["cadir_yakin"]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 48
+	var hw := 1.5
+	var tepe := 3.3
+	var serit := Color(0.52, 0.17, 0.13)
+	var sirma := Color(0.80, 0.62, 0.34)
+	var kapi := 0.30
+	# nokta: a açı, r yarıçap, y
+	var nk := func(a: float, r: float, y: float) -> Vector3: return Vector3(cos(a) * r, y, sin(a) * r)
+	var ara := func(a: float) -> float: return 0.5 - 0.5 * cos(a * 12.0)      # 0 ipin ucunda, 1 iki ip arasında
+	var dort := func(p: Array, c: Array, uv: Array) -> void:      # p: alt0, alt1, üst1, üst0 (dıştan bakınca _dq sırası)
+		for k: int in [0, 2, 1, 0, 3, 2]:
+			st.set_color(c[k])
+			st.set_uv(uv[k])
+			st.add_vertex(p[k])
+	# çatı: içe bel veren (gergin bezin sarkması) altı halka
+	st.set_smooth_group(0)
+	var kt := [0.0, 0.14, 0.34, 0.56, 0.78, 0.90, 1.0]
+	var cn := func(a: float, t: float) -> Vector3:
+		var w: float = ara.call(a) * (1.0 - t)
+		return nk.call(a, lerpf(2.16, 0.07, t) * (1.0 - 0.045 * w), lerpf(hw + 0.03, tepe, t) - 0.20 * sin(PI * t) * (1.0 - 0.3 * t) - 0.055 * w)
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var ton := 0.93 if (i / 4) % 2 == 0 else 1.0
+		for j in 6:
+			var t0: float = kt[j]
+			var t1: float = kt[j + 1]
+			var r0 := 1.0 if t0 < 0.7 else 0.80      # tepe: duman ve is
+			var r1 := 1.0 if t1 < 0.7 else 0.78
+			var c0 := Color(ton, ton, ton * 0.985) * Color(r0, r0 * 0.985, r0 * 0.96)
+			var c1 := Color(ton, ton, ton * 0.985) * Color(r1, r1 * 0.985, r1 * 0.96)
+			if j == 5:
+				c0 = serit.lerp(Color.WHITE, 0.12)
+				c1 = c0
+			var u0 := float(i) / n * 14.0
+			var u1 := float(i + 1) / n * 14.0
+			dort.call([cn.call(a0, t0), cn.call(a1, t0), cn.call(a1, t1), cn.call(a0, t1)], [c0, c0, c1, c1],
+				[Vector2(u0, t0 * 3.0), Vector2(u1, t0 * 3.0), Vector2(u1, t1 * 3.0), Vector2(u0, t1 * 3.0)])
+	# saçak: dilim dilim, ucu sırma şeritli
+	st.set_smooth_group(1)
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var d := func(k: int) -> float: return 0.15 + 0.065 * sin(PI * float(k % 4) / 4.0)
+		var u: Vector3 = cn.call(a0, 0.0)
+		var v: Vector3 = cn.call(a1, 0.0)
+		var y0: float = d.call(i)
+		var y1: float = 0.15 if i % 4 == 3 else d.call(i + 1)
+		var m0 := u * Vector3(1.012, 1, 1.012) - Vector3(0, y0 - 0.03, 0)
+		var m1 := v * Vector3(1.012, 1, 1.012) - Vector3(0, y1 - 0.03, 0)
+		var q0 := Vector2(float(i) / n * 14.0, 0.0)
+		var q1 := Vector2(float(i + 1) / n * 14.0, 0.0)
+		dort.call([m0, m1, v, u], [serit, serit, serit, serit], [q0 + Vector2(0, 0.2), q1 + Vector2(0, 0.2), q1, q0])
+		dort.call([m0 - Vector3(0, 0.03, 0), m1 - Vector3(0, 0.03, 0), m1, m0], [sirma, sirma, sirma, sirma], [q0 + Vector2(0, 0.24), q1 + Vector2(0, 0.24), q1 + Vector2(0, 0.2), q0 + Vector2(0, 0.2)])
+	# duvar: hafif kıvrımlı, dibi çamurlu
+	st.set_smooth_group(2)
+	var ys := [0.0, 0.12, 0.36, 0.95, hw + 0.05]
+	var rk := [Color(0.50, 0.42, 0.33), Color(0.72, 0.65, 0.55), Color(0.93, 0.91, 0.87), Color.WHITE, Color(0.90, 0.89, 0.87)]
+	var dv := func(a: float, y: float) -> Vector3:
+		var f := 1.0 - y / (hw + 0.05)
+		return nk.call(a, lerpf(1.93, 2.07, f) + 0.022 * sin(a * 24.0) * (0.35 + 0.65 * f) + 0.012 * sin(a * 11.0 + 1.3), y)
+	for i in n:
+		var a0 := TAU * i / n
+		var a1 := TAU * (i + 1) / n
+		var am := wrapf((a0 + a1) * 0.5, -PI, PI)
+		if absf(am) < kapi:
+			continue
+		var ton := Color.WHITE.darkened(0.06) if (i / 6) % 2 == 0 else Color.WHITE
+		for j in 4:
+			var y0: float = ys[j]
+			var y1: float = ys[j + 1]
+			var u0 := float(i) / n * 14.0
+			var u1 := float(i + 1) / n * 14.0
+			dort.call([dv.call(a0, y0), dv.call(a1, y0), dv.call(a1, y1), dv.call(a0, y1)], [rk[j] * ton, rk[j] * ton, rk[j + 1] * ton, rk[j + 1] * ton],
+				[Vector2(u0, y0 / 0.9), Vector2(u1, y0 / 0.9), Vector2(u1, y1 / 0.9), Vector2(u0, y1 / 0.9)])
+	# kapı: içerisi karanlık, iki perde yana toplanmış
+	st.set_smooth_group(-1)
+	var ka := TAU * (ceilf(kapi / (TAU / n) - 0.5) + 0.0) / n
+	var ic := Color(0.075, 0.06, 0.05)
+	dort.call([nk.call(-ka - 0.05, 1.72, 0.0), nk.call(ka + 0.05, 1.72, 0.0), nk.call(ka + 0.05, 1.72, hw), nk.call(-ka - 0.05, 1.72, hw)], [ic, ic, ic * 0.6, ic * 0.6],
+		[Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+	for s: float in [-1.0, 1.0]:
+		var p0: Vector3 = nk.call(0.0, 1.97, hw + 0.04)
+		var p1: Vector3 = nk.call(s * ka, 1.96, hw + 0.04)
+		var p2: Vector3 = nk.call(s * ka, 2.02, 0.72)
+		var p3: Vector3 = nk.call(s * ka * 0.72, 2.12, 0.80)      # bağlandığı yer: kabarık
+		var p4: Vector3 = nk.call(s * ka, 2.09, 0.0)
+		var p5: Vector3 = nk.call(s * ka * 0.62, 2.17, 0.03)
+		var pc := Color(0.92, 0.90, 0.86)
+		for t: Array in [[p0, p1, p3, pc, pc, pc.darkened(0.16)], [p1, p2, p3, pc, pc.darkened(0.1), pc.darkened(0.16)],
+				[p3, p2, p4, pc.darkened(0.2), pc.darkened(0.1), rk[1]], [p3, p4, p5, pc.darkened(0.2), rk[1], rk[0]]]:
+			var sira := [0, 1, 2] if s < 0.0 else [0, 2, 1]
+			for yuz in 2:
+				for k: int in (sira if yuz == 0 else [sira[0], sira[2], sira[1]]):
+					var tp: Vector3 = t[k]
+					st.set_color(t[k + 3] if yuz == 0 else (t[k + 3] as Color).darkened(0.3))
+					st.set_uv(Vector2(tp.z / 0.9, tp.y / 0.9))
+					st.add_vertex(tp - (Vector3(0.004, 0, 0) if yuz == 1 else Vector3.ZERO))
+	# ipler ve kazıklar
+	var ipr := Color(0.60, 0.50, 0.34)
+	var kz := Color(0.36, 0.27, 0.18)
+	for k in range(1, 12):
+		var a := TAU * k / 12.0
+		var u: Vector3 = cn.call(a, 0.02)
+		var y: Vector3 = nk.call(a + 0.015 * sin(k * 5.0), 3.02 + 0.10 * sin(k * 2.3), 0.10)
+		var e := (y - u).normalized()
+		var s1 := e.cross(Vector3.UP).normalized() * 0.009
+		var s2 := s1.cross(e).normalized() * 0.009
+		for c: Array in [[s1, s2], [s2, -s1], [-s1, -s2], [-s2, s1]]:
+			dort.call([u + c[0], u + c[1], y + c[1], y + c[0]], [ipr, ipr, ipr, ipr], [Vector2(0.4, 0.4), Vector2(0.4, 0.4), Vector2(0.45, 0.4), Vector2(0.45, 0.4)])
+		var dis := Vector3(cos(a), 0, sin(a))
+		var yan := Vector3(-dis.z, 0, dis.x)
+		var tb := y - dis * 0.045 - Vector3(0, 0.22, 0)
+		var tp2 := y + dis * 0.02 + Vector3(0, 0.07, 0)
+		for q in 4:
+			var b0: Vector3 = (dis * float([1, 0, -1, 0][q]) + yan * float([0, 1, 0, -1][q])) * 0.028
+			var b1: Vector3 = (dis * float([0, -1, 0, 1][q]) + yan * float([1, 0, -1, 0][q])) * 0.028
+			dort.call([tb + b1, tb + b0, tp2 + b0, tp2 + b1], [kz, kz, kz.lightened(0.15), kz.lightened(0.15)], [Vector2(0.4, 0.4), Vector2(0.4, 0.4), Vector2(0.45, 0.4), Vector2(0.45, 0.4)])
+			_tri(st, tp2 + b1, tp2 + b0, tp2 + Vector3(0, 0.012, 0), kz.lightened(0.25))
+	# direk ucu ve pirinç alem
+	_silindir(st, Vector3.ZERO, tepe - 0.10, tepe + 0.30, 0.038, 0.030, 6, Color(0.34, 0.25, 0.16), false)
+	var al := Color(0.72, 0.56, 0.26)
+	_silindir(st, Vector3.ZERO, tepe + 0.26, tepe + 0.33, 0.030, 0.062, 8, al, false)
+	_silindir(st, Vector3.ZERO, tepe + 0.33, tepe + 0.40, 0.062, 0.030, 8, al, false)
+	_silindir(st, Vector3.ZERO, tepe + 0.40, tepe + 0.56, 0.018, 0.004, 5, al, false)
+	st.generate_normals()
+	var m := st.commit()
+	_cache["cadir_yakin"] = m
+	return m
+
+
+static var _cadir_bez: StandardMaterial3D
+
+## Yakın çadırın malzemesi: örnek rengiyle çarpılan kaba keten
+static func cadir_bez(taban: Material) -> StandardMaterial3D:
+	if _cadir_bez == null:
+		_cadir_bez = (taban as StandardMaterial3D).duplicate() as StandardMaterial3D
+		_cadir_bez.albedo_texture = load("res://scripts/level/mutfak.gd").bez_doku()
+		_cadir_bez.albedo_color = Color(1.32, 1.32, 1.32)
+		_cadir_bez.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	return _cadir_bez
 
 
 ## Alaçık / yuvarlak çadır: sekizgen hafif eğik duvar + konik çatı + etek saçağı + alem direği (yerde y = 0; çap ~4 m,

@@ -315,6 +315,7 @@ func _update_objective() -> void:
 		hud.set_objective(tr("UI_OBJ21O_SUPPORT") % [dug, GOAL], Vector3(1.0, 1.0, 2.4))
 	else:
 		hud.set_objective(tr("UI_OBJ21O_DIG") % [dug, GOAL], face.global_position + Vector3(0, 1.2, 0))
+	_on_focus(player.focus_id)      # bakış aynı yerdeyken iş değişti (direk alındı, dikildi): istem de değişsin
 
 
 func _dig_done() -> void:
@@ -636,11 +637,11 @@ func _on_focus(id: String) -> void:
 	match id:
 		"face":
 			if is_instance_valid(_beam):
-				hud.set_prompt(tr("UI_PROMPT21O_SUPPORT"))
+				hud.set_prompt("[E] " + tr("UI_CH10L_SUPPORT").trim_prefix("🪵 "))      # direk omuzda: "Tavanı destekle"
 			else:
 				hud.set_prompt(tr("UI_PROMPT21O_DIG") if phase == "dig" and not need_support else "")
 		"supports":
-			hud.set_prompt(tr("UI_PROMPT21O_SUPPORT") if phase == "dig" and need_support else "")
+			hud.set_prompt(tr("UI_PROMPT21O_SUPPORT") if phase == "dig" and need_support and not is_instance_valid(_beam) else "")
 		_:
 			hud.set_prompt("")
 

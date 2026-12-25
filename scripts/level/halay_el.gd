@@ -79,8 +79,10 @@ func _son() -> void:
 			# Sıranın sonu: el Tolga'ya uzanır ya da rahatça yanda durur
 			var w := _agir(p, "r", true, dt)
 			var dis: Vector3 = (p.global_transform.basis.x * Vector3(1, 0, 1)).normalized()
-			var m := o1 + (dis * 0.34 + Vector3.DOWN * 0.32 + ic * 0.12 if bolum.get("_tolga_in_halay") else dis * 0.13 + Vector3.DOWN * 0.50 + ic * (0.05 + 0.05 * sal))
-			_el(kr, p, "r", m, dis, -ic if bolum.get("_tolga_in_halay") else -dis, ic, w)
+			if bolum.get("_tolga_in_halay"):      # açık avuç, parmaklar Tolga'ya (yumruk gibi kapalı, bileği kırık duruyordu)
+				_el(kr, p, "r", o1 + dis * 0.50 + Vector3.DOWN * (0.25 - 0.02 * absf(sal)) + ic * (0.12 + 0.04 * sal), dis, Vector3.UP * 0.8 + ic * 0.5, ic, w, true)
+			else:
+				_el(kr, p, "r", o1 + dis * 0.13 + Vector3.DOWN * 0.50 + ic * (0.05 + 0.05 * sal), dis, -dis, ic, w)
 			bit[kr["skel"]] = kr
 	for k: Dictionary in bit.values():
 		Ik.bitir(k)
@@ -93,8 +95,8 @@ func _agir(p: Node3D, yan: String, tut: bool, dt: float) -> float:
 
 
 ## m: iki avucun buluştuğu nokta; yon: komşuya; aya: avucun baktığı yön
-func _el(k: Dictionary, p: Node3D, yan: String, m: Vector3, yon: Vector3, aya: Vector3, ic: Vector3, w: float) -> void:
-	var f := (Vector3.DOWN * 0.80 + yon * 0.50 + ic * 0.12).normalized()
+func _el(k: Dictionary, p: Node3D, yan: String, m: Vector3, yon: Vector3, aya: Vector3, ic: Vector3, w: float, acik := false) -> void:
+	var f := ((Vector3.DOWN * 0.22 + yon * 0.95 + ic * 0.22) if acik else (Vector3.DOWN * 0.80 + yon * 0.50 + ic * 0.12)).normalized()
 	var n := (aya - f * aya.dot(f)).normalized()
 	# Serçeden işarete: kişinin kendi sağ elinde f×n, solunda n×f (yerel +x kişinin solu)
 	var sol := (Ik.omuz(k) - p.global_position).dot(p.global_transform.basis.x) > 0.0
@@ -104,5 +106,5 @@ func _el(k: Dictionary, p: Node3D, yan: String, m: Vector3, yon: Vector3, aya: V
 	if w > 0.4 and _kare - int(_pk.get(ad, -999)) > 45:      # parmak kemikleri animasyonsuz: yazılan poz kalır
 		_pk[ad] = _kare
 		for q: String in ["Index", "Middle", "Ring", "Pinky"]:
-			Ik.buk(k, q, [0.75, 0.95, 0.55], n)
-		Ik.buk(k, "Thumb", [0.35, 0.45], (n + f * 0.2).normalized())
+			Ik.buk(k, q, [0.16, 0.24, 0.16] if acik else [0.75, 0.95, 0.55], n)
+		Ik.buk(k, "Thumb", [0.08, 0.12] if acik else [0.35, 0.45], (n + f * 0.2).normalized())

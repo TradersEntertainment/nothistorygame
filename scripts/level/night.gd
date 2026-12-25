@@ -142,9 +142,44 @@ static var _sirik_mat: StandardMaterial3D
 
 ## Meşale: direk, alev ve ışık.
 ## alev: verilirse alevler bu düğüme kurulur (yakılana dek gizli tutulabilen sönük meşale; parent ile aynı yerde durmalı)
+static var _mesaleler: Array = []      # [alev kökü, ışığı (yoksa null), sırığı (yoksa null)]
+
+
+## kok altındaki torch() meşalelerini söndürür ya da yakar: gündüz direk, isli bez kalır; alev, hale ve ışık olmaz
+## (güpegündüz rıhtımda yanan meşale ve taşta turuncu leke). Gündüze çeviren kurucular (make_day) false, geceye çevirenler true der.
+static func mesaleler(kok: Node, yanik: bool) -> void:
+	_mesaleler = _mesaleler.filter(func(m: Array) -> bool: return is_instance_valid(m[0]))
+	for m: Array in _mesaleler:
+		if not kok.is_ancestor_of(m[0]):
+			continue
+		(m[0] as Node3D).visible = yanik
+		if is_instance_valid(m[1]):
+			var l := m[1] as OmniLight3D
+			l.visible = yanik
+			if yanik and l.light_energy <= 0.0:
+				l.light_energy = l.get_meta("base", 1.8)
+		if is_instance_valid(m[2]):
+			(m[2] as MeshInstance3D).material_override = _sirik_mat if yanik else load("res://scripts/level/mutfak.gd").damar_mat()
+	# Asılı kafesli fenerler (Donanma.fener) de gündüz söner: camı kalır, alevi ve halesi gizlenir
+	for f in kok.find_children("Fener*", "Node3D", true, false):
+		var cam := f.get_node_or_null("Cam") as MeshInstance3D
+		if cam == null or (yanik and not f.has_meta("gunduz_sondu")):
+			continue
+		f.set_meta("gunduz_sondu", true)
+		cam.material_override = load("res://scripts/level/donanma.gd")._cam_mat(yanik)
+		for c in f.get_children():
+			if c is Node3D and c != cam and c.name != "Demir":
+				(c as Node3D).visible = yanik
+
+
 static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := true, alev: Node3D = null) -> OmniLight3D:
+	var kayit: Array = []
 	if alev == null:
-		alev = parent
+		alev = Node3D.new()
+		alev.name = "MesaleAlevi"
+		parent.add_child(alev)
+		kayit = [alev, null, null]
+		_mesaleler.append(kayit)
 	var dr := Props.cyl(parent, 0.05, height, pos + Vector3(0, height / 2, 0), Color("4a3020"), Vector3.ZERO, 5)
 	Props.make_solid(dr)      # direğin içinden yürünmesin
 	var mf: GDScript = load("res://scripts/level/mutfak.gd")
@@ -160,6 +195,8 @@ static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := tru
 			_sirik_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 			_sirik_mat.emission_texture = _sirik_mat.albedo_texture
 		sirik.material_override = _sirik_mat
+		if not kayit.is_empty():
+			kayit[2] = sirik
 		mf.esya(parent, "esya_mesale", pos + Vector3(0.0, height - 0.52, 0.07), Vector3(0.15, 0.66, 0.15), pos.x * 90.0)
 		Stage.rope_wrap(parent, pos + Vector3(0.006, height - 0.42, 0.03), 0.075, 0.0, 0.13, 4.0, 0.011, Color("a08256"))
 		# Zifte batırılmış bez sarılı baş: alev onu kavrar (oylama 1: alev ince fitilin ucunda ayrı bir damlaydı)
@@ -182,6 +219,8 @@ static func torch(parent: Node3D, pos: Vector3, height := 2.2, with_light := tru
 	light.omni_range = 8.0
 	light.set_meta("base", light.light_energy)
 	parent.add_child(light)
+	if not kayit.is_empty():
+		kayit[1] = light
 	return light
 
 

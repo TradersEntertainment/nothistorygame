@@ -52,7 +52,7 @@ static func line(item: String) -> String:
 	var parts: Array = []
 	for u in j["steps"]:
 		# Aynı yere art arda giden şarjlar tek adım (iki bardak Lütfi'ye: bir kez yazılır)
-		var t: String = TranslationServer.translate("USE_" + str(u).to_upper())
+		var t: String = GameState.use_text(str(u))
 		if parts.is_empty() or parts[-1] != t:
 			parts.append(t)
 	var body: String = " → ".join(parts) if not parts.is_empty() else String(TranslationServer.translate("FATE_UNUSED"))
@@ -61,24 +61,34 @@ static func line(item: String) -> String:
 	return "%s — %s%s" % [TranslationServer.translate(Items.name_key(item)), body, TranslationServer.translate(end_key)]
 
 
-## 2026'daki iz: önce son kullanıma özgü, yoksa akıbete göre ("" = yok).
-static func trace(item: String) -> String:
+## Eşyayı 2026'da Tolga'nın yanında gösteren izler (FATE26_<ad>): Tolga dönmediyse yazılmaz.
+const IZ_TOLGA := ["CHICKPEAS_KEPT", "COLOGNE_KEPT", "CUBE_KEPT", "PHONE_KEPT", "BOOK_KEPT", "LIGHTER_KEPT",
+	"LIGHTER_GIUST_BACK_26", "GUEST_PASS_KEPT", "GUEST_PASS_PASS_25", "GUEST_PASS_PASS_39O"]
+## Garajda, Hikmet'in elinde gösterenler: eşyayı oraya Tolga getirir, Hikmet kullanır; biri dönmediyse yazılmaz.
+const IZ_GARAJ := ["TAPE_KEPT", "THERMOS_KEPT", "THERMOS_THERMOS_BACK_9", "POWERBANK_KEPT", "SELFIE_KEPT", "SPARE_FEZ_KEPT"]
+
+
+## 2026'daki iz: önce son kullanıma özgü, yoksa akıbete göre ("" = yok). tolga, hikmet: 2026'ya döndüler mi.
+static func trace(item: String, tolga := true, hikmet := true) -> String:
 	var j := journey(item)
 	var up := item.to_upper()
 	for k in ["FATE26_%s_%s" % [up, str(j["last"]).to_upper()], "FATE26_%s_%s" % [up, str(j["end"]).to_upper()]]:
 		if j["last"] == "" and k.ends_with("_"):
+			continue
+		var iz: String = k.trim_prefix("FATE26_")
+		if (not tolga and iz in IZ_TOLGA) or (not (tolga and hikmet) and iz in IZ_GARAJ):
 			continue
 		if TranslationServer.translate(k) != k:
 			return TranslationServer.translate(k)
 	return ""
 
 
-## Bölüm 15'in kâğıdı için satırlar ([metin, boyut, renk, tür]).
-static func rows() -> Array:
+## Bölüm 15'in kâğıdı için satırlar ([metin, boyut, renk, tür]). tolga, hikmet: 2026'ya döndüler mi (trace).
+static func rows(tolga := true, hikmet := true) -> Array:
 	var out: Array = [["UI_FATES_TITLE", 26, Color("2a2420"), "title"], ["UI_FATES_SUB", 14, Color("5a4a3a"), "rule"]]
 	for id in items():
 		out.append([line(id), 16, Color("2a2420"), ""])
-		var t := trace(id)
+		var t := trace(id, tolga, hikmet)
 		if t != "":
 			out.append(["   2026 · " + t, 14, Color("6a4a2a"), ""])
 	return out

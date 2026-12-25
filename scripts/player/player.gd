@@ -786,10 +786,13 @@ func _separate_from_persons() -> void:
 	var push := Vector3.ZERO
 	for n in get_tree().get_nodes_in_group("persons"):
 		var o := n as Node3D
-		if o == null or not o.is_visible_in_tree() or o.has_meta("no_block") or is_ancestor_of(o):
+		if o == null:
 			continue
-		var d := Vector3(here.x - o.global_position.x, 0, here.z - o.global_position.z)
-		if absf(d.x) > PERSON_R or absf(d.z) > PERSON_R or absf(here.y - o.global_position.y) > 1.2:
+		var og := o.global_position      # HIZ: ucuz uzaklık sınaması önce, sorgular yalnız dibindeki kişiye
+		var d := Vector3(here.x - og.x, 0, here.z - og.z)
+		if absf(d.x) > PERSON_R or absf(d.z) > PERSON_R or absf(here.y - og.y) > 1.2:
+			continue
+		if not o.is_visible_in_tree() or o.has_meta("no_block") or is_ancestor_of(o):
 			continue
 		var dl := d.length()
 		if dl >= PERSON_R:
@@ -802,6 +805,8 @@ func _separate_from_persons() -> void:
 	# yok; olsaydı başka kişilerin zemin ışını onları zemin sanıp üstlerine çıkıyordu (havada duran taşıyıcı)
 	for n in get_tree().get_nodes_in_group("crowd_block"):
 		for o: Vector3 in (n.get("block_pts") as PackedVector3Array):
+			if absf(here.x - o.x) > 0.7:
+				continue
 			var d := Vector3(here.x - o.x, 0, here.z - o.z)
 			if absf(d.x) > PERSON_R or absf(d.z) > PERSON_R or absf(here.y - o.y) > 1.2:
 				continue
@@ -1465,12 +1470,14 @@ var keep_blade := true
 var _kept: Dictionary = {}
 
 
-func keep_drawn_blade(sword: Node3D, shield: Node3D, stowed: Array, hand_back: bool) -> void:
+## kollar: kılıcı ve kalkanı tutan kolu omza çevirir (Duel verir); kayma sürerken her adımda çağrılır.
+func keep_drawn_blade(sword: Node3D, shield: Node3D, stowed: Array, hand_back: bool, kollar := Callable()) -> void:
 	sheathe_blade(true)
 	_kept = {"sword": sword, "shield": shield, "stowed": stowed, "hand_back": hand_back}
 	var f := _instant()
-	# Kılıç aşağıda, ucu öne; kalkan sol altta: dövüş duruşu değil, yürürken tutuş
-	for pr: Array in [[sword, Vector3(0.3, -0.24, -0.55), Vector3(-108, 10, -14)], [shield, Vector3(-0.46, -0.64, -0.55), Vector3(-10, 0, 8)]]:
+	# Kılıç aşağıda, ucu öne; kalkan sol altta: dövüş duruşu değil, yürürken tutuş. Kabza ve el kadrajın altında, yalnız
+	# namlu görünür (kabza yukarıda, bilek ters dönmüş duruyordu)
+	for pr: Array in [[sword, Vector3(0.3, -0.5, -0.42), Vector3(-68, 8, -10)], [shield, Vector3(-0.46, -0.64, -0.55), Vector3(-10, 0, 8)]]:
 		var n := pr[0] as Node3D
 		if n == null or not is_instance_valid(n):
 			continue
@@ -1482,6 +1489,13 @@ func keep_drawn_blade(sword: Node3D, shield: Node3D, stowed: Array, hand_back: b
 			var tw := n.create_tween().set_parallel()
 			tw.tween_property(n, "position", pr[1], 0.35).set_trans(Tween.TRANS_SINE)
 			tw.tween_property(n, "rotation_degrees", pr[2], 0.35).set_trans(Tween.TRANS_SINE)
+	if not kollar.is_valid():
+		return
+	if f or not is_instance_valid(sword):
+		kollar.call()
+	else:
+		var tk := sword.create_tween()
+		tk.tween_method(func(_x: float): kollar.call(), 0.0, 1.0, 0.4)
 
 
 func has_kept_blade() -> bool:
@@ -1693,6 +1707,11 @@ func hold_now(id: String, sec := 0.0) -> void:
 
 ## Eldeki ya da gösterilen çakmak yanar: alev ve küçük ışık (sahnede çakılan çakmak alevsizdi). isik: bölümün kendi ışığı yoksa
 func cakmak_yak(sn := 2.5, isik := true) -> void:
+	# El eşyayı değiştirirken (0,12 sn) eldeki hâlâ eskisidir: alev ona takılıp onunla siliniyordu
+	for i in 60:
+		if not (_hand_shown and held_item() == "lighter" and _held_id != "lighter") or not is_inside_tree():
+			break
+		await get_tree().process_frame
 	var m: Node3D = _held_model if _hand_shown and held_item() == "lighter" else null
 	var yer := Vector3(0, 0.15, 0)
 	var k := 1.0
@@ -2409,6 +2428,7 @@ func outfit_view(seconds := 2.6) -> void:
 	me.global_position = global_position
 	me.rotation.y = rotation.y + PI
 	var hud := get_tree().get_first_node_in_group("hud") as Hud
+	var sine := hud != null and hud.cinematic      # bölüm sinematikteyken bakıldıysa (12b, 16) sonunda öyle kalır
 	if hud:
 		hud.set_cinematic(true)
 	var cam := Camera3D.new()
@@ -2447,7 +2467,7 @@ func outfit_view(seconds := 2.6) -> void:
 		camera.make_current()
 	cam.queue_free()
 	me.queue_free()
-	if hud:
+	if hud and not sine:
 		hud.set_cinematic(false)
 	_outfit_busy = false
 	frozen = _don_istek
@@ -3106,6 +3126,7 @@ func selfie_shot(hud: Hud, who: String) -> void:
 	# Selfie çubuğu: omuzdan kameraya uzanan ince çubuk
 	var stick := Props.cyl(me, 0.015, 0.8, Vector3(0.3, 1.35, 0.35), Color("8a8f99"), Vector3(55, 0, 0), 5)
 	stick.name = "SelfieStick"
+	var sine := hud.cinematic
 	hud.set_cinematic(true)
 	var cam := Camera3D.new()
 	get_parent().add_child(cam)
@@ -3124,7 +3145,8 @@ func selfie_shot(hud: Hud, who: String) -> void:
 	camera.make_current()
 	cam.queue_free()
 	me.queue_free()
-	hud.set_cinematic(false)
+	if not sine:
+		hud.set_cinematic(false)
 	_outfit_busy = false
 	frozen = _don_istek
 

@@ -183,18 +183,27 @@ func _man_rope(i: int) -> void:
 		s1.append(yer.call(dip + Vector3(side * 0.78, 0, 0.18)))
 		s1.append(yer.call(dip + Vector3(side * 0.7, 0, -0.42)))
 		s1.append(yer.call(dip + Vector3(side * 1.05, 0, -0.75)))
-		Stage.rope_to(_man_ropes[i], _yumusat(s1, 5))
+		_ip_ver(i, ring, _yumusat(s1, 5))
 		return
 	var pts: Array = Stage.sag_points(ring, p1, 0.06, 5)
 	# Elden sonrası tek yumuşak kavis: kalçadan yere iner, yerde S çizerek sürünür (cetvelle kırılmış gibi köşeliydi)
 	pts.append_array(_yumusat([p2, hip, (hip + g0) * 0.5 - inb * 0.1 - fwd * 0.1 + Vector3(0, -0.12, 0), g0, g0.lerp(g1, 0.5) + inb * 0.1, g1], 4))
-	Stage.rope_to(_man_ropes[i], pts)
+	_ip_ver(i, ring, pts)
 	if i < _man_handles.size():
 		var hd := _man_handles[i]
 		var x := u
 		var y := Vector3.UP - x * x.dot(Vector3.UP)
 		y = y.normalized() if y.length() > 0.01 else Vector3.FORWARD
 		hd.global_transform = Transform3D(Basis(x, y, x.cross(y)), h)
+
+
+## HIZ: ip düğümü arabanın halkasıyla yürür, noktalar halkaya göredir: adam arabayla birlikte yürürken ipin biçimi değişmez,
+## Stage.rope_to ağı yeniden kurmaz (dünya koordinatındayken konvoy yürüdükçe 12 ip her karede baştan örülüyordu)
+func _ip_ver(i: int, ring: Vector3, pts: Array) -> void:
+	for k in pts.size():
+		pts[k] = (pts[k] as Vector3) - ring
+	_man_ropes[i].position = ring
+	Stage.rope_to(_man_ropes[i], pts)
 
 
 ## Noktalardan geçen yumuşak eğri (Catmull-Rom), aralık başına n parça
@@ -281,6 +290,7 @@ func make_day() -> void:
 		e.ambient_light_energy = 0.8
 		e.fog_light_color = Color("c8d0d8")
 		e.fog_density = 0.002
+	Night.mesaleler(self, false)
 
 
 func make_afternoon() -> void:
@@ -294,6 +304,7 @@ func make_afternoon() -> void:
 var _koy: Array = []      # uzak köyler: [çoklu ağlar, gece yanan pencereler]
 
 func make_night() -> void:
+	Night.mesaleler(self, true)
 	if not _koy.is_empty():
 		Kit.pencere_isigi(self, _koy[1])
 	for n in _night_nodes:
@@ -337,7 +348,7 @@ func _ground() -> void:
 		return ground_y(x, z)
 	var cf := func(x: float, z: float, y: float, steep: float) -> Color:
 		return _col(x, z, y, steep)
-	load("res://scripts/level/zemin.gd").yore("trakya", self, {"su_y": WATER_Y})      # ZEMİN: yöre paleti, dere kıyısı
+	load("res://scripts/level/zemin.gd").yore("trakya", self, {"su_y": WATER_Y, "cakil_carpan": 0.3, "yol_camur": 0.7})      # ZEMİN: yöre paleti, dere kıyısı
 	var near := LowPoly.terrain(-40.0, 40.0, -80.0, 180.0, 80, 260, hf, cf, 1.0)      # köşe normali yumuşak: dik kıyı testere dişi gibi üçgenleniyordu
 	# G30d (DÜZELTME 22): yakın arazinin yer örtüsü (zemin.gd ZeminOrtu; turuncu "odun yığını" = `m_dal` türü
 	# `ortu_dal_yigini`) konvoy şeridine (|x| < 1,6: öküzler, oklar, arabalar) ve konak kazık sırasına konmaz (öküz yığının
@@ -345,6 +356,8 @@ func _ground() -> void:
 	# (yerel tohum; yalnız görsel)
 	var ortu := near.get_node_or_null("ZeminOrtu")
 	if ortu != null:
+		# Saz ve süsen yalnız derenin kıyısında (yokuşun altı su düzeyinden alçak diye bütün yamaçta bitiyordu)
+		(ortu.get("ayar") as Dictionary)["saz"] = func(x: float, z: float) -> bool: return absf(z - dere_z(x)) - kiyi_gir(x, z) < 12.5
 		(ortu.get("ayar") as Dictionary)["tut"] = func(x: float, z: float) -> bool:
 			if absf(x) < 1.6:
 				return false
@@ -354,8 +367,9 @@ func _ground() -> void:
 	_height_body(-40.0, 40.0, -80.0, 180.0, 1.0)
 	# Yan araziler üç parça: derenin geçtiği şerit yakın arazi gibi 1 m aralıklı (10 m'lik ızgara yatağı daraltıyor, x ±40'ta
 	# iki arazinin arasından gök görünüyordu)
-	for r: Array in [[-500.0, -40.0, -400.0, -46.0, 46, 36], [-500.0, -40.0, -46.0, 20.0, 46, 66], [-500.0, -40.0, 20.0, 600.0, 46, 58],
-			[40.0, 500.0, -400.0, -20.0, 46, 38], [40.0, 500.0, -20.0, 46.0, 46, 66], [40.0, 500.0, 46.0, 600.0, 46, 56],
+	# (genişleyen vadi yamacı ±42 m: kaba parça vadinin ortasından başlayınca tepede dikey bir gölge basamağı görünüyordu)
+	for r: Array in [[-500.0, -40.0, -400.0, -66.0, 46, 34], [-500.0, -40.0, -66.0, 30.0, 46, 96], [-500.0, -40.0, 30.0, 600.0, 46, 57],
+			[40.0, 500.0, -400.0, -30.0, 46, 37], [40.0, 500.0, -30.0, 66.0, 46, 96], [40.0, 500.0, 66.0, 600.0, 46, 54],
 			[-40.0, 40.0, 180.0, 600.0, 8, 42], [-40.0, 40.0, -400.0, -80.0, 8, 32]]:
 		var far := LowPoly.terrain(r[0], r[1], r[2], r[3], r[4], r[5], hf, cf, 1.0)
 		add_child(far)
@@ -773,12 +787,7 @@ func light_camp() -> void:
 
 
 func _horizon() -> void:
-	var d := Dressing.new(3504)
-	for i in 16:
-		var x := -520.0 + i * 70.0
-		d.ball(120.0, Vector3(x, -70.0 + 25.0 * sin(i * 1.7), 520.0 + 40.0 * cos(i * 0.9)), Color("5e6a3e").darkened(0.08 * (i % 3)), Vector3(1.0, 0.8, 1.3), 10)
-		d.ball(110.0, Vector3(x + 30.0, -70.0 + 20.0 * cos(i * 1.3), -480.0 - 30.0 * sin(i)), Color("5e6a3e").darkened(0.1), Vector3(1.0, 0.8, 1.3), 10)
-	d.build(self)
+	Kit.sirtlar(self, Vector3(0, 0, 80), 430.0, 760.0, -45.0, Vector2(20.0, 74.0), 3504)
 	# Uzak köyler (yamaçlarda)
 	var xs: Array = []
 	var rng := RandomNumberGenerator.new()

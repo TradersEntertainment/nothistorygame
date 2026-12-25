@@ -12,6 +12,8 @@ var taken: Dictionary = {}      # id -> true (bu oyunda)
 var seen: Dictionary = {}       # id -> true (önceki oyunlarda)
 var title_text := ""
 var footer_lines: Array[String] = []
+## "Sırada:" satırı; null: şimdiki sahneden bulunur. Menüde sonradan gösterilen şema (acikdunya/yol.gd) kendi yazısını taşır
+var sirada: Variant = null
 ## Bölümün akış şeridi (assets/art/flow/chN.png): sol üstte antet gibi durur
 var strip: Texture2D
 
@@ -21,6 +23,17 @@ const C_TAKEN := Color("c8262f")
 const C_SEEN := Color("7a6f60")
 const C_LOCKED := Color("b8ad96")
 const NODE_SIZE := Vector2(280, 46)
+
+
+## "Hikmet ↔ Nihat: %d" ham sayı (-2…2) basıyordu: son boşluk, Bölüm 3 ve 5'teki gibi ilişkinin adını alır (iliski_adi).
+static func iliski(t: String) -> String:
+	var i := t.rfind("%d")
+	return t if "%s" in t or i < 0 else t.substr(0, i) + "%s" + t.substr(i + 2)
+
+
+static func iliski_adi() -> String:
+	return TranslationServer.translate({-2: "UI_REL_ENEMY", -1: "UI_REL_COLD", 0: "UI_REL_NEUTRAL", 1: "UI_REL_FRIEND",
+		2: "UI_REL_PARTNER"}[clampi(int(GameState.flags.get("hn_rel", 0)), -2, 2)])
 
 
 func _ready() -> void:
@@ -143,7 +156,7 @@ func _draw() -> void:
 	draw_line(Vector2(size.x * 0.2, 67), Vector2(size.x * 0.8, 67), C_INK, 2.0)
 	G.elmas(self, Vector2(size.x * 0.5, 67), 5.0, KIRMIZI)
 	# Osmanlı tarafı: sıradaki bölümün kısa tanıtımı (başlığın altında; düğümler bunun altından başlar)
-	var nxt := Siege.recap(get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "NEXT")
+	var nxt := String(sirada) if sirada != null else Siege.recap(get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "NEXT")
 	_fit_band(nxt != "")
 	if nxt != "":
 		var line := tr("UI_RECAP_NEXT_HEAD") + " " + nxt

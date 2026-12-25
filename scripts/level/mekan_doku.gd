@@ -106,6 +106,101 @@ static func zemin(parent: Node3D, c: Vector3, s: Vector2, ad: String, ton := Col
 	return _mi(parent, st, mat(ad, ton), ad)
 
 
+## KİLİM (yere serili, bütün): dokunun bordürü dört kenarı da dolaşır (köşede gönye), kısa iki ucunda düğümlü saçak, 8 mm
+## kalınlık. Eskiden kısa uçlarda desen makasla kesilmiş gibi bitiyordu. boy.x uzun kenar (yerel X), boy.y en; yaw derece.
+static func kilim(parent: Node3D, c: Vector3, boy: Vector2, yaw := 0.0, ton := Color.WHITE, sacak := true) -> Node3D:
+	var kok := Node3D.new()
+	kok.name = "Kilim"
+	kok.position = c
+	kok.rotation_degrees.y = yaw
+	kok.set_meta("no_bake", true)
+	parent.add_child(kok)
+	var L := boy.x
+	var W := boy.y
+	var kb := 0.122                      # bordürün dokudaki payı
+	var b := kb * W
+	var hx := L * 0.5
+	var hz := W * 0.5
+	var y := 0.008
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)      # yan yüz üst yüzün ışığını eğmesin
+	var ucg := func(p: Array, uv: Array) -> void:      # üstten bakınca saat yönü
+		for i in 3:
+			st.set_uv(uv[i])
+			st.add_vertex(p[i])
+	var govde := func(x: float, z: float) -> Vector2: return Vector2((x + hx) / W, (z + hz) / W)
+	var dik := func(x0: float, z0: float, x1: float, z1: float) -> void:
+		var q := [Vector3(x0, y, z0), Vector3(x1, y, z0), Vector3(x1, y, z1), Vector3(x0, y, z1)]
+		for s: Array in [[0, 1, 2], [0, 2, 3]]:
+			ucg.call([q[s[0]], q[s[1]], q[s[2]]], [govde.call(q[s[0]].x, q[s[0]].z), govde.call(q[s[1]].x, q[s[1]].z), govde.call(q[s[2]].x, q[s[2]].z)])
+	dik.call(-hx + b, -hz, hx - b, hz)
+	for s: float in [-1.0, 1.0]:
+		# uç bordürü: dokunun bordür şeridi enine döner
+		var d0 := Vector3(s * hx, y, -hz)
+		var d1 := Vector3(s * hx, y, hz)
+		var i0 := Vector3(s * (hx - b), y, -hz + b)
+		var i1 := Vector3(s * (hx - b), y, hz - b)
+		var u := [Vector2(0, 0), Vector2(1, 0), Vector2(1.0 - kb, kb), Vector2(kb, kb)]      # d0, d1, i1, i0
+		var q := [d0, d1, i1, i0]
+		for t: Array in ([[0, 1, 2], [0, 2, 3]] if s > 0.0 else [[0, 2, 1], [0, 3, 2]]):
+			ucg.call([q[t[0]], q[t[1]], q[t[2]]], [u[t[0]], u[t[1]], u[t[2]]])
+		# köşe: uzun bordür gönyeye kadar sürer
+		for z: float in [-1.0, 1.0]:
+			var k0 := Vector3(s * hx, y, z * hz)
+			var k1 := Vector3(s * (hx - b), y, z * hz)
+			var k2 := Vector3(s * (hx - b), y, z * (hz - b))
+			var g := [k0, k1, k2] if s * z > 0.0 else [k0, k2, k1]
+			ucg.call(g, [govde.call(g[0].x, g[0].z), govde.call(g[1].x, g[1].z), govde.call(g[2].x, g[2].z)])
+	# kalınlık: dört yan
+	var ko := [Vector3(-hx, 0, -hz), Vector3(hx, 0, -hz), Vector3(hx, 0, hz), Vector3(-hx, 0, hz)]
+	for i in 4:
+		var a: Vector3 = ko[i]
+		var e: Vector3 = ko[(i + 1) % 4]
+		var ust := Vector3(0, y, 0)
+		var ben := Vector2(0.3, 0.004)
+		ucg.call([a, e + ust, a + ust], [ben, ben, ben])
+		ucg.call([a, e, e + ust], [ben, ben, ben])
+	_mi(kok, st, mat("kilim", ton), "kilim")
+	if not sacak:
+		return kok
+	# saçak: çözgü ipleri küçük düğümlerle demet demet
+	var sa := SurfaceTool.new()
+	sa.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = int(absf(c.x * 31.0 + c.z * 17.0)) + 5
+	var adet := int(W / 0.026)
+	for s: float in [-1.0, 1.0]:
+		for i in adet:
+			var z := -hz + (i + 0.5) * W / adet
+			var kr := Color("d9c9a2").darkened(rn.randf_range(0.0, 0.22))
+			var uz := rn.randf_range(0.055, 0.085)
+			var sap := rn.randf_range(-0.022, 0.022)
+			var p := [Vector3(s * hx, 0.006, z - 0.010), Vector3(s * hx, 0.006, z + 0.010), Vector3(s * (hx + 0.018), 0.008, z + 0.004), Vector3(s * (hx + 0.018), 0.008, z - 0.004),
+				Vector3(s * (hx + uz), 0.003, z + sap + 0.011), Vector3(s * (hx + uz), 0.003, z + sap - 0.009)]
+			for t: Array in [[0, 1, 2], [0, 2, 3], [3, 2, 4], [3, 4, 5]]:
+				for k: int in (t if s < 0.0 else [t[0], t[2], t[1]]):
+					sa.set_color(kr if k < 4 else kr.darkened(0.12))
+					sa.set_normal(Vector3.UP)
+					sa.add_vertex(p[k])
+	var sm := StandardMaterial3D.new()
+	sm.vertex_color_use_as_albedo = true
+	sm.vertex_color_is_srgb = true
+	sm.albedo_color = ton
+	sm.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+	sm.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	sm.roughness = 1.0
+	sm.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var mi := MeshInstance3D.new()
+	mi.name = "Kilim_Sacak"
+	mi.mesh = sa.commit()
+	mi.material_override = sm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_bake", true)
+	kok.add_child(mi)
+	return kok
+
+
 ## Yuvarlak duvar (silindir halkası, içe bakar): yarıçap r, y0 … y1, n parça; [a0, a1] açı aralığı (radyan; kapı aralığı
 ## dışarıda kalır). u yay uzunluğu / karo, dikeyde tek karo.
 static func halka(parent: Node3D, r: float, y0: float, y1: float, n: int, ad: String, ton := Color.WHITE, a0 := 0.0,

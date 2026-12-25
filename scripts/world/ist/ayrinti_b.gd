@@ -360,7 +360,7 @@ static func build_multeci_cadiri(h: Node3D) -> void:
 		L.col_box(h, Vector3(0.12, 1.7, 0.12), Vector3(0, 0.85, sz))
 	L.rod(h, Vector3(0, 1.66, -1.3), Vector3(0, 1.66, 1.3), 0.06, L.WOOD)
 	preload("res://scripts/world/ist/kumas.gd").besik(h, 1.35, 1.7, 2.6, L.SACK.darkened(0.12), L.LINEN.darkened(0.18),
-		[[-1.0, 0.33, 0.55, 0.67, 0.76, L.BLUE.lerp(L.SACK, 0.35)], [1.0, 0.44, 0.18, 0.78, 0.38, L.RED.lerp(L.SACK, 0.35)],
+		[[-1.0, 0.33, 0.55, 0.67, 0.76, L.BLUE.lerp(L.SACK, 0.55).darkened(0.12)], [1.0, 0.44, 0.18, 0.78, 0.38, L.RED.lerp(L.SACK, 0.55).darkened(0.18)],
 		[1.0, 0.22, 0.62, 0.45, 0.76, L.SACK.darkened(0.3)]], 5, L.lod >= 1)
 	for sx in [-1.0, 1.0]:
 		for tz in [-1.24, 0.0, 1.24]:

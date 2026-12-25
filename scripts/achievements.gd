@@ -100,7 +100,7 @@ static func _quest(id: String) -> bool:
 ## Koşulu sağlanıyor mu?
 static func met(id: String) -> bool:
 	var seen := GameState.seen_outcomes
-	var finals := GameState.finals_seen.size()
+	var finals := FinalReview.seen_count()      # kırmızı düğmenin erken sonu 27 finalden biri değildir
 	match id:
 		"ACH_ZAMANATOR": return _seen_prefix("1.")
 		"ACH_KICK": return seen.has("1.2")
@@ -112,7 +112,7 @@ static func met(id: String) -> bool:
 		"ACH_LAST_EVENING": return _seen_prefix("12B.")
 		"ACH_TUNNEL": return _stat("tunnel_met") >= 1      # tünel çökünce ya da mum bitince kimseyle karşılaşılmaz
 		"ACH_CLUCK": return _seen_prefix("16.")
-		"ACH_MONDAY": return finals >= 1
+		"ACH_MONDAY": return not GameState.finals_seen.is_empty()      # kırmızı düğmenin sonu da sayılır (sahibinin kararı)
 		"ACH_FINALS_5": return finals >= 5
 		"ACH_FINALS_12": return finals >= 12
 		"ACH_FINALS_ALL": return finals >= FINALS_TOTAL

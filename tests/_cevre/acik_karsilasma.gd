@@ -1,0 +1,345 @@
+extends Node3D
+## Yol karşılaşmalarının mantık denemesi (bassiz.sh res://tests/_cevre/acik_karsilasma.tscn): sesler, süzgeç, torba, sayaç,
+## görünmeden belirme, her olayın kurulması / sonucu / kaldırılması, düğüm sızıntısı, istem, süre.
+
+const KR := preload("res://scripts/acikdunya/karsilasma.gd")
+const OL := preload("res://scripts/acikdunya/karsilasma_olay.gd")
+var pl: Player
+var hud: Hud
+var k: Node3D
+var hata := 0
+var son := {}
+var odul := {}
+
+
+## Çıktı dosyaya da yazılır: süre dolup süreç kesilirse ekrana basılanlar tamponda kaybolur
+var _gunluk: FileAccess
+
+func _yaz(t: String) -> void:
+	print(t)
+	if _gunluk:
+		_gunluk.store_line(t)
+		_gunluk.flush()
+
+
+func _bak(iyi: bool, ne: String) -> void:
+	if not iyi:
+		hata += 1
+	_yaz(("tamam  " if iyi else "KALDI  ") + ne)
+
+
+func _kutu(boy: Vector3, yer: Vector3) -> void:
+	var b := StaticBody3D.new()
+	var s := CollisionShape3D.new()
+	var x := BoxShape3D.new()
+	x.size = boy
+	s.shape = x
+	b.add_child(s)
+	b.position = yer
+	add_child(b)
+
+
+func _sn(t: float) -> void:
+	await get_tree().create_timer(t).timeout
+
+
+func _ready() -> void:
+	seed(7)
+	DirAccess.make_dir_recursive_absolute("D:/oyun_gecici/karsilasma")
+	_gunluk = FileAccess.open("D:/oyun_gecici/karsilasma/deneme_%s.txt" % ("_".join(OS.get_cmdline_user_args()) if not OS.get_cmdline_user_args().is_empty() else "hepsi"), FileAccess.WRITE)
+	# Süre dolmadan kendisi kapanır (bassiz.sh kesince çıktı kaybolur). Bağımsız değişken: denenecek olaylar (yoksa hepsi) ya da "mantik"
+	var bas := Time.get_ticks_msec()
+	get_tree().create_timer(1.0, true, false, true).timeout.connect(_bekci.bind(bas))
+	_yaz("basladi %d ms" % bas)
+	_kutu(Vector3(600, 1, 600), Vector3(0, -0.5, 0))
+	hud = Hud.new()
+	add_child(hud)
+	pl = Player.new()
+	pl.position = Vector3(0, 0.05, 0)
+	add_child(pl)
+	pl.hand_style = "tolga"
+	GameState.bag = ["phone", "chickpeas"] as Array[String]
+	k = KR.kur(self, {"yer": "BYZ", "donem": "siege", "bolum": "9", "gece": false})
+	k.test_on = true
+	k.set_process(false)
+	k.bitti.connect(func(a: String, s: String) -> void: son[a] = s)
+	k.odul.connect(func(a: String, t: String, n: int) -> void: odul[a] = "%s %d" % [t, n])
+	await _sn(0.5)
+	_sesler()
+	_suzgec()
+	_torba()
+	await _saat()
+	if not "mantik" in OS.get_cmdline_user_args():
+		await _olaylar()
+	await _sure()
+	_yaz("SONUC hata=%d" % hata)
+	get_tree().quit()
+
+
+func _bekci(bas: int) -> void:
+	if Time.get_ticks_msec() > 222000:
+		_yaz("BEKCI: süre doldu (olay %s), SONUC hata=%d" % [k.canli(), hata])
+		get_tree().quit()
+		return
+	get_tree().create_timer(1.0, true, false, true).timeout.connect(_bekci.bind(bas))
+
+
+func _sesler() -> void:
+	var m := FileAccess.get_file_as_string("res://scripts/acikdunya/karsilasma_olay.gd")
+	var re := RegEx.create_from_string("\"((?:DST|CL_BARK|NPC_CROWD|D6A|D31O)_[A-Z0-9_]+(?:%d)?)\"")
+	var yok: Array = []
+	var n := 0
+	for e in re.search_all(m):
+		var a := e.get_string(1)
+		for x: String in ([a] if not a.ends_with("%d") else range(1, 4 if "FEZ" in a else 5).map(func(i: int) -> String: return a % i)):
+			n += 1
+			for d in ["tr", "en"]:
+				if not ResourceLoader.exists("res://assets/audio/voice/%s/%s.mp3" % [d, x]):
+					yok.append(d + "/" + x)
+	_bak(yok.is_empty() and n > 25, "sesler: %d söz anahtarı, eksik %s" % [n, yok])
+	for a in ["UI_CH11_HELP", "UI_PROMPT6_GOAT", "UI_C21_LEB", "UI_PROMPT_TALK_TO", "MG_HAG_AKCE", "UI_STREET_FISHER", "SPK_HERALD"]:
+		if tr(a) == a:
+			_bak(false, "yazı yok: " + a)
+
+
+func _suzgec() -> void:
+	var g := func(y: String, d: String, gece: bool, b := "9") -> Array:
+		k.ayarla({"yer": y, "donem": d, "gece": gece, "bolum": b})
+		return k.uygunlar()
+	_yaz("  sehir gunduz %s" % [g.call("BYZ", "siege", false)])
+	_yaz("  sehir gece   %s" % [g.call("BYZ", "siege", true)])
+	_yaz("  galata       %s" % [g.call("GAL", "siege", false)])
+	_yaz("  ordugah      %s" % [g.call("CAMP", "siege", false)])
+	_yaz("  ordugah gece %s" % [g.call("CAMP", "siege", true)])
+	_yaz("  fetih 31o    %s" % [g.call("BYZ", "conq", false, "31o")])
+	_yaz("  edirne       %s" % [g.call("CAMP", "pre", false, "33o")])
+	_bak(not "dervis" in g.call("BYZ", "siege", false) and "dervis" in g.call("CAMP", "siege", false), "derviş yalnız ordugâhta")
+	_bak(not "top" in g.call("BYZ", "conq", false) and not "satici" in g.call("BYZ", "conq", false), "fetihten sonra top ve satıcı şakası yok")
+	_bak(not "cocuk" in g.call("BYZ", "siege", true) and "devriye" in g.call("BYZ", "siege", true), "gece çocuk yok, devriye var")
+	k.ayarla({"yer": "BYZ", "donem": "siege", "gece": false, "bolum": "25"})
+	k._bag_t = -9999
+	_bak(k._kapali(), "gizlilik bölümünde (25) kapalı")
+	k.ayarla({"bolum": "9"})
+	k._bag_t = -9999
+	_bak(not k._kapali(), "bölüm 9'da açık")
+
+
+func _torba() -> void:
+	GameState.flags.erase("karsilasma")
+	k._bag_t = -9999
+	var u: int = k.uygunlar().size()
+	var sira: Array = []
+	var ardisik := 0
+	for i in u * 3:
+		var a: String = k._sec()
+		if a == "":
+			_bak(false, "torba boş döndü (%d. seçim)" % i)
+			return
+		var d: Dictionary = k._defter()
+		d["gorulen"].append(a)
+		if not sira.is_empty() and OL.TABLO[sira[-1]]["tur"] == OL.TABLO[a]["tur"]:
+			ardisik += 1
+		d["son"] = a
+		sira.append(a)
+	var tekil := {}
+	for a in sira.slice(0, u):
+		tekil[a] = true
+	var pes := 0
+	for i in range(1, sira.size()):
+		pes += int(sira[i] == sira[i - 1])
+	_bak(tekil.size() == u, "torba: ilk %d olayın hepsi ayrı" % u)
+	_bak(pes == 0, "aynı olay art arda gelmiyor (3 tur, %d olay; aynı tür art arda %d)" % [sira.size(), ardisik])
+	GameState.flags.erase("karsilasma")
+
+
+func _saat() -> void:
+	pl.velocity = Vector3.ZERO
+	for i in 1000:
+		k._dusun(0.2)
+	_bak(k._sayac == 0.0 and k.canli() == "", "oyuncu 200 sn duruyor: sayaç işlemiyor, olay yok")
+	var sureler: Array = []
+	var kotu := 0
+	for tur in 12:
+		k.temizle()
+		k._yeni_aralik()
+		var t := 0.0
+		while k.canli() == "" and t < 200.0:
+			pl.velocity = Vector3(0, 0, -3.2)
+			k._dusun(0.2)
+			t += 0.2
+		sureler.append(roundi(t))
+		if k.canli() != "":
+			var p: Vector3 = k.olay().kok.global_position
+			var m := p.distance_to(pl.global_position)
+			if m < KR.ACIK_UZAK - 1.0 and k.gorunur(p):
+				kotu += 1
+			if m < KR.YAKIN - 1.0:
+				kotu += 1
+	var en_az: int = sureler.min()
+	var en_cok: int = sureler.max()
+	_bak(en_az >= 40 and en_cok <= 100, "yürürken olay aralığı (sn): %s" % [sureler])
+	_bak(kotu == 0, "hiçbir olay oyuncunun gözü önünde belirmiyor")
+	k.temizle()
+	pl.velocity = Vector3.ZERO
+	await _sn(0.3)
+
+
+## Olayı kurar, oyuncuyu yaklaştırır, gerekeni yapar, sonucu ve kaldırılmasını denetler
+func _olaylar() -> void:
+	k.set_process(true)
+	GameState.flags["kese"] = 0
+	var plan := {"keci": "yardim", "araba": "yardim", "satici": "yardim", "devriye": "gecti", "top": "yardim", "cocuk": "yardim",
+		"balikci": "konustu", "dervis": "yardim", "kedi": "yardim", "hamal": "yardim", "hattat": "yardim", "tellal": "gecti", "ulak": "gecti"}
+	Engine.time_scale = 3.0
+	var secili := Array(OS.get_cmdline_user_args())
+	for ad: String in OL.TABLO:
+		if not secili.is_empty() and not ad in secili:
+			continue
+		_yaz("  %s basliyor %d ms" % [ad, Time.get_ticks_msec()])
+		var t: Dictionary = OL.TABLO[ad]
+		var yer: String = "CAMP" if "CAMP" in t["yer"] and ad in ["dervis", "hattat", "ulak"] else "BYZ"
+		k.ayarla({"yer": yer, "donem": "conq" if ad == "tellal" else "siege", "gece": false, "bolum": "31o" if ad == "tellal" else "9"})
+		pl.global_position = Vector3(0, 0.05, 0)
+		pl.velocity = Vector3.ZERO
+		pl.rotation = Vector3.ZERO
+		await _sn(0.2)
+		var once := get_tree().get_node_count()
+		var t0 := Time.get_ticks_msec()
+		if not k.cagir(ad, Vector3(0, 0, -32) if ad != "ulak" else Vector3(0, 0, -56)):
+			_bak(false, ad + ": kurulamadı")
+			continue
+		while k.olay() and not k.olay().hazir:
+			await get_tree().process_frame
+		var o = k.olay()
+		if o == null:
+			_bak(false, ad + ": hazır olmadan kalktı")
+			continue
+		var kur_ms := Time.get_ticks_msec() - t0
+		await _oyna(ad, o)
+		var bek := 0.0
+		while not o.bitti and bek < 60.0:
+			await _sn(0.5)
+			bek += 0.5
+		var dendi: Array = o.dendi.duplicate()
+		var kisi: int = o.govde.size()
+		var yuk := 0.0
+		for n in o.govde:
+			if is_instance_valid(n) and not n is Horse:
+				yuk = maxf(yuk, absf((n as Node3D).global_position.y))
+		await _sn(4.0)
+		dendi = o.dendi.duplicate() if o.dendi.size() > dendi.size() else dendi
+		# Uzaklaş: görünmeden kalkmalı
+		pl.global_position = Vector3(0, 0.05, 120)
+		await _sn(1.5)
+		var kalkti: bool = k.canli() == ""
+		await _sn(0.3)
+		var kalan := get_tree().get_node_count() - once
+		_bak(son.get(ad, "") == plan[ad] and kalkti and k.get_child_count() == 0 and yuk < 0.25,
+			"%-8s sonuç=%s karşılık=%s kişi=%d kurulum=%d ms yerden en çok %.2f m kalkti=%s kalan düğüm=%d söz=%s" % [ad, son.get(ad, "-"), odul.get(ad, "-"), kisi, kur_ms, yuk, kalkti, kalan, dendi])
+		k.temizle()
+	Engine.time_scale = 1.0
+	if not secili.is_empty():
+		return
+	_bak(int(GameState.flags["kese"]) == 3 + 4 + 2 + 2, "kese: %d akçe" % int(GameState.flags["kese"]))
+	_bak("kid" in (Quests.state().get("chickpeas", []) as Array) and "dervish" in (Quests.state().get("chickpeas", []) as Array), "leblebi yan görevi ilerledi: %s, kalan avuç %d" % [Quests.state().get("chickpeas", []), GameState.charge("chickpeas")])
+	k.ayarla({"yer": "BYZ", "donem": "siege", "gece": false, "bolum": "9"})
+
+
+func _yanina(p: Vector3, uz := 1.6) -> void:
+	pl.global_position = Vector3(p.x, 0.05, p.z + uz)
+	pl.velocity = Vector3.ZERO
+
+
+func _oyna(ad: String, o) -> void:
+	var p: Vector3 = o.kok.global_position
+	match ad:
+		"keci":
+			_yanina(o.v["keci"].global_position, 5.0)
+			await _sn(1.0)
+			k._etkilesim("krs:keci")
+		"araba":
+			_yanina(p, 1.7)
+			o.v["deneme"] = true
+		"satici", "balikci":
+			_yanina(p, 2.0)
+			await _istem_bak(ad, "krs:konus", p + Vector3(0, 1.0, 0))
+			await _bos(o)
+			k._etkilesim("krs:konus")
+		"dervis":
+			_yanina(p, 2.0)
+			await _sn(0.6)
+			k._etkilesim("krs:konus")
+			await _sn(1.0)
+			await _bos(o)
+			k._etkilesim("krs:konus")
+		"top":
+			_yanina(p, 6.0)
+			while o.v.get("alan_testi") == null and o.t < 40.0:
+				await _sn(0.2)
+			k._etkilesim("krs:testi")
+		"cocuk":
+			_yanina(p, 2.0)
+			await _istem_bak(ad, "krs:cocuk", p + Vector3(0, 0.6, 0.2))
+			await _bos(o)
+			k._etkilesim("krs:cocuk")
+		"kedi":
+			_yanina(p, 5.0)
+			await _sn(1.0)
+			_yanina(o.v["kedi"].global_position, 1.2)
+			await _sn(0.5)
+			_bak(o.faz == "pesinde", "kedi peşe takıldı")
+			_yanina(p, 2.2)
+		"hamal":
+			_yanina(p, 2.0)
+			await _sn(1.0)
+			k._etkilesim("krs:topla")
+		"hattat":
+			_yanina(p, 2.2)
+			await _sn(1.0)
+			GameState.flags["calligraphy"] = true
+		"devriye", "tellal":
+			_yanina(p, 12.0)
+		"ulak":
+			_yanina(p, 20.0)
+
+
+func _bos(o) -> void:
+	var t := 0.0
+	while (hud.street_busy() or not o.sozler.is_empty()) and t < 40.0:
+		await _sn(0.3)
+		t += 0.3
+
+
+## Oyuncu gerçekten bakınca odak ve istem geliyor mu; başka yere bakınca istem siliniyor mu
+func _istem_bak(ad: String, kimlik: String, p: Vector3) -> void:
+	pl.face(p)
+	await _sn(0.9)
+	_bak(pl.focus_id == kimlik and hud.prompt_text() != "", "%s: odak=%s istem=«%s»" % [ad, pl.focus_id, hud.prompt_text()])
+	pl.face(pl.global_position + Vector3(0, 1.6, 8))
+	await _sn(0.9)
+	_bak(hud.prompt_text() == "", "%s: başka yere bakınca istem siliniyor" % ad)
+	pl.face(p)
+
+
+func _sure() -> void:
+	pl.global_position = Vector3(0, 0.05, 0)
+	k.temizle()
+	k.set_process(false)
+	var olc := func(f: Callable, n: int) -> float:
+		var t := Time.get_ticks_usec()
+		for i in n:
+			f.call()
+		return float(Time.get_ticks_usec() - t) / n
+	pl.velocity = Vector3.ZERO
+	var bos: float = olc.call(func() -> void: k._process(0.016), 3000)
+	k.cagir("devriye", Vector3(0, 0, -32))
+	while not k.olay().hazir:
+		k._process(0.016)
+	var d: float = olc.call(func() -> void: k._process(0.001), 600)
+	k.cagir("kedi", Vector3(0, 0, -8))
+	while not k.olay().hazir:
+		k._process(0.016)
+	var c: float = olc.call(func() -> void: k._process(0.001), 600)
+	k.temizle()
+	var y: float = olc.call(func() -> void: k._yer_bul(OL.TABLO["keci"]), 200)
+	_bak(bos < 20.0 and d < 300.0 and c < 300.0, "süre (kare başına us): duran oyuncu %.1f, devriye %.0f, kedi %.0f; yer arama adımı %.0f (sn'de en çok 5)" % [bos, d, c, y])

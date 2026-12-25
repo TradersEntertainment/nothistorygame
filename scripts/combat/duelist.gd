@@ -739,7 +739,13 @@ func drop_weapons(push := Vector3.ZERO) -> void:
 		var q := PhysicsRayQueryParameters3D.create(to_p + Vector3(0, 1.0, 0), to_p + Vector3(0, -3.0, 0), 1)
 		q.exclude = _excl()
 		var hit := get_world_3d().direct_space_state.intersect_ray(q)
-		to_p.y = ((hit["position"] as Vector3).y if not hit.is_empty() else global_position.y) + (0.03 if i == 0 else 0.05)
+		var yer_y: float = (hit["position"] as Vector3).y if not hit.is_empty() else global_position.y
+		if yer_y > global_position.y + 0.35:      # görünmez korkuluğun, sandığın ya da birinin üstü: havada kalıyordu, ayak ucuna düşer
+			to_p = global_position + side * 0.8
+			yer_y = _floor_at(to_p)
+			if is_nan(yer_y) or yer_y > global_position.y + 0.35:
+				yer_y = global_position.y
+		to_p.y = yer_y + (0.03 if i == 0 else 0.05)
 		# Yatık: kılıcın namlusu (+Y) ve kalkanın yüzü (+Z) yataya / yukarı
 		var flat := Basis(Vector3.UP, randf() * TAU) * (Basis(Vector3.RIGHT, PI / 2.0) if i == 0 else Basis(Vector3.RIGHT, -PI / 2.0))
 		var q0 := from.basis.orthonormalized().get_rotation_quaternion()

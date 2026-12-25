@@ -301,6 +301,7 @@ func _build_walls_scene() -> void:
 
 func _run() -> void:
 	hud.set_fade(1.0)
+	_dalga_hazirla(_dalga_sayisi(1), 1)
 	await hud.card([[tr("UI_CH26O_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH26O_SUB"), 20, Color(1, 1, 1, 0.7)]], 3.0)
 	hud.clear_card()
 	player.global_position = _ova(Vector3(6.0, 0.05, 52.0))
@@ -333,24 +334,42 @@ func _o_wave_start(n: int) -> void:
 		walls.dawn_to([0.0, 0.12, 0.38][n], 110.0)
 	Audio.sfx("crowd_camp", 0.0, 0.8 + n * 0.1)
 	Audio.intensity(mini(n, 2), "walls_night")
-	_spawn_attackers(4 + n * 3, n)
+	_spawn_attackers(_dalga_sayisi(n), n)
+	# Önceden kurulanın yerine o arada biri gelmiş olabilir
+	var kume := get_tree().get_nodes_in_group("soldiers")
 	for a in attackers:
-		a.position.z = randf_range(52.0, 70.0) + OO.z
-		# Merdiven bölüklerinin (SQUADS), bekleyen safların ve birbirlerinin içinde durmasın: kalabalık yere düşerse başka bir z
-		for tries in 12:
-			var near := false
-			for g: Array in squads:
-				for sq: Node3D in g:
-					if Vector2(sq.position.x - a.position.x, sq.position.z - a.position.z).length() < 1.0:
-						near = true
-			for o in get_tree().get_nodes_in_group("soldiers"):
-				if o != a and (o as Node3D).visible and Vector2((o as Node3D).global_position.x - a.position.x, (o as Node3D).global_position.z - a.position.z).length() < 0.9:
-					near = true
-			if not near and not Unclip.crowded(a, a.position, 0.9):
-				break
-			a.position.z = randf_range(52.0, 70.0) + OO.z
+		_bos_yere(a, kume)
 	hud.bark("SPK_SOLDIER", "D26O_L_WAVE_%d" % n, 3.5)
 	_pour_loop("o%d" % n)
+
+
+func _dalga_sayisi(n: int) -> int:
+	return 4 + n * 3
+
+
+func _saldiran_yeri(s: Soldier) -> void:
+	s.position.z = randf_range(52.0, 70.0) + OO.z
+	_bos_yere(s, get_tree().get_nodes_in_group("soldiers"))
+
+
+## Merdiven bölüklerinin (SQUADS), bekleyen safların ve birbirlerinin içinde durmasın: kalabalık yere düşerse başka bir z
+func _bos_yere(a: Node3D, kume: Array[Node]) -> void:
+	for tries in 12:
+		if _yer_bos(a, kume):
+			break
+		a.position.z = randf_range(52.0, 70.0) + OO.z
+
+
+func _yer_bos(a: Node3D, kume: Array[Node]) -> bool:
+	for g: Array in squads:
+		for sq: Node3D in g:
+			if Vector2(sq.position.x - a.position.x, sq.position.z - a.position.z).length() < 1.0:
+				return false
+	for n in kume:
+		var o := n as Node3D
+		if o != a and o.visible and Vector2(o.global_position.x - a.position.x, o.global_position.z - a.position.z).length() < 0.9:
+			return false
+	return not Unclip.crowded(a, a.position, 0.9)
 
 
 func _o_wave1() -> void:
@@ -375,6 +394,7 @@ func _o_wave1() -> void:
 	player.frozen = true
 	_drop()
 	hud.set_objective("")
+	_dalga_hazirla(_dalga_sayisi(2), 2, 4)
 	await hud.say("SPK_SOLDIER", "D26O_S_BACK1")
 
 
@@ -457,13 +477,15 @@ func _gun_wall() -> void:
 		peek.append({"coat": [Color("7a2a24"), Color("5a6a7a"), Color("8a8e96"), Color("6a5a3a")][i], "hat": "helm",
 			"pos": Vector3(px, y, zp), "face": Vector3(px, y, 40.0 + OO.z), "phase": i * 0.9})
 	player.face(Vector3(CLIMB_X, y + 1.2, sur.dis_yol_z() if not sur.eski_mi else 15.3))
-	await hud.fade_to(0.0, 0.35)
 	var cb := AABB(Vector3(CLIMB_X - 32.0, LandWalls.OUTER_H - 1.5, LandWalls.INNER_Z0 - 3.0), Vector3(64.0, 11.5, 25.0))
 	if not sur.eski_mi:
 		cb = AABB(Vector3(CLIMB_X - 32.0, y - 1.5, sur.romanos()["ic_z0"] - 3.0), Vector3(64.0, 11.5, sur.dis_sur_z1() + 3.0 - (float(sur.romanos()["ic_z0"]) - 3.0)))
-	var res: Dictionary = await GunRange.run(self, hud, player, {"peek": peek, "limit": 28.0,
+	var atis := {"peek": peek, "limit": 28.0,
 		"crowd_box": cb,
-		"objective": tr("UI_OBJ26O_GUN") % 4, "look": Vector3(CLIMB_X, y + 1.2, sur.dis_yol_z() if not sur.eski_mi else 15.3)})
+		"objective": tr("UI_OBJ26O_GUN") % 4, "look": Vector3(CLIMB_X, y + 1.2, sur.dis_yol_z() if not sur.eski_mi else 15.3)}
+	atis["hazir"] = await GunRange.hazirla(self, player, atis)
+	await hud.fade_to(0.0, 0.35)
+	var res: Dictionary = await GunRange.run(self, hud, player, atis)
 	gun_shots = res["shots"]
 	gun_hits = res["hits"]
 	_gun_missed = res["missed"]
@@ -700,7 +722,7 @@ func _raise_banner() -> void:
 		if GameState.autotest or not helps or (near and Input.is_action_pressed("interact")):
 			k = minf(1.0, k + dt / (2.5 if helps else 4.0))
 		if helps:
-			hud.set_chase(tr("UI_OBJ26O_RAISE"), k, false, false)
+			hud.set_chase(GameState.pad_text(tr("UI_OBJ26O_RAISE")), k, false, false)
 		banner.position = BANNER_TOWER + Vector3(0, -4.0 + 1.6 * k, 0)
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
@@ -741,6 +763,7 @@ func _hasan_bakis() -> void:
 func _o_wave3() -> void:
 	phase = "o3"
 	await hud.fade_to(1.0, 0.6)
+	_dalga_hazirla(_dalga_sayisi(3), 3)
 	walls.make_dawn(0.01)
 	await hud.card([[tr("UI_CH26_DAWN"), 26, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
@@ -758,7 +781,7 @@ func _o_wave3() -> void:
 		"22O.1":
 			# Son ustayı Hüseyin indirdiyse Hasan onu da anar ("indirdiğin üç marangoz" deniyordu)
 			await hud.say("SPK_HASAN", "D26O_H_CREW_HUS" if GameState.flags.get("huseyin_carried", false) else "D26O_H_CREW")
-		"22O.2":
+		"22O.2" when GameState.flags.get("hasan_carried", true):      # "Sırtımda indirdiğim marangoz": indirdiyse
 			await hud.say("SPK_HASAN", "D26O_H_BACK")
 	await hud.say("SPK_TOLGA", "D26O_T_02")
 	# Perde II'de Bizans'a yardım ettiyse: gediğin ağzında kendi bandını görür. Bu taraftan onu kimse uyarmaz.
@@ -1036,7 +1059,7 @@ func _on_interact(id: String) -> void:
 				hasan_water = true
 				player.hand_gesture("show")
 				Stage.reach(hasan, Stage.player_arm(player), 0.4)    # kepçeyi alır, içer (yalnız ses vardı)
-				hasan.emote("sip")
+				hasan.emote("sip_su")
 				Audio.sfx("tea_sip", -8.0, 0.8)           # Hasan içer
 				Audio.sfx("splash", -14.0, 1.3)
 		_:

@@ -57,7 +57,10 @@ func set_choices(list: Array) -> Array:
 		var it: Array = list[i]
 		var c: Color = CHOICE_COLORS[i % CHOICE_COLORS.size()]
 		# İşaretin üstünde kısa ad ("Kadri: Ziyafet" → "Kadri"); tamamı hedef kutusunun altındaki satırda
-		choices.append({"target": it[0], "label": str(it[1]).split(":")[0].strip_edges(), "color": c, "h": float(it[2]) if it.size() > 2 else 1.6})
+		var ad := str(it[1]).split(":")[0].strip_edges()
+		if ad.contains("(") and not ad.contains(")"):      # "Yaralı Leon (E: omuzla)" → "Yaralı Leon"
+			ad = ad.get_slice("(", 0).strip_edges()
+		choices.append({"target": it[0], "label": ad, "color": c, "h": float(it[2]) if it.size() > 2 else 1.6})
 		cols.append(c)
 	queue_redraw()
 	return cols
@@ -240,7 +243,7 @@ func _draw_item(it: Dictionary) -> void:
 	if it["label"] != "":
 		txt = "%s · %s" % [it["label"], txt]
 	# Her yer yürünür: görevden çok uzaklaşan oyuncuya yön hatırlatması (ceza yok)
-	elif dist > FAR_HINT:
+	elif dist > FAR_HINT and not GameState.yol_gd().yolda():      # yolda zaten uzağa gidiliyor
 		txt += "  · " + tr("UI_MARKER_FAR")
 	var fs := 18 if it["label"] == "" else 16
 	var w := _font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x

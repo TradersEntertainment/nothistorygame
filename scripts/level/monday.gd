@@ -18,6 +18,7 @@ const MEET_CAM := Vector3(205.3, 0.0, 1.7)             # Tolga masanın bu ucund
 var world := "W1"
 var fixed := false
 var final_id := ""          # kuşatma finallerinin durak izleri (Bölüm 15 atar)
+var wall_tape := true       # surda koli bandı var mı (Bölüm 15 atar): bantlanmadıysa durak bandın bulunduğunu söylemez
 var manager: Person
 var colleagues: Array = []
 var bus: Node3D
@@ -127,6 +128,9 @@ func _texts() -> Dictionary:
 		"one_evening":
 			t["board"] = "KARA SURLARI RESTORASYONU · Mesoteichion'da taşların arasından 573 yıllık bir bant çıktı"
 			t["news"] = "SURLARDA ŞAŞIRTAN BULUNTU: 'KOLİ BANDI MI BU?'"
+			if not wall_tape:
+				t["board"] = "KARA SURLARI RESTORASYONU · Mesoteichion"
+				t["news"] = "SURLARDA ŞAŞIRTAN BULUNTU"
 		"eaves_child":
 			t["shop"] = "SAÇAK KAFE · Yağmurda kapımız açık"
 			t["news"] = "HODEGETRİA SERGİSİ AÇILDI: SELDE KURTULAN ÇOCUĞUN HİKÂYESİ"
@@ -172,7 +176,7 @@ func _texts() -> Dictionary:
 			t["board"] = "UZUN BEKLEYİŞ SERGİSİ · 1454–1455"
 			t["news"] = "UZUN BEKLEYİŞ'İN 571. YILI ANILDI"
 		"W12":
-			t["board"] = "FETİH 573 YAŞINDA · Evrakı tamamdır"
+			t["board"] = "FETİH 570 YAŞINDA · Evrakı tamamdır"      # bu dünyada 1456
 			t["news"] = "FORM Z-1453'ÜN ASLI İLK KEZ SERGİLENDİ"
 	return t
 
@@ -253,7 +257,6 @@ func _build_stop() -> void:
 	bus.rotation.y = PI
 	add_child(bus)
 	Durak.servis(bus)
-	Props.label(bus, "SERVİS 14:53", Vector3(-2.93, 1.72, 0), 30, Color("b3262d"), Vector3(0, -90, 0), 1.1)
 
 
 ## Ofis dolu görünsün: sandalyeler, klavyeler, kâğıt yığınları, bitkiler, dolaplar, sebil, yazıcı, saat,

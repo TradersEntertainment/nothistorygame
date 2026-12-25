@@ -25,21 +25,26 @@ const GALLEY_RAIL_X := 1.75
 ## Savaşın yeri: karakalar kıyıya doğru sürüklenmiş, rüzgâr kesilmiş (kaynaklar: gemiler Diplokionion kıyısına yakın
 ## durdu, Sultan oradan izledi)
 const BATTLE := Vector3(75.0, 0.0, 150.0)
-const SULTAN_FROM := Vector3(66.0, 0.0, 194.0)
-const SULTAN_TO := Vector3(70.0, 0.0, 171.0)
+## Sultan'ın yolu: kuru kumsaldan (görünen su kıyısı kaymayla z ≈ 206) suyun atın göğsüne geldiği yere, 6 sn'de ≈ 2 m/sn.
+## Eskiden z 194 → 171 idi: at görünen yamacın 3 m altına gömülüyor, suya hiç varmıyordu.
+const SULTAN_FROM := Vector3(66.0, 0.0, 164.0)
+const SULTAN_TO := Vector3(70.0, 0.0, 152.0)
+const SULTAN_HIZ := 2.1
+const YELKEN_BEZ := Color("ddd1b3")
 const C_HULL := Color("4a3424")
 const C_GENOA := Color("c8262f")
 
 
 ## Karşı kıyının yüksekliği (SeaWalls._build_far_side ile aynı arazi)
-## Tek harita (SeaWalls.in_world): karşı kıyı dünyanın kuzey kıyısıdır (yerel z ≈ 220); ordu ve Sultan oraya kayar
+## Tek harita (SeaWalls.in_world): karşı kıyı dünyanın kuzey kıyısıdır (yerel z ≈ 220); ordu ve Sultan oraya kayar.
+## Yükseklik görünen araziden (north_surf) okunur: analitik north_h kıyıda ondan 3 m sapıyordu, at yamacın içinde kalıyordu
 static var world_shift := 0.0
 
 
 static func shore_y(x: float, z: float) -> float:
 	if world_shift != 0.0:
 		var w := World1453.to_world("horn_chain", Vector3(x, 0, z))
-		return HornWorld.north_h(w.x, w.z) - World1453.SEA_Y
+		return HornWorld.north_surf(w.x, w.z) - World1453.SEA_Y
 	var shore := smoothstep(160.0, 186.0, z)
 	return (2.0 + sin(x * 0.03) * 6.0 + cos(x * 0.05 + 1.0) * 4.0 + (z - 170.0) * 0.12) * shore - 1.5 * (1.0 - shore)
 
@@ -67,6 +72,7 @@ static func make_day(walls: SeaWalls) -> void:
 	for l in walls.lights:
 		if l is OmniLight3D:
 			(l as OmniLight3D).light_energy = 0.0
+	Night.mesaleler(walls, false)
 	walls.niko.visible = false
 	if walls.world:
 		walls.world.set_mode("day")
@@ -102,11 +108,20 @@ static func make_dusk(walls: SeaWalls) -> void:
 			(c as DirectionalLight3D).rotation_degrees = Vector3(-10, 100, 0)
 
 
+## Güverte ve basamak: görünen döşemenin altındaki görünmez katı. "ground": üstünde yürünen görünen yüzey sayılır
+## (Unclip.standable); işaretsizken bordaya çıkan dövüşçü güverteyi görmüyor, deniz dibine inip geminin altında geziyordu.
+static func _doseme(g: Node3D, boy: Vector3, merkez: Vector3) -> void:
+	var b := Mutfak.kati(g, boy, merkez)
+	b.remove_meta("no_climb")
+	b.set_meta("ground", true)
+
+
 # ================================================================ karaka
 
 ## Ceneviz karakası. Döner: düğüm; meta "crew" (Person dizisi), "sails" (yelken düğümleri), "rails" (StaticBody).
 ## Gemi +Z'ye (baş -Z) bakar; yan bordalar ±X.
-static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed := 1) -> Node3D:
+## opts: "hac" (yelkendeki haçın rengi; bezin rengi verilirse yelken düz), "sancak" ([bez, yamalar]; varsayılan Cenova).
+static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed := 1, opts := {}) -> Node3D:
 	var g := Node3D.new()
 	parent.add_child(g)
 	g.position = pos
@@ -123,10 +138,10 @@ static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed 
 	g.add_child(LowPoly.hull(ks, C_HULL, Color("6a2a20"), 4.2))
 	var wood := Color("a8845a")
 	# Ana güverte ve kasaralar (katı: 29'da Tolga güvertede yürür)
-	Mutfak.kati(g, Vector3(6.6, 0.24, 17.0), Vector3(0, CARRACK_DECK - 0.12, -0.5)).remove_meta("no_climb")
+	_doseme(g, Vector3(6.6, 0.24, 17.0), Vector3(0, CARRACK_DECK - 0.12, -0.5))
 	Gemi.guverte(g, ks, CARRACK_DECK, -7.95, 7.25, wood, 0.12, seed)
 	for ks2: Array in [[Vector3(5.6, 0.24, 3.4), Vector3(0, 6.3, -9.6), -11.6, -7.9], [Vector3(5.6, 0.24, 4.4), Vector3(0, 7.0, 9.4), 7.15, 11.4]]:
-		Mutfak.kati(g, ks2[0], ks2[1]).remove_meta("no_climb")
+		_doseme(g, ks2[0], ks2[1])
 		Gemi.guverte(g, ks, (ks2[1] as Vector3).y + 0.12, ks2[2], ks2[3], wood.darkened(0.1), 0.1, seed + 3)
 	# Kasara bölmeleri: dik kaplama tahtaları, güverte kirişi, kapı
 	var tah: Array = []
@@ -152,7 +167,7 @@ static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed 
 		r.set_meta("no_climb", true)
 		rails.append(r)
 		# Küpeştenin iç yanında savaş basamağı: tayfa bunun üstünde, göğsü küpeştenin üstünde (aşağıdan görünür)
-		Mutfak.kati(g, Vector3(0.7, STEP_H, 14.6), Vector3(sx * (RAIL_X - 0.46), CARRACK_DECK + STEP_H * 0.5, -0.3)).remove_meta("no_climb")
+		_doseme(g, Vector3(0.7, STEP_H, 14.6), Vector3(sx * (RAIL_X - 0.46), CARRACK_DECK + STEP_H * 0.5, -0.3))
 		for k in 3:
 			var kz := -5.2 + k * 4.87
 			for m in 3:
@@ -208,7 +223,7 @@ static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed 
 		var sail := Node3D.new()
 		sail.set_meta("w", w)
 		yard.add_child(sail)
-		Gemi.yelken(sail, w * 1.12, w * 0.98, Color("a8272d"), Color("ddd1b3"), seed + int(w))
+		Gemi.yelken(sail, w * 1.12, w * 0.98, opts.get("hac", Color("a8272d")), YELKEN_BEZ, seed + int(w))
 		sail.scale.z = 0.4         # rüzgârsız: yelken sarkık
 		sails.append(sail)
 	car.append([Vector3(0, CARRACK_DECK + 15.4, -7.5), [Vector3(0, 7.75, -12.4)]])      # baş ıstralya
@@ -218,8 +233,8 @@ static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed 
 	g.set_meta("sails", sails)
 	# Kıçta Cenova sancağı
 	Mutfak.direkler(g, [[Vector3(0, 6.9, 11.0), Vector3(0, 10.1, 11.0), 0.045]], Color("5a3e26"), 2)
-	preload("res://scripts/world/ist/kumas.gd").bayrak(g, Vector3(0, 10.0, 11.0), Vector3.BACK, 1.6, 1.05, Color("ece6d6"),
-		[[0.0, 0.4, 1.0, 0.6, Color("a8272d")], [0.4, 0.0, 0.55, 1.0, Color("a8272d")]], 20, "Sancak", 0.0, false)
+	var snc: Array = opts.get("sancak", [Color("ece6d6"), [[0.0, 0.4, 1.0, 0.6, Color("a8272d")], [0.4, 0.0, 0.55, 1.0, Color("a8272d")]]])
+	preload("res://scripts/world/ist/kumas.gd").bayrak(g, Vector3(0, 10.0, 11.0), Vector3.BACK, 1.6, 1.05, snc[0], snc[1], 20, "Sancak", 0.0, false)
 	# Tayfa: küpeşte boyunca, bordaya dönük (kalkan, mızrak, taş)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
@@ -235,6 +250,29 @@ static func carrack(parent: Node3D, pos: Vector3, yaw: float, crew_n := 8, seed 
 		g.add_child(p)
 		crew.append(p)
 	g.set_meta("crew", crew)
+	return g
+
+
+## İmparatorluğun tahıl gemisi (kaynaklar: üç Ceneviz gemisinin yanında dördüncü): düz yelken, kıçta imparatorluk
+## sancağı (kırmızıda altın haç), güvertede çuval ve fıçı, donuk tayfa. ana: Cattaneo'nun karakası; sancakta, onun
+## gerisinde durur (29'da ve 29o'da aynı yer). Döner: carrack() düğümü.
+const TAHIL_YERI := Vector3(11.0, 0.0, 27.0)
+static func tahil_gemisi(parent: Node3D, ana: Node3D) -> Node3D:
+	var al := Color("c89a34")
+	var g := carrack(parent, ana.to_global(TAHIL_YERI), ana.rotation.y, 0, 32, {"hac": YELKEN_BEZ,
+		"sancak": [Color("8a1a2a"), [[0.0, 0.42, 1.0, 0.58, al], [0.42, 0.0, 0.54, 1.0, al]]]})
+	var d := Dressing.new(2932)
+	d.sacks(Vector3(-0.9, CARRACK_DECK, 3.4))
+	d.sacks(Vector3(0.9, CARRACK_DECK, -4.2))
+	d.barrels(Vector3(0.9, CARRACK_DECK, 5.2))
+	d.build(g)
+	var items: Array = []
+	for i in 9:
+		var sx := -1.0 if i % 2 == 0 else 1.0
+		var z := -6.0 + (i / 2) * 2.7
+		var spec := {"side": "B", "coat": Crowd.BYZ_COATS[i % Crowd.BYZ_COATS.size()], "arm": ["spear", "bow", "spear_shield"][i % 3]}
+		items.append([Transform3D(Basis(Vector3.UP, sx * PI * 0.5), Vector3(sx * (RAIL_X - 0.42), CARRACK_DECK + STEP_H, z)), spec])
+	Crowd.place(g, items, true)
 	return g
 
 
@@ -267,7 +305,7 @@ static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true,
 		{"z": 10.0, "w": 1.0, "top": 2.1, "bottom": 0.5},
 	]
 	g.add_child(LowPoly.hull(ks, Color("3a2a1c"), Color("7e2420"), 0.95))
-	Mutfak.kati(g, Vector3(3.4, 0.2, 18.0), Vector3(0, GALLEY_DECK - 0.1, -0.5)).remove_meta("no_climb")
+	_doseme(g, Vector3(3.4, 0.2, 18.0), Vector3(0, GALLEY_DECK - 0.1, -0.5))
 	Gemi.guverte(g, ks, GALLEY_DECK, -10.6, 9.6, Color("8a6a4a"), 0.1, 5)
 	for sx: float in [-1.0, 1.0]:
 		Mutfak.kati(g, Vector3(0.16, 0.55, 17.0), Vector3(sx * GALLEY_RAIL_X, GALLEY_DECK + 0.27, -0.5))
@@ -293,12 +331,33 @@ static func war_galley(parent: Node3D, pos: Vector3, yaw: float, rowers := true,
 			var oar := OarGrip.make_oar(g, Vector3(sx * 1.8, GALLEY_DECK + 0.45, z), sx, 1.0, 4.0, 0.04, Vector2(0.7, 0.22), 0.0)
 			oar.set_meta("bench", i)
 			oars.append(oar)
+	if not rowers:      # HIZ: kürekçisiz (çevredeki) kadırganın kürekleri hiç oynamaz: 18 çizim yerine gemiyle yürüyen tek çizim
+		_kurek_topla(g, oars)
+		oars = []
 	g.set_meta("oars", oars)
 	g.set_meta("rowers", [])
 	if rowers:
 		for sx: float in [-1.0, 1.0]:
 			add_rowers(g, sx, false)
 	return g
+
+
+static func _kurek_topla(g: Node3D, oars: Array) -> void:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Kurekler"
+	for i in oars.size():
+		var o: Node3D = oars[i]
+		var k: MeshInstance3D = o.get_node("Kurek")
+		if i == 0:
+			mm.mesh = k.mesh
+			mm.instance_count = oars.size()
+			mi.material_override = k.material_override
+		mm.set_instance_transform(i, o.transform * k.transform)
+		o.free()
+	mi.multimesh = mm
+	g.add_child(mi)
 
 
 ## Uzaktaki kadırgaların tayfası (donuk kalabalık, çoklu ağ): oturaklarda kürekçiler, başta ve kıçta okçu, mızraklı ve
@@ -517,6 +576,28 @@ static func cut_hook(h: Node3D, water_y := 0.0) -> void:
 
 # ================================================================ kıyı
 
+## HIZ: kıyıdaki asker kadrajın dışındayken durur (40'tan çok askeri kimse görmezken her karede canlandırılıyordu). Yerleşsin
+## diye ilk 3 saniye herkes işlenir; kutu gövdenin 4 m çevresi: kadraja girmeden uyanır. Kendi saati durduğu yerden sürdüğü
+## için uyanınca duruşu atlamaz. Asker silinince onunla gider.
+class EkranUykusu extends VisibleOnScreenNotifier3D:
+	var _t := 3.0
+
+	func _init() -> void:
+		aabb = AABB(Vector3(-4.0, -3.0, -4.0), Vector3(8.0, 9.0, 8.0))
+
+	func _process(delta: float) -> void:
+		_t -= delta
+		if _t > 0.0:
+			return
+		set_process(false)
+		if DisplayServer.get_name() == "headless":      # başsız sunucu görünürlük bildirmez
+			return
+		var asker := get_parent()
+		screen_entered.connect(asker.set_process.bind(true))
+		screen_exited.connect(asker.set_process.bind(false))
+		asker.set_process(is_on_screen())
+
+
 ## Diplokionion kıyısı: ordu, sancaklar, Sultan atının üstünde. Döner {"horse", "sultan", "army"}.
 static func shore(parent: Node3D) -> Dictionary:
 	var army: Array = []
@@ -525,7 +606,7 @@ static func shore(parent: Node3D) -> Dictionary:
 	for i in 46:
 		var x := rng.randf_range(30.0, 120.0)
 		var z := rng.randf_range(186.0, 204.0) + world_shift
-		if Vector2(x, z).distance_to(Vector2(SULTAN_FROM.x, SULTAN_FROM.z + world_shift)) < 5.0:
+		if Vector2(x, z).distance_to(Vector2(66.0, 194.0 + world_shift)) < 5.0:      # Sultan'ın ardı açık
 			continue
 		var s := Soldier.new([Color("2f5fa8"), Color("b3262d"), Color("e8e0d0"), Color("3a6b3a")][i % 4], "stand",
 			["bork", "turban", "bork", "helm"][i % 4])
@@ -537,6 +618,7 @@ static func shore(parent: Node3D) -> Dictionary:
 			s.equip("spear")
 		elif not Scenery.HALK0:      # ASCI 44: kıyıdaki ordu savaşı seyreder: gösteren, elini siper eden, yanındakine anlatan
 			s.rig.activity = ["", "goge_siper", "sohbet_el", "", "goge_isaret", "sohbet_dinle", "", "sohbet_iki_el", "goge_siper"][i % 9]
+		s.add_child(EkranUykusu.new())
 		army.append(s)
 	for k in 7:
 		var x := 36.0 + k * 13.0
@@ -544,7 +626,7 @@ static func shore(parent: Node3D) -> Dictionary:
 		var y := shore_y(x, z)
 		Props.cyl(parent, 0.06, 6.0, Vector3(x, y + 3.0, z), Color("4a3420"), Vector3.ZERO, 5)
 		preload("res://scripts/world/ist/kumas.gd").bayrak(parent, Vector3(x, y + 5.85, z + 0.05), Vector3.BACK, 2.2, 1.4, [Color("b3262d"), Color("2e6a3a"), Color("e8e0d0")][k % 3], [], 8, "Sancak")
-	var horse := Horse.new(Color("e4e0d8"))
+	var horse := Horse.new(Color("e4e0d8"), Color("b3262d"), "at_sultan")
 	parent.add_child(horse)
 	var sultan := Person.new({"coat": Color("b3262d"), "pants": Color("6a1a1a"), "hat": "sultan", "face": "fatih", "mustache": true,
 		"robe": Color("c8323a"), "hair": Color("2a1e14"), "skin": Color("e0b08a")})
@@ -555,9 +637,56 @@ static func shore(parent: Node3D) -> Dictionary:
 	return {"horse": horse, "sultan": sultan, "army": army}
 
 
-## Sultan'ın atı kıyıdan denize iner: t 0 kıyıda … 1 su göğsüne kadar (deniz dibine basar, su 1,1 m yukarıda)
+## Sultan'ın atı kıyıdan denize iner: t 0 kıyıda … 1 su göğsüne kadar (deniz dibine basar, su 1,15 m yukarıda)
 static func ride_in(horse: Horse, t: float) -> void:
 	var p := SULTAN_FROM.lerp(SULTAN_TO, clampf(t, 0.0, 1.0)) + Vector3(0, 0, world_shift)
 	p.y = maxf(shore_y(p.x, p.z), -1.15)
 	horse.position = p
-	horse.speed = 1.2 if t > 0.0 and t < 1.0 else 0.0
+	horse.speed = SULTAN_HIZ if t > 0.0 and t < 1.0 else 0.0
+
+
+## Atın ayağı suda mı (tespit karesi ancak o zaman çekilir)
+static func denizde(horse: Horse, derin := 0.2) -> bool:
+	return horse.position.y < -derin
+
+
+# ================================================================ zincir
+
+## Zincirin z0–z1 (SeaWalls yereli) arasındaki kütüklerini ayrı düğüme alır: gemiler geçerken o parça suya indirilir
+## (düğümün position.y'si). HornWorld bütün kütükleri tek ağda örüyor; o ağ gizlenir, aynı ölçülerle iki parça kurulur.
+## Bulunamazsa null (eski sahne). Örnek: var kapi := SeaBattle.zincir_kapisi(walls, 133.0, 172.0)
+static func zincir_kapisi(walls: SeaWalls, z0: float, z1: float) -> Node3D:
+	if walls.world == null or walls.world.horn == null:
+		return null
+	var hw: Node3D = walls.world.horn
+	var a: Vector3 = World1453.LANDMARKS["chain_s"]
+	var b: Vector3 = World1453.LANDMARKS["chain_n"]
+	var alan := AABB(Vector3(b.x - 5.0, -4.0, a.z - 5.0), Vector3(a.x - b.x + 10.0, 5.0, b.z - a.z + 10.0))
+	var eski: Array = []
+	for c in hw.get_children():
+		if not c.has_meta("dressing"):
+			continue
+		for m in c.get_children():
+			if m is MeshInstance3D and (m as MeshInstance3D).mesh and alan.encloses((m as MeshInstance3D).get_aabb()):
+				eski.append(m)
+	if eski.is_empty():
+		return null
+	for m: MeshInstance3D in eski:
+		m.visible = false
+	var sabit := Dressing.new(371)
+	sabit.chunk = 240.0
+	var kapi := Dressing.new(372)
+	kapi.chunk = 240.0
+	var yer := World1453.region("horn_chain").affine_inverse()
+	var yaw := rad_to_deg(atan2(b.x - a.x, b.z - a.z))
+	var n := int(a.distance_to(b) / 6.0)
+	for k in n:
+		var p := a.lerp(b, (k + 0.5) / n)
+		var z := (yer * p).z
+		(kapi if z > z0 and z < z1 else sabit).cyl(0.45, 5.2, Vector3(p.x, -1.35, p.z), Color("5a4030"), Vector3(90, yaw, 0), 8)
+	sabit.build(hw)
+	var g := Node3D.new()
+	g.name = "ZincirKapisi"
+	hw.add_child(g)
+	kapi.build(g)
+	return g

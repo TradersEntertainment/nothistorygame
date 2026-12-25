@@ -795,6 +795,14 @@ static func birikim(tur: String, lod: int, opt := {}) -> Acc:
 	var mb := _model_birikim(tur, lod, opt)
 	if mb != null:
 		return mb
+	# Köpek, keçi, kedi, tavuk: kendi iskeletimizle ya da oturan modelden (npc/kucuk_hayvan.gd)
+	if tur in ["kopek", "keci", "esek", "kedi", "tavuk"]:
+		if _KH == null:
+			_KH = load("res://scripts/npc/kucuk_hayvan.gd")
+		if _KH.var_mi(tur, lod, opt):
+			var kb: Acc = _KH.birikim(tur, lod, opt)
+			if not kb.v.is_empty():
+				return kb
 	var parts := parcalar(tur, opt)
 	var pz := poz(tur, String(opt.get("poz", "dur")), opt)
 	var memo := {}
@@ -806,6 +814,7 @@ static func birikim(tur: String, lod: int, opt := {}) -> Acc:
 
 
 static var _HP: Script
+static var _KH: Script
 
 ## Modelden pişmiş birikim (renkli kopya) ya da null
 static func _model_birikim(tur: String, lod: int, opt: Dictionary) -> Acc:

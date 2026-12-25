@@ -668,6 +668,7 @@ func _heist_finale() -> void:
 func _garage_finale() -> void:
 	phase = "garage"
 	await hud.fade_to(1.0, 0.6)
+	await GameState.kurulum_perdesi_bekle(scene_file_path, "garaj")
 	var gone: Array = []
 	gone.append_array(_agents)
 	gone.append_array(_leaving)
@@ -689,6 +690,7 @@ func _garage_finale() -> void:
 			garage.set_item_visible(id, false)
 	player.global_position = Garage.SPAWN_POS + Vector3(0, 0.05, 0)
 	player.face(Garage.PLATFORM_POS + Vector3(0, 1.3, 0))
+	await GameState.kurulum_perdesi_kapat()
 	# Kartta oyuncunun gerçek saati (dükkândan çıkış + yol): sabit "07:10" yazıyordu
 	var at := clampf(_clock + 15.0, START_MIN, END_MIN - 5.0)
 	await hud.card([[tr("UI_CH8_GARAGE") % ["%02d:%02d" % [int(at) / 60, int(at) % 60], int(END_MIN - at)], 30, Color("f2e6c9")]], 1.6)

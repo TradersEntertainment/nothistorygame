@@ -292,9 +292,11 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 		Scenery.camp(parent, Vector3(0, 0, -150), 0.0, 150.0, 260, avoid, hf, 18301, false)
 		Scenery.trees(parent, Vector3(0, 0, -150), 40.0, 170.0, 90, avoid, hf, 18305)
 	else:
-		Scenery.camp(parent, Vector3(0, 0, -300), 0.0, 260.0, 900, avoid, hf, 18301, false)
+		var uzak := {}      # üç ordugâhın siluetleri birlikte (Crowd.uzak_kur)
+		Scenery.camp(parent, Vector3(0, 0, -300), 0.0, 260.0, 900, avoid, hf, 18301, false, true, uzak)
 		for sx: float in [-1.0, 1.0]:
-			Scenery.camp(parent, Vector3(sx * 400.0, 0, -240), 0.0, 210.0, 380, avoid, hf, 18302 + int(sx), false)
+			Scenery.camp(parent, Vector3(sx * 400.0, 0, -240), 0.0, 210.0, 380, avoid, hf, 18302 + int(sx), false, true, uzak)
+		Crowd.uzak_kur(parent, uzak)
 		Scenery.trees(parent, Vector3(0, 0, -260), 40.0, 300.0, 260, avoid, hf, 18305)
 		for sx: float in [-1.0, 1.0]:
 			Scenery.trees(parent, Vector3(sx * 470.0, 0, -200), 20.0, 220.0, 150, avoid, hf, 18306 + int(sx))
@@ -435,10 +437,69 @@ static func galley(parent: Node3D, p: Vector3, yaw: float, lantern := false) -> 
 	g.transform = _kadirga_xf(p, yaw)
 	parent.add_child(g)
 	DON.gemiler(g, [Transform3D.IDENTITY], "osm" if int(absf(p.x * 3.0 + p.z)) % 2 == 0 else "osm2")
-	if lantern:      # kıç feneri köşkün arkasında, ikincisi direkte
-		DON.fener(g, Vector3(0, 3.3, 7.0), 0.17)
-		DON.fener(g, Vector3(0.3, 7.6, -1.5), 0.12)
+	if lantern:
+		for f: Array in FENERLER:
+			DON.fener(g, f[0], f[1])
 	return g
+
+
+const FENERLER := [[Vector3(0, 3.3, 7.0), 0.17], [Vector3(0.3, 7.6, -1.5), 0.12]]      # kıç feneri köşkün arkasında, ikincisi direkte
+
+
+## Demirli filo: galley (fenerli) ve rowboat'un görünüşü, gövdeler ve fenerlerin demiriyle camı ortak çizimde (her gemi parça
+## parça ayrı çiziliyordu). kad: [[yer, yön]…], kay: [[yer, yön]…]. Ekran dışı elemesi sürsün diye filo x'te iki öbektir.
+## Alev ve hale tek tek kalır (evreleri yerlerinden gelir).
+static func demirli_filo(parent: Node3D, kad: Array, kay: Array) -> void:
+	var govde := {}      # "tür|öbek" → [Transform3D]
+	var orta := 0.0
+	for k: Array in kad:
+		orta += (k[0] as Vector3).x / kad.size()
+	var fen := {}        # "ad|öbek" → [örnek parça, [Transform3D]]
+	for k: Array in kad:
+		var p: Vector3 = k[0]
+		var ob := 0 if p.x < orta else 1
+		var key := "%s|%d" % ["osm" if int(absf(p.x * 3.0 + p.z)) % 2 == 0 else "osm2", ob]
+		if not govde.has(key):
+			govde[key] = []
+		(govde[key] as Array).append(_kadirga_xf(p, k[1]))
+		var g := Node3D.new()
+		g.transform = _kadirga_xf(p, k[1])
+		parent.add_child(g)
+		for f: Array in FENERLER:
+			var fn: Node3D = DON.fener(g, f[0], f[1])
+			for ad: String in ["Demir", "Cam"]:
+				var m: MeshInstance3D = fn.get_node(ad)
+				var fk := "%s|%d" % [ad, ob]
+				if not fen.has(fk):
+					fen[fk] = [m.mesh, m.material_override, m.cast_shadow, []]
+				(fen[fk][3] as Array).append(g.transform * fn.transform * m.transform)
+				m.free()
+	for key: String in govde:
+		DON.gemiler(parent, govde[key], key.get_slice("|", 0))
+	for fk: String in fen:
+		var q: Array = fen[fk]
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = q[0]
+		mm.instance_count = (q[3] as Array).size()
+		for i in mm.instance_count:
+			mm.set_instance_transform(i, q[3][i])
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "Fener" + fk.get_slice("|", 0)
+		mi.multimesh = mm
+		mi.material_override = q[1]
+		mi.cast_shadow = q[2]
+		mi.set_meta("no_walk", true)
+		parent.add_child(mi)
+	var ky: Array = []
+	for k: Array in kay:
+		var g := Node3D.new()
+		g.position = k[0]
+		g.rotation.y = k[1]
+		parent.add_child(g)
+		ky.append(g.transform)
+		_kurekci(g, [Transform3D.IDENTITY])
+	DON.gemiler(parent, ky, "kayik_kurek")
 
 
 ## Kadırganın yeri: başı suya (+z), kıçı kıyıya
@@ -531,6 +592,10 @@ static func rowboat(parent: Node3D, p: Vector3, yaw: float) -> Node3D:
 ## Kürekçisi oturağında, kürekleri suda kayıklar (gövde + iki kutu kürek, içinde ayakta mızraklı asker vardı)
 static func kayiklar(parent: Node3D, yerler: Array) -> void:
 	DON.gemiler(parent, yerler, "kayik_kurek")
+	_kurekci(parent, yerler)
+
+
+static func _kurekci(parent: Node3D, yerler: Array) -> void:
 	var items: Array = []
 	for i in yerler.size():
 		items.append([(yerler[i] as Transform3D) * Transform3D(Basis(), Vector3(0, 0.03, 0.02)), {"side": "O", "coat": COATS[i % COATS.size()], "hat": "turban", "arm": "", "pose": "row", "model": ["azap3a", "azap3c"][i % 2]}])

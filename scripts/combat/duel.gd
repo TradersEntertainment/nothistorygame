@@ -230,8 +230,18 @@ func stop(keep_drawn := false) -> void:
 			if is_instance_valid(n):
 				n.visible = true
 		_stowed.clear()
-		player.keep_drawn_blade(sword_pivot, shield_pivot if shield_pivot and is_instance_valid(shield_pivot) else null,
-			[], _hand_back)
+		var kp: Node3D = shield_pivot if shield_pivot and is_instance_valid(shield_pivot) else null
+		var sp := sword_pivot
+		var ke: HandRig = _kilic_el if is_instance_valid(_kilic_el) else null
+		var kk: HandRig = _kalkan_el if kp and is_instance_valid(_kalkan_el) else null
+		var cam := player.camera
+		var tut := _kalkan_tut
+		var eks := _kalkan_eksen
+		player.keep_drawn_blade(sp, kp, [], _hand_back, func():
+			if ke:
+				kilic_kolu(ke, sp, cam)
+			if kk:
+				kalkan_kolu(kk, kp, cam, tut, eks))
 		sword_pivot = null
 		shield_pivot = null
 		_hand_back = false
@@ -1015,14 +1025,18 @@ const SAG_OMUZ := Vector3(0.22, -0.55, 0.15)
 
 
 func _kilic_el_yerles() -> void:
-	if _kilic_el == null or not is_instance_valid(_kilic_el) or not sword_pivot.is_inside_tree():
+	kilic_kolu(_kilic_el, sword_pivot, player.camera)
+
+
+## Dövüşten sonra elde kalan kılıç da kullanır (Player.keep_drawn_blade): kol son vuruşun açısında donup kalıyordu
+static func kilic_kolu(el: HandRig, pivot: Node3D, cam: Camera3D) -> void:
+	if el == null or not is_instance_valid(el) or pivot == null or not pivot.is_inside_tree():
 		return
-	var cam := player.camera
-	var bilek: Vector3 = cam.to_local(sword_pivot.global_transform * Vector3(0, -0.06, 0.04))
+	var bilek: Vector3 = cam.to_local(pivot.global_transform * Vector3(0, -0.06, 0.04))
 	var yon_cam := (SAG_OMUZ - bilek).normalized()
-	var pb := sword_pivot.global_transform.basis
+	var pb := pivot.global_transform.basis
 	var yon := (pb.inverse() * (cam.global_transform.basis * yon_cam)).normalized()
-	_kilic_el.yerlestir(Basis(KILIC_P[0], KILIC_P[1], KILIC_P[2]), yon, Vector3(0, -0.02, 0), 1.0 / 0.62)
+	el.yerlestir(Basis(KILIC_P[0], KILIC_P[1], KILIC_P[2]), yon, Vector3(0, -0.02, 0), 1.0 / 0.62)
 
 
 ## Kalkan (sahibi: "sol eldeki kalkan çok kötü"): model açıkken prosedürel kırmızı/yeşil diskin yerine gerçek kalkan
@@ -1118,18 +1132,21 @@ func _tutamak(sh: Node3D, inst: Node3D) -> Vector3:
 
 
 func _kalkan_el_yerles() -> void:
-	if _kalkan_el == null or not is_instance_valid(_kalkan_el) or shield_pivot == null or not shield_pivot.is_inside_tree():
+	kalkan_kolu(_kalkan_el, shield_pivot, player.camera, _kalkan_tut, _kalkan_eksen)
+
+
+static func kalkan_kolu(el: HandRig, pivot: Node3D, cam: Camera3D, tut: Vector3, eksen: Vector3) -> void:
+	if el == null or not is_instance_valid(el) or pivot == null or not pivot.is_inside_tree():
 		return
-	var cam := player.camera
-	var bilek: Vector3 = cam.to_local(shield_pivot.global_transform * _kalkan_tut)
+	var bilek: Vector3 = cam.to_local(pivot.global_transform * tut)
 	var yon_cam := (SOL_OMUZ - bilek).normalized()
-	var pb := shield_pivot.global_transform.basis
+	var pb := pivot.global_transform.basis
 	var z := (pb.inverse() * (cam.global_transform.basis * yon_cam)).normalized()
 	# Avuç çerçevesi (aynalı, det −1): x serçe parmak yanı = tutamak ekseni boyunca (yatay tutamakta dışa: pivotun −X'i,
 	# bisiklet gidonu gibi; dikey tutamakta aşağı: başparmak yukarı), y el sırtı, z ön kol
-	var x := _kalkan_eksen
+	var x := eksen
 	x = (x - z * z.dot(x)).normalized()
-	_kalkan_el.yerlestir(Basis(x, x.cross(z), z), z, _kalkan_tut, 1.0 / KALKAN_OLCEK)
+	el.yerlestir(Basis(x, x.cross(z), z), z, tut, 1.0 / KALKAN_OLCEK)
 
 
 ## [konum, açı(derece)] kamera uzayında.

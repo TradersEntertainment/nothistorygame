@@ -18,7 +18,23 @@ const PEEK_DOWN := 1.6        # siperin ardında saklanma
 const PEEK_DROP := 1.0        # saklanırken ne kadar çöker (m)
 
 
-static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Dictionary:
+## HIZ: hedefleri ve canlanan sur kalabalığını kararmış ekranda önceden kurar (22 kişi perde açıldıktan sonra tek karede
+## kuruluyordu). Döneni run'a spec["hazir"] olarak verilir. Süre, görünme sırası ve karşılık ateşi run başlayınca işler.
+static func hazirla(scene: Node3D, player: Player, spec: Dictionary) -> Dictionary:
+	var hz := _kur(scene, player, spec)
+	for s: Soldier in hz["men"]:
+		if s.has_meta("peek"):
+			_peek(s, float(s.get_meta("t")))
+	if hz["crowd"]:
+		(hz["crowd"] as WallCrowd).set_process(false)
+	for i in 2:      # kişiler modellerini ilk işlemelerinde giyer: o da karanlıkta olsun
+		await scene.get_tree().process_frame
+		if WaveRunner.gone(scene):
+			break
+	return hz
+
+
+static func _kur(scene: Node3D, player: Player, spec: Dictionary) -> Dictionary:
 	var men: Array = []
 	for r: Dictionary in spec.get("runners", []):
 		var s := _man(scene, r)
@@ -34,13 +50,22 @@ static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Di
 		s.set_meta("t", float(r.get("phase", 0.0)))
 		s.set_meta("peek", true)
 		men.append(s)
-	var ext: Array = (spec.get("targets", []) as Array).filter(func(n): return is_instance_valid(n) and n.visible)
 	var crowd: WallCrowd = null
 	if spec.has("crowd_box"):
 		var avoid: Array = men.map(func(s: Soldier): return s.get_meta("base", s.global_position))
 		crowd = WallCrowd.make(scene, player, spec["crowd_box"], spec.get("crowd_side", "B"), int(spec.get("crowd_cap", 22)),
 			int(player.global_position.x * 10.0), avoid)
+	return {"men": men, "crowd": crowd}
+
+
+static func run(scene: Node3D, hud: Hud, player: Player, spec: Dictionary) -> Dictionary:
+	var hz: Dictionary = spec["hazir"] if spec.has("hazir") else _kur(scene, player, spec)
+	var men: Array = hz["men"]
+	var crowd: WallCrowd = hz["crowd"]
+	var ext: Array = (spec.get("targets", []) as Array).filter(func(n): return is_instance_valid(n) and n.visible)
+	if crowd:
 		ext.append_array(crowd.men)
+		crowd.set_process(true)
 	var was_frozen := player.frozen
 	player.frozen = false
 	var gun := Handgun.new()

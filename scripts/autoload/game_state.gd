@@ -7,6 +7,9 @@ const AUTO_PATH := "user://save_auto.dat"
 const SLOT_PATH := "user://save_%d.dat"
 const SETTINGS_PATH := "user://settings.cfg"
 const SLOTS := 3
+## Eski bir bölüme dönünce ya da başka kayıt yüklenince silinecek oyunun kopyaları ("Yükle" sayfasında yuvaların altında)
+const ONCEKI_PATH := "user://save_onceki_%d.dat"
+const ONCEKI := 3
 ## Oynanabilir en yeni bölüm (gizli Yaratıcı Menüsü ve --chapter=N buna kadar gider).
 const LATEST_CHAPTER := 15
 
@@ -61,8 +64,9 @@ var stats: Dictionary = {}        # kalıcı sayaçlar (fes, selfie, foto, geri 
 ## Bölümün savaş sayaçları (karne): Player her bölüm başında sıfırlar; Duel, Handgun, Gunner, Player artırır
 var combat: Dictionary = {}
 var finals_seen: Dictionary = {}  # görülen final id -> true
-## Vaka Dosyası'ndan bir finale gitmek için geri dönüldü: {"final": id, "step": "Bölüm 9 · ..."}; bölüm başında
-## hatırlatılır, o final (ya da başka biri) görülünce silinir. Oyun sıfırlanınca da kalır (geri dönüş sıfırlar).
+## Vaka Dosyası'ndan bir finale gitmek için geri dönüldü: {"final": id, "step": "Bölüm 9 · ...", "ch": 9}; bölüm başında
+## hatırlatılır, o final (ya da başka biri) görülünce silinir. Oyun sıfırlanınca da kalır (geri dönüş sıfırlar); başlık
+## ekranında ve başka kayıt yüklenince silinir. Bölümün (ch) sonucu gelince "step" boşalır.
 var review_goal: Dictionary = {}
 var settings := {"master": 1.0, "music": 0.8, "sfx": 0.9, "voice": 1.0, "mouse": 1.0, "fullscreen": false,
 	# Görüntü: quality 0 düşük (gölge yok, kontur yok, %70 çözünürlük, az kalabalık) · 1 orta · 2 yüksek
@@ -435,7 +439,26 @@ func gone_text(item: String) -> String:
 	var u := last_use(item)
 	var fmt := "ITEM_GONE_GIVEN" if given_to(item) != "" else "ITEM_GONE_FMT"
 	return TranslationServer.translate(fmt) % [TranslationServer.translate(Items.name_key(item)),
-		TranslationServer.translate("USE_" + u.to_upper()) if u != "" else "—"]
+		use_text(u) if u != "" else "—"]
+
+
+## Eşyanın nereye gittiği (metni USE_<use>). Metni yazılmamış kullanımda ham kod adı ekrana çıkmaz: aynı yeri anlatan
+## yazılı bir metin gösterilir (kişi varsa "kişi (bölüm)").
+const USE_YAKIN := {"nihat_cologne_11": ["USE_NIHAT_LEB_11"], "bureau": ["UI_CH40_TITLE"], "bureau_return": ["UI_CH40_TITLE"],
+	"giust_wound_26": ["SPK_GIUST", "UI_CH26_TITLE"], "tent_24o": ["UI_CH24O_TITLE"]}
+
+
+static func use_text(use: String) -> String:
+	var k := "USE_" + use.to_upper()
+	var t := String(TranslationServer.translate(k))
+	if t != k:
+		return t
+	var parca: Array = (USE_YAKIN.get(use, []) as Array).map(func(a: String) -> String:
+		var s := String(TranslationServer.translate(a))
+		return FinalReview._cap(s.split("—")[-1].strip_edges()) if "—" in s else s)
+	if parca.is_empty():
+		return "—"
+	return parca[0] if parca.size() == 1 else "%s (%s)" % [parca[0], parca[1]]
 
 
 ## Replik varyantı: anahtarın o anki duruma uyan sürümü varsa onu döndürür (Hud.say/bark ve kartlar buradan geçer).
@@ -788,6 +811,7 @@ func _floats(p: Node3D) -> bool:
 
 func reset_run() -> void:
 	_snapshots.clear()
+	_sonraki = {}
 	current_chapter = 1
 	play_time = 0.0
 	flags.clear()
@@ -932,6 +956,7 @@ func snapshot(chapter: int) -> void:
 	else:
 		_snapshots[chapter] = {"flags": flags.duplicate(true), "telsiz_bag": telsiz_bag, "paradox": paradox,
 			"bag": bag.duplicate(), "outcomes": chapter_outcomes.duplicate(), "scene": ""}
+	_sonraki = {}      # sıradaki bölüm açıldı: kayıt artık onun başıdır
 	_autosave.call_deferred(chapter)
 
 
@@ -958,6 +983,15 @@ func diff(key: String) -> float:
 ## olaydan önce günceller; bırakma olayı onu kapatınca burada yeniden basılı yapılır.
 const TOGGLE_ACTIONS := ["sprint", "gun_aim"]
 var _toggled := {}
+var _toggle_basili := {}      # tuş ya da tetik o an basılı mı: yalnız yeni basış çevirir
+
+
+## Açık kalan aç/kapa eylemlerini bırakır (tüfek ele alınırken, ayar kapatılınca)
+func toggle_birak(eylemler: Array = TOGGLE_ACTIONS) -> void:
+	for a: String in eylemler:
+		if _toggled.get(a, false) and InputMap.has_action(a):
+			Input.action_release(a)
+		_toggled[a] = false
 
 
 func _toggle_hold(event: InputEvent) -> void:
@@ -966,8 +1000,14 @@ func _toggle_hold(event: InputEvent) -> void:
 	for a: String in TOGGLE_ACTIONS:
 		if not InputMap.has_action(a) or not event.is_action(a) or event.is_echo():
 			continue
-		if event.is_pressed():
+		# Kolun tetiği eksendir: çekilirken her küçük değişim yeni bir "basılı" olayıdır, nişan açılıp kapanıyordu
+		var once: bool = _toggle_basili.get(a, false)
+		var simdi := event.is_pressed()
+		if event is InputEventJoypadMotion:
+			simdi = absf((event as InputEventJoypadMotion).axis_value) >= (0.3 if once else 0.5)
+		if simdi and not once:
 			_toggled[a] = not _toggled.get(a, false)
+		_toggle_basili[a] = simdi
 		if _toggled.get(a, false):
 			Input.action_press(a)
 		else:
@@ -980,18 +1020,55 @@ func _saving_disabled() -> bool:
 	return autotest or shots_dir != "" or _cli_tamper
 
 
+## Yaratıcı Menüsü'nden açılan deneme koşusu: hikâyenin otomatik kaydına ("Devam et") yazmaz; yuvaya elle kaydedilebilir.
+## Başlık ekranına dönünce ya da bir kayıt yüklenince biter.
+var deneme_kosusu := false
+
+
 func _autosave(chapter: int) -> void:
 	var scene := get_tree().current_scene
 	if scene != null and _snapshots.has(chapter):
 		_snapshots[chapter]["scene"] = scene.scene_file_path
-	if not _saving_disabled():
+	if not _saving_disabled() and not deneme_kosusu:
 		_write(AUTO_PATH, run_data())
 
 
-## Bu oyunun kaydı: bütün bölüm başları, şimdiki bölüm, süre ve tarih.
+## Bu oyunun kaydı: bütün bölüm başları, şimdiki bölüm, süre ve tarih. Bölüm bittiyse sıradakinin başı ("sonraki") ve
+## açık dünyada yolda olunduğu ("yol") da yazılır: otomatik kayıt da elle kaydedilen yuva da biten bölümün başına dönmez.
 func run_data() -> Dictionary:
-	return {"version": 1, "chapter": current_chapter, "snapshots": _snapshots.duplicate(true),
+	var d := {"version": 1, "chapter": current_chapter, "snapshots": _snapshots.duplicate(true),
 		"play_time": play_time, "date": Time.get_datetime_string_from_system(false, true)}
+	if not _sonraki.is_empty():
+		d["sonraki"] = _sonraki.duplicate(true)
+	var y: Dictionary = yol_gd().durum()
+	if not y.is_empty():
+		d["yol"] = y
+	return d
+
+
+## Biten bölümün ardından gelen bölüm ve o anki durum (_sonraki_yaz doldurur, bölüm açılınca snapshot boşaltır)
+var _sonraki := {}
+## Son yazılan bölüm sonucu ve hangi sahnede yazıldığı (yolun tablosu buna bakar): {"yol", "id"}
+var son_sonuc := {}
+var _yol_aday := ""      # sıradaki bölüm olarak istenen sahne: anket ve "Geri" change_scene'i ikinci kez çağırınca işaret kaybolmasın
+var _yol_betik: GDScript
+
+
+## Açık dünya: görevden göreve oyuncunun kendi gittiği yolun yönetmeni (scripts/acikdunya/yol.gd; hepsi static işlev)
+func yol_gd() -> GDScript:
+	if _yol_betik == null:
+		_yol_betik = load("res://scripts/acikdunya/yol.gd")
+	return _yol_betik
+
+
+## Oyuncu göreve vardı: otomatik kayıttan yol parçası kalkar, "Devam Et" bölümü kendi başından açar
+func yol_kaydi_sil() -> void:
+	if _saving_disabled() or deneme_kosusu:
+		return
+	var d := read_auto()
+	if d.has("yol") and int(d.get("chapter", -1)) == current_chapter:
+		d.erase("yol")
+		_write(AUTO_PATH, d)
 
 
 ## Kayıt önce geçici dosyaya yazılır, sonra yerine taşınır; eski kayıt .bak olarak kalır. Yazım ortasında oyun
@@ -1023,8 +1100,9 @@ func read_auto() -> Dictionary:
 	return read_save(AUTO_PATH)
 
 
+## 1..SLOTS yuvalar; ardından gelenler (SLOTS + 1 ..) geri dönmeden önceki oyunların kopyaları
 func read_slot(i: int) -> Dictionary:
-	return read_save(SLOT_PATH % i)
+	return read_save(SLOT_PATH % i if i <= SLOTS else ONCEKI_PATH % (i - SLOTS))
 
 
 func save_slot(i: int) -> void:
@@ -1032,37 +1110,126 @@ func save_slot(i: int) -> void:
 		_write(SLOT_PATH % i, run_data())
 
 
+## a kaydındaki her bölüm başı (ve varsa sıradaki bölümü) b'de de aynen var mı: varsa a silinince ilerleme kaybolmaz.
+static func _icinde(a: Dictionary, b: Dictionary) -> bool:
+	if not (a.get("sonraki", {}) as Dictionary).is_empty() and var_to_str(a["sonraki"]) != var_to_str(b.get("sonraki", {})):
+		return false
+	var bs: Dictionary = b["snapshots"]
+	for k in (a["snapshots"] as Dictionary).keys():
+		if not bs.has(k) or var_to_str(a["snapshots"][k]) != var_to_str(bs[k]):
+			return false
+	return true
+
+
+## Otomatik kayıttaki oyun, yüklenen oyunda (kalan) olmayan bölümler taşıyorsa üzerine yazılmadan önce ayrı dosyaya
+## kopyalanır. Eskiden 25. bölümden 4'e yalnız bakıp çıkan oyuncunun 5-25'i hemen ve sessizce siliniyordu. Yer dolunca
+## saklananların en az ilerlemişi gider: küçük geri dönüşler uzun oyunun kopyasını ezmez.
+func _onceki_yedekle(kalan: Dictionary) -> void:
+	if _saving_disabled():
+		return
+	var eski := read_auto()
+	if eski.is_empty() or _icinde(eski, kalan):
+		return
+	var yer := 1
+	var en_az := INF
+	for i in range(1, ONCEKI + 1):
+		var d := read_save(ONCEKI_PATH % i)
+		var ile := -1.0                         # boş yer, ya da yeni kopyanın zaten içerdiği oyun: önce o kullanılır
+		if not d.is_empty():
+			if _icinde(eski, d):
+				return
+			if not _icinde(d, eski):
+				ile = play_order(int(d["chapter"]))
+		if ile < en_az:
+			en_az = ile
+			yer = i
+	_write(ONCEKI_PATH % yer, eski)
+
+
 ## Sahne değişiyor: yeni bölümün HUD'u kurulana kadar duraklatma menüsü açılmaz (açılırsa yeni bölüm
 ## duraklatılmış başlar ve oyun donmuş görünür). Hud._ready sıfırlar.
 var changing := false
+## Akış şeması ekranda ve sıradaki bölüm açık (Hud.show_flowchart açar, change_scene kapatır)
+var sema_bekliyor := false
+## Şemadan çıkış isteği: "cik" (Q, duraklatmada Çıkış, pencereyi kapatma) ya da "menu" (Ana menü). Sıradaki sahneyi yalnız
+## bölümün "next" dalı bilir: şema "next" döner, change_scene o yolu otomatik kayda yazıp sahneyi açmadan çıkar.
+var cikista_kaydet := ""
+
+
+func sema_ac(on: bool) -> void:
+	sema_bekliyor = on
+	get_tree().auto_accept_quit = not on and not playtest_on()      # pencere kapatılırken de önce kayıt yazılsın
+
+
+## Bölüm bitti: otomatik kayda sıradaki bölümün başı da yazılır (yol ve o anki durum). Sıradaki bölüm açılınca kendi kaydı
+## bunun yerine geçer; ondan önce çıkılırsa (şemada "Çık", yüklenirken kapanma) "Devam Et" bitirilen bölümün başını değil
+## sıradakini açar. Eski kayıtlarda bu alan yoktur, eskisi gibi açılırlar.
+func _sonraki_yaz(path: String) -> void:
+	var ad := path.get_file().get_basename()
+	if _saving_disabled() or deneme_kosusu or not ad.begins_with("chapter") or ad in ["chapter0", "chapter1"] \
+			or not ResourceLoader.exists(path):
+		return
+	_sonraki = {"path": path, "flags": flags.duplicate(true), "telsiz_bag": telsiz_bag, "paradox": paradox,
+		"bag": bag.duplicate(), "outcomes": chapter_outcomes.duplicate(),
+		"chapter": Siege.BUREAU if path == Siege.PROLOGUE and not flags.get("siege_bureau_done", false) else ad.to_int()}
+	_write(AUTO_PATH, run_data())
+
+
+func _semadan_cik(path: String, jump: bool) -> void:
+	var nasil := cikista_kaydet
+	cikista_kaydet = ""
+	if nasil == "menu":
+		skip_title = false
+		change_scene("res://scenes/chapter1.tscn")
+	elif not await quit_game():
+		change_scene(path, jump)      # oyun testi kartında "Geri": oyun sıradaki bölümle sürer
 
 
 ## Sahne değişimi tek kapıdan: duraklatma kalkar, zaman ölçeği ve ses durumu sıfırlanır, üst üste çağrı yok sayılır.
 func change_scene(path: String, jump := true) -> void:
 	if changing or _pt_survey_busy:
 		return
+	if sema_bekliyor:
+		sema_ac(false)
+		if jump:                      # "Bölümü yeniden oyna", geri dönüş ve kayıt yükleme jump = false ile gelir
+			_sonraki_yaz(path)
+			_yol_aday = path
+	if cikista_kaydet != "":
+		_semadan_cik(path, jump)
+		return
 	# Oyun testi: bölüm bittiyse (sonucu yazıldı) sıradaki sahneden önce kısa anket; sonra bölüm kaydı kapanır
 	if playtest_on() and not _pt_seg.is_empty() and _pt_seg.has("outcome") and not _pt_seg.has("survey"):
 		_pt_survey_then(path, jump)
 		return
 	_pt_close("done" if _pt_seg.has("outcome") else "left")
+	# Açık dünya: bu geçişi oyuncu kendisi yürüyecekse sahne şimdi değişmez (yol.gd; satırı yoksa bugünkü geçiş)
+	if _yol_aday == path and yol_gd().basla(get_tree().current_scene, path):
+		_yol_aday = ""
+		return
+	_yol_aday = ""
+	yol_gd().degisiyor(path)
 	pending_jump = {}
 	if jump:
 		var from := Siege.jump_from_label()
 		var to := Siege.jump_label(path)
 		if from != "" and to != "" and from != to:
 			var back: bool = flags.get("siege_done", false) and path == Siege.return_path()
+			# Tutuklu (11.1) ayrıldığı ana değil Büro'nun Bekleme Salonu'na döner: "Sizi alıyorum" (Siege.jump_label)
+			var donus := "UI_JUMP_CAP_IN" if Siege.tutuklu() else "UI_JUMP_CAP_RETURN"
 			pending_jump = {"from": from, "to": to, "caption": TranslationServer.translate(
-				"UI_JUMP_CAP_RETURN" if back else "UI_JUMP_CAP_%d" % (1 + absi(hash(path)) % 4))}
+				donus if back else "UI_JUMP_CAP_%d" % (1 + absi(hash(path)) % 4))}
 	# Sahne değişince bayrak kendiliğinden iner (yeni sahnede Hud yoksa da: yoksa sonraki her değişim yutulurdu)
 	if get_tree().has_signal("scene_changed") and not get_tree().is_connected("scene_changed", _on_scene_changed):
 		get_tree().connect("scene_changed", _on_scene_changed)
 	changing = true
+	_yerlesme_bitir()
 	get_tree().paused = false
+	Audio.hold(false)             # menü açıkken sahne değiştiyse müzik ve ortam sesi durdurulmuş kalmasın
 	Engine.time_scale = 1.0
 	Audio.voice_space("outdoor")
 	LoadingScreen.olcum_ac("sahne", true)       # G19: YUKLEMEAUDIT (yalnız ölçüm kipinde)
 	if autotest or shots_dir != "" or DisplayServer.get_name() == "headless" or not ResourceLoader.exists(path):
+		yol_gd().sahne_bosaliyor()
 		get_tree().change_scene_to_file.call_deferred(path)
 		_unlock_after_change()
 	else:
@@ -1093,6 +1260,7 @@ func _change_with_loader(path: String) -> void:
 	# Hud'a ve bölüm yönetmenine (Edirne) sesleniyordu (yüzlerce hata; Windows'ta "bölümün başına dön" ve "kaldığım
 	# yerden devam et" çökmesi). Silinmiş nesnenin bekleyen işi uyanınca sessizce düşer.
 	var t_bos := Time.get_ticks_msec()
+	yol_gd().sahne_bosaliyor()
 	get_tree().unload_current_scene()
 	LoadingScreen.olcum_bosalt(Time.get_ticks_msec() - t_bos)
 	await get_tree().process_frame
@@ -1133,6 +1301,7 @@ func _show_loader(on: bool, path := "") -> void:
 			LoadingScreen.current = null
 		var old := _loader
 		_loader = null
+		old.gecikme_bitti()
 		for c in old.get_children():
 			if c is CanvasItem:
 				old.create_tween().tween_property(c, "modulate:a", 0.0, 0.35)
@@ -1143,14 +1312,8 @@ func _show_loader(on: bool, path := "") -> void:
 ## perde. Otomatik test/çekim/başsızda yalnız kurulum kapsamı ve ölçüm açılır. perde=false: beyaz kararmalı yerlerde
 ## (13, 26) koyu perde açılmaz, yalnız nabız (kapsam). Çağıran kurulum bitince kurulum_perdesi_kapat()'ı çağırır.
 func kurulum_perdesi_ac(path: String, evre: String, perde := true, oyuncu: Node = null) -> void:
-	LoadingScreen.olcum_ac(evre, false)
-	LoadingScreen.kurulum_basla(evre)
-	# Yutulan girdi Input tekil durumunu yine günceller (is_action_just_pressed): oyuncu kurulum bitene + 2 kare donuk
-	_kurulum_oyuncu = null
-	if oyuncu != null and is_instance_valid(oyuncu) and not bool(oyuncu.get("frozen")):
-		oyuncu.set("frozen", true)
-		_kurulum_oyuncu = oyuncu
-	if not perde or autotest or shots_dir != "" or DisplayServer.get_name() == "headless" or _loader != null:
+	_kurulum_ac(evre, oyuncu)
+	if not perde or not _perde_olur() or _loader != null:
 		return
 	_show_loader(true, path)
 	# Perde bir kez hemen çizilir (bekleme yok): kurulum bu karede başlar
@@ -1167,19 +1330,91 @@ func kurulum_perdesi_ac(path: String, evre: String, perde := true, oyuncu: Node 
 	_kurulum_perdeli = true
 
 
+## Bekleyebilen çağıran için (await): perde kurulumdan iki kare önce kurulur, yerleşimi ve çizimi o karelerde yapılır
+## (ertelenmiş kuyruk; kurulumun ortasında işlenmez). Yalnız PERDE_GEC'ten uzun süren kurulumda belirir. Testte, çekimde ve
+## açılış perdesi hâlâ dururken beklemeden döner. Ekran karartılmışken çağrılır.
+const PERDE_GEC := 600
+
+func kurulum_perdesi_bekle(path: String, evre: String, oyuncu: Node = null) -> void:
+	_kurulum_ac(evre, oyuncu)
+	if not _perde_olur() or _loader != null:
+		return
+	_show_loader(true, path)
+	_loader.gecik(PERDE_GEC)
+	_kurulum_perdeli = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _perde_olur() -> bool:
+	return not (autotest or shots_dir != "" or DisplayServer.get_name() == "headless")
+
+
+func _kurulum_ac(evre: String, oyuncu: Node) -> void:
+	# Önceki kurulumun perdesi daha kalkmadıysa bu kurulum onu devralır
+	_yerlesme += 1
+	LoadingScreen.yerlesiyor = false
+	if _yerlesen != null and _yerlesen == _loader:
+		_kurulum_perdeli = true
+	_yerlesen = null
+	LoadingScreen.olcum_ac(evre, false)
+	LoadingScreen.kurulum_basla(evre)
+	# Yutulan girdi Input tekil durumunu yine günceller (is_action_just_pressed): oyuncu kurulum bitene + 2 kare donuk
+	_kurulum_oyuncu = null
+	if oyuncu != null and is_instance_valid(oyuncu) and not bool(oyuncu.get("frozen")):
+		oyuncu.set("frozen", true)
+		_kurulum_oyuncu = oyuncu
+
+
 var _kurulum_perdeli := false
 var _kurulum_oyuncu: Node = null
 
 
+## Perde açıldıysa kişiler giyinip süs yerleşene kadar kalır (_yerlesme_bekle); `await` eden çağıran o ana dek bekler,
+## etmeyen sürer. Testte ve çekimde beklemeden döner.
 func kurulum_perdesi_kapat() -> void:
 	LoadingScreen.kurulum_bitir()
 	LoadingScreen.olcum_kapat()
-	if _kurulum_perdeli:
-		_kurulum_perdeli = false
-		_show_loader(false)
 	if _kurulum_oyuncu != null:
 		_kurulum_coz(_kurulum_oyuncu)
 		_kurulum_oyuncu = null
+	if _kurulum_perdeli:
+		_kurulum_perdeli = false
+		await _yerlesme_bekle(_loader)
+	elif _loader == null:
+		_yerlesme_bekle(null)      # perdesiz (beyaz) kararma: yalnız nabız sürer
+
+
+## Kişilerin modeli ilk _process'te (GDeri._kur), süs ve yürüyen halk iki fizik karesi sonra (Dressing.auto) kurulur:
+## kurulumun en ağır kareleri perdenin dışında kalıyordu. En az 3, en çok YERLESME_KARE kare.
+const YERLESME_KARE := 8
+var _yerlesme := 0
+var _yerlesen: LoadingScreen
+
+func _yerlesme_bekle(perde: LoadingScreen) -> void:
+	_yerlesme += 1
+	var ben := _yerlesme
+	_yerlesen = perde
+	LoadingScreen.yerlesiyor = true
+	for k in YERLESME_KARE:
+		await get_tree().process_frame
+		if ben != _yerlesme:
+			return            # yeni bir kurulum ya da sahne değişimi perdeyi devraldı
+		if k >= 2 and not _yerlesmedi():
+			break
+	_yerlesme_bitir()
+
+
+func _yerlesmedi() -> bool:
+	return LoadingScreen.is_suren() or load("res://scripts/npc/g_deri.gd").giyinen_var()
+
+
+func _yerlesme_bitir() -> void:
+	_yerlesme += 1
+	LoadingScreen.yerlesiyor = false
+	if _yerlesen != null and _yerlesen == _loader:
+		_show_loader(false)
+	_yerlesen = null
 
 
 ## Çağıranı bekletmeden: iki kare sonra oyuncu çözülür (kurulumdan önce donuk değilse ve hâlâ donuksa)
@@ -1193,10 +1428,20 @@ func _kurulum_coz(oyuncu: Node) -> void:
 func _on_scene_changed() -> void:
 	changing = false
 	if _loader != null:
+		load("res://scripts/npc/onden_liste.gd").yukle(get_tree().current_scene)      # bölüm ortasında ilk görünecek kişilerin modelleri perde altında
 		# Yeni bölüm kendi kararmasından açılır: bir iki kare sonra perde kalkar
 		await get_tree().process_frame
 		await get_tree().process_frame
-		_show_loader(false)
+		# Dünyasını ilk karelerde kuran bölümde (44b) kişiler daha giyinmemiş, süs yerleşmemiş olabilir: en çok 4 kare daha
+		var k := 0
+		while k < 4 and not changing and _yerlesmedi():
+			LoadingScreen.yerlesiyor = true
+			await get_tree().process_frame
+			k += 1
+		if k > 0:
+			LoadingScreen.yerlesiyor = false
+		if not changing:      # bu arada yeni bir sahne değişimi başladıysa perde onundur
+			_show_loader(false)
 
 
 ## Akış şemasındaki "Tekrar oyna": aynı bölüm yükleme perdesiyle baştan açılır (bölüm kendi başlangıç kaydına döner,
@@ -1206,17 +1451,25 @@ func replay_scene() -> void:
 	change_scene(sc.scene_file_path if sc and sc.scene_file_path != "" else "res://scenes/chapter1.tscn", false)
 
 
-## Kayıttan bir bölümün başına döner (chapter = -1: kayıttaki son bölüm).
-func load_run(data: Dictionary, chapter := -1) -> void:
+## Kayıttan bir bölümün başına döner (chapter = -1: kayıttaki son bölüm). deneme: Yaratıcı Menüsü'nün denemesi sürüyor
+## (otomatik kayda yazılmaz, yedek de gerekmez).
+func load_run(data: Dictionary, chapter := -1, deneme := false) -> void:
 	if changing:
 		return
-	change_scene(prepare_load(data, chapter), false)
+	deneme_kosusu = deneme
+	review_goal = {}                  # başka oyunun hedefi
+	var yol := prepare_load(data, chapter)
+	if not deneme:
+		_onceki_yedekle({"snapshots": _snapshots, "sonraki": data.get("sonraki", {}) if chapter < 0 else {}})
+	change_scene(yol, false)
 
 
 ## load_run'ın durum kısmı (sahne değiştirmeden; tests/siege_snap.gd de kullanır): bölüme kadarki kayıtları kurar,
 ## açılacak sahneyi döner.
 func prepare_load(data: Dictionary, chapter := -1) -> String:
 	var snaps: Dictionary = data["snapshots"]
+	var sonraki: Dictionary = data.get("sonraki", {}) if chapter < 0 else {}
+	yol_gd().durum_yukle(data.get("yol", {}) if chapter < 0 else {})      # yolda kaydedildiyse oyuncu dinlendiği yerde uyanır
 	if chapter < 0:
 		chapter = int(data["chapter"])
 	elif play_order(chapter) <= play_order(int(data.get("chapter", 0))):
@@ -1227,6 +1480,14 @@ func prepare_load(data: Dictionary, chapter := -1) -> String:
 			_snapshots[int(k)] = (snaps[k] as Dictionary).duplicate(true)
 	play_time = float(data.get("play_time", 0.0))
 	current_chapter = chapter
+	if not sonraki.is_empty() and ResourceLoader.exists(String(sonraki["path"])):
+		# Bölüm bitince çıkılmıştı: durum o anki hâliyle kurulur, sıradaki bölüm açılınca kendi kaydını alır
+		flags = (sonraki["flags"] as Dictionary).duplicate(true)
+		telsiz_bag = int(sonraki["telsiz_bag"])
+		paradox = int(sonraki["paradox"])
+		bag.assign(sonraki["bag"])
+		chapter_outcomes = (sonraki["outcomes"] as Dictionary).duplicate()
+		return String(sonraki["path"])
 	if chapter <= 1 or not _snapshots.has(chapter):
 		skip_title = true
 		return "res://scenes/chapter1.tscn"
@@ -1244,7 +1505,25 @@ func prepare_load(data: Dictionary, chapter := -1) -> String:
 
 ## Bu oyunun içinden bir bölümün başına dön (duraklatma menüsü).
 func rewind_to(chapter: int) -> void:
-	load_run(run_data(), chapter)
+	var hedef := review_goal          # Vaka Dosyası'ndan seçilen hedef geri dönüşte kalır
+	load_run(run_data(), chapter, deneme_kosusu)
+	review_goal = hedef
+
+
+## Hikâye kaydı tutmayan sahneler: açılıştaki gedik (Bölüm 0) ve Sonsuz Kuşatma. current_chapter orada 1'dir.
+func kayitsiz_sahne() -> String:
+	var sc := get_tree().current_scene
+	var ad := sc.scene_file_path.get_file().get_basename() if sc else ""
+	return ad if ad in ["arena", "chapter0"] else ""
+
+
+## Duraklatma menüsündeki "Bölümün başına dön". Kayıtsız sahne kendi başından açılır: rewind_to(1) garajı açıyor,
+## Sonsuz Kuşatma'dan dönünce hikâyenin otomatik kaydını da boş koşuyla eziyordu.
+func restart_chapter() -> void:
+	if kayitsiz_sahne() != "":
+		replay_scene()
+	else:
+		rewind_to(current_chapter)
 
 
 func reached_chapters(data: Dictionary) -> Array[int]:
@@ -1322,7 +1601,9 @@ func set_setting(key: String, value: Variant) -> void:
 	settings[key] = value
 	if key == "difficulty":
 		en_dusuk_zorluk = mini(en_dusuk_zorluk, int(value))
-	apply_settings()
+	if key == "toggle_hold" and not bool(value):
+		toggle_birak()
+	apply_settings(key == "quality")      # HIZ: ses, fare, yazı ayarı bütün sahnenin güneş ve ortamlarını yeniden kurmaz
 	if _saving_disabled():
 		return
 	var cfg := ConfigFile.new()
@@ -1363,10 +1644,12 @@ func rebind(action: String, keycode: int) -> void:
 	var k: Dictionary = settings["keys"]
 	k[action] = keycode
 	set_setting("keys", k)
+	pad_changed.emit(pad)      # ekranda duran istem yeni tuş adıyla yazılsın
 
 
 func reset_keys() -> void:
 	set_setting("keys", {})
+	pad_changed.emit(pad)
 
 
 ## Grafik kalitesi: gölgeler ve 3B çözünürlük hemen, kalabalık bir sonraki sahnede.
@@ -1444,10 +1727,10 @@ static func version_text() -> String:
 	return FileAccess.get_file_as_string("res://VERSION").strip_edges()
 
 
-func apply_settings() -> void:
+func apply_settings(kalite := true) -> void:
 	# Oyun testi açıkken pencere kapatma beklenir (çıkış kartı); kapalıyken motor her zamanki gibi hemen kapatır
 	if is_inside_tree():
-		get_tree().auto_accept_quit = not playtest_on()
+		get_tree().auto_accept_quit = not playtest_on() and not sema_bekliyor
 	var vbus := AudioServer.get_bus_index("Voice")
 	for i in AudioServer.get_bus_effect_count(vbus):
 		var e := AudioServer.get_bus_effect(vbus, i)
@@ -1467,7 +1750,8 @@ func apply_settings() -> void:
 			DisplayServer.window_set_mode(want)
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(settings["vsync"]) else DisplayServer.VSYNC_DISABLED)
 	if is_inside_tree():
-		_apply_quality()
+		if kalite:
+			_apply_quality()
 		get_tree().root.content_scale_factor = clampf(float(settings.get("ui_scale", 1.0)), 0.85, 1.25)
 	_apply_keys()
 	FpsOverlay.show_overlay(self, bool(settings["fps"]))
@@ -1478,7 +1762,10 @@ func set_outcome(chapter: int, outcome_id: String) -> void:
 	if not _pt_seg.is_empty():
 		_pt_seg["outcome"] = outcome_id
 	chapter_outcomes[chapter] = outcome_id
+	son_sonuc = {"yol": get_tree().current_scene.scene_file_path if get_tree().current_scene else "", "id": outcome_id}
 	seen_outcomes[outcome_id] = true
+	if int(review_goal.get("ch", -1)) == chapter:
+		review_goal["step"] = ""      # söylediği karar verildi: hatırlatma kutusunda yalnız final kalır
 	_save_meta()
 
 
@@ -1667,6 +1954,7 @@ func playtest_clip_text() -> Array:
 ## Oyundan çıkış (menüdeki "Çık" ve pencereyi kapatma). Oyun testi açıksa ve gönderilmemiş cevap varsa önce "Kopyala /
 ## Çık / Geri" kartı. true: çıkılıyor; false: oyuncu "Geri" dedi (menü yeniden açılır).
 func quit_game() -> bool:
+	yol_gd().kaydet()             # yolda çıkılıyorsa sıradaki bölümün başı son eşyalarla yazılır
 	if playtest_pending() and not _pt_send_open:
 		_pt_send_open = true
 		var was_paused := get_tree().paused
@@ -1705,7 +1993,10 @@ func _pt_survey_then(path: String, jump: bool) -> void:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
-		if get_tree().auto_accept_quit:
+		if sema_bekliyor and cikista_kaydet == "":
+			cikista_kaydet = "cik"      # şema bir sonraki karede görür; ikinci kapatma beklemeden çıkar
+		elif get_tree().auto_accept_quit:
+			yol_gd().kaydet()
 			_pt_close("quit")           # motor kendisi kapatır
 		elif _pt_send_open:
 			_pt_close("quit")           # kart açıkken ikinci kapatma: beklemeden çık
@@ -1997,20 +2288,75 @@ func key_hint(k: String) -> String:
 ## _PAD sürümü yazılmış metinler önce gelir (tr_pad); bu, sürümü olmayan ~140 ipucu içindir. Sıra önemli: hareket
 ## tuşları (A/D, W, S) Boşluk → A çevirisinden önce; tek başına "A"/"D" çevrilmez (İngilizce "A fork!" gibi).
 const _PAD_RULES := [
+	["G ya da sağ tık|G or right click", "RT"],      # eşya kullanma: tek tek çevrilince "RT ya da LT" çıkıyordu
 	["W/S/A/D|WASD", "L"], ["A ?/ ?D|A-D|A ya da D|A or D", "L◀▶"], ["W-S", "L▲▼"], ["W'yi", "çubuğu"], ["W", "L▲"],
 	["S", "L▼"], ["Fare|Mouse", "R"],
 	["Sol tık|sol tık|Left-click|left-click|Left click|left click", "RT"],
 	["Sağ tık|sağ tık|Right-click|right-click|Right click|right click", "LT"],
-	["Space|SPACE|Boşluk|BOŞLUK|Enter", "A"], ["Shift", "L3"], ["Ctrl|CTRL|C", "LT"], ["E'yi", "X'i"], ["E", "X"], ["F", "B"],
+	["Space|SPACE|Boşluk|BOŞLUK|Enter(?! the)", "A"], ["Shift", "L3"], ["Ctrl|CTRL|C", "LT"], ["E'yi", "X'i"], ["E", "X"], ["F", "B"],
 	["G", "RT"],
 	["Tab", "Y"], ["Esc", "Start"],
 ]
 var _pad_res: Array = []
+## Yazıda etkileşim tuşunu anlatan E. Dokunulmayanlar: kılıç talimindeki bitirici (sword_finish, tuşu sabit: "sendeleyince E",
+## "D + E"), sözü geçen sabit tuşlar ("E / Boşluk / Tık") ve foto/kum kamerasının Q/E'si.
+const _E_KALIP := "(?<![^\\s(\\[·:,/])(?<!Q/)(?<!D \\+ )(?<!sendeleyince )(?<!yerdeyken )(?<!then )(?!E / (?:Boşluk|Space))E(?=$|[\\s)\\]·:,!/'’.])"
+## Atanabilir tuşların yazıdaki yeri: [eylem, varsayılan ad, kalıp]. Kalıplar dar tutulur, aynı harf sabit bir tuşu da
+## anlatabiliyor: akış şemasındaki "[R] Yeniden oyna", kılıcın F'si, "E / Boşluk / Tık" ve dalışın C'si değişmez.
+const _TUS_KALIP := [
+	["interact", "E", _E_KALIP],
+	["move_right", "D", r"(?:(?<=[\s(·:,/+]A[/-])|(?<=^A[/-])|(?<=[\s(]A / )|(?<=^A / )|(?<=[\s(]A ya da )|(?<=[\s(]A or ))D(?=$|[\s)·:,!.])"],
+	["move_left", "A", r"(?<![^\s(\[·:,/+])A(?=(?: ?[/-] ?| ya da | or )[D\x{E001}](?:$|[\s)·:,!.]))"],
+	["move_forward", "W", r"(?<![^\s(\[·:,/])W(?=\)|-S| ile | basılı|'yi|: )|(?:(?<=hold )|(?<=with )|(?<=release )|(?<=go of ))W(?=$|[\s)·,.:])"],
+	["move_back", "S", r"(?<=\x{E003}-)S(?=:)|(?<![^\s(\[·:,/])S(?= ile in|: in|: climb| to climb)"],
+	["jump", "Space", r"(?<![^\s(\[·:,/])(?<! / )(?:Boşluk|BOŞLUK|Space|SPACE)(?! / )(?=$|[\s)\]·:,!.])"],
+	["sprint", "Shift", r"(?<![^\s(\[·:,/])Shift(?=$|[\s)\]·:,!.])"],
+	["dive", "Ctrl", r"(?<![^\s(\[·:,/])(?:Ctrl|CTRL)(?=$|[\s)\]·:,!.])"],
+	["bag", "Tab", r"(?<![^\s(\[·:,/])Tab(?=$|[\s)\]·:,!.])"],
+	["red_button", "R", r"(?<=\[)R(?=\] (?:basılı|hold))|(?<!\S)R(?= \((?:basılı|3 sn|hold))"],
+	["fez", "H", r"(?<=\[)H(?=\])|(?<!\S)H(?=: fe[sz])"],
+	["kick", "F", r"(?<=\[)F(?=\])|(?<=· )F(?=:? (?:geri|reject))"],
+	["outfit", "V", r"(?<!\S)V(?=: (?:kendine|look))"],
+	["map", "M", r"(?<!\S)M(?=: (?:harita|map|kapat|close))"],
+	["use_item", "G", r"(?<=/)G(?=: | ile at)|(?<=\()G(?= ya da sağ tık| or right click)"],
+	["gun_reload", "R", r"(?:(?<=Doldur: )|(?<=Reload: )|(?<=ortadayken )|(?<=press ))R(?=$|\s)"],
+]
+var _tus_res: Array = []
+
+
+## Klavyede tuşu değiştirilen eylemler yazıda yeni adıyla görünür. İki tuş yer değiştirdiyse (E ↔ R) biri ötekini
+## ezmesin diye önce yer tutucu konur, adlar sonra yazılır.
+func _atanmis_tuslar(t: String) -> String:
+	if (settings["keys"] as Dictionary).is_empty():
+		return t
+	if _tus_res.is_empty():
+		for r: Array in _TUS_KALIP:
+			_tus_res.append(RegEx.create_from_string(r[2]))
+	var tek := true      # WASD'nin dört harfi (tablodaki 3, 2, 4, 1); uzun adlar arasına çizgi girer: "Up/Left/Down/Right"
+	for i in [3, 2, 4, 1]:
+		tek = tek and key_name(_TUS_KALIP[i][0]).length() == 1
+	t = t.replace("WASD", ("" if tek else "/").join(["\uE003", "\uE002", "\uE004", "\uE001"]))
+	t = t.replace("W/S/A/D", "\uE003/\uE004/\uE002/\uE001")
+	for i in _TUS_KALIP.size():
+		if key_name(_TUS_KALIP[i][0]) != _TUS_KALIP[i][1]:
+			t = (_tus_res[i] as RegEx).sub(t, String.chr(0xE000 + i), true)
+	for i in _TUS_KALIP.size():
+		t = t.replace(String.chr(0xE000 + i), key_name(_TUS_KALIP[i][0]))
+	return t
+
+
+## Kontrol satırı (alttaki kart, duraklatma menüsü): kolda _PAD sürümü, klavyede atanmış tuş adlarıyla.
+func tus_satiri(key: String) -> String:
+	var t := tr_pad(key)
+	return t if pad else _atanmis_tuslar(t)
 
 
 func pad_text(t: String) -> String:
-	if not pad or t == "":
+	if t == "":
 		return t
+	if not pad:
+		return _atanmis_tuslar(t)      # "[E]", "(E)", "E basılı", "yeşildeyken Boşluk", "[R] basılı tut"…
+	t = t.replace("[F]", "[RT]")      # köşeli [F] ışığı yakan tekme tuşu: kolda RT (düz F kılıç tekmesi: B)
 	if _pad_res.is_empty():
 		for r: Array in _PAD_RULES:
 			var re := RegEx.new()
@@ -2019,6 +2365,11 @@ func pad_text(t: String) -> String:
 	for pr: Array in _pad_res:
 		t = (pr[0] as RegEx).sub(t, "$1" + pr[1], true)
 	return t
+
+
+## İstem satırı (Hud.set_prompt)
+func istem_text(t: String) -> String:
+	return pad_text(t)
 
 
 ## Tuş adı geçen metin: kol kullanılıyorsa ANAHTAR_PAD sürümü (varsa), yoksa klavye metni.
@@ -2044,6 +2395,8 @@ func combat_add(key: String, n := 1) -> void:
 
 func bump_stat(key: String, n := 1, max_mode := false) -> void:
 	var v := int(stats.get(key, 0))
+	if max_mode and v >= n and stats.has(key):
+		return      # HIZ: rekor değişmedi: aynı dosya diske yeniden yazılmaz
 	stats[key] = maxi(v, n) if max_mode else v + n
 	_save_meta()
 

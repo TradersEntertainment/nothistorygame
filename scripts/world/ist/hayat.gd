@@ -133,7 +133,8 @@ func _kur() -> void:
 	(K["duman"] as IstHayatKatman).gorunum(IstHayatMesh.puf(), _sh("ist_duman"), 0.0, 800.0, 3200)
 	(K["bez"] as IstHayatKatman).gorunum(IstHayatMesh.bez(), _sh("ist_bez"), 0.0, 900.0, 900)
 	(K["kutu"] as IstHayatKatman).gorunum(IstHayatMesh.kutu(), _std(false), 0.0, 420.0, 3500)
-	(K["cadir"] as IstHayatKatman).gorunum(IstHayatMesh.cadir(), _std(false), 0.0, 1800.0, 1200)
+	(K["cadir"] as IstHayatKatman).gorunum(IstHayatMesh.cadir(), _std(false), 0.0, 120.0, 60)["yakin"] = true      # gölgeli bez çadır
+	(K["cadir"] as IstHayatKatman).gorunum(IstHayatMesh.cadir(), _std(false), 120.0, 1800.0, 1200)
 	if gece:
 		var qm := QuadMesh.new()
 		qm.size = Vector2(0.5, 0.8)

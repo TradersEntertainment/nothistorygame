@@ -39,7 +39,7 @@ var _konan: MultiMeshInstance3D        # korkulukta ve istifte duran martılar
 var _siper := {"phase": "idle", "t": 0.0, "dur": 1.0e9, "at": -100.0}
 var _dedi := {}                        # bu bölümde söylenmiş replikler
 var _dosemede := false                 # son gülle köprünün döşemesine düştü
-var _yatik := {}                       # köprü bölümü → döşemesine düşen gülle sayısı
+var _yatik := {}                       # köprü bölümü → isabetten sonra döşemesine düşen gülle sayısı
 var _catlaklar: Array[MeshInstance3D] = []
 var _catlak_yer: Node3D                # topçunun eğilip baktığı yer
 var _sepet: Node3D
@@ -150,7 +150,7 @@ func _build() -> void:
 	# Martılar: korkuluk dikmelerine ve fıçı istifine konmuş, su üstünde dönen
 	load("res://scripts/level/gulls.gd").make(self, Vector3(-16.0, 0, 34.0), 8, 20.0, 15.0, 181)
 	_konan = load("res://scripts/level/gulls.gd").konan(self, [[Vector3(-2.15, DECK_Y + 0.955, BRIDGE_Z0 + SEC_LEN * 5 + 0.06), -1.2], [Vector3(2.15, DECK_Y + 0.955, BRIDGE_Z0 + SEC_LEN * 3 + 0.06), 0.9],
-		[Vector3(-5.86, kum_y(-6.0, -5.0) + 2.62, -5.0), 0.3]], 181)
+		[Vector3(-5.86, kum_y(-6.0, -5.0) + 2.2, -5.0), 0.3]], 181)
 	bridge_gun = Node3D.new()
 	bridge_gun.position = Vector3(0, DECK_Y, BRIDGE_Z0 + SEC_LEN * (SECTIONS - 1))
 	add_child(bridge_gun)
@@ -313,7 +313,9 @@ func _surdan_dustu(delta: float) -> void:
 	player.global_position = gun.position + Vector3(0, 0.05, 1.7)
 	player.face(bridge_gun.global_position + Vector3(0, 1.0, 0))
 	await hud.fade_to(0.0, 0.5)
-	player.frozen = false
+	# Kararma açılırken E ile nişana geçtiyse kilit topun: burada çözülürse nişan ve uçuş boyunca W/A/S/D onu da yürütürdü
+	if not gun_crew._aiming and not gun_crew.state in ["fly", "done"]:
+		player.frozen = false
 
 
 ## Küçük Bizans topu: elle doldurma ve nişan (CannonCrew). Barut, tapa, tokmak yürüyüş yolunda.
@@ -478,8 +480,10 @@ static func _catlak_serit(st: SurfaceTool, xf: Transform3D, l: Array) -> void:
 				st.add_vertex(xf * Vector3(v.x, v.y, float(k[3])))
 
 
-## Gülle köprünün döşemesine indi (hedef uçtaki top: ıska sayılır). Suya düşmüş gibi köpük fışkırmaz: kıymık savrulur, o bölüm
-## biraz yatar. Suya inmiş bölümde altı zaten su; askerlerin ve topun durduğu son iki bölüm yatmaz.
+## Gülle köprünün döşemesine indi (hedef uçtaki top: ıska sayılır). Suya düşmüş gibi köpük fışkırmaz: kıymık savrulur, gülle
+## sekip köprünün yanında suya iner. Hiç isabet yokken o bölüm batıp çıkar ve doğrulur: sonunda usta "Bugün köprüye bir şey
+## olmadı" der, köprü fotoğrafta sağlam durur. İsabetten sonra yatık kalır. Suya inmiş bölümde altı zaten su; askerlerin ve
+## topun durduğu son iki bölüm yatmaz.
 func _dosemeye_dustu(p: Vector3) -> bool:
 	_dosemede = absf(p.x) < 2.3 and p.z > BRIDGE_Z0 and p.z < BRIDGE_Z0 + SEC_LEN * SECTIONS
 	if not _dosemede:
@@ -495,16 +499,39 @@ func _dosemeye_dustu(p: Vector3) -> bool:
 	Vfx.water_ring(self, p, 0.03, 0.8, 3.6, 1.6, 0.5)
 	Audio.sfx("explosion_small", -8.0, 1.2)
 	Audio.sfx("wood_creak", -4.0, 0.85)
+	var yan := 1.0 if p.x > -1.0 else -1.0      # ortaya düşen sağa: solunda suyu mazgalın dişi kapatıyor
+	_gulle_seker(yer, yan, 0.0 if i >= SECTIONS - 2 else 4.0)
 	if i >= SECTIONS - 2:
 		_askerler_irkil()
 		return true
-	_yatik[i] = int(_yatik.get(i, 0)) + 1
-	var tw := create_tween().set_parallel()
-	tw.tween_property(s, "position:y", -0.09 * _yatik[i], 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(s, "rotation:z", 0.075 * _yatik[i] * (-1.0 if p.x > 0.0 else 1.0), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if hits == 0:
+		var sal := create_tween()
+		sal.tween_property(s, "position:y", -0.2, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		sal.parallel().tween_property(s, "rotation:z", -0.1 * yan, 0.2).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		sal.tween_property(s, "position:y", 0.0, 2.0).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+		sal.parallel().tween_property(s, "rotation:z", 0.0, 2.4).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
+	else:
+		_yatik[i] = int(_yatik.get(i, 0)) + 1
+		var tw := create_tween().set_parallel()
+		tw.tween_property(s, "position:y", -0.09 * _yatik[i], 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(s, "rotation:z", -0.075 * _yatik[i] * yan, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if i in [5, 3]:      # korkuluğuna konmuş martı kaçtı (yatan bölümün üstünde havada kalmasın)
 		_konan.multimesh.set_instance_transform(0 if i == 5 else 1, Transform3D(Basis.from_scale(Vector3.ONE * 0.001), Vector3(0, -5.0, 0)))
 	return true
+
+
+## Döşemeden seken gülle korkuluğun üstünden aşar, köprünün yanında suya iner (dosya notu: "gülleleri suya düştü")
+func _gulle_seker(o: Vector3, yan: float, ileri: float) -> void:
+	var v := Vector3(yan * 3.4, 6.2, -ileri)
+	var sure := (v.y + sqrt(v.y * v.y + 2.0 * CannonCrew.G * o.y)) / CannonCrew.G
+	var g: Node3D = gun_crew._ball_node(self, 0.2, Color("2a2624"))
+	g.position = o
+	var tw := g.create_tween()
+	tw.tween_method(func(t: float) -> void: g.position = gun_crew._ball_at(o, v, t), 0.0, sure, sure)
+	tw.tween_callback(func() -> void:
+		DON.su_sutunu(self, Vector3(g.position.x, 0.03, g.position.z), 3.5)
+		Audio.sfx("splash", -9.0, 1.15)
+		g.queue_free())
 
 
 static var _kiymik_ag: ArrayMesh

@@ -117,6 +117,8 @@ var _hinv := Basis()     # Head küresel dinlenme yönelimi⁻¹ (model uzayı �
 var _bas_i := -1         # Head kemiği
 var _yama: MeshInstance3D = null            # G35: ağız yaması (yoksa null: eski ağız)
 var _yama_h := PackedFloat32Array()         # hedef şekil ağırlıkları
+static var SAKIN_AGIZ := not OS.has_environment("AGIZ_SAKIN0")
+var _kare_ort := 0.0167                    # son karelerin ortalama süresi (ağız penceresi buna göre genişler)
 var _yama_ar: Array = []                     # şekil başına dudak aralığı (Yama.Veri.ARALIK)
 var _yama_cene: Array = Yama.Veri.CENE       # şekil başına çene payı (Yama.cene_tablo)
 var _yama_w := PackedFloat32Array()         # şimdiki
@@ -400,10 +402,25 @@ func _hedefler(dt: float) -> Dictionary:
 			var kn := _konum_suz(str(r[3]), float(r[1]), dt)
 			ag = LipSync.poz(r[0], kn)
 			ek = LipSync.poz_ek(r[0], kn)
+			# 25 Aralık (sahibi: "baloncuklarda karakterler çok titriyor"): ağız saniyede 6-7 kez tam açılıp kapanıyordu; 25-30
+			# karede bir açılış 2-3 kareye düşüyor, titreme okunuyordu. Poz sesin iki yanındaki anlarla karışır (gecikmesiz);
+			# kare hızı düştükçe pencere genişler. m/b/p'de pencere yarıya iner: dudak yine kapanır. AGIZ_SAKIN0=1: eski
+			_kare_ort = lerpf(_kare_ort, clampf(dt, 0.004, 0.1), 0.08)
+			var pn := 0.0
+			if SAKIN_AGIZ and not sinirsiz:
+				pn = clampf(0.030 + (_kare_ort - 0.0167) * 1.0, 0.026, 0.060) * (1.0 - 0.5 * clampf(ek.y, 0.0, 1.0))
+				ag = ag * 0.5 + (LipSync.poz(r[0], maxf(kn - pn, 0.0)) + LipSync.poz(r[0], kn + pn)) * 0.25
+				ek = ek * 0.5 + (LipSync.poz_ek(r[0], maxf(kn - pn, 0.0)) + LipSync.poz_ek(r[0], kn + pn)) * 0.25
 			if _yama:
 				if not (r[0] as Dictionary).has("harf"):         # ş/s ve y ayrımı için metin bir kez hizalanır
 					LipSync.harf_ayir(r[0], TranslationServer.translate(str(r[3])))
-				_yama_h = Yol.agirlik(r[0], _yama_ar, kn, _yama_uz())
+				var uz := _yama_uz()
+				_yama_h = Yol.agirlik(r[0], _yama_ar, kn, uz)
+				if pn > 0.0:
+					var y1 := Yol.agirlik(r[0], _yama_ar, maxf(kn - pn, 0.0), uz)
+					var y2 := Yol.agirlik(r[0], _yama_ar, kn + pn, uz)
+					for i in _yama_h.size():
+						_yama_h[i] = _yama_h[i] * 0.5 + (y1[i] + y2[i]) * 0.25
 			_vizem = true
 			son_kaynak = r[2]
 			son_konum = kn

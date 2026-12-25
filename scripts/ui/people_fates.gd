@@ -257,11 +257,42 @@ static func _logged(item: String, use: String) -> bool:
 	return false
 
 
-## Bir kişinin satırı: "Lağımcıbaşı Kasım — 21'de sorguda sana güvendi · 26'da ..."
+## Metinler bölümü iç dosya adıyla yazıyor ("22o'da ...", "in 22o, ..."); oyuncu o numaraları hiçbir ekranda görmüyor,
+## sade sayılar da başka bölümü gösteriyor. Numara çıkarılır, sona Eşyaların Akıbeti'ndeki gibi bölümün adı yazılır:
+## "kule yanarken son ustayı Hüseyin indirdi (Kule)". Numarasız metin olduğu gibi kalır.
+const _NO_KALIP := "(?:^| )(?:in (\\d{1,2}[A-Za-z]?)(?=[ ,:]|$)|(\\d{1,2}[A-Za-z]?)'[dt][ea](?= ))"
+static var _no_re: RegEx
+
+
+static func _adim(s: String) -> String:
+	var t := String(TranslationServer.translate(s))
+	if _no_re == null:
+		_no_re = RegEx.create_from_string(_NO_KALIP)
+	var m := _no_re.search(t)
+	if m == null:
+		return t
+	var ad := _bolum_adi(m.get_string(1) + m.get_string(2))
+	if ad == "":
+		return t
+	t = (t.substr(0, m.get_start()) + t.substr(m.get_end())).strip_edges().trim_prefix(",").strip_edges()
+	return "%s (%s)" % [t, ad]
+
+
+## "22o" → "Kule", "42" → "Talim": bölüm başlığının numarasız hâli
+static func _bolum_adi(kod: String) -> String:
+	var u := kod.to_upper()
+	for k: String in ["UI_CH%s_TITLE" % u, "UI_CH%sB_TITLE" % u, "UI_CH%d_TITLE" % u.to_int()]:
+		var t := String(TranslationServer.translate(k))
+		if t != k:
+			return FinalReview._cap(t.split("—")[-1].get_slice(" (", 0).strip_edges())
+	return ""
+
+
+## Bir kişinin satırı: "Lağımcıbaşı Kasım — sorguda sana güvendi (Lağım) · zindandan çıktı ... (Şafak)"
 static func line(p: Dictionary) -> String:
 	var parts: Array = []
 	for s: String in p["steps"]:
-		parts.append(TranslationServer.translate(s))
+		parts.append(_adim(s))
 	return "%s — %s" % [TranslationServer.translate(p["name"]), " · ".join(parts)]
 
 

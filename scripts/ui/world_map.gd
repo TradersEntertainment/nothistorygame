@@ -197,7 +197,7 @@ func _draw() -> void:
 			seen += 1
 	var info := tr("UI_MAP_FOUND") % [seen, _marks.size()]
 	draw_string(_font, Vector2(46, vs.y - 26), info, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(PAPER, 0.85))
-	var hint := tr("UI_MAP_HINT_PAD" if GameState.pad else "UI_MAP_HINT")
+	var hint: String = GameState.tus_satiri("UI_MAP_HINT")
 	var hs := _font.get_string_size(hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
 	draw_string(_font, Vector2(vs.x - 46 - hs.x, vs.y - 26), hint, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(PAPER, 0.7))
 

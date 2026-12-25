@@ -71,9 +71,20 @@ static func malzeme() -> ShaderMaterial:
 ## Yöre paleti (tablo: YORELER). Paylaşılan malzemeye yazılır: bölüm kurulurken çağrılır.
 static func yore(ad: String, sahip: Node = null, ek := {}) -> void:
 	if sahip != null:
-		sahip.tree_exiting.connect(func() -> void: yore("trakya"), CONNECT_ONE_SHOT)
+		_cikista(sahip, func() -> void: yore("trakya"))
 	_yore_uygula(ad)
 	ayarla(ek)
+
+
+## Sahip ağaçtan çıkınca bir kez temizler. Dünya sıradaki bölüme emanetle taşınıyorsa (acikdunya/emanet.gd) temizlik bekler
+const Emanet := preload("res://scripts/acikdunya/emanet.gd")
+static func _cikista(sahip: Node, temizle: Callable) -> void:
+	var bitti := [false]
+	sahip.tree_exiting.connect(func() -> void:
+		if bitti[0] or Emanet.tasinir(sahip):
+			return
+		bitti[0] = true
+		temizle.call())
 
 
 static func _yore_uygula(ad: String) -> void:
@@ -209,7 +220,7 @@ static func asinma_baslat(sahip: Node, alan: Rect2, m_px := 0.5, mat: ShaderMate
 	var a := {"img": img, "alan": alan, "px": Vector2(w / alan.size.x, h / alan.size.y), "mat": mat if mat else malzeme()}
 	if sahip:
 		var mm: ShaderMaterial = a["mat"]
-		sahip.tree_exiting.connect(func() -> void: mm.set_shader_parameter("asinma_acik", 0.0), CONNECT_ONE_SHOT)
+		_cikista(sahip, func() -> void: mm.set_shader_parameter("asinma_acik", 0.0))
 	return a
 
 
@@ -632,7 +643,8 @@ class Ortu extends Node3D:
 	var renk: Callable
 	var ayar := {}
 	var _mm := {}                   # tur -> MultiMesh
-	var _hucre := {}                # Vector2i -> {tur: PackedFloat32Array} (her örnek 17 float: 16 + sıra)
+	var _hucre := {}                # Vector2i -> {tur: [örnekler (16 float), sıralar]}; sıraya göre küçükten büyüğe, boş tür yazılmaz
+	var _tamam := false             # etkin hücrelerin hepsi kurulu (merkez değişene dek yeniden aranmaz)
 	var _etkin: Array = []          # şu an çizilen hücreler
 	var _merkez := Vector2i(1 << 30, 0)
 	var _kirli := false
@@ -762,15 +774,18 @@ class Ortu extends Node3D:
 					_etkin.append(k)
 			_etkin.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return (a - m).length_squared() < (b - m).length_squared())
 			_kirli = true
+			_tamam = false
 		# kare başına en çok 3 yeni hücre (takılma yok)
 		var yeni := 0
-		for k: Vector2i in _etkin:
-			if not _hucre.has(k):
-				_hucre[k] = _hucre_kur(k)
-				_kirli = true
-				yeni += 1
-				if yeni >= 3:
-					break
+		if not _tamam:
+			for k: Vector2i in _etkin:
+				if not _hucre.has(k):
+					_hucre[k] = _sirala(_hucre_kur(k))
+					_kirli = true
+					yeni += 1
+					if yeni >= 3:
+						break
+			_tamam = yeni == 0
 		if _kirli and (yeni == 0 or _hucre.size() < 6 or Engine.get_process_frames() % 8 == 0):
 			_kirli = false
 			_doldur(m)
@@ -779,6 +794,27 @@ class Ortu extends Node3D:
 			for k: Vector2i in _hucre.keys():
 				if (k - m).length() > n * 2.5:
 					_hucre.erase(k)
+
+	## Hücrenin örnekleri seyrelme sırasına dizilir: _doldur her türden tek parça keser (örnek örnek kopyalamaz)
+	func _sirala(ham: Dictionary) -> Dictionary:
+		var out := {}
+		for t: String in ham:
+			var a: PackedFloat32Array = ham[t]
+			var c := a.size() / 17
+			if c == 0:
+				continue
+			var ad := PackedVector2Array()
+			for i in c:
+				ad.append(Vector2(a[i * 17 + 16], i))
+			ad.sort()
+			var ornek := PackedFloat32Array()
+			var sira := PackedFloat32Array()
+			for v in ad:
+				var i := int(v.y)
+				ornek.append_array(a.slice(i * 17, i * 17 + 16))
+				sira.append(v.x)
+			out[t] = [ornek, sira]
+		return out
 
 	func _doldur(m: Vector2i) -> void:
 		var buf := {}
@@ -793,17 +829,22 @@ class Ortu extends Node3D:
 			var dd := (Vector2(k - m)).length() * HUCRE
 			# uzaklığa göre seyrelme: 13 m'ye kadar tam, 48 m'de %8 (sıra < pay)
 			var pay := 1.0 if dd < 13.0 else lerpf(0.3, 0.08, clampf((dd - 13.0) / 35.0, 0.0, 1.0))
-			for t: String in TURLER + _mtur:
-				var a: PackedFloat32Array = h.get(t, PackedFloat32Array())
+			for t: String in h:
 				var tp := pay if t == "ot" else minf(1.0, pay * 2.5) if t != "birikinti" else 1.0
 				if MODEL.has(t):
 					tp = minf(1.0, pay * float(MODEL[t][3]))
-				var c := a.size() / 17
-				for i in c:
-					if a[i * 17 + 16] >= tp:
-						continue
-					buf[t].append_array(a.slice(i * 17, i * 17 + 16))
-					say[t] += 1
+				var sira: PackedFloat32Array = h[t][1]
+				var c := sira.size()
+				var n := c if sira[c - 1] < tp else sira.bsearch(tp)
+				# bsearch 32 bit karşılaştırır: sınırdaki örnek eski kuralla (sıra < pay, 64 bit) kesilir
+				while n > 0 and sira[n - 1] >= tp:
+					n -= 1
+				while n < c and sira[n] < tp:
+					n += 1
+				if n == 0:
+					continue
+				buf[t].append_array(h[t][0] if n == c else h[t][0].slice(0, n * 16))
+				say[t] += n
 		for t: String in TURLER:
 			var mm: MultiMesh = _mm[t]
 			mm.instance_count = 0

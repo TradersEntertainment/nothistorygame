@@ -345,7 +345,7 @@ static func koy_evi_ag(tip: int) -> ArrayMesh:
 	var koyu := Color("241c16")
 	match tip:
 		0:
-			kutu.call(Vector3(7.2, 2.6, 5.0), Vector3(0, -0.7, 0), tas)
+			kutu.call(Vector3(7.2, 5.6, 5.0), Vector3(0, -2.2, 0), tas)      # temel yamaçta aşağıya iner (altından gök görünüyordu)
 			kutu.call(Vector3(7.0, 2.3, 4.8), Vector3(0, 1.7, 0), siva)
 			kutu.call(Vector3(7.1, 0.16, 4.9), Vector3(0, 1.75, 0), ah)
 			cati.call(8.3, 6.1, 2.8, 1.75, kir, 2.2)
@@ -356,7 +356,7 @@ static func koy_evi_ag(tip: int) -> ArrayMesh:
 				kutu.call(Vector3(0.4, 0.86, 0.1), Vector3(x - 0.6, 1.65, 2.44), ah)
 				kutu.call(Vector3(0.4, 0.86, 0.1), Vector3(x + 0.6, 1.65, 2.44), ah)
 		1:
-			kutu.call(Vector3(6.6, 4.4, 5.4), Vector3(0, 0.2, 0), tas)
+			kutu.call(Vector3(6.6, 7.4, 5.4), Vector3(0, -1.3, 0), tas)
 			kutu.call(Vector3(6.6, 2.5, 6.3), Vector3(0, 3.65, 0.45), siva.lightened(0.08))
 			kutu.call(Vector3(6.75, 0.2, 6.45), Vector3(0, 2.45, 0.45), ah)
 			kutu.call(Vector3(6.7, 0.14, 6.4), Vector3(0, 4.0, 0.45), ah)
@@ -370,7 +370,7 @@ static func koy_evi_ag(tip: int) -> ArrayMesh:
 				kutu.call(Vector3(0.34, 1.06, 0.1), Vector3(x - 0.54, 3.3, 3.64), ah)
 				kutu.call(Vector3(0.34, 1.06, 0.1), Vector3(x + 0.54, 3.3, 3.64), ah)
 		_:
-			kutu.call(Vector3(5.6, 2.8, 4.0), Vector3(0, 0.1, 0), tas.darkened(0.08))
+			kutu.call(Vector3(5.6, 5.8, 4.0), Vector3(0, -1.4, 0), tas.darkened(0.08))
 			kutu.call(Vector3(5.5, 0.8, 3.9), Vector3(0, 1.8, 0), ah.lightened(0.15))
 			cati.call(6.8, 5.4, 2.0, 2.3, Color("9a8450"), 0.9)
 			kutu.call(Vector3(1.6, 1.8, 0.12), Vector3(0.0, 0.9, 2.02), koyu)
@@ -785,7 +785,13 @@ static func bahar_agaci(v: int) -> ArrayMesh:
 		else:
 			boru.call(p, m, r, (r + re) * 0.5, kenar, renk)
 		boru.call(m, e, (r + re) * 0.5, re, kenar, renk)
-		if k >= 4:      # tomurcuk
+		if v >= 3 and k >= 3:      # erik, badem: yaprak gelmeden açan çiçek
+			for i in 5:
+				var q := p.lerp(e, rn.randf()) + (sars.call(0.09) as Vector3)
+				var u := (sars.call(1.0) as Vector3).normalized() * rn.randf_range(0.05, 0.1)
+				var w := (sars.call(1.0) as Vector3).normalized() * rn.randf_range(0.05, 0.1)
+				ucgen.call(q - u, q + w, q + u, Vector3.UP, (Color("e6d6d2") if v == 3 else Color("dfbfc4")).darkened(rn.randf_range(0.0, 0.16)))
+		elif k >= 4:      # tomurcuk
 			for i in 2:
 				var q := m.lerp(e, 0.35 + 0.65 * i) + (sars.call(0.05) as Vector3)
 				var u := (sars.call(1.0) as Vector3).normalized() * rn.randf_range(0.035, 0.07)
@@ -822,10 +828,9 @@ static func bahar_malzeme() -> StandardMaterial3D:
 ## Mart kırının ağaçları: yer yer koru olan yapraksız meşe/karaağaç, köy bahçesinde ve yol boyunda çiçekte erik ve badem, böğürtlen
 ## çalısı. aday: () -> Vector3 (y yok sayılır); h: zemin; oran: [meşe, meyve, çalı]
 static func bahar_koru(parent: Node3D, adet: int, aday: Callable, yasak: Array, h: Callable, oran: Array, tohum: int) -> void:
-	var BitkiKit := load("res://scripts/level/bitki_kit.gd")
 	var rn := RandomNumberGenerator.new()
 	rn.seed = tohum
-	var ag: Array = [bahar_agaci(0), bahar_agaci(1), bahar_agaci(2), BitkiKit.agac("erik", 1), BitkiKit.agac("badem", 1), BitkiKit.agac("cali", 1)]
+	var ag: Array = [bahar_agaci(0), bahar_agaci(1), bahar_agaci(2), bahar_agaci(3), bahar_agaci(4), load("res://scripts/level/bitki_kit.gd").agac("cali", 1)]
 	var xf := [[], [], [], [], [], []]
 	var rk := [[], [], [], [], [], []]
 	var dikili: Array = []
@@ -847,16 +852,86 @@ static func bahar_koru(parent: Node3D, adet: int, aday: Callable, yasak: Array, 
 			continue
 		dikili.append(Vector3(p.x, p.z, ara))
 		p.y = float(h.call(p.x, p.z)) - 0.05
-		var s := rn.randf_range(0.78, 1.25) if t < 3 else (rn.randf_range(0.8, 1.1) if t < 5 else rn.randf_range(0.7, 1.4))
+		var s := rn.randf_range(0.78, 1.25) if t < 3 else (rn.randf_range(0.5, 0.72) if t < 5 else rn.randf_range(0.7, 1.4))
 		(xf[t] as Array).append(Transform3D(Basis.from_euler(Vector3(rn.randf_range(-0.05, 0.05), rn.randf() * TAU, rn.randf_range(-0.05, 0.05))) * Basis.from_scale(Vector3(s * rn.randf_range(0.9, 1.12), s, s * rn.randf_range(0.9, 1.12))), p))
 		var ton := rn.randf_range(0.95, 1.15)
 		(rk[t] as Array).append(Color(ton, ton * rn.randf_range(0.95, 1.0), ton * rn.randf_range(0.9, 1.0)))
 	for t in 6:
 		if not (xf[t] as Array).is_empty():
-			Scenery.scatter(parent, ag[t], xf[t], rk[t], bahar_malzeme() if t < 3 else null).set_meta("no_walk", true)
+			Scenery.scatter(parent, ag[t], xf[t], rk[t], bahar_malzeme() if t < 5 else null).set_meta("no_walk", true)
 
 
 static var _leke_renkli: StandardMaterial3D
+
+
+static var _kum_mat: StandardMaterial3D
+
+
+## Yere dökülmüş kuru kum, kireç: tepesi yuvarlak, eteği incelerek taşa karışan yığın; bir yanından kürek kürek alınmış
+## (Moloz.dolgu çatlak toprak dokusunda ve kenarı köşeli kesik duruyordu). pos: dipteki orta nokta.
+static func kum_yigini(parent: Node3D, pos: Vector3, r: float, h: float, col: Color, tohum := 5) -> MeshInstance3D:
+	if _kum_mat == null:
+		var im := Image.create(128, 128, true, Image.FORMAT_RGB8)
+		var rt := RandomNumberGenerator.new()
+		rt.seed = 77
+		for y in 128:
+			for x in 128:
+				var t := rt.randf()
+				var g := 0.93 + 0.07 * rt.randf() if t < 0.86 else (0.72 + 0.14 * rt.randf() if t < 0.97 else 0.58)
+				im.set_pixel(x, y, Color(g, g, g * 0.985))
+		im.generate_mipmaps()
+		_kum_mat = StandardMaterial3D.new()
+		_kum_mat.albedo_texture = ImageTexture.create_from_image(im)
+		_kum_mat.uv1_triplanar = true
+		_kum_mat.uv1_scale = Vector3.ONE * 1.6
+		_kum_mat.vertex_color_use_as_albedo = true
+		_kum_mat.vertex_color_is_srgb = true
+		_kum_mat.roughness = 1.0
+		_kum_mat.metallic_specular = 0.05
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.frequency = 1.0
+	var ka := float(tohum % 7) * 0.9      # alınan yan
+	var oy := Vector2(cos(ka), sin(ka)) * r * 0.52
+	var yuk := func(x: float, z: float) -> float:
+		var u := minf(Vector2(x, z).length() / r, 1.0)
+		var a := atan2(z, x)
+		var y := h * (0.5 * (1.0 - smoothstep(0.0, 1.0, u)) + 0.5 * pow(1.0 - u, 1.5) * (1.0 - 0.25 * exp(-u * u * 60.0)))
+		y *= 1.0 + 0.16 * nz.get_noise_2d(cos(a) * 1.9 + 4.0, sin(a) * 1.9)      # akma dilleri
+		var o := (Vector2(x, z) - oy).length() / (r * 0.34)
+		y -= h * 0.3 * exp(-o * o * 1.6) * (1.0 - smoothstep(0.75, 1.0, u))
+		return y + (1.0 - u) * u * 4.0 * (nz.get_noise_2d(x * 3.1, z * 3.1) * 0.035 + nz.get_noise_2d(x * 8.0, z * 8.0) * 0.012)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var H := 18
+	var S := 56
+	for i in H + 1:
+		for k in S + 1:
+			var a := TAU * k / S
+			var kf := 1.0 + 0.2 * nz.get_noise_2d(cos(a) * 1.4 + 9.0, sin(a) * 1.4) + 0.07 * nz.get_noise_2d(cos(a) * 5.0, sin(a) * 5.0 + 3.0)
+			var u := float(i) / H
+			var x := cos(a) * u * r
+			var z := sin(a) * u * r
+			var e := r * 0.03
+			st.set_normal(Vector3(yuk.call(x - e, z) - yuk.call(x + e, z), 2.0 * e, yuk.call(x, z - e) - yuk.call(x, z + e)).normalized())
+			var o := (Vector2(x, z) - oy).length() / (r * 0.34)
+			var nem := 0.2 * exp(-o * o) + 0.16 * maxf(0.0, nz.get_noise_2d(x * 1.3 + 30.0, z * 1.3))      # kazılan yan nemli, koyu
+			st.set_color(col.darkened(nem).lightened(0.08 * maxf(0.0, nz.get_noise_2d(x * 4.0, z * 4.0 + 50.0))))
+			st.add_vertex(Vector3(x * kf, (yuk.call(x, z) as float) - (0.012 if i == H else 0.0), z * kf))
+	for i in H:
+		for k in S:
+			var a := i * (S + 1) + k
+			var c := a + S + 1
+			for q: int in [a, c, c + 1, a, c + 1, a + 1]:
+				st.add_index(q)
+	var mi := MeshInstance3D.new()
+	mi.name = "Kum_Yigini"
+	mi.mesh = st.commit()
+	mi.material_override = _kum_mat
+	mi.position = pos
+	mi.set_meta("no_walk", true)
+	parent.add_child(mi)
+	return mi
 
 
 ## Birçok yumuşak leke tek ağda (tek çizim). l: [[orta, Vector2 boy, renk (saydamlığıyla), yaw], …]
@@ -889,3 +964,81 @@ static func lekeler(parent: Node3D, l: Array) -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("no_walk", true)
 	parent.add_child(mi)
+
+
+## Ufku çeviren sırtlar: yüksekliği dalgalı, üstünde tarla parselleri, nadas ve koru lekeleri (ufukta kesik kesik düz yeşil toplar
+## duruyordu). İç kenarı taban yüksekliğinde arazinin altına girer. yuk: en alçak ve en yüksek sırt
+static func sirtlar(parent: Node3D, merkez: Vector3, r0: float, r1: float, taban: float, yuk: Vector2, tohum: int) -> void:
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.frequency = 0.0042
+	nz.fractal_octaves = 3
+	var parsel := FastNoiseLite.new()
+	parsel.seed = tohum + 1
+	parsel.noise_type = FastNoiseLite.TYPE_CELLULAR
+	parsel.cellular_return_type = FastNoiseLite.RETURN_CELL_VALUE
+	parsel.frequency = 0.013
+	var N := 220
+	var M := 12
+	var g: Array = []
+	for j in M + 1:
+		var s: Array = []
+		for i in N + 1:
+			var a := TAU * float(i % N) / N
+			var r := lerpf(r0, r1, float(j) / M)
+			var p := merkez + Vector3(cos(a) * r, 0, sin(a) * r)
+			var tepe := lerpf(yuk.x, yuk.y, clampf(0.5 + 1.05 * nz.get_noise_2d(p.x * 0.8, p.z * 0.8), 0.0, 1.35)) + 16.0 * nz.get_noise_2d(p.x * 2.3 + 90.0, p.z * 2.3)
+			p.y = taban + (tepe - taban) * pow(sin(minf(1.0, float(j) / M * 1.25) * PI * 0.5), 0.9) + nz.get_noise_2d(p.x * 5.0 + 300.0, p.z * 5.0) * 5.0
+			s.append(p)
+		g.append(s)
+	var renk := func(p: Vector3) -> Color:
+		var k := parsel.get_noise_2d(p.x, p.z) * 0.5 + 0.5
+		var c: Color = [Color("6c7a42"), Color("7d7a4c"), Color("85724e"), Color("5f7038"), Color("77804a"), Color("8a7c56")][clampi(int(k * 6.0), 0, 5)]
+		c = c.lerp(Color("565a38"), smoothstep(0.08, 0.26, nz.get_noise_2d(p.x * 3.0 - 700.0, p.z * 3.0)) * 0.75)      # koru
+		return c.darkened(0.08 + 0.1 * nz.get_noise_2d(p.x * 9.0, p.z * 9.0))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in M:
+		for i in N:
+			var a: Vector3 = g[j][i]
+			var b: Vector3 = g[j][i + 1]
+			var c: Vector3 = g[j + 1][i + 1]
+			var d: Vector3 = g[j + 1][i]
+			var l: Array = [a, b, c, a, c, d]
+			if (b - a).cross(c - a).y > 0.0:
+				l = [a, c, b, a, d, c]
+			for p: Vector3 in l:
+				st.set_color(renk.call(p))
+				st.add_vertex(p)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "UfukSirt"
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 1.0
+	m.metallic_specular = 0.0
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("no_walk", true)
+	parent.add_child(mi)
+	# Sırtta tek tük ve öbek öbek ağaç: ufuk çizgisi cetvel gibi kalmasın
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum + 2
+	var xf: Array = []
+	for i in 5200:
+		if xf.size() >= 760:
+			break
+		var j := rn.randi_range(3, M)
+		var p: Vector3 = (g[j][rn.randi() % N] as Vector3)
+		if nz.get_noise_2d(p.x * 3.0 - 700.0, p.z * 3.0) < 0.1 and rn.randf() < 0.97:      # koru öbekleri; arada tek tük
+			continue
+		var b := rn.randf_range(3.0, 5.2)
+		xf.append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU) * Basis.from_scale(Vector3(b * 1.5, b, b * 1.4)), p + Vector3(rn.randf_range(-7, 7), b * 0.1, rn.randf_range(-7, 7))))
+	var rk: Array = []
+	for i in xf.size():
+		rk.append(Color("4a4832").lerp(Color("5e553c"), rn.randf()))
+	var mm := Scenery.scatter(parent, Moloz.kiriklar()[1], xf, rk, LowPoly.vertex_color_material())
+	mm.name = "UfukKoru"
+	mm.set_meta("no_walk", true)

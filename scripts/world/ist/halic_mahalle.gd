@@ -434,7 +434,9 @@ static func build_ceneviz(host: Node3D, k: float, lod: int) -> void:
 		K.blk(root, Vector3(1.6, 1.2, 1.4), Vector3(cx + 1.0, 0.8, cz), Color("857a60"), "rubble")
 		# Çökmüş çatı kirişleri (duvardan duvara eğik, yarı çökmüş) - görsel; kısa
 		for j in 4:
-			Props.box(root, Vector3(0.22, 0.22, 5.5), Vector3(cx - w * 0.5 + 1.8 + j * 3.5, 3.6 - j * 0.35, cz + d * 0.5 - 3.2), K.TIMBER_D, Vector3(32 + j * 4, 0, 0))
+			# Üst ucu arka duvara dayalı, alt ucu döşemede (eğim tersti: üst uçlar odanın ortasında havadaydı)
+			var eg := deg_to_rad(32.0 + j * 4.0)
+			Props.box(root, Vector3(0.22, 0.22, 5.5), Vector3(cx - w * 0.5 + 1.8 + j * 3.5, 0.3 + sin(eg) * 2.75, cz + d * 0.5 - 0.72 - cos(eg) * 2.75), K.TIMBER_D, Vector3(-rad_to_deg(eg), 0, 0))
 		# Kırık kiremit parçaları ve ot
 		for j in 12:
 			var rx := cx - w * 0.5 + 1.4 + fmod(j * 3.7, w - 3.0)

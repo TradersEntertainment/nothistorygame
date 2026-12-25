@@ -57,9 +57,141 @@ static var world_mode := false
 var _t := 0.0
 var _env_node: WorldEnvironment
 var _sun: DirectionalLight3D
+const Emanet := preload("res://scripts/acikdunya/emanet.gd")
+var gece := false
+var senlik := false
+var _gece_ek: Array[Node] = []       # make_night'ın kurduğu düğümler (gök, meşale, ateş, fener)
+var _ilk_kisi: Array = []            # ordugâhın kendi kişilerinin ilk hâli: [kişi, yeri, görünür, işleme kipi, işi]
+
+
+## Bölüm ordugâhı bununla ister. Emanette ordugâh varsa (oyuncu önceki bölümden yürüyerek geldi) o verilir: kurulum yok, bölümün
+## izi silinmiş, vakti bu bölümünki. Yoksa bugünkü gibi kurulur. ayar: "avoid" (extra_avoid) · "gece" · "senlik"
+static func al(bolum: Node, ayar := {}) -> CampDay:
+	var d := Emanet.iste("camp", bolum, ayar) as CampDay
+	if d == null:
+		d = CampDay.new()
+		d.extra_avoid = ayar.get("avoid", [])
+		bolum.add_child(d)
+		if ayar.get("gece", false):
+			d.make_night(ayar.get("senlik", false))
+		return d
+	d.sifirla()
+	if ayar.get("gece", false):
+		d.make_night(ayar.get("senlik", false))
+	else:
+		d.gunduz()
+	for a: Rect2 in d.extra_avoid:
+		if not a in (ayar.get("avoid", []) as Array):
+			d._bosluk_doldur(a)
+	if d.world and d.world.has_node("CityLife"):
+		(d.world.get_node("CityLife") as CityLife).yenile(bolum, d.gece)
+	return d
+
+
+## Emanet sorar: kurulumu süren ordugâh taşınmaz (karelere yayılan işler ağaç dışında kalırdı)
+func emanet_olur() -> bool:
+	var ww := world.get_node_or_null("WorldWalk") as WorldWalk if world else null
+	return in_world and _t > 0.5 and (ww == null or ww.done)
+
+
+## Yeni bölümün boş istediği yere bu ordugâhın çadırı konmuşsa işe yaramaz
+func emanet_uyar(ayar: Dictionary) -> bool:
+	for a: Rect2 in ayar.get("avoid", []):
+		if not a in extra_avoid:
+			return false
+	return true
+
+
+func emanet_temizle() -> void:
+	var tr := Engine.get_main_loop() as SceneTree
+	for n in tr.get_nodes_in_group(Emanet.KUME):
+		if n is CampDay and not n.is_queued_for_deletion():
+			return            # yerine yenisi kurulmuş: genel ayarlar artık onun
+	world_mode = false
+	SiegeField.genel_sifirla()
+	load("res://scripts/level/zemin.gd").yore("trakya")
+
+
+## Bölümün ordugâhın kendi kişilerine yaptığı her şey (gizleme, taşıma, eline eşya) geri alınır; ona bölüm eklenen eşya silinir
+func sifirla() -> void:
+	for k: Array in _ilk_kisi:
+		if not is_instance_valid(k[0]):
+			continue
+		var p := k[0] as Person
+		p.transform = k[1]
+		p.visible = k[2]
+		p.process_mode = k[3]
+		p.talking = false
+		p.look_target = null
+		p.release_item()
+		if p.activity != String(k[4]):
+			p.set_activity(k[4])
+
+
+func _kisileri_kaydet() -> void:
+	_ilk_kisi.clear()
+	for c in get_children():
+		if c is Person:
+			_ilk_kisi.append([c, (c as Person).transform, (c as Person).visible, c.process_mode, (c as Person).activity])
+
+
+## Önceki bölümün boş bıraktığı alana (24o'nun fırtına çadırları orada dururdu) ordugâhın kendi çadırları kurulur: iki sıra,
+## kapıları aradaki yola bakar. Sıra oyun alanının dışındaki çadırlarla aynı elden (Night.tent)
+func _bosluk_doldur(a: Rect2) -> void:
+	extra_avoid = extra_avoid.filter(func(r: Rect2) -> bool: return r != a)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 24
+	var renk := [Color("d8cbb0"), Color("c8b894"), Color("e0d4b8")]
+	var bant := [Color("8a2b22"), Color("2f5fa8"), Color("3a6b3a"), Color("c98a3a")]
+	var i := 0
+	for sx: float in [0.24, 0.78]:
+		for sz: float in [0.16, 0.5, 0.84]:
+			var p := Vector3(a.position.x + a.size.x * sx + rng.randf_range(-0.6, 0.6), 0, a.position.y + a.size.y * sz + rng.randf_range(-1.0, 1.0))
+			p.y = CampDay.height(p.x, p.z) - 0.15
+			var t := Night.tent(self, p, rng.randf_range(1.7, 2.1), renk[i % 3], bant[(i * 3 + 1) % 4])
+			t.name = "BoslukCadiri%d" % i
+			t.rotation.y = (PI * 0.5 if sx < 0.5 else -PI * 0.5) + rng.randf_range(-0.25, 0.25)
+			i += 1
+
+
+## Geceden gündüze: meşale, ateş ve fenerler kalkar, gündüz göğü kurulur (gündüzken de çağrılır: bölümün boyadığı gök yenilenir)
+func gunduz() -> void:
+	_gok_sil()
+	gece = false
+	senlik = false
+	_build_sky()
+	if world:
+		world.set_mode("day")
+	if city_night:
+		city_night.visible = false
+		(city_night.get_parent().get_node("Stream") as CityStream).set_night(false)
+	for n in get_tree().get_nodes_in_group("scenery_smoke"):
+		var m := ((n as CPUParticles3D).mesh as PrimitiveMesh).material as StandardMaterial3D
+		if m and m.has_meta("gunduz_renk"):
+			m.albedo_color = m.get_meta("gunduz_renk")
+
+
+## Gök (ortam, güneş, ay, yıldız) ve make_night'ın kurduğu her şey. Ağaçtan hemen çıkar: aynı karede iki güneş, iki ortam olmasın
+func _gok_sil() -> void:
+	var sil: Array[Node] = []
+	for n in _gece_ek:
+		if is_instance_valid(n):
+			sil.append(n)
+	_gece_ek.clear()
+	for c in get_children():
+		if (c is WorldEnvironment or c is DirectionalLight3D or c is SkyBody) and not c in sil:
+			sil.append(c)
+	for n in sil:
+		remove_child(n)
+		n.queue_free()
+	_env_node = null
+	_sun = null
+	lights = lights.filter(func(l: Variant) -> bool: return is_instance_valid(l) and not (l as Node).is_queued_for_deletion() and (l as Node).is_inside_tree())
 
 
 func _ready() -> void:
+	add_to_group(Emanet.KUME)
+	set_meta("emanet", "camp")
 	GModel.on_yukle(["otag3", "tug2", "sancak2", "ordugah_mehter_davulu", "esya_nisan_hedefi", "saman_yigini2", "ordugah_odun_yigini", "kazan", "urban_firin", "urban_kalip", "edirne_korukler", "asker_cadiri2", "cadir_koni", "cadir_subay", "ordugah_cadir_buyuk", "ordugah_tezgah", "kagni2", "gulle_yigini2", "esya_bombard_namlu", "esya_bombard_kizak", "tas_grubu_gri", "sandik", "ordugah_at_kazigi2"])      # G26: modeller iş parçacıklarında önden (yükleme bütçesi)
 	Audio.voice_space("outdoor")
 	_build_sky()
@@ -86,10 +218,11 @@ func _ready() -> void:
 		"reserved": [Rect2(-3.0, -62.0, 6.0, 34.0), Rect2(-7.0, 8.5, 14.0, 6.5), Rect2(-19.5, -2.5, 7.0, 8.0), Rect2(-4.0, -1.0, 8.0, 7.0),
 			Rect2(-10.5, 1.0, 4.5, 6.0)],
 		"people": CAMP_PEOPLE})
+	_kisileri_kaydet()
 
 
 func _exit_tree() -> void:
-	if in_world:
+	if in_world and not Emanet.tasinir(self):
 		world_mode = false
 
 
@@ -143,11 +276,20 @@ func _build_sky() -> void:
 ## festive: şenlik ateşleri (tarihte 26-27 Mayıs 1453 gecesi, son saldırıdan önce ordugâh baştan başa
 ## meşale ve fenerlerle aydınlatıldı; oyunda bir ay erken, 11. bölümün gecesinde).
 func make_night(festive := false) -> void:
+	for n in get_tree().get_nodes_in_group("scenery_smoke"):      # gunduz() geri verir
+		var dm := ((n as CPUParticles3D).mesh as PrimitiveMesh).material as StandardMaterial3D
+		if dm and not dm.has_meta("gunduz_renk"):
+			dm.set_meta("gunduz_renk", dm.albedo_color)
 	Scenery.darken_smoke(get_tree())
+	if gece or not _gece_ek.is_empty():
+		_gok_sil()            # ikinci çağrı: gök, meşale, ateş ikilenmesin
 	if _env_node:
 		_env_node.queue_free()
 	if _sun:
 		_sun.queue_free()
+	gece = true
+	senlik = festive
+	var once := get_child_count()
 	Night.environment(self, 0.01)
 	if world:
 		world.set_mode("night")
@@ -164,6 +306,37 @@ func make_night(festive := false) -> void:
 		Mutfak.ates_basi(self, q[0], q[1], q[2], 3, CampDay.height)
 	if festive:
 		_illuminate()
+	_gece_ek.assign(get_children().slice(once))
+
+
+## Küçük meşalenin ağı. bas: zifte batmış bez sarılı uç (metre); değilse sırık (boyu 1, ölçekle uzar; hafif eğri, kesiti düzensiz)
+static func _mesale_ag(bas: bool) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_color(Color(1.0 if bas else 0.0, 0, 0))
+	var kat: Array = []      # [y, yarıçap, x kayması, z kayması]
+	if bas:
+		for k in 15:
+			var t := k / 14.0
+			kat.append([t * 0.19, (0.034 + 0.018 * sin(minf(t * 1.25, 1.0) * PI * 0.62)) * (1.0 + 0.10 * (k % 2)) * (1.0 if k < 14 else 0.45), 0.004 * sin(t * 9.0), 0.004 * cos(t * 7.0)])
+	else:
+		for k in 9:
+			var t := k / 8.0
+			kat.append([-0.10 if k == 0 else t, lerpf(0.036, 0.024, t) * (1.0 + 0.07 * sin(k * 2.3)), 0.016 * sin(t * 5.0) * (1.0 - t), 0.014 * sin(t * 3.7 + 1.0) * (1.0 - t)])
+	var n := 9
+	for k in kat.size():
+		for i in n + 1:
+			var a := TAU * i / n
+			var r: float = float(kat[k][1]) * (1.0 + 0.09 * sin((i % n) * 2.7 + (0.0 if not bas else k * 0.9)))
+			st.set_uv(Vector2(a * 0.034, kat[k][0]))
+			st.add_vertex(Vector3(cos(a) * r + float(kat[k][2]), kat[k][0], sin(a) * r + float(kat[k][3])))
+	for k in kat.size() - 1:
+		for i in n:
+			var v := k * (n + 1) + i
+			for q: int in [v, v + 1, v + n + 1, v + 1, v + n + 2, v + n + 1]:
+				st.add_index(q)
+	st.generate_normals()
+	return st.commit()
 
 
 ## Şenlik: yüzlerce fener (çadır tepelerinde, direklerde), uzakta büyük ateşler, yol boyunca fener dizileri,
@@ -176,6 +349,7 @@ func _illuminate() -> void:
 	var far_glow: Array = []
 	var near_flame: Array = []
 	var poles: Array = []
+	var baslar: Array = []
 	for i in 900:
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(14.0, 150.0)
@@ -189,17 +363,20 @@ func _illuminate() -> void:
 		p.y = CampDay.height(p.x, p.z) + rng.randf_range(1.3, 2.1)
 		far_glow.append(Transform3D(Basis().scaled(Vector3.ONE * rng.randf_range(0.35, 0.6) * (1.0 + r / 60.0)), p))
 		if r < 45.0:
-			near_flame.append(Transform3D(Basis().scaled(Vector3(0.07, 0.15, 0.07)), p - Vector3(0, 0.06, 0)))
-			poles.append(Transform3D(Basis(), Vector3(p.x, (p.y + CampDay.height(p.x, p.z)) * 0.5 + 0.05, p.z)))
+			var yh := CampDay.height(p.x, p.z)
+			var eg := Basis(Vector3(sin(a * 7.0), 0, cos(a * 5.0)).normalized(), 0.05 * sin(a * 11.0)) * Basis(Vector3.UP, a * 9.0)
+			var tepe := Vector3(p.x, yh, p.z) + eg * Vector3(0, p.y - yh, 0)
+			near_flame.append(Transform3D(Basis().scaled(Vector3(0.15, 0.30, 0.15)), tepe + Vector3(0, 0.02, 0)))
+			poles.append(Transform3D(eg * Basis.from_scale(Vector3(1, p.y - yh, 1)), Vector3(p.x, yh, p.z)))
+			baslar.append(Transform3D(eg, tepe - eg * Vector3(0, 0.15, 0)))
 	Flame.scatter_glows(self, far_glow, 0.9)
 	Flame.scatter_flames(self, near_flame, 1.6)
-	# Yakındakilerin direği (kandil sırığın ucundaki kancada)
-	var pm := CylinderMesh.new()
-	pm.top_radius = 0.025
-	pm.bottom_radius = 0.035
-	pm.height = 1.9
-	pm.radial_segments = 5
-	Scenery.scatter(self, pm, poles, [], Props.mat(Color("4a3020"))).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Yakındakilerin sırığı: ucunda zift bezli baş (beş kenarlı düz koyu silindir, tepesinde mum alevi vardı)
+	var dal := ShaderMaterial.new()
+	dal.shader = preload("res://scripts/level/mesale_dal.gdshader")
+	dal.set_shader_parameter("doku", Dressing.siva_doku())
+	Scenery.scatter(self, _mesale_ag(false), poles, [], dal).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	Scenery.scatter(self, _mesale_ag(true), baslar, [], dal).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# Yol boyunca ve otağın çevresinde kâğıt fenerler: sarkan ipte, içinde mum yanan ince keten gövde
 	var paper := StandardMaterial3D.new()
 	paper.albedo_color = Color("f2d8a0")
@@ -241,11 +418,19 @@ func _illuminate() -> void:
 	Scenery.scatter(self, capm, caps, [], Props.mat(cap)).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Flame.scatter_glows(self, lan_glow, 0.8, Color("ffe6b0"), Color("ff9a3a"))
 	# Fener dizilerinin ipleri ve direkleri
+	var fener_dir: Array = []      # damarlı yontma direk (düz beş kenarlı koyu silindir gece kapkara siluet gibiydi)
 	for sx in [-3.6, 3.6]:
 		var z2 := -8.0
 		while z2 > -60.0:
-			Props.make_solid(Props.cyl(self, 0.05, 3.6, Vector3(sx, 1.8, z2), Color("4a3020"), Vector3.ZERO, 5))
+			var fd := Props.cyl(self, 0.05, 3.6, Vector3(sx, 1.8, z2), Color("4a3020"), Vector3.ZERO, 5)
+			Props.make_solid(fd)
+			if Mutfak.acik():
+				fd.visible = false
+				fener_dir.append([Vector3(sx, -0.2, z2), Vector3(sx + 0.02, 3.62, z2), 0.058])
+				Stage.rope_wrap(self, Vector3(sx + 0.02, 3.2, z2), 0.066, 0.0, 0.1, 4.0, 0.009, Color("a08256"))
 			z2 -= 6.0
+	if not fener_dir.is_empty():
+		Mutfak.direkler(self, fener_dir, Color("b08a5e"), 24)
 	for i in range(rope_pts.size() - 1):
 		var p0: Vector3 = rope_pts[i]
 		var p1: Vector3 = rope_pts[i + 1]

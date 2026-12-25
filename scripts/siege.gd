@@ -77,6 +77,9 @@ static func recap(scene: String, kind: String) -> String:
 	if kind == "NEXT" and detour_target(f.trim_prefix("chapter").to_int()) > 0:
 		return ""
 	var key := GameState.line_variant("UI_RECAP_%s_%s" % [f.trim_prefix("chapter").to_upper(), kind])
+	# "Büro seni 26 Nisan öğlesine bırakacak": tutuklu Tolga Bekleme Salonu'na döner, ona söylenmez
+	if kind == "NEXT" and key == "UI_RECAP_27_NEXT" and tutuklu():
+		return ""
 	var t := TranslationServer.translate(key)
 	return "" if t == key else String(t)
 
@@ -215,7 +218,7 @@ static func upper(s: String) -> String:
 ## sahnesiyse Tolga'nın ayrıldığı an; yoksa "" (girdap yok).
 static func jump_label(path: String) -> String:
 	if GameState.flags.get("siege_done", false) and path == return_path():
-		return upper(TranslationServer.translate("UI_JUMP_RETURN"))
+		return upper(TranslationServer.translate("UI_JUMP_BUREAU" if tutuklu() else "UI_JUMP_RETURN"))
 	var f := path.get_file().get_basename()
 	if not f.begins_with("chapter"):
 		return ""
@@ -228,6 +231,11 @@ static func jump_label(path: String) -> String:
 	if d == "" or not int(d) in ORDER:
 		return ""
 	return date_label(int(d))
+
+
+## Tolga kuşatmaya tutuklu olarak mı girdi (11.1): dönüşü 26 Nisan'a değil, zamanın dışındaki Bekleme Salonu'nadır.
+static func tutuklu() -> bool:
+	return String(GameState.flags.get("bureau_from", "")) == "arrest"
 
 
 ## Sayfanın tarihi, girdabın sayacı için ("28 Nisan 1453, gece" → "28 NİSAN 1453").
@@ -406,8 +414,79 @@ static func page_count() -> int:
 	return (GameState.flags.get("dossier", {}) as Dictionary).size()
 
 
+## next_path'in yan etkisiz hâli: sıradaki bölüm sorulur, taraf ve sapma bayrakları eski hâlinde kalır.
+static func next_peek(ch: int) -> String:
+	var f: Dictionary = GameState.flags
+	var eski := f.duplicate()
+	var p := next_path(ch)
+	f.clear()
+	f.merge(eski)
+	return p if p != "" else return_path()
+
+
+## Açık dünya: görev bitince büyük kâğıt yerine sağ üstte küçük kart. Fotoğraf, sonucun notu, altında "Sırada: …". Oyunu
+## durdurmaz, kendiliğinden çekilir; kâğıt Vaka Dosyası'nda durur. ch 0: sayfası olmayan bölüm, yalnız sonuç yazısı.
+static func kose_karti(hud: Hud, ch: int, sonuc_yazi := "") -> void:
+	var d: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get(str(ch), {})
+	var sc := hud.get_tree().current_scene
+	var sirada := recap(sc.scene_file_path if sc else "", "NEXT")
+	var metin := GameState.fill_outcomes(hud.tr(String(d["note"]))) if d.has("note") else sonuc_yazi
+	if metin == "" and sirada == "":
+		return
+	var kart := PanelContainer.new()
+	kart.name = "KoseKarti"
+	kart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color("efe6cf")
+	sb.border_color = Color("2a2622")
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(3)
+	sb.set_content_margin_all(12)
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_size = 8
+	kart.add_theme_stylebox_override("panel", sb)
+	kart.custom_minimum_size = Vector2(470, 0)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	kart.add_child(col)
+	if ch > 0:
+		col.add_child(_l("%s  ·  %d / %d" % [hud.tr("SIEGE_DATE_%d" % ch), index_of(ch), page_total()], 14, Color("7a6f60")))
+	if metin != "":
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 12)
+		col.add_child(row)
+		var photo: String = d.get("photo", "")
+		Hud.foto_bekle()      # kare arka planda yazılıyor olabilir
+		if photo != "" and FileAccess.file_exists(photo):
+			var tex := TextureRect.new()
+			tex.texture = ImageTexture.create_from_image(Image.load_from_file(photo))
+			tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tex.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tex.custom_minimum_size = Vector2(132, 84)
+			tex.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+			row.add_child(tex)
+		var not_ := _l(metin, 16, Color("2a2622"))
+		not_.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		not_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		not_.custom_minimum_size.x = 290.0
+		row.add_child(not_)
+	if sirada != "":
+		var s := _l(hud.tr("UI_RECAP_NEXT_HEAD") + " " + sirada, 16, Color("a8262f"))
+		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		s.custom_minimum_size.x = 440.0
+		col.add_child(s)
+	hud.kose_koy(kart, 13.0)
+	Audio.sfx("stamp", -10.0)
+
+
 ## Hasar Tespit Tutanağı: kâğıt sayfa, fotoğraf, not ve "KAYNAK" damgası. Etkileşim tuşuyla ya da 7 sn sonra kapanır.
 static func show_page(hud: Hud, ch: int) -> void:
+	# Açık dünya: oyuncu sıradaki göreve kendisi gidecekse kâğıt ekranı kaplamaz
+	var sahne := hud.get_parent()
+	if sahne != null and GameState.yol_gd().satir_var(sahne.scene_file_path, outcome(ch)):
+		GameState.yol_gd().kapanis(hud)
+		kose_karti(hud, ch)
+		return
 	var d: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get(str(ch), {})
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -437,7 +516,11 @@ static func show_page(hud: Hud, ch: int) -> void:
 	if d.get("captive", false):
 		col.add_child(_l(hud.tr("UI_SIEGE_CAPTIVE"), 15, Color("a8262f")))
 	col.add_child(_l(hud.tr("SIEGE_DATE_%d" % ch), 26, ink))
-	col.add_child(_l(hud.tr("SIEGE_EV_%d" % ch), 18, Color("4a4038")))
+	var olay := _l(hud.tr("SIEGE_EV_%d" % ch), 18, Color("4a4038"))
+	olay.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART      # uzun olayda kâğıt ekrandan geniş oluyor, iki ucu kesiliyordu
+	olay.custom_minimum_size.x = 764.0
+	olay.size.x = 764.0
+	col.add_child(olay)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	col.add_child(row)
@@ -449,6 +532,7 @@ static func show_page(hud: Hud, ch: int) -> void:
 	pic.rotation = 0.03
 	row.add_child(pic)
 	var photo: String = d.get("photo", "")
+	Hud.foto_bekle()      # kare arka planda yazılıyor olabilir
 	if photo != "" and FileAccess.file_exists(photo):
 		var tex := TextureRect.new()
 		tex.texture = ImageTexture.create_from_image(Image.load_from_file(photo))
@@ -467,7 +551,7 @@ static func show_page(hud: Hud, ch: int) -> void:
 	note.custom_minimum_size = Vector2(380, 0)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(note)
-	col.add_child(_l(hud.tr("UI_SIEGE_PAGE_SIGN"), 14, Color("7a6f60")))
+	col.add_child(_l(GameState.pad_text(hud.tr("UI_SIEGE_PAGE_SIGN")), 14, Color("7a6f60")))      # "[E] Devam": kolda X
 	# Damga
 	var stamp := _l(hud.tr("UI_SIEGE_STAMP"), 40, Color("c8262f"))
 	stamp.add_theme_color_override("font_outline_color", Color("c8262f"))

@@ -45,6 +45,7 @@ var _cool := 0.0
 var cracks := 0
 var _tape_held := false       # namludaki eski şerit (6a/10B) bir çatlağı tuttu
 var _taped_now := 0           # bu bölümde bantla sarılan çatlaklar
+var _yine_dedi := false       # Urban "Yine mi şerit?" dedi
 var _flawed := false           # 10B'nin kötü dökümü: top bir çatlakla başladı
 var _edirne_crack := false     # 34O.2: Edirne'de deneme güllesi kısa düştü, tunç orada yoruldu (top bir çatlakla başlar)
 var _bed := ""                 # 28o'da kızağın yatağı: "crooked" (28O.2, nişan bandı dar) / "sound" (28O.1, geniş)
@@ -57,8 +58,10 @@ func _ready() -> void:
 	var v := GameState.autotest_variant
 	if GameState.autotest and v.begins_with("hot"):
 		# hot: bantsız çanta, hot_taped: top 6a'da bantlandı (çantada bant yok), hot_tape: çantada bant
-		GameState.flags["cannon_taped"] = v == "hot_taped"
-		if v != "hot_tape":
+		# hot_bang: 10B.3, bantlı top Nisan'da patladı (bu topta eski şerit yok), çantada bant
+		GameState.flags["cannon_taped"] = v in ["hot_taped", "hot_bang"]
+		GameState.flags["big_bang"] = v == "hot_bang"
+		if not v in ["hot_tape", "hot_bang"]:
 			GameState.bag.erase("tape")
 		elif not GameState.has_item("tape"):
 			GameState.gain("tape", "test")
@@ -104,7 +107,7 @@ func _ready() -> void:
 	drill.fired.connect(func(a: float): _acc = a)
 	_setup_gun_crew()
 	# 6a/10B'de sarılan şerit namlunun belinde, iki parçanın birleştiği yerde görünür
-	if GameState.flags.get("cannon_taped", false):
+	if _eski_serit():
 		_tape_band(0.15)
 	urban = Person.new({"coat": Color("6a4a2c"), "pants": Color("3a2a1e"), "hat": "kalpak", "face": "urban", "mustache": true, "beard": true,
 		"hair": Color("8a5a2a"), "apron": Color("4a3020"), "skin": Color("e8b894")})
@@ -199,7 +202,7 @@ func _run() -> void:
 		phase = "drill"
 		player.global_position = gun.position + Vector3(3.0, 0.05, 6.0)
 		player.face(sur.gedik() + Vector3(0, 4.0, 0))
-		hud.set_objective(tr("UI_OBJ20O_LOAD") % [shot + 1, SHOTS])
+		gun_crew.objective_head = tr("UI_OBJ20O_LOAD") % [shot + 1, SHOTS]
 		var wide := GameState.autotest_variant == "wide"
 		# Çatlak namluya tam barut konmaz: gülle kısa düşer
 		drill.start(0.25 + shot * 0.1, 0.16, 1.0 - 0.1 * cracks)
@@ -236,6 +239,8 @@ func _setup_gun_crew() -> void:
 	gun_crew.hit_radius = 5.0
 	gun_crew.tolerance = 16.0
 	gun_crew.ground_y = sur.ova_y()
+	gun_crew.ok_acc = 0.5            # bölümün isabet eşiği: "İsabet!" denirken ekran "Kısa kaldı" yazmaz
+	gun_crew.zemin = sur.dis_zemin_y  # kara: düşen gülle toprak savurur, hendeğin dibine kadar iner
 	gun_crew.load_radius = 3.2
 	gun_crew.design_elev = 5.0
 	gun_crew.pitch_min = -2.0
@@ -243,10 +248,8 @@ func _setup_gun_crew() -> void:
 	gun_crew.yaw_limit = 6.0
 	# Nişana geçerken siperlik halatlarla kalkar: oyuncu hedefini (gediği) görür
 	gun_crew.on_aim = func(): walls.gun_screen(true, 0.7 if not GameState.autotest else 0.02)
-	gun_crew.before_fire = func():
-		# Siperlik halatlarla kalkar, sonra ateş
-		await get_tree().create_timer(walls.gun_screen(true, 0.7 if not GameState.autotest else 0.02), false).timeout
-		walls.fire_flash()
+	# Parlama ve duman topun sesiyle aynı anda (fitil yanmadan önce parlıyordu)
+	gun_crew.on_blast = func(): walls.fire_flash()
 	gun_crew.after_fire = func():
 		pass     # siperlik fire_flash'ten sonra kendiliğinden iner
 	gun_crew.ball_cam = true       # ateşte kamera gülleyi sura kadar izler
@@ -284,8 +287,16 @@ func _fire() -> void:
 		urban.emote("cheer")
 		Audio.sfx("crowd_camp", -4.0, 1.15)
 		await hud.say("SPK_URBAN", "D20O_U_HIT_%d" % mini(hits, 3))
-	else:
+	elif _hendege_dustu():
 		await hud.say("SPK_URBAN", "D20O_U_MISS")
+	else:
+		await get_tree().create_timer(1.6, false).timeout      # suru aşan ya da yana giden gülle: ölçüsü ekranda
+
+
+## Son gülle surun önüne, hendeğe düştü mü (Urban'ın "Hendeğe düştü" sözü ancak o zaman doğru)
+func _hendege_dustu() -> bool:
+	var z := drill.last_impact.z
+	return not drill.physical or z == INF or (z > sur.dis_sur_z1() + 1.0 and z < sur.hendek_z1() + 6.0)
 
 
 ## Atış tahtası: kara tahta bir direğe çakılı, üstünde "BUGÜN · 7 ATIŞ"; her atışta bir çizik (isabet kırmızı).
@@ -331,6 +342,11 @@ func _tape_band(z: float) -> void:
 	var pv := gun.find_child("Pivot", true, false) as Node3D
 	if pv:
 		Props.cyl(pv, 1.075, 0.22, Vector3(0, 0, z), Color("9a9a94"), Vector3(90, 0, 0), 16)
+
+
+## 6a/10B'de sarılan şerit bu topta mı: Büyük Patlama'da (10B.3) bantlı top Nisan'da patladı, buradaki onun ağabeyi.
+func _eski_serit() -> bool:
+	return GameState.flags.get("cannon_taped", false) and not GameState.flags.get("big_bang", false)
 
 
 ## Bölüm 10B'de Tolga'nın ad koyduğu top (cannon_name): Urban onu adıyla anar. 10B.3'te (Büyük Patlama) o top patlamıştı;
@@ -421,7 +437,7 @@ func _cool_step() -> void:
 	if _cool < COOL_TIME:
 		Audio.sfx("kick_metal", -4.0, 0.6)
 		player.face(urban.global_position + Vector3(0, 1.5, 0))      # tuncu dinleyen ustaya dönük
-		if GameState.flags.get("cannon_taped", false) and not _tape_held:
+		if _eski_serit() and not _tape_held:
 			# 6a/10B'de sarılan şerit hâlâ namlunun belinde: kıl payı çatlağı o tutar
 			_tape_held = true
 			_urban_tap(-1.2)                 # "(Namlunun belindeki gri şeride vurur.)"
@@ -459,8 +475,14 @@ func _cool_step() -> void:
 				var back := pv.global_position + ax * (along + signf(along) * 1.2) + lat * (ls if ls != 0.0 else 1.0) * 0.9
 				back.y = player.global_position.y
 				await Stage.walk_player(player, back, 0.0, urban.global_position + Vector3(0, 1.5, 0), 3.0)
-			# Şeridi bu bölümde zaten gördüyse "yapışkan bir şerit mi bu?" demez
-			await hud.say("SPK_URBAN", "D20O_U_TAPE_NEW" if _taped_now == 1 and not _tape_held else "D20O_U_TAPE_AGAIN")
+			# Şeridi bu bölümde ya da patlayan topta (10B.3) zaten gördüyse "yapışkan bir şerit mi bu?" demez
+			var ilk: bool = _taped_now == 1 and not _tape_held and not GameState.flags.get("cannon_taped", false)
+			if ilk or not _yine_dedi:
+				_yine_dedi = not ilk
+				await hud.say("SPK_URBAN", "D20O_U_TAPE_NEW" if ilk else "D20O_U_TAPE_AGAIN")
+			else:
+				urban.emote("nod")            # aynı söz iki kez söylenmez
+				await get_tree().create_timer(0.9, false).timeout
 			return
 		cracks += 1
 		preload("res://scripts/ui/tutanak.gd").yaz("namlu", 0.8)
@@ -672,6 +694,7 @@ func _make_night() -> void:
 	walls.moon.rotation_degrees = Vector3(-34, -20, 0)
 	if walls.field:
 		walls.field.set_mode("night")
+	Night.mesaleler(walls, true)
 	SavasAlani.gece(get_tree())
 
 
@@ -779,13 +802,13 @@ func _autotest_report() -> void:
 	var expected: String = {"": "20O.1", "wide": "20O.2", "lose": "20O.1"}.get(v, "20O.1")
 	# Soğutulmayan namlu: iki çatlak; 6a'nın şeridi birini tutar; çantadaki bant ikisini de sarar
 	var want_cracks: int = {"hot": 2, "hot_taped": 1, "hot_tape": 0, "flawed": 1, "edirne": 1}.get(v, 0)
-	var crack_ok: bool = cracks == want_cracks and _tape_held == (v == "hot_taped") and (_taped_now == 2) == (v == "hot_tape") \
+	var crack_ok: bool = cracks == want_cracks and _tape_held == (v == "hot_taped") and (_taped_now == 2) == (v in ["hot_tape", "hot_bang"]) \
 		and _flawed == (v == "flawed") and _edirne_crack == (v == "edirne")
 	# Kızağın yatağı (28o): eğri → bant dar, sağlam → geniş
 	var want_tol: float = {"edirne": 11.0, "edirne_ok": 21.0}.get(v, 16.0)
 	crack_ok = crack_ok and is_equal_approx(gun_crew.tolerance, want_tol) \
 		and _bed == ({"edirne": "crooked", "edirne_ok": "sound"}.get(v, "") as String)
-	if v == "hot_tape":
+	if v in ["hot_tape", "hot_bang"]:
 		crack_ok = crack_ok and GameState.last_use("tape") == "cannon_20o"
 	var page: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get("20", {})
 	var ok: bool = _outcome == expected and not page.is_empty() and cam != null and cam.done

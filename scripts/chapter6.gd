@@ -24,9 +24,10 @@ const VISTAS := [
 ]
 const ROOF_PAGES := [Vector3(6.2, 7.6, 10.0), Vector3(-6.2, 8.6, -4.0)]
 const MAX_MISTAKES := 3     # martıyı üç kez kaçıran izni kaybeder
-## Martının tünekleri (ayak hizası): meydan çeşmesinin tepesi, batı pazar tentesi, caddenin çamaşır ipi, "surlar"
-## tabelası, sur yolundaki su fıçısı, Giustiniani'nin sözleşme masası. Her tünekte sabır süresi (sn).
-const PERCHES := [Vector3(0, 2.9, -16.0), Vector3(-4.8, 2.5, -15.2), Vector3(0.9, 5.25, 1.0), Vector3(8.5, 2.14, -18.5),
+## Martının tünekleri (ayak hizası): meydan çeşmesinin tepesi, batı pazar tentesi, "surlar" tabelası, caddenin çamaşır
+## ipi, sur yolundaki su fıçısı, Giustiniani'nin sözleşme masası. Her tünekte sabır süresi (sn). Sıra repliklere bağlı:
+## 3. uçuşta "Çamaşır ipine mi?" denir (ip 2. sıradaydı, söz ipten tabelaya giderken söyleniyordu).
+const PERCHES := [Vector3(0, 2.9, -16.0), Vector3(-4.8, 2.5, -15.2), Vector3(8.5, 2.14, -18.5), Vector3(0.9, 5.25, 1.0),
 	Vector3(16.5, 1.27, -11.0), Vector3(24.6, 0.84, -12.4)]
 const PATIENCE := [16.0, 14.0, 16.0, 14.0, 14.0, 0.0]
 const REACH := 3.2
@@ -312,7 +313,8 @@ func _update_objective() -> void:
 			return
 		var parts: Array = []
 		for r in ["A", "B", "C"]:
-			parts.append(tr("UI_OBJ6A_" + r) + (" ✓" if _open.has(r) else ""))      # "A Kadri ✓": ✓ = yol açık
+			# "Kadri ✓": ✓ = yol açık. Baştaki "A: / B: / C:" yolun iç kodu: tuş sanılıyor, kolda "C:" "LT:" oluyordu
+			parts.append(tr("UI_OBJ6A_" + r).trim_prefix(r + ": ") + (" ✓" if _open.has(r) else ""))
 		if _favors.size() >= 3:
 			parts.append(tr("UI_OBJ6A_Y_BACK"))
 		else:
@@ -321,10 +323,8 @@ func _update_objective() -> void:
 		hud.set_objective(tr("UI_OBJ6A") % "  ·  ".join(parts), _route_spot(), 1.6, market,
 			tr("UI_OBJ6A_M_MAIN") if not market.is_empty() else "")
 		return
-	if not _permit and not _met.has("niko"):
-		# İlk iş: Niko. Hedef ve işaret olmadan oyuncu şehirde ne yapacağını bilmiyordu.
-		hud.set_objective(tr("UI_OBJ6B_NIKO"), _npc_node("niko"))
-		return
+	# Kovalamaca her şeyden önce: Niko'yla konuşmadan izni alan oyuncu bütün kovalamacayı "Niko'yla konuş" yazısıyla,
+	# süresiz ve işaretsiz oynuyordu
 	if _chase:
 		var t := tr("UI_OBJ6B_CHASE") % [_mistakes, MAX_MISTAKES]
 		if _chase_left > 0.0:
@@ -332,6 +332,10 @@ func _update_objective() -> void:
 		if GameState.has_item("chickpeas") and not _lured:
 			t += "\n" + GameState.tr_pad("UI_OBJ6B_LURE")
 		hud.set_objective(t, gull)
+		return
+	if not _permit and not _got_permit and not _met.has("niko"):
+		# İlk iş: Niko. Hedef ve işaret olmadan oyuncu şehirde ne yapacağını bilmiyordu.
+		hud.set_objective(tr("UI_OBJ6B_NIKO"), _npc_node("niko"))
 		return
 	if not _permit and not _got_permit:
 		hud.set_objective(tr("UI_OBJ6B_THEO"), city.clerks[6])
@@ -382,7 +386,9 @@ func _talk(npc: String, auto_pick := -1) -> void:
 		await _give(npc, GameState.bag[c])
 	elif c == GameState.bag.size():
 		await _say(spk, "D6_%s_ASK" % key)
-	await _try_complete(npc)
+	if await _try_complete(npc):
+		_busy = false      # yol tamamlandı: oyuncu otağ yolunda, hedef yazısı ve denetim geri açılmaz
+		return
 	_update_objective()
 	Lore.scatter(self, branch)
 	player.frozen = false
@@ -421,8 +427,17 @@ func _on_item_used(target: String, item: String) -> bool:
 	var node := _npc_node(target)
 	if node:
 		player.face(node.global_position + Vector3(0, 1.45, 0))
+	# Tanışma burada da olur: E'den önce eşya gösterilen kişi sonraki konuşmada Tolga'yı ilk kez görüyormuş gibi
+	# karşılıyordu ("Mutfağıma kim girdi?", ardından önlük). Niko dışarıda: onun kaydı hedef sırasını yönetir.
+	if target in ["kadri", "lutfi", "urban", "giustiniani"] and not _met.has(target):
+		_met[target] = true
+		if target != "giustiniani":
+			GameState.meet(target)
+		await _say(SPEAKERS[target], "D6_%s_HELLO" % NPC_KEYS[target])
 	await _give(target, item)
-	await _try_complete(target)
+	if await _try_complete(target):
+		_busy = false
+		return true
 	_update_objective()
 	Lore.scatter(self, branch)
 	player.frozen = false
@@ -538,6 +553,8 @@ func _tape_cannon() -> void:
 
 ## Açık bir yolu tamamla. Fes şartı: mutfak fessiz, tercüman fesli.
 func _try_complete(npc: String) -> bool:
+	if _outcome != "":
+		return true      # bölümün yolu belli oldu (Kadri'ye termos → kaftan): mutfak sahnesi bir de otağ yolunda oynamasın
 	var fez_on: bool = GameState.flags.get("fez", true)
 	match npc:
 		"kadri":
@@ -587,7 +604,13 @@ func _merchant() -> void:
 	player.frozen = true
 	player.face(day.merchant.global_position + Vector3(0, 1.45, 0))
 	if _favors.size() < 3:
-		await _say("SPK_MERCHANT", "D6A_M_JOBS")
+		# İşler bir kez sayılır: keçi yanına getirildikten sonra "Keçim kaçtı" demesin. Hiç duymamış oyuncu (keçi hâlâ
+		# kayıpsa) kaftan teklifini kaçırmaz; öteki durumda başıyla onaylar, kalan işler işaretle görünür.
+		if _favors.is_empty() or (not _jobs_told and not _favors.has("goat")):
+			await _say("SPK_MERCHANT", "D6A_M_JOBS")
+		else:
+			day.merchant.emote("nod")
+			await _wait(0.9)
 		_jobs_told = true
 		_update_objective()
 	else:
@@ -610,6 +633,7 @@ func _favor(id: String) -> void:
 	match id:
 		"goat":
 			day.goat.caught = true
+			day.goat.goturulen = true      # sekmenin ortasında yakalandıysa yere iner, götürülürken yürür
 			GameState.flags["goat_caught"] = true
 			player.face(day.goat.global_position + Vector3(0, 0.5, 0))
 			await player.reach_grab(day.goat.global_position + Vector3(0, 0.75, 0.3))     # boynuzundan tutar
@@ -690,6 +714,13 @@ func _complete(route: String) -> void:
 	road.y = 0.05
 	player.global_position = road
 	player.face(CampDay.OTAG_POS + Vector3(0, 6.0, 0))
+	if route == "B":
+		# "Yanımda Lütfi": tercüman yolda Tolga'nın önünde sağda yürür gibi durur (30 m geride, çadırında kalıyordu)
+		var yer := road + Vector3(1.2, -0.05, -1.6)
+		day.lutfi.discount_move(yer - day.lutfi.global_position)
+		day.lutfi.global_position = yer
+		day.lutfi.rotation.y = atan2(road.x - yer.x, road.z - yer.z)
+		day.lutfi.look_target = player
 	await hud.fade_to(0.0, 0.8)
 	var road_key := "D6A_T_ROAD_" + route
 	# Leblebi verilmediyse (çakmakla ya da mutfak yoluyla) tepsi leblebi değildir
@@ -811,6 +842,9 @@ func _vistas() -> void:
 		# G22: "Kara surları" bakışı gerçek sura (bölünmüşte ~430 m ötede, surdaki parçanın kulesi)
 		if i == 1 and city.saray_kok != null:
 			hedef = city.sur_global(Vector3(34.0, 10.0, -14.0))
+		# Ayasofya gerçek yerinde (v2'nin kökeni, ~1,3 km ötede): eski bileşik sahnenin noktasına, ~90° yana bakılıyordu
+		if i == 0 and city.saray_kok != null and is_instance_valid(IstBaglama.kok):
+			hedef = IstBaglama.kok.to_global(Vector3(IstGeo.OX, 45.0, IstGeo.OZ))
 		var vs := Vista.make(self, "6b", i + 1, v[0], hedef, v[2])
 		vs.seen.connect(_on_vista)
 
@@ -844,7 +878,8 @@ func _process_space() -> void:
 
 func _process_roof() -> void:
 	# İlk kez çatıya çıkınca Nihat telsizden takılır
-	if not _roof_joke and phase == "free" and player.global_position.y > 5.5 and player.is_on_floor():
+	# (surdaki parçanın sokağı da sahnede y ~7,5: orada çatı şakası yapılmaz, Niko 440 m uzakta)
+	if not _roof_joke and phase == "free" and player.global_position.y > 5.5 and player.is_on_floor() and _icte(player.global_position):
 		_roof_joke = true
 		hud.bark("SPK_NIKO", "D6B_NK_ROOF", 4.5)     # Nihat henüz 1453'te değil; aşağıdan Niko bağırır
 
@@ -857,17 +892,19 @@ func _niko_talk(auto_pick := -1) -> void:
 	player.face(city.niko.global_position + Vector3(0, 1.45, 0))
 	if not _met.has("niko"):
 		_met["niko"] = true
-		await _say("SPK_NIKO", "D6B_N_PERMIT")
-		_update_objective()
-	var keys: Array = ["UI_CH6B_HINT"]
+		if not _permit and not _got_permit:      # izin zaten alındıysa "Misafir İzni lazım" denmez
+			await _say("SPK_NIKO", "D6B_N_PERMIT")
+			_update_objective()
+	var keys: Array = [] if _permit or _got_permit else ["UI_CH6B_HINT"]      # izin alındıktan sonra "hangi odada?" sorulmaz
+	var ilk := keys.size()
 	for id in GameState.bag:
 		keys.append(Items.name_key(id))
 	keys.append("UI_CH4_NOTHING")
 	var c := await hud.choose(keys, 0.0, auto_pick if auto_pick >= 0 else keys.size() - 1)
-	if c == 0:
+	if c >= 0 and c < ilk:
 		await _say("SPK_NIKO", "D6B_N_HINT")
-	elif c >= 1 and c < 1 + GameState.bag.size():
-		await _give("niko", GameState.bag[c - 1])
+	elif c >= ilk and c < ilk + GameState.bag.size():
+		await _give("niko", GameState.bag[c - ilk])
 	_update_objective()
 	Lore.scatter(self, branch)
 	player.frozen = false
@@ -931,14 +968,6 @@ func _gull_chase() -> void:
 		await gull.landed
 	player.frozen = false
 	_busy = false
-	# Leblebi boşa atılır (bir karaktere gösterilmez): yakındaki martı iner
-	var item_cb := func(target: String, item: String):
-		if target == "" and item == "chickpeas" and _chase and not _lured and gull and not gull.flying and _hdist(gull.global_position) < 9.0:
-			_lured = true
-			player.hand_gesture("throw")
-			_scatter_chickpeas()
-			GameState.spend("chickpeas", "gull_leb_6b")
-	player.item_used.connect(item_cb)
 	var i := 0
 	while i < PERCHES.size():
 		var last := i == PERCHES.size() - 1
@@ -980,18 +1009,48 @@ func _gull_chase() -> void:
 		if not reached:
 			_mistakes += 1
 			Audio.sfx("chicken", -6.0, 2.2)
+			_update_objective()      # yeni kaçırma sayısı hemen yazılır, eski son saniye ekranda kalmaz
 			if _mistakes >= MAX_MISTAKES:
 				await _gull_lost()
 				break
-			await hud.bark("SPK_TOLGA" if _mistakes % 2 == 1 else "SPK_NIKO", "D6B_T_MISS" if _mistakes % 2 == 1 else "D6B_N_MISS", 3.0)
+			# Sabrı dolan martı hemen uçar: söz bitene dek aynı tünekte duruyor, o arada yanına varan sayılmıyordu.
+			# Uçuş sözü (D6B_T_CHASE_n) kaçırma sözünün ardından kendiliğinden sıraya girer.
+			var tolga := _mistakes % 2 == 1
+			if i == 3 and city.saray_kok != null:
+				# Sıradaki uçuş surlara (kararma): önce havalanıp uzaklaşır, söz bitince "Surlara gidiyor!" ile ikinci kol
+				_sura_dogru(33.0 if tolga else 20.0)
+				await hud.bark("SPK_TOLGA" if tolga else "SPK_NIKO", "D6B_T_MISS" if tolga else "D6B_N_MISS", 3.0)
+				while gull.flying:
+					await get_tree().process_frame
+			else:
+				hud.bark("SPK_TOLGA" if tolga else "SPK_NIKO", "D6B_T_MISS" if tolga else "D6B_N_MISS", 3.0)
 		else:
 			Audio.sfx("chicken", -8.0, 1.8)
+			_update_objective()
 		i += 1
-	player.item_used.disconnect(item_cb)
 	_chase = false
-	if _outcome != "6b.3":
-		Audio.music("byzantium")
-	_update_objective()
+	if _outcome == "":      # izin gittiyse (6b.3) "Mühürlü izin elinde" yazısı görünmesin
+		_update_objective()
+
+
+## Leblebi boşa atılır (bir karaktere gösterilmez): yakındaki martı iner. Basış Player'dan önce burada tüketilir; yoksa
+## Tolga aynı basışta leblebiyi hem atıyor hem yiyor ("Çıtır..."), martı sözü de onun bitmesini bekliyordu. Koşullar
+## Player._item_input ve _use_held ile aynı.
+func _input(event: InputEvent) -> void:
+	if not _chase or _lured or _busy or gull == null or gull.flying or not event.is_action_pressed("use_item"):
+		return
+	if player.frozen or player.is_down or player.get("_item_busy") or player.get("_outfit_busy") or hud.is_bag_open():
+		return
+	if player.held_item() != "chickpeas" or player.focus_id != "" or _hdist(gull.global_position) >= 9.0:
+		return
+	if player.can_climb and player.traversal and player.traversal.wall_ahead():
+		return      # duvara bakılıyorsa tık tırmanmanındır
+	get_viewport().set_input_as_handled()
+	_lured = true
+	player.item_used.emit("", "chickpeas")      # çevredekiler tuhaf eşyaya yine bakar (StreetEye)
+	player.hand_gesture("throw")
+	_scatter_chickpeas()
+	GameState.spend("chickpeas", "gull_leb_6b")
 
 
 ## Atılan leblebi: bir avuç tane elden yere saçılır (martı oraya iner), biraz sonra kaybolur.
@@ -1036,17 +1095,14 @@ func _auto_chase_step(i: int) -> void:
 ## yolundaki su fıçısına (4. tünek) konar, oyuncu fıçıya ~11 m'de (bugünkü tabela→fıçı uzaklığı) surdaki parçada. Sabır
 ## kararma açılınca başlar (denge aynı). Yakalasa da kaçırsa da.
 func _sura_gecis() -> void:
-	var g0 := gull.global_position
-	var dis := (city.sur_global(Vector3(30.0, 0, -14.0)) - g0)
-	dis.y = 0.0
-	var yuksel := g0 + dis.normalized() * 14.0 + Vector3(0, 9.0, 0)
-	await gull.fly_to(yuksel, 7.0)        # uçuş biter (tween sürerse martı fıçıdan uzaklaşırdı), sonra kararma
+	await _sura_dogru(14.0)        # uçuş biter (tween sürerse martı fıçıdan uzaklaşırdı), sonra kararma
 	var dur := player.frozen
 	player.frozen = true
 	await hud.fade_to(1.0, 0.6)
 	var f := _perch(4)
 	gull.global_position = f
 	var yer := city.sur_global(ByzCity.FICI_POS + Vector3(-1.5, 0.05, 10.9))
+	_tirmanma(yer)
 	player.global_position = yer
 	player.face(f + Vector3(0, 0.3, 0))
 	if sinerji:
@@ -1056,11 +1112,30 @@ func _sura_gecis() -> void:
 	player.frozen = dur
 
 
+## Martı bulunduğu yerden sura doğru yükselip uz metre uzaklaşır
+func _sura_dogru(uz: float) -> void:
+	var g0 := gull.global_position
+	var dis := (city.sur_global(Vector3(30.0, 0, -14.0)) - g0)
+	dis.y = 0.0
+	await gull.fly_to(g0 + dis.normalized() * uz + Vector3(0, 9.0, 0), 7.0)
+
+
+## Serbest tırmanma yalnız iç mahallede. Çatı sınırı (Traversal._keep_inside) sahne y'si 1,5'in üstünde uygulanıyor; surdaki
+## parçanın zemini ~7,5 m'de olduğu için oraya geçen oyuncu her seferinde 440 m gerideki caddeye geri atılıyordu (martı,
+## Giustiniani ve çıkış kapısı ulaşılmaz kalıyordu; bot her karede ışınlandığı için görmüyordu).
+func _tirmanma(yer: Vector3) -> void:
+	if _icte(yer):
+		player.enable_climb(ROOF_BOUNDS)
+	else:
+		player.disable_climb()
+
+
 ## G22: hedef öteki alanda: kararma + yerleştirme (10h kalıbı), v2 arazi çarpışması yeni yerde, kısa bekleme
 func _alana_git(yer: Vector3, bak: Vector3) -> void:
 	var dur := player.frozen
 	player.frozen = true
 	await hud.fade_to(1.0, 0.6)
+	_tirmanma(yer)
 	player.global_position = yer
 	player.face(bak + Vector3(0, 1.4, 0))
 	if sinerji:
@@ -1089,8 +1164,9 @@ func _gull_caught(at_table: bool) -> void:
 	_busy = true
 	player.frozen = true
 	_chase = false
-	_update_objective()
-	var pp := gull.drop_paper()
+	hud.set_objective("")      # izin yerden alınana dek yazı yok ("kançılaryadan çık" görünüyordu); _permit_done yenisini yazar
+	Audio.music("byzantium")   # kovalamaca müziği masadaki konuşma boyunca sürüyordu
+	var pp := gull.drop_paper(player.global_position.y)
 	Audio.sfx("chicken", -6.0, 2.0)
 	_gull_leave(Vector3(-40, 30, -60) if city.saray_kok == null else gull.global_position + Vector3(-40, 28, -46))
 	if is_instance_valid(pp):
@@ -1140,6 +1216,30 @@ func _permit_done() -> void:
 	_update_objective()
 
 
+## Oyuncu bulunduğu parçanın zemininden yüksekte mi (çatı, saçak)
+func _catida() -> bool:
+	var yer := city.ic_global(Vector3.ZERO) if _icte(player.global_position) else city.sur_global(Vector3.ZERO)
+	return player.global_position.y - yer.y > 1.5
+
+
+## Caddede, çatıdaki oyuncunun gözünden görünen boş bir yer (yoksa INF)
+func _sokakta_gorunen() -> Vector3:
+	if not _icte(player.global_position):
+		return Vector3.INF
+	var sp := get_world_3d().direct_space_state
+	var goz := player.camera.global_position
+	var z := _ic_yerel(player.global_position).z
+	for dz: float in [0.0, 2.5, -2.5, 5.0, -5.0, 8.0, -8.0]:
+		for x: float in [2.0, -2.0, 0.6, -0.6]:
+			var g := city.ic_global(Vector3(x, 0.0, clampf(z + dz, -12.0, 13.0)))
+			var q := PhysicsRayQueryParameters3D.create(goz, g + Vector3(0, 1.5, 0))
+			q.exclude = [player.get_rid()]
+			var alt := sp.intersect_ray(PhysicsRayQueryParameters3D.create(g + Vector3(0, 2.0, 0), g + Vector3(0, -0.6, 0)))
+			if sp.intersect_ray(q).is_empty() and not alt.is_empty() and absf((alt["position"] as Vector3).y - g.y) < 0.3:
+				return alt["position"]
+	return Vector3.INF
+
+
 func _labyrinth_fail() -> void:
 	_outcome = "6b.3"
 	phase = "done"
@@ -1149,22 +1249,37 @@ func _labyrinth_fail() -> void:
 	# İzinsiz yabancı: sur yolundaki muhafız yakalar
 	var guard := Person.new({"coat": Color("7a2a24"), "pants": Color("4a3a2a"), "hat": "helm", "mustache": true, "beard": true})
 	city.add_child(guard)
-	# Sur yolunda koşarak gelir, sonra yakalar (1.8 m önde beliriyordu)
-	var gp := player.global_position - player.global_transform.basis.z * 6.0
-	guard.global_position = Vector3(gp.x, player.global_position.y, gp.z)
-	guard.look_target = player
-	await Stage.approach(guard, player.global_position, 1.3, 3.0)
-	guard.set_meta("spk", "SPK_CITY_GUARD")
+	var catida := _catida()
+	if catida:
+		# Çatıda yakalanan: muhafız sokakta durur, aşağıdan seslenir (çatı hizasında boşlukta yürüyordu)
+		var alt := _sokakta_gorunen()
+		guard.visible = alt != Vector3.INF
+		guard.global_position = alt if guard.visible else city.ic_global(Vector3(0, 0.05, 0))
+		guard.rotation.y = atan2(player.global_position.x - guard.global_position.x, player.global_position.z - guard.global_position.z)
+		guard.look_target = player
+	else:
+		# Sur yolunda koşarak gelir, sonra yakalar (1.8 m önde beliriyordu)
+		var gp := player.global_position - player.global_transform.basis.z * 6.0
+		guard.global_position = Vector3(gp.x, player.global_position.y, gp.z)
+		guard.look_target = player
+		await Stage.approach(guard, player.global_position, 1.3, 3.0)
+	if guard.visible:
+		guard.set_meta("spk", "SPK_CITY_GUARD")
 	guard.talking = true
 	await hud.say("SPK_CITY_GUARD", "D6B_GUARD_FAIL")
 	guard.talking = false
-	guard.reach_to(player.global_position + Vector3(0, 1.2, 0), 0.6)     # yakadan tutar
+	if not catida:
+		guard.reach_to(player.global_position + Vector3(0, 1.2, 0), 0.6)     # yakadan tutar
 	await _wait(0.5)
+	Audio.music("byzantium")      # kovalamaca müziği zindan sahnesi boyunca sürüyordu
 	await hud.fade_to(1.0, 0.8)
 	await hud.card([[tr("UI_CH6B_DUNGEON"), 30, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
 	# Zindan gerçekten görünsün: hücrede uyanır, Niko parmaklığın önünde (karanlıkta konuşulmasın)
+	var surdan := not _icte(player.global_position)
 	player.global_position = ByzCity.CELL_START + Vector3(0, 0.05, 0)
+	if surdan:
+		await city.alan_gecis(player.global_position)      # hücre 440 m içeride: zemin çarpışması orada kurulsun
 	city.niko.position = ByzCity.NIKO_CELL
 	city.niko.look_target = player
 	player.face(city.niko.global_position + Vector3(0, 1.5, 0))
@@ -1183,7 +1298,9 @@ func _giust(auto := false) -> void:
 	_busy = true
 	player.frozen = true
 	player.face(city.giustiniani.global_position + Vector3(0, 1.45, 0))
-	await _say("SPK_GIUST", "D6_GIUST_HELLO")
+	if not _met.has("giustiniani"):      # önce eşya gösterildiyse tanışıldı (_on_item_used)
+		_met["giustiniani"] = true
+		await _say("SPK_GIUST", "D6_GIUST_HELLO")
 	await _t("D6B_T_INSURANCE")
 	await _say("SPK_GIUST", "D6B_G_INSURANCE")
 	await _t("D6B_T_INSURANCE2")
@@ -1585,7 +1702,7 @@ func _pass_to(node: Node3D, model: Node3D) -> void:
 				0.05 if _instant() else 0.45).set_trans(Tween.TRANS_SINE)
 		while tw.is_valid() and tw.is_running():
 			await get_tree().process_frame
-		(node as Soldier).rig.hold_item(model)
+		(node as Soldier).rig.hold_item(model, false, false)
 	else:
 		model.queue_free()
 
@@ -1663,13 +1780,15 @@ func _letter_model() -> Node3D:
 func _lead_goat() -> void:
 	var g := day.goat
 	var to := day.merchant.global_position + day.merchant.global_transform.basis.x * 1.2
-	to.y = g.global_position.y
 	var dir := to - g.global_position
+	dir.y = 0.0
 	if Vector2(dir.x, dir.z).length() > 0.1:
 		g.rotation.y = atan2(dir.x, dir.z)
 	var secs := 0.05 if _instant() else clampf(dir.length() / 2.2, 0.8, 3.0)
-	var tw := create_tween()
-	tw.tween_property(g, "global_position", to, secs).set_trans(Tween.TRANS_SINE)
+	# Yalnız yatay: yüksekliği keçi kendisi zemine oturtur (sekerken yakalanan keçi 22 cm havada kayıyordu)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(g, "global_position:x", to.x, secs).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(g, "global_position:z", to.z, secs).set_trans(Tween.TRANS_SINE)
 	if not _instant():
 		Audio.sfx("goat", -10.0, 1.1)
 	while tw.is_valid() and tw.is_running():
@@ -1825,9 +1944,9 @@ func _run_shots() -> void:
 	hud.bark("SPK_TOLGA", "D6B_T_CHASE_1", 30.0)
 	await get_tree().create_timer(0.4, false).timeout
 	await _shot("c6_06_marti.png")
-	gull.global_position = PERCHES[2]
+	gull.global_position = PERCHES[3]
 	player.global_position = Vector3(-0.8, 0.05, 5.5)
-	player.face(PERCHES[2] + Vector3(0, 0.3, 0))
+	player.face(PERCHES[3] + Vector3(0, 0.3, 0))
 	hud.bark("SPK_TOLGA", "D6B_T_CHASE_3", 30.0)
 	await get_tree().create_timer(0.4, false).timeout
 	await _shot("c6_06b_ip.png")
