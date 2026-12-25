@@ -49,7 +49,7 @@ static func tick(ctx: Node3D) -> void:
 		return
 	var lim := mini(n, 40)
 	for i in lim:
-		var who := list[(_rr + i) % n] as Node3D
+		var who: Node3D = list[(_rr + i) % n] as Node3D if is_instance_valid(list[(_rr + i) % n]) else null
 		if who == null or not is_instance_valid(who):
 			continue
 		_olc(who, cp, cam, sc)

@@ -196,7 +196,7 @@ func draw_sword(opts := {}) -> Duelist:
 		_warn.queue_free()
 	_spark.visible = false
 	_fuse.light_energy = 0.0
-	var b := soldier as Person
+	var b: Person = soldier as Person if is_instance_valid(soldier) else null
 	var par := get_parent() as Node3D
 	if b == null or not is_instance_valid(b) or par == null:
 		return null

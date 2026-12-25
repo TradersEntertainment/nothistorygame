@@ -1078,7 +1078,7 @@ func _dodge_builders(hud: Node) -> void:
 	if hud == null:
 		return
 	for b in builders:
-		var p := b as Node3D
+		var p: Node3D = b as Node3D if is_instance_valid(b) else null
 		if not is_instance_valid(p) or not p.visible:
 			continue
 		if hud.sightline_gap(p.global_position) >= 1.0:

@@ -640,7 +640,7 @@ func _kutudan_cikar() -> void:
 	# HIZ 44: bütün sahne ağacı taranmaz (iki tarama, yük bırakılan karede 130-175 ms): gruplar da ağaç sırasındadır
 	var sahne := get_tree().current_scene
 	for n in get_tree().get_nodes_in_group("duellolar"):
-		var d := n as Duelist
+		var d: Duelist = n as Duelist if is_instance_valid(n) else null
 		if d == null or not is_instance_valid(d) or d.is_queued_for_deletion() or not d.is_visible_in_tree() or not sahne.is_ancestor_of(d):
 			continue
 		var p := d.global_position

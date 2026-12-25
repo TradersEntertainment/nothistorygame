@@ -783,7 +783,7 @@ func _uyandir(e: Dictionary) -> void:
 			if not (k as Node).is_inside_tree():
 				return
 	if e["durum"] == "donmus":
-		var g0 := e["govde"] as RigidBody3D
+		var g0: RigidBody3D = e["govde"] as RigidBody3D if is_instance_valid(e["govde"]) else null
 		if g0 and is_instance_valid(g0):
 			_sinir_kontrol()
 			g0.freeze = false
@@ -1052,7 +1052,7 @@ func _carpti(diger: Node, e: Dictionary) -> void:
 
 
 func _ses(e: Dictionary, guc: float) -> void:
-	var g := e["govde"] as Node3D
+	var g: Node3D = e["govde"] as Node3D if is_instance_valid(e["govde"]) else null
 	if g == null or not is_instance_valid(g):
 		return
 	var ad: String = TUR[e["tur"]][4]
@@ -1067,7 +1067,7 @@ func _ses(e: Dictionary, guc: float) -> void:
 
 func _uyaniklar(delta: float) -> void:
 	for e in uyanik.duplicate():
-		var g := e["govde"] as RigidBody3D
+		var g: RigidBody3D = e["govde"] as RigidBody3D if is_instance_valid(e["govde"]) else null
 		if g == null or not is_instance_valid(g):
 			uyanik.erase(e)
 			continue
@@ -1149,7 +1149,7 @@ func _zemin_alti(g: RigidBody3D) -> bool:
 
 ## Gövdeyi durdurur: önce zemine oturduğu (havada değil, gömük değil, yol tıkamıyor) denetlenir, sonra donar.
 func _dondur(e: Dictionary, zorla: bool) -> void:
-	var g := e["govde"] as RigidBody3D
+	var g: RigidBody3D = e["govde"] as RigidBody3D if is_instance_valid(e["govde"]) else null
 	uyanik.erase(e)
 	if g == null or not is_instance_valid(g):
 		return

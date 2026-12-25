@@ -702,7 +702,7 @@ func _dunya(delta: float) -> void:
 			_cirak_poz(i, "sohbet_dinle")
 	for d in _dusen:
 		d["t"] += delta
-		var nd := d["n"] as Node3D
+		var nd: Node3D = d["n"] as Node3D if is_instance_valid(d["n"]) else null
 		if not is_instance_valid(nd):
 			continue
 		var v: Vector3 = d["v"]

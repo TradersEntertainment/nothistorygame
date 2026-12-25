@@ -364,7 +364,7 @@ func _cal(bx: Transform3D, arm: Node3D, el: Node3D, k: int, kalk: Array, vur: Ar
 	var yk := (kalk[1] as Vector3).normalized()
 	var yv := (vur[1] as Vector3).normalized()
 	Rig.reach(arm, el, h, bx.basis * (KUTUP * Vector3(1.0 if k == 0 else -1.0, 1.0, 1.0)))
-	var st := _cubuk[k] as Node3D
+	var st: Node3D = _cubuk[k] as Node3D if is_instance_valid(_cubuk[k]) else null
 	if st == null or not is_instance_valid(st):
 		return
 	var y := (bx.basis * yk.slerp(yv, e)).normalized()

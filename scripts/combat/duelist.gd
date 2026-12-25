@@ -834,7 +834,7 @@ static func dismiss_idle(root: Node) -> void:
 ## gizliyken yürüyen, görünen zemin bulamadığı için moloz yüksekliğinde kalıyordu (VISAUDIT float, peribolosun 40 cm üstü)
 static func resnap(root: Node) -> void:
 	for n in root.find_children("*", "Node3D", true, false):
-		var d := n as Duelist
+		var d: Duelist = n as Duelist if is_instance_valid(n) else null
 		if d and is_instance_valid(d) and d.is_inside_tree() and d.state != St.DEAD and not d._falling and d._climb.is_empty():
 			d.global_position.y = d._ground_y()
 

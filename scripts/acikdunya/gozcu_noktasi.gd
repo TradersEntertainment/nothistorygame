@@ -265,7 +265,7 @@ static func _v2(s: IstSehir, out: Array) -> void:
 	var gd := dunya.global_transform if dunya else g
 	for it: Dictionary in s.items:
 		var id_ := String(it["id"])
-		var h := it["holder"] as Node3D
+		var h: Node3D = it["holder"] as Node3D if is_instance_valid(it["holder"]) else null
 		if not is_instance_valid(h) or not h.is_inside_tree():
 			continue
 		if SUR_KAPI.has(id_):

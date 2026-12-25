@@ -138,12 +138,12 @@ func _hide(mmi: MultiMeshInstance3D, i: int) -> void:
 ## Sahne bitti: vurulmayanlar yine figür (kıpırdamaya devam eder), canlı askerler kalkar
 func finish() -> void:
 	for sl: Array in _slots:
-		var s := sl[0] as Soldier
+		var s: Soldier = sl[0] as Soldier if is_instance_valid(sl[0]) else null
 		var shot := not is_instance_valid(s) or s.has_meta("gun_down")
 		if shot:
 			continue
 		for it: Array in sl[1]:
-			var mmi := it[0] as MultiMeshInstance3D
+			var mmi: MultiMeshInstance3D = it[0] as MultiMeshInstance3D if is_instance_valid(it[0]) else null
 			if not is_instance_valid(mmi):
 				continue
 			var hid: Dictionary = mmi.get_meta("hidden", {})
@@ -297,7 +297,7 @@ func _fly(delta: float) -> void:
 		if k >= _flying.size():
 			break               # isabet sahneyi bitirdi (finish okları temizledi; 43O'da dronun acil yükselişi)
 		var a: Array = _flying[k]
-		var n := a[0] as Node3D
+		var n: Node3D = a[0] as Node3D if is_instance_valid(a[0]) else null
 		a[2] = float(a[2]) - delta
 		if not is_instance_valid(n) or float(a[2]) <= 0.0:
 			if is_instance_valid(n):

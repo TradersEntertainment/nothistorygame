@@ -299,7 +299,7 @@ func _stone(m: Dictionary) -> void:
 func _fly(delta: float) -> void:
 	for k in range(_flying.size() - 1, -1, -1):
 		var a: Array = _flying[k]
-		var n := a[0] as Node3D
+		var n: Node3D = a[0] as Node3D if is_instance_valid(a[0]) else null
 		a[2] = float(a[2]) - delta
 		if not is_instance_valid(n) or float(a[2]) <= 0.0:
 			if is_instance_valid(n):

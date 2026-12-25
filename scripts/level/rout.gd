@@ -78,7 +78,7 @@ func _on_ground(p: Vector3) -> Vector3:
 func _process(delta: float) -> void:
 	_fly(delta)
 	for m in _men:
-		var p := m["p"] as Soldier
+		var p: Soldier = m["p"] as Soldier if is_instance_valid(m["p"]) else null
 		if not is_instance_valid(p) or bool(m.get("settled", false)):
 			continue
 		if bool(m["done"]):
@@ -93,8 +93,8 @@ func _process(delta: float) -> void:
 			continue
 		if m.has("pair"):
 			# Koltuklanan yaralı: iki arkadaşının arasında, biraz geride; ayakları sürünür
-			var a := m["pair"][0] as Node3D
-			var b := m["pair"][1] as Node3D
+			var a: Node3D = m["pair"][0] as Node3D if is_instance_valid(m["pair"][0]) else null
+			var b: Node3D = m["pair"][1] as Node3D if is_instance_valid(m["pair"][1]) else null
 			if not is_instance_valid(a) or not is_instance_valid(b):
 				continue
 			var mid := (a.global_position + b.global_position) * 0.5
@@ -198,7 +198,7 @@ func _shoot(from: Vector3, to: Vector3, stone: bool) -> void:
 func _fly(delta: float) -> void:
 	for k in range(_flying.size() - 1, -1, -1):
 		var a: Array = _flying[k]
-		var n := a[0] as Node3D
+		var n: Node3D = a[0] as Node3D if is_instance_valid(a[0]) else null
 		a[3] = float(a[3]) - delta
 		if not is_instance_valid(n) or float(a[3]) <= 0.0:
 			if is_instance_valid(n):

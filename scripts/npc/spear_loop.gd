@@ -355,7 +355,7 @@ func _drop_stone(p: Person) -> void:
 func _fly(delta: float) -> void:
 	for k in range(_stones.size() - 1, -1, -1):
 		var a: Array = _stones[k]
-		var n := a[0] as Node3D
+		var n: Node3D = a[0] as Node3D if is_instance_valid(a[0]) else null
 		if not is_instance_valid(n):
 			_stones.remove_at(k)
 			continue
