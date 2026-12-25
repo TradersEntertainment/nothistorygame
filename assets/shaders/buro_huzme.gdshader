@@ -56,7 +56,8 @@ void fragment() {
 		float sars = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
 		for (int i = 0; i < N; i++) {
 			vec3 p = goz + y * (t0 + (float(i) + sars) * adim);
-			top += gorur(p) * toz(p, TIME) * mix(0.55, 1.0, smoothstep(-1.5, 3.0, p.x));
+			float g = gorur(p);
+			if (g > 0.0) { top += g * toz(p, TIME) * mix(0.55, 1.0, smoothstep(-1.5, 3.0, p.x)); }
 		}
 		top *= adim;
 	}
