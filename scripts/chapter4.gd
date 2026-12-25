@@ -646,11 +646,17 @@ func _bulasik_dagi(pile: Node3D) -> void:
 		if Mutfak.esya(tut, "esya_kazan", Vector3.ZERO, Vector3(q[1], float(q[1]) * 0.8, q[1])) == null:
 			GModel.koy(tut, "kazan", Vector3.ZERO, 0.0, {"boy": q[1], "kat": "metal"})
 	# Yıkanan kâseler sandığın üstünde, ters kapatılmış kuleler (oylama 1: dolu kâseler çıplak toprakta üst üsteydi)
-	GModel.koy(pile, "sandik", Vector3(1.0, 0, 0.75), 6.0, {"ayak": Vector2(1.15, 0.62), "boy": 0.46, "kat": "ahsap", "doygunluk": 0.5})
+	# Alçak tahta sıra (sandığın üstü dardı, kenardaki kule boşlukta duruyordu)
+	Mutfak.kalaslar(pile, [[Vector3(1.3, 0.045, 0.3), Vector3(1.0, 0.445, 0.6), Color("7a5c3e")], [Vector3(1.3, 0.045, 0.3), Vector3(1.01, 0.445, 0.91), Color("6e5238")]])
+	Mutfak.direkler(pile, [[Vector3(0.48, -0.05, 0.56), Vector3(0.52, 0.42, 0.6), 0.04], [Vector3(1.52, -0.05, 0.56), Vector3(1.48, 0.42, 0.6), 0.04], [Vector3(0.48, -0.05, 0.96), Vector3(0.52, 0.42, 0.91), 0.04],
+		[Vector3(1.52, -0.05, 0.96), Vector3(1.48, 0.42, 0.91), 0.04], [Vector3(0.52, 0.4, 0.5), Vector3(0.52, 0.4, 1.02), 0.03], [Vector3(1.48, 0.4, 0.5), Vector3(1.48, 0.4, 1.02), 0.03]], Color("6e5238"), 8)
 	var kb := Mutfak.Boya.new()
-	for t in 5:
-		var kp := Vector3([0.78, 0.99, 1.2, 0.88, 1.1][t], 0.46, [0.66, 0.62, 0.68, 0.86, 0.87][t])
-		Mutfak.kase_kule(kb, kp, [6, 4, 7, 3, 2][t], rn, 1.05, true)
+	for t in 6:
+		var kp := Vector3([0.55, 0.8, 1.06, 1.33, 0.7, 1.2][t], 0.468, [0.62, 0.6, 0.63, 0.61, 0.88, 0.89][t])
+		Mutfak.kase_kule(kb, kp, [5, 3, 4, 2, 2, 3][t], rn, 1.05, true)
+	# Dizilmiş bakır sahanlar ve ıslak bez: yıkananlar kuruyor
+	for i in 3:
+		Mutfak.esya(pile, "esya_kazan", Vector3(0.05 - i * 0.02, 0.0, 0.52 - i * 0.32), Vector3(0.36, 0.26, 0.36) * (1.0 - 0.12 * i), i * 80.0)
 	kb.kur(pile, "Kaseler")
 	for q: Array in [[Vector3(-0.95, 0, -0.75), 0.36, Vector3.ZERO], [Vector3(0.85, 0.16, 0.1), 0.32, Vector3(88, 0, 0)], [Vector3(1.75, 0, -0.55), 0.4, Vector3.ZERO]]:
 		Mutfak.esya(pile, "esya_toprak_comlek", q[0], Vector3.ONE * float(q[1]), rn.randf() * 360.0, {"egim": q[2]})
@@ -1059,6 +1065,25 @@ func _fell() -> void:
 	# Hücre deniz seviyesinin üstünde (y = 0 denizdi: Niko suyun içinde duruyordu); parmaklığın ardında koridor duvarı
 	cell.position = Vector3(40, SeaWalls.QUAY_Y + 6.0, -40)
 	walls.add_child(cell)
+	_hucre(cell)
+	walls.niko.position = cell.position + Vector3(0.4, 0, 2.8)
+	walls.niko.look_target = player
+	player.move_mode = "walk"
+	player.gravity_on = true
+	player.global_position = cell.position + Vector3(0, 0.05, -0.6)
+	player.face(walls.niko.global_position + Vector3(0, 1.4, 0))
+	walls.niko.face_toward(player.global_position)      # kararma açılınca sırtı dönük konuşmasın
+	player.camera.rotation.z = 0.0
+	GameState.flags["wet"] = true
+	await hud.fade_to(0.0, 0.6)
+	await _say("SPK_NIKO", "D4B_N_CELL")
+	await _t("D4B_T_CELL")
+	await _say("SPK_NIKO", "D4B_N_CELL2")
+
+
+## Zindan hücresi (kök: taban ortası; parmaklık z +2'de, ardında koridor). Çarpışma eski ölçüde; görünüş Bölüm 6'daki
+## hücrenin kendisi (düz gri kutu duvarlar, sarı kutu samandı)
+func _hucre(cell: Node3D) -> void:
 	Props.solid(cell, Vector3(4, 0.2, 4), Vector3(0, -0.1, 0), Color("5a5a5e"))
 	for w in [[Vector3(4, 3, 0.2), Vector3(0, 1.5, -2)], [Vector3(0.2, 3, 4), Vector3(-2, 1.5, 0)], [Vector3(0.2, 3, 4), Vector3(2, 1.5, 0)]]:
 		Props.set_pattern(Props.solid(cell, w[0], w[1], Color("6d6a64")), Color("6d6a64"), "wall")
@@ -1075,19 +1100,39 @@ func _fell() -> void:
 	l.light_color = Color("ff9a40")
 	l.light_energy = 1.4
 	cell.add_child(l)
-	walls.niko.position = cell.position + Vector3(0.4, 0, 2.8)
-	walls.niko.look_target = player
-	player.move_mode = "walk"
-	player.gravity_on = true
-	player.global_position = cell.position + Vector3(0, 0.05, -0.6)
-	player.face(walls.niko.global_position + Vector3(0, 1.4, 0))
-	walls.niko.face_toward(player.global_position)      # kararma açılınca sırtı dönük konuşmasın
-	player.camera.rotation.z = 0.0
-	GameState.flags["wet"] = true
-	await hud.fade_to(0.0, 0.6)
-	await _say("SPK_NIKO", "D4B_N_CELL")
-	await _t("D4B_T_CELL")
-	await _say("SPK_NIKO", "D4B_N_CELL2")
+	var BIC := preload("res://scripts/world/ist/bizans_ic_kit.gd")
+	if not (Mutfak.acik() and BIC.var_mi("zindan_ic")):
+		return
+	for n in cell.find_children("*", "MeshInstance3D", true, false):      # hücrenin içi modelden; koridor duvarları kalır
+		var mi := n as MeshInstance3D
+		var yer := cell.to_local(mi.global_position)
+		mi.visible = false
+	l.light_color = Color("ffd2a0")
+	# Koridor: moloz taş duvar, taş döşeme, ahşap tavan, askıda fener (düz pembe levhalardı)
+	MekanDoku.duvar(cell, Vector3(-3.6, 0, 4.3), Vector3(3.6, 0, 4.3), -0.02, 3.2, "arsiv_duvar", Color(0.85, 0.8, 0.75), 2.6, 3.2, 0.0, true)
+	MekanDoku.duvar(cell, Vector3(-3.6, 0, 2.0), Vector3(-3.6, 0, 4.3), -0.02, 3.2, "arsiv_duvar", Color(0.75, 0.7, 0.66), 2.6, 3.2, 0.0, true)
+	MekanDoku.duvar(cell, Vector3(3.6, 0, 4.3), Vector3(3.6, 0, 2.0), -0.02, 3.2, "arsiv_duvar", Color(0.75, 0.7, 0.66), 2.6, 3.2, 0.0, true)
+	MekanDoku.zemin(cell, Vector3(0, 0.003, 3.2), Vector2(7.2, 2.6), "arsiv_zemin", Color(0.8, 0.77, 0.74))
+	var tv: Array = []
+	for i in 9:
+		tv.append([Vector3(7.3, 0.05, 0.3), Vector3(0, 3.16, 1.95 + i * 0.305), Color("4a3422").lightened(0.05 * (i % 3))])
+	for i in 4:
+		tv.append([Vector3(0.16, 0.18, 2.6), Vector3(-2.7 + i * 1.8, 3.05, 3.2), Color("3e2b1c")])
+	Mutfak.kalaslar(cell, tv)
+	GModel.koy(cell, "otag_ici_fener", Vector3(-0.9, 2.12, 3.5), 15.0, {"uyum": "boy", "boy": 0.42, "kat": "metal", "gomme": 0.0})
+	Mutfak.direkler(cell, [[Vector3(-0.9, 2.5, 3.5), Vector3(-0.9, 3.1, 3.5), 0.008, false]], Color("35312e"), 2)
+	Flame.glow(cell, Vector3(-0.9, 2.32, 3.5), 0.7, 0.5, Color("ffe0a0"), Color("ff9a3a"))
+	var ic := Node3D.new()
+	ic.rotation.y = -PI * 0.5      # modelin parmaklığı +x'te
+	cell.add_child(ic)
+	BIC.zindan(ic, 0, Vector3.ZERO)
+	# Kapı aralığında kilitli demir kafes
+	var d: Array = []
+	for i in 5:
+		d.append([Vector3(-0.72 + i * 0.36, 0.0, 2.0), Vector3(-0.72 + i * 0.36, 2.86, 2.0), 0.02, false])
+	for y: float in [0.12, 1.05, 2.0]:
+		d.append([Vector3(-0.8, y, 2.0), Vector3(0.8, y, 2.0), 0.022, false])
+	Mutfak.direkler(cell, d, Color("35312e"), 5)
 
 
 # ---------------------------------------------------------------- Perde I kapanışı
@@ -1135,7 +1180,10 @@ func _act_end() -> void:
 	var far := Vector3(22.0, hf.call(22.0, -46.0), -46.0)
 	var in_city := branch == "4b"
 	if in_city:
-		Props.box(vista, Vector3(0.3, 0.45, 0.3), far + Vector3(0, 0.22, 0), Color("ffb35a"), Vector3.ZERO, 1.5)
+		if GModel.koy(vista, "otag_ici_fener", far, 20.0, {"uyum": "boy", "boy": 0.7, "kat": "metal"}) != null:
+			Flame.scatter_glows(vista, [Transform3D(Basis.from_scale(Vector3.ONE * 1.6), far + Vector3(0, 0.4, 0))], 1.2, Color("ffe2a8"), Color("ff9a38"))
+		else:
+			Props.box(vista, Vector3(0.3, 0.45, 0.3), far + Vector3(0, 0.22, 0), Color("ffb35a"), Vector3.ZERO, 1.5)
 		var lamp := OmniLight3D.new()
 		lamp.position = far + Vector3(0, 1.2, 0)
 		lamp.light_color = Color("ffb35a")
@@ -1144,7 +1192,8 @@ func _act_end() -> void:
 		vista.add_child(lamp)
 	else:
 		_vista_lights.append(Night.campfire(vista, far, 2.4))
-		Props.cyl(vista, 0.35, 0.45, far + Vector3(1.8, 1.3, 0.4), Color("c8262f"), Vector3.ZERO, 8, 0.28)
+		if Mutfak.esya(vista, "esya_yedek_fes", far + Vector3(1.8, 1.08, 0.4), Vector3(0.7, 0.58, 0.7), 40.0) == null:
+			Props.cyl(vista, 0.35, 0.45, far + Vector3(1.8, 1.3, 0.4), Color("c8262f"), Vector3.ZERO, 8, 0.28)
 		for i in 12:
 			Night.tent(vista, Vector3(-60 + i * 11.0, 0, -95 - (i % 3) * 8.0), 2.2)
 	# Karşıda gece İstanbul'u: kara surları, meşaleler, pencere ışıkları, Ayasofya
@@ -1163,6 +1212,12 @@ func _act_end() -> void:
 	nihat.add_child(tw_box)
 	Props.box(tw_box, Vector3(0.42, 0.14, 0.32), Vector3.ZERO, Color("1f2426"))
 	Props.box(tw_box, Vector3(0.28, 0.2, 0.01), Vector3(0, 0.16, -0.12), Color("efe9d8"), Vector3(-10, 0, 0))
+	# Daktilo, önündeki kütüğün üstünde (iki kutuydu ve havada duruyordu)
+	if Mutfak.acik() and GModel.koy(tw_box, "buro_daktilo", Vector3(0, -0.08, 0.02), 0.0, {"uyum": "boy", "boy": 0.27, "kat": "metal"}) != null:
+		for c in tw_box.get_children():
+			if c is MeshInstance3D:
+				c.visible = false
+		Mutfak.coklu(tw_box, "esya/el/esya_kutuk", [Mutfak.direk(Vector3(0, -1.06, 0.02), Vector3(0.01, -0.08, 0.02), 0.25)])
 	nihat.visible = false
 	nihat.rotation.y = atan2(far.x - top.x, far.z - top.z)
 	# Nihat'ı ay ışığı gibi soğuk bir ışık ve arkadan sıcak bir kenar ışığı aydınlatır

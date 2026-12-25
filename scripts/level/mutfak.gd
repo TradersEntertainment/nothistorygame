@@ -974,7 +974,7 @@ static func _yasli_kilic(a: Vector3, b: Vector3) -> Transform3D:
 
 ## Yere serili halı (otag_ici_buyuk_hali): model yamuk ve kalın (taban eni 5 m'de 1,4 m yüksek duruyordu), 2 cm'ye basılır
 static func hali(parent: Node3D, pos: Vector3, yaw: float, ayak: Vector2, ek := {}) -> Node3D:
-	var o := {"uyum": "ayak", "ayak": ayak, "kat": "kumas", "gomme": 0.0}
+	var o := {"uyum": "ayak", "ayak": ayak, "kat": "kumas", "gomme": 0.0, "doygunluk": 0.72}
 	o.merge(ek, true)
 	var g := GModel.koy(parent, "otag_ici_buyuk_hali", pos, yaw, o)
 	if g:

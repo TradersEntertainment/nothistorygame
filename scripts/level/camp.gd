@@ -159,6 +159,7 @@ func _build_pen() -> void:
 	for i in (0 if yeni else 6):
 		Props.box(self, Vector3(0.5, 0.08, 0.3), TENT_SPAWN + Vector3(-0.8 + (i % 3) * 0.6, 0.04, -1.0 - (i / 3) * 0.4), Color("c8a860"), Vector3(0, i * 25, 0))
 	lights.append(Night.campfire(self, Vector3(-6.0, 0, -1.0), 0.8))
+	Mutfak.ates_basi(self, Vector3(-6.0, 0, -1.0), 0.0, 1, 0)      # bomboş ateşin çevresine oturma kütükleri, kilim, odun
 	# Siper: sandıklar ve fıçılar (nöbetçilerin görüşünü keser)
 	var cover := [Vector3(-2.6, 0, 2.6), Vector3(2.8, 0, 3.4), Vector3(-5.5, 0, 3.0), Vector3(0.4, 0, -1.2), Vector3(4.5, 0, 0.8)]
 	for i in cover.size():
@@ -230,6 +231,40 @@ func _build_market() -> void:
 		Props.box(self, Vector3(1.2, 0.6, 1.0), Vector3(-7.2, 1.2, -9.4), Color("d8b870"), Vector3(0, 20, 0))
 
 
+## Ağılın kapısı: yontma iki sövenin üstünde bağlı çift hatıl, söveye payanda, içeri açılmış sırıklı kanat
+## (kapı, kazıkların arasındaki boşluktan ibaretti)
+func _agil_kapisi() -> void:
+	var X := GATE_HALF - 0.02
+	var z := GATE_Z + 0.02
+	var l: Array = []
+	for s: float in [-1.0, 1.0]:
+		l.append([Vector3(s * X, -0.25, z), Vector3(s * X, 3.16, z), 0.13])
+		l.append([Vector3(s * (X - 0.02), 2.34, z), Vector3(s * (X - 0.52), 2.86, z), 0.045])
+		if s > 0.0:
+			l.append([Vector3(s * X, 1.9, z), Vector3(s * (X + 0.05), -0.05, z - 0.95), 0.065])
+	l.append([Vector3(-X - 0.42, 2.9, z - 0.13), Vector3(X + 0.36, 2.94, z - 0.13), 0.085])
+	l.append([Vector3(-X - 0.3, 2.95, z + 0.14), Vector3(X + 0.45, 2.9, z + 0.14), 0.075])
+	# Kanat: sol sövede, içeri açık (dışarıda meşale ve Hasan duruyor); altı dikme, üç yatay, bir çapraz
+	var e := Vector3(-X - 0.1, 0, z - 0.2)
+	var yon := Vector3(-0.28, 0, -1.0).normalized()
+	var EN := 1.62
+	for i in 6:
+		var q := e + yon * (0.06 + i * (EN - 0.12) / 5.0)
+		l.append([q + Vector3(0, 0.12, 0), q + Vector3(0, 2.12 + 0.05 * sin(i * 2.7), 0), 0.043])
+	for h: float in [0.42, 1.14, 1.86]:
+		l.append([e + yon * -0.06 + Vector3(0.06, h, 0), e + yon * EN + Vector3(0.06, h + 0.02, 0), 0.042])
+	l.append([e + yon * 0.08 + Vector3(0.1, 0.45, 0), e + yon * (EN - 0.1) + Vector3(0.1, 1.84, 0), 0.036])
+	Mutfak.direkler(self, l, Color("6e5238"), 77).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for s: float in [-1.0, 1.0]:
+		Stage.rope_wrap(self, Vector3(s * X, 2.92, z), 0.17, 0.0, 0.2, 4.0, 0.016, Color("a08256"))
+	for h: float in [0.42, 1.86]:      # menteşe yerine halat
+		Stage.rope_wrap(self, Vector3(-X - 0.05, h, z - 0.1), 0.16, 0.0, 0.1, 3.0, 0.013, Color("a08256"))
+	# Hatıldan sarkan fener: kapının altını aydınlatan sıcak nokta (meşalenin ışığı yeter, ek ışık yok)
+	Stage.rope(self, Vector3(0.55, 2.86, z), Vector3(0.55, 2.52, z), 0.0, 0.008, Color("8a7048"))
+	Mutfak.esya(self, "esya_fener", Vector3(0.55, 2.2, z), Vector3(0.2, 0.34, 0.2), 20.0)
+	Flame.glow(self, Vector3(0.55, 2.35, z), 0.7, 0.45, Color("ffe0a0"), Color("ff9a3a"))
+
+
 func _build_gate() -> void:
 	# Kapının dışındaki şerit (nöbetçilerin arası): yandan dolanıp kaçış çizgisini (ESCAPE_Z) geçmeden bütün ordugâha,
 	# oradan dünyanın kenarına yürünüyordu. İki yanda görünmez duvar: kapıdan çıkan ileri, nöbetçilerin yanından geçer.
@@ -239,6 +274,8 @@ func _build_gate() -> void:
 		side.set_meta("no_climb", true)
 	lights.append(Night.torch(self, Vector3(-GATE_HALF - 0.3, 0, GATE_Z + 0.2), 2.6))
 	lights.append(Night.torch(self, Vector3(GATE_HALF + 0.3, 0, GATE_Z + 0.2), 2.6))
+	if Mutfak.acik():
+		_agil_kapisi()
 	# Mangal
 	if Mutfak.kazan(self, Vector3(0, 0, GATE_Z + 2.2), 0.72, 0.0, {"ates": false, "ayak": 0.3, "icerik": Color(0, 0, 0, 0), "doygunluk": 0.35, "ton": Color(0.5, 0.48, 0.46)}) != null:
 		pass
