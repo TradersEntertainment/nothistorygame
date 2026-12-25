@@ -99,23 +99,35 @@ void vertex() {
 	}
 }
 
+// ucu incelen çubuğa uzaklık (sancaktaki kılıcın parçaları)
+float kapsul(vec2 p, vec2 a, vec2 b, float ra, float rb) {
+	vec2 u = b - a;
+	float h = clamp(dot(p - a, u) / dot(u, u), 0.0, 1.0);
+	return length(p - a - u * h) - mix(ra, rb, h);
+}
+
 void fragment() {
 	vec3 c = COLOR.rgb;
 	if (v_desen.z > 0.01) {
-		// Osmanlı hilali (ağzı uçuşan uca bakar): beyaz disk eksi uca kaydırılmış disk; ölçü bayrak yüksekliğine göre
+		// Gemi ve burç sancağı: ağzı yukarı bakan sırma hilal, alt ve üst kenarda birer sırma şerit (al üstüne yana dönük beyaz
+		// hilal bugünkü bayrağı andırıyordu)
 		float H = v_desen.z;
 		vec2 q = vec2(v_desen.x, v_desen.y);
-		float d1 = length(q - vec2(0.46, 0.46) * H) - 0.26 * H;
-		float d2 = length(q - vec2(0.555, 0.435) * H) - 0.222 * H;
+		float ox = v_boy > 0.01 ? v_boy * 0.42 : 0.6 * H;
+		float d1 = length(q - vec2(ox, 0.52 * H)) - 0.235 * H;
+		float d2 = length(q - vec2(ox, 0.43 * H)) - 0.2 * H;
 		float kp = max(fwidth(q.x), fwidth(q.y)) + 0.0004;
-		c = mix(c, vec3(0.94, 0.925, 0.88), smoothstep(kp, -kp, d1) * smoothstep(-kp, kp, d2));
+		float m = smoothstep(kp, -kp, d1) * smoothstep(-kp, kp, d2);
+		m = max(m, smoothstep(kp, -kp, abs(min(q.y, H - q.y) - 0.115 * H) - 0.022 * H));
+		c = mix(c, vec3(0.86, 0.71, 0.40), m);
 	} else if (v_desen.z < -0.01) {
-		// Bölük sancağı: işlemeli kenar suyu ve ağzı uçuşan uca bakan tek büyük hilal. Her uzaklıkta keskin. (Oylama 3: üç
-		// benekli çintemani uzaktan gülen surat gibi okunuyordu.)
+		// Bölük sancağı: işlemeli kenar suyu ve ortada çatal ağızlı kılıç (zülfikar); ak sancakta kılıç yerine üç al yol. Her uzaklıkta
+		// keskin. (Üç benekli çintemani uzaktan gülen surat, al hilal bugünkü bir bayrak gibi okunuyordu.)
 		float H = -v_desen.z;
 		vec2 q = v_desen.xy;
 		float kp = max(fwidth(q.x), fwidth(q.y)) + 0.0004;
-		vec3 ser = min(c.r, min(c.g, c.b)) > 0.6 ? vec3(0.61, 0.17, 0.14) : vec3(0.86, 0.75, 0.5);
+		bool ak = min(c.r, min(c.g, c.b)) > 0.6;
+		vec3 ser = ak ? vec3(0.61, 0.17, 0.14) : vec3(0.86, 0.75, 0.5);
 		float ke = min(min(q.y, H - q.y), v_boy - q.x);
 		float m = smoothstep(0.06 * H + kp, 0.06 * H - kp, ke);
 		m = max(m, smoothstep(kp, -kp, abs(ke - 0.092 * H) - 0.008 * H));
@@ -123,10 +135,22 @@ void fragment() {
 		float bx = (q.y < 0.14 * H || q.y > 0.86 * H) ? q.x : q.y;
 		float ba = abs(fract(bx / (0.085 * H)) - 0.5) * 0.085 * H + abs(ke - 0.128 * H);
 		m = max(m, smoothstep(kp, -kp, ba - 0.02 * H) * step(ke, 0.152 * H));
-		vec2 o = vec2(v_boy * 0.46, 0.5 * H);
-		float dis = length(q - o) - 0.285 * H;
-		float ic = length(q - o - vec2(0.105, 0.0) * H) - 0.235 * H;
-		m = max(m, smoothstep(kp, -kp, dis) * smoothstep(-kp, kp, ic));
+		if (ak) {
+			float yol = abs(abs(q.y - 0.5 * H) - 0.17 * H) - 0.032 * H;
+			yol = min(yol, abs(q.y - 0.5 * H) - 0.032 * H);
+			m = max(m, smoothstep(kp, -kp, yol) * step(0.2 * H, q.x) * step(q.x, v_boy - 0.2 * H));
+		} else {
+			// kabza direk yanında, namlu uca doğru iki çatala ayrılır (y simetrik: tek yarısı ölçülür)
+			vec2 e = vec2(q.x - v_boy * 0.48, abs(q.y - 0.5 * H)) / (H * min(1.0, v_boy / H * 0.72));
+			float z = length(vec2(max(abs(e.x + 0.42) - 0.06, 0.0), e.y)) - 0.022;            // kabza
+			z = min(z, length(e - vec2(-0.505, 0.0)) - 0.036);                                     // topuz
+			z = min(z, kapsul(e, vec2(-0.335, 0.0), vec2(-0.335, 0.105), 0.022, 0.018));           // balçak
+			z = min(z, length(e - vec2(-0.322, 0.112)) - 0.026);
+			z = min(z, kapsul(e, vec2(-0.32, 0.0), vec2(0.20, 0.0), 0.046, 0.060));                // namlu
+			z = min(z, kapsul(e, vec2(0.19, 0.029), vec2(0.36, 0.062), 0.031, 0.025));             // çatal ağız
+			z = min(z, kapsul(e, vec2(0.36, 0.062), vec2(0.53, 0.125), 0.025, 0.002));
+			m = max(m, smoothstep(kp, -kp, z * H));
+		}
 		c = mix(c, ser, m * 0.94);
 		// Dokuma: yakında iplik, uzakta kendiliğinden söner
 		float yak = 1.0 - smoothstep(0.0012, 0.0045, kp);

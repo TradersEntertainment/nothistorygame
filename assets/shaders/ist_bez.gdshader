@@ -42,11 +42,11 @@ void fragment() {
 		if (abs(uv.x - 0.5) < 0.09 || abs(uv.y - 0.5) < 0.13) c = B;
 	} else if (pat == 2) {     // yatay iki renk
 		if (uv.y > 0.5) c = B;
-	} else if (pat == 3) {     // hilal
-		float d1 = disc(uv * vec2(1.5, 1.0), vec2(0.62, 0.5), 0.27);
-		float d2 = disc(uv * vec2(1.5, 1.0), vec2(0.72, 0.5), 0.22);
-		if (d1 > 0.5 && d2 < 0.5) c = B;
-		if (length(uv * vec2(1.5, 1.0) - vec2(0.95, 0.5)) < 0.07) c = B;
+	} else if (pat == 3) {     // ağzı yukarı bakan sırma hilal, iki sırma şerit (al üstünde ak hilal ve benek bugünkü bayraktı)
+		float d1 = disc(uv * vec2(1.5, 1.0), vec2(0.70, 0.54), 0.24);
+		float d2 = disc(uv * vec2(1.5, 1.0), vec2(0.70, 0.44), 0.205);
+		if (d1 > 0.5 && d2 < 0.5) c = BOYA[2];
+		if (abs(abs(uv.y - 0.5) - 0.385) < 0.025) c = BOYA[2];
 	} else if (pat == 4) {     // çamaşır: dikey çizgili
 		if (fract(uv.x * 4.0) < 0.35) c = B;
 	} else if (pat == 5) {     // Paleologos: orta alan ve haç/çakmak taşı
