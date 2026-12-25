@@ -428,6 +428,18 @@ static func _scaffold(root: Node3D, x: float, z: float, h: float, dy := 0.0) -> 
 const AYR := preload("res://scripts/world/ist/ayrinti_model.gd")      # gerçek modelli eşya (altıgen gülle, kutu mancınık yerine)
 const MUT := preload("res://scripts/level/mutfak.gd")
 
+## Yontma taş gülle yüzeyi: taşçı kaleminin izleri, gözenek, leke (düz, boyalı top gibi duruyorlardı). Doku güllenin kendisine bağlı
+static var _gulle_m: StandardMaterial3D
+static func _gulle_mat() -> StandardMaterial3D:
+	if _gulle_m == null:
+		_gulle_m = load("res://scripts/level/karadan_kit.gd").yontma_mat(true).duplicate()
+		_gulle_m.vertex_color_use_as_albedo = false
+		_gulle_m.albedo_color = Color("9e9686")
+		_gulle_m.uv1_scale = Vector3.ONE * 1.5
+		_gulle_m.normal_scale = 1.25
+	return _gulle_m
+
+
 ## Taş gülleler (yerleri verilen; tek çoklu ağ)
 static func _gulleler(root: Node3D, yer: Array, r: float) -> void:
 	var xs: Array = []
@@ -438,6 +450,9 @@ static func _gulleler(root: Node3D, yer: Array, r: float) -> void:
 	g.set_meta("no_walk", true)
 	root.add_child(g)
 	MUT.coklu(g, "esya_gulle", xs, {"duz": true, "doygunluk": 0.6})
+	for c in g.get_children():
+		if c is MultiMeshInstance3D:
+			(c as MultiMeshInstance3D).material_override = _gulle_mat()
 
 
 static func _model_var() -> bool:

@@ -904,7 +904,26 @@ static var _set_mat: StandardMaterial3D
 static func _set_malzeme() -> StandardMaterial3D:
 	if _set_mat == null:
 		_set_mat = Mutfak.cukur_mat().duplicate()
-		_set_mat.albedo_color = Color(0.86, 0.74, 0.62)
+		_set_mat.albedo_color = Color(0.8, 0.69, 0.58)
+		# Çukurların kaya dokusu yatay damarlıdır: setin eteğinde çizgi çizgi uzuyordu. Burada yönsüz kesekli toprak
+		var fn := FastNoiseLite.new()
+		fn.seed = 31
+		fn.frequency = 0.022
+		fn.fractal_octaves = 6
+		fn.fractal_gain = 0.62
+		var rampa := Gradient.new()
+		rampa.offsets = PackedFloat32Array([0.0, 0.34, 0.5, 0.68, 1.0])
+		rampa.colors = PackedColorArray([Color(0.54, 0.51, 0.47), Color(0.67, 0.64, 0.6), Color(0.84, 0.82, 0.78), Color(0.95, 0.93, 0.9), Color(1, 1, 1)])
+		var nt := NoiseTexture2D.new()
+		nt.width = 512
+		nt.height = 512
+		nt.seamless = true
+		nt.generate_mipmaps = true
+		nt.noise = fn
+		nt.color_ramp = rampa
+		_set_mat.albedo_texture = nt
+		_set_mat.uv1_scale = Vector3.ONE * 0.45
+		_set_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	return _set_mat
 
 
