@@ -60,6 +60,8 @@ void fragment() {
 	vec3 c = pow(COLOR.rgb, vec3(1.9));
 	float tur = COLOR.a;
 	float ev = h1(floor(kok.xz * 3.0));
+	float ev2 = h1(floor(kok.zx * 3.0) + 17.0);      // evden eve ayrı sıva, taş ev, eski/yeni dam (sokak tek kalıptan çıkmış gibiydi)
+	float ev3 = h1(floor(kok.xz * 2.0) + 43.0);
 	vec3 isik = vec3(0.0);
 	vec2 yat = normalize(wn.xz + vec2(1e-4, 0.0));
 	float u = dot(wp.xz, vec2(-yat.y, yat.x));
@@ -72,9 +74,11 @@ void fragment() {
 		c *= mix(1.0, smoothstep(0.0, 0.22, sira) * 0.35 + 0.68, ince);
 		c *= 0.72 + 0.5 * h1(vec2(floor(u / 0.6), floor(wp.y / 0.44))) * ince + 0.25 * (1.0 - ince);
 		c *= 0.7 + 0.5 * gur(vec2(u * 0.35, wp.y * 0.5) + kok.xz);
-		c = mix(c, vec3(0.10, 0.11, 0.05), 0.35 * smoothstep(0.55, 0.85, gur(vec2(u, wp.y * 1.4) * 0.6 + kok.zx)));
+		c *= ev3 > 0.78 ? vec3(0.52, 0.72, 0.86) : (ev3 > 0.5 ? vec3(0.74, 0.8, 0.8) : (ev3 > 0.25 ? vec3(1.12, 1.18, 1.1) : vec3(1.0)));
+		c = mix(c, vec3(0.10, 0.11, 0.05), (ev3 > 0.5 ? 0.6 : 0.35) * smoothstep(0.55, 0.85, gur(vec2(u, wp.y * 1.4) * 0.6 + kok.zx)));
 	} else if (tur > 0.9) {
 		c *= 0.66 + 0.22 * ev;
+		c *= ev2 < 0.2 ? vec3(1.02, 0.8, 0.5) : (ev2 < 0.36 ? vec3(1.04, 0.72, 0.6) : (ev2 < 0.5 ? vec3(0.8, 0.86, 0.86) : (ev2 < 0.62 ? vec3(0.86, 0.72, 0.56) : vec3(1.0))));
 		float ak = gur(vec2(u * 1.7, y * 0.22) + kok.xz);
 		float leke = gur(vec2(u, y) * 0.55 + kok.zx * 1.7);
 		c *= 0.62 + 0.38 * ak + 0.22 * leke;
@@ -82,6 +86,13 @@ void fragment() {
 		float dok = smoothstep(0.70, 0.76, gur(vec2(u, y) * 0.8 + kok.xz * 2.3) * 0.75 + 0.25 * gur(vec2(u, y) * 4.0));
 		float der = max(step(0.86, fract(wp.y / 0.11)), step(0.92, fract(u / 0.3 + 0.5 * floor(wp.y / 0.11))));
 		vec3 tug = mix(vec3(0.21, 0.09, 0.055), vec3(0.30, 0.24, 0.18), der * ince * 0.7);
+		if (ev2 > 0.84) {      // sıvasız ev: moloz taş, araları tuğla kuşak
+			vec2 tg = vec2(u / 0.62 + 0.5 * mod(floor(wp.y / 0.34), 2.0), wp.y / 0.34);
+			float drz = max(step(0.9, fract(tg.x)), step(0.86, fract(tg.y))) * ince;
+			tug = mix(vec3(0.34, 0.31, 0.25) * (0.7 + 0.6 * h1(floor(tg))), vec3(0.2, 0.17, 0.13), drz);
+			tug = mix(tug, vec3(0.27, 0.11, 0.07), step(0.84, fract(wp.y / 1.9)));
+			dok = 1.0;
+		}
 		c = mix(c, tug * (0.75 + 0.4 * ak), dok);
 		if (uzak > 0.5 && abs(wn.y) < 0.3) {
 			vec2 g = vec2(u / 2.1, y / 3.12);
