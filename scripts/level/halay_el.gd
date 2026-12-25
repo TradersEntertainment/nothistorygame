@@ -6,6 +6,7 @@ extends Node
 
 const Ik := preload("res://scripts/level/el_ik.gd")
 const UZAK := 26.0
+var _bpm := 0.0
 
 var bolum: Node = null
 var _w := {}            # kişi kimliği + yan → ağırlık
@@ -21,6 +22,13 @@ func _ready() -> void:
 
 func _process(dt: float) -> void:
 	_dt += dt
+	# Halayın ortak saati: ayaklar (Rig) ve eller aynı vuruşta; müzik yavaşlayınca hız bir saniyede iner, vuruş kesilmez
+	var bas = (bolum.get("_halay") as Array)[0] if is_instance_valid(bolum) and not (bolum.get("_halay") as Array).is_empty() else null
+	if is_instance_valid(bas) and bas.get("rig") != null:
+		var h := float(bas.rig.halay_bpm)
+		_bpm = h if _bpm <= 0.0 else move_toward(_bpm, h, dt * 16.0)
+		Rig.halay_faz = fposmod(Rig.halay_faz + minf(dt, 0.1) * TAU * _bpm / 60.0 * 0.5, TAU * 2.0)
+		Rig.halay_kare = Engine.get_process_frames()
 	if is_instance_valid(bolum) and not RenderingServer.frame_pre_draw.is_connected(_son):
 		RenderingServer.frame_pre_draw.connect(_son, CONNECT_ONE_SHOT)
 
@@ -56,7 +64,7 @@ func _son() -> void:
 		if kr.is_empty():
 			continue
 		var ic: Vector3 = (p.global_transform.basis.z * Vector3(1, 0, 1)).normalized()
-		var sal := sin(_t * TAU * float(p.rig.halay_bpm) / 60.0 * 0.5)
+		var sal := sin(Rig.halay_faz)
 		var s: Node3D = sira[i + 1] if i + 1 < sira.size() and _tutar(sira[i + 1]) else null
 		var kl := _kol(s, "l") if s else {}
 		var o1 := Ik.omuz(kr)
