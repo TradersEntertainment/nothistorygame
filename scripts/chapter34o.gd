@@ -1150,7 +1150,7 @@ func _test_shot() -> void:
 		"hair": Color("2a1e14"), "skin": Color("e0b08a")})
 	fatih.set_meta("spk", "SPK_FATIH")
 	for k in 3:
-		var h := Horse.new(Color("f2efe8") if k == 0 else Color("6a4a3a"), Color("b3262d") if k == 0 else Color("2a4a6a"))
+		var h := Horse.new(Color("f2efe8") if k == 0 else Color("6a4a3a"), Color("b3262d") if k == 0 else Color("2a4a6a"), "at_sultan" if k == 0 else "at")
 		add_child(h)
 		h.position = _gy(Vector3(-40.0 - k * 3.0, 0, -22.0 - k * 2.0))
 		_horses.append(h)
@@ -1180,7 +1180,9 @@ func _test_shot() -> void:
 	var line_t := 6.0
 	var jam_said := false
 	var t := 0.0
-	while drill.active and t < 240.0:
+	# Sınır yalnız testte ve gülle atılmışken işlemez: süre ekranda yazmıyor, dolunca atış yapılmadan "kısa düştü" deniyor,
+	# ateş almama sahnesi arkada sürüyordu (öteki top bölümleri de sınırsız)
+	while drill.active and (not GameState.autotest or t < 240.0 or crew.state in ["fly", "done"]):
 		await get_tree().process_frame
 		if get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
@@ -1242,6 +1244,7 @@ func _setup_crew() -> void:
 	crew.pitch_max = 20.0
 	crew.yaw_limit = 12.0
 	crew.before_fire = func(): await _misfire()
+	crew.falya = level.touch_hole
 	crew.setup()
 	drill.bind(crew)
 
@@ -1284,6 +1287,8 @@ func _misfire() -> void:
 	_primed = 0.0
 	while _primed < 2.0:
 		await get_tree().process_frame
+		if get_tree().paused:      # duraklatmada sayaç akmaz
+			continue
 		var near := player.global_position.distance_to(th) < 2.4
 		hud.set_objective(tr("UI_OBJ34O_PRIME"), th + Vector3(0, 0.5, 0))
 		hud.set_prompt(tr("UI_PROMPT34O_PRIME") if near else "")
