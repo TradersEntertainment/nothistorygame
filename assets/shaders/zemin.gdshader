@@ -35,6 +35,7 @@ uniform float cignenme = 0.0;       // genel çiğnenmişlik (ordugâh, kuşatma
 uniform float ot_carpan = 1.0;      // otun üst sınırı (sokak: seyrek ot)
 uniform float ipucu_guc = 1.0;      // köşe renginin toprak/kum tonunu ne kadar koruduğu (0: yalnız palet)
 uniform float su_y = -10000.0;      // su yüzeyi (ağın kendi uzayında y); kıyı bantları
+uniform vec2 su_z = vec2(-1000000.0, 1000000.0);   // kıyı bandının dünya z aralığı (sudan uzakta aynı yükseklikten geçen yamaca köpük çizilmesin)
 uniform float kar = 0.0;            // Edirne avlusu (Şubat): karla örtü
 uniform float olcek = 1.0;          // desen ölçeği (1 = dünya metresi)
 uniform vec4 ipucu : source_color = vec4(1.0);   // köşe rengi olmayan ağlar için ipucu (köşe rengiyle çarpılır)
@@ -102,7 +103,7 @@ vec3 dokuntu(vec3 c, vec2 p, float dist, float ciplak, float kume, float isik) {
 	vec2 f = fract(g) - 0.5 + (fract(h * vec2(37.0, 91.0)) - 0.5) * 0.35;
 	vec2 q = vec2(f.x * y.x - f.y * y.y, f.x * y.y + f.y * y.x) * vec2(2.1, 5.0);
 	float r = length(q);
-	float iz = step(0.62 - 0.35 * kume, h) * ciplak * son;
+	float iz = step(0.76 - 0.36 * kume, h) * ciplak * son;
 	c *= 1.0 - 0.17 * (1.0 - smoothstep(0.45, 0.80, r)) * iz;
 	c *= 1.0 + 0.16 * smoothstep(0.62, 0.85, r) * (1.0 - smoothstep(0.85, 1.12, r)) * smoothstep(-0.1, 0.4, q.y) * iz;
 	// ince taş: hücre başına bir, boy ve ton rastgele, alt yanında gölge
@@ -113,7 +114,7 @@ vec3 dokuntu(vec3 c, vec2 p, float dist, float ciplak, float kume, float isik) {
 	float ry = 0.05 + 0.13 * h2 * h2;
 	float var = step(0.80 - 0.25 * kume, h) * son * (0.35 + 0.65 * ciplak);
 	c *= 1.0 - 0.35 * (1.0 - smoothstep(ry, ry + 0.07, length(f - vec2(0.03, 0.045)))) * var;
-	c = mix(c, vec3(0.31, 0.28, 0.225) * isik * (0.65 + 0.7 * fract(h * 31.0)), (1.0 - smoothstep(ry - 0.02, ry + px * 2.0, length(f))) * var * 0.9);
+	c = mix(c, vec3(0.35, 0.32, 0.265) * isik * (0.70 + 0.7 * fract(h * 31.0)), (1.0 - smoothstep(ry - 0.02, ry + px * 2.0, length(f))) * var * 0.9);
 	// saman: öbek öbek ince çizgi
 	g = p / 0.38; h = kh(floor(g) + 41.0); h2 = fract(h * 29.0);
 	y = normalize(vec2(h, h2) - 0.5 + 0.001);
@@ -240,7 +241,7 @@ void fragment() {
 
 	// ---- su kıyısı: köpük çizgisi, ıslak koyu bant, kum/çakıl şeridi
 	float dy = ly - su_y;          // ağın kendi uzayında (v2 dönüşümlü bağlansa da)
-	if (dy > -0.6 && dy < 3.0) {
+	if (dy > -0.6 && dy < 3.0 && wpos.z > su_z.x && wpos.z < su_z.y) {
 		float serit = 1.0 - smoothstep(0.05, 0.24 + O.x * 0.22 + (W.y - 0.5) * 0.1, dy);
 		c = mix(c, mix(c_kum.rgb * mix(vec3(1.0), dk_oran(6, p, kar_k), dg), c_cakil.rgb * mix(vec3(1.0), d_cakil, dg),
 			smoothstep(0.55, 0.72, Q.y)), serit * (1.0 - kaya_m * 0.5));
