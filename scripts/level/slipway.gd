@@ -185,6 +185,15 @@ func world_chain_city() -> Vector3:
 	return Vector3(p.x, water_y + 1.0, p.z)
 
 
+## Su çizgisinin karaya doğru kayması (m): küçük koy ve burunlar (kıyı cetvelle çizilmiş gibi dümdüzdü). Kızağın ağzı ve
+## iskelenin dibi düz kalır, karakolda yalnız hafif oynar.
+func kiyi_kay(x: float) -> float:
+	var u := x - end_point().x
+	var k := clampf(0.55 + 1.1 * sin(u * 0.21 + 0.7) + 0.75 * sin(u * 0.47 + 2.1) + 0.35 * sin(u * 0.93), -0.9, 2.3)
+	k = minf(k, lerpf(0.5, 2.3, smoothstep(4.0, 7.0, absf(u - 34.0))))
+	return k * smoothstep(5.5, 9.5, absf(u)) * smoothstep(1.4, 4.6, absf(u - 22.0))
+
+
 ## Yokuşun iki yanındaki arazinin yüksekliği (dünya x, z).
 func ground_h(x: float, z: float) -> float:
 	var end_z := end_point().z
@@ -213,7 +222,7 @@ func ground_h(x: float, z: float) -> float:
 	var bx := absf(x - end_point().x)
 	if bx < 46.0 and z > end_z - 7.0 and z < end_z + 10.0:
 		var beach := water_y + 0.2
-		var dz := z - end_z
+		var dz := z - end_z - kiyi_kay(x)
 		if dz < -3.4:
 			beach = lerpf(water_y - 1.6, water_y - 1.25, smoothstep(-7.0, -3.4, dz))
 		elif dz < -0.6:
@@ -435,10 +444,11 @@ func _build_terrain() -> void:
 		return c
 	var hf := func(x: float, z: float) -> float: return ground_h(x, z)
 	load("res://scripts/level/zemin.gd").yore("kiyi", self, {"su_y": water_y})      # ZEMİN: yöre paleti, kıyı bantları
-	add_child(LowPoly.terrain(edge, 110.0, end_z - 10.0, 160.0, 36, 90, hf, colf))
-	add_child(LowPoly.terrain(-110.0, -edge, end_z - 10.0, 160.0, 36, 90, hf, colf))
+	# köşe normali yumuşak: 3 m'lik üçgenler yamaçta keskin kenarlı açık-koyu üçgenler çiziyordu (renk de eğime bakar)
+	add_child(LowPoly.terrain(edge, 110.0, end_z - 10.0, 160.0, 36, 90, hf, colf, 1.0))
+	add_child(LowPoly.terrain(-110.0, -edge, end_z - 10.0, 160.0, 36, 90, hf, colf, 1.0))
 	# Yokuşun tepesinin arkası (kadırga buradan başlar)
-	add_child(LowPoly.terrain(-edge, edge, 4.0, 160.0, 4, 30, hf, colf))
+	add_child(LowPoly.terrain(-edge, edge, 4.0, 160.0, 4, 30, hf, colf, 1.0))
 	# Rampanın altı ve önü (kızak yolunun iki arazi şeridi arasındaki boşluk): kumsalın su altı yüzü burada da sürer.
 	# Eskiden kum kutusu örtüyordu; kutu gizlenince sudan bakınca keskin kenarlı derin bir oluk görünüyordu (tur 3)
 	add_child(LowPoly.terrain(-edge, edge, end_z - 5.0, end_z - 0.5, 4, 2, hf, colf))
@@ -1969,7 +1979,8 @@ func reset_obstacles_after(s: float) -> void:
 func _build_bottom() -> void:
 	var end := end_point()
 	# Kum şeridi
-	var sand := Props.solid(self, Vector3(80, 1.0, 10), Vector3(end.x, water_y - 0.3, end.z + 2), C_SAND)
+	# (önü koyların gerisinde biter: girintide suyun üstünde görünmez kumda yürünmesin; ötesi arazinin kendi çarpışması)
+	var sand := Props.solid(self, Vector3(80, 1.0, 4.6), Vector3(end.x, water_y - 0.3, end.z + 4.7), C_SAND)
 	Props.set_pattern(sand, C_SAND, "concrete")
 	# Görünen kumsal arazinin kendisi (ground_h): kutunun yalnız çarpışması kalır
 	for c in sand.get_children():
@@ -1984,7 +1995,7 @@ func _build_bottom() -> void:
 	_water.mesh = pm
 	var sh := ShaderMaterial.new()
 	sh.shader = load("res://assets/shaders/water.gdshader")
-	sh.set_shader_parameter("shore_z", end.z - 0.6)      # görünen su çizgisi (ground_h kumsalı)
+	sh.set_shader_parameter("shore_z", 1.0e6)      # düz köpük çizgisi girintili kıyıyı izlemez; köpük Nature.shore_band'de
 	sh.set_shader_parameter("foam_width", 1.6)           # dar köpük şeridi (4 m'lik şerit suyun üstünde düz soluk bir levha gibiydi)
 	_water.material_override = sh
 	_water.position = Vector3(end.x, water_y, end.z - 380)
@@ -2030,7 +2041,8 @@ func _build_bottom() -> void:
 	# duruyordu); çıkış yerinin gerisinde kalır (iniş seçimi _spot_clear önündeki kutuya bakar)
 	var sp := shore_point()
 	for i in 3:
-		_shore_barrel(Vector3(sp.x - 3.2 + i * 0.85, 0.0, end.z + 0.1 + (0.35 if i == 1 else 0.0)), i == 2, float(i) * 70.0)
+		var fx := sp.x - 3.2 + i * 0.85
+		_shore_barrel(Vector3(fx, 0.0, end.z + 0.1 + (0.35 if i == 1 else 0.0) + maxf(0.0, kiyi_kay(fx))), i == 2, float(i) * 70.0)
 	for i in 2:
 		var sol := Soldier.new(Color("b3262d") if i == 0 else Color("2f5fa8"), "stand", "bork")
 		# Kıyıdaki ikizler: Hasan (kırmızı) ile Hüseyin (mavi). Gizlice çıkınca onlar konuşur; yakalanınca
@@ -2039,7 +2051,8 @@ func _build_bottom() -> void:
 		sol.set_meta("speaker", "SPK_SOLDIER")
 		# (denizin üstünde duruyorlardı; çıkışta _place_watchers yanına getirir)
 		var sx := sp.x - 5.6 + i * 1.2
-		sol.position = Vector3(sx, surface_h(sx, end.z + 2.4), end.z + 2.4)
+		var sz := end.z + 2.4 + maxf(0.0, kiyi_kay(sx))
+		sol.position = Vector3(sx, surface_h(sx, sz), sz)
 		sol.rotation_degrees.y = 150
 		add_child(sol)
 

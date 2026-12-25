@@ -239,6 +239,7 @@ const DETAIL := {
 	"tall_grass": [0.6, 0.95, Color("54663a"), Color("948a58"), false, "grass"],
 	"stone": [0.12, 0.45, Color("7e7a6e"), Color("b2aa96"), false, "rock"],
 	"pebble": [0.04, 0.12, Color("8a8478"), Color("c8bfae"), false, "rock"],
+	"shore_rock": [0.45, 0.95, Color("6a665c"), Color("8c8676"), false, "rock"],      # suyun kenarında yarı batık kaya
 	"chips": [0.35, 0.7, Color("b89a6a"), Color("d8c090"), true, ""],
 	"mud": [0.7, 1.9, Color("57442f"), Color("735d43"), true, ""],
 	"grease": [0.5, 1.2, Color("241808"), Color("3a2810"), true, "gloss"],
@@ -356,7 +357,7 @@ static func shore_band(parent: Node3D, from: Vector3, to: Vector3, to_water: Vec
 		return out
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed
-	var pick := {"wet": [], "foam": [], "pebble": [], "wrack": [], "plank": []}
+	var pick := {"wet": [], "foam": [], "pebble": [], "wrack": [], "plank": [], "stone": [], "shore_rock": [], "tall_grass": []}
 	for e: Vector3 in edge:
 		if keep.is_valid() and not bool(keep.call(e.x, e.z)):
 			continue
@@ -365,6 +366,19 @@ static func shore_band(parent: Node3D, from: Vector3, to: Vector3, to_water: Vec
 			pick["foam"].append(e + tw * rng.randf_range(0.05, 0.5) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))
 		for k in 2:
 			pick["pebble"].append(e - tw * rng.randf_range(-0.2, 1.4) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))
+		# çakıl ve taş öbek öbek: kimi yerde kıyı taşlık, kimi yerde çıplak kum
+		var ob := sin(e.x * 0.31 + e.z * 0.17 + seed) + 0.6 * sin(e.x * 0.83 + seed * 1.7)
+		if ob > 0.35:
+			for k in 5:
+				pick["pebble"].append(e - tw * rng.randf_range(-0.5, 1.1) + tw.cross(Vector3.UP) * rng.randf_range(-0.5, 0.5))
+			for k in 2:
+				if rng.randf() < 0.55:
+					pick["stone"].append(e - tw * rng.randf_range(-0.9, 0.8) + tw.cross(Vector3.UP) * rng.randf_range(-0.5, 0.5))
+			if ob > 0.8 and rng.randf() < 0.4:
+				pick["shore_rock"].append(e + tw * rng.randf_range(-0.2, 1.3) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))
+		elif ob < -0.7:
+			for k in 2:
+				pick["tall_grass"].append(e - tw * rng.randf_range(0.5, 1.6) + tw.cross(Vector3.UP) * rng.randf_range(-0.4, 0.4))
 		if rng.randf() < 0.35:
 			pick["wrack"].append(e - tw * rng.randf_range(0.1, 0.9))
 		if rng.randf() < 0.05:
@@ -403,11 +417,12 @@ static func shore_band(parent: Node3D, from: Vector3, to: Vector3, to_water: Vec
 		bant.set_meta("no_walk", true)
 		parent.add_child(bant)
 		out.append(bant)
+	var dip := func(x: float, z: float) -> float: return maxf(float(height.call(x, z)), water_y - 0.34)      # taş suda dibe oturur, yarısı su altında
 	for kind: String in pick:
 		var pts: Array = pick[kind]
 		if pts.is_empty():
 			continue
-		var mi := _scatter_at(parent, kind, pts, rng.randi(), hf)
+		var mi := _scatter_at(parent, kind, pts, rng.randi(), dip if kind in ["stone", "shore_rock", "pebble"] else hf)
 		if mi:
 			out.append(mi)
 	return out
@@ -475,7 +490,7 @@ static func _scatter_at(parent: Node3D, kind: String, pts: Array, seed: int, hei
 		mat = _soft(kind == "grease")
 	if kind == "foam":
 		mat = _foam()      # köpük yarı saydam: suyun üstünde kâğıt parçası gibi durmasın
-	var mesh: Mesh = rock(rng.randi() % 3) if spec[5] == "rock" else detail_mesh(kind)
+	var mesh: Mesh = rock(rng.randi() % 3) if spec[5] == "rock" else (tuft() if spec[5] == "grass" else detail_mesh(kind))
 	var mi := Scenery.scatter(parent, mesh, xs, cs, mat)
 	mi.set_meta("no_walk", true)
 	mi.set_meta("soft", true)
