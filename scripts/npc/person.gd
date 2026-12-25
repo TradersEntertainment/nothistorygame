@@ -1474,11 +1474,16 @@ func _yana_it(o: Person, step: Vector3, side: Vector3) -> bool:
 ## Ortam sohbeti: yan yana boşta duran iki kişi ara ara birbirine dönüp el kol hareketiyle konuşur, dinleyen başını
 ## sallar ya da güler. Sahne betiği (look_target, talking, iş hareketi) devredeyken ve yürürken olmaz.
 var chatting := false
+var halkada := false      # konuşma sırasını scripts/npc/sohbet.gd (Sohbet.halka) veriyor
 var _chat_with: Person
 var _chat_t := -1.0
 
 
 func _ambient_chat(delta: float) -> void:
+	if halkada:
+		if talking or look_target or _busy or (rig != null and rig.speed > 0.2):
+			chatting = false
+		return
 	if _chat_t < 0.0:
 		_chat_t = randf_range(2.0, 9.0)
 	if talking or look_target or _busy or activity != "" or GameState.autotest or rig == null or rig.speed > 0.2 \
@@ -1700,7 +1705,55 @@ func dead_face() -> void:
 
 
 ## Bütün parçaları yarı saydam, parlayan hologram malzemesine çevirir.
+## Işıklı renkte dokulu, taramalı hologram (7'deki gibi); koyu renkte (10'da perdenin ardındaki gölge) düz siluet.
+const HOLO_DOKULU := """
+shader_type spatial;
+render_mode unshaded, cull_back, depth_draw_always, shadows_disabled, fog_disabled;
+uniform sampler2D doku : source_color, filter_linear_mipmap;
+uniform float dokulu = 0.0;
+uniform vec3 taban : source_color = vec3(0.6);
+uniform vec3 renk : source_color = vec3(0.35, 0.95, 1.0);
+void fragment() {
+	float p = dot(mix(taban, texture(doku, UV).rgb, dokulu), vec3(0.30, 0.59, 0.11));
+	float on = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	float kenar = pow(1.0 - on, 2.2);
+	float y = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+	float cizgi = 0.86 + 0.14 * sin(y * 210.0 - TIME * 6.0);
+	ALBEDO = renk * (0.10 + 0.95 * sqrt(p) * (0.5 + 0.5 * on) + 0.85 * kenar) * cizgi;
+	ALPHA = clamp(0.66 + 0.34 * kenar, 0.0, 1.0);
+}
+"""
+
 static func make_hologram(node: Node, color := Color(0.35, 0.95, 1.0, 0.45)) -> void:
+	if node is Node3D:      # model ilk _process'te giyiliyor: önce boyanınca boya bebeğe gidiyor, üstüne gerçek renkli kişi çıkıyordu
+		load("res://scripts/npc/g_deri.gd").hemen(node)
+	if color.get_luminance() > 0.3:
+		node.set_meta("hologram", true)
+		var g := Shader.new()
+		g.code = HOLO_DOKULU
+		for n in node.find_children("*", "MeshInstance3D", true, false):
+			var mi := n as MeshInstance3D
+			if mi.mesh == null:
+				continue
+			var ust := mi.material_override
+			mi.material_override = null
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			for i in mi.mesh.get_surface_count():
+				var e: Material = ust if ust != null else mi.get_active_material(i)
+				var hm := ShaderMaterial.new()
+				hm.shader = g
+				hm.set_shader_parameter("renk", Color(color.r, color.g, color.b))
+				var t: Variant = null
+				if e is BaseMaterial3D:
+					t = (e as BaseMaterial3D).albedo_texture
+					hm.set_shader_parameter("taban", (e as BaseMaterial3D).albedo_color)
+				elif e is ShaderMaterial:
+					t = (e as ShaderMaterial).get_shader_parameter("texture_albedo")
+				if t is Texture2D:
+					hm.set_shader_parameter("doku", t)
+					hm.set_shader_parameter("dokulu", 1.0)
+				mi.set_surface_override_material(i, hm)
+		return
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -1738,7 +1791,7 @@ func _crowd_talk() -> void:
 		if not _konusma_komsusu():
 			break
 		while true:
-			await get_tree().create_timer(randf_range(1.2, 2.0)).timeout
+			await get_tree().create_timer(randf_range(1.2, 2.0), false).timeout
 			if not is_inside_tree() or tur != _ct_tur:
 				return
 			var pl := get_tree().get_first_node_in_group("player") as Node3D

@@ -39,6 +39,7 @@ var arm_rest_z := 0.1     # kolların gövdeden açıklığı (dinlenme)
 var lock := 0
 ## Sokak gözü (scripts/street_eye.gd): bu kadar saniye oyuncuya bakar (uzaktan da; baş omuz üstünden döner, gövde dönmez)
 var stare_t := 0.0
+var bak_yer := Vector3.INF      # stare_t sürerken oyuncu yerine bakılan dünya noktası (scripts/npc/sohbet.gd her 0,12 sn'de yazar)
 var speed := 0.0
 ## Sürekli iş hareketi: "" (yok), "sit" (tabureye), "sit_ground" (yere bağdaş), "stir" (kazan karıştırır),
 ## "hammer" (çekiç), "chop" (doğrar), "write" (yere oturmuş yazar), "paint" (fırça), "carry" (önünde yük; yürürken de),
@@ -49,7 +50,7 @@ var activity := ""
 ## G37: ayakta belden öne eğilme (rad) ve kalçanın alçalması (m); modelde GDeri._bel_egil çizer, bebeğin gövdesi dik kalır
 var bel_egim := 0.0
 var bel_cok := 0.0
-## Donuk duruşun (STATIC_POSES) bu kişiye özel hâli, aynı sırayla 10 sayı (39o: çömelmiş, eli ağzında öksüren adam). Boşsa tablo
+## Donuk duruşun (STATIC_POSES) bu kişiye özel hâli, aynı sırayla 10 sayı (+ istenirse gövdenin y ve z yeri). Boşsa tablo
 var poz_ek: Array = []
 ## Kalkan başın üstünde (ok yağmuru): 0 yok, 1 sol kol (sağ el serbest: kova), 2 iki kol. Yürürken de sürer.
 var shield_up := 0
@@ -2353,11 +2354,12 @@ func _is_k(k: float) -> float:
 	return k * clampf(0.15 + _is_t / (DEVIR_T * 0.5), 0.0, 1.0)
 
 
-const YURUMEZ_IS := ["sit", "sit_ground", "write", "row", "swim", "ride", "halay", "halay_lead", "fly", "hover", "whittle", "read_ground", "doze", "write_desk", "sit_astride"]
+const YURUMEZ_IS := ["sit", "sit_ground", "write", "row", "swim", "ride", "halay", "halay_lead", "fly", "hover", "whittle", "read_ground", "doze", "write_desk", "sit_astride",
+	"fall", "dead"]      # yana kayarak düşen, taşınan ölü havada adım atmaz
 const OTURAN_IS := ["sit", "sit_ground", "write", "row", "ride", "whittle", "read_ground", "doze", "write_desk", "sit_astride"]
 
 func _update_core(delta: float, talking: bool, busy: bool) -> void:
-	if _uyku_z and activity != "doze" and body:
+	if _uyku_z and activity != "doze" and poz_ek.size() < 12 and body:
 		body.position.z = lerpf(body.position.z, 0.0, clampf(delta * 6.0, 0.0, 1.0))
 		if absf(body.position.z) < 0.002:
 			body.position.z = 0.0
@@ -3510,7 +3512,10 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 		if head:
 			head.rotation = head.rotation.lerp(Vector3(-sp[0] * 0.6, 0, 0), k)
 		# Çömelince kalça iner, ayaklar yerde kalır (bacaklar gövdeye bağlı: gövde az eğilir)
-		body.position.y = lerpf(body.position.y, -0.46 if activity in ["crouch", "stretch_low"] else 0.0, k)
+		body.position.y = lerpf(body.position.y, float(sp[10]) if sp.size() > 10 else (-0.46 if activity in ["crouch", "stretch_low"] else 0.0), k)
+		if sp.size() > 11:      # kişiye özel duruş gövdeyi öne/geriye de taşır (39o: dizlerinin üstüne yığılmış adam)
+			body.position.z = lerpf(body.position.z, float(sp[11]), k)
+			_uyku_z = true      # duruş bitince gövde yerine döner
 		_shield_arms(k)
 		return true
 	if HALK_POZ.has(activity):
@@ -3826,7 +3831,9 @@ func _activity(delta: float, talking: bool, k: float) -> bool:
 			var ph := fmod(t * 0.45, 1.0)
 			var push := smoothstep(0.0, 0.3, ph) * (1.0 - smoothstep(0.42, 0.62, ph))
 			var toss := smoothstep(0.66, 0.8, ph) * (1.0 - smoothstep(0.86, 1.0, ph))
-			body.rotation.x = lerpf(body.rotation.x, 0.22 + push * 0.18 - toss * 0.12, k)
+			# Gövde kürekten ağır: bastırırken yavaş eğilir, toprağı kaldırırken yavaş doğrulur (0,4 sn'de 10 derece, baş saniyede 2 m gidiyordu)
+			var agir := smoothstep(0.0, 0.36, ph) * (1.0 - smoothstep(0.44, 0.92, ph))
+			body.rotation.x = lerpf(body.rotation.x, 0.2 + agir * 0.13 - toss * 0.04, k)
 			arm_r.rotation = arm_r.rotation.lerp(Vector3(-0.55 - toss * 0.55 + push * 0.2, 0, 0.16 + toss * 0.12), k)
 			_elbow(elbow_r, -0.95 + push * 0.45, k)
 			arm_l.rotation = arm_l.rotation.lerp(Vector3(-0.9, 0, -0.1), k)
@@ -4006,6 +4013,15 @@ func _player_glance() -> Vector3:
 		return Vector3.INF
 	if activity in ["sleep", "lie", "doze", "swim"]:
 		return Vector3.INF      # uyuyan oyuncuya bakmaz
+	if bak_yer != Vector3.INF:
+		if stare_t <= 0.0:
+			bak_yer = Vector3.INF
+		else:
+			stare_t -= owner.get_process_delta_time()
+			_bakti = true
+			var by := owner.global_transform.basis.inverse() * (bak_yer - head.global_position)
+			var bd := Vector2(by.x, by.z).length()
+			return Vector3(clampf(-atan2(by.y, bd), -0.35, 0.4), clampf(atan2(by.x, by.z), -1.05, 1.05), 0.0) if bd > 0.2 else Vector3.INF
 	if _player_ref == null or not is_instance_valid(_player_ref) or not _player_ref.is_inside_tree():
 		_player_ref = owner.get_tree().get_first_node_in_group("player") as Node3D
 		if _player_ref == null:

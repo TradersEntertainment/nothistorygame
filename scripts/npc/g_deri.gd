@@ -3141,6 +3141,7 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 		var bo: PackedInt32Array = arr[Mesh.ARRAY_BONES]
 		var we: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
 		var bpv := bo.size() / maxi(v.size(), 1)
+		var v_ilk := v.duplicate()      # kumaş verisi köşeyi GLB'deki yerinden tanır (g_deri_kumas.gd uygula)
 		# W19 adım 18: çan ağırlığı yen evrelerine (EN'den önce: rampa özgün konumla)
 		if not _yen.is_empty() and bpv > 0 and mi == _yen_mi:
 			_yen_agirlik(v, bo, we, bone_of, m)
@@ -3271,7 +3272,7 @@ func _etek_kur(mi: MeshInstance3D, etek := true, en := 1.0, dissiz := false, el 
 			var bag := PackedStringArray()
 			for b in skin.get_bind_count():
 				bag.append(skel.get_bone_name(bone_of[b]) if bone_of[b] >= 0 else str(skin.get_bind_name(b)))
-			Kumas43.uygula(arr, ad, bag, bpv)
+			Kumas43.uygula(arr, ad, bag, bpv, v_ilk)
 		# G44: dik duruş alanı kumaşın son köşe ve ağırlıklarıyla (kumaş verisi köşeleri özgün yerlerinden tanır). Eklenen köşe (astar kopyası,
 		# dirsek ve kumaş bölmesi) alanla gider ama modelin kendi astarının payını almaz: kopya zaten içeride
 		if _sirt and bpv > 0:
@@ -5134,6 +5135,7 @@ const ASTAR_KUMAS := 0.1       # astar rengi bacak ekseninden bu kadar uzak dı�
 const ASTAR_DOYGUN := 0.5
 const ASTAR_TON_FARK := 50.0 / 360.0
 const ASTAR_KARA := 0.08
+const ASTAR_ORT := 128         # ortalama dokunun en küçük kenarı (piksel)
 
 static func _etek_astar(arr: Array, malz: Material, grup: Dictionary, bpv: int, bo: PackedInt32Array, we: PackedFloat32Array,
 		pelvis_b: int, ayak_bag: Dictionary) -> void:
@@ -5148,6 +5150,12 @@ static func _etek_astar(arr: Array, malz: Material, grup: Dictionary, bpv: int, 
 		img.decompress()
 	var iw := img.get_width()
 	var ih := img.get_height()
+	# Desenli dış yüz (pul zırh, kara çizgili kumaş): köşenin tek pikseli iki pulun arasındaki kara çizgiye düşünce o köşe "kara iç
+	# yüz" sayılıp kaftanın düz rengine boyanıyordu (21o Zağanos'un zırh eteğinde mavi ve gri üçgen delikler). Dışa bakan
+	# köşenin koyuluğu çevresinin ortalamasıyla ölçülür
+	var ort := img.duplicate() as Image
+	while mini(ort.get_width(), ort.get_height()) > ASTAR_ORT:
+		ort.shrink_x2()
 	var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 	var nr: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 	var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
@@ -5197,7 +5205,11 @@ static func _etek_astar(arr: Array, malz: Material, grup: Dictionary, bpv: int, 
 		# Kalçanın altında bacak/leğen kemiğine bağlı her koyu köşe: dış yüzde de olsa (bacaklar arası kıvrım, Tripo gölgede
 		# boyamış) oturunca kucak olur. Ayak bileğinin altı ve ayağa bağlı köşeler (ayakkabı, çizme) seçilmez.
 		aday.append(k)
-		lum.append(l)
+		var l2 := l
+		if not iceri:
+			var o := ort.get_pixel(int(fposmod(uv[k].x, 1.0) * (ort.get_width() - 1)), int(fposmod(uv[k].y, 1.0) * (ort.get_height() - 1)))
+			l2 = maxf(l, o.r * 0.3 + o.g * 0.59 + o.b * 0.11)
+		lum.append(l2)
 		aday_c.append(c)
 		if not iceri and nr[k].dot(eksen_yon) < -0.3 and enk > ASTAR_KUMAS * ASTAR_KUMAS:
 			dis_l.append([l, k, int(c.r * 3.99) * 16 + int(c.g * 3.99) * 4 + int(c.b * 3.99), c])      # eteğin dış yüzü (bacak ekseninden uzak: şalvar değil)
@@ -7705,6 +7717,11 @@ func _son_ic() -> void:
 		var yk2 := pel2 / maxf(rig.body.global_basis.get_scale().y, 0.01)
 		model.position.y += yk2
 		rig.head.position.y += yk2
+	elif _wa <= 0.0 and _yat_in == 0.0 and _durus_acik >= 0 and (_durus_acik == 1 or _durus_yt < DURUS_YUM):
+		var kon := Vector2.ZERO if _salinim0 or _govde_k <= 0.0 else Vector2(model.position.x, model.position.z)
+		kon += _durus_yumusat(dt, Vector2.ZERO, false)
+		model.position.x = kon.x
+		model.position.z = kon.y
 	var skel_inv := skel.global_transform.affine_inverse()
 	_omuz_kalas_yerlestir()
 	_kalkan_yerlestir()
@@ -9662,6 +9679,18 @@ const GOG_YUK := 0.31
 const EL_YOK := ["robot"]
 ## Bol yenli abada dirsek yana çıkınca yen şiş bir boru gibi okunuyor (10 derviş): bu modellerde bel/kuşak duruşu yok, eller önde
 const EL_BOLYEN := ["dervis"]
+## Sırtında uzun pelerin olanın geriye giden dirseği pelerini delip arkadan görünüyordu (31o, 32o'nun kır sakallıları): bel ve kuşak
+## duruşu yok, öbürlerinde dirsek yana ve biraz öne bakar
+const EL_PELERIN := ["biz_erkek"]      # kumas/<ad>.json'da "pelerin"i olmayan kısa pelerinli
+const PELERIN_ON := 0.25
+var _el_pel := -1
+
+func _el_pelerinli() -> bool:
+	if _el_pel < 0:
+		_el_pel = 1 if ad in EL_PELERIN or not Kumas43._pelerin_par(ad).is_empty() else 0
+	return _el_pel == 1
+
+
 const BEL_ACI := 0.66          # rad
 const BEL_YUK := 0.13          # m, kalça ekleminin üstünde
 const KUSAK_YUK := 0.1
@@ -9681,7 +9710,7 @@ func _el_tur_sec() -> void:
 	for i in EL_PAY.size():
 		x -= float(EL_PAY[i])
 		if x <= 0.0:
-			_el_tur = i if i in [0, 6] or not ad in EL_BOLYEN else 0
+			_el_tur = i if i in [0, 6] or not (ad in EL_BOLYEN or _el_pelerinli()) else 0
 			return
 
 
@@ -9862,6 +9891,8 @@ func _fxd_onde(katman1: bool) -> void:
 			var ky2 := ic.cross(fy2) * float(kb["s"])
 			el_q = (Quaternion((Basis(ky2, fy2, ic) * Basis(kb["k0"], kb["f0"], kb["n0"]).inverse()).orthonormalized()) * (kb["hq0"] as Quaternion)).normalized()
 			p = c2 - Basis(el_q as Quaternion) * (kb["avuc_l"] as Vector3)
+		if _el_pelerinli() and kutup.dot(fwd) < PELERIN_ON:
+			kutup += fwd * (PELERIN_ON - kutup.dot(fwd))
 		var r := _ik(z, q0, q1, p, 1.0, g0.origin, kutup)
 		var n0 := q0.slerp(r[0], w)
 		var n1 := q1.slerp(r[1], w)
@@ -18654,6 +18685,11 @@ func _egil_basar() -> bool:
 	var kalca := by + h * cos(e)
 	if h - kalca > EGIL_INIS or h - kalca < -0.05:
 		return false
+	# Kazan, süpüren, testere çekenin iki ayağı hep yerde: kürek bastırırken bebeğin dizi büküldükçe ayağı "kalktı" sayılıyor, bacak
+	# her vuruşta bebeğe geçip geri geliyor, kalça bir karede 3-4 cm atıyordu
+	if _isagir43 and rig.lock == 0 and rig.activity in ISA_ADIM:
+		_egil_inis = maxf(h - kalca, 0.0)
+		return true
 	var ay = rig.ayak
 	for i in 2:
 		var leg: Node3D = rig.leg_l if i == 0 else rig.leg_r
@@ -19071,10 +19107,32 @@ func _is_agirlik(dt: float, dur: bool) -> Vector3:
 		h = Vector3(-d.x * ISA_KAY, clampf(-d.y * ISA_DIZ, -0.14, 0.34), -d.z * ISA_KAY)
 	else:
 		_isa_ort = Vector3.INF
-	_isa = _isa.lerp(h, 1.0 - exp(-dt / 0.07))
+	_isa = _isa.lerp(h, 1.0 - exp(-dt / 0.13))      # 0,07: her çekiç vuruşunda baş karede 2,4 cm atıyordu
 	if h == Vector3.ZERO and _isa.length() < 0.0003:
 		_isa = Vector3.ZERO
 	return _isa
+
+
+## KALÇA SIÇRAMASI: duruş katmanı (bacak klipten + ayak kilidi) işin ortasında bebeğin bacağına geçip dönünce (kürek, testere,
+## süpürge: diz ya da gövde eşiği aşılıyor) kalçanın yana kayması tek karede kalkıyor, gövde ve baş 12-19 cm sıçrıyordu. Fark
+## DURUS_YUM sn'de yumuşakça erir. IS_SAL: iş başındaki kişi (Kadri kazanda) ağırlığını daha az gezdirir, eli alette kalır
+const DURUS_YUM := 0.7
+const IS_SAL := 0.5
+var _is_sal := 1.0
+var _durus_ofs := Vector2.ZERO      # son karede verilen öteleme (gövdenin x, z'si)
+var _durus_fark := Vector2.ZERO
+var _durus_yt := 9.0
+var _durus_acik := -1
+
+func _durus_yumusat(dt: float, yeni: Vector2, acik: bool) -> Vector2:
+	if _durus_acik != int(acik):
+		if _durus_acik >= 0:
+			_durus_fark = _durus_ofs - yeni
+			_durus_yt = 0.0
+		_durus_acik = int(acik)
+	_durus_yt += dt
+	_durus_ofs = yeni + _durus_fark * (1.0 - smoothstep(0.0, DURUS_YUM, _durus_yt))
+	return _durus_ofs
 
 
 func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
@@ -19158,9 +19216,13 @@ func _durus_sal(dt: float, dur: bool, gx: Transform3D) -> Transform3D:
 		_adim_yuk = lerpf(_adim_yuk, yuk, 1.0 - exp(-dt / (0.07 if yuk != 0.0 else 0.13)))
 		if absf(_adim_yuk) < 0.0005 and yuk == 0.0:
 			_adim_yuk = 0.0
-	model.position.x = x0 + sol * _durus_u * (DOGAL_SAL if _dogal44 else DURUS_SAL) * (gx.basis.get_scale().y / maxf(olcek, 0.01)) / maxf(rig.body.global_basis.get_scale().y, 0.01) \
+	_is_sal = move_toward(_is_sal, IS_SAL if is_basinda() else 1.0, dt / 0.8)
+	model.position.x = x0 + sol * _durus_u * _is_sal * (DOGAL_SAL if _dogal44 else DURUS_SAL) * (gx.basis.get_scale().y / maxf(olcek, 0.01)) / maxf(rig.body.global_basis.get_scale().y, 0.01) \
 			+ _adim_yuk / maxf(rig.body.global_basis.get_scale().x, 0.01) + yuk_yer.x + isa.x
 	model.position.z = z0 + yuk_yer.z + isa.z
+	var yo := _durus_yumusat(dt, Vector2(model.position.x - x0, model.position.z - z0), true)
+	model.position.x = x0 + yo.x
+	model.position.z = z0 + yo.y
 	var g2 := skel.global_transform
 	_durus_w = rig.body.global_basis * Vector3(model.position.x - x0, 0.0, model.position.z - z0)
 	return g2

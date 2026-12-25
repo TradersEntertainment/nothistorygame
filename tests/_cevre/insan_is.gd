@@ -25,6 +25,11 @@ func _ready() -> void:
 	cam.position = Vector3(0, 1.7, 9)
 	cam.current = true
 	var t0 := Time.get_ticks_msec()
+	if a.has("ek"):      # --ek=C:/…/deneme.gd: dışarıdaki ölçü betiği (kos(sahne, seçenekler)), oyunun kendi kodu üstünde
+		await load(str(a["ek"])).new().kos(self, a)
+		print("EK BITTI")
+		get_tree().quit()
+		return
 	if "is" in ne:
 		for i in ISL.size():
 			if a.has("is") and not ISL[i] in str(a["is"]).split(","):

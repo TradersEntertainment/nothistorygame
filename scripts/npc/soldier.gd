@@ -16,6 +16,7 @@ var _t := 0.0
 var _last_pos := Vector3.ZERO
 var talking := false
 var look_target: Node3D
+var chatting := false      # sohbet halkasında sırası gelen (scripts/npc/sohbet.gd): el, baş ve dudak konuşur
 ## İş odağı (Stage.grip_hold): >0 iken look_target gövdeyi çevirmez; work_at işin dünya noktasıdır (yoksa Vector3.INF).
 var work_focus := 0
 var work_at := Vector3.INF
@@ -457,7 +458,7 @@ func _process(delta: float) -> void:
 				to = Stage.gaze_dir(self, rig.activity if rig else "", talking, to, mv, delta)      # iş/yürüyüş sürerken gövde işine döner
 				if to.length() > 0.1:
 					rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 4.0, 0.0, 1.0))
-			rig.update(delta, talking, false)
+			rig.update(delta, talking or chatting, false)
 	# İş pozlarında da (halat, kürek, kova) el ve ayak bilekleri; kumaş
 	if rig and pose != "" and pose != "stand":
 		rig.extremities()
