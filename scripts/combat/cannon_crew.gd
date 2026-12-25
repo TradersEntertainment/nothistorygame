@@ -358,6 +358,10 @@ func _floor_y(p: Vector3) -> float:
 	var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 2.0, 0), p + Vector3(0, -6.0, 0))
 	q.exclude = [player.get_rid()]
 	var h := space.intersect_ray(q)
+	# Etkileşim gövdesi zemin değildir (arenada gediğin görünmez "bak" kutusu: barut torbaları 1,5 m havada duruyordu)
+	while not h.is_empty() and (h["collider"] as Node).is_in_group("interact_govde"):
+		q.exclude = q.exclude + [(h["collider"] as CollisionObject3D).get_rid()]
+		h = space.intersect_ray(q)
 	return (h["position"] as Vector3).y if not h.is_empty() else p.y
 
 
@@ -875,7 +879,11 @@ func _fly(delta: float) -> void:
 		# Güllenin arkasından, biraz yukarıdan: hedef sur kadrajın ortasında büyür
 		var vdir := _vel.normalized()
 		var want := _ball.global_position - Vector3(vdir.x, 0, vdir.z).normalized() * 6.5 + Vector3(0, 1.8, 0)
-		_bcam.global_position = _bcam.global_position.lerp(want, clampf(delta * 12.0, 0.0, 1.0))
+		# Suru aşan güllenin peşinden gitmez, oradan bakar (kamera yüzlerce metre ötede, dünyanın bittiği boşlukta duruyordu)
+		var hd: Vector3 = target.call() - muzzle.global_position
+		var yol := _ball.global_position - muzzle.global_position
+		if Vector2(yol.x, yol.z).length() < Vector2(hd.x, hd.z).length() + 30.0:
+			_bcam.global_position = _bcam.global_position.lerp(want, clampf(delta * 12.0, 0.0, 1.0))
 		_bcam.look_at(_ball.global_position + Vector3(vdir.x, 0, vdir.z) * 4.0)
 	# İz: gülle arkasında sönen duman benekleri (uzakta da görünsün)
 	_trail_t -= delta
@@ -938,7 +946,7 @@ func _impact(hit: bool) -> void:
 			pass
 		elif zemin.is_valid() and p.y <= _zemin_y(p) + 0.5:
 			_toprak(Vector3(p.x, minf(float(zemin.call(p.x, p.z)), p.y + 0.6), p.z))
-		elif p.y <= ground_y + 0.5:
+		elif not zemin.is_valid() and p.y <= ground_y + 0.5:      # kara topunda hendeğin duvarına çarpan gülle toz kaldırır
 			_splash(Vector3(p.x, ground_y, p.z))
 			Audio.sfx("splash", -2.0)
 		else:
