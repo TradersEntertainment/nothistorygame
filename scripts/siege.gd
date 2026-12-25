@@ -214,6 +214,13 @@ static func upper(s: String) -> String:
 	return s.to_upper()
 
 
+## Türkçe küçük harf (I → ı, İ → i); to_lower() I'yı da i yapıyor ("Yağli kizaklar").
+static func lower(s: String) -> String:
+	if TranslationServer.get_locale().begins_with("tr"):
+		s = s.replace("I", "ı").replace("İ", "i")
+	return s.to_lower()
+
+
 ## Işınlanma girdabının (v0.99.6) hedef yazısı: kuşatma sayfasıysa tarihi ("28 NİSAN 1453"), kuşatma bittiyse ve dönüş
 ## sahnesiyse Tolga'nın ayrıldığı an; yoksa "" (girdap yok).
 static func jump_label(path: String) -> String:
@@ -487,7 +494,6 @@ static func show_page(hud: Hud, ch: int) -> void:
 		GameState.yol_gd().kapanis(hud)
 		kose_karti(hud, ch)
 		return
-	var d: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get(str(ch), {})
 	var root := Control.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -496,6 +502,64 @@ static func show_page(hud: Hud, ch: int) -> void:
 	dim.color = Color(0.05, 0.05, 0.07, 0.75)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(dim)
+	var paper := kagit(hud, ch)
+	paper.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	paper.rotation = -0.012
+	root.add_child(paper)
+	(paper.get_child(0) as VBoxContainer).add_child(_l(GameState.pad_text(hud.tr("UI_SIEGE_PAGE_SIGN")), 14, Color("7a6f60")))      # "[E] Devam": kolda X
+	var stamp := damga(hud)
+	root.add_child(stamp)
+	paper.modulate.a = 0.0
+	stamp.modulate.a = 0.0
+	await hud.get_tree().process_frame
+	if not hud.is_inside_tree():
+		root.queue_free()
+		return
+	var vs := hud.get_viewport().get_visible_rect().size
+	paper.position = (vs - paper.size) * 0.5
+	damga_koy(stamp, paper)
+	if GameState.autotest:
+		root.queue_free()
+		return
+	Audio.sfx("paper_tear", -14.0, 1.4)
+	var tw := hud.create_tween()
+	tw.tween_property(paper, "modulate:a", 1.0, 0.4)
+	await tw.finished
+	await hud.get_tree().create_timer(0.8).timeout
+	stamp.scale = Vector2.ONE * 2.2
+	var st := hud.create_tween().set_parallel()
+	st.tween_property(stamp, "modulate:a", 0.9, 0.12)
+	st.tween_property(stamp, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	Audio.sfx("stamp", -2.0)
+	var t := 0.0
+	while t < 7.0:
+		await hud.get_tree().process_frame
+		t += hud.get_process_delta_time()
+		if t > 1.2 and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept")):
+			break
+	var out := hud.create_tween()
+	out.tween_property(root, "modulate:a", 0.0, 0.35)
+	await out.finished
+	root.queue_free()
+
+
+## Kâğıdın damgası ("KAYNAK"): kâğıdın sağ alt köşesine eğik (damga_koy)
+static func damga(hud: Hud) -> Label:
+	var stamp := _l(hud.tr("UI_SIEGE_STAMP"), 40, Color("c8262f"))
+	stamp.add_theme_color_override("font_outline_color", Color("c8262f"))
+	stamp.add_theme_constant_override("outline_size", 2)
+	return stamp
+
+
+static func damga_koy(stamp: Label, paper: Control) -> void:
+	stamp.pivot_offset = stamp.size * 0.5
+	stamp.position = paper.position + Vector2(paper.size.x - stamp.size.x - 40, paper.size.y - stamp.size.y - 30)
+	stamp.rotation = -0.22
+
+
+## Tutanağın kâğıdı (tarih, olay, fotoğraf, not): bölüm sonunda ekranın ortasında (show_page), açık dünyada menüde
+static func kagit(hud: Hud, ch: int) -> PanelContainer:
+	var d: Dictionary = (GameState.flags.get("dossier", {}) as Dictionary).get(str(ch), {})
 	var paper := PanelContainer.new()
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color("efe6cf")
@@ -504,9 +568,6 @@ static func show_page(hud: Hud, ch: int) -> void:
 	sb.set_content_margin_all(26)
 	paper.add_theme_stylebox_override("panel", sb)
 	paper.custom_minimum_size = Vector2(820, 0)
-	paper.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	paper.rotation = -0.012
-	root.add_child(paper)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 10)
 	paper.add_child(col)
@@ -551,46 +612,7 @@ static func show_page(hud: Hud, ch: int) -> void:
 	note.custom_minimum_size = Vector2(380, 0)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(note)
-	col.add_child(_l(GameState.pad_text(hud.tr("UI_SIEGE_PAGE_SIGN")), 14, Color("7a6f60")))      # "[E] Devam": kolda X
-	# Damga
-	var stamp := _l(hud.tr("UI_SIEGE_STAMP"), 40, Color("c8262f"))
-	stamp.add_theme_color_override("font_outline_color", Color("c8262f"))
-	stamp.add_theme_constant_override("outline_size", 2)
-	root.add_child(stamp)
-	paper.modulate.a = 0.0
-	stamp.modulate.a = 0.0
-	await hud.get_tree().process_frame
-	if not hud.is_inside_tree():
-		root.queue_free()
-		return
-	var vs := hud.get_viewport().get_visible_rect().size
-	paper.position = (vs - paper.size) * 0.5
-	stamp.pivot_offset = stamp.size * 0.5
-	stamp.position = paper.position + Vector2(paper.size.x - stamp.size.x - 40, paper.size.y - stamp.size.y - 30)
-	stamp.rotation = -0.22
-	if GameState.autotest:
-		root.queue_free()
-		return
-	Audio.sfx("paper_tear", -14.0, 1.4)
-	var tw := hud.create_tween()
-	tw.tween_property(paper, "modulate:a", 1.0, 0.4)
-	await tw.finished
-	await hud.get_tree().create_timer(0.8).timeout
-	stamp.scale = Vector2.ONE * 2.2
-	var st := hud.create_tween().set_parallel()
-	st.tween_property(stamp, "modulate:a", 0.9, 0.12)
-	st.tween_property(stamp, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	Audio.sfx("stamp", -2.0)
-	var t := 0.0
-	while t < 7.0:
-		await hud.get_tree().process_frame
-		t += hud.get_process_delta_time()
-		if t > 1.2 and (Input.is_action_just_pressed("interact") or Input.is_action_just_pressed("ui_accept")):
-			break
-	var out := hud.create_tween()
-	out.tween_property(root, "modulate:a", 0.0, 0.35)
-	await out.finished
-	root.queue_free()
+	return paper
 
 
 static func _l(text: String, size: int, color: Color) -> Label:

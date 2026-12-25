@@ -420,39 +420,43 @@ static func far_men(parent: Node3D, xforms: Array, cols: Array, poses: Array = [
 
 ## Ateş başı: ortada ateş (gece; ışığı döndürür) ya da sönmüş kül (gündüz); çevresinde bağdaş kurmuş askerler,
 ## biri ayakta nöbette (mızraklı). Kök "garrison" grubunda.
-static func fire_ring(parent: Node3D, c: Vector3, n: int, seed: int, lit := true) -> OmniLight3D:
+static func fire_ring(parent: Node3D, c: Vector3, n: int, seed: int, lit := true, acik := NAN) -> OmniLight3D:
 	var root := _root(parent, "FireRing")
 	var light: OmniLight3D = null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	# acik: halkanın boş yanı (yön: sin, cos). Verilmezse surun ortasına, oyuncunun geldiği yana bakar: alev sırtı dönük bir
+	# askerin ardında kalıyor, miğferinden çıkıyor gibi duruyordu
+	var o := acik if not is_nan(acik) else (-PI * 0.5 * signf(c.x) if absf(c.x) > 4.0 else rng.randf() * TAU)
+	var mut: GDScript = load("res://scripts/level/mutfak.gd")
 	if lit:
-		light = Night.campfire(root, c, 0.8)
-	elif load("res://scripts/level/mutfak.gd").acik():
+		light = Night.campfire(root, c, 0.95)
+	elif mut.acik():
 		var oc := Node3D.new()
 		oc.position = c
 		root.add_child(oc)
-		load("res://scripts/level/mutfak.gd").yer_ocagi(oc, 0.42, seed, false)
+		mut.yer_ocagi(oc, 0.42, seed, false)
 	else:
 		Props.cyl(root, 0.55, 0.1, c + Vector3(0, 0.05, 0), Color("3a3430"), Vector3.ZERO, 10)
 		for k in 3:
 			Props.cyl(root, 0.05, 0.7, c + Vector3(0, 0.1, 0), Color("2a2018"), Vector3(80, k * 60, 0), 5)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
-	var a0 := rng.randf() * TAU
+	mut.ates_basi(root, c, atan2(cos(o), sin(o)), seed, 0)      # oturma kütüğü, kilim, odun yığını, testi, kâse (yalnız eşya)
+	var yon := 1.0 if posmod(seed, 2) == 0 else -1.0
 	for k in n:
-		var a := a0 + TAU * k / n + rng.randf_range(-0.15, 0.15)
-		var r := rng.randf_range(1.35, 1.6)
-		var p := c + Vector3(sin(a), 0, cos(a)) * r
 		var standing := k == 0
-		if standing:
-			p = c + Vector3(sin(a), 0, cos(a)) * 2.1
-		var d := man(root, p, a if standing else a + PI, seed + k, "spear" if standing else "", "" if standing else "sit_ground")
-		if not standing and k % 3 == 1:
-			# Mızrağı yanında yere yatırılmış
-			var sp := p + Vector3(sin(a + 0.6), 0, cos(a + 0.6)) * 0.55
-			var yer := Vector3(sin(a + 0.6 + PI * 0.5), 0, cos(a + 0.6 + PI * 0.5)) * 1.2
+		# iki kişi dipte kilimde, ikisi yanlarda, ayaktaki arkada ateşe dönük: hepsi birbirini görür
+		var a: float = o + PI + yon * (0.0 if standing else [0.46, -0.46, 2.02, -2.02, 2.5, -2.5][(k - 1) % 6]) + rng.randf_range(-0.06, 0.06)
+		var r := 2.2 if standing else rng.randf_range(1.44, 1.54)
+		var p := c + Vector3(sin(a), 0, cos(a)) * r
+		var d := man(root, p, a + PI + (0.0 if standing else rng.randf_range(-0.3, 0.3)), seed + k, "spear" if standing else "", "" if standing else "sit_ground")
+		if k == 3:
+			# Mızrağı ardında, elinin uzanacağı yerde yatar (kimseye ait değilmiş gibi ortada duruyordu)
+			var sp := c + Vector3(sin(a), 0, cos(a)) * (r + 0.62)
+			var yer := Vector3(cos(a), 0, -sin(a)) * 1.2
 			if EsyaModel.var_mi("silah/silah_mizrak"):
-				load("res://scripts/level/mutfak.gd").coklu(root, "silah/silah_mizrak", [load("res://scripts/level/mutfak.gd").direk(sp - yer + Vector3(0, 0.03, 0), sp + yer + Vector3(0, 0.03, 0), 0.045)])
+				mut.coklu(root, "silah/silah_mizrak", [mut.direk(sp - yer + Vector3(0, 0.03, 0), sp + yer + Vector3(0, 0.03, 0), 0.045)])
 			else:
-				Props.cyl(root, 0.022, 2.5, sp + Vector3(0, 0.05, 0), Color("6a4a2c"), Vector3(90, rad_to_deg(a + 0.6 + PI * 0.5), 0), 5)
+				Props.cyl(root, 0.022, 2.5, sp + Vector3(0, 0.05, 0), Color("6a4a2c"), Vector3(90, rad_to_deg(a + PI * 0.5), 0), 5)
 		d.set_meta("fire_ring", true)
 	return light
 

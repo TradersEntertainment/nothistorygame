@@ -169,11 +169,18 @@ func _set_phase(id: String) -> void:
 ## Oyuncuyu meydanda yerel bir noktaya koyar, birine döndürür (sahne başında ve dersler arasında). Talim arkadaşı
 ## da yerine döner (perde kapalıyken): ders dışında oyuncunun peşine takılıp iskeleye yürüyordu, sonra konuşurken
 ## merdivenin dibindeki gönüllünün arkasında kalıyordu (42b VISAUDIT personhidden)
+## karanlikta: bir kez, ekran karanlıkken çalışır (sahnenin düzeni ders için toplanır); verilmişse perde her hâlde iner
+var karanlikta := Callable()
+
 func place_player(local: Vector3, look: Node3D) -> void:
 	var to := yard.at(local) + Vector3(0, 0.05, 0)
-	if not GameState.autotest and player.global_position.distance_to(to) > 0.6:
+	var is_ := karanlikta
+	karanlikta = Callable()
+	if not GameState.autotest and (player.global_position.distance_to(to) > 0.6 or is_.is_valid()):
 		hud.set_fade(0.0)
 		await hud.fade_to(1.0, 0.25)
+		if is_.is_valid():
+			is_.call()
 		_home_partner()
 		_home_teacher()
 		player.global_position = to
@@ -182,6 +189,8 @@ func place_player(local: Vector3, look: Node3D) -> void:
 			player.face(look.global_position + Vector3(0, 1.45, 0))
 		await hud.fade_to(0.0, 0.3)
 	else:
+		if is_.is_valid():
+			is_.call()
 		_home_partner()
 		if GameState.autotest:
 			_home_teacher()
@@ -246,7 +255,7 @@ func _on_swung(dir: int, result: String, e: Duelist) -> void:
 			"hit":
 				if phase == "spar":
 					spar_hits += 1
-					hud.set_objective(tr("UI_DRILL_SPAR") % [mini(spar_hits, 4), 4])
+					_spar_yaz()
 				elif phase == "kick" and partner.state in [Duelist.St.STAGGER, Duelist.St.FLINCH]:
 					_kick_hit = true
 			"blocked":
@@ -277,16 +286,22 @@ func directions() -> void:
 		hud.set_objective(GameState.tr_pad(DIR_KEYS[g]))
 		_hit_flag = false
 		var t := 0.0
+		var yardim := 14.0      # aynı söz hiç susmadan yineleniyordu: dokuz saniyede bir
 		while not _hit_flag and t < 45.0:
 			await scene.get_tree().process_frame
 			if scene.get_tree().paused:      # duraklatmada sayaç akmaz
 				continue
 			t += scene.get_process_delta_time()
-			if t > 14.0 and not _hit_flag and _bark_t <= 0.0:
+			if t > yardim and not _hit_flag and _bark_t <= 0.0:
+				yardim = t + 9.0
 				_bark_h("dir_help", 3.4)
-		if teacher:
-			teacher.emote("nod")
-		hud.bark(teacher_spk, _key("h_dir_ok_%d" % g), 2.0)
+		# Övgü yalnız vurana: 45 sn'de hiç vuramayana da baş sallanıp "Açık yeri buldun" deniyordu
+		if _hit_flag:
+			if teacher:
+				teacher.emote("nod")
+			hud.bark(teacher_spk, _key("h_dir_ok_%d" % g), 2.0)
+		else:
+			_bark_h("dir_help", 3.4)
 		await scene.get_tree().create_timer(0.6, false).timeout
 	hud.set_objective("")
 	duel.stop()
@@ -332,7 +347,7 @@ func blocking() -> void:
 	hud.set_objective("")
 	await _wait_idle()
 	player.frozen = true
-	await _say_h("block_ok")
+	await _say_h("block_ok" if blocks >= need else "block_miss")      # hiç tutmayana "Tamam. Kalkan tutar." denmez
 	# Kalkanın arkasına gömülen oyuncuyu usta rakip tekmeler (Duel.player_kicked): hoca önceden söyler
 	await _say_h("block_turtle")
 	player.frozen = false
@@ -469,6 +484,7 @@ func kicking() -> void:
 	var t := 0.0
 	var opened := false
 	var open_t := 0.0
+	var yardim := 16.0
 	_kick_hit = false
 	while not follow_ok and t < 70.0:
 		await scene.get_tree().process_frame
@@ -493,7 +509,8 @@ func kicking() -> void:
 				k0 = duel.kicks
 				hud.set_objective(GameState.tr_pad("UI_DRILL_KICK"))
 				_bark_h("kick_late")
-		if t > 16.0 and duel.kicks == 0:
+		if t > yardim and duel.kicks == 0 and _bark_t <= 0.0:
+			yardim = t + 9.0
 			_bark_h("kick_hint")
 		if GameState.autotest:
 			_bot_kick_follow(opened)
@@ -522,7 +539,7 @@ func kicking() -> void:
 			continue
 		var dt := scene.get_process_delta_time()
 		t += dt
-		hud.set_objective(GameState.tr_pad("UI_DRILL_KICK_DOWN") % [mini(tries, 7), 7])
+		hud.set_objective(GameState.tr_pad("UI_DRILL_KICK_DOWN") % [0, 1])      # bir kez yere ser (deneme sayısını gösteriyordu: 3/7)
 		if partner.state == Duelist.St.DOWN:
 			need_down = true
 			break
@@ -663,8 +680,8 @@ func finishing() -> void:
 			print("DRILL finisher step=%s kind=%s wrong=%d" % [step, kind, wrong])
 		await scene.get_tree().create_timer(0.6, false).timeout
 		player.frozen = true
-		if kind == "":
-			await _say_h("fin_skip")
+		if kind == "" or (kind != step and not (step == "slash" and kind == "bash")):
+			await _say_h("fin_skip")      # başka hamleyle geçildi: ayakta saplanan "Yerdeyken de mi?" demesin
 		else:
 			await hud.say(partner_spk, _key("p_fin_" + step))
 			if step == "slash" and kind == "bash":
@@ -744,6 +761,23 @@ func _bot_finish(step: String) -> void:
 
 # ================================================================ 6 serbest talim
 
+const SPAR_SURE := 75.0
+const SPAR_SAYIM := 25.0             # son bu kadar saniye hedef satırında görünür (sınır görünmüyordu, "dayak yedin" deniyordu)
+var _spar_t := 0.0
+var _spar_yazi := ""
+
+
+## Hedef satırı: temiz darbe sayısı, sona doğru kalan süre
+func _spar_yaz() -> void:
+	var s: String = tr("UI_DRILL_SPAR") % [mini(spar_hits, 4), 4]
+	var kalan := ceili(SPAR_SURE - _spar_t)
+	if kalan <= SPAR_SAYIM and spar_hits < 4:
+		s += " · " + tr("UI_GUNC_SN") % maxi(kalan, 0)
+	if s != _spar_yazi:
+		_spar_yazi = s
+		hud.set_objective(s)
+
+
 func spar(lose := false) -> bool:
 	_set_phase("spar")
 	await place_player(_partner_front() + Vector3(0, 0, 0.6), partner)
@@ -763,16 +797,22 @@ func spar(lose := false) -> bool:
 	spar_hits = 0
 	spar_fin = ""
 	var h0 := duel.hits_taken
-	hud.set_objective(tr("UI_DRILL_SPAR") % [0, 4])
+	_spar_t = 0.0
+	_spar_yazi = ""
+	_spar_yaz()
 	Audio.sfx("war_cry", -10.0, 1.1)
 	var cb := func(k: String, _e: Duelist): spar_fin = k
 	duel.finished_move.connect(cb)
-	var t := 0.0
-	while spar_hits < 4 and spar_fin == "" and duel.hits_taken - h0 < 7 and t < 75.0:
+	var ipucu := false
+	while spar_hits < 4 and spar_fin == "" and duel.hits_taken - h0 < 7 and _spar_t < SPAR_SURE:
 		await scene.get_tree().process_frame
 		if scene.get_tree().paused:      # duraklatmada sayaç akmaz
 			continue
-		t += scene.get_process_delta_time()
+		_spar_t += scene.get_process_delta_time()
+		_spar_yaz()
+		if not ipucu and _spar_t > 45.0:
+			ipucu = true
+			_bark_h("kick_hint")
 	duel.finished_move.disconnect(cb)
 	spar_taken = duel.hits_taken - h0
 	spar_won = spar_hits >= 4 or spar_fin != ""
@@ -781,13 +821,18 @@ func spar(lose := false) -> bool:
 	duel.bot_idle = false
 	while duel.killcam:
 		await scene.get_tree().process_frame
+	# Dördüncü temiz darbe yere serer (dosya notu ve hoca "yere serdin" diyor; arkadaş ayakta kalıyordu)
+	if spar_hits >= 4 and spar_fin == "" and partner.state != Duelist.St.DOWN:
+		var it := partner.global_position - player.global_position
+		it.y = 0.0
+		partner.knock_down((it.normalized() if it.length() > 0.05 else -player.global_transform.basis.z) * 2.0)
 	await _wait_up()
 	if duel.active:
 		duel.stop()
 	hud.set_objective("")
 	player.frozen = true
 	if GameState.autotest:
-		print("DRILL spar won=%s hits=%d fin=%s taken=%d t=%.1f" % [spar_won, spar_hits, spar_fin, spar_taken, t])
+		print("DRILL spar won=%s hits=%d fin=%s taken=%d t=%.1f" % [spar_won, spar_hits, spar_fin, spar_taken, _spar_t])
 	return spar_won
 
 

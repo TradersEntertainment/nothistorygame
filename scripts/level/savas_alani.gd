@@ -576,8 +576,11 @@ static func _yikinti(kok: Node3D, sur, yy: Callable, dolu: bool, rng: RandomNumb
 		var p := Vector3(float(d[0]), 0, zh + float(d[1]))
 		p.y = yy.call(p.x, p.z) + float(d[6])
 		var k: float = d[2]
-		xf.append(Transform3D(Basis(Vector3.UP, float(d[3])) * Basis(Vector3.RIGHT, float(d[4])) * Basis(Vector3.BACK, float(d[5])) * Basis.from_scale(Vector3.ONE * k), p))
-		Mutfak.kati(kok, Vector3(1.7, 0.7, 0.9) * k, p, rad_to_deg(float(d[3])))
+		var tur := Moloz.parca_turu(xf.size())
+		# Duruşları da ayrı: kimi yan devrilmiş, kimi baş aşağı saplanmış
+		var don: float = [0.0, 0.0, 0.5, 1.35, 0.0, -0.3, 2.9, 0.0, -1.2][xf.size() % 9]
+		xf.append(Transform3D(Basis(Vector3.UP, float(d[3])) * Basis(Vector3.RIGHT, float(d[4])) * Basis(Vector3.BACK, float(d[5]) + don) * Basis.from_scale(Vector3.ONE * k), p))
+		Mutfak.kati(kok, Vector3(minf(1.7, float(Moloz.PARCA[tur][1]) * 0.75), 0.7, 0.9) * k, p, rad_to_deg(float(d[3])))
 		for i in 9:      # dibinde kendi kırıkları
 			var a := rng.randf() * TAU
 			var q := p + Vector3(cos(a), 0, sin(a)) * rng.randf_range(0.9, 1.9) * k
@@ -680,7 +683,7 @@ static func rampa(walls: Node3D, ates := false, tohum := 22) -> void:
 		var x := rng.randf_range(4.0, 12.0) * (1.0 if rng.randf() < 0.5 else -1.0)
 		var z := zs + 0.35 + 2.6 * pow(rng.randf(), 1.8)
 		ts.append([Vector3(x, yy.call(x, z), z), 0.1 + 0.55 * pow(rng.randf(), 1.7), rng.randf() < 0.3])
-	Moloz.serp(kok, ts, rng, "Tas_Rampa")
+	Moloz.serp(kok, ts, rng, "Tas_Rampa", Color(0.74, 0.66, 0.56))      # tozlu: beyaz taşlar yamaçta kâğıt gibi parlıyordu
 	var sp: Array = []
 	for i in 6:
 		var p: Vector3 = yer.call(zs + 2.0, zh + 8.0, 1.6, 4.2)
@@ -813,6 +816,88 @@ void fragment() {
 	return _cam
 
 
+static var _torba: Array = []
+static var _torba_mat: StandardMaterial3D
+
+## Toprak torbası: 64 × 36 × 20 cm, yatık; altı yükle basık, bir ucu iple boğulmuş büzgülü ağız, öteki ucu dikişli. Boyu x, tabanı y 0
+static func torba_ag(v: int) -> ArrayMesh:
+	while _torba.size() < 2:
+		var i0 := _torba.size()
+		var nz := Moloz._nz(640 + i0 * 7, 2.4)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		# [x, yarı en, yarı boy]: dikiş → gövde → boğaz (ip) → büzgü
+		var kes := [[-0.31, 0.135, 0.012], [-0.295, 0.158, 0.045], [-0.24, 0.176, 0.082], [-0.13, 0.184, 0.1], [0.0, 0.182, 0.104], [0.11, 0.17, 0.099], [0.185, 0.135, 0.082], [0.232, 0.076, 0.055],
+			[0.25, 0.034, 0.032], [0.252, 0.044, 0.042], [0.274, 0.044, 0.042], [0.276, 0.034, 0.032], [0.3, 0.058, 0.044], [0.328, 0.082, 0.05]]
+		const M := 18
+		for i in kes.size():
+			var ip := i in [9, 10]
+			for j in M:
+				var a := TAU * j / M
+				var y := signf(sin(a)) * pow(absf(sin(a)), 0.8) * float(kes[i][2])
+				var z := signf(cos(a)) * pow(absf(cos(a)), 0.75) * float(kes[i][1])
+				if y < 0.0:
+					y *= 0.6
+				var p := Vector3(kes[i][0], y, z)
+				if i > 1 and i < 8:      # dolgunun yumruları, bezin çöküğü
+					p += Vector3(0, y, z).normalized() * 0.03 * nz.get_noise_3dv(p * 1.6)
+					p.y -= 0.018 * exp(-pow((p.x - 0.03 + 0.12 * i0) / 0.07, 2.0)) * maxf(sin(a), 0.0)
+				elif i > 11:      # büzgü kıvrımları
+					p.y *= 1.0 + 0.3 * sin(a * 6.0)
+					p.z *= 1.0 + 0.3 * sin(a * 6.0)
+				var ton := lerpf(0.5, 1.0, smoothstep(-0.05, 0.05, y)) * (1.0 + 0.5 * nz.get_noise_3dv(p * 2.2 + Vector3(5, 0, 0)))
+				if i in [7, 12]:      # bez boğazda kat kat toplanır
+					ton *= 0.82 + 0.18 * sin(a * 9.0)
+				st.set_color(Color("4a3a28") if ip else Color(ton, ton * 0.97, ton * 0.92))
+				st.add_vertex(p + Vector3(0, 0.062, 0))
+		for i in kes.size() - 1:
+			for j in M:
+				var a := i * M + j
+				var b := i * M + (j + 1) % M
+				for q: int in [a, b, a + M, b, b + M, a + M]:
+					st.add_index(q)
+		var n := kes.size() * M
+		for uc: Array in [[-0.312, 0, 0.7], [0.302, (kes.size() - 1) * M, 0.25]]:      # dikişli uç ve büzgünün içi
+			st.set_color(Color(uc[2], float(uc[2]) * 0.95, float(uc[2]) * 0.88))
+			st.add_vertex(Vector3(uc[0], 0.062, 0))
+			for j in M:
+				var a: int = int(uc[1]) + j
+				var b: int = int(uc[1]) + (j + 1) % M
+				for q: int in ([n, b, a] if uc[1] == 0 else [n, a, b]):
+					st.add_index(q)
+			n += 1
+		st.generate_normals()
+		_torba.append(st.commit())
+	return _torba[v % 2]
+
+
+## xf: torba dönüşümleri (gerçek boy). İki ağ, iki çizim; toprağa bulanmış kaba kenevir bezi
+static func torbalar(parent: Node3D, xf: Array) -> void:
+	if _torba_mat == null:
+		_torba_mat = StandardMaterial3D.new()
+		_torba_mat.vertex_color_use_as_albedo = true
+		_torba_mat.vertex_color_is_srgb = true
+		_torba_mat.roughness = 1.0
+		_torba_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		_torba_mat.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+		_torba_mat.albedo_texture = Mutfak.bez_doku()
+		_torba_mat.uv1_triplanar = true
+		_torba_mat.uv1_scale = Vector3.ONE * 2.4
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 64
+	for v in 2:
+		var t: Array = []
+		var r: Array = []
+		for i in range(v, xf.size(), 2):
+			t.append(xf[i])
+			r.append((Color("9a8460") if i % 3 else Color("857a66")).darkened(rn.randf() * 0.35))
+		if not t.is_empty():
+			var mm := Scenery.scatter(parent, torba_ag(v), t, r, _torba_mat)
+			mm.name = "ToprakTorbasi%d" % v
+			mm.set_meta("no_walk", true)
+			mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+
 ## kok altındaki parlak düz pencere ağlarına gece camı takar
 static func pencereler(kok: Node) -> void:
 	for m: MeshInstance3D in kok.find_children("*", "MeshInstance3D", true, false):
@@ -895,7 +980,7 @@ static func topcu_yeri(top: Node3D) -> Node3D:
 	pus(k, Vector3(0, 0.9, -14), Vector3(26, 0.7, 5), 16)
 	pus(k, Vector3(-4, 0.5, 4), Vector3(12, 0.4, 8), 9, Color(0.84, 0.78, 0.68, 0.10), 1.7)
 	_model(k, "ordugah_kalas_yigini", Vector3(9.7, 0, -3.2), 84.0, Vector2(2.6, 2.1), 1.2, "ahsap", Vector3(2.4, 1.1, 1.9))
-	_model(k, "ordugah_su_arabasi", Vector3(-9.4, 0, 3.4), 24.0, Vector2(2.7, 2.4), 2.0, "ahsap", Vector3(2.4, 1.7, 1.6), Color(0.72, 0.78, 0.76), 0.6)
+	(load("res://scripts/level/ova_yolu.gd") as GDScript).call("su_kagnisi", k, Vector3(-9.4, 0, 3.4), -0.9)      # hazır su arabasının tekeri köşeliydi
 	_model(k, "ordugah_saman_yigini", Vector3(-9.6, 0, 7.2), 10.0, Vector2(1.8, 1.7), 1.1, "bitki", Vector3(1.4, 0.9, 1.3), Color(0.7, 0.7, 0.72), 0.5)
 	# Taşçı: iki takozun üstünde yontulan gülle, yerde yonga, yanında bitmiş gülleler
 	Mutfak.kalaslar(k, [[Mutfak.kalas_xf(Vector3(0.95, 0.24, 0.24), Vector3(9.0, 0.12, 1.55), Vector3(0, 8, 0)), Color("6a5034")],

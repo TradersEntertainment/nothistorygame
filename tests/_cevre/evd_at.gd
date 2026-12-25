@@ -1,14 +1,12 @@
 extends RefCounted
-## Geçici (şehir/doğa şeridi): ordugâhın ilk at sırasına ve en yakın uzak çadıra birer im koyar; kare noktaları onların yerelinde
+## Geçici (şehir/doğa şeridi): açılmış kapak koşusunu dört bölümlük tura çevirir (evd_tur.gd)
 static func kur(ch: Node) -> void:
-	var hm := Scenery.horse_mesh()
-	var n := Node3D.new()
-	n.name = "EvdAt"
-	ch.add_child(n)
-	for m: MultiMeshInstance3D in ch.get_tree().root.find_children("*", "MultiMeshInstance3D", true, false):
-		if m.multimesh and m.multimesh.mesh == hm and m.multimesh.instance_count > 5:
-			n.global_transform = m.global_transform * m.multimesh.get_instance_transform(4)
-			print("EVD at n=%d yer=%s" % [m.multimesh.instance_count, n.global_position])
-			break
-	var y := ch.get_tree().root.find_child("CadirYakin", true, false)
-	print("EVD cadir_yakin=%s hucre=%d acik=%d" % [y, y._hucre.size() if y else -1, y._acik.size() if y else -1])
+	var kok := ch.get_tree().root
+	for n in kok.get_children():
+		var s := n.get_script() as Script
+		if s and s.resource_path.ends_with("kapak_aday.gd"):
+			n.queue_free()
+	var t := Node.new()
+	t.set_script(load("res://tests/_cevre/evd_tur.gd"))
+	t.set("ch0", ch)
+	kok.add_child.call_deferred(t)

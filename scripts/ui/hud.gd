@@ -4883,6 +4883,12 @@ func _focus_lost() -> void:
 	_set_paused(true)
 
 
+## Menü kapanınca odak onu açmadan önceki düğmeye döner: Vaka Dosyası'nda kolla "Devam" denince seçim kayboluyordu
+func _odak_ver(c: Variant) -> void:      # Variant: düğme menü açıkken silinmiş olabilir
+	if is_instance_valid(c) and (c as Control).is_visible_in_tree() and not (c as Control).is_queued_for_deletion():
+		(c as Control).grab_focus()
+
+
 func _set_paused(on: bool) -> void:
 	if on and _sema != null:
 		_sema.dondur()
@@ -4892,6 +4898,7 @@ func _set_paused(on: bool) -> void:
 	if on:
 		GameState.playtest_event("pauses")
 		Audio.hold(true)
+		var odak := get_viewport().gui_get_focus_owner()
 		_mouse_before_pause = Input.mouse_mode
 		Audio.sfx("menu_open", -8.0)
 		var m := GameMenu.new("pause")
@@ -4909,6 +4916,7 @@ func _set_paused(on: bool) -> void:
 		var res: Array = await m.picked
 		_menu = null
 		m.queue_free()
+		_odak_ver(odak)
 		Audio.sfx("menu_close", -8.0)
 		get_tree().paused = false
 		_unpaused_frame = Engine.get_process_frames()
@@ -4925,6 +4933,12 @@ func _set_paused(on: bool) -> void:
 			"bug":
 				Input.mouse_mode = _mouse_before_pause
 				GameState.bug_report()
+			"yol_bas":
+				Input.mouse_mode = _mouse_before_pause
+				GameState.yol_gd().basa_don()
+			"yol_gec":
+				Input.mouse_mode = _mouse_before_pause
+				GameState.yol_gd().gec()
 			"chapter":
 				GameState.rewind_to(arg)
 			"restart":
@@ -4947,6 +4961,7 @@ func _set_paused(on: bool) -> void:
 				GameState.cikista_kaydet = "cik"
 			"quit":
 				if not await GameState.quit_game():
+					_odak_ver(odak)         # soru kartı odağı almıştı
 					_set_paused(true)       # Geri: duraklatma menüsü yeniden açılır
 
 

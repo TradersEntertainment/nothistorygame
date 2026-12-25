@@ -181,6 +181,7 @@ func _zt(k: int, ek: PackedByteArray) -> int:
 var _skod := PackedByteArray()
 
 func _zemin() -> void:
+	IstBitkiYama.isit()
 	_izgaralar()
 	# DOKU-4 (yükleme): hücre ağlarının dizileri diskte (sokak verisi + arazi ızgaraları + kod aynıysa)
 	var imza := IstSokak.onbellek_imza(["res://scripts/world/ist/mahalle_doku.gd", sk.occ, sk.rid, sk.streets.size(), sk.zemin_ek, sk.dolgu.get("ek_yok", 0),
@@ -449,7 +450,7 @@ void fragment() {
 """
 const TAS_KIYI := "float a = COLOR.a + ((g1.x - 0.5) * 0.45 + (g2.x - 0.5) * 0.4 - derz * 0.08) * (1.0 - 0.7 * smoothstep(60.0, 260.0, uz)); if (a < 0.42) discard;"
 const TOPRAK_KIYI := "{ float ka = COLOR.a + ((W.x - 0.5) * 0.6 + (T.y - 0.5) * 0.35) * (1.0 - 0.7 * smoothstep(60.0, 260.0, dist)); if (ka < 0.38) discard; }"
-const R_KIYI := Color("66703f")      # toprağın dış kıyısı: ota karışır
+const R_KIYI := Color("7b6e52")      # toprağın dış kıyısı: kuru toprağa karışır (yeşili küçük yamaları ve taşlarını turkuaza boyuyordu)
 
 
 ## Döşeme malzemesi (kapi_yolu.gd de kullanır). kiyi: köşe alfasıyla eriyen kenar
@@ -492,8 +493,9 @@ func _zemin_mat(tas: bool, kiyi := false) -> Material:
 		# ZEMİN (scripts/level/zemin.gd): ara sokak ve avlu toprağı ortak zemin malzemesiyle: sıkışık toprak, çakıl
 		# öbekleri, çamur birikintisi, kenarda seyrek ot; köşe rengi (tür rengi) ipucu, yöre "sehir"
 		var zm: ShaderMaterial = load("res://scripts/level/zemin.gd").kopya("sehir")
-		zm.set_shader_parameter("ot_carpan", 0.75)
-		zm.set_shader_parameter("cignenme", 0.7)
+		zm.set_shader_parameter("ot_carpan", 0.6)
+		zm.set_shader_parameter("cakil_carpan", 0.3)      # her odun yığınının altı arnavut kaldırımı gibiydi
+		zm.set_shader_parameter("cignenme", 0.85)
 		# alçak güneşte taş ve evler gibi aydınlansın (düz Lambert zemini mor-siyah bırakıyordu)
 		var zs := Shader.new()
 		zs.code = (zm.shader as Shader).code.replace("diffuse_lambert", "diffuse_toon").replace("//YAMA_KENAR", (TOPRAK_KIYI if kiyi else "") + "\n\tEMISSION = clamp(c, vec3(0.0), vec3(1.0)) * gok;") \

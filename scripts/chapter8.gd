@@ -22,6 +22,7 @@ const CAUGHT_PENALTY := 10.0
 const MAX_CATCHES := 3
 const VIEW_DIST := 7.0
 const VIEW_ANGLE := 32.0
+const KASA := Vector3(3.2, 0.05, -1.8)      # yakalanan buraya, kasanın önüne "buyur" edilir
 const PART_KEYS := {"capacitor": "UI_PART8_CAPACITOR", "antenna": "UI_PART8_ANTENNA", "glass": "UI_PART8_GLASS",
 	"tape": "UI_PART8_TAPE", "cutter": "UI_PART8_CUTTER", "laminator": "UI_PART8_LAMINATOR", "raincoat": "UI_PART8_RAINCOAT"}
 
@@ -115,6 +116,8 @@ func _process(delta: float) -> void:
 	if hud == null:
 		return
 	_process_space()
+	if store != null:
+		store.gun_agar((_clock - 375.0) / 75.0)      # 06:15'ten sonra dışarısı ağarır (07:30'da servis gelirken hâlâ geceydi)
 	if phase == "store":
 		if not _busy:
 			_clock += delta * MIN_PER_SEC
@@ -191,7 +194,7 @@ func _update_objective() -> void:
 	var target: Variant = null
 	var choices: Array = hud.spots(ids, func(pid): return _have.has(str(pid).trim_prefix("part:")), names, 0.3)
 	var th := 0.3
-	if phase == "street":
+	if phase == "street" and not _met_cemil:
 		head = tr("UI_OBJ8_ENTER")
 		target = Vector3(0, 1.4, HardwareStore.DOOR_Z)
 		choices = []
@@ -229,9 +232,13 @@ func _enter_store() -> void:
 		await _h("D8_H_HIDDEN")
 	await _say("SPK_CEMIL", "D8_C_WHERE_HEIST" if machine == "confiscated" else "D8_C_WHERE")
 	_met_cemil = true
-	# Ajanlar gelir
+	# Ajanlar gelir. Oyuncu artık serbest: onlar konuşurken reyonları gezip parçaların yerini görür (30 sn donuk dinliyordu).
+	# Parça alma, saat ve ajanların görüşü yine sözler bitince (phase = "store") başlar; kamera oyuncuda kalır
 	_spawn_agents()
 	player.face(Vector3(0, 1.6, 1.0))
+	hud.marker.hide_near = 1.5     # dar reyonlarda küçük parçalar: işaret son 4 m'de kayboluyordu
+	_update_objective()
+	player.frozen = false
 	# Kapıdan içeri girerler ("bandı bu beyler aldı" derken hâlâ dışarıda, camın arkasındaydılar)
 	Audio.sfx("door_open", -10.0)
 	var walk_in := create_tween().set_parallel(true)
@@ -244,13 +251,14 @@ func _enter_store() -> void:
 	await walk_in.finished
 	await _wait(0.3)
 	await _say("SPK_AGENT1", "D8_A1_ENTER")
-	# Bandı ajanlar almış: Cemil bunu ancak kapıdan girdikten sonra, onlara bakarak söyleyebilir. Hikmet konuşana döner
-	# (Cemil konuşurken kamera kapıya bakıyordu)
-	player.face(store.cemil.global_position + Vector3(0, 1.5, 0))
+	# Bandı ajanlar almış: Cemil bunu ancak kapıdan girdikten sonra, onlara bakarak söyleyebilir (testte konuşana dönülür)
+	if GameState.autotest:
+		player.face(store.cemil.global_position + Vector3(0, 1.5, 0))
 	if "tape" in _needed:
 		await _say("SPK_CEMIL", "D8_C_TAPE")
 	await _say("SPK_CEMIL", "D8_C_TEA")
-	player.face(Vector3(0, 1.6, 1.0))
+	if GameState.autotest:
+		player.face(Vector3(0, 1.6, 1.0))
 	await _say("SPK_AGENT2", "D8_A2_ENTER")
 	# Bölüm 5: garajda minibüsün ışığına kaç kez yakalanıldı. Kapı çalındıysa (3+) ajanlar Hikmet'i tanır, gözleri
 	# üstündedir; hiç yakalanmadıysa garajdaki adamın o olduğunu bilmezler, dikkatleri gevşektir
@@ -263,10 +271,11 @@ func _enter_store() -> void:
 		await _say("SPK_AGENT2", "D8_A2_UNKNOWN")
 	await _h("D8_H_AGENTS")
 	phase = "store"
-	hud.marker.hide_near = 1.5     # dar reyonlarda küçük parçalar: işaret son 4 m'de kayboluyordu
+	for k in _agents.size():
+		_state[k]["path"] = HardwareStore.path(_agents[k].position, POSTS[k][_state[k]["post"]])
 	_update_objective()
-	player.frozen = false
 	_busy = false
+	_on_focus(player.focus_id)     # sözler sürerken baktığı parçanın "[E]" istemi şimdi çıkar
 
 
 # ---------------------------------------------------------------- ajanlar
@@ -318,7 +327,7 @@ func _spawn_agents() -> void:
 		_agents.append(a)
 		_lamps.append(lamp)
 		# Kapıdan ilk durağa: reyonların, tezgâhın çevresinden (HardwareStore.path)
-		_state.append({"post": 0, "path": HardwareStore.path(a.position, POSTS[k][0]), "wait": 0.0, "aware": 0.0})
+		_state.append({"post": 0, "path": HardwareStore.path(a.position, POSTS[k][0]), "wait": 0.0, "aware": 0.0, "gel": []})
 	if GameState.autotest:
 		_check_routes()
 
@@ -375,7 +384,8 @@ func _walk(a: Person, path: Array, speed: float, delta: float) -> bool:
 func _patrol(delta: float) -> void:
 	var worst := 0.0
 	if _tea_left > 0.0:
-		_tea_left -= delta
+		if not player.frozen:      # telefonda ya da Cemil'le konuşurken mola yanmaz (18 sn'lik mola 32 sn'lik aramada bitiyordu)
+			_tea_left -= delta
 		# Tezgâha yürür (reyonların çevresinden), varınca Cemil'e döner
 		for k in _agents.size():
 			var a := _agents[k]
@@ -396,9 +406,12 @@ func _patrol(delta: float) -> void:
 		if not is_instance_valid(a):
 			continue
 		var st: Dictionary = _state[k]
-		if st["wait"] > 0.0:
+		if not (st["gel"] as Array).is_empty():
+			_walk(a, st["gel"], 2.4, delta)      # yakaladığı oyuncunun yanına (_caught)
+		elif st["wait"] > 0.0:
 			st["wait"] -= delta
-			a.rotation.y += sin(GameState.play_time * 2.0 + k) * delta * 1.2
+			if a.look_target == null:
+				a.rotation.y += sin(GameState.play_time * 2.0 + k) * delta * 1.2
 		elif _walk(a, st["path"], 1.25, delta):
 			# Durakta biraz durup bakınır, sonra bir sonraki durağa (reyonların çevresinden dolanarak)
 			st["post"] = (int(st["post"]) + 1) % POSTS[k].size()
@@ -425,6 +438,80 @@ func _patrol(delta: float) -> void:
 	hud.set_chase(tr("UI_CH8_AWARE") if worst > 0.01 else "", worst)
 
 
+## Ajan durduğu yerde kalır: devriye döngüsü onu yürütmez (_devriye'ye dek)
+func _dur(a: Person) -> void:
+	var k := _agents.find(a)
+	if k >= 0:
+		_state[k]["wait"] = INF
+
+
+## Duran ajanlar bulundukları yerden devriyelerini sürdürür
+func _devriye() -> void:
+	for k in _agents.size():
+		if is_instance_valid(_agents[k]):
+			_agents[k].look_target = null
+			_state[k]["aware"] = 0.0
+			_state[k]["wait"] = 1.0
+			_state[k]["path"] = HardwareStore.path(_agents[k].position, POSTS[k][_state[k]["post"]])
+
+
+static func _yatay(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## Oyuncu bu noktadaki kişiyi görmüyor mu: gövdesinin iki yanı da rafın ardında ya da nokta oyuncunun arkasında
+func _gorunmez(p: Vector3) -> bool:
+	var pp := player.global_position
+	var d := Vector3(p.x - pp.x, 0, p.z - pp.z)
+	if d.length() < 1.0:
+		return false
+	if (-player.global_transform.basis.z).angle_to(d) > deg_to_rad(80.0):
+		return true
+	var yan := d.normalized().cross(Vector3.UP) * 0.35
+	return HardwareStore.blocked(pp, p) and HardwareStore.blocked(pp, p + yan) and HardwareStore.blocked(pp, p - yan)
+
+
+## Yakalayanın yürüyüşü: rafların, tezgâhın çevresinden dolanır, oyuncunun 1,3 m önünde biter (düz çizgide yürüyüp rafları
+## delerek geliyordu). Konuşacak olan öteki koridordaysa oyuncunun göremediği en yakın köşeden başlar: donuk bekleyiş kısa
+## sürer. Boş dönerse zaten yanındadır.
+func _yanina(a: Person) -> Array:
+	var pp := player.global_position
+	var iz: Array = [Vector3(a.global_position.x, a.position.y, a.global_position.z)]      # 20 cm'de bir nokta
+	var hedef := pp
+	for r: float in [0.0, 0.3, 0.6, 0.9, 1.2]:      # oyuncu askıya, vitrine, duvara sokulduysa en yakın yürünür yer
+		var bulundu := false
+		for i in 8:
+			hedef = pp + Vector3(0, 0, r).rotated(Vector3.UP, TAU * i / 8.0)
+			if not HardwareStore.in_obstacle(hedef, 0.05):
+				bulundu = true
+				break
+		if bulundu:
+			break
+	if _yatay(iz[0], pp) <= 1.35 and not HardwareStore.blocked(iz[0], pp):
+		return []
+	for q: Vector3 in HardwareStore.path(iz[0], hedef):
+		var bas: Vector3 = iz[-1]
+		var n := maxi(1, ceili(_yatay(bas, q) / 0.2))
+		var bitti := false
+		for j in range(1, n + 1):
+			var r := bas.lerp(Vector3(q.x, bas.y, q.z), float(j) / n)
+			iz.append(r)
+			if _yatay(r, pp) <= 1.3 and not HardwareStore.blocked(r, pp):
+				bitti = true
+				break
+		if bitti:
+			break
+	if iz.size() > 23 and _gorunmez(iz[0]):      # 4,5 m'den uzun yol
+		for i in range(iz.size() - 9, 2, -1):
+			if _gorunmez(iz[i]) and _gorunmez(iz[i - 2]):
+				var once: Vector3 = iz[i - 2]
+				a.discount_move(once - a.global_position)      # ışınlama yürüme sayılmaz
+				a.global_position = once
+				iz = iz.slice(i - 2)
+				break
+	return iz.slice(1)
+
+
 func _caught(agent: Person) -> void:
 	if _busy:
 		return
@@ -437,41 +524,84 @@ func _caught(agent: Person) -> void:
 	# Konuşan, repliğin kaydedildiği ajandır (altyazıda Ajan 12/b, seste Ajan 7/c çıkıyordu): o ajana dönülür
 	var key := _basket_key("D8_A_CAUGHT_%d" % mini(_catches, MAX_CATCHES))
 	var spk := "SPK_AGENT2" if key.begins_with("D8_A_CAUGHT_2") and key != "D8_A_CAUGHT_2_EMPTY" else "SPK_AGENT1"
+	# Gören ajan ışığını oyuncunun üstünde tutup yerinde durur (konuşan ötekiyse devriyesine devam edip gidiyordu)
+	agent.look_target = player
+	player.face(agent.global_position + Vector3(0, 1.5, 0))
 	for a in _agents:
+		_dur(a)
 		if is_instance_valid(a) and a.get_meta("speaker", "") == spk:
 			agent = a
-	player.face(agent.global_position + Vector3(0, 1.5, 0))
+	# Konuşan yürüyüp karşına gelir, omzuna dokunur (7 m öteden bağırıyordu; Bölüm 4 dersi)
+	var yol := _yanina(agent)
+	if not yol.is_empty():
+		_clear_line(agent, yol[-1])
+		var k := _agents.find(agent)
+		if Stage.fast() or k < 0:
+			agent.discount_move(yol[-1] - agent.global_position)
+			agent.global_position = yol[-1]
+		else:
+			var st: Dictionary = _state[k]
+			agent.look_target = null      # yürürken yoluna bakar, varınca oyuncuya döner
+			st["gel"] = yol
+			while is_instance_valid(agent) and not (st["gel"] as Array).is_empty():
+				await get_tree().process_frame
 	agent.look_target = player
-	_clear_line(agent)
-	# Yakalayan ajan yürüyüp karşına gelir, omzuna dokunur (7 m öteden bağırıyordu; Bölüm 4 dersi). Yürürken devriye
-	# döngüsü onu çekiştirmesin: durağında bekliyor sayılır.
-	var k := _agents.find(agent)
-	if k >= 0:
-		_state[k]["wait"] = 60.0
-	var pp := player.global_position
-	await Stage.approach(agent, pp, 1.3, 2.4)
-	player.face(agent.global_position + Vector3(0, 1.5, 0))
+	await _don(agent.global_position + Vector3(0, 1.5, 0), 0.35)
 	Stage.reach(agent, Stage.player_arm(player), 0.6)
 	await _say(spk, key)
 	if _catches >= MAX_CATCHES:
 		_busy = false
 		await _fail("caught")
 		return
-	await _h("D8_H_CAUGHT_%d" % _catches)
-	agent.look_target = null
-	if k >= 0:
-		_state[k]["wait"] = 1.0
-		_state[k]["path"] = HardwareStore.path(agent.position, POSTS[k][_state[k]["post"]])
-	# Kasanın önüne "buyur" edilir: karartmayla (oyuncu göz önünde ışınlanıyordu)
+	# Kasanın önüne "buyur" edilir: karartmayla (oyuncu göz önünde ışınlanıyordu). "Kasadayım" sözü kasada söylenir
 	await hud.fade_to(1.0, 0.3)
-	player.global_position = Vector3(3.2, 0.05, -1.8)
+	player.global_position = KASA
 	player.face(Vector3(0, 1.4, -8.0))
+	_kasayi_bosalt()
 	await hud.fade_to(0.0, 0.3)
-	for st in _state:
-		st["aware"] = 0.0
+	await _h("D8_H_CAUGHT_%d" % _catches)
+	_devriye()
 	_update_objective()
 	player.frozen = false
 	_busy = false
+
+
+## Oyuncunun bakışı yumuşakça döner (konuşan başka koridordan geldiyse kamera tek karede sıçrıyordu)
+func _don(p: Vector3, sure: float) -> void:
+	var y0 := player.rotation.y
+	var x0 := player.camera.rotation.x
+	player.face(p)
+	if Stage.fast():
+		return
+	var y1 := player.rotation.y
+	var x1 := player.camera.rotation.x
+	player.rotation.y = y0
+	player.camera.rotation.x = x0
+	var tw := create_tween()
+	tw.tween_method(func(t: float) -> void:
+		player.rotation.y = lerp_angle(y0, y1, t)
+		player.camera.rotation.x = lerpf(x0, x1, t), 0.0, 1.0, sure).set_trans(Tween.TRANS_SINE)
+	await tw.finished
+
+
+## Ekran karanlıkken: kasanın önünü gören ajan kendi devriyesinin arka durağına geçer. Yoksa perde açılır açılmaz oyuncu
+## daha kımıldayamadan bir kez daha yakalanıyordu. Görüş, süre ve ceza aynı
+func _kasayi_bosalt() -> void:
+	for k in _agents.size():
+		var a := _agents[k]
+		if not is_instance_valid(a):
+			continue
+		a.look_target = null
+		if _yatay(a.global_position, KASA) > VIEW_DIST + 0.5 or HardwareStore.blocked(a.global_position, KASA):
+			continue
+		for i in POSTS[k].size():
+			var d: Vector3 = POSTS[k][i]
+			if d.z < -13.0:
+				a.discount_move(Vector3(d.x, a.position.y, d.z) - a.position)
+				a.position = Vector3(d.x, a.position.y, d.z)
+				a.rotation.y = PI
+				_state[k]["post"] = i
+				break
 
 
 # ---------------------------------------------------------------- ürünler
@@ -485,6 +615,7 @@ func _pick(id: String) -> void:
 	_update_objective()            # liste "aldım" denmeden önce işaretlenir
 	await _h("D8_H_GOT_" + id.to_upper())
 	_busy = false
+	_on_focus(player.focus_id)     # söz sürerken öteki parçaya bakıldıysa "[E]" istemi çıkmıyordu
 
 
 ## Raftan alır: sol el parçaya uzanır, parça bir an elde görünür, sonra sepete iner (raftan küçülüp yok oluyordu).
@@ -498,6 +629,7 @@ func _take_in_hand(id: String) -> void:
 	store.part_nodes.erase(id)
 	player.release_grab()
 	Audio.sfx("pick_tap", -10.0, 1.2)
+	store.bare_part(n)
 	var gt := n.global_transform
 	player.hold_model(n)
 	n.global_transform = gt
@@ -552,7 +684,6 @@ func _tea_break() -> void:
 		if is_instance_valid(a):
 			_state[k]["tea"] = HardwareStore.path(a.position, HardwareStore.COUNTER_POS + Vector3(-1.4, 0, -0.5 + k * 1.0))
 	await hud.say("SPK_HIKMET", "D8_H_TEA")      # bark'ken uzun İngilizce kaydı bir sonraki replik kesiyordu
-	_tea_left = TEA_SECONDS        # süre oyuncu serbest kalınca başlar (replik sürerken 4-6 sn'si gidiyordu)
 
 
 ## Sabit hattan Nihat'ı ara (kartvizit Bölüm 3'te bırakıldıysa).
@@ -576,7 +707,7 @@ func _phone(auto_pick := -1) -> void:
 	_called = true
 	player.show_prop("card", 1.6)          # Nihat'ın kartvizitindeki numara
 	# Tezgâhtaki ahize kalkar, kulağa gider (el boştu, ahize tezgâhta duruyordu; kart elde olunca el hareketi de çıkmıyordu)
-	var hs: Node3D = ph.get_child(1) as Node3D if ph and ph.get_child_count() > 1 else null
+	var hs := ph.get_node_or_null("Ahize") as Node3D if ph else null
 	if hs:
 		hs.visible = false
 	player.show_prop("handset", 60.0)
@@ -589,6 +720,11 @@ func _phone(auto_pick := -1) -> void:
 	await _h("D8_H_CALL_3")
 	if GameState.flags.get("nihat_rulefree", false):
 		await _say("SPK_NIHAT", "D8_N_RULEFREE")
+		# Çağrıyı alan ajanlar durur; çay molasındalarsa mola biter ("Ajanlar çayda" sayacı onlar gittikten sonra da kalıyordu)
+		_tea_left = 0.0
+		hud.set_chase("", 0.0)
+		for a in _agents:
+			_dur(a)
 		for a in _agents:
 			if is_instance_valid(a) and a.get_meta("speaker", "") == "SPK_AGENT1":
 				player.face(a.global_position + Vector3(0, 1.5, 0))     # geri çağrılan ajanlar konuşurken kadrajda
@@ -688,8 +824,9 @@ func _garage_finale() -> void:
 	player.global_position = Garage.SPAWN_POS + Vector3(0, 0.05, 0)
 	player.face(Garage.PLATFORM_POS + Vector3(0, 1.3, 0))
 	await GameState.kurulum_perdesi_kapat()
-	# Kartta oyuncunun gerçek saati (dükkândan çıkış + yol): sabit "07:10" yazıyordu
-	var at := clampf(_clock + 15.0, START_MIN, END_MIN - 5.0)
+	# Kartta oyuncunun gerçek saati: dükkândan çıkış + 15 dk yol + 40 dk tamir ("Kırk dakikada" sözü). En geç 07:10 (Bölüm 13
+	# aynı sabah 07:15'te başlar), ama dükkândan çıkış saatinden geri kalmaz
+	var at := maxf(minf(_clock + 55.0, 430.0), minf(_clock, END_MIN - 1.0))
 	await hud.card([[tr("UI_CH8_GARAGE") % ["%02d:%02d" % [int(at) / 60, int(at) % 60], int(END_MIN - at)], 30, Color("f2e6c9")]], 1.6)
 	hud.clear_card()
 	hud.set_objective("")          # dükkânın "Cemil'e öde" hedefi garajda kalıyordu
@@ -747,6 +884,11 @@ func _take_gun() -> void:
 		return
 	player.face(_wall_gun.global_position)
 	await _h("D8_H_GUN_1")
+	# Çifte arka duvarda, 5,5 m ötede: kısa karartmayla önüne gidilir (tüfek odayı uçarak geçip ele geliyordu)
+	await hud.fade_to(1.0, 0.3)
+	player.global_position = Vector3(_wall_gun.global_position.x - 0.06, 0.05, -1.95)
+	player.face(_wall_gun.global_position)
+	await hud.fade_to(0.0, 0.3)
 	# Hikmet uzanıp duvardan indirir (çifte kendi kendine süzülüyordu)
 	player.reach_grab(_wall_gun.global_position)
 	player.hand_gesture("reach")
@@ -765,6 +907,11 @@ func _take_gun() -> void:
 	tw2.parallel().tween_property(_wall_gun, "rotation", Vector3(0.2, 1.4, 0.3), 0.4)
 	player.show_prop("slipper", 2.2)
 	await _h("D8_H_GUN_3")
+	# Bobin sütununun içinden geçmesin: makinenin önüne karartmayla dönülür, basamağı kendisi çıkar
+	await hud.fade_to(1.0, 0.3)
+	player.global_position = Garage.PLATFORM_POS + Vector3(0, 0.05, 2.0)
+	player.face(Garage.PLATFORM_POS + Vector3(0, 1.3, 0))
+	await hud.fade_to(0.0, 0.3)
 
 
 func _fail(reason: String) -> void:
@@ -903,24 +1050,24 @@ func _make_chart() -> Flowchart:
 
 func _on_focus(id: String) -> void:
 	var p := ""
-	if not _busy and phase in ["street", "store"]:
+	if not _busy and phase == "store":      # tanışmadan önce camın arkasından telefon açılıyor, Cemil'le konuşuluyordu
 		if id == "cemil":
 			p = tr("UI_PROMPT3_TALK") % tr("SPK_CEMIL")
 		elif id == "phone":
 			p = tr("UI_PROMPT8_PHONE")
-		elif id.begins_with("part:") and phase == "store":
+		elif id.begins_with("part:"):
 			p = tr("UI_PROMPT5_PICK") % tr(PART_KEYS[id.trim_prefix("part:")])
 	hud.set_prompt(p)
 
 
 func _on_interact(id: String) -> void:
-	if _busy or not phase in ["street", "store"]:
+	if _busy or phase != "store":
 		return
 	if id == "cemil":
 		_talk_cemil()
 	elif id == "phone":
 		_phone()
-	elif id.begins_with("part:") and phase == "store":
+	elif id.begins_with("part:"):
 		_pick(id.trim_prefix("part:"))
 	_on_focus(player.focus_id)
 
@@ -949,16 +1096,17 @@ func _say(speaker: String, key: String) -> void:
 ## Sepetin içeriğine bakan replik: "...Bir kondansatör?" yalnız sepette kondansatör varken söylenir; sepet boşsa
 ## _EMPTY, başka bir parça varsa _ITEM (%s: o parçanın adı) sürümü. Sürümü olmayan anahtar olduğu gibi söylenir.
 ## Yakalayan ajanla Hikmet'in arasındaki öteki ajan bir adım yana çekilir (konuşanın önünde duruyordu).
-func _clear_line(agent: Node3D) -> void:
+## at: konuşan oraya yürüyecekse varacağı yer (orada duran öteki ajan da çekilir).
+func _clear_line(agent: Node3D, at := Vector3.INF) -> void:
 	var eye := player.global_position + Vector3(0, 1.6, 0)
-	var head := agent.global_position + Vector3(0, 1.6, 0)
+	var head := (agent.global_position if at == Vector3.INF else at) + Vector3(0, 1.6, 0)
 	var seg := head - eye
 	for o in _agents:
 		if o == agent or not is_instance_valid(o):
 			continue
 		var q := o.global_position + Vector3(0, 1.4, 0)
 		var t := clampf((q - eye).dot(seg) / seg.length_squared(), 0.0, 1.0)
-		if t > 0.05 and t < 0.95 and (eye + seg * t).distance_to(q) < 0.8:
+		if t > 0.05 and t < 0.95 and (eye + seg * t).distance_to(q) < 0.8 or at != Vector3.INF and _yatay(o.global_position, at) < 0.8:
 			var side := Vector3(-seg.z, 0, seg.x).normalized()
 			if side.dot(q - (eye + seg * t)) < 0.0:
 				side = -side

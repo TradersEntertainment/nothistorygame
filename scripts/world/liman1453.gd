@@ -106,6 +106,11 @@ static func _kontoskalion(parent: Node3D, d: Dressing, ag, rn: RandomNumberGener
 		while w > 5.0 and _yer(s, w) < KORDON + 0.6:
 			w -= 1.0
 		arka.append(w)
+	var doseme := func(s: float, w: float) -> float:      # çevresindeki en yüksek zeminin üstü (iki köşe arasında ot kaması çıkmasın)
+		var y := KORDON
+		for o: Vector2 in [Vector2.ZERO, Vector2(1.5, 0), Vector2(-1.5, 0), Vector2(0, 1.6), Vector2(0, -1.6)]:
+			y = maxf(y, _yer(s + o.x, w + o.y) + 0.12)
+		return y
 	for i in n:
 		var s0 := -YARI + i * ds
 		var s1 := s0 + ds
@@ -121,7 +126,7 @@ static func _kontoskalion(parent: Node3D, d: Dressing, ag, rn: RandomNumberGener
 				# (döşeme zeminle yükselir: düz kurulunca kapının dibinde ot kamaları taşı deliyordu)
 				var qs := s0 + c.x * ds
 				var qw := lerpf(ON, float(arka[i + c.x]) - 0.5, float(c.y) / nw)
-				q.append(_n(qs, qw, KORDON if c.y == 0 else maxf(KORDON, _yer(qs, qw) + 0.12)))
+				q.append(_n(qs, qw, KORDON if c.y == 0 else float(doseme.call(qs, qw))))
 			ag.quad(q[0], q[1], q[2], q[3], Vector3.UP, TAS.darkened(0.05 + 0.15 * _h(i, j)))
 	for e: float in [-1.0, 1.0]:
 		var w0: float = arka[0] if e < 0.0 else arka[n]

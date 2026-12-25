@@ -67,6 +67,8 @@ static func toon(inst: Node, tint := Color(1, 1, 1, 0), outline := true, tint_on
 				m.normal_enabled = false
 				if paint:
 					m.albedo_color = m.albedo_color * tint
+				if m.resource_name == "MI_Vine":      # hazır sarmaşık fosforlu yeşildi
+					m.albedo_color = Color("66754a")
 				var cut := m.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
 				if cut:
 					# Kumaş/yaprak kenarları: yarı saydam harmanlama yerine kesme (beyaz hale ve sıralama hatası olmasın)
@@ -264,24 +266,7 @@ static func _horse_pismis(parent: Node3D, pos: Vector3, yaw: float, don: Color, 
 		if sa.size() <= Mesh.ARRAY_INDEX or not (sa[Mesh.ARRAY_VERTEX] is PackedVector3Array) or (sa[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 			ag = HP._katman_ag(HP._derile("at", H, "dur"), 0, true)
 		mi.mesh = ag
-		var key := don.to_html(false)
-		if not _at_mat.has(key):
-			# G30d (DÜZELTME 23): bütün doku albedo_color ile çarpılıyordu (eyer, koşum, yular da don rengine boyanıyor: tek ton
-			# koyu kahve at). Canlı atın gölgelendiricisi (hayvan_boya, G30 at kuralı don_eski): yalnız az doygun post pikselleri
-			# dona çevrilir, eyer/koşum kendi renginde; dış hat pişmiş malzemeninki.
-			var src := HP.malzeme("at", true) as BaseMaterial3D
-			var sm := ShaderMaterial.new()
-			sm.shader = load("res://assets/shaders/hayvan_boya.gdshader")
-			sm.set_shader_parameter("doku", src.albedo_texture)
-			var bl := don.srgb_to_linear().lerp(don, 0.5)
-			var pl := HayvanModel.post_rengi(String(HayvanModel.MODEL["at"])).srgb_to_linear()
-			sm.set_shader_parameter("don_renk", Vector3(bl.r, bl.g, bl.b))
-			sm.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
-			sm.set_shader_parameter("don_eski", 1.0)
-			sm.set_shader_parameter("don_ac", 1.0)
-			sm.next_pass = src.next_pass
-			_at_mat[key] = sm
-		mi.material_override = _at_mat[key]
+		mi.material_override = at_malzemesi(don)
 		h.add_child(mi)
 	if solid:
 		var body := StaticBody3D.new()
@@ -293,6 +278,29 @@ static func _horse_pismis(parent: Node3D, pos: Vector3, yaw: float, don: Color, 
 		body.add_child(cs)
 		h.add_child(body)
 	return h
+
+
+## Pişmiş atın malzemesi (Kit.horse ve Scenery.camp at sıraları).
+## G30d (DÜZELTME 23): bütün doku albedo_color ile çarpılıyordu (eyer, koşum, yular da don rengine boyanıyor: tek ton
+## koyu kahve at). Canlı atın gölgelendiricisi (hayvan_boya, G30 at kuralı don_eski): yalnız az doygun post pikselleri
+## dona çevrilir, eyer/koşum kendi renginde; dış hat pişmiş malzemeninki.
+static func at_malzemesi(don: Color) -> ShaderMaterial:
+	const HP := preload("res://scripts/npc/hayvan_pisir.gd")
+	var key := don.to_html(false)
+	if not _at_mat.has(key):
+		var src := HP.malzeme("at", true) as BaseMaterial3D
+		var sm := ShaderMaterial.new()
+		sm.shader = load("res://assets/shaders/hayvan_boya.gdshader")
+		sm.set_shader_parameter("doku", src.albedo_texture)
+		var bl := don.srgb_to_linear().lerp(don, 0.5)
+		var pl := HayvanModel.post_rengi(String(HayvanModel.MODEL["at"])).srgb_to_linear()
+		sm.set_shader_parameter("don_renk", Vector3(bl.r, bl.g, bl.b))
+		sm.set_shader_parameter("post_lum", 0.2126 * pl.r + 0.7152 * pl.g + 0.0722 * pl.b)
+		sm.set_shader_parameter("don_eski", 1.0)
+		sm.set_shader_parameter("don_ac", 1.0)
+		sm.next_pass = src.next_pass
+		_at_mat[key] = sm
+	return _at_mat[key]
 
 
 ## Kamp atı eğimli zeminde: gövde ön ve arka ayağın altındaki görünen zemine göre oturur ve eğime yatar (düz duran at
@@ -601,9 +609,10 @@ static func _sadelestir(root: Node3D, W: float, D: float, floors: int, FH: float
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var top := floors * FH - 0.02
 	var p: Array = [Vector2(-0.5, 0), Vector2(-0.25, 0.37), Vector2(0, 0.86), Vector2(0.25, 0.37), Vector2(0.5, 0)]
+	p.append(Vector2.ZERO)      # yelpaze tabanın ortasından açılır (içbükey eteği köşeden açmak bir üçgeni ters çeviriyordu)
 	for s: float in [-1.0, 1.0]:
-		for i in range(1, 4):
-			for j: int in ([0, i + 1, i] if s < 0.0 else [0, i, i + 1]):
+		for i in 4:      # dış yüz saat yönünde: tersken alın duvarı karşı yandan ışık alıyordu
+			for j: int in ([5, i, i + 1] if s < 0.0 else [5, i + 1, i]):
 				var q: Vector2 = p[j]
 				st.set_normal(Vector3(s, 0, 0))
 				st.set_uv(Vector2(q.x * D * 0.5, 0.48 - q.y * rise * 0.17))

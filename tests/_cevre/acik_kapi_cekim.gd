@@ -64,6 +64,8 @@ func _ready() -> void:
 	yer = zemin(yer)
 	if serit:
 		await serit_dok()
+	if ad == "ordu" and mod == "kapi+yol":
+		mod = "kapi+kisi+yol"        # fesin kenarı iniş sırasında görünmüyor mu
 	for m in mod.split("+"):         # "kisi+yol": ikisi tek açılışta
 		mod = m.trim_suffix("_olc")
 		kareli = mod == m
@@ -142,6 +144,8 @@ func kapi(hud: Hud) -> void:
 		await kare("10_arkadan_acik")
 	hud.visible = true
 	if mod != "yol":
+		k.queue_free()               # "kapi+yol": aynı yere ikinci kapı kurulur
+		await bekle(0.2)
 		return
 	# Oyuncu yürüyerek girer; tuş gerçek oynanıştaki gibi basılı
 	k.acik = true

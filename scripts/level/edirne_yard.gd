@@ -218,7 +218,7 @@ func _ground() -> void:
 	var cf := func(x: float, z: float, y: float, steep: float) -> Color:
 		return _snow_col(x, z, y, steep)
 	# Yakın alan: 1 m ızgara, çarpışma aynı ızgaradan
-	load("res://scripts/level/zemin.gd").yore("kar", self, {"cakil_carpan": 0.25})      # ZEMİN: yöre paleti (Şubat, kar); çiğnenmiş çamur, arnavut kaldırımı değil
+	load("res://scripts/level/zemin.gd").yore("kar", self, {"cakil_carpan": 0.25, "yamac": 1.0})      # ZEMİN: yöre paleti (Şubat, kar); çiğnenmiş çamur, arnavut kaldırımı değil
 	var near := LowPoly.terrain(-60.0, 60.0, -70.0, 100.0, 120, 170, hf, cf, 0.85)
 	if OS.has_environment("KAR0"):
 		near.material_override = LowPoly.vertex_color_material()
@@ -389,37 +389,186 @@ func _toprak_set(x0: float) -> void:
 	add_child(mi)
 
 
+## Kirişi saran dövme demir kuşak (eksen Z) ve iri başlı çivileri
+func _kusak(st: SurfaceTool, c: Vector3, hx: float, hy: float, en: float) -> void:
+	for y: Array in [[Vector3(hx * 2.0 + 0.03, 0.016, en), Vector3(0, hy, 0)], [Vector3(hx * 2.0 + 0.03, 0.016, en), Vector3(0, -hy, 0)],
+			[Vector3(0.016, hy * 2.0 + 0.03, en), Vector3(hx, 0, 0)], [Vector3(0.016, hy * 2.0 + 0.03, en), Vector3(-hx, 0, 0)]]:
+		var bm := BoxMesh.new()
+		bm.size = y[0]
+		st.append_from(bm, 0, Transform3D(Basis.IDENTITY, c + (y[1] as Vector3)))
+	for sx: float in [-1.0, 1.0]:
+		for k in 2:
+			var s := SphereMesh.new()
+			s.radius = 0.024
+			s.height = 0.034
+			s.radial_segments = 7
+			s.rings = 3
+			st.append_from(s, 0, Transform3D(Basis(Vector3.BACK, PI * 0.5), c + Vector3(sx * (hx + 0.01), (k - 0.5) * hy, 0)))
+
+
+## Tomruğu saran demir çember
+func _cember(st: SurfaceTool, c: Vector3, eksen: Vector3, r: float, en: float) -> void:
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r
+	cm.height = en
+	cm.radial_segments = 16
+	cm.rings = 1
+	st.append_from(cm, 0, Transform3D(Basis(Quaternion(Vector3.UP, eksen.normalized())), c))
+
+
+## Halat bağları: hepsi tek ağ. l: [[noktalar, kalınlık], …]
+func _ip_baglari(parent: Node3D, l: Array, renk := Color("a88c60")) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for o: Array in l:
+		st.append_from(Stage.rope_mesh(o[0], o[1], renk), 0, Transform3D.IDENTITY)
+	var mi := MeshInstance3D.new()
+	mi.name = "Ip_Baglari"
+	mi.set_meta("no_walk", true)
+	mi.mesh = st.commit()
+	mi.material_override = Stage.rope_material()
+	parent.add_child(mi)
+
+
+func _demir_ag(parent: Node3D, st: SurfaceTool) -> void:
+	var mi := MeshInstance3D.new()
+	mi.name = "Demir_Kusak"
+	mi.mesh = st.commit()
+	mi.material_override = Props.mat(Color("37332f"))
+	parent.add_child(mi)
+
+
+## Kirişin sırtında kalmış kar: eğri kesitli, yer yer dökülmüş ince şerit (a→b, eksen Z)
+func _kar_serit(c: Vector3, en: float, z0: float, z1: float) -> void:
+	var nz := FastNoiseLite.new()
+	nz.seed = 77
+	nz.frequency = 0.6
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	var n := int((z1 - z0) / 0.14)
+	var nokta := func(i: int, k: int) -> Vector3:
+		var z := z0 + (z1 - z0) * i / n
+		var v := clampf(nz.get_noise_1d(z) * 2.6 + 0.62, 0.0, 1.0) * smoothstep(0.0, 0.3, z - z0) * smoothstep(0.0, 0.3, z1 - z)
+		var u := k / 6.0 * 2.0 - 1.0
+		var g := en * (0.55 + 0.45 * v) * (1.0 + 0.16 * nz.get_noise_2d(z * 3.0, u * 4.0 + 9.0))
+		return c + Vector3(u * g, -0.012 + 0.085 * v * pow(maxf(1.0 - u * u, 0.0), 0.55), z)
+	for i in n:
+		for k in 6:
+			var q := [nokta.call(i, k), nokta.call(i, k + 1), nokta.call(i + 1, k + 1), nokta.call(i + 1, k)]
+			for v: int in [0, 1, 2, 0, 2, 3]:
+				st.add_vertex(q[v])
+	st.index()
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Kiris_Kari"
+	mi.set_meta("no_walk", true)
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.albedo_color = C_SNOW
+	m.roughness = 1.0
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+const CATAL_Y := 5.66      # iki ayağın birbirini çaprazladığı yükseklik: kiriş çatalın içine oturur
+const C_TOMRUK := Color("5d4935")      # yağmurda karda ağarmış tomruk (turuncu boyalı boru gibi okunuyordu)
+
 func _frame() -> void:
-	# A çatısı: iki uçta A ayakları, üstte kalın kiriş
+	# Vinç: çapraz çatılmış yontma tomruk ayaklar, çatala oturan balta yontusu kiriş, demir kuşaklar, halat bağları
+	# (pürüzsüz silindir ve tek kutuydu; birleşim yerlerinde ne geçme ne bağ vardı)
+	var agac: Array = []
+	var kal: Array = []
+	var ip: Array = []
+	var dem := SurfaceTool.new()
+	dem.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var vr := RandomNumberGenerator.new()
+	vr.seed = 3421
 	for sz: float in [-1.0, 1.0]:
 		var z := sz * (PIT_HZ + 0.6)
 		for sx: float in [-1.0, 1.0]:
 			var foot := Vector3(sx * 3.4, 0.0, z)
-			var top := Vector3(0, BEAM_Y, z)
+			var top := Vector3(0, CATAL_Y, z)
 			var leg := Props.cyl(self, 0.18, foot.distance_to(top), (foot + top) * 0.5, C_WOOD, Vector3.ZERO, 8)
 			leg.look_at_from_position((foot + top) * 0.5, top, Vector3.FORWARD)
 			leg.rotate_object_local(Vector3.RIGHT, PI * 0.5)
 			Props.make_solid(leg)       # A ayağının içinden yürünmesin
+			leg.visible = false         # görünen: aşağıdaki yontma tomruk
+			var yon := (top - foot).normalized()
+			var kay := Vector3(0, 0, sx * 0.165)
+			agac.append([foot - yon * 0.35 + kay, foot + yon * (7.3 / yon.y) + kay, 0.19])
+			var dik := yon.cross(Vector3.BACK).normalized()
+			for b in 4:      # kesilmiş dal kökleri
+				var a := vr.randf() * TAU
+				var yn := (dik * cos(a) + Vector3.BACK * sin(a) + yon * 0.45).normalized()
+				var p := foot + yon * (1.1 + b * 1.35 + vr.randf_range(-0.35, 0.35)) + kay
+				agac.append([p + yn * 0.13, p + yn * vr.randf_range(0.23, 0.29), vr.randf_range(0.032, 0.05)])
+			_cember(dem, foot + yon * 0.85 + kay, yon, 0.212, 0.075)
+			_cember(dem, foot + yon * 6.15 + kay, yon, 0.188, 0.06)
+		agac.append([Vector3(-2.2, 2.56, z), Vector3(2.2, 2.62, z), 0.105])
+		# çaprazın bağı: beş sıra yatay, dört sıra dikey volta
+		var c := Vector3(0, CATAL_Y, z)
+		var yp: Array = []
+		for i in 5 * 12 + 1:
+			var a := TAU * i / 12.0
+			var dy := lerpf(-0.12, 0.12, i / 60.0)
+			yp.append(c + Vector3(cos(a) * (0.235 + 0.6 * absf(dy)), dy, sin(a) * 0.215 + signf(sin(a)) * minf(absf(sin(a)) * 4.0, 1.0) * 0.165))
+		ip.append([yp, 0.024])
+		var dp: Array = []
+		for i in 4 * 12 + 1:
+			var a := TAU * i / 12.0
+			dp.append(c + Vector3(lerpf(-0.09, 0.09, i / 48.0), cos(a) * 0.41, sin(a) * 0.235 + signf(sin(a)) * minf(absf(sin(a)) * 4.0, 1.0) * 0.165))
+		ip.append([dp, 0.024])
+		for sx: float in [-1.0, 1.0]:
+			# Ayak dibinde kar yığıntısı
+			var foot := Vector3(sx * 3.4, 0.0, z)
 			# Ayak dibinde kar yığıntısı
 			# 4. tur: ayak dibindeki kar yığını yassı ve kar renginde (iri 7 köşeli top gölgede açık kahve düz çokgen gibi
 			# görünüyordu)
 			_kar_obek(Vector3(foot.x + sx * 0.12, ground_y(foot.x, foot.z) + 0.02, foot.z), 0.46, 0.17)
-		Props.box(self, Vector3(4.2, 0.22, 0.22), Vector3(0, 2.6, z), C_WOOD.darkened(0.1))
-	Props.box(self, Vector3(0.42, 0.46, PIT_HZ * 2.0 + 2.0), Vector3(0, BEAM_Y + 0.1, 0), C_WOOD.darkened(0.05))
-	# Makaralar (kirişin altında ve uçlarda)
+	# iki parça kiriş ortada yan kalaslarla ve üç kuşakla eklenir (bu boyda tek ağaç taşınmazdı)
+	var by := BEAM_Y + 0.1
+	var bl := PIT_HZ + 1.0
+	kal.append([Vector3(0.42, 0.46, bl - 0.006), Vector3(0, by, -bl * 0.5), C_TOMRUK])
+	kal.append([Vector3(0.41, 0.45, bl - 0.006), Vector3(0.004, by - 0.004, bl * 0.5), C_TOMRUK.lightened(0.05)])
+	for sx: float in [-1.0, 1.0]:
+		kal.append([Vector3(0.07, 0.3, 2.5), Vector3(sx * 0.245, by, 0.05 * sx), C_TOMRUK.darkened(0.14)])
+	for z: float in [-0.95, 0.0, 0.95]:
+		_kusak(dem, Vector3(0, by, z), 0.285, 0.236, 0.07)
+	for z: float in [-bl + 0.16, bl - 0.16, -BAND_Z - 0.34, -BAND_Z + 0.34, BAND_Z - 0.34, BAND_Z + 0.34]:
+		_kusak(dem, Vector3(0, by, z), 0.215, 0.236, 0.065)
+	_kar_serit(Vector3(0, by + 0.23, 0), 0.2, -bl + 0.05, bl - 0.05)
+	# Makaralar (kirişin altında ve uçlarda): iki yanaklı blok, demir mil
 	for z: float in [-BAND_Z, BAND_Z, -(PIT_HZ + 0.6), PIT_HZ + 0.6]:
-		Props.cyl(self, 0.24, 0.16, Vector3(0, BEAM_Y - 0.25, z), Color("4a3a2a"), Vector3(0, 0, 90), 10)
+		Props.cyl(self, 0.24, 0.13, Vector3(0, BEAM_Y - 0.25, z), Color("4a3a2a"), Vector3(0, 0, 90), 18)
+		for sx: float in [-1.0, 1.0]:
+			kal.append([Vector3(0.05, 0.46, 0.2), Vector3(sx * 0.097, BEAM_Y - 0.27, z), C_TOMRUK.darkened(0.2)])
+		_cember(dem, Vector3(0, BEAM_Y - 0.25, z), Vector3.RIGHT, 0.03, 0.3)
 	# Çıkrıklar: ayaklı sehpa, tambur (sarım), dört kollu el çarkı, mandal dişlisi
 	for wp: Vector3 in [WIND_REAR, WIND_FRONT]:
 		var w := Node3D.new()
 		add_child(w)
 		w.position = wp
 		for sx: float in [-0.9, 0.9]:
-			Props.make_solid(Props.box(w, Vector3(0.2, 1.3, 0.2), Vector3(sx, 0.65, 0), C_WOOD))
+			var dirsek := Props.box(w, Vector3(0.2, 1.3, 0.2), Vector3(sx, 0.65, 0), C_WOOD)
+			Props.make_solid(dirsek)
+			dirsek.visible = false
+			agac.append([wp + Vector3(sx, -0.1, 0), wp + Vector3(sx, 1.44, 0), 0.105])
+			agac.append([wp + Vector3(sx, 0.07, -0.95), wp + Vector3(sx, 0.07, 0.95), 0.1])      # taban kirişi
+			_cember(dem, wp + Vector3(sx, 1.3, 0), Vector3.UP, 0.112, 0.05)
 			for sk: float in [-1.0, 1.0]:      # payanda: tek ayak üstünde duran çıkrık yükü taşımazdı
-				Props.box(w, Vector3(0.12, 1.15, 0.12), Vector3(sx, 0.46, sk * 0.36), C_WOOD.darkened(0.12), Vector3(sk * 38.0, 0, 0))
+				agac.append([wp + Vector3(sx, 0.1, sk * 0.8), wp + Vector3(sx, 0.98, sk * 0.06), 0.06])
 			_kar_obek(wp + Vector3(sx, 0.01, 0), 0.34, 0.12)
-		Props.make_solid(Props.cyl(w, 0.32, 1.6, Vector3(0, 1.05, 0), C_WOOD.lightened(0.1), Vector3(0, 0, 90), 12))
+		var tambur := Props.cyl(w, 0.32, 1.6, Vector3(0, 1.05, 0), C_WOOD.lightened(0.1), Vector3(0, 0, 90), 12)
+		Props.make_solid(tambur)
+		tambur.visible = false
+		agac.append([wp + Vector3(-0.79, 1.05, 0), wp + Vector3(0.79, 1.05, 0), 0.31])
+		for sx: float in [-0.72, 0.72]:
+			_cember(dem, wp + Vector3(sx, 1.05, 0), Vector3.RIGHT, 0.34, 0.06)
 		# Sarım: tambura yan yana dolanmış demir zincir (düz gri kovaydı)
 		var spool := Props.cyl(w, 0.33, 1.2, Vector3(0, 1.05, 0), C_WOOD.darkened(0.15), Vector3(0, 0, 90), 16)
 		_sarim(spool, 0.33, 1.2)
@@ -461,6 +610,10 @@ func _frame() -> void:
 		pawl.add_child(pmi)
 		pawl.rotation.x = -0.6
 		pawls.append(pawl)
+	Mutfak.direkler(self, agac, C_TOMRUK, 3422)
+	Mutfak.kalaslar(self, kal)
+	_demir_ag(self, dem)
+	_ip_baglari(self, ip)
 	# yayma P4: halka halka demir zincir (eskiden koyu düz çubuk)
 	for i in 6:
 		chains.append(Stage.chain(self, Vector3.ZERO, Vector3(0, 0.1, 0), 0.0, 0.09, Color("3a3a40")))
@@ -664,14 +817,34 @@ func _gun() -> void:
 	add_child(sled)
 	sled.position = Vector3(-6.5, 0, 0)
 	var kk: Array = []
+	var kal: Array = []
+	var agac: Array = []
+	var ip: Array = []
+	var dem := SurfaceTool.new()
+	dem.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for sx: float in [-0.75, 0.75]:
-		Props.box(sled, Vector3(0.34, 0.32, 9.2), Vector3(sx, SLED_Y - 0.16, 0), C_WOOD.darkened(0.1))
+		kal.append([Vector3(0.34, 0.32, 9.2), Vector3(sx, SLED_Y - 0.16, 0), C_TOMRUK.darkened(0.06 if sx < 0.0 else 0.0)])
+		for z: float in [-4.45, -2.7, 0.0, 2.7, 4.45]:
+			_kusak(dem, Vector3(sx, SLED_Y - 0.16, z), 0.175, 0.166, 0.07)
 		var ks := BoxShape3D.new()
 		ks.size = Vector3(0.34, 0.32, 9.2)
 		kk.append([ks, Transform3D(Basis.IDENTITY, Vector3(sx, SLED_Y - 0.16, 0))])
 	_kati(sled, kk)
 	for k in 5:
-		Props.cyl(sled, 0.16, 2.2, Vector3(0, 0.1, -3.6 + k * 1.8), C_WOOD.lightened(0.05), Vector3(0, 0, 90), 8)
+		var z := -3.6 + k * 1.8
+		agac.append([Vector3(-1.13, 0.1, z), Vector3(1.13, 0.1, z), 0.155])
+		for sx: float in [-0.75, 0.75]:      # kiriş traverse çapraz halatla bağlı
+			var p: Array = []
+			for t in 4:
+				var u := -0.03 + 0.02 * t
+				var c := 1.0 if t % 2 == 0 else -1.0
+				for q: Array in [[-0.21, 0.0, -0.2], [-0.19, 0.2, -0.19], [-0.17, 0.337, -0.17], [0.0, 0.341, 0.0], [0.17, 0.337, 0.17], [0.19, 0.2, 0.19], [0.21, 0.0, 0.2], [0.0, -0.1, 0.2 * c]]:
+					p.append(Vector3(sx + q[0], q[1], z + float(q[2]) * c + u * 1.6))
+			ip.append([p, 0.019])
+	Mutfak.direkler(sled, agac, C_TOMRUK.lightened(0.08), 3423)
+	Mutfak.kalaslar(sled, kal)
+	_demir_ag(sled, dem)
+	_ip_baglari(sled, ip)
 	update_chains()
 
 
@@ -859,24 +1032,25 @@ func _komur() -> void:
 		var kp := FURNACE + Vector3(-3.0 + k * 1.2, 0.0, 3.4)
 		kp.y = ground_y(kp.x, kp.z)
 		var r: float = [1.15, 0.95, 1.05][k]
-		var n := Moloz.dolgu(self, kp - Vector3(0, 0.05, 0), r, 0.52 + 0.1 * (k % 2), Color("24211f"), 0, 3471 + k)
-		n.scale = Vector3(1.12, 1.0, 0.92)
-		n.rotation.y = k * 1.3
-		# Kömür tozu: ortak zemin malzemesi yığının üstüne bulanık kar lekeleri boyuyordu (kömür taze döküldü, kar tutmaz)
-		(n.get_child(0) as MeshInstance3D).material_override = Moloz.tas_mat()
+		# Kömür tozu: eteği incelerek kara karışan taneli yığın (köşeli kesik kenarlı kahverengi örtü gibiydi)
+		var R := r * 1.32
+		var Y := 0.78 + 0.12 * (k % 2)
+		Kit.kum_yigini(self, kp + Vector3(0, 0.01, 0), R, Y, Color("1d1a18"), 3471 + k)
+		var ka := float((3471 + k) % 7) * 0.9
 		kurum.append([kp + Vector3(0, 0.03, 0), Vector2(r * 3.6, r * 3.1), Color(0.09, 0.08, 0.075, 0.72), 40.0 * k])
 		for i in 85:
 			var a := rn.randf() * TAU
 			var u := sqrt(rn.randf()) * 1.18
 			var q := kp + Vector3(cos(a) * u * r, 0, sin(a) * u * r)
-			var yk := (0.5 + 0.1 * (k % 2)) * maxf(0.0, 1.0 - u * u * 0.86) - 0.03
-			if u > 1.0:
-				yk = 0.0
+			# yığının yüzü (Kit.kum_yigini ile aynı eğri; kazılan yanı çukur)
+			var uu := minf(u * r / R, 1.0)
+			var oy := (Vector2(cos(a), sin(a)) * uu - Vector2(cos(ka), sin(ka)) * 0.52).length() / 0.34
+			var yk := Y * (0.5 * (1.0 - smoothstep(0.0, 1.0, uu)) + 0.5 * pow(1.0 - uu, 1.5) - 0.3 * exp(-oy * oy * 1.6) * (1.0 - smoothstep(0.75, 1.0, uu))) - 0.02
 			var yon := Vector3(rn.randf_range(-1, 1), rn.randf_range(-0.35, 0.45), rn.randf_range(-1, 1)).normalized()
 			var b := rn.randf_range(0.06, 0.2) * (1.0 if u < 1.0 else 0.6)
 			dal.append([q + Vector3(0, yk + 0.02, 0) - yon * b, q + Vector3(0, yk + 0.05, 0) + yon * b, rn.randf_range(0.022, 0.055)])
 	Kit.lekeler(self, kurum)
-	Mutfak.direkler(self, dal, Color("35302d"), 3475)
+	Mutfak.direkler(self, dal, Color("1f1c1b"), 3475)
 
 
 func _chute() -> void:

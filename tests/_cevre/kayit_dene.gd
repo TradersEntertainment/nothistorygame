@@ -116,6 +116,8 @@ func _sema_menusu(hud: Hud) -> void:
 	var yuva := GameState.read_slot(1)
 	_bak("şemada Kaydet: yuvada sıradaki bölüm", String(yuva.get("sonraki", {}).get("path", "")) == SIRADAKI
 		and yuva["sonraki"]["outcomes"].get(9, "") == "9.2" and int(yuva["sonraki"]["flags"].get("iz", 0)) == 99)
+	await _bekle(0.5)
+	_bak("kaydettikten sonra sayfa ekrana sığıyor", hud._menu._panel.size.y < 520.0, hud._menu._panel.size)
 	hud._menu.picked.emit("resume", 0)
 	await _bekle(0.5)
 	_bak("Devam: şema sürüyor", hud._menu == null and not get_tree().paused and GameState.sema_bekliyor and sema.is_inside_tree())
@@ -141,12 +143,19 @@ func _sema_menusu(hud: Hud) -> void:
 	GameState.save_slot(2)
 	_bak("deneme koşusu: otomatik kayda dokunmaz, yuvada sıradaki bölüm var", not GameState.read_auto().has("sonraki") and GameState.read_slot(2).has("sonraki"))
 	GameState.deneme_kosusu = false
+	# Bölüm gerçekten yüklenmesin (görüntüsüz koşuda dakikalar sürer): geçiş kapısı yolu alıp "ben götürüyorum" der
+	var kapi := GDScript.new()
+	kapi.source_code = "static var istenen := []\nstatic func basla(_s, p) -> bool:\n\tistenen.append(p)\n\treturn true\nstatic func durum() -> Dictionary:\n\treturn {}\n"
+	kapi.reload()
+	var asil := GameState.yol_gd()
+	GameState._yol_betik = kapi
 	for i in 12:
-		if GameState.gidilen_sahne == SIRADAKI:
+		if not GameState.sema_bekliyor:
 			break
 		await _tusla(KEY_ENTER)
 		await _bekle(0.5)
-	_bak("Enter: sıradaki bölüme geçti", GameState.gidilen_sahne == SIRADAKI and not GameState.sema_bekliyor and say[0] == 1, GameState.gidilen_sahne)
+	GameState._yol_betik = asil
+	_bak("Enter: sıradaki bölüme bir kez geçti", kapi.get("istenen") == [SIRADAKI] and say[0] == 1 and not is_instance_valid(sema), kapi.get("istenen"))
 
 
 ## 23'ün şehri yalnız 24'e giderken emanete girer (şemadan ana menüye ya da başka bölüme gidilirse bölümle silinir)

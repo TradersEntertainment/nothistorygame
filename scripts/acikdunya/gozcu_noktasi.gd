@@ -50,7 +50,7 @@ const SOZ := {
 	"sur_romanos": [["D6B_T_VISTA_3", "once", "gun", ""], ["D38O_T_TOP", "", "gece", "ust"], ["D30O_T_DONTLOOK", "", "", "ust"]],
 	"sur_rhegion": [["D6B_T_VISTA_3", "once", "gun", ""], ["D38O_T_TOP", "", "gece", "ust"], ["D30O_T_DONTLOOK", "", "", "ust"]],
 	"sur_altinkapi": [["D6B_T_VISTA_3", "once", "gun", ""], ["D38O_T_TOP", "", "gece", "ust"], ["D30O_T_DONTLOOK", "", "", "ust"]],
-	"sur_kharisios": [["D6B_T_VISTA_1", "", "", ""], ["D6B_T_VISTA_3", "once", "gun", ""], ["D38O_T_TOP", "", "gece", "ust"]],
+	"sur_kharisios": [["D6B_T_VISTA_3", "once", "gun", ""], ["D38O_T_TOP", "", "gece", "ust"], ["D30O_T_DONTLOOK", "", "", "ust"]],
 	"otag": [["D24O_T_MOON", "kusatma", "gece", ""], ["D30O_T_DONTLOOK", "", "", "ust"]],
 	"rumeli": [["D33O_T_04", "", "", "bogaz"], ["D6B_T_VISTA_1", "", "", ""]],
 }
@@ -71,6 +71,8 @@ var _sinandi := 0
 var _bagli := false
 var _istemim := ""
 var _atla := false
+var _araniyor := false          # iniş yeri aranıyor (kare kare)
+var _yuzler := {}                # arama sürerken okunan ağların üçgenleri (Mesh → köşeler)
 
 
 # ------------------------------------------------------------------ kayıt ve bilgi
@@ -456,7 +458,7 @@ func _tik() -> void:
 	if not _oturdu:
 		_otur()
 		return
-	if inis.is_empty() and String(kayit["cikis"]) in ["basamak", "rampa"]:
+	if inis.is_empty() and not _araniyor and String(kayit["cikis"]) in ["basamak", "rampa"]:
 		_inis_ara()
 	d = _player.global_position - global_position
 	if not done and Vector2(d.x, d.z).length() < ETKI and absf(d.y) < 1.4:
@@ -546,45 +548,55 @@ func _otur() -> void:
 
 
 ## İniş yeri: önce saman arabası (tepenin yanında, 4–45 m aşağıda, boş ve düz zemin), yoksa halat. Bir kez aranır; ışınlar
-## karelere bölünür.
+## karelere bölünür. Işınla uygun çıkan yerler yakından uzağa sınanır: araba sığıyor mu, görünen ağ da boş mu.
 func _inis_ara() -> void:
 	inis = {"tur": ""}
+	_araniyor = true
 	var t: Vector3 = kayit["tepe"]
-	var tercih := ((kayit["dip"] as Vector3) - t)
-	tercih.y = 0.0
-	var en := INF
-	for i in 16:
-		var a := TAU * i / 16.0
-		var y := Vector3(sin(a), 0, cos(a))
-		var kn := _kenar_bul(t, y)
-		if kn == Vector3.INF:
-			continue
-		for d: float in [2.6, 3.4, 4.4, 5.6]:
-			var r := _yere(kn, y, d)
-			if r.is_empty():
-				continue
-			var puan: float = d + kn.distance_to(t) * 0.35 - (1.5 if y.dot(tercih.normalized()) > 0.3 else 0.0)
-			if puan >= en:
-				break
-			if _bos_mu(r["p"], y) and _gorunen_bos(r["p"], kn, y):           # duvara yakın düşen yer dolu olabilir: bir adım ötesine bakılır
-				en = puan
-				inis = {"tur": "saman", "yer": r["p"], "kenar": kn, "yon": y}
-				break
-		if i % 2 == 1:
-			await get_tree().physics_frame
-			if not is_inside_tree() or not is_instance_valid(_player):
-				return
-	if String(inis["tur"]) == "":
-		await _ip_ara(t)
-		if not is_inside_tree():
-			return
-	if String(inis["tur"]) == "":
+	var bul := await _saman_ara(t)
+	if bul.is_empty() and is_inside_tree():
+		bul = await _ip_ara(t)
+	_yuzler.clear()
+	_araniyor = false
+	if bul.is_empty() or not is_inside_tree():
 		return
+	inis = bul
 	kenar = inis["kenar"]
 	if String(inis["tur"]) == "saman":
 		_saman_kur()
 	else:
 		_ip_kur()
+
+
+func _saman_ara(t: Vector3) -> Dictionary:
+	var tercih := ((kayit["dip"] as Vector3) - t)
+	tercih.y = 0.0
+	var aday: Array = []             # [puan, yer, kenar, yön]
+	for i in 16:
+		var a := TAU * i / 16.0
+		var y := Vector3(sin(a), 0, cos(a))
+		var kn := _kenar_bul(t, y)
+		if kn != Vector3.INF:
+			for d: float in [2.6, 3.4, 4.4, 5.6]:
+				var r := _yere(kn, y, d)
+				if not r.is_empty():
+					aday.append([d + kn.distance_to(t) * 0.35 - (1.5 if y.dot(tercih.normalized()) > 0.3 else 0.0), r["p"], kn, y])
+		if i % 2 == 1:
+			await get_tree().physics_frame
+			if not is_inside_tree() or not is_instance_valid(_player):
+				return {}
+	aday.sort_custom(func(m: Array, n: Array) -> bool: return m[0] < n[0])
+	for c: Array in aday:
+		if _bos_mu(c[1], c[3]):
+			var bos := await _gorunen_bos(c[1], c[2], c[3])
+			if not is_inside_tree():
+				return {}
+			if bos:
+				return {"tur": "saman", "yer": c[1], "kenar": c[2], "yon": c[3]}
+		await get_tree().physics_frame
+		if not is_inside_tree():
+			return {}
+	return {}
 
 
 ## Tepeden y yönüne yürünebilen son nokta (yüzey kesilene ya da korkuluğa gelene kadar)
@@ -644,45 +656,88 @@ func _bos_mu(p: Vector3, y: Vector3) -> bool:
 
 
 ## Atlanan boşlukta ve arabanın yerinde GÖRÜNEN yapı da olmasın: bazı v2 yapılarının görünen ağı çarpışmasından taşar
-## (kemer altı, saçak); çarpışma ışını orayı boş sanır. Yalnız o boşluğa değen ağlar üçgen üçgen bakılır, bir kez.
-func _gorunen_bos(p: Vector3, kn: Vector3, y: Vector3) -> bool:
+## (kemer altı, saçak); çarpışma ışını orayı boş sanır. Yalnız o boşluğa değen ağlara bakılır: üçgenleri kare başına bir ağ
+## okunur, kesişim ayrı iş parçacığında aranır. dugumler: denemede sahne yerine bakılacak ağlar.
+func _gorunen_bos(p: Vector3, kn: Vector3, y: Vector3, dugumler: Array = []) -> bool:
 	var ust := kn.y + 2.2
 	var yan := Vector3(y.z, 0, -y.x)
-	var isin: Array = []
+	var isin := PackedVector3Array()             # ikişer ikişer: baş, son
 	for o: Vector3 in [Vector3.ZERO, y * 1.1, -y * 1.1, yan * 1.1, -yan * 1.1]:
-		isin.append([Vector3(p.x + o.x, ust, p.z + o.z), p + o + Vector3(0, 0.7, 0)])
-	isin.append([kn + Vector3(0, 1.6, 0), Vector3(p.x, kn.y + 1.6, p.z)])
+		isin.append_array([Vector3(p.x + o.x, ust, p.z + o.z), p + o + Vector3(0, 0.7, 0)])
+	isin.append_array([kn + Vector3(0, 1.6, 0), Vector3(p.x, kn.y + 1.6, p.z)])
 	for o: Vector3 in [y, yan]:
-		isin.append([p + o * 1.9 + Vector3(0, 0.8, 0), p - o * 1.9 + Vector3(0, 0.8, 0)])
-	var kutu := AABB(p + Vector3(0, 0.7, 0), Vector3.ZERO)
-	for s: Array in isin:
-		kutu = kutu.expand(s[0]).expand(s[1])
-	for oid in RenderingServer.instances_cull_aabb(kutu, get_world_3d().scenario):
-		var n := instance_from_id(oid)
-		var parca: Array = []
+		isin.append_array([p + o * 1.9 + Vector3(0, 0.8, 0), p - o * 1.9 + Vector3(0, 0.8, 0)])
+	var kutu := _kutu(isin)
+	if dugumler.is_empty():
+		for oid in RenderingServer.instances_cull_aabb(kutu, get_world_3d().scenario):
+			dugumler.append(instance_from_id(oid))
+	var parca: Array = []                      # [üçgen köşeleri, ışınlar (ağın yerelinde)]
+	for n in dugumler:
+		if not is_instance_valid(n) or not (n is GeometryInstance3D) or not (n as Node3D).is_visible_in_tree() \
+				or (n as GeometryInstance3D).visibility_range_begin > 0.0:
+			continue
+		var x0 := (n as Node3D).global_transform
+		var yerler: Array = []
+		var m: Mesh
 		if n is MeshInstance3D and (n as MeshInstance3D).skin == null:
-			parca.append([(n as MeshInstance3D).mesh, (n as Node3D).global_transform])
+			m = (n as MeshInstance3D).mesh
+			yerler.append(x0)
 		elif n is MultiMeshInstance3D and (n as MultiMeshInstance3D).multimesh != null:
 			var mm := (n as MultiMeshInstance3D).multimesh
 			if mm.mesh == null or mm.transform_format != MultiMesh.TRANSFORM_3D or mm.instance_count > 4000:
 				continue
-			var mk := mm.mesh.get_aabb()
+			m = mm.mesh
+			var mk := m.get_aabb()
 			for i in (mm.instance_count if mm.visible_instance_count < 0 else mm.visible_instance_count):
-				var x := (n as Node3D).global_transform * mm.get_instance_transform(i)
+				var x := x0 * mm.get_instance_transform(i)
 				if (x * mk).intersects(kutu):
-					parca.append([mm.mesh, x])
-		for q: Array in parca:
-			var m: Mesh = q[0]
-			if m == null or _kose(m) > 240000:
+					yerler.append(x)
+		if m == null or yerler.is_empty() or _kose(m) > 240000:
+			continue
+		if not _yuzler.has(m):
+			_yuzler[m] = m.get_faces()
+			await get_tree().process_frame
+			if not is_inside_tree():
+				return false
+		for x: Transform3D in yerler:
+			parca.append([_yuzler[m], x.affine_inverse() * isin])
+	if parca.is_empty():
+		return true
+	var cevap := [false]
+	var is_ := WorkerThreadPool.add_task(_kesisir.bind(parca, cevap))
+	while not WorkerThreadPool.is_task_completed(is_):
+		await get_tree().process_frame
+	WorkerThreadPool.wait_for_task_completion(is_)
+	return not cevap[0]
+
+
+static func _kutu(nk: PackedVector3Array) -> AABB:
+	var k := AABB(nk[0], Vector3.ZERO)
+	for n in nk:
+		k = k.expand(n)
+	return k
+
+
+## İş parçacığında: ışınlardan biri üçgenlerden birini kesiyor mu (yalnız düz veri okur, sahneye dokunmaz)
+static func _kesisir(parca: Array, cevap: Array) -> void:
+	for q: Array in parca:
+		var v: PackedVector3Array = q[0]
+		var isin: PackedVector3Array = q[1]
+		var k := _kutu(isin)
+		var lo := k.position
+		var hi := k.end
+		for i in range(0, v.size() - 2, 3):
+			var a := v[i]
+			var b := v[i + 1]
+			var c := v[i + 2]
+			if (a.y < lo.y and b.y < lo.y and c.y < lo.y) or (a.y > hi.y and b.y > hi.y and c.y > hi.y) \
+					or (a.x < lo.x and b.x < lo.x and c.x < lo.x) or (a.x > hi.x and b.x > hi.x and c.x > hi.x) \
+					or (a.z < lo.z and b.z < lo.z and c.z < lo.z) or (a.z > hi.z and b.z > hi.z and c.z > hi.z):
 				continue
-			var ag := m.generate_triangle_mesh()
-			if ag == null:
-				continue
-			var ters := (q[1] as Transform3D).affine_inverse()
-			for s: Array in isin:
-				if not ag.intersect_segment(ters * (s[0] as Vector3), ters * (s[1] as Vector3)).is_empty():
-					return false
-	return true
+			for j in range(0, isin.size(), 2):
+				if Geometry3D.segment_intersects_triangle(isin[j], isin[j + 1], a, b, c) != null:
+					cevap[0] = true
+					return
 
 
 static func _kose(m: Mesh) -> int:
@@ -693,30 +748,34 @@ static func _kose(m: Mesh) -> int:
 	return n
 
 
-func _ip_ara(t: Vector3) -> void:
+func _ip_ara(t: Vector3) -> Dictionary:
 	for i in 16:
 		var a := TAU * i / 16.0
 		var y := Vector3(sin(a), 0, cos(a))
 		var kn := _kenar_bul(t, y)
-		if kn == Vector3.INF:
-			continue
-		for d: float in [9.0, 13.0, 18.0, 24.0]:
-			var ust := kn + Vector3(0, 1.8, 0)
-			if not _isin(ust, ust + y * d).is_empty():
-				break
-			var h := _isin(ust + y * d, ust + y * d - Vector3(0, DUSUS_EN_COK, 0))
-			if h.is_empty() or not _yer_mi(h["position"]):
-				continue
-			var p: Vector3 = h["position"]
-			if kn.y - p.y < DUSUS_EN_AZ or kn.y - p.y > d * 1.3 or not _bos_mu(p, y) or not _gorunen_bos(p, kn, y):
-				continue
-			if _isin(kn + Vector3(0, 0.5, 0) + y * 0.8, p + Vector3(0, 0.8, 0)).is_empty() and _isin(ust + y * 0.4, p + Vector3(0, 1.6, 0)).is_empty():
-				inis = {"tur": "ip", "yer": p, "kenar": kn, "yon": y}
-				return
+		if kn != Vector3.INF:
+			for d: float in [9.0, 13.0, 18.0, 24.0]:
+				var ust := kn + Vector3(0, 1.8, 0)
+				if not _isin(ust, ust + y * d).is_empty():
+					break
+				var h := _isin(ust + y * d, ust + y * d - Vector3(0, DUSUS_EN_COK, 0))
+				if h.is_empty() or not _yer_mi(h["position"]):
+					continue
+				var p: Vector3 = h["position"]
+				if kn.y - p.y < DUSUS_EN_AZ or kn.y - p.y > d * 1.3 or not _bos_mu(p, y):
+					continue
+				if not _isin(kn + Vector3(0, 0.5, 0) + y * 0.8, p + Vector3(0, 0.8, 0)).is_empty() or not _isin(ust + y * 0.4, p + Vector3(0, 1.6, 0)).is_empty():
+					continue
+				var bos := await _gorunen_bos(p, kn, y)
+				if not is_inside_tree():
+					return {}
+				if bos:
+					return {"tur": "ip", "yer": p, "kenar": kn, "yon": y}
 		if i % 2 == 1:
 			await get_tree().physics_frame
 			if not is_inside_tree():
-				return
+				return {}
+	return {}
 
 
 # ------------------------------------------------------------------ bakış

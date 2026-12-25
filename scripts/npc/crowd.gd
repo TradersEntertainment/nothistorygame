@@ -89,6 +89,9 @@ static func byzantine(coat: Color, arm := "spear", pose := "") -> ArrayMesh:
 ## tip (G25b): kadro modeli tipi (g_deri_esleme.gd TIP; "biz_erkek": şehir halkı); boşsa model yok (sivilin tarafı ve
 ## dönemi kişiden okunamaz: kuran yer söyler)
 static func civilian(coat: Color, hat := "turban", pose := "", tip := "") -> ArrayMesh:
+	# Türü yazılmamış sivil hiçbir yoldan eski oyuncak bebek olmaz (ordugâhın esiri ve çerçisi, PoseCrew doğrudan çağırıyor)
+	if tip == "":
+		tip = _sivil_tip({"coat": coat, "hat": hat, "pose": pose})
 	var key := "C|%s|%s|%s" % [coat.to_html(), hat, pose] + ("|" + tip if tip != "" else "")
 	if not _meshes.has(key) and not _from_disk(key):
 		var p := Person.new({"coat": coat, "pants": Color("3a3028"), "hat": hat, "mustache": true, "beard": hat == "turban",

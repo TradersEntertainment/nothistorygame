@@ -101,13 +101,15 @@ func _nokta(v) -> void:
 	await kosul(func() -> bool: return not v._busy, 30.0)
 	await bekle(0.6)
 	await kare(y + "_3son")
-	await kosul(func() -> bool: return v.inis.has("tur"), 5.0)
+	await kosul(func() -> bool: return v.inis.has("tur") and not v._araniyor, 20.0)
 	var tur := String(v.inis.get("tur", ""))
 	if tur == "":
 		return
 	var tu := Time.get_ticks_usec()
-	var gb: bool = v._gorunen_bos(v.inis["yer"], v.kenar, v.inis["yon"])
-	_de("%s inis=%s gorunen ag denetimi %.1f ms (araba kuruluyken: %s)" % [y, tur, (Time.get_ticks_usec() - tu) / 1000.0, gb])
+	var kare0 := Engine.get_process_frames()
+	var gb: bool = await v._gorunen_bos(v.inis["yer"], v.kenar, v.inis["yon"])
+	_de("%s inis=%s gorunen ag denetimi %.1f ms, %d kare, %d ag (araba kuruluyken: %s)" % [y, tur, (Time.get_ticks_usec() - tu) / 1000.0,
+		Engine.get_process_frames() - kare0, v._yuzler.size(), gb])
 	pl.global_position = (v.kenar as Vector3) + Vector3(0, 0.05, 0)
 	pl.face(v.inis["yer"])
 	var d: Vector3 = (v.inis["yer"] as Vector3) - pl.camera.global_position

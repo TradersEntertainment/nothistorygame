@@ -78,14 +78,16 @@ void fragment() {
 		if (t.a * (1.0 + d * 0.3) < 0.45) discard;
 		c *= mix(0.42, 1.4, t.r);
 		BACKLIGHT = c * vec3(0.75, 0.85, 0.4);      // ince yaprak: güneş arkadan geçer (gölge yanı kapkara duruyordu)
+	} else if (w_y > 0.02) {
+		BACKLIGHT = c * vec3(1.0, 1.15, 0.6);      // yaprak öbeğinin içi: ışık süzülür (kartların arasından kara delik görünüyordu)
 	}
 	ALBEDO = c;
 	ROUGHNESS = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(renk_n, 0.0)).xyz);
 }
 """
-	sh.code = sh.code.replace("varying vec3 renk;", "varying vec3 renk;\nvarying vec3 renk_n;").replace(
-		"	renk = pow", "	renk_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);\n	renk = pow")
+	sh.code = sh.code.replace("varying vec3 renk;", "varying vec3 renk;\nvarying vec3 renk_n;\nvarying float w_y;").replace(
+		"	renk = pow", "	renk_n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);\n	w_y = w;\n	renk = pow")
 	var m := ShaderMaterial.new()
 	m.shader = sh
 	m.set_shader_parameter("yaprak", doku(igne))

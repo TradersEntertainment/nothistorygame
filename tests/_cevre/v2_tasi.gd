@@ -20,9 +20,10 @@ func _ready() -> void:
 func _bilgi(ad: String) -> void:
 	print("V2TASI %s nesne=%d vram_mb=%.0f sokak_canli=%s" % [ad, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		_zayif.map(func(w: WeakRef) -> bool: return w.get_ref() != null)])
-	print("V2TASI %s ms=%d dugum=%d yetim=%d kaynak=%d bellek_mb=%.0f fizik=%d" % [ad, Time.get_ticks_msec(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+	print("V2TASI %s ms=%d dugum=%d yetim=%d kaynak=%d bellek_mb=%.0f fizik=%d tepe_mb=%.0f" % [ad, Time.get_ticks_msec(), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
-		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, PhysicsServer3D.get_process_info(PhysicsServer3D.INFO_ACTIVE_OBJECTS)])
+		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, PhysicsServer3D.get_process_info(PhysicsServer3D.INFO_ACTIVE_OBJECTS),
+		Performance.get_monitor(Performance.MEMORY_STATIC_MAX) / 1048576.0])
 
 
 var _zayif: Array = []          # kurulan her şehrin sokak kaydı (düşen şehirle birlikte silinmeli)

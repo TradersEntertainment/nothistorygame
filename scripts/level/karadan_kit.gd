@@ -340,6 +340,7 @@ void fragment() {
 	vec3 yt = normalize(yatay);
 	vec3 dn = vec3(0.0);
 	if (s == 1) {      // alaturka kiremit
+		c = mix(vec3(dot(c, vec3(0.3, 0.5, 0.2))), c, 0.74) * vec3(1.0, 1.0, 0.8);      // pişmiş toprak (doygun al boya gibiydi)
 		float son = 1.0 - smoothstep(0.09, 0.3, px);
 		float sira = v / 0.3; float si = floor(sira); float sf = fract(sira);
 		float kol = u / 0.21 + 0.5 * mod(si, 2.0) * 0.12; float kf = fract(kol) - 0.5;
@@ -365,7 +366,7 @@ void fragment() {
 		float son = 1.0 - smoothstep(0.06, 0.2, px);
 		float ak = gn(vec2(u * 3.4 + evno, v * 0.45));
 		c *= 0.80 + 0.26 * kum + 0.14 * ak;
-		float dok = smoothstep(0.70, 0.74, gn(vec2(u, v) * 0.8 + evno * 3.0) * 0.8 + gn(vec2(u, v) * 5.0) * 0.2);
+		float dok = smoothstep(0.735, 0.80, gn(vec2(u, v) * 0.8 + evno * 3.0) * 0.8 + gn(vec2(u, v) * 5.0) * 0.2);
 		vec2 k = vec2(u / 0.32 + 0.5 * mod(floor(v / 0.13), 2.0), v / 0.13);
 		float derz = max(smoothstep(0.40, 0.48, abs(fract(k.x) - 0.5)), smoothstep(0.34, 0.46, abs(fract(k.y) - 0.5)));
 		vec3 ker = vec3(0.30, 0.19, 0.105) * (0.8 + 0.4 * kh(floor(k))) * (1.0 - 0.45 * derz * son);
@@ -840,6 +841,29 @@ static func kaba(parent: Node3D, liste: Array, ad := "KabaTas") -> void:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
+## Açık kayığın içi: su yüzünün üstünde enine döşeme tahtaları ve oturaklar; Mutfak.kalaslar girdisi döner. Gövdenin dibi su düzeyinin
+## altında: içinden deniz görünüyor, kürekçi suyun üstünde havada oturuyordu. ks: LowPoly.hull kesitleri; y: döşemenin üstü;
+## oturak: [[z, y], …]; t: kayığın yerleşimi
+static func kayik_tahta(ks: Array, y: float, oturak: Array, t := Transform3D.IDENTITY, renk := Color("7d6044")) -> Array:
+	var Gemi: GDScript = load("res://scripts/level/gemi.gd")
+	var l: Array = []
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 4177
+	var z := float(ks[0]["z"]) + 0.08
+	var son := float(ks[ks.size() - 1]["z"]) - 0.08
+	var b := t.basis.orthonormalized()
+	while z < son:
+		var e := rn.randf_range(0.16, 0.22)
+		var w := minf(float(Gemi.en(ks, y - 0.03, z)), float(Gemi.en(ks, y - 0.03, z + e))) - 0.02
+		if w > 0.07:
+			l.append([Vector3(w * 2.0, 0.032, e - 0.003), t * Vector3(0, y - 0.016 - rn.randf() * 0.004, z + e * 0.5), renk.darkened(rn.randf_range(0.0, 0.26)), b])
+		z += e
+	for o: Array in oturak:
+		var w := minf(float(Gemi.en(ks, float(o[1]) - 0.02, float(o[0]) - 0.13)), float(Gemi.en(ks, float(o[1]) - 0.02, float(o[0]) + 0.13))) - 0.02
+		l.append([Vector3(w * 2.0, 0.045, 0.27), t * Vector3(0, float(o[1]) - 0.022, float(o[0])), renk.lightened(rn.randf_range(0.02, 0.12)), b])
+	return l
+
+
 static var _bahar := {}
 
 
@@ -872,20 +896,46 @@ static func bahar_agaci(v: int) -> ArrayMesh:
 			var d1 := u * cos(TAU * (i + 1) / kenar) + w * sin(TAU * (i + 1) / kenar)
 			var n := (d0 + d1).normalized()
 			var ton := r.darkened(0.16 * (0.5 - 0.5 * n.y) + 0.05 * (i % 2))
-			if kenar >= 5:      # gövde ve kalın dal yuvarlak (yontulmuş direk gibi köşeliydi); kabuk oluk oluk koyulaşır
-				for q: Array in [[a, d0, ra, 0], [b, d0, rb, 0], [b, d1, rb, 1], [a, d0, ra, 0], [b, d1, rb, 1], [a, d1, ra, 1]]:
-					var dn: Vector3 = q[1]
-					st.set_normal(dn)
-					st.set_color(r.darkened(0.1 * (0.5 - 0.5 * dn.y) + 0.17 * (((i + int(q[3])) % kenar * 5) % 3) * 0.5))
-					st.add_vertex((q[0] as Vector3) + dn * float(q[2]))
-				continue
 			ucgen.call(a + d0 * ra, b + d0 * rb, b + d1 * rb, n, ton)
 			ucgen.call(a + d0 * ra, b + d1 * rb, a + d1 * ra, n, ton)
+	# Gövde ve kalın dal: p, m, e'den geçen tek kıvrık boru; dibi (kökte ya da dal ağzında) kalınlaşır, eti yumru yumru. UV: çevre 0…1 ve
+	# boy (m); UV2.x: kabuk çatlağının çevredeki sayısı (0: ince dal, çatlaksız). Parça parça düz boruydu
+	var kalin := func(p: Vector3, m: Vector3, e: Vector3, r0: float, r1: float, kol: float, gen: float, S: int, H: int, renk: Color, ev: float) -> void:
+		var kt := m * 2.0 - (p + e) * 0.5
+		var boy := p.distance_to(m) + m.distance_to(e)
+		var sy := maxf(6.0, roundf(TAU * r0 / 0.05))
+		var nok: Array = []      # halka: [[konum, normal], …]
+		var u := (kt - p).normalized().cross(Vector3(0.31, 0.2, 0.93)).normalized()
+		for j in H + 1:
+			var t := pow(float(j) / H, 1.35)
+			var o := p.lerp(kt, t).lerp(kt.lerp(e, t), t)
+			var y := (kt - p).lerp(e - kt, t).normalized()
+			u = (u - y * u.dot(y)).normalized()
+			var w := y.cross(u)
+			var dip := exp(-t * boy / gen)
+			var hr: Array = []
+			for i in S + 1:
+				var a := TAU * (i % S) / S
+				var d := u * cos(a) + w * sin(a)
+				var yum := 0.07 * sin(a * 2.0 + ev + t * 2.3) + 0.05 * sin(a * 3.0 - ev * 1.7 + t * 4.1) + dip * kol * (0.45 * sin(a * 4.0 + ev * 2.0) + 0.2 * sin(a * 7.0 + ev))
+				hr.append([o + d * lerpf(r0, r1, t) * (1.0 + kol * dip + yum), d, Vector2(float(i) / S, t * boy)])
+			nok.append(hr)
+		for j in H:
+			for i in S:
+				for q: Vector2i in [Vector2i(j, i), Vector2i(j + 1, i), Vector2i(j + 1, i + 1), Vector2i(j, i), Vector2i(j + 1, i + 1), Vector2i(j, i + 1)]:
+					var c: Array = nok[q.x][q.y]
+					st.set_normal(c[1])
+					st.set_color(renk)
+					st.set_uv(c[2])
+					st.set_uv2(Vector2(sy, 0.0))
+					st.add_vertex(c[0])
+		st.set_uv(Vector2.ZERO)
+		st.set_uv2(Vector2.ZERO)
 	var sars := func(g: float) -> Vector3:
 		return Vector3(rn.randf_range(-g, g), rn.randf_range(-g, g), rn.randf_range(-g, g))
 	var kabuk: Color = [Color("6b5d4d"), Color("5d5244"), Color("776652")][v % 3]
 	var tom: Color = [Color("8c8a4c"), Color("94704e"), Color("7f8a48")][v % 3]
-	var yigin: Array = [[Vector3(0, -0.3, 0), (Vector3.UP + (sars.call(0.1) as Vector3)).normalized(), rn.randf_range(2.1, 2.7), 0.21, 0]]
+	var yigin: Array = [[Vector3(0, -0.3, 0), (Vector3.UP + (sars.call(0.1) as Vector3)).normalized(), rn.randf_range(2.1, 2.7), 0.21, 0, 0.0]]
 	while not yigin.is_empty():
 		var d: Array = yigin.pop_back()
 		var p: Vector3 = d[0]
@@ -898,12 +948,13 @@ static func bahar_agaci(v: int) -> ArrayMesh:
 		var m := p + (y + (sars.call(0.09) as Vector3)).normalized() * L * 0.5
 		var e := m + (y + (sars.call(0.17) as Vector3) + Vector3(0, 0.08, 0)).normalized() * L * 0.5
 		var re := maxf(r * 0.7, 0.011)
-		if k == 0:
-			boru.call(p, p + y * 0.5, r * 1.5, r * 1.04, kenar, renk)      # kök boğazı
-			boru.call(p + y * 0.5, m, r * 1.04, (r + re) * 0.5, kenar, renk)
+		if k == 0:      # kök boğazı yayılır, kök damarları seçilir
+			kalin.call(p, m, e, r, re, 0.75, 0.55, 14, 11, renk, float(v))
+		elif k <= 2:      # dal ağzı kalın başlar, gövdenin içinden çıkar
+			kalin.call(p - y * r * 0.8, m, e, r, re, float(d[5]), r * 2.6, 9 if k == 1 else 6, 6 if k == 1 else 4, renk, float(yigin.size()) * 1.3 + v)
 		else:
 			boru.call(p, m, r, (r + re) * 0.5, kenar, renk)
-		boru.call(m, e, (r + re) * 0.5, re, kenar, renk)
+			boru.call(m, e, (r + re) * 0.5, re, kenar, renk)
 		if v >= 3 and k >= 3:      # erik, badem: yaprak gelmeden açan çiçek
 			for i in 5:
 				var q := p.lerp(e, rn.randf()) + (sars.call(0.09) as Vector3)
@@ -924,23 +975,85 @@ static func bahar_agaci(v: int) -> ArrayMesh:
 		for i in adet:
 			var ek := eks.rotated(y, bas + TAU * i / adet + rn.randf_range(-0.4, 0.4))
 			var yy := y.rotated(ek, deg_to_rad(rn.randf_range(14.0, 26.0) if i == 0 else rn.randf_range(28.0, 50.0)))
-			yigin.append([e, (yy + Vector3(0, 0.14, 0)).normalized(), L * (rn.randf_range(0.7, 0.86) if i == 0 else rn.randf_range(0.56, 0.76)), maxf(re * (0.86 if i == 0 else 0.62), 0.011), k + 1])
+			yigin.append([e, (yy + Vector3(0, 0.14, 0)).normalized(), L * (rn.randf_range(0.7, 0.86) if i == 0 else rn.randf_range(0.56, 0.76)), maxf(re * (0.86 if i == 0 else 0.62), 0.011), k + 1, 0.28 if i == 0 else 0.6])
 	var am := st.commit()
 	_bahar[v] = am
 	return am
 
 
-static var _bahar_mat: StandardMaterial3D
+static var _bahar_mat: ShaderMaterial
+
+## Meşe, karaağaç kabuğu: boyuna uzun, birbirine geçen levhalar ve aralarında derin çatlak; dibinde nem ve yosun, üstünde boz liken.
+## Uzakta söner. (Düz renkli gövde pürüzsüz boru gibiydi)
+const KABUK_SH := """shader_type spatial;
+render_mode cull_disabled, specular_disabled, diffuse_lambert_wrap;
+varying vec3 rk;
+varying vec3 yer;
+void vertex() {
+	rk = pow(COLOR.rgb, vec3(2.2));
+	yer = VERTEX;
+}
+float kr(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+// boyuna levhalar: en yakın iki göz arasındaki sınıra uzaklık (çevrede n gözde bir kapanır)
+vec2 levha(vec2 p, float n) {
+	vec2 g = floor(p);
+	vec2 f = fract(p);
+	float a = 9.0;
+	float b = 9.0;
+	float id = 0.0;
+	for (int j = -1; j <= 1; j++) {
+		for (int i = -1; i <= 1; i++) {
+			vec2 o = vec2(float(i), float(j));
+			vec2 c = g + o;
+			c.x = mod(c.x, n);
+			vec2 h = vec2(kr(c + 3.1), kr(c + 17.7));
+			vec2 d = o + 0.1 + 0.8 * h - f;
+			float m = dot(d, d);
+			if (m < a) { b = a; a = m; id = h.x; } else if (m < b) { b = m; }
+		}
+	}
+	return vec2(sqrt(b) - sqrt(a), id);
+}
+void fragment() {
+	vec3 c = rk;
+	if (UV2.x > 0.5) {
+		float n = floor(UV2.x + 0.5);
+		vec2 p = vec2(UV.x * n, UV.y * 5.5);
+		float px = max(fwidth(p.y), fwidth(UV.y) * n);
+		float yak = 1.0 - smoothstep(0.35, 1.3, px);
+		c *= mix(0.86, 1.0, yak);
+		if (yak > 0.01) {
+			p.x += 0.35 * sin(p.y * 1.7) + 0.2 * sin(p.y * 4.3 + 1.0);
+			vec2 l = levha(p, n);
+			float h = smoothstep(0.02, 0.34, l.x);
+			float ince = kr(floor(vec2(UV.x * n * 7.0, UV.y * 46.0)));
+			c *= mix(1.0, mix(0.34, 1.12, h) * (0.82 + 0.34 * l.y) * (0.93 + 0.14 * ince), yak);
+			// levhanın kabartısı
+			vec3 dx = dFdx(VERTEX);
+			vec3 dy = dFdy(VERTEX);
+			vec3 r1 = cross(dy, NORMAL);
+			vec3 r2 = cross(NORMAL, dx);
+			float det = dot(dx, r1);
+			vec3 eg = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2) * 0.011 * yak;
+			NORMAL = normalize(abs(det) * NORMAL - eg);
+		}
+		float lk = sin(yer.x * 9.0 + yer.y * 3.1) * sin(yer.y * 4.7 + yer.z * 8.0) * 0.5 + 0.5;
+		c = mix(c, vec3(0.30, 0.31, 0.25) * (0.7 + 0.5 * lk), smoothstep(0.72, 0.95, lk) * 0.4);
+		float nem = 1.0 - smoothstep(0.1, 0.9, yer.y + 0.25 * lk);
+		c = mix(c, vec3(0.075, 0.085, 0.04), nem * 0.45);
+	}
+	ALBEDO = c;
+	ROUGHNESS = 1.0;
+}
+"""
 
 
-static func bahar_malzeme() -> StandardMaterial3D:
+static func bahar_malzeme() -> ShaderMaterial:
 	if _bahar_mat == null:
-		_bahar_mat = StandardMaterial3D.new()
-		_bahar_mat.vertex_color_use_as_albedo = true
-		_bahar_mat.vertex_color_is_srgb = true
-		_bahar_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		_bahar_mat.roughness = 1.0
-		_bahar_mat.metallic_specular = 0.05
+		var sh := Shader.new()
+		sh.code = KABUK_SH
+		_bahar_mat = ShaderMaterial.new()
+		_bahar_mat.shader = sh
 	return _bahar_mat
 
 
@@ -1064,7 +1177,17 @@ static func kum_yigini(parent: Node3D, pos: Vector3, r: float, h: float, col: Co
 	mi.material_override = _kum_mat
 	mi.position = pos
 	mi.set_meta("no_walk", true)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
+	# Gölgeyi içindeki küçük kopyası atar: kendi eteğine düşen gölge testere dişi gibi kesiliyordu
+	var gl := MeshInstance3D.new()
+	gl.name = "Kum_Golge"
+	gl.mesh = mi.mesh
+	gl.scale = Vector3(0.8, 0.84, 0.8)
+	gl.position = Vector3(0, -0.02, 0)
+	gl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	gl.set_meta("no_walk", true)
+	mi.add_child(gl)
 	return mi
 
 

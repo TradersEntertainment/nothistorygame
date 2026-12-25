@@ -51,7 +51,7 @@ func _build_env() -> void:
 	e.background_color = Color("1a0c08")
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color("a0603a")
-	e.ambient_light_energy = 0.25
+	e.ambient_light_energy = 0.2
 	e.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	e.glow_enabled = true
 	e.glow_intensity = 0.6
@@ -211,7 +211,7 @@ func _build_tent() -> void:
 ## G26b: dokulu otağ kabuğu (bkz. dokulu())
 func _tent_dokulu() -> void:
 	var ton := Color(1.0, 0.94, 0.9)
-	MekanDoku.halka(self, RADIUS, 0.0, 5.0, 48, "otag_kumas", ton, 0.2, TAU - 0.2)
+	_duvar(ton)
 	_kumas_katisi()
 	# Tavan: koni (duvarın üst ucundan tepe açıklığına), altından görünür
 	_dilimli_tavan()
@@ -249,10 +249,105 @@ func _tent_dokulu() -> void:
 		var l := OmniLight3D.new()
 		l.position = lp + Vector3(0, 0.35, 0)
 		l.light_color = Color("ffb870")
-		l.light_energy = 1.3
-		l.omni_range = 7.0
+		l.light_energy = 2.0      # fenerin çevresi sıcak ve parlak, aralar loş (1,3 ve 7 m: oda baştan başa aynı parlaklıktaydı)
+		l.omni_range = 6.2
+		l.omni_attenuation = 1.35
 		add_child(l)
 		lights.append(l)
+
+
+## Duvar kumaşı (kör oylama 3: "düz duvar kâğıdı; kıvrım, dikiş, direk ve ip yok; ışık her yerde aynı"): tavanın dikiş açılarında
+## on beş ahşap direk; kumaş direğe iple bağlı, iki direk arasında dışa bel verir, bağdan kırışıklar iner. Köşe rengi: direk ve
+## dikiş dibinde, etekte ve fenerden uzakta koyu, fenerin karşısında açık. Desenin yeri eskisiyle aynı (karo 6 m).
+func _duvar(ton: Color) -> void:
+	const N := 16
+	const SUT := 14
+	const SIRA := 9
+	var H := 5.0
+	var karo: float = float(MekanDoku.KARO.get("otag_kumas", 6.0))
+	var fener: Array = []
+	for k in 6:
+		fener.append(TAU * k / 6.0 + 0.3)
+	var nokta := func(i: int, u: float, t: float) -> Array:      # t: 0 etek … 1 üst
+		var a := TAU * (i + u) / N
+		var bag := absf(sin(PI * u))                              # 0 direkte, 1 ortada
+		var kir := 0.0                                             # bağ yerinden eğik inen kırışık
+		for y0: float in [0.96, 0.5]:
+			var dy := t - y0
+			var d0 := minf(u, 1.0 - u)
+			kir += 0.030 * sin((d0 * 34.0 - dy * 16.0)) * exp(-d0 * 5.0) * exp(-absf(dy) * 4.5)
+		var pile := 0.020 * sin(u * TAU * 6.0 + 1.3 * sin(i * 2.1 + t * 1.7)) * (0.35 + 0.65 * (1.0 - t))
+		var r := RADIUS - 0.07 + 0.13 * bag * (0.55 + 0.45 * sin(PI * clampf(t * 0.9 + 0.1, 0.0, 1.0))) + kir + pile
+		var y := H * t - 0.05 * bag * smoothstep(0.8, 1.0, t)
+		var yak := 9.0
+		for f: float in fener:
+			yak = minf(yak, absf(wrapf(a - f, -PI, PI)))
+		var fen := exp(-pow(yak * 2.9, 2.0) - pow((t - 0.52) * 1.75, 2.0))
+		var g := lerpf(0.46, 1.12, fen)
+		g *= lerpf(0.52, 1.0, smoothstep(0.0, 0.075, minf(u, 1.0 - u)))      # direğin gölgesi
+		g *= lerpf(0.6, 1.0, smoothstep(0.0, 0.16, t)) * lerpf(1.0, 0.7, smoothstep(0.86, 1.0, t))
+		g *= clampf(1.0 + (kir + pile) * -7.0, 0.72, 1.16)
+		return [Vector3(sin(a) * r, maxf(y, 0.0), cos(a) * r), Vector2(RADIUS * (a - 0.2) / karo, 1.0 - t), Color(minf(g * 1.02, 1.0), minf(g * 0.96, 1.0), minf(g * 0.9, 1.0))]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in N:
+		for x in SUT:
+			var u0 := float(x) / SUT
+			var u1 := float(x + 1) / SUT
+			var a0 := TAU * (i + u0) / N
+			var a1 := TAU * (i + u1) / N
+			if a1 < 0.2 or a0 > TAU - 0.2:      # giriş aralığı
+				continue
+			if a0 < 0.2:
+				u0 = 0.2 * N / TAU
+			if a1 > TAU - 0.2:
+				u1 = (TAU - 0.2) * N / TAU - i
+			for y in SIRA:
+				var a: Array = nokta.call(i, u0, float(y) / SIRA)
+				var b: Array = nokta.call(i, u1, float(y) / SIRA)
+				var c: Array = nokta.call(i, u0, float(y + 1) / SIRA)
+				var d: Array = nokta.call(i, u1, float(y + 1) / SIRA)
+				for v: Array in [a, d, b, a, c, d]:
+					st.set_color(v[2])
+					st.set_uv(v[1])
+					st.add_vertex(v[0])
+	st.index()
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "OtagDuvari"
+	mi.mesh = st.commit()
+	var m := MekanDoku.mat("otag_kumas", ton, true).duplicate() as StandardMaterial3D
+	m.vertex_color_use_as_albedo = true
+	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("mekan_doku", "otag_kumas")
+	mi.set_meta("no_bake", true)
+	add_child(mi)
+	# Direkler ve bağları: direk kumaşın önünde, ip iki yerde dolanır, ucu sarkar
+	var dr: Array = []
+	var ip: Array = []
+	var topuz: Array = []
+	for i in range(1, N):
+		var a := TAU * i / N
+		var dis := Vector3(sin(a), 0, cos(a))
+		var yan := Vector3(cos(a), 0, -sin(a))
+		var p := dis * (RADIUS - 0.17)
+		dr.append([p, p + Vector3(0, 4.86, 0), 0.05])
+		topuz.append([p + Vector3(0, 0.0, 0), p + Vector3(0, 0.16, 0), 0.066])
+		for y: float in [2.5, 4.72]:
+			if i == 8 and y < 3.0:      # tahtın ardındaki asma kumaşın arkası
+				continue
+			for k in 3:
+				var q := p + Vector3(0, y + k * 0.035, 0)
+				ip.append([q - yan * 0.062 - dis * 0.03, q + yan * 0.062 - dis * 0.03, 0.013])
+				ip.append([q - yan * 0.062 - dis * 0.03, q - yan * 0.05 + dis * 0.12, 0.012])
+				ip.append([q + yan * 0.062 - dis * 0.03, q + yan * 0.05 + dis * 0.12, 0.012])
+			ip.append([p + Vector3(0, y, 0) - dis * 0.055 + yan * 0.02, p + Vector3(0, y - 0.24, 0) - dis * 0.06 + yan * (0.035 + 0.02 * sin(i * 2.0)), 0.011])
+	var MK := preload("res://scripts/level/mutfak.gd")
+	MK.direkler(self, dr, Color("7a5230"), 31)
+	MK.direkler(self, topuz, Color("b8893a"), 32)
+	MK.direkler(self, ip, Color("c9b182"), 33)
 
 
 ## Çadır tavanı on altı dilimdir: dilimlerin arası dikişli ve sırma kordonlu, kumaş iki dikiş arasında kendi ağırlığıyla sarkar
@@ -600,9 +695,8 @@ func _build_people() -> void:
 	# Divan: yan halılarda ayakta vezirler ve ulema (ortaya bakar); kapıdan tahta giden yolun iki yanında muhafızlar
 	var robes := [Color("2f4a6a"), Color("3a6b3a"), Color("f0e8d8"), Color("6a4a2c"), Color("5a2a4a"), Color("2a5a5a")]
 	# Oylama 3: altısı da aynı duruşta, aynı boyda, cetvelle dizilmişti. Her birinin eli, boyu, ağırlığı ve döndüğü yer kendine göre;
-	# öndekiler tahta, arkadakiler yarı yarıya ortaya bakar. [el duruşu (GDeri.EL_TUR), boy, tahta dönüş (rad), yer kayması]
-	var durus := [[0, 1.04, 0.62, Vector2(0.1, -0.2)], [3, 0.98, 0.35, Vector2(-0.15, 0.1)], [4, 0.95, 0.2, Vector2(-0.25, 0.25)],
-		[0, 1.01, 0.72, Vector2(0.2, 0.0)], [3, 0.97, 0.5, Vector2(0.1, 0.35)], [0, 1.03, 0.1, Vector2(0.0, -0.3)]]
+	# [el duruşu (GDeri.EL_TUR), boy]
+	var durus := [[2, 1.04], [3, 0.98], [6, 0.94], [0, 1.01], [4, 0.98], [0, 1.03]]
 	for i in 6:
 		var side := -1.0 if i % 2 == 0 else 1.0
 		var du: Array = durus[i]
@@ -614,9 +708,13 @@ func _build_people() -> void:
 		v.set_meta("no_chat", true)     # huzurda sohbet edilmez
 		v.set_meta("el_tur", du[0])
 		v.scale = Vector3.ONE * float(du[1])
-		var ka: Vector2 = du[3]
-		v.position = Vector3(side * (5.9 + (i / 4) * 0.7) + ka.x, 0, -0.9 + ((i % 4) / 2) * 1.8 + ka.y)      # arka sıra ön sıranın ardında (yan sandıkların içinde değil)
-		v.rotation.y = -side * (PI * 0.5 + float(du[2]))
+		# Kör oylama 3: herkes ayrı yöne bakıyordu. Solda üçü harita masasının (-6,4, 3,4) başında (duvar yanı) yarım daire, sağda üçü
+		# birbirine dönük; [yer, baktığı nokta]
+		var kd: Array = [[Vector3(-6.6, 0, 1.92), Vector3(-6.4, 0, 3.4)], [Vector3(5.35, 0, -0.75), Vector3(6.6, 0, -0.1)], [Vector3(-7.8, 0, 2.75), Vector3(-5.4, 0, 3.2)],
+			[Vector3(6.55, 0, 0.55), Vector3(5.75, 0, -0.75)], [Vector3(-7.05, 0, 4.7), Vector3(-6.3, 0, 2.6)], [Vector3(6.75, 0, -0.95), Vector3(5.6, 0, -0.1)]][i]
+		v.position = kd[0]
+		var ba: Vector3 = (kd[1] as Vector3) - (kd[0] as Vector3)
+		v.rotation.y = atan2(ba.x, ba.z)
 		add_child(v)
 		if i == 5 and EsyaModel.acik() and EsyaModel.var_mi("esya_sehzade_defteri"):      # defterdarın koltuğunda defteri
 			v.tuck(EsyaModel.kur("esya_sehzade_defteri", AABB(Vector3(-0.095, -0.03, -0.135), Vector3(0.19, 0.06, 0.27)),

@@ -747,12 +747,23 @@ func cart(p: Vector3) -> void:
 			var a := PI * (k + 0.5) / 4.0
 			cyl(0.018, 0.14, ok_uc + Vector3(s + cos(a) * 0.17, 0.045 + sin(a) * 0.17, 0.08), wk.darkened(0.2), Vector3(0, 0, rad_to_deg(a)), 5)
 	var load := rng.randi() % 3
-	for k in 3:
+	if load == 2 and Mutfak.acik():      # kabuklu odun istifi (döşemede aralıklı duran üç altıgen prizmaydı)
+		if not gk:
+			var th := int(absf(p.x) * 7.0 + absf(p.z) * 3.0) + 5
+			_isler.append([_frame * Transform3D(Basis(), p + Vector3(0, 0.76, 0)), func(n: Node3D) -> void: Mutfak.odun_istifi(n, Vector3(1.06, 0.42, 1.5), th)])
+		load = 3
+	for k in (3 if load < 3 else 0):
 		match load:
 			0:
 				sack(p + Vector3(-0.3 + k * 0.3, 0.76, -0.4 + (k % 2) * 0.6))
 			1:
-				box(Vector3(0.4, 0.4, 0.4), p + Vector3(-0.3 + k * 0.3, 0.96, -0.4 + (k % 2) * 0.6), _pick(WOOD))
+				var kr := _pick(WOOD)
+				var ky := p + Vector3(-0.3 + k * 0.3, 0.76, -0.4 + (k % 2) * 0.6)
+				if Kit.has_props():
+					if not gk:
+						model("Crate_Wooden", ky + Vector3(0, 0.019, 0), k * 7.0 - 5.0, Vector3.ONE * 0.36)
+				else:
+					box(Vector3(0.4, 0.4, 0.4), ky + Vector3(0, 0.2, 0), kr)
 			_:
 				cyl(0.12, 1.0, p + Vector3(-0.3 + k * 0.3, 0.9, 0), Color("8a6440"), Vector3(90, 0, 0), 6)
 	_sessiz = false
@@ -765,19 +776,19 @@ func cart(p: Vector3) -> void:
 
 
 func well(p: Vector3) -> void:
-	var s := _pick(STONE)
+	var s := _pick(STONE).lerp(Color("857a66"), 0.62)      # yeni kesilmiş ak mermer gibi parlıyordu: güneş ve el yemiş taş
 	# ASCI 44: düz silindir bilezik yerine şaşırtmalı üç sıra kesme taş, aşınmış bilezik, çıkrık, ip ve kova.
 	# Kendi rastgelesi: çağıranın dizilimi değişmesin
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(p.snapped(Vector3.ONE * 0.01))
-	cyl(0.7, 0.02, p + Vector3(0, 0.5, 0), Color("0f171c"), Vector3.ZERO, 24)
+	cyl(0.72, 0.012, p + Vector3(0, 0.788, 0), Color("0c1216"), Vector3.ZERO, 24)      # karanlık ağız dolgu silindirin üstünde (altında kalınca kuyu taşla dolu görünüyordu)
 	cyl(0.86, 0.78, p + Vector3(0, 0.39, 0), s.darkened(0.45), Vector3.ZERO, 24)
 	for kat in 3:
 		for k in 13:
 			var a := TAU * (k + 0.5 * (kat % 2)) / 13.0
 			var h := 0.245
 			box(Vector3(0.405, h - 0.015 - r.randf() * 0.02, 0.14 + r.randf() * 0.05), p + Vector3(sin(a) * 0.84, 0.125 + kat * 0.25, cos(a) * 0.84),
-				s.darkened(r.randf() * 0.2 + (0.1 if kat == 0 else 0.0)), Vector3(0, rad_to_deg(a), 0))
+				s.darkened(r.randf() * 0.24).lerp(Color("5d6147"), [0.34, 0.12, 0.0][kat] * (0.6 + 0.4 * sin(k * 1.9))), Vector3(0, rad_to_deg(a), 0))
 	for k in 11:
 		var a := TAU * k / 11.0
 		box(Vector3(0.49 + r.randf() * 0.03, 0.13, 0.27), p + Vector3(sin(a) * 0.82, 0.81, cos(a) * 0.82), s.lightened(0.06 + r.randf() * 0.08), Vector3(0, rad_to_deg(a), 0))
@@ -805,8 +816,8 @@ func well(p: Vector3) -> void:
 	for sz: float in [-1.0, 1.0]:
 		box(Vector3(2.05, 0.04, 0.8), p + Vector3(0, 2.76, sz * 0.33), Color("5e4128"), Vector3(sz * 34.0, 0, 0))
 		for k in 13:
-			cyl(0.085, 0.84, p + Vector3(-0.98 + k * 0.163, 2.81, sz * 0.34), Color("a0523a").lerp(Color("7a4434"), r.randf()), Vector3(sz * 34.0 + 90.0, 0, 0), 8)
-	cyl(0.09, 2.1, p + Vector3(0, 3.03, 0), Color("8e4a36"), Vector3(0, 0, 90), 10)
+			cyl(0.085, 0.84, p + Vector3(-0.98 + k * 0.163, 2.81, sz * 0.34), Color("94614a").lerp(Color("70503f"), r.randf()), Vector3(sz * 34.0 + 90.0, 0, 0), 8)
+	cyl(0.09, 2.1, p + Vector3(0, 3.03, 0), Color("7d5342"), Vector3(0, 0, 90), 10)
 	solid(Vector3(1.9, 1.0, 1.9), p + Vector3(0, 0.5, 0))
 
 
@@ -824,7 +835,8 @@ func firewood(p: Vector3) -> void:
 	# G26b (G26 denetimi "turuncu mercan kütük"): dokunun turuncusu soldurulur, odun tonuna çekilir
 	if Mutfak.acik():      # kabuklu, kesik ağızlı gerçek kütük istifi (hazır model kil külçesi gibi okunuyordu)
 		var th := posmod(hash(Vector3i((p * 10.0).round())), 5)
-		_isler.append([_frame * Transform3D(Basis(), p + Vector3(0, 0, 0.3)), func(n: Node3D) -> void: Mutfak.odun_istifi(n, Vector3(1.15, 0.72, 0.95), th)])
+		var derin := 0.95 if kagni else 0.44      # sokakta kısa yarılmış odun, duvara dayalı (0,95 m'lik yığın kaldırımdan yola taşıyor, ucu boşta duruyordu)
+		_isler.append([_frame * Transform3D(Basis(), p + Vector3(0, 0, derin * 0.5 + 0.03 if not kagni else 0.3)), func(n: Node3D) -> void: Mutfak.odun_istifi(n, Vector3(1.15, 0.72, derin), th)])
 		_sessiz = true
 	else:
 		_sessiz = gmodel("ordugah_odun_yigini", p + Vector3(0, 0, 0.3), 0.0, {"ayak": Vector2(1.15, 0.95), "boy": 0.75, "kat": "ahsap",
@@ -1178,7 +1190,7 @@ func picket(p: Vector3) -> void:
 ## Bileği taşı tezgâhı: tahta çatkıda dönen taş çark, kolu, altında su teknesi; yanında örs ve kılıçlar.
 func grindstone(p: Vector3) -> void:
 	var w: Color = _pick(WOOD)
-	if Mutfak.acik() and GModel.var_mi("silah_kilic"):
+	if Mutfak.acik() and EsyaModel.var_mi("silah/silah_kilic"):      # (şart katalogda olmayan bir ada bakıyordu: hep eski kutu tezgâh çiziliyordu)
 		_isler.append([_frame * Transform3D(Basis(), p), Mutfak.bilegi])
 		solid(Vector3(2.4, 0.9, 0.9), p + Vector3(0.3, 0.45, 0.1))
 		return
@@ -1501,7 +1513,15 @@ func _c_chests() -> void: chests(Vector3.ZERO)
 func _c_armor_stand() -> void: armor_stand(Vector3.ZERO)
 func _c_picket() -> void: picket(Vector3.ZERO)
 func _c_grindstone() -> void: grindstone(Vector3.ZERO)
-func _c_well() -> void: well(Vector3.ZERO)
+## Bir semtte tek kuyu: 50 m içinde kuyu varsa yalnız yalak konur (9 m arayla ikinci kuyu çıkabiliyordu; rastgele sıra aynı kalır)
+var _kuyu_yer: Array[Vector3] = []
+func _c_well() -> void:
+	for q in _kuyu_yer:
+		if q.distance_to(_frame.origin) < 50.0:
+			trough(Vector3.ZERO)
+			return
+	_kuyu_yer.append(_frame.origin)
+	well(Vector3.ZERO)
 func _c_cart() -> void: cart(Vector3.ZERO)
 func _c_table() -> void: table_food(Vector3.ZERO)
 func _c_pigeons() -> void: pigeons(Vector3.ZERO)

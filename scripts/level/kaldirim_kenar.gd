@@ -24,7 +24,8 @@ static func kur(host: Node3D, a: Vector3, b: Vector3, dis: Vector3, tohum: int) 
 	for s: Array in [[0.52, 0.02, 0.22, 0.20, 0.34, 0.16], [0.95, 0.36, 0.95, 0.12, 0.27, 0.34], [2.3, 0.9, 2.3, 0.07, 0.17, 0.30]]:
 		var x := rng.randf() * float(s[0])
 		while x < boy:
-			var c := a + u * x + dis * rng.randf_range(s[1], s[2])
+			var uz := rng.randf_range(s[1], s[2])
+			var c := a + u * x + dis * uz - Vector3(0, 0.06 * smoothstep(0.15, 0.6, uz), 0)      # dışarıdaki toprak döşemeden 6-8 cm alçak
 			var r := rng.randf_range(s[3], s[4])
 			x += float(s[0]) * rng.randf_range(0.7, 1.3)
 			if rng.randf() >= float(s[5]):

@@ -702,40 +702,7 @@ static func cesme(ata: Node3D, p: Vector3, yazi: String) -> void:
 	Mutfak.kati(ata, Vector3(2.2, 2.6, 1.1), b + Vector3(0, 1.3, 0.2))
 
 
-## Caddenin batı ucunu kapatan selâtin camisi (Yeni Cami): kademeli kubbeler, iki minare
+## Caddenin batı ucunu kapatan selâtin camisi (Yeni Cami): kademeli kubbeler, son cemaat yeri, taç kapı, iki minare. p: eski gövdenin
+## ortası; ön yüz p.x + 13'te. (Ön kubbeler duvardan taşıp havada duruyordu: cami26.gd)
 static func cami(ata: Node3D, p: Vector3) -> void:
-	var o := Ofis.new()
-	var tas := Color("b5ada0")
-	var kur := Color("7d8a92")
-	o.kutu(_t(p + Vector3(0, 6.0, 0)), Vector3(26, 12, 38), 0.2, tas)
-	o.kutu(_t(p + Vector3(0, 13.5, 0)), Vector3(21, 4, 27), 0.3, tas)
-	o.kutu(_t(p + Vector3(0, 12.1, 0)), Vector3(26.6, 0.5, 38.6), 0.1, tas.lightened(0.1))
-	var kubbe := func(c: Vector3, r: float, h: float) -> void:
-		var pr: Array = [[r * 1.04, -h], [r * 1.04, 0.0]]
-		for k in 9:
-			var a := PI * 0.5 * k / 8.0
-			pr.append([maxf(cos(a) * r, 0.02), sin(a) * r * 0.82])
-		o.torna(_t(c), pr.slice(0, 2), tas, 26)
-		o.torna(_t(c), pr.slice(1), kur, 26)
-		o.torna(_t(c + Vector3(0, r * 0.82, 0)), [[0.1 + r * 0.02, 0.0], [0.05, r * 0.12], [0.12, r * 0.16], [0.03, r * 0.26], [0.0, r * 0.34]], Color("c8a24a"), 8)
-	kubbe.call(p + Vector3(0, 19.0, 0), 8.6, 3.6)
-	for q: Vector3 in [Vector3(9.0, 15.5, 0), Vector3(-9.0, 15.5, 0), Vector3(0, 15.5, 10.5), Vector3(0, 15.5, -10.5)]:
-		kubbe.call(p + q, 6.4, 1.0)
-	for x: float in [-9.5, 9.5]:
-		for z: float in [-13.5, 13.5]:
-			kubbe.call(p + Vector3(x, 14.6, z), 3.2, 2.4)
-	for i in 5:
-		kubbe.call(p + Vector3(11.0, 12.6, -14.0 + i * 7.0), 2.6, 0.6)
-	# pencere sıraları (doğu yüzü)
-	for s in 3:
-		for i in 9:
-			var c := p + Vector3(13.03, 2.6 + s * 3.4, -15.2 + i * 3.8)
-			o.kutu(_t(c), Vector3(0.1, 1.9, 1.3), 0.03, Color("4a5258"))
-			o.torna(Transform3D(Basis(Vector3.BACK, -PI * 0.5), c + Vector3(-0.05, 0.95, 0)), [[0.65, 0.0], [0.65, 0.1], [0.0, 0.1]], Color("4a5258"), 14)
-	for z: float in [-21.0, 21.0]:
-		var c := p + Vector3(8.0, 0, z)
-		o.torna(_t(c), [[2.1, 0.0], [2.1, 13.0], [1.5, 15.0], [1.5, 27.0], [1.9, 27.8], [2.1, 28.2], [2.1, 29.2], [1.35, 29.2], [1.35, 37.0], [1.75, 37.8], [1.95, 38.2], [1.95, 39.2], [1.2, 39.2], [1.2, 45.0], [1.45, 45.2]], tas.lightened(0.06), 14)
-		Mutfak.kati(ata, Vector3(3.8, 12.0, 3.8), c + Vector3(0, 6.0, 0))
-		o.torna(_t(c), [[1.5, 45.2], [0.1, 54.0], [0.05, 55.2], [0.0, 55.4]], kur, 14)
-	o.kur(ata)
-	Mutfak.kati(ata, Vector3(26, 12, 38), p + Vector3(0, 6.0, 0))
+	preload("res://scripts/level/cami26.gd").kur(ata, p + Vector3(-4.0, 0, 0))

@@ -616,8 +616,8 @@ func _slipper_demo() -> void:
 	arrow.mesh = Assault.arrow_mesh()
 	arrow.material_override = Crowd.material()
 	slipper.add_child(arrow)
-	arrow.position = Vector3(0, 0.2, 0.0)
-	arrow.rotation_degrees = Vector3(-62, 20, 0)
+	arrow.rotation_degrees = Vector3(62, 20, 0)      # ucu (+z) terliğin tabanında, tüyü yukarıda (temreni havaya bakıyordu)
+	arrow.position = Vector3(0, 0.02, 0.02) - arrow.basis.z * 0.49
 	slipper.scale = Vector3.ONE * 1.6
 	slipper.rotation = Vector3(0, 0.6, 0)
 	slipper.visible = true

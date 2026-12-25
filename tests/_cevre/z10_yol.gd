@@ -25,14 +25,16 @@ func _run() -> void:
 		await _kasik(true, STOVES[i])
 		_kasik(false)
 		_l("kasik %d ms" % (Time.get_ticks_msec() - g))
-	var geldi := [false]
-	var stove: Vector3 = STOVES[2]
-	var g := Time.get_ticks_msec()
-	_kadri_yuru(geldi, [GECIT + Vector3(0, 0, -1.0), GECIT, Vector3(stove.x - 0.9, 0, -5.55)], 3.0)
-	await Stage.walk_player(player, Vector3(stove.x + 0.6, 0, -3.6), 0.1, stove + Vector3(0, 1.4, 0), 5.0)
-	_l("kacis tolga %d ms" % (Time.get_ticks_msec() - g))
-	await _bekle_kadri(geldi)
-	_l("kacis kadri %d ms" % (Time.get_ticks_msec() - g))
+	for son in [0, 1]:
+		player.global_position = OCAK_TOLGA[son] + Vector3(0, 0.05, 0)
+		kadri.global_position = OCAK_KADRI[son]
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		var g := Time.get_ticks_msec()
+		await _kacis(son)
+		_l("kacis%d %d ms" % [son, Time.get_ticks_msec() - g])
+	get_tree().quit()
+	return
 	day.make_night()
 	_menu = [2, 2, 2]
 	_ziyafet_yeri()
@@ -41,7 +43,7 @@ func _run() -> void:
 	fatih.set_activity("")
 	fatih.position.y = CampDay.height(fatih.position.x, fatih.position.z)
 	fatih.hold_item(_plate_model(1), false, false)
-	g = Time.get_ticks_msec()
+	var g = Time.get_ticks_msec()
 	await _sultan_gelir(DOOR + Vector3(-1.2, 0, -0.6))
 	_l("sultan %d ms %s" % [Time.get_ticks_msec() - g, str(fatih.global_position)])
 	get_tree().quit()

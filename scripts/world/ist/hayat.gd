@@ -167,7 +167,7 @@ func _kur() -> void:
 		LoadingScreen.nabiz("hayat_katman")
 		kt.kur(gece_kok if k in GECE_KAT else self)
 	LoadingScreen.nabiz("hayat_katman")
-	print("ISTUZAKISIK ", UZAK_ISIK.kur(gece_kok, K, IstSehir.sokak, gece))
+	print("ISTUZAKISIK ", UZAK_ISIK.kur(gece_kok, K, IstSehir.sokak))
 	_gunduz_goster(not gece)
 	kur_ms = Time.get_ticks_msec() - t0
 	print("ISTHAYAT kur_ms=%d %s" % [kur_ms, veri.ist])

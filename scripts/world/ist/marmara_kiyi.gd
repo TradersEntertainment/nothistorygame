@@ -173,8 +173,8 @@ static func build_ahirkapi(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 	IstMk.V(root, Vector3(2.0, 0.04, 0.8), Vector3(fx, fy + 0.5, fz - 1.3), Color("4a86a0"))
 	# rıhtımda fener direği
 	IstMk.CY(root, 0.09, 3.2, Vector3(-4.6, 0.0, T * 0.5 + 1.2), IstMk.WOOD_DK, "wood", 6, true)
-	IstMk.V(root, Vector3(0.35, 0.35, 0.35), Vector3(-4.6, 3.1, T * 0.5 + 1.2), IstMk.DARK)
-	Flame.add(root, Vector3(-4.6, 3.25, T * 0.5 + 1.2), 0.3, 0.45)
+	Props.cyl(root, 0.1, 0.26, Vector3(-4.6, 3.22, T * 0.5 + 1.2), IstMk.DARK, Vector3.ZERO, 8, 0.19)      # demir sepet
+	IstHalicKit.gece_alevi(root, Vector3(-4.6, 3.3, T * 0.5 + 1.2), 0.3, 0.45)      # gündüz sönük
 
 
 static func perches_ahirkapi(k: float = 0.5) -> Array:
@@ -352,8 +352,7 @@ static func build_kayikhane(host: Node3D, k: float = 0.5, lod: int = 0) -> void:
 		sl.append([Vector3(-W * 0.35 + i * W * 0.23, H * 0.75, -D * 0.5 - 0.01), 0.0])
 	IstMk.MM(root, Vector3(0.18, 0.9, 0.06), sl, IstMk.DARK)
 	for sx: float in [-1.0, 1.0]:
-		IstMk.V(root, Vector3(0.12, 0.3, 0.12), Vector3(sx * (OW * 0.5 + 0.5), 2.4, D * 0.5 + 0.1), IstMk.DARK)
-		Flame.add(root, Vector3(sx * (OW * 0.5 + 0.5), 2.7, D * 0.5 + 0.1), 0.2, 0.32)
+		IstHalicKit.duvar_mesalesi(root, Vector3(sx * (OW * 0.5 + 0.5), 2.65, D * 0.5), 1.0, 0.2, 0.32)      # gündüz sönük
 	# önde kızak: taş levha zemin + ahşap kızak rayları (denize doğru)
 	var kiz := Node3D.new()
 	kiz.name = "Kizak"

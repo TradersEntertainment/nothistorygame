@@ -37,8 +37,21 @@ func _ready() -> void:
 	get_tree().root.add_child(cam)
 	kp._c = cam
 	var x := World1453.region(bolge).affine_inverse()
+	if bolge == "slipway":          # Bölüm 2 akmasın: oyuncu pistten uzaklaşınca suya dalış sahnesi başlıyor, her yer sualtı rengi oluyordu
+		get_tree().paused = true
+		ch.level.set_underwater(false)
+		ch.hud.set_underwater(false)
 	for s: String in liste:
 		var p := s.split(",")
+		if p[0] == "TARA":                        # zemin boşluğu taraması (ed_zemin.gd)
+			var ds: Array = get_tree().root.find_children("*", "SiegeField", true, false)
+			for i in 9000:
+				var ww: WorldWalk = (ds[0] as Node).get_node_or_null("WorldWalk")
+				if ww == null or ww.done:
+					break
+				await get_tree().process_frame
+			load("res://tests/_cevre/ed_zemin.gd").tara(ds[0], bolge)
+			continue
 		if p[0] == "KAZAN":
 			var l := get_tree().root.find_children("OilCauldron*", "Node3D", true, false)
 			var ys: Array = []
@@ -51,15 +64,20 @@ func _ready() -> void:
 				await _cek(kp, pl, cam, "kazan%d_yol" % i, x * (k + Vector3(7.0, 1.7, -0.2)), x * (k + Vector3(-6.0, 0.8, 0.0)), 75.0)
 				await _cek(kp, pl, cam, "kazan%d_ic" % i, x * (k + Vector3(3.0, 0.5, -13.0)), x * (k + Vector3(2.0, -2.0, 0.0)), 80.0)
 			continue
-		if p[0].begins_with("@"):                 # "@Yikinti,uzaklık,hb,fov": SurArkasiBahce'nin o adlı ilk ağı
+		if p[0].begins_with("@"):                 # "@Yikinti[=etiket],uzaklık,hb,fov": SurArkasiBahce'nin o adlı ilk ağı
 			var bh: Node = get_tree().root.find_child("SurArkasiBahce", true, false)
-			var bn: Node3D = bh.find_child(p[0].substr(1), false, false) if bh else null
+			var bn: Node3D = bh.find_child(p[0].substr(1).get_slice("=", 0), false, false) if bh else null
 			if bn == null:
 				print("GEZ yok ", p[0])
 				continue
 			var bc := bn.global_position if not (bn is MeshInstance3D) else bn.global_transform * (bn as MeshInstance3D).get_aabb().get_center()
 			bc = x.affine_inverse() * bc
-			p = PackedStringArray(["?" + p[0].substr(1), str(bc.x), str(bc.z), p[1], p[2], p[3]])
+			p = PackedStringArray(["?" + p[0].substr(1).get_slice("=", p[0].count("=")), str(bc.x), str(bc.z), p[1], p[2], p[3]])
+		if p[0].begins_with("%"):                 # "%ad,t,w,t2,w2,h,hb,fov": Marmara surunun çizgisinde (HornWorld._my_nok)
+			var m0 := HornWorld._my_nok(float(p[1]), float(p[2]))
+			var m1 := HornWorld._my_nok(float(p[3]), float(p[4]))
+			await _cek(kp, pl, cam, p[0].substr(1), x * _nok(m0.x, m0.y, p[5]), x * _nok(m1.x, m1.y, p[6]), float(p[7]))
+			continue
 		if p[0].begins_with("?"):                 # "?ad,x,z,uzaklık,hb,fov": hedefin çevresinde önü açık nokta
 			var he := _nok(float(p[1]), float(p[2]), p[4])
 			var en := -1.0

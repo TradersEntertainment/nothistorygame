@@ -295,6 +295,113 @@ static func tas_mat(c: Color, kose := false) -> StandardMaterial3D:
 	return m
 
 
+## Duvarın kendi taşı, derzsiz: köşe taşı, söve ve temel duvarla aynı ocaktan çıksın (bulutlu gürültü dokusuyla duvardan kopuk
+## kutular gibi duruyordu). Pişmiş duvar deseninin taş içlerinden, kenarı yumuşak yamalarla dikişsiz örülür; ölçeği duvarınki.
+const YONTMA_YER := [Vector2i(74, 374), Vector2i(180, 380), Vector2i(222, 200), Vector2i(360, 372), Vector2i(500, 384), Vector2i(44, 552), Vector2i(196, 556), Vector2i(300, 24)]
+static var _yontma_doku: Texture2D
+static var _yontma := {}
+
+
+## ton: 1 duvar kadar açık. kose: ton ağın köşe renginden (tek ağda çok taş)
+static func yontma_mat(ton := 1.0, kose := false) -> StandardMaterial3D:
+	var k := -1 if kose else roundi(clampf(ton, 0.6, 1.1) * 14.0)
+	if _yontma.has(k):
+		return _yontma[k]
+	if _yontma_doku == null:
+		_yontma_doku = _yontma_or()
+	var t := 1.0 if kose else k / 14.0
+	var m := Props.mat(Color(minf(1.0, t), minf(1.0, 0.957 * t), minf(1.0, 0.894 * t)), 0.0, false, "concrete", false).duplicate() as StandardMaterial3D
+	m.albedo_texture = _yontma_doku
+	m.uv1_scale = Vector3.ONE * 1.1
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.vertex_color_use_as_albedo = kose
+	m.vertex_color_is_srgb = kose
+	_yontma[k] = m
+	return m
+
+
+static func _yontma_or() -> Texture2D:
+	var src: Image = Props._pattern_tex("ashlar").get_image()
+	if src == null:
+		return Props._pattern_tex("ashlar")      # görüntüsüz koşu
+	src = src.duplicate()
+	if src.is_compressed():
+		src.decompress()
+	src.clear_mipmaps()
+	src.convert(Image.FORMAT_RGBA8)
+	if src.get_width() != 1024:
+		src.resize(1024, 1024)
+	var b := Vector2i(128, 124)
+	var mas := Image.create(b.x, b.y, false, Image.FORMAT_RGBA8)
+	for y in b.y:
+		for x in b.x:
+			var u := minf(minf(x, b.x - 1 - x), minf(y, b.y - 1 - y)) / 26.0
+			mas.set_pixel(x, y, Color(1, 1, 1, smoothstep(0.0, 1.0, u)))
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 1453
+	var d := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	for tur in 2:
+		for j in 6:
+			for i in 6:
+				var ya := src.get_region(Rect2i(YONTMA_YER[rn.randi() % YONTMA_YER.size()], b))
+				if rn.randf() < 0.5:
+					ya.flip_x()
+				var p := Vector2i(i * 86 + rn.randi_range(-12, 12) + 40 * (j % 2), j * 86 + rn.randi_range(-12, 12))
+				for ox: int in [-512, 0, 512]:
+					for oy: int in [-512, 0, 512]:
+						var q := p + Vector2i(ox, oy)
+						if q.x < 512 and q.y < 512 and q.x + b.x > 0 and q.y + b.y > 0:
+							if tur == 0:
+								d.blit_rect(ya, Rect2i(Vector2i.ZERO, b), q)
+							else:
+								d.blend_rect_mask(ya, mas, Rect2i(Vector2i.ZERO, b), q)
+	d.convert(Image.FORMAT_RGB8)
+	d.generate_mipmaps()
+	return ImageTexture.create_from_image(d)
+
+
+## Yontma taş dizisi tek ağda: l = [[boy, yer, ton, dönüş°], …]; harc: her taşın çevresinde derz payı (m, 0: yok), harcın yüzü
+## taşın yüzünden geride kalır
+const HARC := Color("716b62")
+static func yontma(parent: Node3D, l: Array, harc := 0.012, geri := 0.012) -> MeshInstance3D:
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var c := PackedColorArray()
+	var ag: Array = load("res://scripts/level/moloz.gd").taslar(true)
+	for i in l.size():
+		var s: Array = l[i]
+		var don: Basis = Basis.from_euler((s[3] as Vector3) * PI / 180.0) if s.size() > 3 else Basis.IDENTITY
+		for tur in (2 if harc > 0.0 else 1):
+			var boy: Vector3 = s[0]
+			var yer: Vector3 = s[1]
+			if tur == 1:
+				boy += Vector3(harc * 2.0, harc * 2.0, 0.0)
+				yer -= don * Vector3(0, 0, geri)
+			var a: Array = (ag[(i * 3 + int(boy.x * 50.0)) % 4] as Mesh).surface_get_arrays(0)
+			var b := don * Basis.from_scale(boy)
+			var bn := don * Basis.from_scale(Vector3(1.0 / boy.x, 1.0 / boy.y, 1.0 / boy.z))
+			var t: float = s[2]
+			var r := Color(minf(1.0, t), minf(1.0, 0.957 * t), minf(1.0, 0.894 * t)) if tur == 0 else HARC.lightened(0.2)
+			for p: Vector3 in a[Mesh.ARRAY_VERTEX]:
+				v.append(b * p + yer)
+				c.append(r)
+			for p: Vector3 in a[Mesh.ARRAY_NORMAL]:
+				n.append((bn * p).normalized())
+	var dz := []
+	dz.resize(Mesh.ARRAY_MAX)
+	dz[Mesh.ARRAY_VERTEX] = v
+	dz[Mesh.ARRAY_NORMAL] = n
+	dz[Mesh.ARRAY_COLOR] = c
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, dz)
+	var mi := MeshInstance3D.new()
+	mi.name = "Yontma"
+	mi.mesh = m
+	mi.material_override = yontma_mat(1.0, true)
+	parent.add_child(mi)
+	return mi
+
+
 ## Devşirme mermeri eskitir: dibi topraklı, başlığın altı kirli, yağmur izli; rengi bin yıllık mermer (gölgede kâğıt gibi parlıyordu)
 static func eskit(mi: MeshInstance3D) -> void:
 	var a := mi.mesh.surface_get_arrays(0)

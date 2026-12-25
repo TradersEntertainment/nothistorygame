@@ -72,6 +72,8 @@ const SPK_TIPI := {
 	"SPK_CAMELEER": "osm_deveci", "SPK_DROVER": "osm_deveci", "SPK_PRIEST": "biz_papaz", "SPK_MONK": "biz_kesis",
 	"SPK_STREET_MONK": "biz_kesis", "SPK_DULGER": "osm_isci", "SPK_PORTER": "hamal", "SPK_AGENT1": "buro_ajan",
 	"SPK_AGENT2": "buro_ajan",
+	# Yol karşılaşmasının hattatı ve ikona ressamı eski bebekti
+	"SPK_CALLIGRAPHER": "osm_ulema", "SPK_PAINTER": "biz_saray",
 }
 ## Genel konuşanlar: adı olmayan figüran; model tip metasından, SPK_TIPI'nden ya da başlık/taraftan çözülür.
 const SPK_GENEL := ["SPK_SOLDIER", "SPK_AZAP", "SPK_AZAPBASI", "SPK_HIZIR_TAG", "SPK_CAVUS", "SPK_JANISSARY",
@@ -128,7 +130,7 @@ const SOLDIER_SAPKA := {
 	"bork": ["asker_yeniceri"], "azap": ["azap3a", "azap3b", "azap3c", "osm_sarikli_er"], "turban": ["azap3b", "osm_sarikli_er", "azap3a"], "helmet": ["sipahi"], "helm": ["biz_mizrakci", "biz_mizrakci2"],
 }
 const PERSON_SAPKA := {
-	"bork": ["asker_yeniceri"], "azap": ["azap3a", "azap3b", "azap3c", "osm_sarikli_er"], "helmet": ["sipahi"], "cicak": ["sipahi"],
+	"bork": ["asker_yeniceri"], "azap": ["azap3a", "azap3b", "azap3c", "osm_sarikli_er"], "helmet": ["sipahi"], "cicak": ["sipahi"], "kalpak": ["osm_kalpak"],
 	"helm": ["biz_mizrakci", "biz_mizrakci2", "biz_mizrakci", "biz_mizrakci2", "biz_muhafiz", "biz_muhafiz2"], "priest": ["biz_papaz"],
 }
 ## Çocuk boyunda kurulan kişiye yalnız bu modeller giyer (çocuk modelleri; genel "çocuk → model yok" kuralının istisnası)
@@ -244,6 +246,9 @@ static func _coz(n: Node3D) -> Array:
 	tip = _gorunus_tipi(n, tip)
 	if tip != "":
 		if not TIP.has(tip):
+			# tip yerine doğrudan model adı yazılmış (mehter takımı "osm_sarikli_er" eski bebekte kalıyordu)
+			if var_mi(tip):
+				return [tip, "tip=" + tip, true]
 			push_warning("GDeri: bilinmeyen gderi_tip " + tip)
 			return ["", "tip=%s bilinmiyor" % tip]
 		var adaylar: Array = TIP[tip]

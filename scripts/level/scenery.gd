@@ -259,6 +259,67 @@ static func horse_mesh() -> ArrayMesh:
 	return preload("res://scripts/world/ist/canli_kit.gd").mesh("at", 1, {"renk": Color(0.92, 0.9, 0.86), "poz": "dur"})
 
 
+## At sırası: yakında gerçek at modeli (dokulu, eyerli, gölgeli), ortada sadesi, uzakta köşe renkli hafif ağ. Oyuncu ordugâhın
+## içine kadar yürüyebiliyor; hafif ağ birkaç metreden kırık kâğıt gibi duruyordu.
+const AT_YAKIN := 32.0
+const AT_ORTA := 105.0
+
+static func _at_sirasi(parent: Node3D, xf: Array, renk: Array, solid: bool) -> void:
+	if xf.is_empty():
+		return
+	var uzak := scatter(parent, horse_mesh(), xf, renk, null, 0.8 if solid else 0.0)
+	if not HayvanModel.var_mi("at"):
+		return
+	# Üç katman aynı kutuyu kullanır: uzaklık kutunun ortasından ölçülür (yoksa sınırda bir don bir an hiç çizilmez)
+	var kutu := AABB((xf[0] as Transform3D).origin, Vector3.ZERO)
+	for t: Transform3D in xf:
+		kutu = kutu.expand(t.origin)
+	kutu = AABB(kutu.position - Vector3(1.8, 0.8, 1.8), kutu.size + Vector3(3.6, 3.4, 3.6))
+	var boy := {}      # don -> dönüşümler (malzeme dona göre: eyer ve koşum kendi renginde kalır)
+	for i in xf.size():
+		var c: Color = renk[i]
+		c.v = minf(c.v, 0.78)
+		boy.get_or_add(c, []).append(xf[i])
+	for c: Color in boy:
+		hayvan_katman(parent, "at", "dur", boy[c], Kit.at_malzemesi(c), kutu, uzak)
+
+
+## Duran hayvanların yakın ve orta katmanı (gerçek modelden pişmiş, dokulu ağ); uzak: aynı hayvanların hafif ağı, katmanlar
+## kurulabildiyse yalnız AT_ORTA'dan ötede çizilir. kutu: üçünün ortak sınırı (parent yereli). Çarpışma eklemez.
+static func hayvan_katman(parent: Node3D, tur: String, poz: String, xf: Array, malz: Material, kutu: AABB, uzak: GeometryInstance3D) -> void:
+	if not HayvanModel.var_mi(tur):
+		return
+	LoadingScreen.nabiz("hayvan_katman")
+	var H := float(preload("res://scripts/world/ist/canli_kit.gd").tanim(tur).get("H", 1.6))
+	var tam: ArrayMesh = load("res://scripts/level/ova_yolu.gd")._tam_ag(tur, H, poz)
+	var orta: ArrayMesh = load("res://scripts/npc/hayvan_pisir.gd").ag(tur, H, poz, 0)
+	if tam == null or orta == null or tam.get_surface_count() == 0 or orta.get_surface_count() == 0:
+		return
+	if uzak is MultiMeshInstance3D:
+		uzak.custom_aabb = kutu
+	uzak.visibility_range_begin = AT_ORTA
+	uzak.visibility_range_begin_margin = 3.0
+	for k in 2:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = tam if k == 0 else orta
+		mm.instance_count = xf.size()
+		for i in xf.size():
+			mm.set_instance_transform(i, xf[i])
+		var mi := MultiMeshInstance3D.new()
+		mi.name = "HayvanYakin" if k == 0 else "HayvanOrta"
+		mi.multimesh = mm
+		mi.material_override = malz
+		mi.custom_aabb = kutu
+		mi.set_meta("no_walk", true)      # çarpışma uzak ağın düğümünde
+		mi.set_meta("no_bake", true)
+		mi.visibility_range_begin = 0.0 if k == 0 else AT_YAKIN
+		mi.visibility_range_begin_margin = 0.0 if k == 0 else 2.0
+		mi.visibility_range_end = AT_YAKIN if k == 0 else AT_ORTA
+		mi.visibility_range_end_margin = 2.0 if k == 0 else 3.0
+		parent.add_child(mi)
+
+
 ## Uzaktaki kule ya da ev (ufuk dolgusu).
 ## Birim uzak ev (taban ±0,5, duvar üstü y 1): taş zemin kat, sıvalı ve az çıkmalı üst kat, kapı, kepenkli pencereler, saçaklı kırma
 ## kiremit çatı, baca. ASCI 44: uzaktaki bütün köy ve mahalleler ak küp + dört dilimli koniydi. Pencereler duvar ızgarasının
@@ -623,9 +684,9 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 			var o: Vector3 = m.multimesh.get_instance_transform(0).origin if m.multimesh.instance_count > 0 else Vector3.INF
 			return Vector2(o.x - center.x, o.z - center.z).length() < 75.0), {"max_mm": 1, "turn": 0.35})
 	# At sıraları
-	var horses: Array = []
-	var hcols: Array = []
 	for line in 5:
+		var horses: Array = []
+		var hcols: Array = []
 		var a := rng.randf() * TAU
 		var r := rng.randf_range(r0 * 1.2, r1 * 0.9)
 		var base := center + Vector3(sin(a) * r, 0, cos(a) * r)
@@ -648,10 +709,14 @@ static func camp(parent: Node3D, center: Vector3, r0: float, r1: float, count: i
 			if _blocked(q, gizle):
 				rng.randi()      # sıra aynı kalsın
 				continue
-			q.y = height.call(q.x, q.z)
-			horses.append(_t(q, Vector3(0, a, 0)))      # sıraya dik, yan yana (burun kuyruğa diziliyor, iç içe giriyorlardı)
+			# yamaçta gövde ön ve arka ayağın bastığı yere göre yatar (arka ayaklar havada kalmasın)
+			var ileri := Vector3(sin(a), 0, cos(a)) * 0.6
+			var on: float = height.call(q.x + ileri.x, q.z + ileri.z)
+			var ar: float = height.call(q.x - ileri.x, q.z - ileri.z)
+			q.y = (on + ar) * 0.5
+			horses.append(_t(q, Vector3(-atan2(on - ar, 1.2), a, 0)))      # sıraya dik, yan yana (burun kuyruğa diziliyor, iç içe giriyorlardı)
 			hcols.append([Color("6a4a2c"), Color("3a2a1e"), Color("c8b8a0"), Color("8a6a4a")][rng.randi() % 4])
-	scatter(parent, horse_mesh(), horses, hcols, null, 0.8 if solid else 0.0)
+		_at_sirasi(parent, horses, hcols, solid)
 	# Duman sütunları (ocaklar)
 	for i in 10:
 		var a := rng.randf() * TAU
@@ -1044,7 +1109,7 @@ static func ground_detail(parent: Node3D, area: Rect2, count: int, height: Calla
 			# Köşeli kaya, yarısı toprağa gömülü
 			var s := rng.randf_range(0.25, 0.9)
 			var v := rng.randi() % 3
-			(rocks[v] as Array).append([_t(p + Vector3(0, -0.06 * s, 0), Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.2, 0.2)), Vector3(s * rng.randf_range(0.9, 1.5), s, s * rng.randf_range(0.9, 1.4))),
+			(rocks[v] as Array).append([_t(p + Vector3(0, -(0.1 + 0.16 * fposmod(p.x * 7.3, 1.0)) * s, 0), Vector3(rng.randf_range(-0.2, 0.2), rng.randf() * TAU, rng.randf_range(-0.2, 0.2)), Vector3(s * rng.randf_range(0.9, 1.5), s, s * rng.randf_range(0.9, 1.4))),
 				Color("8e8878").lerp(Color("b4aa98"), rng.randf())])
 	# 32 m'lik karelere bölünür: Godot görünme uzaklığını düğümün ortasından ölçer; tek parçayken geniş alanların kenarında
 	# ayağın dibinde bile çimen yoktu, ortadan 70 m uzaklaşınca da hepsi birden siliniyordu

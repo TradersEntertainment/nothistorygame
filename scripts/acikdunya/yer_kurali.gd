@@ -357,8 +357,8 @@ func _kare(delta: float) -> void:
 		_kimildadi = 0.0
 	else:
 		_kimildadi += dt
-		if kademe == SAKIN and kusku <= 0.0 and _bos_t <= 0.0 and _kimildadi > 0.5 and not _acik_kadro and not _temiz_sayac and _bolge_p != Vector3.INF:
-			return
+		if kademe == SAKIN and kusku <= 0.0 and _bos_t <= 0.0 and _kimildadi > 0.5 and not _acik_kadro and not _temiz_sayac and int(izin["kademe"]) < Yer.IZIN and _bolge_p != Vector3.INF:
+			return      # kâğıt soran yerde duran da görülür: konuşurken girip duran Tolga'yı kimse fark etmiyordu
 	_dusun(dt, p)
 
 
@@ -1180,6 +1180,7 @@ func _nobetci_yap(sahip: String) -> Dictionary:
 		"G":      # Galata muhafızı: örme zırh, düz miğfer
 			g = Person.new({"coat": [Color("5a6a7a"), Color("6a5a4a"), Color("4a5a52")][i % 3], "pants": Color("3a3a40"), "hat": "helm",
 				"armor": "mail", "mustache": i != 1, "skin": Color("e8bd98")})
+			g.set_meta("gderi_tip", "ceneviz_asker")      # city_life'taki Galata muhafızı: Bizans askerinin giysisini giyiyordu
 		_:        # Trespass'ın savunucusuyla aynı
 			g = Person.new({"coat": [Color("7a2a24"), Color("5a6a7a"), Color("8a8e96")][i % 3], "pants": Color("3a3a40"), "hat": "helm",
 				"mustache": i != 1, "beard": i == 0, "skin": Color("e0b08a")})
@@ -1497,7 +1498,7 @@ func _gizle_bak(p: Vector3) -> void:
 		if player.zone_focus == ETKILESIM:
 			player.zone_focus = ""
 		_istem_yaz("")
-	elif player.zone_focus == "":
+	elif player.zone_focus in ["", ETKILESIM]:      # yan yana iki yer: istem yenisinin yazısına geçer
 		player.zone_focus = ETKILESIM
 		_istem_yaz(_yazi("UI_KURAL_SAMAN", "E") if String(en["tur"]) == "saman" else tr("UI_PROMPT31O_SIT"))
 

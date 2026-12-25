@@ -7,7 +7,7 @@ extends Node3D
 const Gozcu := preload("res://scripts/acikdunya/gozcu_noktasi.gd")
 
 const BOLUM := {"e1": ["galata"], "e2": ["ayasofya"], "e3": ["ayasofya_tepe", "konstantin"], "e4": ["rumeli"], "e5": ["otag"], "y1": ["bozdogan"],
-	"y2": ["sur_romanos"], "y3": ["sur_kharisios"], "y4": ["sur_rhegion"], "y5": ["sur_altinkapi"], "y6": ["galata"], "y7": ["otag"]}
+	"y2": ["sur_romanos"], "y3": ["sur_kharisios"], "y4": ["sur_rhegion"], "y5": ["sur_altinkapi"], "y6": ["galata"], "y7": ["otag"]}      # ag: görünen ağ denetimi, ip: halattan iniş (saman aranmadan)
 
 var player: Player
 var hud: Hud
@@ -20,7 +20,7 @@ var dosya: FileAccess          # her satir aninda yazilir (sure dolup oldurulse 
 
 func _ready() -> void:
 	_t0 = Time.get_ticks_msec()
-	var isi := "e1,e2,e3,e4,e5,y1,y2,y3,y4,y5,y6,y7,v2"
+	var isi := "ag,ip,e1,e2,e3,e4,e5,y1,y2,y3,y4,y5,y6,y7,v2"
 	for a: String in OS.get_cmdline_user_args():
 		if a.begins_with("--is="):
 			isi = a.trim_prefix("--is=")
@@ -45,6 +45,11 @@ func _ready() -> void:
 		var t0 := Time.get_ticks_msec()
 		if p.begins_with("e"):
 			await _eski()
+		elif p == "ag":
+			await _ag()
+		elif p == "ip":
+			yalniz = PackedStringArray(["galata", "otag"])
+			await _yeni(true)
 		elif p.begins_with("y"):
 			await _yeni()
 		else:
@@ -215,7 +220,12 @@ func _nokta(v: Node3D) -> void:
 
 func _inis(v: Node3D) -> void:
 	var y := String(v.yer)
-	await _bekle(200)
+	var ta := Time.get_ticks_msec()
+	while (v._araniyor or not v.inis.has("tur")) and Time.get_ticks_msec() - ta < 15000:
+		await get_tree().physics_frame
+		if String(v.kayit["cikis"]) in ["dip", "yamac"]:
+			break
+	_bak(not v._araniyor, "%s inis aramasi bitti" % y)
 	var tur := String(v.inis.get("tur", ""))
 	if tur == "":
 		_yaz("KULE bilgi  %s inis yok (cikis=%s): geldigi yoldan iner" % [y, v.kayit["cikis"]])
@@ -351,7 +361,50 @@ func _eski_otag() -> void:
 
 # ---------------------------------------------------------------- v2 yapıları tek tek
 
-func _yeni() -> void:
+## Görünen ağ denetimi: ekransız çizimde sahne sorgusu boş döner, ağlar elle verilir
+func _ag() -> void:
+	var v = Gozcu.new()
+	add_child(v)
+	var ka := CylinderMesh.new()          # atlanan boşluğun içinden geçen ağ
+	ka.height = 6.0
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ka.get_mesh_arrays())
+	var icte := MeshInstance3D.new()
+	icte.mesh = am
+	add_child(icte)
+	icte.global_position = Vector3(3.0, 5.0, 0.4)
+	var uzakta := icte.duplicate() as MeshInstance3D
+	add_child(uzakta)
+	uzakta.global_position = Vector3(9.0, 5.0, 0)
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = MultiMesh.new()
+	mmi.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	mmi.multimesh.mesh = am
+	mmi.multimesh.instance_count = 2
+	mmi.multimesh.set_instance_transform(0, Transform3D(Basis.IDENTITY, Vector3(40, 0, 0)))
+	mmi.multimesh.set_instance_transform(1, Transform3D.IDENTITY)          # ekransız çizimde örnek konumu geri okunmaz: yer düğümden
+	add_child(mmi)
+	mmi.global_position = Vector3(3.2, 4.0, 0)
+	var a: Array = []
+	for l: Array in [[uzakta], [icte], [uzakta, icte], [mmi]]:
+		a.append(await v._gorunen_bos(Vector3(3, 0, 0), Vector3(0, 12, 0), Vector3.RIGHT, l))
+	_bak(a == [true, false, false, false], "gorunen ag denetimi: uzakta bos, icte dolu, ikisi dolu, cok ornekli dolu = %s" % [a])
+	# İş yükü: 80 bin üçgenli ağ
+	var buyuk := SphereMesh.new()
+	buyuk.radial_segments = 200
+	buyuk.rings = 200
+	var cok := PackedVector3Array()
+	cok.append_array(buyuk.get_faces())
+	var c := [false]
+	var t := Time.get_ticks_usec()
+	Gozcu._kesisir([[cok, PackedVector3Array([Vector3(-3, 5, 0), Vector3(3, -0.1, 9)])]], c)
+	_yaz("KULE ag taramasi %d ucgen: %.1f ms (is parcaciginda)" % [cok.size() / 3, (Time.get_ticks_usec() - t) / 1000.0])
+	for n: Node in [icte, uzakta, mmi, v]:
+		n.queue_free()
+	await _bekle(4)
+
+
+func _yeni(ip := false) -> void:
 	var kap := Node3D.new()
 	add_child(kap)
 	_kap = kap
@@ -408,8 +461,33 @@ func _yeni() -> void:
 		add_child(v)
 		v.global_position = k["tepe"]
 		v._basla()
+		if ip:
+			await _ip_dene(v)
+			continue
 		await _dene(v, [k["dip"]] + k["yol"])
 	await _sil(kap)
+
+
+## Halattan iniş: saman araması atlanır, halat yeri elle aranır
+func _ip_dene(v: Node3D) -> void:
+	var y := String(v.yer)
+	v._araniyor = true               # kendi araması başlamasın
+	v._otur()
+	v._oyuncu()
+	var b: Dictionary = await v._ip_ara(v.kayit["tepe"])
+	v._araniyor = false
+	if b.is_empty():
+		_yaz("KULE bilgi  %s halat yeri yok" % y)
+		return
+	v.inis = b
+	v.kenar = b["kenar"]
+	v._ip_kur()
+	v.done = true
+	player.frozen = false
+	_yaz("KULE halat %s ust=%s alt=%s" % [y, b["kenar"], b["yer"]])
+	player.global_position = (b["kenar"] as Vector3) + Vector3(0, 0.1, 0)
+	await _bekle(20)
+	await _inis(v)
 
 
 func _tut(ad: String, p: Vector3) -> Node3D:

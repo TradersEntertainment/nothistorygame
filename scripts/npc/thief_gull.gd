@@ -12,6 +12,14 @@ var paper: Node3D
 var _wings: Array = []
 var _head: Node3D
 var _t := 0.0
+# Havada dönme (don): halka tünekten geçer, merkezi verilen yanda; fly_to çağrılınca biter
+const DON_R := 3.0
+const DON_YUK := 3.4
+var _don := false
+var _don_t := 0.0
+var _don_a := 0.0
+var _don_yer := Vector3.ZERO
+var _don_kol := Vector3.ZERO
 
 
 func _ready() -> void:
@@ -35,6 +43,10 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _don:
+		_don_adim(delta)
+	else:
+		rotation.z = lerpf(rotation.z, 0.0, 1.0 - exp(-6.0 * delta))
 	for w in _wings:
 		var pv: Node3D = w[0]
 		if flying:
@@ -50,8 +62,34 @@ func _process(delta: float) -> void:
 		_head.rotation.x = 0.5 if fmod(_t, 3.1) < 0.25 else 0.0
 
 
+## Tünekten kalkar, bakan'ın bulunduğu yanda başının üstünde döner; fly_to çağrılana dek sürer.
+func don(bakan: Vector3) -> void:
+	var yan := Vector3(bakan.x - global_position.x, 0, bakan.z - global_position.z)
+	if yan.length() < 0.1:
+		yan = global_transform.basis.x * Vector3(1, 0, 1)
+	_don_kol = -yan.normalized() * DON_R
+	_don_yer = global_position
+	_don_t = 0.0
+	_don_a = 0.0
+	_don = true
+	flying = true
+	Audio.sfx("whoosh_fly", -14.0, 1.6)
+
+
+func _don_adim(delta: float) -> void:
+	_don_t += delta
+	_don_a += delta * 1.9 * minf(_don_t / 0.6, 1.0)
+	var kol := _don_kol.rotated(Vector3.UP, _don_a)
+	global_position = _don_yer - _don_kol + kol + Vector3.UP * DON_YUK * smoothstep(0.0, 1.5, _don_t)
+	var ileri := Vector3.UP.cross(kol)
+	var k := 1.0 - exp(-7.0 * delta)
+	rotation.y = lerp_angle(rotation.y, atan2(ileri.x, ileri.z), k)
+	rotation.z = lerpf(rotation.z, -0.35, k)      # dönüşün içine yatar
+
+
 ## Bir tüneğe kavisli uçuş (tepe noktası en az 3 m yukarıda). Süre uzaklıkla artar.
 func fly_to(target: Vector3, speed := 7.0) -> void:
+	_don = false
 	flying = true
 	Audio.sfx("whoosh_fly", -14.0, 1.6)
 	var from := global_position

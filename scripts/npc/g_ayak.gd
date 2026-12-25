@@ -243,6 +243,9 @@ var _ara := 0.0
 var _son_adim := -1
 static var _isbek44 := not OS.has_environment("GDERI_ISBEK0")
 const IS_BEKLE := 0.8       # sn (bir vuruştan uzun)
+## BOŞUNA ADIM: ayak zaten evindeyken bacağın erimi için istenen adım aynı yere basıyor, erim yine aşılıyor, işçi saniyede iki üç kez
+## yerinde adım atıp kalçasını sallıyordu (testere, süpürge, kürek: 30 sn'de 35-89 adım). Evindeki ayak basılı kalır
+static var _bosuna44 := not OS.has_environment("GDERI_BOSUNA0")
 var _is_bek := 0.0
 var _isb_son := false
 var _lp := Vector3.INF
@@ -2267,7 +2270,9 @@ func _dur(dt: float, H: Array, HQ: Array, duz_y: float, kalca: Array, erim: floa
 			if kalan != Vector3.ZERO and hata >= 1.0 and hata < SON_TOL and aci < ADIM_ACI and (Vector3((p_bas[s] as Vector3).x - h.x, 0.0, (p_bas[s] as Vector3).z - h.z)).dot(kalan) > 0.0:
 				tol[s] = SON_TOL      # son adımın biraz ötesine basmış öndeki ayak yerinde kalır (geri çekilmez)
 			tl = tol[s]
-			if _xz(T, (kalca[s] as Vector3) + _pt.basis * kalan) > float(boy[s]) * DURUS_HD or (kalan == Vector3.ZERO and float(ik_hata[s]) > 0.03 * _ks):
+			var bosuna: bool = _bosuna44 and kalan == Vector3.ZERO and not ilerliyor and dk == 0.0 and absf(yaw_hiz) < 0.3 \
+					and aci < ADIM_ACI and hata < (0.95 if _isb_son else 0.4)
+			if not bosuna and (_xz(T, (kalca[s] as Vector3) + _pt.basis * kalan) > float(boy[s]) * DURUS_HD or (kalan == Vector3.ZERO and float(ik_hata[s]) > 0.03 * _ks)):
 				hata = maxf(hata, 2.0)
 			elif hata >= 1.0:
 				hata = hata / tl if hata < tl else hata

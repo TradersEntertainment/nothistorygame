@@ -861,6 +861,10 @@ func _goge_bakanlar(ac: bool) -> void:
 	for i in groups.size():
 		for k in (groups[i] as Array).size():
 			var s: Person = groups[i][k]
+			# Ayağa kalkan, kütükle alevin arasında kalıp ateşi örtüyordu (kör oylama 3): ateşin yanına, kütüğün dışına çıkar
+			var arka: float = [PI * 0.5, 0.0, PI * 0.75][i]
+			var a: float = arka + ([-0.72, 2.4][k] if ac else (1.32 if k == 1 else -1.32))
+			s.position = _gy((FIRES[i] as Vector3) + Vector3(cos(a), 0, sin(a)) * ([2.35, 2.05][k] if ac else 1.3))
 			if ac:
 				var d := (moon.global_position - s.global_position) * Vector3(1, 0, 1)
 				_turn(s, s.position + d.normalized() * 5.0)

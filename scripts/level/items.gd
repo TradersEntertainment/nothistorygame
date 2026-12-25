@@ -88,11 +88,17 @@ static func comment_key(id: String) -> String:
 ## G28: yeni karakter modelleri açıkken (GDeri.acik) Tripo modeli eski eşyanın kutusuna oturtulmuş olarak döner
 ## (EsyaModel); kök adı, kökeni, eksenleri ve boyu aynı, kökte "esya_tur" metası (katalog adı). Kapalıyken bugünkü yol.
 static func build(id: String) -> Node3D:
-	if EsyaModel.acik():
-		var g := EsyaModel.esya(id)
-		if g:
-			return g
-	return prosedurel(id)
+	var g: Node3D = EsyaModel.esya(id) if EsyaModel.acik() else null
+	if g == null:
+		g = prosedurel(id)
+	# Kişinin elinde: gövdesinden/sapından sarılanlar (Kavrama.TABLO) ve dolu gövdeli kutular (avuç tabanın altında)
+	if TUTUS.has(id):
+		g.set_meta("kavra", TUTUS[id])
+	elif id in ["cube", "chickpeas"]:
+		g.set_meta("dolu_taban", true)
+	return g
+
+const TUTUS := {"thermos": "termos", "cologne": "kolonya", "selfie": "cubuk"}
 
 
 ## Bugünkü (prosedürel) eşya. EsyaModel modelin oturacağı kutuyu bundan ölçer.
@@ -138,7 +144,6 @@ static func prosedurel(id: String) -> Node3D:
 		"thermos":
 			Props.cyl(n, 0.08, 0.4, Vector3(0, 0.2, 0), Color("b8322b"), Vector3.ZERO, 10)
 			Props.cyl(n, 0.085, 0.08, Vector3(0, 0.44, 0), Color("9aa0a8"), Vector3.ZERO, 10)
-			n.set_meta("kavra", "termos")      # kişinin elinde gövdesinden sarılır (Kavrama.TABLO)
 		"selfie":
 			Props.cyl(n, 0.015, 0.8, Vector3(0, 0.02, 0), Color("8a8f99"), Vector3(0, 0, 90), 6)
 			Props.box(n, Vector3(0.05, 0.08, 0.1), Vector3(0.42, 0.03, 0), Color("2b2f3a"))

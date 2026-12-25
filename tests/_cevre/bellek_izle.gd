@@ -38,6 +38,10 @@ func _ready() -> void:
 	_satir("bos")
 	if _a.has("sondaj"):
 		await _sondaj()
+	if _a.has("sondaj2"):
+		await _sondaj2()
+	if _a.has("sondaj3"):
+		await _sondaj3()
 	if _a.has("izle"):
 		await _izle(_a["izle"])
 	if _a.has("zincir"):
@@ -92,6 +96,7 @@ func _zincir(bl: PackedStringArray) -> void:
 		while Time.get_ticks_msec() < son:
 			await _bekle(10.0)
 			_satir("dur " + b)
+		_golge_say(b)
 		get_tree().unload_current_scene()
 		for k in 20:
 			await get_tree().process_frame
@@ -142,6 +147,151 @@ func _sondaj() -> void:
 		t.clear()
 		await _bekle(4.0)
 		_satir("sondaj silindi")
+
+
+## Sürücü payı 2: köşe tamponu, geri okuma, gölgelendirici, gölge haritası; her adımda bolge.py adres haritasını alır
+func _sondaj2() -> void:
+	var kap := Node3D.new()
+	get_tree().root.add_child(kap)
+	var kam := Camera3D.new()
+	kap.add_child(kam)
+	kam.position = Vector3(0, 0, 12)
+	kam.current = true
+	await _bekle(6.0)
+	_satir("s2 bos")
+	var sm := SphereMesh.new()
+	sm.radial_segments = 200
+	sm.rings = 200
+	var arr := sm.get_mesh_arrays()
+	var aglar: Array = []
+	for i in 100:
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		aglar.append(am)
+	await _bekle(6.0)
+	_satir("s2 100 ag (cizilmedi) kose=%d" % (arr[0] as PackedVector3Array).size())
+	for i in 100:
+		var mi := MeshInstance3D.new()
+		mi.mesh = aglar[i]
+		mi.position = Vector3(i % 10 - 5, i / 10 - 5, 0)
+		kap.add_child(mi)
+	await _bekle(6.0)
+	_satir("s2 100 ag (cizildi)")
+	for am: ArrayMesh in aglar:
+		am.surface_get_arrays(0)
+	await _bekle(6.0)
+	_satir("s2 100 ag geri okundu")
+	var ml: Array = []
+	for i in 100:
+		var sh := Shader.new()
+		sh.code = "shader_type spatial;\nuniform float a = %d.0;\nvoid fragment() { ALBEDO = vec3(sin(a * UV.x * %d.0), UV.y, a * 0.01); ROUGHNESS = 0.%d; }" % [i, i + 1, i + 1]
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		ml.append(m)
+		(kap.get_child(i + 1) as MeshInstance3D).material_override = m
+		await get_tree().process_frame
+	await _bekle(6.0)
+	_satir("s2 100 golgelendirici (isiksiz)")
+	for i in 6:
+		var o := OmniLight3D.new()
+		o.position = Vector3(i - 3, 0, 3)
+		o.omni_range = 30.0
+		o.shadow_enabled = i < 3
+		kap.add_child(o)
+	var g := DirectionalLight3D.new()
+	g.shadow_enabled = true
+	kap.add_child(g)
+	await _bekle(6.0)
+	_satir("s2 100 golgelendirici (isikli ve golgeli cesit)")
+	kap.free()
+	ml.clear()
+	aglar.clear()
+	await _bekle(6.0)
+	_satir("s2 silindi")
+
+
+## Silinen gölgelendiricinin sürücüdeki yeri yeniden kullanılıyor mu: her turda 40 yeni kod çizilir, silinir; son iki tur ilk
+## turun kodları (disk önbelleğinden), son tur aynı kodu 40 ayrı Shader'la kurar
+func _sondaj3() -> void:
+	var tuz := Time.get_ticks_usec() + int(Time.get_unix_time_from_system())
+	await _bekle(6.0)
+	_satir("s3 bos")
+	var sakli: Array = []      # hiç çizilmeyen gölgelendirici (Isik'in yerine eşini koyduğu özgünler gibi) yer tutuyor mu
+	for i in 40:
+		var sh := Shader.new()
+		sh.code = "shader_type spatial;\nuniform float a = 1.0;\nvoid fragment() { ALBEDO = vec3(cos(a * UV.x * %d.0), UV.y, a * 0.01); EMISSION = vec3(%d.0) * 0.0000002; }" % [i + 1, tuz % 1000000]
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		sakli.append(m)
+		await get_tree().process_frame
+	await _bekle(7.0)
+	_satir("s3 40 cizilmeyen")
+	sakli.clear()
+	for tur in 7:
+		var kap := Node3D.new()
+		get_tree().root.add_child(kap)
+		var kam := Camera3D.new()
+		kap.add_child(kam)
+		kam.position = Vector3(0, 0, 12)
+		kam.current = true
+		var bm := BoxMesh.new()
+		for i in 40:
+			var no: int = tur * 40 + i if tur < 4 else (i if tur < 6 else 0)
+			var sh := Shader.new()
+			sh.code = "shader_type spatial;\nuniform float a = 1.0;\nvoid fragment() { ALBEDO = vec3(sin(a * UV.x * %d.0), UV.y, a * 0.01); ROUGHNESS = %d.0 * 0.001; EMISSION = vec3(%d.0) * 0.0000001; }" % [no + 1, no, tuz % 1000000]
+			var m := ShaderMaterial.new()
+			m.shader = sh
+			var mi := MeshInstance3D.new()
+			mi.mesh = bm
+			mi.material_override = m
+			mi.position = Vector3(i % 10 - 5, i / 10 - 5, 0)
+			kap.add_child(mi)
+			await get_tree().process_frame
+		await _bekle(7.0)
+		_satir("s3 tur%d dolu" % tur)
+		kap.free()
+		await _bekle(7.0)
+		_satir("s3 tur%d silindi" % tur)
+
+
+## Açık bölümde kaç gölgelendirici var, kaçı aynı kodun ayrı kopyası
+func _golge_say(b: String) -> void:
+	var ik: Node = load("res://scripts/level/isik.gd").ornek
+	if ik == null:
+		return
+	var kodlar := {}      # kod özeti → [adet, ilk satırları]
+	var n := 0
+	for sid: int in ik._yamali:
+		var sh := instance_from_id(sid) as Shader if is_instance_id_valid(sid) else null
+		if sh == null:
+			continue
+		n += 1
+		var h := sh.code.hash()
+		if not kodlar.has(h):
+			kodlar[h] = [0, sh.resource_path + " " + sh.code.replace("shader_type spatial;", "").strip_edges().left(150).replace("\n", "|")]
+		kodlar[h][0] += 1
+	var std := {}
+	var stdn := 0
+	var olu := 0
+	for id: int in ik._bitti:
+		if not is_instance_id_valid(id):
+			olu += 1
+			continue
+		var m := instance_from_id(id) as BaseMaterial3D
+		if m == null:
+			continue
+		stdn += 1
+		var k := ""
+		for p in m.get_property_list():
+			if p["usage"] & PROPERTY_USAGE_STORAGE and p["type"] in [TYPE_BOOL, TYPE_INT] and not p["name"] in ["render_priority", "resource_local_to_scene", "metallic_texture_channel", "uv1_offset"]:
+				k += str(int(m.get(p["name"]))) + "."
+		std[k] = int(std.get(k, 0)) + 1
+	_yaz("BLK GOLGE %s ozgun_shader=%d ayri_kod=%d | std_malzeme=%d std_cesit=%d | esler: kod=%d es=%d cikan=%d yamali=%d bitti=%d olu=%d %s" % [b, n, kodlar.size(), stdn, std.size(),
+		ik._kod.size(), ik._es.size(), ik._cikan.size(), ik._yamali.size(), ik._bitti.size(), olu, ik.sayac])
+	var l: Array = kodlar.values()
+	l.sort_custom(func(x: Array, z: Array) -> bool: return x[0] > z[0])
+	for i in mini(25, l.size()):
+		_yaz("BLK   x%d %s" % l[i])
 
 
 func _bekle(sn: float) -> void:
@@ -326,7 +476,7 @@ func _nesne(o: Variant, der: int) -> int:
 	if o is Image:
 		return o.get_data_size()
 	if o is ImageTexture:
-		return int(o.get_width() * o.get_height() * _bpp(o.get_format()) * (1.33 if o.has_mipmaps() else 1.0)) if o.has_method("get_format") else o.get_width() * o.get_height() * 4
+		return int(o.get_width() * o.get_height() * _bpp(o.get_format()) * 1.33) if o.has_method("get_format") else o.get_width() * o.get_height() * 4
 	if o is CompressedTexture2D:
 		return int(o.get_width() * o.get_height() * 1.33)
 	if o is ViewportTexture:

@@ -971,6 +971,7 @@ static func _bit(l: Array) -> Vector4i:
 static func _ekle(kok: Node3D, ad: String, m: Mesh, mt: Material, t: Transform3D) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = "S_" + ad
+	mi.set_meta("parca", ad)      # aynı addan ikincisinin düğüm adını motor değiştirir: arayan bu ime bakar
 	mi.mesh = m
 	mi.material_override = mt
 	mi.layers = KATMAN

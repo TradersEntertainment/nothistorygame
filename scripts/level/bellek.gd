@@ -73,6 +73,9 @@ static func supur() -> Array:
 		n += bu
 		if bu == 0:
 			break
+	var isik: Node = load("res://scripts/level/isik.gd").ornek
+	if isik != null:
+		n += isik.supur()
 	return [n, (Time.get_ticks_usec() - t0) / 1000]
 
 

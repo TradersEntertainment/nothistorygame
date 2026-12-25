@@ -68,7 +68,7 @@ static func silindir(ag, a: Vector3, b: Vector3, r0: float, r1: float, renk: Col
 			ag.n.append(d)
 			ag.c.append(renk)
 			ag.u.append(Vector2(float(i) / seg * 0.6, j * a.distance_to(b) / 1.3))
-	ag.izgara(ilk, 2, seg + 1, true)
+	ag.izgara(ilk, 2, seg + 1, false)      # ön yüz dışarı (tersti: ışık alttan vuruyor gibiydi)
 	for s in 2:
 		var m := a if s == 0 else b
 		var nn := -y if s == 0 else y
@@ -159,6 +159,7 @@ static func fener(parent: Node3D, pos: Vector3, r := 0.14, yanik := true, hale :
 		_cam_ag = cg.bitir()
 	var g := Node3D.new()
 	g.name = "Fener"
+	g.set_meta("asili_fener", true)      # Night.mesaleler gündüz söndürür
 	g.position = pos
 	parent.add_child(g)
 	var d1 := MeshInstance3D.new()
@@ -1564,20 +1565,22 @@ uniform sampler2DArray zemin_renk : filter_linear_mipmap_anisotropic, repeat_ena
 uniform float zemin_var = 0.0;
 varying vec3 wp;
 varying vec3 wn;
+varying float vy;
 float h1(vec2 p) { p = fract(p * vec2(0.1031, 0.1130)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
 float gur(vec2 p) {
 	vec2 i = floor(p), f = fract(p);
 	f = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y);
 }
-vec3 zem(float kat, vec3 ort, float olcek, float k) {      // dokunun rengi değil oranı: boya paletten gelir
-	vec3 a = texture(zemin_renk, vec3(wp.xz / olcek, kat)).rgb;
-	vec3 b = texture(zemin_renk, vec3(vec2(wp.x * 0.8 - wp.z * 0.6, wp.x * 0.6 + wp.z * 0.8) / (olcek * 1.37) + 0.29, kat)).rgb;
+vec3 zem(vec2 g, float kat, vec3 ort, float olcek, float k) {      // dokunun rengi değil oranı: boya paletten gelir
+	vec3 a = texture(zemin_renk, vec3(g / olcek, kat)).rgb;
+	vec3 b = texture(zemin_renk, vec3(vec2(g.x * 0.8 - g.y * 0.6, g.x * 0.6 + g.y * 0.8) / (olcek * 1.37) + 0.29, kat)).rgb;
 	return pow(clamp(mix(a, b, k) / ort, vec3(0.25), vec3(2.0)), vec3(2.0));
 }
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize(mat3(MODEL_MATRIX) * NORMAL);
+	vy = VERTEX.y;
 }
 void fragment() {
 	vec3 c = COLOR.rgb;
@@ -1596,14 +1599,18 @@ void fragment() {
 	} else if (ay < 0.42) {
 		vec2 y = normalize(wn.xz + vec2(1e-4, 0.0));
 		float u = dot(wp.xz, vec2(-y.y, y.x));
-		float sr = floor(wp.y / 0.42);
-		float uu = u / 0.95 + 0.5 * mod(sr, 2.0) + 0.25 * h1(vec2(sr, 3.0));
-		vec2 ic = vec2(fract(uu) * 0.95, fract(wp.y / 0.42) * 0.42);
-		float kn = min(min(ic.x, 0.95 - ic.x), min(ic.y, 0.42 - ic.y));
+		// elle yontulmuş taş: sıralar hafif dalgalı, taş boyu sıradan sıraya değişir (cetvelle çizilmiş siyah derz oyuncak tuğla gibiydi)
+		float hy = wp.y + (gur(vec2(u * 0.8, wp.y * 0.9)) - 0.5) * 0.09;
+		float sr = floor(hy / 0.42);
+		float en = 0.62 + 0.55 * h1(vec2(sr, 9.0));
+		float uu = (u + (gur(vec2(u * 1.7, wp.y * 2.6) + 9.0) - 0.5) * 0.1) / en + 0.5 * mod(sr, 2.0) + 0.25 * h1(vec2(sr, 3.0));
+		vec2 ic = vec2(fract(uu) * en, fract(hy / 0.42) * 0.42);
+		float kn = min(min(ic.x, en - ic.x), min(ic.y, 0.42 - ic.y));
 		float t = h1(vec2(floor(uu), sr));
 		c *= mix(1.0, 0.74 + 0.42 * t, yakin) * (0.78 + 0.4 * gur(vec2(u, wp.y) * 2.6));
-		c *= mix(0.9, mix(0.45, 1.0, smoothstep(0.008, 0.045, kn + 0.012 * gur(vec2(u, wp.y) * 9.0))), yakin);
-		c = mix(c, vec3(0.055, 0.075, 0.03), 0.6 * smoothstep(0.52, 0.8, gur(vec2(u * 0.8, wp.y * 0.5) + 7.0)));
+		c *= mix(1.0, 0.8 + 0.4 * (gur(vec2(u, wp.y) * 13.0) * 0.6 + gur(vec2(u, wp.y) * 37.0) * 0.4), yakin);
+		c *= mix(0.92, mix(0.6, 1.0, smoothstep(0.004, 0.04, kn + 0.022 * (gur(vec2(u, wp.y) * 9.0) - 0.4))), yakin);
+		c = mix(c, vec3(0.055, 0.075, 0.03), 0.42 * smoothstep(0.52, 0.8, gur(vec2(u * 0.8, wp.y * 0.5) + 7.0)));
 		// koyu istinat ve rıhtım taşı gölgede kapkara levha gibi duruyordu (arkasındaki sur açık): koyu renk yukarı çekilir
 		c *= mix(1.75, 1.0, smoothstep(0.12, 0.42, dot(COLOR.rgb, vec3(0.3, 0.59, 0.11))));
 	} else {
@@ -1619,8 +1626,10 @@ void fragment() {
 		if (zemin_var > 0.5) {
 			float kr = smoothstep(0.41, 0.59, gur(wp.xz * 0.23 + 5.0));
 			float ck = smoothstep(0.56, 0.72, gur(wp.xz * 0.42 + 11.0)) * (1.0 - ot);
-			vec3 dt = mix(zem(2.0, vec3(0.532, 0.375, 0.223), 3.5, kr), zem(1.0, vec3(0.643, 0.534, 0.246), 3.0, kr), ot);
-			vec3 dc = zem(4.0, vec3(0.573, 0.533, 0.479), 2.2, kr);
+			// dik yamaçta doku yamaç boyunca açılır (yukarıdan serilince uzayıp bulanık çizgiler oluyordu)
+			vec2 g = wp.xz - normalize(wn.xz + vec2(1e-5, 0.0)) * vy * sqrt((1.0 - ay) / (1.0 + ay));
+			vec3 dt = mix(zem(g, 2.0, vec3(0.532, 0.375, 0.223), 3.5, kr), zem(g, 1.0, vec3(0.643, 0.534, 0.246), 3.0, kr), ot);
+			vec3 dc = zem(g, 4.0, vec3(0.573, 0.533, 0.479), 2.2, kr);
 			c = mix(c, vec3(0.25, 0.225, 0.18), ck * 0.45) * mix(vec3(1.0), mix(dt, dc, ck), 0.8);
 		} else {
 			c = mix(c, vec3(0.36, 0.33, 0.27), yakin * 0.7 * step(0.80, gur(wp.xz * 5.2 + 11.0)) * (1.0 - ot));

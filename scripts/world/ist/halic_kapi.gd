@@ -89,10 +89,9 @@ static func build(host: Node3D, k: float, lod: int, which: String) -> void:
 	else:
 		# Fener (Phanarion): sağ kulenin tepesinde ışık ocağı; kapı yanında iki büyük fener
 		K.blk(root, Vector3(1.2, 1.4, 1.2), Vector3(gw * 0.5 + TW * 0.5, H + 0.7, 0.0), Color("4a4a4a"), "ashlar")
-		Flame.add(root, Vector3(gw * 0.5 + TW * 0.5, H + 1.4, 0.0), 0.55, 1.1)
+		K.gece_alevi(root, Vector3(gw * 0.5 + TW * 0.5, H + 1.4, 0.0), 0.55, 1.1)      # işaret ocağı gündüz yanmaz
 	for s in [-1.0, 1.0]:
-		Props.box(root, Vector3(0.3, 0.2, 0.3), Vector3(s * (gw * 0.5 + 0.5), 3.4, -TD * 0.5 - 0.2), Color("5e4e3e"))
-		Flame.add(root, Vector3(s * (gw * 0.5 + 0.5), 3.55, -TD * 0.5 - 0.2), 0.2, 0.36)
+		K.duvar_mesalesi(root, Vector3(s * (gw * 0.5 + 0.5), 3.5, -TD * 0.5), -1.0, 0.2, 0.36)
 	# Bayrak
 	Props.cyl(root, 0.06, 4.0, Vector3(-hw + 0.8, H + 2.0, -TD * 0.5 + 1.0), Color("3a2a1a"), Vector3.ZERO, 6)
 	Props.box(root, Vector3(1.4, 0.9, 0.04), Vector3(-hw + 1.5, H + 3.4, -TD * 0.5 + 1.0), Color("a82a2a"))

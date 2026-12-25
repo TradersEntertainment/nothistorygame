@@ -2532,14 +2532,15 @@ func _build_chain_and_boat() -> void:
 	# Kayık ve kayıkçı
 	boat = Node3D.new()
 	add_child(boat)
-	boat.add_child(LowPoly.hull([
+	var ks := [
 		{"z": -2.8, "w": 0.05, "top": 0.75, "bottom": 0.35},
 		{"z": -1.8, "w": 0.6, "top": 0.55, "bottom": -0.05},
 		{"z": 0.5, "w": 0.75, "top": 0.5, "bottom": -0.1},
 		{"z": 2.0, "w": 0.6, "top": 0.55, "bottom": -0.05},
 		{"z": 2.6, "w": 0.35, "top": 0.7, "bottom": 0.2},
-	], Color("6b4428"), Color("2f5fa8"), 0.4))
-	Props.box(boat, Vector3(1.1, 0.06, 0.3), Vector3(0, 0.4, 0.6), Color("a07a4e"))
+	]
+	boat.add_child(LowPoly.hull(ks, Color("6b4428"), Color("2f5fa8"), 0.4))
+	MUTFAK.kalaslar(boat, Kit.kayik_tahta(ks, 0.14, [[0.55, 0.42], [-1.1, 0.42]]))      # döşemesi yoktu: içinden deniz görünüyordu
 	# Omurga: sualtından bakınca kayığın altı düz koyu bir yamuk levha gibi görünüyordu (tur 3)
 	Props.box(boat, Vector3(0.09, 0.12, 4.4), Vector3(0, -0.14, -0.05), Color("3e2614"))
 	var rower := Soldier.new(Color("c98a3a"), "stand", "turban")

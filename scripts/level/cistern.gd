@@ -491,6 +491,16 @@ varying vec3 wn;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float n2(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(h(i), h(i + vec2(1, 0)), u.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), u.x), u.y); }
+// Kostik ağı: dalgaların topladığı ışık göze göze örülür, düğüm yerlerinde parlar (eskiden gürültünün eş yükselti çizgisiydi, tavanda şimşek gibi duruyordu)
+float hucre(vec2 p, float t) {
+	vec2 i = floor(p); vec2 f = p - i; float d = 9.0;
+	for (int y = -1; y <= 1; y++) { for (int x = -1; x <= 1; x++) {
+		vec2 g = vec2(float(x), float(y)); float a = h(i + g) * 6.2832;
+		vec2 r = g + 0.5 + 0.42 * vec2(sin(t + a), cos(t * 0.8 + a * 1.7)) - f;
+		d = min(d, dot(r, r));
+	} }
+	return sqrt(d);
+}
 void vertex() {
 	wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wn = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
@@ -537,12 +547,10 @@ void fragment() {
 	col = mix(col, vec3(0.14, 0.2, 0.13), algae * 0.85);
 	// Suyun tavana vuran kıpırtılı yansıması (kostik): ışığın vurduğu yerde dalgalanır
 	if (vault > 0.5 && reflected < 0.5) {
-		vec2 q = wp.xz * 1.1;
-		float c1 = n2(q + vec2(TIME * 0.35, TIME * 0.21));
-		float c2 = n2(q * 1.7 - vec2(TIME * 0.27, -TIME * 0.31));
-		float c = 1.0 - abs(c1 - c2) * 3.0;
-		c = pow(clamp(c, 0.0, 1.0), 5.0);
-		col *= 1.0 + c * 0.8 * caustic;
+		vec2 q = wp.xz + 0.35 * vec2(n2(wp.xz * 0.9 + TIME * 0.2), n2(wp.xz * 0.9 + 7.0 - TIME * 0.17));
+		float c = min(hucre(q * 1.5, TIME * 0.9), hucre(q * 2.1 + 3.7, TIME * -0.7));
+		c = pow(clamp(c * 1.55, 0.0, 1.4), 3.2) * (0.35 + 0.9 * n2(wp.xz * 0.55 + TIME * 0.1));
+		col *= 1.0 + c * caustic * (1.0 - smoothstep(0.12, 0.5, length(fwidth(wp.xz))));
 	}
 	if (reflected > 0.5) {
 		col *= vec3(0.55, 0.66, 0.64);
@@ -1145,9 +1153,9 @@ func _build_cellar(c: Vector3, crown: float) -> void:
 	# duvar (yumuşak, kısık); döşemeye düşen ışık lekesi; kilerin ışıkları
 	var door := MeshInstance3D.new()
 	var dq := QuadMesh.new()
-	dq.size = Vector2(3.6, 2.8)
+	dq.size = Vector2(3.6, 4.0)      # altı eşiğin 1,45 m aşağısına iner: 2,8 m iken eşikle avlu arasında koyu bir boşluk görünüyordu
 	door.mesh = dq
-	door.position = Vector3(c.x, y0 + 1.15, c.z + hw + 0.9)      # kapıya yapışık küçük levhanın kenarından boşluk görünüyordu
+	door.position = Vector3(c.x, y0 + 0.55, c.z + hw + 0.9)      # kapıya yapışık küçük levhanın kenarından boşluk görünüyordu
 	door.rotation_degrees = Vector3(0, 180, 0)
 	var dsh := Shader.new()
 	dsh.code = """
@@ -1155,10 +1163,27 @@ shader_type spatial;
 render_mode unshaded, cull_disabled, fog_disabled;
 uniform float gun = 1.0;
 float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+float zarf(vec2 e) { return smoothstep(0.6, 0.3, abs(e.x - 2.2 - 0.35 * sin(e.y * 1.7)) - 0.075 * e.y); }
+// Yapraklar (x: örtü, y: ton): her göze kendi yönünde sivri bir yaprak, üsttekiler alttakileri örter. tur 0: asma, 1: saksı (orta, yarıçap)
+vec2 yapraklar(vec2 e, float sik, int tur, vec2 orta) {
+	vec2 p = e * sik; vec2 i = floor(p); vec2 f = p - i; vec2 r = vec2(0.0); float ust = -1.0;
+	for (int y = -1; y <= 1; y++) { for (int x = -1; x <= 1; x++) {
+		vec2 g = vec2(float(x), float(y)); float a = h(i + g); float b = h(i + g + 17.0);
+		vec2 m = g + 0.15 + 0.7 * vec2(a, b);
+		vec2 yer = (i + m) / sik;
+		float var_mi = tur == 0 ? zarf(yer) * 0.92 : step(length((yer - orta) * vec2(1.0, 0.85)), 0.25);
+		if (h(i + g + 41.0) > var_mi) { continue; }
+		float t = 6.28 * fract(a * 7.0 + b * 3.0);
+		vec2 d = mat2(vec2(cos(t), sin(t)), vec2(-sin(t), cos(t))) * (f - m);
+		float k = 1.0 - abs(d.x) * 1.35 - d.y * d.y * 4.6 / max(0.25, 1.0 - 0.9 * d.x);
+		if (k > 0.12 && b > ust) { ust = b; r = vec2(1.0, (0.35 + 0.65 * a) * mix(0.72, 1.0, smoothstep(0.0, 0.05, abs(d.y))) * mix(0.8, 1.0, smoothstep(0.12, 0.3, k))); }
+	} }
+	return r;
+}
 void fragment() {
 	// Metre: levha göze 2,7 m; avlu döşemesi, 9 m ötede komşunun evi (taş alt kat, tuğla kuşak, sıvalı üst kat, pencere), asma ve saksılar
 	float X = (UV.x - 0.5) * 3.6;
-	float Y = (1.0 - UV.y) * 2.8 - 0.25;
+	float Y = (1.0 - UV.y) * 4.0 - 1.45;
 	float uz = 4.32 / max(1.6 - Y, 0.05);
 	vec2 g = vec2(X * uz / 2.7 * 1.7, uz * 1.9);
 	g.x += 0.5 * mod(floor(g.y), 2.0) + 0.4 * h(vec2(floor(g.y), 3.0));
@@ -1185,16 +1210,24 @@ void fragment() {
 	ev = mix(ev, vec3(0.72, 0.62, 0.48), step(abs(kq.x), 0.66) * step(kq.y, 1.85));
 	ev = mix(ev, vec3(0.33, 0.21, 0.13) * (0.75 + 0.3 * step(0.12, fract(kq.x * 4.5))), step(abs(kq.x), 0.5) * step(kq.y, 1.7));
 	ev *= mix(0.62, 1.0, smoothstep(-0.12, 0.12, e.y * 0.55 + 1.35 - e.x * 0.6));      // komşu damın gölgesi
-	float yaprak = h(floor(e * 13.0)) * 0.5 + h(floor(e * 7.0 + 0.37)) * 0.5;
-	float asma = smoothstep(0.55, 0.35, abs(e.x - 2.2 - 0.35 * sin(e.y * 1.7)) - 0.25 * e.y * 0.3) * step(0.34, yaprak);
-	ev = mix(ev, mix(vec3(0.17, 0.27, 0.09), vec3(0.42, 0.52, 0.20), yaprak), asma);
+	ev *= 1.0 - 0.45 * zarf(e + vec2(0.06, 0.08));      // asmanın duvara gölgesi
+	float govde = abs(e.x - 2.2 - 0.35 * sin(e.y * 1.7) + 0.04 * sin(e.y * 9.0));
+	ev = mix(ev, vec3(0.27, 0.19, 0.12) * (0.8 + 0.4 * h(floor(e * vec2(40.0, 6.0)))), step(govde, 0.05));
+	vec2 yp = yapraklar(e, 7.3, 0, vec2(0.0));      // arkadaki gölgeli yapraklar
+	ev = mix(ev, mix(vec3(0.06, 0.10, 0.04), vec3(0.17, 0.25, 0.09), yp.y), yp.x);
+	yp = yapraklar(e, 5.5, 0, vec2(0.0));
+	ev = mix(ev, mix(vec3(0.13, 0.21, 0.07), vec3(0.40, 0.49, 0.19), yp.y), yp.x);
 	ev *= mix(0.55, 1.0, smoothstep(0.0, 0.3, e.y));
 	yer *= mix(0.6, 1.0, smoothstep(1.13, 1.04, Y));
 	vec3 col = mix(yer, ev, step(1.12, Y));
 	for (int k = 0; k < 3; k++) {      // duvar dibinde saksılar
 		vec2 q = e - vec2(-2.35 + float(k) * 0.55 + (k == 2 ? 2.5 : 0.0), -0.25);
 		col = mix(col, vec3(0.62, 0.34, 0.21) * (1.1 - 1.2 * abs(q.x + 0.05)), step(abs(q.x), 0.15 + 0.12 * q.y) * step(0.0, q.y) * step(q.y, 0.42));
-		col = mix(col, vec3(0.22, 0.36, 0.13) * (0.7 + 0.6 * h(floor(e * 16.0))), step(length((q - vec2(0.0, 0.62)) * vec2(1.0, 0.9)) + 0.09 * h(floor(e * 14.0)), 0.3));
+		if (abs(q.x) < 0.5 && q.y > 0.1 && q.y < 1.2) {
+			vec2 sy = yapraklar(e, 8.5, 1, e - q + vec2(0.0, 0.62));
+			col = mix(col, vec3(0.09, 0.14, 0.05), step(length((q - vec2(0.0, 0.6)) * vec2(1.0, 0.85)), 0.2));
+			col = mix(col, mix(vec3(0.13, 0.22, 0.07), vec3(0.36, 0.50, 0.20), sy.y), sy.x);
+		}
 	}
 	ALBEDO = col * mix(vec3(0.035, 0.045, 0.075), vec3(1.0), gun);
 }

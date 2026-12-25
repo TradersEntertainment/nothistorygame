@@ -36,6 +36,11 @@ var lights: Array[OmniLight3D] = []
 var tubes: Array[MeshInstance3D] = []
 var _t := 0.0
 var _kirpan := -1.0          # göz kırpan floresanın kuruluştaki gücü
+var _ortam: Environment
+var _gun := 0.0              # vitrinin dışı: 0 gece, 1 sabah 07:30
+var _gun_hedef := 0.0
+var _gun_boyali := 0.0
+var _sokak_mal: Array[ShaderMaterial] = []      # sokağın kendi göğünü ve pusunu hesaplayan malzemeleri
 
 
 func _ready() -> void:
@@ -52,8 +57,35 @@ func _ready() -> void:
 	_build_parts()
 
 
+## Saat ilerledikçe vitrinin dışı ağarır (k: 0 gece, 1 sabah). Yalnız gök, sokağın pusu ve uzaklık sisi değişir; ortam ışığı
+## aynı kalır, dükkânın loşluğu bozulmaz
+func gun_agar(k: float) -> void:
+	_gun_hedef = clampf(k, 0.0, 1.0)
+
+
+func _gun_boya() -> void:
+	_gun_boyali = _gun
+	_ortam.background_color = Color("0c1020").lerp(Color("8fa0b4"), _gun)
+	_ortam.fog_light_color = Color("1a2038").lerp(Color("3c4658"), _gun)
+	if _sokak_mal.is_empty():
+		var sk := get_node_or_null("Sokak8")
+		for q: Node in (sk.find_children("*", "GeometryInstance3D", true, false) if sk else []):
+			var m := (q as GeometryInstance3D).material_override as ShaderMaterial
+			if m != null and not m in _sokak_mal and m.shader != null and m.shader.code.contains("uniform vec3 gok_ust"):
+				_sokak_mal.append(m)
+	for m in _sokak_mal:      # ilk değerler gölgelendiricinin kendi gece değerleri
+		m.set_shader_parameter("gok_ust", Vector3(0.0105, 0.0165, 0.040).lerp(Vector3(0.17, 0.21, 0.28), _gun))
+		m.set_shader_parameter("pus", Vector3(0.034, 0.033, 0.043).lerp(Vector3(0.13, 0.145, 0.175), _gun))
+		m.set_shader_parameter("pus_yog", lerpf(0.011, 0.017, _gun))
+		m.set_shader_parameter("perde", Vector3(0.0016, 0.0017, 0.0025).lerp(Vector3(0.020, 0.024, 0.031), _gun))
+
+
 func _process(delta: float) -> void:
 	_t += delta
+	if _ortam != null and _gun != _gun_hedef:
+		_gun = move_toward(_gun, _gun_hedef, delta * 0.12)      # yakalanınca saat 10 dk atlar: gök sıçramasın
+		if absf(_gun - _gun_boyali) > 0.008 or _gun == _gun_hedef:
+			_gun_boya()
 	# Floresanlardan biri arada bir göz kırpar
 	if lights.size() > 2:
 		var on := fmod(_t, 5.3) > 0.18 and fmod(_t, 5.3) < 5.0 or fmod(_t, 5.3) > 5.12
@@ -83,6 +115,7 @@ func _build_env() -> void:
 	e.fog_density = 0.012
 	env.environment = e
 	add_child(env)
+	_ortam = e
 
 
 # ---------------------------------------------------------------- sokak
@@ -169,7 +202,7 @@ func _build_street() -> void:
 
 
 ## Zaman Bürosu'nun gri minibüsü (Bölüm 5'tekinin aynısı), projektörüyle.
-## Minibüs modelinin boyası, camları ve takma parçaları: minibus_boya / minibus_cam / minibus_parca (bulanık dokulu gövde, düz siyah cam
+## Minibüsün kasası, boyası ve takma parçaları: minibus_kasa / minibus_parca (bulanık dokulu gövde, düz siyah cam
 ## ve kütük gibi tampon yerine keskin boya, sokağın yansıması, plaka, kol, silecek, yağmur damlası)
 static var _van_mt: Dictionary = {}
 
@@ -188,7 +221,7 @@ static func _van_giydir(kok: Node3D, van: Node3D, tur := "") -> Transform3D:
 		xf = (d as Node3D).transform * xf
 		d = d.get_parent()
 	if not _van_mt.has("boya" + tur):
-		for k: Array in [["boya", preload("res://scripts/level/minibus_boya.gdshader")], ["cam", preload("res://scripts/level/minibus_cam.gdshader")]]:
+		for k: Array in [["boya", preload("res://scripts/level/minibus_kasa.gdshader")]]:
 			var m := ShaderMaterial.new()
 			m.shader = k[1]
 			m.set_shader_parameter("vn_gur", Dressing.siva_doku())
@@ -199,43 +232,13 @@ static func _van_giydir(kok: Node3D, van: Node3D, tur := "") -> Transform3D:
 				m.set_shader_parameter("vn_gok1", Color("c9d6de"))
 				m.set_shader_parameter("vn_gok2", Color("7fa3c4"))
 			_van_mt[k[0] + tur] = m
-	var es := mi.get_active_material(0) as BaseMaterial3D
-	if es != null and es.albedo_texture != null:
-		var by: ShaderMaterial = _van_mt["boya" + tur]
-		by.set_shader_parameter("vn_doku", es.albedo_texture)
+	# Modelin yalnız yeri ve ölçüsü kullanılır: kaba üçgenli gövdenin yerine pürüzsüz kasa (minibus_kasa)
+	var es := mi.get_active_material(0)
+	var by: ShaderMaterial = _van_mt["boya" + tur]
+	if es != null:
 		by.next_pass = es.next_pass
-		mi.set_surface_override_material(0, by)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var dort := func(q: Array, nn: Vector3, c: Color) -> void:
-		var ters: bool = ((q[1] as Vector3) - (q[0] as Vector3)).cross((q[2] as Vector3) - (q[0] as Vector3)).dot(nn) > 0.0
-		for i: int in ([0, 2, 1, 0, 3, 2] if ters else [0, 1, 2, 0, 2, 3]):
-			st.set_normal(nn)
-			st.set_color(c)
-			st.add_vertex(q[i])
-	var yz := func(x: float, y: float, pay: float) -> float: return 0.1768 + (0.18 - y) * 0.15 - maxf(x - 0.12, 0.0) * 0.05 + pay
-	for s: float in [-1.0, 1.0]:
-		var nn := Vector3(0, 0.15, s).normalized()
-		# arka yan cam (dışta, bütün açıklığı örter) ve ortasındaki sürgü çıtası
-		dort.call([Vector3(-0.421, 0.0545, s * yz.call(-0.42, 0.0545, 0.0016)), Vector3(0.0625, 0.0545, s * yz.call(0.06, 0.0545, 0.0016)), Vector3(0.0625, 0.1795, s * yz.call(0.06, 0.1795, 0.0016)), Vector3(-0.408, 0.1795, s * yz.call(-0.4, 0.1795, 0.0016))], nn, Color.WHITE)
-		for cx: float in [-0.056, -0.205]:
-			dort.call([Vector3(cx - 0.006, 0.0545, s * yz.call(cx, 0.0545, 0.0026)), Vector3(cx + 0.006, 0.0545, s * yz.call(cx, 0.0545, 0.0026)), Vector3(cx + 0.006, 0.1795, s * yz.call(cx, 0.1795, 0.0026)), Vector3(cx - 0.006, 0.1795, s * yz.call(cx, 0.1795, 0.0026))], nn, Color(0.25, 0.25, 0.25))
-		# ön kapı camı: çerçevenin içinde
-		dort.call([Vector3(0.132, 0.058, s * yz.call(0.132, 0.058, -0.003)), Vector3(0.303, 0.058, s * yz.call(0.303, 0.058, -0.003)), Vector3(0.245, 0.183, s * yz.call(0.245, 0.183, -0.003)), Vector3(0.124, 0.183, s * yz.call(0.124, 0.183, -0.003))], nn, Color.WHITE)
-	# ön cam: ortası bombeli
-	var on := func(y: float, z: float) -> Vector3: return Vector3(0.267 + (0.19 - y) * 0.80 - 0.30 * z * z, y, z)
-	for k in 6:
-		var a := -1.0 + k / 3.0
-		var b := a + 1.0 / 3.0
-		dort.call([on.call(0.064, a * 0.166), on.call(0.064, b * 0.166), on.call(0.193, b * 0.151), on.call(0.193, a * 0.151)], Vector3(0.78, 0.62, (a + b) * 0.09).normalized(), Color.WHITE)
-	var cm := MeshInstance3D.new()
-	cm.name = "VanCam"
-	cm.mesh = st.commit()
-	cm.material_override = _van_mt["cam" + tur]
-	cm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	cm.set_meta("no_walk", true)
-	cm.set_meta("no_bake", true)
-	mi.add_child(cm)
+	mi.mesh = preload("res://scripts/level/minibus_kasa.gd").ag()
+	mi.set_surface_override_material(0, by)
 	return xf
 
 
@@ -250,7 +253,7 @@ static func servis_minibusu(parent: Node3D) -> Vector3:
 		return Vector3.ZERO
 	var vx := _van_giydir(vm, van, "_servis")
 	preload("res://scripts/level/minibus_parca.gd").tak(van, vx, "34 SRV 26")
-	return van.transform * (vx * Vector3(-0.4870, 0.1400, 0.0))
+	return van.transform * (vx * Vector3(preload("res://scripts/level/minibus_kasa.gd").arka_x(0.1400, 0.0) - 0.0015, 0.1400, 0.0))
 
 
 static func build_van(parent: Node3D, pos: Vector3, rot_y: float) -> Node3D:
@@ -267,8 +270,9 @@ static func build_van(parent: Node3D, pos: Vector3, rot_y: float) -> Node3D:
 			# G26b: yazı camın değil kasanın gövde panelinin üstünde (DÜZELTME 22). Yer model ölçüsünden: yazı kasanın 12 cm açığında duruyor,
 			# başı arka çamurluğun üstüne biniyordu; şimdi iki tekerlek arasındaki düz sacda
 			for y: Array in [["UI_SIGN8_VAN", -0.0625, 0.2102, 40, "18233c", 1.30], ["UI_SIGN8_VAN_SUB", -0.0985, 0.2098, 22, "0b1120", 1.10]]:
-				var a: Vector3 = vx * Vector3(-0.004, y[1], y[2] + 0.0008)
-				var b: Vector3 = vx * Vector3(-0.004, y[1], -float(y[2]) - 0.0008)
+				var yz: float = preload("res://scripts/level/minibus_kasa.gd").yan_z(-0.004, y[1]) + 0.0012
+				var a: Vector3 = vx * Vector3(-0.004, y[1], yz)
+				var b: Vector3 = vx * Vector3(-0.004, y[1], -yz)
 				var yp := a if signf(a.x) == signf(side) else b
 				Props.label(van, TranslationServer.translate(y[0]), yp, y[3], Color(String(y[4])), Vector3(0, 90 * side, 0), y[5]).double_sided = false
 		var colm := Props.solid(van, Vector3(1.9, 2.0, 5.4), Vector3(0, 1.0, 0.4), Color(0, 0, 0, 0))
@@ -516,18 +520,24 @@ func _build_counter() -> void:
 		for i in 10:
 			var a := 0.6 + i * 0.52
 			t.torna(D * Transform3D(Basis(), Vector3(cos(a) * 0.041, 0.0095, sin(a) * 0.041)), [[0.0, 0.0], [0.0075, 0.0], [0.0075, 0.003], [0.0, 0.003]], Color("2a2c30"), 8)
-		t.boru(Vector3(0.045, 0.118, -0.085), Vector3(0.045, 0.118, 0.085), 0.016, kr.darkened(0.12), "parlak", 10)
+		# Ahize ayrı düğüm: telefon açılınca o kalkar (tek ağda olduğu için kordonla kadran delikleri kayboluyordu)
+		var ah := Hirdavat.Ofis.new()
+		ah.boru(Vector3(0.045, 0.118, -0.085), Vector3(0.045, 0.118, 0.085), 0.016, kr.darkened(0.12), "parlak", 10)
 		for q: float in [-0.095, 0.095]:
-			t.torna(Transform3D(Basis(), Vector3(0.045, 0.088, q)), [[0.0, 0.0], [0.030, 0.0], [0.032, 0.016], [0.020, 0.036], [0.0, 0.040]], kr.darkened(0.12), 14, "parlak")
+			ah.torna(Transform3D(Basis(), Vector3(0.045, 0.088, q)), [[0.0, 0.0], [0.030, 0.0], [0.032, 0.016], [0.020, 0.036], [0.0, 0.040]], kr.darkened(0.12), 14, "parlak")
 		for i in 26:
 			var f0 := i / 26.0
 			var f1 := (i + 1) / 26.0
 			t.boru(Vector3(0.05 + 0.10 * f0 + 0.010 * cos(i * 2.1), 0.075 * (1.0 - f0) + 0.010 + 0.010 * sin(i * 2.1), 0.11 + 0.05 * sin(f0 * 3.1)),
 				Vector3(0.05 + 0.10 * f1 + 0.010 * cos((i + 1) * 2.1), 0.075 * (1.0 - f1) + 0.010 + 0.010 * sin((i + 1) * 2.1), 0.11 + 0.05 * sin(f1 * 3.1)), 0.003, Color("2a2c30"), "mat", 4)
 		t.kur(phone)
+		var ahize := Node3D.new()
+		ahize.name = "Ahize"
+		phone.add_child(ahize)
+		ah.kur(ahize)
 	else:
 		Props.box(phone, Vector3(0.22, 0.08, 0.2), Vector3(0, 0.04, 0), Color("c8323a"))
-		Props.box(phone, Vector3(0.26, 0.05, 0.07), Vector3(0, 0.11, 0), Color("a82a30"))
+		Props.box(phone, Vector3(0.26, 0.05, 0.07), Vector3(0, 0.11, 0), Color("a82a30")).name = "Ahize"
 	Props.interactable(self, "phone", Vector3(0.5, 0.5, 0.5), phone.position + Vector3(0, 0.1, 0))
 	cemil = Person.new({"coat": Color("7a6a50"), "pants": Color("4a4a52"), "hair": Color("d8d8d8"), "glasses": true,
 		"mustache": true, "apron": Color("2f5fa8"), "skin": Color("d9a07a")})
@@ -591,8 +601,19 @@ func take_part(id: String) -> void:
 
 func hide_part(id: String) -> void:
 	if part_nodes.has(id):
-		(part_nodes[id] as Node3D).queue_free()
+		var n: Node3D = part_nodes[id]
+		if n.has_meta("sabit"):      # yağmurluksuz askı, bantsız çanta da kalkar
+			(n.get_meta("sabit") as Node3D).queue_free()
+		n.queue_free()
 		part_nodes.erase(id)
+
+
+## Parça ele alınırken: altın işaret halkası ve etkileşim kutusu dükkânda biter (halka elde de parlıyordu)
+func bare_part(n: Node3D) -> void:
+	for c in n.get_children():
+		if c.name == "Marker" or str(c.name).begins_with("Interact"):
+			n.remove_child(c)
+			c.queue_free()
 
 
 ## Ajanların görüşünü raflar keser mi? (2B doğru parçası – dikdörtgen kesişimi)

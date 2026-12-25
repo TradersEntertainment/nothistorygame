@@ -1015,13 +1015,47 @@ static func build_paving(parent: Node3D, free: Callable) -> void:
 		var mi := MeshInstance3D.new()
 		mi.name = "Paving%d" % k
 		mi.mesh = st.commit()
-		var mat := Props.mat(Color.WHITE, 0.0, false, pats[k], false).duplicate() as StandardMaterial3D
-		mat.vertex_color_use_as_albedo = true
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mi.material_override = mat
+		mi.material_override = doseme_mat(pats[k])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("no_walk", true)        # WorldWalk: zemin arazinin kendisi (döşeme ince kaplama)
 		parent.add_child(mi)
+
+
+static func doseme_mat(desen: String) -> StandardMaterial3D:
+	var mat := Props.mat(Color.WHITE, 0.0, false, desen, false).duplicate() as StandardMaterial3D
+	mat.vertex_color_use_as_albedo = true
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return mat
+
+
+## Kuyu başı gibi küçük boş meydan: zemini izleyen, kenarı dökülmüş, toprağa karışan taş döşeme (st'ye eklenir).
+## kot(x, z): zemin yüksekliği. Eskiden cetvelle kesilmiş yuvarlak, açık renk bir tabla duruyordu
+static func meydan_ekle(st: SurfaceTool, c: Vector2, r: float, kot: Callable) -> void:
+	const SEG := 28
+	var paylar := [0.22, 0.45, 0.68, 0.86, 1.0, 1.08]
+	var once := PackedVector3Array()
+	var orta := Vector3(c.x, float(kot.call(c.x, c.y)) + 0.07, c.y)
+	for ri in paylar.size():
+		var hal := PackedVector3Array()
+		for s in SEG:
+			var a := TAU * s / SEG
+			var u := Vector2(cos(a), sin(a))
+			var n := _lk().get_noise_2d(c.x * 3.0 + u.x * 14.0, c.y * 3.0 + u.y * 14.0) + 0.5 * _lk().get_noise_2d(c.x + u.x * 60.0, c.y + u.y * 60.0)
+			var q := c + u * r * float(paylar[ri]) * (1.0 + 0.34 * n * smoothstep(0.4, 1.0, float(paylar[ri])))
+			hal.append(Vector3(q.x, float(kot.call(q.x, q.y)) + [0.07, 0.07, 0.065, 0.055, 0.02, -0.25][ri], q.y))
+		for s in SEG:
+			var s1 := (s + 1) % SEG
+			var kn := ri >= paylar.size() - 2
+			var ka := _doseme_renk(hal[s], Color("9c9282"), kn)
+			var kb := _doseme_renk(hal[s1], Color("9c9282"), kn)
+			if ri == 0:
+				_tri(st, orta, hal[s], hal[s1], ka, ka, kb)
+			else:
+				var kc := _doseme_renk(once[s], Color("9c9282"), ri == paylar.size() - 1)
+				var kd := _doseme_renk(once[s1], Color("9c9282"), ri == paylar.size() - 1)
+				_tri(st, once[s], hal[s], once[s1], kc, ka, kd)
+				_tri(st, hal[s], hal[s1], once[s1], ka, kb, kd)
+		once = hal
 
 
 static func _in_plaza(p: Vector2, margin: float) -> bool:
@@ -1044,7 +1078,7 @@ static func _lk() -> FastNoiseLite:
 static func _doseme_renk(q: Vector3, col: Color, kenar: bool) -> Color:
 	var n := _lk().get_noise_2d(q.x + 71.0, q.z)
 	var c := col.darkened(0.16 + 0.3 * n)
-	return c.lerp(Color(0.43, 0.41, 0.25), clampf(0.62 + 0.5 * n, 0.25, 0.9)) if kenar else c
+	return c.lerp(Color(0.74, 0.72, 0.5), clampf(0.62 + 0.5 * n, 0.25, 0.9)) if kenar else c
 
 
 static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ka: Color, kb: Color, kc: Color) -> void:
@@ -1060,6 +1094,7 @@ static func _tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, ka: Color,
 		var tk := kb
 		kb = kc
 		kc = tk
+	n = (n + Vector3.UP * 3.0).normalized()      # yere inen kenar şeridi zeminle aynı ışığı alsın (koyu çizgi gibi duruyordu)
 	for v: Array in [[a, ka], [b, kb], [c, kc]]:
 		st.set_color(v[1])
 		st.set_normal(n)

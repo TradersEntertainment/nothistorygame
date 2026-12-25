@@ -422,7 +422,7 @@ static func _cap(s: String) -> String:
 		if w.to_upper() != w or w.is_valid_int() or w.contains("-") and w.to_upper() == w and w.length() < 7:
 			out.append(w)
 			continue
-		var low := (w.replace("I", "ı").replace("İ", "i") if tr_ else w).to_lower()
+		var low := Siege.lower(w)
 		var first := low.substr(0, 1)
 		first = ("İ" if first == "i" else ("I" if first == "ı" else first.to_upper())) if tr_ else first.to_upper()
 		out.append(first + low.substr(1))

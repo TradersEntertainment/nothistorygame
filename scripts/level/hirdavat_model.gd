@@ -917,6 +917,18 @@ static func raflar(s: Node3D, yerler: Array) -> void:
 
 # ---------------------------------------------------------------- toplanacak parçalar (yerleri HardwareStore.PARTS)
 
+## Parça alınınca dükkânda kalan bölümü (mühür çantası, askı tahtası): parçanın yanında ayrı düğüm. Parça listede yoksa
+## HardwareStore.hide_part bunu da kaldırır
+static func _sabit(n: Node3D, o: Ofis) -> Node3D:
+	var s := Node3D.new()
+	s.name = "Sabit"
+	s.position = n.position
+	n.get_parent().add_child(s)
+	n.set_meta("sabit", s)
+	o.kur(s)
+	return s
+
+
 ## Dönen değer: işaret halkasının parçaya göre kayması
 static func parca(n: Node3D, id: String) -> Vector3:
 	var o := Ofis.new()
@@ -954,9 +966,10 @@ static func parca(n: Node3D, id: String) -> Vector3:
 					o.kutu(Transform3D(Basis(), Vector3(a * 0.285, 0.21, b * 0.185)), Vector3(0.05, 0.05, 0.05), 0.012, Color("c4a24c"), "parlak")
 				o.kutu(Transform3D(Basis(), Vector3(a * 0.12, 0.175, 0.205)), Vector3(0.045, 0.07, 0.016), 0.005, Color("c4a24c"), "parlak")
 			o.boru(Vector3(-0.07, 0.165, 0.225), Vector3(0.07, 0.165, 0.225), 0.010, Color("26282c"), "parlak", 8)
+			# Çanta masada kalır, yalnız rulo alınır (bütün çanta ele geliyordu)
+			Props.label(_sabit(n, o), n.tr("UI_SIGN8_SEALCASE"), Vector3(0, 0.055, 0.212), 16, Color("ff5a4a"), Vector3.ZERO, 0.50)
 			o.torna(Transform3D(Basis(), Vector3(0.12, 0.240, 0)), [[0.052, 0.0], [0.100, 0.0], [0.103, 0.004], [0.103, 0.062], [0.100, 0.066], [0.052, 0.066], [0.050, 0.060], [0.050, 0.004]], Color("c98a3a"), 26, "parlak")
 			o.torna(Transform3D(Basis(), Vector3(0.12, 0.240, 0)), [[0.040, 0.066], [0.040, 0.0]], Color("b98f5c"), 22)
-			Props.label(n, n.tr("UI_SIGN8_SEALCASE"), Vector3(0, 0.055, 0.212), 16, Color("ff5a4a"), Vector3.ZERO, 0.50)
 		"cutter":      # demir makası: uzun kırmızı kollar, mafsal, kısa çene
 			for t: float in [-1.0, 1.0]:
 				o.boru(Vector3(-0.20, 0, t * 0.016), Vector3(0.36, 0, t * 0.075), 0.013, Color("c8323a"), "parlak", 9)
@@ -971,10 +984,11 @@ static func parca(n: Node3D, id: String) -> Vector3:
 			o.kutu(Transform3D(Basis(Vector3.RIGHT, 0.12), Vector3(-0.03, -0.006, 0.150)), Vector3(0.30, 0.004, 0.10), 0.001, Color("c9c2ae"))
 			o.torna(Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0.175, 0.0, 0.104)), [[0.0, 0.0], [0.020, 0.0], [0.018, 0.014], [0.0, 0.016]], Color("26282c"), 14, "parlak")
 			Props.box(n, Vector3(0.016, 0.006, 0.010), Vector3(0.175, 0.042, 0.06), Color("6ff2c8"), Vector3.ZERO, 1.2)
-		"raincoat":      # kapı arkası askısında bej pardösü
-			Koridor.kiyafetler(n, [{"yer": Vector3(-0.28, 0.42, 0), "yaw": PI * 0.5, "renk": Color("a8926a"), "boy": 1.10}])
+		"raincoat":      # duvar askısında gri yağmurluk (ajan paltosunun grisi; bejdi)
+			Koridor.kiyafetler(n, [{"yer": Vector3(-0.28, 0.42, 0), "yaw": PI * 0.5, "renk": Color("6a6e76"), "boy": 1.10}])
 			o.kutu(Transform3D(Basis(), Vector3(-0.41, 0.50, 0)), Vector3(0.030, 0.10, 0.60), 0.008, Color("6e4426"))
 			o.boru(Vector3(-0.41, 0.50, 0), Vector3(-0.26, 0.505, 0), 0.008, cel, "parlak", 7)
+			_sabit(n, o)      # askı tahtası duvarda kalır
 			kay = Vector3(-0.28, 0.25, 0)
 	o.kur(n)
 	return kay

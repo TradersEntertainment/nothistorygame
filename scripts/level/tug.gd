@@ -48,7 +48,7 @@ static func ag(tur: int) -> ArrayMesh:
 	var top: Array = []
 	for i in 9:
 		var a := PI * i / 8.0
-		top.append([2.885 - cos(a) * 0.088, maxf(sin(a) * 0.092, 0.012), altin.lightened(0.12 * float(i) / 8.0)])
+		top.append([2.885 - cos(a) * 0.098, maxf(sin(a) * 0.104, 0.012), altin.lightened(0.12 * float(i) / 8.0)])
 	top.append_array([[3.0, 0.02, altin], [3.03, 0.026, altin], [3.1, 0.002, altin]])
 	_boru(st, top)
 	# bağ: keçe ve renkli yün sargı
@@ -59,7 +59,7 @@ static func ag(tur: int) -> ArrayMesh:
 	var boylar := [1.22, 0.98, 1.1]
 	for k in 3:
 		var a0 := TAU * k / 3.0 + 0.5
-		var bas := Vector3(cos(a0) * 0.05, 2.54, sin(a0) * 0.05)
+		var bas := Vector3(cos(a0) * 0.06, 2.54, sin(a0) * 0.06)
 		_kuyruk(st, bas, a0, boylar[k], renk[k], r)
 	_ag[tur] = st.commit()
 	return _ag[tur]
@@ -82,7 +82,7 @@ static func _boru(st: SurfaceTool, l: Array) -> void:
 			var b := TAU * (s + 1) / n
 			var d0 := Vector3(cos(a), 0, sin(a))
 			var d1 := Vector3(cos(b), 0, sin(b))
-			for q: Array in [[d0, r0, y0], [d1, r1, y1], [d1, r0, y0], [d0, r0, y0], [d0, r1, y1], [d1, r1, y1]]:
+			for q: Array in [[d0, r0, y0], [d1, r0, y0], [d1, r1, y1], [d0, r0, y0], [d1, r1, y1], [d0, r1, y1]]:      # ön yüz (saat yönü) dışa
 				var d: Vector3 = q[0]
 				st.set_color(c)
 				st.set_normal((d * nd.x + Vector3.UP * nd.y).normalized())
@@ -101,31 +101,34 @@ static func _kuyruk(st: SurfaceTool, bas: Vector3, aci: float, boy: float, renk:
 	for i in nb:
 		var t := orgu * (i + 0.5) / nb
 		var o: Vector3 = yol.call(t) + yan * (0.008 if i % 2 else -0.008)
-		_bogum(st, o, 0.026, orgu / nb * 0.82, renk.darkened(0.08 * float(i % 2)))
-	_bogum(st, yol.call(orgu + 0.012), 0.03, 0.022, Color("a8842f"))      # ucu telle bağlı
+		_bogum(st, o, 0.034, orgu / nb * 0.82, renk.darkened(0.08 * float(i % 2)))
+	_bogum(st, yol.call(orgu + 0.012), 0.039, 0.026, Color("a8842f"))      # ucu telle bağlı
 	# serbest kıl
-	for i in 54:
+	for i in 84:
 		var a := r.randf() * TAU
 		var u := sqrt(r.randf())
 		var ac := dis * cos(a) + yan * sin(a)
 		var son := boy - orgu - absf(r.randfn(0.0, 0.09))
 		var sal := yan * r.randf_range(-0.05, 0.05)
 		var c := renk.darkened(r.randf() * 0.3).lightened(r.randf() * 0.1)
-		var en := r.randf_range(0.005, 0.0085)
+		var en := r.randf_range(0.0055, 0.0095)
 		var tan := (yan * cos(a) - dis * sin(a)).normalized()
 		var once := Vector3.ZERO
 		for j in 7:
 			var v := j / 6.0
-			var acil := 0.018 + 0.042 * sin(minf(v * 1.5, 1.0) * PI * 0.5) - 0.018 * v * v
+			var acil := 0.024 + 0.066 * sin(minf(v * 1.5, 1.0) * PI * 0.5) - 0.03 * v * v
 			var q: Vector3 = yol.call(orgu + son * v) + ac * u * acil + sal * v * v
 			if j > 0:
 				var e0 := en * (1.0 - 0.75 * pow((j - 1) / 6.0, 3.0))
 				var e1 := en * (1.0 - 0.75 * pow(v, 3.0))
 				var nn := (ac * maxf(u, 0.35) + Vector3.UP * 0.25).normalized()
-				for k: Array in [[once - tan * e0, 0], [once + tan * e0, 0], [q + tan * e1, 1], [once - tan * e0, 0], [q + tan * e1, 1], [q - tan * e1, 1]]:
+				var ks := [once - tan * e0, once + tan * e0, q + tan * e1, once - tan * e0, q + tan * e1, q - tan * e1]
+				if ((ks[1] - ks[0]) as Vector3).cross(ks[2] - ks[0]).dot(ac) > 0.0:      # ön yüz dışa: ters dönünce kıl kararıyor
+					ks = [ks[0], ks[2], ks[1], ks[3], ks[5], ks[4]]
+				for k: Vector3 in ks:
 					st.set_color(c.darkened(0.12 * (1.0 - v)))
 					st.set_normal(nn)
-					st.add_vertex(k[0])
+					st.add_vertex(k)
 			once = q
 
 

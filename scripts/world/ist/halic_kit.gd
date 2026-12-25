@@ -291,6 +291,17 @@ static func sokak_mesalesi(p: Node3D, yer: Vector3, h := 2.8) -> void:
 	gece_alevi(p, yer + Vector3(0, h + 0.12, 0), 0.18, 0.3)
 
 
+## Duvar meşalesi: duvardan dışa eğik sap, demir kelepçe ve sepet; alev yalnız gece. yuz: duvar yüzünde alevin hizası,
+## dz: dışarı yön (±1, yerel z)
+static func duvar_mesalesi(p: Node3D, yuz: Vector3, dz: float, w := 0.2, h := 0.34) -> void:
+	var e := deg_to_rad(22.0)
+	var uc := yuz + Vector3(0, 0, 0.26 * dz)
+	Props.cyl(p, 0.03, 0.62, uc - Vector3(0, cos(e), sin(e) * dz) * 0.31, TIMBER_D, Vector3(22.0 * dz, 0, 0), 6)
+	Props.cyl(p, 0.055, 0.16, uc + Vector3(0, 0.02, 0), IRON, Vector3(22.0 * dz, 0, 0), 8, 0.095)
+	Props.cyl(p, 0.022, 0.2, yuz + Vector3(0, -0.3, 0.06 * dz), IRON, Vector3(90, 0, 0), 6)
+	gece_alevi(p, uc + Vector3(0, 0.08, 0), w, h)
+
+
 ## Gece yanan alev: gündüz kurulursa gizli kurulur
 static func gece_alevi(p: Node3D, yer: Vector3, w: float, h: float) -> void:
 	var f := Flame.add(p, yer, w, h)

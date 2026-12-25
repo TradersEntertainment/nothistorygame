@@ -2111,9 +2111,14 @@ func _yamac_etegi(vis: Callable) -> void:
 	while z > World1453.SHORE_END_Z - 40.0:
 		z -= 1.6
 		var xs := INF
+		var son_x := World1453.HORN_S_X - 1.55
 		if not _free(-715.0, z, 20.0):
 			var x := World1453.HORN_S_X - 2.6
-			if float(vis.call(x, z)) > World1453.SEA_Y + 0.3:
+			if float(vis.call(x, z)) <= World1453.SEA_Y + 0.3:      # surun dibi su, burun açıkta: karanın iç kıyısından başla (altındaki açık renk arazi çıplak kalıyordu)
+				while x > World1453.HORN_S_X - 40.0 and float(vis.call(x, z)) <= World1453.SEA_Y:
+					x -= 1.6
+				son_x = minf(x + 2.0, son_x)
+			if float(vis.call(x, z)) > World1453.SEA_Y:
 				while x > World1453.HORN_S_X - 60.0:
 					x -= 0.8
 					if float(vis.call(x, z)) < World1453.SEA_Y:
@@ -2123,7 +2128,6 @@ func _yamac_etegi(vis: Callable) -> void:
 			dizi = 0
 			continue
 		for k in S.size():
-			var son_x := World1453.HORN_S_X - 1.55
 			var x: float = minf(xs + float(S[mini(k, 7)]) + 1.3 * nz.get_noise_2d(z * 2.0, 0.0) + 0.7 * nz.get_noise_2d(z * 6.0, k * 9.0), son_x - (12 - k) * 0.02)
 			if k > 7:
 				x = lerpf(minf(xs + 7.6 + 1.3 * nz.get_noise_2d(z * 2.0, 0.0) + 0.7 * nz.get_noise_2d(z * 6.0, 63.0), son_x - 0.1), son_x, float(S[k]))
@@ -2627,7 +2631,9 @@ func _harbor_haze() -> void:
 		return
 	if _we == null or not is_instance_valid(_we):
 		var sc := get_tree().current_scene
-		var found := sc.find_children("*", "WorldEnvironment", true, false) if sc else []
+		var found: Array[Node] = []      # (sahne değişirken boş: "else []" türlü diziye atanamıyor, hata veriyordu)
+		if sc:
+			found = sc.find_children("*", "WorldEnvironment", true, false)
 		if found.is_empty():
 			return
 		_we = found[0]

@@ -6,6 +6,7 @@ var pl: Player
 var mod := "hepsi"          # hepsi | kamp | sehir | sur
 var c: Camera3D
 var _t0 := 0
+var ordu: Node = null       # ordugâhın yöneticisi (kendi kuyruğu var)
 
 
 func _ready() -> void:
@@ -18,7 +19,22 @@ func _ready() -> void:
 		print("YI1 sehir yok")
 		get_tree().quit()
 		return
-	await get_tree().create_timer(3.0).timeout
+	await get_tree().create_timer(2.0).timeout
+	# bölümün akışı durur (fırtına ve sahne geçişi gelmesin), şehir akmaya devam eder
+	get_tree().paused = true
+	PhysicsServer3D.set_active(true)
+	var ust: Node = IstSehir.active
+	while ust.get_parent() != null and ust.get_parent() != get_tree().root and ust.get_parent() != ch:
+		ust = ust.get_parent()
+	ust.process_mode = Node.PROCESS_MODE_ALWAYS
+	for n in get_tree().root.find_children("*", "Node3D", true, false):
+		if n.get_script() != null and String((n.get_script() as Script).resource_path).ends_with("ordugah_yonetici.gd"):
+			ordu = n
+			n.process_mode = Node.PROCESS_MODE_ALWAYS
+	var td: Image = load("res://scripts/world/ist/ordugah_kit.gd").Bld.toprak_doku().get_image()
+	print("YI1 toprak ", td.get_size(), " ", td.get_format())
+	td.save_png("D:/oyun_gecici/ist1/toprak.png")
+	print("YI1 kok=%s ordu=%s" % [ust.get_path(), ordu])
 	c = Camera3D.new()
 	c.far = 3000.0
 	if pl and pl.camera:
@@ -30,14 +46,16 @@ func _ready() -> void:
 		pl.visible = false
 		pl.collision_layer = 0
 		pl.collision_mask = 0
+		pl.set_physics_process(false)
+		pl.set_process(false)
 	for e in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		(e as CanvasLayer).visible = false
-	if mod in ["hepsi", "kamp"]:
-		await _kamp()
-	if mod in ["hepsi", "sur"]:
-		await _sur()
 	if mod in ["hepsi", "sehir"]:
 		await _sehir()
+	if mod in ["hepsi", "sur"]:
+		await _sur()
+	if mod in ["hepsi", "kamp"]:
+		await _kamp()
 	print("YI1 bitti sn=", (Time.get_ticks_msec() - _t0) / 1000)
 	get_tree().quit()
 
@@ -58,7 +76,7 @@ func zem(p: Vector3, ust := 5.0) -> float:
 
 
 ## T: öğenin v2 dönüşümü; kam/hed öğe yerelinde (kam.y göz yüksekliği yerden; mutlak = true ise öğe yerelinde y)
-func cek(ad: String, T: Transform3D, kam: Vector3, hed: Vector3, fov := 65.0, mutlak := false, ek := 0.0) -> void:
+func cek(ad: String, T: Transform3D, kam: Vector3, hed: Vector3, fov := 65.0, mutlak := false, ek := 0.0, gece := false) -> void:
 	var k := T * kam
 	c.global_position = kx() * k
 	c.look_at(kx() * (T * hed))
@@ -69,12 +87,12 @@ func cek(ad: String, T: Transform3D, kam: Vector3, hed: Vector3, fov := 65.0, mu
 		pl.global_position = c.global_position - Vector3(0, 1.6, 0)
 	var t := Time.get_ticks_msec()
 	var bos := 0
-	while Time.get_ticks_msec() - t < 22000:
+	while Time.get_ticks_msec() - t < 40000:
 		await get_tree().process_frame
 		c.current = true
 		if Time.get_ticks_msec() - t > 5000 + int(ek * 1000.0):
-			bos = bos + 1 if IstSehir.active._queue.is_empty() else 0
-			if bos > 20:
+			bos = bos + 1 if IstSehir.active._queue.is_empty() and (ordu == null or ordu.kuyruk.is_empty()) else 0
+			if bos > 25:
 				break
 	if not mutlak:
 		k.y = zem(k) + kam.y
@@ -82,8 +100,13 @@ func cek(ad: String, T: Transform3D, kam: Vector3, hed: Vector3, fov := 65.0, mu
 		c.look_at(kx() * (T * hed))
 		await get_tree().create_timer(0.4).timeout
 	c.current = true
+	if gece:
+		_gece(true)
+		await get_tree().create_timer(0.5).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_jpg(YER + ad + ".jpg", 0.92)
+	if gece:
+		_gece(false)
 	print("YI1 KARE %s sn=%.1f kam=%s" % [ad, (Time.get_ticks_msec() - t) / 1000.0, k.snapped(Vector3.ONE * 0.1)])
 
 
@@ -134,6 +157,7 @@ func yuks(ad: String, T: Transform3D, a: Vector3, b: Vector3, n: int) -> void:
 
 func _kamp() -> void:
 	var s := kamp_oge("sahi_top")
+	await cek("k00_isin", s, Vector3(12, 1.65, 21), Vector3(0, 1.8, 7))
 	await cek("k01_sahi_on", s, Vector3(12, 1.65, 21), Vector3(0, 1.8, 7))
 	await cek("k02_sahi_teras", s, Vector3(6.5, 1.65, -4), Vector3(0, 1.8, 6))
 	await cek("k03_sahi_arka", s, Vector3(10, 3.0, -29), Vector3(-6, 0.8, -14))
@@ -141,11 +165,9 @@ func _kamp() -> void:
 	sig("usta_kapi", s, [Vector3(4.0 + sin(0.3) * 2.35, 0, -15.5 + cos(0.3) * 2.35), Vector3(4.7, 0, -15.0), Vector3(4.0 - 2.35, 0, -15.5)])
 	var b := kamp_oge("batarya_06")
 	await cek("k05_batarya", b, Vector3(4.5, 1.65, -4), Vector3(-1, 1.6, 3.5))
-	await cek("k06_batarya_on", b, Vector3(8, 1.65, 13), Vector3(0, 1.4, 4))
+	await cek("k06_batarya_on", b, Vector3(5, 1.65, 17), Vector3(-1, 1.4, 4))
 	await cek("k07_araba", b, Vector3(-1.5, 1.7, -8.0), Vector3(-6.2, 0.9, -11.5))
-	await _gece(true)
-	await cek("k08_batarya_mesale", b, Vector3(2.5, 1.65, -5.0), Vector3(-3, 2.0, 1))
-	await _gece(false)
+	await cek("k08_batarya_mesale", b, Vector3(2.5, 1.65, -5.0), Vector3(-3, 2.0, 1), 65.0, false, 0.0, true)
 	var m := kamp_oge("mancinik_1180")
 	await cek("k09_mancinik", m, Vector3(10, 1.7, 9), Vector3(0, 3.4, 0.5))
 	await cek("k10_mancinik2", m, Vector3(-9, 1.7, -7), Vector3(0, 3.6, 0))
@@ -154,24 +176,33 @@ func _kamp() -> void:
 	var o := kamp_oge("otag")
 	await cek("k12_sayeban", o, Vector3(9.5, 1.65, 23), Vector3(0, 2.8, 12))
 	await cek("k13_mutfak", o, Vector3(-20.5, 1.65, -4.5), Vector3(-26, 0.9, -11))
-	await _gece(true)
-	await cek("k14_on_kapi", o, Vector3(1.0, 1.65, 43), Vector3(0, 2.0, 28))
-	await _gece(false)
-	var ring := (IstSehir.active.get_parent() as Node).find_child("ring", true, false) as MultiMeshInstance3D
+	await cek("k14_on_kapi", o, Vector3(2.0, 1.65, 40), Vector3(0, 2.0, 28), 65.0, false, 0.0, true)
+	var ring: MultiMeshInstance3D = null
+	for rn in (ordu if ordu != null else IstSehir.active.get_parent()).find_children("ring", "", true, false):
+		if rn is MultiMeshInstance3D and not rn.is_queued_for_deletion():
+			ring = rn
 	if ring != null:
+		var rxs: Array = []
+		for i: int in ring.multimesh.instance_count:
+			rxs.append(kx().affine_inverse() * ring.global_transform * ring.multimesh.get_instance_transform(i))
 		for i: int in [2, 7]:
-			var rx: Transform3D = kx().affine_inverse() * ring.global_transform * ring.multimesh.get_instance_transform(i)
+			var rx: Transform3D = rxs[i]
 			var rr := Transform3D(rx.basis.orthonormalized(), rx.origin)
 			var yari := rx.basis.x.length()
-			await cek("k15_halka_%d" % i, rr, Vector3(2.4, 1.65, yari + 4.2), Vector3(0, 1.2, 0))
+			await cek("k15_halka_%d" % i, rr, Vector3(1.2, 1.65, yari + 4.6), Vector3(0, 1.2, 0))
 			sig("halka_%d (kapi, ic, yan, arka)" % i, rr, [Vector3(0, 0, yari * 0.98), Vector3(0.7, 0, 0.6), Vector3(yari, 0, 0), Vector3(0, 0, -yari)])
-			await cek("k16_halka_ic_%d" % i, rr, Vector3(0.6, 1.6, yari - 0.6), Vector3(-0.4, 0.8, -1.5), 75.0)
+			await cek("k16_halka_ic_%d" % i, rr, Vector3(0.6, 1.72, yari - 0.6), Vector3(-0.4, 0.8, -1.5), 75.0, true)
+		if is_instance_valid(ring):
+			for i in ring.multimesh.instance_count:
+				var ry: Transform3D = kx().affine_inverse() * ring.global_transform * ring.multimesh.get_instance_transform(i)
+				var yr := ry.basis.x.length()
+				sig("ring_%d" % i, Transform3D(ry.basis.orthonormalized(), ry.origin), [Vector3(0, 0, yr * 0.98), Vector3(0.7, 0, 0.6), Vector3(0, 0, yr + 0.9)])
 	else:
 		print("YI1 ring yok")
 	var pa := kamp_oge("halil_pasa")
 	await cek("k17_pasa", pa, Vector3(3.5, 1.65, 13), Vector3(0, 1.8, 2))
 	sig("pasa (kapi, ic, yan)", pa, [Vector3(0, 0, 4.0), Vector3(1.0, 0, 1.0), Vector3(6.0, 0, 0)])
-	await cek("k18_pasa_ic", pa, Vector3(1.0, 1.65, 2.6), Vector3(-2.0, 1.0, -2.5), 75.0)
+	await cek("k18_pasa_ic", pa, Vector3(1.0, 1.7, 2.6), Vector3(-2.0, 1.0, -2.5), 75.0, true)
 	var mu := kamp_oge("mutfak_otag")
 	await cek("k19_mutfak_otag", mu, Vector3(4.5, 1.65, -5.5), Vector3(-1.5, 0.8, 0))
 

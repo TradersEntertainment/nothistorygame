@@ -1,7 +1,7 @@
 extends Node
 ## AÇIK DÜNYA P7 — v2 kurulumunun iki büyük kalemi: anıt ön pişirmesi ve ordugâhın uzak ağı. Eski ve yeni pişirme AYNI süreçte,
 ## aynı parçalarda yan yana: süre ve çıktı eşitliği (köşe, dizin, yer, yön, renk, uzaklık ağları).
-## bassiz.sh res://tests/_cevre/v2_profil.tscn [adim=4] [is=anit|ordu]
+## bassiz.sh res://tests/_cevre/v2_profil.tscn [adim=4] [is=anit|ordu|isin (ordusil=1)] [ev=1: önce soğuk ev ağının parçaları]
 const ESKI := preload("res://tests/_cevre/v2/eski_pisir.gd")
 const HIZLI := preload("res://scripts/world/ist/hizli_pisir.gd")
 var a := {}
@@ -25,12 +25,17 @@ func _kos() -> void:
 	var sah: Node3D = (load("res://tests/_cevre/v2/chapter23.gd") as GDScript).new()
 	get_tree().root.add_child(sah)
 	var t0 := Time.get_ticks_msec()
+	if a.has("ev"):
+		_ev()
+	_doku()
 	if a.get("is", "anit") == "anit":
 		var sr := ByzCity.SUR_RECT
 		sr.size.x = IstBaglama.SurHub.HUB_IC_X - sr.position.x
 		World1453.build(sah, "byz_walls", [sr, ByzCity.saray_rect()], false)
 		print("PROFIL v2_hafif_ms=%d" % (Time.get_ticks_msec() - t0))
 		_anit()
+	elif a["is"] == "isin":
+		_isin(sah)
 	else:
 		_ordu(sah)
 	print("PROFIL BITTI")
@@ -309,3 +314,87 @@ func _ordu(sah: Node3D) -> void:
 
 const ESKI_ORDU := preload("res://tests/_cevre/v2/eski_ordu.gd")
 const YENI_ORDU := preload("res://tests/_cevre/v2/yeni_ordu.gd")
+
+
+## Soğuk ev ağı (ilk açılış) nereye gidiyor: gövde kurma, pişirme (uzaklık ağsız), birleştirme + uzaklık ağı, sıkıştırıp yazma
+func _ev() -> void:
+	IstSehir.v2 = true
+	for tip: String in ["sira", "dukkan", "harap", "latin", "teras", "kule"]:
+		for v in [3, 11]:
+			for lod in 3:
+				var tmp := Node3D.new()
+				var t := Time.get_ticks_usec()
+				var d := IstEvler.dims(v)
+				IstEvler.ev(tmp, d.x, d.z, d.y, IstEvler._tohum(v, tip), lod, tip)
+				_say("ev_l%d govde" % lod, Time.get_ticks_usec() - t)
+				var list := tmp.find_children("*", "MeshInstance3D", true, false)
+				_say("ev_l%d parca" % lod, list.size())
+				var h := Node3D.new()
+				var dz: Material = World1453.srgb_mat(Dressing._material()) if lod < 2 else null
+				World1453.bake(list, tmp, Transform3D.IDENTITY, h, "Isit", 0.02 if lod == 0 else 0.03, 0, lod >= 2, dz, false, false)
+				t = Time.get_ticks_usec()
+				var x := World1453.bake(list, tmp, Transform3D.IDENTITY, h, "Yok", 0.02 if lod == 0 else 0.03, 0, lod >= 2, dz, false, false)
+				_say("ev_l%d pisir_uzaksiz" % lod, Time.get_ticks_usec() - t)
+				t = Time.get_ticks_usec()
+				x = World1453.bake(list, tmp, Transform3D.IDENTITY, h, "Tam", 0.02 if lod == 0 else 0.03, 0, lod >= 2, dz)
+				_say("ev_l%d pisir_tam" % lod, Time.get_ticks_usec() - t)
+				t = Time.get_ticks_usec()
+				var k := (x.mesh as ArrayMesh).duplicate() as ArrayMesh
+				ResourceSaver.save(k, "user://p7_ev.res", ResourceSaver.FLAG_COMPRESS)
+				_say("ev_l%d yaz" % lod, Time.get_ticks_usec() - t)
+				h.free()
+				tmp.free()
+	for k: String in ist:
+		print("PROFIL %-22s %.0f" % [k, ist[k] / (1.0 if k.ends_with("parca") else 1000.0)])
+	ist.clear()
+
+
+## Desen dokusunun palete çevrilmesi: tek parça (eski yol) ile şeritli iş parçacıklı yol aynı süreçte
+func _doku() -> void:
+	var fark := 0
+	var us := [0, 0]
+	for d: String in ["flagstone", "cobble", "brick", "ashlar"]:
+		var t: Texture2D = Props._pattern_tex(d)
+		if t == null:
+			continue
+		var img := t.get_image().duplicate() as Image
+		if img.is_compressed():
+			img.decompress()
+		img.clear_mipmaps()
+		var z := Time.get_ticks_usec()
+		IstSehir.ESER._tex_serit(img)
+		us[0] += Time.get_ticks_usec() - z
+		img.generate_mipmaps()
+		z = Time.get_ticks_usec()
+		var y := IstSehir.ESER._tex_of(t).get_image()
+		us[1] += Time.get_ticks_usec() - z
+		if img.get_data() != y.get_data():
+			fark += 1
+		print("PROFIL doku %s %s boy=%s" % [d, "AYNI" if img.get_data() == y.get_data() else "FARKLI", img.get_size()])
+	print("PROFIL doku tek=%.0f ms serit=%.0f ms farkli=%d" % [us[0] / 1000.0, us[1] / 1000.0, fark])
+
+
+## Ordugâhın uzak ağı diskten gelince yakın katmanın ilk kurulumu uzuyor mu (uzak kurulum ortak modelleri ısıtıyordu)?
+## ordusil=1: diskteki ordugâh önce silinir (uzak ağ kurulup pişirilir), yoksa diskten okunur
+func _isin(sah: Node3D) -> void:
+	if a.has("ordusil"):
+		for f in DirAccess.get_files_at(IstSokak.ONBELLEK_DIR):
+			if f.begins_with("ordu_"):
+				DirAccess.remove_absolute(IstSokak.ONBELLEK_DIR + f)
+	IstGeo.kaydir(Vector2.ZERO)
+	var y := IstOrdugahYonetici.new()
+	sah.add_child(y)
+	y.set_process(false)
+	y.kur(IstOrdugah.plan())
+	IstSokak.onbellek_bekle()
+	for lod: int in [1, 0]:
+		var top := 0.0
+		var l: Array = []
+		for i in y.items.size():
+			var t := Time.get_ticks_usec()
+			y._kur_host(i, lod).queue_free()
+			var ms := (Time.get_ticks_usec() - t) / 1000.0
+			top += ms
+			l.append([snappedf(ms, 0.1), i, y.items[i]["kind"]])
+		l.sort_custom(func(p: Array, q: Array) -> bool: return p[0] > q[0])
+		print("PROFIL isin lod=%d oge=%d toplam_ms=%.0f enb=%s" % [lod, l.size(), top, l.slice(0, 10)])

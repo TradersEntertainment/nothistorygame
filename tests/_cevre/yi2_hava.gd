@@ -10,6 +10,7 @@ func _ready() -> void:
 	IstSehir.active = s
 	s._place_v2()
 	s._hatlar_v2()
+	var sy := 0
 	print("HAVA oge=%d hat=%d" % [s.items.size(), s.hat_items.size()])
 	for it: Dictionary in s.items + s.hat_items:
 		var id := String(it["id"])
@@ -21,7 +22,10 @@ func _ready() -> void:
 		_bak(id, n)
 		it["have"][0] = null
 		(n as Node).free()
-	print("HAVA bitti")
+		sy += 1
+		if sy % 150 == 0 or id == "bozdogan" or id == "kara_suru_10":
+			print("HAVA+ %d %s temel=%s en_ms=%.2f ms=%.1f" % [sy, id, s.stats.get("temel_n", 0), s.stats.get("temel_ms_max", 0.0), s.stats.get("temel_ms", 0.0)])
+	print("HAVA bitti temel=%s en_ms=%.2f ms=%.1f" % [s.stats.get("temel_n", 0), s.stats.get("temel_ms_max", 0.0), s.stats.get("temel_ms", 0.0)])
 	get_tree().quit()
 
 

@@ -1375,7 +1375,7 @@ func _cokus() -> void:
 	await hud.fade_to(1.0, 0.3)
 	player.global_position = TOWER + Vector3(3.0, 0.05, 10.0)
 	player.face(TOWER + Vector3(0, 5.0, 0))
-	hasan.global_position = TOWER + Vector3(4.1, 0, 8.0)
+	hasan.global_position = TOWER + Vector3(4.05, 0, 7.0)      # konuşurken kadrajın içinde (8.0'da haritanın altında kalıyordu)
 	Stage.face(hasan, player.global_position)
 	if hu_tasir:
 		huseyin.global_position = TOWER + Vector3(-1.6, 0, 3.2)      # tekerin ve döşemenin dışında
@@ -1444,11 +1444,15 @@ func _atla(p: Person, k: int) -> void:
 	await get_tree().create_timer(0.05 + k * 0.4, false).timeout
 	Audio.sfx("crowd_gasp", -6.0, 1.05)
 	p.set_meta("no_audit", true)          # havada: kasıtlı
+	p.set_meta("airborne", true)
 	p.set_activity("fall")
 	var tw := create_tween()
-	tw.tween_method(func(u: float) -> void: p.global_position = a.lerp(b, u) + Vector3(0, 5.9 * u * (1.0 - u), 0), 0.0, 1.0, 1.1)
+	tw.tween_method(func(u: float) -> void:
+		p.global_position = a.lerp(b, u) + Vector3(0, 5.9 * u * (1.0 - u), 0)
+		_adimsiz(p), 0.0, 1.0, 1.1)
 	await tw.finished
 	p.remove_meta("no_audit")
+	p.remove_meta("airborne")
 	p.set_activity("crouch")
 	Audio.sfx("land_thud", -3.0, 1.1)
 	Vfx.dust(self, b, 0.6)
@@ -1468,37 +1472,64 @@ func _auto_rescue() -> void:
 		_rescue_done()
 
 
-## Sırtında/omzunda taşıma: taşıyan dumanın içinden yürür, adam omzunun üstünde yatay; varınca yanına bırakır.
-func _carry_down(carrier: Node3D, man: Node3D, to: Vector3, drop: Vector3) -> void:
+## Omuzda taşınan adam: kalçası taşıyanın omzunda; gövdesi arkaya, bacakları öne sarkar. Kalçanın boyu, taşıyana göre yeri,
+## gövdenin eğimi (rad) ve sarkan uzuvların pozu (Rig.poz_ek).
+var _omuz_kalca := 0.87
+var _omuz_yer := Vector3(0.22, 1.51, 0.09)
+var _omuz_egim := 2.2
+var _omuz_poz := [0.0, -1.75, -1.65, 0.0, 0.1, -2.3, -2.2, -0.15, -0.2, 0.05]
+
+## Adamı kalçası "kalca" noktasında olacak biçimde koyar (y0: yüzünün yönü, egim: öne eğimi)
+func _kalcadan(man: Node3D, kalca: Vector3, y0: float, egim: float) -> void:
+	man.rotation = Vector3(egim, y0, 0)
+	man.global_position = kalca - man.global_basis.y.normalized() * _omuz_kalca
+
+
+## Taşınan ya da atlayan kişi yürümüyor: yer değişimi Rig'e adım gibi gelmesin (havada bacak sallıyordu)
+func _adimsiz(p: Person) -> void:
+	if p.rig:
+		p.rig._last_pos = p.position
+
+
+## Omzunda taşıma: taşıyan dumanın içinden yürür, adam sağ omzundan sarkar; varınca önüne, ayaklarının üstüne bırakır.
+func _carry_down(carrier: Person, man: Person, to: Vector3, drop: Vector3) -> void:
 	if not is_instance_valid(carrier) or not is_instance_valid(man):
 		return
-	var on_back := func() -> void:
-		if is_instance_valid(man) and is_instance_valid(carrier):
-			man.global_position = carrier.global_position + Vector3(0, 1.15, 0) - carrier.global_transform.basis.z * 0.15
-	man.set_meta("no_audit", true)          # omuzda, havada: kasıtlı
-	man.rotation = Vector3(-PI / 2.0, carrier.rotation.y + PI / 2.0, 0)
-	on_back.call()
-	Stage.face(carrier, to)
 	if Stage.fast():
+		Stage.face(carrier, to)
 		carrier.global_position = to
-	else:
-		var tw := create_tween()
-		tw.tween_property(carrier, "global_position", to, maxf(0.6, carrier.global_position.distance_to(to) / 1.2))
-		while tw.is_running():
-			on_back.call()
-			await get_tree().process_frame
-	# Yere bırakır: adam doğrulur, yanına iner
-	if Stage.fast():
 		man.rotation = Vector3.ZERO
 		man.global_position = drop
-		man.remove_meta("no_audit")
-	else:
-		var t2 := create_tween().set_parallel()
-		t2.tween_property(man, "rotation", Vector3.ZERO, 0.6).set_trans(Tween.TRANS_SINE)
-		t2.tween_property(man, "global_position", drop, 0.6).set_trans(Tween.TRANS_SINE)
-		await t2.finished
-		if is_instance_valid(man):
-			man.remove_meta("no_audit")
+		return
+	for im: String in ["no_audit", "airborne", "carried"]:      # omuzda, havada: kasıtlı
+		man.set_meta(im, true)
+	man.set_activity("dead")
+	man.rig.poz_ek = _omuz_poz
+	carrier.set_activity("carry")
+	Stage.face(carrier, to)
+	var tw := create_tween()
+	tw.tween_property(carrier, "global_position", to, maxf(0.6, carrier.global_position.distance_to(to) / 1.2))
+	while tw.is_running():
+		_kalcadan(man, carrier.global_transform * _omuz_yer, carrier.rotation.y + PI, _omuz_egim)
+		_adimsiz(man)
+		await get_tree().process_frame
+		if not is_instance_valid(man) or not is_instance_valid(carrier):
+			return
+	# Yere bırakır: adam omuzdan öne kayar, doğrularak ayaklarının üstüne iner; sonra yüzünü döner
+	var a := carrier.global_transform * _omuz_yer
+	var y0 := carrier.rotation.y + PI
+	var t2 := create_tween()
+	t2.tween_method(func(u: float) -> void:
+		man.rig.poz_ek = _omuz_poz.map(func(v: float) -> float: return v * (1.0 - u))
+		_kalcadan(man, a.lerp(drop + Vector3(0, _omuz_kalca, 0), u), y0, _omuz_egim * (1.0 - u))
+		_adimsiz(man), 0.0, 1.0, 0.8).set_trans(Tween.TRANS_SINE)
+	await t2.finished
+	carrier.set_activity("")
+	man.set_activity("")
+	man.rig.poz_ek = []
+	for im: String in ["no_audit", "airborne", "carried"]:
+		man.remove_meta(im)
+	create_tween().tween_property(man, "rotation:y", roundf(y0 / TAU) * TAU, 0.5).set_trans(Tween.TRANS_SINE)
 
 
 func _rescue_done() -> void:

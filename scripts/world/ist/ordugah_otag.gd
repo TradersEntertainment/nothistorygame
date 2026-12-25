@@ -19,6 +19,7 @@ const OB = preload("res://scripts/world/ist/ordugah_oba.gd")
 const ZX := 38.0         # zokak yarı eni (x)
 const ZZ := 30.0         # zokak yarı derinliği (z)
 const ZH := 3.0
+const ALAN := Vector2(64.0, 56.0)      # yarı en ve derinlik: halka çadırları, kazanları ve oturanlarıyla (başka çadır konmaz)
 const TURUNCU := Color("c87a2e")
 
 

@@ -77,7 +77,7 @@ func _build_city() -> void:
 	rng.seed = 2026
 	Durak.zemin(self)
 	Durak.cepheler(self, rng)
-	Durak.cami(self, Vector3(-104.0, 0, 0.0))
+	Durak.cami(self, Vector3(-104.0, 0, 1.6))      # meydanın ekseninde
 	# Park etmiş ve bekleyen arabalar: sağdan trafik (güney şeridi doğuya, kuzey şeridi batıya bakar)
 	for a: Array in [[Vector3(-17.0, 0, 4.15), 0.0, Color("8f1f1c"), 0, "34 KRN 26"], [Vector3(-23.6, 0, 4.15), 0.0, Color("e6e6e2"), 1, "34 LBL 77"],
 			[Vector3(-31.5, 0, 4.15), 0.0, Color("2f4a63"), 0, "34 SGR 53"], [Vector3(-39.0, 0, 4.15), 0.0, Color("3a3d42"), 1, "34 FES 14"],

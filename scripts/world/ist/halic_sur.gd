@@ -91,8 +91,7 @@ static func build(host: Node3D, k: float, lod: int) -> void:
 	# Fenerler ana kapının iki yanında
 	for s in [-1.0, 1.0]:
 		var fx: float = 2.6 * s
-		K.blk(root, Vector3(0.3, 0.2, 0.3), Vector3(fx, 3.6, T * 0.5 + 0.2), Color("5e4e3e"))
-		Flame.add(root, Vector3(fx, 3.75, T * 0.5 + 0.2), 0.22, 0.4)
+		K.duvar_mesalesi(root, Vector3(fx, 3.7, T * 0.5), 1.0, 0.22, 0.4)      # gündüz sönük
 	# Bayraklı direk: ana kapının üstünde (Bizans: kırmızı zemin altın haç)
 	if lod == 0:
 		_banner(root, Vector3(0, H, 0), H)

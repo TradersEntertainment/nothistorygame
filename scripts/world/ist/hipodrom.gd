@@ -445,6 +445,11 @@ static func _hayvanlar(host: Node3D, A: float, cz: float, z_n: float, rng: Rando
 		mi.rotation.y = body.rotation.y
 		mi.add_to_group("hayvanlar")     # zemin denetimi (testte)
 		host.add_child(mi)
+		# Yanına kadar gidiliyor: yakında gerçek hayvan modeli
+		var tur := "at" if horse else "koyun"
+		if HayvanModel.var_mi(tur):
+			var kutu := AABB(p - Vector3(1.8, 0.8, 1.8), Vector3(3.6, 3.4, 3.6))
+			Scenery.hayvan_katman(host, tur, "otla" if i % 2 == 0 else "dur", [mi.transform], Kit.at_malzemesi(bc) if horse else load("res://scripts/npc/hayvan_pisir.gd").malzeme("koyun", true), kutu, mi)
 
 
 static func _gorunmez_kati(host: Node3D, size: Vector3, pos: Vector3) -> StaticBody3D:

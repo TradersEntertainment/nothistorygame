@@ -6,7 +6,7 @@ var ch: Node3D
 var pl: Player
 var hud: Hud
 var OUT := "C:/oyun/kare/ajan/kod18/"
-var bas := 1      # 2 ve üstü: ilk aşama (söz sürerken iş) atlanır
+var bas := 1      # 2: ilk aşama (söz sürerken iş) atlanır; 4: yalnız esir girişi, hızlı kuruluş ve fotoğraf (--bekle=0.1 ile)
 
 
 ## Koşul gerçekleşene dek bekler; en çok s saniye (gerçek saat), takılırsa yazar ve sürer
@@ -97,7 +97,14 @@ func _ready() -> void:
 		print("K18 esir karti %s: %s" % [l, alt.get_slice(" · ", 1) + " · " + alt.get_slice(" · ", 2) if alt.get_slice_count(" · ") == 3 else "BOZUK"])
 		TranslationServer.set_locale(eski)
 	while ch.phase != "build":
+		if bas == 4:
+			ch._captive = true      # esir rotası (Siege.captive sapma ister)
 		await get_tree().process_frame
+	if bas == 4:
+		await _esir_ve_foto()
+		print("K18 BITTI")
+		get_tree().quit()
+		return
 	await bekle(2.0)
 	if bas <= 1:
 		await _soz_ve_sig()
@@ -108,6 +115,38 @@ func _ready() -> void:
 	await _atis_ve_bitis()
 	print("K18 BITTI")
 	get_tree().quit()
+
+
+func _esir_ve_foto() -> void:
+	await bekle(0.6)
+	pl.face(Vector3(0.6, 0.3, 0.4))
+	await bekle(0.2)
+	yaz("esir")
+	await kare("9_esir_giris")
+	await yuru(Vector3(0.2, 0, -0.6), 4.0)
+	pl.face(Vector3(0.8, 0.3, -3.5))
+	await bekle(0.3)
+	await kare("9_esir_iz")
+	var gt := Time.get_ticks_msec()
+	while hud.chain_busy() and Time.get_ticks_msec() - gt < 40000:
+		await tus(KEY_ENTER)
+		await bekle(0.15)
+	for i in 6:
+		await bolum_hizli()
+		await bekle(0.4)
+	await kosul("vizor", func() -> bool: return ch.cam != null, 120.0)
+	await bekle(0.5)
+	await dur(Vector3(0.0, 0.76, 0.0), Vector3(0, 1.4, 20.0))
+	var yt := await yuru(Vector3(-0.3, 0, 17.4), 12.0)
+	pl.face(ch.cannon.global_position + Vector3(0, 0.9, 0))
+	await bekle(0.6)
+	print("K18 foto sure=%.1f yer=%s top=%s" % [yt, pl.global_position.snapped(Vector3.ONE * 0.1), ch.cannon.global_position.snapped(Vector3.ONE * 0.1)])
+	await kare("9_foto_vizor")
+	await tus(KEY_E)
+	await kosul("son soz", func() -> bool: return hud.line_open and str(hud.simdiki.get("anahtar", "")) == "D18_U_END", 60.0)
+	await bekle(0.5)
+	print("K18 son soz: oyuncu=%s usta uzak=%.1f" % [pl.global_position.snapped(Vector3.ONE * 0.1), pl.global_position.distance_to(ch.usta.global_position)])
+	await kare("9_foto_son")
 
 
 func _soz_ve_sig() -> void:

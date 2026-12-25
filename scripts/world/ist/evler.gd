@@ -24,6 +24,7 @@ extends RefCounted
 # ---------------------------------------------------------------- palet (ISTANBUL_GORUNUS §2; görünen renkler)
 const SIVA := preload("res://scripts/level/kaldirim.gd")
 const P_TAS := [Color("868070"), Color("7b7566"), Color("8d8673"), Color("756f60")]          # kireçtaşı / kesme taş
+const P_HARC := Color("7a7368")      # taş aralarının harcı (duvar deseninin derz tonu)
 const P_SIVA := [Color("978b73"), Color("938870"), Color("9b907a"), Color("8b7f68"), Color("90826b"), Color("867860")]
 const P_BADANA := [Color("a19987"), Color("9b9380"), Color("a49d8b")]                       # kirli kireç beyazı
 const P_KERPIC := [Color("7a6850"), Color("71604a"), Color("645947")]                       # sıvasız / kerpiç
@@ -445,8 +446,8 @@ static func ev(host: Node3D, L: float, D: float, H: float, tohum: int, lod: int,
 			var o := Vector3(dx + sd * (kapi_w * 0.5 + 0.15), 0.0, fz + 0.1)
 			Props.box(host, Vector3(0.27, 0.12, 0.25), o + Vector3(0, 0.2, 0), mer.darkened(0.16))
 			Props.cyl(host, 0.115, 0.07, o + Vector3(0, 0.295, 0), mer.darkened(0.06), Vector3.ZERO, 12)
-			Props.cyl(host, 0.092, kapi_h - 0.62, o + Vector3(0, 0.33 + (kapi_h - 0.62) * 0.5, 0), mer, Vector3.ZERO, 12, 0.86)
-			Props.cyl(host, 0.085, 0.2, o + Vector3(0, kapi_h - 0.19, 0), mer.darkened(0.08), Vector3.ZERO, 12, 1.5)
+			Props.cyl(host, 0.092, kapi_h - 0.62, o + Vector3(0, 0.33 + (kapi_h - 0.62) * 0.5, 0), mer, Vector3.ZERO, 12, 0.079)      # son değer üst yarıçap (metre), oran değil
+			Props.cyl(host, 0.085, 0.2, o + Vector3(0, kapi_h - 0.19, 0), mer.darkened(0.08), Vector3.ZERO, 12, 0.128)
 			Props.box(host, Vector3(0.3, 0.08, 0.27), o + Vector3(0, kapi_h - 0.05, 0), mer.darkened(0.12))
 	# Harap: dökülmüş sıva, ot, moloz
 	if harap:
@@ -783,8 +784,8 @@ static func _window(host: Node3D, p: Vector3, plan_: Dictionary, rng: RandomNumb
 		for sd in [-1, 1]:
 			Props.box(host, Vector3(0.5, 1.0, 0.05), p + Vector3(sd * 0.32, 0, 0), DARK)
 		if lod == 0:
-			Props.cyl(host, 0.075, 0.98, p + Vector3(0, -0.05, 0.06), Color("9a9384"), Vector3.ZERO, 10, 0.86)
-			Props.cyl(host, 0.07, 0.12, p + Vector3(0, 0.49, 0.06), Color("8c8576"), Vector3.ZERO, 10, 1.6)
+			Props.cyl(host, 0.075, 0.98, p + Vector3(0, -0.05, 0.06), Color("9a9384"), Vector3.ZERO, 10, 0.064)
+			Props.cyl(host, 0.07, 0.12, p + Vector3(0, 0.49, 0.06), Color("8c8576"), Vector3.ZERO, 10, 0.112)
 			for sd in [-1, 1]:
 				Props.cyl(host, 0.25, 0.05, p + Vector3(sd * 0.32, 0.5, 0), DARK, Vector3(90, 0, 0), 8)
 		return
@@ -968,6 +969,7 @@ static func _duvar_isi(host: Node3D, p: Dictionary) -> void:
 			var q := u + b * 0.5 - uz * 0.5
 			if yuz == 0:
 				_ktas(host, Vector3(b - 0.015, h, 0.1), Vector3(q, h * 0.5 - 0.02, D * 0.5 + o - 0.05), tas)
+				Props.box(host, Vector3(b + 0.004, h + 0.03, 0.05), Vector3(q, h * 0.5 - 0.02, D * 0.5 - 0.02), P_HARC)
 			else:
 				var s := -1.0 if yuz == 1 else 1.0
 				_ktas(host, Vector3(0.1, h, b - 0.015), Vector3(s * (L * 0.5 + o - 0.05), h * 0.5 - 0.02, q), tas)
@@ -984,7 +986,9 @@ static func _duvar_isi(host: Node3D, p: Dictionary) -> void:
 				var uzun := (i + int(s > 0)) % 2 == 0
 				var bx := 0.44 if uzun else 0.24
 				var bz := 0.24 if uzun else 0.44
-				_ktas(host, Vector3(bx, h - 0.014, bz), Vector3(s * (L * 0.5 + 0.022 - bx * 0.5), y + h * 0.5, D * 0.5 + 0.022 - bz * 0.5), P_TAS[2])
+				# yüzü duvardan 1,2 cm taşar, çevresi harç: duvara gömülü (2 cm taşan, derzsiz kutuydu)
+				_ktas(host, Vector3(bx, h - 0.018, bz), Vector3(s * (L * 0.5 + 0.012 - bx * 0.5), y + h * 0.5, D * 0.5 + 0.012 - bz * 0.5), P_TAS[2])
+				Props.box(host, Vector3(bx + 0.02, h + 0.004, bz + 0.02), Vector3(s * (L * 0.5 + 0.005 - (bx + 0.02) * 0.5), y + h * 0.5, D * 0.5 + 0.005 - (bz + 0.02) * 0.5), P_HARC)
 			y += h
 			i += 1
 	# sıvası dökülmüş yerler
@@ -1381,8 +1385,8 @@ static func _ktas(host: Node3D, boy: Vector3, yer: Vector3, renk: Color, der := 
 	var m := MeshInstance3D.new()
 	m.mesh = load("res://scripts/level/moloz.gd").taslar(true)[int(fposmod(h * 24.0 + yer.y * 3.0, 4.0))]
 	m.transform = Transform3D(Basis.from_euler(der * PI / 180.0) * Basis.from_scale(boy * 1.03), yer)
-	var c := Color(renk.r * 1.30, renk.g * 1.22, renk.b * 1.08).darkened(h * 0.24)      # duvarın sıcak taşına yakın
-	m.material_override = load("res://scripts/level/mekan_doku.gd").tas_mat(c)
+	# duvarın kendi taş dokusu, beş ton (bulutlu gürültüyle duvardan kopuk kutular gibi duruyordu)
+	m.material_override = load("res://scripts/level/mekan_doku.gd").yontma_mat(clampf(0.52 + renk.get_luminance() * 0.98, 0.72, 1.06) * (1.0 - 0.17 * h))
 	host.add_child(m)
 
 
@@ -1396,8 +1400,9 @@ static func _sove(host: Node3D, x: float, y0: float, r: float, h: float, z: floa
 		for i in n:
 			var o := fposmod(sin(x * 12.9 + i * 78.2 + sd * 3.7 + y0) * 4375.8, 1.0)
 			var w := kalin * ((1.5 if (i + int(sd > 0)) % 2 == 0 else 0.95) + (o - 0.5) * 0.3)
-			_ktas(host, Vector3(w, h / n - 0.008 - 0.012 * o, 0.12 + 0.03 * o), Vector3(x + sd * (r + w * 0.5), y0 + (i + 0.5) * h / n, z + 0.03),
-				kir.lightened(0.1 * o), Vector3(0, 0, (o - 0.5) * 1.6))
+			_ktas(host, Vector3(w, h / n - 0.014 - 0.008 * o, 0.12 + 0.02 * o), Vector3(x + sd * (r + w * 0.5), y0 + (i + 0.5) * h / n, z - 0.004),
+				tas.lightened(0.1 * o), Vector3(0, 0, (o - 0.5) * 1.0))
+			Props.box(host, Vector3(w + 0.014, h / n + 0.002, 0.08), Vector3(x + sd * (r + w * 0.5 + 0.007), y0 + (i + 0.5) * h / n, z + 0.004), P_HARC)
 	# tuğla: 7-8 cm'lik ışınsal dizi, arası harç; dışta ince ikinci sıra (yatık tuğla) kemeri çerçeveler
 	var boy := kalin * 1.35
 	var m := maxi(9, roundi(PI * (r + boy * 0.5) / 0.088)) | 1

@@ -43,6 +43,7 @@ func _ac(sonuc: Dictionary, bayrak: Dictionary, canta: Array, tercih: Array) -> 
 		if eski:
 			eski.queue_free()
 			await get_tree().process_frame
+	GameState._snapshots.clear()        # yoksa bölüm ilk senaryonun hâlini geri yükler
 	GameState.flags = {"fez": true}
 	for k in bayrak:
 		GameState.flags[k] = bayrak[k]

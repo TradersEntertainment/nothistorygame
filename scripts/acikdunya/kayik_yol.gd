@@ -162,6 +162,7 @@ var _yuz_p := Vector3.ZERO
 var _yuz_yon := Vector3.FORWARD
 var _dip := 3.0
 var _el_gizli := false
+var _tut_w := 0.0                           # 0: el sapa uzanıyor, 1: sapı kavradı
 var _sakli := false                         # eldeki eşya cepte (Player.stow_hands sayacı bir kez artar)
 var _odendi := false                       # bedel alındı, oyuncu daha karşıya geçmedi: yeniden alınmaz
 var _bekleyen := ""                        # seçilen ama yolu kapalı hedef: oyuncu oturdukça ara ara denenir
@@ -297,9 +298,18 @@ static func ortam_eski(xf := Transform3D.IDENTITY) -> Ortam:
 	var o := Ortam.new()
 	var ters := xf.affine_inverse()
 	o.su_y = (ters * Vector3(0, World1453.SEA_Y, 0)).y
+	# Haliç'in şehir kıyısı surun 25-60 m önüne kadar toprak ve taş rıhtımdır; surface_h orayı 2,4 m derin su sayar. Görünen
+	# kıyı HornWorld.kiyi_surf'te (pahalı: 1 m'lik gözlerde bir kez sorulur)
+	var kiyi := {}
 	o.derinlik = func(x: float, z: float) -> float:
 		var w := xf * Vector3(x, 0, z)
-		return World1453.SEA_Y - World1453.surface_h(w.x, w.z)
+		var y := World1453.surface_h(w.x, w.z)
+		if w.x < World1453.HORN_S_X and w.x > World1453.HORN_S_X - 75.0 and w.z < -3.0 and w.z > World1453.SHORE_END_Z:
+			var g := Vector2i(roundi(w.x), roundi(w.z))
+			if not kiyi.has(g):
+				kiyi[g] = HornWorld.kiyi_surf(g.x, g.y)
+			y = maxf(y, kiyi[g])
+		return World1453.SEA_Y - y
 	o.akinti = func(p: Vector3) -> Vector3:
 		return ters.basis * akinti_eski(xf * p)
 	o.zincir = [[ters * (World1453.LANDMARKS["chain_s"] as Vector3), ters * (World1453.LANDMARKS["chain_n"] as Vector3)]]
@@ -1076,6 +1086,7 @@ func _kavrama_ac(on: bool) -> void:
 			k.set_process(on)
 	if _gec:
 		_gec.set_process(on)
+	_tut_w = 0.0
 	if not on and is_instance_valid(oyuncu):
 		oyuncu.release_both()
 		oyuncu.free_hold = Vector3.INF
@@ -1107,11 +1118,24 @@ func _eller() -> void:
 	if n[0] != null and n[1] != null:
 		_sag_el(true)
 		oyuncu.iki_tut(n[0][0], n[0][1], n[1][0], n[1][1])
+		_el_otur(oyuncu.free_hand, oyuncu._both_l, oyuncu._sol_q(oyuncu._both_l, -20.0, 30.0, n[0][1]))
+		_el_otur(oyuncu.hand, oyuncu._both_r, oyuncu._sag_q(oyuncu._both_r, n[1][1]))
 	else:
 		oyuncu.release_both()
 		_sag_el(false)
 		if n[0] != null:
 			oyuncu.sol_tut(n[0][0], n[0][1])
+			_el_otur(oyuncu.free_hand, oyuncu.free_hold, oyuncu._sol_q(oyuncu.free_hold, -20.0, 30.0, n[0][1]))
+	_tut_w = move_toward(_tut_w, 1.0, get_process_delta_time() * 3.0) if n[0] != null else 0.0
+
+
+## Player elleri hedefe yumuşak götürür: çekişte sap saniyede bir metreden hızlı gittiği için el sekiz on santim geride, sapın
+## altında kalıyordu. Kavrayış oturunca (üçte bir saniye) el sapla birebir gider.
+func _el_otur(el: Node3D, p: Vector3, q: Quaternion) -> void:
+	if el == null or _tut_w <= 0.0:
+		return
+	el.position = el.position.lerp(p, _tut_w)
+	el.quaternion = el.quaternion.slerp(q, _tut_w)
 
 
 ## Yana bakarken sağ el sapta, görüş dışındadır: boş el havada durmasın
@@ -1494,6 +1518,22 @@ func _rota(a: Vector3, b: Vector3) -> Array:
 	var gelen := {}
 	var bitti := {}
 	var bos := {Vector2i.ZERO: true, son: true}
+	# Varış kapalı bir cepteyse (rıhtımın ardı, gemilerin arası) bütün suyu taramadan anlaşılır: önce varıştan geriye 60 göz
+	var cep: Array[Vector2i] = [son]
+	var ci := 0
+	while ci < cep.size() and cep.size() < 60:
+		for m: Vector2i in [cep[ci] + Vector2i(-1, 0), cep[ci] + Vector2i(0, 1), cep[ci] + Vector2i(0, -1), cep[ci] + Vector2i(1, 0),
+				cep[ci] + Vector2i(-1, -1), cep[ci] + Vector2i(-1, 1), cep[ci] + Vector2i(1, -1), cep[ci] + Vector2i(1, 1)]:
+			if m in cep or absi(m.y) > 26 or m.x < -8 or m.x > son.x + 8:
+				continue
+			var pm := a + (ix * m.x + iz * m.y) * gz
+			if not bos.has(m):
+				bos[m] = _goz_bos(pm, ix * gz * 0.5, iz * gz * 0.5, minf(pm.distance_to(a), pm.distance_to(b)) < gz * 1.6)
+			if bos[m] and not _zincir_keser(a + (ix * cep[ci].x + iz * cep[ci].y) * gz, pm):
+				cep.append(m)
+		ci += 1
+	if cep.size() < 60 and not cep.has(Vector2i.ZERO):
+		return []
 	while not acik.is_empty() and bitti.size() < 2400:
 		var t: Vector3 = acik.pop_back()
 		var k := Vector2i(roundi(t.y), roundi(t.z))

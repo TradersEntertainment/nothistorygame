@@ -404,7 +404,9 @@ func _yol(kos: bool, tus: bool, gosterim := false) -> void:
 			_kare_sonra("kapida_indi", 2.2)
 		if gosterim and not adk and _satir.has("D4B_T_SINERJI"):
 			adk = true
-			_kare_sonra("kapida_tavuk", 1.0)
+			_kare_sonra("kapida_tavuk", 0.2)
+			_kare_sonra("kapida_tavuk2", 1.15)
+			_kare_sonra("kapida_tavuk3", 4.0)
 		if tus and varis > 0.0 and g > 0.35:
 			g = 0.0
 			await _bas("advance")

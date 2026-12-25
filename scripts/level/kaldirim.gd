@@ -49,6 +49,8 @@ vec3 is_kaldirim(vec3 at, vec3 renk, sampler2D desen, vec2 uv, float olc, float 
 		float s = (1.0 - smoothstep(0.008, 0.008 + px * 0.7, d.y)) * step(d.x, 0.10 + 0.16 * fract(h * 9.7)) * step(0.70 - 0.5 * smoothstep(0.45, 0.7, 1.0 - b.r), fract(h * 53.3));
 		t = mix(t, vec3(0.66, 0.55, 0.33), s * 0.75 * (1.0 - smoothstep(8.0, 13.0, uzak)));
 	}
+	// uzakta taş ve toprak lekesi birbirine karışır: tepeden (dron, sur üstü) yol alacalı kamuflaj kumaşı gibi okunuyordu
+	t = mix(t, vec3(0.545, 0.490, 0.410) * (0.86 + 0.28 * b.g), 0.7 * smoothstep(22.0, 75.0, uzak));
 	return renk * mix(at, t, ust);
 }
 """

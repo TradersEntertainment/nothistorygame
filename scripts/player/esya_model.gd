@@ -1347,8 +1347,8 @@ static func buro_makinesi(n: Node3D) -> void:
 	for c in n.get_children():
 		if c is Label3D or c.name == "Flash":
 			if c.name == "Flash":      # flaş camı modelin üst köşedeki yuvasında (levha objektifin önüne taşıyordu)
-				(c as Node3D).position = Vector3(-0.0575, 0.0435, (c as Node3D).position.z)
-				(c as Node3D).scale = Vector3(0.58, 0.72, 1.0)
+				(c as Node3D).position = Vector3(-0.0545, 0.0395, (c as Node3D).position.z)
+				(c as Node3D).scale = Vector3(0.5, 0.55, 1.0)
 			var p := (c as Node3D).position
 			var yon := -1.0 if p.z < 0.0 else 1.0
 			var z := on_yuz(n, p.x, p.y, 0.01, yon)

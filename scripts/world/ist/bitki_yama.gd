@@ -143,6 +143,82 @@ static func ground_tex(tur: String) -> ImageTexture:
 const ZEMIN_IPUCU := {"cayir": Color("6c8a44"), "bahce": Color("6c8a44"), "mezarlik": Color("6e8646"), "sazlik": Color("5e6a3c"),
 	"kumsal": Color("c2ae80"), "kaya": Color("8a8474"), "patika": Color("94785a"), "toprak_yol": Color("8e7254")}
 
+const TARLA := ["bostan", "bag", "bugday"]
+static var _gtex := {}
+
+## Sürülmüş toprak (4 m, dikişsiz): sırt ve karık, kesek kabartısı, bağda sıra arası otu. Eski doku düz yeşil dikdörtgenlerdi;
+## sırtın ekseni de fidelerin sırasından 1 m kaçıktı (sebze karığın dibinde bitiyordu). Döner: [renk, kabartma]
+static func _tarla_doku(tur: String) -> Array:
+	if not _gtex.has(tur):
+		var res: Array = [null, null]
+		if _tarla_is.has(tur):
+			WorkerThreadPool.wait_for_task_completion(_tarla_is[tur][0])
+			res = _tarla_is[tur][1]
+			_tarla_is.erase(tur)
+		else:
+			_tarla_resmi(tur, res)
+		_gtex[tur] = [ImageTexture.create_from_image(res[0]), ImageTexture.create_from_image(res[1])]
+	return _gtex[tur]
+
+
+static var _tarla_is := {}      # tür → [görev, [renk, kabartma]]
+
+## Dokular yükleme sırasında arka planda hazırlanır (üçü 0,5 sn; ilk bostanın önünde takılma olmasın)
+static func isit() -> void:
+	for tur: String in TARLA:
+		if not _gtex.has(tur) and not _tarla_is.has(tur):
+			var res: Array = [null, null]
+			_tarla_is[tur] = [WorkerThreadPool.add_task(_tarla_resmi.bind(tur, res)), res]
+
+
+static func _tarla_resmi(tur: String, res: Array) -> void:
+	const N := 256
+	var fn := FastNoiseLite.new()
+	fn.seed = tur.hash() & 0xffff
+	fn.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	fn.frequency = 0.018
+	fn.fractal_octaves = 5
+	var ia := fn.get_seamless_image(N, N)
+	fn.seed += 7
+	fn.frequency = 0.075
+	fn.fractal_octaves = 3
+	var ib := fn.get_seamless_image(N, N)
+	ia.convert(Image.FORMAT_L8)
+	ib.convert(Image.FORMAT_L8)
+	var da := ia.get_data()
+	var db := ib.get_data()
+	var renk := PackedByteArray()
+	renk.resize(N * N * 3)
+	var kab := PackedByteArray()
+	kab.resize(N * N)
+	var k0 := Color("4d3b2a")
+	var k1 := Color("80664a")
+	for y in N:
+		for x in N:
+			var i := y * N + x
+			var a := da[i] / 255.0
+			var b := db[i] / 255.0
+			var ry := absf(fposmod((y + (a - 0.5) * 24.0) / N * 2.0, 1.0) - 0.5) * 2.0      # 0: sırtın ortası (fidelerin sırası), 1: karığın dibi
+			var h := 1.0 - smoothstep(0.52, 0.94, ry)
+			var c := k0.lerp(k1, clampf(h * 0.42 + (b - 0.5) * 0.85 + (a - 0.5) * 0.5 + 0.26, 0.0, 1.0))
+			match tur:
+				"bag":
+					c = c.lerp(Color("5f6b38").lerp(Color("8d9355"), b), 0.78 * smoothstep(0.30, 0.55, ry) * smoothstep(0.44, 0.60, a * 0.55 + b * 0.45))
+				"bugday":
+					c = c.lerp(Color("5f7a37").lerp(Color("91a052"), b), 0.72 * smoothstep(0.34, 0.60, b * 0.6 + a * 0.25 + 0.12 * cos(x * TAU * 24.0 / N)))
+			renk[i * 3] = int(clampf(c.r, 0.0, 1.0) * 255.0)
+			renk[i * 3 + 1] = int(clampf(c.g, 0.0, 1.0) * 255.0)
+			renk[i * 3 + 2] = int(clampf(c.b, 0.0, 1.0) * 255.0)
+			kab[i] = int(clampf(h * 0.55 + b * 0.42, 0.0, 1.0) * 255.0)
+	var ir := Image.create_from_data(N, N, false, Image.FORMAT_RGB8, renk)
+	ir.generate_mipmaps()
+	var ik := Image.create_from_data(N, N, false, Image.FORMAT_L8, kab)
+	ik.bump_map_to_normal_map(5.0)
+	ik.generate_mipmaps()
+	res[0] = ir
+	res[1] = ik
+
+
 static func ground_mat(tur: String, alan: Vector2) -> Material:
 	var key := "%s|%.1f|%.1f" % [tur, alan.x, alan.y]
 	if _gmats.has(key):
@@ -154,7 +230,16 @@ static func ground_mat(tur: String, alan: Vector2) -> Material:
 		_gmats[key] = zm
 		return zm
 	var m := StandardMaterial3D.new()
-	m.albedo_texture = ground_tex(tur)
+	if TARLA.has(tur):
+		var td := _tarla_doku(tur)
+		m.albedo_texture = td[0]
+		m.normal_enabled = true
+		m.normal_texture = td[1]
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	else:
+		if not _gtex.has(tur):
+			_gtex[tur] = ground_tex(tur)
+		m.albedo_texture = _gtex[tur]
 	m.uv1_scale = Vector3(alan.x / 4.0, alan.y / 4.0, 1.0)
 	m.texture_repeat = true
 	m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
@@ -242,13 +327,37 @@ static func _blade(m: Dictionary, base: Vector3, h: float, w: float, lean: Vecto
 	IstBitki.tri(m, base - side, base + side, tip, c0, c0, c1, base + Vector3(0, h * 0.5, 0) + lean * 0.5 + side.cross(Vector3.UP) * 5.0)
 
 
+## Kıvrık yaprak: kökten d yönüne uzanır; ortası kalk, ucu sark yükseklikte; kenarları orta damardan yukarı kıvrık
+static func _yaprak(m: Dictionary, kok: Vector3, d: Vector3, boy: float, en: float, kalk: float, sark: float, c0: Color, c1: Color, n: int) -> void:
+	var s := Vector3(-d.z, 0, d.x)
+	var on := []
+	for i in n + 1:
+		var t := float(i) / n
+		var p := kok + d * boy * t + Vector3(0, t * (4.0 * kalk - sark) + t * t * (2.0 * sark - 4.0 * kalk), 0)
+		var w := en * sin(PI * (t * 0.86 + 0.09))
+		var sat := [p - s * w + Vector3(0, w * 0.4, 0), p, p + s * w + Vector3(0, w * 0.4, 0), c0.lerp(c1, minf(t * 1.4, 1.0))]
+		if i > 0:
+			var alt := p - Vector3(0, 1, 0)
+			for k in 2:
+				var orta: Color = (on[3] as Color).darkened(0.10)
+				var orta2: Color = (sat[3] as Color).darkened(0.10)
+				var ka: Color = on[3] if k == 0 else orta
+				var kb: Color = orta if k == 0 else on[3]
+				var kc: Color = sat[3] if k == 0 else orta2
+				var kd: Color = orta2 if k == 0 else sat[3]
+				IstBitki.tri(m, on[k], on[k + 1], sat[k], ka, kb, kc, alt)
+				IstBitki.tri(m, on[k + 1], sat[k + 1], sat[k], kb, kd, kc, alt)
+		on = sat
+
+
 static func item(key: String) -> ArrayMesh:
 	if _items.has(key):
 		return _items[key]
 	var m := IstBitki.new_mesh_data()
 	var rng := RandomNumberGenerator.new()
-	rng.seed = key.hash()
-	match key:
+	var uz := key.ends_with("_u")      # uzak katman: aynı bitki, az yaprakla
+	rng.seed = key.trim_suffix("_u").hash()
+	match key.trim_suffix("_u"):
 		"ot":
 			for i in 7:
 				var a := TAU * float(i) / 7.0 + rng.randf_range(-0.3, 0.3)
@@ -274,34 +383,45 @@ static func item(key: String) -> ArrayMesh:
 				_blade(m, b, h, 0.008, Vector3(0.0, 0, 0.03), Color("3e6a24"), Color("5e8a34"))
 				IstBitki.add_blob(m, b + Vector3(0, h, 0.03), Vector3(0.027, 0.008, 0.027), i, Color("f8f6ea"), Color("ffffff"), 6, 2, 1.0, 0.05)
 				IstBitki.add_blob(m, b + Vector3(0, h + 0.006, 0.03), Vector3(0.011, 0.008, 0.011), i, Color("f0c820"), Color("f0c820"), 4, 2, 1.0, 0.0)
-		"bakla":
-			for i in 3:
-				var b := Vector3(rng.randf_range(-0.1, 0.1), 0, rng.randf_range(-0.1, 0.1))
-				var h := rng.randf_range(0.5, 0.72)
-				_blade(m, b, h, 0.014, Vector3(0.03, 0, 0), Color("4a7a34"), Color("6e9e46"))
-				for j in 4:
-					var yy := h * (0.3 + 0.17 * j)
-					IstBitki.add_blob(m, b + Vector3(0.05 * (j % 2 * 2 - 1), yy, 0), Vector3(0.1, 0.03, 0.06), i * 5 + j, Color("7fa65e"), Color("a4c682"), 5, 2, 0.8, 0.15)
-				IstBitki.add_blob(m, b + Vector3(0, h * 0.82, 0.04), Vector3(0.035, 0.03, 0.03), i, Color("f4f2f0"), Color("2a2428"), 4, 2, 0.8, 0.0)
+		"bakla":      # dik sap, almaşık yaprakçık çiftleri, koltukta ak çiçek (yaprakları üst üste şemsiye gibiydi)
+			for i in (2 if uz else 3):
+				var b := Vector3(rng.randf_range(-0.09, 0.09), 0, rng.randf_range(-0.09, 0.09))
+				var h := rng.randf_range(0.42, 0.62)
+				var eg := Vector3(rng.randf_range(-0.05, 0.05), 0, rng.randf_range(-0.05, 0.05))
+				_blade(m, b, h, 0.011, eg, Color("5d7f3c"), Color("7d9c52"))
+				_blade(m, b, h, 0.011, Vector3(eg.z + 0.001, 0, -eg.x), Color("5d7f3c"), Color("7d9c52"))
+				for j in (3 if uz else 4):
+					var t := 0.26 + (0.32 if uz else 0.22) * j
+					var a := j * 2.4 + i * 1.1
+					for yan: float in [-0.42, 0.42]:
+						_yaprak(m, b + eg * t + Vector3(0, h * t, 0), Vector3(cos(a + yan), 0, sin(a + yan)), lerpf(0.13, 0.08, t), lerpf(0.034, 0.024, t), 0.030, 0.012, Color("58793f"), Color("84a263"), 2)
+				IstBitki.add_blob(m, b + eg * 0.6 + Vector3(0.02, h * 0.62, 0.02), Vector3(0.018, 0.022, 0.018), i, Color("eceae2"), Color("d8d4cc"), 4, 2, 0.8, 0.0)
 		"sogan":
 			for i in 6:
 				var a := TAU * float(i) / 6.0
 				var d := Vector3(cos(a), 0, sin(a))
 				_blade(m, d * 0.03, rng.randf_range(0.2, 0.3), 0.022, d * 0.04, Color("5a8e34"), Color("92c85c"))
 		"marul":
-			for i in 6:
-				var a := TAU * float(i) / 6.0
+			# dışta yere yatan, içte dik duran kıvrık yapraklar (yıldız biçimli yassı yumruydu)
+			for i in (6 if uz else 13):
+				var ic := i >= (4 if uz else 8)
+				var a := i * 2.4 + rng.randf_range(-0.2, 0.2)
 				var d := Vector3(cos(a), 0, sin(a))
-				IstBitki.add_blob(m, d * 0.07 + Vector3(0, 0.07, 0), Vector3(0.11, 0.05, 0.08), i, Color("7ab048"), Color("b4dc78"), 5, 2, 0.8, 0.15)
-			IstBitki.add_blob(m, Vector3(0, 0.1, 0), Vector3(0.08, 0.05, 0.08), 9, Color("a4d070"), Color("d0ec98"), 5, 2, 0.8, 0.1)
+				if ic:
+					_yaprak(m, d * 0.012 + Vector3(0, 0.02, 0), d, rng.randf_range(0.07, 0.10), 0.046, 0.10, 0.155, Color("d9e2b0"), Color("a9bf6e"), 2)
+				else:
+					_yaprak(m, d * 0.02 + Vector3(0, 0.012, 0), d, rng.randf_range(0.15, 0.20), 0.068, 0.085, rng.randf_range(0.03, 0.08), Color("b9ca86"), Color("71903f"), 2)
 		"asma":
 			# bükük kütük + üç çubuk + taze yaprak öbekleri; kazığa bağlı
-			IstBitki.add_frustum(m, Vector3.ZERO, 0.09, 0.06, 0.55, 6, Color("4a3a2c"), Color("5e4a38"), Vector3(0.1, 0, 0.0), true)
+			IstBitki.add_frustum(m, Vector3.ZERO, 0.062, 0.042, 0.55, 7, Color("4a3a2c"), Color("5e4a38"), Vector3(0.1, 0, 0.0), true)
 			for i in 3:
 				var a := TAU * float(i) / 3.0
 				var d := Vector3(cos(a), 0, sin(a))
-				IstBitki.add_frustum(m, Vector3(0.1, 0.55, 0), 0.03, 0.015, 0.4, 4, Color("5e4a38"), Color("7a6448"), d * 0.28, true)
-				IstBitki.add_blob(m, Vector3(0.1, 0.95, 0) + d * 0.3, Vector3(0.22, 0.15, 0.22), i, Color("5e9a30"), Color("9acc50"), 6, 3, 0.8, 0.2)
+				IstBitki.add_frustum(m, Vector3(0.1, 0.55, 0), 0.022, 0.010, 0.45, 5, Color("5e4a38"), Color("7a6448"), d * 0.28, true)
+				for j in (4 if uz else 9):      # çubuk boyunca iri, sarkık yapraklar (nilüfer yaprağı gibi üç yassı öbekti)
+					var t := 0.25 + (0.22 if uz else 0.095) * j
+					var b2 := a + j * 2.4
+					_yaprak(m, Vector3(0.1, 0.55 + 0.45 * t, 0) + d * 0.28 * t, Vector3(cos(b2), 0, sin(b2)), rng.randf_range(0.13, 0.19), rng.randf_range(0.055, 0.078), 0.035, rng.randf_range(-0.08, 0.02), Color("5d7a34"), Color("93ab58"), 2)
 			IstBitki.add_box(m, Vector3(-0.18, 0.7, 0), Vector3(0.06, 1.4, 0.06), Color("8a6a44"))
 		"kazik":
 			IstBitki.add_box(m, Vector3(0, 0.8, 0), Vector3(0.07, 1.6, 0.07), Color("8a6a44"))
@@ -422,7 +542,7 @@ static func patch(host: Node3D, tur: String, alan: Vector2, k: float, lod: int, 
 					x += 1.3
 					n += 1
 			_scatter(ot, rng, alan, 0.9, f, 0.8, 1.3, 0.14)
-			_mm(root, item("asma"), asma.xf, asma.cols, "bag_asma")
+			_mm(root, item("asma" if lod == 0 else "asma_u"), asma.xf, asma.cols, "bag_asma")
 			_mm(root, item("ot"), ot.xf, ot.cols, "bag_ot")
 			# teras kenarları: 28 cm kuru taş basamak (zıplamadan çıkılır), her 12 m'de bir, iki asma sırasının ortasında
 			var tz := -hz + 12.0
@@ -437,22 +557,24 @@ static func patch(host: Node3D, tur: String, alan: Vector2, k: float, lod: int, 
 			for r in rows2:
 				var z := -hz + 1.0 + 2.0 * r
 				var which: int = (r + tohum) % 3
-				var step := 0.45 if which == 1 else (0.55 if which == 2 else 0.5)
-				var x := -hx + 0.4
-				var n := 0
-				while x < hx - 0.3:
-					var a: Acc = accs[which]
-					var q := Vector3(x, 0.02, z + rng.randf_range(-0.08, 0.08))
-					var ya := rng.randf() * TAU
-					var bo := rng.randf_range(0.85, 1.2) * sc_up
-					var re := _jc(rng, 0.1)
-					if lod == 0 or n % 2 == 0:
-						a.add(q, ya, bo, re)
-					x += step
-					n += 1
+				var step := 0.36 if which == 1 else (0.44 if which == 2 else 0.42)
+				for yan: float in [-0.36, 0.36]:      # sırtın iki yanında birer sıra
+					var x := -hx + 0.4 + (step * 0.5 if yan > 0.0 else 0.0)
+					var n := 0
+					while x < hx - 0.3:
+						var a: Acc = accs[which]
+						var q := Vector3(x + rng.randf_range(-0.05, 0.05), 0.0, z + yan + rng.randf_range(-0.05, 0.05))
+						var ya := rng.randf() * TAU
+						var bo := rng.randf_range(0.72, 1.2) * sc_up
+						var re := _jc(rng, 0.1)
+						var bos := rng.randf() < 0.07      # tutmamış fide
+						if not bos and (lod == 0 or n % 2 == 0):
+							a.add(q, ya, bo, re)
+						x += step
+						n += 1
 			_scatter(ot2, rng, alan, 0.25, f, 0.6, 1.0, 0.14)
 			for i in 3:
-				_mm(root, item(kinds[i]), (accs[i] as Acc).xf, (accs[i] as Acc).cols, "bostan_" + kinds[i])
+				_mm(root, item(kinds[i] + ("_u" if lod > 0 and i != 1 else "")), (accs[i] as Acc).xf, (accs[i] as Acc).cols, "bostan_" + kinds[i])
 			_mm(root, item("ot"), ot2.xf, ot2.cols, "bostan_ot")
 		"bugday":
 			var w := Acc.new(zem)

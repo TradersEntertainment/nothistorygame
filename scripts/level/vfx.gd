@@ -682,12 +682,14 @@ static func fire(parent: Node3D, pos: Vector3, size := 1.0, smoke_dir := Vector3
 	root.add_child(em)
 	em.emitting = true
 	var sm := CPUParticles3D.new()
-	sm.amount = int(30 * size)
-	sm.lifetime = 5.5
+	# Küçük ateşin dumanı da küçük: topak boyu sabit 1,4 m idi, kazan ateşinden gökte tek başına kara bir leke yükseliyordu
+	var ku := clampf(size, 0.3, 1.0)
+	sm.amount = int(30 * size) if size >= 1.0 else 26
+	sm.lifetime = lerpf(2.2, 5.5, ku)
 	sm.preprocess = 2.0
 	# 0.99.141: yumuşak kenarlı billboard (buhurdan dumanı gibi); düşük çokyüzlü küreler yakında köşeli gri toplar gibiydi
 	var smq := QuadMesh.new()
-	smq.size = Vector2(1.4, 1.4)
+	smq.size = Vector2(1.4, 1.4) * ku
 	# Işık alır: ışıksız açık gri duman gece gökyüzünde parlıyordu; gündüz gökten, gece yalnız ateşin kendi ışığından aydınlanır
 	var smm := _soft_mat(Color(1, 1, 1, 1))
 	smm.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX
@@ -708,7 +710,8 @@ static func fire(parent: Node3D, pos: Vector3, size := 1.0, smoke_dir := Vector3
 	sm.damping_max = 0.6
 	# Yumuşak billboard ışıksız: koyu rampa simsiyah küme gibi duruyordu (0.99.141 Fable) — açık gri, yarı saydam
 	# Açık gri de ateşin ve ayın ışığında beyaz-pembe pamuk gibi parlıyordu: odun isi koyu, ince; yükseldikçe seyrelir
-	sm.color_ramp = _grad([Color(0.13, 0.115, 0.1, 0.0), Color(0.15, 0.135, 0.125, 0.42), Color(0.2, 0.19, 0.18, 0.24), Color(0.26, 0.25, 0.245, 0.0)])
+	var ic := 1.0 - ku      # odun ateşinin ince dumanı: küçükte daha açık ve seyrek
+	sm.color_ramp = _grad([Color(0.13, 0.115, 0.1, 0.0), Color(0.15, 0.135, 0.125, 0.42).lerp(Color(0.42, 0.40, 0.38, 0.14), ic), Color(0.2, 0.19, 0.18, 0.24).lerp(Color(0.5, 0.48, 0.46, 0.07), ic), Color(0.26, 0.25, 0.245, 0.0)])
 	root.add_child(sm)
 	sm.emitting = true
 	var l := OmniLight3D.new()

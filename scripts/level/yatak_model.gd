@@ -798,12 +798,13 @@ static func _gece(s: Node3D) -> void:
 		m.set_shader_parameter("gok", Color(0.016, 0.022, 0.044))
 		m.set_shader_parameter("pus", Color(0.030, 0.034, 0.052))
 	# Kaldırımdaki ağacın tacı cephe duvarını geçip odanın içine yaprak sarkıtıyordu: bu örnekte biraz küçülür ve yola doğru çekilir
-	for ag: MeshInstance3D in s.find_children("S_agac", "MeshInstance3D", true, false):
+	var parca := s.find_children("*", "MeshInstance3D", true, false)
+	for ag: MeshInstance3D in parca.filter(func(n: Node) -> bool: return n.get_meta("parca", "") == "agac"):
 		var ab := ag.get_aabb()
 		var c := ab.position + ab.size * Vector3(0.5, 0.0, 0.5)
 		ag.transform = ag.transform * Transform3D(Basis.from_scale(Vector3.ONE * 0.8), c * 0.2 + Vector3(0, 0, -0.6))
 	# Odaya vuran lambanın başı pencere hizasında: direği boyuna uzar (ortak model 5,07 m)
-	for lb: MeshInstance3D in s.find_children("S_lamba", "MeshInstance3D", true, false):
+	for lb: MeshInstance3D in parca.filter(func(n: Node) -> bool: return n.get_meta("parca", "") == "lamba"):
 		if absf(lb.position.x - (LAMBA.x - (s.get_parent() as Node3D).position.x)) < 0.05:
 			lb.scale.y = (LAMBA.y - SOKAK_Y) / 5.07
 	for l: OmniLight3D in s.find_children("*", "OmniLight3D", true, false):

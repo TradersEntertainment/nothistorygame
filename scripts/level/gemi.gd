@@ -484,7 +484,7 @@ static func sarili(parent: Node3D, a: Vector3, b: Vector3, r: float, bez := Colo
 			ag.n.append(d)
 			ag.c.append(bez.darkened(0.5 if bo < 0.05 else 0.3 * (0.5 + 0.5 * sin(an * 3.0 + t * 21.0 + tohum + 2.0))))
 			ag.u.append(Vector2(float(i) / SEG * 1.2, t * uz / 0.9))
-	ag.izgara(0, J + 1, SEG + 1, true)
+	ag.izgara(0, J + 1, SEG + 1, false)      # ön yüz dışarı (içi çiziliyordu)
 	return _koy(parent, ag, Mutfak.bez_mat(false), "SariliYelken")
 
 
@@ -504,7 +504,7 @@ static func carmih(parent: Node3D, gruplar: Array, r := 0.022, renk := Color("5a
 				ag.n.append(d)
 				ag.c.append(renk)
 				ag.u.append(Vector2(i * 0.1, j * a.distance_to(b) / 1.3))
-		ag.izgara(ilk, 2, 6, true)
+		ag.izgara(ilk, 2, 6, false)
 	for g: Array in gruplar:
 		var tepe: Vector3 = g[0]
 		var alt: Array = g[1]
@@ -566,7 +566,7 @@ static func kurekler(parent: Node3D, l: Array, r := 0.035, renk := Color("8a6c48
 				ag.n.append(dd)
 				ag.c.append(cc)
 				ag.u.append(Vector2(i * 0.15, j * a.distance_to(b) / 1.3 + n * 0.3))
-		ag.izgara(ilk, 2, 7, true)
+		ag.izgara(ilk, 2, 7, false)
 		var kn := Vector3(0, 0, 1) if absf(y.z) < 0.5 else Vector3(1, 0, 0)
 		var en2 := y.cross(kn).normalized().cross(y).normalized() * 0.09
 		var yz := y.cross(en2).normalized()

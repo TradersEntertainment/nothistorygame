@@ -796,7 +796,7 @@ static func blocks_step(who: Node3D, from: Vector3, to: Vector3, r := 0.5, skip:
 ## Pahalı: yalnız çarpışma ışınının sonucu şüpheliyken (ayak havada görünürken) çağrılır.
 static var _mz_t := -1000000
 static var _mz_sc: Node = null
-static var _mz_list: Array = []      # [AABB küresel, MeshInstance3D]
+static var _mz_list: Array = []      # [AABB küresel, MeshInstance3D, yer, ağın kimliği]; BELLEK44: ağın kendisi tutulmaz (bölüm bitince bütün ağları sonraki bölüm yüklenirken bellekte kalıyordu)
 static var _mz_idx := {}             # Vector2i (8 m hücre) → _mz_list sıraları
 static var _mz_buyuk: Array = []
 static var _mz_idx_b := {}           # G34c: büyük ağlar, 16 m hücre
@@ -836,7 +836,7 @@ static func _mz_tara(kota: int) -> void:
 		var gt := m.global_transform
 		if _mz_ids.has(id):
 			var li: int = _mz_ids[id]
-			if (_mz_list[li][2] as Transform3D).is_equal_approx(gt) and _mz_list[li][3] == m.mesh:
+			if (_mz_list[li][2] as Transform3D).is_equal_approx(gt) and _mz_list[li][3] == m.mesh.get_instance_id():
 				_mz_gorulen[id] = true
 				continue
 			_mz_list[li] = [AABB(), null, Transform3D(), null]
@@ -846,7 +846,7 @@ static func _mz_tara(kota: int) -> void:
 			continue
 		_mz_gorulen[id] = true
 		_mz_ids[id] = _mz_list.size()
-		_mz_list.append([gt * m.get_aabb(), m, gt, m.mesh])
+		_mz_list.append([gt * m.get_aabb(), m, gt, m.mesh.get_instance_id()])
 		_mz_dizinle(_mz_list.size() - 1)
 	if _mz_yigin.is_empty():
 		# Tur bitti: ağaçtan çıkmış ağların kayıtları boşalır
@@ -917,12 +917,12 @@ static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> flo
 			# G34c: liste 30 sn'de bir tazelendiği için yer değiştiren (26'da yükselen hendek dolgusu) ya da ağı değişen
 			# kaydın kutusu burada tazelenir (yatay ızgara hücresi eski kalabilir; dolgu dikeyde yükseliyor)
 			var gt := m.global_transform
-			if not (e[2] as Transform3D).is_equal_approx(gt) or e[3] != m.mesh:
-				if m.mesh == null:
-					continue
+			if m.mesh == null:
+				continue
+			if not (e[2] as Transform3D).is_equal_approx(gt) or e[3] != m.mesh.get_instance_id():
 				e[0] = gt * m.get_aabb()
 				e[2] = gt
-				e[3] = m.mesh
+				e[3] = m.mesh.get_instance_id()
 			var ab: AABB = e[0]
 			if p.x < ab.position.x or p.x > ab.end.x or p.z < ab.position.z or p.z > ab.end.z or ab.end.y < lo or ab.position.y > hi:
 				continue

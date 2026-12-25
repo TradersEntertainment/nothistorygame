@@ -5,6 +5,7 @@ extends RefCounted
 
 const Pisir := preload("res://scripts/npc/hayvan_pisir.gd")
 const Mutfak := preload("res://scripts/level/mutfak.gd")
+const OvaYolu := preload("res://scripts/level/ova_yolu.gd")
 
 
 ## gy: Callable(x, z) -> float (bölümün zemini)
@@ -15,6 +16,16 @@ static func kur(p: Node3D, gy: Callable) -> void:
 	kok.name = "OrdugahOnu"
 	p.add_child(kok)
 	var yer := func(x: float, z: float, h := 0.0) -> Vector3: return Vector3(x, float(gy.call(x, z)) + h, z)
+	# Siperden pazara giden yolun kendisi: iç içe üç araba izi, ateş ve çadırlara sapan patikalar (yol hiç belli değildi, düzlük
+	# tek parça koyu topraktı)
+	for y: Array in [[[-1.9, 104.5], [-1.2, 113.0], [-2.1, 124.0], [-1.5, 136.0], [-2.3, 146.0]],
+			[[1.5, 104.0], [2.2, 112.0], [1.0, 122.0], [2.0, 133.0], [1.6, 146.5]],
+			[[0.4, 104.5], [-0.3, 116.0], [0.9, 128.0], [-0.4, 139.0], [0.2, 147.0]],
+			[[1.8, 110.0], [5.0, 114.6], [9.6, 116.4], [15.2, 115.6]],
+			[[-1.4, 117.5], [-5.0, 120.6], [-9.0, 121.2], [-15.5, 118.0]],
+			[[1.6, 124.0], [6.0, 127.0], [9.4, 127.4], [15.0, 131.0]]]:
+		var pts: Array = y.map(func(q: Array) -> Vector2: return Vector2(q[0], q[1]))
+		OvaYolu.iz(kok, pts, gy, 80 + int(absf(float((y[0] as Array)[0])) * 10.0) + y.size())
 	# Ateş başları: sağda siperin hemen ardında, solda pazara yakın (açık yönleri yola bakar)
 	for a: Array in [[10.2, 113.4, PI, 81, 3], [-11.0, 123.6, 0.15, 84, 2]]:
 		var at: Vector3 = yer.call(a[0], a[1])
@@ -68,7 +79,11 @@ static func kur(p: Node3D, gy: Callable) -> void:
 			var sx := -1.0 if i % 2 == 0 else 1.0
 			var q: Vector3 = yer.call(sx * (18.6 + 1.7 * fposmod(i * 0.43, 1.0)), 108.0 + (i / 2) * 7.2 + (1.6 if i % 2 else 0.0), -0.05)
 			xs.append(Transform3D(Basis(Vector3.UP, (0.0 if sx < 0.0 else PI) + 0.35 * sin(i * 2.1)).scaled(Vector3.ONE * (0.94 + 0.14 * fposmod(i * 0.37, 1.0))), q))
-		GModel.coklu(kok, "asker_cadiri2", hd, xs, false)
+		# ikisi eskimiş, boz bez (altısı da aynı ak çadırdı)
+		GModel.coklu(kok, "asker_cadiri2", hd, [xs[0], xs[3], xs[4], xs[5]], false)
+		var eski := hd.duplicate()
+		eski["ton"] = Color(0.80, 0.73, 0.60)
+		GModel.coklu(kok, "asker_cadiri2", eski, [xs[1], xs[2]], false)
 		cadir_katisi(kok, xs)
 	_yolu_ac()
 

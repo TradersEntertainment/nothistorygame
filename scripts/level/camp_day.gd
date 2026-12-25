@@ -783,9 +783,8 @@ func meydan_doldur() -> void:
 	_meydan_kisi({"coat": Color("3a6b3a"), "pants": Color("3a2a1e"), "hat": "bork", "mustache": true}, Vector3(-1.75, 0, -6.2), Vector3(2.6, 0, -12.0), "goge_isaret")
 	_meydan_kisi({"coat": Color("8a6a4a"), "pants": Color("2a2a30"), "hat": "turban", "beard": true, "mustache": true}, Vector3(-2.6, 0, -6.5), Vector3(1.9, 0, -12.0), "goge_bak")
 	_meydan_zemini()
-	# Kenarda su arabası (Tercüman yolunun dışında)
-	GModel.koy(self, "ordugah_su_arabasi", Vector3(7.7, 0, 0.5), 24.0, {"ayak": Vector2(2.7, 2.4), "kat": "ahsap", "doygunluk": 0.6, "ton": Color(0.72, 0.78, 0.76)})
-	Mutfak.kati(self, Vector3(2.2, 1.6, 1.6), Vector3(7.7, 0.8, 0.5), 24.0)
+	# Kenarda su arabası (Tercüman yolunun dışında), oku yoldan öteye
+	(load("res://scripts/level/ova_yolu.gd") as GDScript).call("su_kagnisi", self, Vector3(7.7, 0, 0.4), 0.65)
 
 
 ## Meydanın ön zemini (oylama 2: "boş, düz toprak"): erzak kağnısının ve su arabasının tekerlek izleri, kağnıdan dökülen ve
@@ -845,8 +844,7 @@ func _meydan_zemini() -> void:
 	# Kağnıdan inen erzak: soğan küfesi, yuvarlanan birkaç soğan, dökülen arpaya üşüşen güvercinler (yaklaşınca havalanırlar)
 	var er := Mutfak.Boya.new()
 	Mutfak.esya(self, "esya_sepet", Vector3(-3.05, 0, -0.35), Vector3(0.5, 0.34, 0.5), 20.0)
-	for i in 9:
-		Mutfak.sogan(er, Vector3(-3.05, 0.23 + 0.05 * float(i == 8), -0.35) + (Vector3(cos(i * 0.79), 0, sin(i * 0.79)) * (0.14 if i < 8 else 0.0)), i, 1.0, Vector3(0.3 * sin(i * 2.0), 0, 0.3 * cos(i * 3.0)))
+	Mutfak.sepet_dolu(er, Vector3(-3.05, 0, -0.35), 0.5, 0.34)
 	for q: Vector3 in [Vector3(-2.62, 0.0, -0.05), Vector3(-2.45, 0.0, -0.42), Vector3(-2.8, 0.0, 0.22)]:
 		Mutfak.sogan(er, q, q.x * 9.0, 1.0, Vector3(1.2, 0, 0.4))
 	er.kur(self, "MeydanErzak")
@@ -855,7 +853,7 @@ func _meydan_zemini() -> void:
 	Mutfak.kova(self, Vector3(-0.95, 0, -2.75), 0.15, 0.27, Color("5f7476"))
 	preload("res://scripts/level/kus_suru.gd").kur(self, [Vector3(-1.62, 0, 0.2), Vector3(-1.5, 0, 0.72), Vector3(-2.35, 0, 1.0), Vector3(-1.85, 0, 1.12), Vector3(-2.75, 0, 0.7)], {"ur": 2.4, "seed": 6})
 	# Delinip devrilmiş çuvaldan dökülen arpa (güvercinler bunun başında)
-	preload("res://scripts/level/moloz.gd").dolgu(self, Vector3(-1.98, -0.015, 0.52), 0.36, 0.085, Color("a88a4c"), 0, 9)
+	Mutfak.tane_dokuntu(self, Vector3(-2.02, 0.0, 0.5), 0.3, 0.09, Color("c79a55"), 9)
 	Mutfak.esya(self, "esya_barut_torbasi", Vector3(-2.42, 0.2, 0.18), Vector3(0.46, 0.56, 0.4), 52.0, {"egim": Vector3(84, 0, 0), "doygunluk": 0.45, "ton": Color(0.84, 0.76, 0.62)})
 	_meydan_isleri()
 	_meydan_obekleri()
@@ -875,7 +873,7 @@ func _meydan_isleri() -> void:
 	var yaran := _meydan_kisi({"coat": Color("6a6a4a"), "pants": Color("2a2a30"), "hat": "turban", "mustache": true}, o, o + yon, "chop")
 	yaran.set_meta("no_chat", true)
 	var kut := o + yon * 0.82
-	GModel.koy(self, "edirne_kutuk_tabure", kut, 40.0, {"boy": 0.55, "ayak": Vector2(0.62, 0.62), "kat": "ahsap"})
+	Mutfak.coklu(self, "esya/el/esya_kutuk", [Mutfak.direk(kut + Vector3(0, -0.05, 0), kut + Vector3(0, 0.55, 0), 0.3, 0.7)])      # yarma kütüğü: üstünde halkaları (postlu tabureydi)
 	Mutfak.kati(self, Vector3(0.55, 0.55, 0.55), kut + Vector3(0, 0.275, 0))
 	yaran.give_tool("axe", {"activity": "chop"})
 	var hd := kut + Vector3(0, 0.8, 0)      # balta kütüğün üstündeki odunun tepesine iner
@@ -1075,7 +1073,7 @@ func _build_kitchen() -> void:
 		_mutfak_erzak(c)
 	elif Kit.has_food():
 		# Hazır yiyecekler (Quaternius Ultimate Food, CC0): ekmek, patlıcan, şalgam, tavuk budu, tabaklar, bıçak
-		var goods := ["Bread", "Bread", "Eggplant", "Eggplant", "Turnip", "Carrot", "Mushroom", "Turnip"]
+		var goods := ["Bread", "Bread", "Turnip", "Turnip", "Turnip", "Lettuce_Whole", "Mushroom", "Turnip"]
 		# Kadri'nin önü (kesme tahtası, tezgâhın ortası) açık kalır: mallar iki yana (tahta önündeki
 		# patlıcanların ardında kalıyordu)
 		var gx := [-1.38 * gsk, -1.08 * gsk, -0.78 * gsk, 0.48 * gsk, 0.76 * gsk, 1.04 * gsk, -1.23 * gsk, 0.62 * gsk]
@@ -1147,7 +1145,7 @@ func _build_kitchen() -> void:
 	# Odun yarma kütüğü, saplı balta ve yarılmış odun yığını (mutfağın doğu köşesi; ocakların odunu)
 	var chop := Vector3(-8.6, 0, -11.3)
 	if yeni:
-		GModel.koy(self, "edirne_kutuk_tabure", chop, 25.0, {"boy": 0.57, "ayak": Vector2(0.66, 0.66), "kat": "ahsap"})
+		Mutfak.coklu(self, "esya/el/esya_kutuk", [Mutfak.direk(chop + Vector3(0, -0.05, 0), chop + Vector3(0, 0.57, 0), 0.31, 0.4)])
 		GModel.koy(self, "ordugah_kalas_yigini", chop + Vector3(1.15, 0, 0.1), 70.0, {"uyum": "olcek", "olcek": 1.25, "kat": "ahsap"})
 		Mutfak.kati(self, Vector3(0.95, 0.6, 1.1), chop + Vector3(1.15, 0.3, 0.1))
 	else:
@@ -1215,21 +1213,18 @@ func _mutfak_erzak(c: Vector3) -> void:
 		var sp := c + Vector3(q[0], 0, q[1])
 		Mutfak.esya(self, "esya_sepet", sp, Vector3(0.5, 0.34, 0.5), 40.0 * q[2])
 		Mutfak.kati(self, Vector3(0.42, 0.34, 0.42), sp + Vector3(0, 0.17, 0))
-		if q[2] == 0:
-			for k in 12:
-				var a := k * 2.4
-				var rr := 0.045 * sqrt(float(k))
-				Mutfak.sogan(b, sp + Vector3(cos(a) * rr, 0.3 - rr * 0.35, sin(a) * rr), a, 1.1, Vector3(0.6 * sin(a), 0, -0.6 * cos(a)))
-		else:
-			for k in 4:
-				Mutfak.lahana(b, sp + Vector3(cos(k * 2.1) * 0.1 * float(k > 0), 0.24 + 0.05 * float(k == 0), sin(k * 2.1) * 0.1 * float(k > 0)), k, 0.85)
+		Mutfak.sepet_dolu(b, sp, 0.5, 0.34, q[2])
 	Mutfak.esya(self, "esya/el/esya_testi", c + Vector3(1.55, 0, 0.75), Vector3(0.3, 0.52, 0.3), 70.0)
 	Mutfak.esya(self, "esya_toprak_comlek", c + Vector3(1.25, 0, 0.45), Vector3(0.38, 0.36, 0.38), 10.0)
 	Mutfak.esya(self, "esya_kova", c + Vector3(-2.75, 0, -1.6), Vector3(0.36, 0.44, 0.36), 25.0)
 	b.kur(self)
 	# Tentenin arkasında taş ocak ve kil ekmek fırını, yanlarında su arabası
 	for q: Array in [["ordugah_saha_mutfagi", Vector3(-1.9, 0, -3.7), 180.0, 1.55, Vector3(1.2, 1.2, 1.0)], ["ordugah_seyyar_firin", Vector3(1.2, 0, -3.9), 160.0, 1.7, Vector3(1.4, 1.2, 1.5)]]:
-		if GModel.koy(self, q[0], c + q[1], q[2], {"uyum": "olcek", "olcek": q[3], "kat": "tas"}) != null:
+		var h := {"uyum": "olcek", "olcek": q[3], "kat": "tas"}
+		if q[0] == "ordugah_seyyar_firin":      # sıvalı kil: dokusu balkabağı gibi turuncuydu
+			h["doygunluk"] = 0.45
+			h["ton"] = Color(0.98, 0.93, 0.84)
+		if GModel.koy(self, q[0], c + q[1], q[2], h) != null:
 			Mutfak.kati(self, q[4], c + q[1] + Vector3(0, q[4].y * 0.5, 0), q[2])
 	for k in 3:      # kazanlardan çorba buğusu
 		Vfx.smoke_wisp(self, to_global(c + Vector3(-1.8 + k * 1.8, 1.15, -0.8)), 1.7)
@@ -1704,7 +1699,7 @@ func _build_market() -> void:
 		dm.box(Vector3(2.8, 0.05, 1.8), p + Vector3(0, 2.2, 0.2), awning[i], Vector3(-10, 0, 0))
 		if Kit.has_food():
 			# Her tezgâhın kendi malı (Quaternius Ultimate Food, CC0): meyve, sebze, ekmek, balık, kap kacak
-			var goods: Array = [["Apple", "Orange", "Apple_Green"], ["Eggplant", "Turnip", "Carrot"], ["Bread", "Bread_Slice"],
+			var goods: Array = [["Apple", "Apple_Green"], ["Turnip", "Lettuce_Whole"], ["Bread", "Bread_Slice"],
 				["Fish", "Fish"], ["Jar_Large", "CookingPot", "FryingPan"]][i]
 			if i < 2:
 				var prng := RandomNumberGenerator.new()
@@ -2040,6 +2035,8 @@ func _ribbon(st: SurfaceTool, path: Array, w: float, col: Color, a: float, nz: F
 		var hw := w * 0.5 * clampf(1.0 + nz.get_noise_2d(p.x * 1.3, p.z * 1.3 + t) * 0.8, 0.55, 1.45)
 		var near := absf(c.x) < 36.0 and c.z > -64.0 and c.z < 32.0 and w > 1.0
 		var ca := a * (0.4 if near else 1.0) * (1.0 if k > 0 and k < pts.size() - 1 else 0.0)
+		if w < 1.0:      # teker oluğu kesintisiz fırça çizgisi değil: sert yerde silinir, yumuşak yerde derinleşir
+			ca *= lerpf(0.18, 1.0, smoothstep(-0.28, 0.22, nz.get_noise_2d(p.x * 3.1 + side.x * 23.0, p.z * 3.1 + 17.0)))
 		var cc := col.lerp(col.darkened(0.12), nz.get_noise_2d(p.x * 3.0, p.z * 3.0 + t) * 0.5 + 0.5)
 		var lift := 0.05 if w > 1.0 else 0.06
 		var row: Array = []

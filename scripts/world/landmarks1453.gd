@@ -977,16 +977,16 @@ void fragment() {
 	// Motorun pusu kapalı (fog_disabled), kendi pusu: rengi pus rengine kendisi karıştırır. Tepenin alt kenarı (tabandan
 	// base_fade metre) pusa karışır: tepe havada asılı kahverengi bir leke gibi durmaz; tepe rengi de pus tonuna yaklaşır.
 	float lo = 1.0 - smoothstep(0.0, base_fade, rel);
-	float ff = clamp(f + (1.0 - f) * lo * base_haze * (0.8 + 0.2 * hill), 0.0, 1.0);
+	float ff = clamp(f + (1.0 - f) * lo * base_haze * (0.5 + 0.5 * hill), 0.0, 1.0);
 	vec3 c = COLOR.rgb * tint;
-	c = mix(c, fog_col, 0.28 + 0.17 * hill);
+	c = mix(c, fog_col, 0.2 + 0.25 * hill);
 	// Işıksızdı: yapılar ufukta kartondan kesilmiş tek renk leke kalıyordu. Şimdi güneşe dönük yüz aydınlık, ters yüz koyu;
 	// ikisinin ortalaması eski renk.
-	float yuz = mix(0.62, 0.84, hill);
+	float yuz = mix(0.42, 0.84, hill);
 	ALBEDO = c * (1.0 - ff);
 	EMISSION = c * (1.0 - ff) * yuz + fog_col * ff;
 	ROUGHNESS = 1.0;
-	gunes = mix(0.62, 0.3, hill);
+	gunes = mix(0.5, 0.3, hill);
 }
 void light() {
 	if (LIGHT_IS_DIRECTIONAL) {

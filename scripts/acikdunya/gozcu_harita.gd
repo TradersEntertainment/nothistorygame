@@ -38,7 +38,7 @@ void fragment() {
 	float ic = step(0.0, m.x) * step(0.0, m.y) * step(m.x, harita.x) * step(m.y, harita.y);
 	vec3 c = kagit.rgb * (0.86 + 0.24 * n);
 	c *= 1.0 - 0.22 * smoothstep(0.35, 0.02, abs(a - 0.5));      /* yırtık kenar gölgesi */
-	COLOR = vec4(c, a * 0.93 * ic);
+	COLOR = vec4(c, a * 0.96 * ic);
 }
 "
 static var _golgelendirici: Shader
@@ -141,6 +141,15 @@ func _draw() -> void:
 		return
 	var k := clampf(harita._zoom / 2.0, 0.8, 1.5)
 	var yakin := harita._zoom >= WorldMap.NAMES_AT
+	var adlar: Array = []                # yazılan adların kutuları: kule simgesi üstlerine binmesin
+	# Bölge ve gezilmiş yapı adları örtünün altında yarım kalıyordu: haritanın kendi yeri ve boyuyla örtünün üstüne yazılır
+	if _ortu:
+		for r: Array in MapView.region_labels():
+			_ad_yaz(adlar, tr(r[0]), harita._to_view(MapView.world_pixel(r[1])), int(float(r[2]) * k), Color(WorldMap.INK, 0.75), float(r[3]))
+		if yakin:
+			for m: Dictionary in harita._marks:
+				if m["seen"]:
+					_ad_yaz(adlar, tr(m["name_key"]), harita._to_view(m["px"]) + Vector2(0, -14), int(14 * k), WorldMap.INK)
 	for m: Dictionary in _isaret:
 		var p := harita._to_view(m["px"])
 		if m["tur"] == "yapi":
@@ -150,16 +159,48 @@ func _draw() -> void:
 			draw_circle(p, 8.5, WorldMap.PAPER)
 			draw_arc(p, 6.0, 0.0, TAU, 20, Color("9a3a2a"), 2.0, true)
 			if yakin:
-				harita._label(self, m["ad"], p + Vector2(0, -14), int(14 * k), Color(WorldMap.INK, 0.9))
+				_ad_yaz(adlar, m["ad"], p + Vector2(0, -14), int(14 * k), Color(WorldMap.INK, 0.9))
 		else:
 			_is_simgesi(p, bool(m["gorulen"]))
 			if yakin and String(m["ad"]) != "":
-				harita._label(self, m["ad"], p + Vector2(0, 20), int(13 * k), Color("7a4a08"))
+				_ad_yaz(adlar, m["ad"], p + Vector2(0, 20), int(13 * k), Color("7a4a08"))
+	var kagit := Rect2(harita._to_view(Vector2.ZERO), Vector2(MapView.W, MapView.H) * harita._scale())
 	for n: Dictionary in _nokta:
-		var p := harita._to_view(n["px"]) + Vector2(0, -24)
-		_kule_simgesi(p, bool(n["acik"]))
-		if yakin and not bool(n["acik"]):
-			harita._label(self, Gozcu.ad(n["id"]), p + Vector2(0, -20), int(13 * k), RENK_NOKTA)
+		var p := harita._to_view(n["px"])
+		var ad_ := "" if bool(n["acik"]) or not yakin else Gozcu.ad(n["id"])
+		var s := _simge_yeri(p, kagit, adlar, ad_, int(13 * k))
+		if s.distance_to(p) > 26.0:
+			draw_line(p, s + (p - s).normalized() * 12.0, WorldMap.INK, 1.4, true)
+			draw_circle(p, 2.4, WorldMap.INK)
+		_kule_simgesi(s, bool(n["acik"]))
+		adlar.append(Rect2(s - Vector2(9, 12), Vector2(18, 24)))
+		if ad_ != "":
+			_ad_yaz(adlar, ad_, s + Vector2(0, -20 if s.y <= p.y else 22), int(13 * k), RENK_NOKTA)
+
+
+func _ad_yaz(adlar: Array, yazi: String, p: Vector2, fs: int, renk: Color, aci := 0.0) -> void:
+	harita._label(self, yazi, p, fs, renk, aci)
+	adlar.append(_ad_kutusu(yazi, p, fs, aci))
+
+
+func _ad_kutusu(yazi: String, p: Vector2, fs: int, aci := 0.0) -> Rect2:
+	var b := harita._font.get_string_size(yazi, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x * 0.5
+	var y := Vector2(absf(cos(aci)) * b + absf(sin(aci)) * fs * 0.5, absf(sin(aci)) * b + absf(cos(aci)) * fs * 0.5) + Vector2(2, 1)
+	return Rect2(p - y, y * 2.0)
+
+
+## Kule simgesinin yeri: noktanın üstü; orada ad varsa ya da harita bitiyorsa altı, daha yukarısı, yanları
+func _simge_yeri(p: Vector2, kagit: Rect2, adlar: Array, ad_: String, fs: int) -> Vector2:
+	for o: Vector2 in [Vector2(0, -24), Vector2(0, 24), Vector2(0, -42), Vector2(0, 42), Vector2(26, 0), Vector2(-26, 0), Vector2(30, -30), Vector2(-30, 30)]:
+		var s := p + o
+		var r := Rect2(s - Vector2(9, 12), Vector2(18, 24))
+		if not kagit.encloses(r):
+			continue
+		if ad_ != "":
+			r = r.merge(_ad_kutusu(ad_, s + Vector2(0, -20 if o.y <= 0.0 else 22), fs))
+		if not adlar.any(func(a: Rect2) -> bool: return a.intersects(r)):
+			return s
+	return p + Vector2(0, -24 if kagit.has_point(p - Vector2(0, 36)) else 24)
 
 
 ## Yan görev: ucu kıvrık küçük kâğıt; bitmişse soluk

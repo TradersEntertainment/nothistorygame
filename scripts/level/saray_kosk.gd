@@ -83,7 +83,7 @@ static func _boru(ag: Gemi.Ag, yol: Array, seg: int, kok: float) -> void:
 			ag.n.append(d)
 			ag.c.append(Color.WHITE)
 			ag.u.append(Vector2(an * maxf(r, 0.12) / 1.2, p.y))
-	ag.izgara(ilk, yol.size(), seg + 1, true)
+	ag.izgara(ilk, yol.size(), seg + 1, false)
 
 
 static func _cinar(c: int) -> ArrayMesh:

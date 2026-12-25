@@ -71,6 +71,8 @@ var review_goal: Dictionary = {}
 var settings := {"master": 1.0, "music": 0.8, "sfx": 0.9, "voice": 1.0, "mouse": 1.0, "fullscreen": false,
 	# Görüntü: quality 0 düşük (gölge yok, kontur yok, %70 çözünürlük, az kalabalık) · 1 orta · 2 yüksek
 	"quality": 2, "fov": 72.0, "vsync": true, "fps": false, "subs": 1.0, "markers": true, "minimap": true,
+	# Açık dünya: görevler arasında dünyada kalınır, sıradaki göreve oyuncu gider (acikdunya/yol.gd)
+	"yol": true,
 	# Diyalog: ses (ya da okuma süresi) bitince kendiliğinden ilerler · kararlar varsayılan süresiz (oyuncu seçene kadar)
 	"auto_advance": true, "timed_choices": false,
 	# Konuşma hızı: dosyalar zaten kayıttan 1,1 kat hızlı (tools/voice_tempo.py); bu ayar onun üstüne çarpan, 1,0'dan

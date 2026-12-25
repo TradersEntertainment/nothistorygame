@@ -59,8 +59,13 @@ static func _anahtar(p: Vector3) -> int:
 	return ((roundi(p.x * KAT) + 32768) << 32) | ((roundi(p.y * KAT) + 32768) << 16) | (roundi(p.z * KAT) + 32768)
 
 
+static var IZ := false      # deneme: ilk yerinden bulunan köşe sayısını yazar
+
 ## Yüzey dizilerini yerinde düzeltir. bag: bağ sırası → kemik adı. Döner: uygulandı mı
-static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int) -> bool:
+## ilk: köşelerin GLB'deki yeri. El küçültme, omuz ve genişlik düzeltmesi köşeyi önceden oynatıyor; veri özgün yerden tanıdığı için
+## manşet, bilek ve omuz köşelerinin boyası/ağırlığı oyunda hiç uygulanmıyordu (Lütfi'nin bileğindeki lekeler). Sonradan eklenen köşe
+## (astar kopyası) şimdiki yerinden aranır
+static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int, ilk := PackedVector3Array()) -> bool:
 	if imza(ad) == "" or bpv < 4 or not arr[Mesh.ARRAY_INDEX] is PackedInt32Array:
 		return false
 	var d = JSON.parse_string(FileAccess.get_file_as_string(DIZIN + ad + ".json"))
@@ -85,13 +90,19 @@ static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int) -> 
 	dug.resize(v.size())
 	dug.fill(-1)
 	var bulunan := {}
+	var kac := 0
 	for k in v.size():
-		var i: int = sira.get(_anahtar(v[k]), -1)
+		var p := ilk[k] if k < ilk.size() else v[k]
+		var i: int = sira.get(_anahtar(p), -1)
 		if i < 0:
-			i = _komsu(sira, v[k])
+			i = _komsu(sira, p)
+		if IZ and i >= 0 and k < ilk.size() and sira.get(_anahtar(v[k]), -1) < 0 and _komsu(sira, v[k]) < 0:
+			kac += 1
 		dug[k] = i
 		if i >= 0:
 			bulunan[i] = true
+	if IZ:
+		print("KUMAS43IZ %s dugum=%d/%d ilk_yerinden=%d kose" % [ad, bulunan.size(), n, kac])
 	if bulunan.size() < n * 0.9:
 		push_warning("KUMAS43 %s: model değişmiş (%d/%d köşe tuttu), giysi düzeltmesi uygulanmadı" % [ad, bulunan.size(), n])
 		return false
@@ -104,9 +115,10 @@ static func uygula(arr: Array, ad: String, bag: PackedStringArray, bpv: int) -> 
 		for i in (un if uh.size() == un * 12 else 0):
 			us[((uh.decode_s16(i * 12) + 32768) << 32) | ((uh.decode_s16(i * 12 + 2) + 32768) << 16) | (uh.decode_s16(i * 12 + 4) + 32768)] = i
 		for k in v.size():
-			var i: int = us.get(_anahtar(v[k]), -1)
+			var p := ilk[k] if k < ilk.size() else v[k]
+			var i: int = us.get(_anahtar(p), -1)
 			if i < 0:
-				i = _komsu(us, v[k])
+				i = _komsu(us, p)
 			if i >= 0:
 				v[k] += Vector3(uh.decode_s16(i * 12 + 6), uh.decode_s16(i * 12 + 8), uh.decode_s16(i * 12 + 10)) / KAT
 	# Ağırlık

@@ -141,7 +141,7 @@ func _yeni_yerlesim() -> void:
 	O = sur.ova_ofs() + Vector3(LANE_X - LANE_X_E, 0.0, 0.0)
 	MANTLETS = MANTLETS_E.map(func(m: Vector3) -> Vector3: return m + O)
 	TRENCH_Z = TRENCH_Z_E + O.z
-	LEON_AT = LEON_AT_E + O
+	LEON_AT = LEON_AT_E + O + Vector3(-0.5, 0.0, 0.0)      # yarım metre yanda: yatan Leon'un kolu ovadaki kayanın içine giriyordu
 	CROSS_Z = sur.hendek_z1() + 4.0
 	var pt: Dictionary = sur.a.poterna()
 	RETURN = sur.c(pt["sahanlik"]["yerel"])
@@ -1106,10 +1106,7 @@ func _retreat() -> void:
 	# yürüyen savunucuların yolundaydı: 8 sondalı koşunun 6'sında biri 0,07–0,5 m yanından geçti, CI #345 VISAUDIT overlap
 	# (−11,1; 21,0). Yeni yer basamak dibinin batısında, yolun güneyinde: 8 koşunun bütün izlerine en az 2,1 m.
 	_walk_bridge(giust, TOPLAN + (Vector3(-2.6, 0, 0.5) if sur.eski_mi else Vector3(-2.4, 0, 0.8)), 4.2, true, -0.45)
-	# Leon bölümün asıl kararı: adıyla işaretlenir (hedef yalnız "Poternaya dön" diyordu; kapıya varınca bölüm bitiyordu)
-	hud.set_objective(tr("UI_OBJ36_BACK"), RETURN + Vector3(0, 1.6, 0), 1.6,
-		[[func(): return leon if not _leon_follow and not _taken and is_instance_valid(leon) and leon.visible else null, GameState.pad_text(tr("UI_OBJ36_LEON")), 1.0]],
-		tr("UI_OBJ36_POSTERN"))
+	_donus_hedefi()
 	_ride_t = 0.0
 	_sayac = true                  # süre ve çubuk konuşma bitince başlar (konuşurken ilerleyip başa sıçrıyordu)
 	if GameState.autotest:
@@ -1131,6 +1128,16 @@ func _retreat() -> void:
 		await get_tree().process_frame
 	hud.set_chase("", 0.0)
 	hud.set_objective("")
+
+
+## Leon bölümün asıl kararı: adıyla işaretlenir (hedef yalnız "Poternaya dön" diyordu; kapıya varınca bölüm bitiyordu).
+## Omuzlanınca ya da götürülünce hedef kutusundaki satırı da kalkar.
+func _donus_hedefi() -> void:
+	var sec: Array = []
+	if not _leon_follow and not _taken:
+		sec = [[func(): return leon if not _leon_follow and not _taken and is_instance_valid(leon) and leon.visible else null,
+			GameState.pad_text(tr("UI_OBJ36_LEON")), 1.0]]
+	hud.set_objective(tr("UI_OBJ36_BACK"), RETURN + Vector3(0, 1.6, 0), 1.6, sec, tr("UI_OBJ36_POSTERN"))
 
 
 ## Fotoğraf çekilirken Leon siperin önüne, vurulacağı yere yürür (davul çalınca iki buçuk metre öteye ışınlanıyordu)
@@ -1225,7 +1232,7 @@ func _yay_birak() -> void:
 	leon.unequip("Bow")
 	var y := Node3D.new()
 	add_child(y)
-	y.global_position = Vector3(LEON_AT.x - 0.75, Assault.ground_y(LEON_AT.x - 0.75, LEON_AT.z + 0.35) + 0.03, LEON_AT.z + 0.35)
+	y.global_position = Vector3(LEON_AT.x - 0.65, Assault.ground_y(LEON_AT.x - 0.65, LEON_AT.z - 0.1) + 0.03, LEON_AT.z - 0.1)
 	preload("res://scripts/level/mutfak.gd").coklu(y, "silah/silah_yay", [Transform3D(Basis(Vector3.UP, 0.9) * Basis(Vector3.BACK, PI * 0.5) * Basis.from_scale(Vector3(0.09, 0.26, 0.98)), Vector3.ZERO)], {"duz": true})
 
 
@@ -1299,7 +1306,7 @@ func _at_plan(i: int, t: float) -> Array:
 	# Okçuların menzili (z 58): atlılar orada durur. Leon yerdeyse onu alacak atlı yanına kadar iner.
 	var son := 58.5 + ek
 	if i == CAPTOR and not _leon_follow:
-		son = LEON_AT.z + 1.2
+		son = LEON_AT.z + 1.4
 		var h := riders[i] as Node3D
 		var pp := player.global_position
 		if absf(pp.x - h.position.x) < 1.4 and pp.z < h.position.z:
@@ -1576,6 +1583,7 @@ func _leon_taken() -> void:
 	hud.set_prompt("")
 	if phase != "retreat":
 		return                 # kapı kapanıyor: ekran kararır, _back_inside gizler
+	_donus_hedefi()
 	var h: Horse = null
 	if riders.size() > CAPTOR and is_instance_valid(riders[CAPTOR]):
 		h = riders[CAPTOR] as Horse
@@ -1723,6 +1731,7 @@ func _on_interact(id: String) -> void:
 			ltw.tween_property(leon, "global_position", _leon_spot(), 1.1).set_trans(Tween.TRANS_SINE)
 		Stage.reach(leon, Stage.player_arm(player, true), 0.9, true)
 		player.speed_mult = 0.62
+		_donus_hedefi()
 		hud.set_prompt("")
 		var it := get_node_or_null("Interact_leon")
 		if it:

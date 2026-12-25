@@ -338,6 +338,8 @@ func _build(it: Dictionary, lod: int, bol := false) -> void:
 			var mv: Vector2 = MANASTIR[String(it["id"])]
 			ESER.manastir(n, lod, mv.x, mv.y, String(it["id"]).hash())
 	LoadingScreen.nabiz("sehir_kur")
+	if v2 and lod <= 1:
+		_temel(n, it)
 	if v2 and not it.has("hat") and String(it.get("mod", "")) != "doku":
 		_kursun(n)
 	if v2 and _paletli(it):
@@ -391,6 +393,70 @@ func _build(it: Dictionary, lod: int, bol := false) -> void:
 	_yavas_say(it, str(lod), ms, pis_ms)
 	it["have"][lod] = n
 	_show(it)
+
+
+## Yamaçta temel: kurucular yapıyı düz yere kurar; arazi yapının bir köşesinde alçalınca duvar, kule ve basamağın altı boş
+## kalıyor, yanından geçen öbür yanı görüyordu (deniz surunun kuleleri suyun 1 m üstünde duruyordu). Yere basan her kutunun
+## altına aynı malzemeyle, toprağın içine kadar inen temel eklenir. İçinden geçilen boşluklara dokunmaz: döşeme altı 2 m'den
+## yüksekse (köprü, tonoz) boş kalır.
+const TEMELSIZ := ["gemiler", "hayat", "doku"]
+
+func _temel(n: Node3D, it: Dictionary) -> void:
+	var id := String(it["id"])
+	if String(it.get("mod", "")) in TEMELSIZ or id.begins_with("hub_") or id == "kopru":
+		return
+	var t0 := Time.get_ticks_usec()
+	var hx := (it["holder"] as Node3D).transform
+	var ek: Array = []
+	for c in n.find_children("*", "StaticBody3D", true, false):
+		if c.get_child_count() < 2 or not (c.get_child(0) is MeshInstance3D):
+			continue
+		var cs := c.get_child(1) as CollisionShape3D
+		if cs == null or not (cs.shape is BoxShape3D):
+			continue
+		var s: Vector3 = (cs.shape as BoxShape3D).size
+		var dar := minf(s.x, s.z)
+		if s.x * s.z < (12.0 if s.y < 0.25 else 0.5) or dar < 0.3:
+			continue
+		var b := c as StaticBody3D
+		var x := b.transform
+		var q := b.get_parent()
+		while q != null and q != n:
+			if q is Node3D:
+				x = (q as Node3D).transform * x
+			q = q.get_parent()
+		var dip := x.origin.y - s.y * 0.5
+		if dip > 0.12 or dip < -9.0 or x.basis.y.y < 0.99:
+			continue
+		x = hx * x
+		var dus := 0.0
+		var nx := ceili(s.x / 14.0)
+		var nz := ceili(s.z / 14.0)
+		for i in nx + 1:
+			for j in nz + 1:
+				if i > 0 and i < nx and j > 0 and j < nz:
+					continue
+				var w := x * Vector3((float(i) / nx - 0.5) * s.x * 0.97, -s.y * 0.5, (float(j) / nz - 0.5) * s.z * 0.97)
+				dus = maxf(dus, w.y - IstGeo.h(w.x, w.z))
+		if dus < 0.3 or dus > (2.0 if s.y < 1.5 and dar > 1.5 else 6.0) or (dip < -2.5 and (s.y < 3.0 or dus < 1.0)):
+			continue
+		if s.y < 3.0 and IstGeo.su(x.origin.x, x.origin.z):      # su üstünde kayık ve iskele: dalganın çukuru kadar
+			if s.x * s.z < 12.0:
+				continue
+			dus = minf(dus, 0.9)
+		ek.append([b, s, dus])
+	for e: Array in ek:
+		var b := e[0] as StaticBody3D
+		var s: Vector3 = e[1]
+		var boy := float(e[2]) + 0.4
+		var t := Props.solid(b.get_parent() as Node3D, Vector3(s.x - 0.03, boy, s.z - 0.03), Vector3.ZERO, Color.WHITE)
+		t.transform = b.transform * Transform3D(Basis(), Vector3(0, -(s.y + boy) * 0.5 + 0.02, 0))
+		(t.get_child(0) as MeshInstance3D).material_override = (b.get_child(0) as MeshInstance3D).material_override
+		for mt: StringName in b.get_meta_list():
+			t.set_meta(mt, b.get_meta(mt))
+	stats["temel_n"] = int(stats.get("temel_n", 0)) + ek.size()
+	stats["temel_ms_max"] = maxf(float(stats.get("temel_ms_max", 0.0)), (Time.get_ticks_usec() - t0) / 1000.0)
+	stats["temel_ms"] = float(stats.get("temel_ms", 0.0)) + (Time.get_ticks_usec() - t0) / 1000.0
 
 
 ## Eser paletine giren öğeler: surlar, sur kapıları (SUR-4), ordugâh, gemiler, yaşam ve hub (bölümün kendi şehri) hariç
@@ -459,6 +525,7 @@ func _pencere_is(it: Dictionary) -> void:
 	(it["make"] as Callable).call(w, 0)
 	IstSurlar.pencere = Vector2(-1e9, 1e9)
 	IstMk.pencere = Vector2(-1e9, 1e9)
+	_temel(w, it)
 	_kapi_gecit_hat(it, w)
 	_bake_lod(w, false)
 	_sur_tas(it, w)
@@ -3974,6 +4041,16 @@ func _sehir_dokusu_v2() -> void:
 				_add(g0, g1, g2, "tas", Transform3D(Basis(Vector3.UP, yaw) * Basis.from_scale(Vector3(float(st["w"]) - 0.4, 0.3, L / ns + 0.05)), Vector3(q.x, hy - 0.12, q.y)))
 	# Doku: bostan/bağ/tarla yamaları, harabe, mahalle kiliseleri, ağaçlık, bahçe
 	var np := 0
+	var dikili: Array[Vector2] = []      # bu geçişte dikilen ağaçlar: iki ağaç iç içe girmesin (servi çamın içinden çıkıyordu)
+	for o: Dictionary in sokak.oge:
+		if String(o["tur"]) in ["meyve_agaci", "zeytin_agaci"]:
+			dikili.append(o["c"])
+	var ara := func(tp: Vector2, m: float) -> bool:
+		for q: Vector2 in dikili:
+			if q.distance_squared_to(tp) < m * m:
+				return false
+		dikili.append(tp)
+		return true
 	var far: Array = []
 	var n_dk0 := int((sokak.dolgu.get("taban", {}) as Dictionary).get("doku", sokak.doku.size()))
 	for dk: Dictionary in sokak.doku:
@@ -3992,7 +4069,7 @@ func _sehir_dokusu_v2() -> void:
 				var tp := c + Vector2(rng.randf_range(-alan.x * 0.45, alan.x * 0.45), rng.randf_range(-alan.y * 0.45, alan.y * 0.45))
 				var ak := "ag|" + String(AGAC_SEYREK[rng.randi() % AGAC_SEYREK.size()])
 				var ar := rng.randf() * TAU
-				if IstCati.bos_mu(tp):          # çatı mahallesinin evlerinin içinde/dibinde ağaç yok (rng sırası aynı)
+				if IstCati.bos_mu(tp) and ara.call(tp, 3.0):          # çatı mahallesinin evlerinin içinde/dibinde ağaç yok (rng sırası aynı)
 					_add(g0, g1, g2, ak, Transform3D(Basis(Vector3.UP, ar), Vector3(tp.x, IstGeo.h(tp.x, tp.y) - 0.05, tp.y)))
 			continue
 		var it := {"id": id, "pos": Vector3(c.x, lo + 0.02, c.y), "yaw": float(dk["yaw"]), "k": 1.0, "r": alan.length() * 0.5,
@@ -4032,7 +4109,7 @@ func _sehir_dokusu_v2() -> void:
 			if (sokak.cell_taban(tp.x, tp.y) if np <= n_dk0 else sokak.cell(tp.x, tp.y)) in [0, 5]:
 				var ak := "ag|" + String(AGAC_SIK[rng.randi() % AGAC_SIK.size()])
 				var ar := rng.randf() * TAU
-				if IstCati.bos_mu(tp):
+				if IstCati.bos_mu(tp) and ara.call(tp, 4.4):
 					_add(g0, g1, g2, ak, Transform3D(Basis(Vector3.UP, ar), Vector3(tp.x, IstGeo.h(tp.x, tp.y) - 0.05, tp.y)))
 		if not dk_bos:
 			continue                            # çatı mahallesinin evleriyle çakışan doku öğesi kurulmaz
@@ -4221,16 +4298,16 @@ static func _uzak_kilise(st: SurfaceTool, o: Vector3, bas: Basis, sz: Vector3) -
 		for k in 3:
 			var q0 := Vector3(cos(a), 0, sin(a))
 			var q1 := Vector3(cos(b), 0, sin(b))
-			dort.call(q1 * float(halka[k][1]) + Vector3.UP * float(halka[k][0]), q0 * float(halka[k][1]) + Vector3.UP * float(halka[k][0]),
-				q0 * float(halka[k + 1][1]) + Vector3.UP * float(halka[k + 1][0]), q1 * float(halka[k + 1][1]) + Vector3.UP * float(halka[k + 1][0]), halka[k][2])
+			dort.call(q0 * float(halka[k][1]) + Vector3.UP * float(halka[k][0]), q1 * float(halka[k][1]) + Vector3.UP * float(halka[k][0]),
+				q1 * float(halka[k + 1][1]) + Vector3.UP * float(halka[k + 1][0]), q0 * float(halka[k + 1][1]) + Vector3.UP * float(halka[k + 1][0]), halka[k][2])
 	for i in 5:      # apsis: yarım silindir, koni dam
 		var a := PI + PI * i / 5.0
 		var b := PI + PI * (i + 1) / 5.0
 		var m := Vector3(0, 0, -d * 0.47)
 		var q0 := m + Vector3(cos(a), 0, sin(a)) * w * 0.2
 		var q1 := m + Vector3(cos(b), 0, sin(b)) * w * 0.2
-		dort.call(q1 - Vector3.UP * 0.4, q0 - Vector3.UP * 0.4, q0 + Vector3.UP * h * 0.42, q1 + Vector3.UP * h * 0.42, tas)
-		dort.call(q1 + Vector3.UP * h * 0.42, q0 + Vector3.UP * h * 0.42, m + Vector3.UP * h * 0.54, m + Vector3.UP * h * 0.54, kir)
+		dort.call(q0 - Vector3.UP * 0.4, q1 - Vector3.UP * 0.4, q1 + Vector3.UP * h * 0.42, q0 + Vector3.UP * h * 0.42, tas)
+		dort.call(q0 + Vector3.UP * h * 0.42, q1 + Vector3.UP * h * 0.42, m + Vector3.UP * h * 0.54, m + Vector3.UP * h * 0.54, kir)
 
 
 static func _box_st(st: SurfaceTool, base: Vector3, bas: Basis, sz: Vector3, col: Color) -> void:

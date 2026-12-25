@@ -13,6 +13,7 @@ const Mutfak := preload("res://scripts/level/mutfak.gd")
 const Moloz := preload("res://scripts/level/moloz.gd")
 const Kit := preload("res://scripts/level/karadan_kit.gd")
 const BitkiKit := preload("res://scripts/level/bitki_kit.gd")
+const TahtaKurek := preload("res://scripts/level/tahta_kurek.gd")
 const QUAY_Y := 1.0
 const OCAK := Vector3(-18.6, QUAY_Y, -9.4)      # işçilerin ateşi (mola verenler başında oturur)
 const QUAY_HALF := 255.0        # rıhtımın yarı uzunluğu (x): arazinin bütün genişliği
@@ -167,8 +168,9 @@ func _ground() -> void:
 		return ground_y(x, minf(z, -16.2))
 	# Yamaç katıdır: iskeleden, kuleden ya da rıhtımın arkasından düşen yamaca basar (eskiden yalnız görüntüydü,
 	# içinden geçilip haritanın altına düşülüyordu)
-	load("res://scripts/level/zemin.gd").yore("kiyi", self, {"su_y": 0.0, "cakil_carpan": 0.4})      # ZEMİN: yöre paleti, kıyı bantları
-	var slope := LowPoly.terrain(-260.0, 260.0, -260.0, -15.0, 52, 30, hf, cf)
+	load("res://scripts/level/zemin.gd").yore("kiyi", self, {"su_y": 0.0, "cakil_carpan": 0.4, "yamac": 1.0,
+		"ciceksiz": 1.0, "kuruluk": 0.5, "c_ot": Color("656f3c"), "c_ot2": Color("515c30")})      # ZEMİN: yöre paleti, kıyı bantları; Ağustos ve Kasım: yanmış ot, çiçek yok
+	var slope := LowPoly.terrain(-260.0, 260.0, -260.0, -15.0, 52, 30, hf, cf, 1.0)
 	add_child(slope)
 	LowPoly.solid(slope)
 	# Rıhtımın önünde deniz tabanı (görünmez, 3 m derinde): denize düşen bölümün kuralıyla rıhtıma çıkarılır; kural
@@ -346,6 +348,7 @@ func _rihtim_dolgu() -> void:
 	# Kireç öbeği: harç karanın yanında; küreği saplı, yanında dolu çuval ve kireç fıçıları, su fıçısı
 	var kp := Vector3(1.3, QUAY_Y, -8.6)
 	Kit.kum_yigini(self, kp, 1.35, 0.52, Color("cfc8b6"), 3356)
+	TahtaKurek.kur(self, kp + Vector3(-0.3, 0.14, 0.45), -25.0, Vector3(-15, 0, -8), 1.42)
 	Kit.lekeler(self, [[kp + Vector3(0.15, 0.014, 0.1), Vector2(4.2, 3.6), Color(0.8, 0.77, 0.69, 0.7), 0.6]])
 	Mutfak.kati(self, Vector3(1.6, 0.4, 1.6), kp + Vector3(0, 0.2, 0))
 	Mutfak.fici(self, kp + Vector3(1.75, 0, -0.55), 20.0)
@@ -532,7 +535,7 @@ func _rumeli_uclari() -> void:
 	var adim := 245.0 / 30.0      # yamacın ızgara satırları: ek yerinde basamak kalmaz
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 3460
-	var tur := {"fistik_cami": Vector2(0.6, 0.95), "ihlamur": Vector2(0.5, 0.9), "servi": Vector2(0.55, 1.0), "defne": Vector2(0.8, 1.3), "cali": Vector2(0.8, 1.9)}
+	var tur := {"mese_a": Vector2(0.65, 1.1), "mese_b": Vector2(0.7, 1.2), "mese_c": Vector2(0.6, 1.0), "fistik_cami": Vector2(0.6, 0.95), "ihlamur": Vector2(0.5, 0.9), "servi": Vector2(0.55, 1.0), "defne": Vector2(0.8, 1.3), "cali": Vector2(0.8, 1.9)}
 	var xf := {}
 	var rk := {}
 	for t: String in tur:
@@ -570,10 +573,10 @@ func _rumeli_uclari() -> void:
 			yer.append(Vector2(x, z))
 			var ton := rn.randf_range(0.92, 1.12)
 			if yakin:
-				var t: String = ["fistik_cami", "ihlamur", "servi", "defne", "cali", "cali"][rn.randi() % 6]
+				var t: String = ["mese_a", "mese_b", "mese_c", "fistik_cami", "ihlamur", "servi", "defne", "cali", "cali"][rn.randi() % 9]
 				var s := rn.randf_range((tur[t] as Vector2).x, (tur[t] as Vector2).y)
 				(xf[t] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU) * Basis.from_scale(Vector3.ONE * s), Vector3(x, y - 0.12, z)))
-				(rk[t] as Array).append(Color(ton * 1.12, ton * 1.12, ton * 1.24))
+				(rk[t] as Array).append(_koru_ton(t, ton, rn.randf(), 1.0))
 			elif rn.randf() < 0.25:
 				var s := rn.randf_range(0.7, 1.2)
 				(uz["servi"] as Array).append(Transform3D(Basis.from_scale(Vector3(3.0 * s, 12.0 * s, 3.0 * s)), Vector3(x, y - 0.5, z)))
@@ -584,7 +587,7 @@ func _rumeli_uclari() -> void:
 				(ur["tac"] as Array).append(([Color("4a5a30"), Color("5c6236"), Color("41522d")][rn.randi() % 3] as Color).darkened(rn.randf() * 0.18))
 	for t: String in tur:
 		if not (xf[t] as Array).is_empty():
-			Scenery.scatter(self, BitkiKit.agac(t, 1), xf[t], rk[t], null, -1.0).set_meta("no_walk", true)      # oraya varılmaz: gövdeler katı değil
+			Scenery.scatter(self, _koru_agaci(t), xf[t], rk[t], null, -1.0).set_meta("no_walk", true)      # oraya varılmaz: gövdeler katı değil
 	for t: String in uz:
 		var mm := Scenery.scatter(self, _uzak_agac(t == "servi"), uz[t], ur[t], LowPoly.vertex_color_material())
 		mm.set_meta("no_walk", true)
@@ -662,6 +665,7 @@ func _rihtim_yolu(izler: Array) -> void:
 		var h: Vector3 = HARC[k]
 		var q: Vector3 = KUM[k]
 		Kit.kum_yigini(sn, q, 1.5, 0.68, Color("bfa676"), 3420 + k)
+		TahtaKurek.kur(sn, q + Vector3(0.42, 0.20, 0.42), 35.0, Vector3(-17, 0, 9), 1.45)      # yığına saplı kürek
 		Mutfak.kati(sn, Vector3(1.6, 0.5, 1.6), q + Vector3(0, 0.25, 0))
 		izler.append([q + Vector3(0.1, 0.015, 0.4), Vector2(4.4, 3.6), Color(0.66, 0.56, 0.38, 0.75), 0.4])
 		izler.append([h + Vector3(0.0, 0.016, 0.3), Vector2(3.0, 2.2), Color(0.74, 0.71, 0.64, 0.6), 0.0])
@@ -685,7 +689,7 @@ func _rihtim_yolu(izler: Array) -> void:
 				[fr * Vector3(0.0, 0.8, -0.42), Vector3(1.05, 0.4, 0.6), -91.0, C_STONE.darkened(0.08)], [fr * Vector3(0.05, 1.24, 0.42), Vector3(0.7, 0.36, 0.5), -80.0, C_STONE.darkened(0.16)]])
 		Mutfak.kati(sn, Vector3(3.2, 1.4, 1.9), fr * Vector3(0, 0.7, 0))
 		Mutfak.kati(sn, Vector3(2.2, 1.5, 2.3), fr * Vector3(0, 0.75, -4.6))
-		Crowd.idle_vary(Crowd.place(sn, [[Transform3D(Basis(Vector3.UP, -2.11), fr * Vector3(-1.75, 0, -3.4)), {"side": "C", "coat": Color("6a5040"), "hat": "turban", "tip": "osm_deveci", "pose": "dinle"}],
+		Crowd.idle_vary(Crowd.place(sn, [[Transform3D(Basis(Vector3.UP, -2.11), fr * Vector3(-1.75, 0, -3.4)), {"side": "C", "coat": Color("6a5040"), "hat": "turban", "tip": "osm_azap", "pose": "dinle"}],
 				[Transform3D(Basis(Vector3.UP, 1.03), fr * Vector3(-2.35, 0, -2.4)), {"side": "C", "coat": Color("7a6a50"), "hat": "turban", "tip": "osm_esnaf", "pose": "sohbet_el"}]], false, false), {"max_mm": 2, "turn": 0.25})
 	# Kağnının ardında indirilmiş taşlar (sırık hamalları buraya getirir)
 	Kit.yontma(sn, [[Vector3(-46.6, QUAY_Y, -9.7), Vector3(0.68, 0.4, 0.44), 8.0, C_STONE.darkened(0.14)], [Vector3(-47.4, QUAY_Y, -9.75), Vector3(0.7, 0.42, 0.46), -5.0, C_STONE.darkened(0.2)],
@@ -720,7 +724,12 @@ func _uzak_rihtim(izler: Array) -> void:
 				0:
 					for i in 6:
 						var b := rn.randf_range(0.9, 1.05)
-						koy.call(fc, o + Vector3((i % 3 - 1) * 0.8 + 0.3 * (i / 3) + rn.randf_range(-0.05, 0.05), 0, (i / 3) * 0.76), Vector3(0.7, 0.95, 0.7) * b, rn.randf() * TAU)
+						var fp := o + Vector3((i % 3 - 1) * 0.8 + 0.3 * (i / 3) + rn.randf_range(-0.05, 0.05), 0, (i / 3) * 0.76)
+						var fy := rn.randf() * TAU
+						if i == 5:      # sonuncusu yan yatmış (altısı da aynı boyda dimdik duruyordu)
+							fc.append(Transform3D(Basis(Vector3.UP, 0.25 * sin(fy)) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(0.66, 0.92, 0.66)), fp + Vector3(0.1, 0.325, 0.2)))
+							continue
+						koy.call(fc, fp, Vector3(0.7, 0.95 * [1.0, 0.86, 1.06, 0.93, 1.0][i], 0.7) * b * [1.0, 0.9, 1.04, 0.96, 1.06][i], fy)
 					koy.call(cv, o + Vector3(-1.5, 0, 0.5), Vector3(0.66, 0.44, 0.46), rn.randf() * TAU)
 					Mutfak.kati(self, Vector3(2.6, 0.95, 1.5), o + Vector3(0.1, 0.47, 0.38))
 				1:
@@ -747,7 +756,7 @@ func _uzak_rihtim(izler: Array) -> void:
 			if (k + sira) % 2 == 0:
 				var kp := o + Vector3(rn.randf_range(2.2, 2.8), 0, rn.randf_range(0.6, 1.3))
 				var yon := rn.randf() * TAU
-				var tip: Array = [["osm_isci", "osm_azap"], ["osm_deveci", "osm_isci"], ["osm_esnaf", "osm_deveci"]][k % 3]
+				var tip: Array = [["osm_isci", "osm_azap"], ["osm_esnaf", "osm_isci"], ["osm_esnaf", "osm_azap"]][k % 3]      # kareli sarıklı usta harç teknesinin başında: aynı yüz iki adım ötede olmasın
 				var poz: Array = [["sohbet_iki_el", "dinle"], ["sohbet_el", "goge_bak"], ["sit_ground", "sit_ground"]][(k + sira * 2) % 3]
 				for i in 2:
 					var d := Vector3(sin(yon), 0, cos(yon)) * (0.55 if i == 0 else -0.55)
@@ -763,8 +772,9 @@ func _uzak_rihtim(izler: Array) -> void:
 	Crowd.idle_vary(Crowd.place(self, kisi, false, false), {"max_mm": 4, "turn": 0.25})
 	Crowd.yumusak(self, kisi)
 	# Rıhtıma bağlı yük kayıkları: oturakları, yatık kürekleri, içinde yük; baştan ve kıçtan halatla kazığa
-	var govde := LowPoly.hull([{"z": -3.4, "w": 0.1, "top": 0.95, "bottom": 0.4}, {"z": -1.0, "w": 1.0, "top": 0.75, "bottom": -0.1}, {"z": 1.4, "w": 0.95, "top": 0.75, "bottom": -0.1},
-			{"z": 3.4, "w": 0.1, "top": 1.0, "bottom": 0.5}], Color("4a3422"), Color("6a4a2c"), 0.6)
+	var ks := [{"z": -3.4, "w": 0.1, "top": 0.95, "bottom": 0.4}, {"z": -1.0, "w": 1.0, "top": 0.75, "bottom": -0.1}, {"z": 1.4, "w": 0.95, "top": 0.75, "bottom": -0.1},
+			{"z": 3.4, "w": 0.1, "top": 1.0, "bottom": 0.5}]
+	var govde := LowPoly.hull(ks, Color("4a3422"), Color("6a4a2c"), 0.6)
 	var otur: Array = []
 	var kurek: Array = []
 	var kazik: Array = []
@@ -778,11 +788,12 @@ func _uzak_rihtim(izler: Array) -> void:
 		g.set_meta("no_walk", true)
 		for oz: float in [-1.5, 0.1, 1.6]:
 			otur.append([Vector3(1.7, 0.05, 0.24), t * Vector3(0, 0.5, oz), Color("8a6a46").darkened(rn.randf() * 0.2), Vector3(0, rad_to_deg(t.basis.get_euler().y), 0)])
+		otur.append_array(Kit.kayik_tahta(ks, 0.31, [], t))
 		for s: float in [-1.0, 1.0]:
 			kurek.append([t * Vector3(s * 0.42, 0.57, -2.0), t * Vector3(s * 0.5, 0.6, 1.9), 0.03])
 		if i % 2 == 0:
-			yuk.append(Transform3D(t.basis * Basis.from_scale(Vector3(0.62, 0.42, 0.46)), t * Vector3(0.1, 0.24, 0.85)))
-			yuk.append(Transform3D(t.basis * Basis.from_scale(Vector3(0.6, 0.4, 0.44)), t * Vector3(-0.2, 0.23, -0.7)))
+			yuk.append(Transform3D(t.basis * Basis.from_scale(Vector3(0.62, 0.42, 0.46)), t * Vector3(0.1, 0.32, 0.85)))
+			yuk.append(Transform3D(t.basis * Basis.from_scale(Vector3(0.6, 0.4, 0.44)), t * Vector3(-0.2, 0.31, -0.7)))
 		for s: float in [-1.0, 1.0]:
 			var kz := Vector3(bx + s * 4.3, QUAY_Y, -1.25)
 			kazik.append([kz - Vector3(0, 0.1, 0), kz + Vector3(0.02, 0.62, 0), 0.15])
@@ -1401,7 +1412,36 @@ func _far_shore() -> void:
 	_yamac_agaclari()
 
 
-## Rumeli yamacının bitkisi: koru koru fıstık çamı, ıhlamur, çınar, servi; aralarında zeytin, defne, böğürtlen. Surun önü ağaçsızdır
+## Boğaz korusunun meşeleri (bitki kitinde yok): kısa kalın gövde; yayvan, bodur çok gövdeli ve dik taç. Yaz sonunun tozlu yeşili
+const MESE := {
+	"mese_a": {"tc": 5.4, "tR": 4.6, "tH": 3.6, "gh": 1.9, "gr": 0.36, "egik": 0.9, "kok": 1, "yas": 0.72, "y1": Color("59663e"), "y2": Color("9ca467"), "kb": Color("5c5346")},
+	"mese_b": {"tc": 4.1, "tR": 3.7, "tH": 2.4, "gh": 1.2, "gr": 0.26, "egik": 1.3, "kok": 2, "yas": 0.62, "y1": Color("636742"), "y2": Color("aaa76f"), "kb": Color("665a4a")},
+	"mese_c": {"tc": 7.0, "tR": 3.2, "tH": 5.6, "gh": 2.6, "gr": 0.3, "egik": 0.6, "kok": 1, "yas": 0.95, "y1": Color("52603c"), "y2": Color("909c62"), "kb": Color("57493c")},
+}
+
+
+static func _koru_agaci(t: String) -> ArrayMesh:
+	if not MESE.has(t):
+		return BitkiKit.agac(t, 1)
+	var Kume: GDScript = load("res://scripts/level/agac_kume.gd")
+	if not Kume.acik():
+		return BitkiKit.agac("ihlamur", 1)
+	var d: Dictionary = MESE[t]
+	var ag: ArrayMesh = Kume.kit_ag(t, d, 0)
+	if not ag.has_meta("govde"):
+		ag.set_meta("govde", Vector2(float(d["gr"]) * 1.15, maxf(1.2, float(d["gh"]))))
+	return ag
+
+
+## Koru ağacının tonu: kitin yeşili bahar tazesiydi, uzakta mavisi artınca zümrüte dönüyordu; yamaç yaz sonunun tozlu zeytin
+## yeşili. sari 0…1: kimi ağaç sararmış; pus 0…1: uzakta havada solar (gövde eflatuna kaçmasın diye mavi az artar)
+static func _koru_ton(t: String, ton: float, sari: float, pus: float) -> Color:
+	var c: Color = {"ihlamur": Color(1.12, 0.95, 1.22), "fistik_cami": Color(1.36, 1.2, 1.46), "servi": Color(1.36, 1.18, 1.5),
+		"defne": Color(1.6, 1.38, 1.6), "cali": Color(1.4, 1.22, 1.45), "zeytin": Color(1.12, 1.1, 1.08)}.get(t, Color(1, 1, 1))
+	return Color(c.r * ton * (1.0 + 0.1 * sari + 0.12 * pus), c.g * ton * (1.0 + 0.1 * pus), c.b * ton * (1.0 - 0.08 * sari + 0.3 * pus))
+
+
+## Rumeli yamacının bitkisi: koru koru meşe, fıstık çamı, ıhlamur, çınar, servi; aralarında zeytin, defne, böğürtlen. Surun önü ağaçsızdır
 ## (ok ve top görüşü), yalnız alçak çalı (altı ağaç tek sıra, düz renkti)
 func _yamac_agaclari() -> void:
 	var nz := FastNoiseLite.new()
@@ -1411,7 +1451,7 @@ func _yamac_agaclari() -> void:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 3391
 	# tür: [boy çarpanı alt, üst]
-	var tur := {"fistik_cami": Vector2(0.55, 0.95), "ihlamur": Vector2(0.5, 0.9), "cinar": Vector2(0.4, 0.65), "servi": Vector2(0.55, 1.0), "zeytin": Vector2(0.7, 1.1), "defne": Vector2(0.8, 1.3), "cali": Vector2(0.8, 1.9)}
+	var tur := {"mese_a": Vector2(0.65, 1.1), "mese_b": Vector2(0.7, 1.2), "mese_c": Vector2(0.6, 1.0), "fistik_cami": Vector2(0.55, 0.95), "ihlamur": Vector2(0.5, 0.9), "servi": Vector2(0.55, 1.0), "zeytin": Vector2(0.7, 1.1), "defne": Vector2(0.8, 1.3), "cali": Vector2(0.8, 1.9)}
 	var xf := {}
 	var rk := {}
 	for t: String in tur:
@@ -1433,12 +1473,12 @@ func _yamac_agaclari() -> void:
 				continue
 			t = "cali" if rn.randf() < 0.8 else "defne"
 		elif koru > 0.04:
-			t = ["fistik_cami", "ihlamur", "cinar", "servi", "defne", "cali", "cali"][rn.randi() % 7]
+			t = ["mese_a", "mese_b", "mese_c", "mese_a", "mese_b", "fistik_cami", "ihlamur", "servi", "defne", "defne", "cali", "cali"][rn.randi() % 12]
 		else:
 			if rn.randf() > 0.16:
 				continue
-			t = ["zeytin", "defne", "cali", "cali", "servi"][rn.randi() % 5]
-		var ara: float = {"fistik_cami": 6.5, "ihlamur": 6.0, "cinar": 7.0, "servi": 3.0, "zeytin": 5.0, "defne": 2.4, "cali": 1.5}[t]
+			t = ["zeytin", "defne", "cali", "cali", "mese_b"][rn.randi() % 5]
+		var ara: float = {"mese_a": 6.0, "mese_b": 5.0, "mese_c": 5.0, "fistik_cami": 6.5, "ihlamur": 6.0, "servi": 3.0, "zeytin": 5.0, "defne": 2.4, "cali": 1.5}[t]
 		var bos := true
 		for o: Vector3 in dikili:
 			if Vector2(o.x - x, o.y - z).length() < (ara + o.z) * 0.5:
@@ -1448,15 +1488,16 @@ func _yamac_agaclari() -> void:
 			continue
 		dikili.append(Vector3(x, z, ara))
 		var s := rn.randf_range((tur[t] as Vector2).x, (tur[t] as Vector2).y)
-		(xf[t] as Array).append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU) * Basis.from_scale(Vector3(s * rn.randf_range(0.88, 1.14), s, s * rn.randf_range(0.88, 1.14))), Vector3(x, ground_y(x, z) - 0.12, z)))
+		var yat := 0.07 if t != "servi" else 0.02      # ağaç dimdik değil: hafif yatık, boyu eni ayrı
+		(xf[t] as Array).append(Transform3D(Basis.from_euler(Vector3(rn.randf_range(-yat, yat), rn.randf() * TAU, rn.randf_range(-yat, yat))) * Basis.from_scale(Vector3(s * rn.randf_range(0.82, 1.2), s * rn.randf_range(0.84, 1.16), s * rn.randf_range(0.82, 1.2))), Vector3(x, ground_y(x, z) - 0.12, z)))
 		var ton := rn.randf_range(0.92, 1.12)
 		var pus := smoothstep(45.0, 210.0, Vector2(x, z).length())      # uzaktaki ağaç havada solar (tepeler kapkara, sertti)
-		(rk[t] as Array).append(Color(ton * rn.randf_range(0.94, 1.02) * (1.0 + 0.16 * pus), ton * (0.96 + 0.2 * pus), ton * rn.randf_range(0.9, 1.02) * (1.0 + 0.34 * pus)))      # pus üç kanala yakın: mavi tek başına artınca gövdeler eflatun oluyordu
+		(rk[t] as Array).append(_koru_ton(t, ton, rn.randf(), pus))
 		if dikili.size() > 420:
 			break
 	for t: String in tur:
 		if not (xf[t] as Array).is_empty():
-			Scenery.scatter(self, BitkiKit.agac(t, 1), xf[t], rk[t]).set_meta("no_walk", true)
+			Scenery.scatter(self, _koru_agaci(t), xf[t], rk[t]).set_meta("no_walk", true)
 
 
 ## İki nokta (dünya) arasında ip; her karede yeniden konumlanabilir. yayma P0: make_rope'un düğümünde Stage'in

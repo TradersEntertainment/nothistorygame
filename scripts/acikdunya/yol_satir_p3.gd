@@ -25,12 +25,12 @@ const SATIR := [
 		"cikis": {"yer": CADIR, "yon": CADIR_YON},
 		"varis": {"yer": Vector3(-11.0, 0.0, -3.0), "r": 3.0, "kart": "varis"},
 		"kip": "yaya", "icerik": ["yan_is", "karsilasma"], "karsilasma": {"yer": "CAMP", "donem": "siege"},
-		"yazi_m": "UI_YOL_REST", "yazi_n": "UI_OBJ6A_GO_A"},
+		"yazi_m": "UI_YOL_REST", "yazi_n": "UI_YOL_KITCHEN|UI_OBJ6A_GO_A"},
 	# 43O.2: zincirden kaçtı, gece; aranıyor. Çadırına sızar (serbest gezi yok), iki gün saklanır, yamak kılığında mutfağa çıkar
 	{"id": "43o2>25", "m": "chapter43o", "sonuc": ["43O.2"], "n": "chapter25", "bitis": [25, 5, 23.0],
 		"durak": {"tur": "cadir", "yer": CADIR, "yon": CADIR_YON, "r": 2.2, "hazir": true},
 		"emanet": "camp",
 		"cikis": {"yer": CADIR, "yon": CADIR_YON},
 		"varis": {"yer": Vector3(-11.0, 0.0, -3.0), "r": 3.0, "kart": "varis"},
-		"kip": "yaya", "icerik": [], "serbest": false, "yazi_m": "UI_YOL_REST", "yazi_n": "UI_OBJ6A_GO_A"},
+		"kip": "yaya", "icerik": [], "serbest": false, "yer_kurali": {"taraf": "B", "donem": "kusatma"}, "yazi_m": "UI_YOL_HIDE|UI_YOL_REST", "yazi_n": "UI_YOL_KITCHEN|UI_OBJ6A_GO_A"},
 ]

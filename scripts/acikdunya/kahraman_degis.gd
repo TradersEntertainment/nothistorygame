@@ -1,7 +1,7 @@
 extends Node
 ## AÇIK DÜNYA · KİŞİ DEĞİŞİMİ (Tolga, Nihat, Hikmet). Oyuncu işini bitirince kamera omzundan geriye çekilip yükselir, kişi
 ## aşağıda kalır, görüntüyü bulut (kapalı yerde duman) örter; sahne o örtünün içinde değişir; kamera öbür kişinin üstüne iner
-## ve gözüne girer. Kapanma 2,4 + açılma 2,6 = 5 sn; arada yalnız yükleme beklenir. Örtü ve sahne değişimi örtülü geçişindir
+## ve gözüne girer. Kapanma 2,3 + açılma 2,4 sn, hazırlığıyla 5 sn; arada yalnız yükleme beklenir. Örtü ve sahne değişimi örtülü geçişindir
 ## (ortulu_gecis.gd, tur "sis"): kayıt, anket, şema kuralları ve bölümün başlık yazısı aynen çalışır, burası yalnız kamera.
 ##
 ## ARAYÜZ   const KISI := preload("res://scripts/acikdunya/kahraman_degis.gd")
@@ -19,9 +19,9 @@ signal bitti
 
 const GECIS := preload("res://scripts/acikdunya/ortulu_gecis.gd")
 const VM_KATMAN := 1 << 18       # oyuncunun elleri (Player.VM_LAYER)
-const CIKIS := 2.4               # sn (ortulu_gecis HAREKET "sis" kapanması)
-const INIS := 2.6
-const BULUT := [1.35, 0.15, 1.10]      # sn: çıkarken bulut bu anda basar · inerken bu anda çekilir, bu anda bitmiştir
+const CIKIS := 2.3               # sn (ortulu_gecis'e "sure" ile verilir); kişinin giydirilmesiyle (0,15–0,3) toplam 5 sn
+const INIS := 2.4
+const BULUT := [1.30, 0.10, 1.00]      # sn: çıkarken bulut bu anda basar · inerken bu anda çekilir, bu anda bitmiştir
 
 enum Evre { HAZIR, CIKAR, ORTULU, INER, BITTI }
 
@@ -144,7 +144,7 @@ func _cikar() -> void:
 	_t = 0.0
 	if _hud and _kam:
 		_hud.visible = false         # hedef yazısı ve işaret aşağıda kalır
-	var o := {"tur": "sis", "oyala": "yok", "yuru": false, "eldeki": false, "donus": false, "jump": true}
+	var o := {"tur": "sis", "oyala": "yok", "yuru": false, "eldeki": false, "donus": false, "jump": true, "sure": [CIKIS, INIS]}
 	if kapali_yer():
 		o["isik"] = Color(0.46, 0.42, 0.37)
 	for a: String in ["jump", "girdap", "degistir", "varis", "donus", "isik", "isik_yeni", "dosyalar", "sakla", "ipucu"]:

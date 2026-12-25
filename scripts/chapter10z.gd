@@ -442,11 +442,7 @@ func _fire() -> void:
 	# Son yanan kazan patlar (hangisi yanarsa yansın ortadaki, iyi pişen patlıyordu)
 	var son: int = _yanik.back() if not _yanik.is_empty() else 1
 	var stove: Vector3 = STOVES[son]
-	# İkisi de tentenin önüne kaçar: patlama, alevler ve Kadri aynı kadrajda
-	var geldi := [false]
-	_kadri_yuru(geldi, [GECIT + Vector3(0, 0, -1.0), GECIT, Vector3(stove.x - 0.9, 0, -5.55)], 3.0)
-	await Stage.walk_player(player, Vector3(stove.x + 0.6, 0, -3.6), 0.1, stove + Vector3(0, 1.4, 0), 5.0)
-	await _bekle_kadri(geldi)
+	await _kacis(son)
 	player.face(stove + Vector3(0, 1.4, 0))
 	await _k("D10Z_K_FIRE_1")
 	player.face(stove + Vector3(0, 1.4, 0))      # kamera soruyu soran Kadri'deydi: patlama kadraj dışında kalıyordu
@@ -475,6 +471,20 @@ func _fire() -> void:
 	GameState.paradox += 30
 	GameState.flags["kitchen_fire"] = true
 	_outcome = "10Z.2"
+
+
+## İkisi de tentenin önüne kaçar: patlama, alevler ve Kadri aynı kadrajda. İlk kazanda tek çıkış Tolga'nın arkasındaki geçit:
+## önce o çıkar, Kadri peşinden (geçitte birbirini tutuyor, Tolga ateşin başında kalıyordu)
+func _kacis(son: int) -> void:
+	var stove: Vector3 = STOVES[son]
+	var geldi := [false]
+	var yol := [GECIT + Vector3(0, 0, -1.0), GECIT, Vector3(stove.x - 0.9, 0, -5.55)]
+	if son == 0:
+		get_tree().create_timer(_d(0.8), false).timeout.connect(_kadri_yuru.bind(geldi, yol, 3.0))
+	else:
+		_kadri_yuru(geldi, yol, 3.0)
+	await Stage.walk_player(player, Vector3(stove.x + 0.6, 0, -3.6), 0.1, stove + Vector3(0, 1.4, 0), 5.0)
+	await _bekle_kadri(geldi)
 
 
 ## Leblebisiz yolda havaya pirinç savrulur: ince uzun beyaz taneler (leblebi resmi ve iri bej toplar değil)
@@ -596,10 +606,14 @@ func _feast() -> void:
 	await hud.card([[tr("UI_CH10Z_EVENING"), 30, Color("f2e6c9")]], 1.8)
 	hud.clear_card()
 	player.global_position = TOLGA_AT + Vector3(0.6, 0.1, 0.4)
-	player.face(TABAK_YERI + Vector3(0, 0.25, 0))
+	player.face(TABAK_YERI + Vector3(0, 0.02, 0))      # nişan tabakta: "Al" yazısı tabağın altında kalır, üstünü örtmez
+	if is_instance_valid(_ladle):
+		_ladle.queue_free()      # tabak iki elle taşınır: kepçe elden bırakılır, dönünce yine alınır
+		_ladle = null
 	_tabak_hazirla()
 	await hud.fade_to(0.0, 0.8)
 	await _son_tabak()
+	_hold_ladle()
 	await _k("D10Z_K_WAIT")
 	# Sultan sofradan tabağıyla kalkar (kamera Kadri'de), mutfağa kendi adımıyla gelir
 	var yemek := _leblebi_at if _leblebi else 1

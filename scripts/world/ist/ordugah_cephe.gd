@@ -66,7 +66,7 @@ static func siper(host: Node3D, line: PackedVector2Array, lod: int, tohum := 8) 
 				match k_ist % 4:
 					0: _merdivenler(wd, Vector3(pi_.x, y, pi_.y), yd, r)
 					1: _cali_tomruk(wd, e, Vector3(pi_.x, y, pi_.y), yd, r)
-					2: Y._gulle_piramit(m, Vector3(pi_.x, y, pi_.y), Y.GULLE_R, 4, Y.TAS_GULLE)
+					2: Y._gulle_piramit(m, Vector3(pi_.x, y, pi_.y), Y.GULLE_R, 4, Y.TAS_GULLE, 8 if lod == 0 else 5)
 					3: _kalas(wd, Vector3(pi_.x, y, pi_.y), yd)
 				k_ist += 1
 				# yığının başında iş yapan

@@ -1400,9 +1400,37 @@ static func _kapi_dolgu(root: Node3D, half: float, zm0: float, zm1: float, md: f
 		Vector3(-hb, yb, za), Vector3(hb, yb, za), Vector3(hb, yb, zb), Vector3(-hb, yb, zb)])
 	var ag = KULE.Ag.new()
 	var col: Color = OTURTMA.R_TOPRAK
-	ag.quad(pts[0], pts[1], pts[2], pts[3], Vector3.UP, col)
-	ag.quad(pts[1], pts[5], pts[6], pts[2], Vector3(1, 1, 0).normalized(), col.darkened(0.08))
-	ag.quad(pts[0], pts[3], pts[7], pts[4], Vector3(-1, 1, 0).normalized(), col.darkened(0.08))
+	# Görünen yüz: çiğnenmiş yol, dökülmüş yanlar, eteğe yayılan toprak (sekiz köşeli tek blok yukarıdan piramit gibi duruyordu)
+	var gr := FastNoiseLite.new()
+	gr.seed = 1453
+	gr.frequency = 0.16
+	var enine := [[-hb - 1.1, yb - 0.1], [-half - md * 0.7, -md * 0.8], [-half - md * 0.34, -md * 0.36], [-half - 0.15, yt - 0.13], [-half + 0.6, yt - 0.02], [-half * 0.42, yt - 0.035], [0.0, yt],
+		[half * 0.42, yt - 0.035], [half - 0.6, yt - 0.02], [half + 0.15, yt - 0.13], [half + md * 0.34, -md * 0.36], [half + md * 0.7, -md * 0.8], [hb + 1.1, yb - 0.1]]
+	var en := enine.size()
+	var nz := maxi(4, ceili((zb - za) / 0.8))
+	var ap := PackedVector3Array()
+	for j in nz + 1:
+		var z := lerpf(za, zb, float(j) / nz)
+		var uc := 1.0 - smoothstep(0.0, 3.0, minf(z - za, zb - z))      # yakaya bağlanırken açılır
+		for i in en:
+			var x: float = enine[i][0]
+			var yan := signf(x) * smoothstep(half * 0.5, half + 0.4, absf(x))
+			var egim := smoothstep(half, half + md * 0.5, absf(x))
+			var g1 := gr.get_noise_2d(signf(x) * 90.0 + float(i) * 2.2, z * 2.4)
+			ap.append(Vector3(x + yan * (g1 * (0.7 + 1.3 * egim) + 0.7 * uc), float(enine[i][1]) + egim * gr.get_noise_2d(float(i) * 7.0 + 40.0, z * 3.1) * 0.55, z))
+	for j in nz:
+		for i in en - 1:
+			var q := j * en + i
+			for t: int in [q, q + 1, q + en + 1, q, q + en + 1, q + en]:
+				var ti := t % en
+				var tj := t / en
+				var dx := ap[tj * en + mini(ti + 1, en - 1)] - ap[tj * en + maxi(ti - 1, 0)]
+				var dz := ap[mini(tj + 1, nz) * en + ti] - ap[maxi(tj - 1, 0) * en + ti]
+				var yol := 1.0 - smoothstep(half * 0.3, half * 0.95, absf(ap[t].x))
+				ag.st.set_normal(dz.cross(dx).normalized())
+				ag.st.set_color(col.darkened(clampf(0.08 + 0.1 * yol + 0.22 * gr.get_noise_2d(ap[t].x * 5.0, ap[t].z * 5.0), 0.0, 0.35)))
+				ag.st.add_vertex(ap[t])
+	ag.n += nz * (en - 1) * 2
 	var mi: MeshInstance3D = ag.mesh_ekle(root, OTAG.etek_malzeme(), "Toprak_KapiDolgu")
 	if mi != null:
 		mi.set_meta("no_walk", true)

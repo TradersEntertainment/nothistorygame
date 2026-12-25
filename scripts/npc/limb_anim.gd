@@ -17,6 +17,9 @@ var loop := true
 var hold_end := false     # döngüsüzken son karede kal
 var fade := 0.12          # geçiş (sn)
 var body_amount := 0.7    # gövde eğiminin ne kadarı uygulansın
+## Kılıç hamlesinde gövde payı: kitaplığın Sword_Regular klipleri 57° öne yatıyor, uzaktan yerde yatan biri gibi okunuyordu
+const HAMLE_EGIM := 0.75
+var _egim := 1.0
 var _cur: Dictionary = {} # son uygulanan yönler (geçiş için)
 var _k := 1.0
 var _body_y0 := 0.0
@@ -186,7 +189,8 @@ func _apply(r0: Array, r1: Array, f: float) -> void:
 	# Gövde: omurga yönü (UP'tan en kısa yay), kısmen
 	var sp := _blend("sp", _dir(r0, r1, 8, f))
 	if body:
-		var tilt := Quaternion(Vector3.UP, Vector3.UP.lerp(sp, body_amount).normalized())
+		_egim = lerpf(_egim, HAMLE_EGIM if clip.begins_with("Sword_Regular") else 1.0, clampf(_dt * 10.0, 0.0, 1.0))
+		var tilt := Quaternion(Vector3.UP, Vector3.UP.lerp(sp, body_amount * _egim).normalized())
 		if absf(lean) > 0.001:
 			tilt = Quaternion(Vector3.RIGHT, lean) * tilt
 		body.basis = Basis(tilt)

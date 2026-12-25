@@ -27,6 +27,8 @@ func _ready() -> void:
 	var t0 := Time.get_ticks_msec()
 	if "is" in ne:
 		for i in ISL.size():
+			if a.has("is") and not ISL[i] in str(a["is"]).split(","):
+				continue
 			for j in 2:
 				var ks := {"coat": [Color("8a6a3a"), Color("5a3a6a"), Color("6a7a5a")][(i + j) % 3], "pants": Color("4a3a2a"), "hat": "turban", "beard": i % 2 == 0, "mustache": true}
 				if j == 1 and ISL[i] in ["stir", "sweep"]:
@@ -84,6 +86,8 @@ func _kisi(ad: String, ks: Dictionary, yer: Vector3, spk := "") -> Person:
 	var p := Person.new(ks)
 	if spk != "":
 		p.set_meta("spk", spk)
+	elif not ks.get("female", false):
+		p.set_meta("gderi_tip", "osm_isci")
 	add_child(p)
 	p.global_position = yer
 	kl.append([ad, p])
@@ -113,6 +117,7 @@ func _is_olc(v: String, sn: float) -> void:
 	var en := {}
 	var top := {}
 	var adim := {}
+	var sic := {}      # 2 cm'yi geçen sıçrama sayısı
 	var t := 0.0
 	var n := 0
 	for k in kl:
@@ -125,26 +130,36 @@ func _is_olc(v: String, sn: float) -> void:
 		for k in kl:
 			var p: Node3D = k[1]
 			var g = p.get_node_or_null("GDeri")
-			if g == null or not g.giyili():
+			if g == null or not g.giyili() or g._ga == null:
 				continue
 			var sk: Skeleton3D = g.skel
 			var tr := p.global_transform.affine_inverse()
 			var bas: Vector3 = tr * (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Head"))).origin
+			var kal: Vector3 = tr * (sk.global_transform * sk.get_bone_global_pose(sk.find_bone("Hip"))).origin
 			var rb: Vector3 = tr * p.rig.head.global_position
 			var hv: bool = float(g._ga.adim[0]) >= 0.0 or float(g._ga.adim[1]) >= 0.0
+			var du := "%s wa=%.2f mx=%.3f/%.3f u=%.2f by=%.3f rx=%.3f pz=%.3f ey=%.3f ph=%.2f kn=%.2f/%.2f" % [g._bacak_neden, g._wa, g.model.position.x, g.model.position.z, g._durus_u, p.rig.body.position.y, p.rig.body.rotation.x, p.rig.body.position.z, g._ey_ofs.y, fmod(p.rig._t * 0.45, 1.0), p.rig.knee_l.rotation.x if p.rig.knee_l else 0.0, p.rig.knee_r.rotation.x if p.rig.knee_r else 0.0]
 			if once.has(k[0]):
 				var o: Array = once[k[0]]
 				if hv and not o[2]:
 					adim[k[0]] = int(adim.get(k[0], 0)) + 1
+				# En az 36 ms'lik pencere: tek kareye bölünce kare süresinin titremesi 1 cm'yi 46 cm gösteriyordu
+				if t - float(o[5]) < 0.036:
+					o[2] = hv
+					continue
 				if dt > 0.0005:
-					var ad: float = (bas - (o[0] as Vector3)).length() / maxf(dt, 0.001) * 4.0
+					var ad: float = (bas - (o[0] as Vector3)).length() / (t - float(o[5])) * 4.0
+					if ad > 2.0:
+						sic[k[0]] = int(sic.get(k[0], 0)) + 1
+						if (ad > 4.5 or (kal - (o[4] as Vector3)).length() / (t - float(o[5])) * 4.0 > 1.5) and int(sic[k[0]]) <= 400:
+							print("ISSIC %s %s t=%.2f %.1f cm | once %s | simdi %s | kalca %.1f" % [v, k[0], t, ad, o[3], du, (kal - (o[4] as Vector3)).length() * 100.0])
 					if ad > en[k[0]][0]:
 						en[k[0]] = [ad, "yer=%.1f,%.1f,%.1f rig=%.1f isa=%.3f yuk=%.3f adimda=%s yaw=%.2f dt=%.3f" % [(bas.x - o[0].x) * 100, (bas.y - o[0].y) * 100, (bas.z - o[0].z) * 100,
-								(rb - (o[1] as Vector3)).length() / dt * 4.0, g._isa.length(), g._adim_yuk_v.length(), hv, g._ga.yaw_hiz, dt]]
+								(rb - (o[1] as Vector3)).length() / (t - float(o[5])) * 4.0, g._isa.length(), g._adim_yuk_v.length(), hv, g._ga.yaw_hiz, dt]]
 				top[k[0]] = maxf(float(top.get(k[0], 0.0)), g._adim_yuk_v.length())
-			once[k[0]] = [bas, rb, hv]
+			once[k[0]] = [bas, rb, hv, du, kal, t]
 	for k in kl:
-		print("ISOLC %-5s kare=%d %-7s %-16s en=%4.1f cm/kare adim=%d yuk_en=%.3f | %s" % [v, n, k[0], _model(k[1]), en[k[0]][0], int(adim.get(k[0], 0)), float(top.get(k[0], 0.0)), en[k[0]][1]])
+		print("ISOLC %-5s kare=%d %-7s %-16s en=%4.1f cm/kare adim=%d sicrama=%d yuk_en=%.3f | %s" % [v, n, k[0], _model(k[1]), en[k[0]][0], int(adim.get(k[0], 0)), int(sic.get(k[0], 0)), float(top.get(k[0], 0.0)), en[k[0]][1]])
 
 
 func _avuc(p: Node3D, yan: String) -> Vector3:
@@ -247,7 +262,7 @@ func _egim_olc(ne: String, sn: float) -> void:
 		t += get_process_delta_time()
 		for k in kl:
 			var g = k[1].get_node_or_null("GDeri")
-			if g == null or not g.giyili():
+			if g == null or not g.giyili() or g._ga == null:
 				continue
 			var sk: Skeleton3D = g.skel
 			var y := func(n: String) -> Vector3: return k[1].to_local((sk.global_transform * sk.get_bone_global_pose(sk.find_bone(n))).origin)
@@ -278,8 +293,8 @@ func _dok(a: Dictionary) -> void:
 		if gad != "":
 			((Crowd.mat_for(m) as BaseMaterial3D).albedo_texture as ImageTexture).get_image().save_png(yol + "/dok_" + ad + ".png")
 		print("DOK ", ad, " giyen=", gad, " kose=", m.surface_get_array_len(0))
-	if a.has("spk"):
-		var p := _kisi("spk", {"coat": Color("5a7a9a"), "pants": Color("3a3a4a"), "hat": "turban", "beard": true}, Vector3.ZERO, str(a["spk"]))
+	for sp: String in (str(a["spk"] + ",SPK_ZAGANOS").split(",") if a.has("spk") else PackedStringArray()):
+		var p := _kisi("spk", {"coat": Color("5a7a9a"), "pants": Color("3a3a4a"), "hat": "turban", "beard": true}, Vector3(kl.size() * 1.5, 0, 0), sp)
 		await _bekle(3.0)
 		var g = p.get_node_or_null("GDeri")
 		for mi: MeshInstance3D in g.model.find_children("*", "MeshInstance3D", true, false):

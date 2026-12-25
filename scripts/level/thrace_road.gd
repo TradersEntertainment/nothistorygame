@@ -369,7 +369,8 @@ func _ground() -> void:
 	var cf := func(x: float, z: float, y: float, steep: float) -> Color:
 		return _col(x, z, y, steep)
 	# ZEMİN: yöre paleti, dere kıyısı (su_z: yokuş da suyun yüksekliğinden geçer; orada yamaç boyu köpüklü bir şerit çiziliyordu)
-	load("res://scripts/level/zemin.gd").yore("trakya", self, {"su_y": WATER_Y, "su_z": Vector2(-1000000.0, 50.0), "cakil_carpan": 0.3, "yol_camur": 0.7})
+	load("res://scripts/level/zemin.gd").yore("trakya", self, {"su_y": WATER_Y, "su_z": Vector2(-1000000.0, 50.0), "cakil_carpan": 0.3, "yol_camur": 0.7,
+		"yamac": 1.0, "ciceksiz": 1.0, "c_ot": Color("5f6a38"), "c_ot2": Color("4b5a2c"), "kuruluk": 0.46})      # Mart başı: ağaçlar çıplak, çayır henüz çiçeksiz; geçen yılın kuru otu arasından yeni ot
 	var near := LowPoly.terrain(-40.0, 40.0, -80.0, 180.0, 80, 260, hf, cf, 1.0)      # köşe normali yumuşak: dik kıyı testere dişi gibi üçgenleniyordu
 	# G30d (DÜZELTME 22): yakın arazinin yer örtüsü (zemin.gd ZeminOrtu; turuncu "odun yığını" = `m_dal` türü
 	# `ortu_dal_yigini`) konvoy şeridine (|x| < 1,6: öküzler, oklar, arabalar) ve konak kazık sırasına konmaz (öküz yığının
@@ -377,6 +378,8 @@ func _ground() -> void:
 	# (yerel tohum; yalnız görsel)
 	var ortu := near.get_node_or_null("ZeminOrtu")
 	if ortu != null:
+		(ortu.get("ayar") as Dictionary)["cicek"] = 0.0
+		(ortu.get("ayar") as Dictionary)["yok"] = ["m_papatya", "m_gelincik", "m_devedikeni", "m_cali"]      # çiçek mevsimi değil; çalıyı bahar_koru diker (hazır çalı köşeli yeşil topaktı)
 		# Saz ve süsen yalnız derenin kıyısında (yokuşun altı su düzeyinden alçak diye bütün yamaçta bitiyordu)
 		(ortu.get("ayar") as Dictionary)["saz"] = func(x: float, z: float) -> bool: return absf(z - dere_z(x)) - kiyi_gir(x, z) < 12.5
 		(ortu.get("ayar") as Dictionary)["tut"] = func(x: float, z: float) -> bool:
@@ -1343,12 +1346,26 @@ static func gulle_arabasi_kos(kok: Node3D, arabalar: Array) -> void:
 					push_warning("G30d: gülle arabasının oku ayrılamadı")
 				break
 	var mat := (HP.malzeme("okuz", false) as BaseMaterial3D).duplicate() as BaseMaterial3D
-	var mm := Scenery.scatter(kok, ag, oxf, ocs, mat)
-	mm.name = "GulleOkuz"
-	mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	mm.set_meta("birlik_yok", true)
-	mm.set_meta("hayvan_model", "okuz")
-	mm.set_meta("no_walk", true)
+	# Eşi bir ayağını öne atmış: iki öküz birbirinin aynası gibi, aynı duruşta kameraya bakıyordu
+	var ag2 := HP.ag("okuz", 1.48, "yuru0", 0)
+	if ag2 == null or ag2.get_surface_count() == 0:
+		ag2 = ag
+	else:
+		var sb := ag2.surface_get_arrays(0)
+		if sb.size() <= Mesh.ARRAY_INDEX or not (sb[Mesh.ARRAY_VERTEX] is PackedVector3Array) or (sb[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
+			ag2 = HP._katman_ag(HP._derile("okuz", 1.48, "yuru0"), 0, true)
+	for j in 2:
+		var xs: Array = []
+		var cs: Array = []
+		for i in range(j, oxf.size(), 2):
+			xs.append(oxf[i] if j == 0 else (oxf[i] as Transform3D).scaled_local(Vector3(0.97, 0.97, 0.95)))
+			cs.append(ocs[i])
+		var mm := Scenery.scatter(kok, ag if j == 0 else ag2, xs, cs, mat)
+		mm.name = "GulleOkuz" if j == 0 else "GulleOkuz2"
+		mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mm.set_meta("birlik_yok", true)
+		mm.set_meta("hayvan_model", "okuz")
+		mm.set_meta("no_walk", true)
 	var yk := HayvanModel.boyunduruk_ag(1.5)
 	if yk != null:
 		var ym := Scenery.scatter(kok, yk, yxf, [], null)

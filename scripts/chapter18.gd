@@ -1235,7 +1235,7 @@ func _finish_bridge() -> void:
 	hud.set_objective(tr("UI_OBJ18_PHOTO"), cannon.global_position + Vector3(0, 1.2, 0))
 	cam = TespitCam.new(player, hud, target, "siege18")
 	hud.add_child(cam)
-	cam.max_dist = 24.0      # kare kurduğu köprünün üstünden çekilir: kıyıdan top 34 m ötede, korkuluğun arkasında seçilmiyordu
+	cam.max_dist = 16.0      # kare kurduğu köprünün üstünden çekilir: kıyıdan top 34 m ötede, korkuluğun arkasında seçilmiyordu
 	cam.cone_deg = 12.0
 	cam.taken.connect(func(path: String): _photo = path)
 	cam.start()

@@ -1004,7 +1004,7 @@ func iskele_al(sn := 0.0) -> void:
 	if sn > 0.0:
 		t.reparent(ship)
 		var tw := create_tween().set_parallel()
-		tw.tween_property(t, "position", t.position + Vector3(0, 0.95, 3.4), sn)
+		tw.tween_property(t, "position", ship.to_local(t.global_position + global_basis * Vector3(0, 0.95, 3.4)), sn)
 		tw.tween_property(t, "rotation:x", 0.0, sn)
 		await get_tree().create_timer(sn, false).timeout
 	t.visible = false
@@ -1042,10 +1042,6 @@ func _build_rowboat() -> void:
 ## Fatih'in durduğu burun (kıyıdan Haliç'e uzanan dil) ve üstünde birkaç servi
 func _fatih_point() -> void:
 	var hc := FATIH_POINT + Vector3(-8.0, -11.0, 6.0)
-	var west_h := func(x: float, zz: float) -> float:
-		var d2 := pow((x - hc.x) / 1.4, 2.0) + pow(zz - hc.z, 2.0)
-		return maxf(0.3, hc.y + sqrt(maxf(0.0, 196.0 - d2)))
-	Scenery.trees(self, hc * Vector3(1, 0, 1), 4.0, 16.0, 14, [Rect2(-64.0, 28.0, 12.0, 14.0)], west_h, 77)
 	# Burun karaya bağlı (yayma P2): uzaktan Haliç'in ortasında ağaçlı adacık gibi duruyordu. Burundan Galata'nın batı
 	# kıyısına (−z) alçalan bir dil: yan yana yassı tümsekler, üstünde çimen ve birkaç ağaç (görüntü; yürünen yüzey aynı)
 	# İki kol: Galata surunun batı ucuna (z 0) ve batıdaki çayırlık kıyıya (x −100, z 4); ikisi de çayır renginde
@@ -1055,12 +1051,6 @@ func _fatih_point() -> void:
 			var t := (k + 1) / 5.0
 			var c := hc.lerp(arm, t)
 			neck.append(c)
-	var neck_h := func(x: float, zz: float) -> float:
-		var best := 0.3
-		for c: Vector3 in neck:
-			var d2 := pow((x - c.x) / 1.5, 2.0) + pow(zz - c.z, 2.0)
-			best = maxf(best, c.y + sqrt(maxf(0.0, 169.0 - d2)))
-		return best
 	# ASCI 44: burun ve iki kolu düz yeşil toplardı; aynı biçimde tek arazi, ovanın dokusuyla, kenarı kumsal
 	var tepe_h := func(x: float, zz: float) -> float:
 		var y := -1.2
@@ -1084,8 +1074,12 @@ func _fatih_point() -> void:
 	var arz := LowPoly.terrain(x0, hc.x + 26.0, -18.0, hc.z + 17.0, 72, 40, tepe_h, tepe_c)
 	arz.set_meta("no_walk", true)
 	add_child(LowPoly.solid(arz))      # burun yürünür (yalnız görüntüydü: oyuncu toprağın içinden denize batıyordu)
+	# Ağaçlar toprağın kendi yüksekliğinde; suyun ve kumsalın üstünde ağaç yok (serviler koyun içinde, iskelenin ortasında
+	# duruyordu: yükseklikleri ayrı ve kaba hesaplanıyordu)
+	var bos := [Rect2(-64.0, 28.0, 12.0, 14.0)]
+	Scenery.trees(self, hc * Vector3(1, 0, 1), 4.0, 16.0, 14, bos, tepe_h, 77, 0.6)
 	for mid: Vector3 in [neck[2], neck[7]]:
-		Scenery.trees(self, mid * Vector3(1, 0, 1), 3.0, 14.0, 7, [Rect2(-64.0, 28.0, 12.0, 14.0)], neck_h, 78)
+		Scenery.trees(self, mid * Vector3(1, 0, 1), 3.0, 14.0, 7, bos, tepe_h, 78, 0.6)
 
 
 func _build_people() -> void:

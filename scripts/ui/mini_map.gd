@@ -126,8 +126,8 @@ func _process(delta: float) -> void:
 
 ## Dünyadaki (x, z) farkı → mini haritada ekran farkı (piksel)
 func _to_screen(d_world: Vector2, scale: float) -> Vector2:
-	var du := -d_world.y           # haritada sağ = dünya −z
-	var dv := d_world.x            # haritada aşağı = dünya +x
+	var du := d_world.x if MapView.v2 else -d_world.y      # haritada sağ: v2'de +x (doğu), eski dünyada −z
+	var dv := d_world.y if MapView.v2 else d_world.x       # haritada aşağı: v2'de +z (güney), eski dünyada +x
 	var c := cos(_heading)
 	var s := sin(_heading)
 	return Vector2(c * du + s * dv, -s * du + c * dv) * scale

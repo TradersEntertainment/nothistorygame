@@ -1,6 +1,6 @@
 extends RefCounted
 ## Ters sarımlı ağ taraması: yüzünün yönü ile normali çelişen (arkası çizilen) ağları yazar
-static func tara(kok: Node) -> void:
+static func tara(kok: Node, cift := false) -> void:
 	var gor := {}
 	var top := 0
 	for n in kok.find_children("*", "GeometryInstance3D", true, false):
@@ -18,9 +18,9 @@ static func tara(kok: Node) -> void:
 			if me.surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
 				continue
 			var m: Material = n.material_override if n.material_override else me.surface_get_material(s)
-			if m is BaseMaterial3D and (m as BaseMaterial3D).cull_mode != BaseMaterial3D.CULL_BACK:
+			if m is BaseMaterial3D and (m as BaseMaterial3D).cull_mode != BaseMaterial3D.CULL_BACK and not cift:
 				continue
-			if m is ShaderMaterial and m.shader and ("cull_disabled" in m.shader.code or "cull_front" in m.shader.code):
+			if m is ShaderMaterial and m.shader and ("cull_disabled" in m.shader.code or "cull_front" in m.shader.code) and not cift:
 				continue
 			var a := me.surface_get_arrays(s)
 			var v = a[Mesh.ARRAY_VERTEX]
@@ -46,5 +46,5 @@ static func tara(kok: Node) -> void:
 			top += 1
 			if say >= 4 and ters > say * 0.25:
 				var yer: Vector3 = (n as Node3D).global_position if n.is_inside_tree() else Vector3.ZERO
-				print("TERS %d/%d ucgen=%d %s y=%s" % [ters, say, k, str(n.get_path()).right(110), yer.snappedf(0.1)])
+				print("TERS%s %d/%d ucgen=%d %s y=%s" % ["C" if (m is BaseMaterial3D and (m as BaseMaterial3D).cull_mode != BaseMaterial3D.CULL_BACK) or m is ShaderMaterial else "", ters, say, k, str(n.get_path()).right(110), yer.snappedf(0.1)], " | ", (n.global_transform * n.get_aabb()) if n.is_inside_tree() else n.get_aabb(), " ", (m.albedo_color.to_html(false) if m is BaseMaterial3D else str(m)), " ", (m.next_pass != null) if m else "", " ata=", n.get_parent().get_meta_list(), " ", n.get_parent().get_child_count())
 	print("TERS bitti ag=%d" % top)

@@ -256,6 +256,50 @@ static func _kagni(g: Node3D, yl: Callable, tohum: int) -> void:
 	_kisiler(g, [_kisi(_v(yl, -1.6, 1.15), 0.3, Scenery._H_ISCI, "sit_ground"), _kisi(_v(yl, -0.7, 1.45), -0.75, Scenery._H_AZAP, "sit_ground")])
 
 
+## Su arabası: kağnının kasasına iki takozla yatırılmış, halatla bağlanmış su fıçısı; arkasında musluğu, altında kovası.
+## Yerel +z ok yönü. (Hazır su arabasının tekeri on iki köşeli, tahtası düz boyaydı.)
+static func su_kagnisi(p: Node3D, yer: Vector3, yaw: float) -> Node3D:
+	var k := Node3D.new()
+	k.name = "SuKagnisi"
+	k.position = yer
+	k.rotation.y = yaw
+	p.add_child(k)
+	GModel.koy(k, "kagni2", Vector3(0, 0, 0.85), 0.0, GModel.gercek_hedef("kagni2", {"kat": "ahsap", "carpan": 0.85}))
+	Mutfak.kati(k, Vector3(1.8, 1.7, 2.1), Vector3(0, 0.85, 0))
+	Mutfak.kati(k, Vector3(0.3, 0.8, 1.7), Vector3(0, 0.4, 1.85))
+	var r := 0.44
+	var o := Vector3(0, 0.8 + r, -0.12)
+	var f := MeshInstance3D.new()
+	f.name = "SuFicisi"
+	f.mesh = load("res://scripts/level/donanma.gd").fici_ince(0, r, 1.45, Color("6e5136"))
+	f.material_override = Props.fici_mat()
+	f.transform = Transform3D(Basis(Vector3.UP, Vector3.BACK, Vector3.RIGHT), o)      # tıkaç üstte, fıçı kağnı boyunca
+	f.set_meta("no_walk", true)
+	k.add_child(f)
+	var d: Array = []
+	for z: float in [-0.62, 0.38]:      # kasaya enlemesine takoz, iki yanında kama
+		d.append([Vector3(-0.5, 0.79, z), Vector3(0.5, 0.79, z), 0.05])
+		for sx: float in [-1.0, 1.0]:
+			d.append([Vector3(sx * 0.36, 0.77, z), Vector3(sx * 0.3, 1.0, z), 0.05])
+	d.append([o + Vector3(0, -0.27, -0.7), o + Vector3(0, -0.28, -0.9), 0.024])      # musluk ve kolu
+	d.append([o + Vector3(0, -0.2, -0.84), o + Vector3(0, -0.36, -0.84), 0.016])
+	Mutfak.direkler(k, d, Color("6b543a"), 71)
+	for z: float in [-0.42, 0.18]:      # kasanın iki yanına bağlı halat
+		var yol: Array = [Vector3(-0.56, 0.78, z)]
+		for i in 11:
+			var a := lerpf(-0.12, PI + 0.12, i / 10.0)
+			yol.append(o + Vector3(-cos(a) * (r + 0.025), sin(a) * (r + 0.025), z + 0.12))
+		yol.append(Vector3(0.56, 0.78, z))
+		var h := MeshInstance3D.new()
+		h.mesh = Stage.rope_mesh(yol, 0.016, Color("a88c5e"))
+		h.material_override = Stage.rope_material()
+		h.set_meta("no_walk", true)
+		k.add_child(h)
+	Mutfak.esya(k, "esya_kova", Vector3(0.02, 0, -1.02), Vector3(0.36, 0.42, 0.36), 40.0)
+	Mutfak.esya(k, "esya/el/esya_testi", Vector3(0.46, 0, -1.2), Vector3(0.24, 0.42, 0.24), 100.0)
+	return k
+
+
 ## Yük bekleyen katır: sırtında denk, yerde yüklenecek çuval ve hasır; katırcısı başında
 static func _katir(g: Node3D, yl: Callable, tohum: int) -> void:
 	var yaw := PI * 0.5 + 0.25 * sin(tohum * 2.1)
@@ -354,6 +398,8 @@ static func _bant(st: SurfaceTool, pts: PackedVector3Array, bas: int, son: int, 
 		var hw := w * 0.5 * clampf(1.0 + nz.get_noise_2d(c.x * 1.3, c.z * 1.3 + t) * 0.8, 0.55, 1.45)
 		# İz yer yer silinir; başı ve sonu eriyip biter
 		var al := a * clampf(0.75 + nz.get_noise_2d(c.x * 0.5 + 40.0, c.z * 0.5 + t) * 0.9, 0.25, 1.0) * clampf(minf(k, pts.size() - 1 - k) / 6.0, 0.0, 1.0)
+		if w < 0.5:      # teker oluğu kesintisiz fırça çizgisi değil: sert yerde silinir, yumuşak yerde derinleşir (iki teker ayrı)
+			al *= lerpf(0.22, 1.0, smoothstep(-0.28, 0.22, nz.get_noise_2d(c.x * 2.6 + signf(yan) * 23.0, c.z * 2.6 + 17.0)))
 		if bos.is_valid() and not bool(bos.call(c.x, c.z, 0.6)):
 			once = []
 			continue

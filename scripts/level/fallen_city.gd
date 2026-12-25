@@ -722,10 +722,81 @@ func _end_line() -> void:
 		_komur.append([Vector3(6.1, 0.15, 0.15), Vector3(0, 0.93, zs), Color("b08c5a")])
 		_komur.append([Vector3(5.7, 0.11, 0.11), Vector3(0, 0.45, zs + 0.06), Color("9a7848"), Vector3(0, 0, 1.6)])
 		for x: float in [-1.9, 0.0, 1.9]:      # uzaktan seçilsin diye sarılmış kırmızı bez
-			_komur.append([Vector3(0.34, 0.19, 0.19), Vector3(x, 0.93, zs), Color("a8242a")])
+			_bez_bagla(Vector3(x, 0.93, zs), 0.078, int(x * 10.0))
 		MUTFAK.kati(self, Vector3(STREET * 2.0, 2.2, 0.5), Vector3(0, 1.1, zs))
 	if not _ara.is_empty():
 		KARADAN.orgu_duvar(self, _ara, Color("9c8d76"), 3114, 0.0)
+
+
+## Sırığa düğümlenmiş bez: kırışık sargı, önde düğüm, iki sarkan uç (kutu gibi duran kırmızı bloklardı). x ekseninde uzanan
+## kare kesitli sırık; y: yarı kalınlığı
+func _bez_bagla(o: Vector3, y: float, tohum: int) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var g := FastNoiseLite.new()
+	g.seed = tohum + 26
+	g.frequency = 2.2
+	var ana := Color("8e2a2a")
+	var izgara := func(ps: Array, kapali: bool, ters: bool) -> void:      # ps: satırlar; ortak normalli ağ
+		var sat: int = ps[0].size()
+		for i in ps.size() - 1:
+			for k in (sat if kapali else sat - 1):
+				for j in 6:
+					var q: Vector2i = [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)][5 - j if ters else j]
+					var a: int = i + q.x
+					var b: int = (k + q.y) % sat
+					var da: Vector3 = ps[mini(a + 1, ps.size() - 1)][b] - ps[maxi(a - 1, 0)][b]
+					var db: Vector3 = ps[a][(b + 1) % sat if kapali else mini(b + 1, sat - 1)] - ps[a][(b + sat - 1) % sat if kapali else maxi(b - 1, 0)]
+					var p: Vector3 = ps[a][b]
+					st.set_normal(db.cross(da).normalized() * (-1.0 if ters else 1.0))
+					st.set_color(ana.darkened(clampf(0.16 + g.get_noise_3d(p.x * 3.0, p.y * 3.0, p.z * 3.0) * 0.5, 0.0, 0.45)))
+					st.add_vertex(o + p)
+	var sargi: Array = []
+	for i in 11:
+		var u := float(i) / 10.0
+		var hal := PackedVector3Array()
+		for k in 24:
+			var a := TAU * k / 24.0
+			var kare := 1.0 / pow(pow(absf(cos(a)), 6.0) + pow(absf(sin(a)), 6.0), 1.0 / 6.0)
+			var on := maxf(0.0, cos(a))      # önde (+z) düğüme doğru toplanır
+			var x := (u - 0.5) * (0.27 - 0.13 * on) + g.get_noise_2d(a * 0.9, 5.0 if u > 0.5 else 9.0) * 0.035
+			var r := y * kare + 0.009 + 0.016 * absf(g.get_noise_2d(u * 1.9 + 3.0, a * 0.35)) + 0.006 * sin(u * 25.0 + a) - (0.012 if i == 0 or i == 10 else 0.0)
+			hal.append(Vector3(x, sin(a) * r, cos(a) * r))
+		sargi.append(hal)
+	izgara.call(sargi, true, true)
+	var dug := Vector3(0, -0.01, y + 0.03)
+	var top: Array = []
+	for i in 7:
+		var t := PI * i / 6.0
+		var hal := PackedVector3Array()
+		for k in 12:
+			var a := TAU * k / 12.0
+			var r := 0.036 + 0.012 * g.get_noise_2d(a * 0.7, t * 1.3 + 20.0)
+			hal.append(dug + Vector3(cos(t) * r * 1.25, sin(a) * sin(t) * r, cos(a) * sin(t) * r))
+		top.append(hal)
+	izgara.call(top, true, false)
+	for s: float in [-1.0, 1.0]:
+		var boy := 0.3 + 0.07 * s
+		var uc: Array = []
+		for i in 9:
+			var v := float(i) / 8.0
+			var en := lerpf(0.018, 0.062, smoothstep(0.0, 0.5, v))
+			var hal := PackedVector3Array()
+			for k in 5:
+				var w := (float(k) / 4.0 - 0.5) * 2.0
+				hal.append(dug + Vector3(s * (0.02 + 0.075 * sqrt(v)) + w * en + 0.012 * sin(v * 7.0 + s), -v * boy + 0.02 * sin(v * 3.1) - (0.03 * w * s if i == 8 else 0.0), 0.012 + 0.02 * sin(w * 2.6 + v * 5.0 + s) * v))
+			uc.append(hal)
+		izgara.call(uc, false, true)
+	var mi := MeshInstance3D.new()
+	mi.name = "SirikBezi"
+	mi.mesh = st.commit()
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
+	add_child(mi)
 
 
 ## Şehrin ev kitinden evler (her örnek bir çizim); xf: yerler

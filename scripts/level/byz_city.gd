@@ -574,6 +574,42 @@ func _build_cell() -> void:
 	BizansIc.zindan(_k, ilk, c)      # F2: taş hücre, dövme demir, saman (yalnız görünüş)
 
 
+## İçeride mahkûm varken kapı kapalı (Bölüm 7 "Kaçamaz"): kitin ağında kanat menteşesinden dışa açılmış duruyor, geçit ardına kadar
+## açıktı. Kanat menteşe ekseninde kapatılır, üstündeki boşluğa demir, geçide çarpışma konur
+func hucre_kapat() -> void:
+	var c := CELL_START
+	var kok: Node3D = saray_kok if saray_kok != null else self
+	var mi := find_child("zindan_ic", true, false) as MeshInstance3D
+	if mi and mi.mesh:
+		var yeni := ArrayMesh.new()
+		for y in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(y)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			var tg: PackedFloat32Array = a[Mesh.ARRAY_TANGENT] if a[Mesh.ARRAY_TANGENT] != null else PackedFloat32Array()
+			for i in v.size():
+				var p := v[i]
+				if p.x < 2.07 or p.x > 2.2 or p.y < 0.055 or p.y > 2.2 or p.z < 0.765 or p.z > 2.45:
+					continue
+				v[i] = Vector3(4.2 - p.x, p.y, 1.6 - p.z)
+				nr[i] = Vector3(-nr[i].x, nr[i].y, -nr[i].z)
+				if tg.size() >= i * 4 + 4:
+					tg[i * 4] = -tg[i * 4]
+					tg[i * 4 + 2] = -tg[i * 4 + 2]
+			a[Mesh.ARRAY_VERTEX] = v
+			a[Mesh.ARRAY_NORMAL] = nr
+			if not tg.is_empty():
+				a[Mesh.ARRAY_TANGENT] = tg
+			yeni.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, mi.mesh.surface_get_format(y) & (0xfff << Mesh.ARRAY_FORMAT_CUSTOM_BASE))
+		mi.mesh = yeni
+	for k in 5:
+		Props.cyl(kok, 0.014, 0.9, c + Vector3(2.01, 2.57, -0.62 + k * 0.31), Color("3a3630"), Vector3.ZERO, 8)
+	Props.cyl(kok, 0.016, 1.62, c + Vector3(2.01, 2.14, 0.0), Color("3a3630"), Vector3(90, 0, 0), 8)
+	var gov := Props.solid(kok, Vector3(0.1, 3.0, 1.6), c + Vector3(2.08, 1.5, 0.0), Color.WHITE)
+	gov.get_child(0).visible = false
+	gov.set_meta("no_climb", true)
+
+
 ## Konsey (yan sahne): saray avlusunun köşesinde masa başında Notaras, Kardinal Isidoros ve Venedik baylosu.
 func _build_council() -> void:
 	var c := EMPEROR_POS + Vector3(3.0, 0, -6.5)
@@ -809,6 +845,8 @@ func _build_ground() -> void:
 		if _k == saray_kok:
 			KENAR.kur(_k, Vector3(gx0, 0.0, gz0), Vector3(gx0, 0.0, gz1), Vector3.LEFT, 2203)
 			KENAR.kur(_k, Vector3(gx1, 0.0, gz0), Vector3(gx1, 0.0, gz1), Vector3.RIGHT, 2204)
+		else:
+			KENAR.kur(_k, Vector3(gx0 + 0.1, 0.0, gz0), Vector3(gx0 + 0.1, 0.0, gz1), Vector3.LEFT, 2205)      # bordürün önü
 	if _ground_mat != null:
 		_ground_ek.append(gm)
 		return
@@ -1188,6 +1226,15 @@ func _build_street() -> void:
 			var ap := sp + Vector3(-face * 0.9, 0, -0.6 + c * 1.1)
 			MUTFAK.kati(_k, Vector3(0.44, 0.9, 0.44), ap + Vector3(0, 0.45, 0))
 			MUTFAK.esya(_k, "esya/el/esya_testi", ap, Vector3(0.5, 0.86, 0.5), 40.0 * c)
+	# Caddenin güney ağzında sebzecinin küçük tezgâhı: doğudaki ilk evin duvarında, kaldırımda
+	var gs := Vector3(3.92, 0, 11.6)
+	var gt := Props.solid(_k, Vector3(0.9, 0.9, 2.1), gs + Vector3(0, 0.45, 0), Color("7a5a38"))
+	gt.get_child(0).visible = false
+	var gn := Node3D.new()
+	gn.position = gs
+	gn.rotation.y = -PI * 0.5
+	_k.add_child(gn)
+	MUTFAK.tezgah_kur(gn, Color("8a7a4e"), "sebze", 9)
 	# Yönler: tabelalar
 	for d in [[Vector3(-3.0, 0, -20.5), "ΚΑΓΚΕΛΛΑΡΙΑ ↑"], [Vector3(8.5, 0, -18.5), "ΤΕΙΧΗ →"], [Vector3(-8.5, 0, -18.5), "← ΠΑΛΑΤΙΟΝ"]]:
 		_yon_tabelasi(d[0], d[1])
@@ -2268,13 +2315,17 @@ func _build_life() -> void:
 		[Vector3(-2.2, 0, 4.5), {"coat": Color("7a8a5a"), "robe": Color("7a8a5a"), "skin": Color("e8b894"), "hair": Color("5a3a1e"), "skirt": true, "hat": "bun"}],
 		[Vector3(2.6, 0, -4.0), {"coat": Color("8a2b22"), "pants": Color("4a3a2a"), "hat": "helm", "mustache": true, "skin": Color("d9a07a")}],
 		[Vector3(-3.0, 0, -24.0), {"coat": Color("d8c8a8"), "robe": Color("d8c8a8"), "beard": true, "skin": Color("c89070")}],
+		# caddenin güney ağzı bomboştu: kapı önünde laflayan iki komşu, tezgâhının başında sebzeci (alayın 2,6 m'lik şeridi dışında)
+		[Vector3(-3.72, 0, 11.75), {"coat": Color("8a6a4a"), "robe": Color("8a6a4a"), "beard": true, "hat": "hood", "skin": Color("d9a07a")}, PI + 0.25],
+		[Vector3(-3.5, 0, 10.75), {"coat": Color("4a6470"), "robe": Color("4a6470"), "skin": Color("e8b894"), "hair": Color("5a3a1e"), "skirt": true, "hat": "bun"}, -0.2],
+		[Vector3(3.95, 0, 9.95), {"coat": Color("a86a3a"), "pants": Color("5a4028"), "mustache": true, "skin": Color("c89070")}, -PI * 0.42],
 	]
 	for k in people.size():
 		var pp: Array = people[k]
 		var person := Person.new(pp[1])
 		person.set_meta("gderi_tip", "biz_sivil")      # G25b: kadro modeli tipi
 		person.position = pp[0]
-		person.rotation.y = randf_range(-PI, PI) if k > 3 else (PI / 2.0 if pp[0].x < 0 else -PI / 2.0)
+		person.rotation.y = pp[2] if pp.size() > 2 else (randf_range(-PI, PI) if k > 3 else (PI / 2.0 if pp[0].x < 0 else -PI / 2.0))
 		_k.add_child(person)
 	# Kedi (çeşmenin kenarında)
 	# (kenarın köşesinden taşıyordu: patileri havadaydı) Oturan kedi, doğu yüzünün ortasında

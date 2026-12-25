@@ -89,9 +89,19 @@ func _dunyalar() -> void:
 		if t != x[0]:
 			b1 += "%s->%s " % [x[0], t]
 	_say("eski dünya: %d bölge, %d nokta" % [a.size(), l1.size()], b1 == "", b1)
+	# Kurulumun nereye gittiği: İstanbul kurulu oyunda betikler ve arazi zaten yüklü, geriye yalnız son sayı kalır
 	var t0 := Time.get_ticks_usec()
+	var ord: GDScript = load("res://scripts/world/ist/ordugah.gd")
+	var ms := [(Time.get_ticks_usec() - t0) / 1000.0]
+	t0 = Time.get_ticks_usec()
+	IstGeo.sehir_ici(0.0, 0.0)
+	ms.append((Time.get_ticks_usec() - t0) / 1000.0)
+	t0 = Time.get_ticks_usec()
+	ord.call("plan")
+	ms.append((Time.get_ticks_usec() - t0) / 1000.0)
+	t0 = Time.get_ticks_usec()
 	var b := Yer.v2()
-	var kur := (Time.get_ticks_usec() - t0) / 1000.0
+	ms.append((Time.get_ticks_usec() - t0) / 1000.0)
 	var l2: Array = [["sehir", Vector3(0, IstGeo.h(0, 60), 60)]]
 	var og := IstBaglama._otag_v2()
 	l2.append(["otag", Vector3(og.x, 0, og.y)])
@@ -115,7 +125,7 @@ func _dunyalar() -> void:
 	t0 = Time.get_ticks_usec()
 	for i in 200:
 		Yer.bul(b, l2[i % l2.size()][1])
-	_say("İstanbul v2: %d bölge, %d nokta" % [b.size(), l2.size()], b2 == "", b2 + "kurulum %.1f ms, bir arama %.0f us" % [kur, (Time.get_ticks_usec() - t0) / 200.0])
+	_say("İstanbul v2: %d bölge, %d nokta" % [b.size(), l2.size()], b2 == "", b2 + "betik %.0f, arazi %.0f, ordugâh planı %.0f, bölgeler %.1f ms; bir arama %.0f us" % (ms + [(Time.get_ticks_usec() - t0) / 200.0]))
 
 
 # ---------------------------------------------------------------- yaşayan sahne
@@ -204,6 +214,15 @@ func _izinli_yer() -> void:
 	ok = await _bekle(40.0, func() -> bool: return "kagit:tezkire" in iz)
 	await _bekle(6.0, func() -> bool: return false)
 	_say("tezkireyle bırakıldı", ok and yk.kademe <= 1 and int(yk.izin["kademe"]) == 0, " ".join(iz))
+	# 2b) konuşurken girip duran: söz bitince kıpırdamasa da görülür
+	await _yeni(izinli)
+	hud.line_open = true
+	await _git(Vector3(0, 0, 14), 3.0, 8.0)
+	await _bekle(3.0, func() -> bool: return false)
+	var sakin: bool = yk.kademe == YK.SAKIN
+	hud.line_open = false
+	ok = await _bekle(40.0, func() -> bool: return yk.kademe >= YK.DUR)
+	_say("konuşurken girip duranı söz bitince görürler", sakin and ok, " ".join(iz))
 	# 3) görev izni: kimse karışmaz
 	await _yeni(izinli)
 	yk.gorev_izni(["ordugah"])

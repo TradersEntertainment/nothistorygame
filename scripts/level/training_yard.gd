@@ -431,11 +431,27 @@ func kukla_fall() -> void:
 		Vfx.dust(self, to_local(kukla_root.global_position) + Vector3(0, 0.2, -1.2), 0.6))
 
 
-## Kukla yeniden dikilir (bir sonraki talim için)
-func kukla_raise() -> void:
+## Kukla yerde yatarak başlar (41o: hoca "kuklayı dik" der); saman gövde toprağa gömülmeyecek kadar eğik
+func kukla_yatir() -> void:
 	var sw := kukla_root.get_node_or_null("Sway") as Node3D if kukla_root else null
 	if sw:
-		sw.create_tween().tween_property(sw, "rotation", Vector3.ZERO, 0.5).set_trans(Tween.TRANS_SINE)
+		sw.rotation = Vector3(-1.38, 0, 0)
+
+
+## Kukla yeniden dikilir (bir sonraki talim için). sure 0: hemen
+var _dik_tw: Tween
+
+func kukla_raise(sure := 0.5) -> void:
+	var sw := kukla_root.get_node_or_null("Sway") as Node3D if kukla_root else null
+	if sw == null:
+		return
+	if _dik_tw and _dik_tw.is_valid():
+		_dik_tw.kill()
+	if sure <= 0.0:
+		sw.rotation = Vector3.ZERO
+		return
+	_dik_tw = sw.create_tween()
+	_dik_tw.tween_property(sw, "rotation", Vector3.ZERO, sure).set_trans(Tween.TRANS_SINE)
 
 
 func _process(delta: float) -> void:

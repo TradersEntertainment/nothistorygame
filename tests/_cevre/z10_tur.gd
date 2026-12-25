@@ -12,7 +12,11 @@ func _run() -> void:
 	player.global_position = TOLGA_AT + Vector3(0, 0.1, 0)
 	player.face(kadri.global_position + Vector3(0, 1.5, 0))
 	await get_tree().create_timer(0.3).timeout
-	await _cooking()
+	if sen == "yangin":
+		await _cooking()
+	else:
+		_good = 3
+		_main_good = true
 	if _burnt >= 2:
 		await _fire()
 	else:

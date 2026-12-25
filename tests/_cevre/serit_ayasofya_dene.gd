@@ -33,6 +33,8 @@ func _ready() -> void:
 	var h := Node3D.new()
 	add_child(h)
 	Aya.build(h)
+	# Zemini şehir kurar (ByzCity yer düzlemi): denemede aynı kotta düz döşeme
+	Props.solid(h, Vector3(120, 0.4, 120), o + Vector3(0, -0.2, 0), Color.GRAY)
 	for i in 4:
 		await get_tree().physics_frame
 	# Kürsü: ön merdivenden çık, arkadan in

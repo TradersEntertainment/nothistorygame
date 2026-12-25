@@ -97,50 +97,104 @@ static func _kaya_puruz() -> Texture2D:
 	return ImageTexture.create_from_image(im)
 
 
+## Tarla taşı: düzlemlerle kesilmiş köşeli gövde, dar aşınmış kenarlar, dibinde toprak, yer yer liken. Kutusu eski taşınkiyle
+## aynıdır. (Küreden yontulan hâli yakından cilalı patates gibi pürüzsüz ovaldi.)
 static func _yontma_kaya(seed: int, kutu: AABB) -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 700 + seed
-	var sm := SphereMesh.new()
-	sm.radius = 1.0
-	sm.height = 2.0
-	sm.radial_segments = 20
-	sm.rings = 11
-	var arr := sm.get_mesh_arrays()
-	var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-	var duz: Array = []
-	for i in 13:
-		var n := Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.5, 1.0), rng.randf_range(-1, 1)).normalized()
-		duz.append(Plane(n, rng.randf_range(0.62, 0.92)))
+	var duz: Array = [Plane(Vector3(rng.randf_range(-0.2, 0.2), 1, rng.randf_range(-0.2, 0.2)).normalized(), rng.randf_range(0.5, 0.64)), Plane(Vector3.DOWN, 0.6)]
+	for i in 11:      # altı yan yüz, beş üst pah
+		var a := (TAU * i / 6.0 if i < 6 else TAU * (i - 6) / 5.0) + rng.randf_range(-0.42, 0.42)
+		var n := Vector3(cos(a), rng.randf_range(-0.3, 0.28) if i < 6 else rng.randf_range(0.4, 1.1), sin(a)).normalized()
+		duz.append(Plane(n, rng.randf_range(0.66, 0.95) if i < 6 else rng.randf_range(0.66, 0.84)))
+	var yuz: Array = []      # [normal, çokgen]
+	var ab := AABB()
+	for i in duz.size():
+		var p: Plane = duz[i]
+		var u := p.normal.cross(Vector3.UP if absf(p.normal.y) < 0.9 else Vector3.RIGHT).normalized() * 4.0
+		var w := p.normal.cross(u)
+		var o := p.normal * p.d
+		var cok := PackedVector3Array([o + u + w, o - u + w, o - u - w, o + u - w])
+		for j in duz.size():
+			if j != i and cok.size() >= 3:
+				cok = Geometry3D.clip_polygon(cok, duz[j])
+		if cok.size() < 3:
+			continue
+		if yuz.is_empty():
+			ab = AABB(cok[0], Vector3.ZERO)
+		for q in cok:
+			ab = ab.expand(q)
+		yuz.append([p.normal, cok])
 	var nz := FastNoiseLite.new()
 	nz.seed = seed
 	nz.frequency = 1.3
-	var ab := AABB()
-	for i in vs.size():
-		var d := vs[i].normalized()
-		var r := 1.0
-		for p: Plane in duz:
-			var c := d.dot(p.normal)
-			if c > 0.05:
-				var h := p.d / c
-				var k := clampf(0.5 + 0.5 * (r - h) / 0.055, 0.0, 1.0)      # aşınmış kenar (0,1 patates gibi yuvarlıyordu)
-				r = lerpf(r, h, k) - 0.055 * k * (1.0 - k)
-		vs[i] = d * r * (1.0 + 0.07 * nz.get_noise_3dv(d * 2.0) + 0.05 * nz.get_noise_3dv(d * 6.0))
-		ab = AABB(vs[i], Vector3.ZERO) if i == 0 else ab.expand(vs[i])
-	for i in vs.size():
-		vs[i] = kutu.position + (vs[i] - ab.position) / ab.size * kutu.size
-	arr[Mesh.ARRAY_VERTEX] = vs
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
-	for v in vs:
-		var t := clampf((v.y - kutu.position.y) / kutu.size.y, 0.0, 1.0)
+	var olc := kutu.size / ab.size
+	var kose := func(v: Vector3, n: Vector3) -> void:
+		var q := v * (1.0 + 0.03 * nz.get_noise_3dv(v * 4.0))
+		var t := clampf((q.y - ab.position.y) / ab.size.y, 0.0, 1.0)
 		var g := nz.get_noise_3dv(v * 5.0)
-		var s := clampf(0.56 + 0.4 * smoothstep(0.0, 0.7, t) + g * 0.22, 0.3, 1.0)
-		st.set_color(Color(s, s * 0.955, s * 0.86).lerp(Color(s * 0.86, s * 0.88, s * 0.66), clampf(g * 1.6 - 0.1, 0.0, 0.6)))      # yer yer liken
-		st.add_vertex(v)
-	for k in idx:
-		st.add_index(k)
-	st.generate_normals()
+		var s := clampf(0.58 + 0.34 * smoothstep(0.1, 0.8, t) + g * 0.3, 0.3, 1.0)
+		var c := Color(s, s * 0.955, s * 0.86)
+		c = c.lerp(Color(s * 0.84, s * 0.88, s * 0.6), clampf(nz.get_noise_3dv(v * 2.6 + Vector3(9, 0, 0)) * 3.0 - 0.5, 0.0, 0.75))      # liken
+		c = c.lerp(Color(0.5, 0.4, 0.29), 0.8 * (1.0 - smoothstep(0.12, 0.42, t + g * 0.2)))      # dibine sıvanmış toprak
+		st.set_color(c)
+		st.set_normal((n / olc).normalized())
+		st.add_vertex(kutu.position + (q - ab.position) * olc)
+	var uc := func(p: Array, n: Array) -> void:
+		var dis: Vector3 = n[0] + n[1] + n[2]
+		for k: int in ([0, 2, 1] if (p[1] - p[0]).cross(p[2] - p[0]).dot(dis) > 0.0 else [0, 1, 2]):
+			kose.call(p[k], n[k])
+	var tekil: Array = []      # köşeler (yüzler arasında paylaşılan)
+	var kos: Dictionary = {}      # köşe → [[iç nokta, normal] …]
+	var kenar: Dictionary = {}
+	for y: Array in yuz:
+		var n: Vector3 = y[0]
+		var cok: PackedVector3Array = y[1]
+		var c := Vector3.ZERO
+		for q in cok:
+			c += q / cok.size()
+		var ic: Array = []
+		var no: Array = []
+		for q in cok:
+			var d := c - q
+			ic.append(q + d.normalized() * minf(0.045, d.length() * 0.3))
+			var k := -1
+			for e in tekil.size():
+				if (tekil[e] as Vector3).distance_squared_to(q) < 1e-4:
+					k = e
+					break
+			if k < 0:
+				k = tekil.size()
+				tekil.append(q)
+				kos[k] = []
+			no.append(k)
+			(kos[k] as Array).append([ic.back(), n])
+		for i in cok.size():
+			var j := (i + 1) % cok.size()
+			var m0: Vector3 = (ic[i] as Vector3).lerp(c, 0.5)
+			var m1: Vector3 = (ic[j] as Vector3).lerp(c, 0.5)
+			uc.call([c, m0, m1], [n, n, n])
+			uc.call([m0, ic[i], ic[j]], [n, n, n])
+			uc.call([m0, ic[j], m1], [n, n, n])
+			var a: int = no[i]
+			var b: int = no[j]
+			if a == b:
+				continue
+			var ad := Vector2i(mini(a, b), maxi(a, b))
+			var pa: Vector3 = ic[i] if a < b else ic[j]
+			var pb: Vector3 = ic[j] if a < b else ic[i]
+			if kenar.has(ad):      # aşınmış kenar: iki yüz arasında dar pah
+				var e: Array = kenar[ad]
+				uc.call([pa, pb, e[1]], [n, n, e[2]])
+				uc.call([pa, e[1], e[0]], [n, e[2], e[2]])
+			else:
+				kenar[ad] = [pa, pb, n]
+	for k: int in kos:
+		var l: Array = kos[k]
+		for i in range(1, l.size() - 1):
+			uc.call([l[0][0], l[i][0], l[i + 1][0]], [l[0][1], l[i][1], l[i + 1][1]])
 	return st.commit()
 
 

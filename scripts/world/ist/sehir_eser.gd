@@ -70,6 +70,25 @@ static func ton(c: Color) -> Color:
 static var _palet_mat := {}
 static var _palet_tex := {}
 
+static func _tex_serit(img: Image) -> void:
+	for y in img.get_height():
+		for x in img.get_width():
+			var c := img.get_pixel(x, y)
+			if c.s > 0.12 and c.h > 0.46 and c.h < 0.72:
+				# mavi/lacivert (kurşun dokusu): mavi-gri, toon gölgede siyaha kaçmayacak açıklıkta
+				img.set_pixel(x, y, Color.from_hsv(0.58, 0.08, clampf(c.v * 1.5, 0.42, 0.62), c.a))
+			elif c.s > 0.12:
+				var hh := c.h
+				if hh < 0.105 or hh > 0.965:
+					hh = lerpf(hh if hh < 0.5 else hh - 1.0, 0.035, 0.5)
+					if hh < 0.0:
+						hh += 1.0
+				img.set_pixel(x, y, Color.from_hsv(hh, minf(c.s, 0.46) * 0.92, c.v * (0.84 if hh < 0.12 or hh > 0.9 else 0.95)))
+			else:
+				# nötr pikseller sıcak gri-krem (nane-beyaz / camgöbeği gölge gitsin)
+				img.set_pixel(x, y, Color(c.r * 0.97, c.g * 0.94, c.b * 0.86, c.a))
+
+
 ## Desen dokusunun paletli kopyası (dokular kendi rengini taşır: parlak turuncu tuğla dokusu da indirilir)
 static func _tex_of(t: Texture2D) -> Texture2D:
 	if t == null or not (t is ImageTexture) or DisplayServer.get_name() == "headless":
@@ -85,24 +104,20 @@ static func _tex_of(t: Texture2D) -> Texture2D:
 	if img.is_compressed():
 		img.decompress()
 	img.clear_mipmaps()
+	# Piksel döngüsü şeritlere bölünür, iş parçacıklarında yürür (açık dünya P7: şehir kurulumunun saniyelerini alıyordu); sonuç aynı
 	var w := img.get_width()
 	var hgt := img.get_height()
-	for y in hgt:
-		for x in w:
-			var c := img.get_pixel(x, y)
-			if c.s > 0.12 and c.h > 0.46 and c.h < 0.72:
-				# mavi/lacivert (kurşun dokusu): mavi-gri, toon gölgede siyaha kaçmayacak açıklıkta
-				img.set_pixel(x, y, Color.from_hsv(0.58, 0.08, clampf(c.v * 1.5, 0.42, 0.62), c.a))
-			elif c.s > 0.12:
-				var hh := c.h
-				if hh < 0.105 or hh > 0.965:
-					hh = lerpf(hh if hh < 0.5 else hh - 1.0, 0.035, 0.5)
-					if hh < 0.0:
-						hh += 1.0
-				img.set_pixel(x, y, Color.from_hsv(hh, minf(c.s, 0.46) * 0.92, c.v * (0.84 if hh < 0.12 or hh > 0.9 else 0.95)))
-			else:
-				# nötr pikseller sıcak gri-krem (nane-beyaz / camgöbeği gölge gitsin)
-				img.set_pixel(x, y, Color(c.r * 0.97, c.g * 0.94, c.b * 0.86, c.a))
+	const SERIT := 16
+	var parca: Array = []
+	for y in range(0, hgt, SERIT):
+		parca.append(img.get_region(Rect2i(0, y, w, mini(SERIT, hgt - y))))
+	var is_no := WorkerThreadPool.add_group_task(func(i: int) -> void: _tex_serit(parca[i]), parca.size(), -1, true, "eser_doku")
+	while not WorkerThreadPool.is_group_task_completed(is_no):
+		OS.delay_usec(100)
+	WorkerThreadPool.wait_for_group_task_completion(is_no)
+	for i in parca.size():
+		var pi: Image = parca[i]
+		img.blit_rect(pi, Rect2i(0, 0, w, pi.get_height()), Vector2i(0, i * SERIT))
 	img.generate_mipmaps()
 	var nt := ImageTexture.create_from_image(img)
 	_palet_tex[key] = nt

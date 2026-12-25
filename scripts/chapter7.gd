@@ -206,7 +206,7 @@ func _gec(sura: bool) -> void:
 	hud.set_prompt("")
 	await hud.fade_to(1.0, 0.6)
 	player.global_position = city.sur_global(Vector3(21.9, 0.05, -15.4)) if sura else city.ic_global(Vector3(12.6, 0.05, -14.3))
-	player.face(city.giustiniani.global_position + Vector3(0, 1.4, 0) if sura else city.ic_global(Vector3(0, 1.4, -8.0)))
+	player.face(city.giustiniani.global_position + Vector3(0, 1.4, 0) if sura else city.ic_global(Vector3(0, 1.4, -15.5)))
 	await city.alan_gecis(player.global_position)
 	await hud.fade_to(0.0, 0.6)
 	player.frozen = false
@@ -341,6 +341,7 @@ func _build_city() -> void:
 		_mahkum.set_activity("sit_ground")
 		_mahkum.rotation.y = -PI * 0.5
 		_mahkum.remove_from_group("persons")
+		city.hucre_kapat()
 
 
 ## Kapının görünen hâli: pervazlı kasa, çökertme panolu kanat, pirinç kol ve tabela, memur masası ve daktilo; ilkel
@@ -538,10 +539,13 @@ func _trace(loc: String, pos: Vector3, look: String) -> void:
 			Leke.leke(n, Vector3(0, 0.006, 0), Vector2(0.52, 0.42), Color(0.3, 0.13, 0.04, 0.85), 0.5)          # çay lekesi
 			Leke.leke(n, Vector3(0.27, 0.007, 0.1), Vector2(0.15, 0.12), Color(0.3, 0.13, 0.04, 0.85))
 		"dish":
-			# Dünkü bulaşık: ıslak toprak, unutulmuş kâse
+			# Dünkü bulaşık: ıslak toprak, unutulmuş iki boş kâse (biri ağzı aşağı kurumaya bırakılmış)
 			Leke.leke(n, Vector3(0, 0.006, 0), Vector2(0.8, 0.62), Color(0.13, 0.09, 0.06, 0.8), 0.3)
 			Leke.leke(n, Vector3(0.38, 0.007, 0.16), Vector2(0.26, 0.2), Color(0.13, 0.09, 0.06, 0.7), 1.1)
-			Mutfak.esya(n, "esya/el/esya_corba_kasesi", Vector3(-0.06, 0.0, 0.02), Vector3(0.17, 0.075, 0.17), 20.0)
+			for sx: float in [-1.0, 1.0]:
+				var ks := _kase_modeli(sx > 0.0)
+				ks.position = Vector3(sx * 0.1, 0.002, sx * 0.05)
+				n.add_child(ks)
 		"button":
 			# Kaftanın kubbeli yaldız düğmesi, ucunda kopan mor ipliği
 			Props.ball(n, 0.026, Vector3(0, 0.014, 0), Color("d8a840"), Vector3(1.0, 0.7, 1.0), 14)
@@ -549,8 +553,9 @@ func _trace(loc: String, pos: Vector3, look: String) -> void:
 			_iplik(n, Vector3(0.03, 0.006, 0.0), 0.3, 6, 0.0022, Color("7a3a8a"), rng, 5)
 		"tassel":
 			# Fesin püskülünden kopmuş birkaç kırmızı iplik
-			for i in 4:
-				_iplik(n, Vector3(-0.05 + i * 0.012, 0.007, 0.0), -0.35 + i * 0.2, 7, 0.0026, Color("b3262d"), rng, 7 + i)
+			Props.ball(n, 0.011, Vector3(-0.092, 0.008, 0.0), Color("9a2028"), Vector3(1.3, 0.8, 1.0), 10)
+			for i in 8:
+				_iplik(n, Vector3(-0.085, 0.006 + 0.001 * (i % 3), -0.004 + i * 0.0011), -0.30 + i * 0.085, 6, 0.0017, Color("b3262d") if i % 3 else Color("8a1c24"), rng, 7 + i, 0.22)
 		"tape":
 			_bez(n, Vector2(0.32, 0.05), 0.012, Color("8f9194"), 30.0, 0.35)      # gri bant parçası
 		"sticker":
@@ -576,13 +581,22 @@ func _trace(loc: String, pos: Vector3, look: String) -> void:
 	_traces[loc] = {"node": kok, "kind": _iz_turu(loc)}
 
 
+## Boş toprak kâse (yıkanmış)
+func _kase_modeli(ters := false) -> Node3D:
+	var n := Node3D.new()
+	var b := Mutfak.Boya.new()
+	Mutfak.kase(b, Vector3.ZERO, 0.0, 1.0, ters, 1 if ters else 0)
+	b.kur(n, "Kase")
+	return n
+
+
 ## Yerde kıvrılıp yatan kopuk iplik
-func _iplik(n: Node3D, bas: Vector3, yon: float, adim: int, r: float, renk: Color, rng: RandomNumberGenerator, tohum: int) -> void:
+func _iplik(n: Node3D, bas: Vector3, yon: float, adim: int, r: float, renk: Color, rng: RandomNumberGenerator, tohum: int, kivrim := 0.45) -> void:
 	var ip: Array = []
 	var a := yon
 	var q := bas
 	for k in adim:
-		a += rng.randf_range(-0.45, 0.45)
+		a += rng.randf_range(-kivrim, kivrim)
 		var q2 := q + Vector3(cos(a), 0, sin(a)) * 0.032
 		q2.y = bas.y + 0.004 * (k % 2)
 		ip.append([q, q2, r])
@@ -707,17 +721,18 @@ func _spend(hours: float) -> void:
 		_reporting = true
 		_busy = true                 # gün batımı anlatılırken yeni tarama/konuşma başlamasın (rapor üstüne biniyordu)
 		player.frozen = true
-		await _n("D7_N_SUNSET")
-		# Daktilonun başına dönülür: rapor pazarda, surda ya da havada yazılıyordu
+		# Kapıya dönülür (rapor pazarda, surda ya da havada yazılıyordu); söz batan güneşe bakarken söylenir
 		await hud.fade_to(1.0, 0.6)
 		if player.powers:
 			player.powers.set_flying(false)
 			player.powers.set_cloak(false)
 		_daktilo_basina()
+		player.face(player.global_position + (Vector3(-1.5, 3.2, -30.0) if day else Vector3(30.0, 5.0, -2.0)))
 		_aksam_isigi()
 		if city:
 			await city.alan_gecis(player.global_position)
 		await hud.fade_to(0.0, 0.8)
+		await _n("D7_N_SUNSET")
 		await _report()
 	elif _hour < SUNSET:
 		_gunes_ilerlesin()
@@ -811,7 +826,7 @@ func _scan(loc: String) -> void:
 func _holo_act(holo: Person, loc: String) -> void:
 	await _wait(0.4)
 	if loc == "cell" or holo.has_meta("isi_var"):
-		return                  # elindeki işle meşgul (form okur, bulaşık yıkar, termos uzatır)
+		return                  # elindeki işle meşgul (form okur, yıkadığı kâseye bakar, termos uzatır)
 	var kind: String = {"kitchen": "stir_cup", "tent": "read", "artillery": "swing", "market": "stamp", "cell": "sigh",
 		"outside": "wave"}.get(loc, "nod")
 	if loc == "tent" and _item_suffix("tent", false) == "_COLOGNE":
@@ -838,7 +853,57 @@ func _tolga_kilik() -> Dictionary:
 	return p
 
 
-## Hologramın elindeki iş: hücrede form okur, termos takasında termosu uzatır, eşya göstermeden yamak olduysa bulaşık yıkar
+## Hologram görünüşü: camgöbeği, taramalı, kenarı parlak; yüz, önlük ve kaftan seçilsin diye kişinin kendi dokusunun açıklığıyla
+const HOLO_KOD := """
+shader_type spatial;
+render_mode unshaded, cull_back, depth_draw_always, shadows_disabled, fog_disabled;
+uniform sampler2D doku : source_color, filter_linear_mipmap;
+uniform float dokulu = 0.0;
+uniform vec3 taban : source_color = vec3(0.6);
+uniform vec3 renk : source_color = vec3(0.35, 0.95, 1.0);
+void fragment() {
+	float p = dot(mix(taban, texture(doku, UV).rgb, dokulu), vec3(0.30, 0.59, 0.11));
+	float on = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	float kenar = pow(1.0 - on, 2.2);
+	float y = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+	float cizgi = 0.86 + 0.14 * sin(y * 210.0 - TIME * 6.0);
+	ALBEDO = renk * (0.10 + 0.95 * sqrt(p) * (0.5 + 0.5 * on) + 0.85 * kenar) * cizgi;
+	ALPHA = clamp(0.66 + 0.34 * kenar, 0.0, 1.0);
+}
+"""
+
+
+## Kişinin modeli (GDeri) ilk _process'inde giyilir; malzeme ondan önce konunca bebeğe gidiyor, hologram renkli, gerçek Tolga
+## gibi duruyordu. Önce model giydirilir, sonra boyanır
+func _holo_boya(holo: Person) -> void:
+	load("res://scripts/npc/g_deri.gd").hemen(holo)
+	holo.set_meta("hologram", true)
+	var g := Shader.new()
+	g.code = HOLO_KOD
+	for n in holo.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var ust := mi.material_override
+		mi.material_override = null
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for i in mi.mesh.get_surface_count():
+			var e: Material = ust if ust != null else mi.get_active_material(i)
+			var m := ShaderMaterial.new()
+			m.shader = g
+			var t: Variant = null
+			if e is BaseMaterial3D:
+				t = (e as BaseMaterial3D).albedo_texture
+				m.set_shader_parameter("taban", (e as BaseMaterial3D).albedo_color)
+			elif e is ShaderMaterial:
+				t = (e as ShaderMaterial).get_shader_parameter("texture_albedo")
+			if t is Texture2D:
+				m.set_shader_parameter("doku", t)
+				m.set_shader_parameter("dokulu", 1.0)
+			mi.set_surface_override_material(i, m)
+
+
+## Hologramın elindeki iş: hücrede form okur, termos takasında termosu uzatır, eşya göstermeden yamak olduysa yıkadığı kâseye bakar
 func _holo_eline(holo: Person, loc: String) -> void:
 	if loc == "cell":
 		holo.hold_item(_form_model(), true)
@@ -849,12 +914,7 @@ func _holo_eline(holo: Person, loc: String) -> void:
 		holo.hold_item(t, false, false)
 	elif loc == "kitchen" and not _kanit(loc):
 		holo.set_meta("isi_var", true)
-		holo.set_activity("stir")
-		var k := Node3D.new()
-		Mutfak.esya(k, "esya/el/esya_corba_kasesi", Vector3.ZERO, Vector3(0.17, 0.075, 0.17))
-		k.position = Vector3(0, -0.3, 0.09)
-		k.rotation.x = 1.15
-		holo.rig.elbow_l.add_child(k)
+		holo.hold_item(_kase_modeli(), false, true)      # yıkadığı kâseyi elinde evirip çevirir
 
 
 ## Sıcak izin hologramı: Tolga'nın burada yaptığı son şey.
@@ -885,7 +945,7 @@ func _holo(loc: String) -> void:
 	add_child(holo)
 	await get_tree().process_frame
 	_holo_eline(holo, loc)
-	Person.make_hologram(holo)
+	_holo_boya(holo)
 	holo.visible = true
 	holo.rotation.y = PI * 0.5 if loc == "cell" else atan2(player.global_position.x - spot.x, player.global_position.z - spot.z) + 0.9
 	player.face(spot + Vector3(0, 1.0, 0))
@@ -1866,7 +1926,7 @@ func _holo_shot(loc: String) -> void:
 	add_child(holo)
 	holo.rotation.y = -0.6
 	await get_tree().process_frame
-	Person.make_hologram(holo)
+	_holo_boya(holo)
 	player.face(spot + Vector3(0, 1.0, 0))
 	hud.bark("SPK_NIHAT", "D7_N_HOLO_KITCHEN", 30.0)
 	holo.stamp()

@@ -686,8 +686,8 @@ static func _details(root: Node3D, length: float, d: Dictionary, xs: Array, gate
 		IstMk.S(root, Vector3(0.9, 0.4, 0.9), Vector3(cx + 0.9, 0, -T * 0.5 - 0.8), IstMk.WOOD_LT, "wood")
 	# şehir yüzünde kapı fenerleri
 	for gx: float in gates:
-		IstMk.V(root, Vector3(0.12, 0.3, 0.12), Vector3(gx - GATE_W * 0.5 - 0.5, 3.0, -T * 0.5 - 0.1), IstMk.DARK)
-		Flame.add(root, Vector3(gx - GATE_W * 0.5 - 0.5, 3.3, -T * 0.5 - 0.1), 0.22, 0.34)
+		if IstMk._ic(gx - GATE_W * 0.5 - 0.5):
+			IstHalicKit.duvar_mesalesi(root, Vector3(gx - GATE_W * 0.5 - 0.5, 3.25, -T * 0.5), -1.0, 0.22, 0.34)      # gündüz sönük
 
 
 ## --- kayıt işlevleri (tek parça: üç kuleli, bir kapılı, bir merdivenli koşu) -----------------------------------

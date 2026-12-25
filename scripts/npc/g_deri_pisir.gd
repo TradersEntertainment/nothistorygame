@@ -246,7 +246,10 @@ static func _doku_al(ad: String) -> Texture2D:
 ## rengi/ağırlıksız) kopyada üretilir, köşe sırası aynı olduğu için asıl (dokulu) ağa verilir.
 static func lodlu_ag(arr: Array, mat: Material = null, ad := "") -> ArrayMesh:
 	var out := ArrayMesh.new()
-	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lod_dizinleri(arr))
+	# Dokulu ağda basamaklar kişi ağındaki gibi dikişleri korur: UV'siz basamak kumaşı komşu adaya geriyordu (10–20 m'deki
+	# yeniçerinin sırtında beyaz zikzak lekeler; kör oylama 3, tests/_cevre/lod_leke.gd)
+	var uvlu: bool = arr[Mesh.ARRAY_TEX_UV] is PackedVector2Array and not (arr[Mesh.ARRAY_TEX_UV] as PackedVector2Array).is_empty()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], lod_dizinleri_kisi(arr) if uvlu else lod_dizinleri(arr))
 	if mat:
 		out.surface_set_material(0, mat)
 	if ad != "":

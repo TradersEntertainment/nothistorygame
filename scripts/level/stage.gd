@@ -1233,14 +1233,20 @@ static func station(parent: Node3D, kind: String, at: Vector3, face_dir: Vector3
 			tool = "ladle"
 			act = "stir"
 			var b: Vector3 = on_ground.call(Vector3(0, 0, 0.8))
-			for k in 3:
-				var a := k * TAU / 3.0 + 0.3
-				_st_rod(root, b + Vector3(cos(a) * 0.42, 0, sin(a) * 0.42), b + Vector3(cos(a) * 0.3, 0.42, sin(a) * 0.3), 0.025, Color("2a2622"))
-			Props.cyl(root, 0.36, 0.42, b + Vector3(0, 0.6, 0), Color("3a3634"), Vector3.ZERO, 12, 0.33)
-			Props.cyl(root, 0.33, 0.02, b + Vector3(0, 0.79, 0), Color("8a6a3a"), Vector3.ZERO, 12)
+			# bakır kazan, sacayağı, altında odun ve köz (düz gri silindirdi; alev kazanın içinden çıkıyordu)
+			var hazir: Node3D = load("res://scripts/level/mutfak.gd").kazan(root, b, 0.74, 20.0, {"ates": opts.get("fire", true)})
+			if hazir == null:
+				for k in 3:
+					var a := k * TAU / 3.0 + 0.3
+					_st_rod(root, b + Vector3(cos(a) * 0.42, 0, sin(a) * 0.42), b + Vector3(cos(a) * 0.3, 0.42, sin(a) * 0.3), 0.025, Color("2a2622"))
+				Props.cyl(root, 0.36, 0.42, b + Vector3(0, 0.6, 0), Color("3a3634"), Vector3.ZERO, 12, 0.33)
+				Props.cyl(root, 0.33, 0.02, b + Vector3(0, 0.79, 0), Color("8a6a3a"), Vector3.ZERO, 12)
 			is_p = b + Vector3(0, 0.7, 0)
 			is_r = 0.33
-			if opts.get("fire", true):
+			if hazir:
+				if opts.get("fire", true):
+					Vfx.smoke_wisp(root, b + Vector3(0, 0.95, 0), 2.4)
+			elif opts.get("fire", true):
 				Vfx.fire(root, b + Vector3(0, 0.08, 0), 0.4)
 				for k in 5:
 					var a := k * 1.3

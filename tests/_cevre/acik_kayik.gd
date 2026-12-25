@@ -369,6 +369,7 @@ func _ready() -> void:
 	var hal := Vector3(-815, 0, -900)
 	print("ESKI su %.2f, Haliç ortası derinlik %.2f, rıhtım içi %.2f, akıntı %s, zincir %s" % [e.su_y, e.der(hal.x, hal.z), e.der(-640, -900), e.akis(hal), e.zincir])
 	de("eski dünya: Haliç su, kent kara", e.der(hal.x, hal.z) > 1.0 and e.der(-640, -900) < 0.35)
+	kiyi_dene()
 	var v := Kayik.ortam_v2()
 	print("V2 su %.2f, zincir parçası %d, ilk %s" % [v.su_y, v.zincir.size(), v.zincir[0] if v.zincir.size() else "yok"])
 	de("yeni dünya: zincir suda", v.zincir.size() > 0 and v.der((v.zincir[0][0].x + v.zincir[-1][1].x) * 0.5, (v.zincir[0][0].z + v.zincir[-1][1].z) * 0.5) > 0.5)
@@ -424,7 +425,29 @@ func duvar(boy: Vector3, yer: Vector3) -> StaticBody3D:
 	return b
 
 
+## Eski dünyanın şehir kıyısı: derinlik görünen toprağı bilir, iskele surun dibine değil rıhtımın önüne kurulur
+func kiyi_dene() -> void:
+	var g := Kayik.ortam_eski(World1453.region("galata"))
+	var l: Array = []
+	for x: float in [-80.0, -34.0, 0.0, 30.0]:
+		l.append(snappedf(Kayik.kiyi_bul(g, Vector3(x, 0, 60), Vector3(0, 0, 1), 700.0).z, 0.1))
+	de("şehir kıyısı surun önünde", l.max() < 206.0 and l.min() > 140.0, "kıyı z %s (sur 213)" % [l])
+	for z: float in [-1200.0, -1285.0, -1322.0, -900.0, -500.0]:
+		var satir := ""
+		for x in range(-790, -699, 6):
+			satir += " %d:%.1f" % [x, HornWorld.kiyi_surf(x, z)]
+		print("KIYI z %d%s" % [z, satir])
+	var t0 := Time.get_ticks_usec()
+	for i in 1000:
+		g.der(-34.0 + (i % 40) * 0.1, 185.0)
+	print("DERINLIK kıyıda %.4f ms" % ((Time.get_ticks_usec() - t0) / 1000000.0))
+
+
 func onarim(k: Kayik, c: Kayik) -> void:
+	kiyi_dene()
+	if "kiyi" in OS.get_cmdline_user_args():
+		get_tree().quit()
+		return
 	var ww := SahteYuru.new()
 	add_child(ww)
 	ww.add_to_group("world_walk")

@@ -163,7 +163,10 @@ func _house(idx: int, side: float, i: int) -> void:
 		add_child(kd)
 		Props.set_pattern(kd, c, "plaster")
 	else:
-		Props.make_solid(Props.box(self, Vector3(depth, 0.2, HOUSE_L), Vector3(side * (HALF + depth * 0.5), h + 0.1, z), Color("a89878")))      # düz dam
+		var dm := Props.box(self, Vector3(depth, 0.2, HOUSE_L), Vector3(side * (HALF + depth * 0.5), h + 0.1, z), Color("a89878"))      # düz dam
+		Props.make_solid(dm)
+		Props.set_pattern(dm, Color("a39272").lerp(Color("8f8064"), 0.3 * float(i % 3)), "plaster")
+		_dam(side, z, h + 0.2, i)
 	# Kapı (kapalı, ahşap) ve pencereler
 	var dp := Vector3(side * (HALF + 0.02), 1.15, z)
 	var door_col := Color("4a6785") if idx == LISTED[0] else Color("5a3e26")
@@ -259,6 +262,36 @@ func _cephe(idx: int, side: float, z: float, h: float, tek: bool, duvar: Color, 
 				var tz := -HOUSE_L * 0.5 + 0.12 + t * (HOUSE_L - 0.24) / 33.0
 				_kiremit.append(Transform3D(b * Basis(Vector3(0, 0, 1), PI * 0.5), o + b * Vector3(0, 0.05, 0) + Vector3(0, 0, tz)))
 				_kiremit_c.append(Color("a0523a").lerp(Color("7e4432"), r.randf()).lerp(Color("8a7460"), r.randf() * 0.25))
+
+
+## Düz dam (üstünden yürünür, yangın evinin penceresinden de görünür): sıvasının kenarında alçak set, arkada damı bastıran loğ taşı,
+## odun, sepet ya da saksılar; cadde yanı ve orta boş (kestirme yolu). Bomboş düz bir levhaydı.
+func _dam(side: float, z: float, y: float, i: int) -> void:
+	if _cd == null:
+		_cd = Dressing.new(3939)
+	var d := _cd
+	d.at(Vector3(side * (HALF + 3.5), y, z), -side * PI * 0.5)      # +Z caddeye
+	var L := HOUSE_L
+	var kirec := Color("b0a084")
+	for sz: float in [-1.0, 1.0]:
+		d.box(Vector3(L, 0.09, 0.24), Vector3(0, 0.045, sz * 3.38), kirec)
+		d.box(Vector3(L, 0.05, 0.14), Vector3(0, 0.115, sz * 3.4), kirec.darkened(0.06))
+	for sx: float in [-1.0, 1.0]:
+		d.box(Vector3(0.12, 0.08, 6.6), Vector3(sx * (L * 0.5 - 0.06), 0.04, 0), kirec.darkened(0.04))
+	# loğ taşı: yağmurdan sonra toprak damı bastıran taş silindir, ağaç çatalıyla
+	var lx := [-2.6, 2.3, -0.4, 2.7][i % 4] as float
+	d.cyl(0.17, 0.78, Vector3(lx, 0.17, -2.2), Color("98907f"), Vector3(0, 0, 90), 16)
+	d.cyl(0.022, 0.94, Vector3(lx, 0.17, -2.2), Color("5e422a"), Vector3(0, 0, 90), 8)
+	for sx: float in [-0.44, 0.44]:
+		d.cyl(0.02, 1.02, Vector3(lx + sx * 0.75, 0.13, -1.72), Color("6e5236"), Vector3(84, 0, 0), 8)
+	d.cyl(0.02, 0.76, Vector3(lx, 0.09, -1.23), Color("6e5236"), Vector3(0, 0, 90), 8)
+	d.solid(Vector3(0.8, 0.34, 0.34), Vector3(lx, 0.17, -2.2))
+	d.at(Vector3(side * (HALF + 6.35), y, z + side * ([1.8, -1.6, 2.4, -1.4][i % 4] as float)), -side * PI * 0.5)
+	match i % 4:
+		0: d._c_firewood()
+		1: d._c_baskets()
+		2: d._c_pots()
+		3: d._c_baskets()
 
 
 func _cephe_bitir() -> void:

@@ -26,8 +26,9 @@ const ROOF_PAGES := [Vector3(6.2, 7.6, 10.0), Vector3(-6.2, 8.6, -4.0)]
 const MAX_MISTAKES := 3     # martıyı üç kez kaçıran izni kaybeder
 ## Martının tünekleri (ayak hizası): meydan çeşmesinin tepesi, batı pazar tentesi, "surlar" tabelası, caddenin çamaşır
 ## ipi, sur yolundaki su fıçısı, Giustiniani'nin sözleşme masası. Her tünekte sabır süresi (sn). Sıra repliklere bağlı:
-## 3. uçuşta "Çamaşır ipine mi?" denir (ip 2. sıradaydı, söz ipten tabelaya giderken söyleniyordu).
-const PERCHES := [Vector3(0, 2.9, -16.0), Vector3(-4.8, 2.5, -15.2), Vector3(8.5, 2.14, -18.5), Vector3(0.9, 5.25, 1.0),
+## 3. uçuşta "Çamaşır ipine mi?" denir (ip 2. sıradaydı, söz ipten tabelaya giderken söyleniyordu). İpin z'si ByzCity'nin orta
+## çamaşır ipiyle (_build_street, z 1,7) aynı olmalı: ip kaydırılınca martı 0,7 m yanında boşlukta duruyordu.
+const PERCHES := [Vector3(0, 2.9, -16.0), Vector3(-4.8, 2.5, -15.2), Vector3(8.5, 2.14, -18.5), Vector3(0.9, 5.25, 1.7),
 	Vector3(16.5, 1.27, -11.0), Vector3(24.6, 0.84, -12.4)]
 const PATIENCE := [16.0, 14.0, 16.0, 14.0, 14.0, 0.0]
 const REACH := 3.2
@@ -1013,8 +1014,10 @@ func _gull_chase() -> void:
 			if _mistakes >= MAX_MISTAKES:
 				await _gull_lost()
 				break
-			# Sabrı dolan martı hemen uçar: söz bitene dek aynı tünekte duruyor, o arada yanına varan sayılmıyordu.
-			# Uçuş sözü (D6B_T_CHASE_n) kaçırma sözünün ardından kendiliğinden sıraya girer.
+			# Sabrı dolan martı hemen havalanır: söz bitene dek aynı tünekte duruyor, o arada yanına varan sayılmıyordu.
+			# Kaçırma sözü bitene dek Tolga'nın başının üstünde döner, sonra uçuş sözüyle (D6B_T_CHASE_n) sıradaki tüneğe
+			# gider. Beklenmeyince uçuş sözleri hud.bark sırasında birikiyor, 6 sn'yi aşan "Çamaşır ipine mi?" atılıyor,
+			# "Surlara gidiyor!" sura geçtikten sonra söyleniyordu.
 			var tolga := _mistakes % 2 == 1
 			if i == 3 and city.saray_kok != null:
 				# Sıradaki uçuş surlara (kararma): önce havalanıp uzaklaşır, söz bitince "Surlara gidiyor!" ile ikinci kol
@@ -1023,7 +1026,8 @@ func _gull_chase() -> void:
 				while gull.flying:
 					await get_tree().process_frame
 			else:
-				hud.bark("SPK_TOLGA" if tolga else "SPK_NIKO", "D6B_T_MISS" if tolga else "D6B_N_MISS", 3.0)
+				gull.don(player.global_position)
+				await hud.bark("SPK_TOLGA" if tolga else "SPK_NIKO", "D6B_T_MISS" if tolga else "D6B_N_MISS", 3.0)
 		else:
 			Audio.sfx("chicken", -8.0, 1.8)
 			_update_objective()
@@ -1128,6 +1132,8 @@ func _tirmanma(yer: Vector3) -> void:
 		player.enable_climb(ROOF_BOUNDS)
 	else:
 		player.disable_climb()
+		# Nefes halkasını yalnız Traversal güncelliyor: tırmanma kapanınca yarım halka ekranda takılı kalıyordu
+		hud.set_stamina(1.0, false, false)
 
 
 ## G22: hedef öteki alanda: kararma + yerleştirme (10h kalıbı), v2 arazi çarpışması yeni yerde, kısa bekleme

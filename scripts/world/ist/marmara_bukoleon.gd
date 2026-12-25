@@ -183,9 +183,7 @@ static func _gate_tunnel(root: Node3D, dm: Dictionary, gx: float, GW: float, GH:
 	IstMk.V(root, Vector3(0.7, 0.2, 0.08), Vector3(gx, GH + GW * 0.5 + 1.3, zf + 0.04), IstMk.MARBLE)
 	# iki yanda meşale
 	for sx: float in [-1.0, 1.0]:
-		var p := Vector3(gx + sx * (GW * 0.5 + 0.9), 2.5, zf + 0.15)
-		IstMk.V(root, Vector3(0.1, 0.4, 0.1), p + Vector3(0, -0.1, 0), IstMk.DARK)
-		Flame.add(root, p + Vector3(0, 0.3, 0), 0.24, 0.38)
+		IstHalicKit.duvar_mesalesi(root, Vector3(gx + sx * (GW * 0.5 + 0.9), 2.75, zf), 1.0, 0.24, 0.38)      # gündüz sönük
 
 
 static func _quay_details(root: Node3D, dm: Dictionary, k: float) -> void:
@@ -262,8 +260,8 @@ static func _jetty(root: Node3D, dm: Dictionary, k: float) -> void:
 	IstMk.V(root, Vector3(0.18, 0.2, len), Vector3(x + 1.28, -0.1, z0 + len * 0.5), IstMk.WOOD_DK, "wood")
 	# iskele ucunda fener direği (ateş)
 	IstMk.CY(root, 0.07, 2.6, Vector3(x + 1.0, 0.2, z0 + len - 0.4), IstMk.WOOD_DK, "wood", 6, true)
-	IstMk.V(root, Vector3(0.3, 0.3, 0.3), Vector3(x + 1.0, 2.5, z0 + len - 0.4), IstMk.DARK)
-	Flame.add(root, Vector3(x + 1.0, 2.62, z0 + len - 0.4), 0.28, 0.42)
+	Props.cyl(root, 0.08, 0.24, Vector3(x + 1.0, 2.88, z0 + len - 0.4), IstMk.DARK, Vector3.ZERO, 8, 0.17)      # demir sepet
+	IstHalicKit.gece_alevi(root, Vector3(x + 1.0, 2.95, z0 + len - 0.4), 0.28, 0.42)      # gündüz sönük
 	# bağlı kayık (iskeleye yanaşmış): gövde yarı batık, direksiz
 	var bz := z0 + 6.0
 	var boat := IstMk.root(root, "Kayik")

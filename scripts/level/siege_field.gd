@@ -767,6 +767,8 @@ func _city() -> void:
 			hcols.append([Color("e8d8c0"), Color("d8c0a0"), Color("c8a888"), Color("e0ccb0"), Color("b89a80")][i % 5])
 		Scenery.scatter(self, Scenery.house_mesh(), houses, hcols)
 	# Kiliseler (tuğla gövde, pencereli kasnak, kurşun kubbe) ve manastır kuleleri
+	var kd := Dressing.new(547)
+	kd.chunk = 160.0
 	for i in (60 if world else 16):
 		var p := Vector3(rng.randf_range(-EXT * 0.8, EXT * 0.8), 0, rng.randf_range(-80.0, -520.0))
 		var r := rng.randf_range(5.0, 8.5)
@@ -775,9 +777,8 @@ func _city() -> void:
 		if world and WallRear.in_serit(p.x, p.z, r * 2.0):
 			continue                    # G21: Lykos şeridinde ayakta kilise yok (WallRear: yıkık kilise; rng çekimlerinden sonra)
 		p.y = city_surf(p.x, p.z) - 0.3
-		Props.box(self, Vector3(r * 2.4, r * 1.3, r * 2.0), p + Vector3(0, r * 0.65, 0), Color("b87060"))
-		Props.cyl(self, r * 0.62, r * 0.55, p + Vector3(0, r * 1.55, 0), Color("c8a890"), Vector3.ZERO, 12)
-		Props.ball(self, r * 0.64, p + Vector3(0, r * 1.82, 0), Color("8a98a8"), Vector3(1, 0.7, 1), 14)
+		Scenery.UZAK.kilise(kd, p, r, 0.16 * sin(p.x))      # apsis doğuda (−z)
+	kd.build(self)
 	if not world:
 		Scenery.hagia_sophia(self, Vector3(170, city_surf(170, -560) - 1.0, -560), 1.0)
 	var cyp: Array = []
@@ -1151,6 +1152,7 @@ func _set_ayrinti(sm: MeshInstance3D, l: Dictionary) -> void:
 		var nr := asagi.cross(sag).normalized()
 		if nr.y < 0.0:
 			nr = -nr
+		var mu := maxf(sag.length() / 0.4, 0.2)      # u birimi kaç metre
 		sag = sag.normalized()
 		var dik := nr.cross(sag).normalized()      # yüzey boyunca, yokuş yönünde
 		if dik.y < 0.0:
@@ -1159,15 +1161,19 @@ func _set_ayrinti(sm: MeshInstance3D, l: Dictionary) -> void:
 			0, 1, 2, 3:
 				l["tas"].append([p, 0.05 + 0.26 * pow(rn.randf(), 2.6)])
 			4, 5:
-				if nr.y < 0.93:      # yüzde: küreğin kestiği düz dilim, üstünde gölgeli ağız
-					l["iz"].append([p + nr * 0.03, sag, dik, nr, rn.randf_range(0.1, 0.14), rn.randf_range(0.2, 0.34), rn.randf()])
+				if nr.y < 0.93:      # yüzde: küreğin yan yana kestiği düz dilimler, üstlerinde gölgeli ağız
+					var en := rn.randf_range(0.1, 0.13)
+					for s in rn.randi_range(2, 4):
+						var pp: Vector3 = nokta.call(clampf(u + s * en * 2.2 / mu, 0.0, nx), clampf(q + rn.randf_range(-0.05, 0.05), 0.0, 10.0))
+						l["iz"].append([pp + nr * 0.035, sag, dik, nr, en, rn.randf_range(0.24, 0.4), rn.randf()])
 			6:
-				if nr.y < 0.93 and p.y > 0.4:
+				if nr.y < 0.93 and p.y > 0.4:      # kopuk kök saçakları: bir dipten birkaç kıl
 					var o := p - nr * 0.05
-					var ucu := p + nr * rn.randf_range(0.06, 0.16) - dik * rn.randf_range(0.08, 0.2) + sag * rn.randf_range(-0.16, 0.16)
-					var son := ucu - Vector3(0, rn.randf_range(0.1, 0.3), 0) + sag * rn.randf_range(-0.12, 0.12)
-					l["kok"].append([o, ucu, rn.randf_range(0.009, 0.018), 0.0, Color("4e3c2a")])
-					l["kok"].append([ucu, son, rn.randf_range(0.005, 0.009), 0.0, Color("5a4632")])
+					for s in rn.randi_range(2, 4):
+						var ucu := p + nr * rn.randf_range(0.05, 0.16) - dik * rn.randf_range(0.04, 0.2) + sag * rn.randf_range(-0.2, 0.2)
+						var son := ucu - Vector3(0, rn.randf_range(0.1, 0.36), 0) + sag * rn.randf_range(-0.14, 0.14)
+						l["kok"].append([o, ucu, rn.randf_range(0.006, 0.016), 0.0, Color("4e3c2a")])
+						l["kok"].append([ucu, son, rn.randf_range(0.003, 0.007), 0.0, Color("5a4632")])
 			7, 8:
 				if nr.y > 0.8 or rn.randf() < 0.3:
 					for t in rn.randi_range(1, 3):
@@ -1175,10 +1181,10 @@ func _set_ayrinti(sm: MeshInstance3D, l: Dictionary) -> void:
 						var pp: Vector3 = nokta.call(clampf(u + rn.randf_range(-0.25, 0.25), 0.0, nx), clampf(q + rn.randf_range(-0.25, 0.25), 0.0, 9.9))
 						l["ot"].append(Transform3D(Basis(Vector3.UP, rn.randf() * TAU) * Basis.from_scale(Vector3(s * 1.1, s, s * 1.1)), pp - Vector3(0, 0.02, 0)))
 						l["ot_r"].append(Color("7c7a48").lerp(Color("b09c62"), rn.randf()))
-	for n in nx * 75:      # ufak kesek ve çakıl: yüz pürüzsüz bir perde gibi durmasın
-		var p: Vector3 = nokta.call(rn.randf() * nx, rn.randf_range(3.0, 9.8))
+	for n in nx * 90:      # kesek ve çakıl: yüz pürüzsüz bir perde gibi durmasın; irileri dibe yuvarlanmış
+		var p: Vector3 = nokta.call(rn.randf() * nx, rn.randf_range(1.2, 9.8))
 		if p.x > -40.0 and p.x < 20.0:
-			l["kesek"].append([p, 0.025 + 0.085 * pow(rn.randf(), 2.0)])
+			l["kesek"].append([p, 0.03 + (0.1 + 0.08 * (1.0 - smoothstep(0.2, 0.9, p.y))) * pow(rn.randf(), 2.2)])
 	# Yüzü tutan çit örgüsü: kazıklara dayalı panolar, eteğe basar, yokuşa yatar. Oyuncunun gezdiği arka yüzde sık, sura bakan
 	# yüzde seyrek; kimi kaymış. Aralarda toprağa yarı gömülü torbalar, sırtta torba ve sepet kümeleri (siluet kırılır)
 	var arka_ilk := float((nokta.call(nx * 0.5, 1.0) as Vector3).z) > RAMPART_Z
@@ -1226,7 +1232,9 @@ func _set_ayrinti(sm: MeshInstance3D, l: Dictionary) -> void:
 			elif a.x > -60.0 and a.x < 36.0 and rn.randf() < 0.6:
 				for k in rn.randi_range(1, 3):
 					var p: Vector3 = nokta.call(clampf(u + rn.randf_range(-0.8, 0.8) / metre, 0.0, nx), lerpf(qa, qu, rn.randf()))
-					l["torba"].append([p + Vector3(0, 0.04, 0), rn.randf_range(-0.5, 0.5) + (PI * 0.5 if rn.randf() < 0.3 else 0.0), rn.randf_range(-0.35, 0.35), rn.randf_range(0.8, 1.05)])
+					var e: Vector3 = nokta.call(clampf(u + 0.2, 0.0, nx), qa)
+					var egik := Basis(sg.normalized(), clampf((b - a).normalized().y, 0.0, 1.0) * 0.8 * (1.0 if b.z < a.z else -1.0) * signf(sg.x))
+					l["torba"].append(Transform3D(egik * Basis(Vector3.UP, rn.randf_range(-0.6, 0.6) + (PI if e.x < a.x else 0.0)), p - Vector3(0, 0.05, 0)))      # eteğe kaymış, yarı gömülü
 			u += (en + (rn.randf_range(0.05, 0.5) if rn.randf() < 0.65 else rn.randf_range(0.8, 1.9))) / metre
 	for n in maxi(1, int(nx / 7.0)):      # sırtta: iki kat torba, yanında toprak dolu sepet
 		var u := (n + rn.randf_range(0.15, 0.85)) * nx / maxf(1.0, int(nx / 7.0))
@@ -1242,17 +1250,38 @@ func _set_ayrinti(sm: MeshInstance3D, l: Dictionary) -> void:
 			continue
 		var adet := rn.randi_range(3, 5)
 		var mt := maxf(0.3, absf((nokta.call(minf(u + 0.5, nx), qt) as Vector3).x - (nokta.call(maxf(u - 0.5, 0.0), qt) as Vector3).x))      # u birimi kaç metre
-		var sirt_y := func(x: float) -> float:      # o x'te sırtın en yüksek yeri
-			var e := -INF
+		var sirt := func(x: float) -> Vector3:      # o x'te sırtın en yüksek noktası
+			var e := Vector3(x, -INF, 0)
 			for k in 13:
-				e = maxf(e, (nokta.call(clampf(u + (x - tepe.x) / mt, 0.0, nx), 3.5 + k * 0.25) as Vector3).y)
+				var c: Vector3 = nokta.call(clampf(u + (x - tepe.x) / mt, 0.0, nx), 3.5 + k * 0.25)
+				if c.y > e.y:
+					e = c
 			return e
+		var sirt_y := func(x: float) -> float: return (sirt.call(x) as Vector3).y
+		# Örülmüş torba duvarı: alt sıra sırtın eğimine yatar, üsttekiler iki torbanın arasına oturur, ucunda biri yığına yaslı
+		var alt_sira: Array = []
 		for k in adet:
-			var yer := tepe + Vector3((k - adet * 0.5) * 0.58, 0, 0)
-			yer.y = sirt_y.call(yer.x)
-			l["torba"].append([yer + Vector3(0, 0.08, rn.randf_range(-0.06, 0.06)), PI * 0.5 + rn.randf_range(-0.2, 0.2), rn.randf_range(-0.1, 0.1), 1.0])
-			if k > 0 and rn.randf() < 0.7:
-				l["torba"].append([yer + Vector3(-0.29, 0.27, 0), PI * 0.5 + rn.randf_range(-0.25, 0.25), rn.randf_range(-0.12, 0.12), 0.95])
+			var yer: Vector3 = sirt.call(tepe.x + (k - (adet - 1) * 0.5) * 0.6)
+			var eg := atan2(float(sirt_y.call(yer.x + 0.26)) - float(sirt_y.call(yer.x - 0.26)), 0.52)
+			alt_sira.append([yer - Vector3(0, 0.055, 0), clampf(eg, -0.5, 0.5)])
+		var kat := 0
+		while kat < 3 and alt_sira.size() > 0:
+			var ust_sira: Array = []
+			for k in alt_sira.size():
+				var y0: Vector3 = alt_sira[k][0]
+				l["torba"].append(Transform3D(Basis(Vector3.BACK, float(alt_sira[k][1])) * Basis(Vector3.UP, rn.randf_range(-0.16, 0.16) + (PI if rn.randf() < 0.5 else 0.0)) * Basis(Vector3.RIGHT, rn.randf_range(-0.08, 0.08)), y0))
+				if k > 0:
+					var o0: Vector3 = alt_sira[k - 1][0]
+					ust_sira.append([(o0 + y0) * 0.5 + Vector3(rn.randf_range(-0.05, 0.05), 0.165, rn.randf_range(-0.05, 0.05)), clampf(atan2(y0.y - o0.y, y0.x - o0.x), -0.5, 0.5)])
+			while ust_sira.size() > 0 and rn.randf() < 0.3 + 0.3 * kat:      # üst sıralar yer yer eksik (yalnız uçtan)
+				ust_sira.pop_back()
+			if kat == 0:
+				var s1: Vector3 = alt_sira.back()[0]
+				var d1: Vector3 = sirt.call(s1.x + 0.56)
+				if absf(d1.y - s1.y) < 0.3:
+					l["torba"].append(Transform3D(Basis(Vector3.BACK, 2.15) * Basis(Vector3.RIGHT, rn.randf_range(-0.2, 0.2)), Vector3(s1.x + 0.47, d1.y + 0.19, s1.z + 0.03)))
+			alt_sira = ust_sira
+			kat += 1
 		for k in rn.randi_range(1, 2):
 			var g := tepe + Vector3((adet * 0.5 + 0.35 + k * 0.72) * (1.0 if n % 2 else -1.0), 0, 0)
 			g.y = minf(sirt_y.call(g.x), minf(sirt_y.call(g.x - 0.3), sirt_y.call(g.x + 0.3)))      # dibi hiçbir yanda açıkta kalmaz
@@ -1306,10 +1335,7 @@ func _set_kur(l: Dictionary) -> void:
 			mm.set_meta("no_walk", true)
 			mm.visibility_range_end = 80.0
 			o.free()
-	var tb: Array = []
-	for d: Array in l["torba"]:
-		tb.append(Transform3D(Basis(Vector3.UP, float(d[1])) * Basis(Vector3.RIGHT, PI * 0.5 + float(d[2])) * Basis.from_scale(Vector3(0.42, 0.64, 0.27) * float(d[3])), d[0]))
-	Mutfak.coklu(self, "esya_barut_torbasi", tb, {"doygunluk": 0.4, "ton": Color(0.72, 0.62, 0.48)})
+	preload("res://scripts/level/savas_alani.gd").torbalar(self, l["torba"])      # barut torbası modeli insan boyunda kabak gibi duruyordu
 	if (l["iz"] as Array).is_empty():
 		return
 	var st := SurfaceTool.new()
@@ -1322,7 +1348,7 @@ func _set_kur(l: Dictionary) -> void:
 		var nr: Vector3 = d[3]
 		var en: float = d[4]
 		var uz: float = d[5]
-		# üç sıra: derin ağız (koyu), kesik yüz (nemli, az koyu), eriyen alt uç (saydam)
+		# derin ağız (koyu), küreğin parlattığı düz yüz, altta kopan kesek kenarı (açık)
 		for s: Array in [[0.0, 0.92, Color(0.13, 0.095, 0.07, 0.0)], [0.03, 1.0, Color(0.13, 0.095, 0.07, 0.95)], [0.07, 1.0, Color(0.2, 0.15, 0.11, 0.6)], [uz * 0.7, 0.92, Color(0.24, 0.185, 0.135, 0.28)], [uz, 0.7, Color(0.36, 0.285, 0.21, 0.0)]]:
 			for yn: float in [-1.0, 0.0, 1.0]:
 				var c: Color = s[2]

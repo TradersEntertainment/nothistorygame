@@ -419,7 +419,7 @@ func _yig_kalk() -> void:
 	if not Unclip.in_solid(self, yeni, 0.25):
 		global_position = yeni
 	if ileri.length() > 0.1:
-		rotation.y = atan2(ileri.x, ileri.z)
+		global_rotation.y = atan2(ileri.x, ileri.z)
 	body.rig.body.global_transform = keep
 	y.call("devret", anim)
 
@@ -488,7 +488,7 @@ func withdraw() -> void:
 	var secs := (2.2 if not yerde else 1.7) * clampf(from.distance_to(to) / 7.0, 0.35, 1.0)
 	var yon := to - from
 	if Vector2(yon.x, yon.z).length() > 0.3:
-		var hedef_y := rotation.y + wrapf(atan2(yon.x, yon.z) - rotation.y, -PI, PI)
+		var hedef_y := rotation.y + wrapf(atan2(yon.x, yon.z) - global_rotation.y, -PI, PI)
 		var dt := create_tween()
 		dt.tween_interval(maxf(bekle - 0.35, 0.05))
 		dt.tween_callback(func():
@@ -894,7 +894,7 @@ func _process(delta: float) -> void:
 		if target and is_instance_valid(target):
 			var tr_to := target.global_position - global_position
 			if Vector2(tr_to.x, tr_to.z).length() > 0.1:
-				rotation.y = lerp_angle(rotation.y, atan2(tr_to.x, tr_to.z), clampf(delta * 4.0, 0.0, 1.0))
+				global_rotation.y = lerp_angle(global_rotation.y, atan2(tr_to.x, tr_to.z), clampf(delta * 4.0, 0.0, 1.0))
 		return
 	if not path.is_empty():
 		_path_tick(delta)
@@ -969,8 +969,9 @@ func _process(delta: float) -> void:
 	if hold:
 		_think = maxf(_think, 0.6)
 	# Yüzü hep hedefe (yerde yatarken dönmez: eskiden sırtüstü yatan asker yerde fırıl fırıl dönüyordu)
+	# Yön dünya açısı: dönük bir düğümün çocuğuysa (42b'nin 180° dönük talim alanı) yerel açıya yazınca iki talimci sırt sırta dövüşüyordu
 	if dist > 0.05 and state != St.DOWN:
-		rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 8.0, 0.0, 1.0))
+		global_rotation.y = lerp_angle(global_rotation.y, atan2(to.x, to.z), clampf(delta * 8.0, 0.0, 1.0))
 	# Mesafe ve yan adım (sendelerken ve vururken kıpırdamaz). Sırasını bekleyen (hold_back) oyuncunun çevresinde
 	# daha geniş halkada dolaşır.
 	# Dost ↔ düşman: biraz daha yakın dururlar (itişip kakışan iki asker darbe menzilinin dışında salınıp duruyordu)
@@ -1380,7 +1381,7 @@ func _path_tick(delta: float) -> void:
 	var v := to / d * run_speed + Unclip.push(body, global_position, 0.8) * 2.0
 	_walk(v * delta)
 	global_position.y = _ground_y()
-	rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), clampf(delta * 10.0, 0.0, 1.0))
+	global_rotation.y = lerp_angle(global_rotation.y, atan2(to.x, to.z), clampf(delta * 10.0, 0.0, 1.0))
 	body.rotation.y = 0.0
 	body.position = Vector3(0.0, body.position.y, 0.0)
 	if d < _path_best - 0.05:
@@ -1416,7 +1417,7 @@ func climb_in(base: Vector3, top: Vector3, land: Vector3, delay := 0.0) -> void:
 	var out := base - land
 	out.y = 0.0
 	if out.length() > 0.01:
-		rotation.y = atan2(-out.x, -out.z)
+		global_rotation.y = atan2(-out.x, -out.z)
 
 
 const CLIMB := preload("res://scripts/npc/climb_anim.gd")
@@ -1840,6 +1841,9 @@ func _anim_tick(delta: float) -> void:
 			anim.scrub(c, LimbAnim.hit_time(c) * clampf(_t / windup_time, 0.0, 1.0))
 		St.RECOVER when _tekmeden:      # tekmeden toparlanıyor: savrulmamış kılıcın klibi değil, duruş
 			anim.fade = 0.15
+			anim.play("Idle_Shield_Loop" if shield else "Sword_Idle")
+		St.RECOVER when _t > 0.26:      # hamlenin son karesinde donup kalmaz: açık verdiği süre boyunca duruşuna toparlanır
+			anim.fade = 0.35
 			anim.play("Idle_Shield_Loop" if shield else "Sword_Idle")
 		St.STRIKE, St.RECOVER:
 			var c2: String = ATTACK_CLIP[dir]

@@ -338,8 +338,11 @@ func _kur_host(i: int, lod: int) -> Node3D:
 		var o: Dictionary = items[j]
 		if o["kind"] == "kanat" or o["kind"] == "siper" or j == i:
 			continue
-		if (o["pos"] as Vector2).distance_to(p) < hr + float(o["r"]) + 4.0:
+		var otag := String(o["kind"]) == "otag"
+		if (o["pos"] as Vector2).distance_to(p) < hr + float(o["r"]) + (24.0 if otag else 4.0):
 			yakin.append([o["pos"], float(o["r"]) + 4.0])
+			if otag:          # dikdörtgen zokağın köşelerindeki halka çadırları ve ocakları 60 m'lik dairenin dışına taşıyor
+				(yakin[-1] as Array).append_array([-float(o["yaw"]), IstOrdugahOtag.ALAN])
 	K.filtre = func(x: float, z: float) -> bool:
 		var v := Vector3(x, 0, z).rotated(Vector3.UP, yaw)
 		var wx := px + v.x
@@ -356,6 +359,10 @@ func _kur_host(i: int, lod: int) -> Node3D:
 		for o: Array in yakin:
 			if (o[0] as Vector2).distance_to(wp) < float(o[1]):
 				return false
+			if o.size() > 2:
+				var ol := Vector3(wp.x - (o[0] as Vector2).x, 0.0, wp.y - (o[0] as Vector2).y).rotated(Vector3.UP, o[2])
+				if absf(ol.x) < (o[3] as Vector2).x and absf(ol.z) < (o[3] as Vector2).y:
+					return false
 		return true
 	IstOrdugah.uret(it, host, lod)
 	K.zemin = Callable()

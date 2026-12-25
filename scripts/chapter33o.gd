@@ -828,12 +828,14 @@ func _build_boat() -> void:
 	add_child(boat)
 	boat.position = Vector3(12.0, -0.15, 3.0)
 	Vfx.wake(boat, 0.0, {"stern": Vector3(0, 0, 3.2), "bow": Vector3(0, 0, -3.3), "width": 1.6})      # kayığın izi (yayma P3)
-	boat.add_child(LowPoly.hull([
+	var ks := [
 		{"z": -3.4, "w": 0.1, "top": 0.95, "bottom": 0.4},
 		{"z": -1.0, "w": 1.0, "top": 0.75, "bottom": -0.1},
 		{"z": 1.4, "w": 0.95, "top": 0.75, "bottom": -0.1},
 		{"z": 3.4, "w": 0.1, "top": 1.0, "bottom": 0.5},
-	], Color("4a3422"), Color("6a4a2c"), 0.6))
+	]
+	boat.add_child(LowPoly.hull(ks, Color("4a3422"), Color("6a4a2c"), 0.6))
+	Mutfak.kalaslar(boat, Kit.kayik_tahta(ks, 0.35, [[-1.68, 0.6], [-0.28, 0.6], [2.35, 0.62]]))      # içinden deniz görünüyordu
 	for k in 2:
 		var r := Person.new({"coat": [Color("8a6a4a"), Color("6a5040")][k], "pants": Color("e8e0d0"), "hat": "azap", "mustache": true, "skin": Color("c89070")})
 		r.set_meta("spk", "SPK_ROWER")
@@ -1493,8 +1495,9 @@ func _coast() -> void:
 	var sandal := Node3D.new()
 	add_child(sandal)
 	sandal.position = Vector3(30.0, -0.1, 30.0)
-	sandal.add_child(LowPoly.hull([{"z": -2.6, "w": 0.1, "top": 0.8, "bottom": 0.3}, {"z": 0.0, "w": 0.9, "top": 0.6, "bottom": -0.1},
-		{"z": 2.6, "w": 0.1, "top": 0.9, "bottom": 0.4}], Color("4a3422"), Color("6a4a2c"), 0.55))
+	var ks := [{"z": -2.6, "w": 0.1, "top": 0.8, "bottom": 0.3}, {"z": 0.0, "w": 0.9, "top": 0.6, "bottom": -0.1}, {"z": 2.6, "w": 0.1, "top": 0.9, "bottom": 0.4}]
+	sandal.add_child(LowPoly.hull(ks, Color("4a3422"), Color("6a4a2c"), 0.55))
+	Mutfak.kalaslar(sandal, Kit.kayik_tahta(ks, 0.35, [[-1.58, 0.6], [-0.58, 0.6], [0.42, 0.6], [1.42, 0.6]]))
 	var crewmen: Array[Person] = []
 	for k in 4:
 		var c := Person.new({"coat": [Color("8a8e96"), Color("2f4a6a"), Color("6a2a24"), Color("5a6a7a")][k], "pants": Color("2a2226"), "hat": "berretta" if k == 0 else "",

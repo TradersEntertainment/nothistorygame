@@ -137,9 +137,15 @@ func _build() -> void:
 			h = lerpf(h, wh, smoothstep(40.0, 95.0, r))
 		return h
 	var lcf := func(x: float, z: float, y: float, steep: float) -> Color:
+		var c := Color("26301f").lerp(Color("3a4228"), clampf(noise.get_noise_2d(x * 2.0, z * 2.0) * 0.5 + 0.5, 0.0, 1.0))
 		if y < 0.4 and z > -40.0:
-			return Color("5a4a36").lerp(Color("4a3e2e"), noise.get_noise_2d(x * 3.0, z * 3.0) * 0.5 + 0.5)
-		return Color("26301f").lerp(Color("3a4228"), clampf(noise.get_noise_2d(x * 2.0, z * 2.0) * 0.5 + 0.5, 0.0, 1.0))
+			c = Color("5a4a36").lerp(Color("4a3e2e"), noise.get_noise_2d(x * 3.0, z * 3.0) * 0.5 + 0.5)
+		if in_world:
+			# Kenara doğru dünyanın çimenine döner (HornWorld'ün rengi): bölgenin bittiği yerde cetvelle çizilmiş renk dikişi vardı
+			var kenar := minf(minf(x + 170.0, 120.0 - x), z + 190.0) + noise.get_noise_2d(x * 1.5, z * 1.5) * 14.0
+			var w2 := World1453.to_world("springs", Vector3(x, 0, z))
+			c = c.lerp(Color("5e6a3e").lerp(Color("7a7048"), (0.5 + 0.5 * sin(w2.x * 0.011 + w2.z * 0.007)) * 0.5), 1.0 - smoothstep(6.0, 52.0, kenar))
+		return c
 	var tx1 := 120.0 if in_world else 200.0
 	add_child(LowPoly.solid(LowPoly.terrain(-170.0, tx1, -190.0, 8.0, 74, 50, lf, lcf)))      # vadi yürünür
 	if in_world:      # vadinin yanları ve ardı dünyanın sırtlarına bağlanır (kenarda uçurum vardı)

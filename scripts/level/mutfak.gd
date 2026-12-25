@@ -810,10 +810,12 @@ static func tabela(parent: Node3D, pos: Vector3, text: String, rot := 0.0) -> vo
 		Stage.rope_wrap(kok, Vector3(s * (en + 0.012), 1.86, 0), 0.056, 0.0, 0.07, 2.5, 0.012, Color("a08256"))
 	direkler(kok, dr, Color("7a5a3a"), hash(text))
 	for k in 2:
-		esya(kok, "esya_kalas", Vector3(0, 1.70 + k * 0.232, 0), Vector3(2.0, 0.272, 0.045), 180.0 * k, {"ana": "", "ton": Color(1.25, 1.15, 1.0)})
+		esya(kok, "esya_kalas", Vector3(0, 1.70 + k * 0.232, 0), Vector3(2.0, 0.272, 0.045), 180.0 * k, {"ana": "", "ton": Color(0.74, 0.58, 0.45)})
 	for yuz: float in [0.0, 180.0]:
 		var n := Vector3(0, 0, 0.036) if yuz == 0.0 else Vector3(0, 0, -0.036)
-		Props.label(kok, text, Vector3(0, 1.955, 0) + n, 36, Color("33200f"), Vector3(0, yuz, 0), 1.5)      # tahtaya dağlanmış yazı (soluk kireç güneşte okunmuyordu)
+		# Koyu tahtaya kireç boyayla elle yazı (gündüz de gece ateş ışığında da okunur); eskisi kalın tırnaklı matbaa harfiydi
+		if preload("res://scripts/level/el_yazi.gd").yaz(kok, text, Vector3(0, 1.955, 0) + n, 1.56, 0.25, Color("f3e4bd"), Vector3(0, yuz, 0), Color("a8452a")) == null:
+			Props.label(kok, text, Vector3(0, 1.955, 0) + n, 36, Color("f3e4bd"), Vector3(0, yuz, 0), 1.5)
 
 
 ## Kabuklu dallardan çit: kazıklar ve iki sıra eğri dal
@@ -993,6 +995,23 @@ static func sogan(b: Boya, p: Vector3, yaw := 0.0, k := 1.0, egim := Vector3.ZER
 		return c.lerp(Color("a88a58"), smoothstep(0.68, 0.95, t) * 0.8).darkened(0.3 * smoothstep(0.12, 0.0, t)), 16, 0.02)
 
 
+## "esya_sepet"in içini doldurur (en × boy: sepetin ölçüsü; ağız kenarı boyun 0,42'sinde, üstü kulptur). Mallar dibe oturur,
+## ortası tepeleme; eskiden kulp boyuna göre konuyor, ağzın bir karış üstünde duruyordu. tur: 0 soğan, 1 lahana
+static func sepet_dolu(b: Boya, p: Vector3, en: float, boy: float, tur := 0) -> void:
+	var ks := en / 0.5
+	var ys := boy / 0.34
+	if tur == 1:
+		for k in 5:
+			var a := k * TAU / 4.0 + 0.5
+			lahana(b, p + (Vector3(cos(a) * 0.115 * ks, 0.045 * ys, sin(a) * 0.115 * ks) if k < 4 else Vector3(0.01, 0.125 * ys, 0.0)), k * 1.9, 0.78 * ks)
+		return
+	for q: Array in [[8, 0.155, 0.075, 0.3], [6, 0.092, 0.098, 1.0], [1, 0.0, 0.125, 0.0]]:
+		for k in int(q[0]):
+			var a := k * TAU / float(q[0]) + float(q[3]) + 0.12 * sin(k * 5.0)
+			var o := Vector3(cos(a) * float(q[1]) * ks, (float(q[2]) + 0.008 * sin(k * 7.0)) * ys, sin(a) * float(q[1]) * ks)
+			sogan(b, p + o, a, 1.04 * ks, Vector3(0.75 * sin(a + 0.6), 0, -0.75 * cos(a + 0.6)) if q[0] > 1 else Vector3(0.3, 0, 0.2))
+
+
 ## Baş lahana: açık yeşil sıkı göbek, çevresine sarılmış ak damarlı dış yapraklar; kenarları dışa kıvrık (eskisi pürtüklü koyu
 ## yeşil bir toptu, brokoli sanılıyordu; brokoli 1453'te burada yok)
 static func lahana(b: Boya, p: Vector3, yaw := 0.0, k := 1.0) -> void:
@@ -1040,6 +1059,72 @@ static func patlican(b: Boya, p: Vector3, yaw := 0.0, k := 1.0) -> void:
 static func tane(b: Boya, p: Vector3, r: float, h: float, c0: Color, c1: Color) -> void:
 	b.torna(_xf(p), [Vector2(r, 0.0), Vector2(r * 0.85, h * 0.4), Vector2(r * 0.6, h * 0.75), Vector2(r * 0.3, h * 0.95), Vector2(0.0, h)],
 		func(_t: float, a: float, g: float) -> Color: return c0.lerp(c1, clampf(0.5 + g * 1.4 + 0.25 * sin(a * 23.0), 0.0, 1.0)), 24, 0.06)
+
+
+## Yere dökülmüş tahıl: alçak öbek, üstünde ve çevresinde tek tek seçilen taneler (tek ağ). r: öbeğin yarıçapı
+static func tane_dokuntu(parent: Node3D, p: Vector3, r: float, h: float, renk: Color, tohum := 1) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.frequency = 0.9
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var yuk := func(x: float, z: float) -> float:
+		var a := atan2(z, x)
+		var u := Vector2(x, z).length() / (r * (1.0 + 0.32 * nz.get_noise_2d(cos(a) * 2.0, sin(a) * 2.0) + 0.16 * sin(a * 3.0 + tohum)))
+		return h * (1.0 - smoothstep(0.0, 1.0, u)) * (1.0 + 0.3 * nz.get_noise_2d(x * 14.0, z * 14.0)) - 0.006 * smoothstep(0.85, 1.05, u)
+	const N := 28
+	for j in 9:
+		for i in N + 1:
+			var a := TAU * i / N
+			var u := r * 1.35 * pow(j / 8.0, 0.8)
+			var x := cos(a) * u
+			var z := sin(a) * u
+			var y: float = yuk.call(x, z)
+			st.set_color(renk.darkened(rn.randf_range(0.06, 0.3)))
+			st.set_normal(Vector3(y - float(yuk.call(x + 0.02, z)), 0.02, y - float(yuk.call(x, z + 0.02))).normalized())
+			st.add_vertex(Vector3(x, y, z))
+	for j in 8:
+		for i in N:
+			var q := j * (N + 1) + i
+			for v: int in [q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1]:
+				st.add_index(v)
+	var n := 9 * (N + 1)
+	for k in 620:      # taneler: iki ucu sivri, 8–11 mm; dışa doğru seyrelir
+		var a := rn.randf() * TAU
+		var u := r * (sqrt(rn.randf()) * 1.05 if k < 430 else 0.8 + 1.1 * rn.randf() * rn.randf())
+		var o := Vector3(cos(a) * u, 0, sin(a) * u)
+		o.y = maxf(float(yuk.call(o.x, o.z)), 0.0) + 0.002
+		var b := Basis(Vector3.UP, rn.randf() * TAU) * Basis(Vector3.RIGHT, rn.randf_range(-0.5, 0.5))
+		var L := rn.randf_range(0.0045, 0.0065)
+		var c := renk.lightened(rn.randf() * 0.22).darkened(rn.randf() * 0.25)
+		var ks: Array = [b * Vector3(0, 0, -L), b * Vector3(L * 0.42, 0, 0), b * Vector3(0, 0, L), b * Vector3(-L * 0.42, 0, 0), b * Vector3(0, L * 0.5, 0)]
+		for v: Vector3 in ks:
+			st.set_color(c)
+			st.set_normal((v.normalized() + Vector3.UP * 0.7).normalized())
+			st.add_vertex(o + v)
+		for v: int in [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4]:
+			st.add_index(n + v)
+		n += 5
+	var mi := MeshInstance3D.new()
+	mi.name = "Tahil"
+	mi.mesh = st.commit()
+	mi.material_override = koyu_iki_yuz()
+	mi.position = p
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 45.0
+	mi.set_meta("no_walk", true)
+	mi.set_meta("no_bake", true)
+	parent.add_child(mi)
+
+
+static var _iki_yuz_m: StandardMaterial3D
+static func koyu_iki_yuz() -> StandardMaterial3D:
+	if _iki_yuz_m == null:
+		_iki_yuz_m = Boya.erzak_mat().duplicate() as StandardMaterial3D
+		_iki_yuz_m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return _iki_yuz_m
 
 
 ## Tavana asılı soğan hevengi (örgü ip çevresinde sarmal)
@@ -1722,7 +1807,9 @@ static func ates_basi(parent: Node3D, p: Vector3, acik_yon: float, tohum := 1, k
 		var a: float = arka + s * 1.32
 		var t := Vector3(-sin(a), 0, cos(a)).rotated(Vector3.UP, rn.randf_range(-0.14, 0.14))
 		var c: Vector3 = yer.call(a, 1.62, 0.15)
-		kut.append(direk(c - t * 0.72, c + t * 0.72, 0.165, rn.randf() * 3.0))
+		kut.append([c - t * 0.72, c + t * 0.72, 0.165])
+	preload("res://scripts/level/kutuk.gd").kur(parent, kut, tohum)
+	kut = []
 	for i in 6:      # odun yığını: üç, iki, bir
 		var kat := 0 if i < 3 else (1 if i < 5 else 2)
 		var sira := i - [0, 3, 5][kat] as int
@@ -1743,8 +1830,9 @@ static func ates_basi(parent: Node3D, p: Vector3, acik_yon: float, tohum := 1, k
 	var tur: Array = [Scenery._H_KIRMIZI, Scenery._H_AZAP, Scenery._H_MAVI, Scenery._H_ISCI, Scenery._H_YESIL]
 	var l: Array = []
 	for i in mini(kisi, 3):
-		var a: float = arka + [-0.42, 0.46, 1.9][i]
-		var q: Vector3 = yer.call(a, [1.46, 1.46, 1.75][i])
+		# Ayaktaki, kütüğün ucunun dışında ve yanda: kütüğün içinden çıkmasın, alevi örtmesin (kör oylama 3)
+		var a: float = arka + [-0.42, 0.46, -2.05][i]
+		var q: Vector3 = yer.call(a, [1.56, 1.56, 2.0][i])
 		var sp: Dictionary = (tur[(tohum + i * 2) % tur.size()] as Dictionary).duplicate()
 		sp["pose"] = "sit_ground" if i < 2 else ["sohbet_iki_el", "goge_bak", "sohbet_el", "goge_isaret"][tohum % 4]
 		l.append([Transform3D(Basis(Vector3.UP, atan2(p.x - q.x, p.z - q.z) + [0.4, -0.4, 0.2][i]), q), sp])

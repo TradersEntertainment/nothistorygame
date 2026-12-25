@@ -99,6 +99,12 @@ func _tur(yol: String) -> void:
 			_kos(s["kod"], ch, _pl)
 			await get_tree().create_timer(float(s.get("kodbekle", 3))).timeout
 		get_tree().paused = bool(s.get("dur", false))      # bölüm akmasın (başka sahnesi üstüne kurulmasın)
+		if s.has("yalniz"):      # ch'nin bu alanındaki sahne kalsın, öbür kurulu sahneler (ve gökleri) kalksın
+			for n in ch.get_children():
+				if n is Node3D and n != ch.get(s["yalniz"]) and n != _pl:
+					n.queue_free()
+			for k in 3:
+				await get_tree().process_frame
 		_c = Camera3D.new()
 		_c.far = 3000.0
 		if is_instance_valid(_pl) and _pl.camera:

@@ -426,7 +426,7 @@ static func build_mesale_diregi(h: Node3D) -> void:
 	L.cb(h, 0.06, 0.2, 0, 2.05, 0, L.IRON, 6, 0.09)
 	L.cb(h, 0.12, 0.05, 0, 0.0, 0, L.STONE_D, 7)
 	if L.lod == 0:
-		Flame.add(h, Vector3(0, 2.25, 0), 0.3, 0.5)
+		IstHalicKit.gece_alevi(h, Vector3(0, 2.25, 0), 0.3, 0.5)      # gündüz sönük
 
 
 static func build_saman_balyasi(h: Node3D) -> void:

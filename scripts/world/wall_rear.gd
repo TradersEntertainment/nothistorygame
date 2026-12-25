@@ -11,7 +11,6 @@ const DON := preload("res://scripts/level/donanma.gd")
 const LYKOS_X := 10.0                       # gedik (büyük topun nişanı; Giustiniani'nin barikatı)
 const STOCKADE := Vector2(1.0, 19.0)         # dış surun yıkılıp barikatla kapatılan kesimi (x aralığı)
 const TENT := [Color("d8ccb0"), Color("c8b898"), Color("b8a888"), Color("9a8a70")]
-const RUIN := [Color("8a5a48"), Color("7a5244"), Color("946a56"), Color("6e5a4e")]
 
 
 ## Evsiz şeridin derinliği (iç surdan şehre doğru, m): 65..120 arası dalgalı, kenarı düz çizgi gibi okunmasın
@@ -85,6 +84,7 @@ var crew: PoseCrew          # talim eden, ok atan, yük kaldıran askerler (poz 
 var _group := 0
 var oil_xs: Array = []      # kızgın yağ yerleri (x): sur ayrıntıları ve savunanlar oradan çekilir
 var bahce: Node3D           # bostan, bağ, örme çit ve yıkıntı ağları
+var _meydan_st: SurfaceTool # kuyu başı meydanlarının döşemesi (hepsi tek ağ)
 var _gone := {}             # surdan kaldırılan figürler (kazanın, rampanın yerinde duranlar)
 var oil_nodes: Array = []   # canlı kazanlar (surda): {"node", "pivot", "lip"}
 var spots: Array = []       # RearLife: kameraya yakınken gerçek askere dönüşenler ({xf, spec, do, crew|still, ...})
@@ -123,6 +123,13 @@ static func build(field: SiegeField) -> Node3D:
 	# Dünyanın yürünürlüğü (WorldWalk) görüntüyü katılaştırmasın: ekin sıraları, ızgara taşları basamak oluyordu
 	# (Bölüm 7'de şehirden taşan halk bostanın üstünde havada kalıyordu). Katı olması gerekenlerin kendi kutuları var.
 	w.d.build(field).set_meta("no_walk", true)
+	if w._meydan_st != null:
+		var md := MeshInstance3D.new()
+		md.name = "KuyuMeydanlari"
+		md.mesh = w._meydan_st.commit()
+		md.material_override = CityPlan.doseme_mat("flagstone")
+		md.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		w.bahce.add_child(md)
 	w.crew.set_meta("no_walk", true)
 	var placed: Array = []
 	if not w.men.is_empty():
@@ -667,11 +674,15 @@ func _yama(tur: String, mid: Vector3, w: float, h: float, tohum: int) -> void:
 			g.visibility_range_end = (kat[l] as Vector2).y
 
 
-func _ag_koy(ag, ad: String, uzak: float) -> void:
+func _ag_koy(ag, ad: String, uzak: float, mat: Material = null) -> void:
 	if ag.v.is_empty():
 		return
-	var mi: MeshInstance3D = DON.Gemi._koy(bahce, ag, DON.kiyi_mat(), ad)
+	var mi: MeshInstance3D = DON.Gemi._koy(bahce, ag, mat if mat else DON.kiyi_mat(), ad)
 	mi.visibility_range_end = uzak
+
+
+func _yikik_mat() -> Material:
+	return load("res://scripts/world/ist/sur_doku.gd").mat(1, Color("c9b89a"), false)
 
 
 ## Dal örgü çit: dik kazıklar ve aralarından bir önden bir arkadan geçen dallar (kıyı malzemesinin ahşabı: köşe alfası 0,3)
@@ -708,19 +719,19 @@ func _orgu(ag, a: Vector2, b: Vector2, tohum: int) -> void:
 			ag.dort(p - Vector3(0, kal, 0), q - Vector3(0, kal, 0), q + Vector3(0, kal, 0), p + Vector3(0, kal, 0), yan, renk)
 
 
-## Yıkık duvar: a'dan b'ye, tepesi taş sırası basamaklarıyla dökülmüş; taş gövdede her 2,1 m'de tuğla kuşağı.
-## boyler: [a'dan uzaklık, yerden yükseklik] noktaları (arası doğrusal; 0: boşluk). yb: temelin indiği pay
-func _yikik(ag, a: Vector2, b: Vector2, kal: float, boyler: Array, tugla: Color, tohum: int) -> void:
+## Yıkık duvar: a'dan b'ye. Surun taş ve tuğla hatıllı örgüsü (sur_doku.gd "deniz"); tepesi yer yer çökmüş, sütun sütun eğik kırık
+## çizgi, üstü moloz dolgu. boyler: [a'dan uzaklık, yerden yükseklik] noktaları (arası doğrusal; 0: boşluk)
+func _yikik(ag, a: Vector2, b: Vector2, kal: float, boyler: Array, tohum: int) -> void:
 	var rr := RandomNumberGenerator.new()
 	rr.seed = tohum
 	var L := a.distance_to(b)
-	var n := maxi(2, roundi(L / 0.55))
+	var n := maxi(1, roundi(L / 0.46))
 	var u := (b - a) / L
 	var ux := Vector3(u.x, 0, u.y)
 	var yan := Vector3(-u.y, 0, u.x) * (kal * 0.5)
-	var tas := Color("a89c84").lerp(Color("8c8272"), rr.randf())
-	var tg := tugla.lightened(0.12)
-	var ust: Array = []      # sütunun tepesi (dünya y) ve temeli
+	var tas := Color.WHITE.darkened(rr.randf_range(0.0, 0.1))
+	var dolgu := Color(tas, 0.5)
+	var ust: Array = []      # sütunun sol ve sağ tepesi (dünya y), temeli
 	for i in n:
 		var t := (i + 0.5) / n * L
 		var h := 0.0
@@ -732,37 +743,34 @@ func _yikik(ag, a: Vector2, b: Vector2, kal: float, boyler: Array, tugla: Color,
 		var m := a + u * t
 		var y := _y(m.x, m.y)
 		if h < 0.3:
-			ust.append(Vector2(-INF, y))
+			ust.append(Vector3(-INF, -INF, y))
 			continue
-		h += rr.randf_range(-0.55, 0.25) * minf(h * 0.35, 1.0)
-		ust.append(Vector2(ceilf((y + maxf(h, 0.35)) / 0.42) * 0.42 - rr.randf_range(0.0, 0.12), y - 1.2))
+		var o := minf(h * 0.35, 1.0)
+		h = maxf(h + rr.randf_range(-0.4, 0.2) * o, 0.35)
+		ust.append(Vector3(y + h + rr.randf_range(-0.2, 0.14) * o, y + h + rr.randf_range(-0.2, 0.14) * o, y - 1.2))
 	for i in n:
-		var c: Vector2 = ust[i]
+		var c: Vector3 = ust[i]
 		if c.x == -INF:
 			continue
 		var p0 := a + u * (L * i / n)
 		var p1 := a + u * (L * (i + 1) / n)
 		var A := Vector3(p0.x, 0, p0.y)
 		var B := Vector3(p1.x, 0, p1.y)
-		var y0 := c.y
-		while y0 < c.x - 0.01:      # taş gövde ve tuğla kuşağı: dünya yüksekliğine göre, sütunlar arasında sürer
-			var kt := floorf((y0 + 0.001) / 2.1)
-			var tg_bas := kt * 2.1 + 1.68
-			var bant := y0 >= tg_bas - 0.002
-			var y1 := minf(c.x, (kt + 1.0) * 2.1 if bant else tg_bas)
-			var rk := (tg if bant else tas).darkened(0.05 * rr.randf())
-			for e: float in [1.0, -1.0]:
-				ag.dort(A + yan * e + Vector3(0, y0, 0), B + yan * e + Vector3(0, y0, 0), B + yan * e + Vector3(0, y1, 0), A + yan * e + Vector3(0, y1, 0), (yan * e).normalized(), rk)
-			y0 = y1
-		ag.dort(A + yan + Vector3(0, c.x, 0), B + yan + Vector3(0, c.x, 0), B - yan + Vector3(0, c.x, 0), A - yan + Vector3(0, c.x, 0), Vector3.UP, tas.darkened(0.1))
+		var hA := Vector3(0, c.x, 0)
+		var hB := Vector3(0, c.y, 0)
+		var y0 := Vector3(0, c.z, 0)
+		for e: float in [1.0, -1.0]:
+			ag.dort(A + yan * e + y0, B + yan * e + y0, B + yan * e + hB, A + yan * e + hA, (yan * e).normalized(), tas)
+		ag.dort(A + yan + hA, B + yan + hB, B - yan + hB, A - yan + hA, (Vector3.UP - ux * ((c.y - c.x) * n / L)).normalized(), dolgu)
 		for e in 2:      # komşudan yüksek kalan yan yüz
-			var kom: float = c.y
+			var kom: float = c.z
 			var j := i - 1 if e == 0 else i + 1
-			if j >= 0 and j < n and (ust[j] as Vector2).x > -INF:
-				kom = (ust[j] as Vector2).x
-			if kom < c.x - 0.01:
+			if j >= 0 and j < n and (ust[j] as Vector3).x > -INF:
+				kom = (ust[j] as Vector3).y if e == 0 else (ust[j] as Vector3).x
+			var tep := c.x if e == 0 else c.y
+			if kom < tep - 0.01:
 				var P := A if e == 0 else B
-				ag.dort(P + yan + Vector3(0, kom, 0), P - yan + Vector3(0, kom, 0), P - yan + Vector3(0, c.x, 0), P + yan + Vector3(0, c.x, 0), ux * (-1.0 if e == 0 else 1.0), tas.darkened(0.12))
+				ag.dort(P + yan + Vector3(0, kom, 0), P - yan + Vector3(0, kom, 0), P - yan + Vector3(0, tep, 0), P + yan + Vector3(0, tep, 0), ux * (-1.0 if e == 0 else 1.0), tas)
 
 
 ## Meyve bahçesi ya da bağ: seyrek ağaçlar / asma sıraları
@@ -796,20 +804,21 @@ func _ruin(c: Vector3) -> float:
 		return 4.0
 	var mid := c + Vector3(0, 0, -h * 0.5)
 	mid.y = _y(mid.x, mid.z) - 0.1
-	var col: Color = RUIN[rng.randi() % RUIN.size()]
+	rng.randi()          # (eskiden duvar rengi: sonraki dizilişin rastgelesi kaymasın)
 	# Döşeme düz, taş temeli en alçak köşeye kadar iner; yüksek yanı toprağın altında kalır. Duvarlar kendi yerinden
 	# yükselir, 1,2 m temeli var (hepsi ortanın yüksekliğinde kurulunca yamaçta altları boş kalıyordu)
 	var fus := mid.y + 0.25
 	var fal := minf(fus - 0.3, LowPoly.seat(mid.x, mid.z, w * 0.5, h * 0.5, _y).x - 0.3)
 	var ag := DON.Gemi.Ag.new()
+	var dag := DON.Gemi.Ag.new()
 	var doseme := Color("9a8e78")
 	var kose := [Vector3(mid.x - w * 0.5, 0, mid.z - h * 0.5), Vector3(mid.x + w * 0.5, 0, mid.z - h * 0.5), Vector3(mid.x + w * 0.5, 0, mid.z + h * 0.5), Vector3(mid.x - w * 0.5, 0, mid.z + h * 0.5)]
-	ag.dort(kose[0] + Vector3(0, fus, 0), kose[1] + Vector3(0, fus, 0), kose[2] + Vector3(0, fus, 0), kose[3] + Vector3(0, fus, 0), Vector3.UP, doseme)
+	dag.dort(kose[0] + Vector3(0, fus, 0), kose[1] + Vector3(0, fus, 0), kose[2] + Vector3(0, fus, 0), kose[3] + Vector3(0, fus, 0), Vector3.UP, doseme)
 	for k in 4:
 		var p: Vector3 = kose[k]
 		var q: Vector3 = kose[(k + 1) % 4]
 		var nn: Vector3 = [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT][k]
-		ag.dort(p + Vector3(0, fal, 0), q + Vector3(0, fal, 0), q + Vector3(0, fus, 0), p + Vector3(0, fus, 0), nn, doseme.darkened(0.15))
+		dag.dort(p + Vector3(0, fal, 0), q + Vector3(0, fal, 0), q + Vector3(0, fus, 0), p + Vector3(0, fus, 0), nn, doseme.darkened(0.15))
 	var tohum := int(absf(c.x) * 11.0 + absf(c.z) * 17.0)
 	# Uzun duvarlar parça parça (yükseklikleri değişen kesimler)
 	for sx in [-0.5, 0.5]:
@@ -831,7 +840,7 @@ func _ruin(c: Vector3) -> float:
 			else:
 				boyler.append_array([Vector2(z + h * 0.5, 0.0), Vector2(z + h * 0.5 + seg, 0.0)])
 			z += seg
-		_yikik(ag, Vector2(mid.x + sx * w, mid.z - h * 0.5), Vector2(mid.x + sx * w, mid.z + h * 0.5), 0.9, boyler, col, tohum + int(sx * 10.0))
+		_yikik(ag, Vector2(mid.x + sx * w, mid.z - h * 0.5), Vector2(mid.x + sx * w, mid.z + h * 0.5), 0.9, boyler, tohum + int(sx * 10.0))
 	# Yarım apsis (doğuda: şehre bakan uç) ve devrik sütunlar
 	var ap := mid + Vector3(0, 0, -h * 0.5)
 	var apn: Array = []
@@ -848,8 +857,9 @@ func _ruin(c: Vector3) -> float:
 			var a := PI + (k + e) * PI / 12.0
 			var fi := clampf((a - PI) / (PI / 4.0), 0.0, 3.999)
 			uc.append([Vector2(ap.x + cos(a) * w * 0.4, ap.z + sin(a) * w * 0.24), lerpf(apn[int(fi)][1], apn[int(fi) + 1][1], fi - int(fi))])
-		_yikik(ag, uc[0][0], uc[1][0], 0.9, [Vector2(0, uc[0][1]), Vector2(20.0, uc[1][1])], col, tohum + 40 + k)
-	_ag_koy(ag, "Yikinti", 1200.0)
+		_yikik(ag, uc[0][0], uc[1][0], 0.9, [Vector2(0, uc[0][1]), Vector2(20.0, uc[1][1])], tohum + 40 + k)
+	_ag_koy(dag, "YikintiDoseme", 1200.0)
+	_ag_koy(ag, "Yikinti", 1200.0, _yikik_mat())
 	for k in rng.randi_range(2, 4):
 		var q := mid + Vector3(rng.randf_range(-w * 0.3, w * 0.3), 0, rng.randf_range(-h * 0.3, h * 0.3))
 		q.y = maxf(fus, _y(q.x, q.z)) + 0.1
@@ -989,8 +999,10 @@ func _serit_meydan(c: Vector3) -> float:
 		return 0.0
 	_claim(mid, R)
 	mid.y = _y(mid.x, mid.z)
-	d.cyl(R, 0.12, mid + Vector3(0, 0.03, 0), Color("a89a80"), Vector3.ZERO, 18)
-	d.cyl(R - 0.5, 0.13, mid + Vector3(0, 0.035, 0), Color("b8aa8e"), Vector3.ZERO, 18)
+	if _meydan_st == null:
+		_meydan_st = SurfaceTool.new()
+		_meydan_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	CityPlan.meydan_ekle(_meydan_st, Vector2(mid.x, mid.z), R, _y)
 	d.well(mid)
 	_kuyular.append(mid)
 	for k in 2:
@@ -1006,14 +1018,14 @@ func _serit_meydan(c: Vector3) -> float:
 	var a2 := rng.randf() * TAU
 	var wq := mid + Vector3(cos(a2), 0, sin(a2)) * (R + 1.2)
 	wq.y = _y(wq.x, wq.z) - 0.05
-	var col: Color = RUIN[rng.randi() % RUIN.size()]
+	rng.randi()          # (eskiden duvar rengi: sonraki dizilişin rastgelesi kaymasın)
 	var yaw := -rad_to_deg(a2) + 90.0
 	var bas := Basis(Vector3.UP, deg_to_rad(yaw))
 	var wag := DON.Gemi.Ag.new()
 	var w0 := wq + bas * Vector3(-3.6, 0, 0)
 	var w1 := wq + bas * Vector3(3.6, 0, 0)
-	_yikik(wag, Vector2(w0.x, w0.z), Vector2(w1.x, w1.z), 0.7, [Vector2(0, 2.3), Vector2(1.0, 2.9), Vector2(3.0, 3.5), Vector2(4.2, 1.9), Vector2(7.3, 0.7)], col, int(absf(mid.x) * 5.0))
-	_ag_koy(wag, "YikikDuvar", 700.0)
+	_yikik(wag, Vector2(w0.x, w0.z), Vector2(w1.x, w1.z), 0.7, [Vector2(0, 2.3), Vector2(1.0, 2.9), Vector2(3.0, 3.5), Vector2(4.2, 1.9), Vector2(7.3, 0.7)], int(absf(mid.x) * 5.0))
+	_ag_koy(wag, "YikikDuvar", 700.0, _yikik_mat())
 	for k in 4:
 		var hh: float = [2.8, 3.4, 1.6, 0.9][k]
 		var q := wq + bas * Vector3(-2.7 + k * 1.8, 0, 0)

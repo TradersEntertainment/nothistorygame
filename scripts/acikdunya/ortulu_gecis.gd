@@ -720,7 +720,7 @@ func _gunes_cevir(yon: Vector3) -> void:
 		return
 	var en: DirectionalLight3D = null
 	for l: DirectionalLight3D in sc.find_children("*", "DirectionalLight3D", true, false):
-		if l.is_visible_in_tree() and not l.has_meta("sky_body_only") and l.sky_mode != DirectionalLight3D.SKY_MODE_SKY_ONLY and (en == null or l.light_energy > en.light_energy):
+		if l.get_viewport() == sc.get_viewport() and l.is_visible_in_tree() and not l.has_meta("sky_body_only") and l.sky_mode != DirectionalLight3D.SKY_MODE_SKY_ONLY and (en == null or l.light_energy > en.light_energy):
 			en = l
 	if en:
 		en.global_basis = Basis.looking_at(-yon.normalized())

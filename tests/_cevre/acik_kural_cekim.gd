@@ -134,6 +134,23 @@ func _ready() -> void:
 		cam.look_at(o + Vector3(0, 0.85, 0.2))
 		await bekle(0.4)
 		await kare(x[0])
+	# Bizans ve Ceneviz nöbetçisi yakından
+	for x: Array in [["B", "4b_bizans"], ["G", "4c_ceneviz"]]:
+		var kk: Array = []
+		for i in 2:
+			var n: Dictionary = _yk._nobetci_yap(x[0])
+			n["gorev"] = "poz"
+			var g: Person = n["n"]
+			g.global_position = yere(m + Vector3(-0.8 + i * 1.6, 0, 6.0 - i * 0.5))
+			g.rotation_degrees.y = 12.0 - i * 24.0
+			g.visible = true
+			kk.append(g)
+		cam.global_position = yere(m + Vector3(0, 0, 9.0)) + Vector3(0, 1.62, 0)
+		cam.look_at(yere(m + Vector3(0, 0, 6.0)) + Vector3(0, 1.15, 0))
+		await bekle(1.2)
+		await kare(x[1])
+		for g: Person in kk:
+			g.visible = false
 	cam.queue_free()
 	pl.camera.make_current()
 	hud.visible = true
@@ -170,7 +187,13 @@ func _ready() -> void:
 	await kare("10_sirada")
 	await tus(KEY_E)
 	await bekle(0.6)
-	# Kâğıtsız: dur, eşlik
+	# Kâğıtsız: dur, eşlik. Bölümün telsiz sözü bitsin (konuşanın üstüne gelinmez)
+	var sus := Time.get_ticks_msec()
+	var bas := sus
+	while Time.get_ticks_msec() - sus < 4000 and Time.get_ticks_msec() - bas < 60000:
+		if hud.line_open or hud.is_choosing() or hud.chain_busy():
+			sus = Time.get_ticks_msec()
+		await get_tree().process_frame
 	var iz3 := [Yer.IZIN, Yer.IZIN]
 	await _kur({"sahip": "O", "B": iz3, "kagit": ["tezkire"], "kilik": false})
 	koy(m + Vector3(0, 0, 8.0), m)

@@ -854,7 +854,7 @@ func _build_arrows() -> void:
 					var t: Transform3D = stuck.call(x, z, rng.randf_range(62.0, 84.0), yaw)
 					shorts.append(Transform3D(t.basis, t.origin - Vector3(0, 0.06, 0)))
 				_:
-					broken.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, deg_to_rad(88.0)),
+					broken.append(Transform3D(Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, deg_to_rad(rng.randf_range(1.0, 5.0))),
 						Vector3(x, _gy(x, z) + 0.015, z)))
 	for i in 40:
 		var x := rng.randf_range(-14.0, 14.0)

@@ -367,7 +367,9 @@ func _thin_fog(delta: float) -> void:
 	if landmarks.is_empty():
 		return
 	if _env == null:
-		var we := get_tree().current_scene.find_children("*", "WorldEnvironment", true, false) if get_tree().current_scene else []
+		var we: Array[Node] = []
+		if get_tree().current_scene:
+			we = get_tree().current_scene.find_children("*", "WorldEnvironment", true, false)
 		if we.is_empty():
 			return
 		_env = (we[0] as WorldEnvironment).environment

@@ -161,7 +161,10 @@ static func mesaleler(kok: Node, yanik: bool) -> void:
 		if is_instance_valid(m[2]):
 			(m[2] as MeshInstance3D).material_override = _sirik_mat if yanik else load("res://scripts/level/mutfak.gd").damar_mat()
 	# Asılı kafesli fenerler (Donanma.fener) de gündüz söner: camı kalır, alevi ve halesi gizlenir
-	for f in kok.find_children("Fener*", "Node3D", true, false):
+	# (imle aranır: aynı düğümün altındaki ikinci fenerin adını motor değiştiriyor, adıyla arayınca yalnız ilki sönüyordu)
+	for f in kok.find_children("*", "Node3D", true, false):
+		if not f.has_meta("asili_fener"):
+			continue
 		var cam := f.get_node_or_null("Cam") as MeshInstance3D
 		if cam == null or (yanik and not f.has_meta("gunduz_sondu")):
 			continue

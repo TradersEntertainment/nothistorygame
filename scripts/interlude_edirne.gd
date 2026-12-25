@@ -1511,6 +1511,7 @@ func _policy() -> void:
 	Props.cyl(stake, 0.016, 0.62, Vector3.ZERO, Color("b89a6a"), Vector3.ZERO, 6)
 	Props.cyl(stake, 0.016, 0.1, Vector3(0, -0.36, 0), Color("e8d8b0"), Vector3(180, 0, 0), 6, 0.002)
 	EsyaModel.k38_el(stake, "kazik")
+	stake.set_meta("kavra", "sopa")      # yumruk sapı sarar (açık avucun üstünde dik duruyordu)
 	vlad.hold_item(stake, false, false)
 	await _snap("27_stake", 0.3, vlad, 1.0)
 	await _beat(0.6)

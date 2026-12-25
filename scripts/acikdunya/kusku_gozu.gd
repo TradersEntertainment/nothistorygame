@@ -31,9 +31,9 @@ func goster(v: float, kademe: int, gizli := false) -> void:
 	queue_redraw()
 
 
-## Üstte ortada; kovalama çubuğu açıkken onun soluna geçer (yazısının üstüne biniyordu)
+## Üstte ortada ("Elde: …" satırının üstünde); kovalama çubuğu açıkken onun soluna geçer (yazısının üstüne biniyordu)
 func _yerles() -> void:
-	var y := Vector2(get_viewport_rect().size.x * 0.5 - size.x * 0.5, 84.0)
+	var y := Vector2(get_viewport_rect().size.x * 0.5 - size.x * 0.5, 42.0)
 	var c := get_parent().get("_chase_box") as Control
 	if c != null and c.visible:
 		y = c.position + Vector2(-size.x - 12.0, (c.size.y - size.y) * 0.5)

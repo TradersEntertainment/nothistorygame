@@ -244,6 +244,7 @@ static func alev(parent: Node3D, p: Vector3, k := 1.0, isik := 1.0, menzil := 4.
 		return null
 	var l := OmniLight3D.new()
 	l.name = "KandilIsik"
+	l.set_meta("kandil_isigi", true)
 	l.position = p + Vector3(0, 0.10, 0)
 	l.light_color = Color("ffa650")
 	l.light_energy = isik
@@ -263,7 +264,7 @@ static func titret(kok: Node) -> void:
 
 
 static func _kaydet(kok: Node3D) -> void:
-	for l in kok.find_children("KandilIsik*", "OmniLight3D", true, false):
+	for l in isiklar(kok):
 		if not l.is_in_group("lagim_kandil"):
 			l.add_to_group("lagim_kandil")
 			l.set_meta("faz", l.position.z * 3.7 + l.position.x)
@@ -348,8 +349,9 @@ static func dolama(parent: Node3D, c: Vector3, rx: float, rz: float, dolam := 3)
 
 
 ## Bölümün ışıkları: çağıran kendi titretir (21, 21o)
+## İmle aranır: aynı düğüme eklenen ikinci kandilin adını motor değiştiriyor, adıyla arayınca yalnız ilki bulunuyordu
 static func isiklar(kok: Node) -> Array:
-	return kok.find_children("KandilIsik*", "OmniLight3D", true, false)
+	return kok.find_children("*", "OmniLight3D", true, false).filter(func(l: Node) -> bool: return l.has_meta("kandil_isigi"))
 
 
 ## Yan duvarda çökmüş gedik (baskın): kırık ağızlı koyu oyuk, dökülen toprak. yan: −1 sol
@@ -801,6 +803,7 @@ static func oda(s: Node3D, ch: Vector3) -> OmniLight3D:
 	Moloz.serp(k, ys, r, "OdaTas")
 	var il := OmniLight3D.new()
 	il.name = "KandilIsik"
+	il.set_meta("kandil_isigi", true)
 	il.position = F + Vector3(0, 0.02, 0.0)
 	il.light_color = Color("ffb868")
 	il.light_energy = 2.5

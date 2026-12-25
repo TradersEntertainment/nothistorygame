@@ -437,27 +437,61 @@ static func _ottoman_shore(parent: Node3D, work: Rect2, hf: Callable, rng: Rando
 	kayiklar(parent, kay)
 
 
-## Ordugâhın ardındaki yamaç dümdüz, tek renk bir perdeydi: öbek öbek kuru çalı, defne ve yerden çıkan kaya. Kendi rastgele
-## sırası var (çadırların ve askerlerin yeri değişmez).
-## Yamaçtaki çadırın altına düzlenmiş toprak set (alt ucu havada duruyordu): yamaç yukarı yanda kazılmış, aşağı yanda doldurulmuş.
-## Döner: setin üstü (çadırın tabanı); yer düzse 0 ve set kurulmaz
+## Yamaçtaki çadırın altına düzlenmiş toprak set (alt ucu havada duruyordu): çevresi yamacı izler, etek her yanda toprağa girer
+## (dikdörtgen set yokuş aşağı yanda boşta kalıyor, altı kara görünüyordu). Döner: setin üstü (çadırın tabanı); yer düzse 0
 static func _cadir_seti(parent: Node3D, p: Vector3, r: float, hf: Callable, tohum: int) -> float:
+	const YON := 32
+	const HALKA := 6
+	var R := r + 0.7
 	var az := INF
 	var cok := -INF
-	for k in 8:
-		var q := Vector2(p.x, p.z) + Vector2.from_angle(TAU * k / 8.0) * (r + 0.6)
+	for k in YON:
+		var q := Vector2(p.x, p.z) + Vector2.from_angle(TAU * k / YON) * (r + 0.4)
 		var y: float = hf.call(q.x, q.y)
 		az = minf(az, y)
 		cok = maxf(cok, y)
 	if cok - az < 0.45:
 		return 0.0
-	var ust := lerpf(az, cok, 0.62)
-	var s: MeshInstance3D = load("res://scripts/level/moloz.gd").toprak_set(parent, (r + 0.75) * 2.0 / 0.92, ust - az + 0.35, (r + 0.75) * 2.0 / 0.64,
-		Vector3(p.x, az - 0.35, p.z), Color("8a7450"), 1800 + tohum, false)
-	LowPoly.solid(s)
+	var ust := lerpf(az, cok, 0.72)
+	var nz := FastNoiseLite.new()
+	nz.seed = 1800 + tohum
+	nz.frequency = 0.45
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.add_vertex(Vector3(0, 0, 0))
+	for k in YON:
+		var d := Vector2.from_angle(TAU * k / YON)
+		# Eteğin yamaca değdiği yer (52 derecelik dökme toprak)
+		var s := 0.35
+		while s < 9.0 and ust - s * 1.28 > float(hf.call(p.x + d.x * (R + s), p.z + d.y * (R + s))):
+			s += 0.35
+		s *= 1.0 + 0.16 * nz.get_noise_2d(d.x * 5.0, d.y * 5.0)
+		var son: float = float(hf.call(p.x + d.x * (R + s), p.z + d.y * (R + s))) - ust - 0.35
+		for h in HALKA + 1:
+			var u := float(h) / HALKA      # 0: düzlüğün kenarı, 1: toprağın içinde
+			var ra := R + s * u
+			var y := minf(son, -0.3) * lerpf(u * u * (3.0 - 2.0 * u), u, 0.6) + nz.get_noise_2d(d.x * ra * 2.0 + 40.0, d.y * ra * 2.0) * 0.22 * sin(PI * u)
+			st.add_vertex(Vector3(d.x * ra, y, d.y * ra))
+	for k in YON:
+		var a := 1 + k * (HALKA + 1)
+		var b := 1 + ((k + 1) % YON) * (HALKA + 1)
+		for q: int in [0, a, b]:
+			st.add_index(q)
+		for h in HALKA:
+			for q: int in [a + h, a + h + 1, b + h + 1, a + h, b + h + 1, b + h]:
+				st.add_index(q)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Cadir_Seti"
+	mi.mesh = st.commit()
+	mi.material_override = load("res://scripts/level/moloz.gd").toprak_mat(Color("8a7450"))
+	mi.position = Vector3(p.x, ust, p.z)
+	parent.add_child(LowPoly.solid(mi))
 	return ust - 0.03
 
 
+## Ordugâhın ardındaki yamaç dümdüz, tek renk bir perdeydi: öbek öbek kuru çalı, defne ve yerden çıkan kaya. Kendi rastgele
+## sırası var (çadırların ve askerlerin yeri değişmez).
 static func _yamac_ortusu(parent: Node3D, work: Rect2, hf: Callable, E: float, yolda: Callable) -> void:
 	var rn := RandomNumberGenerator.new()
 	rn.seed = 1907
