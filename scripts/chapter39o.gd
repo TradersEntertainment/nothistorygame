@@ -972,11 +972,14 @@ func _watch() -> void:
 	var fire_at := Vector3(-1.2, 0.0, Petrion.CHURCH_Z + 4.5)
 	city.lights.append(Night.campfire(self, fire_at, 0.7))
 	Props.interactable(self, "watchfire", Vector3(2.4, 1.4, 2.4), fire_at + Vector3(0, 0.6, 0))
-	var jan := Soldier.new(Color("b3262d"), "stand", "bork")
+	# Yeniçeri ateşin başında yerde oturur, yüzü ateşe (Soldier oturamıyordu: ayakta kalıyordu)
+	var jan := Person.new({"coat": Color("b3262d"), "pants": Color("e8e0d0"), "hat": "bork", "mustache": true, "beard": false, "skin": Color("d9a07a")})
+	jan.set_meta("gderi_tip", "osm_asker")
 	jan.set_meta("spk", "SPK_JANISSARY")
-	add_child(jan)
 	jan.position = fire_at + Vector3(1.2, 0, -0.6)
-	jan.set_activity("sit") if jan.has_method("set_activity") else null
+	jan.rotation.y = atan2(-1.2, 0.6)
+	add_child(jan)
+	jan.set_activity("sit_ground")
 	var door_guard := Soldier.new(Color("b3262d"), "stand", "bork")
 	add_child(door_guard)
 	door_guard.position = Vector3(-Petrion.HALF + 0.8, 0, Petrion.CHURCH_Z - 1.6)
@@ -998,7 +1001,7 @@ func _watch() -> void:
 	player.frozen = true
 	player.global_position = fire_at + Vector3(-1.0, 0.05, 0.6)
 	player.eye_height = 0.95
-	player.face(jan.global_position + Vector3(0, 1.0, 0))
+	player.face(jan.global_position + Vector3(0, 0.8, 0))
 	await hud.say("SPK_JANISSARY", "D39O_J_01")
 	# Gemici de ateşin başında (kilise kapısında, 5.4 m öteden konuşuyordu)
 	sailors[0].global_position = fire_at + Vector3(0.4, 0.0, 1.6)
