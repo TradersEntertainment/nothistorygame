@@ -175,25 +175,22 @@ func _build_extras() -> void:
 		miner.look_target = player
 		add_child(miner)
 		miner.equip("pick")
-		var mouth := MINER_POS + Vector3(-1.8, _ground_y(MINER_POS.z), -1.2)
+		# Lağımcının sağında: solunda Urban'ın fırınının körüğü ağzın önünü kapatıyordu
+		var mouth := MINER_POS + Vector3(2.1, _ground_y(MINER_POS.z), -1.7)
 		# Lağım ağzı, dikmeler ve hafriyat yığını katı (içlerinden yürünüyordu)
 		# Ağız bir toprak yamacına açılır: arkada hafriyat tepesi, önde içe doğru kararan oyuk (dikili siyah levha gibiydi)
 		var tepe := Props.ball(self, 1.0, mouth + Vector3(0, 0.2, -1.9), Color("6a5438"), Vector3(2.4, 1.9, 1.8), 8)
 		tepe.visible = false
 		Props.make_solid(tepe)
-		var tm: Node3D = preload("res://scripts/level/moloz.gd").dolgu(self, mouth + Vector3(0, -0.05, -2.0), 2.75, 2.15, Color("6e5a3e"), 60, 31)
-		tm.scale = Vector3(1.0, 1.0, 0.75)
-		Props.make_solid(Props.box(self, Vector3(1.6, 1.6, 0.4), mouth + Vector3(0, 0.6, -0.05), Color("0c0a08")))
-		Props.box(self, Vector3(1.6, 0.06, 1.0), mouth + Vector3(0, 0.03, 0.3), Color("4a3a28"), Vector3(-8, 0, 0))
-		for sx in [-0.9, 0.9]:
-			Props.make_solid(Props.cyl(self, 0.09, 1.9, mouth + Vector3(sx, 0.95, 0.2), Color("6a4a2c"), Vector3.ZERO, 5))
-		Props.box(self, Vector3(2.0, 0.18, 0.25), mouth + Vector3(0, 1.9, 0.2), Color("6a4a2c"))
+		_hafriyat(self, mouth + Vector3(0.1, 0, -2.3), Vector3(4.3, 2.55, 2.9), 31)
+		var kara := Props.box(self, Vector3(1.75, 1.95, 0.1), mouth + Vector3(0, 0.9, -0.25), Color("060504"))
+		kara.material_override = Props.mat(Color("060504"), 0.0, false, "", false)
+		Props.make_solid(kara)
+		_lagim_agzi(mouth)
 		# Çıkan toprak ağzın öbür yanında, küfesiyle (yığın lağımcının bacaklarına kadar geliyordu)
-		var moloz := preload("res://scripts/level/moloz.gd")
-		for t: Array in [[Vector3(-1.75, -0.02, 0.9), 0.95, 0.42], [Vector3(-0.95, -0.02, 1.55), 0.7, 0.28]]:
-			moloz.dolgu(self, mouth + (t[0] as Vector3), t[1], t[2], Color("6a5438"), 20, 9)
-		preload("res://scripts/level/mutfak.gd").toprak_kufe(self, mouth + Vector3(-0.35, 0, 0.75), Vector3(0.55, 0.46, 0.55), 20.0)
-		preload("res://scripts/level/mutfak.gd").kati(self, Vector3(2.2, 0.5, 1.4), mouth + Vector3(-1.5, 0.2, 1.1))
+		_hafriyat(self, mouth + Vector3(2.1, 0, 1.25), Vector3(1.25, 0.55, 0.95), 9)
+		preload("res://scripts/level/mutfak.gd").toprak_kufe(self, mouth + Vector3(0.75, 0, 1.75), Vector3(0.55, 0.46, 0.55), 20.0)
+		preload("res://scripts/level/mutfak.gd").kati(self, Vector3(1.7, 0.5, 1.2), mouth + Vector3(2.1, 0.2, 1.25))
 		Props.interactable(self, "miner", Vector3(1.2, 2.0, 1.2), MINER_POS + Vector3(0, _ground_y(MINER_POS.z) + 1.0, 0))
 	# Hikmet (8.4): pijamayla, pazarda, keçiden kaçıyor
 	if GameState.chapter_outcomes.get(8, "") == "8.4":
@@ -887,6 +884,93 @@ func _accept_action(npc: String) -> void:
 		await _take_from(day.kadri, _apron_model(), "apron")
 
 
+## Kürekle atılmış toprak yığını: şev açısıyla iner, eteği düzensiz yayılır, kesekler dibe yuvarlanmış. boy: yarı en, yükseklik, yarı boy
+func _hafriyat(parent: Node3D, pos: Vector3, boy: Vector3, tohum: int) -> void:
+	var mol := preload("res://scripts/level/moloz.gd")
+	var nz := FastNoiseLite.new()
+	nz.seed = tohum
+	nz.frequency = 0.55
+	var renk := Color("6e593d")
+	var yuk := func(x: float, z: float) -> float:      # x, z: birim (−1…1)
+		var a := atan2(z, x)
+		var etek := 0.86 + 0.24 * nz.get_noise_2d(cos(a) * 2.2 + 7.0, sin(a) * 2.2)
+		var u := Vector2(x, z).length() / etek
+		var h := pow(maxf(0.0, 1.0 - u), 1.12) * (1.0 - 0.18 * exp(-u * u * 40.0))
+		h += (nz.get_noise_2d(x * 5.0, z * 5.0) * 0.09 + nz.get_noise_2d(x * 15.0 + 40.0, z * 15.0) * 0.045) * smoothstep(1.05, 0.6, u)
+		return h * boy.y - 0.05 * smoothstep(0.8, 1.05, u) - 0.03
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var N := 34
+	for j in N + 1:
+		for i in N + 1:
+			var x := (float(i) / N * 2.0 - 1.0) * 1.12
+			var z := (float(j) / N * 2.0 - 1.0) * 1.12
+			var y: float = yuk.call(x, z)
+			var nem := nz.get_noise_2d(x * 9.0, z * 9.0 + 20.0)
+			st.set_color(renk.lightened(maxf(0.0, nem) * 0.28).darkened(maxf(0.0, -nem) * 0.35 + 0.12 * smoothstep(0.35, 0.0, y / boy.y)))
+			st.add_vertex(Vector3(x * boy.x, y, z * boy.z))
+	for j in N:
+		for i in N:
+			var a := j * (N + 1) + i
+			for t: int in [a, a + 1, a + N + 2, a, a + N + 2, a + N + 1]:
+				st.add_index(t)
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.name = "Hafriyat"
+	mi.mesh = st.commit()
+	mi.material_override = mol.tas_mat()
+	mi.position = pos
+	mi.set_meta("no_walk", true)
+	parent.add_child(mi)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = tohum
+	var xf: Array = []
+	var rk: Array = []
+	for i in int(26 * boy.x):
+		var a := rng.randf() * TAU
+		var u := lerpf(0.25, 1.08, pow(rng.randf(), 0.6))
+		var b := rng.randf_range(0.03, 0.085) * (1.0 + 0.7 * u)
+		var q := Vector3(cos(a) * u, 0, sin(a) * u)
+		q.y = maxf(yuk.call(q.x, q.z), -0.01) + b * 0.15
+		xf.append(Transform3D(Basis.from_euler(Vector3(rng.randf() * TAU, rng.randf() * TAU, 0)) * Basis.from_scale(Vector3(b, b * 0.7, b * 0.85)), pos + Vector3(q.x * boy.x, q.y, q.z * boy.z)))
+		rk.append(renk.lightened(rng.randf() * 0.15).darkened(rng.randf() * 0.22))
+	Scenery.scatter(parent, mol.taslar()[1], xf, rk, mol.tas_mat()).set_meta("no_walk", true)
+
+
+## Lağımın ahşap iksalı ağzı: iki çerçeve dikme ve başlık, yanlarda ve tavanda kaplama tahtası, üstünde toprak; içi kararır.
+## m: ağzın yerdeki ortası, +z dışarı
+func _lagim_agzi(m: Vector3) -> void:
+	var mk := preload("res://scripts/level/mutfak.gd")
+	var toprak := preload("res://scripts/level/moloz.gd")
+	var n := Node3D.new()
+	n.name = "LagimAgzi"
+	n.position = m
+	add_child(n)
+	var dr: Array = []
+	for z: float in [1.0, 0.35]:
+		for sx: float in [-0.86, 0.86]:
+			dr.append([Vector3(sx * 1.06, -0.1, z), Vector3(sx, 1.78, z), 0.085, false])
+		dr.append([Vector3(-1.12, 1.84, z), Vector3(1.12, 1.86, z), 0.095, false])
+	for sx: float in [-0.5, 0.5]:      # köşe payandaları
+		dr.append([Vector3(sx * 1.7, 1.42, 1.0), Vector3(sx, 1.79, 1.0), 0.05, false])
+	mk.direkler(n, dr, Color("7a5c3c"), 9)
+	var kl: Array = []
+	for i in 9:
+		var t := 0.06 * (i % 3)
+		kl.append([Vector3(0.23, 0.04, 1.5), Vector3(-0.96 + i * 0.24, 1.96, 0.42 + t * 0.4), Color("5e452c").lightened(t)])
+	for i in 7:
+		for sx: float in [-1.0, 1.0]:
+			kl.append([Vector3(0.04, 0.24, 1.35), Vector3(sx * (1.0 - i * 0.008), 0.12 + i * 0.262, 0.36 + 0.02 * (i % 2)), Color("543d27").lightened(0.05 * ((i + 1) % 3))])
+	for i in 4:      # küfenin sürüklendiği kalaslar
+		kl.append([Vector3(0.24, 0.04, 1.7), Vector3(-0.39 + i * 0.26, 0.015, 0.55 + 0.05 * (i % 2)), Color("4e3a26").lightened(0.04 * (i % 2))])
+	mk.kalaslar(n, kl)
+	toprak.dolgu(n, Vector3(0, 1.96, 0.2), 0.98, 0.34, Color("6a5438"), 16, 12)
+	_hafriyat(n, Vector3(1.95, 0, -0.2), Vector3(1.7, 1.25, 1.5), 15)
+	_hafriyat(n, Vector3(-1.7, 0, -0.7), Vector3(1.5, 1.2, 1.2), 14)
+	for sx: float in [-0.98, 0.98]:
+		mk.kati(self, Vector3(0.14, 1.9, 1.4), m + Vector3(sx, 0.95, 0.38))
+
+
 func _apron_model() -> Node3D:
 	return Handover.apron_model()
 
@@ -898,36 +982,13 @@ func _instant() -> bool:
 ## Karşıdaki bir eşyayı uzatır, Tolga alır: önce onun elinde görünür, Tolga'ya doğru gelir, sonra Tolga'nın elinde
 ## (Bölüm 6'daki gibi; Person ve muhafız askerler).
 func _take_from(node: Node3D, model: Node3D, kind: String) -> void:
-	var rg: Rig = null
-	if node is Person:
-		rg = (node as Person).rig
-	elif node is Soldier:
-		rg = (node as Soldier).rig
-	if rg and not _instant():
-		rg.hold_item(model, false, false)
-		await _wait(0.9)
-		var gt := model.global_transform
-		model.get_parent().remove_child(model)
-		add_child(model)
-		model.global_transform = gt
-		rg.release_item()
-		var tw := create_tween()
-		Handover.audit_distance(model, model.global_position, player.camera.global_transform * Vector3(0.0, -0.25, -0.8))
-		tw.tween_property(model, "global_position", player.camera.global_transform * Vector3(0.0, -0.25, -0.8), 0.4).set_trans(Tween.TRANS_SINE)
-		await tw.finished
-	elif rg:
-		rg.release_item()
-	model.queue_free()
-	Audio.sfx("paper_tear" if kind == "letter" else "cloth", -12.0, 1.3)
-	player.show_prop(kind, 1.8)
-	await _wait(1.2)
+	await Handover.take_from(self, player, node, model, kind)      # elden ele (eşya verenin göğsünden kameraya uçuyordu)
 
 
 ## Model Tolga'nın önünden karşıdakinin eline geçer.
 func _pass_to(node: Node3D, model: Node3D) -> void:
-	var from := player.camera.global_transform * Vector3(0.05, -0.2, -0.6)
-	if node is Person:
-		await (node as Person).receive_item(model, from)
+	if node is Person:      # elden ele (eşya havada uçuyordu)
+		await Handover.pass_to(self, player, node, model)
 	else:
 		model.queue_free()
 
