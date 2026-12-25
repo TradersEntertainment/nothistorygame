@@ -744,6 +744,7 @@ func _fire() -> void:
 		await _go(Vector3(1.75, 0, -2.9), Vector3(0.1, 2.1, -3.0))      # fitilin yanına (5 m öteden yakıyordu)
 		Stage.approach(urban, player.global_position, 2.0, 1.8)     # Urban yanına gelir (kamp eşyalarının ardında kalıyordu)
 		player.show_prop("lighter", 1.4)       # çakmak çakılır, fitile uzatılır
+		player.cakmak_yak(1.6)
 		player.hand_gesture("reach")
 		await _wait(0.8)
 		GameState.spend("lighter", "fuse_10b")

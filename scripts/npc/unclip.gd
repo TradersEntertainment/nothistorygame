@@ -49,8 +49,11 @@ static func _eligible(ch: Node3D) -> bool:
 		return false
 	if ch is Soldier and (ch as Soldier).pose != "stand":
 		return false
-	if ch is Person and (ch as Person).activity.begins_with("sit"):
-		return false
+	if ch is Person:
+		# Oturan ve yatan yerinde kalır (Büro'da daktilodaki Cemal "write_desk" ile sandalyesinden 30 cm kayıyordu)
+		var is_ := (ch as Person).activity
+		if is_.begins_with("sit") or is_ in Rig.OTURAN_IS or is_.begins_with("lie") or is_.begins_with("sleep"):
+			return false
 	return true
 
 
@@ -744,68 +747,51 @@ const _MZ_HUCRE := 1.0
 const _MZ_IDX := 2.0
 const _MZ_UCGEN_EN := 20000
 
-static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> float:
-	if ctx == null or not ctx.is_inside_tree():
-		return NAN
-	var tree := ctx.get_tree()
-	var sc: Node = tree.current_scene if tree.current_scene else tree.root
-	var now := Time.get_ticks_msec()
-	if sc != _mz_sc or now - _mz_t > 10000:
-		var t_l := Time.get_ticks_usec()
-		# G34c: tazeleme ARTIMLI (26'da 2900 ağın listesi ve ızgarası her 10 sn'de baştan kuruluyordu: 100–150 ms'lik
-		# takılma; find_children tek başına 30–40 ms). 30 sn denendi: 26'da yükselen dolgunun yeni ağları geç girip
-		# hendek dibindeki askerlerin ayakları dolgunun içinde kalıyordu; 10 sn'ye dönüldü. Bilinen ağ (kimliği ve dönüşümü aynı) atlanır; yeni ya da yer değiştirmiş ağ sona eklenir (eski kaydı
-		# boşaltılır); boş kayıt çoğalınca (yarıdan çok) baştan kurulur
-		if sc != _mz_sc:
-			_mz_sc = sc
-			_mz_list.clear()
-			_mz_ids.clear()
-			_mz_idx.clear()
-			_mz_idx_b.clear()
-			_mz_buyuk.clear()
-			_mz_bos = 0
-		_mz_t = now
-		var gorulen := {}
-		var bulunan := sc.find_children("*", "MeshInstance3D", true, false)
-		if OS.get_environment("AYAK34PROF") == "1":
-			print("MZ_FIND us=%d n=%d" % [Time.get_ticks_usec() - t_l, bulunan.size()])
-		for n in bulunan:
-			var m := n as MeshInstance3D
-			if m.mesh == null:
+## Aday ağ listesinin tazelenmesi KARELERE BÖLÜNÜR: 10 sn'de bir bütün sahne tek karede taranıyordu (26'da 30–40 ms'lik takılma).
+## Karede _MZ_DILIM düğüm gezilir. Bilinen ağ (kimliği ve dönüşümü aynı) atlanır; yeni ya da yer değiştirmiş ağ sona eklenir (eski
+## kaydı boşaltılır); kayıp ağlar tur bitince silinir; boş kayıt çoğalınca (yarıdan çok) baştan kurulur. 30 sn'lik aralık denendi:
+## 26'da yükselen dolgunun yeni ağları geç girip hendek dibindeki askerlerin ayakları dolgunun içinde kalıyordu.
+const _MZ_DILIM := 260
+static var _mz_yigin: Array = []
+static var _mz_gorulen := {}
+static var _mz_kare := -1
+
+static func _mz_tara(kota: int) -> void:
+	var t_l := Time.get_ticks_usec()
+	_mz_kare = Engine.get_process_frames()
+	while kota > 0 and not _mz_yigin.is_empty():
+		kota -= 1
+		var n = _mz_yigin.pop_back()
+		if not is_instance_valid(n) or not (n as Node).is_inside_tree() or _is_char(n):
+			continue
+		_mz_yigin.append_array((n as Node).get_children())
+		var m := n as MeshInstance3D
+		if m == null or m.mesh == null:
+			continue
+		var id := m.get_instance_id()
+		var gt := m.global_transform
+		if _mz_ids.has(id):
+			var li: int = _mz_ids[id]
+			if (_mz_list[li][2] as Transform3D).is_equal_approx(gt) and _mz_list[li][3] == m.mesh:
+				_mz_gorulen[id] = true
 				continue
-			var id := m.get_instance_id()
-			var gt := m.global_transform
-			if _mz_ids.has(id):
-				var li: int = _mz_ids[id]
-				if (_mz_list[li][2] as Transform3D).is_equal_approx(gt) and _mz_list[li][3] == m.mesh:
-					gorulen[id] = true
-					continue
-				_mz_list[li] = [AABB(), null, Transform3D(), null]
-				_mz_ids.erase(id)
-				_mz_bos += 1
-			if not m.is_visible_in_tree():
-				continue
-			var q: Node = m.get_parent()
-			var kar := false
-			for k in 8:
-				if q == null:
-					break
-				if _is_char(q):
-					kar = true
-					break
-				q = q.get_parent()
-			if kar:
-				continue
-			gorulen[id] = true
-			_mz_ids[id] = _mz_list.size()
-			_mz_list.append([gt * m.get_aabb(), m, gt, m.mesh])
-			_mz_dizinle(_mz_list.size() - 1)
-		# Ağaçtan çıkmış ağların kayıtları boşalır
+			_mz_list[li] = [AABB(), null, Transform3D(), null]
+			_mz_ids.erase(id)
+			_mz_bos += 1
+		if not m.is_visible_in_tree():
+			continue
+		_mz_gorulen[id] = true
+		_mz_ids[id] = _mz_list.size()
+		_mz_list.append([gt * m.get_aabb(), m, gt, m.mesh])
+		_mz_dizinle(_mz_list.size() - 1)
+	if _mz_yigin.is_empty():
+		# Tur bitti: ağaçtan çıkmış ağların kayıtları boşalır
 		for id in _mz_ids.keys():
-			if not gorulen.has(id):
+			if not _mz_gorulen.has(id):
 				_mz_list[_mz_ids[id]] = [AABB(), null, Transform3D(), null]
 				_mz_ids.erase(id)
 				_mz_bos += 1
+		_mz_gorulen = {}
 		if _mz_bos > _mz_list.size() / 2 and _mz_bos > 50:
 			var eski := _mz_list.duplicate()
 			_mz_list.clear()
@@ -819,9 +805,36 @@ static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> flo
 					_mz_ids[(e[1] as Object).get_instance_id()] = _mz_list.size()
 					_mz_list.append(e)
 					_mz_dizinle(_mz_list.size() - 1)
-		mz_say[3] += Time.get_ticks_usec() - t_l
-		if OS.get_environment("AYAK34PROF") == "1":
-			print("MZ_LISTE us=%d liste=%d bos=%d buyuk=%d" % [Time.get_ticks_usec() - t_l, _mz_list.size(), _mz_bos, _mz_buyuk.size()])
+	var us := Time.get_ticks_usec() - t_l
+	mz_say[3] += us
+	if OS.get_environment("AYAK34PROF") == "1":
+		print("MZ_LISTE us=%d liste=%d bos=%d buyuk=%d kalan=%d" % [us, _mz_list.size(), _mz_bos, _mz_buyuk.size(), _mz_yigin.size()])
+
+
+static func mesh_floor_y(ctx: Node3D, p: Vector3, up := 0.6, down := 1.2) -> float:
+	if ctx == null or not ctx.is_inside_tree():
+		return NAN
+	var tree := ctx.get_tree()
+	var sc: Node = tree.current_scene if tree.current_scene else tree.root
+	var now := Time.get_ticks_msec()
+	if sc != _mz_sc:
+		_mz_sc = sc
+		_mz_list.clear()
+		_mz_ids.clear()
+		_mz_idx.clear()
+		_mz_idx_b.clear()
+		_mz_buyuk.clear()
+		_mz_bos = 0
+		_mz_t = now
+		_mz_yigin = [sc]
+		_mz_gorulen = {}
+		_mz_tara(1 << 30)          # sahnenin ilk listesi (açılışta, perde arkasında) tek seferde
+	elif _mz_yigin.is_empty() and now - _mz_t > 10000:
+		_mz_t = now
+		_mz_yigin = [sc]
+		_mz_gorulen = {}
+	if not _mz_yigin.is_empty() and Engine.get_process_frames() != _mz_kare:
+		_mz_tara(_MZ_DILIM)
 	var best := NAN
 	var lo := p.y - down
 	var hi := p.y + up

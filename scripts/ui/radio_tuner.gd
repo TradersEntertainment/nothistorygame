@@ -15,6 +15,7 @@ var _t := 0.0
 
 
 func _init() -> void:
+	add_to_group("is_olcer")      # telsizde konuşma sürerken E basılı tutulur: o basış altyazıyı geçmesin (tus_sahibi.gd)
 	custom_minimum_size = Vector2(520, 206)
 	size = custom_minimum_size
 	mouse_filter = Control.MOUSE_FILTER_IGNORE

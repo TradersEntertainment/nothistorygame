@@ -22,7 +22,10 @@ const SCENES := {
 		["SPK_HUNGARIAN", "EV_ENVOY_1"], ["SPK_SARUCA", "EV_ENVOY_2"], ["SPK_HUNGARIAN", "EV_ENVOY_3"],
 		["SPK_SARUCA", "EV_ENVOY_4"], ["SPK_URBAN", "EV_ENVOY_5"], ["SPK_HUNGARIAN", "EV_ENVOY_6"], ["SPK_TOLGA", "EV_ENVOY_7"]]},
 }
+## Yalnız Tolga oynanırken açık olanlar (Player._update_focus)
+const YALNIZ_TOLGA := ["ev:council", "npc:calligrapher"]
 static var _playing := false
+static var _sahne_hud: WeakRef      # süren sahnenin arayüzü: bölüm değişince kilit kendiliğinden düşer
 
 
 ## Kalabalık: sahnenin yerine göre (Bizans, Galata, ordugâh) konuşan ve replik havuzu.
@@ -101,6 +104,8 @@ static func interact(id: String, hud: Hud) -> void:
 			return
 		var st: Dictionary = GameState.flags.get("npc_talk", {})
 		var i: int = int(st.get(prefix, 0))
+		if who == "kid" and not hud.tolga_wears_fez() and i % n + 1 == (1 if prefix == "NPC_KID_THANKS" else 2):
+			i += 1          # başta fes yokken "Kırmızı şapkan güzelmiş" denmez: sıradaki söz
 		hud.bark(spk, "%s_%d" % [prefix, i % n + 1], 4.5)
 		st[prefix] = i + 1
 		GameState.flags["npc_talk"] = st
@@ -140,10 +145,18 @@ static func _focus_point(hud: Hud) -> Vector3:
 	return Vector3.ZERO
 
 
+static func _oyuncu_tolga(hud: Hud) -> bool:
+	var pl := hud.get_tree().get_first_node_in_group("player") as Player
+	return pl == null or pl.hand_style == "tolga"
+
+
 static func _play_scene(ev: String, hud: Hud) -> void:
-	if _playing:
+	# Sahne sürerken bölüm değişirse döngü yarıda kalıyor, kilit oyun kapanana dek açık kalıp sonraki sahneleri susturuyordu
+	if _playing and _sahne_hud != null and _sahne_hud.get_ref() != null and (_sahne_hud.get_ref() as Node).is_inside_tree():
 		return
 	_playing = true
+	_sahne_hud = weakref(hud)
+	var tolga: bool = _oyuncu_tolga(hud)
 	var sc: Dictionary = SCENES[ev]
 	var tree := hud.get_tree()
 	var people := {}
@@ -153,19 +166,26 @@ static func _play_scene(ev: String, hud: Hud) -> void:
 	for line in sc["lines"]:
 		var spk: String = line[0]
 		var key: String = line[1]
+		if spk == "SPK_TOLGA" and not tolga:
+			continue
 		var secs := clampf(TranslationServer.translate(key).length() * 0.055 + 1.2, 2.4, 6.5)
 		var vs := hud.voice_stream(key)
 		if vs:
 			secs = maxf(secs, GameState.voice_len(vs) + 0.4)
 		if GameState.autotest:
 			secs = 0.05
-		var who: Person = people.get(spk)
+		var kisi = people.get(spk)
+		var who: Person = kisi if is_instance_valid(kisi) else null
 		if who:
 			who.talking = true
 		hud.bark(spk, key, secs)
-		await tree.create_timer(secs).timeout
+		await tree.create_timer(secs, false).timeout      # duraklatma menüsünde sahne ilerlemez
 		if is_instance_valid(who):
 			who.talking = false
+		if not is_instance_valid(hud) or not hud.is_inside_tree():
+			if _sahne_hud == null or _sahne_hud.get_ref() == null or _sahne_hud.get_ref() == hud:
+				_playing = false
+			return
 	GameState.flags[sc["flag"]] = true
 	_playing = false
 

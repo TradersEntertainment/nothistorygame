@@ -59,7 +59,7 @@ func _process(delta: float) -> void:
 				GameState.flags["cat_returned"] = true
 				var hud := get_tree().get_first_node_in_group("hud") as Hud
 				if hud:
-					hud.bark("SPK_KID", "NPC_KID_THANKS_1", 4.5)
+					hud.bark("SPK_KID", "NPC_KID_THANKS_1" if hud.tolga_wears_fez() else "NPC_KID_THANKS_2", 4.5)      # fessizken şapka sözü yok
 				if _owner_node.has_method("emote"):
 					_owner_node.emote("cheer")
 		"home":

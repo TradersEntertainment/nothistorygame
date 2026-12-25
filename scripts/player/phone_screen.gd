@@ -19,6 +19,7 @@ var _poll := 0.0
 var _torch_t := 0.0
 var _place := ""
 var _time := ""
+var _yil := 1453
 var _past := true
 var _note := ""
 var _msg_i := 0
@@ -57,15 +58,29 @@ func _ready() -> void:
 func _read_place() -> void:
 	var sc := get_tree().current_scene if is_inside_tree() else null
 	var f := sc.scene_file_path.get_file().get_basename() if sc else ""
-	var key := "UI_CH%s_SUB" % f.trim_prefix("chapter").to_upper()
-	var s := tr(key) if f.begins_with("chapter") else ""
-	if s == key:
+	var ad := f.trim_prefix("chapter").to_upper()
+	var br = sc.get("branch") if sc else null
+	match f:      # kartı dallı ya da adı ayrı olan bölümler (yer satırı boş kalıyordu)
+		"chapter4":
+			ad = "4_SUB_4B" if br is String and br == "4b" else "4_SUB_4A"
+		"chapter6":
+			ad = "6B" if br is String and br == "6b" else "6A"
+		"chapter10":
+			ad = "10O"
+		"interlude_edirne":
+			ad = "17E"
+	var key := "UI_CH" + ad + ("" if "_SUB" in ad else "_SUB")
+	var s := str(sc.get_meta("telefon_yer", tr(key))) if sc else ""      # bölüm yeri kendisi de verebilir (15: 1977 sokağı)
+	if s == key or f == "chapter15" and not sc.has_meta("telefon_yer"):
 		s = ""
+	# Yıl bölüm kartından: 1444, 1452, 1977'de de "1453" yazıyordu
+	var yy := RegEx.create_from_string("\\b(1[0-9]{3}|2[0-9]{3})\\b").search(s)
+	_yil = int(yy.get_string()) if yy else (2026 if f in ["chapter0", "chapter1", "chapter15"] else 1453)
+	_past = _yil != 2026
 	_place = s.get_slice(" · ", 1) if " · " in s else s
-	_past = not f in ["chapter0", "chapter1"]
 	var rx := RegEx.create_from_string("\\d\\d:\\d\\d")
 	var mt := rx.search(_place)
-	_time = mt.get_string() if mt else ("1453" if _past else "--:--")
+	_time = mt.get_string() if mt else (str(_yil) if _past else "--:--")
 
 
 func _objective() -> String:
@@ -175,7 +190,7 @@ func _draw() -> void:
 			_rect(m, Vector2(58, 74), Vector2(4, 10), Color("e04040"))
 			_label(root, _place, 16, Color("1b1e26"), Vector2(12, top + 202), W - 24)
 			if _past:
-				_label(root, tr("UI_PHONE_GPS"), 13, Color("7a8090"), Vector2(12, top + 244), W - 24)
+				_label(root, tr("UI_PHONE_GPS").replace("571", str(2026 - _yil)), 13, Color("7a8090"), Vector2(12, top + 244), W - 24)
 		"notes":
 			_label(root, tr("UI_PHONE_NOTES"), 20, Color("1b1e26"), Vector2(12, top))
 			_rect(root, Vector2(10, top + 26), Vector2(W - 20, body_h - 30), Color("fff6c8"))

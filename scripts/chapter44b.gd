@@ -1809,6 +1809,7 @@ func _toggle_light() -> void:
 				return
 			light_on = true
 			player.hold_now("lighter")
+			player.cakmak_yak(LIGHTER_ON, false)
 			_lighter_t = LIGHTER_ON
 			_lighter_l.visible = true
 			_fill.visible = true

@@ -32,7 +32,8 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 	for i in specs.size():
 		list.append(WaveRunner._enter(scene, player, melee, specs[i], wopt, skill, i))
 	player.face(list[0].global_position + Vector3(0, 1.5, 0))
-	hud.set_objective(TranslationServer.translate("UI_OBJ_DUEL") % list.size())
+	var hedef: String = TranslationServer.translate("UI_OBJ_DUEL") % list.size()
+	hud.set_objective(hedef)
 	duel.start(player, list, p_blade)
 	if list.size() > 1 or not list[0].path.is_empty():
 		Audio.sfx("war_cry", -4.0, randf_range(0.95, 1.05))
@@ -58,12 +59,19 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 		st["won"] = w
 		st["lost"] = not w)
 	var t := 0.0
-	while duel.active and t < limit:
+	var son_kalan := -1
+	# Son rakip düştüyse (bitirici kamerası, zafer anı) süre kazanılmış düelloyu kaybettirmez; duel.active kısa sürede kapanır
+	while duel.active and (t < limit or duel.killcam or (duel.alive_enemies().is_empty() and duel.reserve <= 0)):
 		await scene.get_tree().process_frame
 		if WaveRunner.gone(scene):
 			return {"won": false, "hits_taken": 0, "parries": 0, "kills": 0, "time": t, "thrown": 0}
 		if not scene.get_tree().paused:         # duraklatma menüsü süreyi dondurur (eskiden dolup düello kaybettirirdi)
 			t += scene.get_process_delta_time()
+		# Süre sınırı hiç söylenmiyordu: ayaktaki oyuncu birden "düştüm" diyordu. Son 20 sn hedefte sayılır
+		var kalan := ceili(limit - t)
+		if kalan != son_kalan and kalan <= 20 and kalan >= 0:
+			son_kalan = kalan
+			hud.set_objective("%s · ⏱ %d" % [hedef, kalan])
 	var won: bool = st["won"]
 	var leaving: Array = []
 	if st["lost"]:
@@ -91,7 +99,7 @@ static func fight(scene: Node3D, hud: Hud, player: Player, specs: Array, p_blade
 		print("STORYDUEL won=%s kills=%d parries=%d hits_taken=%d t=%.1f allies=%d+%d thrown=%d" % [won, duel.kills, duel.parries,
 			duel.hits_taken, t, melee.rallied_allies, melee.fresh_allies, duel.thrown_off])
 	var res := {"won": won, "hits_taken": duel.hits_taken, "parries": duel.parries, "kills": duel.kills, "time": t,
-		"thrown": duel.thrown_off}
+		"thrown": duel.thrown_off, "timeout": not won and not st["lost"]}      # timeout: süre doldu, oyuncu ayakta
 	await scene.get_tree().create_timer(1.2, false).timeout
 	if WaveRunner.gone(scene):
 		return res

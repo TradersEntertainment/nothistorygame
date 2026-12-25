@@ -300,7 +300,7 @@ func _on_died(d: Duelist) -> void:
 		GameState.combat_add("kills")
 		if not d._falling:
 			_say_msg(tr("UI_DUEL_DOWN"), Color("ffd070"))
-	_streak_kill()
+		_streak_kill()
 	if alive_enemies().is_empty() and reserve <= 0:
 		# Bitirici kamerası bitmeden zafer akışı başlamaz (bölüm kamerayı devralmasın)
 		while killcam and active and is_inside_tree():
@@ -403,13 +403,13 @@ func _input(event: InputEvent) -> void:
 			or event.is_action_pressed("sword_finish")):
 		get_viewport().set_input_as_handled()
 		return
-	if event.is_action_pressed("sword_attack"):
+	if GameState.yeni_basis(event, "sword_attack"):
 		if pstate == P.IDLE and not blocking:
 			attack(aim)
 		else:
 			_kuyruk = KUYRUK
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("sword_block"):
+	elif GameState.yeni_basis(event, "sword_block"):
 		_block_t0 = _now
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("sword_kick"):
@@ -688,7 +688,7 @@ func _resolve_player_swing() -> void:
 		Duel.blood(get_tree().current_scene as Node3D, _chest(e), to.normalized(), 0.8)
 	match r:
 		"blocked":
-			_say_msg(tr("UI_DUEL_BLOCKED"), Color("cfdcff"))
+			_say_msg(GameState.pad_text(tr("UI_DUEL_BLOCKED")), Color("cfdcff"))
 			pstate = P.STAGGER
 			_pt = 0.0
 			player.shake(0.15)

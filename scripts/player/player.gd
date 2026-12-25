@@ -19,6 +19,10 @@ const ShadowBody := preload("res://scripts/player/shadow_body.gd")
 
 var frozen := false:
 	set(v):
+		# Kendine bakış sürerken oyuncu donuk kalır; bölümün o sırada istediği saklanır, bakış bitince uygulanır
+		# (eskiden bakış bitince eski değer yazılıyor, bu arada başlayan sahnede oyuncu serbest kalıyordu)
+		_don_istek = v
+		v = v or _outfit_busy
 		var was := frozen
 		frozen = v
 		if v and traversal:
@@ -51,7 +55,12 @@ var pinned := false
 var combat := false
 var lock_target: Node3D
 ## Merdivende: tutunulan merdiven ve üzerindeki yükseklik (m)
-var ladder: Ladder
+var ladder: Ladder = null:
+	set(v):
+		# Merdivenden düşen ya da bırakan yarım saniye yeniden tutunmaz (41O'da torba düşürüyor, W basılı olduğu için tırmanış sürüyordu)
+		if v == null and ladder != null:
+			_ladder_cool = maxf(_ladder_cool, 0.5)
+		ladder = v
 var _ladder_t := 0.0
 var _ladder_cool := 0.0
 ## Merdivende yana sarkma (A/D, -1 sol … 1 sağ, metre): kaynar yağ ve taş merdivenin ortasından iner
@@ -124,6 +133,7 @@ var _hp_bar: Control
 ## Kendine bakış: fes/kaftan değişince ya da V tuşuyla kısa bir üçüncü şahıs çekimi (yalnızca Tolga)
 var outfit_enabled := true
 var _outfit_busy := false
+var _don_istek := false
 var _outfit_pending := false
 var _last_fez := -1
 var _last_kaftan := -1
@@ -151,6 +161,7 @@ const ZIPLA_TAMPON := 0.1
 var _hava_t := 0.0
 var _zipladi := false
 var _zipla_tampon := 0.0
+var ritim_tusu := false          # bölüm Space'i kendi ritmine aldı: zıplama kapalı
 
 
 func _ready() -> void:
@@ -274,9 +285,22 @@ func _kare_adim(_delta: float) -> void:
 		_outfit_pending = true
 	_last_fez = fez
 	_last_kaftan = kaftan
+	if _outfit_pending and acele():
+		_outfit_pending = false       # kaçışta birikip "KOŞ!" anında açılmasın
 	if _outfit_pending and not frozen and not _outfit_busy:
 		_outfit_pending = false
 		outfit_view()
+
+
+## Kaçış, dövüş ya da süreli an: oyuncuyu donduran bakışlar (V, H'den sonraki bakış, selfie) o sırada açılmaz, açıksa
+## kesilir. 2'nin koşusunda bakış 2,6-3,2 sn sürüyor, kadırga ilerleyip oyuncuyu yakalıyordu.
+func acele() -> bool:
+	if combat or is_down or floating or pinned or ladder != null or move_mode == "script" or (traversal != null and traversal.state != ""):
+		return true
+	if not is_inside_tree():
+		return false
+	var h := get_tree().get_first_node_in_group("hud") as Hud
+	return h != null and h.sureli_an()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -284,7 +308,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if event.is_action_pressed("outfit") and not frozen and hand_style == "tolga" and not _outfit_busy:
-		outfit_view(3.2)
+		if outfit_enabled:
+			outfit_view(3.2)
 		get_viewport().set_input_as_handled()
 		return
 	if frozen:
@@ -302,15 +327,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera.rotation.x = clampf(camera.rotation.x - inv * event.relative.y * MOUSE_SENS * float(GameState.settings["mouse"]), deg_to_rad(-85), deg_to_rad(85))
 	elif event.is_action_pressed("interact") and focus_id != "" and not is_down:      # yerdeyken etkileşim yok
 		if powers:
-			powers.before_interact(focus_id)
+			# Söz sürerken E sözü geçer: bölüm etkileşimi reddetse bile Zaman Perdesi düşüyordu
+			var hk := get_tree().get_first_node_in_group("hud") as Hud
+			if hk == null or not (hk.line_open or hk.chain_busy()):
+				powers.before_interact(focus_id)
 		hand_gesture("reach")
 		if focus_id.begins_with("mg:"):
 			_start_minigame(focus_id.trim_prefix("mg:"))
 		elif focus_id.begins_with("npc:") or focus_id.begins_with("ev:"):
 			SideEvents.interact(focus_id, get_tree().get_first_node_in_group("hud") as Hud)
 		else:
+			_etk_kare = Engine.get_process_frames()
 			interacted.emit(focus_id)
 		get_viewport().set_input_as_handled()
+
+
+## Etkileşimi başlatan basış aynı karede, onun açtığı işin tuşu da sayılmasın (31o: hasırı seren E hasırı hemen sabitliyordu).
+## `interacted` ile açılan bir işi yoklayarak dinleyen bölüm Input.is_action_just_pressed("interact") yerine bunu sorar.
+var _etk_kare := -1
+
+
+func e_taze() -> bool:
+	return Input.is_action_just_pressed("interact") and Engine.get_process_frames() != _etk_kare
 
 
 ## Sahnedeki LowPoly arazilerinden çarpışmasız olanları katılaştırır (dünyanın WorldWalk'u kendi arazilerini zaten
@@ -614,6 +652,12 @@ func _fizik_adim(delta: float) -> void:
 ## durur; koşarken ters yöne dönüşte hız biraz daha geç döner (takım elbiseli gövde hafifçe savrulur: ≈0,22 sn).
 ## Havada eskisi gibi (speed * 10/sn): zıplama menzili ve havada yön değiştirme aynı kalır. Tepe hız aynı.
 func _ivmelen(want: Vector3, speed: float, delta: float) -> void:
+	if speed <= 0.01 and is_on_floor():
+		# Yere serilen (ya da hızı sıfırlanan) oyuncu durur: adım hızla çarpıldığı için 0 kalıyor, koşarken düşen 13 m kayıyordu
+		var dur := Vector2(velocity.x, velocity.z).move_toward(Vector2.ZERO, WALK / 0.14 * delta)
+		velocity.x = dur.x
+		velocity.z = dur.y
+		return
 	if not is_on_floor() or speed <= 0.01:
 		velocity.x = move_toward(velocity.x, want.x, speed * delta * 10.0)
 		velocity.z = move_toward(velocity.z, want.z, speed * delta * 10.0)
@@ -638,6 +682,9 @@ func _zipla_iste(delta: float) -> bool:
 		_zipladi = false
 	else:
 		_hava_t += delta
+	if ritim_tusu or _ritimde():      # Space kürek, halat, çekiç ritminin: Tolga her çekişte zıplamasın
+		_zipla_tampon = 0.0
+		return false
 	if Input.is_action_just_pressed("jump"):
 		_zipla_tampon = ZIPLA_TAMPON
 	elif _zipla_tampon > 0.0:
@@ -655,6 +702,14 @@ func _zipla_iste(delta: float) -> bool:
 	_zipla_tampon = 0.0
 	_zipladi = true
 	return true
+
+
+## Ekranda ritim göstergesi (RowMeter) çalışıyor mu
+func _ritimde() -> bool:
+	for m in get_tree().get_nodes_in_group("ritim_olcer"):
+		if m.enabled:
+			return true
+	return false
 
 
 ## Kenardan c sn sonra zıplayınca: kenarda zıplanmış olsaydı o anda sahip olunacak dikey hız (JUMP − g·c). Yol,
@@ -778,13 +833,13 @@ func _ladder_hands_tick() -> void:
 	if not _ladder_hands and _both_r != Vector3.INF:
 		return            # bölüm iki eli başka yerde tutturuyor
 	_ladder_hands = true
-	var c := _ladder_t / Ladder.RUNG
+	var c := _ladder_t / ladder.aralik
 	var n := floori(c)
 	var f := c - float(n)
 	if _ladder_rung >= 0 and n != _ladder_rung:
 		Audio.step(step_voice if step_voice != "" else hand_style)
 	_ladder_rung = n
-	var k0 := float(n) + roundf((eye_height - 0.6) / Ladder.RUNG)
+	var k0 := float(n) + roundf((eye_height - 0.6) / ladder.aralik)
 	var mv := smoothstep(0.15, 0.8, f)
 	var hi := lerpf(k0, k0 + 2.0, mv)             # uzanan el
 	var lift := sin(mv * PI) * 0.08                # kalkan el merdivenden açılır
@@ -792,8 +847,8 @@ func _ladder_hands_tick() -> void:
 	var lk := hi if left_up else k0 + 1.0
 	var rk := k0 + 1.0 if left_up else hi
 	var lb := Basis.from_euler(Vector3(deg_to_rad(-ladder.tilt), 0, 0))
-	var lp := lb * Vector3(-0.22, 0.3 + lk * Ladder.RUNG + 0.025, 0.03 + (lift if left_up else 0.0))
-	var rp := lb * Vector3(0.22, 0.3 + rk * Ladder.RUNG + 0.025, 0.03 + (0.0 if left_up else lift))
+	var lp := lb * Vector3(-0.22, 0.3 + lk * ladder.aralik + 0.025, 0.03 + (lift if left_up else 0.0))
+	var rp := lb * Vector3(0.22, 0.3 + rk * ladder.aralik + 0.025, 0.03 + (0.0 if left_up else lift))
 	if not _ladder_stowed:
 		_ladder_stowed = true
 		stow_hands(true)
@@ -817,7 +872,7 @@ func _ladder_physics(delta: float) -> bool:
 	var fwd_in := Input.get_axis("move_back", "move_forward")
 	_ladder_cool = maxf(0.0, _ladder_cool - delta)
 	if ladder == null:
-		if fwd_in <= 0.3 or _ladder_cool > 0.0:
+		if fwd_in <= 0.3 or _ladder_cool > 0.0 or is_down:
 			return false
 		for n in get_tree().get_nodes_in_group("ladder"):
 			var l := n as Ladder
@@ -838,8 +893,11 @@ func _ladder_physics(delta: float) -> bool:
 			break
 		if ladder == null:
 			return false
-	if Input.is_action_just_pressed("jump"):
-		# Bırak: geriye küçük bir itiş
+	if is_down:
+		# Merdivende canı biten tutunup yığılır, kendine gelene dek bekler (ekran kararmışken tırmanmayı sürdürüyordu)
+		fwd_in = 0.0
+	elif Input.is_action_just_pressed("jump"):
+		# Bırak: geriye küçük bir itiş. Yarım saniye yeniden tutunmaz (W basılıysa ertesi karede yine tutunuyordu)
 		velocity = ladder.front_dir() * 2.0 + Vector3.UP * 1.5
 		ladder = null
 		return false
@@ -863,7 +921,7 @@ func _ladder_physics(delta: float) -> bool:
 		ladder = null
 		return false
 	_ladder_t = maxf(_ladder_t, 0.0)
-	var side_in := Input.get_axis("move_left", "move_right")
+	var side_in := Input.get_axis("move_left", "move_right") if not is_down else 0.0
 	ladder_side = move_toward(ladder_side, side_in * 0.55, delta * 3.5)
 	var right := ladder.global_transform.basis.x.normalized()
 	global_position = ladder.point_at(_ladder_t) + ladder.front_dir() * 0.42 + right * ladder_side
@@ -964,12 +1022,17 @@ func _dive_step(delta: float) -> void:
 			Vfx.dust(get_parent() as Node3D, global_position + Vector3(0, 0.05, 0), 0.45)
 
 
+var _sersem_tw: Tween
+
 ## Yüksekten düşünce kısa sendeleme: hız düşer, göz hizası bir an iner.
 func stagger(seconds: float) -> void:
 	_stagger = maxf(_stagger, seconds)
 	if GameState.autotest or not is_inside_tree():
 		return
+	if is_down:
+		return          # yerdeyken göz yerde kalır (aynı darbede sersemleme gözü ayakta boyuna çıkarıyordu)
 	var tw := create_tween()
+	_sersem_tw = tw
 	tw.tween_property(self, "eye_height", EYE - 0.45, 0.12).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "eye_height", EYE, 0.5).set_trans(Tween.TRANS_SINE)
 
@@ -1627,6 +1690,31 @@ func hold_now(id: String, sec := 0.0) -> void:
 				hold_default())
 
 
+## Eldeki ya da gösterilen çakmak yanar: alev ve küçük ışık (sahnede çakılan çakmak alevsizdi). isik: bölümün kendi ışığı yoksa
+func cakmak_yak(sn := 2.5, isik := true) -> void:
+	var m: Node3D = _held_model if _hand_shown and held_item() == "lighter" else null
+	var yer := Vector3(0, 0.15, 0)
+	var k := 1.0
+	if m == null and is_instance_valid(_prop_item) and String(_prop_item.get_meta("tur", "")) == "lighter":
+		m = _prop_item            # gösterilen eşya küçük ölçekte
+		yer = Vector3(0, 0.0275, 0)
+		k = 0.45
+	if m == null:
+		return
+	var yanan: Array[Node] = [Flame.tongue(m, yer, 0.07 * k, 0.17 * k, 2.0)]
+	if isik:
+		var l := OmniLight3D.new()
+		l.light_color = Color("ffb060")
+		l.light_energy = 1.5
+		l.omni_range = 3.0
+		m.add_child(l)
+		yanan.append(l)
+	Crowd.sonra(m, sn, func():
+		for n in yanan:
+			if is_instance_valid(n):
+				n.queue_free())
+
+
 ## Sahnenin verdiği eşya cebe döner, el oyuncunun seçtiği (ya da varsayılan) eşyayı tutar.
 func hold_default() -> void:
 	if GameState.bag.is_empty() or not _hand_shown:
@@ -1824,14 +1912,20 @@ var _istem := ""
 
 func _update_focus() -> void:
 	var id := ""
+	_odak_g = null
 	if not frozen and _ray.is_colliding():
 		var c := _ray.get_collider()
 		if c and c.has_meta("interact_id"):
 			id = c.get_meta("interact_id")
+			_odak_g = c
 	if id == "" and not frozen and zone_focus == "":
 		id = _yakin_odak()
 	if not frozen and zone_focus != "":
 		id = zone_focus
+		_odak_g = null
+	# Tolga'ya ait yan içerik (konseyde sigortacı, hattatın "T-O-L-G-A" dersi) Nihat ya da Hikmet oynanırken açılmaz
+	if hand_style != "tolga" and id in SideEvents.YALNIZ_TOLGA:
+		id = ""
 	if id == "npc:crowd":
 		var h := get_tree().get_first_node_in_group("hud") as Hud
 		if h and h.yabanci_susar():
@@ -1889,7 +1983,16 @@ func _yakin_odak() -> String:
 	var engel := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(goz, nokta, 1, [get_rid()]))
 	if not engel.is_empty() and (engel["position"] as Vector3).distance_to(nokta) > 0.12 and engel["collider"] != c:
 		return ""
+	_odak_g = c
 	return id
+
+
+var _odak_g: Object = null
+
+
+## Odaktaki etkileşim kutusu (yoksa null; bölgeyle gelen odakta kutu yoktur)
+func odak_govde() -> Node3D:
+	return _odak_g as Node3D if is_instance_valid(_odak_g) else null
 
 
 func horizontal_speed() -> float:
@@ -1941,9 +2044,12 @@ func down() -> void:
 	downed.emit()
 	Audio.stinger("heart")
 	var hud := get_tree().get_first_node_in_group("hud")
+	if _sersem_tw:
+		_sersem_tw.kill()
 	if not GameState.autotest and is_inside_tree():
 		var tw := create_tween()
-		tw.tween_property(self, "eye_height", 0.45, 0.35).set_ease(Tween.EASE_IN)
+		# Merdivende yere inmez: basamağa yığılır
+		tw.tween_property(self, "eye_height", 0.45 if ladder == null else EYE - 0.4, 0.35).set_ease(Tween.EASE_IN)
 	if hud and hud.has_method("fade_to"):
 		await hud.fade_to(0.85, 0.5, Color(0.25, 0.0, 0.0))
 	if hud and hud.has_method("bark"):
@@ -2164,13 +2270,25 @@ func _build_scanner_model() -> void:
 
 
 ## Tarayıcı ekranı: 0 (iz yok, sönük) .. 1 (iz çok yakın, parlak ve kırmızıya döner).
+var _tarayici_mat: StandardMaterial3D
+var _kirmizi_mat: StandardMaterial3D
+
+
 func set_scanner(v: float) -> void:
 	if scanner_screen == null:
 		return
 	var c := Color("3aff9a").lerp(Color("ff5a4a"), clampf(v, 0.0, 1.0))
 	var pulse := 0.6 + v * 3.0 * (0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.001 * (3.0 + v * 14.0)))
-	scanner_screen.material_override = Props.mat(c, pulse, false, "", false)
+	# Tek malzeme: her karede Props.mat istenince önbellekte dakikada binlerce malzeme birikiyordu
+	if _tarayici_mat == null:
+		_tarayici_mat = Props.mat(c, 1.0, false, "", false).duplicate()
+	_tarayici_mat.albedo_color = c
+	_tarayici_mat.emission = c
+	_tarayici_mat.emission_energy_multiplier = pulse
+	scanner_screen.material_override = _tarayici_mat
 
+
+var _goster_tw: Tween
 
 func show_remote(on: bool) -> void:
 	if on:
@@ -2178,6 +2296,9 @@ func show_remote(on: bool) -> void:
 	if on == _hand_shown:
 		return
 	_hand_shown = on
+	# Yarım kalan göster/gizle hareketi biter: eski gizleme sonradan bitip yeni çıkan eli görünmez yapıyordu
+	if _goster_tw and _goster_tw.is_running():
+		_goster_tw.kill()
 	if on and hand_style == "tolga":
 		_sync_remote()
 		_auto_hold.call_deferred()
@@ -2189,9 +2310,12 @@ func show_remote(on: bool) -> void:
 	hand.position = _hand_base + (Vector3(0, -0.4, 0) if on else Vector3.ZERO)
 	var tw := create_tween()
 	_hand_tween = tw
+	_goster_tw = tw
 	tw.tween_property(hand, "position", _hand_base + (Vector3.ZERO if on else Vector3(0, -0.4, 0)), 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if not on:
-		tw.tween_callback(func(): hand.visible = false)
+		tw.tween_callback(func():
+			if not _hand_shown:
+				hand.visible = false)
 
 
 ## Kırmızı düğmeye basılı tutma (0..1): başparmak iner, düğme parlar, el titrer.
@@ -2204,7 +2328,10 @@ func press_red(v: float) -> void:
 		rig.press(clampf(v * 4.0, 0.0, 1.0))
 	else:
 		_thumb.rotation_degrees.x = -lerpf(0.0, 18.0, clampf(v * 4.0, 0.0, 1.0))
-	_red_light.material_override = Props.mat(Color("ff3b30"), 1.5 + v * 6.0, false, "", false)
+	if _kirmizi_mat == null:
+		_kirmizi_mat = Props.mat(Color("ff3b30"), 1.5, false, "", false).duplicate()
+	_kirmizi_mat.emission_energy_multiplier = 1.5 + v * 6.0
+	_red_light.material_override = _kirmizi_mat
 	if v > 0.0:
 		hand.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * 0.002 * v
 
@@ -2272,11 +2399,10 @@ func kick(target: Vector3, power: float, on_hit: Callable) -> void:
 
 ## Tolga'nın kendine dışarıdan bakışı: yanına bir ikiz koyar, kamera önünde yay çizer, sonra geri döner.
 func outfit_view(seconds := 2.6) -> void:
-	if _outfit_busy or not is_inside_tree():
+	if _outfit_busy or not is_inside_tree() or acele():
 		return
 	_outfit_busy = true
-	var was_frozen := frozen
-	frozen = true
+	frozen = frozen      # donar; bölümün isteği _don_istek'te durur
 	var me := _me_person()
 	get_parent().add_child(me)
 	me.global_position = global_position
@@ -2312,14 +2438,18 @@ func outfit_view(seconds := 2.6) -> void:
 		var dir := fwd.rotated(Vector3.UP, a)
 		cam.global_position = center + dir * dist + Vector3(0, 0.3, 0)
 		cam.look_at(center + Vector3(0, 0.2, 0), Vector3.UP), -0.8, 0.8, seconds)
-	await tw.finished
-	camera.make_current()
+	# Bakarken kaçış başlarsa ya da bölüm sahneye geçerse bakış hemen biter
+	while tw.is_running() and not _don_istek and not acele():
+		await get_tree().process_frame
+	tw.kill()
+	if cam.current:
+		camera.make_current()
 	cam.queue_free()
 	me.queue_free()
 	if hud:
 		hud.set_cinematic(false)
-	frozen = was_frozen
 	_outfit_busy = false
+	frozen = _don_istek
 
 
 func _clearance(from: Vector3, dir: Vector3, max_d: float) -> float:
@@ -2446,6 +2576,7 @@ func show_prop(kind: String, hold := 2.4) -> void:
 	if not is_inside_tree() or camera == null:
 		return
 	var item := Node3D.new()
+	item.set_meta("tur", kind)
 	item.set_meta("transient", true)      # kendi kendine geri çekilip silinir (Hud._held_audit saymaz)
 	camera.add_child(item)
 	_prop_item = item
@@ -2959,11 +3090,10 @@ func _fov_to(mult: float, t: float) -> void:
 
 ## Selfie: Tolga arkasını döner, kamera kol mesafesinde; bakılan kişi Tolga'nın omzunun üstünden görünür.
 func selfie_shot(hud: Hud, who: String) -> void:
-	if _outfit_busy or not is_inside_tree() or GameState.autotest:
+	if _outfit_busy or not is_inside_tree() or GameState.autotest or acele():
 		return
 	_outfit_busy = true
-	var was_frozen := frozen
-	frozen = true
+	frozen = frozen
 	var fwd := -global_transform.basis.z
 	fwd.y = 0.0
 	fwd = fwd.normalized()
@@ -2994,8 +3124,8 @@ func selfie_shot(hud: Hud, who: String) -> void:
 	cam.queue_free()
 	me.queue_free()
 	hud.set_cinematic(false)
-	frozen = was_frozen
 	_outfit_busy = false
+	frozen = _don_istek
 
 
 # ---------------------------------------------------------------- elde eşya
@@ -3104,7 +3234,7 @@ func _item_input(event: InputEvent) -> bool:
 		if event.is_action_pressed("choice_%d" % k) and k <= n:
 			select_item(k if held != k else 0)
 			return true
-	if event.is_action_pressed("use_item"):
+	if GameState.yeni_basis(event, "use_item"):
 		_use_held()
 		return true
 	if event.is_action_pressed("hands_free"):
@@ -3432,22 +3562,13 @@ func _self_use(item: String, hud: Hud) -> void:
 		"selfie":
 			Audio.sfx("camera", -8.0)
 			hud.bark("SPK_TOLGA", key, 3.0)
-			await outfit_view(2.8)
+			if outfit_enabled:
+				await outfit_view(2.8)
 			return
 		"lighter":
 			Audio.sfx("fuse_burn", -16.0, 1.6)
 			hand_gesture("show")
-			var fl := Flame.tongue(_held_model, Vector3(0, 0.15, 0), 0.07, 0.17, 2.0)
-			var l := OmniLight3D.new()
-			l.light_color = Color("ffb060")
-			l.light_energy = 1.5
-			l.omni_range = 3.0
-			_held_model.add_child(l)
-			Crowd.sonra(_held_model, 2.5, func():
-				if is_instance_valid(fl):
-					fl.queue_free()
-				if is_instance_valid(l):
-					l.queue_free())
+			cakmak_yak(2.5)
 		"thermos", "cologne":
 			hand_gesture("mouth" if item == "thermos" else "rub")
 			Audio.sfx("tea_sip" if item == "thermos" else "splash", -10.0 if item == "thermos" else -18.0, 1.0 if item == "thermos" else 1.8)
@@ -3555,14 +3676,16 @@ func _start_minigame(id: String) -> void:
 			if (mg as MiniGameCauldron).duel:
 				if won:
 					GameState.bump_stat("kadri_duel_wins")
-				hud.bark("SPK_TOLGA", "MG_CAUL_T_DUEL_WIN" if won else "MG_CAUL_T_DUEL_LOSE", 3.5)
+				if hand_style == "tolga":        # Nihat oynarken Tolga'nın sesi gelmesin (o sırada aranıyor)
+					hud.bark("SPK_TOLGA", "MG_CAUL_T_DUEL_WIN" if won else "MG_CAUL_T_DUEL_LOSE", 3.5)
 		"archery":
 			GameState.bump_stat("archery_best", score, true)
 			hud.bark("SPK_HASAN", "MG_ARC_H_AFTER_WIN" if won else "MG_ARC_H_AFTER_LOSE", 4.0)
 		"haggle_wine", "haggle_double", "haggle_urban", "haggle_niko":
 			if won:
 				GameState.bump_stat("haggle_wins")
-			hud.bark("SPK_TOLGA", "MG_HAG_T_WIN" if won else "MG_HAG_T_LOSE", 3.0)
+			if hand_style == "tolga":
+				hud.bark("SPK_TOLGA", "MG_HAG_T_WIN" if won else "MG_HAG_T_LOSE", 3.0)
 		"mangala":
 			if won:
 				GameState.bump_stat("mangala_wins")
@@ -3573,7 +3696,7 @@ func _start_minigame(id: String) -> void:
 func _on_released() -> void:
 	if not is_inside_tree():
 		return
-	if seated or absf(eye_height - eye_rest) > 0.01:
+	if not pinned and (seated or absf(eye_height - eye_rest) > 0.01):      # kayıkta oturan ayağa kalkmaz (44B, 38O)
 		sit_view(false)
 	_unstick()
 	var hud := get_tree().get_first_node_in_group("hud") as Hud

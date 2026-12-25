@@ -1942,6 +1942,21 @@ func bug_report() -> void:
 		"bag: " + ", ".join(bag),
 		"recent lines: " + ", ".join(recent_lines),
 		"flags: " + JSON.stringify(flags),
+## Olay bu eylemin YENİ basışı mı. Kolun tetikleri eksendir: Godot, ölü bölgenin üstündeki her titremede yeniden
+## "basıldı" der; RT bırakılırken ikinci vuruş çıkıyor, LT oynadıkça karşılama penceresi yenileniyordu.
+var _basis_kare := {}
+func yeni_basis(event: InputEvent, eylem: String) -> bool:
+	if not event.is_action_pressed(eylem):
+		return false
+	if not (event is InputEventJoypadMotion):
+		return true
+	var kare := Engine.get_process_frames()
+	if not Input.is_action_just_pressed(eylem) or _basis_kare.get(eylem, -1) == kare:
+		return false
+	_basis_kare[eylem] = kare
+	return true
+
+
 		"settings: " + JSON.stringify(settings),
 	])
 	var f := FileAccess.open(dir + "/report.txt", FileAccess.WRITE)

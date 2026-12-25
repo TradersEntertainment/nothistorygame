@@ -63,7 +63,7 @@ static func _engel(k: Node) -> bool:
 	if Unclip.visible_body(k):
 		return true
 	if not k.has_meta("esya"):
-		return false
+		return _gizli_kati(k)
 	var i := int(k.get_meta("esya"))
 	if i == 0:
 		return true
@@ -71,9 +71,28 @@ static func _engel(k: Node) -> bool:
 	return o is Node3D and (o as Node3D).is_visible_in_tree()
 
 
+## Kendi kutusu gizli, yerinde gerçek modeli duran katı (Props.solid + `get_child(0).visible = false`: 8'in rafları, masalar,
+## varil yığınları): ajan rafların içinden dümdüz geçiyordu. Çok yüksek ya da çok uzun gizli kutu alan sınırıdır, sayılmaz
+static func _gizli_kati(k: Node) -> bool:
+	if k.has_meta("gizli_kati"):
+		return k.get_meta("gizli_kati")
+	var ok := false
+	if k is StaticBody3D and (k as Node3D).is_visible_in_tree():
+		var gizli := false
+		var kutu := Vector3.ZERO
+		for c in k.get_children():
+			if c is GeometryInstance3D and not (c as GeometryInstance3D).visible:
+				gizli = true
+			elif c is CollisionShape3D and (c as CollisionShape3D).shape is BoxShape3D:
+				kutu = ((c as CollisionShape3D).shape as BoxShape3D).size
+		ok = gizli and kutu.y > 0.45 and kutu.y <= 3.0 and maxf(kutu.x, kutu.z) <= 12.0
+	k.set_meta("gizli_kati", ok)
+	return ok
+
+
 ## Durulacak yer bir eşyanın içindeyse (35o: dülger kağnının kasasında duruyordu) hedefin çevresinde, aynı uzaklıkta en
 ## yakın boş yere kayar; boş yer yoksa eski yer
-static func _bos_yer(who: Node3D, target: Vector3, to: Vector3) -> Vector3:
+static func _bos_yer(who: Node3D, target: Vector3, to: Vector3, hepsi := false) -> Vector3:
 	var sk := PhysicsShapeQueryParameters3D.new()
 	var kap := CapsuleShape3D.new()
 	kap.radius = 0.28
@@ -90,7 +109,7 @@ static func _bos_yer(who: Node3D, target: Vector3, to: Vector3) -> Vector3:
 		var bos := true
 		for h: Dictionary in uzay.intersect_shape(sk, 6):
 			var c := h["collider"] as Node
-			if c is StaticBody3D and not str(c.name).begins_with("Interact") and _engel(c) and not who.is_ancestor_of(c):
+			if c is StaticBody3D and not str(c.name).begins_with("Interact") and (hepsi or _engel(c)) and not who.is_ancestor_of(c):
 				bos = false
 				break
 		if bos:
@@ -98,28 +117,45 @@ static func _bos_yer(who: Node3D, target: Vector3, to: Vector3) -> Vector3:
 	return to
 
 
-static func _dolas(who: Node3D, from: Vector3, to: Vector3, ground: Callable) -> Array[Vector3]:
+static func _dolas(who: Node3D, from: Vector3, to: Vector3, ground: Callable, hepsi := false) -> Array[Vector3]:
 	var duz: Array[Vector3] = [to]
 	var uz := Vector2(to.x - from.x, to.z - from.z).length()
 	if not _dolas43 or uz < 0.6 or uz > 25.0:
 		return duz
+	var yol := _dolas_ara(who, from, to, ground, hepsi, D_PAY, D_DUGUM)
+	if yol.is_empty():            # 8: raf 8 m uzun, ucu ilk ızgaranın dışında kalıyordu
+		yol = _dolas_ara(who, from, to, ground, hepsi, D_PAY * 2.8, D_DUGUM * 2)
+	return yol if not yol.is_empty() else duz
+
+
+## hepsi: oyuncunun yolu (walk_player): görünür görünmez her katı engeldir, çünkü oyuncuyu durdurur. Yol yoksa boş döner
+static func _dolas_ara(who: Node3D, from: Vector3, to: Vector3, ground: Callable, hepsi: bool, pay: float, dugum: int) -> Array[Vector3]:
+	var duz: Array[Vector3] = [to]
+	var uzay := who.get_world_3d().direct_space_state
 	var sk := PhysicsShapeQueryParameters3D.new()
 	var kap := CapsuleShape3D.new()
-	kap.radius = 0.24
+	kap.radius = 0.33 if hepsi else 0.24
 	kap.height = 1.1
 	sk.shape = kap
 	sk.collision_mask = 1
 	sk.collide_with_areas = false
+	var haric: Array[RID] = []
+	if who is CollisionObject3D:
+		haric.append((who as CollisionObject3D).get_rid())
 	var ac := func(x: float, z: float) -> bool:      # bu noktada durulur mu
 		var a := Vector2(x - from.x, z - from.z).length()
 		var b := Vector2(x - to.x, z - to.z).length()
 		if a < 0.45 or b < 0.45:
 			return true      # iki uç betiğin seçtiği yer
 		var y: float = float(ground.call(x, z)) if ground.is_valid() else lerpf(from.y, to.y, a / maxf(a + b, 0.01))
-		sk.transform = Transform3D(Basis(), Vector3(x, y + 0.4 + kap.height * 0.5, z))
-		for h: Dictionary in who.get_world_3d().direct_space_state.intersect_shape(sk, 6):
+		if hepsi:        # eğimli yerde zemin engel sanılmasın
+			var yr := uzay.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, y + 0.6, z), Vector3(x, y - 1.4, z), 1, haric))
+			if not yr.is_empty():
+				y = (yr["position"] as Vector3).y
+		sk.transform = Transform3D(Basis(), Vector3(x, y + 0.45 + kap.height * 0.5, z))
+		for h: Dictionary in uzay.intersect_shape(sk, 6):
 			var k: Object = h["collider"]
-			if k is StaticBody3D and not str((k as Node).name).begins_with("Interact") and _engel(k as Node) and not who.is_ancestor_of(k as Node):
+			if k is StaticBody3D and not str((k as Node).name).begins_with("Interact") and (hepsi or _engel(k as Node)) and not who.is_ancestor_of(k as Node):
 				return false
 		return true
 	var gor := func(p: Vector3, q: Vector3) -> bool:      # p'den q'ya düz yol açık mı
@@ -131,10 +167,10 @@ static func _dolas(who: Node3D, from: Vector3, to: Vector3, ground: Callable) ->
 		return true
 	if gor.call(from, to):
 		return duz
-	var x0 := minf(from.x, to.x) - D_PAY
-	var z0 := minf(from.z, to.z) - D_PAY
-	var nx := ceili((maxf(from.x, to.x) + D_PAY - x0) / D_HUCRE)
-	var nz := ceili((maxf(from.z, to.z) + D_PAY - z0) / D_HUCRE)
+	var x0 := minf(from.x, to.x) - pay
+	var z0 := minf(from.z, to.z) - pay
+	var nx := ceili((maxf(from.x, to.x) + pay - x0) / D_HUCRE)
+	var nz := ceili((maxf(from.z, to.z) + pay - z0) / D_HUCRE)
 	var ilk := Vector2i(roundi((from.x - x0) / D_HUCRE), roundi((from.z - z0) / D_HUCRE))
 	var son := Vector2i(roundi((to.x - x0) / D_HUCRE), roundi((to.z - z0) / D_HUCRE))
 	var g := {ilk: 0.0}
@@ -143,7 +179,7 @@ static func _dolas(who: Node3D, from: Vector3, to: Vector3, ground: Callable) ->
 	var acik := {}
 	var sira: Array[Vector2i] = [ilk]
 	var say := 0
-	while not sira.is_empty() and say < D_DUGUM:
+	while not sira.is_empty() and say < dugum:
 		say += 1
 		var en := 0
 		var en_f := INF
@@ -173,7 +209,7 @@ static func _dolas(who: Node3D, from: Vector3, to: Vector3, ground: Callable) ->
 					g[v] = c
 					ata[v] = u
 	if not ata.has(son):
-		return duz
+		return []
 	var iz: Array[Vector3] = [to]
 	var k: Vector2i = ata[son]
 	while k != ilk:
@@ -253,7 +289,8 @@ static func player_arm(player: Player, left := false) -> Vector3:
 	return player.camera.global_transform * Vector3(-0.3 if left else 0.3, -0.45, -0.15)
 
 
-## Oyuncu kendi ayağıyla (fizikle, duvarlara takılarak) bir noktaya yürür: target'ın stop metre önünde durur ve
+## Oyuncu kendi ayağıyla (fizikle) bir noktaya yürür; aradaki tezgâh, masa, yığın dolaşılır (10Z: tezgâha dayanıp 3 sn
+## yerinde yürüyor, kazanı 3 m öteden karıştırıyordu), takılırsa beklemeden durur. Target'ın stop metre önünde durur ve
 ## look'a döner. Sahne bir şeyi "Tolga yapar" diyorsa (çatlağa bant, namluya barut, fitile çakmak) 5 m öteden
 ## yapılmasın (Bölüm 4'teki chapter4._walk_to'nun ortak hâli). En çok max_t sn sürer; otomatik testte ışınlanır.
 static func walk_player(player: Player, target: Vector3, stop := 0.9, look := Vector3.INF, max_t := 6.0) -> void:
@@ -268,21 +305,45 @@ static func walk_player(player: Player, target: Vector3, stop := 0.9, look := Ve
 		player.global_position = Vector3(to.x, pp.y, to.z)
 		player.face(lk)
 		return
-	player.face(Vector3(to.x, pp.y + 1.5, to.z))
+	if stop > 0.3:
+		to = _bos_yer(player, target, to, true)
+	var yol := _dolas(player, pp, to, Callable(), true)
+	player.face(Vector3(yol[0].x, pp.y + 1.5, yol[0].z))
+	if yol.size() > 1:
+		var uzun := 0.0
+		var bas := pp
+		for p: Vector3 in yol:
+			uzun += Vector2(p.x - bas.x, p.z - bas.z).length()
+			bas = p
+		max_t = maxf(max_t, uzun / Player.WALK + 1.2)
 	var mode := player.move_mode
 	var was_frozen := player.frozen
 	player.move_mode = "script"
 	player.frozen = false
 	var t := 0.0
 	var tree := player.get_tree()
+	var i := 0
+	var takili := 0.0
 	while t < max_t and is_instance_valid(player):
-		var d := Vector3(to.x - player.global_position.x, 0.0, to.z - player.global_position.z)
+		var d := Vector3(yol[i].x - player.global_position.x, 0.0, yol[i].z - player.global_position.z)
 		if d.length() < 0.25:
-			break
+			i += 1
+			if i >= yol.size():
+				break
+			continue
 		player.script_velocity = d.normalized() * Player.WALK
+		var onceki := player.global_position
 		await tree.physics_frame
-		if not tree.paused:
-			t += player.get_physics_process_delta_time()
+		if tree.paused or not is_instance_valid(player):
+			continue
+		var dt := player.get_physics_process_delta_time()
+		t += dt
+		if i > 0:                 # köşeyi dönerken baş da döner
+			player.rotation.y = lerp_angle(player.rotation.y, atan2(-d.x, -d.z), 1.0 - exp(-7.0 * dt))
+		var gitti := Vector2(player.global_position.x - onceki.x, player.global_position.z - onceki.z).length()
+		takili = takili + dt if gitti < Player.WALK * dt * 0.15 else 0.0
+		if takili > 0.35:
+			break                 # bir şeye dayandı: yerinde yürümesin
 	if is_instance_valid(player):
 		player.script_velocity = Vector3.ZERO
 		player.move_mode = mode

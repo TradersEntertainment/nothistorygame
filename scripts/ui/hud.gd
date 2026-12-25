@@ -157,7 +157,56 @@ var _unpaused_frame := -1
 
 
 func _pressed(action: String) -> bool:
-	return Input.is_action_just_pressed(action) and Engine.get_process_frames() != _unpaused_frame
+	var ok := Input.is_action_just_pressed(action) and Engine.get_process_frames() != _unpaused_frame
+	if ok and action == "advance":
+		tus.gecti()      # konuşmayı geçen basış (ve hemen ardındaki) etkileşim başlatmaz
+	return ok
+
+
+## E / Space / sol tık şu an konuşmanın mı işin mi (tus_sahibi.gd'nin başındaki açıklama)
+const TUS := preload("res://scripts/ui/tus_sahibi.gd")
+var tus := TUS.new(self)
+## Bölüm, ekranda istem göstermeden konuşma sürerken E ile iş yaptırıyorsa açar (E o sürede altyazıyı geçmez)
+var konusurken_is := false
+## Kart ya da daktilo yazısı bir basış bekliyor: o basış arkadaki işi başlatmaz
+var kart_bekliyor := false
+var _ipucu_sayfa := ""
+
+
+## Kaçış çubuğu, tuş uyarısı ya da ritim göstergesi ekranda: oyuncuyu donduran bakışlar (Player.acele) o sırada açılmaz
+func sureli_an() -> bool:
+	if _qte.visible or (_chase_box.visible and _chase_kacis):
+		return true
+	for m in get_tree().get_nodes_in_group("ritim_olcer"):
+		if m.enabled:
+			return true
+	return false
+
+
+func mini_oyun_acik() -> bool:
+	for c in get_children():
+		if c is MiniGame and not c.is_queued_for_deletion():
+			return true
+	return false
+
+
+## Altyazının köşesindeki "E / Boşluk / Tık: devam": o an işin olan tuş yazılmaz
+func _devam_yazisi() -> String:
+	var t := GameState.tr_pad("UI_CONTINUE")
+	if GameState.pad:
+		return t.replace("A:", "X:") if tus.bosluk == TUS.IS and tus.e != TUS.IS else t
+	var p := t.split(" / ")
+	if p.size() == 3:
+		if tus.bosluk == TUS.IS:
+			p.remove_at(1)
+		if tus.e == TUS.IS:
+			p.remove_at(0)
+	return " / ".join(p)
+
+
+func devam_yenile() -> void:
+	if _sub_hint != null and _sub_hint.text != "":
+		_sub_hint.text = _devam_yazisi() + _ipucu_sayfa
 
 
 func _ready() -> void:
@@ -716,6 +765,7 @@ func map_ready() -> bool:
 
 ## Harita açıkken HUD sahneyle birlikte giderse (bölüm değişimi) bekleyen open_world_map hiç sürmez: duraklatma kalkmalı
 func _exit_tree() -> void:
+	tus.birak()
 	if _world_map != null and is_inside_tree():
 		get_tree().paused = false
 		Audio.hold(false)
@@ -1024,9 +1074,11 @@ func _istem_tick(delta: float) -> void:
 		if _istem_son == "" or _prompt.text == "":
 			_istem_t = 0.0
 		_istem_son = _prompt.text
-	var var_mi := _prompt.text != ""
+	# E konuşmayı geçiyorken "[E] ..." istemi saklanır: tek tuşa ekranda iki ayrı anlam yazılmasın
+	var sus: bool = tus.e == TUS.KONUSMA and tus._e_var(_istem_ham)
+	var var_mi := _prompt.text != "" and not sus
 	_istem_t = move_toward(_istem_t, 1.0 if var_mi else 0.0, delta * 9.0)
-	_prompt.self_modulate.a = 0.0 if _istem_tuslu and var_mi else _istem_t
+	_prompt.self_modulate.a = 0.0 if (_istem_tuslu and var_mi) or sus else _istem_t
 	_istem_zemin.visible = var_mi and _prompt.visible
 	if _istem_zemin.visible:
 		_istem_zemin.queue_redraw()
@@ -1089,7 +1141,9 @@ var _fez_before_cine := false
 func _process(delta: float) -> void:
 	if _crosshair == null:
 		return
-	var gizle := line_open or GameState.shots_dir != "" or GameState.dialog_shots_dir != ""
+	tus.adim()
+	# Konuşurken yapılan işte (istem ekranda) nişangâh kalır: oyuncu neye bastığını görsün
+	var gizle: bool = (line_open and tus.e != TUS.IS) or GameState.shots_dir != "" or GameState.dialog_shots_dir != ""
 	_crosshair.modulate.a = move_toward(_crosshair.modulate.a, 0.0 if gizle else 1.0, delta * 6.0)
 	_istem_tick(delta)
 	_mini_bekle()
@@ -1201,6 +1255,7 @@ func _chase_ciz() -> void:
 ## Kovalayanın yakınlığı: 0 (uzak) .. 1 (yakaladı)
 var _music_before_chase := ""
 var chase_music := "chase"   # bölüm değiştirebilir (13: geri sayım, 16: tavuk)
+var _chase_kacis := false     # çubuk kovalama/süre mi (true), kaynak mı (nefes, merak)
 
 
 ## chase = false: kovalama değil, bir kaynak çubuğu (ör. nefes): müzik değişmez, dolu çubuk iyi (açık mavi),
@@ -1214,6 +1269,7 @@ func set_chase(label_text: String, v: float, chase := true, music := true) -> vo
 	elif label_text == "" and _chase_box.visible and _music_before_chase != "":
 		Audio.music(_music_before_chase)
 		_music_before_chase = ""
+	_chase_kacis = chase
 	_chase_box.visible = label_text != ""
 	(_chase_box.get_child(0) as Label).text = label_text
 	_place_chase()
@@ -2045,6 +2101,12 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 	_say_waiting += 1
 	await _wait_bark_voice(8.0)
 	_say_waiting -= 1
+	# Duraklatma menüsü açıkken yeni replik başlamaz: Audio.hold yalnız o an çalanı durduruyor, sonraki replik menünün
+	# arkasında çalıyordu. Beklerken başka replik açıldıysa o da bitsin.
+	while get_tree().paused or (line_open and queued < 30.0):
+		await get_tree().process_frame
+		if not get_tree().paused:
+			queued += get_process_delta_time()
 	_bark_busy = false
 	line_open = true
 	# Durum varyantı (fessiz, gün batımı penceresi): eşya/jest tabloları asıl anahtarla bakılır
@@ -2130,7 +2192,8 @@ func say(speaker_key: String, text_key: String, _from_chain := false) -> void:
 		var share := float(pages[pi].length()) / float(maxi(text_len, 1))
 		if pages.size() > 1:
 			_sub_text.text = pages[pi]
-			_sub_hint.text = "%s  %d/%d" % [GameState.tr_pad("UI_CONTINUE"), pi + 1, pages.size()]
+			_ipucu_sayfa = "  %d/%d" % [pi + 1, pages.size()]
+			_sub_hint.text = _devam_yazisi() + _ipucu_sayfa
 			_relayout()
 		var pdur := dur * share if pages.size() > 1 else dur
 		var tw := _tw().set_pause_mode(Tween.TWEEN_PAUSE_STOP)
@@ -2320,17 +2383,21 @@ const LINE_GESTURES := {
 	"D7_HASAN_TEA": "sip",
 	"D15_G_N4": "offer_cup",
 	"D3_H_24": "offer_cup",
+	# 1453'te su: kil bardak (cam çay bardağı çıkıyordu)
+	"D26O_H_02": "sip_su",
+	"D32O_H_WATER": "sip_su",
+	"D31O_T_06": "none",      # eğilen cemaat, oturan Tolga değil
 }
 
 const STAGE_ACTIONS := [
-	["çayını karıştır", "stir_cup"], ["karıştırır", "stir_cup"],
+	["çayını karıştır", "stir_cup"],      # yalın "karıştırır" yok: Sorucu Ağa "defterini karıştırır" derken çay karıştırıyordu
 	["mühür vur", "stamp"], ["mührü vurur", "stamp"], ["vurur", "stamp"],
 	["imzala", "write"], ["imzanızı al", "write"], ["yazar", "write"], ["not al", "write"], ["karala", "write"], ["doldurur", "write"], ["tutanağa", "write"],
-	["yudum", "sip"], ["içer", "sip"],
+	["yudum", "sip"], ["içer.", "sip"], ["içer,", "sip"], ["içer ", "sip"],
 	["tadar", "eat"], ["çiğner", "eat"], ["bir tane al", "eat"], ["bir avuç al", "eat"], ["bir tane yer", "eat"], ["yine de yer", "eat"],
 	["koklar", "sniff"], ["burnunu çek", "sniff"], ["yüzüne sür", "sniff"], ["ellerine döker", "sniff"],
-	["ellerini uzat", "offer2"], ["tartar", "offer2"], ["yakar", "offer"],
-	["uzatır", "offer"], ["geri verir", "offer"], ["dürter", "offer"], ["masasına koyar", "offer"], ["cebine koyar", "offer"],
+	["ellerini uzat", "offer2"], ["tartar", "offer2"],
+	["uzatır", "offer"], ["geri verir", "offer"], ["dürter", "point"], ["masasına koyar", "offer"], ["cebine koyar", "offer"],
 	["formu indir", "offer"], ["kalemini bırakır", "offer"], ["kalemi geri al", "offer"], ["rozetini masaya", "offer"],
 	["okur", "read"], ["sayfaları çevir", "read"], ["inceler", "read"], ["küpü çevir", "read"], ["defterini", "read"],
 	["katlar", "read"], ["bakar, kapatır", "read"], ["eşyaya bakar", "read"],
@@ -2338,7 +2405,7 @@ const STAGE_ACTIONS := [
 	["iç çeker", "sigh"],
 	["şapkasını çıkar", "hat"], ["kukuletayı indir", "hat"], ["sarığını tut", "hat"],
 	["öne eğil", "lean"], ["toprağa eğil", "lean"], ["telsize eğil", "lean"], ["küpeşteye eğil", "lean"],
-	["eğil", "bow"], ["başını hafifçe eğer", "bow"], ["başını eğer", "bow"], ["alnına götürür", "bow"],
+	[" eğil", "bow"], ["başını hafifçe eğer", "bow"], ["başını eğer", "bow"], ["alnına götürür", "bow"],
 	["haç çıkar", "cross_self"],
 	# 2. tur sahne notu denetimi: tabloda olmayan notlar hiç oynamıyordu
 	["dikme", "swing"], ["çekiçle", "swing"], ["selam ver", "wave"], ["el salla", "wave"],
@@ -2361,9 +2428,12 @@ func _stage_action(speaker_key: String, text_key: String) -> void:
 	var notes := ""
 	for m in RegEx.create_from_string("\\(([^)]*)\\)").search_all(src):
 		notes += " " + m.get_string(1).to_lower()
+	if notes != "":
+		notes += " "
 	var kind := ""
 	if LINE_GESTURES.has(text_key):
-		notes += " "
+		if notes == "":
+			notes = " "
 		kind = LINE_GESTURES[text_key]
 	if notes == "":
 		return
@@ -2403,7 +2473,7 @@ func _stage_action(speaker_key: String, text_key: String) -> void:
 	if who == null:
 		# Konuşan oyuncunun kendisi: birinci şahıs el hareketi
 		if pl is Player and _SPEAKER_STYLE.get(speaker_key, "") == (pl as Player).hand_style:
-			_self_action(pl as Player, notes, kind)
+			_self_action(pl as Player, notes, kind, text_key)
 		return
 	# "Tolga'ya döner/bakar": konuşan oyuncuya döner
 	if pl is Node3D and (notes.find("tolga'ya") >= 0 or notes.find("döner") >= 0) and who.get("look_target") == null:
@@ -2419,11 +2489,11 @@ func _stage_action(speaker_key: String, text_key: String) -> void:
 			if who.has_method("set_activity"):
 				who.set_activity("")
 		return
-	if kind != "" and who.has_method("emote"):
+	if kind != "" and kind != "none" and who.has_method("emote"):
 		who.emote(kind)
 
 
-func _self_action(pl: Player, notes: String, kind: String) -> void:
+func _self_action(pl: Player, notes: String, kind: String, anahtar := "") -> void:
 	if notes.find("oturur") >= 0:
 		pl.sit_view(true)
 	if kind == "bow":
@@ -2439,7 +2509,8 @@ func _self_action(pl: Player, notes: String, kind: String) -> void:
 	elif notes.find("mektub") >= 0 or notes.find("mühr") >= 0:
 		pl.show_prop("letter", 2.2)
 	elif notes.find("rubik") >= 0 or (notes.find("küp") >= 0 and notes.find("küpeşte") < 0):      # "küpeşteye eğilir" küp değil
-		pl.show_prop("cube", 2.2)
+		if not LINE_PROPS.has(anahtar):       # eşyası _line_prop'ta çıktıysa ikinci küp gelmesin (10A: elde üst üste iki küp)
+			pl.show_prop("cube", 2.2)
 	elif kind in ["sip", "eat"] or notes.find("leblebi") >= 0 and notes.find("atar") < 0:
 		pl.hand_gesture("mouth")
 	elif notes.find("atar") >= 0 or notes.find("uzat") >= 0 or notes.find("gösterir") >= 0 or notes.find("başparmağ") >= 0:
@@ -3534,7 +3605,8 @@ func _show_line(speaker_key: String, text: String, blocking: bool) -> void:
 	_portrait.visible = tex != null
 	_sub_speaker.add_theme_color_override("font_color", SPEAKER_COLORS.get(speaker_key, Color.WHITE))
 	_sub_text.text = text
-	_sub_hint.text = GameState.tr_pad("UI_CONTINUE") if blocking else ""
+	_ipucu_sayfa = ""
+	_sub_hint.text = _devam_yazisi() if blocking else ""
 	_sub_box.visible = true
 	if _choice_box.visible:
 		_place_choices()
@@ -3565,6 +3637,8 @@ func choose(option_keys: Array, timeout := 0.0, autotest_pick := 0, soru := "") 
 	for i in option_keys.size():
 		var b := Button.new()
 		b.text = tr(option_keys[i])
+		if timeout <= 0.0:
+			b.text = b.text.trim_prefix("⏱ ")      # "Süreli kararlar" kapalı: saat yalnız o seçenek süreliymiş gibi duruyordu
 		b.add_theme_font_size_override("font_size", 22)
 		b.custom_minimum_size = Vector2(520, 52)
 		# Uzun seçenek alt satıra iner (kutu 520 px'te ortalanır; sağdan taşıp kesiliyordu)
@@ -3749,10 +3823,10 @@ func _keypad_joy(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	_title_key(event)
-	if _typing and event.is_pressed() and not event.is_echo() \
+	if _typing and not get_tree().paused and event.is_pressed() and not event.is_echo() \
 			and (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton):
-		if event is InputEventKey and (event as InputEventKey).keycode == KEY_ESCAPE:
-			return       # duraklatma menüsü açılabilsin
+		if event.is_action_pressed("pause"):
+			return       # duraklatma menüsü açılabilsin (kolda Start; menü açıkken tıklama ve A menünündür)
 		_type_hits += 1
 		get_viewport().set_input_as_handled()
 		return
@@ -3849,6 +3923,7 @@ func card(lines: Array, hold: float) -> void:
 ## buluyor, hiçbir tuş geçmiyordu). en_az: yanlışlıkla atlanmasın, arkada kurulan sahneye de pay kalsın.
 func _okuma_payi(sure: float, en_az: float, ipucu: Label = null) -> void:
 	var t := 0.0
+	kart_bekliyor = true
 	while t < sure:
 		await get_tree().process_frame
 		if get_tree().paused:
@@ -3859,7 +3934,8 @@ func _okuma_payi(sure: float, en_az: float, ipucu: Label = null) -> void:
 		if ipucu != null and is_instance_valid(ipucu):
 			ipucu.modulate.a = minf(1.0, (t - en_az) * 2.0)
 		if not GameState.autotest and _pressed("advance"):
-			return
+			break
+	kart_bekliyor = false
 
 
 ## Islak ekran (v0.99.8; havuzdan çıkınca, sırılsıklam asansörden inince): hafif mavi buğu ve ekran kenarlarından
@@ -4002,6 +4078,7 @@ func typewriter(text: String, per_char := 0.08) -> void:
 		if _crosshair and cross_was:
 			_crosshair.visible = true
 		return
+	kart_bekliyor = true
 	var n := 0
 	var bek := 0.0
 	while n < text.length():

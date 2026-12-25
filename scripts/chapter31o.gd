@@ -1663,7 +1663,7 @@ func _mats_phase() -> void:
 			# Hasır serilince oyuncu donuk: donuk oyuncunun E'si etkileşime gitmez (Player._unhandled_input), tuş burada
 			# okunur. Eskiden hasır gerçek oyuncuda hiç sabitlenemiyor, aşama 150 sn'de 0 hasırla bitiyordu (test botu
 			# _fix_mat'i doğrudan çağırdığı için görünmüyordu).
-			elif _active_mat and Input.is_action_just_pressed("interact"):
+			elif _active_mat and player.e_taze():      # hasırı seren basış aynı karede sabitlemesin (A/D ile çevirme hiç yaşanmıyordu)
 				_fix_mat()
 			_mat_qte = _active_mat != null
 			hud.set_qte(GameState.tr_pad("UI_PROMPT31O_FIX") if _mat_qte else "")

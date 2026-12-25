@@ -10,6 +10,8 @@ var label_text := ""
 ## Çubuğun iki ucunda sola ve sağa çeken tuşlar (A/D ile sürülen göstergelerde açılır; E ya da Space ile sürülende
 ## kapalı kalır: 35o fren ipi, 34o krank)
 var show_keys := false
+## Kabul edilen aralık (|value| <= win) kesin yeşil bantla çizilir ("yeşilde E" denen işte: 33o vinci); 0: yumuşak geçiş
+var win := 0.0
 
 
 func _init() -> void:
@@ -39,8 +41,11 @@ func _draw() -> void:
 	for i in n + 1:
 		var f := float(i) / n * 2.0 - 1.0
 		pts.append(Vector2(bar.position.x + bar.size.x * i / n, bar.get_center().y))
-		cols.append(G.YESIL.lerp(G.KIRMIZI, clampf(absf(f) * 1.3 - 0.2, 0.0, 1.0)))
+		var k := clampf(absf(f) * 1.3 - 0.2, 0.0, 1.0)
+		cols.append(G.YESIL.lerp(G.KIRMIZI, k) if win <= 0.0 else G.ALTIN.darkened(0.35).lerp(G.KIRMIZI, k))
 	draw_polyline_colors(pts, cols, bar.size.y)
+	if win > 0.0:
+		G.bolge(self, bar, 0.5 - win * 0.5, 0.5 + win * 0.5, G.YESIL)
 	draw_line(bar.position + Vector2(4, 4), bar.position + Vector2(bar.size.x - 4, 4), Color(1, 1, 1, 0.16), 3.0)
 	draw_line(Vector2(bar.get_center().x, bar.position.y - 4), Vector2(bar.get_center().x, bar.end.y + 4), Color(1, 1, 1, 0.7), 2.0)
 	var v := clampf(value, -1.0, 1.0)

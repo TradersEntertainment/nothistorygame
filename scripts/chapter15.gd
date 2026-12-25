@@ -301,7 +301,7 @@ static func water_bearer(o: Dictionary) -> bool:
 
 func _run() -> void:
 	hud.set_fade(1.0)
-	await hud.card([[tr("UI_CH15_TITLE"), 48, Color("f2e6c9")], [tr("UI_CH15_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
+	await hud.card([[tr("UI_CH15_TITLE"), 44, Color("f2e6c9")], [tr("UI_CH15_SUB"), 20, Color(1, 1, 1, 0.7)]], 2.8)
 	hud.clear_card()
 	await _scene_garage()
 	await _scene_nihat()
@@ -979,6 +979,7 @@ func _scene_1977() -> void:
 	await _say("SPK_AGENCY", "D15_Y_F_03", ferit)
 	await _t("D15_Y_T_07")
 	await _say("SPK_AGENCY", "D15_Y_F_04", ferit)
+	set_meta("telefon_yer", tr("UI_CH15_S3_1977"))      # telefonun üst çubuğu ve konumu 1977'yi göstersin
 	if "phone" in GameState.bag:
 		player.hold_now("phone", 5.0)      # "Cepteki telefondan": telefon elde, sonra cebe (telsizde elde kalıyordu)
 		player.hand_gesture("show")
@@ -1269,7 +1270,7 @@ func _young_hikmet() -> Person:
 	else:
 		Props.cyl(tea, 0.05, 0.01, Vector3.ZERO, Color("f0ece4"), Vector3.ZERO, 10)
 		Props.cyl(tea, 0.028, 0.08, Vector3(0, 0.045, 0), Color("a0301a"), Vector3.ZERO, 8, 0.022)
-	y.ready.connect(func(): y.hold_item(tea), CONNECT_ONE_SHOT)
+	y.ready.connect(func(): y.hold_item(tea, false, false), CONNECT_ONE_SHOT)
 	return y
 
 

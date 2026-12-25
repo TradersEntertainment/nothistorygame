@@ -457,6 +457,7 @@ func _die() -> void:
 func withdraw() -> void:
 	if state == St.DEAD:
 		return
+	var yerde := state == St.DOWN and _t < DOWN_LIE + DOWN_GETUP - 0.3
 	state = St.DEAD
 	hp = 0.0
 	_unspeak()
@@ -470,13 +471,35 @@ func withdraw() -> void:
 		var st := sw.create_tween()
 		st.tween_property(sw, "global_position:y", global_position.y + 0.05, 0.4).set_ease(Tween.EASE_IN)
 		st.parallel().tween_property(sw, "rotation:z", PI / 2.0, 0.4)
+	# Yerde yatan önce doğrulur (yattığı yerden kayarak gidiyordu)
+	var bekle := 0.4
+	if yerde:
+		bekle = 0.9
+		_yig_kalk()
+		if anim:
+			anim.fade = 0.2
+			anim.ground_mode = 1
+			anim.play("Roll", 1.0, false, 0.8)
 	# Geri çekilme yolu: arkası (duvar, barikat, sandık) kapalıysa yana açılır, zemini izler (eskiden 7 m dümdüz
-	# geriye kayıp surun ve barikatın içinden geçiyordu)
+	# geriye kayıp surun ve barikatın içinden geçiyordu). Düellocunun önü +Z: arka = -Z (önceden +Z veriliyordu, rakip
+	# oyuncunun üstüne doğru, son duruşunda donmuş kayıyordu); döner ve koşarak uzaklaşır
 	var from := global_position
-	var to := _retreat_target(global_transform.basis.z)
-	var secs := 2.2 * clampf(from.distance_to(to) / 7.0, 0.35, 1.0)
+	var to := _retreat_target(-global_transform.basis.z)
+	var secs := (2.2 if not yerde else 1.7) * clampf(from.distance_to(to) / 7.0, 0.35, 1.0)
+	var yon := to - from
+	if Vector2(yon.x, yon.z).length() > 0.3:
+		var hedef_y := rotation.y + wrapf(atan2(yon.x, yon.z) - rotation.y, -PI, PI)
+		var dt := create_tween()
+		dt.tween_interval(maxf(bekle - 0.35, 0.05))
+		dt.tween_callback(func():
+			if anim:
+				anim.fade = 0.18
+				anim.play("Jog_Fwd_Loop", 1.0)
+			elif body and body.rig:
+				body.rig.speed = 3.2)
+		dt.tween_property(self, "rotation:y", hedef_y, 0.4).set_trans(Tween.TRANS_SINE)
 	var tw := create_tween()
-	tw.tween_method(func(k: float): _retreat_step(from.lerp(to, k)), 0.0, 1.0, secs).set_delay(0.4)
+	tw.tween_method(func(k: float): _retreat_step(from.lerp(to, k)), 0.0, 1.0, secs).set_delay(bekle)
 	tw.parallel().tween_property(self, "scale", Vector3.ONE * 0.98, secs)
 	tw.tween_callback(func(): visible = false)
 	died.emit(self)
@@ -548,6 +571,7 @@ func _yig_olum() -> bool:
 	if not Yigilma.etkin or body == null or body.rig == null:
 		return false
 	if _yig and is_instance_valid(_yig) and not bool(_yig.get("dondu")):
+		_yig_bagla()            # tekmeyle yığılırken ölen de ceset olur (kan lekesi, ceset sınırı ve kapanış bağlanmıyordu)
 		return true             # zaten yığılıyor (düşüş, yere serilme): bitince ceset
 	var dir := _kb
 	dir.y = 0.0
@@ -881,6 +905,11 @@ func _process(delta: float) -> void:
 		if state in [St.WINDUP, St.STRIKE, St.RECOVER, St.FLINCH, St.KICK]:
 			state = St.IDLE
 			_t = 0.0
+		elif state in [St.STAGGER, St.DOWN] and not _falling and not finishing:
+			# Sendeleme ve yere düşme hedef yokken de sürer, biter (talimde tekme yiyen o duruşta takılı kalıyordu)
+			_t += delta
+			_knockback(delta)
+			_sersem_adim()
 		if anim and state == St.IDLE and not _falling:
 			_anim_tick(delta)
 		# Konuşanın önünden çekilme (dodge): kısa adımlarla yana
@@ -1052,6 +1081,21 @@ func _process(delta: float) -> void:
 				_think = randf_range(lerpf(1.6, 0.6, skill), lerpf(2.8, 1.4, skill))
 				if target is Duelist:
 					_think *= 0.6          # dostla düşman arasında tempo daha yüksek (kalabalık çarpışma)
+		St.STAGGER, St.DOWN:
+			_sersem_adim()
+		St.FLINCH:
+			if _t >= 0.35:
+				state = St.IDLE
+				_think = maxf(_think, 0.5)
+	if anim:
+		_anim_tick(delta)
+	else:
+		_pose(delta)
+
+
+## Sendelemenin ve yere serilmenin bitişi (hedef olsa da olmasa da aynı)
+func _sersem_adim() -> void:
+	match state:
 		St.STAGGER:
 			if _t >= 1.0:
 				state = St.IDLE
@@ -1077,14 +1121,6 @@ func _process(delta: float) -> void:
 				stagger_kind = ""
 				remove_meta("fin_cool")
 				_think = randf_range(0.5, 1.0)
-		St.FLINCH:
-			if _t >= 0.35:
-				state = St.IDLE
-				_think = maxf(_think, 0.5)
-	if anim:
-		_anim_tick(delta)
-	else:
-		_pose(delta)
 
 
 ## Geri savrulma: hız duvarları dinleyerek (_walk) uygulanır, sürtünmeyle söner; zemin hep izlenir (yokuşta, molozda

@@ -954,7 +954,8 @@ static func enjekte(src: Shader, toon := false) -> Shader:
 				var fi2 := code.find("void fragment()")
 				code = code.substr(0, fi2) + "void vertex() {\n\tb9_ly = VERTEX.y;\n}\n\n" + code.substr(fi2)
 			if toon:
-				code = code.replace("diffuse_lambert", "diffuse_toon")
+				# Önce uzun ad: "diffuse_toon_wrap" diye bir kip yok, yaprak kümeleri 8y ve 31o'da hiç derlenmiyordu
+				code = code.replace("diffuse_lambert_wrap", "diffuse_toon").replace("diffuse_lambert", "diffuse_toon")
 			# ORTAK: render_mode satırından (yoksa shader_type satırından) sonra
 			var ri := code.find("render_mode")
 			if ri < 0:

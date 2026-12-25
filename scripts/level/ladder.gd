@@ -15,13 +15,15 @@ static var _aglar := {}      # "boy|renk" -> Mesh: aynı boydaki merdivenler tek
 var height := 6.0
 var tilt := 15.0
 var color := Color("6a4a2c")
+var aralik := RUNG          # basamak aralığı (30o: basamakları sayan replik tutsun); çarpışma ve tırmanma hızı değişmez
 var zone: Area3D
 
 
-func _init(p_height := 6.0, p_tilt := 15.0, p_color := Color("6a4a2c")) -> void:
+func _init(p_height := 6.0, p_tilt := 15.0, p_color := Color("6a4a2c"), p_aralik := RUNG) -> void:
 	height = p_height
 	tilt = p_tilt
 	color = p_color
+	aralik = p_aralik
 
 
 ## Merdivenin ahşabı (+Y boyunca, tabanı y = 0): dibi kalın iki sırık, içinden geçip iki yandan taşan yuvarlak basamaklar.
@@ -67,7 +69,7 @@ func _ready() -> void:
 	var frame := Node3D.new()
 	frame.rotation_degrees = Vector3(-tilt, 0, 0)
 	add_child(frame)
-	agac(frame, height, color)
+	agac(frame, height, color, WIDTH, aralik)
 	# İnce katı gövde: merdivenin içine yürünmez
 	var body := Props.solid(frame, Vector3(WIDTH + 0.1, height, 0.12), Vector3(0, height * 0.5, -0.06), Color.WHITE)
 	body.get_child(0).visible = false

@@ -31,6 +31,7 @@ var caption_t := 0.0
 
 
 func _ready() -> void:
+	add_to_group("ritim_olcer")      # konuşma sürerken Space işin olsun (tus_sahibi.gd)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	anchor_left = 0.5
 	anchor_right = 0.5
