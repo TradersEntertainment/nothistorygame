@@ -18,12 +18,16 @@ var _spinner: Control
 var _t := 0.0
 var _progress := 0.0
 var _shown := 0.0
+var _kok: Control
+var _gec := 0                    # ms; 0: perde baştan görünür (gecik)
+var _acildi := 0
 
 
 func _init(path: String) -> void:
 	layer = 120
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var root := Control.new()
+	_kok = root
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
@@ -153,7 +157,7 @@ static var _olay_n := 0          # ölçüm: olay işleme sayısı
 
 
 static func nabiz(kaynak := "") -> void:
-	if _kapsam <= 0 and current == null and not _olc_acik:
+	if _kapsam <= 0 and current == null and not yerlesiyor and not _olc_acik:
 		return
 	if _once < 0:
 		_once = 1 if OS.get_environment("YUKLEME_ONCE") == "1" else 0
@@ -175,7 +179,7 @@ static func nabiz(kaynak := "") -> void:
 	_bosluk_yaz(gap, kaynak)
 	_last_pump = now
 	_son_kaynak = kaynak
-	if _kapsam <= 0 and current == null:
+	if _kapsam <= 0 and current == null and not yerlesiyor:
 		return
 	if _olay < 0:
 		_olay = 1 if (not GameState.autotest or OS.get_environment("YUKLEME_OLAY") == "1") else 0
@@ -203,6 +207,43 @@ static func nabiz(kaynak := "") -> void:
 	_olay_n += 1
 	_nabizda = false
 	_last_pump = Time.get_ticks_msec()
+
+
+## Bölüm ortası perdesi (GameState.kurulum_perdesi_bekle): perde kurulu ama saydam bekler, yalnız `ms`den uzun süren
+## kurulumda belirir. Kısa kurulumda ekran eskisi gibi siyah kalır, yükleme ekranı parlayıp sönmez. modulate doğrudan
+## RenderingServer'a yazılır: kurulumun ortasındaki nabızda da görünür.
+func gecik(ms: int) -> void:
+	_gec = ms
+	_acildi = Time.get_ticks_msec()
+	_kok.modulate.a = 0.0
+
+
+## Perde kalkıyor: saydamlığı artık çağıranın solması yönetir
+func gecikme_bitti() -> void:
+	_gec = 0
+
+
+## Bölüm ortası kurulum bitti, kişiler giyiniyor ve süs yerleşiyor (GameState._yerlesme_bekle, birkaç kare): nabız sürer,
+## ama oyun içi sayılır (g_deri_cesit.gd kurulumdan sonra doğana yalnız yüklü modellerden seçer; perde uzadı diye değişmez)
+static var yerlesiyor := false
+
+## Kurulumdan birkaç fizik karesi sonra biten iş (Dressing.auto): perde onu da bekler. Silinen nesnenin işi sayılmaz
+static var _isler := {}
+
+
+static func is_basladi(o: Object) -> void:
+	_isler[o.get_instance_id()] = true
+
+
+static func is_bitti(o: Object) -> void:
+	_isler.erase(o.get_instance_id())
+
+
+static func is_suren() -> bool:
+	for id: int in _isler.keys():
+		if not is_instance_id_valid(id):
+			_isler.erase(id)
+	return not _isler.is_empty()
 
 
 ## Perdesiz kurulum kapsamı (bölüm ortası yeniden kurulum, beyaz kararma altında): nabız bu sürede çalışır, sahne
@@ -405,6 +446,8 @@ func set_progress(p: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _gec > 0:
+		_kok.modulate.a = clampf((Time.get_ticks_msec() - _acildi - _gec) / 250.0, 0.0, 1.0)
 	# Çubuk ilerlemeye yumuşakça yetişir; ilerleme gelmezse de yavaşça kıpırdar (donmuş görünmesin)
 	# G19: kurulum (sahne _ready'si, 5–55 sn) ilerleme bildirmez: çubuk zamanla %95'e yaklaşır (nabızla da çizilir).
 	# Eğri yavaş: 0,08'de 24'ün kurulumu yarıdayken çubuk dolmuş görünüyordu (G19 pencereli kareleri)

@@ -28,6 +28,7 @@ var _isler: Array = []      # [dönüşüm, Callable(düğüm)]
 var _ocaklar: Array = []
 var _babalar: Array = []    # [dönüşüm]: taş iskele babaları
 var _sepetler: Array = []   # [dönüşüm, meyve rengi]
+var _amforalar: Array = []  # [dönüşüm, kil rengi]
 var _kalas := {}           # hücre → [[dönüşüm, renk]…]: damarlı kalaslar
 var _sepet := {}           # hücre → [dönüşüm…]: hasır siper sepetleri
 var _kumeli := {}          # "ad|hücre" → [ad, seçenek, [dönüşüm…]]: eşya modeli toplu çizilir
@@ -269,6 +270,7 @@ func build(parent: Node3D) -> Node3D:
 		var cn := PackedVector3Array()
 		var cu := PackedVector2Array()
 		var cc := PackedColorArray()
+		var cy := PackedVector3Array()      # yürüme yüzü (WorldWalk): çatı başına 8 üçgen
 		for o: Array in _cati[hk]:
 			var d := Props.cati_dizi(o[1], Props.cati_renk(o[2]))
 			var xf: Transform3D = o[0]
@@ -276,6 +278,7 @@ func build(parent: Node3D) -> Node3D:
 			cn.append_array(Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO) * (d[1] as PackedVector3Array))
 			cu.append_array(d[2])
 			cc.append_array(d[3])
+			cy.append_array(xf * Props.cati_sade(o[1]))
 		var ca := []
 		ca.resize(Mesh.ARRAY_MAX)
 		ca[Mesh.ARRAY_VERTEX] = cv
@@ -284,6 +287,7 @@ func build(parent: Node3D) -> Node3D:
 		ca[Mesh.ARRAY_COLOR] = cc
 		var cm := ArrayMesh.new()
 		cm.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ca)
+		cm.set_meta("yuru_yuz", cy)
 		var ci := MeshInstance3D.new()
 		ci.mesh = cm
 		ci.material_override = Props.cati_mat()
@@ -306,11 +310,14 @@ func build(parent: Node3D) -> Node3D:
 		var kiyi: GDScript = load("res://scripts/level/donanma.gd")
 		kiyi.baba_toplu(root, _babalar)
 		kiyi.sepet_toplu(root, _sepetler)
+	if not _amforalar.is_empty():
+		load("res://scripts/level/amfora.gd").toplu(root, _amforalar)
 	for i: Array in _isler:      # Mutfak'ın hazır parçaları (gölgelik, zırh askısı, bileği): kendi düğümünde kurulur
 		var ik := Node3D.new()
 		ik.transform = i[0]
 		root.add_child(ik)
 		(i[1] as Callable).call(ik)
+		LoadingScreen.nabiz("dressing_is")      # pazar tezgâhları, birleşik ağlar: Haliç açılışının en uzun nabızsız aralığı
 	var props: Array = []
 	var crowd: Array = []
 	for n in _nodes:
@@ -572,6 +579,11 @@ func barrels(p: Vector3) -> void:
 func amphora(p: Vector3, tilt := 0.0) -> void:
 	var c := _pick(CLAY)
 	var rot := Vector3(tilt, 0, 0)
+	if Mutfak.acik():      # (toplar ve çubuklardı) çarktan çıkma, kulplu, ayağı üstünde duran amfora
+		if not _sessiz:
+			var kk := 0.94 + 0.14 * fposmod(p.x * 3.7 + p.z * 1.9, 1.0)
+			_amforalar.append([_frame * Transform3D(Basis(Vector3.UP, p.x * 5.0 + p.z * 3.0) * Basis(Vector3.RIGHT, deg_to_rad(tilt)) * Basis.from_scale(Vector3(kk, kk * 1.04, kk)), p), c])
+		return
 	ball(0.22, p + Vector3(0, 0.42, 0), c, Vector3(1, 1.5, 1))
 	cyl(0.08, 0.26, p + Vector3(0, 0.86, 0), c, rot, 7, 0.8)
 	cyl(0.11, 0.05, p + Vector3(0, 0.99, 0), c.darkened(0.1), rot, 7)
@@ -913,8 +925,7 @@ func rope_coil(p: Vector3) -> void:
 	if Mutfak.acik():
 		if not _sessiz:
 			_isler.append([_frame * Transform3D(Basis(Vector3.UP, p.x * 2.0), p), func(n: Node3D) -> void:
-				Stage.rope_coil(n, Vector3.ZERO, 0.33, 4.0, 0.034)
-				Stage.rope_coil(n, Vector3(0.015, 0.062, 0.01), 0.3, 3.0, 0.032, Color("b08f5e"))])
+				load("res://scripts/level/donanma.gd").kangal(n, Vector3.ZERO, 0.29, 4, 0.032)])
 		return
 	for k in 4:
 		cyl(0.3 - k * 0.04, 0.06, p + Vector3(0, 0.03 + k * 0.06, 0), Color("c8a868").darkened(k * 0.05), Vector3.ZERO, 10)
@@ -962,7 +973,16 @@ func bollard(p: Vector3) -> void:
 	cyl(0.26, 0.08, p + Vector3(0, 0.62, 0), Color("3a3232"), Vector3.ZERO, 8)
 
 
+## Dövme demir çapa (üç kutuydu): yay kollar, tırnaklar, ağaç çipo, halka
 func anchor(p: Vector3) -> void:
+	if Mutfak.acik():
+		if not _sessiz:
+			_isler.append([_frame * Transform3D(Basis(), p + Vector3(0, -0.03, 0.4)), func(n: Node3D) -> void:
+				var kiyi: GDScript = load("res://scripts/level/donanma.gd")
+				var ag: RefCounted = kiyi.Gemi.Ag.new()
+				kiyi.capa(ag, Transform3D.IDENTITY, 0.86)
+				kiyi.Gemi._koy(n, ag, kiyi.Gemi._iki_yuz(), "Capa")])
+		return
 	var c := Color("3a3a3e")
 	box(Vector3(0.1, 1.3, 0.1), p + Vector3(0, 0.1, 0.4), c, Vector3(-80, 0, 0))
 	box(Vector3(0.9, 0.1, 0.1), p + Vector3(0, 0.1, 1.0), c)
@@ -1194,6 +1214,11 @@ func sepet(p: Vector3, r: float, h: float, koyu := 0.0) -> bool:
 
 ## Yerde yatan köpek ya da kedi.
 func sleeping_animal(p: Vector3, dog := true) -> void:
+	if Mutfak.acik():      # (iki top ve bir kutuydu: sokakta çuval gibi duruyordu)
+		if not _sessiz:
+			var ces := int(absf(p.x) * 977.0)
+			_isler.append([_frame * Transform3D(Basis(), p), func(n: Node3D) -> void: load("res://scripts/level/uyuyan.gd").kur(n, dog, ces)])
+		return
 	var c := Color("a87a4a") if dog else Color("d8843a")
 	var s := 1.0 if dog else 0.6
 	ball(0.25 * s, p + Vector3(0, 0.15 * s, 0), c, Vector3(1.4, 0.7, 0.9))
@@ -1202,10 +1227,17 @@ func sleeping_animal(p: Vector3, dog := true) -> void:
 
 
 func pigeons(p: Vector3) -> void:
+	var yer: Array = []
 	for k in rng.randi_range(3, 6):
 		var q := p + Vector3(rng.randf_range(-1.2, 1.2), 0.08, rng.randf_range(-1.2, 1.2))
+		yer.append(Vector3(q.x, p.y, q.z))
+		if Mutfak.acik():      # (ikişer toptu) kanatlı, kuyruklu güvercinler
+			continue
 		ball(0.09, q, Color("8a8f9a"), Vector3(1.0, 0.8, 1.4), 6)
 		ball(0.05, q + Vector3(0, 0.08, 0.1), Color("5a6070"), Vector3.ONE, 5)
+	if Mutfak.acik() and not _sessiz:
+		var th := int(absf(_frame.origin.x * 7.0 + _frame.origin.z * 13.0))
+		_isler.append([_frame, func(n: Node3D) -> void: load("res://scripts/level/uyuyan.gd").guvercinler(n, yer, th)])
 
 
 func table_food(p: Vector3) -> void:
@@ -1525,6 +1557,7 @@ func at_offset(off: Vector3) -> void:
 static func auto(level: Node3D, cfg: Dictionary) -> void:
 	var d := Dressing.new(int(cfg.get("seed", 7)))
 	level.set_meta("_dressing", d)   # await sırasında nesne yaşasın
+	LoadingScreen.is_basladi(d)      # bölüm ortası perdesi süs ve yürüyen halk yerleşmeden kalkmasın
 	d._auto_run(level, cfg)
 
 
@@ -1684,6 +1717,7 @@ func _auto_run(level: Node3D, cfg: Dictionary) -> void:
 				pr.carry(["crate", "basket", "sack"][rng.randi() % 3])
 			w.person = pr
 			level.add_child(w)
+	LoadingScreen.is_bitti(self)
 
 
 ## p'ye en yakın, dolu noktalardan 1,2 m uzak açık düğüm (yoksa p'nin kendisi)
