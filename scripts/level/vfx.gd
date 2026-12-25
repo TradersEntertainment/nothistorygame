@@ -255,7 +255,8 @@ static func _alev_parcacik(ad: String) -> QuadMesh:
 static var _kirik_ag := {}
 static func _kirik(i: int) -> Mesh:
 	if not _kirik_ag.has(i):
-		var g := (preload("res://scripts/level/moloz.gd").taslar()[i] as ArrayMesh).duplicate() as ArrayMesh
+		# yontma taş ağı havada küp gibi okunuyordu: köşeleri kopmuş, biçimsiz parça
+		var g := (preload("res://scripts/level/moloz.gd").kiriklar()[i % 3] as ArrayMesh).duplicate() as ArrayMesh
 		g.surface_set_material(0, _mat(Color.WHITE))
 		_kirik_ag[i] = g
 	return _kirik_ag[i]
@@ -786,7 +787,7 @@ static func frozen_blast(parent: Node3D, pos: Vector3, size := 1.0, grow := 0.14
 	var wood: StandardMaterial3D = solid.call(Color("6a4a2c"))
 	var parca := func(sz: Vector3, p: Vector3, dir: Vector3, mat: Material) -> void:
 		var mi := MeshInstance3D.new()
-		mi.mesh = preload("res://scripts/level/moloz.gd").taslar()[root.get_child_count() % 4]      # ASCI 44: kutu değil kırık parça
+		mi.mesh = preload("res://scripts/level/moloz.gd").kiriklar()[root.get_child_count() % 3]      # ASCI 44: kutu değil kırık parça
 		mi.material_override = mat
 		root.add_child(mi)
 		var up := Vector3.UP if absf(dir.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
