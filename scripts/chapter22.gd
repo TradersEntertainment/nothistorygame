@@ -22,6 +22,8 @@ extends Node3D
 ## ortasında. Kule hendeğin ötesinde (ovanın başı eski z 36 ↔ yeni hendeğin uzak yakası: SurSet.ova_ofs); hendeğin kule
 ## önündeki dolgusu setin kendi dolgusudur (gediğin önü, x 0, en 10). Fıçı oluktan moloz yamacına, teras ve dolgu üstünden
 ## kulenin dibine yuvarlanır (süreler aynı).
+const SavasAlani := preload("res://scripts/level/savas_alani.gd")
+const Mutfak := preload("res://scripts/level/mutfak.gd")
 const ESKI_SUR := false
 const TOWER_ESKI := Vector3(-3.0, 0.0, 40.0)
 var sur: SurSet
@@ -91,6 +93,7 @@ func _ready() -> void:
 		TOWER = TOWER_ESKI + sur.ova_ofs()
 		SAFAK_X = _mazgal_x(-6.9)
 	add_child(walls)
+	SavasAlani.hendek.call_deferred(walls)
 	walls.set_repair(LandWalls.STAGES)       # yeni sette: aşama 4 (barikat tam, sur yolu tahtası gediğin üstünde)
 	_build()
 	if GameState.autotest and GameState.autotest_variant in ["yuru", "kare"]:
@@ -113,9 +116,16 @@ func _build() -> void:
 	var chute := Node3D.new()
 	chute.position = CHUTE
 	add_child(chute)
-	Props.box(chute, Vector3(1.0, 0.1, 3.4), Vector3(0, -0.6, 1.4), Color("7a5634"), Vector3(-28, 0, 0))
-	for sx: float in [-0.5, 0.5]:
-		Props.box(chute, Vector3(0.08, 0.35, 3.4), Vector3(sx, -0.45, 1.4), Color("5a3e26"), Vector3(-28, 0, 0))
+	# (tek düz levha ve iki yan kutuydu: dört döşeme tahtası, iki yan tahta, altında üç kuşak)
+	var ol: Array = []
+	for k in 4:
+		ol.append([Mutfak.kalas_xf(Vector3(0.245, 0.055, 3.4 + 0.07 * (k % 2)), Vector3(-0.375 + k * 0.25, -0.575, 1.4), Vector3(-28, 0, 0)), Color("7a5634").darkened(0.07 * ((k * 3) % 4))])
+	for sx: float in [-0.52, 0.52]:
+		ol.append([Mutfak.kalas_xf(Vector3(0.055, 0.34, 3.42), Vector3(sx, -0.45, 1.4), Vector3(-28, 0, 0)), Color("5a3e26")])
+	var eg := Basis(Vector3.RIGHT, deg_to_rad(-28.0))
+	for z: float in [-1.3, 0.0, 1.3]:
+		ol.append([Mutfak.kalas_xf(Vector3(1.2, 0.07, 0.12), Vector3(0, -0.6, 1.4) + eg * Vector3(0, -0.04, z), Vector3(-28, 0, 0)), Color("4a3422")])
+	Mutfak.kalaslar(chute, ol)
 	Props.interactable(self, "chute", Vector3(1.4, 1.4, 1.2), CHUTE + Vector3(0, 0.7, -0.6))
 	# Barut fıçıları (kara, üstünde fitil)
 	for i in 3:

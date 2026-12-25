@@ -71,9 +71,11 @@ static func build(parent: Node3D, pos: Vector3) -> Node3D:
 			SiegeField.hide_panel(tower, Vector3(sx * 2.35, y, 0), 4.7, 3.8, true, 231 + li * 2 + int(sx))
 		for k in 2:
 			Props.box(tower, Vector3(0.3, 0.8, 0.05), Vector3(-1.2 + k * 2.4, y + 0.6, -2.45), Color("140f0b"))
+	var cp: Array = []      # çapraz kirişler: damarlı, tek çizim
 	for y: float in [3.0, 7.2, 11.4]:
 		for d: float in [-35.0, 35.0]:
-			Props.box(tower, Vector3(0.18, 5.2, 0.14), Vector3(0, y, -2.45), wood.lightened(0.1), Vector3(0, 0, d))
+			cp.append([_MUTFAK.kalas_xf(Vector3(0.18, 5.2, 0.14), Vector3(0, y, -2.45 - 0.02 * signf(d)), Vector3(0, 0, d)), wood.lightened(0.14)])
+	_MUTFAK.kalaslar(tower, cp)
 	const SIPER := _SIPER      # ASCI 44: asma köprü ve hasır korkuluk düz levhaydı
 	SIPER.tahta_kapak(tower, Vector3(0, 14.2, -3.4), 3.0, 3.4, 0.15, wood.lightened(0.06), Vector3(-70, 0, 0), 22)
 	# Tepede hasır korkuluk (okçuların siperi) ve asma köprünün zincirleri
@@ -82,7 +84,7 @@ static func build(parent: Node3D, pos: Vector3) -> Node3D:
 		Props.cyl(tower, 0.025, 3.6, Vector3(sx * 1.3, 15.4, -1.9), Color("3a3a40"), Vector3(-40, 0, 0), 4)
 	SIPER.cit(tower, Vector3(0, 13.6, 2.3), 4.6, 1.2, 6, false)
 	preload("res://scripts/world/ist/kumas.gd").bayrak(tower, Vector3(0.6, 16.25, -0.86), Vector3.BACK, 1.8, 1.1, Color("b3262d"), [], 8, "Sancak")
-	Props.cyl(tower, 0.04, 2.6, Vector3(0.6, 15.0, -0.9), wood, Vector3.ZERO, 4)
+	_MUTFAK.direkler(tower, [[Vector3(0.6, 13.6, -0.9), Vector3(0.6, 16.4, -0.9), 0.05]], wood.lightened(0.2), 15)
 	var _fire_light := OmniLight3D.new()
 	_fire_light.name = "FireLight"
 	_fire_light.position = Vector3(0, 4.0, -2.8)
