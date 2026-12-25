@@ -487,6 +487,35 @@ func _build_walls_night() -> void:
 			var mx: float = d.position.x + [1.7, -5.4][k]
 			if sur.dis_yol_bos(mx):
 				Mutfak.demir_mangal(_night, Vector3(mx, sur.dis_yol_y(), sur.dis_yol_ic_z() + 0.05), 3 + k)
+				_nobet_esyasi(Vector3(mx, sur.dis_yol_y(), sur.dis_yol_ic_z() + 0.05), 40 + k)
+
+
+## Nöbet yerinin eşyası (sur yolu bomboştu): mangalın odunu, su testisi ve kâsesi; dış korkuluğun dibinde hücumda
+## aşağı atılacak taşlar. Alçak ve kenarda: yol açık, çarpışma yok.
+func _nobet_esyasi(m: Vector3, tohum: int) -> void:
+	var rn := RandomNumberGenerator.new()
+	rn.seed = tohum
+	var kut: Array = []
+	for i in 6:
+		var kat := 0 if i < 3 else (1 if i < 5 else 2)
+		var sira := i - ([0, 3, 5][kat] as int)
+		var c := m + Vector3(0.78 + rn.randf_range(-0.03, 0.03), 0.055 + kat * 0.09, -0.16 + (sira + kat * 0.5) * 0.115)
+		kut.append(Mutfak.direk(c - Vector3(0.23, 0, 0.02), c + Vector3(0.23, 0, rn.randf_range(-0.02, 0.03)), 0.052, rn.randf() * 3.0))
+	Mutfak.coklu(_night, "esya/el/esya_kutuk", kut)
+	Mutfak.esya(_night, "esya/el/esya_testi", m + Vector3(-0.56, 0, -0.08), Vector3(0.22, 0.38, 0.22), rn.randf() * 360.0)
+	Mutfak.esya(_night, "esya/el/esya_corba_kasesi", m + Vector3(-0.5, 0, 0.2), Vector3(0.17, 0.075, 0.17), rn.randf() * 360.0)
+	var xs: Array = []
+	var cs: Array = []
+	for i in 21:      # sıkışık üç kat: 12, 7, 2 (her taş alttakilere gömülür, arada boşluk kalmaz)
+		var kat := 0 if i < 12 else (1 if i < 19 else 2)
+		var sira := i - ([0, 12, 19][kat] as int)
+		var en: int = [6, 4, 2][kat]
+		var k := rn.randf_range(0.24, 0.31)
+		var o := Vector3((sira % en - (en - 1) * 0.5) * 0.17, 0.06 + kat * 0.11, 0.05 - (sira / en) * 0.17 - kat * 0.03)
+		xs.append(Transform3D(Basis.from_euler(Vector3(rn.randf() * TAU, rn.randf() * TAU, 0)) * Basis.from_scale(Vector3(k * 1.1, k * 0.85, k)),
+			Vector3(m.x - 0.3 + rn.randf_range(-0.02, 0.02), m.y, sur.dis_yol_z() + 0.62) + o))
+		cs.append(Color("9a9080").darkened(rn.randf_range(0.0, 0.25)))
+	Scenery.scatter(_night, Nature.rock(1), xs, cs, Nature.rock_material())
 
 
 func _walls_night() -> void:
@@ -831,9 +860,13 @@ func _on_interact(id: String) -> void:
 			player.hand_gesture("reach")
 			Audio.sfx("fuse_burn", -16.0, 1.8)        # fitil tutuşur (mum sessiz yanıyordu)
 			# Tepsinin ortasında (tepsinin üstü 1,06 m; eskiden mum tepsinin bir metre üstünde havada duruyordu)
-			var fl := Props.ball(self, 0.025, AYA + Vector3(-5.5, 1.32, 7.5), Color("ffc860"), Vector3(1, 1.6, 1), 5, 3.0)
-			fl.material_override = Props.mat(Color("ffc860"), 3.0, false, "", false)
-			Props.cyl(self, 0.012, 0.24, AYA + Vector3(-5.5, 1.18, 7.5), Color("f4ecd0"), Vector3.ZERO, 5)
+			if Ayasofya.Model.acik():      # mumluktaki öteki mumların aynısı (alevi küreydi)
+				var g = Ayasofya.Model.Ag.new()
+				Ayasofya.Model.mum(g, AYA + Vector3(-5.5, 1.055, 7.5), 0.013, 0.27, true)
+				g.kur(self, "TolgaMumu", 40.0)
+			else:
+				Props.cyl(self, 0.012, 0.24, AYA + Vector3(-5.5, 1.18, 7.5), Color("f4ecd0"), Vector3.ZERO, 5)
+				Flame.tongue(self, AYA + Vector3(-5.5, 1.29, 7.5), 0.05, 0.1)
 			hud.bark("SPK_TOLGA", "D25_T_CANDLE", 3.0)
 
 
