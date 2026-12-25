@@ -9737,6 +9737,10 @@ func _fxd_onde(katman1: bool) -> void:
 		var dt := clampf(float(kare - _fxd_onde_k) * get_process_delta_time(), 0.0, 0.25) if _fxd_onde_k >= 0 else 0.0
 		_fxd_onde_k = kare
 		var akt: int = EL_AKT.get(rig.activity, -1) if _dogal44 else -1
+		if akt < 0 and _dogal44 and rig.activity == "" and kisi.has_meta("halka_el"):      # sohbet halkasında dinleyen: herkes ayrı duruşta, kollar boş sarkmaz
+			akt = int(kisi.get_meta("halka_el"))
+			if ad in ONDE_MODEL or (akt in [1, 2, 3, 4, 5] and (ad in EL_BOLYEN or _el_pelerinli())):
+				akt = 0
 		var ok: bool = (rig.activity == "" or akt >= 0) and not rig.tuck_l and not rig._held_read and not rig._holding[0] \
 			and not rig._holding[1] and rig.lock - rig.emote_govde <= 0 and rig.emote_hazir <= 0 and _anim != "walk" \
 			and _anim != "run" and rig.speed <= YURU_ESIK and not (katman1 and _anim in KOL_SERBEST) \
@@ -14777,6 +14781,9 @@ func _dinlen(z: Dictionary, tur: String, node: Node3D, el: Node3D, t: Dictionary
 	var dis := govde.x * signf(govde.x.dot(el.global_position - rig.body.global_position) + 1e-4)
 	var a := deg_to_rad(float(d[0]))
 	var b := deg_to_rad(float(d[1]))
+	if node.has_meta("tam_dik"):      # törende nöbetçi: mızrak tam dik
+		a = 0.0
+		b = 0.0
 	var dik := (Vector3.UP if tur == "torch" else -asagi) if bool(d[2]) else asagi      # meşale eğilen gövdeyle yatmaz
 	var hedef := (dik * cos(a) + ileri * sin(a)).normalized()
 	hedef = (hedef * cos(b) + dis * sin(b)).normalized()

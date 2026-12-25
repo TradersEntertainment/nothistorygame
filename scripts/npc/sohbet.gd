@@ -199,6 +199,8 @@ func _karar(dt: float) -> void:
 	for k: Node3D in bos:
 		if "halkada" in k:
 			k.set("halkada", true)
+			if k != _konusan and k.get("chatting") == true:      # halka kurulmadan başlamış ortam sohbeti: sırası gelmeyen konuşup dururdu
+				k.set("chatting", false)
 		var r: Rig = k.rig
 		if r.stare_t > 0.6:      # başka bir şeye (tuhaflığa) bakıyor
 			r.bak_yer = Vector3.INF
