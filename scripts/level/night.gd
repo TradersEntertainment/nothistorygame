@@ -81,29 +81,25 @@ static func dawn(root: Node) -> void:
 			(c as DirectionalLight3D).rotation_degrees = Vector3(-12, -70, 0)
 
 
-static func campfire(parent: Node3D, pos: Vector3, size := 1.0) -> OmniLight3D:
+## tas: false ise taş halkası kurulmaz (yeri önceden taşlı ocak)
+static func campfire(parent: Node3D, pos: Vector3, size := 1.0, tas := true) -> OmniLight3D:
 	var f := Node3D.new()
 	f.position = pos
 	parent.add_child(f)
 	var yeni := Mutfak.acik() and EsyaModel.var_mi("esya_tas")
 	if yeni:      # ASCI 44: köşeli küre taş ve düz silindir odun yerine kırık taş ve kabuklu kütük (iki çizim)
-		var ts: Array = []
-		for i in 9:
-			var a := TAU * i / 9.0 + 0.13 * (i % 3)
-			var b := 0.24 + 0.05 * ((i * 5) % 4)
-			ts.append(Transform3D(Basis(Vector3.UP, i * 1.9) * Basis.from_scale(Vector3(b, b * 0.72, b * 1.1) * size), Vector3(cos(a) * 0.52, 0.05, sin(a) * 0.52) * size))
-		Mutfak.coklu(f, "esya_tas", ts, {"doygunluk": 0.25, "ton": Color(0.6, 0.53, 0.46)})
+		if tas:
+			Mutfak.ocak_taslari(f, 0.54 * size, 9, int(absf(pos.x * 7.0 + pos.z * 11.0)) + 1)
 		var od: Array = []
 		for i in 5:
 			var a := TAU * i / 5.0 + 0.5 + 0.22 * sin(i * 2.7)
 			var u := Vector3(cos(a), 0, sin(a)) * (0.43 + 0.05 * (i % 2)) * size
 			od.append(Mutfak.direk(u + Vector3(0, 0.03 * size, 0), Vector3(-u.x * 0.16, (0.17 + 0.035 * (i % 3)) * size, -u.z * 0.16), (0.055 + 0.008 * (i % 3)) * size, i * 1.1))
 		Mutfak.yanan_odun(f, od)
-	for i in (0 if yeni else 8):
-		var a := TAU * i / 8.0
-		Props.ball(f, 0.14 * size, Vector3(cos(a), 0.05, sin(a)) * 0.5 * size, Color("5a5a5e"), Vector3(1, 0.7, 1), 6)
+	if not yeni and tas:
+		Mutfak.ocak_taslari(f, 0.54 * size, 9, 1)
 	for i in (0 if yeni else 3):
-		Props.cyl(f, 0.06 * size, 0.8 * size, Vector3(0, 0.12, 0), Color("4a3020"), Vector3(80, i * 60, 0), 5)
+		Props.cyl(f, 0.06 * size, 0.8 * size, Vector3(0, 0.12, 0), Color("4a3020"), Vector3(80, i * 60, 0), 14)
 	# Alev: iç içe geçen alev kümesi, köz yatağı ve közün sıcak halesi (tek düz alev levhası ve kırmızı silindirdi)
 	if Mutfak.acik():
 		Mutfak.koz_yatagi(f, 0.0, 0.34 * size, int(absf(pos.x * 5.0 + pos.z * 3.0)) + 1)
