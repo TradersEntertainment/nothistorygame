@@ -175,6 +175,10 @@ func bak(p: Vector3) -> void:
 
 
 func kare(ad: String) -> void:
+	if DisplayServer.get_name() == "headless":      # başsız mantık denemesi: kare yerine yalnız günlük
+		n += 1
+		print("DO KURU %02d_%s t=%.1f istem='%s'" % [n, ad, t, ch.hud.prompt_text()])
+		return
 	await RenderingServer.frame_post_draw
 	var im := get_viewport().get_texture().get_image()
 	im.resize(960, 540, Image.INTERPOLATE_BILINEAR)

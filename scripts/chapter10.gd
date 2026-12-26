@@ -314,7 +314,24 @@ func _nobet_yeri() -> void:
 	MK.kati(self, Vector3(0.8, 1.8, 0.5), k.position + Vector3(0, 0.9, 0))
 
 
+## Kapının içinden, sıranın önünden ve yolun ortasından her gün yüzlerce kişi geçer: yer örtüsü (dal yığını, çalı, taş)
+## buralarda bitmez. Kapının tam eşiğinde bir kucak dal duruyordu, ikizler onun içinde nöbet tutuyordu
+func _yol_ac() -> void:
+	for o: Node in day.find_children("ZeminOrtu", "", true, false):
+		var ayar := o.get("ayar") as Dictionary
+		var eski: Callable = ayar.get("tut", Callable())
+		var gx := (o as Node3D).global_transform
+		ayar["tut"] = func(x: float, z: float) -> bool:
+			var g := gx * Vector3(x, 0, z)
+			if absf(g.x) < (2.8 if g.z < GATE_Z + 7.0 else 1.5) and g.z > -58.0 and g.z < -12.0:
+				return false
+			return not eski.is_valid() or bool(eski.call(x, z))
+		(o.get("_hucre") as Dictionary).clear()      # 9'dan kalan ordugâhta hücreler kurulmuş olabilir
+		o.set("_merkez", Vector2i(1 << 30, 0))
+
+
 func _build_gate() -> void:
+	_yol_ac()
 	var gz := GATE_Z - 1.2
 	var gy := _gy(gz)
 	var yeni := MekanDoku.var_mi("otag_kumas") and EsyaModel.var_mi("esya_kalas")

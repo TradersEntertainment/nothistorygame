@@ -8,32 +8,70 @@ func _yuze() -> void:
 	await o.git(Vector3(0.0, 0, ch._face.global_position.z + 1.6), 12.0, true, 0.35)
 	await o.bak(ch._face.global_position + Vector3(0, 1.3, 0))
 
-func kaz(ad := "") -> void:
+## Ritimle kazar: ibre yeşildeyken E. ad verilirse vuruş öncesi, vuruş anı ve oyuk kareleri alınır
+func kaz(ad := "", sasir := 0) -> void:
 	var p: int = ch._progress
 	await o.kadar(func(): return not ch._busy or ch._outcome != "", 12.0)
 	if ch._outcome != "" or ch.phase != "free":
 		return
 	await _yuze()
+	await o.kadar(func(): return pl.focus_id == "face", 3.0)
+	if ad != "":
+		await o.kare(ad + "_yuz")
 	var t := 0.0
 	var k := 0
-	Input.action_press("interact")
-	while ch._progress == p and t < 14.0 and ch.phase == "free":
+	while ch._progress == p and t < 40.0 and ch.phase == "free" and ch._outcome == "":
 		if ch._sus > 0.0:
 			if ad != "":
+				await o.bekle(0.35)
 				await o.kare(ad + "_sus")
-			Input.action_release("interact")
 			await o.kadar(func(): return ch._sus <= 0.0, 9.0)
 			await o.bekle(0.2)
 			if ad != "":
 				await o.kare(ad + "_duydu")
-			Input.action_press("interact")
-		if ad != "" and t > k * 0.4:
+			await _yuze()
+		var f: float = ch._ritim.phase
+		if ch._ritim.enabled and not ch._ritim._pressed_this and ((sasir > k and f > 0.4 and f < 0.6) or (sasir <= k and f > 0.76 and f < 0.88)):
 			k += 1
-			await o.kare("%s%d" % [ad, k])
+			if ad != "" and k == 1:
+				await o.kare(ad + "_kalkik")
+			await o.bas("interact", 0.05)
+			if ad != "" and k <= 2:
+				await o.bekle(0.06)
+				await o.kare("%s_vur%d" % [ad, k])
+				await o.bekle(0.5)
+				await o.kare("%s_oyuk%d" % [ad, k])
 		await pl.get_tree().process_frame
 		t += pl.get_process_delta_time()
-	Input.action_release("interact")
+	print("DO KAZI %d -> %d vurus=%d sure=%.1f" % [p, ch._progress, k, t])
+	if ad != "":
+		await o.kare(ad + "_acildi")
 	await o.bekle(0.3)
+
+## Dolan küfe kuyuya taşınır, halata asılır
+func kufe(ad := "") -> void:
+	await o.kadar(func(): return ch._kufe_is == 1, 5.0)
+	var y: Vector3 = ch._kufe.global_position
+	await o.git(y + Vector3(-0.9, 0, 0.2), 10.0, true, 0.4)
+	await o.bak(y + Vector3(0, 0.35, 0))
+	if ad != "":
+		await o.kare(ad + "_istem")
+	await o.bas("interact")
+	await o.bekle(0.7)
+	if ad != "":
+		await o.kare(ad + "_kucak")
+	await o.git(Vector3(0.0, 0, -1.6), 14.0, false, 0.4)
+	if ad != "":
+		await o.kare(ad + "_yol")
+	await o.git(Vector3(0.1, 0, 0.75), 8.0, false, 0.4)
+	await o.bak(ch.KANCA)
+	await o.bekle(0.3)
+	if ad != "":
+		await o.kare(ad + "_kanca")
+	await o.bas("interact")
+	if ad != "":
+		await o.seri(ad + "_asti", 5, 0.7)
+	await o.kadar(func(): return ch._kufe_is == 0, 12.0)
 
 func destek(ad := "") -> void:
 	await o.kadar(func(): return not ch._busy, 10.0)
@@ -45,8 +83,26 @@ func destek(ad := "") -> void:
 		await o.kare(ad + "_istem")
 	await o.bas("interact")
 	if ad != "":
-		await o.seri(ad, 7, 0.4)
+		await o.seri(ad, 4, 0.3)
+	await o.kadar(func(): return ch._cak_kalan > 0.0 or not ch._busy, 6.0)
+	var u := 0.0
+	var v := 0
+	while ch._cak_kalan > 0.0 and u < 12.0:
+		var f: float = ch._ritim.phase
+		if ch._ritim.enabled and not ch._ritim._pressed_this and f > 0.76 and f < 0.88:
+			v += 1
+			if ad != "":
+				await o.kare("%s_kalkik%d" % [ad, v])
+			await o.bas("interact", 0.05)
+			if ad != "":
+				await o.bekle(0.06)
+				await o.kare("%s_vur%d" % [ad, v])
+		await pl.get_tree().process_frame
+		u += pl.get_process_delta_time()
+	print("DO CAKTI vurus=%d sure=%.1f" % [v, u])
 	await o.kadar(func(): return not ch._busy, 12.0)
+	if ad != "":
+		await o.kare(ad + "_bitti")
 
 func k(oo, c, p) -> void:
 	o = oo
@@ -66,27 +122,30 @@ func k(oo, c, p) -> void:
 	await o.kare("talimat")
 	await _yuze()
 	await o.kadar(func(): return not ch._acilis, 15.0)
-	await kaz("kazi1_")
-	await o.bekle(1.6)
+	await kaz("k1")
+	await _yuze()
+	await o.bekle(1.4)
+	await o.kare("k2_uzak")
 	await o.bak(Vector3(0.1, 0.7, pl.global_position.z + 2.6))
 	await o.kare("arka1")
-	await kaz()
-	await o.kare("ikinci")
-	await o.bekle(3.0)
+	await kaz("k2")
+	await o.bekle(1.0)
 	await o.kare("uyari")
 	await destek("destek")
-	await o.bekle(2.0)
-	await kaz()
+	await kufe("kufe")
+	await kaz("k3", 1)
 	await o.bak(Vector3(0.1, 0.6, pl.global_position.z + 2.6))
-	await o.seri("dragan_kurer", 4, 1.8)
+	await o.seri("dragan_kurer", 3, 1.8)
 	await o.kadar(func(): return ch._dinle_ac, 15.0)
 	await o.bak(ch._face.global_position + Vector3(1.0, 1.1, 1.5))
 	await o.kare("dinle_hedef")
-	await kaz("kazi4_")
-	await destek()
-	await kaz()
+	await kaz("k4")
+	await o.bak(Vector3(0.9, 0.9, pl.global_position.z + 0.4))
+	await o.kare("yan_temel")
+	await destek("d2")
+	await kaz("k5")
 	await o.kare("mum_az")
-	await kaz("son_")
+	await kaz("k6")
 	await o.seri("gedik", 4, 0.5)
 	o.gec = true
 	await o.sec(0)
@@ -114,6 +173,7 @@ func k(oo, c, p) -> void:
 	await o.kadar(func(): return ch.phase == "free", 30.0)
 	await kaz()
 	await kaz()
+	await kufe()
 	o.gec = false
 	await kaz()
 	await o.seri("cokus", 5, 0.8)
