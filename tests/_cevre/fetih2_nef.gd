@@ -19,10 +19,13 @@ var evre := "nef"      # "eyup": Eyüp evresi; "nef": şerefe ve nef
 
 func _run() -> void:
 	await get_tree().process_frame
+	if _arg("evre") != "":
+		evre = _arg("evre")
 	house_ok = true
 	sun_ok = evre != "eyup"
 	if _arg("senaryo") != "":
-		load("res://tests/_cevre/fetih_oyna.gd").new().basla(self, player, _arg("senaryo"), "user://f2")
+		var kos := "fetih2_kuru" if DisplayServer.get_name() == "headless" else "fetih_oyna"
+		load("res://tests/_cevre/%s.gd" % kos).new().basla(self, player, _arg("senaryo"), "user://f2")
 	if evre == "eyup":
 		await _eyup_phase()
 		print("M SONUC eyup gunes=%s" % sun_ok)
@@ -35,6 +38,8 @@ func _run() -> void:
 ## fetih_oyna senaryosu içinden: açılan 31o'yu bırakır, yalnız istenen evreyi kurar (yıkık caddenin kurulması koşunun yarısını yiyordu)
 static func gec(o: Node, p_evre: String) -> Node:
 	var eski: Node = o.ch
+	if eski.get("evre") == p_evre:      # sahne zaten tek başına açılmış
+		return eski
 	var agac := o.get_tree()
 	eski.queue_free()
 	for i in 3:
