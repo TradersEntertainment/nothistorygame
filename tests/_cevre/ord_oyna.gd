@@ -207,7 +207,8 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 	var son := pl.global_position
 	var iz := ""            # tıkanma: hedef, yer, söz, istem 30 sn hiç değişmediyse bırakılır (kuyruk ortak)
 	var iz_t := 0.0
-	var ayni := {}          # aynı kişiyle ikinci konuşmadan sonra istemi görmezden gelir, işarete yürür
+	var ayni := {}          # aynı kişiyle ikinci konuşmadan sonra istemi görmezden gelir, işarete yürür (hedef değişince yeniden konuşur)
+	var hedef0 := ""
 	while u < sure:
 		if bitti.is_valid() and bitti.call():
 			_birak()
@@ -232,6 +233,9 @@ func oyna(bitti: Callable, sure := 90.0, op := {}) -> bool:
 			var i: int = sira.pop_front() if not sira.is_empty() else 0
 			await sec(i, 1.0)
 			continue
+		if hud.get("_objective") and hud._objective.text != hedef0:
+			hedef0 = hud._objective.text
+			ayni.clear()
 		var ist: String = hud.prompt_text()
 		var olur: bool = ist != "" and (not pl.frozen or hud.konusurken_is) and (ist.contains("[E") or ist.begins_with("E"))
 		for y: String in op.get("yasak", []):

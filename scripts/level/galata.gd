@@ -954,7 +954,7 @@ func _build_ship() -> void:
 		{"z": 9.5, "w": 0.9, "top": 3.9, "bottom": -0.6},
 	]
 	ship.add_child(LowPoly.hull(ks, Color("4a3020"), Color("9a7628"), 2.2))
-	preload("res://scripts/level/donanma.gd").su_izi(ship, WATER_Y)
+	preload("res://scripts/level/suya_otur.gd").otur(ship, {"indir": false, "salinim": 0.0})      # kökü su çizgisinde; güvertesinde yürünür: yeri değişmez
 	Props.solid(ship, Vector3(3.4, 0.12, 16.0), Vector3(0, 2.35, -0.6), Color("b08a5c")).get_child(0).visible = false
 	Gemi.guverte(ship, ks, 2.41, -9.6, 9.2, Color("a08058"), 0.1, 10)
 	Mut.tente(ship, Vector3(0, 2.41, 7.0), Vector2(2.3, 2.5), Color("8a2b26"), Color("c9a24a"), [], false)
