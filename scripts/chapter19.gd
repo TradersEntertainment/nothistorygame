@@ -175,7 +175,7 @@ func _build_ship() -> void:
 
 
 ## Küpeştenin içindeki armadora: çakılı kalasa geçme ağaç çelik, halat ona volta edilir, artanı kangal olup çelikten sarkar.
-## Oyuncu halatı alınca voltalar çözülür (çelik ile kangal kalır)
+## Oyuncu halatı alınca alttaki voltalar çözülür; üstteki dolama kalır: yelkenin yükünü çelik taşır, halat oradan ele gelir
 func _celik_kur() -> void:
 	var y := BABA.y
 	Mutfak.kalaslar(ship, [[Vector3(0.12, 0.07, 0.62), Vector3(BABA.x - 0.02, y - 0.12, BABA.z), Color("5f442c")]])
@@ -183,7 +183,7 @@ func _celik_kur() -> void:
 	_volta = Node3D.new()
 	_volta.name = "Volta"
 	ship.add_child(_volta)
-	Stage.rope_wrap(_volta, BABA, 0.036, -0.06, 0.03, 2.5, 0.015)
+	Stage.rope_wrap(ship, BABA, 0.036, -0.06, 0.03, 2.5, 0.015)
 	Stage.rope_wrap(_volta, BABA, 0.036, -0.29, -0.18, 3.0, 0.015)
 	for k in 3:
 		var pts: Array = []
@@ -1453,11 +1453,18 @@ func _process(delta: float) -> void:
 			ship.global_position.y = sin(_t * 1.1) * 0.08
 			ship.rotation.z = sin(_t * 0.8) * 0.03
 	if is_instance_valid(_ip):
-		var el := BABA
-		_volta.visible = not is_instance_valid(_sheet_rope)
-		if is_instance_valid(_sheet_rope):
-			el = ship.to_local(_sheet_rope.global_position)
-		Stage.rope_to(_ip, Stage.sag_points(el, _ip_uc, 0.02 if is_instance_valid(_sheet_rope) else 0.1, 6))
+		var tut := is_instance_valid(_sheet_rope)
+		_volta.visible = not tut
+		var pts := Stage.sag_points(BABA, _ip_uc, 0.02 if tut else 0.1, 6)
+		if tut:      # elden düz yelkene gidince halat oyuncunun başının içinden geçiyordu: çelikten dolanır, artanı elden güverteye düşer
+			var el := ship.to_local(_sheet_rope.global_position)
+			pts = Stage.sag_points(el, BABA, 0.03, 4).slice(0, -1) + pts
+			var ote := (el - BABA) * Vector3(1, 0, 1)
+			ote = ote.normalized()
+			var yer := Vector3(el.x, DECK_Y + 0.02, el.z)
+			Stage.rope_to(_kuyruk, [el, el + ote * 0.05 + Vector3(0, 0.03, 0), el + ote * 0.09 - Vector3(0, 0.06, 0), el + ote * 0.1 - Vector3(0, 0.4, 0),
+				yer + ote * 0.12 + Vector3(0, 0.2, 0), yer + ote * 0.2, yer + ote * 0.45 + Vector3(0.12, 0, 0.1)])
+		Stage.rope_to(_ip, pts)
 
 
 # ================================================================ bölüm sonu
@@ -1519,6 +1526,7 @@ var _captive_back := false
 # önce iki kez çırpınan yelken devriyenin şüphesini artırır (_suspicion).
 var sheet_meter: BalanceMeter
 var _sheet_rope: Node3D
+var _kuyruk: MeshInstance3D      # elden güverteye sarkan artan halat
 var _wind := 0.0
 var _wind_to := 0.0
 var _wind_t := 0.0
@@ -1539,7 +1547,9 @@ func _take_sheet() -> void:
 	_sheet_rope.position = Vector3(-0.2, -0.42, -0.5)
 	_sheet_rope.rotation_degrees = Vector3(-38, 0, 15)
 	player.free_hold = Vector3(-0.2, -0.42, -0.5)
-	if EsyaModel.k38_el(_sheet_rope, "halat_duz") != null:      # G38: bükümlü kendir, yumruğun içinden geçer
+	_kuyruk = Stage.rope(ship, BABA, BABA + Vector3(0, 0.1, 0), 0.0, 0.016)
+	# G38: bükümlü kendir, yumruğun içinden geçer; yumruktan iki yana 4 cm taşar, gerisi _ip ile _kuyruk (uzun parça kameraya giriyordu)
+	if EsyaModel.k38_el(_sheet_rope, "halat_duz", Transform3D(Basis.from_scale(Vector3(1, 0.34, 1)), Vector3.ZERO)) != null:
 		player.sol_tut(_sheet_rope.position, _sheet_rope.basis.y)
 	Audio.sfx("cloth", -10.0, 0.9)
 	sheet_meter = BalanceMeter.new()
@@ -1553,6 +1563,9 @@ func _drop_sheet() -> void:
 	if is_instance_valid(_sheet_rope):
 		_sheet_rope.queue_free()
 	_sheet_rope = null
+	if is_instance_valid(_kuyruk):
+		_kuyruk.queue_free()
+	_kuyruk = null
 	if is_instance_valid(sheet_meter):
 		sheet_meter.queue_free()
 	sheet_meter = null
@@ -1563,9 +1576,9 @@ func _sheet_step(dt: float) -> void:
 	if sheet_meter == null:
 		return
 	sheet_meter.visible = not player.frozen
-	# Eldeki parça yelkenin köşesine doğru gerilir
+	# Eldeki parça çelikten gelen halatın doğrultusunda: başparmak yukarıda
 	if is_instance_valid(_sheet_rope):
-		var u := (ship.to_global(ISKOTA) - _sheet_rope.global_position).normalized()
+		var u := (_sheet_rope.global_position - ship.to_global(BABA)).normalized()
 		var yz := u.cross(player.camera.global_basis.x)
 		if yz.length() > 0.05:
 			yz = yz.normalized()
