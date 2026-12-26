@@ -403,6 +403,8 @@ func _ladders_phase() -> void:
 					yakin = l
 			bas = Input.is_action_pressed("interact")
 		_it(yakin, bas, dt)
+	while _pole_tw and _pole_tw.is_running():      # son itişin sırığı da iner, kılıç ondan sonra çekilir
+		await get_tree().process_frame
 	_pole_show(-1.0)
 	hud.set_chase("", 0.0)
 	hud.set_prompt("")
@@ -434,7 +436,7 @@ func _it(l: Dictionary, bas: bool, dt: float) -> void:
 			Audio.sfx_at("wood_creak", l["node"], -2.0, 1.1)
 			player.shake(0.12)
 		elif _hold >= PUSH_NEED:
-			_pole_show(-1.0)
+			_pole_savur()
 			_push(l)
 	elif _hold > 0.0:
 		_hold = 0.0
@@ -448,9 +450,31 @@ func _it(l: Dictionary, bas: bool, dt: float) -> void:
 ## p < 0: sırık bırakılır.
 var _pole: Node3D
 var _pole_hand_back := false
+var _pole_tw: Tween
+
+
+## İtiş bitince sırık elden yok olmaz: devrilen merdivenin ardından biraz uzanır, sonra iki elle iner
+func _pole_savur() -> void:
+	if not is_instance_valid(_pole) or not _pole.visible:
+		return
+	var p0 := _pole.position
+	var git := func(p: Vector3) -> void:
+		_pole.position = p
+		if _pole.has_node("GModel"):
+			player.sol_tut(_pole.transform * Vector3(0, 0, -0.32), -_pole.basis.z)
+	_pole_tw = create_tween()
+	_pole_tw.tween_method(git, p0, p0 + Vector3(0.0, 0.03, -0.2), 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_pole_tw.tween_interval(0.25)
+	_pole_tw.tween_method(git, p0 + Vector3(0.0, 0.03, -0.2), p0 + Vector3(0.05, -0.6, 0.1), 0.45).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_pole_tw.tween_callback(func() -> void:
+		_pole_tw = null
+		_pole_show(-1.0))
 
 
 func _pole_show(p: float) -> void:
+	if _pole_tw and _pole_tw.is_running():
+		_pole_tw.kill()      # hemen ikinci merdiven, ya da işin sonu
+		_pole_tw = null
 	if p < 0.0:
 		if is_instance_valid(_pole) and _pole.visible:
 			_pole.visible = false
@@ -607,32 +631,13 @@ func _push(l: Dictionary) -> void:
 	pushed += 1
 	Audio.sfx("whoosh_fly", -4.0, 0.6)
 	var lad: Ladder = l["node"]
-	var c: Soldier = l["climber"]
-	var ca: Node = CLIMB.of(c)
-	if ca:
-		ca.release(true, "fall")
-	c.set_meta("no_turn", true)   # +z'ye savrulurken yaw 0'a dönmesin: sırtüstü geriye düşer
-	c.rotation.y = PI
-	if c.rig:
-		c.rig.activity = "fall"
-	var dus := c.global_position + Vector3(0, 0, 6.0)
-	dus.y = Blachernae.zemin_y(dus.x, dus.z)
-	var tw := create_tween().set_parallel()
-	tw.tween_property(c, "rotation:x", -1.4, 1.0).set_ease(Tween.EASE_IN)
 	# Merdiven yere dek devrilir ve orada kalır (yarı yolda yok oluyordu): surun dibinde itilenler birikir
-	tw.tween_property(lad, "rotation:x", deg_to_rad(88.0 + TILT), 1.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw.tween_property(c, "global_position", dus, 1.0).set_ease(Tween.EASE_IN)
-	tw.chain().tween_callback(func():
+	var ltw := create_tween()
+	ltw.tween_property(lad, "rotation:x", deg_to_rad(88.0 + TILT), 1.15).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	ltw.tween_callback(func():
 		Audio.sfx("land_thud", -2.0, 0.7)
 		Vfx.dust(self, Vector3(float(l["x"]), 0.2, Blachernae.WALL_Z1 + 8.0), 1.0))
-	# Düşen adam bir süre yatar, doğrulup topallayarak geri çekilir
-	tw.chain().tween_interval(2.2)
-	tw.chain().tween_property(c, "rotation:x", 0.0, 0.9)
-	tw.chain().tween_callback(func():
-		if c.rig:
-			c.rig.activity = ""
-		c.set_meta("no_turn", false))
-	tw.chain().tween_callback(_ovaya_cekil.bind(c, 1.6))
+	_tirmanan_duser(l["climber"])
 	# Dipte tutan ikisi merdiven devrilince geri kaçar
 	for i in range(1, (l.get("team", []) as Array).size()):
 		var h: Soldier = l["team"][i]
@@ -650,6 +655,38 @@ func _push(l: Dictionary) -> void:
 			en.emote("cheer")
 			Audio.sfx_at("war_cry", en, -8.0, 1.15)
 	_update_objective()
+
+
+## Merdivenin başındaki adam önce basamaklara yapışıp merdivenle birlikte surdan uzaklaşır, sonra kopar: hemen savrulunca
+## çırpınan kolu oyuncunun yüzünden geçiyordu (ekranda dev bir kahverengi kol)
+const KOPMA_SN := 0.5
+
+func _tirmanan_duser(c: Soldier) -> void:
+	c.set_meta("no_turn", true)   # +z'ye savrulurken yaw 0'a dönmesin: sırtüstü geriye düşer
+	var ca: Node = CLIMB.of(c)
+	if ca:
+		ca.set("brace", 1.0)
+		await get_tree().create_timer(KOPMA_SN, false).timeout
+		if not is_instance_valid(c):
+			return
+		if is_instance_valid(ca):
+			ca.release(true, "fall")
+	c.rotation.y = PI
+	if c.rig:
+		c.rig.activity = "fall"
+	var dus := c.global_position + Vector3(0, 0, 4.0 if ca else 6.0)
+	dus.y = Blachernae.zemin_y(dus.x, dus.z)
+	var tw := create_tween().set_parallel()
+	tw.tween_property(c, "rotation:x", -1.4, 1.0).set_ease(Tween.EASE_IN)
+	tw.tween_property(c, "global_position", dus, 1.0).set_ease(Tween.EASE_IN)
+	# Düşen adam bir süre yatar, doğrulup topallayarak geri çekilir
+	tw.chain().tween_interval(2.2)
+	tw.chain().tween_property(c, "rotation:x", 0.0, 0.9)
+	tw.chain().tween_callback(func():
+		if c.rig:
+			c.rig.activity = ""
+		c.set_meta("no_turn", false))
+	tw.chain().tween_callback(_ovaya_cekil.bind(c, 1.6))
 
 
 func _kac(c: Node3D, hiz: float) -> void:
