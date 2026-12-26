@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://i0n8p265omid"
-path="res://.godot/imported/s1977_kahveci_Color_330dcdb5-5353-4c2a-8beb-c6b1fc394e6b.jpg-83a4ec51849e7551b2ba6d69c7812d98.ctex"
+path.bptc="res://.godot/imported/s1977_kahveci_Color_330dcdb5-5353-4c2a-8beb-c6b1fc394e6b.jpg-83a4ec51849e7551b2ba6d69c7812d98.bptc.ctex"
+path.astc="res://.godot/imported/s1977_kahveci_Color_330dcdb5-5353-4c2a-8beb-c6b1fc394e6b.jpg-83a4ec51849e7551b2ba6d69c7812d98.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "da9f1b6605fb58f8bb9b95954cdfecd8"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/s1977_kahveci_Color_330dcdb5-5353-4c2a-8beb-c6b1fc394e6b.jpg"
-dest_files=["res://.godot/imported/s1977_kahveci_Color_330dcdb5-5353-4c2a-8beb-c6b1fc394e6b.jpg-83a4ec51849e7551b2ba6d69c7812d98.ctex"]
+dest_files=["res://.godot/imported/s1977_kahveci_Color_330dcdb5-5353-4c2a-8beb-c6b1fc394e6b.jpg-83a4ec51849e7551b2ba6d69c7812d98.bptc.ctex", "res://.godot/imported/s1977_kahveci_Color_330dcdb5-5353-4c2a-8beb-c6b1fc394e6b.jpg-83a4ec51849e7551b2ba6d69c7812d98.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cynsyra5x5qcn"
-path="res://.godot/imported/s2026_kadin_b_Color_0afda5bb-ee14-4465-9c96-588928bb3cbb.jpg-f61e9238da440a9dbb095fb1772e060f.ctex"
+path.bptc="res://.godot/imported/s2026_kadin_b_Color_0afda5bb-ee14-4465-9c96-588928bb3cbb.jpg-f61e9238da440a9dbb095fb1772e060f.bptc.ctex"
+path.astc="res://.godot/imported/s2026_kadin_b_Color_0afda5bb-ee14-4465-9c96-588928bb3cbb.jpg-f61e9238da440a9dbb095fb1772e060f.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2cf0337345217cb3c4fad4d90f2414ec"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/s2026_kadin_b_Color_0afda5bb-ee14-4465-9c96-588928bb3cbb.jpg"
-dest_files=["res://.godot/imported/s2026_kadin_b_Color_0afda5bb-ee14-4465-9c96-588928bb3cbb.jpg-f61e9238da440a9dbb095fb1772e060f.ctex"]
+dest_files=["res://.godot/imported/s2026_kadin_b_Color_0afda5bb-ee14-4465-9c96-588928bb3cbb.jpg-f61e9238da440a9dbb095fb1772e060f.bptc.ctex", "res://.godot/imported/s2026_kadin_b_Color_0afda5bb-ee14-4465-9c96-588928bb3cbb.jpg-f61e9238da440a9dbb095fb1772e060f.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0

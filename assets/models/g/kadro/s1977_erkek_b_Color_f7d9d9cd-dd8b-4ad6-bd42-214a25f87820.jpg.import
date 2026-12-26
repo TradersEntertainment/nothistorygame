@@ -3,9 +3,11 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dkg02ayna7gsb"
-path="res://.godot/imported/s1977_erkek_b_Color_f7d9d9cd-dd8b-4ad6-bd42-214a25f87820.jpg-63266a1840a1c64267568c28ac601c15.ctex"
+path.bptc="res://.godot/imported/s1977_erkek_b_Color_f7d9d9cd-dd8b-4ad6-bd42-214a25f87820.jpg-63266a1840a1c64267568c28ac601c15.bptc.ctex"
+path.astc="res://.godot/imported/s1977_erkek_b_Color_f7d9d9cd-dd8b-4ad6-bd42-214a25f87820.jpg-63266a1840a1c64267568c28ac601c15.astc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2280af2755448ec08073cbcb4fad8593"
@@ -14,12 +16,12 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/models/g/kadro/s1977_erkek_b_Color_f7d9d9cd-dd8b-4ad6-bd42-214a25f87820.jpg"
-dest_files=["res://.godot/imported/s1977_erkek_b_Color_f7d9d9cd-dd8b-4ad6-bd42-214a25f87820.jpg-63266a1840a1c64267568c28ac601c15.ctex"]
+dest_files=["res://.godot/imported/s1977_erkek_b_Color_f7d9d9cd-dd8b-4ad6-bd42-214a25f87820.jpg-63266a1840a1c64267568c28ac601c15.bptc.ctex", "res://.godot/imported/s1977_erkek_b_Color_f7d9d9cd-dd8b-4ad6-bd42-214a25f87820.jpg-63266a1840a1c64267568c28ac601c15.astc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/hdr_compression=1
 compress/normal_map=0
