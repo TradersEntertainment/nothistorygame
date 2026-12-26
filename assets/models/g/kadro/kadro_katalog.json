@@ -4792,5 +4792,133 @@
    "sol": true
   },
   "beden": "asker"
+ },
+ "fr_topcu": {
+  "dosya": "res://assets/models/g/kadro/fr_topcu.glb",
+  "rol": "asker",
+  "tarif": "French foot artilleryman of a 12-pounder battery, Waterloo, 18 June 1815: dark blue coat with red cuffs, piping and epaulettes, black shako with red bands, crossed-cannon brass plate and red pompon, whitened buff cross belts, short sabre, no knapsack, muddy dark blue trousers",
+  "ucgen": 19026,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4740184,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
+ },
+ "fr_topcu2": {
+  "dosya": "res://assets/models/g/kadro/fr_topcu2.glb",
+  "rol": "asker",
+  "tarif": "French foot artilleryman of a 12-pounder battery, Waterloo, 18 June 1815: dark blue coat with red cuffs, piping and epaulettes, black shako with red bands, crossed-cannon brass plate and red pompon, whitened buff cross belts, short sabre, no knapsack, muddy dark blue trousers",
+  "ucgen": 18980,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4696308,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
+ },
+ "fr_subay": {
+  "dosya": "res://assets/models/g/kadro/fr_subay.glb",
+  "rol": "lider",
+  "tarif": "Marshal of the French Empire (Soult), Waterloo, 18 June 1815: black bicorne worn fore and aft with gold lace, white feather edging and tricolour cockade, dark blue coat with gold oak-leaf embroidery, gold epaulettes, red sash, gold waist sash, white breeches and tall black boots; clean-shaven, dark hair, about 46",
+  "ucgen": 16297,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4736172,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
+ },
+ "fr_cavus": {
+  "dosya": "res://assets/models/g/kadro/fr_cavus.glb",
+  "rol": "asker",
+  "tarif": "French line infantry sergeant, Waterloo, 18 June 1815: grey-blue greatcoat with a gold rank stripe on each sleeve, shako in black oilcloth cover, whitened buff cross belts, short sabre, cowhide knapsack, older face with a dark moustache",
+  "ucgen": 23696,
+  "animasyonlar": [
+   "idle",
+   "look_around",
+   "run",
+   "standing_relax",
+   "walk",
+   "afraid",
+   "agree",
+   "greet_01",
+   "scratch",
+   "wait",
+   "fall",
+   "flee_01",
+   "hit_to_body_01",
+   "hurt",
+   "slash"
+  ],
+  "bayt": 4847620,
+  "parmak": {
+   "nakil": true,
+   "sag_kose": 735,
+   "sol_kose": 726,
+   "sag": true,
+   "sol": true
+  },
+  "beden": "asker"
  }
 }
