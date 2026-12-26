@@ -671,6 +671,48 @@ func _machine_fx(delta: float) -> void:
 		_strip_sparks.emitting = true
 
 
+## Tekmeyle çatlayan panel camı: darbe yerinden yayılan kırıklar ve iki halka kırığı, camın 2 mm önünde (Bölüm 1; 3 ve 5
+## panel_cracked bayrağıyla çağırır, 8'de cam değişir)
+func panel_catlat() -> void:
+	if panel_node == null or panel_screen == null or panel_node.has_node("Catlak"):
+		return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1453
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cizgi := func(a: Vector2, b: Vector2, w0: float, w1: float) -> void:
+		var n := (b - a).orthogonal().normalized()
+		var p := [a + n * w0, a - n * w0, b - n * w1, b + n * w1]
+		for i: int in [0, 1, 2, 0, 2, 3]:
+			st.add_vertex(Vector3(p[i].x, p[i].y, 0))
+	var g := Vector2(0.185, 0.062)      # camın yarı eni, yarı boyu
+	var o := Vector2(0.06, -0.012)      # darbe yeri
+	var kir := func(p: Vector2) -> Vector2: return Vector2(clampf(p.x, -g.x, g.x), clampf(p.y, -g.y, g.y))
+	var halka: Array = [[], []]
+	for i in 9:
+		var a := TAU * i / 9.0 + rng.randf_range(-0.22, 0.22)
+		var p := o
+		var boy := rng.randf_range(0.10, 0.26)
+		for k in 4:
+			var q: Vector2 = kir.call(p + Vector2(cos(a), sin(a)).rotated(rng.randf_range(-0.35, 0.35)) * boy * 0.25)
+			cizgi.call(p, q, 0.0017 * (1.0 - k * 0.22), 0.0017 * (1.0 - (k + 1) * 0.22))
+			p = q
+			if k < 2:
+				halka[k].append(p)
+	for h: Array in halka:
+		for i in h.size():
+			if rng.randf() < 0.72:
+				cizgi.call(h[i], h[(i + 1) % h.size()], 0.0007, 0.0007)
+	var mi := MeshInstance3D.new()
+	mi.name = "Catlak"
+	mi.mesh = st.commit()
+	mi.material_override = Props.mat(Color("e6fbf4"), 0.55, false, "", false)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.transform = panel_screen.transform
+	mi.translate_object_local(Vector3(0, 0, 0.002))
+	panel_node.add_child(mi)
+
+
 ## Elektrik arkı: iki nokta arasında kırık çizgi (ince parlak kutular), bir an çakar ve söner.
 func _arc(a: Vector3, b: Vector3) -> void:
 	var root := Node3D.new()

@@ -10661,3 +10661,40 @@ UI_C33O_REFUSE4,Dört kalem yazıyorum. Şarap almıyorum.,I'm writing four item
 UI_C33O_TAKE4,Şişeyi al.,Take the bottle.
 UI_OBJ33O_SAY,Yükü say: beyanda dört kalem · %d sn,Count the cargo: four items declared · %d s
 SIEGE_NOTE_33O_1S,"Kulenin son taşı ve uyarı atışı usulüne uygun. Gümrük beyanında bir satır eksik, çantamda bir şişe fazla. Venedik gemisi yine de durmadı. Hasar: tam. Kuşatma burada, bir gümrük kapısında başladı. — T.","The tower's last stone and the warning shot were by the book. The toll declaration is one line short and my bag is one bottle heavier. The Venetian ship still didn't stop. Damage: total. The siege began here, at a toll gate. — T."
+UI_OBJ14_Z1,Duvardaki kuruluş belgesine bak: Form Z-1,Look at the founding document on the wall: Form Z-1
+UI_OBJ8_PARTS,"Parçaları topla, 07:30'dan önce",Collect the parts before 07:30
+UI_OBJ8_PARTS_HEIST,"Büro deposu için malzeme topla, 07:30'dan önce",Collect the depot kit before 07:30
+UI_CH8_CLOCK,Saat %s · yakalanma %d/%d,Time %s · caught %d/%d
+UI_OBJ8_MOUNT,Parçaları makineye tak,Fit the parts to the machine
+UI_PROMPT8_MOUNT,[E] Tak: %s,[E] Fit: %s
+UI_OBJ8_RADIO,Tezgâhtaki telsizi aç,Switch on the radio on the bench
+UI_PROMPT8_RADIO,[E] Telsizi aç,[E] Switch on the radio
+UI_OBJ8_BACK,Zamanatör'ün başına dön,Go back to the Chrono-Matic
+UI_OBJ8_SLIPPERS,Sandalyenin yanındaki yedek terliği al,Take the spare slippers by the chair
+UI_PROMPT8_SLIPPERS,[E] Yedek terliği al,[E] Take the spare slippers
+UI_PROMPT16_YE,[E basılı] Leblebiye dal · bitirirsen pencere kaçar,[Hold E] Dive into the leblebi · finish it and you miss the window
+UI_OGRET16_KEDI,"[E] Gıdakla, kediyi ürküt · [Boşluk basılı] Üstünden süzül",[E] Cluck to scare the cat · [Hold Space] Glide over it
+UI_OBJ16_KEDI,Kedi düğmenin önüne oturdu: kaçır ya da aş,The cat sat down in front of the button: scare it off or get past
+UI_OBJ16_IKI,Kırmızı düğmeyi yeniden gagala,Peck the red button again
+UI_OBJ16_GEL,"Düğme takıldı, muhafızlar geliyor: çıkınca son kez gagala",The button is stuck and the guards are coming: peck it once more when it pops up
+UI_OBJ16_SON,Düğme çıktı: son kez gagala!,The button is up: one last peck!
+UI_CH16_WIN_SUB3,Tolga döndü.,Tolga made it back.
+UI_CH13_GIDAK_SUB2,"Tolga mutfakta bayıldı. İki yeniçeri onu hasta sanıp omuzlarına aldı; Telsiz-Kumanda yolda, Tercüman çadırının önünde düştü. Ama biri her şeyi gördü.","Tolga passed out in the kitchen. Two janissaries thought he was ill and took him on their shoulders; the remote fell on the way, in front of the Interpreter's tent. But someone saw everything."
+UI_CH2_IN,W · Yağlı kızaktan aşağı in,W · Make your way down the greased slipway
+UI_OBJ_SWIM_SNEAK,Kıyıya görünmeden yüz. Okçuların bakışı sana dönünce dal (CTRL)!,Swim to the shore unseen. Dive (CTRL) when the archers look your way!
+UI_OBJ_CHAIN_HOLD,Kütük dönüyor! A / D ile dengede kal,The log is rolling! Keep your balance with A / D
+UI_OBJ30_KARSILA,Taş merdivenden biri çıkıyor: karşıla,Someone is coming up the stone stair: go and meet them
+UI_OBJ30_KONUS,İmparator'un yanına git,Go to the Emperor
+UI_PROMPT30_TUTTU,"Sırığı tuttu! Bırak, yeniden bas","He grabbed the pole! Let go, press again"
+UI_OBJ12_SOGAN,Kadri'nin soğanını doğra (E) · %d/%d,Chop Kadri's onions (E) · %d/%d
+UI_PROMPT12_SOGAN,E: soğanı doğra,E: chop the onion
+UI_OBJ18B_VUR,Köprünün ucundaki topu vur (atış %d/%d),Hit the gun at the end of the bridge (shot %d/%d)
+UI_OBJ18B_YARIS,Köprüdekiler dolduruyor: önce sen vur (atış %d/%d),They are reloading on the bridge: fire first (shot %d/%d)
+UI_OBJ18B_COK,Karşı ateş geliyor: çök!,Return fire coming: get down!
+UI_18B_COK,Çök,Get down
+UI_18B_SEHPA,Tokmağı sehpaya daya,Lean the rammer on the rack
+UI_18B_DOSEME,"Köprüye düştü, topa değmedi","It hit the bridge, not the gun"
+SIEGE_NOTE_18B_3,"Haliç'in iç ucunda fıçılar üstüne bir köprü kuruldu; surdaki küçük topla ateş edildi, köprü sarsıldı. Barut az tutuldu, sur sağlam kaldı. — T.",A bridge was built on barrels at the inner end of the Horn; the small gun on the wall fired at it and shook it. The charges were kept small and the wall stayed sound. — T.
+UI_OBJ35O_IP,İpin boş ucunu tut: ekiple birlikte çekeceksin,Take the free end of the rope: you will pull with the crew
+UI_PROMPT35O_IP,[E] İpi tut,[E] Take the rope
+UI_35O_TUT,Tut: sakinleşiyor,Hold: it is calming down

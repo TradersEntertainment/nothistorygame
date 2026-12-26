@@ -91,12 +91,44 @@ func _process(delta: float) -> void:
 		var on := fmod(_t, 5.3) > 0.18 and fmod(_t, 5.3) < 5.0 or fmod(_t, 5.3) > 5.12
 		if _kirpan < 0.0:
 			_kirpan = lights[2].light_energy
-		lights[2].light_energy = _kirpan * (1.0 if on else 0.11)
+		lights[2].light_energy = _kirpan * _los * (1.0 if on else 0.11)
 		for i: int in [4, 5]:      # o sıranın iki tüpü de birlikte kısılır
 			if i < tubes.size():
 				if not tubes[i].has_meta("yanik"):
 					tubes[i].set_meta("yanik", tubes[i].material_override)
 				tubes[i].material_override = tubes[i].get_meta("yanik") if on else Props.mat(Color("8b93a0"), 0.12, false, "", false)
+
+
+## Arka iki sıra floresan titreyip kısılır ya da açılır (k: 1 tam, 0 sönük): "rafların arkası karanlık". Tezgâh, vitrin ve ön
+## geçit aydınlık kalır; raflar ve parçalar kısık ışıkta da okunur. ani: titremeden
+var _los := 1.0
+var _los1 := -1.0      # orta sıranın kuruluştaki gücü
+
+func arka_isik(k: float, ani := false) -> void:
+	if ani:
+		_los_ver(k)
+		return
+	var bas := _los
+	var tw := create_tween()
+	for v: Array in [[k * 0.4, 0.07], [bas, 0.12], [k * 0.3, 0.05], [lerpf(bas, k, 0.5), 0.20], [k * 0.5, 0.06], [k, 0.0]]:
+		tw.tween_callback(_los_ver.bind(float(v[0])))
+		tw.tween_interval(float(v[1]) + 0.001)
+
+
+func _los_ver(k: float) -> void:
+	_los = k
+	if lights.size() < 3:
+		return
+	if _los1 < 0.0:
+		_los1 = lights[1].light_energy
+	if _kirpan < 0.0:
+		_kirpan = lights[2].light_energy
+	lights[1].light_energy = _los1 * k
+	lights[2].light_energy = _kirpan * k
+	for i in range(2, tubes.size()):
+		var m := Props.mat(Color("8b93a0").lerp(Color("eef4ff"), k), lerpf(0.12, 2.6, k), false, "", false)
+		tubes[i].material_override = m
+		tubes[i].set_meta("yanik", m)
 
 
 func _build_env() -> void:
