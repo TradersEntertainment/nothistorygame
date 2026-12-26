@@ -68,5 +68,6 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([b + dir * 14, b - dir * 12 + side * 12, b - dir * 12 - side * 12]), C_RED)
 	draw_circle(a, 8.0, C_RED)
 	draw_string(font, a + Vector2(14, -10), from_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C_RED)
-	draw_string(font, b + Vector2(-60, 34), to_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C_RED)
+	# Yazı yolun geldiği yanın karşısında durur (kesik çizgi harflerin üstünden geçiyordu)
+	draw_string(font, b + (Vector2(-60, 34) if kuzeyden else Vector2(-60, -24)), to_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 22, C_RED)
 	draw_string(font, Vector2(0, size.y * 0.09), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 26, Color("f2e6c9"))

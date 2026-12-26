@@ -75,7 +75,7 @@ func _kos() -> void:
 			"harita":
 				(ch.get("hud") as Hud).visible = true
 				ch.call("_budget")
-				await _bek(6.0)
+				await _bek(3.9)
 				await _tek(d)
 			"harita7":
 				(ch.get("hud") as Hud).visible = true
